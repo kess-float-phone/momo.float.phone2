@@ -1100,4 +1100,6 @@ Amber 對 #128 四題的決定（12/23）：便利貼移到最新訊息旁（#13
 - **設定內頁同一套材質**（`styles/settings.css`，範圍 `.settings-shell`／`.settings-inner`）：卡片同一種紙、圖示同一種底、寫死黑白的膠囊按鈕改成 `.settings-pill`（`is-primary`、`is-danger`）走主題變數；進內頁有短的滑入；LINE 頁收進紙卡。現實世界、離線推送兩頁是獨立頁面，還沒套。
 - **#199 設定內頁**（main@4b80947）。
 - **其他介面動效 ①**：共用 `styles/motion.css`（`--paper` 系列變數、`.paper-card`、`.motion-press`、`.motion-stack`、`.motion-added`）與 `components/ui/rolling-number.tsx`。記帳＝收據＋金額滾動；背單字＝卡片翻面；時光信＝封蓋掀開、信紙升起；日記＝紙頁翻開。下一批：閱讀、共創、攻略本、在場、音樂、專注。
+- **#200 其他介面動效 ①**（main@1c26b5b）。
+- **線上聊天單換行也拆氣泡**（`lib/chat-bubble-split.ts`，`parseAIResponse(..., { splitLines: true })`）：私聊、群聊、追發、本機微信橋；清單、程式碼、HTML、歌詞／詩、資料欄、跨行雙語、長段落不拆；預覽同一份規則。線下、劇情、閱讀、通話、LINE（怕多吃推送額度）、微信雲端匯入照舊。舊訊息照實際存的則數顯示。
 - 還沒做：深色與美化包實機外觀（需 Amber 的美化包）；寫一場夢「自然收尾自動醒來」（無法判斷何時收尾）；Supabase 權杖頁巡檢誤報；翻譯她的訊息（等她決定）；聊天輸入列圖示（等她決定）；LINE 雲端回覆（等她在家）。

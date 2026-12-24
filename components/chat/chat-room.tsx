@@ -2644,7 +2644,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
             if (!(session.participantIds || []).includes(r.characterId)) continue;
             if (isGroupMuted(session, r.characterId)) continue;
             const responseBatchId = createResponseBatchId();
-            const { parts: rawParts, stateValues, freshStateValues, statusPanel, innerMonologue } = parseAIResponse(r.responseText, getCurrentStateForCharacter(r.characterId));
+            const { parts: rawParts, stateValues, freshStateValues, statusPanel, innerMonologue } = parseAIResponse(r.responseText, getCurrentStateForCharacter(r.characterId), { splitLines: true });
             const parts = stripInvalidStickerParts(rawParts, r.characterId);
             let attachedState = false;
             let savedAnyPart = false;
@@ -3120,7 +3120,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
             ? getLatestStateValues(session.id)
             : getLatestCharacterStateValues(session.contactId);
 
-        const { parts: rawParts, stateValues, freshStateValues, statusPanel, innerMonologue: parsedInnerMonologue, characterRemarkForUser } = parseAIResponse(aiResponseText, previousState);
+        const { parts: rawParts, stateValues, freshStateValues, statusPanel, innerMonologue: parsedInnerMonologue, characterRemarkForUser } = parseAIResponse(aiResponseText, previousState, { splitLines: true });
         // 模型把上一輪的內心一字不差抄回來時不再顯示（舊的那句已經在上一輪卡片裡），只留這輪新的數值
         const innerMonologue = !session.isGroup && isRepeatedInnerThought(parsedInnerMonologue, loadChatMessages(session.id, 40))
             ? ""
@@ -4005,7 +4005,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                         const responseRoundId = senderInfo.responseRoundId || createResponseRoundId();
                         const editableResponseText = senderInfo.editableResponseText || `[${senderInfo.characterName}]: ${cleanedEditableText}`;
                         const previousState = getLatestCharacterStateValues(senderInfo.characterId);
-                        const { parts: rawParts, stateValues, freshStateValues, statusPanel, innerMonologue } = parseAIResponse(text, previousState);
+                        const { parts: rawParts, stateValues, freshStateValues, statusPanel, innerMonologue } = parseAIResponse(text, previousState, { splitLines: true });
                         const parts = stripInvalidStickerParts(rawParts, senderInfo.characterId);
                         let attachedState = false;
                         let savedAnyPart = false;
@@ -5099,7 +5099,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
             };
             for (const segment of segments) {
                 const responseBatchId = createResponseBatchId();
-                const { parts: rawParts, stateValues, freshStateValues, statusPanel, innerMonologue } = parseAIResponse(segment.responseText, getCurrentStateForCharacter(segment.characterId));
+                const { parts: rawParts, stateValues, freshStateValues, statusPanel, innerMonologue } = parseAIResponse(segment.responseText, getCurrentStateForCharacter(segment.characterId), { splitLines: true });
                 const parts = stripInvalidStickerParts(rawParts, segment.characterId);
                 const normalizedParts = normalizeEditedAssistantParts(parts, segment.characterName, {
                     omitHandledFinancialActions: true,
@@ -5197,7 +5197,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
             ? getLatestStateValues(session.id)
             : getLatestCharacterStateValues(session.contactId, stateCutoff ? { before: stateCutoff } : undefined);
 
-        const { parts: rawParts, stateValues, freshStateValues, statusPanel, innerMonologue } = parseAIResponse(editedResponseContent, previousState);
+        const { parts: rawParts, stateValues, freshStateValues, statusPanel, innerMonologue } = parseAIResponse(editedResponseContent, previousState, { splitLines: true });
         const parts = stripInvalidStickerParts(rawParts);
         const normalizedParts = normalizeEditedAssistantParts(parts);
         if (normalizedParts.length === 0 && (statusPanel || innerMonologue)) {
@@ -5685,7 +5685,9 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                 rememberProjection();
                 continue;
             }
-            const parsed = parseAIResponse(displayRaw, []);
+            // 新訊息存的時候單換行已經拆成好幾則，舊訊息沒有：照這一輪實際存了幾則決定，舊的不會突然變樣
+            const whole = parseAIResponse(displayRaw, []);
+            const parsed = batch.length > whole.parts.length ? parseAIResponse(displayRaw, [], { splitLines: true }) : whole;
             const parts = normalizeDisplayParts(parsed.parts);
             // 面板投影到第一條能顯示它的訊息上（拍一拍/通話留痕是系統小字，沒有面板入口）
             const displayMetaIdx = parts.findIndex(canCarryFoldedPanel);

@@ -998,7 +998,7 @@ export async function parseAndSaveResponse(
     const sess = sessions.find(s => s.id === sessionId);
     const previousState = sess && !sess.isGroup ? getLatestCharacterStateValues(sess.contactId) : [];
 
-    const parsedFollowUp = parseAIResponse(rawText, previousState);
+    const parsedFollowUp = parseAIResponse(rawText, previousState, { splitLines: true });
     const { stateValues, freshStateValues, statusPanel, innerMonologue } = parsedFollowUp;
     const parts = dropCrossWorldMoneyParts(parsedFollowUp.parts, sess && !sess.isGroup ? sess.contactId : undefined);
 

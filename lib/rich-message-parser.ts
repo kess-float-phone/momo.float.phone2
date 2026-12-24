@@ -14,6 +14,7 @@ import type { StateValue } from "./chat-storage";
 import { parseStateValues, mergeStateValues } from "./state-value-parser";
 import { stripActionShells } from "./action-parser";
 import { stripTextToolDirectives } from "./text-tool-protocol";
+import { splitChatLines } from "./chat-bubble-split";
 import {
     formatCustomAppDirectiveSummary,
     getCustomAppDirectiveSyntaxHead,
@@ -668,7 +669,8 @@ function parseSegment(segment: string, parts: ParsedMessagePart[]) {
 
 // ── Main parser ──────────────────────────────────────────
 
-export function parseAIResponse(rawText: string, previousState: StateValue[]): ParsedAIResponse {
+/** splitLines：線上聊天用，純文字的單換行也拆成下一個氣泡（規則見 chat-bubble-split.ts）。 */
+export function parseAIResponse(rawText: string, previousState: StateValue[], options?: { splitLines?: boolean }): ParsedAIResponse {
     const acceptedAvatarRecommendation = /[\[【]\s*接受頭像推薦\s*[\]】]/.test(rawText);
     const declinedAvatarRecommendation = /[\[【]\s*拒絕頭像推薦\s*[\]】]/.test(rawText);
     const characterRemarkMatch = rawText.match(/[\[【]\s*(?:給使用者備註|給你備註|使用者備註)\s*[：:]\s*([^\]】\n]{1,40})\s*[\]】]/);
@@ -772,7 +774,10 @@ export function parseAIResponse(rawText: string, previousState: StateValue[]): P
     //    as an empty bubble after the display layer strips it, and capture the inner
     //    monologue (which then has nowhere to attach). Stripping here makes such a
     //    part empty → filtered out → inner monologue lands on the first real reply.
-    const cleaned = parts.map(p => {
+    const bubbles = options?.splitLines
+        ? parts.flatMap(p => p.mediaType ? [p] : splitChatLines(stripTextToolDirectives(p.content)).map(content => ({ ...p, content })))
+        : parts;
+    const cleaned = bubbles.map(p => {
         if (p.mediaType) return p;
         const display = stripTextToolDirectives(restore(p.content));
         return { ...p, content: display };
