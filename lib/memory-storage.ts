@@ -209,16 +209,43 @@ export async function patchMemoryEntry(id: string, mutate: (current: MemoryEntry
     }
 }
 
+/** 一次最多讀幾條：每條帶一千多維的向量，一口氣讀上千條會讓畫面停住幾百毫秒。 */
+const READ_PAGE = 100;
+
+/**
+ * 分批讀一個角色的全部記憶，回傳依 id 排好的完整一份（同一筆唯讀交易，中間插不進寫入）。
+ * 索引沒有、環境不支援、或讀到的條數跟總數對不上（例如有記憶沒有建立時間）回傳 null，呼叫端改用一次讀完。
+ */
+async function readCharacterPaged(db: IDBDatabase, characterId: string): Promise<MemoryEntry[] | null> {
+    if (typeof IDBKeyRange === "undefined") return null;
+    const store = db.transaction(STORE_NAME, "readonly").objectStore(STORE_NAME);
+    const total = await runRequest(store.index("by_character").count(characterId));
+    const index = store.index("by_character_created");
+    const found = new Map<string, MemoryEntry>();
+    let after: string | null = null;
+    let size = READ_PAGE;
+    for (;;) {
+        const range: IDBKeyRange = IDBKeyRange.bound(after === null ? [characterId] : [characterId, after], [characterId, []]);
+        const page: MemoryEntry[] = await runRequest(index.getAll(range, size));
+        for (const entry of page) found.set(entry.id, entry);
+        if (page.length < size) break;
+        // 下一批從這批最後的時間（含）接著讀；整批都是同一個時間時加大一批的量，才不會卡在原地
+        const last: string = page[page.length - 1].createdAt;
+        if (last === after) size *= 2;
+        else { after = last; size = READ_PAGE; }
+    }
+    if (found.size !== total) return null;
+    return [...found.values()].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+}
+
 export async function loadMemoryEntries(characterId: string): Promise<MemoryEntry[]> {
     const db = await openDb();
     if (!db) return [];
     try {
         let entries: MemoryEntry[];
         try {
-            const tx = db.transaction(STORE_NAME, "readonly");
-            const store = tx.objectStore(STORE_NAME);
-            const idx = store.index("by_character");
-            entries = await runRequest(idx.getAll(characterId));
+            entries = await readCharacterPaged(db, characterId).catch(() => null)
+                ?? await runRequest(db.transaction(STORE_NAME, "readonly").objectStore(STORE_NAME).index("by_character").getAll(characterId));
         } catch {
             const tx = db.transaction(STORE_NAME, "readonly");
             const allEntries: MemoryEntry[] = await runRequest(tx.objectStore(STORE_NAME).getAll());
@@ -235,6 +262,20 @@ export async function loadMemoryEntriesByType(
     characterId: string,
     type: MemoryEntry["type"],
 ): Promise<MemoryEntry[]> {
+    if (type !== "long_term") {
+        // 核心、常駐認知只有幾條：直接用索引讀，不必先把上千條長期記憶讀出來再丟掉
+        const db = await openDb();
+        if (!db) return [];
+        try {
+            const index = db.transaction(STORE_NAME, "readonly").objectStore(STORE_NAME).index("by_character_type");
+            const entries: MemoryEntry[] = await runRequest(index.getAll([characterId, type]));
+            return entries.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+        } catch {
+            // 沒有索引就照原本的讀法
+        } finally {
+            db.close();
+        }
+    }
     const entries = await loadMemoryEntries(characterId);
     return entries.filter(entry => entry.type === type);
 }
@@ -290,27 +331,61 @@ export async function getAllCharacterIdsWithMemories(): Promise<string[]> {
     const db = await openDb();
     if (!db) return [];
     try {
-        const tx = db.transaction(STORE_NAME, "readonly");
-        const entries: MemoryEntry[] = await runRequest(tx.objectStore(STORE_NAME).getAll());
-        const ids = new Set<string>();
-        for (const e of entries) ids.add(e.characterId);
-        return Array.from(ids);
+        try {
+            return await readCharacterIds(db);
+        } catch {
+            const tx = db.transaction(STORE_NAME, "readonly");
+            const entries: MemoryEntry[] = await runRequest(tx.objectStore(STORE_NAME).getAll());
+            const ids = new Set<string>();
+            for (const e of entries) ids.add(e.characterId);
+            return Array.from(ids);
+        }
+    } finally {
+        db.close();
+    }
+}
+
+/** 只看索引鍵列出角色，不把記憶（連同向量）讀進來；順序照每個角色最前面那條記憶的 id，跟整庫讀出來再列相同。 */
+function readCharacterIds(db: IDBDatabase): Promise<string[]> {
+    return new Promise((resolve, reject) => {
+        const request = db.transaction(STORE_NAME, "readonly").objectStore(STORE_NAME).index("by_character").openKeyCursor(null, "nextunique");
+        const found: Array<{ characterId: string; firstId: string }> = [];
+        request.onerror = () => reject(request.error);
+        request.onsuccess = () => {
+            const cursor = request.result;
+            if (cursor) {
+                found.push({ characterId: String(cursor.key), firstId: String(cursor.primaryKey) });
+                cursor.continue();
+                return;
+            }
+            found.sort((a, b) => (a.firstId < b.firstId ? -1 : a.firstId > b.firstId ? 1 : 0));
+            resolve(found.map(item => item.characterId));
+        };
+    });
+}
+
+/** 只數條數，不讀內容；索引不能用時回傳 null。 */
+async function countByIndex(indexName: string, key: IDBValidKey): Promise<number | null> {
+    const db = await openDb();
+    if (!db) return 0;
+    try {
+        return await runRequest(db.transaction(STORE_NAME, "readonly").objectStore(STORE_NAME).index(indexName).count(key));
+    } catch {
+        return null;
     } finally {
         db.close();
     }
 }
 
 export async function getMemoryCount(characterId: string): Promise<number> {
-    const entries = await loadMemoryEntries(characterId);
-    return entries.length;
+    return await countByIndex("by_character", characterId) ?? (await loadMemoryEntries(characterId)).length;
 }
 
 export async function getMemoryCountByType(
     characterId: string,
     type: MemoryEntry["type"],
 ): Promise<number> {
-    const entries = await loadMemoryEntriesByType(characterId, type);
-    return entries.length;
+    return await countByIndex("by_character_type", [characterId, type]) ?? (await loadMemoryEntriesByType(characterId, type)).length;
 }
 
 // ── Config (localStorage for fast sync access) ──

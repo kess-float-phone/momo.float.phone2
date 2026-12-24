@@ -1,4 +1,4 @@
-// 測試用的最小 IndexedDB：只有記憶庫用到的部分（開庫升級、物件庫、索引 getAll、put、delete、交易完成）。
+// 測試用的最小 IndexedDB：只有記憶庫用到的部分（開庫升級、物件庫、索引 getAll／count／openKeyCursor、鍵範圍、put、delete、交易完成）。
 // 要在所有 lib 模組之後 import：Dexie 載入時會記下當時的 indexedDB，裝在它之後就不會被 Dexie 拿去用。
 type Row = Record<string, unknown>;
 type Store = { keyPath: string; rows: Map<string, Row>; indexes: Map<string, string | string[]> };
@@ -8,6 +8,27 @@ const dbs = new Map<string, Db>();
 const later = (fn: () => void) => setImmediate(fn);
 const keyOf = (value: unknown) => JSON.stringify(value);
 const pick = (row: Row, path: string | string[]) => Array.isArray(path) ? path.map(p => row[p]) : row[path];
+
+// IndexedDB 的鍵順序：數字 < 字串 < 陣列；undefined 不是合法的鍵，那一筆不會進索引
+const rank = (key: unknown) => (typeof key === "number" ? 1 : typeof key === "string" ? 2 : Array.isArray(key) ? 3 : 0);
+const validKey = (key: unknown): boolean => (Array.isArray(key) ? key.every(validKey) : rank(key) > 0);
+function compareKeys(a: unknown, b: unknown): number {
+    if (rank(a) !== rank(b)) return rank(a) - rank(b);
+    if (Array.isArray(a) && Array.isArray(b)) {
+        for (let i = 0; i < Math.min(a.length, b.length); i++) {
+            const diff = compareKeys(a[i], b[i]);
+            if (diff) return diff;
+        }
+        return a.length - b.length;
+    }
+    return (a as string) < (b as string) ? -1 : (a as string) > (b as string) ? 1 : 0;
+}
+class FakeKeyRange {
+    constructor(readonly lower: unknown, readonly upper: unknown) {}
+    static bound(lower: unknown, upper: unknown) { return new FakeKeyRange(lower, upper); }
+}
+const inRange = (key: unknown, query: unknown) => query === undefined || query === null
+    || (query instanceof FakeKeyRange ? compareKeys(key, query.lower) >= 0 && compareKeys(key, query.upper) <= 0 : keyOf(key) === keyOf(query));
 
 function request<T>(run: () => T, tx?: { pending: number; done: () => void }) {
     const req: { result?: T; error: unknown; onsuccess?: () => void; onerror?: () => void } = { error: null };
@@ -33,7 +54,31 @@ function storeApi(store: Store, tx?: { pending: number; done: () => void }) {
         index(name: string) {
             const path = store.indexes.get(name);
             if (!path) throw new DOMException("no index", "NotFoundError");
-            return { getAll: (key: unknown) => request(() => [...store.rows.values()].filter(r => keyOf(pick(r, path)) === keyOf(key)).map(clone), tx) };
+            // 照索引鍵、再照主鍵排，跟真的索引一樣
+            const scan = (query: unknown) => [...store.rows.entries()]
+                .map(([primaryKey, row]) => ({ key: pick(row, path), primaryKey, row }))
+                .filter(item => validKey(item.key) && inRange(item.key, query))
+                .sort((a, b) => compareKeys(a.key, b.key) || compareKeys(a.primaryKey, b.primaryKey));
+            return {
+                getAll: (query?: unknown, count?: number) => request(() => scan(query).slice(0, count || undefined).map(item => clone(item.row)), tx),
+                count: (query?: unknown) => request(() => scan(query).length, tx),
+                openKeyCursor(query?: unknown, direction?: string) {
+                    let items: ReturnType<typeof scan> = [];
+                    let at = 0;
+                    const req: { result?: unknown; error: unknown; onsuccess?: () => void } = { error: null };
+                    const step = () => later(() => {
+                        const item = items[at];
+                        req.result = item ? { key: item.key, primaryKey: item.primaryKey, continue: () => { at++; step(); } } : null;
+                        req.onsuccess?.();
+                    });
+                    later(() => {
+                        items = scan(query);
+                        if (direction === "nextunique") items = items.filter((item, i) => i === 0 || compareKeys(items[i - 1].key, item.key) !== 0);
+                        step();
+                    });
+                    return req;
+                },
+            };
         },
     };
 }
@@ -87,6 +132,7 @@ const fakeIndexedDB = {
 };
 
 (globalThis as Record<string, unknown>).indexedDB = fakeIndexedDB;
+(globalThis as Record<string, unknown>).IDBKeyRange = FakeKeyRange;
 
 export function resetFakeIndexedDB(): void {
     dbs.clear();

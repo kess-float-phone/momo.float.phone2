@@ -67,6 +67,20 @@ export async function embedContextQuery(currentContext: string, config: MemoryCo
 }
 
 /**
+ * 組提示詞時「長期記憶」和「核心記憶」總是同時各查一次，要讀的是同一份：同一刻發出的共用一次讀取。
+ * 只在同一個同步段落內共用，下一刻就重讀，不會拿到寫入前的舊資料。
+ */
+const sameTickReads = new Map<string, Promise<MemoryEntry[]>>();
+function loadEntriesForPrompt(characterId: string): Promise<MemoryEntry[]> {
+    const shared = sameTickReads.get(characterId);
+    if (shared) return shared;
+    const read = loadMemoryEntries(characterId);
+    sameTickReads.set(characterId, read);
+    queueMicrotask(() => sameTickReads.delete(characterId));
+    return read;
+}
+
+/**
  * Retrieve relevant long-term memories for prompt injection.
  * - 向量召回開啟且有設向量 API：分數 = 相似度 + 關鍵字 + 時近性 + 重要度
  * - 沒設向量 API 或取不到查詢向量：聊天裡有出現記憶裡的詞就以關鍵字為主，否則照時間由新到舊
@@ -90,7 +104,7 @@ export async function retrieveMemoriesForPrompt(
 ): Promise<MemoryEntry[]> {
     // 便利貼上的事跟核心記憶一起常駐，不占這裡的名額
     const now = Date.now();
-    const loaded = await loadMemoryEntriesByType(characterId, "long_term");
+    const loaded = (await loadEntriesForPrompt(characterId)).filter(entry => entry.type === "long_term");
     // 連結功能上線前的舊記憶：閒下來時一小批一小批補連結（只寫連結，不改記憶）
     scheduleLinkBackfill(characterId, loaded, { reload: () => loadMemoryEntriesByType(characterId, "long_term") });
     const allLongTerm = loaded.filter(entry => !isPinned(entry, now));
@@ -227,7 +241,7 @@ export async function retrieveCoreMemoriesForPrompt(
     characterId: string,
     config: MemoryConfig,
 ): Promise<MemoryEntry[]> {
-    const entries = await loadMemoryEntries(characterId);
+    const entries = await loadEntriesForPrompt(characterId);
     const coreEntries = selectActiveCoreEntries(entries.filter(entry => entry.type === "core"));
     const cognition = cognitionEntriesForPrompt(entries.filter(entry => entry.type === "cognition"));
     const now = Date.now();
