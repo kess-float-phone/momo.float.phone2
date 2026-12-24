@@ -3,6 +3,7 @@
  * 儲存時自動嵌入使用者匯入模型的 blob 資料
  */
 
+import { resolveModelUrl } from "./legacy-model-urls";
 import type { SceneObject } from "./scene-store";
 import { getModelBlob } from "./model-db";
 
@@ -95,7 +96,7 @@ export async function loadScene(id: string): Promise<{ objects: SceneObject[]; n
     if (urlMap.has(obj.modelUrl)) {
       return { ...obj, modelUrl: urlMap.get(obj.modelUrl)! };
     }
-    return obj;
+    return { ...obj, modelUrl: resolveModelUrl(obj.modelUrl) };
   });
 
   return { objects, name: scene.name };
