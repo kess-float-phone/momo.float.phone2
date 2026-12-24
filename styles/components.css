@@ -1470,6 +1470,32 @@
   --paper-shadow: var(--ui-shadow-card);
 }
 
+:where(html[data-float-theme="dark"][data-float-dark]) .appearance-main-menu {
+  --paper:
+    linear-gradient(130deg, color-mix(in srgb, var(--ui-sky) 7%, transparent), transparent 57%,
+      color-mix(in srgb, var(--ui-iris) 4%, transparent)),
+    color-mix(in srgb, var(--ui-surface) 73%, transparent);
+  --paper-edge: color-mix(in srgb, var(--ui-light) 10%, transparent);
+  --paper-shadow: 0 6px 17px -11px color-mix(in srgb, var(--ui-depth) 54%, transparent);
+  --ui-hairline: color-mix(in srgb, var(--c-text) 10%, transparent);
+}
+
+/* 外觀四個入口依玻璃圖示的色調接光，沿用原本的紙面與點按效果。 */
+:where(html[data-float-theme="dark"][data-float-dark]) .appearance-main-menu > :first-child .card-card {
+  --tile-tint: var(--ui-iris);
+  --paper:
+    radial-gradient(ellipse 99% 123% at 0% 16%, color-mix(in srgb, var(--tile-tint) 18%, transparent), transparent 88%),
+    color-mix(in srgb, var(--ui-surface) 75%, transparent);
+}
+
+:where(html[data-float-theme="dark"][data-float-dark]) .appearance-main-menu > :first-child .card-card:nth-child(2) {
+  --tile-tint: var(--ui-sky);
+}
+
+:where(html[data-float-theme="dark"][data-float-dark]) .appearance-main-menu > :first-child .card-card:nth-child(3) {
+  --tile-tint: color-mix(in srgb, var(--ui-sky) 58%, var(--ui-iris));
+}
+
 .appearance-main-menu .appearance-menu-section-title {
   color: color-mix(in srgb, var(--section-title-accent) 24%, var(--c-text-title));
 }
@@ -1504,6 +1530,10 @@
 .page-menu > div:nth-of-type(3) .appearance-menu-section-title {
   --section-title-accent: var(--ui-apricot);
   animation-delay: 140ms;
+}
+
+:where(html[data-float-theme="dark"][data-float-dark]) .appearance-main-menu > div:nth-of-type(3) .appearance-menu-section-title {
+  --section-title-accent: var(--ui-sky);
 }
 
 .page-menu > div:nth-of-type(4) .settings-menu-section-title,
@@ -1799,12 +1829,20 @@
   --settings-section-color: var(--ui-apricot);
 }
 
+:where(html[data-float-theme="dark"][data-float-dark]) .settings-section:nth-of-type(3) {
+  --settings-section-color: color-mix(in srgb, var(--ui-sky) 64%, var(--ui-iris));
+}
+
 .settings-section .settings-menu-section-title {
   margin: 0 4px 6px;
   font-size: calc(12px * var(--app-text-scale, 1));
   letter-spacing: 0.02em;
   text-transform: none;
   color: var(--c-text);
+}
+
+:where(html[data-float-theme="dark"][data-float-dark]) .settings-section .settings-menu-section-title {
+  color: color-mix(in srgb, var(--settings-section-color) 39%, var(--c-text));
 }
 
 .settings-main-menu .settings-paper {
@@ -1855,6 +1893,10 @@
   border: none;
 }
 
+:where(html[data-float-theme="dark"][data-float-dark]) .settings-main-menu .settings-row:not(:last-child)::after {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--c-text) 10%, transparent), transparent 104%);
+}
+
 .settings-row-icon {
   flex: none;
   width: 36px;
@@ -1865,6 +1907,12 @@
   color: color-mix(in srgb, var(--settings-section-color) 66%, var(--c-text-title));
   background: color-mix(in srgb, var(--settings-section-color) 12%, transparent);
   box-shadow: inset 0 1px 0 color-mix(in srgb, var(--c-panel) 55%, transparent);
+}
+
+:where(html[data-float-theme="dark"][data-float-dark]) .settings-row-icon {
+  background: linear-gradient(153deg, color-mix(in srgb, var(--settings-section-color) 20%, transparent),
+    color-mix(in srgb, var(--settings-section-color) 5%, transparent));
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--settings-section-color) 19%, transparent);
 }
 
 .settings-main-menu .settings-row .menu-label {
@@ -1905,6 +1953,14 @@
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
   box-shadow: inset 0 0 0 0.5px var(--settings-paper-edge), var(--settings-paper-shadow);
+}
+
+:where(html[data-float-theme="dark"][data-float-dark]) .settings-main-menu .settings-account-card {
+  background:
+    radial-gradient(ellipse 47% 192% at 106% 125%, color-mix(in srgb, var(--ui-sky) 16%, transparent), transparent 82%),
+    linear-gradient(115deg, color-mix(in srgb, var(--ui-sky) 12%, transparent),
+      color-mix(in srgb, var(--ui-iris) 13%, transparent) 66%, transparent),
+    var(--settings-paper);
 }
 
 @media (prefers-reduced-motion: reduce) {

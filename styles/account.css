@@ -13,6 +13,13 @@
   color: var(--c-text-title);
 }
 
+:where(html[data-float-theme="dark"][data-float-dark]) .account-gate-root {
+  background:
+    radial-gradient(ellipse 78% 47% at 110% 82%, color-mix(in srgb, var(--ui-sky) 10%, transparent), transparent 83%),
+    radial-gradient(ellipse 93% 68% at 0% 0%, color-mix(in srgb, var(--ui-iris) 16%, transparent), transparent 78%),
+    color-mix(in srgb, var(--c-page-body-bg) 78%, var(--ui-depth));
+}
+
 main.app-root.account-gate-root {
   width: 100vw;
   margin: 0;
@@ -53,6 +60,16 @@ main.app-root.account-gate-root {
 .account-gate-card {
   border-radius: 28px;
   padding: 26px 22px 20px;
+}
+
+:where(html[data-float-theme="dark"][data-float-dark]) .account-gate-card {
+  border-color: color-mix(in srgb, var(--ui-sky) 12%, transparent);
+  background:
+    linear-gradient(144deg, color-mix(in srgb, var(--ui-sky) 8%, transparent), transparent 56%,
+      color-mix(in srgb, var(--ui-iris) 5%, transparent)),
+    color-mix(in srgb, var(--ui-surface) 84%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ui-light) 8%, transparent),
+    0 16px 38px -15px color-mix(in srgb, var(--ui-depth) 48%, transparent);
 }
 
 .account-gate-copy {
