@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useEffect, useLayoutEffect, useCallback, useRef, createContext, type CSSProperties, type ReactNode } from "react";
-import { Activity, Bell, Check, ChevronRight, Clock, Database, FileText, Fingerprint, Globe, HardDrive, Image, Info, KeyRound, Laptop, Layers, Link2, Loader2, LogOut, MessageSquare, Mic, SlidersHorizontal, UserCircle, Wrench, X, CloudUpload } from "lucide-react";
+import { useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef, createContext, type CSSProperties, type ReactNode } from "react";
+import { Activity, Bell, Check, ChevronRight, CloudUpload, Database, FileText, Fingerprint, Globe, HardDrive, Image, Info, KeyRound, Laptop, Layers, Link2, Loader2, LogOut, MapPin, MessageSquare, Mic, PanelRightClose, UserCircle, Wrench, X, Zap } from "lucide-react";
 import { ConfirmDialog } from "./ui/modal";
 import { useAccount } from "@/lib/account-context";
 import { isSelfHostedModeEnabled } from "@/lib/self-hosting";
@@ -27,12 +27,13 @@ import { fetchIsAdmin } from "@/lib/moderation-client";
 import { PageShell } from "./ui/page-shell";
 import { RealWorldApp } from "@/components/real-world/real-world-app";
 import { OfflinePushSettingsPage } from "@/components/chat/user-profile-panel";
-import { CardGrid, FeaturedCard, type CardItem, type FeaturedCardItem } from "./ui/card-grid";
 import { GlassIcon } from "./ui/glass-icon";
 import { FloatBallAppearance } from "./settings/float-ball-appearance";
 import { Toggle } from "./ui/form";
 import { loadChatAppSettings, saveChatAppSettings } from "@/lib/chat-storage";
-import { BINDING_ACCENTS, CONTENT_APP_ACCENTS } from "@/lib/ui-accent-colors";
+import { BINDING_ACCENTS } from "@/lib/ui-accent-colors";
+import { loadApiConfigs, loadBindingConfig, loadPresets, loadRegexes, loadVoiceConfigs, loadWorldBooks, resolveUserIdentity } from "@/lib/settings-storage";
+import { loadCloudBackupState } from "@/lib/cloud-backup/engine";
 
 export const SettingsContext = createContext<{
     setSubpageTitle: (title: string | null) => void;
@@ -68,39 +69,49 @@ type SubPage =
     | "about";
 
 const SETTINGS_MENU = [
-    { id: "api", icon: HardDrive, label: "API 設定", desc: "聊天用的模型", iconColor: BINDING_ACCENTS.api , glass: "api" },
-    { id: "voice", icon: Mic, label: "語音 API", desc: "語音合成", iconColor: BINDING_ACCENTS.voice , glass: "voice" },
-    { id: "imageGeneration", icon: Image, label: "影像生成 API", desc: "模型、參考圖與提示詞", iconColor: CONTENT_APP_ACCENTS.moments , glass: "image-generation" },
-    { id: "presets", icon: Fingerprint, label: "預設", desc: "提示詞組合", iconColor: BINDING_ACCENTS.preset , glass: "presets" },
-    { id: "worldbook", icon: Globe, label: "世界書", desc: "世界觀設定", iconColor: BINDING_ACCENTS.worldBook , glass: "worldbook" },
-    { id: "regex", icon: Database, label: "正則規則", desc: "自動替換文字", iconColor: BINDING_ACCENTS.regex , glass: "regex" },
-    { id: "data", icon: Layers, label: "資料管理", desc: "備份、匯入與清理空間", iconColor: BINDING_ACCENTS.api , glass: "data" },
-    { id: "binding", icon: Link2, label: "API 套用規則", desc: "哪個角色、哪個 App 用哪組 API 與預設", iconColor: BINDING_ACCENTS.identity , glass: "binding" },
-    { id: "notification", icon: Bell, label: "通知", desc: "提示音、離線推送、後台保活", iconColor: CONTENT_APP_ACCENTS.chat , glass: "" },
-    { id: "cloud", icon: CloudUpload, label: "雲服務部署", desc: "備份 / 微信 / 推送一站配置", iconColor: BINDING_ACCENTS.api , glass: "" },
-    { id: "weixin", icon: MessageSquare, label: "微信接入", desc: "iLink Bot", iconColor: CONTENT_APP_ACCENTS.chat , glass: "weixin" },
-    { id: "line", icon: MessageSquare, label: "LINE 接入", desc: "LINE Bot", iconColor: CONTENT_APP_ACCENTS.chat , glass: "line" },
-    { id: "toolbox", icon: Wrench, label: "聊天工具箱", desc: "外部工具呼叫", iconColor: BINDING_ACCENTS.voice , glass: "toolbox" },
-    { id: "agentComputer", icon: Laptop, label: "角色電腦", desc: "雲端小電腦（自部署）", iconColor: BINDING_ACCENTS.memory , glass: "agent-computer" },
-    { id: "identity", icon: UserCircle, label: "使用者身份", desc: "個人資訊", iconColor: BINDING_ACCENTS.identity , glass: "identity" },
-    { id: "about", icon: Info, label: "關於與宣告", desc: "版本與協議", iconColor: BINDING_ACCENTS.memory , glass: "about" },
+    { id: "api", icon: HardDrive, label: "API 設定", desc: "聊天用的模型" },
+    { id: "voice", icon: Mic, label: "語音 API", desc: "語音合成" },
+    { id: "imageGeneration", icon: Image, label: "影像生成 API", desc: "模型、參考圖與提示詞" },
+    { id: "presets", icon: Fingerprint, label: "預設", desc: "提示詞組合" },
+    { id: "worldbook", icon: Globe, label: "世界書", desc: "世界觀設定" },
+    { id: "regex", icon: Database, label: "正則規則", desc: "自動替換文字" },
+    { id: "data", icon: Layers, label: "資料管理", desc: "備份、匯入與清理空間" },
+    { id: "binding", icon: Link2, label: "API 套用規則", desc: "哪個角色、哪個 App 用哪組 API 與預設" },
+    { id: "notification", icon: Bell, label: "通知", desc: "提示音、離線推送、後台保活" },
+    { id: "cloud", icon: CloudUpload, label: "雲服務部署", desc: "備份 / 微信 / 推送一站配置" },
+    { id: "weixin", icon: MessageSquare, label: "微信接入", desc: "iLink Bot" },
+    { id: "line", icon: MessageSquare, label: "LINE 接入", desc: "LINE Bot" },
+    { id: "toolbox", icon: Wrench, label: "聊天工具箱", desc: "外部工具呼叫" },
+    { id: "agentComputer", icon: Laptop, label: "角色電腦", desc: "雲端小電腦（自部署）" },
+    { id: "identity", icon: UserCircle, label: "使用者身份", desc: "個人資訊" },
+    { id: "about", icon: Info, label: "關於與宣告", desc: "版本與協議" },
 ] as const;
 
-const realtimeIconStyle = {
-    "--icon-color": CONTENT_APP_ACCENTS.calendar,
-} as CSSProperties;
+const REAL_WORLD_ITEM = { id: "realworld", icon: MapPin, label: "現實世界", desc: "時間、所在地、天氣、節假日、作息" };
 
-const keepAliveIconStyle = {
-    "--icon-color": CONTENT_APP_ACCENTS.chat,
-} as CSSProperties;
+type SettingsStatus = Partial<Record<"api" | "voice" | "identity" | "presets" | "worldbook" | "regex" | "notification" | "cloud", string>>;
 
-const promptViewerIconStyle = {
-    "--icon-color": BINDING_ACCENTS.preset,
-} as CSSProperties;
-
-const quickActionIconStyle = {
-    "--icon-color": BINDING_ACCENTS.worldBook,
-} as CSSProperties;
+/** 首頁各列右側的目前狀態；只讀本機，讀不到就不顯示。 */
+function readSettingsStatus(): SettingsStatus {
+    const read = (fn: () => string | undefined) => { try { return fn() || undefined; } catch { return undefined; } };
+    const binding = loadBindingConfig().globalDefaults;
+    const total = (count: number, unit: string) => (count > 0 ? `${count} ${unit}` : undefined);
+    return {
+        api: read(() => loadApiConfigs().find(config => config.id === binding.apiConfigId)?.name ?? "還沒選"),
+        voice: read(() => loadVoiceConfigs().find(config => config.id === binding.voiceConfigId)?.name),
+        identity: read(() => resolveUserIdentity()?.name),
+        presets: read(() => total(loadPresets().length, "組")),
+        worldbook: read(() => total(loadWorldBooks().length, "本")),
+        regex: read(() => total(loadRegexes().length, "條")),
+        notification: read(() => typeof Notification === "undefined" ? undefined : Notification.permission === "granted" ? "已允許" : Notification.permission === "denied" ? "被擋住" : "還沒開"),
+        cloud: read(() => {
+            const at = Date.parse(loadCloudBackupState().lastCreatedAt ?? "");
+            if (!Number.isFinite(at)) return undefined;
+            const days = Math.floor((Date.now() - at) / 86_400_000);
+            return days <= 0 ? "今天備份過" : `${days} 天前備份`;
+        }),
+    };
+}
 
 const accountIconStyle = {
     "--icon-color": BINDING_ACCENTS.identity,
@@ -215,19 +226,6 @@ export function PhoneSettingsApp({ onClose, onNotice }: SettingsPageProps) {
         }
     };
 
-    const makeCardItem = (item: typeof SETTINGS_MENU[number]): CardItem => ({
-        id: item.id,
-        icon: item.icon,
-        label: item.label,
-        desc: item.desc,
-        iconColor: item.iconColor,
-        glassIcon: item.glass,
-        onClick: () => {
-            // 施工中：角色電腦先彈提示，可選擇仍要看看
-            setCurrentPage(item.id as SubPage);
-        },
-    });
-
     const handlePromptViewerChange = useCallback((next: boolean) => {
         setPromptViewerEnabled(next);
         saveChatAppSettings({ ...loadChatAppSettings(), promptViewerEnabled: next });
@@ -246,67 +244,36 @@ export function PhoneSettingsApp({ onClose, onNotice }: SettingsPageProps) {
         onNotice(next ? "已開啟懸浮球貼邊收攏" : "已關閉懸浮球貼邊收攏");
     }, [onNotice]);
 
-    const imageGenerationItem = SETTINGS_MENU.find(i => i.id === "imageGeneration")!;
-    const imageGenerationFeaturedItem: FeaturedCardItem = {
-        id: imageGenerationItem.id,
-        icon: imageGenerationItem.icon,
-        label: imageGenerationItem.label,
-        desc: imageGenerationItem.desc,
-        iconColor: imageGenerationItem.iconColor,
-        glassIcon: imageGenerationItem.glass,
-        onClick: () => setCurrentPage("imageGeneration"),
+    /** 一列入口：圖示、名稱、說明、目前狀態（讀本機資料，不連網） */
+    const linkRow = (id: typeof SETTINGS_MENU[number]["id"] | "realworld", status?: string) => {
+        const item = id === "realworld" ? REAL_WORLD_ITEM : SETTINGS_MENU.find(entry => entry.id === id)!;
+        const Icon = item.icon;
+        return (
+            <button key={id} type="button" className="menu-item settings-row settings-row-link" onClick={() => setCurrentPage(id as SubPage)}>
+                <span className="settings-row-icon" aria-hidden="true"><Icon size={19} strokeWidth={1.75} /></span>
+                <span className="settings-tools-menu-copy">
+                    <span className="menu-label">{item.label}</span>
+                    <span className="menu-desc settings-tools-menu-desc">{item.desc}</span>
+                </span>
+                {status ? <span className="settings-row-status">{status}</span> : null}
+                <ChevronRight size={16} className="settings-account-chevron" aria-hidden="true" />
+            </button>
+        );
     };
-
-    const cloudItem = SETTINGS_MENU.find(i => i.id === "cloud")!;
-    const cloudFeaturedItem: FeaturedCardItem = {
-        id: cloudItem.id,
-        icon: cloudItem.icon,
-        label: cloudItem.label,
-        desc: cloudItem.desc,
-        iconColor: cloudItem.iconColor,
-        onClick: () => setCurrentPage("cloud"),
-    };
-
-    const agentComputerItem = SETTINGS_MENU.find(i => i.id === "agentComputer")!;
-    const agentComputerFeaturedItem: FeaturedCardItem = {
-        id: agentComputerItem.id,
-        icon: agentComputerItem.icon,
-        label: agentComputerItem.label,
-        desc: agentComputerItem.desc,
-        iconColor: agentComputerItem.iconColor,
-        glassIcon: agentComputerItem.glass,
-        onClick: () => setCurrentPage("agentComputer"),
-    };
-
-    const bindingItem = SETTINGS_MENU.find(i => i.id === "binding")!;
-    const bindingFeaturedItem: FeaturedCardItem = {
-        id: bindingItem.id,
-        icon: bindingItem.icon,
-        label: bindingItem.label,
-        desc: bindingItem.desc,
-        iconColor: bindingItem.iconColor,
-        glassIcon: bindingItem.glass,
-        onClick: () => setCurrentPage("binding"),
-    };
-
-    const notificationItem = SETTINGS_MENU.find(i => i.id === "notification")!;
-    const notificationFeaturedItem: FeaturedCardItem = {
-        id: notificationItem.id,
-        icon: notificationItem.icon,
-        label: notificationItem.label,
-        desc: notificationItem.desc,
-        iconColor: notificationItem.iconColor,
-        onClick: () => setCurrentPage("notification"),
-    };
-
-    const realWorldFeaturedItem: FeaturedCardItem = {
-        id: "realworld",
-        icon: Globe,
-        label: "現實世界",
-        desc: "時間、所在地、天氣、節假日、作息",
-        iconColor: CONTENT_APP_ACCENTS.calendar,
-        onClick: () => setCurrentPage("realworld"),
-    };
+    const toggleRow = (Icon: typeof Bell, label: string, desc: string, checked: boolean, onChange: (next: boolean) => void) => (
+        <div className="menu-item settings-row">
+            <span className="settings-row-icon" aria-hidden="true"><Icon size={19} strokeWidth={1.75} /></span>
+            <span className="settings-tools-menu-copy">
+                <span className="menu-label">{label}</span>
+                <span className="menu-desc settings-tools-menu-desc">{desc}</span>
+            </span>
+            <span className="menu-right settings-tools-menu-toggle">
+                <Toggle checked={checked} onChange={onChange} className="settings-toggle-control" />
+            </span>
+        </div>
+    );
+    // 回到首頁時重讀一次：剛在內頁改過的馬上看得到
+    const status = useMemo(() => (currentPage === "main" ? readSettingsStatus() : {}), [currentPage]);
 
     const renderSubPage = () => {
         switch (currentPage) {
@@ -417,140 +384,61 @@ export function PhoneSettingsApp({ onClose, onNotice }: SettingsPageProps) {
                                 <ChevronRight size={18} className="settings-account-chevron" />
                             </button>
                         )}
-                        {/* 同一段「模型與 API」：卡片間距跟其他段落一樣是 10px，不再被段落間距拉開 */}
-                        <div>
-                            <CardGrid
-                                label="模型與 API"
-                                labelClassName="settings-menu-section-title"
-                                items={SETTINGS_MENU.filter(item => ["api", "voice"].includes(item.id)).map(makeCardItem)}
-                            />
-                            <div className="settings-image-generation-section">
-                                <div className="mt-[10px]">
-                                    <FeaturedCard item={imageGenerationFeaturedItem} />
-                                </div>
-                                <div className="mt-[10px]">
-                                    <FeaturedCard item={bindingFeaturedItem} />
-                                </div>
+                        <section className="settings-section">
+                            <h3 className="settings-menu-section-title">模型與 API</h3>
+                            <div className="menu-group settings-paper">
+                                {linkRow("api", status.api)}
+                                {linkRow("binding")}
+                                {linkRow("voice", status.voice)}
+                                {linkRow("imageGeneration")}
                             </div>
-                        </div>
-                        <div className="settings-data-rules-section">
+                        </section>
+                        <section className="settings-section">
                             <h3 className="settings-menu-section-title">角色與我</h3>
-                            <div className="mt-[10px]">
-                                <CardGrid
-                                    items={SETTINGS_MENU.filter(item => ["identity", "presets", "worldbook", "regex"].includes(item.id)).map(makeCardItem)}
-                                />
+                            <div className="menu-group settings-paper">
+                                {linkRow("identity", status.identity)}
+                                {linkRow("presets", status.presets)}
+                                {linkRow("worldbook", status.worldbook)}
+                                {linkRow("regex", status.regex)}
+                                {linkRow("realworld")}
+                                {linkRow("toolbox")}
+                                {linkRow("agentComputer")}
                             </div>
-                        </div>
-                        <div>
-                            <h3 className="settings-menu-section-title">通知</h3>
-                            <div className="mt-[10px]">
-                                <FeaturedCard item={notificationFeaturedItem} />
-                            </div>
-                        </div>
-                        <div>
-                            <h3 className="settings-menu-section-title">現實世界</h3>
-                            <div className="mt-[10px]">
-                                <FeaturedCard item={realWorldFeaturedItem} />
-                            </div>
-                        </div>
-                        <div className="settings-tools-section">
-                            <div className="settings-tools-header">
-                                <div className="settings-tools-title-wrap">
-                                    <h3 className="settings-menu-section-title">懸浮球</h3>
-                                </div>
-                            </div>
-                            <div className="menu-group settings-tools-menu">
-                                <div className="menu-item settings-tools-menu-item">
-                                    <span className="card-icon card-icon-glass">
-                                        <GlassIcon name="quick-action" />
-                                    </span>
-                                    <span className="settings-tools-menu-copy">
-                                        <span className="menu-label appearance-menu-item-label">快捷操作</span>
-                                        <span className="menu-desc settings-tools-menu-desc">快速切換 API 與世界書</span>
-                                    </span>
-                                    <span className="menu-right settings-tools-menu-toggle">
-                                        <Toggle checked={quickActionEnabled} onChange={handleQuickActionChange} className="settings-toggle-control" />
-                                    </span>
-                                </div>
-                                <div className="menu-item settings-tools-menu-item">
-                                    <span className="card-icon card-icon-glass">
-                                        <SlidersHorizontal size={20} strokeWidth={1.8} />
-                                    </span>
-                                    <span className="settings-tools-menu-copy">
-                                        <span className="menu-label appearance-menu-item-label">貼邊半透明收攏模式</span>
-                                        <span className="menu-desc settings-tools-menu-desc">懸浮球靠邊停靠，要用再滑出</span>
-                                    </span>
-                                    <span className="menu-right settings-tools-menu-toggle">
-                                        <Toggle checked={floatingDockEnabled} onChange={handleFloatingDockChange} className="settings-toggle-control" />
-                                    </span>
-                                </div>
+                        </section>
+                        {/* 微信、LINE 接入只放在「通知 › 其他通道」 */}
+                        <section className="settings-section">
+                            <h3 className="settings-menu-section-title">通知與懸浮球</h3>
+                            <div className="menu-group settings-paper">
+                                {linkRow("notification", status.notification)}
+                                {toggleRow(Zap, "快捷操作", "快速切換 API 與世界書", quickActionEnabled, handleQuickActionChange)}
+                                {toggleRow(PanelRightClose, "貼邊半透明收攏模式", "懸浮球靠邊停靠，要用再滑出", floatingDockEnabled, handleFloatingDockChange)}
                                 <FloatBallAppearance onNotice={onNotice} />
                             </div>
-                        </div>
-                        <div>
+                        </section>
+                        <section className="settings-section">
                             <h3 className="settings-menu-section-title">資料與備份</h3>
-                            <div className="mt-[10px]">
-                                <CardGrid
-                                    items={SETTINGS_MENU.filter(item => ["data"].includes(item.id)).map(makeCardItem)}
-                                />
+                            <div className="menu-group settings-paper">
+                                {linkRow("data")}
+                                {linkRow("cloud", status.cloud)}
                             </div>
-                            <div className="mt-[10px]">
-                                <FeaturedCard item={cloudFeaturedItem} />
+                        </section>
+                        <section className="settings-section">
+                            <h3 className="settings-menu-section-title">進階與關於</h3>
+                            <div className="menu-group settings-paper">
+                                {toggleRow(FileText, "提示詞檢視器", "顯示懸浮按鈕，檢視目前提示詞", promptViewerEnabled, handlePromptViewerChange)}
+                                {isAdmin ? (
+                                    <button type="button" className="menu-item settings-row settings-row-link" onClick={() => setCurrentPage("moderation")}>
+                                        <span className="settings-row-icon" aria-hidden="true"><Activity size={19} strokeWidth={1.75} /></span>
+                                        <span className="settings-tools-menu-copy">
+                                            <span className="menu-label">管理中心</span>
+                                            <span className="menu-desc settings-tools-menu-desc">舉報佇列、應用稽核與使用者封禁</span>
+                                        </span>
+                                        <ChevronRight size={16} className="settings-account-chevron" aria-hidden="true" />
+                                    </button>
+                                ) : null}
+                                {linkRow("about")}
                             </div>
-                        </div>
-                        <div>
-                            <h3 className="settings-menu-section-title">角色能力</h3>
-                            <div className="mt-[10px]">
-                                <CardGrid
-                                    items={SETTINGS_MENU.filter(item => ["toolbox"].includes(item.id)).map(makeCardItem)}
-                                />
-                            </div>
-                            <div className="mt-[10px]">
-                                <FeaturedCard item={agentComputerFeaturedItem} />
-                            </div>
-                        </div>
-                        {/* 微信、LINE 接入只放在「通知 › 其他通道」 */}
-                        <div className="settings-tools-section">
-                            <div className="settings-tools-header">
-                                <div className="settings-tools-title-wrap">
-                                    <h3 className="settings-menu-section-title">進階</h3>
-                                </div>
-                            </div>
-                            <div className="menu-group settings-tools-menu">
-                                <div className="menu-item settings-tools-menu-item">
-                                    <span className="card-icon card-icon-glass">
-                                        <GlassIcon name="prompt-viewer" />
-                                    </span>
-                                    <span className="settings-tools-menu-copy">
-                                        <span className="menu-label appearance-menu-item-label">提示詞檢視器</span>
-                                        <span className="menu-desc settings-tools-menu-desc">開啟後顯示懸浮按鈕，可檢視目前提示詞</span>
-                                    </span>
-                                    <span className="menu-right settings-tools-menu-toggle">
-                                        <Toggle checked={promptViewerEnabled} onChange={handlePromptViewerChange} className="settings-toggle-control" />
-                                    </span>
-                                </div>
-                            </div>
-                        </div>
-                        {isAdmin ? (
-                            <div className="settings-moderation-section">
-                                <h3 className="settings-menu-section-title">審核管理</h3>
-                                <div className="app-card card-featured settings-toggle-card" role="button" tabIndex={0} style={{ cursor: "pointer" }} onClick={() => setCurrentPage("moderation")}>
-                                    <span className="card-icon card-icon-glass">
-                                        <GlassIcon name="moderation" />
-                                    </span>
-                                    <div className="card-featured-body">
-                                        <div className="card-featured-label">管理中心</div>
-                                        <div className="card-featured-desc">舉報佇列、應用稽核與使用者封禁</div>
-                                    </div>
-                                    <ChevronRight size={18} className="settings-account-chevron" />
-                                </div>
-                            </div>
-                        ) : null}
-                        <CardGrid
-                            label="關於"
-                            labelClassName="settings-menu-section-title"
-                            items={SETTINGS_MENU.filter(item => ["about"].includes(item.id)).map(makeCardItem)}
-                        />
+                        </section>
                         {accountSheetOpen && (
                             <div className="modal-overlay modal-overlay-bottom" data-ui="modal" onClick={() => setAccountSheetOpen(false)}>
                                 <div className="modal-sheet" data-ui="modal-sheet" onClick={event => event.stopPropagation()}>
