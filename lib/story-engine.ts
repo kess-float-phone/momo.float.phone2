@@ -1,4 +1,5 @@
 import { llmCutReason, type LlmCut } from "./llm-cut";
+import { nextPaint } from "./next-paint";
 import { loadCharacters } from "./character-storage";
 import {
   loadBindingConfig,
@@ -300,6 +301,7 @@ async function buildStoryPromptMessages(
   participantIds?: string[],
   storyMemory?: StoryGenerationOptions["storyMemory"],
 ): Promise<LLMMessage[]> {
+  await nextPaint(); // 先讓「生成中」畫出來
   const character = loadCharacters().find((item) => item.id === characterId);
   if (!character) {
     throw new ChatEngineError(`Character not found: ${characterId}`);

@@ -5,6 +5,7 @@
 // ensuring full character settings, world books, long-term memory, and user persona.
 
 import { loadCharacters } from "./character-storage";
+import { nextPaint } from "./next-paint";
 import { recordAppRecall } from "./memory-usage-log";
 import { loadChatContacts, loadChatSessions } from "./chat-storage";
 import type { Character } from "./character-types";
@@ -239,6 +240,7 @@ async function resolveAssemblerInput(
     /** 真的要生成才算「被想起」；預覽提示詞不算 */
     countRecall = false,
 ): Promise<AssemblerResult | null> {
+    await nextPaint(); // 先讓「生成中」畫出來
     const chars = loadCharacters();
     const character = chars.find(c => c.id === characterId);
     if (!character) return null;

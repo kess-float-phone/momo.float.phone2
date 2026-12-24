@@ -84,6 +84,7 @@ import { GROUP_MEMORY_USE_NOTE, formatCoreMemories, formatLongTermMemories } fro
 import { applyGroupRetractions } from "./retracted-messages";
 import { maybeRunSummarization } from "./memory-summarizer";
 import { prepareShortTermContext, prepareGroupShortTermContext } from "./short-term-assembler";
+import { nextPaint } from "./next-paint";
 import { parseActionTags, dispatchActions } from "./action-parser";
 import { getCustomStickerExample, loadCustomStickers } from "./custom-sticker-storage";
 import { formatCustomAppChatDirectivesForPrompt } from "./custom-app-chat-directives";
@@ -362,6 +363,7 @@ async function buildGroupChatPromptMessages(
     history: ChatMessage[],
     options?: GroupChatPromptBuildOptions,
 ): Promise<{ llmMessages: LLMMessage[]; config: ApiConfig; preset: PresetConfig | null; regexes: RegexConfig[]; nameToId: Map<string, string>; memberNames: string[]; enabledTools: import("./tool-storage").EnabledTool[]; userName: string; appTags: string[] }> {
+    await nextPaint(); // 先讓「輸入中」畫出來
     const chars = loadCharacters();
     const charMap = new Map(chars.map(c => [c.id, c]));
     const participantIds = session.participantIds || [];

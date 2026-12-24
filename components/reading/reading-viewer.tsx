@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef, useCallback, useMemo, useLayoutEffect } from "react";
+import { Fragment, useState, useEffect, useRef, useCallback, useMemo, useLayoutEffect } from "react";
 import { Bot, ChevronDown, ChevronRight, Languages, Menu, Minus, PenLine, Rocket, SendHorizontal, X, ZoomIn } from "lucide-react";
 import {
     loadChapters,
@@ -333,7 +333,8 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
     const [txtLayoutVersion, setTxtLayoutVersion] = useState(0);
     const [txtPages, setTxtPages] = useState<TxtPageItem[][]>([]);
     const [scrollFraction, setScrollFraction] = useState(0);
-    const [flipAnim, setFlipAnim] = useState<{ direction: 'forward' | 'backward'; items: TxtPageItem[] } | null>(null);
+    const [flipAnim, setFlipAnim] = useState<{ direction: 'forward' | 'backward'; items: TxtPageItem[]; id: number } | null>(null);
+    const flipIdRef = useRef(0);
 
     const [enrichedContacts, setEnrichedContacts] = useState<(ReturnType<typeof loadChatContacts>[number] & { char: Character })[]>([]);
 
@@ -1911,7 +1912,8 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
     const txtTotalPages = txtPagesReadyForCurrentChapter ? txtPages.length : 1;
 
     const navigateWithFlip = useCallback((direction: 'forward' | 'backward') => {
-        if (flipAnim || isPdf) return;
+        // 上一頁的動畫還在跑也能接著翻（新的一頁從頭播）；下一章還沒排好版時才先擋
+        if (isPdf || !txtPagesReadyForCurrentChapter) return;
         const currentItems = txtPages[txtPage];
         if (!currentItems || currentItems.length === 0) return;
 
@@ -1920,7 +1922,7 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
         if (direction === 'forward' && !canForward) return;
         if (direction === 'backward' && !canBackward) return;
 
-        setFlipAnim({ direction, items: currentItems });
+        setFlipAnim({ direction, items: currentItems, id: ++flipIdRef.current });
 
         if (direction === 'forward') {
             if (txtPage < txtTotalPages - 1) setTxtPage(p => p + 1);
@@ -1929,7 +1931,7 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
             if (txtPage > 0) setTxtPage(p => p - 1);
             else goToChapter(chapterIndex - 1, true);
         }
-    }, [flipAnim, isPdf, txtPages, txtPage, txtTotalPages, chapterIndex, chapters.length]);
+    }, [isPdf, txtPagesReadyForCurrentChapter, txtPages, txtPage, txtTotalPages, chapterIndex, chapters.length]);
 
     const txtDisplayedPage = Math.min(txtPage + 1, txtTotalPages);
     const currentPageCount = isPdf ? Math.max(1, pdfTotalPages || 1) : Math.max(1, txtTotalPages);
@@ -2168,7 +2170,7 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
         <div className="reading-app-surface absolute inset-0 z-[100] flex flex-col bg-[var(--c-page-body-bg)]" data-immersive={immersive} style={{ paddingTop: "var(--page-header-safe-top, 48px)" }}>
             {/* Page flip overlay */}
             {flipAnim && (
-                <>
+                <Fragment key={flipAnim.id}>
                     <div
                         className={`reading-flip-overlay reading-flip-overlay--${flipAnim.direction}`}
                         onAnimationEnd={() => setFlipAnim(null)}
@@ -2178,7 +2180,7 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
                         </div>
                     </div>
                     <div className={`reading-flip-shadow reading-flip-shadow--${flipAnim.direction}`} />
-                </>
+                </Fragment>
             )}
 
             {/* Header — chapter name + page info */}

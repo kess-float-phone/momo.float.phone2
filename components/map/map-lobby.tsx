@@ -177,7 +177,7 @@ export default function MapLobby({ onClose, onStartGame }: Props) {
     const firstChar = characters[0];
     const slot = firstChar ? resolveBinding(bindings, firstChar.id, "chat") : null;
     const apiConfig = (slot?.apiConfigId ? apiConfigs.find(c => c.id === slot.apiConfigId) : null) || apiConfigs.find(c => c.apiKey) || apiConfigs[0];
-    if (!apiConfig?.apiKey) { setError(NO_API_MESSAGE); return; }
+    if (!apiConfig?.apiKey) { setError(NO_API_MESSAGE); setIsGenerating(false); return; }
 
     // 1. Create placeholder world immediately
     const now = new Date().toISOString();

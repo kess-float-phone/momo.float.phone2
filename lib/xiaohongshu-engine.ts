@@ -1,4 +1,5 @@
 import { getChatImageFromIndexedDB } from "./chat-asset-storage";
+import { nextPaint } from "./next-paint";
 import { normalizeSimplifiedText } from "./simplified-normalizer";
 import { ChatEngineError, previewMessagesForApi, sendLLMRequest } from "./chat-engine";
 import { loadCharacters } from "./character-storage";
@@ -1103,6 +1104,7 @@ async function resolveCharacterAssemblerInput(
   },
   settings?: XiaohongshuSettings,
 ): Promise<AssemblerResult | null> {
+  await nextPaint(); // 先讓「生成中」畫出來
   const character = loadCharacters().find(item => item.id === characterId);
   if (!character) return null;
   const bindings = loadBindingConfig();

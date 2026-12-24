@@ -71,6 +71,7 @@ import { MEMORY_USE_NOTE, formatCoreMemories, formatLongTermMemories } from "./m
 import { loadAllGroupTopics, memberTopicLines } from "./group-topic-boxes";
 import { maybeRunSummarization } from "./memory-summarizer";
 import { prepareShortTermContext } from "./short-term-assembler";
+import { nextPaint } from "./next-paint";
 import { parseActionTags, dispatchActions } from "./action-parser";
 import { findEnabledToolForSchema, getEnabledTools, type EnabledTool } from "./tool-storage";
 import { formatToolsForPrompt, formatToolSchema, hasWebTools, WEB_BROWSING_RULES } from "./tool-prompt";
@@ -2334,6 +2335,7 @@ export async function buildChatPromptMessages(
     /** 私聊後段的組裝材料：雲端冷場連發要按之後的時刻重算「此刻」（lib/push-idle-chain.ts）；群聊沒有 */
     privateTail?: PrivateChatTailContext;
 }> {
+    await nextPaint(); // 先讓「輸入中」畫出來
     // 設定頁可能在聊天室仍掛載時更新會話物件。每次組裝提示詞都重新讀取落庫狀態，
     // 避免拉黑/解除拉黑剛切換後仍使用進入聊天室時的舊 session 快照。
     session = loadChatSessions().find(item => item.id === session.id) ?? session;
