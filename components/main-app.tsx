@@ -20,7 +20,7 @@ import { hasPendingMcpOAuthCallback } from "@/lib/tool-executor";
 import { shouldRequestPwaFullscreen } from "@/lib/pwa-display-mode";
 
 const TEXT = {
-  loading: "\u52A0\u8F7D\u4E2D...",
+  loading: "載入中...",
 };
 
 const BUILTIN_FONT_URLS = [

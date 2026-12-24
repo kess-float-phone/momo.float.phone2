@@ -95,13 +95,13 @@ export const WIDGET_SIZE_CELLS: Record<WidgetSize, [number, number]> = {
 
 export const WIDGET_CATALOG: WidgetCatalogEntry[] = [
   // 2×4 wide
-  { type: "music", name: "\u97F3\u4E50\u64AD\u653E\u5668", desc: "\u5C01\u9762 + \u6B4C\u540D + \u64AD\u653E\u63A7\u5236", size: "2x4" },
+  { type: "music", name: "音樂播放器", desc: "\u5C01\u9762 + \u6B4C\u540D + \u64AD\u653E\u63A7\u5236", size: "2x4" },
   { type: "interviewMagazine", name: "在場摘錄", desc: "照片 + 本期訪談摘錄翻頁卡", size: "2x4" },
   // 2×2
-  { type: "calendar", name: "\u65E5\u5386", desc: "\u6708\u89C6\u56FE + \u9AD8\u4EAE\u4ECA\u5929", size: "2x2" },
-  { type: "clock", name: "\u65F6\u949F + \u65E5\u671F", desc: "\u5927\u53F7\u65F6\u95F4 + \u65E5\u671F\u661F\u671F", size: "2x2" },
-  { type: "photo", name: "\u7167\u7247\u76F8\u6846", desc: "\u653E\u4E00\u5F20\u7167\u7247\uFF0C\u70B9\u51FB\u66FF\u6362", size: "2x2" },
-  { type: "loveNote", name: "\u60C5\u8BDD\u4FBF\u7B7E", desc: "\u968F\u673A\u751C\u871C\u60C5\u8BDD", size: "2x2" },
+  { type: "calendar", name: "日曆", desc: "月檢視 + 標示今天", size: "2x2" },
+  { type: "clock", name: "時鐘 + \u65E5\u671F", desc: "大號時間 + \u65E5\u671F\u661F\u671F", size: "2x2" },
+  { type: "photo", name: "\u7167\u7247\u76F8\u6846", desc: "放一張照片，點一下替換", size: "2x2" },
+  { type: "loveNote", name: "情話便籤", desc: "隨機甜蜜情話", size: "2x2" },
   { type: "mascot", name: "AI助手", desc: "AI創作桌寵，點選召喚", size: "2x2" },
   // 🌸 Kawaii Aesthetic Series
   { type: "kawaiiMusicPlayer", name: "美萌 · 音樂播放器", desc: "柔光風格音樂播放元件", size: "2x4" },

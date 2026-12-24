@@ -1205,7 +1205,7 @@ function InlineMomentsSettings({ onBack }: { onBack: () => void }) {
 /* ══════════════════════════════════════════
    Offline Push & Timed Messages (sub-page)
    ══════════════════════════════════════════ */
-export function OfflinePushSettingsPage({ onBack }: { onBack: () => void }) {
+export function OfflinePushSettingsPage({ onBack, paper = false }: { onBack: () => void; /** 從設定打開時用設定頁的紙卡樣式 */ paper?: boolean }) {
     const [offlinePushState, setOfflinePushState] = useState<OfflinePushState>("unsupported");
     const [isShellApp, setIsShellApp] = useState(false);
     const [offlinePushBusy, setOfflinePushBusy] = useState(false);
@@ -1390,8 +1390,8 @@ export function OfflinePushSettingsPage({ onBack }: { onBack: () => void }) {
 
     return (
       <>
-        <PageShell title="離線推送" onBack={onBack} className="absolute inset-0 z-[100]">
-            <div className="page-menu profile-settings-menu">
+        <PageShell title="離線推送" onBack={onBack} className={`absolute inset-0 z-[100]${paper ? " settings-shell" : ""}`}>
+            <div className={`page-menu profile-settings-menu${paper ? " settings-inner" : ""}`}>
                 {(
                     <>
                         <p className="menu-group-desc mx-2">執行位置</p>

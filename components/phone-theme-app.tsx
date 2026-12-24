@@ -177,13 +177,13 @@ const menuIconStyle = (color?: string): CSSProperties => ({
 } as CSSProperties);
 
 const SECTION_TITLES: Record<Exclude<ThemeSection, "menu">, string> = {
-  palette: "\u4E3B\u9898\u8272",
-  wallpaper: "\u58C1\u7EB8",
-  icons: "\u56FE\u6807",
-  widgets: "\u684C\u9762\u7EC4\u4EF6",
-  case: "\u624B\u673A\u58F3",
+  palette: "主題色",
+  wallpaper: "桌布",
+  icons: "圖示",
+  widgets: "桌面元件",
+  case: "手機殼",
   text: "\u6587\u5B57",
-  css: "CSS \u53D8\u91CF",
+  css: "CSS 變數",
 };
 
 const THEME_SECTIONS = new Set<string>(["menu", "palette", "wallpaper", "icons", "widgets", "case", "text", "css"]);
@@ -356,7 +356,7 @@ export function PhoneThemeApp({
     }
   }
 
-  const title = section === "menu" ? "\u5916\u89C2" : SECTION_TITLES[section];
+  const title = section === "menu" ? "外觀" : SECTION_TITLES[section];
 
   return (
     <PageShell title={title} onBack={handleBack}>
@@ -546,7 +546,7 @@ export function PhoneThemeApp({
           <IconSkinPage draft={draft} onDraftChange={onDraftChange} onApply={onApply} onNotice={onNotice} />
         ) : (
           <div className="flex-1 overflow-y-auto items-start justify-center flex">
-            <p className="ts-14 text-[var(--c-icon)]">{"\u300C"}{SECTION_TITLES[section]}{"\u300D\u529F\u80FD\u5F00\u53D1\u4E2D\u2026"}</p>
+            <p className="ts-14 text-[var(--c-icon)]">{"\u300C"}{SECTION_TITLES[section]}{"」功能開發中…"}</p>
           </div>
         )}
       {/* 不限定 accept：.ai-theme 是自定義字尾，iOS「檔案」選擇器會把
@@ -1604,7 +1604,7 @@ function WallpaperPage({
       const next = normalizeThemeProfile({ ...draft, wallpaperAssetId: null });
       onDraftChange(next);
       await onApply(next);
-      showToast("\u5DF2\u53D6\u6D88\u5E94\u7528\u58C1\u7EB8");
+      showToast("已取消套用桌布");
       return;
     }
     const next = normalizeThemeProfile({
@@ -1613,7 +1613,7 @@ function WallpaperPage({
     });
     onDraftChange(next);
     await onApply(next);
-    showToast("\u5DF2\u5207\u6362\u58C1\u7EB8");
+    showToast("已切換桌布");
   }, [draft, onDraftChange, onApply, showToast]);
 
   const handleDeleteClick = useCallback((assetId: string, e: React.MouseEvent) => {
@@ -1666,7 +1666,7 @@ function WallpaperPage({
           onClick={() => fileRef.current?.click()}
         >
           <Plus size={15} strokeWidth={1.8} />
-          {"\u6DFB\u52A0\u58C1\u7EB8"}
+          {"新增桌布"}
         </button>
         <p className="mt-3 text-[calc(11px*var(--app-text-scale,1))] font-medium text-gray-400">上傳並管理個性化桌面桌布</p>
       </div>
@@ -1712,7 +1712,7 @@ function WallpaperPage({
             <span className="wp-slider-value">{Math.round(sliderDraft.wallpaperBlur)}</span>
           </div>
           <div className="wp-slider-row">
-            <label>{"\u7F29\u653E\u5EA6"}</label>
+            <label>{"縮放度"}</label>
             <input
               className="ui-slider"
               type="range"
@@ -1783,7 +1783,7 @@ function WallpaperPage({
                   type="button"
                   className="ui-card-delete"
                   onClick={(e) => handleDeleteClick(assetId, e)}
-                  aria-label={"\u5220\u9664"}
+                  aria-label={"刪除"}
                 >
                   {"\u00D7"}
                 </button>
@@ -1792,7 +1792,7 @@ function WallpaperPage({
           })}
         </div>
       ) : (
-        <p className="wp-empty">{"\u8FD8\u6CA1\u6709\u58C1\u7EB8\uFF0C\u70B9\u51FB\u4E0A\u65B9\u6DFB\u52A0"}</p>
+        <p className="wp-empty">{"還沒有桌布，點一下上方新增"}</p>
       )}
 
       {/* Bottom toast */}
@@ -1893,7 +1893,7 @@ function WidgetManagerPage({
       {/* Widget catalog */}
       <div className="wm-catalog" style={{ marginTop: 8 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
-          <h3 className="wm-catalog-title" style={{ margin: 0 }}>{"\u7EC4\u4EF6\u4ED3\u5E93"}</h3>
+          <h3 className="wm-catalog-title" style={{ margin: 0 }}>{"元件倉庫"}</h3>
           <span className="text-[calc(11px*var(--app-text-scale,1))] text-gray-400 font-medium">長按手機桌面的空白處即可將元件新增到主螢幕</span>
         </div>
         <div className="wm-catalog-list">

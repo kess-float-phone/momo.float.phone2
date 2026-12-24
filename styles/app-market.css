@@ -24,6 +24,16 @@
   --am-neutral-fill-active: rgba(60, 60, 67, 0.15);
 }
 
+/* 這個 App 底色固定是淺的：主題主要色太亮時（深色主題）壓深，圖示和按鈕才看得見 */
+@supports (color: oklch(from white l c h)) {
+  .app-market-app,
+  .custom-app-runner {
+    --am-accent: oklch(from var(--c-icon-active, #4A4A4A) min(l, 0.55) c h);
+    --am-accent-deep: var(--am-accent);
+    --am-grad: linear-gradient(135deg, color-mix(in srgb, var(--am-accent) 80%, #fff), var(--am-accent));
+  }
+}
+
 /* ========================= */
 /* BASE                     */
 /* ========================= */

@@ -986,8 +986,8 @@ function MusicWidget({
 
   const customTitle = typeof config?.placeholderTitle === "string" ? config.placeholderTitle : "";
   const customArtist = typeof config?.placeholderArtist === "string" ? config.placeholderArtist : "";
-  const placeholderTitle = customTitle || "\u6682\u65E0\u64AD\u653E";
-  const placeholderArtist = customArtist || "\u70B9\u51FB\u64AD\u653E\u97F3\u4E50";
+  const placeholderTitle = customTitle || "暫無播放";
+  const placeholderArtist = customArtist || "點一下播放音樂";
 
   const [showEdit, setShowEdit] = useState(false);
   const [editTitle, setEditTitle] = useState(customTitle);
@@ -1059,24 +1059,24 @@ function MusicWidget({
       </div>
       {showEdit && createPortal(
         <ContentDialog
-          title={"\u7F16\u8F91\u663E\u793A\u6587\u5B57"}
+          title={"編輯顯示文字"}
           onConfirm={handleSave}
           onCancel={() => setShowEdit(false)}
         >
-          <label style={{ fontSize: "calc(13px*var(--app-text-scale,1))", color: "var(--c-text)", marginBottom: 4, display: "block" }}>{"\u6807\u9898"}</label>
+          <label style={{ fontSize: "calc(13px*var(--app-text-scale,1))", color: "var(--c-text)", marginBottom: 4, display: "block" }}>{"標題"}</label>
           <input
             className="ui-input"
             value={editTitle}
             onChange={(e) => setEditTitle(e.target.value)}
-            placeholder={"\u6682\u65E0\u64AD\u653E"}
+            placeholder={"暫無播放"}
             style={{ width: "100%", marginBottom: 12 }}
           />
-          <label style={{ fontSize: "calc(13px*var(--app-text-scale,1))", color: "var(--c-text)", marginBottom: 4, display: "block" }}>{"\u526F\u6807\u9898"}</label>
+          <label style={{ fontSize: "calc(13px*var(--app-text-scale,1))", color: "var(--c-text)", marginBottom: 4, display: "block" }}>{"副標題"}</label>
           <input
             className="ui-input"
             value={editArtist}
             onChange={(e) => setEditArtist(e.target.value)}
-            placeholder={"\u70B9\u51FB\u64AD\u653E\u97F3\u4E50"}
+            placeholder={"點一下播放音樂"}
             style={{ width: "100%" }}
           />
         </ContentDialog>,
@@ -1229,9 +1229,9 @@ const LOVE_NOTES_DEFAULT = [
   "\u4F60\u662F\u6211\u6700\u7F8E\u7684\u76F8\u9047",
   "\u6BCF\u5929\u90FD\u60F3\u548C\u4F60\u5728\u4E00\u8D77",
   "\u4F60\u7684\u7B11\u5BB9\u662F\u6211\u7684\u5168\u4E16\u754C",
-  "\u60F3\u548C\u4F60\u8D70\u904D\u6BCF\u4E00\u4E2A\u89D2\u843D",
+  "想和你走遍每一個角落",
   "\u6709\u4F60\u7684\u65E5\u5B50\u90FD\u662F\u6674\u5929",
-  "\u4F60\u662F\u6211\u5199\u4E0D\u5B8C\u7684\u6E29\u67D4",
+  "你是我寫不完的溫柔",
 ];
 
 function LoveNoteWidget({
@@ -1287,11 +1287,11 @@ function LoveNoteWidget({
       </div>
       {showEdit && createPortal(
         <ContentDialog
-          title={"\u7F16\u8F91\u60C5\u8BDD"}
+          title={"編輯情話"}
           onConfirm={handleSave}
           onCancel={() => setShowEdit(false)}
         >
-          <label style={{ fontSize: "calc(13px*var(--app-text-scale,1))", color: "var(--c-text)", marginBottom: 4, display: "block" }}>{"\u60C5\u8BDD\u5185\u5BB9"}</label>
+          <label style={{ fontSize: "calc(13px*var(--app-text-scale,1))", color: "var(--c-text)", marginBottom: 4, display: "block" }}>{"情話內容"}</label>
           <input
             className="ui-input"
             value={editText}
@@ -1452,11 +1452,11 @@ function KaomojiWidget({
       </div>
       {showEdit && createPortal(
         <ContentDialog
-          title={"\u7F16\u8F91\u72B6\u6001\u6587\u5B57"}
+          title={"編輯狀態文字"}
           onConfirm={handleSave}
           onCancel={() => setShowEdit(false)}
         >
-          <label style={{ fontSize: "calc(13px*var(--app-text-scale,1))", color: "var(--c-text)", marginBottom: 4, display: "block" }}>{"\u72B6\u6001\u6587\u5B57"}</label>
+          <label style={{ fontSize: "calc(13px*var(--app-text-scale,1))", color: "var(--c-text)", marginBottom: 4, display: "block" }}>{"狀態文字"}</label>
           <input
             className="ui-input"
             value={editGreeting}

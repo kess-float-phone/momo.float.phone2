@@ -1136,7 +1136,7 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
                   <p>{marketBusy ? "正在載入…" : query ? "暫時沒有找到匹配的應用" : "還沒有上架的應用，來發布第一個吧"}</p>
                 </div>
               ) : (
-                <div className="am-store-list">
+                <div className="am-store-list motion-stack">
                   {filteredMarketApps.map(item => {
                     const installed = installedForMarketItem(item);
                     return (
@@ -1182,7 +1182,7 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
               </div>
             ) : (
               <section className="app-market-section">
-                <div className="am-store-list">
+                <div className="am-store-list motion-stack">
                   {apps.map(app => (
                     <article className="am-list-row" key={app.id}>
                       <button type="button" className="am-list-icon-btn" onClick={() => onOpenCustomApp(app.id)} aria-label={`開啟${app.name}`}>
@@ -1238,7 +1238,7 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
                   <h2>我的發布</h2>
                   <span>{myMarketApps.length} 個</span>
                 </div>
-                <div className="am-store-list">
+                <div className="am-store-list motion-stack">
                   {myMarketApps.map(item => (
                     <article className="am-list-row" key={item.id}>
                       <span className="am-list-icon-btn">
@@ -1285,7 +1285,7 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
                   <h2>本地測試</h2>
                   <span>{localTestEntries.length} 個</span>
                 </div>
-                <div className="am-store-list">
+                <div className="am-store-list motion-stack">
                   {localTestEntries.map(({ app, linkedItem }) => (
                     <article className="am-list-row" key={app.id}>
                       <span className="am-list-icon-btn">

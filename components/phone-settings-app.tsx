@@ -363,7 +363,7 @@ export function PhoneSettingsApp({ onClose, onNotice }: SettingsPageProps) {
     // 現實世界（含時間感知）在設定裡打開，返回回設定首頁；桌面 App 開的是同一頁
     if (currentPage === "push") {
         // 整頁顯示：放在設定內層的捲動區裡會被裁掉，點了像沒反應
-        return <OfflinePushSettingsPage onBack={() => setCurrentPage("notification")} />;
+        return <OfflinePushSettingsPage paper onBack={() => setCurrentPage("notification")} />;
     }
     if (currentPage === "realworld") {
         return <RealWorldApp onClose={() => setCurrentPage("main")} />;
