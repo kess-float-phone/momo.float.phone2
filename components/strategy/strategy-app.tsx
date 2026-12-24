@@ -2,7 +2,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Trash2 } from "lucide-react";
+import { BookOpen, CircleCheck, Compass, Heart, ListChecks, Plus, Trash2 } from "lucide-react";
 import { PageShell } from "@/components/ui/page-shell";
 import { ConfirmDialog } from "@/components/ui/modal";
 import { loadCharacters } from "@/lib/character-storage";
@@ -31,6 +31,22 @@ function modeLabel(game: StrategyGame): string {
 function fmtDate(iso: string): string {
     const d = new Date(iso);
     return Number.isNaN(d.getTime()) ? "" : `${d.getMonth() + 1}/${d.getDate()}`;
+}
+
+function ModeIcon({ mode }: { mode: StrategyMode }) {
+    const Icon = mode === "novel" ? BookOpen : mode === "world" ? Compass : ListChecks;
+    return <Icon size={21} strokeWidth={1.7} aria-hidden="true" />;
+}
+
+function RoundTrack({ game }: { game: StrategyGame }) {
+    const done = answeredRounds(game);
+    return (
+        <span className="strategy-track" aria-hidden="true">
+            {Array.from({ length: game.totalRounds }, (_, i) => (
+                <i key={i} data-state={i < done ? "done" : i === done && game.status === "playing" ? "current" : undefined} />
+            ))}
+        </span>
+    );
 }
 
 function Meter({ value }: { value: number }) {
@@ -92,10 +108,16 @@ export function StrategyApp({ onClose }: { onClose: () => void }) {
         <div key={g.id} className="menu-item strategy-game-row">
             <button type="button" className="strategy-game-open" onClick={() => setView({ kind: "game", id: g.id })}>
                 <span className="menu-label-group">
-                    <span className="menu-label">{nameOf(g.characterId)}・{modeLabel(g)}</span>
-                    <span className="menu-desc">
-                        {g.status === "ended" ? (g.ending?.title || "已結束") : `第 ${Math.min(answeredRounds(g) + 1, g.totalRounds)}/${g.totalRounds} 回`}・心動 {g.affection}・{fmtDate(g.updatedAt)}
+                    <span className="strategy-entry-title">
+                        <ModeIcon mode={g.mode} />
+                        <span className="menu-label">{nameOf(g.characterId)}・{modeLabel(g)}</span>
                     </span>
+                    <span className="menu-desc">
+                        <strong>{g.status === "ended" ? (g.ending?.title || "已結束") : `第 ${Math.min(answeredRounds(g) + 1, g.totalRounds)}/${g.totalRounds} 回`}</strong>
+                        <span className="strategy-score"><Heart size={14} fill="currentColor" aria-hidden="true" />心動 {g.affection}</span>
+                        <time dateTime={g.updatedAt}>{fmtDate(g.updatedAt)}</time>
+                    </span>
+                    <RoundTrack game={g} />
                 </span>
             </button>
             <button type="button" className="strategy-icon-btn" aria-label="刪除這局" onClick={() => setDeleteTarget(g)}>
@@ -107,9 +129,15 @@ export function StrategyApp({ onClose }: { onClose: () => void }) {
     return (
         <PageShell title="攻略本" onBack={onClose} className="strategy-app">
             <div className="strategy-body">
-                <p className="strategy-intro">這次換他來攻略你。</p>
+                <div className="strategy-cover">
+                    <p className="strategy-intro">這次換他來攻略你。</p>
+                    <div className="strategy-totals">
+                        <span><strong>{playing.length}</strong> 進行中</span>
+                        <span><strong>{ended.length}</strong> 已結束</span>
+                    </div>
+                </div>
                 <button type="button" className="ui-btn ui-btn-primary strategy-new-btn" disabled={chars.length === 0} onClick={() => setView({ kind: "new" })}>
-                    開新的一局
+                    <Plus size={18} aria-hidden="true" />開新的一局
                 </button>
                 {chars.length === 0 && <p className="strategy-empty">還沒有角色，先到「角色」建一個</p>}
                 {playing.length > 0 && (
@@ -175,8 +203,10 @@ function NewGame({ chars, onBack, onStarted }: { chars: CharLite[]; onBack: () =
                     <div className="strategy-modes" role="radiogroup" aria-label="玩法">
                         {STRATEGY_MODES.map(m => (
                             <button key={m.id} type="button" role="radio" aria-checked={m.id === mode} className="strategy-mode" onClick={() => setMode(m.id)}>
+                                <ModeIcon mode={m.id} />
                                 <span className="strategy-mode-label">{m.label}</span>
                                 <span className="strategy-mode-desc">{m.desc}</span>
+                                {mode === m.id && <CircleCheck className="strategy-selected" size={18} aria-hidden="true" />}
                             </button>
                         ))}
                     </div>
@@ -243,11 +273,16 @@ function GameView({ game, name, onBack }: { game: StrategyGame; name: string; on
         <PageShell title={`${name}・${modeLabel(game)}`} onBack={onBack} className="strategy-app">
             <div className="strategy-play-head">
                 <Meter value={game.affection} />
-                <span className="strategy-round">{ended ? "已結束" : `${progress}/${game.totalRounds}`}</span>
+                <span className="strategy-round">{ended ? "已結束" : `第 ${progress}/${game.totalRounds} 回`}</span>
+                <RoundTrack game={game} />
             </div>
             <div className="strategy-body strategy-play">
                 {game.rounds.map((r, i) => (
                     <div key={i} className="strategy-round-card">
+                        <div className="strategy-chapter">
+                            <strong>第 {i + 1} 回</strong>
+                            {r.delta !== undefined && <span>心動 {r.affectionAfter}</span>}
+                        </div>
                         {game.mode === "quiz" ? (
                             <>
                                 <p className="strategy-question">{r.question}</p>
@@ -260,7 +295,7 @@ function GameView({ game, name, onBack }: { game: StrategyGame; name: string; on
                                         </li>
                                     ))}
                                 </ol>
-                                {r.reason && <p className="strategy-reason">{name}：{r.reason}</p>}
+                                {r.reason && <p className="strategy-reason"><b>線索</b>{name}：{r.reason}</p>}
                                 {r.guess !== undefined && <p className="strategy-guess">{r.guess === r.picked ? "你猜中了" : `你猜 ${LETTERS[r.guess]}，沒猜中`}</p>}
                             </>
                         ) : (

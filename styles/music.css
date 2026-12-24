@@ -77,10 +77,9 @@
     display: flex;
     flex-direction: column;
     background-color: var(--c-music-bg);
-    /* 音樂庫沿用夜色，右上是藍光與霧紫。自訂桌布仍由行內樣式指定。 */
+    /* 月光落在唱盤上方，自訂桌布仍由行內樣式指定。 */
     background-image:
-        radial-gradient(ellipse 82% 55% at 92% 0%, color-mix(in srgb, var(--ui-sky) 19%, transparent), transparent 84%),
-        radial-gradient(ellipse 96% 72% at 6% 12%, color-mix(in srgb, var(--ui-iris) 27%, transparent), transparent 84%),
+        radial-gradient(ellipse 91% 52% at 55% 15%, var(--c-music-bg-glow), transparent),
         linear-gradient(160deg, color-mix(in srgb, var(--ui-sky) 23%, var(--c-music-bg)), var(--c-music-bg) 82%);
     color: var(--c-music-text);
     overflow: hidden;
@@ -206,8 +205,6 @@
     padding: 14px 16px;
     border-radius: 20px;
     background: var(--c-music-surface);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
     border: 1px solid var(--c-music-surface-solid);
     box-shadow: 0 6px 16px var(--c-music-accent-dim);
     cursor: pointer;
@@ -2613,39 +2610,35 @@
 /* ── Home: daily recommendation hero card ── */
 .music-daily-card {
     position: relative;
-    height: 128px;
-    border-radius: 18px;
-    overflow: hidden;
-    cursor: pointer;
-    background: linear-gradient(126deg, color-mix(in srgb, var(--ui-sky) 52%, var(--c-music-bg)), color-mix(in srgb, var(--ui-iris) 44%, var(--c-music-bg)) 60%, color-mix(in srgb, var(--ui-sky) 24%, var(--c-music-bg)));
+    border-radius: var(--ui-radius-card);
+    background: linear-gradient(126deg, var(--c-music-bg-mist), var(--c-music-glass-dim));
     flex-shrink: 0;
 }
 
+.music-daily-open {
+    display: grid;
+    grid-template-columns: 31% minmax(0, 1fr);
+    align-items: center;
+    width: 100%;
+    padding: 16px;
+    gap: 16px;
+    text-align: start;
+    cursor: pointer;
+}
+
 .music-daily-bg {
-    position: absolute;
-    inset: 0;
     width: 100%;
     height: 100%;
     object-fit: cover;
-    filter: blur(18px) saturate(130%);
-    transform: scale(1.3);
-}
-
-.music-daily-mask {
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(180deg, var(--c-music-overlay), color-mix(in srgb, var(--c-music-bg) 78%, transparent));
 }
 
 .music-daily-inner {
-    position: absolute;
-    inset: 0;
-    z-index: 2;
-    padding: 14px 16px;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
+    min-width: 0;
+    display: grid;
+    gap: 4px;
+    padding-right: 34px;
 }
+.music-daily-open:active { opacity: .75; }
 
 .music-daily-date {
     font-size: calc(11px * var(--app-text-scale, 1));
@@ -2666,7 +2659,7 @@
     font-size: calc(11px * var(--app-text-scale, 1));
     color: var(--c-music-text);
     margin-top: 2px;
-    max-width: 250px;
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -5031,3 +5024,171 @@
 /* 觸控範圍至少 44px（402 寬手機巡檢） */
 .music-header-action { width: 44px; height: 44px; }
 .music-tabbar-item { min-height: 44px; }
+
+/* 本地曲庫與每日推薦共用唱片，保留播放頁原有的唱盤和自訂背景。 */
+.music-record {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background:
+        repeating-radial-gradient(closest-side, transparent 0 2px, var(--c-music-glass-dim) 2.5px, transparent 3px),
+        radial-gradient(closest-side, transparent 55%, var(--c-music-bg) 56% 58%, transparent 59% 77%,
+            var(--c-music-bg) 78% 80%, transparent 81% 94%, var(--c-music-bg) 96%),
+        conic-gradient(from 22deg, var(--c-music-bg) 0 4%, var(--c-music-bg-glow) 12%, var(--c-music-gold) 15%, var(--c-music-bg) 25% 47%,
+            var(--c-music-glass-dim) 52%, var(--c-music-bg) 56%, var(--c-music-gold) 66%, var(--c-music-bg-glow) 69%, var(--c-music-bg) 77% 100%),
+        var(--c-music-bg);
+    box-shadow: inset 0 0 0 1px var(--c-music-gold), 0 0 0 3px var(--c-music-bg),
+        0 1px 0 5px var(--c-music-gold), 0 6px 14px 4px var(--c-music-overlay);
+}
+.music-record-label {
+    width: 40%;
+    aspect-ratio: 1;
+    position: relative;
+    overflow: hidden;
+    border-radius: inherit;
+    background:
+        radial-gradient(circle at 50% 38%, var(--c-music-text) 0 19%, transparent 20%) top / 100% 54% no-repeat,
+        repeating-linear-gradient(transparent 0 3px, var(--c-music-overlay) 3px 4px) bottom / 100% 47% no-repeat,
+        linear-gradient(155deg, var(--c-music-primary), var(--c-icon-rose) 55%, var(--ui-iris));
+    box-shadow: 0 0 0 3px var(--c-music-bg), 0 0 0 4px var(--c-music-surface-solid);
+}
+.music-record-label::after {
+    content: "";
+    position: absolute;
+    inset: 45%;
+    border-radius: 50%;
+    background: var(--c-music-bg);
+    box-shadow: 0 0 0 2px var(--c-music-gold);
+}
+.music-turntable {
+    display: block;
+    flex: none;
+    text-align: start;
+    color: var(--c-music-text);
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    border-radius: var(--ui-radius-panel);
+}
+.music-deck {
+    --metal: color-mix(in srgb, var(--c-music-text) 68%, var(--c-music-accent));
+    position: relative;
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1.58;
+    max-width: 420px;
+    margin-inline: auto;
+    border-radius: inherit;
+    background:
+        linear-gradient(128deg, var(--c-music-surface), var(--c-music-gold) 35%, transparent 58%),
+        repeating-linear-gradient(0deg, var(--c-music-glass-dim) 0 1px, transparent 1px 3px),
+        linear-gradient(160deg, var(--metal), color-mix(in srgb, var(--metal) 74%, var(--ui-depth)));
+    box-shadow: inset 0 1px var(--c-music-gold), inset 0 -4px var(--c-music-overlay), 0 10px 26px -8px var(--ui-depth);
+}
+:where(html[data-float-theme="dark"][data-float-dark]) .music-deck {
+    --metal: color-mix(in srgb, var(--c-music-accent) 32%, var(--c-music-bg));
+    background:
+        linear-gradient(128deg, var(--c-music-surface), transparent 54%),
+        repeating-linear-gradient(0deg, color-mix(in srgb, var(--c-music-surface) 40%, transparent) 0 .5px, transparent 1px 3px),
+        linear-gradient(160deg, var(--metal), var(--c-music-bg));
+}
+.music-deck .music-record { width: 54%; margin-right: 9%; }
+.music-deck-index {
+    position: absolute;
+    inset: auto auto 9% 5%;
+    padding: 3px 6px;
+    border-radius: 4px;
+    color: var(--c-music-glowtext);
+    background: var(--c-music-bg);
+    font: 600 calc(11px * var(--app-text-scale, 1)) monospace;
+    letter-spacing: .08em;
+    box-shadow: 0 1px var(--c-music-gold);
+}
+.music-turntable[data-playing] .music-deck-index { color: var(--c-music-primary); }
+.music-pickup {
+    position: absolute;
+    width: 28%;
+    right: 5%;
+    top: 10%;
+    transform-origin: 73% 15%;
+    filter: drop-shadow(2px 4px 2px var(--c-music-overlay));
+}
+.music-turntable[data-playing] .music-pickup { transform: rotate(16deg); }
+.music-transport {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 16px 6px 10px;
+}
+.music-transport-meta { display: grid; flex: 1; gap: 2px; overflow-wrap: anywhere; }
+.music-transport-meta small {
+    color: color-mix(in srgb, var(--c-music-primary) 62%, var(--c-music-text));
+    font-size: calc(11px * var(--app-text-scale, 1));
+    font-weight: 650;
+    letter-spacing: .08em;
+}
+.music-transport-meta strong { font-size: calc(21px * var(--app-text-scale, 1)); line-height: 1.35; }
+.music-transport-meta > span { color: var(--c-music-accent); font-size: calc(13px * var(--app-text-scale, 1)); }
+.music-transport-toggle {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    color: var(--c-music-bg);
+    background: color-mix(in srgb, var(--c-music-primary) 76%, var(--c-music-white));
+    box-shadow: 0 4px 18px var(--c-music-primary-dim);
+}
+.music-turntable:active .music-transport-toggle { background: var(--c-music-white); transform: scale(.92); }
+.music-elapsed, .music-local-heading { display: flex; align-items: center; gap: 10px; padding-inline: 6px; }
+.music-elapsed, .music-local-heading span {
+    font-size: calc(11px * var(--app-text-scale, 1));
+    color: var(--c-music-accent);
+    font-variant-numeric: tabular-nums;
+}
+.music-elapsed span { flex: 1; height: 4px; border-radius: 4px; background: var(--c-music-surface-solid); }
+.music-elapsed i { display: block; height: 100%; background: var(--c-music-primary); border-radius: inherit; }
+.music-local-heading {
+    border-top: 1px solid var(--c-music-surface-solid);
+    margin-top: 8px;
+    padding-block: 14px 4px;
+    font-size: calc(14px * var(--app-text-scale, 1));
+    font-weight: 650;
+}
+/* 曲目操作與右側兩顆浮鈕錯開，保留整列可播放。 */
+.music-local .music-song { padding-inline: 6px 56px; flex-shrink: 0; }
+.music-local .music-song-info { overflow-wrap: anywhere; }
+.music-local .music-song-info :is(.music-song-title, .music-song-artist) { white-space: normal; }
+@media (max-width: 359px) {
+    .music-local .music-song { gap: 5px; padding-inline-start: 0; }
+    .music-local .music-song-cover { width: 32px; height: 32px; }
+}
+.music-local .music-song-title {
+    display: block;
+    max-width: 100%;
+    cursor: pointer;
+    text-align: start;
+}
+.music-local .music-song-title::after { content: ""; position: absolute; inset: 0; }
+.music-local .music-song-action-btn {
+    position: relative;
+    width: 44px;
+    height: 44px;
+    color: var(--c-music-accent);
+}
+.music-local .music-song-cover { border-radius: 50%; }
+.music-local .music-song-cover-placeholder { color: var(--c-music-text); }
+.music-local .music-song[data-playing] .music-song-title { color: var(--c-music-text); }
+.music-local button:focus-visible, .music-daily-card button:focus-visible {
+    outline: 2px solid var(--c-music-text);
+    outline-offset: -2px;
+}
+@media (prefers-reduced-motion: no-preference) {
+    .phone-shell:not([data-ui-motion="off"]) .music-turntable .music-record-label {
+        animation: music-vinyl-spin 10s linear infinite paused;
+    }
+    .phone-shell:not([data-ui-motion="off"]) .music-turntable[data-playing] .music-record-label {
+        animation-play-state: running;
+    }
+    .phone-shell:not([data-ui-motion="off"]) .music-pickup { transition: transform .35s var(--ease-out); }
+}
