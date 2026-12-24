@@ -52,7 +52,6 @@ import {
 import { AlertCircle, History } from "lucide-react";
 import {
   backupCharacterVersion,
-  clearCharacterVersions,
   deleteCharacterVersion,
   getCharacterCurrentVersion,
   getCharacterNextVersion,
@@ -65,7 +64,8 @@ import { mascotNavigate, notifyMascotPageContext } from "@/lib/mascot-events";
 import { setCharacterDeepLink } from "@/lib/character-deeplink";
 import { kvGet, kvSet } from "@/lib/kv-db";
 import { normalizeTimeZone } from "@/lib/character-time";
-import { removeCharacterChatReferences } from "@/lib/character-chat-cleanup";
+import { cleanupDeletedCharacter } from "@/lib/character-delete";
+import { DeleteMemoriesOption } from "@/components/character/delete-memories-option";
 import { pickDefaultCharacterId } from "@/lib/recent-character";
 import { addChatContact, createOrGetSession, loadChatContacts } from "@/lib/chat-storage";
 
@@ -368,15 +368,16 @@ export function PhoneCharacterApp({ onClose, onNotice }: PhoneCharacterAppProps)
               setView({ type: "detail", id: existing.id, isEditing: false });
               onNotice(`已切換到 V${activeVersion}，未建立新版本`);
             }}
-            onDelete={async () => {
+            onDelete={async (withMemories) => {
               const characterId = view.id;
+              let removed = 0;
               if (characterId) {
-                await removeCharacterChatReferences(characterId);
-                clearCharacterVersions(characterId);
+                const name = characters.find((c) => c.id === characterId)?.name ?? "";
+                removed = await cleanupDeletedCharacter({ id: characterId, name }, withMemories);
                 updateChars(characters.filter((c) => c.id !== characterId));
               }
               setView({ type: "list", id: null, isEditing: false });
-              onNotice("已刪除檔案");
+              onNotice(removed ? `已刪除檔案和 ${removed} 條記憶，記憶可在記憶庫復原` : "已刪除檔案");
             }}
             onExportJson={() => {
               const c = view.id ? characters.find(x => x.id === view.id) : null;
@@ -798,6 +799,7 @@ function CharListView({
     onNotice(notice);
   }
   const [deleteConfirm, setDeleteConfirm] = useState<{ id: string, type: 'char' | 'bg' } | null>(null);
+  const [deleteMemories, setDeleteMemories] = useState(false);
   const [deleteConfirmReady, setDeleteConfirmReady] = useState(false);
   const [deleteBusy, setDeleteBusy] = useState(false);
   const [isAnyDragging, setIsAnyDragging] = useState(false);
@@ -1417,7 +1419,7 @@ function CharListView({
                   className={`char-polaroid char-polaroid-board-item ${ratioClass} ${linkFromId === char.id ? "wt-link-source" : ""}`}
                   w={w}
                   isEditing={isEditing}
-                  onDeleteIntent={(id) => setDeleteConfirm({ id, type: 'char' })}
+                  onDeleteIntent={(id) => { setDeleteMemories(false); setDeleteConfirm({ id, type: 'char' }); }}
                   onEditTap={handleCharEditTap}
                   onDragMoveAt={handleCharDragMoveAt}
                   onDropAt={handleCharDropAt}
@@ -1580,6 +1582,9 @@ function CharListView({
             <p>{deleteConfirm.type === "char"
               ? "角色檔案、聯絡人及與該角色的單聊記錄將一併刪除；角色會從群聊成員中移除，但群聊和群聊歷史會保留。此操作無法恢復。"
               : "您確定要丟棄該物件嗎？此操作將永遠無法恢復。"}</p>
+            {deleteConfirm.type === "char" ? (
+              <DeleteMemoriesOption key={deleteConfirm.id} characterId={deleteConfirm.id} checked={deleteMemories} disabled={deleteBusy} onChange={setDeleteMemories} />
+            ) : null}
             <div className="char-punched-hole-btn-group">
               <button
                 className="char-punched-hole-btn"
@@ -1594,10 +1599,9 @@ function CharListView({
                 setDeleteBusy(true);
                 try {
                   if (target.type === 'char') {
-                    await removeCharacterChatReferences(target.id);
-                    clearCharacterVersions(target.id);
+                    const removed = await cleanupDeletedCharacter({ id: target.id, name: characters.find(c => c.id === target.id)?.name ?? "" }, deleteMemories);
                     onUpdateChars(characters.filter(c => c.id !== target.id));
-                    onNotice?.("已銷燬調查檔案");
+                    onNotice?.(removed ? `已銷燬調查檔案和 ${removed} 條記憶，記憶可在記憶庫復原` : "已銷燬調查檔案");
                   } else {
                     onUpdateBgItems((bgItems || []).filter(b => b.id !== target.id));
                     onNotice?.("已銷燬散落物件");
@@ -2066,13 +2070,14 @@ function CharArchiveView({
   onCancelEdit?: () => void;
   onSave?: (data: CharacterImportData, createVersion: boolean) => void;
   onRestoreVersion?: (version: CharacterVersion) => void;
-  onDelete: () => void | Promise<void>;
+  onDelete: (withMemories: boolean) => void | Promise<void>;
   onExportJson: () => void;
   onExportPng: () => Promise<void>;
   onNotice?: (text: string) => void;
   dummy?: boolean;
 }) {
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleteMemories, setDeleteMemories] = useState(false);
   const [deleteBusy, setDeleteBusy] = useState(false);
   const [showUnsavedConfirm, setShowUnsavedConfirm] = useState<"back" | "cancel" | null>(null);
   const [showSaveVersionConfirm, setShowSaveVersionConfirm] = useState(false);
@@ -2774,6 +2779,11 @@ function CharArchiveView({
           </div>
         )}
 
+        {!dummy && confirmDelete ? (
+          <div className="px-4">
+            <DeleteMemoriesOption characterId={char.id} checked={deleteMemories} disabled={deleteBusy} onChange={setDeleteMemories} />
+          </div>
+        ) : null}
         <div className="char-archive-actions">
           {!dummy && confirmDelete ? (
             <div className="char-confirm-row">
@@ -2782,14 +2792,14 @@ function CharArchiveView({
                 if (deleteBusy) return;
                 setDeleteBusy(true);
                 try {
-                  await onDelete();
+                  await onDelete(deleteMemories);
                 } catch (error) {
                   console.error("[Character] delete failed:", error);
                   setDeleteBusy(false);
                   onNotice?.("刪除失敗，請重試");
                 }
               }}>{deleteBusy ? "..." : "YES"}</button>
-              <button className="char-confirm-no" disabled={deleteBusy} onClick={() => setConfirmDelete(false)}>NO</button>
+              <button className="char-confirm-no" disabled={deleteBusy} onClick={() => { setConfirmDelete(false); setDeleteMemories(false); }}>NO</button>
             </div>
           ) : (
             !dummy && isEditing ? (
