@@ -942,6 +942,7 @@ export function CheckPhoneWeiboPage({
                   >
                     熱搜雷達，發現你關心的熱點
                   </div>
+                  {payload.trendingTopics.length === 0 ? <div data-cp-list="" /> : null}
                   {payload.trendingTopics.map((topic, index) => (
                     <article
                       key={topic.id}
