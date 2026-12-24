@@ -147,3 +147,18 @@ test("單人排也有同一條交通與以設定為準的規則", () => {
     const text = buildCalendarTriggerInstruction("甲甲", DATES);
     assert.ok(text.includes("交通方式照他自己的人設和世界書") && text.includes("禁止照抄舊的寫法"));
 });
+
+test("共用的世界書也整份送，只送一次；補排那次同樣完整", async () => {
+    const ids = setup(["甲甲", "乙乙", "丙丙"]);
+    const books = loadWorldBooks();
+    const config = loadBindingConfig();
+    saveWorldBooks([...books, { id: "shared", name: "s", entries: [{ id: "s1", key: "", content: "界".repeat(9000), constant: true, disable: false, insertion_order: 1 }, { id: "s2", key: "", content: "這座城沒有地面交通", constant: true, disable: false, insertion_order: 99 }] }] as never);
+    saveBindingConfig({ ...config, characterBindings: ids.map(id => ({ characterId: id, defaults: { worldBookIds: ["shared"] }, appOverrides: {} })) } as never);
+    let n = 0;
+    setModel(() => ++n === 1 ? `${week("A", "甲")}\n${week("B", "乙")}\n${week("C", "丙", DATES.slice(0, 3))}` : `${week("A", "補", DATES.slice(3))}\n【排完】`);
+    const { calls: used } = await generateScheduleBatches(ids, WEEK);
+    assert.equal(used, 2);
+    for (const body of calls) assert.equal(body.split("這座城沒有地面交通").length - 1, 1);
+    assert.ok(calls[1].includes("丙丙的人設") && !calls[1].includes("甲甲的人設"));
+    saveWorldBooks(books); saveBindingConfig(config);
+});

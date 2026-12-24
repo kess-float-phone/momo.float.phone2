@@ -244,7 +244,8 @@ function pushTextLine(paragraphs: MixProseParagraph[], rawLine: string): void {
         paragraphs.push({ type: "scene", text: scene[1].trim() });
         return;
     }
-    const segments = parseInline(line);
+    // 模型常把強調寫成 **粗體**：當成強調，不留星號；包住整句對白的只去掉星號
+    const segments = parseInline(line.replace(/\*\*([^*\n]+)\*\*/g, (_, inner: string) => (/[「“"~～]/.test(inner) ? inner : `~${inner}~`)));
     if (segments.length) paragraphs.push({ type: "text", segments });
 }
 

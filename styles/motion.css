@@ -439,6 +439,11 @@
     animation: none;
   }
 
+  /* 有些卡片原本是「先透明、再靠動畫出現」，停掉動畫時要直接顯示 */
+  .motion-stack > * {
+    opacity: 1;
+  }
+
   .motion-press,
   .rolling-number-digit {
     transition: none;

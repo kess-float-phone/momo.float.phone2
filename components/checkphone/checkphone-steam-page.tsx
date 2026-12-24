@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { useCheckPhoneRefresh } from "@/lib/checkphone-refresh-tracker";
 import { ChevronLeft, RefreshCw, Trash2 } from "lucide-react";
+import { parseLooseDate } from "@/lib/chat-time";
 import { CheckPhoneBilingualText } from "@/components/checkphone/checkphone-bilingual-text";
 import { CheckPhoneDebugErrorCard } from "@/components/checkphone/checkphone-debug-error-card";
 import { ConfirmDialog } from "@/components/ui";
@@ -40,7 +41,7 @@ const STEAM_TABS: Array<{ id: SteamTabId; label: string }> = [
 const GAME_LIBRARY_ACCENTS = ["#f5a25b", "#e96b8f", "#5b9eff", "#5fd4a4", "#ef6c5b", "#a584ff"];
 
 function formatSteamRelativeTime(iso: string): string {
-  const value = new Date(iso);
+  const value = parseLooseDate(iso);
   if (Number.isNaN(value.getTime())) return iso;
   const now = new Date();
   const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -60,7 +61,7 @@ function formatSteamRelativeTime(iso: string): string {
 }
 
 function formatSteamDaysAgo(iso: string): string {
-  const value = new Date(iso);
+  const value = parseLooseDate(iso);
   if (Number.isNaN(value.getTime())) return iso;
   const now = new Date();
   const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();

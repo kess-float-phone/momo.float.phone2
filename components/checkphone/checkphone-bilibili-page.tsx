@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useCheckPhoneRefresh } from "@/lib/checkphone-refresh-tracker";
 import { ChevronLeft, PlaySquare, User, RotateCcw, Eraser } from "lucide-react";
+import { parseLooseDate } from "@/lib/chat-time";
 import { CheckPhoneBilingualText } from "@/components/checkphone/checkphone-bilingual-text";
 import { CheckPhoneDebugErrorCard } from "@/components/checkphone/checkphone-debug-error-card";
 import { ConfirmDialog } from "@/components/ui";
@@ -26,7 +27,7 @@ type BilibiliEntry =
   | (CheckPhoneBilibiliPayload["favorites"][number] & { section: "favorites" });
 
 function formatBilibiliTime(iso: string): string {
-  const value = new Date(iso);
+  const value = parseLooseDate(iso);
   if (Number.isNaN(value.getTime())) return iso;
   const now = new Date();
   const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -46,7 +47,7 @@ function formatBilibiliTime(iso: string): string {
 }
 
 function formatBilibiliListTime(iso: string): string {
-  const value = new Date(iso);
+  const value = parseLooseDate(iso);
   if (Number.isNaN(value.getTime())) return iso;
   const pad = (number: number) => number.toString().padStart(2, "0");
   return `${value.getFullYear()}年${pad(value.getMonth() + 1)}月${pad(value.getDate())}日 ${pad(value.getHours())}:${pad(value.getMinutes())}`;

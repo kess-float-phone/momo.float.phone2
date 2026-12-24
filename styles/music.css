@@ -4030,6 +4030,11 @@
     gap: 2px;
 }
 
+/* 右下角有兩顆浮動按鈕：最後幾首要能捲到按鈕上面，才點得到刪除 */
+.music-list:not(.music-list-compact) {
+    padding-bottom: 150px;
+}
+
 .music-list-compact {
     gap: 2px;
 }

@@ -17,6 +17,7 @@ import {
   Trash2,
   VolumeX,
 } from "lucide-react";
+import { parseLooseDate } from "@/lib/chat-time";
 import {
   ChatCircle,
   GearSix,
@@ -53,7 +54,7 @@ const TELEGRAM_FILTERS: Array<{ id: TelegramFilter; label: string }> = [
 const TELEGRAM_BUBBLE_TAIL_PATH = "M2.3 25.1L23.1 0l0.5 17.1c0 0-0.3 0.3 0.1 2.5s0.5 4 2.1 6.6 1.5 3.1 4 5.9 3.6 4.1 5.3 5.6 1.6 1.5 1.6 1.5-4.5 0.8-9.6 0.5-8.6-0.8-12.5-2.1-6-2.3-9-4.5S0 28 0 28";
 
 function formatTelegramTime(iso: string): string {
-  const value = new Date(iso);
+  const value = parseLooseDate(iso);
   if (Number.isNaN(value.getTime())) return iso;
   const now = new Date();
   const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -70,7 +71,7 @@ function formatTelegramTime(iso: string): string {
 }
 
 function formatTelegramClockTime(iso: string): string {
-  const value = new Date(iso);
+  const value = parseLooseDate(iso);
   if (Number.isNaN(value.getTime())) return iso;
   return value.toLocaleTimeString("zh-CN", {
     hour: "2-digit",
@@ -337,7 +338,7 @@ export function CheckPhoneTelegramPage({ character, onBack }: CheckPhoneTelegram
                     <div className="cp-telegram-thread-main">
                       <div className="cp-telegram-thread-head">
                         <strong>
-                          {getTelegramListPlainText(thread.title)}
+                          <span className="cp-telegram-thread-name">{getTelegramListPlainText(thread.title)}</span>
                           {thread.verified ? <Star size={14} strokeWidth={3} fill="currentColor" /> : null}
                           {thread.muted ? <VolumeX size={14} strokeWidth={2.4} /> : null}
                         </strong>

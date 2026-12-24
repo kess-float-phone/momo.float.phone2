@@ -52,7 +52,7 @@
 }
 .dream-item-main { display: flex; flex-direction: column; gap: 2px; }
 .dream-item-label { font-size: 15px; color: var(--c-text-title); }
-.dream-item-meta { font-size: 12px; color: var(--c-text); opacity: 0.6; }
+.dream-item-meta { font-size: 12px; color: var(--c-text); opacity: 0.85; }
 .dream-item-delete {
   width: 48px; min-height: 52px; display: flex; align-items: center; justify-content: center;
   background: transparent; border: 0; color: var(--c-danger); cursor: pointer;

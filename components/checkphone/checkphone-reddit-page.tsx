@@ -18,6 +18,7 @@ import {
   Trash2,
   UserRound,
 } from "lucide-react";
+import { parseLooseDate } from "@/lib/chat-time";
 import { CheckPhoneBilingualText } from "@/components/checkphone/checkphone-bilingual-text";
 import { CheckPhoneDebugErrorCard } from "@/components/checkphone/checkphone-debug-error-card";
 import { ConfirmDialog } from "@/components/ui";
@@ -52,7 +53,7 @@ function formatCompactCount(value: number): string {
 }
 
 function formatRedditTime(iso: string): string {
-  const value = new Date(iso);
+  const value = parseLooseDate(iso);
   if (Number.isNaN(value.getTime())) return iso;
   const diffMs = Math.max(0, Date.now() - value.getTime());
   const minute = 60 * 1000;
@@ -66,13 +67,13 @@ function formatRedditTime(iso: string): string {
 }
 
 function formatCakeDay(iso: string): string {
-  const value = new Date(iso);
+  const value = parseLooseDate(iso);
   if (Number.isNaN(value.getTime())) return iso;
   return value.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 }
 
 function getAccountAgeLabel(iso: string): string {
-  const value = new Date(iso);
+  const value = parseLooseDate(iso);
   if (Number.isNaN(value.getTime())) return "-";
   const diffDays = Math.max(1, Math.floor((Date.now() - value.getTime()) / (24 * 60 * 60 * 1000)));
   if (diffDays < 60) return `${diffDays}d`;

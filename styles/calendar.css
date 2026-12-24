@@ -1031,7 +1031,7 @@
   display: block;
   height: var(--cal-hour-h, 72px);
   font-size: calc(10px * var(--app-text-scale, 1));
-  color: var(--c-calendar-faint);
+  color: var(--c-calendar-sub);
   text-align: left;
   padding-left: 8px;
   transform: translateY(-7px);
@@ -1092,7 +1092,7 @@
 
 .calendar-tl-day-head span {
   font-size: calc(10.5px * var(--app-text-scale, 1));
-  color: var(--c-calendar-faint);
+  color: var(--c-calendar-sub);
 }
 
 .calendar-tl-day-head[data-today="true"] b {
@@ -1202,6 +1202,9 @@
   font-size: calc(11px * var(--app-text-scale, 1));
   line-height: 1.25;
   display: block;
+  /* 字的上緣可能比行高還高：多留一點，不佔位置 */
+  margin: -2px 0;
+  padding: 2px 0;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -1465,6 +1468,16 @@
 
 .calendar-edit-modal .modal-body {
   background: transparent;
+}
+
+/* 標題列跟著日曆自己的主題，不跟全站深淺色 */
+.calendar-edit-modal .modal-header-title,
+.calendar-edit-modal .modal-header-btn-action {
+  color: var(--c-calendar-ink);
+}
+
+.calendar-edit-modal .modal-header-btn-muted {
+  color: var(--c-calendar-sub);
 }
 
 .calendar-edit-modal .ui-input,

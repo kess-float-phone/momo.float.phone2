@@ -2111,7 +2111,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
                 <BookOpenIcon width={28} height={28} opacity={0.45} />
                 <div>
                   <div className="text-[calc(14px*var(--app-text-scale,1))] font-medium text-[var(--c-story-heading,#1e293b)] mb-1">故事從這裡開始</div>
-                  <div className="text-[calc(12px*var(--app-text-scale,1))] opacity-70">從底部輸入一段引導，劇情會繼續展開。</div>
+                  <div className="text-[calc(12px*var(--app-text-scale,1))] opacity-95">從底部輸入一段引導，劇情會繼續展開。</div>
                 </div>
               </div>
             ) : (

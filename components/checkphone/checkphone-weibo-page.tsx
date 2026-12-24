@@ -999,7 +999,7 @@ export function CheckPhoneWeiboPage({
                         >
                           <CheckPhoneBilingualText text={topic.title} tone="weibo" variant="inline" />
                         </strong>
-	                        <span style={{ flex: "0 0 auto", fontSize: "calc(12px*var(--app-text-scale,1))", color: "#999", whiteSpace: "nowrap" }}>
+	                        <span style={{ flex: "0 1 auto", maxWidth: "45%", overflow: "hidden", textOverflow: "ellipsis", fontSize: "calc(12px*var(--app-text-scale,1))", color: "#999", whiteSpace: "nowrap" }}>
 	                          {topic.heatLabel}
 	                        </span>
                         {index % 3 === 0 && (

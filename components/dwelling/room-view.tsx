@@ -305,6 +305,8 @@ export function RoomView({
                 const isDragging = drag?.id === f.id;
                 const x = isDragging ? drag.x : m.x;
                 const y = isDragging ? drag.y : m.y;
+                // 名字很長時收成刪節號，不伸出畫面
+                const labelMax = stageSize ? Math.max(48, (h === "right" ? 1 - x : x) * stageSize.w - len - 28) : undefined;
                 return (
                     <div key={f.id} className="dw2-mk" data-h={h} data-drag={isDragging ? "true" : undefined}
                         style={{ left: `${x * 100}%`, top: `${y * 100}%`, "--mklen": `${len}px` } as React.CSSProperties}>
@@ -317,7 +319,7 @@ export function RoomView({
                             onContextMenu={e => e.preventDefault()} />
                         <span className="dw2-hln" />
                         <span className="dw2-lbl" onClick={() => handleMarkerTap(f.id)}>
-                            <span className="dw2-zh">{f.label}<i>{String(f.items.length).padStart(2, "0")}</i></span>
+                            <span className="dw2-zh" style={{ maxWidth: labelMax }}><b>{f.label}</b><i>{String(f.items.length).padStart(2, "0")}</i></span>
                             {f.en && <span className="dw2-en">{f.en}</span>}
                         </span>
                     </div>

@@ -510,6 +510,11 @@ function wrapQuotedDialogue(text: string): string {
     );
 }
 
+/** 行首的 >_<、>< 是表情，不是引言：不處理的話會少一個 > */
+function keepFaceArrows(text: string): string {
+    return text.replace(/^>(?=[^\s>]{0,3}<(?![a-z/]))/gim, "\\>");
+}
+
 function linkifyBareUrls(text: string): string {
     return mapMarkdownOutsideCode(text, segment => {
         const normalized = segment.replace(
@@ -600,7 +605,7 @@ function MarkdownTextContent({
     if (!hasHtmlBlocks) {
         // Simple path: pure markdown — extract styles only from non-html content
         const { styles, body } = extractStyles(cleaned);
-        const mdCleaned = wrapQuotedDialogue(linkifyBareUrls(stripPaySchemeUrls(body.trim())));
+        const mdCleaned = wrapQuotedDialogue(linkifyBareUrls(keepFaceArrows(stripPaySchemeUrls(body.trim()))));
         if (!mdCleaned && !styles && payUrls.length === 0) return null;
         return (
             <div className="chat-markdown hide-scrollbar break-words" ref={containerRef}>
@@ -624,7 +629,7 @@ function MarkdownTextContent({
                 }
                 // Extract styles only from markdown segments (not from html blocks)
                 const { styles, body } = extractStyles(seg.content);
-                const mdContent = wrapQuotedDialogue(linkifyBareUrls(stripPaySchemeUrls(body.trim())));
+                const mdContent = wrapQuotedDialogue(linkifyBareUrls(keepFaceArrows(stripPaySchemeUrls(body.trim()))));
                 return (
                     <div key={`md-${i}`}>
                         {styles && <style dangerouslySetInnerHTML={{ __html: styles }} />}
