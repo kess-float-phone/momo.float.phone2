@@ -160,7 +160,14 @@ export function hydrateKvDb(): Promise<void> {
             }
         }
 
-        if (batch.length > 0) await kvDb.entries.bulkPut(batch);
+        // 讀取已經成功；搬進資料庫寫不進去（多半是空間滿了）時鏡像留著、下次再搬。
+        // 不能當成水合失敗，否則空間滿了就打不開 App，連清空間都沒辦法。
+        try {
+            if (batch.length > 0) await kvDb.entries.bulkPut(batch);
+        } catch (err) {
+            console.warn("[KvDB] legacy migration deferred:", err);
+            return;
+        }
         for (const k of removeKeys) localStorage.removeItem(k);
     })().then(() => {
         _hydrated = true;

@@ -3,6 +3,7 @@ import { importSource } from "../data-management/idb";
 import { createMediaCollector, utf8Bytes, type MediaResolver } from "../data-management/serializers";
 import type { DataModuleId, ModulePayload } from "../data-management/types";
 import { kvGet, kvSet, registerKvMigration } from "../kv-db";
+import { markRestorePending } from "../data-management/restore-pending";
 import { resetAllLinkBackfill } from "../memory-links";
 import { sha256BlobHex, sha256TextHex } from "../sha256-stream";
 import type { CloudBackupConfig } from "./config";
@@ -829,7 +830,7 @@ async function restoreFromCloudManifestInternal(
     for (const unit of units) {
       const paths = unit.parts;
       if (paths.length === 0) {
-        total.errors.push(`${unit.label}: 備份缺少物件`);
+        total.errors.push(`${unit.label}: 雲端少了這份檔案`);
         restoreDoneBytes += unit.bytes;
         continue;
       }
@@ -854,7 +855,7 @@ async function restoreFromCloudManifestInternal(
         blobs.push(blob);
       }
       if (missing) {
-        total.errors.push(`${unit.label}: 雲端物件缺失`);
+        total.errors.push(`${unit.label}: 雲端少了這份檔案`);
         restoreDoneBytes += unit.bytes;
         continue;
       }
@@ -867,7 +868,7 @@ async function restoreFromCloudManifestInternal(
         if (!isRestorablePayload(parsed, mod.id)) throw new Error("資料結構不匹配");
         payload = parsed;
       } catch {
-        total.errors.push(`${unit.label}: 解析或完整性校驗失敗`);
+        total.errors.push(`${unit.label}: 備份內容損壞，讀不出來`);
         restoreDoneBytes += unit.bytes;
         continue;
       }
@@ -897,6 +898,7 @@ async function restoreFromCloudManifestInternal(
           });
         };
         try {
+          markRestorePending(true);
           const result = await importSource(payload.sources[sourceIndex], Boolean(options.overwrite), resolver, importProgress);
           total.added += result.added;
           total.skipped += result.skipped;
@@ -915,6 +917,7 @@ async function restoreFromCloudManifestInternal(
   }
   // 記憶可能換了一批：記憶連結的補建從頭來，正在跑的放棄（連結本身不動）
   resetAllLinkBackfill();
+  markRestorePending(false);
   onProgress({ percent: 100, detail: "完成" });
   return total;
 }

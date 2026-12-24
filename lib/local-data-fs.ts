@@ -1,4 +1,5 @@
 import { DATA_MODULES } from "./data-management/modules";
+import { openExistingIndexedDb } from "./idb-open";
 import type { DataModuleDefinition, IndexedDbSource, KvSource, LocalStorageSource } from "./data-management/types";
 
 export type LocalDataListInput = {
@@ -131,12 +132,7 @@ function hasLocalStorage(): boolean {
 
 async function openDb(dbName: string): Promise<IDBDatabase | null> {
     if (!hasIndexedDb()) return null;
-    return new Promise((resolve) => {
-        const request = indexedDB.open(dbName);
-        request.onsuccess = () => resolve(request.result);
-        request.onerror = () => resolve(null);
-        request.onblocked = () => resolve(null);
-    });
+    return (await openExistingIndexedDb(dbName)).db;
 }
 
 function runRequest<T>(request: IDBRequest<T>): Promise<T> {

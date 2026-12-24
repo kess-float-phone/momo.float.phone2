@@ -1,4 +1,5 @@
 import type { DataModuleDefinition, DataModuleId } from "./types";
+import { RESTORE_PENDING_LS_KEY } from "./restore-pending";
 
 // localStorage keys owned by other modules. The catch-all "cache" module
 // (includeAll) excludes these so it never double-counts them in stats/backups
@@ -8,6 +9,8 @@ import type { DataModuleDefinition, DataModuleId } from "./types";
 const RESERVED_LOCAL_STORAGE_KEYS = [
   "ai_phone_idb_migrated_v1",
   "ai_phone_settings_idb_migrated_v1",
+  // 「匯入到一半」的記號，只對這台裝置有意義
+  RESTORE_PENDING_LS_KEY,
 ];
 
 // Never put the credential used to reach the cloud inside that same cloud
@@ -80,6 +83,15 @@ const PRIMARY_DATA_MODULES: DataModuleDefinition[] = [
           "chat_plugin_vars_v2",
           "chat_plugin_fragments_v2",
           "chat_plugin_errors_v1",
+          "chat_plugins_safe_mode",
+          "float_reply_hold_v1",
+          "float_reply_wake_v1",
+          "float_invite_state_v1",
+          "float_auto_schedule_state_v1",
+          "float_schedule_refined_v1",
+          "ai_phone_session_merge_dismissed_v1",
+          "ai_phone_qa_app_staging_v1",
+          "ai_phone_qa_commit_staging_v1",
         ],
         prefixes: [
           "chat-generating:",
@@ -154,12 +166,31 @@ const PRIMARY_DATA_MODULES: DataModuleDefinition[] = [
           "ai_phone_worldbook_groups_v1",
           // 世界書多選刪除的復原備份
           "float_worldbook_delete_v1",
+          "push_quiet_hours_v1",
+          // 內建工具只搬一次的記號：弄丟會再搬一次，蓋掉改過的工具設定
+          "migrate_builtin_tools_proxy_v1",
+          "migrate_builtin_search_weather_direct_v1",
         ],
       },
       {
         type: "localStorage",
         label: "設定遷移標記",
         keys: ["ai_phone_settings_idb_migrated_v1"],
+      },
+      {
+        type: "localStorage",
+        label: "零散偏好",
+        keys: [
+          "float_keyboard_auto_send_v1",
+          "float_brave_search_api_key",
+          "ai_phone_tts_volume_v1",
+          "ai_phone_call_stt_warning_hidden_v1",
+          "ai_phone_contrib_fork_v1",
+          "ai_phone_qa_context_budget_chars",
+          "ai_phone_qa_max_output_tokens",
+          "ai_phone_qa_max_rounds",
+          "ai_phone_qa_page_chars",
+        ],
       },
     ],
   },
@@ -217,6 +248,11 @@ const PRIMARY_DATA_MODULES: DataModuleDefinition[] = [
           "ai_phone_theme_presets_v1",
         ],
       },
+      {
+        type: "localStorage",
+        label: "桌面小偏好",
+        keys: ["mascot_expanded_packages_v1", "phone_floating_dock_anchor", "phone_primary_floating_tool"],
+      },
     ],
   },
   {
@@ -230,7 +266,7 @@ const PRIMARY_DATA_MODULES: DataModuleDefinition[] = [
       {
         type: "kv",
         label: "記憶配置與計數",
-        keys: ["ai_phone_memory_config_v1", "ai_phone_memory_config_v1_pre_v2", "float_memory_recall_stats_v1", "float_memory_digest_backup_v1", "float_memory_links_v1", "float_memory_style_v1", "float_memory_temperament_v1", "float_group_topics_v1", "float_listen_together_v1", "float_dreams_v1", "float_dream_stories_v1", "float_char_mood_v1", "float_memory_usage_log_v1", "float_late_messages_v1"],
+        keys: ["ai_phone_memory_config_v1", "ai_phone_memory_config_v1_pre_v2", "float_memory_recall_stats_v1", "float_memory_digest_backup_v1", "float_memory_links_v1", "float_memory_style_v1", "float_memory_temperament_v1", "float_group_topics_v1", "float_listen_together_v1", "float_dreams_v1", "float_dream_stories_v1", "float_char_mood_v1", "float_memory_usage_log_v1", "float_late_messages_v1", "float_memory_maintenance_v1", "float_memory_summary_backoff_v1", "float_hotnews_reads_v1", "float_music_recent_v1"],
         prefixes: [
           "ai_phone_mem_evt_count_",
           "ai_phone_mem_last_sum_",
@@ -257,6 +293,11 @@ const PRIMARY_DATA_MODULES: DataModuleDefinition[] = [
           "ai_phone_note_wall_local_user_v1",
         ],
       },
+      {
+        type: "localStorage",
+        label: "夢境閱讀偏好",
+        keys: ["float_dream_read_positions_v1", "float_dreams_style", "float_dreams_last_char"],
+      },
     ],
   },
   {
@@ -281,8 +322,9 @@ const PRIMARY_DATA_MODULES: DataModuleDefinition[] = [
           "ai_phone_character_world_layout_v1",
           "ai_phone_xiaohongshu_state_v1",
           "ai_phone_friend_requests_v1",
+          "ai_phone_character_app_world_v1",
         ],
-        prefixes: ["checkphone:xiaohongshu:readThreads", "xiaohongshu_events_", "ai_phone_xiaohongshu_events_"],
+        prefixes: ["pending_friend_reply_", "ai_phone_canvas_pan_v2_", "checkphone:xiaohongshu:readThreads", "xiaohongshu_events_", "ai_phone_xiaohongshu_events_"],
       },
     ],
   },
@@ -331,6 +373,8 @@ const PRIMARY_DATA_MODULES: DataModuleDefinition[] = [
           "music-recommend-toplists",
           "music-user-recent",
           "float_watch_history_v1",
+          "float_watch_session_v1",
+          "music-player-style",
           "reading-import-diagnostic-v1",
           "reading_import_diag_v1",
           "ai_phone_music_sync_v1",
@@ -350,6 +394,7 @@ const PRIMARY_DATA_MODULES: DataModuleDefinition[] = [
           "ai_phone_custom_app_timeline_v1:",
         ],
       },
+      { type: "localStorage", label: "閱讀聊天窗位置", keys: ["reading-chat-float-pos-v1"] },
     ],
   },
   {
@@ -371,6 +416,7 @@ const PRIMARY_DATA_MODULES: DataModuleDefinition[] = [
           "ai_phone_resource_hub_flowers_sent_v1",
           "ai_phone_resource_hub_flowers_seen_v1",
           "ai_phone_resource_hub_notice_v2",
+          "ai_phone_resource_hub_key_backup_v1",
         ],
       },
     ],
@@ -397,6 +443,11 @@ const PRIMARY_DATA_MODULES: DataModuleDefinition[] = [
           "ai_phone_vn_sprites_v1",
           // 劇情公用方案倉庫（文風/狀態列/小劇場/快捷輸入方案），隨創作模組備份
           "ai_phone_story_scheme_repo_v1",
+          "ai_phone_story_groups_v1",
+          "ai_phone_story_novel_schemes_added_v1",
+          "story-active-page-map-v1",
+          "story-last-active-character-id",
+          "story-last-active-target-v1",
           "map_adventure_interaction_config_v1",
           "map_dm_prompts",
           "map_dm_token_config",
@@ -421,9 +472,11 @@ const PRIMARY_DATA_MODULES: DataModuleDefinition[] = [
           "mixology_sessions_v1",
           "mixology_builtin_version_v1",
           "mixology_profile_v1",
+          "mixology_connectors_v1",
         ],
-        prefixes: ["map_world_theme_", "map_adventure_summary_", "ai_phone_black_market_theater_events_"],
+        prefixes: ["ai_phone_checkphone_unread_", "map_world_theme_", "map_adventure_summary_", "ai_phone_black_market_theater_events_"],
       },
+      { type: "localStorage", label: "棲所生圖開關", keys: ["dwelling_image_gen_enabled"] },
     ],
   },
 ];
@@ -432,6 +485,57 @@ const ownedKvKeys = PRIMARY_DATA_MODULES.flatMap((module) => module.sources.flat
   source.type === "kv" ? (source.keys ?? []) : []));
 const ownedKvPrefixes = PRIMARY_DATA_MODULES.flatMap((module) => module.sources.flatMap((source) =>
   source.type === "kv" ? (source.prefixes ?? []) : []));
+const ownedLocalStorageKeys = PRIMARY_DATA_MODULES.flatMap((module) => module.sources.flatMap((source) =>
+  source.type === "localStorage" ? (source.keys ?? []) : []));
+
+/**
+ * 刻意留在「快取與未分類」的鍵：能重算的快取，或只跟這台裝置有關的狀態。
+ * 完整匯出與雲端備份照樣帶著，輕量匯出不帶，「清理快取」會刪。
+ * 新增的鍵請先想能不能歸到上面的模組；真的是快取才寫進這裡（tests/memory/backup-registry.test.ts 會檢查）。
+ */
+export const UNCLASSIFIED_CACHE_KEYS: Record<string, string> = {
+  ai_phone_active_account_id_v1: "目前登入的帳號，重新登入就有",
+  ai_phone_api_logs_v1: "API 呼叫紀錄",
+  ai_phone_qa_api_logs_v1: "答疑助手的 API 呼叫紀錄",
+  float_usage_log_v1: "用量統計",
+  float_prompt_split_v1: "提示詞長度統計",
+  ai_phone_bg_retry_v1: "背景重試佇列",
+  ai_phone_hot_news_digest_v1: "熱點摘要快取",
+  float_now_cache_v2: "在場畫面快取",
+  float_real_world_geocode_cache_v2: "地名查詢快取",
+  float_real_world_weather_cache_v1: "天氣快取",
+  "float-location-presence-v1": "這台裝置最近一次的位置",
+  ai_phone_media_maintenance_state_v1: "媒體清理上次結果",
+  ai_phone_orphan_db_cleaned_v1: "舊資料庫清過的記號",
+  ai_phone_push_cloud_cap_reached_v1: "推播額度狀態",
+  ai_phone_push_cloud_daily_cap_v1: "推播額度狀態",
+  ai_phone_push_cloud_scheduled_v1: "推播排程部署狀態",
+  ai_phone_weixin_cloud_deployed_v1: "微信雲端部署狀態",
+  ai_phone_weixin_cloud_scheduled_v1: "微信雲端部署狀態",
+  personal_push_cloud_state_v1: "推播雲端狀態",
+  push_account_subscribed_v1: "這台裝置的推播訂閱",
+  bridge_daily_cap_lifted_v1: "推播橋接同步狀態",
+  push_bridge_site_email_relay_v1: "推播橋接同步狀態",
+  push_bridge_sync_hash_v1: "推播橋接同步狀態",
+  "screen_chat_ack_v1:": "螢幕聊天已收到的記號",
+  offline_push_revamp_notice_2026_08_v1: "公告看過的記號",
+  chat_plugins_boot_guard: "外掛啟動保護，每次啟動重寫",
+  ai_phone_call_invite_armed_v1: "來電邀請的暫時狀態",
+  "mix-thumb-redone": "調酒縮圖重畫過的記號",
+  ai_phone_mcp_oauth_pending_v1: "授權進行中的暫存",
+  float_viewport_log_v1: "畫面診斷紀錄",
+  float_verify_query_code: "驗證頁查詢碼",
+  float_app_market_admin_key: "管理頁暫存",
+  float_verify_admin_key: "管理頁暫存",
+};
+
+/** 完全不進備份的鍵與資料庫（原因見 KV_BACKUP_EXCLUDED_KEYS 旁的說明） */
+export const BACKUP_EXCLUDED_KV_KEYS: readonly string[] = KV_BACKUP_EXCLUDED_KEYS;
+export const BACKUP_EXCLUDED_LOCAL_STORAGE_KEYS: readonly string[] = RESERVED_LOCAL_STORAGE_KEYS;
+export const BACKUP_EXCLUDED_DATABASES: Record<string, string> = {
+  AiPhoneKvDB: "由各模組的 kv 來源逐鍵備份",
+  AiPhoneMascotKnowledgeDB: "內建功能說明，每次由程式重寫",
+};
 
 export const DATA_MODULES: DataModuleDefinition[] = [
   ...PRIMARY_DATA_MODULES,
@@ -449,7 +553,7 @@ export const DATA_MODULES: DataModuleDefinition[] = [
         excludeKeys: [...ownedKvKeys, ...KV_BACKUP_EXCLUDED_KEYS],
         excludePrefixes: ownedKvPrefixes,
       },
-      { type: "localStorage", label: "瀏覽器遺留快取", includeAll: true, excludeKeys: RESERVED_LOCAL_STORAGE_KEYS },
+      { type: "localStorage", label: "瀏覽器遺留快取", includeAll: true, excludeKeys: [...RESERVED_LOCAL_STORAGE_KEYS, ...ownedLocalStorageKeys, ...KV_BACKUP_EXCLUDED_KEYS] },
     ],
   },
 ];

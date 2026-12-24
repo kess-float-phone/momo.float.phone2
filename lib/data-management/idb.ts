@@ -20,7 +20,9 @@ import {
   type MediaCollector,
   type MediaResolver,
 } from "./serializers";
+import { openExistingIndexedDb } from "../idb-open";
 import { kvEntries, kvGet, kvRemove, kvSetAsync } from "../kv-db";
+import { keepExistingMedia, keepExistingMediaInString } from "./keep-media";
 
 type SourceStats = {
   records: number;
@@ -134,6 +136,35 @@ function tryReplaceEmptyJsonValue(existingRaw: string, incomingRaw: string): str
   }
   if (!isEffectivelyEmptyJson(existing) || isEffectivelyEmptyJson(incoming)) return null;
   return incomingRaw;
+}
+
+const BINDINGS_KEY = "ai_phone_bindings_v1";
+
+/**
+ * 綁定是一整個物件，合併匯入原本遇到就整份跳過。新手機第一次開啟會先寫一份空的綁定，
+ * 於是角色用哪個 API、預設、世界書全部接不回來。這台還沒綁 API 也沒有角色綁定時，整份用備份的；
+ * 已經在用的手機只補上還沒綁過的角色，其他不動。
+ */
+export function tryMergeBindings(existingRaw: string, incomingRaw: string): string | null {
+  let existing: unknown;
+  let incoming: unknown;
+  try {
+    existing = JSON.parse(existingRaw);
+    incoming = JSON.parse(incomingRaw);
+  } catch {
+    return null;
+  }
+  if (!isRecord(existing) || !isRecord(incoming)) return null;
+  const current = Array.isArray(existing.characterBindings) ? existing.characterBindings : [];
+  const backup = Array.isArray(incoming.characterBindings) ? incoming.characterBindings : [];
+  const currentApi = isRecord(existing.globalDefaults) ? existing.globalDefaults.apiConfigId : undefined;
+  if (current.length === 0 && !currentApi) return incomingRaw === existingRaw ? null : incomingRaw;
+  const known = new Set(current.map(getArrayMergeKey));
+  const missing = backup.filter((item) => {
+    const key = getArrayMergeKey(item);
+    return key !== null && !known.has(key);
+  });
+  return missing.length > 0 ? JSON.stringify({ ...existing, characterBindings: [...current, ...missing] }) : null;
 }
 
 // Delete a whole IndexedDB database (used to clean up orphaned legacy DBs).
@@ -282,16 +313,21 @@ function filterOldDynamicImages(
   return { skip: false, value };
 }
 
+async function openForRead(dbName: string): Promise<{ db: IDBDatabase | null; missing: boolean }> {
+  return hasIndexedDb() ? openExistingIndexedDb(dbName) : { db: null, missing: false };
+}
+
 async function exportIndexedDbSource(
   source: IndexedDbSource,
   collector?: MediaCollector,
   excludeMedia = false,
   imageCutoffMs?: number,
 ): Promise<IndexedDbSourceBackup> {
-  const db = await openDb(source.dbName);
+  const { db, missing } = await openForRead(source.dbName);
+  // 這個 App 還沒用過，庫不存在：照實當作沒有資料，不順手建一個空殼
+  if (missing) return { type: "indexeddb", dbName: source.dbName, stores: [] };
   if (!db) {
-    // 打不開 ≠ 沒資料：無版本 open 對不存在的庫會新建空庫併成功返回，
-    // 走到這裡說明是真報錯（被瀏覽器清除中/損壞/被佔用）。必須帶出錯誤，
+    // 打不開 ≠ 沒資料：走到這裡說明是真報錯（被瀏覽器清除中/損壞/被佔用）。必須帶出錯誤，
     // 否則會打出一個"看起來成功、實際缺整庫"的備份（使用者實報踩坑）。
     return { type: "indexeddb", dbName: source.dbName, stores: [], error: `無法開啟資料庫 ${source.dbName}（可能已被瀏覽器清除或損壞）` };
   }
@@ -365,13 +401,13 @@ async function readKvRecords(source: KvSource): Promise<{ key: string; value: st
   // 空的/不完整的，退回快取會生成一份「匯出成功」但缺資料的備份——使用者換裝置
   // 匯入後才發現歷史沒了。寧可備份報錯，也不產出表面正常的殘缺 ZIP。
   const byKey = new Map<string, { key: string; value: string }>();
-  const db = await openDb("AiPhoneKvDB");
-  if (!db) {
+  const { db, missing } = await openForRead("AiPhoneKvDB");
+  if (!db && !missing) {
     throw new Error("本機資料庫（AiPhoneKvDB）打不開，為避免生成不完整的備份已中止。請重啟瀏覽器後重試。");
   }
   try {
     // 庫剛建、還沒有 entries 表 = 這臺裝置確實沒寫過 KV 資料，不算讀取失敗
-    if (Array.from(db.objectStoreNames).includes("entries")) {
+    if (db && Array.from(db.objectStoreNames).includes("entries")) {
       const transaction = db.transaction("entries", "readonly");
       const request = transaction.objectStore("entries").openCursor();
       await new Promise<void>((resolve, reject) => {
@@ -390,7 +426,7 @@ async function readKvRecords(source: KvSource): Promise<{ key: string; value: st
   } catch (error) {
     throw new Error(`本機資料讀取失敗，為避免生成不完整的備份已中止（${error instanceof Error ? error.message : String(error)}）。請重試。`);
   } finally {
-    db.close();
+    db?.close();
   }
 
   // 記憶體快取仍然要並進來：kvSet 是先寫快取再非同步落盤，快取可能比 IndexedDB 新
@@ -434,7 +470,7 @@ export async function exportSource(
 
 export async function inspectSource(source: DataSource): Promise<SourceStats> {
   if (source.type === "indexeddb") {
-    const db = await openDb(source.dbName);
+    const { db } = await openForRead(source.dbName);
     if (!db) return { records: 0, bytes: 0, details: [] };
 
     try {
@@ -526,7 +562,20 @@ function applySpecIndexes(store: IDBObjectStore, spec: StoreSpec): void {
 // which then failed with "lower version than existing". One bump caps the gap at +1
 // so the app's own open just upgrades over it.
 async function ensureStores(dbName: string, specs: StoreSpec[]): Promise<IDBDatabase | null> {
-  let db = await openDb(dbName);
+  const opened = await openForRead(dbName);
+  // 庫還不存在：直接在第 1 版建好倉庫，App 之後照自己的版本升級，不會撞到更高的版本
+  if (opened.missing) {
+    return openDb(dbName, 1, (newDb) => {
+      for (const spec of specs) {
+        const store = spec.keyPath === null
+          ? newDb.createObjectStore(spec.name, { autoIncrement: spec.autoIncrement })
+          : newDb.createObjectStore(spec.name, { keyPath: spec.keyPath, autoIncrement: spec.autoIncrement });
+        applySpecIndexes(store, spec);
+        ensureKnownStoreIndexes(dbName, store);
+      }
+    }, { blockedGraceMs: 15_000 });
+  }
+  let db = opened.db;
   if (!db) return null;
   const existing = new Set(Array.from(db.objectStoreNames));
   const missing = specs.filter((s) => !existing.has(s.name));
@@ -588,6 +637,8 @@ export async function importSource(
   overwrite = false,
   resolver?: MediaResolver,
   onProgress?: (done: number, total: number) => void,
+  /** 備份不含（或只含部分）圖片時設為 true：手機上原有的圖片、音檔不會被空白蓋掉 */
+  keepMedia = false,
 ): Promise<{ added: number; skipped: number; overwritten: number; errors: string[] }> {
   const result = { added: 0, skipped: 0, overwritten: 0, errors: [] as string[] };
   const totalRecords = payload.type === "indexeddb"
@@ -603,12 +654,14 @@ export async function importSource(
     for (const record of payload.records) {
       // 單條失敗（配額滿、單條資料損壞）只損失這一條，剩下的照常匯入。
       try {
-        const exists = window.localStorage.getItem(record.key) !== null;
+        const current = window.localStorage.getItem(record.key);
+        const exists = current !== null;
         if (exists && !overwrite) {
           result.skipped += 1;
           continue;
         }
-        const value = await deserializeStorageString(record.value, resolver);
+        const restored = await deserializeStorageString(record.value, resolver);
+        const value = keepMedia ? keepExistingMediaInString(restored, current) : restored;
         window.localStorage.setItem(record.key, value);
         if (exists) result.overwritten += 1;
         else result.added += 1;
@@ -626,8 +679,9 @@ export async function importSource(
       // 逐條兜底：以前整個迴圈包在一個 try 裡，第一條出錯後剩餘記錄全部
       // 靜默丟棄——正是「恢復內容不全」的來源之一。
       try {
-        const incoming = await deserializeStorageString(record.value, resolver);
         const existing = kvGet(record.key);
+        const restored = await deserializeStorageString(record.value, resolver);
+        const incoming = keepMedia ? keepExistingMediaInString(restored, existing) : restored;
         const exists = existing !== null;
         if (!exists) {
           await kvSetAsync(record.key, incoming);
@@ -640,7 +694,8 @@ export async function importSource(
           continue;
         }
         const merged = tryMergeJsonArrayByKey(existing, incoming)
-          ?? tryReplaceEmptyJsonValue(existing, incoming);
+          ?? tryReplaceEmptyJsonValue(existing, incoming)
+          ?? (record.key === BINDINGS_KEY ? tryMergeBindings(existing, incoming) : null);
         if (!merged) {
           result.skipped += 1;
           continue;
@@ -655,6 +710,9 @@ export async function importSource(
     }
     return result;
   }
+
+  // 備份當時這個庫還沒有任何倉庫：沒東西要還原，也不必建庫
+  if (payload.stores.length === 0) return result;
 
   // Create every store the payload needs in ONE version bump, then write each.
   const db = await ensureStores(
@@ -691,10 +749,11 @@ export async function importSource(
             result.skipped += 1;
             continue;
           }
+          const next = keepMedia && existing !== undefined ? keepExistingMedia(value, existing) : value;
           if (store.keyPath === null && hasKey) {
-            await runRequest(store.put(value, key as IDBValidKey));
+            await runRequest(store.put(next, key as IDBValidKey));
           } else {
-            await runRequest(store.put(value));
+            await runRequest(store.put(next));
           }
           await done;
           if (existing !== undefined) result.overwritten += 1;
@@ -732,7 +791,7 @@ export async function clearSource(source: DataSource): Promise<ClearResult> {
 
   if (source.type === "kv") {
     const records = await readKvRecords(source);
-    const db = await openDb("AiPhoneKvDB");
+    const { db } = await openForRead("AiPhoneKvDB");
     if (!db || !Array.from(db.objectStoreNames).includes("entries")) return result;
     const removedKeys: string[] = [];
     try {
@@ -755,7 +814,7 @@ export async function clearSource(source: DataSource): Promise<ClearResult> {
     return result;
   }
 
-  const db = await openDb(source.dbName);
+  const { db } = await openForRead(source.dbName);
   if (!db) return result;
   try {
     const storeNames = getStoreNames(db, source);

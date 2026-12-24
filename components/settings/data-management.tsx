@@ -42,6 +42,7 @@ import { CloudDownload } from "lucide-react";
 import {
   clearModules,
   createBackupBlob,
+  describeImportErrors,
   downloadBackupBlob,
   formatBytes,
   importBackupBlob,
@@ -59,6 +60,7 @@ import {
   type MediaMaintenanceConfig,
   type MediaMaintenanceState,
 } from "@/lib/media-maintenance";
+import { isRestorePending } from "@/lib/data-management/restore-pending";
 import { clearStorageCategory, scanStorageSpace, type StorageCategoryId, type StorageCategoryStat } from "@/lib/storage-space";
 import { isAndroidBrowser, isIOSBrowser } from "@/lib/download-utils";
 import type { BackupManifest, DataModuleId, DataSnapshot, ImportResult, ModuleStats } from "@/lib/data-management/types";
@@ -159,14 +161,14 @@ function ModuleChipSelector({
     <div className="data-module-chip-grid" role="group" aria-label={ariaLabel}>
       {items.map((item) => {
         const selected = selectedIds.includes(item.id);
-        const Icon = MODULE_ICONS[item.id];
+        const Icon = MODULE_ICONS[item.id] ?? Archive; // 較新版本的備份可能有這版還不認得的模組
         return (
           <button
             key={item.id}
             type="button"
             className="data-module-chip"
             aria-pressed={selected}
-            style={iconStyle(MODULE_ACCENTS[item.id])}
+            style={iconStyle(MODULE_ACCENTS[item.id] ?? MODULE_ACCENTS.cache)}
             {...(selected ? { "data-selected": "" } : {})}
             onClick={() => {
               if (selected) onChange(selectedIds.filter((id) => id !== item.id));
@@ -311,10 +313,12 @@ export function DataManagement({ onNotice }: DataManagementProps) {
   const [spaceScanDetail, setSpaceScanDetail] = useState<string | null>(null);
   const [spaceClearPending, setSpaceClearPending] = useState<StorageCategoryStat | null>(null);
   const [spaceClearRange, setSpaceClearRange] = useState<number>(30);
+  const [restorePendingNotice, setRestorePendingNotice] = useState(false);
 
   useEffect(() => {
     setCloudConfig(loadCloudBackupConfig());
     setCloudState(loadCloudBackupState());
+    setRestorePendingNotice(isRestorePending());
   }, []);
 
   useEffect(() => {
@@ -378,15 +382,12 @@ export function DataManagement({ onNotice }: DataManagementProps) {
       }
       const restoredCount = result.added + result.overwritten;
       if (restoredCount === 0 && result.errors.length > 0) {
-        throw new Error(`雲端恢復失敗：${result.errors[0]}`);
+        throw new Error(`雲端恢復失敗：${describeImportErrors(result.errors)}`);
       }
-      const errorNote = result.errors.length > 0 ? `，${result.errors.length} 項出錯` : "";
-      const errorDetails = result.errors.length > 0
-        ? `\n錯誤詳情：${result.errors.slice(0, 3).join("；")}`
-        : "";
+      const errorDetails = result.errors.length > 0 ? `\n${describeImportErrors(result.errors)}` : "";
       setRestartNotice({
         title: result.errors.length > 0 ? "恢復部分完成，請徹底重啟應用" : "恢復完成，請徹底重啟應用",
-        summary: `已從雲端恢復：新增 ${result.added}，覆蓋 ${result.overwritten}，跳過 ${result.skipped}${errorNote}。${errorDetails}`,
+        summary: `已從雲端恢復：新增 ${result.added}，覆蓋 ${result.overwritten}，跳過 ${result.skipped}。${errorDetails}`,
       });
     } finally {
       setCloudProgress(null);
@@ -443,6 +444,7 @@ export function DataManagement({ onNotice }: DataManagementProps) {
       console.warn("[DataManagement] action failed:", error);
     } finally {
       setBusy(null);
+      setRestorePendingNotice(isRestorePending());
     }
   };
 
@@ -525,14 +527,16 @@ export function DataManagement({ onNotice }: DataManagementProps) {
     const result: ImportResult = await importBackupBlob(pendingImport.file, moduleIds, { overwrite });
     const importedCount = result.added + result.overwritten;
     if (importedCount === 0 && result.errors.length > 0) {
-      throw new Error(`匯入失敗：${result.errors[0]}`);
+      throw new Error(`匯入失敗：${describeImportErrors(result.errors)}`);
     }
     setPendingImport(null);
     const summary = `匯入完成：新增 ${result.added}，跳過 ${result.skipped}，覆蓋 ${result.overwritten}`;
-    const errorNote = result.errors.length > 0
-      ? `，錯誤 ${result.errors.length} 個${result.errors[0] ? `\n首個錯誤：${result.errors[0]}` : ""}`
-      : "";
-    setRestartNotice({ title: "匯入完成，請徹底重啟應用", summary: `${summary}${errorNote}。` });
+    if (result.errors.length > 0) console.warn("[DataManagement] import errors:", result.errors);
+    const errorNote = result.errors.length > 0 ? `\n${describeImportErrors(result.errors)}` : "";
+    setRestartNotice({
+      title: result.errors.length > 0 ? "匯入部分完成，請徹底重啟應用" : "匯入完成，請徹底重啟應用",
+      summary: `${summary}。${errorNote}`,
+    });
   });
 
   const handlePersist = () => runAction("申請保護", async () => {
@@ -628,6 +632,17 @@ export function DataManagement({ onNotice }: DataManagementProps) {
     <div className="page-menu data-management-menu" style={{ padding: 0 }}>
       <div className="data-section">
         <DataSectionTitle>匯出與匯入</DataSectionTitle>
+        {restorePendingNotice && (
+          <div className="data-danger-alert" role="alert">
+            <span className="data-danger-icon" aria-hidden="true">
+              <AlertTriangle size={17} strokeWidth={2.1} />
+            </span>
+            <div className="data-danger-copy">
+              <span>上次還原沒有跑完</span>
+              <p>已經寫進來的部分都在，其他還沒寫。請再匯入（或雲端恢復）一次同一份備份，不會重複。</p>
+            </div>
+          </div>
+        )}
         <div className="menu-group">
           <div className="menu-item data-readonly-item">
             <div className="menu-label-group">
@@ -1171,8 +1186,8 @@ export function DataManagement({ onNotice }: DataManagementProps) {
               ? `將匯出以下模組：${confirmRequest.labels}。${cloudConfig.excludeMedia ? "本次不包含圖片/多媒體。" : confirmRequest.dynamicImageDays ? `聊天與朋友圈動態圖片僅包含最近${confirmRequest.dynamicImageDays}天，頭像與主題資源完整保留。` : "本次包含全部圖片/多媒體。"}是否繼續？`
               : confirmRequest.type === "import"
                 ? confirmRequest.overwrite
-                  ? `覆蓋匯入會用備份中的資料覆蓋已選模組：${confirmRequest.labels}。建議先匯出目前資料。是否繼續？`
-                  : `將合併匯入以下模組：${confirmRequest.labels}。列表型資料同一筆以備份為準；長期記憶以手機上現在的為準，只補進缺少的。是否繼續？`
+                  ? `覆蓋匯入會用備份中的資料覆蓋已選模組：${confirmRequest.labels}。${pendingImport?.manifest.mediaExcluded || pendingImport?.manifest.dynamicImageDays ? "這份備份沒有帶齊圖片，手機上原有的圖片會留著。" : ""}建議先匯出目前資料。是否繼續？`
+                  : `將合併匯入以下模組：${confirmRequest.labels}。列表型資料同一筆以備份為準；長期記憶以手機上現在的為準，只補進缺少的。換新手機或重裝，想完全照備份還原請用「覆蓋匯入」。是否繼續？`
                 : confirmRequest.type === "media-maintenance"
                   ? "將按規則壓縮/清理過期動態媒體：4 天以上壓縮圖片，7 天以上清理聊天圖片、朋友圈/小紅書真實圖和本地音樂，並清理確定無引用的舊主題素材。桌布、圖示、dock、字型等仍在引用的常駐資源不會刪除。是否繼續？"
                   : confirmRequest.type === "orphan-theme"
