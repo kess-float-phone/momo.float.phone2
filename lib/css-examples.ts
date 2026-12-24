@@ -1863,8 +1863,15 @@ export const CALENDAR_CSS_EXAMPLE = `/* ═════════════�
 .calendar-month-lunar {
   /* display: none; */  /* 隱藏農曆小字 */
 }
-.calendar-month-week {
-  /* border-top: none; */  /* 去掉周分隔線 */
+.calendar-app-shell {
+  /* 線圈桌曆：桌面、紙、疊著的紙邊、線圈 */
+  /* --c-calendar-desk: #F1E7D8; */
+  /* --c-calendar-paper: #FFFBF4; */
+  /* --c-calendar-paper-edge: #E2D4BF; */
+  /* --c-calendar-coil: linear-gradient(90deg, #8d7a62, #f6ecd9 45%, #a08d74); */
+}
+.calendar-month-icon {
+  /* border-radius: 50%; */  /* 特別安排的圖示底 */
 }
 
 /* ━━ 詳情頁周條 ━━ */

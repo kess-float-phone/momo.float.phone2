@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNod
 import { Columns2, Settings2 } from "lucide-react";
 import type { CalendarScheduleItem } from "@/lib/calendar-types";
 import type { MenstrualDayState } from "@/lib/menstrual-storage";
-import { CALENDAR_HOUR_HEIGHT, layoutDayEvents } from "@/lib/calendar-layout";
+import { eventTitleLines, CALENDAR_HOUR_HEIGHT, layoutDayEvents } from "@/lib/calendar-layout";
 import { CALENDAR_MEETUP_LABEL, formatIsoDate, parseIsoDate } from "@/lib/calendar-utils";
 import { getLunarInfoByIso } from "@/lib/lunar";
 import { getTaiwanHoliday } from "@/lib/taiwan-holidays";
@@ -405,6 +405,7 @@ export function CalendarDetailPage({
                         data-compact={pos.compact ? "true" : undefined}
                         data-narrow={daysPerPage >= 5 ? "true" : undefined}
                         style={{
+                          ["--title-lines" as string]: eventTitleLines(pos.height),
                           top: `${pos.top}px`,
                           height: `${pos.height}px`,
                           left: `calc(${pos.left}% + ${daysPerPage >= 5 ? 1 : 3}px)`,
