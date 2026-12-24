@@ -17,6 +17,7 @@ import {
 } from "./char-routine";
 import { getReplyHold } from "./reply-hold";
 import { isAiSelfCharacter } from "./real-world/prompt";
+import { getScheduleNow } from "./schedule-now";
 
 export type PresenceStatus = "online" | "busy" | "dnd" | "sleep";
 
@@ -32,22 +33,12 @@ export type Presence = {
   sleepSinceMs?: number;
   items: CalendarScheduleItem[];
   currentId?: string;
+  /** 空檔時：今天剛結束的那項、接下來那項 */
+  previousId?: string;
+  nextId?: string;
 };
 
 export const PRESENCE_LABEL: Record<PresenceStatus, string> = { online: "在線", busy: "忙碌", dnd: "勿擾", sleep: "睡覺中" };
-
-function lastPlace(items: CalendarScheduleItem[], now: Date, tz: string): string | undefined {
-  const startOfToday = todayAtClock("00:00", now, tz).getTime();
-  const m = Math.floor((now.getTime() - startOfToday) / 60_000);
-  let place: string | undefined;
-  for (const it of items) {
-    const [h, mm] = it.startTime.split(":").map(Number);
-    if (h * 60 + mm > m) break;
-    const loc = it.location?.trim();
-    if (loc) place = loc.includes("→") ? loc.split("→").pop()?.trim() || loc : loc;
-  }
-  return place;
-}
 
 /** 回 null：本體角色，或沒有作息也沒有今天日程（不顯示狀態，免得每個角色都掛「在線」）。 */
 export function getPresence(characterId: string, now: Date = new Date()): Presence | null {
@@ -60,10 +51,9 @@ export function getPresence(characterId: string, now: Date = new Date()): Presen
     if (!routine && items.length === 0) return null;
     const item = currentItemAt(items, now, tz);
     const av = item ? itemAvailability(item) : null;
-    const base = { items, currentId: item?.id };
-    const place = item?.location?.trim()
-      ? (item.location.includes("→") ? `${item.location.split("→")[0].trim()}→${item.location.split("→").pop()?.trim()}` : item.location.trim())
-      : lastPlace(items, now, tz);
+    const at = getScheduleNow(characterId, now, tz);
+    const base = { items, currentId: item?.id, ...(item ? {} : { previousId: at.previous?.id, nextId: at.next?.id }) };
+    const place = at.place;
 
     const session = loadChatSessions().find(s => !s.isGroup && s.contactId === characterId);
     const hold = session ? getReplyHold(session.id) : null;

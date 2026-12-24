@@ -20,6 +20,7 @@ import { buildGoalsScheduleLine } from "./char-goals";
 import { buildWalletScheduleLine } from "./char-wallet";
 import { loadCharRoutine, describeRoutine, findLateChatAt, isChatHeated, REGULARITY_LABEL, scheduleTimeZoneOf } from "./char-routine";
 import { buildRelatedScheduleLines } from "./schedule-relations";
+import { CALENDAR_AGREED_LABEL, scheduleUserNames, isUnagreedUserPlan, USER_PLAN_NOTE, USER_PLAN_TAG } from "./schedule-user-plan";
 import { loadChatMessages, loadChatSessions } from "./chat-storage";
 import { getSystemTimeZone, normalizeTimeZone } from "./character-time";
 import { loadScheduleThreads, parseThreadLines, saveScheduleThreads } from "./schedule-threads";
@@ -75,7 +76,7 @@ function buildSyntheticUserCharacter(identity: UserIdentity | null): Character {
   };
 }
 
-type CalendarContinuity = { recentLines: string[]; threads: string[]; routine: string; lateFact: string; goals?: string; outline?: string[]; pastToday?: string[]; related?: string[] };
+type CalendarContinuity = { recentLines: string[]; threads: string[]; routine: string; lateFact: string; goals?: string; outline?: string[]; pastToday?: string[]; related?: string[]; userName?: string };
 
 /** 每角色哪幾天已經排到細節（快取性質，不進備份）。舊版只記一個日期字串，讀的時候一起認。 */
 const SCHEDULE_REFINED_KEY = "float_schedule_refined_v1";
@@ -111,11 +112,13 @@ function markScheduleDaysRefined(characterId: string, dates: readonly string[]):
 
 /** 讓日程像真人過的一天：具體、有細節、有前因後果。週大綱與每日細化共用。 */
 export const CALENDAR_ALIVE_RULES: readonly string[] = [
-  "事項要寫具體的事，不要寫職稱或分類：不寫「例行工作」「處理公務」「突發狀況處理」「訓練」，要寫發生了什麼、跟誰（例如「跟副手對下週的補給清單」「被叫去收拾新人弄壞的設備」）。人物照角色設定、世界書和記憶裡出現過的人，沒有就用合理的同事、朋友、店員。",
-  "一段工作最多 2～3 小時，長的就拆開；中間會有被打斷、喝咖啡、走去別處、等人這類空檔。每段長短不一，不要每天都是一整塊。",
-  "穿插真實生活的細節：三餐吃什麼、在哪吃、跟誰（不要每天一樣）；通勤時在想什麼；午休、發呆、滑手機；跑腿買東西、遇到的小事；累了、煩了、心情好了也可以寫在細節裡。",
-  "偶爾（不是每條、也不是每天硬塞）有一兩件跟使用者有關的小事：路過想到對方、買了想給對方的東西、記下等等要跟對方說的事、空檔傳訊息。要符合你們目前的關係和最近聊天的內容。",
-  "事情要有因果和後續：前一天開始的事隔天要接上（修好了沒、談成了沒、還在煩），也可以打亂原本的計畫；同一件事的後續要寫出進展，不要只換個說法重排一次。",
+  "事項要寫具體的事，不要寫職稱或分類：不寫「例行工作」「處理公務」「突發狀況處理」「訓練」，要寫做什麼、跟誰（例如「跟副手對下週的補給清單」「盤點器材室的備品」）。人物照角色設定、世界書和記憶裡出現過的人，沒有就用合理的同事、朋友、店員。",
+  "一段工作最多 2～3 小時，長的就拆開；中間會有喝咖啡、走去別處、等人這類空檔。每段長短不一，不要每天都是一整塊。",
+  "穿插真實生活的細節：三餐吃什麼、在哪吃、跟誰（不要每天一樣）；通勤時聽什麼、做什麼；午休、發呆、滑手機；跑腿買東西；他的小習慣、小講究和盤算也可以寫在細節裡。",
+  "偶爾（不是每條、也不是每天硬塞）有一兩件他自己做的、跟使用者有關的小事：路過想到對方、買想給對方的東西、記下等等要跟對方說的事、空檔傳訊息給對方。要符合你們目前的關係和最近聊天的內容。",
+  "事情要有因果和後續：前幾天已經開始的事要接上；同一件事的後續寫下一步要做什麼，不要只換個說法重排一次。",
+  "日程是他的計畫，不是日記：只寫他打算做什麼、跟誰、在哪。不要預先寫還沒發生的結果、輸贏、成敗、別人的反應或他到時的情緒（不寫「被朋友們痛宰」），也不要排別人臨時起意、他事先不可能知道的事（不寫「被拉進群組鬥嘴」「臨時被叫去救火」）；可以寫成他自己的打算（「跟朋友打幾場遊戲」「看看群組在聊什麼」）。",
+  "事項用他自己平常會說的講法，像他寫給自己看的行事曆；不要出現說明設定的字（例如「跨世界連線」「角色」「使用者」「攻略」）。",
   "平日、週末、國定假日與節日要明顯不同：休假可以睡晚、出門、見朋友、宅在家、補眠、處理私事；他的工作若要輪班或值班，就寫清楚是值班以及為什麼。",
   "每天的組成和寫法都要不同：同類的事換不同的具體內容和說法，不要重複前幾天的事項標題或句型。",
 ];
@@ -139,6 +142,16 @@ export function buildDayTypeLine(dates: string[]): string {
   return `日子的種類（使用者這邊的日曆；他的世界若有自己的假期或不放這個假，就照他的世界）：${parts.join("；")}。`;
 }
 
+/** 跟使用者一起做的事：真的約好的才能排成確定的行程，沒約的只能排他自己那一半。 */
+export function buildUserPlanRules(userName?: string): string[] {
+  const who = userName?.trim() ? `使用者（${userName.trim()}，日程裡寫這個名字也是同一個人）` : "使用者";
+  return [
+    `需要${who}一起參與的事（見面、一起打遊戲、通話、視訊、一起看片），只有聊天裡兩個人真的說好了、或已有日程裡手動寫好的，才能排成確定的行程，時間照說好的。約好見面的在事項開頭加【${CALENDAR_MEETUP_LABEL}】，約好的線上活動在事項開頭加【${CALENDAR_AGREED_LABEL}】；沒說好的不能加。`,
+    "只有一方提過、還沒答應、或根本沒提過的，都算沒約好：只能排他自己那一半（例如「想找她打遊戲，先問她有沒有空」），或把那段留空閒；不能寫成對方已經答應、會出現，也不能寫對方做了什麼、說了什麼。",
+    "他自己單方面做的小事不受這條限制：想到對方、買東西給對方、傳訊息給對方，照樣可以排。",
+  ];
+}
+
 /** 每天都排到細節；一次可以排一天或好幾天（她的 API 按次計費，整週一次排完） */
 export function buildCalendarTriggerInstruction(ownerName: string, dates: readonly string[], continuity?: CalendarContinuity): string {
   const single = dates.length === 1;
@@ -150,16 +163,16 @@ export function buildCalendarTriggerInstruction(ownerName: string, dates: readon
     "請參考已有日程；手動寫好的安排已經定了，不要重複輸出，其他事繞開它們排。",
     "每行一條，格式：YYYY-MM-DD|周幾|開始時間|結束時間|地點|emoji|事項|狀態|細節。emoji 段只能填一個最貼合該事項的表情符號，不要填文字；全部用台灣繁體中文。",
     "狀態只能填「空閒」「忙碌」「繁忙」其中之一：空閒＝隨時能回訊息；忙碌＝在做事但能抽空看手機（上班、上課、逛街）；繁忙＝完全沒辦法看手機（睡覺、開會、手術、騎車開車、考試、表演）。",
-    "細節填一句 40 字內的描述：在做什麼、跟誰、怎麼去，可以帶一點當下的心情或念頭。地點用他所在世界觀裡合理的具體地點名稱（不用真實門牌）。",
+    "細節填一句 40 字內的描述：做什麼、跟誰、怎麼去，可以帶一點他的盤算或小習慣。地點用他所在世界觀裡合理的具體地點名稱（不用真實門牌）。",
     "人不能瞬移：連續兩項地點不同時，中間要排一條移動（事項寫「搭捷運去公司」這類，地點寫「出發地→目的地」，細節寫交通方式和大約多久，emoji 用交通工具；開車騎車算繁忙，其他通常是空閒）。同一個時間只做一件事，前後兩條的時間不要重疊。",
     "作息時間不受限制（早起、夜跑、通宵都可以安排）。",
     ...CALENDAR_ALIVE_RULES,
     buildDayTypeLine([...dates]),
-    `若某條是你與使用者約好要見面的安排，請在事項開頭加上【${CALENDAR_MEETUP_LABEL}】；其他日程不要加。`,
+    ...buildUserPlanRules(continuity?.userName),
     ...(continuity?.routine
       ? [
           `${ownerName}的作息習慣（只是大概，不是鐵律）：${continuity.routine}。`,
-          "依規律程度讓每天自然波動（很亂的人每天差很多）；可以有臨時夜班、加班、熬夜或賴床，這些請直接排成日程條目（例如「睡覺」「夜班」並寫上時間，睡覺條目事項就寫「睡覺」，時間不能跨午夜，跨夜就拆成兩條）。當天日程為準，習慣只是參考。",
+          "依規律程度讓每天自然波動（很亂的人每天差很多）；可以有夜班、加班、熬夜或賴床，這些請直接排成日程條目（例如「睡覺」「夜班」並寫上時間，睡覺條目事項就寫「睡覺」，時間不能跨午夜，跨夜就拆成兩條）。當天日程為準，習慣只是參考。",
           ...(continuity.lateFact ? [continuity.lateFact] : []),
         ]
       : []),
@@ -170,20 +183,20 @@ export function buildCalendarTriggerInstruction(ownerName: string, dates: readon
       ? ["今天稍早已經過完的部分（照原本的時間和事情寫出來，不要改成別的）：", ...continuity.pastToday]
       : []),
     ...(continuity?.outline && continuity.outline.length > 0
-      ? ["原本的大綱（時間 事項 地點 狀態）：", ...continuity.outline, "請以大綱為骨架細化成完整的每一天：主要安排保留（時間可微調），把大段工作拆成具體的小段，補上三餐、移動、休息、瑣事與細節；只有前幾天的後續或臨時狀況真的需要時才改動，改了要合理。"]
+      ? ["原本的大綱（時間 事項 地點 狀態）：", ...continuity.outline, "請以大綱為骨架細化成完整的每一天：主要安排保留（時間可微調），把大段工作拆成具體的小段，補上三餐、移動、休息、瑣事與細節；只有前幾天的後續真的需要時才改動；大綱裡已經寫成結果或別人反應的，改寫成他的打算，改了要合理。"]
       : []),
     ...(continuity && continuity.threads.length > 0
       ? [`還沒了結的事：${continuity.threads.join("；")}。請自然延續或收尾（幾天內解決），它可能影響接下來的安排。`]
       : []),
     `${single ? "這一天" : "每一天都"}排 8～14 條（含吃飯與移動），從起床到睡覺，要看得出他這個人怎麼過日子，不是一張工作表。${single ? "" : "後面幾天要跟第一天一樣細，不要越排越少。"}`,
     ...(single
-      ? ["每天的安排要有變化：不要重複前幾天吃過的東西或做過的同類活動；偶爾可以有一件小意外或臨時改變的安排，臨時狀況（東西壞了、生病、臨時加班）要有後續，不要當天就憑空消失。"]
+      ? ["每天的安排要有變化：不要重複前幾天吃過的東西或做過的同類活動；聊天或前幾天日程裡已經發生的狀況（東西壞了、生病）要排後續處理，不要憑空消失。"]
       : [
           "幾天之間要有起伏：工作日和假日不同，有特別忙和特別閒的日子；不要每天同一套，也不要重複吃同樣的東西或做同類活動。",
-          "可以安排一件會延續幾天的小事，並把後續排進之後的日子（例如某天東西壞了→當晚改行程去處理→隔天影響到工作→後天才搞定），不要當天出現當天就消失。",
+          "可以安排一件要花幾天做的小事（組模型、整理房間、準備報告、追一部劇），把每天要做的那一步排進去，不要當天出現當天就消失。",
         ]),
-    `排完日程後，若${single ? "" : "到最後一天"}有事件還沒了結（例如東西壞了還沒修好、事情還沒談完），另起一行寫「未完：簡短描述」，最多 3 行；沒有就不寫。`,
-    "若使用者最近在聊天裡提過計畫或建議，你可以採納一部分，但由你自己決定，也可以婉拒或改變安排。",
+    `排完日程後，若${single ? "" : "到最後一天"}有事情還沒做完（例如模型還沒組好、報告還沒交），另起一行寫「未完：簡短描述」，最多 3 行；沒有就不寫。`,
+    "若使用者最近在聊天裡提過計畫或建議，你可以採納一部分，但由你自己決定，也可以婉拒或改變安排；要對方一起參與的照上面的規則。",
     `全部排完後，最後單獨一行寫「${SCHEDULE_DONE_MARK}」。`,
   ].join("\n");
 }
@@ -200,6 +213,7 @@ function stripCodeFences(text: string): string {
 
 const AVAILABILITY_WORDS: Record<string, CalendarAvailability> = { 空閒: "free", 忙碌: "busy", 繁忙: "dnd", "空\u95f2": "free", 繁忙中: "dnd" };
 
+const AGREED_TAG_RE = new RegExp(`^[\\[【]${CALENDAR_AGREED_LABEL}[\\]】]\\s*`);
 const MEETUP_TAG_RE = new RegExp(`^[\\[【]${CALENDAR_MEETUP_LABEL}[\\]】]\\s*`);
 
 const nextIsoDate = (iso: string): string => {
@@ -223,6 +237,7 @@ export function parseScheduleLines(rawText: string, dates: readonly string[]): C
     title: string;
     emoji?: string;
     kind?: "meetup";
+    agreed?: boolean;
     availability?: CalendarAvailability;
     detail?: string;
   }> = [];
@@ -286,12 +301,16 @@ export function parseScheduleLines(rawText: string, dates: readonly string[]): C
       kind = "meetup";
       title = title.trim().replace(MEETUP_TAG_RE, "");
     }
+    // 大綱裡帶的標記可能被照抄
+    title = title.split(USER_PLAN_TAG).join("");
+    const agreed = AGREED_TAG_RE.test(title.trim());
+    if (agreed) title = title.trim().replace(AGREED_TAG_RE, "");
     title = cleanScheduleTitle(title.trim());
     if (!title) continue;
 
     const spillDate = spillEnd ? nextIsoDate(date) : "";
     if (spillEnd && wanted.has(spillDate)) {
-      parsed.push({ date: spillDate, startTime: "00:00", endTime: spillEnd, location, title, emoji, kind, availability, detail });
+      parsed.push({ date: spillDate, startTime: "00:00", endTime: spillEnd, location, title, emoji, kind, agreed, availability, detail });
     }
     parsed.push({
       date,
@@ -301,6 +320,7 @@ export function parseScheduleLines(rawText: string, dates: readonly string[]): C
       title,
       emoji,
       kind,
+      agreed,
       availability,
       detail,
     });
@@ -543,13 +563,16 @@ async function generateScheduleDates(
     }
     const routineObj = loadCharRoutine(ownerId);
     const anchorDate = dates[0];
+    const userName = resolveUserIdentity(ownerId, "calendar")?.name?.trim();
+    const userNames = scheduleUserNames(ownerId);
     const continuity: CalendarContinuity = {
+      userName,
       recentLines: [],
       threads: loadScheduleThreads(ownerId, anchorDate).map(t => `${t.text}（${t.date} 起）`),
       routine: routineObj ? `${describeRoutine(routineObj)}（規律程度：${REGULARITY_LABEL[routineObj.regularity]}）` : "",
       lateFact: "",
       goals: [buildGoalsScheduleLine(ownerId, resolved.ownerName), buildWalletScheduleLine(ownerId, resolved.ownerName)].filter(Boolean).join("\n"),
-      related: buildRelatedScheduleLines(ownerId, weekStart, dates, resolveUserIdentity(ownerId, "calendar")?.name?.trim()),
+      related: buildRelatedScheduleLines(ownerId, weekStart, dates, userName),
     };
     // 前三天的日程：讓這幾天接得上
     const lines: string[] = [];
@@ -562,10 +585,11 @@ async function generateScheduleDates(
         .sort((a, b) => a.startTime.localeCompare(b.startTime));
       for (const item of dayItems) {
         const title = item.title.replace(/^[\[【][^\]】]*[\]】]\s*/, "").slice(0, 24);
-        lines.push(`${prev} ${item.startTime} ${title}${item.location ? ` @${item.location.slice(0, 12)}` : ""}`);
+        lines.push(`${prev} ${item.startTime} ${title}${isUnagreedUserPlan(item, userNames) ? USER_PLAN_TAG : ""}${item.location ? ` @${item.location.slice(0, 12)}` : ""}`);
       }
     }
     continuity.recentLines = lines.slice(-24);
+    if (continuity.recentLines.some(line => line.includes(USER_PLAN_TAG))) continuity.recentLines.push(USER_PLAN_NOTE);
     if (routineObj && anchorDate === opts.today) {
       try {
         // 昨晚聊太晚：只告知事實，睡多久、要不要補眠由他依今天日程判斷
@@ -583,14 +607,14 @@ async function generateScheduleDates(
     }
     const sortedOld = [...oldItems].sort((a, b) => `${a.date}${a.startTime}`.localeCompare(`${b.date}${b.startTime}`));
     if (opts.useOutline) {
-      continuity.outline = sortedOld.slice(0, 14 * dates.length).map(item => `${dates.length > 1 ? `${item.date} ` : ""}${formatCalendarScheduleItemForPrompt(item)}`);
+      continuity.outline = sortedOld.slice(0, 14 * dates.length).map(item => `${dates.length > 1 ? `${item.date} ` : ""}${formatCalendarScheduleItemForPrompt(item, userNames)}`);
     } else {
       // 重排本週：今天已經過完的時段不要改寫，聊天可能提過
       const wall = ownerToday(ownerId);
       const nowMinute = wall.getHours() * 60 + wall.getMinutes();
       continuity.pastToday = sortedOld
         .filter(item => item.date === opts.today && timeToMinutes(item.endTime) <= nowMinute)
-        .map(formatCalendarScheduleItemForPrompt);
+        .map(item => formatCalendarScheduleItemForPrompt(item, userNames));
     }
 
     const messages: LLMMessage[] = [
@@ -624,7 +648,9 @@ export async function previewCalendarPromptPayload(
   }
   const resolved = await resolveCalendarAssemblerInput(ownerType, ownerId, weekStart);
   const remaining = remainingWeekDates(weekStart, formatIsoDate(ownerToday(ownerId)));
-  const triggerInstruction = buildCalendarTriggerInstruction(resolved.ownerName, remaining.length > 0 ? remaining : getWeekDates(weekStart));
+  const triggerInstruction = buildCalendarTriggerInstruction(resolved.ownerName, remaining.length > 0 ? remaining : getWeekDates(weekStart), {
+    recentLines: [], threads: [], routine: "", lateFact: "", userName: resolveUserIdentity(ownerId, "calendar")?.name?.trim(),
+  });
 
   const messages: LLMMessage[] = [
     ...resolved.llmMessages,

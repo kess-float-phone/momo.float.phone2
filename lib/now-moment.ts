@@ -13,7 +13,7 @@ import { lastOfflineSceneAt, offlineNoMeeting } from "./chat-offline-bridge";
 import { meetingInviteAllowed } from "./world-setting-priority";
 import { buildRoutineNowLines, loadCharRoutine, loadScheduleHints, scheduleTimeZoneOf } from "./char-routine";
 import { getReplyHold, getWakeStatusLine } from "./reply-hold";
-import { getCurrentCalendarScheduleForPrompt } from "./calendar-storage";
+import { describeScheduleNow, scheduleNowKey } from "./schedule-now";
 import { formatZonedChineseDateTime, getSystemTimeZone, normalizeTimeZone } from "./character-time";
 import { loadApiConfigs, loadBindingConfig, resolveBinding } from "./settings-storage";
 import { isAiSelfCharacter } from "./real-world/prompt";
@@ -54,6 +54,8 @@ export type NowEntry = {
   fetchedAt: number;
   /** 生成當下最後一則訊息的 id；有新訊息就視為過期 */
   lastMsgId?: string;
+  /** 生成當下日程走到哪裡；換到下一項或重排過就視為過期 */
+  scheduleKey?: string;
   /** 一句心情描述（不是台詞） */
   mood?: string;
 };
@@ -90,10 +92,11 @@ export function isNowMoodOnly(characterId: string): boolean {
   return isAiSelfCharacter(characterId);
 }
 
-export function readNowCache(characterId: string, now = Date.now(), lastMsgId = ""): NowEntry | null {
+export function readNowCache(characterId: string, now = Date.now(), lastMsgId = "", scheduleKey?: string): NowEntry | null {
   const entry = readCache()[characterId];
   if (!entry || typeof entry.line !== "string" || (!entry.line && !entry.mood)) return null;
   if ((entry.lastMsgId ?? "") !== lastMsgId) return null;
+  if (scheduleKey !== undefined && entry.scheduleKey !== scheduleKey) return null;
   return now - entry.fetchedAt < NOW_CACHE_TTL_MS ? entry : null;
 }
 
@@ -207,17 +210,21 @@ export async function getNowMoment(characterId: string, force = false): Promise<
   const timeLabel = formatZonedChineseDateTime(now, timeZoneOf(characterId));
   if (!canShowNow(characterId)) return { line: "", timeLabel, source: "none" };
   const chat = recentChat(characterId);
+  const moodOnly = isNowMoodOnly(characterId);
+  const scheduleKey = moodOnly ? undefined : scheduleNowKey(characterId, now);
   if (!force) {
-    const cached = readNowCache(characterId, now.getTime(), chat.lastId);
+    const cached = readNowCache(characterId, now.getTime(), chat.lastId, scheduleKey);
     if (cached) return { line: cached.line, timeLabel, source: "cache", mood: cached.mood };
   }
-  if (isNowMoodOnly(characterId)) return generateMoodOnly(characterId, chat, now, timeLabel);
+  if (moodOnly) return generateMoodOnly(characterId, chat, now, timeLabel);
   const character = loadCharacters().find(c => c.id === characterId);
   const slot = resolveBinding(loadBindingConfig(), characterId, "chat");
   const apiConfig = slot.apiConfigId ? loadApiConfigs().find(c => c.id === slot.apiConfigId) : undefined;
-  const scheduleRaw = getCurrentCalendarScheduleForPrompt("character", characterId, now, scheduleTimeZoneOf(characterId));
+  const scheduleRaw = describeScheduleNow(characterId, now, scheduleTimeZoneOf(characterId));
   const schedule = scheduleRaw === "無" ? "" : scheduleRaw;
-  if (!character || !apiConfig) return { line: schedule, timeLabel, source: schedule ? "schedule" : "none" };
+  // 模型沒回時直接顯示的那句：空檔不把整串事實攤給她看
+  const shown = schedule.startsWith("這個時段沒有排事") ? "" : schedule;
+  if (!character || !apiConfig) return { line: shown, timeLabel, source: shown ? "schedule" : "none" };
 
   const weather = weatherLine(characterId);
   const tz = timeZoneOf(characterId);
@@ -243,7 +250,8 @@ export async function getNowMoment(characterId: string, force = false): Promise<
   const afterMeet = afterOffline === "meet";
   const minutesAgo = (t: number) => Math.max(0, Math.round((now.getTime() - t) / 60_000));
   // 氣氛只給「他這一輪的內心」；沒有內心時才給最近幾句當參考，而且不准引用
-  const moodLines = !inner && texting
+  // 正在聊的時候一律給：他剛說過自己在哪，比日程新
+  const moodLines = texting
     ? chat.msgs.slice(-4).map(m => `${m.role === "user" ? "對方" : "他"}：${m.content.replace(/\s+/g, " ").trim().slice(0, 30)}`)
     : [];
   const mode = holding
@@ -262,15 +270,16 @@ export async function getNowMoment(characterId: string, force = false): Promise<
     "照他的人設與性格，不要寫成卑微討好、低聲下氣。不要寫和當下情境矛盾的悠閒活動。",
     texting || (afterMeet && !holding) ? "" : "線上沒在見面時，不要寫你們正在見面或剛約會的場景。",
     mode,
+    afterOffline ? "" : `他人在哪以「他此刻的日程」寫的為準：寫了「人在」就在那裡，寫了路上就還在路上，不要自己換地方。${texting ? "只有最近幾句明白說他在別處時，才照最近幾句。" : ""}空檔就寫他在那個地方休息、收拾或準備下一件事，不要寫成正在做已經結束或還沒開始的事。`,
   ].filter(Boolean).join("\n");
   const user = [
     `他那邊現在是：${timeLabel}`,
-    schedule ? `他此刻的日程：${schedule}` : "（他此刻沒有排定的行程）",
+    schedule ? `他此刻的日程（現在 ${timeLabel.slice(-5)}）：${schedule}` : "（他此刻沒有排定的行程）",
     weather ? `他那邊的天氣：${weather}` : "",
     ...routineLines,
     inner ? `他現在的內心（只用來判斷心情，不要引用）：${inner}` : "",
     (() => { const v = formatStateValues(getLatestStateValues(characterId)); return v ? `他現在的狀態值（0～100，只用來判斷心情）：${v}` : ""; })(),
-    moodLines.length ? `最近幾句（只用來判斷氣氛，不要引用或改寫）：\n${moodLines.join("\n")}` : "",
+    moodLines.length ? `最近幾句（只用來判斷氣氛和他人在哪，不要引用或改寫）：\n${moodLines.join("\n")}` : "",
     chat.lastAt > 0 ? `最後一則訊息是 ${minutesAgo(chat.lastAt)} 分鐘前。` : "",
   ].filter(Boolean).join("\n");
 
@@ -283,11 +292,11 @@ export async function getNowMoment(characterId: string, force = false): Promise<
     const { line: rawLine, mood } = splitNowOutput(result.content ?? "");
     if (rawLine) {
       const line = trimToSentence(rawLine, NOW_LINE_MAX + 30);
-      writeNowCache(characterId, { line, schedule, fetchedAt: now.getTime(), lastMsgId: chat.lastId, mood });
+      writeNowCache(characterId, { line, schedule, fetchedAt: now.getTime(), lastMsgId: chat.lastId, scheduleKey, mood });
       return { line, timeLabel, source: "llm", mood };
     }
   } catch {
     /* 失敗就退回日程原文 */
   }
-  return { line: schedule, timeLabel, source: schedule ? "schedule" : "none" };
+  return { line: shown, timeLabel, source: shown ? "schedule" : "none" };
 }

@@ -35,6 +35,7 @@ import {
     loadOwnerCalendarPlans,
     upsertCalendarScheduleItem,
 } from "./calendar-storage";
+import { isUnagreedUserPlan, scheduleUserNames } from "./schedule-user-plan";
 import type { CalendarOwnerType, CalendarScheduleItem } from "./calendar-types";
 import {
     formatIsoDate,
@@ -1976,7 +1977,7 @@ function executeCalendarListTool(args: Record<string, unknown>, characterId: str
             ownerId: characterId,
             weekStart,
             dates: getWeekDates(weekStart),
-            items: sortScheduleItems(plan?.items ?? []).map(formatCalendarItemForTool),
+            items: sortScheduleItems(plan?.items ?? []).map(item => formatCalendarItemForTool(item, characterId)),
         })),
         continueConversation: true,
         persistToHistory: true,
@@ -2141,7 +2142,7 @@ function calendarKeywordMatch(keyword: string, title: string, location?: string)
     return false;
 }
 
-function formatCalendarItemForTool(item: CalendarScheduleItem): Record<string, unknown> {
+function formatCalendarItemForTool(item: CalendarScheduleItem, ownerId?: string): Record<string, unknown> {
     return {
         itemId: item.id,
         date: item.date,
@@ -2152,6 +2153,7 @@ function formatCalendarItemForTool(item: CalendarScheduleItem): Record<string, u
         title: item.title,
         emoji: item.emoji || "",
         source: item.source,
+        ...(ownerId && isUnagreedUserPlan(item, scheduleUserNames(ownerId)) ? { note: "只是他的打算，還沒跟使用者約好" } : {}),
     };
 }
 

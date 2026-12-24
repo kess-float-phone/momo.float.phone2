@@ -43,7 +43,8 @@ import {
 } from "./chat-engine";
 import type { CustomAppPromptProfile } from "./custom-app-types";
 import { isNeteaseConfigured } from "./music-service";
-import { buildCalendarScheduleMarker, getCurrentCalendarScheduleForPrompt } from "./calendar-storage";
+import { buildCalendarScheduleMarker } from "./calendar-storage";
+import { describeScheduleNow } from "./schedule-now";
 import { scheduleTimeZoneOf } from "./char-routine";
 import { getWeekStartIso } from "./calendar-utils";
 import {
@@ -408,7 +409,7 @@ async function buildGroupChatPromptMessages(
         const driveLine = buildMemberDriveLine(charId, now.getTime());
         const calendar = aiSelf ? "" : buildCalendarScheduleMarker("character", charId, getWeekStartIso(now));
         const scheduleSummary = [calendar?.trim(), driveLine].filter(Boolean).join("\n\n");
-        const currentSchedule = aiSelf ? "" : getCurrentCalendarScheduleForPrompt("character", charId, now, scheduleTimeZoneOf(charId));
+        const currentSchedule = aiSelf ? "" : describeScheduleNow(charId, now, scheduleTimeZoneOf(charId));
         const charSlot = resolveBinding(bindings, charId, "group_chat");
         const worldBooks = promptProfile?.enableWorldBooks === false
             ? []
@@ -521,9 +522,10 @@ async function buildGroupChatPromptMessages(
         } catch { /* 此刻段失敗不影響回覆 */ }
     }
     // 日曆這個時段沒排、但「此刻」說誰在睡或在忙時，「當前日程：無」會和它打架：改成指過去
+    const seeNow = groupNowBlock.includes("：照作息在睡覺") || groupNowBlock.includes("：正在忙");
     const currentSchedule = activeMemberSchedules.length > 0
-        ? activeMemberSchedules.map(item => `${item.name}：${item.schedule}`).join("；")
-        : groupNowBlock.includes("：照作息在睡覺") || groupNowBlock.includes("：正在忙")
+        ? activeMemberSchedules.map(item => `${item.name}：${item.schedule}`).join("\n") + (seeNow ? "\n（忙不忙、睡了沒看「此刻（群成員）」）" : "")
+        : seeNow
             ? "日曆上這個時段沒有安排（各成員當下狀態看「此刻（群成員）」）"
             : "無";
     const musicOnlineHint = isNeteaseConfigured() ? "- 你可以推薦任何歌曲，系統會線上搜尋並播放。不侷限於使用者本地音樂庫。\n" : "\n";
