@@ -62,7 +62,7 @@
 .shelf :global(.reading-list-delete) {
   align-self: flex-start;
   margin: 12px 10px 0 0;
-  color: var(--c-text);
+  color: color-mix(in srgb, var(--c-icon) 80%, var(--c-panel));
 }
 .open :global(.reading-list-title) {
   white-space: normal;
