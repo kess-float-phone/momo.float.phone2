@@ -2268,7 +2268,7 @@
 }
 
 .calendar-block-btn[data-variant="delete"] {
-  color: var(--c-danger);
+  color: color-mix(in srgb, var(--c-danger) 60%, var(--c-calendar-ink));
   background: color-mix(in srgb, var(--c-danger) 9%, var(--c-calendar-sheet));
 }
 
