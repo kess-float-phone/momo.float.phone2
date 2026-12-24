@@ -96,6 +96,7 @@ import { throwIfAborted } from "./abort-utils";
 import { buildCharacterTimeContext, buildGroupTimeContext, getSystemTimeZone, normalizeTimeZone } from "./character-time";
 import { buildGroupNowBlock, buildMemberDriveLine, loadGroupNowMembers } from "./group-now";
 import { buildCareLines } from "./chat-alive";
+import { buildGroupContinuationPrompt, isGroupContinuation } from "./group-continue";
 import { loadRealWorldSettings } from "./real-world/types";
 import { buildAiSelfGroupBlock, buildRealWorldGroupBlock, isAiSelfCharacter } from "./real-world/prompt";
 import { buildRelationshipGroupBlock } from "./real-world/relationship";
@@ -652,7 +653,17 @@ async function buildGroupChatPromptMessages(
         const novel = llmMessages.some(m => typeof m.content === "string" && m.content.includes(OFFLINE_NOVEL_MARKER));
         llmMessages.push({ role: "system", content: buildOfflineTurnReminder({ charName: "角色們", userName, userGender: userIdentity?.gender, novel, group: true }) });
     }
-    appendEmptyGenerateGuardMessage(llmMessages, config, history);
+    // 沒打字就生成：線上群聊讓成員自己聊（不看「防止空生成亂說」開關）；線下與自訂 App 照舊
+    if (!isOfflineMode && !promptProfile && activeAppTags.includes("group_chat")) {
+        if (isGroupContinuation(history)) {
+            llmMessages.push({
+                role: "user",
+                content: buildGroupContinuationPrompt({ history, now, userName, isSpectator: session.isSpectator, timeAware: resolvePromptTimeAware(loadChatAppSettings().timeAware) }),
+            });
+        }
+    } else {
+        appendEmptyGenerateGuardMessage(llmMessages, config, history);
+    }
 
     return { llmMessages, config, preset, regexes, nameToId, memberNames, enabledTools, userName, appTags: activeAppTags };
 }

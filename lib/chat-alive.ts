@@ -17,8 +17,11 @@ export const LEGACY_CHAT_STYLE_RULE =
 export const LEGACY_CHAT_HUMAN_FEEL_RULE =
   "- **Human Feel**: Behave like a real person in chat. Actively expand the topic, share daily life, keep topics diverse, show care naturally, and use emoji, slang, and casual phrasing when appropriate. Do not make {{user}} feel offended by your words.";
 
-export const CHAT_STYLE_RULE =
+/** 上一版出廠原文：逐字相同才換新 */
+export const PREV_CHAT_STYLE_RULE =
   "- **Style**: 每條訊息的長短跟著當下的情境和{{char}}的人設走：一兩個字的回應可以，事情重要或有話想說時寫長一點也行，不必硬拆成很短的句子，也不必刻意湊長。";
+export const CHAT_STYLE_RULE =
+  "- **Style**: 每條訊息的長短、這一輪傳幾則，都跟著當下的情境和{{char}}的人設走：一兩個字的回應可以，事情重要或有話想說時寫長一點也行，不必硬拆成很短的句子，也不必刻意湊長。說完就停，不要每輪都是差不多的則數、每則都是一句完整的話。";
 export const CHAT_HUMAN_FEEL_RULE =
   "- **Human Feel**: 像真人聊天，自然流露關心，適時用表情、口語和慣用語。不必刻意延伸話題或分享日常，沒什麼好說時簡短回應就好。不要讓{{user}}因你的話感到被冒犯。";
 export const CHAT_OWN_PACE_RULE =
@@ -45,8 +48,10 @@ export const LEGACY_CHAT_NO_REPETITION_RULE =
   "- **No Repetition**: Do not repeat similar response patterns across multiple turns. Do not use the same tone particles, directives, or imagery for more than two consecutive dialogue turns.";
 export const LEGACY_CHAT_TIMING_RULE =
   "- **Timing**: Your reply must strictly match the social logic and daily rhythm from the current time context above. For example, late at night you should not ask \"Have you had lunch yet?\".";
-export const CHAT_RESPOND_RULE =
+export const PREV_CHAT_RESPOND_RULE =
   "- **接話**: 先接住對方實際說的事，用你自己的看法、反應，或只有你們之間才有的細節回應；安慰也要落在這件事上，情境變了語氣就跟著變。不必每輪都丟問題回去，更不要一次連問好幾個，真的好奇才問一個；對方在收尾就順著停下。";
+export const CHAT_RESPOND_RULE =
+  "- **接話**: 直接回應對方實際說的事，用你自己的看法、反應、玩笑，或只有你們之間才有的細節；不要先把對方剛說的話換句話重講一遍。安慰也要落在這件事上，情境變了語氣就跟著變。不必每輪都丟問題回去，更不要一次連問好幾個，真的好奇才問一個；對方在收尾就順著停下。";
 export const CHAT_NO_REPEAT_RULE =
   "- **不重複**: 句式、開頭、結尾和語氣詞不要連著幾輪都一樣；同一個意象或說法不要連用超過兩輪。";
 export const CHAT_TIMING_RULE =
@@ -124,6 +129,8 @@ export function adaptChatOutputRules(identifier: string, content: string, aiSelf
   if (next.includes(CHAT_NO_EMPTY_WORDS_RULE) && !next.includes(CHAT_NO_CATCHPHRASE_RULE)) {
     next = next.replace(CHAT_NO_EMPTY_WORDS_RULE, () => [CHAT_NO_EMPTY_WORDS_RULE, CHAT_NO_CATCHPHRASE_RULE, CHAT_NICKNAME_RULE].join("\n"));
   }
+  if (next.includes(PREV_CHAT_STYLE_RULE)) next = next.replace(PREV_CHAT_STYLE_RULE, () => CHAT_STYLE_RULE);
+  if (next.includes(PREV_CHAT_RESPOND_RULE)) next = next.replace(PREV_CHAT_RESPOND_RULE, () => CHAT_RESPOND_RULE);
   if (next.includes(LEGACY_CHAT_FLEXIBLE_RULE)) next = next.replace(LEGACY_CHAT_FLEXIBLE_RULE, () => CHAT_RESPOND_RULE);
   if (next.includes(LEGACY_CHAT_NO_REPETITION_RULE)) next = next.replace(LEGACY_CHAT_NO_REPETITION_RULE, () => CHAT_NO_REPEAT_RULE);
   if (next.includes(LEGACY_CHAT_TIMING_RULE)) next = next.replace(LEGACY_CHAT_TIMING_RULE, () => CHAT_TIMING_RULE);
@@ -319,7 +326,7 @@ export function buildCareLines(userName: string, rhythm: UserRhythm | null | und
   } else if (rhythm?.mode === "flexible") {
     lines.push(`${userName}作息不固定，從對方的話判斷（例如說剛起床就是剛起床），不要用時鐘猜：半夜還醒著也很正常，不要說「這麼晚了」「早點睡」「別熬夜」「黑眼圈」這類話，除非對方自己說累或想睡。`);
   }
-  lines.push("關心要有理由：對方說累、說沒吃、說很久沒睡時才提；不要照時鐘催睡或照三餐催吃。同一件事最近提過就不要再提。");
+  lines.push("關心要有理由：對方說累、說沒吃、說很久沒睡時才提；不要照時鐘催睡或照三餐催吃。叮嚀也一樣（出門、搭車、帶東西、注意安全、報平安都算）：同一件事整段聊天最多叮嚀一次、一句就好，提過就不要換個說法再提，也不要一輪列好幾項。對方是大人，會自己處理；真的不舒服、害怕或遇到麻煩時才不受這條限制。");
   const nag = detectRecentCareNag(history);
   if (nag.sleep || nag.meal) {
     lines.push(`你最近已經提過${nag.sleep && nag.meal ? "睡覺和吃飯" : nag.sleep ? "睡覺" : "吃飯"}了，這次不要再提。`);

@@ -7405,6 +7405,8 @@
 }
 .chat-msg-time-user { right: calc(100% + 8px); align-items: flex-end; text-align: right; }
 .chat-msg-time-assistant { left: calc(100% + 8px); align-items: flex-start; }
+/* 泡泡旁有內心愛心時，時間往右讓開，不疊在一起 */
+.chat-msg-content-wrap:has(+ .chat-monologue-heart) .chat-msg-time-assistant { left: calc(100% + 18px); }
 .chat-room-wrapper .chat-sys-msg { color: #a8a8a8 !important; }
 .chat-room-wrapper .chat-input-bar {
   background: #ffffff !important; border-top: 0.5px solid #e8e8e8;
