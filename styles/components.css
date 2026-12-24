@@ -7002,6 +7002,54 @@
   outline-offset: -2px;
 }
 
+/* 世界書多選：沿用記憶庫多選的按鈕，勾選框在卡片右下角、操作列貼在底部 */
+.ui-config-card[data-selected="true"] {
+  outline: 2px solid var(--c-icon-active);
+  outline-offset: -2px;
+}
+
+.wb-select-mark {
+  width: 24px;
+  height: 24px;
+  margin: 10px 8px 10px 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  border: 1.5px solid var(--c-icon);
+  color: var(--c-panel);
+}
+
+.wb-select-mark[data-on="true"] {
+  border-color: var(--c-icon-active);
+  background: var(--c-icon-active);
+}
+
+.wb-select-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 6px 6px 14px;
+  border-radius: 28px;
+  border: 1px solid var(--c-panel-border);
+  background: var(--c-panel);
+  box-shadow: 0 10px 24px -12px rgba(23, 23, 28, 0.3);
+}
+
+.wb-select-bar .mem-select-btn {
+  padding: 0 14px;
+}
+
+.wb-delete-dialog .modal-body p {
+  max-height: 44vh;
+  overflow-y: auto;
+  white-space: pre-line;
+  text-align: left;
+}
+
 .mem-undo-bar {
   display: flex;
   align-items: center;
