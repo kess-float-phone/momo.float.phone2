@@ -320,7 +320,7 @@ export function WeixinSettings({ onOpenCloudServices }: { onOpenCloudServices?: 
                 <p className="settings-menu-section-title">微信 Bot</p>
                 {!addStep && (
                     <button
-                        className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-[22px] bg-black px-3 text-xs font-bold text-white shadow-sm transition-all hover:bg-gray-800 hover:shadow-md active:scale-95 focus:outline-none"
+                        className="settings-pill is-primary shrink-0"
                         onClick={() => { setAddStep("select-character"); setAddError(""); }}
                     >
                         <Plus size={14} strokeWidth={1.8} />

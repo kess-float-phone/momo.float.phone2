@@ -25,7 +25,7 @@ type ServerStatus = {
     ownerLocked: boolean;
 } | null;
 
-const inputCls = "w-full rounded-lg border border-white/10 bg-black/20 px-3 py-2 text-sm outline-none";
+const inputCls = "ui-input";
 
 export function LineSettings() {
     const [bots, setBots] = useState<LineBotConfig[]>([]);
@@ -221,7 +221,7 @@ export function LineSettings() {
             )}
 
             {/* 伺服器狀態 */}
-            <div style={{ marginBottom: 16 }}>
+            <div className="settings-paper" style={{ marginBottom: 16 }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                     <span className="menu-label font-medium">伺服器狀態</span>
                     <button
@@ -264,7 +264,7 @@ export function LineSettings() {
             </div>
 
             {/* 擁有者與白名單 */}
-            <div style={{ marginBottom: 16 }}>
+            <div className="settings-paper" style={{ marginBottom: 16 }}>
                 <span className="menu-label font-medium">擁有者與白名單</span>
                 <div style={{ display: "flex", flexDirection: "column", gap: 4, marginTop: 6 }}>
                     <span className="menu-desc !mt-0">
@@ -275,7 +275,7 @@ export function LineSettings() {
                     </span>
                     <label className="menu-desc ml-1">白名單（每行一個 LINE userId，擁有者本人不用填）</label>
                     <textarea
-                        className={inputCls}
+                        className="ui-textarea"
                         rows={3}
                         value={whitelistDraft}
                         onChange={(e: ChangeEvent<HTMLTextAreaElement>) => setWhitelistDraft(e.target.value)}
@@ -305,7 +305,7 @@ export function LineSettings() {
 
             {/* Bot 列表 */}
             {bots.length === 0 ? (
-                <div style={{ marginBottom: 16 }}>
+                <div className="settings-paper" style={{ marginBottom: 16 }}>
                     <span className="menu-label font-semibold">還沒有 LINE Bot</span>
                     <span className="menu-desc max-w-[240px]">通過 LINE 官方 Messaging API，讓 AI 角色以 LINE Bot 身份回覆訊息。</span>
                     <div style={{ marginTop: 10 }}>
@@ -315,7 +315,7 @@ export function LineSettings() {
                     </div>
                 </div>
             ) : (
-                <div style={{ marginBottom: 16 }}>
+                <div className="settings-paper" style={{ marginBottom: 16 }}>
                     {bots.map(bot => {
                         const char = characters.find(c => c.id === bot.characterId);
                         const status = getLineBotStatus(bot.id);

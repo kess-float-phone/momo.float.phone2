@@ -659,7 +659,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                 <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="inline-flex h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-[22px] border border-black/10 bg-white px-4 text-xs font-bold text-gray-800 shadow-sm transition-all hover:bg-gray-50 hover:shadow-md active:scale-95 focus:outline-none"
+                    className="settings-pill"
                 >
                     <Upload size={15} strokeWidth={1.8} />
                     <span>匯入預設</span>
@@ -667,7 +667,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                 <button
                     type="button"
                     onClick={addPreset}
-                    className="inline-flex h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-[22px] bg-black px-4 text-xs font-bold text-white shadow-sm transition-all hover:bg-gray-800 hover:shadow-md active:scale-95 focus:outline-none"
+                    className="settings-pill is-primary"
                 >
                     <Plus size={15} strokeWidth={1.8} />
                     <span>新建預設</span>
@@ -1146,7 +1146,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                                     <button
                                         type="button"
                                         onClick={() => duplicatePreset(preset)}
-                                        className="inline-flex h-11 items-center justify-center gap-1.5 rounded-[22px] border border-black/10 bg-white px-4 text-xs font-bold text-gray-800 shadow-sm transition-all hover:bg-gray-50 hover:shadow-md active:scale-95"
+                                        className="settings-pill"
                                     >
                                         <Copy size={15} strokeWidth={1.8} />
                                         <span>複製預設</span>
@@ -1154,7 +1154,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                                     <button
                                         type="button"
                                         onClick={() => setConfirmExportId(preset.id)}
-                                        className="inline-flex h-11 items-center justify-center gap-1.5 rounded-[22px] bg-black px-4 text-xs font-bold text-white shadow-sm transition-all hover:bg-gray-800 hover:shadow-md active:scale-95"
+                                        className="settings-pill is-primary"
                                     >
                                         <Download size={15} strokeWidth={1.8} />
                                         <span>匯出預設</span>
@@ -1163,7 +1163,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                                         <button
                                             type="button"
                                             onClick={() => setConfirmResetId(preset.id)}
-                                            className="inline-flex h-11 items-center justify-center gap-1.5 rounded-[22px] border border-black/10 bg-white px-4 text-xs font-bold text-gray-800 shadow-sm transition-all hover:bg-gray-50 hover:shadow-md active:scale-95"
+                                            className="settings-pill"
                                             title="重置為預設"
                                         >
                                             <RotateCcw size={15} strokeWidth={1.8} />
@@ -1174,7 +1174,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                                             <button
                                                 type="button"
                                                 onClick={() => setConfirmDeleteId(preset.id)}
-                                                className="inline-flex h-11 items-center justify-center gap-1.5 rounded-[22px] border border-black/10 bg-white px-4 text-xs font-bold text-[var(--c-danger)] shadow-sm transition-all hover:bg-gray-50 hover:shadow-md active:scale-95"
+                                                className="settings-pill is-danger"
                                             >
                                                 <Trash2 size={15} strokeWidth={1.8} />
                                                 <span>刪除預設</span>
@@ -1468,7 +1468,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                                             <button
                                                 type="button"
                                                 onClick={enterSelectMode}
-                                                className="inline-flex h-8 items-center justify-center gap-1 rounded-full border border-black/10 bg-white px-3 text-xs font-bold text-gray-800 shadow-sm transition-all hover:bg-gray-50 active:scale-95"
+                                                className="settings-pill"
                                             >
                                                 <CheckSquare size={14} strokeWidth={1.8} />
                                                 <span>多選</span>
@@ -1942,7 +1942,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                                     <button
                                         type="button"
                                         onClick={() => setAddEntryMenuOpen(true)}
-                                        className="inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-[22px] bg-black px-4 text-xs font-bold text-white shadow-sm transition-all hover:bg-gray-800 hover:shadow-md active:scale-95 focus:outline-none"
+                                        className="settings-pill is-primary w-full"
                                     >
                                         <Plus size={15} strokeWidth={1.8} />
                                         新增條目
