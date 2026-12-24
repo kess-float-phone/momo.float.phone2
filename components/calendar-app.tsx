@@ -583,7 +583,6 @@ export function PhoneCalendarApp({
         </button>
       ))}
     </section>
-    {nextItemCard}
     </>
   );
 
@@ -599,10 +598,13 @@ export function PhoneCalendarApp({
       <div className="calendar-app" inert={modalOpen}>
         {view === "month" ? (
           <CalendarMonthPage
+            key={selectedKey}
             todayIso={todayIso}
             itemsByDate={itemsByDate}
             cycleMap={cycleMap}
+            initialDate={selectedDate}
             ownerStrip={ownerStrip}
+            nextCard={nextItemCard}
             onPickDay={openDetail}
             onClose={onClose}
             onOpenTheme={() => setShowThemePanel(true)}

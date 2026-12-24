@@ -6,8 +6,15 @@ import { timeToMinutes } from "./calendar-utils";
 export const CALENDAR_HOUR_HEIGHT = 72;
 /** 再短的行程也至少這麼高，看得到標題、點得到 */
 const MIN_EVENT_HEIGHT = 18;
-/** 低於這個高度只放一行標題 */
-const COMPACT_HEIGHT = 34;
+/** 低於這個高度（約 40 分鐘）只放一行標題，不露出被切掉一半的字 */
+const COMPACT_HEIGHT = 50;
+const LINE = 15;
+const TIME_LINE = 13;
+
+/** 標題放得下幾整行（扣掉內距和一行時間） */
+export function eventTitleLines(height: number): number {
+  return Math.max(1, Math.floor((height - 6 - TIME_LINE) / LINE));
+}
 
 export type PositionedEvent = {
   item: CalendarScheduleItem;
