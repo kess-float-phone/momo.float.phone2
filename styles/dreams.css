@@ -39,8 +39,11 @@
   display: grid; grid-template-columns: minmax(0, 1fr) 39%; align-items: center;
   gap: 12px 0; padding-inline: 4px;
 }
-.dream-night h2 { margin: 0 0 4px; font-size: calc(23px * var(--app-text-scale, 1)); font-weight: 700; color: var(--c-text-title); overflow-wrap: anywhere; }
+.dream-night h2 { text-wrap: balance; margin: 0 0 4px; font-size: calc(23px * var(--app-text-scale, 1)); font-weight: 700; color: var(--c-text-title); overflow-wrap: anywhere; }
 .dream-night svg { grid-area: 1 / 2 / 3; width: 100%; pointer-events: none; }
+@media (max-width: 350px) {
+  .dream-night { grid-template-columns: minmax(0, 1fr) 30%; }
+}
 .dream-night .dream-style-seg { justify-self: start; max-width: 100%; }
 .dream-night .dream-seg-btn { padding-inline: 8px; }
 .dream-actions { display: flex; flex-wrap: wrap; gap: 8px; }

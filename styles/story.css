@@ -1103,6 +1103,7 @@
         .story-settings-inline { display: grid; grid-template-columns: 1fr 38px 38px; gap: 7px; margin-bottom: 8px; }
         .story-settings-inline-with-save { grid-template-columns: minmax(0,1fr) 38px 38px 48px; }
         .story-settings-inline button { border: 0; border-radius: 11px; background: rgba(148,163,184,.1); color: var(--c-story-text,#334155); display: flex; align-items: center; justify-content: center; }
+        .story-settings-inline button[aria-label^="刪除"] { color: color-mix(in srgb, var(--c-icon) 78%, transparent); }
         .story-settings-inline button:disabled { opacity: .32; }
         /* 點按範圍至少 44px：方案列按鈕、小「增加」鈕、放大編輯鈕、整列入口 */
         .story-settings-inline button { min-height: 44px; }
@@ -1153,7 +1154,7 @@
         .story-wallpaper-preview { width: min(100%, 360px); aspect-ratio: 9/16; max-height: 58vh; align-self: center; border-radius: 24px; background: linear-gradient(145deg,#f1f5f9,#fff); background-position: center; background-size: cover; box-shadow: 0 16px 45px rgba(15,23,42,.1); color: #94a3b8; display: flex; flex-direction: column; gap: 10px; align-items: center; justify-content: center; font-size: 12px; }
         .story-settings-primary, .story-settings-danger { min-height: 44px; border: 0; border-radius: 14px; font: 600 calc(12px*var(--app-text-scale,1))/1 var(--story-font); }
         .story-settings-primary { background: var(--story-ink); color: var(--story-page); }
-        .story-settings-danger { background: rgba(239,68,68,.08); color: #dc2626; }
+        .story-settings-danger { background: var(--ui-surface); color: var(--c-icon); }
 
         .story-floating-phone-ball { position: absolute; right: 14px; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); z-index: 15; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: color-mix(in srgb,var(--c-story-heading,#1e293b) 88%,transparent); color: #fff; box-shadow: 0 8px 25px rgba(15,23,42,.23); display: flex; align-items: center; justify-content: center; }
         .story-mini-phone-overlay { position: absolute; inset: 0; z-index: 330; display: flex; align-items: center; justify-content: center; padding: 20px; background: var(--c-story-overlay, var(--c-overlay)); }

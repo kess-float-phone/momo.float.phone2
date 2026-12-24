@@ -2372,7 +2372,7 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
           <div className="game-discover-body">
             <span className="game-machine-label">
               <b>{String(index + 1).padStart(2, "0")}</b>
-              {template.source === "community" ? "社群" : "內建"}
+              {template.source === "community" ? "社群" : template.source === "local" ? "本機" : "內建"}
               {installed && <span>已入櫃</span>}
             </span>
             <strong>{template.title}</strong>

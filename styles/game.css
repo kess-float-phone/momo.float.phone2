@@ -3874,6 +3874,10 @@
 .game-controls button:active { box-shadow: none; transform: translateY(2px); }
 .game-grid button:focus-visible, .game-category-row button:focus-visible { outline: 2px solid var(--c-icon-active); outline-offset: -2px; }
 
+@media (max-width: 350px) {
+  .game-discover-cover span { font-size: calc(10px * var(--app-text-scale, 1)); padding-inline: 3px; }
+}
+
 /* ===== Detail modal expansion ===== */
 
 .game-hub-scroll--detail {
