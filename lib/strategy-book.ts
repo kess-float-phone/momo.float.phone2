@@ -14,6 +14,7 @@ import { buildAppRealWorldBlock, resolveAiSelfModelName } from "./real-world/pro
 import { loadApiConfigs, loadBindingConfig, resolveAppBinding, resolveUserIdentity } from "./settings-storage";
 import type { ApiConfig } from "./settings-types";
 import { userPronouns } from "./chat-offline-bridge";
+import { fillCardNames } from "./user-macro";
 
 export const STRATEGY_KEY = "float_strategy_games_v1";
 export const STRATEGY_UPDATED_EVENT = "float-strategy-updated";
@@ -222,8 +223,8 @@ async function buildBrief(characterId: string, query: string): Promise<Brief> {
             // 攻略本是想像：本體角色不套本體規則，改說明這是一起想像的
             imaginative: true,
         }),
-        `【你的角色設定】\n${character.persona?.trim() || "（暫無）"}`,
-        character.personality?.trim() ? `【性格】\n${character.personality.trim()}` : "",
+        `【你的角色設定】\n${fillCardNames(character.persona, character.name, userName).trim() || "（暫無）"}`,
+        character.personality?.trim() ? `【性格】\n${fillCardNames(character.personality, character.name, userName).trim()}` : "",
         identity?.bio?.trim() ? `【${userName}的資料】\n${identity.bio.trim()}` : "",
         coreText ? `【你對${userName}的核心記憶】\n${coreText}` : "",
         longTermText ? `【可能相關的記憶】\n${longTermText}` : "",

@@ -211,9 +211,13 @@ export const OFFLINE_FOCUS_HINTS = [
   "讓時間在場景裡走：天色變了、湯涼了、雨小了，給這一段一點流動感。",
 ];
 
-function offlineFocusHintText(charName: string, userName: string, rand: () => number): string {
-  const idx = Math.min(OFFLINE_FOCUS_HINTS.length - 1, Math.floor(rand() * OFFLINE_FOCUS_HINTS.length));
-  return OFFLINE_FOCUS_HINTS[Math.max(0, idx)].replace(/\{char\}/g, charName).replace(/\{user\}/g, userName);
+/** 兩人站在一起、或要接使用者動作才寫得出來的切入點：不能見面、使用者不在場時不抽 */
+const TOGETHER_HINT = /兩人之間|\{user\}/;
+
+function offlineFocusHintText(charName: string, userName: string, rand: () => number, apart = false): string {
+  const hints = apart ? OFFLINE_FOCUS_HINTS.filter(hint => !TOGETHER_HINT.test(hint)) : OFFLINE_FOCUS_HINTS;
+  const idx = Math.min(hints.length - 1, Math.floor(rand() * hints.length));
+  return hints[Math.max(0, idx)].replace(/\{char\}/g, charName).replace(/\{user\}/g, userName);
 }
 
 export function pickOfflineFocusHint(charName: string, userName: string, rand: () => number = Math.random): string {
@@ -233,6 +237,10 @@ export type OfflineTurnReminderInput = {
   novel: boolean;
   /** 群聊線下：主詞是場上的角色們 */
   group?: boolean;
+  /** 圍觀群：使用者不在場，也不會被感知 */
+  userAbsent?: boolean;
+  /** 不能見面：不給「兩人之間的距離」這類站在一起的切入點 */
+  noMeeting?: boolean;
   rand?: () => number;
 };
 
@@ -240,9 +248,12 @@ export function buildOfflineTurnReminder(input: OfflineTurnReminderInput): strin
   const { charName, userName, novel, group } = input;
   const { third, second } = userPronouns(input.userGender);
   const who = group ? "每個角色" : charName;
+  const absent = input.userAbsent === true;
   const lines = [
     "### 這一輪的寫法（線下）",
-    `- 第三人稱敘事：${who}用名字或他／她，不寫成「我」；${userName}用名字${third ? `或「${third}」` : ""}，敘述裡不用「你」「妳」；對白裡當面叫${userName}時一律寫「${second}」。`,
+    absent
+      ? `- 第三人稱敘事：${who}用名字或他／她，不寫成「我」；對白照成員平常怎麼稱呼彼此。`
+      : `- 第三人稱敘事：${who}用名字或他／她，不寫成「我」；${userName}用名字${third ? `或「${third}」` : ""}，敘述裡不用「你」「妳」；對白裡當面叫${userName}時一律寫「${second}」。`,
   ];
   if (novel) {
     lines.push(
@@ -250,8 +261,10 @@ export function buildOfflineTurnReminder(input: OfflineTurnReminderInput): strin
       "- 輕輕、微微、故意這類詞一輪最多一次，句型和前幾輪錯開，多寫此刻場景裡的細節。",
     );
   }
-  lines.push(`- ${userName}的言行只照${userName}實際寫的，不編${userName}沒說、沒做、沒遇到的事。`);
-  if (novel) lines.push(`- 切入點（換個角度寫，不用硬套）：${offlineFocusHintText(group ? "角色們" : charName, userName, input.rand ?? Math.random)}`);
+  lines.push(absent
+    ? `- ${userName}不在場：禁止寫${userName}出現、說話或被誰察覺；鏡頭跟著在場的成員，寫他們彼此之間的事。`
+    : `- ${userName}的言行只照${userName}實際寫的，不編${userName}沒說、沒做、沒遇到的事。`);
+  if (novel) lines.push(`- 切入點（換個角度寫，不用硬套）：${offlineFocusHintText(group ? "角色們" : charName, userName, input.rand ?? Math.random, absent || input.noMeeting === true)}`);
   return lines.join("\n");
 }
 

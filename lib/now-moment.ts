@@ -15,10 +15,11 @@ import { buildRoutineNowLines, loadCharRoutine, loadScheduleHints, scheduleTimeZ
 import { getReplyHold, getWakeStatusLine } from "./reply-hold";
 import { describeScheduleNow, scheduleNowKey } from "./schedule-now";
 import { formatZonedChineseDateTime, getSystemTimeZone, normalizeTimeZone } from "./character-time";
-import { loadApiConfigs, loadBindingConfig, resolveBinding } from "./settings-storage";
+import { loadApiConfigs, loadBindingConfig, resolveBinding, resolveUserIdentity } from "./settings-storage";
 import { isAiSelfCharacter } from "./real-world/prompt";
 import { loadRealWorldSettings } from "./real-world/types";
 import { readWeatherCache } from "./real-world/weather";
+import { fillCardNames } from "./user-macro";
 
 // v2：改寫規則後舊的句子（可能照抄台詞）不再沿用
 export const NOW_CACHE_KEY = "float_now_cache_v2";
@@ -261,10 +262,11 @@ export async function getNowMoment(characterId: string, force = false): Promise<
     : afterOffline
       ? afterOfflineModeLine(afterOffline, minutesAgo(offlineAt))
       : "他現在沒在跟對方聊天。照下面他這個時段的日程和作息寫：在睡就寫在睡、在忙或上班就寫在做那件事；沒有日程就照人設和時間合理想像。";
+  const userName = resolveUserIdentity(characterId, "chat")?.name?.trim() || "對方";
   const system = [
     `你是「${character.name}」的旁白。`,
-    character.persona ? `人設：\n${character.persona}` : "",
-    character.personality ? `性格：\n${character.personality}` : "",
+    character.persona ? `人設：\n${fillCardNames(character.persona, character.name, userName)}` : "",
+    character.personality ? `性格：\n${fillCardNames(character.personality, character.name, userName)}` : "",
     `輸出兩行，繁體中文（台灣用語）：第一行以「此刻：」開頭，用第三人稱寫他此刻在哪、在做什麼、什麼狀態，一到兩句完整的句子，${NOW_LINE_MAX} 字以內；第二行以「心情：」開頭，用 25 字內描述他現在的心情（例：有點累，但想到對方就心軟；不是台詞）。`,
     "絕對不要引用、轉述或改寫他說過的任何台詞和對話內容，不要引號，不要寫他心裡的對白；只寫看得到的狀態與動作。",
     "照他的人設與性格，不要寫成卑微討好、低聲下氣。不要寫和當下情境矛盾的悠閒活動。",

@@ -56,6 +56,51 @@ export const GROUP_FULL_EXAMPLE = [
     "[B]: [B拍了拍A]",
 ].join("\n");
 
+// ── 日曆生成：格式、條數、日期由每次的要求（calendar-engine 的 buildCalendarTriggerInstruction）決定 ──────────
+// 舊出廠原文寫「每一天最多 5 條、寧缺毋濫」與 7 欄格式，跟要求裡的 8～14 條、9 欄（狀態、細節）正面打架。
+export const CALENDAR_PLAN_LINE = "你正在為{{char}}排日程；要排哪幾天、每天幾條，照最後的要求。";
+export const CALENDAR_FORMAT_RULE = "- 格式照最後的要求：YYYY-MM-DD|周幾|開始時間|結束時間|地點|emoji|事項|狀態|細節";
+export const CALENDAR_EMOJI_RULE = "- emoji 段填一個最貼合該事項的表情符號（如 🏃 📚 🎬），不要留空";
+export const CALENDAR_COUNT_RULE = "- 每一條都要具體；禁止用空泛的事湊數，要湊滿就寫吃飯、移動、休息這些真的會做的事";
+export const CALENDAR_PLACE_RULE = "- 地點寫他的世界裡合理的具體地方；真的沒有地點才寫“無”";
+export const CALENDAR_EXAMPLE = [
+    "示例（只示範格式，內容照{{char}}自己的生活）：",
+    "2026-03-16|週一|09:00|11:30|公司會議室|💼|跟同事對這週的進度|忙碌|先把上週沒談完的兩件事講掉",
+    "2026-03-17|週二|19:00|21:00|家裡|🎬|整理書櫃，看一部電影|空閒|整理完再配飲料看",
+].join("\n");
+const LEGACY_CALENDAR_RULES: ReadonlyArray<readonly [string, string]> = [
+    ["你正在為{{char}}生成一週日程安排。", CALENDAR_PLAN_LINE],
+    ["- 必須嚴格使用這個格式：YYYY-MM-DD|周幾|開始時間|結束時間|地點|emoji|事項", CALENDAR_FORMAT_RULE],
+    ["- emoji 段填一個最貼合該事項的表情符號（如 🏃 📚 🎬），想不到合適的就寫“無”", CALENDAR_EMOJI_RULE],
+    ["- 每一天最多 5 條日程，寧缺毋濫", CALENDAR_COUNT_RULE],
+    ["- 地點不確定時寫“無”", CALENDAR_PLACE_RULE],
+    [[
+        "示例：",
+        "2026-03-16|週一|09:00|11:30|公司會議室|💼|部門週會",
+        "2026-03-17|週二|19:00|21:00|家裡|🎬|整理書櫃並看電影",
+    ].join("\n"), CALENDAR_EXAMPLE],
+];
+
+/** 日曆條目：仍是舊出廠原文的行換新；改過的行不動。整行相同才換，免得換到使用者加長過的那行。 */
+export function adaptCalendarFactoryText(content: string): string {
+    if (!content || !content.includes("<calendar_generation_instruction>")) return content;
+    let next = `\n${content}\n`;
+    for (const [legacy, fresh] of LEGACY_CALENDAR_RULES) next = next.split(`\n${legacy}\n`).join(`\n${fresh}\n`);
+    return next.slice(1, -1);
+}
+
+// ── 朋友圈可選動作：舊示例寫了實際城市、還要過去找人，不能見面的角色會照抄 ──────────
+export const MOMENTS_DM_EXAMPLE = [
+    "[訊息]剛看到你發的那張照片[/訊息]",
+    "[訊息]那隻貓也太肥了吧。[/訊息]",
+    "[訊息]是你養的？[/訊息]",
+].join("\n");
+export const LEGACY_MOMENTS_DM_EXAMPLE = [
+    "[訊息]剛才看到你發的朋友圈了，你在杭州？[/訊息]",
+    "[訊息]怎麼不提前跟我說一聲。[/訊息]",
+    "[訊息]晚上想吃什麼，我查查附近。[/訊息]",
+].join("\n");
+
 // ── 群語音、群視訊、群聊線下的示例：名字改 A、B，模型不再照抄成員以外的名字 ──────────
 const EXAMPLE_NAMES_NOTE = "（以下名字僅為格式示意，請用實際成員名）";
 export const GROUP_VOICE_CALL_EXAMPLE = [
@@ -186,5 +231,5 @@ export function adaptGroupChatFactoryText(content: string): string {
 
 /** 組裝時對任何條目呼叫：只換仍與舊版出廠原文逐字相同的部分，沒命中原樣回傳。 */
 export function adaptPresetFactoryText(content: string): string {
-    return adaptGroupChatFactoryText(adaptMomentsCommentFactoryText(content));
+    return swap(adaptCalendarFactoryText(adaptGroupChatFactoryText(adaptMomentsCommentFactoryText(content))), LEGACY_MOMENTS_DM_EXAMPLE, MOMENTS_DM_EXAMPLE);
 }

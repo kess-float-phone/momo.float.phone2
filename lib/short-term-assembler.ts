@@ -278,6 +278,8 @@ export function loadNativeTimeline(
 
     // Process group sessions
     for (const gs of groupSessions) {
+        // 圍觀群她不在裡面：標出來，免得角色私聊時以為她也看到了
+        const groupLabel = `群聊「${gs.groupName || "群聊"}${gs.isSpectator ? `・${userName}不在這個群` : ""}」`;
         const messages = loadChatMessages(gs.id);
         for (const msg of messages) {
             if (msg.isRetracted) continue;
@@ -291,7 +293,7 @@ export function loadNativeTimeline(
             else if (msg.role === "system") continue; // skip system messages in group timeline
             else sender = msg.senderName || "未知";
 
-            const msgLabel = formatPromptEventLabel(`群聊「${gs.groupName || "群聊"}」`, msg.createdAt, timeAware, timestampOptions);
+            const msgLabel = formatPromptEventLabel(groupLabel, msg.createdAt, timeAware, timestampOptions);
             let content = stripStateAndInnerForPrompt(msg.content || "");
 
             // Action notifications: group format with names

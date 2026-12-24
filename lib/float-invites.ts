@@ -15,6 +15,7 @@ import { getWeekStartIso } from "./calendar-utils";
 import { retrieveCoreMemoriesForPrompt } from "./memory-service";
 import { loadMemoryConfig } from "./memory-storage";
 import { characterRestingAt } from "./proactive-timing";
+import { fillCardNames } from "./user-macro";
 
 export const FLOAT_INVITES_KEY = "float_invites_v1";
 export const FLOAT_INVITE_PREFS_KEY = "float_invite_prefs_v1";
@@ -258,8 +259,8 @@ async function generateInvite(characterId: string, now: Date): Promise<boolean> 
     : `你想主動約${userName}出門走走。今天是 ${today}。挑一個明天起 7 天內的日子與一個具體地點（${INVITE_PLACE_MAX} 字內），並用你自己的口吻說一句邀約的話（${INVITE_MESSAGE_MAX} 字內，繁體中文台灣用語）。`;
   const system = [
     `你是「${character.name}」。`,
-    character.persona ? `人設：\n${character.persona}` : "",
-    character.personality ? `性格：\n${character.personality}` : "",
+    character.persona ? `人設：\n${fillCardNames(character.persona, character.name, userName)}` : "",
+    character.personality ? `性格：\n${fillCardNames(character.personality, character.name, userName)}` : "",
     ask,
     ...(await inviteContextLines(characterId, now, userName)),
     '只輸出 JSON，不要說明、不要程式碼框：{"place":"地點","when":"YYYY-MM-DD 或 YYYY-MM-DD HH:MM","message":"邀約的話"}',

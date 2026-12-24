@@ -14,6 +14,7 @@ import { loadApiConfigs, loadBindingConfig, resolveBinding, resolveUserIdentity 
 import { buildRelationshipLine } from "./real-world/relationship";
 import { buildAppWorldSetting } from "./app-character-context";
 import { buildDreamWakeReality, dreamWakeRules, DREAM_WAKE_MAX_CHARS } from "./dream-wake";
+import { fillCardNames } from "./user-macro";
 
 export const DREAMS_KEY = "float_dreams_v1";
 export const DREAMS_UPDATED_EVENT = "float-dreams-updated";
@@ -305,8 +306,8 @@ export async function loadDreamContext(characterId: string, extraScan = "") {
 export function dreamMaterialLines(ctx: Awaited<ReturnType<typeof loadDreamContext>>): string[] {
   const { character, userName, identityLines, relation, coreText, longTermText, recent, mood, worldSetting } = ctx;
   return [
-    `【你的角色設定】\n${character.persona?.trim() || "（暫無）"}`,
-    ...(character.personality?.trim() ? ["", `【性格】\n${character.personality.trim()}`] : []),
+    `【你的角色設定】\n${fillCardNames(character.persona, ctx.name, userName).trim() || "（暫無）"}`,
+    ...(character.personality?.trim() ? ["", `【性格】\n${fillCardNames(character.personality, ctx.name, userName).trim()}`] : []),
     ...(worldSetting ? ["", `【世界設定（參考）】\n${worldSetting}`, DREAM_WORLD_SETTING_RULE] : []),
     ...(identityLines.length ? ["", `【${userName}的資料】\n${identityLines.join("\n")}`] : []),
     ...(relation ? ["", relation] : []),
@@ -368,7 +369,7 @@ export async function generateDream(characterId: string, style: "inner" | "actio
     try {
       const dreamText = parsed.fragments.filter(f => f.type !== "blank").map(f => (f.speaker ? `${f.speaker}：` : "") + f.lines.join(" ")).join("\n");
       const extra = await simpleLLMCall(apiConfig, [
-        { role: "system", content: [`你是「${name}」。`, ...(realWorld ? ["", realWorld] : []), "", `【你的角色設定】\n${character.persona?.trim() || "（暫無）"}`, "", "寫法：", ...wakeRules, "", "只輸出醒來這一段的正文：台灣繁體中文，不要標題、標籤或說明。"].join("\n") },
+        { role: "system", content: [`你是「${name}」。`, ...(realWorld ? ["", realWorld] : []), "", `【你的角色設定】\n${fillCardNames(character.persona, name, userName).trim() || "（暫無）"}`, "", "寫法：", ...wakeRules, "", "只輸出醒來這一段的正文：台灣繁體中文，不要標題、標籤或說明。"].join("\n") },
         { role: "user", content: `你剛做了這場夢（醒來後只剩殘影）：\n${dreamText}\n\n夢的情緒：${parsed.wake.label}\n請寫${name}醒來之後。` },
       ], { temperature: 0.95, label: `${name}・夢醒` });
       const story = extra.error ? "" : cleanWakeStory(extra.content || "");

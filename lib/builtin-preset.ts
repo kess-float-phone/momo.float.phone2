@@ -5,7 +5,7 @@
 import type { PresetConfig } from "./settings-types";
 import { getCheckPhonePromptTags } from "./checkphone-config";
 import { OFFLINE_CONTENT_RULE, OFFLINE_EXAMPLE_SUMMARY, OFFLINE_WRITING_RULES, STORY_TAIL_PLACEMENT_RULE, STORY_XML_FIELDS_RULE } from "./chat-offline-bridge";
-import { GROUP_OFFLINE_EXAMPLE, GROUP_VIDEO_CALL_EXAMPLE, GROUP_VOICE_CALL_EXAMPLE } from "./preset-factory-compat";
+import { CALENDAR_COUNT_RULE, CALENDAR_EMOJI_RULE, CALENDAR_EXAMPLE, CALENDAR_FORMAT_RULE, CALENDAR_PLACE_RULE, CALENDAR_PLAN_LINE, GROUP_OFFLINE_EXAMPLE, GROUP_VIDEO_CALL_EXAMPLE, GROUP_VOICE_CALL_EXAMPLE, MOMENTS_DM_EXAMPLE } from "./preset-factory-compat";
 import { GROUP_FORMAT_STRICT_RULE, GROUP_FULL_EXAMPLE, GROUP_LENGTH_RULE, GROUP_NO_ACTION_MARKS_RULE, GROUP_NO_TIME_RULE, GROUP_PAYMENT_REPLY_RULE, GROUP_PERSONA_RULE, GROUP_PHOTO_EXAMPLE, GROUP_REALISTIC_RULE, GROUP_TENSION_RULE, GROUP_TONE_RULE, GROUP_QUESTION_RULE, GROUP_WHO_SPEAKS_RULE, MOMENTS_COMMENT_RELATION_LINE, MOMENTS_COMMENT_STRANGER_RULE, MOMENTS_COMMENT_TONE_RULE } from "./preset-factory-compat";
 import { CHAT_IMMERSION_LINE, CHAT_RESPOND_RULE, CHAT_NO_REPEAT_RULE, CHAT_TIMING_RULE, CHAT_FULL_EXAMPLE, CHAT_STYLE_RULE, CHAT_HUMAN_FEEL_RULE, CHAT_OWN_PACE_RULE, CHAT_NO_EMPTY_WORDS_RULE, CHAT_NO_CATCHPHRASE_RULE, CHAT_NICKNAME_RULE, PROACTIVE_OPEN_RULE, PERIOD_CARE_RULE, NOTES_ROMANCE_RULE } from "./chat-alive";
 
@@ -997,9 +997,7 @@ export function createBuiltinPreset(): PresetConfig {
                     '[訊息]訊息內容[/訊息]',
                     '',
                     '【示例】（像真人發微信：拆成多條短訊息，每條都用一對 [訊息][/訊息] 單獨包裹）',
-                    '[訊息]剛才看到你發的朋友圈了，你在杭州？[/訊息]',
-                    '[訊息]怎麼不提前跟我說一聲。[/訊息]',
-                    '[訊息]晚上想吃什麼，我查查附近。[/訊息]',
+                    MOMENTS_DM_EXAMPLE,
                     '',
                     '【要求】',
                     '- 一條訊息只說一件事；超過一兩句就拆成多條，每條獨立包裹，禁止把一大段話塞進同一個 [訊息] 塊',
@@ -1348,24 +1346,22 @@ export function createBuiltinPreset(): PresetConfig {
                 content: [
                     "<calendar_generation_instruction>",
                     "{{timeContext}}",
-                    "你正在為{{char}}生成一週日程安排。",
+                    CALENDAR_PLAN_LINE,
                     "請嚴格結合以下資訊來安排：當前人設、記憶、已有日程、最近事件與生活狀態。",
                     "",
                     "輸出規則：",
                     "- 每行只輸出一條日程，不要輸出標題、說明、編號、專案符號或程式碼塊",
-                    "- 必須嚴格使用這個格式：YYYY-MM-DD|周幾|開始時間|結束時間|地點|emoji|事項",
-                    "- emoji 段填一個最貼合該事項的表情符號（如 🏃 📚 🎬），想不到合適的就寫“無”",
+                    CALENDAR_FORMAT_RULE,
+                    CALENDAR_EMOJI_RULE,
                     "- 開始時間和結束時間必須使用24小時制 HH:MM",
                     "- 作息時間不受限制，可以按{{char}}的生活方式安排早起、深夜甚至通宵的事項",
-                    "- 每一天最多 5 條日程，寧缺毋濫",
-                    "- 地點不確定時寫“無”",
+                    CALENDAR_COUNT_RULE,
+                    CALENDAR_PLACE_RULE,
                     "- 星期幾要與日期匹配",
                     "- 事項要具體自然，符合{{char}}近期生活節奏",
                     "- 應優先參考已有日程，避免無意義地推翻已經存在的安排",
                     "",
-                    "示例：",
-                    "2026-03-16|週一|09:00|11:30|公司會議室|💼|部門週會",
-                    "2026-03-17|週二|19:00|21:00|家裡|🎬|整理書櫃並看電影",
+                    CALENDAR_EXAMPLE,
                     "</calendar_generation_instruction>",
                 ].join("\n"),
                 injection_position: 0,

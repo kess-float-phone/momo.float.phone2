@@ -6,6 +6,7 @@ import { createOrGetSession, pushChatMessage } from "./chat-storage";
 import { APP_NO_INVENTED_HISTORY_RULE, buildAppWorldSetting, formatUserIdentityLines, loadAppMemories, recentPrivateChatLines } from "./app-character-context";
 import { loadApiConfigs, loadBindingConfig, resolveAppBinding, resolveUserIdentity } from "./settings-storage";
 import { appRealWorldSection, resolveAiSelfModelName } from "./real-world/prompt";
+import { fillCardNames } from "./user-macro";
 
 export const FUTURE_LETTERS_KEY = "float_future_letters_v1";
 export const FUTURE_LETTERS_UPDATED_EVENT = "future-letters-updated";
@@ -154,8 +155,8 @@ export async function writeFutureLetter(characterId: string, userNote?: string):
   const systemLines: string[] = [];
   systemLines.push(
     `你是「${character.name}」。`,
-    character.persona ? `人設：\n${character.persona}` : "",
-    character.personality ? `性格：\n${character.personality}` : "",
+    character.persona ? `人設：\n${fillCardNames(character.persona, character.name, userName)}` : "",
+    character.personality ? `性格：\n${fillCardNames(character.personality, character.name, userName)}` : "",
     background ? `\n${background}\n` : "",
     `現在你要寫一封信，寄給未來的${userName}（也是寫給你們之後的關係）。用你自己的口吻，繁體中文（台灣用語），150～500 字。`,
     APP_NO_INVENTED_HISTORY_RULE,
@@ -281,8 +282,8 @@ async function writeReplyLetter(letter: FutureLetter): Promise<string | null> {
   const systemLines: string[] = [];
   systemLines.push(
     `你是「${character.name}」。`,
-    character.persona ? `人設：\n${character.persona}` : "",
-    character.personality ? `性格：\n${character.personality}` : "",
+    character.persona ? `人設：\n${fillCardNames(character.persona, character.name, userName)}` : "",
+    character.personality ? `性格：\n${fillCardNames(character.personality, character.name, userName)}` : "",
     background ? `\n${background}\n` : "",
     `${userName}在 ${formatWrittenDate(letter.writtenAt)} 寄了一封慢信給你，今天（${localDateString()}）你才收到。現在請寫一封回信。用你自己的口吻，繁體中文（台灣用語），100～400 字，回應信裡的內容。`,
     APP_NO_INVENTED_HISTORY_RULE,
@@ -396,7 +397,7 @@ export function deliverDueFutureLetters(): number {
           ? {
             sessionId: session.id,
             role: "user",
-            content: `✉️ 你寄的慢信（${formatWrittenDate(letter.writtenAt)} 寫的）\n${letter.body}`,
+            content: `✉️ 慢信（${formatWrittenDate(letter.writtenAt)} 寫的，寄到了）\n${letter.body}`,
           }
           : {
             sessionId: session.id,

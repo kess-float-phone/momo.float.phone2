@@ -12,6 +12,8 @@ import { loadRealWorldSettings } from "./real-world/types";
 import type { CalendarAvailability, CalendarScheduleItem } from "./calendar-types";
 import { formatIsoDate, getWeekStartIso } from "./calendar-utils";
 import { resolveSummaryFirstApiConfig } from "./summary-api-first";
+import { resolveUserIdentity } from "./settings-storage";
+import { cardPersonaText } from "./user-macro";
 
 export const CHAR_ROUTINE_KEY = "float_char_routine_v1";
 export const CHAR_ROUTINE_UPDATED_EVENT = "float-char-routine-updated";
@@ -100,6 +102,11 @@ const windowLen = (s: number, e: number): number => (e > s ? e - s : e + 1440 - 
 
 /** 今天日程帶來的事實：有「睡」字的條目視為他今天實際的睡眠時段；最早的非睡眠條目開始時間。 */
 export type ScheduleHints = { sleepWindows: Array<[number, number]>; firstStartMin: number | null };
+
+/** 他那邊這一週的週一：跨時區時，她這邊週一、他那邊還是週日，要看的是他那一週的日程 */
+export function characterWeekStart(characterId: string, now: Date = new Date()): string {
+  return getWeekStartIso(zonedWallClock(now, scheduleTimeZoneOf(characterId)));
+}
 
 /**
  * 他的日程、作息照哪個時區算：角色自己的時區，沒設就用使用者在現實世界設的時區，再沒有才用手機時區。
@@ -365,7 +372,7 @@ export async function generateCharRoutine(character: Character): Promise<CharRou
   // 先用記憶總結 API（有選才用），沒選才用角色的對話 API
   const apiConfig = resolveSummaryFirstApiConfig(character.id);
   if (!apiConfig) throw new Error("尚未綁定對話 API，請先在配置綁定中設定。");
-  const persona = [character.persona?.trim(), character.personality?.trim()].filter(Boolean).join("\n").slice(0, 3000);
+  const persona = cardPersonaText(character, resolveUserIdentity(character.id, "chat")?.name?.trim() || "對方");
   if (!persona) throw new Error("角色還沒有設定內容，先填寫人設。");
   const system = [
     `你是角色檔案助手。請依角色「${character.name}」的人設，推斷 TA 平常的作息。`,

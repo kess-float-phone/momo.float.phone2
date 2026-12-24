@@ -7,12 +7,13 @@ import { kvGet, kvSet } from "./kv-db";
 import { loadChatMessages } from "./chat-storage";
 import { loadCharacters } from "./character-storage";
 import { simpleLLMCall } from "./api-helpers";
-import { resolveAuxiliaryApiConfig } from "./settings-storage";
+import { resolveAuxiliaryApiConfig, resolveUserIdentity } from "./settings-storage";
 import { isAiSelfCharacter } from "./real-world/prompt";
 import { formatStateValues, getLatestStateValues } from "./now-moment";
 import { buildInnerThoughtCarryLine } from "./chat-alive";
 import { loadMemoryEntriesByType } from "./memory-storage";
 import { pickMoodMemories } from "./memory-mood-context";
+import { cardPersonaText } from "./user-macro";
 
 export const MOOD_TRACK_KEY = "float_char_mood_v1";
 export const MOOD_TRACK_EVENT = "float-mood-track-changed";
@@ -84,7 +85,7 @@ export async function assessMood(characterId: string, sessionId: string): Promis
     const aiSelf = isAiSelfCharacter(characterId);
     const prevRaw = Math.max(-3, Math.min(3, state.baseline ?? 0));
     const prevBase = Math.round(prevRaw);
-    const persona = [character.persona?.trim(), character.personality?.trim()].filter(Boolean).join("\n").slice(0, 1500);
+    const persona = cardPersonaText(character, resolveUserIdentity(characterId, "chat")?.name?.trim() || "對方");
     const inner = buildInnerThoughtCarryLine(history);
     const stateNow = formatStateValues(getLatestStateValues(characterId));
     const lines = history.map(m => `${m.role === "user" ? "對方" : character.name}：${m.content.replace(/\s+/g, " ").trim().slice(0, 120)}`);

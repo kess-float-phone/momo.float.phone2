@@ -17,8 +17,7 @@ import { embedContextQuery, retrieveCoreMemoriesForPrompt, retrieveMemoriesForPr
 import { OTHER_MEMORY_MAX_CHARACTERS, formatCoreMemories, formatLongTermMemories, formatOtherCharacterMemories, otherMemoryConfig } from "./memory-injector";
 import { prepareShortTermContext } from "./short-term-assembler";
 import { buildCalendarScheduleMarker, getCurrentCalendarScheduleForPrompt } from "./calendar-storage";
-import { scheduleTimeZoneOf } from "./char-routine";
-import { getWeekStartIso } from "./calendar-utils";
+import { characterWeekStart, scheduleTimeZoneOf } from "./char-routine";
 import { parseStoryResponse } from "./story-parser";
 import { STORY_PARSER_VERSION } from "./story-parser";
 import { loadStoryMessages, loadStorySessions, replaceStoryMessages, resolveActiveStorySchemes, upgradeStoryProsePrompt, type StoryCharacterSettings, type StoryMessage } from "./story-storage";
@@ -26,6 +25,7 @@ import type { ChatMessage } from "./chat-storage";
 import { MacroEngine } from "./macro-engine";
 import { buildStoryTurnReminder } from "./chat-offline-bridge";
 import { estimateTokens } from "./token-counter";
+import { fillCardNames } from "./user-macro";
 
 const DEFAULT_STORY_FOLD_TAGS = "think,thinking,summary,story_status,story_theater";
 const DEFAULT_STORY_CONTEXT_EXCLUDED_TAGS = "think,thinking,story_theater";
@@ -364,7 +364,7 @@ async function buildStoryPromptMessages(
     regexes,
     userIdentity,
     appId: "story",
-    scheduleSummary: buildCalendarScheduleMarker("character", characterId, getWeekStartIso(now)),
+    scheduleSummary: buildCalendarScheduleMarker("character", characterId, characterWeekStart(characterId, now)),
     currentSchedule: getCurrentCalendarScheduleForPrompt("character", characterId, now, scheduleTimeZoneOf(characterId)),
     coreMemories: coreMemories ? formatCoreMemories(coreMemories) : "",
     longTermMemories: memories ? formatLongTermMemories(memories) : "",
@@ -379,7 +379,7 @@ async function buildStoryPromptMessages(
       const profile = item.id === characterId
         ? (item.briefPersona?.trim() || item.personality?.trim() || "角色卡見上方")
         : (item.briefPersona?.trim() || item.personality?.trim() || item.persona?.trim());
-      return `${index + 1}. ${item.name}${profile ? `：${profile}` : ""}`;
+      return `${index + 1}. ${item.name}${profile ? `：${fillCardNames(profile, item.name, userIdentity?.name)}` : ""}`;
     }).join("\n");
     messages.push({
       role: "system",

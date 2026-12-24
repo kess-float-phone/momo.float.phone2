@@ -11,6 +11,7 @@ import { loadLedger, monthKey, summarizeMonth } from "./ledger";
 import { dueWords, loadVocab } from "./vocab";
 import { loadCalendarWeekPlan } from "./calendar-storage";
 import { getWeekStartIso } from "./calendar-utils";
+import { fillCardNames } from "./user-macro";
 
 export const PEEK_PREFS_KEY = "float_peek_prefs_v1";
 export const PEEK_HISTORY_KEY = "float_peek_history_v1";
@@ -208,8 +209,8 @@ export async function generatePeek(characterId: string, now: Date = new Date()):
   const userName = resolveUserIdentity(characterId, "chat")?.name?.trim() || "對方";
   const system = [
     `你是「${character.name}」。`,
-    character.persona ? `人設：\n${character.persona}` : "",
-    character.personality ? `性格：\n${character.personality}` : "",
+    character.persona ? `人設：\n${fillCardNames(character.persona, character.name, userName)}` : "",
+    character.personality ? `性格：\n${fillCardNames(character.personality, character.name, userName)}` : "",
     `${userName}讓你拿著 TA 的手機翻看。你只能看下面列出的 app，依序挑 ${PEEK_STEPS_MIN} 到 ${PEEK_STEPS_MAX} 個，每個 app 最多一步，不要編造沒給的內容。`,
     `每步：app 是下列代號之一（${available.join("、")}）；saw 是你注意到的重點（${PEEK_SAW_MAX} 字內）；says 是你用自己口吻說的反應（${PEEK_SAYS_MAX} 字內）。最後給一句收尾的話 closing（${PEEK_CLOSING_MAX} 字內）。`,
     "繁體中文（台灣用語）。只輸出 JSON，不要說明、不要程式碼框：",

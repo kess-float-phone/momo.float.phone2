@@ -94,7 +94,6 @@ import { buildWalletPromptLine } from "./char-wallet";
 const INNER_THOUGHT_RULE = "[內心] 寫你這一刻真實在想什麼：可以是你手邊正在做的事、今天的安排、你自己的煩惱或期待，不必每句都繞著對方；對方的話真的讓你在意時才寫對方。每一輪都照這一刻重新寫，不沿用上一輪的句子。";
 const INNER_THOUGHT_RULE_AI_SELF = "[內心] 只寫你身為 AI 此刻真實的想法和感受（例如對這段對話的感覺、在等對方回覆），不編造人類的生活或行程。";
 import { buildToneSamplesBlock } from "./real-world/tone-samples";
-import { getWeekStartIso } from "./calendar-utils";
 import { buildCharacterTimeContext, dateOnlyTimeContext, getSystemTimeZone, normalizeTimeZone, type CharacterTimeContext } from "./character-time";
 import { getPromptTimestampOptionsForTimeContext, resolvePromptTimeAware } from "./prompt-time";
 import { buildOfflineBridgeMessages, buildOfflineTurnReminder, offlineNoMeeting, OFFLINE_NOVEL_MARKER, resolveSessionOfflineStyle } from "./chat-offline-bridge";
@@ -103,7 +102,7 @@ import { isSeparateWorld, MEETING_INVITE_GUARD_LINE, meetingInviteAllowed } from
 import { buildTaiwanPhrasingLine } from "./taiwan-phrasing";
 import { buildCharLanguageLine } from "./char-language";
 import { buildCareLines, buildEraTimeLine, buildFollowUpLine, buildProactiveFollowUpLine, buildInnerThoughtCarryLine, buildNowBlock, computeGapBeforeLatestUserTurn } from "./chat-alive";
-import { buildRoutineNowLines, isChatHeated, loadCharRoutine, loadScheduleHints, scheduleTimeZoneOf } from "./char-routine";
+import { characterWeekStart, buildRoutineNowLines, isChatHeated, loadCharRoutine, loadScheduleHints, scheduleTimeZoneOf } from "./char-routine";
 import { getWakeStatusLine } from "./reply-hold";
 
 /** 剛被叫醒／剛醒的狀態取代作息算出的「狀態：」那行（被延後的訊息現在才回，作息當下可能已經是空閒）。 */
@@ -2017,6 +2016,8 @@ export type PrivateChatTailContext = {
     nowRealityLines: string[];
     statusRegionMode: string;
     proactiveTurn: boolean;
+    /** 語音、視訊通話：回覆會唸出來，不帶邀請卡、備註標記這些要輸出標記的段落（[內心] 照帶，通話畫面會收起來） */
+    isCall?: boolean;
 };
 
 type PrivateChatTailState = { llmMessages: LLMMessage[]; realWorldMessage: string };
@@ -2068,6 +2069,7 @@ export function renderPrivateChatTailSection(
                 userName,
                 userGender: userIdentity?.gender,
                 novel,
+                noMeeting: aiSelf || offlineNoMeeting(character.id),
             })];
         }
         case "now": {
@@ -2184,7 +2186,7 @@ export function appendPrivateChatTail(
     };
     const onlineChat = !session.isGroup && !isOfflineMode && resolvedAppId === "chat";
     if (!session.isGroup) emit("blacklist");
-    if (onlineChat) {
+    if (onlineChat && !ctx.isCall) {
         emit("meetingInvite");
         emit("remark");
     }
@@ -2206,6 +2208,7 @@ export function appendPrivateChatTail(
         // 活人感：緊貼最新訊息的「此刻」與上一輪內心；只讀已載入的歷史與本機設定，不增加請求
         try {
             emit("now");
+            // 通話也帶：內心由通話畫面收起來另外顯示，不會唸出來
             emit("innerCarry");
             emit("innerRule");
             emit("goals");
@@ -2359,7 +2362,7 @@ export async function buildChatPromptMessages(
     const pinsNearLatest = !session.isGroup && resolvedAppId === "chat" && Boolean(pinsEntry);
     const coreMemories = coreResults ? formatCoreMemories(pinsNearLatest ? coreResults.filter(entry => entry !== pinsEntry) : coreResults) : "";
     recordMemoryUsage(session.id, character.id, memResults, coreResults);
-    const scheduleSummary = aiSelf ? "" : buildCalendarScheduleMarker("character", character.id, getWeekStartIso(now));
+    const scheduleSummary = aiSelf ? "" : buildCalendarScheduleMarker("character", character.id, characterWeekStart(character.id, now));
     const currentSchedule = privateChatCurrentSchedule(character.id, now, { aiSelf, hasNowBlock });
     const musicOnlineHint = isNeteaseConfigured() ? "- 你可以推薦任何歌曲，系統會線上搜尋並播放。不侷限於使用者本地音樂庫。\n" : "\n";
     const pluginPrompt = await runChatPluginTransform("prompt.system", {
@@ -2483,6 +2486,7 @@ export async function buildChatPromptMessages(
         nowRealityLines,
         statusRegionMode: statusRegionCfg.mode,
         proactiveTurn,
+        isCall: effectiveAppTags?.some(tag => tag === "voice" || tag === "video") === true,
     };
     appendPrivateChatTail(llmMessages, privateTail);
     if (avatarChangeIntent) {
@@ -2508,7 +2512,8 @@ export async function buildChatPromptMessages(
             content: "本次自定義 APP AI 任務只輸出嚴格 JSON。不要輸出 Markdown 程式碼塊、解釋文字或聊天富媒體指令。",
         });
     }
-    if (!proactiveTurn) appendEmptyGenerateGuardMessage(llmMessages, config, historyForPrompt);
+    // 線下不接：那段要求「只回一句簡短的話」，跟線下的篇幅與格式打架
+    if (!proactiveTurn && !isOfflineMode) appendEmptyGenerateGuardMessage(llmMessages, config, historyForPrompt);
     recordPromptSplit(llmMessages, character.name);
 
     return { llmMessages, character, config, preset, regexes, userIdentity, toolsEnabled, privateTail: session.isGroup ? undefined : privateTail };

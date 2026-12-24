@@ -13,6 +13,7 @@ import { loadApiConfigs, loadBindingConfig, loadPresets, loadRegexes, loadWorldB
 import { filterActiveWorldBooks } from "./worldbook-groups";
 import { entryInScenes } from "./worldbook-scenes";
 import { isAiSelfCharacter } from "./real-world/prompt";
+import { fillCardNames } from "./user-macro";
 import { describeRoutine, loadCharRoutine, REGULARITY_LABEL } from "./char-routine";
 import { cloneWeekPlanWithManualEdits, loadCalendarWeekPlan } from "./calendar-storage";
 import { formatIsoDate, getWeekStartIso, getWeekdayLabel, parseIsoDate, timeToMinutes } from "./calendar-utils";
@@ -133,9 +134,8 @@ function isKept(item: CalendarScheduleItem, member: Member): boolean {
     || (item.date === member.today && timeToMinutes(item.endTime) <= member.nowMinute);
 }
 
-function fillNames(text: string, character: Character, userName: string): string {
-  return text.replace(/\{\{char\}\}/gi, () => character.name).replace(/\{\{user\}\}/gi, () => userName);
-}
+const fillNames = (text: string, character: Character, userName: string): string => fillCardNames(text, character.name, userName);
+const mentionsSelf = (entry: WorldBookEntry): boolean => /\{\{\s*char\s*\}\}/i.test(entry.content);
 
 function activeEntries(bookIds: readonly string[], context: string): WorldBookEntry[] {
   const books = filterActiveWorldBooks(loadWorldBooks().filter(book => bookIds.includes(book.id)));
@@ -173,14 +173,19 @@ export function buildBatchMessages(plan: BatchPlan, weekStart: string): LLMMessa
   const relations = (world?.relations ?? [])
     .filter(relation => memberIds.has(relation.fromCharacterId) && memberIds.has(relation.toCharacterId))
     .map(relation => `${members[memberIds.get(relation.fromCharacterId)!].character.name}是${members[memberIds.get(relation.toCharacterId)!].character.name}的${relation.label}`);
-  const sharedBook = joinEntries(activeEntries(sharedIds, personas.join("\n")));
+  // 共用的世界書只寫一次；寫到 {{char}} 的條目指的是角色自己，改放進每個人自己那段
+  const sharedEntries = activeEntries(sharedIds, personas.join("\n"));
+  const userNames = [...new Set(members.map(userNameOf))];
+  const sharedUser = userNames.length === 1 ? userNames[0] : "使用者";
+  const sharedBook = fillCardNames(joinEntries(sharedEntries.filter(entry => !mentionsSelf(entry))), "", sharedUser);
+  const selfEntries = sharedEntries.filter(mentionsSelf);
   const names = members.map(member => member.character.name.trim());
 
   const people = members.map((member, i) => {
     const { character, dates } = member;
     const userNames = loadUserPlanContext(character.id).names;
     const routine = loadCharRoutine(character.id);
-    const ownBook = fillNames(joinEntries(activeEntries(member.bookIds.filter(id => !sharedIds.includes(id)), personas[i])), character, userNameOf(member));
+    const ownBook = fillNames(joinEntries([...selfEntries, ...activeEntries(member.bookIds.filter(id => !sharedIds.includes(id)), personas[i])]), character, userNameOf(member));
     const kept = oldItems(member, weekStart).filter(item => isKept(item, member));
     const threads = loadScheduleThreads(character.id, dates[0]).filter(thread => !userNames.some(name => thread.text.includes(name)));
     // 批次外的人已經排好、跟他一起的事；批次裡的人這次會一起重排，舊的不看
@@ -205,7 +210,7 @@ export function buildBatchMessages(plan: BatchPlan, weekStart: string): LLMMessa
   const allDates = [...new Set(members.flatMap(member => member.dates))].sort();
   const system = [
     `你要替 ${members.length} 個人各自排日程。每個人是獨立的人，只能用他自己那一段資料。`,
-    world?.description?.trim() ? `他們的世界（${world.name}）：${world.description.trim()}` : "",
+    world?.description?.trim() ? `他們的世界（${world.name}）：${fillCardNames(world.description.trim(), "他", sharedUser)}` : "",
     sharedBook ? `世界設定：\n${sharedBook}` : "",
     relations.length ? `彼此的關係：${relations.join("；")}` : "",
     ...people,

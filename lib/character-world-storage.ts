@@ -334,6 +334,7 @@ export function formatCharacterRelationsForPrompt(characterId: string): string {
     // 標註哪些同世界角色已是使用者好友——供「推薦聯絡人」判斷是否還需要發名片
     const contactIds = new Set(loadChatContacts().map(contact => contact.characterId));
     const memberNames = group.memberIds
+        .filter(memberId => memberId !== characterId)
         .map(memberId => {
             const name = nameById.get(memberId);
             if (!name) return null;

@@ -8,6 +8,9 @@ import { simpleLLMCall } from "./api-helpers";
 import { resolveSummaryFirstApiConfig } from "./summary-api-first";
 import { isAiSelfCharacter } from "./real-world/prompt";
 import { itemEndsAt, loadTodayItems, scheduleTimeZoneOf } from "./char-routine";
+import { canSendRealMoney } from "./real-world/money";
+import { resolveUserIdentity } from "./settings-storage";
+import { cardPersonaText } from "./user-macro";
 
 export const CHAR_WALLET_KEY = "float_char_wallet_v1";
 export const CHAR_WALLET_EVENT = "float-char-wallet-changed";
@@ -105,7 +108,9 @@ export function buildWalletPromptLine(characterId: string): string {
   const w = loadCharWallet(characterId);
   if (!w.enabled || w.balance == null) return "";
   const recent = w.entries.slice(0, 5).map(e => `${e.title} ${e.amount > 0 ? "+" : ""}${fmtMoney(e.amount)}`).join("、");
-  return `【你的錢包】現在大約有 ${fmtMoney(w.balance)} 元${recent ? `；最近：${recent}` : ""}。花錢、送禮、發紅包或轉帳要合你的經濟狀況，餘額不夠就做不到；不必主動報帳。`;
+  // 隔著世界時「現實世界」段寫了不能轉帳、發紅包，這裡不再提，免得互相打架
+  const spend = canSendRealMoney(characterId) ? "花錢、送禮、發紅包或轉帳" : "在你那邊花錢、買東西";
+  return `【你的錢包】現在大約有 ${fmtMoney(w.balance)} 元${recent ? `；最近：${recent}` : ""}。${spend}要合你的經濟狀況，餘額不夠就做不到；不必主動報帳。`;
 }
 
 /** 日程生成：讓安排合他的手頭狀況。 */
@@ -133,7 +138,7 @@ export async function settleCharWalletSchedule(characterId: string, now: Date = 
   if (!character || !apiConfig) return;
   settling.add(characterId);
   try {
-    const persona = [character.persona?.trim(), character.personality?.trim()].filter(Boolean).join("\n").slice(0, 1200);
+    const persona = cardPersonaText(character, resolveUserIdentity(characterId, "chat")?.name?.trim() || "對方");
     const list = done.slice(0, 12).map((it, idx) => `${idx + 1}. ${it.startTime}-${it.endTime} ${it.title}${it.location ? ` @${it.location}` : ""}${it.detail ? `（${it.detail}）` : ""}`);
     const system = [
       `估算「${character.name}」做下面這些事各花了或賺了多少錢（新台幣，照他所在世界合理的物價；他的世界觀貨幣不同時照比例換算成元）。`,
