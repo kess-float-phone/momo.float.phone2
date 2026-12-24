@@ -3302,6 +3302,47 @@
 }
 
 /* ── Reading shelf (list view) ── */
+/* 書架跟隨系統色票，正文沿用閱讀外觀指定的底圖、字體和顏色。 */
+.reading-shelf-header,
+.reading-search-bar,
+.reading-book-list,
+.reading-shelf-body > .py-10.text-center,
+.reading-shelf-footer {
+  --reading-warm-card: color-mix(in srgb, var(--c-panel) 97%, var(--ui-apricot));
+  --reading-warm-card-border: color-mix(in srgb, var(--c-text-title) 9%, var(--c-panel));
+  --reading-warm-card-shadow: var(--ui-shadow-card);
+  --reading-warm-ink: var(--c-text-title);
+  --reading-warm-ink-tertiary: color-mix(in srgb, var(--c-text) 78%, var(--c-text-title));
+  --reading-warm-accent: var(--c-icon-active);
+  --reading-warm-brown: color-mix(in srgb, var(--ui-apricot) 36%, var(--c-text-title));
+  --reading-warm-brown-light: var(--c-text);
+  font-variant-numeric: tabular-nums;
+}
+/* 書架夜色只覆蓋館藏頁的一層光，不改閱讀器或自訂底圖。 */
+:where(html[data-float-theme="dark"][data-float-dark]) .reading-app-surface:where(:has(> .reading-shelf-header)) {
+  --shelf-twilight: color-mix(in srgb, var(--ui-depth) 30%, var(--c-page-body-bg));
+  --shelf-edge: color-mix(in srgb, var(--ui-iris) 18%, transparent);
+  --shelf-foil: color-mix(in srgb, var(--ui-iris) 48%, var(--ui-light));
+}
+:where(html[data-float-theme="dark"][data-float-dark]) .reading-app-surface:has(> .reading-shelf-header)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 93% 53% at 107% 0%, color-mix(in srgb, var(--ui-sky) 24%, transparent), transparent 82%),
+    radial-gradient(ellipse 115% 66% at 7% -6%, color-mix(in srgb, var(--ui-iris) 30%, transparent), transparent 85%),
+    linear-gradient(165deg, color-mix(in srgb, var(--ui-sky) 9%, transparent), transparent 74%);
+}
+:where(html[data-float-theme="dark"][data-float-dark]) :is(.reading-shelf-header, .reading-search-bar, .reading-book-list) {
+  --reading-warm-card: color-mix(in srgb, var(--c-panel) 69%, transparent);
+  --reading-warm-card-border: var(--shelf-edge);
+  --reading-warm-card-shadow: inset 0 1px color-mix(in srgb, var(--ui-light) 8%, transparent), 0 6px 16px -10px var(--ui-depth);
+  --reading-warm-accent: var(--shelf-foil);
+  --reading-warm-brown: var(--shelf-foil);
+}
+
 .reading-search-bar {
   display: flex;
   align-items: center;
@@ -3310,17 +3351,21 @@
   border-radius: 12px;
   background: var(--reading-warm-card, #fff);
   border: 1px solid var(--reading-warm-card-border, #f9f9f9);
-  box-shadow: 0 2px 8px rgba(60, 45, 20, 0.04);
+  box-shadow: var(--reading-warm-card-shadow);
 }
 .reading-search-input {
   flex: 1;
+  min-width: 0;
   border: none;
   background: transparent;
   outline: none;
-  font-size: calc(11.7px*var(--app-text-scale,1));
+  font-size: calc(13px*var(--app-text-scale,1));
   color: var(--reading-warm-ink, #111);
 }
 .reading-search-input::placeholder { color: var(--reading-warm-ink-tertiary, #999); }
+.reading-search-bar:focus-within {
+  box-shadow: inset 0 0 0 1px var(--reading-warm-accent);
+}
 .reading-book-list {
   display: flex;
   flex-direction: column;
@@ -3342,10 +3387,10 @@
   overflow: visible;
 }
 .reading-list-item:active {
-  background: color-mix(in srgb, var(--reading-warm-accent, #fae389) 12%, #fff);
+  background: color-mix(in srgb, var(--reading-warm-accent) 8%, var(--reading-warm-card));
 }
 .reading-list-item::after {
-  content: "";
+  content: none;
   position: absolute;
   top: -6px;
   right: -6px;
@@ -3370,8 +3415,8 @@
   justify-content: space-between;
   gap: 5px;
   padding: 9px 7px;
-  box-shadow: inset 3px 0 0 rgba(255, 255, 255, 0.36), 0 4px 10px rgba(50, 35, 16, 0.06);
-  border: 1px solid rgba(45, 35, 28, 0.08);
+  box-shadow: inset 3px 0 0 var(--reading-warm-card-border), 0 4px 9px -4px var(--ui-hairline);
+  border: 1px solid var(--ui-hairline);
   position: relative;
   overflow: hidden;
 }
@@ -3415,7 +3460,7 @@
 .reading-list-cover--layout-4 .reading-list-cover-author { order: 3; margin-top: 2px; opacity: 0.62; }
 .reading-list-cover--layout-4 .reading-list-cover-title { order: 2; -webkit-line-clamp: 2; }
 .reading-list-cover-author {
-  font-size: calc(6.3px*var(--app-text-scale,1));
+  font-size: calc(8px*var(--app-text-scale,1));
   line-height: 1.15;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -3427,7 +3472,7 @@
   z-index: 1;
 }
 .reading-list-cover-title {
-  font-size: calc(9px*var(--app-text-scale,1));
+  font-size: calc(10px*var(--app-text-scale,1));
   font-weight: 800;
   line-height: 1.1;
   letter-spacing: 0.02em;
@@ -3447,7 +3492,7 @@
   gap: 5px;
 }
 .reading-list-title {
-  font-size: calc(13.5px*var(--app-text-scale,1));
+  font-size: calc(14px*var(--app-text-scale,1));
   font-weight: 600;
   color: var(--reading-warm-ink, #111);
   overflow: hidden;
@@ -3455,30 +3500,33 @@
   white-space: nowrap;
 }
 .reading-list-author {
-  font-size: calc(10.8px*var(--app-text-scale,1));
+  font-size: calc(12px*var(--app-text-scale,1));
+  overflow-wrap: anywhere;
   color: var(--reading-warm-ink-tertiary, #999);
 }
 .reading-list-meta {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: calc(9.9px*var(--app-text-scale,1));
+  font-size: calc(11px*var(--app-text-scale,1));
   color: var(--reading-warm-ink-tertiary, #999);
 }
 .reading-list-progress-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 2px 8px;
+  flex-wrap: wrap;
 }
 .reading-list-progress-label {
-  font-size: calc(9.9px*var(--app-text-scale,1));
+  font-size: calc(11px*var(--app-text-scale,1));
   color: var(--reading-warm-ink, #111);
 }
 .reading-list-progress-meta {
-  font-size: calc(9.9px*var(--app-text-scale,1));
+  font-size: calc(11px*var(--app-text-scale,1));
   color: var(--reading-warm-ink-tertiary, #999);
-  flex-shrink: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 .reading-list-progress-track {
   width: 100%;
@@ -3490,13 +3538,13 @@
 .reading-list-progress-fill {
   height: 100%;
   border-radius: inherit;
-  background: var(--reading-warm-accent, #fae389);
+  background: linear-gradient(90deg, var(--ui-sky), var(--ui-iris));
 }
 .reading-list-badge {
   padding: 2px 6px;
   border-radius: 4px;
   background: color-mix(in srgb, var(--reading-warm-brown, #8a5a2b) 12%, transparent);
-  font-size: calc(9px*var(--app-text-scale,1));
+  font-size: calc(10px*var(--app-text-scale,1));
   font-weight: 600;
   color: var(--reading-warm-brown, #8a5a2b);
 }
@@ -3506,7 +3554,7 @@
   border: none;
   background: transparent;
   color: var(--reading-warm-brown-light, #a39487);
-  opacity: 0.5;
+  opacity: 0.9;
   cursor: pointer;
   position: relative;
 }
@@ -3533,7 +3581,7 @@
   border: none;
   background: var(--reading-warm-card, #fff);
   color: var(--reading-warm-ink, #111);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+  box-shadow: var(--reading-warm-card-shadow);
   display: grid;
   place-items: center;
   cursor: pointer;
@@ -3543,7 +3591,22 @@
   gap: 8px;
 }
 .reading-shelf-action-primary {
-  background: var(--reading-warm-accent, #fae389) !important;
+  background: var(--reading-warm-accent);
+  color: var(--c-on-active, var(--c-panel));
+}
+:where(html[data-float-theme="dark"][data-float-dark]) .reading-shelf-action-primary {
+  background: linear-gradient(145deg, var(--shelf-foil), var(--ui-sky));
+  color: var(--ui-depth);
+  box-shadow: inset 0 1px var(--shelf-foil), 0 4px 18px -6px color-mix(in srgb, var(--ui-iris) 50%, transparent);
+}
+:where(html[data-float-theme="dark"][data-float-dark]) :is(.reading-shelf-back, .reading-shelf-action-btn):active {
+  opacity: .76;
+}
+.reading-shelf-back:focus-visible,
+.reading-shelf-action-btn:focus-visible,
+.reading-list-delete:focus-visible {
+  outline: 2px solid var(--reading-warm-accent);
+  outline-offset: 2px;
 }
 .reading-shelf-title-stack {
   display: flex;
@@ -3552,16 +3615,15 @@
   padding: 4px 8px 12px;
 }
 .reading-shelf-title {
-  font-size: calc(36px*var(--app-text-scale,1));
-  font-weight: 900;
-  font-style: italic;
-  line-height: 1;
+  font-size: calc(28px*var(--app-text-scale,1));
+  font-weight: 650;
+  line-height: 1.28;
   color: var(--reading-warm-ink, #111);
   margin: 0;
 }
 .reading-shelf-subtitle {
-  font-size: calc(12px*var(--app-text-scale,1));
-  font-style: italic;
+  font-size: calc(11px*var(--app-text-scale,1));
+  font-weight: 500;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--reading-warm-ink-tertiary, #777);
@@ -3575,10 +3637,45 @@
   scrollbar-width: none;
 }
 .reading-shelf-body::-webkit-scrollbar { display: none; }
+.reading-shelf-body > .py-10.text-center {
+  margin-inline: 16px;
+  border-radius: var(--ui-radius-card);
+  background: color-mix(in srgb, var(--reading-warm-card) 88%, var(--ui-apricot));
+  box-shadow: var(--reading-warm-card-shadow);
+  font-weight: 500;
+  line-height: 1.6;
+}
+/* 空書架保留原來的留白，對頁圖案落在提示上方。 */
+:where(html[data-float-theme="dark"][data-float-dark]) .reading-shelf-body > .py-10.text-center {
+  position: relative;
+  background: radial-gradient(ellipse 43% 68% at 50% 19%, color-mix(in srgb, var(--ui-iris) 11%, transparent), transparent);
+  box-shadow: none;
+  --reading-warm-ink-tertiary: var(--c-text-title);
+}
+:where(html[data-float-theme="dark"][data-float-dark]) .reading-shelf-body > .py-10.text-center::before,
+:where(html[data-float-theme="dark"][data-float-dark]) .reading-shelf-body > .py-10.text-center::after {
+  content: "";
+  position: absolute;
+  inset-block-start: 10px;
+  inset-inline-end: calc(50% + 1px);
+  width: 18px;
+  aspect-ratio: 1 / 1.05;
+  border-radius: 2px 5px 1px 2px;
+  transform: skewY(12deg);
+  background: linear-gradient(115deg, var(--shelf-foil), color-mix(in srgb, var(--ui-sky) 52%, var(--ui-iris)));
+  box-shadow: 0 2px var(--shelf-twilight), 0 3px var(--shelf-foil);
+  pointer-events: none;
+}
+:where(html[data-float-theme="dark"][data-float-dark]) .reading-shelf-body > .py-10.text-center::after {
+  inset-inline-end: auto;
+  inset-inline-start: calc(50% + 1px);
+  transform: scaleX(-1) skewY(12deg);
+  background: linear-gradient(115deg, var(--ui-light), var(--shelf-foil));
+}
+:where(html[data-float-theme="dark"][data-float-dark]) .reading-shelf-subtitle { color: var(--shelf-foil); }
 .reading-shelf-footer {
   text-align: center;
-  font-size: calc(9.9px*var(--app-text-scale,1));
-  font-style: italic;
+  font-size: calc(11px*var(--app-text-scale,1));
   color: var(--reading-warm-brown-light, #a39487);
   padding: 16px 0 24px;
   letter-spacing: 0.04em;
@@ -3898,6 +3995,9 @@
   background-repeat: no-repeat !important;
   color: var(--reading-warm-ink);
 }
+.reading-app-surface:where(:has(> .reading-shelf-header)) {
+  --reading-warm-bg: var(--shelf-twilight, color-mix(in srgb, var(--c-page-body-bg) 94%, var(--ui-apricot)));
+}
 .reading-app-surface button,
 .reading-app-surface input,
 .reading-app-surface select,
@@ -3921,7 +4021,7 @@
   z-index: 1;
 }
 .reading-app-surface .reading-search-bar {
-  border-color: color-mix(in srgb, var(--reading-text-color, var(--reading-warm-brown-light)) 22%, transparent);
+  border-color: var(--reading-warm-card-border);
 }
 .reading-app-surface .reading-search-bar svg {
   stroke: var(--reading-warm-brown-light, #a39487) !important;

@@ -6,7 +6,7 @@
 .page-shell {
   --paper: color-mix(in srgb, var(--c-card) 40%, var(--c-panel));
   --paper-edge: color-mix(in srgb, var(--c-text-title) 9%, var(--c-panel));
-  --paper-shadow: 0 1px 2px rgba(23, 23, 28, 0.05), 0 14px 28px -16px rgba(23, 23, 28, 0.2);
+  --paper-shadow: var(--ui-shadow-card);
   --paper-line: color-mix(in srgb, var(--c-text-title) 10%, transparent);
   --paper-soft: color-mix(in srgb, var(--c-text-title) 6%, transparent);
 }
@@ -32,7 +32,7 @@
   border: none;
   border-radius: 20px;
   background: var(--paper);
-  box-shadow: 0 2px 0 -0.5px var(--paper-edge), var(--paper-shadow);
+  box-shadow: inset 0 1px 0 var(--paper-edge), var(--paper-shadow);
 }
 
 /* 按下回饋 */
@@ -319,7 +319,7 @@
   background: var(--paper);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
-  box-shadow: 0 2px 0 -0.5px var(--paper-edge), var(--paper-shadow);
+  box-shadow: inset 0 1px 0 var(--paper-edge), var(--paper-shadow);
 }
 
 /* 現實世界：卡片一起浮上來 */
@@ -434,16 +434,22 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .folder-panel, .folder-overlay, .menu-group,
+  .modal-sheet, .modal-dialog, .modal-overlay,
+  .card-card, .card-featured, .card-hero,
   .motion-stack > *,
   .motion-added {
     animation: none;
   }
 
   /* 有些卡片原本是「先透明、再靠動畫出現」，停掉動畫時要直接顯示 */
+  .menu-group, .card-card, .card-featured, .card-hero,
   .motion-stack > * {
     opacity: 1;
   }
 
+  .icon-item, .dock-item, .folder-app .icon-glyph-box,
+  .phone-swipe-layer, .ui-btn, .menu-item, .ui-list-card,
   .motion-press,
   .rolling-number-digit {
     transition: none;
