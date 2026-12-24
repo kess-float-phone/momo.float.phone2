@@ -150,20 +150,23 @@ export function VocabApp({ onClose }: { onClose: () => void }) {
             {card && (
               <>
                 <p className="vocab-hint">還剩 {queue?.length} 個</p>
-                <button type="button" className="vocab-flash" onClick={() => setFlipped(f => !f)} aria-label={flipped ? "翻回單字" : "看意思"}>
-                  <span className="vocab-flash-word">{card.word}</span>
-                  {flipped ? (
-                    <>
+                {/* 換下一個字時整張換新（key），不會先看到下一個字的意思 */}
+                <button key={`${card.id}-${stats.done}`} type="button" className="vocab-flash" data-flipped={flipped ? "true" : undefined} onClick={() => setFlipped(f => !f)} aria-label={flipped ? `${card.word}：${card.meaning}，翻回單字` : `${card.word}，看意思`}>
+                  <span className="vocab-flash-inner">
+                    <span className="vocab-flash-face">
+                      <span className="vocab-flash-word">{card.word}</span>
+                      <span className="vocab-hint">點一下看意思</span>
+                    </span>
+                    <span className="vocab-flash-face is-back">
+                      <span className="vocab-flash-word">{card.word}</span>
                       <span className="vocab-flash-meaning">{card.meaning}</span>
                       {card.example && <span className="vocab-hint">{card.example}</span>}
-                    </>
-                  ) : (
-                    <span className="vocab-hint">點一下看意思</span>
-                  )}
+                    </span>
+                  </span>
                 </button>
                 <div className="vocab-actions">
-                  <button type="button" className="vocab-btn" onClick={() => answer(false)}>忘了</button>
-                  <button type="button" className="vocab-btn vocab-btn-primary" onClick={() => answer(true)}>記得</button>
+                  <button type="button" className="vocab-btn motion-press" onClick={() => answer(false)}>忘了</button>
+                  <button type="button" className="vocab-btn vocab-btn-primary motion-press" onClick={() => answer(true)}>記得</button>
                 </div>
               </>
             )}

@@ -3906,3 +3906,8 @@
 .diary-entry-settings .diary-icon-btn { width: 44px; height: 44px; }
 .diary-entry-toggle-row { cursor: pointer; }
 .diary-entry-toggle-row input[type="checkbox"] { width: 22px; height: 22px; flex: 0 0 auto; accent-color: var(--c-icon-active, #4A4A4A); }
+
+/* 打開一篇日記：紙頁從左邊翻過來 */
+.diary-entry-detail-paper { transform-origin: 0 50%; animation: diary-page-open 420ms var(--ease-out); }
+@keyframes diary-page-open { from { opacity: 0; transform: perspective(1400px) rotateY(-62deg); } 45% { opacity: 1; } to { opacity: 1; transform: perspective(1400px) rotateY(0); } }
+@media (prefers-reduced-motion: reduce) { .diary-entry-detail-paper { animation: none; } }

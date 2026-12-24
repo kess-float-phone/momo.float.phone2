@@ -1,0 +1,94 @@
+/* ══════════════════════════════════════════
+   共用的紙感與動效（日曆、設定以外的 App）
+   紙：--paper、--paper-edge、--paper-shadow，美化包可在各 App 的外層改
+   動效一律只用 transform、opacity；「減少動態效果」時全部停掉
+   ══════════════════════════════════════════ */
+.page-shell {
+  --paper: color-mix(in srgb, var(--c-card) 40%, var(--c-panel));
+  --paper-edge: color-mix(in srgb, var(--c-text-title) 9%, var(--c-panel));
+  --paper-shadow: 0 1px 2px rgba(23, 23, 28, 0.05), 0 14px 28px -16px rgba(23, 23, 28, 0.2);
+  --paper-line: color-mix(in srgb, var(--c-text-title) 10%, transparent);
+  --paper-soft: color-mix(in srgb, var(--c-text-title) 6%, transparent);
+}
+
+.paper-card {
+  border: none;
+  border-radius: 20px;
+  background: var(--paper);
+  box-shadow: 0 2px 0 -0.5px var(--paper-edge), var(--paper-shadow);
+}
+
+/* 按下回饋 */
+.motion-press {
+  transition: transform 180ms var(--ease-default);
+}
+
+.motion-press:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* 進頁時依序浮現：只有前六張有先後，後面一起出現，不讓人等 */
+.motion-stack > * {
+  animation: motion-rise 320ms var(--ease-out) both;
+}
+
+.motion-stack > :nth-child(2) { animation-delay: 40ms; }
+.motion-stack > :nth-child(3) { animation-delay: 80ms; }
+.motion-stack > :nth-child(4) { animation-delay: 120ms; }
+.motion-stack > :nth-child(5) { animation-delay: 160ms; }
+.motion-stack > :nth-child(n + 6) { animation-delay: 200ms; }
+
+@keyframes motion-rise {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* 剛加進清單的那一列 */
+.motion-added {
+  animation: motion-added 420ms var(--ease-default);
+}
+
+@keyframes motion-added {
+  from { opacity: 0; transform: translateY(-14px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
+/* 滾動數字：每一位是一條 0～9 的直排，移到那個數字 */
+.rolling-number {
+  display: inline-flex;
+  align-items: flex-start;
+  overflow: hidden;
+  height: 1.2em;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.rolling-number-digit {
+  display: flex;
+  flex-direction: column;
+  transform: translateY(calc(var(--digit) * -1.2em));
+  transition: transform 520ms var(--ease-default);
+}
+
+.rolling-number-digit > i {
+  flex: none;
+  height: 1.2em;
+  font-style: normal;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .motion-stack > *,
+  .motion-added {
+    animation: none;
+  }
+
+  .motion-press,
+  .rolling-number-digit {
+    transition: none;
+  }
+
+  .motion-press:active:not(:disabled) {
+    transform: none;
+    opacity: 0.7;
+  }
+}

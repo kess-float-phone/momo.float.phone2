@@ -1098,4 +1098,6 @@ Amber 對 #128 四題的決定（12/23）：便利貼移到最新訊息旁（#13
 - **世界書多選刪除**（`lib/worldbook-delete-backup.ts`）：先備份再刪，復原時內容、分組、開關、綁定都回來；只留最近 3 次，跟設定一起備份。
 - **#198 世界書多選刪除**（main@6f7e842）。
 - **設定內頁同一套材質**（`styles/settings.css`，範圍 `.settings-shell`／`.settings-inner`）：卡片同一種紙、圖示同一種底、寫死黑白的膠囊按鈕改成 `.settings-pill`（`is-primary`、`is-danger`）走主題變數；進內頁有短的滑入；LINE 頁收進紙卡。現實世界、離線推送兩頁是獨立頁面，還沒套。
+- **#199 設定內頁**（main@4b80947）。
+- **其他介面動效 ①**：共用 `styles/motion.css`（`--paper` 系列變數、`.paper-card`、`.motion-press`、`.motion-stack`、`.motion-added`）與 `components/ui/rolling-number.tsx`。記帳＝收據＋金額滾動；背單字＝卡片翻面；時光信＝封蓋掀開、信紙升起；日記＝紙頁翻開。下一批：閱讀、共創、攻略本、在場、音樂、專注。
 - 還沒做：深色與美化包實機外觀（需 Amber 的美化包）；寫一場夢「自然收尾自動醒來」（無法判斷何時收尾）；Supabase 權杖頁巡檢誤報；翻譯她的訊息（等她決定）；聊天輸入列圖示（等她決定）；LINE 雲端回覆（等她在家）。
