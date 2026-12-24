@@ -311,6 +311,51 @@
   to { opacity: 1; transform: none; }
 }
 
+/* 外觀、資源庫：跟設定頁同一種紙（原本就有依序上浮） */
+.appearance-main-menu .app-card,
+.appearance-main-menu .menu-group,
+.resources-main-menu .app-card,
+.rw-card {
+  background: var(--paper);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: 0 2px 0 -0.5px var(--paper-edge), var(--paper-shadow);
+}
+
+/* 現實世界：卡片一起浮上來 */
+.rw-body > .rw-card {
+  animation: motion-rise 300ms var(--ease-out);
+}
+
+/* 資源集市：老電腦的視窗，一格一格彈開 */
+.rh-window,
+.rh-dialog {
+  animation: motion-window 240ms steps(5, end);
+}
+
+/* 應用市場：面板從底下推上來 */
+.app-market-sheet {
+  animation: motion-page-up 260ms var(--ease-out);
+}
+
+.am-list-row {
+  transition: transform 180ms var(--ease-default);
+}
+
+.am-list-row:has(button:active) {
+  transform: scale(0.985);
+}
+
+/* 棲所：進房間像推開兩扇門 */
+.dw2-stage .motion-curtain {
+  --curtain: #0a0a0d;
+}
+
+@keyframes motion-window {
+  from { opacity: 0; transform: scale(0.72); }
+  to { opacity: 1; transform: none; }
+}
+
 @keyframes motion-fade { from { opacity: 0; } }
 
 @keyframes motion-cover-turn {
@@ -346,6 +391,10 @@
   .mix-game,
   .shop-sheet,
   .shop-cart-drop,
+  .rw-body > .rw-card,
+  .rh-window,
+  .rh-dialog,
+  .app-market-sheet,
   .xhs-app .xhs-detail-page,
   .threads-reply,
   .cp-fullscreen-inner > .cp-desktop-view,
@@ -362,6 +411,7 @@
   .dream-item,
   .mix-recipe-card,
   .shop-card,
+  .am-list-row,
   .hotnews-item,
   .pkg-card,
   .cp-roster-card,

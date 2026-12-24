@@ -228,7 +228,7 @@ function toCssPx(value: string | undefined, fallback: string): string {
 const TEXT = {
   ariaDesktopIcons: "桌面圖示",
   backDesktop: "\u8FD4\u56DE\u684C\u9762",
-  placeholderTitle: "\u529F\u80FD\u5360\u4F4D",
+  placeholderTitle: "功能佔位",
   placeholderBody:
     "該入口已在模擬手機內預留\uff0C後續開發時會在手機介面內完成功能\u3002"
 };

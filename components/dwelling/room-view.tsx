@@ -255,6 +255,7 @@ export function RoomView({
     // ── 舞臺檢視 ──
     return (
         <div className="dw2-stage" ref={stageRef}>
+            <div className="motion-curtain" data-way="sides" aria-hidden="true" />
             {/* 氛圍底圖（生圖未就緒時可見） */}
             <div className="dw2-ambient">
                 <div className="dw2-l1" /><div className="dw2-l2" /><div className="dw2-l3" />

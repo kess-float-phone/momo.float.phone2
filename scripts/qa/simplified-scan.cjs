@@ -163,7 +163,9 @@ function scriptKind(file) {
 
 // 回傳檔案內所有含簡體字的文字片段。
 function scanSource(file, source) {
-  if (!CJK.test(source) || !hasSimplified(source)) return [];
+  // 先還原 \\uXXXX 再判斷，整檔只用跳脫字寫中文的也要掃到。
+  const plain = source.replace(/\\u([0-9a-fA-F]{4})/g, (_, hex) => String.fromCharCode(parseInt(hex, 16)));
+  if (!CJK.test(plain) || !hasSimplified(plain)) return [];
   if (LINE_EXTS.has(path.extname(file))) {
     // HTML／JSON 逐行看（內建遊戲頁、自訂 App 的 manifest）。
     return source.split(/\r?\n/).flatMap((text, i) =>

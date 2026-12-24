@@ -2,6 +2,11 @@
   "$comment": "simplified-scan 的允許清單：刻意保留的簡體。每條要寫 reason。file 結尾是 / 代表整個資料夾；kind 可填 string、regex、jsx、line；contains／pattern 限定字串內容。同一字面值或上下 3 行內已有對應繁體寫法的會自動算「簡繁並列」，不用登記。 vocab: true 的條目只用在誤譯詞檢查（--vocab）。",
   "entries": [
     {
+      "file": "components/main-app.tsx",
+      "contains": "/fonts/字体/",
+      "reason": "字型檔的實際資料夾名稱，改了會讀不到檔"
+    },
+    {
       "file": "lib/simplified-normalizer.ts",
       "reason": "簡→繁結構詞對照表，左欄本來就要是簡體，模型回簡體時解析器靠它還原"
     },

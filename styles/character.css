@@ -139,7 +139,7 @@
   box-shadow: 2px 4px 8px rgba(0, 0, 0, 0.1);
   font-family: inherit;
   font-size: calc(9.9px*var(--app-text-scale,1));
-  color: var(--c-text-title);
+  color: var(--c-polaroid-ink, #3a3d42);
   line-height: 1.4;
   z-index: 5;
 }
@@ -173,7 +173,7 @@
   z-index: 4;
   width: 130px;
   border-top: 1px dashed #ccc;
-  background-image: linear-gradient(#e6ecf1 1px, transparent 1px);
+  background-image: linear-gradient(color-mix(in srgb, var(--c-text-title) 9%, transparent) 1px, transparent 1px);
   background-size: 100% 1.2em;
 }
 
@@ -186,7 +186,7 @@
   border: 1px solid #e0e0e0;
   font-family: inherit;
   font-size: calc(9px*var(--app-text-scale,1));
-  color: #2b3a4a;
+  color: var(--c-text-title);
   z-index: 3;
   width: 150px;
   background-image:
@@ -208,7 +208,7 @@
   z-index: 2;
   width: 200px;
   height: 280px;
-  background-image: repeating-linear-gradient(transparent, transparent 19px, #f0f0f0 19px, #f0f0f0 20px);
+  background-image: repeating-linear-gradient(transparent, transparent 19px, color-mix(in srgb, var(--c-text-title) 7%, transparent) 19px, color-mix(in srgb, var(--c-text-title) 7%, transparent) 20px);
   background-position: 0 40px;
   overflow: hidden;
 }
@@ -477,7 +477,7 @@
   font-family: inherit;
   font-size: calc(10.8px*var(--app-text-scale,1));
   font-weight: 600;
-  color: var(--c-text-title);
+  color: var(--c-polaroid-ink, #3a3d42);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
