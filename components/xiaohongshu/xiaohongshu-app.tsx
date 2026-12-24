@@ -15,6 +15,7 @@ import {
   MapPin,
   MessageCircle,
   MoreHorizontal,
+  Play,
   Plus,
   RotateCw,
   Send,
@@ -455,6 +456,24 @@ function NoteDetailSlider({
   );
 }
 
+function PhotoSketch() {
+  return (
+    <svg className="xhs-photo-sketch" viewBox="0 0 112 84" fill="none" aria-hidden="true">
+      <g transform="rotate(-12 52 42)">
+        <rect x="12" y="12" width="72" height="58" rx="8" fill="var(--ui-iris)" opacity=".36" />
+        <path d="M18 50 37 30l14 14 8-7 17 16" stroke="var(--c-panel)" strokeWidth="3" />
+      </g>
+      <g transform="rotate(8 64 44)">
+        <rect x="28" y="16" width="72" height="58" rx="8" fill="var(--c-panel)" stroke="var(--ui-hairline)" />
+        <rect x="34" y="22" width="60" height="40" rx="4" fill="var(--ui-sky)" opacity=".22" />
+        <circle cx="77" cy="34" r="7" fill="var(--ui-apricot)" />
+        <path d="M34 48Q49 35 65 46T94 42V58Q94 62 90 62H38Q34 62 34 58Z" fill="var(--ui-iris)" opacity=".65" />
+        <path d="M34 54Q52 59 68 50T94 52V58Q94 62 90 62H38Q34 62 34 58Z" fill="var(--ui-sky)" />
+      </g>
+    </svg>
+  );
+}
+
 function NoteImage({
   note,
   imageMap,
@@ -499,11 +518,12 @@ function NoteImage({
       <div className="xhs-note-real-image-frame" style={getImageFrameStyle(note.imageWidth, note.imageHeight)}>
         <img src={imageMap[firstImgId]} alt="" className="xhs-note-real-image" />
         {!isDetail && imageIds.length > 1 ? (
-          <div className="xhs-waterfall-multi-badge">
+          <div className="xhs-waterfall-multi-badge" aria-label={`${imageIds.length} 張圖片`}>
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
               <rect x="3" y="3" width="14" height="14" rx="2" />
               <path d="M7 21h12a2 2 0 0 0 2-2V7" />
             </svg>
+            {imageIds.length}
           </div>
         ) : null}
       </div>
@@ -533,6 +553,7 @@ function NoteCard({
   note,
   imageMap,
   avatarSrc,
+  lead,
   onOpen,
   hideTextImageDescription,
   collapseBilingualTranslation,
@@ -540,20 +561,31 @@ function NoteCard({
   note: XiaohongshuNote;
   imageMap: Record<string, string>;
   avatarSrc: string;
+  lead: boolean;
   onOpen: () => void;
   hideTextImageDescription?: boolean;
   collapseBilingualTranslation: boolean;
 }) {
   const variant = getNoteCardVariant(note);
   return (
-    <button type="button" className={`cp-xhs-note-card cp-xhs-note-card--${variant}`} onClick={onOpen}>
-      <NoteImage
-        note={note}
-        imageMap={imageMap}
-        hideTextImageDescription={hideTextImageDescription}
-        collapseBilingualTranslation={collapseBilingualTranslation}
-      />
+    <button type="button" className={`cp-xhs-note-card cp-xhs-note-card--${variant}${lead ? " xhs-lead" : ""}`} onClick={onOpen}>
+      <div className="xhs-card-media">
+        <NoteImage
+          note={note}
+          imageMap={imageMap}
+          hideTextImageDescription={hideTextImageDescription}
+          collapseBilingualTranslation={collapseBilingualTranslation}
+        />
+        {note.type === "video" ? <span className="xhs-play" aria-label="影片"><Play size={14} fill="currentColor" /></span> : null}
+        {note.saved ? <span className="xhs-saved" aria-label="已收藏"><Bookmark size={14} fill="currentColor" /></span> : null}
+      </div>
       <div className="cp-xhs-note-body">
+        {lead ? (
+          <div className="xhs-lead-meta">
+            <time dateTime={note.createdAt}>{formatTime(note.createdAt)}</time>
+            <span><MessageCircle size={13} />{formatCount(note.commentCount)} 則評論</span>
+          </div>
+        ) : null}
         <strong>
           <CheckPhoneBilingualText
             text={note.title}
@@ -2435,6 +2467,7 @@ export function XiaohongshuApp({ onClose, onNotice, visible = true, onIdle, onBu
     if (columns[0].length + columns[1].length === 0) {
       return (
         <div className="cp-xhs-status cp-empty-copy">
+          <PhotoSketch />
           <p>還沒有小紅書內容</p>
           <span>生成首頁、附近、影片和角色互動</span>
           {options.showGenerateButton ? (
@@ -2450,33 +2483,29 @@ export function XiaohongshuApp({ onClose, onNotice, visible = true, onIdle, onBu
         </div>
       );
     }
+    const renderCard = (note: XiaohongshuNote, lead = false) => (
+      <NoteCard
+        key={note.id}
+        note={note}
+        lead={lead}
+        imageMap={imageMap}
+        avatarSrc={getNoteAvatar(note)}
+        hideTextImageDescription={options.hideCharacterTextImages && note.source === "character" && note.type === "post"}
+        collapseBilingualTranslation={state.settings.collapseBilingualTranslation}
+        onOpen={() => openNote(note.id)}
+      />
+    );
+    // 首篇跨欄後，第二篇從左欄接續原本的交錯順序。個人頁保留等寬作品格。
+    const lead = selectedTab !== "profile" ? columns[0][0] : undefined;
+    const [left, right] = lead ? [columns[1], columns[0]] : columns;
     return (
       <div className="cp-xhs-waterfall-grid">
+        {lead ? renderCard(lead, true) : null}
         <div className="cp-xhs-waterfall-column">
-          {columns[0].map(note => (
-            <NoteCard
-              key={note.id}
-              note={note}
-              imageMap={imageMap}
-              avatarSrc={getNoteAvatar(note)}
-              hideTextImageDescription={options.hideCharacterTextImages && note.source === "character" && note.type === "post"}
-              collapseBilingualTranslation={state.settings.collapseBilingualTranslation}
-              onOpen={() => openNote(note.id)}
-            />
-          ))}
+          {left.map(note => renderCard(note))}
         </div>
         <div className="cp-xhs-waterfall-column">
-          {columns[1].map(note => (
-            <NoteCard
-              key={note.id}
-              note={note}
-              imageMap={imageMap}
-              avatarSrc={getNoteAvatar(note)}
-              hideTextImageDescription={options.hideCharacterTextImages && note.source === "character" && note.type === "post"}
-              collapseBilingualTranslation={state.settings.collapseBilingualTranslation}
-              onOpen={() => openNote(note.id)}
-            />
-          ))}
+          {right.map(note => note === lead ? null : renderCard(note))}
         </div>
       </div>
     );
@@ -2939,6 +2968,10 @@ export function XiaohongshuApp({ onClose, onNotice, visible = true, onIdle, onBu
             </section>
             ) : (
             <section className="cp-xhs-panel cp-xhs-message-page xhs-message-page">
+              <div className="xhs-inbox-heading">
+                <strong>互動通知</strong>
+                <span>{engagementUnreadCount + followUnreadCount + commentUnreadCount} 則未讀</span>
+              </div>
               <div className="cp-xhs-message-overview">
                 {([
                   { id: "engagement", label: "按讚和收藏", count: engagementUnreadCount, icon: "heart", tone: "heart" },
@@ -3056,6 +3089,7 @@ export function XiaohongshuApp({ onClose, onNotice, visible = true, onIdle, onBu
                       key={tab.id}
                       type="button"
                       className={profileTab === tab.id ? "is-active" : ""}
+                      aria-current={profileTab === tab.id ? "page" : undefined}
                       onClick={() => setProfileTab(tab.id)}
                     >
                       {tab.label}
@@ -3085,6 +3119,7 @@ export function XiaohongshuApp({ onClose, onNotice, visible = true, onIdle, onBu
               key={tab.id}
               type="button"
               className={`cp-xhs-tab ${active ? "is-active" : ""}`}
+              aria-current={active ? "page" : undefined}
               onClick={() => setSelectedTab(tab.id)}
             >
               <div className="cp-xhs-tab-inner">
