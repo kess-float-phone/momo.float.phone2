@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import { ChevronLeft, Palette, Settings } from "lucide-react";
+import styles from "./reading-shelf.module.css";
+import { Bookmark, ChevronLeft, Palette, Plus, Settings } from "lucide-react";
 import { loadBooks, addBook, deleteBook, saveChapters, loadProgress, saveRawFile } from "@/lib/reading-storage";
 import { decodeTxtArrayBuffer, parseTxtContent, parseEpubFile, PDF_PAGES_PER_CHAPTER } from "@/lib/reading-parser";
 import { loadReadingInteractionConfig } from "@/lib/reading-storage";
@@ -92,6 +93,7 @@ export function ReadingShelf({ onOpenBook, onClose, appearance, backgroundUrl, o
         chapterIndex: number;
         total: number;
         hasProgress: boolean;
+        lastReadAt?: string;
         fraction?: number;
         current?: number;
         pageTotal?: number;
@@ -125,6 +127,7 @@ export function ReadingShelf({ onOpenBook, onClose, appearance, backgroundUrl, o
                     chapterIndex: p?.chapterIndex ?? 0,
                     total: b.totalChapters,
                     hasProgress: !!p,
+                    lastReadAt: p?.lastReadAt,
                     fraction: p?.progressFraction,
                     current: p?.progressCurrent,
                     pageTotal: p?.progressTotal,
@@ -352,18 +355,29 @@ export function ReadingShelf({ onOpenBook, onClose, appearance, backgroundUrl, o
         setBooks(loadBooks());
     };
 
+    const recent = search.trim() ? undefined : books.reduce<Book | undefined>((latest, book) => {
+        const time = progressMap[book.id]?.lastReadAt;
+        if (!time || !Number.isFinite(Date.parse(time))) return latest;
+        return !latest || Date.parse(time) > Date.parse(progressMap[latest.id].lastReadAt ?? "") ? book : latest;
+    }, undefined);
+    const shelfBooks = recent ? [recent, ...filteredBooks.filter(book => book.id !== recent.id)] : filteredBooks;
+
     const formatBadge = (f: string) => f.toUpperCase();
 
     const coverGradients = ["linen", "mist", "graphite", "sage", "cream", "parchment"] as const;
     const coverLayouts = ["layout-1", "layout-2", "layout-3", "layout-4"] as const;
 
     return (
-        <div className="reading-app-surface absolute inset-0 z-[100] flex flex-col">
+        <div className={`reading-app-surface absolute inset-0 z-[100] flex flex-col ${styles.shelf}`}>
             <header className="reading-shelf-header">
                 <div className="reading-shelf-appbar">
                     <button className="reading-shelf-back" type="button" onClick={onClose} aria-label="返回">
                         <ChevronLeft size={22} strokeWidth={2.5} />
                     </button>
+                    <div className="reading-shelf-title-stack">
+                        <h1 className="reading-shelf-title">書架</h1>
+                        <span className="reading-shelf-subtitle">{books.length} BOOKS IN YOUR LIBRARY</span>
+                    </div>
                     <div className="reading-shelf-actions">
                         <button className="reading-shelf-action-btn" type="button" onClick={() => setShowInteractionDialog(true)} aria-label="閱讀設定">
                             <Settings size={16} strokeWidth={1.7} />
@@ -371,17 +385,12 @@ export function ReadingShelf({ onOpenBook, onClose, appearance, backgroundUrl, o
                         <button className="reading-shelf-action-btn" type="button" onClick={() => setShowAppearanceDialog(true)} aria-label="閱讀外觀">
                             <Palette size={16} strokeWidth={1.7} />
                         </button>
-                        <label className="reading-shelf-action-btn reading-shelf-action-primary" style={{ cursor: "pointer" }}>
-                            <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                <path d="M12 5v14M5 12h14" />
-                            </svg>
-                            <input ref={fileRef} type="file" accept=".txt,.epub,.pdf" onChange={handleFileUpload} className="hidden" disabled={importing} />
-                        </label>
+                        <button type="button" className="reading-shelf-action-btn reading-shelf-action-primary"
+                            aria-label="匯入書籍" disabled={importing} onClick={() => fileRef.current?.click()}>
+                            <Plus size={18} />
+                        </button>
+                        <input ref={fileRef} type="file" accept=".txt,.epub,.pdf" onChange={handleFileUpload} className="hidden" disabled={importing} />
                     </div>
-                </div>
-                <div className="reading-shelf-title-stack">
-                    <h1 className="reading-shelf-title">書架</h1>
-                    <span className="reading-shelf-subtitle">{books.length} BOOKS IN YOUR LIBRARY</span>
                 </div>
             </header>
 
@@ -399,7 +408,7 @@ export function ReadingShelf({ onOpenBook, onClose, appearance, backgroundUrl, o
                 </div>
 
                 {importing && (
-                    <div className="text-center ts-13 py-2" style={{ color: "var(--reading-warm-brown, #8a5a2b)" }}>
+                    <div role="status" className="text-center ts-13 py-2" style={{ color: "var(--c-icon-active)" }}>
                         {importStatus ? `匯入中：${importStatus}` : "匯入中..."}
                     </div>
                 )}
@@ -424,7 +433,7 @@ export function ReadingShelf({ onOpenBook, onClose, appearance, backgroundUrl, o
                     </div>
                 ) : (
                     <div className="reading-book-list motion-stack">
-                        {filteredBooks.map(book => {
+                        {shelfBooks.map((book, index) => {
                             const prog = progressMap[book.id];
                             const fallbackFraction = prog?.hasProgress && prog.total > 0
                                 ? Math.min(1, Math.max(0, (prog.chapterIndex + 1) / prog.total))
@@ -440,43 +449,58 @@ export function ReadingShelf({ onOpenBook, onClose, appearance, backgroundUrl, o
                                     : prog.current && prog.pageTotal
                                         ? `第${Math.max(1, prog.chapterIndex + 1)}章 · ${prog.current}/${prog.pageTotal}`
                                         : `第${Math.max(1, prog.chapterIndex + 1)}/${Math.max(1, prog.total)}章`;
-                            const gradient = coverGradients[book.title.length % coverGradients.length];
+                            const gradient = coverGradients[(book.title.codePointAt(0) ?? 0) % coverGradients.length];
                             const layout = coverLayouts[(book.title.length + (book.author?.length || 0)) % coverLayouts.length];
                             return (
-                                <div key={book.id} className="reading-list-item" onClick={() => onOpenBook(book)}>
-                                    <div className={`reading-list-cover reading-list-cover--${gradient} reading-list-cover--${layout}`}>
-                                        <span className="reading-list-cover-author">{book.author || ""}</span>
-                                        <span className="reading-list-cover-title">{book.title}</span>
-                                    </div>
-                                    <div className="reading-list-info">
-                                        <span className="reading-list-title">{book.title}</span>
-                                        {book.author && <span className="reading-list-author">{book.author}</span>}
-                                        <div className="reading-list-meta">
-                                            <span className="reading-list-badge">{formatBadge(book.format)}</span>
-                                            <span>{book.totalChapters}章</span>
-                                        </div>
-                                        <div className="reading-list-progress-row">
-                                            <span className="reading-list-progress-label">
-                                                {prog?.hasProgress ? `閱讀進度 ${progressPct}%` : "未開始閱讀"}
+                                <div key={book.id} className={styles.entry} data-recent={book === recent || undefined}>
+                                    {book === recent && <h2 className={styles.label}><Bookmark size={15} fill="currentColor" />最近閱讀</h2>}
+                                    {index === (recent ? 1 : 0) && (
+                                        <h2 className={styles.label}>{search.trim() ? `搜尋結果 · ${shelfBooks.length}` : recent ? "其他藏書" : "全部藏書"}</h2>
+                                    )}
+                                    <div className="reading-list-item">
+                                        <button type="button" className={styles.open} onClick={() => onOpenBook(book)}>
+                                            <span className={`reading-list-cover reading-list-cover--${gradient} reading-list-cover--${layout}`}>
+                                                <svg className={styles.landscape} viewBox="0 0 100 80" aria-hidden="true">
+                                                    <circle cx="71" cy="29" r="14" fill="var(--ui-light)" opacity=".84" />
+                                                    <path d="M0 47 27 22 61 46 100 31V80H0" fill="var(--ui-light)" opacity=".38" />
+                                                    <path d="M0 54 38 67 72 42 100 55V80H0" fill="var(--ui-depth)" opacity=".32" />
+                                                    <path d="M0 62Q29 53 66 68L100 61V80H0" fill="var(--ui-depth)" opacity=".38" />
+                                                </svg>
+                                                <span className="reading-list-cover-author">{book.author || ""}</span>
+                                                <span className="reading-list-cover-title">{book.title}</span>
                                             </span>
-                                            {progressMeta && (
-                                                <span className="reading-list-progress-meta">
-                                                    {progressMeta}
+                                            <span className="reading-list-info">
+                                                <span className="reading-list-title">{book.title}</span>
+                                                {book.author && <span className="reading-list-author">{book.author}</span>}
+                                                <span className="reading-list-meta">
+                                                    <span className="reading-list-badge">{formatBadge(book.format)}</span>
+                                                    <span>{book.totalChapters}章</span>
                                                 </span>
-                                            )}
-                                        </div>
-                                        <div className="reading-list-progress-track" aria-hidden="true">
-                                            <div className="reading-list-progress-fill" style={{ width: `${prog?.hasProgress ? progressPct : 0}%` }} />
-                                        </div>
+                                                <span className="reading-list-progress-row">
+                                                    <span className="reading-list-progress-label">
+                                                        {prog?.hasProgress ? `閱讀進度 ${progressPct}%` : "未開始閱讀"}
+                                                    </span>
+                                                    {progressMeta && (
+                                                        <span className="reading-list-progress-meta">
+                                                            {progressMeta}
+                                                        </span>
+                                                    )}
+                                                </span>
+                                                <span className="reading-list-progress-track" aria-hidden="true">
+                                                    <span className="reading-list-progress-fill" style={{ width: `${prog?.hasProgress ? progressPct : 0}%` }} />
+                                                </span>
+                                            </span>
+                                        </button>
+                                        <button
+                                            aria-label={`刪除《${book.title}》`}
+                                            className="reading-list-delete"
+                                            onClick={(e) => { e.stopPropagation(); handleDelete(book.id); }}
+                                        >
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                                                <polyline points="3 6 5 6 21 6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                                            </svg>
+                                        </button>
                                     </div>
-                                    <button
-                                        className="reading-list-delete"
-                                        onClick={(e) => { e.stopPropagation(); handleDelete(book.id); }}
-                                    >
-                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                                            <polyline points="3 6 5 6 21 6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-                                        </svg>
-                                    </button>
                                 </div>
                             );
                         })}
