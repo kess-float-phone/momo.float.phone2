@@ -399,7 +399,11 @@ export function extractJson(text: string, open: "[" | "{"): unknown {
     const end = body.lastIndexOf(close);
     if (start < 0 || end <= start) return undefined;
     body = body.slice(start, end + 1);
-    for (const candidate of [body, body.replace(/,\s*([\]}])/g, "$1")]) {
+    const candidates = [body];
+    // 前面的說明裡也有方括號（例如提到 [M3]）：改從真的像物件陣列的地方開始
+    const list = open === "[" ? body.search(/\[\s*\{/) : -1;
+    if (list > 0) candidates.push(body.slice(list));
+    for (const candidate of candidates.flatMap(text => [text, text.replace(/,\s*([\]}])/g, "$1")])) {
         try {
             return JSON.parse(candidate);
         } catch { /* try next */ }
@@ -499,6 +503,28 @@ export function normalizeForDedup(text: string): string {
 /** 向量相似度達到這個值就視為同一件事。 */
 export const DUPLICATE_SIMILARITY = 0.92;
 
+function numbersIn(text: string): Set<string> {
+    return new Set((text.normalize("NFKC").match(/\d+(?:\.\d+)?/g) ?? []).map(value => String(Number(value))));
+}
+
+const NEGATIONS = /[不沒没別别未無无]/g;
+
+/**
+ * 向量很像、講的卻不是同一件事：
+ * - 兩邊都有數字而且對不上（12/20 和 12/27 的電影、85 分和 90 分）；一邊只是少寫幾個數字不算
+ * - 除了「不／沒」以外幾乎一字不差（吃香菜／不吃香菜）
+ * 併起來新的那句會整條不見，所以寧可多存一條。
+ */
+export function saysDifferentThing(a: string, b: string): boolean {
+    const numsA = numbersIn(a);
+    const numsB = numbersIn(b);
+    if (numsA.size && numsB.size && [...numsA].some(n => !numsB.has(n)) && [...numsB].some(n => !numsA.has(n))) return true;
+    const keyA = normalizeForDedup(a);
+    const keyB = normalizeForDedup(b);
+    return (keyA.match(NEGATIONS) ?? []).length !== (keyB.match(NEGATIONS) ?? []).length
+        && keyA.replace(NEGATIONS, "") === keyB.replace(NEGATIONS, "");
+}
+
 /**
  * 找出與候選內容重複的既有記憶：有向量就比相似度，否則比正規化後的文字。
  */
@@ -510,7 +536,8 @@ export function findDuplicate(
     for (let i = 0; i < existing.length; i++) {
         const other = existing[i];
         if (candidate.embedding?.length && other.embedding?.length
-            && cosine(candidate.embedding, other.embedding) >= DUPLICATE_SIMILARITY) return i;
+            && cosine(candidate.embedding, other.embedding) >= DUPLICATE_SIMILARITY
+            && !saysDifferentThing(candidate.content, other.content)) return i;
         if (key && key === normalizeForDedup(other.content)) return i;
     }
     return -1;

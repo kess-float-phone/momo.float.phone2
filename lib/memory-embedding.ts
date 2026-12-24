@@ -44,6 +44,8 @@ export const EMBEDDING_BATCH_MAX_ITEMS = 10;
 export const EMBEDDING_BATCH_MAX_CHARS = 6000;
 export const EMBEDDING_ITEM_MAX_CHARS = 4000;
 export const EMBEDDING_MAX_CONCURRENCY = 5;
+/** 呼叫端沒給時限時（背景整理）最多等這麼久：對方一直不回，整理不能永遠卡著 */
+const EMBEDDING_HANG_TIMEOUT_MS = 60_000;
 
 /** 不收陣列輸入的配置（這次開啟期間記住，之後直接一段一段送）。 */
 const arrayInputUnsupported = new Set<string>();
@@ -108,8 +110,8 @@ async function requestOneEmbedding(
         console.warn("[MemoryEmbedding]", message);
         return null;
     };
-    const controller = options.timeoutMs ? new AbortController() : null;
-    const timer = controller ? setTimeout(() => controller.abort(), options.timeoutMs) : null;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), options.timeoutMs ?? EMBEDDING_HANG_TIMEOUT_MS);
     try {
         const res = await fetch(target.url, {
             method: "POST",
@@ -118,7 +120,7 @@ async function requestOneEmbedding(
                 model: target.model,
                 input: text,
             }),
-            signal: controller?.signal,
+            signal: controller.signal,
         });
         if (!res.ok) {
             if (countsTowardCooldown(res.status)) noteEmbeddingFailure(target.cooldownKey);
@@ -136,7 +138,7 @@ async function requestOneEmbedding(
         console.warn("[MemoryEmbedding] fetch error:", err);
         return null;
     } finally {
-        if (timer) clearTimeout(timer);
+        clearTimeout(timer);
     }
 }
 
@@ -153,14 +155,14 @@ async function requestManyEmbeddings(
     target: EmbeddingTarget,
     options: { timeoutMs?: number },
 ): Promise<number[][] | "rejected" | null> {
-    const controller = options.timeoutMs ? new AbortController() : null;
-    const timer = controller ? setTimeout(() => controller.abort(), options.timeoutMs) : null;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), options.timeoutMs ?? EMBEDDING_HANG_TIMEOUT_MS);
     try {
         const res = await fetch(target.url, {
             method: "POST",
             headers: buildRequestHeaders(apiConfig, target.baseUrl),
             body: JSON.stringify({ model: target.model, input: texts }),
-            signal: controller?.signal,
+            signal: controller.signal,
         });
         // 整批的錯誤不記暫停：可能只是不收陣列，單段仍可用（由單段那邊記）
         if (!res.ok) return ARRAY_REJECT_STATUSES.has(res.status) ? "rejected" : null;
@@ -175,7 +177,7 @@ async function requestManyEmbeddings(
     } catch {
         return null;
     } finally {
-        if (timer) clearTimeout(timer);
+        clearTimeout(timer);
     }
 }
 

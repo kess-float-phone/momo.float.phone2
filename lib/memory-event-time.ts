@@ -46,12 +46,16 @@ function localDayBounds(dateKey: string, timeZone?: string): { start: number; en
             let start = wall - zoneOffset(wall, timeZone);
             start = wall - zoneOffset(start, timeZone);
             if (zonedDateKey(new Date(start).toISOString(), timeZone) !== dateKey) return null;
-            return { start, end: start + DAY_MS - 1 };
+            // 日光節約換日那天只有 23 或 25 小時：結束要算到隔天零點，不能直接加 24 小時
+            const nextWall = wall + DAY_MS;
+            let next = nextWall - zoneOffset(nextWall, timeZone);
+            next = nextWall - zoneOffset(next, timeZone);
+            return { start, end: next - 1 };
         } catch { /* 時區壞掉：照本機 */ }
     }
     const start = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).getTime();
     if (!Number.isFinite(start) || localDateKey(start) !== dateKey) return null;
-    return { start, end: start + DAY_MS - 1 };
+    return { start, end: new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + 1).getTime() - 1 };
 }
 
 /** 手動改成某一天：當天中午（本機時區） */

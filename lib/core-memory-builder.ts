@@ -184,19 +184,21 @@ async function runCoreMemoryPipelineInner(
         .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
         .map(entry => `- ${entry.content}`)
         .join("\n");
-    const cognition = await rewriteCognition(characterId, characterName, cognitionText, reconfirmedText);
-    if (!cognition.success) console.warn("[CoreMemory] Cognition rewrite skipped:", cognition.error);
-    setCognitionBehind(characterId, cognition.success ? null : behind ?? afterTimestamp ?? "");
 
     // 進度：這批最晚的建立時間；被糾正的用糾正的時間，下次才不會又算一遍
     const processed = new Set(entries.map(entry => entry.id));
     const progress = allLongTermEntries
         .filter(entry => processed.has(entry.id) && entry.createdAt <= (afterTimestamp ?? ""))
         .reduce((max, entry) => { const at = contentChangedAt(entry); return at > max ? at : max; }, latest);
+    // 核心已經存好了：先記進度、認知先當成還沒整理，等認知時頁面被關掉，下次只補認知，不會整份重跑
+    setCognitionBehind(characterId, behind ?? afterTimestamp ?? "");
     setLastCoreSummarizedTimestamp(characterId, progress);
     if (!options?.force) {
         resetCoreMemoryCounter(characterId);
     }
+    const cognition = await rewriteCognition(characterId, characterName, cognitionText, reconfirmedText);
+    if (cognition.success) setCognitionBehind(characterId, null);
+    else console.warn("[CoreMemory] Cognition rewrite skipped:", cognition.error);
 
     return { success: true, rebuiltCount: 1 };
 }

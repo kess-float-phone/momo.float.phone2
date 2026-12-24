@@ -11,7 +11,9 @@
 // 沒推斷過個性（或超過 30 天）時，順便請模型照人設判斷聯想方式與反芻傾向（存在 memory-links 的 temperament；手動設定優先）。
 
 import type { CognitionBlockId, MemoryEntry } from "./memory-types";
-import { localDateKey, memoryEventTime } from "./memory-event-time";
+import { localDateKey, memoryEventIso, memoryEventTime } from "./memory-event-time";
+import { zonedDateKey } from "./memory-time-anchor";
+import { normalizeTimeZone } from "./character-time";
 import { COGNITION_BLOCKS, memoryCategoryLabel } from "./memory-types";
 import { loadMemoryConfig, loadMemoryEntries, saveMemoryEntry, deleteMemoryEntries } from "./memory-storage";
 import { resolveAuxiliaryApiConfig } from "./settings-storage";
@@ -155,8 +157,9 @@ export function shouldAutoDigest(material: DigestMaterial, lastAt: number | unde
 
 // ── 提示詞與解析 ───────────────────────────────────────
 
-function day(entry: MemoryEntry): string {
-    return localDateKey(memoryEventTime(entry));
+function day(entry: MemoryEntry, timeZone?: string): string {
+    // 跟總結同一個時區（角色那邊的），不然同一件事在消化時會差一天
+    return (timeZone && zonedDateKey(memoryEventIso(entry), timeZone)) || localDateKey(memoryEventTime(entry));
 }
 
 /**
@@ -181,19 +184,20 @@ ${persona.slice(0, 1200) || "（沒有）"}
 `;
 }
 
-export function buildDigestPrompt(characterName: string, material: DigestMaterial, options?: { persona?: string }): string {
+export function buildDigestPrompt(characterName: string, material: DigestMaterial, options?: { persona?: string; timeZone?: string }): string {
+    const dayOf = (entry: MemoryEntry) => day(entry, options?.timeZone);
     const askTemperament = options?.persona !== undefined;
     const episodes = material.episodes.length
-        ? material.episodes.map((entry, i) => `[E${i + 1}] ${day(entry)}：${entry.content}`).join("\n")
+        ? material.episodes.map((entry, i) => `[E${i + 1}] ${dayOf(entry)}：${entry.content}`).join("\n")
         : "（沒有）";
     const unresolved = material.unresolved.length
-        ? material.unresolved.map((entry, i) => `[A${i + 1}] ${day(entry)}：${entry.content}`).join("\n")
+        ? material.unresolved.map((entry, i) => `[A${i + 1}] ${dayOf(entry)}：${entry.content}`).join("\n")
         : "（沒有）";
     const hopes = material.hopes.length
-        ? material.hopes.map((entry, i) => `[H${i + 1}] ${day(entry)}${hopeStateOf(entry) === "anchor" ? "（惦記很久了）" : ""}：${entry.content}`).join("\n")
+        ? material.hopes.map((entry, i) => `[H${i + 1}] ${dayOf(entry)}${hopeStateOf(entry) === "anchor" ? "（惦記很久了）" : ""}：${entry.content}`).join("\n")
         : "（沒有）";
     const pins = material.pins?.length
-        ? material.pins.map((entry, i) => `[P${i + 1}] ${day(entry)}：${entry.content}`).join("\n")
+        ? material.pins.map((entry, i) => `[P${i + 1}] ${dayOf(entry)}：${entry.content}`).join("\n")
         : "";
     const blocks = COGNITION_BLOCKS.map(block => `${block.id}（${block.label}）`).join("、");
     return `你是${characterName}。安靜下來，回頭看看最近記下的事，還有心裡放不下的、一直盼著的事。
@@ -507,6 +511,7 @@ export async function runDigest(
 
         // 個性還沒推斷（或很久沒推斷）就順便問；手動設定的照樣以手動為準
         const temperamentNow = loadTemperament(characterId);
+        const timeZone = normalizeTimeZone(loadCharacters().find(item => item.id === characterId)?.timeZone) ?? undefined;
         const character = needsTemperament(temperamentNow.inferredAt, now, temperamentNow.attemptedAt)
             ? loadCharacters().find(item => item.id === characterId)
             : undefined;
@@ -515,7 +520,7 @@ export async function runDigest(
             : undefined;
         const result = await simpleLLMCall(
             apiConfig,
-            [{ role: "user", content: buildDigestPrompt(characterName, material, persona !== undefined ? { persona } : undefined) }],
+            [{ role: "user", content: buildDigestPrompt(characterName, material, { ...(persona !== undefined ? { persona } : {}), ...(timeZone ? { timeZone } : {}) }) }],
             { temperature: 0.3, label: `認知消化·${characterName}` },
         );
         // 問過就記下時間：模型沒給也一天內不再問
