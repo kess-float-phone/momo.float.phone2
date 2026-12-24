@@ -18,6 +18,24 @@
             var(--vn-bg);
           font-family: var(--app-font-family, var(--vn-font));
         }
+        :is(.vns-shell, .vnc-shell)[data-vn-theme="default"] {
+          --vn-bg: color-mix(in srgb, var(--c-page-body-bg) 90%, var(--ui-iris));
+          --vn-ui-panel: var(--c-panel);
+          --vn-ui-text: var(--c-text);
+          --vn-ui-text-dim: var(--c-text);
+          --vn-ui-text-bright: var(--c-text-title);
+          --vn-ui-input-text: var(--c-text-title);
+          --vn-ui-border: var(--ui-hairline);
+          --vn-ui-accent: var(--ui-iris);
+          --vn-ui-accent-bg: color-mix(in srgb, var(--ui-iris) 14%, transparent);
+          --vn-sheet-shadow: var(--ui-shadow-card);
+        }
+        .vns-intro { padding: 16px 20px 4px; color: var(--vn-ui-text-bright); }
+        .vns-intro h2 { font-size: calc(24px * var(--app-text-scale, 1)); font-weight: 700; }
+        .vns-intro span, .vns-intro p {
+          font-size: calc(12px * var(--app-text-scale, 1)); font-weight: 500; color: var(--vn-caption);
+        }
+        .vns-intro p { margin-top: 6px; }
         .vns-shell .vns-topbar,
         .vnc-shell .vnc-topbar {
           --vn-ui-text-dim: var(--vn-caption);
@@ -63,49 +81,33 @@
             url("/dusk-sky.webp") var(--vn-crop) / auto 154% no-repeat;
           opacity: .87;
         }
+        html[data-float-dark] .vns-shell .vns-strip-bg[style*="linear-gradient"]::before {
+          filter: grayscale(1);
+          opacity: .65;
+        }
         .vns-shell[data-vn-theme="noir"] .vns-strip-bg[style*="linear-gradient"]::before {
           filter: grayscale(1);
         }
-        .vns-shell .vns-strip::after {
-          background: linear-gradient(180deg, transparent 24%,
-            color-mix(in srgb, var(--ui-depth) 48%, transparent) 52%,
-            transparent 76%),
-            var(--vns-strip-overlay, linear-gradient(180deg, transparent 48%, var(--ui-depth)));
-          box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ui-light) 17%, transparent);
+        .vns-frame {
+          width: 100%; padding: 0; display: block; text-align: left;
+          cursor: pointer; color: var(--vn-ui-text-bright);
         }
-        .vns-shell .vns-strip[data-active="true"]::after {
-          background: linear-gradient(180deg, transparent 47%, color-mix(in srgb, var(--ui-depth) 90%, transparent));
+        .vns-strip-bg { display: block; }
+        .vns-strip-bg::after {
+          content: ""; position: absolute; inset: 10px; pointer-events: none;
+          border: 1px solid color-mix(in srgb, var(--ui-light) 52%, transparent);
         }
-        .vns-shell .vns-strip .vns-strip-name {
-          font-family: "Songti TC", "Noto Serif TC", var(--app-font-family);
-          text-shadow: 0 1px 5px var(--ui-depth);
-          color: var(--ui-light);
-          letter-spacing: .06em;
+        .vns-index {
+          position: absolute; z-index: 1; top: 10px; left: 10px;
+          background: var(--vn-sheet); padding: 4px 10px; color: var(--vn-ui-text-bright);
+          font-size: calc(12px * var(--app-text-scale, 1)); font-variant-numeric: tabular-nums;
+          font-weight: 700; letter-spacing: .14em;
         }
-        .vns-shell .vns-strip:not([data-active="true"]) .vns-strip-name {
-          color: var(--ui-light);
-          font-size: calc(15px * var(--app-text-scale, 1));
-          letter-spacing: .14em;
-        }
-        .vns-shell .vns-strip-sub {
-          text-shadow: 0 1px 3px var(--ui-depth);
-          color: var(--ui-light);
-          white-space: nowrap;
-          overflow: hidden;
-          text-overflow: ellipsis;
-          letter-spacing: .015em;
-        }
-        .vns-shell .vns-enter {
-          font-weight: 600;
-          background: var(--vn-sheet);
-          color: var(--vn-ui-text-bright);
-          letter-spacing: .045em;
-          -webkit-backdrop-filter: none;
-          backdrop-filter: none;
-          transition: background-color 100ms ease;
-        }
-        .vns-shell .vns-enter:active {
-          background: var(--vn-bg);
+        .vns-shell .vns-enter { background: var(--vn-spot); color: var(--vn-bg); font-weight: 650; }
+        :is(.vns-shell, .vnc-shell) button:active { opacity: .7; }
+        :is(.vns-shell, .vnc-shell) button:focus-visible { outline: 2px solid var(--vn-ui-accent); outline-offset: -3px; }
+        @media (prefers-reduced-motion: no-preference) {
+          .phone-shell:not([data-ui-motion="off"]) .vns-strip { transition: width .18s ease-out; }
         }
         .vns-shell :is(.vns-empty, .vns-prompt-helper, .vns-asset-entry-desc, .vns-prompt-chevron) {
           color: var(--vn-caption);

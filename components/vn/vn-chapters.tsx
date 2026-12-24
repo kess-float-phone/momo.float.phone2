@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, Plus, BookOpen } from "lucide-react";
 import { loadCharacters } from "@/lib/character-storage";
 import {
@@ -18,15 +18,8 @@ interface VnChaptersProps {
   vnTheme?: string;
 }
 
-// Node positions: zigzag left/right
-function getNodeX(index: number): number {
-  const positions = [35, 65, 30, 70, 40, 60, 25, 75];
-  return positions[index % positions.length];
-}
-
 export function VnChapters({ characterId, onClose, onSelect, vnTheme }: VnChaptersProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
-  const [mounted, setMounted] = useState(false);
   const [, forceUpdate] = useState(0);
   const [summarizing, setSummarizing] = useState<number | null>(null);
 
@@ -43,7 +36,6 @@ export function VnChapters({ characterId, onClose, onSelect, vnTheme }: VnChapte
   useEffect(() => {
     const el = scrollRef.current;
     if (el) el.scrollTop = el.scrollHeight;
-    setTimeout(() => setMounted(true), 100);
   }, []);
 
   const lastChapter = chapters.length > 0 ? chapters[chapters.length - 1] : null;
@@ -73,24 +65,7 @@ export function VnChapters({ characterId, onClose, onSelect, vnTheme }: VnChapte
     }
   }, [session.id, characterId]);
 
-  const nodeSpacing = 120;
-  const totalHeight = (chapters.length + 1) * nodeSpacing + 200;
-
-  const buildPath = () => {
-    const starOffset = 22;
-    const points = chapters.map((_, i) => ({
-      x: getNodeX(i),
-      y: 80 + i * nodeSpacing - starOffset,
-    }));
-    if (points.length < 2) return "";
-    let d = `M ${points[0].x} ${points[0].y}`;
-    for (let i = 1; i < points.length; i++) {
-      d += ` L ${points[i].x} ${points[i].y}`;
-    }
-    const lastY = points[points.length - 1].y + nodeSpacing;
-    d += ` L 50 ${lastY}`;
-    return d;
-  };
+  const archivedCount = chapters.filter(ch => ch.archived).length;
 
   return (
     <div className="vnc-shell" data-vn-theme={vnTheme || "default"}>
@@ -185,48 +160,34 @@ export function VnChapters({ characterId, onClose, onSelect, vnTheme }: VnChapte
         .vnc-scroll::-webkit-scrollbar { display: none; }
 
         /* ── Canvas ── */
-        .vnc-canvas {
-          position: relative;
-          width: 100%;
-        }
-
-        /* ── SVG lines ── */
-        .vnc-svg {
-          position: absolute;
-          top: 0; left: 0;
-          width: 100%; height: 100%;
-          pointer-events: none;
-          z-index: 1;
-        }
-        .vnc-path {
-          fill: none;
-          stroke: var(--vn-ui-accent-dim);
-          stroke-width: 1;
-          stroke-linecap: round;
-          stroke-linejoin: round;
-        }
-        .vnc-path-glow {
-          fill: none;
-          stroke: var(--vn-ui-border);
-          stroke-width: 4;
-          stroke-linecap: round;
-          stroke-linejoin: round;
-          filter: blur(3px);
-        }
-
-        /* ── Star Node ── */
+        .vnc-canvas { padding: 16px; display: grid; justify-items: center; }
         .vnc-node {
-          position: absolute;
-          transform: translate(-50%, -50%);
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          gap: 8px;
-          cursor: pointer;
-          z-index: 2;
-          transition: all 0.3s;
+          display: flex; align-items: center; width: 90%;
+          border-radius: var(--ui-radius-card);
+          background: var(--vn-sheet); box-shadow: var(--vn-sheet-shadow);
         }
-        .vnc-node:active { transform: translate(-50%, -50%) scale(0.93); }
+        .vnc-node:nth-of-type(odd) { justify-self: start; }
+        .vnc-node:nth-of-type(even) { justify-self: end; }
+        .vnc-node[aria-current] { border: 1px solid var(--vn-ui-accent); }
+        .vnc-open {
+          display: flex; flex: 1; min-width: 0; align-items: center;
+          gap: 16px; padding: 16px; cursor: pointer;
+        }
+        .vnc-svg { width: 36%; height: 36px; fill: none; }
+        .vnc-path { stroke-width: 1.5; stroke-dasharray: 4 4; }
+        .vnc-path-glow { stroke-width: 5; }
+        .vnc-progress {
+          display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+          gap: 8px; color: var(--vn-caption); padding: 20px 18px 0;
+          font-size: calc(12px * var(--app-text-scale, 1)); font-variant-numeric: tabular-nums;
+        }
+        .vnc-progress b { font-size: calc(21px * var(--app-text-scale, 1)); color: var(--vn-ui-text-bright); }
+        .vnc-progress progress { flex: 1 0 100%; height: 6px; accent-color: var(--vn-ui-accent); }
+        .vnc-label { display: grid; gap: 4px; text-align: left; overflow-wrap: anywhere; }
+        .vnc-label small { color: var(--vn-spot); font-size: calc(12px * var(--app-text-scale, 1)); }
+        .vnc-star { flex: none; }
+        .vnc-header-center { min-width: 0; }
+        .vnc-char-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
         /* ── Star graphic ── */
         .vnc-star {
@@ -285,9 +246,8 @@ export function VnChapters({ characterId, onClose, onSelect, vnTheme }: VnChapte
         .vnc-node[data-archived="true"] .vnc-star-flare { opacity: 0.3; }
 
         /* ── Labels ── */
-        .vnc-label { text-align: center; white-space: nowrap; }
         .vnc-chapter-title {
-          font-size: calc(13px*var(--app-text-scale,1)); font-weight: 500;
+          font-size: calc(16px*var(--app-text-scale,1)); font-weight: 500;
           color: var(--vn-ui-text-bright); letter-spacing: 0.1em;
         }
         .vnc-chapter-sub {
@@ -299,10 +259,10 @@ export function VnChapters({ characterId, onClose, onSelect, vnTheme }: VnChapte
         .vnc-actions {
           display: flex;
           gap: 6px;
-          margin-top: 4px;
+          margin-right: 8px;
         }
         .vnc-action-btn {
-          width: 28px; height: 28px; border-radius: 50%;
+          width: 44px; height: 44px; border-radius: 50%;
           border: 1px solid var(--vn-ui-border);
           background: var(--vn-ui-input);
           color: var(--vn-ui-text-dim);
@@ -326,14 +286,13 @@ export function VnChapters({ characterId, onClose, onSelect, vnTheme }: VnChapte
 
         /* ── New chapter ── */
         .vnc-new {
-          position: absolute;
-          transform: translate(-50%, -50%);
+          min-height: 44px;
           display: flex; flex-direction: column; align-items: center; gap: 8px;
           padding: 12px; cursor: pointer; border: none; background: transparent;
           color: var(--vn-ui-text-dim); font-family: inherit; z-index: 2;
           transition: all 0.3s;
         }
-        .vnc-new:active { color: var(--vn-ui-text); transform: translate(-50%, -50%) scale(0.95); }
+        .vnc-new:active { color: var(--vn-ui-text); opacity: .7; }
         .vnc-new-dot {
           width: 28px; height: 28px; border-radius: 50%;
           border: 1px dashed var(--vn-ui-border);
@@ -348,11 +307,14 @@ export function VnChapters({ characterId, onClose, onSelect, vnTheme }: VnChapte
           letter-spacing: 0.05em;
           margin-top: 2px;
         }
+        @media (prefers-reduced-motion: reduce) {
+          .vnc-shell::before, .vnc-star-flare, .vnc-action-btn[data-loading="true"] { animation: none; }
+        }
       `}</style>
 
       {/* ── Top Bar ── */}
       <div className="vnc-topbar">
-        <button className="vnc-btn" onClick={onClose}>
+        <button className="vnc-btn" aria-label="返回選角" onClick={onClose}>
           <ArrowLeft size={20} />
         </button>
         <div className="vnc-header-center">
@@ -364,40 +326,31 @@ export function VnChapters({ characterId, onClose, onSelect, vnTheme }: VnChapte
 
       {/* ── Scrollable Star Map ── */}
       <div className="vnc-scroll" ref={scrollRef}>
-        <div className="vnc-canvas" style={{ height: totalHeight }}>
-
-          {/* SVG connecting lines */}
-          {chapters.length >= 2 && (
-            <svg className="vnc-svg" viewBox={`0 0 100 ${totalHeight}`} preserveAspectRatio="none">
-              <path className="vnc-path-glow" d={buildPath()} vectorEffect="non-scaling-stroke" />
-              <path className="vnc-path" d={buildPath()} vectorEffect="non-scaling-stroke" />
-            </svg>
-          )}
-
-          {/* Chapter nodes */}
-          {chapters.map((ch, i) => {
-            const x = getNodeX(i);
-            const y = 80 + i * nodeSpacing;
-            return (
-              <div
-                key={ch.id}
-                className="vnc-node"
-                data-archived={ch.archived ? "true" : undefined}
-                style={{ left: `${x}%`, top: y, opacity: mounted ? 1 : 0, transition: `all 0.5s ease ${i * 0.15}s` }}
-                onClick={() => onSelect(i)}
-              >
-                <div className="vnc-star">
-                  <div className="vnc-star-flare" />
-                  <div className="vnc-star-ring" />
-                  <div className="vnc-star-ray vnc-star-ray-h" />
-                  <div className="vnc-star-ray vnc-star-ray-v" />
-                  <div className="vnc-star-core" />
-                </div>
-                <div className="vnc-label">
-                  <div className="vnc-chapter-title">{ch.title}</div>
-                  {ch.subtitle && <div className="vnc-chapter-sub">{ch.subtitle}</div>}
-                  {ch.summaryContent && <div className="vnc-summary-badge">已生成記憶</div>}
-                </div>
+        <div className="vnc-progress">
+          <b>章節星圖</b>
+          <span>已歸檔 {archivedCount} / {chapters.length} 章</span>
+          {chapters.length > 0 && <progress aria-label="歸檔進度" max={chapters.length} value={archivedCount} />}
+        </div>
+        <div className="vnc-canvas">
+          {chapters.map((ch, i) => (
+            <Fragment key={ch.id}>
+              <div className="vnc-node" data-archived={ch.archived || undefined}
+                aria-current={!ch.archived && i === session.activeChapterIndex ? "step" : undefined}>
+                <button type="button" className="vnc-open" onClick={() => onSelect(i)}>
+                  <span className="vnc-star">
+                    <span className="vnc-star-flare" />
+                    <span className="vnc-star-ring" />
+                    <span className="vnc-star-ray vnc-star-ray-h" />
+                    <span className="vnc-star-ray vnc-star-ray-v" />
+                    <span className="vnc-star-core" />
+                  </span>
+                  <span className="vnc-label">
+                    <small>第 {i + 1} 章 · {ch.archived ? "已歸檔" : "進行中"}</small>
+                    <span className="vnc-chapter-title">{ch.title}</span>
+                    {ch.subtitle && <span className="vnc-chapter-sub">{ch.subtitle}</span>}
+                    {ch.summaryContent && <span className="vnc-summary-badge">已生成記憶</span>}
+                  </span>
+                </button>
                 {/* Summarize button for archived chapters without summary */}
                 {ch.archived && !ch.summaryContent && (
                   <div className="vnc-actions" onClick={(e) => e.stopPropagation()}>
@@ -412,18 +365,15 @@ export function VnChapters({ characterId, onClose, onSelect, vnTheme }: VnChapte
                   </div>
                 )}
               </div>
-            );
-          })}
-
-          {/* New chapter button */}
+              <svg className="vnc-svg" viewBox="0 0 100 36" preserveAspectRatio="none" aria-hidden="true">
+                <path className="vnc-path-glow" d="M50 0v36" />
+                <path className="vnc-path" d="M50 0v36" />
+              </svg>
+            </Fragment>
+          ))}
           <button
             className="vnc-new"
-            style={{
-              left: "50%",
-              top: 80 + chapters.length * nodeSpacing,
-              opacity: canCreateNewChapter ? undefined : 0.25,
-              pointerEvents: canCreateNewChapter ? undefined : "none",
-            }}
+            disabled={!canCreateNewChapter}
             onClick={handleNewChapter}
           >
             <div className="vnc-new-dot"><Plus size={14} /></div>
