@@ -38,7 +38,7 @@ const OWNER_FEATURES: MascotFeatureKnowledgeRecord = {
         {
             id: "api-bindings",
             title: "全域與 APP 配置綁定",
-            location: "設定 → 配置綁定 → 全域APP綁定，或角色綁定 → APP",
+            location: "設定 → API 套用規則（全域預設、為角色單獨設定、各 App 的 API）",
             facts: [
                 "呼叫優先順序固定為：角色綁定 ＞ APP綁定 ＞ 全域綁定。",
                 "APP 詳情只設置文本與生圖綁定，不顯示語音綁定；語音仍走角色或全域配置。",

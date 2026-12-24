@@ -1222,6 +1222,12 @@
   text-overflow: ellipsis;
   cursor: pointer;
 }
+/* 失敗說明要看得清楚：比一般旁白深，斷行不拆開字詞 */
+.chat-error-text {
+  color: var(--c-text);
+  word-break: normal;
+  overflow-wrap: anywhere;
+}
 .chat-sys-msg[data-active] {
   overflow: visible;
 }

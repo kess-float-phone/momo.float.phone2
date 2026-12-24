@@ -7,6 +7,7 @@ import { APP_NO_INVENTED_HISTORY_RULE, buildAppWorldSetting, formatUserIdentityL
 import { loadApiConfigs, loadBindingConfig, resolveAppBinding, resolveUserIdentity } from "./settings-storage";
 import { appRealWorldSection, resolveAiSelfModelName } from "./real-world/prompt";
 import { fillCardNames } from "./user-macro";
+import { NO_API_MESSAGE } from "./provider-error-text";
 
 export const FUTURE_LETTERS_KEY = "float_future_letters_v1";
 export const FUTURE_LETTERS_UPDATED_EVENT = "future-letters-updated";
@@ -143,7 +144,7 @@ export async function writeFutureLetter(characterId: string, userNote?: string):
 
   const slot = resolveAppBinding(loadBindingConfig(), characterId, "letters");
   const apiConfig = slot.apiConfigId ? loadApiConfigs().find(c => c.id === slot.apiConfigId) : undefined;
-  if (!apiConfig) return { ok: false, error: "請先替這個角色綁定私聊 API" };
+  if (!apiConfig) return { ok: false, error: NO_API_MESSAGE };
 
   const identity = resolveUserIdentity(characterId, "letters");
   const userName = identity?.name?.trim() || "對方";

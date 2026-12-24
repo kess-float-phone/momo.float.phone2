@@ -46,6 +46,7 @@ import {
   sanitizeScheduleEmoji,
   CALENDAR_MEETUP_LABEL,
 } from "./calendar-utils";
+import { BOUND_API_GONE_MESSAGE, NO_API_MESSAGE, explainProviderError, rawErrorMessage } from "./provider-error-text";
 
 type CalendarAssemblerResolved = {
   apiConfig: ApiConfig;
@@ -378,13 +379,13 @@ async function resolveCalendarAssemblerInput(
   const activeSlot = resolveBinding(bindings, ownerType === "character" ? ownerId : undefined, "calendar");
 
   if (!activeSlot.apiConfigId) {
-    throw new Error("未綁定日曆 API，請先在配置綁定中為日曆設定 API。");
+    throw new Error(NO_API_MESSAGE);
   }
 
   const apiConfigs = loadApiConfigs();
   const apiConfig = apiConfigs.find(entry => entry.id === activeSlot.apiConfigId);
   if (!apiConfig) {
-    throw new Error("日曆 API 配置不存在。");
+    throw new Error(BOUND_API_GONE_MESSAGE);
   }
 
   const presets = loadPresets();
@@ -508,7 +509,7 @@ export async function requestScheduleText(resolved: Pick<CalendarAssemblerResolv
     } catch (error) {
       if (received.trim()) return { text: received, cut: true };
       // 只有「這個服務不收串流」才改用一般請求；其他錯誤照樣回報，不多花一次
-      if (!/API Stream Error (400|404|405|415|422)|沒有 body|沒有解析到文本增量/.test(error instanceof Error ? error.message : "")) throw error;
+      if (!/API Stream Error (400|404|405|415|422)|沒有 body|沒有解析到文本增量/.test(rawErrorMessage(error))) throw error;
     }
   }
   let finish: string | undefined;
@@ -650,7 +651,7 @@ async function generateScheduleDates(
     return { items, incomplete, calls };
   } catch (error) {
     const err = error as ChatEngineError | Error;
-    return { items: [], incomplete: [...dates], calls, error: err?.message || "生成日曆失敗" };
+    return { items: [], incomplete: [...dates], calls, error: explainProviderError(err) ?? (err?.message || "生成日曆失敗") };
   }
 }
 

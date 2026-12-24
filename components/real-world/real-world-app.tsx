@@ -375,7 +375,7 @@ export function RealWorldApp({ onClose }: { onClose: () => void }) {
 
         <div className="rw-card">
           <h3 className="rw-title">角色</h3>
-          {chars.length === 0 && <p className="rw-hint">還沒有角色</p>}
+          {chars.length === 0 && <p className="rw-hint">還沒有角色，先到「角色」建一個</p>}
           {chars.map(c => {
             const cfg = settings.characters[c.id];
             const view = WORLD_VIEWS.find(v => v.id === (cfg?.worldView ?? "default"));

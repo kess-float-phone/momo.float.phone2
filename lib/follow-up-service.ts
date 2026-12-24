@@ -63,6 +63,7 @@ import {
     saveMenstrualPeriodCareTrigger,
     type MenstrualPeriodCareEvent,
 } from "./menstrual-storage";
+import { explainRequestFailure } from "./usage-log";
 
 // ── Constants ──────────────────────────────────────────────
 const MAX_FOLLOW_UPS = 10;
@@ -262,7 +263,7 @@ export async function requestBackgroundChatReply(sessionId: string): Promise<{ o
         pushChatMessage({
             sessionId,
             role: "system",
-            content: `⚠️ 後臺回覆失敗: ${error?.message || String(error)}`,
+            content: `⚠️ 後臺回覆失敗：${explainRequestFailure(error)}`,
         });
         window.dispatchEvent(new CustomEvent("followup-fired", { detail: { sessionId } }));
         return { ok: false };
@@ -558,7 +559,7 @@ async function fireFollowUp(sched: { sessionId: string; count: number; delaySec?
         pushChatMessage({
             sessionId: sched.sessionId,
             role: "system",
-            content: `⚠️ 追發失敗: ${error?.message || String(error)}`,
+            content: `⚠️ 追發失敗：${explainRequestFailure(error)}`,
         });
         window.dispatchEvent(new CustomEvent("followup-fired", { detail: { sessionId: sched.sessionId } }));
     } finally {
@@ -706,7 +707,7 @@ async function fireIdleReconnect(rule: IdleReconnectRule, lastUserAt: number) {
             pushChatMessage({
                 sessionId: rule.sessionId,
                 role: "system",
-                content: `⚠️ 主動聯絡失敗：${error instanceof Error ? error.message : String(error)}（稍後會自動重試，不再重複提示）`,
+                content: `⚠️ 主動聯絡失敗：${explainRequestFailure(error)}（稍後會自動重試，不再重複提示）`,
             });
         }
         window.dispatchEvent(new CustomEvent("followup-fired", { detail: { sessionId: rule.sessionId } }));
@@ -772,7 +773,7 @@ async function fireTimedWake(sched: TimedWakeSchedule) {
         pushChatMessage({
             sessionId: sched.sessionId,
             role: "system",
-            content: `⚠️ ${failureLabel}失敗: ${error?.message || String(error)}`,
+            content: `⚠️ ${failureLabel}失敗：${explainRequestFailure(error)}`,
         });
         window.dispatchEvent(new CustomEvent("followup-fired", { detail: { sessionId: sched.sessionId } }));
     } finally {
@@ -845,7 +846,7 @@ async function fireMenstrualPeriodCare(input: {
             pushChatMessage({
                 sessionId: input.sessionId,
                 role: "system",
-                content: `⚠️ 經期關心失敗：${error?.message || String(error)}（稍後會自動重試，不再重複提示）`,
+                content: `⚠️ 經期關心失敗：${explainRequestFailure(error)}（稍後會自動重試，不再重複提示）`,
             });
         }
         window.dispatchEvent(new CustomEvent("followup-fired", { detail: { sessionId: input.sessionId } }));

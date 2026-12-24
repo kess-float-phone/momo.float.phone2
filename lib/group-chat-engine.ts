@@ -101,6 +101,7 @@ import { buildAiSelfGroupBlock, buildRealWorldGroupBlock, isAiSelfCharacter } fr
 import { buildRelationshipGroupBlock } from "./real-world/relationship";
 import { buildMemberPrivateSection } from "./group-private-gap";
 import { getPromptTimestampOptionsForTimeContext, resolvePromptTimeAware } from "./prompt-time";
+import { BOUND_API_GONE_MESSAGE, NO_API_MESSAGE } from "./provider-error-text";
 
 function stripGroupFinancialActionsForMetadataRepair(text: string): string {
     return stripStateAndInnerForPrompt(text)
@@ -366,9 +367,9 @@ async function buildGroupChatPromptMessages(
 
     const apiConfigs = loadApiConfigs();
     const boundConfigId = options?.apiConfigId || activeSlot.apiConfigId;
-    if (!boundConfigId) throw new ChatEngineError("群聊還沒綁定 API，請到設定 → 綁定管理 → 群聊。");
+    if (!boundConfigId) throw new ChatEngineError(NO_API_MESSAGE);
     const config = apiConfigs.find(c => c.id === boundConfigId);
-    if (!config) throw new ChatEngineError("群聊綁定的 API 已被刪除，請到設定 → 綁定管理 → 群聊重新選擇。");
+    if (!config) throw new ChatEngineError(BOUND_API_GONE_MESSAGE);
 
     const presets = loadPresets();
     let preset = activeSlot.presetId ? presets.find(p => p.id === activeSlot.presetId) || null : null;

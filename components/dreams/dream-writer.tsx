@@ -18,6 +18,7 @@ import {
 } from "@/lib/dream-story";
 
 import { measureDreamReadPosition, resolveDreamReadPosition, saveDreamReadPosition } from "@/lib/dream-read-position";
+import { ErrorText } from "@/components/ui/error-text";
 
 type Props = {
     characterId: string;
@@ -288,7 +289,7 @@ export function DreamWriter({ characterId, characterName, story: initial, onClos
                     </div>
                 )}
                 {busy && <div className="dream-loading" role="status"><span className="dream-loading-dot" />{waking ? "正在醒來" : "夢正在往下走"}</div>}
-                {error && <div className="dream-error" role="alert">{error}</div>}
+                {error && <div className="dream-error" role="alert"><ErrorText text={error} /></div>}
             </div>
 
             {started && !ended && (

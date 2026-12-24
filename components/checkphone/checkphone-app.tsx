@@ -1181,7 +1181,7 @@ export function CheckPhoneApp({ onClose }: CheckPhoneAppProps) {
 
           <div className="cp-roster-grid">
             {characters.length === 0 && (
-               <div className="cp-roster-empty">還沒有對象紀錄。</div>
+               <div className="cp-roster-empty">還沒有角色，先到「角色」建一個</div>
             )}
             {characters.map((character) => {
               const charManifest = manifestsCacheMap[character.id] || null;

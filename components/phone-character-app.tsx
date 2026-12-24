@@ -68,6 +68,7 @@ import { cleanupDeletedCharacter } from "@/lib/character-delete";
 import { DeleteMemoriesOption } from "@/components/character/delete-memories-option";
 import { pickDefaultCharacterId } from "@/lib/recent-character";
 import { addChatContact, createOrGetSession, loadChatContacts } from "@/lib/chat-storage";
+import { ErrorText } from "@/components/ui/error-text";
 
 type ViewType = "list" | "detail";
 
@@ -351,7 +352,6 @@ export function PhoneCharacterApp({ onClose, onNotice }: PhoneCharacterAppProps)
                 newChar.polaroidStyle = pendingPolaroidStyle;
                 setPendingPlacementChar(newChar);
                 setView({ type: "list", id: null, isEditing: false });
-                onNotice("點選畫布放置角色");
               }
             }}
             onRestoreVersion={(version) => {
@@ -416,7 +416,7 @@ export function PhoneCharacterApp({ onClose, onNotice }: PhoneCharacterAppProps)
 
         {startChatChar && view.type === "list" && (
           <div
-            className="absolute bottom-5 left-4 right-4 z-[60] flex items-center gap-3 rounded-2xl border border-[var(--c-panel-border)] bg-[var(--c-panel)] px-4 py-3"
+            className="absolute bottom-[100px] left-4 right-4 z-[101] flex items-center gap-3 rounded-2xl border border-[var(--c-panel-border)] bg-[var(--c-panel)] px-4 py-3"
             role="status"
           >
             <span className="ts-14 flex-1 truncate text-[var(--c-text-title)]">已建立「{startChatChar.name || "新角色"}」</span>
@@ -748,6 +748,40 @@ function CharListView({
     }));
   }
 
+  /** 從目前畫面左上往下找空格放新角色，不蓋住已經放好的；第一張在畫面外就把畫面移過去。 */
+  function placeInFreeSlots(added: Character[]): Map<string, Character> {
+    const rect = canvasElRef.current?.getBoundingClientRect();
+    const visibleW = rect ? rect.width / pan.zoom : 400;
+    const originX = rect ? -pan.x / pan.zoom : 0;
+    const originY = rect ? -pan.y / pan.zoom : 0;
+    const taken = worldCharacters.filter(c => c.canvasX !== undefined && c.canvasY !== undefined);
+    const slots = gridSlots(added.length + taken.length * 4, originX, originY, visibleW)
+      .filter(s => !taken.some(c => Math.abs(c.canvasX! - s.x) < 150 && Math.abs(c.canvasY! - s.y) < 260));
+    // 底部工具列會蓋住最下面約 100px
+    const first = slots[0];
+    if (rect && first && (first.y - originY + 240) * pan.zoom > rect.height - 100) {
+      setPan(p => ({ ...p, y: 16 - first.y * p.zoom }));
+    }
+    return new Map(added.map((c, idx) => [c.id, {
+      ...c,
+      canvasX: slots[idx].x,
+      canvasY: slots[idx].y,
+      canvasRot: (Math.random() * 20) - 10,
+      canvasZIndex: 100 + characters.length + idx,
+    }]));
+  }
+
+  // 新建的角色存檔後直接放上畫布：以前要再點一次畫布才會真的存下來，沒點就離開整張卡會不見
+  const autoPlacedIdRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!pendingPlacementChar || autoPlacedIdRef.current === pendingPlacementChar.id) return;
+    autoPlacedIdRef.current = pendingPlacementChar.id;
+    const placed = placeInFreeSlots([pendingPlacementChar]).get(pendingPlacementChar.id)!;
+    onUpdateChars([...characters, placed]);
+    onPlacementDone(placed);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendingPlacementChar]);
+
   /** 排整齊：把這份卷宗的角色照片照畫面寬度排成格子（保留各自的歪斜角度），再框進畫面。 */
   function tidyCharacters() {
     const rect = canvasElRef.current?.getBoundingClientRect();
@@ -1021,7 +1055,7 @@ function CharListView({
     if (file.type === "application/json" || file.name.endsWith(".json")) {
       const text = await file.text();
       const data = parseCharacterFromJson(text);
-      if (!data) throw new Error("格式不正確");
+      if (!data) throw new Error("讀不懂這個檔案，要選角色卡匯出的 .json");
       const c = createCharacter(data);
       c.polaroidStyle = styleIdx;
       return { char: c, books: readCardWorldBooks(text) };
@@ -1029,7 +1063,7 @@ function CharListView({
     if (file.type === "image/png" || file.name.endsWith(".png")) {
       const buffer = await file.arrayBuffer();
       const data = parseCharacterFromPng(buffer);
-      if (!data) throw new Error("PNG 內沒有角色資料");
+      if (!data) throw new Error("這張圖裡沒有角色資料，要用匯出的原始 PNG；截圖或轉存過的會不見");
       let avatar = "";
       try {
         avatar = await fileToDataUrl(file);
@@ -1107,7 +1141,7 @@ function CharListView({
         } catch (e) {
           const blocked = e instanceof Error && e.message === CHAR_BLOCKED_FIELDS;
           const reason = blocked
-            ? "不支援含開場白、場景或示例對話的角色卡"
+            ? "這張卡帶有開場白、場景或示例對話，這裡不收；可以按 CREATE 自己建"
             : e instanceof Error && e.message ? e.message : "無法讀取檔案";
           rows.push({ file: file.name, outcome: "fail", reason });
         }
@@ -1115,21 +1149,7 @@ function CharListView({
       if (added.length > 0 || changed) {
         // 新角色在目前畫面中心附近排成格狀，不需逐張點選放置
         // 照畫面寬度排成格子、從目前畫面左上開始往下排，不互相蓋住也不跑出左右邊（以前固定 4 欄、間距 220，手機上一半在螢幕外）
-        const rect = canvasElRef.current?.getBoundingClientRect();
-        const visibleW = rect ? rect.width / pan.zoom : 400;
-        const originX = rect ? -pan.x / pan.zoom : 0;
-        const originY = rect ? -pan.y / pan.zoom : 0;
-        const slots = gridSlots(added.length, originX, originY, visibleW);
-        const placed = new Map<string, Character>();
-        added.forEach((c, idx) => {
-          placed.set(c.id, {
-            ...c,
-            canvasX: slots[idx].x,
-            canvasY: slots[idx].y,
-            canvasRot: (Math.random() * 20) - 10,
-            canvasZIndex: 100 + characters.length + idx,
-          });
-        });
+        const placed = placeInFreeSlots(added);
         onUpdateChars(list.map(c => placed.get(c.id) ?? c));
         if (currentWorldId !== DEFAULT_CHARACTER_WORLD_ID) {
           added.forEach(c => moveCharacterToWorld(c.id, currentWorldId));
@@ -1548,7 +1568,7 @@ function CharListView({
         {placementActive && (
           <div className="char-placement-hint" style={{ zIndex: 999999 }}>
             <span className="char-placement-hint-finger" aria-hidden="true">👆</span>
-            <span>點選畫布放置 · ESC 取消</span>
+            <span>點一下要放的位置</span>
           </div>
         )}
 
@@ -2293,6 +2313,10 @@ function CharArchiveView({
   }
 
   function handleSave() {
+    if (!name.trim()) {
+      onNotice("先幫角色取個名字");
+      return;
+    }
     if (isExisting) {
       setShowSaveVersionConfirm(true);
     } else {
@@ -2536,7 +2560,7 @@ function CharArchiveView({
               </div>
               <div className="char-archive-cell" style={{ flex: 1.1 }}>
                 <span className="char-archive-label">更新</span>
-                <span className="char-archive-val">{char.updatedAt ? char.updatedAt.slice(0, 10).replace(/-/g, "/") : "N/A"}</span>
+                <span className="char-archive-val">{char.updatedAt ? new Date(char.updatedAt).toLocaleDateString("zh-TW", { year: "numeric", month: "2-digit", day: "2-digit" }) : "N/A"}</span>
               </div>
             </div>
 
@@ -2740,7 +2764,7 @@ function CharArchiveView({
                 會注入給同世界與 TA 有關係的角色，幫助對方提到 TA 時不 OOC。
                 {!isEditing && isBriefPersonaStale(char) ? " ⚠ 設定已更新，建議重新生成簡介。" : ""}
               </p>
-              {briefError && <p className="ts-10 mt-1" style={{ color: "#b4233b" }}>{briefError}</p>}
+              {briefError && <p className="ts-10 mt-1" style={{ color: "var(--c-danger)" }}><ErrorText text={briefError} /></p>}
               {isEditing ? (
                 <AutoResizingTextarea
                   value={briefPersona}

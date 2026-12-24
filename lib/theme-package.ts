@@ -382,7 +382,7 @@ function packageFileName(themeProfile: ThemeProfile): string {
 
 async function loadZip(file: File) {
   const JSZip = (await import("jszip")).default;
-  const zip = await JSZip.loadAsync(await file.arrayBuffer());
+  const zip = await JSZip.loadAsync(await file.arrayBuffer()).catch(() => { throw new Error("這不是主題包，要選匯出的主題 .zip"); });
   const manifestFile = zip.file("manifest.json");
   if (!manifestFile) {
     throw new Error("主題包缺少 manifest.json");

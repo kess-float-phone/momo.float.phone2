@@ -53,7 +53,7 @@ export function DreamsApp({ onClose }: { onClose: () => void }) {
     return (
         <PageShell title="夢境劇場" onBack={onClose} className="dreams-app">
             {chars.length === 0 ? (
-                <p className="dreams-empty">還沒有角色</p>
+                <p className="dreams-empty">還沒有角色，先到「角色」建一個</p>
             ) : (
                 <>
                     <div className="dreams-chars" role="tablist" aria-label="誰的夢" ref={rowRef}>

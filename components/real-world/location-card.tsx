@@ -165,7 +165,7 @@ export function LocationCard({ settings, chars, update, flush }: {
             </div>
             {onlySome && (
               <div className="rw-location-chars">
-                {chars.length === 0 && <p className="rw-hint">還沒有角色</p>}
+                {chars.length === 0 && <p className="rw-hint">還沒有角色，先到「角色」建一個</p>}
                 {chars.map(c => (
                   <label key={c.id} className="rw-row rw-location-char">
                     <span>{c.name}</span>

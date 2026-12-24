@@ -1559,3 +1559,22 @@
     margin-top: 0;
   }
 }
+
+/* 錯誤說明後面的「去設定」（components/ui/error-text.tsx） */
+.phone-shell-notice { overflow-wrap: anywhere; }
+.phone-shell-notice:has(.error-settings-link) { pointer-events: auto; }
+.error-settings-link {
+  position: relative;
+  margin-left: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.error-settings-link::after { content: ""; position: absolute; inset: -14px -10px; }

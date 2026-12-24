@@ -30,6 +30,7 @@ import { generateMap, type GeoJSONData } from "@/lib/map-engine";
 import { loadApiConfigs, loadBindingConfig, resolveBinding } from "@/lib/settings-storage";
 import type { MapWorld, GameSave } from "@/lib/map-types";
 import { Toggle } from "@/components/ui/form";
+import { NO_API_MESSAGE } from "@/lib/provider-error-text";
 
 type Props = {
   onClose: () => void;
@@ -176,7 +177,7 @@ export default function MapLobby({ onClose, onStartGame }: Props) {
     const firstChar = characters[0];
     const slot = firstChar ? resolveBinding(bindings, firstChar.id, "chat") : null;
     const apiConfig = (slot?.apiConfigId ? apiConfigs.find(c => c.id === slot.apiConfigId) : null) || apiConfigs.find(c => c.apiKey) || apiConfigs[0];
-    if (!apiConfig?.apiKey) { setError("未找到有效的API配置，請先在設定中配置API"); return; }
+    if (!apiConfig?.apiKey) { setError(NO_API_MESSAGE); return; }
 
     // 1. Create placeholder world immediately
     const now = new Date().toISOString();

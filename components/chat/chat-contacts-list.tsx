@@ -263,7 +263,7 @@ export function ChatContactsList({ onCloseApp, onSelectSession, onSelectMascot, 
                 {/* Contacts list grouped by pinyin initial */}
                 {contacts.length === 0 ? (
                     <div className="ui-empty">
-                        <span className="menu-desc">暫無聯絡人，去訊息頁右上角新增吧</span>
+                        <span className="menu-desc">還沒有聯絡人，按右上角新增好友</span>
                     </div>
                 ) : (
                     <div className="flex flex-col gap-1">
@@ -431,14 +431,14 @@ export function ChatContactsList({ onCloseApp, onSelectSession, onSelectMascot, 
                 <div style={{ position: 'absolute', inset: 0, zIndex: 9999, background: '#ffffff' }}>
                 <div style={{ position: 'absolute', inset: 0, background: 'var(--c-page-body-bg)' }}>
                 <PageShell title="新增朋友" onBack={() => { setIsAddFriendOpen(false); if (addFromCardRef.current) { addFromCardRef.current = false; onPendingAddContactBack?.(); } }}>
-                    {!addResult && addResult !== null && (
+                    {!addResult && (
                         <div className="page-menu">
                             <div className="menu-group">
                                 <div className="menu-item">
                                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--c-icon)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
                                     <input
                                         autoFocus
-                                        placeholder="微訊號/手機號"
+                                        placeholder="名字或號碼"
                                         value={addQuery}
                                         onChange={(e) => { setAddQuery(e.target.value); setAddResult(undefined); }}
                                         className="ui-input ui-input-inline"
@@ -453,7 +453,7 @@ export function ChatContactsList({ onCloseApp, onSelectSession, onSelectMascot, 
                                     <button
                                         className="menu-item"
                                         onClick={() => {
-                                            const found = chars.find(c => c.wechatID === addQuery.trim() || c.id === addQuery.trim());
+                                            const found = chars.find(c => [c.wechatID, c.id].includes(addQuery.trim())) ?? chars.find(c => c.name.trim().toLowerCase() === addQuery.trim().toLowerCase());
                                             setAddResult(found || null);
                                         }}
                                     >
@@ -496,7 +496,7 @@ export function ChatContactsList({ onCloseApp, onSelectSession, onSelectMascot, 
                         </div>
                     )}
                     {addResult === null && (
-                        <div className="ui-empty"><span className="menu-desc">該使用者不存在</span></div>
+                        <div className="ui-empty"><span className="menu-desc">找不到這個人，換個名字或號碼</span></div>
                     )}
                     {addResult && !isSendingAdd && (
                         <div className="page-menu">

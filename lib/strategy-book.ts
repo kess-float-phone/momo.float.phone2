@@ -15,6 +15,7 @@ import { loadApiConfigs, loadBindingConfig, resolveAppBinding, resolveUserIdenti
 import type { ApiConfig } from "./settings-types";
 import { userPronouns } from "./chat-offline-bridge";
 import { fillCardNames } from "./user-macro";
+import { NO_API_MESSAGE } from "./provider-error-text";
 
 export const STRATEGY_KEY = "float_strategy_games_v1";
 export const STRATEGY_UPDATED_EVENT = "float-strategy-updated";
@@ -186,7 +187,7 @@ async function buildBrief(characterId: string, query: string): Promise<Brief> {
     if (!character) throw new Error("找不到這個角色");
     const slot = resolveAppBinding(loadBindingConfig(), character.id, "strategy");
     const apiConfig = slot.apiConfigId ? loadApiConfigs().find(c => c.id === slot.apiConfigId) : undefined;
-    if (!apiConfig) throw new Error("請先替這個角色綁定聊天 API");
+    if (!apiConfig) throw new Error(NO_API_MESSAGE);
     const identity = resolveUserIdentity(character.id, "chat");
     // 沒設定使用者名字時叫「對方」：用「你」會和角色自稱的「你」混在一起（例如「你想攻略你」）
     const userName = identity?.name?.trim() || "對方";

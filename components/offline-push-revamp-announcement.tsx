@@ -3,7 +3,9 @@
 import { useEffect, useState } from "react";
 import { BellRing } from "lucide-react";
 
+import { loadCharacters } from "@/lib/character-storage";
 import { kvGet, kvSet } from "@/lib/kv-db";
+import { loadApiConfigs } from "@/lib/settings-storage";
 
 const NOTICE_KEY = "offline_push_revamp_notice_2026_08_v1";
 
@@ -12,6 +14,11 @@ export function OfflinePushRevampAnnouncement() {
 
   useEffect(() => {
     if (kvGet(NOTICE_KEY) === "acknowledged") return;
+    // 全新的手機沒用過舊的離線推送，不用看這則
+    if (loadCharacters().length === 0 && loadApiConfigs().length === 0) {
+      kvSet(NOTICE_KEY, "acknowledged");
+      return;
+    }
     const timer = window.setTimeout(() => setOpen(true), 420);
     return () => window.clearTimeout(timer);
   }, []);

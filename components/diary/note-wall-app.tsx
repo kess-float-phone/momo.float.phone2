@@ -1718,7 +1718,7 @@ function TimerSettingsPanel({ characters, settings, generatingCharacterIds, repl
           </div>
           {openAction ? (
             <div className="nw-character-picker">
-              {characters.length === 0 ? <p className="nw-empty">還沒有角色。</p> : null}
+              {characters.length === 0 ? <p className="nw-empty">還沒有角色，先到「角色」建一個</p> : null}
               {characters.map(character => {
                 const isGenerating = generatingCharacterIds.includes(character.id);
                 const isReplying = replyingCharacterIds.includes(character.id);

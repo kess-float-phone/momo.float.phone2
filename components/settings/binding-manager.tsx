@@ -1058,7 +1058,7 @@ export function BindingManager() {
                                 </span>
                                 <span className="binding-card-copy">
                                     <span className="binding-choice-label">各 App 的 API</span>
-                                    <span className="binding-choice-desc">分別指定各 App 的文字與生圖 API</span>
+                                    <span className="binding-choice-desc">分別指定文字與生圖 API</span>
                                 </span>
                                 <span className="binding-choice-row">
                                     <span className="binding-choice-value">

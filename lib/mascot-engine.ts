@@ -25,10 +25,11 @@ import {
     type LlmToolCall,
 } from "./llm-provider-adapter";
 import { sendLLMToolStreamRequest, type LLMToolRequestResult } from "./chat-engine";
+import { NO_API_MESSAGE } from "./provider-error-text";
 
 function requireMascotApiConfig() {
     const apiConfig = resolveAuxiliaryApiConfig("mascotApiConfigId");
-    if (!apiConfig) throw new Error("請先在設定 → 綁定配置 → 全域配置中設定 API，或在輔助 API 中設定小卷助手 API");
+    if (!apiConfig) throw new Error(NO_API_MESSAGE);
     return apiConfig;
 }
 

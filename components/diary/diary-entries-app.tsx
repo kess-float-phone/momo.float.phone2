@@ -25,6 +25,7 @@ import {
 } from "@/lib/diary-entry-storage";
 import type { DiaryEntry, DiaryEntryBlock, DiaryEntryTimerSettings, DiaryEntryTrigger } from "@/lib/diary-entry-types";
 import { getThemeAssetDataUrl, saveThemeAssetFromBlob } from "@/lib/theme-storage";
+import { explainRequestFailure } from "@/lib/usage-log";
 
 const DIARY_USER_FONT_FAMILY = "AIPhoneDiaryEntryUserFont";
 const DIARY_USER_FONT_STYLE_ID = "ai-phone-diary-entry-user-font-face";
@@ -285,16 +286,18 @@ export function DiaryEntriesApp({ onBack, onNotice }: DiaryEntriesAppProps) {
             character,
             draft: await generateDiaryEntryForCharacter(character.id, baseEntries, trigger),
           };
-        } catch {
-          return { status: "rejected" as const, character };
+        } catch (error) {
+          return { status: "rejected" as const, character, reason: explainRequestFailure(error) };
         }
       }));
 
       const createdEntries: DiaryEntry[] = [];
       const failedNames: string[] = [];
+      let failReason = "";
       for (const result of results) {
         if (result.status === "rejected") {
           failedNames.push(result.character.name);
+          failReason ||= result.reason;
           continue;
         }
         try {
@@ -320,7 +323,7 @@ export function DiaryEntriesApp({ onBack, onNotice }: DiaryEntriesAppProps) {
       } else if (createdEntries.length > 0) {
         notify(`已生成 ${createdEntries.length} 篇日記${failedNames.length ? `，${failedNames.length} 個失敗` : ""}。`);
       } else {
-        notify(failedNames.length ? `日記生成失敗：${failedNames.join("、")}` : "日記生成失敗。");
+        notify(failedNames.length ? `${failedNames.join("、")}的日記沒寫成：${failReason || "再試一次"}` : "日記生成失敗。");
       }
     } finally {
       setGeneratingCharacterIds(prev => prev.filter(id => !targetIds.includes(id)));
@@ -1085,7 +1088,7 @@ function CharacterAvatarGrid({ characters, selectedIds, busyIds, disabled, onTog
   disabled: boolean;
   onToggle: (characterId: string) => void;
 }) {
-  if (characters.length === 0) return <p className="diary-entry-empty-line">還沒有角色。</p>;
+  if (characters.length === 0) return <p className="diary-entry-empty-line">還沒有角色，先到「角色」建一個</p>;
 
   return (
     <div className="diary-entry-character-grid">

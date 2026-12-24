@@ -177,7 +177,7 @@ export function LedgerApp({ onClose }: { onClose: () => void }) {
         <div className="ledger-card">
           <h3 className="ledger-title">月底回顧</h3>
           {chars.length === 0 ? (
-            <p className="ledger-hint">還沒有角色</p>
+            <p className="ledger-hint">還沒有角色，先到「角色」建一個</p>
           ) : (
             <select className="ledger-input" value={charId} onChange={e => { setCharId(e.target.value); setRecap(null); }}>
               {chars.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}

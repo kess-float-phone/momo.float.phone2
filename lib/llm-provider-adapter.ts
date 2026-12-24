@@ -11,6 +11,7 @@ import {
 } from "./api-helpers";
 import { resolveEnabledGenerationParameters } from "./generation-parameters";
 import { applyAnthropicSampling } from "./anthropic-sampling";
+import { MISSING_API_KEY_MESSAGE, MISSING_API_URL_MESSAGE } from "./provider-error-text";
 
 export type LlmProviderKind = "openai-compatible" | "anthropic" | "gemini";
 export type NativeToolProtocol = "openai-compatible" | "anthropic" | "gemini";
@@ -249,8 +250,8 @@ export function buildProviderRequest(
     options: ProviderRequestOptions = {},
 ): LlmRequestPayload {
     const baseUrl = determineBaseUrl(config);
-    if (!baseUrl) throw new Error(`API 地址無效：provider=${config.provider}`);
-    if (!config.apiKey) throw new Error(`API Key 為空：provider=${config.provider}`);
+    if (!baseUrl) throw new Error(MISSING_API_URL_MESSAGE);
+    if (!config.apiKey) throw new Error(MISSING_API_KEY_MESSAGE);
 
     const nativeToolProtocol = options.tools && options.tools.length > 0 ? nativeToolProtocolForConfig(config) : null;
     const providerKind = providerKindForConfig(config, { nativeToolProtocol });

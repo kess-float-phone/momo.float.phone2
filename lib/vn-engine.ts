@@ -28,6 +28,7 @@ import { getVnSceneNames, getVnSpriteNames } from "./vn-asset-storage";
 import type { ChatMessage } from "./chat-storage";
 import type { VnFrame, VnOptions } from "./vn-types";
 import { simpleLLMCall } from "./api-helpers";
+import { BOUND_API_GONE_MESSAGE, NO_API_MESSAGE } from "./provider-error-text";
 
 export type VnGenerationResult = {
   rawText: string;
@@ -68,13 +69,13 @@ export function resolveVnConfigs(characterId: string): {
   const activeSlot = resolveBinding(bindings, characterId, "vn");
   if (!activeSlot.apiConfigId) {
     throw new ChatEngineError(
-      `還沒幫 ${character.name} 綁定 API，請到設定 → 綁定管理 → 漫卷。`
+      NO_API_MESSAGE
     );
   }
 
   const apiConfig = loadApiConfigs().find((c) => c.id === activeSlot.apiConfigId);
   if (!apiConfig) {
-    throw new ChatEngineError(`API Configuration not found for ${character.name}.`);
+    throw new ChatEngineError(BOUND_API_GONE_MESSAGE);
   }
 
   const presets = loadPresets();
@@ -219,7 +220,7 @@ export async function summarizeVnChapter(
 ): Promise<string> {
   const apiConfig = resolveAuxiliaryApiConfig("memorySummaryApiConfigId");
   if (!apiConfig) {
-    throw new ChatEngineError("未配置記憶總結 API（請在綁定配置 → 輔助API綁定中設定）");
+    throw new ChatEngineError(NO_API_MESSAGE);
   }
 
   const character = loadCharacters().find((c) => c.id === characterId);

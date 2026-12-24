@@ -43,6 +43,7 @@ import { annotateRelativeDays, buildSummaryTimeGuide, summaryDateKeys, zonedDate
 import { getSystemTimeZone, normalizeTimeZone } from "./character-time";
 import { buildTextMergeRecord, findTextNearDuplicate, saveTextMergeRecords, type TextMergeRecord } from "./memory-text-dedupe";
 import { formatPromptTimestamp, resolvePromptTimeAware } from "./prompt-time";
+import { NO_API_MESSAGE } from "./provider-error-text";
 
 /** 一批最多糾正幾條舊記憶 */
 const MAX_CORRECTIONS_PER_BATCH = 2;
@@ -528,7 +529,7 @@ async function runSummarizationPipelineInner(
     // Resolve API from auxiliary binding
     const apiConfig = resolveAuxiliaryApiConfig("memorySummaryApiConfigId");
     if (!apiConfig) {
-        return { success: false, error: "未配置記憶總結 API（請在綁定配置 → 輔助API綁定中設定）" };
+        return { success: false, error: NO_API_MESSAGE };
     }
 
     // Read native app data (chat messages, moments) directly — no separate event log

@@ -14,6 +14,7 @@ import { formatIsoDate, getWeekStartIso } from "./calendar-utils";
 import { resolveSummaryFirstApiConfig } from "./summary-api-first";
 import { resolveUserIdentity } from "./settings-storage";
 import { cardPersonaText } from "./user-macro";
+import { NO_API_MESSAGE } from "./provider-error-text";
 
 export const CHAR_ROUTINE_KEY = "float_char_routine_v1";
 export const CHAR_ROUTINE_UPDATED_EVENT = "float-char-routine-updated";
@@ -371,7 +372,7 @@ export function buildRoutineNowLines(
 export async function generateCharRoutine(character: Character): Promise<CharRoutine> {
   // 先用記憶總結 API（有選才用），沒選才用角色的對話 API
   const apiConfig = resolveSummaryFirstApiConfig(character.id);
-  if (!apiConfig) throw new Error("尚未綁定對話 API，請先在配置綁定中設定。");
+  if (!apiConfig) throw new Error(NO_API_MESSAGE);
   const persona = cardPersonaText(character, resolveUserIdentity(character.id, "chat")?.name?.trim() || "對方");
   if (!persona) throw new Error("角色還沒有設定內容，先填寫人設。");
   const system = [

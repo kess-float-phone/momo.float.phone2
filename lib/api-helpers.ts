@@ -6,6 +6,7 @@ import { geminiBlockedMessage, geminiSafetySettings, isGeminiSafetyReason } from
 import type { ApiConfig } from "./settings-types";
 import { pushApiLog } from "./api-log-store";
 import { applyAnthropicSampling, sendWithAnthropicSamplingRetry } from "./anthropic-sampling";
+import { MISSING_API_KEY_MESSAGE, MISSING_API_URL_MESSAGE, explainProviderError } from "./provider-error-text";
 
 const SIMPLE_ANTHROPIC_AUTO_MAX_TOKENS = 8192;
 
@@ -107,7 +108,7 @@ export async function simpleLLMCall(
 ): Promise<{ content: string | null; error?: string; finishReason?: string; wasTruncated?: boolean }> {
     const baseUrl = determineBaseUrl(config);
     if (!baseUrl || !config.apiKey) {
-        return { content: null, error: "API 地址或金鑰無效" };
+        return { content: null, error: baseUrl ? MISSING_API_KEY_MESSAGE : MISSING_API_URL_MESSAGE };
     }
 
     const headers = buildRequestHeaders(config, baseUrl);
@@ -190,7 +191,8 @@ export async function simpleLLMCall(
                 messages: messages.map(m => ({ role: m.role, content: m.content })),
                 rawResponse: `[API 錯誤 ${res.status}] ${errText.slice(0, 2000)}`,
             });
-            return { content: null, error: `API 錯誤 ${res.status}: ${errText.slice(0, 200)}` };
+            const rawError = `API 錯誤 ${res.status}: ${errText.slice(0, 2000)}`;
+            return { content: null, error: explainProviderError(rawError) ?? rawError.slice(0, 220) };
         }
 
         const data = await res.json();
@@ -210,7 +212,7 @@ export async function simpleLLMCall(
         if (!content) {
             console.warn("[simpleLLMCall] Empty response. Keys:", JSON.stringify(Object.keys(data || {})),
                 "Full:", JSON.stringify(data).slice(0, 500));
-            return { content: null, error: describeEmptyLLMResponse(data, finishReason, wasTruncated, config), finishReason, wasTruncated };
+            return { content: null, error: friendlyEmptyReason(data, finishReason, describeEmptyLLMResponse(data, finishReason, wasTruncated, config)), finishReason, wasTruncated };
         }
 
         return { content, finishReason, wasTruncated };
@@ -223,7 +225,7 @@ export async function simpleLLMCall(
             messages: messages.map(m => ({ role: m.role, content: m.content })),
             rawResponse: `[請求失敗] ${err instanceof Error ? err.message : String(err)}`,
         });
-        return { content: null, error: `請求失敗: ${err instanceof Error ? err.message : String(err)}` };
+        return { content: null, error: explainProviderError(err) ?? `請求失敗: ${err instanceof Error ? err.message : String(err)}` };
     } finally {
         if (hangTimer) clearTimeout(hangTimer);
     }
@@ -284,6 +286,15 @@ function shortDebugText(value: unknown, limit = 120): string {
     }
     text = text.replace(/\s+/g, " ").trim();
     return text.length > limit ? `${text.slice(0, limit)}...` : text;
+}
+
+/** 回空白時給使用者看的一句話；完整診斷留在 API 日誌。 */
+function friendlyEmptyReason(data: Record<string, unknown>, finishReason: string | undefined, raw: string): string {
+    const block = (data as { promptFeedback?: { blockReason?: string } })?.promptFeedback?.blockReason;
+    const gemini = [finishReason, block].find(reason => isGeminiSafetyReason(reason));
+    if (gemini) return geminiBlockedMessage(gemini);
+    if (isSafetyFinishReason(finishReason)) return "內容被服務商的安全過濾擋下，換個說法再試";
+    return explainProviderError(raw) ?? raw;
 }
 
 function describeEmptyLLMResponse(

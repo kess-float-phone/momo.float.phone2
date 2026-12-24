@@ -12,6 +12,7 @@
 import { simpleLLMCall } from "./api-helpers";
 import { resolveSummaryFirstApiConfig } from "./summary-api-first";
 import type { Character } from "./character-types";
+import { NO_API_MESSAGE } from "./provider-error-text";
 
 /** 按傳入的角色資料（可以是編輯器裡未儲存的表單態）生成簡量人設文本。失敗拋錯（含使用者可讀資訊）。 */
 export async function generateBriefPersonaText(character: Character): Promise<string> {
@@ -21,7 +22,7 @@ export async function generateBriefPersonaText(character: Character): Promise<st
 
     // 先用記憶總結 API（有選才用），沒選才用角色的對話 API
     const apiConfig = resolveSummaryFirstApiConfig(character.id);
-    if (!apiConfig) throw new Error("尚未綁定 API 配置，請先在綁定設定中配置。");
+    if (!apiConfig) throw new Error(NO_API_MESSAGE);
 
     const name = character.name?.trim() || "該角色";
     const systemPrompt = [
