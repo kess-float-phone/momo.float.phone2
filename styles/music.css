@@ -77,9 +77,9 @@
     display: flex;
     flex-direction: column;
     background-color: var(--c-music-bg);
-    /* 音樂庫沿用夜色，右上保留一點落日餘光。自訂桌布仍由行內樣式指定。 */
+    /* 音樂庫沿用夜色，右上是藍光與霧紫。自訂桌布仍由行內樣式指定。 */
     background-image:
-        radial-gradient(ellipse 82% 55% at 92% 0%, color-mix(in srgb, var(--ui-apricot) 16%, transparent), transparent 84%),
+        radial-gradient(ellipse 82% 55% at 92% 0%, color-mix(in srgb, var(--ui-sky) 19%, transparent), transparent 84%),
         radial-gradient(ellipse 96% 72% at 6% 12%, color-mix(in srgb, var(--ui-iris) 27%, transparent), transparent 84%),
         linear-gradient(160deg, color-mix(in srgb, var(--ui-sky) 23%, var(--c-music-bg)), var(--c-music-bg) 82%);
     color: var(--c-music-text);
@@ -326,7 +326,7 @@
 }
 
 .music-fab-add + .music-fab-add {
-    background: linear-gradient(135deg, var(--c-music-text), var(--ui-apricot));
+    background: linear-gradient(135deg, var(--c-music-text), var(--ui-iris));
     color: var(--c-music-bg);
 }
 
@@ -2617,7 +2617,7 @@
     border-radius: 18px;
     overflow: hidden;
     cursor: pointer;
-    background: linear-gradient(126deg, color-mix(in srgb, var(--ui-sky) 52%, var(--c-music-bg)), color-mix(in srgb, var(--ui-iris) 44%, var(--c-music-bg)) 60%, color-mix(in srgb, var(--ui-apricot) 50%, var(--c-music-bg)));
+    background: linear-gradient(126deg, color-mix(in srgb, var(--ui-sky) 52%, var(--c-music-bg)), color-mix(in srgb, var(--ui-iris) 44%, var(--c-music-bg)) 60%, color-mix(in srgb, var(--ui-sky) 24%, var(--c-music-bg)));
     flex-shrink: 0;
 }
 

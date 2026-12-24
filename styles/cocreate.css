@@ -24,6 +24,20 @@
   --cc-book-type: "Songti TC", "Noto Serif TC", ui-serif, var(--app-font-family);
 }
 
+/* 共創以靜態墨色與紙面反光區分書桌和編輯區。 */
+:where(html[data-float-theme="dark"][data-float-dark]) .cocreate-app {
+  --cc-bg: color-mix(in srgb, var(--c-page-body-bg) 72%, var(--ui-depth));
+  --cc-paper: color-mix(in srgb, var(--c-panel) 92%, var(--ui-iris));
+  --cc-line: color-mix(in srgb, var(--ui-iris) 18%, transparent);
+  --cc-user: color-mix(in srgb, var(--ui-sky) 62%, var(--ui-light));
+  --cc-yellow: var(--ui-sky);
+  --cc-ai: color-mix(in srgb, var(--ui-iris) 64%, var(--ui-light));
+  --cc-studio:
+    radial-gradient(ellipse 104% 72% at 99% 6%, color-mix(in srgb, var(--ui-iris) 31%, transparent), transparent 78%),
+    radial-gradient(ellipse 68% 48% at -2% 18%, color-mix(in srgb, var(--ui-sky) 14%, transparent), transparent 87%),
+    radial-gradient(ellipse 52% 45% at 100% 103%, color-mix(in srgb, var(--ui-iris) 17%, transparent), transparent 80%);
+}
+
 .cocreate-cosmic,
 .cocreate-stars {
   position: absolute;
@@ -34,8 +48,9 @@
 
 .cocreate-cosmic {
   opacity: 0.9;
-  background: linear-gradient(168deg, color-mix(in srgb, var(--ui-iris) 7%, transparent), transparent 40%),
-    linear-gradient(12deg, color-mix(in srgb, var(--ui-apricot) 4%, transparent), transparent 52%);
+  background: var(--cc-studio,
+    linear-gradient(168deg, color-mix(in srgb, var(--ui-iris) 7%, transparent), transparent 40%),
+    linear-gradient(12deg, color-mix(in srgb, var(--cc-yellow) 4%, transparent), transparent 52%));
 }
 
 .cocreate-stars {
@@ -170,7 +185,7 @@
   height: 34px;
   flex: 0 0 auto;
   border: 0.5px solid var(--cc-line-strong);
-  background: linear-gradient(140deg, var(--ui-iris), var(--ui-apricot));
+  background: linear-gradient(140deg, var(--ui-iris), var(--cc-yellow));
   border-radius: var(--ui-radius);
 }
 
@@ -304,6 +319,12 @@
   font-weight: 550;
 }
 
+:where(html[data-float-theme="dark"][data-float-dark]) .cocreate-library-hero span {
+  color: var(--cc-user);
+  background:
+    linear-gradient(90deg, var(--cc-line), transparent) 8em center / 46% 1px no-repeat;
+}
+
 .cocreate-library-hero h1 {
   position: relative;
   z-index: 0;
@@ -327,7 +348,7 @@
   height: 9px;
   opacity: .52;
   transform: skewX(-12deg);
-  background: linear-gradient(90deg, var(--ui-apricot), color-mix(in srgb, var(--ui-apricot) 32%, transparent));
+  background: linear-gradient(90deg, var(--cc-yellow), color-mix(in srgb, var(--cc-yellow) 32%, transparent));
   filter: none;
 }
 
@@ -363,17 +384,54 @@
   backdrop-filter: none;
 }
 
+:where(html[data-float-theme="dark"][data-float-dark]) .cocreate-floating-new-work {
+  color: var(--ui-depth);
+  background: linear-gradient(140deg, var(--cc-user), var(--ui-iris));
+  border-color: var(--cc-user);
+  box-shadow: 0 4px 21px -7px color-mix(in srgb, var(--ui-iris) 50%, transparent);
+}
+
 .cocreate-work-empty {
   display: grid;
   justify-items: center;
   gap: 10px;
   padding: 34px 20px;
   border: 0.5px solid var(--cc-line);
-  background: linear-gradient(136deg, color-mix(in srgb, var(--ui-apricot) 6%, transparent), transparent 60%), var(--cc-paper);
+  background: linear-gradient(136deg, color-mix(in srgb, var(--cc-yellow) 6%, transparent), transparent 60%), var(--cc-paper);
   color: var(--cc-ai);
   text-align: center;
   border-radius: var(--ui-radius-card);
   box-shadow: var(--ui-shadow-card);
+}
+
+/* 兩張紙稿沿用原始檔案圖示的位置，提示文字直接落在書桌上。 */
+:where(html[data-float-theme="dark"][data-float-dark]) .cocreate-work-empty {
+  border-color: transparent;
+  background: radial-gradient(ellipse 48% 60% at 50% 26%, color-mix(in srgb, var(--ui-iris) 13%, transparent), transparent);
+  box-shadow: none;
+  color: var(--cc-user);
+}
+:where(html[data-float-theme="dark"][data-float-dark]) .cocreate-work-empty::before,
+:where(html[data-float-theme="dark"][data-float-dark]) .cocreate-work-empty > svg {
+  grid-area: 1 / 1;
+  align-self: center;
+}
+:where(html[data-float-theme="dark"][data-float-dark]) .cocreate-work-empty::before {
+  content: "";
+  width: 20px;
+  aspect-ratio: 1;
+  box-shadow: 0 0 0 4px var(--cc-line);
+  background: linear-gradient(135deg, var(--cc-line), transparent);
+  border: 1px solid var(--cc-line);
+  border-radius: 4px;
+  transform: translate(-5px, -1px) rotate(-12deg);
+  pointer-events: none;
+}
+:where(html[data-float-theme="dark"][data-float-dark]) .cocreate-work-empty > svg {
+  z-index: 1;
+  background: var(--cc-paper);
+  border-radius: 2px;
+  box-shadow: 0 0 0 4px var(--cc-paper), 0 0 0 5px var(--cc-line);
 }
 
 .cocreate-work-empty strong {
@@ -401,7 +459,17 @@
 .cocreate-work-card[data-active="1"] {
   border-color: var(--cc-line);
   background: var(--cc-paper);
-  box-shadow: inset 3px 0 0 var(--ui-apricot), var(--ui-shadow-card);
+  box-shadow: inset 3px 0 0 var(--cc-yellow), var(--ui-shadow-card);
+}
+
+:where(html[data-float-theme="dark"][data-float-dark]) .cocreate-work-card {
+  background: linear-gradient(144deg, color-mix(in srgb, var(--ui-iris) 10%, transparent), transparent 65%),
+    color-mix(in srgb, var(--c-panel) 78%, transparent);
+  box-shadow: inset 0 1px var(--cc-line), 0 8px 18px -14px var(--ui-depth);
+}
+:where(html[data-float-theme="dark"][data-float-dark]) .cocreate-work-card[data-active="1"] {
+  border-color: color-mix(in srgb, var(--cc-yellow) 24%, transparent);
+  box-shadow: inset 3px 0 var(--cc-yellow), 0 8px 18px -14px var(--ui-depth);
 }
 
 .cocreate-work-main {
@@ -530,7 +598,7 @@
   height: 9px;
   opacity: .52;
   transform: skewX(-12deg);
-  background: linear-gradient(90deg, var(--ui-apricot), color-mix(in srgb, var(--ui-apricot) 32%, transparent));
+  background: linear-gradient(90deg, var(--cc-yellow), color-mix(in srgb, var(--cc-yellow) 32%, transparent));
   filter: none;
 }
 
@@ -607,7 +675,7 @@
   overflow-y: auto;
   padding: 18px;
   border: 0.5px solid color-mix(in srgb, var(--cc-yellow) 26%, transparent);
-  background: color-mix(in srgb, var(--ui-apricot) 5.5%, transparent);
+  background: color-mix(in srgb, var(--cc-yellow) 5.5%, transparent);
   overscroll-behavior: contain;
 }
 
@@ -733,7 +801,7 @@
 
 .cocreate-pending-actions button:last-child {
   border-color: color-mix(in srgb, var(--cc-yellow) 45%, transparent);
-  background: color-mix(in srgb, var(--ui-apricot) 10%, transparent);
+  background: color-mix(in srgb, var(--cc-yellow) 10%, transparent);
   color: var(--cc-user);
 }
 
@@ -760,9 +828,9 @@
   width: 100%;
   padding: 10px 22px;
   border: 0;
-  border-bottom: 0.5px solid rgba(212, 197, 160, 0.18);
-  background: #101010;
-  color: rgba(245, 240, 230, 0.7);
+  border-bottom: 0.5px solid var(--cc-line);
+  background: var(--cc-bg);
+  color: var(--cc-muted);
   font-size: calc(12px*var(--app-text-scale,1));
   text-align: left;
   cursor: pointer;
@@ -770,9 +838,9 @@
 }
 
 .cocreate-write-chapter-strip:hover {
-  background: linear-gradient(180deg, rgba(245, 224, 66, 0.07) 0%, rgba(16, 16, 16, 0.85) 100%);
-  border-bottom-color: rgba(245, 224, 66, 0.32);
-  color: rgba(245, 240, 230, 0.92);
+  background: var(--cc-paper);
+  border-bottom-color: var(--cc-line-strong);
+  color: var(--cc-ink);
 }
 
 .cocreate-write-chapter-strip i {
@@ -803,7 +871,7 @@
 
 .cocreate-write-chapter-strip em {
   flex: 0 0 auto;
-  color: rgba(245, 240, 230, 0.66);
+  color: var(--cc-faint);
   font-family: "JetBrains Mono", "SFMono-Regular", monospace;
   font-size: calc(11px*var(--app-text-scale,1));
   font-style: normal;
@@ -1045,7 +1113,7 @@
 
 .cocreate-message-actions button:hover:not(:disabled) {
   border-color: color-mix(in srgb, var(--cc-yellow) 46%, transparent);
-  background: color-mix(in srgb, var(--ui-apricot) 7%, transparent);
+  background: color-mix(in srgb, var(--cc-yellow) 7%, transparent);
   color: var(--cc-user);
   opacity: 1;
 }
@@ -1070,7 +1138,7 @@
   margin: 14px 22px;
   padding: 12px 13px;
   border-left: 2px solid color-mix(in srgb, var(--cc-yellow) 66%, transparent);
-  background: color-mix(in srgb, var(--ui-apricot) 4.5%, transparent);
+  background: color-mix(in srgb, var(--cc-yellow) 4.5%, transparent);
   border-radius: var(--ui-radius);
 }
 
@@ -1602,7 +1670,7 @@
   min-height: 34px;
   padding: 0 11px;
   border: 0.5px solid color-mix(in srgb, var(--cc-yellow) 32%, transparent);
-  background: color-mix(in srgb, var(--ui-apricot) 6%, transparent);
+  background: color-mix(in srgb, var(--cc-yellow) 6%, transparent);
   color: var(--cc-user);
   font-family: var(--app-font-family);
   font-size: calc(12px*var(--app-text-scale,1));
@@ -1640,7 +1708,7 @@
 
 .cocreate-partner-card[data-active="1"] {
   border-color: color-mix(in srgb, var(--cc-yellow) 46%, transparent);
-  background: color-mix(in srgb, var(--ui-apricot) 4.5%, transparent);
+  background: color-mix(in srgb, var(--cc-yellow) 4.5%, transparent);
 }
 
 .cocreate-partner-card img,
@@ -1883,7 +1951,7 @@
 .cocreate-chapter-row[data-active="1"] {
   border-color: color-mix(in srgb, var(--cc-yellow) 42%, transparent);
   background:
-    color-mix(in srgb, var(--ui-apricot) 10%, var(--c-panel));
+    color-mix(in srgb, var(--cc-yellow) 10%, var(--c-panel));
   box-shadow:
     var(--ui-shadow-card);
   transform: translateX(2px);
@@ -1894,13 +1962,13 @@
   position: absolute;
   inset: 0 auto 0 0;
   width: 4px;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--ui-apricot) 96%, transparent), color-mix(in srgb, var(--cc-user) 36%, transparent));
+  background: linear-gradient(180deg, color-mix(in srgb, var(--cc-yellow) 96%, transparent), color-mix(in srgb, var(--cc-user) 36%, transparent));
   box-shadow: 0 0 18px color-mix(in srgb, var(--cc-yellow) 34%, transparent);
 }
 
 .cocreate-chapter-row[data-active="1"] .cocreate-chapter-edit,
 .cocreate-chapter-row[data-active="1"] .cocreate-chapter-delete {
-  background: color-mix(in srgb, var(--ui-apricot) 3.5%, transparent);
+  background: color-mix(in srgb, var(--cc-yellow) 3.5%, transparent);
   border-left-color: color-mix(in srgb, var(--cc-yellow) 14%, transparent);
 }
 
@@ -1992,7 +2060,7 @@
 
 .cocreate-chapter-row[data-active="1"] .cocreate-chapter-main em {
   border-color: color-mix(in srgb, var(--cc-yellow) 55%, transparent);
-  background: color-mix(in srgb, var(--ui-apricot) 12%, transparent);
+  background: color-mix(in srgb, var(--cc-yellow) 12%, transparent);
   color: var(--cc-user);
 }
 
@@ -2038,7 +2106,7 @@
   width: 78px;
   height: 1px;
   margin: 18px auto 0;
-  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--ui-apricot) 72%, transparent), transparent);
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--cc-yellow) 72%, transparent), transparent);
 }
 
 .cocreate-reader-body {
@@ -2140,7 +2208,7 @@
 
 .cocreate-reader-actions button:last-child {
   border-color: color-mix(in srgb, var(--cc-yellow) 50%, transparent);
-  background: color-mix(in srgb, var(--ui-apricot) 14%, transparent);
+  background: color-mix(in srgb, var(--cc-yellow) 14%, transparent);
   color: var(--cc-user);
 }
 
@@ -2150,7 +2218,7 @@
   margin: 20px 0;
   padding: 16px 18px;
   border: 0.5px solid color-mix(in srgb, var(--cc-user) 22%, transparent);
-  background: color-mix(in srgb, var(--ui-apricot) 5%, transparent);
+  background: color-mix(in srgb, var(--cc-yellow) 5%, transparent);
   font-size: calc(13px*var(--app-text-scale,1));
   line-height: 1.75;
   color: var(--cc-text);
@@ -2167,7 +2235,7 @@
 
 .cocreate-reader-sticky[data-editing="1"] {
   border-color: color-mix(in srgb, var(--cc-yellow) 40%, transparent);
-  background: color-mix(in srgb, var(--ui-apricot) 7%, transparent);
+  background: color-mix(in srgb, var(--cc-yellow) 7%, transparent);
 }
 
 .cocreate-reader-sticky:focus-visible {
@@ -2530,7 +2598,7 @@
 
 .cocreate-archive-actions button:last-child {
   border-color: color-mix(in srgb, var(--cc-yellow) 50%, transparent);
-  background: color-mix(in srgb, var(--ui-apricot) 12%, transparent);
+  background: color-mix(in srgb, var(--cc-yellow) 12%, transparent);
   color: var(--cc-user);
 }
 
@@ -2806,7 +2874,7 @@
 
 .cocreate-setting-toggle[data-active="1"] {
   border-color: color-mix(in srgb, var(--cc-yellow) 34%, transparent);
-  background: color-mix(in srgb, var(--ui-apricot) 6.5%, transparent);
+  background: color-mix(in srgb, var(--cc-yellow) 6.5%, transparent);
 }
 
 .cocreate-setting-toggle strong,
@@ -2853,7 +2921,7 @@
   flex: 0 0 auto;
   padding: 6px 12px;
   border: 0.5px solid color-mix(in srgb, var(--cc-yellow) 40%, transparent);
-  background: color-mix(in srgb, var(--ui-apricot) 8%, transparent);
+  background: color-mix(in srgb, var(--cc-yellow) 8%, transparent);
   color: var(--cc-user);
   font-size: calc(11px*var(--app-text-scale,1));
   letter-spacing: 0.5px;

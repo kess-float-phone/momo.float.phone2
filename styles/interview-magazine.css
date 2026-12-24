@@ -34,9 +34,9 @@
   --issue-night: color-mix(in srgb, var(--ui-depth) 94%, var(--ui-sky));
   --issue-page: color-mix(in srgb, var(--ui-depth) 87%, var(--ui-iris));
   --issue-paper: color-mix(in srgb, var(--ui-depth) 84%, var(--ui-iris));
-  --issue-ink: color-mix(in srgb, var(--ui-light) 96%, var(--ui-apricot));
+  --issue-ink: color-mix(in srgb, var(--ui-light) 96%, var(--ui-iris));
   --issue-caption: color-mix(in srgb, var(--ui-light) 77%, var(--ui-sky));
-  --issue-number: color-mix(in srgb, var(--ui-light) 35%, var(--ui-apricot));
+  --issue-number: color-mix(in srgb, var(--ui-light) 43%, var(--ui-iris));
   --issue-rule: color-mix(in srgb, var(--ui-light) 18%, transparent);
   --issue-serif: "Songti TC", "Noto Serif TC", ui-serif, var(--app-font-family);
 }
@@ -77,7 +77,7 @@
 }
 
 .interview-glass-bg > div:first-child + .overlay {
-  background: radial-gradient(ellipse 90% 44% at 100% 0%, color-mix(in srgb, var(--ui-apricot) 18%, transparent), transparent);
+  background: radial-gradient(ellipse 90% 44% at 100% 0%, color-mix(in srgb, var(--ui-sky) 20%, transparent), transparent);
 }
 
 .interview-content {

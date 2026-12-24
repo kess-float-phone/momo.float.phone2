@@ -3318,6 +3318,31 @@
   --reading-warm-brown-light: var(--c-text);
   font-variant-numeric: tabular-nums;
 }
+/* 書架夜色只覆蓋館藏頁的一層光，不改閱讀器或自訂底圖。 */
+:where(html[data-float-theme="dark"][data-float-dark]) .reading-app-surface:where(:has(> .reading-shelf-header)) {
+  --shelf-twilight: color-mix(in srgb, var(--ui-depth) 30%, var(--c-page-body-bg));
+  --shelf-edge: color-mix(in srgb, var(--ui-iris) 18%, transparent);
+  --shelf-foil: color-mix(in srgb, var(--ui-iris) 48%, var(--ui-light));
+}
+:where(html[data-float-theme="dark"][data-float-dark]) .reading-app-surface:has(> .reading-shelf-header)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 93% 53% at 107% 0%, color-mix(in srgb, var(--ui-sky) 24%, transparent), transparent 82%),
+    radial-gradient(ellipse 115% 66% at 7% -6%, color-mix(in srgb, var(--ui-iris) 30%, transparent), transparent 85%),
+    linear-gradient(165deg, color-mix(in srgb, var(--ui-sky) 9%, transparent), transparent 74%);
+}
+:where(html[data-float-theme="dark"][data-float-dark]) :is(.reading-shelf-header, .reading-search-bar, .reading-book-list) {
+  --reading-warm-card: color-mix(in srgb, var(--c-panel) 69%, transparent);
+  --reading-warm-card-border: var(--shelf-edge);
+  --reading-warm-card-shadow: inset 0 1px color-mix(in srgb, var(--ui-light) 8%, transparent), 0 6px 16px -10px var(--ui-depth);
+  --reading-warm-accent: var(--shelf-foil);
+  --reading-warm-brown: var(--shelf-foil);
+}
+
 .reading-search-bar {
   display: flex;
   align-items: center;
@@ -3569,6 +3594,14 @@
   background: var(--reading-warm-accent);
   color: var(--c-on-active, var(--c-panel));
 }
+:where(html[data-float-theme="dark"][data-float-dark]) .reading-shelf-action-primary {
+  background: linear-gradient(145deg, var(--shelf-foil), var(--ui-sky));
+  color: var(--ui-depth);
+  box-shadow: inset 0 1px var(--shelf-foil), 0 4px 18px -6px color-mix(in srgb, var(--ui-iris) 50%, transparent);
+}
+:where(html[data-float-theme="dark"][data-float-dark]) :is(.reading-shelf-back, .reading-shelf-action-btn):active {
+  opacity: .76;
+}
 .reading-shelf-back:focus-visible,
 .reading-shelf-action-btn:focus-visible,
 .reading-list-delete:focus-visible {
@@ -3612,6 +3645,34 @@
   font-weight: 500;
   line-height: 1.6;
 }
+/* 空書架保留原來的留白，對頁圖案落在提示上方。 */
+:where(html[data-float-theme="dark"][data-float-dark]) .reading-shelf-body > .py-10.text-center {
+  position: relative;
+  background: radial-gradient(ellipse 43% 68% at 50% 19%, color-mix(in srgb, var(--ui-iris) 11%, transparent), transparent);
+  box-shadow: none;
+  --reading-warm-ink-tertiary: var(--c-text-title);
+}
+:where(html[data-float-theme="dark"][data-float-dark]) .reading-shelf-body > .py-10.text-center::before,
+:where(html[data-float-theme="dark"][data-float-dark]) .reading-shelf-body > .py-10.text-center::after {
+  content: "";
+  position: absolute;
+  inset-block-start: 10px;
+  inset-inline-end: calc(50% + 1px);
+  width: 18px;
+  aspect-ratio: 1 / 1.05;
+  border-radius: 2px 5px 1px 2px;
+  transform: skewY(12deg);
+  background: linear-gradient(115deg, var(--shelf-foil), color-mix(in srgb, var(--ui-sky) 52%, var(--ui-iris)));
+  box-shadow: 0 2px var(--shelf-twilight), 0 3px var(--shelf-foil);
+  pointer-events: none;
+}
+:where(html[data-float-theme="dark"][data-float-dark]) .reading-shelf-body > .py-10.text-center::after {
+  inset-inline-end: auto;
+  inset-inline-start: calc(50% + 1px);
+  transform: scaleX(-1) skewY(12deg);
+  background: linear-gradient(115deg, var(--ui-light), var(--shelf-foil));
+}
+:where(html[data-float-theme="dark"][data-float-dark]) .reading-shelf-subtitle { color: var(--shelf-foil); }
 .reading-shelf-footer {
   text-align: center;
   font-size: calc(11px*var(--app-text-scale,1));
@@ -3935,7 +3996,7 @@
   color: var(--reading-warm-ink);
 }
 .reading-app-surface:where(:has(> .reading-shelf-header)) {
-  --reading-warm-bg: color-mix(in srgb, var(--c-page-body-bg) 94%, var(--ui-apricot));
+  --reading-warm-bg: var(--shelf-twilight, color-mix(in srgb, var(--c-page-body-bg) 94%, var(--ui-apricot)));
 }
 .reading-app-surface button,
 .reading-app-surface input,
