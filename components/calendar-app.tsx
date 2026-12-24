@@ -18,6 +18,7 @@ import {
   saveCalendarConfig,
   upsertCalendarScheduleItem,
   validateScheduleDraft,
+  zonedWallClock,
 } from "@/lib/calendar-storage";
 import { createDefaultScheduleDraft, generateTodayCalendarSchedule, generateWeeklyCalendarSchedule, remainingWeekDates } from "@/lib/calendar-engine";
 import { loadCharacters } from "@/lib/character-storage";
@@ -48,6 +49,8 @@ import {
   validateMenstrualSettings,
   type MenstrualRecord,
 } from "@/lib/menstrual-storage";
+import { scheduleTimeZoneOf } from "@/lib/char-routine";
+import { isUserPromise, loadUserPlanContext, NO_USER_PLAN_CONTEXT } from "@/lib/schedule-user-plan";
 import { CalendarMonthPage } from "./calendar/month-page";
 import { CalendarDetailPage } from "./calendar/detail-page";
 import { CalendarEventEditModal, type CalendarEventDraft } from "./calendar/event-edit-modal";
@@ -297,6 +300,8 @@ export function PhoneCalendarApp({
     const existing = loadOwnerCalendarPlans(selectedOwner.ownerType, selectedOwner.ownerId)
       .find(plan => plan.weekStart === weekStart);
     if (existing && existing.items.length > 0) return;
+    // 月曆頁只自動排這一週：翻月、點日期看看時不能順便花呼叫；要排別週請打開那週的時間軸或按「排這一週」
+    if (view === "month" && weekStart !== getWeekStartIso(new Date())) return;
     // 翻到已經過完的週：不補排
     if (remainingWeekDates(weekStart, formatIsoDate(new Date())).length === 0) return;
     void (async () => {
@@ -312,7 +317,7 @@ export function PhoneCalendarApp({
       onNotice?.(describeWeekResult(result.missingDates, "已自動排好這週的日程"));
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [autoGenerateEnabled, isGenerating, selectedOwner, weekStart]);
+  }, [autoGenerateEnabled, isGenerating, selectedOwner, view, weekStart]);
 
   // ── 事件編輯 ──
   const openNewDraft = (date: string) => {
@@ -534,36 +539,6 @@ export function PhoneCalendarApp({
   ) : null;
 
   // 主頁「最近一條日程」：只讀本機資料，進行中的優先，其次是之後最近的一條
-  const nextItem = (() => {
-    if (!selectedOwner) return null;
-    const now = new Date();
-    const nowMin = now.getHours() * 60 + now.getMinutes();
-    let best: CalendarScheduleItem | null = null;
-    for (const plan of ownerPlans) {
-      for (const item of plan.items) {
-        if (item.date < todayIso) continue;
-        if (item.date === todayIso && timeToMinutes(item.endTime) <= nowMin) continue;
-        if (!best || item.date < best.date || (item.date === best.date && item.startTime < best.startTime)) best = item;
-      }
-    }
-    return best;
-  })();
-
-  const nextItemCard = nextItem ? (
-    <button
-      type="button"
-      className="calendar-next-card"
-      data-kind={nextItem.kind}
-      onClick={() => openDetail(nextItem.date)}
-    >
-      <span className="calendar-next-when">
-        {nextItem.date === todayIso ? "今天" : `${formatMonthDay(nextItem.date)} ${getWeekdayLabel(nextItem.date)}`} {nextItem.startTime}
-      </span>
-      <b className="calendar-next-title">{nextItem.emoji ? `${nextItem.emoji} ` : ""}{nextItem.title}</b>
-      {nextItem.kind === "meetup" ? <i className="calendar-next-tag">{CALENDAR_MEETUP_LABEL}</i> : null}
-    </button>
-  ) : null;
-
   const ownerStrip = (
     <>
     <section className="calendar-owner-strip hide-scrollbar">
@@ -578,7 +553,6 @@ export function PhoneCalendarApp({
           onClick={() => {
             setFabMenuOpen(false);
             setSelectedKey(owner.key);
-            setSelectedDate(todayIso);
           }}
         >
           <Avatar src={owner.avatar || undefined} name={owner.name} size="md" />
@@ -588,6 +562,20 @@ export function PhoneCalendarApp({
     </section>
     </>
   );
+
+  // 角色照他自己的時區，「現在」才標得對
+  const ownerNow = () => {
+    const wall = selectedOwner?.ownerType === "character" ? zonedWallClock(new Date(), scheduleTimeZoneOf(selectedOwner.ownerId)) : new Date();
+    return { date: formatIsoDate(wall), minute: wall.getHours() * 60 + wall.getMinutes() };
+  };
+  const planContext = useMemo(
+    () => (selectedOwner?.ownerType === "character" ? loadUserPlanContext(selectedOwner.ownerId) : NO_USER_PLAN_CONTEXT),
+    [selectedOwner],
+  );
+  const isPromise = (item: CalendarScheduleItem) => isUserPromise(item, planContext);
+  const emptyAction = selectedOwner?.ownerType === "character" && selectedDate >= todayIso
+    ? { label: isGenerating ? "排程中…" : "排這一週", run: () => { if (isGenerating) return; setGenerateScope("week"); setShowGenerateConfirm(true); } }
+    : { label: "新增日程", run: () => openNewDraft(selectedDate) };
 
   const openDetail = (date: string) => {
     setSelectedDate(date);
@@ -603,12 +591,18 @@ export function PhoneCalendarApp({
           <CalendarMonthPage
             key={selectedKey}
             todayIso={todayIso}
+            selectedIso={selectedDate}
+            ownerName={selectedOwner?.name ?? ""}
             itemsByDate={itemsByDate}
             cycleMap={cycleMap}
-            initialDate={selectedDate}
+            cyclePanel={cyclePanel}
             ownerStrip={ownerStrip}
-            nextCard={nextItemCard}
-            onPickDay={openDetail}
+            ownerNow={ownerNow}
+            isPromise={isPromise}
+            emptyAction={emptyAction}
+            onSelectDay={setSelectedDate}
+            onOpenTimeline={() => openDetail(selectedDate)}
+            onEditItem={openEditItem}
             onClose={onClose}
             onOpenTheme={() => setShowThemePanel(true)}
           />
@@ -626,6 +620,7 @@ export function PhoneCalendarApp({
             onBack={() => setView("month")}
             onSelectedChange={setSelectedDate}
             onEditItem={openEditItem}
+            isPromise={isPromise}
           />
         )}
 
@@ -638,7 +633,7 @@ export function PhoneCalendarApp({
                 className="calendar-fab-menu-item"
                 onClick={() => {
                   setFabMenuOpen(false);
-                  openNewDraft(view === "detail" ? selectedDate : todayIso);
+                  openNewDraft(selectedDate);
                 }}
               >
                 <Plus size={15} />
@@ -705,7 +700,7 @@ export function PhoneCalendarApp({
               if (selectedOwner?.ownerType === "character") {
                 setFabMenuOpen(prev => !prev);
               } else {
-                openNewDraft(view === "detail" ? selectedDate : todayIso);
+                openNewDraft(selectedDate);
               }
             }}
             aria-label={selectedOwner?.ownerType === "character" ? "日程操作選單" : "新增事項"}

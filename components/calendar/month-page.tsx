@@ -1,12 +1,12 @@
 "use client";
 
-// 日曆首頁：線圈桌曆。一次一個月，換月時整張紙從線圈往上掀；下面列接下來的特別安排。
+// 日曆首頁：線圈桌曆。一次一個月，換月時整張紙從線圈往上掀；點日期，下面就列那天的完整行程。
 import { useEffect, useMemo, useRef, useState, type ReactNode, type TouchEvent } from "react";
-import { CalendarHeart, ChevronLeft, ChevronRight, Flag, Palette, Star } from "lucide-react";
+import { CalendarHeart, ChevronDown, ChevronLeft, ChevronRight, Columns2, MapPin, Palette, Pencil, Star } from "lucide-react";
 import type { CalendarScheduleItem } from "@/lib/calendar-types";
 import type { MenstrualDayState } from "@/lib/menstrual-storage";
-import { formatMonthDay, getWeekdayLabel } from "@/lib/calendar-utils";
-import { CALENDAR_MONTH_RANGE, clampMonthOffset, daysLabel, isSpecialItem, monthAt, monthDays, monthOffsetOf, upcomingSpecials } from "@/lib/calendar-month";
+import { getWeekdayLabel, parseIsoDate } from "@/lib/calendar-utils";
+import { agendaStateOf, CALENDAR_MONTH_RANGE, clampMonthOffset, dayForMonth, monthAt, monthDays, monthOffsetOf, monthRowCount } from "@/lib/calendar-month";
 import { getLunarInfoByIso } from "@/lib/lunar";
 import { getTaiwanHoliday } from "@/lib/taiwan-holidays";
 
@@ -29,11 +29,14 @@ type SheetProps = {
   todayIso: string;
   itemsByDate: Map<string, CalendarScheduleItem[]>;
   cycleMap: Map<string, MenstrualDayState> | null;
+  /** 真的跟使用者約好的、手動加的：格子放圖示；其他只有小點 */
+  isPromise: (item: CalendarScheduleItem) => boolean;
+  selectedIso: string;
   onPickDay?: (iso: string) => void;
 };
 
 /** 一張月曆紙。沒給 onPickDay 的是正在翻走的那張，只看不能點。 */
-function MonthSheet({ offset, todayIso, itemsByDate, cycleMap, onPickDay }: SheetProps) {
+function MonthSheet({ offset, todayIso, itemsByDate, cycleMap, isPromise, selectedIso, onPickDay }: SheetProps) {
   const ref = monthAt(todayIso, offset);
   const days = useMemo(() => monthDays(monthAt(todayIso, offset)).map(day => ({ ...day, lunar: getLunarInfoByIso(day.iso), holiday: getTaiwanHoliday(day.iso) })), [todayIso, offset]);
   const crossYear = ref.year !== Number(todayIso.slice(0, 4));
@@ -49,16 +52,18 @@ function MonthSheet({ offset, todayIso, itemsByDate, cycleMap, onPickDay }: Shee
       <div className="calendar-month-grid">
         {days.map(({ iso, day, weekday, row, lunar, holiday }) => {
           const items = itemsByDate.get(iso) ?? [];
-          const specials = items.filter(isSpecialItem);
+          const specials = items.filter(isPromise);
           const special = specials.find(item => item.kind === "meetup" || item.agreed) ?? specials[0];
           const cycle = cycleMap?.get(iso) ?? null;
-          const plain = items.find(item => !isSpecialItem(item));
+          const plain = items.find(item => !isPromise(item));
           return (
             <button
               key={iso}
               type="button"
               className="calendar-month-cell"
               data-date={iso}
+              data-selected={iso === selectedIso ? "true" : undefined}
+              aria-pressed={iso === selectedIso}
               data-today={iso === todayIso ? "true" : undefined}
               data-past={iso < todayIso ? "true" : undefined}
               data-holiday={holiday ? "true" : undefined}
@@ -94,30 +99,85 @@ function MonthSheet({ offset, todayIso, itemsByDate, cycleMap, onPickDay }: Shee
   );
 }
 
+const AVAILABILITY_TEXT: Record<string, string> = { free: "空閒", busy: "忙碌", dnd: "繁忙" };
+
+/** 選中那天的完整行程；點一條展開細節，再從細節進編輯。 */
+function DayAgenda({ items, now, isPromise, onEditItem }: {
+  items: CalendarScheduleItem[];
+  now: { date: string; minute: number };
+  isPromise: (item: CalendarScheduleItem) => boolean;
+  onEditItem: (item: CalendarScheduleItem) => void;
+}) {
+  const [openId, setOpenId] = useState("");
+  return (
+    <ul className="calendar-agenda-list">
+      {items.map(item => {
+        const state = agendaStateOf(item, now);
+        const open = openId === item.id;
+        return (
+          <li key={item.id} className="calendar-agenda-item" data-state={state} data-kind={isPromise(item) && item.kind === "meetup" ? "meetup" : undefined}>
+            <button type="button" className="calendar-agenda-row" aria-expanded={open} onClick={() => setOpenId(open ? "" : item.id)}>
+              <span className="calendar-agenda-time">{item.startTime}</span>
+              <span className="calendar-agenda-emoji" aria-hidden="true">{item.emoji || <i className="calendar-event-dot" data-color={item.colorKey} />}</span>
+              <span className="calendar-agenda-text">
+                <b>{item.title}</b>
+                {item.location ? <small>{item.location}</small> : null}
+              </span>
+              {state === "now" ? <span className="calendar-agenda-now">現在</span> : null}
+              <ChevronDown size={16} className="calendar-agenda-chevron" aria-hidden="true" />
+            </button>
+            {open ? (
+              <div className="calendar-agenda-detail">
+                <span>{item.startTime}–{item.endTime}{item.availability ? `・${AVAILABILITY_TEXT[item.availability]}` : ""}{item.source === "generated" ? "" : "・手動新增"}</span>
+                {item.location ? <span><MapPin size={12} aria-hidden="true" /> {item.location}</span> : null}
+                {item.detail ? <p>{item.detail}</p> : null}
+                <button type="button" className="calendar-mini-btn" data-variant="ghost" onClick={() => onEditItem(item)}><Pencil size={12} /> 編輯</button>
+              </div>
+            ) : null}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 export function CalendarMonthPage({
   todayIso,
-  initialDate,
+  selectedIso,
+  ownerName,
   itemsByDate,
   cycleMap,
+  cyclePanel,
   ownerStrip,
-  nextCard,
-  onPickDay,
+  ownerNow,
+  isPromise,
+  emptyAction,
+  onSelectDay,
+  onOpenTimeline,
+  onEditItem,
   onClose,
   onOpenTheme,
 }: {
   todayIso: string;
-  /** 從某一天回來時停在那個月 */
-  initialDate: string;
+  selectedIso: string;
+  ownerName: string;
   itemsByDate: Map<string, CalendarScheduleItem[]>;
   cycleMap: Map<string, MenstrualDayState> | null;
+  /** 經期打卡行（僅使用者檢視） */
+  cyclePanel: ReactNode;
   ownerStrip: ReactNode;
-  /** 最近一條日程（含自動排的） */
-  nextCard: ReactNode;
-  onPickDay: (iso: string) => void;
+  /** 日曆主人那邊現在的日期與分鐘（角色有自己的時區） */
+  ownerNow: () => { date: string; minute: number };
+  isPromise: (item: CalendarScheduleItem) => boolean;
+  /** 那天沒行程時放的按鈕；沒給就只寫沒排 */
+  emptyAction: { label: string; run: () => void } | null;
+  onSelectDay: (iso: string) => void;
+  onOpenTimeline: () => void;
+  onEditItem: (item: CalendarScheduleItem) => void;
   onClose: () => void;
   onOpenTheme: () => void;
 }) {
-  const [offset, setOffset] = useState(() => monthOffsetOf(todayIso, initialDate));
+  const [offset, setOffset] = useState(() => monthOffsetOf(todayIso, selectedIso));
   // 正在翻的那張：往後翻時是舊的一張掀走，往前翻時是上個月那張蓋回來
   const [flip, setFlip] = useState<{ from: number; dir: 1 | -1; id: number } | null>(null);
   const flipId = useRef(0);
@@ -129,6 +189,13 @@ export function CalendarMonthPage({
     return () => window.clearTimeout(timer);
   }, [flip]);
 
+  const [now, setNow] = useState(ownerNow);
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(ownerNow()), 60_000);
+    return () => window.clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // 連點時直接從目前要去的那個月再翻，前一次動畫作廢
   const goTo = (target: number) => {
     const next = clampMonthOffset(target);
@@ -136,6 +203,7 @@ export function CalendarMonthPage({
     flipId.current += 1;
     setFlip({ from: offset, dir: next > offset ? 1 : -1, id: flipId.current });
     setOffset(next);
+    onSelectDay(dayForMonth(todayIso, next));
   };
 
   const onTouchStart = (event: TouchEvent) => {
@@ -153,19 +221,10 @@ export function CalendarMonthPage({
   };
 
   const ref = monthAt(todayIso, offset);
-  const summary = useMemo(() => {
-    const prefix = monthDays(monthAt(todayIso, offset))[0].iso.slice(0, 7);
-    let special = 0;
-    let plain = 0;
-    for (const [date, items] of itemsByDate) {
-      if (!date.startsWith(prefix)) continue;
-      for (const item of items) isSpecialItem(item) ? special++ : plain++;
-    }
-    return { special, plain };
-  }, [itemsByDate, todayIso, offset]);
-  const now = new Date();
-  const upcoming = upcomingSpecials(itemsByDate, todayIso, now.getHours() * 60 + now.getMinutes());
-  const sheet = { todayIso, itemsByDate, cycleMap };
+  const sheet = { todayIso, itemsByDate, cycleMap, isPromise, selectedIso };
+  const date = parseIsoDate(selectedIso);
+  const holiday = getTaiwanHoliday(selectedIso);
+  const dayItems = itemsByDate.get(selectedIso) ?? [];
 
   return (
     <div className="calendar-page calendar-page-month">
@@ -184,26 +243,17 @@ export function CalendarMonthPage({
       </div>
 
       <div className="calendar-month-scroll hide-scrollbar">
-        <div className="calendar-month-summary" aria-live="polite">
-          <span className="calendar-month-summary-main">
-            {summary.special > 0 ? (
-              <>
-                {ref.month + 1}月有
-                <b key={`${offset}-${summary.special}`} className="calendar-month-count">{summary.special}</b>
-                個特別安排
-              </>
-            ) : (
-              <b key={offset} className="calendar-month-count is-text">{ref.month + 1}月還沒有特別安排</b>
-            )}
-          </span>
-          <small>{summary.plain > 0 ? `另有 ${summary.plain} 條日常日程` : "這個月還沒有日常日程"}</small>
-        </div>
-
-        <div className="calendar-desk" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} onTouchCancel={() => { touch.current = null; }}>
+        <div
+          className="calendar-desk"
+          style={{ ["--month-rows" as string]: monthRowCount(ref) }}
+          onTouchStart={onTouchStart}
+          onTouchEnd={onTouchEnd}
+          onTouchCancel={() => { touch.current = null; }}
+        >
           <span className="calendar-paper-under" aria-hidden="true" />
           <span className="calendar-paper-under is-second" aria-hidden="true" />
           <div className="calendar-paper">
-            <MonthSheet {...sheet} offset={flip?.dir === -1 ? flip.from : offset} onPickDay={flip ? undefined : onPickDay} />
+            <MonthSheet {...sheet} offset={flip?.dir === -1 ? flip.from : offset} onPickDay={flip ? undefined : onSelectDay} />
           </div>
           {flip ? (
             <div
@@ -227,36 +277,34 @@ export function CalendarMonthPage({
           </span>
         </div>
 
-        <section className="calendar-upcoming">
-          <h3>接下來</h3>
-          {nextCard}
-          {upcoming.length === 0 ? (
-            <p className="calendar-upcoming-empty">還沒有約好的事</p>
+        <section className="calendar-agenda" aria-label={`${ownerName}的行程`}>
+          <div className="calendar-agenda-head">
+            <h3>
+              {selectedIso === todayIso ? <em>今天</em> : null}
+              {date.getMonth() + 1}月{date.getDate()}日 {getWeekdayLabel(selectedIso)}
+              {holiday ? <span className="calendar-agenda-holiday">{holiday.name}</span> : null}
+              <small>{ownerName}{dayItems.length ? `・${dayItems.length} 條` : ""}</small>
+            </h3>
+            <button type="button" className="calendar-agenda-timeline" onClick={onOpenTimeline}>
+              <Columns2 size={15} aria-hidden="true" /> 時間軸
+            </button>
+          </div>
+          {cyclePanel}
+          {dayItems.length > 0 ? (
+            <DayAgenda key={selectedIso} items={dayItems} now={now} isPromise={isPromise} onEditItem={onEditItem} />
           ) : (
-            <ul>
-              {upcoming.map(entry => (
-                <li key={entry.kind === "item" ? entry.item.id : `holiday-${entry.date}`}>
-                  <button type="button" className="calendar-upcoming-row" onClick={() => onPickDay(entry.date)}>
-                    <span className="calendar-month-icon" data-color={entry.kind === "item" ? entry.item.colorKey : undefined} aria-hidden="true">
-                      {entry.kind === "item" ? <SpecialIcon item={entry.item} size={18} /> : <Flag size={17} strokeWidth={1.75} />}
-                    </span>
-                    <span className="calendar-upcoming-text">
-                      <b>{entry.kind === "item" ? entry.item.title : entry.name}</b>
-                      <small>{formatMonthDay(entry.date)} {getWeekdayLabel(entry.date)} · {daysLabel(entry.days)}</small>
-                    </span>
-                    <span className="calendar-upcoming-side">{entry.kind === "item" ? entry.item.startTime : "節日"}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
+            <div className="calendar-agenda-empty">
+              <p>這天還沒排</p>
+              {emptyAction ? <button type="button" className="calendar-pill-btn" onClick={emptyAction.run}>{emptyAction.label}</button> : null}
+            </div>
           )}
         </section>
       </div>
 
       <div className="calendar-bottom-fade" aria-hidden="true" />
       <div className="calendar-float-bar">
-        {/* 不在本月就翻回本月；已經在本月就打開今天 */}
-        <button type="button" className="calendar-pill-btn" onClick={() => (offset === 0 ? onPickDay(todayIso) : goTo(0))}>
+        {/* 不在本月就翻回本月；在本月就選回今天 */}
+        <button type="button" className="calendar-pill-btn" onClick={() => (offset === 0 ? onSelectDay(todayIso) : goTo(0))}>
           今天
         </button>
       </div>

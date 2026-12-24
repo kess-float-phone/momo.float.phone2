@@ -1102,4 +1102,6 @@ Amber 對 #128 四題的決定（12/23）：便利貼移到最新訊息旁（#13
 - **其他介面動效 ①**：共用 `styles/motion.css`（`--paper` 系列變數、`.paper-card`、`.motion-press`、`.motion-stack`、`.motion-added`）與 `components/ui/rolling-number.tsx`。記帳＝收據＋金額滾動；背單字＝卡片翻面；時光信＝封蓋掀開、信紙升起；日記＝紙頁翻開。下一批：閱讀、共創、攻略本、在場、音樂、專注。
 - **#200 其他介面動效 ①**（main@1c26b5b）。
 - **線上聊天單換行也拆氣泡**（`lib/chat-bubble-split.ts`，`parseAIResponse(..., { splitLines: true })`）：私聊、群聊、追發、本機微信橋；清單、程式碼、HTML、歌詞／詩、資料欄、跨行雙語、長段落不拆；預覽同一份規則。線下、劇情、閱讀、通話、LINE（怕多吃推送額度）、微信雲端匯入照舊。舊訊息照實際存的則數顯示。
+- **#201 單換行拆氣泡**（main@0f84760）。
+- **日曆首頁直接看當天行程**（Amber 12/24）：點日期下面列那天完整行程，「時間軸」進多天檢視；拿掉「特別安排」與接下來清單。約定判斷 `lib/schedule-user-plan.ts` isUserPromise：跨世界的見面約定、標在跟別人的事上的約好都不算（顯示與提示詞都用，不改存檔）。時間軸一小時 96px；切天數、改寬度停在同一天。月曆頁翻月不會觸發每週自動排（以前開著時會多花呼叫）。拿掉的 class：`.calendar-month-summary*`、`.calendar-month-count`、`.calendar-upcoming*`、`.calendar-next-*`；新增 `.calendar-agenda-*`。
 - 還沒做：深色與美化包實機外觀（需 Amber 的美化包）；寫一場夢「自然收尾自動醒來」（無法判斷何時收尾）；Supabase 權杖頁巡檢誤報；翻譯她的訊息（等她決定）；聊天輸入列圖示（等她決定）；LINE 雲端回覆（等她在家）。

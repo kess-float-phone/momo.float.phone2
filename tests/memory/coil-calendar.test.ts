@@ -1,8 +1,10 @@
-// 線圈桌曆：月份格子、特別安排、接下來清單、短行程的字
+// 線圈桌曆：月份格子、當天行程、哪些算跟她的約定、短行程的字
 import "./helpers/env";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CALENDAR_MONTH_ROWS, daysLabel, isSpecialItem, monthAt, monthDays, monthOffsetOf, upcomingSpecials } from "../../lib/calendar-month";
+import { agendaStateOf, CALENDAR_MONTH_ROWS, dayForMonth, monthAt, monthDays, monthOffsetOf, monthRowCount } from "../../lib/calendar-month";
+import { dropFalsePromises, isUnagreedUserPlan, isUserPromise } from "../../lib/schedule-user-plan";
+import { buildUserPlanRules } from "../../lib/calendar-engine";
 import { CALENDAR_HOUR_HEIGHT, eventTitleLines, layoutDayEvents } from "../../lib/calendar-layout";
 import type { CalendarScheduleItem } from "../../lib/calendar-types";
 
@@ -24,21 +26,48 @@ test("回到剛看的那個月；超出前後一年就停在邊界", () => {
     assert.equal(monthOffsetOf("2026-12-24", ""), 0);
 });
 
-test("自動排的不算特別；約好的、手動的才算", () => {
-    assert.deepEqual([{}, { agreed: true }, { kind: "meetup" as const }, { source: "manual" as const }].map(over => isSpecialItem(item(over))), [false, true, true, true]);
+test("換月：本月選今天、其他月選 1 號；列數照實際週數", () => {
+    assert.equal(dayForMonth("2026-12-24", 0), "2026-12-24");
+    assert.equal(dayForMonth("2026-12-24", 1), "2027-01-01");
+    assert.deepEqual([[2026, 1], [2026, 11], [2027, 0]].map(([year, month]) => monthRowCount({ year, month })), [4, 5, 6]);
 });
 
-test("接下來：依時間排、今天過完的不列、連假只列一次", () => {
-    const map = new Map([
-        ["2026-12-24", [item({ id: "done", source: "manual" }), item({ id: "later", source: "manual", startTime: "20:00", endTime: "21:00" }), item({ id: "auto" })]],
-        ["2026-12-20", [item({ id: "past", source: "manual" })]],
-        ["2026-12-27", [item({ id: "game", agreed: true })]],
-    ]);
-    const list = upcomingSpecials(map, "2026-12-24", 19 * 60, 20);
-    assert.deepEqual(list.filter(entry => entry.kind === "item").map(entry => entry.kind === "item" && entry.item.id), ["later", "game"]);
-    const holidays = list.filter(entry => entry.kind === "holiday").map(entry => entry.date);
-    assert.deepEqual(holidays, ["2026-12-25", "2027-01-01"]);
-    assert.deepEqual([0, 1, 3].map(daysLabel), ["今天", "明天", "3 天後"]);
+test("當天行程：過了、正在、還沒", () => {
+    const now = { date: "2026-12-24", minute: 10 * 60 + 30 };
+    assert.deepEqual([item({ startTime: "09:00", endTime: "10:30" }), item({}), item({ startTime: "10:31" }), item({ date: "2026-12-23" }), item({ date: "2026-12-25" })].map(entry => agendaStateOf(entry, now)), ["past", "now", "later", "past", "later"]);
+});
+
+const same = { names: ["葉安冉"], others: ["林曳"], canMeet: true };
+const cross = { ...same, canMeet: false };
+test("跨世界：見面約定不成立，線上約好的才算；手動加的一律算", () => {
+    const dinner = item({ kind: "meetup", title: "跟葉安冉吃晚餐" });
+    assert.equal(isUserPromise(dinner, same), true);
+    assert.equal(isUserPromise(dinner, cross), false);
+    assert.equal(isUnagreedUserPlan(dinner, cross), true, "讀給模型時標成他的打算");
+    assert.equal(isUserPromise(item({ agreed: true, title: "跟葉安冉打遊戲" }), cross), true);
+    assert.equal(isUserPromise(item({ source: "manual", title: "看牙醫" }), cross), true);
+});
+
+test("跟別人的事標成約好：不算她的約定；看不出來的保留", () => {
+    for (const title of ["聽取林曳提交報告", "被舊友們痛宰"]) assert.equal(isUserPromise(item({ agreed: true, title }), same), false, title);
+    assert.equal(isUserPromise(item({ kind: "meetup", title: "一起吃晚餐" }), same), true);
+    const [cleaned] = dropFalsePromises([item({ agreed: true, title: "聽取林曳提交報告" })], same);
+    assert.equal(cleaned.title, "聽取林曳提交報告");
+    assert.ok(!cleaned.agreed);
+});
+
+test("排日程提示詞：跨世界明講禁止見面，標記只能用在跟她約好的事", () => {
+    const text = buildUserPlanRules("葉安冉", false).join("\n");
+    assert.match(text, /禁止排跟使用者見面、同場、使用者會到場的事，禁止用【見面約定】/);
+    assert.doesNotMatch(text, /約好見面的在事項開頭加/);
+    assert.match(buildUserPlanRules("葉安冉", true).join("\n"), /禁止把【見面約定】或【約好】加在跟別人約的事、公事/);
+});
+
+test("10 分鐘的行程放得下一行、不蓋到下一條；更短的才並排", () => {
+    const [walk, eat] = layoutDayEvents([item({ startTime: "12:00", endTime: "12:10" }), item({ startTime: "12:10", endTime: "12:40" })]);
+    assert.ok(walk.height >= 15 && walk.top + walk.height <= eat.top);
+    assert.equal(walk.width, 100);
+    assert.equal(layoutDayEvents([item({ startTime: "12:00", endTime: "12:05" }), item({ startTime: "12:05", endTime: "12:40" })])[0].width, 50);
 });
 
 test("30 分鐘的行程只放一行標題；長的留得下時間那行", () => {
