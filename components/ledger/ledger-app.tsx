@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   ArrowDownLeft, ArrowUpRight, BusFront, ChartNoAxesColumn, ChevronLeft, ChevronRight,
-  Ellipsis, House, MessagesSquare, Plus, ReceiptText, ShoppingBag, Ticket, Utensils, Wallet,
+  Ellipsis, House, MessagesSquare, Plus, ReceiptText, ShoppingBag, Ticket, Trash2, Utensils, Wallet,
 } from "lucide-react";
 import { PageShell } from "@/components/ui/page-shell";
 import { RollingNumber } from "@/components/ui/rolling-number";
@@ -45,31 +45,6 @@ function LedgerAmount({ value, className }: { value: string; className?: string 
   return value.length > 8
     ? <span className={className}>{value}</span>
     : <RollingNumber className={className} value={value} />;
-}
-
-function WalletArt() {
-  return (
-    <svg className="ledger-art" viewBox="0 0 156 110" fill="none" aria-hidden="true">
-      <circle cx="83" cy="53" r="49" fill="var(--ui-iris)" opacity=".16" />
-      <ellipse cx="83" cy="99" rx="49" ry="7" fill="var(--ui-iris)" opacity=".22" />
-      <path d="M24 73C-12 31 40 11 81 26s75 9 65-11" stroke="var(--ui-sky)" strokeDasharray="3 3" />
-      <g transform="rotate(-8 80 64)">
-        <path d="M35 45Q35 38 43 36L111 26Q120 25 120 34V78H35Z" fill="var(--c-icon-blue)" />
-        <rect x="48" y="28" width="60" height="36" rx="5" transform="rotate(-14 48 28)" fill="var(--ui-iris)" />
-        <rect x="59" y="16" width="54" height="42" rx="5" transform="rotate(12 59 16)" fill="var(--ui-light)" />
-        <path d="M66 25L98 32M65 31L87 36" stroke="var(--ui-sky)" strokeWidth="3" />
-        <rect x="35" y="41" width="90" height="52" rx="9" fill="var(--c-icon-violet)" />
-        <path d="M35 48Q35 40 43 40H116Q125 40 125 49V56L35 87Z" fill="var(--ui-sky)" />
-        <rect x="39" y="45" width="82" height="44" rx="6" stroke="var(--ui-light)" strokeDasharray="3 3" opacity=".6" />
-        <rect x="96" y="57" width="33" height="20" rx="9" fill="var(--ui-light)" />
-        <circle cx="106" cy="67" r="4" fill="var(--ui-apricot)" />
-      </g>
-      <circle cx="34" cy="83" r="14" fill="var(--c-icon-amber)" />
-      <circle cx="32" cy="81" r="12" fill="var(--ui-apricot)" stroke="var(--ui-light)" strokeWidth="2" />
-      <path d="M32 74Q33 80 39 81Q33 82 32 88Q31 82 25 81Q31 80 32 74" fill="var(--ui-light)" />
-      <path d="M130 12Q131 20 139 21Q131 22 130 30Q129 22 121 21Q129 20 130 12M16 45l2 5 5 2-5 2-2 5-2-5-5-2 5-2Z" fill="var(--ui-iris)" />
-    </svg>
-  );
 }
 
 export function LedgerApp({ onClose }: { onClose: () => void }) {
@@ -175,7 +150,19 @@ export function LedgerApp({ onClose }: { onClose: () => void }) {
               <span className="ledger-hint">花了</span>
               <LedgerAmount className="ledger-total-num" value={fmt(summary.spent)} />
             </div>
-            <WalletArt />
+            {data.budget > 0 ? (
+              <div className="ledger-gauge" data-over={left < 0 ? "1" : "0"}>
+                <svg viewBox="0 0 100 100" fill="none" aria-hidden="true">
+                  <circle cx="50" cy="50" r="46" stroke="var(--ui-hairline)" strokeWidth="7" />
+                  <circle cx="50" cy="50" r="46" stroke="currentColor" strokeWidth="7"
+                    pathLength="100" strokeDasharray="100" strokeDashoffset={100 * (1 - ratio)} transform="rotate(-90 50 50)" />
+                </svg>
+                <span className="ledger-hint">預算已用</span>
+                <strong>{budgetPercent}%</strong>
+              </div>
+            ) : (
+              <span className="ledger-count"><ReceiptText size={18} aria-hidden="true" />{summary.list.length} 筆</span>
+            )}
           </div>
           <div className="ledger-row ledger-receipt-line">
             <div className="ledger-stat">
@@ -186,12 +173,6 @@ export function LedgerApp({ onClose }: { onClose: () => void }) {
               <span className="ledger-hint">{data.budget > 0 ? (left >= 0 ? "還剩" : "超支") : "預算"}</span>
               <span className="ledger-big" data-over={data.budget > 0 && left < 0 ? "1" : "0"}><LedgerAmount value={data.budget > 0 ? fmt(Math.abs(left)) : "—"} /></span>
             </div>
-            {data.budget > 0 && (
-              <div className="ledger-stat">
-                <span className="ledger-hint">預算已用</span>
-                <span className="ledger-big" data-over={left < 0 ? "1" : "0"}>{budgetPercent}%</span>
-              </div>
-            )}
           </div>
           {data.budget > 0 && (
             <div className="ledger-bar" data-over={left < 0 ? "1" : "0"} role="progressbar" aria-label="預算已用" aria-valuetext={`${budgetPercent}%`} aria-valuenow={Math.round(ratio * 100)} aria-valuemin={0} aria-valuemax={100}>
@@ -265,7 +246,7 @@ export function LedgerApp({ onClose }: { onClose: () => void }) {
               </div>
               <span className="ledger-item-amt" data-type={e.type}>{e.type === "income" ? "+" : "-"}{fmt(e.amount)}</span>
               <button type="button" className="ledger-del" data-armed={confirmId === e.id ? "1" : "0"} onClick={() => remove(e.id)} onBlur={() => setConfirmId(c => (c === e.id ? null : c))}>
-                {confirmId === e.id ? "確定刪？" : "刪除"}
+                {confirmId === e.id ? "確定刪？" : <><Trash2 size={15} aria-hidden="true" />刪除</>}
               </button>
             </div>
           ))}
