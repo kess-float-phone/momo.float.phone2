@@ -45,7 +45,7 @@
 .dream-night .dream-seg-btn { padding-inline: 8px; }
 .dream-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .dream-actions button { flex: 1 1 9em; padding: 8px; font-weight: 600; }
-.dream-actions .dream-btn-primary { background: var(--c-icon-active); }
+.dream-actions .dream-btn-primary { background: color-mix(in srgb, var(--ui-iris) 66%, var(--c-icon-active)); }
 .dream-position {
   position: absolute; top: var(--page-header-safe-top, 48px); left: 20px;
   line-height: 36px; font-variant-numeric: tabular-nums; font-size: calc(12px * var(--app-text-scale, 1));
@@ -105,7 +105,7 @@
 .dream-item-meta { font-size: calc(11px * var(--app-text-scale, 1)); color: var(--c-text); font-variant-numeric: tabular-nums; }
 .dream-item-delete {
   width: 48px; min-height: 52px; display: flex; align-items: center; justify-content: center;
-  background: transparent; border: 0; color: var(--c-danger); cursor: pointer;
+  background: transparent; border: 0; color: color-mix(in srgb, var(--c-icon) 78%, transparent); cursor: pointer;
 }
 
 /* 舞台 */
