@@ -26,4 +26,4 @@
 
 ## 細黑體、明體數字與全形標點（sans-light、art-digits、*-punct）
 
-`node scripts/split-art-fonts.cjs` 一次產生，檔頭有用法。來源都是 google/fonts 儲存庫的可變字型（OFL 1.1）：Noto Sans TC 取字重 300，分片範圍沿用 `tc/sans-*`，只收含 Big5 常用字的分片；明體數字放在 `../art-digits/`，小字用 Source Serif 4（opsz 11、字重 365），大數字用 Newsreader（opsz 60、字重 320），只收數字和標點。
+`node scripts/split-art-fonts.cjs` 一次產生，檔頭有用法。來源都是 google/fonts 儲存庫的可變字型（OFL 1.1）：Noto Sans TC 取字重 300，分片範圍沿用 `tc/sans-*`，只收含 Big5 常用字的分片；明體數字放在 `../art-digits/`，小字用 Source Serif 4（opsz 11，字重 365 配 400 的明體、315 配細明體），大數字用 Newsreader（opsz 60、字重 320），只收數字和標點。
