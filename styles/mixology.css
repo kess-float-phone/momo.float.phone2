@@ -2542,8 +2542,8 @@ html[data-float-dark]:where([data-float-theme="dark"], :not([data-float-theme]))
 }
 
 .mix-confirm-btn[data-tone="danger"] {
-    background: var(--wash);
-    color: var(--ink);
+    background: color-mix(in srgb, var(--c-danger) 9%, var(--surface));
+    color: var(--c-danger);
     font-weight: 600;
 }
 

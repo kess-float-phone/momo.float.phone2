@@ -419,16 +419,10 @@ export default function MapLobby({ onClose, onStartGame }: Props) {
         {/* ── Create World ── */}
         {mode === "create" && (<>
           <style>{`
-            @keyframes tome-glow { 0%,100%{box-shadow:0 0 15px color-mix(in srgb, var(--c-adv-accent) 6%, transparent),inset 0 0 30px color-mix(in srgb, var(--c-adv-accent) 2%, transparent)} 50%{box-shadow:0 0 25px color-mix(in srgb, var(--c-adv-accent) 12%, transparent),inset 0 0 40px color-mix(in srgb, var(--c-adv-accent) 4%, transparent)} }
             @keyframes seal-press { 0%{transform:scale(1)} 50%{transform:scale(0.92)} 100%{transform:scale(1)} }
-            @keyframes ritual-pulse { 0%,100%{box-shadow:0 0 20px color-mix(in srgb, var(--c-adv-accent) 10%, transparent),0 0 40px color-mix(in srgb, var(--c-adv-accent) 5%, transparent)} 50%{box-shadow:0 0 30px color-mix(in srgb, var(--c-adv-accent) 25%, transparent),0 0 60px color-mix(in srgb, var(--c-adv-accent) 10%, transparent)} }
             .tome-seal { min-height: 44px; }
             @media (prefers-reduced-motion: no-preference) {
-              .tome-seal:active { animation: seal-press 0.2s ease; }
-              .tome-ritual:not(:disabled):hover { animation: ritual-pulse .5s ease; }
-            }
-            @media (prefers-reduced-motion: reduce) {
-              .adv-lobby { --adv-tome-motion: none; }
+              .phone-shell:not([data-ui-motion="off"]) .tome-seal:active { animation: seal-press 0.2s ease; }
             }
             .tome-slider { -webkit-appearance:none; appearance:none; height:4px; border-radius:2px; background:linear-gradient(90deg,color-mix(in srgb, var(--c-adv-accent) 83%, transparent),color-mix(in srgb, var(--c-adv-accent) 8%, transparent)); outline:none; }
             .tome-slider::-webkit-slider-thumb { -webkit-appearance:none; width:18px; height:18px; border-radius:50%; background:radial-gradient(circle at 40% 35%,var(--c-adv-accent),var(--c-adv-bg)); border:2px solid color-mix(in srgb, var(--c-adv-accent) 83%, transparent); box-shadow:0 2px 8px color-mix(in srgb, var(--ui-depth) 40%, transparent),inset 0 1px 2px color-mix(in srgb, var(--c-adv-text) 77%, transparent); cursor:pointer; }
@@ -439,7 +433,6 @@ export default function MapLobby({ onClose, onStartGame }: Props) {
             border: "1px solid color-mix(in srgb, var(--c-adv-accent) 10%, transparent)",
             borderRadius: 14,
             padding: "18px 16px",
-            animation: "var(--adv-tome-motion, tome-glow 4s ease infinite)",
           }}>
             {/* ── Tome header ornament ── */}
             <div style={{ textAlign: "center", marginBottom: 16 }}>
@@ -519,7 +512,7 @@ export default function MapLobby({ onClose, onStartGame }: Props) {
                             color: active ? "var(--c-adv-accent)" : "color-mix(in srgb, var(--c-adv-text) 77%, transparent)",
                             fontSize: "max(11px, calc(11px*var(--app-text-scale,1)))", cursor: "pointer", fontFamily: "inherit",
                             boxShadow: active ? "0 0 8px color-mix(in srgb, var(--c-adv-accent) 10%, transparent), inset 0 1px 0 color-mix(in srgb, var(--c-adv-text) 5%, transparent)" : "none",
-                            transition: "all 0.2s ease",
+
                             textAlign: "center",
                           }}>
                           {t}
@@ -561,7 +554,7 @@ export default function MapLobby({ onClose, onStartGame }: Props) {
                         padding: "8px 4px 6px", borderRadius: 8, fontFamily: "inherit",
                         border: `1px solid ${active ? "color-mix(in srgb, var(--c-adv-accent) 83%, transparent)" : "color-mix(in srgb, var(--c-adv-accent) 8%, transparent)"}`,
                         background: active ? "color-mix(in srgb, var(--c-adv-accent) 10%, transparent)" : "var(--c-page-body-bg)",
-                        cursor: "pointer", transition: "all 0.2s ease",
+                        cursor: "pointer",
                         display: "flex", flexDirection: "column", alignItems: "center", gap: 5,
                       }}>
                         <div style={{ position: "relative" }}>
@@ -621,7 +614,6 @@ export default function MapLobby({ onClose, onStartGame }: Props) {
                 fontSize: "calc(14px*var(--app-text-scale,1))", fontWeight: 600, letterSpacing: "0.2em",
                 cursor: isGenerating ? "default" : "pointer",
                 fontFamily: "inherit",
-                transition: "all 0.3s ease",
               }}>
               {isGenerating ? "⏳ 世界生成中..." : selectedCharIds.length > 0 ? `✦ 攜 ${selectedCharIds.length} 位同伴創造世界 ✦` : "✦ 獨自創造世界 ✦"}
             </button>
@@ -766,7 +758,6 @@ export default function MapLobby({ onClose, onStartGame }: Props) {
                           flexShrink: 0,
                           color: isOpen ? "var(--c-adv-accent)" : "color-mix(in srgb, var(--c-adv-text) 77%, transparent)",
                           transform: isOpen ? "rotate(180deg)" : "rotate(0deg)",
-                          transition: "transform 180ms ease, color 180ms ease",
                         }}
                       />
                     </button>
@@ -850,7 +841,7 @@ export default function MapLobby({ onClose, onStartGame }: Props) {
 
       {/* Delete confirm dialog */}
       {deleteConfirmId && (
-        <div onClick={() => setDeleteConfirmId(null)} style={{ position: "absolute", inset: 0, zIndex: 50, background: "color-mix(in srgb, var(--ui-depth) 60%, transparent)", display: "flex", alignItems: "center", justifyContent: "center", padding: 24 }}>
+        <div onClick={() => setDeleteConfirmId(null)} style={{ position: "absolute", inset: 0, zIndex: 50, background: "rgb(6 14 19 / 62%)", display: "flex", alignItems: "center", justifyContent: "center", padding: 24 }}>
           <div onClick={e => e.stopPropagation()} style={{ background: "color-mix(in srgb, var(--c-adv-panel-bg) 98%, transparent)", borderRadius: 12, border: "1px solid color-mix(in srgb, var(--c-danger) 15%, transparent)", padding: 20, maxWidth: 280, width: "100%", textAlign: "center" }}>
             <div style={{ fontSize: "calc(14px*var(--app-text-scale,1))", fontWeight: 600, marginBottom: 8 }}>確認刪除？</div>
             <div style={{ fontSize: "max(11px, calc(12px*var(--app-text-scale,1)))", color: "color-mix(in srgb, var(--c-adv-text) 77%, transparent)", marginBottom: 16 }}>這個世界的所有資料和存檔將被永久刪除</div>

@@ -423,7 +423,6 @@ export function VnSelect({ onClose, onSelect, vnTheme, onThemeChange, onOpenAsse
                     background: t.color,
                     border: (vnTheme || "default") === t.id ? "2.5px solid var(--vn-ui-text-bright)" : "2.5px solid transparent",
                     boxShadow: "0 1px 4px rgba(0,0,0,0.15)",
-                    transition: "all 0.2s",
                   }} />
                   <span style={{ fontSize: "max(11px, calc(9px*var(--app-text-scale,1)))", color: "var(--vn-ui-text-dim)" }}>{t.name}</span>
                 </button>
