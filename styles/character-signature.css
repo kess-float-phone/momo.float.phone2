@@ -28,15 +28,11 @@
 .signature-field { padding: 8px 16px 14px; color: var(--c-text-title); }
 .signature-field-row { display: flex; align-items: center; gap: 14px; min-height: 44px; }
 .signature-field-label { flex: none; color: var(--c-text); font-size: calc(14px * var(--app-text-scale, 1)); }
-.signature-field-hands,
 .signature-field-actions { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 2px; }
 .signature-field button:not(.ui-btn) { min-width: 44px; min-height: 44px; padding: 0 10px; color: var(--c-text); font-size: calc(14px * var(--app-text-scale, 1)); }
 .signature-field button:not(.ui-btn):disabled { opacity: .55; }
-.signature-field .signature-field-hands button { font-size: calc(19px * var(--app-text-scale, 1)); }
-.signature-field [role="radio"][aria-checked="true"] {
-  color: var(--c-text-title);
-  background: linear-gradient(currentColor, currentColor) center calc(100% - 7px) / 22px 1px no-repeat;
-}
+.signature-field .signature-field-hand { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: flex-end; gap: 4px; padding-right: 4px; }
+.signature-field-hand > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .signature-field-preview {
   display: flex;
   align-items: center;
@@ -46,3 +42,30 @@
   overflow: hidden;
 }
 .signature-field-note { margin: 0; color: var(--c-text); font-size: calc(12px * var(--app-text-scale, 1)); line-height: 1.5; text-align: center; }
+
+/* 挑筆跡的面板（components/character/handwriting-sheet.tsx） */
+.modal-overlay.modal-overlay-bottom:has(.hand-sheet),
+.modal-overlay.hand-confirm.hand-confirm { background: rgb(40 40 46 / 14%); }
+.modal-sheet:has(.hand-sheet) { --hand-ink: #2b2a2e; --hand-soft: #66646b; background: #fbfaf8; color: var(--hand-ink); }
+:where([data-float-theme="dark"][data-float-dark="app"]) .modal-sheet:has(.hand-sheet) { --hand-ink: #e9eaee; --hand-soft: #a5aab5; background: #1b202b; }
+.modal-sheet:has(.hand-sheet) :is(.modal-title, .modal-header-btn) { color: var(--hand-ink); }
+.modal-sheet:has(.hand-sheet) .modal-header-btn { min-width: 44px; min-height: 44px; }
+.modal-sheet:has(.hand-sheet) .modal-body { min-height: 0; padding-top: 0; overflow-y: auto; overscroll-behavior: contain; }
+/* 面板本身已讓開 --home-bar，這裡補到離底 34px 以上 */
+.hand-sheet { padding-bottom: calc(max(var(--home-bar, 0px), min(34px, var(--home-bar, 0px) * 2)) - var(--home-bar, 0px) + 6px); text-align: left; }
+.hand-sheet-item { display: flex; align-items: center; border-bottom: 1px solid color-mix(in srgb, var(--hand-ink) 11%, transparent); }
+.hand-sheet-item > [role="radio"] { flex: 1; min-width: 0; display: block; padding: 11px 4px 12px; color: var(--hand-ink); text-align: left; }
+.hand-sheet-meta { display: flex; align-items: center; gap: 8px; min-height: 18px; color: var(--hand-soft); font-size: calc(12px * var(--app-text-scale, 1)); line-height: 1.5; }
+.hand-sheet-meta > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hand-sheet-meta > small { flex: none; font-size: inherit; opacity: .8; }
+.hand-sheet-meta > svg { flex: none; margin-left: auto; color: var(--hand-ink); }
+.hand-sheet-item[data-checked] .hand-sheet-meta { color: var(--hand-ink); }
+.hand-sheet-sample { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; margin-top: 3px; line-height: 1.5; transition: opacity .2s; }
+.hand-sheet-sample > strong { max-width: 100%; overflow: hidden; font-size: calc(23px * var(--app-text-scale, 1)); font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
+.hand-sheet-sample > span { font-size: calc(17px * var(--app-text-scale, 1)); }
+.hand-sheet-remove { flex: none; display: grid; place-items: center; width: 44px; height: 44px; color: var(--hand-soft); }
+.hand-sheet-import { display: block; width: 100%; min-height: 44px; margin-top: 12px; border: 1px solid color-mix(in srgb, var(--hand-ink) 26%, transparent); border-radius: 12px; color: var(--hand-ink); font-size: calc(14px * var(--app-text-scale, 1)); }
+.hand-sheet-import:disabled { opacity: .55; }
+.hand-sheet-note { margin: 8px 0 0; color: var(--hand-soft); font-size: calc(12px * var(--app-text-scale, 1)); line-height: 1.5; text-align: center; }
+[data-ui-motion="off"] .hand-sheet-sample { transition: none; }
+@media (prefers-reduced-motion: reduce) { .hand-sheet-sample { transition: none; } }

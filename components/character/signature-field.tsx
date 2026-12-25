@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Trash2 } from "lucide-react";
+import { ChevronRight, Trash2 } from "lucide-react";
+import { HandwritingSheet, useMissingHandFont } from "@/components/character/handwriting-sheet";
 import { CharacterSignature } from "@/components/ui/character-signature";
 import { ConfirmDialog } from "@/components/ui/modal";
 import type { Character } from "@/lib/character-types";
-import { HANDWRITINGS, handwritingFontFamily, resolveHandwriting } from "@/lib/handwriting";
+import { resolveHandwriting } from "@/lib/handwriting";
 import { isSignatureMask, prepareSignatureImage, readSignatureImage } from "@/lib/signature-image";
 
 type SignatureValue = Pick<Character, "signatureImage" | "handwriting">;
@@ -38,8 +39,10 @@ export function SignatureField({ name, value, onChange, className = "" }: {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [confirmRemove, setConfirmRemove] = useState(false);
+  const [picking, setPicking] = useState(false);
   const image = readSignatureImage(value.signatureImage);
   const current = resolveHandwriting(value.handwriting);
+  const missingFont = useMissingHandFont(current.id);
 
   async function handleFile(file: File) {
     setBusy(true);
@@ -58,21 +61,11 @@ export function SignatureField({ name, value, onChange, className = "" }: {
     <>
     <section className={`signature-field ${className}`}>
       <div className="signature-field-row">
-        <span className="signature-field-label" id="signature-field-hand">筆跡</span>
-        <div className="signature-field-hands" role="radiogroup" aria-labelledby="signature-field-hand">
-          {HANDWRITINGS.map(item => (
-            <button
-              key={item.id}
-              type="button"
-              role="radio"
-              aria-checked={item.id === current.id}
-              style={{ fontFamily: handwritingFontFamily(item.id) }}
-              onClick={() => { if (item.id !== current.id) onChange({ ...value, handwriting: item.id }); }}
-            >
-              {item.name}
-            </button>
-          ))}
-        </div>
+        <span className="signature-field-label">筆跡</span>
+        <button type="button" className="signature-field-hand" aria-haspopup="dialog" aria-label={`筆跡：${current.name}，點一下更換`} onClick={() => setPicking(true)}>
+          <span>{current.name}</span>
+          <ChevronRight size={16} strokeWidth={1.4} aria-hidden="true" />
+        </button>
       </div>
       <div className="signature-field-row">
         <span className="signature-field-label">簽名</span>
@@ -88,7 +81,9 @@ export function SignatureField({ name, value, onChange, className = "" }: {
       </div>
       {error
         ? <p className="signature-field-note" role="alert">{error}</p>
-        : image && !isSignatureMask(image) && <p className="signature-field-note">這張圖沒有透明背景，底色會一起顯示。</p>}
+        : missingFont
+          ? <p className="signature-field-note">「{current.name}」的字型檔不在這台手機，先用落雁體寫。</p>
+          : image && !isSignatureMask(image) && <p className="signature-field-note">這張圖沒有透明背景，底色會一起顯示。</p>}
       <input
         ref={fileRef}
         type="file"
@@ -103,12 +98,21 @@ export function SignatureField({ name, value, onChange, className = "" }: {
       />
     </section>
     {/* 放在外框外面：外框若有模糊背景，會把蓋滿畫面的確認框困在裡面 */}
+    {picking && (
+      <HandwritingSheet
+        name={name.trim() || "名字"}
+        value={current.id}
+        onChange={handwriting => onChange({ ...latest.current, handwriting })}
+        onClose={() => setPicking(false)}
+      />
+    )}
     {confirmRemove && (
       <ConfirmDialog
         title="移除簽名圖？"
         message="署名會改用手寫字寫名字。按「儲存」後才會生效。"
         icon={Trash2}
         variant="danger"
+        overlayClassName="hand-confirm"
         confirmLabel="移除"
         onConfirm={() => { setConfirmRemove(false); onChange({ ...value, signatureImage: undefined }); }}
         onCancel={() => setConfirmRemove(false)}
