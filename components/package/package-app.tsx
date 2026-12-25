@@ -109,13 +109,15 @@ function byCare(a: PackageParcel, b: PackageParcel): number {
     || (y?.latestEvent?.time ?? b.createdAt).localeCompare(x?.latestEvent?.time ?? a.createdAt);
 }
 
-/** 快照只決定目前階段。自取與宅配共用第三格，異常或未知時不推測進度。 */
-function ParcelProgress({ status }: { status: PackageStatus }) {
+/** 快照只決定目前階段。自取與宅配共用第三格，異常或未知時不推測進度。
+ *  still：從內頁回來時不重播點亮；查到新的狀態才會再點亮一次。 */
+function ParcelProgress({ status, still = false }: { status: PackageStatus; still?: boolean }) {
+  const [first] = useState(status);
   const steps: PackageStatus[] = ["pending", "in_transit", status === "pickup" ? "pickup" : "out_for_delivery", "delivered"];
   const current = steps.indexOf(status);
   if (current < 0) return null;
   return (
-    <ol className="pkg-progress" aria-label={`進度：${PACKAGE_STATUS_LABELS[status]}`}>
+    <ol className="pkg-progress" key={status} data-still={still && status === first ? "" : undefined} aria-label={`進度：${PACKAGE_STATUS_LABELS[status]}`}>
       {steps.map((step, index) => (
         <li key={step} data-step={index === current ? "current" : index < current ? "past" : "next"}
           aria-current={index === current ? "step" : undefined}>
@@ -127,29 +129,30 @@ function ParcelProgress({ status }: { status: PackageStatus }) {
   );
 }
 
-/** 底圖那張空白標籤：印上這件包裹單號的末四碼。座標是底圖的像素，跟著底圖一起縮放。 */
+/** 紙箱上那張空白標籤：印上這件包裹單號的末四碼。座標是底圖的像素，跟著紙箱一起縮放、一起動；
+ *  斜的角度深淺各量各的，寫在 CSS。 */
 function ParcelLabel({ trackingNumber }: { trackingNumber: string }) {
   let x = 0;
   const bars = [...trackingNumber.repeat(3)].slice(0, 24).map((ch, i) => {
     const code = ch.charCodeAt(0);
     const width = 2 + (code % 3) * 1.5;
-    const bar = <rect key={i} x={x} width={width} height="44" />;
+    const bar = <rect key={i} x={x} width={width} height="40" />;
     x += width + 2 + ((code >> 2) % 3);
     return bar;
   });
   return (
-    <svg className="pkg-label" viewBox="0 0 1290 2795" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-      <g transform="matrix(.98 .195 -.5 .8 682 806)">
-        <g transform={`translate(28 20) scale(${132 / x} 1)`}>{bars}</g>
-        <text x="180" y="74">{trackingNumber.slice(-4)}</text>
-      </g>
+    <svg className="pkg-label" viewBox="0 0 1290 2795" aria-hidden="true">
+      <g className="pkg-label-bars"><g transform={`scale(${100 / x} 1)`}>{bars}</g></g>
+      <text className="pkg-label-number">{trackingNumber.slice(-4)}</text>
     </svg>
   );
 }
 
-/** 確認區出現時捲到看得見 */
-function scrollConfirmIntoView(node: HTMLElement | null) {
-  node?.scrollIntoView({ block: "center" });
+/** 打開 App 的進場只播一次；播完就拿掉，從內頁回首頁不重播 */
+const ARRIVE_MS = 1500;
+
+function focusDialog(node: HTMLElement | null) {
+  node?.focus({ preventScroll: true });
 }
 
 export function PackageApp({ onClose }: { onClose: () => void }) {
@@ -171,8 +174,14 @@ export function PackageApp({ onClose }: { onClose: () => void }) {
   const [keysFrom, setKeysFrom] = useState<Origin>("home");
   const [detailFrom, setDetailFrom] = useState<"home" | "all">("home");
   const [formFrom, setFormFrom] = useState<Origin>("home");
+  const [arriving, setArriving] = useState(true);
   const sceneRef = useRef<HTMLDivElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const t = setTimeout(() => setArriving(false), ARRIVE_MS);
+    return () => clearTimeout(t);
+  }, []);
 
   useEffect(() => {
     if (!notice) return;
@@ -474,7 +483,7 @@ export function PackageApp({ onClose }: { onClose: () => void }) {
             parcel.lastMileNumber && snap ? PACKAGE_STATUS_LABELS[snap.status] : "",
             snap?.courierName ?? "",
             snap ? `上次查詢 ${formatWhen(snap.checkedAt) || "時間未知"}` : "尚未查詢過",
-          ].filter(Boolean).join(" · ")}
+          ].filter(Boolean).join("・")}
         </p>
         <div className="pkg-actions">
           {provider ? (
@@ -494,12 +503,12 @@ export function PackageApp({ onClose }: { onClose: () => void }) {
           ) : null}
         </div>
         {snap && snap.events.length > 0 ? (
-          <ol className="pkg-timeline" aria-label="物流紀錄">
+          <ol className="pkg-timeline motion-stack" aria-label="物流紀錄">
             {snap.events.map((ev, i) => (
               <li key={`${ev.time ?? ""}-${i}`}>
                 <p>{ev.description}</p>
                 <p className="pkg-small">
-                  {ev.location ? `${ev.location} · ` : ""}
+                  {ev.location ? `${ev.location}・` : ""}
                   {formatWhen(ev.time) || "時間未提供"}
                 </p>
               </li>
@@ -524,10 +533,10 @@ export function PackageApp({ onClose }: { onClose: () => void }) {
     <>
       <button type="button" className="pkg-icon-btn" aria-label="全部更新"
         disabled={refreshingAll || activeParcels.length === 0} onClick={() => void refreshAll()}>
-        <RotateCw size={19} className={refreshingAll ? "pkg-spin" : undefined} />
+        <RotateCw size={18.4} className={refreshingAll ? "pkg-spin" : undefined} />
       </button>
       <button type="button" className="pkg-icon-btn" aria-label="新增包裹" onClick={openAddForm}>
-        <Plus size={25} />
+        <Plus size={23} />
       </button>
     </>
   ) : undefined;
@@ -562,10 +571,18 @@ export function PackageApp({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <div className="package-app-shell" data-view={view}>
-      <div className="pkg-scene" ref={sceneRef} aria-hidden="true">
-        <ArtBackdrop src={view === "home" ? "/art/package/parcel.webp" : "/art/package/light.webp"} tone="#fbf8f9" />
-        {view === "home" && focus ? <ParcelLabel trackingNumber={focus.trackingNumber} /> : null}
+    <div className="package-app-shell" data-view={view} data-arrive={arriving ? "" : undefined}>
+      {/* 房間、地上的影子、紙箱分三層疊回設計圖那張；內頁的房間蓋在上面淡入 */}
+      <div className="pkg-scene" aria-hidden="true">
+        <ArtBackdrop src="/art/package/room.webp" darkSrc="/art/package/room-dark.webp" tone="#faf9f9" />
+        <div className="pkg-move" ref={sceneRef}>
+          <ArtBackdrop src="/art/package/room.webp" darkSrc="/art/package/room-dark.webp" tone="#faf9f9" />
+          <div className="pkg-parcel">
+            <div className="pkg-shadow" />
+            <div className="pkg-box">{focus ? <ParcelLabel trackingNumber={focus.trackingNumber} /> : null}</div>
+          </div>
+        </div>
+        <ArtBackdrop className="pkg-inner" src="/art/package/inner.webp" darkSrc="/art/package/inner-dark.webp" tone="#faf9f9" />
       </div>
       <PageShell title={titles[view]} onBack={back} rightAction={headerRight} bodyRef={bodyRef}>
         <div className="pkg-body" key={view}>
@@ -574,7 +591,7 @@ export function PackageApp({ onClose }: { onClose: () => void }) {
               <section className="pkg-focus" data-status={focusStatus}>
                 <h2 className="pkg-name">{parcelName(focus)}</h2>
                 {renderStatusLine(focus)}
-                {focusNote ? <p className="pkg-note">{focusNote}</p> : <ParcelProgress status={focusStatus} />}
+                {focusNote ? <p className="pkg-note">{focusNote}</p> : <ParcelProgress status={focusStatus} still={!arriving} />}
                 <button type="button" className="pkg-link pkg-more" onClick={() => openDetail(focus.id, "home")}>
                   物流詳情 <ChevronRight size={16} />
                 </button>
@@ -622,7 +639,7 @@ export function PackageApp({ onClose }: { onClose: () => void }) {
                 ))}
               </div>
               {filter === "all" && summary.moving + summary.pickup.length > 0 ? (
-                <p className="pkg-small pkg-count">配送中 {summary.moving} 件 · 待取件 {summary.pickup.length} 件</p>
+                <p className="pkg-small pkg-count">配送中 {summary.moving} 件・待取件 {summary.pickup.length} 件</p>
               ) : null}
               {visibleParcels.length === 0 ? (
                 <div className="pkg-none" role="status">
@@ -637,7 +654,7 @@ export function PackageApp({ onClose }: { onClose: () => void }) {
                     : <button type="button" className="pkg-btn" onClick={() => setFilter("all")}>查看全部</button>}
                 </div>
               ) : (
-                <ul className="pkg-list">
+                <ul className="pkg-list motion-stack" key={filter}>
                   {visibleParcels.map(parcel => {
                     const snap = latestSnapshot(parcel);
                     const status = snap?.status ?? "unknown";
@@ -663,7 +680,7 @@ export function PackageApp({ onClose }: { onClose: () => void }) {
                               parcel.trackingNumber,
                               parcel.lastMileNumber ? "含最後一哩單號" : "",
                               snap ? `上次查詢 ${formatWhen(snap.checkedAt) || "時間未知"}` : "",
-                            ].filter(Boolean).join(" · ")}
+                            ].filter(Boolean).join("・")}
                           </span>
                         </button>
                       </li>
@@ -700,45 +717,23 @@ export function PackageApp({ onClose }: { onClose: () => void }) {
                     PACKAGE_PLATFORM_LABELS[selected.platform],
                     selected.courierHint ?? "",
                     `加入於 ${formatWhen(selected.createdAt) || "時間未知"}`,
-                  ].filter(Boolean).join(" · ")}
+                  ].filter(Boolean).join("・")}
                 </p>
-                {confirmDeleteId === selected.id ? (
-                  <div className="pkg-delete-confirm" ref={scrollConfirmIntoView}>
-                    <p>刪除後無法復原，確定要刪除此包裹？</p>
-                    <div className="pkg-actions">
-                      <button type="button" className="pkg-btn" onClick={() => setConfirmDeleteId(null)}>取消</button>
-                      <button
-                        type="button"
-                        className="pkg-btn pkg-btn-danger"
-                        onClick={() => {
-                          persist(parcels.filter(p => p.id !== selected.id));
-                          setConfirmDeleteId(null);
-                          setSelectedId(null);
-                          setView(detailFrom);
-                          setNotice("已刪除包裹。");
-                        }}
-                      >
-                        確定刪除
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="pkg-manage">
-                    <button type="button" className="pkg-link" onClick={() => openEditForm(selected)}>編輯</button>
-                    <button
-                      type="button"
-                      className="pkg-link"
-                      onClick={() => {
-                        updateParcel(selected.id, { archived: !selected.archived });
-                        setNotice(selected.archived ? "已移回進行中。" : "已封存。");
-                        setView(detailFrom);
-                      }}
-                    >
-                      {selected.archived ? "移回進行中" : "封存"}
-                    </button>
-                    <button type="button" className="pkg-link pkg-link-danger" onClick={() => setConfirmDeleteId(selected.id)}>刪除</button>
-                  </div>
-                )}
+                <div className="pkg-manage">
+                  <button type="button" className="pkg-link" onClick={() => openEditForm(selected)}>編輯</button>
+                  <button
+                    type="button"
+                    className="pkg-link"
+                    onClick={() => {
+                      updateParcel(selected.id, { archived: !selected.archived });
+                      setNotice(selected.archived ? "已移回進行中。" : "已封存。");
+                      setView(detailFrom);
+                    }}
+                  >
+                    {selected.archived ? "移回進行中" : "封存"}
+                  </button>
+                  <button type="button" className="pkg-link pkg-link-danger" onClick={() => setConfirmDeleteId(selected.id)}>刪除</button>
+                </div>
               </section>
             </>
           ) : null}
@@ -880,6 +875,32 @@ export function PackageApp({ onClose }: { onClose: () => void }) {
           ) : null}
         </div>
       </PageShell>
+      {view === "detail" && selected && confirmDeleteId === selected.id ? (
+        <div className="pkg-scrim" onClick={() => setConfirmDeleteId(null)}>
+          <div className="pkg-dialog" role="alertdialog" aria-modal="true" aria-labelledby="pkg-delete-title" aria-describedby="pkg-delete-note"
+            tabIndex={-1} ref={focusDialog} onClick={e => e.stopPropagation()}
+            onKeyDown={e => { if (e.key === "Escape") setConfirmDeleteId(null); }}>
+            <h3 id="pkg-delete-title">確定要刪除此包裹？</h3>
+            <p id="pkg-delete-note">「{parcelName(selected)}」刪除後無法復原。</p>
+            <div className="pkg-actions">
+              <button type="button" className="pkg-btn" onClick={() => setConfirmDeleteId(null)}>取消</button>
+              <button
+                type="button"
+                className="pkg-btn pkg-btn-danger"
+                onClick={() => {
+                  persist(parcels.filter(p => p.id !== selected.id));
+                  setConfirmDeleteId(null);
+                  setSelectedId(null);
+                  setView(detailFrom);
+                  setNotice("已刪除包裹。");
+                }}
+              >
+                確定刪除
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
       {notice ? <div className="pkg-notice" role="status">{notice}</div> : null}
     </div>
   );

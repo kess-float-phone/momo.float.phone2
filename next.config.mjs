@@ -39,10 +39,17 @@ const nextConfig = {
     // 跳过 typecheck 让 build 通过；IDE 和 `npx tsc --noEmit` 仍能看到错误。
     ignoreBuildErrors: true,
   },
+  // Vercel 建置機只有 8GB，曾經用滿被砍掉（exit 137）。這兩個只影響建置，不影響做出來的網站。
+  experimental: {
+    webpackBuildWorker: true,
+    webpackMemoryOptimizations: true,
+  },
   outputFileTracingIncludes: {
     "/api/**": ["./data/**"],
   },
-  webpack: (config, { isServer, webpack }) => {
+  webpack: (config, { dev, isServer, webpack }) => {
+    // 正式建置不留 webpack 快取：快取超過 1GB，讀寫時很吃記憶體。開發時照舊
+    if (!dev) config.cache = false;
     if (!isServer) {
       // @gltf-transform/core 的 dist 引用 node:fs / node:path(带 node: 前缀),
       // 它的 browser 字段只映射了裸 fs/path,webpack 对 node: 前缀报 UnhandledSchemeError。
