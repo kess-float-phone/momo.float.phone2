@@ -147,16 +147,21 @@ export function LedgerApp({ onClose }: { onClose: () => void }) {
           </div>
           <div className="ledger-hero">
             <div className="ledger-total">
-              <span className="ledger-hint">花了</span>
+              <span className="ledger-hint">花了多少</span>
               <LedgerAmount className="ledger-total-num" value={fmt(summary.spent)} />
             </div>
             {data.budget > 0 ? (
-              <div className="ledger-gauge" data-over={left < 0 ? "1" : "0"}>
+              <div key={month} className="ledger-gauge" data-over={left < 0 ? "1" : "0"}>
                 <svg viewBox="0 0 100 100" fill="none" aria-hidden="true">
                   <circle cx="50" cy="50" r="46" stroke="var(--ui-hairline)" strokeWidth="7" />
-                  <circle cx="50" cy="50" r="46" stroke="currentColor" strokeWidth="7"
-                    pathLength="100" strokeDasharray="100" strokeDashoffset={100 * (1 - ratio)} transform="rotate(-90 50 50)" />
                 </svg>
+                {[0, 1].map(half => (
+                  <span className="ledger-arc" key={half} aria-hidden="true">
+                    <svg viewBox="0 0 100 100" fill="none" style={{ transform: `rotate(${180 * (Math.max(0, Math.min(1, 2 * ratio - half)) - 1)}deg)` }}>
+                      <path d="M50 4 A46 46 0 0 1 50 96" stroke="currentColor" strokeWidth="7" />
+                    </svg>
+                  </span>
+                ))}
                 <span className="ledger-hint">預算已用</span>
                 <strong>{budgetPercent}%</strong>
               </div>
@@ -245,9 +250,12 @@ export function LedgerApp({ onClose }: { onClose: () => void }) {
                 <span className="ledger-hint">{e.date}</span>
               </div>
               <span className="ledger-item-amt" data-type={e.type}>{e.type === "income" ? "+" : "-"}{fmt(e.amount)}</span>
-              <button type="button" className="ledger-del" data-armed={confirmId === e.id ? "1" : "0"} onClick={() => remove(e.id)} onBlur={() => setConfirmId(c => (c === e.id ? null : c))}>
+              <details className="ledger-options">
+                <summary aria-label={`${e.category}，更多操作與刪除`}>•••</summary>
+                <button type="button" className="ledger-del" data-armed={confirmId === e.id ? "1" : "0"} onClick={() => remove(e.id)} onBlur={() => setConfirmId(c => (c === e.id ? null : c))}>
                 {confirmId === e.id ? "確定刪？" : <><Trash2 size={15} aria-hidden="true" />刪除</>}
-              </button>
+                </button>
+              </details>
             </div>
           ))}
           {summary.list.length > shown && (

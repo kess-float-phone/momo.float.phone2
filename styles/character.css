@@ -1901,3 +1901,16 @@
   display: block;
   opacity: 0.7;
 }
+
+.char-app .char-board { --char-ink: var(--c-icon-active); --char-muted: var(--c-text); --char-tint: var(--ui-press); }
+.char-app .wt-tab-active, .char-app .wt-btn-primary { background: var(--c-icon-active); color: var(--c-panel); }
+.char-app .char-polaroid-text { font: 400 14px var(--float-heading); white-space: normal; overflow-wrap: anywhere; }
+.char-app .char-quick-list button { color: var(--c-text-title); }
+.char-app :is(.char-board-title small,.char-board-stats,.char-paper-paragraph,.char-archive-btn,.wt-bottom-pill-btn,.char-polaroid-board-item small) { font-size: calc(11px * var(--app-text-scale,1)); }
+.char-app .char-infinite-canvas .char-bg-item :is(strong,div,li) { font-size: calc(11px * var(--app-text-scale,1)); }
+.char-app .char-empty-sub { color: var(--c-text); font-size: calc(12px * var(--app-text-scale,1)); }
+
+[data-float-dark]:where([data-float-theme="dark"]) .char-app {
+  --portrait-sky: linear-gradient(150deg, #395d82, #132842);
+  --portrait-ink: #f3f8ff;
+}

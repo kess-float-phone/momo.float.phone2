@@ -5,9 +5,10 @@ import { Brain, Filter, MoreHorizontal, Sparkles } from "lucide-react";
 import { MemoryBankPage } from "./memory/memory-bank-page";
 import { VnAssetPage } from "./vn/vn-asset-page";
 import { loadCharacters } from "@/lib/character-storage";
+import { loadMemoryEntries } from "@/lib/memory-storage";
 import { PageShell } from "./ui/page-shell";
 import { FeaturedCard, type FeaturedCardItem } from "./ui/card-grid";
-import { BINDING_ACCENTS, CONTENT_APP_ACCENTS } from "@/lib/ui-accent-colors";
+
 
 export type ResourceSubPage = "main" | "memory" | "vn_assets";
 type MemoryView = "list" | "detail" | "settings";
@@ -18,18 +19,60 @@ const RESOURCE_MENU: Omit<FeaturedCardItem, "onClick">[] = [
         icon: Brain,
         label: "記憶庫",
         desc: "角色記憶檔案",
-        iconColor: BINDING_ACCENTS.memory,
-        glassIcon: "memory",
+        iconColor: "var(--c-icon-active)",
     },
     {
         id: "vn_assets",
         icon: Sparkles,
         label: "漫卷資源",
         desc: "場景與角色立繪",
-        iconColor: CONTENT_APP_ACCENTS.vn,
-        glassIcon: "vn-assets",
+        iconColor: "var(--c-icon-active)",
     },
 ];
+
+type RecentEntry = { id: string; characterId: string; name: string; content: string; date: string };
+
+function RecentMemories({ onOpen }: { onOpen: (id: string) => void }) {
+    const [items, setItems] = useState<RecentEntry[] | null>(null);
+    const [failed, setFailed] = useState(false);
+    useEffect(() => {
+        let closed = false;
+        async function readRecent() {
+            // 只讀本機已存的記憶。逐位讀取，避免同時載入所有角色的向量。
+            const recent: RecentEntry[] = [];
+            for (const character of loadCharacters()) {
+                if (closed) return;
+                const entries = await loadMemoryEntries(character.id, { strict: true });
+                for (const entry of entries.filter(e => e.type !== "cognition" && e.content.trim()).slice(-5)) {
+                    recent.push({ id: entry.id, characterId: character.id, name: character.name, content: entry.content, date: entry.createdAt });
+                }
+                recent.sort((a, b) => b.date.localeCompare(a.date));
+                recent.length = Math.min(5, recent.length);
+            }
+            if (!closed) setItems(recent);
+        }
+        void readRecent().catch(() => { if (!closed) setFailed(true); });
+        return () => { closed = true; };
+    }, []);
+
+    return (
+        <section className="resource-recent">
+            <h3 className="settings-menu-section-title">最近的記憶</h3>
+            <div className="resource-glass">
+                {failed ? <p>暫時讀不到記憶，請稍後再試。</p>
+                    : !items ? <p role="status">正在讀取記憶…</p>
+                    : !items.length ? <p>還沒有記憶。整理過的長期與核心記憶會出現在這裡。</p>
+                    : items.map(item => (
+                        <button key={item.id} type="button" onClick={() => onOpen(item.characterId)}>
+                            <strong>{item.name}</strong>
+                            <time dateTime={item.date}>{new Date(item.date).toLocaleDateString("zh-TW")}</time>
+                            <span>{item.content}</span>
+                        </button>
+                    ))}
+            </div>
+        </section>
+    );
+}
 
 export function PhoneResourcesApp({ onClose, onNotice, initialPage }: { onClose: () => void; onNotice?: (msg: string) => void; initialPage?: ResourceSubPage }) {
     const [currentPage, setCurrentPage] = useState<ResourceSubPage>(initialPage ?? "main");
@@ -135,7 +178,7 @@ export function PhoneResourcesApp({ onClose, onNotice, initialPage }: { onClose:
                     <div className="page-menu resources-main-menu">
                         <div>
                             <h3 className="settings-menu-section-title">資源</h3>
-                            <div style={{ display: "flex", flexDirection: "column", gap: 14, marginTop: 12 }}>
+                            <div className="resource-glass">
                                 {RESOURCE_MENU.map((item) => (
                                     <FeaturedCard
                                         key={item.id}
@@ -147,6 +190,7 @@ export function PhoneResourcesApp({ onClose, onNotice, initialPage }: { onClose:
                                 ))}
                             </div>
                         </div>
+                        <RecentMemories onOpen={id => { handleSelectChar(id); setCurrentPage("memory"); }} />
                     </div>
                 )}
 

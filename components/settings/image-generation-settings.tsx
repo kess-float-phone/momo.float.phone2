@@ -892,7 +892,7 @@ export function ImageGenerationSettings() {
                         type="button"
                         onClick={testGeneration}
                         disabled={isTesting}
-                        className="ui-btn ui-btn-success flex-1"
+                        className="ui-btn ui-btn-ghost flex-1"
                     >
                         <Image size={16} />
                         {isTesting ? "測試中..." : "測試生圖"}

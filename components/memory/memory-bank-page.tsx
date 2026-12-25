@@ -59,6 +59,7 @@ import { MEMORY_BUSY_MESSAGE, unboxBoxes } from "@/lib/memory-unbox-runner";
 import { ASSOCIATION_STYLES, loadAssociationStyle, loadManualAssociationStyle, loadTemperament, saveAssociationStyle, saveManualRumination, type AssociationStyle } from "@/lib/memory-links";
 import { DEFAULT_RUMINATION_TENDENCY } from "@/lib/memory-rooms";
 import { loadRecallStats, FREQUENT_RECALL_DAYS } from "@/lib/memory-dynamics";
+import { Avatar } from "@/components/ui/primitives";
 import { resolveAuxiliaryApiConfig, resolveUserIdentity } from "@/lib/settings-storage";
 import { generateEmbedding, resolveEmbeddingModel } from "@/lib/memory-embedding";
 import { BINDING_ACCENTS } from "@/lib/ui-accent-colors";
@@ -2409,29 +2410,6 @@ export function MemoryBankPage({
             />
             <div className="mem-picker-card">
                 <p className="mem-picker-cover-title">一起走過的每一刻，都會成為記憶</p>
-                <div className="mem-picker-divider"><span>✦</span></div>
-                <div className="mem-picker-cover-wrap">
-                    {"MEMORY".split("").map((ch, i) => (
-                        <span key={i} className={`mem-picker-cover-letter mem-picker-letter-${i}`}>{ch}</span>
-                    ))}
-                    <div className="mem-picker-cover-clip">
-                        {(() => {
-                            const coverSrc = pickedCharId
-                                ? (characters.find(c => c.character.id === pickedCharId)?.character.avatar || "")
-                                : (resolveUserIdentity()?.avatarUrl || "");
-                            return coverSrc ? (
-                                // eslint-disable-next-line @next/next/no-img-element
-                                <img
-                                    src={coverSrc}
-                                    alt=""
-                                    className="mem-picker-cover"
-                                    draggable={false}
-                                />
-                            ) : null;
-                        })()}
-                    </div>
-                </div>
-
                 <div className="mem-picker-body">
                     <p className="mem-picker-prompt">
                         你想檢視誰的記憶呢？<br />
@@ -2440,20 +2418,17 @@ export function MemoryBankPage({
 
                     <div className="mem-picker-chips">
                         {characters.map(({ character }) => (
-                            <button
+                            <button type="button"
                                 key={character.id}
                                 className="ui-chip"
                                 {...(pickedCharId === character.id ? { "data-selected": "" } : {})}
                                 aria-pressed={pickedCharId === character.id}
                                 onClick={() => setPickedCharId(pickedCharId === character.id ? null : character.id)}
                             >
-                                {character.name}
+                                <Avatar name={character.name} src={character.avatar || undefined} />
+                                <span>{character.name}</span>
                             </button>
                         ))}
-                    </div>
-
-                    <div className="mem-picker-tear">
-                        <div className="mem-picker-tear-line"><span>✦</span></div>
                     </div>
 
                     <div className="mem-picker-action">

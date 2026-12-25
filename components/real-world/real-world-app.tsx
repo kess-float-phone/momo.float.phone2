@@ -286,6 +286,11 @@ export function RealWorldApp({ onClose }: { onClose: () => void }) {
   return (
     <PageShell title="現實世界" onBack={() => { flush(); onClose(); }}>
       <div ref={bodyRef} className="rw-body">
+        <section className="rw-now" aria-label="此刻">
+          <WorldTime />
+          <h2>{settings.user.virtualName || settings.user.city || "尚未設定地點"}</h2>
+          <p>{userWeather ? `${userWeather.text} · ${userWeather.tempC}°C` : "尚無天氣資料"}</p>
+        </section>
         <div className="rw-card">
           <div className="rw-row">
             <h3 className="rw-title">時間感知</h3>
@@ -427,4 +432,13 @@ export function RealWorldApp({ onClose }: { onClose: () => void }) {
       </div>
     </PageShell>
   );
+}
+
+function WorldTime() {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(new Date()), 10000);
+    return () => window.clearInterval(id);
+  }, []);
+  return <time dateTime={now.toISOString()}>{now.toLocaleTimeString("zh-TW", { hour: "2-digit", minute: "2-digit", hour12: false })}</time>;
 }
