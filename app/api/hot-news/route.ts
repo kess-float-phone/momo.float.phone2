@@ -8,6 +8,7 @@
 // 20 則會把其他來源完全擠掉（2026-12-19 實測 20/20 都是自由時報）。
 
 import { NextResponse } from "next/server";
+import { cleanFeedSummary, cleanFeedText, safeNewsLink } from "@/lib/hot-news-text";
 
 export const maxDuration = 60;
 
@@ -47,21 +48,6 @@ function stripCdata(value: string): string {
   return value.replace(/<!\[CDATA\[(.*?)\]\]>/gs, "$1").trim();
 }
 
-function decodeEntities(value: string): string {
-  return value
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;|&apos;/g, "'")
-    .replace(/&nbsp;/g, " ")
-    .trim();
-}
-
-function stripTags(value: string): string {
-  return decodeEntities(value.replace(/<[^>]*>/g, " ")).replace(/\s+/g, " ").trim();
-}
-
 function pickTag(block: string, tag: string): string | null {
   const re = new RegExp(`<${tag}(?:\\s[^>]*)?>([\\s\\S]*?)<\\/${tag}>`, "i");
   const m = block.match(re);
@@ -78,15 +64,15 @@ function parseRss(xml: string): RawItem[] {
     const titleRaw = pickTag(block, "title");
     const linkRaw = pickTag(block, "link");
     if (!titleRaw || !linkRaw) continue;
-    const title = decodeEntities(stripCdata(titleRaw));
-    const link = stripCdata(linkRaw);
+    const title = cleanFeedText(titleRaw);
+    const link = safeNewsLink(linkRaw);
     if (!title || !link) continue;
     const descRaw = pickTag(block, "description") ?? "";
     const pubRaw = pickTag(block, "pubDate") ?? pickTag(block, "dc:date") ?? null;
     items.push({
       title,
       link,
-      description: stripTags(descRaw).slice(0, 160),
+      description: cleanFeedSummary(descRaw, title),
       pubDate: pubRaw ? stripCdata(pubRaw) : null,
     });
   }
@@ -117,6 +103,10 @@ export async function GET() {
   const byKey = new Map<string, HotNewsItem & { sourceIds: Set<string>; ts: number }>();
 
   const results = await Promise.allSettled(FEEDS.map((feed) => fetchFeed(feed)));
+  // 全部來源都連不上：不能回空清單（手機上原本那份會被蓋掉，還會記住半小時）
+  if (results.every(result => result.status !== "fulfilled")) {
+    return NextResponse.json({ error: "新聞來源暫時都連不上，等一下再試" }, { status: 502 });
+  }
   results.forEach((result, i) => {
     if (result.status !== "fulfilled") return;
     const feed = FEEDS[i];
@@ -167,6 +157,6 @@ export async function GET() {
     .map(({ sourceIds: _ids, ts: _ts, ...item }) => item);
 
   const data = { updatedAt: new Date(now).toISOString(), items };
-  cached = { at: now, data };
+  if (items.length > 0) cached = { at: now, data };
   return NextResponse.json(data);
 }
