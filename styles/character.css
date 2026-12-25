@@ -9,7 +9,9 @@
   --cs-field: rgb(255 255 255 / 3.5%); /* 輸入框：只留一點底和很細的邊，看得出可以寫 */
   --cs-field-edge: rgb(255 255 255 / 13%);
   --cs-soft: rgb(255 255 255 / 76%);
-  --cs-sheet: rgb(36 49 80 / 96%);
+  --cs-sheet: rgb(46 58 98 / 34%); /* 面板：半透明霧面玻璃，後面的天空和照片看得出來 */
+  --cs-sheet-back: blur(22px) brightness(.68) saturate(1.12); /* 只壓面板後面那一塊的亮度，白字才讀得到；整頁不壓暗 */
+  --cs-veil: rgb(17 28 58 / 13%);
   --float-body: var(--float-art-serif); /* 標題、名字、按鈕是細明體；標籤、備註、數值、內文是細黑體 */
   --cs-sans: var(--float-art-sans-light);
   --cs-wait: linear-gradient(168deg, #b9cbec 0%, #cfd3ec 48%, #e8d5d3 78%, #a9b3d2 100%); /* 照片還沒出來時的天光，跟名字海報同一種 */
@@ -26,9 +28,9 @@
   --c-page-body-bg: #1b2646;
   --c-header-bg: transparent;
   --c-danger: #ffb7b7;
-  --c-overlay: rgb(9 15 34 / 58%);
+  --c-overlay: transparent; /* 遮罩改畫在 ::before，見「底部面板與列」 */
   --system-header: transparent;
-  --system-scrim: rgb(9 15 34 / 58%);
+  --system-scrim: transparent;
   --ui-surface: var(--cs-glass);
   --ui-hairline: rgb(255 255 255 / 11%);
   --ui-press: rgb(255 255 255 / 5%);
@@ -55,7 +57,9 @@
   --cs-glass-light: rgb(26 36 64 / 48%);
   --cs-edge: rgb(190 210 245 / 17%);
   --cs-soft: #bac6dc;
-  --cs-sheet: rgb(23 34 62 / 96%);
+  --cs-sheet: rgb(18 28 56 / 46%);
+  --cs-sheet-back: blur(22px) brightness(.86);
+  --cs-veil: rgb(4 9 24 / 24%);
   --art-dim-color: rgb(8 17 38 / 40%);
   --c-panel: #17223e;
   --c-page-body-bg: #141d38;
@@ -271,13 +275,40 @@
 .cs-home:has(.cs-empty)::before { flex: 0 0 71px; }
 
 /* ── 底部面板與列 ── */
+/* 遮罩另外放一層：放在面板的外層上淡入淡出，霧面會一直拿不到後面的畫面 */
+.char-app :is(.cs-scrim, .wt-modal, .modal-overlay) { background: none; }
+.char-app :is(.cs-scrim, .wt-modal, .modal-overlay)::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--cs-veil); }
+.char-app .modal-overlay { animation: none; }
+.char-app :is(.cs-sheet, .wt-paper, .modal-dialog, .char-punched-hole-note) { --cs-edge: rgb(255 255 255 / 30%); --c-text: rgb(255 255 255 / 85%); --ui-hairline: rgb(255 255 255 / 16%); }
+/* 照片牆底下全是紙，玻璃厚一點 */
+.char-app:has(> .char-board) { --cs-sheet: rgb(40 52 90 / 62%); --cs-sheet-back: blur(26px) brightness(.66); }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .char-app { --cs-sheet: rgb(46 58 98 / 90%) !important; } }
+/* 開著面板時，後面的卡片和字退淡，天空和照片維持原樣 */
+.page-body:has(> :is(.cs-scrim, .modal-overlay)) > .cs-file > :not(.cs-hero),
+.cs-file:has(> .modal-overlay) > :not(.cs-hero, .modal-overlay) { opacity: .38; }
+.char-app :is(.cs-sheet, .wt-paper) :is(.cs-input, .wt-paper-input, .wt-paper-textarea)::placeholder { color: rgb(255 255 255 / 82%); }
+/* 貼在上半部亮天空的面板，後面再壓一點 */
+.cs-scrim[data-top] { --cs-sheet: rgb(46 58 98 / 40%); --cs-sheet-back: blur(22px) brightness(.64) saturate(1.12); }
+:where([data-float-theme="dark"][data-float-dark="app"]) .cs-scrim[data-top] { --cs-sheet: rgb(18 28 56 / 46%); --cs-sheet-back: blur(22px) brightness(.86); }
+/* 檔案頁上緣的淡出遮罩會連裡面打開的確認視窗一起切掉 */
+.cs-file:has(.modal-overlay) { -webkit-mask-image: none; mask-image: none; }
+/* 上方提示條也是同一片玻璃 */
+section:has(.phone-shell[data-app="characters"]) + .phone-shell-notice {
+  border: 1px solid rgb(255 255 255 / 34%);
+  background: rgb(46 58 98 / 40%);
+  -webkit-backdrop-filter: blur(20px) brightness(.6);
+  backdrop-filter: blur(20px) brightness(.6);
+  box-shadow: none;
+  color: rgb(255 255 255 / 96%);
+  font-family: "Float Sans Light TC", "PingFang TC", sans-serif; /* 這一則放在外殼外面，拿不到字型變數 */
+  font-weight: 400;
+}
 .cs-scrim {
   position: absolute;
   inset: 0;
   z-index: 9999999;
   display: flex;
   align-items: flex-end;
-  background: var(--c-overlay);
 }
 .cs-scrim[data-top] { align-items: flex-start; padding-top: calc(var(--page-header-safe-top, 48px) + 6px); }
 .cs-sheet {
@@ -289,6 +320,8 @@
   border-width: 1px 0 0;
   border-radius: 24px 24px 0 0;
   background: var(--cs-sheet);
+  -webkit-backdrop-filter: var(--cs-sheet-back);
+  backdrop-filter: var(--cs-sheet-back);
   color: var(--c-text-title);
 }
 .cs-scrim[data-top] .cs-sheet { margin-inline: 13px; border-width: 1px; border-radius: 21px; max-height: 58%; }
@@ -361,7 +394,7 @@
 .cs-version small { color: var(--c-text); font-size: var(--art-small); }
 .cs-version p { margin: 8px 0 0; color: var(--c-text); font-size: calc(14px * var(--app-text-scale, 1)); line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
 .cs-version p b { display: block; color: var(--c-text-title); font-weight: 500; }
-.cs-toast { position: absolute; z-index: 101; inset: auto 14px calc(96px + var(--home-bar, 0px)); display: flex; align-items: center; padding: 4px 6px 4px 18px; border: 1px solid var(--cs-edge); border-radius: 18px; background: var(--c-panel); color: var(--c-text-title); font-size: calc(14px * var(--app-text-scale, 1)); }
+.cs-toast { position: absolute; z-index: 101; inset: auto 14px calc(96px + var(--home-bar, 0px)); display: flex; align-items: center; padding: 4px 6px 4px 18px; border: 1px solid var(--cs-edge); border-radius: 18px; background: var(--cs-sheet); -webkit-backdrop-filter: var(--cs-sheet-back); backdrop-filter: var(--cs-sheet-back); color: var(--c-text-title); font-size: calc(14px * var(--app-text-scale, 1)); }
 .cs-toast span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cs-toast button { min-height: 44px; padding: 0 11px; color: var(--c-text); white-space: nowrap; }
 .cs-toast button:last-child { color: #fff; font-weight: 600; }
@@ -428,11 +461,12 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .phone-shell:not([data-ui-motion="off"]) {
-    .cs-scrim, .wt-modal { animation: cs-in .2s ease-out; }
+    .cs-scrim::before, .wt-modal::before, .char-app .modal-overlay::before { animation: cs-in .2s ease-out; }
     .cs-sheet, .wt-paper { animation: cs-up .26s cubic-bezier(.22, .8, .24, 1); }
     .cs-scrim[data-top] .cs-sheet { animation-name: cs-down; }
-    .cs-scrim[data-closing] { opacity: 0; pointer-events: none; transition: opacity .17s ease-in; }
-    .cs-scrim[data-closing] .cs-sheet { transform: translateY(18px); transition: transform .17s ease-in; }
+    .cs-scrim[data-closing] { pointer-events: none; }
+    .cs-scrim[data-closing]::before { opacity: 0; transition: opacity .17s ease-in; }
+    .cs-scrim[data-closing] .cs-sheet { opacity: 0; transform: translateY(18px); transition: transform .17s ease-in, opacity .17s ease-in; }
     .cs-scrim[data-top][data-closing] .cs-sheet { transform: translateY(-10px); }
     /* 進檔案：照片從首頁的位置移過來（usePortraitFly），卡片跟著依序浮現 */
     .cs-file > :not(.cs-hero), .cs-hero > :not(.cs-portrait) { animation: cs-rise .34s cubic-bezier(.22, .8, .24, 1) backwards; }
@@ -443,6 +477,7 @@
     .cs-name h2 { animation: cs-in .3s ease-out; }
     .cs-rail-mark { transition: transform .3s cubic-bezier(.22, .8, .24, 1); }
     .cs-rail button { transition: color .2s; }
+    .cs-file > * { transition: opacity .2s ease-out; }
     :is(.cs-portrait, .cs-chat, .cs-btn, .cs-mini, .cs-thumb, .wt-btn) { transition: scale .16s ease-out, opacity .16s ease-out; }
     :is(.cs-chat, .cs-btn, .cs-mini, .wt-btn):active, .cs-rail button:active .cs-thumb { scale: .96; }
     button.cs-portrait:not(:disabled):active { scale: .985; }
@@ -932,7 +967,7 @@
 }
 .char-trash-bin.drag-over { color: #1b2646; background: #e9effb; }
 .drag-over-trash { outline: 3px solid #e9effb !important; outline-offset: 4px; opacity: .7; }
-.char-punched-hole-note { width: min(320px, 88%); max-height: 85%; overflow-y: auto; padding: 24px 22px 20px; border: 1px solid var(--cs-edge); border-radius: 22px; background: var(--cs-sheet); color: var(--c-text-title); text-align: center; }
+.char-punched-hole-note { width: min(320px, 88%); max-height: 85%; overflow-y: auto; padding: 24px 22px 20px; border: 1px solid var(--cs-edge); border-radius: 22px; background: var(--cs-sheet); -webkit-backdrop-filter: var(--cs-sheet-back); backdrop-filter: var(--cs-sheet-back); color: var(--c-text-title); text-align: center; }
 .char-punched-hole-note h3 { margin: 0 0 10px; font: 400 calc(17px * var(--app-text-scale, 1))/1.4 var(--float-art-serif); overflow-wrap: anywhere; }
 .char-punched-hole-note p { margin: 0 0 14px; font-size: calc(14px * var(--app-text-scale, 1)); line-height: 1.65; color: var(--c-text); }
 .char-punched-hole-btn-group { display: flex; gap: 10px; margin-top: 6px; }
@@ -952,8 +987,8 @@
 .wt-tab-drop { background: #e9effb; color: #1b2646; }
 .wt-tab-new { width: 44px; padding: 0; justify-content: center; font-size: calc(22px * var(--app-text-scale, 1)); }
 
-.wt-modal { position: absolute; inset: 0; z-index: 9999999; display: flex; align-items: center; justify-content: center; padding: calc(var(--page-header-safe-top, 48px) + 6px) 18px max(18px, var(--home-bar, 0px)); background: var(--c-overlay); }
-.wt-paper { width: 100%; max-width: 350px; max-height: 88%; overflow-y: auto; padding: 22px 20px 18px; border: 1px solid var(--cs-edge); border-radius: 22px; background: var(--cs-sheet); color: var(--c-text-title); scrollbar-width: none; }
+.wt-modal { position: absolute; inset: 0; z-index: 9999999; display: flex; align-items: center; justify-content: center; padding: calc(var(--page-header-safe-top, 48px) + 6px) 18px max(18px, var(--home-bar, 0px)); }
+.wt-paper { width: 100%; max-width: 350px; max-height: 88%; overflow-y: auto; padding: 22px 20px 18px; border: 1px solid var(--cs-edge); border-radius: 22px; background: var(--cs-sheet); -webkit-backdrop-filter: var(--cs-sheet-back); backdrop-filter: var(--cs-sheet-back); color: var(--c-text-title); scrollbar-width: none; }
 .wt-paper-kicker { margin-bottom: 12px; font: 400 calc(17px * var(--app-text-scale, 1))/1.4 var(--float-art-serif); letter-spacing: .04em; }
 .wt-paper-label { display: block; margin: 12px 0 6px; color: var(--c-text); font-size: calc(13px * var(--app-text-scale, 1)); line-height: 1.5; }
 .wt-paper :is(.wt-paper-input, .wt-paper-textarea) { width: 100%; min-height: 44px; padding: 9px 12px; border: 1px solid var(--cs-field-edge); border-radius: 12px; background: var(--cs-field); color: var(--c-text-title); font-size: calc(14px * var(--app-text-scale, 1)); line-height: 1.6; }
@@ -985,10 +1020,10 @@
 .wt-link-hint { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); z-index: 20; width: max-content; max-width: 88%; padding: 9px 16px; border-radius: 16px; background: var(--c-panel); border: 1px solid var(--cs-edge); color: var(--c-text); font-size: calc(13px * var(--app-text-scale, 1)); line-height: 1.5; text-align: center; pointer-events: none; }
 .wt-link-hint strong { color: var(--c-text-title); }
 .wt-link-source { outline: 2.5px solid #fff; outline-offset: 3px; border-radius: 5px; }
-.phone-shell .char-app .modal-dialog { border: 1px solid var(--cs-edge); border-radius: 22px; background: var(--cs-sheet); box-shadow: none; }
+.phone-shell .char-app .modal-dialog { border: 1px solid var(--cs-edge); border-radius: 22px; background: var(--cs-sheet); -webkit-backdrop-filter: var(--cs-sheet-back); backdrop-filter: var(--cs-sheet-back); box-shadow: none; }
 .char-app .modal-title { font: 400 calc(17px * var(--app-text-scale, 1))/1.4 var(--float-art-serif); overflow-wrap: anywhere; }
 .char-app .modal-dialog .modal-body :is(p, small) { font-size: calc(14px * var(--app-text-scale, 1)); line-height: 1.65; }
-.phone-shell .char-app .modal-dialog .ui-btn { font-family: inherit; min-height: 46px; border-radius: 99px; font-size: var(--cs-text); font-weight: inherit; letter-spacing: .05em; }
+.phone-shell .char-app .modal-dialog .ui-btn { font-family: inherit; padding-inline: 8px; white-space: nowrap; min-height: 46px; border-radius: 99px; font-size: var(--cs-text); font-weight: inherit; letter-spacing: .05em; }
 .phone-shell .char-app .modal-dialog .ui-btn:is(.ui-btn-ghost, .ui-btn-outline) { background: transparent; border: 1px solid var(--cs-edge); color: var(--c-text-title); }
 .phone-shell .char-app .modal-dialog .ui-btn-primary { background: rgb(255 255 255 / 10%); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 55%); color: #fff; }
 .phone-shell .char-app .modal-dialog .ui-btn-danger { background: transparent; border: 1px solid var(--c-danger); color: var(--c-danger); box-shadow: none; }
