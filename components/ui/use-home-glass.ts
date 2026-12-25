@@ -1,6 +1,7 @@
 "use client";
 
 import { useLayoutEffect } from "react";
+import { trackSkySides } from "@/lib/home-glass-sides";
 import { splitBackgroundLayers } from "@/lib/ios-status-bar-edge";
 import { HOME_GLASS_VEIL_MAX, ownsPalette, readWallpaperTone, type WallpaperTone } from "@/lib/home-glass";
 
@@ -67,10 +68,19 @@ function letModalsLeave(shell: HTMLElement): () => void {
   };
 }
 
-/** 設定、現實世界的背景與玻璃：內建天空（地平線在標題下面），換過桌布就用使用者那張。
+/** 桌面天空（置中鋪滿）的交界：地平線在圖高 37%，再低一點雲才夠暗，深字和白字在 41.8% 一樣清楚 */
+const SKY_RATIO = 852 / 1846;
+function wallpaperHorizon({ clientWidth: width, clientHeight: height }: HTMLElement): number | null {
+  if (!width || !height) return null;
+  const drawn = Math.max(height, width / SKY_RATIO);
+  return (height - drawn) / 2 + drawn * 0.418;
+}
+
+/** 設定、現實世界的背景與玻璃：淺色就是桌面那張天空（含使用者自己換的桌布），深色是同一個構圖的夜空。
  *  畫面掛著時在 .phone-shell 標 data-home-glass，樣式都在 styles/home-glass.css。
- *  sky＝用這一套的顏色；own＝使用者改過配色，顏色照她的，只換線條和字。 */
-export function useHomeGlass(active = true) {
+ *  sky＝用這一套的顏色；own＝使用者改過配色，顏色照她的，只換線條和字。
+ *  page：現在是哪一頁；換頁時重新看有哪些列（淺色的內建天空才需要一列一列換字色）。 */
+export function useHomeGlass(active = true, page = "") {
   useLayoutEffect(() => {
     const shell = document.querySelector<HTMLElement>(".phone-shell");
     const wallpaper = shell?.querySelector<HTMLElement>(".phone-wallpaper");
@@ -112,4 +122,27 @@ export function useHomeGlass(active = true) {
       shell.style.removeProperty("--hg-veil");
     };
   }, [active]);
+
+  useLayoutEffect(() => {
+    const shell = document.querySelector<HTMLElement>(".phone-shell");
+    const wallpaper = shell?.querySelector<HTMLElement>(".phone-wallpaper");
+    if (!active || !shell || !wallpaper) return;
+    let stop: (() => void) | null = null;
+    let now = "";
+    const apply = () => {
+      // 夜色、自己換的桌布、自己的配色都是整頁同一種字色
+      const { floatTheme } = document.documentElement.dataset;
+      const body = shell.querySelector<HTMLElement>(".phone-app-pane .page-shell > .page-body");
+      const next = shell.dataset.homeGlass === "sky" && floatTheme !== "dark" && !wallpaper.hasAttribute("data-custom") && body ? "on" : "off";
+      if (next === now) return;
+      now = next;
+      stop?.();
+      stop = next === "on" && body ? trackSkySides(body, { horizon: () => wallpaperHorizon(wallpaper) }) : null;
+    };
+    apply();
+    const observer = new MutationObserver(apply);
+    observer.observe(wallpaper, { attributes: true, attributeFilter: ["data-custom"] });
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-float-theme"] });
+    return () => { observer.disconnect(); stop?.(); };
+  }, [active, page]);
 }

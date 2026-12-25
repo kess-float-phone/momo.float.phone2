@@ -1,7 +1,6 @@
 /* ══════════════════════════════════════════
    桌面玻璃：設定、現實世界（只有這兩個 App 用）。
-   背景跟聊天的設定內頁同一片天空：地平線在標題下面，內容都在雲海上、用白字；深色換成夜空。
-   使用者自己換過桌布就用她那張。卡片是淡玻璃，線條細，字用細明體配細黑體。
+   淺色的背景就是桌面那張天空（含使用者自己換的桌布），深色是同一個構圖的夜空。卡片是淡玻璃，線條細，字用細明體配細黑體。
    套用方式：畫面裡呼叫 useHomeGlass()（components/ui/use-home-glass.ts），它會在 .phone-shell 標
    data-home-glass：sky＝用下面這一套顏色；own＝使用者改過配色，顏色照她的，只換線條和字。
    要調顏色只改最上面這一段。
@@ -25,14 +24,20 @@
   --hg-hair: .67px;                                 /* 設計圖的線：比 1px 細 */
 }
 
+/* 一列換深字、白字時整列一起漸變：變數本身會動，圖示、標題、說明不會有先後 */
+@property --hg-title { syntax: "<color>"; inherits: true; initial-value: #fff; }
+@property --hg-soft { syntax: "<color>"; inherits: true; initial-value: #fff; }
+@property --hg-icon { syntax: "<color>"; inherits: true; initial-value: #fff; }
+
 /* 淺字：雲海、偏暗的桌布、深色模式、彈窗 */
 .phone-shell[data-home-glass="sky"] {
   --hg-ink: rgb(25 35 63);
-  --hg-paper: rgb(255 247 242 / 6%);
+  --hg-paper: rgb(255 255 255 / 4%);
   --hg-edge: rgb(255 255 255 / 27%);
 }
 .phone-shell[data-home-glass="sky"]:has(> .phone-wallpaper[data-custom]) { --hg-ink: var(--hg-title); }
 .phone-shell[data-home-glass="sky"],
+.phone-shell[data-home-glass="sky"] [data-hg-side="clouds"],
 .phone-shell[data-home-glass="sky"]:not([data-wallpaper-tone="light"]) :is(.modal-overlay, .viewport-log-overlay, .multi-select-float-bar, .wb-select-bar, .mem-undo-bar) {
   --hg-inner: rgb(255 255 255 / 7%);
   --hg-line: rgb(255 255 255 / 17%);
@@ -47,7 +52,7 @@
   --hg-sheet-back: blur(20px) contrast(.6) brightness(.6);
   --hg-solid: #2f3a5e;
   --hg-title: rgb(255 255 255 / 97%);
-  --hg-soft: rgb(255 255 255 / 86%);
+  --hg-soft: rgb(255 255 255 / 90%);
   --hg-icon: rgb(255 255 255 / 88%);
   --hg-danger: #ffb4ae;
   --hg-good: #b9e6cd;
@@ -58,7 +63,8 @@
   --hg-scheme: dark;
 }
 
-/* 深字：標題列在亮天空上、偏亮的桌布 */
+/* 深字：亮天空上、偏亮的桌布 */
+.phone-shell[data-home-glass="sky"] [data-hg-side="sky"],
 html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:not(:has(> .phone-wallpaper[data-custom])) .page-header,
 .phone-shell[data-home-glass="sky"][data-wallpaper-tone="light"] {
   --hg-inner: rgb(255 255 255 / 20%);
@@ -101,7 +107,7 @@ html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:not(:has
   --hg-sheet-back: blur(14px) brightness(.72);
   --hg-solid: #2b323c;
   --hg-title: #f5f6f8;
-  --hg-soft: #e6e9ee;
+  --hg-soft: #f0f2f5;
   --hg-icon: #e6e9ee;
   --hg-scrim: rgb(10 13 18 / 40%);
   --hg-veil-color: 20 24 31;
@@ -118,7 +124,7 @@ html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:not(:has
   --settings-paper: var(--hg-paper);
   --settings-icon-bg: var(--hg-inner);
 
-  :is(.phone-app-pane, .page-header, .modal-overlay, .viewport-log-overlay, .multi-select-float-bar, .wb-select-bar, .mem-undo-bar) {
+  :is(.phone-app-pane, .page-header, [data-hg-side], .modal-overlay, .viewport-log-overlay, .multi-select-float-bar, .wb-select-bar, .mem-undo-bar) {
     --c-text-title: var(--hg-title);
     --c-text: var(--hg-soft);
     --c-icon: var(--hg-soft);
@@ -153,29 +159,43 @@ html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:not(:has
   }
   .phone-app-pane { color: var(--hg-title); }
 }
-/* 彈窗裡沒指定顏色的字；自己有顏色的（說明、警告）照自己的 */
-:where(.phone-shell[data-home-glass="sky"] :is(.modal-overlay, .viewport-log-overlay, .multi-select-float-bar, .wb-select-bar, .mem-undo-bar)) { color: var(--hg-title); }
+/* 沒指定顏色的字跟著列換；自己有顏色的（說明、警告）照自己的 */
+:where(.phone-shell[data-home-glass="sky"] :is([data-hg-side], .modal-overlay, .viewport-log-overlay, .multi-select-float-bar, .wb-select-bar, .mem-undo-bar)) { color: var(--hg-title); }
+
+/* 交界附近的列：字的周圍一圈很柔的光（或暗），不加底塊；離開就沒有 */
+.phone-shell[data-home-glass="sky"] [data-hg-side="sky"] { --hg-halo: 255 232 218; }
+.phone-shell[data-home-glass="sky"] [data-hg-side="clouds"] { --hg-halo: 52 42 66; }
+.phone-shell[data-home-glass="sky"] [data-hg-near] {
+  text-shadow: 0 0 2px rgb(var(--hg-halo) / 62%), 0 0 5px rgb(var(--hg-halo) / 62%), 0 0 10px rgb(var(--hg-halo) / 56%), 0 0 18px rgb(var(--hg-halo) / 48%);
+}
+.phone-shell[data-home-glass="sky"] [data-hg-near][data-hg-side="sky"] { --hg-title: rgb(14 21 40); --hg-soft: rgb(18 26 47); --hg-icon: rgb(18 26 47); }
+.phone-shell[data-home-glass="sky"] [data-hg-near][data-hg-side="clouds"] { --hg-title: #fff; --hg-soft: rgb(255 255 255 / 97%); }
+
+/* 開關、欄位、下拉選單不跟著列換：固定半透明的深藍灰底、白字白框，在天空、晚霞、雲海上都看得清楚 */
+html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:has(> .phone-wallpaper:not([data-custom])) .phone-app-pane .page-body
+  :is(.ui-toggle, .ui-mini-toggle-track, .ui-mini-toggle-thumb, .rw-input, .ui-input, .ui-textarea, .ui-select, select, textarea):not(.border-none, .ui-input-inline, .modal-overlay *) {
+  --c-text-title: rgb(255 255 255 / 97%);
+  --c-text: rgb(255 255 255 / 95%);
+  --hg-on: #eda676;
+  --hg-on-knob: #fff;
+  --hg-field: rgb(46 52 78 / 60%);
+  --hg-field-edge: rgb(255 255 255 / 44%);
+  --hg-pick-edge: rgb(255 255 255 / 86%);
+  --hg-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23ffffff' stroke-width='1.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 4l4 4 4-4'/%3E%3C/svg%3E");
+  color-scheme: dark;
+  text-shadow: none;
+  &::placeholder { color: rgb(255 255 255 / 92%); }
+}
 
 /* ── 背景 ── */
 /* 多寫一個 [data-app]：要贏過 phone-shell.css 把自訂桌布調到 8% 的那一條 */
 .phone-shell[data-home-glass="sky"][data-app].app-open-shell .phone-wallpaper[class] { opacity: 1 !important; }
-/* 蓋在桌面那張上面，開 App 時一起淡入（phone-shell.css 的 system-sky-in）。
-   圖裡的地平線在圖高 15.35%，移到標題列下緣再低 10px；只跟寬度縮放，不拉高 */
-.phone-shell[data-home-glass="sky"][data-app].app-open-shell .phone-wallpaper:not([data-custom]) {
-  overflow: hidden;
+/* 淺色：就是桌面那張，不蓋任何東西 */
+.phone-shell[data-home-glass="sky"][data-app].app-open-shell .phone-wallpaper:not([data-custom])::after { background: none; }
+/* 深色：夜空那張蓋在上面，開 App 時一起淡入；地平線、飛機和淺色那張同一個位置，不蓋色 */
+:where(html[data-float-dark="app"][data-float-theme="dark"]) .phone-shell[data-home-glass="sky"][data-app].app-open-shell .phone-wallpaper:not([data-custom]) {
   &::before { background: none; }
-  &::after {
-    inset: calc(var(--page-header-safe-top, 48px) + var(--page-header-content-height, 42px) + 10px) 0 auto;
-    aspect-ratio: 1290 / 2867;
-    transform: translateY(-15.35%);
-    background: #17213c url("/art/settings/sky.webp") top / 100% auto no-repeat;
-    box-shadow: 0 300px 0 #17213c;
-    mix-blend-mode: normal;
-  }
-}
-:where(html[data-float-dark="app"][data-float-theme="dark"]) .phone-shell[data-home-glass="sky"][data-app].app-open-shell .phone-wallpaper:not([data-custom])::after {
-  background: #161c24 url("/art/settings/sky-dark.webp") top / 100% auto no-repeat;
-  box-shadow: 0 300px 0 #161c24;
+  &::after { background: #161c24 url("/art/settings/sky-dark.webp") center / cover no-repeat; mix-blend-mode: normal; }
 }
 /* 自己換的桌布：量過明暗，讀得到就不蓋（lib/home-glass.ts） */
 .phone-shell[data-home-glass="sky"].app-open-shell .phone-wallpaper[data-custom]::after {
@@ -190,6 +210,9 @@ html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:not(:has
 
 /* 明體給標題、項目名、按鈕；說明、狀態、日期是細黑體。粗細做在字型裡，不另外加粗 */
 .phone-shell[data-home-glass] .phone-app-pane { --float-heading: var(--float-art-serif); --float-body: var(--float-art-sans-light); }
+
+/* 深字壓在亮天空上，細明體太細，換一般明體（字寬一樣，換的時候不會跳） */
+.phone-shell[data-home-glass="sky"] [data-hg-side="sky"] { --float-art-serif: var(--float-art-serif-regular); --float-heading: var(--float-art-serif-regular); }
 
 /* iPhone 底部橫條：捲到底時最後一個按鈕離螢幕底至少 34px；打字或沒有橫條的裝置是 0 */
 .phone-shell[data-home-glass] { --hg-foot: max(var(--home-bar, 0px), min(34px, calc(var(--home-bar, 0px) * 100))); }
@@ -209,16 +232,16 @@ html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:not(:has
 }
 /* 深色字壓在亮天空上，細明體會顯得太細，換一般明體 */
 html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:not(:has(> .phone-wallpaper[data-custom])) .page-shell > .page-header .page-title { font-family: var(--float-art-serif-regular); }
-/* 標題列是透明的：內容捲到地平線（標題列下緣再低 10px）就淡掉，不和標題疊字，白字也不會壓到晚霞上。彈窗開著時拿掉，不然彈窗也會被切 */
+/* 標題列是透明的：內容捲上去時在它下面淡掉，不和標題疊字。彈窗開著時拿掉，不然彈窗也會被切 */
 .phone-shell[data-home-glass] .page-shell > .page-body:not(:has(.modal-overlay, .viewport-log-overlay, .fixed)) {
   --hg-top: calc(var(--page-header-safe-top, 48px) + var(--page-header-content-height, 42px));
-  -webkit-mask-image: linear-gradient(transparent calc(var(--hg-top) + 8px), #000 calc(var(--hg-top) + 20px));
-  mask-image: linear-gradient(transparent calc(var(--hg-top) + 8px), #000 calc(var(--hg-top) + 20px));
+  -webkit-mask-image: linear-gradient(transparent var(--hg-top), rgb(0 0 0 / 30%) calc(var(--hg-top) + 6px), rgb(0 0 0 / 82%) calc(var(--hg-top) + 13px), #000 calc(var(--hg-top) + 19px));
+  mask-image: linear-gradient(transparent var(--hg-top), rgb(0 0 0 / 30%) calc(var(--hg-top) + 6px), rgb(0 0 0 / 82%) calc(var(--hg-top) + 13px), #000 calc(var(--hg-top) + 19px));
 }
 
 /* ── 清單：一段一張玻璃，段名寫在玻璃裡 ── */
 .phone-shell[data-home-glass] {
-  .settings-main-menu { gap: 14px; padding: 20px 14px calc(var(--hg-foot) + 12px); }
+  .settings-main-menu { gap: 14px; padding: 14px 14px calc(var(--hg-foot) + 12px); }
   .settings-section,
   .settings-main-menu .settings-account-card {
     padding: 15px 18px 5px;
@@ -255,6 +278,7 @@ html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:not(:has
     letter-spacing: .02em;
     white-space: normal;
     overflow-wrap: anywhere;
+    overflow: visible; /* 字影才不會被切成一塊方形 */
   }
   .settings-row-status {
     color: var(--c-text);
@@ -322,7 +346,6 @@ html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:not(:has
 
 /* ── 內頁：跟首頁同一種卡片、同一套字 ── */
 .phone-shell[data-home-glass] {
-  .settings-shell .settings-inner { padding-top: 20px; }
   .settings-inner :is(.app-card, .g-card, .menu-group, .ui-group-card, .ui-config-card, .ui-entry-card, .ui-collapsible,
     .binding-choice-card, .binding-aux-select, .binding-detail-card, .settings-paper) {
     border: var(--hg-hair) solid var(--hg-edge);
@@ -506,7 +529,7 @@ html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:not(:has
 }
 /* ── 現實世界：同一種卡片、欄位、按鈕（版面仍在 real-world.css） ── */
 .phone-shell[data-home-glass] {
-  .rw-body { padding: 20px 14px calc(var(--hg-foot) + 12px); }
+  .rw-body { padding: 14px 14px calc(var(--hg-foot) + 12px); }
   /* 多寫一個 .rw-body：贏過 components.css 深色卡片的實底 */
   .rw-body.rw-body > :is(.rw-card, .rw-now) { border: 1px solid var(--hg-edge); border-radius: 24px; background: var(--hg-paper); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
   .rw-card { padding: 15px 18px 16px; }
@@ -577,6 +600,8 @@ html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:not(:has
 /* ── 動效：短、輕，不擋操作 ── */
 @media (prefers-reduced-motion: no-preference) {
   .phone-shell[data-home-glass]:not([data-ui-motion="off"]) {
+    /* 換深字、白字：整列一起變 */
+    [data-hg-side] { transition: --hg-title .2s ease-out, --hg-soft .2s ease-out, --hg-icon .2s ease-out, text-shadow .2s ease-out; }
     /* 進內頁從右邊滑進一點，返回從左邊回來 */
     .settings-inner { animation: hg-forward .26s cubic-bezier(.22, .8, .24, 1); }
     .settings-main-menu[data-back] { animation: hg-back .26s cubic-bezier(.22, .8, .24, 1); }
