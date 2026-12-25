@@ -4530,3 +4530,5 @@ html[data-float-dark] .game-hub-root {
 .game-discover-card:not([data-source="community"], [data-source="local"]) .game-discover-cover img {
   filter: grayscale(90%);
 }
+.phone-shell[data-ui-motion="off"] .game-hub-root :is(.game-hub-scroll, .game-modal, .game-toast, .game-hub-header) *,
+.phone-shell[data-ui-motion="off"] .game-hub-root :is(.game-toast, .game-modal) { animation: none; transition: none; }

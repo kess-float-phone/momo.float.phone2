@@ -390,3 +390,5 @@ html[data-float-dark] .page-shell.letters-app {
 }
 .letters-app .letters-body .ts-12 { font-size: var(--small); opacity: 1; }
 .letters-app .ui-btn-primary:disabled { color: var(--muted); background: var(--wash); opacity: 1; }
+/* 共用讀信視窗也有展開動效，關閉時一併停用。 */
+.phone-shell[data-ui-motion="off"] .letters-app .letter-paper { animation: none; }
