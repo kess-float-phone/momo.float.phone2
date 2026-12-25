@@ -89,6 +89,7 @@ import { approveMemoryWriteRequest } from "@/lib/tool-executor";
 import type { MemoryWriteRequest, ToolResult } from "@/lib/tool-executor";
 import { formatBubbleTime, formatChatUiTime, formatDayStamp } from "@/lib/chat-time";
 import { chatRoomArtAllowed, muteBeautyPackChat, trackRoomClouds } from "@/lib/chat-room-art";
+import { trackRoomMotion } from "@/lib/chat-room-motion";
 import { parseActionTags } from "@/lib/action-parser";
 import { kvGet, kvSet, kvRemove } from "@/lib/kv-db";
 import { creditWalletBalance, payWithWalletBalance } from "@/lib/wallet-storage";
@@ -1597,6 +1598,11 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
     useEffect(() => {
         if (!roomArt || active === false || !wrapperRef.current) return;
         return trackRoomClouds(wrapperRef.current);
+    }, [roomArt, active, chatPortalTarget]);
+    // 新訊息進場、送出的動效
+    useEffect(() => {
+        if (!roomArt || active === false || !wrapperRef.current) return;
+        return trackRoomMotion(wrapperRef.current);
     }, [roomArt, active, chatPortalTarget]);
     useChatViewport(wrapperRef, scrollRef, { mode: chatViewportMode, enabled: isActive, portalReady: chatPortalTarget });
     // 聊天資訊層跟通話 overlay 是同一個問題（#36）：absolute inset-0 經 portal

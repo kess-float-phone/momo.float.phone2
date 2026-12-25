@@ -10,11 +10,13 @@
   /* 主畫面 App 切成 contain 之後 env() 會變 0，下限留 34px 讓開底部橫線 */
   padding: 8px 12px calc(max(34px, env(safe-area-inset-bottom, 0px)) + 10px);
 }
+/* 鍵盤打開時容器底就是鍵盤上緣，不用再讓開底部橫線 */
+.chat-viewport[data-keyboard="open"] .chat-input-bar[data-one-row] { padding-bottom: 8px; }
 /* 工具列的外框拆掉，按鈕直接跟輸入框排同一列 */
 .chat-input-bar[data-one-row] .chat-input-actions { display: contents; }
 
 /* 番外、引用在上面佔整行；＋選單、表情、貼圖在下面佔整行 */
-.chat-input-bar[data-one-row] > :not(.chat-input-textarea, .chat-input-actions) { order: 9; flex: 1 1 100%; }
+.chat-input-bar[data-one-row] > :not(.chat-input-textarea, .chat-input-actions) { order: 9; flex: 1 1 100%; min-width: 0; }
 .chat-input-bar[data-one-row] > :is(.chat-theater-mode-strip, .chat-quote-bar) { order: -1; }
 .chat-input-bar[data-one-row] > .chat-theater-mode-strip { margin-bottom: 0; }
 

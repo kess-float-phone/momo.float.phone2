@@ -157,6 +157,7 @@ html:root:root:root:root .chat-room-wrapper[data-room-art] {
     & .chat-transaction-status svg { color: currentColor !important; }
 
     & .chat-offline-turn { background: var(--room-card); border-color: var(--room-line); }
+    & .chat-offline-summary-fold > summary { background: var(--room-tile); color: var(--room-ink); }
 
     & .chat-msg-wrapper[data-multi-select][data-selected] { background: rgb(180 210 255 / 26%); }
     & .chat-multi-select-check { border-color: rgb(255 255 255 / 80%); background: var(--room-shade); }

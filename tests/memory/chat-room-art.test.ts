@@ -62,3 +62,21 @@ test("訊息過地平線：時間先換，再來泡泡，名字最後", () => {
   assert.equal(cloudMarks(366, 440, 371), "note glass name cross");
   assert.equal(cloudMarks(400, 500, 371), "note glass name");
 });
+
+test("動效只給接在最後的新訊息，載入舊訊息和串流換成正式訊息時不動", async () => {
+  const { freshRows } = await import("../../lib/chat-room-motion");
+  type Row = { kind: string; nextElementSibling: Row | null; matches: () => boolean; querySelector: (selector: string) => object | null };
+  const row = (kind: "message" | "stream" | "date"): Row => ({
+    kind, nextElementSibling: null, matches: () => false,
+    querySelector: (selector) => (selector.includes(":not([id])") ? kind === "stream" : kind === "message") ? {} : null,
+  });
+  const chain = (...rows: Row[]) => { rows.forEach((item, i) => { item.nextElementSibling = rows[i + 1] ?? null; }); return rows; };
+  const run = (added: Row[], removed: Row[] = []) => freshRows(added as never[], removed as never[]).length;
+
+  const [old, fresh] = chain(row("message"), row("message"), row("date"));
+  assert.equal(run([fresh]), 1);
+  assert.equal(run([old]), 0, "插在前面的是舊訊息");
+  assert.equal(run([fresh], [row("message")]), 1, "上面的舊訊息收掉不影響");
+  assert.equal(run([fresh], [row("stream")]), 0, "串流預覽換成正式訊息");
+  assert.equal(run(chain(row("message"), row("message"), row("message"), row("message"))), 0, "一次一整批是載入");
+});

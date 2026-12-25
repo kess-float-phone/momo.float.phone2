@@ -12,6 +12,7 @@ import {
   Pause,
   PencilLine,
   Plus,
+  RotateCcw,
   Trash2,
   X,
 } from "lucide-react";
@@ -184,6 +185,8 @@ export function InterviewMagazineApp({ onClose }: Props) {
   const [pendingLabel, setPendingLabel] = useState("");
   const [userInput, setUserInput] = useState("");
   const [error, setError] = useState("");
+  /** 出刊時失敗：底下直接給「重試出刊」 */
+  const [composeFailed, setComposeFailed] = useState(false);
   const [resumeAction, setResumeAction] = useState<InterviewResumeAction | null>(null);
   const [activeDraftId, setActiveDraftId] = useState<string | null>(null);
   const [characterRounds, setCharacterRounds] = useState(0);
@@ -236,6 +239,7 @@ export function InterviewMagazineApp({ onClose }: Props) {
     setPendingLabel("");
     setUserInput("");
     setError("");
+    setComposeFailed(false);
     setResumeAction(null);
     setActiveDraftId(null);
     resumeActionRef.current = null;
@@ -338,6 +342,7 @@ export function InterviewMagazineApp({ onClose }: Props) {
     setCharacterRounds(draft.characterRounds);
     setUserInput(draft.userInput || "");
     setError(draft.error || "");
+    setComposeFailed(false);
     resumeActionRef.current = action;
     setResumeAction(action);
     setPendingLabel("");
@@ -539,6 +544,7 @@ export function InterviewMagazineApp({ onClose }: Props) {
 
     const runId = startInterviewRun();
     setError("");
+    setComposeFailed(false);
     setScreen("interview");
 
     try {
@@ -651,6 +657,7 @@ export function InterviewMagazineApp({ onClose }: Props) {
     composeRunRef.current = composeRunId;
     setScreen("generating");
     setError("");
+    setComposeFailed(false);
     try {
       const issueNumber = getNextInterviewIssueNumber();
       const result = await composeInterviewArticle({
@@ -715,6 +722,7 @@ export function InterviewMagazineApp({ onClose }: Props) {
       if (composeRunRef.current !== composeRunId) return;
       setError(err instanceof Error ? err.message : String(err));
       setScreen("interview");
+      setComposeFailed(true);
       setPhase("error");
     }
   };
@@ -771,6 +779,7 @@ export function InterviewMagazineApp({ onClose }: Props) {
             userInput={userInput}
             error={error}
             canContinue={Boolean(resumeAction)}
+            composeFailed={composeFailed}
             canWrap={messages.some((message) => message.role === "character")}
             maxCharacterTurns={maxCharacterTurns}
             scrollRef={scrollRef}
@@ -882,15 +891,17 @@ function IconButton({ label, onClick, children }: { label: string; onClick: () =
 }
 
 /** 頁尾：左邊一行字，右邊細圈，和封面同一條線 */
-function ActionBar({ label, icon, note, disabled, onClick }: {
+function ActionBar({ label, icon, note, disabled, strong, onClick }: {
   label: string;
   icon: ReactNode;
   note?: string;
   disabled?: boolean;
+  /** 實底：一定要先處理的那一顆 */
+  strong?: boolean;
   onClick: () => void;
 }) {
   return (
-    <button type="button" className="interview-action" disabled={disabled} onClick={onClick}>
+    <button type="button" className="interview-action" data-strong={strong ? "" : undefined} disabled={disabled} onClick={onClick}>
       <span>{label}{note ? <small>{note}</small> : null}</span>
       <i aria-hidden="true">{icon}</i>
     </button>
@@ -1379,6 +1390,7 @@ function InterviewScreen({
   userInput,
   error,
   canContinue,
+  composeFailed,
   canWrap,
   maxCharacterTurns,
   scrollRef,
@@ -1397,6 +1409,7 @@ function InterviewScreen({
   userInput: string;
   error: string;
   canContinue: boolean;
+  composeFailed: boolean;
   canWrap: boolean;
   maxCharacterTurns: number;
   scrollRef: RefObject<HTMLDivElement | null>;
@@ -1448,6 +1461,11 @@ function InterviewScreen({
             </>
           ) : phase === "done" ? (
             <ActionBar label="結稿成刊" icon={<ArrowRight size={18} strokeWidth={1.5} />} onClick={onWrap} />
+          ) : phase === "error" && canWrap && (composeFailed || !canContinue) ? (
+            <>
+              <ActionBar strong label="重試出刊" icon={<RotateCcw size={16} strokeWidth={1.5} />} onClick={onWrap} />
+              {canContinue ? <button type="button" className="interview-quiet" onClick={onContinue}>回去繼續錄製</button> : null}
+            </>
           ) : phase === "paused" || phase === "error" ? (
             <>
               {phase === "paused" || canContinue ? (
@@ -1469,7 +1487,7 @@ function InterviewScreen({
       <div className="interview-sheet interview-session">
         <div className="interview-studio" aria-hidden="true" />
         <Opening
-          label={<span className="interview-phase" key={PHASE_TITLES[phase]} role="status"><i className="interview-lamp" data-live={live ? "" : undefined} aria-hidden="true" />{PHASE_TITLES[phase]}</span>}
+          label={<span className="interview-phase" key={PHASE_TITLES[phase]} role="status"><i className="interview-lamp" data-live={live ? "" : undefined} aria-hidden="true" />{composeFailed && phase === "error" ? "出刊失敗" : PHASE_TITLES[phase]}</span>}
           side={`第 ${turns} 回／共 ${maxCharacterTurns} 回`}
         />
         <CoverTitle text={theme} />
@@ -1516,7 +1534,7 @@ function InterviewScreen({
           {phase === "paused" && <p className="interview-notice">錄製先停在這裡。按「繼續錄製」，從中斷的位置接著說。</p>}
           {phase === "error" && (
             <div className="interview-notice" data-tone="error" role="alert">
-              <strong>錄製中斷</strong>
+              <strong>{composeFailed ? "出刊失敗" : "錄製中斷"}</strong>
               <p>{error}</p>
             </div>
           )}
