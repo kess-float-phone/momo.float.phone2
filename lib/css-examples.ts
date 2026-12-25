@@ -1497,309 +1497,143 @@ export const STORY_CSS_EXAMPLE = `/* ═══ 劇情模式樣式示例 ══�
 
 export const VN_CSS_EXAMPLE = `/* ═══ 漫卷模式(VN)樣式示例 ═══ */
 /* 所有顏色已變數化，改變數即可全域換色 */
-/* 變數定義在 [data-vn-theme] 中，這裡覆蓋即可 */
+/* 變數定義在 [data-vn-theme] 中，這裡覆蓋即可；下面寫的是「原色」淺色時的值 */
 
 /* ══ 全部顏色變數（覆蓋當前主題） ══ */
 [data-vn-theme] {
   /* ── 頁面 ── */
-  /* --vn-bg: #08060e; */                          /* 頁面背景 */
-  /* --vn-font: "PingFang SC", system-ui; */       /* 字型 */
+  /* --vn-bg: #c9d6dd; */ /* 頁面背景 */
+  /* --vn-font: var(--float-art-serif-regular); */ /* 字型 */
 
   /* ── 對話方塊 ── */
-  /* --vn-box-bg: rgba(10, 8, 20, 0.75); */       /* 對話方塊背景 */
-  /* --vn-box-border: rgba(255, 255, 255, 0.15); */ /* 對話方塊邊框 */
-  /* --vn-box-radius: 2px; */                      /* 對話方塊圓角 */
-  /* --vn-box-glow: 0 0 20px rgba(180,160,220,0.1); */ /* 對話方塊光暈 */
+  /* --vn-box-bg: rgb(243 245 246 / 64%); */ /* 對話方塊背景 */
+  /* --vn-box-border: rgb(255 255 255 / 92%); */ /* 對話方塊邊框 */
+  /* --vn-box-radius: 14px; */ /* 對話方塊圓角 */
+  /* --vn-box-glow: 0 0 0 transparent; */ /* 對話方塊光暈 */
 
-  /* ── 名牌 ── */
-  /* --vn-name-bg: rgba(10, 8, 20, 0.75); */      /* 名牌背景 */
-  /* --vn-name-color: #ddd6e8; */                  /* 名牌文字 */
-  /* --vn-name-border: rgba(255, 255, 255, 0.1); */ /* 名牌邊框 */
+  /* ── 名字 ── */
+  /* --vn-name-color: var(--vn-ink); */ /* 名字文字 */
 
   /* ── 對話文字 ── */
-  /* --vn-text-color: rgba(255, 255, 255, 0.9); */ /* 對話文字 */
-  /* --vn-text-shadow: 0 1px 3px rgba(0,0,0,0.5); */ /* 文字陰影 */
-  /* --vn-text-size: 15px; */                      /* 對話字號 */
-  /* --vn-narration-color: rgba(200,190,220,0.8); */ /* 旁白色 */
+  /* --vn-text-color: #34424a; */ /* 對話文字 */
+  /* --vn-text-shadow: none; */ /* 文字陰影 */
+  /* --vn-text-size: calc(15.4px * var(--app-text-scale, 1)); */ /* 對話字號 */
+  /* --vn-narration-color: #46555d; */ /* 旁白色 */
 
   /* ── 控制按鈕 ── */
-  /* --vn-control-bg: rgba(0, 0, 0, 0.3); */      /* 按鈕背景 */
-  /* --vn-control-color: rgba(255,255,255,0.6); */ /* 按鈕圖示 */
-  /* --vn-control-active: rgba(255,255,255,0.9); */ /* 按鈕啟用 */
+  /* --vn-control-bg: transparent; */ /* 按鈕背景 */
+  /* --vn-control-color: var(--vn-ink); */ /* 按鈕圖示 */
+  /* --vn-control-active: #1f6070; */ /* 按鈕啟用 */
 
   /* ── UI面板/彈窗 ── */
-  /* --vn-ui-panel: rgba(10, 8, 20, 0.88); */     /* 面板背景 */
-  /* --vn-ui-border: rgba(255,255,255,0.08); */    /* 邊框 */
-  /* --vn-ui-text: rgba(255,255,255,0.65); */      /* 主文字 */
-  /* --vn-ui-text-dim: rgba(255,255,255,0.3); */   /* 次要文字 */
-  /* --vn-ui-text-bright: rgba(255,255,255,0.85); */ /* 高亮文字 */
-  /* --vn-ui-accent: rgba(180,165,220,0.85); */    /* 強調色 */
-  /* --vn-ui-accent-dim: rgba(180,165,220,0.25); */ /* 淡強調 */
-  /* --vn-ui-accent-bg: rgba(180,165,220,0.06); */ /* 強調背景 */
-  /* --vn-ui-input: rgba(255,255,255,0.04); */     /* 輸入框背景 */
-  /* --vn-ui-input-border: rgba(255,255,255,0.1); */ /* 輸入框邊框 */
-  /* --vn-ui-input-text: rgba(255,255,255,0.8); */ /* 輸入框文字 */
-  /* --vn-ui-overlay: rgba(0, 0, 0, 0.35); */     /* 遮罩 */
-  /* --vn-ui-danger: rgba(220,90,75,0.8); */       /* 危險色 */
-  /* --vn-ui-success: rgba(90,180,130,0.7); */     /* 成功色 */
+  /* --vn-ui-panel: rgb(238 243 245 / 87%); */ /* 面板背景 */
+  /* --vn-ui-border: rgb(60 90 102 / 15%); */ /* 邊框 */
+  /* --vn-ui-text: #3e4d55; */ /* 主文字 */
+  /* --vn-ui-text-dim: var(--vn-caption); */ /* 次要文字 */
+  /* --vn-ui-text-bright: var(--vn-ink); */ /* 高亮文字 */
+  /* --vn-ui-accent: #39717d; */ /* 強調色 */
+  /* --vn-ui-accent-dim: rgb(57 113 125 / 38%); */ /* 淡強調 */
+  /* --vn-ui-accent-bg: rgb(255 255 255 / 46%); */ /* 強調背景 */
+  /* --vn-ui-input: rgb(255 255 255 / 40%); */ /* 輸入框背景 */
+  /* --vn-ui-input-border: rgb(60 90 102 / 20%); */ /* 輸入框邊框 */
+  /* --vn-ui-input-text: var(--vn-text-color); */ /* 輸入框文字 */
+  /* --vn-ui-overlay: rgb(24 38 46 / 14%); */ /* 遮罩 */
+  /* --vn-ui-danger: #93494a; */ /* 危險色 */
+  /* --vn-ui-success: #44765f; */ /* 成功色 */
 
   /* ── 標籤 ── */
-  /* --vn-tag-dialogue: rgba(130,190,160,0.65); */ /* 對話標籤 */
-  /* --vn-tag-narration: rgba(180,165,220,0.65); */ /* 旁白標籤 */
-  /* --vn-tag-scene: rgba(150,175,210,0.65); */    /* 場景標籤 */
+  /* --vn-tag-dialogue: #3b6a5a; */ /* 對話標籤 */
+  /* --vn-tag-narration: #5d5a52; */ /* 旁白標籤 */
+  /* --vn-tag-scene: #3b6076; */ /* 場景標籤 */
 
   /* ── 滑動條 ── */
-  /* --vn-slider-track: rgba(255,255,255,0.12); */ /* 滑軌 */
-  /* --vn-slider-thumb: rgba(180,165,220,0.85); */ /* 滑塊 */
+  /* --vn-slider-track: rgb(60 90 102 / 24%); */ /* 滑軌 */
+  /* --vn-slider-thumb: #5d8590; */ /* 滑塊 */
 }
 
-/* ══ 對話方塊 ══ */
+/* ══ 播放頁 ══ */
 .vn-dialogue-inner {
   /* background: var(--vn-box-bg); */
   /* border: 1px solid var(--vn-box-border); */
   /* border-radius: var(--vn-box-radius); */
-  /* backdrop-filter: blur(10px); */
 }
-
-/* ══ 名牌 ══ */
 .vn-name {
-  /* background: var(--vn-name-bg); */
   /* color: var(--vn-name-color); */
-  /* letter-spacing: 0.1em; */
+  /* letter-spacing: .04em; */
 }
-
-/* ══ 對話文字 ══ */
 .vn-text {
   /* font-size: var(--vn-text-size); */
   /* color: var(--vn-text-color); */
-  /* line-height: 1.9; */
+  /* line-height: 1.56; */
 }
 .vn-text-narration {
   /* color: var(--vn-narration-color); */
 }
-
-/* ══ 控制按鈕 ══ */
-.vn-ctrl-btn {
-  /* background: var(--vn-control-bg); */
-  /* color: var(--vn-control-color); */
+.vn-topbar {
+  /* color: var(--vn-top-ink); */
 }
-.vn-topbar-btn {
-  /* color: var(--vn-control-color); */
+.vn-top-mist {
+  /* display: none; */
 }
-
-/* ══ 輸入區 ══ */
+.vn-controls {
+  /* background: var(--vn-bar-bg); */
+  /* color: var(--vn-bar-on-light); */
+}
 .vn-input-field {
   /* background: var(--vn-ui-input); */
   /* border: 1px solid var(--vn-ui-input-border); */
-  /* color: var(--vn-ui-input-text); */
-}
-.vn-send-btn {
-  /* background: var(--vn-ui-input-border); */
-  /* color: var(--vn-ui-text); */
 }
 .vn-mode-btn {
-  /* border: 1px solid var(--vn-ui-input-border); */
-  /* color: var(--vn-ui-text-dim); */
+  /* color: var(--vn-caption); */
 }
-
-/* ══ 選項（選擇肢） ══ */
 .vn-option-btn {
-  /* border: 1px solid var(--vn-ui-input-border); */
-  /* background: var(--vn-ui-input); */
+  /* border-top: 1px solid var(--vn-ui-input-border); */
   /* color: var(--vn-text-color); */
 }
 
-/* ══ 面板（歷史/節拍/場景） ══ */
+/* ══ 選單、抽屜、確認 ══ */
+.vn-menu,
+.vn-ctx-menu,
+.vn-end-card {
+  /* background: var(--vn-ui-panel); */
+  /* border: 1px solid var(--vn-box-border); */
+}
 .vn-history-panel,
 .vn-beats-panel,
 .vn-scene-picker {
   /* background: var(--vn-ui-panel); */
-  /* border-left: 1px solid var(--vn-ui-border); */
+  /* border-left: 1px solid var(--vn-box-border); */
 }
-.vn-history-speaker { /* color: var(--vn-ui-accent); */ }
-.vn-history-text { /* color: var(--vn-ui-text); */ }
-
-/* ══ 節拍 ══ */
-.vn-beat-item {
-  /* border: 1px solid var(--vn-ui-input); */
+.vn-history-msg-text {
+  /* color: var(--vn-text-color); */
 }
-.vn-beat-item[data-active="true"] {
-  /* border-color: var(--vn-ui-accent-dim); */
-  /* background: var(--vn-ui-accent-bg); */
-}
-.vn-beat-name { /* color: var(--vn-ui-text); */ }
-
-/* ══ 右鍵選單 ══ */
-.vn-ctx-menu {
-  /* background: var(--vn-ui-panel); */
-}
-.vn-ctx-btn { /* color: var(--vn-ui-text); */ }
-.vn-ctx-btn-danger { /* color: var(--vn-ui-danger); */ }
-
-/* ══ 結局畫面 ══ */
-.vn-end {
-  /* background: var(--vn-ui-overlay); */
-}
-.vn-end-text { /* color: var(--vn-ui-text-dim); */ }
-.vn-end-btn {
-  /* border: 1px solid var(--vn-ui-border); */
-  /* color: var(--vn-ui-text); */
+.vn-beat-name {
+  /* color: var(--vn-ink); */
 }
 
-/* ══ 滑動條（佈局面板中） ══ */
-.vn-shell .ui-slider {
-  /* background: var(--vn-slider-track); */
-}
-.vn-shell .ui-slider::-webkit-slider-thumb {
-  /* background: var(--vn-slider-thumb); */
-}
-.vn-shell .ui-slider-label {
-  /* color: var(--vn-ui-text); */
-}
-.vn-shell .ui-slider-value {
-  /* color: var(--vn-ui-text-dim); */
-}
-
-/* ═══════════════════════════════
-   選人頁面 (.vns-*)
-   ═══════════════════════════════ */
-
-/* ══ 選人頁整體 ══ */
-.vns-shell {
-  /* background: var(--vn-bg); */
-}
-
-/* ══ 頂欄 ══ */
-.vns-topbar {
-  /* padding: 52px 16px 12px; */
-}
-.vns-back {
-  /* color: var(--vn-control-color); */
-}
-.vns-title {
-  /* color: var(--vn-ui-text-dim); */
-  /* letter-spacing: 0.25em; */
-}
-
-/* ══ 角色卡片條 ══ */
-.vns-strips {
-  /* gap: 4px; */
-  /* padding: 80px 16px 20px; */
-}
-.vns-strip {
-  /* width: 72px; */
-  /* height: 55%; */
-  /* border: 1px solid var(--vn-ui-border); */
-}
-.vns-strip[data-active="true"] {
-  /* width: min(220px, 50vw); */
-  /* border-color: var(--vn-ui-accent-dim); */
-  /* box-shadow: 0 0 20px var(--vn-ui-accent-bg); */
-}
-
-/* ══ 角色卡片背景濾鏡 ══ */
-.vns-strip:not([data-active="true"]) .vns-strip-bg {
-  /* filter: brightness(0.4) saturate(0.6); */  /* 深色主題 */
-  /* filter: brightness(0.85) saturate(0.8); */ /* 淺色主題 */
-}
-.vns-strip[data-active="true"] .vns-strip-bg {
-  /* filter: brightness(0.7) saturate(0.9); */  /* 深色主題 */
-  /* filter: brightness(1) saturate(1); */      /* 淺色主題 */
-}
-
-/* ══ 角色名/副標題 ══ */
-.vns-strip-name {
-  /* color: rgba(255,255,255,0.9); */
-  /* font-size: calc(16px*var(--app-text-scale,1)); */
-}
-.vns-strip-sub {
-  /* color: rgba(255,255,255,0.45); */
-}
-
-/* ══ 進入按鈕 ══ */
-.vns-enter {
-  /* border: 1px solid var(--vn-ui-accent-dim); */
-  /* background: var(--vn-ui-accent-bg); */
-  /* color: var(--vn-ui-text-bright); */
-  /* border-radius: 24px; */
-}
-
-/* ══ 空狀態 ══ */
-.vns-empty {
-  /* color: var(--vn-ui-text-dim); */
-}
-
-/* ══ 裝飾光暈 ══ */
-.vns-shell::before,
-.vns-shell::after {
-  /* opacity: 0; */  /* 隱藏裝飾 */
-}
-
-/* ═══════════════════════════════
-   星圖頁面 (.vnc-*)
-   ═══════════════════════════════ */
-
-/* ══ 星圖頁整體 ══ */
+/* ══ 選角、章節頁 ══ */
+.vns-shell,
 .vnc-shell {
-  /* background: var(--vn-bg); */
+  /* background: var(--vn-bg) var(--vn-page-image) center / cover; */
 }
-
-/* ══ 頂欄 ══ */
-.vnc-btn {
-  /* color: var(--vn-control-color); */
-}
+.vns-title,
 .vnc-char-name {
-  /* color: var(--vn-ui-text); */
-  /* letter-spacing: 0.12em; */
+  /* color: var(--vn-ink); */
 }
-.vnc-char-sub {
-  /* color: var(--vn-ui-text-dim); */
+.vns-strip,
+.vnc-node {
+  /* border: 1px solid var(--vn-box-border); */
+  /* background: var(--vn-card); */
 }
-
-/* ══ 星圖路徑 ══ */
+.vns-strip-sub,
+.vnc-chapter-sub {
+  /* color: var(--vn-caption); */
+}
 .vnc-path {
   /* stroke: var(--vn-ui-accent-dim); */
 }
-.vnc-path-glow {
-  /* stroke: var(--vn-ui-border); */
-}
-
-/* ══ 星點節點 ══ */
-.vnc-star-ring {
-  /* border: 1px solid var(--vn-ui-border); */
-}
-.vnc-star-ray {
-  /* background: linear-gradient(90deg, transparent, var(--vn-ui-accent-dim), transparent); */
-}
-
-/* ══ 章節標題 ══ */
-.vnc-chapter-title {
-  /* color: var(--vn-ui-text-bright); */
-  /* letter-spacing: 0.1em; */
-}
-.vnc-chapter-sub {
-  /* color: var(--vn-ui-text-dim); */
-}
-
-/* ══ 操作按鈕（播放/歸檔） ══ */
-.vnc-action-btn {
-  /* border: 1px solid var(--vn-ui-border); */
-  /* background: var(--vn-ui-input); */
-  /* color: var(--vn-ui-text-dim); */
-}
-
-/* ══ 新建章節 ══ */
-.vnc-new {
-  /* color: var(--vn-ui-text-dim); */
-}
-.vnc-new-dot {
-  /* border: 1px dashed var(--vn-ui-border); */
-}
-
-/* ══ 星圖裝飾（星空粒子/星雲） ══ */
-.vnc-shell::before,
-.vnc-shell::after {
-  /* opacity: 0; */  /* 隱藏星空裝飾 */
+.vnc-shell::before {
+  /* opacity: 0; */
 }
 `;
 
