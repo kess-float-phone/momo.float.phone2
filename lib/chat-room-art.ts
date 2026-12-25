@@ -43,18 +43,13 @@ const NEAR = 10;
 const FAST_PX = 22;
 const FLING_PX = 60;
 
-<<<<<<< HEAD
 /** 夜空的橘光：地平線往上這麼高 */
 const GLOW = 52;
 const inGlow = (y: number, horizon: number) => y > horizon - GLOW && y < horizon - 2;
 
-/** 一塊訊息相對地平線的位置：時間在最下面、名字在最上面，泡泡看中心。全在天空是空字串 */
-export function cloudMarks(top: number, bottom: number, horizon: number): string {
-=======
 /** 一塊訊息相對地平線的位置：時間在最下面、名字在最上面，泡泡看中心。全在天空是空字串。
  *  note：時間那幾個字的中線離底部多遠（自己的有「已讀」，兩行比較高） */
 export function cloudMarks(top: number, bottom: number, horizon: number, note = 12): string {
->>>>>>> origin/evan/ui-art-chatroom-wip
   const marks: string[] = [];
   if (bottom - note > horizon) marks.push("note");
   if ((top + bottom) / 2 > horizon) marks.push("glass");

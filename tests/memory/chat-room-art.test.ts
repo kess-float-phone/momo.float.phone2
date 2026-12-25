@@ -58,7 +58,7 @@ test("天空聊天室開著時美化包的聊天樣式停手，離開放回去",
 test("訊息過地平線：時間先換，再來泡泡，名字最後", () => {
   assert.equal(cloudMarks(100, 200, 371), "");
   assert.equal(cloudMarks(300, 400, 371), "note cross");
-  assert.equal(cloudMarks(340, 440, 371), "note glass cross");
+  assert.equal(cloudMarks(340, 440, 371), "note glass cross dawn");
   assert.equal(cloudMarks(366, 440, 371), "note glass name cross");
   assert.equal(cloudMarks(400, 500, 371), "note glass name");
 });
@@ -79,4 +79,10 @@ test("動效只給接在最後的新訊息，載入舊訊息和串流換成正�
   assert.equal(run([fresh], [row("message")]), 1, "上面的舊訊息收掉不影響");
   assert.equal(run([fresh], [row("stream")]), 0, "串流預覽換成正式訊息");
   assert.equal(run(chain(row("message"), row("message"), row("message"), row("message"))), 0, "一次一整批是載入");
+});
+
+test("夜空只有地平線上緣亮：壓在那一條的時間、名字另外標記", () => {
+  assert.equal(cloudMarks(280, 360, 371), "dusk");
+  assert.equal(cloudMarks(330, 460, 371), "note glass cross dawn");
+  assert.equal(cloudMarks(100, 200, 371), "");
 });

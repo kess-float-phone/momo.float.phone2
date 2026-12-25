@@ -9,7 +9,7 @@ const SKY_RATIO = 852 / 1846;
 const NEAR = 40;
 /** 比這矮的整塊當一列；比這高就往裡面找 */
 const ROW = 84;
-const SKIP = ".modal-overlay, .fixed, [hidden], script, style";
+const SKIP = ".modal-overlay, .viewport-log-overlay, .multi-select-float-bar, .wb-select-bar, .mem-undo-bar, .fixed, [hidden], script, style";
 const WHOLE = "p, textarea, input, select, img, svg, video, table, pre";
 
 function rowsOf(root: Element): Element[] {
