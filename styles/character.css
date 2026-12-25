@@ -12,6 +12,7 @@
   --cs-sheet: rgb(36 49 80 / 96%);
   --float-body: var(--float-art-serif); /* 標題、名字、按鈕是細明體；標籤、備註、數值、內文是細黑體 */
   --cs-sans: var(--float-art-sans-light);
+  --cs-wait: linear-gradient(168deg, #b9cbec 0%, #cfd3ec 48%, #e8d5d3 78%, #a9b3d2 100%); /* 照片還沒出來時的天光，跟名字海報同一種 */
   --cs-on-sky: var(--float-art-serif-regular); /* 深色字疊在亮天空上，用一般明體才不會太細 */
   --art-dim-color: rgb(17 28 58 / 76%);
   --c-text-title: rgb(255 255 255 / 96%);
@@ -49,6 +50,7 @@
 }
 :where([data-float-theme="dark"][data-float-dark="app"]) .char-app {
   --cs-ink: #eaf0fc;
+  --cs-wait: linear-gradient(168deg, #4d6396 0%, #6277a6 50%, #7083ad 78%, #34456f 100%);
   --cs-glass: rgb(26 36 64 / 62%);
   --cs-glass-light: rgb(26 36 64 / 48%);
   --cs-edge: rgb(190 210 245 / 17%);
@@ -71,7 +73,7 @@
 /* 字捲過夕陽那一帶時再多暗一點；停在最上面看不到 */
 .char-app .art-dim { background-image: linear-gradient(transparent 24%, rgb(17 28 58 / 66%) 34%, rgb(17 28 58 / 66%) 42%, transparent 50%); }
 :where([data-float-theme="dark"][data-float-dark="app"]) .char-app .art-dim { background-image: none; }
-.char-app :is(.page-header, .cs-hero) :is(.page-title, button, h2) { transition: color .2s; }
+.char-app :is(.page-header, .cs-hero) :is(.page-title, button, h2) { transition: color .15s linear, text-shadow .15s linear; } /* 深字換白字會經過跟天空一樣的顏色，拖長反而像消失一下 */
 .char-app svg.lucide { stroke-width: 1.2; }
 .char-app .page-back-btn svg { width: 32px; height: 32px; stroke-width: 1; }
 /* 共用樣式的粗標題、粗按鈕在這裡一律細 */
@@ -163,7 +165,7 @@
   aspect-ratio: 258 / 311;
   overflow: hidden;
   border-radius: 13px;
-  background: #8fa3cd;
+  background: var(--cs-wait);
   box-shadow: 0 6px 18px rgb(14 20 46 / 14%);
 }
 .cs-portrait::after {
@@ -258,7 +260,7 @@
 .cs-gap { flex: 38 1 14px; }
 .cs-rail-track { position: relative; display: flex; justify-content: safe center; overflow-x: auto; padding: 14px 18px 9px; scrollbar-width: none; overscroll-behavior-x: contain; }
 .cs-rail-track button { flex: 0 0 calc((100cqw - 26px - 38px) / 4); max-width: 100px; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 5px; color: #dfe6f4; }
-.cs-thumb { flex: none; display: block; width: 49px; height: 49px; border-radius: 9px; overflow: hidden; background: rgb(255 255 255 / 9%); }
+.cs-thumb { flex: none; display: block; width: 49px; height: 49px; border-radius: 9px; overflow: hidden; background: var(--cs-wait); }
 .cs-rail button[aria-pressed="true"] { color: #fff; }
 .cs-rail-mark { position: absolute; left: -24.5px; top: 14px; width: 49px; height: 49px; border-radius: 9px; box-shadow: 0 0 0 1.5px #fff; pointer-events: none; }
 .cs-thumb-name { max-width: 100%; padding-inline: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 var(--art-small)/1.5 var(--float-art-serif); }
@@ -436,9 +438,8 @@
     .cs-file > :not(.cs-hero), .cs-hero > :not(.cs-portrait) { animation: cs-rise .34s cubic-bezier(.22, .8, .24, 1) backwards; }
     .cs-file > :nth-child(3) { animation-delay: .04s; }
     .cs-file > :nth-child(n + 4) { animation-delay: .08s; }
-    /* 換人：前一位疊著淡出，這一位淡入，白框滑過去 */
+    /* 換人：新的一位已經在下面，前一位疊在上面淡出（中間不會透出天空），白框滑過去 */
     .cs-leaving { animation: cs-out .3s ease-out; }
-    .cs-stage-box:has(.cs-leaving) .cs-stage { animation: cs-in .3s ease-out; }
     .cs-name h2 { animation: cs-in .3s ease-out; }
     .cs-rail-mark { transition: transform .3s cubic-bezier(.22, .8, .24, 1); }
     .cs-rail button { transition: color .2s; }
@@ -971,7 +972,7 @@
 .wt-paper .wt-btn[aria-pressed] { padding-inline: 4px; border-color: transparent; color: rgb(255 255 255 / 68%); }
 .wt-paper .wt-btn[aria-pressed="true"] { color: #fff; background: linear-gradient(currentColor, currentColor) center calc(100% - 7px) / 20px 1px no-repeat; }
 .wt-btn:disabled { opacity: .45; }
-.wt-btn-primary { border-color: transparent; background: rgb(255 255 255 / 10%); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 55%); color: #fff; }
+.wt-btn-primary:not([aria-pressed]) { border-color: transparent; background: rgb(255 255 255 / 10%); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 55%); color: #fff; }
 .wt-btn-danger { color: var(--c-danger); border-color: transparent; padding-inline: 12px; }
 .wt-paper-confirm + .wt-btn-danger { border: 1px solid var(--c-danger); }
 .wt-relation-row { display: flex; align-items: baseline; flex-wrap: wrap; gap: 5px; margin-bottom: 10px; font-size: var(--art-body); overflow-wrap: anywhere; }

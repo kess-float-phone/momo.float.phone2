@@ -53,8 +53,12 @@ export function usePortraitFly(id: string, page?: unknown) {
       const x = from.rect.left - to.left;
       const y = from.rect.top - to.top;
       if (to.width && from.rect.width && Math.abs(x) + Math.abs(y) + Math.abs(scale - 1) * 100 > 2) {
-        element.animate(
-          [{ transformOrigin: "0 0", transform: `translate(${x}px, ${y}px) scale(${scale})` }, { transformOrigin: "0 0", transform: "none" }],
+        // 首頁的照片在橫向捲動區裡，直接移會被切掉上緣：改移外面那一層，以照片左上角為原點
+        const mover = element.closest<HTMLElement>(".cs-stage-box") ?? element;
+        const box = mover.getBoundingClientRect();
+        const transformOrigin = `${to.left - box.left}px ${to.top - box.top}px`;
+        mover.animate(
+          [{ transformOrigin, transform: `translate(${x}px, ${y}px) scale(${scale})` }, { transformOrigin, transform: "none" }],
           { duration: 340, easing: "cubic-bezier(.22, .8, .24, 1)" },
         );
       }
@@ -156,7 +160,12 @@ export function CharacterHome({ characters, worldName, selectedId, onSelect, onO
   /** 選中的白框移到目前這位 */
   function placeMark() {
     const item = railRef.current?.children[indexRef.current] as HTMLElement | undefined;
-    if (item && markRef.current) markRef.current.style.transform = `translateX(${item.offsetLeft + item.offsetWidth / 2}px)`;
+    const mark = markRef.current;
+    if (!item || !mark) return;
+    // 剛打開時直接在定位，換人才滑
+    if (!placedRef.current) mark.style.transition = "none";
+    mark.style.transform = `translateX(${item.offsetLeft + item.offsetWidth / 2}px)`;
+    if (!placedRef.current) { void mark.offsetWidth; mark.style.transition = ""; }
   }
 
   /** 滑動時離中間越遠越淡，兩張交錯著淡出淡入 */
