@@ -10,6 +10,12 @@ html[data-float-theme="dark"][data-float-dark] .settings-inner .ui-btn-primary {
   color: #fff;
 }
 
+/* 沒裝美化包時主要色是淡藍，白字會看不見：底色給深一點的藍（裝了就照美化包的底色）。
+   時光信、攻略本的主按鈕本來就用對比字色，不動 */
+html[data-float-theme="dark"][data-float-dark] .ui-btn-primary:not(.letters-body *, .strategy-body *) {
+  background: color-mix(in srgb, var(--c-icon-active) 48%, #0c2349);
+}
+
 /* 美化包已把手記改成深色頁面，字色跟著變淺 */
 html[data-float-theme="dark"][data-float-dark] .diary-app {
   --c-text-title: #e8e5df;
@@ -26,6 +32,6 @@ html[data-float-theme="dark"][data-float-dark] .xhs-app .cp-xhs-note-detail-tags
 }
 
 /* 購物：行內寫死的淺灰框線在深底上太亮 */
-html[data-float-theme="dark"][data-float-dark] .phone-app-pane .cp-shopping-module :is(nav, header, header button, form, section, div)[style*="solid"] {
+html[data-float-theme="dark"][data-float-dark] .phone-app-pane .cp-shopping-module:not(.cp-fullscreen-simulator *) :is(nav, header, header button, form, section, div)[style*="solid"] {
   border-color: #38383a !important;
 }
