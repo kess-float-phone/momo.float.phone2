@@ -8,9 +8,10 @@ import { PageShell } from "@/components/ui/page-shell";
 import { BottomSheet } from "@/components/ui/modal";
 import { ArtPiece, BookCover, BookSpine, wallSpot } from "./reading-book";
 import { prefersStill } from "./reading-book-flight";
+import { useNight } from "./reading-night";
 import { arrangeBooks, bookBuild, BOOKEND_ART, OPEN_BOOK_ART, tallestBook } from "./reading-book-art";
 import { loadBooks, addBook, deleteBook, saveChapters, loadProgress, saveRawFile } from "@/lib/reading-storage";
-import { decodeTxtArrayBuffer, parseTxtContent, parseEpubFile, PDF_PAGES_PER_CHAPTER } from "@/lib/reading-parser";
+import { decodeTxtArrayBuffer, parseTxtContent, parseEpubFile, PDF_PAGES_PER_CHAPTER, type ParsedBook } from "@/lib/reading-parser";
 import { loadReadingInteractionConfig } from "@/lib/reading-storage";
 import type { Book, BookChapter } from "@/lib/reading-types";
 import type { ReadingAppearance } from "@/lib/reading-appearance";
@@ -98,6 +99,7 @@ function buildImportError(stage: string, err: unknown, format?: Book["format"]):
 }
 
 export function ReadingShelf({ active, takenId, onOpenBook: openBook, onClose, appearance, backgroundUrl, onSaveAppearance }: Props) {
+    const night = useNight();
     const [books, setBooks] = useState<Book[]>([]);
     const [progressMap, setProgressMap] = useState<Record<string, {
         chapterIndex: number;
@@ -232,7 +234,7 @@ export function ReadingShelf({ active, takenId, onOpenBook: openBook, onClose, a
         });
 
         try {
-            let parsed;
+            let parsed: ParsedBook & { totalPages?: number };
             let format: Book["format"];
             let rawFile: Blob | null = null;
 
@@ -443,7 +445,8 @@ export function ReadingShelf({ active, takenId, onOpenBook: openBook, onClose, a
         used += width;
     }
     const bookend = { height: Math.round(tallest * 0.36), width: Math.round(tallest * 0.36 * BOOKEND_ART.ratio) };
-    const showBookend = pages.length > 0 && used + bookend.width <= shelfSize.width - SIDE * 2;
+    // 夜晚的設計圖沒有書擋，書自己站在正中間
+    const showBookend = !night && pages.length > 0 && used + bookend.width <= shelfSize.width - SIDE * 2;
     const spotAt = (left: number, size: { width: number; height: number }) =>
         wallSpot(shelfSize, { left, top: shelfSize.top + shelfSize.room - size.height, ...size });
 
@@ -489,12 +492,13 @@ export function ReadingShelf({ active, takenId, onOpenBook: openBook, onClose, a
     }, [covers]);
 
     const releasePress = () => { if (pressRef.current) window.clearTimeout(pressRef.current.timer); };
-    const bookButton = (book: Book, left: number) => {
+    const bookButton = (book: Book, left: number, next?: Book) => {
         const state = readState(book);
         const size = sizes.get(book.id) ?? { width: 0, height: 0 };
+        const lit = Math.max(0, size.height - (next ? sizes.get(next.id)?.height ?? 0 : 0));
         return (
             <button key={book.id} type="button" className={styles.book} data-book={book.id} data-taken={book.id === takenId ? "" : undefined}
-                data-thin={size.width < 36 ? "" : undefined}
+                data-thin={size.width < 36 ? "" : undefined} data-lit={lit}
                 style={size}
                 aria-label={managing ? `整理《${book.title}》` : `閱讀《${book.title}》${state ? `，已讀 ${state.pct}%` : ""}`}
                 onPointerDown={(e) => {
@@ -513,7 +517,7 @@ export function ReadingShelf({ active, takenId, onOpenBook: openBook, onClose, a
                     if (e.detail > 0 && pressRef.current?.held) return;
                     if (managing) setInfoId(book.id); else onOpenBook(book);
                 }}>
-                <BookSpine book={book} spot={spotAt(left, size)} />
+                <BookSpine book={book} spot={{ ...spotAt(left, size), lit }} />
                 {managing && <span className={styles.badge} aria-hidden="true"><Ellipsis size={15} /></span>}
             </button>
         );
@@ -563,8 +567,8 @@ export function ReadingShelf({ active, takenId, onOpenBook: openBook, onClose, a
                             if (withBookend) blocks.push({ id: "bookend", left: edge, width: bookend.width, height: bookend.height, away: false, round: true });
                             return (
                             <div key={index} className={styles.tier} data-shelf-page="">
-                                <ShelfShade blocks={blocks} width={shelfSize.width} height={shelfSize.room} />
-                                {page.map(book => { const at = left; left += sizes.get(book.id)?.width ?? 0; return bookButton(book, at); })}
+                                <ShelfShade night={night} blocks={blocks} width={shelfSize.width} height={shelfSize.room} />
+                                {page.map((book, i) => { const at = left; left += sizes.get(book.id)?.width ?? 0; return bookButton(book, at, page[i + 1]); })}
                                 {withBookend && (
                                     <span className={styles.bookend} style={bookend} aria-hidden="true"><ArtPiece piece={BOOKEND_ART} spot={spotAt(left, bookend)} /></span>
                                 )}

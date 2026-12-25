@@ -147,7 +147,7 @@ export default function ReadingApp({ onClose }: Props) {
         const base = root.getBoundingClientRect(), box = spine.getBoundingClientRect();
         const zoom = base.width / root.clientWidth || 1;
         const rect = { left: (box.left - base.left) / zoom, top: (box.top - base.top) / zoom, width: box.width / zoom, height: box.height / zoom };
-        return { ...rect, spot: wallSpot({ width: root.clientWidth, height: root.clientHeight }, rect) };
+        return { ...rect, spot: { ...wallSpot({ width: root.clientWidth, height: root.clientHeight }, rect), lit: Number(spine.dataset.lit) || 0 } };
     };
     const openBook = (book: Book) => {
         if (flight || activeBook) return;

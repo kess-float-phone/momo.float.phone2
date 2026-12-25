@@ -67,6 +67,11 @@ const MAX_MANUAL_PDF_PREFETCH_PAGES = 30;
 /** 聊天懸浮球/懸浮條/懸浮窗的位置記憶鍵 */
 const CHAT_FLOAT_POS_KEY = "reading-chat-float-pos-v1";
 const CHAT_FLOAT_MARGIN = 12;
+// 懸浮球／條／窗離螢幕底多遠（樣式會讓開手機底部橫條）
+const chatFloatBase = () => {
+    const float = document.querySelector(".reading-chat-launch, .reading-chat-float");
+    return (float && parseFloat(getComputedStyle(float).bottom)) || CHAT_FLOAT_MARGIN;
+};
 
 function toCanvasFont(style: CSSStyleDeclaration): string {
     return [
@@ -233,7 +238,7 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
     const footerRef = useRef<HTMLElement>(null);
     const [footerLift, setFooterLift] = useState(0);
     useLayoutEffect(() => {
-        if (!immersive && footerRef.current) setFooterLift(footerRef.current.offsetHeight);
+        if (!immersive && footerRef.current) setFooterLift(footerRef.current.offsetHeight - Math.max(0, chatFloatBase() - 24));
     }, [immersive]);
     const [showCharPicker, setShowCharPicker] = useState(false);
     const [charPickerClosing, setCharPickerClosing] = useState(false);
@@ -1655,14 +1660,14 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
         return { width: Math.min(300, w - CHAT_FLOAT_MARGIN * 2), height: Math.min(380, h * 0.55) }; // 懸浮窗
     };
 
-    // 把偏移量約束在可視範圍內。CSS 基礎位置為 left:12px / bottom:12px，
+    // 把偏移量約束在可視範圍內。CSS 基礎位置為 left:12px / bottom:chatFloatBase()，
     // 偏移是相對該基礎位置的 translate3d，正 Y 向下。
     const clampChatOffset = (offset: { x: number; y: number }): { x: number; y: number } => {
         const { width, height } = getChatFloatSize();
         const w = window.innerWidth;
         const h = window.innerHeight;
         const maxX = w - CHAT_FLOAT_MARGIN * 2 - width;
-        const maxY = height + CHAT_FLOAT_MARGIN * 2 - h; // 允許向上拖到接近頂邊（負值表示可上移）
+        const maxY = height + CHAT_FLOAT_MARGIN + chatFloatBase() - h; // 允許向上拖到接近頂邊（負值表示可上移）
         return {
             x: Math.max(0, Math.min(maxX, offset.x)),
             y: Math.max(maxY, Math.min(0, offset.y)),
@@ -2212,7 +2217,7 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
             {showCharPicker && (
                 <div
                     className={`absolute left-3 z-50 g-card reading-char-picker ${charPickerClosing ? "reading-char-picker--closing" : ""}`}
-                    style={{ minWidth: 160, bottom: `${charPickerBottom}px`, ...chatFloatingStyle, padding: "16px 16px 16px 24px" }}
+                    style={{ minWidth: 160, bottom: `calc(${charPickerBottom - CHAT_FLOAT_MARGIN}px + var(--rd-chat-foot))`, ...chatFloatingStyle, padding: "16px 16px 16px 24px" }}
                     onPointerDown={(e) => e.stopPropagation()}
                     onClick={(e) => e.stopPropagation()}
                 >

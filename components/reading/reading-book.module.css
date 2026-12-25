@@ -3,9 +3,31 @@
 /* 圖還沒到之前先有顏色 */
 .spine::before, .cover::before { content: ""; position: absolute; inset: 5px 3px 3px; border-radius: 5px; background: var(--tone); }
 .art { position: absolute; background-size: 100% 100%; pointer-events: none; }
-:where([data-float-theme="dark"][data-float-dark="app"]) .art[data-solid] { filter: brightness(.82); }
+:where([data-float-theme="dark"][data-float-dark="app"]) .art[data-solid]:not([data-lit]) { filter: brightness(.8) sepia(.12); }
 /* 窗影落在書上：書存成照到光的亮度，這層只把沒照到的地方變暗 */
-.light { position: absolute; pointer-events: none; mask-size: 100% 100%; -webkit-mask-size: 100% 100%; }
+.light {
+  position: absolute; pointer-events: none; mask-image: var(--shape); -webkit-mask-image: var(--shape); mask-size: 100% 100%; -webkit-mask-size: 100% 100%;
+  background-image: var(--window); background-size: var(--wall-size); background-position: var(--wall-at);
+}
+/* 夜晚換成右上壁燈：書脊右邊亮、左邊沉下去；離燈越遠、越靠近木板越暗 */
+:where([data-float-theme="dark"][data-float-dark="app"]) .art[data-lit] { filter: saturate(1.25) sepia(.08); }
+:where([data-float-theme="dark"][data-float-dark="app"]) .spineTitle { color: var(--night-ink); }
+:where([data-float-theme="dark"][data-float-dark="app"]) .light {
+  /* 疊三次：圖邊緣的半透明像素也要一起暗下去，不然會有一圈亮邊 */
+  mask-image: var(--shape), var(--shape), var(--shape); -webkit-mask-image: var(--shape), var(--shape), var(--shape);
+  background-image:
+    linear-gradient(90deg, rgb(5 3 1 / 80%), rgb(5 3 1 / 79%) 10%, rgb(5 3 1 / 69%) 25%, rgb(5 3 1 / 50%) 50%, rgb(5 3 1 / 26%) 75%, rgb(5 3 1 / 18%) 90%, rgb(5 3 1 / 40%)),
+    linear-gradient(transparent, rgb(5 3 1 / 8%) 40%, rgb(5 3 1 / 26%)),
+    linear-gradient(90deg, rgb(5 3 1 / 36%), rgb(5 3 1 / 40%) 33%, rgb(5 3 1 / 27%) 42%, rgb(5 3 1 / 18%) 49%, rgb(5 3 1 / 6%) 56%, transparent 66%, transparent 80%, rgb(5 3 1 / 14%));
+  background-size: 100% 100%, 100% 100%, var(--wall-size);
+  background-position: 0 0, 0 0, var(--night-at);
+}
+/* 旁邊沒有書擋著的那一截右緣，會被燈照出一道邊 */
+:where([data-float-theme="dark"][data-float-dark="app"]) .light::after {
+  content: ""; position: absolute; right: 0; top: 0; width: 17%; height: calc(var(--lit, 0) * 1px + 8px);
+  background: linear-gradient(270deg, rgb(255 205 150 / 34%), rgb(255 205 150 / 16%) 45%, transparent);
+  mask-image: linear-gradient(#000 15%, rgb(0 0 0 / 35%) 60%, transparent); -webkit-mask-image: linear-gradient(#000 15%, rgb(0 0 0 / 35%) 60%, transparent);
+}
 .spineBox { position: absolute; inset: 0; display: grid; place-items: start center; container-type: size; }
 .spineTitle {
   writing-mode: vertical-rl;
@@ -47,7 +69,7 @@
 .layer[data-away] { visibility: hidden; pointer-events: none; }
 /* 內文要淡入在紙頁上面，點擊留給動畫層（點一下跳過） */
 .layer[data-flight] { z-index: 150; pointer-events: none; }
-:global(:root[data-float-theme="dark"][data-float-dark="app"]) .flight { --page-veil: rgb(23 36 63 / 90%); }
+:global(:root[data-float-theme="dark"][data-float-dark="app"]) .flight { --page-veil: rgb(35 29 24 / 94%); }
 /* 書落在牆上和木板上的影子，在所有書的後面 */
 .shade { position: absolute; left: 0; top: 0; pointer-events: none; }
-:where([data-float-theme="dark"][data-float-dark="app"]) .shade { opacity: .8; }
+
