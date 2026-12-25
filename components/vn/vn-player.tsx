@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ArrowLeft, ArrowRight, Clock, EyeOff, Play, Pause, Volume2, Eye, ChevronDown, Send, MessageSquare, BookOpen, Archive, MapPin, RotateCcw, ListOrdered, Plus, Trash2, ChevronRight, Loader2, AlertCircle } from "lucide-react";
+import { ArrowRight, Send, Archive, MapPin, ListOrdered, Plus, Trash2, ChevronRight, Loader2, AlertCircle, X } from "lucide-react";
+import { BackIcon, HideIcon, MoreIcon, PauseIcon, PlayIcon, ReplayIcon, ReviewIcon, ShowIcon, VnAvatar, VnFadeLayers, VoiceIcon, breakVnLine, readVnTones, type VnTone } from "./vn-ui";
 import { BilingualTextBlock } from "@/components/chat/message-bubble";
 import { ConfirmDialog } from "@/components/ui/modal";
 import { beginVnReply, endVnReply, isAwaitingVnReply, useVnReplyRunning } from "@/lib/vn-reply-tracker";
@@ -115,6 +116,9 @@ export function VnPlayer({ characterId, chapterIndex, onClose, onChapterEnd, vnT
   const [renderedScene, setRenderedScene] = useState("");
   const [assetsReady, setAssetsReady] = useState(false);
   const [showBeatsPanel, setShowBeatsPanel] = useState(false);
+  const [showMenu, setShowMenu] = useState(false);
+  /** 標題列和底部那兩塊場景是亮是暗（量不到就照主題） */
+  const [tones, setTones] = useState<{ top: VnTone; bottom: VnTone } | null>(null);
   const [bilingualTranslationEnabled, setBilingualTranslationEnabled] = useState(() => loadVnConfig("bilingualTranslationEnabled") !== "0");
   const [collapseBilingualTranslation, setCollapseBilingualTranslation] = useState(() => loadVnConfig("collapseBilingualTranslation") !== "0");
   const [editingBeatTitle, setEditingBeatTitle] = useState("");
@@ -151,8 +155,10 @@ export function VnPlayer({ characterId, chapterIndex, onClose, onChapterEnd, vnT
   /** 這次的回應是不是這個畫面自己送的（離開再進來的不是） */
   const ownReplyRef = useRef(false);
 
-  const characterName = useMemo(() => loadCharacters().find((c) => c.id === characterId)?.name || "角色", [characterId]);
-  const userName = useMemo(() => resolveUserIdentity(characterId, "vn")?.name ?? "我", [characterId]);
+  const character = useMemo(() => loadCharacters().find((c) => c.id === characterId), [characterId]);
+  const characterName = character?.name || "角色";
+  const userIdentity = useMemo(() => resolveUserIdentity(characterId, "vn"), [characterId]);
+  const userName = userIdentity?.name ?? "我";
   const availableScenes = useMemo(() => loadVnScenes(characterId), [characterId]);
   const getTypingSourceText = useCallback((nextFrame: VnFrame | null | undefined) => {
     if (!nextFrame?.speaker || !bilingualTranslationEnabled) return nextFrame?.text || "";
@@ -328,8 +334,8 @@ export function VnPlayer({ characterId, chapterIndex, onClose, onChapterEnd, vnT
     }
     let hash = 0;
     for (let i = 0; i < name.length; i++) hash = ((hash << 5) - hash + name.charCodeAt(i)) | 0;
-    const h = (hash >>> 0) % 360;
-    return { backgroundImage: `linear-gradient(180deg, hsl(${h}, 25%, 20%) 0%, hsl(${h}, 30%, 8%) 100%)` };
+    const h = 150 + (hash >>> 0) % 70;
+    return { backgroundImage: `linear-gradient(180deg, hsl(${h} var(--vn-empty-top)), hsl(${h} var(--vn-empty-bottom)))` };
   }, [assetMap]);
 
   const resolveSpriteBg = useCallback((name: string | undefined): React.CSSProperties => {
@@ -882,6 +888,31 @@ export function VnPlayer({ characterId, chapterIndex, onClose, onChapterEnd, vnT
   const sceneStyle = resolveSceneBg(renderedScene, canUseRenderedSceneImage);
   const spriteStyle = resolveSpriteBg(currentSprite);
   const sceneVisualReady = !currentScene || Boolean(renderedScene);
+  const sceneLayout = renderedScene ? getVnSceneLayout(renderedScene, characterId) : {};
+  const spriteLayout = currentSprite ? getVnSpriteLayout(currentSprite, characterId) : {};
+  /** 有真的立繪圖才算有；名稱對不到圖時照沒有立繪的樣子（台詞旁放頭像） */
+  const spriteUrl = currentSprite ? assetMap[currentSprite] ?? "" : "";
+  const toneSceneUrl = renderedSceneUrl && canUseRenderedSceneImage ? renderedSceneUrl : "";
+  const toneKey = JSON.stringify([sceneLayout, spriteLayout]);
+  useEffect(() => {
+    if (!toneSceneUrl) { setTones(null); return; }
+    let cancelled = false;
+    const box = vnShellRef.current;
+    const [scene, sprite] = JSON.parse(toneKey);
+    readVnTones(toneSceneUrl, scene, spriteUrl, sprite, box?.clientWidth || 402, box?.clientHeight || 874)
+      .then((next) => { if (!cancelled) setTones(next); })
+      .catch(() => { if (!cancelled) setTones(null); });
+    return () => { cancelled = true; };
+  }, [toneSceneUrl, spriteUrl, toneKey]);
+  const placeName = currentScene ? findVnScene(availableScenes, currentScene)?.name ?? currentScene : "";
+  const renderName = (name: string) => {
+    const avatar = name === userName ? userIdentity?.avatarUrl : name === characterName ? character?.avatar : undefined;
+    return <div className="vn-name">{!spriteUrl && <VnAvatar src={avatar || undefined} name={name} />}{name}</div>;
+  };
+  const showLine = (text: string, target: VnFrame) => {
+    const full = getTypingSourceText(target);
+    return target.speaker && full === target.text ? breakVnLine(text, full) : text;
+  };
   const currentDialogueText = frame?.speaker ? (isTyping ? displayedText : frame.text) : displayedText;
   const replayDialogueText = replayFrame?.speaker ? (isTyping ? displayedText : replayFrame.text) : displayedText;
   const renderFrameVoiceButton = (targetFrame: VnFrame | null | undefined) => {
@@ -910,35 +941,28 @@ export function VnPlayer({ characterId, chapterIndex, onClose, onChapterEnd, vnT
           void synthesizeFrameVoice(targetFrame, { play: true, alertOnMissingConfig: true });
         }}
       >
-        {busy ? <Loader2 className="vn-frame-voice-spin" size={13} /> : <Volume2 size={13} />}
+        {busy ? <Loader2 className="vn-frame-voice-spin" size={15} strokeWidth={1.2} /> : <VoiceIcon />}
       </button>
     );
   };
 
   return (
-    <div className="vn-shell" ref={vnShellRef} data-vn-theme={vnTheme || "default"} onClick={() => {
-      if (historyOpen || showArchiveConfirm || showReplayConfirm || showScenePicker || showBeatsPanel) return;
+    <div className="vn-shell" ref={vnShellRef} data-vn-theme={vnTheme || "default"} data-top={tones?.top} data-bottom={tones?.bottom} onClick={() => {
+      if (showMenu || historyOpen || showArchiveConfirm || showReplayConfirm || showScenePicker || showBeatsPanel) return;
       if (isReplaying) { advanceReplay(); return; }
       if (waitingForInput && !isArchived) { setWaitingForInput(false); return; }
       if (!hideDialogue) advance();
     }}>
       <div className="motion-curtain" data-way="sides" aria-hidden="true" />
-      {/* ── Scene Background ── */}
-      {(() => {
-        const sl = renderedScene ? getVnSceneLayout(renderedScene, characterId) : {};
-        const stx = (sl.x ?? 50) - 50;
-        const sty = (sl.y ?? 50) - 50;
-        const ssc = (sl.scale ?? 100) / 100;
-        return (
-          <div
-            className="vn-scene"
-            style={{ ...sceneStyle,
-              backgroundPosition: "center center",
-              transform: `translate(${stx}%, ${sty}%) scale(${ssc})`,
-            }}
-          />
-        );
-      })()}
+      {/* ── Scene Background（原樣顯示，不壓暗） ── */}
+      <VnFadeLayers
+        className="vn-scene"
+        layerKey={renderedScene ? `${renderedScene}|${toneSceneUrl ? 1 : 0}` : ""}
+        style={{ ...sceneStyle,
+          backgroundPosition: "center center",
+          transform: `translate(${(sceneLayout.x ?? 50) - 50}%, ${(sceneLayout.y ?? 50) - 50}%) scale(${(sceneLayout.scale ?? 100) / 100})`,
+        }}
+      />
       {currentScene && !sceneVisualReady && (
         <div className="vn-scene-loading" aria-hidden="true">
           <span>場景載入中</span>
@@ -946,78 +970,63 @@ export function VnPlayer({ characterId, chapterIndex, onClose, onChapterEnd, vnT
       )}
 
       {/* ── Character Sprite ── */}
-      {currentSprite && (() => {
-        const spl = getVnSpriteLayout(currentSprite, characterId);
-        const tx = (spl.x ?? 50) - 50;   // 50=center, 0=left, 100=right
-        const ty = (spl.y ?? 100) - 100;  // 100=bottom, 50=up
-        const sc = (spl.scale ?? 100) / 100;
-        return (
-          <div
-            className="vn-sprite"
-            style={{ ...spriteStyle,
-              backgroundSize: "contain",
-              backgroundRepeat: "no-repeat",
-              backgroundPosition: "center bottom",
-              transform: `translate(${tx}%, ${ty}%) scale(${sc})`,
-              transformOrigin: "center bottom",
-            }}
-          />
-        );
-      })()}
-
-      {/* ── Atmospheric Overlay ── */}
-      <div className="vn-atmosphere" />
+      <VnFadeLayers
+        className="vn-sprite"
+        layerKey={sceneVisualReady ? spriteUrl && currentSprite : ""}
+        hold={520}
+        style={{ ...spriteStyle,
+          transform: `translate(${(spriteLayout.x ?? 50) - 50}%, ${(spriteLayout.y ?? 100) - 100}%) scale(${(spriteLayout.scale ?? 100) / 100})`,
+        }}
+      />
 
       {/* ── Top Bar ── */}
       <div className="vn-topbar" onClick={(e) => e.stopPropagation()}>
         <div className="vn-topbar-safe-area" />
         <div className="vn-topbar-content">
-        <button className="vn-topbar-btn" onClick={onClose}>
-          <ArrowLeft size={20} />
-        </button>
-        <div className="vn-topbar-right">
-          {!isArchived && (
-            <button className="vn-topbar-btn" onClick={() => setShowBeatsPanel(true)} title="情節控制">
-              <ListOrdered size={18} />
-            </button>
-          )}
-          {!isArchived && (
-            <button className="vn-topbar-btn" onClick={() => setShowScenePicker(true)} title="切換場景">
-              <MapPin size={18} />
-            </button>
-          )}
-          <button className="vn-topbar-btn" onClick={() => setHistoryOpen(true)} title="回顧">
-            <Clock size={18} />
-          </button>
-          {!isArchived && (
-            <button className="vn-topbar-btn" onClick={() => setShowArchiveConfirm(true)} title="歸檔章節">
-              <Archive size={18} />
-            </button>
-          )}
+          <button type="button" className="vn-topbar-btn" onClick={onClose} aria-label="返回"><BackIcon /></button>
+          <div className="vn-title">漫卷</div>
+          <button type="button" className="vn-topbar-btn" onClick={() => setShowMenu((open) => !open)} aria-label="更多" aria-expanded={showMenu}><MoreIcon /></button>
         </div>
-        </div>
+        <p className="vn-place">{currentChapter?.title}{placeName && <><span aria-hidden="true">・</span>{placeName}</>}</p>
       </div>
+      {showMenu && (
+        <div className="vn-menu-layer" onClick={(e) => { e.stopPropagation(); setShowMenu(false); }}>
+          <div className="vn-menu">
+            {(waitingForInput || isReplaying) && (
+              <button type="button" onClick={() => setHistoryOpen(true)} title="回顧"><ReviewIcon />回顧</button>
+            )}
+            {!isArchived && <button type="button" onClick={() => setShowBeatsPanel(true)} title="情節控制"><ListOrdered size={16} strokeWidth={1.2} />情節控制</button>}
+            {!isArchived && <button type="button" onClick={() => setShowScenePicker(true)} title="切換場景"><MapPin size={16} strokeWidth={1.2} />切換場景</button>}
+            <button type="button" onClick={(e) => { e.stopPropagation(); handleVoiceToggle(); }} title={voiceAutoEnabled ? "關閉語音" : "開啟語音"}
+              aria-pressed={voiceAutoEnabled} aria-label={voiceAutoEnabled ? "關閉漫卷語音" : "開啟漫卷語音"}>
+              <VoiceIcon />自動語音<small>{voiceAutoEnabled ? "開" : "關"}</small>
+            </button>
+            {!isArchived && <button type="button" onClick={() => setShowArchiveConfirm(true)} title="歸檔章節"><Archive size={16} strokeWidth={1.2} />歸檔章節</button>}
+          </div>
+        </div>
+      )}
 
       {/* ── Dialogue Box: replay / playing / input ── */}
       {!showArchiveConfirm && !showReplayConfirm && assetsReady && sceneVisualReady && (isReplaying ? replayFrame : (frame || waitingForInput)) && (
         <div
           className={`vn-dialogue ${hideDialogue && !waitingForInput && !isReplaying ? "vn-dialogue-hidden" : ""}`}
+          data-input={!isReplaying && waitingForInput ? "true" : undefined}
         >
           <div className="vn-dialogue-inner" onClick={(e) => { if (waitingForInput && !isReplaying) e.stopPropagation(); }}>
             {/* ── Replay mode ── */}
             {isReplaying && replayFrame && (
               <>
                 {renderFrameVoiceButton(replayFrame)}
-                {replayFrame.speaker && <div className="vn-name">{replayFrame.speaker}</div>}
+                {replayFrame.speaker && renderName(replayFrame.speaker)}
                 <div className={`vn-text ${!replayFrame.speaker ? "vn-text-narration" : ""}`}>
                   {replayFrame.speaker && bilingualTranslationEnabled ? (
-                    <BilingualTextBlock text={replayDialogueText} mode="plain" defaultExpanded={defaultTranslationExpanded} />
+                    <BilingualTextBlock text={showLine(replayDialogueText, replayFrame)} mode="plain" defaultExpanded={defaultTranslationExpanded} />
                   ) : (
-                    replayDialogueText
+                    showLine(replayDialogueText, replayFrame)
                   )}
                 </div>
                 {!isTyping && (
-                  <div className="vn-advance"><ChevronDown size={16} /></div>
+                  <div className="vn-advance" data-next="true" aria-hidden="true" />
                 )}
               </>
             )}
@@ -1026,22 +1035,20 @@ export function VnPlayer({ characterId, chapterIndex, onClose, onChapterEnd, vnT
             {!isReplaying && !waitingForInput && frame && (
               <>
                 {renderFrameVoiceButton(frame)}
-                {frame.speaker && <div className="vn-name">{frame.speaker}</div>}
+                {frame.speaker && renderName(frame.speaker)}
                 <div className={`vn-text ${isNarration ? "vn-text-narration" : ""}`}>
                   {frame.speaker && bilingualTranslationEnabled ? (
-                    <BilingualTextBlock text={currentDialogueText} mode="plain" defaultExpanded={defaultTranslationExpanded} />
+                    <BilingualTextBlock text={showLine(currentDialogueText, frame)} mode="plain" defaultExpanded={defaultTranslationExpanded} />
                   ) : (
-                    currentDialogueText
+                    showLine(currentDialogueText, frame)
                   )}
                 </div>
                 {replyNotice}
                 {!isTyping && !isGenerating && (
-                  <div className="vn-advance"><ChevronDown size={16} /></div>
+                  <div className="vn-advance" data-next="true" aria-hidden="true" />
                 )}
                 {isGenerating && (
-                  <div className="vn-advance" style={{ animation: "vn-pulse-loading 1.5s ease-in-out infinite", fontSize: "calc(11px*var(--app-text-scale,1))", letterSpacing: "0.1em" }}>
-                    生成中...
-                  </div>
+                  <div className="vn-advance" data-writing="true" role="status">寫作中…</div>
                 )}
               </>
             )}
@@ -1049,9 +1056,7 @@ export function VnPlayer({ characterId, chapterIndex, onClose, onChapterEnd, vnT
             {/* ── Input mode ── */}
             {!isReplaying && waitingForInput && !isGenerating && (
               <>
-                <div className="vn-name">
-                  {userName}
-                </div>
+                {renderName(userName)}
                 {replyNotice}
 
                 {/* Choices from AI */}
@@ -1074,7 +1079,7 @@ export function VnPlayer({ characterId, chapterIndex, onClose, onChapterEnd, vnT
                           {a.type === "dialogue" ? "對話" : a.type === "narration" ? "旁白" : "場景"}
                         </span>
                         <span className="vn-pending-text">{a.text}</span>
-                        <button className="vn-pending-del" onClick={() => handleRemovePending(i)}>&times;</button>
+                        <button className="vn-pending-del" aria-label="移除" onClick={() => handleRemovePending(i)}><X size={15} strokeWidth={1.2} /></button>
                       </div>
                     ))}
                   </div>
@@ -1087,39 +1092,37 @@ export function VnPlayer({ characterId, chapterIndex, onClose, onChapterEnd, vnT
                     data-active={inputMode === "dialogue" ? "true" : undefined}
                     onClick={() => setInputMode("dialogue")}
                   >
-                    <MessageSquare size={10} style={{ marginRight: 4, display: "inline" }} />
-                    對話
+                    <span>對話</span>
                   </button>
                   <button
                     className="vn-mode-btn"
                     data-active={inputMode === "narration" ? "true" : undefined}
                     onClick={() => setInputMode("narration")}
                   >
-                    <BookOpen size={10} style={{ marginRight: 4, display: "inline" }} />
-                    旁白
+                    <span>旁白</span>
                   </button>
                 </div>
                 <div className="vn-input-row">
                   <textarea
                     ref={inputRef}
                     className="vn-input-field"
-                    placeholder={inputMode === "dialogue" ? "說些什麼..." : "描述一個動作或場景..."}
+                    placeholder={inputMode === "dialogue" ? "說些什麼…" : "描述一個動作或場景…"}
                     value={inputText}
                     onChange={(e) => setInputText(e.target.value)}
                     onKeyDown={(e) => {}}
                     rows={1}
                   />
-                  <button className="vn-send-btn" disabled={!inputText.trim()} onClick={handleTextSubmit} title="新增">
-                    +
+                  <button className="vn-send-btn" disabled={!inputText.trim()} onClick={handleTextSubmit} title="新增" aria-label="新增">
+                    <Plus size={19} strokeWidth={1.2} />
                   </button>
                   <button
                     className="vn-send-btn"
                     disabled={pendingActions.length === 0}
                     onClick={handleSendAll}
                     title="傳送"
-                    style={pendingActions.length > 0 ? { background: "rgba(160,140,240,0.3)", color: "rgba(255,255,255,0.9)" } : undefined}
+                    aria-label="傳送"
                   >
-                    <Send size={14} />
+                    <Send size={18} strokeWidth={1.2} />
                   </button>
                 </div>
               </>
@@ -1131,25 +1134,14 @@ export function VnPlayer({ characterId, chapterIndex, onClose, onChapterEnd, vnT
       {/* ── Control Bar ── */}
       {!showArchiveConfirm && !waitingForInput && !isReplaying && (
         <div className="vn-controls" onClick={(e) => e.stopPropagation()}>
-          <button className="vn-ctrl-btn" onClick={() => setHideDialogue(!hideDialogue)} data-active={hideDialogue ? "true" : undefined} title="隱藏">
-            {hideDialogue ? <Eye size={15} /> : <EyeOff size={15} />}
+          <button type="button" className="vn-ctrl-btn" onClick={() => setHistoryOpen(true)} title="回顧"><ReviewIcon /><span>回顧</span></button>
+          <button type="button" className="vn-ctrl-btn" onClick={() => setAutoMode(!autoMode)} data-active={autoMode ? "true" : undefined} aria-pressed={autoMode} title="自動">
+            {autoMode ? <PauseIcon /> : <PlayIcon />}<span>自動</span>
           </button>
-          <button className="vn-ctrl-btn" onClick={() => setAutoMode(!autoMode)} data-active={autoMode ? "true" : undefined} title="自動">
-            {autoMode ? <Pause size={15} /> : <Play size={15} />}
+          <button type="button" className="vn-ctrl-btn" onClick={() => setHideDialogue(!hideDialogue)} data-active={hideDialogue ? "true" : undefined} aria-pressed={hideDialogue} title="隱藏">
+            {hideDialogue ? <ShowIcon /> : <HideIcon />}<span>隱藏</span>
           </button>
-          <button
-            className="vn-ctrl-btn"
-            onClick={handleVoiceToggle}
-            data-active={voiceAutoEnabled ? "true" : undefined}
-            title={voiceAutoEnabled ? "關閉語音" : "開啟語音"}
-            aria-pressed={voiceAutoEnabled}
-            aria-label={voiceAutoEnabled ? "關閉漫卷語音" : "開啟漫卷語音"}
-          >
-            <Volume2 size={15} />
-          </button>
-          <button className="vn-ctrl-btn" onClick={() => setShowReplayConfirm(true)} title="回放">
-            <RotateCcw size={15} />
-          </button>
+          <button type="button" className="vn-ctrl-btn" onClick={() => setShowReplayConfirm(true)} title="回放"><ReplayIcon /><span>回放</span></button>
         </div>
       )}
 
@@ -1157,9 +1149,10 @@ export function VnPlayer({ characterId, chapterIndex, onClose, onChapterEnd, vnT
       {historyOpen && (
         <div className="vn-history-overlay" onClick={() => { setHistoryOpen(false); setCtxMenuMsgId(null); }}>
           <div className="vn-history-panel" onClick={(e) => { e.stopPropagation(); setCtxMenuMsgId(null); }}>
-            <button className="vn-history-close" onClick={() => setHistoryOpen(false)}>
-              <ArrowRight size={16} />
+            <button className="vn-history-close" aria-label="關閉" onClick={() => setHistoryOpen(false)}>
+              <ArrowRight size={20} strokeWidth={1.2} />
             </button>
+            <div className="vn-panel-title">回顧</div>
             {historyMessages.map((msg) => {
               const roleLabel = msg.role === "user" ? userName : msg.role === "assistant" ? characterName : "系統";
               // Parse for display preview
@@ -1207,7 +1200,7 @@ export function VnPlayer({ characterId, chapterIndex, onClose, onChapterEnd, vnT
                     <div className="vn-history-msg-text">
                       {frames.length > 0 ? frames.map((f, fi) => (
                         <div key={fi} className={f.speaker ? "vn-hmsg-dialogue" : "vn-hmsg-narration"}>
-                          {f.speaker && <span className="vn-hmsg-speaker">{f.speaker}</span>}
+                          {f.speaker && f.speaker !== roleLabel && <span className="vn-hmsg-speaker">{f.speaker}</span>}
                           {f.speaker && bilingualTranslationEnabled ? (
                             <div className="vn-hmsg-bilingual">
                               <BilingualTextBlock text={f.text} mode="plain" defaultExpanded={defaultTranslationExpanded} />
@@ -1221,7 +1214,7 @@ export function VnPlayer({ characterId, chapterIndex, onClose, onChapterEnd, vnT
                   )}
                   {ctxMenuMsgId === msg.id && editingMsgId !== msg.id && (() => {
                     const menu = (
-                      <div className="vn-ctx-menu" style={{ left: ctxMenuX, top: ctxMenuY, transform: "translateX(-50%)" }} onClick={(e) => e.stopPropagation()}>
+                      <div className="vn-ctx-menu" style={{ left: `clamp(132px, ${ctxMenuX}px, calc(100vw - 132px))`, top: `min(${ctxMenuY}px, calc(100dvh - 96px))`, transform: "translateX(-50%)" }} onClick={(e) => e.stopPropagation()}>
                         <button className="vn-ctx-btn" onClick={() => handleMsgEditStart(msg)}>編輯</button>
                         {msg.role === "assistant" && (
                           <button className="vn-ctx-btn vn-ctx-btn-danger" onClick={() => askMsgAction("retry", msg.id)}>重試</button>
@@ -1243,8 +1236,8 @@ export function VnPlayer({ characterId, chapterIndex, onClose, onChapterEnd, vnT
       {showScenePicker && (
         <div className="vn-history-overlay" onClick={() => setShowScenePicker(false)}>
           <div className="vn-scene-picker" onClick={(e) => e.stopPropagation()}>
-            <button className="vn-history-close" onClick={() => setShowScenePicker(false)}>
-              <ArrowRight size={16} />
+            <button className="vn-history-close" aria-label="關閉" onClick={() => setShowScenePicker(false)}>
+              <ArrowRight size={20} strokeWidth={1.2} />
             </button>
             <div className="vn-scene-picker-title">切換場景</div>
             {availableScenes.length === 0 ? (
@@ -1268,10 +1261,10 @@ export function VnPlayer({ characterId, chapterIndex, onClose, onChapterEnd, vnT
 
       {/* ── Beats Panel ── */}
       {showBeatsPanel && (
-        <div className="vn-history-overlay" style={{ background: "transparent", backdropFilter: "none", WebkitBackdropFilter: "none" }} onClick={() => setShowBeatsPanel(false)}>
+        <div className="vn-history-overlay" onClick={() => setShowBeatsPanel(false)}>
           <div className="vn-beats-panel" onClick={(e) => e.stopPropagation()}>
-            <button className="vn-history-close" onClick={() => setShowBeatsPanel(false)}>
-              <ArrowRight size={16} />
+            <button className="vn-history-close" aria-label="關閉" onClick={() => setShowBeatsPanel(false)}>
+              <ArrowRight size={20} strokeWidth={1.2} />
             </button>
             <div className="vn-beats-title">情節控制</div>
             {beats.length > 0 && (
@@ -1290,14 +1283,14 @@ export function VnPlayer({ characterId, chapterIndex, onClose, onChapterEnd, vnT
                 onClick={() => handleSetActiveBeat(i)}
               >
                 <div className="vn-beat-marker">
-                  {i < activeBeatIdx ? "✓" : i === activeBeatIdx ? <ChevronRight size={10} /> : i + 1}
+                  {i < activeBeatIdx ? "✓" : i === activeBeatIdx ? <ChevronRight size={12} strokeWidth={1.3} /> : i + 1}
                 </div>
                 <div className="vn-beat-body">
                   <div className="vn-beat-name">{beat.title}</div>
                   {beat.description && <div className="vn-beat-desc">{beat.description}</div>}
                 </div>
                 <button className="vn-beat-del" aria-label="刪除節點" onClick={(e) => { e.stopPropagation(); setPendingDelete({ kind: "beat", id: beat.id, count: 1 }); }}>
-                  <Trash2 size={12} />
+                  <Trash2 size={16} strokeWidth={1.2} />
                 </button>
               </div>
             ))}
@@ -1319,7 +1312,7 @@ export function VnPlayer({ characterId, chapterIndex, onClose, onChapterEnd, vnT
                 onKeyDown={(e) => { if (e.key === "Enter") handleAddBeat(); }}
               />
               <button className="vn-beat-add-btn" onClick={handleAddBeat} disabled={!editingBeatTitle.trim()}>
-                <Plus size={12} /> 新增節點
+                <Plus size={15} strokeWidth={1.2} /> 新增節點
               </button>
             </div>
           </div>
@@ -1349,49 +1342,53 @@ export function VnPlayer({ characterId, chapterIndex, onClose, onChapterEnd, vnT
       {/* ── Archive Confirm Screen ── */}
       {showArchiveConfirm && (
         <div className="vn-end" onClick={(e) => e.stopPropagation()}>
-          <div className="vn-end-line" />
-          <div className="vn-end-text">
-            {isArchiving ? "歸檔中..." : "是否決定完結該章節並歸檔？"}
-          </div>
-          <div className="vn-end-line" />
-          {!isArchiving && (
-            <div style={{ display: "flex", gap: 16, marginTop: 16 }}>
-              <button className="vn-end-btn" onClick={() => setShowArchiveConfirm(false)}>
-                返回
-              </button>
-              <button
-                className="vn-end-btn"
-                style={{ background: "rgba(255,255,255,0.12)", color: "rgba(255,255,255,0.85)" }}
-                onClick={async () => {
-                  setIsArchiving(true);
-                  archiveChapter(session.id, chapterIndex);
-                  // Small delay so the user sees the archiving state
-                  await new Promise((r) => setTimeout(r, 600));
-                  setIsArchiving(false);
-                  setShowArchiveConfirm(false);
-                  onChapterEnd();
-                }}
-              >
-                確認
-              </button>
+          <div className="vn-end-card" role="alertdialog" aria-label="歸檔章節">
+            <div className="vn-end-line" />
+            <div className="vn-end-text">
+              {isArchiving ? "歸檔中…" : "是否決定完結該章節並歸檔？"}
             </div>
-          )}
+            <div className="vn-end-line" />
+            {!isArchiving && (
+              <div className="vn-end-actions">
+                <button type="button" className="vn-end-btn" onClick={() => setShowArchiveConfirm(false)}>
+                  返回
+                </button>
+                <button
+                  type="button"
+                  className="vn-end-btn"
+                  data-primary="true"
+                  onClick={async () => {
+                    setIsArchiving(true);
+                    archiveChapter(session.id, chapterIndex);
+                    // Small delay so the user sees the archiving state
+                    await new Promise((r) => setTimeout(r, 600));
+                    setIsArchiving(false);
+                    setShowArchiveConfirm(false);
+                    onChapterEnd();
+                  }}
+                >
+                  確認
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       )}
 
       {/* ── Replay Confirm Screen ── */}
       {showReplayConfirm && (
         <div className="vn-end" onClick={(e) => e.stopPropagation()}>
+          <div className="vn-end-card" role="alertdialog" aria-label="章節回放">
           <div className="vn-end-line" />
           <div className="vn-end-text">是否確認章節回放？</div>
           <div className="vn-end-line" />
-          <div style={{ display: "flex", gap: 16, marginTop: 16 }}>
+          <div className="vn-end-actions">
             <button className="vn-end-btn" onClick={() => setShowReplayConfirm(false)}>
               返回
             </button>
             <button
               className="vn-end-btn"
-              style={{ background: "rgba(255,255,255,0.12)", color: "rgba(255,255,255,0.85)" }}
+              data-primary="true"
               onClick={() => {
                 setShowReplayConfirm(false);
                 setAutoMode(false);
@@ -1415,6 +1412,7 @@ export function VnPlayer({ characterId, chapterIndex, onClose, onChapterEnd, vnT
             >
               確認
             </button>
+          </div>
           </div>
         </div>
       )}

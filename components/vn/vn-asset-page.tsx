@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
-import { Check, Eraser, ImagePlus, Loader2, Trash2, User, Mountain, AlertCircle } from "lucide-react";
+import { Check, Eraser, Image as ImageIcon, ImagePlus, Loader2, Trash2, User, Mountain, AlertCircle } from "lucide-react";
 import { loadCharacters } from "@/lib/character-storage";
 import {
   loadVnScenes,
@@ -217,542 +217,16 @@ export function VnAssetPage({ onNotice }: VnAssetPageProps) {
   const deletingBuiltin = tab === "scenes" && isBuiltinAssetId(scenes.find((s) => s.id === confirmDeleteId)?.assetId ?? "");
 
   return (
-    <div className="vna-page">
-      <style>{`
-        .vna-page {
-          padding: 16px 20px 32px;
-          display: flex;
-          flex-direction: column;
-          gap: 18px;
-          overflow-y: auto;
-          scrollbar-width: none;
-        }
-        .vna-page::-webkit-scrollbar {
-          display: none;
-        }
-        .vna-studio {
-          display: flex;
-          flex-direction: column;
-          overflow: hidden;
-          border-radius: 32px;
-          border: 1px solid rgba(255,255,255,0.6);
-          background: rgba(255,255,255,0.4);
-          backdrop-filter: blur(28px);
-          -webkit-backdrop-filter: blur(28px);
-          box-shadow: 0 30px 60px rgba(0,0,0,0.12), inset 0 1px 0 rgba(255,255,255,0.5);
-        }
-        .vna-studio-header {
-          display: flex;
-          flex-direction: column;
-          gap: 14px;
-          padding: 18px;
-          background: rgba(255,255,255,0.5);
-          border-bottom: 1px solid rgba(0,0,0,0.05);
-        }
-
-        /* ── Tabs ── */
-        .vna-tabs {
-          display: inline-flex;
-          align-self: center;
-          gap: 0;
-          padding: 4px;
-          border-radius: 999px;
-          background: rgba(0,0,0,0.05);
-          box-shadow: inset 0 1px 3px rgba(0,0,0,0.04);
-        }
-        .vna-tab {
-          width: 96px;
-          padding: 7px 0;
-          border-radius: 999px;
-          border: none;
-          background: transparent;
-          color: #6b7280;
-          font-size: calc(11.7px*var(--app-text-scale,1));
-          font-weight: 700;
-          font-family: inherit;
-          cursor: pointer;
-          position: relative;
-          transition: all 0.2s;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          gap: 6px;
-        }
-        /* 分頁膠囊外觀不變，按的範圍上下各擴 6px 到 44px */
-        .vna-tab::after {
-          content: "";
-          position: absolute;
-          inset: -6px 0;
-        }
-        .vna-tab[data-active="true"] {
-          color: #111827;
-          background: rgba(255,255,255,0.92);
-          box-shadow: 0 4px 12px rgba(0,0,0,0.08);
-        }
-
-        /* ── Add bar ── */
-        .vna-add-bar {
-          display: grid;
-          grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-          gap: 10px;
-          align-items: center;
-          padding: 10px;
-          border-radius: 18px;
-          background: rgba(255,255,255,0.6);
-          box-shadow: inset 0 1px 3px rgba(0,0,0,0.03);
-        }
-        .vna-add-btn {
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          gap: 6px;
-          min-height: 44px;
-          padding: 0 14px;
-          border-radius: 14px;
-          border: none;
-          background: #111;
-          color: #fff;
-          font-size: calc(10.8px*var(--app-text-scale,1));
-          font-weight: 700;
-          font-family: inherit;
-          cursor: pointer;
-          box-shadow: 0 8px 18px rgba(0,0,0,0.14);
-          transition: all 0.2s;
-        }
-        .vna-add-btn:active {
-          transform: scale(0.96);
-          opacity: 0.9;
-        }
-
-        /* ── Character filter (for sprites tab) ── */
-        .vna-select-shell {
-          position: relative;
-          min-width: 0;
-        }
-        .vna-select-shell::after {
-          content: "";
-          position: absolute;
-          right: 14px;
-          top: 50%;
-          width: 7px;
-          height: 7px;
-          border-right: 1.5px solid #6b7280;
-          border-bottom: 1.5px solid #6b7280;
-          transform: translateY(-65%) rotate(45deg);
-          pointer-events: none;
-        }
-        .vna-char-select {
-          width: 100%;
-          min-height: 44px;
-          padding: 0 32px 0 12px;
-          border-radius: 14px;
-          border: 1px solid transparent;
-          background: rgba(0,0,0,0.05);
-          color: #374151;
-          font-size: calc(10.8px*var(--app-text-scale,1));
-          font-weight: 700;
-          font-family: inherit;
-          outline: none;
-          appearance: none;
-          -webkit-appearance: none;
-          box-shadow: inset 0 1px 3px rgba(0,0,0,0.04);
-        }
-        .vna-assets-body {
-          display: flex;
-          flex-direction: column;
-          gap: 14px;
-          padding: 18px 18px 22px;
-        }
-        .vna-assets-heading {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 12px;
-        }
-        .vna-assets-title {
-          margin: 0;
-          color: #111827;
-          font-size: calc(12.6px*var(--app-text-scale,1));
-          font-weight: 800;
-          line-height: 1.2;
-        }
-        .vna-assets-subtitle {
-          display: block;
-          margin-top: 4px;
-          color: #6b7280;
-          font-size: calc(9.9px*var(--app-text-scale,1));
-          font-weight: 600;
-          line-height: 1.35;
-        }
-        .vna-count {
-          flex-shrink: 0;
-          padding: 5px 10px;
-          border-radius: 999px;
-          background: rgba(255,255,255,0.68);
-          color: #6b7280;
-          font-size: calc(9.9px*var(--app-text-scale,1));
-          font-weight: 800;
-        }
-
-        /* ── 內建場景 ── */
-        .vna-heading-side {
-          display: flex;
-          align-items: center;
-          gap: 10px;
-          flex-shrink: 0;
-        }
-        .vna-jump {
-          min-height: 44px;
-          margin: -10px 0;
-          padding: 0 4px;
-          border: none;
-          background: none;
-          color: var(--c-text-title);
-          font-size: calc(11px*var(--app-text-scale,1));
-          font-weight: 600;
-          font-family: inherit;
-          cursor: pointer;
-        }
-        .vna-builtin {
-          display: flex;
-          flex-direction: column;
-          gap: 14px;
-          margin-top: 6px;
-          padding-top: 18px;
-          border-top: 1px solid var(--ui-hairline);
-          scroll-margin-top: 8px;
-        }
-        .vna-builtin-grid {
-          display: grid;
-          grid-template-columns: repeat(3, minmax(0, 1fr));
-          gap: 10px;
-        }
-        .vna-builtin .vna-card {
-          padding: 0;
-          border-radius: 14px;
-          font-family: inherit;
-        }
-        .vna-builtin .vna-card-info {
-          padding: 24px 8px 8px;
-        }
-        .vna-builtin .vna-card-name {
-          white-space: normal;
-          text-align: left;
-          line-height: 1.3;
-        }
-        .vna-added {
-          position: absolute;
-          top: 6px;
-          right: 6px;
-          display: inline-flex;
-          align-items: center;
-          gap: 3px;
-          padding: 3px 7px 3px 5px;
-          border-radius: 999px;
-          background: rgba(255,255,255,0.92);
-          color: #1f2937;
-          font-size: calc(10px*var(--app-text-scale,1));
-          font-weight: 600;
-        }
-
-        /* ── Asset grid ── */
-        .vna-grid {
-          display: grid;
-          grid-template-columns: repeat(2, 1fr);
-          gap: 14px;
-        }
-        .vna-card {
-          position: relative;
-          border-radius: 22px;
-          overflow: hidden;
-          border: 1px solid rgba(255,255,255,0.76);
-          background: rgba(255,255,255,0.56);
-          aspect-ratio: 3 / 4;
-          box-shadow: 0 14px 30px rgba(0,0,0,0.08);
-          cursor: pointer;
-          transition: transform 0.18s ease, box-shadow 0.18s ease;
-        }
-        .vna-card:active {
-          transform: scale(0.98);
-          box-shadow: 0 10px 22px rgba(0,0,0,0.08);
-        }
-        .vna-card-img {
-          width: 100%;
-          height: 100%;
-          object-fit: cover;
-          display: block;
-        }
-        .vna-card[data-kind="sprite"] .vna-card-img {
-          object-fit: contain;
-          object-position: center bottom;
-          background: #0a0a14;
-        }
-        .vna-card-sprite-preview {
-          position: relative;
-          width: 100%;
-          height: 100%;
-          overflow: hidden;
-          background: #0a0a14;
-        }
-        .vna-card-sprite-img {
-          position: absolute;
-          inset: 0;
-          background-size: contain;
-          background-repeat: no-repeat;
-          background-position: center bottom;
-          transform-origin: center bottom;
-        }
-        .vna-card-placeholder {
-          width: 100%;
-          height: 100%;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          color: #9ca3af;
-          background:
-            linear-gradient(rgba(0,0,0,0.045) 1px, transparent 1px),
-            linear-gradient(90deg, rgba(0,0,0,0.045) 1px, transparent 1px),
-            #f4f5f7;
-          background-size: 18px 18px;
-        }
-        .vna-card-info {
-          position: absolute;
-          bottom: 0;
-          left: 0;
-          right: 0;
-          padding: 30px 12px 10px;
-          background: linear-gradient(0deg, rgba(0,0,0,0.68) 0%, rgba(0,0,0,0.24) 54%, transparent 100%);
-          display: flex;
-          justify-content: space-between;
-          align-items: flex-end;
-          gap: 8px;
-        }
-        .vna-card-name {
-          font-size: calc(9.9px*var(--app-text-scale,1));
-          color: rgba(255,255,255,0.92);
-          font-weight: 800;
-          overflow: hidden;
-          text-overflow: ellipsis;
-          white-space: nowrap;
-          min-width: 0;
-        }
-        .vna-card-del {
-          width: 26px;
-          height: 26px;
-          border-radius: 50%;
-          border: none;
-          background: rgba(255,255,255,0.22);
-          color: rgba(255,255,255,0.9);
-          cursor: pointer;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          flex-shrink: 0;
-          transition: all 0.2s;
-          position: relative;
-        }
-        /* 刪除小圓鈕外觀不變，按的範圍擴到 44px（刪除前仍有確認） */
-        .vna-card-del::after {
-          content: "";
-          position: absolute;
-          inset: -9px;
-        }
-        .vna-card-del:active {
-          background: rgba(239,68,68,0.72);
-          transform: scale(0.94);
-        }
-
-        /* ── Naming dialog ── */
-        .vna-naming-overlay {
-          position: fixed;
-          inset: 0;
-          z-index: 100000;
-          background: rgba(0,0,0,0.36);
-          backdrop-filter: blur(6px);
-          -webkit-backdrop-filter: blur(6px);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-        }
-        .vna-naming-dialog {
-          width: min(320px, 85vw);
-          background: rgba(255,255,255,0.92);
-          border: 1px solid rgba(255,255,255,0.76);
-          border-radius: 28px;
-          padding: 24px 22px 22px;
-          display: flex;
-          flex-direction: column;
-          gap: 16px;
-          box-shadow: 0 30px 70px rgba(0,0,0,0.18);
-        }
-        .vna-naming-title {
-          font-size: calc(15.3px*var(--app-text-scale,1));
-          font-weight: 800;
-          color: #111827;
-          text-align: center;
-        }
-        .vna-naming-hint {
-          font-size: calc(10.8px*var(--app-text-scale,1));
-          color: #6b7280;
-          font-weight: 600;
-          text-align: center;
-          line-height: 1.45;
-        }
-        .vna-naming-input {
-          padding: 12px 14px;
-          border-radius: 16px;
-          border: 1px solid transparent;
-          background: rgba(0,0,0,0.05);
-          color: #111827;
-          font-size: calc(12.6px*var(--app-text-scale,1));
-          font-weight: 700;
-          font-family: inherit;
-          outline: none;
-          box-shadow: inset 0 1px 3px rgba(0,0,0,0.04);
-        }
-        .vna-naming-input:focus {
-          border-color: rgba(59,130,246,0.45);
-          background: rgba(255,255,255,0.86);
-        }
-        .vna-naming-btns {
-          display: grid;
-          grid-template-columns: repeat(2, minmax(0, 1fr));
-          gap: 10px;
-        }
-        .vna-naming-btn {
-          min-height: 44px;
-          border-radius: 16px;
-          border: none;
-          background: rgba(0,0,0,0.05);
-          color: #374151;
-          font-size: calc(12.6px*var(--app-text-scale,1));
-          font-weight: 800;
-          font-family: inherit;
-          cursor: pointer;
-          transition: all 0.2s;
-        }
-        .vna-naming-btn:active {
-          transform: scale(0.96);
-          opacity: 0.9;
-        }
-        .vna-naming-btn[data-primary="true"] {
-          background: #111;
-          color: #fff;
-          box-shadow: 0 10px 24px rgba(0,0,0,0.14);
-        }
-        .vna-naming-btn:disabled {
-          opacity: 0.42;
-          cursor: not-allowed;
-          transform: none;
-        }
-
-        /* ── Empty state ── */
-        .vna-empty {
-          padding: 38px 18px;
-          border-radius: 24px;
-          border: 2px dashed rgba(156,163,175,0.35);
-          background: rgba(255,255,255,0.3);
-          text-align: center;
-          color: #6b7280;
-          font-size: calc(11.7px*var(--app-text-scale,1));
-          font-weight: 800;
-        }
-        .vna-empty-hint {
-          font-size: calc(9.9px*var(--app-text-scale,1));
-          color: #9ca3af;
-          margin-top: 8px;
-          font-weight: 600;
-          line-height: 1.45;
-        }
-        .vna-layout-overlay {
-          position: fixed;
-          inset: 0;
-          z-index: 100000;
-        }
-        .vna-layout-dialog {
-          width: min(calc(var(--vna-layout-preview-width, 260px) + 24px), calc(100vw - 48px));
-          max-width: calc(100vw - 48px);
-          max-height: calc(100dvh - 72px);
-          padding: 12px;
-          gap: 10px;
-        }
-        .vna-layout-dialog .modal-body {
-          flex: 0 0 auto;
-          overflow: visible;
-        }
-        .vna-layout-preview {
-          position: relative;
-          width: var(--vna-layout-preview-width, 260px);
-          aspect-ratio: var(--vna-viewport-aspect-ratio, 390 / 844);
-          max-width: 100%;
-          margin: 0 auto 10px;
-          border-radius: 8px;
-          overflow: hidden;
-          background: #0a0a14;
-          border: 1px solid var(--c-card-border);
-        }
-        .vna-remove-bg-btn {
-          position: absolute;
-          top: 8px;
-          right: 8px;
-          z-index: 5;
-          width: 38px;
-          height: 38px;
-          border: 1px solid rgba(255,255,255,0.72);
-          border-radius: 999px;
-          background: rgba(20,20,28,0.58);
-          color: rgba(255,255,255,0.94);
-          box-shadow: 0 10px 24px rgba(0,0,0,0.22);
-          backdrop-filter: blur(14px);
-          -webkit-backdrop-filter: blur(14px);
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          cursor: pointer;
-          transition: transform 0.16s ease, opacity 0.16s ease, background 0.16s ease;
-        }
-        .vna-remove-bg-btn::after {
-          content: "";
-          position: absolute;
-          inset: -4px;
-        }
-        .vna-remove-bg-btn:active {
-          transform: scale(0.94);
-          background: rgba(20,20,28,0.72);
-        }
-        .vna-remove-bg-btn:disabled {
-          cursor: default;
-          opacity: 0.68;
-          transform: none;
-        }
-        .vna-remove-bg-spinner {
-          animation: vnaSpin 0.85s linear infinite;
-        }
-        .vna-layout-controls {
-          display: flex;
-          flex-direction: column;
-          gap: 8px;
-          margin-top: 8px;
-        }
-        .vna-layout-dialog .modal-footer {
-          gap: 8px;
-        }
-        @keyframes vnaSpin {
-          to {
-            transform: rotate(360deg);
-          }
-        }
-      `}</style>
-
+    <div className="vna-page vna-skin">
       <div className="vna-studio">
         <div className="vna-studio-header">
           {/* ── Tabs ── */}
           <div className="vna-tabs">
             <button type="button" className="vna-tab" data-active={tab === "scenes" ? "true" : undefined} onClick={() => setTab("scenes")}>
-              <Mountain size={14} strokeWidth={1.75} /> 場景
+              <Mountain size={16} strokeWidth={1.1} /><span>場景</span>
             </button>
             <button type="button" className="vna-tab" data-active={tab === "sprites" ? "true" : undefined} onClick={() => setTab("sprites")}>
-              <User size={14} strokeWidth={1.75} /> 立繪
+              <User size={16} strokeWidth={1.1} /><span>立繪</span>
             </button>
           </div>
 
@@ -769,12 +243,13 @@ export function VnAssetPage({ onNotice }: VnAssetPageProps) {
                 fileRef.current?.click();
               }}
             >
-              <ImagePlus size={15} strokeWidth={1.85} />
+              <ImagePlus size={16} strokeWidth={1.2} />
               {tab === "scenes" ? "新增場景" : "新增立繪"}
             </button>
             <span className="vna-select-shell">
               <select
                 className="vna-char-select"
+                aria-label="角色"
                 value={selectedCharId}
                 onChange={(e) => setSelectedCharId(e.target.value)}
               >
@@ -829,7 +304,7 @@ export function VnAssetPage({ onNotice }: VnAssetPageProps) {
                     <div className="vna-card-info">
                       <span className="vna-card-name">{s.name}</span>
                       <button type="button" className="vna-card-del" onClick={(e) => { e.stopPropagation(); setConfirmDeleteId(s.id); }} aria-label="刪除場景">
-                        <Trash2 size={12} />
+                        <Trash2 size={15} strokeWidth={1.2} />
                       </button>
                     </div>
                   </div>
@@ -857,7 +332,7 @@ export function VnAssetPage({ onNotice }: VnAssetPageProps) {
                       onClick={() => handleTapBuiltin(b.assetId, b.name)}
                     >
                       <img className="vna-card-img" src={b.thumb} alt="" loading="lazy" decoding="async" />
-                      {added && <span className="vna-added"><Check size={11} strokeWidth={2} />已加入</span>}
+                      {added && <span className="vna-added"><Check size={12} strokeWidth={1.4} />已加入</span>}
                       <span className="vna-card-info"><span className="vna-card-name">{b.name}</span></span>
                     </button>
                   );
@@ -893,12 +368,12 @@ export function VnAssetPage({ onNotice }: VnAssetPageProps) {
                         />
                       </div>
                     ) : (
-                      <div className="vna-card-placeholder"><User size={24} /></div>
+                      <div className="vna-card-placeholder"><ImageIcon size={24} /></div>
                     )}
                     <div className="vna-card-info">
                       <span className="vna-card-name">{s.key}</span>
                       <button type="button" className="vna-card-del" onClick={(e) => { e.stopPropagation(); setConfirmDeleteId(s.id); }} aria-label="刪除立繪">
-                        <Trash2 size={12} />
+                        <Trash2 size={15} strokeWidth={1.2} />
                       </button>
                     </div>
                   </div>
@@ -937,7 +412,7 @@ export function VnAssetPage({ onNotice }: VnAssetPageProps) {
 
       {/* ── Naming Dialog ── */}
       {isNaming && portalTarget && createPortal(
-        <div className="vna-naming-overlay" onClick={handleCancelAdd}>
+        <div className="vna-naming-overlay vna-skin" onClick={handleCancelAdd}>
           <div className="vna-naming-dialog" onClick={(e) => e.stopPropagation()}>
             <div className="vna-naming-title">
               {renamingScene ? "場景改名" : tab === "scenes" ? "命名場景" : "命名立繪"}
@@ -997,7 +472,7 @@ export function VnAssetPage({ onNotice }: VnAssetPageProps) {
 
         return createPortal(
           <>
-          <div className="modal-overlay vna-layout-overlay" onClick={() => { setEditingLayoutAsset(null); reload(); }}>
+          <div className="modal-overlay vna-layout-overlay vna-skin" onClick={() => { setEditingLayoutAsset(null); reload(); }}>
             <div className="modal-dialog vna-layout-dialog" style={layoutPreviewStyle} onClick={(e) => e.stopPropagation()}>
               <div className="modal-body" style={{ padding: 0 }}>
                 {/* Preview */}
@@ -1014,7 +489,7 @@ export function VnAssetPage({ onNotice }: VnAssetPageProps) {
                       aria-label="自動去底"
                       title="自動去底"
                     >
-                      {isRemovingBackground ? <Loader2 className="vna-remove-bg-spinner" size={17} /> : <Eraser size={17} />}
+                      {isRemovingBackground ? <Loader2 className="vna-remove-bg-spinner" size={17} /> : <Eraser size={18} strokeWidth={1.2} />}
                     </button>
                   )}
                   {imgUrl && isSprite && (
@@ -1041,7 +516,7 @@ export function VnAssetPage({ onNotice }: VnAssetPageProps) {
                   )}
                   {!imgUrl && (
                     <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--c-icon)" }}>
-                      載入中...
+                      載入中…
                     </div>
                   )}
                 </div>
@@ -1092,7 +567,7 @@ export function VnAssetPage({ onNotice }: VnAssetPageProps) {
               icon={AlertCircle}
               variant="danger"
               confirmLabel={confirmLayout === "removeBg" ? "去底" : "重置"}
-              overlayClassName="!z-[100010]" // 蓋過底下的版面視窗（z-index 100000）
+              overlayClassName="vna-skin !z-[100010]" // 蓋過底下的版面視窗（z-index 100000）
               onConfirm={() => {
                 if (confirmLayout === "removeBg") {
                   if (imgUrl) void handleRemoveSpriteBackground(assetId, imgUrl);
