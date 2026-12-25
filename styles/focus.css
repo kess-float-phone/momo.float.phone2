@@ -262,7 +262,8 @@
 
 /* ── 動效：只動 transform／opacity；走動時只有指針那一層和換掉的數字在動 ── */
 .fcs-hand { position: absolute; inset: 0; will-change: transform; transition: transform 800ms cubic-bezier(.3, 0, .1, 1), opacity 400ms ease-out; }
-.fcs-clock[data-going="1"] .fcs-hand { transition: transform 1s linear, opacity 400ms ease-out; }
+/* 每秒輕輕走一下就停，其餘時間畫面完全靜止，不必一直重繪 */
+.fcs-clock[data-going="1"] .fcs-hand { transition: transform 240ms ease-out, opacity 400ms ease-out; }
 .fcs-hand-line { transform-origin: 150px 12px; transition: transform 500ms cubic-bezier(.3, 0, .1, 1); }
 .fcs-clock:not([data-phase="idle"]) .fcs-hand-line { transform: scaleY(.77); }
 .fcs-arc { transition: opacity 600ms ease-out; }
