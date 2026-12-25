@@ -1153,6 +1153,27 @@ export function DesktopShell({ initialThemeProfile, initialThemeAssets }: Deskto
   useEffect(() => {
     activeAppRef.current = activeApp;
   }, [activeApp]);
+
+  // 從桌面開 App 的轉場：直接在外殼掛標記，不多一次重繪；播完就拿掉，不留 transform。
+  // 只有「桌面 → App」要播，App 之間切換時後面沒有桌布，淡入反而會閃。
+  const transitionFromRef = useRef<DesktopIconId | null>(null);
+  useLayoutEffect(() => {
+    const shell = shellRef.current;
+    const fromDesktop = !transitionFromRef.current && activeApp;
+    transitionFromRef.current = activeApp;
+    if (!shell || !fromDesktop || shell.dataset.uiMotion === "off"
+      || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const finish = () => {
+      window.clearTimeout(fallback);
+      shell.removeEventListener("animationend", onEnd);
+      delete shell.dataset.appOpening;
+    };
+    const onEnd = (event: AnimationEvent) => { if (event.animationName === "phone-app-open") finish(); };
+    const fallback = window.setTimeout(finish, 800);
+    shell.addEventListener("animationend", onEnd);
+    shell.dataset.appOpening = "";
+    return finish;
+  }, [activeApp]);
   // Listen for theme CSS updates from 小卷
   useEffect(() => {
     const onThemeUpdate = () => {

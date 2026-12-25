@@ -153,7 +153,6 @@
   background-repeat: no-repeat;
   background-position: center;
   background-size: cover;
-  transition: opacity 220ms ease;
 }
 
 /* ── Status bar ── */
@@ -948,10 +947,19 @@
   display: none;
 }
 
-.phone-shell.app-open-shell .phone-wallpaper {
+/* App 淡入時桌布留著墊底，播完才藏，免得透過 App 透明的地方露出來；
+   關 App 時桌布馬上回來，不再先露出白底（深色是黑底） */
+.phone-shell.app-open-shell:not([data-app-opening]) .phone-wallpaper {
   opacity: 0 !important;
-  transition-duration: 0s !important;
-  /* hide instantly so it doesn't bleed through transparent app during fade-in */
+}
+
+/* 開 App：淡入加一點往上，不縮放，App 一掛上就量尺寸也不會量錯 */
+.phone-shell[data-app-opening] .phone-workspace.app-open > .phone-app-pane {
+  animation: phone-app-open 220ms var(--ease-out);
+}
+
+@keyframes phone-app-open {
+  from { opacity: 0; transform: translateY(14px); }
 }
 
 
