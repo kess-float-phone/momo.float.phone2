@@ -106,10 +106,12 @@
   flex: 1 0 auto;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  /* 上面幾段照設計圖放大約 1.2 倍就停，剩下的高度留在分頁列上方 */
-  grid-template-rows: auto minmax(18px, 60px) minmax(min-content, 240px) minmax(34px, 76px) auto minmax(12px, 30px) auto minmax(8px, 1fr);
+  /* 卡片高固定，其餘高度四段平均分；卡片下面有紙疊和影子，看起來才一樣寬，所以那段多一點 */
+  grid-template-rows: auto minmax(18px, 80fr) minmax(min-content, 240px) minmax(22px, 94fr) auto minmax(12px, 76fr) auto minmax(8px, 88fr);
   padding: 24px 24px 0;
 }
+/* 結果頁沒有「陪你背」那列，剩三段平均分 */
+.vb-review:not(:has(> :nth-child(4))) { grid-template-rows: auto minmax(18px, 80fr) minmax(min-content, 240px) minmax(22px, 94fr) auto minmax(12px, 100fr); }
 .vb-review > :nth-child(1) { grid-row: 1; }
 .vb-review > :nth-child(2) { grid-row: 3; }
 .vb-review > :nth-child(3) { grid-row: 5; }
@@ -192,8 +194,8 @@
 .vb-app .vb-pill::after { content: ""; position: absolute; inset: -4px -2px; }
 .vb-app .vb-pill .lucide { stroke-width: 1.3; }
 .vb-app .vb-review .vb-pill { gap: 8.5px; -webkit-text-stroke: var(--vb-heavy) currentColor; }
-.vb-app .vb-review .vb-pill.is-main { padding-left: 19px; }
-.vb-app .vb-review .vb-pill:not(.is-main) { padding-left: 17px; }
+.vb-app .vb-review .vb-pill.is-main { padding-inline: 15px 10px; }
+.vb-app .vb-review .vb-pill:not(.is-main) { padding-inline: 13px 10px; }
 .phone-shell .vb-app.vb-app .vb-progress h2 { -webkit-text-stroke: calc(var(--vb-heavy) * 1.3) currentColor; }
 .vb-app :is(.vb-tabs button) { -webkit-text-stroke: calc(var(--vb-heavy) * .8) currentColor; }
 .vb-app :is(.page-title, .vb-count) { -webkit-text-stroke: calc(var(--vb-heavy) * .6) currentColor; }
