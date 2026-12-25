@@ -644,7 +644,7 @@ export function DiaryEntriesApp({ onBack, onNotice, onOpenNotes }: DiaryEntriesA
               <span className="diary-font-upload-mark" aria-hidden="true">Aa</span>
             </button>
             <button type="button" onClick={() => setTimerSettingsOpen(true)} aria-label="日記設定">
-              <DotsThree size={26} weight="bold" />
+              <DotsThree size={25} weight="bold" />
             </button>
           </span>
         }
@@ -657,7 +657,7 @@ export function DiaryEntriesApp({ onBack, onNotice, onOpenNotes }: DiaryEntriesA
               aria-busy={activeBookBusy}
               onClick={() => generateForCharacters([activeBook.characterId])}
             >
-              <WandSparkles size={18} strokeWidth={1.4} />
+              <WandSparkles size={16} strokeWidth={1.1} />
               {activeBookBusy ? <DiaryWritingStatus /> : <span>讓TA寫</span>}
             </button>
           </div>
@@ -707,32 +707,32 @@ export function DiaryEntriesApp({ onBack, onNotice, onOpenNotes }: DiaryEntriesA
               {homeBook ? (
                 <div className="diary-home-row">
                   <button type="button" className="diary-home-link" onClick={() => setShelfOpen(true)} aria-haspopup="dialog">
-                    <BookBookmark size={22} weight="light" aria-hidden="true" />
+                    <BookBookmark size={20} weight="light" aria-hidden="true" />
                     <span>{homeBook.characterName}的日記本</span>
-                    <ChevronDown size={16} strokeWidth={1.5} aria-hidden="true" />
+                    <ChevronDown size={15} strokeWidth={1.2} aria-hidden="true" />
                   </button>
                   <button type="button" className="diary-home-link diary-home-open" onClick={() => setActiveCharacterId(homeBook.characterId)}>
                     <span>翻開日記</span>
-                    <ChevronRight size={16} strokeWidth={1.5} aria-hidden="true" />
+                    <ChevronRight size={15} strokeWidth={1.2} aria-hidden="true" />
                   </button>
                 </div>
               ) : null}
               {onOpenNotes ? (
                 <div className="diary-home-row">
                   <button type="button" className="diary-home-link" onClick={onOpenNotes}>
-                    <StickyNote size={20} strokeWidth={1.3} aria-hidden="true" />
+                    <StickyNote size={19} strokeWidth={1.1} aria-hidden="true" />
                     <span>便籤牆</span>
-                    <ChevronRight size={16} strokeWidth={1.5} aria-hidden="true" />
+                    <ChevronRight size={15} strokeWidth={1.2} aria-hidden="true" />
                   </button>
                 </div>
               ) : null}
               <div className="diary-home-row">
                 <button type="button" className="diary-home-link diary-home-timer" onClick={() => setTimerSettingsOpen(true)}>
-                  <Clock3 size={18} strokeWidth={1.3} aria-hidden="true" />
+                  <Clock3 size={17} strokeWidth={1.1} aria-hidden="true" />
                   <span>{timerLabel}</span>
                 </button>
                 <button type="button" className="diary-write-btn" onClick={() => setWritePanelOpen(true)}>
-                  <WandSparkles size={18} strokeWidth={1.4} />
+                  <WandSparkles size={16} strokeWidth={1.1} />
                   <span>讓TA寫</span>
                 </button>
               </div>
@@ -796,7 +796,7 @@ export function DiaryEntriesApp({ onBack, onNotice, onOpenNotes }: DiaryEntriesA
         >
           <section className="nw-delete-confirm" onClick={event => event.stopPropagation()}>
             <div className="nw-delete-confirm-icon">
-              <Trash2 size={24} strokeWidth={1.8} />
+              <Trash2 size={22} strokeWidth={1.3} />
             </div>
             <h2 id="diary-entry-delete-title">刪除日記</h2>
             <p>這篇日記會被刪除，對應的短期記憶事件也會消失。</p>
@@ -817,7 +817,7 @@ export function DiaryEntriesApp({ onBack, onNotice, onOpenNotes }: DiaryEntriesA
         className={`diary-entry-trash-bin ${entryDrag ? "is-visible" : ""} ${entryDrag?.isOverTrash ? "is-over" : ""}`}
         aria-hidden={!entryDrag}
       >
-        <Trash2 size={30} strokeWidth={1.8} />
+        <Trash2 size={26} strokeWidth={1.3} />
       </div>
 
       {entryDrag ? (
@@ -910,7 +910,7 @@ function DiarySpread({ entry, fontKey, onOpen }: { entry: DiaryEntry; fontKey: s
       </div>
       {pages > 1 ? (
         <button type="button" className="diary-spread-turn" onClick={turn} aria-label={`第 ${page + 1} 頁，共 ${pages} 頁，翻頁`}>
-          {page + 1}／{pages}<ChevronRight size={13} strokeWidth={1.5} aria-hidden="true" />
+          {page + 1}／{pages}<ChevronRight size={12} strokeWidth={1.2} aria-hidden="true" />
         </button>
       ) : null}
     </div>
@@ -934,7 +934,7 @@ function DiaryShelfSheet({ books, total, currentId, busyIds, onPick, onClose }: 
             <p>每個角色一本</p>
           </div>
           <button type="button" className="diary-icon-btn" onClick={onClose} aria-label="關閉">
-            <X size={18} />
+            <X size={18} strokeWidth={1.3} />
           </button>
         </header>
         <div className="diary-shelf">
@@ -1038,7 +1038,7 @@ function DiaryEntryFontPanel({
             <p>{hasCustomFont ? "已使用自訂字型" : "目前使用預設字型"}</p>
           </div>
           <button type="button" className="diary-icon-btn" onClick={onClose} aria-label="關閉">
-            <X size={18} />
+            <X size={18} strokeWidth={1.3} />
           </button>
         </header>
 
@@ -1141,7 +1141,7 @@ function DiaryEntryTimerSettingsPanel({ characters, settings, generatingCharacte
               <p>每位角色寫一篇會呼叫一次模型。</p>
             </div>
             <button type="button" className="diary-icon-btn" onClick={close} aria-label="關閉">
-              <X size={18} />
+              <X size={18} strokeWidth={1.3} />
             </button>
           </header>
 
@@ -1243,7 +1243,7 @@ function DiaryEntryWritePanel({ characters, generatingCharacterIds, onGenerateMa
             <p>選擇角色後確認，會並行生成日記。</p>
           </div>
           <button type="button" className="diary-icon-btn" onClick={onClose} aria-label="關閉">
-            <X size={18} />
+            <X size={18} strokeWidth={1.3} />
           </button>
         </header>
 
