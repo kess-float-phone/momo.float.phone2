@@ -251,3 +251,51 @@ test("繁忙行程：先放著一次；硬要他回之後，同一段照常回�
     assert.equal(held(at("15:05")), true);
     assert.equal(isSameHold(first, getReplyHold(S)), false, "狀態變了才再提示");
 });
+
+test("沒設作息、只有日程寫睡覺：也先不回；午休照常回；叫得醒", () => {
+    setup({ routine: null, items: [["01:00", "08:00", "睡覺"]] });
+    say("assistant", at("22:00", "2026-12-22"));
+    say("user", at("03:00"));
+    assert.equal(label(at("03:00")), "睡覺中");
+    assert.equal(held(at("03:00")), true, "先不回");
+    assert.equal(getReplyHold(S)?.kind, "sleep");
+    // 叫醒他
+    bypassReplyHoldOnce(S);
+    assert.equal(held(at("03:01")), false, "叫醒就回");
+    say("assistant", at("03:02"));
+    say("user", at("03:05"));
+    assert.equal(held(at("03:05")), false, "剛醒，接著聊");
+    assert.equal(label(at("03:05")), "在線");
+    // 停了很久又睡回去
+    say("user", at("05:30"));
+    assert.equal(held(at("05:30")), true);
+    // 睡覺時間過了
+    say("assistant", at("08:10"));
+    say("user", at("08:20"));
+    assert.equal(held(at("08:20")), false);
+
+    setup({ routine: null, items: [["13:00", "14:00", "午休"]] });
+    say("user", at("13:02"));
+    assert.equal(held(at("13:02")), false);
+    assert.equal(label(at("13:02")), "休息中");
+
+    // 聊到一半日程的睡覺時間到了，不會突然睡著
+    setup({ routine: null, items: [["01:00", "08:00", "睡覺"]] });
+    say("user", at("00:55"));
+    say("assistant", at("00:58"));
+    say("user", at("01:05"));
+    assert.equal(held(at("01:05")), false);
+
+    // 午睡叫醒一次，同一段就照常回
+    setup({ routine: null, items: [["13:00", "14:30", "午睡"]] });
+    say("user", at("13:05"));
+    assert.equal(held(at("13:05")), true);
+    say("assistant", at("13:07"));
+    say("user", at("13:20"));
+    assert.equal(held(at("13:20")), false);
+
+    // 日程也沒寫：跟以前一樣直接回
+    setup({ routine: null });
+    say("user", at("03:00"));
+    assert.equal(held(at("03:00")), false);
+});

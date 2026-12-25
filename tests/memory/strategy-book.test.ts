@@ -2,7 +2,7 @@
 import { calls, newChar, setModel } from "./helpers/memory-kit";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { answerStrategyQuiz, answerStrategyScene, deleteStrategyGame, draftStrategyQuiz, finishStrategyGame, loadStrategyGames, parseEndingOutput, parseSceneOutput, startStrategyGame } from "../../lib/strategy-book";
+import { answerStrategyQuiz, answerStrategyScene, deleteStrategyGame, draftStrategyQuiz, finishStrategyGame, gamesToDropForNew, loadStrategyGames, parseEndingOutput, parseSceneOutput, startStrategyGame } from "../../lib/strategy-book";
 
 const SCENE = "他把傘往你那邊推了推，肩膀濕了一半，也沒有開口解釋，只是放慢腳步等你跟上。";
 const good = (n: number) => `【心動】+${n}\n【劇情】\n${SCENE}\n【選項】\nA. 靠過去一點\nB. 把傘推回去\nC. 假裝沒看見`;
@@ -56,4 +56,12 @@ test("結局沒寫【正文】標籤：整段當結局；出題最後一題存�
     assert.equal((await draftStrategyQuiz(id)).options.length, 3);
     setModel(() => "【題目】颱風天\n【A】在家");
     await assert.rejects(draftStrategyQuiz(id));
+});
+
+test("滿 50 局：先列出要刪的最舊一局，沒答應前一局都不少", () => {
+    const game = (i: number) => ({ id: `g${i}`, updatedAt: new Date(Date.UTC(2026, 0, 1, 0, i)).toISOString() }) as never;
+    const games = Array.from({ length: 50 }, (_, i) => game(i));
+    assert.deepEqual(gamesToDropForNew(games.slice(0, 49)), []);
+    assert.deepEqual(gamesToDropForNew([...games].reverse()).map(g => g.id), ["g0"]);
+    assert.deepEqual(gamesToDropForNew([...games, game(50)]).map(g => g.id), ["g0", "g1"]);
 });

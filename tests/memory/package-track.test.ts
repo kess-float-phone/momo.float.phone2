@@ -2,7 +2,7 @@
 import "./helpers/env";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { latestSnapshot, loadParcels, patchParcel, saveParcels, type PackageParcel } from "../../lib/package-storage";
+import { isFullyDelivered, latestSnapshot, loadParcels, patchParcel, saveParcels, type PackageParcel } from "../../lib/package-storage";
 import { normalizeSnapshot, trackParcel } from "../../lib/package-tracking";
 
 const parcel = (id: string, over: Partial<PackageParcel> = {}): PackageParcel => ({ id, nickname: id, platform: "other", trackingNumber: `NUM0000${id}`, createdAt: "2026-12-25T00:00:00Z", archived: false, snapshots: {}, ...over });
@@ -44,4 +44,17 @@ test("失敗說得出原因，也不自己再送一次", async () => {
   assert.match(await run(() => json({ ok: false, error: "查詢太頻繁，請稍後再試一次。" })), /太頻繁/);
   assert.match(await run(() => json({}, 500)), /500/);
   assert.match(await run(() => { throw new TypeError("Load failed"); }), /網路/);
+});
+
+test("全部更新跳過已送達的；有末端單號的要兩段都送達才算", () => {
+    const parcel = (main: string | null, last?: string | null) => ({
+        trackingNumber: "A1", lastMileNumber: last === undefined ? "" : "B2",
+        snapshots: { ...(main ? { A1: { status: main } } : {}), ...(last ? { B2: { status: last } } : {}) },
+    }) as never;
+    assert.equal(isFullyDelivered(parcel("delivered")), true);
+    assert.equal(isFullyDelivered(parcel("in_transit")), false);
+    assert.equal(isFullyDelivered(parcel(null)), false);
+    assert.equal(isFullyDelivered(parcel("delivered", null)), false);
+    assert.equal(isFullyDelivered(parcel("delivered", "out_for_delivery")), false);
+    assert.equal(isFullyDelivered(parcel("delivered", "delivered")), true);
 });

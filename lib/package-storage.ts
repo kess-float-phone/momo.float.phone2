@@ -168,3 +168,9 @@ export function latestSnapshot(parcel: PackageParcel): PackageTrackingSnapshot |
   const all = Object.values(parcel.snapshots);
   return all.length > 0 ? all.sort((a, b) => b.checkedAt.localeCompare(a.checkedAt))[0] : null;
 }
+
+/** 真的送到了：有填末端單號的，兩個單號都送達才算（跨境包裹會先顯示送達轉運倉） */
+export function isFullyDelivered(parcel: PackageParcel): boolean {
+  const numbers = [parcel.trackingNumber, parcel.lastMileNumber].filter((n): n is string => !!n);
+  return numbers.length > 0 && numbers.every((n) => parcel.snapshots[n]?.status === "delivered");
+}

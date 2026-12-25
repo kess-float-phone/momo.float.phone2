@@ -410,6 +410,11 @@ export type ResolvedRoutineState = {
   woken: boolean;
 };
 
+/** 沒設作息的角色：只照日程判斷（日程寫了睡覺就是在睡） */
+export const NO_ROUTINE: CharRoutine = { sleepStart: "", sleepEnd: "", busy: [], regularity: "normal" };
+/** 日程的睡覺排這麼長就當成夜裡的覺，不是午睡 */
+const LONG_SLEEP_MS = 4 * 60 * MIN;
+
 /** 私聊用：作息＋日程＋聊天紀錄一起算他此刻的狀態。標題、此刻面板、延後回覆、主動訊息、提示詞都用這一個。 */
 export function resolveRoutineState(routine: CharRoutine, history: ChatMessage[], now: Date, timeZone: string, hints?: ScheduleHints | null): ResolvedRoutineState {
   const lateAt = findLateChatAt(routine, history, now, timeZone);
@@ -425,9 +430,12 @@ export function resolveRoutineState(routine: CharRoutine, history: ChatMessage[]
   const inNight = !!night && nowMs >= night.start && nowMs < night.end;
   let woken = false;
   if (state.kind === "sleep") {
+    // 沒設睡覺習慣、只有日程寫睡覺：排得夠長就照夜裡的規則
+    const startsMs = state.startsAt?.getTime();
+    const plannedNight = !night && startsMs !== undefined && !!state.endsAt && state.endsAt.getTime() - startsMs >= LONG_SLEEP_MS;
     // 剛說過話就是醒著，不會聊到一半睡著；夜裡停了夠久才又睡回去，白天（午睡、晚起）醒來就不再睡
-    const talking = recent && !!night && spoke.at >= night.from && spoke.at < night.end;
-    woken = !talking && (recent || !inNight) && hasSpokenDuring(state, history, now);
+    const talking = recent && (night ? spoke.at >= night.from && spoke.at < night.end : plannedNight && spoke.at >= startsMs - 120 * MIN);
+    woken = !talking && (recent || !(inNight || plannedNight)) && hasSpokenDuring(state, history, now);
     if (talking || woken) state = getRoutineState(routine, now, timeZone, null, hints, false, true);
   }
   const chattingLate = state.kind !== "sleep" && recent && !!night && nowMs >= night.start && spoke.at >= night.from && spoke.at < night.end

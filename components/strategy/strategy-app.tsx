@@ -10,7 +10,7 @@ import { pickDefaultCharacterId } from "@/lib/recent-character";
 import {
     STRATEGY_MODES, STRATEGY_UPDATED_EVENT, STRATEGY_WORLDS,
     answerStrategyQuiz, answerStrategyScene, answeredRounds, deleteStrategyGame, draftStrategyQuiz,
-    finishStrategyGame, loadStrategyGames, quizHits, rerollStrategyScene, startStrategyGame,
+    MAX_STRATEGY_GAMES, finishStrategyGame, gamesToDropForNew, loadStrategyGames, quizHits, rerollStrategyScene, startStrategyGame,
     type QuizOption, type StrategyGame, type StrategyMode,
 } from "@/lib/strategy-book";
 import { splitProse } from "@/lib/prose-segments";
@@ -201,13 +201,25 @@ function NewGame({ chars, onBack, onStarted }: { chars: CharLite[]; onBack: () =
         if (id) startedRef.current(id);
     }, [busy]);
 
-    const start = async () => {
+    /** 滿了：等她答應刪最舊的才開始 */
+    const [askDrop, setAskDrop] = useState<StrategyGame[]>([]);
+
+    const start = async (agreedToDrop: StrategyGame[] = []) => {
         if (busy || isGenerationRunning(NEW_GAME_RUN_KEY) || !charId) return;
+        const agreed = new Set(agreedToDrop.map(g => g.id));
+        const mustDrop = gamesToDropForNew(loadStrategyGames()).filter(g => !agreed.has(g.id));
+        if (mustDrop.length > 0) {
+            setAskDrop(gamesToDropForNew(loadStrategyGames()));
+            return;
+        }
+        setAskDrop([]);
         setError("");
         lastStartedId = null;
         try {
             await runGenerationOnce(NEW_GAME_RUN_KEY, async () => {
                 lastStartedId = (await startStrategyGame({ characterId: charId, mode, world, totalRounds: rounds })).id;
+                // 新的一局開成了才刪，沒寫成就什麼都不動
+                agreed.forEach(deleteStrategyGame);
             });
         } catch (e) {
             setError(e instanceof Error ? e.message : String(e));
@@ -258,7 +270,18 @@ function NewGame({ chars, onBack, onStarted }: { chars: CharLite[]; onBack: () =
                     </div>
                 </section>
                 {error && <p className="strategy-error" role="alert"><ErrorText text={error} /></p>}
-                <button type="button" className="ui-btn ui-btn-primary strategy-new-btn" disabled={busy || !charId} onClick={start}>
+                {askDrop.length > 0 && (
+                    <ConfirmDialog
+                        title="攻略本滿了，要刪掉最舊的嗎？"
+                        message={`最多留 ${MAX_STRATEGY_GAMES} 局。開新的一局會刪掉最久沒玩的${askDrop.map(g => `「${chars.find(c => c.id === g.characterId)?.name ?? "已刪除的角色"}・${modeLabel(g)}」（${g.status === "ended" ? "已結束" : "還沒玩完"}，${new Date(g.updatedAt).toLocaleDateString("zh-TW")}）`).join("、")}，刪掉無法復原。想留著就按取消，自己挑別局刪。`}
+                        variant="danger"
+                        confirmLabel="刪掉並開始"
+                        cancelLabel="取消"
+                        onConfirm={() => void start(askDrop)}
+                        onCancel={() => setAskDrop([])}
+                    />
+                )}
+                <button type="button" className="ui-btn ui-btn-primary strategy-new-btn" disabled={busy || !charId} onClick={() => void start()}>
                     {busy ? "他在想怎麼開場…" : "開始"}
                 </button>
             </div>

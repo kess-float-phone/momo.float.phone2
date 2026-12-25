@@ -4517,3 +4517,9 @@
   .game-discover-card,
   .game-bottom-tabs button { transition: none; }
 }
+
+/* 深色：遊戲詳情底部跟頁面一起變深 */
+:where([data-float-theme="dark"][data-float-dark="app"]) .game-detail-bottom-bar { background: color-mix(in srgb, var(--c-panel) 88%, transparent); border-top-color: var(--ui-hairline); color: var(--c-text-title); }
+:where([data-float-theme="dark"][data-float-dark="app"]) .game-detail-bottom-bar .game-detail-bottom-input { background: var(--c-input); color: var(--c-text); border-color: var(--ui-hairline); }
+:where([data-float-theme="dark"][data-float-dark="app"]) .game-detail-bottom-bar .game-detail-bottom-input input { color: var(--c-text-title); }
+:where([data-float-theme="dark"][data-float-dark="app"]) .game-detail-bottom-bar .game-detail-bottom-actions button:not(.is-active) { color: var(--c-text-title); }

@@ -32,6 +32,7 @@ import { PageShell } from "@/components/ui/page-shell";
 import {
   PARCELS_CHANGED_EVENT,
   createPackageId,
+  isFullyDelivered,
   isPlausibleTrackingNumber,
   latestSnapshot,
   loadPackageApiKeys,
@@ -316,15 +317,25 @@ export function PackageApp({ onClose }: { onClose: () => void }) {
       setView("keys");
       return;
     }
+    // 已送達的不會再變，跳過省查詢額度；要重查可以點進去單獨更新
+    const targets = activeParcels.filter((parcel) => !isFullyDelivered(parcel));
+    if (targets.length === 0) {
+      setNotice("包裹都已送達，不用再查。要重查可以點進去單獨更新。");
+      return;
+    }
+    const skipped = activeParcels.length - targets.length;
     let failed = 0;
     try {
       await runGenerationOnce(REFRESH_ALL_KEY, async () => {
-        for (const parcel of activeParcels) {
+        for (const parcel of targets) {
           // eslint-disable-next-line no-await-in-loop
           if (!(await refreshParcel(parcel, provider))) failed += 1;
         }
       });
-      setNotice(failed === 0 ? "全部包裹已更新。" : `${activeParcels.length - failed} 個已更新，${failed} 個沒更新到，點進去看原因。`);
+      setNotice(
+        (failed === 0 ? `${targets.length} 個包裹已更新。` : `${targets.length - failed} 個已更新，${failed} 個沒更新到，點進去看原因。`)
+        + (skipped > 0 ? `已送達的 ${skipped} 個跳過。` : ""),
+      );
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "更新失敗，請稍後再試。");
     }
