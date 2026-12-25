@@ -61,7 +61,7 @@ beforeEach(() => {
 test("日程排了休假：狀態、私聊、群聊、朋友圈都不再說他在上班（作息習慣 9～18 點值勤）", async () => {
     assert.equal(getPresence(XIA)?.label, "忙碌");
     put({ id: "a", location: "咖啡館", title: "休假喝咖啡", availability: "free" });
-    assert.equal(getPresence(XIA)?.label, "在線");
+    assert.equal(getPresence(XIA)?.label, "線上");
     for (const [name, text] of [["私聊", await privateText()], ["群聊", await groupText()], ["朋友圈", await momentsText()]]) {
         assert.ok(!text.includes("正在忙（艦橋值勤"), `${name}還說在值勤`);
         assert.ok(text.includes("@咖啡館 休假喝咖啡"), name);

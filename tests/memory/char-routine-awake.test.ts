@@ -101,7 +101,7 @@ test("午睡、補眠：真的在睡，先放著；叫醒回過之後同一段�
         say("user", at("13:06"));
         assert.equal(held(at("13:06")), false, "已經醒了，照常回");
         assert.equal(getReplyHold(S), null);
-        assert.equal(label(at("13:06")), "在線");
+        assert.equal(label(at("13:06")), "線上");
         assert.equal(nowLine(at("13:06")), "狀態：醒著（這段時間本來在睡覺，中途醒了）");
         assert.equal(characterRestingAt(C, at("13:30").getTime()), true, "不因為被叫醒多出主動訊息");
         assert.equal(label(at("03:00")), "睡覺中", "只排了短睡的日子，半夜照樣在睡");
@@ -113,8 +113,8 @@ test("只有他早上 7 點自己發訊息：不算熬夜，下午不會在睡",
     say("assistant", at("22:05", "2026-12-22"));
     say("assistant", at("07:00"), "早安");
     assert.equal(findLateChatAt(NIGHT_OWL, history(), at("13:02"), TP), null);
-    assert.equal(label(at("07:05")), "在線", "剛發完訊息就是醒著");
-    for (const hm of ["08:40", "10:00", "13:02"]) assert.equal(label(at(hm)), "在線", hm);
+    assert.equal(label(at("07:05")), "線上", "剛發完訊息就是醒著");
+    for (const hm of ["08:40", "10:00", "13:02"]) assert.equal(label(at(hm)), "線上", hm);
     say("user", at("13:02"));
     assert.equal(held(at("13:02")), false);
     assert.equal(nowLine(at("13:02")), "狀態：空閒", "不說「昨晚聊到 07:00 才睡」");
@@ -126,11 +126,11 @@ test("早上互道早安也不算熬夜；半夜自己發一則、沒人回，�
     assert.equal(findLateChatAt(NIGHT_OWL, history(), at("13:02"), TP), null);
     assert.equal(nowLine(at("06:55")).includes("還在聊"), false, "早上醒來不是「過了平常睡覺的時間還在聊」");
     assert.equal(held(at("06:55")), false);
-    assert.equal(label(at("13:02")), "在線");
+    assert.equal(label(at("13:02")), "線上");
     setup();
     say("assistant", at("02:00"), "睡不著");
     assert.equal(findLateChatAt(NIGHT_OWL, history(), at("08:30"), TP), null);
-    assert.equal(label(at("08:30")), "在線");
+    assert.equal(label(at("08:30")), "線上");
 });
 
 test("昨晚聊到 2 點：聊的時候醒著，停了 90 分鐘才算睡著，今天晚一小時起；下午是醒的", () => {
@@ -140,11 +140,11 @@ test("昨晚聊到 2 點：聊的時候醒著，停了 90 分鐘才算睡著，�
     }
     say("user", at("02:00"));
     say("assistant", at("02:00"));
-    assert.equal(label(at("02:30")), "在線");
+    assert.equal(label(at("02:30")), "線上");
     assert.equal(nowLine(at("02:30")), "狀態：空閒\n事實：已經過了平常睡覺的時間，你們還在聊，你還醒著。");
     assert.equal(label(at("04:00")), "睡覺中");
     assert.equal(label(at("08:00")), "睡覺中", "平常 07:30 起，今天晚起");
-    assert.equal(label(at("08:31")), "在線", "2 點睡、睡滿 6.5 小時");
+    assert.equal(label(at("08:31")), "線上", "2 點睡、睡滿 6.5 小時");
     assert.match(nowLine(at("13:02")), /^狀態：空閒\n事實：昨晚聊到 02:00 才睡，距今約 11 小時/);
     // 晚起那段被叫醒：不再每一則都說他在睡
     say("user", at("08:00"));
@@ -154,7 +154,7 @@ test("昨晚聊到 2 點：聊的時候醒著，停了 90 分鐘才算睡著，�
     say("assistant", at("08:01"));
     say("user", at("08:02"));
     assert.equal(held(at("08:02")), false);
-    assert.equal(label(at("08:20")), "在線");
+    assert.equal(label(at("08:20")), "線上");
 });
 
 test("整夜聊到早上 6 點才停：前半夜就在聊，算熬夜；今天有早事就早起，至少睡 4 小時", () => {
@@ -167,7 +167,7 @@ test("整夜聊到早上 6 點才停：前半夜就在聊，算熬夜；今天�
     allNight();
     assert.equal(findLateChatAt(NIGHT_OWL, history(), at("10:00"), TP)?.getTime(), at("06:01").getTime());
     assert.equal(label(at("12:00")), "睡覺中");
-    assert.equal(label(at("12:35")), "在線");
+    assert.equal(label(at("12:35")), "線上");
     setup({ items: [["10:00", "11:00", "開會", "busy"]] });
     allNight();
     assert.equal(label(at("09:50")), "睡覺中");
@@ -183,7 +183,7 @@ test("睡到一半被叫醒聊幾句：聊的時候醒著，停久了再睡回�
     say("user", at("05:03"));
     assert.equal(held(at("05:03")), false);
     assert.equal(label(at("06:40")), "睡覺中");
-    assert.equal(label(at("07:31")), "在線");
+    assert.equal(label(at("07:31")), "線上");
 });
 
 test("睡前就聊完：不算熬夜，睡前也不說「已經過了平常睡覺的時間」", () => {
@@ -191,22 +191,22 @@ test("睡前就聊完：不算熬夜，睡前也不說「已經過了平常睡�
     say("assistant", at("23:31", "2026-12-22"));
     assert.equal(nowLine(at("23:40", "2026-12-22")), "狀態：空閒");
     assert.equal(label(at("01:30")), "睡覺中");
-    assert.equal(label(at("07:31")), "在線");
+    assert.equal(label(at("07:31")), "線上");
 });
 
 test("夜班：白天 09:00–16:00 睡，13:02 是真的在睡；聊到早上 11 點才會晚起", () => {
     const shift: CharRoutine = { sleepStart: "09:00", sleepEnd: "16:00", busy: [{ label: "夜班", start: "22:00", end: "07:00", days: [] }], regularity: "normal" };
     setup({ routine: shift });
     assert.equal(label(at("13:02")), "睡覺中");
-    assert.equal(label(at("16:01")), "在線");
+    assert.equal(label(at("16:01")), "線上");
     assert.equal(label(at("03:00")), "忙碌");
     say("assistant", at("15:00"), "起床上班了");
-    assert.equal(label(at("18:00")), "在線", "快起床時自己發的訊息不算熬夜");
+    assert.equal(label(at("18:00")), "線上", "快起床時自己發的訊息不算熬夜");
     setup({ routine: shift });
     say("user", at("10:58"));
     say("assistant", at("11:00"));
     assert.equal(label(at("17:30")), "睡覺中");
-    assert.equal(label(at("18:01")), "在線");
+    assert.equal(label(at("18:01")), "線上");
 });
 
 test("別的時區：照他那邊的鐘點算（紐約）", () => {
@@ -215,10 +215,10 @@ test("別的時區：照他那邊的鐘點算（紐約）", () => {
     say("user", at("01:58"));
     say("assistant", at("02:00"));
     assert.equal(label(at("08:00")), "睡覺中");
-    assert.equal(label(at("08:31")), "在線");
+    assert.equal(label(at("08:31")), "線上");
     setup({ tz: "America/New_York" });
     say("assistant", at("07:00"), "早安");
-    assert.equal(label(at("13:02")), "在線");
+    assert.equal(label(at("13:02")), "線上");
 });
 
 test("沒有日程只有作息：習慣裡寫的午休、午睡也照同一套（上班中間也是）", () => {
@@ -265,7 +265,7 @@ test("沒設作息、只有日程寫睡覺：也先不回；午休照常回；�
     say("assistant", at("03:02"));
     say("user", at("03:05"));
     assert.equal(held(at("03:05")), false, "剛醒，接著聊");
-    assert.equal(label(at("03:05")), "在線");
+    assert.equal(label(at("03:05")), "線上");
     // 停了很久又睡回去
     say("user", at("05:30"));
     assert.equal(held(at("05:30")), true);

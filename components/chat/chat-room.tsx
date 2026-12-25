@@ -87,7 +87,7 @@ import { getMusicControlBridge } from "@/lib/music-control-bridge";
 import { findPlayableMatch, getNeteaseLyrics, getNeteaseSongDetail } from "@/lib/music-service";
 import { approveMemoryWriteRequest } from "@/lib/tool-executor";
 import type { MemoryWriteRequest, ToolResult } from "@/lib/tool-executor";
-import { formatChatUiTime } from "@/lib/chat-time";
+import { formatBubbleTime, formatChatUiTime, formatDayStamp } from "@/lib/chat-time";
 import { chatRoomArtAllowed, muteBeautyPackChat, trackRoomClouds } from "@/lib/chat-room-art";
 import { parseActionTags } from "@/lib/action-parser";
 import { kvGet, kvSet, kvRemove } from "@/lib/kv-db";
@@ -6770,7 +6770,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                             {showTime && (
                                 <div className="flex justify-center w-full">
                                     <span className="chat-sys-msg py-[2px] px-2 rounded select-none">
-                                        {formatChatUiTime(msg.createdAt)}
+                                        {formatDayStamp(msg.createdAt)}
                                     </span>
                                 </div>
                             )}
@@ -7016,7 +7016,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                                                         {!(replyHold && Date.parse(msg.createdAt) >= replyHold.sinceMs) && <span className="chat-msg-read">已讀</span>}
                                                     </span>
                                                 )}
-                                                <span>{(() => { const d = new Date(msg.createdAt); if (isNaN(d.getTime())) return ""; const h = d.getHours(); const label = h < 6 ? "凌晨" : h < 12 ? "上午" : h < 18 ? "下午" : "晚上"; const h12 = h % 12 === 0 ? 12 : h % 12; return `${label} ${h12}:${String(d.getMinutes()).padStart(2, "0")}`; })()}</span>
+                                                <span>{formatBubbleTime(msg.createdAt)}</span>
                                             </span>
                                         </div>}
                                         {msg.role !== "user" && !isSilentThought && !isEmptyBubble && hasFoldedPanel && (

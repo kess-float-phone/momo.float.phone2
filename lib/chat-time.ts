@@ -41,3 +41,15 @@ export function formatChatUiTime(dateStr: string): string {
 
     return `${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}日 ${hhmm}`;
 }
+
+/** 泡泡旁邊的時間：24 小時制，例如 12:41 */
+export function formatBubbleTime(iso: string): string {
+    const date = new Date(iso);
+    return Number.isNaN(date.getTime()) ? "" : `${padTwo(date.getHours())}:${padTwo(date.getMinutes())}`;
+}
+
+/** 聊天室中間的日期膠囊：當天的前面補「今天」 */
+export function formatDayStamp(iso: string): string {
+    const label = formatChatUiTime(iso);
+    return /^\d\d:\d\d$/.test(label) ? `今天 ${label}` : label;
+}

@@ -935,9 +935,16 @@ function useScrollState(ref: RefObject<HTMLDivElement | null>, photo: number, ke
 
 const Wordmark = () => <span className="interview-wordmark" role="img" aria-label={INTERVIEW_MAGAZINE_TITLE}>{INTERVIEW_MAGAZINE_TITLE}</span>;
 
+/** 封面用的垃圾桶：桶身往下收窄，照設計圖畫 */
+const TaperedBin = () => (
+  <svg width="15" height="17" viewBox="0 0 15 17" fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M.6 3.6h13.8M4.9 3.4V1.6q0-.9.9-.9h3.4q.9 0 .9.9v1.8M2.2 5.6l.9 9.6q.1 1.1 1.2 1.1h6.4q1.1 0 1.2-1.1l.9-9.6M5.9 6.8l.3 6.5M9.1 6.8l-.3 6.5" />
+  </svg>
+);
+
 const LongArrow = () => (
-  <svg className="interview-long-arrow" width="33" height="12" viewBox="0 0 33 12" fill="none" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M.6 6h31.6M27 1l5.2 5-5.2 5" />
+  <svg className="interview-long-arrow" width="35" height="12" viewBox="0 0 35 12" fill="none" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M.6 6h33.2M28.4 1l5.4 5-5.4 5" />
   </svg>
 );
 
@@ -1100,7 +1107,7 @@ function HomeScreen({
                   <span>閱讀專訪 <LongArrow /></span>
                 </button>
                 <button type="button" className="interview-trash" aria-label="刪除這期刊物" onClick={() => setPendingDeleteIssue(current)}>
-                  <Trash2 size={17} strokeWidth={1.1} />
+                  <TaperedBin />
                 </button>
                 <button type="button" className="interview-new" aria-label="新的一期" onClick={onNewIssue}>
                   <i aria-hidden="true"><Plus size={12} strokeWidth={1.2} /></i>

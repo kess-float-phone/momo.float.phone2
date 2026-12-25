@@ -60,7 +60,7 @@ function breakLines(text: string, count: number): string[] {
 type Fitted = { lines: string[]; size: number };
 
 /** 在寬 width、高 height（單位都是 px，以 402 寬的畫面為準）裡找出字最大的排法 */
-function fit(text: string, box: { width: number; height: number; max: number; min: number; tracking: number; leading: number; lines: number; quoted?: boolean }): Fitted | null {
+function fit(text: string, box: { width: number; height: number; max: number; min: number; tracking: number; leading: number; packed?: number; lines: number; quoted?: boolean }): Fitted | null {
   let best: Fitted | null = null;
   for (let count = 1; count <= box.lines; count += 1) {
     const lines = breakLines(text, count);
@@ -70,7 +70,7 @@ function fit(text: string, box: { width: number; height: number; max: number; mi
     }
     // 開頭的「掛在左緣外、結尾的」落在右邊留白裡，都不佔寬度
     const widest = Math.max(...lines.map((line) => line.replace(/^「|」$/g, "")).map((line) => measure(line) + Array.from(line).length * box.tracking));
-    const size = Math.min(box.max, box.width / widest, box.height / (lines.length * box.leading));
+    const size = Math.min(box.max, box.width / widest, box.height / (lines.length * (lines.length > 2 ? box.packed ?? box.leading : box.leading)));
     // 差不多大時行數少的優先
     if (!best || size > best.size * 1.04) best = { lines, size };
   }
@@ -81,10 +81,13 @@ function fit(text: string, box: { width: number; height: number; max: number; mi
 function QuoteLine({ text }: { text: string }) {
   const open = text.startsWith("「");
   const close = /[，、。！？…]」$/.test(text);
-  return <>{open ? <i data-mark="open">「</i> : null}{text.slice(open ? 1 : 0, close ? -1 : undefined)}{close ? <i data-mark="close">」</i> : null}</>;
+  // 大字短句的全形逗號、句號會往前靠一點（樣式在 [data-mark="pause"]），三行以上照原本的寬度
+  const body = text.slice(open ? 1 : 0, close ? -1 : undefined).split(/([，。])/)
+    .map((part, index) => (index % 2 ? <i key={index} data-mark="pause">{part}</i> : part));
+  return <>{open ? <i data-mark="open">「</i> : null}{body}{close ? <i data-mark="close">」</i> : null}</>;
 }
 
-const QUOTE = { width: 346, height: 128, max: 35, min: 21, tracking: 0.09, leading: 1.44, lines: 4 };
+const QUOTE = { width: 335.3, height: 128, max: 35.5, min: 21, tracking: 0.054, leading: 1.422, packed: 1.36, lines: 4 };
 
 /** 放不下時從後面往前找句號、逗號截斷；整段沒有標點才照詞截 */
 function shorten(text: string, quoted: boolean): Fitted | null {
@@ -106,7 +109,7 @@ export function CoverQuote({ text, quoted, full = false }: { text: string; quote
   const fitted = fit(clean, { ...QUOTE, quoted }) ?? (full ? fit(clean, { ...QUOTE, quoted, height: 330, min: 20, lines: 8 }) : shorten(clean, quoted));
   if (!fitted) return <p className="interview-quote" data-long="">{shown}</p>;
   return (
-    <p className="interview-quote" aria-label={shown} style={{ "--quote-size": fitted.size.toFixed(2) } as CSSProperties}>
+    <p className="interview-quote" data-packed={fitted.lines.length > 2 || undefined} aria-label={shown} style={{ "--quote-size": fitted.size.toFixed(2) } as CSSProperties}>
       {fitted.lines.map((line, index) => <span key={index} aria-hidden="true" style={{ "--line": index } as CSSProperties}><QuoteLine text={line} /></span>)}
     </p>
   );
