@@ -1037,8 +1037,8 @@ export function MixMaterialEditor({ kind, initial, onSave, onCancel }: EditorPro
                     onCancel={() => setModeConfirm(null)}
                 />,
             ) : null}
-            {error ? <div className="mix-form-error">{error}</div> : null}
-            <div className="mix-form-footer">
+            <div className="mix-form-footer mix-editor-footer">
+                {error ? <div className="mix-form-error" role="alert">{error}</div> : null}
                 <button type="button" className="mix-ghost-btn" onClick={onCancel}>取消</button>
                 <button type="button" className="mix-brew-btn" onClick={handleSave}>儲存入櫃</button>
             </div>

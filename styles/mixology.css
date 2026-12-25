@@ -3229,6 +3229,11 @@
 .mix-sheet { border-width: 1px 0 0; }
 .mix-sheet-title, .mix-confirm-title { font: 400 calc(17px * var(--app-text-scale, 1))/1.45 var(--mix-serif); overflow-wrap: anywhere; }
 .mix-sheet-backdrop::after { background: linear-gradient(color-mix(in srgb, var(--mix-panel) 84%, transparent), var(--mix-panel) 60%); }
+/* 自建／編輯的「取消、儲存」固定在彈層最下面：表單只比畫面高一點時，不會剛好停在橫條上 */
+.mix-sheet-body:has(.mix-editor-footer)::after { height: 0; }
+.mix-editor-footer { position: sticky; bottom: 0; z-index: 2; flex-wrap: wrap; margin: 14px -16px 0; padding: 10px 16px calc(6px + var(--mix-safe)); border-top: 1px solid var(--mix-line); background: var(--mix-panel); background: color-mix(in srgb, rgb(from var(--mix-sheet) r g b / 1) 76%, var(--mix-bg)); }
+.mix-editor-footer .mix-form-error { flex: 1 0 100%; margin: 0; }
+.mix-sheet .mix-editor-footer .mix-brew-btn { width: auto; }
 .mix-sheet .mix-brew-btn { min-height: 46px; margin-inline: 0; width: 100%; border-radius: 99px; color: var(--mix-on); box-shadow: none; }
 .mix-sheet .mix-brew-btn[disabled] { color: var(--mix-faint); background: var(--mix-panel-2); }
 .mix-ghost-btn { min-height: 46px; border-radius: 99px; }
