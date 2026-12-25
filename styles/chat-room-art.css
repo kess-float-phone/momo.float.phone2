@@ -2,7 +2,7 @@
    只換顏色、底圖和名字的字體，位置、大小、間距、輸入列一律不動；這裡不要寫 padding、margin、寬高。
    使用者自己設了背景、顏色或自訂 CSS 時外層沒有 data-room-art，整份不生效（lib/chat-room-art.ts）。
    訊息會捲過整張天空：淺色時天空照原圖、不壓暗，直接壓在天空上的小字用深藍，到雲海換成白字；
-   對方泡泡和卡片也跟著換。換色靠 data-clouds（lib/chat-room-art.ts，跨過地平線才動一次）。
+   對方泡泡和卡片也跟著換。換色靠 data-at（lib/chat-room-art.ts）。
    小字底和泡泡都不用 backdrop-filter，長聊天捲動才不會變慢。
    :root 疊四次是為了贏過 chat.css 舊聊天室與深色輸入列的 !important。 */
 html:root:root:root:root .chat-room-wrapper[data-room-art] {
@@ -201,85 +201,102 @@ html:root:root:root:root .chat-room-wrapper[data-room-art] {
   & > .chat-input-bar .chat-input-actions .ui-bare-btn { color: var(--room-dock-icon) !important; }
 }
 
-/* 淺色：依位置換色。預設是天空上的樣子，中心過了地平線才有 data-clouds */
+/* 淺色：依位置換色。預設是天空上的樣子；過了地平線由 lib/chat-room-art.ts 在每一塊標 data-at：
+   note 時間、glass 泡泡和卡片、name 名字，各自換成雲海的顏色；cross 是壓在地平線上，底色加實。
+   只改變數、靠繼承，一塊一次，捲動時才不會每個小字都重算。不要加字影：一換就要重排版。 */
 html:root:root:root:root:not([data-float-theme="dark"]) .chat-room-wrapper[data-room-art] > .page-body {
   --room-note: #25304b;
-  --room-note-glow: 0 0 4px rgb(255 255 255 / 50%), 0 0 8px rgb(255 255 255 / 35%);
+  --room-name: #25304b;
+  --room-heart: #a8204a;
+  --room-pill: rgb(255 255 255 / 40%);
+  --room-pill-line: rgb(255 255 255 / 26%);
+  --room-pill-ink: #25304b;
+  --room-foot: rgb(255 255 255 / 16%);
+  --room-done: rgb(80 170 130 / 20%);
+  --room-done-ink: #164a38;
+  --room-flat: rgb(218 228 244 / 60%);
+  --room-sent: rgb(234 241 252 / 90%);
+  --room-ink: #202a41;
+  --room-sub: #303c59;
+  --room-card-sub: #303c59;
+  --room-accent: #2a4a80;
+  --room-line: rgb(255 255 255 / 62%);
+  --room-received: rgb(255 255 255 / 26%);
+  --room-card: rgb(255 255 255 / 26%);
+  --c-panel: #e6edf8;
+  --c-card: rgb(255 255 255 / 34%);
+  --c-input: rgb(255 255 255 / 34%);
+  --chat-sky: rgb(255 255 255 / 24%);
+  --chat-iris: rgb(255 255 255 / 14%);
+  --ui-hairline: rgb(42 55 85 / 18%);
 
-  /* 泡泡和卡片：在天空是淡白玻璃配深藍字，過了地平線是深色透玻璃配白字。
-     data-horizon 是壓在地平線上或正要跨過去的：只把跨到另一邊的那一半加實，兩段才都讀得到 */
-  & :is([data-msg-id], .chat-thought-card, .chat-status-bare, .chat-offline-turn, .chat-system-instruction-card, .chat-stream-bubble) {
-    --glass: rgb(255 255 255 / 26%);
-    --room-flat: rgb(218 228 244 / 60%);
-    &[data-horizon] { --glass: linear-gradient(rgb(236 242 251 / 38%), rgb(218 228 244 / 66%) 50%); }
-    &[data-clouds] { --glass: rgb(255 255 255 / 12%); --room-flat: rgb(60 74 108 / 72%); }
-    &[data-clouds][data-horizon] { --glass: linear-gradient(rgb(60 74 108 / 78%) 50%, rgb(150 162 188 / 22%)); }
+  & [data-at~="cross"] {
+    --glass: linear-gradient(rgb(236 242 251 / 38%), rgb(218 228 244 / 66%) 50%);
     --room-received: var(--glass);
     --room-card: var(--glass);
     --chat-received: var(--glass);
-    /* 這個變數也拿去畫框線，不能放漸層 */
-    & :is(.chat-music-share-card, .chat-media-file-wrap, .chat-media-file-card) { --c-music-surface: rgb(255 255 255 / 12%); }
-
-    &:not([data-clouds], .chat-bubble-role-user:not(.chat-bubble-media)) {
-      --room-ink: #202a41;
-      --room-sub: #303c59;
-      --room-card-sub: #303c59;
-      --room-accent: #2a4a80;
-      --room-line: rgb(255 255 255 / 62%);
-      --c-text-title: #202a41;
-      --c-text: #303c59;
-      --c-icon: #303c59;
-      --c-icon-active: #2a4a80;
-      --c-panel: #e6edf8;
-      --c-card: rgb(255 255 255 / 34%);
-      --c-input: rgb(255 255 255 / 34%);
-      --chat-accent: #2a4a80;
-      --chat-muted: #303c59;
-      --chat-sky: rgb(255 255 255 / 24%);
-      --chat-iris: rgb(255 255 255 / 14%);
-      --ui-hairline: rgb(42 55 85 / 18%);
-      color: var(--room-ink);
-      & .chat-transaction .ui-media-footer { background: rgb(255 255 255 / 16%); }
-      & .chat-transaction[data-tone="complete"] .ui-media-footer { background: rgb(80 170 130 / 20%); color: #164a38; }
-    }
+    --room-pill: rgb(255 255 255 / 56%);
   }
-  /* 自己的泡泡在天空再白、再實一點，跟對方的玻璃分得開 */
-  & .chat-bubble-role-user:where(:not(.chat-bubble-media)):not([data-clouds]) { background: rgb(234 241 252 / 90%); }
-  & .chat-system-instruction-card { background: var(--room-card); }
+  & [data-at~="note"] { --room-note: #dfe2ec; --room-heart: #ff97a6; }
+  & [data-at~="name"] { --room-name: #dfe2ec; }
+  & [data-at~="glass"] {
+    --glass: rgb(255 255 255 / 12%);
+    --room-received: var(--glass);
+    --room-card: var(--glass);
+    --chat-received: var(--glass);
+    --room-pill: rgb(255 255 255 / 9%);
+    --room-pill-line: rgb(255 255 255 / 14%);
+    --room-pill-ink: #f3f3f8;
+    --room-foot: rgb(255 255 255 / 5%);
+    --room-done: rgb(96 206 160 / 16%);
+    --room-done-ink: #c3f0dc;
+    --room-flat: rgb(60 74 108 / 72%);
+    --room-sent: rgb(192 208 233 / 88%);
+    --chat-sent: rgb(192 208 233 / 88%);
+    --room-ink: #fff;
+    --room-sub: #d5deee;
+    --room-card-sub: #eff3fc;
+    --room-accent: #cfe2ff;
+    --room-line: rgb(255 255 255 / 15%);
+    --c-text-title: #fff;
+    --c-text: #d5deee;
+    --c-icon: #d5deee;
+    --c-icon-active: #cfe2ff;
+    --c-panel: #34436a;
+    --c-card: #3c4b72;
+    --c-input: #485883;
+    --chat-accent: #cfe2ff;
+    --chat-muted: #d5deee;
+    --chat-sky: rgb(255 255 255 / 7%);
+    --chat-iris: rgb(255 255 255 / 6%);
+    --ui-hairline: rgb(255 255 255 / 15%);
+    color: #fff;
+  }
+  & [data-at~="glass"][data-at~="cross"] {
+    --glass: linear-gradient(rgb(60 74 108 / 78%) 50%, rgb(150 162 188 / 22%));
+    --room-pill: rgb(60 78 118 / 66%);
+  }
 
-  /* 沒有底、沒有框，只有一圈很淡的光托著字 */
-  & :is(.chat-msg-time-line, .chat-group-sender-name, .chat-msg-rejected-note, .chat-msg-usage-note,
-    .chat-reasoning-trigger, .chat-offline-time, .chat-offline-empty) {
+  /* 這個變數也拿去畫框線，不能放漸層 */
+  & :is(.chat-music-share-card, .chat-media-file-wrap, .chat-media-file-card) { --c-music-surface: rgb(255 255 255 / 12%); }
+  & .chat-system-instruction-card { background: var(--room-card); }
+  & .ui-media-footer { background: var(--room-foot); }
+  & .chat-transaction[data-tone="complete"] .ui-media-footer { background: var(--room-done); color: var(--room-done-ink); }
+
+  /* 沒有底、沒有框 */
+  & :is(.chat-msg-time-line, .chat-msg-rejected-note, .chat-msg-usage-note, .chat-reasoning-trigger, .chat-offline-time, .chat-offline-empty) {
     border-image: none;
     clip-path: none;
     color: var(--room-note);
-    text-shadow: var(--room-note-glow);
   }
-  & :is(.chat-msg-time-line > span, .chat-group-sender-name, .chat-msg-rejected-note, .chat-msg-usage-note,
-    .chat-reasoning-trigger, .chat-offline-time, .chat-offline-empty, .chat-monologue-heart) {
-    color: var(--room-note);
-    text-shadow: var(--room-note-glow);
-  }
+  & .chat-group-sender-name { border-image: none; clip-path: none; color: var(--room-name); }
   /* 美化包淺色時會把這兩種字改灰，還加 !important */
-  & :is(.chat-msg-time-line > span, .chat-sys-msg) { color: var(--room-note) !important; }
+  & .chat-msg-time-line > span { color: var(--room-note) !important; }
+  & .chat-sys-msg { background: var(--room-pill); box-shadow: inset 0 0 0 1px var(--room-pill-line); color: var(--room-pill-ink) !important; }
   & .chat-status-bare { border-image-source: linear-gradient(var(--room-flat), var(--room-flat)); color: var(--room-ink); }
   & button.chat-monologue-heart { background: none; }
   & .chat-monologue-heart { color: var(--room-note); }
-  & .chat-monologue-heart[data-active] { color: #a8204a; }
-  & button.chat-monologue-heart[data-clouds][data-active], & button.chat-monologue-heart[data-clouds] .chat-monologue-heart[data-active] { color: #ff97a6; }
-  & .chat-sys-msg {
-    background: rgb(255 255 255 / 40%);
-    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 26%);
-    color: var(--room-note);
-  }
-  & :is(.chat-msg-time-line > span, .chat-group-sender-name, .chat-msg-rejected-note, .chat-msg-usage-note, .chat-reasoning-trigger,
-    .chat-offline-time, .chat-offline-empty, .chat-sys-msg, button.chat-monologue-heart)[data-clouds] {
-    --room-note: #dfe2ec;
-    --room-note-glow: 0 0 5px rgb(28 40 72 / 80%), 0 0 9px rgb(28 40 72 / 45%);
-  }
-  & .chat-sys-msg[data-horizon] { background: rgb(255 255 255 / 56%); }
-  & .chat-sys-msg[data-clouds] { --room-note: #f3f3f8; background: rgb(255 255 255 / 9%); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 14%); }
-  & .chat-sys-msg[data-clouds][data-horizon] { background: rgb(60 78 118 / 66%); }
+  & .chat-monologue-heart[data-active] { color: var(--room-heart); }
 }
 
 /* 深色：夜色數值跟聊天列表同一份（只換色相去掉橘，再蓋深夜藍），三層順序和 blend-mode 要一起 */

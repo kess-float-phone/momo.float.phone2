@@ -37,76 +37,125 @@ export function chatRoomArtAllowed(chatCss: string): boolean {
 /** sky.webp 的地平線在圖高 41.5%；上面是亮天空，下面是深色雲海。交界處深字白字一樣清楚的位置再低一點 */
 const HORIZON = 0.425;
 const ART_RATIO = 1290 / 2795;
-/** 直接壓在底圖上的小字 */
-const NOTES =
-  ".chat-msg-time-line > span, .chat-group-sender-name, .chat-msg-rejected-note, .chat-msg-usage-note, .chat-reasoning-trigger, .chat-offline-time, .chat-offline-empty, button.chat-monologue-heart";
-/** 泡泡、卡片、日期膠囊：有底色，壓在地平線上時另外加實 */
-/** 離地平線這麼近就先加實，捲很快、換色慢一格時字也讀得到 */
-const NEAR = 28;
-const GLASS = "[data-msg-id], .chat-sys-msg, .chat-thought-card, .chat-status-bare, .chat-offline-turn, .chat-system-instruction-card, .chat-stream-bubble";
+/** 壓在地平線附近的也先加實，捲很快、換色慢一格時字也讀得到 */
+const NEAR = 10;
+/** 一格捲超過這麼多就算快捲：先隔幾格才換一次色，停下來馬上補齊 */
+const FAST_PX = 22;
+const FAST_EVERY = 5;
 
-/** 訊息在天空還是雲海，標在 data-clouds 上給 CSS 換色（中心過地平線才算）；壓在地平線附近的泡泡再標 data-horizon。
- *  用 IntersectionObserver：只有跨過去那一刻才會動，捲動時不量也不算。 */
+/** 一塊訊息相對地平線的位置：時間在最下面、名字在最上面，泡泡看中心。全在天空是空字串 */
+export function cloudMarks(top: number, bottom: number, horizon: number): string {
+  const marks: string[] = [];
+  if (bottom - 12 > horizon) marks.push("note");
+  if ((top + bottom) / 2 > horizon) marks.push("glass");
+  if (top + 8 > horizon) marks.push("name");
+  if (top < horizon + NEAR && bottom > horizon - NEAR) marks.push("cross");
+  return marks.join(" ");
+}
+
+/** 訊息在天空還是雲海，標在每一塊的 data-at 上，CSS 靠繼承的變數換色。
+ *  捲動時從上次的位置往旁邊找，只看畫面附近二、三十塊；記號沒變就不寫，載入再多則也一樣快。 */
 export function trackRoomClouds(room: HTMLElement): () => void {
   const body = room.querySelector<HTMLElement>(":scope > .page-body");
   const wallpaper = room.querySelector<HTMLElement>(":scope > .chat-wallpaper");
-  if (!body || !wallpaper || typeof IntersectionObserver === "undefined") return () => {};
-  const all = `${NOTES}, ${GLASS}`;
-  let side: IntersectionObserver | null = null;
-  let near: IntersectionObserver | null = null;
-  let horizon = 0;
-  let key = "";
+  if (!body || !wallpaper) return () => {};
+  let units: Element[] = [];
+  let stale = true;
+  let at = 0;
+  let last = body.scrollTop;
+  let skipped = 0;
+  let settle = 0;
 
-  /** 剛出現的先量一次標好，不會先用錯的顏色畫一格；之後都交給 observer */
-  const watch = (root: Element) => {
-    if (!side || !near) return;
-    const nodes = [...(root.matches(all) ? [root] : []), ...root.querySelectorAll(all)];
-    const top = body.getBoundingClientRect().top + horizon;
-    const boxes = nodes.map((node) => node.getBoundingClientRect());
-    nodes.forEach((node, index) => {
-      const box = boxes[index];
-      if (box.height) {
-        node.toggleAttribute("data-clouds", box.top + box.height / 2 > top);
-        if (node.matches(GLASS)) node.toggleAttribute("data-horizon", box.top < top + NEAR && box.bottom > top - NEAR);
-      }
-      side?.observe(node);
-      if (node.matches(GLASS)) near?.observe(node);
-    });
+  /** 訊息列裡一塊一塊的東西：日期、訊息、內心獨白、提示小字 */
+  const collect = () => {
+    stale = false;
+    units = [];
+    for (const row of body.children) {
+      if (row.matches(".chat-sys-msg")) units.push(row);
+      else units.push(...row.children);
+    }
+    at = Math.min(at, Math.max(0, units.length - 1));
   };
-  const rebuild = () => {
+  const update = () => {
+    window.clearTimeout(settle);
+    skipped = 0;
+    if (stale) collect();
     const width = wallpaper.clientWidth;
     const height = wallpaper.clientHeight;
-    const view = body.clientHeight;
-    if (!width || !height || !view || key === `${width}/${height}/${view}`) return;
-    key = `${width}/${height}/${view}`;
+    if (!units.length || !width || !height) return;
     // 底圖是 cover、置中
     const drawn = Math.max(height, width / ART_RATIO);
-    horizon = Math.round((height - drawn) / 2 + drawn * HORIZON);
-    side?.disconnect();
-    near?.disconnect();
-    // 上面留得很長：捲過去的一律算天空，跳到別處或往回捲都不會先閃錯色
-    side = new IntersectionObserver((entries) => {
-      for (const entry of entries) entry.target.toggleAttribute("data-clouds", entry.intersectionRatio < 0.5);
-    }, { root: body, rootMargin: `1000000px 0px ${horizon - view}px 0px`, threshold: 0.5 });
-    near = new IntersectionObserver((entries) => {
-      for (const entry of entries) entry.target.toggleAttribute("data-horizon", entry.isIntersecting);
-    }, { root: body, rootMargin: `${NEAR - horizon}px 0px ${horizon + NEAR - view}px 0px` });
-    watch(body);
+    const frame = body.getBoundingClientRect();
+    const horizon = frame.top + (height - drawn) / 2 + drawn * HORIZON;
+    const boxes = new Map<number, DOMRect>();
+    const box = (index: number) => {
+      let rect = boxes.get(index);
+      if (!rect) boxes.set(index, (rect = units[index].getBoundingClientRect()));
+      return rect;
+    };
+    // 跳得遠用二分，平常往旁邊走一兩塊就到
+    let low = 0;
+    let high = units.length - 1;
+    for (let step = 0; step < 6 && low < high; step++) {
+      if (box(at).bottom < horizon) at = Math.min(high, (low = Math.min(high, at + 1)));
+      else if (at > 0 && box(at - 1).bottom >= horizon) at = high = at - 1;
+      else low = high = at;
+    }
+    while (low < high) {
+      const middle = (low + high) >> 1;
+      if (box(middle).bottom < horizon) low = middle + 1;
+      else high = middle;
+    }
+    at = low;
+    const writes: [Element, string][] = [];
+    const look = (index: number) => {
+      const rect = box(index);
+      // 藏起來的訊息量不到位置，跳過
+      if (rect.height) {
+        const marks = cloudMarks(rect.top, rect.bottom, horizon);
+        if ((units[index].getAttribute("data-at") ?? "") !== marks) writes.push([units[index], marks]);
+      }
+      return rect;
+    };
+    for (let i = at; i < units.length; i++) if (look(i).top > frame.bottom + 500) break;
+    for (let i = at - 1; i >= 0; i--) {
+      const rect = look(i);
+      if (rect.height && rect.bottom < frame.top - 500) break;
+    }
+    for (const [unit, marks] of writes) {
+      if (marks) unit.setAttribute("data-at", marks);
+      else unit.removeAttribute("data-at");
+    }
   };
 
-  const resize = new ResizeObserver(rebuild);
+  const onScroll = () => {
+    const moved = Math.abs(body.scrollTop - last);
+    last = body.scrollTop;
+    if (moved > FAST_PX && moved < body.clientHeight && ++skipped < FAST_EVERY) {
+      window.clearTimeout(settle);
+      settle = window.setTimeout(update, 60);
+    } else update();
+  };
+  const resize = new ResizeObserver(update);
   resize.observe(body);
   resize.observe(wallpaper);
+  // 只管整塊的增減；串流時泡泡裡的文字一直變，不用理
   const added = new MutationObserver((records) => {
-    for (const record of records) for (const node of record.addedNodes) if (node instanceof Element) watch(node);
+    if (!records.some(({ target }) => target === body || target.parentNode === body)) return;
+    stale = true;
+    update();
   });
   added.observe(body, { childList: true, subtree: true });
-  rebuild();
+  body.addEventListener("scroll", onScroll, { passive: true });
+  // 圖片載入會把後面推開
+  body.addEventListener("load", update, true);
+  update();
   return () => {
+    window.clearTimeout(settle);
     resize.disconnect();
     added.disconnect();
-    side?.disconnect();
-    near?.disconnect();
+    body.removeEventListener("scroll", onScroll);
+    body.removeEventListener("load", update, true);
   };
 }
 
