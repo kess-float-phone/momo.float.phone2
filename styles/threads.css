@@ -1,16 +1,69 @@
-/* 脆的帳號和對話串沿用共用色票。角色回覆只在裝置上顯示。 */
 .threads-app {
-  --threads-ink: color-mix(in srgb, var(--c-icon-teal) 54%, var(--c-text-title));
-  --threads-soft: color-mix(in srgb, var(--c-icon-teal) 13%, var(--c-panel));
-  --threads-line: color-mix(in srgb, var(--c-icon-teal) 35%, transparent);
-  --threads-alert: color-mix(in srgb, var(--c-danger) 55%, var(--c-text-title));
+  --page: #ffffff;
+  --surface: #ffffff;
+  --ink: #0c0c0c;
+  --muted: #505050;
+  --accent: #111111;
+  --on: #ffffff;
+  --wash: #f2f2f2;
+  --line: #cfcfcf;
+  --c-text-title: var(--ink);
+  --c-text: var(--muted);
+  --c-page-body-bg: var(--page);
+  --c-header-bg: var(--page);
+  --c-icon: var(--muted);
+  --c-icon-active: var(--accent);
+  --c-on-active: var(--on);
+  --c-input: var(--wash);
+  --c-input-border: var(--line);
+  --c-panel: var(--surface);
+  --c-card-border: var(--line);
+  --ui-hairline: var(--line);
+  --paper: var(--surface);
+  --paper-soft: var(--wash);
+  --paper-edge: var(--line);
+  --ui-shadow-card: none;
+  --paper-shadow: none;
+  --small: max(11px, calc(12px * var(--app-text-scale, 1)));
+  color: var(--ink);
+  background: var(--page);
+  font-family: var(--float-body);
   font-variant-numeric: tabular-nums;
 }
-.threads-app > .page-body {
-  background: linear-gradient(160deg,
-    color-mix(in srgb, var(--c-icon-teal) 13%, var(--c-page-body-bg)),
-    var(--c-page-body-bg) 52%,
-    color-mix(in srgb, var(--ui-iris) 7%, var(--c-page-body-bg)));
+html[data-float-dark] .threads-app {
+  --page: #0b0b0b;
+  --surface: #171717;
+  --ink: #ffffff;
+  --muted: #bbbbbb;
+  --accent: #f6f6f6;
+  --on: #111111;
+  --wash: #262626;
+  --line: #454545;
+  color-scheme: dark;
+}
+.threads-app {
+  --ui-light: var(--surface);
+  --ui-depth: var(--ink);
+  --ui-surface: var(--surface);
+  --ui-press: var(--wash);
+  --c-icon-rose: var(--accent);
+  --c-icon-blue: var(--accent);
+  --c-icon-teal: var(--accent);
+  --c-icon-green: var(--accent);
+  --c-danger: #b52521;
+}
+html[data-float-dark] .threads-app { --c-danger: #ff9488; }
+.threads-app :is(.page-body, .page-header) { background: var(--page); }
+.threads-app :is(button:enabled, a, [role="button"]):active { opacity: .65; transition-duration: 0s; }
+.threads-app :is(.ts-10, .ts-11, .ts-12) { font-size: var(--small); }
+.threads-app :is(.modal-card, .modal-content) { color: var(--ink); background: var(--surface); }
+.threads-app :is(input,textarea)::placeholder { color: var(--muted); opacity: 1; }
+.threads-app :is(em,i) { font-style: normal; }
+.threads-app {
+  --threads-ink: var(--ink);
+  --threads-soft: var(--wash);
+  --threads-line: var(--line);
+  --threads-alert: var(--ink);
 }
 .threads-body {
   padding: 12px 16px 32px;
@@ -106,7 +159,7 @@
   gap: 5px;
   flex-wrap: wrap;
   color: var(--threads-ink);
-  font-size: calc(12px * var(--app-text-scale, 1));
+  font-size: max(11px, calc(12px * var(--app-text-scale, 1)));
 }
 .threads-status { margin-top: 4px; }
 .threads-status span { padding-inline-start: 8px; border-inline-start: 1px solid var(--threads-line); color: var(--c-text); }
@@ -138,7 +191,7 @@
   justify-content: space-between;
   gap: 6px;
   color: var(--c-text);
-  font-size: calc(12px * var(--app-text-scale, 1));
+  font-size: max(11px, calc(12px * var(--app-text-scale, 1)));
 }
 .threads-byline {
   display: grid;
@@ -150,7 +203,7 @@
 .threads-byline strong { color: var(--c-text-title); font-size: calc(14px * var(--app-text-scale, 1)); }
 .threads-app .threads-link {
   margin-block: -4px;
-  font-size: calc(12px * var(--app-text-scale, 1));
+  font-size: max(11px, calc(12px * var(--app-text-scale, 1)));
   color: var(--threads-ink);
   text-decoration: none;
 }
@@ -249,12 +302,46 @@
   font-size: calc(14px * var(--app-text-scale, 1));
   text-align: left;
 }
-.threads-note { margin: 0; font-size: calc(12px * var(--app-text-scale, 1)); text-align: center; color: var(--c-text); }
+.threads-note { margin: 0; font-size: max(11px, calc(12px * var(--app-text-scale, 1))); text-align: center; color: var(--c-text); }
 .threads-stale { margin-bottom: 12px; text-align: left; }
 .threads-app .threads-error { margin: 0; font-size: calc(13px * var(--app-text-scale, 1)); line-height: 1.5; color: var(--threads-alert); }
 .threads-empty { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 48px 16px; text-align: center; color: var(--c-text); }
 .threads-empty p { margin: 0; font-size: calc(14px * var(--app-text-scale, 1)); line-height: 1.6; }
 @keyframes threads-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: no-preference) {
-  .phone-shell:not([data-ui-motion="off"]) .threads-spin { animation: threads-spin 1s linear infinite; }
+  .phone-shell:not([data-ui-motion="off"]) .threads-spin { animation: threads-spin .7s ease-out; }
+}
+
+/* 一條對話，回覆沿連線依序出現。 */
+.threads-body .threads-card { border-radius: 0; border: none; background: transparent; box-shadow: none; padding-inline: 0; }
+.threads-account { border-bottom: 2px solid var(--ink); }
+.threads-body .threads-mark { border-radius: 50%; background: var(--ink); color: var(--page); width: 48px; height: 48px; }
+.threads-body .threads-username { font-size: calc(22px * var(--app-text-scale,1)); font-weight: 650; }
+.threads-body .threads-setup { padding: 36px 4px; gap: 20px; }
+.threads-setup .threads-setup-heading { flex-direction: column; align-items: start; gap: 18px; }
+.threads-setup .threads-setup-title { font-size: calc(26px * var(--app-text-scale,1)); }
+.threads-body .threads-privacy, .threads-body .threads-empty { background: none; border-radius: 0; border: none; border-left: 2px solid var(--ink); padding: 4px 16px; color: var(--muted); }
+.threads-list { gap: 0; }
+.threads-post { padding-block: 19px; border-bottom: 1px solid var(--line) !important; }
+.threads-body .threads-text { font-size: calc(17px * var(--app-text-scale,1)); line-height: 1.55; }
+.threads-body .threads-ask-btn { background: none; color: var(--ink); border: 1px solid var(--line); }
+.threads-body .threads-reply-name { font-weight: 550; }
+.threads-body .threads-reply-text { color: var(--ink); }
+.threads-reply::before, .threads-reply::after { transform-origin: top left; }
+.threads-body .threads-del { color: var(--muted); }
+.threads-body .threads-confirm { background: var(--wash); color: var(--ink); }
+.threads-body .threads-confirm button:last-child, .threads-body .threads-text-btn[data-confirm="true"] { color: var(--c-danger); }
+.threads-app .threads-error { color: var(--ink); border-left: 2px solid; padding: 4px 10px; }
+@keyframes threads-draw { from { transform: scaleY(0); opacity: .4; } to { transform: none; opacity: 1; } }
+@keyframes threads-write { from { transform: translate(-8px,-4px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: no-preference) {
+  .phone-shell:not([data-ui-motion="off"]) .threads-app .threads-reply::before { animation: threads-draw .24s ease-out both; }
+  .phone-shell:not([data-ui-motion="off"]) .threads-app .threads-reply:not(:last-child)::after { animation: threads-draw .34s ease-out both; }
+  .phone-shell:not([data-ui-motion="off"]) .threads-app .threads-reply .threads-reply-main { animation: threads-write .32s .1s ease-out both; }
+  .phone-shell:not([data-ui-motion="off"]) .threads-app .threads-reply:nth-child(n+2) .threads-reply-main { animation-delay: .23s; }
+}
+
+.phone-shell[data-ui-motion="off"] .threads-app * { animation: none; transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  .threads-app * { animation: none; transition: none; }
 }

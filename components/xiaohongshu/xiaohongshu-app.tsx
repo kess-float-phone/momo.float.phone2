@@ -463,15 +463,15 @@ function PhotoSketch() {
   return (
     <svg className="xhs-photo-sketch" viewBox="0 0 112 84" fill="none" aria-hidden="true">
       <g transform="rotate(-12 52 42)">
-        <rect x="12" y="12" width="72" height="58" rx="8" fill="var(--ui-iris)" opacity=".36" />
+        <rect x="12" y="12" width="72" height="58" rx="8" fill="var(--muted)" opacity=".36" />
         <path d="M18 50 37 30l14 14 8-7 17 16" stroke="var(--c-panel)" strokeWidth="3" />
       </g>
       <g transform="rotate(8 64 44)">
         <rect x="28" y="16" width="72" height="58" rx="8" fill="var(--c-panel)" stroke="var(--ui-hairline)" />
-        <rect x="34" y="22" width="60" height="40" rx="4" fill="var(--ui-sky)" opacity=".22" />
-        <circle cx="77" cy="34" r="7" fill="var(--ui-apricot)" />
-        <path d="M34 48Q49 35 65 46T94 42V58Q94 62 90 62H38Q34 62 34 58Z" fill="var(--ui-iris)" opacity=".65" />
-        <path d="M34 54Q52 59 68 50T94 52V58Q94 62 90 62H38Q34 62 34 58Z" fill="var(--ui-sky)" />
+        <rect x="34" y="22" width="60" height="40" rx="4" fill="var(--ink)" opacity=".22" />
+        <circle cx="77" cy="34" r="7" fill="var(--line)" />
+        <path d="M34 48Q49 35 65 46T94 42V58Q94 62 90 62H38Q34 62 34 58Z" fill="var(--muted)" opacity=".65" />
+        <path d="M34 54Q52 59 68 50T94 52V58Q94 62 90 62H38Q34 62 34 58Z" fill="var(--ink)" />
       </g>
     </svg>
   );
@@ -506,7 +506,7 @@ function NoteImage({
                 tone="light"
                 collapseBilingualTranslation={collapseBilingualTranslation}
               />
-            ) : note.coverIcon}
+            ) : <Play size={24} aria-hidden="true" />}
           </span>
         )}
       </div>
@@ -547,7 +547,11 @@ function NoteImage({
   }
   return (
     <div className={`cp-xhs-cover cp-xhs-cover--${note.tone}`} style={getIconImageFrameStyle(note)}>
-      <span className="cp-xhs-cover-icon">{note.coverIcon}</span>
+      <span className="xhs-type-cover">
+        <ImagePlus size={19} strokeWidth={1.45} aria-hidden="true" />
+        {note.title || note.body}
+        {note.coverIcon && note.coverIcon !== "✦" && <small>{note.coverIcon}</small>}
+      </span>
     </div>
   );
 }

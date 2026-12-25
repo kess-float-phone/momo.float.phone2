@@ -522,8 +522,8 @@ export function CheckPhoneDouyinPage({
             justifyContent: "center",
             padding: "34px 30px",
             background:
-              "radial-gradient(circle at 18% 14%, rgba(255,255,255,0.22), transparent 30%), linear-gradient(145deg, #3a3c43 0%, #14151a 100%)",
-            color: "rgba(255,255,255,0.78)",
+              "var(--wash)",
+            color: "var(--muted)",
           }}
         >
           <div
@@ -532,7 +532,7 @@ export function CheckPhoneDouyinPage({
               position: "absolute",
               inset: 0,
               background:
-                "linear-gradient(180deg, rgba(0,0,0,0.12) 0%, rgba(0,0,0,0.34) 100%), rgba(0,0,0,0.22)",
+                "var(--wash)",
             }}
           />
           {getDouyinVideoText(video) ? (
@@ -542,7 +542,7 @@ export function CheckPhoneDouyinPage({
                 zIndex: 1,
                 maxWidth: "78%",
                 fontSize: "calc(15px*var(--app-text-scale,1))",
-                fontStyle: "italic",
+                fontStyle: "normal",
                 fontWeight: 450,
                 lineHeight: 1.55,
                 letterSpacing: "0.03em",
@@ -574,13 +574,13 @@ export function CheckPhoneDouyinPage({
                 width: "48px",
                 height: "48px",
                 borderRadius: "50%",
-                background: "#d9dce2",
+                background: "var(--wash)",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
                 fontSize: "calc(24px*var(--app-text-scale,1))",
-                color: "#171923",
-                border: "2px solid #fff",
+                color: "var(--ink)",
+                border: "2px solid var(--line)",
               }}
             >
               {videoAuthor.slice(0, 1)}
@@ -595,11 +595,11 @@ export function CheckPhoneDouyinPage({
                   width: "20px",
                   height: "20px",
                   borderRadius: "50%",
-                  background: "#ff2c55",
+                  background: "var(--wash)",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
-                  color: "#fff",
+                  color: "var(--ink)",
                 }}
               >
                 <Plus size={14} strokeWidth={3} />
@@ -630,14 +630,14 @@ export function CheckPhoneDouyinPage({
               gap: "4px",
               border: "none",
               background: "transparent",
-              color: "#fff",
+              color: "var(--ink)",
               padding: 0,
             }}
           >
             <PhosphorChatTeardrop
               size={30}
               weight="fill"
-              color="#fff"
+              color="currentColor"
               style={{ transform: "scaleX(-1)" }}
             />
             <span style={{ fontSize: "calc(13px*var(--app-text-scale,1))", fontWeight: 500 }}>
@@ -659,7 +659,7 @@ export function CheckPhoneDouyinPage({
           </div>
 
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "4px" }}>
-            <PhosphorShareFat size={30} weight="fill" color="#fff" />
+            <PhosphorShareFat size={30} weight="fill" color="currentColor" />
             <span style={{ fontSize: "calc(13px*var(--app-text-scale,1))", fontWeight: 500 }}>分享</span>
           </div>
         </div>
@@ -735,7 +735,7 @@ export function CheckPhoneDouyinPage({
                     style={{
                       border: "none",
                       background: "transparent",
-                      color: "rgba(255,255,255,0.82)",
+                      color: "var(--ink)",
                       padding: 0,
                       fontSize: "inherit",
                       lineHeight: "inherit",
@@ -771,11 +771,11 @@ export function CheckPhoneDouyinPage({
             left: 0,
             right: 0,
             height: "2px",
-            background: "rgba(255,255,255,0.3)",
+            background: "var(--surface)",
             zIndex: 70,
           }}
         >
-          <div style={{ width: "30%", height: "100%", background: "#fff" }} />
+          <div style={{ width: "30%", height: "100%", background: "var(--surface)" }} />
         </div>
       </div>
     );
@@ -787,8 +787,8 @@ export function CheckPhoneDouyinPage({
     <div
       className="cp-douyin-module"
       style={{
-        background: "#f8f9fa",
-        fontFamily: "sans-serif",
+        background: "var(--page)",
+        fontFamily: "var(--float-body)",
         display: "flex",
         flexDirection: "column",
         height: "100%",
@@ -861,8 +861,8 @@ export function CheckPhoneDouyinPage({
                 height: "38px",
                 border: "none",
                 borderRadius: "50%",
-                background: "rgba(0,0,0,0.28)",
-                color: "#fff",
+                background: "rgb(5 12 17 / 58%)",
+                color: "var(--ink)",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
@@ -889,8 +889,8 @@ export function CheckPhoneDouyinPage({
                   height: "38px",
                   border: "none",
                   borderRadius: "50%",
-                  background: "rgba(0,0,0,0.28)",
-                  color: "#fff",
+                  background: "rgb(5 12 17 / 58%)",
+                  color: "var(--ink)",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
@@ -908,8 +908,8 @@ export function CheckPhoneDouyinPage({
                   height: "38px",
                   border: "none",
                   borderRadius: "50%",
-                  background: "rgba(0,0,0,0.28)",
-                  color: "#fff",
+                  background: "rgb(5 12 17 / 58%)",
+                  color: "var(--ink)",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
@@ -927,7 +927,7 @@ export function CheckPhoneDouyinPage({
               minHeight: 0,
               overflowY: "auto",
               paddingBottom: "96px",
-              background: "#fff",
+              background: "var(--surface)",
               display: "flex",
               flexDirection: "column",
             }}
@@ -937,7 +937,7 @@ export function CheckPhoneDouyinPage({
                 position: "relative",
                 padding: "calc(var(--cp-appbar-safe-top) + 118px) 16px 76px",
                 background:
-                  "radial-gradient(circle at 6% 3%, rgba(210, 202, 232, 0.92) 0 18%, rgba(210, 202, 232, 0) 42%), radial-gradient(circle at 90% 4%, rgba(202, 240, 237, 0.95) 0 20%, rgba(202, 240, 237, 0) 44%), radial-gradient(ellipse at 52% 46%, rgba(82, 160, 224, 0.82) 0 34%, rgba(82, 160, 224, 0) 66%), linear-gradient(155deg, #a8bddb 0%, #86bce7 28%, #438fce 58%, #2f78bf 100%)",
+                  "var(--wash)",
                 overflow: "hidden",
               }}
             >
@@ -948,13 +948,13 @@ export function CheckPhoneDouyinPage({
                     width: "88px",
                     height: "88px",
                     borderRadius: "50%",
-                    background: "#ccc",
+                    background: "var(--wash)",
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
                     fontSize: "calc(36px*var(--app-text-scale,1))",
-                    color: "#fff",
-                    border: "2px solid #fff",
+                    color: "var(--ink)",
+                    border: "2px solid var(--line)",
                   }}
                 >
                   {payload.profile.name.slice(0, 1)}
@@ -964,15 +964,15 @@ export function CheckPhoneDouyinPage({
                     position: "absolute",
                     bottom: "4px",
                     right: "0",
-                    background: "#67dc4c",
+                    background: "var(--wash)",
                     width: "24px",
                     height: "24px",
                     borderRadius: "50%",
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
-                    border: "2px solid #fff",
-                    color: "#fff",
+                    border: "2px solid var(--line)",
+                    color: "var(--ink)",
                   }}
                 >
                   <Plus size={16} />
@@ -983,7 +983,7 @@ export function CheckPhoneDouyinPage({
                   style={{
                     fontSize: "calc(19px*var(--app-text-scale,1))",
                     fontWeight: "bold",
-                    color: "#fff",
+                    color: "var(--ink)",
                     margin: "0 0 4px 0",
                     textShadow: "0 1px 2px rgba(0,0,0,0.2)",
                   }}
@@ -992,8 +992,8 @@ export function CheckPhoneDouyinPage({
                 </h1>
                 <div
                   style={{
-                    fontSize: "calc(12px*var(--app-text-scale,1))",
-                    color: "rgba(255,255,255,0.9)",
+                    fontSize: "max(11px, calc(12px*var(--app-text-scale,1)))",
+                    color: "var(--ink)",
                     display: "flex",
                     alignItems: "center",
                     gap: "4px",
@@ -1009,7 +1009,7 @@ export function CheckPhoneDouyinPage({
 
           <div
             style={{
-              background: "#fff",
+              background: "var(--surface)",
               padding: "0 16px 16px",
               marginTop: "-16px",
               borderRadius: "16px 16px 0 0",
@@ -1042,18 +1042,18 @@ export function CheckPhoneDouyinPage({
                       alignItems: "center",
                     }}
                   >
-                    <strong style={{ fontSize: "calc(18px*var(--app-text-scale,1))", color: "#111" }}>
+                    <strong style={{ fontSize: "calc(18px*var(--app-text-scale,1))", color: "var(--ink)" }}>
                       {formatCount(value)}
                     </strong>
-                    <span style={{ fontSize: "calc(12px*var(--app-text-scale,1))", color: "#666" }}>{label}</span>
+                    <span style={{ fontSize: "max(11px, calc(12px*var(--app-text-scale,1)))", color: "var(--ink)" }}>{label}</span>
                   </div>
                   ) : null,
                 )}
               </div>
               <button aria-hidden="true" tabIndex={-1} data-cp-deco=""
                 style={{
-                  background: "#f5f5f5",
-                  color: "#333",
+                  background: "var(--page)",
+                  color: "var(--ink)",
                   border: "none",
                   borderRadius: "4px",
                   padding: "8px 16px",
@@ -1068,7 +1068,7 @@ export function CheckPhoneDouyinPage({
             <div
               style={{
                 fontSize: "calc(14px*var(--app-text-scale,1))",
-                color: "#333",
+                color: "var(--ink)",
                 lineHeight: 1.5,
                 marginBottom: "12px",
                 whiteSpace: "pre-wrap",
@@ -1097,7 +1097,7 @@ export function CheckPhoneDouyinPage({
                     flexDirection: "column",
                     alignItems: "center",
                     gap: "7px",
-                    color: "#151515",
+                    color: "var(--ink)",
                   }}
                 >
                   <Icon size={23} strokeWidth={1.55} />
@@ -1107,7 +1107,7 @@ export function CheckPhoneDouyinPage({
                       overflow: "hidden",
                       textOverflow: "ellipsis",
                       whiteSpace: "nowrap",
-                      fontSize: "calc(12px*var(--app-text-scale,1))",
+                      fontSize: "max(11px, calc(12px*var(--app-text-scale,1)))",
                       lineHeight: 1,
                     }}
                   >
@@ -1121,10 +1121,10 @@ export function CheckPhoneDouyinPage({
               style={{
                 display: "flex",
                 justifyContent: "space-around",
-                borderBottom: "1px solid #f0f0f0",
+                borderBottom: "1px solid var(--line)",
                 position: "sticky",
                 top: "calc(var(--cp-appbar-safe-top) + 40px)",
-                background: "#fff",
+                background: "var(--surface)",
                 zIndex: 30,
                 paddingTop: "8px",
                 overflow: "hidden",
@@ -1143,7 +1143,7 @@ export function CheckPhoneDouyinPage({
                       padding: "12px 0 8px",
                       fontSize: "calc(15px*var(--app-text-scale,1))",
                       fontWeight: isActive ? 600 : 400,
-                      color: isActive ? "#111" : "#666",
+                      color: isActive ? "var(--accent)" : "var(--muted)",
                       flex: 1,
                     }}
                   >
@@ -1170,7 +1170,7 @@ export function CheckPhoneDouyinPage({
                   style={{
                     width: "100%",
                     height: "2px",
-                    background: "#111",
+                    background: "var(--wash)",
                   }}
                 />
               </div>
@@ -1197,7 +1197,7 @@ export function CheckPhoneDouyinPage({
                   style={{
                     position: "relative",
                     background:
-                      "radial-gradient(circle at 18% 12%, rgba(255,255,255,0.38), transparent 34%), linear-gradient(145deg, #e5eaf1 0%, #c4ccd7 100%)",
+                      "var(--wash)",
                     aspectRatio: "3/4",
                     border: "none",
                     padding: "13px 11px",
@@ -1205,7 +1205,7 @@ export function CheckPhoneDouyinPage({
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
-                    color: "rgba(38,42,48,0.7)",
+                    color: "var(--muted)",
                   }}
                 >
                   {video.coverIcon ? (
@@ -1219,14 +1219,18 @@ export function CheckPhoneDouyinPage({
                     >
                       {video.coverIcon}
                     </span>
-                  ) : null}
+                  ) : (
+                    <span style={{ position: "relative", zIndex: 1, fontSize: "var(--small)", lineHeight: 1.5 }}>
+                      {video.title}
+                    </span>
+                  )}
                   <span
                     aria-hidden="true"
                     style={{
                       position: "absolute",
                       inset: 0,
                       background:
-                        "linear-gradient(180deg, rgba(0,0,0,0.1) 0%, rgba(0,0,0,0.38) 100%)",
+                        "var(--wash)",
                     }}
                   />
                   {hasCount(video.playCount) ? (
@@ -1238,8 +1242,8 @@ export function CheckPhoneDouyinPage({
                         display: "flex",
                         alignItems: "center",
                         gap: "4px",
-                        color: "#fff",
-                        fontSize: "calc(12px*var(--app-text-scale,1))",
+                        color: "var(--ink)",
+                        fontSize: "max(11px, calc(12px*var(--app-text-scale,1)))",
                         textShadow: "0 1px 2px rgba(0,0,0,0.5)",
                       }}
                     >
@@ -1254,7 +1258,7 @@ export function CheckPhoneDouyinPage({
                 style={{
                   padding: "48px 0",
                   textAlign: "center",
-                  color: "#999",
+                  color: "var(--muted)",
                   fontSize: "calc(14px*var(--app-text-scale,1))",
                 }}
               >
@@ -1278,11 +1282,11 @@ export function CheckPhoneDouyinPage({
             position: "absolute",
             inset: 0,
             zIndex: 50,
-            background: "#000",
+            background: "var(--wash)",
             display: "flex",
             flexDirection: "column",
             overflow: "hidden",
-            color: "#fff",
+            color: "var(--ink)",
           }}
         >
           <header
@@ -1305,7 +1309,7 @@ export function CheckPhoneDouyinPage({
               style={{
                 background: "transparent",
                 border: "none",
-                color: "#fff",
+                color: "var(--ink)",
                 padding: "8px",
               }}
             >
@@ -1316,7 +1320,7 @@ export function CheckPhoneDouyinPage({
               style={{
                 background: "transparent",
                 border: "none",
-                color: "#fff",
+                color: "var(--ink)",
                 padding: "8px",
               }}
             >

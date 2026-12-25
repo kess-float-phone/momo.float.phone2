@@ -359,7 +359,7 @@ export function CheckPhoneYoutubePage({ character, onBack }: CheckPhoneYoutubePa
         </button>
         {view === "home" ? (
           <div className="cp-youtube-brand" aria-label="YouTube">
-            <span><Play size={14} fill="currentColor" /></span>
+            <span><Clapperboard size={17} aria-hidden="true" /></span>
             <strong>YouTube</strong>
           </div>
         ) : (

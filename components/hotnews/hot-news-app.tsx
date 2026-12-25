@@ -49,6 +49,7 @@ export function HotNewsApp({ onClose }: { onClose: () => void }) {
 
   return (
     <PageShell
+      className="hotnews-app"
       title="熱點日報"
       onBack={onClose}
       rightAction={
@@ -68,6 +69,7 @@ export function HotNewsApp({ onClose }: { onClose: () => void }) {
           {digest && (
             <div className="hotnews-edition">
               <h1>最新排行</h1>
+              <span className="hotnews-rule" aria-hidden="true" />
               <p className="hotnews-updated">
                 {digest.updatedAt ? `更新於 ${hotNewsTimeAgo(digest.updatedAt)}` : ""}
                 {digest.items.length > 0 ? ` · 最近 24 小時 ${digest.items.length} 則` : ""}
@@ -105,7 +107,7 @@ export function HotNewsApp({ onClose }: { onClose: () => void }) {
           </div>
         ) : null}
 
-        <ul className="hotnews-list motion-stack">
+        <ul className="hotnews-list">
           {(digest?.items ?? []).map((item, index) => (
             <li key={`${item.source}:${item.link}`} className="hotnews-item">
               <a href={item.link} target="_blank" rel="noreferrer" className="hotnews-link" onClick={() => recordHotNewsRead(item)}>

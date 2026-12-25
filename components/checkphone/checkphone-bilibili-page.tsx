@@ -206,31 +206,31 @@ export function CheckPhoneBilibiliPage({ character, onBack }: CheckPhoneBilibili
 
   return (
     <div className="cp-bilibili-module">
-      <header className="cp-bilibili-appbar" style={{ background: "#fff", borderBottom: "1px solid #f0f0f0", padding: "var(--cp-appbar-safe-top) 16px 10px" }}>
-        <button type="button" className="cp-float-back" onClick={activeEntry ? () => setSelectedEntryId(null) : onBack} aria-label="返回" style={{ color: "#333", background: "transparent", boxShadow: "none" }}>
+      <header className="cp-bilibili-appbar" style={{ background: "var(--surface)", borderBottom: "1px solid var(--line)", padding: "var(--cp-appbar-safe-top) 16px 10px" }}>
+        <button type="button" className="cp-float-back" onClick={activeEntry ? () => setSelectedEntryId(null) : onBack} aria-label="返回" style={{ color: "var(--ink)", background: "transparent", boxShadow: "none" }}>
           <ChevronLeft size={26} strokeWidth={2} />
         </button>
         {!activeEntry ? (
           <div style={{ flex: 1, display: "flex", justifyContent: "center", gap: "28px", alignItems: "center" }}>
              <button type="button" onClick={() => setSelectedTab("history")} aria-pressed={selectedTab === "history"} style={{ fontSize: "calc(15px*var(--app-text-scale,1))", fontWeight: selectedTab === "history" ? 500 : 400, color: selectedTab === "history" ? "#fb7299" : "#666", position: "relative", border: "none", background: "transparent", padding: 0 }}>
                 歷史記錄
-                {selectedTab === "history" && <div style={{ position: "absolute", bottom: "-6px", left: "50%", transform: "translateX(-50%)", width: "16px", height: "3px", background: "#fb7299", borderRadius: "2px" }} />}
+                {selectedTab === "history" && <div style={{ position: "absolute", bottom: "-6px", left: "50%", transform: "translateX(-50%)", width: "16px", height: "3px", background: "var(--wash)", borderRadius: "2px" }} />}
              </button>
              <button type="button" onClick={() => setSelectedTab("favorites")} aria-pressed={selectedTab === "favorites"} style={{ fontSize: "calc(15px*var(--app-text-scale,1))", fontWeight: selectedTab === "favorites" ? 500 : 400, color: selectedTab === "favorites" ? "#fb7299" : "#666", position: "relative", border: "none", background: "transparent", padding: 0 }}>
                 收藏
-                {selectedTab === "favorites" && <div style={{ position: "absolute", bottom: "-6px", left: "50%", transform: "translateX(-50%)", width: "16px", height: "3px", background: "#fb7299", borderRadius: "2px" }} />}
+                {selectedTab === "favorites" && <div style={{ position: "absolute", bottom: "-6px", left: "50%", transform: "translateX(-50%)", width: "16px", height: "3px", background: "var(--wash)", borderRadius: "2px" }} />}
              </button>
           </div>
         ) : (
           <div className="cp-bilibili-header-stack" style={{ position: "static", transform: "none", flex: 1, alignItems: "center" }}>
-            <div className="cp-bilibili-header-title" style={{ fontSize: "calc(16px*var(--app-text-scale,1))", color: "#333", fontWeight: 500 }}>{activeEntry.section === "history" ? "歷史記錄" : "收藏"}</div>
+            <div className="cp-bilibili-header-title" style={{ fontSize: "calc(16px*var(--app-text-scale,1))", color: "var(--ink)", fontWeight: 500 }}>{activeEntry.section === "history" ? "歷史記錄" : "收藏"}</div>
           </div>
         )}
         <div className="cp-appbar-actions" style={{ gap: "12px", position: "static" }}>
-          <button type="button" onClick={handleRefresh} disabled={loading} aria-label="重新整理" style={{ border: "none", background: "transparent", color: "#666", padding: 0, boxShadow: "none" }}>
+          <button type="button" onClick={handleRefresh} disabled={loading} aria-label="重新整理" style={{ border: "none", background: "transparent", color: "var(--ink)", padding: 0, boxShadow: "none" }}>
             <RotateCcw size={20} strokeWidth={2} className={loading ? "cp-spin" : ""} />
           </button>
-          <button type="button" onClick={() => setConfirmClearOpen(true)} disabled={loading || !snapshot} aria-label="清除" style={{ border: "none", background: "transparent", color: "#666", padding: 0, boxShadow: "none", marginLeft: 8 }}>
+          <button type="button" onClick={() => setConfirmClearOpen(true)} disabled={loading || !snapshot} aria-label="清除" style={{ border: "none", background: "transparent", color: "var(--ink)", padding: 0, boxShadow: "none", marginLeft: 8 }}>
             <Eraser size={20} strokeWidth={2} />
           </button>
         </div>
@@ -245,7 +245,7 @@ export function CheckPhoneBilibiliPage({ character, onBack }: CheckPhoneBilibili
         </div>
       )}
 
-      <div className="cp-bilibili-body" style={{ background: "#fff", padding: 0, gap: 0 }}>
+      <div className="cp-bilibili-body" style={{ background: "var(--surface)", padding: 0, gap: 0 }}>
         {!loaded && <div className="cp-bilibili-status">正在同步 B站痕跡...</div>}
 
         {loaded && !payload && !loading && (
@@ -272,7 +272,7 @@ export function CheckPhoneBilibiliPage({ character, onBack }: CheckPhoneBilibili
 
             <div data-cp-list="" className="cp-bilibili-list" style={{ gap: 0, padding: "0 12px" }}>
               {currentEntries.map((entry) => (
-                <button key={entry.id} type="button" className="cp-bilibili-card" onClick={() => setSelectedEntryId(entry.id)} style={{ flexDirection: "row", padding: "12px 0", borderBottom: "1px solid #f0f0f0", borderRadius: 0, boxShadow: "none", background: "transparent", alignItems: "flex-start" }}>
+                <button key={entry.id} type="button" className="cp-bilibili-card" onClick={() => setSelectedEntryId(entry.id)} style={{ flexDirection: "row", padding: "12px 0", borderBottom: "1px solid var(--line)", borderRadius: 0, boxShadow: "none", background: "transparent", alignItems: "flex-start" }}>
                   <div
                     className="cp-bilibili-card-icon"
                     style={{
@@ -280,34 +280,34 @@ export function CheckPhoneBilibiliPage({ character, onBack }: CheckPhoneBilibili
                       height: "80px",
                       borderRadius: "6px",
                       position: "relative",
-                      background: "linear-gradient(145deg, #272b31 0%, #171a20 62%, #101216 100%)",
+                      background: "var(--wash)",
                       flexShrink: 0,
-                      color: "#fff",
+                      color: "var(--ink)",
                       overflow: "hidden",
-                      boxShadow: "inset 0 1px 0 rgba(255,255,255,0.08), inset 0 -14px 24px rgba(0,0,0,0.18)",
+                      boxShadow: "none",
                     }}
                   >
                     {entry.icon}
-                    <div style={{ position: "absolute", bottom: "4px", right: "4px", background: "rgba(0,0,0,0.5)", color: "#fff", fontSize: "calc(10px*var(--app-text-scale,1))", padding: "2px 4px", borderRadius: "4px" }}>
+                    <div style={{ position: "absolute", bottom: "4px", right: "4px", background: "rgb(5 12 17 / 58%)", color: "var(--ink)", fontSize: "max(11px, calc(10px*var(--app-text-scale,1)))", padding: "2px 4px", borderRadius: "4px" }}>
                        {entry.durationLabel || "00:00"}
                     </div>
                   </div>
                   <div className="cp-bilibili-card-main" style={{ justifyContent: "space-between", minHeight: "80px", marginLeft: "12px" }}>
-                    <h4 style={{ margin: 0, fontSize: "calc(14px*var(--app-text-scale,1))", fontWeight: 400, color: "#333", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", lineHeight: "1.4" }}><CheckPhoneBilingualText text={entry.title} tone="bilibili" /></h4>
-                    <div className="cp-bilibili-card-meta" style={{ display: "flex", flexDirection: "column", gap: "4px", color: "#999", fontSize: "calc(12px*var(--app-text-scale,1))", marginTop: "auto" }}>
+                    <h4 style={{ margin: 0, fontSize: "calc(14px*var(--app-text-scale,1))", fontWeight: 400, color: "var(--ink)", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", lineHeight: "1.4" }}><CheckPhoneBilingualText text={entry.title} tone="bilibili" /></h4>
+                    <div className="cp-bilibili-card-meta" style={{ display: "flex", flexDirection: "column", gap: "4px", color: "var(--muted)", fontSize: "max(11px, calc(12px*var(--app-text-scale,1)))", marginTop: "auto" }}>
                       <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-                        <span style={{ border: "1px solid #ccc", padding: "0 4px", borderRadius: "4px", fontSize: "calc(9px*var(--app-text-scale,1))", color: "#999" }}>UP</span>
+                        <span style={{ border: "1px solid var(--line)", padding: "0 4px", borderRadius: "4px", fontSize: "max(11px, calc(9px*var(--app-text-scale,1)))", color: "var(--muted)" }}>UP</span>
                         <span>{entry.upName}</span>
                       </div>
                       <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
                         {selectedTab === "history" ?
-                          <span style={{ fontSize: "calc(10px*var(--app-text-scale,1))", whiteSpace: "nowrap" }}>{formatBilibiliListTime(entry.createdAt)}</span> :
+                          <span style={{ fontSize: "max(11px, calc(10px*var(--app-text-scale,1)))", whiteSpace: "nowrap" }}>{formatBilibiliListTime(entry.createdAt)}</span> :
                           <span>{formatBilibiliPlayCount(entry.playCount)}</span>
                         }
                       </div>
                     </div>
                   </div>
-                  <div style={{ padding: "0 8px", color: "#999" }}>⋮</div>
+                  <div style={{ padding: "0 8px", color: "var(--muted)" }}>⋮</div>
                 </button>
               ))}
             </div>
@@ -315,21 +315,21 @@ export function CheckPhoneBilibiliPage({ character, onBack }: CheckPhoneBilibili
         )}
 
         {payload && activeEntry && (
-          <div className="cp-scroll-guard" style={{ position: "absolute", inset: 0, zIndex: 20, background: "#fff", display: "flex", flexDirection: "column", overflowY: "auto" }}>
-            <div style={{ paddingTop: "var(--cp-appbar-safe-top)", background: "#000" }}>
-              <div style={{ position: "relative", width: "100%", aspectRatio: "16/9", background: "linear-gradient(135deg, #252a31 0%, #0d0f14 100%)", display: "flex", alignItems: "center", justifyContent: "center", padding: "30px 42px", color: "rgba(255,255,255,0.78)", fontSize: "calc(15px*var(--app-text-scale,1))", fontStyle: "italic", lineHeight: 1.65, textAlign: "center" }}>
+          <div className="cp-scroll-guard" style={{ position: "absolute", inset: 0, zIndex: 20, background: "var(--surface)", display: "flex", flexDirection: "column", overflowY: "auto" }}>
+            <div style={{ paddingTop: "var(--cp-appbar-safe-top)", background: "var(--wash)" }}>
+              <div style={{ position: "relative", width: "100%", aspectRatio: "16/9", background: "var(--wash)", display: "flex", alignItems: "center", justifyContent: "center", padding: "30px 42px", color: "var(--muted)", fontSize: "calc(15px*var(--app-text-scale,1))", fontStyle: "normal", lineHeight: 1.65, textAlign: "center" }}>
                 <div style={{ maxWidth: "82%" }}><CheckPhoneBilingualText text={activeEntry.visualDescription} tone="light" /></div>
-                <button type="button" onClick={() => setSelectedEntryId(null)} style={{ position: "absolute", top: "12px", left: "12px", background: "rgba(0,0,0,0.4)", width: "32px", height: "32px", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", color: "#fff", border: "none" }}>
+                <button type="button" onClick={() => setSelectedEntryId(null)} style={{ position: "absolute", top: "12px", left: "12px", background: "rgb(5 12 17 / 58%)", width: "32px", height: "32px", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--ink)", border: "none" }}>
                   <ChevronLeft size={24} />
                 </button>
-                <div style={{ position: "absolute", bottom: "8px", right: "8px", background: "rgba(0,0,0,0.6)", color: "#fff", padding: "2px 6px", fontSize: "calc(11px*var(--app-text-scale,1))", borderRadius: "4px" }}>{activeEntry.durationLabel}</div>
+                <div style={{ position: "absolute", bottom: "8px", right: "8px", background: "rgb(5 12 17 / 58%)", color: "var(--ink)", padding: "2px 6px", fontSize: "max(11px, calc(11px*var(--app-text-scale,1)))", borderRadius: "4px" }}>{activeEntry.durationLabel}</div>
                 {"progressLabel" in activeEntry ? (
-                  <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: "3px", background: "rgba(255,255,255,0.32)" }} aria-hidden="true">
+                  <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: "3px", background: "var(--surface)" }} aria-hidden="true">
                     <div
                       style={{
                         width: `${calculateBilibiliProgress(activeEntry.progressLabel, activeEntry.durationLabel)}%`,
                         height: "100%",
-                        background: "rgba(251, 114, 153, 0.58)",
+                        background: "var(--wash)",
                         borderRadius: "0 999px 999px 0",
                       }}
                     />
@@ -341,54 +341,54 @@ export function CheckPhoneBilibiliPage({ character, onBack }: CheckPhoneBilibili
             <div style={{ padding: "16px" }}>
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "16px" }}>
                 <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                  <div style={{ width: "36px", height: "36px", borderRadius: "50%", background: "#f0f0f0", display: "flex", alignItems: "center", justifyContent: "center", color: "#999", fontSize: "calc(18px*var(--app-text-scale,1))", border: "1px solid #eee" }}>
+                  <div style={{ width: "36px", height: "36px", borderRadius: "50%", background: "var(--page)", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--muted)", fontSize: "calc(18px*var(--app-text-scale,1))", border: "1px solid var(--line)" }}>
                     <User size={20} />
                   </div>
                   <div style={{ display: "flex", flexDirection: "column" }}>
-                    <div style={{ fontSize: "calc(14px*var(--app-text-scale,1))", fontWeight: 500, color: "#fb7299" }}>{activeEntry.upName}</div>
-                    <div style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "#999" }}>10.1萬粉絲  240影片</div>
+                    <div style={{ fontSize: "calc(14px*var(--app-text-scale,1))", fontWeight: 500, color: "var(--accent)" }}>{activeEntry.upName}</div>
+                    <div style={{ fontSize: "max(11px, calc(11px*var(--app-text-scale,1)))", color: "var(--muted)" }}>10.1萬粉絲  240影片</div>
                   </div>
                 </div>
-                <button aria-hidden="true" tabIndex={-1} data-cp-deco="" style={{ background: "#fb7299", color: "#fff", border: "none", borderRadius: "14px", padding: "4px 16px", fontSize: "calc(13px*var(--app-text-scale,1))", fontWeight: 500, display: "flex", alignItems: "center", gap: "4px" }}>
+                <button aria-hidden="true" tabIndex={-1} data-cp-deco="" style={{ background: "var(--wash)", color: "var(--ink)", border: "none", borderRadius: "14px", padding: "4px 16px", fontSize: "calc(13px*var(--app-text-scale,1))", fontWeight: 500, display: "flex", alignItems: "center", gap: "4px" }}>
                   <span>+</span> 關注
                 </button>
               </div>
 
-              <h2 style={{ margin: "0 0 8px 0", fontSize: "calc(17px*var(--app-text-scale,1))", fontWeight: 500, color: "#111", lineHeight: 1.4 }}>
+              <h2 style={{ margin: "0 0 8px 0", fontSize: "calc(17px*var(--app-text-scale,1))", fontWeight: 500, color: "var(--ink)", lineHeight: 1.4 }}>
                 <CheckPhoneBilingualText text={activeEntry.title} tone="bilibili" />
               </h2>
 
-              <div style={{ display: "flex", alignItems: "center", gap: "12px", color: "#999", fontSize: "calc(12px*var(--app-text-scale,1))", marginBottom: "20px" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "12px", color: "var(--muted)", fontSize: "max(11px, calc(12px*var(--app-text-scale,1)))", marginBottom: "20px" }}>
                 <span style={{ display: "flex", alignItems: "center", gap: "4px" }}><PlaySquare size={14} /> {formatBilibiliPlayCount(activeEntry.playCount)}</span>
                 <span>{formatBilibiliTime(activeEntry.createdAt)}</span>
               </div>
 
-              <div style={{ display: "flex", flexDirection: "column", gap: "16px", padding: "16px 0", borderTop: "1px solid #f0f0f0" }}>
+              <div style={{ display: "flex", flexDirection: "column", gap: "16px", padding: "16px 0", borderTop: "1px solid var(--line)" }}>
                 {("stateNote" in activeEntry) && (
                   <div>
-                    <div style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "calc(13px*var(--app-text-scale,1))", color: "#999", marginBottom: "4px" }}>
-                      <span style={{ width: "3px", height: "12px", borderRadius: "999px", background: "rgba(251, 114, 153, 0.58)" }} />
+                    <div style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "calc(13px*var(--app-text-scale,1))", color: "var(--muted)", marginBottom: "4px" }}>
+                      <span style={{ width: "3px", height: "12px", borderRadius: "999px", background: "var(--wash)" }} />
                       當時狀態
                     </div>
-                    <div style={{ fontSize: "calc(14px*var(--app-text-scale,1))", color: "#333", lineHeight: 1.5 }}><CheckPhoneBilingualText text={activeEntry.stateNote} tone="bilibili" /></div>
+                    <div style={{ fontSize: "calc(14px*var(--app-text-scale,1))", color: "var(--ink)", lineHeight: 1.5 }}><CheckPhoneBilingualText text={activeEntry.stateNote} tone="bilibili" /></div>
                   </div>
                 )}
                 {("saveReason" in activeEntry) && (
                   <div>
-                    <div style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "calc(13px*var(--app-text-scale,1))", color: "#999", marginBottom: "4px" }}>
-                      <span style={{ width: "3px", height: "12px", borderRadius: "999px", background: "rgba(251, 114, 153, 0.58)" }} />
+                    <div style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "calc(13px*var(--app-text-scale,1))", color: "var(--muted)", marginBottom: "4px" }}>
+                      <span style={{ width: "3px", height: "12px", borderRadius: "999px", background: "var(--wash)" }} />
                       收藏原因
                     </div>
-                    <div style={{ fontSize: "calc(14px*var(--app-text-scale,1))", color: "#333", lineHeight: 1.5 }}><CheckPhoneBilingualText text={activeEntry.saveReason} tone="bilibili" /></div>
+                    <div style={{ fontSize: "calc(14px*var(--app-text-scale,1))", color: "var(--ink)", lineHeight: 1.5 }}><CheckPhoneBilingualText text={activeEntry.saveReason} tone="bilibili" /></div>
                   </div>
                 )}
                 {activeEntry.feeling && (
                   <div>
-                    <div style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "calc(13px*var(--app-text-scale,1))", color: "#999", marginBottom: "4px" }}>
-                      <span style={{ width: "3px", height: "12px", borderRadius: "999px", background: "rgba(251, 114, 153, 0.58)" }} />
+                    <div style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "calc(13px*var(--app-text-scale,1))", color: "var(--muted)", marginBottom: "4px" }}>
+                      <span style={{ width: "3px", height: "12px", borderRadius: "999px", background: "var(--wash)" }} />
                       內心感受
                     </div>
-                    <div style={{ fontSize: "calc(14px*var(--app-text-scale,1))", color: "#333", lineHeight: 1.5 }}><CheckPhoneBilingualText text={activeEntry.feeling} tone="bilibili" /></div>
+                    <div style={{ fontSize: "calc(14px*var(--app-text-scale,1))", color: "var(--ink)", lineHeight: 1.5 }}><CheckPhoneBilingualText text={activeEntry.feeling} tone="bilibili" /></div>
                   </div>
                 )}
               </div>

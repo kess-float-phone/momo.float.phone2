@@ -107,7 +107,7 @@ export function CheckPhoneNotesPage({
     <div
       className="cp-notes-module"
       style={{
-        background: "#fffced",
+        background: "var(--surface)",
         minHeight: "100%",
         display: "flex",
         flexDirection: "column",
@@ -131,8 +131,8 @@ export function CheckPhoneNotesPage({
             onClick={onBack}
             aria-label="返回"
             style={{
-              background: "#fff",
-              border: "1px solid #e0e0e0",
+              background: "var(--surface)",
+              border: "1px solid var(--line)",
               borderRadius: "50%",
               width: "38px",
               height: "38px",
@@ -140,10 +140,10 @@ export function CheckPhoneNotesPage({
               alignItems: "center",
               justifyContent: "center",
               padding: 0,
-              boxShadow: "0 4px 12px rgba(0,0,0,0.06)",
+              boxShadow: "none",
             }}
           >
-            <ChevronLeft size={20} color="#111" strokeWidth={2} />
+            <ChevronLeft size={20} color="currentColor" strokeWidth={2} />
           </button>
 
           <div style={{ display: "flex", gap: "10px" }}>
@@ -153,8 +153,8 @@ export function CheckPhoneNotesPage({
               disabled={loading}
               aria-label="重新整理"
               style={{
-                background: "#fae389",
-                color: "#111",
+                background: "var(--wash)",
+                color: "var(--ink)",
                 border: "none",
                 width: "38px",
                 height: "38px",
@@ -162,7 +162,7 @@ export function CheckPhoneNotesPage({
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
-                boxShadow: "0 4px 12px rgba(0,0,0,0.1)",
+                boxShadow: "none",
                 padding: 0,
               }}
             >
@@ -178,9 +178,9 @@ export function CheckPhoneNotesPage({
               disabled={loading || !snapshot}
               aria-label="清除這頁內容"
               style={{
-                background: "#fff",
-                color: "#111",
-                border: "1px solid #e0e0e0",
+                background: "var(--surface)",
+                color: "var(--ink)",
+                border: "1px solid var(--line)",
                 width: "38px",
                 height: "38px",
                 borderRadius: "50%",
@@ -188,7 +188,7 @@ export function CheckPhoneNotesPage({
                 alignItems: "center",
                 justifyContent: "center",
                 padding: 0,
-                boxShadow: "0 4px 12px rgba(0,0,0,0.06)",
+                boxShadow: "none",
               }}
             >
               <Trash2 size={17} strokeWidth={2} />
@@ -217,8 +217,8 @@ export function CheckPhoneNotesPage({
             style={{
               fontSize: "calc(36px*var(--app-text-scale,1))",
               fontWeight: 900,
-              fontStyle: "italic",
-              color: "#111",
+              fontStyle: "normal",
+              color: "var(--ink)",
               margin: 0,
               letterSpacing: 0,
               lineHeight: 1,
@@ -229,10 +229,10 @@ export function CheckPhoneNotesPage({
           <div
             style={{
               maxWidth: "100%",
-              fontSize: "calc(12px*var(--app-text-scale,1))",
+              fontSize: "max(11px, calc(12px*var(--app-text-scale,1)))",
               lineHeight: 1.65,
-              color: "#777",
-              fontStyle: "italic",
+              color: "var(--muted)",
+              fontStyle: "normal",
             }}
           >
             PRIVATE FRAGMENTS
@@ -244,9 +244,9 @@ export function CheckPhoneNotesPage({
             style={{
               padding: "48px 24px",
               textAlign: "center",
-              color: "#999",
+              color: "var(--muted)",
               fontSize: "calc(14px*var(--app-text-scale,1))",
-              fontStyle: "italic",
+              fontStyle: "normal",
             }}
           >
             Retrieving fragments...
@@ -270,11 +270,11 @@ export function CheckPhoneNotesPage({
                   key={note.id}
                   style={{
                     marginBottom: "20px",
-                    background: "#fff",
+                    background: "var(--surface)",
                     padding: "20px 18px 30px",
                     borderRadius: "16px",
-                    boxShadow: "0 10px 30px rgba(60, 45, 20, 0.075)",
-                    border: "1px solid #f9f9f9",
+                    boxShadow: "none",
+                    border: "1px solid var(--line)",
                     position: "relative",
                     display: "flex",
                     flexDirection: "column",
@@ -287,10 +287,10 @@ export function CheckPhoneNotesPage({
                       right: "-8px",
                       width: "54px",
                       height: "20px",
-                      background: "#fae389",
+                      background: "var(--wash)",
                       transform: "rotate(10deg)",
                       zIndex: 10,
-                      boxShadow: "0 2px 4px rgba(0,0,0,0.05)",
+                      boxShadow: "none",
                       opacity: 0.55,
                       borderRadius: "2px",
                     }}
@@ -316,8 +316,8 @@ export function CheckPhoneNotesPage({
                           width: "32px",
                           height: "32px",
                           borderRadius: "50%",
-                          background: "#111",
-                          color: "#fff",
+                          background: "var(--wash)",
+                          color: "var(--ink)",
                           display: "flex",
                           alignItems: "center",
                           justifyContent: "center",
@@ -330,14 +330,14 @@ export function CheckPhoneNotesPage({
                       <div style={{ display: "flex", flexDirection: "column" }}>
                         <span
                           style={{
-                            fontSize: "calc(12px*var(--app-text-scale,1))",
+                            fontSize: "max(11px, calc(12px*var(--app-text-scale,1)))",
                             fontWeight: 700,
-                            color: "#111",
+                            color: "var(--ink)",
                           }}
                         >
                           {character.name}
                         </span>
-                        <span style={{ fontSize: "calc(10px*var(--app-text-scale,1))", color: "#999" }}>
+                        <span style={{ fontSize: "max(11px, calc(10px*var(--app-text-scale,1)))", color: "var(--muted)" }}>
                           {note.updatedLabel}
                         </span>
                       </div>
@@ -345,9 +345,9 @@ export function CheckPhoneNotesPage({
                     {note.pinned ? (
                       <div
                         style={{
-                          background: "#ecfdf5",
-                          color: "#10b981",
-                          fontSize: "calc(10px*var(--app-text-scale,1))",
+                          background: "var(--page)",
+                          color: "var(--accent)",
+                          fontSize: "max(11px, calc(10px*var(--app-text-scale,1)))",
                           padding: "3px 7px",
                           borderRadius: "4px",
                           fontWeight: 500,
@@ -358,9 +358,9 @@ export function CheckPhoneNotesPage({
                     ) : note.tagLabel ? (
                       <div
                         style={{
-                          background: "#ecfdf5",
-                          color: "#10b981",
-                          fontSize: "calc(10px*var(--app-text-scale,1))",
+                          background: "var(--page)",
+                          color: "var(--accent)",
+                          fontSize: "max(11px, calc(10px*var(--app-text-scale,1)))",
                           padding: "3px 7px",
                           borderRadius: "4px",
                           fontWeight: 500,
@@ -377,7 +377,7 @@ export function CheckPhoneNotesPage({
                         style={{
                           fontSize: "calc(20px*var(--app-text-scale,1))",
                           fontWeight: 800,
-                          color: "#111",
+                          color: "var(--ink)",
                           margin: 0,
                           lineHeight: 1.3,
                           position: "relative",
@@ -393,7 +393,7 @@ export function CheckPhoneNotesPage({
                               left: 0,
                               right: 0,
                               height: "8px",
-                              background: "rgba(250, 227, 137, 0.8)",
+                              background: "var(--wash)",
                               zIndex: -1,
                             }}
                           />
@@ -405,7 +405,7 @@ export function CheckPhoneNotesPage({
                   <p
                     style={{
                       fontSize: "calc(13px*var(--app-text-scale,1))",
-                      color: "#666",
+                      color: "var(--ink)",
                       lineHeight: 1.95,
                       margin: 0,
                       whiteSpace: "pre-wrap",
@@ -421,12 +421,12 @@ export function CheckPhoneNotesPage({
                         width: "100%",
                         marginTop: "18px",
                         padding: "10px 12px",
-                        background: "#fff1a8",
-                        color: "#6f642f",
-                        fontSize: "calc(11px*var(--app-text-scale,1))",
-                        fontStyle: "italic",
+                        background: "var(--wash)",
+                        color: "var(--accent)",
+                        fontSize: "max(11px, calc(11px*var(--app-text-scale,1)))",
+                        fontStyle: "normal",
                         lineHeight: 1.55,
-                        boxShadow: "0 2px 5px rgba(92, 73, 22, 0.035)",
+                        boxShadow: "none",
                         borderRadius: "2px",
                         whiteSpace: "pre-wrap",
                         wordBreak: "break-word",
