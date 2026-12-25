@@ -235,7 +235,7 @@ test("答應的邀約：在日曆改期或刪掉，卡片跟著變；給角色�
     assert.equal(getLiveFloatInvite("i1")?.cancelled, true);
 });
 
-test("「睡前看書」不是在睡覺；只排了午休的日子，半夜照樣在睡", () => {
+test("「睡前看書」不是在睡覺；午休是休息、午睡才是在睡；只排了這些的日子，半夜照樣在睡", () => {
     for (const title of ["睡覺", "午睡", "補眠", "準備睡覺"]) assert.ok(isSleepTitle(title), title);
     for (const title of ["睡前看書", "哄妹妹睡覺", "睡醒賴床", "失眠睡不著"]) assert.ok(!isSleepTitle(title), title);
     const routine: CharRoutine = { sleepStart: "01:00", sleepEnd: "07:30", busy: [], regularity: "normal" };
@@ -244,7 +244,7 @@ test("「睡前看書」不是在睡覺；只排了午休的日子，半夜照�
     const hints = loadScheduleHints(XIA, new Date(NOW));
     const at = (hm: string) => getRoutineState(routine, new Date(`2026-12-23T${hm}:00+08:00`), "Asia/Taipei", null, hints);
     assert.equal(at("03:00").kind, "sleep");
-    assert.equal(at("13:10").kind, "sleep");
+    assert.deepEqual([at("13:10").kind, at("13:10").rest], ["free", true], "午休醒著，可以回");
     assert.deepEqual([at("05:10").kind, at("05:10").label], ["busy", "緊急出勤"], "半夜排了事就以日程為準");
     // 排了正式的睡覺：習慣只是備案
     put({ id: "bed", startTime: "04:00", endTime: "04:30", title: "睡覺" });

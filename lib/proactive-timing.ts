@@ -6,11 +6,11 @@ import { getPresence } from "./char-presence";
 const STEP_MS = 15 * 60_000;
 const MAX_LOOKAHEAD_MS = 16 * 3_600_000;
 
-/** 這個時刻他是不是在睡覺或繁忙行程中（本體、沒設作息也沒日程的角色一律不算）。 */
+/** 這個時刻他是不是不會主動找人：睡覺、繁忙行程、午休（本體、沒設作息也沒日程的角色一律不算）。 */
 export function characterRestingAt(characterId: string, atMs: number): boolean {
     try {
         const p = getPresence(characterId, new Date(atMs));
-        return !!p && (p.status === "sleep" || p.status === "dnd");
+        return !!p && (p.status === "sleep" || p.status === "dnd" || !!p.replyOnly);
     } catch {
         return false;
     }

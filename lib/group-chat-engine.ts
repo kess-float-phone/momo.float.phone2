@@ -534,7 +534,7 @@ async function buildGroupChatPromptMessages(
         } catch { /* 此刻段失敗不影響回覆 */ }
     }
     // 日曆這個時段沒排、但「此刻」說誰在睡或在忙時，「當前日程：無」會和它打架：改成指過去
-    const seeNow = groupNowBlock.includes("：照作息在睡覺") || groupNowBlock.includes("：正在忙");
+    const seeNow = groupNowBlock.includes("：照作息在睡覺") || groupNowBlock.includes("：正在忙") || groupNowBlock.includes("：休息中（");
     const currentSchedule = activeMemberSchedules.length > 0
         ? activeMemberSchedules.map(item => `${item.name}：${item.schedule}`).join("\n") + (seeNow ? "\n（忙不忙、睡了沒看「此刻（群成員）」）" : "")
         : seeNow

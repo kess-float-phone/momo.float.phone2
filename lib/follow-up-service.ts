@@ -188,7 +188,7 @@ function presenceBlocksFollowUp(sessionId: string): boolean {
         const session = loadChatSessions().find(s => s.id === sessionId);
         if (!session || session.isGroup) return false;
         const p = getPresence(session.contactId);
-        return !!p && (p.status === "sleep" || p.status === "dnd");
+        return !!p && (p.status === "sleep" || p.status === "dnd" || !!p.replyOnly);
     } catch {
         return false;
     }

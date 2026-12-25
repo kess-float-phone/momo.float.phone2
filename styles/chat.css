@@ -8452,7 +8452,7 @@ html.chat-active {
 html:root .chat-room-wrapper .page-header .chat-typing-indicator.chat-presence.chat-presence.chat-presence::before { content: none !important; display: none !important; }
 html:root .chat-room-wrapper .page-header .chat-typing-indicator.chat-presence.chat-presence.chat-presence { font-size: calc(11px*var(--app-text-scale,1)) !important; align-items: center !important; }
 .chat-presence-dot { width: 6px; height: 6px; border-radius: 50%; margin-right: 3px; background: var(--c-icon); flex: 0 0 auto; }
-.chat-presence[data-status="online"] .chat-presence-dot, .chat-now-status[data-status="online"] .chat-now-dot { background: #34c759; }
+.chat-presence:is([data-status="online"], [data-status="rest"]) .chat-presence-dot, .chat-now-status:is([data-status="online"], [data-status="rest"]) .chat-now-dot { background: #34c759; }
 .chat-presence[data-status="busy"] .chat-presence-dot, .chat-now-status[data-status="busy"] .chat-now-dot { background: #ff9f0a; }
 .chat-presence[data-status="dnd"] .chat-presence-dot, .chat-now-status[data-status="dnd"] .chat-now-dot { background: #ff453a; }
 .chat-presence[data-status="sleep"] .chat-presence-dot, .chat-now-status[data-status="sleep"] .chat-now-dot { background: var(--c-icon); }

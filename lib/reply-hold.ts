@@ -4,7 +4,7 @@
 import { kvGet, kvSet } from "./kv-db";
 import type { ChatMessage } from "./chat-storage";
 import type { RoutineState } from "./char-routine";
-import { currentItemAt, getRoutineState, findLateChatAt, isChatHeated, itemAvailability, itemEndsAt, loadCharRoutine, loadScheduleHints, loadTodayItems, scheduleTimeZoneOf } from "./char-routine";
+import { currentItemAt, hasSpokenDuring, itemAvailability, itemEndsAt, loadCharRoutine, loadScheduleHints, loadTodayItems, resolveRoutineState, scheduleTimeZoneOf, todayAtClock } from "./char-routine";
 import { isAiSelfCharacter } from "./real-world/prompt";
 
 export const REPLY_HOLD_KEY = "float_reply_hold_v1";
@@ -34,6 +34,11 @@ function writeHold(sessionId: string, hold: ReplyHold | null): void {
 
 export function getReplyHold(sessionId: string): ReplyHold | null {
   return readAll()[sessionId] ?? null;
+}
+
+/** 是不是同一段睡覺或忙碌（結束時間差兩分鐘內算同一段）：同一段只提示一次。 */
+export function isSameHold(a: ReplyHold | null, b: ReplyHold | null): boolean {
+  return !!a && !!b && a.kind === b.kind && Math.abs(a.untilMs - b.untilMs) <= 2 * 60_000;
 }
 
 /** 所有延後回覆標記（背景排程用來找已經到點、該醒來回覆的會話）。 */
@@ -141,11 +146,10 @@ export function holdReplyIfNeeded(sessionId: string, characterId: string, histor
     }
     const run = trailingUserRun(history);
     const hints = loadScheduleHints(characterId, now, tz);
-    // 睡覺判斷：今天日程有睡覺條目就以它為準，否則用習慣；聊到很晚的話從聊完那刻起算
-    const lateAt = routine ? findLateChatAt(routine, history, now, tz) : null;
-    let state: RoutineState = routine ? getRoutineState(routine, now, tz, lateAt, hints, lateAt ? isChatHeated(history, lateAt.getTime()) : false) : { kind: "free" };
+    // 睡覺判斷：今天日程有睡覺條目就以它為準，否則用習慣；聊到很晚的話從聊完那刻起算；已經被叫醒就是醒著
+    let state: RoutineState = routine ? resolveRoutineState(routine, history, now, tz, hints).state : { kind: "free" };
     // 當天日程為準：標「繁忙」就先不回到這項結束；標空閒或忙碌（能抽空看手機）時，習慣裡的忙碌不擋
-    if (nowItem && nowAv === "dnd" && state.kind !== "sleep") state = { kind: "busy", label: nowItem.title, endsAt: itemEndsAt(nowItem, now, tz) };
+    if (nowItem && nowAv === "dnd" && state.kind !== "sleep") state = { kind: "busy", label: nowItem.title, startsAt: todayAtClock(nowItem.startTime, now, tz), endsAt: itemEndsAt(nowItem, now, tz) };
     else if (nowItem && (nowAv === "free" || nowAv === "busy") && state.kind === "busy") state = { kind: "free" };
     const resting = (state.kind === "sleep" || state.kind === "busy") && !!state.endsAt;
     const label = state.kind === "busy" ? state.label : undefined;
@@ -172,8 +176,13 @@ export function holdReplyIfNeeded(sessionId: string, characterId: string, histor
     if (!run) return false;
     if (now.getTime() - run.firstAt > MAX_HOLD_MS) return false;
     if (!resting || !state.endsAt) return false;
-    const untilMs = Math.min(state.endsAt.getTime(), run.firstAt + MAX_HOLD_MS);
-    writeHold(sessionId, { kind: state.kind as "sleep" | "busy", untilMs, sinceMs: run.firstAt });
+    // 這段忙碌裡已經被她叫過、回過了：接著照常回，不再每一則都擋一次、提示一次
+    if (state.kind === "busy" && hasSpokenDuring(state, history, now)) {
+      if (held) clearReplyHold(sessionId);
+      return false;
+    }
+    const next: ReplyHold = { kind: state.kind as "sleep" | "busy", untilMs: Math.min(state.endsAt.getTime(), run.firstAt + MAX_HOLD_MS), sinceMs: run.firstAt };
+    if (!isSameHold(held, next) || held?.sinceMs !== next.sinceMs) writeHold(sessionId, next);
     return true;
   } catch {
     return false;
