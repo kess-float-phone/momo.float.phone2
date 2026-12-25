@@ -1113,7 +1113,7 @@ export function VnPlayer({ characterId, chapterIndex, onClose, onChapterEnd, vnT
                     disabled={pendingActions.length === 0}
                     onClick={handleSendAll}
                     title="傳送"
-                    style={pendingActions.length > 0 ? { background: "rgba(160,140,240,0.3)", color: "rgba(255,255,255,0.9)" } : undefined}
+                    style={pendingActions.length > 0 ? { background: "var(--accent)", color: "var(--on)" } : undefined}
                   >
                     <Send size={14} />
                   </button>
@@ -1357,7 +1357,7 @@ export function VnPlayer({ characterId, chapterIndex, onClose, onChapterEnd, vnT
               </button>
               <button
                 className="vn-end-btn"
-                style={{ background: "rgba(255,255,255,0.12)", color: "rgba(255,255,255,0.85)" }}
+                style={{ background: "var(--wash)", color: "var(--ink)" }}
                 onClick={async () => {
                   setIsArchiving(true);
                   archiveChapter(session.id, chapterIndex);
@@ -1387,7 +1387,7 @@ export function VnPlayer({ characterId, chapterIndex, onClose, onChapterEnd, vnT
             </button>
             <button
               className="vn-end-btn"
-              style={{ background: "rgba(255,255,255,0.12)", color: "rgba(255,255,255,0.85)" }}
+              style={{ background: "var(--wash)", color: "var(--ink)" }}
               onClick={() => {
                 setShowReplayConfirm(false);
                 setAutoMode(false);

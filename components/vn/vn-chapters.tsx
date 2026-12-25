@@ -82,49 +82,6 @@ export function VnChapters({ characterId, onClose, onSelect, vnTheme }: VnChapte
           user-select: none;
         }
 
-        /* ── Starfield ── */
-        .vnc-shell::before {
-          content: "";
-          position: absolute;
-          inset: 0;
-          background:
-            radial-gradient(1.2px 1.2px at 12% 18%, rgba(255,255,255,0.4), transparent),
-            radial-gradient(1px 1px at 28% 42%, rgba(255,255,255,0.25), transparent),
-            radial-gradient(0.8px 0.8px at 45% 8%, rgba(255,255,255,0.2), transparent),
-            radial-gradient(1px 1px at 62% 55%, rgba(255,255,255,0.3), transparent),
-            radial-gradient(0.6px 0.6px at 78% 22%, rgba(255,255,255,0.15), transparent),
-            radial-gradient(1.2px 1.2px at 88% 68%, rgba(255,255,255,0.35), transparent),
-            radial-gradient(0.8px 0.8px at 8% 75%, rgba(255,255,255,0.2), transparent),
-            radial-gradient(1px 1px at 55% 88%, rgba(255,255,255,0.25), transparent),
-            radial-gradient(0.6px 0.6px at 35% 65%, rgba(255,255,255,0.15), transparent),
-            radial-gradient(1px 1px at 72% 38%, rgba(255,255,255,0.2), transparent),
-            radial-gradient(0.8px 0.8px at 18% 92%, rgba(255,255,255,0.15), transparent),
-            radial-gradient(1.5px 1.5px at 92% 12%, rgba(255,255,255,0.3), transparent),
-            radial-gradient(0.6px 0.6px at 42% 32%, rgba(255,255,255,0.1), transparent),
-            radial-gradient(1px 1px at 5% 48%, rgba(255,255,255,0.2), transparent),
-            radial-gradient(0.8px 0.8px at 68% 82%, rgba(255,255,255,0.15), transparent);
-          pointer-events: none;
-          z-index: 0;
-          animation: vnc-twinkle 4s ease-in-out infinite alternate;
-        }
-        @keyframes vnc-twinkle {
-          0% { opacity: 0.7; }
-          100% { opacity: 1; }
-        }
-
-        /* Nebula glow */
-        .vnc-shell::after {
-          content: "";
-          position: absolute;
-          inset: 0;
-          background:
-            radial-gradient(circle at 25% 40%, rgba(100,60,180,0.07) 0%, transparent 50%),
-            radial-gradient(circle at 75% 60%, rgba(60,100,200,0.05) 0%, transparent 50%),
-            radial-gradient(circle at 50% 80%, rgba(140,80,160,0.04) 0%, transparent 40%);
-          pointer-events: none;
-          z-index: 0;
-        }
-
         /* ── Top Bar ── */
         .vnc-topbar {
           position: relative;
@@ -139,7 +96,7 @@ export function VnChapters({ characterId, onClose, onSelect, vnTheme }: VnChapte
         .vnc-btn {
           width: 36px; height: 36px; border: none; background: transparent;
           color: var(--vn-control-color); display: flex; align-items: center;
-          justify-content: center; cursor: pointer; transition: all 0.2s;
+          justify-content: center; cursor: pointer; transition: transform 95ms ease;
         }
         .vnc-btn:active { transform: scale(0.9); color: var(--vn-ui-text-bright); }
         .vnc-header-center { text-align: center; }
@@ -148,7 +105,7 @@ export function VnChapters({ characterId, onClose, onSelect, vnTheme }: VnChapte
           letter-spacing: 0.12em;
         }
         .vnc-char-sub {
-          font-size: calc(10px*var(--app-text-scale,1)); color: var(--vn-ui-text-dim);
+          font-size: max(11px, calc(10px*var(--app-text-scale,1))); color: var(--vn-ui-text-dim);
           letter-spacing: 0.2em; text-transform: uppercase; margin-top: 2px;
         }
 
@@ -179,71 +136,22 @@ export function VnChapters({ characterId, onClose, onSelect, vnTheme }: VnChapte
         .vnc-progress {
           display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
           gap: 8px; color: var(--vn-caption); padding: 20px 18px 0;
-          font-size: calc(12px * var(--app-text-scale, 1)); font-variant-numeric: tabular-nums;
+          font-size: max(11px, calc(12px * var(--app-text-scale, 1))); font-variant-numeric: tabular-nums;
         }
         .vnc-progress b { font-size: calc(21px * var(--app-text-scale, 1)); color: var(--vn-ui-text-bright); }
         .vnc-progress progress { flex: 1 0 100%; height: 6px; accent-color: var(--vn-ui-accent); }
         .vnc-label { display: grid; gap: 4px; text-align: left; overflow-wrap: anywhere; }
-        .vnc-label small { color: var(--vn-spot); font-size: calc(12px * var(--app-text-scale, 1)); }
+        .vnc-label small { color: var(--vn-spot); font-size: max(11px, calc(12px * var(--app-text-scale, 1))); }
         .vnc-star { flex: none; }
         .vnc-header-center { min-width: 0; }
         .vnc-char-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-        /* ── Star graphic ── */
         .vnc-star {
           width: 16px; height: 16px;
-          position: relative;
-          display: flex; align-items: center; justify-content: center;
+          display: grid;
+          place-items: center;
         }
-        .vnc-star-core {
-          width: 6px; height: 6px;
-          border-radius: 50%;
-          background: #fff;
-          box-shadow: 0 0 4px #fff, 0 0 8px rgba(200,180,255,0.6), 0 0 16px rgba(160,140,240,0.3);
-          z-index: 3;
-        }
-        .vnc-star-ring {
-          position: absolute;
-          inset: -2px;
-          border-radius: 50%;
-          border: 1px solid var(--vn-ui-border);
-          z-index: 2;
-        }
-        .vnc-star-flare {
-          position: absolute;
-          inset: -8px;
-          border-radius: 50%;
-          background: radial-gradient(circle, rgba(180,160,255,0.15) 0%, transparent 70%);
-          z-index: 1;
-          animation: vnc-flare 3s ease-in-out infinite alternate;
-        }
-        @keyframes vnc-flare {
-          0% { transform: scale(0.8); opacity: 0.5; }
-          100% { transform: scale(1.2); opacity: 1; }
-        }
-        /* Cross rays */
-        .vnc-star-ray {
-          position: absolute;
-          background: linear-gradient(90deg, transparent, var(--vn-ui-accent-dim), transparent);
-          z-index: 2;
-        }
-        .vnc-star-ray-h {
-          width: 24px; height: 1px;
-          top: 50%; left: 50%;
-          transform: translate(-50%, -50%);
-        }
-        .vnc-star-ray-v {
-          width: 1px; height: 24px;
-          top: 50%; left: 50%;
-          transform: translate(-50%, -50%);
-        }
-
-        /* Archived style */
-        .vnc-node[data-archived="true"] .vnc-star-core {
-          background: rgba(200,180,255,0.5);
-          box-shadow: 0 0 4px rgba(200,180,255,0.3);
-        }
-        .vnc-node[data-archived="true"] .vnc-star-flare { opacity: 0.3; }
+        .vnc-star-core { width: 6px; height: 6px; }
 
         /* ── Labels ── */
         .vnc-chapter-title {
@@ -251,7 +159,7 @@ export function VnChapters({ characterId, onClose, onSelect, vnTheme }: VnChapte
           color: var(--vn-ui-text-bright); letter-spacing: 0.1em;
         }
         .vnc-chapter-sub {
-          font-size: calc(11px*var(--app-text-scale,1)); color: var(--vn-ui-text-dim);
+          font-size: max(11px, calc(11px*var(--app-text-scale,1))); color: var(--vn-ui-text-dim);
           letter-spacing: 0.06em; margin-top: 2px;
         }
 
@@ -267,7 +175,7 @@ export function VnChapters({ characterId, onClose, onSelect, vnTheme }: VnChapte
           background: var(--vn-ui-input);
           color: var(--vn-ui-text-dim);
           display: flex; align-items: center; justify-content: center;
-          cursor: pointer; transition: all 0.2s;
+          cursor: pointer; transition: transform 95ms ease;
           font-family: inherit;
         }
         .vnc-action-btn:active {
@@ -290,7 +198,7 @@ export function VnChapters({ characterId, onClose, onSelect, vnTheme }: VnChapte
           display: flex; flex-direction: column; align-items: center; gap: 8px;
           padding: 12px; cursor: pointer; border: none; background: transparent;
           color: var(--vn-ui-text-dim); font-family: inherit; z-index: 2;
-          transition: all 0.3s;
+          transition: transform 95ms ease;
         }
         .vnc-new:active { color: var(--vn-ui-text); opacity: .7; }
         .vnc-new-dot {
@@ -298,17 +206,17 @@ export function VnChapters({ characterId, onClose, onSelect, vnTheme }: VnChapte
           border: 1px dashed var(--vn-ui-border);
           display: flex; align-items: center; justify-content: center;
         }
-        .vnc-new-text { font-size: calc(11px*var(--app-text-scale,1)); letter-spacing: 0.1em; }
+        .vnc-new-text { font-size: max(11px, calc(11px*var(--app-text-scale,1))); letter-spacing: 0.1em; }
 
         /* ── Summary badge ── */
         .vnc-summary-badge {
-          font-size: calc(9px*var(--app-text-scale,1));
-          color: rgba(160,140,240,0.6);
+          font-size: max(11px, calc(9px*var(--app-text-scale,1)));
+          color: var(--muted);
           letter-spacing: 0.05em;
           margin-top: 2px;
         }
         @media (prefers-reduced-motion: reduce) {
-          .vnc-shell::before, .vnc-star-flare, .vnc-action-btn[data-loading="true"] { animation: none; }
+          .vnc-action-btn[data-loading="true"] { animation: none; }
         }
       `}</style>
 
@@ -324,22 +232,6 @@ export function VnChapters({ characterId, onClose, onSelect, vnTheme }: VnChapte
         <div style={{ width: 40 }} />
       </div>
 
-      <svg className="vnc-sky" viewBox="0 0 360 340" fill="none" aria-hidden="true">
-        <g stroke="currentColor" strokeWidth=".7" opacity=".45">
-          <circle cx="214" cy="200" r="126" strokeDasharray="1 5" />
-          <circle cx="214" cy="200" r="116" />
-          <ellipse cx="214" cy="200" rx="211" ry="61" transform="rotate(-36 214 200)" />
-          <path d="m56 166 54 30 38-61 66 65 17-57 57-37 30 70-104 24-34 60 64 18 74-102" />
-        </g>
-        <g fill="currentColor">
-          <circle cx="56" cy="166" r="2" /><circle cx="110" cy="196" r="2" />
-          <circle cx="148" cy="135" r="3" /><circle cx="231" cy="143" r="1.5" />
-          <circle cx="288" cy="106" r="3" /><circle cx="318" cy="176" r="2" />
-          <circle cx="180" cy="260" r="2" /><circle cx="244" cy="278" r="2" />
-          <path d="M214 186q1 13 11 14-10 1-11 14-1-13-11-14 10-1 11-14Z" />
-        </g>
-      </svg>
-      {/* ── Scrollable Star Map ── */}
       <div className="vnc-scroll" ref={scrollRef}>
         <div className="vnc-progress">
           <b>章節星圖</b>
@@ -353,10 +245,6 @@ export function VnChapters({ characterId, onClose, onSelect, vnTheme }: VnChapte
                 aria-current={!ch.archived && i === session.activeChapterIndex ? "step" : undefined}>
                 <button type="button" className="vnc-open" onClick={() => onSelect(i)}>
                   <span className="vnc-star">
-                    <span className="vnc-star-flare" />
-                    <span className="vnc-star-ring" />
-                    <span className="vnc-star-ray vnc-star-ray-h" />
-                    <span className="vnc-star-ray vnc-star-ray-v" />
                     <span className="vnc-star-core" />
                   </span>
                   <span className="vnc-label">

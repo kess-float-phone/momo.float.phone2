@@ -182,19 +182,17 @@ export function VnAssetPage({ onNotice }: VnAssetPageProps) {
           flex-direction: column;
           overflow: hidden;
           border-radius: 32px;
-          border: 1px solid rgba(255,255,255,0.6);
-          background: rgba(255,255,255,0.4);
-          backdrop-filter: blur(28px);
-          -webkit-backdrop-filter: blur(28px);
-          box-shadow: 0 30px 60px rgba(0,0,0,0.12), inset 0 1px 0 rgba(255,255,255,0.5);
+          border: 1px solid var(--line);
+          background: var(--surface);
+          box-shadow: none;
         }
         .vna-studio-header {
           display: flex;
           flex-direction: column;
           gap: 14px;
           padding: 18px;
-          background: rgba(255,255,255,0.5);
-          border-bottom: 1px solid rgba(0,0,0,0.05);
+          background: var(--surface);
+          border-bottom: 1px solid var(--line);
         }
 
         /* ── Tabs ── */
@@ -204,8 +202,8 @@ export function VnAssetPage({ onNotice }: VnAssetPageProps) {
           gap: 0;
           padding: 4px;
           border-radius: 999px;
-          background: rgba(0,0,0,0.05);
-          box-shadow: inset 0 1px 3px rgba(0,0,0,0.04);
+          background: var(--wash);
+          box-shadow: none;
         }
         .vna-tab {
           width: 96px;
@@ -213,13 +211,13 @@ export function VnAssetPage({ onNotice }: VnAssetPageProps) {
           border-radius: 999px;
           border: none;
           background: transparent;
-          color: #6b7280;
-          font-size: calc(11.7px*var(--app-text-scale,1));
+          color: var(--muted);
+          font-size: max(11px, calc(11.7px*var(--app-text-scale,1)));
           font-weight: 700;
           font-family: inherit;
           cursor: pointer;
           position: relative;
-          transition: all 0.2s;
+          transition: transform 95ms ease;
           display: flex;
           align-items: center;
           justify-content: center;
@@ -232,9 +230,9 @@ export function VnAssetPage({ onNotice }: VnAssetPageProps) {
           inset: -6px 0;
         }
         .vna-tab[data-active="true"] {
-          color: #111827;
-          background: rgba(255,255,255,0.92);
-          box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+          color: var(--ink);
+          background: var(--surface);
+          box-shadow: none;
         }
 
         /* ── Add bar ── */
@@ -245,8 +243,8 @@ export function VnAssetPage({ onNotice }: VnAssetPageProps) {
           align-items: center;
           padding: 10px;
           border-radius: 18px;
-          background: rgba(255,255,255,0.6);
-          box-shadow: inset 0 1px 3px rgba(0,0,0,0.03);
+          background: var(--surface);
+          box-shadow: none;
         }
         .vna-add-btn {
           display: inline-flex;
@@ -257,14 +255,14 @@ export function VnAssetPage({ onNotice }: VnAssetPageProps) {
           padding: 0 14px;
           border-radius: 14px;
           border: none;
-          background: #111;
-          color: #fff;
-          font-size: calc(10.8px*var(--app-text-scale,1));
+          background: var(--wash);
+          color: var(--ink);
+          font-size: max(11px, calc(10.8px*var(--app-text-scale,1)));
           font-weight: 700;
           font-family: inherit;
           cursor: pointer;
-          box-shadow: 0 8px 18px rgba(0,0,0,0.14);
-          transition: all 0.2s;
+          box-shadow: none;
+          transition: transform 95ms ease;
         }
         .vna-add-btn:active {
           transform: scale(0.96);
@@ -283,8 +281,8 @@ export function VnAssetPage({ onNotice }: VnAssetPageProps) {
           top: 50%;
           width: 7px;
           height: 7px;
-          border-right: 1.5px solid #6b7280;
-          border-bottom: 1.5px solid #6b7280;
+          border-right: 1.5px solid var(--line);
+          border-bottom: 1.5px solid var(--line);
           transform: translateY(-65%) rotate(45deg);
           pointer-events: none;
         }
@@ -294,15 +292,15 @@ export function VnAssetPage({ onNotice }: VnAssetPageProps) {
           padding: 0 32px 0 12px;
           border-radius: 14px;
           border: 1px solid transparent;
-          background: rgba(0,0,0,0.05);
-          color: #374151;
-          font-size: calc(10.8px*var(--app-text-scale,1));
+          background: var(--wash);
+          color: var(--ink);
+          font-size: max(11px, calc(10.8px*var(--app-text-scale,1)));
           font-weight: 700;
           font-family: inherit;
           outline: none;
           appearance: none;
           -webkit-appearance: none;
-          box-shadow: inset 0 1px 3px rgba(0,0,0,0.04);
+          box-shadow: none;
         }
         .vna-assets-body {
           display: flex;
@@ -318,16 +316,16 @@ export function VnAssetPage({ onNotice }: VnAssetPageProps) {
         }
         .vna-assets-title {
           margin: 0;
-          color: #111827;
-          font-size: calc(12.6px*var(--app-text-scale,1));
+          color: var(--ink);
+          font-size: max(11px, calc(12.6px*var(--app-text-scale,1)));
           font-weight: 800;
           line-height: 1.2;
         }
         .vna-assets-subtitle {
           display: block;
           margin-top: 4px;
-          color: #6b7280;
-          font-size: calc(9.9px*var(--app-text-scale,1));
+          color: var(--muted);
+          font-size: max(11px, calc(9.9px*var(--app-text-scale,1)));
           font-weight: 600;
           line-height: 1.35;
         }
@@ -335,9 +333,9 @@ export function VnAssetPage({ onNotice }: VnAssetPageProps) {
           flex-shrink: 0;
           padding: 5px 10px;
           border-radius: 999px;
-          background: rgba(255,255,255,0.68);
-          color: #6b7280;
-          font-size: calc(9.9px*var(--app-text-scale,1));
+          background: var(--surface);
+          color: var(--muted);
+          font-size: max(11px, calc(9.9px*var(--app-text-scale,1)));
           font-weight: 800;
         }
 
@@ -351,16 +349,16 @@ export function VnAssetPage({ onNotice }: VnAssetPageProps) {
           position: relative;
           border-radius: 22px;
           overflow: hidden;
-          border: 1px solid rgba(255,255,255,0.76);
-          background: rgba(255,255,255,0.56);
+          border: 1px solid var(--line);
+          background: var(--surface);
           aspect-ratio: 3 / 4;
-          box-shadow: 0 14px 30px rgba(0,0,0,0.08);
+          box-shadow: none;
           cursor: pointer;
-          transition: transform 0.18s ease, box-shadow 0.18s ease;
+          transition: transform 95ms ease, opacity 95ms ease;
         }
         .vna-card:active {
           transform: scale(0.98);
-          box-shadow: 0 10px 22px rgba(0,0,0,0.08);
+          box-shadow: none;
         }
         .vna-card-img {
           width: 100%;
@@ -371,14 +369,14 @@ export function VnAssetPage({ onNotice }: VnAssetPageProps) {
         .vna-card[data-kind="sprite"] .vna-card-img {
           object-fit: contain;
           object-position: center bottom;
-          background: #0a0a14;
+          background: var(--wash);
         }
         .vna-card-sprite-preview {
           position: relative;
           width: 100%;
           height: 100%;
           overflow: hidden;
-          background: #0a0a14;
+          background: var(--wash);
         }
         .vna-card-sprite-img {
           position: absolute;
@@ -394,11 +392,8 @@ export function VnAssetPage({ onNotice }: VnAssetPageProps) {
           display: flex;
           align-items: center;
           justify-content: center;
-          color: #9ca3af;
-          background:
-            linear-gradient(rgba(0,0,0,0.045) 1px, transparent 1px),
-            linear-gradient(90deg, rgba(0,0,0,0.045) 1px, transparent 1px),
-            #f4f5f7;
+          color: var(--muted);
+          background: var(--wash);
           background-size: 18px 18px;
         }
         .vna-card-info {
@@ -407,15 +402,15 @@ export function VnAssetPage({ onNotice }: VnAssetPageProps) {
           left: 0;
           right: 0;
           padding: 30px 12px 10px;
-          background: linear-gradient(0deg, rgba(0,0,0,0.68) 0%, rgba(0,0,0,0.24) 54%, transparent 100%);
+          background: var(--wash);
           display: flex;
           justify-content: space-between;
           align-items: flex-end;
           gap: 8px;
         }
         .vna-card-name {
-          font-size: calc(9.9px*var(--app-text-scale,1));
-          color: rgba(255,255,255,0.92);
+          font-size: max(11px, calc(9.9px*var(--app-text-scale,1)));
+          color: var(--ink);
           font-weight: 800;
           overflow: hidden;
           text-overflow: ellipsis;
@@ -427,14 +422,14 @@ export function VnAssetPage({ onNotice }: VnAssetPageProps) {
           height: 26px;
           border-radius: 50%;
           border: none;
-          background: rgba(255,255,255,0.22);
-          color: rgba(255,255,255,0.9);
+          background: var(--surface);
+          color: var(--ink);
           cursor: pointer;
           display: flex;
           align-items: center;
           justify-content: center;
           flex-shrink: 0;
-          transition: all 0.2s;
+          transition: transform 95ms ease;
           position: relative;
         }
         /* 刪除小圓鈕外觀不變，按的範圍擴到 44px（刪除前仍有確認） */
@@ -444,7 +439,7 @@ export function VnAssetPage({ onNotice }: VnAssetPageProps) {
           inset: -9px;
         }
         .vna-card-del:active {
-          background: rgba(239,68,68,0.72);
+          background: var(--wash);
           transform: scale(0.94);
         }
 
@@ -453,33 +448,31 @@ export function VnAssetPage({ onNotice }: VnAssetPageProps) {
           position: fixed;
           inset: 0;
           z-index: 100000;
-          background: rgba(0,0,0,0.36);
-          backdrop-filter: blur(6px);
-          -webkit-backdrop-filter: blur(6px);
+          background: rgb(5 12 17 / 58%);
           display: flex;
           align-items: center;
           justify-content: center;
         }
         .vna-naming-dialog {
           width: min(320px, 85vw);
-          background: rgba(255,255,255,0.92);
-          border: 1px solid rgba(255,255,255,0.76);
+          background: var(--surface);
+          border: 1px solid var(--line);
           border-radius: 28px;
           padding: 24px 22px 22px;
           display: flex;
           flex-direction: column;
           gap: 16px;
-          box-shadow: 0 30px 70px rgba(0,0,0,0.18);
+          box-shadow: none;
         }
         .vna-naming-title {
           font-size: calc(15.3px*var(--app-text-scale,1));
           font-weight: 800;
-          color: #111827;
+          color: var(--ink);
           text-align: center;
         }
         .vna-naming-hint {
-          font-size: calc(10.8px*var(--app-text-scale,1));
-          color: #6b7280;
+          font-size: max(11px, calc(10.8px*var(--app-text-scale,1)));
+          color: var(--muted);
           font-weight: 600;
           text-align: center;
           line-height: 1.45;
@@ -488,17 +481,17 @@ export function VnAssetPage({ onNotice }: VnAssetPageProps) {
           padding: 12px 14px;
           border-radius: 16px;
           border: 1px solid transparent;
-          background: rgba(0,0,0,0.05);
-          color: #111827;
-          font-size: calc(12.6px*var(--app-text-scale,1));
+          background: var(--wash);
+          color: var(--ink);
+          font-size: max(11px, calc(12.6px*var(--app-text-scale,1)));
           font-weight: 700;
           font-family: inherit;
           outline: none;
-          box-shadow: inset 0 1px 3px rgba(0,0,0,0.04);
+          box-shadow: none;
         }
         .vna-naming-input:focus {
-          border-color: rgba(59,130,246,0.45);
-          background: rgba(255,255,255,0.86);
+          border-color: var(--line);
+          background: var(--surface);
         }
         .vna-naming-btns {
           display: grid;
@@ -509,22 +502,22 @@ export function VnAssetPage({ onNotice }: VnAssetPageProps) {
           min-height: 44px;
           border-radius: 16px;
           border: none;
-          background: rgba(0,0,0,0.05);
-          color: #374151;
-          font-size: calc(12.6px*var(--app-text-scale,1));
+          background: var(--wash);
+          color: var(--ink);
+          font-size: max(11px, calc(12.6px*var(--app-text-scale,1)));
           font-weight: 800;
           font-family: inherit;
           cursor: pointer;
-          transition: all 0.2s;
+          transition: transform 95ms ease;
         }
         .vna-naming-btn:active {
           transform: scale(0.96);
           opacity: 0.9;
         }
         .vna-naming-btn[data-primary="true"] {
-          background: #111;
-          color: #fff;
-          box-shadow: 0 10px 24px rgba(0,0,0,0.14);
+          background: var(--wash);
+          color: var(--ink);
+          box-shadow: none;
         }
         .vna-naming-btn:disabled {
           opacity: 0.42;
@@ -536,16 +529,16 @@ export function VnAssetPage({ onNotice }: VnAssetPageProps) {
         .vna-empty {
           padding: 38px 18px;
           border-radius: 24px;
-          border: 2px dashed rgba(156,163,175,0.35);
-          background: rgba(255,255,255,0.3);
+          border: 2px dashed var(--line);
+          background: var(--surface);
           text-align: center;
-          color: #6b7280;
-          font-size: calc(11.7px*var(--app-text-scale,1));
+          color: var(--muted);
+          font-size: max(11px, calc(11.7px*var(--app-text-scale,1)));
           font-weight: 800;
         }
         .vna-empty-hint {
-          font-size: calc(9.9px*var(--app-text-scale,1));
-          color: #9ca3af;
+          font-size: max(11px, calc(9.9px*var(--app-text-scale,1)));
+          color: var(--muted);
           margin-top: 8px;
           font-weight: 600;
           line-height: 1.45;
@@ -574,7 +567,7 @@ export function VnAssetPage({ onNotice }: VnAssetPageProps) {
           margin: 0 auto 10px;
           border-radius: 8px;
           overflow: hidden;
-          background: #0a0a14;
+          background: var(--wash);
           border: 1px solid var(--c-card-border);
         }
         .vna-remove-bg-btn {
@@ -584,18 +577,16 @@ export function VnAssetPage({ onNotice }: VnAssetPageProps) {
           z-index: 5;
           width: 38px;
           height: 38px;
-          border: 1px solid rgba(255,255,255,0.72);
+          border: 1px solid var(--line);
           border-radius: 999px;
-          background: rgba(20,20,28,0.58);
-          color: rgba(255,255,255,0.94);
-          box-shadow: 0 10px 24px rgba(0,0,0,0.22);
-          backdrop-filter: blur(14px);
-          -webkit-backdrop-filter: blur(14px);
+          background: rgb(5 12 17 / 58%);
+          color: var(--ink);
+          box-shadow: none;
           display: inline-flex;
           align-items: center;
           justify-content: center;
           cursor: pointer;
-          transition: transform 0.16s ease, opacity 0.16s ease, background 0.16s ease;
+          transition: transform 95ms ease, opacity 95ms ease;
         }
         .vna-remove-bg-btn::after {
           content: "";
@@ -604,7 +595,7 @@ export function VnAssetPage({ onNotice }: VnAssetPageProps) {
         }
         .vna-remove-bg-btn:active {
           transform: scale(0.94);
-          background: rgba(20,20,28,0.72);
+          background: rgb(5 12 17 / 58%);
         }
         .vna-remove-bg-btn:disabled {
           cursor: default;

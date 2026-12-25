@@ -688,24 +688,29 @@ export function MixologyApp({ onClose }: { onClose: () => void }) {
                     {barTab === "create" ? (
                     <div className="mix-bar-stage" data-centered="true">
                         {barEditing ? (
-                            <div className="mix-bar-hint" style={{ color: "var(--mix-gold)" }}>
+                            <div className="mix-bar-hint" style={{ color: "var(--mix-label)" }}>
                                 正在改「{barEditing.name}」的搭配，存杯將存回這杯 ·{" "}
                                 <span style={{ textDecoration: "underline", cursor: "pointer" }} onClick={() => { setBarEditing(null); setBarSlots({}); }}>放棄</span>
                             </div>
                         ) : null}
                         <section className="mix-order" aria-label="本杯配方">
                             <svg viewBox="0 0 108 122" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
-                                <ellipse cx="54" cy="110" rx="38" ry="6" fill="currentColor" opacity=".1" stroke="none" />
-                                <path d="M54 73v30l-21 6h42l-21-6M11 26h86L54 75Z" />
-                                <path d="M18 29h72L54 70Z" fill="currentColor" stroke="none" opacity=".08" />
-                                {ingredients.length > 0 && <>
-                                    <path d="M25 37q15-4 29 1t28-1L54 69Z" fill="var(--mix-violet)" stroke="none" opacity=".75" />
-                                    <path d="M31 44q14-2 23 3t20-1L54 69Z" fill="currentColor" stroke="none" opacity=".4" />
-                                    <path d="m39 36 10 11m-5-5 7 8" stroke="var(--ui-light)" strokeLinecap="round" />
-                                    <circle cx="77" cy="26" r="14" fill="var(--mix-panel)" stroke="var(--mix-gold)" />
-                                    <path d="M65 26h24m-12-12v24m-8-20 16 16m0-16L69 34" stroke="var(--mix-gold)" />
-                                    <path d="M36 29 24 8H13" strokeLinecap="round" />
-                                </>}
+                                <ellipse cx="54" cy="111" rx="41" ry="6" fill="currentColor" opacity=".09" stroke="none" />
+                                <path d="M54 75v28m-20 6q20-10 40 0Z" strokeWidth="1.2" />
+                                <path d="M9 26h90L54 77Z" fill="currentColor" fillOpacity=".05" strokeWidth="1.4" />
+                                <path d="M17 31l30 34M94 29 68 59" opacity=".42" strokeWidth="1" />
+                                {ingredients.length > 0 && (
+                                    <g className="mix-pour" key={ingredients.length} stroke="none">
+                                        <path d="M19 36Q36 33 54 36T89 36L54 74Z" fill="var(--mix-pour)" fillOpacity=".84" />
+                                        <path d="M28 45q15 3 27 0t25 1L54 74Z" fill="#177e80" opacity=".62" />
+                                        <path d="M19 36Q36 33 54 36T89 36" fill="none" stroke="#b8fff1" strokeWidth="1.5" />
+                                        <circle cx="47" cy="49" r="2" fill="white" opacity=".6" />
+                                        <circle cx="61" cy="43" r="1.5" fill="white" opacity=".8" />
+                                    </g>
+                                )}
+                                <path d="M38 47 15 13H5M26 33 44 54" strokeLinecap="round" opacity=".83" />
+                                <circle cx="78" cy="26" r="14" fill="#242a2c" strokeWidth="1.2" />
+                                <path d="M67 26h22m-11-11v22m-8-19 16 16m0-16L70 34" opacity=".68" strokeWidth="1" />
                             </svg>
                             <div>
                                 <div className="mix-order-label">本杯配方 · {ingredients.length} 件材料</div>
