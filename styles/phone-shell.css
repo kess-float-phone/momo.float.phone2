@@ -1513,14 +1513,14 @@
 }
 
 /* 只將內建天空轉為月色，使用者桌布不調色。 */
-:where(html[data-float-dark]) .phone-wallpaper:not([data-custom])::after {
+:where(html[data-float-dark]:where([data-float-theme="dark"])) .phone-wallpaper:not([data-custom])::after {
   content: "";
   position: absolute;
   inset: 0;
   background: linear-gradient(160deg, #102947, #385469);
   mix-blend-mode: color;
 }
-:where(html[data-float-dark]) .phone-wallpaper:not([data-custom])::before {
+:where(html[data-float-dark]:where([data-float-theme="dark"])) .phone-wallpaper:not([data-custom])::before {
   content: "";
   position: absolute;
   inset: 0;

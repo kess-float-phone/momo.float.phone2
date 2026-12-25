@@ -2384,11 +2384,11 @@
   --c-calendar-paper-edge: var(--c-card-border);
   background: transparent;
 }
-html:not([data-float-dark]) .calendar-app-shell[data-calendar-theme="cream"] { --c-calendar-paper: color-mix(in srgb,var(--ui-apricot) 23%,var(--c-card)); }
-html:not([data-float-dark]) .calendar-app-shell[data-calendar-theme="mint"] { --c-calendar-paper: color-mix(in srgb,var(--c-icon-teal) 20%,var(--c-card)); }
+html:not([data-float-dark]:where([data-float-theme="dark"])) .calendar-app-shell[data-calendar-theme="cream"] { --c-calendar-paper: color-mix(in srgb,var(--ui-apricot) 23%,var(--c-card)); }
+html:not([data-float-dark]:where([data-float-theme="dark"])) .calendar-app-shell[data-calendar-theme="mint"] { --c-calendar-paper: color-mix(in srgb,var(--c-icon-teal) 20%,var(--c-card)); }
 .calendar-app-shell[data-calendar-theme="mist"] { --c-calendar-paper: color-mix(in srgb,var(--c-icon-lilac) 26%,var(--c-card)); }
-html:not([data-float-dark]) .calendar-app-shell[data-calendar-theme="sakura"] { --c-calendar-paper: color-mix(in srgb,var(--c-icon-rose) 19%,var(--c-card)); }
-html:not([data-float-dark]) .calendar-app-shell[data-calendar-theme="dark"] {
+html:not([data-float-dark]:where([data-float-theme="dark"])) .calendar-app-shell[data-calendar-theme="sakura"] { --c-calendar-paper: color-mix(in srgb,var(--c-icon-rose) 19%,var(--c-card)); }
+html:not([data-float-dark]:where([data-float-theme="dark"])) .calendar-app-shell[data-calendar-theme="dark"] {
   --c-calendar-paper: #203550;
   --c-calendar-ink: #f2f8ff;
   --c-calendar-sub: #c3d6ef;
@@ -2477,7 +2477,7 @@ html:not([data-float-dark]) .calendar-app-shell[data-calendar-theme="dark"] {
   font-size: max(11px, calc(11px * var(--app-text-scale,1))); color: var(--c-text-title);
 }
 .calendar-app-shell .calendar-strip-cell.is-selected .calendar-strip-num { color: var(--c-text-title); }
-[data-float-dark] .calendar-app-shell .calendar-strip-bubble.is-today { background: color-mix(in srgb,var(--ui-sky) 35%,var(--c-panel)); }
+[data-float-dark]:where([data-float-theme="dark"]) .calendar-app-shell .calendar-strip-bubble.is-today { background: color-mix(in srgb,var(--ui-sky) 35%,var(--c-panel)); }
 
 .calendar-app-shell .calendar-day-summary { min-width: max-content; }
 .calendar-app-shell .calendar-apple-topbar .calendar-pill-btn:not(.calendar-back-btn) { color: var(--c-text-title); background: var(--system-glass); }

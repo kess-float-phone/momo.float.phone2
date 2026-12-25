@@ -1910,7 +1910,7 @@
 .char-app .char-infinite-canvas .char-bg-item :is(strong,div,li) { font-size: calc(11px * var(--app-text-scale,1)); }
 .char-app .char-empty-sub { color: var(--c-text); font-size: calc(12px * var(--app-text-scale,1)); }
 
-[data-float-dark] .char-app {
+[data-float-dark]:where([data-float-theme="dark"]) .char-app {
   --portrait-sky: linear-gradient(150deg, #395d82, #132842);
   --portrait-ink: #f3f8ff;
 }

@@ -8481,7 +8481,7 @@ html:root .chat-room-wrapper .page-header .chat-typing-indicator.chat-presence.c
 .chat-reply-hold-more { font-size: calc(11px * var(--app-text-scale, 1)); color: var(--c-icon); }
 
 /* 提示條出現時，訊息區往下讓出提示條的實際高度（元件量好寫進 --chat-reply-hold-height），最上面的日期才不會被蓋住。
-   選擇器刻意加重：美化包會用 html[data-float-dark] 加 !important 重設訊息區的上邊距。 */
+   選擇器刻意加重：美化包會用 html[data-float-dark]:where([data-float-theme="dark"]) 加 !important 重設訊息區的上邊距。 */
 html:root .chat-room-wrapper.chat-room-wrapper:has(> .chat-reply-hold-banner) > .page-body { padding-top: calc(var(--safe-area-top, 48px) + var(--page-header-content-height, 42px) + 6px + var(--chat-reply-hold-height, 46px) + 12px) !important; }
 
 /* 聊天資訊 → 他的目標 */
@@ -8539,7 +8539,7 @@ html:root .chat-room-wrapper.chat-room-wrapper:has(> .chat-reply-hold-banner) > 
 .chat-app .chat-inbox .chat-inbox-unread { background: var(--c-icon-active); color: var(--c-panel); font-size: 11px; }
 .chat-app .chat-thought-card { background: var(--c-panel); color: var(--c-text-title); border-radius: var(--ui-radius-card); box-shadow: var(--ui-shadow-card); }
 .chat-app .chat-thought-card :is(.chat-thought-body,.chat-thought-title) { color: var(--c-text-title); font-style: normal; }
-[data-float-dark] .chat-app :is(.chat-transaction,.chat-transaction-body,.chat-location-card,.chat-location-label,.chat-location-map,.chat-payment-request-body,.chat-transfer-body,.chat-red-packet-body) {
+[data-float-dark]:where([data-float-theme="dark"]) .chat-app :is(.chat-transaction,.chat-transaction-body,.chat-location-card,.chat-location-label,.chat-location-map,.chat-payment-request-body,.chat-transfer-body,.chat-red-packet-body) {
   background-color: var(--c-panel) !important;
   background-image: none;
   color: var(--c-text-title);
@@ -8638,14 +8638,14 @@ body:has(.phone-shell[data-app="chat"]) .chat-room-wrapper[data-portal]:not([dat
 }
 
 /* 深色對話只覆寫輸入列顏色。 */
-html[data-float-dark] body .chat-room-wrapper.chat-viewport > .chat-input-bar[data-ui="input"] {
+html[data-float-dark]:where([data-float-theme="dark"]) body .chat-room-wrapper.chat-viewport > .chat-input-bar[data-ui="input"] {
   background-color: #102039 !important;
   border-top-color: #394963;
 }
-html[data-float-dark] .chat-room-wrapper .chat-input-bar .chat-input-textarea {
+html[data-float-dark]:where([data-float-theme="dark"]) .chat-room-wrapper .chat-input-bar .chat-input-textarea {
   background-color: #253853 !important;
   color: #f1f6ff !important;
   caret-color: #badbff;
 }
-html[data-float-dark] .chat-room-wrapper .chat-input-bar .chat-input-textarea::placeholder { color: #bfcfe1; }
-html[data-float-dark] .chat-room-wrapper .chat-input-bar .chat-input-actions .ui-bare-btn { color: #d6e9ff !important; }
+html[data-float-dark]:where([data-float-theme="dark"]) .chat-room-wrapper .chat-input-bar .chat-input-textarea::placeholder { color: #bfcfe1; }
+html[data-float-dark]:where([data-float-theme="dark"]) .chat-room-wrapper .chat-input-bar .chat-input-actions .ui-bare-btn { color: #d6e9ff !important; }

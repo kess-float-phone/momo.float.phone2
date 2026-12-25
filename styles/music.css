@@ -5220,7 +5220,7 @@
   --player-glass: rgb(247 252 255 / 78%);
   background: var(--player-veil), var(--home-wallpaper, url(/dusk-sky.webp)) center / cover;
 }
-[data-float-dark] .music-player.mp-lumen {
+[data-float-dark]:where([data-float-theme="dark"]) .music-player.mp-lumen {
   --player-veil: linear-gradient(180deg, rgb(5 18 39 / 58%), rgb(7 21 43 / 15%) 40%, rgb(6 16 32 / 33%) 58%, rgb(4 13 27 / 65%));
   --player-glass: rgb(18 33 56 / 64%);
   --c-text: #d9e6f5;
@@ -5306,7 +5306,7 @@ body:has(.phone-wallpaper[data-custom]) .music-player.mp-lumen {
 }
 
 /* 原波形與互動區不變，歌曲資訊下方提供深色襯底。 */
-html:not([data-float-dark]) .mp-lumen .mp-titles::after {
+html:not([data-float-dark]:where([data-float-theme="dark"])) .mp-lumen .mp-titles::after {
   content: "";
   display: block;
   position: absolute;

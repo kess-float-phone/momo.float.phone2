@@ -7225,7 +7225,7 @@
     }
   }
 }
-[data-float-dark] .phone-shell:is(
+[data-float-dark]:where([data-float-theme="dark"]) .phone-shell:is(
   [data-app="chat"],
   [data-app="moments"],
   [data-app="group_chat"],
