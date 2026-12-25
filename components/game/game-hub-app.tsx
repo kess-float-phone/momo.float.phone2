@@ -15,7 +15,6 @@ import {
   Gamepad2,
   Heart,
   LayoutGrid,
-  ImageIcon,
   Library,
   MessageCircle,
   MoreHorizontal,
@@ -139,8 +138,6 @@ type GameLibraryCollection = {
   id: string;
   name: string;
   description: string;
-  colorA: string;
-  colorB: string;
   count: number;
   updatedAt?: string;
   games: GameInstalledItem[];
@@ -158,7 +155,7 @@ const GAME_PREVIEW_LOCAL_ID_PREFIX = "preview_game_";
 const GAME_HALL_COMMENTS_ENABLED = false;
 const GAME_DECORATIVE_CODE = "✦";
 const GAME_ALLOWED_TAGS = ["推薦", "休閒", "劇情", "解謎", "互動", "經營"];
-const GAME_CATEGORY_FILTERS = GAME_ALLOWED_TAGS;
+const GAME_CATEGORY_FILTERS = ["推薦", "解謎", "劇情", "休閒", "互動", "經營"];
 const GAME_COLLECTION_COLORS = [
   ["#a78bfa", "#fb7185"],
   ["#60a5fa", "#c084fc"],
@@ -931,8 +928,6 @@ export function GameHubApp({ onClose, autoOpenLocalId, visible = true, onBusyCha
         id: folder.id,
         name: folder.name,
         description: folder.description || "自定義收藏夾",
-        colorA: folder.colorA,
-        colorB: folder.colorB,
         count: games.length,
         updatedAt: folder.updatedAt,
         games,
@@ -943,8 +938,6 @@ export function GameHubApp({ onClose, autoOpenLocalId, visible = true, onBusyCha
         id: DEFAULT_GAME_COLLECTION_ID,
         name: "角色互動",
         description: "加入小櫃的遊戲會先顯示在這裡",
-        colorA: "#c4b5fd",
-        colorB: "#f9a8d4",
         count: sortedInstalled.length,
         updatedAt: latestInstalledGameTime(sortedInstalled),
         games: sortedInstalled,
@@ -1171,7 +1164,7 @@ export function GameHubApp({ onClose, autoOpenLocalId, visible = true, onBusyCha
     });
     setCollectionMenuId(null);
     setDeleteCollectionTarget(null);
-    showNotice("info", removedGames.length > 0 ? "分類和其中游戲已刪除" : "分類已刪除");
+    showNotice("info", removedGames.length > 0 ? "分類和其中遊戲已刪除" : "分類已刪除");
   }
 
   async function loadCommunityGames(showResult = false): Promise<void> {
@@ -2452,7 +2445,6 @@ export function GameHubApp({ onClose, autoOpenLocalId, visible = true, onBusyCha
 
   function renderCollectionGame(item: GameInstalledItem, compact = false) {
     const template = item.templateSnapshot;
-    const hasCover = Boolean(template.coverImage);
     return (
       <button
         key={item.localId}
@@ -2460,9 +2452,7 @@ export function GameHubApp({ onClose, autoOpenLocalId, visible = true, onBusyCha
         className={compact ? "game-collection-mini" : "game-recent-card"}
         onClick={() => openInstalledGameDetails(item)}
       >
-        <div className={`${compact ? "game-collection-mini-cover" : "game-recent-cover"} ${hasCover ? "has-image" : ""}`}>
-          {hasCover ? <img src={template.coverImage} alt="" /> : <ImageIcon size={compact ? 18 : 24} />}
-        </div>
+        <GameCase template={template} />
         <div>
           <strong>{template.title}</strong>
           <span>{compact ? `@${displayGameAuthorName(template.authorName)}` : `${item.playCount > 0 ? `玩過 ${item.playCount} 次` : "還沒啟動"}`}</span>
@@ -2476,7 +2466,6 @@ export function GameHubApp({ onClose, autoOpenLocalId, visible = true, onBusyCha
       ?? state.installedGames.find(game => game.remoteTemplateId === entry.remoteTemplateId);
     const template = item?.templateSnapshot;
     const title = template?.title || entry.templateTitle || "未命名遊戲";
-    const hasCover = Boolean(template?.coverImage);
     const menuOpen = recordMenuId === entry.id;
     return (
       <div key={entry.id} className={`game-play-record-card ${menuOpen ? "is-menu-open" : ""}`} style={{ animationDelay: `${index * 0.04}s` }}>
@@ -2492,9 +2481,7 @@ export function GameHubApp({ onClose, autoOpenLocalId, visible = true, onBusyCha
             showNotice("info", "這個遊戲已不在櫃子裡");
           }}
         >
-          <div className={`game-play-record-cover ${hasCover ? "has-image" : ""}`}>
-            {hasCover && template?.coverImage ? <img src={template.coverImage} alt="" /> : <FileText size={22} />}
-          </div>
+          {template ? <GameCase template={template} /> : <div className="game-play-record-cover"><FileText size={22} /></div>}
           <div className="game-play-record-copy">
             <strong>{title}</strong>
             <p>{entry.characterName} · {formatGameRelativeTime(entry.timestamp, relativeNow)}</p>
@@ -2556,10 +2543,7 @@ export function GameHubApp({ onClose, autoOpenLocalId, visible = true, onBusyCha
               setActiveCollectionId(open ? "" : collection.id);
             }}
           >
-            <div
-              className="game-collection-thumb"
-              style={{ background: `linear-gradient(135deg, ${collection.colorA}, ${collection.colorB})` }}
-            >
+            <div className="game-collection-thumb">
               <Folder size={24} fill="currentColor" fillOpacity={0.26} />
               <span>{collection.count}</span>
             </div>
@@ -2664,7 +2648,7 @@ export function GameHubApp({ onClose, autoOpenLocalId, visible = true, onBusyCha
                   disabled={included}
                   onClick={() => void addTemplateToLibrary(template, collection.id)}
                 >
-                  <span style={{ background: `linear-gradient(135deg, ${collection.colorA}, ${collection.colorB})` }}>
+                  <span>
                     <Folder size={17} fill="currentColor" fillOpacity={0.24} />
                   </span>
                   <div>
@@ -2699,9 +2683,7 @@ export function GameHubApp({ onClose, autoOpenLocalId, visible = true, onBusyCha
         onClick={() => void editPublished(template)}
         onKeyDown={event => handleStudioCardKeyDown(event, () => { void editPublished(template); })}
       >
-        <div className="game-studio-list-icon">
-          <Send size={18} strokeWidth={2.5} />
-        </div>
+        <GameCase template={template} />
         <div className="game-studio-list-copy">
           <div>
             <strong>{template.title}</strong>
@@ -2755,7 +2737,7 @@ export function GameHubApp({ onClose, autoOpenLocalId, visible = true, onBusyCha
         onKeyDown={event => handleStudioCardKeyDown(event, () => editDraft(item))}
       >
         <div className="game-studio-list-icon">
-          <Pencil size={18} strokeWidth={2.5} />
+          {item.draft.coverImage ? <img src={item.draft.coverImage} alt="" /> : <Pencil size={18} />}
         </div>
         <div className="game-studio-list-copy">
           <div>
@@ -3030,9 +3012,10 @@ export function GameHubApp({ onClose, autoOpenLocalId, visible = true, onBusyCha
 
   const hallShowing = !selectedTemplate && !creatorPageOpen && mainView === "hall" && !hallBrowse;
   const browseShowing = mainView === "hall" && Boolean(hallBrowse) && !selectedTemplate && !creatorPageOpen;
+  const view = selectedTemplate ? "detail" : creatorPageOpen ? "creator" : browseShowing ? "browse" : mainView;
 
   return (
-    <div className="game-hub-root" data-view={selectedTemplate ? "detail" : creatorPageOpen ? "creator" : hallShowing ? "hall" : mainView === "hall" ? "browse" : mainView}>
+    <div className="game-hub-root" data-view={view}>
       <header className="game-hub-header">
         <button
           type="button"
@@ -3064,7 +3047,7 @@ export function GameHubApp({ onClose, autoOpenLocalId, visible = true, onBusyCha
         )}
       </header>
 
-      <main className={`game-hub-scroll ${creatorPageOpen || selectedTemplate ? "game-hub-scroll--page" : ""} ${selectedTemplate ? "game-hub-scroll--detail" : ""}`}>
+      <main key={view} className={`game-hub-scroll ${creatorPageOpen || selectedTemplate ? "game-hub-scroll--page" : ""} ${selectedTemplate ? "game-hub-scroll--detail" : ""}`}>
         {selectedTemplate ? renderTemplateDetailPage(selectedTemplate) : null}
 
         {hallShowing ? (
@@ -3175,9 +3158,9 @@ export function GameHubApp({ onClose, autoOpenLocalId, visible = true, onBusyCha
                 </div>
               </section>
 
-              <div className="game-studio-tabs" role="tablist" aria-label="遊戲發布管理" data-active-index={studioMode === "drafts" ? 0 : 1}>
-                <button type="button" className={studioMode === "drafts" ? "is-active" : ""} onClick={() => setStudioMode("drafts")}>草稿箱</button>
-                <button type="button" className={studioMode === "published" ? "is-active" : ""} onClick={() => setStudioMode("published")}>已發布</button>
+              <div className="game-studio-tabs" role="group" aria-label="遊戲發布管理" data-active-index={studioMode === "drafts" ? 0 : 1}>
+                <button type="button" aria-pressed={studioMode === "drafts"} className={studioMode === "drafts" ? "is-active" : ""} onClick={() => setStudioMode("drafts")}>草稿箱</button>
+                <button type="button" aria-pressed={studioMode === "published"} className={studioMode === "published" ? "is-active" : ""} onClick={() => setStudioMode("published")}>已發布</button>
               </div>
 
               {studioMode === "published" ? (

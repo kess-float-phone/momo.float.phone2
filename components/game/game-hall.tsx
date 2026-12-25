@@ -55,7 +55,13 @@ export function GameCarousel({ entries, currentId, emptyText, emptyAction, onCur
   // 清單換了（分類、同步）或從詳情回來：直接停在目前這一款，不要滑一大段
   useLayoutEffect(() => {
     const track = trackRef.current;
-    if (track) track.scrollLeft = index * track.clientWidth;
+    if (!track) return;
+    // 同一款在新分類裡的位置可能不同，移除滑動留下的傾角和透明度。
+    for (const button of track.querySelectorAll<HTMLElement>(".gh-slide-case")) {
+      button.style.removeProperty("transform");
+      button.style.removeProperty("opacity");
+    }
+    track.scrollLeft = index * track.clientWidth;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [listKey]);
   useEffect(() => () => cancelAnimationFrame(frameRef.current), []);
@@ -105,9 +111,9 @@ export function GameCarousel({ entries, currentId, emptyText, emptyAction, onCur
       track.scrollTo({ left, behavior: "smooth" });
       return;
     }
-    // 頭尾相接，或減少動態：換過去再淡入
+    // 頭尾相接時淡入，減少動態時直接定位。
     track.scrollTo({ left, behavior: "instant" });
-    track.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: "ease-out" });
+    if (!calmMotion(track)) track.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: "ease-out" });
   };
 
   if (!current) {
@@ -157,7 +163,7 @@ export function GameCarousel({ entries, currentId, emptyText, emptyAction, onCur
           return <i key={entry.template.id} data-on={at === index ? "" : undefined} data-more={more ? "" : undefined} />;
         }) : null}
       </div>
-      <div className="gh-info">
+      <div className="gh-info" aria-live="polite">
         <div className="gh-info-main" key={current.template.id}>
           <h2>{current.template.title}</h2>
           <p>{current.meta.join("　·　")}</p>
@@ -195,7 +201,7 @@ export function GameBrowse({ entries, summary, search, autoFocus, emptyText, tab
   return (
     <section className="gh-browse">
       <div className="gh-search">
-        <input value={search} placeholder="搜尋遊戲、作者或標籤" autoFocus={autoFocus} onChange={event => onSearch(event.target.value)} />
+        <input aria-label="搜尋遊戲、作者或標籤" value={search} placeholder="搜尋遊戲、作者或標籤" autoFocus={autoFocus} onChange={event => onSearch(event.target.value)} />
         <button type="button" aria-label="搜尋遊戲" onClick={onSubmit}><Search size={18} /></button>
       </div>
       {tabs}

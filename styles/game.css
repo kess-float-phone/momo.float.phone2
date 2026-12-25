@@ -2928,8 +2928,8 @@
   white-space: nowrap;
 }
 
-.game-collection-mini span,
-.game-recent-card span {
+.game-collection-mini > div > span,
+.game-recent-card > div > span {
   display: block;
   margin-top: 3px;
   color: var(--gm-text-muted);
@@ -2994,7 +2994,7 @@
   font-size: calc(13px*var(--app-text-scale,1));
 }
 
-.game-recent-card span {
+.game-recent-card > div > span {
   font-size: calc(9px*var(--app-text-scale,1));
 }
 
