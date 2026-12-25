@@ -701,25 +701,43 @@
 }
 .edit-mode .widget-delete-btn {
   display: block;
+  position: relative;
   animation: none;
+}
+/* 圓鈕只有 22px，按得到的範圍往左下外擴；不往上，免得和上方的按鈕搶 */
+.widget-delete-btn::after {
+  content: "";
+  position: absolute;
+  inset: 0 -8px -14px -14px;
 }
 
 .edit-mode-edit,
 .edit-mode-done {
   position: absolute;
-  top: 60px;
+  /* 放在第一列上面那條空隙，不壓到元件和它的刪除鈕 */
+  top: max(0px, calc(var(--home-grid-top-offset) - 16px));
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
   z-index: 400;
   background: rgba(0, 0, 0, 0.45);
   color: #fff;
   border: none;
   border-radius: 18px;
-  padding: 7px 18px;
+  padding: 0 18px;
   font-size: calc(14px*var(--app-text-scale,1));
+  line-height: 1;
   font-weight: 500;
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   cursor: pointer;
   letter-spacing: 0.02em;
+}
+.edit-mode-edit::after,
+.edit-mode-done::after {
+  content: "";
+  position: absolute;
+  inset: -14px -8px -2px;
 }
 .edit-mode-edit { left: 16px; }
 .edit-mode-done { right: 16px; }

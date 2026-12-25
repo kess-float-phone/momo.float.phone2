@@ -170,7 +170,8 @@ import { WeixinSyncToast } from "@/components/weixin-sync-toast";
 import { sendBrowserNotification } from "@/lib/browser-notification";
 import type { ChatSharePayload } from "@/lib/chat-share";
 import { completePendingMcpOAuthCallback } from "@/lib/tool-executor";
-import { LayoutGrid, LoaderCircle, RefreshCw } from "lucide-react";
+import { LayoutGrid, LoaderCircle, RefreshCw, Trash2 } from "lucide-react";
+import { ConfirmDialog } from "@/components/ui/modal";
 import { ErrorText } from "@/components/ui/error-text";
 import { settingsPageForMessage } from "@/lib/provider-error-text";
 import { recoverInterruptedGenerations } from "@/lib/generation-recovery";
@@ -1203,6 +1204,7 @@ export function DesktopShell({ initialThemeProfile, initialThemeAssets }: Deskto
 
   // ── Edit mode (long-press drag) ──
   const [editMode, setEditMode] = useState(false);
+  const [widgetPendingDelete, setWidgetPendingDelete] = useState<WidgetInstance | null>(null);
   // 悄悄話元件：沒有曖昧／交往／伴侶關係時平常不顯示（整理桌面時照樣看得到，方便改設定或刪掉）
   const romanticRelationship = useAnyRomanticRelationship();
   const [showWidgetPicker, setShowWidgetPicker] = useState(false);
@@ -4675,7 +4677,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
                                       onPointerDown={(e) => e.stopPropagation()}
                                       onClick={(e) => {
                                         e.stopPropagation();
-                                        handleWidgetsChange(widgetsRef.current.filter((w) => w.id !== widget.id));
+                                        setWidgetPendingDelete(widget);
                                       }}
                                       aria-label="刪除元件"
                                     >
@@ -5065,6 +5067,20 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
                   })}
                   </div>
                 </div>
+              )}
+              {widgetPendingDelete && (
+                <ConfirmDialog
+                  title="移除這個元件？"
+                  message={`「${mergedCatalog.find(e => e.type === widgetPendingDelete.type)?.name || "元件"}」會從桌面拿掉。${Object.keys(widgetPendingDelete.config ?? {}).length ? "放在裡面的圖片和文字會一起刪除，無法復原。" : "之後可以從「新增」再加回來。"}`}
+                  icon={Trash2}
+                  variant="danger"
+                  confirmLabel="移除"
+                  onConfirm={() => {
+                    handleWidgetsChange(widgetsRef.current.filter((w) => w.id !== widgetPendingDelete.id));
+                    setWidgetPendingDelete(null);
+                  }}
+                  onCancel={() => setWidgetPendingDelete(null)}
+                />
               )}
               {/* 資料夾面板與縮圖採用同一個資料夾材質 */}
               {!activeApp && openFolderId && folders[openFolderId] && (() => {

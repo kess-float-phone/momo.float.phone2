@@ -759,17 +759,19 @@ export function PhoneThemeApp({
         </ContentDialog>,
         document.querySelector(".phone-shell") ?? document.body
       )}
-      {presetPendingDelete && (
+      {/* 跟預設視窗放同一層、排在它後面，才會疊在上面 */}
+      {presetPendingDelete && createPortal(
         <ConfirmDialog
           title="刪除主題預設？"
-          message={`將刪除「${presetPendingDelete.name}」。目前正在使用的外觀不會改變。`}
+          message={`將刪除「${presetPendingDelete.name}」，刪除後無法復原。目前正在使用的外觀不會改變。`}
           icon={Trash2}
           variant="danger"
           confirmLabel="刪除"
           cancelLabel="取消"
           onConfirm={handleDeleteThemePreset}
           onCancel={() => setPresetPendingDelete(null)}
-        />
+        />,
+        document.querySelector(".phone-shell") ?? document.body
       )}
       {confirmThemeReset && (
         <ConfirmDialog
@@ -976,6 +978,8 @@ function PalettePresetPage({
   }
 
   const [activeKey, setActiveKey] = useState<string | null>(null);
+  const [confirmReset, setConfirmReset] = useState(false);
+  const customCount = COLOR_ITEMS.filter(item => draft.cssOverrides[item.key]).length;
 
   return (
     <div className="theme-section-page" data-bottom-reserve>
@@ -1037,7 +1041,7 @@ function PalettePresetPage({
         <button
           type="button"
           className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-[20px] border border-black/10 bg-white px-4 text-xs font-bold text-gray-800 shadow-sm transition-all hover:bg-gray-50 hover:shadow-md active:scale-95 focus:outline-none"
-          onClick={handleReset}
+          onClick={() => { if (customCount) setConfirmReset(true); else handleReset(); }}
         >
           <RotateCcw size={15} strokeWidth={1.8} />
           <span>重置</span>
@@ -1051,6 +1055,18 @@ function PalettePresetPage({
           <span>應用</span>
         </button>
       </div>
+      {confirmReset && (
+        <ConfirmDialog
+          title="重置主題色？"
+          message={`${customCount} 個自訂顏色會清掉並馬上套用預設，無法復原。`}
+          icon={AlertCircle}
+          variant="danger"
+          confirmLabel="重置"
+          cancelLabel="取消"
+          onConfirm={() => { setConfirmReset(false); handleReset(); }}
+          onCancel={() => setConfirmReset(false)}
+        />
+      )}
     </div>
   );
 }
@@ -1080,6 +1096,7 @@ function TextScalePage({
   onNotice: (text: string) => void;
 }) {
   const fontFileRef = useRef<HTMLInputElement>(null);
+  const [confirmFontClear, setConfirmFontClear] = useState(false);
   const scale = Number(draft.cssOverrides["--app-text-scale"] || "1");
   const pct = Math.round(scale * 100);
   const mode = draft.cssOverrides["--float-type-mode"] || "mixed";
@@ -1091,6 +1108,7 @@ function TextScalePage({
     onApply(next, source);
   };
   const handleFontClear = useCallback(async () => {
+    setConfirmFontClear(false);
     const assetId = draft.fontAssetId;
     const { "--app-font-family": _fontOverride, ...cssOverrides } = draft.cssOverrides;
     const next = normalizeThemeProfile({ ...draft, fontAssetId: null, cssOverrides });
@@ -1200,7 +1218,7 @@ function TextScalePage({
             <button
               type="button"
               className="inline-flex h-8 items-center justify-center gap-1 rounded-full border border-black/10 bg-white/70 px-3 ts-11 font-medium text-[var(--c-text)] shadow-sm transition-all hover:bg-white active:scale-95 focus:outline-none"
-              onClick={handleFontClear}
+              onClick={() => setConfirmFontClear(true)}
               title="清除上傳字型"
             >
               <RotateCcw size={12} strokeWidth={1.8} />
@@ -1227,6 +1245,18 @@ function TextScalePage({
         />
         <p>支援 .ttf、.otf、.woff 和 .woff2 字型檔。文字縮放範圍為 75% 到 150%。</p>
       </section>
+      {confirmFontClear && (
+        <ConfirmDialog
+          title="清除上傳的字型？"
+          message="上傳的字型檔會刪除，無法復原，要用得重新上傳。文字會改用所選的字體模式。"
+          icon={AlertCircle}
+          variant="danger"
+          confirmLabel="清除"
+          cancelLabel="取消"
+          onConfirm={handleFontClear}
+          onCancel={() => setConfirmFontClear(false)}
+        />
+      )}
     </div>
   );
 }
@@ -1332,6 +1362,7 @@ function IconSkinPage({
   const [uploadTarget, setUploadTarget] = useState<DesktopIconId | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<{ iconId: DesktopIconId; assetId: string } | null>(null);
   const [confirmDeleteDock, setConfirmDeleteDock] = useState(false);
+  const [confirmResetAll, setConfirmResetAll] = useState(false);
   const [customApps, setCustomApps] = useState<InstalledCustomApp[]>(() => (
     typeof window === "undefined" ? [] : loadInstalledCustomApps()
   ));
@@ -1471,6 +1502,7 @@ function IconSkinPage({
   }, [draft, onDraftChange, onApply, onNotice]);
 
   const handleResetAll = useCallback(async () => {
+    setConfirmResetAll(false);
     const ids = Object.values(activeSkins).filter(Boolean) as string[];
     if (draft.dockSkinAssetId) ids.push(draft.dockSkinAssetId);
     await Promise.all(ids.filter(id => !/^https?:\/\//i.test(id)).map(id => deleteThemeAsset(id)));
@@ -1570,7 +1602,7 @@ function IconSkinPage({
         <button
           type="button"
           className="inline-flex h-10 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-[20px] border border-black/10 bg-white px-4 text-xs font-bold text-gray-800 shadow-sm transition-all hover:bg-gray-50 hover:shadow-md active:scale-95 focus:outline-none"
-          onClick={handleResetAll}
+          onClick={() => setConfirmResetAll(true)}
         >
           <RotateCcw size={15} strokeWidth={1.8} />
           <span>全部還原</span>
@@ -1603,6 +1635,19 @@ function IconSkinPage({
           cancelLabel="取消"
           onConfirm={handleDockDeleteConfirm}
           onCancel={() => setConfirmDeleteDock(false)}
+        />
+      )}
+
+      {confirmResetAll && (
+        <ConfirmDialog
+          title="還原全部圖示？"
+          message={`會移除 ${Object.keys(activeSkins).length} 個自訂圖示${draft.dockSkinAssetId ? "和 DOCK 欄背景" : ""}，上傳的圖片會一起刪除，無法復原。`}
+          icon={AlertCircle}
+          variant="danger"
+          confirmLabel="全部還原"
+          cancelLabel="取消"
+          onConfirm={handleResetAll}
+          onCancel={() => setConfirmResetAll(false)}
         />
       )}
     </div>
