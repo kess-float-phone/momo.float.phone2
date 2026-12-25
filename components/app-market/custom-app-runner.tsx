@@ -14,7 +14,7 @@ import { CustomAppFailurePanel, type CustomAppFailureDetail } from "@/components
 import { permissionLabelWithContext } from "@/lib/custom-app-permission-labels";
 import { registerCustomAppToolExecutor, type CustomAppToolExecutorPayload } from "@/lib/custom-app-tool-runtime";
 import { updateInstalledCustomAppFromMarket } from "@/lib/custom-app-market-update";
-import { loadCharacters } from "@/lib/character-storage";
+import { loadCharacters, withoutSignatureImage } from "@/lib/character-storage";
 import { hydrateKvDb } from "@/lib/kv-db";
 import { ensureSettingsStorageHydrated } from "@/lib/settings-storage";
 import { getPwaHostedSafeArea, PWA_DISPLAY_MODE_CHANGED_EVENT } from "@/lib/pwa-display-mode";
@@ -1724,7 +1724,7 @@ export function CustomAppRunner({
     }
     if (action === "characters.get") {
       requirePermission("characters.read");
-      return loadCharacters().find(character => character.id === String(record.id ?? "")) ?? null;
+      return loadCharacters().map(withoutSignatureImage).find(character => character.id === String(record.id ?? "")) ?? null;
     }
     if (action === "characters.state.read") {
       requirePermission("characters.state.read");
