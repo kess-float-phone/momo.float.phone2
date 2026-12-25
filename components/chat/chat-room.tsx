@@ -88,7 +88,7 @@ import { findPlayableMatch, getNeteaseLyrics, getNeteaseSongDetail } from "@/lib
 import { approveMemoryWriteRequest } from "@/lib/tool-executor";
 import type { MemoryWriteRequest, ToolResult } from "@/lib/tool-executor";
 import { formatChatUiTime } from "@/lib/chat-time";
-import { chatRoomArtAllowed } from "@/lib/chat-room-art";
+import { chatRoomArtAllowed, trackRoomClouds } from "@/lib/chat-room-art";
 import { parseActionTags } from "@/lib/action-parser";
 import { kvGet, kvSet, kvRemove } from "@/lib/kv-db";
 import { creditWalletBalance, payWithWalletBalance } from "@/lib/wallet-storage";
@@ -1584,6 +1584,11 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
     const [chatViewportMode, setChatViewportMode] = useState<ChatViewportMode>(CHAT_VIEWPORT_DEFAULT_MODE);
     useEffect(() => { setChatViewportMode(resolveChatViewportMode()); }, []);
     const chatPortalTarget = useChatPortalTarget();
+    // 訊息捲過地平線時換字色（天空上深藍、雲海上白）。先行內掛、再搬到 body 時節點會重建，跟著重掛
+    useEffect(() => {
+        if (!roomArt || active === false || !wrapperRef.current) return;
+        return trackRoomClouds(wrapperRef.current);
+    }, [roomArt, active, chatPortalTarget]);
     useChatViewport(wrapperRef, scrollRef, { mode: chatViewportMode, enabled: isActive, portalReady: chatPortalTarget });
     // 聊天資訊層跟通話 overlay 是同一個問題（#36）：absolute inset-0 經 portal
     // 掛到 document.body 時，高度取 initial containing block＝layout viewport；
