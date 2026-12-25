@@ -97,6 +97,9 @@
   --s: max(100cqw / 1290, 100cqh / 2795);
   --base: calc(50cqh + 82.5 * var(--s));
   --lamp-room: 0px;
+  /* 夜晚的木板位置和壁燈佔的高度。書的大小兩個模式都照夜晚那塊空間算（.ruler），切換深淺色書才一樣大 */
+  --night-base: 56.03cqh;
+  --night-lamp: calc(176 * var(--s) - 2px);
   --head: calc(var(--page-header-safe-top, 48px) + var(--page-header-content-height, 42px));
   position: absolute;
   inset: 0;
@@ -105,8 +108,8 @@
 /* ── 壁燈：夜晚的牆畫兩層。下層照木板對位，上層照壁燈對位（燈掛在搜尋列下面），中間淡接，
    螢幕矮的時候燈和木板才會一起靠近，不會疊到標題列。用的是同一張圖。 ── */
 :where([data-float-theme="dark"][data-float-dark="app"]) .page {
-  --base: 56.03cqh;
-  --lamp-room: calc(176 * var(--s) - 2px);
+  --base: var(--night-base);
+  --lamp-room: var(--night-lamp);
   z-index: 1;
 }
 :where([data-float-theme="dark"][data-float-dark="app"]) .shelf:not([data-custom]) .page::before,
@@ -125,7 +128,8 @@
   mask-image: linear-gradient(#000 calc(var(--lamp) + 640 * var(--s)), transparent calc(var(--lamp) + 1150 * var(--s)));
   -webkit-mask-image: linear-gradient(#000 calc(var(--lamp) + 640 * var(--s)), transparent calc(var(--lamp) + 1150 * var(--s)));
 }
-:where([data-float-theme="dark"][data-float-dark="app"]) .shelf[data-custom] .page { --lamp-room: 0px; }
+.shelf[data-custom] .page { --night-lamp: 0px; }
+.ruler { position: absolute; top: 0; left: 0; width: 0; height: max(0px, var(--night-base) - var(--head) - 45px - var(--night-lamp)); visibility: hidden; pointer-events: none; }
 .shelf .page :global(.page-shell > .page-body) {
   padding-top: 0;
   margin-top: var(--head);
@@ -224,9 +228,8 @@
   -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
 }
-/* 細書看起來細，左右多讓一點才點得到 */
-.shelf .book[data-thin] { z-index: 1; }
-.shelf .book[data-thin]::after { content: ""; position: absolute; inset: -8px -10px 0; }
+/* 細書看起來細，左右跟比較寬的鄰居借一點才點得到；窄的疊在上面，借的範圍不重疊（touchZones） */
+.shelf .book::after { content: ""; position: absolute; inset: -8px calc(-1px * var(--reach-right, 0)) 0 calc(-1px * var(--reach-left, 0)); }
 .shelf .book[data-taken] { opacity: 0; }
 .badge {
   position: absolute;

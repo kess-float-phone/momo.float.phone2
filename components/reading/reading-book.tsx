@@ -8,7 +8,7 @@ import styles from "./reading-book.module.css";
 type BookLike = Pick<Book, "id" | "title">;
 
 /** 這一塊在整面牆上的位置和大小（px），scale 是牆面底圖目前的縮放 */
-export type WallSpot = { x: number; y: number; /** 夜晚的牆照木板對位，縱向不一樣 */ nightY: number; width: number; height: number; scale: number; /** 右緣從頂端算起有多長沒被隔壁擋住（夜晚壁燈會照到） */ lit?: number };
+export type WallSpot = { x: number; y: number; /** 夜晚的牆照木板對位，縱向不一樣 */ nightY: number; width: number; height: number; scale: number; };
 
 /** 一張有透明邊的圖，讓實體剛好填滿外框；shadow 是另一張只有影子的圖。
  *  給了 spot 就把窗光照同一個位置疊上去，只落在圖的形狀裡。 */
@@ -25,7 +25,7 @@ export function ArtPiece({ piece, shadow = false, spot }: { piece: Piece; shadow
             "--wall-size": `${WALL_SIZE.width * spot.scale}px ${WALL_SIZE.height * spot.scale}px`,
             "--wall-at": `${-left}px ${-(spot.y + inset)}px`,
             "--night-at": `${-left}px ${-(spot.nightY + inset)}px`,
-            "--lit": spot.lit ?? 0,
+            "--night": `url("${piece.src.replace("spine-", "night-")}")`,
         } as CSSProperties} />}
     </>;
 }
@@ -47,7 +47,7 @@ export function BookSpine({ book, shadow = false, spot }: { book: BookLike; shad
     const { text, lines, airy, slots } = spineTitle(book.title);
     const cloth = parseInt(art.tone.slice(1, 3), 16), pale = cloth >= 160;
     return (
-        <span className={styles.spine} aria-hidden="true" style={{ color: art.ink, "--tone": art.tone, "--slots": slots, "--night-ink": pale ? "#060403" : cloth > 128 ? "#cfac80" : "#b5946a", "--dim": pale ? (cloth > 200 ? .62 : .28) : 1 } as CSSProperties}>
+        <span className={styles.spine} aria-hidden="true" style={{ color: art.ink, "--tone": art.tone, "--slots": slots, "--night-ink": pale ? "#0d0a08" : cloth > 128 ? "#cfac80" : "#b5946a", "--night-stroke": pale ? ".08px" : "0px" } as CSSProperties}>
             <ArtPiece piece={art.spine} shadow={shadow} spot={spot} />
             <span className={styles.spineBox}><span className={styles.spineTitle} data-lines={lines} data-airy={airy ? "" : undefined} data-thin={thin ? "" : undefined}>{text}</span></span>
         </span>
