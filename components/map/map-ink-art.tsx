@@ -11,7 +11,7 @@ const INK: Record<"day" | "night", Record<InkTone, string>> = {
   night: { ink: "rgba(9,12,19,.95)", hatch: "rgba(13,18,28,.72)", faint: "rgba(16,22,34,.6)", tree: "#57695c", treeShade: "rgba(30,46,44,.75)", paper: "#a0a09e" },
 };
 const PIXELS = 2;
-const VERSION = 1;
+const VERSION = 2;
 /** 只是畫好的圖，清掉也會重畫；不進備份 */
 const CACHE = "float-map-ink";
 const CACHE_LIMIT = 12;
@@ -117,6 +117,9 @@ export function useInkFrame(ref: RefObject<HTMLElement | null>): InkFrame | null
 
 type Spot = { id: string; x: number; y: number; name: string; rank: 1 | 2 | 3 };
 
+/** 安靜的圖最多寫幾個地名 */
+const QUIET_NAMES = 4;
+
 export type InkPerson = { nodeId: string; name: string; avatar?: string };
 
 type InkMapProps = {
@@ -126,7 +129,9 @@ type InkMapProps = {
   currentNodeId?: string;
   visited?: string[];
   discovered?: string[];
-  /** quiet：只標大地點和去過的地方；full：所有已發現的地點與道路 */
+  /** 目前要去的地方（已發現才傳） */
+  goalId?: string;
+  /** quiet：只寫所在地、目的地和最重要的幾個地名；full：所有已發現的地點與道路 */
   detail: "quiet" | "full";
   selectedNodeId?: string | null;
   people?: InkPerson[];
@@ -134,7 +139,7 @@ type InkMapProps = {
   label: string;
 };
 
-export function InkMap({ world, view, frame, currentNodeId, visited = [], discovered, detail, selectedNodeId, people = [], onNodeClick, label }: InkMapProps) {
+export function InkMap({ world, view, frame, currentNodeId, goalId, visited = [], discovered, detail, selectedNodeId, people = [], onNodeClick, label }: InkMapProps) {
   const map = world.renderedMap;
   const url = useInkArt(world);
   const full = detail === "full";
@@ -147,11 +152,11 @@ export function InkMap({ world, view, frame, currentNodeId, visited = [], discov
 
   const shown = useMemo(() => {
     const known = discovered && new Set(discovered), been = new Set(visited);
-    const order = (s: Spot) => (s.id === currentNodeId ? 0 : s.id === selectedNodeId ? 1 : been.has(s.id) ? s.rank + 1 : s.rank + 4);
+    const order = (s: Spot) => (s.id === currentNodeId ? 0 : s.id === selectedNodeId || s.id === goalId ? 1 : been.has(s.id) ? s.rank + 1 : s.rank + 4);
     return spots
-      .filter(s => (!known || known.has(s.id) || s.id === currentNodeId) && (full || s.rank === 1 || been.has(s.id) || s.id === currentNodeId))
+      .filter(s => (!known || known.has(s.id) || s.id === currentNodeId) && (full || s.rank === 1 || been.has(s.id) || s.id === currentNodeId || s.id === goalId))
       .sort((a, b) => order(a) - order(b));
-  }, [spots, discovered, visited, currentNodeId, selectedNodeId, full]);
+  }, [spots, discovered, visited, currentNodeId, goalId, selectedNodeId, full]);
 
   const roads = useMemo(() => {
     const lines = (list: { path: string }[]) => Array.from(new Set(list.map(r => r.path))).map(handDrawnRoute);
@@ -179,7 +184,7 @@ export function InkMap({ world, view, frame, currentNodeId, visited = [], discov
         { left: x, right: x + labelWidth(text, size, 0), top: y - size, bottom: y + size * 0.5 });
       return { spot, members, text, x, y, size };
     });
-    const inputs = shown.map(s => ({ x: s.x * k, y: s.y * k, text: s.name, size: (s.id === currentNodeId ? 15 : s.rank === 1 ? 14 : 12) * frame.text, spacing: 0.5 }));
+    const inputs = (full ? shown : shown.slice(0, QUIET_NAMES)).map(s => ({ x: s.x * k, y: s.y * k, text: s.name, size: (full ? (s.id === currentNodeId ? 15 : s.rank === 1 ? 14 : 12) : s.id === currentNodeId ? 13 : 12.5) * frame.text, spacing: 0.5 }));
     const places = placeNodeLabels(inputs, taken);
     const placed: MapLabelBox[] = [...taken];
     const labels = inputs.flatMap((n, i) => {
@@ -191,12 +196,12 @@ export function InkMap({ world, view, frame, currentNodeId, visited = [], discov
       return [{ id: shown[i].id, rank: shown[i].rank, text: n.text, size: n.size, x: at.x, y: at.y }];
     });
     return { labels, crowd };
-  }, [shown, groups, k, frame.text, currentNodeId, selectedNodeId]);
+  }, [shown, groups, k, full, frame.text, currentNodeId, selectedNodeId]);
 
   const ox = frame.w / 2 - view.cx * k, oy = frame.h / 2 - view.cy * k;
   const been = new Set(visited);
   return (
-    <svg className="ink-map" width={frame.w} height={frame.h} viewBox={`0 0 ${frame.w} ${frame.h}`} role="img" aria-label={label}>
+    <svg className="ink-map" data-detail={detail} width={frame.w} height={frame.h} viewBox={`0 0 ${frame.w} ${frame.h}`} role="img" aria-label={label}>
       <g transform={`translate(${ox.toFixed(1)} ${oy.toFixed(1)})`}>
         {url && <image className="ink-map-art" href={url} width={map.gridWidth * map.scale * k} height={map.gridHeight * map.scale * k} />}
         <g transform={`scale(${k})`} fill="none" strokeLinecap="round" strokeLinejoin="round">

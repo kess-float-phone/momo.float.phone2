@@ -9,7 +9,7 @@
   --parch-dim: #493925;
   --parch-line: rgb(74 52 30 / 24%);
   --parch-fill: rgb(90 62 34 / 8%);
-  --parch-halo: rgb(214 190 152 / 66%);
+  --parch-halo: rgb(212 188 150 / 52%);
   --adv-trail: #741a10;
   --adv-route: #9c2f22;
   --adv-moss: rgb(41 44 27 / 90%);
@@ -190,12 +190,14 @@
 .ink-trail-bed { stroke: transparent; }
 :where([data-float-theme="dark"][data-float-dark="app"]) .ink-trail-bed { stroke: var(--parch-halo); }
 .ink-here { fill: var(--adv-route); }
-.ink-been { fill: var(--parch-halo); stroke: var(--adv-route); stroke-width: 1.35; }
-.ink-dot { fill: var(--parch-halo); stroke: var(--parch-fg); stroke-width: 1.1; }
+.ink-been { fill: var(--parch-solid); stroke: var(--adv-route); stroke-width: 1.35; }
+.ink-dot { fill: var(--parch-solid); stroke: var(--parch-fg); stroke-width: 1.1; }
 .ink-pick { fill: none; stroke: var(--adv-trail); stroke-width: 1.2; stroke-dasharray: 3 2.5; }
 .ink-hut [data-tone="paper"] { fill: var(--parch-solid); }
 .ink-hut [data-tone="ink"] { fill: var(--parch-fg); }
-.ink-name { fill: var(--parch-fg); stroke: var(--parch-halo); stroke-width: 3px; stroke-linejoin: round; paint-order: stroke; }
+.ink-name { fill: var(--parch-fg); stroke: var(--parch-halo); stroke-width: 2.4px; stroke-linejoin: round; paint-order: stroke; }
+/* 大地圖字多又小，底下常有山，光暈濃一點 */
+:where(html:not([data-float-dark="app"])) .ink-map[data-detail="full"] { --parch-halo: rgb(212 188 150 / 80%); }
 .ink-name[data-rank="1"] { font-weight: 400; }
 .ink-face { fill: var(--parch-solid); stroke: var(--adv-trail); stroke-width: 1.4; }
 .ink-initial { fill: var(--parch-fg); }

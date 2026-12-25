@@ -307,7 +307,19 @@ export function drawInkScene(map: MapGenerationOutput, geography: (Geography | u
   const riverLines = map.rivers.map(r => handDrawnRoute(r.path));
   riverLines.forEach(d => trace(d, riverMask));
   const routeDist = distanceFrom(g, i => !!routeMask[i]);
+  // 山只讓開主要道路和大地點；小地點可以在山腳、山腰上
+  const trunkMask = new Uint8Array(size), townMask = new Uint8Array(size);
+  for (const r of map.trunkRoutes) trace(handDrawnRoute(r.path), trunkMask);
+  for (const n of map.l1Nodes) townMask[at(n.x, n.y)] = 1;
+  const trunkDist = distanceFrom(g, i => !!trunkMask[i]), townDist = distanceFrom(g, i => !!townMask[i]);
   const riverDist = distanceFrom(g, i => !!riverMask[i] || !!lakeMask[i]);
+
+  // 大地點右上留一塊空地寫地名，字才不會壓在山和樹上
+  const nameRoom = new Uint8Array(size);
+  for (const n of map.l1Nodes) {
+    const long = 26 + Math.min(6, n.nameCn.length) * 27;
+    for (let y = n.y - 38; y <= n.y + 4; y += CELL) for (let x = n.x + 4; x <= n.x + long; x += CELL) nameRoom[at(x, y)] = 1;
+  }
 
   const region = new Uint8Array(size);
   map.regionPaths.forEach((r, i) => fillPolygons(g, parsePolylines(r.path), region, i + 1));
@@ -321,14 +333,14 @@ export function drawInkScene(map: MapGenerationOutput, geography: (Geography | u
   type Ridge = { sky: Pt[]; foot: (x: number) => number; tall: number; base: number; left: number; right: number };
   const ridges: Ridge[] = [];
   const cover = new Uint8Array(size); // 被山擋住的格子
-  const scaleOf = { mountainous: 1, canyon: 0.82, plains: 0.46 };
+  const scaleOf = { mountainous: 1, canyon: 0.86, plains: 0.56 };
   const lean = range(-0.24, -0.04);
-  for (let k = 0; k < 9000 && ridges.length < 90; k++) {
+  for (let k = 0; k < 9000 && ridges.length < 120; k++) {
     const early = 1 - k / 9000, x = range(30, width - 30), y = range(50, height - 20), i = at(x, y), kind = kindAt(i);
     const isle = !region[i];
     if (!land[i] || (!isle && k < 2600 && kind !== "mountainous" && rnd() > (kind === "canyon" ? 0.4 : 0.06))) continue;
-    const tall = isle ? Math.min(30, coast[i] * 1.6) : range(22 + 58 * early, 44 + 106 * early) * scaleOf[kind];
-    if (tall < 11 || (!isle && kind === "plains" && rnd() > 0.35)) continue;
+    const tall = isle ? Math.min(30, coast[i] * 1.6) : range(26 + 74 * early, 50 + 108 * early) * scaleOf[kind];
+    if (tall < 11 || (!isle && kind === "plains" && k < 2600 && rnd() > 0.35)) continue;
     // 幾座峰串成一脈
     const count = tall > 46 ? 2 + Math.floor(rnd() * 4) : 1 + Math.floor(rnd() * 3);
     const tops: { x: number; h: number; l: number; r: number }[] = [];
@@ -357,21 +369,24 @@ export function drawInkScene(map: MapGenerationOutput, geography: (Geography | u
       const jag = noise(v / 13 + seedX, 3) * 0.085 + noise(v / 6 + seedX, 9) * 0.045 + noise(v / 2.6 + seedX, 5) * 0.016;
       sky.push([v, foot(v) - Math.max(0, (h + tall * jag * 1.25) * ends)]);
     }
+    // 山頂伸到海上太多會像浮在半空
+    const crown = sky.reduce((a, b) => (b[1] < a[1] ? b : a));
+    if (coast[at(crown[0], crown[1])] < -14 - tall * 0.12) continue;
     // 山身不蓋到地點和路（山腳低處可以靠近，筆畫會自己讓開），也不跟別座山擠成一團
     let ok = true;
     for (let n = 0; n < sky.length && ok; n += 2) {
       const [v, top] = sky[n], b = foot(v);
-      if (b - top < tall * 0.26) continue;
+      if (b - top < tall * 0.24) continue;
       for (let w = b - tall * 0.16; w > top && ok; w -= 5) {
         const m = at(v, w);
-        if (nodeDist[m] < 14 || routeDist[m] < 4 || riverDist[m] < 4) ok = false;
+        if (townDist[m] < 15 || nameRoom[m] || trunkDist[m] < 4 || riverDist[m] < 3 || (nodeDist[m] < 9 && w < top + (b - top) * 0.45)) ok = false;
       }
     }
     if (!ok) continue;
     if (ridges.some(o => {
       const share = Math.min(o.right, right) - Math.max(o.left, left);
       if (share < 0.2 * Math.min(right - left, o.right - o.left)) return false;
-      return Math.abs(o.base - y) < 0.27 * (o.base > y ? o.tall : tall) + 7;
+      return Math.abs(o.base - y) < 0.25 * (o.base > y ? o.tall : tall) + 6;
     })) continue;
     ridges.push({ sky, foot, tall, base: y, left, right });
   }
@@ -382,7 +397,7 @@ export function drawInkScene(map: MapGenerationOutput, geography: (Geography | u
     let run: Pt[] = [];
     for (const p of pts) {
       const i = at(p[0], p[1]);
-      if (cover[i] || nodeDist[i] < 13 || routeDist[i] < 3.5 || riverDist[i] < 3 || !inside(p)) { if (run.length > 1) runs.push(run); run = []; } else run.push(p);
+      if (cover[i] || nodeDist[i] < 8 || townDist[i] < 13 || trunkDist[i] < 3.5 || riverDist[i] < 3 || !inside(p)) { if (run.length > 1) runs.push(run); run = []; } else run.push(p);
     }
     if (run.length > 1) runs.push(run);
     return runs;
@@ -435,15 +450,15 @@ export function drawInkScene(map: MapGenerationOutput, geography: (Geography | u
 
       // 暗面的排線：山頂密、往下散
       const area = (sky[to][0] - sky[k][0] + far[0] * 0.6) * h * 0.62;
-      const strokes = Math.min(900, Math.round(area / 2.7));
+      const strokes = Math.min(1100, Math.round(area / 2.5));
       for (let c = 0; c < strokes; c++) {
         const u = Math.pow(rnd(), 1.12) * 0.97, v0 = Math.pow(rnd(), 1.3) * 0.92;
         const patchy = 0.5 + noise(u * 6 + zig, v0 * 5) * 0.62;
-        if (rnd() > (1.22 - v0 * 0.8 - u * 0.38) * (0.42 + patchy)) continue;
+        if (rnd() > (1.28 - v0 * 0.76 - u * 0.36) * (0.42 + patchy)) continue;
         const dv = range(0.1, 0.3) * (1.1 - v0 * 0.4) * Math.min(1, 26 / Math.max(14, h)) * 1.5;
         const pts: Pt[] = [];
-        for (let t = 0; t <= 5; t++) pts.push(face(clamp(u + t * 0.008, 0, 1), Math.min(1, v0 + dv * t / 5)));
-        put("hatch", pts, range(0.55, 1), 0.5);
+        for (let t = 0; t <= 4; t++) pts.push(face(clamp(u + t * 0.01, 0, 1), Math.min(1, v0 + dv * t / 4)));
+        put("hatch", pts, range(0.55, 0.9), 0.5);
       }
       // 亮面：幾筆長而淡的坡線
       const width0 = sky[k][0] - sky[from][0];
@@ -489,13 +504,14 @@ export function drawInkScene(map: MapGenerationOutput, geography: (Geography | u
   for (const line of contour(g, coast, -11.5)) strokeLoop("faint", line, 0.9, 0.62, 1);
   // 岸邊往內的短影線
   for (const line of contour(g, coast, 2.5)) line.pts.forEach((p, i) => {
-    if (i % 2 || !seen(p) || noise(p[0] / 21, p[1] / 21) < -0.05) return;
+    if (!seen(p) || noise(p[0] / 24, p[1] / 24) < -0.42) return;
     const j = at(p[0], p[1]);
     if (j < g.w || j > size - g.w) return;
     const nx = coast[j + 1] - coast[j - 1], ny = coast[j + g.w] - coast[j - g.w], m = Math.hypot(nx, ny) || 1;
-    if (nx / m > 0.5 && rnd() < 0.7) return;
-    const l = range(2.5, 7);
-    out.faint.push(brush([p, [p[0] + nx / m * l * 0.5, p[1] + ny / m * l * 0.5 + 0.4], [p[0] + nx / m * l, p[1] + ny / m * l + 1]], 0.85, 0.5, wob(++strokeId)));
+    // 左岸受光，排線疏一點
+    if (rnd() < (nx / m > 0.4 ? 0.72 : 0.24)) return;
+    const l = range(3.5, 10.5);
+    out[rnd() < 0.55 ? "hatch" : "faint"].push(brush([p, [p[0] + nx / m * l * 0.5, p[1] + ny / m * l * 0.5 + 0.4], [p[0] + nx / m * l, p[1] + ny / m * l + 1]], 0.85, 0.5, wob(++strokeId)));
   });
   // 海面的小水紋
   for (let k = 0; k < 90; k++) {
@@ -536,8 +552,17 @@ export function drawInkScene(map: MapGenerationOutput, geography: (Geography | u
     for (let t = 0; t < count; t++) {
       const u = range(-1, 1), v = range(-1, 1) * Math.sqrt(1 - u * u) * 0.27;
       const tx = x + (u * Math.cos(dir) - v * Math.sin(dir)) * a, ty = y + (u * Math.sin(dir) + v * Math.cos(dir)) * a, j = at(tx, ty);
-      if (!land[j] || (cover[j] && !cover[clamp(j - g.w * 3, 0, size - 1)]) || coast[j] < 9 || nodeDist[j] < 24 || routeDist[j] < 9 || riverDist[j] < 7) continue;
+      if (!land[j] || (cover[j] && !cover[clamp(j - g.w * 3, 0, size - 1)]) || coast[j] < 9 || nameRoom[j] || nodeDist[j] < 24 || routeDist[j] < 9 || riverDist[j] < 7) continue;
       trees.push({ x: tx, y: ty, h: range(11, 18) * (1 - Math.abs(u) * 0.35) });
+    }
+  }
+  for (let k = 0, spots = 0; k < 900 && spots < 70; k++) {
+    const x = range(40, width - 40), y = range(40, height - 40), i = at(x, y);
+    if (!region[i] || cover[i] || coast[i] < 14 || nodeDist[i] < 26 || routeDist[i] < 10 || riverDist[i] < 8) continue;
+    spots++;
+    for (let t = 0, n = 1 + Math.floor(rnd() * 4); t < n; t++) {
+      const tx = x + range(-13, 13), ty = y + range(-4, 4), j = at(tx, ty);
+      if (land[j] && !cover[j] && !nameRoom[j] && nodeDist[j] > 22 && routeDist[j] > 7) trees.push({ x: tx, y: ty, h: range(9, 15) });
     }
   }
   trees.sort((a, b) => a.y - b.y);

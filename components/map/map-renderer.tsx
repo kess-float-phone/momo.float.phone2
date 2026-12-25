@@ -31,7 +31,7 @@ function nodeAt(world: MapWorld, id?: string): { x: number; y: number } | undefi
     ?? (id.startsWith("l2_") ? map.l2Nodes[+id.slice(3)] : id.startsWith("l3_") ? map.l3Nodes[+id.slice(3)] : undefined);
 }
 
-type StillProps = { world: MapWorld; currentNodeId?: string; visited?: string[]; discovered?: string[]; label: string };
+type StillProps = { world: MapWorld; currentNodeId?: string; goalId?: string; visited?: string[]; discovered?: string[]; label: string };
 
 /** 大廳那張：不能拖，整塊陸地入鏡 */
 export function MapStill({ world, label, ...rest }: StillProps) {

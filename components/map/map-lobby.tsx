@@ -56,6 +56,17 @@ function placeName(world: MapWorld, nodeId: string): string {
     ?? "未知";
 }
 
+/** 主線目前要去的地方：只有已經發現的才標，沒發現的不洩漏 */
+function goalOf(world: MapWorld, save?: GameSave): string | undefined {
+  const hint = save && !save.completed ? world.skeleton.mainQuest?.stages[save.mainQuestStage]?.locationHint : undefined;
+  if (!save || !hint) return undefined;
+  const map = world.renderedMap;
+  const id = map.l1Nodes.find(n => n.nameCn === hint)?.id
+    ?? (map.l2Nodes.some(n => n.name === hint) ? `l2_${map.l2Nodes.findIndex(n => n.name === hint)}`
+      : map.l3Nodes.some(n => n.name === hint) ? `l3_${map.l3Nodes.findIndex(n => n.name === hint)}` : undefined);
+  return id && save.discoveredNodes.includes(id) ? id : undefined;
+}
+
 const worldRunKey = (id: string) => `map-world:${id}`;
 
 export default function MapLobby({ onClose, onStartGame }: Props) {
@@ -329,7 +340,7 @@ export default function MapLobby({ onClose, onStartGame }: Props) {
         <div className="adv-cover">
           <div className="adv-cover-map">
             {featured && (
-              <MapStill world={featured.world} currentNodeId={featured.save?.currentNodeId} visited={featured.save?.visitedNodes}
+              <MapStill world={featured.world} goalId={goalOf(featured.world, featured.save)} currentNodeId={featured.save?.currentNodeId} visited={featured.save?.visitedNodes}
                 discovered={featured.save?.discoveredNodes} label={`${featured.world.skeleton.world.name}的地圖`} />
             )}
           </div>
