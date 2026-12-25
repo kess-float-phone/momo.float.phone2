@@ -19,7 +19,11 @@ import {
 // 相容舊匯入（story-app-base 從這裡取渲染畫布常量）
 export { STORY_DEFAULT_STATUS_RENDER, STORY_DEFAULT_THEATER_RENDER };
 
+/** all＝完整設定；cast＝只選角色；catalog＝直接看目錄 */
+export type StorySettingsView = "all" | "cast" | "catalog";
+
 type StorySettingsPageProps = {
+  view?: StorySettingsView;
   characters: Character[];
   activeCharacterId: string;
   activeGroupId: string;
@@ -542,15 +546,21 @@ export function StorySettingsPage(props: StorySettingsPageProps) {
     );
   }
 
+  const view = props.view ?? "all";
+  // 從書頁直接打開的那一頁：選完就回到書頁
+  const thenClose = <A extends unknown[]>(run: (...args: A) => void) => (view === "all" ? run : (...args: A) => { run(...args); props.onClose(); });
+
   return (
     <div className="story-settings-page">
       <header className="story-settings-header">
         <button type="button" onClick={props.onClose} aria-label="返回劇情"><ChevronLeftIcon width={19} /></button>
-        <strong>劇情設定</strong>
-        <button type="button" onClick={props.onClose} aria-label="關閉設定"><XMarkIcon width={17} /></button>
+        <strong>{view === "cast" ? "選擇角色" : "劇情設定"}</strong>
+        <span />
       </header>
       <main className="story-settings-scroll">
         <StoryPaginationManager
+          view={view}
+          onClose={props.onClose}
           characters={props.characters}
           activeCharacterId={props.activeCharacterId}
           activeGroupId={props.activeGroupId}
@@ -558,12 +568,12 @@ export function StorySettingsPage(props: StorySettingsPageProps) {
           sessions={props.ownerSessions}
           activeSessionId={props.activeSessionId}
           userName={props.userName}
-          onCharacterChange={props.onCharacterChange}
-          onGroupSelect={props.onGroupSelect}
-          onGroupCreate={props.onGroupCreate}
+          onCharacterChange={thenClose(props.onCharacterChange)}
+          onGroupSelect={thenClose(props.onGroupSelect)}
+          onGroupCreate={thenClose(props.onGroupCreate)}
           onGroupRename={props.onGroupRename}
           onGroupDelete={props.onGroupDelete}
-          onSessionSelect={props.onSessionSelect}
+          onSessionSelect={thenClose(props.onSessionSelect)}
           onBranchCreate={props.onBranchCreate}
           onBranchDelete={props.onBranchDelete}
           onSessionUpdate={props.onSessionUpdate}
@@ -571,6 +581,7 @@ export function StorySettingsPage(props: StorySettingsPageProps) {
           onExportAll={props.onExportAll}
         />
 
+        {view === "all" ? <>
         <SettingCard title="劇情預設設定" hint="建議給劇情 APP 單獨製作專屬預設，避免影響其他應用">
           <label className="story-settings-field"><span>目前角色專屬預設名稱</span><input value={normalized.presetName} onChange={(event) => patchSettings({ presetName: event.target.value })} /></label>
           <label className="story-settings-field"><span>劇情額外要求</span><textarea value={normalized.extraPrompt || ""} onChange={(event) => patchSettings({ extraPrompt: event.target.value })} placeholder="僅在目前角色的劇情生成中使用" /></label>
@@ -737,6 +748,7 @@ export function StorySettingsPage(props: StorySettingsPageProps) {
           <button className="story-settings-row-button" type="button" onClick={props.onOpenCss}><span><strong>頁面 CSS 樣式</strong><small>進入完整樣式編輯頁面</small></span><ChevronLeftIcon width={17} style={{ transform: "rotate(180deg)" }} /></button>
           <button className="story-settings-row-button" type="button" onClick={props.onRebuildCache}><span><strong>重新整理劇情顯示</strong><small>方案或標籤變化後使用</small></span><ChevronLeftIcon width={17} style={{ transform: "rotate(180deg)" }} /></button>
         </SettingCard>
+        </> : null}
       </main>
     </div>
   );

@@ -21,6 +21,8 @@ export type StoryBranchCreateInput = {
 };
 
 type StoryPaginationManagerProps = {
+  view: "all" | "cast" | "catalog";
+  onClose: () => void;
   characters: Character[];
   activeCharacterId: string;
   activeGroupId: string;
@@ -60,7 +62,7 @@ function AvatarCollage({ characters, large = false, customAvatar }: { characters
 }
 
 export function StoryPaginationManager(props: StoryPaginationManagerProps) {
-  const [catalogOpen, setCatalogOpen] = useState(false);
+  const [catalogOpen, setCatalogOpen] = useState(props.view === "catalog");
   const [groupModalOpen, setGroupModalOpen] = useState(false);
   const [branchModalOpen, setBranchModalOpen] = useState(false);
   const [selectedCharacterIds, setSelectedCharacterIds] = useState<string[]>([]);
@@ -88,6 +90,9 @@ export function StoryPaginationManager(props: StoryPaginationManagerProps) {
   useEffect(() => {
     setDeleteSelection((current) => current.filter((id) => props.sessions.some((session) => session.id === id && (session.branchId || "main") !== "main")));
   }, [props.sessions]);
+
+  // 從書頁直接開的目錄，關掉就回書頁
+  const closeCatalog = () => (props.view === "catalog" ? props.onClose() : setCatalogOpen(false));
 
   const openGroupModal = () => {
     setSelectedCharacterIds([]);
@@ -138,6 +143,7 @@ export function StoryPaginationManager(props: StoryPaginationManagerProps) {
 
   return (
     <>
+      {props.view === "catalog" ? null : <>
       <section className="story-settings-card">
         <div className="story-settings-card-head">
           <div><h2>選擇見面對象</h2><p>點選角色後進入該角色上次停留的劇情分頁</p></div>
@@ -204,8 +210,9 @@ export function StoryPaginationManager(props: StoryPaginationManagerProps) {
           event.target.value = "";
         }} />
       </section>
+      </>}
 
-      <section className="story-settings-card">
+      {props.view === "all" ? <section className="story-settings-card">
         <div className="story-settings-card-head">
           <div><h2>劇情分頁設定</h2><p>主線固定為第一節；分線擁有各自獨立的訊息進度</p></div>
         </div>
@@ -223,14 +230,14 @@ export function StoryPaginationManager(props: StoryPaginationManagerProps) {
             <ChevronRightIcon width={16} />
           </button>
         </div>
-      </section>
+      </section> : null}
 
       {catalogOpen ? (
         <div className="story-catalog-overlay">
           <header className="story-settings-header">
-            <button type="button" onClick={() => setCatalogOpen(false)} aria-label="返回劇情設定"><ChevronLeftIcon width={19} /></button>
+            <button type="button" onClick={closeCatalog} aria-label={props.view === "catalog" ? "返回劇情" : "返回劇情設定"}><ChevronLeftIcon width={19} /></button>
             <strong>劇情目錄</strong>
-            <button type="button" onClick={() => setCatalogOpen(false)} aria-label="關閉目錄"><XMarkIcon width={17} /></button>
+            <span />
           </header>
           <main className="story-catalog-scroll">
             <section className="story-book-hero">
