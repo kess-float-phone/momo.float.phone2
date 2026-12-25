@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { canvasToSmallDataUrl } from "@/lib/canvas-encode";
 import {
     CHAT_INITIAL_VISIBLE_MESSAGE_COUNT,
     CHAT_LOAD_MORE_MESSAGE_COUNT,
@@ -320,7 +321,7 @@ function fileToAvatarDataUrl(file: File, maxSize = 640, quality = 0.86): Promise
                 const context = canvas.getContext("2d");
                 if (!context) { reject(new Error("無法處理圖片")); return; }
                 context.drawImage(image, 0, 0, canvas.width, canvas.height);
-                resolve(canvas.toDataURL("image/webp", quality));
+                resolve(canvasToSmallDataUrl(canvas, quality));
             };
             image.src = String(reader.result || "");
         };

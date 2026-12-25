@@ -1,6 +1,7 @@
 "use client";
 
 import type { CSSProperties } from "react";
+import { canvasToSmallDataUrl } from "@/lib/canvas-encode";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Archive,
@@ -362,7 +363,7 @@ async function compressImageFile(file: File, options: { width: number; height: n
     ctx.clearRect(0, 0, options.width, options.height);
     ctx.drawImage(bitmap, 0, 0, bitmap.width, bitmap.height, dx, dy, dw, dh);
     bitmap.close();
-    return canvas.toDataURL("image/webp", options.quality);
+    return canvasToSmallDataUrl(canvas, options.quality);
   }
   const sourceRatio = bitmap.width / bitmap.height;
   const targetRatio = options.width / options.height;
@@ -379,7 +380,7 @@ async function compressImageFile(file: File, options: { width: number; height: n
   }
   ctx.drawImage(bitmap, sx, sy, sw, sh, 0, 0, options.width, options.height);
   bitmap.close();
-  return canvas.toDataURL("image/webp", options.quality);
+  return canvasToSmallDataUrl(canvas, options.quality);
 }
 
 async function blobFromDataUrl(dataUrl: string): Promise<Blob> {

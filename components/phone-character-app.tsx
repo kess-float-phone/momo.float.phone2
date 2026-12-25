@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { canvasToSmallBlob } from "@/lib/canvas-encode";
 import type { Character } from "@/lib/character-types";
 import {
   createCharacter,
@@ -3247,14 +3248,10 @@ function loadDataUrlImage(dataUrl: string): Promise<HTMLImageElement> {
   });
 }
 
-function canvasToBlob(canvas: HTMLCanvasElement, quality: number): Promise<Blob> {
-  return new Promise((resolve, reject) => {
-    canvas.toBlob(
-      blob => blob ? resolve(blob) : reject(new Error("圖片編碼失敗，請更換圖片")),
-      "image/webp",
-      quality,
-    );
-  });
+async function canvasToBlob(canvas: HTMLCanvasElement, quality: number): Promise<Blob> {
+  const blob = await canvasToSmallBlob(canvas, quality);
+  if (!blob) throw new Error("圖片編碼失敗，請更換圖片");
+  return blob;
 }
 
 function blobToDataUrl(blob: Blob): Promise<string> {
