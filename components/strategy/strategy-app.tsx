@@ -80,7 +80,14 @@ function StrategyPage({ title, onBack, menu, foot, status, dialog, scrollKey, ch
     return (
         <PageShell title={title} onBack={onBack} className="strategy-app" rightAction={menu && <PageMenu items={menu} />}>
             <ArtBackdrop src={SCENE} darkSrc="/art/strategy/mist-dark.webp" tone="#f8e8ec" />
-            <div ref={scrollRef} className="strategy-scroll" data-foot={!!foot || undefined}>{children}</div>
+            <div
+                ref={scrollRef}
+                className="strategy-scroll"
+                data-foot={!!foot || undefined}
+                onScroll={event => event.currentTarget.toggleAttribute("data-scrolled", event.currentTarget.scrollTop > 1)}
+            >
+                {children}
+            </div>
             {status}
             {foot && <div className="strategy-foot">{foot}</div>}
             {dialog}

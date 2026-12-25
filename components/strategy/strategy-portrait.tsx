@@ -2,20 +2,18 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { findHead, placeFigure, type Head, type Place, type Rgb } from "@/components/strategy/strategy-cutout";
+import { photoPosition } from "./strategy-cutout";
 
 type Portrait = {
     src: string;
-    /** 背景是單純淺色：它的顏色 */
-    ground?: Rgb;
-    head?: Head | null;
     ratio: number;
     faceX: number;
-    faceY: number;
-    dark?: boolean;
+    transparent: boolean;
+    darkTitle?: boolean;
+    close?: boolean;
+    margin?: string;
 };
 
-const MAX_SIDE = 880;
 const cache = new Map<string, Promise<Portrait | null>>();
 
 /** 像不像膚色（0～1），照片和動漫圖都認得到大概 */
@@ -27,18 +25,17 @@ function skin(r: number, g: number, b: number): number {
 }
 
 /** 一排數字裡，寬度 size 的哪一段加起來最多；差不多時偏向 prefer（0～1） */
-function bestWindow(values: number[], size: number, prefer: number, first = false): number {
+function bestWindow(values: number[], size: number, prefer: number): number {
     const n = values.length;
     const span = Math.max(1, Math.min(n, Math.round(size)));
     const sums = Array.from({ length: n - span + 1 }, (_, i) => values.slice(i, i + span).reduce((a, v) => a + v, 0));
     const top = Math.max(...sums);
     if (!(top > 0)) return prefer;
-    if (first) return (sums.findIndex(s => s >= top * 0.72) + span / 2) / n;
     const score = sums.map((s, i) => s / top - Math.abs((i + span / 2) / n - prefer) * 0.25);
     return (score.indexOf(Math.max(...score)) + span / 2) / n;
 }
 
-function findFace(image: HTMLImageElement): { x: number; y: number } {
+function inspect(image: HTMLImageElement): Pick<Portrait, "faceX" | "transparent" | "darkTitle" | "close" | "margin"> {
     const scale = 72 / Math.max(image.naturalWidth, image.naturalHeight);
     const w = Math.max(8, Math.round(image.naturalWidth * scale));
     const h = Math.max(8, Math.round(image.naturalHeight * scale));
@@ -48,36 +45,39 @@ function findFace(image: HTMLImageElement): { x: number; y: number } {
     const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
     ctx.drawImage(image, 0, 0, w, h);
     const data = ctx.getImageData(0, 0, w, h).data;
-    const at = (x: number, y: number) => skin(data[(y * w + x) * 4], data[(y * w + x) * 4 + 1], data[(y * w + x) * 4 + 2]);
-    const box = Math.min(w, h) * 0.42;
-    const x = bestWindow(Array.from({ length: w }, (_, i) => Array.from({ length: h }, (_, k) => at(i, k)).reduce((a, v) => a + v, 0)), box, 0.5);
-    const from = Math.max(0, Math.round(x * w - box / 2));
-    const to = Math.min(w, Math.round(x * w + box / 2));
-    const y = bestWindow(Array.from({ length: h }, (_, k) => {
-        let sum = 0;
-        for (let i = from; i < to; i += 1) sum += at(i, k);
-        return sum;
-    }), box, 0.36, true);
-    return { x, y };
-}
-
-/** 上緣和兩側上半是同一種淺色：回傳那個底色；雜的、暗的就回 null */
-function plainBackground(data: Uint8ClampedArray, w: number, h: number): [number, number, number] | null {
-    const picks: number[][] = [];
-    const pick = (x: number, y: number) => { const i = (y * w + x) * 4; picks.push([data[i], data[i + 1], data[i + 2]]); };
-    const inset = Math.round(Math.min(w, h) * 0.03);
-    for (let k = 0; k < 60; k += 1) {
-        pick(Math.round(inset + (w - 1 - inset * 2) * k / 59), inset);
-        if (k < 40) {
-            const y = Math.round(inset + h * 0.42 * k / 39);
-            pick(inset, y);
-            pick(w - 1 - inset, y);
+    // 僅檢查縮圖，不重繪或替換原本的 alpha。邊角少量透明像素不算立繪。
+    let clear = 0;
+    let light = 0;
+    let samples = 0;
+    let lowerFace = 0;
+    const columns = new Array<number>(w).fill(0);
+    for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+            const i = (y * w + x) * 4;
+            if (data[i + 3] < 32) clear++;
+            if (y > h * 0.78 && x > w * 0.28 && x < w * 0.72) lowerFace += skin(data[i], data[i + 1], data[i + 2]);
+            if (y < h * 0.66) columns[x] += skin(data[i], data[i + 1], data[i + 2]);
+            if (y >= h * 0.08 && y < h * 0.2 && x > w * 0.39 && x < w * 0.61) {
+                light += data[i] * 0.3 + data[i + 1] * 0.59 + data[i + 2] * 0.11;
+                samples++;
+            }
         }
     }
-    const mid = [0, 1, 2].map(c => picks.map(p => p[c]).sort((a, b) => a - b)[Math.floor(picks.length / 2)]) as [number, number, number];
-    if (mid[0] * 0.3 + mid[1] * 0.59 + mid[2] * 0.11 < 165) return null;
-    const near = picks.filter(p => Math.hypot(p[0] - mid[0], p[1] - mid[1], p[2] - mid[2]) < 42).length;
-    return near / picks.length >= 0.72 ? mid : null;
+    // 開局頁的小圖靠右。純色背景按左緣光線延伸到空白處，保留原圖所有像素。
+    const base = data.slice(0, 3);
+    const stops: string[] = [];
+    for (let y = 0; y < h; y += 2) {
+        const i = y * w * 4;
+        if (base.some((v, j) => Math.abs(v - data[i + j]) > 27)) break;
+        stops.push(`rgb(${data[i]} ${data[i + 1]} ${data[i + 2]}) ${(100 * y / h).toFixed(1)}%`);
+    }
+    return {
+        margin: stops.length * 2 >= h * 0.36 ? `linear-gradient(${stops.join(",")})` : undefined,
+        faceX: bestWindow(columns, Math.min(w, h) * 0.42, 0.5),
+        transparent: clear > w * h * 0.025,
+        darkTitle: light < samples * 130,
+        close: lowerFace > w * h * 0.018 && (w >= h * 0.92 || w < h * 0.72),
+    };
 }
 
 function load(src: string, cors: boolean): Promise<HTMLImageElement | null> {
@@ -90,33 +90,16 @@ function load(src: string, cors: boolean): Promise<HTMLImageElement | null> {
     });
 }
 
-/** 縮到夠用的大小、透明處墊白，讀出像素 */
-function readPixels(image: HTMLImageElement): { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D; pixels: ImageData } {
-    const scale = Math.min(1, MAX_SIDE / Math.max(image.naturalWidth, image.naturalHeight));
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
-    canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
-    const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
-    ctx.fillStyle = "#fff";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
-    return { canvas, ctx, pixels: ctx.getImageData(0, 0, canvas.width, canvas.height) };
-}
-
 async function prepare(src: string): Promise<Portrait | null> {
     const remote = /^https?:/i.test(src);
     const image = await load(src, remote) ?? (remote ? await load(src, false) : null);
     if (!image) return null;
     const ratio = image.naturalWidth / image.naturalHeight;
     try {
-        const face = findFace(image);
-        const { canvas, pixels } = readPixels(image);
-        const ground = plainBackground(pixels.data, canvas.width, canvas.height);
-        let light = 0;
-        for (let i = 0; i < pixels.data.length; i += 4) light += pixels.data[i] * 0.3 + pixels.data[i + 1] * 0.59 + pixels.data[i + 2] * 0.11;
-        return { src, ratio, faceX: face.x, faceY: face.y, ground: ground ?? undefined, head: ground && findHead(pixels.data, canvas.width, canvas.height, ground, chinOf(face.y, ratio)), dark: !ground && light / (pixels.data.length / 4) < 78 };
+        return { src, ratio, ...inspect(image) };
     } catch {
-        return { src, ratio, faceX: 0.5, faceY: 0.36 };
+        // 外站未開放畫布讀取時仍顯示原圖。
+        return { src, ratio, faceX: 0.5, transparent: false };
     }
 }
 
@@ -129,11 +112,6 @@ function getPortrait(src: string): Promise<Portrait | null> {
     }
     return item;
 }
-
-/** 下巴大概的高度（照片的比例） */
-const chinOf = (faceY: number, ratio: number) => Math.min(0.9, faceY + 0.24 * Math.min(1, ratio));
-
-const layout = (p: Portrait, frame: { w: number; h: number }): Place => placeFigure({ ...p, plain: !!p.ground }, frame);
 
 /** 名字裡最有代表性的一個字：中文取最後一個字，英文取字首 */
 export function portraitLetter(name: string): string {
@@ -168,17 +146,22 @@ export function StrategyPortrait({ name, avatar, beat = "" }: { /** 換一段時
     }, []);
 
     const letter = !avatar || failed;
-    const box = portrait && frame && layout(portrait, frame);
+    const kind = letter ? "letter" : portrait?.transparent ? "figure" : "photo";
+    const position = portrait && frame && kind === "photo"
+        ? photoPosition(portrait, frame) : undefined;
 
     return (
-        <div ref={frameRef} className="strategy-portrait" data-kind={letter ? "letter" : "photo"} aria-hidden="true">
+        <div ref={frameRef} className="strategy-portrait" data-kind={kind}
+            data-dark-title={(kind === "photo" && portrait?.darkTitle) || undefined}
+            data-close={portrait?.close || undefined}
+            data-square={(portrait && portrait.ratio >= 0.92) || undefined}
+            aria-hidden="true">
             {letter
                 ? <span className="strategy-portrait-letter">{portraitLetter(name)}</span>
-                : portrait && frame && box && (
-                    <div key={`${beat}|${portrait.src.slice(-48)}`} className="strategy-portrait-in">
-                        <div className="strategy-portrait-photo" data-dark={portrait.dark || undefined} data-flush={box.left + box.width >= frame.w - 1 || undefined} style={{ left: box.left, top: box.top, width: box.width, height: Math.min(box.height, frame.h - box.top) }}>
-                            <img src={portrait.src} alt="" draggable={false} style={{ objectPosition: box.position }} />
-                        </div>
+                : portrait && (
+                    <div key={`${beat}|${portrait.src.slice(-48)}`} className="strategy-portrait-in"
+                        style={kind === "photo" && portrait.margin ? { backgroundImage: portrait.margin } : undefined}>
+                        <img src={portrait.src} alt="" draggable={false} style={{ objectPosition: position }} />
                     </div>
                 )}
         </div>
