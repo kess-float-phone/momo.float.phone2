@@ -168,14 +168,16 @@
 /* 翻面或換卡時露出來的第二張，也要有紙紋 */
 .vb-deck::after { content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: 13.4px; background: var(--vb-grain) 120px 90px / 332px, url("/art/vocab/face.webp") 0 0 / 100% 100%; background-blend-mode: multiply, normal; }
 :where([data-float-theme="dark"][data-float-dark="app"]) .vb-app .vb-deck::before { right: -28.5px; border-image-source: url("/art/vocab/deck-night.webp"); }
-:where([data-float-theme="dark"][data-float-dark="app"]) .vb-app .vb-deck::after { background-image: var(--vb-grain), url("/art/vocab/face-night.webp"); }
+/* 單字卡那張紙整張取自深色設計圖，紙紋、亮斑、亮邊都在圖裡 */
+:where([data-float-theme="dark"][data-float-dark="app"]) .vb-app :is(.vb-deck .vb-paper, .vb-deck::after) { background: url("/art/vocab/card-night.webp") 0 0 / 100% 100%; }
+:where([data-float-theme="dark"][data-float-dark="app"]) .vb-app .vb-deck .vb-paper::after { display: none; }
 :where([data-float-theme="dark"][data-float-dark="app"]) .vb-app .vb-deck { margin: 0 4.6px 0 -2.1px; }
 :where([data-float-theme="dark"][data-float-dark="app"]) .vb-app .vb-review .vb-actions { gap: 20.5px; padding-inline: 7.3px; }
 :where([data-float-theme="dark"][data-float-dark="app"]) .vb-app .vb-face .vb-turn { bottom: 20px; -webkit-text-stroke: .16px currentColor; letter-spacing: .16em; }
 :where([data-float-theme="dark"][data-float-dark="app"]) .vb-app .vb-face:has(.vb-meaning) { padding-bottom: 50px; }
 :where([data-float-theme="dark"][data-float-dark="app"]) .vb-app .vb-face .vb-turn .lucide { width: 17px; height: 17px; stroke-width: 1.75; }
-:where([data-float-theme="dark"][data-float-dark="app"]) .vb-app .vb-face .vb-mark-shape { width: 17px; height: 20px; stroke-width: 1.3; }
-:where([data-float-theme="dark"][data-float-dark="app"]) .vb-app .vb-speak .lucide { width: 24px; height: 24px; stroke-width: 1.9; }
+:where([data-float-theme="dark"][data-float-dark="app"]) .vb-app .vb-face .vb-mark-shape { width: 17px; height: 20px; stroke-width: 1.25; }
+:where([data-float-theme="dark"][data-float-dark="app"]) .vb-app .vb-sound .vb-speak .lucide { width: 24px; height: 24px; stroke-width: 1.7; }
 :where([data-float-theme="dark"][data-float-dark="app"]) .vb-app .vb-count { font-family: var(--float-art-serif); letter-spacing: .03em; word-spacing: .02em; }
 
 :where([data-float-theme="dark"][data-float-dark="app"]) .vb-app .vb-review .vb-line { margin-top: 2.5px; }
