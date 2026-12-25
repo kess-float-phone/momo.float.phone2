@@ -5,10 +5,9 @@
 import { useEffect, useMemo, useReducer, useState } from "react";
 import { Trash2 } from "lucide-react";
 import { LetterReader, LetterSeal } from "./letter-envelope";
-import { EnvelopeDate, EnvelopeFrame, LetterCloth, LetterScene, preloadLetterScene } from "./letter-scene";
+import { EnvelopeDate, EnvelopeFrame, EnvelopePhoto, LetterCloth, LetterScene, preloadLetterScene } from "./letter-scene";
 import { LetterWrite, type SealedLetter } from "./letter-write";
 import { isOpened, isSealed, isUnread, isWaiting, letterTitle, penDate, zhDate, type ReadKind } from "./letter-labels";
-import { ArtBackdrop } from "@/components/ui/art-backdrop";
 import { ConfirmDialog } from "@/components/ui/modal";
 import { PageShell } from "@/components/ui/page-shell";
 import { loadCharacters } from "@/lib/character-storage";
@@ -215,6 +214,7 @@ export function LettersApp({ onClose }: { onClose: () => void }) {
           {chars.length > 1 && (
             <CharTabs chars={[{ id: "", name: "全部" }, ...chars]} value={filter} onChange={setFilter} label="和誰的信" badge={unreadOf} />
           )}
+          <LetterCounts letters={pool} />
           {error && <p className="letters-error" role="alert">{error}</p>}
           {rows.length === 0 ? (
             <div className="letters-none">
@@ -282,7 +282,7 @@ export function LettersApp({ onClose }: { onClose: () => void }) {
       className="letters-app letters-home"
       rightAction={<button type="button" className="letters-box-btn" onClick={() => setView({ kind: "box", tab: "waiting" })}>信箱</button>}
     >
-      <ArtBackdrop src="/art/letters/envelope.webp" tone="var(--lt-cloth)" />
+      <EnvelopePhoto />
       <EnvelopeFrame><EnvelopeDate date={sentAt} /></EnvelopeFrame>
       {ready && (
         <div className="letters-front">
@@ -306,6 +306,7 @@ export function LettersApp({ onClose }: { onClose: () => void }) {
               <div className="letters-actions">{write}</div>
             </section>
           )}
+          <LetterCounts letters={letters} />
           <nav className="letters-foot" aria-label="信箱分類">
             {TABS.map(t => {
               const n = t.id === "waiting" ? letters.filter(isWaiting).length : 0;
@@ -316,6 +317,21 @@ export function LettersApp({ onClose }: { onClose: () => void }) {
       )}
       {dialogs}
     </PageShell>
+  );
+}
+
+/** 幾封未拆、幾封在途中、最近哪天寄達、一共幾封 */
+function LetterCounts({ letters }: { letters: FutureLetter[] }) {
+  if (!letters.length) return null;
+  const onWay = letters.filter(l => !l.delivered);
+  const next = onWay.reduce((date, l) => (!date || l.deliverOn < date ? l.deliverOn : date), "");
+  return (
+    <p className="letters-count">
+      <span>{letters.filter(isUnread).length} 封未拆</span>
+      {next && <span>{onWay.length} 封在途中</span>}
+      {next && <span>最近 <time dateTime={next}>{zhDate(next)}</time>寄達</span>}
+      <span>共 {letters.length} 封</span>
+    </p>
   );
 }
 

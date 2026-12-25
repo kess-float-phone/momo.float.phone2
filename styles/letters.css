@@ -1,21 +1,36 @@
-/* 時光信：晨光布面上的一疊信。桌面信封、讀信頁與 App 內頁共用同一套紙和墨。
+/* 時光信：白天是晨光布面上的一疊信，夜裡是窗台上的一封信。桌面信封、讀信頁與 App 內頁共用同一套紙和墨。
    底圖、信封各層、布面都從設計圖取（public/art/letters）；字級、行位置照設計圖量（402 寬）。 */
 .letters-app,
 .letter-overlay {
   /* 桌面信封在 .phone-shell 外面，拿不到 --float-art-* */
   --lt-font: var(--float-art-serif-regular, "Float Art Digits", "Float Serif TC", var(--float-serif, serif));
-  --lt-hair: .7px;
-  /* 三層字色：設計圖是細筆畫的墨，往亮調到整行的份量不比設計圖重 */
-  --lt-ink: #2d2b2e;
-  --lt-soft: #57545a;
+  --lt-hair: .45px; /* 細線一律用 box-shadow 畫，瀏覽器不會補成 1px */
+  /* 第一行字離畫面正中多遠（照設計圖，跟著底圖一起縮放） */
+  --lt-at: .1151;
+  /* 按得到的東西離螢幕最底至少 34px，不會碰到 iPhone 橫條；鍵盤打開時跟著變 0 */
+  --lt-bottom: max(var(--home-bar, 0px), min(34px, var(--home-bar, 0px) * 2));
+  /* 標題列、主句的字級和主句上下的空，兩張圖各自量 */
+  --lt-bar: 13.8px;
+  --lt-bar-title: 19px;
+  --lt-main: 23.6px;
+  --lt-main-gap: 7.4px 0 6.7px 1px;
+  /* 信封的摺線斜幾度、各層的圖 */
+  --lt-fold: 10.53deg;
+  --lt-body: url("/art/letters/envelope-body.webp");
+  --lt-flap: url("/art/letters/envelope-flap.webp");
+  --lt-flap-back: url("/art/letters/envelope-flap-back.webp");
+  --lt-wax: url("/art/letters/seal.webp");
+  /* 三層字色：設計圖的主要字接近全黑、筆畫細，線是一道細黑線 */
+  --lt-ink: #0e0d0f;
+  --lt-soft: #4b484e;
   --lt-hint: #6a676d;
   --lt-icon: #85828a;
-  --lt-line: rgb(60 55 62 / 13%);
-  --lt-edge: rgb(45 43 46 / 74%);
+  --lt-line: rgb(40 36 42 / 30%);
+  --lt-edge: rgb(14 13 15 / 94%);
   --lt-paper: #f8f5f0;
   --lt-paper-low: #f0ece6;
   --lt-rule: rgb(98 86 74 / 11%);
-  --lt-pen: #4e4847;
+  --lt-pen: #312c2b;
   --lt-seal: #99604c;
   --lt-cloth: #e0dfe1;
   --lt-danger: #9c423c;
@@ -35,41 +50,53 @@
   --c-header-bg: transparent;
   --system-header: transparent;
 }
+/* 夜裡：窗台上的字是暖白色，紙仍是紙，月光下偏灰藍（取自設計圖的信封），紙上寫深色字 */
 :where([data-float-theme="dark"][data-float-dark="app"]) :is(.letters-app, .letter-overlay) {
-  --lt-font: var(--float-art-serif, "Float Art Digits", "Float Serif Light TC", var(--float-serif, serif));
-  --lt-ink: #e9edf5;
-  --lt-soft: #b3bdce;
-  --lt-hint: #a5b0c4;
-  --lt-icon: #a5b0c4;
-  --lt-line: rgb(214 226 246 / 20%);
-  --lt-edge: rgb(233 237 245 / 72%);
-  --lt-paper: #1b2840;
-  --lt-paper-low: #152036;
-  --lt-rule: rgb(190 208 238 / 15%);
-  --lt-pen: #d3dcea;
-  --lt-seal: #e0b9b4;
-  --lt-cloth: #0c162c;
-  --lt-danger: #b5433f;
+  --lt-at: .0831;
+  --lt-bar: 14.4px;
+  --lt-bar-title: 20px;
+  --lt-main: 23.9px;
+  --lt-main-gap: 5.6px 0 4.4px 1px;
+  --lt-fold: -6.85deg;
+  --lt-body: url("/art/letters/envelope-body-dark.webp");
+  --lt-flap: url("/art/letters/envelope-flap-dark.webp");
+  --lt-flap-back: url("/art/letters/envelope-flap-back-dark.webp");
+  --lt-wax: url("/art/letters/seal-dark.webp");
+  --lt-ink: #f1f2f5;
+  --lt-soft: #c3cad6;
+  --lt-hint: #a9b2c1;
+  --lt-icon: #a9b2c1;
+  --lt-line: rgb(214 222 236 / 36%);
+  --lt-edge: rgb(250 250 252);
+  --lt-paper: #cdd0d8;
+  --lt-paper-low: #b2b6c1;
+  --lt-pen: #c3cad6;
+  --lt-seal: #d9a49a;
+  --lt-cloth: #1b2534;
+  --lt-danger: #f0a7a2;
+  --c-panel: rgb(34 45 64 / 70%);
 }
-/* 夜裡：白天那張圖乘上深夜藍，信封和火漆仍看得出來，字那一段深一點 */
-:where([data-float-theme="dark"][data-float-dark="app"]) :is(.letters-app, .letter-overlay) {
-  --lt-night: linear-gradient(rgb(38 60 94), rgb(66 94 134) 24%, rgb(58 84 122) 54%, rgb(27 45 74) 71%, rgb(17 31 55));
-}
-:where([data-float-theme="dark"][data-float-dark="app"]) :is(.letters-app, .letter-overlay) .art-backdrop {
-  --art-veil: var(--lt-night);
-  background-blend-mode: multiply, normal;
+:where([data-float-theme="dark"][data-float-dark="app"]) :is(.letters-app, .letter-overlay) :is(.letter-sheet, .letter-paper) {
+  --lt-ink: #131924;
+  --lt-soft: #3f4756;
+  --lt-hint: #4a5261;
+  --lt-line: rgb(29 36 48 / 42%);
+  --lt-edge: rgb(29 36 48);
+  --lt-rule: rgb(29 36 48 / 13%);
+  --lt-pen: #2c3442;
+  color: var(--lt-ink);
 }
 
 .letters-app > .page-body { background: transparent; overflow: hidden; }
 .phone-shell .letters-app > :is(.page-header, .page-body) { font-family: var(--lt-font); }
 /* atelier-type.css 的標題規則權重較高，這裡多疊一層才蓋得過 */
-.phone-shell .phone-app-pane .letters-app.letters-app .page-header .page-title { font-family: var(--lt-font); font-size: calc(19px * var(--app-text-scale, 1)); font-weight: var(--float-weight, 400); letter-spacing: .13em; text-indent: .13em; }
+.phone-shell .phone-app-pane .letters-app.letters-app .page-header .page-title { font-family: var(--lt-font); font-size: calc(var(--lt-bar-title) * var(--app-text-scale, 1)); font-weight: var(--float-weight, 400); letter-spacing: .13em; text-indent: .13em; }
 .letters-app .page-header-content { grid-template-columns: 56px 1fr 56px; padding-inline: 18px; }
 /* 圖上的返回是字，不是箭頭 */
 .letters-app .page-back-btn { width: 44px; justify-items: start; }
 .letters-app .page-back-btn svg { display: none; }
-.letters-app .page-back-btn::before { content: "返回"; font-size: calc(13.4px * var(--app-text-scale, 1)); letter-spacing: .03em; white-space: nowrap; }
-.letters-box-btn { min-width: 44px; min-height: 44px; text-align: end; font-size: calc(13.4px * var(--app-text-scale, 1)); letter-spacing: .03em; white-space: nowrap; }
+.letters-app .page-back-btn::before { content: "返回"; font-size: calc(var(--lt-bar) * var(--app-text-scale, 1)); letter-spacing: .03em; white-space: nowrap; }
+.letters-box-btn { min-width: 44px; min-height: 44px; text-align: end; font-size: calc(var(--lt-bar) * var(--app-text-scale, 1)); letter-spacing: .03em; white-space: nowrap; }
 
 /* ── 首頁：寫在信封上的寄信日 ── */
 .letters-ink { position: absolute; inset: 0; container-type: size; overflow: hidden; pointer-events: none; }
@@ -83,7 +110,7 @@
   container-type: inline-size;
 }
 .letter-pen-date { color: var(--lt-pen); font-family: "Float Hand TC", cursive; font-weight: 400; white-space: nowrap; }
-.letters-ink .letter-pen-date { position: absolute; top: 51.05%; left: 52.9%; font-size: 5.9cqw; letter-spacing: .13em; opacity: .86; line-height: 1; transform: translate(-50%, -50%) rotate(6.5deg) skewX(-9deg); }
+.letters-ink .letter-pen-date { position: absolute; top: 51.05%; left: 52.9%; font-size: 5.7cqw; letter-spacing: .16em; opacity: .84; line-height: 1; transform: translate(-50%, -50%) rotate(6.5deg) skewX(-9deg); }
 
 /* 字的位置跟著底圖走，才會停在設計圖那一行；螢幕矮就往上讓 */
 .letters-front {
@@ -93,17 +120,17 @@
   container-type: size;
   display: flex;
   flex-direction: column;
-  padding: 0 26px max(25px, var(--home-bar, 0px));
+  padding: 0 26px 25px;
 }
-.letters-front::before { content: ""; flex: 0 1 calc(50cqh + .1151 * max(100cqh, 217.46cqw)); min-height: calc(var(--page-header-safe-top, 48px) + 60px); }
+.letters-front::before { content: ""; flex: 0 1 calc(50cqh + var(--lt-at) * max(100cqh, 217.46cqw)); min-height: calc(var(--page-header-safe-top, 48px) + 60px); }
 .letters-now { flex: none; animation: letters-in 520ms var(--ease-out, ease-out) both; }
 .letters-now[data-after="seal"] { animation-delay: 560ms; }
 .letters-from { font-size: calc(13.2px * var(--app-text-scale, 1)); line-height: 1.5; letter-spacing: .03em; }
 .letters-from i { display: inline-block; width: 1.1em; }
 .phone-shell .phone-app-pane .letters-app.letters-app .letters-now h2 {
   font-family: var(--lt-font);
-  margin: 8px 0 6.5px;
-  font-size: calc(23.4px * var(--app-text-scale, 1));
+  margin: var(--lt-main-gap);
+  font-size: calc(var(--lt-main) * var(--app-text-scale, 1));
   font-weight: var(--float-weight, 400);
   line-height: 1.4;
   letter-spacing: .085em;
@@ -114,8 +141,18 @@
   overflow: hidden;
 }
 .letters-when { font-size: calc(13.2px * var(--app-text-scale, 1)); line-height: 1.5; letter-spacing: .03em; }
-.letters-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 20px; margin: 20.5px 0 0 -1.4px; }
-.letters-foot { flex: none; display: flex; justify-content: space-between; margin: auto -2px 0; padding-top: 16px; }
+/* 深色設計圖的按鈕比較扁、整組往上靠 */
+:where([data-float-theme="dark"][data-float-dark="app"]) .letters-home :is(.letters-from, .letters-when) { color: #dcdfe6; }
+:where([data-float-theme="dark"][data-float-dark="app"]) .letters-home .letters-actions { gap: 2px 17.6px; margin-top: 15px; }
+:where([data-float-theme="dark"][data-float-dark="app"]) .letters-home .letters-actions .letter-pill { min-height: 33.6px; min-width: 107px; }
+:where([data-float-theme="dark"][data-float-dark="app"]) .letters-home .letters-actions .letter-link { font-size: calc(12.4px * var(--app-text-scale, 1)); }
+.letters-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 20px; margin: 21.2px 0 0 -1.4px; }
+.letters-count { display: flex; flex-wrap: wrap; gap: 2px 16px; color: var(--lt-soft); font-size: calc(12px * var(--app-text-scale, 1)); line-height: 1.6; letter-spacing: .02em; }
+.letters-front > .letters-count { flex: none; margin-top: auto; padding-top: 16px; }
+.letters-page > .letters-count { flex: none; margin: 8px 0 6px; }
+.letters-foot { flex: none; display: flex; justify-content: space-between; margin: 6px -4px max(0px, var(--lt-bottom) - 25px) 1px; } /* 避開橫條的空間加在這裡，主句的位置才不會跟著動 */
+.letters-now + .letters-foot { margin-top: auto; }
+:where([data-float-theme="dark"][data-float-dark="app"]) .letters-ink .letter-pen-date { display: none; } /* 夜裡的信封平躺著，圖上沒有寫日期 */
 .letters-foot button { flex: 1; min-height: 44px; font-size: calc(13.2px * var(--app-text-scale, 1)); letter-spacing: .03em; white-space: nowrap; }
 
 /* ── 按鈕 ── */
@@ -124,7 +161,8 @@
   min-height: 36px;
   min-width: 105px;
   padding: 0 22px;
-  border: var(--lt-hair) solid var(--lt-edge);
+  border: 0;
+  box-shadow: inset 0 0 0 var(--lt-hair) var(--lt-edge);
   border-radius: 999px;
   background: transparent;
   color: var(--lt-ink);
@@ -133,24 +171,25 @@
   cursor: pointer;
 }
 .letter-pill::after { content: ""; position: absolute; inset: -5px 0; } /* 看起來 36，按得到 44 以上 */
-.letter-pill:disabled { color: var(--lt-hint); border-color: var(--lt-line); cursor: default; }
+.letter-pill:disabled { color: var(--lt-hint); box-shadow: inset 0 0 0 var(--lt-hair) var(--lt-line); cursor: default; }
 .letter-link { min-height: 44px; min-width: 44px; padding: 0 2px; background: none; border: 0; color: var(--lt-ink); font: var(--float-weight, 400) calc(12px * var(--app-text-scale, 1))/1.3 var(--lt-font); letter-spacing: .02em; cursor: pointer; }
-.letter-link span { padding-bottom: .5px; border-bottom: var(--lt-hair) solid var(--lt-edge); }
+.letter-link span { display: inline-block; line-height: 1.22; box-shadow: 0 var(--lt-hair) 0 var(--lt-edge); }
 :is(.letters-app, .letter-overlay) button { -webkit-tap-highlight-color: transparent; transition: opacity 140ms, transform 140ms; }
 :is(.letters-app, .letter-overlay) button:enabled:active { opacity: .55; transform: scale(.985); }
 :is(.letters-app, .letter-overlay) :is(button, summary):focus-visible { outline: 1px solid var(--lt-edge); outline-offset: 2px; }
 
 /* 確認彈窗：同一張紙、同一種細邊 */
-.letters-app .modal-overlay { background: rgb(70 66 72 / 26%); }
-:where([data-float-theme="dark"][data-float-dark="app"]) .letters-app .modal-overlay { background: rgb(4 10 24 / 56%); }
+.letters-app .modal-overlay { background: rgb(70 66 72 / 14%); }
+:where([data-float-theme="dark"][data-float-dark="app"]) .letters-app .modal-overlay { background: rgb(6 11 20 / 14%); }
+:where([data-float-theme="dark"][data-float-dark="app"]) .letter-overlay:not(.letter-reading) { background: rgb(6 11 20 / 14%); }
+:where([data-float-theme="dark"][data-float-dark="app"]) .letters-app .modal-dialog { border: var(--lt-hair) solid rgb(214 222 236 / 26%); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); }
 .letters-app .modal-dialog { padding: 26px 22px 20px; border-radius: 6px; box-shadow: 0 16px 40px -18px rgb(60 52 50 / 26%); }
 .phone-shell .phone-app-pane .letters-app.letters-app .modal-dialog .modal-title { font-family: var(--lt-font); font-size: calc(16.5px * var(--app-text-scale, 1)); font-weight: var(--float-weight, 400); letter-spacing: .06em; }
 .letters-app .modal-dialog .modal-body p { font-size: calc(12.6px * var(--app-text-scale, 1)); color: var(--lt-soft); letter-spacing: .03em; }
 .letters-app .modal-dialog .modal-footer { align-items: center; margin-top: 6px; }
 .letters-app .modal-dialog .ui-btn { min-height: 44px; font-family: var(--lt-font); font-weight: var(--float-weight, 400); font-size: calc(13.6px * var(--app-text-scale, 1)); letter-spacing: .06em; box-shadow: none; }
-.letters-app .modal-dialog :is(.ui-btn-primary, .ui-btn-danger) { background: transparent; color: var(--lt-ink); border: var(--lt-hair) solid var(--lt-edge); border-radius: 999px; }
-.letters-app .modal-dialog .ui-btn-danger { color: var(--lt-danger); border-color: currentColor; }
-:where([data-float-theme="dark"][data-float-dark="app"]) .letters-app .modal-dialog .ui-btn-danger { color: #f0a7a2; }
+.letters-app .modal-dialog :is(.ui-btn-primary, .ui-btn-danger) { background: transparent; color: var(--lt-ink); border: 0; box-shadow: inset 0 0 0 var(--lt-hair) var(--lt-edge); border-radius: 999px; }
+.letters-app .modal-dialog .ui-btn-danger { color: var(--lt-danger); box-shadow: inset 0 0 0 var(--lt-hair) currentColor; }
 
 /* ── 內頁：同一塊布，信少裝飾少 ── */
 .letters-page {
@@ -160,15 +199,15 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
-  padding: 8px 26px calc(28px + var(--home-bar, 0px));
+  padding: 8px 26px calc(28px + var(--lt-bottom));
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
 }
 .letters-tabs { flex: none; display: flex; gap: 26px; }
 .letters-tabs button { min-height: 44px; min-width: 44px; color: var(--lt-hint); font-size: calc(13.6px * var(--app-text-scale, 1)); letter-spacing: .04em; white-space: nowrap; }
-.letters-tabs button span { padding-bottom: 5px; border-bottom: var(--lt-hair) solid transparent; transition: border-color 200ms; }
+.letters-tabs button span { padding-bottom: 5px; box-shadow: 0 var(--lt-hair) 0 transparent; transition: box-shadow 200ms; }
 .letters-tabs [aria-selected="true"] { color: var(--lt-ink); }
-.letters-tabs [aria-selected="true"] span { border-color: var(--lt-edge); }
+.letters-tabs [aria-selected="true"] span { box-shadow: 0 var(--lt-hair) 0 var(--lt-edge); }
 .letters-chars { flex: none; display: flex; gap: 18px; margin-inline: -26px; padding-inline: 26px; overflow-x: auto; scrollbar-width: none; }
 .letters-chars::-webkit-scrollbar { display: none; }
 .letters-chars button { flex: none; display: flex; align-items: center; gap: 5px; min-width: 44px; min-height: 44px; max-width: 12em; color: var(--lt-hint); font-size: calc(12.6px * var(--app-text-scale, 1)); letter-spacing: .03em; white-space: nowrap; }
@@ -176,8 +215,8 @@
 .letters-chars [aria-selected="true"] { color: var(--lt-ink); }
 .letters-chars em { color: var(--lt-seal); font: inherit; }
 
-.letters-list { flex: none; margin-top: 6px; border-top: var(--lt-hair) solid var(--lt-line); }
-.letters-list li { display: flex; flex-wrap: wrap; align-items: center; column-gap: 18px; border-bottom: var(--lt-hair) solid var(--lt-line); animation: letters-in 380ms var(--ease-out, ease-out) both; }
+.letters-list { flex: none; margin-top: 6px; box-shadow: 0 calc(-1 * var(--lt-hair)) 0 var(--lt-line); }
+.letters-list li { display: flex; flex-wrap: wrap; align-items: center; column-gap: 18px; box-shadow: 0 var(--lt-hair) 0 var(--lt-line); animation: letters-in 380ms var(--ease-out, ease-out) both; }
 .letters-list li:nth-child(2) { animation-delay: 50ms; }
 .letters-list li:nth-child(3) { animation-delay: 100ms; }
 .letters-list li:nth-child(4) { animation-delay: 150ms; }
@@ -187,19 +226,18 @@
 .letters-row:only-child { margin-inline-end: 48px; }
 .letters-row-who { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; color: var(--lt-soft); font-size: calc(11.8px * var(--app-text-scale, 1)); letter-spacing: .03em; }
 .letters-row-who time { color: var(--lt-pen); font: 400 calc(14.5px * var(--app-text-scale, 1))/1 "Float Hand TC", cursive; letter-spacing: .03em; }
-.letters-row strong { font-size: calc(16px * var(--app-text-scale, 1)); font-weight: var(--float-weight, 400); line-height: 1.5; letter-spacing: .06em; }
+.letters-row strong { font-family: var(--lt-font); font-size: calc(16px * var(--app-text-scale, 1)); font-weight: var(--float-weight, 400); line-height: 1.5; letter-spacing: .06em; }
 .letters-row[data-unread] strong::before { content: ""; display: inline-block; width: 5px; height: 5px; margin-inline-end: 8px; border-radius: 50%; background: var(--lt-seal); vertical-align: .2em; }
 .letters-row-text { color: var(--lt-soft); font-size: calc(12.6px * var(--app-text-scale, 1)); line-height: 1.6; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .letters-row-when { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 14px; color: var(--lt-soft); font-size: calc(11.8px * var(--app-text-scale, 1)); line-height: 1.6; letter-spacing: .02em; }
-.letters-row-when b { color: var(--lt-ink); font-weight: var(--float-weight, 400); border-bottom: var(--lt-hair) solid var(--lt-edge); }
+.letters-row-when b { color: var(--lt-ink); font-weight: var(--float-weight, 400); box-shadow: 0 var(--lt-hair) 0 var(--lt-edge); }
 .letters-trash { flex: none; width: 44px; min-height: 44px; margin-inline-end: -14px; display: grid; place-items: center; color: var(--lt-icon); }
 .letters-more { flex: 0 0 100%; margin: -8px 0 6px; }
 .letters-none { flex: 1; min-height: 300px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding-bottom: 80px; color: var(--lt-soft); font-size: calc(13.2px * var(--app-text-scale, 1)); letter-spacing: .04em; text-align: center; }
 .letters-error { margin: 12px 0 0; color: var(--lt-danger); font-size: calc(12.6px * var(--app-text-scale, 1)); line-height: 1.6; overflow-wrap: anywhere; }
-:where([data-float-theme="dark"][data-float-dark="app"]) .letters-app .letters-error { color: #f0a7a2; }
 
 .letter-seal { display: block; width: 58px; height: auto; filter: drop-shadow(0 1px 1.5px rgb(70 45 30 / 16%)); }
-:where([data-float-theme="dark"][data-float-dark="app"]) :is(.letters-app, .letter-overlay) .letter-seal { filter: brightness(.76) saturate(.7) drop-shadow(0 2px 4px rgb(0 0 0 / 40%)); }
+:where([data-float-theme="dark"][data-float-dark="app"]) :is(.letters-app, .letter-overlay) .letter-seal { filter: brightness(.7) saturate(.86) hue-rotate(-8deg) drop-shadow(0 1px 2px rgb(20 26 38 / 40%)); }
 
 /* ── 信紙：對摺過兩次的直式信箋 ── */
 .letter-sheet,
@@ -215,10 +253,10 @@
 }
 :where([data-float-theme="dark"][data-float-dark="app"]) :is(.letters-app, .letter-overlay) :is(.letter-sheet, .letter-paper) {
   background:
-    linear-gradient(transparent calc(100% / 3 - 7px), rgb(3 9 22 / 22%) calc(100% / 3 - 1px), rgb(190 210 245 / 6%) calc(100% / 3), transparent calc(100% / 3 + 9px)),
-    linear-gradient(transparent calc(200% / 3 - 7px), rgb(3 9 22 / 22%) calc(200% / 3 - 1px), rgb(190 210 245 / 6%) calc(200% / 3), transparent calc(200% / 3 + 9px)),
+    linear-gradient(transparent calc(100% / 3 - 7px), rgb(29 36 48 / 6%) calc(100% / 3 - 1px), rgb(235 240 250 / 22%) calc(100% / 3), transparent calc(100% / 3 + 9px)),
+    linear-gradient(transparent calc(200% / 3 - 7px), rgb(29 36 48 / 6%) calc(200% / 3 - 1px), rgb(235 240 250 / 22%) calc(200% / 3), transparent calc(200% / 3 + 9px)),
     linear-gradient(var(--lt-paper), var(--lt-paper-low));
-  box-shadow: 0 1px 0 rgb(200 218 250 / 12%) inset, 0 18px 40px -14px rgb(0 5 18 / 70%);
+  box-shadow: 0 1px 2px rgb(8 12 20 / 40%), 0 18px 40px -14px rgb(4 8 16 / 60%);
 }
 .letter-title { margin: 0; font-size: calc(17px * var(--app-text-scale, 1)); font-weight: var(--float-weight, 400); line-height: 1.5; letter-spacing: .06em; color: var(--lt-ink); overflow-wrap: anywhere; }
 
@@ -248,9 +286,9 @@
 .letters-hint { margin-top: 4px; color: var(--lt-soft); font-size: calc(12.2px * var(--app-text-scale, 1)); letter-spacing: .03em; }
 .letters-days { display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; margin-top: 14px; font-size: calc(13.2px * var(--app-text-scale, 1)); letter-spacing: .03em; color: var(--lt-soft); }
 .letters-days button { min-width: 44px; min-height: 44px; color: var(--lt-hint); }
-.letters-days button span { padding-bottom: 4px; border-bottom: var(--lt-hair) solid transparent; transition: border-color 200ms; }
+.letters-days button span { padding-bottom: 4px; box-shadow: 0 var(--lt-hair) 0 transparent; transition: box-shadow 200ms; }
 .letters-days [aria-checked="true"] { color: var(--lt-ink); }
-.letters-days [aria-checked="true"] span { border-color: var(--lt-edge); }
+.letters-days [aria-checked="true"] span { box-shadow: 0 var(--lt-hair) 0 var(--lt-edge); }
 .letters-write > .letter-pill { margin-top: 16px; }
 
 /* ── 讀信：一整頁信紙 ── */
@@ -265,7 +303,7 @@
   flex-direction: column;
   align-items: center;
   gap: 22px;
-  padding: calc(var(--page-header-safe-top, 48px) + 14px) 18px calc(24px + var(--home-bar, 0px));
+  padding: calc(var(--page-header-safe-top, 48px) + 14px) 18px calc(24px + var(--lt-bottom));
 }
 .letter-overlay .letter-paper {
   flex: 1 0 auto;
@@ -300,7 +338,7 @@
 .letter-foot .letter-seal { flex: none; width: 60px; transform: rotate(-8deg); }
 .letter-overlay .letter-sign { flex: 0 1 auto; align-self: center; min-width: 0; color: var(--lt-ink); }
 .letter-overlay .letter-sign:not(.char-signature) { font-size: calc(17px * var(--app-text-scale, 1)); letter-spacing: .1em; }
-.letter-original { margin-top: 22px; border-top: var(--lt-hair) solid var(--lt-line); }
+.letter-original { margin-top: 22px; box-shadow: 0 calc(-1 * var(--lt-hair)) 0 var(--lt-line); }
 .letter-overlay .letter-original summary { min-height: 44px; padding-top: 14px; font-size: calc(12.2px * var(--app-text-scale, 1)); letter-spacing: .03em; color: var(--lt-soft); }
 .letter-overlay .letter-original .letter-body { min-height: 0; margin: 0 0 6px; font-size: calc(13.6px * var(--app-text-scale, 1)); opacity: 1; color: var(--lt-soft); }
 .letter-overlay .letter-close { flex: none; min-width: 120px; }
@@ -314,17 +352,21 @@
   container-type: inline-size;
 }
 .letter-envelope-photo .letter-pen-date { position: absolute; left: 62.4%; top: 84.4%; font-size: 7cqw; letter-spacing: .13em; opacity: .86; line-height: 1; transform: translate(-50%, -50%) rotate(6.5deg) skewX(-9deg); }
-:where([data-float-theme="dark"][data-float-dark="app"]) .letter-overlay .letter-envelope-photo { background-image: linear-gradient(rgb(70 98 138), rgb(58 84 122)), url("/art/letters/envelope.webp"); background-position: 0 0, 0 34.6%; background-size: auto, 118.3% auto; background-blend-mode: multiply, normal; }
+:where([data-float-theme="dark"][data-float-dark="app"]) .letter-overlay .letter-envelope { background: rgb(34 45 64 / 70%); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); border: var(--lt-hair) solid rgb(214 222 236 / 22%); overflow: hidden; }
+:where([data-float-theme="dark"][data-float-dark="app"]) .letter-envelope-photo { aspect-ratio: 318 / 204; background: url("/art/letters/envelope-dark.webp") 0 29.2% / 100% auto; }
+:where([data-float-theme="dark"][data-float-dark="app"]) .letter-envelope-photo .letter-pen-date { display: none; }
 .letter-envelope-text { position: relative; padding: 18px 22px 16px; }
 .letter-overlay .letter-envelope-from { display: flex; align-items: center; gap: 10px; margin: 0; font-size: calc(16.5px * var(--app-text-scale, 1)); font-weight: var(--float-weight, 400); letter-spacing: .06em; color: var(--lt-ink); text-align: start; overflow-wrap: anywhere; }
 .letter-envelope-from img { flex: none; width: 34px; height: 34px; border-radius: 50%; object-fit: cover; }
 .letter-overlay .letter-envelope-more { display: block; margin-top: 4px; font-size: calc(11.8px * var(--app-text-scale, 1)); color: var(--lt-soft); }
 .letter-overlay .letter-envelope-actions { flex-wrap: wrap; align-items: center; gap: 4px 18px; margin-top: 14px; }
 
-/* ── 信封動畫：各層都切自底圖，百分比照 899×1955 的原圖 ── */
+/* ── 信封動畫：各層都切自底圖，百分比照原圖（白天 899×1955、夜裡 934×2031，同比例） ── */
 .letter-scene { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
-.letters-ink-frame > :is(.scene-flap, .scene-body) { position: absolute; left: 0; top: 24.552%; width: 84.538%; max-width: none; }
-.letters-ink-frame > .scene-seal { position: absolute; left: 7.341%; top: 36.419%; width: 20.022%; max-width: none; }
+.letters-ink-frame > :is(.scene-flap, .scene-body, .scene-seal) { position: absolute; left: 0; top: 24.552%; width: 84.538%; aspect-ratio: 760 / 620; background: var(--lt-body) 0 0 / 100% 100% no-repeat; }
+.letters-ink-frame > .scene-flap-front { background-image: var(--lt-flap); }
+.letters-ink-frame > .scene-flap-back { background-image: var(--lt-flap-back); }
+.letters-ink-frame > .scene-seal { left: 7.341%; top: 36.419%; width: 20.022%; aspect-ratio: 180 / 116; background-image: var(--lt-wax); }
 /* 封蓋的摺線是斜的（10.5 度），翻的軸也要跟著斜 */
 .scene-flap { transform-origin: 0 2.42%; }
 .scene-seal { transform-origin: -36.7% -187%; }
@@ -342,15 +384,28 @@
   transform: rotate(10.5deg);
   opacity: 0;
 }
-.scene-night { display: none; }
-.letter-scene .art-backdrop.art-backdrop { --art-veil: linear-gradient(transparent, transparent); background-blend-mode: normal; }
-:where([data-float-theme="dark"][data-float-dark="app"]) .scene-night { display: block; position: absolute; inset: 0; background: var(--lt-night); mix-blend-mode: multiply; }
+/* 夜裡的信封平躺在窗台上：摺線在後緣，信紙從摺線後面升起來 */
+:where([data-float-theme="dark"][data-float-dark="app"]) .letters-ink-frame > :is(.scene-flap, .scene-body) { left: 13.682%; top: 34.777%; width: 77.612%; aspect-ratio: 624 / 150; }
+:where([data-float-theme="dark"][data-float-dark="app"]) .letters-ink-frame > .scene-seal { left: 51.244%; top: 37.98%; width: 8.458%; aspect-ratio: 68 / 32; }
+:where([data-float-theme="dark"][data-float-dark="app"]) .scene-flap { transform-origin: 1.92% 40%; }
+:where([data-float-theme="dark"][data-float-dark="app"]) .scene-seal { transform-origin: -426% 12.5%; }
+:where([data-float-theme="dark"][data-float-dark="app"]) .scene-sheet {
+  left: 16.2%;
+  top: 29.6%;
+  width: 49.6%;
+  height: 8.55%;
+  background: repeating-linear-gradient(transparent 0 3.4cqw, rgb(29 36 48 / 12%) 3.4cqw calc(3.4cqw + 1px)) 0 2cqw, linear-gradient(#bfc4ce, #a9aebb);
+  box-shadow: none;
+  transform-origin: 0 100%;
+  transform: rotate(var(--lt-fold));
+}
 .letter-scene .letter-pen-date { z-index: 0; }
 
 /* 拆信：封蓋掀開（火漆跟著走）→ 信紙抽出來 → 攤成一整頁 */
 [data-play="open"] :is(.scene-flap-front, .scene-seal) { animation: scene-front-up 400ms 160ms both; }
 [data-play="open"] .scene-flap-back { animation: scene-back-up 400ms 160ms both; }
 [data-play="open"] .scene-sheet { animation: scene-sheet-out 420ms 420ms cubic-bezier(.3, .1, .2, 1) both; }
+:where([data-float-theme="dark"][data-float-dark="app"]) [data-play="open"] .scene-sheet { animation-name: scene-sheet-rise; }
 /* 攤開之後就停在那裡，不要再播一次一般的進場 */
 .letter-reading[data-played] .letter-paper { animation: none; }
 .letter-reading[data-opening] .letter-cloth { animation: letters-fade 240ms 760ms ease-out both; }
@@ -364,26 +419,30 @@
 [data-play="seal"] .scene-body { animation: scene-gone 160ms 1120ms forwards; }
 /* 封信：信紙收回去 → 封蓋合上 → 蓋上火漆 */
 [data-play="seal"] .scene-sheet { animation: scene-sheet-in 480ms cubic-bezier(.5, 0, .3, 1) both; }
+:where([data-float-theme="dark"][data-float-dark="app"]) [data-play="seal"] .scene-sheet { animation-name: scene-sheet-sink; }
 [data-play="seal"] .scene-flap-back { animation: scene-back-down 420ms 400ms both; }
 [data-play="seal"] .scene-flap-front { animation: scene-front-down 420ms 400ms both, scene-gone 160ms 1120ms forwards; }
 [data-play="seal"] .scene-seal { transform-origin: center; animation: scene-stamp 300ms 800ms cubic-bezier(.3, 0, .2, 1) both, scene-gone 160ms 1120ms forwards; }
 
-@keyframes scene-front-up { from { opacity: 1; transform: perspective(700px) rotate(10.53deg) rotateX(0) rotate(-10.53deg); animation-timing-function: ease-in; } 49.9% { opacity: 1; } 50%, to { opacity: 0; transform: perspective(700px) rotate(10.53deg) rotateX(90deg) rotate(-10.53deg); } }
-@keyframes scene-back-up { from, 49.9% { opacity: 0; } 50% { opacity: 1; transform: perspective(700px) rotate(10.53deg) rotateX(90deg) rotate(-10.53deg); animation-timing-function: ease-out; } to { opacity: 1; transform: perspective(700px) rotate(10.53deg) rotateX(180deg) rotate(-10.53deg); } }
-@keyframes scene-front-down { from, 50% { opacity: 0; transform: perspective(700px) rotate(10.53deg) rotateX(90deg) rotate(-10.53deg); } 50.1% { opacity: 1; animation-timing-function: ease-out; } to { opacity: 1; transform: perspective(700px) rotate(10.53deg) rotateX(0) rotate(-10.53deg); } }
-@keyframes scene-back-down { from { opacity: 1; transform: perspective(700px) rotate(10.53deg) rotateX(180deg) rotate(-10.53deg); animation-timing-function: ease-in; } 49.9% { opacity: 1; } 50%, to { opacity: 0; transform: perspective(700px) rotate(10.53deg) rotateX(90deg) rotate(-10.53deg); } }
+@keyframes scene-front-up { from { opacity: 1; transform: perspective(700px) rotate(var(--lt-fold)) rotateX(0) rotate(calc(-1 * var(--lt-fold))); animation-timing-function: ease-in; } 49.9% { opacity: 1; } 50%, to { opacity: 0; transform: perspective(700px) rotate(var(--lt-fold)) rotateX(90deg) rotate(calc(-1 * var(--lt-fold))); } }
+@keyframes scene-back-up { from, 49.9% { opacity: 0; } 50% { opacity: 1; transform: perspective(700px) rotate(var(--lt-fold)) rotateX(90deg) rotate(calc(-1 * var(--lt-fold))); animation-timing-function: ease-out; } to { opacity: 1; transform: perspective(700px) rotate(var(--lt-fold)) rotateX(180deg) rotate(calc(-1 * var(--lt-fold))); } }
+@keyframes scene-front-down { from, 50% { opacity: 0; transform: perspective(700px) rotate(var(--lt-fold)) rotateX(90deg) rotate(calc(-1 * var(--lt-fold))); } 50.1% { opacity: 1; animation-timing-function: ease-out; } to { opacity: 1; transform: perspective(700px) rotate(var(--lt-fold)) rotateX(0) rotate(calc(-1 * var(--lt-fold))); } }
+@keyframes scene-back-down { from { opacity: 1; transform: perspective(700px) rotate(var(--lt-fold)) rotateX(180deg) rotate(calc(-1 * var(--lt-fold))); animation-timing-function: ease-in; } 49.9% { opacity: 1; } 50%, to { opacity: 0; transform: perspective(700px) rotate(var(--lt-fold)) rotateX(90deg) rotate(calc(-1 * var(--lt-fold))); } }
 @keyframes scene-sheet-out { from { opacity: 1; transform: rotate(10.5deg); } to { opacity: 1; transform: rotate(10.5deg) translateY(-80%); } }
 @keyframes scene-sheet-in { from { opacity: 0; transform: rotate(4deg) translateY(-112%) scale(1.12); } 30% { opacity: 1; } 99% { opacity: 1; } to { opacity: 0; transform: rotate(10.5deg); } }
+/* 信紙底邊一直貼著摺線：往下移多少就裁掉多少 */
+@keyframes scene-sheet-rise { from { opacity: 1; transform: rotate(var(--lt-fold)) translateY(100%); clip-path: inset(0 0 100% 0); } to { opacity: 1; transform: rotate(var(--lt-fold)); clip-path: inset(0); } }
+@keyframes scene-sheet-sink { from { opacity: 0; transform: rotate(var(--lt-fold)); clip-path: inset(0); } 25% { opacity: 1; transform: rotate(var(--lt-fold)); clip-path: inset(0); } to { opacity: 1; transform: rotate(var(--lt-fold)) translateY(100%); clip-path: inset(0 0 100% 0); } }
 @keyframes scene-gone { to { opacity: 0; } }
 @keyframes scene-stamp { from { opacity: 0; transform: scale(1.42); } 45% { opacity: 1; } 72% { transform: scale(.975); } to { opacity: 1; transform: none; } }
 @keyframes letters-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @keyframes letters-fade { from { opacity: 0; } to { opacity: 1; } }
-@keyframes letters-unfold { from { opacity: 0; transform: translate(-5%, 44px) rotate(10.5deg) scale(.62, .28); } 28% { opacity: 1; } to { opacity: 1; transform: none; } }
+@keyframes letters-unfold { from { opacity: 0; transform: translate(-5%, 44px) rotate(var(--lt-fold)) scale(.62, .28); } 28% { opacity: 1; } to { opacity: 1; transform: none; } }
 @keyframes letters-drop { from { opacity: 0; transform: translateY(-34px) rotate(-1.8deg); } 62% { opacity: 1; transform: translateY(3px) rotate(.35deg); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) {
   :is(.letters-app, .letter-overlay) *, .letter-overlay { animation: none !important; transition: none !important; }
-  .letter-scene .letters-ink-frame > :is(img, i) { opacity: 0; }
+  .letter-scene .letters-ink-frame > i { opacity: 0; }
 }
 [data-ui-motion="off"] :is(.letters-app, .letter-overlay) *,
 [data-ui-motion="off"] .letter-overlay { animation: none !important; transition: none !important; }
-[data-ui-motion="off"] .letter-scene .letters-ink-frame > :is(img, i) { opacity: 0; }
+[data-ui-motion="off"] .letter-scene .letters-ink-frame > i { opacity: 0; }
