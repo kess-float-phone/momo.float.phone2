@@ -63,6 +63,7 @@ export function ThreadsApp({ onClose }: { onClose: () => void }) {
   const [busyPosts, setBusyPosts] = useState<Record<string, string>>({});
   const [postErrors, setPostErrors] = useState<Record<string, string>>({});
 
+  const unlinkRef = useRef<HTMLButtonElement>(null);
   const mountedRef = useRef(true);
   const repliesRef = useRef(replies);
   repliesRef.current = replies;
@@ -73,6 +74,23 @@ export function ThreadsApp({ onClose }: { onClose: () => void }) {
       mountedRef.current = false;
     };
   }, []);
+
+  // 「再按一次確認」只等幾秒；點了別的地方或切出去也退回，免得之後誤按
+  useEffect(() => {
+    if (!confirmUnlink) return;
+    const cancel = () => setConfirmUnlink(false);
+    const onPointerDown = (event: PointerEvent) => {
+      if (!unlinkRef.current?.contains(event.target as Node)) cancel();
+    };
+    const timer = window.setTimeout(cancel, 4000);
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("visibilitychange", cancel);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("visibilitychange", cancel);
+    };
+  }, [confirmUnlink]);
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -231,7 +249,7 @@ export function ThreadsApp({ onClose }: { onClose: () => void }) {
                   {posts.length > 0 ? <span>{posts.length} 篇貼文</span> : null}
                 </div>
               </div>
-              <button type="button" className="threads-text-btn" data-confirm={confirmUnlink} onClick={handleUnlink}>
+              <button ref={unlinkRef} type="button" className="threads-text-btn" data-confirm={confirmUnlink} onClick={handleUnlink}>
                 {confirmUnlink ? "再按一次確認" : "中斷連結"}
               </button>
             </div>
