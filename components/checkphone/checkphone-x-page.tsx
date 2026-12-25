@@ -1,5 +1,6 @@
 "use client";
 
+import { AtSign as EmptyMark } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useCheckPhoneRefresh } from "@/lib/checkphone-refresh-tracker";
 import {
@@ -338,6 +339,7 @@ export function CheckPhoneXPage({ character, onBack }: CheckPhoneXPageProps) {
 
         {loaded && !payload && !loading && (
           <div className="cp-x-status cp-empty-copy">
+            <EmptyMark aria-hidden="true" className="cp-empty-mark" size={39} strokeWidth={1.15} />
             <p>還沒有 X 動態</p>
             <span className="cp-x-hint">重新整理就會產生貼文、回覆和喜歡。</span>
           </div>

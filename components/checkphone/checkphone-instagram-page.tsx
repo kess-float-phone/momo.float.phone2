@@ -1,5 +1,6 @@
 "use client";
 
+import { Camera as EmptyMark } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useCheckPhoneRefresh } from "@/lib/checkphone-refresh-tracker";
 import {
@@ -238,6 +239,7 @@ export function CheckPhoneInstagramPage({ character, onBack }: CheckPhoneInstagr
 
         {loaded && !payload && !loading && (
           <div className="cp-instagram-status cp-empty-copy">
+            <EmptyMark aria-hidden="true" className="cp-empty-mark" size={39} strokeWidth={1.15} />
             <p>還沒有Instagram內容</p>
             <span className="cp-instagram-hint">點重新整理同步主頁和帖子</span>
           </div>
