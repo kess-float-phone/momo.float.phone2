@@ -347,11 +347,23 @@
 .cp-fullscreen-simulator .cp-page-dots span.active { background: var(--cph-lock); }
 .cp-fullscreen-simulator .cp-dock-area { padding: 0 16px max(12px, var(--cp-bottom)); }
 .cp-fullscreen-simulator .cp-dock-glass { padding: 12px 14px; border-radius: 30px; border: 1px solid var(--cph-rim); background: rgb(255 255 255 / 24%); }
-/* 月光最亮的地方會吃掉圖示名稱、備忘錄卡和 Dock：把桌面底圖的月光壓柔，字不動；首頁那支手機不變 */
+/* 深色桌面用反光壓柔過的底圖（wall-dark-desk，中間亮、往外暗）；首頁那支手機和內頁照舊。
+   再各自在圖示、卡片、Dock 後面墊一塊四邊化開的暗，沒有字的海面不壓 */
 [data-float-theme="dark"][data-float-dark="app"] .cp-fullscreen-inner:not([data-app-open]) {
-  background-image: linear-gradient(transparent 22%, rgb(8 27 52 / 54%) 46%, rgb(8 27 52 / 60%)), var(--cph-wall);
+  --cph-wall: url("/art/checkphone/wall-dark-desk.webp");
+  --cph-shade: radial-gradient(closest-side, rgb(15 25 37 / 74%) 40%, rgb(15 25 37 / 48%) 70%, transparent);
+  & :is(.cpd-grid, .cpd-widgets) { position: relative; isolation: isolate; }
+  & :is(.cpd-grid, .cpd-widgets)::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: -14% -24px; /* 左右剛好是頁面的內距，超出去桌面會變成可以橫拖 */
+    background: var(--cph-shade);
+    pointer-events: none;
+  }
+  & .cpd-widgets::before { inset: -34% -24px -8px; }
 }
-:where([data-float-theme="dark"][data-float-dark="app"]) .cp-fullscreen-simulator .cp-dock-glass { background: rgb(150 180 220 / 9%); }
+:where([data-float-theme="dark"][data-float-dark="app"]) .cp-fullscreen-simulator .cp-dock-glass { background: radial-gradient(farthest-side, rgb(18 29 42 / 72%), rgb(26 39 54 / 58%)); }
 .cp-dock-glass .cpd-app { flex: 1; }
 .cp-dock-glass .cpd-icon { width: 52px; height: 52px; border-color: transparent; background: rgb(255 255 255 / 30%); }
 :where([data-float-theme="dark"][data-float-dark="app"]) .cp-dock-glass .cpd-icon { background: rgb(170 195 230 / 10%); }
