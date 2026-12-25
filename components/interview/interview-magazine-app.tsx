@@ -1436,7 +1436,12 @@ function InterviewScreen({
       leftAction={<IconButton label="離開錄製" onClick={onAbort}><X size={22} strokeWidth={1.3} /></IconButton>}
       bodyRef={scrollRef}
       footer={(
-        <footer className="interview-foot" key={live && phase !== "user" ? "live" : phase}>
+        <footer
+          className="interview-foot"
+          key={live && phase !== "user" ? "live" : phase}
+          /* 打字時按按鈕不搶走輸入框的焦點：一失焦底部留白會變回來，按鈕往上跳，這一下就按空了 */
+          onMouseDown={(e) => { if ((e.target as Element).tagName !== "TEXTAREA") e.preventDefault(); }}
+        >
           {phase === "user" ? (
             <>
               <div className="interview-reply-box">
