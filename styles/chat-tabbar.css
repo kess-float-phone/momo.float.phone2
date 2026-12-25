@@ -3,10 +3,19 @@
 .phone-shell .chat-app > .chat-tab-bar[data-over-sky] {
   --tabbar-deep: 18 30 53;
   border-top: 0;
-  background: linear-gradient(rgb(var(--tabbar-deep) / 0%), rgb(var(--tabbar-deep) / 78%) 30%, rgb(var(--tabbar-deep) / 92%)) !important;
+  background: rgb(var(--tabbar-deep) / 90%) !important;
   box-shadow: none;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
+}
+/* 上緣往外淡 28px，沒有一條硬邊；清單捲到底下也不會和圖示疊字 */
+.phone-shell .chat-app > .chat-tab-bar[data-over-sky]::before {
+  content: "";
+  position: absolute;
+  inset: -28px 0 auto;
+  height: 28px;
+  pointer-events: none;
+  background: linear-gradient(rgb(var(--tabbar-deep) / 0%), rgb(var(--tabbar-deep) / 90%));
 }
 :where([data-float-theme="dark"][data-float-dark="app"]) .phone-shell .chat-app > .chat-tab-bar[data-over-sky] { --tabbar-deep: 8 23 52; }
 .phone-shell .chat-app > .chat-tab-bar[data-over-sky] :is(.chat-tab, .chat-tab span) { color: rgb(236 240 250 / 68%) !important; }
