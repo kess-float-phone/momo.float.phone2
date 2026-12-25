@@ -38,6 +38,32 @@ export function Portrait({ char, large = false }: {
   );
 }
 
+let lastPortrait: { id: string; rect: DOMRect; at: number } | null = null;
+
+/** 首頁大頭像和檔案頁照片是同一張：換頁時從原本的位置移過去。只動 transform，隨時可以按、可以返回。 */
+export function usePortraitFly(id: string, page?: unknown) {
+  const ref = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
+    const element = ref.current;
+    if (!element) return;
+    const from = lastPortrait;
+    if (from && from.id === id && Date.now() - from.at < 500 && !motionOff(element)) {
+      const to = element.getBoundingClientRect();
+      const scale = from.rect.width / to.width;
+      const x = from.rect.left - to.left;
+      const y = from.rect.top - to.top;
+      if (to.width && from.rect.width && Math.abs(x) + Math.abs(y) + Math.abs(scale - 1) * 100 > 2) {
+        element.animate(
+          [{ transformOrigin: "0 0", transform: `translate(${x}px, ${y}px) scale(${scale})` }, { transformOrigin: "0 0", transform: "none" }],
+          { duration: 340, easing: "cubic-bezier(.22, .8, .24, 1)" },
+        );
+      }
+    }
+    return () => { lastPortrait = { id, rect: element.getBoundingClientRect(), at: Date.now() }; };
+  }, [id, page]);
+  return ref;
+}
+
 /** 這個 App 共用的底部面板（top＝貼上方，給要打字的搜尋用） */
 export function SkySheet({ title, note, top = false, onClose, children }: {
   title: string;
@@ -46,15 +72,26 @@ export function SkySheet({ title, note, top = false, onClose, children }: {
   onClose: () => void;
   children: ReactNode;
 }) {
+  const scrimRef = useRef<HTMLDivElement>(null);
+  const timerRef = useRef(0);
+  const [closing, setClosing] = useState(false);
+  useEffect(() => () => window.clearTimeout(timerRef.current), []);
+  // 收起來時滑下去；這段時間後面的畫面已經可以按
+  function close() {
+    if (closing) return;
+    if (motionOff(scrimRef.current)) { onClose(); return; }
+    setClosing(true);
+    timerRef.current = window.setTimeout(onClose, 170);
+  }
   return (
-    <div className="cs-scrim" data-top={top || undefined} onClick={onClose}>
+    <div ref={scrimRef} className="cs-scrim" data-top={top || undefined} data-closing={closing || undefined} onClick={close}>
       <section className="cs-sheet" role="dialog" aria-modal="true" aria-label={title} onClick={event => event.stopPropagation()}>
         <header>
           <div>
             <h2>{title}</h2>
             {note && <p>{note}</p>}
           </div>
-          <button type="button" onClick={onClose}>關閉</button>
+          <button type="button" onClick={close}>關閉</button>
         </header>
         <div className="cs-sheet-body">{children}</div>
       </section>
@@ -100,22 +137,48 @@ export function CharacterHome({ characters, worldName, selectedId, onSelect, onO
 }) {
   const stageRef = useRef<HTMLDivElement>(null);
   const railRef = useRef<HTMLDivElement>(null);
-  // 點下面的角色時大圖會自己滑過去；滑到之前不讓途中經過的位置改掉選擇
-  const goalRef = useRef<number | null>(null);
+  const markRef = useRef<HTMLSpanElement>(null);
   const placedRef = useRef(false);
+  /** 點下面換人時，前一位的大頭像疊在上面淡出 */
+  const [leaving, setLeaving] = useState<Character | null>(null);
   const index = Math.max(0, characters.findIndex(char => char.id === selectedId));
   const current = characters[index];
+  const indexRef = useRef(index);
+  indexRef.current = index;
+  const photoRef = usePortraitFly(current?.id ?? "");
+
+  function pick(char: Character) {
+    if (char.id === current?.id) return;
+    setLeaving(motionOff(stageRef.current) ? null : current);
+    onSelect(char.id);
+  }
+
+  /** 選中的白框移到目前這位 */
+  function placeMark() {
+    const item = railRef.current?.children[indexRef.current] as HTMLElement | undefined;
+    if (item && markRef.current) markRef.current.style.transform = `translateX(${item.offsetLeft + item.offsetWidth / 2}px)`;
+  }
+
+  /** 滑動時離中間越遠越淡，兩張交錯著淡出淡入 */
+  function fadeSlides() {
+    const stage = stageRef.current;
+    if (!stage?.clientWidth) return;
+    const at = stage.scrollLeft / stage.clientWidth;
+    for (let i = Math.floor(at) - 1; i <= Math.floor(at) + 2; i++) {
+      const slide = stage.children[i] as HTMLElement | undefined;
+      if (slide) slide.style.opacity = String(Math.max(0, 1 - Math.abs(i - at) * 1.25));
+    }
+  }
 
   useLayoutEffect(() => {
     const stage = stageRef.current;
     if (!stage) return;
     const width = stage.clientWidth;
     const at = width ? Math.round(stage.scrollLeft / width) : 0;
-    if (at !== index) {
-      const smooth = placedRef.current && Math.abs(at - index) === 1 && !motionOff(stage);
-      goalRef.current = smooth ? index : null;
-      stage.scrollTo({ left: index * width, behavior: smooth ? "smooth" : "instant" });
-    }
+    // 自己滑到這一位的不用再捲；點選的直接換過去，用淡入淡出銜接
+    if (at !== index) stage.scrollTo({ left: index * width, behavior: "instant" });
+    fadeSlides();
+    placeMark();
     const rail = railRef.current;
     const item = rail?.children[index] as HTMLElement | undefined;
     if (rail && item) {
@@ -128,8 +191,6 @@ export function CharacterHome({ characters, worldName, selectedId, onSelect, onO
   }, [index, characters.length]);
 
   // 轉向或改字級後寬度變了，大圖對回目前這位
-  const indexRef = useRef(index);
-  indexRef.current = index;
   useEffect(() => {
     const stage = stageRef.current;
     if (!stage || typeof ResizeObserver === "undefined") return;
@@ -138,6 +199,7 @@ export function CharacterHome({ characters, worldName, selectedId, onSelect, onO
       if (stage.clientWidth === width) return;
       width = stage.clientWidth;
       stage.scrollTo({ left: indexRef.current * width, behavior: "instant" });
+      placeMark();
     });
     observer.observe(stage);
     return () => observer.disconnect();
@@ -146,12 +208,9 @@ export function CharacterHome({ characters, worldName, selectedId, onSelect, onO
   function handleScroll() {
     const stage = stageRef.current;
     if (!stage?.clientWidth) return;
+    fadeSlides();
     const at = Math.min(characters.length - 1, Math.max(0, Math.round(stage.scrollLeft / stage.clientWidth)));
-    if (goalRef.current !== null) {
-      if (at === goalRef.current) goalRef.current = null;
-      return;
-    }
-    if (at !== index) onSelect(characters[at].id);
+    if (at !== indexRef.current) { setLeaving(null); onSelect(characters[at].id); }
   }
 
   return (
@@ -163,20 +222,27 @@ export function CharacterHome({ characters, worldName, selectedId, onSelect, onO
 
       {current ? (
         <>
-          <div ref={stageRef} className="cs-stage" onScroll={handleScroll} onPointerDown={() => { goalRef.current = null; }}>
+          <div className="cs-stage-box">
+          <div ref={stageRef} className="cs-stage" onScroll={handleScroll}>
             {characters.map((char, i) => (
               <div key={char.id} className="cs-slide" inert={i !== index}>
                 {/* 只掛目前和左右各一張，角色再多也不會一次解一堆大圖 */}
                 {Math.abs(i - index) <= 1 && (
-                  <button type="button" className="cs-portrait" onClick={() => onOpen(char)} aria-label={`打開${char.name || "未命名"}的角色檔案`}>
+                  <button ref={i === index ? photoRef : undefined} type="button" className="cs-portrait" onClick={() => onOpen(char)} aria-label={`打開${char.name || "未命名"}的角色檔案`}>
                     <Portrait char={char} large />
                   </button>
                 )}
               </div>
             ))}
           </div>
-          <div className="cs-name">
-            <h2 aria-live="polite">{current.name || "未命名"}</h2>
+          {leaving && (
+            <div key={leaving.id} className="cs-slide cs-leaving" aria-hidden="true" onAnimationEnd={() => setLeaving(null)}>
+              <span className="cs-portrait"><Portrait char={leaving} large /></span>
+            </div>
+          )}
+          </div>
+          <div className="cs-name" aria-live="polite">
+            <h2 key={current.id}>{current.name || "未命名"}</h2>
             <button type="button" aria-label={`編輯${current.name || "未命名"}`} onClick={() => onEdit(current)}><Pencil size={15} /></button>
           </div>
           <button type="button" className="cs-chat" onClick={() => onChat(current)}>
@@ -186,11 +252,12 @@ export function CharacterHome({ characters, worldName, selectedId, onSelect, onO
           <div className="cs-rail">
             <div ref={railRef} className="cs-rail-track" role="group" aria-label="切換角色">
               {characters.map((char, i) => (
-                <button type="button" key={char.id} aria-pressed={i === index} onClick={() => onSelect(char.id)}>
+                <button type="button" key={char.id} aria-pressed={i === index} onClick={() => pick(char)}>
                   <span className="cs-thumb"><Portrait char={char} /></span>
                   <span className="cs-thumb-name">{char.name || "未命名"}</span>
                 </button>
               ))}
+              <span ref={markRef} className="cs-rail-mark" aria-hidden="true" />
             </div>
           </div>
         </>

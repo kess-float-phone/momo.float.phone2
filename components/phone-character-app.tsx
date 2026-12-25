@@ -53,7 +53,7 @@ import {
 } from "@/lib/batch-import";
 import { AlertCircle, ArrowRightLeft, ChevronRight, Download, FileJson, History, Images, LayoutGrid, Link2, Pencil, Plus, Scan, Search, StickyNote, Trash2, UsersRound } from "lucide-react";
 import { ArtBackdrop } from "@/components/ui/art-backdrop";
-import { CharacterHome, CharacterSearch, Portrait, portraitStyle, SheetRow, SkySheet } from "@/components/character/character-home";
+import { CharacterHome, CharacterSearch, Portrait, portraitStyle, SheetRow, usePortraitFly, SkySheet } from "@/components/character/character-home";
 import {
   backupCharacterVersion,
   deleteCharacterVersion,
@@ -268,7 +268,7 @@ export function PhoneCharacterApp({ onClose, onNotice }: PhoneCharacterAppProps)
   return (
     <>
       <div className="char-app">
-        <ArtBackdrop src="/art/chat/sky.webp" tone="#9fbae0" dimOnScroll=".cs-file, .cs-home, .char-infinite-canvas" />
+        <ArtBackdrop src="/art/chat/sky-character.webp" tone="#9fbae0" dimOnScroll=".cs-file, .cs-home, .char-infinite-canvas" />
         {view.type === "list" && (
           <CharListView
             boardOpen={boardOpen}
@@ -2008,6 +2008,7 @@ function CharArchiveView({
   const [urlInput, setUrlInput] = useState("");
   const [avatarBusy, setAvatarBusy] = useState(false);
   const signature = useSignatureDraft(char, isEditing);
+  const heroPhotoRef = usePortraitFly(char.id, isEditing);
   const fileRef = useRef<HTMLInputElement>(null);
 
   // Ctrl+滾輪縮放：React 把 wheel 註冊成被動監聽，onWheel 裡 preventDefault 不生效，
@@ -2380,6 +2381,7 @@ function CharArchiveView({
     <div className="cs-file" data-editing={isEditing}>
       <section className="cs-hero">
         <button
+          ref={heroPhotoRef}
           type="button"
           className="cs-portrait"
           disabled={!isEditing || avatarBusy}
