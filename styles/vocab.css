@@ -48,9 +48,10 @@
 /* 深色照 背單字-dark：墨綠桌面上是淺色字，紙仍是淺褐色、上面是深綠字 */
 :where([data-float-theme="dark"][data-float-dark="app"]) .vb-app {
   --vb-ink: #f1f4ee;
-  --vb-font: var(--float-art-serif);
+  --vb-font: var(--float-art-serif-regular);
   --vb-bar: #f6f7f2;
-  --vb-heavy: .16px;
+  --vb-heavy: 0px;
+  --vb-heavy-head: .1px;
   --vb-sub: #c3cec5;
   --vb-leaf: #b4b99f;
   --vb-face: #b7ae99;
@@ -64,15 +65,16 @@
   --vb-danger: #f3b0a8;
   --vb-overlay: rgb(5 16 11 / 20%);
   --vb-shadow: 0 1px 1px rgb(4 14 9 / 40%), 3px 12px 26px -6px rgb(3 12 8 / 55%);
-  --vb-size-title: 19.6px;
+  --vb-size-title: 19px;
+  --vb-track-title: .11em;
   --vb-size-head: 17px;
-  --vb-size-count: 14.4px;
+  --vb-size-count: 16px;
   --vb-size-pill: 16px;
   --vb-size-tab: 15.4px;
   --vb-size-turn: 13.4px;
   --vb-bar-on: #e4ebdf;
   --vb-card: 226.5px;
-  --vb-gap-top: 53px;
+  --vb-gap-top: 51.7px;
   --vb-gap-low: 71px;
   color-scheme: dark;
 }
@@ -80,11 +82,11 @@
   --vb-ink: #1e3a1c;
   --vb-font: var(--float-art-serif-regular);
   --vb-bar: #1e3a1c;
-  --vb-mark: #1b3a1a;
-  --vb-turn: #1f3a1d;
+  --vb-mark: #0b2a0f;
+  --vb-turn: #102c12;
   --vb-sub: #38422f;
-  --vb-faint: #4c4e3e;
-  --vb-press-edge: #16300f;
+  --vb-faint: #434b39;
+  --vb-press-edge: #0e290c;
   --vb-pill-edge: rgb(48 62 38 / 46%);
   --vb-main-edge: rgb(48 62 38 / 46%);
   --vb-line: rgb(48 58 36 / 20%);
@@ -110,7 +112,7 @@
   mask-image: linear-gradient(transparent calc(var(--vb-head) - 2px), #000 calc(var(--vb-head) + 12px)); }
 .phone-shell:not([data-app="dwelling"]) .vb-app .page-title { font-size: calc(var(--vb-size-title) * var(--app-text-scale, 1)); }
 /* 字距與筆畫照圖量的；使用者自己調過字距時照她的 */
-.phone-shell:not([data-app="dwelling"]) .vb-app.page-shell .page-header .page-title { letter-spacing: var(--float-tracking, .08em); text-indent: var(--float-tracking, .08em); }
+.phone-shell:not([data-app="dwelling"]) .vb-app.page-shell .page-header .page-title { letter-spacing: var(--float-tracking, var(--vb-track-title, .08em)); text-indent: var(--float-tracking, var(--vb-track-title, .08em)); }
 .phone-shell:not([data-app="dwelling"]) .vb-app.page-shell .page-body .vb-progress h2 { letter-spacing: var(--float-tracking, .085em); }
 .vb-app .page-header-content { grid-template-columns: 88px 1fr 88px; padding-inline: 6px; }
 .vb-app .page-header-right { display: flex; justify-content: flex-end; }
@@ -131,6 +133,7 @@
 .vb-paper { position: relative; font-family: var(--vb-font); background: var(--vb-grain) 0 0 / 332px, url("/art/vocab/face.webp") 0 0 / 100% 100%; background-blend-mode: multiply, normal; border-radius: 13.4px; box-shadow: var(--vb-shadow); }
 /* 亮邊：從設計圖取的九宮格，四角不變形 */
 .vb-paper::after { content: ""; position: absolute; inset: 0; pointer-events: none; border: 15.8px solid transparent; border-image: url("/art/vocab/rim.webp") 40 / 15.8px stretch; }
+:where([data-float-theme="dark"][data-float-dark="app"]) .vb-app { --vb-grain: url("/art/vocab/paper-night.webp"); }
 :where([data-float-theme="dark"][data-float-dark="app"]) .vb-app .vb-paper { background-image: var(--vb-grain), url("/art/vocab/face-night.webp"); }
 :where([data-float-theme="dark"][data-float-dark="app"]) .vb-app .vb-paper::after { border-image-source: url("/art/vocab/rim-night.webp"); }
 
@@ -168,12 +171,15 @@
 :where([data-float-theme="dark"][data-float-dark="app"]) .vb-app .vb-deck::after { background-image: var(--vb-grain), url("/art/vocab/face-night.webp"); }
 :where([data-float-theme="dark"][data-float-dark="app"]) .vb-app .vb-deck { margin: 0 4.6px 0 -2.1px; }
 :where([data-float-theme="dark"][data-float-dark="app"]) .vb-app .vb-review .vb-actions { gap: 20.5px; padding-inline: 7.3px; }
-:where([data-float-theme="dark"][data-float-dark="app"]) .vb-app .vb-face .vb-turn { bottom: 20px; -webkit-text-stroke: .26px currentColor; letter-spacing: .16em; }
+:where([data-float-theme="dark"][data-float-dark="app"]) .vb-app .vb-face .vb-turn { bottom: 20px; -webkit-text-stroke: .16px currentColor; letter-spacing: .16em; }
 :where([data-float-theme="dark"][data-float-dark="app"]) .vb-app .vb-face:has(.vb-meaning) { padding-bottom: 50px; }
-:where([data-float-theme="dark"][data-float-dark="app"]) .vb-app .vb-face .vb-turn .lucide { width: 17px; height: 17px; }
-:where([data-float-theme="dark"][data-float-dark="app"]) .vb-app .vb-face .vb-mark-shape { width: 17px; height: 20px; stroke-width: 1.15; }
+:where([data-float-theme="dark"][data-float-dark="app"]) .vb-app .vb-face .vb-turn .lucide { width: 17px; height: 17px; stroke-width: 1.75; }
+:where([data-float-theme="dark"][data-float-dark="app"]) .vb-app .vb-face .vb-mark-shape { width: 17px; height: 20px; stroke-width: 1.3; }
+:where([data-float-theme="dark"][data-float-dark="app"]) .vb-app .vb-speak .lucide { width: 24px; height: 24px; stroke-width: 1.9; }
+:where([data-float-theme="dark"][data-float-dark="app"]) .vb-app .vb-count { font-family: var(--float-art-serif); letter-spacing: .03em; word-spacing: .02em; }
+
 :where([data-float-theme="dark"][data-float-dark="app"]) .vb-app .vb-review .vb-line { margin-top: 2.5px; }
-:where([data-float-theme="dark"][data-float-dark="app"]) .vb-app .vb-ipa { -webkit-text-stroke: .16px currentColor; }
+:where([data-float-theme="dark"][data-float-dark="app"]) .vb-app .vb-ipa { -webkit-text-stroke: .28px currentColor; }
 .vb-deck > * { position: relative; z-index: 1; }
 .vb-deck .vb-paper { box-shadow: none; }
 .vb-deck > .vb-ghost .vb-paper { box-shadow: 0 1px 2px rgb(74 88 50 / 22%), 2px 6px 16px rgb(80 94 58 / 24%); }
@@ -212,7 +218,7 @@
 .vb-word { max-width: 100%; display: grid; font-family: var(--float-heading, var(--float-serif)); font-size: clamp(22px, calc(100cqw / var(--word-ems)), calc(56px * var(--app-text-scale, 1))); line-height: 1.2; letter-spacing: .008em; }
 .vb-press { grid-area: 1 / 1; min-width: 0; color: var(--vb-press-edge); -webkit-text-stroke: .7px currentColor; text-shadow: .9px 1.3px .5px rgb(255 255 255), -.4px -.5px .6px rgb(120 120 96 / 28%); }
 .vb-press.is-ink { color: transparent; -webkit-text-stroke: 0; text-shadow: none; background: url("/art/vocab/ink.webp") 0 0 / 166px; -webkit-background-clip: text; background-clip: text; transform: translate(.25px, .3px); }
-:where([data-float-theme="dark"][data-float-dark="app"]) .vb-app .vb-press:not(.is-ink) { text-shadow: .8px 1.1px .5px rgb(236 226 204 / 72%), -.4px -.5px .6px rgb(60 56 40 / 40%); }
+:where([data-float-theme="dark"][data-float-dark="app"]) .vb-app .vb-press:not(.is-ink) { -webkit-text-stroke: .5px currentColor; text-shadow: none; }
 :where([data-float-theme="dark"][data-float-dark="app"]) .vb-app .vb-press.is-ink { background-image: url("/art/vocab/ink-night.webp"); }
 /* 音標與喇叭：沒有音標時只剩喇叭，兩個都沒有就不占位子 */
 .vb-sound { display: flex; align-items: center; justify-content: center; gap: 0; max-width: 100%; min-height: 44px; padding-left: 11px; margin: -4px 0 0; color: var(--vb-faint); }
@@ -236,7 +242,7 @@
 .vb-app .vb-review .vb-pill { gap: 8.5px; font-size: calc(var(--vb-size-pill) * var(--app-text-scale, 1)); -webkit-text-stroke: var(--vb-heavy) currentColor; }
 .vb-app .vb-review .vb-pill.is-main { padding-inline: 15px 10px; }
 .vb-app .vb-review .vb-pill:not(.is-main) { padding-inline: 13px 10px; }
-.phone-shell .vb-app.vb-app .vb-progress h2 { -webkit-text-stroke: calc(var(--vb-heavy) * 1.3) currentColor; }
+.phone-shell .vb-app.vb-app .vb-progress h2 { -webkit-text-stroke: var(--vb-heavy-head, calc(var(--vb-heavy) * 1.3)) currentColor; }
 .vb-app :is(.vb-tabs button) { -webkit-text-stroke: calc(var(--vb-heavy) * .8) currentColor; }
 .vb-app :is(.page-title, .vb-count) { -webkit-text-stroke: calc(var(--vb-heavy) * .6) currentColor; }
 .vb-app .vb-pill.is-main { background: var(--vb-pill-main); border-color: var(--vb-main-edge); }
