@@ -319,3 +319,16 @@
 |empty-dark-ledger.jpg|0.000%|0.000%|
 |empty-dark-appmarket.jpg|0.000%|0.000%|
 |diary-0.jpg|0.000%|0.000%|
+
+## 合入 #245 後複測
+
+以下為合入主線後重新操作的畫面。色相量測同上，兩欄皆為全圖原值。
+
+|畫面|淺色|深色|淺色比例|深色比例|
+|---|---|---|---:|---:|
+|角色看板|![角色看板 light](merge-full-light-characters.jpg)|![角色看板 dark](merge-full-dark-characters.jpg)|0.012%|0.046%|
+|日曆|![日曆 light](merge-full-light-calendar.jpg)|![日曆 dark](merge-full-dark-calendar.jpg)|0.175%|0.248%|
+|現實世界|![現實世界 light](merge-full-light-realworld.jpg)|![現實世界 dark](merge-full-dark-realworld.jpg)|0.000%|0.000%|
+|聊天|![聊天 light](merge-full-light-chat.jpg)|![聊天 dark](merge-full-dark-chat.jpg)|0.015%|0.011%|
+|動態|![動態 light](merge-full-feed-light.jpg)|![動態 dark](merge-full-feed-dark.jpg)|0.015%|0.000%|
+|對話|![對話 light](merge-full-room-light.jpg)|![對話 dark](merge-full-room-dark.jpg)|0.000%|0.000%|
