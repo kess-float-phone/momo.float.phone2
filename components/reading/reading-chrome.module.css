@@ -14,7 +14,7 @@
   --rd-press: rgb(91 118 103 / 14%);
   --rd-danger: #a8483f;
   --rd-drop: 74 57 41;
-  --system-scrim: rgb(74 64 52 / 38%);
+  --system-scrim: rgb(74 64 52 / 20%);
 }
 :where([data-float-theme="dark"][data-float-dark="app"]) .chrome {
   --rd-face: var(--float-art-serif);
@@ -104,7 +104,7 @@
 .chrome :global(.reading-custom-slider)::-webkit-slider-thumb { margin-top: -7.5px; background: var(--rd-paper-raised); box-shadow: 0 0 0 1px var(--rd-pill), 0 1px 4px rgb(var(--rd-drop) / 28%); }
 
 /* ── 目錄 ── */
-.chrome :global(.reading-nav-backdrop) { background: rgb(var(--rd-drop) / 34%); }
+.chrome :global(.reading-nav-backdrop) { background: rgb(var(--rd-drop) / 18%); }
 .chrome :global(.reading-nav-drawer) { width: min(300px, 78%); background: var(--rd-paper); box-shadow: -8px 0 28px rgb(var(--rd-drop) / 22%); }
 .chrome :global(.reading-nav-header) { padding: var(--page-header-safe-top, 48px) 8px 0 20px; border-color: var(--rd-line); }
 .chrome :global(.reading-nav-title) { font: var(--float-weight, 400) calc(17px * var(--app-text-scale, 1))/1.45 var(--rd-face); }
@@ -118,7 +118,7 @@
 
 /* ── 小面板 ── */
 .chrome :global(.reading-char-picker) { background: var(--rd-paper); border: 1px solid var(--rd-line); border-radius: 18px; box-shadow: 0 8px 26px rgb(var(--rd-drop) / 24%); }
-.chrome :global(.reading-footnote-overlay) { background: rgb(var(--rd-drop) / 30%); }
+.chrome :global(.reading-footnote-overlay) { background: rgb(var(--rd-drop) / 18%); }
 .chrome :global(.reading-footnote-popover) { --reading-text-color: var(--rd-ink); background: var(--rd-paper); border-color: var(--rd-line); box-shadow: 0 12px 34px rgb(var(--rd-drop) / 26%); }
 .chrome :global(.reading-footnote-popover-close) { width: 44px; height: 44px; margin: -8px -8px -8px 0; background: none; }
 .chrome :global(.reading-status-float) { --reading-text-color: var(--rd-ink); background: var(--rd-paper); border: 1px solid var(--rd-line); box-shadow: 0 5px 18px rgb(var(--rd-drop) / 20%); font-size: var(--art-small); }
