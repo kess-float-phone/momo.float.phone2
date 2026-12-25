@@ -72,7 +72,7 @@
   --cs-line: #eceef1;
   --cs-soft: rgb(255 255 255 / 82%);
   --cs-sheet: rgb(255 255 255 / 12%);
-  --cs-sheet-back: blur(16px) brightness(.42);
+  --cs-sheet-back: blur(9px) brightness(.88);
   --cs-veil: rgb(8 11 16 / 24%);
   --art-dim-color: rgb(16 20 26 / 40%);
   --c-icon: #d3d6db;
@@ -87,6 +87,16 @@
   --char-muted: #d3d6db;
 }
 :where([data-float-theme="dark"][data-float-dark="app"]) .char-app .art-backdrop { background-color: #2b3542; }
+/* 內頁的名字、卡片和底部面板會壓在地平線的亮光上：那一帶慢慢收暗 */
+:where([data-float-theme="dark"][data-float-dark="app"]) .char-app .art-backdrop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(transparent 29%, rgb(24 29 37 / 64%) 37%, rgb(24 29 37 / 64%) 42.5%, rgb(24 29 37 / 44%) 47%, rgb(24 29 37 / 30%) 60%, transparent 88%);
+  opacity: 0;
+}
+:where([data-float-theme="dark"][data-float-dark="app"]) .char-app:has(.cs-file, .char-board, .cs-scrim:not([data-top], [data-closing])) .art-backdrop::after { opacity: 1; }
+@media (max-height: 740px) { :where([data-float-theme="dark"][data-float-dark="app"]) .char-app:has(.cs-empty) .art-backdrop::after { opacity: 1; } }
 [data-float-theme="dark"][data-float-dark="app"] .cs-chat { border-color: rgb(255 255 255 / 28%); } /* 壓在亮一點的雲上，框線補到跟淺色同一個亮度差 */
 /* 檔案頁往下捲、底圖暗下來以後，標題列換淺色字 */
 .char-app[data-art-dim] { --cs-ink: #eaf0fc; }
@@ -215,7 +225,10 @@
   color: #2a3759;
   font-family: var(--float-art-serif);
 }
-:where([data-float-theme="dark"][data-float-dark="app"]) .cs-letter { background: linear-gradient(168deg, #3a4756 0%, #56616f 40%, #86858b 62%, #3d454f 62.4%, #252b33 100%); color: #f5f6f8; }
+:where([data-float-theme="dark"][data-float-dark="app"]) .cs-letter { background: linear-gradient(168deg, #3a4756 0%, #56616f 40%, #6c6d74 62%, #3d454f 62.4%, #252b33 100%); color: #f5f6f8; }
+/* 大張：交界往上、往另一邊斜，左下的白色大字整個落在深的那半，右上的名字留在亮的那半 */
+.cs-letter[data-large] { background: linear-gradient(192deg, #b9cbec 0%, #cfd3ec 28%, #ecd5cf 44%, #7f8db8 44.4%, #45557f 100%); }
+:where([data-float-theme="dark"][data-float-dark="app"]) .cs-letter[data-large] { background: linear-gradient(192deg, #3a4756 0%, #56616f 30%, #6c6d74 44%, #3d454f 44.4%, #252b33 100%); }
 .cs-letter b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 56cqmin; font-weight: 400; line-height: 1; }
 .cs-letter[data-large] b { inset: auto auto 4cqh 7cqw; font-size: 62cqw; line-height: 1.06; color: #f7f8fd; }
 .cs-letter i {
@@ -334,9 +347,10 @@
 .char-app .modal-overlay { animation: none; }
 .char-app :is(.cs-sheet, .wt-paper, .modal-dialog, .char-punched-hole-note) { --cs-edge: rgb(255 255 255 / 30%); --c-text: rgb(255 255 255 / 85%); --ui-hairline: rgb(255 255 255 / 16%); }
 /* 照片牆底下全是紙，玻璃厚一點 */
-.char-app:has(> .char-board) { --cs-sheet: rgb(88 112 205 / 25%); --cs-sheet-back: blur(26px) saturate(2.2) contrast(.42) brightness(.47); }
+.char-app:has(> .char-board) { --cs-sheet: rgb(88 112 205 / 25%); --cs-sheet-back: blur(26px) saturate(2.2) contrast(.42) brightness(.43); --c-danger: #ffcaca; }
 /* 深色：同一種灰黑玻璃，不帶藍 */
 :where([data-float-theme="dark"][data-float-dark="app"]) .char-app:has(> .char-board) { --cs-sheet: rgb(255 255 255 / 12%); --cs-sheet-back: blur(18px) brightness(.4); }
+:where([data-float-theme="dark"][data-float-dark="app"]) .char-app:has(> .char-board) .cs-scrim { --cs-sheet-back: blur(14px) brightness(.43); } /* 底部面板後面紙少、雲多 */
 :where([data-float-theme="dark"][data-float-dark="app"]) .char-app :is(.cs-sheet, .wt-paper, .modal-dialog, .char-punched-hole-note) { --c-text: rgb(255 255 255 / 92%); --cs-soft: rgb(255 255 255 / 86%); --c-danger: #ffd6d6; }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .char-app { --cs-sheet: rgb(46 58 98 / 90%) !important; } }
 /* 開著面板時，後面的卡片和字退淡，天空和照片維持原樣 */
@@ -348,7 +362,10 @@
 .char-app:has(.cs-scrim[data-top]) :is(.cs-head-btn, .cs-head-text) { opacity: 0; }
 /* 貼在上半部亮天空的面板 */
 .cs-scrim[data-top] { --cs-sheet-back: blur(22px) saturate(1.7) contrast(.5) brightness(.54); }
-:where([data-float-theme="dark"][data-float-dark="app"]) .cs-scrim[data-top] { --cs-sheet-back: blur(16px) brightness(.42); }
+:where([data-float-theme="dark"][data-float-dark="app"]) .char-app:not(:has(> .char-board)) :is(.cs-scrim[data-top], .wt-modal, .modal-overlay) { --cs-sheet-back: blur(12px) brightness(.57); } /* 會壓到地平線的亮光，多暗一點 */
+/* 深色面板很薄、看得到雲；後面的照片先退暗，字才清楚 */
+:where([data-float-theme="dark"][data-float-dark="app"]) .char-app:has(> .wt-modal, .cs-scrim:not([data-closing])) .cs-stage { opacity: .5; }
+:where([data-float-theme="dark"][data-float-dark="app"]) .char-app:has(.cs-scrim:not([data-top], [data-closing])) .cs-rail-track { opacity: .25; }
 /* 檔案頁上緣的淡出遮罩會連裡面打開的確認視窗一起切掉 */
 .cs-file:has(.modal-overlay) { -webkit-mask-image: none; mask-image: none; }
 /* 上方提示條也是同一片玻璃 */
@@ -362,6 +379,7 @@ section:has(.phone-shell[data-app="characters"]) + .phone-shell-notice {
   font-family: "Float Sans Light TC", "PingFang TC", sans-serif; /* 這一則放在外殼外面，拿不到字型變數 */
   font-weight: 400;
 }
+:where([data-float-theme="dark"][data-float-dark="app"]) section:has(.phone-shell[data-app="characters"]) + .phone-shell-notice { background: rgb(52 58 67 / 52%); }
 .cs-scrim {
   position: absolute;
   inset: 0;
@@ -476,8 +494,10 @@ section:has(.phone-shell[data-app="characters"]) + .phone-shell-notice {
   mask-image: linear-gradient(transparent, #000 14px);
 }
 .cs-file > * { flex: none; }
-.cs-hero { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; padding-top: 6px; }
-.cs-hero .cs-portrait { height: min(204px, 23dvh); }
+/* 名字是深色字，要留在地平線以上的亮天空：矮螢幕、名字兩行時照片縮一點 */
+.cs-hero { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; max-height: calc(41.5dvh - 102px); padding-top: 6px; }
+.cs-hero .cs-portrait { flex: 0 1 auto; width: auto; height: min(204px, 23dvh); min-height: 92px; }
+.cs-hero > :not(.cs-portrait) { flex: none; }
 .cs-hero .cs-portrait:disabled { cursor: default; opacity: 1; }
 .cs-hero h2 { margin: 12px 0 6px; padding-inline: 12px; color: var(--cs-ink); font: 400 var(--cs-title)/1.35 var(--float-art-serif); letter-spacing: .06em; text-align: center; }
 /* 小手機加大字時名字會壓到雲海：留一圈淡淡的天光托住深色字 */
@@ -495,7 +515,7 @@ section:has(.phone-shell[data-app="characters"]) + .phone-shell-notice {
 .cs-file[data-editing="true"] .cs-tags { justify-content: flex-start; }
 .cs-tag { display: inline-flex; align-items: center; max-width: 100%; min-height: 27px; padding: 2px 11px; border: 1px solid var(--cs-edge); border-radius: 99px; font-size: var(--cs-small); letter-spacing: .03em; }
 .cs-file[data-editing="true"] .cs-tag { padding-right: 0; min-height: 30px; }
-.cs-tag button { position: relative; width: 28px; height: 28px; flex: none; color: rgb(255 255 255 / 62%); font-size: calc(12px * var(--app-text-scale, 1)); }
+.cs-tag button { position: relative; width: 28px; height: 28px; flex: none; color: rgb(255 255 255 / 78%); font-size: calc(12px * var(--app-text-scale, 1)); }
 .cs-tag button::after { content: ""; position: absolute; inset: -8px -3px -8px -13px; }
 .cs-inline { display: flex; align-items: center; gap: 8px; width: 100%; }
 .cs-panel.cs-inline { padding-block: 10px; }
@@ -505,7 +525,7 @@ section:has(.phone-shell[data-app="characters"]) + .phone-shell-notice {
 .cs-prose > .cs-input + :is(h3, .cs-prose-head) { padding-top: 0; border-top: 0; }
 .cs-prose h4 { margin-top: 14px; }
 .cs-prose p { margin: 0; font-size: calc(13.5px * var(--app-text-scale, 1)); line-height: 1.95; letter-spacing: .03em; white-space: pre-wrap; }
-.cs-prose small { display: block; margin-bottom: 9px; color: rgb(255 255 255 / 66%); font-size: calc(11.5px * var(--app-text-scale, 1)); line-height: 1.65; letter-spacing: .02em; }
+.cs-prose small { display: block; margin-bottom: 9px; color: rgb(255 255 255 / 76%); font-size: calc(11.5px * var(--app-text-scale, 1)); line-height: 1.65; letter-spacing: .02em; }
 .cs-prose .cs-error { color: var(--c-danger); }
 .cs-prose-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .cs-prose-head h3 { margin: 0; }
@@ -536,7 +556,8 @@ section:has(.phone-shell[data-app="characters"]) + .phone-shell-notice {
     .cs-name h2 { animation: cs-in .3s ease-out; }
     .cs-rail-mark { transition: transform .3s cubic-bezier(.22, .8, .24, 1); }
     .cs-rail button { transition: color .2s; }
-    .cs-file > *, .cs-name, .cs-head-btn, .cs-head-text { transition: opacity .2s ease-out; }
+    .char-app .art-backdrop::after { transition: opacity .3s ease-out; }
+    .cs-file > *, .cs-stage, .cs-rail-track, .cs-name, .cs-head-btn, .cs-head-text { transition: opacity .2s ease-out; }
     :is(.cs-portrait, .cs-chat, .cs-btn, .cs-mini, .cs-thumb, .wt-btn) { transition: scale .16s ease-out, opacity .16s ease-out; }
     :is(.cs-chat, .cs-btn, .cs-mini, .wt-btn):active, .cs-rail button:active .cs-thumb { scale: .96; }
     button.cs-portrait:not(:disabled):active { scale: .985; }
@@ -590,6 +611,7 @@ section:has(.phone-shell[data-app="characters"]) + .phone-shell-notice {
 .char-quick-list button > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .char-quick-list .cs-thumb { width: 30px; height: 30px; border-radius: 7px; }
 .char-app .char-relation-tag { max-width: 180px; padding: 3px 10px; border: 1px solid rgb(214 225 250 / 40%); border-radius: 99px; background: rgb(38 48 82 / 86%); color: #f5f7fc; font-size: var(--cs-small); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:where([data-float-theme="dark"][data-float-dark="app"]) .char-app .char-relation-tag { border-color: rgb(255 255 255 / 34%); background: rgb(44 50 58 / 88%); }
 .char-app .char-polaroid-text { font: 400 14px var(--float-art-serif); white-space: normal; overflow-wrap: anywhere; }
 .char-app .char-bg-item { --c-panel: #f8f8fb; --c-page-body-bg: #eef1f7; --c-text-title: #2a3350; --c-text: #566079; --c-input-border: #8a94ac; color-scheme: light; }
 .char-app .char-infinite-canvas .char-bg-item :is(strong, div, li) { font-size: calc(11px * var(--app-text-scale, 1)); }
@@ -1052,6 +1074,7 @@ section:has(.phone-shell[data-app="characters"]) + .phone-shell-notice {
 .wt-paper-label { display: block; margin: 12px 0 6px; color: var(--c-text); font-size: calc(13px * var(--app-text-scale, 1)); line-height: 1.5; }
 .wt-paper :is(.wt-paper-input, .wt-paper-textarea) { width: 100%; min-height: 44px; padding: 9px 12px; border: 1px solid var(--cs-field-edge); border-radius: 12px; background: var(--cs-field); color: var(--c-text-title); font-size: calc(14px * var(--app-text-scale, 1)); line-height: 1.6; }
 .wt-paper option { background: #222e52; color: #f5f7fc; }
+:where([data-float-theme="dark"][data-float-dark="app"]) .wt-paper option { background: #2a3038; }
 .wt-paper :is(.wt-paper-input, .wt-paper-textarea)::placeholder { opacity: 1; }
 .wt-paper :is(.wt-paper-input, .wt-paper-textarea):focus { outline: none; border-color: rgb(214 225 250 / 46%); }
 .wt-paper-input:disabled { opacity: .6; }
