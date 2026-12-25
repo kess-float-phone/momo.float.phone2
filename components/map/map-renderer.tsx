@@ -2,7 +2,7 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import type { GameSave, MapWorld } from "@/lib/map-types";
 import { landBounds, parsePolylines, type InkBounds } from "@/lib/map-ink";
-import { InkCompass, InkMap, useInkFrame, type InkFrame, type InkPerson, type InkView } from "./map-ink-art";
+import { InkCompass, InkMap, useInkFrame, useJourney, type InkFrame, type InkPerson, type InkView } from "./map-ink-art";
 
 /** 整塊陸地剛好放進紙面 */
 function fitLand(land: InkBounds, frame: InkFrame): InkView {
@@ -61,14 +61,17 @@ export function MapStill({ world, label, ...rest }: StillProps) {
 }
 
 /** 故事紙上緣那一條：只看得到自己附近 */
-export function MapStrip({ world, currentNodeId, goalId, visited, discovered, label }: StillProps) {
+export function MapStrip({ world, currentNodeId, goalId, visited, discovered, people, label }: StillProps & { people?: InkPerson[] }) {
   const ref = useRef<HTMLDivElement>(null);
   const frame = useInkFrame(ref);
   const here = nodeAt(world, currentNodeId);
+  // 換地點時鏡頭跟著頭像沿路走過去
+  const walking = useJourney(world, "strip", currentNodeId, here);
+  const eye = walking ?? here;
   return (
     <div ref={ref} className="ink-board">
-      {frame && here && <InkMap world={world} view={{ cx: here.x, cy: here.y - 14, k: 0.78 }} frame={frame} detail="quiet"
-        currentNodeId={currentNodeId} goalId={goalId} visited={visited} discovered={discovered} label={label} />}
+      {frame && eye && <InkMap world={world} view={{ cx: eye.x, cy: eye.y - 14, k: 0.78 }} frame={frame} detail="quiet"
+        currentNodeId={currentNodeId} goalId={goalId} visited={visited} discovered={discovered} people={people} walking={walking} label={label} />}
     </div>
   );
 }
@@ -99,6 +102,8 @@ export default function MapRenderer({ world, currentNodeId, goalId, selectedNode
   const [moved, setMoved] = useState<{ cx: number; cy: number; zoom: number } | null>(null);
   const now = moved ?? (base && { cx: start ? base.cx * 0.35 + start.x * 0.65 : base.cx, cy: start ? base.cy * 0.35 + start.y * 0.65 : base.cy, zoom: 1.45 });
   const view = base && now && { cx: now.cx, cy: now.cy, k: base.k * now.zoom };
+
+  const walking = useJourney(world, "map", currentNodeId, nodeAt(world, currentNodeId));
 
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const travel = useRef(0);
@@ -144,7 +149,7 @@ export default function MapRenderer({ world, currentNodeId, goalId, selectedNode
     >
       {frame && view && now && (
         <InkMap world={world} view={view} frame={frame} detail="full" depth={now.zoom >= NAME_ALL ? 3 : now.zoom >= NAME_MORE ? 2 : 1} label={`${world.skeleton.world.name}的地圖`}
-          currentNodeId={currentNodeId} goalId={goalId} selectedNodeId={selectedNodeId} discovered={discoveredNodes} visited={visitedNodes} people={people}
+          currentNodeId={currentNodeId} goalId={goalId} selectedNodeId={selectedNodeId} discovered={discoveredNodes} visited={visitedNodes} people={people} walking={walking}
           onNodeClick={onNodeClick && (id => { if (travel.current < 8) onNodeClick(id); })} />
       )}
     </div>

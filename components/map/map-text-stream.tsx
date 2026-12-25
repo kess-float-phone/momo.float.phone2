@@ -1,5 +1,6 @@
 "use client";
 import { useRef, useEffect } from "react";
+import { Feather, ScrollText, Sparkles } from "lucide-react";
 import type { StreamMessage } from "@/lib/map-types";
 import { BilingualTextBlock } from "@/components/chat/message-bubble";
 
@@ -97,6 +98,7 @@ export default function MapTextStream({
 
       {loading && (
         <div style={{ textAlign: "center", padding: "12px 0" }}>
+          <div className="adv-quill" aria-hidden="true">{[Feather, ScrollText, Sparkles].map((Icon, i) => <Icon key={i} size={16} strokeWidth={1.2} />)}</div>
           <div style={{
             fontSize: "calc(13px*var(--app-text-scale,1))", color: "var(--c-adv-accent)",
             fontFamily: "inherit", letterSpacing: "0.15em",
@@ -207,7 +209,7 @@ function MessageItem({
       return (
         <div style={{
           padding: "var(--c-adv-msg-padding)",
-          borderLeft: `2px var(--c-adv-msg-border-style) ${borderColor}`,
+          borderLeft: `2px var(--c-adv-msg-border-style) var(--c-adv-mood-border, ${borderColor})`,
           borderRadius: "var(--c-adv-msg-radius)",
         }}>
           <div style={{
@@ -217,7 +219,7 @@ function MessageItem({
             <span style={{
               fontSize: "calc(13px*var(--app-text-scale,1))", letterSpacing: "0.05em",
               // 表情色混進主題字色，淺底深底都讀得到
-              color: color.startsWith("#") ? `color-mix(in srgb, ${color} 45%, var(--c-adv-text))` : color,
+              color: `var(--c-adv-mood-name, ${color.startsWith("#") ? `color-mix(in srgb, ${color} 45%, var(--c-adv-text))` : color})`,
             }}>
               {msg.speaker}
             </span>

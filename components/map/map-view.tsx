@@ -1482,7 +1482,7 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
       {/* ═══ 故事紙：上緣是附近的地圖，下面是文字 ═══ */}
       <div className="adv-sheet adv-story">
         <button type="button" className="adv-strip" aria-label="打開地圖" onClick={() => { setShowEventActionDrawer(false); setToolTab("map"); setShowToolPanel(true); }}>
-          <MapStrip world={world} currentNodeId={save.currentNodeId} goalId={goalOf(world, save)} visited={save.visitedNodes} discovered={save.discoveredNodes} label={`${currentNode?.name ?? ""}附近的地圖`} />
+          <MapStrip world={world} currentNodeId={save.currentNodeId} goalId={goalOf(world, save)} visited={save.visitedNodes} discovered={save.discoveredNodes} people={mapPeople.slice(0, 1)} label={`${currentNode?.name ?? ""}附近的地圖`} />
         </button>
         <MapTextStream
           messages={streamMessages}
@@ -1675,11 +1675,11 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
       {pickerOverlay && (
         <div className="adv-scrim">
           <div className="adv-paper adv-roll">
-            <div style={{ fontSize: "calc(12px*var(--app-text-scale,1))", color: "var(--c-adv-text-muted)", letterSpacing: "0.2em", fontFamily: "monospace" }}>
+            <div style={{ fontSize: "calc(12px*var(--app-text-scale,1))", color: "var(--c-adv-text-muted)", letterSpacing: "0.2em" }}>
               誰來擲骰子？
             </div>
             <div style={{
-              fontSize: "calc(28px*var(--app-text-scale,1))", fontWeight: 700, color: pickerOverlay.settled ? "var(--c-adv-accent)" : "var(--c-adv-text)",
+              fontSize: "calc(26px*var(--app-text-scale,1))", fontWeight: 400, color: pickerOverlay.settled ? "var(--c-adv-accent)" : "var(--c-adv-text)",
               letterSpacing: "0.1em",
               transition: pickerOverlay.settled ? "color 0.3s, transform 0.3s" : "none",
               transform: pickerOverlay.settled ? "scale(1.2)" : "scale(1)",
@@ -1711,14 +1711,20 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
         <div className="adv-scrim">
           <div className="adv-paper adv-roll">
             <style>{`
-              @keyframes overlay-fade-in { from { opacity: 0; } to { opacity: 1; } }
-              @keyframes popup-zoom-in { from { opacity: 0; transform: scale(0.9) translateY(20px); } to { opacity: 1; transform: scale(1) translateY(0); } }
               .dice-scene { perspective: 600px; width: 72px; height: 72px; }
               .dice-cube { width: 100%; height: 100%; position: relative; transform-style: preserve-3d; transform: rotateX(-20deg) rotateY(30deg); transition: transform 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
               .dice-cube.rolling { animation: dice-toss 1.4s linear forwards; }
               .dice-cube.landed { animation: none; transform: rotateX(15deg) rotateY(15deg); }
-              .dice-face { position: absolute; width: 72px; height: 72px; display: flex; align-items: center; justify-content: center; border-radius: 12px; background: var(--c-adv-panel-bg); border: 1px solid var(--c-adv-accent-dim); font-size: calc(24px*var(--app-text-scale,1)); font-weight: 800; font-family: 'Georgia', serif; color: var(--c-adv-accent); backface-visibility: hidden; }
-              .dice-face::before { content: ''; position: absolute; inset: 2px; border-radius: 10px; border: 1px dashed var(--c-adv-text-muted); pointer-events: none; }
+              /* 落定：碰到桌面壓一下再站穩，影子跟著收緊 */
+              .dice-scene[data-landed="true"] { animation: dice-settle 0.5s cubic-bezier(0.3, 0, 0.3, 1); transform-origin: 50% 100%; }
+              @keyframes dice-settle { 0% { transform: scale(1.06, 0.92); } 38% { transform: scale(0.98, 1.04) translateY(-5px); } 70% { transform: scale(1.015, 0.985); } 100% { transform: none; } }
+              .dice-shade { width: 74px; height: 12px; margin: 10px auto 0; border-radius: 50%; background: radial-gradient(rgb(40 26 14 / 46%), transparent 70%); }
+              .dice-shade[data-rolling="true"] { animation: dice-shade 1.4s linear both; }
+              @keyframes dice-shade { 0%, 65%, 100% { opacity: 1; transform: none; } 35% { opacity: 0.3; transform: scale(1.5); } 85% { opacity: 0.75; transform: scale(1.12); } }
+              @media (prefers-reduced-motion: reduce) { .dice-scene, .dice-cube, .dice-shade { animation: none !important; } }
+              [data-ui-motion="off"] :is(.dice-scene, .dice-cube, .dice-shade) { animation: none !important; }
+              .dice-face { position: absolute; width: 72px; height: 72px; display: flex; align-items: center; justify-content: center; border-radius: 12px; background: var(--adv-dice); border: 1px solid var(--c-adv-accent-dim); font-size: calc(24px*var(--app-text-scale,1)); font-weight: 400; font-family: var(--float-art-serif-large, Georgia), serif; color: var(--c-adv-accent); backface-visibility: hidden; }
+              .dice-face::before { content: ''; position: absolute; inset: 2px; border-radius: 10px; border: 1px solid var(--c-adv-accent-dim); pointer-events: none; }
               .dice-face.front  { transform: translateZ(36px); }
               .dice-face.back   { transform: rotateY(180deg) translateZ(36px); }
               .dice-face.right  { transform: rotateY(90deg) translateZ(36px); }
@@ -1734,7 +1740,7 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
               }
               @keyframes result-pop { 0% { transform: scale(0.8) translateY(15px); opacity: 0; } 50% { transform: scale(1.1) translateY(-5px); } 100% { transform: scale(1) translateY(0); opacity: 1; } }
               @keyframes text-glow { 0%, 100% { opacity: 0.85; } 50% { opacity: 1; } }
-              .roll-btn { padding: 14px 40px; border-radius: 100px; background: var(--c-adv-accent-dim); border: 1px solid var(--c-adv-accent); color: var(--c-adv-accent); font-size: calc(16px*var(--app-text-scale,1)); font-weight: 700; letter-spacing: 0.25em; cursor: pointer; font-family: inherit; box-shadow: 0 8px 32px rgba(0,0,0,0.15); transition: all 0.2s; position: relative; overflow: hidden; width: 100%; box-sizing: border-box; }
+              .roll-btn { min-height: 46px; padding: 8px 40px; border-radius: 100px; background: var(--adv-moss); border: 1px solid var(--adv-moss-line); color: var(--adv-roll-fg, var(--c-adv-text)); font-size: calc(15px*var(--app-text-scale,1)); font-weight: 400; letter-spacing: 0.2em; cursor: pointer; font-family: inherit; transition: all 0.2s; position: relative; overflow: hidden; width: 100%; box-sizing: border-box; }
               .roll-btn:hover { transform: translateY(-2px); opacity: 0.9; }
               .roll-btn:active { transform: translateY(1px); opacity: 0.8; }
             `}</style>
@@ -1756,7 +1762,7 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
             {/* 3D Dice Cube */}
             {(diceRolling || diceNumber > 0) && (
               <div style={{ position: "relative", margin: "8px 0" }}>
-                <div className="dice-scene">
+                <div className="dice-scene" data-landed={!diceRolling && diceNumber > 0}>
                   <div className={`dice-cube ${diceRolling ? "rolling" : diceNumber ? "landed" : ""}`}>
                     {["front", "back", "right", "left", "top", "bottom"].map(face => (
                       <div key={face} className={`dice-face ${face}`}>
@@ -1765,20 +1771,21 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
                     ))}
                   </div>
                 </div>
+                <div className="dice-shade" data-rolling={diceRolling} />
               </div>
             )}
 
             {/* Big result number after landing */}
             {!diceRolling && diceNumber > 0 ? (
               <div style={{
-                fontSize: "calc(48px*var(--app-text-scale,1))", fontWeight: 900, fontFamily: "'Georgia', serif",
+                fontSize: "calc(48px*var(--app-text-scale,1))", fontWeight: 400, lineHeight: 1.1, fontFamily: "var(--float-art-serif-large, Georgia), serif",
                 color: "var(--c-adv-accent)", letterSpacing: "-1px",
                 animation: "result-pop 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards, text-glow 2.5s ease-in-out infinite alternate",
               }}>
                 {diceNumber}
               </div>
             ) : !diceRolling && diceNumber === 0 ? (
-              <div style={{ fontSize: "calc(12px*var(--app-text-scale,1))", color: "var(--c-adv-text-muted)", fontFamily: "monospace", letterSpacing: "0.25em" }}>
+              <div style={{ fontSize: "calc(12px*var(--app-text-scale,1))", color: "var(--c-adv-text-muted)", letterSpacing: "0.25em" }}>
                 D100
               </div>
             ) : null}
@@ -1795,7 +1802,7 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
               {/* Character: auto-roll indicator */}
               {!diceOverlay.isPlayer && !diceRolling && diceNumber === 0 && (
                 <div style={{
-                  fontSize: "calc(12px*var(--app-text-scale,1))", color: "var(--c-adv-accent)", fontFamily: "monospace",
+                  fontSize: "calc(12px*var(--app-text-scale,1))", color: "var(--c-adv-accent)",
                   letterSpacing: "0.1em", textAlign: "center", padding: "10px 0",
                 }}>
                   {diceOverlay.name} 投擲中...
@@ -2114,7 +2121,7 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
                 fontFamily: "inherit",
               }}
             >
-              <span style={{ fontSize: "calc(12px*var(--app-text-scale,1))", fontWeight: 700, lineHeight: 1.2 }}>{label}</span>
+              <span style={{ fontSize: "calc(12px*var(--app-text-scale,1))", fontWeight: "var(--adv-debug-weight, 700)" as "bold", lineHeight: 1.2 }}>{label}</span>
               <span style={{ fontSize: "calc(12px*var(--app-text-scale,1))", color: active ? "var(--c-adv-accent)" : "var(--c-adv-text-muted)", lineHeight: 1.2 }}>
                 {filterCounts[val]} 條
               </span>
@@ -2133,11 +2140,10 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
               inset: 0,
               zIndex: 55,
               background: "var(--c-adv-debug-overlay)",
-              backdropFilter: "blur(8px)",
-              display: "flex",
+                            display: "flex",
               alignItems: "center",
               justifyContent: "center",
-              padding: "max(16px, env(safe-area-inset-top, 0px)) 12px max(16px, var(--home-bar,0px))",
+              padding: "max(16px, env(safe-area-inset-top, 0px)) 12px max(16px, var(--adv-bar, 0px))",
             }}
           >
             <div
@@ -2151,13 +2157,13 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
                 display: "flex",
                 flexDirection: "column",
                 overflow: "hidden",
-                fontFamily: "var(--adv-font), PingFang SC, system-ui, sans-serif",
+                fontFamily: "inherit",
               }}
             >
               <div style={{ padding: "16px 16px 12px", borderBottom: "1px solid var(--c-adv-input-border)", background: "var(--c-adv-debug-header-bg)", flexShrink: 0 }}>
                 <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12 }}>
                   <div style={{ minWidth: 0 }}>
-                    <div style={{ fontSize: "calc(18px*var(--app-text-scale,1))", fontWeight: 800, color: "var(--c-adv-text)", lineHeight: 1.2 }}>除錯記錄</div>
+                    <div style={{ fontSize: "calc(18px*var(--app-text-scale,1))", fontWeight: "var(--adv-debug-weight, 800)" as "bold", color: "var(--c-adv-text)", lineHeight: 1.2 }}>除錯記錄</div>
                     <div style={{ fontSize: "calc(12px*var(--app-text-scale,1))", color: "var(--c-adv-text-muted)", marginTop: 5, lineHeight: 1.4 }}>
                       {debugLog.length > 0 ? `${debugLog.length} 條互動記錄` : "觸發事件後會顯示 LLM 互動記錄"}
                     </div>
@@ -2176,7 +2182,7 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
                         background: "var(--c-adv-input-bg)",
                         color: debugLog.length === 0 ? "var(--c-adv-text-muted)" : "var(--c-adv-text)",
                         fontSize: "calc(13px*var(--app-text-scale,1))",
-                        fontWeight: 700,
+                        fontWeight: "var(--adv-debug-weight, 700)" as "bold",
                         cursor: debugLog.length === 0 ? "default" : "pointer",
                         fontFamily: "inherit",
                       }}
@@ -2244,7 +2250,7 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
                       }}
                     >
                       <div style={{ padding: "10px 12px", background: bg, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, borderBottom: "1px solid var(--c-adv-input-border)" }}>
-                        <span style={{ fontSize: "calc(12px*var(--app-text-scale,1))", fontWeight: 800, color, lineHeight: 1.25, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                        <span style={{ fontSize: "calc(12px*var(--app-text-scale,1))", fontWeight: "var(--adv-debug-weight, 800)" as "bold", color, lineHeight: 1.25, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                           {log.type}
                         </span>
                         <span style={{ fontSize: "calc(12px*var(--app-text-scale,1))", color: "var(--c-adv-text-muted)", flexShrink: 0 }}>{log.time}</span>

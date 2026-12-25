@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { drawInkScene, travelledRoutes } from "../../lib/map-ink";
+import { INK_STAMPS } from "../../lib/map-ink-stamps";
 import type { MapGenerationOutput } from "../../lib/map-engine";
 
 const square = (l: number, t: number, r: number, b: number) => `M ${l} ${t} L ${r} ${t} L ${r} ${b} L ${l} ${b} Z`;
@@ -17,7 +18,11 @@ const map = {
 test("冒險手繪地圖：同一份存檔每次畫出來一樣，而且真的有畫東西", () => {
     const a = drawInkScene(map, ["mountainous"]), b = drawInkScene(map, ["mountainous"]);
     assert.deepEqual(a, b);
-    assert.ok(a.layers.reduce((sum, layer) => sum + layer.d.length, 0) > 20000);
+    assert.ok(a.layers.reduce((sum, layer) => sum + layer.d.length, 0) > 5000);
+    // 山是整片的：至少五座，全部用得到圖上真的有的圖章，腳都踩在陸地範圍裡
+    const hills = a.stamps.filter(spot => INK_STAMPS[spot.name].kind === "hill");
+    assert.ok(hills.length >= 5);
+    for (const { x, y } of hills) assert.ok(x > 60 && x < 520 && y > 60 && y < 420);
     assert.equal(a.layers.some(layer => /NaN|undefined|Infinity/.test(layer.d)), false);
 });
 

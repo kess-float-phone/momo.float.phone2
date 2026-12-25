@@ -389,7 +389,7 @@ export default function MapLobby({ onClose, onStartGame }: Props) {
               const total = w.status ? 0 : w.renderedMap.l1Nodes.length + w.renderedMap.l2Nodes.length + w.renderedMap.l3Nodes.length;
               const known = Math.min(total, new Set(save?.discoveredNodes).size);
               return (
-                <article key={w.id} className="adv-trip">
+                <article key={w.id} className="adv-trip adv-world-card">
                   <header>
                     <h3>{w.skeleton.world.name || "新世界"}</h3>
                     <span data-status={w.status}>
