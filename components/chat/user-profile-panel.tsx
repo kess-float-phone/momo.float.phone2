@@ -366,7 +366,7 @@ export function UserProfilePanel({ onClose, className }: UserProfilePanelProps) 
                             <div className="flex items-center justify-between w-full ts-12 text-[var(--c-text-title)] font-medium mt-0.5">
                                 <span className="opacity-80">聊天 <span className="font-bold opacity-100">{userStats.chats}</span></span>
                                 <span className="opacity-20 text-[calc(10px*var(--app-text-scale,1))] transform scale-y-125">|</span>
-                                <span className="opacity-80">動態 <span className="font-bold opacity-100">{userStats.moments}</span></span>
+                                <span className="opacity-80">朋友圈 <span className="font-bold opacity-100">{userStats.moments}</span></span>
                                 <span className="opacity-20 text-[calc(10px*var(--app-text-scale,1))] transform scale-y-125">|</span>
                                 <span className="opacity-80">訪客 <span className="font-bold opacity-100">{userStats.visitors}</span></span>
                             </div>
@@ -953,7 +953,7 @@ function InlineMomentsSettings({ onBack }: { onBack: () => void }) {
                             <span className="menu-desc">
                                 {autoPostContactCount > 0
                                     ? `${autoPostContactCount} 位角色會自動發文`
-                                    : "預設關閉，重新整理動態時才會發文"}
+                                    : "預設關閉，重新整理朋友圈時才會發文"}
                             </span>
                         </div>
                         <div className="menu-right">
@@ -1062,7 +1062,7 @@ function InlineMomentsSettings({ onBack }: { onBack: () => void }) {
                         icon={MessageSquare}
                         color={BINDING_ACCENTS.api}
                         label="留言機率"
-                        desc="角色看到動態後留言的機率"
+                        desc="角色看到貼文後留言的機率"
                         value={Math.round(config.commentProb * 100)}
                         valueLabel={`${Math.round(config.commentProb * 100)}%`}
                         min={0}
@@ -1074,7 +1074,7 @@ function InlineMomentsSettings({ onBack }: { onBack: () => void }) {
                         icon={ThumbsUp}
                         color={CONTENT_APP_ACCENTS.shopping}
                         label="按讚機率"
-                        desc="角色看到動態後按讚的機率"
+                        desc="角色看到貼文後按讚的機率"
                         value={Math.round(config.likeProb * 100)}
                         valueLabel={`${Math.round(config.likeProb * 100)}%`}
                         min={0}
@@ -1161,7 +1161,7 @@ function InlineMomentsSettings({ onBack }: { onBack: () => void }) {
                         <ProfileSettingsIcon icon={Send} color={CONTENT_APP_ACCENTS.chat} />
                         <div className="menu-label-group">
                             <span className="menu-label">立即發文</span>
-                            <span className="menu-desc">{posting ? "發文中…" : "選角色，馬上發一則動態"}</span>
+                            <span className="menu-desc">{posting ? "發文中…" : "選角色，馬上發一則朋友圈"}</span>
                         </div>
                         {showCharPicker && selectedIds.size > 0 && (
                             <button className="ui-btn ui-btn-success ts-12" style={{ padding: "4px 12px" }}

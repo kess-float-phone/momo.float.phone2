@@ -286,7 +286,7 @@ export type ChatMessage = {
     innerMonologue?: string; // AI inner monologue content from [內心] tags
     reasoningText?: string; // 模型思維鏈（reasoning/CoT）內容，掛在回覆批次的第一條氣泡上
     stateValues?: StateValue[]; // parsed character state values from inner monologue
-    // 本輪迴復實際輸出的狀態值（未合併歷史）。undefined = 舊資料（渲染時回退到 stateValues）；
+    // 本輪回覆實際輸出的狀態值（未合併歷史）。undefined = 舊資料（渲染時回退到 stateValues）；
     // [] = 本輪明確沒輸出（內心卡片不顯示狀態面板）。stateValues 仍存合併快照供狀態鏈讀取。
     freshStateValues?: StateValue[];
     followUpIndex?: number; // which follow-up round produced this message (1 = first follow-up)

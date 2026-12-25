@@ -23,7 +23,7 @@ type TabKey = "messages" | "contacts" | "feeds" | "me";
 export type PhoneChatAppProps = {
     onClose: () => void;
     initialSessionId?: string | null;
-    /** 從桌面「朋友圈」圖示進來時直接停在動態分頁 */
+    /** 從桌面「朋友圈」圖示進來時直接停在朋友圈分頁 */
     initialTab?: "messages" | "feeds";
     onSessionChange?: (session: ChatSession | null) => void;
     sharePayload?: ChatSharePayload | null;
@@ -309,7 +309,7 @@ export const PhoneChatApp = memo(function PhoneChatApp({ onClose, initialSession
                     onClick={() => setActiveTab("feeds")}
                 >
                     <CompassIcon active={activeTab === "feeds"} />
-                    <span style={{ fontSize: "calc(10px*var(--app-text-scale,1))", color: activeTab === "feeds" ? undefined : "var(--c-text)" }}>動態</span>
+                    <span style={{ fontSize: "calc(10px*var(--app-text-scale,1))", color: activeTab === "feeds" ? undefined : "var(--c-text)" }}>朋友圈</span>
                 </button>
                 <button
                     className={`chat-tab ${activeTab === "me" ? "chat-tab-active" : ""}`}

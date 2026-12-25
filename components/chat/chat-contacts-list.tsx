@@ -291,7 +291,7 @@ export function ChatContactsList({ onCloseApp, onSelectSession, onSelectMascot, 
                                                     {char.name || "UNNAMED"}
                                                 </div>
                                                 <div className="ts-13 text-[var(--c-text)] opacity-80 truncate font-normal">
-                                                    {latestPost[char.id] || "暫無動態"}
+                                                    {latestPost[char.id] || "還沒發過朋友圈"}
                                                 </div>
                                             </div>
                                         </div>
