@@ -8636,6 +8636,12 @@ body:has(.phone-shell[data-app="chat"]) .chat-room-wrapper[data-portal]:not([dat
   background: transparent !important;
   --chat-accent: var(--c-icon-active);
 }
+/* 訊息會從頂欄底下捲過：留一點天空，但名字不能跟後面的字疊在一起 */
+body:has(.phone-shell[data-app="chat"]) .chat-room-wrapper[data-portal]:not([data-has-bg-image]) > .page-header {
+  background: color-mix(in srgb, var(--ui-base-page, var(--c-header-bg)) 86%, transparent) !important;
+  -webkit-backdrop-filter: blur(var(--ui-blur)) saturate(var(--ui-saturate));
+  backdrop-filter: blur(var(--ui-blur)) saturate(var(--ui-saturate));
+}
 
 /* 深色對話只覆寫輸入列顏色。 */
 html[data-float-dark]:where([data-float-theme="dark"]) body .chat-room-wrapper.chat-viewport > .chat-input-bar[data-ui="input"] {
