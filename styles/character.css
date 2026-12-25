@@ -87,16 +87,28 @@
   --char-muted: #d3d6db;
 }
 :where([data-float-theme="dark"][data-float-dark="app"]) .char-app .art-backdrop { background-color: #2b3542; }
-/* 內頁的名字、卡片和底部面板會壓在地平線的亮光上：那一帶慢慢收暗 */
-:where([data-float-theme="dark"][data-float-dark="app"]) .char-app .art-backdrop::after {
+/* 內頁的卡片壓在地平線附近的晚霞上，那一帶慢慢收暗，字才清楚。
+   大小跟底圖的 cover 一樣算，矮螢幕裁掉上下時位置也對得上。淺色只暗地平線以下，名字要留在亮天空上；深色連上面的亮光一起收 */
+.char-app .art-backdrop::after {
   content: "";
   position: absolute;
-  inset: 0;
-  background: linear-gradient(transparent 29%, rgb(24 29 37 / 64%) 37%, rgb(24 29 37 / 64%) 42.5%, rgb(24 29 37 / 44%) 47%, rgb(24 29 37 / 30%) 60%, transparent 88%);
+  inset: 50% 0 auto;
+  aspect-ratio: 1290 / 2795;
+  min-height: 100%;
+  transform: translateY(-50%);
+  background: linear-gradient(transparent 41.6%, rgb(30 34 66 / 42%) 42%, rgb(30 34 66 / 36%) 47%, transparent 58%);
   opacity: 0;
 }
+:where([data-float-theme="dark"][data-float-dark="app"]) .char-app .art-backdrop::after {
+  background: linear-gradient(transparent 29%, rgb(24 29 37 / 64%) 37%, rgb(24 29 37 / 64%) 42.5%, rgb(24 29 37 / 44%) 47%, rgb(24 29 37 / 30%) 60%, transparent 88%);
+}
+.char-app:has(.cs-file) .art-backdrop::after { opacity: 1; }
 :where([data-float-theme="dark"][data-float-dark="app"]) .char-app:has(.cs-file, .char-board, .cs-scrim:not([data-top], [data-closing])) .art-backdrop::after { opacity: 1; }
-@media (max-height: 740px) { :where([data-float-theme="dark"][data-float-dark="app"]) .char-app:has(.cs-empty) .art-backdrop::after { opacity: 1; } }
+/* 矮螢幕：照片牆上緣的資訊列、空白頁的世界名稱會落在亮光上緣，暗得早一點 */
+@media (max-height: 740px) {
+  :where([data-float-theme="dark"][data-float-dark="app"]) .char-app:has(.cs-empty) .art-backdrop::after { opacity: 1; }
+  :where([data-float-theme="dark"][data-float-dark="app"]) .char-app:has(.cs-empty, .char-board) .art-backdrop::after { background: linear-gradient(transparent 18%, rgb(24 29 37 / 52%) 28%, rgb(24 29 37 / 64%) 37%, rgb(24 29 37 / 64%) 42.5%, rgb(24 29 37 / 44%) 47%, rgb(24 29 37 / 30%) 60%, transparent 88%); }
+}
 [data-float-theme="dark"][data-float-dark="app"] .cs-chat { border-color: rgb(255 255 255 / 28%); } /* 壓在亮一點的雲上，框線補到跟淺色同一個亮度差 */
 /* 檔案頁往下捲、底圖暗下來以後，標題列換淺色字 */
 .char-app[data-art-dim] { --cs-ink: #eaf0fc; }
@@ -496,6 +508,7 @@ section:has(.phone-shell[data-app="characters"]) + .phone-shell-notice {
 .cs-file > * { flex: none; }
 /* 名字是深色字，要留在地平線以上的亮天空：矮螢幕、名字兩行時照片縮一點 */
 .cs-hero { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; max-height: calc(41.5dvh - 102px); padding-top: 6px; }
+@media (max-width: 500px) { .cs-hero { max-height: max(170px, min(41.5dvh, 50dvh - 18.3vw) - 102px); } } /* 矮螢幕的底圖裁掉上下，地平線會再高一點 */
 .cs-hero .cs-portrait { flex: 0 1 auto; width: auto; height: min(204px, 23dvh); min-height: 92px; }
 .cs-hero > :not(.cs-portrait) { flex: none; }
 .cs-hero .cs-portrait:disabled { cursor: default; opacity: 1; }
