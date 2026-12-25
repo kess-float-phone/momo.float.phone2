@@ -1,7 +1,6 @@
 "use client";
 
 import { useLayoutEffect } from "react";
-import { trackSkySides } from "@/lib/home-glass-sides";
 import { splitBackgroundLayers } from "@/lib/ios-status-bar-edge";
 import { HOME_GLASS_VEIL_MAX, ownsPalette, readWallpaperTone, type WallpaperTone } from "@/lib/home-glass";
 
@@ -68,11 +67,10 @@ function letModalsLeave(shell: HTMLElement): () => void {
   };
 }
 
-/** 內建 App 直接用桌面的背景：同一張桌布（含使用者自己換的）、淡玻璃、細字。
+/** 設定、現實世界的背景與玻璃：內建天空（地平線在標題下面），換過桌布就用使用者那張。
  *  畫面掛著時在 .phone-shell 標 data-home-glass，樣式都在 styles/home-glass.css。
- *  sky＝用這一套的顏色；own＝使用者改過配色，顏色照她的，只換線條和字。
- *  page：現在是哪一頁；換頁時重新看有哪些列（內建天空才需要一列一列換字色）。 */
-export function useHomeGlass(active = true, page = "") {
+ *  sky＝用這一套的顏色；own＝使用者改過配色，顏色照她的，只換線條和字。 */
+export function useHomeGlass(active = true) {
   useLayoutEffect(() => {
     const shell = document.querySelector<HTMLElement>(".phone-shell");
     const wallpaper = shell?.querySelector<HTMLElement>(".phone-wallpaper");
@@ -114,27 +112,4 @@ export function useHomeGlass(active = true, page = "") {
       shell.style.removeProperty("--hg-veil");
     };
   }, [active]);
-
-  useLayoutEffect(() => {
-    const shell = document.querySelector<HTMLElement>(".phone-shell");
-    const wallpaper = shell?.querySelector<HTMLElement>(".phone-wallpaper");
-    if (!active || !shell || !wallpaper) return;
-    let stop: (() => void) | null = null;
-    let now = "";
-    const apply = () => {
-      // 夜色、自己換的桌布、自己的配色都是整頁同一種字色
-      const { floatTheme } = document.documentElement.dataset;
-      const body = shell.querySelector<HTMLElement>(".phone-app-pane .page-shell > .page-body");
-      const next = shell.dataset.homeGlass === "sky" && floatTheme !== "dark" && !wallpaper.hasAttribute("data-custom") && body ? "on" : "off";
-      if (next === now) return;
-      now = next;
-      stop?.();
-      stop = next === "on" && body ? trackSkySides(body, wallpaper) : null;
-    };
-    apply();
-    const observer = new MutationObserver(apply);
-    observer.observe(wallpaper, { attributes: true, attributeFilter: ["data-custom"] });
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-float-theme"] });
-    return () => { observer.disconnect(); stop?.(); };
-  }, [active, page]);
 }
