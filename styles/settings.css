@@ -264,3 +264,8 @@
 }
 .phone-shell[data-app="resources"] .mem-entry-add-btn { color: var(--c-on-active); }
 .phone-shell[data-app="resources"] .mem-tl-card-ex { font-size: calc(13px * var(--app-text-scale,1)); line-height: 1.55; }
+.phone-shell[data-app="resources"] .mem-empty-add-btn {
+  background: var(--c-icon-active);
+  color: var(--c-on-active);
+  border-radius: var(--ui-radius-panel);
+}

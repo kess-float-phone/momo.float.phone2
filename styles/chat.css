@@ -8618,3 +8618,13 @@ html:root .chat-room-wrapper.chat-room-wrapper:has(> .chat-reply-hold-banner) > 
 }
 .reading-app-surface .reading-chat-launch span { font-size: calc(12px * var(--app-text-scale,1)); }
 .reading-app-surface .reading-header--immersive :is(.reading-header-back,.reading-header-title) { opacity: .85; }
+
+/* 手機對話會掛在 body，避開桌面的 transform。只處理紙面與頂欄，
+   不覆蓋對話自訂背景，也不把色票傳進編輯器。 */
+body:has(.phone-shell[data-app="chat"]) .chat-room-wrapper[data-portal]:not([data-has-bg-image]):not([data-settings-open]) {
+  background: transparent;
+}
+body:has(.phone-shell[data-app="chat"]) .chat-room-wrapper[data-portal]:not([data-has-bg-image]) > :is(.page-header,.chat-room-main-pane) {
+  background: transparent !important;
+  --chat-accent: var(--c-icon-active);
+}
