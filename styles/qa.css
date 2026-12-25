@@ -28,10 +28,10 @@
   --qa-text-inverse: #ffffff;
   /* 玻璃邊的亮線 */
   --qa-glass-rim: #ffffff;
-  /* Accent：品牌紫 */
-  --qa-accent: #7359e6;
-  --qa-accent-hover: #6246d8;
-  --qa-accent-subtle: rgba(115, 89, 230, 0.12);
+  /* Accent：藍灰 */
+  --qa-accent: #425d68;
+  --qa-accent-hover: #30454c;
+  --qa-accent-subtle: rgba(63, 90, 101, 0.12);
   --qa-danger: #d0564b;
   --success: #4f9e63;
 
@@ -48,38 +48,25 @@
   line-height: 1.72;
 }
 
-/* 深色：同一個紫提亮後給字用，底色和按鈕的紫不變 */
+/* 深色：同一個灰提亮後給字用，底色和按鈕的灰不變 */
 :where([data-float-theme="dark"][data-float-dark]) .qa-app-shell {
-  --qa-bg-canvas: #101624;
-  --qa-glass-rim: #56627c;
-  --qa-bg-sidebar: #161d2d;
-  --qa-bg-surface: #202737;
-  --qa-bg-raised: #2a3449;
-  --qa-bg-overlay: #202737;
-  --qa-bg-code: #161d2d;
+  --qa-bg-canvas: #242a2d;
+  --qa-glass-rim: #70797b;
+  --qa-bg-sidebar: #21272a;
+  --qa-bg-surface: #2b3236;
+  --qa-bg-raised: #374045;
+  --qa-bg-overlay: #2b3236;
+  --qa-bg-code: #21272a;
   --qa-state-hover: rgba(255, 255, 255, 0.06);
   --qa-state-active: rgba(255, 255, 255, 0.1);
   --qa-border-subtle: rgba(255, 255, 255, 0.09);
   --qa-border-strong: rgba(255, 255, 255, 0.16);
-  --qa-text-primary: #f3f5fc;
-  --qa-text-secondary: #c2cbdd;
-  --qa-text-tertiary: #97a2b8;
+  --qa-text-primary: #f6f3ed;
+  --qa-text-secondary: #d5dcde;
+  --qa-text-tertiary: #b1bcc1;
   --qa-accent-text: color-mix(in srgb, var(--qa-accent) 58%, white);
 }
 :where([data-float-theme="dark"][data-float-dark]) .qa-log-label:not(.is-danger) { --qa-accent: var(--qa-accent-text); }
-
-/* 氛圍光：品牌紫極淡光暈 */
-.qa-ambient {
-  position: absolute;
-  top: -150px;
-  right: -100px;
-  width: 340px;
-  height: 340px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(115, 89, 230, 0.07) 0%, transparent 70%);
-  pointer-events: none;
-  z-index: 0;
-}
 
 /* ── 舞臺（主內容層，抽屜開啟時右移露出左側列表）── */
 .qa-stage {
@@ -123,15 +110,6 @@
   align-items: center;
   z-index: 10;
   background: var(--qa-bg-canvas);
-}
-/* 頂欄底色在 components.css 鎖成實色，會把光暈切成一條線：同一圈光暈（圓心、半徑跟 .qa-ambient 一樣）在頂欄裡接著畫 */
-.qa-header::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background: radial-gradient(circle 240px at calc(100% - 70px) 20px, rgba(115, 89, 230, 0.07) 0%, transparent 70%);
 }
 .qa-header-left {
   display: flex;
@@ -524,19 +502,6 @@
   align-items: center;
   text-align: center;
 }
-.qa-welcome-badge {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 48px;
-  height: 48px;
-  border-radius: 14px;
-  background: linear-gradient(135deg, #8570ee 0%, #7359e6 55%, #6246d8 100%);
-  color: #fff;
-  border: none;
-  box-shadow: 0 6px 18px rgba(115, 89, 230, 0.32), inset 0 1px 1px rgba(255, 255, 255, 0.4);
-  margin-bottom: 18px;
-}
 .qa-welcome-title {
   font-size: 19px;
   font-weight: 500;
@@ -578,7 +543,7 @@
 .qa-suggestion:hover {
   color: var(--qa-accent-text, var(--qa-accent));
   border-color: var(--qa-accent-subtle);
-  box-shadow: 0 2px 8px rgba(115, 89, 230, 0.1);
+  box-shadow: 0 2px 8px rgba(63, 90, 101, 0.1);
 }
 .qa-suggestion:active {
   transform: scale(0.96);
@@ -723,7 +688,7 @@
 .qa-attach-menu {
   position: absolute;
   left: 0;
-  bottom: calc(100% + 8px);
+  bottom: calc(100% + 18px);
   z-index: 12;
   display: flex;
   flex-direction: column;
@@ -811,7 +776,7 @@
   gap: 5px;
   padding: 5px 8px;
   border-radius: 9px;
-  background: rgba(115, 89, 230, 0.09);
+  background: rgba(63, 90, 101, 0.09);
   color: var(--qa-text-secondary);
   font-size: 12px;
   line-height: 1.2;
@@ -923,7 +888,7 @@
   transition-duration: 0.12s;
 }
 
-/* 傳送按鈕：品牌紫純色圓鈕（不做玻璃/漸變/高光） */
+/* 傳送按鈕：藍灰純色圓鈕（不做玻璃/漸變/高光） */
 .qa-send-btn {
   color: #fff;
   background: var(--qa-accent);
@@ -974,7 +939,7 @@
   cursor: pointer;
   color: var(--qa-accent-text, var(--qa-accent-hover));
   background: var(--qa-accent-subtle);
-  border: 1px solid rgba(115, 89, 230, 0.14);
+  border: 1px solid rgba(63, 90, 101, 0.14);
   transition: filter 0.16s ease, transform 0.16s ease;
 }
 .qa-mode-pill:hover {
@@ -985,7 +950,7 @@
 }
 
 /* ── 工坊內預覽 ── */
-/* 預覽按鈕：品牌紫輕底，與純紫傳送鍵區分 */
+/* 預覽按鈕：藍灰輕底，與純灰傳送鍵區分 */
 .qa-preview-btn {
   color: var(--qa-accent-text, var(--qa-accent-hover));
   background: var(--qa-accent-subtle);
@@ -1312,7 +1277,7 @@
   color: var(--qa-text-primary);
   font-weight: 600;
 }
-/* 選中項加紫色下劃線，讓選中態一眼可見 */
+/* 選中項加灰色下劃線，讓選中態一眼可見 */
 .qa-segment-btn.is-active::after {
   content: "";
   display: block;
@@ -1794,7 +1759,7 @@
   font-size: 14px;
   font-weight: 500;
   cursor: pointer;
-  box-shadow: 0 2px 10px rgba(115, 89, 230, 0.3);
+  box-shadow: 0 2px 10px rgba(63, 90, 101, 0.3);
   transition: filter 0.16s ease, transform 0.16s ease;
 }
 .qa-drawer-new:hover {
@@ -2069,3 +2034,152 @@
 .qa-icon-btn::after { content: ""; position: absolute; inset: -4px; }
 .qa-circle-btn::after { content: ""; position: absolute; inset: -4px; }
 .qa-suggestion { min-height: 44px; }
+
+/* 工坊的桌面只在歡迎畫面完整露出，對話時讓紙張退到文字後面。 */
+.qa-app-shell {
+  --qa-desk: url("/art/workshop/bg.webp");
+  --qa-ink: #283842;
+  --qa-film: rgb(255 255 255 / 30%);
+  --qa-edge: rgb(255 255 255 / 66%);
+  font: 400 var(--art-body)/1.7 var(--app-font-family, var(--float-sans));
+}
+:where([data-float-theme="dark"][data-float-dark="app"]) .qa-app-shell {
+  --qa-desk: url("/art/workshop/bg-dark.webp");
+  --qa-ink: #f4f2eb;
+  --qa-film: rgb(210 218 214 / 9%);
+  --qa-edge: rgb(246 248 239 / 30%);
+  --qa-accent-subtle: rgb(187 210 214 / 11%);
+  --qa-accent-text: #cedfe1;
+  --qa-accent: #435f68;
+  color-scheme: dark;
+}
+.qa-app-shell .qa-stage {
+  background: var(--qa-bg-canvas) var(--qa-desk) center / cover no-repeat;
+  color: var(--qa-ink);
+}
+.qa-app-shell .qa-stage::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: var(--qa-bg-canvas); opacity: .86; transition: opacity .38s ease;
+}
+.qa-app-shell[data-quiet] .qa-stage::before { opacity: 0; }
+.phone-shell .qa-app-shell .qa-header,
+.phone-shell .qa-app-shell .qa-header-center {
+  background: transparent !important; border: 0; box-shadow: none;
+}
+.qa-app-shell:not([data-quiet]) .qa-header { backdrop-filter: blur(22px); }
+.qa-header .qa-header-title {
+  font: 400 var(--art-title)/1.4 var(--float-art-serif-regular);
+  letter-spacing: .095em; color: var(--qa-ink);
+}
+.qa-header .qa-header-sub { font: 400 var(--art-small)/1.4 var(--float-art-sans-light); color: var(--qa-ink); }
+.qa-header .qa-header-center { cursor: pointer; padding: 0 8px; min-height: 44px; }
+.qa-header .qa-icon-btn, .qa-app-shell .qa-composer .qa-circle-btn {
+  border: none; background: none; box-shadow: none; color: var(--qa-ink);
+  width: 40px; height: 40px; backdrop-filter: none;
+}
+.qa-header .qa-icon-btn svg { flex-shrink: 0; }
+.qa-header .qa-header-right { gap: 2px; }
+.qa-body .qa-welcome {
+  position: absolute; top: 50.5%; left: 50%; width: 90%;
+  transform: translate(-50%,-50%); padding: 0;
+}
+.qa-welcome .qa-api-hint {
+  position: absolute;
+  top: calc(100% + 12px);
+  font: 400 var(--art-small)/1.55 var(--app-font-family, var(--float-sans));
+  color: var(--qa-text-secondary);
+  letter-spacing: .03em;
+}
+.qa-welcome .qa-welcome-title {
+  font: 400 calc(23px * var(--app-text-scale, 1))/1.45 var(--float-art-serif-regular);
+  letter-spacing: .085em; color: var(--qa-ink);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .phone-shell:not([data-ui-motion="off"]) .qa-welcome-title { animation: qa-ink-in .62s ease-out; }
+}
+@keyframes qa-ink-in { from { opacity: .12; transform: translateY(5px); } }
+.qa-app-shell .qa-composer-wrap { padding-inline: 5%; padding-bottom: calc(var(--home-bar, 0px) + 34px); }
+.qa-app-shell[data-quiet] .qa-composer-wrap::before { content: none; }
+.qa-app-shell .qa-composer {
+  display: grid; grid-template-columns: 40px minmax(0,1fr) auto auto;
+  align-items: end; gap: 0 2px; padding: 5px 7px;
+  background: var(--qa-film); border: 1px solid var(--qa-edge);
+  backdrop-filter: blur(21px);
+  box-shadow: 0 4px 15px rgb(31 39 41 / 8%), inset 0 1px 1px rgb(248 250 249 / 13%);
+}
+.qa-app-shell .qa-composer:focus-within { border-color: color-mix(in srgb,var(--qa-ink) 32%,transparent); }
+.qa-composer .qa-composer-toolbar { display: contents; }
+.qa-composer .qa-attach-menu-wrap { grid-column: 1; grid-row: 3; }
+.qa-composer .qa-composer-input { grid-column: 2; grid-row: 3; font: 400 var(--art-body)/1.55 var(--app-font-family, var(--float-sans)); padding: 8px 4px; min-height: 40px; }
+.qa-composer .qa-preview-btn { grid-column: 3; grid-row: 3; }
+.qa-composer .qa-send-btn { grid-column: 4; grid-row: 3; }
+.qa-composer .qa-send-btn:disabled { opacity: .72; }
+.qa-composer .qa-mode-pill { grid-column: 1/-1; grid-row: 2; justify-self: start; }
+.qa-composer :is(.qa-attach-strip,.qa-file-strip) { grid-column: 1/-1; grid-row: 1; margin: 6px; }
+.qa-composer .qa-attach-strip ~ .qa-file-strip { grid-row: 2; }
+.qa-composer .qa-attach-strip ~ .qa-file-strip ~ .qa-mode-pill { grid-row: 4; }
+.qa-composer .qa-context-meter { grid-column: 1/-1; padding-inline: 12px; }
+.qa-composer .qa-attach-menu {
+  max-height: min(55vh,420px); overflow: auto; width: min(302px,81vw);
+  font: 400 var(--art-body)/1.6 var(--app-font-family, var(--float-sans));
+  border: 1px solid var(--qa-border-strong); border-radius: 20px;
+}
+.qa-composer .qa-attach-menu > button,.qa-examples summary {
+  flex: none; font-size: var(--art-body); font-weight: 300; padding: 10px 12px;
+  min-height: 42px; color: var(--qa-text-primary); cursor: pointer;
+}
+.qa-examples .qa-welcome-sub,.qa-examples .qa-welcome-warn { padding: 6px 10px; font-size: var(--art-small); color: var(--qa-text-secondary); }
+.qa-examples .qa-suggestions { margin: 6px; align-items: stretch; }
+.qa-examples .qa-suggestion { white-space: normal; font-size: var(--art-small); }
+.qa-app-shell :is(.qa-drawer-title,.qa-devnotice-title,.qa-sheet-title,.qa-rename-title,.qa-edit-title) {
+  font: 400 calc(18px * var(--app-text-scale,1))/1.5 var(--float-art-serif-regular);
+  letter-spacing: .045em;
+}
+.qa-app-shell :is(.qa-input,.qa-sheet-btn,.qa-icon-btn,.qa-composer-input,.qa-attach-menu button,.qa-suggestion) { font-family: var(--app-font-family, var(--float-sans)); }
+.qa-app-shell :is(.qa-sheet-btn,.qa-suggestion) { font-weight: 400; border: 1px solid var(--qa-border-strong); border-radius: 20px; }
+.qa-app-shell .qa-sheet-btn.is-primary { color: var(--qa-ink); background: transparent; border-color: var(--qa-text-secondary); }
+.qa-app-shell:not([data-quiet]) .qa-composer-wrap { position: relative; padding-top: 0; padding-bottom: max(34px, calc(18px + var(--home-bar, 0px))); }
+.qa-app-shell:not([data-quiet]) .qa-body { padding-bottom: 20px; }
+@media (max-height: 580px) {
+  .qa-app-shell .qa-composer-wrap { padding-bottom: max(34px, calc(14px + var(--home-bar, 0px))); }
+}
+@media (hover: none) and (pointer: coarse) {
+  .qa-app-shell .qa-composer-wrap:has(.qa-composer-input:focus) { padding-bottom: 8px; }
+}
+
+/* 抽屜與對話框延續桌面的紙色，文字後方避開桌上物件。 */
+.qa-app-shell {
+  --qa-paper: #f8f5ef;
+  --qa-paper-edge: color-mix(in srgb, var(--qa-ink) 35%, transparent);
+  --qa-paper-glow: rgb(255 255 255 / 50%);
+}
+:where([data-float-theme="dark"][data-float-dark="app"]) .qa-app-shell {
+  --qa-paper: #252b2d;
+  --qa-paper-glow: rgb(245 233 201 / 6%);
+}
+.qa-app-shell :is(.qa-drawer,.qa-drawer-item-menu,.qa-devnotice,.qa-sheet,.qa-edit-dialog,.qa-rename-dialog,.qa-attach-menu) {
+  background: linear-gradient(142deg, var(--qa-paper-glow),transparent 60%),var(--qa-paper);
+  --qa-bg-raised: color-mix(in srgb, var(--qa-ink) 5%, var(--qa-paper));
+  --qa-bg-surface: var(--qa-paper);
+}
+.qa-app-shell :is(.qa-drawer-new,.qa-devnotice-btn,.qa-commit-btn,.qa-rename-cancel,.qa-sheet-btn):not(.is-danger) {
+  font-family: inherit;
+  color: var(--qa-ink);
+  background: transparent;
+  box-shadow: none;
+  border: 1px solid var(--qa-paper-edge);
+  border-radius: 22px;
+  min-height: 42px;
+  &:is(.is-primary,.qa-rename-confirm) { border-color: color-mix(in srgb,var(--qa-ink) 62%,transparent); }
+  &:enabled:is(:hover,:active) { background: var(--qa-state-hover); }
+}
+.qa-app-shell :is(.qa-composer,.qa-drawer,.qa-sheet,.qa-devnotice) button svg { stroke-width: 1.52; }
+.qa-app-shell .qa-welcome-title { font-weight: 400; }
+html:not([data-float-theme="dark"][data-float-dark]) .qa-app-shell :is(.qa-devnotice-backdrop,.qa-sheet-backdrop,.qa-edit-backdrop,.qa-rename-backdrop) {
+  background: rgb(53 48 40 / 22%);
+}
+.qa-app-shell .qa-devnotice-btn.qa-delete-session {
+  color: #ac4c4c;
+  border: 1px solid color-mix(in srgb, currentColor 60%, transparent);
+}
+[data-float-theme="dark"][data-float-dark="app"] .qa-app-shell .qa-devnotice-btn.qa-delete-session { color: #f1a49d; }

@@ -1,5 +1,6 @@
 "use client";
 
+import { NotebookPen as EmptyMark } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useCheckPhoneRefresh } from "@/lib/checkphone-refresh-tracker";
 import { ChevronLeft, RefreshCw, Trash2 } from "lucide-react";
@@ -153,8 +154,8 @@ export function CheckPhoneNotesPage({
               disabled={loading}
               aria-label="重新整理"
               style={{
-                background: "#fae389",
-                color: "#111",
+                background: "var(--memo-tape)",
+                color: "var(--cph-ink)",
                 border: "none",
                 width: "38px",
                 height: "38px",
@@ -179,7 +180,7 @@ export function CheckPhoneNotesPage({
               aria-label="清除這頁內容"
               style={{
                 background: "#fff",
-                color: "#111",
+                color: "var(--cph-ink)",
                 border: "1px solid #e0e0e0",
                 width: "38px",
                 height: "38px",
@@ -218,7 +219,7 @@ export function CheckPhoneNotesPage({
               fontSize: "calc(36px*var(--app-text-scale,1))",
               fontWeight: 900,
               fontStyle: "italic",
-              color: "#111",
+              color: "var(--cph-ink)",
               margin: 0,
               letterSpacing: 0,
               lineHeight: 1,
@@ -231,7 +232,7 @@ export function CheckPhoneNotesPage({
               maxWidth: "100%",
               fontSize: "calc(12px*var(--app-text-scale,1))",
               lineHeight: 1.65,
-              color: "#777",
+              color: "var(--cph-text)",
               fontStyle: "italic",
             }}
           >
@@ -244,7 +245,7 @@ export function CheckPhoneNotesPage({
             style={{
               padding: "48px 24px",
               textAlign: "center",
-              color: "#999",
+              color: "var(--cph-text)",
               fontSize: "calc(14px*var(--app-text-scale,1))",
               fontStyle: "italic",
             }}
@@ -255,6 +256,7 @@ export function CheckPhoneNotesPage({
 
         {loaded && !payload && !loading && (
           <div className="cp-empty-copy">
+            <EmptyMark aria-hidden="true" className="cp-empty-mark" size={39} strokeWidth={1.15} />
             <p>還沒有備忘錄內容</p>
             <span>點重新整理同步備忘錄片段</span>
           </div>
@@ -287,7 +289,7 @@ export function CheckPhoneNotesPage({
                       right: "-8px",
                       width: "54px",
                       height: "20px",
-                      background: "#fae389",
+                      background: "var(--memo-tape)",
                       transform: "rotate(10deg)",
                       zIndex: 10,
                       boxShadow: "0 2px 4px rgba(0,0,0,0.05)",
@@ -332,12 +334,12 @@ export function CheckPhoneNotesPage({
                           style={{
                             fontSize: "calc(12px*var(--app-text-scale,1))",
                             fontWeight: 700,
-                            color: "#111",
+                            color: "var(--cph-ink)",
                           }}
                         >
                           {character.name}
                         </span>
-                        <span style={{ fontSize: "calc(10px*var(--app-text-scale,1))", color: "#999" }}>
+                        <span style={{ fontSize: "calc(10px*var(--app-text-scale,1))", color: "var(--cph-text)" }}>
                           {note.updatedLabel}
                         </span>
                       </div>
@@ -345,8 +347,8 @@ export function CheckPhoneNotesPage({
                     {note.pinned ? (
                       <div
                         style={{
-                          background: "#ecfdf5",
-                          color: "#10b981",
+                          background: "var(--memo-tag)",
+                          color: "var(--memo-tag-text)",
                           fontSize: "calc(10px*var(--app-text-scale,1))",
                           padding: "3px 7px",
                           borderRadius: "4px",
@@ -358,8 +360,8 @@ export function CheckPhoneNotesPage({
                     ) : note.tagLabel ? (
                       <div
                         style={{
-                          background: "#ecfdf5",
-                          color: "#10b981",
+                          background: "var(--memo-tag)",
+                          color: "var(--memo-tag-text)",
                           fontSize: "calc(10px*var(--app-text-scale,1))",
                           padding: "3px 7px",
                           borderRadius: "4px",
@@ -377,27 +379,14 @@ export function CheckPhoneNotesPage({
                         style={{
                           fontSize: "calc(20px*var(--app-text-scale,1))",
                           fontWeight: 800,
-                          color: "#111",
+                          color: "var(--cph-ink)",
                           margin: 0,
                           lineHeight: 1.3,
                           position: "relative",
                           display: "inline-block",
                         }}
                       >
-                        <span style={{ position: "relative", zIndex: 1 }}>
-                          <CheckPhoneBilingualText text={note.title} tone="notes" />
-                          <span
-                            style={{
-                              position: "absolute",
-                              bottom: "2px",
-                              left: 0,
-                              right: 0,
-                              height: "8px",
-                              background: "rgba(250, 227, 137, 0.8)",
-                              zIndex: -1,
-                            }}
-                          />
-                        </span>
+                        <CheckPhoneBilingualText text={note.title} tone="notes" />
                       </h2>
                     )}
                   </div>
@@ -405,7 +394,7 @@ export function CheckPhoneNotesPage({
                   <p
                     style={{
                       fontSize: "calc(13px*var(--app-text-scale,1))",
-                      color: "#666",
+                      color: "var(--cph-text)",
                       lineHeight: 1.95,
                       margin: 0,
                       whiteSpace: "pre-wrap",
@@ -421,8 +410,8 @@ export function CheckPhoneNotesPage({
                         width: "100%",
                         marginTop: "18px",
                         padding: "10px 12px",
-                        background: "#fff1a8",
-                        color: "#6f642f",
+                        background: "var(--memo-tag)",
+                        color: "var(--memo-tag-text)",
                         fontSize: "calc(11px*var(--app-text-scale,1))",
                         fontStyle: "italic",
                         lineHeight: 1.55,
