@@ -1,5 +1,6 @@
 "use client";
 
+import { Mail as EmptyMark } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useCheckPhoneRefresh } from "@/lib/checkphone-refresh-tracker";
 import { ChevronLeft, Paperclip, RefreshCw, Star, Trash2, Menu, Edit2, Mail, Video, Archive, MoreVertical, ChevronDown, CornerUpLeft, CornerUpRight, Smile } from "lucide-react";
@@ -216,6 +217,7 @@ export function CheckPhoneEmailPage({ character, onBack }: CheckPhoneEmailPagePr
             
             {loaded && !payload && !loading && (
               <div className="cp-email-status cp-empty-copy">
+                <EmptyMark aria-hidden="true" className="cp-empty-mark" size={39} strokeWidth={1.15} />
                 <p>還沒有郵件內容</p>
                 <span>點重新整理同步收件箱和郵件記錄</span>
               </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { Film as EmptyMark } from "lucide-react";
 import {
   useEffect,
   useMemo,
@@ -579,7 +580,7 @@ export function CheckPhoneDouyinPage({
                 alignItems: "center",
                 justifyContent: "center",
                 fontSize: "calc(24px*var(--app-text-scale,1))",
-                color: "#171923",
+                color: "var(--cph-ink, #171923)",
                 border: "2px solid #fff",
               }}
             >
@@ -775,7 +776,7 @@ export function CheckPhoneDouyinPage({
             zIndex: 70,
           }}
         >
-          <div style={{ width: "30%", height: "100%", background: "#fff" }} />
+          <div style={{ width: "30%", height: "100%", background: "var(--cp-surface, #fff)" }} />
         </div>
       </div>
     );
@@ -787,7 +788,7 @@ export function CheckPhoneDouyinPage({
     <div
       className="cp-douyin-module"
       style={{
-        background: "#f8f9fa",
+        background: "var(--cp-control, #f8f9fa)",
         fontFamily: "sans-serif",
         display: "flex",
         flexDirection: "column",
@@ -827,6 +828,7 @@ export function CheckPhoneDouyinPage({
             {!loaded && <div className="cp-douyin-status">正在同步主頁...</div>}
             {loaded && !loading && (
               <div className="cp-douyin-status cp-empty-copy">
+                <EmptyMark aria-hidden="true" className="cp-empty-mark" size={39} strokeWidth={1.15} />
                 <p>還沒有抖音內容</p>
                 <span className="cp-douyin-hint">點重新整理同步主頁作品收藏和喜歡</span>
               </div>
@@ -927,7 +929,7 @@ export function CheckPhoneDouyinPage({
               minHeight: 0,
               overflowY: "auto",
               paddingBottom: "96px",
-              background: "#fff",
+              background: "var(--cp-surface, #fff)",
               display: "flex",
               flexDirection: "column",
             }}
@@ -1009,7 +1011,7 @@ export function CheckPhoneDouyinPage({
 
           <div
             style={{
-              background: "#fff",
+              background: "var(--cp-surface, #fff)",
               padding: "0 16px 16px",
               marginTop: "-16px",
               borderRadius: "16px 16px 0 0",
@@ -1042,18 +1044,18 @@ export function CheckPhoneDouyinPage({
                       alignItems: "center",
                     }}
                   >
-                    <strong style={{ fontSize: "calc(18px*var(--app-text-scale,1))", color: "#111" }}>
+                    <strong style={{ fontSize: "calc(18px*var(--app-text-scale,1))", color: "var(--cph-ink, #111)" }}>
                       {formatCount(value)}
                     </strong>
-                    <span style={{ fontSize: "calc(12px*var(--app-text-scale,1))", color: "#666" }}>{label}</span>
+                    <span style={{ fontSize: "calc(12px*var(--app-text-scale,1))", color: "var(--cph-text, #666)" }}>{label}</span>
                   </div>
                   ) : null,
                 )}
               </div>
               <button aria-hidden="true" tabIndex={-1} data-cp-deco=""
                 style={{
-                  background: "#f5f5f5",
-                  color: "#333",
+                  background: "var(--cp-control, #f5f5f5)",
+                  color: "var(--cph-ink, #333)",
                   border: "none",
                   borderRadius: "4px",
                   padding: "8px 16px",
@@ -1068,7 +1070,7 @@ export function CheckPhoneDouyinPage({
             <div
               style={{
                 fontSize: "calc(14px*var(--app-text-scale,1))",
-                color: "#333",
+                color: "var(--cph-ink, #333)",
                 lineHeight: 1.5,
                 marginBottom: "12px",
                 whiteSpace: "pre-wrap",
@@ -1097,7 +1099,7 @@ export function CheckPhoneDouyinPage({
                     flexDirection: "column",
                     alignItems: "center",
                     gap: "7px",
-                    color: "#151515",
+                    color: "var(--cph-ink, #151515)",
                   }}
                 >
                   <Icon size={23} strokeWidth={1.55} />
@@ -1121,10 +1123,10 @@ export function CheckPhoneDouyinPage({
               style={{
                 display: "flex",
                 justifyContent: "space-around",
-                borderBottom: "1px solid #f0f0f0",
+                borderBottom: "1px solid var(--cph-rule)",
                 position: "sticky",
                 top: "calc(var(--cp-appbar-safe-top) + 40px)",
-                background: "#fff",
+                background: "var(--cp-surface, #fff)",
                 zIndex: 30,
                 paddingTop: "8px",
                 overflow: "hidden",
@@ -1254,7 +1256,7 @@ export function CheckPhoneDouyinPage({
                 style={{
                   padding: "48px 0",
                   textAlign: "center",
-                  color: "#999",
+                  color: "var(--cph-text, #999)",
                   fontSize: "calc(14px*var(--app-text-scale,1))",
                 }}
               >

@@ -1,5 +1,6 @@
 "use client";
 
+import { Radio as EmptyMark } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import {
   Bell,
@@ -177,7 +178,7 @@ function WeiboPostCard({
       style={{
         display: "block",
         width: "calc(100% + 32px)",
-        background: "#fff",
+        background: "var(--cp-surface, #fff)",
         border: "none",
         borderRadius: 0,
         boxShadow: "none",
@@ -202,12 +203,12 @@ function WeiboPostCard({
                 width: "40px",
                 height: "40px",
                 borderRadius: "50%",
-                background: "#f0f0f0",
+                background: "var(--cp-control, #f0f0f0)",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
                 fontSize: "calc(16px*var(--app-text-scale,1))",
-                color: "#666",
+                color: "var(--cph-text, #666)",
                 position: "relative",
               }}
             >
@@ -263,7 +264,7 @@ function WeiboPostCard({
                   </span>
                 )}
               </div>
-              <div style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "#999" }}>來自 {post.tone === "graphite" ? "iPhone客戶端" : "微博"}</div>
+              <div style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "var(--cph-text, #999)" }}>來自 {post.tone === "graphite" ? "iPhone客戶端" : "微博"}</div>
             </div>
           </div>
           <ChevronDown size={16} color="#ccc" />
@@ -273,7 +274,7 @@ function WeiboPostCard({
           style={{
             margin: "0 0 8px 0",
             fontSize: "calc(15px*var(--app-text-scale,1))",
-            color: "#333",
+            color: "var(--cph-ink, #333)",
             lineHeight: 1.5,
             wordBreak: "break-word",
           }}
@@ -291,7 +292,7 @@ function WeiboPostCard({
       <div
         style={{
           display: "flex",
-          borderTop: "1px solid #f5f5f5",
+          borderTop: "1px solid var(--cph-rule)",
           padding: "10px 0",
         }}
       >
@@ -302,7 +303,7 @@ function WeiboPostCard({
             alignItems: "center",
             justifyContent: "center",
             gap: "6px",
-            color: "#666",
+            color: "var(--cph-text, #666)",
             fontSize: "calc(13px*var(--app-text-scale,1))",
           }}
         >
@@ -318,10 +319,10 @@ function WeiboPostCard({
             alignItems: "center",
             justifyContent: "center",
             gap: "6px",
-            color: "#666",
+            color: "var(--cph-text, #666)",
             fontSize: "calc(13px*var(--app-text-scale,1))",
-            borderLeft: "1px solid #f5f5f5",
-            borderRight: "1px solid #f5f5f5",
+            borderLeft: "1px solid var(--cph-rule)",
+            borderRight: "1px solid var(--cph-rule)",
           }}
         >
           <MessageSquare size={16} />
@@ -336,7 +337,7 @@ function WeiboPostCard({
             alignItems: "center",
             justifyContent: "center",
             gap: "6px",
-            color: "#666",
+            color: "var(--cph-text, #666)",
             fontSize: "calc(13px*var(--app-text-scale,1))",
           }}
         >
@@ -632,7 +633,7 @@ export function CheckPhoneWeiboPage({
               onClick={backAction}
               aria-label="返回"
               style={{
-                color: "#333",
+                color: "var(--cph-ink, #333)",
                 background: "transparent",
                 boxShadow: "none",
                 padding: 0,
@@ -648,7 +649,7 @@ export function CheckPhoneWeiboPage({
                 className="cp-weibo-header-title"
                 style={{
                   fontSize: "calc(16px*var(--app-text-scale,1))",
-                  color: "#333",
+                  color: "var(--cph-ink, #333)",
                   fontWeight: 500,
                   maxWidth: "100%",
                   whiteSpace: "nowrap",
@@ -679,7 +680,7 @@ export function CheckPhoneWeiboPage({
                     border: "none",
                     background: "transparent",
                     padding: 0,
-                    color: "#555",
+                    color: "var(--cph-text, #555)",
                     fontSize: "calc(14px*var(--app-text-scale,1))",
                     lineHeight: 1,
                   }}
@@ -706,7 +707,7 @@ export function CheckPhoneWeiboPage({
               <span
                 style={{
                   fontSize: "calc(16px*var(--app-text-scale,1))",
-                  color: "#333",
+                  color: "var(--cph-ink, #333)",
                   fontWeight: 600,
                   position: "relative",
                 }}
@@ -785,14 +786,14 @@ export function CheckPhoneWeiboPage({
             {renderRootBackButton()}
             <div className="cp-dead-tab" style={{ display: "flex", gap: "24px", position: "absolute", left: "50%", transform: "translateX(-50%)" }}>
               <span
-                style={{ fontSize: "calc(16px*var(--app-text-scale,1))", color: "#666", fontWeight: 400 }}
+                style={{ fontSize: "calc(16px*var(--app-text-scale,1))", color: "var(--cph-text, #666)", fontWeight: 400 }}
               >
                 動態
               </span>
               <span
                 style={{
                   fontSize: "calc(16px*var(--app-text-scale,1))",
-                  color: "#333",
+                  color: "var(--cph-ink, #333)",
                   fontWeight: 600,
                   position: "relative",
                 }}
@@ -849,6 +850,7 @@ export function CheckPhoneWeiboPage({
 
         {loaded && !payload && !loading && (
           <div className="cp-weibo-status cp-empty-copy">
+            <EmptyMark aria-hidden="true" className="cp-empty-mark" size={39} strokeWidth={1.15} />
             <p>還沒有微博內容</p>
             <span className="cp-weibo-hint">點重新整理同步首頁熱搜訊息和個人主頁</span>
           </div>
@@ -890,12 +892,12 @@ export function CheckPhoneWeiboPage({
               {selectedTab === "trending" && (
                 <section
                   className="cp-weibo-topic-list"
-                  style={{ background: "#fff", gap: 0 }}
+                  style={{ background: "var(--cp-surface, #fff)", gap: 0 }}
                 >
                   <div
                     style={{
                       padding: "0 16px",
-                      borderBottom: "1px solid #f0f0f0",
+                      borderBottom: "1px solid var(--cph-rule)",
                       display: "flex",
                       gap: "24px",
                     }}
@@ -903,7 +905,7 @@ export function CheckPhoneWeiboPage({
                     <span
                       style={{
                         fontSize: "calc(15px*var(--app-text-scale,1))",
-                        color: "#333",
+                        color: "var(--cph-ink, #333)",
                         fontWeight: 600,
                         padding: "12px 0",
                         borderBottom: "2px solid #f46200",
@@ -914,7 +916,7 @@ export function CheckPhoneWeiboPage({
                     <span
                       style={{
                         fontSize: "calc(15px*var(--app-text-scale,1))",
-                        color: "#666",
+                        color: "var(--cph-text, #666)",
                         padding: "12px 0",
                       }}
                     >
@@ -923,7 +925,7 @@ export function CheckPhoneWeiboPage({
                     <span
                       style={{
                         fontSize: "calc(15px*var(--app-text-scale,1))",
-                        color: "#666",
+                        color: "var(--cph-text, #666)",
                         padding: "12px 0",
                       }}
                     >
@@ -932,7 +934,7 @@ export function CheckPhoneWeiboPage({
                     <span
                       style={{
                         fontSize: "calc(15px*var(--app-text-scale,1))",
-                        color: "#666",
+                        color: "var(--cph-text, #666)",
                         padding: "12px 0",
                       }}
                     >
@@ -943,8 +945,8 @@ export function CheckPhoneWeiboPage({
                     style={{
                       padding: "8px 16px",
                       fontSize: "calc(12px*var(--app-text-scale,1))",
-                      color: "#999",
-                      background: "#f9f9f9",
+                      color: "var(--cph-text, #999)",
+                      background: "var(--cp-control, #f9f9f9)",
                     }}
                   >
                     熱搜雷達，發現你關心的熱點
@@ -958,10 +960,10 @@ export function CheckPhoneWeiboPage({
 	                        display: "flex",
 	                        alignItems: "center",
 	                        padding: "13px 16px",
-	                        borderBottom: "1px solid #f9f9f9",
+	                        borderBottom: "1px solid var(--cph-rule)",
 	                        gap: "10px",
 	                        borderRadius: 0,
-	                        background: "#fff",
+	                        background: "var(--cp-surface, #fff)",
 	                      }}
 	                    >
                       <div
@@ -996,7 +998,7 @@ export function CheckPhoneWeiboPage({
                         <strong
                           className="cp-weibo-topic-title"
                           style={{
-	                            color: "#333",
+	                            color: "var(--cph-ink, #333)",
 	                            flex: "1 1 auto",
 	                            minWidth: 0,
 	                            whiteSpace: "nowrap",
@@ -1006,7 +1008,7 @@ export function CheckPhoneWeiboPage({
                         >
                           <CheckPhoneBilingualText text={topic.title} tone="weibo" variant="inline" />
                         </strong>
-	                        <span style={{ flex: "0 1 auto", maxWidth: "45%", overflow: "hidden", textOverflow: "ellipsis", fontSize: "calc(12px*var(--app-text-scale,1))", color: "#999", whiteSpace: "nowrap" }}>
+	                        <span style={{ flex: "0 1 auto", maxWidth: "45%", overflow: "hidden", textOverflow: "ellipsis", fontSize: "calc(12px*var(--app-text-scale,1))", color: "var(--cph-text, #999)", whiteSpace: "nowrap" }}>
 	                          {topic.heatLabel}
 	                        </span>
                         {index % 3 === 0 && (
@@ -1033,7 +1035,7 @@ export function CheckPhoneWeiboPage({
               {selectedTab === "messages" && (
                 <section
 	                  className="cp-weibo-panel"
-	                  style={{ background: "#fff", gap: 0, borderRadius: 0 }}
+	                  style={{ background: "var(--cp-surface, #fff)", gap: 0, borderRadius: 0 }}
 	                >
 	                  <div
 	                    className="cp-weibo-message-overview"
@@ -1041,7 +1043,7 @@ export function CheckPhoneWeiboPage({
 	                      display: "flex",
 	                      flexDirection: "column",
 	                      padding: 0,
-	                      background: "#fff",
+	                      background: "var(--cp-surface, #fff)",
 	                    }}
 	                  >
                     <div
@@ -1049,7 +1051,7 @@ export function CheckPhoneWeiboPage({
                         display: "flex",
                         alignItems: "center",
 	                        padding: "8px 0",
-                        borderBottom: "1px solid #f9f9f9",
+                        borderBottom: "1px solid var(--cph-rule)",
                         gap: "12px",
                       }}
                     >
@@ -1070,7 +1072,7 @@ export function CheckPhoneWeiboPage({
                         @
                       </div>
                       <span
-	                        style={{ fontSize: "calc(15px*var(--app-text-scale,1))", color: "#333", flex: 1 }}
+	                        style={{ fontSize: "calc(15px*var(--app-text-scale,1))", color: "var(--cph-ink, #333)", flex: 1 }}
                       >
                         @我的
                       </span>
@@ -1085,7 +1087,7 @@ export function CheckPhoneWeiboPage({
                         display: "flex",
                         alignItems: "center",
 	                        padding: "8px 0",
-                        borderBottom: "1px solid #f9f9f9",
+                        borderBottom: "1px solid var(--cph-rule)",
                         gap: "12px",
                       }}
                     >
@@ -1109,7 +1111,7 @@ export function CheckPhoneWeiboPage({
                         />
                       </div>
                       <span
-	                        style={{ fontSize: "calc(15px*var(--app-text-scale,1))", color: "#333", flex: 1 }}
+	                        style={{ fontSize: "calc(15px*var(--app-text-scale,1))", color: "var(--cph-ink, #333)", flex: 1 }}
                       >
                         評論
                       </span>
@@ -1124,7 +1126,7 @@ export function CheckPhoneWeiboPage({
                         display: "flex",
                         alignItems: "center",
 	                        padding: "8px 0",
-                        borderBottom: "1px solid #f9f9f9",
+                        borderBottom: "1px solid var(--cph-rule)",
                         gap: "12px",
                       }}
                     >
@@ -1143,7 +1145,7 @@ export function CheckPhoneWeiboPage({
                         <ThumbsUp size={22} />
                       </div>
                       <span
-	                        style={{ fontSize: "calc(15px*var(--app-text-scale,1))", color: "#333", flex: 1 }}
+	                        style={{ fontSize: "calc(15px*var(--app-text-scale,1))", color: "var(--cph-ink, #333)", flex: 1 }}
                       >
                         贊
                       </span>
@@ -1156,7 +1158,7 @@ export function CheckPhoneWeiboPage({
                   </div>
                   <div data-cp-list=""
 	                    className="cp-weibo-thread-list"
-	                    style={{ padding: 0, background: "#fff" }}
+	                    style={{ padding: 0, background: "var(--cp-surface, #fff)" }}
 	                  >
                     {payload.messageThreads.map((thread) => (
                       <button
@@ -1168,7 +1170,7 @@ export function CheckPhoneWeiboPage({
                           display: "flex",
                           alignItems: "center",
 	                          padding: "8px 0",
-                          borderBottom: "1px solid #f9f9f9",
+                          borderBottom: "1px solid var(--cph-rule)",
                           gap: "12px",
                           background: "transparent",
 	                          border: "none",
@@ -1220,7 +1222,7 @@ export function CheckPhoneWeiboPage({
                             <strong
                               style={{
 	                                fontSize: "calc(15px*var(--app-text-scale,1))",
-                                color: "#333",
+                                color: "var(--cph-ink, #333)",
                                 fontWeight: 400,
                                 flex: "1 1 auto",
                                 minWidth: 0,
@@ -1231,7 +1233,7 @@ export function CheckPhoneWeiboPage({
                             >
                               {getWeiboListPlainText(thread.name)}
                             </strong>
-	                            <time style={{ flex: "0 0 auto", fontSize: "calc(11px*var(--app-text-scale,1))", color: "#999" }}>
+	                            <time style={{ flex: "0 0 auto", fontSize: "calc(11px*var(--app-text-scale,1))", color: "var(--cph-text, #999)" }}>
                               {getThreadTime(thread)}
                             </time>
                           </div>
@@ -1239,7 +1241,7 @@ export function CheckPhoneWeiboPage({
                             style={{
                               margin: 0,
 	                              fontSize: "calc(12px*var(--app-text-scale,1))",
-                              color: "#999",
+                              color: "var(--cph-text, #999)",
                               whiteSpace: "nowrap",
                               overflow: "hidden",
                               textOverflow: "ellipsis",
@@ -1257,13 +1259,13 @@ export function CheckPhoneWeiboPage({
               {selectedTab === "profile" && (
                 <section
                   className="cp-weibo-profile"
-                  style={{ background: "#f5f5f5", gap: 0 }}
+                  style={{ background: "var(--cp-control, #f5f5f5)", gap: 0 }}
                 >
                   <div
                     style={{
                       width: "calc(100% + 32px)",
                       margin: "-14px -16px 0",
-                      background: "#fff",
+                      background: "var(--cp-surface, #fff)",
                       padding: "22px 0 0",
                     }}
                   >
@@ -1285,7 +1287,7 @@ export function CheckPhoneWeiboPage({
                           alignItems: "center",
                           justifyContent: "center",
                           fontSize: "calc(22px*var(--app-text-scale,1))",
-                          color: "#555",
+                          color: "var(--cph-text, #555)",
                           flex: "0 0 62px",
                         }}
                       >
@@ -1308,7 +1310,7 @@ export function CheckPhoneWeiboPage({
                               whiteSpace: "nowrap",
                               fontSize: "calc(16px*var(--app-text-scale,1))",
                               fontWeight: 700,
-                              color: "#262626",
+                              color: "var(--cph-ink, #262626)",
                               lineHeight: 1.16,
                             }}
                           >
@@ -1334,7 +1336,7 @@ export function CheckPhoneWeiboPage({
                           style={{
                             marginTop: "6px",
                             fontSize: "calc(12px*var(--app-text-scale,1))",
-                            color: "#8b8b8b",
+                            color: "var(--cph-text, #8b8b8b)",
                             lineHeight: 1.2,
                             whiteSpace: "nowrap",
                             overflow: "hidden",
@@ -1380,7 +1382,7 @@ export function CheckPhoneWeiboPage({
                             style={{
                               fontSize: "calc(16px*var(--app-text-scale,1))",
                               fontWeight: 700,
-                              color: "#242424",
+                              color: "var(--cph-ink, #242424)",
                               lineHeight: 1,
                             }}
                           >
@@ -1390,7 +1392,7 @@ export function CheckPhoneWeiboPage({
                             style={{
                               marginTop: "7px",
                               fontSize: "calc(11px*var(--app-text-scale,1))",
-                              color: "#909090",
+                              color: "var(--cph-text, #909090)",
                               lineHeight: 1,
                             }}
                           >
@@ -1404,7 +1406,7 @@ export function CheckPhoneWeiboPage({
                     style={{
                       width: "calc(100% + 32px)",
                       margin: "0 -16px",
-                      background: "#fff",
+                      background: "var(--cp-surface, #fff)",
                       padding: "14px 16px 10px",
                     }}
                   >
@@ -1412,12 +1414,12 @@ export function CheckPhoneWeiboPage({
                       style={{
                         height: "32px",
                         borderRadius: "999px",
-                        background: "#f5f5f5",
+                        background: "var(--cp-control, #f5f5f5)",
                         display: "flex",
                         alignItems: "center",
                         gap: "6px",
                         padding: "0 12px",
-                        color: "#9a9a9a",
+                        color: "var(--cph-text, #9a9a9a)",
                         fontSize: "calc(12px*var(--app-text-scale,1))",
                       }}
                     >
@@ -1428,7 +1430,7 @@ export function CheckPhoneWeiboPage({
                   <div data-cp-list=""
                     className="cp-weibo-feed"
                     style={{
-                      background: "#f5f5f5",
+                      background: "var(--cp-control, #f5f5f5)",
                       display: "flex",
                       flexDirection: "column",
                     }}
@@ -1452,7 +1454,7 @@ export function CheckPhoneWeiboPage({
                 display: "flex",
                 justifyContent: "space-around",
                 background: "#fdfdfd",
-                borderTop: "1px solid #f0f0f0",
+                borderTop: "1px solid var(--cph-rule)",
                 padding: "8px 0 calc(8px + var(--home-bar,0px))",
               }}
             >
@@ -1507,8 +1509,8 @@ export function CheckPhoneWeiboPage({
                 className="cp-weibo-comment-list"
                 style={{
                   margin: "0 -16px",
-                  background: "#fff",
-                  borderTop: "2px solid #f2f2f2",
+                  background: "var(--cp-surface, #fff)",
+                  borderTop: "2px solid var(--cph-rule)",
                   padding: "4px 16px 4px",
                 }}
               >
@@ -1549,8 +1551,8 @@ export function CheckPhoneWeiboPage({
                           width: isReply ? "24px" : "32px",
                           height: isReply ? "24px" : "32px",
                           borderRadius: "50%",
-                          background: "#f0f0f0",
-                          color: "#777",
+                          background: "var(--cp-control, #f0f0f0)",
+                          color: "var(--cph-text, #777)",
                           display: "flex",
                           alignItems: "center",
                           justifyContent: "center",
@@ -1590,7 +1592,7 @@ export function CheckPhoneWeiboPage({
                         <p
                           style={{
                             margin: 0,
-                            color: "#222",
+                            color: "var(--cph-ink, #222)",
                             fontSize: isReply ? "13px" : "14px",
                             lineHeight: 1.48,
                             whiteSpace: "pre-wrap",
@@ -1605,7 +1607,7 @@ export function CheckPhoneWeiboPage({
                             display: "flex",
                             alignItems: "center",
                             gap: "14px",
-                            color: "#9a9a9a",
+                            color: "var(--cph-text, #9a9a9a)",
                             fontSize: "calc(11px*var(--app-text-scale,1))",
                           }}
                         >
@@ -1629,10 +1631,10 @@ export function CheckPhoneWeiboPage({
                     className="cp-weibo-mini-empty"
                     style={{
                       borderRadius: 0,
-                      background: "#fff",
+                      background: "var(--cp-surface, #fff)",
                       border: "none",
                       textAlign: "center",
-                      color: "#999",
+                      color: "var(--cph-text, #999)",
                     }}
                   >
                     這條微博暫時還沒有評論。
@@ -1646,7 +1648,7 @@ export function CheckPhoneWeiboPage({
         {payload && activeThread && (
           <div
             className="cp-weibo-scroll cp-weibo-scroll--detail"
-            style={{ padding: 0, gap: 0, background: "#ededee" }}
+            style={{ padding: 0, gap: 0, background: "var(--cp-control, #ededee)" }}
           >
             <article
               className="cp-weibo-thread-detail"
@@ -1655,7 +1657,7 @@ export function CheckPhoneWeiboPage({
                 display: "flex",
                 flexDirection: "column",
                 gap: 0,
-                background: "#ededee",
+                background: "var(--cp-control, #ededee)",
               }}
             >
               <div
@@ -1685,7 +1687,7 @@ export function CheckPhoneWeiboPage({
                           style={{
                             alignSelf: "center",
                             margin: "2px 0 7px",
-                            color: "#9a9a9a",
+                            color: "var(--cph-text, #9a9a9a)",
                             fontSize: "calc(12px*var(--app-text-scale,1))",
                             lineHeight: 1,
                           }}
@@ -1733,7 +1735,7 @@ export function CheckPhoneWeiboPage({
 	                            <div
 	                              style={{
 	                                margin: "0 2px 4px",
-	                                color: "#8c8c8c",
+	                                color: "var(--cph-text, #8c8c8c)",
 	                                fontSize: "calc(11px*var(--app-text-scale,1))",
 	                                lineHeight: 1,
 	                              }}
@@ -1790,7 +1792,7 @@ export function CheckPhoneWeiboPage({
                   position: "sticky",
                   bottom: 0,
                   background: "#f7f7f7",
-                  borderTop: "1px solid #dedede",
+                  borderTop: "1px solid var(--cph-rule)",
                   padding:
                     "8px 10px calc(10px + var(--home-bar,0px))",
                 }}
@@ -1811,9 +1813,9 @@ export function CheckPhoneWeiboPage({
                         flex: "0 0 auto",
                         border: "1px solid #e0e0e0",
                         borderRadius: "999px",
-                        background: "#fff",
+                        background: "var(--cp-surface, #fff)",
                         padding: "6px 12px",
-                        color: "#555",
+                        color: "var(--cph-text, #555)",
                         fontSize: "calc(12px*var(--app-text-scale,1))",
                         lineHeight: 1,
                       }}
@@ -1839,7 +1841,7 @@ export function CheckPhoneWeiboPage({
                       border: "none",
                       borderRadius: "50%",
                       background: "transparent",
-                      color: "#222",
+                      color: "var(--cph-ink, #222)",
                       display: "grid",
                       placeItems: "center",
                       padding: 0,
@@ -1852,7 +1854,7 @@ export function CheckPhoneWeiboPage({
                     style={{
                       height: "36px",
                       borderRadius: "999px",
-                      background: "#fff",
+                      background: "var(--cp-surface, #fff)",
                       border: "1px solid #ececec",
                     }}
                   />

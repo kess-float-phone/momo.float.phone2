@@ -1,5 +1,6 @@
 "use client";
 
+import { Music2 as EmptyMark } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useCheckPhoneRefresh } from "@/lib/checkphone-refresh-tracker";
 import { Bookmark, ChevronLeft, Clock3, Heart, House, Music2, RefreshCw, Trash2, UserRound, Disc3, Pause, Shuffle, SkipBack, SkipForward, ListMusic } from "lucide-react";
@@ -429,6 +430,7 @@ export function CheckPhoneMusicPage({ character, onBack }: CheckPhoneMusicPagePr
 
         {loaded && !payload && !loading && (
           <div className="cp-music-status cp-empty-copy">
+            <EmptyMark aria-hidden="true" className="cp-empty-mark" size={39} strokeWidth={1.15} />
             <p>還沒有音樂內容</p>
             <span className="cp-music-hint">點重新整理同步最近播放歌單和個人聽歌頁</span>
           </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { MessagesSquare as EmptyMark } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useCheckPhoneRefresh } from "@/lib/checkphone-refresh-tracker";
 import {
@@ -194,12 +195,6 @@ function getSoftBubbleFill(outgoing: boolean): string {
   return outgoing
     ? "var(--chat-soft)"
     : "var(--cp-surface)";
-}
-
-function getSoftBubbleGlow(outgoing: boolean): string {
-  return outgoing
-    ? "0 0 12px 2px var(--chat-soft), 0 8px 20px rgba(70, 76, 112, 0.025)"
-    : "0 0 12px 2px var(--cp-surface), 0 8px 20px rgba(70, 76, 112, 0.025)";
 }
 
 function parseCheckPhoneTimeRank(timeLabel: string): number {
@@ -1084,6 +1079,7 @@ export function CheckPhoneChatPage({
 
         {loaded && !payload && !loading && (
           <div className="cp-chat-status cp-empty-copy">
+            <EmptyMark aria-hidden="true" className="cp-empty-mark" size={39} strokeWidth={1.15} />
             <p>還沒有聊天內容</p>
             <span className="cp-chat-hint">點重新整理同步會話群聊朋友圈與聯絡人</span>
           </div>
@@ -1122,11 +1118,11 @@ export function CheckPhoneChatPage({
                   >
                     <strong
                       style={{
-                        fontSize: "calc(38px*var(--app-text-scale,1))",
+                        fontSize: "calc(30px*var(--app-text-scale,1))",
                         color: "var(--cph-ink)",
                         letterSpacing: "-0.035em",
-                        fontWeight: 600,
-                        fontStyle: "italic",
+                        fontWeight: 500,
+                        fontStyle: "normal",
                         lineHeight: 0.98,
                       }}
                     >
@@ -1997,7 +1993,7 @@ export function CheckPhoneChatPage({
                             lineHeight: 1.55,
                             border: imageStickerOnly ? "none" : "1px solid var(--chat-soft)",
                             boxSizing: "border-box",
-                            boxShadow: imageStickerOnly ? "none" : getSoftBubbleGlow(outgoing),
+                            boxShadow: "none",
                             wordBreak: "break-word",
                           }}
                         >
@@ -2011,8 +2007,6 @@ export function CheckPhoneChatPage({
                                 pointerEvents: "none",
                                 borderRadius: getMergedBubbleRadius(),
                                 background: getSoftBubbleFill(outgoing),
-                                filter: "blur(2.5px)",
-                                transform: "scale(1.018)",
                               }}
                             />
                           ) : null}
@@ -2132,7 +2126,7 @@ export function CheckPhoneChatPage({
                             lineHeight: 1.55,
                             border: imageStickerOnly ? "none" : "1px solid var(--chat-soft)",
                             boxSizing: "border-box",
-                            boxShadow: imageStickerOnly ? "none" : getSoftBubbleGlow(outgoing),
+                            boxShadow: "none",
                             wordBreak: "break-word",
                           }}
                         >
@@ -2146,8 +2140,6 @@ export function CheckPhoneChatPage({
                                 pointerEvents: "none",
                                 borderRadius: getMergedBubbleRadius(),
                                 background: getSoftBubbleFill(outgoing),
-                                filter: "blur(2.5px)",
-                                transform: "scale(1.018)",
                               }}
                             />
                           ) : null}

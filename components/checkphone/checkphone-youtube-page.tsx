@@ -1,5 +1,6 @@
 "use client";
 
+import { Clapperboard as EmptyMark } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useCheckPhoneRefresh } from "@/lib/checkphone-refresh-tracker";
 import { pinyin } from "pinyin-pro";
@@ -125,12 +126,6 @@ function getVideoKey(video: YoutubeVideo): string {
   return `${video.section}:${video.id}`;
 }
 
-function getThumbnailLabel(video: YoutubeVideo): string {
-  if (video.icon?.trim()) return video.icon.trim().slice(0, 2);
-  const compact = video.title.replace(/[^\p{L}\p{N}]/gu, "").trim();
-  return Array.from(compact || video.channelName || "YT").slice(0, 2).join("").toUpperCase();
-}
-
 function getYoutubeVideos(payload: CheckPhoneYoutubePayload | null) {
   const watchHistory = (payload?.watchHistory ?? []).map((item) => ({ ...item, section: "history" as const }));
   const watchLater = (payload?.watchLater ?? []).map((item) => ({ ...item, section: "watchLater" as const }));
@@ -199,7 +194,7 @@ function VideoCard({
     <article className="cp-youtube-video-wrap">
       <button type="button" className="cp-youtube-video-card" onClick={onToggle}>
         <div className="cp-youtube-thumb" aria-hidden="true">
-          <span>{getThumbnailLabel(video)}</span>
+          <span className="cp-video-still" aria-hidden="true"><Play size={26} strokeWidth={1.3} fill="currentColor" /></span>
           <b>{video.durationLabel}</b>
           {progressPercent !== null ? <i style={{ width: `${progressPercent}%` }} /> : null}
         </div>
@@ -392,6 +387,7 @@ export function CheckPhoneYoutubePage({ character, onBack }: CheckPhoneYoutubePa
 
         {loaded && !payload && !loading && (
           <div className="cp-youtube-status cp-empty-copy">
+            <EmptyMark aria-hidden="true" className="cp-empty-mark" size={39} strokeWidth={1.15} />
             <p>還沒有 YouTube 內容</p>
             <span className="cp-youtube-hint">重新整理就會產生觀看紀錄、稍後觀看和喜歡的影片。</span>
           </div>
@@ -421,7 +417,7 @@ export function CheckPhoneYoutubePage({ character, onBack }: CheckPhoneYoutubePa
                 {watchHistory.slice(0, 4).map((video) => (
                   <button key={video.id} type="button" className="cp-youtube-strip-card" onClick={() => navigate("history")}>
                     <div className="cp-youtube-strip-thumb">
-                      <span>{getThumbnailLabel(video)}</span>
+                      <span className="cp-video-still" aria-hidden="true"><Play size={26} strokeWidth={1.3} fill="currentColor" /></span>
                       <b>{video.durationLabel}</b>
                       <i style={{ width: `${getYoutubeProgressPercent(video)}%` }} />
                     </div>
