@@ -60,9 +60,9 @@ function breakLines(text: string, count: number): string[] {
 type Fitted = { lines: string[]; size: number };
 
 /** 在寬 width、高 height（單位都是 px，以 402 寬的畫面為準）裡找出字最大的排法 */
-function fit(text: string, box: { width: number; height: number; max: number; min: number; tracking: number; leading: number; quoted?: boolean }): Fitted | null {
+function fit(text: string, box: { width: number; height: number; max: number; min: number; tracking: number; leading: number; lines: number; quoted?: boolean }): Fitted | null {
   let best: Fitted | null = null;
-  for (let count = 1; count <= 7; count += 1) {
+  for (let count = 1; count <= box.lines; count += 1) {
     const lines = breakLines(text, count);
     if (box.quoted) {
       lines[0] = `「${lines[0]}`;
@@ -79,16 +79,31 @@ function fit(text: string, box: { width: number; height: number; max: number; mi
 /** 大引言裡的標點照設計圖靠下、收窄；引號往外掛，字才會對齊右緣 */
 function QuoteLine({ text }: { text: string }) {
   return <>{Array.from(text).map((char, index) => {
-    const kind = char === "「" || char === "『" ? "open" : char === "」" || char === "』" ? "close" : char === "，" || char === "、" ? "comma" : char === "。" ? "stop" : "";
+    const kind = char === "「" || char === "『" ? "open" : char === "」" || char === "』" ? "close" : char === "，" || char === "、" ? "comma" : char === "。" ? "stop" : char === "…" ? "dots" : "";
     return kind ? <i key={index} data-mark={kind}>{char}</i> : char;
   })}</>;
 }
 
-/** 封面大引言：右側對齊，長的縮小、換行；再長就截到六行，全文在內頁 */
-export function CoverQuote({ text, quoted }: { text: string; quoted: boolean }) {
+const QUOTE = { width: 358, height: 196, max: 44, min: 31, tracking: 0.14, leading: 1.14, lines: 4 };
+
+/** 放不下時從後面往前找句號、逗號截斷；整段沒有標點才照詞截 */
+function shorten(text: string, quoted: boolean): Fitted | null {
+  const at = (cuts: string[]) => {
+    for (let end = cuts.length - 1; end > 0; end -= 1) {
+      const head = cuts.slice(0, end).join("").replace(/[，、；：。！？…,.;:!?\s]+$/, "");
+      const fitted = head ? fit(`${head}……`, { ...QUOTE, quoted }) : null;
+      if (fitted) return fitted;
+    }
+    return null;
+  };
+  return at(text.match(/[^，；：。！？,;:!?]+[，；：。！？,;:!?]*/g) ?? []) ?? at(splitWords(text));
+}
+
+/** 大引言，靠右。封面最多四行、字不小於設計圖的七成；內頁（full）放全文，可以更多行 */
+export function CoverQuote({ text, quoted, full = false }: { text: string; quoted: boolean; full?: boolean }) {
   const clean = text.replace(/\s+/g, " ").trim().replace(/^[「『“"]+|[」』”"]+$/g, "");
   const shown = quoted ? `「${clean}」` : clean;
-  const fitted = fit(clean, { width: 358, height: 196, max: 44, min: 20, tracking: 0.14, leading: 1.14, quoted });
+  const fitted = fit(clean, { ...QUOTE, quoted }) ?? (full ? fit(clean, { ...QUOTE, quoted, height: 330, min: 22, lines: 8 }) : shorten(clean, quoted));
   if (!fitted) return <p className="interview-quote" data-long="">{shown}</p>;
   return (
     <p className="interview-quote" aria-label={shown} style={{ "--quote-size": fitted.size.toFixed(2) } as CSSProperties}>
@@ -100,7 +115,7 @@ export function CoverQuote({ text, quoted }: { text: string; quoted: boolean }) 
 /** 內頁標題：靠左，一到三行，字級跟著長短走 */
 export function CoverTitle({ text: raw, as: Tag = "h2" }: { text: string; as?: "h1" | "h2" }) {
   const text = raw.replace(/\s+/g, " ").trim();
-  const fitted = fit(text, { width: 352, height: 124, max: 30, min: 19, tracking: 0.1, leading: 1.4 });
+  const fitted = fit(text, { width: 352, height: 124, max: 30, min: 19, tracking: 0.1, leading: 1.4, lines: 3 });
   return (
     <div className="interview-title">
       {fitted ? (
