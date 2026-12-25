@@ -30,3 +30,19 @@
   --art-body: calc(15px * var(--app-text-scale, 1));
   --art-small: calc(12px * var(--app-text-scale, 1));
 }
+
+/* 捲動時蓋在底圖上的深藍，濃度由 ArtBackdrop 控制；停在最上面時是 0 */
+.art-dim {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0;
+  background-color: var(--art-dim-color, rgb(17 28 58 / 74%));
+}
+
+/* 細明體：設計圖的標題、數字、按鈕用這個。使用者選了別的字體模式、自己的字型或粗一點的字重時照她的 */
+.phone-shell { --float-heading-light: "Float Serif Light TC", var(--float-serif); }
+.phone-shell[data-type-mode="sans"] { --float-heading-light: var(--float-sans); }
+.phone-shell[data-custom-font] { --float-heading-light: var(--app-font-family); }
+.phone-shell[data-font-weight="700"] { --float-heading-light: var(--float-heading); }
