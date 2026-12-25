@@ -8,6 +8,7 @@
     --mix-line: rgb(62 88 120 / 10%);
     --mix-edge: rgb(255 255 255 / 72%);
     --mix-hair: rgb(255 255 255 / 50%);
+    --mix-frame: rgb(80 108 142 / 22%);
     --mix-glass: rgb(255 255 255 / 16%);
     --mix-violet: #405e83;
     --mix-gold: #4b678a;
@@ -18,7 +19,7 @@
     --mix-dim: #47566b;
     --mix-faint: #526075;
     --mix-off: #5f6d82;
-    --mix-danger: #a9565f;
+    --mix-danger: #984a53;
     --mix-mask: rgb(70 92 120 / 24%);
     --mix-shadow: rgb(62 90 124 / 8%);
     --mix-veil: linear-gradient(rgb(227 235 243 / 28%), rgb(227 235 243 / 42%));
@@ -50,6 +51,7 @@
     --mix-line: rgb(214 229 248 / 15%);
     --mix-edge: rgb(214 229 248 / 24%);
     --mix-hair: rgb(214 229 248 / 16%);
+    --mix-frame: rgb(214 229 248 / 22%);
     --mix-glass: rgb(38 58 90 / 50%);
     --mix-violet: #a9c6ea;
     --mix-gold: #c4d8f0;
@@ -3137,7 +3139,7 @@
 .mix-mat-card[data-poster="true"] .mix-mat-cover { position: static; height: auto; aspect-ratio: 4 / 5; }
 .mix-mat-card[data-poster="true"][data-flow="true"] .mix-mat-cover { aspect-ratio: auto; }
 .mix-poster-blank { position: static; height: 116px; color: var(--mix-violet); background: color-mix(in srgb, var(--mix-violet) 8%, transparent); }
-.mix-poster-flow, .mix-mat-card[data-flow="true"] .mix-mat-cover { background: #0f1b31; }
+.mix-poster-flow, .mix-mat-card[data-flow="true"] .mix-mat-cover { background: #4f6685; }
 .mix-poster-veil { padding: 11px 13px 14px; }
 .mix-poster-author {
     position: absolute; top: 8px; left: 8px; z-index: 2; max-width: calc(100% - 70px); padding: 2px 8px; border-radius: 99px; background: var(--mix-panel);
@@ -3189,9 +3191,9 @@
 .mix-load-more, .mix-state-strip { min-height: 44px; }
 .mix-bgtune { top: calc(var(--page-header-safe-top, 48px) + var(--page-header-content-height, 42px)); background: var(--mix-panel); }
 .mix-bgtune-row, .mix-bgtune-reset { min-height: 44px; margin: 0; }
-/* 作者自己排的版面預設是寫給深底的淺色字：白天墊一塊夜色，字才讀得到 */
+/* 作者自己排的版面預設是寫給深底的淺色字：白天墊一塊霧藍，字才讀得到 */
 .mix-game:not([data-scene="night"]) :is(.mix-ticket-wrap, .mix-html-block, .mix-game-canvas, .mix-encore-inline, .mix-encore-turn),
-.mix-canvas-block:has(iframe), .mix-preview-dark { padding: 14px; border: 0; border-radius: 16px; background: #12203a; }
+.mix-canvas-block:has(iframe), .mix-preview-dark { padding: 14px; border: 0; border-radius: 16px; background: #4f6685; }
 @media (prefers-reduced-motion: reduce) {
     .mixology-app :is(.mix-subtabs button, .mix-chip)::after, .mix-mix-btn { transition: none; }
     .mix-menu { animation: none; }
@@ -3211,11 +3213,56 @@
 .mix-game-bg[data-bg="window"] { background-image: url("/art/mixology/window.webp"); background-position: center; }
 .mix-game-bg[data-bg="window"]::after { background: var(--mix-veil); }
 
-/* 字體分工：標題、名稱、按鈕、分頁用細明體；說明、表單和對局正文用細一級的黑體，讀得久也不累 */
-.mixology-app { font-weight: var(--float-weight, 300); }
-.mixology-app :is(.mix-sheet-body, .mix-confirm-body, .mix-prose, .mix-user-bubble, .mix-game-input, .mix-toast, .mix-bgtune) { font-family: var(--float-body, inherit); }
-.mixology-app :is(.mix-brew-btn, .mix-ghost-btn, .mix-confirm-btn, .mix-pill-btn, .mix-stack-add, .mix-stack-name, .mix-action-row > span, .mix-author-name) { font-family: var(--float-heading-light, inherit); letter-spacing: .06em; }
-.mixology-app .mix-action-row i { font-family: var(--float-body, inherit); letter-spacing: 0; }
-.phone-shell:not([data-app="dwelling"]) .mixology-app.mixology-app .mix-sheet-title { font-family: var(--float-heading-light, inherit); letter-spacing: .06em; }
+/* 字體：整個 App 都是細明體，內文 15、說明 12；只有程式碼用等寬 */
+.mixology-app { font-weight: var(--float-weight, 400); }
+.mix-sheet-body, .mix-prose, .mix-user-bubble, .mix-game-input, .mix-toast, .mix-bgtune { letter-spacing: .03em; }
+.mixology-app :is(.mix-brew-btn, .mix-ghost-btn, .mix-confirm-btn, .mix-pill-btn, .mix-stack-add, .mix-action-row > span) { letter-spacing: .08em; }
+.phone-shell:not([data-app="dwelling"]) .mixology-app.mixology-app .mix-sheet-title { font-family: var(--float-heading-light, inherit); letter-spacing: .08em; }
+.mixology-app :is(.mix-detail-value, .mix-guide-what, .mix-confirm-body, .mix-input, .mix-textarea, .mix-stack-name, .mix-conn-name, .mix-opening-option, .mix-comment-content, .mix-turn-failed):not([data-code="true"]) { font-size: var(--art-body); line-height: 1.75; }
+.mixology-app :is(.mix-form-label, .mix-form-note, .mix-struct-note, .mix-detail-label, .mix-guide-where, .mix-guide-level, .mix-guide-btn, .mix-bar-hint, .mix-histlimit, .mix-dock-chip, .mix-bgtune-row span, .mix-bgtune-reset, .mix-stack-when, .mix-conn-sub, .mix-cond-hint) { font-size: var(--art-small); }
+.mix-sheet-body .mix-empty { font-size: var(--art-small); color: var(--mix-dim); }
+.mix-conn-name { font-family: inherit; }
+.mix-input::placeholder, .mix-textarea::placeholder, .mix-game-input::placeholder { color: var(--mix-off); opacity: .85; }
+
+/* 質感：輸入框、提示框、按鈕都不鋪色塊，只留細邊，跟首頁的「調配」同一種語氣 */
+.mixology-app :is(.mix-input, .mix-textarea, .mix-guide, .mix-guide-btn, .mix-opening-option, .mix-histlimit, .mix-conn-row, .mix-craft-text, .mix-preview-panel, .mix-dock-chip, .mix-bgtune-reset, .mix-stack-row, .mix-struct-note code, .mix-detail-value[data-code="true"], .mix-filter-rule) {
+    border: 1px solid var(--mix-frame); background: color-mix(in srgb, var(--mix-violet) 2%, transparent); box-shadow: none;
+}
+/* 對局裡的只用單一類名：外觀材料的 CSS 才蓋得過去 */
+.mix-game-input { border: 1px solid var(--mix-frame); background: color-mix(in srgb, var(--mix-violet) 2%, transparent); line-height: 1.6; }
+.mix-send-btn { border: 1px solid color-mix(in srgb, var(--mix-violet) 34%, transparent); background: color-mix(in srgb, var(--mix-violet) 7%, transparent); color: var(--mix-text); }
+.mix-send-btn[disabled] { border-color: var(--mix-frame); background: transparent; color: var(--mix-off); opacity: 1; }
+.mix-input:focus, .mix-textarea:focus, .mix-game-input:focus { border-color: var(--mix-rule); }
+.mixology-app :is(.mix-brew-btn, .mix-confirm-btn, .mix-ghost-btn, .mix-pill-btn, .mix-craft-copy) {
+    border: 1px solid var(--mix-frame); background: transparent; box-shadow: none; color: var(--mix-dim); font-size: var(--art-body);
+}
+.mixology-app .mix-pill-btn { font-size: calc(13px * var(--app-text-scale, 1)); color: var(--mix-violet); }
+.mixology-app :is(.mix-brew-btn, .mix-confirm-btn[data-tone="primary"]) { border-color: color-mix(in srgb, var(--mix-violet) 34%, transparent); background: color-mix(in srgb, var(--mix-violet) 7%, transparent); color: var(--mix-text); }
+.mixology-app .mix-confirm-btn[data-tone="danger"] { border-color: color-mix(in srgb, var(--mix-danger) 42%, transparent); background: color-mix(in srgb, var(--mix-danger) 5%, transparent); color: var(--mix-danger); }
+.mixology-app .mix-brew-btn[disabled] { border-color: var(--mix-frame); background: transparent; color: var(--mix-off); opacity: 1; }
+.mixology-app :is(.mix-stack-glyph, .mix-avatar-fallback, .mix-cover-preview, .mix-slot-glyph, .mix-slot-plus, .mix-conn-icon, .mix-mat-row-glyph) { border: 1px solid var(--mix-frame); background: transparent; box-shadow: none; }
+.mix-avatar-fallback { font-family: var(--float-heading-light, inherit); }
+.mixology-app .mix-slot { border-color: var(--mix-frame); background: transparent; box-shadow: none; }
+.mix-slot-name { font-size: var(--art-body); }
+.mixology-app :is(b, strong) { font-weight: var(--float-weight, 400); }
+.mix-struct-note b { color: var(--mix-violet); }
+.mix-stack-when, .mix-cond-opt, .mix-cond-num, .mix-cond-val, .mix-cond-text, .mix-cond-sel { border: 1px solid var(--mix-frame); background: transparent; }
+.mix-cond-opt { border-color: transparent; }
+.mix-cond-opt[data-on="true"] { border-color: color-mix(in srgb, var(--mix-violet) 34%, transparent); background: transparent; }
+.mixology-app select.mix-input.mix-input, .mixology-app select.mix-cond-sel {
+    -webkit-appearance: none; appearance: none; padding-right: 28px; text-overflow: ellipsis;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%237b91ad' stroke-width='1.2' stroke-linecap='round'%3E%3Cpath d='m2 4 4 4 4-4'/%3E%3C/svg%3E") right 10px center no-repeat;
+}
+/* 滑桿：一條細線加小圓點 */
+.mixology-app :is(.mix-bgtune-row, .mix-histlimit) input[type="range"] {
+    -webkit-appearance: none; appearance: none; height: 44px; margin: 0; background: linear-gradient(var(--mix-rule), var(--mix-rule)) center / 100% 1px no-repeat;
+}
+.mixology-app :is(.mix-bgtune-row, .mix-histlimit) input[type="range"]::-webkit-slider-runnable-track { height: 44px; background: none; border: 0; }
+.mixology-app :is(.mix-bgtune-row, .mix-histlimit) input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 16px; height: 16px; margin-top: 14px; border: 1px solid var(--mix-rule); border-radius: 50%; background: var(--mix-panel); box-shadow: 0 1px 4px var(--mix-shadow);
+}
 /* 縮圖小，線條要深一點才看得出是哪種杯子 */
 .mix-thumb .mix-cup > img { filter: brightness(.84) contrast(1.15); }
+/* 深色本來就是深底，不必再墊 */
+:where([data-float-theme="dark"][data-float-dark="app"]) .mix-game:not([data-scene="night"]) :is(.mix-ticket-wrap, .mix-html-block, .mix-game-canvas, .mix-encore-inline, .mix-encore-turn) { padding: 0; border-radius: 0; background: none; }
+:where([data-float-theme="dark"][data-float-dark="app"]) :is(.mix-canvas-block:has(iframe), .mix-preview-dark, .mix-poster-flow, .mix-mat-card[data-flow="true"] .mix-mat-cover) { background: #12203a; }
