@@ -23,7 +23,6 @@ import { loadCharRoutine, describeRoutine, findLateChatAt, isChatHeated, REGULAR
 import { buildRelatedScheduleLines } from "./schedule-relations";
 import { CALENDAR_AGREED_LABEL, loadUserPlanContext, isUnagreedUserPlan, dropFalsePromises, USER_PLAN_NOTE, USER_PLAN_TAG } from "./schedule-user-plan";
 import { loadChatMessages, loadChatSessions } from "./chat-storage";
-import { getSystemTimeZone, normalizeTimeZone } from "./character-time";
 import { loadScheduleThreads, parseThreadLines, saveScheduleThreads } from "./schedule-threads";
 import { loadMemoryConfig } from "./memory-storage";
 import { retrieveCoreMemoriesForPrompt, retrieveMemoriesForPrompt } from "./memory-service";
@@ -642,7 +641,7 @@ async function generateScheduleDates(
         // 昨晚聊太晚：只告知事實，睡多久、要不要補眠由他依今天日程判斷
         const sess = loadChatSessions().find(s => !s.isGroup && s.contactId === ownerId);
         const now = new Date();
-        const tz = normalizeTimeZone(loadCharacters().find(c => c.id === ownerId)?.timeZone) || getSystemTimeZone();
+        const tz = scheduleTimeZoneOf(ownerId);
         const lateHistory = sess ? loadChatMessages(sess.id) : [];
         const late = sess ? findLateChatAt(routineObj, lateHistory, now, tz) : null;
         const lateHeated = late ? isChatHeated(lateHistory, late.getTime()) : false;

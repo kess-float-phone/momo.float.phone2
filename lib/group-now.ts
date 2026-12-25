@@ -69,6 +69,7 @@ export function describeMemberNow(member: GroupNowMember, now: Date, spokeAt?: n
         return `照作息在睡覺${until(state.endsAt)}；睡著的人通常不會出聲，被吵醒才可能冒一句`;
     }
     if (state.kind === "busy") return `正在忙（${state.label}${until(state.endsAt)}），只能抽空看手機`;
+    if (state.rest) return `休息中（${state.label}${until(state.endsAt)}）`;
     return "空閒";
 }
 
