@@ -168,7 +168,6 @@
   --xhs-wash: linear-gradient(150deg,
     color-mix(in srgb, var(--ui-sky) 11%, var(--c-page-body-bg)),
     color-mix(in srgb, var(--ui-iris) 9%, var(--c-page-body-bg)));
-  --xhs-heart: color-mix(in srgb, #ff2442 55%, var(--c-text-title));
   --xhs-muted: color-mix(in srgb, var(--c-icon) 75%, var(--c-panel));
   background: var(--xhs-wash);
   color: var(--c-text-title);
@@ -179,10 +178,7 @@
 }
 
 html:not([data-float-theme="dark"][data-float-dark]) .xhs-app {
-  --xhs-heart: color-mix(in srgb, #ff2442 67%, var(--c-text-title));
-  --xhs-wash: linear-gradient(155deg,
-    color-mix(in srgb, var(--c-icon-rose) 10%, var(--c-panel)),
-    var(--c-page-body-bg) 75%);
+  --xhs-wash: var(--c-page-body-bg);
 }
 
 .xhs-app::before {
@@ -383,7 +379,7 @@ html:not([data-float-theme="dark"][data-float-dark]) .xhs-app {
   width: 24px;
   height: 3px;
   border-radius: 999px;
-  background: #ff2442;
+  background: var(--xhs-tab-accent);
   transform: translateX(-50%);
 }
 
@@ -3144,12 +3140,26 @@ textarea.xhs-profile-edit-pill.xhs-profile-edit-bio {
   .xhs-app .cp-xhs-profile-edit { flex: 1; }
 }
 .xhs-app .cp-xhs-profile-stats { gap: clamp(10px, 4vw, 24px); font-variant-numeric: tabular-nums; }
-.xhs-app .cp-xhs-profile-cover {
-  background-image: radial-gradient(at 92% 10%, rgb(227 195 177 / 32%), transparent 52%),
-    linear-gradient(145deg, #594644, #332e2d);
+/* 上傳過封面時保留原本的深色遮罩與白字。 */
+.xhs-app .cp-xhs-profile-hero:not([data-custom-cover]),
+.xhs-app .cp-xhs-profile-hero:not([data-custom-cover]) .cp-xhs-profile-cover {
+  background: var(--c-page-body-bg);
 }
+.xhs-app .cp-xhs-profile-hero:not([data-custom-cover]) :is(
+  .cp-xhs-profile-meta h3,.cp-xhs-profile-bio p,.cp-xhs-profile-stats strong,.cp-xhs-profile-tools strong
+) { color: var(--c-text-title); }
+.xhs-app .cp-xhs-profile-hero:not([data-custom-cover]) :is(
+  .cp-xhs-profile-meta,.cp-xhs-profile-stats,.cp-xhs-profile-tools
+) span { color: var(--xhs-muted); }
+.xhs-app .cp-xhs-profile-hero:not([data-custom-cover]) :is(.cp-xhs-profile-edit,.cp-xhs-profile-settings) {
+  color: var(--c-text);
+  border-color: color-mix(in srgb, var(--c-text) 35%, transparent);
+  background: transparent;
+}
+.xhs-app .cp-xhs-profile-topbar.is-visible button,
+.xhs-app .cp-xhs-profile-topbar:has(+ .cp-xhs-profile-hero:not([data-custom-cover])) button { color: var(--c-text-title); }
 .xhs-app .cp-xhs-profile-topbar.is-visible {
-  background: #493c3a;
+  background: var(--c-header-bg);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
@@ -3162,7 +3172,7 @@ textarea.xhs-profile-edit-pill.xhs-profile-edit-bio {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   border-color: var(--ui-hairline);
 }
-.xhs-app .cp-xhs-profile-tabs button.is-active::after { background: var(--xhs-heart); }
+
 
 .xhs-app :is(.cp-xhs-appbar, .cp-xhs-home, .cp-xhs-profile, .cp-xhs-message-page, .xhs-modal-backdrop, .xhs-tabbar, .cp-xhs-note-detail-header, .cp-xhs-note-detail-card, .xhs-detail-comment-section) button:enabled:active {
   opacity: .72;
@@ -3195,7 +3205,8 @@ textarea.xhs-profile-edit-pill.xhs-profile-edit-bio {
   --ui-surface: var(--c-panel);
   --ui-hairline: rgb(78 57 47 / 12%);
   --xhs-muted: #776a65;
-  --xhs-heart: #cc574f;
+  --xhs-heart: #df7468;
+  --xhs-tab-accent: #ed8375;
   --xhs-wash: var(--c-page-body-bg);
   --ui-sky: var(--xhs-heart);
   --ui-iris: #b78e86;
@@ -3214,6 +3225,7 @@ textarea.xhs-profile-edit-pill.xhs-profile-edit-bio {
   --c-input: #493f3e;
   --ui-hairline: rgb(255 238 224 / 14%);
   --xhs-heart: #ef9388;
+  --xhs-tab-accent: #ef9388;
   color-scheme: dark;
 }
 .xhs-app::before { content: none; }
@@ -3237,7 +3249,7 @@ textarea.xhs-profile-edit-pill.xhs-profile-edit-bio {
 .xhs-app .cp-xhs-header-stack .cp-xhs-header-title.is-active { color: var(--c-text-title) !important; }
 .xhs-app .cp-xhs-header-stack .cp-xhs-header-title.is-active::after {
   content: ""; position: absolute; inset: auto 4px 2px; width: auto; height: 2px;
-  background: var(--xhs-heart); transform: none; border-radius: 4px;
+  background: var(--xhs-tab-accent); transform: none; border-radius: 4px;
 }
 .xhs-app .cp-xhs-waterfall-grid { gap: 9px; padding: 4px 10px 20px; }
 .xhs-app .cp-xhs-waterfall-column { gap: 14px; }
@@ -3324,4 +3336,5 @@ textarea.xhs-profile-edit-pill.xhs-profile-edit-bio {
 .xhs-app .xhs-settings-edit-participants button.is-selected > em { color: var(--xhs-heart); }
 .xhs-app .xhs-settings-edit-participants button.is-selected { box-shadow: 0 0 0 1px var(--xhs-heart); }
 .xhs-app :is(input,textarea) { caret-color: var(--xhs-heart); }
-.xhs-app .cp-xhs-action-btn.is-liked, .xhs-app .cp-xhs-profile-tabs button.is-active { color: var(--xhs-heart); }
+.xhs-app .cp-xhs-action-btn.is-liked { color: var(--xhs-heart); }
+.xhs-app .cp-xhs-profile-tabs button.is-active { color: var(--c-text-title); font-weight: 400; }

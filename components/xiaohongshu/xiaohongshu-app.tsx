@@ -3019,7 +3019,7 @@ export function XiaohongshuApp({ onClose, onNotice, visible = true, onIdle, onBu
                   </button>
                 </div>
               </div>
-              <div className="cp-xhs-profile-hero">
+              <div className="cp-xhs-profile-hero" data-custom-cover={profileCoverImage ? "" : undefined}>
                 <button
                   type="button"
                   className="cp-xhs-profile-cover"
