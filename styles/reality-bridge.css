@@ -3,6 +3,8 @@
   --rb-bg: #f9f9fb;
   --rb-card: #ffffff;
   --rb-ink: #17171c;
+  /* 壓在 --rb-ink 底上的字：跟卡片同色，深色主題 ink 變淺時字會變深 */
+  --rb-on-ink: var(--rb-card);
   --rb-sub: #8e8e98;
   --rb-line: #ebebf0;
   --rb-inset: #f0f0f4;
@@ -11,7 +13,10 @@
   --rb-acc-ink: #ffffff;
   --rb-acc-text: #5f3cc4;
   --rb-ok: #2fa46a;
-  --rb-warn: #e8a33d;
+  /* 當文字用：混入主文字色，淺底偏深、深底偏淺都看得清楚 */
+  --rb-warn: color-mix(in srgb, #e07b00 60%, var(--rb-ink));
+  /* 深色時卡片和視窗的邊：白色細邊，淺色疊在白卡上看不見 */
+  --rb-edge: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
   --rb-shadow: 0 2px 8px rgba(23, 23, 28, 0.04);
 
   /* dock 保留一層輕磨砂，其餘全部平面 */
@@ -120,7 +125,7 @@
   background: var(--rb-card);
   border-radius: 22px;
   padding: 17px 16px;
-  box-shadow: 0 20px 50px rgba(10, 13, 20, 0.22);
+  box-shadow: 0 20px 50px rgba(10, 13, 20, 0.22), var(--rb-edge);
 }
 .rb-modal-title { font-size: 15px; font-weight: 800; }
 /* ── 三點彈窗：液態玻璃 ── */
@@ -222,7 +227,7 @@
   border-radius: 22px;
   padding: 15px 16px;
   margin-bottom: 12px;
-  box-shadow: var(--rb-shadow);
+  box-shadow: var(--rb-shadow), var(--rb-edge);
   font-size: 13px;
   color: var(--rb-ink);
 }
@@ -245,7 +250,7 @@
   height: 28px;
   border-radius: 999px;
   border: none;
-  background: var(--rb-line);
+  background: color-mix(in srgb, var(--rb-ink) 34%, transparent);
   transition: background 0.25s;
   flex: 0 0 auto;
   cursor: pointer;
@@ -259,7 +264,7 @@
   height: 22px;
   border-radius: 50%;
   background: #fff;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25), 0 0 0 1px color-mix(in srgb, var(--rb-ink) 30%, transparent);
   transition: left 0.25s;
 }
 /* 開關外觀不變，點按範圍往外擴到 44px 高 */
@@ -314,7 +319,7 @@
   background: var(--rb-card);
   color: var(--rb-ink);
   font-weight: 600;
-  box-shadow: 0 1px 2px rgba(23, 23, 28, 0.03);
+  box-shadow: 0 1px 2px rgba(23, 23, 28, 0.03), var(--rb-edge);
 }
 .rb-sect > b, .rb-sect > span:first-child { font-size: 14px; font-weight: 800; color: var(--rb-ink); }
 .rb-link {
@@ -375,7 +380,7 @@
   font-weight: 700;
   /* 參考圖語言：主按鈕 = 黑色膠囊，紫色只做點綴 */
   background: var(--rb-ink);
-  color: #ffffff;
+  color: var(--rb-on-ink);
   cursor: pointer;
   /* 鬆手時用回彈曲線彈回，按下時瞬時收縮 */
   transition: transform 0.38s cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -441,7 +446,7 @@
   cursor: pointer;
   font-variant-numeric: tabular-nums;
 }
-.rb-freq button.sel { background: var(--rb-ink); color: #ffffff; font-weight: 800; }
+.rb-freq button.sel { background: var(--rb-ink); color: var(--rb-on-ink); font-weight: 800; }
 
 /* ── 首頁 · 狀態磁貼 ── */
 .rb-tiles { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
@@ -449,7 +454,7 @@
   background: var(--rb-card);
   border-radius: 18px;
   padding: 12px 11px 11px;
-  box-shadow: var(--rb-shadow);
+  box-shadow: var(--rb-shadow), var(--rb-edge);
 }
 .rb-tile i { font-style: normal; font-size: 10.5px; color: var(--rb-sub); display: block; }
 .rb-tile b { display: block; font-size: 15px; font-weight: 800; margin-top: 6px; font-variant-numeric: tabular-nums; }
@@ -479,7 +484,7 @@
   border-radius: 50%;
   border: none;
   background: var(--rb-ink);
-  color: #ffffff;
+  color: var(--rb-on-ink);
   font-size: 22px;
   font-weight: 700;
   line-height: 1;
@@ -501,7 +506,7 @@
   background: var(--rb-card);
   border-radius: 22px;
   padding: 13px;
-  box-shadow: var(--rb-shadow);
+  box-shadow: var(--rb-shadow), var(--rb-edge);
   display: flex;
   flex-direction: column;
   gap: 7px;
@@ -629,7 +634,7 @@
   background: var(--rb-card);
   color: var(--rb-ink);
   font-weight: 800;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1), var(--rb-edge);
 }
 .rb-check {
   flex-direction: row !important;
@@ -960,8 +965,8 @@
   justify-content: center;
   transition: background 0.2s, color 0.2s, transform 0.2s;
 }
-.rb-wiz-dot.cur { background: var(--rb-ink); color: #ffffff; transform: scale(1.15); }
-.rb-wiz-dot.done { background: var(--rb-ink); color: #ffffff; opacity: 0.8; }
+.rb-wiz-dot.cur { background: var(--rb-ink); color: var(--rb-on-ink); transform: scale(1.15); }
+.rb-wiz-dot.done { background: var(--rb-ink); color: var(--rb-on-ink); opacity: 0.8; }
 .rb-wiz-dot:disabled { cursor: default; opacity: 0.55; }
 .rb-wiz-line {
   flex: 1;
@@ -1045,7 +1050,7 @@
   transition: background 0.2s, color 0.2s, transform 0.18s ease;
 }
 .rb-signal-chip:active { transform: scale(0.95); }
-.rb-signal-chip.sel { background: var(--rb-ink); color: #ffffff; }
+.rb-signal-chip.sel { background: var(--rb-ink); color: var(--rb-on-ink); }
 .rb-wiz-summary {
   background: var(--rb-inset);
   border-radius: 16px;
@@ -1083,7 +1088,7 @@
   border-radius: 50%;
   border: none;
   background: var(--rb-ink);
-  color: #ffffff;
+  color: var(--rb-on-ink);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1098,14 +1103,15 @@
   .rb-wiz-page { animation: none; }
 }
 
-/* ── 快捷動作 · 引數清單（單行：名/型別/說明/刪） ── */
+/* ── 快捷動作 · 引數清單（名/型別/刪一行，說明另起一行才放得下字） ── */
 .rb-param-row {
   display: grid;
-  grid-template-columns: 88px 66px 1fr 26px;
-  gap: 5px;
+  grid-template-columns: minmax(0, 1fr) 92px 26px;
+  gap: 6px;
   align-items: center;
 }
-.rb-param-row + .rb-param-row { margin-top: 7px; }
+.rb-param-row + .rb-param-row { margin-top: 12px; }
+.rb-param-row .rb-param-desc { grid-column: 1 / -1; grid-row: 2; }
 .rb-param-remove {
   width: 24px;
   height: 24px;

@@ -240,8 +240,8 @@ export function ViewportLogViewer({ onClose }: { onClose: () => void }) {
   const [entries] = useState(() => [...loadViewportLog()].reverse());
   const [expanded, setExpanded] = useState<number | null>(null);
   return (
-    <div className="viewport-log-overlay" role="dialog" aria-label="畫面量測紀錄" style={{ position: "fixed", inset: 0, zIndex: 99998, display: "flex", alignItems: "center", justifyContent: "center", padding: 12, background: "color-mix(in srgb, var(--c-text-title, #000) 45%, transparent)" }}>
-      <div className="viewport-log-panel" style={{ width: "min(420px, 100%)", maxHeight: "80vh", overflowY: "auto", padding: "12px 14px", borderRadius: 12, background: "var(--c-card, Canvas)", color: "var(--c-text, CanvasText)", border: "1px solid var(--c-card-border, GrayText)", font: "12px/1.55 ui-monospace, Menlo, monospace", wordBreak: "break-all" }}>
+    <div className="viewport-log-overlay" role="dialog" aria-label="畫面量測紀錄" style={{ position: "fixed", inset: 0, zIndex: 99998, display: "flex", alignItems: "center", justifyContent: "center", padding: 12, background: "var(--c-overlay, rgba(0,0,0,0.45))" }}>
+      <div className="viewport-log-panel" style={{ width: "min(420px, 100%)", maxHeight: "80vh", overflowY: "auto", padding: "12px 14px", borderRadius: 12, background: "var(--c-panel, Canvas)", color: "var(--c-text, CanvasText)", border: "1px solid var(--c-card-border, GrayText)", font: "12px/1.55 var(--app-font-family, system-ui)", wordBreak: "break-all" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
           <span style={{ fontWeight: 700 }}>畫面量測紀錄（最近 {entries.length} 筆）</span>
           <button type="button" className="ui-btn ui-btn-ghost" onClick={onClose}>關閉</button>
@@ -251,7 +251,7 @@ export function ViewportLogViewer({ onClose }: { onClose: () => void }) {
           <div key={`${entry.t}-${index}`} style={{ padding: "6px 0", borderTop: index ? "1px solid color-mix(in srgb, var(--c-card-border, GrayText) 40%, transparent)" : "none" }}>
             <button type="button" onClick={() => setExpanded(expanded === index ? null : index)} style={{ all: "unset", cursor: "pointer", display: "block", width: "100%" }}>
               <span>{new Date(entry.t).toLocaleString("zh-TW", { hour12: false })}　{entry.reason}</span>
-              <span style={{ display: "block", color: entry.anomaly ? "var(--c-warning, CanvasText)" : "var(--c-icon, GrayText)" }}>{entry.anomaly || "正常"}</span>
+              <span style={{ display: "block", color: entry.anomaly ? "color-mix(in srgb, var(--c-warning, CanvasText) 50%, var(--c-text-title, CanvasText))" : "var(--c-icon, GrayText)" }}>{entry.anomaly || "正常"}</span>
             </button>
             {expanded === index && entry.rows.map(([label, value]) => (
               <div key={label} style={{ display: "flex", gap: 8 }}>

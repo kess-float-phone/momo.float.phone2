@@ -287,7 +287,7 @@
 }
 
 .mix-chip[data-two-line="true"][data-active="true"] small {
-    color: rgba(141, 123, 245, 0.75);
+    color: var(--mix-dim);
 }
 
 /* 頭部重新整理圖示：拉取中旋轉 */
@@ -426,7 +426,7 @@
     justify-content: center;
     border-radius: 50%;
     background: rgba(141, 123, 245, 0.25);
-    color: var(--mix-violet);
+    color: var(--mix-text);
     font-weight: 700;
 }
 
@@ -485,7 +485,7 @@
     border: none;
     border-radius: 50%;
     background: var(--mix-violet);
-    color: #fff;
+    color: var(--mix-bg);
     cursor: pointer;
     box-shadow: 0 6px 20px rgba(141, 123, 245, 0.45), 0 2px 6px rgba(0, 0, 0, 0.35);
     transition: transform 0.15s;
@@ -1056,6 +1056,16 @@
     min-width: 0;
     font-size: 14px;
     font-weight: 700;
+}
+
+/* 按鈕多的（材料詳情）：標題自己一行，按鈕排下一行 */
+.mix-sheet-head:has(> .mix-icon-btn:nth-child(4)) {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+
+.mix-sheet-head:has(> .mix-icon-btn:nth-child(4)) > .mix-sheet-title {
+    flex: 1 0 100%;
 }
 
 .mix-sheet-body {

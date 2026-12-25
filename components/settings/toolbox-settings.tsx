@@ -738,10 +738,10 @@ export function ToolboxSettings() {
                     <MoreHorizontal size={20} />
                 </button>
                 {toolsMenuOpen && (
-                    <div className="absolute right-0 top-[calc(100%+6px)] z-50 w-[132px] rounded-[14px] border border-black/10 bg-white p-1 shadow-xl">
+                    <div className="absolute right-0 top-[calc(100%+6px)] z-50 w-[132px] rounded-[14px] border border-[color-mix(in_srgb,var(--c-text-title)_14%,transparent)] bg-[var(--c-panel)] p-1 shadow-xl">
                         <button
                             type="button"
-                            className="flex w-full items-center gap-2 rounded-[10px] px-3 py-2 text-left text-xs font-semibold text-gray-800 hover:bg-gray-100"
+                            className="flex w-full items-center gap-2 rounded-[10px] px-3 py-2 text-left text-xs font-semibold text-[var(--c-text-title)] hover:bg-[var(--c-input)]"
                             onClick={() => {
                                 setToolsMenuOpen(false);
                                 importFileRef.current?.click();
@@ -752,7 +752,7 @@ export function ToolboxSettings() {
                         </button>
                         <button
                             type="button"
-                            className="flex w-full items-center gap-2 rounded-[10px] px-3 py-2 text-left text-xs font-semibold text-gray-800 hover:bg-gray-100"
+                            className="flex w-full items-center gap-2 rounded-[10px] px-3 py-2 text-left text-xs font-semibold text-[var(--c-text-title)] hover:bg-[var(--c-input)]"
                             onClick={() => {
                                 setToolsMenuOpen(false);
                                 openExportDialog();
