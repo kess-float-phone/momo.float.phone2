@@ -2,11 +2,15 @@
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
-import { Eraser, ImagePlus, Loader2, Trash2, User, Mountain, AlertCircle } from "lucide-react";
+import { Check, Eraser, ImagePlus, Loader2, Trash2, User, Mountain, AlertCircle } from "lucide-react";
 import { loadCharacters } from "@/lib/character-storage";
 import {
   loadVnScenes,
   addVnScene,
+  addBuiltinVnScene,
+  renameVnScene,
+  checkVnSceneName,
+  findAddedBuiltinScene,
   deleteVnScene,
   loadVnSprites,
   addVnSprite,
@@ -17,6 +21,7 @@ import {
   type VnSpriteAsset,
   type VnAssetLayout,
 } from "@/lib/vn-asset-storage";
+import { VN_BUILTIN_SCENES, getVnBuiltinScene, getVnBuiltinUrl, isBuiltinAssetId } from "@/lib/vn-builtin-scenes";
 import { getThemeAssetDataUrl, saveThemeAssetFromBlob } from "@/lib/theme-storage";
 import { removeConnectedEdgeBackgroundFromDataUrl } from "@/lib/image-background-removal";
 import { ConfirmDialog } from "@/components/ui/modal";
@@ -34,6 +39,9 @@ export function VnAssetPage({ onNotice }: VnAssetPageProps) {
   const [thumbs, setThumbs] = useState<Record<string, string>>({});
   const [selectedCharId, setSelectedCharId] = useState<string>("");
   const [pendingFile, setPendingFile] = useState<File | null>(null);
+  /** 要取名的內建場景（預設名稱撞到別的場景時才會問） */
+  const [pendingBuiltin, setPendingBuiltin] = useState<string | null>(null);
+  const [renamingScene, setRenamingScene] = useState<VnSceneAsset | null>(null);
   const [pendingName, setPendingName] = useState("");
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [editingLayoutAsset, setEditingLayoutAsset] = useState<{ id: string; type: "scene" | "sprite"; name: string; layout: VnAssetLayout } | null>(null);
@@ -42,6 +50,7 @@ export function VnAssetPage({ onNotice }: VnAssetPageProps) {
   const [removingBackgroundAssetId, setRemovingBackgroundAssetId] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const nameInputRef = useRef<HTMLInputElement>(null);
+  const builtinRef = useRef<HTMLDivElement>(null);
 
   const characters = loadCharacters();
 
@@ -56,7 +65,7 @@ export function VnAssetPage({ onNotice }: VnAssetPageProps) {
   // Load thumbnails for visible assets
   useEffect(() => {
     const items = tab === "scenes" ? scenes : sprites;
-    const missing = items.filter((i) => !thumbs[i.assetId]).map((i) => i.assetId);
+    const missing = items.filter((i) => !isBuiltinAssetId(i.assetId) && !thumbs[i.assetId]).map((i) => i.assetId);
     if (missing.length === 0) return;
     let cancelled = false;
     (async () => {
@@ -66,7 +75,7 @@ export function VnAssetPage({ onNotice }: VnAssetPageProps) {
         const url = await getThemeAssetDataUrl(id);
         if (url) newThumbs[id] = url;
       }
-      if (!cancelled) setThumbs((prev) => ({ ...prev, ...newThumbs }));
+      if (!cancelled && Object.keys(newThumbs).length > 0) setThumbs((prev) => ({ ...prev, ...newThumbs }));
     })();
     return () => { cancelled = true; };
   }, [tab, scenes, sprites, thumbs]);
@@ -88,10 +97,37 @@ export function VnAssetPage({ onNotice }: VnAssetPageProps) {
   }, [tab, selectedCharId, onNotice]);
 
   // Step 2: confirm name → save
+  const isNaming = Boolean(pendingFile || pendingBuiltin || renamingScene);
+  const nameUse = isNaming && tab === "scenes" && pendingName.trim()
+    ? checkVnSceneName(renamingScene ? renamingScene.characterId : selectedCharId, pendingName.trim(), renamingScene?.id)
+    : null;
+
+  const handleCancelAdd = useCallback(() => {
+    setPendingFile(null);
+    setPendingBuiltin(null);
+    setRenamingScene(null);
+    setPendingName("");
+  }, []);
+
   const handleConfirmAdd = useCallback(async () => {
-    if (!pendingFile || !pendingName.trim()) return;
     const name = pendingName.trim();
+    if (!name || nameUse === "taken") return;
     const charId = selectedCharId;
+    if (renamingScene) {
+      if (!renameVnScene(renamingScene.id, name)) return;
+      onNotice?.(`已改名為「${name}」`);
+      handleCancelAdd();
+      reload();
+      return;
+    }
+    if (pendingBuiltin) {
+      if (!addBuiltinVnScene(charId, pendingBuiltin, name)) return;
+      onNotice?.(`已新增場景「${name}」${charId ? "" : "（所有角色）"}`);
+      handleCancelAdd();
+      reload();
+      return;
+    }
+    if (!pendingFile) return;
     if (tab === "scenes") {
       await addVnScene(charId, name, pendingFile);
       onNotice?.(`已新增場景「${name}」${charId ? "" : "（所有角色）"}`);
@@ -100,15 +136,29 @@ export function VnAssetPage({ onNotice }: VnAssetPageProps) {
       await addVnSprite(charId, name, pendingFile);
       onNotice?.(`已新增立繪「${name}」`);
     }
-    setPendingFile(null);
-    setPendingName("");
+    handleCancelAdd();
     reload();
-  }, [pendingFile, pendingName, selectedCharId, tab, reload, onNotice]);
+  }, [pendingFile, pendingBuiltin, renamingScene, pendingName, nameUse, selectedCharId, tab, reload, onNotice, handleCancelAdd]);
 
-  const handleCancelAdd = useCallback(() => {
-    setPendingFile(null);
-    setPendingName("");
-  }, []);
+  const handleTapBuiltin = (assetId: string, name: string) => {
+    const added = findAddedBuiltinScene(loadVnScenes(), assetId, selectedCharId);
+    if (added) {
+      const owner = added.characterId === selectedCharId ? ""
+        : added.characterId === "" ? "（所有角色）"
+        : `（${characters.find((c) => c.id === added.characterId)?.name ?? "其他角色"}）`;
+      onNotice?.(`「${added.name}」已經加過了${owner}`);
+      return;
+    }
+    if (checkVnSceneName(selectedCharId, name)) {
+      setPendingBuiltin(assetId);
+      setPendingName(name);
+      setTimeout(() => nameInputRef.current?.focus(), 100);
+      return;
+    }
+    if (!addBuiltinVnScene(selectedCharId, assetId)) return;
+    onNotice?.(`已新增場景「${name}」${selectedCharId ? "" : "（所有角色）"}`);
+    reload();
+  };
 
   // Delete
   const handleDeleteScene = useCallback(async (id: string) => {
@@ -162,6 +212,9 @@ export function VnAssetPage({ onNotice }: VnAssetPageProps) {
     "--vna-viewport-aspect-ratio": vnViewportAspectRatio,
   } as CSSProperties;
   const portalTarget = typeof document !== "undefined" ? phoneScreen ?? document.body : null;
+
+  const thumbUrl = (assetId: string) => getVnBuiltinScene(assetId)?.thumb ?? thumbs[assetId];
+  const deletingBuiltin = tab === "scenes" && isBuiltinAssetId(scenes.find((s) => s.id === confirmDeleteId)?.assetId ?? "");
 
   return (
     <div className="vna-page">
@@ -339,6 +392,67 @@ export function VnAssetPage({ onNotice }: VnAssetPageProps) {
           color: #6b7280;
           font-size: calc(9.9px*var(--app-text-scale,1));
           font-weight: 800;
+        }
+
+        /* ── 內建場景 ── */
+        .vna-heading-side {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          flex-shrink: 0;
+        }
+        .vna-jump {
+          min-height: 44px;
+          margin: -10px 0;
+          padding: 0 4px;
+          border: none;
+          background: none;
+          color: var(--c-text-title);
+          font-size: calc(11px*var(--app-text-scale,1));
+          font-weight: 600;
+          font-family: inherit;
+          cursor: pointer;
+        }
+        .vna-builtin {
+          display: flex;
+          flex-direction: column;
+          gap: 14px;
+          margin-top: 6px;
+          padding-top: 18px;
+          border-top: 1px solid var(--ui-hairline);
+          scroll-margin-top: 8px;
+        }
+        .vna-builtin-grid {
+          display: grid;
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 10px;
+        }
+        .vna-builtin .vna-card {
+          padding: 0;
+          border-radius: 14px;
+          font-family: inherit;
+        }
+        .vna-builtin .vna-card-info {
+          padding: 24px 8px 8px;
+        }
+        .vna-builtin .vna-card-name {
+          white-space: normal;
+          text-align: left;
+          line-height: 1.3;
+        }
+        .vna-added {
+          position: absolute;
+          top: 6px;
+          right: 6px;
+          display: inline-flex;
+          align-items: center;
+          gap: 3px;
+          padding: 3px 7px 3px 5px;
+          border-radius: 999px;
+          background: rgba(255,255,255,0.92);
+          color: #1f2937;
+          font-size: calc(10px*var(--app-text-scale,1));
+          font-weight: 600;
         }
 
         /* ── Asset grid ── */
@@ -682,7 +796,12 @@ export function VnAssetPage({ onNotice }: VnAssetPageProps) {
                 {tab === "scenes" ? "Visual novel backgrounds" : "Character sprite library"}
               </span>
             </div>
-            <span className="vna-count">{visibleCount}</span>
+            <span className="vna-heading-side">
+              {tab === "scenes" && filteredScenes.length > 0 && (
+                <button type="button" className="vna-jump" onClick={() => builtinRef.current?.scrollIntoView({ block: "start" })}>內建場景</button>
+              )}
+              <span className="vna-count">{visibleCount}</span>
+            </span>
           </div>
 
           {/* ── Content ── */}
@@ -702,8 +821,8 @@ export function VnAssetPage({ onNotice }: VnAssetPageProps) {
                     style={{ aspectRatio: vnViewportAspectRatio }}
                     onClick={() => setEditingLayoutAsset({ id: s.id, type: "scene", name: s.name, layout: s.layout ?? {} })}
                   >
-                    {thumbs[s.assetId] ? (
-                      <img className="vna-card-img" src={thumbs[s.assetId]} alt={s.name} />
+                    {thumbUrl(s.assetId) ? (
+                      <img className="vna-card-img" src={thumbUrl(s.assetId)} alt={s.name} />
                     ) : (
                       <div className="vna-card-placeholder"><Mountain size={24} /></div>
                     )}
@@ -717,6 +836,34 @@ export function VnAssetPage({ onNotice }: VnAssetPageProps) {
                 ))}
               </div>
             )
+          )}
+
+          {tab === "scenes" && (
+            <div className="vna-builtin" ref={builtinRef}>
+              <div className="vna-assets-heading">
+                <h3 className="vna-assets-title">內建場景</h3>
+                <span className="vna-count">{VN_BUILTIN_SCENES.length}</span>
+              </div>
+              <div className="vna-builtin-grid">
+                {VN_BUILTIN_SCENES.map((b) => {
+                  const added = Boolean(findAddedBuiltinScene(scenes, b.assetId, selectedCharId));
+                  return (
+                    <button
+                      key={b.assetId}
+                      type="button"
+                      className="vna-card"
+                      style={{ aspectRatio: vnViewportAspectRatio }}
+                      aria-label={added ? `${b.name}，已加入` : `加入${b.name}`}
+                      onClick={() => handleTapBuiltin(b.assetId, b.name)}
+                    >
+                      <img className="vna-card-img" src={b.thumb} alt="" loading="lazy" decoding="async" />
+                      {added && <span className="vna-added"><Check size={11} strokeWidth={2} />已加入</span>}
+                      <span className="vna-card-info"><span className="vna-card-name">{b.name}</span></span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
           )}
 
           {tab === "sprites" && (
@@ -773,11 +920,11 @@ export function VnAssetPage({ onNotice }: VnAssetPageProps) {
       {/* ── Delete Confirm ── */}
       {confirmDeleteId && (
         <ConfirmDialog
-          title="確認刪除？"
-          message="刪除後無法恢復。是否繼續？"
+          title={deletingBuiltin ? "移除這個場景？" : "確認刪除？"}
+          message={deletingBuiltin ? "之後可以從內建場景再加回來。" : "刪除後無法恢復。是否繼續？"}
           icon={AlertCircle}
           variant="danger"
-          confirmLabel="確認刪除"
+          confirmLabel={deletingBuiltin ? "移除" : "確認刪除"}
           cancelLabel="取消"
           onConfirm={() => {
             if (tab === "scenes") handleDeleteScene(confirmDeleteId);
@@ -789,14 +936,16 @@ export function VnAssetPage({ onNotice }: VnAssetPageProps) {
       )}
 
       {/* ── Naming Dialog ── */}
-      {pendingFile && portalTarget && createPortal(
+      {isNaming && portalTarget && createPortal(
         <div className="vna-naming-overlay" onClick={handleCancelAdd}>
           <div className="vna-naming-dialog" onClick={(e) => e.stopPropagation()}>
             <div className="vna-naming-title">
-              {tab === "scenes" ? "命名場景" : "命名立繪"}
+              {renamingScene ? "場景改名" : tab === "scenes" ? "命名場景" : "命名立繪"}
             </div>
-            <div className="vna-naming-hint">
-              {tab === "scenes"
+            <div className="vna-naming-hint" role={nameUse ? "alert" : undefined}>
+              {nameUse === "taken" ? "已經有同名的場景"
+                : nameUse === "alias" ? `舊章節的「${pendingName.trim()}」會改用這張`
+                : tab === "scenes"
                 ? "AI 會通過這個名稱在創作中引用該場景"
                 : "AI 會通過這個名稱在創作中引用該立繪"}
             </div>
@@ -815,7 +964,7 @@ export function VnAssetPage({ onNotice }: VnAssetPageProps) {
                 className="vna-naming-btn"
                 data-primary="true"
                 onClick={handleConfirmAdd}
-                disabled={!pendingName.trim()}
+                disabled={!pendingName.trim() || nameUse === "taken"}
               >
                 確認
               </button>
@@ -830,7 +979,9 @@ export function VnAssetPage({ onNotice }: VnAssetPageProps) {
         const la = editingLayoutAsset;
         const items = la.type === "scene" ? scenes : sprites;
         const assetId = items.find((i) => i.id === la.id)?.assetId ?? "";
-        const imgUrl = assetId ? thumbs[assetId] : undefined;
+        const imgUrl = assetId ? getVnBuiltinUrl(assetId) ?? thumbs[assetId] : undefined;
+        // 內建場景的大圖還在下載時先墊縮圖
+        const builtinThumb = getVnBuiltinScene(assetId)?.thumb;
         const scale = la.layout.scale ?? 100;
         const x = la.layout.x ?? 50;
         const y = la.layout.y ?? (la.type === "sprite" ? 100 : 50);
@@ -882,7 +1033,7 @@ export function VnAssetPage({ onNotice }: VnAssetPageProps) {
                     <div style={{
                       position: "absolute",
                       inset: 0,
-                      backgroundImage: `url(${imgUrl})`,
+                      backgroundImage: builtinThumb ? `url(${imgUrl}), url(${builtinThumb})` : `url(${imgUrl})`,
                       backgroundSize: "cover",
                       backgroundPosition: "center center",
                       transform: `translate(${x - 50}%, ${y - 50}%) scale(${scale / 100})`,
@@ -919,6 +1070,15 @@ export function VnAssetPage({ onNotice }: VnAssetPageProps) {
               </div>
               <div className="modal-footer">
                 <button className="ui-btn ui-btn-ghost" onClick={() => setConfirmLayout("reset")}>重置</button>
+                {!isSprite && (
+                  <button className="ui-btn ui-btn-ghost" onClick={() => {
+                    const scene = scenes.find((s) => s.id === la.id);
+                    if (!scene) return;
+                    setRenamingScene(scene);
+                    setPendingName(scene.name);
+                    setTimeout(() => nameInputRef.current?.focus(), 100);
+                  }}>改名</button>
+                )}
                 <button className="ui-btn ui-btn-primary" onClick={() => { setEditingLayoutAsset(null); reload(); }}>完成</button>
               </div>
             </div>

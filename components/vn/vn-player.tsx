@@ -28,7 +28,8 @@ import {
 import type { VnFrameAudio, VnMessage } from "@/lib/vn-types";
 import { generateVnCompletion } from "@/lib/vn-engine";
 import { parseVnResponse, packageUserInput, packageMultiActions } from "@/lib/vn-parser";
-import { resolveVnAssetMap, loadVnScenes, getVnSceneLayout, getVnSpriteLayout } from "@/lib/vn-asset-storage";
+import { resolveVnAssetMap, loadVnScenes, findVnScene, getVnSceneLayout, getVnSpriteLayout } from "@/lib/vn-asset-storage";
+import { isVnBuiltinUrl } from "@/lib/vn-builtin-scenes";
 import { resolveUserIdentity } from "@/lib/settings-storage";
 import type { VnFrame, VnOptions, VnBeat } from "@/lib/vn-types";
 import { splitBilingualText } from "@/lib/bilingual-text";
@@ -153,7 +154,6 @@ export function VnPlayer({ characterId, chapterIndex, onClose, onChapterEnd, vnT
   const characterName = useMemo(() => loadCharacters().find((c) => c.id === characterId)?.name || "角色", [characterId]);
   const userName = useMemo(() => resolveUserIdentity(characterId, "vn")?.name ?? "我", [characterId]);
   const availableScenes = useMemo(() => loadVnScenes(characterId), [characterId]);
-  const sceneAssetNames = useMemo(() => new Set(availableScenes.map((scene) => scene.name)), [availableScenes]);
   const getTypingSourceText = useCallback((nextFrame: VnFrame | null | undefined) => {
     if (!nextFrame?.speaker || !bilingualTranslationEnabled) return nextFrame?.text || "";
     return splitBilingualText(nextFrame.text)?.original || nextFrame.text;
@@ -484,8 +484,12 @@ export function VnPlayer({ characterId, chapterIndex, onClose, onChapterEnd, vnT
   ]);
 
   // Preload images when assetMap updates, then reveal scenes only after decode.
+  // 內建場景的大圖要下載，只載這一章用到的和現在切到的。
   useEffect(() => {
-    for (const url of Object.values(assetMap)) {
+    const usedScenes = new Set(allFrames.map((f) => f.bg));
+    usedScenes.add(currentScene);
+    for (const [name, url] of Object.entries(assetMap)) {
+      if (isVnBuiltinUrl(url) && !usedScenes.has(name)) continue;
       if (!url || assetLoadStatus[url] || imageLoadingRef.current.has(url)) continue;
       imageLoadingRef.current.add(url);
       const img = new Image();
@@ -504,11 +508,11 @@ export function VnPlayer({ characterId, chapterIndex, onClose, onChapterEnd, vnT
       img.onerror = () => mark("failed");
       img.src = url;
     }
-  }, [assetMap, assetLoadStatus]);
+  }, [assetMap, assetLoadStatus, allFrames, currentScene]);
 
   const currentSceneUrl = currentScene ? assetMap[currentScene] : "";
   const currentSceneAssetStatus = currentSceneUrl ? assetLoadStatus[currentSceneUrl] : undefined;
-  const currentSceneHasUploadedAsset = currentScene ? sceneAssetNames.has(currentScene) : false;
+  const currentSceneHasUploadedAsset = currentScene ? Boolean(findVnScene(availableScenes, currentScene)) : false;
 
   useEffect(() => {
     if (!currentScene) {
@@ -921,7 +925,7 @@ export function VnPlayer({ characterId, chapterIndex, onClose, onChapterEnd, vnT
       <div className="motion-curtain" data-way="sides" aria-hidden="true" />
       {/* ── Scene Background ── */}
       {(() => {
-        const sl = renderedScene ? getVnSceneLayout(renderedScene) : {};
+        const sl = renderedScene ? getVnSceneLayout(renderedScene, characterId) : {};
         const stx = (sl.x ?? 50) - 50;
         const sty = (sl.y ?? 50) - 50;
         const ssc = (sl.scale ?? 100) / 100;
@@ -1244,13 +1248,13 @@ export function VnPlayer({ characterId, chapterIndex, onClose, onChapterEnd, vnT
             </button>
             <div className="vn-scene-picker-title">切換場景</div>
             {availableScenes.length === 0 ? (
-              <div className="vn-scene-picker-empty">暫無場景，請在資源庫中上傳</div>
+              <div className="vn-scene-picker-empty">暫無場景，請在資源庫中新增</div>
             ) : (
               availableScenes.map((scene) => (
                 <button
                   key={scene.id}
                   className="vn-scene-picker-item"
-                  data-active={currentScene === scene.name ? "true" : undefined}
+                  data-active={findVnScene(availableScenes, currentScene)?.id === scene.id ? "true" : undefined}
                   onClick={() => handleSceneSwitch(scene.name)}
                 >
                   <div className="vn-scene-picker-dot" />
