@@ -22,9 +22,9 @@ interface MiniAppWindowProps {
 
 export default function MiniAppWindow({
     children, onClose, onExpand, title,
-    defaultWidth = 200,
+    defaultWidth = 312,
     defaultHeight = 360,
-    minWidth = 140,
+    minWidth = 264,
     minHeight = 160,
     visible = true,
 }: MiniAppWindowProps) {

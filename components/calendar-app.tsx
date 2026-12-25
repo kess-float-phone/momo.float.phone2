@@ -646,6 +646,7 @@ export function PhoneCalendarApp({
             onOpenCycleSettings={selectedOwner?.ownerType === "user" ? openMenstrualSettings : null}
             onBack={() => setView("month")}
             onSelectedChange={setSelectedDate}
+            onAdd={openNewDraft}
             onEditItem={openEditItem}
             isPromise={isPromise}
           />

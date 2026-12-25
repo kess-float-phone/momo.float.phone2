@@ -12,7 +12,7 @@
     radial-gradient(ellipse at 14% 20%, color-mix(in srgb, var(--c-icon-teal) 21%, transparent), transparent 70%),
     linear-gradient(155deg, var(--c-adv-bg), color-mix(in srgb, var(--c-adv-bg) 89%, var(--ui-iris)));
 }
-html[data-float-dark] .adv-lobby {
+html[data-float-dark]:where([data-float-theme="dark"]) .adv-lobby {
   --c-adv-accent: color-mix(in srgb, var(--c-icon-teal) 52%, var(--c-text-title));
 }
 .adv-lobby :is(button, input, textarea):focus-visible { outline: 2px solid var(--c-adv-accent) !important; outline-offset: -2px; }

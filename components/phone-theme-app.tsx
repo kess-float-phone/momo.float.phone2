@@ -449,7 +449,7 @@ export function PhoneThemeApp({
             </button>
             {/* Section 1: 外觀定製 — 2x2 card grid */}
             <div>
-              <h3 className="appearance-menu-section-title">Appearance</h3>
+              <h3 className="appearance-menu-section-title">外觀</h3>
               <div className="card-grid mt-2.5">
                 {MENU_ITEMS.filter(item => ["palette", "wallpaper", "icons", "widgets"].includes(item.section)).map((item) => (
                   <button
@@ -477,7 +477,7 @@ export function PhoneThemeApp({
 
             {/* Section 2: 系統設定 — Glass list group (has toggle) */}
             <div>
-              <h3 className="appearance-menu-section-title">System Settings</h3>
+              <h3 className="appearance-menu-section-title">系統設定</h3>
               <div className="menu-group mt-2.5">
                 {/* 狀態列開關 + 位置調節 */}
                 {(() => {
@@ -535,7 +535,7 @@ export function PhoneThemeApp({
               const presetItem = MENU_ITEMS.find(i => i.section === "presets")!;
               return (
                 <div>
-                  <h3 className="appearance-menu-section-title">Theme Presets</h3>
+                  <h3 className="appearance-menu-section-title">主題預設</h3>
                   <button
                     className="app-card card-featured mt-2.5"
                     type="button"
@@ -559,7 +559,7 @@ export function PhoneThemeApp({
               const cssItem = MENU_ITEMS.find(i => i.section === "css")!;
               return (
                 <div>
-                  <h3 className="appearance-menu-section-title">Advanced</h3>
+                  <h3 className="appearance-menu-section-title">進階</h3>
                   <button
                     className="app-card card-featured mt-2.5"
                     type="button"
@@ -580,7 +580,7 @@ export function PhoneThemeApp({
 
             {/* Section 5: 系統 — 2-column card grid */}
             <div>
-              <h3 className="appearance-menu-section-title">System</h3>
+              <h3 className="appearance-menu-section-title">系統</h3>
               <div className="card-grid mt-2.5">
                 {MENU_ITEMS.filter(item => ["transfer", "reset"].includes(item.section)).map((item) => (
                   <button
@@ -1391,6 +1391,7 @@ function IconSkinPage({
   const dockFileRef = useRef<HTMLInputElement>(null);
   const [thumbs, setThumbs] = useState<Record<string, string>>({});
   const [dockThumbUrl, setDockThumbUrl] = useState<string | null>(null);
+  const [editingIcon, setEditingIcon] = useState<string | null>(null);
   const [iconUrlDrafts, setIconUrlDrafts] = useState<Record<string, string>>(() => {
     const skins = resolveActiveIconSkins(draft);
     return Object.fromEntries(Object.entries(skins).filter((pair): pair is [string, string] => typeof pair[1] === "string" && /^https?:\/\//i.test(pair[1])));
@@ -1564,8 +1565,8 @@ function IconSkinPage({
   return (
     <div className="theme-section-page" data-bottom-reserve style={{ gap: 14 }}>
       <div>
-        <h3 className="appearance-menu-section-title">Icons</h3>
-        <p className="ac-hint">點選圖示上傳圖片，或貼上網址後點「套用 URL」。</p>
+        <h3 className="appearance-menu-section-title">更換圖示</h3>
+        <p className="ac-hint">點選圖示後可上傳圖片或貼上網址。</p>
       </div>
       <div className="is-grid">
         {iconSkinItems.map(item => {
@@ -1575,50 +1576,54 @@ function IconSkinPage({
           return (
             <div key={item.id} className="is-cell" style={{ minWidth: 0, alignSelf: "start" }}>
               <div className="is-frame" {...(previewUrl ? { "data-skinned": "" } : {})}>
-                <button type="button" aria-label={`上傳${item.label}圖示`} className="ac-image" onClick={() => triggerUpload(item.id)}>
+                <button type="button" aria-label={`更換${item.label}圖示`} aria-expanded={editingIcon === item.id} className="ac-image" onClick={() => setEditingIcon(editingIcon === item.id ? null : item.id)}>
                   {previewUrl ? (
                     <img className="is-frame-img" src={previewUrl} alt="" />
                   ) : (
                     <IconGlyph id={item.builtinId ?? "appmarket"} className="is-frame-glyph" />
                   )}
                 </button>
-                {skinAssetId && (
-                  <button aria-label={`還原${item.label}圖示`} className="ui-card-delete" onClick={e => handleDeleteClick(item.id, skinAssetId, e)}>×</button>
-                )}
               </div>
               <span className="is-label">{item.label}</span>
-              <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 4, marginTop: 5 }}>
-                <input
-                  type="url"
-                  inputMode="url"
-                  value={iconUrlDrafts[item.id] ?? (/^https?:\/\//i.test(skinAssetId || "") ? skinAssetId : "")}
-                  placeholder="圖床 URL"
-                  aria-label={`${item.label}圖示 URL`}
-                  onChange={(event) => setIconUrlDrafts(current => ({ ...current, [item.id]: event.target.value }))}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter") {
-                      event.preventDefault();
-                      void handleApplyIconUrl(item.id);
-                    }
-                  }}
-                  style={{ width: "100%", minWidth: 0, height: 26, padding: "0 6px", border: "1px solid rgba(100,116,139,.18)", borderRadius: 7, background: "rgba(255,255,255,.72)", color: "inherit", fontSize: 9, outline: "none" }}
-                />
-                <button
-                  type="button"
-                  onClick={() => void handleApplyIconUrl(item.id)}
-                  style={{ width: "100%", height: 24, border: 0, borderRadius: 7, background: "rgba(100,116,139,.11)", color: "inherit", fontSize: 9, fontWeight: 600 }}
-                >
-                  套用 URL
-                </button>
-              </div>
+              {editingIcon === item.id && (
+                <div className="is-actions">
+                  <button type="button" className="system-primary" onClick={() => triggerUpload(item.id)}>上傳圖片</button>
+                  <label>貼網址
+                    <input
+                      type="url"
+                      inputMode="url"
+                      value={iconUrlDrafts[item.id] ?? (/^https?:\/\//i.test(skinAssetId || "") ? skinAssetId : "")}
+                      placeholder="圖床 URL"
+                      aria-label={`${item.label}圖示 URL`}
+                      onChange={(event) => setIconUrlDrafts(current => ({ ...current, [item.id]: event.target.value }))}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter") {
+                          event.preventDefault();
+                          void handleApplyIconUrl(item.id);
+                        }
+                      }}
+                    />
+                    </label>
+                  <button
+                    type="button"
+                    onClick={() => void handleApplyIconUrl(item.id)}
+                  >
+                    套用 URL
+                  </button>
+                  {skinAssetId && (
+                    <button aria-label={`還原${item.label}圖示`} className="is-restore" onClick={e => handleDeleteClick(item.id, skinAssetId, e)}>還原</button>
+                  )}
+                  <button type="button" onClick={() => setEditingIcon(null)}>完成</button>
+                </div>
+              )}
             </div>
           );
         })}
       </div>
 
-      <p className="is-empty-hint">點選圖示可上傳圖片，也可以在每個圖示下貼上圖床直鏈</p>
+      <p className="is-empty-hint">貼上圖床直鏈後，點「套用 URL」即可更換。</p>
 
-      <h3 className="appearance-menu-section-title">Dock</h3>
+      <h3 className="appearance-menu-section-title">Dock 底欄</h3>
       <div
         className="is-dock-preview"
         onClick={triggerDockUpload}

@@ -498,3 +498,38 @@
     opacity: 0.7;
   }
 }
+
+@keyframes open-bound-book {
+  0% { transform: perspective(900px) translateY(18px) scale(.88) rotateY(-55deg); opacity: .2; }
+  35% { transform: perspective(900px) translateY(-4px) scale(.97) rotateY(-28deg); opacity: 1; }
+  100% { transform: perspective(900px) translateY(0) scale(1) rotateY(0); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .phone-shell:not([data-ui-motion="off"]) .diary-entry-list {
+    transform-origin: left center;
+    animation: open-bound-book .42s var(--ease-out);
+  }
+}
+
+/* 閱讀器的子層是絕對定位。父層填滿原本的正文區，翻開時才不會瞬間縮成一條線。
+   只有封面做透視變形，分頁量測永遠使用正常的內文尺寸。 */
+.reading-book-open { position: absolute; inset: 0; }
+@keyframes reading-cover-lift {
+  0% { transform: perspective(1050px) rotateY(0); opacity: 1; }
+  72% { opacity: .86; }
+  100% { transform: perspective(1050px) rotateY(-92deg); opacity: 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .phone-shell:not([data-ui-motion="off"]) .reading-book-open::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 101;
+    transform-origin: left;
+    background: linear-gradient(115deg,var(--c-icon-active),var(--ui-depth));
+    border-inline-start: 8px solid var(--ui-hairline);
+    box-shadow: var(--ui-shadow-panel);
+    pointer-events: none;
+    animation: reading-cover-lift .46s var(--ease-out) both;
+  }
+}
