@@ -363,6 +363,8 @@ html:root:root:root:root:where([data-float-theme="dark"]) .chat-room-wrapper[dat
       --room-line: rgb(255 255 255 / 17%);
     }
     & [data-at~="haze"] { --glass: rgb(92 102 117 / 36%); }
+    /* 還在天空的那一段：底是平滑的，補亮一點才看得出是泡泡，不會只剩一圈框 */
+    & [data-at~="haze"]:not([data-at~="glass"]) { --glass: rgb(104 114 130 / 68%); --room-line: rgb(255 255 255 / 13%); }
     & [data-at~="bright"] { --glass: rgb(70 80 95 / 52%); }
     & [data-at~="hot"] { --glass: rgb(56 64 78 / 66%); }
     & [data-at~="dusk"] { --room-note: #12171f; --room-heart: #8e1838; }
