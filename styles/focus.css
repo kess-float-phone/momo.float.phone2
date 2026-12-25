@@ -263,20 +263,31 @@
 
 /* ── 深色的玻璃片與細節：錶盤是比底亮一點的淡玻璃，膠囊和按鈕只有白細框、不填色，跟設計圖一樣 ── */
 :where([data-float-theme="dark"][data-float-dark="app"]) .fcs-page {
-  /* 捲動後頂欄補的天空色往下淡出一小段，夜空上才不會多一條邊 */
-  &.is-scrolled { --system-header: linear-gradient(var(--fcs-top), var(--fcs-top-low)); }
-  &.is-scrolled::after { content: ""; position: absolute; inset: calc(var(--page-header-safe-top, 48px) + var(--page-header-content-height, 42px)) 0 auto; z-index: 1; height: 18px; background: linear-gradient(var(--fcs-top-low), transparent); pointer-events: none; }
+  /* 捲動後標題列後面補的是同一張夜空（同位置、同縮放），往下慢慢淡出，不會多一條邊；不擋點按 */
+  &.is-scrolled { --system-header: transparent; }
+  &.is-scrolled::after {
+    --bar: calc(var(--page-header-safe-top, 48px) + var(--page-header-content-height, 42px));
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background: #243141 url("/art/focus/sky-dark.webp") center / cover no-repeat;
+    -webkit-mask-image: linear-gradient(#000 calc(var(--bar) - 4px), rgb(0 0 0 / 82%) calc(var(--bar) + 6px), rgb(0 0 0 / 44%) calc(var(--bar) + 20px), rgb(0 0 0 / 14%) calc(var(--bar) + 34px), transparent calc(var(--bar) + 48px));
+    mask-image: linear-gradient(#000 calc(var(--bar) - 4px), rgb(0 0 0 / 82%) calc(var(--bar) + 6px), rgb(0 0 0 / 44%) calc(var(--bar) + 20px), rgb(0 0 0 / 14%) calc(var(--bar) + 34px), transparent calc(var(--bar) + 48px));
+    pointer-events: none;
+  }
   & .fcs-sky { background-color: #243141; }
   /* 進度那行的高度不加白，字才讀得到 */
   & .fcs-clock::before { background: linear-gradient(rgb(255 255 255 / 9%), rgb(255 255 255 / 6%) 50%, rgb(24 30 39 / 11%) 65%, rgb(24 30 39 / 11%) 71%, rgb(255 255 255 / 5%) 82%, rgb(255 255 255 / 8%)); }
   & .fcs-clock { --fcs-ink: #fff; --fcs-ink-title: #fff; }
   & .fcs-ring { background-image: url("/art/focus/ring-dark.webp"); }
   & .fcs-ticks { stroke: rgb(255 255 255 / 92%); }
-  /* 這行貼近地平線的亮光，字後面墊一層很柔的暗暈 */
-  & .fcs-progress { text-shadow: 0 0 6px rgb(20 25 32 / 74%), 0 0 14px rgb(20 25 32 / 70%); }
-  /* 矮螢幕：這行正好壓在地平線上，只把字後面那一小段亮光收暗 */
+  /* 這行往上讓開地平線的亮光，字後面只留很淡、很散的暗暈 */
+  & .fcs-progress { translate: 0 -3px; text-shadow: 0 0 12px rgb(40 48 60 / 45%), 0 0 26px rgb(40 48 60 / 35%); }
   @container (max-height: 720px) {
-    & .fcs-progress { margin-top: -8px; padding: 8px 40px; background: radial-gradient(closest-side, rgb(44 54 68 / 52%) 35%, rgb(44 54 68 / 26%) 68%, transparent); }
+    & .fcs-face-text { translate: 0 -9px; }
+    & .fcs-clock::before { background: linear-gradient(rgb(255 255 255 / 9%), rgb(255 255 255 / 5%) 36%, rgb(24 30 39 / 10%) 50%, rgb(24 30 39 / 20%) 63%, rgb(24 30 39 / 20%) 70%, rgb(255 255 255 / 4%) 88%, rgb(255 255 255 / 8%)); }
+    & .fcs-progress { translate: 0 -5px; }
   }
   & .fcs-avatar { background: rgb(255 255 255 / 10%); }
   & .fcs-stats { border-top-color: rgb(255 255 255 / 87%); }
