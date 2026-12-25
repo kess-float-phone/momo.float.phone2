@@ -216,7 +216,7 @@ export function StrategyPortrait({ name, avatar, scene, beat = "" }: { /** 換�
     const letter = !avatar || failed;
     const box = portrait && frame && layout(portrait, frame);
 
-    // 淺色才用（深色底上白衣服會太亮，改用原圖壓成夜色，CSS 切換）。框的大小變了才重算
+    // 單純背景兩個主題共用人物輪廓，複雜背景的夜景保留原圖。框的大小變了才重算
     const [blended, setBlended] = useState<{ of: string; url: string; box: Place } | null>(null);
     const place = box ? [box.left, box.top, box.width, box.height].map(v => Math.round(v / 6)).join() : "";
     useEffect(() => {
@@ -249,7 +249,7 @@ export function StrategyPortrait({ name, avatar, scene, beat = "" }: { /** 換�
             {letter
                 ? <span className="strategy-portrait-letter">{portraitLetter(name)}</span>
                 : portrait && frame && box && (
-                    <div key={`${beat}|${portrait.src.slice(-48)}`} className="strategy-portrait-in">
+                    <div key={`${beat}|${portrait.src.slice(-48)}`} className="strategy-portrait-in" data-plain={!!portrait.ground || undefined}>
                         {cutout && blended && <img className="strategy-portrait-cutout" src={cutout} alt="" draggable={false} style={{ left: blended.box.left, top: blended.box.top, width: blended.box.width, height: blended.box.height }} />}
                         <div className="strategy-portrait-photo" data-dark={portrait.dark || undefined} style={{ left: box.left, top: box.top, width: box.width, height: Math.min(box.height, frame.h - box.top) }}>
                             <img src={portrait.src} alt="" draggable={false} style={{ objectPosition: box.position }} />

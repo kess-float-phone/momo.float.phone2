@@ -111,13 +111,19 @@
 .strategy-portrait-photo::after { content: ""; position: absolute; inset: 0; z-index: 2; background: linear-gradient(105deg, rgb(96 62 72 / 22%), rgb(78 48 56 / 10%)); mix-blend-mode: screen; }
 .strategy-portrait-photo[data-dark] { opacity: .7; }
 .strategy-portrait-photo[data-dark]::after { background: linear-gradient(rgb(66 44 46), rgb(92 66 68)); }
-/* 深色：暖灰花園保留原圖輪廓，邊緣融進夜霧 */
-[data-float-theme="dark"][data-float-dark="app"] .strategy-portrait-cutout { display: none; }
-[data-float-theme="dark"][data-float-dark="app"] .strategy-portrait-cutout + .strategy-portrait-photo { display: block; }
-[data-float-theme="dark"][data-float-dark="app"] .strategy-portrait-photo { opacity: 1; }
-[data-float-theme="dark"][data-float-dark="app"] .strategy-portrait-photo img { filter: saturate(.6) contrast(1.02); }
-[data-float-theme="dark"][data-float-dark="app"] .strategy-portrait-photo::after { mix-blend-mode: normal; background: linear-gradient(rgb(67 52 44 / 5%) 48%, rgb(56 44 39 / 38%)); }
-[data-float-theme="dark"][data-float-dark="app"] .strategy-portrait-photo[data-dark]::after { mix-blend-mode: screen; background: rgb(58 43 40); }
+/* 深色用頭像本色，將霧留在照片外緣，保留衣領和肩線。 */
+[data-float-theme="dark"][data-float-dark="app"] .strategy-portrait-in:not([data-plain]) .strategy-portrait-cutout { display: none; }
+[data-float-theme="dark"][data-float-dark="app"] .strategy-portrait-in:not([data-plain]) .strategy-portrait-cutout + .strategy-portrait-photo { display: block; }
+[data-float-theme="dark"][data-float-dark="app"] .strategy-portrait-in[data-plain] .strategy-portrait-cutout { filter: brightness(.88) contrast(1.04); }
+[data-float-theme="dark"][data-float-dark="app"] .strategy-portrait-photo {
+  --edge-x: radial-gradient(ellipse 50% 69% at 50% 48%, #000 53%, rgb(0 0 0 / 74%) 72%, transparent);
+  --edge-y: linear-gradient(transparent, rgb(0 0 0 / 60%) 6%, #000 13% 78%, rgb(0 0 0 / 75%) 88%, transparent);
+  opacity: 1;
+}
+[data-float-theme="dark"][data-float-dark="app"] .strategy-portrait-photo img { filter: saturate(.93) brightness(.93); }
+[data-float-theme="dark"][data-float-dark="app"] .strategy-portrait-photo::before { opacity: .4; }
+[data-float-theme="dark"][data-float-dark="app"] .strategy-portrait-photo::after { background: none; }
+[data-float-theme="dark"][data-float-dark="app"] .strategy-portrait-photo[data-dark] img { filter: brightness(1.1); }
 @keyframes strategy-fade { from { opacity: .2; } }
 
 /* 沒有頭像：名字的一個字當人物，由上而下淡進霧裡 */

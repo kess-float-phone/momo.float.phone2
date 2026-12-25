@@ -8,8 +8,6 @@ export type Rgb = [number, number, number];
 
 /** 跟背景差多少（比例）以內算背景 */
 const SOLID = 0.07;
-/** 背景裡差一點點的（原本就有的淡影子）慢慢變不透明，不會冒出一塊邊 */
-const veil = (differs: number) => smooth(0.002, 0.036, differs);
 
 export const smooth = (from: number, to: number, value: number) => {
     const t = Math.max(0, Math.min(1, (value - from) / (to - from)));
@@ -92,6 +90,84 @@ export type Figure = {
     faceY: number;
 };
 
+/** 純色插畫的髮絲與臉頰之間也可能露出背景。只消去從外側連通的同色區域。 */
+function flatBackdrop(data: Uint8ClampedArray, w: number, h: number, base: Rgb): Uint8Array | null {
+    const distance = (p: number) => Math.max(
+        Math.abs(data[p * 4] - base[0]), Math.abs(data[p * 4 + 1] - base[1]), Math.abs(data[p * 4 + 2] - base[2]),
+    );
+    let hits = 0;
+    const pad = Math.floor(w * 0.035);
+    for (let i = 0; i < 40; i++) {
+        const row = Math.floor(h * i / 100) * w;
+        if (distance(row + pad) < 5) hits++;
+        if (distance(row + w - 1 - pad) < 5) hits++;
+    }
+    if (hits < 62) return null;
+    const bg = new Uint8Array(w * h);
+    const todo = new Int32Array(w * h);
+    let next = 0;
+    const visit = (p: number) => {
+        if (bg[p] || distance(p) > 15) return;
+        bg[p] = 1;
+        todo[next++] = p;
+    };
+    for (let y = 0; y < h; y++) {
+        visit(y * w + pad);
+        visit(y * w + w - 1 - pad);
+    }
+    for (let i = 0; i < next; i++) {
+        const p = todo[i];
+        if (p % w) visit(p - 1);
+        if ((p + 1) % w) visit(p + 1);
+        if (p >= w) visit(p - w);
+        if (p + w < bg.length) visit(p + w);
+    }
+    return bg;
+}
+
+function photoSilhouette(off: Float32Array, w: number, h: number, chin: number) {
+    const silhouette = new Float32Array(w * h);
+    // 縮放後最外一列偶爾帶著白邊，不能把這條線當成人物的外緣。
+    const inset = Math.max(1, Math.round(w * 0.01));
+    const boundary = boxBlur(off, w, h, 2).map(v => smooth(0.063, 0.138, v));
+    for (let y = 0; y < h; y += 1) {
+        let left = 0, right = 0;
+        for (let x = 0; x < w; x += 1) {
+            const p = y * w + x;
+            if (x >= inset) left = Math.max(left, boundary[p]);
+            silhouette[p] = left;
+        }
+        for (let x = w - 1; x >= 0; x -= 1) {
+            const p = y * w + x;
+            if (x < w - inset) right = Math.max(right, boundary[p]);
+            silhouette[p] = Math.min(silhouette[p], right);
+        }
+    }
+    // 頸部下方輪廓向外延伸時才沿用上一行，避免淺色衣料被誤認為背景。
+    const start = Math.floor(h * Math.max(0.47, chin - 0.09));
+    const gap = Math.max(1, Math.round(h * 0.035));
+    for (let x = 0; x < w; x += 1) {
+        let edge = 0;
+        for (let y = start; y < h; y += 1) {
+            const p = y * w + x;
+            if (silhouette[p - gap * w] < 0.25 && (y > h * 0.62 || x < w * 0.17 || x > w * 0.82)) edge = Math.max(edge, silhouette[p]);
+            silhouette[p] = Math.max(silhouette[p], edge);
+        }
+    }
+    // 沿領口延伸到肩膀時，內部的同色摺痕不該露出後面的景物。
+    for (let y = start; y < h; y += 1) {
+        const row = y * w;
+        let left = 0, right = w - 1;
+        while (left < w && silhouette[row + left] < 0.7) left += 1;
+        while (right >= left && silhouette[row + right] < 0.7) right -= 1;
+        if (right < left) continue;
+        if (right > w * 0.90) right = w - 1;
+        if (left < w * 0.04) left = 0;
+        silhouette.fill(1, row + left, row + right + 1);
+    }
+    return silhouette;
+}
+
 /** 背景單純的照片 */
 export async function blendPlain({ data, w, h, scene, faceY }: Figure, base: Rgb): Promise<Uint8ClampedArray> {
     const out = new Uint8ClampedArray(w * h * 4);
@@ -117,27 +193,18 @@ export async function blendPlain({ data, w, h, scene, faceY }: Figure, base: Rgb
         calm.push(boxBlur(s.map((v, p) => v * near[p]), w, h, 9).map((v, p) => v / Math.max(0.001, weight[p])));
         await rest();
     }
-    const apart = off.map((v, p) => near[p] ? Math.max(Math.abs(calm[0][p]), Math.abs(calm[1][p]), Math.abs(calm[2][p])) : v);
 
-    // 從上緣和臉以上的兩側往內找背景
+    // 由左右兩側往內找輪廓。髮絲和亮色衣服包住的部分，不因接近底色而變透明。
     const chin = Math.min(0.9, faceY + 0.24 * Math.min(w, h) / h);
-    const outside = new Uint8Array(w * h);
-    const queue: number[] = [];
-    const visit = (p: number) => { if (!outside[p] && apart[p] < SOLID) { outside[p] = 1; queue.push(p); } };
-    for (let x = 0; x < w; x += 1) visit(x);
-    for (let y = 0; y < h * chin; y += 1) { visit(y * w); visit(y * w + w - 1); }
-    while (queue.length > 0) {
-        const p = queue.pop()!;
-        const x = p % w;
-        if (x > 0) visit(p - 1);
-        if (x < w - 1) visit(p + 1);
-        if (p >= w) visit(p - w);
-        if (p < (h - 1) * w) visit(p + w);
-    }
+    const backdrop = flatBackdrop(data, w, h, base);
+    const silhouette = backdrop ? Float32Array.from(backdrop, v => 1 - v) : photoSilhouette(off, w, h, chin);
+    const reach = Math.max(1, Math.round(Math.min(w, h) * 0.045));
+    const fabric = backdrop ? null : boxBlur(silhouette, w, h, reach);
+    const matte = boxBlur(silhouette, w, h, Math.max(1, Math.round(w / 100)));
     await rest();
     // 背景用平均過的明暗，不帶照片原本的偏色（不然會比底圖粉）；人物留著原本的細節
     for (let p = 0; p < w * h; p += 1) {
-        if (!outside[p]) continue;
+        if (matte[p] >= 0.99) continue;
         // 下巴以下多半是淺色衣服，摺痕照原樣
         const own = Math.max(smooth(SOLID * 0.7, SOLID * 1.4, off[p]), smooth(chin - 0.02, chin + 0.05, Math.floor(p / w) / h));
         const shade = calm[0][p] * 0.3 + calm[1][p] * 0.59 + calm[2][p] * 0.11;
@@ -148,7 +215,9 @@ export async function blendPlain({ data, w, h, scene, faceY }: Figure, base: Rgb
         for (let x = 0; x < w; x += 1) {
             const p = y * w + x;
             const q = p * 4;
-            const alpha = outside[p] ? veil(apart[p]) : 1;
+            const alpha = fabric
+                ? Math.max(smooth(0.38, 0.76, fabric[p]), silhouette[p] * 0.86, smooth(0.27, 0.87, matte[p]))
+                : 0.68 * silhouette[p] + 0.32 * matte[p];
             if (alpha < 0.01) continue;
             const r = (1 + signed[0][p]) * scene[q];
             const g = (1 + signed[1][p]) * scene[q + 1];
@@ -271,10 +340,14 @@ export function fadeFigure(out: Uint8ClampedArray, w: number, h: number, opts: {
     for (let x = 0; x < w; x += 1) if (out[((h - 2) * w + x) * 4 + 3] > 128) touching += 1;
     const whole = touching < w * 0.05 && end >= h - 1;
     const span = whole ? h * 0.03 : Math.max(end * 0.2, Math.min(end * 0.27, (end - opts.chin * h) * 0.92));
+    // 頭髮貼到原圖頂邊時，沿髮際兩側多柔化一些，避免水平切口。
+    let crown = 0;
+    for (let x = 0; x < w; x += 1) if (out[x * 4 + 3] > 128) crown += 1;
+    const clipped = crown > w * 0.08;
     for (let y = 0; y < h; y += 1) {
-        const upper = smooth(0, h * 0.035, y);
         for (let x = 0; x < w; x += 1) {
             const u = x / w;
+            const upper = smooth(0, h * (clipped ? 0.066 + 1.35 * (u - 0.49) ** 2 : 0.035), y);
             // 幾道慢慢起伏的波疊在一起，淡出的邊不是一條直線；兩側比中間早一點淡
             const drift = 0.13 * Math.sin(u * 5.1 + 0.6) + 0.08 * Math.sin(u * 11.7 + y / h * 6 + 2.1) + 0.05 * Math.sin(u * 23 - y / h * 9);
             const t = (y - (end - span)) / span;
