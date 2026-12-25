@@ -269,7 +269,7 @@ export function VoiceSettings() {
     const addConfig = useCallback(() => {
         const newConfig: VoiceApiConfig = {
             id: `voice-${Date.now()}`,
-            name: "新語音設定",
+            name: "新語音配置",
             provider: "Minimax",
             apiKey: "",
             baseUrl: DEFAULT_MINIMAX_BASE_URL,
@@ -442,7 +442,7 @@ export function VoiceSettings() {
             const nextVoiceId = voiceId;
             const clonedVoice: VoiceOption = {
                 id: nextVoiceId,
-                name: `複製音色 (${nextVoiceId})`,
+                name: `克隆音色 (${nextVoiceId})`,
                 createdAt: Date.now(),
             };
             updateConfig(config.id, {
@@ -972,9 +972,10 @@ export function VoiceSettings() {
                                             className="ui-input"
                                         />
                                         <span className="menu-desc ml-1">建議上傳 10-30 秒、聲音清晰、背景噪音少的音訊。</span>
-                                        <span className="ml-1 text-xs font-medium text-red-500">
-                                            複製音色初次使用將會扣除 9.9 元 Minimax token 費用（包含試聽）。
-                                        </span>
+                                        <div className="ui-alert" data-variant="warning">
+                                            <AlertCircle size={16} />
+                                            <span>複製音色初次使用將會扣除 9.9 元 Minimax token 費用（包含試聽）。</span>
+                                        </div>
                                     </div>
 
                                     {cloneError && (

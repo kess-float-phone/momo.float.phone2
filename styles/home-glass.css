@@ -103,13 +103,13 @@ html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:not(:has
   --hg-edge: rgb(255 255 255 / 24%);
   --hg-line: rgb(255 255 255 / 13%);
   --hg-field: rgb(255 255 255 / 3%);               /* 卡片已經比較亮，欄位只留一點點底 */
-  --hg-sheet: rgb(230 236 246 / 11%);
-  --hg-sheet-back: blur(14px) brightness(.72);
+  --hg-sheet: rgb(255 255 255 / 12%);              /* 面板跟卡片同一種淡玻璃，雲和地平線看得到（照角色的深色面板） */
+  --hg-sheet-back: blur(6px);
   --hg-solid: #2b323c;
   --hg-title: #f5f6f8;
   --hg-soft: #f0f2f5;
   --hg-icon: #e6e9ee;
-  --hg-scrim: rgb(10 13 18 / 40%);
+  --hg-scrim: transparent;
   --hg-veil-color: 20 24 31;
 }
 /* 內建夜空的雲夠暗，卡片可以再亮一點 */
@@ -181,11 +181,14 @@ html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:not(:has
 /* 交界附近的雲最亮，欄位底帶一點點夜紫，白字才夠清楚；離開就沒有 */
 html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"] [data-hg-near][data-hg-side="clouds"] { --hg-field: rgb(52 42 66 / 24%); }
 /* 交界正下方的空心按鈕也墊一點暮色，白字才站得住 */
-html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"] :is(.settings-inner, .settings-main-menu, .rw-body, .modal-overlay) :is([data-hg-near][data-hg-side="clouds"]:is(button, .ui-btn), [data-hg-near][data-hg-side="clouds"] :is(.ui-btn, .settings-pill, .data-chip, .settings-ball-choice)):not([data-active="true"], [aria-pressed="true"], .ui-toggle, .menu-item, .g-card, .ui-config-card, .binding-picker-body *, [class*="choice"], [class*="chip"]) { background-color: rgb(52 42 66 / 28%); }
+html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"] :is(.settings-inner, .settings-main-menu, .rw-body, .modal-overlay) :is([data-hg-near][data-hg-side="clouds"]:is(button, .ui-btn), [data-hg-near][data-hg-side="clouds"] :is(.ui-btn, .settings-pill, .data-chip, .settings-ball-choice)):not([data-active="true"], [aria-pressed="true"], .ui-toggle, .menu-item, .g-card, .ui-config-card, .binding-picker-body *, [class*="choice"], [class*="chip"]) { background-color: rgb(52 42 66 / 42%); color: #fff; }
 /* 彈窗的玻璃略白一點，裡面的白字都帶一圈暮色光暈 */
 html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"] .modal-overlay [data-hg-side="clouds"]:not([data-hg-near], input, textarea, select) { text-shadow: 0 0 3px rgb(var(--hg-halo) / 62%), 0 0 9px rgb(var(--hg-halo) / 56%), 0 0 18px rgb(var(--hg-halo) / 44%); }
 .phone-shell[data-home-glass="sky"] .settings-main-menu:has(.modal-overlay) > .settings-account-card { opacity: .12; animation: none; }
 .phone-shell[data-home-glass="sky"] .settings-account-avatar { filter: grayscale(1) brightness(1.35); }
+/* 還沒有頭像：淡紙色圓底、深字，停在晚霞上也清楚 */
+html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"] .ui-avatar-upload:not(:has(img)) { background: rgb(250 248 252 / 72%); }
+html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"] .ui-avatar-upload:not(:has(img)) > * { color: #18203a !important; text-shadow: none; }
 /* 全螢幕編輯：整張是一張淺色的紙，從天空到雲海都是深字 */
 html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:has(> .phone-wallpaper:not([data-custom])) .modal-expand textarea { background: rgb(250 248 252 / 66%) !important; color: rgb(24 32 54) !important; -webkit-text-fill-color: rgb(24 32 54); caret-color: rgb(24 32 54); text-shadow: none !important; }
 
@@ -575,7 +578,11 @@ html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:not(:has
   /* 停用的條目、沒用到的參數變淡，但還讀得到 */
   .settings-inner .ui-entry-card[data-disabled="true"] { opacity: .74; }
   .settings-inner .ui-config-card[data-off] { opacity: .74 !important; }
-  .settings-inner .generation-parameter-control[data-disabled] { opacity: .66; }
+  /* 生成參數：有送出的是橘色圓點、亮一點的字；沒送出的變淡、圓點空心 */
+  .settings-inner .generation-parameter-control[data-disabled] { opacity: .54; }
+  .settings-inner .generation-parameter-control:not([data-disabled]) :is(.ui-slider-label, .ui-slider-value) { color: var(--c-text-title); font-weight: 500; }
+  .settings-inner .generation-parameter-control:not([data-disabled]) .ui-slider { --ui-slider-thumb: var(--hg-on); --ui-slider-thumb-border: #fff; }
+  .settings-inner .generation-parameter-control[data-disabled] .ui-slider { --ui-slider-thumb: transparent; --ui-slider-thumb-border: var(--c-text); }
   .settings-inner button[data-hg-chip] { min-height: 36px; padding-inline: 13px; border: var(--hg-hair) solid var(--hg-btn-edge, var(--hg-edge)); background: transparent; box-shadow: none; color: var(--c-text-title); font: var(--float-weight, 400) calc(13px * var(--app-text-scale, 1))/1.4 var(--float-art-serif); }
   .settings-inner button[data-hg-chip="on"] { border-color: var(--hg-pick-edge); background: var(--hg-pick); }
   .settings-inner .wb-select-mark { border: var(--hg-hair) solid color-mix(in srgb, var(--c-text) 80%, transparent); background: transparent; }
