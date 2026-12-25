@@ -7,7 +7,7 @@
   --cc-muted: #3c4442;
   --cc-faint: #626a67;
   --cc-accent-ink: #062a19;
-  --cc-ai: #092c1a;
+  --cc-ai: #0f3521;
   --cc-user-bar: #a5a4a2;
   --cc-ai-bar: #86937f;
   --cc-rule: rgb(52 78 66 / 10%);
@@ -30,8 +30,8 @@
   --cc-small: var(--float-art-sans-light, sans-serif);
   /* 共用樣式會把 h1～h3、標題列設回別的字，這裡一起換掉 */
   --float-heading: var(--cc-serif);
-  /* 他寫的字用楷體，跟她的字一眼分得開 */
-  --cc-hand: "Float Art Digits", "Kaiti TC", "BiauKaiTC", "BiauKai", "DFKai-SB", var(--cc-serif);
+  /* 他寫的字用楷體（styles/kai-tc.css，用到哪些字才下載哪一段），跟她的字一眼分得開 */
+  --cc-hand: "Float Art Digits", "Float Kai TC", var(--cc-serif);
 
   /* 尺寸：設計圖縮到 402 寬量的 */
   --cc-k: 1;
@@ -97,7 +97,7 @@
   --cc-muted: #3b3833;
   --cc-faint: #4d4942;
   --cc-accent-ink: #0a2513;
-  --cc-ai: #04200c;
+  --cc-ai: #071d09;
   --cc-user-bar: #7d766e;
   --cc-ai-bar: #5f6750;
   --cc-rule: rgb(48 56 46 / 17%);
@@ -123,7 +123,7 @@
   --cc-head-bottom: 13px;
   --cc-icon-gap: -10px;
   --cc-title-stroke: .32px;
-  --cc-hand-stroke: .22px;
+  --cc-hand-stroke: .1px;
   --cc-hand-shift: -2.8px;
   --cc-title-shift: 2.2px;
   --cc-tab-gap: 13.2px;
@@ -765,8 +765,8 @@
 .cocreate-block-ai .cocreate-markdown {
   color: var(--cc-ai);
   font-family: var(--cc-hand);
-  font-size: calc(18.5px * var(--cc-k) * var(--app-text-scale, 1));
-  letter-spacing: .063em;
+  font-size: calc(19.5px * var(--cc-k) * var(--app-text-scale, 1));
+  letter-spacing: .0125em;
   top: var(--cc-hand-shift);
   position: relative;
   -webkit-text-stroke-width: var(--cc-hand-stroke);

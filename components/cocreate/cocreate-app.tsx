@@ -1,5 +1,6 @@
 "use client";
 
+import "@/styles/kai-tc.css";
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type PointerEvent as ReactPointerEvent } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -104,6 +105,20 @@ function errorMessage(error: unknown): string {
 
 function modeLabel(mode: CoCreateMode): string {
   return mode === "write" ? "WRITE" : "TALK";
+}
+
+/** 畫面上的章節字數：正文歸檔或編輯過就用存好的數字；還在寫的章節數稿紙上的內容，不會一直是 0。只影響顯示 */
+function shownChapterWords(session: CoCreateSession, chapter: CoCreateChapter): number {
+  if (chapter.words || chapter.content?.trim()) return chapter.words;
+  return session.messages.reduce((sum, message) => (
+    !message.promptHidden
+    && message.mode === "write"
+    && (message.role === "user" || message.role === "assistant")
+    && !isCoCreateSystemStep(message)
+    && (message.chapterId || session.activeChapterId) === chapter.id
+      ? sum + countTextWords(message.content)
+      : sum
+  ), 0);
 }
 
 function countTextWords(text: string): number {
@@ -700,8 +715,8 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
     return ids;
   }, [visibleMessages]);
   const chapterWords = useMemo(
-    () => session.chapters.reduce((sum, chapter) => sum + chapter.words, 0),
-    [session.chapters],
+    () => session.chapters.reduce((sum, chapter) => sum + shownChapterWords(session, chapter), 0),
+    [session],
   );
   const previousArchiveNote = !activeChapter?.archivedAt && activeChapterIndex > 0 && !activeChapter?.content?.trim()
     ? session.chapters[activeChapterIndex - 1]?.archiveNote || ""
@@ -1831,7 +1846,7 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
   }
 
   const userAvatar = resolveChatUserAvatar(null, partner ? resolveUserIdentity(partner.id, COCREATE_APP_ID)?.avatarUrl : undefined);
-  const libraryWords = library.sessions.reduce((sum, item) => sum + item.chapters.reduce((count, chapter) => count + chapter.words, 0), 0);
+  const libraryWords = library.sessions.reduce((sum, item) => sum + item.chapters.reduce((count, chapter) => count + shownChapterWords(item, chapter), 0), 0);
   const menuWork = workMenuId ? library.sessions.find((item) => item.id === workMenuId) || null : null;
   const menuMessage = messageMenuId ? visibleMessages.find((message) => message.id === messageMenuId) || null : null;
   const isBusy = isGenerating || isArchiving;
@@ -1985,7 +2000,7 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
                   const itemPartner = characters.find((character) => character.id === item.partnerCharacterId);
                   const current = getActiveCoCreateChapter(item);
                   const doneChapters = item.chapters.filter((chapter) => Boolean(chapter.archivedAt)).length;
-                  const words = item.chapters.reduce((sum, chapter) => sum + chapter.words, 0);
+                  const words = item.chapters.reduce((sum, chapter) => sum + shownChapterWords(item, chapter), 0);
                   const title = item.title || "未命名共創";
                   return (
                     <article key={item.id} className="cocreate-work-card" data-active={item.id === session.id ? "1" : undefined}>
@@ -2033,7 +2048,7 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
                 title="檢視章節全文"
               >
                 <span>
-                  <small>第 {activeChapter.num} 章<em>{activeChapter.words.toLocaleString()} 字</em></small>
+                  <small>第 {activeChapter.num} 章<em>{shownChapterWords(session, activeChapter).toLocaleString()} 字</em></small>
                   <strong>{activeChapter.title}</strong>
                 </span>
                 <BookOpen size={23} strokeWidth={1.25} aria-hidden="true" />
@@ -2274,7 +2289,7 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
                       <small>
                         {chapter.id === session.activeChapterId && <b>目前章節</b>}
                         <span>{chapterStatusLabel(chapter)}</span>
-                        <span>{chapter.words.toLocaleString()} 字</span>
+                        <span>{shownChapterWords(session, chapter).toLocaleString()} 字</span>
                         {chapter.titleEn && <span>{chapter.titleEn}</span>}
                       </small>
                     </span>
