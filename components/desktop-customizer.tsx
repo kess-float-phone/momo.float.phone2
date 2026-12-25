@@ -1,366 +1,208 @@
-import { useState, useEffect } from "react"
-import type { ThemeProfile } from "@/lib/theme-types"
-import { IconGlyph } from "@/components/icon-glyph"
-import { X, Palette } from "lucide-react"
-import { ICONS, migrateDesktopLabel, type IconId } from "@/lib/desktop-config"
+"use client";
 
-type DesktopCustomizerProps = {
-  draft: ThemeProfile
-  onDraftChange: (next: ThemeProfile) => void
-  onApply: (next: ThemeProfile) => void
-  onClose: () => void
-}
+import { useLayoutEffect, useState, type ReactNode } from "react";
+import { ArrowDownUp, ChevronLeft, ChevronRight, Maximize2, RotateCcw, SlidersHorizontal } from "lucide-react";
+import { DEFAULT_GLYPH, GLYPHS, MATERIALS, SURFACES, colorParts, numeric, surfaceSettings, type Surface } from "@/lib/desktop-appearance";
+import { DEFAULT_THEME_PROFILE, type ThemeProfile } from "@/lib/theme-types";
+import { IconGlyph } from "@/components/icon-glyph";
+import "./desktop-customizer.css";
 
-function parseColorAlpha(val: string): { hex: string; alpha: number } {
-  // 逗號和空格兩種寫法都讀得懂：rgba(1, 2, 3, 0.5)、rgb(1 2 3 / 50%)
-  const rgbaMatch = val.match(/rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)\s*(?:[,/]\s*([\d.]+)(%)?)?\s*\)/)
-  if (rgbaMatch) {
-    const r = Number(rgbaMatch[1]), g = Number(rgbaMatch[2]), b = Number(rgbaMatch[3])
-    const a = rgbaMatch[4] !== undefined ? Number(rgbaMatch[4]) / (rgbaMatch[5] ? 100 : 1) : 1
-    const hex = `#${[r, g, b].map(c => c.toString(16).padStart(2, "0")).join("")}`
-    return { hex, alpha: a }
-  }
-  if (val.startsWith("#")) {
-    if (val.length === 9) {
-      const a = parseInt(val.slice(7, 9), 16) / 255
-      return { hex: val.slice(0, 7), alpha: a }
-    }
-    return { hex: val.length === 4 ? `#${val[1]}${val[1]}${val[2]}${val[2]}${val[3]}${val[3]}` : val, alpha: 1 }
-  }
-  return { hex: "#000000", alpha: 1 }
-}
-
-function buildColor(hex: string, alpha: number): string {
-  if (alpha >= 1) return hex
-  const r = parseInt(hex.slice(1, 3), 16)
-  const g = parseInt(hex.slice(3, 5), 16)
-  const b = parseInt(hex.slice(5, 7), 16)
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`
-}
-
-// 跟 styles/tokens.css 一致；使用者存過的顏色（cssOverrides）優先
-const DEFAULT_COLOR_VALUES: Record<string, string> = {
-  "--c-desktop-icon-box": "rgb(22 37 76 / 58%)",
-  "--c-desktop-icon": "#ffffff",
-  "--c-desktop-icon-bg": "#b8c7ff",
-  "--c-home-label": "#fff",
-  "--c-home-text": "#fff",
-  "--c-home-sub": "#edf0ff",
-  "--c-home-card": "rgb(21 31 69 / 30%)",
-  "--c-home-border": "rgb(255 255 255 / 30%)",
-  "--c-home-pink": "#ffc89c",
+const TABS = { studio: "圖示", surfaces: "桌面", icons: "換圖", wallpaper: "桌布", text: "文字" };
+export type AppearanceTab = keyof typeof TABS;
+export type PreviewProps = {
+  pageIndex: number;
+  pageCount: number;
+  onPageChange: (page: number) => void;
+};
+type EditorProps = PreviewProps & {
+  tab: AppearanceTab;
+  onTab: (tab: AppearanceTab) => void;
+  draft: ThemeProfile;
+  onApply: (next: ThemeProfile) => void;
+  onBack: () => void;
+  onSave: () => void;
+  children: ReactNode;
 };
 
-function ColorField({ label, colorKey, draft, onChange }: { label: string, colorKey: string, draft: ThemeProfile, onChange: (k: string, v: string) => void }) {
-  const cssValue = draft.cssOverrides[colorKey] || DEFAULT_COLOR_VALUES[colorKey] || "#ffffff00"
-  const { hex, alpha } = parseColorAlpha(cssValue)
-
-  return (
-    <div className="flex flex-col gap-1 w-full max-w-[140px]">
-      <div className="text-[calc(10px*var(--app-text-scale,1))] text-gray-500 whitespace-nowrap overflow-hidden text-ellipsis text-center">{label}</div>
-      <div 
-        className="relative w-full h-8 rounded-full overflow-hidden border border-gray-200/50 shadow-sm shrink-0"
-        style={{ backgroundColor: hex }}
-      >
-        <input 
-          type="color" 
-          value={hex}
-          onChange={e => onChange(colorKey, buildColor(e.target.value, alpha))}
-          className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-        />
-      </div>
-      <input 
-        type="range" min="0" max="1" step="any" value={alpha}
-        onChange={e => onChange(colorKey, buildColor(hex, Number(e.target.value)))}
-        className="w-full h-1.5 mt-2 customizer-slider bg-gray-200 rounded-full outline-none"
-        title="透明度"
-      />
-    </div>
-  )
+export function ResetControl({ label, onReset }: { label: string; onReset: () => void }) {
+  return <button type="button" aria-label={`重設${label}`} className="ac-reset" onClick={onReset}><RotateCcw size={14} /></button>;
 }
 
-function SegmentControl({ options, value, onChange }: { options: {label: string, value: string}[], value: string, onChange: (val: string) => void }) {
+export function SettingRange({ label, value, unit = "%", min = 0, max = 100, step = 1, onChange, onReset }: {
+  label: string; value: number; unit?: string; min?: number; max?: number; step?: number;
+  onChange: (n: number) => void; onReset: () => void;
+}) {
   return (
-    <div className="flex bg-black/5 p-1 rounded-xl w-full">
-      {options.map(opt => (
-        <button 
-          key={opt.value}
-          onClick={() => onChange(opt.value)}
-          className={`flex-1 text-xs py-1.5 rounded-lg transition-all ${value === opt.value ? 'bg-white shadow text-black font-medium' : 'text-gray-500 hover:bg-white/50'}`}
-        >
-          {opt.label}
-        </button>
-      ))}
+    <div className="ac-range">
+      <label><span>{label}</span>
+        <input type="range" className="ui-slider" min={min} max={max} step={step} aria-label={label}
+          value={value} onChange={e => onChange(e.currentTarget.valueAsNumber)} />
+        <output>{Number(value.toFixed(2))}{unit}</output>
+      </label>
+      <ResetControl label={label} onReset={onReset} />
     </div>
-  )
+  );
 }
 
-export function DesktopCustomizer({ draft, onDraftChange, onApply, onClose }: DesktopCustomizerProps) {
-  const [activeTab, setActiveTab] = useState<"icons" | "widgets" | "global">("icons")
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      onApply(draft);
-    }, 300);
-    return () => clearTimeout(timer);
-  }, [draft, onApply]);
-
-  const handleUpdate = (key: string, value: string) => {
-    const next = { ...draft, cssOverrides: { ...draft.cssOverrides, [key]: value } }
-    onDraftChange(next)
-  }
-
-  const handlePropUpdate = (key: keyof ThemeProfile, value: any) => {
-    const next = { ...draft, [key]: value } as ThemeProfile;
-    onDraftChange(next);
-  }
-
-  const handleIconUrlUpdate = (iconId: IconId, value: string) => {
-    const nextSkins = { ...draft.iconSkins };
-    const normalized = value.trim();
-    if (normalized) nextSkins[iconId] = normalized;
-    else delete nextSkins[iconId];
-    const updatedAt = new Date().toISOString();
-    const nextSchemes = draft.iconSchemes.map(scheme => scheme.id === draft.activeIconSchemeId
-      ? { ...scheme, iconSkins: nextSkins, updatedAt }
-      : scheme);
-    onDraftChange({ ...draft, iconSkins: nextSkins, iconSchemes: nextSchemes, updatedAt });
-  }
-
-  const iconEffect = draft.cssOverrides["--desktop-icon-effect"] || "glass"
-  const widgetEffect = draft.cssOverrides["--desktop-widget-effect"] || "glass"
-  const outlineWidth = draft.cssOverrides["--desktop-outline-width"] || "1.5"
-  const outlineOpacity = draft.cssOverrides["--desktop-outline-opacity"] || "1"
-  const shadowOpacity = draft.cssOverrides["--desktop-global-shadow"] ?? "0.5"
+function Choices({ label, items, value, onChange, onReset, glyphs }: {
+  label: string; items: Record<string, string>; value: string; onChange: (v: string) => void;
+  onReset?: () => void; glyphs?: boolean;
+}) {
   return (
-    <div 
-      className="absolute bottom-0 left-0 right-0 z-[9999] bg-white/90 backdrop-blur-2xl border-t border-gray-200/50 shadow-[0_-10px_40px_rgba(0,0,0,0.1)] rounded-t-[32px] pb-6 overflow-hidden text-black customizer-drawer"
-      onPointerDown={e => e.stopPropagation()} // Prevent closing edit mode
-    >
-      <style>{`
-        .customizer-slider {
-          -webkit-appearance: none;
-          appearance: none;
-          height: 44px !important;
-          background: transparent !important;
-          cursor: pointer;
-          touch-action: none;
-          -webkit-tap-highlight-color: transparent;
-        }
-        .customizer-slider.mt-2 {
-          margin: -11px 0 -19px !important;
-        }
-        .customizer-slider:not(.mt-2) {
-          margin: -19px 0 !important;
-        }
-        .customizer-slider::-webkit-slider-runnable-track {
-          height: 6px;
-          border-radius: 999px;
-          background: #e5e7eb;
-        }
-        .customizer-slider::-webkit-slider-thumb {
-          -webkit-appearance: none;
-          appearance: none;
-          box-sizing: border-box;
-          width: 20px;
-          height: 20px;
-          border-radius: 50%;
-          background: #4B5563; /* gray-600 */
-          cursor: pointer;
-          border: 2px solid #fff;
-          box-shadow: 0 1px 3px rgba(0,0,0,0.3);
-          /* WebKit aligns the thumb to the track top; pull it back to the
-             6px track's vertical center: (6 - 20) / 2 = -7px */
-          margin-top: -7px;
-        }
-        .customizer-slider::-moz-range-thumb {
-          width: 16px;
-          height: 16px;
-          border-radius: 50%;
-          background: #4B5563;
-          cursor: pointer;
-          border: 2px solid #fff;
-          box-shadow: 0 1px 3px rgba(0,0,0,0.3);
-        }
-        .customizer-slider::-moz-range-track {
-          height: 6px;
-          border-radius: 999px;
-          background: #e5e7eb;
-        }
-      `}</style>
-      <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
-        <span className="ts-16 font-medium text-[var(--c-text-title)] flex items-center gap-2">
-          <Palette size={18} /> 個性化裝扮
-        </span>
-        <button onClick={onClose} className="p-1.5 bg-gray-100 rounded-full text-gray-500 hover:bg-gray-200 transition-colors">
-          <X size={18} />
-        </button>
-      </div>
-
-      <div className="px-6 py-3 flex gap-2 w-full">
-        {[
-          { id: "icons", label: "圖示設定" },
-          { id: "widgets", label: "元件設定" },
-          { id: "global", label: "效果調節" }
-        ].map(tab => (
-          <button 
-            key={tab.id}
-            onClick={() => setActiveTab(tab.id as any)}
-            className={`flex-1 flex justify-center py-1.5 rounded-full text-[calc(13px*var(--app-text-scale,1))] font-medium transition-colors ${activeTab === tab.id ? 'bg-gray-800 text-white' : 'bg-gray-100 text-gray-600'}`}
-          >
-            {tab.label}
+    <div role="group" aria-label={label}>
+      <div className="ac-caption">{label}{onReset && <ResetControl label={label} onReset={onReset} />}</div>
+      <div className="ac-options">
+        {Object.entries(items).map(([key, name]) => (
+          <button type="button" key={key} aria-pressed={key === value} onClick={() => onChange(key)}>
+            {glyphs && <IconGlyph id="reading" variant={key} />}{name}
           </button>
         ))}
       </div>
-
-      <div className="px-6 pt-2 h-[280px] overflow-y-auto" style={{ scrollbarWidth: 'none' }}>
-        {activeTab === "icons" && (
-          <div className="space-y-6">
-            <SegmentControl 
-              options={[
-                { label: "扁平純色", value: "flat" },
-                { label: "毛玻璃態", value: "glass" }
-              ]}
-              value={iconEffect}
-              onChange={v => handleUpdate("--desktop-icon-effect", v)}
-            />
-
-            <div className="grid grid-cols-2 gap-x-4 gap-y-6 justify-items-center bg-gray-50/50 p-5 rounded-2xl shadow-inner border border-gray-100/50">
-              <ColorField label="圖示底色" colorKey="--c-desktop-icon-box" draft={draft} onChange={handleUpdate} />
-              <ColorField label="圖示主色" colorKey="--c-desktop-icon" draft={draft} onChange={handleUpdate} />
-              <ColorField label="標題字色" colorKey="--c-home-label" draft={draft} onChange={handleUpdate} />
-            </div>
-
-            <div className="space-y-2 bg-gray-50/50 p-4 rounded-2xl shadow-inner border border-gray-100/50">
-              <div className="text-[calc(13px*var(--app-text-scale,1))] font-medium text-gray-800">每個 App 的圖示 URL</div>
-              <div className="text-[calc(10px*var(--app-text-scale,1))] text-gray-500">貼上可直接訪問的圖片地址；清空後恢復目前圖示方案。</div>
-              <div className="space-y-2 pt-1">
-                {(Object.values(ICONS) as Array<(typeof ICONS)[IconId]>).map(icon => {
-                  const iconUrl = draft.iconSkins[icon.id] || "";
-                  return (
-                    <label key={icon.id} className="flex items-center gap-2 rounded-xl bg-white/80 px-2.5 py-2 border border-gray-100">
-                      <span className="w-8 h-8 rounded-lg overflow-hidden bg-gray-100 flex items-center justify-center shrink-0">
-                        {iconUrl && /^(?:https?:|data:|blob:)/i.test(iconUrl)
-                          ? <img src={iconUrl} alt="" className="w-full h-full object-cover" />
-                          : <IconGlyph id={icon.id} className="w-5 h-5" />}
-                      </span>
-                      <span className="w-14 shrink-0 text-[calc(11px*var(--app-text-scale,1))] text-gray-700 truncate">{migrateDesktopLabel(icon.label)}</span>
-                      <input
-                        type="url"
-                        value={/^(?:https?:|data:|blob:)/i.test(iconUrl) ? iconUrl : ""}
-                        onChange={event => handleIconUrlUpdate(icon.id, event.target.value)}
-                        placeholder="https://..."
-                        className="min-w-0 flex-1 rounded-lg border border-gray-200 bg-white px-2 py-1.5 text-[calc(10px*var(--app-text-scale,1))] outline-none focus:border-gray-400"
-                      />
-                    </label>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-        )}
-
-        {activeTab === "widgets" && (
-          <div className="space-y-6">
-            <SegmentControl 
-              options={[
-                { label: "扁平純色", value: "flat" },
-                { label: "毛玻璃態", value: "glass" }
-              ]}
-              value={widgetEffect}
-              onChange={v => handleUpdate("--desktop-widget-effect", v)}
-            />
-
-            <div className="grid grid-cols-2 gap-x-4 gap-y-6 justify-items-center bg-gray-50/50 p-5 rounded-2xl shadow-inner border border-gray-100/50">
-              <ColorField label="面板底色" colorKey="--c-home-card" draft={draft} onChange={handleUpdate} />
-              <ColorField label="面板輔助色" colorKey="--c-home-border" draft={draft} onChange={handleUpdate} />
-              <ColorField label="文字主色" colorKey="--c-home-text" draft={draft} onChange={handleUpdate} />
-              <ColorField label="文字輔色" colorKey="--c-home-sub" draft={draft} onChange={handleUpdate} />
-              <ColorField label="強調色" colorKey="--c-home-pink" draft={draft} onChange={handleUpdate} />
-            </div>
-          </div>
-        )}
-
-        {activeTab === "global" && (
-          <div className="space-y-6 pt-2">
-            
-            <div className="space-y-5 bg-gray-50/50 p-5 rounded-2xl shadow-inner border border-gray-100/50 text-gray-800">
-              
-              {/* 描邊與陰影在一排 */}
-              <div className="flex items-center gap-4 border-b border-gray-200/50 pb-4">
-                <div className="flex items-center justify-between flex-1">
-                  <div className="flex items-center gap-2">
-                    <span className="text-[calc(14px*var(--app-text-scale,1))] font-medium">描邊</span>
-                    {draft.enableGlobalBorder && (
-                      <div 
-                        className="relative w-5 h-5 rounded-full overflow-hidden border-2 border-white shadow-sm shrink-0"
-                        style={{ backgroundColor: draft.globalBorderColor || "#ffffff" }}
-                      >
-                        <input 
-                          type="color" 
-                          value={draft.globalBorderColor || "#ffffff"}
-                          onChange={e => handlePropUpdate("globalBorderColor", e.target.value)}
-                          className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                        />
-                      </div>
-                    )}
-                  </div>
-                  <button 
-                    onClick={() => handlePropUpdate("enableGlobalBorder", !draft.enableGlobalBorder)}
-                    className={`w-10 h-5.5 rounded-full transition-colors relative ${draft.enableGlobalBorder ? 'bg-gray-800' : 'bg-gray-200'}`}
-                  >
-                    <div className={`absolute top-1 w-3.5 h-3.5 rounded-full bg-white transition-all shadow-sm ${draft.enableGlobalBorder ? 'left-5' : 'left-1'}`} />
-                  </button>
-                </div>
-                
-              </div>
-
-              <div className="space-y-4">
-                <div className="space-y-2">
-                  <div className="flex justify-between text-[calc(13px*var(--app-text-scale,1))] font-medium">
-                    <span>陰影強度</span>
-                    <span>{Math.round(Number(shadowOpacity) * 100)}%</span>
-                  </div>
-                  <input
-                    type="range" min="0" max="1" step="any"
-                    value={shadowOpacity}
-                    onChange={e => handleUpdate("--desktop-global-shadow", e.target.value)}
-                    className="w-full h-1.5 customizer-slider bg-gray-200 rounded-full"
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <div className="flex justify-between text-[calc(13px*var(--app-text-scale,1))] font-medium">
-                    <span>外輪廓寬度</span>
-                    <span>{Number(outlineWidth).toFixed(2)}</span>
-                  </div>
-                  <input
-                    type="range" min="0.5" max="4.0" step="any"
-                    value={outlineWidth}
-                    onChange={e => handleUpdate("--desktop-outline-width", e.target.value)}
-                    className="w-full h-1.5 customizer-slider bg-gray-200 rounded-full"
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <div className="flex justify-between text-[calc(13px*var(--app-text-scale,1))] font-medium">
-                    <span>外輪廓透明度</span>
-                    <span>{Math.round(Number(outlineOpacity) * 100)}%</span>
-                  </div>
-                  <input
-                    type="range" min="0" max="1" step="any"
-                    value={outlineOpacity}
-                    onChange={e => handleUpdate("--desktop-outline-opacity", e.target.value)}
-                    className="w-full h-1.5 customizer-slider bg-gray-200 rounded-full"
-                  />
-                </div>
-
-              </div>
-
-            </div>
-          </div>
-        )}
-      </div>
     </div>
-  )
+  );
+}
+
+function Color({ label, value, onChange, onReset }: {
+  label: string; value: string; onChange: (color: string) => void; onReset: () => void;
+}) {
+  return (
+    <div className="ac-color">
+      <label>{label}<span style={{ background: value }}>
+        <input aria-label={label} type="color" value={value} onChange={e => onChange(e.target.value)} />
+      </span></label>
+      <ResetControl label={label} onReset={onReset} />
+    </div>
+  );
+}
+
+function SurfaceControls({ draft, part, onApply }: Pick<EditorProps, "draft" | "onApply"> & { part: Surface }) {
+  const vars = draft.cssOverrides;
+  const settings = surfaceSettings(vars, part);
+  const icon = part === "icon";
+  const style = vars["--ui-icon-style"] || DEFAULT_GLYPH;
+  const lineIcon = ["mono", "fine", "pastel"].includes(style);
+  const [tokens, setTokens] = useState<Record<string, string>>({});
+  // Re-read inherited token values when a colour is reset or the palette changes.
+  const palette = Object.keys(vars).filter(key => key.startsWith("--c-")).join("|");
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    function readPalette() {
+      const computed = getComputedStyle(root);
+      const names = [...Object.values(SURFACES).map(surface => surface.token), "--c-desktop-icon", "--c-home-label",
+        "--c-home-text", "--c-home-sub", "--c-home-pink", "--c-home-border"];
+      setTokens(Object.fromEntries(names.map(key => [key, computed.getPropertyValue(key).trim()])));
+    }
+    readPalette();
+    const observer = new MutationObserver(readPalette);
+    observer.observe(root, { attributes: true, attributeFilter: ["data-float-dark", "data-float-theme"] });
+    return () => observer.disconnect();
+  }, [palette]);
+
+  function update(key: string, value?: string) {
+    const cssOverrides = { ...vars };
+    if (value === undefined) delete cssOverrides[key];
+    else cssOverrides[key] = value;
+    onApply({ ...draft, cssOverrides });
+  }
+  function range(label: string, key: string, initial: number, max = 100, unit = "%", step = 1, min = 0, factor = 1) {
+    return <SettingRange label={label} value={numeric(vars[key], initial / factor, max / factor, min / factor) * factor}
+      min={min} max={max} unit={unit} step={step}
+      onChange={n => update(key, String(n / factor) + (unit === "px" ? "px" : ""))} onReset={() => update(key)} />;
+  }
+  function color(label: string, key: string) {
+    const { hex, alpha } = colorParts(vars[key] ?? tokens[key] ?? "");
+    const rgba = (v: string, a: number) => v + Math.round(a * 255).toString(16).padStart(2, "0");
+    return <div className="ac-swatch">
+      <Color label={label} value={hex} onChange={v => update(key, rgba(v, alpha))} onReset={() => update(key)} />
+      <input type="range" className="ui-slider" min="0" max="100" aria-label={label + "不透明度"}
+        value={Math.round(alpha * 100)} onChange={e => update(key, rgba(hex, +e.target.value / 100))} />
+    </div>;
+  }
+  const original = colorParts(vars[settings.token] ?? tokens[settings.token] ?? "");
+  const opacity = settings.transparency ?? Math.round(100 * (1 - original.alpha));
+  const effectKey = `--desktop-${part}-effect`;
+  const shadow = numeric(vars["--desktop-global-shadow"], draft.enableGlobalShadows ? .5 : 0, 1) * 100;
+  return <>
+    {icon && <Choices label="圖案風格" items={GLYPHS} glyphs value={style}
+      onChange={v => update("--ui-icon-style", v)} onReset={() => update("--ui-icon-style")} />}
+    <Choices label="底板材質" items={MATERIALS} value={settings.material}
+      onChange={v => update(effectKey, v)} onReset={() => update(effectKey)} />
+    {settings.material !== "transparent" && <div className="ac-card">
+      <SettingRange label="底板透明度" value={opacity} onChange={v => update(settings.alpha, String(v))}
+        onReset={() => update(settings.alpha)} />
+      <div className="ac-paint">
+        <Color label="底板色彩" value={vars[settings.color] || original.hex}
+          onChange={v => update(settings.color, v)} onReset={() => update(settings.color)} />
+        <small>0% 不透光 · 100% 全透</small>
+      </div>
+      {settings.glass && range("底板模糊", settings.blur, settings.radius, 36, "px")}
+      {icon && <>
+        {range("底板圓角", "--home-icon-radius", 15, 30, "px")}
+        {range("底板描邊", "--desktop-icon-outline", draft.enableGlobalBorder ? numeric(vars["--desktop-outline-width"], 1.5, 4) : 0, 4, "px", .5)}
+        {range("底板陰影", "--desktop-icon-shadow", shadow, 100, "%", 1, 0, 100)}
+      </>}
+    </div>}
+    {icon && <>
+      <div className="ac-card">
+        {range("圖案大小", "--desktop-glyph-size", 32, 54, "px", 1, 16)}
+        {range("圖案粗細", "--desktop-icon-stroke", style === "mono" ? 2.4 : lineIcon ? 1.35 : 0, 4, "", .05, lineIcon ? .5 : 0)}
+        {range("圖片大小", "--desktop-image-scale", 100, 100, "%", 1, 40, 100)}
+        <div className="ac-pair">{color("圖案主色", "--c-desktop-icon")}{color("標題字色", "--c-home-label")}</div>
+      </div>
+      <p>沿用自訂圖片，其他圖示套用所選樣式。可在「換圖」上傳圖片或貼上圖示網址。</p>
+    </>}
+    {part === "widget" && <div className="ac-card ac-pair">
+      {color("面板輔助色", "--c-home-border")}{color("文字主色", "--c-home-text")}
+      {color("文字輔色", "--c-home-sub")}{color("強調色", "--c-home-pink")}
+    </div>}
+    <div className="ac-caption">共用描邊與陰影</div>
+    <div className="ac-card">
+      <label className="ac-switch">桌面描邊<input type="checkbox" checked={draft.enableGlobalBorder}
+        onChange={e => onApply({ ...draft, enableGlobalBorder: e.target.checked })} /></label>
+      <Color label="描邊色彩" value={colorParts(draft.globalBorderColor).hex}
+        onChange={v => onApply({ ...draft, globalBorderColor: v })}
+        onReset={() => onApply({ ...draft, globalBorderColor: DEFAULT_THEME_PROFILE.globalBorderColor })} />
+      {range("外輪廓寬度", "--desktop-outline-width", 1.5, 4, "px", .5, .5)}
+      {range("描邊不透明度", "--desktop-outline-opacity", 100, 100, "%", 1, 0, 100)}
+      {range("陰影強度", "--desktop-global-shadow", 50, 100, "%", 1, 0, 100)}
+    </div>
+  </>;
+}
+
+export function DesktopCustomizer({ tab, onTab, draft, onApply, onBack, onSave, children, pageIndex, pageCount, onPageChange }: EditorProps) {
+  const [part, setPart] = useState<Surface>("dock");
+  const [bottom, setBottom] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  return (
+    <div className="appearance-editor" data-bottom={bottom || undefined} data-expanded={expanded || undefined}>
+      <div className="ac-sheet">
+        <header>
+          <button type="button" aria-label="返回外觀" onClick={onBack}><ChevronLeft size={22} /></button>
+          <strong>桌面裝扮</strong>
+          <button type="button" aria-label="上一頁桌面" onClick={() => onPageChange((pageIndex + pageCount - 1) % pageCount)}><ChevronLeft size={16}/></button>
+          <span className="ac-pages">{pageIndex + 1} / {pageCount}</span>
+          <button type="button" aria-label="下一頁桌面" onClick={() => onPageChange((pageIndex + 1) % pageCount)}><ChevronRight size={16}/></button>
+          <button type="button" aria-label="上下移動面板" onClick={() => setBottom(!bottom)}><ArrowDownUp size={18} /></button>
+          <button type="button" aria-label="預覽完整桌面" onClick={() => setExpanded(true)}><Maximize2 size={17} /></button>
+          <button type="button" className="ac-save" onClick={onSave}>儲存</button>
+        </header>
+        <nav aria-label="外觀設定">
+          {(Object.keys(TABS) as AppearanceTab[]).map(key =>
+            <button type="button" key={key} aria-pressed={tab === key} onClick={() => {
+              onTab(key);
+              setBottom(key === "surfaces" && part === "widget");
+            }}>{TABS[key]}</button>
+          )}
+        </nav>
+        {tab === "studio" || tab === "surfaces" ? (
+          <div key={tab} className="theme-section-page ac-body" data-bottom-reserve>
+            {tab === "surfaces" && <Choices label="獨立調整" items={{ dock: "Dock", widget: "小組件", folder: "資料夾" }}
+              value={part} onChange={v => { setPart(v as Surface); setBottom(v === "widget"); }} />}
+            <SurfaceControls draft={draft} part={tab === "studio" ? "icon" : part} onApply={onApply} />
+          </div>
+        ) : children}
+      </div>
+      {expanded && <button type="button" className="ac-return" onClick={() => setExpanded(false)}><SlidersHorizontal size={16} />繼續調整</button>}
+    </div>
+  );
 }

@@ -111,7 +111,7 @@ import {
   runDueCustomAppTasks,
 } from "@/lib/custom-app-host-api";
 import { CustomAppGlyph, IconGlyph, IconStyleContext } from "@/components/icon-glyph";
-import { DesktopCustomizer } from "@/components/desktop-customizer";
+import { DEFAULT_GLYPH, desktopSurfaces } from "@/lib/desktop-appearance";
 import {
   collectThemeAssetIds,
   getThemeAssetMap,
@@ -1227,6 +1227,8 @@ export function DesktopShell({ initialThemeProfile, initialThemeAssets }: Deskto
 
   const [widgetPickerTab, setWidgetPickerTab] = useState<"standard" | "freestyle">("standard");
   const [showDesktopCustomizer, setShowDesktopCustomizer] = useState(false);
+  const previewingDesktop = activeApp === "theme" && showDesktopCustomizer;
+  const showDesktop = !activeApp || previewingDesktop;
   const pageKeys = useMemo(() => getDesktopPageKeysForState(layout, widgets), [layout, widgets]);
   const pageCount = pageKeys.length;
   const [dragItem, setDragItem] = useState<{
@@ -1381,7 +1383,7 @@ export function DesktopShell({ initialThemeProfile, initialThemeAssets }: Deskto
   foldersRef.current = folders;
 
   const activeIconSkins = useMemo(() => resolveActiveIconSkins(draftTheme), [draftTheme]);
-  const themeAssetKey = useMemo(() => collectThemeAssetIds(draftTheme).sort().join("|"), [draftTheme]);
+  const themeAssetKey = useMemo(() => JSON.stringify(collectThemeAssetIds(draftTheme).sort()), [draftTheme]);
   const wallpaperDataUrl = draftTheme.wallpaperAssetId ? themeAssets[draftTheme.wallpaperAssetId] ?? null : null;
   const fontDataUrl = draftTheme.fontAssetId ? themeAssets[draftTheme.fontAssetId] ?? null : null;
   const dockSkinUrl = draftTheme.dockSkinAssetId ? themeAssets[draftTheme.dockSkinAssetId] ?? null : null;
@@ -1403,8 +1405,8 @@ export function DesktopShell({ initialThemeProfile, initialThemeAssets }: Deskto
     () => collectCssOverrides(draftTheme),
     [draftTheme]
   );
-  const iconEffect = cssOverrides["--desktop-icon-effect"] || "glass";
-  const widgetEffect = cssOverrides["--desktop-widget-effect"] || "glass";
+  const surfaces = useMemo(() => desktopSurfaces(cssOverrides), [cssOverrides]);
+  const { icon: iconEffect, widget: widgetEffect } = surfaces.effects;
   // Without an uploaded font, legacy theme/custom CSS can provide the normal app font.
   // Once a font file is uploaded, that file becomes the authoritative global font.
   const resolvedFontFamily = useMemo(() => {
@@ -2035,7 +2037,8 @@ export function DesktopShell({ initialThemeProfile, initialThemeAssets }: Deskto
   }, [desktopReady]);
 
   useEffect(() => {
-    const ids = collectThemeAssetIds(draftTheme);
+    // Changes to colour, blur and size do not need to reload the wallpaper library.
+    const ids: string[] = JSON.parse(themeAssetKey);
     if (ids.length === 0) {
       return;
     }
@@ -2051,7 +2054,7 @@ export function DesktopShell({ initialThemeProfile, initialThemeAssets }: Deskto
     return () => {
       disposed = true;
     };
-  }, [draftTheme, themeAssetKey]);
+  }, [themeAssetKey]);
 
 
   useEffect(() => {
@@ -2145,7 +2148,7 @@ export function DesktopShell({ initialThemeProfile, initialThemeAssets }: Deskto
       window.cancelAnimationFrame(frameTwo);
       window.clearTimeout(timer);
     };
-  }, [desktopReady, iconEffect, widgetEffect, wallpaperDataUrl, dockSkinUrl]);
+  }, [desktopReady, iconEffect, widgetEffect, surfaces.effects.dock, surfaces.effects.folder, wallpaperDataUrl, dockSkinUrl]);
 
 
 
@@ -2252,7 +2255,7 @@ export function DesktopShell({ initialThemeProfile, initialThemeAssets }: Deskto
   const activeIcon = activeApp ? getDesktopIconMeta(activeApp) : null;
 
   // 資料夾 tile 裡的迷你圖示：皮膚/自定義圖示優先，否則畫小號 glyph。
-  // 底板樣式全靠 CSS 變數，跟隨圖示材質調節。
+  // 迷你圖示跟隨圖案設定，外層資料夾獨立調整。
   const renderFolderMini = (memberId: DesktopIconId) => {
     const meta = getDesktopIconMeta(memberId);
     if (!meta) return null;
@@ -3665,9 +3668,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
   }, [activeIconSkins, layout, dock, themeAssets]);
 
   useEffect(() => {
-    if (activeApp) {
-      return;
-    }
+    if (!showDesktop) return;
 
     const grid = iconGridRef.current;
     if (!grid) {
@@ -3740,7 +3741,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
       window.removeEventListener("resize", onResize);
       observer?.disconnect();
     };
-  }, [activeApp, currentPage, currentPageIndex, currentIcons.length, currentPageWidgets.length]);
+  }, [showDesktop, currentPage, currentPageIndex, currentIcons.length, currentPageWidgets.length]);
 
   const getSwipePageWidth = useCallback(() => {
     return swipeLayerRef.current?.getBoundingClientRect().width || shellRef.current?.getBoundingClientRect().width || 390;
@@ -4062,6 +4063,11 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
     if (activeApp === "theme") {
       return (
         <PhoneThemeApp
+          startEditing={showDesktopCustomizer}
+          onPreviewChange={setShowDesktopCustomizer}
+          pageIndex={boundedCurrentPageIndex}
+          pageCount={pageKeys.length}
+          onPageChange={setCurrentPageIndex}
           draft={draftTheme}
           onDraftChange={setDraftTheme}
           onApply={applyTheme}
@@ -4240,7 +4246,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
       <CrashBoundary name="時光信排程" fallback={null}><FutureLettersScheduler /></CrashBoundary>
       <CrashBoundary name="邀約排程" fallback={null}><FloatInvitesScheduler /></CrashBoundary>
       <CrashBoundary name="日程排程" fallback={null}><AutoScheduleScheduler /></CrashBoundary>
-      <IconStyleContext.Provider value={cssOverrides["--ui-icon-style"]}>
+      <IconStyleContext.Provider value={cssOverrides["--ui-icon-style"] || DEFAULT_GLYPH}>
       <section
         className="phone-shell-wrap"
         style={{
@@ -4255,17 +4261,26 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
           <div className="phone-frame">
             <div
               ref={shellRef}
-              className={activeApp ? "phone-shell app-open-shell" : "phone-shell"}
+              className={showDesktop ? "phone-shell" : "phone-shell app-open-shell"}
+              data-desktop-preview={previewingDesktop || undefined}
               data-ui="phone-screen"
               data-active-app={activeApp || ""}
               data-app={activeApp || ""}
               data-shadows={Number(draftTheme.cssOverrides["--desktop-global-shadow"] ?? (draftTheme.enableGlobalShadows ? "0.5" : "0")) > 0 ? "on" : "off"}
               data-ui-motion={cssOverrides["--ui-motion"]}
+              data-type-mode={cssOverrides["--float-type-mode"] || "mixed"}
+              data-font-weight={cssOverrides["--float-weight"]}
+              data-leading={cssOverrides["--float-leading"]}
+              data-tracking={cssOverrides["--float-tracking"]}
+              data-custom-font={fontDataUrl || resolvedFontFamily !== DEFAULT_FONT_FAMILY ? "" : undefined}
               data-icon-effect={iconEffect}
               data-widget-effect={widgetEffect}
+              data-folder-effect={surfaces.effects.folder}
+              data-dock-effect={surfaces.effects.dock}
               data-glass-pass={glassPaintPass % 2}
               data-borders={draftTheme.enableGlobalBorder ? "on" : "off"}
               style={{
+                ...surfaces.style,
                 "--user-border-color": draftTheme.globalBorderColor,
                 "--desktop-outline-color": resolvedOutlineColor,
                 "--custom-global-stroke": draftTheme.cssOverrides["--desktop-icon-stroke"] || "2.0",
@@ -4274,7 +4289,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
                 "--desktop-shadow-strength": draftTheme.cssOverrides["--desktop-global-shadow"] ?? (draftTheme.enableGlobalShadows ? "0.5" : "0")
               } as React.CSSProperties}
             >
-              <div className="phone-wallpaper" style={wallpaperStyle} />
+              <div className="phone-wallpaper" data-custom={wallpaperDataUrl ? "" : undefined} style={wallpaperStyle} />
 
               <header className="phone-status-bar">
                 <StatusClock />
@@ -4574,7 +4589,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
               <div
                 ref={workspaceRef}
                 className={
-                  activeApp
+                  !showDesktop
                     ? "phone-workspace app-open"
                     : editMode
                       ? "phone-workspace edit-mode"
@@ -4595,7 +4610,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
                     <button type="button" className="edit-mode-edit" style={{ left: 16 }} onPointerDown={e => e.stopPropagation()} onClick={() => { setShowWidgetPicker(true); setShowDesktopCustomizer(false); }}>
                       新增
                     </button>
-                    <button type="button" className="edit-mode-edit" style={{ left: "50%", transform: "translateX(-50%)" }} onPointerDown={e => e.stopPropagation()} onClick={() => { setShowDesktopCustomizer(true); setShowWidgetPicker(false); }}>
+                    <button type="button" className="edit-mode-edit" style={{ left: "50%", transform: "translateX(-50%)" }} onPointerDown={e => e.stopPropagation()} onClick={() => { exitEditMode(); setShowDesktopCustomizer(true); openApp("theme"); }}>
                       裝扮
                     </button>
                     <button type="button" className="edit-mode-done" onClick={exitEditMode}>
@@ -4605,9 +4620,10 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
                 )}
 
 
-                {!activeApp ? (
+                {showDesktop && (
                   <>
                     <div
+                      inert={previewingDesktop}
                       ref={swipeLayerRef}
                       className="phone-swipe-layer"
                       style={{ "--swipe-page": boundedCurrentPageIndex } as CSSProperties}
@@ -4782,7 +4798,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
                                               : "icon-glyph"
                                         }
                                       />
-                                    ) : customIconUrl ? null : (
+                                    ) : iconImageUrl ? null : (
                                       <CustomAppGlyph seed={customApp?.name || icon.label} className="icon-glyph" />
                                     )}
                                     {badgeCount > 0 ? (
@@ -4791,7 +4807,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
                                       </span>
                                     ) : null}
                                   </span>
-                                  <span className="icon-label">{icon.label}</span>
+                                  <span className="icon-label" data-long={icon.label.length > 3 || undefined}>{icon.label}</span>
                                 </button>
                               );
                             })}
@@ -4800,7 +4816,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
                       })}
                     </div>
 
-                    <div className="page-controls">
+                    <div className="page-controls" inert={previewingDesktop}>
                       {pageKeys.map((pageKey, pageIndex) => (
                         <button
                           key={pageKey}
@@ -4812,7 +4828,8 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
                       ))}
                     </div>
                   </>
-                ) : (
+                )}
+                {activeApp && (
                   <>
                     <section className="phone-app-pane" data-ui-surface="" style={activeApp === "dwelling" || activeApp === "xiaohongshu" || activeApp === "shopping" ? { display: "none" } : undefined}>
                       <AppCrashBoundary appId={activeApp} appName={activeIcon?.label || "這個 App"} onClose={() => setActiveApp(null)}>
@@ -4870,8 +4887,9 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
                 )}
               </div>
 
-              {!activeApp ? (
+              {showDesktop ? (
                 <footer
+                  inert={previewingDesktop}
                   ref={dockElRef}
                   className={editMode ? "dock edit-mode" : "dock"}
                   {...(dockSkinUrl ? { "data-skinned": "" } : {})}
@@ -4930,11 +4948,11 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
                                     : "icon-glyph"
                               }
                             />
-                          ) : customIconUrl ? null : (
+                          ) : iconImageUrl ? null : (
                             <CustomAppGlyph seed={customApp?.name || icon.label} className="icon-glyph" />
                           )}
                         </span>
-                        <span className="icon-label">{icon.label}</span>
+                        <span className="icon-label" data-long={icon.label.length > 3 || undefined}>{icon.label}</span>
                       </button>
                     );
                   })}
@@ -5047,16 +5065,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
                   </div>
                 </div>
               )}
-              {showDesktopCustomizer && (
-                <DesktopCustomizer
-                  draft={draftTheme}
-                  onDraftChange={setDraftTheme}
-                  onApply={applyTheme}
-                  onClose={() => setShowDesktopCustomizer(false)}
-                />
-              )}
-
-              {/* 資料夾面板：整屏壓暗 + 毛玻璃，材質隨 data-icon-effect 和圖示底色走 */}
+              {/* 資料夾面板與縮圖採用同一個資料夾材質 */}
               {!activeApp && openFolderId && folders[openFolderId] && (() => {
                 const folder = folders[openFolderId];
                 const memberPages: DesktopIconId[][] = [];
@@ -5127,7 +5136,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
                                         id={memberBuiltinId}
                                         className={memberSkinUrl ? "icon-glyph icon-glyph-hidden" : "icon-glyph"}
                                       />
-                                    ) : memberCustomUrl ? null : (
+                                    ) : memberImageUrl ? null : (
                                       <CustomAppGlyph seed={memberCustomApp?.name || ""} className="icon-glyph" />
                                     )}
                                     {memberBadge > 0 ? (

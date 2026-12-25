@@ -141,6 +141,7 @@ export function IconGlyph({ id, className, variant }: IconGlyphProps) {
     return (
       <Line className={className} aria-hidden stroke="var(--c-desktop-icon)"
         fill={style === "pastel" ? "var(--ui-iris)" : "none"}
+        style={{ "--glyph-weight": style === "mono" ? 2.4 : 1.35 } as React.CSSProperties}
         strokeWidth={style === "mono" ? 2.4 : 1.35} />
     );
   }
