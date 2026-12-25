@@ -39,7 +39,7 @@ export function CheckPhonePhotosPage({ character, onBack }: CheckPhonePhotosPage
   const [selectedPhotoId, setSelectedPhotoId] = useState<string | null>(null);
   const [homeSection, setHomeSection] = useState<"featured" | "albums" | "recent">("featured");
   const [loaded, setLoaded] = useState(false);
-  const [loading, setLoading] = useCheckPhoneRefresh(character.id, "photos", setSnapshot);
+  const [loading, setLoading] = useCheckPhoneRefresh(character.id, "photos", setSnapshot, (message) => setError(message));
   const [error, setError] = useState<string | null>(null);
   const [debugRawOutput, setDebugRawOutput] = useState<string | null>(null);
   const [confirmClearOpen, setConfirmClearOpen] = useState(false);
@@ -98,7 +98,7 @@ export function CheckPhonePhotosPage({ character, onBack }: CheckPhonePhotosPage
     }
     setError(nextError ?? null);
     setDebugRawOutput(nextDebugRawOutput ?? null);
-    setLoading(false);
+    setLoading(false, nextError);
     setLoaded(true);
   }
 

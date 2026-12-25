@@ -150,7 +150,7 @@ function ActivityCard({ item }: { item: CheckPhoneDoubanActivityItem }) {
 export function CheckPhoneDoubanPage({ character, onBack }: CheckPhoneDoubanPageProps) {
   const [snapshot, setSnapshot] = useState<CheckPhoneSnapshot<CheckPhoneDoubanPayload> | null>(null);
   const [loaded, setLoaded] = useState(false);
-  const [loading, setLoading] = useCheckPhoneRefresh(character.id, "douban", setSnapshot);
+  const [loading, setLoading] = useCheckPhoneRefresh(character.id, "douban", setSnapshot, (message) => setError(message));
   const [error, setError] = useState<string | null>(null);
   const [debugRawOutput, setDebugRawOutput] = useState<string | null>(null);
   const [debugParseMode, setDebugParseMode] = useState<"raw" | "sanitized" | "failed" | null>(null);
@@ -214,7 +214,7 @@ export function CheckPhoneDoubanPage({ character, onBack }: CheckPhoneDoubanPage
     setDebugParseMode(nextDebugParseMode ?? null);
     setDebugParseError(nextDebugParseError ?? null);
     setDebugNormalizeError(nextDebugNormalizeError ?? null);
-    setLoading(false);
+    setLoading(false, nextError);
     setLoaded(true);
   }
 

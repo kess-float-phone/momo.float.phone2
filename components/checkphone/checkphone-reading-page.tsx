@@ -89,7 +89,7 @@ export function CheckPhoneReadingPage({ character, onBack }: CheckPhoneReadingPa
   const [selectedTab, setSelectedTab] = useState<ReadingTabId>("current");
   const [selectedBookId, setSelectedBookId] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
-  const [loading, setLoading] = useCheckPhoneRefresh(character.id, "reading", setSnapshot);
+  const [loading, setLoading] = useCheckPhoneRefresh(character.id, "reading", setSnapshot, (message) => setError(message));
   const [error, setError] = useState<string | null>(null);
   const [debugRawOutput, setDebugRawOutput] = useState<string | null>(null);
   const [debugSanitizedOutput, setDebugSanitizedOutput] = useState<string | null>(null);
@@ -155,7 +155,7 @@ export function CheckPhoneReadingPage({ character, onBack }: CheckPhoneReadingPa
     setDebugRawOutput(nextDebugRawOutput ?? null);
     setDebugSanitizedOutput(nextDebugSanitizedOutput ?? null);
     setDebugParseError(nextDebugParseError ?? null);
-    setLoading(false);
+    setLoading(false, nextError);
     setLoaded(true);
   }
 

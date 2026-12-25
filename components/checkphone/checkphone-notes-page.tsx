@@ -30,7 +30,7 @@ export function CheckPhoneNotesPage({
   const [snapshot, setSnapshot] =
     useState<CheckPhoneSnapshot<CheckPhoneNotesPayload> | null>(null);
   const [loaded, setLoaded] = useState(false);
-  const [loading, setLoading] = useCheckPhoneRefresh(character.id, "notes", setSnapshot);
+  const [loading, setLoading] = useCheckPhoneRefresh(character.id, "notes", setSnapshot, (message) => setError(message));
   const [error, setError] = useState<string | null>(null);
   const [debugRawOutput, setDebugRawOutput] = useState<string | null>(null);
   const [confirmClearOpen, setConfirmClearOpen] = useState(false);
@@ -86,7 +86,7 @@ export function CheckPhoneNotesPage({
     }
     setError(nextError ?? null);
     setDebugRawOutput(nextDebugRawOutput ?? null);
-    setLoading(false);
+    setLoading(false, nextError);
     setLoaded(true);
   }
 

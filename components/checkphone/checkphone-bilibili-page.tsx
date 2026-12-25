@@ -95,7 +95,7 @@ export function CheckPhoneBilibiliPage({ character, onBack }: CheckPhoneBilibili
   const [selectedTab, setSelectedTab] = useState<BilibiliTabId>("history");
   const [selectedEntryId, setSelectedEntryId] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
-  const [loading, setLoading] = useCheckPhoneRefresh(character.id, "bilibili", setSnapshot);
+  const [loading, setLoading] = useCheckPhoneRefresh(character.id, "bilibili", setSnapshot, (message) => setError(message));
   const [error, setError] = useState<string | null>(null);
   const [debugRawOutput, setDebugRawOutput] = useState<string | null>(null);
   const [debugSanitizedOutput, setDebugSanitizedOutput] = useState<string | null>(null);
@@ -167,7 +167,7 @@ export function CheckPhoneBilibiliPage({ character, onBack }: CheckPhoneBilibili
     setDebugParseMode(nextDebugParseMode ?? null);
     setDebugParseError(nextDebugParseError ?? null);
     setDebugNormalizeError(nextDebugNormalizeError ?? null);
-    setLoading(false);
+    setLoading(false, nextError);
     setLoaded(true);
   }
 

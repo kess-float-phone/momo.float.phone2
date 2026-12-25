@@ -8932,7 +8932,17 @@ type CheckPhoneBatchItem = {
   error?: string;
 };
 
-function parseCheckPhoneBatchAppOutput(
+/** 一個應用的內容壞到解析出錯，不能連累同一次拿到的其他應用 */
+function parseCheckPhoneBatchAppOutput(appId: CheckPhoneAppId, rawOutput: string, characterId: string, characterName: string): CheckPhoneBatchItem {
+  try {
+    return readCheckPhoneBatchAppOutput(appId, rawOutput, characterId, characterName);
+  } catch (error) {
+    console.warn("[CheckPhone] parse failed:", appId, error);
+    return { appId, payload: null, summary: "", error: `無法解析${checkPhoneUiLabel(CHECKPHONE_APP_SPECS[appId].label)}內容` };
+  }
+}
+
+function readCheckPhoneBatchAppOutput(
   appId: CheckPhoneAppId,
   rawOutput: string,
   characterId: string,
@@ -9048,11 +9058,11 @@ function parseCheckPhoneBatchAppOutput(
 /**
  * One request generates up to four app payloads. Each app keeps its existing
  * prompt contract and parser; only the network/model round trip is shared.
+ * 按一次就是一次呼叫：被截斷或漏掉的應用不自己補跑，畫面會說是哪幾個，由她決定要不要單獨重試。
  */
 export async function generateCheckPhoneAppBatch(
   characterId: string,
   requestedAppIds: CheckPhoneAppId[],
-  options?: { noRetry?: boolean },
 ): Promise<{ items: CheckPhoneBatchItem[]; error?: string; debugRawOutput?: string }> {
   const appIds = uniqueAppIds(requestedAppIds).slice(0, 4);
   if (appIds.length === 0) return { items: [], error: "請至少選擇一個應用" };
@@ -9095,9 +9105,9 @@ export async function generateCheckPhoneAppBatch(
       };
     }
 
-    // 輸出被截斷時最後一段沒有 <<<END_APP>>>：先試著解析截到的內容，解析不了的應用再單獨補跑一次。
-    const { sections, truncated } = splitCheckPhoneBatchOutput(rawOutput, appIds);
-    let items = appIds.map((appId): CheckPhoneBatchItem => {
+    // 輸出被截斷時最後一段沒有 <<<END_APP>>>：先試著解析截到的內容。
+    const { sections } = splitCheckPhoneBatchOutput(rawOutput, appIds);
+    const items = appIds.map((appId): CheckPhoneBatchItem => {
       const section = sections.get(appId);
       if (!section?.text) {
         return { appId, payload: null, summary: "", error: `回應缺少${checkPhoneUiLabel(CHECKPHONE_APP_SPECS[appId].label)}段落` };
@@ -9107,20 +9117,6 @@ export async function generateCheckPhoneAppBatch(
         ? item
         : { ...item, error: `${checkPhoneUiLabel(CHECKPHONE_APP_SPECS[appId].label)}內容被截斷` };
     });
-    // 只補跑被截斷或沒出現的應用；段落完整但格式不對的不重打，留給使用者單獨重試。
-    const retryIds = items
-      .filter((item) => !item.payload && (truncated.includes(item.appId) || !sections.get(item.appId)?.text))
-      .map((item) => item.appId);
-    if (retryIds.length > 0 && !options?.noRetry) {
-      const retry = await generateCheckPhoneAppBatch(characterId, retryIds, { noRetry: true });
-      items = items.map((item) => {
-        if (item.payload) return item;
-        const retried = retry.items.find((candidate) => candidate.appId === item.appId);
-        if (retried?.payload) return retried;
-        // 補跑也失敗：回傳 null，畫面保留上次的資料。
-        return { ...item, error: `${checkPhoneUiLabel(CHECKPHONE_APP_SPECS[item.appId].label)}補跑仍失敗，已保留上次內容` };
-      });
-    }
     return { items, debugRawOutput: rawOutput };
   } catch (error) {
     const message = error instanceof Error ? error.message : "批次生成失敗";

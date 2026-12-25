@@ -63,7 +63,7 @@ export function CheckPhoneEmailPage({ character, onBack }: CheckPhoneEmailPagePr
   const [snapshot, setSnapshot] = useState<CheckPhoneSnapshot<CheckPhoneEmailPayload> | null>(null);
   const [selectedEmailId, setSelectedEmailId] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
-  const [loading, setLoading] = useCheckPhoneRefresh(character.id, "email", setSnapshot);
+  const [loading, setLoading] = useCheckPhoneRefresh(character.id, "email", setSnapshot, (message) => setError(message));
   const [error, setError] = useState<string | null>(null);
   const [debugRawOutput, setDebugRawOutput] = useState<string | null>(null);
   const [confirmClearOpen, setConfirmClearOpen] = useState(false);
@@ -118,7 +118,7 @@ export function CheckPhoneEmailPage({ character, onBack }: CheckPhoneEmailPagePr
     }
     setError(nextError ?? null);
     setDebugRawOutput(nextDebugRawOutput ?? null);
-    setLoading(false);
+    setLoading(false, nextError);
     setLoaded(true);
   }
 
