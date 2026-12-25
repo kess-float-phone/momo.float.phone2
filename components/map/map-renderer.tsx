@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useMemo, useRef, useState } from "react";
-import type { MapWorld } from "@/lib/map-types";
+import type { GameSave, MapWorld } from "@/lib/map-types";
 import { landBounds, parsePolylines, type InkBounds } from "@/lib/map-ink";
 import { InkCompass, InkMap, useInkFrame, type InkFrame, type InkPerson, type InkView } from "./map-ink-art";
 
@@ -31,6 +31,17 @@ function nodeAt(world: MapWorld, id?: string): { x: number; y: number } | undefi
     ?? (id.startsWith("l2_") ? map.l2Nodes[+id.slice(3)] : id.startsWith("l3_") ? map.l3Nodes[+id.slice(3)] : undefined);
 }
 
+/** 主線目前要去的地方：只有已經發現的才標，沒發現的不洩漏 */
+export function goalOf(world: MapWorld, save?: GameSave): string | undefined {
+  const hint = save && !save.completed ? world.skeleton.mainQuest?.stages[save.mainQuestStage]?.locationHint : undefined;
+  if (!save || !hint) return undefined;
+  const map = world.renderedMap;
+  const id = map.l1Nodes.find(n => n.nameCn === hint)?.id
+    ?? (map.l2Nodes.some(n => n.name === hint) ? `l2_${map.l2Nodes.findIndex(n => n.name === hint)}`
+      : map.l3Nodes.some(n => n.name === hint) ? `l3_${map.l3Nodes.findIndex(n => n.name === hint)}` : undefined);
+  return id && save.discoveredNodes.includes(id) ? id : undefined;
+}
+
 type StillProps = { world: MapWorld; currentNodeId?: string; goalId?: string; visited?: string[]; discovered?: string[]; label: string };
 
 /** 大廳那張：不能拖，整塊陸地入鏡 */
@@ -50,14 +61,14 @@ export function MapStill({ world, label, ...rest }: StillProps) {
 }
 
 /** 故事紙上緣那一條：只看得到自己附近 */
-export function MapStrip({ world, currentNodeId, visited, discovered, label }: StillProps) {
+export function MapStrip({ world, currentNodeId, goalId, visited, discovered, label }: StillProps) {
   const ref = useRef<HTMLDivElement>(null);
   const frame = useInkFrame(ref);
   const here = nodeAt(world, currentNodeId);
   return (
     <div ref={ref} className="ink-board">
       {frame && here && <InkMap world={world} view={{ cx: here.x, cy: here.y - 14, k: 0.78 }} frame={frame} detail="quiet"
-        currentNodeId={currentNodeId} visited={visited} discovered={discovered} label={label} />}
+        currentNodeId={currentNodeId} goalId={goalId} visited={visited} discovered={discovered} label={label} />}
     </div>
   );
 }
@@ -65,6 +76,7 @@ export function MapStrip({ world, currentNodeId, visited, discovered, label }: S
 type Props = {
   world: MapWorld;
   currentNodeId?: string;
+  goalId?: string;
   selectedNodeId?: string | null;
   discoveredNodes?: string[];
   visitedNodes?: string[];
@@ -73,9 +85,11 @@ type Props = {
 };
 
 const MIN_ZOOM = 0.9, MAX_ZOOM = 5;
+/** 放大到這裡才寫一般地點、小地點的名字 */
+const NAME_MORE = 2.1, NAME_ALL = 2.9;
 
 /** 冒險中的地圖：可以拖、可以縮放、可以點地點 */
-export default function MapRenderer({ world, currentNodeId, selectedNodeId, discoveredNodes, visitedNodes, people, onNodeClick }: Props) {
+export default function MapRenderer({ world, currentNodeId, goalId, selectedNodeId, discoveredNodes, visitedNodes, people, onNodeClick }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const frame = useInkFrame(ref);
   const land = useMemo(() => landBounds(world.renderedMap), [world]);
@@ -128,9 +142,9 @@ export default function MapRenderer({ world, currentNodeId, selectedNodeId, disc
       onPointerMove={onPointerMove} onPointerUp={drop} onPointerCancel={drop} onPointerLeave={drop}
       onWheel={e => zoomAt(e.clientX, e.clientY, e.deltaY > 0 ? 0.9 : 1.1)}
     >
-      {frame && view && (
-        <InkMap world={world} view={view} frame={frame} detail="full" label={`${world.skeleton.world.name}的地圖`}
-          currentNodeId={currentNodeId} selectedNodeId={selectedNodeId} discovered={discoveredNodes} visited={visitedNodes} people={people}
+      {frame && view && now && (
+        <InkMap world={world} view={view} frame={frame} detail="full" depth={now.zoom >= NAME_ALL ? 3 : now.zoom >= NAME_MORE ? 2 : 1} label={`${world.skeleton.world.name}的地圖`}
+          currentNodeId={currentNodeId} goalId={goalId} selectedNodeId={selectedNodeId} discovered={discoveredNodes} visited={visitedNodes} people={people}
           onNodeClick={onNodeClick && (id => { if (travel.current < 8) onNodeClick(id); })} />
       )}
     </div>

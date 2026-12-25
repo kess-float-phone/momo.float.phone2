@@ -11,7 +11,7 @@ const INK: Record<"day" | "night", Record<InkTone, string>> = {
   night: { ink: "rgba(9,12,19,.95)", hatch: "rgba(13,18,28,.72)", faint: "rgba(16,22,34,.6)", tree: "#57695c", treeShade: "rgba(30,46,44,.75)", paper: "#a0a09e" },
 };
 const PIXELS = 2;
-const VERSION = 2;
+const VERSION = 3;
 /** 只是畫好的圖，清掉也會重畫；不進備份 */
 const CACHE = "float-map-ink";
 const CACHE_LIMIT = 12;
@@ -133,13 +133,15 @@ type InkMapProps = {
   goalId?: string;
   /** quiet：只寫所在地、目的地和最重要的幾個地名；full：所有已發現的地點與道路 */
   detail: "quiet" | "full";
+  /** full 才用：1 只寫主要地點，2 加一般地點，3 全部（跟著縮放變） */
+  depth?: 1 | 2 | 3;
   selectedNodeId?: string | null;
   people?: InkPerson[];
   onNodeClick?: (nodeId: string) => void;
   label: string;
 };
 
-export function InkMap({ world, view, frame, currentNodeId, goalId, visited = [], discovered, detail, selectedNodeId, people = [], onNodeClick, label }: InkMapProps) {
+export function InkMap({ world, view, frame, currentNodeId, goalId, visited = [], discovered, detail, depth = 1, selectedNodeId, people = [], onNodeClick, label }: InkMapProps) {
   const map = world.renderedMap;
   const url = useInkArt(world);
   const full = detail === "full";
@@ -172,38 +174,45 @@ export function InkMap({ world, view, frame, currentNodeId, goalId, visited = []
       .filter((g): g is { spot: Spot; members: InkPerson[] } => !!g.spot);
   }, [people, spots]);
 
-  // 地名：重要的先放，放不下的小地名先收起來（放大就會出現），不疊字
+  // 地名：重要的先放，彼此至少隔一個字；擠不下就不寫，放大才出現
   const names = useMemo(() => {
-    const dots: MapLabelBox[] = shown.map(s => ({ left: s.x * k - 6, right: s.x * k + 6, top: s.y * k - 6, bottom: s.y * k + 6 }));
-    const taken = [...dots];
+    const taken: MapLabelBox[] = shown.map(s => ({ left: s.x * k - 6, right: s.x * k + 6, top: s.y * k - 6, bottom: s.y * k + 6 }));
+    // 一般地點左邊的小屋也佔位，名字不壓在屋頂上
+    if (full) for (const s of shown) if (s.rank === 2) taken.push({ left: (s.x - 20) * k, right: (s.x - 6) * k, top: (s.y - 14) * k, bottom: s.y * k });
+    const spread = (box: MapLabelBox, size: number): MapLabelBox => ({ left: box.left - size, right: box.right + size, top: box.top - size * 0.5, bottom: box.bottom + size * 0.5 });
     const crowd = groups.map(({ spot, members }) => {
-      const text = members.map(m => m.name).join("、"), size = 12 * frame.text;
       const y = spot.y * k - 27, half = (members.length - 1) * 11 + 14;
-      const x = spot.x * k + half + 5;
-      taken.push({ left: spot.x * k - half, right: spot.x * k + half, top: y - 15, bottom: y + 15 },
-        { left: x, right: x + labelWidth(text, size, 0), top: y - size, bottom: y + size * 0.5 });
-      return { spot, members, text, x, y, size };
+      taken.push({ left: spot.x * k - half, right: spot.x * k + half, top: y - 15, bottom: y + 15 });
+      return { spot, members, y };
     });
-    const inputs = (full ? shown : shown.slice(0, QUIET_NAMES)).map(s => ({ x: s.x * k, y: s.y * k, text: s.name, size: (full ? (s.id === currentNodeId ? 15 : s.rank === 1 ? 14 : 12) : s.id === currentNodeId ? 13 : 12.5) * frame.text, spacing: 0.5 }));
-    const places = placeNodeLabels(inputs, taken);
-    const placed: MapLabelBox[] = [...taken];
-    const labels = inputs.flatMap((n, i) => {
-      const at = places[i];
-      const box = { left: at.x, right: at.x + labelWidth(n.text, n.size, n.spacing), top: at.y - n.size, bottom: at.y + n.size * 0.25 };
-      const hit = placed.some(o => o.left < box.right - 1 && box.left < o.right - 1 && o.top < box.bottom - 1 && box.top < o.bottom - 1);
-      if (hit && shown[i].id !== currentNodeId && shown[i].id !== selectedNodeId) return [];
-      placed.push(box);
-      return [{ id: shown[i].id, rank: shown[i].rank, text: n.text, size: n.size, x: at.x, y: at.y }];
+    const must = (id: string) => id === currentNodeId || id === selectedNodeId || id === goalId;
+    const wanted = full ? shown.filter(s => s.rank <= depth || must(s.id)) : shown.slice(0, QUIET_NAMES);
+    const labels = wanted.flatMap(s => {
+      const size = (full ? (s.id === currentNodeId ? 14.5 : s.rank === 1 ? 13.5 : 12) : s.id === currentNodeId ? 13 : 12.5) * frame.text;
+      const [at] = placeNodeLabels([{ x: s.x * k, y: s.y * k, text: s.name, size, spacing: 0.5 }], taken);
+      const box = { left: at.x, right: at.x + labelWidth(s.name, size, 0.5), top: at.y - size, bottom: at.y + size * 0.25 };
+      const hit = taken.some(o => o.left < box.right && box.left < o.right && o.top < box.bottom && box.top < o.bottom);
+      if (hit && s.id !== currentNodeId && s.id !== selectedNodeId) return [];
+      taken.push(spread(box, size));
+      return [{ id: s.id, rank: s.rank, text: s.name, size, x: at.x, y: at.y, box }];
     });
     return { labels, crowd };
-  }, [shown, groups, k, full, frame.text, currentNodeId, selectedNodeId]);
+  }, [shown, groups, k, full, depth, frame.text, currentNodeId, goalId, selectedNodeId]);
 
   const ox = frame.w / 2 - view.cx * k, oy = frame.h / 2 - view.cy * k;
   const been = new Set(visited);
+  // 被紙邊切到的名字不寫
+  const inPaper = names.labels.filter(l => l.box.left + ox > 2 && l.box.right + ox < frame.w - 8 && l.box.top + oy > frame.h * 0.03 && l.box.bottom + oy < frame.h * 0.98);
+  const blank = `ink-blank-${detail}-${world.id}`;
   return (
     <svg className="ink-map" data-detail={detail} width={frame.w} height={frame.h} viewBox={`0 0 ${frame.w} ${frame.h}`} role="img" aria-label={label}>
       <g transform={`translate(${ox.toFixed(1)} ${oy.toFixed(1)})`}>
         {url && <image className="ink-map-art" href={url} width={map.gridWidth * map.scale * k} height={map.gridHeight * map.scale * k} />}
+        {/* 名字底下的墨淡掉，像畫的人先留了空位 */}
+        <radialGradient id={blank}><stop offset="0.45" className="ink-blank" /><stop offset="1" className="ink-blank" stopOpacity="0" /></radialGradient>
+        {inPaper.map(l => (
+          <ellipse key={l.id} cx={(l.box.left + l.box.right) / 2} cy={(l.box.top + l.box.bottom) / 2} rx={(l.box.right - l.box.left) / 2 + l.size * 1.1} ry={l.size * 1.45} fill={`url(#${blank})`} fillOpacity={l.rank === 1 ? 0.75 : 1} />
+        ))}
         <g transform={`scale(${k})`} fill="none" strokeLinecap="round" strokeLinejoin="round">
           {full && roads.main.map((d, i) => <path key={i} className="ink-road" d={d} strokeWidth={1.1 / k} strokeDasharray={`${1 / k} ${4 / k}`} />)}
           {full && roads.side.map((d, i) => <path key={`s${i}`} className="ink-road" d={d} strokeWidth={0.8 / k} strokeDasharray={`${0.6 / k} ${4 / k}`} />)}
@@ -224,10 +233,10 @@ export function InkMap({ world, view, frame, currentNodeId, goalId, visited = []
           );
         })}
         <g pointerEvents="none">
-          {names.labels.map(l => (
+          {inPaper.map(l => (
             <text key={l.id} className="ink-name" x={l.x} y={l.y} fontSize={l.size} letterSpacing={0.5} data-rank={l.rank}>{l.text}</text>
           ))}
-          {names.crowd.map(({ spot, members, text, x, y, size }) => (
+          {names.crowd.map(({ spot, members, y }) => (
             <g key={spot.id}>
               {members.map((m, i) => {
                 const cx = spot.x * k + (i - (members.length - 1) / 2) * 22, id = `ink-face-${world.id}-${spot.id}-${i}`;
@@ -241,7 +250,6 @@ export function InkMap({ world, view, frame, currentNodeId, goalId, visited = []
                   </g>
                 );
               })}
-              <text className="ink-name" x={x} y={y + 4} fontSize={size}>{text}</text>
             </g>
           ))}
         </g>

@@ -35,7 +35,7 @@ import type { MapWorld, GameSave } from "@/lib/map-types";
 import { ArtBackdrop } from "@/components/ui/art-backdrop";
 import { Toggle } from "@/components/ui/form";
 import { PageShell } from "@/components/ui/page-shell";
-import { MapStill } from "./map-renderer";
+import { goalOf, MapStill } from "./map-renderer";
 import { NO_API_MESSAGE } from "@/lib/provider-error-text";
 import { claimAcrossTabs, isGenerationRunning, runGenerationOnce } from "@/lib/generation-runs";
 
@@ -54,17 +54,6 @@ function placeName(world: MapWorld, nodeId: string): string {
   return map.l1Nodes.find(n => n.id === nodeId)?.nameCn
     ?? (nodeId.startsWith("l2_") ? map.l2Nodes[+nodeId.slice(3)]?.name : nodeId.startsWith("l3_") ? map.l3Nodes[+nodeId.slice(3)]?.name : undefined)
     ?? "未知";
-}
-
-/** 主線目前要去的地方：只有已經發現的才標，沒發現的不洩漏 */
-function goalOf(world: MapWorld, save?: GameSave): string | undefined {
-  const hint = save && !save.completed ? world.skeleton.mainQuest?.stages[save.mainQuestStage]?.locationHint : undefined;
-  if (!save || !hint) return undefined;
-  const map = world.renderedMap;
-  const id = map.l1Nodes.find(n => n.nameCn === hint)?.id
-    ?? (map.l2Nodes.some(n => n.name === hint) ? `l2_${map.l2Nodes.findIndex(n => n.name === hint)}`
-      : map.l3Nodes.some(n => n.name === hint) ? `l3_${map.l3Nodes.findIndex(n => n.name === hint)}` : undefined);
-  return id && save.discoveredNodes.includes(id) ? id : undefined;
 }
 
 const worldRunKey = (id: string) => `map-world:${id}`;

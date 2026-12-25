@@ -16,7 +16,7 @@ import { loadCharacters } from "@/lib/character-storage";
 import { loadApiConfigs, loadBindingConfig, resolveBinding, resolveUserIdentity, resolveAuxiliaryApiConfig } from "@/lib/settings-storage";
 import { expandEvent, companionDeclare, resolveRound, rollD100, ROLL_LABELS, formatGameTime, pickEncounter, shouldTriggerEncounter, setDMDebugCallback, shouldAutoSummarize, hasUnsummarizedJournal, generateAdventureSummary, generateEnding, type EndingResult, DEFAULT_DM_ENDING_PROMPT } from "@/lib/map-rpg-engine";
 import { STAT_LABELS, ALL_STATS } from "@/lib/map-types";
-import MapRenderer, { MapStrip } from "./map-renderer";
+import MapRenderer, { goalOf, MapStrip } from "./map-renderer";
 import MapTextStream from "./map-text-stream";
 import { NO_API_MESSAGE } from "@/lib/provider-error-text";
 import { beginGenerationRun, isGenerationRunning } from "@/lib/generation-runs";
@@ -1482,7 +1482,7 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
       {/* ═══ 故事紙：上緣是附近的地圖，下面是文字 ═══ */}
       <div className="adv-sheet adv-story">
         <button type="button" className="adv-strip" aria-label="打開地圖" onClick={() => { setShowEventActionDrawer(false); setToolTab("map"); setShowToolPanel(true); }}>
-          <MapStrip world={world} currentNodeId={save.currentNodeId} visited={save.visitedNodes} discovered={save.discoveredNodes} label={`${currentNode?.name ?? ""}附近的地圖`} />
+          <MapStrip world={world} currentNodeId={save.currentNodeId} goalId={goalOf(world, save)} visited={save.visitedNodes} discovered={save.discoveredNodes} label={`${currentNode?.name ?? ""}附近的地圖`} />
         </button>
         <MapTextStream
           messages={streamMessages}
@@ -1915,6 +1915,7 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
                 <MapRenderer
                   world={world}
                   currentNodeId={save.currentNodeId}
+                  goalId={goalOf(world, save)}
                   selectedNodeId={selectedNodeId}
                   discoveredNodes={save.discoveredNodes}
                   visitedNodes={save.visitedNodes}

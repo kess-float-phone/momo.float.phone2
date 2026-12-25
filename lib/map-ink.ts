@@ -318,7 +318,7 @@ export function drawInkScene(map: MapGenerationOutput, geography: (Geography | u
   const nameRoom = new Uint8Array(size);
   for (const n of map.l1Nodes) {
     const long = 26 + Math.min(6, n.nameCn.length) * 27;
-    for (let y = n.y - 38; y <= n.y + 4; y += CELL) for (let x = n.x + 4; x <= n.x + long; x += CELL) nameRoom[at(x, y)] = 1;
+    for (let y = n.y - 46; y <= n.y + 8; y += CELL) for (let x = n.x + 2; x <= n.x + long + 12; x += CELL) nameRoom[at(x, y)] = 1;
   }
 
   const region = new Uint8Array(size);
@@ -397,7 +397,7 @@ export function drawInkScene(map: MapGenerationOutput, geography: (Geography | u
     let run: Pt[] = [];
     for (const p of pts) {
       const i = at(p[0], p[1]);
-      if (cover[i] || nodeDist[i] < 8 || townDist[i] < 13 || trunkDist[i] < 3.5 || riverDist[i] < 3 || !inside(p)) { if (run.length > 1) runs.push(run); run = []; } else run.push(p);
+      if (cover[i] || nodeDist[i] < 8 || townDist[i] < 13 || nameRoom[i] || trunkDist[i] < 3.5 || riverDist[i] < 3 || !inside(p)) { if (run.length > 1) runs.push(run); run = []; } else run.push(p);
     }
     if (run.length > 1) runs.push(run);
     return runs;
