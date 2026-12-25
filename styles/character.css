@@ -66,9 +66,9 @@
   --cs-wait: linear-gradient(168deg, #3a4756 0%, #56616f 50%, #76777f 78%, #2b323b 100%);
   --cs-glass: rgb(255 255 255 / 12%);
   --cs-glass-light: rgb(255 255 255 / 12%);
-  --cs-rail-glass: rgb(54 53 51 / 52%);
-  --cs-rail-line: rgb(255 255 255 / 26%) rgb(255 255 255 / 24%);
-  --cs-rail-filter: blur(10px) contrast(.8) brightness(.79) saturate(1.3);
+  --cs-rail-glass: rgb(255 255 255 / 12%); /* 後面只有暗的雲，不模糊、不壓暗，雲紋直接透過來 */
+  --cs-rail-line: rgb(255 255 255 / 24%) rgb(255 255 255 / 20%);
+  --cs-rail-filter: none;
   --cs-line: #eceef1;
   --cs-soft: rgb(255 255 255 / 82%);
   --cs-sheet: rgb(255 255 255 / 12%);
