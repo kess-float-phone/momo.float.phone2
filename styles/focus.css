@@ -1,183 +1,252 @@
-/* 專注：錶盤、控制區與最近七天。 */
-.focus-body {
-  --focus-face: var(--c-panel);
-  --focus-well: var(--ui-surface);
-  --focus-halo: color-mix(in srgb, var(--ui-sky) 27%, transparent);
-  --focus-dusk: color-mix(in srgb, var(--ui-iris) 17%, transparent);
-  flex: 1;
-  padding: 12px 16px calc(32px + var(--home-bar, 0px));
-  overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  background:
-    radial-gradient(ellipse 88% 48% at 50% 16%, var(--focus-halo), transparent),
-    linear-gradient(158deg, transparent 20%, var(--focus-dusk) 47%, transparent 80%);
-  color: var(--c-text-title);
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
+/* 專注：照設計圖做的一整片天空。鐘面中心對齊底圖的地平線，位置用頁面高度的比例算（cqh）。 */
+.fcs-page {
+  --fcs-ink: #0c1a42;
+  --fcs-on-cloud: #f6f8ff;
+  --fcs-line: rgb(246 248 255 / 88%);
+  --fcs-line-soft: rgb(222 230 252 / 42%);
+  --fcs-hair: rgb(222 230 252 / 28%);
+  --fcs-deep: #111d39;
+  --fcs-top: #9cb5dd;
+  --fcs-top-low: #9bb6e2;
+  --fcs-hand: #174bb6;
+  --fcs-hand-lit: #a9c6ff;
+  --fcs-pop: #1d2a52;
+  /* 數字走細的無襯線，中文走襯線，跟設計圖一樣 */
+  --fcs-digits: "Helvetica Neue", "Segoe UI Light", "Roboto";
+  --fcs-font: var(--fcs-digits), var(--float-heading-light);
+  --fcs-thin: 200;
+  --fcs-weight: 300;
+  --c-text-title: var(--fcs-ink);
+  --system-header: transparent;
+  background: linear-gradient(var(--fcs-top) 50%, var(--fcs-deep) 50%);
 }
-:where([data-float-theme="dark"][data-float-dark]) .focus-body {
-  --focus-face: color-mix(in srgb, var(--c-panel) 48%, var(--ui-depth));
-  --focus-well: color-mix(in srgb, var(--c-panel) 88%, var(--ui-depth));
-  --focus-halo: color-mix(in srgb, var(--ui-sky) 21%, transparent);
-  --focus-dusk: color-mix(in srgb, var(--ui-iris) 12%, transparent);
+.phone-shell[data-type-mode="sans"] .fcs-page { --fcs-font: var(--fcs-digits), var(--float-sans); }
+.phone-shell[data-custom-font] .fcs-page { --fcs-font: var(--app-font-family); }
+.phone-shell[data-font-weight="700"] .fcs-page { --fcs-thin: 400; --fcs-weight: 400; }
+.fcs-page.is-scrolled { --system-header: linear-gradient(var(--fcs-top), var(--fcs-top-low)); }
+:where([data-float-theme="dark"][data-float-dark="app"]) .fcs-page {
+  --fcs-ink: #eaf0fc;
+  --fcs-on-cloud: #f2f5fc;
+  --fcs-deep: #081734;
+  --fcs-top: #3c4c6b;
+  --fcs-top-low: #414f6f;
+  --fcs-hand: #8fb4ff;
+  --fcs-hand-lit: #a9c6ff;
+  --fcs-pop: #16213f;
   color-scheme: dark;
 }
-.focus-body .lucide { flex: none; stroke-width: 1.75; }
-.focus-card { display: flex; flex-direction: column; gap: 12px; }
-.focus-clock { padding-inline: 4px; }
-.focus-sky { display: grid; place-items: center; position: relative; }
-.focus-hint { margin: 0; font-size: calc(12px * var(--app-text-scale, 1)); line-height: 1.5; color: var(--c-text); }
+/* 底圖比設計圖灰一點：天空、雲海各補一層很淡的藍，地平線不動 */
+.fcs-page .art-backdrop {
+  --art-veil: linear-gradient(
+    rgb(190 222 255 / 18%) 0%,
+    rgb(150 190 250 / 20%) 27%,
+    transparent 36%,
+    transparent 45%,
+    rgb(20 40 110 / 12%) 55%
+  );
+}
+/* 夜色：數值照聊天列表那一頁，用同一張天空的都一樣 */
+:where([data-float-theme="dark"][data-float-dark="app"]) .fcs-page .art-backdrop {
+  --sky-night-veil: linear-gradient(
+    rgb(8 17 38 / 62%) 0%,
+    rgb(8 17 38 / 55%) 30%,
+    rgb(8 17 38 / 58%) 41.5%,
+    rgb(8 17 38 / 40%) 46%,
+    rgb(8 17 38 / 38%) 65%,
+    rgb(8 17 38 / 60%) 100%
+  );
+  --sky-night-hue: linear-gradient(rgb(140 170 222), rgb(140 170 222));
+  --art-veil: var(--sky-night-veil), var(--sky-night-hue);
+  background-blend-mode: normal, color, normal;
+  background-color: rgb(8 23 52);
+}
+.phone-shell .fcs-page.fcs-page .page-header .page-title { font: var(--float-weight, 400) var(--art-title)/1.35 var(--float-heading); letter-spacing: .06em; -webkit-text-stroke: .15px currentColor; }
+.fcs-page .page-back-btn svg { stroke-width: 1.2; }
 
-/* 軌道與錶面分開繪製，只有刻度與進度環跟著時間動。 */
-.focus-ring {
-  --dial-ink: var(--c-icon-active);
+.fcs-page > .page-body {
+  padding-top: 0;
+  container-type: size;
+  background: none;
+  color: var(--fcs-on-cloud);
+  -webkit-overflow-scrolling: touch;
+  scroll-behavior: smooth;
+}
+.fcs-sheet {
+  --d: min(74.4cqw, 34.2cqh);
   position: relative;
-  width: min(244px, 70vw, 100%);
-  aspect-ratio: 1;
-  align-self: center;
-  isolation: isolate;
-  margin-block: 4px;
-  container-type: inline-size;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 100cqh;
+  padding: max(calc(var(--page-header-safe-top, 48px) + var(--page-header-content-height, 42px) + 8px), calc(31.7cqh - var(--d) / 2)) 9.3cqw calc(20px + var(--home-bar, 0px));
+  background: var(--fcs-deep);
+  font-family: var(--fcs-font);
+  font-weight: var(--fcs-weight);
+  font-size: var(--art-body);
+  line-height: 1.4;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
 }
-.focus-ring[data-phase="break"] { --dial-ink: color-mix(in srgb, var(--c-icon-teal) 57%, var(--c-text-title)); }
-.focus-ring[data-paused="1"] { --dial-ink: color-mix(in srgb, var(--ui-iris) 60%, var(--c-text-title)); }
-.focus-orbit {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  width: min(100%, 366px);
-  color: var(--ui-sky);
-  pointer-events: none;
-  max-height: 100%;
-}
-.focus-ring::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: 50%;
-  background:
-    radial-gradient(circle, var(--focus-face) 44%, transparent 45%),
-    conic-gradient(from 215deg, var(--focus-face), color-mix(in srgb, var(--ui-sky) 35%, var(--focus-face)) 35%,
-      var(--focus-face) 53%, color-mix(in srgb, var(--ui-iris) 30%, var(--focus-face)) 76%, var(--focus-face));
-  box-shadow: inset 0 1px var(--ui-hairline), 0 12px 34px -12px color-mix(in srgb, var(--ui-depth) 48%, transparent);
-}
-.focus-ring-svg { width: 100%; height: 100%; display: block; }
-.focus-ring-track { stroke: color-mix(in srgb, var(--ui-sky) 22%, transparent); }
-.focus-ring-bar { stroke: var(--dial-ink); transition: stroke-dashoffset .9s linear; }
-.focus-ring[data-paused="1"] :is(.focus-dial, .focus-ring-bar) { transition: none; }
-.focus-dial { transform-origin: 100px 100px; transition: transform .9s linear; }
-.focus-dial-minor { stroke: color-mix(in srgb, var(--c-text-title) 30%, transparent); }
-.focus-dial-major { stroke: color-mix(in srgb, var(--c-text-title) 68%, transparent); }
-.focus-dial-hand { fill: var(--ui-apricot); }
-.focus-ring-center {
+.fcs-sheet > * { position: relative; }
+/* 底圖固定一個畫面高，內容比畫面長時從下緣接到同一個深藍 */
+.fcs-sheet > .fcs-sky { position: absolute; bottom: auto; height: 100cqh; }
+.fcs-sky::after { content: ""; position: absolute; inset: auto 0 0; height: 14%; background: linear-gradient(transparent, var(--fcs-deep)); }
+
+/* ── 鐘面 ── */
+.fcs-clock { --hand: color-mix(in srgb, var(--fcs-hand-lit) var(--lift, 0%), var(--fcs-hand)); flex: none; width: var(--d); aspect-ratio: 1; contain: layout; }
+.fcs-dial { display: block; width: 100%; height: 100%; overflow: visible; }
+.fcs-dial circle, .fcs-ticks { fill: none; }
+.fcs-dial .fcs-glass { fill: rgb(255 255 255 / 4%); }
+.fcs-rim { stroke-width: 1.5; }
+.fcs-rim-inner { stroke: rgb(255 255 255 / 34%); stroke-width: 1; }
+.fcs-ticks { stroke: rgb(255 255 255 / 90%); stroke-width: .95; }
+.fcs-ticks-major { stroke: #fff; stroke-width: 1.15; }
+.fcs-arc { stroke: #fff; stroke-width: 3; stroke-linecap: round; }
+.fcs-hand-tip { stop-color: var(--hand); }
+.fcs-hand-tail { stop-color: var(--fcs-hand); stop-opacity: .72; }
+.fcs-dial .fcs-hand-dot { fill: #ffdcb0; }
+.fcs-face-text {
   position: absolute;
   inset: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  padding-bottom: calc(var(--d) * .034);
+  color: var(--fcs-ink);
 }
-.focus-time {
-  font-size: calc(40px * var(--app-text-scale, 1));
-  font-size: min(19cqi, calc(40px * var(--app-text-scale, 1)));
-  font-weight: 650;
-  letter-spacing: -.025em;
-}
-.focus-phase, .focus-progress {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: calc(12px * var(--app-text-scale, 1));
-  font-size: min(6cqi, calc(12px * var(--app-text-scale, 1)));
-  color: var(--c-text);
-}
-.focus-phase { font-weight: 600; color: var(--dial-ink); }
-.focus-line { margin: 0; font-size: calc(14px * var(--app-text-scale, 1)); line-height: 1.6; }
-.focus-line + .focus-hint { margin-top: -8px; }
+/* 設計圖這一行的筆畫比細明體粗，用一般明體 */
+.fcs-phase { font-family: var(--float-heading); font-weight: var(--float-weight, 400); font-size: var(--art-body); line-height: 1.4; letter-spacing: .06em; -webkit-text-stroke: .2px currentColor; }
+.fcs-time { font-family: var(--fcs-digits), system-ui, sans-serif; font-weight: var(--fcs-thin); font-size: min(calc(61px * var(--app-text-scale, 1)), calc(var(--d) * .22)); }
+.phone-shell[data-custom-font] .fcs-time { font-family: var(--app-font-family); }
+/* 走動時秒數直接換，不做滾動，省電 */
+.fcs-clock[data-going="1"] .rolling-number-digit { transition: none; }
+.fcs-progress { position: absolute; top: calc(50% + var(--d) * .15); font-size: var(--art-small); }
+.fcs-clock[data-paused="1"] .fcs-arc { opacity: .45; }
+.fcs-clock[data-paused="1"] .fcs-hand { opacity: .72; }
 
-.focus-field { display: flex; flex-direction: column; gap: 8px; }
-.focus-label { font-size: calc(13px * var(--app-text-scale, 1)); font-weight: 600; }
-.focus-companion {
-  flex-direction: row;
+/* ── 時長、陪你的人；各狀態留一樣高，開始前後按鈕不會跳位置 ── */
+.fcs-mid {
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
-  padding: 4px 8px 4px 16px;
-  background: var(--focus-well);
-  border-radius: var(--ui-radius-card);
-  box-shadow: var(--ui-shadow-card);
+  justify-content: center;
+  width: 100%;
+  min-height: 143px;
+  margin-top: clamp(12px, 3.9cqh, 40px);
 }
-.focus-companion .focus-label { display: flex; align-items: center; gap: 8px; }
-.focus-companion > :last-child { flex: 1 0 116px; }
-.focus-input {
+.fcs-chips { display: grid; grid-template-columns: repeat(3, 1fr); width: calc(100% + 2px); }
+.fcs-chip, .fcs-btn, .fcs-stats {
+  -webkit-tap-highlight-color: transparent;
+  appearance: none;
+  border: 0;
+  padding: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.fcs-chip { min-height: 44px; display: grid; place-items: center; }
+.fcs-chip > span { padding: .28em 1.3em; border: 1px solid transparent; border-radius: 99px; white-space: nowrap; }
+.fcs-chip[aria-pressed="true"] > span { border-color: var(--fcs-line); }
+.fcs-hint { margin: 12px 0 0; font-size: var(--art-small); }
+.fcs-pick {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
   min-height: 44px;
-  padding: 8px;
-  border-radius: var(--ui-radius);
-  border: 1px solid var(--c-input-border);
-  background: var(--focus-well);
-  color: var(--c-text-title);
-  text-align: right;
-  font-size: calc(14px * var(--app-text-scale, 1));
-  font-family: inherit;
+  margin-top: clamp(10px, 2.8cqh, 26px);
+  padding-inline: 8px 4px;
+  border-bottom: 1px solid var(--fcs-hair);
+  text-align: left;
 }
-.focus-chips, .focus-actions { display: flex; gap: 8px; }
-.focus-chip, .focus-btn {
+.fcs-pick > label { flex: none; margin-left: 13px; }
+.fcs-pick > svg { flex: none; }
+.fcs-pick > select {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  appearance: none;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  padding: 0 24px 0 12px;
+  color: inherit;
+  font: inherit;
+  text-align: right;
+  text-align-last: right;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.fcs-pick option { background: var(--fcs-pop); color: var(--fcs-on-cloud); }
+.fcs-pick-arrow { position: absolute; right: 4px; pointer-events: none; }
+.fcs-pick-empty { flex: 1; padding: 6px 0 6px 12px; font-size: var(--art-small); text-align: right; }
+
+.fcs-with { display: flex; flex-direction: column; align-items: center; max-width: 100%; }
+/* 剛做完：下面還有時長要選，頭像和話改成並排，省高度 */
+.fcs-mid[data-running="0"] .fcs-with { display: grid; grid-template-columns: auto minmax(0, auto); column-gap: 12px; text-align: left; }
+.fcs-mid[data-running="0"] .fcs-avatar { grid-row: span 2; align-self: center; }
+.fcs-mid[data-running="0"] :is(.fcs-with-name, .fcs-line) { margin-top: 0; }
+.fcs-with + .fcs-chips { margin-top: 12px; }
+.fcs-avatar {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 12%);
+  box-shadow: 0 0 0 1px var(--fcs-line);
+}
+.fcs-avatar > img { width: 100%; height: 100%; object-fit: cover; }
+.fcs-with-name { max-width: 100%; margin-top: 7px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--art-small); }
+.fcs-line { margin: 5px 0 0; line-height: 1.6; overflow-wrap: anywhere; text-wrap: balance; }
+
+/* ── 按鈕 ── */
+.fcs-actions { display: flex; justify-content: center; gap: 14px; width: 100%; margin-top: clamp(12px, 2.6cqh, 26px); }
+.fcs-btn {
+  flex: 0 1 170px;
+  min-height: 44px;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  flex: 1;
-  min-height: 44px;
-  padding: 8px 4px;
-  border-radius: var(--ui-radius-panel);
-  border: 0;
-  background: var(--focus-well);
-  box-shadow: var(--ui-shadow-card);
-  color: var(--c-text-title);
-  font-size: calc(13px * var(--app-text-scale, 1));
-  cursor: pointer;
-  font-family: inherit;
+  gap: 11px;
+  padding-inline: 8px;
+  border: 1px solid var(--fcs-line);
+  border-radius: 99px;
+  letter-spacing: .06em;
 }
-.focus-chip[aria-pressed="true"] {
-  background: color-mix(in srgb, var(--ui-sky) 16%, var(--focus-face));
-  color: var(--c-icon-active);
-  box-shadow: inset 0 0 0 1.5px var(--c-icon-active);
-  font-weight: 700;
+.fcs-btn-quiet { gap: 8px; border-color: var(--fcs-line-soft); letter-spacing: 0; }
+.fcs-btn:disabled { opacity: .6; cursor: default; }
+:is(.fcs-btn, .fcs-chip, .fcs-stats):active:not(:disabled) { opacity: .65; }
+.fcs-page :is(.fcs-btn, .fcs-chip, .fcs-stats, select):focus-visible { outline: 2px solid var(--fcs-line); outline-offset: 2px; border-radius: 8px; }
+.fcs-page .fcs-btn:focus-visible { border-radius: 99px; }
+
+/* ── 今天與最近 7 天；點開看每天 ── */
+.fcs-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  width: 100%;
+  margin-top: clamp(16px, 4cqh, 36px);
+  padding: 14px 0 6px;
+  border-top: 1px solid var(--fcs-line);
 }
-.focus-btn { min-height: 48px; font-size: calc(15px * var(--app-text-scale, 1)); font-weight: 600; }
-.focus-btn-primary { background: var(--c-icon-active); color: var(--c-on-active); }
-.focus-body :is(button, select):focus-visible { outline: 2px solid var(--c-icon-active); outline-offset: 2px; }
-.focus-btn:active:not(:disabled), .focus-chip:active { opacity: .72; box-shadow: inset 0 0 0 2px currentColor; transition: none; }
-.focus-btn:disabled { color: var(--c-text); background: var(--ui-hairline); cursor: default; }
+.fcs-stats > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.fcs-stats small { position: relative; align-self: center; font-size: var(--art-small); }
+.fcs-stats svg { position: absolute; left: calc(100% + 3px); top: calc(50% - 6px); transition: transform .2s var(--ease-default); }
+.fcs-stats[aria-expanded="true"] svg { transform: rotate(180deg); }
+.fcs-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); width: 100%; padding-top: 10px; scroll-margin-bottom: calc(20px + var(--home-bar, 0px)); font-size: var(--art-small); }
+.fcs-day { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.fcs-day > i { display: block; width: 6px; height: 52px; overflow: hidden; border-radius: 3px; background: rgb(255 255 255 / 14%); }
+.fcs-day b { display: block; height: 100%; border-radius: 3px; background: #b9cdf6; transform-origin: bottom; }
+.fcs-day:last-child b { background: #fff; }
 
-/* 長條沿用每日最高值作比例，數字讓觸控裝置也能直接讀分鐘數。 */
-.focus-history { padding: 12px 16px; border-radius: var(--ui-radius-panel); background: var(--focus-well); box-shadow: var(--ui-shadow-card); }
-.focus-row { display: flex; justify-content: space-between; gap: var(--ui-gap); text-align: left; }
-.focus-row > :last-child { text-align: right; }
-.focus-title { margin: 0; font-size: calc(15px * var(--app-text-scale, 1)); line-height: 1.5; font-weight: 500; color: var(--c-text); }
-.focus-total { font-weight: 700; font-size: calc(19px * var(--app-text-scale, 1)); }
-.focus-row > :first-child .focus-total { color: var(--c-icon-active); }
-.focus-bars { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: 4px; }
-.focus-bar-col { display: flex; flex-direction: column; align-items: center; gap: 4px; justify-content: flex-end; }
-.focus-bar-track { width: 54%; height: 48px; border-radius: 6px; background: var(--paper-soft); overflow: hidden; }
-.focus-bar-fill { width: 100%; height: 100%; transform-origin: bottom; transition: transform .5s var(--ease-default); border-radius: 6px; background: var(--ui-sky); }
-.focus-bar-label, .focus-bar-value { font-size: calc(12px * var(--app-text-scale, 1)); color: var(--c-text); }
-.focus-bar-col:last-child .focus-bar-fill { background: var(--c-icon-active); }
-.focus-bar-col:last-child :is(.focus-bar-label, .focus-bar-value) { font-weight: 700; color: var(--c-icon-active); }
-
-@media (prefers-reduced-motion: reduce) { .focus-dial, .focus-ring-bar, .focus-bar-fill { transition: none; } }
-
-.focus-body .focus-clock, .focus-body .focus-sky { background: transparent; box-shadow: none; border: none; }
-.focus-body .focus-ring { border-radius: 50%; background: var(--system-glass); box-shadow: var(--ui-shadow-panel); }
-.focus-body .focus-time { font: 400 calc(42px * var(--app-text-scale,1))/1 var(--float-body); }
-.focus-body .focus-dial-hand { fill: var(--c-icon-active); }
-.focus-body .focus-chip[aria-pressed="true"] { background: var(--ui-press); border-color: var(--ui-sky); color: var(--c-icon-active); }
-.focus-body .focus-companion { background: transparent; box-shadow: none; border: 0; }
-.phone-shell[data-ui-motion="off"] .focus-dial { transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  .fcs-page > .page-body { scroll-behavior: auto; }
+  .fcs-page :is(.rolling-number-digit, .fcs-stats svg) { transition: none; }
+}
+.phone-shell[data-ui-motion="off"] .fcs-page > .page-body { scroll-behavior: auto; }
+.phone-shell[data-ui-motion="off"] .fcs-page :is(.rolling-number-digit, .fcs-stats svg) { transition: none; }
