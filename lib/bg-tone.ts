@@ -1,3 +1,6 @@
+import { splitBackgroundLayers } from "./ios-status-bar-edge";
+import { gradientTopColor, parseAnyColor } from "./top-color";
+
 type RgbColor = { r: number; g: number; b: number };
 type CssColor = RgbColor & { a: number };
 
@@ -44,7 +47,10 @@ function parseCssColor(value: string): CssColor | null {
   }
 
   const hex = normalized.match(/^#([\da-f]{3,8})$/i)?.[1];
-  if (!hex) return null;
+  if (!hex) {
+    const other = parseAnyColor(normalized);
+    return other ? { r: other[0], g: other[1], b: other[2], a: other[3] } : null;
+  }
   const expanded = hex.length <= 4
     ? hex.split("").map((part) => part + part).join("")
     : hex;
@@ -153,8 +159,17 @@ async function detectElementColor(el: HTMLElement): Promise<RgbColor | null> {
   }
 
   // 2. 純 CSS 漸變沒有 URL，用首個漸變色與底色合成近似頂部主色。
-  const gradient = firstGradientColor(bgImage);
-  if (gradient) return composite(gradient, solidBackground || { r: 255, g: 255, b: 255 });
+  if (/gradient\(/i.test(bgImage)) {
+    const bounds = el.getBoundingClientRect();
+    const sizes = style.backgroundSize.split(",");
+    let mixed: RgbColor | null = solidBackground;
+    // 第一層在最上面，從底下往上疊
+    for (const [index, layer] of [...splitBackgroundLayers(bgImage).entries()].reverse()) {
+      const top = gradientTopColor(layer, bounds.width, bounds.height, 1, sizes[index % sizes.length]);
+      if (top && top[3] > 0) mixed = composite({ r: top[0], g: top[1], b: top[2], a: top[3] }, mixed || { r: 255, g: 255, b: 255 });
+    }
+    if (mixed) return mixed;
+  }
 
   // 3. 檢測背景色
   if (solidBackground) return solidBackground;
@@ -200,7 +215,22 @@ function findBgElements(shell: HTMLElement, activeApp: string | null): HTMLEleme
       if (visible && !found.includes(el)) found.push(el);
     }
   }
-  return found;
+  return withoutCovered(shell, found);
+}
+
+/** 上面還蓋著一整頁不透明畫面的（在場的文章、錄製頁底下那層首頁）不算：以前會抓到底下的淺色。 */
+function withoutCovered(shell: HTMLElement, found: HTMLElement[]): HTMLElement[] {
+  const bounds = shell.getBoundingClientRect();
+  const stack = document.elementsFromPoint?.(bounds.left + bounds.width / 2, bounds.top + bounds.height * 0.3) ?? [];
+  const cover = stack.findIndex(el => {
+    if (!(el instanceof HTMLElement) || el.getBoundingClientRect().height < bounds.height * 0.8) return false;
+    const style = getComputedStyle(el);
+    return Number(style.opacity) === 1 && (parseCssColor(style.backgroundColor)?.a ?? 0) >= 1;
+  });
+  if (cover < 0) return found;
+  const hidden = new Set<Element>(stack.slice(cover + 1).filter(el => !el.contains(stack[cover])));
+  const shown = found.filter(el => !hidden.has(el));
+  return shown.length > 0 && found[0] === shown[0] ? found : [stack[cover] as HTMLElement, ...shown];
 }
 
 let latestToneUpdate = 0;

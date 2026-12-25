@@ -24,7 +24,10 @@ import { installIOSStandaloneViewport } from "@/lib/ios-standalone";
  */
 export function IOSStatusBarInstaller() {
   useEffect(() => {
-    const disposeEdge = installIOSStatusBarEdge();
+    // 築境開在另一個視窗：那裡切成 contain 只會縮高度、位置不會下移，頂欄被狀態列蓋住、
+    // 底下多一條黑。築境整頁深色沒有霧的問題，維持全幅，自己讓開狀態列（world-builder.css）。
+    const standalonePage = window.location.pathname.startsWith("/world-builder");
+    const disposeEdge = standalonePage ? () => {} : installIOSStatusBarEdge();
     const disposeViewport = installIOSStandaloneViewport();
     return () => {
       disposeEdge();

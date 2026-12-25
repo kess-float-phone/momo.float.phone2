@@ -3,10 +3,12 @@
    ═══════════════════════════════════════ */
 
 .wb-layout {
-  position: relative;
-  width: 100vw;
-  height: 100vh;
-  padding-top: env(safe-area-inset-top, 0px);
+  /* 固定在視窗四邊：整頁不會被捲走，也不靠 100vh（iPhone 上會比畫面矮或高） */
+  position: fixed;
+  inset: 0;
+  /* env() 在主畫面 App 偶爾回 0，用量到的值與保底值補（--wb-top-fallback 由 WorldBuilder 設） */
+  --wb-safe-top: max(env(safe-area-inset-top, 0px), var(--standalone-safe-area-top, 0px), var(--wb-top-fallback, 0px));
+  --wb-safe-bottom: max(env(safe-area-inset-bottom, 0px), var(--standalone-safe-area-bottom, 0px));
   color: #e0ddd8;
   font-family: system-ui, -apple-system, sans-serif;
   overflow: hidden;
@@ -15,7 +17,7 @@
 /* ── 頂部工具欄 ── */
 .wb-topbar {
   position: absolute;
-  top: env(safe-area-inset-top, 0px);
+  top: var(--wb-safe-top);
   left: 0;
   right: 0;
   height: 44px;
@@ -82,15 +84,10 @@
   left: 0;
   z-index: 2147483647;
   isolation: isolate;
-  width: 100vw;
-  height: 100vh;
-  height: 100dvh;
-  min-height: 100vh;
-  min-height: 100dvh;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: calc(env(safe-area-inset-top, 0px) + 18px) 22px calc(env(safe-area-inset-bottom, 0px) + 22px);
+  padding: calc(var(--wb-safe-top) + 18px) 22px calc(var(--wb-safe-bottom) + 22px);
   background: #121110;
   color: rgba(255, 248, 232, 0.92);
   overflow: hidden;
@@ -283,6 +280,7 @@
   border-top: 1px solid rgba(255, 255, 255, 0.06);
   display: flex;
   overflow: hidden;
+  padding-bottom: var(--wb-safe-bottom);
   z-index: 50;
 }
 
@@ -518,7 +516,7 @@
 /* ── 浮動屬性面板（冰透毛玻璃） ── */
 .wb-float-panel {
   position: fixed;
-  top: 120px;
+  top: max(120px, calc(var(--wb-safe-top) + 58px));
   right: 16px;
   width: 175px;
   background: rgba(255, 255, 255, 0.07);
@@ -763,12 +761,14 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  padding: calc(var(--wb-safe-top) + 12px) 12px calc(var(--wb-safe-bottom) + 12px);
   z-index: 200;
 }
 
 .wb-modal {
   width: 320px;
-  max-height: 80vh;
+  max-width: 100%;
+  max-height: 100%;
   overflow-y: auto;
   background: rgba(40, 38, 35, 0.92);
   backdrop-filter: blur(40px);

@@ -15,6 +15,19 @@ import { hydrateKvDb } from "@/lib/kv-db";
 import { loadCharacters } from "@/lib/character-storage";
 import type { Character } from "@/lib/character-types";
 import { APP_PLAIN_DESCRIPTIONS } from "@/lib/desktop-config";
+import { isIOSStandaloneWebApp, readSafeAreaInsets } from "@/lib/ios-standalone";
+
+/** 場景內容的指紋：移過去又復原回來，不算有改 */
+const sceneMark = (objects: SceneObject[]) => JSON.stringify(objects.map(({ modelUrl, position, rotation, scale, characterId }) => [modelUrl, position, rotation, scale, characterId ?? ""]));
+
+/** 回到 Float。主畫面 App 裡 window.close() 常常沒反應，關不掉就直接開首頁。 */
+function returnToFloat(): void {
+  try {
+    if (window.opener && !window.opener.closed) window.opener.focus();
+  } catch { /* 原本的視窗已經不在 */ }
+  window.close();
+  window.setTimeout(() => { if (!window.closed) window.location.replace("/"); }, 250);
+}
 
 const SceneViewport = dynamic(() => import("./SceneViewport"), { ssr: false });
 
@@ -34,6 +47,9 @@ export default function WorldBuilder() {
   // 點選化身名牌彈出的角色簡介卡
   const [avatarCardId, setAvatarCardId] = useState<string | null>(null);
   const [showInitialBoot, setShowInitialBoot] = useState(true);
+  const [confirmLeave, setConfirmLeave] = useState(false);
+  const leaveAfterSave = useRef(false);
+  const savedMark = useRef(sceneMark([]));
   const history = useRef<SceneObject[][]>([]);
   const future = useRef<SceneObject[][]>([]);
 
@@ -68,14 +84,23 @@ export default function WorldBuilder() {
     });
   }, []);
 
-  const handleInitialBootBack = useCallback(() => {
-    if (window.opener && !window.opener.closed) {
-      window.opener.focus();
-    }
-    window.close();
-    window.setTimeout(() => {
-      if (!window.closed) window.location.replace("/");
-    }, 40);
+  const handleBack = useCallback(() => {
+    if (sceneMark(objects) === savedMark.current) returnToFloat();
+    else setConfirmLeave(true);
+  }, [objects]);
+
+  // env() 回 0、但畫面其實畫到狀態列底下時的保底：只在 iPhone 主畫面 App 直向、視窗跟螢幕一樣高才補
+  const layoutRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!isIOSStandaloneWebApp()) return;
+    const measure = () => {
+      const underStatusBar = window.innerHeight > window.innerWidth && window.innerHeight >= window.screen.height - 2;
+      layoutRef.current?.style.setProperty("--wb-top-fallback", underStatusBar && window.screen.height >= 780 && readSafeAreaInsets().top === 0 ? "59px" : "0px");
+    };
+    measure();
+    const timers = [300, 1200, 3000].map(delay => window.setTimeout(measure, delay));
+    window.addEventListener("resize", measure);
+    return () => { timers.forEach(timer => window.clearTimeout(timer)); window.removeEventListener("resize", measure); };
   }, []);
 
   // 所有分類（預設 + 使用者）
@@ -197,9 +222,9 @@ export default function WorldBuilder() {
   }, [selectedId, handleDelete, handleUndo, handleRedo]);
 
   return (
-    <div className={`wb-layout ${isLightTheme(settings.theme) ? "wb-light" : ""} ${showInitialBoot ? "wb-layout--booting" : ""}`}>
+    <div ref={layoutRef} className={`wb-layout ${isLightTheme(settings.theme) ? "wb-light" : ""} ${showInitialBoot ? "wb-layout--booting" : ""}`}>
       <div className="wb-topbar">
-          <button className="wb-topbar-btn" onClick={() => window.close()}>
+          <button className="wb-topbar-btn" onClick={handleBack}>
             返回
           </button>
           <button className="wb-topbar-btn" onClick={handleUndo} disabled={history.current.length === 0}>
@@ -237,7 +262,7 @@ export default function WorldBuilder() {
           <button className="wb-topbar-btn" onClick={() => setShowGenerate(true)}>
             生成模型
           </button>
-          <button className="wb-topbar-btn" onClick={() => setShowSave(true)}>
+          <button className="wb-topbar-btn" onClick={() => { leaveAfterSave.current = false; setShowSave(true); }}>
             儲存場景
           </button>
           <button className="wb-topbar-btn" onClick={() => setShowLoad(true)}>
@@ -272,7 +297,7 @@ export default function WorldBuilder() {
               <h1>正在搭建築境</h1>
               <p>場景出現後會自動進入。</p>
             </div>
-            <button className="wb-initial-back" type="button" onClick={handleInitialBootBack}>
+            <button className="wb-initial-back" type="button" onClick={returnToFloat}>
               返回小手機
             </button>
           </div>
@@ -317,8 +342,26 @@ export default function WorldBuilder() {
         mode="save"
         currentObjects={objects}
         onLoad={() => {}}
+        onSaved={() => {
+          savedMark.current = sceneMark(objects);
+          if (leaveAfterSave.current) returnToFloat();
+        }}
         onClose={() => setShowSave(false)}
       />
+
+      {confirmLeave && (
+        <div className="wb-modal-overlay" onClick={() => setConfirmLeave(false)}>
+          <div className="wb-modal" role="alertdialog" aria-label="場景還沒儲存" onClick={(e) => e.stopPropagation()}>
+            <div className="wb-modal-header"><span>場景還沒儲存</span></div>
+            <p className="wb-modal-hint" style={{ color: "rgba(255, 255, 255, 0.72)" }}>現在離開，剛才擺的東西會不見。</p>
+            <div className="wb-modal-section" style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 14 }}>
+              <button className="wb-modal-btn wb-modal-primary" onClick={() => { leaveAfterSave.current = true; setConfirmLeave(false); setShowSave(true); }}>儲存後離開</button>
+              <button className="wb-modal-btn" onClick={returnToFloat}>不儲存，離開</button>
+              <button className="wb-modal-btn" onClick={() => setConfirmLeave(false)}>留下</button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {avatarCardId && (() => {
         const card = characters.find((c) => c.id === avatarCardId);
@@ -347,6 +390,7 @@ export default function WorldBuilder() {
         onLoad={(objs) => {
           pushHistory();
           setObjects(objs);
+          savedMark.current = sceneMark(objs);
           setSelectedId(null);
         }}
         onClose={() => setShowLoad(false)}
