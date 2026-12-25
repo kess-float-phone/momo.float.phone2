@@ -524,7 +524,7 @@ export function PackageApp({ onClose }: { onClose: () => void }) {
     <>
       <button type="button" className="pkg-icon-btn" aria-label="全部更新"
         disabled={refreshingAll || activeParcels.length === 0} onClick={() => void refreshAll()}>
-        <RotateCw size={21} className={refreshingAll ? "pkg-spin" : undefined} />
+        <RotateCw size={19} className={refreshingAll ? "pkg-spin" : undefined} />
       </button>
       <button type="button" className="pkg-icon-btn" aria-label="新增包裹" onClick={openAddForm}>
         <Plus size={25} />
