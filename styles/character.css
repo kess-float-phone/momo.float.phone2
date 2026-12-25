@@ -602,7 +602,7 @@ section:has(.phone-shell[data-app="characters"]) + .phone-shell-notice {
   :is(input, textarea)[data-hg-near][data-hg-side] { text-shadow: 0 0 3px rgb(var(--cs-halo) / 60%); }
   :is(input, textarea)[data-hg-near][data-hg-side="clouds"] { --cs-field: rgb(52 42 66 / 24%); }
   /* 面板會把晚霞暈開一點，剛過地平線的字影要深一些 */
-  &:not(.cs-file) [data-hg-near][data-hg-side="clouds"]:not(input, textarea) { --cs-halo: 36 30 52; --c-danger: #ffecea; text-shadow: 0 0 2px rgb(var(--cs-halo) / 90%), 0 0 4px rgb(var(--cs-halo) / 80%), 0 0 7px rgb(var(--cs-halo) / 80%), 0 0 11px rgb(var(--cs-halo) / 74%), 0 0 20px rgb(var(--cs-halo) / 60%); }
+  &:not(.cs-file) [data-hg-near][data-hg-side="clouds"]:not(input, textarea, [data-cs-cut]) { --cs-halo: 36 30 52; --c-danger: #ffecea; text-shadow: 0 0 2px rgb(var(--cs-halo) / 90%), 0 0 4px rgb(var(--cs-halo) / 80%), 0 0 7px rgb(var(--cs-halo) / 80%), 0 0 11px rgb(var(--cs-halo) / 74%), 0 0 20px rgb(var(--cs-halo) / 60%); }
   /* 面板裡比較粗的指定色，也跟著列走 */
   :is(.cs-btn-primary, .wt-btn, .ui-btn-primary)[data-hg-side][data-hg-side] { color: var(--cs-r-title); }
   :is(.cs-btn-primary, .wt-btn-primary:not([aria-pressed]), .ui-btn-primary)[data-hg-side="sky"] { background: rgb(255 255 255 / 26%); border-color: rgb(255 255 255 / 66%); }
