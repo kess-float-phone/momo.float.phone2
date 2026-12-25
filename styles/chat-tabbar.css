@@ -6,6 +6,7 @@
   html[data-float-dark~="moments"] .chat-main-content:has(> .moments-feed-page) ~ *
 )) {
   --tabbar-deep: 18 30 53;
+  --tabbar-active: #f2b184;
   border-top-color: transparent; /* 不拿掉框線，圖示位置才不會差 1px */
   background: rgb(var(--tabbar-deep) / 90%) !important;
   box-shadow: none;
@@ -22,8 +23,8 @@
     background: linear-gradient(rgb(var(--tabbar-deep) / 0%), rgb(var(--tabbar-deep) / 90%));
   }
   :is(.chat-tab, .chat-tab span) { color: rgb(236 240 250 / 68%) !important; }
-  :is(.chat-tab-active, .chat-tab-active span) { color: rgb(255 255 255 / 94%) !important; }
+  :is(.chat-tab-active, .chat-tab-active span) { color: var(--tabbar-active) !important; }
   .chat-tab svg { stroke-width: 1.25; }
   .chat-tab span { font-family: var(--float-heading-light, var(--float-heading)); font-weight: 400; letter-spacing: .06em; }
 }
-:where([data-float-theme="dark"][data-float-dark="app"]) .phone-shell .chat-app > .chat-tab-bar[data-over-sky] { --tabbar-deep: 8 23 52; }
+:where([data-float-theme="dark"][data-float-dark="app"]) .phone-shell .chat-app > .chat-tab-bar[data-over-sky] { --tabbar-deep: 8 23 52; --tabbar-active: rgb(255 255 255 / 94%); }
