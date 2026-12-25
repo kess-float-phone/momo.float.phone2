@@ -159,7 +159,7 @@ export function VnSelect({ onClose, onSelect, vnTheme, onThemeChange, onOpenAsse
 
         .vns-strips {
           display: flex; align-items: flex-start; justify-content: safe center;
-          gap: 12px; padding: 12px 16px calc(env(safe-area-inset-bottom, 0px) + 20px);
+          gap: 12px; padding: 12px 16px calc(var(--home-bar,0px) + 20px);
           overflow: auto; scroll-snap-type: x proximity;
           -webkit-overflow-scrolling: touch; scrollbar-width: none;
         }

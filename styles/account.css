@@ -5,7 +5,7 @@
   align-items: center;
   justify-content: center;
   padding: 18px;
-  padding: max(18px, env(safe-area-inset-top, 0px)) 18px max(18px, env(safe-area-inset-bottom, 0px));
+  padding: max(18px, env(safe-area-inset-top, 0px)) 18px max(18px, var(--home-bar, 0px));
   background:
     radial-gradient(circle at 22% 18%, color-mix(in srgb, var(--ui-iris) 24%, transparent), transparent 34%),
     radial-gradient(circle at 78% 86%, color-mix(in srgb, var(--ui-apricot) 30%, transparent), transparent 38%),
@@ -167,7 +167,7 @@ main.app-root.account-gate-root {
     align-items: center;
     justify-content: center;
     padding: 48px 30px 72px;
-    padding: max(48px, calc(env(safe-area-inset-top, 0px) + 28px)) 30px max(72px, calc(env(safe-area-inset-bottom, 0px) + 56px));
+    padding: max(48px, calc(env(safe-area-inset-top, 0px) + 28px)) 30px max(72px, calc(var(--home-bar, 0px) + 56px));
   }
 
   .account-gate-card {

@@ -373,7 +373,7 @@
           left: 0;
           right: 0;
           z-index: 10;
-          padding: 0 16px calc(env(safe-area-inset-bottom, 0px) + 200px);
+          padding: 0 16px calc(var(--home-bar, 0px) + 200px);
           transition: opacity 0.3s ease, transform 0.3s ease;
         }
         .vn-dialogue-hidden {
@@ -457,7 +457,7 @@
         /* ── Control Bar ── */
         .vn-controls {
           position: absolute;
-          bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
+          bottom: calc(var(--home-bar, 0px) + 12px);
           right: 16px;
           z-index: 15;
           display: flex;
@@ -689,7 +689,7 @@
         /* ── Loading ── */
         .vn-loading {
           position: absolute;
-          bottom: calc(env(safe-area-inset-bottom, 0px) + 60px);
+          bottom: calc(var(--home-bar, 0px) + 60px);
           left: 50%;
           transform: translateX(-50%);
           z-index: 15;

@@ -13,7 +13,7 @@
     color-mix(in srgb, var(--ui-iris) 7%, var(--c-page-body-bg)));
 }
 .threads-body {
-  padding: 12px 16px 32px;
+  padding: 12px 16px calc(32px + var(--home-bar, 0px));
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   overflow-wrap: anywhere;

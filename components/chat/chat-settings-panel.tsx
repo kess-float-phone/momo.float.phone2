@@ -2171,7 +2171,7 @@ export function ChatSettingsPanel({
             )}
             {showAvatarDialog && !session.isGroup && (
                 <div className="fixed inset-0 z-[10035] flex items-end justify-center bg-black/45 sm:items-center" role="dialog" aria-modal="true" aria-label="設定頭像" onClick={() => setShowAvatarDialog(false)}>
-                    <div className="w-full max-w-md overflow-hidden rounded-t-[24px] bg-[var(--c-page-body-bg)] px-4 pb-[max(20px,env(safe-area-inset-bottom))] pt-4 text-[var(--c-text)] shadow-2xl sm:rounded-[24px]" onClick={event => event.stopPropagation()}>
+                    <div className="w-full max-w-md overflow-hidden rounded-t-[24px] bg-[var(--c-page-body-bg)] px-4 pb-[max(20px,var(--home-bar,0px))] pt-4 text-[var(--c-text)] shadow-2xl sm:rounded-[24px]" onClick={event => event.stopPropagation()}>
                         <div className="mb-4 flex items-center justify-between px-1">
                             <div>
                                 <div className="ts-17 font-semibold text-[var(--c-text-title)]">設定頭像</div>

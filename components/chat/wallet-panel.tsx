@@ -479,7 +479,7 @@ export function WalletPanel({ onBack }: WalletPanelProps) {
 
       {balanceTransferMode && selectedTransferCard ? (
         <div className="absolute inset-0 z-[80] flex items-end" style={{ background: "rgba(0,0,0,0.35)" }} role="presentation" onClick={closeBalanceTransfer}>
-          <div className="w-full rounded-t-[24px] bg-[var(--c-page-body-bg)] p-4 flex flex-col gap-4" style={{ paddingBottom: "calc(18px + env(safe-area-inset-bottom, 0px))" }} role="dialog" aria-modal="true" aria-label={transferTitle} onClick={event => event.stopPropagation()}>
+          <div className="w-full rounded-t-[24px] bg-[var(--c-page-body-bg)] p-4 flex flex-col gap-4" style={{ paddingBottom: "calc(18px + var(--home-bar,0px))" }} role="dialog" aria-modal="true" aria-label={transferTitle} onClick={event => event.stopPropagation()}>
             <div className="flex items-center justify-between">
               <strong className="ts-16 text-[var(--c-text-title)]">{transferTitle}</strong>
               <span className="ts-12 text-[var(--c-text)] opacity-60">
@@ -532,7 +532,7 @@ export function WalletPanel({ onBack }: WalletPanelProps) {
 
       {addOpen ? (
         <div className="absolute inset-0 z-[80] flex items-end" style={{ background: "rgba(0,0,0,0.35)" }} role="presentation" onClick={() => setAddOpen(false)}>
-          <div className="w-full rounded-t-[24px] bg-[var(--c-page-body-bg)] p-4 flex flex-col gap-4" style={{ paddingBottom: "calc(18px + env(safe-area-inset-bottom, 0px))" }} role="dialog" aria-modal="true" aria-label="新增銀行卡" onClick={event => event.stopPropagation()}>
+          <div className="w-full rounded-t-[24px] bg-[var(--c-page-body-bg)] p-4 flex flex-col gap-4" style={{ paddingBottom: "calc(18px + var(--home-bar,0px))" }} role="dialog" aria-modal="true" aria-label="新增銀行卡" onClick={event => event.stopPropagation()}>
             <div className="flex items-center justify-between">
               <strong className="ts-16 text-[var(--c-text-title)]">新增銀行卡</strong>
               <span className="ts-12 text-[var(--c-text)] opacity-60">餘額不能為負</span>

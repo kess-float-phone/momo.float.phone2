@@ -422,7 +422,7 @@ export default function MusicApp({ onClose }: Props) {
                         className="music-fab-add"
                         onClick={() => fileInputRef.current?.click()}
                         title="新增本地音樂"
-                        style={{ bottom: player.currentTrack ? "calc(146px + env(safe-area-inset-bottom, 0px))" : "calc(90px + env(safe-area-inset-bottom, 0px))" }}
+                        style={{ bottom: player.currentTrack ? "calc(146px + var(--home-bar,0px))" : "calc(90px + var(--home-bar,0px))" }}
                     >
                         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
                             <line x1="12" y1="5" x2="12" y2="19" />

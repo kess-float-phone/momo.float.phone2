@@ -1619,7 +1619,7 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
       {/* ═══ Bottom Action Bar ═══ */}
       {save.completed ? (
         <div style={{
-          padding: "14px 12px calc(env(safe-area-inset-bottom, 0px) + 14px)",
+          padding: "14px 12px calc(var(--home-bar,0px) + 14px)",
           background: "var(--c-adv-bar-bg)",
           backdropFilter: "none",
           borderTop: "1px solid var(--c-adv-accent-dim)",
@@ -1643,7 +1643,7 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
         </div>
       ) : (
         <div style={{
-          padding: "8px 12px calc(env(safe-area-inset-bottom, 0px) + 8px)",
+          padding: "8px 12px calc(var(--home-bar,0px) + 8px)",
           background: "var(--c-adv-bar-bg)",
           backdropFilter: "none",
           borderTop: "1px solid var(--c-adv-bar-border)",
@@ -2731,7 +2731,7 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
-              padding: "max(16px, env(safe-area-inset-top, 0px)) 12px max(16px, env(safe-area-inset-bottom, 0px))",
+              padding: "max(16px, env(safe-area-inset-top, 0px)) 12px max(16px, var(--home-bar,0px))",
             }}
           >
             <div

@@ -250,7 +250,7 @@
   min-height: 0;
   overflow-x: hidden;
   overflow-y: auto;
-  padding: 10px 16px calc(96px + env(safe-area-inset-bottom, 0px));
+  padding: 10px 16px calc(96px + var(--home-bar, 0px));
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
 }
@@ -917,7 +917,7 @@
   left: 0;
   right: 0;
   bottom: 0;
-  height: calc(84px + env(safe-area-inset-bottom, 0px));
+  height: calc(84px + var(--home-bar, 0px));
   pointer-events: none;
   z-index: 12;
   /* 不加模糊：停在這裡的「這天還沒排」「新增日程」會糊掉 */
@@ -1422,7 +1422,7 @@
 .calendar-fab-stack {
   position: absolute;
   right: 16px;
-  bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(18px + var(--home-bar, 0px));
   display: flex;
   flex-direction: column;
   gap: 10px;

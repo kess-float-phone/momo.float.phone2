@@ -545,7 +545,7 @@ html:not([data-float-theme="dark"][data-float-dark]) .xhs-app {
 }
 
 .xhs-detail-comment-section {
-  padding-bottom: calc(112px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(112px + var(--home-bar, 0px));
 }
 
 .xhs-load-comments-btn {
@@ -581,19 +581,19 @@ html:not([data-float-theme="dark"][data-float-dark]) .xhs-app {
 
 .xhs-detail-bottom-bar {
   height: auto;
-  min-height: calc(64px + env(safe-area-inset-bottom, 0px));
+  min-height: calc(64px + var(--home-bar, 0px));
   align-items: center;
   gap: 10px;
-  padding: 9px 12px calc(9px + env(safe-area-inset-bottom, 0px));
+  padding: 9px 12px calc(9px + var(--home-bar, 0px));
 }
 
 .xhs-detail-bottom-bar.is-expanded {
   height: auto;
-  min-height: calc(166px + env(safe-area-inset-bottom, 0px));
+  min-height: calc(166px + var(--home-bar, 0px));
   align-items: stretch;
   flex-direction: column;
   gap: 10px;
-  padding: 18px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+  padding: 18px 16px calc(16px + var(--home-bar, 0px));
   border-radius: 24px 24px 0 0;
   box-shadow: 0 -14px 28px rgba(24, 28, 36, 0.1);
 }
@@ -779,7 +779,7 @@ html:not([data-float-theme="dark"][data-float-dark]) .xhs-app {
 }
 
 .xhs-video-comments-sheet {
-  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 10px);
+  padding-bottom: calc(var(--home-bar, 0px) + 10px);
 }
 
 .xhs-video-comment-list {
@@ -796,8 +796,8 @@ html:not([data-float-theme="dark"][data-float-dark]) .xhs-app {
 }
 
 .xhs-video-comment-composer.is-expanded {
-  margin: 10px -16px calc(-10px - env(safe-area-inset-bottom, 0px));
-  padding: 18px 16px calc(env(safe-area-inset-bottom, 0px) + 16px);
+  margin: 10px -16px calc(-10px - var(--home-bar, 0px));
+  padding: 18px 16px calc(var(--home-bar, 0px) + 16px);
   border-top: 0;
   border-radius: 24px 24px 0 0;
   box-shadow: 0 -14px 28px rgba(24, 28, 36, 0.1);

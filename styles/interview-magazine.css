@@ -122,14 +122,14 @@
 .interview-app :is(textarea, input)::placeholder { color: var(--issue-caption); opacity: 1; }
 .interview-topic { min-height: 40px; border-bottom: 1px solid var(--issue-rule); }
 .interview-app .interview-topic[aria-pressed="true"] { border-color: currentColor; font-weight: 600; }
-.interview-bottom-bar { padding: 20px 24px max(24px, env(safe-area-inset-bottom)); }
+.interview-bottom-bar { padding: 20px 24px max(24px, var(--home-bar, 0px)); }
 .interview-primary-btn, .interview-pulse-glow { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; font-size: calc(14px * var(--app-text-scale, 1)); }
 .interview-app :is(.interview-primary-btn, .interview-pulse-glow, .interview-send) { color: var(--issue-page); background: var(--issue-ink); }
 .interview-app :is(.interview-primary-btn:disabled, .interview-send:disabled, .interview-secondary) { background: var(--issue-paper); color: var(--issue-caption); }
 .interview-modal-scrim { position: absolute; inset: 0; background: rgb(0 0 0 / 48%); z-index: 40; }
 .interview-modal-scrim + .interview-glass-panel, .interview-drawer, .interview-press, .interview-console { background: var(--issue-page); }
 .interview-app .interview-danger { color: var(--issue-red); border-color: currentColor; }
-.interview-drawer { position: absolute; inset: 0 0 0 auto; width: min(85%,340px); padding-top: var(--interview-safe-top); z-index: 60; display: flex; flex-direction: column; }
+.interview-drawer { position: absolute; inset: 0 0 0 auto; width: min(85%,340px); padding-top: var(--interview-safe-top); padding-bottom: var(--home-bar, 0px); z-index: 60; display: flex; flex-direction: column; }
 
 /* 錄音室 */
 .interview-lamp { background: var(--issue-red); }
@@ -138,6 +138,7 @@
 .interview-session p { line-height: 1.85; }
 .interview-warning { border-left: 2px solid var(--issue-red); }
 .interview-console .interview-glass-input { border-radius: 30px; }
+.interview-app .interview-console { padding-bottom: calc(16px + var(--home-bar, 0px)); }
 .interview-console { border-top: 1px solid var(--issue-rule); }
 .interview-typing i { display: inline-block; width: 3px; height: 3px; border-radius: 50%; background: currentColor; margin-right: 4px; }
 

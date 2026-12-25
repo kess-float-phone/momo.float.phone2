@@ -6,7 +6,7 @@
   --letter-rule: color-mix(in srgb, var(--letter-ink) 20%, transparent);
   --letter-tab: color-mix(in srgb, var(--ui-iris) 9%, var(--c-page-body-bg));
   --letter-stripe: var(--c-icon-rose);
-  padding: 0 0 32px;
+  padding: 0 0 calc(32px + var(--home-bar, 0px));
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   background: linear-gradient(166deg, var(--letter-tab), var(--c-page-body-bg) 60%);

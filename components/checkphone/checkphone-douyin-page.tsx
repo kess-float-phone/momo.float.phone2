@@ -767,7 +767,7 @@ export function CheckPhoneDouyinPage({
         <div
           style={{
             position: "absolute",
-            bottom: "calc(58px + max(18px, env(safe-area-inset-bottom, 18px)))",
+            bottom: "calc(58px + max(18px, var(--home-bar,0px)))",
             left: 0,
             right: 0,
             height: "2px",

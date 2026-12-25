@@ -1489,6 +1489,20 @@
   }
 }
 
+/* 主畫面 App 切成 contain 之後 env(safe-area-inset-bottom) 是 0，頁面卻仍鋪到螢幕最底，
+   home bar 會壓在最後一行字上。這裡補回要讓開的高度（橫線上緣離螢幕底約 13px）。
+   比例比 1:2 更瘦長的才是沒有實體 Home 鍵的 iPhone；SE、8 Plus 不補。 */
+@media (max-width: 500px) and (hover: none) and (pointer: coarse) and (max-device-aspect-ratio: 1/2) {
+  html[data-ios-status-bar-contained] {
+    --home-bar: max(env(safe-area-inset-bottom, 0px), 24px);
+  }
+
+  /* 正在打字時鍵盤蓋住橫線，底部列不必再墊高。聊天室掛在 .phone-shell 外，不受影響。 */
+  html[data-ios-status-bar-contained] .phone-shell:has(textarea:focus, [contenteditable="true"]:focus, input:not([type="checkbox"], [type="radio"], [type="range"], [type="button"], [type="submit"], [type="file"], [type="color"]):focus) {
+    --home-bar: 0px;
+  }
+}
+
 /* 錯誤說明後面的「去設定」（components/ui/error-text.tsx） */
 .phone-shell-notice { overflow-wrap: anywhere; }
 .phone-shell-notice:has(.error-settings-link) { pointer-events: auto; }

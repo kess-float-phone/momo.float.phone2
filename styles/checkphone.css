@@ -1681,7 +1681,7 @@
 /* ----------------- DOCK ----------------- */
 .cp-dock-area {
   margin-top: auto;
-  padding: 0 20px max(32px, env(safe-area-inset-bottom, 24px));
+  padding: 0 20px max(32px, var(--home-bar, 0px));
 }
 
 .cp-dock-glass {
@@ -3163,7 +3163,7 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 10px 20px calc(80px + env(safe-area-inset-bottom, 0px));
+  padding: 10px 20px calc(80px + var(--home-bar, 0px));
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -3997,7 +3997,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 0 16px calc(96px + env(safe-area-inset-bottom, 0px));
+  padding: 0 16px calc(96px + var(--home-bar, 0px));
   display: flex;
   flex-direction: column;
 }
@@ -4308,7 +4308,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
-  padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px));
+  padding: 10px 14px calc(10px + var(--home-bar, 0px));
   border-top: 1px solid rgba(63, 45, 31, 0.06);
   background: rgba(245, 239, 234, 0.92);
   backdrop-filter: blur(14px);
@@ -6211,7 +6211,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 }
 
 .cp-xhs-scroll--detail {
-  padding: 0 0 calc(96px + env(safe-area-inset-bottom, 0px));
+  padding: 0 0 calc(96px + var(--home-bar, 0px));
   gap: 0;
   overscroll-behavior-y: contain;
   -webkit-overflow-scrolling: touch;
@@ -7203,7 +7203,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr)); /* 改為5列，包含釋出按鈕 */
   gap: 0;
-  padding: 0 0 max(12px, env(safe-area-inset-bottom, 12px));
+  padding: 0 0 max(12px, var(--home-bar, 0px));
   border-top: 1px solid rgba(0, 0, 0, 0.05); /* 極細邊框 */
   background: #ffffff; /* 真實小紅書底部白色 */
 }
@@ -7400,7 +7400,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 }
 
 .cp-xhs-comment-section {
-  padding: 0 16px calc(120px + env(safe-area-inset-bottom, 0px));
+  padding: 0 16px calc(120px + var(--home-bar, 0px));
   background: #ffffff;
 }
 
@@ -7476,12 +7476,12 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   bottom: 0;
   left: 0;
   right: 0;
-  height: calc(56px + env(safe-area-inset-bottom, 0px)); /* 明確指定高度 */
+  height: calc(56px + var(--home-bar, 0px)); /* 明確指定高度 */
   background: #ffffff;
   border-top: 1px solid rgba(0, 0, 0, 0.05);
   display: flex;
   align-items: flex-start; /* 頂部對齊，然後用 padding 調整 */
-  padding: 10px 16px env(safe-area-inset-bottom, 0); /* 增加頂部 padding，使內容居中偏上 */
+  padding: 10px 16px var(--home-bar, 0px); /* 增加頂部 padding，使內容居中偏上 */
   gap: 16px;
   z-index: 100;
 }
@@ -7612,7 +7612,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   position: absolute;
   top: calc(72px + var(--cp-appbar-safe-top));
   right: 0;
-  bottom: calc(58px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(58px + var(--home-bar, 0px));
   left: 0;
   z-index: 1;
   display: flex;
@@ -7838,7 +7838,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   grid-template-columns: minmax(0, 1fr) 48px 48px 48px;
   align-items: center;
   gap: 8px;
-  padding: 10px 14px calc(env(safe-area-inset-bottom, 0px) + 12px);
+  padding: 10px 14px calc(var(--home-bar, 0px) + 12px);
   background: #000000;
 }
 
@@ -7893,7 +7893,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   width: 100%;
   max-height: min(72%, 520px);
   border-radius: 18px 18px 0 0;
-  padding: 8px 16px calc(env(safe-area-inset-bottom, 0px) + 18px);
+  padding: 8px 16px calc(var(--home-bar, 0px) + 18px);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -8146,7 +8146,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 
 .cp-xhs-thread-composer {
   flex: 0 0 auto;
-  padding: 7px 14px calc(env(safe-area-inset-bottom, 0px) + 10px);
+  padding: 7px 14px calc(var(--home-bar, 0px) + 10px);
   background: #fff;
   display: flex;
   flex-direction: column;
@@ -8408,7 +8408,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 }
 
 .cp-reading-scroll--detail {
-  padding-bottom: max(22px, env(safe-area-inset-bottom, 16px));
+  padding-bottom: max(22px, var(--home-bar, 0px));
 }
 
 .cp-reading-stage,
@@ -8915,7 +8915,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
-  padding: 10px 14px max(12px, env(safe-area-inset-bottom, 12px));
+  padding: 10px 14px max(12px, var(--home-bar, 0px));
   border-top: none;
   background: rgba(255, 252, 237, 0.92);
   backdrop-filter: blur(12px);
@@ -9419,7 +9419,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: max(104px, calc(env(safe-area-inset-top, 48px) + 58px)) 16px calc(96px + env(safe-area-inset-bottom, 0px));
+  padding: max(104px, calc(env(safe-area-inset-top, 48px) + 58px)) 16px calc(96px + var(--home-bar, 0px));
 }
 
 .cp-music-scroll::-webkit-scrollbar {
@@ -10364,7 +10364,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 4px;
-  padding: 10px 14px calc(14px + env(safe-area-inset-bottom, 0px));
+  padding: 10px 14px calc(14px + var(--home-bar, 0px));
   background:
     linear-gradient(180deg, hsl(var(--cp-music-ink) / 0), hsl(var(--cp-music-ink) / 0.85) 35%, hsl(var(--cp-music-ink) / 0.96));
   backdrop-filter: blur(28px) saturate(160%);
@@ -10374,7 +10374,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 .cp-music-tab-glow {
   position: absolute;
   left: 14px;
-  bottom: calc(env(safe-area-inset-bottom, 0px) - 20px);
+  bottom: calc(var(--home-bar, 0px) - 20px);
   width: calc((100% - 40px) / 4);
   height: 38px;
   overflow: hidden;
@@ -10987,7 +10987,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
-  padding: 10px 14px max(12px, env(safe-area-inset-bottom, 12px));
+  padding: 10px 14px max(12px, var(--home-bar, 0px));
   border-top: 1px solid rgba(17, 17, 17, 0.05);
   background: rgba(248, 246, 247, 0.94);
   backdrop-filter: blur(12px);
@@ -11604,7 +11604,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 }
 
 .cp-email-detail-bottom-actions {
-  padding: 16px 16px max(24px, env(safe-area-inset-bottom, 24px));
+  padding: 16px 16px max(24px, var(--home-bar, 0px));
   display: flex;
   gap: 12px;
   background: #ffffff;
@@ -11984,7 +11984,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
-  padding: 12px 18px calc(14px + env(safe-area-inset-bottom, 0px));
+  padding: 12px 18px calc(14px + var(--home-bar, 0px));
   border-top: 1px solid rgba(126, 104, 81, 0.12);
   background: rgba(247, 243, 236, 0.96);
 }
@@ -12271,7 +12271,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 }
 
 .cp-douban-scroll {
-  padding: 0 0 calc(60px + env(safe-area-inset-bottom, 0px));
+  padding: 0 0 calc(60px + var(--home-bar, 0px));
   gap: 0;
   background: #ffffff;
 }
@@ -12570,8 +12570,8 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   z-index: 4;
   display: grid;
   grid-template-columns: repeat(5, 1fr);
-  min-height: calc(54px + env(safe-area-inset-bottom, 0px));
-  padding: 5px 8px env(safe-area-inset-bottom, 0px);
+  min-height: calc(54px + var(--home-bar, 0px));
+  padding: 5px 8px var(--home-bar, 0px);
   border-top: 1px solid #e9e9e9;
   background: rgba(255, 255, 255, 0.97);
 }
@@ -13245,7 +13245,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   position: absolute;
   left: 22px;
   right: 22px;
-  bottom: max(34px, env(safe-area-inset-bottom, 34px));
+  bottom: max(34px, var(--home-bar, 0px));
   display: grid;
   grid-template-columns: 46px minmax(0, 1fr) 46px;
   align-items: center;
@@ -13288,7 +13288,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   position: absolute;
   left: 28px;
   right: 28px;
-  bottom: max(14px, env(safe-area-inset-bottom, 14px));
+  bottom: max(14px, var(--home-bar, 0px));
   z-index: 20;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 62px;
@@ -14133,7 +14133,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 0 16px calc(18px + env(safe-area-inset-bottom, 0px));
+  padding: 0 16px calc(18px + var(--home-bar, 0px));
 }
 
 .cp-douyin-status {
@@ -14494,8 +14494,8 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   gap: 10px;
   align-items: center;
   box-sizing: border-box;
-  min-height: calc(58px + max(18px, env(safe-area-inset-bottom, 18px)));
-  padding: 12px 12px max(18px, env(safe-area-inset-bottom, 18px));
+  min-height: calc(58px + max(18px, var(--home-bar, 0px)));
+  padding: 12px 12px max(18px, var(--home-bar, 0px));
   background: rgba(23, 23, 23, 0.96);
 }
 
@@ -14784,7 +14784,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   left: 0;
   right: 0;
   bottom: 0;
-  padding: 10px 12px max(16px, env(safe-area-inset-bottom, 16px));
+  padding: 10px 12px max(16px, var(--home-bar, 0px));
   background: #fff;
   border-top: 1px solid #ededed;
 }
@@ -16435,7 +16435,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   display: flex;
   flex-direction: column;
   gap: 0;
-  padding: 8px 0 calc(env(safe-area-inset-bottom, 0px) + 78px);
+  padding: 8px 0 calc(var(--home-bar, 0px) + 78px);
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
@@ -16910,10 +16910,10 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   align-items: center;
-  min-height: calc(env(safe-area-inset-bottom, 0px) + 58px);
+  min-height: calc(var(--home-bar, 0px) + 58px);
   border-top: 1px solid #e5e5e5;
   background: rgba(255, 255, 255, 0.98);
-  padding: 5px 8px calc(env(safe-area-inset-bottom, 0px) + 5px);
+  padding: 5px 8px calc(var(--home-bar, 0px) + 5px);
 }
 
 .cp-youtube-bottom-nav span {
@@ -17094,7 +17094,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 .cp-x-home-screen {
   position: relative;
   min-height: 100%;
-  padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(76px + var(--home-bar, 0px));
   background: #fff;
   --cp-x-safe-top: var(--cp-appbar-safe-top);
   --cp-x-profile-nav-height: calc(var(--cp-x-safe-top) + 46px);
@@ -17508,7 +17508,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 .cp-x-compose-fab {
   position: absolute;
   right: 16px;
-  bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(64px + var(--home-bar, 0px));
   z-index: 21;
   display: grid;
   width: 52px;
@@ -17530,8 +17530,8 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   z-index: 20;
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  height: calc(56px + env(safe-area-inset-bottom, 0px));
-  padding: 8px 0 max(6px, env(safe-area-inset-bottom, 6px));
+  height: calc(56px + var(--home-bar, 0px));
+  padding: 8px 0 max(6px, var(--home-bar, 0px));
   border-top: 1px solid #eff3f4;
   background: rgba(255, 255, 255, 0.94);
   backdrop-filter: blur(18px);
@@ -17902,13 +17902,13 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 78px);
+  padding-bottom: calc(var(--home-bar, 0px) + 78px);
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
 
 .cp-reddit-body--empty {
-  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 20px);
+  padding-bottom: calc(var(--home-bar, 0px) + 20px);
 }
 
 .cp-reddit-status {
@@ -18274,7 +18274,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   min-height: 58px;
-  padding: 6px 26px calc(env(safe-area-inset-bottom, 0px) + 6px);
+  padding: 6px 26px calc(var(--home-bar, 0px) + 6px);
   border-top: 1px solid rgba(15, 20, 25, 0.08);
   background: rgba(255, 255, 255, 0.96);
   backdrop-filter: blur(16px);
@@ -18388,7 +18388,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   display: flex;
   flex-direction: column;
   gap: 0;
-  padding: 0 0 calc(env(safe-area-inset-bottom, 0px) + 14px);
+  padding: 0 0 calc(var(--home-bar, 0px) + 14px);
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
@@ -18861,7 +18861,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   flex-direction: column;
   overflow: hidden;
   box-shadow: 0 -20px 40px rgba(0, 0, 0, 0.18);
-  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-bottom: var(--home-bar, 0px);
 }
 
 .cp-instagram-sheet-handle {
@@ -19033,7 +19033,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   display: flex;
   flex-direction: column;
   min-height: 0;
-  padding: calc(var(--cp-appbar-safe-top) + 12px) 14px calc(env(safe-area-inset-bottom, 0px) + 18px);
+  padding: calc(var(--cp-appbar-safe-top) + 12px) 14px calc(var(--home-bar, 0px) + 18px);
   color: #ffffff;
   background:
     radial-gradient(circle at 50% 34%, rgba(255, 255, 255, 0.16), transparent 26%),

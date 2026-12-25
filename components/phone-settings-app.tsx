@@ -530,7 +530,7 @@ export function PhoneSettingsApp({ onClose, onNotice }: SettingsPageProps) {
                     // shrink-0：page-body 是 flex 容器，包裹層預設可壓縮——內容超一屏時會被壓到
                     // 恰好一屏高、卡片從中溢位，底部 padding 落不到內容末尾，最後一張卡貼死滾動邊界
                     //（iOS 底部工具欄/安全區一蓋就"沒放下又滾不動"）。尾部留白 = 原 pb-8 + 安全區。
-                    <div key={currentPage} className="settings-inner block min-h-full shrink-0 p-4 box-border" style={{ paddingBottom: "calc(32px + env(safe-area-inset-bottom, 0px))" }}>
+                    <div key={currentPage} className="settings-inner block min-h-full shrink-0 p-4 box-border" style={{ paddingBottom: "calc(32px + var(--home-bar,0px))" }}>
                         {renderSubPage()}
                     </div>
                 )}

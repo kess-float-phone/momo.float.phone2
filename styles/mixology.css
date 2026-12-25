@@ -154,7 +154,7 @@
 .mix-nav {
     flex: 0 0 auto;
     display: flex;
-    padding: 6px 10px calc(10px + env(safe-area-inset-bottom, 0px));
+    padding: 6px 10px calc(10px + var(--home-bar, 0px));
     background: color-mix(in srgb, var(--mix-panel) 64%, var(--mix-bg));
 
     border-top: 1px solid var(--mix-line);
@@ -475,7 +475,7 @@
 .mix-fab {
     position: absolute;
     right: 16px;
-    bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(92px + var(--home-bar, 0px));
     z-index: 30;
     display: flex;
     align-items: center;
@@ -1100,7 +1100,7 @@
 .mix-sheet-body::after {
     content: "";
     display: block;
-    height: calc(22px + env(safe-area-inset-bottom, 0px));
+    height: calc(22px + var(--home-bar, 0px));
 }
 
 /* 編輯器 portal 到應用根層的速查彈層的抬升容器：對局畫面（.mix-game）是
@@ -1647,7 +1647,7 @@
     display: flex;
     align-items: flex-end;
     gap: 8px;
-    padding: 10px 12px calc(12px + env(safe-area-inset-bottom, 0px));
+    padding: 10px 12px calc(12px + var(--home-bar, 0px));
     /*
      * 透明質感：底下是角色封面，輸入欄原來壓了 86% 的實底，比正文區那層蒙版深出一大截，
      * 遇上淺色封面就是橫在底部的一條黑磚。改成上淺下深的薄紗，可讀性交給毛玻璃，

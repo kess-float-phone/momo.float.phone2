@@ -717,7 +717,7 @@
   position: absolute;
   z-index: 30;
   left: 50%;
-  bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(24px + var(--home-bar, 0px));
   transform: translateX(-50%);
   pointer-events: none;
   max-width: calc(100% - 48px);
@@ -746,7 +746,7 @@
   align-items: center;
   justify-content: center;
   background: rgba(0, 0, 0, 0.68);
-  padding: max(18px, env(safe-area-inset-top, 18px)) 14px max(18px, env(safe-area-inset-bottom, 18px));
+  padding: max(18px, env(safe-area-inset-top, 18px)) 14px max(18px, var(--home-bar, 0px));
 }
 
 .cp-black-market-modal-card {
@@ -2330,7 +2330,7 @@
   max-width: none;
   height: 100%;
   max-height: none;
-  padding: 0 10px max(10px, env(safe-area-inset-bottom, 10px));
+  padding: 0 10px max(10px, var(--home-bar, 0px));
   border: 0;
   box-shadow: none;
   background: #020403;
@@ -2358,7 +2358,7 @@
   right: 0;
   bottom: 0;
   left: 0;
-  height: calc(env(safe-area-inset-bottom, 0px) + 126px);
+  height: calc(var(--home-bar, 0px) + 126px);
   pointer-events: none;
   background: linear-gradient(0deg, rgba(2, 4, 3, 0.32), rgba(2, 4, 3, 0.08) 58%, transparent);
   -webkit-backdrop-filter: blur(14px) saturate(132%);
@@ -2525,7 +2525,7 @@
 
 .cp-black-market-scene-modal .cp-black-market-scene-flow {
   margin-top: 0;
-  padding: calc(var(--page-header-safe-top, 48px) + 62px) 0 calc(env(safe-area-inset-bottom, 0px) + 84px);
+  padding: calc(var(--page-header-safe-top, 48px) + 62px) 0 calc(var(--home-bar, 0px) + 84px);
 }
 
 .cp-black-market-scene-flow::-webkit-scrollbar {
@@ -2741,7 +2741,7 @@
   position: absolute;
   z-index: 13;
   right: 10px;
-  bottom: max(10px, env(safe-area-inset-bottom, 10px));
+  bottom: max(10px, var(--home-bar, 0px));
   left: 10px;
   margin-top: 0;
 }

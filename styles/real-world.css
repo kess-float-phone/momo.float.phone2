@@ -1,5 +1,5 @@
 /* styles/real-world.css — 現實世界 App。作用域：.rw-body 內，只用原生主題 token（同 .g-card / .ui-input / .ui-btn）。 */
-.rw-body { padding: 12px 16px 32px; overflow-y: auto; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; gap: 14px; }
+.rw-body { padding: 12px 16px calc(32px + var(--home-bar, 0px)); overflow-y: auto; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; gap: 14px; }
 .rw-card { border-radius: var(--ui-radius-card); background: var(--c-card); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.025), inset 0 1px 0 rgba(255, 255, 255, 0.2); backdrop-filter: var(--ui-blur); -webkit-backdrop-filter: var(--ui-blur); padding: 16px; display: flex; flex-direction: column; gap: 12px; color: var(--c-text-title); }
 .rw-title { margin: 0; font-size: calc(15.3px * var(--app-text-scale, 1)); font-weight: 700; color: var(--c-text-title); }
 .rw-hint { margin: 0; font-size: calc(12px * var(--app-text-scale, 1)); line-height: 1.55; color: var(--c-text); }
