@@ -3,7 +3,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { BookOpen, Check, ChevronRight, MoreHorizontal, Pencil, Plus, Trash2, Undo2 } from "lucide-react";
+import { Check, ChevronRight, MoreHorizontal, Pencil, Plus, Trash2, Undo2 } from "lucide-react";
 import { StrategyPortrait, portraitLetter } from "@/components/strategy/strategy-portrait";
 import { ArtBackdrop } from "@/components/ui/art-backdrop";
 import { PageShell } from "@/components/ui/page-shell";
@@ -26,7 +26,7 @@ type CharLite = { id: string; name: string; avatar: string | null };
 type View = { kind: "main"; id?: string; fromList?: boolean } | { kind: "list" } | { kind: "new"; from: View };
 type MenuItem = { label: string; onSelect: () => void; disabled?: boolean };
 
-const SCENE = "/art/strategy/mist.webp";
+const SCENE = "/art/strategy/light.webp";
 const ROUND_CHOICES = [5, 8, 12];
 const LETTERS = ["A", "B", "C"];
 const DEFAULT_QUIZ: QuizOption[] = [{ text: "", delta: 10 }, { text: "", delta: 0 }, { text: "", delta: -5 }];
@@ -54,6 +54,11 @@ function fmtDate(iso: string): string {
     const d = new Date(iso);
     return Number.isNaN(d.getTime()) ? "" : `${d.getMonth() + 1}/${d.getDate()}`;
 }
+
+/** 依序浮現的順序；段落很多時後面的一起出來，不拖慢閱讀 */
+const step = (i: number) => ({ "--i": Math.min(i, 5) } as React.CSSProperties);
+/** 看過的段落：重進頁面、切回來不再播一次 */
+const seenBeats = new Set<string>();
 
 const pad2 = (n: number) => String(n).padStart(2, "0");
 
@@ -110,6 +115,15 @@ function PageMenu({ items }: { items: MenuItem[] }) {
     );
 }
 
+/** 攤開的書，照設計圖的寬扁比例 */
+function BookIcon() {
+    return (
+        <svg width="21" height="15.3" viewBox="0 0 26 19" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinejoin="round" aria-hidden="true">
+            <path d="M13 3.6C10.6 1.6 6.2 1.1 1.2 1.7v14.4c5-.6 9.4-.1 11.8 1.7 2.4-1.8 6.8-2.3 11.8-1.7V1.7C19.8 1.1 15.4 1.6 13 3.6Zm0 0v14.2" />
+        </svg>
+    );
+}
+
 function FootButton({ icon, label, onClick, disabled, end }: { icon: ReactNode; label: string; onClick: () => void; disabled?: boolean; end?: boolean }) {
     return <button type="button" className="strategy-foot-btn" data-end={end || undefined} disabled={disabled} onClick={onClick}>{icon}{label}</button>;
 }
@@ -117,7 +131,7 @@ function FootButton({ icon, label, onClick, disabled, end }: { icon: ReactNode; 
 /** 圖上的一列：編號、文字、箭頭，上下細線 */
 function OptionRow({ index, children, onClick, disabled }: { index: number; children: ReactNode; onClick: () => void; disabled?: boolean }) {
     return (
-        <button type="button" className="strategy-option" disabled={disabled} onClick={onClick}>
+        <button type="button" className="strategy-option" style={step(index - 1)} disabled={disabled} onClick={onClick}>
             <span className="strategy-num" aria-hidden="true">{pad2(index)}</span>
             <span className="strategy-option-text">{children}</span>
             <ChevronRight size={18} strokeWidth={1.2} aria-hidden="true" />
@@ -163,7 +177,7 @@ function NovelText({ text, className }: { text: string; className: string }) {
     return (
         <div className={className}>
             {paragraphs.map((runs, i) => (
-                <p key={i}>
+                <p key={i} style={step(i)}>
                     {runs.map((run, k) => run.dialogue ? <span key={k} className="strategy-dialogue">{run.text}</span> : run.text)}
                 </p>
             ))}
@@ -474,6 +488,10 @@ function GameView({ game, char, onBack, onNew, onList }: {
         }
     };
 
+    const beat = `${game.id}|${game.rounds.length}|${game.status}|${cur?.scene?.slice(0, 60) ?? ""}`;
+    const fresh = useMemo(() => !seenBeats.has(beat), [beat]);
+    useEffect(() => { seenBeats.add(beat); }, [beat]);
+
     if (review) return <Review game={game} name={name} onBack={() => setReview(false)} />;
 
     const menu: MenuItem[] = [
@@ -495,7 +513,7 @@ function GameView({ game, char, onBack, onNew, onList }: {
             onBack={onBack}
             menu={menu}
             status={!busy && error ? <p className="strategy-status" role="alert"><ErrorText text={error} /></p> : undefined}
-            scrollKey={`${game.rounds.length}|${game.status}|${cur?.scene?.slice(0, 60) ?? ""}`}
+            scrollKey={beat}
             foot={(
                 <>
                     {/* 在寫的時候說一聲，放在左下原本那顆的位置，畫面不會跳 */}
@@ -511,11 +529,11 @@ function GameView({ game, char, onBack, onNew, onList }: {
                         })} />
                     )}
                     {ended && <FootButton icon={<Plus size={19} strokeWidth={1.2} aria-hidden="true" />} label="開新的一局" onClick={onNew} />}
-                    {game.rounds.length > 0 && <FootButton icon={<BookOpen size={21} strokeWidth={1.2} aria-hidden="true" />} label="回顧" end onClick={() => setReview(true)} />}
+                    {game.rounds.length > 0 && <FootButton icon={<BookIcon />} label="回顧" end onClick={() => setReview(true)} />}
                 </>
             )}
         >
-            <div className="strategy-stage">
+            <div className="strategy-stage" data-fresh={fresh || undefined}>
                 <p className="strategy-chapter">
                     <span>{ended ? "結局" : `第 ${pad2(progress)} ${unit}`}</span>
                     <span aria-hidden="true">·</span>
@@ -523,7 +541,7 @@ function GameView({ game, char, onBack, onNew, onList }: {
                     <small>{ended ? (quiz ? `猜中 ${quizHits(game)}/${game.rounds.length}` : `共 ${game.rounds.length} 回`) : `共 ${game.totalRounds} ${unit}`}</small>
                 </p>
                 <div className="strategy-hero" data-compact={quizOpen || undefined}>
-                    <StrategyPortrait scene={SCENE} name={char?.name ?? ""} avatar={char?.avatar ?? null} />
+                    <StrategyPortrait scene={SCENE} name={char?.name ?? ""} avatar={char?.avatar ?? null} beat={beat} />
                 </div>
                 <div className="strategy-lead">
                     <div className="strategy-who">
@@ -540,14 +558,14 @@ function GameView({ game, char, onBack, onNew, onList }: {
                     ) : quiz ? (
                         cur?.picked !== undefined ? <QuizResult round={cur} /> : <p className="strategy-line">出一題，猜他會選哪個。</p>
                     ) : (
-                        <NovelText className="strategy-scene" text={cur?.scene ?? ""} />
+                        <NovelText key={beat} className="strategy-scene" text={cur?.scene ?? ""} />
                     )}
                 </div>
 
                 {awaitingChoice && !writing && (
                     <div className="strategy-options">
                         {(cur?.options ?? []).map((o, k) => (
-                            <OptionRow key={k} index={k + 1} disabled={!!busy} onClick={() => void run("answer", () => answerStrategyScene(game, o))}>{o}</OptionRow>
+                            <OptionRow key={`${beat}|${k}`} index={k + 1} disabled={!!busy} onClick={() => void run("answer", () => answerStrategyScene(game, o))}>{o}</OptionRow>
                         ))}
                     </div>
                 )}
