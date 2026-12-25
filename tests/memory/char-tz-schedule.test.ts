@@ -15,14 +15,15 @@ function seed(now: Date) {
     const there = zonedWallClock(now, TZ);
     const h = there.getHours();
     const end = h === 23 ? "23:59" : hh(h + 1);
+    const nap = h === 13 ? 15 : 13; // 他那邊剛好 13 點時錯開，不和值班撞在同一小時
     saveCalendarWeekPlan({
         id: "p-tz", ownerType: "character", ownerId: "tz-c", weekStart: getWeekStartIso(there), updatedAt: "",
         items: [
             { id: "work", date: formatIsoDate(there), weekday: "", startTime: hh(h), endTime: end, location: "", title: "值班", availability: "dnd", source: "manual", createdAt: "", updatedAt: "" },
-            { id: "nap", date: formatIsoDate(there), weekday: "", startTime: "13:00", endTime: "14:00", location: "", title: "午休睡覺", source: "manual", createdAt: "", updatedAt: "" },
+            { id: "nap", date: formatIsoDate(there), weekday: "", startTime: hh(nap), endTime: hh(nap + 1), location: "", title: "午休睡覺", source: "manual", createdAt: "", updatedAt: "" },
         ] as never,
     });
-    return { there, end };
+    return { there, end, nap };
 }
 
 test("時區：角色有設就用他的，沒設用現實世界的使用者時區", () => {
@@ -33,7 +34,7 @@ test("時區：角色有設就用他的，沒設用現實世界的使用者時�
 
 test("今天的日程、現在進行哪一項、什麼時候結束，都照他那邊的日期和鐘點", () => {
     const now = new Date();
-    const { there, end } = seed(now);
+    const { there, end, nap } = seed(now);
     const items = loadTodayItems("tz-c", now);
     assert.deepEqual(items.map(i => i.id).sort(), ["nap", "work"], "他那邊的今天");
     const cur = currentItemAt(items, now, scheduleTimeZoneOf("tz-c"));
@@ -44,7 +45,7 @@ test("今天的日程、現在進行哪一項、什麼時候結束，都照他�
     assert.ok(ends.getTime() > now.getTime() && ends.getTime() - now.getTime() <= 3_600_000, "一小時內結束");
     assert.equal(formatIsoDate(zonedWallClock(ends, TZ)), formatIsoDate(there));
     const hints = loadScheduleHints("tz-c", now);
-    assert.deepEqual(hints?.sleepWindows, [[780, 840]], "午休算他今天的睡眠時段");
+    assert.deepEqual(hints?.sleepWindows, [[nap * 60, nap * 60 + 60]], "午休算他今天的睡眠時段");
 });
 
 test("todayAtClock：他那邊今天 00:00 落在現在之前、24 小時之內", () => {
