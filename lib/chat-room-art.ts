@@ -43,6 +43,10 @@ const NEAR = 10;
 const FAST_PX = 22;
 const FAST_EVERY = 5;
 
+/** 夜空的橘光：地平線往上這麼高 */
+const GLOW = 52;
+const inGlow = (y: number, horizon: number) => y > horizon - GLOW && y < horizon - 2;
+
 /** 一塊訊息相對地平線的位置：時間在最下面、名字在最上面，泡泡看中心。全在天空是空字串 */
 export function cloudMarks(top: number, bottom: number, horizon: number): string {
   const marks: string[] = [];
@@ -50,6 +54,9 @@ export function cloudMarks(top: number, bottom: number, horizon: number): string
   if ((top + bottom) / 2 > horizon) marks.push("glass");
   if (top + 8 > horizon) marks.push("name");
   if (top < horizon + NEAR && bottom > horizon - NEAR) marks.push("cross");
+  // 深色的夜空只有地平線上緣這一條是亮的，壓在上面的時間和名字要換深字
+  if (inGlow(bottom - 18, horizon)) marks.push("dusk");
+  if (inGlow(top + 8, horizon)) marks.push("dawn");
   return marks.join(" ");
 }
 

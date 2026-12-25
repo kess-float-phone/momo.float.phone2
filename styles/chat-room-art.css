@@ -300,59 +300,72 @@ html:root:root:root:root:not([data-float-theme="dark"]) .chat-room-wrapper[data-
   & .chat-monologue-heart[data-active] { color: var(--room-heart); }
 }
 
-/* 深色：夜色數值跟聊天列表同一份（只換色相去掉橘，再蓋深夜藍），三層順序和 blend-mode 要一起 */
+/* 深色：GPT 的夜空 sky-dark.webp，只在垂直方向重新取樣，讓地平線和飛機跟淺色那張同一個位置，
+   雲海的亮邊收一點，另存成 sky-room-dark.webp。整張都暗，只有地平線上緣一條橘光，壓在那裡的小字換深色（data-at 的 dusk、dawn）。 */
 html:root:root:root:root:where([data-float-theme="dark"]) .chat-room-wrapper[data-room-art] {
-  --room-veil: linear-gradient(rgb(8 17 38 / 62%) 0%, rgb(8 17 38 / 55%) 30%, rgb(8 17 38 / 58%) 41.5%,
-    rgb(8 17 38 / 40%) 46%, rgb(8 17 38 / 38%) 65%, rgb(8 17 38 / 60%) 100%);
-  --room-bar-top: #3c4c6b;
-  --room-bar-end: #414f6f;
-  --room-title: #eaf0fc;
-  --room-title-sub: #d5dff2;
-  --room-title-accent: #a9cdfb;
-  --room-sub: #d5dff2;
-  --room-shade: rgb(20 31 60 / 60%);
-  --room-received: rgb(26 36 64 / 62%);
-  --room-card: rgb(26 36 64 / 78%);
-  --room-sent: rgb(56 83 130 / 88%);
-  --room-sent-ink: #f6f8ff;
-  --room-sent-sub: #e6eefb;
-  --room-sent-line: rgb(200 218 255 / 14%);
-  --room-card-sub: #dfe8f8;
-  --room-line: rgb(190 210 245 / 17%);
-  --room-dock: linear-gradient(#18243f, #131e37);
-  --room-dock-line: rgb(200 218 255 / 14%);
-  --room-field: #2a3a5c;
-  --room-dock-icon: #d6e3fb;
+  --room-bar-top: rgb(36 49 65);
+  --room-bar-end: rgb(43 56 72);
+  --room-title: #eef0f3;
+  --room-title-sub: #d3d8df;
+  --room-title-accent: #e8c7ad;
+  --room-sub: #d3d8df;
+  --room-shade: rgb(24 30 39 / 66%);
+  --room-received: rgb(24 30 39 / 60%);
+  --room-card: rgb(26 32 41 / 78%);
+  --room-sent: rgb(98 108 122 / 90%);
+  --room-sent-ink: #fff;
+  --room-sent-sub: #e4e8ed;
+  --room-sent-line: rgb(255 255 255 / 15%);
+  --room-card-sub: #dde1e7;
+  --room-accent: #dfe4ea;
+  --room-line: rgb(255 255 255 / 14%);
+  --room-dock: linear-gradient(#20272f, #181d25);
+  --room-dock-line: rgb(255 255 255 / 12%);
+  --room-field: #323a45;
+  --room-dock-icon: #dde1e7;
   --room-dock-ink: #fff;
-  --room-dock-sub: #cad6ed;
-  --room-dock-accent: #cfe2ff;
-  --room-dock-on: #cfe2ff;
-  --room-tile: rgb(190 210 245 / 10%);
-  --room-notice: #2b3a5b;
-  --room-notice-btn: #a9c7f5;
-  --room-notice-btn-ink: #14203a;
-  --ctx-menu-bg: #34466f;
+  --room-dock-sub: #b9c0ca;
+  --room-dock-accent: #f0d2ba;
+  --room-dock-on: #dfe4ea;
+  --room-tile: rgb(255 255 255 / 9%);
+  --room-notice: #333b46;
+  --room-notice-btn: #dfe4ea;
+  --room-notice-btn-ink: #171c23;
+  --room-note: #dfe3e9;
+  --room-name: #dfe3e9;
+  --room-heart: #ff97a6;
+  --ctx-menu-bg: #333b46;
 
   &:not([data-settings-open]) > .chat-wallpaper {
-    background-color: rgb(8 23 52);
-    background-image: var(--room-veil), linear-gradient(rgb(140 170 222), rgb(140 170 222)), url("/art/chat/sky.webp");
-    background-blend-mode: normal, color, normal;
-    background-position: center;
-    background-size: cover;
+    background: rgb(36 45 57) url("/art/chat/sky-room-dark.webp") center / cover no-repeat;
   }
   & > .page-header { --chat-sky: rgb(255 255 255 / 12%); }
   & > .page-body {
-    --c-header-bg: #18233f;
-    --c-page-body-bg: #18233f;
-    --c-panel: #1f2c4b;
-    --c-card: #263555;
-    --c-input: #31426a;
-    --chat-dusk: #1a2542;
+    --c-header-bg: #20262f;
+    --c-page-body-bg: #20262f;
+    --c-panel: #272e38;
+    --c-card: #2f3742;
+    --c-input: #3a434f;
+    --chat-dusk: #232a33;
     & .chat-bubble-role-user:where(:not(.chat-bubble-media)) {
-      --c-icon-active: #c9defe;
+      --c-icon-active: #fff;
       --c-input: rgb(255 255 255 / 14%);
-      --chat-accent: #c9defe;
+      --chat-accent: #fff;
     }
+    & [data-at~="dusk"] { --room-note: #12171f; --room-heart: #8e1838; }
+    & [data-at~="dawn"] { --room-name: #12171f; }
+
+    /* 沒有底、沒有框，跟淺色一樣（border-image-source 的原因也一樣） */
+    & :is(.chat-msg-time-line, .chat-msg-rejected-note, .chat-msg-usage-note, .chat-reasoning-trigger, .chat-offline-time, .chat-offline-empty) {
+      border-image-source: none;
+      clip-path: none;
+      color: var(--room-note);
+    }
+    & .chat-group-sender-name { border-image-source: none; clip-path: none; color: var(--room-name); }
+    & .chat-msg-time-line > span { color: var(--room-note) !important; }
+    & button.chat-monologue-heart { background: none; }
+    & .chat-monologue-heart { color: var(--room-note); }
+    & .chat-monologue-heart[data-active] { color: var(--room-heart); }
   }
 }
 
