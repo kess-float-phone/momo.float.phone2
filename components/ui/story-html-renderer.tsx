@@ -5,6 +5,7 @@ import { Loader2 } from "lucide-react";
 import { LanguageIcon } from "@heroicons/react/24/solid";
 import { marked } from "marked";
 import { translateReasoningText } from "@/lib/reasoning-translate";
+import { markStyledTags } from "@/lib/story-styled-mark";
 import { CustomStatusFrame } from "@/components/chat/custom-status-frame";
 import { isBlankStoryTail } from "@/lib/story-tail";
 
@@ -344,7 +345,7 @@ function MarkdownSegment({
         }
         trimmed = trimmed.replace(/<em>/g, '<em class="story-thought">');
 
-        return trimmed;
+        return markStyledTags(trimmed);
     }, [content, scopeClass, voiceIdPrefix]);
 
     // 朗讀高亮：直接改 DOM，播放狀態變化不再重建整段 innerHTML；
@@ -377,7 +378,7 @@ function MarkdownSegment({
         }
     }, [playingVoiceSegmentId, html]);
 
-    return <div ref={rootRef} className={scopeClass} style={{ whiteSpace: "normal" }} dangerouslySetInnerHTML={{ __html: html }} />;
+    return <div ref={rootRef} className={scopeClass} data-styled="" style={{ whiteSpace: "normal" }} dangerouslySetInnerHTML={{ __html: html }} />;
 }
 
 // ── Inline action click delegate ──
