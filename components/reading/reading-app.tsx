@@ -1,9 +1,15 @@
 "use client";
 
-import { useState, useEffect, useRef, type CSSProperties } from "react";
+import { startTransition, useState, useEffect, useLayoutEffect, useRef, type CSSProperties } from "react";
 import { hydrateReadingStorage } from "@/lib/reading-storage";
 import { ReadingShelf } from "./reading-shelf";
 import { ReadingViewer } from "./reading-viewer";
+import { BookFlight, prefersStill, type FlightRect } from "./reading-book-flight";
+import { PanelExit } from "./reading-panel-exit";
+import { wallSpot } from "./reading-book";
+import bookStyles from "./reading-book.module.css";
+import shelfStyles from "./reading-shelf.module.css";
+import chromeStyles from "./reading-chrome.module.css";
 import type { Book } from "@/lib/reading-types";
 import {
     DEFAULT_READING_APPEARANCE,
@@ -26,6 +32,12 @@ export default function ReadingApp({ onClose }: Props) {
     const [appearance, setAppearance] = useState<ReadingAppearance>(DEFAULT_READING_APPEARANCE);
     const [backgroundUrl, setBackgroundUrl] = useState<string | null>(null);
     const [customFontFamily, setCustomFontFamily] = useState<string | undefined>(undefined);
+    /** 書正在下架或放回 */
+    const [flight, setFlight] = useState<{ book: Book; from: FlightRect; closing: boolean } | null>(null);
+    const rootRef = useRef<HTMLDivElement>(null);
+    const shelfRef = useRef<HTMLDivElement>(null);
+    const viewerRef = useRef<HTMLDivElement>(null);
+    const fadeRef = useRef(false);
     // Keep track of the last opened book so viewer stays mounted
     const lastBookRef = useRef<Book | null>(null);
     const backgroundUrlRef = useRef<string | null>(null);
@@ -77,6 +89,13 @@ export default function ReadingApp({ onClose }: Props) {
         };
     }, []);
 
+    // 減少動態時不飛書，只淡入
+    useLayoutEffect(() => {
+        if (!fadeRef.current) return;
+        fadeRef.current = false;
+        (activeBook ? viewerRef : shelfRef).current?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: "ease-out" });
+    }, [activeBook]);
+
     const handleSaveAppearance = async (
         nextAppearance: ReadingAppearance,
         options: { backgroundFile: File | null; clearBackground: boolean; customFontFile: File | null; clearCustomFont: boolean },
@@ -117,30 +136,63 @@ export default function ReadingApp({ onClose }: Props) {
         ["--reading-bg-image" as "--reading-bg-image"]: backgroundUrl ? `url("${backgroundUrl}")` : "none",
         ["--reading-writing-mode" as "--reading-writing-mode"]: appearance.writingMode === "vertical" ? "vertical-rl" : "horizontal-tb",
     } as CSSProperties;
-    const hiddenViewerStyle = {
-        position: "absolute",
-        inset: 0,
-        visibility: "hidden",
-        pointerEvents: "none",
-    } as CSSProperties;
+    /** 書脊在這個 App 裡的位置；不在架上（搜尋濾掉、已刪）就回 null */
+    const findSpine = (bookId: string): FlightRect | null => {
+        const root = rootRef.current;
+        const spine = shelfRef.current?.querySelector<HTMLElement>(`[data-book="${CSS.escape(bookId)}"]`);
+        if (!root || !spine) return null;
+        const tier = spine.closest<HTMLElement>("[data-shelf-page]");
+        const row = spine.closest<HTMLElement>("[data-shelf-row]");
+        if (tier && row) row.scrollLeft = tier.offsetLeft;
+        const base = root.getBoundingClientRect(), box = spine.getBoundingClientRect();
+        const zoom = base.width / root.clientWidth || 1;
+        const rect = { left: (box.left - base.left) / zoom, top: (box.top - base.top) / zoom, width: box.width / zoom, height: box.height / zoom };
+        return { ...rect, spot: wallSpot({ width: root.clientWidth, height: root.clientHeight }, rect) };
+    };
+    const openBook = (book: Book) => {
+        if (flight || activeBook) return;
+        const from = prefersStill(rootRef.current) ? null : findSpine(book.id);
+        if (!from) {
+            fadeRef.current = true;
+            setActiveBook(book);
+            return;
+        }
+        // 先讓書動起來，下一格才開始載入內文，點下去不會頓
+        setFlight({ book, from, closing: false });
+        requestAnimationFrame(() => requestAnimationFrame(() => startTransition(() => setActiveBook(book))));
+    };
+    const closeBook = () => {
+        if (flight || !activeBook) return;
+        const from = prefersStill(rootRef.current) ? null : findSpine(activeBook.id);
+        if (from) setFlight({ book: activeBook, from, closing: true });
+        else fadeRef.current = true;
+        setActiveBook(null);
+    };
 
-    if (!ready) return <div className="absolute inset-0 z-[100] flex items-center justify-center" style={{ background: "var(--c-page-body-bg)" }}><span className="ts-14" style={{ color: "var(--c-text)" }}>載入中...</span></div>;
+    if (!ready) return <div className={`reading-app-surface absolute inset-0 z-[100] flex items-center justify-center ${shelfStyles.shelf}`} role="status"><span className={shelfStyles.loading}>載入中…</span></div>;
 
     return (
-        <div className={`absolute inset-0${defaultInk ? " reading-default-ink" : ""}${backgroundUrl ? " reading-on-image" : ""}`} style={appearanceStyle}>
-            {!activeBook && (
+        <div ref={rootRef} className={`absolute inset-0 ${chromeStyles.chrome}${defaultInk ? " reading-default-ink" : ""}${backgroundUrl ? " reading-on-image" : ""}`} style={appearanceStyle}>
+            <div ref={shelfRef} className={bookStyles.layer} data-away={activeBook && !flight ? "" : undefined}>
                 <ReadingShelf
-                    onOpenBook={setActiveBook}
+                    active={!activeBook}
+                    takenId={flight?.book.id ?? activeBook?.id}
+                    onOpenBook={openBook}
                     onClose={onClose}
                     appearance={appearance}
                     backgroundUrl={backgroundUrl}
                     onSaveAppearance={handleSaveAppearance}
                 />
-            )}
-            {lastBookRef.current && (
-                <div className={activeBook ? "reading-book-open" : undefined} style={activeBook ? undefined : hiddenViewerStyle} aria-hidden={!activeBook}>
-                    <ReadingViewer book={lastBookRef.current} onBack={() => setActiveBook(null)} writingMode={appearance.writingMode} />
-                </div>
+            </div>
+            <div ref={viewerRef} className={bookStyles.layer} data-away={activeBook || flight ? undefined : ""} data-flight={flight ? "" : undefined} aria-hidden={!activeBook}>
+                {lastBookRef.current && (
+                    <ReadingViewer book={lastBookRef.current} onBack={closeBook} writingMode={appearance.writingMode} />
+                )}
+            </div>
+            <PanelExit root={rootRef} />
+            {flight && (
+                <BookFlight key={`${flight.book.id}-${flight.closing}`} book={flight.book} from={flight.from} closing={flight.closing}
+                    viewer={() => viewerRef.current} onDone={() => { if (!flight.closing) setActiveBook(flight.book); setFlight(null); }} />
             )}
         </div>
     );

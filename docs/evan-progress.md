@@ -1213,4 +1213,7 @@ Amber 對 #128 四題的決定（12/23）：便利貼移到最新訊息旁（#13
 - [ ] 10 個 App 各一條分支 `evan/ui-art-*`（package、vocab、letters、story、cocreate、strategy、mixology、map、chat、character），共用基底 `evan/ui-art-base`。先不合併，等比對和 Amber 點頭
 - [x] 包裹（Amber 看過說喜歡，「淺色先上」）：首頁、全部包裹、物流詳情、新增編輯、金鑰、異常與空白。深色先用壓暗的底圖，等夜晚版定案再換。沒在 iPhone 實機驗過；沒跑真的物流查詢
   - 共用：`components/ui/art-backdrop.tsx`（整頁底圖，可捲動時變暗）、`styles/art-page.css`、細明體 `styles/atelier-tc-light.css`（Noto Serif CJK TC Light，50 片共 6.6 MB，用到才下載）
+- [x] 閱讀、專注、記帳、熱點（Amber 退回一次、重修後說「四頁可以上線」）：字的粗細大小、陰影、光影逐項照設計圖重做，深色沿用現況。熱點由 GPT 做（#280）。上線前 main@5df2125 是回復點
+  - 共用：`styles/art-fonts.css`（寬圓的明體數字、細黑體中文，約 1.5 MB，用到才下載）；標題換字型要看檔內說明，`atelier-type.css` 會蓋掉
+  - 沒驗到：iPhone 實機、PDF 書、402 寬以外的記帳底圖位置
 - [ ] 聊天室、朋友圈（只換風格，佈局不動）；手記、記帳、專注、閱讀、購物、在場（版面照圖）
