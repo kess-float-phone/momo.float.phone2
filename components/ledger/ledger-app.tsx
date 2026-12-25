@@ -6,6 +6,7 @@ import {
   Calendar, ChevronLeft, ChevronRight, Ellipsis, Gamepad2,
   Pencil, Plus, Trash2, Wallet, X, type LucideProps,
 } from "lucide-react";
+import { LedgerRing, ledgerIntroPending } from "@/components/ledger/ledger-ring";
 import { ArtBackdrop } from "@/components/ui/art-backdrop";
 import { PageShell } from "@/components/ui/page-shell";
 import { RollingNumber } from "@/components/ui/rolling-number";
@@ -69,9 +70,15 @@ function sizeOf(text: string): "s" | "m" | "l" {
 
 // 長金額以可換行的完整數字呈現，避免滾動數字裁切尾數。
 function LedgerAmount({ value, className }: { value: string; className?: string }) {
+  const [fromZero, setFromZero] = useState(ledgerIntroPending);
+  useEffect(() => {
+    if (!fromZero) return;
+    const raf = requestAnimationFrame(() => setFromZero(false));
+    return () => cancelAnimationFrame(raf);
+  }, [fromZero]);
   return value.length > 8
     ? <span className={className}>{value}</span>
-    : <RollingNumber className={className} value={value} />;
+    : <RollingNumber className={className} value={fromZero ? value.replace(/\d/g, "0") : value} />;
 }
 
 export function LedgerApp({ onClose }: { onClose: () => void }) {
@@ -91,6 +98,9 @@ export function LedgerApp({ onClose }: { onClose: () => void }) {
   const [recapBusy, setRecapBusy] = useState(false);
   // 剛記的那一筆：清單裡只有它有進場動作
   const [addedId, setAddedId] = useState("");
+  const [loaded, setLoaded] = useState(false);
+  // 換月份時月份名往哪邊滑；剛打開是 0，不滑
+  const [monthStep, setMonthStep] = useState(0);
   const [editingBudget, setEditingBudget] = useState(false);
   const [menuId, setMenuId] = useState<string | null>(null);
   const amountRef = useRef<HTMLInputElement>(null);
@@ -102,11 +112,11 @@ export function LedgerApp({ onClose }: { onClose: () => void }) {
     const list = loadCharacters().map(c => ({ id: c.id, name: c.name }));
     setChars(list);
     setCharId(pickDefaultCharacterId(list));
+    setLoaded(true);
   }, []);
 
   const summary = useMemo(() => summarizeMonth(data.entries, month), [data.entries, month]);
   const left = data.budget - summary.spent;
-  const ratio = data.budget > 0 ? Math.min(1, summary.spent / data.budget) : 0;
   const over = data.budget > 0 && left < 0;
   const maxCat = Math.max(1, ...summary.byCategory.map(c => c.amount));
 
@@ -156,6 +166,8 @@ export function LedgerApp({ onClose }: { onClose: () => void }) {
 
   const goMonth = (delta: number) => {
     setMonth(shiftMonth(month, delta));
+    setMonthStep(delta);
+    setAddedId("");
     setShown(LIST_PAGE);
     setRecap(null);
     setMenuId(null);
@@ -212,28 +224,20 @@ export function LedgerApp({ onClose }: { onClose: () => void }) {
         <section className="ledger-hero" aria-label="這個月的收支">
           <div className="ledger-month">
             <button type="button" className="ledger-month-btn" aria-label="上個月" onClick={() => goMonth(-1)}><ChevronLeft size={20} strokeWidth={1.2} aria-hidden="true" /></button>
-            <h3 className="ledger-month-name">{month.slice(0, 4)} 年 {Number(month.slice(5))} 月</h3>
+            <h3 key={month} className="ledger-month-name" data-step={monthStep}>{month.slice(0, 4)} 年 {Number(month.slice(5))} 月</h3>
             <button type="button" className="ledger-month-btn" aria-label="下個月" onClick={() => goMonth(1)}><ChevronRight size={20} strokeWidth={1.2} aria-hidden="true" /></button>
           </div>
-          <div
-            className="ledger-ring"
-            data-over={over ? "1" : "0"}
-            {...(data.budget > 0 ? {
-              role: "progressbar", "aria-label": "預算已用", "aria-valuetext": center.value,
-              "aria-valuenow": Math.round(ratio * 100), "aria-valuemin": 0, "aria-valuemax": 100,
-            } : {})}
-          >
-            <svg viewBox="0 0 176 176" fill="none" aria-hidden="true">
-              <circle className="ledger-ring-track" cx="88" cy="88" r="84" strokeWidth="7" />
-              <circle className="ledger-ring-edge" cx="88" cy="88" r="87.6" strokeWidth="0.7" />
-              {ratio > 0 && <circle className="ledger-ring-arc" cx="88" cy="88" r="84" strokeWidth="7" pathLength={100} strokeDasharray={ratio < 1 ? `${ratio * 100} 200` : undefined} transform="rotate(-90 88 88)" />}
-            </svg>
-            {ratio > 0 && !over && <span className="ledger-ring-dot" style={{ transform: `rotate(${ratio * 360}deg)` }} aria-hidden="true" />}
-            <div className="ledger-ring-text">
-              <span className="ledger-ring-label">{center.label}</span>
-              <strong data-size={center.value === "還沒有紀錄" ? "note" : sizeOf(center.value)}>{center.value}</strong>
-            </div>
-          </div>
+          <LedgerRing
+            ready={loaded}
+            ratio={data.budget > 0 ? summary.spent / data.budget : 0}
+            amount={data.budget > 0 ? summary.spent / data.budget : summary.spent > 0 ? summary.spent : summary.income}
+            label={center.label}
+            value={center.value}
+            format={count === 0 && data.budget <= 0 ? undefined : data.budget > 0 ? x => percentText(x, 1) : x => fmt(Math.round(x))}
+            size={center.value === "還沒有紀錄" ? "note" : sizeOf(center.value)}
+            over={over}
+            progress={data.budget > 0}
+          />
           {stats.length > 0 && (
             <div className="ledger-stats" data-long={stats.some(x => x.value.length > 11) ? "1" : "0"}>
               {stats.map(x => (
@@ -263,12 +267,12 @@ export function LedgerApp({ onClose }: { onClose: () => void }) {
               </button>
             )}
           </div>
-          <div className="ledger-kinds">
+          <div className="ledger-kinds" data-kind={kind}>
             <button type="button" className="ledger-kind" aria-pressed={kind === "expense"} onClick={() => chooseKind("expense")}>花出去</button>
             <button type="button" className="ledger-kind" aria-pressed={kind === "income"} onClick={() => chooseKind("income")}>收進來</button>
           </div>
           <input ref={amountRef} className="ledger-input ledger-amount" aria-label="多少錢" inputMode="decimal" placeholder="多少錢" value={amount} onChange={e => setAmount(e.target.value)} onKeyDown={e => { if (e.key === "Enter") add(); }} />
-          <div className="ledger-cats" data-single={categories.length === 1 ? "1" : "0"}>
+          <div key={kind} className="ledger-cats" data-single={categories.length === 1 ? "1" : "0"}>
             {categories.map(c => (
               <button key={c} type="button" className="ledger-cat-btn" aria-pressed={category === c} onClick={() => setCategory(c)}><CategoryIcon name={c} size={23} /><span>{c}</span></button>
             ))}

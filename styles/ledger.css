@@ -3,6 +3,9 @@
    顏色集中在這裡；作用域 .ledger-page。尺寸以 402 寬的手機為準。 */
 .ledger-page {
   --ledger-sky-ink: rgb(16 26 52);
+  /* 天空上的字：深色字疊亮底要粗一級，深色模式的淺字用細的 */
+  --ledger-sky-font: var(--float-art-serif-regular);
+  --ledger-sky-stroke: 1;
   --ledger-arc: rgb(35 80 150);
   --ledger-arc-over: rgb(150 26 44);
   --ledger-over-text: rgb(150 26 44);
@@ -28,6 +31,8 @@
 }
 :where([data-float-theme="dark"][data-float-dark="app"]) .ledger-page {
   --ledger-sky-ink: #eaf0fc;
+  --ledger-sky-font: var(--float-art-serif);
+  --ledger-sky-stroke: 0;
   --ledger-arc: #a9cdfb;
   --ledger-arc-over: rgb(255 158 168);
   /* 天空比圈底亮，小字要更淺才讀得清楚 */
@@ -68,7 +73,7 @@
 }
 .ledger-page > .page-header { --c-text-title: var(--ledger-sky-ink); }
 /* 重複一次 .ledger-page：共用的標題規則（atelier-type.css，管 .page-title 和 h1～h3）權重是五級，少一級就會被換回舊字型 */
-.phone-shell .ledger-page.ledger-page.page-shell > .page-header .page-title { font: var(--float-weight, 400) var(--art-title)/1.35 var(--float-art-serif-regular); letter-spacing: .07em; }
+.phone-shell .ledger-page.ledger-page.page-shell > .page-header .page-title { font: var(--float-weight, 400) var(--art-title)/1.35 var(--ledger-sky-font); letter-spacing: .07em; }
 .ledger-page > .page-header :is(.page-title, .page-back-btn), .ledger-hero { transition: color 200ms linear; }
 .ledger-page svg.lucide { stroke-width: 1.2; }
 /* 夕陽最亮的那一帶多暗一點，白字捲過去才清楚；一樣跟著捲動才出現 */
@@ -113,12 +118,12 @@
   align-items: center;
   color: var(--ledger-sky-ink);
   /* 深色字疊在亮底上，用粗一級的明體才跟設計圖一樣重 */
-  font-family: var(--float-art-serif-regular);
+  font-family: var(--ledger-sky-font);
   letter-spacing: 0;
 }
 .ledger-month { flex: none; display: flex; align-items: center; justify-content: space-between; min-width: 215px; margin: -1px 0 3px; }
 .ledger-month-btn { width: 44px; height: 44px; display: grid; place-items: center; }
-.phone-shell .ledger-page.ledger-page.page-shell .ledger-body .ledger-month-name { margin: 0; letter-spacing: 0; -webkit-text-stroke: .1px currentColor; font-family: inherit; font-size: var(--art-body); font-weight: 400; white-space: nowrap; }
+.phone-shell .ledger-page.ledger-page.page-shell .ledger-body .ledger-month-name { margin: 0; letter-spacing: 0; -webkit-text-stroke: calc(.1px * var(--ledger-sky-stroke)) currentColor; font-family: inherit; font-size: var(--art-body); font-weight: 400; white-space: nowrap; }
 .ledger-ring { position: relative; flex: 0 1 176px; min-height: 120px; aspect-ratio: 1; display: grid; place-items: center; }
 .ledger-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .ledger-ring-track { stroke: var(--ledger-track); }
@@ -140,7 +145,7 @@
   box-shadow: 0 0 6px 2px rgb(255 255 255 / 70%);
 }
 .ledger-ring-text { position: relative; width: 80%; display: flex; flex-direction: column; align-items: center; text-align: center; translate: 0 -3.6px; }
-.ledger-ring-label { font-size: calc(17.4px * var(--app-text-scale, 1)); line-height: 1.3; -webkit-text-stroke: .2px currentColor; }
+.ledger-ring-label { font-size: calc(17.4px * var(--app-text-scale, 1)); line-height: 1.3; -webkit-text-stroke: calc(.2px * var(--ledger-sky-stroke)) currentColor; }
 .ledger-ring-text strong { max-width: 100%; font-weight: inherit; line-height: 1; letter-spacing: -.03em; font-family: var(--float-art-serif-large); font-size: calc(35.7px * var(--app-text-scale, 1)); }
 .ledger-ring-text strong[data-size="m"] { font-size: calc(22px * var(--app-text-scale, 1)); }
 .ledger-ring-text strong[data-size="s"] { font-family: inherit; letter-spacing: 0; line-height: 1.3; font-size: calc(15px * var(--app-text-scale, 1)); }
@@ -201,8 +206,10 @@
 .ledger-body .ledger-kind { position: relative; min-height: 44px; padding-bottom: 5px; font-size: calc(14.2px * var(--app-text-scale, 1)); letter-spacing: .03em; }
 .ledger-body .ledger-kind { color: var(--ledger-soft); }
 .ledger-body .ledger-kind[aria-pressed="true"] { color: var(--ledger-ink); }
-.ledger-kind::after { content: ""; position: absolute; left: 50%; bottom: 4px; width: 79px; height: 1.4px; translate: -50%; background: currentColor; opacity: 0; }
-.ledger-kind[aria-pressed="true"]::after { opacity: 1; }
+/* 選中的短線：一條線在兩邊之間滑 */
+.ledger-kinds { position: relative; }
+.ledger-kinds::after { content: ""; position: absolute; left: 11px; bottom: 4px; width: calc(50% - 11px); height: 1.4px; background: linear-gradient(var(--ledger-ink), var(--ledger-ink)) center / 79px 100% no-repeat; pointer-events: none; }
+.ledger-kinds[data-kind="income"]::after { transform: translateX(100%); }
 .ledger-body .ledger-amount { margin-top: -5px; padding-top: 17px; padding-inline: 6px; border-bottom-color: rgb(255 255 255 / 66%); }
 
 .ledger-cats { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); padding: 13px 0 8px; margin-inline: -4px -7px; }
@@ -210,7 +217,8 @@
 .ledger-cat-btn { min-height: 58px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border-radius: 12px; font-size: calc(10.9px * var(--app-text-scale, 1)); letter-spacing: .02em; line-height: 1.3; }
 .ledger-body .ledger-cat-btn { position: relative; }
 /* 選中的只有下面一條短線，不放實心底 */
-.ledger-cat-btn[aria-pressed="true"]::after { content: ""; position: absolute; left: 50%; bottom: 0; width: 16px; height: 1px; translate: -50%; background: currentColor; }
+.ledger-cat-btn::after { content: ""; position: absolute; left: 50%; bottom: 0; width: 16px; height: 1px; translate: -50%; background: currentColor; transform: scaleX(0); }
+.ledger-cat-btn[aria-pressed="true"]::after { transform: none; }
 .ledger-extra { display: flex; align-items: center; gap: 8px; border-top: 1px solid var(--ledger-line); }
 .ledger-body .ledger-note { flex: 1; border-bottom: 0; padding: 0 6px 4px; }
 .ledger-amount::placeholder { font-size: var(--art-body); }
@@ -246,7 +254,7 @@
 .ledger-cat-track { grid-column: 1 / -1; height: 3px; border-radius: 3px; background: rgb(255 255 255 / 14%); overflow: hidden; }
 .ledger-cat-fill { height: 100%; border-radius: 3px; background: var(--ledger-income); transform-origin: left; transition: transform 520ms var(--ease-default); }
 /* 壓過 components.css 內建頁面共用的 select 白底 */
-.phone-shell .ledger-page .ledger-body .ledger-select { color: var(--ledger-ink); background: transparent; border: 0; border-bottom: 1px solid var(--ledger-line); border-radius: 0; text-overflow: ellipsis; }
+.phone-shell .ledger-page .ledger-body .ledger-select { color: var(--ledger-ink); background: transparent; border: 0; border-bottom: 1px solid var(--ledger-line); border-radius: 0; text-overflow: ellipsis; appearance: none; padding-right: 24px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='white' stroke-width='1' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E") no-repeat right 2px center; }
 .ledger-select option { color: rgb(20 31 64); background: #fff; }
 .ledger-line-btn { min-height: 44px; margin-top: 4px; }
 .ledger-body .ledger-line-btn { padding: 8px 16px; border: 1px solid var(--ledger-line); border-radius: 99px; font-size: var(--art-body); }
@@ -265,7 +273,27 @@
 .ledger-body .ledger-remove[data-armed="1"] { color: var(--ledger-alert); }
 
 @media (prefers-reduced-motion: no-preference) {
-  .phone-shell:not([data-ui-motion="off"]) :is(.ledger-ring-arc, .ledger-ring-dot) { transition: stroke-dasharray 520ms var(--ease-default), transform 520ms var(--ease-default); }
+  .phone-shell:not([data-ui-motion="off"]) {
+    & .ledger-ring-arc { transition: stroke 260ms linear; }
+    & .ledger-kinds::after { transition: transform 260ms var(--ease-default); }
+    & .ledger-kind { transition: color 200ms linear; }
+    & .ledger-cat-btn::after { transition: transform 200ms var(--ease-default); }
+    & .ledger-cat-btn > svg { transition: transform 160ms var(--ease-out); }
+    & .ledger-cat-btn:active > svg { transform: translateY(-2px); }
+    /* 換月份：月份名從那一邊滑進來 */
+    & .ledger-month-name[data-step="1"] { animation: ledger-from-right 240ms var(--ease-out); }
+    & .ledger-month-name[data-step="-1"] { animation: ledger-from-left 240ms var(--ease-out); }
+    /* 展開的東西輕輕浮出來 */
+    & :is(.ledger-budget-edit, .ledger-recap, .ledger-remove) { animation: ledger-settle 220ms var(--ease-out); }
+    /* 新的一筆滑進清單，下面幾筆跟著讓開 */
+    & .ledger-item.motion-added { animation: ledger-item-in 460ms var(--ease-out); }
+    & .ledger-item.motion-added ~ .ledger-item:nth-of-type(-n + 14) { animation: ledger-make-room 360ms var(--ease-default); }
+  }
 }
+@keyframes ledger-from-right { from { opacity: 0; transform: translateX(14px); } }
+@keyframes ledger-from-left { from { opacity: 0; transform: translateX(-14px); } }
+@keyframes ledger-settle { from { opacity: 0; transform: translateY(-5px); } }
+@keyframes ledger-item-in { from { opacity: 0; transform: translateX(-22px); } 35% { opacity: .08; } }
+@keyframes ledger-make-room { from { transform: translateY(-46px); } }
 @media (prefers-reduced-motion: reduce) { .ledger-cat-fill { transition: none; } }
 .phone-shell[data-ui-motion="off"] .ledger-cat-fill { transition: none; }
