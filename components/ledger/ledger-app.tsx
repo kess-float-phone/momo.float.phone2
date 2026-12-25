@@ -8,6 +8,7 @@ import { LedgerRing, ledgerIntroPending } from "@/components/ledger/ledger-ring"
 import { ArtBackdrop } from "@/components/ui/art-backdrop";
 import { PageShell } from "@/components/ui/page-shell";
 import { RollingNumber } from "@/components/ui/rolling-number";
+import { SKY_LINE_BELOW, trackSkySides } from "@/lib/home-glass-sides";
 import { loadCharacters } from "@/lib/character-storage";
 import { pickDefaultCharacterId } from "@/lib/recent-character";
 import { localDateString } from "@/lib/future-letters";
@@ -25,6 +26,14 @@ import {
 
 type CharLite = { id: string; name: string };
 const LIST_PAGE = 60;
+/** 明細每幾筆包成一組：捲動換色時只重算那一組，不會動到整張清單 */
+const LIST_BATCH = 20;
+
+/** 往下滑時一列一列換深字或白字的單位（圓環那一塊永遠在天空上，不用換）。只有已經畫出來的明細會被找到 */
+const SKY_ROWS = [
+  ".ledger-budget", ".ledger-kinds", ".ledger-amount", ".ledger-cats", ".ledger-cat-btn", ".ledger-extra",
+  ".ledger-heading", ".ledger-cat", ".ledger-select", ".ledger-line-btn", ".ledger-panel > .ledger-hint", ".ledger-sums", ".ledger-recap", ".ledger-item",
+].join(",");
 
 function fmt(n: number): string {
   const cents = Math.round(n * 100) % 100 !== 0;
@@ -90,6 +99,32 @@ export function LedgerApp({ onClose }: { onClose: () => void }) {
   const [editingBudget, setEditingBudget] = useState(false);
   const [menuId, setMenuId] = useState<string | null>(null);
   const amountRef = useRef<HTMLInputElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
+
+  // 背景固定，字照位置換色。第一次捲動才開始看；停在最上面時每一行本來就是對的顏色
+  useEffect(() => {
+    const body = bodyRef.current;
+    if (!body) return;
+    let stop = () => {};
+    const start = () => {
+      stop = trackSkySides(body, {
+        // 地平線離捲動區上緣的距離，跟 ledger.css 的 .ledger-backdrop 同一組數字
+        horizon: () => body.clientWidth ? 277.6 - body.clientWidth * .005 + SKY_LINE_BELOW : null,
+        rows: scroller => scroller.querySelectorAll(SKY_ROWS),
+      });
+    };
+    // 只在離開、回到最上面那一刻動一次；回到最上面就跟沒滑過一樣，不留字影
+    let scrolled = false;
+    const onScroll = () => {
+      const next = body.scrollTop > 1;
+      if (next === scrolled) return;
+      scrolled = next;
+      body.toggleAttribute("data-scrolled", next);
+    };
+    body.addEventListener("scroll", start, { once: true, passive: true });
+    body.addEventListener("scroll", onScroll, { passive: true });
+    return () => { body.removeEventListener("scroll", start); body.removeEventListener("scroll", onScroll); stop(); };
+  }, []);
 
   useEffect(() => {
     const d = loadLedger();
@@ -205,8 +240,8 @@ export function LedgerApp({ onClose }: { onClose: () => void }) {
 
   return (
     <PageShell title="記帳" onBack={onClose} className="ledger-page">
-      <ArtBackdrop src="/art/ledger/sky.webp" darkSrc="/art/ledger/sky-dark.webp" tone="rgb(152 179 222)" className="ledger-backdrop" dimOnScroll=".ledger-body" />
-      <div className="ledger-body motion-stack">
+      <ArtBackdrop src="/art/ledger/sky.webp" darkSrc="/art/ledger/sky-dark.webp" tone="rgb(152 179 222)" className="ledger-backdrop" />
+      <div ref={bodyRef} className="ledger-body motion-stack">
         <section className="ledger-hero" aria-label="這個月的收支">
           <div className="ledger-month">
             <button type="button" className="ledger-month-btn" aria-label="上個月" onClick={() => goMonth(-1)}><ChevronLeft size={18.6} strokeWidth={1.2} aria-hidden="true" /></button>
@@ -310,20 +345,24 @@ export function LedgerApp({ onClose }: { onClose: () => void }) {
           {/* 圖上只有花出去和還剩，收入合計放在這裡 */}
           {count > 0 && <p className="ledger-sums"><span>收進來 {fmt(summary.income)}</span><span>花出去 {fmt(summary.spent)}</span></p>}
           {count === 0 && <p className="ledger-hint">這個月還沒有紀錄</p>}
-          {summary.list.slice(0, shown).map(e => (
-            <div key={e.id} className={`ledger-item${e.id === addedId ? " motion-added" : ""}`} data-long={fmt(e.amount).length > 10 ? "1" : "0"}>
-              <CategoryIcon name={e.category} />
-              <div className="ledger-item-main">
-                <span className="ledger-item-top">{e.category}{e.note ? <span className="ledger-item-note">·{e.note}</span> : null}</span>
-                <span className="ledger-hint">{e.date.slice(5).replaceAll("-", "/")}</span>
-              </div>
-              <span className="ledger-item-amt" data-type={e.type}>{e.type === "income" ? "+" : "-"}{fmt(e.amount)}</span>
-              <button type="button" className="ledger-icon-btn" aria-expanded={menuId === e.id} aria-label={`${e.category}，更多操作與刪除`} onClick={() => { setMenuId(menuId === e.id ? null : e.id); setConfirmId(null); }}><Ellipsis size={18} strokeWidth={1.2} aria-hidden="true" /></button>
-              {menuId === e.id && (
-                <button type="button" className="ledger-remove" data-armed={confirmId === e.id ? "1" : "0"} onClick={() => remove(e.id)} onBlur={() => setConfirmId(c => (c === e.id ? null : c))}>
-                  {confirmId === e.id ? "確定刪？" : <><Trash2 size={16} strokeWidth={1.2} aria-hidden="true" />刪除</>}
-                </button>
-              )}
+          {Array.from({ length: Math.ceil(Math.min(count, shown) / LIST_BATCH) }, (_, batch) => (
+            <div key={batch} className="ledger-batch">
+              {summary.list.slice(batch * LIST_BATCH, Math.min(shown, (batch + 1) * LIST_BATCH)).map(e => (
+                <div key={e.id} className={`ledger-item${e.id === addedId ? " motion-added" : ""}`} data-long={fmt(e.amount).length > 10 ? "1" : "0"}>
+                  <CategoryIcon name={e.category} />
+                  <div className="ledger-item-main">
+                    <span className="ledger-item-top">{e.category}{e.note ? <span className="ledger-item-note">·{e.note}</span> : null}</span>
+                    <span className="ledger-hint">{e.date.slice(5).replaceAll("-", "/")}</span>
+                  </div>
+                  <span className="ledger-item-amt" data-type={e.type}>{e.type === "income" ? "+" : "-"}{fmt(e.amount)}</span>
+                  <button type="button" className="ledger-icon-btn" aria-expanded={menuId === e.id} aria-label={`${e.category}，更多操作與刪除`} onClick={() => { setMenuId(menuId === e.id ? null : e.id); setConfirmId(null); }}><Ellipsis size={18} strokeWidth={1.2} aria-hidden="true" /></button>
+                  {menuId === e.id && (
+                    <button type="button" className="ledger-remove" data-armed={confirmId === e.id ? "1" : "0"} onClick={() => remove(e.id)} onBlur={() => setConfirmId(c => (c === e.id ? null : c))}>
+                      {confirmId === e.id ? "確定刪？" : <><Trash2 size={16} strokeWidth={1.2} aria-hidden="true" />刪除</>}
+                    </button>
+                  )}
+                </div>
+              ))}
             </div>
           ))}
           {count > shown && (
