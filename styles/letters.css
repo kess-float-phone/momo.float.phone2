@@ -1,326 +1,326 @@
-/* 時光信獨立的信箱，聊天資訊頁與桌面信封沿用原有樣式。 */
-.letters-body {
-  --letter-ink: color-mix(in srgb, var(--c-icon-violet) 72%, var(--c-text-title));
-  --letter-mark: color-mix(in srgb, var(--c-icon) 82%, var(--c-panel));
-  --letter-paper: color-mix(in srgb, var(--ui-iris) 3%, var(--c-panel));
-  --letter-rule: color-mix(in srgb, var(--letter-ink) 20%, transparent);
-  --letter-tab: color-mix(in srgb, var(--ui-iris) 9%, var(--c-page-body-bg));
-  --letter-stripe: var(--c-icon-rose);
-  padding: 0 0 calc(32px + var(--home-bar, 0px));
-  overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
-  background: linear-gradient(166deg, var(--letter-tab), var(--c-page-body-bg) 60%);
-  font-variant-numeric: tabular-nums;
+/* 時光信：晨光布面上的一疊信。桌面信封、讀信頁與 App 內頁共用同一套紙和墨。 */
+/* 信封上的寄信日：辰宇落雁體只取數字和句點（4 KB） */
+@font-face {
+  font-family: "Letter Pen";
+  src: url("/fonts/notewall/chen-yuluoyan-thin-digits.woff2") format("woff2");
+  font-display: swap;
+  unicode-range: U+2E, U+30-39;
+}
+.letters-app,
+.letter-overlay {
+  /* 桌面信封在 .phone-shell 外面，拿不到 --float-heading-light */
+  --lt-font: var(--float-heading-light, "Float Serif Light TC", var(--float-serif, serif));
+  --lt-pen-font: "Letter Pen", "Game Hall Caveat", cursive;
+  --lt-hair: .7px;
+  /* 深色字疊在亮底上，細明體比設計圖細，補一點筆畫；深色模式不用 */
+  --lt-stroke: .18px;
+  --lt-ink: #141518;
+  --lt-soft: #57595e;
+  --lt-line: rgb(38 40 44 / 13%);
+  --lt-paper: #f7f3ed;
+  --lt-paper-low: #ece7e0;
+  --lt-rule: rgb(98 86 74 / 13%);
+  --lt-pen: #3a3837;
+  --lt-seal: #8f4f3a;
+  --lt-cloth: #dfdee0;
+  --lt-danger: #a5362f;
+  /* 彈窗、按鈕沿用共用元件，只換成這裡的紙和墨 */
+  --c-panel: var(--lt-paper);
+  --c-text: var(--lt-soft);
+  --c-text-title: var(--lt-ink);
+  --c-icon-active: var(--lt-ink);
+  --c-danger: var(--lt-danger);
+  --c-page-body-bg: var(--lt-cloth);
+  color: var(--lt-ink);
+  font-family: var(--lt-font);
+  font-size: var(--art-body);
+  -webkit-text-stroke: var(--lt-stroke) currentColor;
+}
+.letters-app {
+  --c-header-bg: transparent;
+  --system-header: transparent;
+}
+:where([data-float-theme="dark"][data-float-dark="app"]) :is(.letters-app, .letter-overlay) {
+  --lt-stroke: 0px;
+  --lt-ink: #e9edf5;
+  --lt-soft: #b3bdce;
+  --lt-line: rgb(214 226 246 / 20%);
+  --lt-paper: #1b2840;
+  --lt-paper-low: #152036;
+  --lt-rule: rgb(190 208 238 / 15%);
+  --lt-pen: #d3dcea;
+  --lt-seal: #e0b9b4;
+  --lt-cloth: #0c162c;
+  --lt-danger: #b5433f;
 }
 
-:where([data-float-theme="dark"][data-float-dark]) .letters-body {
-  --letter-ink: color-mix(in srgb, var(--ui-iris) 78%, var(--c-text-title));
-  --letter-paper: color-mix(in srgb, var(--c-panel) 80%, var(--ui-depth));
-  --letter-stripe: var(--ui-iris);
-  background: linear-gradient(156deg, var(--letter-tab), var(--ui-depth));
+/* 夜裡：白天那張圖乘上深夜藍，信封和火漆仍看得出來，字那一段深一點 */
+:where([data-float-theme="dark"][data-float-dark="app"]) :is(.letters-app, .letter-overlay) .art-backdrop {
+  --art-veil: linear-gradient(rgb(38 60 94), rgb(66 94 134) 24%, rgb(58 84 122) 54%, rgb(27 45 74) 71%, rgb(17 31 55));
+  background-blend-mode: multiply, normal;
 }
 
-/* 信少時內容底只到最後一張卡，下面接同一個深色 */
-:where([data-float-theme="dark"][data-float-dark]) .letters-app > .page-body { background: var(--ui-depth); }
+.letters-app > .page-body { background: transparent; overflow: hidden; }
+.phone-shell .letters-app > :is(.page-header, .page-body) { font-family: var(--lt-font); }
+/* atelier-type.css 的標題規則權重較高，這裡多疊一層才蓋得過 */
+.phone-shell .phone-app-pane .letters-app.letters-app .page-header .page-title { font-family: var(--lt-font); font-size: var(--art-title); font-weight: var(--float-weight, 400); letter-spacing: .18em; text-indent: .18em; }
+.letters-app .page-header-content { grid-template-columns: 56px 1fr 56px; padding-inline: 18px; }
+/* 圖上的返回是字，不是箭頭 */
+.letters-app .page-back-btn { width: 44px; justify-items: start; }
+.letters-app .page-back-btn svg { display: none; }
+.letters-app .page-back-btn::before { content: "返回"; font-size: var(--art-body); letter-spacing: .08em; white-space: nowrap; }
+.letters-box-btn { min-width: 44px; min-height: 44px; text-align: end; font-size: var(--art-body); letter-spacing: .08em; white-space: nowrap; }
 
-.letters-empty {
-  margin: 24px 16px;
-  text-align: center;
-  font-size: calc(13px * var(--app-text-scale, 1));
-  color: var(--c-text);
+/* ── 首頁：疊在信封上的筆跡 ── */
+.letters-ink { position: absolute; inset: 0; container-type: size; overflow: hidden; pointer-events: none; }
+.letters-ink-frame {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100cqw, 100cqh * var(--ink-ratio));
+  aspect-ratio: var(--ink-ratio);
+  transform: translate(-50%, -50%);
+  container-type: inline-size;
 }
-
-.letters-chars {
-  position: sticky;
-  top: 0;
-  z-index: 2;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 16px;
-  background: var(--letter-tab);
-  overflow-x: auto;
-  scrollbar-width: none;
+.letters-ink svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: #62707f; stroke-width: 1.5; stroke-linecap: round; opacity: .3; filter: blur(.9px); }
+.letter-pen-date {
+  color: var(--lt-pen);
+  font-family: var(--lt-pen-font);
+  font-weight: var(--float-weight, 400);
+  letter-spacing: .12em;
+  -webkit-text-stroke: 0;
+  white-space: nowrap;
 }
+.letters-ink .letter-pen-date { position: absolute; top: 53.7%; left: 51.5%; font-size: 6.5cqw; opacity: .84; line-height: 1; transform: translate(-50%, -50%) rotate(7deg); }
 
-.letters-chars::-webkit-scrollbar { display: none; }
-
-.letters-char {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  padding: 0 12px;
-  border-radius: var(--ui-radius);
-  color: var(--c-text);
-  font-size: calc(14px * var(--app-text-scale, 1));
-  cursor: pointer;
-}
-
-.letters-char > span:first-child {
-  max-width: 10em;
-  overflow-wrap: anywhere;
-}
-
-.letters-char[aria-selected="true"] {
-  background: var(--letter-paper);
-  color: var(--letter-ink);
-  box-shadow: var(--ui-shadow-card), inset 0 -2px var(--letter-ink);
-  font-weight: 700;
-}
-
-.letters-char-badge {
-  min-width: 1.7em;
-  line-height: 1.7;
-  padding-inline: 4px;
-  border-radius: 1em;
-  background: var(--letter-ink);
-  color: var(--c-panel);
-  font-size: calc(11px * var(--app-text-scale, 1));
-  text-align: center;
-}
-
-.letters-envelope {
+.letters-front {
   position: relative;
-  margin: 8px var(--ui-padding) 4px;
-  padding: 20px 16px 14px;
-  border-radius: var(--ui-radius);
-  background: var(--letter-paper);
-  box-shadow: var(--ui-shadow-card), 0 6px 0 -3px var(--letter-paper), 0 7px 0 -3px var(--letter-rule);
-  color: var(--c-text);
-  font-size: calc(13px * var(--app-text-scale, 1));
-}
-
-.letters-envelope::before,
-.letters-app .letter-paper::before {
-  content: "";
-  display: block;
-  height: 5px;
-  flex: none;
-  background: repeating-linear-gradient(120deg,
-    var(--ui-sky) 0 9px, transparent 9px 17px,
-    var(--letter-stripe) 17px 26px, transparent 26px 34px);
-}
-
-.letters-envelope::before {
-  position: absolute;
-  inset: 0 6px auto;
-}
-
-.letters-stamp {
-  position: absolute;
-  top: 17px;
-  right: 17px;
-  width: 44px;
-  height: 50px;
-  display: grid;
-  place-content: center;
-  transform: rotate(6deg);
-  background: color-mix(in srgb, var(--ui-iris) 22%, var(--letter-paper));
-  color: var(--letter-ink);
-  border: 2px dashed var(--letter-paper);
-  outline: 1px solid var(--letter-rule);
-  pointer-events: none;
-}
-
-.letters-stamp svg:last-child {
-  position: absolute;
-  top: 15px;
-  right: 18px;
-  width: 78px;
-  color: var(--c-text);
-  opacity: .55;
-  transform: rotate(-16deg);
-}
-
-.letters-count {
+  z-index: 1;
+  flex: 1;
+  min-height: 0;
   display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 2px 10px;
-  padding-right: 110px;
-  min-height: 56px;
-  align-content: start;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 0 26px max(25px, var(--home-bar, 0px));
 }
-
-.letters-count strong {
-  color: var(--c-text-title);
-  font-size: calc(23px * var(--app-text-scale, 1));
-  line-height: 1.35;
-}
-
-.letters-open, .letters-postmark {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px 12px;
-}
-
-.letters-open {
-  width: 100%;
-  min-height: 44px;
-  cursor: pointer;
-  text-align: start;
-  color: var(--c-text-title);
-  font-size: calc(16px * var(--app-text-scale, 1));
-  font-weight: 600;
+.letters-now { min-height: 0; animation: letters-in 520ms var(--ease-out, ease-out) both; }
+.letters-from { color: var(--lt-ink); letter-spacing: .1em; }
+.letters-from i { display: inline-block; width: 1em; }
+.phone-shell .phone-app-pane .letters-app.letters-app .letters-now h2 {
+  font-family: var(--lt-font);
+  margin: 10px 0 8px;
+  font-size: calc(20px * var(--app-text-scale, 1));
+  font-weight: var(--float-weight, 400);
+  line-height: 1.45;
+  letter-spacing: .11em;
   overflow-wrap: anywhere;
-}
-
-.letters-open > span {
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+.letters-when { font-size: calc(14px * var(--app-text-scale, 1)); letter-spacing: .08em; }
+.letters-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; margin-top: 24px; }
+.letters-foot { display: flex; justify-content: space-between; margin: 54px -10px 0; }
+.letters-foot button { flex: 1; min-height: 44px; font-size: var(--art-body); letter-spacing: .08em; white-space: nowrap; }
 
-.letters-open b {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  flex: none;
-  color: var(--letter-ink);
-  font-size: calc(14px * var(--app-text-scale, 1));
+/* ── 按鈕 ── */
+.letter-pill {
+  position: relative;
+  min-height: 40px;
+  min-width: 104px;
+  padding: 0 20px;
+  border: var(--lt-hair) solid color-mix(in srgb, currentColor 72%, transparent);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--lt-ink);
+  font: var(--float-weight, 400) var(--art-body)/1.3 var(--lt-font);
+  letter-spacing: .1em;
+  cursor: pointer;
 }
+.letter-pill::after { content: ""; position: absolute; inset: -3px 0; } /* 看起來 40，按得到 44 以上 */
+.letter-pill:disabled { color: var(--lt-soft); border-color: var(--lt-line); cursor: default; }
+.letter-link { min-height: 44px; padding: 0 2px; background: none; border: 0; color: var(--lt-ink); font: var(--float-weight, 400) calc(14px * var(--app-text-scale, 1))/1.3 var(--lt-font); letter-spacing: .08em; cursor: pointer; }
+.letter-link span { padding-bottom: 3px; border-bottom: var(--lt-hair) solid color-mix(in srgb, currentColor 72%, transparent); }
+:is(.letters-app, .letter-overlay) button { -webkit-tap-highlight-color: transparent; transition: opacity 140ms; }
+:is(.letters-app, .letter-overlay) button:enabled:active { opacity: .5; }
+:is(.letters-app, .letter-overlay) :is(button, summary):focus-visible { outline: 1.5px solid var(--lt-ink); outline-offset: 2px; }
 
-.letters-postmark {
-  flex-wrap: wrap;
-  padding-top: 10px;
-  margin-top: 8px;
-  border-top: 1px dashed var(--letter-rule);
-  font-size: calc(12px * var(--app-text-scale, 1));
-}
+.letters-app .modal-dialog { box-shadow: 0 16px 40px -16px rgb(40 34 32 / 30%); }
+.phone-shell .phone-app-pane .letters-app.letters-app .modal-dialog .modal-title,
+.phone-shell .phone-app-pane .letter-overlay.letter-overlay .letter-title { font-family: var(--lt-font); font-weight: var(--float-weight, 400); letter-spacing: .06em; }
+.letters-app .modal-dialog .ui-btn { font-family: var(--lt-font); font-weight: var(--float-weight, 400); font-size: calc(14px * var(--app-text-scale, 1)); letter-spacing: .08em; box-shadow: none; }
+.letters-app .modal-dialog .ui-btn-primary { background: transparent; color: var(--lt-ink); border: var(--lt-hair) solid color-mix(in srgb, currentColor 72%, transparent); }
 
-.letters-postmark time { font-weight: 650; color: var(--letter-ink); }
-
-/* 共用寫信區只在時光信內分成邀寫、慢信信紙與往來紀錄。 */
-.letters-section {
+/* ── 內頁：同一塊布，信少裝飾少 ── */
+.letters-page {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  margin-top: 12px;
+  padding: 8px 26px calc(28px + var(--home-bar, 0px));
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
 }
+.letters-tabs { flex: none; display: flex; gap: 26px; }
+.letters-tabs button { min-height: 44px; min-width: 44px; color: var(--lt-soft); font-size: var(--art-body); letter-spacing: .04em; white-space: nowrap; }
+.letters-tabs button span { padding-bottom: 5px; border-bottom: var(--lt-hair) solid transparent; }
+.letters-tabs [aria-selected="true"] { color: var(--lt-ink); }
+.letters-tabs [aria-selected="true"] span { border-color: currentColor; }
+.letters-chars { flex: none; display: flex; gap: 18px; margin-inline: -26px; padding-inline: 26px; overflow-x: auto; scrollbar-width: none; }
+.letters-chars::-webkit-scrollbar { display: none; }
+.letters-chars button { flex: none; display: flex; align-items: center; gap: 5px; min-width: 44px; min-height: 44px; max-width: 12em; color: var(--lt-soft); font-size: calc(13px * var(--app-text-scale, 1)); white-space: nowrap; }
+.letters-chars button > span { overflow: hidden; text-overflow: ellipsis; }
+.letters-chars [aria-selected="true"] { color: var(--lt-ink); }
+.letters-chars em { color: var(--lt-seal); font: inherit; }
 
-.letters-section > .menu-group {
-  margin-inline: var(--ui-padding);
-  background: transparent;
-  overflow: visible;
-  box-shadow: none;
+.letters-list { flex: none; margin-top: 6px; border-top: var(--lt-hair) solid var(--lt-line); animation: letters-in 360ms var(--ease-out, ease-out) both; }
+.letters-list li { display: flex; flex-wrap: wrap; align-items: center; column-gap: 18px; border-bottom: var(--lt-hair) solid var(--lt-line); }
+.letters-row { flex: 1 1 0; min-width: 0; display: grid; gap: 5px; padding: 15px 0; text-align: start; cursor: pointer; overflow-wrap: anywhere; }
+.letters-row-who { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; color: var(--lt-soft); font-size: var(--art-small); }
+.letters-row-who time { font: var(--float-weight, 400) calc(19px * var(--app-text-scale, 1))/1 var(--lt-pen-font); letter-spacing: .06em; }
+.letters-row strong { font-size: calc(16px * var(--app-text-scale, 1)); font-weight: var(--float-weight, 400); line-height: 1.5; letter-spacing: .04em; }
+.letters-row[data-unread] strong::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-inline-end: 8px; border-radius: 50%; background: var(--lt-seal); vertical-align: .14em; }
+.letters-row-text { color: var(--lt-soft); font-size: calc(13px * var(--app-text-scale, 1)); line-height: 1.6; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.letters-row-when { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 14px; color: var(--lt-soft); font-size: var(--art-small); line-height: 1.6; }
+.letters-row-when b { color: var(--lt-ink); font-weight: var(--float-weight, 400); border-bottom: var(--lt-hair) solid color-mix(in srgb, currentColor 72%, transparent); }
+.letters-trash { flex: none; width: 44px; min-height: 44px; margin-inline-end: -14px; display: grid; place-items: center; color: var(--lt-soft); }
+.letters-more { flex: 0 0 100%; margin: -8px 0 6px; }
+.letters-more .letter-link { font-size: calc(13px * var(--app-text-scale, 1)); }
+.letters-none { flex: 1; min-height: 300px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding-bottom: 80px; color: var(--lt-soft); text-align: center; }
+.letters-error { margin: 12px 0 0; color: var(--lt-danger); font-size: calc(13px * var(--app-text-scale, 1)); line-height: 1.6; overflow-wrap: anywhere; }
+:where([data-float-theme="dark"][data-float-dark="app"]) .letters-app .letters-error { color: #f0a7a2; }
+
+.letter-seal { display: block; width: 58px; height: auto; filter: drop-shadow(0 1px 2px rgb(70 45 30 / 20%)); }
+:where([data-float-theme="dark"][data-float-dark="app"]) :is(.letters-app, .letter-overlay) .letter-seal { filter: brightness(.76) saturate(.7) drop-shadow(0 2px 4px rgb(0 0 0 / 40%)); }
+
+/* ── 信紙：對摺過兩次的直式信箋 ── */
+.letter-sheet,
+.letter-paper {
+  position: relative;
+  border-radius: 2px;
+  background:
+    linear-gradient(transparent calc(100% / 3 - 7px), rgb(90 76 62 / 5%) calc(100% / 3 - 1px), rgb(255 255 255 / 34%) calc(100% / 3), transparent calc(100% / 3 + 9px)),
+    linear-gradient(transparent calc(200% / 3 - 7px), rgb(90 76 62 / 5%) calc(200% / 3 - 1px), rgb(255 255 255 / 34%) calc(200% / 3), transparent calc(200% / 3 + 9px)),
+    linear-gradient(158deg, rgb(255 250 240 / 75%), transparent 42%),
+    linear-gradient(var(--lt-paper), var(--lt-paper-low));
+  box-shadow: 0 1px 0 rgb(255 255 255 / 70%) inset, 0 1px 2px rgb(72 64 58 / 9%), 0 16px 34px -14px rgb(72 64 58 / 20%);
 }
-
-.letters-section .menu-item {
-  padding: 10px 14px;
-  gap: 10px;
-  background: var(--letter-paper);
-  cursor: default;
-  overflow-wrap: anywhere;
+:where([data-float-theme="dark"][data-float-dark="app"]) :is(.letters-app, .letter-overlay) :is(.letter-sheet, .letter-paper) {
+  background:
+    linear-gradient(transparent calc(100% / 3 - 7px), rgb(3 9 22 / 22%) calc(100% / 3 - 1px), rgb(190 210 245 / 6%) calc(100% / 3), transparent calc(100% / 3 + 9px)),
+    linear-gradient(transparent calc(200% / 3 - 7px), rgb(3 9 22 / 22%) calc(200% / 3 - 1px), rgb(190 210 245 / 6%) calc(200% / 3), transparent calc(200% / 3 + 9px)),
+    linear-gradient(var(--lt-paper), var(--lt-paper-low));
+  box-shadow: 0 1px 0 rgb(200 218 250 / 12%) inset, 0 18px 40px -14px rgb(0 5 18 / 70%);
 }
+.letter-title { margin: 0; font-size: calc(18px * var(--app-text-scale, 1)); font-weight: var(--float-weight, 400); line-height: 1.5; letter-spacing: .05em; color: var(--lt-ink); overflow-wrap: anywhere; }
 
-.letters-section .menu-item:not(:last-child)::after { border: 0; }
-.letters-section .menu-item:first-child,
-.letters-section .menu-item:has(.lucide-send) {
-  border-radius: var(--ui-radius-card) var(--ui-radius-card) 0 0;
-  padding-top: 14px;
-  padding-bottom: 6px;
-}
-
-.letters-section .menu-item:has(+ .menu-item .lucide-send),
-.letters-section .menu-item:not(:has(.lucide-trash-2)):has(+ .menu-item .lucide-trash-2),
-.letters-section .menu-item:last-child {
-  border-radius: 0 0 var(--ui-radius-card) var(--ui-radius-card);
-  padding-bottom: 14px;
-}
-
-.letters-section .menu-item:has(.lucide-send) { margin-top: 14px; }
-.letters-section .chat-info-icon { color: var(--letter-ink); box-shadow: none; }
-.letters-section .menu-label { font-size: calc(14px * var(--app-text-scale, 1)); }
-.letters-section .menu-desc { line-height: 1.5; font-size: calc(12px * var(--app-text-scale, 1)); }
-
-.letters-section .future-letters-slow-body {
-  background: repeating-linear-gradient(transparent 0 calc(1.85em - 1px),
-    var(--letter-rule) calc(1.85em - 1px) 1.85em) content-box;
-  color: var(--c-text-title);
-  line-height: 1.85;
-}
-
-.letters-section .menu-item-stacked .future-letters-slow-delays {
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.letters-app .ui-btn { min-height: 44px; min-width: 44px; padding-inline: 10px; box-shadow: none; }
-.letters-app .letters-body .ui-btn.ui-btn-primary {
-  color: var(--c-panel);
-  background: var(--letter-ink);
-}
-
-/* 停用：灰底配正文色，不靠變淡 */
-.letters-app .letters-body .ui-btn.ui-btn-primary:disabled {
-  opacity: 1;
-  filter: grayscale(1);
-  background: color-mix(in srgb, var(--c-text) 14%, var(--c-panel));
-  color: var(--c-text);
-}
-
-.letters-section .future-letters-slow-delay {
+/* 寫信 */
+.letters-write { flex: 1 0 auto; display: flex; flex-direction: column; align-items: flex-start; }
+.letters-write .letter-sheet { flex: 1 0 auto; align-self: stretch; display: flex; flex-direction: column; min-height: 320px; max-height: 520px; margin-top: 12px; padding: 24px 24px 22px; animation: letters-in 420ms var(--ease-out, ease-out) both; }
+.letters-write .letter-sheet > .letter-pen-date { align-self: flex-end; font-size: calc(19px * var(--app-text-scale, 1)); line-height: 1; }
+.letters-paper-input {
+  --lt-row: calc(30px * var(--app-text-scale, 1));
   flex: 1;
-  background: color-mix(in srgb, var(--letter-ink) 8%, transparent);
-  color: var(--letter-ink);
-}
-
-.letters-section .future-letters-slow-delay[aria-pressed="true"] {
-  background: var(--letter-ink);
-  color: var(--c-panel);
-  font-weight: 700;
-}
-
-/* 使用既有讀信、偷看與刪除動作，不更動聊天資訊的元件。 */
-.letters-section .menu-item:has(.lucide-trash-2) {
+  width: 100%;
+  min-height: calc(var(--lt-row) * 5);
   margin-top: 10px;
-  border-radius: var(--ui-radius);
-  padding: 12px 8px 12px 14px;
-  box-shadow: inset 3px 0 var(--letter-ink);
-  flex-wrap: wrap;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  outline: 0;
+  resize: none;
+  color: var(--lt-ink);
+  font: var(--float-weight, 400) max(16px, var(--art-body))/var(--lt-row) var(--lt-font);
+  background: repeating-linear-gradient(transparent 0 calc(var(--lt-row) - 1px), var(--lt-rule) calc(var(--lt-row) - 1px) var(--lt-row)) local;
 }
+.letters-paper-input::placeholder { color: var(--lt-soft); opacity: 1; }
+.letters-write .letter-sheet.letters-ask { flex: none; min-height: 0; }
+.letters-ask .letters-paper-input { flex: none; min-height: calc(var(--lt-row) * 4); }
+.letters-hint { margin-top: 4px; color: var(--lt-soft); font-size: calc(13px * var(--app-text-scale, 1)); }
+.letters-days { display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; margin-top: 14px; font-size: calc(14px * var(--app-text-scale, 1)); color: var(--lt-soft); }
+.letters-days button { min-width: 44px; min-height: 44px; color: var(--lt-soft); }
+.letters-days button span { padding-bottom: 4px; border-bottom: var(--lt-hair) solid transparent; }
+.letters-days [aria-checked="true"] { color: var(--lt-ink); }
+.letters-days [aria-checked="true"] span { border-color: currentColor; }
+.letters-write > .letter-pill { margin-top: 14px; }
+.letters-write .letter-sheet.letters-done { flex: none; min-height: 360px; align-items: center; justify-content: center; gap: 8px; text-align: center; color: var(--lt-soft); font-size: calc(14px * var(--app-text-scale, 1)); }
+.letters-done .letter-seal { width: 84px; margin-bottom: 14px; animation: letters-seal 460ms var(--ease-out, ease-out) both; }
+.letters-done-title { color: var(--lt-ink); font-size: calc(18px * var(--app-text-scale, 1)); letter-spacing: .06em; }
+.letters-done .letters-actions { justify-content: center; }
 
-.letters-section .menu-item:has(.lucide-trash-2) .menu-label-group {
-  flex: 1 1 calc(8em * var(--app-text-scale, 1));
+/* ── 讀信：一整頁信紙 ── */
+.letter-overlay.letter-reading { display: block; padding: 0; background: var(--lt-cloth); animation: letters-fade 220ms ease-out; }
+.letter-scroll {
+  position: relative;
+  z-index: 1;
+  height: 100%;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  padding: calc(var(--page-header-safe-top, 48px) + 14px) 18px calc(22px + var(--home-bar, 0px));
 }
-
-.letters-section .ui-btn-ghost { color: var(--letter-ink); }
-.letters-section .ui-btn-danger {
-  background: color-mix(in srgb, var(--c-danger) 74%, var(--ui-depth));
-}
-.letters-section .ui-btn:has(.lucide-trash-2) {
-  color: var(--letter-mark);
-}
-
-.letters-app .letter-overlay {
-  background: color-mix(in srgb, var(--ui-depth) 48%, transparent);
-}
-
-.letters-app .letter-paper {
-  background: var(--letter-paper);
-  box-shadow: var(--ui-shadow-panel);
+.letter-overlay .letter-paper {
+  flex: 1 0 auto;
+  width: 100%;
+  max-width: 460px;
+  max-height: none;
+  overflow: visible;
+  gap: 0;
+  padding: 30px 28px 26px;
+  border: 0;
+  color: var(--lt-ink);
   overflow-wrap: anywhere;
+  animation: letters-unfold 480ms var(--ease-out, ease-out) both;
 }
-.letters-app .letter-head { gap: 6px; }
-.letters-app .letter-title { font-size: calc(20px * var(--app-text-scale, 1)); }
-.letters-app .letter-body {
-  background: repeating-linear-gradient(transparent 0 calc(1.75em - 1px), var(--letter-rule) calc(1.75em - 1px) 1.75em);
+.letter-paper > .letter-pen-date { align-self: flex-end; font-size: calc(22px * var(--app-text-scale, 1)); line-height: 1; transform: rotate(-2deg); }
+.letter-paper .letter-head { gap: 4px; margin: 26px 0 20px; }
+.letter-overlay .letter-title { font-size: calc(20px * var(--app-text-scale, 1)); font-weight: var(--float-weight, 400); color: var(--lt-ink); }
+.letter-overlay .letter-date { font-size: var(--art-small); color: var(--lt-soft); }
+.letter-overlay .letter-body {
+  --lt-row: calc(32px * var(--app-text-scale, 1));
+  min-height: calc(var(--lt-row) * 5);
+  font-size: var(--art-body);
+  line-height: var(--lt-row);
+  letter-spacing: .03em;
+  background: repeating-linear-gradient(transparent 0 calc(var(--lt-row) - 1px), var(--lt-rule) calc(var(--lt-row) - 1px) var(--lt-row));
 }
-.letters-app .letter-original summary { padding-block: 13px; cursor: pointer; }
+.letter-foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 26px; }
+.letter-foot .letter-seal { width: 66px; transform: rotate(-8deg); }
+.letter-overlay .letter-sign { align-self: center; font-size: calc(17px * var(--app-text-scale, 1)); letter-spacing: .1em; color: var(--lt-ink); }
+.letter-original { margin-top: 22px; border-top: var(--lt-hair) solid var(--lt-line); }
+.letter-overlay .letter-original summary { min-height: 44px; padding-top: 13px; font-size: calc(13px * var(--app-text-scale, 1)); color: var(--lt-soft); }
+.letter-overlay .letter-original .letter-body { min-height: 0; margin: 0 0 6px; opacity: 1; color: var(--lt-soft); }
+.letter-overlay .letter-close { flex: none; min-width: 120px; }
 
-.letters-app button:enabled:active,
-.letters-app summary:active { filter: brightness(.8); opacity: .8; transition-duration: 0s; }
-
-.letters-app button:focus-visible,
-.letters-app summary:focus-visible { outline: 2px solid var(--letter-ink); outline-offset: -2px; }
-
-@media (max-width: 360px) {
-  .letters-section .menu-item:first-child { flex-wrap: wrap; }
-  .letters-section .menu-item:first-child > .menu-label-group { flex-basis: 65%; }
-  .letters-section .menu-item-stacked .future-letters-slow-delays { gap: 4px; }
-  .letters-section .future-letters-slow-delay { padding-inline: 6px; }
+/* ── 桌面跳出來的信封 ── */
+.letter-overlay .letter-envelope { width: min(318px, 100%); padding: 0; border: 0; border-radius: 6px; gap: 0; align-items: stretch; background: var(--lt-paper); color: var(--lt-ink); box-shadow: 0 24px 50px -18px rgb(30 26 30 / 50%); perspective: none; }
+.letter-envelope-photo {
+  position: relative;
+  aspect-ratio: 318 / 268;
+  background: url("/art/letters/envelope.webp") 0 34.5% / 122% auto;
+  container-type: inline-size;
 }
+.letter-envelope-photo .letter-pen-date { position: absolute; left: 64.5%; top: 74%; font-size: 9cqw; line-height: 1; transform: translate(-50%, -50%) rotate(7deg); }
+:where([data-float-theme="dark"][data-float-dark="app"]) .letter-overlay .letter-envelope-photo { background-image: linear-gradient(rgb(70 98 138), rgb(58 84 122)), url("/art/letters/envelope.webp"); background-position: 0 0, 0 34.5%; background-size: auto, 122% auto; background-blend-mode: multiply, normal; }
+.letter-overlay .letter-envelope-sheet { z-index: 1; top: 64px; left: 26px; right: 26px; height: 200px; border-radius: 2px; background: repeating-linear-gradient(transparent 0 23px, var(--lt-rule) 23px 24px) 0 20px, var(--lt-paper); box-shadow: 0 10px 24px -8px rgb(60 50 44 / 40%); transform: translateY(90px); }
+.letter-envelope-text { position: relative; z-index: 2; padding: 18px 22px 16px; background: var(--lt-paper); }
+.letter-overlay .letter-envelope-from { display: flex; align-items: center; gap: 10px; margin: 0; font-size: calc(17px * var(--app-text-scale, 1)); font-weight: var(--float-weight, 400); letter-spacing: .04em; color: var(--lt-ink); text-align: start; overflow-wrap: anywhere; }
+.letter-envelope-from img { flex: none; width: 34px; height: 34px; border-radius: 50%; object-fit: cover; }
+.letter-overlay .letter-envelope-more { display: block; margin-top: 4px; color: var(--lt-soft); }
+.letter-overlay .letter-envelope-actions { flex-wrap: wrap; align-items: center; gap: 4px 18px; margin-top: 14px; }
+
+@keyframes letters-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes letters-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes letters-unfold { from { opacity: 0; transform: translateY(30px) scaleY(.86); } to { opacity: 1; transform: none; } }
+@keyframes letters-seal { from { opacity: 0; transform: scale(1.5); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  :is(.letters-app, .letter-overlay) *, .letter-overlay { animation: none !important; transition: none !important; }
+}
+[data-ui-motion="off"] :is(.letters-app, .letter-overlay) *,
+[data-ui-motion="off"] .letter-overlay { animation: none !important; transition: none !important; }

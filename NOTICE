@@ -18,6 +18,8 @@ Bundled fonts (public/fonts/):
 - huiwen.woff2, notewall/huiwen-upload.woff2: 汇文明朝体, a free and open font.
 - notewall/chen-yuluoyan-thin.woff2: 辰宇落雁体 (Chen Yu Luo Yan), licensed
   under the SIL Open Font License 1.1.
+- notewall/chen-yuluoyan-thin-digits.woff2: digits-only subset of the font above,
+  same license.
 - 字体/MISANS-*.woff2: MiSans, © Xiaomi. Free for commercial use and
   redistribution under the MiSans font license.
 - special-elite.woff2: Special Elite, © Brian J. Bonislawsky DBA Astigmatic

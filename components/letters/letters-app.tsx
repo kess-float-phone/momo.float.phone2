@@ -2,143 +2,321 @@
 // 資料與聊天資訊頁的「寫給未來的信」同一份（float_future_letters_v1），這裡只是換個集中的入口。
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Bird, MailOpen } from "lucide-react";
-import { LetterReader } from "./letter-envelope";
+import { useEffect, useMemo, useReducer, useState } from "react";
+import { Trash2 } from "lucide-react";
+import { EnvelopeInk, LetterCloth, LetterReader, LetterSeal } from "./letter-envelope";
+import { LetterWrite } from "./letter-write";
+import { isOpened, isSealed, isUnread, isWaiting, letterTitle, penDate, zhDate, type ReadKind } from "./letter-labels";
+import { ArtBackdrop } from "@/components/ui/art-backdrop";
+import { ConfirmDialog } from "@/components/ui/modal";
 import { PageShell } from "@/components/ui/page-shell";
-import { FutureLettersSection } from "@/components/chat/future-letters-section";
 import { loadCharacters } from "@/lib/character-storage";
 import { pickDefaultCharacterId } from "@/lib/recent-character";
-import { FUTURE_LETTERS_UPDATED_EVENT, isUserLetter, loadFutureLetters, markEnvelopeOpened, type FutureLetter } from "@/lib/future-letters";
+import { subscribeGenerationRuns } from "@/lib/generation-runs";
+import {
+  FUTURE_LETTERS_UPDATED_EVENT, deleteFutureLetter, isLetterReplyStuck, isUserLetter, loadFutureLetters,
+  markEnvelopeOpened, markFutureLetterPeeked, writeSlowLetterReply, type FutureLetter,
+} from "@/lib/future-letters";
 
 type CharLite = { id: string; name: string };
+type Tab = "waiting" | "opened" | "sent";
+type View = { kind: "home" } | { kind: "box"; tab: Tab } | { kind: "write" };
 
-function isUnread(letter: FutureLetter) {
-  return isUserLetter(letter) ? !!letter.reply && !letter.replyOpened : letter.delivered && !letter.opened;
-}
+const TABS: { id: Tab; label: string; empty: string }[] = [
+  { id: "waiting", label: "待開啟", empty: "沒有等著拆的信" },
+  { id: "opened", label: "已拆封", empty: "還沒有拆過的信" },
+  { id: "sent", label: "已寄出", empty: "還沒有寄出過信" },
+];
 
-function unreadCount(letters: FutureLetter[], characterId: string): number {
-  return letters.filter(l => l.characterId === characterId && isUnread(l)).length;
-}
+const IN_TAB: Record<Tab, (l: FutureLetter) => boolean> = { waiting: isWaiting, opened: isOpened, sent: isUserLetter };
 
-/** 只在獨立信箱顯示未拆信件。尚未寄達的信不在這裡顯示標題或內文。 */
-function Mailbox({ letters, unread }: { letters: FutureLetter[]; unread: number }) {
-  const [reading, setReading] = useState<FutureLetter | null>(null);
-  const first = letters.find(isUnread);
-  const pending = letters.filter(letter => !letter.delivered);
-  const nextDate = pending.reduce((date, letter) =>
-    !date || letter.deliverOn < date ? letter.deliverOn : date, "");
-  const kind = reading && isUserLetter(reading) ? "reply" : "letter";
+const byDate = (a: FutureLetter, b: FutureLetter) => a.deliverOn.localeCompare(b.deliverOn);
 
-  return (
-    <section className="letters-inbox" aria-label="信箱">
-      <div className="letters-envelope">
-        <span className="letters-stamp" aria-hidden="true">
-          <Bird size={30} strokeWidth={1.5} />
-          <svg viewBox="0 0 88 48" fill="none" stroke="currentColor" strokeWidth="1.4">
-            <circle cx="63" cy="24" r="21" />
-            <circle cx="63" cy="24" r="17" />
-            <path d="M1 15q10-6 21 0t21 0M1 23q10-6 21 0t21 0M1 31q10-6 21 0t21 0" />
-          </svg>
-        </span>
-        <div className="letters-count">
-          <strong>{unread} 封未拆</strong>
-          <span>共 {letters.length} 封</span>
-        </div>
-        {first ? (
-          <button type="button" className="letters-open" onClick={() => setReading(first)}>
-            <span>{isUserLetter(first) ? "慢信的回信" : first.title || "寄來的信"}</span>
-            <b><MailOpen size={17} aria-hidden="true" />{isUserLetter(first) ? "讀回信" : "讀信"}</b>
-          </button>
-        ) : <p>{letters.length ? "沒有未拆的信" : "還沒有信件"}</p>}
-        {nextDate && (
-          <div className="letters-postmark">
-            <span>{pending.length} 封在途中</span>
-            <span>最近寄達日 <time dateTime={nextDate}>{nextDate}</time></span>
-          </div>
-        )}
-      </div>
-      {reading && (
-        <LetterReader
-          letter={reading}
-          kind={kind}
-          closeLabel="關上"
-          onClose={() => {
-            markEnvelopeOpened(reading.id, kind);
-            setReading(null);
-          }}
-        />
-      )}
-    </section>
-  );
+/** 首頁放哪一封：寄到還沒拆的 → 最快寄到的 → 你寄在路上的 → 最近看過的 */
+function pickFeatured(letters: FutureLetter[]): FutureLetter | undefined {
+  const sorted = [...letters].sort(byDate);
+  return sorted.find(isUnread) ?? sorted.find(isSealed) ?? sorted.find(l => !l.delivered) ?? sorted[sorted.length - 1];
 }
 
 export function LettersApp({ onClose }: { onClose: () => void }) {
-  const bodyRef = useRef<HTMLDivElement>(null);
   const [chars, setChars] = useState<CharLite[]>([]);
-  const [charId, setCharId] = useState("");
-  const [letters, setLetters] = useState<FutureLetter[]>([]);
+  const [ready, setReady] = useState(false);
+  const [all, setAll] = useState<FutureLetter[]>([]);
+  const [view, setView] = useState<View>({ kind: "home" });
+  const [filter, setFilter] = useState("");
+  const [writeTo, setWriteTo] = useState("");
+  const [reading, setReading] = useState<{ letter: FutureLetter; kind: ReadKind } | null>(null);
+  const [peekTarget, setPeekTarget] = useState<FutureLetter | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<FutureLetter | null>(null);
+  const [error, setError] = useState("");
+  const [, redraw] = useReducer((count: number) => count + 1, 0);
 
   useEffect(() => {
     const list = loadCharacters().map(c => ({ id: c.id, name: c.name }));
     setChars(list);
-    const all = loadFutureLetters();
-    // 先開有未拆信的角色，沒有就開最近聊過的
-    const withUnread = list.find(c => unreadCount(all, c.id) > 0);
-    setCharId(withUnread?.id ?? pickDefaultCharacterId(list));
-    const refresh = () => setLetters(loadFutureLetters());
+    // 先寫給有未拆信的角色，沒有就選最近聊過的
+    const stored = loadFutureLetters();
+    setWriteTo(list.find(c => stored.some(l => l.characterId === c.id && isUnread(l)))?.id ?? pickDefaultCharacterId(list));
+    const refresh = () => setAll(loadFutureLetters());
     refresh();
+    setReady(true);
     window.addEventListener(FUTURE_LETTERS_UPDATED_EVENT, refresh);
     return () => window.removeEventListener(FUTURE_LETTERS_UPDATED_EVENT, refresh);
   }, []);
+  // 回信寫完、沒寫成時，「請他再回」跟著變
+  useEffect(() => subscribeGenerationRuns(redraw), []);
 
-  useEffect(() => {
-    const body = bodyRef.current;
-    if (!body || !charId) return;
-    body.scrollTop = 0;
-    body.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
-  }, [charId]);
+  const names = useMemo(() => new Map(chars.map(c => [c.id, c.name])), [chars]);
+  const letters = useMemo(() => all.filter(l => names.has(l.characterId)), [all, names]);
+  const nameOf = (l: FutureLetter) => names.get(l.characterId) ?? "他";
 
-  const counts = useMemo(() => new Map(chars.map(c => [c.id, unreadCount(letters, c.id)])), [chars, letters]);
+  const read = (letter: FutureLetter, kind: ReadKind) => setReading({ letter, kind });
+  const askReply = async (id: string) => {
+    setError("");
+    try {
+      await writeSlowLetterReply(id);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "這次沒寫成，再試一次");
+    }
+  };
 
-  const mailbox = useMemo(() => letters.filter(l => l.characterId === charId), [letters, charId]);
+  /** 這封信現在能做的事（首頁和清單共用） */
+  const actionOf = (l: FutureLetter): { label: string; run: () => void } => {
+    if (isUserLetter(l)) {
+      if (l.reply) return { label: isUnread(l) ? "拆開回信" : "讀回信", run: () => read(l, "reply") };
+      return { label: "看寄出的信", run: () => read(l, "sent") };
+    }
+    if (l.delivered) return { label: isUnread(l) ? "拆開信" : "再讀一次", run: () => read(l, "letter") };
+    return l.peeked ? { label: "再看一眼", run: () => read(l, "letter") } : { label: "偷看一眼", run: () => setPeekTarget(l) };
+  };
 
-  return (
-    <PageShell title="時光信" onBack={onClose} className="letters-app">
-      <div className="letters-body" ref={bodyRef}>
-        {chars.length === 0 ? (
-          <p className="letters-empty">還沒有角色，先到「角色」建一個</p>
-        ) : (
-          <>
-            <div className="letters-chars" role="tablist" aria-label="和誰的信">
-              {chars.map(c => {
-                const n = counts.get(c.id) ?? 0;
+  const whenOf = (l: FutureLetter): string => {
+    const date = zhDate(l.deliverOn);
+    if (!isUserLetter(l)) return isUnread(l) ? `${date}寄到，可以拆了` : l.delivered ? `${date}寄到` : `${date}可拆信`;
+    if (!l.delivered) return `${date}送到`;
+    if (l.reply) return isUnread(l) ? "他回信了，可以拆了" : "他回信了";
+    return `${date}已送到${isLetterReplyStuck(l) ? "，回信沒寫成" : l.replyPending ? "，等他回信" : ""}`;
+  };
+
+  const dialogs = (
+    <>
+      {reading && (
+        <LetterReader
+          letter={reading.letter}
+          kind={reading.kind}
+          closeLabel="收好"
+          onClose={() => {
+            // 偷看的信還沒寄到，寄到那天照樣會再跳信封
+            if (reading.kind !== "sent" && reading.letter.delivered) markEnvelopeOpened(reading.letter.id, reading.kind);
+            setReading(null);
+          }}
+        />
+      )}
+      {peekTarget && (
+        <ConfirmDialog
+          title="要偷看這封信嗎？"
+          message="拆開就沒有驚喜了。"
+          confirmLabel="偷看"
+          onConfirm={() => {
+            markFutureLetterPeeked(peekTarget.id);
+            read({ ...peekTarget, peeked: true }, "letter");
+            setPeekTarget(null);
+          }}
+          onCancel={() => setPeekTarget(null)}
+        />
+      )}
+      {deleteTarget && (
+        <ConfirmDialog
+          title="要刪掉這封信嗎？"
+          message={deleteTarget.delivered ? "刪掉就不能再看，無法復原。" : "刪掉就不會寄出，無法復原。"}
+          variant="danger"
+          confirmLabel="刪除"
+          onConfirm={() => {
+            deleteFutureLetter(deleteTarget.id);
+            setDeleteTarget(null);
+          }}
+          onCancel={() => setDeleteTarget(null)}
+        />
+      )}
+    </>
+  );
+
+  const goWrite = (characterId?: string) => {
+    if (characterId) setWriteTo(characterId);
+    setView({ kind: "write" });
+  };
+
+  if (view.kind === "write") {
+    return (
+      <PageShell title="寫一封信" onBack={() => setView({ kind: "home" })} className="letters-app">
+        <LetterCloth />
+        <div className="letters-page">
+          {chars.length > 1 && <CharTabs chars={chars} value={writeTo} onChange={setWriteTo} label="和誰的信" />}
+          {writeTo && (
+            <LetterWrite
+              key={writeTo}
+              characterId={writeTo}
+              name={names.get(writeTo) ?? "他"}
+              onDone={tab => { setFilter(""); setView({ kind: "box", tab }); }}
+            />
+          )}
+        </div>
+      </PageShell>
+    );
+  }
+
+  if (view.kind === "box") {
+    const tab = view.tab;
+    const pool = filter ? letters.filter(l => l.characterId === filter) : letters;
+    const rows = pool.filter(IN_TAB[tab]).sort((a, b) =>
+      tab === "waiting" ? Number(isUnread(b)) - Number(isUnread(a)) || byDate(a, b) : b.writtenAt.localeCompare(a.writtenAt));
+    const unreadOf = (id: string) => letters.filter(l => l.characterId === id && isUnread(l)).length;
+    return (
+      <PageShell title="信箱" onBack={() => setView({ kind: "home" })} className="letters-app">
+        <LetterCloth />
+        <div className="letters-page">
+          <div className="letters-tabs" role="tablist" aria-label="信箱分類">
+            {TABS.map(t => {
+              const n = pool.filter(IN_TAB[t.id]).length;
+              return (
+                <button key={t.id} type="button" role="tab" aria-selected={t.id === tab} onClick={() => setView({ kind: "box", tab: t.id })}>
+                  <span>{t.label}{n > 0 ? ` ${n}` : ""}</span>
+                </button>
+              );
+            })}
+          </div>
+          {chars.length > 1 && (
+            <CharTabs chars={[{ id: "", name: "全部" }, ...chars]} value={filter} onChange={setFilter} label="和誰的信" badge={unreadOf} />
+          )}
+          {error && <p className="letters-error" role="alert">{error}</p>}
+          {rows.length === 0 ? (
+            <div className="letters-none">
+              <LetterSeal />
+              <p>{TABS.find(t => t.id === tab)?.empty}</p>
+              {chars.length > 0 && <button type="button" className="letter-link" onClick={() => goWrite(filter)}><span>寫一封信</span></button>}
+            </div>
+          ) : (
+            <ul className="letters-list" key={`${tab}-${filter}`}>
+              {rows.map(l => {
+                const mine = isUserLetter(l);
+                const asReply = mine && tab !== "sent";
+                const act = tab === "sent" && !l.reply ? { label: "再看", run: () => read(l, "sent") } : actionOf(l);
+                const stuck = isLetterReplyStuck(l);
                 return (
-                  <button
-                    key={c.id}
-                    type="button"
-                    role="tab"
-                    className="letters-char"
-                    aria-selected={c.id === charId}
-                    onClick={() => setCharId(c.id)}
-                  >
-                    <span>{c.name}</span>
-                    {n > 0 && <span className="letters-char-badge" aria-label={`${n} 封未拆`}>{n}</span>}
-                  </button>
+                  <li key={l.id}>
+                    <button type="button" className="letters-row" data-unread={isUnread(l) || undefined} onClick={act.run}>
+                      <span className="letters-row-who">
+                        {asReply ? `${nameOf(l)}　回信給我` : mine ? `我　寄給${nameOf(l)}` : `${nameOf(l)}　寄給我`}
+                        <time dateTime={(asReply ? l.replyAt : undefined) ?? l.writtenAt}>{penDate((asReply ? l.replyAt : undefined) ?? l.writtenAt)}</time>
+                      </span>
+                      <strong>{asReply ? `${nameOf(l)}的回信` : letterTitle(l, nameOf(l))}</strong>
+                      {tab === "sent" && <span className="letters-row-text">{l.body}</span>}
+                      <span className="letters-row-when">{whenOf(l)}<b>{act.label}</b></span>
+                    </button>
+                    {!asReply && (
+                      <button type="button" className="letters-trash" aria-label="刪除這封信" onClick={() => setDeleteTarget(l)}>
+                        <Trash2 size={17} strokeWidth={1.2} />
+                      </button>
+                    )}
+                    {tab === "sent" && (stuck || l.reply) && (
+                      <div className="letters-more">
+                        {stuck
+                          ? <button type="button" className="letter-link" onClick={() => void askReply(l.id)}><span>請他再回</span></button>
+                          : <button type="button" className="letter-link" onClick={() => read(l, "sent")}><span>看我寄的信</span></button>}
+                      </div>
+                    )}
+                  </li>
                 );
               })}
-            </div>
-            {charId && (
-              <div key={charId} className="letters-correspondence">
-                <Mailbox letters={mailbox} unread={counts.get(charId) ?? 0} />
-                <div className="letters-section chat-info-menu motion-stack">
-                  <FutureLettersSection characterId={charId} accent="var(--letter-ink)" />
-                </div>
+            </ul>
+          )}
+        </div>
+        {dialogs}
+      </PageShell>
+    );
+  }
+
+  const featured = pickFeatured(letters);
+  const unread = !!featured && isUnread(featured);
+  const mine = !!featured && isUserLetter(featured);
+  const reply = mine && !!featured?.reply;
+  const act = featured && actionOf(featured);
+  const write = (
+    <button type="button" className={unread ? "letter-link" : "letter-pill"} disabled={!writeTo} onClick={() => goWrite(featured?.characterId)}>
+      <span>寫一封信</span>
+    </button>
+  );
+  const sentAt = featured && penDate((reply ? featured.replyAt : undefined) ?? featured.writtenAt);
+
+  return (
+    <PageShell
+      title="時光信"
+      onBack={onClose}
+      className="letters-app letters-home"
+      rightAction={<button type="button" className="letters-box-btn" onClick={() => setView({ kind: "box", tab: "waiting" })}>信箱</button>}
+    >
+      <ArtBackdrop src="/art/letters/envelope.webp" tone="var(--lt-cloth)" />
+      <EnvelopeInk date={sentAt} />
+      {ready && (
+        <div className="letters-front">
+          {featured && act ? (
+            <section className="letters-now" key={featured.id}>
+              <p className="letters-from">
+                {reply ? <>{nameOf(featured)}<i />回信給我</> : mine ? <>我<i />寄給{nameOf(featured)}</> : <>{nameOf(featured)}<i />寄給我</>}
+              </p>
+              <h2>{reply ? `${nameOf(featured)}的回信` : letterTitle(featured, nameOf(featured))}</h2>
+              <p className="letters-when">{whenOf(featured)}</p>
+              <div className="letters-actions">
+                {unread && <button type="button" className="letter-pill" onClick={act.run}>{act.label}</button>}
+                {write}
+                {!unread && <button type="button" className="letter-link" onClick={act.run}><span>{act.label}</span></button>}
               </div>
-            )}
-          </>
-        )}
-      </div>
+            </section>
+          ) : (
+            <section className="letters-now">
+              <h2>{chars.length ? "還沒有信" : "還沒有角色"}</h2>
+              <p className="letters-when">{chars.length ? "寄給他，或請他寫一封給未來的你" : "先到「角色」建一個，才有人能通信"}</p>
+              <div className="letters-actions">{write}</div>
+            </section>
+          )}
+          <nav className="letters-foot" aria-label="信箱分類">
+            {TABS.map(t => {
+              const n = t.id === "waiting" ? letters.filter(isWaiting).length : 0;
+              return <button key={t.id} type="button" onClick={() => setView({ kind: "box", tab: t.id })}>{t.label}{n > 0 ? ` ${n}` : ""}</button>;
+            })}
+          </nav>
+        </div>
+      )}
+      {dialogs}
     </PageShell>
+  );
+}
+
+function CharTabs({ chars, value, onChange, label, badge }: {
+  chars: CharLite[];
+  value: string;
+  onChange: (id: string) => void;
+  label: string;
+  badge?: (id: string) => number;
+}) {
+  return (
+    <div className="letters-chars" role="tablist" aria-label={label}>
+      {chars.map(c => {
+        const n = c.id && badge ? badge(c.id) : 0;
+        return (
+          <button
+            key={c.id}
+            ref={el => { if (el && c.id === value) el.scrollIntoView({ block: "nearest", inline: "nearest" }); }}
+            type="button"
+            role="tab"
+            aria-selected={c.id === value}
+            onClick={() => onChange(c.id)}
+          >
+            <span>{c.name}</span>
+            {n > 0 && <em aria-label={`${n} 封未拆`}>{n}</em>}
+          </button>
+        );
+      })}
+    </div>
   );
 }
