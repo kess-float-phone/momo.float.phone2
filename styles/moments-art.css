@@ -8,14 +8,16 @@
 :where(html:not([data-float-dark~="moments"])) {
   .moments-art, .moments-modal {
     --mo-ink: #263150;
-    --mo-paper: #fdfcfb;
-    --mo-muted: #d3d9e8;
-    --mo-line: rgb(255 255 255 / 20%);
-    --mo-solid: #2e385a;
+    --mo-paper: rgb(255 255 255 / 94%);
+    --mo-muted: rgb(236 240 250 / 74%);
+    --mo-line: rgb(255 255 255 / 15%);
+    --mo-rim: rgb(255 255 255 / 24%);
+    --mo-solid: #2f3856;
+    --mo-chip: var(--mo-solid);
     --mo-glass: rgb(46 56 90 / 88%);
     --mo-peach: #f2b184;
     --mo-scrim: rgb(10 18 40 / 52%);
-    --mo-ring: rgb(255 255 255 / 82%);
+    --mo-ring: rgb(255 255 255 / 72%);
     --mo-header: linear-gradient(#94aed6, #c8bfd8 72%, #e2bfb4);
   }
 
@@ -34,8 +36,8 @@
     --c-card-border: var(--mo-line);
     --c-input: rgb(255 255 255 / 10%);
     --c-input-border: rgb(255 255 255 / 18%);
-    --c-icon-active: #dfe7f7;
-    --c-on-active: #1f2a4a;
+    --c-icon-active: var(--mo-paper);
+    --c-on-active: var(--mo-solid);
     --c-page-body-bg: var(--mo-solid);
     --c-danger: #ffa79c;
     --ui-hairline: var(--mo-line);
@@ -78,11 +80,11 @@
   }
   .moments-art .feed-profile-name {
     color: var(--c-text-title) !important;
-    font-family: var(--float-heading, inherit);
-    font-weight: 500;
+    font-family: var(--float-heading-light, inherit);
+    font-weight: 400;
   }
   .moments-art .feed-profile-avatar { border-color: var(--mo-ring) !important; }
-  .moments-art .feed-notif-banner { background: var(--mo-solid); color: var(--mo-paper); box-shadow: inset 0 0 0 1px var(--mo-line); }
+  .moments-art .feed-notif-banner { background: var(--mo-chip); color: var(--mo-paper); box-shadow: inset 0 0 0 .6px var(--mo-rim); }
 
   /* ── 貼文：一整張玻璃卡。左右內縮 8px 用透明邊框讓出來，內距同減 8px，文字位置不變 ── */
   .moments-art .feed-post {
@@ -90,13 +92,13 @@
     border-inline: 8px solid transparent !important;
     border-bottom-color: transparent !important;
     padding-inline: 8px !important;
-    box-shadow: inset 1px 0 var(--mo-line), inset -1px 0 var(--mo-line), inset 0 -1px var(--mo-line) !important;
+    box-shadow: inset .6px 0 var(--mo-rim), inset -.6px 0 var(--mo-rim), inset 0 -.6px var(--mo-line) !important;
   }
   .phone-shell[data-app] .moments-feed-page.moments-art .feed-post { border-color: transparent !important; }
   .moments-art .feed-post:where(:not(.feed-post + *)) {
     border-start-start-radius: 32px 24px !important;
     border-start-end-radius: 32px 24px !important;
-    box-shadow: inset 1px 0 var(--mo-line), inset -1px 0 var(--mo-line), inset 0 1px var(--mo-line), inset 0 -1px var(--mo-line) !important;
+    box-shadow: inset .6px 0 var(--mo-rim), inset -.6px 0 var(--mo-rim), inset 0 .6px var(--mo-rim), inset 0 -.6px var(--mo-line) !important;
   }
   .moments-art .feed-post:where(:not(:has(+ .feed-post))) {
     border-end-start-radius: 32px 24px !important;
@@ -104,11 +106,17 @@
   }
   .moments-art :is(.feed-post-author-name, .feed-comment-author, .feed-post-content, .feed-comment-body) { color: var(--mo-paper) !important; }
   .moments-art :is(.feed-post-location, .feed-like-summary, .feed-post-time) { color: var(--mo-muted) !important; }
-  .moments-art .feed-post-author-name { font-family: var(--float-heading, inherit); font-weight: 500 !important; }
+  .moments-art .feed-post-author-name { font-family: var(--float-heading-light, inherit); font-weight: 400 !important; letter-spacing: .02em; }
+  .moments-art .feed-comment-author { font-family: var(--float-heading-light, inherit); font-weight: 400; }
+  .phone-shell[data-app] .moments-art > .page-header .page-title { font-family: var(--float-heading-light, inherit); font-weight: 400; }
+  /* 內文走細黑體；使用者把字重調粗時照她的 */
+  .phone-shell:not([data-font-weight="700"]) .moments-art :is(.feed-post-content, .feed-comment-body, .feed-like-summary, .feed-profile-stat, .feed-profile-signature, .feed-post-photo-description, .feed-notif-banner, .feed-empty-state) { font-weight: 300; }
+  .moments-art svg { stroke-width: 1.3; }
   /* 原本再打淡一層的小字，在玻璃上要讀得清楚 */
   .moments-art :is(.feed-post-location, .feed-post-more-btn, .feed-like-summary-icon, .feed-like-summary-text, .feed-comment-author, .feed-comment-reply-target, .feed-post-photo-description, .feed-inline-translation-toggle) { opacity: 1; }
   .moments-art .feed-post-like-btn { --c-danger: var(--mo-peach); }
-  .moments-art .chat-load-more-button { background: var(--mo-solid); color: var(--mo-paper); }
+  .moments-art .chat-load-more-button { background: var(--mo-chip); color: var(--mo-paper); font-weight: 400; box-shadow: inset 0 0 0 .6px var(--mo-rim); }
+  .phone-shell[data-app] .moments-art .feed-empty-state .system-primary { background: rgb(255 255 255 / 8%); color: var(--mo-paper); font-family: var(--float-heading-light, inherit); font-weight: 400; box-shadow: inset 0 0 0 .6px var(--mo-rim); }
 
   /* 桌面舊的「朋友圈」圖示（data-app="moments"）和聊天 App 的分頁對齊成同一套位置 */
   .phone-shell[data-app="moments"] .moments-art {
@@ -119,23 +127,26 @@
   }
 
   /* ── 選單、留言輸入、發文、彈窗 ── */
-  .moments-art .feed-post-action-menu { background: var(--mo-solid); border-color: var(--mo-line); box-shadow: 0 14px 34px rgb(10 18 40 / 40%); }
+  .moments-art .feed-post-action-menu { background: var(--mo-solid); border-color: var(--mo-line); box-shadow: 0 12px 28px rgb(10 18 40 / 26%); }
   .moments-art .feed-comment-modal-backdrop { background: var(--mo-scrim); }
   :is(.moments-art, .moments-modal) {
     :is(.feed-comment-modal-dialog, .compose-modal, .modal-dialog) {
       background: var(--mo-solid);
       color: var(--mo-paper);
-      box-shadow: inset 0 0 0 1px var(--mo-line), 0 18px 44px rgb(10 18 40 / 38%);
+      box-shadow: inset 0 0 0 .6px var(--mo-rim), 0 14px 36px rgb(10 18 40 / 24%);
       backdrop-filter: none;
       -webkit-backdrop-filter: none;
     }
-    :is(.feed-comment-modal-send, .compose-inline-btn, .ui-btn-primary, .ui-btn-action) { background: #dfe7f7; color: #1f2a4a; }
-    .ui-btn-danger { background: #ffa79c; color: #3a1518; }
-    .ui-btn-ghost { background: rgb(255 255 255 / 10%); color: var(--mo-paper); }
+    :is(.feed-comment-modal-send, .compose-inline-btn, .ui-btn-primary, .ui-btn-action) { background: rgb(255 255 255 / 17%); color: var(--mo-paper); box-shadow: inset 0 0 0 .6px var(--mo-rim); }
+    :is(.modal-title, .feed-comment-modal-title, .compose-modal-title, .ui-btn, .feed-comment-modal-send, .feed-comment-modal-cancel, .compose-inline-btn) { font-family: var(--float-heading-light, var(--float-heading, inherit)); font-weight: 400; }
+    :is(input, textarea, .modal-body, .feed-post-edit-field, .compose-nav-label, .compose-nav-value) { font-weight: 300; }
+    svg { stroke-width: 1.3; }
+    .ui-btn-danger { background: rgb(255 167 156 / 14%); color: #ffb9b0; }
+    .ui-btn-ghost { background: rgb(255 255 255 / 6%); color: var(--mo-paper); }
     :is(input, textarea)::placeholder { color: var(--mo-muted); opacity: .8; }
   }
   .phone-shell[data-app] .moments-art .ui-btn-danger { background: rgb(255 167 156 / 17%); }
-  .moments-art .compose-photo-remove { background: #dfe7f7; color: #1f2a4a; }
+  .moments-art .compose-photo-remove { background: rgb(18 30 53 / 72%); color: #fff; }
   body > .moments-modal { background: var(--mo-scrim); color: var(--mo-paper); }
 }
 
@@ -165,10 +176,11 @@
     --mo-ink: #eaf0fc;
     --mo-paper: #f2f5fc;
     --mo-muted: #bac6dc;
-    --mo-line: rgb(190 210 245 / 17%);
+    --mo-line: rgb(190 210 245 / 14%);
+    --mo-rim: rgb(200 218 250 / 20%);
     --mo-solid: #17223e;
     --mo-glass: rgb(23 34 62 / 88%);
-    --mo-ring: rgb(214 226 250 / 62%);
+    --mo-ring: rgb(214 226 250 / 52%);
     --mo-peach: #a9cdfb;
     --mo-header: linear-gradient(#3c4c6b, #414f6f 60%, #515f80);
   }
@@ -188,9 +200,9 @@
         animation-timeline: --moments;
         animation-range: 0 262px;
       }
-      .moments-art { --mo-glass: rgb(56 64 100 / 56%); }
+      .moments-art { --mo-glass: rgb(255 247 242 / 7.5%); --mo-chip: rgb(255 255 255 / 9%); }
     }
-    :where(html[data-float-theme="dark"][data-float-dark="app"] .phone-shell:not([data-ui-motion="off"])) .moments-art { --mo-glass: rgb(26 36 64 / 62%); }
+    :where(html[data-float-theme="dark"][data-float-dark="app"] .phone-shell:not([data-ui-motion="off"])) .moments-art { --mo-glass: rgb(200 218 255 / 6%); --mo-chip: rgb(200 218 255 / 8%); }
   }
 }
 @keyframes moments-sky { to { transform: scaleY(.28); } }

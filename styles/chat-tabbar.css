@@ -1,15 +1,20 @@
 /* 聊天 App 底部分頁列：底下是黃昏天空的兩頁（訊息、朋友圈）用透明深藍融進雲海；
-   聯絡人、主頁維持原樣。單獨一個檔，朋友圈那條線也用得到。 */
-.phone-shell .chat-app > .chat-tab-bar[data-over-sky] {
+   聯絡人、主頁維持原樣。單獨一個檔，朋友圈那條線也用得到。
+   朋友圈沒有天空時（自訂 CSS 鋪了底色、美化包接管）不套，分頁列照舊。 */
+.phone-shell .chat-app > .chat-tab-bar[data-over-sky]:where(:not(
+  .chat-main-content:has(> .moments-feed-page:not(.moments-art)) ~ *,
+  html[data-float-dark~="moments"] .chat-main-content:has(> .moments-feed-page) ~ *
+)) {
   --tabbar-deep: 18 30 53;
-  border-top: 0;
+  border-top-color: transparent; /* 不拿掉框線，圖示位置才不會差 1px */
   background: linear-gradient(rgb(var(--tabbar-deep) / 0%), rgb(var(--tabbar-deep) / 78%) 30%, rgb(var(--tabbar-deep) / 92%)) !important;
   box-shadow: none;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
+
+  :is(.chat-tab, .chat-tab span) { color: rgb(236 240 250 / 68%) !important; }
+  :is(.chat-tab-active, .chat-tab-active span) { color: rgb(255 255 255 / 94%) !important; }
+  .chat-tab svg { stroke-width: 1.25; }
+  .chat-tab span { font-family: var(--float-heading-light, var(--float-heading)); font-weight: 400; letter-spacing: .06em; }
 }
 :where([data-float-theme="dark"][data-float-dark="app"]) .phone-shell .chat-app > .chat-tab-bar[data-over-sky] { --tabbar-deep: 8 23 52; }
-.phone-shell .chat-app > .chat-tab-bar[data-over-sky] :is(.chat-tab, .chat-tab span) { color: rgb(236 240 250 / 68%) !important; }
-.phone-shell .chat-app > .chat-tab-bar[data-over-sky] :is(.chat-tab-active, .chat-tab-active span) { color: rgb(255 255 255 / 94%) !important; }
-.phone-shell .chat-app > .chat-tab-bar[data-over-sky] .chat-tab svg { stroke-width: 1.25; }
-.phone-shell .chat-app > .chat-tab-bar[data-over-sky] .chat-tab span { font-family: var(--float-heading-light, var(--float-heading)); font-weight: 400; letter-spacing: .06em; }
