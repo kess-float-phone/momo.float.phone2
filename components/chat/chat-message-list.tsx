@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useSyncExternalStore } from "react";
-import { ChevronLeft, Pin } from "lucide-react";
+import { MessageCircle, Pin, Search, SquarePen, UserPlus, Users, X } from "lucide-react";
 import { CHAT_MESSAGE_PUSHED_EVENT, loadChatSessions, loadChatContacts, ChatSession, createOrGetSession, createGroupSession, pushChatMessage, addChatContact, loadChatMessages, getLastVisibleSessionMessage, getChatMessagePreview } from "@/lib/chat-storage";
 import { loadCharacters } from "@/lib/character-storage";
 import { Character } from "@/lib/character-types";
@@ -10,6 +10,7 @@ import type { UserIdentity } from "@/components/settings/user-identity";
 import { PENDING_REPLY_PREFIX } from "@/lib/friend-request-engine";
 import { clearRequestsForCharacter, dispatchFriendRequestUpdated } from "@/lib/friend-request-storage";
 import { UserProfilePanel } from "./user-profile-panel";
+import { ArtBackdrop } from "@/components/ui/art-backdrop";
 import { PageShell } from "@/components/ui/page-shell";
 import { GroupCreateModal } from "./group-create-modal";
 import { Toggle } from "@/components/ui/form";
@@ -22,7 +23,7 @@ import {
     type DuplicateSessionGroup,
 } from "@/lib/chat-session-merge";
 import { kvSet } from "@/lib/kv-db";
-import { ChatFallbackAvatar } from "./chat-fallback-avatar";
+import { NameInitial } from "./name-initial";
 import { AddFriendCandidates } from "./add-friend-candidates";
 import { OnboardingChecklist } from "./onboarding-checklist";
 import {
@@ -91,6 +92,7 @@ type ChatMessageListProps = {
 export function ChatMessageList({ onCloseApp, activeSession, onSelectSession, onSelectMascot }: ChatMessageListProps) {
     const [sessions, setSessions] = useState<ChatSession[]>([]);
     const [listFilter, setListFilter] = useState("");
+    const [isSearching, setIsSearching] = useState(false);
     const [listTab, setListTab] = useState<"all" | "private" | "group">("all");
     const [showPlusMenu, setShowPlusMenu] = useState(false);
     const plusMenuRef = React.useRef<HTMLSpanElement>(null);
@@ -181,6 +183,17 @@ export function ChatMessageList({ onCloseApp, activeSession, onSelectSession, on
         setSessions(loadChatSessions());
     };
 
+    const openContactPicker = () => { setShowPlusMenu(false); setShowContactPicker(true); };
+    const openGroupCreate = () => { setShowPlusMenu(false); setShowGroupCreate(true); };
+    const openAddFriend = () => {
+        setShowPlusMenu(false);
+        setIsSearchModalOpen(true);
+        setSearchQuery("");
+        setSearchResult(undefined);
+        setIsSendingRequest(false);
+        setGreetingText(identity?.name ? `我是${identity.name}` : "你好");
+    };
+
     const handleMergeDismiss = () => {
         if (!mergePrompt) return;
         dismissMergeSignatures(mergePrompt.map(g => g.signature));
@@ -188,37 +201,31 @@ export function ChatMessageList({ onCloseApp, activeSession, onSelectSession, on
     };
 
     return (
-        <div className="relative flex-1 h-full">
+        <div className="chat-list-page relative flex-1 h-full" data-searching={isSearching || undefined}>
+            <ArtBackdrop src="/art/chat/sky.webp" tone="#92acd5" className="chat-list-sky" dimOnScroll=".chat-inbox > .page-body" />
             <PageShell
                 className="chat-inbox"
-                leftAction={
-                    <div className="flex items-center">
-                        <button className="page-back-btn shrink-0 mr-2" type="button" onClick={onCloseApp} aria-label="返回">
-                            <ChevronLeft size={24} strokeWidth={1.5} />
-                        </button>
-                        <div className="chat-inbox-heading">
-                            <h1>聊天</h1>
-                            <span className="flex items-center gap-1 mt-1">
-                                <span className="w-[8px] h-[8px] rounded-full bg-[var(--c-success)]" />
-                                <span className="ts-10 text-[var(--c-icon)] font-medium">線上</span>
-                            </span>
-                        </div>
-                    </div>
-                }
-                title={
-                    <div className="chat-inbox-identity flex items-center gap-2 min-w-0">
-                        <div className="w-[28px] h-[28px] rounded-full overflow-hidden bg-[var(--c-input)] flex items-center justify-center shrink-0">
-                            {identity?.avatarUrl ? (
-                                <img src={identity.avatarUrl} alt="Avatar" className="w-full h-full object-cover" />
-                            ) : (
-                                <ChatFallbackAvatar />
-                            )}
-                        </div>
-                        <span className="ts-16 font-medium text-[var(--c-text-title)] leading-tight truncate">{identity?.name || "使用者"}</span>
-                    </div>
-                }
+                onBack={onCloseApp}
+                title={isSearching ? (
+                    <input
+                        className="chat-search-input chat-list-search"
+                        aria-label="搜尋聊天"
+                        placeholder="搜尋聊天…"
+                        autoFocus
+                        value={listFilter}
+                        onChange={(e) => setListFilter(e.target.value)}
+                    />
+                ) : "聊天"}
                 rightAction={
-                    <span className="relative" ref={plusMenuRef}>
+                    <span className="chat-list-actions" ref={plusMenuRef}>
+                        <button
+                            type="button"
+                            className="page-back-btn"
+                            aria-label={isSearching ? "結束搜尋" : "搜尋"}
+                            onClick={() => { setIsSearching(!isSearching); setListFilter(""); setShowPlusMenu(false); }}
+                        >
+                            {isSearching ? <X size={22} strokeWidth={1.25} /> : <Search size={22} strokeWidth={1.25} />}
+                        </button>
                         <button
                             onClick={() => setShowPlusMenu(!showPlusMenu)}
                             className="page-back-btn"
@@ -226,58 +233,27 @@ export function ChatMessageList({ onCloseApp, activeSession, onSelectSession, on
                             aria-label="新增"
                             aria-expanded={showPlusMenu}
                         >
-                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><path d="M12 8v8M8 12h8" /></svg>
+                            <SquarePen size={22} strokeWidth={1.25} />
                         </button>
 
-                        {/* Dropout '+' Menu */}
                         {showPlusMenu && (
-                            <div className="g-dropdown absolute top-[40px] right-0 py-2 px-0 w-[140px] z-[100]">
-                                <MenuOption
-                                    icon={<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>}
-                                    label="發起聊天"
-                                    onClick={() => {
-                                        setShowPlusMenu(false);
-                                        setShowContactPicker(true);
-                                    }}
-                                />
-                                <MenuOption
-                                    icon={<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>}
-                                    label="建立群聊"
-                                    onClick={() => {
-                                        setShowPlusMenu(false);
-                                        setShowGroupCreate(true);
-                                    }}
-                                />
-                                <MenuOption
-                                    icon={<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><line x1="20" y1="8" x2="20" y2="14"></line><line x1="23" y1="11" x2="17" y2="11"></line></svg>}
-                                    label="新增好友"
-                                    onClick={() => {
-                                        setShowPlusMenu(false);
-                                        setIsSearchModalOpen(true);
-                                        setSearchQuery("");
-                                        setSearchResult(undefined);
-
-                                        setIsSendingRequest(false);
-                                        setGreetingText(identity?.name ? `我是${identity.name}` : "你好");
-                                    }}
-                                />
+                            <div className="g-dropdown chat-list-menu">
+                                <div className="chat-list-me">
+                                    <span className="chat-list-me-avatar">
+                                        {identity?.avatarUrl ? <img src={identity.avatarUrl} alt="" /> : <NameInitial name={identity?.name || "使用者"} />}
+                                    </span>
+                                    <span className="chat-list-me-name">{identity?.name || "使用者"}</span>
+                                    <span className="chat-list-me-status">線上</span>
+                                </div>
+                                <MenuOption icon={<MessageCircle size={19} strokeWidth={1.5} />} label="發起聊天" onClick={openContactPicker} />
+                                <MenuOption icon={<Users size={19} strokeWidth={1.5} />} label="建立群聊" onClick={openGroupCreate} />
+                                <MenuOption icon={<UserPlus size={19} strokeWidth={1.5} />} label="新增好友" onClick={openAddFriend} />
                             </div>
                         )}
                     </span>
                 }
             >
-                <div className="chat-inbox-intro">
-                    <div className="chat-search-bar">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--c-icon)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                        <input
-                            className="chat-search-input ts-15 w-full bg-transparent outline-none text-[var(--c-text-title)] placeholder:text-[var(--c-icon)]"
-                            aria-label="搜尋聊天"
-                            placeholder="搜尋聊天…"
-                            value={listFilter}
-                            onChange={(e) => setListFilter(e.target.value)}
-                        />
-                    </div>
-                </div>
+                <div className="chat-list-horizon" aria-hidden="true" />
                 <div className="chat-list-tabs" role="group" aria-label="篩選聊天">
                     {(["all", "private", "group"] as const).map(tab => (
                         <button
@@ -323,8 +299,14 @@ export function ChatMessageList({ onCloseApp, activeSession, onSelectSession, on
                             ));
                             if (!showMascot && regularItems.length === 0) {
                                 return (
-                                    <div className="px-5 py-10 text-center text-[var(--c-icon)] ts-14">
-                                        {keyword ? "找不到符合的聊天" : listTab === "group" ? "還沒有群聊，按右上角「＋」建立群聊" : "還沒有聊天，按右上角「＋」發起聊天"}
+                                    <div className="chat-inbox-rows chat-list-empty">
+                                        <p>{keyword ? "找不到符合的聊天" : listTab === "group" ? "還沒有群聊" : "還沒有聊天"}</p>
+                                        {!keyword && (
+                                            <button type="button" className="chat-list-start" onClick={listTab === "group" ? openGroupCreate : openContactPicker}>
+                                                {listTab === "group" ? <Users size={17} strokeWidth={1.5} /> : <MessageCircle size={17} strokeWidth={1.5} />}
+                                                {listTab === "group" ? "建立群聊" : "發起聊天"}
+                                            </button>
+                                        )}
                                     </div>
                                 );
                             }
@@ -348,8 +330,9 @@ export function ChatMessageList({ onCloseApp, activeSession, onSelectSession, on
 
             {/* Add Friend Search Modal */}
             {isSearchModalOpen && (
-                <div style={{ position: 'absolute', inset: 0, zIndex: 9999, background: '#ffffff' }}>
-                <div style={{ position: 'absolute', inset: 0, background: 'var(--c-page-body-bg)' }}>
+                <div className="chat-list-subpage">
+                <ArtBackdrop src="/art/chat/sky.webp" tone="#92acd5" />
+                <div className="relative z-[1] h-full">
                 <PageShell title="新增好友" onBack={() => {
                     // 一層一層退：申請 → 名片 → 搜尋 → 關閉
                     if (isSendingRequest) setIsSendingRequest(false);
@@ -425,7 +408,7 @@ export function ChatMessageList({ onCloseApp, activeSession, onSelectSession, on
                                         {searchResult.avatar ? (
                                             <img src={searchResult.avatar} className="w-full h-full object-cover" alt="" />
                                         ) : (
-                                            <ChatFallbackAvatar />
+                                            <NameInitial name={searchResult.name} />
                                         )}
                                     </div>
                                     <div className="menu-label-group">
@@ -691,7 +674,7 @@ function ContactPicker({ onClose, onSelect }: { onClose: () => void; onSelect: (
             <div className="modal-dialog" onClick={e => e.stopPropagation()}>
                 <span className="modal-header-title">選擇聯絡人</span>
                 {enrichedContacts.length === 0 ? (
-                    <span className="menu-desc">還沒有聯絡人，先按右上角「＋」裡的「新增好友」</span>
+                    <span className="menu-desc">還沒有聯絡人，先從右上角「新增」加好友</span>
                 ) : (
                     <div className="chat-contact-list">
                         {enrichedContacts.map(c => (
@@ -704,7 +687,7 @@ function ContactPicker({ onClose, onSelect }: { onClose: () => void; onSelect: (
                                     {c.char.avatar ? (
                                         <img src={c.char.avatar} alt="" />
                                     ) : (
-                                        <ChatFallbackAvatar />
+                                        <NameInitial name={c.char.name} />
                                     )}
                                 </div>
                                 <span className="chat-contact-name">{c.char.name}</span>
@@ -750,26 +733,18 @@ function SessionItem({ session, onSelect, isPinned }: { session: ChatSession, on
             role="button" tabIndex={0} onKeyDown={e => { if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); onSelect(); } }}
         >
             {isGroup ? (
-                <div className="minimal-avatar-wrapper grid grid-cols-2 grid-rows-2 gap-[1px] p-[2px] bg-[var(--c-card-border)] rounded-full overflow-hidden">
-                    {groupAvatarItems.map((c) => (
-                        <div key={c.id} className="overflow-hidden rounded-[3px] bg-[var(--c-page-body-bg)]">
-                            {c.avatar ? (
-                                <img src={c.avatar} className="w-full h-full object-cover pointer-events-none" alt="" />
-                            ) : (
-                                <ChatFallbackAvatar className="pointer-events-none" />
-                            )}
-                        </div>
-                    ))}
-                    {Array.from({ length: Math.max(0, 4 - groupAvatarItems.length) }).map((_, i) => (
-                        <div key={`empty-${i}`} className="overflow-hidden rounded-[3px] bg-[var(--c-page-body-bg)]" />
-                    ))}
+                <div className="minimal-avatar-wrapper chat-list-group-avatar" data-count={groupAvatarItems.length}>
+                    {groupAvatarItems.length === 0 && <NameInitial name={session.groupName || "群"} />}
+                    {groupAvatarItems.map((c) => c.avatar
+                        ? <img key={c.id} src={c.avatar} className="pointer-events-none" alt="" />
+                        : <NameInitial key={c.id} name={c.name} />)}
                 </div>
             ) : (
                 <div className="minimal-avatar-wrapper">
                     {character?.avatar ? (
                         <img src={character.avatar} className="w-full h-full object-cover pointer-events-none rounded-full" alt="" />
                     ) : (
-                        <ChatFallbackAvatar className="pointer-events-none rounded-full" />
+                        <NameInitial name={session.alias || character?.name} />
                     )}
                 </div>
             )}
@@ -790,6 +765,7 @@ function SessionItem({ session, onSelect, isPinned }: { session: ChatSession, on
                     {session.unreadCount > 0 && (
                         <span
                             className="chat-inbox-unread"
+                            data-single={session.unreadCount === 1 || undefined}
                             aria-label={`${session.unreadCount} 條未讀訊息`}
                         >
                             {session.unreadCount > 99 ? "99+" : session.unreadCount}

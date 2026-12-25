@@ -3,13 +3,13 @@
 import type { ReactNode } from "react";
 import type { Character } from "@/lib/character-types";
 import { searchFriendCandidates } from "@/lib/friend-search";
-import { ChatFallbackAvatar } from "./chat-fallback-avatar";
+import { NameInitial } from "./name-initial";
 
 function Row({ character, desc, onClick }: { character: Character; desc: string; onClick: () => void }) {
     return (
         <button type="button" className="menu-item" onClick={onClick}>
             <div className="add-friend-avatar" style={{ width: 36, height: 36, borderRadius: 8, overflow: "hidden", flexShrink: 0 }}>
-                {character.avatar ? <img src={character.avatar} className="w-full h-full object-cover" alt="" /> : <ChatFallbackAvatar />}
+                {character.avatar ? <img src={character.avatar} className="w-full h-full object-cover" alt="" /> : <NameInitial name={character.name} />}
             </div>
             <div className="menu-label-group" style={{ minWidth: 0 }}>
                 <span className="menu-label truncate">{character.name}</span>
