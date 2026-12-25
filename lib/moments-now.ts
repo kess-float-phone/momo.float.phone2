@@ -23,6 +23,7 @@ export function describeMomentsRoutineNow(routine: CharRoutine | null, now: Date
     const until = state.endsAt ? clock(state.endsAt, timeZone) : "";
     if (state.kind === "sleep") return `照作息你這時本來在睡覺${until ? `（平常睡到約 ${until}）` : ""}；這時還在滑手機就是睡不著、剛醒或熬夜，照人設決定`;
     if (state.kind === "busy") return `你正在忙（${state.label}${until ? `，到約 ${until}` : ""}），抽空滑手機`;
+    if (state.rest) return `你在休息（${state.label}${until ? `，到約 ${until}` : ""}）`;
     return "你現在空閒";
 }
 

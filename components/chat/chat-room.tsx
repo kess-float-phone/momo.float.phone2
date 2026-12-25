@@ -4091,8 +4091,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
 
     const triggerAIResponse = async () => {
         if (!session.isGroup && holdReplyIfNeeded(session.id, session.contactId, loadChatMessages(session.id))) {
-            // 作息判定他在睡或在忙：訊息先放著。要有看得到的提示，不能完全沒反應（頂部提示條另有「叫醒他」）
-            showChatToast("他現在在休息或忙，晚點會回；點右下角生成鍵可以叫他");
+            // 作息判定他在睡或在忙：訊息先放著，頂部提示條會說明（有「叫醒他」）。不另外跳 toast：會蓋住提示條，每一則又跳一次
             return;
         }
         // 這個聊天室正在回（前景，或背景的追問、定時訊息）：不重複送
@@ -4472,7 +4471,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
     };
 
     // 頂部狀態（在線／忙碌／勿擾／睡覺）與延後回覆時不顯示已讀
-    const headerPresence = usePresence(session.contactId, !session.isGroup && !offlineMode);
+    const headerPresence = usePresence(session.contactId, !session.isGroup && !offlineMode, isGenerating);
     const replyHold = useReplyHold(session.id);
 
     // 收起鍵盤（或關掉表情/加號面板）並安靜 N 秒後自動觸發回覆，

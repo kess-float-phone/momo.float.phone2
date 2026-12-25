@@ -103,17 +103,30 @@ const windowLen = (s: number, e: number): number => (e > s ? e - s : e + 1440 - 
 
 /** 這項是不是在睡覺；「睡前看書」「哄妹妹睡」「睡醒」只是提到睡，人是醒的。 */
 export function isSleepTitle(title: string): boolean {
-  return /睡|補眠/.test(title.replace(/睡前|睡醒|睡衣|睡袋|睡不著|沒睡|哄[^，。、]{0,6}睡覺?/g, ""));
+  return /睡|補眠/.test(title.replace(/睡前|睡醒|睡衣|睡袋|睡不著|沒睡|午睡[後完]|哄[^，。、]{0,6}睡覺?/g, ""));
 }
+
+/** 睡覺條目裡的短睡：午睡、小睡、補眠 */
+const isNapTitle = (title: string): boolean => /午睡|午休|午覺|小睡|補眠/.test(title);
+
+/** 這項是不是在休息（午休、休息）：人醒著，看得到訊息。「午休睡覺」是真的在睡；「休息室開會」「午休後回公司」不是在休息。 */
+export function isRestTitle(title: string): boolean {
+  if (isSleepTitle(title) || /開會|會議|值班|值勤|手術|面試|考試/.test(title)) return false;
+  return /午休|休息|小憩/.test(title.replace(/(?:午休|休息)[後完]|休息[室站區日]|[沒不]休息|哄[^，。、]{0,6}休息/g, ""));
+}
+
+/** 午休不管標什麼都看得到訊息；一般的「休息」有標忙碌、繁忙就照標的。 */
+const isRestItem = (title: string, availability: CalendarAvailability | undefined): boolean =>
+  isRestTitle(title) && (/午休/.test(title) || (availability ?? "free") === "free");
 
 /** 今天日程帶來的事實：睡覺條目視為他今天實際的睡眠時段；最早的非睡眠條目開始時間；醒著的每一項。 */
 export type ScheduleHints = {
   sleepWindows: Array<[number, number]>;
   firstStartMin: number | null;
-  /** 睡覺條目全是午睡、補眠：晚上照樣看習慣，不能因為排了午休就變成整夜沒睡 */
+  /** 睡覺條目全是午睡、補眠：晚上照樣看習慣，不能因為排了午睡就變成整夜沒睡 */
   napOnly?: boolean;
   /** 醒著的條目：正在進行時以它為準，不套習慣裡的上班或睡覺 */
-  awake?: Array<{ start: number; end: number; title: string; availability: CalendarAvailability }>;
+  awake?: Array<{ start: number; end: number; title: string; availability: CalendarAvailability; /** 午休、休息 */ rest?: boolean }>;
 };
 
 /** 他那邊這一週的週一：跨時區時，她這邊週一、他那邊還是週日，要看的是他那一週的日程 */
@@ -159,12 +172,15 @@ export function loadScheduleHints(characterId: string, now: Date, timeZone: stri
       const s = toMin(it.startTime);
       const e = toMin(it.endTime);
       if (Number.isNaN(s) || Number.isNaN(e)) continue;
-      if (isSleepTitle(it.title) || /午休/.test(it.title)) {
+      if (isSleepTitle(it.title)) {
         sleepWindows.push([s, e]);
-        if (!/午睡|午休|小睡|補眠/.test(it.title)) napOnly = false;
+        if (!isNapTitle(it.title)) napOnly = false;
         continue;
       }
-      awake.push({ start: s, end: e, title: visible(it).title, availability: it.availability ?? "free" });
+      const title = visible(it).title;
+      const rest = isRestItem(title, it.availability);
+      awake.push({ start: s, end: e, title, availability: rest ? "free" : it.availability ?? "free", ...(rest ? { rest } : {}) });
+      if (/午休/.test(it.title)) continue; // 午休不是要趕著起床的事
       if (firstStartMin === null || s < firstStartMin) firstStartMin = s;
     }
     awake.sort((a, b) => a.start - b.start);
@@ -198,9 +214,10 @@ export function currentItemAt(items: CalendarScheduleItem[], now: Date, timeZone
   }) ?? null;
 }
 
-/** 某項日程時他方不方便回：睡覺條目算 sleep；有標狀態照標的；舊條目沒標就當空閒（維持原本行為）。 */
-export function itemAvailability(item: CalendarScheduleItem): "sleep" | CalendarAvailability {
+/** 某項日程時他方不方便回：睡覺條目算 sleep；午休、休息算 rest（可以回）；有標狀態照標的；舊條目沒標就當空閒（維持原本行為）。 */
+export function itemAvailability(item: CalendarScheduleItem): "sleep" | "rest" | CalendarAvailability {
   if (isSleepTitle(item.title)) return "sleep";
+  if (isRestItem(item.title, item.availability)) return "rest";
   return item.availability ?? "free";
 }
 
@@ -218,59 +235,80 @@ export function itemEndsAt(item: CalendarScheduleItem, now: Date, timeZone?: str
   return todayAtClock(item.endTime, now, timeZone);
 }
 
-export type RoutineState = { kind: "sleep" | "busy" | "free"; label?: string; endsAt?: Date; /** 因昨晚聊太晚而延後 */ pushed?: boolean };
+export type RoutineState = {
+  kind: "sleep" | "busy" | "free";
+  label?: string;
+  /** 睡覺、忙碌這一段從什麼時候開始 */
+  startsAt?: Date;
+  endsAt?: Date;
+  /** 因昨晚聊太晚而延後 */
+  pushed?: boolean;
+  /** 午休、休息：醒著，可以回 */
+  rest?: boolean;
+};
 
-/** 此刻他「平常」在做什麼；lateAt＝睡眠時段內最後一次聊天時間，有的話睡眠往後順延。 */
-export function getRoutineState(routine: CharRoutine, now: Date, timeZone: string, lateAt?: Date | null, hints?: ScheduleHints | null, heated = false): RoutineState {
+/** 剛說過話多久內算還醒著：吵架或情緒激動時久一點 */
+const awakeGraceMs = (heated: boolean): number => (heated ? 180 : 90) * MIN;
+
+/**
+ * 此刻他「平常」在做什麼；lateAt＝昨晚聊太晚、最後一次聊天的時間（findLateChatAt），有的話睡眠往後順延。
+ * awake＝已經知道他醒著（剛說過話、午睡被叫醒）：不套任何睡覺。私聊請用 resolveRoutineState，會連聊天紀錄一起算。
+ */
+export function getRoutineState(routine: CharRoutine, now: Date, timeZone: string, lateAt?: Date | null, hints?: ScheduleHints | null, heated = false, awake = false): RoutineState {
   const { min, dow } = zoned(now, timeZone);
   const habitLen = routine.sleepStart && routine.sleepEnd ? windowLen(toMin(routine.sleepStart), toMin(routine.sleepEnd)) : 0;
-  let stillAwake = false;
-  if (lateAt && habitLen) {
+  const span = (s: number, e: number) => ({
+    startsAt: new Date(now.getTime() - ((min - s + 1440) % 1440) * MIN),
+    endsAt: new Date(now.getTime() + ((e - min + 1440) % 1440 || 1440) * MIN),
+  });
+  let stillAwake = awake;
+  if (lateAt && habitLen && !awake) {
     const awakeFor = now.getTime() - lateAt.getTime();
     // 聊到很晚：剛還在聊（90 分鐘內；吵架或情緒激動時 3 小時）還醒著，不會聊到一半就睡著；
-    // 對話停了這麼久才從聊完那刻起算睡。今天日程有早事就提早起，至少睡 4 小時
-    const graceMs = (heated ? 180 : 90) * MIN;
+    // 對話停了這麼久才算睡著，睡多久從聊完那刻起算。今天日程有早事就提早起，至少睡 4 小時
+    const graceMs = awakeGraceMs(heated);
     let sleepMs = Math.min(habitLen, 9 * 60) * MIN;
     if (hints?.firstStartMin != null) {
       const firstAt = now.getTime() - min * MIN + hints.firstStartMin * MIN - 30 * MIN;
       if (firstAt > lateAt.getTime()) sleepMs = Math.max(4 * 60 * MIN, Math.min(sleepMs, firstAt - lateAt.getTime()));
     }
     if (awakeFor <= graceMs) stillAwake = true;
-    else if (awakeFor < graceMs + sleepMs) {
-      return { kind: "sleep", pushed: true, endsAt: new Date(lateAt.getTime() + graceMs + sleepMs) };
+    else if (awakeFor < sleepMs) {
+      return { kind: "sleep", pushed: true, startsAt: new Date(lateAt.getTime() + graceMs), endsAt: new Date(lateAt.getTime() + sleepMs) };
     }
   }
   // 還在聊（stillAwake）：睡眠時段整個往後順延，不套日程或習慣裡的睡覺
   if (!stillAwake && hints) {
     // 今天日程有睡覺條目：以日程為準，習慣只是沒有日程時的備案
     for (const [s, e] of hints.sleepWindows) {
-      if (min >= s && min < e) return { kind: "sleep", endsAt: new Date(now.getTime() + (e - min) * MIN) };
+      if (min >= s && min < e) return { kind: "sleep", ...span(s, e) };
     }
   }
   // 日程這時段排了別的事：以日程為準（休假喝咖啡就不是「正在上班」）。在線狀態、晚點回覆、各 App 的「此刻」同一套
   const doing = hints?.awake?.find(item => item.start <= min && min < item.end);
   if (doing) {
+    if (doing.rest) return { kind: "free", rest: true, label: doing.title, ...span(doing.start, doing.end) };
     if (doing.availability === "free") return { kind: "free" };
-    return { kind: "busy", label: doing.title, endsAt: new Date(now.getTime() + (doing.end - min) * MIN) };
+    return { kind: "busy", label: doing.title, ...span(doing.start, doing.end) };
   }
   if (!stillAwake && (!hints?.sleepWindows.length || hints.napOnly) && routine.sleepStart && routine.sleepEnd) {
     const s = toMin(routine.sleepStart);
     const e = toMin(routine.sleepEnd);
-    if (inWindow(min, s, e)) {
-      const left = (e - min + 1440) % 1440 || 1440;
-      return { kind: "sleep", endsAt: new Date(now.getTime() + left * MIN) };
-    }
+    if (inWindow(min, s, e)) return { kind: "sleep", ...span(s, e) };
   }
+  const running: RoutineState[] = [];
   for (const b of routine.busy) {
     const s = toMin(b.start);
     const e = toMin(b.end);
     if (!inWindow(min, s, e)) continue;
     const day = s > e && min < e ? (dow + 6) % 7 : dow; // 跨午夜視窗的後半段算前一天
     if (b.days.length && !b.days.includes(day)) continue;
-    const left = (e - min + 1440) % 1440 || 1440;
-    return { kind: "busy", label: b.label, endsAt: new Date(now.getTime() + left * MIN) };
+    // 習慣裡寫了午休、午睡：上班中間也照這段
+    if (isRestTitle(b.label)) running.unshift({ kind: "free", rest: true, label: b.label, ...span(s, e) });
+    else if (!isSleepTitle(b.label)) running.push({ kind: "busy", label: b.label, ...span(s, e) });
+    else if (!stillAwake) running.unshift({ kind: "sleep", ...span(s, e) });
   }
-  return { kind: "free" };
+  return running[0] ?? { kind: "free" };
 }
 
 const HEATED_RE = /吵架|生氣|氣死|煩死|不理你|不想理你|不要管我|走開|討厭你|分手|冷戰|失望|受夠|滾|閉嘴|你根本|隨便你|算了啦|對不起|道歉|委屈|哭|[！!]{2,}|[？?]{2,}/g;
@@ -296,21 +334,105 @@ export function isChatHeated(history: ChatMessage[], uptoMs?: number): boolean {
   return false;
 }
 
-/** 歷史尾端（近 16 小時）最後一則助手訊息，若落在他睡眠時段內或睡前 2 小時內就回它的時間；沒有就 null。 */
-export function findLateChatAt(routine: CharRoutine, history: ChatMessage[], now: Date, timeZone: string): Date | null {
+/** 最近一次（可能正在過）的睡眠時段，換成真實時刻；from＝睡前 2 小時，mid＝睡到一半。沒設睡覺回 null。 */
+function latestNight(routine: CharRoutine, now: Date, timeZone: string): { from: number; start: number; mid: number; end: number } | null {
   if (!routine.sleepStart || !routine.sleepEnd) return null;
-  const s = (toMin(routine.sleepStart) - 120 + 1440) % 1440;
-  const e = toMin(routine.sleepEnd);
-  const floor = now.getTime() - 16 * 60 * MIN;
-  for (let i = history.length - 1; i >= 0 && i >= history.length - 60; i -= 1) {
+  const s = toMin(routine.sleepStart);
+  const len = windowLen(s, toMin(routine.sleepEnd)) * MIN;
+  const { min } = zoned(now, timeZone);
+  const from = Math.floor(now.getTime() / MIN) * MIN - ((min - s + 120 + 2880) % 1440) * MIN;
+  const start = from + 120 * MIN;
+  return { from, start, mid: start + len / 2, end: start + len };
+}
+
+/** history[index]（他說的話）是不是熬夜聊天：同一串裡有她的訊息，而且他前半夜就在聊了。早上才醒來說的話不算。 */
+function isNightChat(history: ChatMessage[], index: number, mid: number): boolean {
+  let at = Date.parse(history[index].createdAt);
+  let night = at < mid;
+  let hers = false;
+  for (let i = index - 1; i >= 0 && !(night && hers); i -= 1) {
+    const m = history[i];
+    if (m.role !== "user" && m.role !== "assistant") continue;
+    const t = Date.parse(m.createdAt);
+    if (!Number.isFinite(t)) continue;
+    if (at - t > awakeGraceMs(false)) break; // 停了這麼久就是另一串
+    at = t;
+    if (m.role === "user") hers = true;
+    else if (t < mid) night = true;
+  }
+  return night && hers;
+}
+
+/**
+ * 昨晚聊太晚：他過了平常睡覺時間還在跟她聊，回最後一則他的訊息時間（近 16 小時內）；沒有就 null。
+ * 他自己發的早安、睡到一半被叫醒回的幾句（後半夜才開始）、睡前就聊完的，都不算熬夜。
+ */
+export function findLateChatAt(routine: CharRoutine, history: ChatMessage[], now: Date, timeZone: string): Date | null {
+  const night = latestNight(routine, now, timeZone);
+  if (!night) return null;
+  const floor = Math.max(night.start, now.getTime() - 16 * 60 * MIN);
+  for (let i = history.length - 1; i >= 0; i -= 1) {
     const m = history[i];
     if (m.role !== "assistant" || !m.createdAt) continue;
     const t = Date.parse(m.createdAt);
-    if (!Number.isFinite(t)) continue;
+    if (!Number.isFinite(t) || t > now.getTime()) continue;
     if (t < floor) break;
-    if (inWindow(zoned(new Date(t), timeZone).min, s, e)) return new Date(t);
+    if (t < night.end && isNightChat(history, i, night.mid)) return new Date(t);
   }
   return null;
+}
+
+/** 他最後一次說話：第幾則、什麼時候。 */
+function lastSpoke(history: ChatMessage[], now: Date): { index: number; at: number } | null {
+  for (let i = history.length - 1; i >= 0; i -= 1) {
+    if (history[i].role !== "assistant") continue;
+    const at = Date.parse(history[i].createdAt);
+    if (Number.isFinite(at) && at <= now.getTime()) return { index: i, at };
+  }
+  return null;
+}
+
+/** 這一段睡覺或忙碌裡，他是不是已經說過話（被叫過一次了）。 */
+export function hasSpokenDuring(state: RoutineState, history: ChatMessage[], now: Date): boolean {
+  const spoke = lastSpoke(history, now);
+  return !!spoke && !!state.startsAt && spoke.at >= state.startsAt.getTime();
+}
+
+export type ResolvedRoutineState = {
+  state: RoutineState;
+  /** 昨晚聊太晚：最後一次聊天的時間 */
+  lateAt: Date | null;
+  /** 聊到 lateAt（或現在）時是不是在吵架、情緒激動 */
+  heated: boolean;
+  /** 過了平常睡覺時間還在聊 */
+  chattingLate: boolean;
+  /** 這段本來在睡（午睡、日程的睡覺、晚起），但他已經醒來說過話 */
+  woken: boolean;
+};
+
+/** 私聊用：作息＋日程＋聊天紀錄一起算他此刻的狀態。標題、此刻面板、延後回覆、主動訊息、提示詞都用這一個。 */
+export function resolveRoutineState(routine: CharRoutine, history: ChatMessage[], now: Date, timeZone: string, hints?: ScheduleHints | null): ResolvedRoutineState {
+  const lateAt = findLateChatAt(routine, history, now, timeZone);
+  const heatedLate = lateAt ? isChatHeated(history, lateAt.getTime()) : false;
+  let state = getRoutineState(routine, now, timeZone, lateAt, hints, heatedLate);
+  const spoke = lastSpoke(history, now);
+  if (!spoke) return { state, lateAt, heated: heatedLate, chattingLate: false, woken: false };
+
+  const night = latestNight(routine, now, timeZone);
+  const nowMs = now.getTime();
+  const heatedNow = isChatHeated(history, spoke.at);
+  const recent = nowMs - spoke.at <= awakeGraceMs(heatedNow);
+  const inNight = !!night && nowMs >= night.start && nowMs < night.end;
+  let woken = false;
+  if (state.kind === "sleep") {
+    // 剛說過話就是醒著，不會聊到一半睡著；夜裡停了夠久才又睡回去，白天（午睡、晚起）醒來就不再睡
+    const talking = recent && !!night && spoke.at >= night.from && spoke.at < night.end;
+    woken = !talking && (recent || !inNight) && hasSpokenDuring(state, history, now);
+    if (talking || woken) state = getRoutineState(routine, now, timeZone, null, hints, false, true);
+  }
+  const chattingLate = state.kind !== "sleep" && recent && !!night && nowMs >= night.start && spoke.at >= night.from && spoke.at < night.end
+    && isNightChat(history, spoke.index, night.mid);
+  return { state, lateAt, heated: chattingLate ? heatedNow : heatedLate, chattingLate, woken };
 }
 
 function clock(date: Date, timeZone: string): string {
@@ -361,9 +483,7 @@ export function buildRoutineNowLines(
   hints?: ScheduleHints | null,
   mode?: RoutineNowMode,
 ): string[] {
-  const lateAt = findLateChatAt(routine, history, now, timeZone);
-  const heated = lateAt ? isChatHeated(history, lateAt.getTime()) : false;
-  const state = getRoutineState(routine, now, timeZone, lateAt, hints, heated);
+  const { state, lateAt, heated, chattingLate, woken } = resolveRoutineState(routine, history, now, timeZone, hints);
   const how = mode ?? resolveRoutineNowMode(history, now);
   const lines: string[] = [
     `你的作息習慣（只是大概，規律程度：${REGULARITY_LABEL[routine.regularity]}）：${describeRoutine(routine)}。當天實際以日程和當下狀況為準，你自己判斷。`,
@@ -379,14 +499,16 @@ export function buildRoutineNowLines(
   } else if (state.kind === "busy") {
     const label = `${state.label}${state.endsAt ? `，到約 ${clock(state.endsAt, timeZone)}` : ""}`;
     lines.push(how === "observe" ? `狀態：正在忙（${label}）` : `狀態：正在忙（${label}），抽空看手機`);
+  } else if (state.rest) {
+    lines.push(`狀態：休息中（${state.label}${state.endsAt ? `，到約 ${clock(state.endsAt, timeZone)}` : ""}）`);
   } else {
-    lines.push("狀態：空閒");
+    lines.push(woken ? "狀態：醒著（這段時間本來在睡覺，中途醒了）" : "狀態：空閒");
   }
-  if (lateAt) {
+  if (chattingLate) {
+    lines.push(`事實：已經過了平常睡覺的時間，你們還在聊${heated ? "，而且情緒還沒平復" : ""}，你還醒著。`);
+  } else if (lateAt) {
     const hrs = Math.max(0, Math.round(((now.getTime() - lateAt.getTime()) / 3_600_000) * 10) / 10);
-    if (state.kind !== "sleep" && now.getTime() - lateAt.getTime() <= (heated ? 180 : 90) * 60_000) {
-      lines.push(`事實：已經過了平常睡覺的時間，你們還在聊${heated ? "，而且情緒還沒平復" : ""}，你還醒著。`);
-    } else lines.push(`事實：昨晚聊到 ${clock(lateAt, timeZone)} 才睡${heated ? "（睡前在吵架或情緒激動）" : ""}，距今約 ${hrs} 小時。睡多久、睏不睏、精神和語氣怎麼受影響，由你依今天日程和人設判斷（有要事就可能只睡了幾小時；沒事也可能睡晚一點）。`);
+    lines.push(`事實：昨晚聊到 ${clock(lateAt, timeZone)} 才睡${heated ? "（睡前在吵架或情緒激動）" : ""}，距今約 ${hrs} 小時。睡多久、睏不睏、精神和語氣怎麼受影響，由你依今天日程和人設判斷（有要事就可能只睡了幾小時；沒事也可能睡晚一點）。`);
   }
   if (hints?.firstStartMin != null) {
     lines.push(`今天日程最早一項約 ${String(Math.floor(hints.firstStartMin / 60)).padStart(2, "0")}:${String(hints.firstStartMin % 60).padStart(2, "0")} 開始。`);
