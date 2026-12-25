@@ -1,0 +1,43 @@
+/* 私聊、群聊的輸入列單排：加號、定位、表情、貼圖、輸入框、送出、星星。AI 助手的聊天室不套。
+   數值照 Amber 手機上（美化包 v128）量到的：輸入框高 38、圖示 20、間距 8、底墊 44。
+   只排版面，DOM 順序和鍵盤、送出的程式都沒動；按鈕靠 data-key 認。
+   力道跟 chat.css 原本的輸入列一樣、排在它後面，使用者自己的聊天 CSS 照樣蓋得過。 */
+.chat-viewport .chat-input-bar[data-one-row] {
+  display: flex;
+  flex-flow: row wrap;
+  align-items: center;
+  gap: 8px;
+  /* 主畫面 App 切成 contain 之後 env() 會變 0，下限留 34px 讓開底部橫線 */
+  padding: 8px 12px calc(max(34px, env(safe-area-inset-bottom, 0px)) + 10px);
+}
+/* 工具列的外框拆掉，按鈕直接跟輸入框排同一列 */
+.chat-input-bar[data-one-row] .chat-input-actions { display: contents; }
+
+/* 番外、引用在上面佔整行；＋選單、表情、貼圖在下面佔整行 */
+.chat-input-bar[data-one-row] > :not(.chat-input-textarea, .chat-input-actions) { order: 9; flex: 1 1 100%; }
+.chat-input-bar[data-one-row] > :is(.chat-theater-mode-strip, .chat-quote-bar) { order: -1; }
+.chat-input-bar[data-one-row] > .chat-theater-mode-strip { margin-bottom: 0; }
+
+.chat-input-bar[data-one-row] .chat-input-textarea {
+  order: 2;
+  flex: 1 1 0%;
+  width: auto;
+  min-width: 0;
+  min-height: 38px;
+  padding: 6px 16px !important;
+  border-radius: 20px !important;
+  font-size: calc(15.5px * var(--app-text-scale, 1));
+}
+/* 聚焦時至少 16px，iOS 才不會放大整頁 */
+.chat-input-bar[data-one-row] .chat-input-textarea:focus { font-size: max(16px, calc(15.5px * var(--app-text-scale, 1))); }
+
+.chat-input-bar[data-one-row] .chat-input-actions > button { order: 1; flex: 0 0 auto; }
+.chat-input-bar[data-one-row] .chat-input-actions > button[data-key] { position: relative; margin: 0 3px; }
+.chat-input-bar[data-one-row] .chat-input-actions > button[data-key="plus"] { order: 0; }
+.chat-input-bar[data-one-row] .chat-input-actions > button[data-key="send"] { order: 3; margin: 0; }
+.chat-input-bar[data-one-row] .chat-input-actions > button[data-key="reply"] { order: 4; margin: 0; }
+.chat-input-bar[data-one-row] .chat-input-actions svg { width: 20px; height: 20px; }
+/* 看起來 20px，按得到的範圍往外撐到不碰到隔壁為止：高 44，寬 34（送出 28、星星 36） */
+.chat-input-bar[data-one-row] .chat-input-actions > button[data-key]::before { content: ""; position: absolute; inset: -12px -7px; }
+.chat-input-bar[data-one-row] .chat-input-actions > button[data-key="send"]::before { inset-inline: -4px; }
+.chat-input-bar[data-one-row] .chat-input-actions > button[data-key="reply"]::before { inset-inline: -4px -12px; }

@@ -88,6 +88,7 @@ import { findPlayableMatch, getNeteaseLyrics, getNeteaseSongDetail } from "@/lib
 import { approveMemoryWriteRequest } from "@/lib/tool-executor";
 import type { MemoryWriteRequest, ToolResult } from "@/lib/tool-executor";
 import { formatChatUiTime } from "@/lib/chat-time";
+import { chatRoomArtAllowed, muteBeautyPackChat, trackRoomClouds } from "@/lib/chat-room-art";
 import { parseActionTags } from "@/lib/action-parser";
 import { kvGet, kvSet, kvRemove } from "@/lib/kv-db";
 import { creditWalletBalance, payWithWalletBalance } from "@/lib/wallet-storage";
@@ -873,7 +874,7 @@ const ChatTextInputBar = memo(forwardRef<ChatTextInputHandle, {
     ];
 
     return (
-        <div className="chat-input-bar chat-room-main-pane flex flex-col" data-ui="input">
+        <div className="chat-input-bar chat-room-main-pane flex flex-col" data-ui="input" data-one-row="">
             {theaterMode && (
                 <div className="chat-theater-mode-strip" role="status">
                     <span className="chat-theater-mode-icon" aria-hidden="true">
@@ -961,7 +962,7 @@ const ChatTextInputBar = memo(forwardRef<ChatTextInputHandle, {
             <div className="chat-input-actions">
                 <button
                     onClick={onToggleOfflineMode}
-                    className="ui-bare-btn text-[var(--c-text)] chat-offline-toggle"
+                    data-key="place" className="ui-bare-btn text-[var(--c-text)] chat-offline-toggle"
                     aria-label="線下模式"
                     title="線下模式"
                 >
@@ -970,16 +971,17 @@ const ChatTextInputBar = memo(forwardRef<ChatTextInputHandle, {
                         <circle cx="12" cy="10" r="3" />
                     </svg>
                 </button>
-                <button onClick={onToggleEmojiPanel} disabled={inputLocked} className="ui-bare-btn text-[var(--c-text)]" style={inputLocked ? { opacity: 0.35 } : undefined}>
+                <button data-key="emoji" onClick={onToggleEmojiPanel} disabled={inputLocked} className="ui-bare-btn text-[var(--c-text)]" style={inputLocked ? { opacity: 0.35 } : undefined}>
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><path d="M8 14s1.5 2 4 2 4-2 4-2" /><line x1="9" y1="9" x2="9.01" y2="9" /><line x1="15" y1="9" x2="15.01" y2="9" /></svg>
                 </button>
-                <button onClick={onToggleStickerPanel} disabled={inputLocked} className="ui-bare-btn text-[var(--c-text)]" style={inputLocked ? { opacity: 0.35 } : undefined}>
+                <button data-key="sticker" onClick={onToggleStickerPanel} disabled={inputLocked} className="ui-bare-btn text-[var(--c-text)]" style={inputLocked ? { opacity: 0.35 } : undefined}>
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M15.5 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8.5L15.5 3Z" /><polyline points="14 3 14 8 21 8" /><path d="M8 13h0" /><path d="M16 13h0" /><path d="M10 17c.5.3 1.2.5 2 .5s1.5-.2 2-.5" /></svg>
                 </button>
-                <button onClick={onTogglePlusMenu} disabled={inputLocked} className="ui-bare-btn text-[var(--c-text)]" style={inputLocked ? { opacity: 0.35 } : undefined}>
+                <button data-key="plus" onClick={onTogglePlusMenu} disabled={inputLocked} className="ui-bare-btn text-[var(--c-text)]" style={inputLocked ? { opacity: 0.35 } : undefined}>
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="16" /><line x1="8" y1="12" x2="16" y2="12" /></svg>
                 </button>
                 <button
+                    data-key="send"
                     onPointerDown={handleSendPointerDown}
                     onMouseDown={(event) => { if (keepFocusOnSendRef.current) event.preventDefault(); }}
                     onClick={handleSendClick}
@@ -1000,6 +1002,7 @@ const ChatTextInputBar = memo(forwardRef<ChatTextInputHandle, {
                 </button>
                 {!isGenerating && (
                     <button
+                        data-key="reply"
                         className="ui-bare-btn text-[var(--c-text)]"
                         title={!inputLocked && inputText.trim() ? "傳送輸入框內容並觸發回覆" : "觸發 AI 主動回覆"}
                         onClick={() => {
@@ -1168,7 +1171,7 @@ const OfflineTextInputBar = memo(forwardRef<OfflineTextInputHandle, {
     };
 
     return (
-        <div className="chat-input-bar chat-room-main-pane flex flex-col" data-ui="input">
+        <div className="chat-input-bar chat-room-main-pane flex flex-col" data-ui="input" data-one-row="">
             <textarea
                 ref={textareaRef}
                 rows={1}
@@ -1206,6 +1209,7 @@ const OfflineTextInputBar = memo(forwardRef<OfflineTextInputHandle, {
             />
             <div className="chat-input-actions">
                 <button
+                    data-key="online"
                     type="button"
                     onClick={onToggleOfflineMode}
                     disabled={isOfflineGenerating}
@@ -1232,6 +1236,7 @@ const OfflineTextInputBar = memo(forwardRef<OfflineTextInputHandle, {
                     </button>
                 )}
                 <button
+                    data-key="emoji"
                     onClick={onToggleEmojiPanel}
                     disabled={isSpectator}
                     className="ui-bare-btn text-[var(--c-text)]"
@@ -1242,6 +1247,7 @@ const OfflineTextInputBar = memo(forwardRef<OfflineTextInputHandle, {
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><path d="M8 14s1.5 2 4 2 4-2 4-2" /><line x1="9" y1="9" x2="9.01" y2="9" /><line x1="15" y1="9" x2="15.01" y2="9" /></svg>
                 </button>
                 <button
+                    data-key="send"
                     type="button"
                     onClick={() => { if (isOfflineGenerating) onStopGeneration(); else handleSubmit(); }}
                     disabled={!isOfflineGenerating && !isSpectator && !inputText.trim()}
@@ -1415,6 +1421,13 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
         () => loadChatAppSettings().globalChatCustomCSS || "",
         [chatAppSettingsRevision],
     );
+    // 天空底：自己設了背景、顏色或自訂 CSS 的聊天室不套用（樣式在 styles/chat-room-art.css）
+    const roomArt = useMemo(
+        () => !effectiveBackgroundImage && chatRoomArtAllowed(`${globalChatCSS}\n${liveCSS}`),
+        // active：回到聊天室時重看一次主題有沒有改過
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [effectiveBackgroundImage, globalChatCSS, liveCSS, active],
+    );
     const [bgImageResolved, setBgImageResolved] = useState<string | null>(null);
     const [bgLoading, setBgLoading] = useState(!!effectiveBackgroundImage);
 
@@ -1576,6 +1589,15 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
     const [chatViewportMode, setChatViewportMode] = useState<ChatViewportMode>(CHAT_VIEWPORT_DEFAULT_MODE);
     useEffect(() => { setChatViewportMode(resolveChatViewportMode()); }, []);
     const chatPortalTarget = useChatPortalTarget();
+    // 美化包的聊天樣式全是 !important，天空聊天室開著時先讓它停手，離開再放回去
+    useLayoutEffect(() => {
+        if (roomArt && active !== false) return muteBeautyPackChat();
+    }, [roomArt, active]);
+    // 訊息捲過地平線時換字色（天空上深藍、雲海上白）。先行內掛、再搬到 body 時節點會重建，跟著重掛
+    useEffect(() => {
+        if (!roomArt || active === false || !wrapperRef.current) return;
+        return trackRoomClouds(wrapperRef.current);
+    }, [roomArt, active, chatPortalTarget]);
     useChatViewport(wrapperRef, scrollRef, { mode: chatViewportMode, enabled: isActive, portalReady: chatPortalTarget });
     // 聊天資訊層跟通話 overlay 是同一個問題（#36）：absolute inset-0 經 portal
     // 掛到 document.body 時，高度取 initial containing block＝layout viewport；
@@ -6291,7 +6313,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
     } : undefined;
 
     const viewportNode = (
-        <div ref={wrapperRef} className={`session-${session.id} chat-room-wrapper chat-viewport page-shell inset-0 flex flex-col z-20`} style={{ display: isActive ? undefined : "none" }} data-kbd-mode={chatViewportMode} {...(chatPortalTarget ? { "data-portal": "" } : {})} {...(bgLoading ? { "data-loading": "" } : {})} {...(bgImageResolved ? { "data-has-bg-image": "" } : {})} {...(showSettings ? { "data-settings-open": "" } : {})}>
+        <div ref={wrapperRef} className={`session-${session.id} chat-room-wrapper chat-viewport page-shell inset-0 flex flex-col z-20`} style={{ display: isActive ? undefined : "none" }} data-kbd-mode={chatViewportMode} {...(chatPortalTarget ? { "data-portal": "" } : {})} {...(bgLoading ? { "data-loading": "" } : {})} {...(bgImageResolved ? { "data-has-bg-image": "" } : {})} {...(showSettings ? { "data-settings-open": "" } : {})} {...(roomArt ? { "data-room-art": "" } : {})}>
             {/* Fix D：桌布與互動版面分離。桌布貼 baseline 高度（100lvh），鍵盤開合時位置不動；
                 背景圖從 wrapper 的 style 搬到這裡，wrapper 只留主題底色。 */}
             <div className="chat-wallpaper" style={{ ...chatRoomBackgroundStyle }} aria-hidden="true" />

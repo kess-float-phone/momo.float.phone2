@@ -1,0 +1,64 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { chatRoomArtAllowed, cloudMarks, muteBeautyPackChat, ownLookCss } from "../../lib/chat-room-art";
+
+const PACK = `/* float 自動主題美化包 v1.2.8 */
+html[data-float-dark~="chat"] .chat-room-wrapper .chat-input-bar { background: #000 !important; }
+@media (prefers-color-scheme: dark) { html[data-float-theme="dark"][data-float-dark] .chat-sys-msg { color: #8e8e93 !important; } }
+html.float-dark-spacer-on .chat-app .page-shell > .page-body::after { background: none; }`;
+
+test("美化包留下的樣式不算自己設的，天空照套", () => {
+  assert.equal(chatRoomArtAllowed(PACK), true);
+  assert.doesNotMatch(ownLookCss(PACK), /background|color/);
+});
+
+test("自己寫的顏色、底圖優先，混在美化包樣式裡也認得出來", () => {
+  assert.equal(chatRoomArtAllowed(".chat-bubble-role-user { background: #b9f0c4; }"), false);
+  assert.equal(chatRoomArtAllowed(`${PACK}\n.page-body { background-image: url(a.png); }`), false);
+  assert.equal(chatRoomArtAllowed(":root { --c-bubble-self: #fff; }"), false);
+  assert.equal(chatRoomArtAllowed(".chat-bubble-role-user { font-size: 18px; }"), true);
+  assert.equal(chatRoomArtAllowed("/* background: red */"), true);
+});
+
+test("全域樣式要碰到聊天室才算", () => {
+  const run = (css: string) => {
+    const old = globalThis.document;
+    Object.assign(globalThis, { document: { querySelectorAll: () => [{ textContent: css }] } });
+    try { return chatRoomArtAllowed(""); } finally { Object.assign(globalThis, { document: old }); }
+  };
+  assert.equal(run(PACK), true);
+  assert.equal(run(".widget { background: red; }"), true);
+  assert.equal(run(".chat-room-wrapper { background: red; }"), false);
+  assert.equal(run(":root { --c-text: #333; }"), false);
+});
+
+test("天空聊天室開著時美化包的聊天樣式停手，離開放回去", () => {
+  let value: string | null = "chat moments desktop";
+  let changed = () => {};
+  const root = { getAttribute: () => value, setAttribute: (_: string, next: string) => { value = next; } } as unknown as HTMLElement;
+  const old = globalThis.MutationObserver;
+  Object.assign(globalThis, { MutationObserver: class { constructor(run: () => void) { changed = run; } observe() {} disconnect() { changed = () => {}; } } });
+  try {
+    const restore = muteBeautyPackChat(root);
+    assert.equal(value, "moments desktop");
+    value = "chat desktop";
+    changed();
+    assert.equal(value, "desktop");
+    restore();
+    assert.equal(value, "chat desktop");
+    // 沒裝美化包、或是 Float 自己的深色：不動
+    for (const plain of [null, "app"]) {
+      value = plain;
+      muteBeautyPackChat(root)();
+      assert.equal(value, plain);
+    }
+  } finally { Object.assign(globalThis, { MutationObserver: old }); }
+});
+
+test("訊息過地平線：時間先換，再來泡泡，名字最後", () => {
+  assert.equal(cloudMarks(100, 200, 371), "");
+  assert.equal(cloudMarks(300, 400, 371), "note cross");
+  assert.equal(cloudMarks(340, 440, 371), "note glass cross");
+  assert.equal(cloudMarks(366, 440, 371), "note glass name cross");
+  assert.equal(cloudMarks(400, 500, 371), "note glass name");
+});
