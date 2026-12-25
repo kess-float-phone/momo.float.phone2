@@ -1,0 +1,53 @@
+/* 書脊、封面、從架上抽書的動畫。圖在 reading-book-art.ts。 */
+.spine, .cover { position: relative; display: block; width: 100%; height: 100%; }
+/* 圖還沒到之前先有顏色 */
+.spine::before, .cover::before { content: ""; position: absolute; inset: 5px 3px 3px; border-radius: 5px; background: var(--tone); }
+.art { position: absolute; background-size: 100% 100%; pointer-events: none; }
+:where([data-float-theme="dark"][data-float-dark="app"]) .art[data-solid] { filter: brightness(.82); }
+/* 窗影落在書上：書存成照到光的亮度，這層只把沒照到的地方變暗 */
+.light { position: absolute; pointer-events: none; mask-size: 100% 100%; -webkit-mask-size: 100% 100%; }
+.spineBox { position: absolute; inset: 0; display: grid; place-items: start center; container-type: size; }
+.spineTitle {
+  writing-mode: vertical-rl;
+  margin-top: 12cqh;
+  max-height: 77cqh;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  /* 書名太長就縮到放得下，也不寬過書脊 */
+  font: var(--float-weight, 400) min(calc(12.4px * var(--app-text-scale, 1)), calc(75cqh / var(--slots)), 42cqw)/1.25 var(--float-art-serif-regular);
+}
+.spineTitle[data-airy] { margin-top: 18.6cqh; max-height: 72cqh; letter-spacing: .36em; font-size: min(calc(12.4px * var(--app-text-scale, 1)), calc(70cqh / var(--slots)), 42cqw); }
+.spineTitle[data-thin] { line-height: 1.1; font-size: min(calc(12px * var(--app-text-scale, 1)), calc(72cqh / var(--slots)), 74cqw); }
+.spineTitle[data-lines="2"] { height: 75cqh; line-height: 1.32; font-size: min(calc(13px * var(--app-text-scale, 1)), calc(75cqh / var(--slots)), 36cqw); }
+
+.coverTitle {
+  position: absolute;
+  inset: 24% 9% auto 19%;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  text-align: center;
+  text-wrap: balance;
+  font: var(--float-weight, 400) calc(var(--cover-font, 20px) * var(--app-text-scale, 1))/1.5 var(--float-art-serif-regular);
+  letter-spacing: .06em;
+}
+
+/* ── 抽書、翻開 ── */
+.flight { --page-veil: rgb(251 247 241 / 48%); position: absolute; inset: 0; z-index: 140; overflow: hidden; perspective: 1500px; touch-action: none; }
+.cube { position: absolute; transform-origin: 0 0; transform-style: preserve-3d; will-change: transform; }
+.side { position: absolute; inset-block: 0; right: 100%; transform-origin: 100% 50%; transform: rotateY(-90deg); backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.face { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.paper { position: absolute; inset: 0; background: linear-gradient(var(--page-veil), var(--page-veil)), #ece6db var(--open-book) 97.52% 46.51% / 205.35% 104.27%; transform: translateZ(-1px); }
+.board { position: absolute; inset: 0; transform-origin: 0 50%; transform-style: preserve-3d; will-change: transform; }
+.board > * { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.lining { background: linear-gradient(var(--page-veil), var(--page-veil)), #ece6db var(--open-book) 2.61% 46.51% / 205.35% 104.27%; transform: rotateY(180deg); }
+.layer { position: absolute; inset: 0; }
+.layer[data-away] { visibility: hidden; pointer-events: none; }
+/* 內文要淡入在紙頁上面，點擊留給動畫層（點一下跳過） */
+.layer[data-flight] { z-index: 150; pointer-events: none; }
+:global(:root[data-float-theme="dark"][data-float-dark="app"]) .flight { --page-veil: rgb(23 36 63 / 90%); }
+/* 書落在牆上和木板上的影子，在所有書的後面 */
+.shade { position: absolute; left: 0; top: 0; pointer-events: none; }
+:where([data-float-theme="dark"][data-float-dark="app"]) .shade { opacity: .8; }
