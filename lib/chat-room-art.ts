@@ -27,27 +27,41 @@ export function chatRoomArtAllowed(chatCss: string): boolean {
 /** sky.webp 的地平線在圖高 41.5%；上面是亮天空，下面是深色雲海。交界處深字白字一樣清楚的位置再低一點 */
 const HORIZON = 0.425;
 const ART_RATIO = 1290 / 2795;
-/** 直接壓在底圖上的小字：過半在雲海才換淺色 */
+/** 直接壓在底圖上的小字 */
 const NOTES =
   ".chat-msg-time-line > span, .chat-group-sender-name, .chat-msg-rejected-note, .chat-msg-usage-note, .chat-reasoning-trigger, .chat-offline-time, .chat-offline-empty, button.chat-monologue-heart";
-/** 泡泡、卡片、日期膠囊：整個都進到雲海才變薄，只要還有一角在天空就用讀得到的那一種 */
+/** 泡泡、卡片、日期膠囊：有底色，壓在地平線上時另外加實 */
+/** 離地平線這麼近就先加實，捲很快、換色慢一格時字也讀得到 */
+const NEAR = 28;
 const GLASS = "[data-msg-id], .chat-sys-msg, .chat-thought-card, .chat-status-bare, .chat-offline-turn, .chat-system-instruction-card, .chat-stream-bubble";
 
-/** 訊息在天空還是雲海，標在 data-clouds 上給 CSS 換色。
- *  用 IntersectionObserver：只有跨過地平線那一刻才會動，捲動時不量也不算。 */
+/** 訊息在天空還是雲海，標在 data-clouds 上給 CSS 換色（中心過地平線才算）；壓在地平線附近的泡泡再標 data-horizon。
+ *  用 IntersectionObserver：只有跨過去那一刻才會動，捲動時不量也不算。 */
 export function trackRoomClouds(room: HTMLElement): () => void {
   const body = room.querySelector<HTMLElement>(":scope > .page-body");
   const wallpaper = room.querySelector<HTMLElement>(":scope > .chat-wallpaper");
   if (!body || !wallpaper || typeof IntersectionObserver === "undefined") return () => {};
-  let notes: IntersectionObserver | null = null;
-  let glass: IntersectionObserver | null = null;
+  const all = `${NOTES}, ${GLASS}`;
+  let side: IntersectionObserver | null = null;
+  let near: IntersectionObserver | null = null;
+  let horizon = 0;
   let key = "";
 
+  /** 剛出現的先量一次標好，不會先用錯的顏色畫一格；之後都交給 observer */
   const watch = (root: Element) => {
-    for (const [selector, observer] of [[NOTES, notes], [GLASS, glass]] as const) {
-      if (root.matches(selector)) observer?.observe(root);
-      root.querySelectorAll(selector).forEach((node) => observer?.observe(node));
-    }
+    if (!side || !near) return;
+    const nodes = [...(root.matches(all) ? [root] : []), ...root.querySelectorAll(all)];
+    const top = body.getBoundingClientRect().top + horizon;
+    const boxes = nodes.map((node) => node.getBoundingClientRect());
+    nodes.forEach((node, index) => {
+      const box = boxes[index];
+      if (box.height) {
+        node.toggleAttribute("data-clouds", box.top + box.height / 2 > top);
+        if (node.matches(GLASS)) node.toggleAttribute("data-horizon", box.top < top + NEAR && box.bottom > top - NEAR);
+      }
+      side?.observe(node);
+      if (node.matches(GLASS)) near?.observe(node);
+    });
   };
   const rebuild = () => {
     const width = wallpaper.clientWidth;
@@ -57,18 +71,16 @@ export function trackRoomClouds(room: HTMLElement): () => void {
     key = `${width}/${height}/${view}`;
     // 底圖是 cover、置中
     const drawn = Math.max(height, width / ART_RATIO);
-    const horizon = Math.round((height - drawn) / 2 + drawn * HORIZON);
-    // 往上往下都留一大段，畫面外的先標好，捲進來才不會閃一下
-    // 地平線正下方的雲還偏亮，泡泡再往下一點才變薄（下面的 +24）
-    const above = (line: number) => `2000px 0px ${line - view}px 0px`;
-    notes?.disconnect();
-    glass?.disconnect();
-    notes = new IntersectionObserver((entries) => {
+    horizon = Math.round((height - drawn) / 2 + drawn * HORIZON);
+    side?.disconnect();
+    near?.disconnect();
+    // 上面留得很長：捲過去的一律算天空，跳到別處或往回捲都不會先閃錯色
+    side = new IntersectionObserver((entries) => {
       for (const entry of entries) entry.target.toggleAttribute("data-clouds", entry.intersectionRatio < 0.5);
-    }, { root: body, rootMargin: above(horizon), threshold: 0.5 });
-    glass = new IntersectionObserver((entries) => {
-      for (const entry of entries) entry.target.toggleAttribute("data-clouds", !entry.isIntersecting);
-    }, { root: body, rootMargin: above(horizon + 24) });
+    }, { root: body, rootMargin: `1000000px 0px ${horizon - view}px 0px`, threshold: 0.5 });
+    near = new IntersectionObserver((entries) => {
+      for (const entry of entries) entry.target.toggleAttribute("data-horizon", entry.isIntersecting);
+    }, { root: body, rootMargin: `${NEAR - horizon}px 0px ${horizon + NEAR - view}px 0px` });
     watch(body);
   };
 
@@ -83,7 +95,7 @@ export function trackRoomClouds(room: HTMLElement): () => void {
   return () => {
     resize.disconnect();
     added.disconnect();
-    notes?.disconnect();
-    glass?.disconnect();
+    side?.disconnect();
+    near?.disconnect();
   };
 }
