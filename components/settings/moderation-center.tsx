@@ -283,8 +283,8 @@ export function ModerationCenter({ onNotice }: { onNotice?: (msg: string) => voi
   const segStyle = (active: boolean): React.CSSProperties => ({
     ...btnStyle,
     border: "none",
-    background: active ? "var(--c-text-title, #17181c)" : "var(--surface-inset, rgba(0,0,0,.05))",
-    color: active ? "var(--c-panel, #fff)" : "inherit",
+    background: active ? "var(--seg-on, var(--c-text-title, #17181c))" : "var(--surface-inset, rgba(0,0,0,.05))",
+    color: active ? "var(--seg-on-ink, var(--c-panel, #fff))" : "inherit",
   });
 
   return (
