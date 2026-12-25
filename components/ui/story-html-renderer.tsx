@@ -323,6 +323,9 @@ function MarkdownSegment({
         //     2em 佔位符模擬；摺疊塊/系統訊息內由 CSS 把佔位符寬度歸零
         clean = clean.replace(/<br\s*\/?>/gi, '<br><span class="story-br-indent"></span>');
 
+        // 2.6 對白開頭的段落：上引號往左讓半格，字才跟旁白對齊
+        clean = clean.replace(/<p>(?=STORYVOICEPLACEHOLDER)/g, '<p class="story-quote-start">');
+
         // 3. Scope <style> blocks to prevent CSS leaking
         const scoped = scopeStyles(clean, scopeClass);
 

@@ -8,35 +8,30 @@ import { ConfirmDialog } from "@/components/ui/modal";
 import { STORY_PHONE_TRANSCRIPT_PREFIX, isStoryFailureNotice, storyRetryMessageId } from "@/lib/story-failure";
 import {
   BookOpenIcon,
-  PaintBrushIcon,
   PaperAirplaneIcon,
-  PlusIcon,
   StopIcon,
   XMarkIcon,
-} from "@heroicons/react/24/solid";
+} from "@heroicons/react/24/outline";
 
-/* 三條粗橫條的實心選單圖示，與實心圖示集的筆畫粗細一致 */
-function SolidMenuIcon({ size = 17 }: { size?: number }) {
+/** 書頁上的細線圖示：返回、更多、目錄、朗讀、傳送 */
+function LineIcon({ name, size = 22 }: { name: "back" | "list" | "sound" | "send"; size?: number }) {
+  const paths = {
+    back: <path d="M15 4.5 7.5 12l7.5 7.5" />,
+    list: <path d="M8.5 6h12M8.5 12h12M8.5 18h12M3.6 6h.9M3.6 12h.9M3.6 18h.9" />,
+    sound: <path d="M2.6 9.2h3.6l5-4v13.6l-5-4H2.6zM14.8 9a4.4 4.4 0 0 1 0 6M17.8 6.4a8.2 8.2 0 0 1 0 11.2" />,
+    send: <path d="M20.8 3.4 3 10.6l6.6 3.2 3.4 6.8zM20.8 3.4 9.6 13.8" />,
+  };
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-      <rect x="3" y="4.6" width="18" height="2.8" />
-      <rect x="3" y="10.6" width="18" height="2.8" />
-      <rect x="3" y="16.6" width="18" height="2.8" />
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {paths[name]}
     </svg>
   );
 }
 
-/* 粗筆畫「‹」返回圖示，筆畫粗細與選單橫條一致 */
-function SolidBackIcon({ size = 17 }: { size?: number }) {
+function MoreIcon() {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path
-        d="M15 5 L8 12 L15 19"
-        stroke="currentColor"
-        strokeWidth={2.8}
-        strokeLinecap="square"
-        strokeLinejoin="miter"
-      />
+    <svg width={22} height={22} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <circle cx="4.5" cy="12" r="1.35" /><circle cx="12" cy="12" r="1.35" /><circle cx="19.5" cy="12" r="1.35" />
     </svg>
   );
 }
@@ -50,9 +45,10 @@ function MiniPhoneIcon({ size = 18 }: { size?: number }) {
   );
 }
 import CSSSchemeBar from "@/components/ui/css-scheme-picker";
+import { ArtBackdrop } from "@/components/ui/art-backdrop";
 import { Avatar } from "@/components/ui/primitives";
 import { StoryHtmlRenderer, type StoryVoiceSegment } from "@/components/ui/story-html-renderer";
-import { StorySettingsPage, STORY_DEFAULT_STATUS_RENDER, STORY_DEFAULT_THEATER_RENDER } from "@/components/story/story-settings-page";
+import { StorySettingsPage, type StorySettingsView, STORY_DEFAULT_STATUS_RENDER, STORY_DEFAULT_THEATER_RENDER } from "@/components/story/story-settings-page";
 import { loadCharacters } from "@/lib/character-storage";
 import { maybeRunSummarization } from "@/lib/memory-summarizer";
 import { incrementEventCounter } from "@/lib/memory-storage";
@@ -109,6 +105,7 @@ import {
   unlockAudioPlayback,
 } from "@/lib/tts-service";
 import { GENERATION_OTHER_TAB_MESSAGE, GenerationBusyError, claimAcrossTabs, isAccidentalStop } from "@/lib/generation-runs";
+import { StoryClothCover } from "./story-cloth-cover";
 import { beginGenerationJournal, takeRecoveredInput } from "@/lib/generation-journal";
 
 type StoryAppProps = {
@@ -231,12 +228,12 @@ function formatStoryTime(iso: string): string {
 
 const CSS_EXAMPLE = STORY_CSS_EXAMPLE;
 const STORY_THEMES = [
-  { id: "paper", color: "#94a3b8", name: "紙白" },
-  { id: "warm", color: "#b89870", name: "手帳" },
-  { id: "night", color: "#3a4560", name: "夜讀" },
-  { id: "ink", color: "#1a1a1a", name: "水墨" },
-  { id: "rose", color: "#d4889a", name: "玫瑰" },
-  { id: "sage", color: "#7a9a6a", name: "青苔" },
+  { id: "paper", color: "#f6f4f1", name: "紙白" },
+  { id: "warm", color: "#f3eadc", name: "手帳" },
+  { id: "night", color: "#4d2e2b", name: "夜讀" },
+  { id: "ink", color: "#ffffff", name: "水墨" },
+  { id: "rose", color: "#f6e3e8", name: "玫瑰" },
+  { id: "sage", color: "#e6ebdd", name: "青苔" },
 ] as const;
 
 function getStoryPreview(messages: StoryMessage[]): string {
@@ -259,8 +256,40 @@ type StoryComposerAppendRequest = {
 };
 
 const STORY_GENERATION_STATUS = ["整理場景", "續寫劇情", "打磨對白", "寫入故事"];
+const STORY_BOOK_ART = "/art/story/book.webp";
+const STORY_BOOK_ART_DARK = "/art/story/book-dark.webp";
+/** 底圖是 1290×2795、置中鋪滿；書頁上緣在圖上的高度（白天、夜晚的書不一樣高），正文從這裡往下排 */
+const STORY_ART = { width: 1290, height: 2795, dayEdge: 246, nightEdge: 364 };
+/** 開書的翻頁只在這次打開 Float 的第一次播 */
+let storyBookOpened = false;
+
+/** 第幾章用中文數字，跟書上一樣 */
+function chapterNumber(n: number): string {
+  const digits = "零一二三四五六七八九";
+  if (n < 10) return digits[n];
+  if (n >= 100) return String(n);
+  return `${n < 20 ? "" : digits[Math.floor(n / 10)]}十${n % 10 ? digits[n % 10] : ""}`;
+}
+
+/** 「夜讀」不管系統深淺都用夜晚的書；「紙白」跟著系統；其他配色是她自己挑的淺色紙，深色模式也不換 */
+function StoryBookArt({ theme }: { theme: string }) {
+  if (theme === "night") return <ArtBackdrop src={STORY_BOOK_ART_DARK} darkSrc={STORY_BOOK_ART_DARK} />;
+  return <ArtBackdrop src={STORY_BOOK_ART} darkSrc={theme === "paper" ? STORY_BOOK_ART_DARK : undefined} />;
+}
+
+/** 使用者的自訂 CSS 自己畫了背景：照她的，不蓋上書頁 */
+function customCssHasBackground(css?: string): boolean {
+  const source = (css || "").replace(/\/\*[\s\S]*?\*\//g, "");
+  return /--c-story-bg-|\.story-(?:app-shell|shell-inner|stage|stage-inner)\b[^{}]*\{[^}]*background/.test(source);
+}
+
 const STORY_INITIAL_LOAD = 10;
 const STORY_LOAD_MORE_COUNT = 10;
+
+/** 夾在書頁右上的封面：只有換過劇情頭像才放圖，不然燙角色名第一個字 */
+function StoryCoverPlate({ image, name }: { image?: string; name: string }) {
+  return <div className="story-meta-cover"><StoryClothCover image={image} name={name} /></div>;
+}
 
 function StoryGeneratingIndicator({
   characterName,
@@ -307,6 +336,7 @@ function StoryGeneratingIndicator({
 const StoryComposer = memo(function StoryComposer({
   isGenerating,
   appendRequest,
+  onOpenCatalog,
   voiceEnabled,
   voicePlaying,
   voiceProgress,
@@ -326,6 +356,7 @@ const StoryComposer = memo(function StoryComposer({
 }: {
   isGenerating: boolean;
   appendRequest: StoryComposerAppendRequest | null;
+  onOpenCatalog: () => void;
   voiceEnabled: boolean;
   voicePlaying: boolean;
   voiceProgress: { current: number; total: number };
@@ -345,6 +376,7 @@ const StoryComposer = memo(function StoryComposer({
 }) {
   const [draft, setDraft] = useState("");
   const [quickPanelOpen, setQuickPanelOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const lastAppendIdRef = useRef<number | null>(null);
   // 記錄輸入框最近一次選區/游標：點快捷選項時按鈕會搶走焦點，
@@ -390,6 +422,30 @@ const StoryComposer = memo(function StoryComposer({
     });
   }, [appendRequest]);
 
+  // 正文在輸入區上緣淡出：輸入區長高（多行、快捷面板）時把高度交給 CSS
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    const shell = root?.closest<HTMLElement>(".story-app-shell");
+    if (!root || !shell) return;
+    const sync = () => {
+      shell.style.setProperty("--story-composer-h", `${root.offsetHeight}px`);
+      // 書頁上緣落在畫面的哪裡：跟底圖的 center / cover 用同一個算法
+      const scale = Math.max(shell.clientWidth / STORY_ART.width, shell.clientHeight / STORY_ART.height);
+      const top = (shell.clientHeight - STORY_ART.height * scale) / 2;
+      shell.style.setProperty("--story-edge-day", `${Math.round(top + STORY_ART.dayEdge * scale)}px`);
+      shell.style.setProperty("--story-art-unit", `${scale}px`);
+      shell.style.setProperty("--story-art-x", `${(shell.clientWidth - STORY_ART.width * scale) / 2}px`);
+      shell.style.setProperty("--story-art-y", `${top}px`);
+      shell.style.setProperty("--story-edge-night", `${Math.round(top + STORY_ART.nightEdge * scale)}px`);
+    };
+    sync();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(sync);
+    observer.observe(root, { box: "border-box" });
+    observer.observe(shell);
+    return () => observer.disconnect();
+  }, []);
+
   const submit = () => {
     if (isGenerating) {
       onStop();
@@ -406,7 +462,7 @@ const StoryComposer = memo(function StoryComposer({
   };
 
   return (
-    <div className="story-composer" data-quick-input={quickInputEnabled ? "true" : undefined}>
+    <div ref={rootRef} className="story-composer" data-quick-input={quickInputEnabled ? "true" : undefined}>
       {quickInputEnabled && quickPanelOpen && quickInputOptions.length > 0 ? (
         <div className="story-quick-panel" role="toolbar" aria-label="快捷輸入面板">
           {quickInputOptions.map((option, index) => (
@@ -421,6 +477,11 @@ const StoryComposer = memo(function StoryComposer({
           ))}
         </div>
       ) : null}
+      <div className="story-composer-tools">
+      <div className="story-composer-tools-scroll">
+      <button type="button" className="story-catalog-btn" onClick={onOpenCatalog}>
+        <LineIcon name="list" size={19} /><span>目錄</span>
+      </button>
       <button
         type="button"
         className="story-sequence-play"
@@ -431,18 +492,10 @@ const StoryComposer = memo(function StoryComposer({
         aria-label="播放下一句角色對白"
         title="播放下一句"
       >
-        <span aria-hidden="true">{voicePlaying ? "…" : "▶"}</span>
+        <LineIcon name="sound" size={22} /><span>朗讀</span>
         {voiceProgress.total > 0 ? (
           <small>{voiceProgress.current}/{voiceProgress.total}</small>
         ) : null}
-      </button>
-      <button
-        type="button"
-        className="story-continue-btn"
-        onClick={onContinue}
-        disabled={isGenerating}
-      >
-        續寫
       </button>
       {quickInputEnabled ? (
         <button
@@ -482,6 +535,17 @@ const StoryComposer = memo(function StoryComposer({
           </button>
         </>
       ) : null}
+      </div>
+      <button
+        type="button"
+        className="story-continue-btn"
+        onClick={onContinue}
+        disabled={isGenerating}
+      >
+        續寫
+      </button>
+      </div>
+      <div className="story-composer-field">
       <textarea
         ref={textareaRef}
         rows={1}
@@ -500,7 +564,7 @@ const StoryComposer = memo(function StoryComposer({
             submit();
           }
         }}
-        placeholder="你該怎麼回應"
+        placeholder="接下來，你想說什麼？"
       />
       <button
         className={`story-send-btn${isGenerating ? " is-generating" : ""}`}
@@ -509,18 +573,30 @@ const StoryComposer = memo(function StoryComposer({
         title={isGenerating ? "停止劇情生成" : "傳送劇情輸入"}
         disabled={!isGenerating && !draft.trim()}
       >
-        {isGenerating ? <StopIcon width={17} height={17} /> : <PaperAirplaneIcon width={17} height={17} className="story-send-icon" />}
+        {isGenerating ? <StopIcon width={17} height={17} /> : <LineIcon name="send" size={21} />}
       </button>
+      </div>
     </div>
   );
 });
 
 export function StoryApp({ onClose }: StoryAppProps) {
   const [ready, setReady] = useState(false);
+  const openedAtRef = useRef(Date.now());
+  const [bookOpening, setBookOpening] = useState(() => !storyBookOpened);
+  // 關掉動效時不會有 animationend，用計時收掉翻頁那一層
+  useEffect(() => {
+    if (!ready || !bookOpening) return;
+    storyBookOpened = true;
+    const timer = window.setTimeout(() => setBookOpening(false), 1400);
+    return () => window.clearTimeout(timer);
+  }, [ready, bookOpening]);
   const [, setStorageVersion] = useState(0);
   // 公用方案倉庫版本：倉庫內容變化（設定頁/小卷工具寫入）時重新整理方案相關 UI
   const [schemeRepoVersion, setSchemeRepoVersion] = useState(0);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [settingsView, setSettingsView] = useState<StorySettingsView>("all");
+  const [moreOpen, setMoreOpen] = useState(false);
   const [floatingPhoneOpen, setFloatingPhoneOpen] = useState(false);
   const [floatingGroupSessionId, setFloatingGroupSessionId] = useState("");
   const [floatingChatDraft, setFloatingChatDraft] = useState("");
@@ -1747,6 +1823,13 @@ export function StoryApp({ onClose }: StoryAppProps) {
     }
   }
 
+  /** 目錄、選擇角色是設定頁裡的其中一頁：從書頁直接打開，選完就回到書頁 */
+  function openSettings(view: StorySettingsView) {
+    setMoreOpen(false);
+    setSettingsView(view);
+    setSettingsOpen(true);
+  }
+
   function handleStopGeneration() {
     if (!activeSessionId) return;
     // 連點傳送的第二下會落在剛變成「停止」的同一顆按鈕上，不能算停止
@@ -1773,7 +1856,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
     // 從右邊緣向左滑進入完整劇情設定頁
     const screenW = typeof window !== "undefined" ? window.innerWidth : 400;
     if (dragStartX > screenW - 32 && dragDeltaX < -54) {
-      setSettingsOpen(true);
+      openSettings("all");
     }
     dragStartXRef.current = null;
     dragDeltaXRef.current = 0;
@@ -1782,8 +1865,8 @@ export function StoryApp({ onClose }: StoryAppProps) {
   // ── Long-press & context menu handlers ──
   function getClampedContextMenuPoint(clientX: number, clientY: number) {
     if (typeof window === "undefined") return { x: clientX, y: clientY };
-    const menuHalfWidth = 112;
-    const menuHeight = 96;
+    const menuHalfWidth = 140;
+    const menuHeight = 132;
     return {
       x: Math.min(Math.max(clientX, menuHalfWidth), window.innerWidth - menuHalfWidth),
       y: Math.min(Math.max(clientY + 12, 16), window.innerHeight - menuHeight),
@@ -2017,24 +2100,34 @@ export function StoryApp({ onClose }: StoryAppProps) {
   const quickInputOptions = quickInputOptionsRaw.length > 0 ? quickInputOptionsRaw : STORY_DEFAULT_QUICK_INPUT_OPTIONS;
   const quickInputCursor = activeQuickInputScheme.cursor ?? "middle";
 
-  if (!ready) return null;
+  const bareHeader = (
+    <div className="story-header">
+      <div className="story-header-safe-area" />
+      <div className="story-header-content">
+        <div className="story-header-left">
+          <button className="story-top-btn" onClick={onClose} aria-label="關閉劇情模式"><LineIcon name="back" /></button>
+        </div>
+        <div className="story-header-center">劇情</div>
+        <div className="story-header-right" />
+      </div>
+    </div>
+  );
+
+  if (!ready) {
+    return (
+      <div className="story-app-shell" data-story-theme="paper" data-art="on" aria-busy="true">
+        <StoryBookArt theme="paper" />
+        <div className="story-shell-inner">{bareHeader}</div>
+      </div>
+    );
+  }
 
   if (characters.length === 0) {
     return (
-      <div className="story-app-shell" data-story-theme="paper">
+      <div className="story-app-shell" data-story-theme="paper" data-art="on">
+        <StoryBookArt theme="paper" />
         <div className="story-shell-inner">
-          <div className="story-header">
-            <div className="story-header-safe-area" />
-            <div className="story-header-content">
-              <div className="story-header-left">
-                <button className="story-top-btn" onClick={onClose} aria-label="關閉劇情模式">
-                  <SolidBackIcon size={16} />
-                </button>
-              </div>
-              <div className="story-header-center" />
-              <div className="story-header-right" />
-            </div>
-          </div>
+          {bareHeader}
 
           <div className="story-stage story-stage-empty">
             <div className="story-stage-inner">
@@ -2057,13 +2150,25 @@ export function StoryApp({ onClose }: StoryAppProps) {
 
   if (!currentCharacter || !currentSession) return null;
 
+  // 打開劇情之後才寫好的那一段輕輕浮上來；翻舊的不動
+  const isFreshMessage = (createdAt: string) => {
+    const at = Date.parse(createdAt);
+    return at > openedAtRef.current && Date.now() - at < 3000;
+  };
+
   const sessionScope = `.story-session-${currentSession.id}`;
+  const showBookArt = !uiPrefs.wallpaper && !customCssHasBackground(currentSession.customCSS);
+  const sectionIndex = Math.max(0, ownerSessions.findIndex((session) => session.id === currentSession.id)) + 1;
+  const isMainBranch = (currentSession.branchId || "main") === "main";
+  const branchTitle = currentSession.branchName || (isMainBranch ? "主線劇情" : "分線劇情");
+  const storyStatus = isGenerating ? "撰寫中…" : messages.at(-1)?.cut ? "尚未寫完" : messages.length ? "可續寫" : "尚未開始";
 
   if (settingsOpen) {
     return (
-      <div className={`story-app-shell story-session-${currentSession.id}`} data-story-theme={uiPrefs.theme || "paper"} style={storyShellStyle}>
+      <div className={`story-app-shell story-session-${currentSession.id}`} data-story-theme={uiPrefs.theme || "paper"} data-art="page" style={storyShellStyle}>
         {customFontFace ? <style>{customFontFace}</style> : null}
         <StorySettingsPage
+          view={settingsView}
           characters={characters}
           activeCharacterId={activeCharacterId}
           activeGroupId={activeGroupId}
@@ -2123,6 +2228,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
     <div
       className={`story-app-shell story-session-${currentSession.id}`}
       data-story-theme={uiPrefs.theme || "paper"}
+      data-art={showBookArt ? "on" : "off"}
       style={storyShellStyle}
       onTouchStart={(event) => handleTouchStart(event.touches[0]?.clientX || 0)}
       onTouchMove={(event) => handleTouchMove(event.touches[0]?.clientX || 0)}
@@ -2136,11 +2242,13 @@ export function StoryApp({ onClose }: StoryAppProps) {
     >
       {/* Styles moved to styles/story.css */}
       {customFontFace ? <style>{customFontFace}</style> : null}
+      {showBookArt ? <StoryBookArt theme={uiPrefs.theme || "paper"} /> : null}
       {uiPrefs.wallpaper ? <div className="story-wallpaper-layer" style={{ backgroundImage: `url(${uiPrefs.wallpaper})` }} /> : null}
       {currentSession.customCSS ? (
         <SessionCustomCSS css={currentSession.customCSS} scope={sessionScope} />
       ) : null}
 
+      {showBookArt ? <div className="story-ribbon-top" aria-hidden="true" /> : null}
       <div className="story-shell-inner" ref={shellInnerRef}>
 
         {/* ====== 固定頂部標題欄 ====== */}
@@ -2148,28 +2256,19 @@ export function StoryApp({ onClose }: StoryAppProps) {
           <div className="story-header-safe-area" />
           <div className="story-header-content">
             <div className="story-header-left">
-              <button className="story-top-btn" onClick={onClose} aria-label="關閉劇情模式">
-                <SolidBackIcon size={16} />
-              </button>
+              <button className="story-top-btn" onClick={onClose} aria-label="關閉劇情模式"><LineIcon name="back" /></button>
+            </div>
+            <div className="story-header-center">
+              <span className="story-header-name">劇情</span>
+              {/* 捲過章節標題後，換成書眉：頭像、名字、這一章 */}
               <div className="story-header-person">
                 <Avatar src={storyAvatar || undefined} name={storyDisplayName} size="sm" />
-                <div className="story-running-title">
-                  <span>{storyDisplayName}</span>
-                  <small>{currentSession.branchName || (currentSession.branchId && currentSession.branchId !== "main" ? "分線劇情" : "主線劇情")}</small>
-                </div>
+                <div className="story-running-title"><span>{storyDisplayName}</span><small>{branchTitle}</small></div>
               </div>
             </div>
-            <div className="story-header-center" />
-            <div className="story-header-right" style={{ gap: 8 }}>
-              <button className="story-top-btn" onClick={() => setQuickStoryOpen(true)} aria-label="快捷進入新劇情">
-                <PlusIcon width={16} height={16} />
-              </button>
-              <button className="story-top-btn" onClick={() => setCssModalOpen(true)} aria-label="頁面樣式">
-                <PaintBrushIcon width={16} height={16} />
-              </button>
-              <button className="story-top-btn" onClick={() => setSettingsOpen(true)} aria-label="開啟劇情設定">
-                <SolidMenuIcon size={16} />
-              </button>
+            <div className="story-header-right">
+              <button className="story-top-btn story-aa-btn" onClick={() => setCssModalOpen(true)} aria-label="頁面樣式">Aa</button>
+              <button className="story-top-btn" onClick={() => setMoreOpen((open) => !open)} aria-label="更多" aria-haspopup="menu" aria-expanded={moreOpen}><MoreIcon /></button>
             </div>
           </div>
         </div>
@@ -2182,6 +2281,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
           onScroll={(event) => {
             const node = event.currentTarget;
             stageScrollMemoRef.current = node.scrollTop; // 持續記錄，供設定頁返回時恢復
+            node.closest(".story-app-shell")?.toggleAttribute("data-running", node.scrollTop > 110);
             if (performance.now() < foldToggleSuppressUntilRef.current) return;
             const distanceFromBottom = node.scrollHeight - node.scrollTop - node.clientHeight;
             autoBottomLockRef.current = distanceFromBottom <= 12;
@@ -2189,46 +2289,24 @@ export function StoryApp({ onClose }: StoryAppProps) {
         >
           <div className="story-stage-inner">
             
-            {/* ====== 頂部資訊閱讀卡片 ====== */}
+            {/* ====== 章節標題 ====== */}
             <div className="story-meta">
               <div className="story-meta-layout">
-                <div className="story-meta-cover">
-                  {storyAvatar ? (
-                    <img src={storyAvatar} alt="cover" />
-                  ) : (
-                    <div className="story-meta-cover-fallback" aria-hidden="true">
-                      <svg viewBox="0 0 90 66" fill="currentColor" className="story-cover-hills">
-                        <circle cx="60" cy="21" r="11" fill="var(--story-foil)" />
-                        <path d="m0 43 30-25 33 27 27-11v32H0" opacity=".22" />
-                        <path d="m0 51 25-14 11 7 35-20 19 18v24H0" opacity=".42" />
-                        <path d="m0 48 28 4 27-8 35 10v12H0" opacity=".65" />
-                      </svg>
-                      <span className="story-meta-cover-char">{storyDisplayName.trim().charAt(0) || "書"}</span>
-                      <span className="story-meta-cover-line" />
-                      <span className="story-meta-cover-sub">STORY</span>
-                    </div>
-                  )}
-                </div>
                 <div className="story-meta-body">
-                  <div className="story-meta-title"><small>本次閱讀：</small>《 {storyDisplayName} 》</div>
-                  <div className="story-meta-tags">
-                    {userIdentity?.name || "我"} x {storyDisplayName}
-                  </div>
-                  <div className="story-reading-stats">
-                    <span>{messages.length} 則訊息</span>
-                    <strong>{isGenerating ? "撰寫中…" : messages.at(-1)?.cut ? "尚未寫完" : messages.length ? "可續寫" : "尚未開始"}</strong>
-                  </div>
+                  <div className="story-meta-chapter">第{chapterNumber(sectionIndex)}章{isMainBranch ? ` · ${branchTitle}` : ""}</div>
+                  <div className="story-meta-title">{isMainBranch ? storyDisplayName : branchTitle}</div>
+                  <div className="story-meta-tags">{userIdentity?.name || "我"} × {storyDisplayName}</div>
+                  <div className="story-reading-stats"><span>{messages.length} 則訊息</span><strong>{storyStatus}</strong></div>
                 </div>
+                <StoryCoverPlate image={ownerMainSession?.storyAvatar} name={storyDisplayName} />
               </div>
-              <div className="story-meta-desc">“有些故事，在開始之前就已經寫好了結局。”</div>
             </div>
 
             {messages.length === 0 ? (
               <div className="story-empty">
-                <BookOpenIcon width={28} height={28} opacity={0.45} />
-                <div>
-                  <div className="text-[calc(14px*var(--app-text-scale,1))] font-medium text-[var(--c-story-heading,#1e293b)] mb-1">故事從這裡開始</div>
-                  <div className="text-[calc(12px*var(--app-text-scale,1))] opacity-95">從底部輸入一段引導，劇情會繼續展開。</div>
+                                <div>
+                  <div className="story-empty-title">故事從這裡開始</div>
+                  <div className="story-empty-desc">從底部輸入一段引導，劇情會繼續展開。</div>
                 </div>
               </div>
             ) : (
@@ -2262,6 +2340,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
                       className="story-row"
                       data-role={message.role}
                       data-story-message-id={message.id}
+                      data-fresh={isFreshMessage(message.createdAt) ? "" : undefined}
                       onPointerDown={(e) => handleMsgPointerDown(e, message.id)}
                       onPointerMove={handleMsgPointerMove}
                       onPointerUp={handleMsgPointerUp}
@@ -2328,6 +2407,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
                               style={contextMenuPoint ? { left: contextMenuPoint.x, top: contextMenuPoint.y } : undefined}
                               onPointerDown={(e) => e.stopPropagation()}
                             >
+                              <div className="story-ctx-time">{speakerName} · {formatStoryTime(message.createdAt)}</div>
                               <div style={{ display: "flex" }}>
                                 <button onClick={() => handleStoryCopy(message.rawContent)} className="story-ctx-btn">複製</button>
                                 <button onClick={() => handleStoryEditStart(message)} className="story-ctx-btn">編輯</button>
@@ -2370,10 +2450,33 @@ export function StoryApp({ onClose }: StoryAppProps) {
                 characterName={storyDisplayName}
                 avatar={currentCharacter.avatar || undefined}
               />
-            ) : null}
+            ) : (<>
+              <div className="story-meta-desc">“有些故事，在開始之前就已經寫好了結局。”</div>
+              {messages.length ? <div className="story-folio" aria-label={`共 ${messages.length} 則訊息`}>— {messages.length} —</div> : null}
+            </>)}
           </div>
         </div>
       </div>
+
+      {bookOpening && showBookArt ? (
+        <div className="story-open" aria-hidden="true">
+          <div className="story-open-leaf" onAnimationEnd={() => setBookOpening(false)}>
+            <StoryCoverPlate image={ownerMainSession?.storyAvatar} name={storyDisplayName} />
+            <strong>{isMainBranch ? storyDisplayName : branchTitle}</strong>
+          </div>
+        </div>
+      ) : null}
+
+      {moreOpen ? (
+        <div className="story-more-backdrop" onClick={() => setMoreOpen(false)}>
+          <div className="story-more-menu" role="menu" onClick={(event) => event.stopPropagation()}>
+            <p><strong>{userIdentity?.name || "我"}、{storyDisplayName}</strong><span>{messages.length} 則訊息 · {storyStatus}</span></p>
+            <button type="button" role="menuitem" onClick={() => openSettings("cast")}>選擇角色</button>
+            <button type="button" role="menuitem" onClick={() => { setMoreOpen(false); setQuickStoryOpen(true); }}>新劇情</button>
+            <button type="button" role="menuitem" onClick={() => openSettings("all")}>劇情設定</button>
+          </div>
+        </div>
+      ) : null}
 
       {voiceNotice ? (
         <div className="story-voice-notice" role="status">{voiceNotice}</div>
@@ -2404,6 +2507,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
           if (!currentReadExpanded) setCurrentReadExpanded(true);
           else startAutoReading("current");
         }}
+        onOpenCatalog={() => openSettings("catalog")}
         onStop={handleStopGeneration}
         onPlayNext={() => { void handlePlayNextStoryVoice(); }}
         quickInputEnabled={Boolean(uiPrefs.quickInputEnabled)}
@@ -2501,122 +2605,52 @@ export function StoryApp({ onClose }: StoryAppProps) {
 
       {/* CSS Style Modal */}
       {cssModalOpen && (
-        <div style={{
-          position: "absolute", inset: 0, zIndex: 300,
-          background: "var(--c-story-bg-top, #fdfdfd)",
-          display: "flex", flexDirection: "column",
-        }}>
-          <div style={{
-            display: "flex", justifyContent: "space-between", alignItems: "center",
-            padding: "52px 20px 14px",
-            borderBottom: "1px solid rgba(0,0,0,0.04)",
-          }}>
-            <span style={{ fontSize: "calc(13px*var(--app-text-scale,1))", letterSpacing: "0.08em", textTransform: "uppercase" as const, fontWeight: 500, color: "var(--c-story-sub, #94a3b8)" }}>
-              頁面樣式
-            </span>
-            <button className="story-top-btn" onClick={() => setCssModalOpen(false)}>
-              <XMarkIcon width={17} height={17} />
-            </button>
-          </div>
-          <div style={{ flex: 1, overflow: "auto", padding: "14px 20px 20px", display: "flex", flexDirection: "column", gap: 14 }}>
-            <div style={{ display: "flex", flexDirection: "column" }}>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(6, minmax(0, 1fr))", gap: 8 }}>
-                {STORY_THEMES.map(t => {
-                  const active = (uiPrefs.theme || "paper") === t.id;
-                  return (
-                    <button
-                      key={t.id}
-                      type="button"
-                      aria-label={`切換到${t.name}主題`}
-                      aria-pressed={active}
-                      onClick={() => applySessionUpdates({ uiPrefs: { ...uiPrefs, theme: t.id } })}
-                      style={{
-                        minHeight: 54,
-                        borderRadius: 0,
-                        border: "none",
-                        boxShadow: "none",
-                        background: active ? "var(--c-story-panel-active, rgba(148,163,184,0.12))" : "var(--c-story-panel, rgba(255,255,255,0.5))",
-                        color: "var(--c-story-text, #3a3b3c)",
-                        display: "flex",
-                        flexDirection: "column",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        gap: 5,
-                        padding: "7px 4px",
-                        cursor: "pointer",
-                      }}
-                    >
-                      <span style={{
-                        width: 22,
-                        height: 22,
-                        borderRadius: "50%",
-                        background: t.color,
-                        border: "none",
-                        boxShadow: active
-                          ? "inset 0 0 0 2px var(--c-story-bg-top, #fdfdfd), 0 0 0 2px var(--c-story-text, #3a3b3c)"
-                          : "none",
-                      }} />
-                      <span style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "var(--c-story-sub, #94a3b8)", lineHeight: 1.1 }}>{t.name}</span>
-                    </button>
-                  );
-                })}
-              </div>
+        <div className="story-settings-page story-css-page">
+          <header className="story-settings-header">
+            <button type="button" onClick={() => setCssModalOpen(false)} aria-label="返回劇情"><LineIcon name="back" /></button>
+            <strong>頁面樣式</strong>
+            <span />
+          </header>
+          <div className="story-css-main">
+            <div className="story-theme-row" role="group" aria-label="書頁配色">
+              {STORY_THEMES.map(t => (
+                <button
+                  key={t.id}
+                  type="button"
+                  aria-label={`切換到${t.name}主題`}
+                  aria-pressed={(uiPrefs.theme || "paper") === t.id}
+                  onClick={() => applySessionUpdates({ uiPrefs: { ...uiPrefs, theme: t.id } })}
+                >
+                  <i style={{ background: t.color }} />
+                  <span>{t.name}</span>
+                </button>
+              ))}
             </div>
             <textarea
               className="story-css-box"
               value={customCssDraft}
               onChange={(event) => setCustomCssDraft(event.target.value)}
               placeholder={`/* 這裡寫劇情模式的 session CSS */\n.story-bubble { border-radius: 30px; }\n.story-composer { backdrop-filter: blur(24px); }`}
-              style={{ flex: 1, minHeight: 280 }}
             />
-            <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+            <div className="story-css-actions">
               <CSSSchemeBar target="story" currentCSS={customCssDraft} onLoad={setCustomCssDraft} btnStyle={{
-                border: "none",
-                borderRadius: 0,
+                border: "1px solid var(--story-rule)",
+                borderRadius: 999,
                 boxShadow: "none",
-                background: "var(--c-story-btn-bg, rgba(255,255,255,0.5))",
-                color: "var(--c-story-text, #3a3b3c)",
+                background: "transparent",
+                color: "var(--story-ink)",
               }} modalVars={{
-                panel: "var(--c-story-drawer-top, #fdfdfd)",
+                panel: "var(--c-story-drawer-top, #fbfaf8)",
                 border: "var(--c-story-drawer-border, rgba(0,0,0,0.06))",
-                text: "var(--c-story-text, #3a3b3c)",
-                textDim: "var(--c-story-sub, #94a3b8)",
+                text: "var(--c-story-text, #2c2d31)",
+                textDim: "var(--c-story-sub, #6d6f73)",
                 input: "var(--c-story-css-box-bg, rgba(248,250,252,0.6))",
                 inputBorder: "var(--c-story-panel-border, rgba(0,0,0,0.06))",
                 accent: "var(--c-story-send-bg-active, #0f172a)",
               }} />
-              <button
-                onClick={() => setCustomCssDraft(CSS_EXAMPLE)}
-                style={{
-                  flex: 1, padding: "12px 0", borderRadius: 0,
-                  border: "none", boxShadow: "none",
-                  background: "var(--c-story-btn-bg, rgba(255,255,255,0.5))", color: "var(--c-story-text, #3a3b3c)",
-                  fontSize: "calc(12px*var(--app-text-scale,1))", fontWeight: 500, cursor: "pointer",
-                }}
-              >
-                載入示例
-              </button>
-              <button
-                onClick={() => setCustomCssDraft("")}
-                style={{
-                  flex: 1, padding: "12px 0", borderRadius: 0,
-                  border: "none", boxShadow: "none",
-                  background: "var(--c-story-btn-bg, rgba(255,255,255,0.5))", color: "var(--c-story-text, #3a3b3c)",
-                  fontSize: "calc(12px*var(--app-text-scale,1))", fontWeight: 500, cursor: "pointer",
-                }}
-              >
-                清除
-              </button>
-              <button
-                onClick={() => { applySessionUpdates({ customCSS: customCssDraft }); setCssModalOpen(false); }}
-                style={{
-                  flex: 1, padding: "12px 0", borderRadius: 0, border: "none", boxShadow: "none",
-                  background: "var(--c-story-send-bg-active, #dbe3ea)", color: "var(--c-story-send-color-active, #475569)",
-                  fontSize: "calc(12px*var(--app-text-scale,1))", fontWeight: 500, cursor: "pointer",
-                }}
-              >
-                應用
-              </button>
+              <button type="button" onClick={() => setCustomCssDraft(CSS_EXAMPLE)}>載入示例</button>
+              <button type="button" onClick={() => setCustomCssDraft("")}>清除</button>
+              <button type="button" className="story-settings-primary" onClick={() => { applySessionUpdates({ customCSS: customCssDraft }); setCssModalOpen(false); }}>套用</button>
             </div>
           </div>
         </div>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type PointerEvent, type TextareaHTMLAttributes, type TouchEvent } from "react";
-import { Bot, ChevronLeft, Clock3, Flame, MessageCircle, PenLine, RotateCw, Trash2, UserRound, WandSparkles, X } from "lucide-react";
+import { ChevronLeft, Clock3, Flame, MessageCircle, PenLine, RotateCw, Trash2, UserRound, WandSparkles, X } from "lucide-react";
 import { CardsThree, DotsThree } from "@phosphor-icons/react";
 
 import { loadCharacters } from "@/lib/character-storage";
@@ -18,6 +18,9 @@ import {
   subscribeNoteWallChanges,
   updateNoteWallNote,
 } from "@/lib/notewall-client";
+import { AuthorSignature, authorHandStyle, noteCharacterId, noteFontKey, noteFontStyle } from "./diary-hand";
+import { useLeaveMotion } from "./diary-motion";
+import { ArtBackdrop } from "@/components/ui/art-backdrop";
 import { generateNoteWallCharacterNote, generateNoteWallCharacterReplies } from "@/lib/notewall-engine";
 import { getNoteWallLocalUserId, loadNoteWallTimerSettings, saveNoteWallTimerSettings } from "@/lib/notewall-local";
 import { recordNoteWallCommentEvent, recordNoteWallNoteEvent } from "@/lib/notewall-memory";
@@ -81,15 +84,10 @@ const TAPE_LABELS: Record<string, string> = {
   flower: "小花",
 };
 const FONT_LABELS: Record<string, string> = {
-  default: "預設",
+  default: "手寫",
   huangyou: "喜脈",
   shangshangqian: "小紙條",
   huiwen: "匯文",
-};
-const FONT_FAMILIES: Record<string, string> = {
-  huangyou: '"NoteWall Huiwen", "NoteWall Ximai", var(--app-font-family)',
-  shangshangqian: '"NoteWall Huiwen", "NoteWall Xiaozhitiao", var(--app-font-family)',
-  huiwen: '"NoteWall Huiwen", var(--app-font-family)',
 };
 const FILTERS = [
   { id: "all", label: "全部" },
@@ -128,14 +126,6 @@ function styleFromSafeStyle(style: Record<string, string>): CSSProperties {
     (result as Record<string, string>)[camel as string] = value;
   }
   return result;
-}
-
-function fontStyle(font: string): CSSProperties {
-  const fontFamily = FONT_FAMILIES[font] ?? "var(--app-font-family)";
-  return {
-    "--nw-font-family": fontFamily,
-    fontFamily,
-  } as CSSProperties;
 }
 
 function selectReplyCandidateNotes(notes: NoteWallNote[]): NoteWallNote[] {
@@ -191,6 +181,9 @@ function formatLetterTime(value: string): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")} ${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
 }
 
+/** 這次開著 Float 時已經貼過的便籤 */
+const LANDED_NOTES = new Set<string>();
+
 export function NoteWallApp({ onBack, onNotice }: NoteWallAppProps) {
   const [board, setBoard] = useState<NoteWallBoard>(DEFAULT_NOTE_WALL_BOARD);
   const [notes, setNotes] = useState<NoteWallNote[]>([]);
@@ -222,6 +215,8 @@ export function NoteWallApp({ onBack, onNotice }: NoteWallAppProps) {
   const refreshingRef = useRef(false);
   const pullStartYRef = useRef<number | null>(null);
   const pullDistanceRef = useRef(0);
+  const rootRef = useRef<HTMLElement | null>(null);
+  useLeaveMotion(rootRef);
   const noteStageRef = useRef<HTMLElement | null>(null);
   const noteDragRef = useRef<NoteDragSession | null>(null);
   const noteDragScrollLockRef = useRef<{
@@ -267,6 +262,14 @@ export function NoteWallApp({ onBack, onNotice }: NoteWallAppProps) {
     return list.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   }, [accountId, activeNotes, actorId, noteFilter, ownedCharacterIds]);
   const noteColumns = useMemo(() => buildNoteColumns(visibleNotes), [visibleNotes]);
+  // 第一次看到的便籤才貼上牆，之後換篩選、重整都不重播
+  const landing = visibleNotes.filter(note => !LANDED_NOTES.has(note.id)).map(note => note.id);
+  const landingKey = landing.join(",");
+  useEffect(() => {
+    if (!landingKey) return;
+    const timer = window.setTimeout(() => landingKey.split(",").forEach(id => LANDED_NOTES.add(id)), 1100);
+    return () => window.clearTimeout(timer);
+  }, [landingKey]);
   const showMyComments = noteFilter === "my" && mySection === "comments";
   const activeNoteMap = useMemo(() => new Map(activeNotes.map(note => [note.id, note])), [activeNotes]);
   const myCommentGroups = useMemo(() => {
@@ -946,7 +949,8 @@ export function NoteWallApp({ onBack, onNotice }: NoteWallAppProps) {
   }, [checkDueTimers, loading]);
 
   return (
-    <section className={`note-wall-app ${noteDrag ? "is-note-dragging" : ""}`}>
+    <section ref={rootRef} className={`note-wall-app ${noteDrag ? "is-note-dragging" : ""}`}>
+      <ArtBackdrop src="/art/chat/sky-diary.webp" darkSrc="/art/diary/sky-dark.webp" tone="#a3bbe4" />
       <header className="note-wall-header">
         <button type="button" className="page-back-btn" onClick={onBack} aria-label="返回">
           <ChevronLeft size={24} strokeWidth={1.5} />
@@ -956,7 +960,7 @@ export function NoteWallApp({ onBack, onNotice }: NoteWallAppProps) {
         </div>
         <div className="note-wall-actions">
           <button type="button" className="note-wall-menu-btn" onClick={() => setSettingsOpen(true)} aria-label="設定">
-            <DotsThree size={28} weight="bold" />
+            <DotsThree size={25} weight="bold" />
           </button>
         </div>
       </header>
@@ -981,7 +985,7 @@ export function NoteWallApp({ onBack, onNotice }: NoteWallAppProps) {
           className={`note-wall-refresh-indicator ${pullDistance > 0 || refreshing ? "is-visible" : ""} ${refreshing ? "is-refreshing" : ""}`}
           aria-hidden={pullDistance <= 0 && !refreshing}
         >
-          <span><RotateCw size={18} strokeWidth={1.8} /></span>
+          <span><RotateCw size={18} strokeWidth={1.2} /></span>
         </div>
         {noteFilter === "my" ? (
           <div className="note-wall-my-toggle" role="tablist" aria-label="我的內容" data-active-index={mySection === "comments" ? 1 : 0}>
@@ -1026,7 +1030,7 @@ export function NoteWallApp({ onBack, onNotice }: NoteWallAppProps) {
                       const sourceNote = activeNoteMap.get(comment.noteId);
                       if (!sourceNote) return null;
                       return (
-                        <article key={comment.id} className="nw-my-comment-item">
+                        <article key={comment.id} className="nw-my-comment-item" data-hand="" style={authorHandStyle(noteCharacterId(comment))}>
                           <button
                             type="button"
                             className="nw-my-comment-main"
@@ -1045,7 +1049,7 @@ export function NoteWallApp({ onBack, onNotice }: NoteWallAppProps) {
                             aria-label="刪除評論"
                             onClick={() => setDeleteCandidateComment(comment)}
                           >
-                            <Trash2 size={16} strokeWidth={1.8} />
+                            <Trash2 size={16} strokeWidth={1.2} />
                           </button>
                         </article>
                       );
@@ -1079,8 +1083,9 @@ export function NoteWallApp({ onBack, onNotice }: NoteWallAppProps) {
                       className={`note-card ${noteDrag?.note.id === note.id ? "is-drag-source" : ""}`}
                       data-paper={note.paper}
                       data-tape={note.tape}
-                      data-font={note.font}
-                      style={fontStyle(note.font)}
+                      data-font={noteFontKey(note)}
+                      data-landing={landing.includes(note.id) ? "" : undefined}
+                      style={{ ...noteFontStyle(note.font, note), "--land": Math.min(9, landing.indexOf(note.id)) } as CSSProperties}
                       onPointerDown={(event) => handleNotePointerDown(event, note)}
                       onPointerMove={handleNotePointerMove}
                       onPointerUp={handleNotePointerUp}
@@ -1113,7 +1118,7 @@ export function NoteWallApp({ onBack, onNotice }: NoteWallAppProps) {
         className={`note-wall-trash-bin ${noteDrag ? "is-visible" : ""} ${noteDrag?.isOverTrash ? "is-over" : ""}`}
         aria-hidden={!noteDrag}
       >
-        <Trash2 size={30} strokeWidth={1.8} />
+        <Trash2 size={30} strokeWidth={1.2} />
       </div>
 
       {noteDrag ? (
@@ -1121,9 +1126,9 @@ export function NoteWallApp({ onBack, onNotice }: NoteWallAppProps) {
           className="note-card note-card-drag-ghost"
           data-paper={noteDrag.note.paper}
           data-tape={noteDrag.note.tape}
-          data-font={noteDrag.note.font}
+          data-font={noteFontKey(noteDrag.note)}
           style={{
-            ...fontStyle(noteDrag.note.font),
+            ...noteFontStyle(noteDrag.note.font, noteDrag.note),
             left: noteDrag.x,
             top: noteDrag.y,
             width: noteDrag.width,
@@ -1135,7 +1140,7 @@ export function NoteWallApp({ onBack, onNotice }: NoteWallAppProps) {
       ) : null}
 
       <button type="button" className="note-wall-compose-fab" onClick={handleOpenComposer} aria-label="寫便籤">
-        <PenLine size={22} strokeWidth={1.8} />
+        <PenLine size={22} strokeWidth={1.2} />
       </button>
 
       <nav
@@ -1152,10 +1157,10 @@ export function NoteWallApp({ onBack, onNotice }: NoteWallAppProps) {
             onClick={() => setNoteFilter(item.id)}
           >
             <span className="note-wall-tabbar-icon">
-              {item.id === "all" ? <CardsThree size={22} weight="regular" /> : null}
-              {item.id === "latest" ? <Clock3 size={22} strokeWidth={1.8} /> : null}
-              {item.id === "hot" ? <Flame size={22} strokeWidth={1.8} /> : null}
-              {item.id === "my" ? <UserRound size={22} strokeWidth={1.8} /> : null}
+              {item.id === "all" ? <CardsThree size={22} weight="light" /> : null}
+              {item.id === "latest" ? <Clock3 size={22} strokeWidth={1.2} /> : null}
+              {item.id === "hot" ? <Flame size={22} strokeWidth={1.2} /> : null}
+              {item.id === "my" ? <UserRound size={22} strokeWidth={1.2} /> : null}
             </span>
             <span>{item.label}</span>
           </button>
@@ -1194,7 +1199,7 @@ export function NoteWallApp({ onBack, onNotice }: NoteWallAppProps) {
         >
           <section className="nw-delete-confirm" onClick={event => event.stopPropagation()}>
             <div className="nw-delete-confirm-icon">
-              <Trash2 size={24} strokeWidth={1.8} />
+              <Trash2 size={24} strokeWidth={1.2} />
             </div>
             <h2>刪除便籤</h2>
             <p>這張便籤會從便籤牆移除。</p>
@@ -1228,7 +1233,7 @@ export function NoteWallApp({ onBack, onNotice }: NoteWallAppProps) {
         >
           <section className="nw-delete-confirm" onClick={event => event.stopPropagation()}>
             <div className="nw-delete-confirm-icon">
-              <Trash2 size={24} strokeWidth={1.8} />
+              <Trash2 size={24} strokeWidth={1.2} />
             </div>
             <h2>刪除評論</h2>
             <p>這條評論會從便籤下移除。</p>
@@ -1271,12 +1276,12 @@ function NoteCardContent({ note }: { note: NoteWallNote }) {
   return (
     <>
       <span className="note-card-pin" />
-      <span className="note-card-copy" style={{ ...styleFromSafeStyle(note.safeStyle), ...fontStyle(note.font) }}>
+      <span className="note-card-copy" style={{ ...styleFromSafeStyle(note.safeStyle), ...noteFontStyle(note.font, note) }}>
         <strong>{note.summary}</strong>
         {note.body ? <span>{note.body}</span> : null}
       </span>
       <span className="note-card-meta">
-        <span>{note.authorName}</span>
+        <span><AuthorSignature characterId={noteCharacterId(note)} name={note.authorName} height={26} /></span>
         <time>{formatCardDate(note.createdAt)}</time>
       </span>
     </>
@@ -1437,10 +1442,10 @@ function NoteComposer({ draft, userName, submitting, onChange, onClose, onSubmit
               data-paper={draft.paper}
               data-tape={draft.tape}
               data-font={draft.font}
-              style={fontStyle(draft.font)}
+              style={noteFontStyle(draft.font)}
             >
               <span className="note-card-pin" />
-              <span className="note-card-copy" style={{ ...previewStyle, ...fontStyle(draft.font) }}>
+              <span className="note-card-copy" style={{ ...previewStyle, ...noteFontStyle(draft.font) }}>
                 <strong>{draft.summary || "標題"}</strong>
                 <span>{draft.body || "正文"}</span>
               </span>
@@ -1536,19 +1541,19 @@ function NoteDetail({ note, actorId, userName, onNotice, onClose }: {
 
   return (
     <div className="nw-modal-backdrop nw-detail-backdrop" role="dialog" aria-modal="true" onClick={onClose}>
-      <article className="nw-detail" data-font={note.font} style={fontStyle(note.font)} onClick={event => event.stopPropagation()}>
+      <article className="nw-detail" data-paper={note.paper} data-font={noteFontKey(note)} style={noteFontStyle(note.font, note)} onClick={event => event.stopPropagation()}>
         <header>
           <span>{note.authorType === "character" ? "角色便籤" : "使用者便籤"}</span>
           <button type="button" className="nw-detail-close-btn" onClick={onClose}>關閉</button>
         </header>
         <div className="nw-detail-content">
-          <section className="nw-letter-paper" style={fontStyle(note.font)}>
+          <section className="nw-letter-paper" style={noteFontStyle(note.font, note)}>
             <h3>{note.summary}</h3>
-            <p className="nw-letter-body" style={fontStyle(note.font)}>
+            <p className="nw-letter-body" style={noteFontStyle(note.font, note)}>
               {note.body || note.summary}
             </p>
             <footer className="nw-letter-signoff">
-              <span>{note.authorName}</span>
+              <span><AuthorSignature characterId={noteCharacterId(note)} name={note.authorName} height={46} /></span>
               <time>{formatLetterTime(note.createdAt)}</time>
             </footer>
           </section>
@@ -1562,9 +1567,9 @@ function NoteDetail({ note, actorId, userName, onNotice, onClose }: {
                 </div>
                 <div className="nw-comment-list">
                   {comments.map(comment => (
-                    <article key={comment.id} className="nw-comment-item">
+                    <article key={comment.id} className="nw-comment-item" data-hand="" style={authorHandStyle(noteCharacterId(comment))}>
                       <div>
-                        <strong>{comment.authorName}</strong>
+                        <strong><AuthorSignature characterId={noteCharacterId(comment)} name={comment.authorName} height={24} /></strong>
                         <time>{formatTime(comment.createdAt)}</time>
                       </div>
                       <p>{comment.body}</p>
@@ -1740,7 +1745,7 @@ function TimerSettingsPanel({ characters, settings, generatingCharacterIds, repl
                     }}
                   >
                     <span className="nw-character-avatar">
-                      {character.avatar ? <img src={character.avatar} alt="" /> : <Bot size={18} />}
+                      {character.avatar ? <img src={character.avatar} alt="" /> : <b aria-hidden="true">{Array.from(character.name.trim())[0]}</b>}
                     </span>
                     <span>
                       <strong>{character.name}</strong>

@@ -205,7 +205,7 @@ export function LedgerApp({ onClose }: { onClose: () => void }) {
 
   return (
     <PageShell title="記帳" onBack={onClose} className="ledger-page">
-      <ArtBackdrop src="/art/ledger/sky.webp" tone="rgb(152 179 222)" className="ledger-backdrop" dimOnScroll=".ledger-body" />
+      <ArtBackdrop src="/art/ledger/sky.webp" darkSrc="/art/ledger/sky-dark.webp" tone="rgb(152 179 222)" className="ledger-backdrop" dimOnScroll=".ledger-body" />
       <div className="ledger-body motion-stack">
         <section className="ledger-hero" aria-label="這個月的收支">
           <div className="ledger-month">

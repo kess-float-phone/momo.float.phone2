@@ -12,6 +12,12 @@ export type DiaryEntryBlock =
   | { type: "todo"; title?: string; items: DiaryEntryTodoItem[] }
   | { type: "image"; caption?: string; description: string };
 
+/** 夾在日記上的照片：圖存在這台裝置的素材庫，這裡只記編號。沒有這個欄位＝角色頭像 */
+export type DiaryEntryPhoto = {
+  source: "upload" | "generated";
+  assetId: string;
+};
+
 export type DiaryEntry = {
   id: string;
   characterId: string;
@@ -26,6 +32,7 @@ export type DiaryEntry = {
   trigger: DiaryEntryTrigger;
   createdAt: string;
   updatedAt: string;
+  photo?: DiaryEntryPhoto;
 };
 
 export type DiaryEntryInput = {
