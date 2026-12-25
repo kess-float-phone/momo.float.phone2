@@ -1300,16 +1300,8 @@ function CharListView({
   return (
     <>
       <PageShell
-        title={<span className="char-board-title">{isEditing ? "編輯排版" : "角色"}<small>TARGET ARCHIVES</small></span>}
-        leftAction={
-          <button
-            className="tap-44 flex items-center justify-center w-[34px] h-[34px] rounded-full bg-black/5 text-[#666] hover:bg-black/10 transition-colors"
-            onClick={onClose}
-            aria-label="返回桌面"
-          >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
-          </button>
-        }
+        title={isEditing ? "編輯排版" : "角色"}
+        onBack={onClose}
         className="char-board [&_.page-body]:pb-0"
         rightAction={
           <div className="flex items-center gap-2">
@@ -3175,8 +3167,8 @@ function CharAvatarFallback({
     fontSize: typeof size === "number" ? Math.round(size * 0.42) : "2rem",
   };
   return (
-    <div className="flex items-center justify-center shrink-0" style={{ ...style, background: "linear-gradient(145deg, var(--ui-sky), var(--c-icon-active))", fontFamily: "var(--float-heading)" }}>
-      <span style={{ color: "var(--c-on-active)" }}>{(name ?? "U").charAt(0).toUpperCase() || "?"}</span>
+    <div className="flex items-center justify-center shrink-0" style={{ ...style, background: "var(--portrait-sky, linear-gradient(145deg, var(--ui-sky), var(--c-icon-active)))", fontFamily: "var(--float-heading)" }}>
+      <span style={{ color: "var(--portrait-ink, var(--c-on-active))" }}>{(name ?? "U").charAt(0).toUpperCase() || "?"}</span>
     </div>
   );
 }

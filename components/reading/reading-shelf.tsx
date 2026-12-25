@@ -376,7 +376,7 @@ export function ReadingShelf({ onOpenBook, onClose, appearance, backgroundUrl, o
                     </button>
                     <div className="reading-shelf-title-stack">
                         <h1 className="reading-shelf-title">書架</h1>
-                        <span className="reading-shelf-subtitle">{books.length} BOOKS IN YOUR LIBRARY</span>
+                        <span className="reading-shelf-subtitle">共 {books.length} 本書</span>
                     </div>
                     <div className="reading-shelf-actions">
                         <button className="reading-shelf-action-btn" type="button" onClick={() => setShowInteractionDialog(true)} aria-label="閱讀設定">
@@ -427,10 +427,18 @@ export function ReadingShelf({ onOpenBook, onClose, appearance, backgroundUrl, o
                     </div>
                 )}
 
-                {filteredBooks.length === 0 ? (
-                    <div className="py-10 text-center ts-14" style={{ color: "var(--reading-warm-ink-tertiary, #999)" }}>
-                        {books.length === 0 ? "還沒有書籍，點右上角 + 匯入" : "沒有匹配的書籍"}
-                    </div>
+                {books.length === 0 ? (
+                    <section className={styles.empty}>
+                        <img src="/dusk-sky.webp" alt="" />
+                        <div>
+                            <h2>還沒有書籍</h2>
+                            <button type="button" className="system-primary" disabled={importing} onClick={() => fileRef.current?.click()}>
+                                匯入書籍
+                            </button>
+                        </div>
+                    </section>
+                ) : filteredBooks.length === 0 ? (
+                    <div className="py-10 text-center ts-14">沒有匹配的書籍</div>
                 ) : (
                     <div className="reading-book-list motion-stack">
                         {shelfBooks.map((book, index) => {

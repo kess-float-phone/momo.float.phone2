@@ -1148,7 +1148,7 @@
   color: var(--rb-ink);
 }
 .reality-bridge-app .rb-header h1 { position: absolute; left: 50%; transform: translateX(-50%); white-space: nowrap; margin: 0; }
-.reality-bridge-app .rb-hello { justify-content: flex-end; }
+.reality-bridge-app .rb-empty { background: var(--system-glass); border: 1px solid var(--system-edge); border-radius: var(--ui-radius-panel); }
 .reality-bridge-app .rb-add { background: var(--rb-acc-soft); color: var(--rb-acc); }
 .reality-bridge-app .rb-tiles { border-radius: var(--ui-radius-panel); background: var(--system-glass); box-shadow: var(--ui-shadow-card); }
 .reality-bridge-app .rb-tile { background: transparent; box-shadow: none; }

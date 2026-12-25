@@ -1,6 +1,8 @@
 // components/music/music-app.tsx — Music App main page (immersive, no PageShell)
 "use client";
 
+import { CoverImage } from "./cover-image";
+
 import { useState, useEffect, useRef, useCallback, type ReactNode } from "react";
 import {
     loadAllTracks, saveTrack, deleteTrack,
@@ -442,7 +444,7 @@ export default function MusicApp({ onClose }: Props) {
                     </div>
                     <div className="music-now-bar-cover" {...(player.isPlaying ? { "data-playing": "" } : {})}>
                         {player.currentTrack.coverUrl ? (
-                            <img src={player.currentTrack.coverUrl} alt="" />
+                            <CoverImage src={player.currentTrack.coverUrl} alt="" />
                         ) : (
                             <div className="music-now-bar-cover-placeholder">
                                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--c-music-accent)" strokeWidth="1.2">
@@ -614,7 +616,7 @@ function RecommendTab({ formatTime, onPlayNetease, onPlayAll, onGoSearch, onOpen
                                 {playlists.slice(0, 10).map(pl => (
                                     <div key={pl.id} className="music-rail-card" onClick={() => onOpenPlaylist(pl)}>
                                         <div className="music-rail-cover">
-                                            <img src={pl.coverUrl} alt="" />
+                                            <CoverImage src={pl.coverUrl} alt="" />
                                             {(pl.playCount ?? 0) > 0 && (
                                                 <span className="music-rail-count">▶ {formatMusicCount(pl.playCount!)}</span>
                                             )}
@@ -632,7 +634,7 @@ function RecommendTab({ formatTime, onPlayNetease, onPlayAll, onGoSearch, onOpen
                             <div className="music-chart-grid">
                                 {toplists.slice(0, 4).map(chart => (
                                     <button key={chart.id} className="music-chart-card" onClick={() => onOpenPlaylist(chart)}>
-                                        <img src={chart.coverUrl} alt="" className="music-chart-cover" />
+                                        <CoverImage src={chart.coverUrl} alt="" className="music-chart-cover" />
                                         <div className="music-chart-info">
                                             <div className="music-chart-name">{chart.name}</div>
                                             {chart.tracks?.slice(0, 3).map((track, idx) => (
@@ -681,7 +683,7 @@ function DailySongsPage({ songs, player, formatTime, onPlayNetease, onPlayAll }:
         <div className="music-playlist-detail">
             <div className="music-pl-hero">
                 <div className="music-pl-hero-cover">
-                    {songs[0]?.coverUrl && <img src={songs[0].coverUrl} alt="" />}
+                    {songs[0]?.coverUrl && <CoverImage src={songs[0].coverUrl} alt="" />}
                     <span className="music-rail-count">{today.getMonth() + 1} / {today.getDate()}</span>
                 </div>
                 <div className="music-pl-hero-info">
@@ -912,7 +914,7 @@ function MineTab({ player, formatTime, onPlayNetease, onPlayAll, activePlaylist,
                 <div className="music-mine-covers">
                     {playlists.slice(0, 10).map(pl => (
                         <div key={pl.id} className="music-mine-cover-card" onClick={() => setActivePlaylist(pl)}>
-                            {pl.coverUrl && <img src={pl.coverUrl} alt="" />}
+                            {pl.coverUrl && <CoverImage src={pl.coverUrl} alt="" />}
                             <span>{pl.name}</span>
                         </div>
                     ))}
@@ -976,7 +978,7 @@ function MineTab({ player, formatTime, onPlayNetease, onPlayAll, activePlaylist,
                             {likePlaylist && (
                                 <div className="music-mine-pl-row music-mine-like-row" onClick={() => setActivePlaylist(likePlaylist)}>
                                     <div className="music-mine-pl-cover">
-                                        {likePlaylist.coverUrl && <img src={likePlaylist.coverUrl} alt="" />}
+                                        {likePlaylist.coverUrl && <CoverImage src={likePlaylist.coverUrl} alt="" />}
                                         <span className="music-mine-like-heart">♥</span>
                                     </div>
                                     <div className="music-mine-pl-info">
@@ -1089,7 +1091,7 @@ function MinePlaylistRow({ playlist, onOpen }: { playlist: NeteasePlaylist; onOp
     return (
         <div className="music-mine-pl-row" onClick={() => onOpen(playlist)}>
             <div className="music-mine-pl-cover">
-                {playlist.coverUrl && <img src={playlist.coverUrl} alt="" />}
+                {playlist.coverUrl && <CoverImage src={playlist.coverUrl} alt="" />}
             </div>
             <div className="music-mine-pl-info">
                 <div className="music-mine-pl-name">{playlist.name}</div>
@@ -1119,7 +1121,7 @@ function PlaylistGrid({ playlists, onOpen }: { playlists: NeteasePlaylist[]; onO
             {playlists.map(pl => (
                 <div key={pl.id} className="music-playlist-card" onClick={() => onOpen(pl)}>
                     <div className="music-playlist-cover">
-                        <img src={pl.coverUrl} alt="" />
+                        <CoverImage src={pl.coverUrl} alt="" />
                         <span className="music-playlist-count">{formatMusicCount(pl.trackCount)}</span>
                     </div>
                     <div className="music-playlist-name">{pl.name}</div>
@@ -1138,11 +1140,7 @@ function NeteaseSongRow({ song, index, formatTime, onPlay }: {
     return (
         <div className="music-song" style={{ animationDelay: `${Math.min(index * 0.04, 0.5)}s` }} onClick={() => onPlay(song)}>
             <div className="music-song-cover">
-                {song.coverUrl ? <img src={song.coverUrl} alt="" /> : (
-                    <div className="music-song-cover-placeholder">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M9 18V5l12-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="16" r="3" /></svg>
-                    </div>
-                )}
+                <CoverImage src={song.coverUrl} />
             </div>
             <div className="music-song-info">
                 <div className="music-song-title">{song.name}</div>
@@ -1154,7 +1152,7 @@ function NeteaseSongRow({ song, index, formatTime, onPlay }: {
 }
 
 function AlbumArt({ cover }: { cover?: string }) {
-    return <img className="music-first-cover" src={cover || "/dusk-sky.webp"} alt="" />;
+    return <CoverImage className="music-first-cover" src={cover} />;
 }
 
 function LocalPlayer({ track, index, onPlay, formatTime }: {
@@ -1217,11 +1215,7 @@ function SongList({ tracks, player, formatTime, onDelete, onPlay }: {
                 return (
                     <div key={track.id} className="music-song" {...(isCurrent ? { "data-playing": "" } : {})} style={{ animationDelay: `${Math.min(idx * 0.04, 0.5)}s` }}>
                         <div className="music-song-cover">
-                            {track.coverUrl ? <img src={track.coverUrl} alt="" /> : (
-                                <div className="music-song-cover-placeholder">
-                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M9 18V5l12-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="16" r="3" /></svg>
-                                </div>
-                            )}
+                            <CoverImage src={track.coverUrl} />
                             {isCurrent && player.isPlaying && (
                                 <div className="music-song-playing-overlay">
                                     <div className="music-wave">{[0, 1, 2, 3].map(i => <span key={i} className="music-wave-bar" style={{ animationDelay: `${i * 0.15}s` }} />)}</div>
@@ -1312,11 +1306,7 @@ function OnlineSearchTab({ player, formatTime, onPlayNetease }: {
                     {results.map((r, idx) => (
                         <div key={r.id} className="music-song" style={{ animationDelay: `${Math.min(idx * 0.04, 0.5)}s` }} onClick={() => onPlayNetease(r, results)}>
                             <div className="music-song-cover">
-                                {r.coverUrl ? <img src={r.coverUrl} alt="" /> : (
-                                    <div className="music-song-cover-placeholder">
-                                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M9 18V5l12-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="16" r="3" /></svg>
-                                    </div>
-                                )}
+                                <CoverImage src={r.coverUrl} />
                             </div>
                             <div className="music-song-info">
                                 <div className="music-song-title">{r.name}</div>
@@ -1439,7 +1429,7 @@ function PlaylistsTab({ player, formatTime, onPlayNetease, onPlayAll, activePlay
                 {/* Hero header with rich meta */}
                 <div className="music-pl-hero">
                     <div className="music-pl-hero-cover">
-                        <img src={detail?.coverUrl || activePlaylist.coverUrl} alt="" />
+                        <CoverImage src={detail?.coverUrl || activePlaylist.coverUrl} alt="" />
                         {playCountText && <span className="music-rail-count">▶ {playCountText}</span>}
                     </div>
                     <div className="music-pl-hero-info">
@@ -1540,7 +1530,7 @@ function PlaylistsTab({ player, formatTime, onPlayNetease, onPlayAll, activePlay
                     {playlists.map(pl => (
                         <div key={pl.id} className="music-playlist-card" onClick={() => openPlaylist(pl)}>
                             <div className="music-playlist-cover">
-                                <img src={pl.coverUrl} alt="" />
+                                <CoverImage src={pl.coverUrl} alt="" />
                                 <span className="music-playlist-count">{pl.trackCount}</span>
                             </div>
                             <div className="music-playlist-name">{pl.name}</div>

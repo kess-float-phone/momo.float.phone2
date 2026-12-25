@@ -5216,17 +5216,35 @@
   background: transparent;
 }
 .music-player.mp-lumen {
-  --player-veil: color-mix(in srgb, var(--c-page-body-bg) 73%, transparent);
-  background: linear-gradient(var(--player-veil), var(--player-veil)), var(--home-wallpaper, url(/dusk-sky.webp)) center / cover;
+  --player-veil: linear-gradient(180deg, rgb(240 249 255 / 56%), rgb(244 250 255 / 16%) 42%, rgb(235 246 255 / 42%) 66%, #e8f4ff);
+  --player-glass: rgb(247 252 255 / 78%);
+  background: var(--player-veil), var(--home-wallpaper, url(/dusk-sky.webp)) center / cover;
 }
-[data-float-dark] .music-player.mp-lumen { --player-veil: color-mix(in srgb,var(--ui-depth) 95%,transparent); }
-.phone-shell:has(.phone-wallpaper[data-custom]) .mp-lumen { --player-veil: color-mix(in srgb,var(--c-page-body-bg) 92%,transparent); }
+[data-float-dark] .music-player.mp-lumen {
+  --player-veil: linear-gradient(180deg, rgb(5 18 39 / 58%), rgb(7 21 43 / 15%) 40%, rgb(6 16 32 / 33%) 58%, rgb(4 13 27 / 65%));
+  --player-glass: rgb(18 33 56 / 64%);
+  --c-text: #d9e6f5;
+}
+body:has(.phone-wallpaper[data-custom]) .music-player.mp-lumen {
+  --player-veil: linear-gradient(var(--photo-fog),var(--photo-fog));
+  --photo-fog: color-mix(in srgb,var(--c-page-body-bg) 92%,transparent);
+}
+.mp-lumen:has(.mp-lyrics-wrap) .mp-body { background: var(--player-glass); }
+.mp-lumen .mp-lyric-peek:empty { display: none; }
+.mp-lumen .mp-lyric-peek:not(:empty) { background: var(--player-glass); padding: 4px 10px; border-radius: var(--ui-radius-card); }
+.mp-lumen .mp-glass {
+  margin-bottom: clamp(14px, 42vh - 238px, 155px);
+  border-color: rgb(255 255 255 / 40%);
+  background: var(--player-glass);
+}
+.mp-lumen .mp-cover-area { max-height: 100%; }
+.music-player.mp-lumen .mp-cover { width: min(67%, max(135px, 100vh - 535px), 310px); }
 .mp-lumen .mp-ambient { opacity: .045; }
 .mp-lumen .mp-top { justify-content: space-between; }
 .mp-state { position: absolute; left: 50%; transform: translateX(-50%); font: 400 14px var(--float-heading); }
 .music-first { flex: 1; overflow: auto; display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; gap: 24px; padding-block: 24px; }
 .music-first-cover, .mp-lumen .mp-cover {
-  width: min(68%, 36vh, 320px);
+  width: min(67%, 35vh, 320px);
   aspect-ratio: 1;
   border-radius: calc(var(--ui-radius-panel) * 1.4);
   box-shadow: var(--ui-shadow-panel);
@@ -5305,3 +5323,13 @@ html:not([data-float-dark]) .mp-lumen .mp-titles::after {
 .mini-app-window .chat-inbox :is(.chat-inbox-copy .ts-13,.chat-inbox-time,.chat-list-tab,.ts-10) { font-size: calc(15px * var(--app-text-scale,1)); }
 .mini-app-window .chat-inbox .chat-inbox-copy .ts-16 { font-size: calc(18px * var(--app-text-scale,1)); }
 .mini-app-window .chat-tab-bar .chat-tab span { font-size: calc(15px * var(--app-text-scale,1)) !important; }
+
+
+/* 下載完成前也有天空。讀取失敗時 CoverImage 會把 src 換成本機圖。 */
+.music-album .music-first-cover, .music-local .music-song-cover,
+.mp-lumen .mp-cover, .music-now-bar-cover { background: url(/dusk-sky.webp) center / cover; }
+.music-local .music-song {
+  background-color: var(--system-glass);
+  padding-inline: 12px;
+  border-radius: var(--ui-radius-card);
+}

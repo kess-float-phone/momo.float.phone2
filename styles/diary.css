@@ -4090,3 +4090,7 @@
 .diary-entry-app .diary-entry-write-btn { width: auto; height: 42px; padding: 0 14px; border-radius: var(--ui-radius-panel); flex-direction: row; background: var(--c-icon-active); color: var(--c-panel); }
 .diary-entry-app :is(.diary-entry-card,.diary-entry-detail-paper) { background-color: var(--c-panel); color: var(--c-text-title); }
 .diary-entry-app .diary-entry-card-kicker { font-size: calc(11px * var(--app-text-scale,1)); }
+
+[data-float-dark] .diary-entry-paper-clip {
+  filter: grayscale(1) brightness(1.38) contrast(.92) drop-shadow(0 3px 4px rgb(3 14 30 / 30%));
+}

@@ -2403,7 +2403,7 @@ html:not([data-float-dark]) .calendar-app-shell[data-calendar-theme="dark"] {
 .calendar-app-shell .calendar-day-brief { display: flex; gap: 9px; margin: 0 1px 22px; overflow-x: auto; }
 .calendar-day-brief h2, .calendar-day-summary, .calendar-empty-day { display: flex; align-items: center; white-space: nowrap; gap: 6px; }
 .calendar-day-brief h2, .calendar-day-brief h2 strong { font: 400 14px var(--float-body); background: none; box-shadow: none; padding: 0; min-width: max-content; }
-.calendar-day-summary .calendar-day-progress { min-width: 26px; margin: 0; }
+.calendar-day-summary .calendar-day-progress { margin: 0; }
 .calendar-day-summary p { margin: 0; }
 .calendar-empty-day { justify-content: space-between; margin: 8px 16px; color: var(--cal-muted); font-size: 14px; }
 .calendar-app-shell .calendar-desk { clip-path: inset(-16px -1px -17px round var(--ui-radius-panel)); }
@@ -2438,3 +2438,53 @@ html:not([data-float-dark]) .calendar-app-shell[data-calendar-theme="dark"] {
 .calendar-app-shell .calendar-empty-day button { background: var(--ui-press); color: var(--c-icon-active); }
 .calendar-app-shell .calendar-day-jump { display: flex; align-items: center; gap: 6px; }
 .calendar-app-shell .calendar-day-jump strong { font-size: 13px; }
+
+.calendar-owner-strip .calendar-owner-chip .ui-avatar {
+  background: color-mix(in srgb,var(--ui-sky) 25%,var(--c-panel)) !important;
+  color: var(--c-text-title);
+}
+.calendar-app-shell .calendar-day-brief {
+  padding: 5px 7px;
+  border-radius: var(--ui-radius-card);
+  background: var(--system-glass);
+  gap: 6px;
+}
+.calendar-app-shell .calendar-day-brief h2 { flex: none; gap: 3px; }
+.calendar-app-shell .calendar-day-summary { flex: 1; min-width: 0; position: relative; gap: 8px; }
+.calendar-day-summary .calendar-day-progress { position: absolute; bottom: 2px; width: 24px; height: 2px; }
+.calendar-day-summary p { flex: none; color: var(--c-text); }
+.calendar-day-summary .calendar-day-jump {
+  flex: 1; min-width: max-content; width: auto; gap: 4px; flex-wrap: nowrap; padding: 0; min-height: 36px; font-size: calc(12px * var(--app-text-scale,1));
+}
+.calendar-day-jump > :not(strong) { flex-shrink: 0; }
+.calendar-day-summary .calendar-day-jump strong {
+  order: 0; display: block; flex: 1; min-width: max-content;
+  font: inherit; white-space: nowrap;
+}
+.calendar-day-summary .calendar-day-jump b { color: var(--c-icon-active); }
+@media (max-width: 375px) {
+  .calendar-app-shell .calendar-day-brief { padding-inline: 5px; gap: 4px; }
+  .calendar-app-shell .calendar-day-brief :is(h2,h2 strong,p,.calendar-day-jump) { font-size: calc(12px * var(--app-text-scale,1)); }
+}
+.calendar-app-shell .calendar-strip-panel { grid-template-columns: repeat(7,minmax(0,1fr)); }
+.calendar-app-shell .calendar-strip-cell { height: auto; min-height: 72px; padding: 0; justify-content: flex-start; gap: 3px; }
+.calendar-app-shell .calendar-strip-num { line-height: 40px; }
+.calendar-app-shell .calendar-strip-bubble,
+.calendar-app-shell .calendar-strip-range { top: 0; height: 40px; }
+.calendar-app-shell .calendar-strip-bubble { width: 40px; margin-left: 4px; }
+.calendar-app-shell .calendar-strip-cell :is(.calendar-strip-holiday,.calendar-strip-lunar) {
+  display: block; max-width: 100%; white-space: normal; overflow: visible;
+  font-size: max(11px, calc(11px * var(--app-text-scale,1))); color: var(--c-text-title);
+}
+.calendar-app-shell .calendar-strip-cell.is-selected .calendar-strip-num { color: var(--c-text-title); }
+[data-float-dark] .calendar-app-shell .calendar-strip-bubble.is-today { background: color-mix(in srgb,var(--ui-sky) 35%,var(--c-panel)); }
+
+.calendar-app-shell .calendar-day-summary { min-width: max-content; }
+.calendar-app-shell .calendar-apple-topbar .calendar-pill-btn:not(.calendar-back-btn) { color: var(--c-text-title); background: var(--system-glass); }
+.calendar-app-shell .calendar-tl-gutter { background: var(--system-glass); }
+.calendar-app-shell .calendar-tl-gutter span, .calendar-app-shell .calendar-tl-event span {
+  font-size: max(11px, calc(11px * var(--app-text-scale,1))); color: var(--c-text);
+}
+.calendar-app-shell .calendar-tl-event { background: color-mix(in srgb,var(--ev-bg) 16%,var(--c-panel)); }
+.calendar-app-shell .calendar-tl-event b { color: var(--c-text-title); }
+.calendar-app-shell .calendar-strip-cell { padding-bottom: 8px; }

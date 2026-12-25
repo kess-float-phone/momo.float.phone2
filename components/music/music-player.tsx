@@ -3,6 +3,8 @@
 // A vinyl mode is kept as a switchable style for nostalgia.
 "use client";
 
+import { CoverImage } from "./cover-image";
+
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useMusicPlayer, type PlayMode } from "@/lib/music-context";
 import { scrollElementWithinContainer } from "@/lib/dom-scroll";
@@ -478,7 +480,7 @@ export default function MusicPlayer() {
                 ) : (
                     <div className="mp-cover-area" onClick={() => setView("lyrics")}>
                         <div key={track.id} className="mp-cover" data-frame={playerStyle} data-playing={player.isPlaying}>
-                            <img src={track.coverUrl || "/dusk-sky.webp"} alt="" />
+                            <CoverImage src={track.coverUrl || "/dusk-sky.webp"} alt="" />
                         </div>
                         <div className="mp-lyric-peek">
                             {activeLyricText ? (
@@ -660,7 +662,7 @@ export default function MusicPlayer() {
                                 <div className="music-playlist-picker-loading">沒有找到歌單</div>
                             ) : playlists.map(pl => (
                                 <button key={pl.id} className="music-playlist-picker-item" onClick={() => handleAddToPlaylist(pl)}>
-                                    <img src={pl.coverUrl} alt="" className="music-playlist-picker-cover" />
+                                    <CoverImage src={pl.coverUrl} alt="" className="music-playlist-picker-cover" />
                                     <div className="music-playlist-picker-info">
                                         <div className="music-playlist-picker-name">{pl.name}</div>
                                         <div className="music-playlist-picker-count">{pl.trackCount}首</div>

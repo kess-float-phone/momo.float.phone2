@@ -954,7 +954,15 @@
   [data-app="settings"],
   [data-app="theme"]
 ).app-open-shell .phone-wallpaper {
-  opacity: var(--system-wallpaper, .19) !important;
+  opacity: var(--system-wallpaper, 1) !important;
+  &:not([data-custom])::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--system-sky);
+    mix-blend-mode: normal;
+  }
+  &:not([data-custom])::before { background: none; }
 }
 
 .phone-shell:is(

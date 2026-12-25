@@ -892,7 +892,21 @@ export function RealityBridgeApp({ onClose, onNotice }: {
               ><span className="rb-refresh" style={{ transform: `rotate(${spinTurns * 360}deg)` }}>{RB_ICON_REFRESH}</span></button>
             </div>
           ) : (
-            <button type="button" className="rb-iconbtn" onClick={() => setMenuOpen(true)} aria-label="橋接設定">{RB_ICON_DOTS}</button>
+            <div className="rb-header-actions">
+              <button
+                type="button"
+                className="rb-iconbtn rb-add"
+                disabled={mainSec === "screen" && Boolean(screenChat.characterId)}
+                aria-label={mainSec === "rules" ? "新建聯動" : mainSec === "shortcuts" ? "新建快捷動作" : mainSec === "queries" ? "新建資料項" : screenChat.characterId ? "螢幕速聊已配置" : "配置螢幕速聊"}
+                onClick={() => {
+                  if (mainSec === "rules") openRuleEditor(newRule(), false);
+                  else if (mainSec === "shortcuts") openShortcutEditor(newShortcutAction(), false);
+                  else if (mainSec === "queries") openDataItemEditor(newDataItem(), false);
+                  else openScreenChatEditor(false);
+                }}
+              >＋</button>
+              <button type="button" className="rb-iconbtn" onClick={() => setMenuOpen(true)} aria-label="橋接設定">{RB_ICON_DOTS}</button>
+            </div>
           )}
         </header>
 
@@ -908,21 +922,6 @@ export function RealityBridgeApp({ onClose, onNotice }: {
         <div className="rb-body">
           {tab === "main" ? (
             <section>
-              <div className="rb-hello">
-                <button
-                  type="button"
-                  className="rb-add"
-                  disabled={mainSec === "screen" && Boolean(screenChat.characterId)}
-                  aria-label={mainSec === "rules" ? "新建聯動" : mainSec === "shortcuts" ? "新建快捷動作" : mainSec === "queries" ? "新建資料項" : screenChat.characterId ? "螢幕速聊已配置" : "配置螢幕速聊"}
-                  onClick={() => {
-                    if (mainSec === "rules") openRuleEditor(newRule(), false);
-                    else if (mainSec === "shortcuts") openShortcutEditor(newShortcutAction(), false);
-                    else if (mainSec === "queries") openDataItemEditor(newDataItem(), false);
-                    else openScreenChatEditor(false);
-                  }}
-                >＋</button>
-              </div>
-
               <div className="rb-tiles">
                 <div className="rb-tile"><i>雲端儲存</i><b className={ready ? "ok" : "warn"}>{ready ? "已連線" : "未配置"}</b></div>
                 <div className="rb-tile"><i>今日收到</i><b>{feed.filter(entry => isToday(entry.receivedAt)).length} 條</b></div>

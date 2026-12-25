@@ -136,3 +136,28 @@
 .entry .open :global(.reading-list-title) { font-weight: 400; }
 .entry .open :global(.reading-list-cover) { --cloth: color-mix(in srgb,var(--ui-sky) 70%,var(--ui-depth)); }
 .entry:nth-child(even) .open :global(.reading-list-cover) { --cloth: color-mix(in srgb,var(--c-icon-teal) 70%,var(--ui-depth)); }
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(24px, 6vh, 56px);
+  padding: 7% 0 30px;
+}
+.empty img {
+  width: min(67%, 35vh, 320px);
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: calc(var(--ui-radius-panel) * 1.4);
+  box-shadow: var(--ui-shadow-panel);
+}
+.empty > div {
+  width: 90%;
+  text-align: center;
+  padding: 28px 14px;
+  color: var(--c-text-title);
+  background: var(--system-glass);
+  border: 1px solid var(--system-edge);
+  border-radius: calc(var(--ui-radius-panel) * 1.35);
+}
+.empty h2 { font-size: calc(23px * var(--app-text-scale,1)); margin: 0 0 18px; }
