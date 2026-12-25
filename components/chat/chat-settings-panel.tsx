@@ -380,7 +380,7 @@ export function ChatSettingsPanel({
     };
     const exportStatusRegion = () => {
         const payload = { type: "ai-phone-status-region", version: 1, contract: draftContract, renderHtml: draftRender, previewRaw: statusPreviewRaw };
-        void downloadFile(new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }), "自定義狀態列.json");
+        void downloadFile(new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }), "自訂狀態列.json");
     };
     const importStatusRegion = (file: File) => {
         const reader = new FileReader();
@@ -1295,7 +1295,7 @@ export function ChatSettingsPanel({
                             <div className="menu-item cursor-pointer" onClick={openStatusRegionDialog}>
                                 <ChatInfoIcon icon={Sparkles} color={BINDING_ACCENTS.preset} />
                                 <div className="menu-label-group">
-                                    <span className="menu-label">自定義狀態列</span>
+                                    <span className="menu-label">自訂狀態列</span>
                                     <span className="menu-desc">{isCustomStatusRegionActive(statusRegion)
                                         ? "已啟用——點此編輯契約與渲染"
                                         : statusRegion.contract.trim() && statusRegion.renderHtml.trim()
@@ -1488,7 +1488,7 @@ export function ChatSettingsPanel({
                                     </div>
                                     <div className="menu-right">
                                         <span className="menu-desc mr-1">
-                                            {bilingualTranslationPrompt === defaultBilingualPrompt && offlineBilingualTranslationPrompt === defaultOfflineBilingualPrompt ? "預設" : "已自定義"}
+                                            {bilingualTranslationPrompt === defaultBilingualPrompt && offlineBilingualTranslationPrompt === defaultOfflineBilingualPrompt ? "預設" : "已自訂"}
                                         </span>
                                         <ChevronRight size={16} />
                                     </div>
@@ -1695,7 +1695,7 @@ export function ChatSettingsPanel({
                     <GroupTopicItem session={session} />
                     <button className="menu-item" onClick={() => setEditingCSS(true)}>
                         <ChatInfoIcon icon={Code} color={BINDING_ACCENTS.embedding} />
-                        <div className="menu-label-group"><span className="menu-label">自定義 CSS 樣式</span><span className="menu-desc">{customCSS ? "本會話覆蓋全域" : "跟隨全域聊天室 CSS"}</span></div>
+                        <div className="menu-label-group"><span className="menu-label">自訂 CSS 樣式</span><span className="menu-desc">{customCSS ? "本會話覆蓋全域" : "跟隨全域聊天室 CSS"}</span></div>
                         <div className="menu-right">
                             {customCSS && <span className="menu-desc mr-1">已設定</span>}
                             <ChevronRight size={16} />
@@ -2068,7 +2068,7 @@ export function ChatSettingsPanel({
             {editingCSS && (
                 <div style={{ position: "absolute", inset: 0, zIndex: 9999, background: "#ffffff" }}>
                 <div style={{ position: "absolute", inset: 0, background: "var(--c-page-body-bg)" }}>
-                    <PageShell title="自定義 CSS" onBack={() => setEditingCSS(false)}>
+                    <PageShell title="自訂 CSS" onBack={() => setEditingCSS(false)}>
                         <div className="theme-section-page">
                             <p className="ts-13 text-[var(--c-text)] mb-3 leading-relaxed">
                                 支援 :root 變數和選擇器，僅作用於本會話。
@@ -2214,10 +2214,10 @@ export function ChatSettingsPanel({
                 </div>
             )}
             {showStatusRegionDialog && (
-                <div className="fixed inset-0 z-[10030] flex items-end justify-center bg-black/45 sm:items-center" role="dialog" aria-modal="true" aria-label="自定義狀態列">
+                <div className="fixed inset-0 z-[10030] flex items-end justify-center bg-black/45 sm:items-center" role="dialog" aria-modal="true" aria-label="自訂狀態列">
                     <div className="flex max-h-[86vh] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl bg-[var(--c-page-body-bg)] text-[var(--c-text)] shadow-2xl sm:rounded-2xl">
                         <div className="flex items-center justify-between px-5 pb-2 pt-4">
-                            <div className="font-bold text-[var(--c-text-title)]">自定義狀態列</div>
+                            <div className="font-bold text-[var(--c-text-title)]">自訂狀態列</div>
                             <div className="flex items-center gap-1.5">
                                 <button type="button" className="modal-header-btn modal-header-btn-muted" aria-label="狀態列方案" onClick={() => { setStatusSchemes(getSchemes(STATUS_SCHEME_TARGET)); setStatusSchemeDeleteId(null); setShowStatusSchemes(v => !v); }}><FolderOpen size={16} /></button>
                                 <button type="button" className="modal-header-btn modal-header-btn-muted" aria-label="匯入狀態列" onClick={() => statusImportInputRef.current?.click()}><Upload size={16} /></button>

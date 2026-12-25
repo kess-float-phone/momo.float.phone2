@@ -173,8 +173,8 @@
     border-radius: 20px;
     background: rgb(236 242 252 / 58%);
     color: var(--mo-ink);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: var(--mo-menu-back, blur(16px));
+    -webkit-backdrop-filter: var(--mo-menu-back, blur(16px));
     box-shadow: none;
   }
   .phone-shell .moments-art.has-cover .moments-menu { border-color: var(--mo-rim); background: var(--mo-panel); }
@@ -190,7 +190,7 @@
   .moments-menu .moments-menu-item:disabled { opacity: .6; }
 
   /* ── 選單、留言輸入、發文、彈窗 ── */
-  .moments-art .moment-art-actions .feed-post-action-menu { top: auto; right: 14px; bottom: 32px; border-radius: 18px; background: color-mix(in srgb, var(--mo-solid) 90%, transparent); border-color: var(--mo-line); box-shadow: none; backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
+  .moments-art .moment-art-actions .feed-post-action-menu { top: auto; right: 14px; bottom: 32px; border-radius: 18px; background: var(--mo-pop, color-mix(in srgb, var(--mo-solid) 90%, transparent)); border-color: var(--mo-line); box-shadow: none; backdrop-filter: var(--mo-pop-back, blur(16px)); -webkit-backdrop-filter: var(--mo-pop-back, blur(16px)); }
   .moments-art .feed-post-action-menu button { min-height: 44px; padding-inline: 12px; font: var(--float-weight, 400) calc(13.5px * var(--app-text-scale, 1))/1.4 var(--sky-serif); }
   .moments-art .feed-comment-modal-backdrop { background: var(--mo-scrim); }
   :is(.moments-art, .moments-modal) {
@@ -201,8 +201,8 @@
       background: var(--mo-panel);
       color: var(--mo-paper);
       box-shadow: inset 0 0 0 .6px var(--mo-rim);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
+      backdrop-filter: var(--mo-panel-back, blur(18px));
+      -webkit-backdrop-filter: var(--mo-panel-back, blur(18px));
     }
     :is(.feed-comment-modal-send, .compose-inline-btn, .ui-btn-primary, .ui-btn-action) { border-radius: 999px; background: rgb(255 255 255 / 20%); color: #fff; box-shadow: inset 0 0 0 .6px var(--mo-rim); }
     :is(.modal-title, .feed-comment-modal-title, .compose-modal-title, .ui-btn, .feed-comment-modal-send, .feed-comment-modal-cancel, .compose-inline-btn) { font-family: var(--float-art-serif); font-weight: 400; }
@@ -215,6 +215,12 @@
   }
   .phone-shell[data-app] .moments-art .ui-btn-danger { background: rgb(255 167 156 / 17%); }
   .moments-art .compose-photo-remove { background: rgb(18 30 53 / 72%); color: #fff; }
+  /* 發文面板：圓角跟其他彈窗一樣；內容在圓角邊緣淡出，捲到底時名單的名字完整露出，底下留一點空 */
+  .moments-art :is(.compose-modal, .modal-dialog, .feed-comment-modal-dialog), body > .moments-modal > .modal-dialog { border-radius: 26px; }
+  .moments-art .compose-nav-list { border-bottom: 0; }
+  /* 小螢幕的發文面板會壓到標題一半，先收起標題 */
+  @media (max-height: 740px) { .moments-art:has(.compose-modal) > .page-header .page-title { visibility: hidden; } }
+  .moments-art .compose-modal-body { padding-bottom: 24px; -webkit-mask-image: linear-gradient(#000 calc(100% - 22px), transparent); mask-image: linear-gradient(#000 calc(100% - 22px), transparent); }
   /* 掛在 body 的彈窗拿不到 .phone-shell 的字型變數 */
   body > .moments-modal {
     --float-art-serif: "Float Art Digits", "Float Serif Light TC", "Float Serif TC", serif;
@@ -240,7 +246,12 @@
     --mo-line: rgb(255 255 255 / 13%);
     --mo-rim: rgb(255 255 255 / 21%);
     --mo-solid: #2b323c;
-    --mo-panel: rgb(43 50 60 / 86%);
+    /* 面板、選單是中性的淡白玻璃，看得到後面的雲；會疊到照片的小選單多壓暗一點，字才清楚 */
+    --mo-panel: rgb(255 255 255 / 12%);
+    --mo-panel-back: blur(12px) brightness(.76);
+    --mo-menu-back: blur(12px) brightness(.5);
+    --mo-pop: rgb(255 255 255 / 16%);
+    --mo-pop-back: blur(12px) brightness(.3);
     --mo-glass: rgb(43 50 60 / 88%);
     --mo-ring: rgb(255 255 255 / 52%);
     --mo-scrim: rgb(10 13 18 / 40%);
@@ -248,7 +259,16 @@
   }
   .moments-art.has-cover { --mo-header: linear-gradient(#242c36, #333b46); }
   .moments-menu .chat-list-initial { background: linear-gradient(160deg, #747d8b, #515966); }
-  .phone-shell .moments-art .moments-menu { border-color: var(--mo-rim); background: rgb(50 58 69 / 88%); }
+  .phone-shell .moments-art .moments-menu { border-color: var(--mo-rim); background: var(--mo-panel); }
+  .phone-shell .moments-art:is(.has-cover, .is-scrolled) { --mo-menu-back: var(--mo-pop-back); }
+  .phone-shell .moments-art:is(.has-cover, .is-scrolled) .moments-menu { background: var(--mo-pop); }
+  .phone-shell[data-app] .moments-feed-page.moments-art.moments-art, body > .moments-modal { --c-danger: #ffd6d6; }
+  :is(.moments-art, .moments-modal) .ui-btn-danger.ui-btn-danger { background: rgb(150 62 62 / 34%); color: #ffd6d6; }
+  :is(.moments-art, .moments-modal) .ui-btn-primary, :is(.moments-art, .moments-modal) :is(.feed-comment-modal-send, .compose-inline-btn, .ui-btn-action) { background: rgb(255 255 255 / 14%); }
+  :is(.moments-art, .moments-modal) :is(input, textarea)::placeholder { opacity: 1; }
+  /* 開著彈窗時後面的貼文和封面退淡，玻璃才能放薄、字還是清楚，邊緣也不會透出一半的字 */
+  .moments-art:has(.modal-overlay, .feed-comment-modal-backdrop) :is(.moment-art-post, .feed-cover-image),
+  body:has(> .moments-modal) .moments-art :is(.moment-art-post, .feed-cover-image) { opacity: .4; }
 }
 
 /* ── 捲動 ──
@@ -299,3 +319,9 @@
 }
 @keyframes moment-fresh { from { opacity: 0; transform: translateY(-14px); } }
 @keyframes moment-open { from { opacity: 0; transform: translateY(-6px); } }
+
+/* 不支援霧面的瀏覽器：深色面板改用實底 */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :where(html[data-float-theme="dark"][data-float-dark="app"]) .phone-shell .moments-art,
+  :where(html[data-float-theme="dark"][data-float-dark="app"]) body > .moments-modal { --mo-panel: rgb(52 58 67 / 94%); --mo-pop: rgb(52 58 67 / 94%); }
+}

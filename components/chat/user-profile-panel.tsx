@@ -1106,7 +1106,7 @@ function InlineMomentsSettings({ onBack }: { onBack: () => void }) {
                                 </div>
                                 <div className="menu-right">
                                     <span className="menu-desc mr-1">
-                                        {config.bilingualTranslationPrompt === DEFAULT_MOMENTS_CONFIG.bilingualTranslationPrompt ? "預設" : "已自定義"}
+                                        {config.bilingualTranslationPrompt === DEFAULT_MOMENTS_CONFIG.bilingualTranslationPrompt ? "預設" : "已自訂"}
                                     </span>
                                     <ChevronRight size={16} />
                                 </div>

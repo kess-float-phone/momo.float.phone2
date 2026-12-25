@@ -265,7 +265,7 @@ function MascotInfoPanel({
                     </label>
                     <button className="menu-item" onClick={() => setEditingCSS(true)}>
                         <MascotInfoIcon color="var(--c-icon-active)"><Code size={22} strokeWidth={1.75} /></MascotInfoIcon>
-                        <div className="menu-label-group"><span className="menu-label">自定義 CSS 樣式</span></div>
+                        <div className="menu-label-group"><span className="menu-label">自訂 CSS 樣式</span></div>
                         <div className="menu-right">{settings.chatCustomCSS ? <span className="menu-desc mr-1">已設定</span> : null}</div>
                     </button>
                 </div>
@@ -400,7 +400,7 @@ function MascotInfoPanel({
             {editingCSS && (
                 <div style={{ position: "absolute", inset: 0, zIndex: 9999, background: "#ffffff" }}>
                 <div style={{ position: "absolute", inset: 0, background: "var(--c-page-body-bg)" }}>
-                    <PageShell title="自定義 CSS" onBack={() => setEditingCSS(false)}>
+                    <PageShell title="自訂 CSS" onBack={() => setEditingCSS(false)}>
                         <div className="theme-section-page">
                             <p className="ts-13 text-[var(--c-text)] mb-3 leading-relaxed">
                                 支援 :root 變數和選擇器，僅作用於 AI助手聊天室。CSS 方案與普通聊天室共用。

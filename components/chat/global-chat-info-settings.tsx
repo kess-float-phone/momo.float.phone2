@@ -260,7 +260,7 @@ export function GlobalChatInfoSettings({ onBack }: { onBack: () => void }) {
                 <div className="theme-section-page flex flex-col gap-3">
                     <div className="menu-group">
                         <div className="menu-item">
-                            <div className="menu-label-group"><span className="menu-label">啟用自定義卡片</span><span className="menu-desc">關閉時使用 Float 預設邀請卡片</span></div>
+                            <div className="menu-label-group"><span className="menu-label">啟用自訂卡片</span><span className="menu-desc">關閉時使用 Float 預設邀請卡片</span></div>
                             <Toggle checked={draftMeetingInvite.mode === "custom"} onChange={checked => setDraftMeetingInvite(current => ({ ...current, mode: checked ? "custom" : "native" }))} />
                         </div>
                     </div>
@@ -304,7 +304,7 @@ export function GlobalChatInfoSettings({ onBack }: { onBack: () => void }) {
                 <div className="theme-section-page flex flex-col gap-3">
                     <div className="menu-group">
                         <div className="menu-item">
-                            <div className="menu-label-group"><span className="menu-label">啟用自定義狀態列</span><span className="menu-desc">關閉時使用 Float 原生狀態列</span></div>
+                            <div className="menu-label-group"><span className="menu-label">啟用自訂狀態列</span><span className="menu-desc">關閉時使用 Float 原生狀態列</span></div>
                             <Toggle checked={draftStatus.mode === "custom"} onChange={checked => setDraftStatus(current => ({ ...current, mode: checked ? "custom" : "native" }))} />
                         </div>
                     </div>
@@ -342,7 +342,7 @@ export function GlobalChatInfoSettings({ onBack }: { onBack: () => void }) {
                     <button className="menu-item" onClick={() => { setDraftStatus(status); setEditingStatus(true); }}>
                         <LayoutPanelTop size={20} className="text-[var(--c-icon)]" />
                         <div className="menu-label-group"><span className="menu-label">私聊狀態列</span><span className="menu-desc">可從狀態列資源方案匯入</span></div>
-                        <div className="menu-right"><span className="menu-desc mr-1">{isCustomStatusRegionActive(status) ? "自定義" : "原生"}</span><ChevronRight size={16} /></div>
+                        <div className="menu-right"><span className="menu-desc mr-1">{isCustomStatusRegionActive(status) ? "自訂" : "原生"}</span><ChevronRight size={16} /></div>
                     </button>
                     <button className="menu-item" onClick={() => {
                         setDraftMeetingInvite(meetingInvite);
@@ -350,8 +350,8 @@ export function GlobalChatInfoSettings({ onBack }: { onBack: () => void }) {
                         setEditingMeetingInvite(true);
                     }}>
                         <LayoutPanelTop size={20} className="text-[var(--c-icon)]" />
-                        <div className="menu-label-group"><span className="menu-label">邀請見面卡片 CSS 樣式</span><span className="menu-desc">自定義輸出契約、輸出渲染與預覽</span></div>
-                        <div className="menu-right"><span className="menu-desc mr-1">{meetingInvite.mode === "custom" ? "自定義" : "預設"}</span><ChevronRight size={16} /></div>
+                        <div className="menu-label-group"><span className="menu-label">邀請見面卡片 CSS 樣式</span><span className="menu-desc">自訂輸出契約、輸出渲染與預覽</span></div>
+                        <div className="menu-right"><span className="menu-desc mr-1">{meetingInvite.mode === "custom" ? "自訂" : "預設"}</span><ChevronRight size={16} /></div>
                     </button>
                     <div className="menu-item cursor-pointer" role="button" tabIndex={0} onClick={() => backgroundInputRef.current?.click()} onKeyDown={event => { if (event.key === "Enter" || event.key === " ") backgroundInputRef.current?.click(); }}>
                         <ImageIcon size={20} className="text-[var(--c-icon)]" />
@@ -365,7 +365,7 @@ export function GlobalChatInfoSettings({ onBack }: { onBack: () => void }) {
                     <input ref={backgroundInputRef} type="file" accept="image/*" className="hidden" onChange={event => { void changeBackground(event.target.files?.[0]); event.target.value = ""; }} />
                     <button className="menu-item" onClick={() => { setDraftCSS(customCSS); setEditingCSS(true); }}>
                         <Code size={20} className="text-[var(--c-icon)]" />
-                        <div className="menu-label-group"><span className="menu-label">聊天室自定義 CSS 樣式</span><span className="menu-desc">與單獨私聊共用資源方案</span></div>
+                        <div className="menu-label-group"><span className="menu-label">聊天室自訂 CSS 樣式</span><span className="menu-desc">與單獨私聊共用資源方案</span></div>
                         <div className="menu-right"><span className="menu-desc mr-1">{customCSS ? "已設定" : "未設定"}</span><ChevronRight size={16} /></div>
                     </button>
                     <button className="menu-item" onClick={resetAllSessionCSS}>

@@ -29,7 +29,7 @@ function buildSrcDoc(html: string, raw: string, frameId: string, kind: "status" 
         : inject + base;
 }
 
-export function CustomStatusFrame({ html, raw, kind = "status", title = "自定義狀態列", onAction }: { html: string; raw: string; kind?: "status" | "theater" | "meeting"; title?: string; onAction?: (action: "accept" | "decline") => void }) {
+export function CustomStatusFrame({ html, raw, kind = "status", title = "自訂狀態列", onAction }: { html: string; raw: string; kind?: "status" | "theater" | "meeting"; title?: string; onAction?: (action: "accept" | "decline") => void }) {
     const iframeRef = useRef<HTMLIFrameElement | null>(null);
     const [frameId] = useState(() => `csf_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`);
     const [height, setHeight] = useState(FRAME_MIN_HEIGHT);

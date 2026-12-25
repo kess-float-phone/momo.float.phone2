@@ -4049,7 +4049,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
         setRichModal(null);
         const app = getInstalledCustomApp(action.appId);
         if (!app) {
-            showChatToast("這個自定義 APP 已不存在");
+            showChatToast("這個自訂 APP 已不存在");
             setCustomPlusActions(loadCustomAppChatPlusActions());
             return;
         }

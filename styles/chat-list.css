@@ -27,8 +27,11 @@
   --sky-rim: rgb(255 255 255 / 21%);
   /* 中灰的薄玻璃：暗的雲提亮、亮的雲邊壓一點，字才讀得到 */
   --sky-glass: rgb(98 105 116 / 24%);
+  --sky-card: var(--sky-glass);
   --sky-solid: #2b323c;
-  --sky-panel: rgb(43 50 60 / 86%);
+  /* 面板、選單是中性的淡白玻璃：後面的雲先壓暗一點再提亮，比底亮也看得到雲 */
+  --sky-panel: rgb(255 255 255 / 12%);
+  --sky-panel-back: blur(12px) brightness(.72);
   --sky-under: url("/art/chat/sky-room-dark.webp");
   --sky-deep: #19202b;
   --sky-dot: #f2b98f;
@@ -122,8 +125,8 @@
   border: 1px solid var(--sky-line);
   border-radius: 20px;
   background: var(--sky-menu, var(--sky-panel));
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: var(--sky-panel-back, blur(16px));
+  -webkit-backdrop-filter: var(--sky-panel-back, blur(16px));
   box-shadow: none;
 }
 .chat-list-me { display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-bottom: 1px solid var(--sky-line); }
@@ -285,6 +288,8 @@
   font: 400 var(--art-body)/1.5 var(--float-art-serif);
   letter-spacing: .04em;
 }
+/* 上面還有新手三步時收短，「發起聊天」一進來就在懸浮分頁上面，不用捲 */
+.phone-shell .chat-list-page .chat-inbox-results:has(> .rounded-2xl) .chat-list-empty { min-height: 104px; gap: 10px; }
 .chat-list-start {
   display: inline-flex;
   align-items: center;
@@ -373,14 +378,21 @@
   mask-image: linear-gradient(#000 76%, transparent);
 }
 .phone-shell .chat-list-page .chat-list-subpage .page-body { padding-inline: 14px; }
-.phone-shell .chat-list-page .chat-list-subpage .menu-group { border: 1px solid var(--sky-rim); border-radius: 24px; background: color-mix(in srgb, var(--sky-solid) 80%, transparent); }
+.phone-shell .chat-list-page .chat-list-subpage .menu-group { border: 1px solid var(--sky-rim); border-radius: 24px; background: var(--sky-card, color-mix(in srgb, var(--sky-solid) 80%, transparent)); }
 
-.chat-list-subpage .ui-empty { margin-top: 12px; padding: 28px 24px; border: 1px solid var(--sky-rim); border-radius: 24px; background: color-mix(in srgb, var(--sky-solid) 80%, transparent); }
+.chat-list-subpage .ui-empty { margin-top: 12px; padding: 28px 24px; border: 1px solid var(--sky-rim); border-radius: 24px; background: var(--sky-card, color-mix(in srgb, var(--sky-solid) 80%, transparent)); }
 
 /* ── 面板、彈窗 ── */
 .chat-list-page .chat-contact-list { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .chat-list-page .chat-contact-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.phone-shell .chat-list-page .modal-dialog { border: 1px solid var(--sky-rim); border-radius: 26px; background: var(--sky-panel); color: var(--sky-paper); box-shadow: none; backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); }
+.phone-shell .chat-list-page .modal-dialog { border: 1px solid var(--sky-rim); border-radius: 26px; background: var(--sky-panel); color: var(--sky-paper); box-shadow: none; backdrop-filter: var(--sky-panel-back, blur(18px)); -webkit-backdrop-filter: var(--sky-panel-back, blur(18px)); }
+/* 深色開彈窗時後面的清單退淡，玻璃邊緣才不會透出一半的字 */
+:where([data-float-theme="dark"][data-float-dark="app"]) .chat-list-page:has(.modal-overlay) :is(.chat-inbox-rows:not(.chat-contacts-body *), .chat-list-tabs, .chat-contacts-body) { opacity: .4; }
+/* 深色的底部面板、新增好友頁的卡片也是同一種薄玻璃 */
+:where([data-float-theme="dark"][data-float-dark="app"]) .phone-shell .chat-list-page .modal-sheet { background: var(--sky-panel); backdrop-filter: var(--sky-panel-back); -webkit-backdrop-filter: var(--sky-panel-back); }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :where([data-float-theme="dark"][data-float-dark="app"]) .phone-shell .chat-list-page { --sky-panel: rgb(52 58 67 / 94%); }
+}
 .phone-shell .chat-list-page .ui-btn { min-height: 44px; border-radius: 999px; background: rgb(255 255 255 / 9%); color: var(--sky-paper); }
 .phone-shell .chat-list-page .ui-btn:is(.ui-btn-success, .ui-btn-primary) { background: rgb(255 255 255 / 20%); color: #fff; box-shadow: inset 0 0 0 .6px var(--sky-rim); }
 
