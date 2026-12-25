@@ -20,6 +20,9 @@
   background: linear-gradient(156deg, var(--letter-tab), var(--ui-depth));
 }
 
+/* 信少時內容底只到最後一張卡，下面接同一個深色 */
+:where([data-float-theme="dark"][data-float-dark]) .letters-app > .page-body { background: var(--ui-depth); }
+
 .letters-empty {
   margin: 24px 16px;
   text-align: center;
@@ -250,6 +253,14 @@
 .letters-app .letters-body .ui-btn.ui-btn-primary {
   color: var(--c-panel);
   background: var(--letter-ink);
+}
+
+/* 停用：灰底配正文色，不靠變淡 */
+.letters-app .letters-body .ui-btn.ui-btn-primary:disabled {
+  opacity: 1;
+  filter: grayscale(1);
+  background: color-mix(in srgb, var(--c-text) 14%, var(--c-panel));
+  color: var(--c-text);
 }
 
 .letters-section .future-letters-slow-delay {
