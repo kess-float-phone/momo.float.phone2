@@ -1,7 +1,7 @@
 // 共創底圖切片：把 manuscript.webp 拆成「牆面」和「稿紙（去背）」，稿紙才能跟著畫面高度拉長。
 // 用法：node scripts/cocreate-paper-slices.mjs
 // 白天用 manuscript.webp 產出 wall.webp、paper.webp；
-// 夜晚用另一張 manuscript-dark.webp 產出 wall-dark.webp、paper-dark.webp。
+// 夜晚用另一張 manuscript-dark.webp 產出 wall-dark.webp。
 import sharp from "sharp";
 
 const DIR = "public/art/cocreate/";
@@ -89,12 +89,8 @@ async function sliceNight(source) {
     for (let y = 0; y < H; y++) if (hit[y * W + x]) { if (a < 0) a = y; b = y; }
     if (a >= 0) for (let y = a; y <= b; y++) if (rows[y * W + x]) solid[y * W + x] = 255;
   }
-  const mask = await sharp(solid, { raw: { width: W, height: H, channels: 1 } }).blur(0.7).extractChannel(0).raw().toBuffer();
 
-  // 底圖的紙比選定的整頁圖暗一階、牆亮一階，各自調回來（量過 21 個點，比例一致）
-  // 亮過頭的地方整體收，不逐色收，紙才不會變灰
-  const GAIN = [1.29, 1.32, 1.38];
-  const softness = (i) => { const l = 0.3 * r[i] * GAIN[0] + 0.59 * r[i + 1] * GAIN[1] + 0.11 * r[i + 2] * GAIN[2]; return l > 195 ? (195 + (l - 195) * 0.56) / l : 1; };
+  // 底圖的牆比選定的整頁圖亮一階，調回來
   const wallTone = (v) => Math.max(0, v - 7 * Math.max(0, 1 - v / 140));
 
   const edgeRow = (from, to) => {
@@ -127,17 +123,8 @@ async function sliceNight(source) {
   }
   await sharp(wall, { raw: { width: W, height: H, channels: 3 } }).resize(OUT).webp({ quality: 92 }).toFile(`${DIR}wall-dark.webp`);
 
-  const top = px(285), h = px(1110) - top, out = Buffer.alloc(W * h * 4);
-  for (let y = 0; y < h; y++) for (let x = 0; x < W; x++) {
-    const i = ((y + top) * W + x) * 3, q = (y * W + x) * 4, m = mask[(y + top) * W + x] / 255;
-    const ratio = (r[i] + r[i + 1] + r[i + 2]) / (behind[i] + behind[i + 1] + behind[i + 2]);
-    const edge = Math.min(1, y / 20, (h - 1 - y) / 40);
-    const shadow = Math.min(0.75, Math.max(0, 1 - ratio - 0.06) * edge);
-    const alpha = m + (1 - m) * shadow, k = softness(i);
-    for (let c = 0; c < 3; c++) out[q + c] = alpha ? Math.min(255, Math.round((r[i + c] * GAIN[c] * k * m + [8, 12, 9][c] * (1 - m) * shadow) / alpha)) : 0;
-    out[q + 3] = Math.round(alpha * 255);
-  }
-  await sharp(out, { raw: { width: W, height: h, channels: 4 } }).resize(OUT).webp({ quality: 88, alphaQuality: 90 }).toFile(`${DIR}paper-dark.webp`);
+  // paper-dark.webp 不從這張切：它的紙比選定的整頁圖灰、葉影也不同，
+  // 改成直接取自 docs/ui-targets/共創-dark.webp 那疊紙（去掉字和格線），重跑這支不會蓋掉
 }
 
 // 不指定就兩套都做：node scripts/cocreate-paper-slices.mjs [day|night]

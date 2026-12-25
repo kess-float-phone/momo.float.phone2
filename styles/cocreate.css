@@ -108,7 +108,7 @@
   --cc-switch: #4f7259;
   --cc-danger: #86251c;
   --cc-dot: #64915f;
-  --cc-shade: rgb(9 13 10 / 32%);
+  --cc-shade: rgb(9 13 10 / 14%);
   --cc-paper-image: url("/art/cocreate/paper-dark.webp");
 
   --cc-k: .89;
@@ -136,11 +136,11 @@
   --cc-rule-left: 19.8px;
   --cc-rule-right: 18.6px;
   --cc-text-left: 35.4px;
-  --cc-paper-inset: 2.25cqw;
-  --cc-paper-over: calc(var(--cc-u) * 22);
-  --cc-paper-under: calc(var(--cc-u) * 62);
-  --cc-paper-slice: 332 0 151 0 fill;
-  --cc-paper-width: calc(var(--cc-u) * 157.6) 0 calc(var(--cc-u) * 71.6) 0;
+  --cc-paper-inset: 0px;
+  --cc-paper-over: 6.39cqw;
+  --cc-paper-under: 7cqw;
+  --cc-paper-slice: 315 0 144 0 fill;
+  --cc-paper-width: 26.12cqw 0 11.94cqw 0;
   --cc-sheet-left: calc(var(--cc-u) * 36);
   --cc-sheet-right: calc(var(--cc-u) * 42.4);
 }
@@ -150,7 +150,7 @@
   .cocreate-toast, .cocreate-modal-backdrop, .cocreate-sheet-backdrop) {
   --cc-ink: #ffffff;
   --cc-muted: #f1f3f0;
-  --cc-faint: #c3cac2;
+  --cc-faint: #d3d9d2;
   --cc-accent-ink: #ffffff;
   --cc-ai: #c4d8c4;
   --cc-user-bar: #97a096;
@@ -161,7 +161,7 @@
   --cc-press: rgb(226 236 226 / 13%);
   --cc-field: rgb(226 236 226 / 12%);
   --cc-field-edge: rgb(226 236 226 / 40%);
-  --cc-panel: rgb(44 54 45 / 88%);
+  --cc-panel: rgb(40 50 42 / 76%);
   --cc-panel-edge: rgb(226 236 226 / 24%);
   --cc-solid: #ffffff;
   --cc-stroke: 0px;
