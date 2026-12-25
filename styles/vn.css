@@ -86,7 +86,7 @@
             url("/dusk-sky.webp") var(--vn-crop) / auto 154% no-repeat;
           opacity: .87;
         }
-        html[data-float-dark] .vns-shell .vns-strip-bg[data-sky]::before {
+        html[data-float-dark]:where([data-float-theme="dark"]) .vns-shell .vns-strip-bg[data-sky]::before {
           background: url("/dusk-sky.webp") var(--vn-crop) / auto 154% no-repeat,
             linear-gradient(165deg, var(--ui-sky), var(--ui-iris) 48%, var(--ui-depth));
           background-blend-mode: luminosity;

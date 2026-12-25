@@ -1,6 +1,8 @@
 // components/music/music-app.tsx — Music App main page (immersive, no PageShell)
 "use client";
 
+import { CoverImage } from "./cover-image";
+
 import { useState, useEffect, useRef, useCallback, type ReactNode } from "react";
 import {
     loadAllTracks, saveTrack, deleteTrack,
@@ -318,6 +320,19 @@ export default function MusicApp({ onClose }: Props) {
                     {dailyView ? "每日推薦" : activePlaylist && tab === "recommend" ? "歌單詳情" : tab === "recommend" ? "" : tab === "search" ? "搜尋" : tab === "mine" ? "我的" : "本地音樂"}
                 </div>
                 <div className="music-header-right">
+                    {tab === "local" && (
+                    <button
+                        className="music-header-action"
+                        onClick={() => setShowCssEditor(true)}
+                        title="自訂樣式"
+
+                    >
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M12 3l1.5 4.5L18 9l-4.5 1.5L12 15l-1.5-4.5L6 9l4.5-1.5z" />
+                            <path d="M19 15l.75 2.25L22 18l-2.25.75L19 21l-.75-2.25L16 18l2.25-.75z" />
+                        </svg>
+                    </button>
+                    )}
                     <button className="music-header-action" onClick={() => setShowSettings(true)} title="設定" aria-label="設定">
                         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round">
                             <circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
@@ -383,7 +398,13 @@ export default function MusicApp({ onClose }: Props) {
                     {loading ? (
                         <div className="music-empty"><div className="music-empty-text">載入中...</div></div>
                     ) : tracks.length === 0 ? (
-                        <div className="music-empty"><div className="music-empty-icon">♪</div><div className="music-empty-text">還沒有音樂，點右下角 ＋ 加入</div></div>
+                        <div className="music-first">
+                            <img className="music-first-cover" src="/dusk-sky.webp" alt="" />
+                            <div className="mp-glass">
+                                <h2 className="mp-song">還沒有音樂</h2>
+                                <button className="system-primary" onClick={() => fileInputRef.current?.click()}>加入音樂</button>
+                            </div>
+                        </div>
                     ) : (
                         <SongList tracks={tracks} player={player} formatTime={formatTime} onDelete={handleDelete} onPlay={handlePlay} />
                     )}
@@ -394,20 +415,9 @@ export default function MusicApp({ onClose }: Props) {
                 <OnlineSearchTab player={player} formatTime={formatTime} onPlayNetease={handlePlayNetease} />
             )}
 
-            {/* Floating buttons */}
-            {tab === "local" && (
+            {/* 空清單直接在面板內上傳。 */}
+            {tab === "local" && tracks.length > 0 && (
                 <>
-                    <button
-                        className="music-fab-add"
-                        onClick={() => setShowCssEditor(true)}
-                        title="自訂樣式"
-                        style={{ bottom: player.currentTrack ? "calc(202px + env(safe-area-inset-bottom, 0px))" : "calc(146px + env(safe-area-inset-bottom, 0px))" }}
-                    >
-                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                            <path d="M12 3l1.5 4.5L18 9l-4.5 1.5L12 15l-1.5-4.5L6 9l4.5-1.5z" />
-                            <path d="M19 15l.75 2.25L22 18l-2.25.75L19 21l-.75-2.25L16 18l2.25-.75z" />
-                        </svg>
-                    </button>
                     <button
                         className="music-fab-add"
                         onClick={() => fileInputRef.current?.click()}
@@ -434,7 +444,7 @@ export default function MusicApp({ onClose }: Props) {
                     </div>
                     <div className="music-now-bar-cover" {...(player.isPlaying ? { "data-playing": "" } : {})}>
                         {player.currentTrack.coverUrl ? (
-                            <img src={player.currentTrack.coverUrl} alt="" />
+                            <CoverImage src={player.currentTrack.coverUrl} alt="" />
                         ) : (
                             <div className="music-now-bar-cover-placeholder">
                                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--c-music-accent)" strokeWidth="1.2">
@@ -466,30 +476,24 @@ export default function MusicApp({ onClose }: Props) {
             )}
 
             {/* Bottom tab bar */}
-            <div className="music-tabbar">
-                {hasNetease && (
-                    <button className="music-tabbar-item" {...(tab === "recommend" ? { "data-active": "" } : {})} onClick={() => { setTab("recommend"); setActivePlaylist(null); setDailyView(null); }}>
-                        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round"><path d="M3 10.5 12 3l9 7.5V21h-6v-6h-6v6H3z" /></svg>
-                        <span>推薦</span>
-                    </button>
-                )}
-                {hasNetease && (
-                    <button className="music-tabbar-item" {...(tab === "search" ? { "data-active": "" } : {})} onClick={() => setTab("search")}>
-                        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
-                        <span>搜尋</span>
-                    </button>
-                )}
-                {hasNetease && (
-                    <button className="music-tabbar-item" {...(tab === "mine" ? { "data-active": "" } : {})} onClick={() => { setTab("mine"); setActivePlaylist(null); }}>
-                        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><circle cx="12" cy="8" r="4" /><path d="M4 21c1.5-4 5-5.5 8-5.5s6.5 1.5 8 5.5" /></svg>
-                        <span>我的</span>
-                    </button>
-                )}
+            {hasNetease && (<div className="music-tabbar">
+                <button className="music-tabbar-item" {...(tab === "recommend" ? { "data-active": "" } : {})} onClick={() => { setTab("recommend"); setActivePlaylist(null); setDailyView(null); }}>
+                    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round"><path d="M3 10.5 12 3l9 7.5V21h-6v-6h-6v6H3z" /></svg>
+                    <span>推薦</span>
+                </button>
+                <button className="music-tabbar-item" {...(tab === "search" ? { "data-active": "" } : {})} onClick={() => setTab("search")}>
+                    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+                    <span>搜尋</span>
+                </button>
+                <button className="music-tabbar-item" {...(tab === "mine" ? { "data-active": "" } : {})} onClick={() => { setTab("mine"); setActivePlaylist(null); }}>
+                    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><circle cx="12" cy="8" r="4" /><path d="M4 21c1.5-4 5-5.5 8-5.5s6.5 1.5 8 5.5" /></svg>
+                    <span>我的</span>
+                </button>
                 <button className="music-tabbar-item" {...(tab === "local" ? { "data-active": "" } : {})} onClick={() => { setTab("local"); setActivePlaylist(null); }}>
                     <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><path d="M9 18V5l12-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="16" r="3" /></svg>
                     <span>本地</span>
                 </button>
-            </div>
+            </div>)}
             </div>
 
             {/* Settings Modal */}
@@ -588,7 +592,7 @@ function RecommendTab({ formatTime, onPlayNetease, onPlayAll, onGoSearch, onOpen
                     {dailySongs.length > 0 && (
                         <div className="music-daily-card">
                             <button type="button" className="music-daily-open" onClick={() => onOpenDaily(dailySongs)}>
-                                <Vinyl cover={dailyCover} />
+                                <AlbumArt cover={dailyCover} />
                                 <span className="music-daily-inner">
                                     <span className="music-daily-date">每日推薦 · {today.getMonth() + 1} / {today.getDate()}</span>
                                     <span className="music-daily-title">今天為你選了 {dailySongs.length} 首</span>
@@ -612,7 +616,7 @@ function RecommendTab({ formatTime, onPlayNetease, onPlayAll, onGoSearch, onOpen
                                 {playlists.slice(0, 10).map(pl => (
                                     <div key={pl.id} className="music-rail-card" onClick={() => onOpenPlaylist(pl)}>
                                         <div className="music-rail-cover">
-                                            <img src={pl.coverUrl} alt="" />
+                                            <CoverImage src={pl.coverUrl} alt="" />
                                             {(pl.playCount ?? 0) > 0 && (
                                                 <span className="music-rail-count">▶ {formatMusicCount(pl.playCount!)}</span>
                                             )}
@@ -630,7 +634,7 @@ function RecommendTab({ formatTime, onPlayNetease, onPlayAll, onGoSearch, onOpen
                             <div className="music-chart-grid">
                                 {toplists.slice(0, 4).map(chart => (
                                     <button key={chart.id} className="music-chart-card" onClick={() => onOpenPlaylist(chart)}>
-                                        <img src={chart.coverUrl} alt="" className="music-chart-cover" />
+                                        <CoverImage src={chart.coverUrl} alt="" className="music-chart-cover" />
                                         <div className="music-chart-info">
                                             <div className="music-chart-name">{chart.name}</div>
                                             {chart.tracks?.slice(0, 3).map((track, idx) => (
@@ -679,7 +683,7 @@ function DailySongsPage({ songs, player, formatTime, onPlayNetease, onPlayAll }:
         <div className="music-playlist-detail">
             <div className="music-pl-hero">
                 <div className="music-pl-hero-cover">
-                    {songs[0]?.coverUrl && <img src={songs[0].coverUrl} alt="" />}
+                    {songs[0]?.coverUrl && <CoverImage src={songs[0].coverUrl} alt="" />}
                     <span className="music-rail-count">{today.getMonth() + 1} / {today.getDate()}</span>
                 </div>
                 <div className="music-pl-hero-info">
@@ -910,7 +914,7 @@ function MineTab({ player, formatTime, onPlayNetease, onPlayAll, activePlaylist,
                 <div className="music-mine-covers">
                     {playlists.slice(0, 10).map(pl => (
                         <div key={pl.id} className="music-mine-cover-card" onClick={() => setActivePlaylist(pl)}>
-                            {pl.coverUrl && <img src={pl.coverUrl} alt="" />}
+                            {pl.coverUrl && <CoverImage src={pl.coverUrl} alt="" />}
                             <span>{pl.name}</span>
                         </div>
                     ))}
@@ -974,7 +978,7 @@ function MineTab({ player, formatTime, onPlayNetease, onPlayAll, activePlaylist,
                             {likePlaylist && (
                                 <div className="music-mine-pl-row music-mine-like-row" onClick={() => setActivePlaylist(likePlaylist)}>
                                     <div className="music-mine-pl-cover">
-                                        {likePlaylist.coverUrl && <img src={likePlaylist.coverUrl} alt="" />}
+                                        {likePlaylist.coverUrl && <CoverImage src={likePlaylist.coverUrl} alt="" />}
                                         <span className="music-mine-like-heart">♥</span>
                                     </div>
                                     <div className="music-mine-pl-info">
@@ -1087,7 +1091,7 @@ function MinePlaylistRow({ playlist, onOpen }: { playlist: NeteasePlaylist; onOp
     return (
         <div className="music-mine-pl-row" onClick={() => onOpen(playlist)}>
             <div className="music-mine-pl-cover">
-                {playlist.coverUrl && <img src={playlist.coverUrl} alt="" />}
+                {playlist.coverUrl && <CoverImage src={playlist.coverUrl} alt="" />}
             </div>
             <div className="music-mine-pl-info">
                 <div className="music-mine-pl-name">{playlist.name}</div>
@@ -1117,7 +1121,7 @@ function PlaylistGrid({ playlists, onOpen }: { playlists: NeteasePlaylist[]; onO
             {playlists.map(pl => (
                 <div key={pl.id} className="music-playlist-card" onClick={() => onOpen(pl)}>
                     <div className="music-playlist-cover">
-                        <img src={pl.coverUrl} alt="" />
+                        <CoverImage src={pl.coverUrl} alt="" />
                         <span className="music-playlist-count">{formatMusicCount(pl.trackCount)}</span>
                     </div>
                     <div className="music-playlist-name">{pl.name}</div>
@@ -1136,11 +1140,7 @@ function NeteaseSongRow({ song, index, formatTime, onPlay }: {
     return (
         <div className="music-song" style={{ animationDelay: `${Math.min(index * 0.04, 0.5)}s` }} onClick={() => onPlay(song)}>
             <div className="music-song-cover">
-                {song.coverUrl ? <img src={song.coverUrl} alt="" /> : (
-                    <div className="music-song-cover-placeholder">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M9 18V5l12-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="16" r="3" /></svg>
-                    </div>
-                )}
+                <CoverImage src={song.coverUrl} />
             </div>
             <div className="music-song-info">
                 <div className="music-song-title">{song.name}</div>
@@ -1151,16 +1151,11 @@ function NeteaseSongRow({ song, index, formatTime, onPlay }: {
     );
 }
 
-function Vinyl({ cover }: { cover?: string }) {
-    return (
-        <span className="music-record" aria-hidden="true">
-            <span className="music-record-label">{cover && <img className="music-daily-bg" src={cover} alt="" />}</span>
-        </span>
-    );
+function AlbumArt({ cover }: { cover?: string }) {
+    return <CoverImage className="music-first-cover" src={cover} />;
 }
 
-// Only the transport reads the playback clock. Keep the library off the timeupdate path.
-function LocalTurntable({ track, index, onPlay, formatTime }: {
+function LocalPlayer({ track, index, onPlay, formatTime }: {
     track: MusicTrack;
     index: number;
     onPlay: (track: MusicTrack) => void;
@@ -1172,22 +1167,11 @@ function LocalTurntable({ track, index, onPlay, formatTime }: {
     const total = selected && duration > 0 ? duration : track.duration;
     const elapsed = selected ? currentTime : 0;
     return (
-        <button type="button" className="music-turntable" data-playing={playing || undefined}
+        <button type="button" className="music-local-player" data-playing={playing || undefined}
             aria-label={`${playing ? "暫停" : "播放"}《${track.title}》`}
             onClick={() => selected ? togglePlay() : onPlay(track)}>
-            <span className="music-deck">
-                <Vinyl cover={track.coverUrl} />
-                <svg className="music-pickup" viewBox="0 0 100 164" fill="none" aria-hidden="true">
-                    <circle cx="73" cy="24" r="22" fill="var(--c-music-bg)" />
-                    <circle cx="73" cy="24" r="17" stroke="var(--c-music-accent)" strokeWidth="3" />
-                    <path d="M73 8v99l-24 30" stroke="var(--c-music-bg)" strokeWidth="9" strokeLinejoin="round" />
-                    <path d="M73 8v99l-24 30" stroke="var(--c-music-accent)" strokeWidth="6" strokeLinejoin="round" />
-                    <path d="M71 8v98l-24 30" stroke="var(--c-music-white)" strokeWidth="2" />
-                    <circle cx="73" cy="24" r="10" fill="var(--c-music-accent)" stroke="var(--c-music-bg)" strokeWidth="3" />
-                    <path d="m67 26 12-4" stroke="var(--c-music-bg)" strokeWidth="2" />
-                    <path d="m45 128 12 10-17 20-12-10Z" fill="var(--c-music-bg)" stroke="var(--c-music-accent)" />
-                    <path d="m31 146 11 9" stroke="var(--c-music-primary)" strokeWidth="5" />
-                </svg>
+            <span className="music-album" key={track.id}>
+                <AlbumArt cover={track.coverUrl} />
                 <span className="music-deck-index">{String(Math.max(0, index) + 1).padStart(2, "0")}</span>
             </span>
             <span className="music-transport">
@@ -1224,18 +1208,14 @@ function SongList({ tracks, player, formatTime, onDelete, onPlay }: {
 
     return (
         <div className="music-list music-local">
-            <LocalTurntable track={tracks[currentIndex] ?? tracks[0]} index={currentIndex} onPlay={onPlay} formatTime={formatTime} />
+            <LocalPlayer track={tracks[currentIndex] ?? tracks[0]} index={currentIndex} onPlay={onPlay} formatTime={formatTime} />
             <h2 className="music-local-heading">全部曲目 <span>{tracks.length} 首</span></h2>
             {tracks.map((track, idx) => {
                 const isCurrent = player.currentTrack?.id === track.id;
                 return (
                     <div key={track.id} className="music-song" {...(isCurrent ? { "data-playing": "" } : {})} style={{ animationDelay: `${Math.min(idx * 0.04, 0.5)}s` }}>
                         <div className="music-song-cover">
-                            {track.coverUrl ? <img src={track.coverUrl} alt="" /> : (
-                                <div className="music-song-cover-placeholder">
-                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M9 18V5l12-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="16" r="3" /></svg>
-                                </div>
-                            )}
+                            <CoverImage src={track.coverUrl} />
                             {isCurrent && player.isPlaying && (
                                 <div className="music-song-playing-overlay">
                                     <div className="music-wave">{[0, 1, 2, 3].map(i => <span key={i} className="music-wave-bar" style={{ animationDelay: `${i * 0.15}s` }} />)}</div>
@@ -1326,11 +1306,7 @@ function OnlineSearchTab({ player, formatTime, onPlayNetease }: {
                     {results.map((r, idx) => (
                         <div key={r.id} className="music-song" style={{ animationDelay: `${Math.min(idx * 0.04, 0.5)}s` }} onClick={() => onPlayNetease(r, results)}>
                             <div className="music-song-cover">
-                                {r.coverUrl ? <img src={r.coverUrl} alt="" /> : (
-                                    <div className="music-song-cover-placeholder">
-                                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M9 18V5l12-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="16" r="3" /></svg>
-                                    </div>
-                                )}
+                                <CoverImage src={r.coverUrl} />
                             </div>
                             <div className="music-song-info">
                                 <div className="music-song-title">{r.name}</div>
@@ -1453,7 +1429,7 @@ function PlaylistsTab({ player, formatTime, onPlayNetease, onPlayAll, activePlay
                 {/* Hero header with rich meta */}
                 <div className="music-pl-hero">
                     <div className="music-pl-hero-cover">
-                        <img src={detail?.coverUrl || activePlaylist.coverUrl} alt="" />
+                        <CoverImage src={detail?.coverUrl || activePlaylist.coverUrl} alt="" />
                         {playCountText && <span className="music-rail-count">▶ {playCountText}</span>}
                     </div>
                     <div className="music-pl-hero-info">
@@ -1554,7 +1530,7 @@ function PlaylistsTab({ player, formatTime, onPlayNetease, onPlayAll, activePlay
                     {playlists.map(pl => (
                         <div key={pl.id} className="music-playlist-card" onClick={() => openPlaylist(pl)}>
                             <div className="music-playlist-cover">
-                                <img src={pl.coverUrl} alt="" />
+                                <CoverImage src={pl.coverUrl} alt="" />
                                 <span className="music-playlist-count">{pl.trackCount}</span>
                             </div>
                             <div className="music-playlist-name">{pl.name}</div>
@@ -1984,15 +1960,15 @@ function MusicCssEditor({ onClose, onSave }: { onClose: () => void; onSave: (css
                     <CSSSchemeBar target="music" currentCSS={css} onLoad={setCss} btnStyle={{
                       border: "1px solid var(--c-music-surface-solid, rgba(255,255,255,0.12))",
                       background: "var(--c-music-surface, rgba(255,255,255,0.06))",
-                      color: "var(--c-music-text, #e0d8f0)",
+                      color: "var(--c-music-text, var(--c-text-title))",
                     }} modalVars={{
                       panel: "var(--c-music-bg, #0c0a1a)",
                       border: "var(--c-music-surface-solid, rgba(255,255,255,0.12))",
-                      text: "var(--c-music-text, #e0d8f0)",
-                      textDim: "var(--c-music-accent, #b49de8)",
+                      text: "var(--c-music-text, var(--c-text-title))",
+                      textDim: "var(--c-music-accent, var(--c-icon-active))",
                       input: "var(--c-music-surface, rgba(255,255,255,0.06))",
                       inputBorder: "var(--c-music-surface-solid, rgba(255,255,255,0.12))",
-                      accent: "var(--c-music-accent, #b49de8)",
+                      accent: "var(--c-music-accent, var(--c-icon-active))",
                     }} />
                     <button className="music-settings-btn" onClick={() => setCss(MUSIC_CSS_EXAMPLE)}>示例</button>
                     <button className="music-settings-btn" onClick={() => setCss("")}>清空</button>

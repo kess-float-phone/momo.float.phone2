@@ -14,7 +14,7 @@
   color: var(--ink);
   isolation: isolate;
 }
-[data-float-dark] .page-shell.dreams-app {
+[data-float-dark]:where([data-float-theme="dark"]) .page-shell.dreams-app {
   --sky: #081c34;
   --ink: #f1f8ff;
   --quiet: #c6dded;
@@ -64,7 +64,7 @@
 .dream-item-meta, .dream-details { font: 400 var(--small) var(--float-body); font-variant-numeric: tabular-nums; }
 .dream-details { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; }
 .dreams-app .dream-item-delete { color: #667987; }
-[data-float-dark] .dreams-app .dream-item-delete { color: #aebccd; }
+[data-float-dark]:where([data-float-theme="dark"]) .dreams-app .dream-item-delete { color: #aebccd; }
 .dreams-app .modal-dialog .ui-btn-danger { color: #fff; background: #b92929; box-shadow: none; }
 .dream-details button, .dream-more { display: grid; place-items: center; min-width: 44px; }
 .dream-empty, .dreams-empty { text-align: center; font: 400 15px/2 var(--dream-title); margin: 36px 0; }

@@ -111,17 +111,10 @@ export function FocusApp({ onClose }: { onClose: () => void }) {
       <div className="focus-body motion-stack">
         <div className="focus-card focus-clock">
           <div className="focus-sky">
-            <svg className="focus-orbit" viewBox="0 0 360 240" aria-hidden="true" fill="none">
-              <ellipse cx="180" cy="120" rx="174" ry="65" transform="rotate(-20 180 120)" stroke="currentColor" opacity=".32" />
-              <ellipse cx="180" cy="120" rx="169" ry="73" transform="rotate(22 180 120)" stroke="currentColor" strokeDasharray="2 5" opacity=".5" />
-              <circle cx="340" cy="58" r="4" fill="currentColor" />
-              <circle cx="33" cy="65" r="2.5" fill="currentColor" />
-              <path d="M42 135Q43 144 52 145Q43 146 42 155Q41 146 32 145Q41 144 42 135M314 113l2 6 6 2-6 2-2 6-2-6-6-2 6-2Z" fill="currentColor" />
-            </svg>
             <div className="focus-ring" data-phase={session?.phase ?? "idle"} data-paused={paused ? "1" : "0"}>
               <svg viewBox="0 0 200 200" className="focus-ring-svg" aria-hidden="true">
                 {/* 刻度盤：跟著時間慢慢轉，頂端的指針不動 */}
-                <g className="focus-dial" style={{ transform: `rotate(${-360 * ratio}deg)` }}>
+                <g className="focus-dial" style={{ transform: `rotate(${running ? -360 * ratio : minutes * 6}deg)` }}>
                   <circle className="focus-dial-minor" cx="100" cy="100" r="74" fill="none" strokeWidth="5" pathLength="60" strokeDasharray="0.16 0.84" />
                   <circle className="focus-dial-major" cx="100" cy="100" r="72" fill="none" strokeWidth="9" pathLength="12" strokeDasharray="0.05 0.95" />
                 </g>

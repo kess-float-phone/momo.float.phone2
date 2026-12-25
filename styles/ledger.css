@@ -160,3 +160,29 @@
     linear-gradient(220deg, color-mix(in srgb, var(--ui-iris) 11%, transparent), transparent 58%), var(--ledger-ink);
 }
 @media (prefers-reduced-motion: reduce) { .ledger-bar-fill, .ledger-cat-fill { transition: none; } }
+
+.ledger-body {
+  --ledger-key: var(--c-icon-active);
+  --ledger-income: var(--c-icon-active);
+  --ledger-ink: var(--c-text-title);
+  --ledger-alert: var(--c-danger);
+}
+.ledger-body .ledger-total-num { font: 400 min(14vw,calc(52px * var(--app-text-scale,1)))/1.1 var(--float-body); }
+.ledger-body .ledger-big, .ledger-body .ledger-title, .ledger-body .ledger-gauge strong { font-weight: 400; }
+.ledger-body .ledger-card { gap: 10px; padding: 14px 16px; }
+.ledger-card .ledger-input { background: transparent; border-radius: 0; border: 0; border-bottom: 1px solid var(--ui-hairline); color: var(--c-text-title); }
+.ledger-body .ledger-chip { background: none; border: none; color: var(--c-text); box-shadow: none; }
+.ledger-body .ledger-chip[aria-pressed="true"] { background: var(--ui-press); color: var(--ledger-key); }
+.ledger-body .ledger-cat .ledger-cat-fill { background: var(--ledger-key); }
+.ledger-body .ledger-cat:nth-of-type(3n+1) .ledger-cat-fill { background: color-mix(in srgb,var(--ledger-key),var(--ui-sky)); }
+.ledger-body .ledger-cat:nth-of-type(3n+2) .ledger-cat-fill { background: var(--ui-sky); }
+.ledger-options summary { cursor: pointer; list-style: none; padding: 12px 6px; color: var(--c-icon); }
+.ledger-options summary::-webkit-details-marker { display: none; }
+.ledger-options .ledger-del { color: var(--c-text); background: none; }
+.ledger-arc { position: absolute; inset: 0; clip-path: inset(0 0 0 50%); pointer-events: none; }
+.ledger-arc + .ledger-arc { transform: rotate(180deg); }
+@keyframes ledger-fill { from { transform: rotate(-180deg); } }
+@media (prefers-reduced-motion: no-preference) {
+  .phone-shell:not([data-ui-motion="off"]) .ledger-arc svg { animation: ledger-fill .32s linear backwards; transition: transform .3s var(--ease-out); }
+  .phone-shell:not([data-ui-motion="off"]) .ledger-arc + .ledger-arc svg { animation-delay: .32s; }
+}
