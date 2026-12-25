@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AtSign,
   BookOpenText,
@@ -21,7 +21,10 @@ import {
   RefreshCw,
   Send,
   ShoppingBag,
-  Sparkles,
+  Clapperboard,
+  Radio,
+  Utensils,
+  ScanLine,
   TvMinimalPlay,
   X,
   BatteryMedium,
@@ -146,139 +149,36 @@ function sanitizeCheckPhoneAppIds(value: unknown): CheckPhoneAppId[] {
   return value.filter((appId): appId is CheckPhoneAppId => typeof appId === "string" && isCheckPhoneAppId(appId));
 }
 
-const IconSolidChat = ({ size = 32 }: { size?: number | string }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor">
-    <path d="M12 2.25c-5.385 0-9.75 3.825-9.75 8.543 0 2.65 1.488 4.966 3.75 6.444-.34 1.838-1.532 3.596-1.564 3.642a.75.75 0 001.037.98c2.404-1.272 3.882-2.502 4.67-3.21a10.96 10.96 0 001.857.144c5.385 0 9.75-3.825 9.75-8.543S17.385 2.25 12 2.25z" />
-  </svg>
-);
-const IconSolidShop = ({ size = 32 }: { size?: number | string }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor">
-    <path fillRule="evenodd" d="M7.5 6v.75H5.513c-.96 0-1.764.724-1.865 1.679l-1.263 12A1.875 1.875 0 004.25 22.5h15.5a1.875 1.875 0 001.865-2.071l-1.263-12a1.875 1.875 0 00-1.865-1.679H16.5V6a4.5 4.5 0 10-9 0zM12 3a3 3 0 00-3 3v.75h6V6a3 3 0 00-3-3zm-3 8.25a3 3 0 106 0v-.75a.75.75 0 011.5 0v.75a4.5 4.5 0 11-9 0v-.75a.75.75 0 011.5 0v.75z" clipRule="evenodd" />
-  </svg>
-);
-const IconSolidBank = ({ size = 32 }: { size?: number | string }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor">
-    <path d="M12 2.05l-8.5 4v1.5h17v-1.5l-8.5-4zM4.5 9v9H6V9H4.5zm4 0v9h1.5V9H8.5zm4 0v9H14V9h-1.5zm4 0v9.5h1.5V9h-1.5zM3 19.5v2h18v-2H3z" />
-  </svg>
-);
-const IconSolidNotes = ({ size = 32 }: { size?: number | string }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor">
-    <path fillRule="evenodd" d="M4.5 3.75a2.25 2.25 0 00-2.25 2.25v12a2.25 2.25 0 002.25 2.25h15a2.25 2.25 0 002.25-2.25v-12a2.25 2.25 0 00-2.25-2.25h-15zM7.5 9h9v1.5h-9V9zm0 3.5h9V14h-9v-1.5z" clipRule="evenodd" />
-  </svg>
-);
-const IconSolidPhone = ({ size = 32 }: { size?: number | string }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor">
-    <path d="M20 15.5c-1.25 0-2.45-.2-3.57-.57a1.02 1.02 0 00-1.02.24l-2.2 2.2a15.045 15.045 0 01-6.59-6.59l2.2-2.21a.96.96 0 00.25-1A11.36 11.36 0 018.5 4c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1 0 9.39 7.61 17 17 17 .55 0 1-.45 1-1v-3.5c0-.55-.45-1-1-1z" />
-  </svg>
-);
-const IconSolidPhotos = ({ size = 32 }: { size?: number | string }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor">
-    <path d="M3 6.75A3.75 3.75 0 016.75 3h10.5A3.75 3.75 0 0121 6.75v10.5A3.75 3.75 0 0117.25 21H6.75A3.75 3.75 0 013 17.25V6.75zM17.25 18a2.25 2.25 0 002.25-2.25V12.6l-2.48-2.48a1.5 1.5 0 00-2.12 0L9.12 15.9l-1.4-1.4a1.5 1.5 0 00-2.12 0L4.5 15.6v1.65A2.25 2.25 0 006.75 18h10.5z" />
-  </svg>
-);
-const IconSolidBrowser = ({ size = 32 }: { size?: number | string }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor">
-    <path d="M12 2A10 10 0 1022 12 10 10 0 0012 2zm2.14 12.82l-5.6 1.83a.47.47 0 01-.6-.6l1.83-5.6a1 1 0 01.5-.5l5.6-1.83a.47.47 0 01.6.6l-1.83 5.6a1 1 0 01-.5.5zM12 10.5a1.5 1.5 0 100 3 1.5 1.5 0 000-3z" />
-  </svg>
-);
-const IconSolidMessages = ({ size = 32 }: { size?: number | string }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor">
-    <path fillRule="evenodd" d="M5.337 21.718a6.707 6.707 0 0 1-.533-.074.75.75 0 0 1-.44-1.223 3.73 3.73 0 0 0 .814-1.686c.023-.115-.022-.317-.254-.543C3.274 16.587 2.25 14.41 2.25 12c0-5.03 4.428-9 9.75-9s9.75 3.97 9.75 9c0 5.03-4.428 9-9.75 9-.833 0-1.643-.097-2.417-.279a6.721 6.721 0 0 1-4.246.997ZM7.5 12a1.5 1.5 0 1 1 3 0 1.5 1.5 0 0 1-3 0ZM11 12a1.5 1.5 0 1 1 3 0 1.5 1.5 0 0 1-3 0ZM14.5 12a1.5 1.5 0 1 1 3 0 1.5 1.5 0 0 1-3 0Z" clipRule="evenodd" />
-  </svg>
-);
-
-const IconSolidEmail = ({ size = 32 }: { size?: number | string }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor">
-    <path d="M1.5 8.67v8.58a3 3 0 003 3h15a3 3 0 003-3V8.67l-8.928 5.493a3 3 0 01-3.144 0L1.5 8.67z" />
-    <path d="M22.5 6.908V6.75a3 3 0 00-3-3h-15a3 3 0 00-3 3v.158l9.714 5.978a1.5 1.5 0 001.572 0L22.5 6.908z" />
-  </svg>
-);
-const IconSolidBook = ({ size = 32 }: { size?: number | string }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor">
-    <path d="M11.25 4.533A9.707 9.707 0 006 3a9.735 9.735 0 00-3.25.555.75.75 0 00-.5.707v14.25a.75.75 0 001 .707A8.237 8.237 0 016 18.75c1.995 0 3.823.707 5.25 1.886V4.533zM12.75 20.636A8.214 8.214 0 0118 18.75c.966 0 1.89.166 2.75.47a.75.75 0 001-.708V4.262a.75.75 0 00-.5-.707A9.735 9.735 0 0018 3a9.707 9.707 0 00-5.25 1.533v16.103z" />
-  </svg>
-);
-const IconSolidMusic = ({ size = 32 }: { size?: number | string }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor">
-    <path fillRule="evenodd" d="M19.364 3.208a.75.75 0 00-.916-.145l-9 4.09A.75.75 0 009 7.844v8.283a3.5 3.5 0 101.5 2.873v-7.14l7.5-3.41v5.127a3.5 3.5 0 101.5 2.873V3.75a.75.75 0 00-.136-.542z" clipRule="evenodd" />
-  </svg>
-);
-const IconSolidYoutube = ({ size = 32 }: { size?: number | string }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor">
-    <path fillRule="evenodd" d="M2.25 12c0-5.385 4.365-9.75 9.75-9.75s9.75 4.365 9.75 9.75-4.365 9.75-9.75 9.75S2.25 17.385 2.25 12zm14.024-.983a1.125 1.125 0 010 1.966l-5.603 3.113A1.125 1.125 0 019 15.113V8.887c0-.857.921-1.4 1.671-.983l5.603 3.113z" clipRule="evenodd" />
-  </svg>
-);
-const IconSolidTv = ({ size = 32 }: { size?: number | string }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor">
-    <path fillRule="evenodd" d="M2.25 5.25a3 3 0 013-3h13.5a3 3 0 013 3V15a3 3 0 01-3 3h-3v.257c0 .597.237 1.17.659 1.591l.621.622a.75.75 0 01-.53 1.28h-9a.75.75 0 01-.53-1.28l.621-.622a2.25 2.25 0 00.659-1.59V18h-3a3 3 0 01-3-3V5.25zm1.5 0v7.5a1.5 1.5 0 001.5 1.5h13.5a1.5 1.5 0 001.5-1.5v-7.5a1.5 1.5 0 00-1.5-1.5H5.25a1.5 1.5 0 00-1.5 1.5z" clipRule="evenodd" />
-  </svg>
-);
-const IconSolidCamera = ({ size = 32 }: { size?: number | string }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor">
-    <path d="M12 9a3.75 3.75 0 100 7.5A3.75 3.75 0 0012 9z" />
-    <path fillRule="evenodd" d="M9.344 3.071L9 4.5H5.25v.001c-1.657 0-3 1.343-3 3v9.001c0 1.657 1.343 3 3 3h13.5c1.657 0 3-1.343 3-3V7.502c0-1.657-1.343-3-3-3H15l-.344-1.429A2.25 2.25 0 0012.463 1.5h-.926a2.25 2.25 0 00-2.193 1.571zM12 18a5.25 5.25 0 100-10.5 5.25 5.25 0 000 10.5z" clipRule="evenodd" />
-  </svg>
-);
-const IconSolidSend = ({ size = 32 }: { size?: number | string }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor">
-    <path d="M3.478 2.405a.75.75 0 00-.926.94l2.432 7.905H13.5a.75.75 0 010 1.5H4.984l-2.432 7.905a.75.75 0 00.926.94 60.519 60.519 0 0018.445-8.986.75.75 0 000-1.218A60.517 60.517 0 003.478 2.405z" />
-  </svg>
-);
-const IconSolidX = ({ size = 32 }: { size?: number | string }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor">
-    <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
-  </svg>
-);
-const IconSolidGlobe = ({ size = 32 }: { size?: number | string }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor">
-    <path fillRule="evenodd" d="M12 2.25c-5.385 0-9.75 4.365-9.75 9.75s4.365 9.75 9.75 9.75 9.75-4.365 9.75-9.75S17.385 2.25 12 2.25zm-1.5 5.25a.75.75 0 011.5 0v1.954C14.072 9.873 15.688 11.25 17.625 11.25a.75.75 0 010 1.5c-1.937 0-3.553 1.377-5.625 1.796v1.954a.75.75 0 01-1.5 0v-1.954C8.428 14.127 6.812 12.75 4.875 12.75a.75.75 0 010-1.5c1.937 0 3.553-1.377 5.625-1.796V7.5z" clipRule="evenodd" />
-  </svg>
-);
-const IconSolidGame = ({ size = 32 }: { size?: number | string }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor">
-    <path fillRule="evenodd" d="M2.25 12c0-5.385 4.365-9.75 9.75-9.75s9.75 4.365 9.75 9.75-4.365 9.75-9.75 9.75S2.25 17.385 2.25 12zm10.75-3.5a1.25 1.25 0 100-2.5 1.25 1.25 0 000 2.5zm-5 5a1.25 1.25 0 100-2.5 1.25 1.25 0 000 2.5zm10 0a1.25 1.25 0 100-2.5 1.25 1.25 0 000 2.5zm-5 5a1.25 1.25 0 100-2.5 1.25 1.25 0 000 2.5z" clipRule="evenodd" />
-  </svg>
-);
-const IconSolidEye = ({ size = 32 }: { size?: number | string }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor">
-    <path d="M12 15a3 3 0 100-6 3 3 0 000 6z" />
-    <path fillRule="evenodd" d="M1.323 11.447C2.811 6.976 7.028 3.75 12.001 3.75c4.97 0 9.185 3.223 10.675 7.69.12.362.12.752 0 1.113-1.487 4.471-5.705 7.697-10.677 7.697-4.97 0-9.186-3.223-10.675-7.69a1.762 1.762 0 010-1.113zM17.25 12a5.25 5.25 0 11-10.5 0 5.25 5.25 0 0110.5 0z" clipRule="evenodd" />
-  </svg>
-);
-const IconSolidHeart = ({ size = 32 }: { size?: number | string }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor">
-    <path d="M11.645 20.91l-.007-.003-.022-.012a15.247 15.247 0 01-.383-.218 25.18 25.18 0 01-4.244-3.17C4.688 15.36 2.25 12.174 2.25 8.25 2.25 5.322 4.714 3 7.688 3A5.5 5.5 0 0112 5.052 5.5 5.5 0 0116.313 3c2.973 0 5.437 2.322 5.437 5.25 0 3.925-2.438 7.111-4.739 9.256a25.175 25.175 0 01-4.244 3.17 15.247 15.247 0 01-.383.219l-.022.012-.007.004-.003.001a.752.752 0 01-.704 0l-.003-.001z" />
-  </svg>
-);
+const deviceIcons = {
+  phone: PhoneCall,
+  messages: MessagesSquare,
+  browser: Compass,
+  photos: Images,
+  chat: MessageCircleMore,
+  shopping: ShoppingBag,
+  assets: Landmark,
+  notes: NotebookPen,
+  reading: BookOpenText,
+  xiaohongshu: Heart,
+  takeout: Utensils,
+  weibo: Radio,
+  douyin: Film,
+  email: Mail,
+  music: Music4,
+  x: AtSign,
+  reddit: MessagesSquare,
+  youtube: Clapperboard,
+  bilibili: TvMinimalPlay,
+  instagram: Camera,
+  telegram: Send,
+  steam: Gamepad2,
+  douban: BookOpenText,
+} satisfies Record<CheckPhoneAppId, typeof PhoneCall>;
 
 function AppGlyph({ appId, size = 26, strokeWidth = 1.5 }: { appId: CheckPhoneAppId, size?: number | string; strokeWidth?: number }) {
   const common = { size, strokeWidth };
-  switch (appId) {
-    case "phone": return <IconSolidPhone size={size} />;
-    case "messages": return <IconSolidMessages size={size} />;
-    case "browser": return <IconSolidBrowser size={size} />;
-    case "photos": return <IconSolidPhotos size={size} />;
-    case "chat": return <IconSolidChat size={size} />;
-    case "shopping": return <IconSolidShop size={size} />;
-    case "assets": return <IconSolidBank size={size} />;
-    case "notes": return <IconSolidNotes size={size} />;
-    case "reading": return <IconSolidBook size={size} />;
-    case "xiaohongshu": return <IconSolidHeart size={size} />;
-    case "takeout": return <IconSolidShop size={size} />;
-    case "weibo": return <IconSolidEye size={size} />;
-    case "douyin": return <IconSolidMusic size={size} />;
-    case "email": return <IconSolidEmail size={size} />;
-    case "music": return <IconSolidMusic size={size} />;
-    case "x": return <IconSolidX size={size} />;
-    case "reddit": return <IconSolidGlobe size={size} />;
-    case "youtube": return <IconSolidYoutube size={size} />;
-    case "bilibili": return <IconSolidTv size={size} />;
-    case "instagram": return <IconSolidCamera size={size} />;
-    case "telegram": return <IconSolidSend size={size} />;
-    case "steam": return <IconSolidGame size={size} />;
-    case "douban": return <IconSolidBook size={size} />;
-    default: return <Sparkles {...common} />;
-  }
+  const Glyph = deviceIcons[appId];
+  return <Glyph {...common} aria-hidden="true" />;
 }
 
 function getAppIconClass(appId: CheckPhoneAppId, isDock = false) {
@@ -292,36 +192,6 @@ function getAppIconClass(appId: CheckPhoneAppId, isDock = false) {
   if (lightGreyApps.includes(appId)) return `${baseClass} cp-app-icon--light-grey`;
   if (whiteApps.includes(appId)) return `${baseClass} cp-app-icon--white`;
   return baseClass;
-}
-
-function PhoneScanArt() {
-  const gradient = useId();
-  return (
-    <svg className="cp-scan-art" viewBox="0 0 140 108" fill="none" aria-hidden="true">
-      <defs>
-        <linearGradient id={gradient} x2=".8" y2="1">
-          <stop stopColor="#a5d9ff" />
-          <stop offset="1" stopColor="#8474df" />
-        </linearGradient>
-      </defs>
-      <ellipse cx="72" cy="94" rx="48" ry="7" fill="var(--ui-iris)" opacity=".2" />
-      <ellipse cx="71" cy="55" rx="64" ry="23" transform="rotate(-20 71 55)" stroke="var(--ui-sky)" strokeDasharray="3 4" />
-      <g transform="rotate(14 68 50)">
-        <rect x="41" y="8" width="50" height="85" rx="10" fill="#494f94" />
-        <rect x="44" y="6" width="49" height="84" rx="10" fill="#eaf3ff" />
-        <rect x="47" y="9" width="43" height="78" rx="8" fill={`url(#${gradient})`} />
-        <path d="M62 14h12M60 82h17" stroke="#fff" strokeWidth="3" strokeLinecap="round" />
-        <rect x="54" y="26" width="12" height="12" rx="4" fill="#fff" opacity=".9" />
-        <rect x="70" y="26" width="12" height="12" rx="4" fill="#545fa8" />
-        <rect x="54" y="42" width="12" height="12" rx="4" fill="#6476c9" />
-      </g>
-      <path d="m104 67 17 17" stroke="#50559b" strokeWidth="10" strokeLinecap="round" />
-      <circle cx="93" cy="55" r="18" fill="#c6e5ff" fillOpacity=".8" stroke="#fff" strokeWidth="5" />
-      <path d="M84 54a10 10 0 0 1 9-9" stroke="white" strokeWidth="3" strokeLinecap="round" />
-      <path d="m22 42 3 8 8 3-8 3-3 8-3-8-8-3 8-3Z" fill="var(--ui-iris)" />
-      <path d="m114 11 2 6 6 2-6 2-2 6-2-6-6-2 6-2Z" fill="var(--ui-sky)" />
-    </svg>
-  );
 }
 
 export function CheckPhoneApp({ onClose }: CheckPhoneAppProps) {
@@ -715,7 +585,7 @@ export function CheckPhoneApp({ onClose }: CheckPhoneAppProps) {
     );
 
     return (
-      <div className="cp-fullscreen-simulator">
+      <div className="cp-fullscreen-simulator" data-module={selectedAppId ?? undefined}>
         <div className={`cp-fullscreen-inner ${!manifest ? "is-empty" : ""}`}>
           {/* Floating Controls overhauled for real status bar */}
           {!isEmbeddedAppOpen && (
@@ -824,7 +694,7 @@ export function CheckPhoneApp({ onClose }: CheckPhoneAppProps) {
 
           {!manifest && !activeState?.loading && (
             <div className="cp-screen-empty">
-              <div className="cp-empty-circle"><PhoneScanArt /></div>
+              <div className="cp-empty-circle"><ScanLine size={64} strokeWidth={1.2} aria-hidden="true" /></div>
               <strong>{activeCharacter.name || "Unknown"}</strong>
               <p>還沒有他的手機畫面</p>
               <button className="cp-inline-btn" onClick={handleGenerate}>
@@ -869,7 +739,7 @@ export function CheckPhoneApp({ onClose }: CheckPhoneAppProps) {
                             >
                               <div className={getAppIconClass(appId)}>
                                 <AppGlyph appId={appId} size={32} strokeWidth={1.4} />
-                                {unreadAppIds.includes(appId) && <span className="pointer-events-none absolute -right-1 -top-1 h-3 w-3 rounded-full border-2 border-white bg-[#ff3b30] shadow-sm" aria-label="有新內容" />}
+                                {unreadAppIds.includes(appId) && <span className="pointer-events-none absolute -right-1 -top-1 h-3 w-3 rounded-full border-2 border-white bg-[var(--accent)] shadow-sm" aria-label="有新內容" />}
                               </div>
                               <span className="cp-app-label">{checkPhoneUiLabel(spec.shortLabel ?? spec.label)}</span>
                             </button>
@@ -987,7 +857,7 @@ export function CheckPhoneApp({ onClose }: CheckPhoneAppProps) {
                             >
                               <div className={getAppIconClass(appId)}>
                                 <AppGlyph appId={appId} size={32} strokeWidth={1.4} />
-                                {unreadAppIds.includes(appId) && <span className="pointer-events-none absolute -right-1 -top-1 h-3 w-3 rounded-full border-2 border-white bg-[#ff3b30] shadow-sm" aria-label="有新內容" />}
+                                {unreadAppIds.includes(appId) && <span className="pointer-events-none absolute -right-1 -top-1 h-3 w-3 rounded-full border-2 border-white bg-[var(--accent)] shadow-sm" aria-label="有新內容" />}
                               </div>
                               <span className="cp-app-label">{checkPhoneUiLabel(spec.shortLabel ?? spec.label)}</span>
                             </button>
@@ -1026,7 +896,7 @@ export function CheckPhoneApp({ onClose }: CheckPhoneAppProps) {
                             <button key={appId} type="button" className="cp-app-btn" onClick={() => openApp(appId)}>
                               <div className={getAppIconClass(appId)}>
                                 <AppGlyph appId={appId} size={32} strokeWidth={1.4} />
-                                {unreadAppIds.includes(appId) && <span className="pointer-events-none absolute -right-1 -top-1 h-3 w-3 rounded-full border-2 border-white bg-[#ff3b30] shadow-sm" aria-label="有新內容" />}
+                                {unreadAppIds.includes(appId) && <span className="pointer-events-none absolute -right-1 -top-1 h-3 w-3 rounded-full border-2 border-white bg-[var(--accent)] shadow-sm" aria-label="有新內容" />}
                               </div>
                               <span className="cp-app-label">{checkPhoneUiLabel(spec.shortLabel ?? spec.label)}</span>
                             </button>
@@ -1054,7 +924,7 @@ export function CheckPhoneApp({ onClose }: CheckPhoneAppProps) {
                           >
                             <div className={getAppIconClass(appId, true)}>
                               <AppGlyph appId={appId} />
-                              {unreadAppIds.includes(appId) && <span className="pointer-events-none absolute -right-1 -top-1 h-3 w-3 rounded-full border-2 border-white bg-[#ff3b30] shadow-sm" aria-label="有新內容" />}
+                              {unreadAppIds.includes(appId) && <span className="pointer-events-none absolute -right-1 -top-1 h-3 w-3 rounded-full border-2 border-white bg-[var(--accent)] shadow-sm" aria-label="有新內容" />}
                             </div>
                           </button>
                         );
@@ -1262,6 +1132,7 @@ export function CheckPhoneApp({ onClose }: CheckPhoneAppProps) {
                 <div
                   key={character.id}
                   className="cp-roster-card"
+                  data-unlocked={isDecrypted}
                   onClick={() => setActiveCharId(character.id)}
                   onKeyDown={(event) => {
                     if (event.key !== "Enter" && event.key !== " ") return;

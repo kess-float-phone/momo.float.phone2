@@ -275,7 +275,7 @@ export function ThreadsApp({ onClose }: { onClose: () => void }) {
               </div>
             ) : null}
 
-            <ul className="threads-list motion-stack">
+            <ul className="threads-list">
               {posts.map(post => {
                 const postReplies = replies.filter(r => r.postId === post.id);
                 const busyName = busyPosts[post.id];

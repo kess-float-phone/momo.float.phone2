@@ -78,17 +78,17 @@ function getActivityVisual(item: CheckPhoneDoubanActivityItem) {
   switch (item.type) {
     case "movie_review":
     case "want_watch":
-      return { icon: Film, color: "#22a640" };
+      return { icon: Film, color: "var(--accent)" };
     case "book_review":
     case "want_read":
-      return { icon: BookOpen, color: "#1faa45" };
+      return { icon: BookOpen, color: "var(--accent)" };
     case "diary":
-      return { icon: PenLine, color: "#20a841" };
+      return { icon: PenLine, color: "var(--accent)" };
     case "listened":
-      return { icon: Music2, color: "#19a84a" };
+      return { icon: Music2, color: "var(--accent)" };
     case "post":
     default:
-      return { icon: MessageSquare, color: "#21a342" };
+      return { icon: MessageSquare, color: "var(--accent)" };
   }
 }
 

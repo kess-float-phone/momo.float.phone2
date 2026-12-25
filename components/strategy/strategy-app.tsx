@@ -54,7 +54,7 @@ function Meter({ value }: { value: number }) {
         <div className="strategy-meter" role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={value} aria-label="心動值">
             <span className="strategy-meter-label">心動</span>
             <span className="strategy-meter-track"><span className="strategy-meter-fill" style={{ transform: `scaleX(${value / 100})` }} /></span>
-            <span className="strategy-meter-value">{value}</span>
+            <span key={value} className="strategy-meter-value">{value}</span>
         </div>
     );
 }
@@ -130,6 +130,17 @@ export function StrategyApp({ onClose }: { onClose: () => void }) {
         <PageShell title="攻略本" onBack={onClose} className="strategy-app">
             <div className="strategy-body">
                 <div className="strategy-cover">
+                    <div className="strategy-pulse">
+                        <svg viewBox="0 0 300 118" aria-hidden="true">
+                            <path d="M0 67H44l10-13 14 25 11-57 15 77 13-32h86l12-19 8 36 12-25 6 8h69" fill="none" stroke="currentColor" strokeWidth="1.6" />
+                        </svg>
+                        {playing[0] ? (
+                            <div className="strategy-latest">
+                                <span>{nameOf(playing[0].characterId)} · 心動</span>
+                                <strong><Heart fill="currentColor" size={23} aria-hidden="true" />{playing[0].affection}</strong>
+                            </div>
+                        ) : <Heart className="strategy-heart" size={51} strokeWidth={1.4} aria-hidden="true" />}
+                    </div>
                     <p className="strategy-intro">這次換他來攻略你。</p>
                     <div className="strategy-totals">
                         <span><strong>{playing.length}</strong> 進行中</span>

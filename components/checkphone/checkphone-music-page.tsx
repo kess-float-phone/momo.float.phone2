@@ -55,12 +55,12 @@ const MUSIC_INNER_FLOAT_LAYOUTS = [
   { left: 52, top: 33 },
 ] as const;
 const MUSIC_INNER_FLOAT_COLORS = [
-  { color: "rgba(238, 238, 244, 0.94)", glow: "hsl(252 1% 78% / 0.72)" },
-  { color: "rgba(235, 240, 241, 0.92)", glow: "hsl(194 1% 76% / 0.62)" },
-  { color: "rgba(241, 238, 233, 0.92)", glow: "hsl(38 1% 76% / 0.55)" },
-  { color: "rgba(239, 235, 242, 0.93)", glow: "hsl(285 1% 78% / 0.6)" },
-  { color: "rgba(233, 237, 242, 0.92)", glow: "hsl(218 1% 78% / 0.58)" },
-  { color: "rgba(242, 235, 238, 0.92)", glow: "hsl(334 1% 78% / 0.55)" },
+  { color: "var(--ink)", glow: "hsl(252 1% 78% / 0.72)" },
+  { color: "var(--ink)", glow: "hsl(194 1% 76% / 0.62)" },
+  { color: "var(--ink)", glow: "hsl(38 1% 76% / 0.55)" },
+  { color: "var(--ink)", glow: "hsl(285 1% 78% / 0.6)" },
+  { color: "var(--ink)", glow: "hsl(218 1% 78% / 0.58)" },
+  { color: "var(--ink)", glow: "hsl(334 1% 78% / 0.55)" },
 ] as const;
 const MUSIC_INNER_FLOAT_MAX_STACK = 8;
 const MUSIC_INNER_FLOAT_AVOID_LIMIT = 6;

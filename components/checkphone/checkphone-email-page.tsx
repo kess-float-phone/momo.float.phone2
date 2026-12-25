@@ -156,11 +156,7 @@ export function CheckPhoneEmailPage({ character, onBack }: CheckPhoneEmailPagePr
 
   // A simple deterministic color generator for avatars
   const getAvatarColor = (name: string) => {
-    const colors = [
-      "#ef5350", "#ec407a", "#ab47bc", "#7e57c2", "#5c6bc0", 
-      "#42a5f5", "#26c6da", "#26a69a", "#66bb6a", "#9ccc65", 
-      "#ffa726", "#ff7043", "#8d6e63", "#78909c"
-    ];
+    const colors = ["#285e72", "#255870", "#1c6167", "#34535e", "#204f74"];
     let hash = 0;
     for (let i = 0; i < name.length; i++) hash = name.charCodeAt(i) + ((hash << 5) - hash);
     return colors[Math.abs(hash) % colors.length];
@@ -264,7 +260,7 @@ export function CheckPhoneEmailPage({ character, onBack }: CheckPhoneEmailPagePr
 
           <button aria-hidden="true" tabIndex={-1} data-cp-deco="" className="cp-email-fab" type="button">
             <Edit2 size={20} strokeWidth={2.5} color="#001d35" />
-            <span style={{ color: "#001d35", fontWeight: 500 }}>寫郵件</span>
+            <span style={{ color: "var(--ink)", fontWeight: 500 }}>寫郵件</span>
           </button>
 
           <nav className="cp-email-bottom-nav">
