@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 import { Check, ChevronDown, ChevronRight, Clock3, StickyNote, Trash2, WandSparkles, X } from "lucide-react";
 import { BookBookmark, DotsThree } from "@phosphor-icons/react";
 
@@ -38,6 +38,7 @@ import { isRerankReady } from "@/lib/memory-rerank";
 import { resolveAuxiliaryApiConfig, resolveRerankApiConfig } from "@/lib/settings-storage";
 import { ArtBackdrop } from "@/components/ui/art-backdrop";
 import { AuthorSignature, authorHandStyle } from "./diary-hand";
+import { motionOff, playFlip, shootSpread, useLeaveMotion, type SpreadShot } from "./diary-motion";
 import { ConfirmDialog } from "@/components/ui/modal";
 import { PageShell } from "@/components/ui/page-shell";
 
@@ -154,6 +155,11 @@ export function DiaryEntriesApp({ onBack, onNotice, onOpenNotes }: DiaryEntriesA
     () => Array.from(new Set([...localGeneratingIds, ...trackedGeneratingIds])),
     [localGeneratingIds, trackedGeneratingIds],
   );
+  const rootRef = useRef<HTMLElement | null>(null);
+  useLeaveMotion(rootRef);
+  const spreadWrapRef = useRef<HTMLDivElement | null>(null);
+  /** 換本子、寫好新的一篇之前留下的舊頁，內容換好就翻過去 */
+  const flipFromRef = useRef<SpreadShot | null>(null);
   const [entryDrag, setEntryDrag] = useState<DiaryEntryDragState | null>(null);
   const entryMainRef = useRef<HTMLDivElement | null>(null);
   const entryTrashRef = useRef<HTMLDivElement | null>(null);
@@ -339,6 +345,7 @@ export function DiaryEntriesApp({ onBack, onNotice, onOpenNotes }: DiaryEntriesA
         }
       }
 
+      if (createdEntries.length > 0) flipFromRef.current = shootSpread(spreadWrapRef.current);
       refreshEntries();
       if (createdEntries.length === 1 && failedNames.length === 0) {
         notify(`${createdEntries[0].characterName} 寫了一篇日記。`);
@@ -615,12 +622,20 @@ export function DiaryEntriesApp({ onBack, onNotice, onOpenNotes }: DiaryEntriesA
   );
   const homeBook = books.find(book => book.characterId === homeBookId) ?? books[0] ?? null;
   const homeEntry = homeBook?.entries[0] ?? null;
+  const homeEntryId = homeEntry?.id;
+  const flippedEntryRef = useRef(homeEntryId);
+  useLayoutEffect(() => {
+    const before = flipFromRef.current;
+    flipFromRef.current = null;
+    if (before && flippedEntryRef.current !== homeEntryId) playFlip(spreadWrapRef.current, before, 110);
+    flippedEntryRef.current = homeEntryId;
+  }, [entries, homeEntryId]);
   const activeBookBusy = Boolean(activeBook && generatingCharacterIds.includes(activeBook.characterId));
 
   const timerLabel = settings.enabled ? `每 ${settings.intervalHours} 小時` : "定時未開啟";
 
   return (
-    <section className={`diary-app diary-entry-app ${entryDrag ? "is-entry-dragging" : ""}`} data-view={activeBook ? "list" : "home"} style={diaryEntryStyle}>
+    <section ref={rootRef} className={`diary-app diary-entry-app ${entryDrag ? "is-entry-dragging" : ""}`} data-view={activeBook ? "list" : "home"} style={diaryEntryStyle}>
       <ArtBackdrop src={DIARY_SKY} tone="#a3bbe4" />
       {generatingCharacterIds.length > 0 && (
         <div className="diary-generating-toast" role="status">
@@ -693,17 +708,19 @@ export function DiaryEntriesApp({ onBack, onNotice, onOpenNotes }: DiaryEntriesA
         ) : (
           <div className="diary-home-stage">
             <div className="diary-home-sky" aria-hidden="true" />
+            <div ref={spreadWrapRef} className="diary-spread-wrap">
             {homeEntry ? (
               <DiarySpread key={homeEntry.id} entry={homeEntry} fontKey={`${diaryFontDataUrl ? 1 : 0}/${diaryFontScale}`} onOpen={() => setActiveEntry(homeEntry)} />
             ) : (
               <div className="diary-spread">
-                <div className="diary-spread-head"><span>{formatEntryTime(new Date().toISOString())}</span><span /></div>
+                <div className="diary-spread-head"><time>{formatEntryTime(new Date().toISOString())}</time></div>
                 <div className="diary-spread-blank">
                   <h2>還沒有日記</h2>
                   <p>{characters.length ? "讓角色先寫一篇，會從這一頁開始。" : "還沒有角色，先到「角色」建一個。"}</p>
                 </div>
               </div>
             )}
+            </div>
             <div className="diary-home-rows">
               {homeBook ? (
                 <div className="diary-home-row">
@@ -748,7 +765,7 @@ export function DiaryEntriesApp({ onBack, onNotice, onOpenNotes }: DiaryEntriesA
           total={entries.length}
           currentId={homeBook?.characterId ?? null}
           busyIds={generatingCharacterIds}
-          onPick={(characterId) => { setHomeBookId(characterId); setShelfOpen(false); }}
+          onPick={(characterId) => { flipFromRef.current = shootSpread(spreadWrapRef.current); setHomeBookId(characterId); setShelfOpen(false); }}
           onClose={() => setShelfOpen(false)}
         />
       ) : null}
@@ -840,7 +857,7 @@ export function DiaryEntriesApp({ onBack, onNotice, onOpenNotes }: DiaryEntriesA
   );
 }
 
-const DIARY_SKY = "/art/chat/sky.webp";
+const DIARY_SKY = "/art/chat/sky-diary.webp";
 
 /** 頭像；沒有就用名字第一個字 */
 function DiaryFace({ avatar, name }: { avatar?: string | null; name: string }) {
@@ -865,7 +882,8 @@ function DiarySpread({ entry, fontKey, onOpen }: { entry: DiaryEntry; fontKey: s
     if (!view || !flow) return;
     const measure = () => {
       const gap = parseFloat(getComputedStyle(flow).columnGap) || 0;
-      setPages(Math.max(1, Math.ceil((flow.scrollWidth + gap - 2) / (view.clientWidth + gap))));
+      // 寬度有小數，留一點誤差才不會多算一頁空白
+      setPages(Math.max(1, Math.ceil((flow.scrollWidth + gap) / (view.clientWidth + gap) - 0.05)));
     };
     measure();
     const observer = new ResizeObserver(measure);
@@ -881,15 +899,20 @@ function DiarySpread({ entry, fontKey, onOpen }: { entry: DiaryEntry; fontKey: s
     return view.clientWidth + (parseFloat(getComputedStyle(flowRef.current).columnGap) || 0);
   };
   const turn = () => {
-    const still = matchMedia("(prefers-reduced-motion: reduce)").matches || document.querySelector('.phone-shell[data-ui-motion="off"]');
-    viewRef.current?.scrollTo({ left: ((page + 1) % pages) * step(), behavior: still ? "auto" : "smooth" });
+    const view = viewRef.current;
+    const wrap = view?.closest<HTMLElement>(".diary-spread-wrap") ?? null;
+    const before = shootSpread(wrap);
+    view?.scrollTo({ left: ((page + 1) % pages) * step(), behavior: "auto" });
+    playFlip(wrap, before);
   };
+
+  const blocks = entryBlocks(entry);
+  const sign = <span className="diary-sign"><span><AuthorSignature characterId={entry.characterId} name={entry.characterName} height={42} /></span></span>;
 
   return (
     <div className="diary-spread" data-hand="" style={authorHandStyle(entry.characterId)}>
       <div className="diary-spread-head">
         <time dateTime={entry.createdAt}>{formatEntryTime(entry.createdAt)}</time>
-        <span className="diary-sign"><AuthorSignature characterId={entry.characterId} name={entry.characterName} height={34} /></span>
       </div>
       <div
         ref={viewRef}
@@ -907,7 +930,13 @@ function DiarySpread({ entry, fontKey, onOpen }: { entry: DiaryEntry; fontKey: s
       >
         <div ref={flowRef} className="diary-spread-flow diary-lined">
           <h2>{entry.title}</h2>
-          {entryBlocks(entry).map((block, index) => <DiaryBlockView key={`${block.type}-${index}`} block={block} />)}
+          {blocks.map((block, index) => {
+            const key = `${block.type}-${index}`;
+            if (index < blocks.length - 1) return <DiaryBlockView key={key} block={block} />;
+            // 署名跟著最後一行走，不會自己掉到空白的下一頁
+            if (block.type !== "quote" && block.type !== "image") return <DiaryBlockView key={key} block={block} tail={sign} />;
+            return <div key={key} className="diary-spread-last"><DiaryBlockView block={block} />{sign}</div>;
+          })}
         </div>
         {Array.from({ length: pages }, (_, index) => <i key={index} style={{ "--at": index } as CSSProperties} aria-hidden="true" />)}
       </div>
@@ -1313,6 +1342,22 @@ function CharacterAvatarGrid({ characters, selectedIds, busyIds, disabled, onTog
   );
 }
 
+/** 讀到最後，署名才寫上去 */
+function LeafSignature({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLParagraphElement>(null);
+  const [state, setState] = useState<"waiting" | "writing" | "done">(() => (motionOff() || typeof IntersectionObserver === "undefined" ? "done" : "waiting"));
+  useEffect(() => {
+    const node = ref.current;
+    if (!node || state !== "waiting") return;
+    const observer = new IntersectionObserver(items => {
+      if (items.some(item => item.isIntersecting)) setState("writing");
+    }, { threshold: 0.4 });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [state]);
+  return <p ref={ref} className="diary-leaf-sign" data-sign={state}><span>{children}</span></p>;
+}
+
 function DiaryEntryDetail({ entry, onClose }: { entry: DiaryEntry; onClose: () => void }) {
   const markers = getEntryMarkers(entry);
   return (
@@ -1330,7 +1375,7 @@ function DiaryEntryDetail({ entry, onClose }: { entry: DiaryEntry; onClose: () =
                   <DiaryBlockView key={`${block.type}-${index}`} block={block} />
                 ))}
               </div>
-              <p className="diary-leaf-sign"><AuthorSignature characterId={entry.characterId} name={entry.characterName} height={54} /></p>
+              <LeafSignature><AuthorSignature characterId={entry.characterId} name={entry.characterName} height={54} /></LeafSignature>
             </div>
           </div>
         </article>
@@ -1339,7 +1384,8 @@ function DiaryEntryDetail({ entry, onClose }: { entry: DiaryEntry; onClose: () =
   );
 }
 
-function DiaryBlockView({ block }: { block: DiaryEntryBlock }) {
+/** tail 接在最後一行後面（首頁本子的署名） */
+function DiaryBlockView({ block, tail }: { block: DiaryEntryBlock; tail?: ReactNode }) {
   if (block.type === "quote") {
     return <blockquote className="diary-entry-quote">{block.text}</blockquote>;
   }
@@ -1347,7 +1393,7 @@ function DiaryBlockView({ block }: { block: DiaryEntryBlock }) {
     return (
       <p className="diary-entry-correction">
         <del>{block.text}</del>
-        {block.replacement ? <ins>{block.replacement}</ins> : null}
+        {block.replacement ? <ins>{block.replacement}</ins> : null}{tail}
       </p>
     );
   }
@@ -1359,7 +1405,7 @@ function DiaryBlockView({ block }: { block: DiaryEntryBlock }) {
           {block.items.map((item, index) => (
             <li key={`${item.text}-${index}`} data-done={item.done ? "true" : "false"}>
               <span />
-              <p>{item.text}</p>
+              <p>{item.text}{index === block.items.length - 1 ? tail : null}</p>
             </li>
           ))}
         </ul>
@@ -1374,5 +1420,5 @@ function DiaryBlockView({ block }: { block: DiaryEntryBlock }) {
       </figure>
     );
   }
-  return <p className="diary-entry-paragraph">{block.text}</p>;
+  return <p className="diary-entry-paragraph">{block.text}{tail}</p>;
 }

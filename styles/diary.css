@@ -2300,6 +2300,10 @@
   --art-body: calc(15px * var(--app-text-scale, 1));
   --art-small: calc(12px * var(--app-text-scale, 1));
   /* 共用元件（標題列、確認窗、開關）換成這裡的紙和墨 */
+  /* 介面字照設計圖：夜色上的明體、亮底上的明體、小字細黑體。日記和便籤的內容另外用手寫 */
+  --dy-serif: var(--float-art-serif);
+  --dy-serif-ink: var(--float-art-serif-regular);
+  --dy-sans: var(--float-art-sans-light);
   --c-header-bg: transparent;
   --system-header: transparent;
   --c-panel: var(--dy-paper);
@@ -2319,7 +2323,7 @@
   color: var(--dy-ink);
 }
 /* 日記和便籤的內容用手寫體；按鈕、選單、標題列、設定仍是細明體 */
-.diary-app, .note-wall-app { --dy-hand: "Float Hand TC", var(--float-heading-light, var(--float-heading)); }
+.diary-app, .note-wall-app { --dy-hand: "Float Hand TC", var(--float-art-serif); }
 /* 使用者上傳的字型排最前面，其次是作者的筆跡（components/diary/diary-hand.tsx） */
 .diary-app, .diary-app [data-hand] { --diary-entry-font-family: var(--diary-user-font,) var(--dy-hand); }
 :where([data-float-theme="dark"][data-float-dark]) :is(.diary-app, .note-wall-app) {
@@ -2330,6 +2334,7 @@
   --dy-paper-low: #1f2a42;
   --dy-edge: #3a4967;
   --dy-rule: rgb(190 208 238 / 10%);
+  --dy-serif-ink: var(--float-art-serif);
   --dy-divide: rgb(190 208 238 / 14%);
   --dy-cloth: #3f567e;
   --dy-cloth-deep: #2b3f63;
@@ -2367,7 +2372,7 @@
 .diary-app .page-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .diary-app .page-shell > .page-body { margin-top: var(--dy-head); padding-top: 0; background: none; color: var(--dy-ink); }
 .diary-app .page-header .page-back-btn svg { width: 29px; height: 29px; stroke-width: 1.05; }
-.phone-shell .diary-app .page-header .page-title { font-family: var(--float-heading-light, var(--float-heading)); font-weight: 400; }
+.phone-shell:not([data-app="dwelling"]) .diary-app .page-header .page-title { font-size: calc(20px * var(--app-text-scale, 1)); font-family: var(--dy-serif-ink); font-weight: var(--float-weight, 400); }
 .diary-head-actions { display: flex; margin-block: -2px; }
 .diary-head-actions button { width: 44px; height: 44px; display: grid; place-items: center; background: none; color: inherit; cursor: pointer; }
 .diary-font-upload-mark { font: 300 calc(16px * var(--app-text-scale, 1))/1 var(--app-font-family); }
@@ -2414,18 +2419,36 @@
 .diary-spread > * { position: relative; z-index: 1; }
 .diary-spread-head {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: var(--dy-gap);
   height: var(--dy-l);
   font: 400 calc(var(--dy-fs) * .95)/var(--dy-l) var(--diary-entry-font-family);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 .diary-spread-head > * { overflow: hidden; text-overflow: ellipsis; }
-.diary-spread-head > span { font-size: var(--dy-fs); }
-/* 簽名圖比一行高：往上借紙邊的空白，不壓到第一行 */
-.diary-spread-head .diary-sign { overflow: visible; }
-.diary-spread-head .char-signature { max-width: 72%; object-position: left bottom; -webkit-mask-position: left bottom; mask-position: left bottom; margin-top: calc(-13px * var(--app-text-scale, 1)); }
+/* 署名在日記結尾的右下角：自己佔一行，名字高一行、簽名圖高兩行，都落在橫線格上 */
+.diary-spread-flow { orphans: 1; widows: 2; }
+.diary-spread-last { break-inside: avoid; }
+.diary-lined .diary-sign {
+  display: inline-block;
+  box-sizing: border-box;
+  width: 100%;
+  padding-right: 3px;
+  color: var(--dy-ink);
+  text-align: right;
+  text-decoration: none;
+  text-indent: 0;
+  vertical-align: top;
+}
+.diary-lined .diary-sign > span { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: top; }
+.diary-lined .diary-sign .char-signature {
+  display: block;
+  height: calc(var(--dy-l) * 2 - 6px);
+  max-width: calc(37cqw * .72);
+  margin: 3px 0 3px auto;
+  object-position: right center;
+  -webkit-mask-position: right center;
+  mask-position: right center;
+}
 .diary-spread-view {
   /* 多 2px：行高有小數時才不會少排一行 */
   height: calc(var(--dy-l) * 7 + 2px);
@@ -2510,6 +2533,7 @@
 .diary-home-rows { padding: 36px 26px calc(16px + var(--home-bar, 0px)); color: var(--dy-night-ink); -webkit-font-smoothing: antialiased; }
 .diary-home-row { display: flex; align-items: center; justify-content: space-between; gap: 18px; min-height: 44px; }
 .diary-home-row + .diary-home-row { margin-top: 4px; padding-top: 14px; border-top: 1px solid var(--dy-night-line); }
+.diary-spread-wrap { position: relative; }
 .diary-home-link {
   display: inline-flex;
   align-items: center;
@@ -2518,8 +2542,8 @@
   min-height: 44px;
   background: none;
   color: inherit;
-  font: 400 calc(13px * var(--app-text-scale, 1))/1.4 var(--float-heading-light, var(--float-heading));
-  letter-spacing: .03em;
+  font: var(--float-weight, 400) calc(13px * var(--app-text-scale, 1))/1.4 var(--dy-serif);
+  letter-spacing: 0;
   text-align: start;
   cursor: pointer;
 }
@@ -2529,6 +2553,7 @@
 .diary-home-open { flex: none; }
 .diary-home-timer,
 .diary-home-row .diary-write-btn { font-size: calc(12px * var(--app-text-scale, 1)); }
+.diary-home-timer { font-family: var(--dy-sans); }
 /* 名字很長時換行，不碰到中間垂下來的緞帶 */
 .diary-home-link[aria-haspopup] { max-width: calc(50% - 10px); }
 .diary-write-btn {
@@ -2545,15 +2570,15 @@
   border-radius: 999px;
   background: rgb(20 32 62 / 10%);
   color: var(--dy-night-ink);
-  font: 400 calc(13px * var(--app-text-scale, 1))/1.4 var(--float-heading-light, var(--float-heading));
-  letter-spacing: .03em;
+  font: var(--float-weight, 400) calc(13px * var(--app-text-scale, 1))/1.4 var(--dy-serif);
+  letter-spacing: 0;
   cursor: pointer;
 }
 .diary-write-btn::after { content: ""; position: absolute; inset: -7px 0; }
 .diary-write-btn:disabled { cursor: default; }
 
 /* ── 單本目錄 ── */
-.diary-list-caption { flex: none; margin: 4px 18px 12px; color: var(--dy-sky-ink); font: 400 var(--art-small)/1.5 var(--float-heading-light, var(--float-heading)); text-align: center; }
+.diary-list-caption { flex: none; margin: 4px 18px 12px; color: var(--dy-sky-ink); font: var(--float-weight, 400) var(--art-small)/1.5 var(--dy-sans); text-align: center; }
 .diary-entry-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 0 16px 18px; }
 .diary-entry-card {
   --dy-fs: calc(var(--art-body) * var(--diary-entry-font-scale, 1));
@@ -2677,6 +2702,7 @@
 .diary-lined.diary-leaf-text .diary-entry-markers { font-size: calc(13px * var(--app-text-scale, 1)); }
 .diary-leaf-blocks { padding-top: var(--dy-l); }
 .diary-leaf-blocks > * + * { margin-top: var(--dy-l) !important; }
+.diary-leaf-sign > span { display: inline-block; max-width: 100%; vertical-align: top; }
 .diary-leaf-text .diary-leaf-sign { min-height: calc(var(--dy-l) * 2); margin-top: var(--dy-l); padding: 0 4px; text-align: end; font-size: calc(var(--dy-fs) * 1.09); }
 .diary-leaf::after {
   content: "";
@@ -2696,14 +2722,14 @@
   background: linear-gradient(170deg, var(--dy-paper), var(--dy-paper-low));
   color: var(--dy-ink);
   box-shadow: 0 18px 44px -12px rgb(8 16 36 / 58%);
-  font-family: var(--float-heading-light, var(--float-heading));
+  font-family: var(--dy-serif-ink);
 }
 .diary-app :is(.diary-font-panel, .diary-entry-settings) { width: min(342px, 100%); max-height: min(100%, 620px); overflow: auto; padding: 18px 20px 20px; border-radius: 16px; }
 .diary-app .diary-sheet-backdrop { align-items: flex-end; padding: 0; }
 .diary-sheet { width: 100%; max-height: 72%; display: flex; flex-direction: column; padding: 18px 20px 0; border-radius: 18px 18px 0 0; }
 :is(.diary-sheet, .diary-font-panel, .diary-entry-settings) > header { flex: none; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
 :is(.diary-sheet, .diary-font-panel, .diary-entry-settings) h2 { margin: 0; font-size: calc(18px * var(--app-text-scale, 1)); font-weight: 400; line-height: 1.4; }
-:is(.diary-sheet, .diary-font-panel, .diary-entry-settings) p { margin: 2px 0 0; color: var(--dy-soft); font-size: var(--art-small); line-height: 1.6; }
+:is(.diary-sheet, .diary-font-panel, .diary-entry-settings) p { margin: 2px 0 0; font-family: var(--dy-sans); color: var(--dy-soft); font-size: var(--art-small); line-height: 1.6; }
 .diary-icon-btn { width: 44px; height: 44px; flex: none; display: inline-grid; place-items: center; border: 0; border-radius: 50%; background: transparent; color: inherit; cursor: pointer; touch-action: manipulation; }
 .diary-icon-btn:disabled { opacity: .5; cursor: default; }
 :is(.diary-sheet, .diary-font-panel, .diary-entry-settings) > header .diary-icon-btn { margin: -8px -12px 0 0; }
@@ -2729,7 +2755,7 @@
 .diary-shelf-cover > b { display: grid; place-items: center; background: var(--dy-paper); color: var(--dy-ink); font-size: 14px; font-weight: 400; }
 .diary-shelf-text { flex: 1; min-width: 0; display: grid; gap: 3px; }
 .diary-shelf-text strong { font-size: var(--art-body); font-weight: 400; line-height: 1.45; overflow-wrap: anywhere; }
-.diary-shelf-text > span { color: var(--dy-soft); font-size: var(--art-small); line-height: 1.5; font-variant-numeric: tabular-nums; }
+.diary-shelf-text > span { font-family: var(--dy-sans); color: var(--dy-soft); font-size: var(--art-small); line-height: 1.5; font-variant-numeric: tabular-nums; }
 
 :is(.diary-font-upload-action, .diary-font-reset-btn, .diary-entry-confirm-btn) {
   width: 100%;
@@ -2758,7 +2784,7 @@
   background: none;
   color: var(--dy-key);
   box-shadow: none;
-  font-family: var(--float-heading-light, var(--float-heading));
+  font-family: var(--dy-serif-ink);
   font-weight: 400;
 }
 .diary-app .modal-footer .ui-btn-ghost { border-color: var(--dy-divide); color: var(--dy-ink); }
@@ -2795,7 +2821,9 @@
 .diary-app .nw-delete-confirm h2 { font-size: calc(18px * var(--app-text-scale, 1)); font-weight: 400; }
 .diary-app .nw-delete-confirm > div:last-child :is(.nw-secondary-btn, .nw-danger-btn) { height: auto; min-height: 44px; }
 
-.diary-app :is(.nw-delete-confirm, .modal-body) p { color: var(--dy-soft); font-family: var(--float-heading-light, var(--float-heading)); }
+.diary-app :is(.nw-delete-confirm, .modal-body) p { color: var(--dy-soft); font-family: var(--dy-sans); }
+
+.diary-app :is(.diary-entry-section-title span, .diary-font-size-control em, .diary-entry-character-grid strong, .diary-entry-number-field input) { font-family: var(--dy-sans); }
 
 /* 寫入中 */
 .diary-writing-status { display: inline-flex; align-items: center; justify-content: center; gap: 3px; min-width: 0; white-space: nowrap; }
@@ -2822,13 +2850,6 @@
 }
 .diary-generating-toast-spinner { width: 12px; height: 12px; border: 1.5px solid rgb(243 245 250 / 30%); border-top-color: #f3f5fa; border-radius: 50%; animation: diary-generating-spin .9s linear infinite; }
 
-/* 翻到讀全文：頁面從書脊側展開 */
-.diary-leaf { transform-origin: 0 50%; animation: diary-page-open 420ms var(--ease-out); }
-@media (prefers-reduced-motion: reduce) {
-  .diary-leaf, .diary-writing-dots i { animation: none; }
-  .diary-entry-card, .diary-entry-trash-bin { transition: none; }
-}
-.phone-shell[data-ui-motion="off"] :is(.diary-leaf, .diary-writing-dots i) { animation: none; }
 
 /* ── 便籤牆：同一片天空，一張張真的便籤；下方的列和寫字鈕是細框透明 ── */
 .note-wall-app {
@@ -2846,10 +2867,10 @@
 .note-wall-app > .note-card-drag-ghost { z-index: 70; }
 .note-wall-app > .nw-modal-backdrop { z-index: 80; }
 .note-wall-app :is(button, h1, h2, label, input, textarea, header, footer, p, strong, em):not(.note-card, .note-card *, .nw-letter-paper *, .nw-comment-item *, .nw-my-comment-item *) {
-  font-family: var(--float-heading-light, var(--float-heading)) !important;
+  font-family: var(--dy-serif-ink) !important;
   font-weight: 400 !important;
 }
-.note-wall-app :is(.nw-detail > header span, .nw-comments-header span) { font-family: var(--float-heading-light, var(--float-heading)) !important; }
+.note-wall-app :is(.nw-detail > header span, .nw-comments-header span) { font-family: var(--dy-serif-ink) !important; }
 .note-wall-app .note-wall-header :is(h1, .page-back-btn, .note-wall-menu-btn) { color: var(--dy-sky-ink); }
 .note-wall-app .note-wall-header h1 { font-size: calc(19px * var(--app-text-scale, 1)); line-height: 1.35; letter-spacing: .02em; }
 .note-wall-app .page-back-btn svg { width: 29px; height: 29px; stroke-width: 1.05; }
@@ -2862,7 +2883,7 @@
   mask: linear-gradient(transparent, #000 8px calc(100% - 16px), transparent);
 }
 .note-wall-app .note-card-column { gap: 26px; }
-.note-wall-app :is(.note-card-empty, .note-card-loading) { color: var(--dy-sky-ink); font-family: var(--float-heading-light, var(--float-heading)); font-size: calc(13px * var(--app-text-scale, 1)); }
+.note-wall-app :is(.note-card-empty, .note-card-loading) { color: var(--dy-sky-ink); font-family: var(--dy-serif-ink); font-size: calc(13px * var(--app-text-scale, 1)); }
 
 /* 紙：很淡的斜光和纖維，陰影只在下緣 */
 .note-wall-app .note-card,
@@ -2909,6 +2930,7 @@
   box-shadow: none;
 }
 .note-wall-app .note-wall-tabbar::before { display: none; }
+.note-wall-app :is(.note-wall-tabbar, .note-wall-compose-fab, .nw-detail > header, .nw-comments, .nw-comments-header) button { font-family: var(--dy-serif) !important; }
 .note-wall-app .note-wall-tabbar button { color: var(--dy-night-ink); font-size: calc(11px * var(--app-text-scale, 1)); opacity: .66; }
 .note-wall-app .note-wall-tabbar button.is-active { color: var(--dy-night-ink); opacity: 1; transform: none; }
 .note-wall-app .note-wall-tabbar button:not(.is-active) svg { opacity: .9; }
@@ -2937,6 +2959,7 @@
 .note-wall-app .nw-detail { max-width: 356px; background: none; box-shadow: none; color: #f1f3f9; }
 .note-wall-app .nw-detail > header { padding: 0 4px; }
 .note-wall-app .nw-detail > header :is(span, button) { color: #f1f3f9; font-size: calc(13px * var(--app-text-scale, 1)); }
+.note-wall-app .nw-detail > header span, .note-wall-app .nw-comment-form label { font-family: var(--dy-sans) !important; }
 .note-wall-app .nw-detail > header span { opacity: .72; }
 .note-wall-app .nw-detail-close-btn { min-width: 44px; min-height: 44px; }
 .note-wall-app .nw-detail-content { padding: 12px 4px 18px; gap: 20px; }
@@ -2972,6 +2995,8 @@
   font-size: calc(14px * var(--app-text-scale, 1));
 }
 .note-wall-app :is(.nw-composer, .nw-timer-panel, .nw-delete-confirm) h2 { font-size: calc(18px * var(--app-text-scale, 1)); line-height: 1.4; }
+.note-wall-app :is(.nw-composer, .nw-timer-panel, .nw-delete-confirm) p,
+.note-wall-app :is(.nw-text-field > span, .nw-field > span, .nw-switch-row, .nw-timer-hint, .nw-character-main strong) { font-family: var(--dy-sans) !important; }
 .note-wall-app :is(.nw-composer, .nw-timer-panel, .nw-delete-confirm) p { font-size: calc(12px * var(--app-text-scale, 1)); line-height: 1.6; color: var(--dy-soft); }
 .note-wall-app :is(.nw-composer, .nw-timer-panel) .diary-icon-btn { width: 44px; height: 44px; margin-right: -12px; border: 0; background: none; }
 .note-wall-app .nw-form { gap: 16px; }
@@ -2992,3 +3017,60 @@
 .note-wall-app .nw-character-main :is(strong, em) { font-size: calc(12px * var(--app-text-scale, 1)); }
 .note-wall-app .nw-timer-panel svg { stroke-width: 1.2; }
 .note-wall-app .nw-field textarea.nw-css-input { font-size: calc(13px * var(--app-text-scale, 1)); line-height: 1.5; }
+
+/* ── 動效 ── */
+/* 翻頁（components/diary/diary-motion.ts 放進來的影子，翻完就拿掉） */
+.diary-flip { position: absolute; inset: 0 10px; z-index: 3; pointer-events: none; }
+.diary-flip-half { position: absolute; top: 2.4%; bottom: 3.6%; width: 45.8%; overflow: hidden; isolation: isolate; }
+.diary-flip-half[data-side="left"] { left: 4.2%; border-radius: 9px 0 0 9px; }
+.diary-flip-half[data-side="right"] { left: 50%; border-radius: 0 9px 9px 0; }
+/* 影子裡的本子要跟真的本子同寬同位置：半頁寬 45.8%、高 94% */
+.diary-flip-half > .diary-spread { position: absolute; top: -2.553%; width: 218.34%; height: 106.383%; margin: 0; }
+.diary-flip-half[data-side="left"] > .diary-spread { left: -9.17%; }
+.diary-flip-half[data-side="right"] > .diary-spread { left: -109.17%; }
+.diary-flip-front { transform-origin: 0 50%; }
+.diary-flip-back { transform-origin: 100% 50%; }
+.diary-flip-shade { position: absolute; top: 2.4%; bottom: 3.6%; left: 50%; width: 45.8%; background: linear-gradient(90deg, rgb(70 56 48 / 46%), rgb(70 56 48 / 8%) 62%, transparent); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .phone-shell:not([data-ui-motion="off"]) {
+    /* 換到新的一篇：頁落下之後才署名 */
+    & .diary-spread-wrap[data-flipped] > .diary-spread .diary-sign > span { animation: diary-sign-in 520ms 620ms var(--ease-out) both; }
+    & .diary-leaf-sign[data-sign="waiting"] > span { opacity: 0; }
+    & .diary-leaf-sign[data-sign="writing"] > span { animation: diary-sign-in 620ms 260ms var(--ease-out) both; }
+    /* 讀全文：頁面從書脊側展開 */
+    & .diary-reader { animation: diary-fade 200ms linear; }
+    & .diary-leaf { transform-origin: 0 50%; animation: diary-page-open 420ms var(--ease-out); }
+    & .diary-list-caption { animation: diary-fade 260ms linear; }
+    /* 面板進出 */
+    & :is(.diary-app, .note-wall-app) .nw-modal-backdrop { animation: diary-fade 180ms linear; }
+    & :is(.diary-app, .note-wall-app) .nw-modal-backdrop > * { animation: diary-rise 260ms var(--ease-out); }
+    & .diary-sheet-backdrop > .diary-sheet { animation: diary-sheet-up 320ms var(--ease-out); }
+    /* 便籤一張張貼上牆，膠帶最後壓平 */
+    & .note-wall-app .note-card[data-landing] { animation: diary-note-land 380ms calc(var(--land, 0) * 55ms) var(--ease-out) both; }
+    & .note-wall-app .note-card[data-landing] > .note-card-pin { animation: diary-tape 240ms calc(var(--land, 0) * 55ms + 240ms) var(--ease-out) both; }
+    /* 按下 */
+    & .note-wall-app button:enabled:not(.note-card):active { opacity: .7; scale: .97; transition: scale 80ms var(--ease-out), opacity 80ms linear; }
+    & .diary-spread-view + .diary-spread-turn { transition: opacity 160ms linear; }
+    & .diary-spread:has(> .diary-spread-view:active) { scale: .994; }
+    & .diary-spread { transition: scale 140ms var(--ease-out); }
+  }
+}
+/* 關掉的面板（diary-motion.ts 放回來的）：只淡出，不重播進場 */
+.phone-shell [data-leaving] { pointer-events: none; animation: diary-fade-out 200ms linear forwards !important; }
+.phone-shell [data-leaving] *,
+.phone-shell [data-leaving] *::before { animation: none !important; }
+.phone-shell [data-leaving] .diary-sheet { transform: translateY(100%); transition: none; animation: diary-sheet-down 200ms ease-in !important; }
+@keyframes diary-fade { from { opacity: 0; } }
+@keyframes diary-fade-out { to { opacity: 0; } }
+@keyframes diary-rise { from { opacity: 0; transform: translateY(12px) scale(.985); } }
+@keyframes diary-sheet-up { from { transform: translateY(100%); } }
+@keyframes diary-sheet-down { from { transform: none; } }
+@keyframes diary-sign-in { from { opacity: 0; clip-path: inset(-20% 100% -20% 0); } 30% { opacity: 1; } to { opacity: 1; clip-path: inset(-20% -10% -20% 0); } }
+@keyframes diary-note-land { from { opacity: 0; transform: translateY(-14px) rotate(-1.6deg) scale(1.05); } 55% { opacity: 1; } to { opacity: 1; transform: none; } }
+@keyframes diary-tape { from { opacity: 0; transform: translateX(-50%) rotate(-2deg) scaleX(.55); } }
+@media (prefers-reduced-motion: reduce) {
+  .diary-writing-dots i { animation: none; }
+  .diary-entry-card, .diary-entry-trash-bin { transition: none; }
+}
+.phone-shell[data-ui-motion="off"] .diary-writing-dots i { animation: none; }

@@ -19,6 +19,7 @@ import {
   updateNoteWallNote,
 } from "@/lib/notewall-client";
 import { AuthorSignature, authorHandStyle, noteCharacterId, noteFontKey, noteFontStyle } from "./diary-hand";
+import { useLeaveMotion } from "./diary-motion";
 import { ArtBackdrop } from "@/components/ui/art-backdrop";
 import { generateNoteWallCharacterNote, generateNoteWallCharacterReplies } from "@/lib/notewall-engine";
 import { getNoteWallLocalUserId, loadNoteWallTimerSettings, saveNoteWallTimerSettings } from "@/lib/notewall-local";
@@ -180,6 +181,9 @@ function formatLetterTime(value: string): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")} ${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
 }
 
+/** 這次開著 Float 時已經貼過的便籤 */
+const LANDED_NOTES = new Set<string>();
+
 export function NoteWallApp({ onBack, onNotice }: NoteWallAppProps) {
   const [board, setBoard] = useState<NoteWallBoard>(DEFAULT_NOTE_WALL_BOARD);
   const [notes, setNotes] = useState<NoteWallNote[]>([]);
@@ -211,6 +215,8 @@ export function NoteWallApp({ onBack, onNotice }: NoteWallAppProps) {
   const refreshingRef = useRef(false);
   const pullStartYRef = useRef<number | null>(null);
   const pullDistanceRef = useRef(0);
+  const rootRef = useRef<HTMLElement | null>(null);
+  useLeaveMotion(rootRef);
   const noteStageRef = useRef<HTMLElement | null>(null);
   const noteDragRef = useRef<NoteDragSession | null>(null);
   const noteDragScrollLockRef = useRef<{
@@ -256,6 +262,14 @@ export function NoteWallApp({ onBack, onNotice }: NoteWallAppProps) {
     return list.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   }, [accountId, activeNotes, actorId, noteFilter, ownedCharacterIds]);
   const noteColumns = useMemo(() => buildNoteColumns(visibleNotes), [visibleNotes]);
+  // 第一次看到的便籤才貼上牆，之後換篩選、重整都不重播
+  const landing = visibleNotes.filter(note => !LANDED_NOTES.has(note.id)).map(note => note.id);
+  const landingKey = landing.join(",");
+  useEffect(() => {
+    if (!landingKey) return;
+    const timer = window.setTimeout(() => landingKey.split(",").forEach(id => LANDED_NOTES.add(id)), 1100);
+    return () => window.clearTimeout(timer);
+  }, [landingKey]);
   const showMyComments = noteFilter === "my" && mySection === "comments";
   const activeNoteMap = useMemo(() => new Map(activeNotes.map(note => [note.id, note])), [activeNotes]);
   const myCommentGroups = useMemo(() => {
@@ -935,8 +949,8 @@ export function NoteWallApp({ onBack, onNotice }: NoteWallAppProps) {
   }, [checkDueTimers, loading]);
 
   return (
-    <section className={`note-wall-app ${noteDrag ? "is-note-dragging" : ""}`}>
-      <ArtBackdrop src="/art/chat/sky.webp" tone="#a3bbe4" />
+    <section ref={rootRef} className={`note-wall-app ${noteDrag ? "is-note-dragging" : ""}`}>
+      <ArtBackdrop src="/art/chat/sky-diary.webp" tone="#a3bbe4" />
       <header className="note-wall-header">
         <button type="button" className="page-back-btn" onClick={onBack} aria-label="返回">
           <ChevronLeft size={24} strokeWidth={1.5} />
@@ -1070,7 +1084,8 @@ export function NoteWallApp({ onBack, onNotice }: NoteWallAppProps) {
                       data-paper={note.paper}
                       data-tape={note.tape}
                       data-font={noteFontKey(note)}
-                      style={noteFontStyle(note.font, note)}
+                      data-landing={landing.includes(note.id) ? "" : undefined}
+                      style={{ ...noteFontStyle(note.font, note), "--land": Math.min(9, landing.indexOf(note.id)) } as CSSProperties}
                       onPointerDown={(event) => handleNotePointerDown(event, note)}
                       onPointerMove={handleNotePointerMove}
                       onPointerUp={handleNotePointerUp}
