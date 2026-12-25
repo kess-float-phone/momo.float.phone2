@@ -161,13 +161,15 @@ const XHS_MAX_IMAGE_HEIGHT_RATIO = 4 / 3;
 const XHS_TEXT_IMAGE_HEIGHT_RATIO = 1.18;
 const XHS_VIDEO_IMAGE_HEIGHT_RATIO = XHS_TEXT_IMAGE_HEIGHT_RATIO;
 const DEFAULT_XHS_IMAGE_FRAME_STYLE: CSSProperties = { aspectRatio: `1 / ${XHS_MAX_IMAGE_HEIGHT_RATIO}` };
-const TEXT_XHS_IMAGE_FRAME_STYLE: CSSProperties = { aspectRatio: `1 / ${XHS_TEXT_IMAGE_HEIGHT_RATIO}` };
 const VIDEO_XHS_IMAGE_FRAME_STYLE: CSSProperties = { aspectRatio: `1 / ${XHS_VIDEO_IMAGE_HEIGHT_RATIO}` };
-const ICON_XHS_IMAGE_FRAME_STYLES: Record<XiaohongshuNoteCardVariant, CSSProperties> = {
-  compact: { aspectRatio: "1 / 0.9" },
-  regular: { aspectRatio: `1 / ${XHS_TEXT_IMAGE_HEIGHT_RATIO}` },
-  tall: { aspectRatio: `1 / ${XHS_MAX_IMAGE_HEIGHT_RATIO}` },
-};
+const PAPER_COVERS = ["note", "page", "linen", "watercolor", "wall", "ticket"] as const;
+
+// 同一篇筆記在動態、個人頁與內頁沿用相同的紙張，不把封面寫進使用者資料。
+function paperCover(id: string) {
+  let index = 0;
+  for (const char of id) index = (index * 31 + char.charCodeAt(0)) >>> 0;
+  return "/art/xiaohongshu/" + PAPER_COVERS[index % PAPER_COVERS.length] + ".webp";
+}
 
 function formatCount(value: number): string {
   if (value >= 10000) return `${(value / 10000).toFixed(value >= 100000 ? 0 : 1)}萬`;
@@ -301,10 +303,6 @@ function getNoteCardVariant(note: Pick<XiaohongshuNote, "body" | "title">): Xiao
   if (textLength > 95) return "tall";
   if (textLength > 54) return "regular";
   return "compact";
-}
-
-function getIconImageFrameStyle(note: Pick<XiaohongshuNote, "body" | "title">): CSSProperties {
-  return ICON_XHS_IMAGE_FRAME_STYLES[getNoteCardVariant(note)];
 }
 
 function noteHasUserComment(note: XiaohongshuNote): boolean {
@@ -533,22 +531,18 @@ function NoteImage({
       </div>
     );
   }
-  if (note.imageDescription?.trim() && !hideTextImageDescription) {
-    return (
-      <div className={`cp-xhs-cover cp-xhs-cover--${note.tone} xhs-note-text-image`} style={TEXT_XHS_IMAGE_FRAME_STYLE}>
-        <span>
-          <CheckPhoneBilingualText
-            text={note.imageDescription}
-            tone="xiaohongshu"
-            collapseBilingualTranslation={collapseBilingualTranslation}
-          />
-        </span>
-      </div>
-    );
-  }
+  const heading = getXhsPlainText(note.title).trim() || getXhsPlainText(note.body);
+  const caption = isDetail && !hideTextImageDescription && note.imageDescription?.trim();
   return (
-    <div className={`cp-xhs-cover cp-xhs-cover--${note.tone}`} style={getIconImageFrameStyle(note)}>
-      <span className="cp-xhs-cover-icon">{note.coverIcon}</span>
+    <div
+      className="xhs-paper-cover"
+      data-detail={isDetail || undefined}
+      data-long={heading.length > 12 || undefined}
+      style={{ backgroundImage: `url("${paperCover(note.id)}")` }}
+    >
+      {caption ? (
+        <CheckPhoneBilingualText text={caption} tone="xiaohongshu" collapseBilingualTranslation={collapseBilingualTranslation} />
+      ) : <span>{heading}</span>}
     </div>
   );
 }
@@ -557,7 +551,6 @@ function NoteCard({
   note,
   imageMap,
   avatarSrc,
-  lead,
   onOpen,
   hideTextImageDescription,
   collapseBilingualTranslation,
@@ -565,14 +558,13 @@ function NoteCard({
   note: XiaohongshuNote;
   imageMap: Record<string, string>;
   avatarSrc: string;
-  lead: boolean;
   onOpen: () => void;
   hideTextImageDescription?: boolean;
   collapseBilingualTranslation: boolean;
 }) {
   const variant = getNoteCardVariant(note);
   return (
-    <button type="button" className={`cp-xhs-note-card cp-xhs-note-card--${variant}${lead ? " xhs-lead" : ""}`} onClick={onOpen}>
+    <button type="button" className={`cp-xhs-note-card cp-xhs-note-card--${variant}`} onClick={onOpen}>
       <div className="xhs-card-media">
         <NoteImage
           note={note}
@@ -584,12 +576,6 @@ function NoteCard({
         {note.saved ? <span className="xhs-saved" aria-label="已收藏"><Bookmark size={14} fill="currentColor" /></span> : null}
       </div>
       <div className="cp-xhs-note-body">
-        {lead ? (
-          <div className="xhs-lead-meta">
-            <time dateTime={note.createdAt}>{formatTime(note.createdAt)}</time>
-            <span><MessageCircle size={13} />{formatCount(note.commentCount)} 則評論</span>
-          </div>
-        ) : null}
         <strong>
           <CheckPhoneBilingualText
             text={note.title}
@@ -597,20 +583,13 @@ function NoteCard({
             collapseBilingualTranslation={collapseBilingualTranslation}
           />
         </strong>
-        <p>
-          <CheckPhoneBilingualText
-            text={note.body}
-            tone="xiaohongshu"
-            collapseBilingualTranslation={collapseBilingualTranslation}
-          />
-        </p>
         <div className="cp-xhs-note-foot">
           <div className="cp-xhs-note-author">
             <XhsAvatar className="cp-xhs-note-author-avatar" src={avatarSrc} name={note.authorName} />
             <span>{note.authorName}</span>
           </div>
           <em className={note.liked ? "is-liked" : ""}>
-            <Heart size={12} strokeWidth={2.4} fill={note.liked ? "currentColor" : "none"} />
+            <Heart size={14} strokeWidth={1.45} fill={note.liked ? "currentColor" : "none"} />
             {formatCount(note.likeCount)}
           </em>
         </div>
@@ -2493,11 +2472,10 @@ export function XiaohongshuApp({ onClose, onNotice, visible = true, onIdle, onBu
         </div>
       );
     }
-    const renderCard = (note: XiaohongshuNote, lead = false) => (
+    const renderCard = (note: XiaohongshuNote) => (
       <NoteCard
         key={note.id}
         note={note}
-        lead={lead}
         imageMap={imageMap}
         avatarSrc={getNoteAvatar(note)}
         hideTextImageDescription={options.hideCharacterTextImages && note.source === "character" && note.type === "post"}
@@ -2505,18 +2483,13 @@ export function XiaohongshuApp({ onClose, onNotice, visible = true, onIdle, onBu
         onOpen={() => openNote(note.id)}
       />
     );
-    // 首篇跨欄後，第二篇從左欄接續原本的交錯順序。個人頁保留等寬作品格。
-    const lead = selectedTab !== "profile" ? columns[0][0] : undefined;
-    const [left, right] = (lead ? [columns[1], columns[0]] : columns).map(column => column.slice(0, notesPerColumn));
     return (
       <div className="cp-xhs-waterfall-grid">
-        {lead ? renderCard(lead, true) : null}
-        <div className="cp-xhs-waterfall-column">
-          {left.map(note => renderCard(note))}
-        </div>
-        <div className="cp-xhs-waterfall-column">
-          {right.map(note => note === lead ? null : renderCard(note))}
-        </div>
+        {columns.map((column, index) => (
+          <div key={index} className="cp-xhs-waterfall-column">
+            {column.slice(0, notesPerColumn).map(renderCard)}
+          </div>
+        ))}
       </div>
     );
   }
@@ -3119,7 +3092,7 @@ export function XiaohongshuApp({ onClose, onNotice, visible = true, onIdle, onBu
           if (tab.id === "publish") {
             return (
               <button key={tab.id} type="button" className="cp-xhs-tab-publish" onClick={() => setComposeOpen(true)} aria-label="發布">
-                <div className="cp-xhs-tab-publish-inner"><Plus size={20} strokeWidth={3} /></div>
+                <div className="cp-xhs-tab-publish-inner"><Plus size={20} strokeWidth={1.55} /></div>
               </button>
             );
           }

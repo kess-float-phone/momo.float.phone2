@@ -2942,10 +2942,7 @@ textarea.xhs-profile-edit-pill.xhs-profile-edit-bio {
   gap: 0;
   color: var(--c-text-title);
 }
-.xhs-app .cp-xhs-header-stack:has(button) {
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--xhs-heart) 7%, transparent);
-}
+
 .xhs-app button.cp-xhs-header-title {
   min-width: 44px;
   padding: 0 clamp(4px, 2.5vw, 14px);
@@ -2958,11 +2955,7 @@ textarea.xhs-profile-edit-pill.xhs-profile-edit-bio {
 }
 .xhs-app button.cp-xhs-header-title::before { content: ""; position: absolute; inset: -5px 0; }
 .xhs-app .cp-xhs-header-title.is-active { color: var(--c-text-title); font-weight: 700; }
-.xhs-app button.cp-xhs-header-title.is-active {
-  color: var(--xhs-heart);
-  background: var(--c-panel);
-  box-shadow: var(--ui-shadow-card);
-}
+
 .xhs-app .cp-xhs-header-title.is-active::after { content: none; }
 .xhs-app .cp-appbar-actions, .xhs-app .cp-xhs-appbar .cp-float-back { flex-shrink: 0; }
 @media (max-width: 360px) {
@@ -2993,12 +2986,7 @@ textarea.xhs-profile-edit-pill.xhs-profile-edit-bio {
 }
 .xhs-app .cp-xhs-tab { color: var(--c-text); }
 .xhs-app .cp-xhs-tab.is-active { color: var(--xhs-heart); font-weight: 750; }
-.xhs-app .cp-xhs-tab.is-active .cp-xhs-tab-inner {
-  border-radius: 999px;
-  --tab-color: color-mix(in srgb, var(--xhs-heart) 9%, transparent);
-  box-shadow: 0 0 0 6px var(--tab-color);
-  background: var(--tab-color);
-}
+
 .xhs-app .cp-xhs-waterfall-grid {
   padding-inline: 5px;
   gap: 10px;
@@ -3046,57 +3034,6 @@ textarea.xhs-profile-edit-pill.xhs-profile-edit-bio {
 .xhs-app .cp-xhs-note-foot em.is-liked { color: var(--xhs-heart); }
 .xhs-app .cp-xhs-note-author-avatar { width: 21px; height: 21px; }
 
-/* 第一篇的圖文並列。保留原圖、文字封面和影片的比例設定給一般卡片。 */
-.xhs-app .xhs-lead {
-  grid-column: 1 / -1;
-  display: grid;
-  grid-template-columns: 44% minmax(0, 1fr);
-  background: linear-gradient(130deg, var(--c-panel) 50%, color-mix(in srgb, var(--c-icon-rose) 10%, var(--c-panel)));
-  border-radius: var(--ui-radius-panel);
-}
-.xhs-lead .xhs-card-media { min-height: 184px; }
-.xhs-lead .xhs-card-media > :is(.cp-xhs-cover, .xhs-note-real-image-frame) {
-  position: absolute;
-  inset: 0;
-  min-height: 0;
-  width: 100%;
-  height: 100%;
-}
-.xhs-app .xhs-lead .cp-xhs-note-body {
-  padding: 14px;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 8px;
-}
-.xhs-lead-meta, .xhs-lead-meta span {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  flex-wrap: wrap;
-}
-.xhs-lead-meta {
-  justify-content: space-between;
-  color: var(--xhs-heart);
-  font-size: calc(11px * var(--app-text-scale, 1));
-  font-weight: 600;
-}
-.xhs-app .xhs-lead strong { font-size: calc(17px * var(--app-text-scale, 1)); margin: 0; }
-.xhs-app .xhs-lead .cp-xhs-note-body p {
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  color: var(--c-text);
-  font-size: calc(12px * var(--app-text-scale, 1));
-  line-height: 1.6;
-  margin: 0;
-}
-.xhs-lead .cp-xhs-note-foot {
-  margin-top: auto;
-  border-top: 1px solid var(--ui-hairline);
-  padding-top: 10px;
-}
 .xhs-app .cp-xhs-status {
   display: flex;
   align-items: center;
@@ -3208,11 +3145,11 @@ textarea.xhs-profile-edit-pill.xhs-profile-edit-bio {
 }
 .xhs-app .cp-xhs-profile-stats { gap: clamp(10px, 4vw, 24px); font-variant-numeric: tabular-nums; }
 .xhs-app .cp-xhs-profile-cover {
-  background-image: radial-gradient(at 92% 10%, rgb(137 163 245 / 38%), transparent 52%),
-    linear-gradient(145deg, #172b50, #322e59);
+  background-image: radial-gradient(at 92% 10%, rgb(227 195 177 / 32%), transparent 52%),
+    linear-gradient(145deg, #594644, #332e2d);
 }
 .xhs-app .cp-xhs-profile-topbar.is-visible {
-  background: #1d2c50;
+  background: #493c3a;
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
@@ -3246,3 +3183,145 @@ textarea.xhs-profile-edit-pill.xhs-profile-edit-bio {
 :where([data-float-theme="dark"][data-float-dark="app"]) .xhs-app .cp-xhs-detail-bottom-bar .cp-xhs-input-box { background: var(--c-input); color: var(--c-text); }
 :where([data-float-theme="dark"][data-float-dark="app"]) .xhs-app .xhs-load-comments-btn { background: var(--c-input); color: var(--c-text-title); }
 :where([data-float-theme="dark"][data-float-dark="app"]) .xhs-app .cp-xhs-detail-bottom-bar .cp-xhs-action-btn:not(.is-liked, .is-saved) { color: var(--c-text-title); }
+
+/* 獨立的小紅書。查手機裡的快照不套用這組樣式。 */
+.phone-shell .xhs-app {
+  --c-page-body-bg: #fcfaf6;
+  --c-header-bg: #fcfaf6;
+  --c-panel: #fffdfa;
+  --c-text-title: #302c29;
+  --c-text: #554c49;
+  --c-input: #f1ece8;
+  --ui-surface: var(--c-panel);
+  --ui-hairline: rgb(78 57 47 / 12%);
+  --xhs-muted: #776a65;
+  --xhs-heart: #cc574f;
+  --xhs-wash: var(--c-page-body-bg);
+  --ui-sky: var(--xhs-heart);
+  --ui-iris: #b78e86;
+  --c-icon-rose: #bc6058;
+  background: var(--c-page-body-bg);
+  color: var(--c-text-title);
+  font: 300 var(--art-body)/1.55 var(--float-art-sans-light);
+}
+[data-float-theme="dark"][data-float-dark="app"] .phone-shell .xhs-app {
+  --c-page-body-bg: #322a29;
+  --c-header-bg: #322a29;
+  --c-panel: #403534;
+  --c-text-title: #fff7ef;
+  --c-text: #eadcd6;
+  --xhs-muted: #c6b3ad;
+  --c-input: #493f3e;
+  --ui-hairline: rgb(255 238 224 / 14%);
+  --xhs-heart: #ef9388;
+  color-scheme: dark;
+}
+.xhs-app::before { content: none; }
+.phone-shell .xhs-app :is(.xhs-appbar,.xhs-tabbar,.cp-xhs-note-detail-header,.cp-xhs-thread-appbar,.xhs-profile-edit-header,.xhs-publish-sheet > header) {
+  background: var(--c-header-bg) !important;
+  color: var(--c-text-title);
+  box-shadow: none;
+  border: none;
+}
+.xhs-app .xhs-appbar :is(.cp-float-back,.xhs-icon-action),.xhs-app .cp-xhs-header-stack .cp-xhs-header-title {
+  color: var(--c-text) !important;
+  border: none; box-shadow: none; background: transparent !important;
+}
+.xhs-app .xhs-appbar button svg { stroke-width: 1.35; }
+.xhs-app .cp-xhs-header-stack { gap: clamp(6px,3vw,18px); }
+.xhs-app .cp-xhs-header-stack .cp-xhs-header-title {
+  position: relative; padding: 0 2px; width: auto; flex: none;
+  font: 400 var(--art-body)/1.45 var(--float-art-serif);
+  letter-spacing: .05em;
+}
+.xhs-app .cp-xhs-header-stack .cp-xhs-header-title.is-active { color: var(--c-text-title) !important; }
+.xhs-app .cp-xhs-header-stack .cp-xhs-header-title.is-active::after {
+  content: ""; position: absolute; inset: auto 4px 2px; width: auto; height: 2px;
+  background: var(--xhs-heart); transform: none; border-radius: 4px;
+}
+.xhs-app .cp-xhs-waterfall-grid { gap: 9px; padding: 4px 10px 20px; }
+.xhs-app .cp-xhs-waterfall-column { gap: 14px; }
+.xhs-app .cp-xhs-waterfall-grid .cp-xhs-note-card {
+  display: block; background: none; border: 0; box-shadow: none; border-radius: 0;
+  color: var(--c-text-title); font-family: inherit;
+}
+.xhs-card-media { border-radius: 8px; }
+.xhs-paper-cover {
+  aspect-ratio: 3 / 4; width: 100%; display: grid; place-items: center; text-align: center;
+  padding: 18% 12%; background-color: #f4ede4; background-size: cover; background-position: center;
+  font: 400 calc(19px * var(--app-text-scale,1))/1.7 var(--float-art-serif);
+  color: #403e35; letter-spacing: .095em; overflow-wrap: anywhere;
+}
+.xhs-paper-cover > span {
+  display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical;
+  text-wrap: balance; overflow: hidden;
+}
+.xhs-paper-cover[data-long] { font-size: calc(16px * var(--app-text-scale,1)); }
+.xhs-app .cp-xhs-note-card--compact .xhs-paper-cover { aspect-ratio: 4 / 5; }
+.xhs-app .cp-xhs-note-card--regular .xhs-paper-cover { aspect-ratio: 3 / 4; }
+.xhs-app .xhs-paper-cover[data-detail] {
+  min-height: 100%; font-size: calc(20px * var(--app-text-scale,1)); padding: 14% 10%;
+}
+.xhs-app .xhs-paper-cover[data-detail] > span { display: block; overflow: visible; }
+.xhs-app .xhs-card-media .cp-xhs-cover--video { background: #433a38; }
+.xhs-app .cp-xhs-note-body { padding: 6px 5px 0; }
+.xhs-app .cp-xhs-note-body strong {
+  margin-bottom: 4px; font: 400 calc(14px * var(--app-text-scale,1))/1.48 var(--float-art-serif);
+  letter-spacing: .02em;
+}
+.xhs-app .cp-xhs-note-card:has(.xhs-paper-cover) .cp-xhs-note-body strong { display: none; }
+.xhs-app .cp-xhs-note-foot, .xhs-app .cp-xhs-note-author span, .xhs-app .cp-xhs-note-foot em {
+  color: var(--c-text); font: 300 var(--art-small)/1.5 var(--float-art-sans-light);
+}
+.xhs-app .cp-xhs-note-foot em.is-liked { color: var(--xhs-heart); }
+.xhs-app .xhs-tabbar .cp-xhs-tab {
+  min-height: 52px; font: 400 var(--art-body)/1.4 var(--float-art-serif);
+  letter-spacing: .045em; color: var(--c-text);
+}
+.xhs-app .xhs-tabbar .cp-xhs-tab.is-active { color: var(--c-text-title); font-family: var(--float-art-serif-regular); }
+.xhs-app .xhs-tabbar .cp-xhs-tab-inner { box-shadow: none; background: transparent; }
+.xhs-app .xhs-tabbar .cp-xhs-tab-publish-inner {
+  width: 43px; height: 28px; border-radius: 12px; background: #e6796c;
+  color: white; box-shadow: none; border: 1px solid transparent;
+}
+[data-float-theme="dark"][data-float-dark="app"] .xhs-app .xhs-tabbar .cp-xhs-tab-publish-inner {
+  background: none; color: var(--xhs-heart); border-color: currentColor;
+}
+.xhs-app :is(.cp-xhs-note-detail-card,.cp-xhs-message-page,.xhs-confirm-sheet,.xhs-profile-edit-sheet,.xhs-publish-sheet,.xhs-message-detail-list,.cp-xhs-note-detail) {
+  color: var(--c-text-title); background: var(--c-page-body-bg);
+}
+.xhs-app :is(.cp-xhs-status,.cp-xhs-overview-card,.xhs-message-detail-card,.xhs-empty-state,.cp-xhs-activity-item,.cp-xhs-chat-item) {
+  color: var(--c-text); background: transparent; box-shadow: none; border-color: var(--ui-hairline);
+}
+.xhs-app :is(.xhs-publish-sheet,.xhs-profile-edit-sheet,.xhs-confirm-sheet,.cp-xhs-note-detail-card,.cp-xhs-message-page,.xhs-detail-comment-section) :is(h2,h3,header strong) {
+  color: var(--c-text-title); font: 400 calc(18px * var(--app-text-scale,1))/1.5 var(--float-art-serif);
+}
+.xhs-app :is(.xhs-confirm-sheet,.xhs-profile-edit-sheet,.xhs-publish-sheet) :is(input:not([type=checkbox]),textarea,select) {
+  color: var(--c-text-title); background: var(--c-input); border-color: var(--ui-hairline);
+  font: 300 var(--art-body)/1.6 var(--float-art-sans-light);
+}
+.xhs-app .xhs-empty-generate-btn { background: none; color: var(--xhs-heart); border: 1px solid currentColor; box-shadow: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .phone-shell:not([data-ui-motion="off"]) .xhs-app .xhs-card-media { animation: xhs-print-in .36s ease-out; }
+  .xhs-app .cp-xhs-waterfall-column:nth-child(even) .xhs-card-media { animation-delay: .06s; }
+}
+@keyframes xhs-print-in { from { opacity: .25; translate: 0 5px; } }
+
+/* 沿用紙面和細框，使用者自選的主頁背景仍以行內圖片為準。 */
+.phone-shell .xhs-app :is(.xhs-publish-submit-btn,.xhs-placeholder-actions button,.xhs-profile-edit-footer-save,.xhs-confirm-actions button,.cp-xhs-detail-follow) {
+  border: 1px solid var(--ui-hairline);
+  border-radius: 24px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--c-text-title);
+  font: 400 var(--art-body)/1.4 var(--float-art-serif);
+}
+.phone-shell .xhs-app :is(.xhs-confirm-actions .xhs-confirm-delete-btn,.xhs-profile-edit-footer-save,.xhs-publish-submit-btn,.xhs-placeholder-actions button:first-child) {
+  color: var(--xhs-heart);
+  border-color: currentColor;
+}
+.xhs-app .xhs-settings-toggle-row .ui-toggle[data-checked] { background: var(--xhs-heart); }
+.xhs-app .xhs-settings-edit-participants button.is-selected > em { color: var(--xhs-heart); }
+.xhs-app .xhs-settings-edit-participants button.is-selected { box-shadow: 0 0 0 1px var(--xhs-heart); }
+.xhs-app :is(input,textarea) { caret-color: var(--xhs-heart); }
+.xhs-app .cp-xhs-action-btn.is-liked, .xhs-app .cp-xhs-profile-tabs button.is-active { color: var(--xhs-heart); }
