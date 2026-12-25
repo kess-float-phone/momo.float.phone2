@@ -25,14 +25,6 @@ function getToneClass(tone: CheckPhonePhotoItem["tone"]): string {
   return `cp-photo-thumb--${tone}`;
 }
 
-function PhotoPreviewIcon({ icon, large = false }: { icon: string; large?: boolean }) {
-  return (
-    <div className={`cp-photo-preview-icon ${large ? "cp-photo-preview-icon--large" : ""}`} aria-hidden="true">
-      {icon}
-    </div>
-  );
-}
-
 export function CheckPhonePhotosPage({ character, onBack }: CheckPhonePhotosPageProps) {
   const [snapshot, setSnapshot] = useState<CheckPhoneSnapshot<CheckPhonePhotosPayload> | null>(null);
   const [selectedAlbumId, setSelectedAlbumId] = useState<string | null>(null);
@@ -184,10 +176,6 @@ export function CheckPhonePhotosPage({ character, onBack }: CheckPhonePhotosPage
           </div>
         </div>
         
-        <div className="cp-unified-status-bar">
-          <span className="cp-unified-mini-text">[ SYS.NET : ONLINE ]</span>
-          <span className="cp-unified-mini-text">SEC 9 {">"} PORT 443</span>
-        </div>
       </header>
 
       {loading && (
@@ -204,6 +192,7 @@ export function CheckPhonePhotosPage({ character, onBack }: CheckPhonePhotosPage
 
         {loaded && !payload && !loading && (
           <div className="cp-photos-status cp-empty-copy">
+            <div aria-hidden="true" className="cp-empty-print cp-photo-thumb--mist" />
             <p>還沒有照片內容</p>
             <span className="cp-photos-hint">點重新整理同步相簿和最近照片</span>
           </div>
@@ -241,7 +230,6 @@ export function CheckPhonePhotosPage({ character, onBack }: CheckPhonePhotosPage
             {homeSection === "featured" && featuredPhoto && (
               <section className="cp-photo-feature">
                 <div className={`cp-photo-feature-frame ${getToneClass(featuredPhoto.tone)}`}>
-                  <PhotoPreviewIcon icon={featuredPhoto.previewIcon} large />
                   <div className="cp-photo-feature-caption">
                     <span>{featuredPhoto.shotAtLabel}</span>
                     <h3><CheckPhoneBilingualText text={featuredPhoto.title} tone="photos" /></h3>
@@ -261,7 +249,6 @@ export function CheckPhonePhotosPage({ character, onBack }: CheckPhonePhotosPage
                         className={`cp-photo-mini-card ${getToneClass(photo.tone)}`}
                         onClick={() => setSelectedPhotoId(photo.id)}
                       >
-                        <PhotoPreviewIcon icon={photo.previewIcon} />
                         <span><CheckPhoneBilingualText text={photo.title} tone="photos" /></span>
                       </button>
                     ))}
@@ -280,9 +267,7 @@ export function CheckPhonePhotosPage({ character, onBack }: CheckPhonePhotosPage
                     const cover = photos.find((photo) => photo.id === album.coverPhotoId);
                     return (
                       <button key={album.id} type="button" className="cp-photo-album-card" onClick={() => setSelectedAlbumId(album.id)}>
-                        <div className={`cp-photo-album-cover ${cover ? getToneClass(cover.tone) : "cp-photo-thumb--mist"}`}>
-                          {cover ? <PhotoPreviewIcon icon={cover.previewIcon} /> : null}
-                        </div>
+                        <div className={`cp-photo-album-cover ${cover ? getToneClass(cover.tone) : "cp-photo-thumb--mist"}`} />
                         <div className="cp-photo-album-meta">
                           <div>
                             <span className="cp-photo-album-eyebrow">{album.updatedLabel}</span>
@@ -312,7 +297,6 @@ export function CheckPhonePhotosPage({ character, onBack }: CheckPhonePhotosPage
                       className={`cp-photo-grid-item ${getToneClass(photo.tone)} ${index === 0 ? "is-large" : ""}`}
                       onClick={() => setSelectedPhotoId(photo.id)}
                     >
-                      <PhotoPreviewIcon icon={photo.previewIcon} />
                       <span><CheckPhoneBilingualText text={photo.title} tone="photos" /></span>
                     </button>
                   ))}
@@ -341,7 +325,6 @@ export function CheckPhonePhotosPage({ character, onBack }: CheckPhonePhotosPage
                   className={`cp-photo-grid-item ${getToneClass(photo.tone)}`}
                   onClick={() => setSelectedPhotoId(photo.id)}
                 >
-                  <PhotoPreviewIcon icon={photo.previewIcon} />
                   <span><CheckPhoneBilingualText text={photo.title} tone="photos" /></span>
                 </button>
               ))}
@@ -352,9 +335,7 @@ export function CheckPhonePhotosPage({ character, onBack }: CheckPhonePhotosPage
         {payload && selectedPhoto && (
           <div className="cp-photos-scroll">
             <article className="cp-photo-detail">
-              <div className={`cp-photo-detail-frame ${getToneClass(selectedPhoto.tone)}`}>
-                <PhotoPreviewIcon icon={selectedPhoto.previewIcon} large />
-              </div>
+              <div className={`cp-photo-detail-frame ${getToneClass(selectedPhoto.tone)}`} />
               <div className="cp-photo-detail-meta">
                 <div className="cp-photo-detail-kicker">{selectedPhoto.shotAtLabel}</div>
                 <h3><CheckPhoneBilingualText text={selectedPhoto.title} tone="photos" /></h3>

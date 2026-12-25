@@ -5,6 +5,7 @@ import { canvasToSmallDataUrl } from "@/lib/canvas-encode";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Archive,
+  Bookmark,
   ChevronDown,
   ChevronLeft,
   Clock,
@@ -13,7 +14,7 @@ import {
   Folder,
   Gamepad2,
   Heart,
-  ImageIcon,
+  LayoutGrid,
   Library,
   MessageCircle,
   MoreHorizontal,
@@ -29,6 +30,8 @@ import {
   X,
 } from "lucide-react";
 
+import { GameCase } from "./game-case";
+import { GameBrowse, GameCarousel, GameCategoryTabs, type HallEntry } from "./game-hall";
 import { GAME_CREATOR_GUIDE_MD, GAME_EMPTY_PICKER_HTML } from "@/lib/game-creator-guide";
 import {
   deleteGameComment,
@@ -135,8 +138,6 @@ type GameLibraryCollection = {
   id: string;
   name: string;
   description: string;
-  colorA: string;
-  colorB: string;
   count: number;
   updatedAt?: string;
   games: GameInstalledItem[];
@@ -154,7 +155,7 @@ const GAME_PREVIEW_LOCAL_ID_PREFIX = "preview_game_";
 const GAME_HALL_COMMENTS_ENABLED = false;
 const GAME_DECORATIVE_CODE = "✦";
 const GAME_ALLOWED_TAGS = ["推薦", "休閒", "劇情", "解謎", "互動", "經營"];
-const GAME_CATEGORY_FILTERS = GAME_ALLOWED_TAGS;
+const GAME_CATEGORY_FILTERS = ["推薦", "解謎", "劇情", "休閒", "互動", "經營"];
 const GAME_COLLECTION_COLORS = [
   ["#a78bfa", "#fb7185"],
   ["#60a5fa", "#c084fc"],
@@ -870,6 +871,9 @@ export function GameHubApp({ onClose, autoOpenLocalId, visible = true, onBusyCha
   const [expandedCommentsGameId, setExpandedCommentsGameId] = useState<string | null>(null);
   const [hallSearch, setHallSearch] = useState("");
   const [hallCategory, setHallCategory] = useState("推薦");
+  /** 大廳停在哪一款；從詳情回來還在同一款 */
+  const [hallGameId, setHallGameId] = useState<string | null>(null);
+  const [hallBrowse, setHallBrowse] = useState<"grid" | "search" | null>(null);
   const [activeCollectionId, setActiveCollectionId] = useState(DEFAULT_GAME_COLLECTION_ID);
   const [newCollectionOpen, setNewCollectionOpen] = useState(false);
   const [newCollectionName, setNewCollectionName] = useState("");
@@ -924,8 +928,6 @@ export function GameHubApp({ onClose, autoOpenLocalId, visible = true, onBusyCha
         id: folder.id,
         name: folder.name,
         description: folder.description || "自定義收藏夾",
-        colorA: folder.colorA,
-        colorB: folder.colorB,
         count: games.length,
         updatedAt: folder.updatedAt,
         games,
@@ -936,8 +938,6 @@ export function GameHubApp({ onClose, autoOpenLocalId, visible = true, onBusyCha
         id: DEFAULT_GAME_COLLECTION_ID,
         name: "角色互動",
         description: "加入小櫃的遊戲會先顯示在這裡",
-        colorA: "#c4b5fd",
-        colorB: "#f9a8d4",
         count: sortedInstalled.length,
         updatedAt: latestInstalledGameTime(sortedInstalled),
         games: sortedInstalled,
@@ -1164,7 +1164,7 @@ export function GameHubApp({ onClose, autoOpenLocalId, visible = true, onBusyCha
     });
     setCollectionMenuId(null);
     setDeleteCollectionTarget(null);
-    showNotice("info", removedGames.length > 0 ? "分類和其中游戲已刪除" : "分類已刪除");
+    showNotice("info", removedGames.length > 0 ? "分類和其中遊戲已刪除" : "分類已刪除");
   }
 
   async function loadCommunityGames(showResult = false): Promise<void> {
@@ -2445,7 +2445,6 @@ export function GameHubApp({ onClose, autoOpenLocalId, visible = true, onBusyCha
 
   function renderCollectionGame(item: GameInstalledItem, compact = false) {
     const template = item.templateSnapshot;
-    const hasCover = Boolean(template.coverImage);
     return (
       <button
         key={item.localId}
@@ -2453,9 +2452,7 @@ export function GameHubApp({ onClose, autoOpenLocalId, visible = true, onBusyCha
         className={compact ? "game-collection-mini" : "game-recent-card"}
         onClick={() => openInstalledGameDetails(item)}
       >
-        <div className={`${compact ? "game-collection-mini-cover" : "game-recent-cover"} ${hasCover ? "has-image" : ""}`}>
-          {hasCover ? <img src={template.coverImage} alt="" /> : <ImageIcon size={compact ? 18 : 24} />}
-        </div>
+        <GameCase template={template} />
         <div>
           <strong>{template.title}</strong>
           <span>{compact ? `@${displayGameAuthorName(template.authorName)}` : `${item.playCount > 0 ? `玩過 ${item.playCount} 次` : "還沒啟動"}`}</span>
@@ -2469,7 +2466,6 @@ export function GameHubApp({ onClose, autoOpenLocalId, visible = true, onBusyCha
       ?? state.installedGames.find(game => game.remoteTemplateId === entry.remoteTemplateId);
     const template = item?.templateSnapshot;
     const title = template?.title || entry.templateTitle || "未命名遊戲";
-    const hasCover = Boolean(template?.coverImage);
     const menuOpen = recordMenuId === entry.id;
     return (
       <div key={entry.id} className={`game-play-record-card ${menuOpen ? "is-menu-open" : ""}`} style={{ animationDelay: `${index * 0.04}s` }}>
@@ -2485,9 +2481,7 @@ export function GameHubApp({ onClose, autoOpenLocalId, visible = true, onBusyCha
             showNotice("info", "這個遊戲已不在櫃子裡");
           }}
         >
-          <div className={`game-play-record-cover ${hasCover ? "has-image" : ""}`}>
-            {hasCover && template?.coverImage ? <img src={template.coverImage} alt="" /> : <FileText size={22} />}
-          </div>
+          {template ? <GameCase template={template} /> : <div className="game-play-record-cover"><FileText size={22} /></div>}
           <div className="game-play-record-copy">
             <strong>{title}</strong>
             <p>{entry.characterName} · {formatGameRelativeTime(entry.timestamp, relativeNow)}</p>
@@ -2549,10 +2543,7 @@ export function GameHubApp({ onClose, autoOpenLocalId, visible = true, onBusyCha
               setActiveCollectionId(open ? "" : collection.id);
             }}
           >
-            <div
-              className="game-collection-thumb"
-              style={{ background: `linear-gradient(135deg, ${collection.colorA}, ${collection.colorB})` }}
-            >
+            <div className="game-collection-thumb">
               <Folder size={24} fill="currentColor" fillOpacity={0.26} />
               <span>{collection.count}</span>
             </div>
@@ -2596,59 +2587,36 @@ export function GameHubApp({ onClose, autoOpenLocalId, visible = true, onBusyCha
     return state.collectionFolders.some(folder => folder.id === collection.id && folder.gameIds.includes(templateId));
   }
 
-  function renderGameCard(template: GameTemplate, index = 0) {
-    const hasCover = Boolean(template.coverImage);
-    const authorName = displayGameAuthorName(template.authorName);
-    const installed = installedTemplateIds.has(template.id);
-    const displayTags = gameDisplayTags(template);
-    return (
-      <article key={template.id} className="game-discover-card">
-        <button type="button" className="game-discover-main" onClick={() => openTemplateDetails(template)}>
-          <div className={`game-discover-cover game-discover-cover--${index % 4} ${hasCover ? "has-image" : ""}`}>
-            {hasCover ? (
-              <img src={template.coverImage} alt="" />
-            ) : (
-              <ImageIcon className="game-discover-placeholder-icon" size={28} aria-hidden="true" />
-            )}
-            {displayTags.length > 0 && <span>{displayTags.join(" · ")}</span>}
-          </div>
-          <div className="game-discover-body">
-            <span className="game-machine-label">
-              <b>{String(index + 1).padStart(2, "0")}</b>
-              {template.source === "community" ? "社群" : template.source === "local" ? "本機" : "內建"}
-              {installed && <span>已入櫃</span>}
-            </span>
-            <strong>{template.title}</strong>
-            <p>{gameDisplayDescription(template)}</p>
-            <div className="game-discover-foot">
-              <div>
-                <span><Heart size={10} />{template.likeCount}</span>
-                {GAME_HALL_COMMENTS_ENABLED ? <span><MessageCircle size={10} />{template.commentCount}</span> : null}
-                <span><Archive size={10} />{template.favoriteCount}</span>
-              </div>
-              <em>@{authorName}</em>
-            </div>
-          </div>
-        </button>
-        <div className="game-controls">
-          <button
-            type="button"
-            className={`game-discover-favorite ${installed ? "is-installed" : ""}`}
-            aria-label={installed ? "從收藏櫃移除" : "加入小櫃"}
-            aria-pressed={installed}
-            onClick={() => toggleTemplateLibrary(template)}
-          >
-            <Heart size={18} fill={installed ? "currentColor" : "none"} />
-          </button>
-          <span className="game-speaker" aria-hidden="true" />
-          <button type="button" className="game-start" onClick={() => installed
-            ? void handleTemplatePrimaryAction(template)
-            : openTemplateDetails(template)}>
-            {installed ? "啟動遊戲" : "遊戲詳情"} <Play size={13} fill="currentColor" />
-          </button>
-        </div>
-      </article>
-    );
+  const hallEntries = useMemo<HallEntry[]>(() => {
+    const installedById = new Map(state.installedGames.map(item => [item.remoteTemplateId, item]));
+    return filteredCatalog.map(template => {
+      const item = installedById.get(template.id);
+      const played = item?.playCount ?? 0;
+      return {
+        template,
+        installed: Boolean(item),
+        author: displayGameAuthorName(template.authorName),
+        meta: [
+          ...gameDisplayTags(template),
+          item ? (played > 0 ? `玩過 ${played} 次` : "還沒啟動")
+            : template.source === "community" ? "社群" : template.source === "local" ? "本機" : "內建",
+        ],
+        primaryLabel: item ? (played > 0 ? "繼續遊戲" : "啟動遊戲") : "加入小櫃",
+      };
+    });
+  }, [filteredCatalog, state.installedGames]);
+  const hallEmptyText = hallSearch.trim()
+    ? `找不到「${hallSearch.trim()}」，換個字試試`
+    : catalog.length > 0 ? "這個分類還沒有遊戲" : "大廳還沒有遊戲";
+
+  function chooseHallCategory(category: string): void {
+    setHallCategory(category);
+    setHallGameId(null);
+  }
+
+  function closeHallBrowse(): void {
+    setHallBrowse(null);
+    setHallSearch("");
   }
 
   function renderCollectionPickerModal(template: GameTemplate) {
@@ -2680,7 +2648,7 @@ export function GameHubApp({ onClose, autoOpenLocalId, visible = true, onBusyCha
                   disabled={included}
                   onClick={() => void addTemplateToLibrary(template, collection.id)}
                 >
-                  <span style={{ background: `linear-gradient(135deg, ${collection.colorA}, ${collection.colorB})` }}>
+                  <span>
                     <Folder size={17} fill="currentColor" fillOpacity={0.24} />
                   </span>
                   <div>
@@ -2715,9 +2683,7 @@ export function GameHubApp({ onClose, autoOpenLocalId, visible = true, onBusyCha
         onClick={() => void editPublished(template)}
         onKeyDown={event => handleStudioCardKeyDown(event, () => { void editPublished(template); })}
       >
-        <div className="game-studio-list-icon">
-          <Send size={18} strokeWidth={2.5} />
-        </div>
+        <GameCase template={template} />
         <div className="game-studio-list-copy">
           <div>
             <strong>{template.title}</strong>
@@ -2771,7 +2737,7 @@ export function GameHubApp({ onClose, autoOpenLocalId, visible = true, onBusyCha
         onKeyDown={event => handleStudioCardKeyDown(event, () => editDraft(item))}
       >
         <div className="game-studio-list-icon">
-          <Pencil size={18} strokeWidth={2.5} />
+          {item.draft.coverImage ? <img src={item.draft.coverImage} alt="" /> : <Pencil size={18} />}
         </div>
         <div className="game-studio-list-copy">
           <div>
@@ -2888,64 +2854,45 @@ export function GameHubApp({ onClose, autoOpenLocalId, visible = true, onBusyCha
     const authorName = displayGameAuthorName(template.authorName);
     const displayTags = gameDisplayTags(template);
     return (
-      <section className="game-detail-page" aria-label="遊戲詳情">
-        <article className="game-detail-card game-modal-card--detail">
-          <div className="game-modal-author">
-            <div className="game-avatar">
-              {template.authorAvatar ? <img src={template.authorAvatar} alt="" /> : <span>{initials(authorName)}</span>}
-            </div>
-            <div>
-              <strong>{authorName}</strong>
-              <time dateTime={template.updatedAt}>{formatGameRelativeTime(template.updatedAt, relativeNow)}</time>
-            </div>
-          </div>
-          <div className="game-modal-head">
-            <div className="game-modal-head-top">
-              <span>{GAME_DECORATIVE_CODE}</span>
-            </div>
-            <div className="game-modal-title-row">
-              <strong>{template.title}</strong>
-              <button type="button" className={`game-modal-title-action ${installed ? "is-primary" : ""}`} onClick={() => void handleTemplatePrimaryAction(template)}>
-                {installed ? <><Play size={12} fill="currentColor" strokeWidth={2.4} />啟動遊戲</> : <><Plus size={12} strokeWidth={2.6} />加入小櫃</>}
-              </button>
-            </div>
-          </div>
-          {gameDisplayDescription(template) ? <p className="game-modal-note">{gameDisplayDescription(template)}</p> : null}
-          <div className={`game-modal-cover ${template.coverImage ? "has-image" : ""}`}>
-            {template.coverImage ? <img src={template.coverImage} alt="" /> : <ImageIcon size={28} />}
-          </div>
-          {displayTags.length > 0 ? (
-            <div className="game-modal-tags">
-              {displayTags.map(tag => <span key={tag}>#{tag}</span>)}
-            </div>
-          ) : null}
-          {template.source === "community" ? (
-            <button
-              type="button"
-              className="game-detail-report-link"
-              style={{ border: "none", background: "none", color: "var(--text-tertiary, #999)", fontSize: 11, alignSelf: "flex-end", padding: "2px 4px", cursor: "pointer" }}
-              onClick={() => {
-                setConfirmTask({
-                  title: "舉報這個遊戲？",
-                  message: `「${template.title}」會送給管理員檢查，送出後不能收回。`,
-                  confirmLabel: "送出舉報",
-                  run: () => {
-                    void submitContentReport({
-                      contentType: "game",
-                      contentId: template.id,
-                      preview: `${template.title} — ${gameDisplayDescription(template) || ""}`.slice(0, 200),
-                      ownerId: template.authorId || "",
-                      ownerName: template.authorName || "",
-                    })
-                      .then(() => showNotice("success", "已舉報，管理員會盡快處理"))
-                      .catch(err => showNotice("error", err instanceof Error ? err.message : "舉報失敗"));
-                  },
-                });
-              }}
-            >
-              舉報該遊戲
-            </button>
-          ) : null}
+      <section className="gh-detail" aria-label="遊戲詳情">
+        <div className="gh-detail-case"><GameCase template={template} fit="whole" eager /></div>
+        <h2>{template.title}</h2>
+        <p className="gh-detail-tags">{displayTags.map(tag => <span key={tag}>#{tag}</span>)}</p>
+        <button type="button" className="gh-pill" onClick={() => void handleTemplatePrimaryAction(template)}>
+          <span>{installed ? <Play size={11} fill="currentColor" strokeWidth={0} /> : null}{installed ? "啟動遊戲" : "加入小櫃"}</span>
+        </button>
+        {gameDisplayDescription(template) ? <p className="gh-detail-note">{gameDisplayDescription(template)}</p> : null}
+        <div className="gh-detail-author">
+          <span className="gh-avatar">{template.authorAvatar ? <img src={template.authorAvatar} alt="" /> : initials(authorName)}</span>
+          <strong>{authorName}</strong>
+          <time dateTime={template.updatedAt}>{formatGameRelativeTime(template.updatedAt, relativeNow)}</time>
+        </div>
+        {template.source === "community" ? (
+          <button
+            type="button"
+            className="gh-detail-report"
+            onClick={() => {
+              setConfirmTask({
+                title: "舉報這個遊戲？",
+                message: `「${template.title}」會送給管理員檢查，送出後不能收回。`,
+                confirmLabel: "送出舉報",
+                run: () => {
+                  void submitContentReport({
+                    contentType: "game",
+                    contentId: template.id,
+                    preview: `${template.title} — ${gameDisplayDescription(template) || ""}`.slice(0, 200),
+                    ownerId: template.authorId || "",
+                    ownerName: template.authorName || "",
+                  })
+                    .then(() => showNotice("success", "已舉報，管理員會盡快處理"))
+                    .catch(err => showNotice("error", err instanceof Error ? err.message : "舉報失敗"));
+                },
+              });
+            }}
+          >
+            舉報該遊戲
+          </button>
+        ) : null}
           {GAME_HALL_COMMENTS_ENABLED ? (
             <div className={`game-comments game-comments--modal ${commentsExpanded ? "is-open" : ""}`}>
               <div className="game-modal-subhead">
@@ -2964,7 +2911,6 @@ export function GameHubApp({ onClose, autoOpenLocalId, visible = true, onBusyCha
               ) : null}
             </div>
           ) : null}
-        </article>
       </section>
     );
   }
@@ -2977,7 +2923,7 @@ export function GameHubApp({ onClose, autoOpenLocalId, visible = true, onBusyCha
     const replyTarget = commentReplyTargets[template.id];
     const submittingComment = Boolean(submittingCommentIds[template.id]);
     return (
-      <div className="game-detail-bottom-bar">
+      <div className="gh-detail-bar">
         {GAME_HALL_COMMENTS_ENABLED ? (
           canComment ? (
             <div className="game-detail-bottom-input">
@@ -3022,13 +2968,13 @@ export function GameHubApp({ onClose, autoOpenLocalId, visible = true, onBusyCha
             <div className="game-detail-bottom-input is-disabled" aria-disabled="true">內建遊戲暫不支援評論</div>
           )
         ) : null}
-        <div className="game-detail-bottom-actions" aria-label="互動資料">
+        <div className="gh-detail-actions" aria-label="互動資料">
           <button type="button" className={liked ? "is-active" : ""} onClick={() => void toggleLike(template)} aria-label="按讚">
-            <Heart size={21} strokeWidth={1.8} fill={liked ? "currentColor" : "none"} />
+            <Heart size={20} strokeWidth={1.2} fill={liked ? "currentColor" : "none"} />
             <span>{template.likeCount}</span>
           </button>
           <button type="button" className={installed ? "is-active" : ""} onClick={() => toggleTemplateLibrary(template)} aria-pressed={installed} aria-label="收藏">
-            <Archive size={21} strokeWidth={1.8} />
+            <Bookmark size={20} strokeWidth={1.2} fill={installed ? "currentColor" : "none"} />
             <span>{template.favoriteCount}</span>
           </button>
           {GAME_HALL_COMMENTS_ENABLED ? (
@@ -3043,7 +2989,7 @@ export function GameHubApp({ onClose, autoOpenLocalId, visible = true, onBusyCha
   }
 
   const headerTitle = selectedTemplate
-    ? "遊戲 · 遊戲詳情"
+    ? "遊戲詳情"
     : creatorPageOpen
     ? editingTemplate
       ? "遊戲 · 編輯遊戲"
@@ -3054,7 +3000,7 @@ export function GameHubApp({ onClose, autoOpenLocalId, visible = true, onBusyCha
       ? "遊戲 · 創作工坊"
       : mainView === "library"
         ? "遊戲 · 我的"
-        : "遊戲 · 遊戲大廳";
+        : "遊戲";
   const backButtonStyle = (titleBar: RuntimeTitleBarConfig): CSSProperties => ({
     background: titleBar.buttonBackground,
     color: titleBar.buttonColor,
@@ -3064,13 +3010,17 @@ export function GameHubApp({ onClose, autoOpenLocalId, visible = true, onBusyCha
     opacity: titleBar.iconOpacity,
   });
 
+  const hallShowing = !selectedTemplate && !creatorPageOpen && mainView === "hall" && !hallBrowse;
+  const browseShowing = mainView === "hall" && Boolean(hallBrowse) && !selectedTemplate && !creatorPageOpen;
+  const view = selectedTemplate ? "detail" : creatorPageOpen ? "creator" : browseShowing ? "browse" : mainView;
+
   return (
-    <div className="game-hub-root">
+    <div className="game-hub-root" data-view={view}>
       <header className="game-hub-header">
         <button
           type="button"
-          aria-label={selectedTemplate ? "返回上一頁" : creatorPageOpen ? "返回創作工坊" : "返回桌面"}
-          onClick={selectedTemplate ? closeTemplateDetails : creatorPageOpen ? closeCreatorPage : onClose}
+          aria-label={selectedTemplate ? "返回上一頁" : creatorPageOpen ? "返回創作工坊" : browseShowing ? "返回遊戲大廳" : "返回桌面"}
+          onClick={selectedTemplate ? closeTemplateDetails : creatorPageOpen ? closeCreatorPage : browseShowing ? closeHallBrowse : onClose}
         >
           <ChevronLeft size={22} strokeWidth={2.5} />
         </button>
@@ -3079,6 +3029,11 @@ export function GameHubApp({ onClose, autoOpenLocalId, visible = true, onBusyCha
         </div>
         {creatorPageOpen ? (
           <span className="game-header-spacer" aria-hidden="true" />
+        ) : hallShowing ? (
+          <span className="gh-header-tools">
+            <button type="button" aria-label="搜尋遊戲" onClick={() => setHallBrowse("search")}><Search size={19} /></button>
+            <button type="button" aria-label="全部遊戲" onClick={() => setHallBrowse("grid")}><LayoutGrid size={19} /></button>
+          </span>
         ) : (
           <button
             type="button"
@@ -3092,52 +3047,41 @@ export function GameHubApp({ onClose, autoOpenLocalId, visible = true, onBusyCha
         )}
       </header>
 
-      <main className={`game-hub-scroll ${creatorPageOpen || selectedTemplate ? "game-hub-scroll--page" : ""} ${selectedTemplate ? "game-hub-scroll--detail" : ""}`}>
+      <main key={view} className={`game-hub-scroll ${creatorPageOpen || selectedTemplate ? "game-hub-scroll--page" : ""} ${selectedTemplate ? "game-hub-scroll--detail" : ""}`}>
         {selectedTemplate ? renderTemplateDetailPage(selectedTemplate) : null}
 
-        {!selectedTemplate && !creatorPageOpen && mainView === "hall" ? (
-          <section className="game-hero game-hero--hall">
-            <div className="game-search">
-              <input
-                value={hallSearch}
-                placeholder="搜尋遊戲、作者或標籤"
-                onChange={event => setHallSearch(event.target.value)}
-              />
-              <button type="button" aria-label="搜尋遊戲" onClick={() => void loadCommunityGames(true)}>
-                <Search size={16} />
-              </button>
-            </div>
-            <div
-              className="game-category-row"
-              aria-label="遊戲分類"
-              data-active-index={Math.max(0, GAME_CATEGORY_FILTERS.indexOf(hallCategory))}
-            >
-              {GAME_CATEGORY_FILTERS.map(category => (
-                <button
-                  key={category}
-                  type="button"
-                  className={hallCategory === category ? "is-active" : ""}
-                  aria-pressed={hallCategory === category}
-                  onClick={() => setHallCategory(category)}
-                >
-                  {category}
+        {hallShowing ? (
+          <>
+            <GameCategoryTabs categories={GAME_CATEGORY_FILTERS} value={hallCategory} onChange={chooseHallCategory} />
+            <GameCarousel
+              entries={hallEntries}
+              currentId={hallGameId}
+              emptyText={hallEmptyText}
+              emptyAction={(
+                <button type="button" className="gh-text-button" disabled={communityLoading} aria-label="重新整理遊戲大廳" onClick={() => void loadCommunityGames(true)}>
+                  <RefreshCw size={14} className={communityLoading ? "is-spinning" : ""} />重新整理
                 </button>
-              ))}
-            </div>
-          </section>
+              )}
+              onCurrentChange={setHallGameId}
+              onOpen={openTemplateDetails}
+              onPrimary={template => void handleTemplatePrimaryAction(template)}
+              onToggleSaved={toggleTemplateLibrary}
+            />
+          </>
         ) : null}
 
-        {!selectedTemplate && mainView === "hall" ? (
-          <section className="game-grid">
-            <div className="game-section-head">
-              <Gamepad2 size={22} />
-              <span>今日推薦</span>
-              <b aria-live="polite">{filteredCatalog.length} 款 · 已入櫃 {filteredCatalog.filter(game => installedTemplateIds.has(game.id)).length}</b>
-            </div>
-            {filteredCatalog.length === 0 ? (
-              <div className="game-empty">{hallSearch.trim() ? `找不到「${hallSearch.trim()}」，換個字試試` : catalog.length > 0 ? "這個分類還沒有遊戲" : "大廳還沒有遊戲"}</div>
-            ) : filteredCatalog.map((template, index) => renderGameCard(template, index))}
-          </section>
+        {browseShowing ? (
+          <GameBrowse
+            entries={hallEntries}
+            summary={`${filteredCatalog.length} 款 · 已入櫃 ${filteredCatalog.filter(game => installedTemplateIds.has(game.id)).length}`}
+            search={hallSearch}
+            autoFocus={hallBrowse === "search"}
+            emptyText={hallEmptyText}
+            tabs={<GameCategoryTabs categories={GAME_CATEGORY_FILTERS} value={hallCategory} onChange={chooseHallCategory} />}
+            onSearch={setHallSearch}
+            onSubmit={() => void loadCommunityGames(true)}
+            onOpen={openTemplateDetails}
+          />
         ) : null}
 
         {!selectedTemplate && mainView === "library" ? (
@@ -3214,9 +3158,9 @@ export function GameHubApp({ onClose, autoOpenLocalId, visible = true, onBusyCha
                 </div>
               </section>
 
-              <div className="game-studio-tabs" role="tablist" aria-label="遊戲發布管理" data-active-index={studioMode === "drafts" ? 0 : 1}>
-                <button type="button" className={studioMode === "drafts" ? "is-active" : ""} onClick={() => setStudioMode("drafts")}>草稿箱</button>
-                <button type="button" className={studioMode === "published" ? "is-active" : ""} onClick={() => setStudioMode("published")}>已發布</button>
+              <div className="game-studio-tabs" role="group" aria-label="遊戲發布管理" data-active-index={studioMode === "drafts" ? 0 : 1}>
+                <button type="button" aria-pressed={studioMode === "drafts"} className={studioMode === "drafts" ? "is-active" : ""} onClick={() => setStudioMode("drafts")}>草稿箱</button>
+                <button type="button" aria-pressed={studioMode === "published"} className={studioMode === "published" ? "is-active" : ""} onClick={() => setStudioMode("published")}>已發布</button>
               </div>
 
               {studioMode === "published" ? (
@@ -3430,20 +3374,18 @@ export function GameHubApp({ onClose, autoOpenLocalId, visible = true, onBusyCha
         </button>
       ) : null}
 
-      {!selectedTemplate && !creatorPageOpen ? (
-        <nav className="game-bottom-nav" aria-label="遊戲導航">
-          <div className="game-bottom-tabs" data-active-index={Math.max(0, GAME_MAIN_TABS.findIndex(tab => tab.id === mainView))}>
+      {!selectedTemplate && !creatorPageOpen && !browseShowing ? (
+        <nav className="gh-nav" aria-label="遊戲導航">
+          <div style={{ "--at": Math.max(0, GAME_MAIN_TABS.findIndex(tab => tab.id === mainView)) } as CSSProperties}>
             {GAME_MAIN_TABS.map(tab => {
-              const Icon = tab.icon;
               const active = mainView === tab.id;
               return (
                 <button
                   key={tab.id}
                   type="button"
-                  className={active ? "is-active" : ""}
+                  aria-current={active ? "page" : undefined}
                   onClick={() => setMainView(tab.id)}
                 >
-                  <Icon size={20} strokeWidth={active ? 2.6 : 2.2} />
                   <span>{tab.label}</span>
                 </button>
               );

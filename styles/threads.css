@@ -1,19 +1,46 @@
-/* 脆的帳號和對話串沿用共用色票。角色回覆只在裝置上顯示。 */
-.threads-app {
-  --threads-ink: color-mix(in srgb, var(--c-icon-teal) 54%, var(--c-text-title));
-  --threads-soft: color-mix(in srgb, var(--c-icon-teal) 13%, var(--c-panel));
-  --threads-line: color-mix(in srgb, var(--c-icon-teal) 35%, transparent);
-  --threads-alert: color-mix(in srgb, var(--c-danger) 55%, var(--c-text-title));
+/* 僅套用在脆。帳號、貼文、角色的本機回覆共用一條左側對齊線。 */
+.phone-shell .threads-app {
+  --c-page-body-bg: #fff;
+  --c-text-title: #262626;
+  --c-text: #676765;
+  --c-icon: #484846;
+  --c-panel: #fff;
+  --c-input: #fafafa;
+  --c-header-bg: var(--c-page-body-bg);
+  --threads-ink: var(--c-text-title);
+  --threads-soft: color-mix(in srgb, var(--threads-ink) 4%, transparent);
+  --threads-line: color-mix(in srgb, var(--threads-ink) 14%, transparent);
+  --threads-alert: #a34440;
+  --ui-hairline: var(--threads-line);
+  --thread-gutter: 46px;
+  background: var(--c-page-body-bg);
+  color: var(--c-text-title);
+  font-family: var(--app-font-family, var(--float-sans));
   font-variant-numeric: tabular-nums;
 }
-.threads-app > .page-body {
-  background: linear-gradient(160deg,
-    color-mix(in srgb, var(--c-icon-teal) 13%, var(--c-page-body-bg)),
-    var(--c-page-body-bg) 52%,
-    color-mix(in srgb, var(--ui-iris) 7%, var(--c-page-body-bg)));
+:where([data-float-theme="dark"][data-float-dark="app"]) .phone-shell .threads-app {
+  --c-page-body-bg: #171717;
+  --c-text-title: #f1f0ed;
+  --c-text: #b0afad;
+  --c-icon: #dcdbd8;
+  --c-panel: #222;
+  --c-input: #1c1c1c;
+  --threads-alert: #eaa4a0;
+  color-scheme: dark;
 }
+.phone-shell .threads-app > .page-body { background: var(--c-page-body-bg); }
+.phone-shell .threads-app .threads-body {
+  background: var(--c-page-body-bg);
+  font-family: var(--app-font-family, var(--float-sans));
+  --post-size: calc(14.2px * var(--app-text-scale, 1));
+}
+.phone-shell .threads-app .page-header .page-title { font: var(--float-weight, 400) calc(19px * var(--app-text-scale, 1))/1.4 var(--float-art-serif); }
+.threads-app .page-header { border: 0; box-shadow: none; }
+.threads-app .page-back-btn { color: var(--c-icon); }
+.threads-app :is(svg,.page-back-btn svg) { stroke-width: 1.65; }
+.threads-app .threads-icon-btn .lucide-rotate-cw { stroke-width: 1.4; }
 .threads-body {
-  padding: 12px 16px calc(32px + var(--home-bar, 0px));
+  padding: 0 16px calc(32px + var(--home-bar, 0px));
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   overflow-wrap: anywhere;
@@ -28,7 +55,8 @@
   border-radius: 999px;
   min-height: 44px;
   font-size: calc(13px * var(--app-text-scale, 1));
-  font-weight: 600;
+  font-family: inherit;
+  font-weight: 400;
   touch-action: manipulation;
 }
 .threads-app svg { flex-shrink: 0; }
@@ -38,26 +66,24 @@
 .threads-icon-btn { width: 44px; color: var(--threads-ink); background: transparent; }
 .threads-app .threads-primary-btn {
   padding: 0 18px;
-  background: var(--threads-ink);
-  color: var(--c-panel);
+  border: 1px solid var(--threads-line);
+  color: var(--threads-ink);
+  background: transparent;
   font-size: calc(14px * var(--app-text-scale, 1));
-  font-weight: 700;
+  font-weight: 400;
 }
-.threads-app .threads-primary-btn:enabled:active { background: var(--threads-ink); }
+.threads-app .threads-primary-btn:enabled:active { background: var(--threads-soft); }
 .threads-text-btn { padding: 0 8px; background: transparent; color: var(--c-text); }
 .threads-text-btn[data-confirm="true"] { background: var(--c-panel); color: var(--threads-alert); }
 
 .threads-card {
-  border-radius: var(--ui-radius-panel);
-  background: var(--ui-surface);
-  box-shadow: var(--ui-shadow-card);
-  padding: 14px 16px;
+  padding: 18px 0;
   display: flex;
   flex-direction: column;
   gap: 10px;
   color: var(--c-text-title);
 }
-.threads-setup { padding: 20px; gap: 16px; }
+.threads-setup { padding: 10% 10px; gap: 20px; }
 .threads-setup-heading, .threads-account { display: flex; gap: 12px; align-items: center; }
 .threads-mark {
   display: grid;
@@ -67,11 +93,11 @@
   height: 44px;
   border-radius: 50%;
   background: var(--c-panel);
-  box-shadow: var(--ui-shadow-card);
+  border: 1px solid var(--threads-line);
   color: var(--threads-ink);
 }
 .threads-setup .threads-mark { background: var(--threads-soft); box-shadow: none; }
-.threads-setup-title { margin: 0; font-size: calc(19px * var(--app-text-scale, 1)); font-weight: 750; }
+.threads-setup-title { margin: 0; font: 400 var(--art-title)/1.4 var(--float-art-serif); }
 .threads-setup p { margin: 0; font-size: calc(13px * var(--app-text-scale, 1)); line-height: 1.7; color: var(--c-text); }
 .threads-privacy {
   display: flex;
@@ -97,9 +123,9 @@
 .threads-input::placeholder { color: var(--c-text); }
 .threads-input:focus-visible { outline: 2px solid var(--threads-ink); }
 
-.threads-account { padding-block: 4px 16px; }
+.threads-account { padding-block: 14px 18px; border-bottom: 1px solid var(--threads-line); }
 .threads-identity { flex: 1; min-width: 0; }
-.threads-username { font-size: calc(20px * var(--app-text-scale, 1)); font-weight: 750; line-height: 1.25; }
+.threads-username { font: 500 calc(18px * var(--app-text-scale, 1))/1.25 var(--app-font-family, var(--float-sans)); overflow-wrap: anywhere; }
 .threads-status, .threads-count {
   display: flex;
   align-items: center;
@@ -129,8 +155,35 @@
   display: flex;
   flex-direction: column;
 }
-.threads-list { gap: 14px; }
-.threads-post { min-width: 0; gap: 8px; }
+.threads-list { gap: 0; }
+.threads-post { min-width: 0; gap: 3px; padding-left: var(--thread-gutter); border-bottom: 1px solid var(--threads-line); }
+.threads-post .threads-meta { margin-left: calc(-1 * var(--thread-gutter)); }
+.threads-meta .threads-byline { grid-template-columns: 36px minmax(0,auto) auto; gap: 10px; }
+.threads-app .threads-meta .threads-byline .threads-avatar { width: 36px; height: 36px; color: var(--threads-ink); background: none; }
+.threads-post .threads-meta strong { word-break: break-word; font-weight: 500; }
+.threads-post .threads-meta time { color: var(--c-text); }
+.threads-post .threads-meta .threads-link { color: var(--c-text); margin-left: auto; }
+.threads-app .threads-avatar-fallback { font-family: var(--float-art-serif); border: 1px solid var(--threads-line); background: none; }
+.threads-app .threads-body .threads-text { font-size: var(--post-size); line-height: 1.58; }
+.threads-app .threads-count, .threads-app .threads-status { color: var(--c-text); }
+.threads-body .threads-replies { margin-inline-start: calc(-1 * var(--thread-gutter)); padding: 0; }
+.threads-body .threads-reply { display: grid; align-items: start; grid-template-columns: 36px minmax(0,1fr) 44px; column-gap: 10px; padding: 12px 0 8px; }
+.threads-body .threads-reply .threads-avatar { margin: 0 auto; width: 32px; height: 32px; }
+.threads-body .threads-reply-name { font-size: var(--art-body); line-height: 1.6; font-weight: 500; }
+.threads-body .threads-reply-text { font-size: var(--post-size); }
+[data-float-dark="app"] .threads-body :is(.threads-text,.threads-reply-text) {
+  font-weight: 350;
+  color: #dddcda;
+}
+.threads-app .threads-setup .threads-input { border-radius: 16px; }
+.threads-app .threads-conversation .threads-ask-btn { font-size: var(--art-small); color: var(--c-text); padding-inline: 0 7px; background: transparent; }
+.threads-app .threads-conversation .threads-ask-btn[aria-expanded=true] { box-shadow: none; color: var(--c-text-title); }
+.threads-ask-btn svg:last-child { transition: transform .2s ease; }
+@media (max-width: 360px) { .phone-shell .threads-app { --thread-gutter: 40px; } }
+@media (prefers-reduced-motion: no-preference) {
+  .phone-shell:not([data-ui-motion="off"]) .threads-picker { animation: threads-unfold .22s ease-out; }
+}
+@keyframes threads-unfold { from { opacity: 0; transform: translateY(-5px); } }
 .threads-meta, .threads-byline, .threads-conversation {
   display: flex;
   align-items: center;
@@ -147,7 +200,7 @@
   min-width: 0;
 }
 .threads-byline time { white-space: nowrap; }
-.threads-byline strong { color: var(--c-text-title); font-size: calc(14px * var(--app-text-scale, 1)); }
+.threads-byline strong { color: var(--c-text-title); font-size: var(--art-body); }
 .threads-app .threads-link {
   margin-block: -4px;
   font-size: calc(12px * var(--app-text-scale, 1));
@@ -167,37 +220,14 @@
   padding: 0 13px;
   background: var(--threads-soft);
   color: var(--threads-ink);
-  font-weight: 700;
+  font-weight: 400;
 }
 .threads-ask-btn[aria-expanded="true"] { box-shadow: inset 0 0 0 1px var(--threads-ink); }
 .threads-ask-btn[aria-expanded="true"] svg:last-child { transform: rotate(180deg); }
 
-/* 線從邀請鈕下方接到每位角色。頭像、回覆、刪除各有一欄。 */
-.threads-replies { padding-left: 10px; }
-.threads-reply {
-  position: relative;
-  display: grid;
-  grid-template-columns: 28px minmax(0, 1fr) 44px;
-  column-gap: 9px;
-  padding: 8px 0 6px 17px;
-}
-.threads-reply::before, .threads-reply::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 0;
-  border-left: 1.5px solid var(--threads-line);
-  pointer-events: none;
-}
-.threads-reply::before {
-  width: 13px;
-  height: 22px;
-  border-bottom: 1.5px solid var(--threads-line);
-  border-bottom-left-radius: 11px;
-}
-.threads-reply:not(:last-child)::after { height: 100%; }
+/* 頭像、回覆、刪除各有一欄。 */
 .threads-reply-main { min-width: 0; }
-.threads-reply-name { font-size: calc(13px * var(--app-text-scale, 1)); font-weight: 700; color: var(--threads-ink); }
+.threads-reply-name { font-size: calc(13px * var(--app-text-scale, 1)); font-weight: 400; color: var(--threads-ink); }
 .threads-reply-text {
   margin: 2px 0 0;
   font-size: calc(14px * var(--app-text-scale, 1));
@@ -224,7 +254,7 @@
   align-items: center;
   justify-content: center;
   font-size: calc(13px * var(--app-text-scale, 1));
-  font-weight: 700;
+  font-weight: 400;
   background: var(--threads-soft);
   color: var(--threads-ink);
 }
@@ -258,3 +288,23 @@
 @media (prefers-reduced-motion: no-preference) {
   .phone-shell:not([data-ui-motion="off"]) .threads-spin { animation: threads-spin 1s linear infinite; }
 }
+
+/* 主貼文的連線在回覆清單起點收住，展開選單、圖片或多行回覆時跟著內容延伸。 */
+.threads-post:has(.threads-replies),
+.threads-body .threads-reply { position: relative; }
+.threads-post:has(.threads-replies)::before,
+.threads-reply:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 17.5px;
+  width: 1px;
+  top: 60px;
+  bottom: 18px;
+  background: color-mix(in srgb, var(--threads-ink) 24%, transparent);
+  pointer-events: none;
+}
+.threads-body .threads-replies {
+  position: relative;
+  background: var(--c-page-body-bg);
+}
+.threads-reply:not(:last-child)::after { top: 49px; bottom: -6px; }

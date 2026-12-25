@@ -1,5 +1,6 @@
 "use client";
 
+import { Phone as EmptyMark } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useCheckPhoneRefresh } from "@/lib/checkphone-refresh-tracker";
 import { ArrowDownLeft, ArrowUpRight, ChevronLeft, PhoneCall, RefreshCw, Search, Trash2, UserRound, Voicemail } from "lucide-react";
@@ -263,11 +264,6 @@ export function CheckPhonePhonePage({ character, onBack }: CheckPhonePhonePagePr
             </div>
           </div>
         </div>
-        
-        <div className="cp-cyber-status-bar">
-          <span className="cp-cyber-mini-text">[ SYS.OP : 0xFV ]</span>
-          <span className="cp-cyber-mini-text">LAT 35.41°N // LON 139.46°E</span>
-        </div>
       </header>
 
       {loading && (
@@ -284,6 +280,7 @@ export function CheckPhonePhonePage({ character, onBack }: CheckPhonePhonePagePr
 
         {loaded && !payload && !loading && (
           <div className="cp-phone-status cp-empty-copy">
+            <EmptyMark aria-hidden="true" className="cp-empty-mark" size={39} strokeWidth={1.15} />
             <p>還沒有電話內容</p>
             <span className="cp-phone-hint">點重新整理同步最近通話聯絡人和語音留言</span>
           </div>

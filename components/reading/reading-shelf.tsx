@@ -8,9 +8,10 @@ import { PageShell } from "@/components/ui/page-shell";
 import { BottomSheet } from "@/components/ui/modal";
 import { ArtPiece, BookCover, BookSpine, wallSpot } from "./reading-book";
 import { prefersStill } from "./reading-book-flight";
+import { useNight } from "./reading-night";
 import { arrangeBooks, bookBuild, BOOKEND_ART, OPEN_BOOK_ART, tallestBook } from "./reading-book-art";
 import { loadBooks, addBook, deleteBook, saveChapters, loadProgress, saveRawFile } from "@/lib/reading-storage";
-import { decodeTxtArrayBuffer, parseTxtContent, parseEpubFile, PDF_PAGES_PER_CHAPTER } from "@/lib/reading-parser";
+import { decodeTxtArrayBuffer, parseTxtContent, parseEpubFile, PDF_PAGES_PER_CHAPTER, type ParsedBook } from "@/lib/reading-parser";
 import { loadReadingInteractionConfig } from "@/lib/reading-storage";
 import type { Book, BookChapter } from "@/lib/reading-types";
 import type { ReadingAppearance } from "@/lib/reading-appearance";
@@ -97,7 +98,33 @@ function buildImportError(stage: string, err: unknown, format?: Book["format"]):
     };
 }
 
+/** 每本書左右各往外多借幾 px 才好點：只跟比自己寬的鄰居借，借到兩邊差不多寬就停，最旁邊的可以往外借空牆。 */
+function touchZones(widths: number[], room: number): Array<[number, number]> {
+    const COMFORT = 44, OUTSIDE = Math.max(0, Math.min(16, room));
+    const reach = widths.map((): [number, number] => [0, 0]);
+    const zone = [...widths];
+    // 每一邊最多借走鄰居三成寬，鄰居的正中間一定點得到它自己
+    const spare = (i: number, side: 0 | 1) => {
+        const other = side ? i + 1 : i - 1;
+        if (other < 0 || other >= widths.length) return OUTSIDE - reach[i][side];
+        return widths[other] <= widths[i] ? 0 : Math.min((zone[other] - zone[i]) / 2, widths[other] * 0.3 - reach[i][side]);
+    };
+    for (let round = 0; round < 40; round++) {
+        for (let i = 0; i < widths.length; i++) {
+            const side = spare(i, 0) >= spare(i, 1) ? 0 : 1;
+            const take = Math.min(COMFORT - zone[i], spare(i, side), 1);
+            if (take <= 0.1) continue;
+            const other = side ? i + 1 : i - 1;
+            reach[i][side] += take;
+            zone[i] += take;
+            if (other >= 0 && other < widths.length) zone[other] -= take;
+        }
+    }
+    return reach.map(([left, right]) => [Math.round(left), Math.round(right)]);
+}
+
 export function ReadingShelf({ active, takenId, onOpenBook: openBook, onClose, appearance, backgroundUrl, onSaveAppearance }: Props) {
+    const night = useNight();
     const [books, setBooks] = useState<Book[]>([]);
     const [progressMap, setProgressMap] = useState<Record<string, {
         chapterIndex: number;
@@ -118,9 +145,10 @@ export function ReadingShelf({ active, takenId, onOpenBook: openBook, onClose, a
     const [progressReady, setProgressReady] = useState(false);
     const [managing, setManaging] = useState(false);
     const [infoId, setInfoId] = useState<string | null>(null);
-    const [shelfSize, setShelfSize] = useState({ width: 0, height: 0, room: 0, top: 0 });
+    const [shelfSize, setShelfSize] = useState({ width: 0, height: 0, room: 0, bookRoom: 0, top: 0 });
     const [shelfPage, setShelfPage] = useState(0);
     const rowRef = useRef<HTMLDivElement>(null);
+    const rulerRef = useRef<HTMLSpanElement>(null);
     const pressRef = useRef<{ timer: number; x: number; y: number; held: boolean } | null>(null);
     const fileRef = useRef<HTMLInputElement>(null);
 
@@ -132,8 +160,8 @@ export function ReadingShelf({ active, takenId, onOpenBook: openBook, onClose, a
         const measure = () => {
             const zoom = page.getBoundingClientRect().width / page.clientWidth || 1;
             const top = (row.getBoundingClientRect().top - page.getBoundingClientRect().top) / zoom;
-            const next = { width: row.clientWidth, height: page.clientHeight, room: row.clientHeight - 6, top };
-            setShelfSize(prev => prev.width === next.width && prev.height === next.height && prev.room === next.room && prev.top === next.top ? prev : next);
+            const next = { width: row.clientWidth, height: page.clientHeight, room: row.clientHeight - 6, bookRoom: rulerRef.current?.offsetHeight ?? 0, top };
+            setShelfSize(prev => prev.width === next.width && prev.height === next.height && prev.room === next.room && prev.bookRoom === next.bookRoom && prev.top === next.top ? prev : next);
         };
         measure();
         const observer = new ResizeObserver(measure);
@@ -232,7 +260,7 @@ export function ReadingShelf({ active, takenId, onOpenBook: openBook, onClose, a
         });
 
         try {
-            let parsed;
+            let parsed: ParsedBook & { totalPages?: number };
             let format: Book["format"];
             let rawFile: Blob | null = null;
 
@@ -426,7 +454,7 @@ export function ReadingShelf({ active, takenId, onOpenBook: openBook, onClose, a
     };
 
     // 一次滑一整層，書不會被左右切掉；最後一層靠著書擋
-    const tallest = tallestBook(shelfSize.width, shelfSize.room);
+    const tallest = tallestBook(shelfSize.width, Math.min(shelfSize.room, shelfSize.bookRoom));
     const SIDE = 18;
     const sizes = new Map(shelfBooks.map(book => {
         const { tall, ratio } = bookBuild(book.title);
@@ -443,7 +471,8 @@ export function ReadingShelf({ active, takenId, onOpenBook: openBook, onClose, a
         used += width;
     }
     const bookend = { height: Math.round(tallest * 0.36), width: Math.round(tallest * 0.36 * BOOKEND_ART.ratio) };
-    const showBookend = pages.length > 0 && used + bookend.width <= shelfSize.width - SIDE * 2;
+    // 夜晚的設計圖沒有書擋，書自己站在正中間
+    const showBookend = !night && pages.length > 0 && used + bookend.width <= shelfSize.width - SIDE * 2;
     const spotAt = (left: number, size: { width: number; height: number }) =>
         wallSpot(shelfSize, { left, top: shelfSize.top + shelfSize.room - size.height, ...size });
 
@@ -489,13 +518,12 @@ export function ReadingShelf({ active, takenId, onOpenBook: openBook, onClose, a
     }, [covers]);
 
     const releasePress = () => { if (pressRef.current) window.clearTimeout(pressRef.current.timer); };
-    const bookButton = (book: Book, left: number) => {
+    const bookButton = (book: Book, left: number, reach: [number, number]) => {
         const state = readState(book);
         const size = sizes.get(book.id) ?? { width: 0, height: 0 };
         return (
             <button key={book.id} type="button" className={styles.book} data-book={book.id} data-taken={book.id === takenId ? "" : undefined}
-                data-thin={size.width < 36 ? "" : undefined}
-                style={size}
+                style={{ ...size, zIndex: Math.max(1, 99 - size.width), "--reach-left": reach[0], "--reach-right": reach[1] } as React.CSSProperties}
                 aria-label={managing ? `整理《${book.title}》` : `閱讀《${book.title}》${state ? `，已讀 ${state.pct}%` : ""}`}
                 onPointerDown={(e) => {
                     releasePress();
@@ -531,7 +559,7 @@ export function ReadingShelf({ active, takenId, onOpenBook: openBook, onClose, a
 
     return (
         <div className={`reading-app-surface absolute inset-0 z-[100] ${styles.shelf}`} data-custom={backgroundUrl ? "" : undefined}>
-            <div className={styles.page} data-shelf-wall=""><PageShell
+            <div className={styles.page} data-shelf-wall=""><span ref={rulerRef} className={styles.ruler} aria-hidden="true" /><PageShell
                 title="書架"
                 onBack={onClose}
                 rightAction={<span className={styles.actions}>
@@ -553,6 +581,7 @@ export function ReadingShelf({ active, takenId, onOpenBook: openBook, onClose, a
                         {progressReady && pages.map((page, index) => {
                             const withBookend = showBookend && index === pages.length - 1;
                             let left = (shelfSize.width - widthOf(page) - (withBookend ? bookend.width : 0)) / 2;
+                            const reaches = touchZones(page.map(book => sizes.get(book.id)?.width ?? 0), left);
                             let edge = left;
                             const blocks: ShadeBlock[] = page.map(book => {
                                 const size = sizes.get(book.id) ?? { width: 0, height: 0 };
@@ -563,8 +592,8 @@ export function ReadingShelf({ active, takenId, onOpenBook: openBook, onClose, a
                             if (withBookend) blocks.push({ id: "bookend", left: edge, width: bookend.width, height: bookend.height, away: false, round: true });
                             return (
                             <div key={index} className={styles.tier} data-shelf-page="">
-                                <ShelfShade blocks={blocks} width={shelfSize.width} height={shelfSize.room} />
-                                {page.map(book => { const at = left; left += sizes.get(book.id)?.width ?? 0; return bookButton(book, at); })}
+                                <ShelfShade night={night} blocks={blocks} width={shelfSize.width} height={shelfSize.room} />
+                                {page.map((book, i) => { const at = left; left += sizes.get(book.id)?.width ?? 0; return bookButton(book, at, reaches[i]); })}
                                 {withBookend && (
                                     <span className={styles.bookend} style={bookend} aria-hidden="true"><ArtPiece piece={BOOKEND_ART} spot={spotAt(left, bookend)} /></span>
                                 )}
