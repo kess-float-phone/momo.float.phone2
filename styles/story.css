@@ -1182,7 +1182,8 @@
         .story-richtext details p:empty {
           display: none;
         }
-        .story-richtext details [style] > *:first-child {
+        /* 認 data-styled，不要寫 [style]：見 lib/story-styled-mark.ts */
+        .story-richtext details [data-styled] > *:first-child {
           margin-top: 0;
         }
         .story-richtext details {
