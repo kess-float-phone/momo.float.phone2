@@ -8,7 +8,7 @@ const parse=s=>s.split(",").flatMap(r=>{const [a,b]=r.trim().slice(2).split("-")
 (async()=>{
 const D=R+"public/fonts/art-digits/";const digits="$%+,-./0123456789:<−";
 const write=async(f,src,text,axes)=>{const b=await subsetFont(fs.readFileSync(src),text,{targetFormat:"woff2",variationAxes:axes});fs.writeFileSync(f,b);return b.length};
-console.log("小數字",await write(D+"serif-digits.woff2",serif,digits,{opsz:11,wght:365}),"大數字",await write(D+"serif-digits-large.woff2",news,digits,{opsz:60,wght:320}));
+console.log("小數字 一般",await write(D+"serif-digits.woff2",serif,digits,{opsz:11,wght:365}),"細",await write(D+"serif-digits-light.woff2",serif,digits,{opsz:11,wght:315}),"大數字",await write(D+"serif-digits-large.woff2",news,digits,{opsz:60,wght:320}));
 // 全形標點與常用符號：Big5 分片沒收到的，細明體、細黑體各補一片（400 的明體本來就有）。範圍要和 styles/art-fonts.css 一致
 const punct="U+D7,U+F7,U+2015-2016,U+2025,U+2030,U+2032-2033,U+203B,U+20AC,U+2103,U+2190-2193,U+25CB,U+25CF,U+2605-2606,U+3000,U+3003-300B,U+300E-301F,U+3021-303F,U+30FB,U+FE30-FE4F,U+FF01-FF0B,U+FF0D-FF5E,U+FFE5";const marks=String.fromCodePoint(...parse(punct));
 console.log("標點 細明體",await write(R+"public/fonts/atelier/tc/serif-light-punct.woff2",song,marks,{wght:300}),"細黑體",await write(R+"public/fonts/atelier/tc/sans-light-punct.woff2",sans,marks,{wght:300}));
