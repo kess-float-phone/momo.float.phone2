@@ -13,12 +13,12 @@
     --mo-text: rgb(255 255 255 / 90%);
     --mo-line: rgb(255 255 255 / 18%);
     --mo-rim: rgb(255 255 255 / 28%);
-    --mo-panel: rgb(47 56 86 / 78%);
+    --mo-panel: rgb(47 56 86 / 70%);
     --mo-solid: #2f3856;
     --mo-chip: var(--mo-solid);
     --mo-glass: rgb(46 56 90 / 88%);
     --mo-peach: #f2b184;
-    --mo-scrim: rgb(10 18 40 / 52%);
+    --mo-scrim: rgb(14 22 46 / 20%);
     --mo-ring: rgb(255 255 255 / 72%);
     --mo-header: linear-gradient(#94aed6, #c8bfd8 72%, #e2bfb4);
   }
@@ -114,7 +114,7 @@
   .moments-art .feed-post-author-name { font-family: var(--float-art-serif); font-weight: var(--float-weight, 400) !important; }
   .moments-art .feed-comment-author { font-family: var(--float-art-serif); font-weight: var(--float-weight, 400); }
   /* 標題停在最上面也顯示（原本捲動後才出現）；標題列高度不變，不會推動下面 */
-  .phone-shell .moments-art.page-shell > .page-header .page-title { font: var(--float-weight, 400) var(--art-title)/1.35 var(--float-art-serif-regular); letter-spacing: .04em; opacity: 1 !important; }
+  .phone-shell .moments-art.moments-art.page-shell > .page-header .page-title { font: var(--float-weight, 400) var(--art-title)/1.35 var(--float-art-serif-regular); letter-spacing: .04em; opacity: 1 !important; }
   /* 封面可能很亮：標題列墊一層由上往下淡掉的夜藍，標題才看得清楚 */
   .moments-art.has-cover:not(.is-scrolled) > .page-header .page-header-safe-area { background: rgb(10 18 40 / 56%); }
   .moments-art.has-cover:not(.is-scrolled) > .page-header .page-header-content { background: linear-gradient(rgb(10 18 40 / 56%), rgb(10 18 40 / 46%) 60%, transparent); }
@@ -138,7 +138,7 @@
   }
 
   /* ── 選單、留言輸入、發文、彈窗 ── */
-  .moments-art .feed-post-action-menu { background: var(--mo-panel); border-color: var(--mo-line); box-shadow: none; backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
+  .moments-art .feed-post-action-menu { background: color-mix(in srgb, var(--mo-panel) 72%, transparent); border-color: var(--mo-line); box-shadow: none; backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
   .moments-art .feed-comment-modal-backdrop { background: var(--mo-scrim); }
   :is(.moments-art, .moments-modal) {
     :is(.feed-comment-modal-dialog, .compose-modal, .modal-dialog) {
