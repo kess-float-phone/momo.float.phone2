@@ -6,7 +6,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
-    Archive, ArrowRight, ChevronDown, ChevronLeft, Copy, Download, ImageDown, MoreHorizontal, Pencil, Play, Plug, Plus, RefreshCw, Share2, SlidersHorizontal, Trash2, Upload, X } from "lucide-react";
+    Archive, MoveRight, ChevronDown, ChevronLeft, Copy, Download, ImageDown, MoreHorizontal, Pencil, Play, Plug, Plus, RefreshCw, Share2, SlidersHorizontal, Trash2, Upload, X } from "lucide-react";
 import {
     clearMixMaterialPublished,
     clearMixRecipePublished,
@@ -732,7 +732,7 @@ export function MixologyApp({ onClose, onBusyChange }: { onClose: () => void; on
                                     <div className="mix-bar-name"><b>{drinkName}</b></div>
                                 ) : (
                                     <button type="button" className="mix-bar-name" aria-label={`改名：${drinkName}`} onClick={() => { setRecipeName(drinkName); setNameSheet("rename"); }}>
-                                        <b>{drinkName}</b><Pencil size={17} strokeWidth={1.4} />
+                                        <b>{drinkName}</b><Pencil size={18} />
                                     </button>
                                 )}
                                 <div className="mix-bar-parts">{ingredients.length ? ingredients.map((item) => item.name).join(" · ") : "先挑一張角色卡，其他材料可留空"}</div>
@@ -741,7 +741,7 @@ export function MixologyApp({ onClose, onBusyChange }: { onClose: () => void; on
                                 ) : null}
                             </div>
                             <button type="button" className="mix-mix-btn" onClick={handleBrew} disabled={!mixSlotEntries(barSlots, "character").length}>
-                                {barEditing ? "存杯" : "調配"}<ArrowRight size={18} strokeWidth={1.4} />
+                                {barEditing ? "存杯" : "調配"}<MoveRight size={18} />
                             </button>
                         </div>
                     </>
