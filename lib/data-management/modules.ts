@@ -11,6 +11,8 @@ const RESERVED_LOCAL_STORAGE_KEYS = [
   "ai_phone_settings_idb_migrated_v1",
   // 「匯入到一半」的記號，只對這台裝置有意義
   RESTORE_PENDING_LS_KEY,
+  // 深淺色：這台裝置的偏好，清快取時也不刪
+  "float_color_scheme_v1",
 ];
 
 // Never put the credential used to reach the cloud inside that same cloud

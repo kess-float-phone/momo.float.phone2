@@ -3,10 +3,12 @@ import type { ReactNode } from "react";
 
 import { ChatPluginBootstrap } from "@/components/chat-plugin-bootstrap";
 import { ChatReasoningVisibilityController } from "@/components/chat-reasoning-visibility-controller";
+import { ColorSchemeSync } from "@/components/color-scheme-sync";
 import { CSSImportEnhancer } from "@/components/css-import-enhancer";
 import { IOSStatusBarInstaller } from "@/components/ios-status-bar";
 import { PWAManifestInjector } from "@/components/pwa-manifest-injector";
 import { PWARegistrar } from "@/components/pwa-registrar";
+import { COLOR_SCHEME_BOOT_SCRIPT } from "@/lib/color-scheme";
 import "../styles/fonts.css";
 import "./globals.css";
 
@@ -37,8 +39,10 @@ export default function RootLayout({
   children: ReactNode;
 }>) {
   return (
-    <html lang="zh-TW">
+    // 深色標記在水合前就由下面的 script 掛上
+    <html lang="zh-TW" suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: COLOR_SCHEME_BOOT_SCRIPT }} />
         <link rel="manifest" href="/manifest.webmanifest" crossOrigin="use-credentials" />
         <meta name="theme-color" content="#f8f7f2" />
         <link rel="apple-touch-icon" href="/icon-192.png" />
@@ -53,6 +57,7 @@ export default function RootLayout({
             meta 保持 black-translucent（不改 manifest、不改狀態列 meta），
             執行期 JS 把 viewport-fit 切成 contain——不用重加 PWA。 */}
         <IOSStatusBarInstaller />
+        <ColorSchemeSync />
         <PWAManifestInjector />
         <PWARegistrar />
         <CSSImportEnhancer />
