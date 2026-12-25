@@ -18,7 +18,7 @@ function LineIcon({ name, size = 22 }: { name: "back" | "list" | "sound" | "send
   const paths = {
     back: <path d="M15 4.5 7.5 12l7.5 7.5" />,
     list: <path d="M8.5 6h12M8.5 12h12M8.5 18h12M3.6 6h.9M3.6 12h.9M3.6 18h.9" />,
-    sound: <path d="M4 9.3h3.4L12 5.5v13l-4.6-3.8H4zM15.4 9.2a4 4 0 0 1 0 5.6M18 6.8a7.4 7.4 0 0 1 0 10.4" />,
+    sound: <path d="M2.6 9.2h3.6l5-4v13.6l-5-4H2.6zM14.8 9a4.4 4.4 0 0 1 0 6M17.8 6.4a8.2 8.2 0 0 1 0 11.2" />,
     send: <path d="M20.8 3.4 3 10.6l6.6 3.2 3.4 6.8zM20.8 3.4 9.6 13.8" />,
   };
   return (
@@ -227,12 +227,12 @@ function formatStoryTime(iso: string): string {
 
 const CSS_EXAMPLE = STORY_CSS_EXAMPLE;
 const STORY_THEMES = [
-  { id: "paper", color: "#94a3b8", name: "紙白" },
-  { id: "warm", color: "#b89870", name: "手帳" },
-  { id: "night", color: "#3a4560", name: "夜讀" },
-  { id: "ink", color: "#1a1a1a", name: "水墨" },
-  { id: "rose", color: "#d4889a", name: "玫瑰" },
-  { id: "sage", color: "#7a9a6a", name: "青苔" },
+  { id: "paper", color: "#f6f4f1", name: "紙白" },
+  { id: "warm", color: "#f3eadc", name: "手帳" },
+  { id: "night", color: "#2a3750", name: "夜讀" },
+  { id: "ink", color: "#ffffff", name: "水墨" },
+  { id: "rose", color: "#f6e3e8", name: "玫瑰" },
+  { id: "sage", color: "#e6ebdd", name: "青苔" },
 ] as const;
 
 function getStoryPreview(messages: StoryMessage[]): string {
@@ -2576,10 +2576,10 @@ export function StoryApp({ onClose }: StoryAppProps) {
                 background: "transparent",
                 color: "var(--story-ink)",
               }} modalVars={{
-                panel: "var(--c-story-drawer-top, #fdfdfd)",
+                panel: "var(--c-story-drawer-top, #fbfaf8)",
                 border: "var(--c-story-drawer-border, rgba(0,0,0,0.06))",
-                text: "var(--c-story-text, #3a3b3c)",
-                textDim: "var(--c-story-sub, #94a3b8)",
+                text: "var(--c-story-text, #2c2d31)",
+                textDim: "var(--c-story-sub, #6d6f73)",
                 input: "var(--c-story-css-box-bg, rgba(248,250,252,0.6))",
                 inputBorder: "var(--c-story-panel-border, rgba(0,0,0,0.06))",
                 accent: "var(--c-story-send-bg-active, #0f172a)",
