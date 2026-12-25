@@ -143,7 +143,7 @@ function MixPreviewBody({ target, guide = true }: { target: MixPreviewTarget; gu
         {target.kind === "encore" ? (
             <>
                 <div className="mix-detail-label">{target.raw?.trim() ? "用「預覽示例資料」渲染的效果" : "靜態小品的執行效果"}</div>
-                <div style={{ marginTop: 8, borderRadius: 12, overflow: "hidden", background: "rgba(255,255,255,0.03)" }}>
+                <div className="mix-preview-dark" style={{ marginTop: 8, overflow: "hidden" }}>
                     <MixTicketFrame html={target.html} raw={target.raw ?? ""} />
                 </div>
             </>
