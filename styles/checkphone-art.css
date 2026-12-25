@@ -583,8 +583,8 @@
     .cp-unified-subtitle,.cp-unified-mini-text,.cp-cyber-subtitle,.cp-cyber-mini-text,
     .cp-premium-hero :is(span,em),.cp-premium-hero-kicker,.cp-premium-ledger-panel span,
     .cp-ledger-meta,.cp-ledger-balance-label,.cp-bilibili-card-meta span,.cp-bilibili-appbar button[aria-pressed="false"],
-    .cp-chat-module :is(p,time,nav span),.cp-notes-module h1 + div,.cp-notes-module article span,
-    .cp-chat-module nav button,.cp-chat-body button span,.cp-message-thread-preview,.cp-message-thread-kind,.cp-message-thread-time,
+    .cp-chat-module :is(p,time),.cp-notes-module h1 + div,.cp-notes-module article time,
+    .cp-chat-body button span,.cp-message-thread-preview,.cp-message-thread-kind,.cp-message-thread-time,
     .cp-message-thread-unread,.cp-phone-call-meta :is(span,time,p,em),.cp-phone-tabbar span,
     .cp-reading-profile-card :is(span,time),.cp-reading-tabbar span,.cp-shopping-card-title-original,
     .cp-shopping-module button span,.cp-shopping-module nav span,.cp-shopping-module header span,
@@ -607,8 +607,8 @@
     [class$="-bottom-nav"] span:not(.is-active)
   ) { color: var(--cph-text) !important; }
   & .cp-chat-body .cp-scroll-guard button:has(strong) > div:first-child:not(:only-child) {
-    background: var(--cp-control) !important;
-    color: var(--cph-ink) !important;
+    background: var(--chat-soft) !important;
+    color: var(--chat-accent) !important;
   }
   & :is(.cp-music-now-card, .cp-music-playlist-card) { background-color: #222c37; }
   & .cp-chat-module nav button svg { color: inherit; }
@@ -677,4 +677,98 @@
     stroke-width: 1.45;
   }
   & :is(.lucide-chevron-left,.lucide-arrow-left) { width: 22px; height: 22px; }
+}
+
+/* 這四個小程式各自擁有頁面配色，桌面的海面不透過清單及空白頁。 */
+.cp-fullscreen-inner[data-app-open]:has(> :is(.cp-chat-module,.cp-notes-module,.cp-photos-module,.cp-youtube-module)) {
+  --cp-surface: rgb(255 255 255 / 88%);
+  --cp-control: rgb(255 255 255 / 82%);
+  --mini-bg: #fafafa;
+  --cph-text: #535d65;
+  --cph-ink: #20282c;
+  --cph-rule: rgb(39 49 56 / 11%);
+  background: var(--mini-bg);
+  & .cp-empty-copy { text-shadow: none; }
+  & .cp-empty-copy > span { color: var(--cph-text); }
+  &:has(> .cp-chat-module) {
+    --mini-bg: linear-gradient(158deg,#e2f1ed,#f1f6f4 42%,#edf4f2);
+    --chat-solid: #2d7266;
+    --chat-accent: #236758;
+    --chat-soft: #d7ebe4;
+    --cph-text: #50635e;
+  }
+  &:has(> .cp-notes-module) {
+    --mini-bg: linear-gradient(#f3ecdd,#f8f5ed);
+    --cph-ink: #352f26;
+    --cp-surface: #fffdf8;
+    --memo-tag: #eee7d5;
+    --memo-tag-text: #725b2a;
+    --memo-tape: #ddc991;
+  }
+  &:has(> .cp-photos-module) {
+    --mini-bg: #f0f3f7;
+    --album-active: #334859;
+  }
+  &:has(> .cp-youtube-module) { --mini-bg: #fafafa; }
+  & .cp-chat-module nav button[aria-pressed="true"] { color: var(--chat-accent) !important; }
+  & .cp-chat-module nav span { color: inherit !important; }
+  & .cp-chat-module nav svg { stroke: currentColor; }
+  & .cp-notes-module article h2 { font-weight: 600 !important; }
+  & .cp-photos-module .cp-photo-grid-item > span { color: #fff !important; text-shadow: 0 1px 4px rgb(0 0 0 / 48%); }
+  & .cp-photos-module :is(.cp-photo-detail-chips,.cp-photo-album-hero,.cp-photo-feature-footnote,.cp-photo-album-row) { border-color: var(--cph-rule); }
+  & .cp-photos-module .cp-photo-overview-tab.is-active {
+    background: var(--album-active); color: #fff; border-color: transparent;
+  }
+  & .cp-photos-module :is(.cp-photo-album-meta h4,.cp-photo-section-title,.cp-photo-detail h3,.cp-photo-album-hero h3,.cp-photo-album-side,.cp-photo-detail-location) {
+    color: var(--cph-ink) !important;
+  }
+  & .cp-photos-module :is(.cp-photo-detail-meta p,.cp-photo-album-meta p,.cp-photo-album-eyebrow,.cp-photo-detail-kicker,.cp-photo-detail-chips span,.cp-photo-album-side span,.cp-photo-album-hero p) {
+    color: var(--cph-text);
+  }
+  & .cp-photos-module :is(.cp-photo-thumb--silver,.cp-photo-thumb--mist,.cp-photo-thumb--graphite,.cp-photo-thumb--shadow) {
+    background: linear-gradient(145deg,#a8b9c7,#768c9e);
+  }
+  & .cp-photos-module .cp-photo-thumb--shadow { background: linear-gradient(145deg,#7b8593,#4a5863); }
+  & .cp-photos-module .cp-photo-thumb--graphite { background: linear-gradient(145deg,#aaa69d,#767874); }
+  & .cp-photos-module .cp-photo-thumb--silver { background: linear-gradient(145deg,#afbcbd,#859a99); }
+  & .cp-youtube-module :is(.cp-youtube-section-heading,.cp-youtube-decor-row,.cp-youtube-video-title-row,.cp-youtube-video-title-row h3,.cp-youtube-view-title,.cp-youtube-note-title,.cp-youtube-video-list h1,.cp-youtube-bottom-nav .is-active) {
+    color: var(--cph-ink) !important;
+  }
+  & .cp-youtube-module :is(.cp-youtube-bottom-nav,.cp-youtube-decor-list,.cp-youtube-home-section,.cp-youtube-video-wrap,.cp-youtube-playlists-home,.cp-youtube-playlists-page) { border-color:var(--cph-rule); }
+  & .cp-youtube-module :is(.cp-youtube-video-main p,.cp-youtube-note-card p,.cp-youtube-video-main time) { color: var(--cph-text); }
+}
+[data-float-dark="app"] .cp-fullscreen-inner[data-app-open]:has(> :is(.cp-chat-module,.cp-notes-module,.cp-photos-module,.cp-youtube-module)) {
+  --cp-surface: #1b1d20;
+  --cp-control: #242629;
+  --cph-ink: #eeefef;
+  --cph-text: #b5bdc3;
+  --cph-rule: rgb(237 242 245 / 12%);
+  &:has(> .cp-chat-module) {
+    --mini-bg: linear-gradient(165deg,#11211f,#0c1212 38%,#0d1212);
+    --cp-surface: #172322;
+    --chat-soft: #25443d;
+    --chat-solid: #317a69;
+    --chat-accent: #86d7bb;
+    --cph-text: #b1c6c2;
+  }
+  &:has(> .cp-notes-module) {
+    --mini-bg: linear-gradient(#1c1916,#110f0e);
+    --cp-surface: #25221f;
+    --cph-ink: #f2ece2;
+    --memo-tag: #3e382e;
+    --memo-tag-text: #e1cc9d;
+    --memo-tape: #a79260;
+  }
+  &:has(> .cp-photos-module) { --mini-bg: #0d1015; --album-active:#485e72; }
+  &:has(> .cp-youtube-module) { --mini-bg: #0f0f10; }
+  & .cp-photos-module :is(.cp-photo-thumb--silver,.cp-photo-thumb--mist,.cp-photo-thumb--graphite,.cp-photo-thumb--shadow) {
+    box-shadow: inset 0 0 0 100vmax rgb(8 16 25 / 43%);
+  }
+  & .cp-youtube-module :is(.cp-youtube-strip-thumb,.cp-youtube-strip-thumb span,.cp-youtube-thumb,.cp-youtube-thumb span,.cp-youtube-playlist-cover,.cp-youtube-playlist-row-cover,.cp-youtube-playlist-cover span) {
+    background: linear-gradient(145deg,#383b40,#222427);
+  }
+  & .cp-youtube-module :is(.cp-youtube-note-card,.cp-youtube-chip-row span,.cp-youtube-create-playlist) {
+    background: #222427; color: var(--cph-ink); border-color: var(--cph-rule);
+  }
+  & .cp-youtube-module .cp-youtube-playlist-tab { color: #55595f; }
 }

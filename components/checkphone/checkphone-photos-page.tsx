@@ -184,10 +184,6 @@ export function CheckPhonePhotosPage({ character, onBack }: CheckPhonePhotosPage
           </div>
         </div>
         
-        <div className="cp-unified-status-bar">
-          <span className="cp-unified-mini-text">[ SYS.NET : ONLINE ]</span>
-          <span className="cp-unified-mini-text">SEC 9 {">"} PORT 443</span>
-        </div>
       </header>
 
       {loading && (
