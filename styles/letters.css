@@ -1,3 +1,4 @@
+/* 美化包在淺色也可能保留深色旗標。未指定主題時，直接依旗標切換。 */
 .page-shell.letters-app {
   --page: #f9fafb;
   --surface: #ffffff;
@@ -30,7 +31,7 @@
   font-family: var(--float-body);
   font-variant-numeric: tabular-nums;
 }
-html[data-float-dark] .page-shell.letters-app {
+html[data-float-dark]:where([data-float-theme="dark"], :not([data-float-theme])) .page-shell.letters-app {
   --page: #101c28;
   --surface: #172838;
   --ink: #f4f7fa;

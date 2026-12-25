@@ -1,3 +1,4 @@
+/* 美化包在淺色也可能保留深色旗標。未指定主題時，直接依旗標切換。 */
 .game-hub-root {
   --page: #e9eced;
   --surface: #f9faf9;
@@ -30,7 +31,7 @@
   font-family: var(--float-body);
   font-variant-numeric: tabular-nums;
 }
-html[data-float-dark] .game-hub-root {
+html[data-float-dark]:where([data-float-theme="dark"], :not([data-float-theme])) .game-hub-root {
   --page: #121517;
   --surface: #202427;
   --ink: #f5f6f6;
