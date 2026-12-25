@@ -2,6 +2,8 @@
 "use client";
 
 import { useState } from "react";
+import { AlertCircle } from "lucide-react";
+import { ConfirmDialog } from "@/components/ui/modal";
 import { simpleLLMCall } from "@/lib/api-helpers";
 import { loadCharacters } from "@/lib/character-storage";
 import { loadApiConfigs, loadBindingConfig, resolveBinding } from "@/lib/settings-storage";
@@ -85,6 +87,7 @@ export function SelfProfileCard({ characterId }: { characterId: string }) {
 
 export function ToneSamplesCard({ characterId }: { characterId: string }) {
   const [list, setList] = useState(() => getToneSamples(characterId));
+  const [deleting, setDeleting] = useState<number | null>(null);
   return (
     <div className="rw-card">
       <h3 className="rw-title">語氣範本</h3>
@@ -93,9 +96,24 @@ export function ToneSamplesCard({ characterId }: { characterId: string }) {
       {list.map((t, i) => (
         <div key={`${i}-${t.slice(0, 12)}`} className="rw-tone-item">
           <span>{t}</span>
-          <button type="button" className="rw-tone-x" aria-label="刪除" onClick={() => { removeToneSample(characterId, i); setList(getToneSamples(characterId)); }}>×</button>
+          <button type="button" className="rw-tone-x" aria-label="刪除" onClick={() => setDeleting(i)}>×</button>
         </div>
       ))}
+      {deleting !== null && (
+        <ConfirmDialog
+          title="刪除這條語氣範本？"
+          message={`「${list[deleting] ?? ""}」刪掉後無法復原，聊天裡的原訊息不受影響。`}
+          icon={AlertCircle}
+          variant="danger"
+          confirmLabel="刪除"
+          onConfirm={() => {
+            removeToneSample(characterId, deleting);
+            setList(getToneSamples(characterId));
+            setDeleting(null);
+          }}
+          onCancel={() => setDeleting(null)}
+        />
+      )}
     </div>
   );
 }

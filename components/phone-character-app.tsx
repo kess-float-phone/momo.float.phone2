@@ -3042,6 +3042,7 @@ function CharArchiveView({
           variant="danger"
           confirmLabel="刪除版本"
           cancelLabel="取消"
+          overlayClassName="!z-[10030]" // 蓋過底下的歷史版本面板（z-[10020]）
           onConfirm={() => removeVersion(deleteVersionTarget)}
           onCancel={() => setDeleteVersionTarget(null)}
         />

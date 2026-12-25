@@ -4,8 +4,9 @@
 // 可插拔模組：不配置就等於不存在。
 
 import { useState } from "react";
-import { Laptop, Loader2, Rocket } from "lucide-react";
+import { AlertCircle, Laptop, Loader2, Rocket } from "lucide-react";
 import { Input, Toggle } from "@/components/ui/form";
+import { ConfirmDialog } from "@/components/ui/modal";
 import {
     AGENT_COMPUTER_CONTAINER_DEPLOY_URL,
     AGENT_COMPUTER_DEPLOY_URL,
@@ -24,6 +25,7 @@ import {
 export function AgentComputerSettings({ onNotice }: { onNotice?: (msg: string) => void }) {
     const [config, setConfig] = useState(() => loadAgentComputerConfig());
     const [testing, setTesting] = useState(false);
+    const [confirmDisconnect, setConfirmDisconnect] = useState(false);
     const [status, setStatus] = useState<AgentComputerStatus | null>(null);
     // 部署按鈕的目標：開 = 容器版（container 分支，配置已內建），關 = 普通版
     const [containerDeploy, setContainerDeploy] = useState(false);
@@ -168,7 +170,7 @@ export function AgentComputerSettings({ onNotice }: { onNotice?: (msg: string) =
                         </span>
                     )}
                     {config.endpoint.trim() !== "" && (
-                        <button type="button" className="ui-btn w-full justify-center text-[var(--c-danger)]" onClick={handleDisconnect}>
+                        <button type="button" className="ui-btn w-full justify-center text-[var(--c-danger)]" onClick={() => setConfirmDisconnect(true)}>
                             斷開連線
                         </button>
                     )}
@@ -193,6 +195,20 @@ export function AgentComputerSettings({ onNotice }: { onNotice?: (msg: string) =
                         <Toggle checked={workshopOn} onChange={handleWorkshopToggle} />
                     </div>
                 </div>
+            )}
+            {confirmDisconnect && (
+                <ConfirmDialog
+                    title="斷開角色電腦？"
+                    message="這台手機存的 Worker 地址和連線金鑰會清掉，要再連得重新填。雲端資料仍在你的 Cloudflare 帳號裡。"
+                    icon={AlertCircle}
+                    variant="danger"
+                    confirmLabel="斷開"
+                    onConfirm={() => {
+                        setConfirmDisconnect(false);
+                        handleDisconnect();
+                    }}
+                    onCancel={() => setConfirmDisconnect(false)}
+                />
             )}
         </div>
     );
