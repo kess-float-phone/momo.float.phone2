@@ -1,0 +1,139 @@
+/* 從上方跳出來的兩條橫幅：新訊息、來電。會疊在任何 App 上，所以顏色寫死、不跟底下那頁走。
+   玻璃：模糊之後先把後面的明暗收窄（contrast），再整片提亮（淺色）或壓暗（深色），
+   後面是純白、純黑，字的對比都有 4.5。選擇器都只有一個 class，自訂 CSS 和美化包照樣蓋得過。 */
+.chat-message-notice-bar,
+.incoming-call-bar {
+  --nb-ink: rgb(20 28 50);
+  --nb-soft: rgb(24 33 56);
+  --nb-rim: rgb(255 255 255 / 72%);
+  --nb-pill: rgb(255 255 255 / 30%);
+  --nb-pill-rim: rgb(20 28 50 / 26%);
+  --nb-initial: linear-gradient(160deg, #7f98c4, #55659a);
+  position: absolute;
+  /* 狀態列、瀏海、動態島下面 6px。這個變數和各頁標題列同一個，內縮模式是 0，所以至少留 8px */
+  top: max(8px, calc(max(var(--phone-titlebar-safe-top, 48px), env(safe-area-inset-top, 0px)) + 6px));
+  left: 10px;
+  right: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border: 0;
+  border-radius: 24px;
+  background: linear-gradient(rgb(246 249 255 / 44%), rgb(240 244 252 / 36%));
+  -webkit-backdrop-filter: blur(18px) saturate(1.7) contrast(.42) brightness(1.32);
+  backdrop-filter: blur(18px) saturate(1.7) contrast(.42) brightness(1.32);
+  box-shadow: inset 0 0 0 .8px var(--nb-rim), 0 8px 22px -10px rgb(14 20 46 / 34%);
+  color: var(--nb-ink);
+}
+.chat-message-notice-bar {
+  z-index: 190;
+  min-height: 70px;
+  padding: 11px 14px 11px 12px;
+  animation: incoming-call-slide-in .3s ease-out;
+  cursor: pointer;
+  text-align: left;
+  -webkit-tap-highlight-color: transparent;
+}
+.incoming-call-bar {
+  z-index: 200;
+  min-height: 78px;
+  padding: 13px 14px 13px 13px;
+  animation: incoming-call-slide-in .35s ease-out;
+}
+/* 深色：中性灰黑，比後面的夜空亮一點點 */
+:where(html[data-float-theme="dark"]) .chat-message-notice-bar,
+:where(html[data-float-theme="dark"]) .incoming-call-bar {
+  --nb-ink: #f8f9fb;
+  --nb-soft: #eef0f3;
+  --nb-rim: rgb(255 255 255 / 27%);
+  --nb-pill: rgb(255 255 255 / 3%);
+  --nb-pill-rim: rgb(255 255 255 / 38%);
+  --nb-initial: linear-gradient(160deg, #747d8b, #515966);
+  background: linear-gradient(rgb(255 255 255 / 12%), rgb(255 255 255 / 8%));
+  -webkit-backdrop-filter: blur(18px) saturate(1.4) contrast(.56) brightness(.44);
+  backdrop-filter: blur(18px) saturate(1.4) contrast(.56) brightness(.44);
+  box-shadow: inset 0 0 0 .8px var(--nb-rim), 0 8px 22px -10px rgb(0 0 0 / 55%);
+}
+/* 不支援模糊：直接用實底 */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .chat-message-notice-bar, .incoming-call-bar { background: #e6ebf5; }
+  :where(html[data-float-theme="dark"]) .chat-message-notice-bar,
+  :where(html[data-float-theme="dark"]) .incoming-call-bar { background: #34383f; }
+}
+
+/* ── 頭像、名字、內文 ── */
+.chat-message-notice-info,
+.incoming-call-bar-info { display: flex; align-items: center; flex: 1; min-width: 0; gap: 12px; }
+.chat-message-notice-avatar,
+.incoming-call-bar-avatar { flex-shrink: 0; width: 46px; height: 46px; border-radius: 50%; object-fit: cover; }
+.incoming-call-bar-avatar { width: 50px; height: 50px; }
+.chat-message-notice-avatar-fallback,
+.incoming-call-bar-avatar-fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--nb-initial);
+  color: #fff;
+  font: 400 20px/1 var(--float-art-serif-regular);
+}
+.chat-message-notice-text,
+.incoming-call-bar-text { display: flex; flex-direction: column; min-width: 0; gap: 3px; }
+.chat-message-notice-name,
+.incoming-call-bar-name,
+.chat-message-notice-body,
+.incoming-call-bar-type { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; letter-spacing: .02em; }
+.chat-message-notice-name,
+.incoming-call-bar-name {
+  color: var(--nb-ink);
+  font: var(--float-weight, 400) calc(16.5px * var(--app-text-scale, 1))/1.35 var(--float-art-serif-regular);
+}
+.chat-message-notice-body,
+.incoming-call-bar-type {
+  color: var(--nb-soft);
+  font: var(--float-weight, 400) calc(13px * var(--app-text-scale, 1))/1.4 var(--float-body);
+}
+
+/* ── 動作 ── */
+.chat-message-notice-action {
+  flex-shrink: 0;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: var(--nb-pill);
+  box-shadow: inset 0 0 0 .8px var(--nb-pill-rim);
+  color: var(--nb-ink);
+  font: var(--float-weight, 400) calc(13px * var(--app-text-scale, 1))/1.35 var(--float-art-serif-regular);
+  letter-spacing: .06em;
+}
+.incoming-call-bar-actions { display: flex; flex-shrink: 0; gap: 12px; }
+.incoming-call-bar-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 .8px rgb(255 255 255 / 34%);
+  color: #fff;
+  cursor: pointer;
+  transition: transform .15s;
+  -webkit-tap-highlight-color: transparent;
+}
+.incoming-call-bar-btn > svg { width: 20px; height: 20px; stroke-width: 2; }
+/* 紅綠仍跟著主題的危險色、成功色，只是壓深一點，白色圖示才清楚 */
+.incoming-call-bar-decline { background: color-mix(in srgb, var(--c-danger) 72%, #5a161e); }
+.incoming-call-bar-accept { background: color-mix(in srgb, var(--c-success) 60%, #0d3a24); }
+
+/* ── 動態 ── */
+.chat-message-notice-bar:active { transform: scale(.985); }
+.incoming-call-bar-btn:active { transform: scale(.9); }
+/* 收合的補間寫在標籤上，要 !important 才關得掉；手指拖著走不受影響 */
+.phone-shell[data-ui-motion="off"] :is(.chat-message-notice-bar, .incoming-call-bar) { animation: none; }
+.phone-shell[data-ui-motion="off"] :is(.chat-message-notice-bar, .incoming-call-bar-btn) { transition: none !important; }
+.phone-shell[data-ui-motion="off"] :is(.chat-message-notice-bar, .incoming-call-bar-btn):active { transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  .chat-message-notice-bar, .incoming-call-bar { animation: none; }
+  .chat-message-notice-bar, .incoming-call-bar-btn { transition: none !important; }
+  .chat-message-notice-bar:active, .incoming-call-bar-btn:active { transform: none; }
+}
