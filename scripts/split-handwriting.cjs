@@ -6,9 +6,7 @@ const R=path.join(__dirname,"..")+"/",OUT=R+"public/fonts/handwriting/",SRC=proc
 const SAMPLE="今天的雨下得很慢，我把窗邊留給你。"; // 跟 lib/handwriting.ts 的 HANDWRITING_SAMPLE 一樣
 const SETS=[
   {id:"iansui",family:"Float Hand Iansui",file:"Iansui-Regular.ttf",scale:.86,copyright:"Copyright 2025 The Iansui Project Authors (https://github.com/ButTaiwan/iansui)"},
-  {id:"naikai",family:"Float Hand Round",file:"NaikaiFont-Regular.ttf",scale:.88,copyright:"Copyright (c) Nozomi Seto (setofont). Copyright (c) 2020, Chun yu Yao"},
   {id:"jason5",family:"Float Hand Flow",file:"JasonHandwriting5p.ttf",scale:.95,copyright:"Copyright 2021, Jason (Yu Ching Sung)"},
-  {id:"jason6",family:"Float Hand Curl",file:"JasonHandwriting6p.ttf",scale:.9,copyright:"Copyright 2022, Jason (Yu Ching Sung)"},
 ];
 const LICENSE="This Font Software is a modified subset licensed under the SIL Open Font License, Version 1.1.";
 const has=file=>{const f=fontkit.openSync(file);return cp=>{if(!f.hasGlyphForCodePoint(cp))return false;const b=f.glyphForCodePoint(cp).path.commands.length>0;return b||cp===0x20||cp===0x3000||cp===0xa0}};

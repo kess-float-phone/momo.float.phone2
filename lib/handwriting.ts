@@ -9,9 +9,7 @@ export type Handwriting = { id: string; name: string; family: string; style?: st
 export const HANDWRITINGS: readonly Handwriting[] = [
   { id: "luoyan", name: "落雁體", style: "瘦長", family: '"Float Hand TC"' },
   { id: "iansui", name: "芫荽", style: "工整", family: '"Float Hand Iansui"', sheet: "iansui" },
-  { id: "naikai", name: "內海體", style: "圓胖", family: '"Float Hand Round"', sheet: "naikai" },
   { id: "jason5", name: "清松行楷", style: "行筆", family: '"Float Hand Flow"', sheet: "jason5" },
-  { id: "jason6", name: "清松俏皮", style: "活潑", family: '"Float Hand Curl"', sheet: "jason6" },
 ];
 
 /** 選單示範句。每套另外切了一小片只有這些字的（"… Sample"），改字要重跑切字腳本 */

@@ -169,10 +169,10 @@ test("圖的判斷：裁到有墨水的範圍；去背的上色、不透明的�
 
 const read = (path: string) => readFileSync(resolve(__dirname, "../..", path), "utf8");
 
-test("內建五套：沒設定的跟以前一字不差；每套的字都在，示範句有自己的小片，缺字退回落雁體", () => {
+test("內建三套：沒設定的跟以前一字不差；每套的字都在，示範句有自己的小片，缺字退回落雁體", () => {
     assert.equal(handwritingFontFamily(), '"Float Hand TC", var(--float-heading, serif)');
-    assert.equal(HANDWRITINGS.length, 5);
-    assert.equal(new Set(HANDWRITINGS.map(item => item.id)).size, 5);
+    assert.equal(HANDWRITINGS.length, 3);
+    assert.equal(new Set(HANDWRITINGS.map(item => item.id)).size, 3);
     const samples = read("public/fonts/handwriting/sets/samples.css");
     assert.match(read("scripts/split-handwriting.cjs"), new RegExp(`SAMPLE="${HANDWRITING_SAMPLE}"`));
     const covers = (css: string, char: string) => [...css.matchAll(/unicode-range: ([^;]+);/g)].some(([, list]) => list.split(",").some(part => {
@@ -239,4 +239,8 @@ test("檔案檢查：看檔頭不看副檔名，壞檔用白話說明", () => {
     assert.throws(() => readFontType(head("<htm")), /不是字型檔/);
     assert.throws(() => readFontType(head("")), /不是字型檔/);
     for (const bad of ["luoyan", 'own_"}', "own_A", 3, null]) assert.equal(isOwnHandFontId(bad), false);
+});
+
+test("選過已經拿掉的筆跡：回到落雁體，不會留下空白或壞掉的字族", () => {
+  for (const id of ["naikai", "jason6"]) assert.equal(handwritingFontFamily(id), handwritingFontFamily());
 });
