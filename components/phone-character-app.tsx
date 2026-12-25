@@ -1226,8 +1226,8 @@ function CharListView({
           className="cs-home-page"
           rightAction={
             <>
-              <button type="button" className="cs-head-btn" aria-label="搜尋角色" onClick={() => setHomeSheet("search")}><Search size={24} /></button>
-              <button type="button" className="cs-head-btn" aria-label="新增角色" onClick={() => setHomeSheet("add")}><Plus size={30} /></button>
+              <button type="button" className="cs-head-btn" aria-label="搜尋角色" onClick={() => setHomeSheet("search")}><Search size={23} /></button>
+              <button type="button" className="cs-head-btn" aria-label="新增角色" onClick={() => setHomeSheet("add")}><Plus size={29} /></button>
             </>
           }
         >
