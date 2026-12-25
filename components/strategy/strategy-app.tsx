@@ -73,7 +73,6 @@ function StrategyPage({ title, onBack, menu, foot, status, dialog, scrollKey, ch
     useEffect(() => { scrollRef.current?.scrollTo({ top: 0 }); }, [scrollKey]);
     return (
         <PageShell title={title} onBack={onBack} className="strategy-app" rightAction={menu && <PageMenu items={menu} />}>
-            {/* 夜晚圖還沒到：到了補 public/art/strategy/mist-dark.webp，這裡加 darkSrc 就換成夜晚版 */}
             <ArtBackdrop src="/art/strategy/mist.webp" tone="#f8e8ec" />
             <div ref={scrollRef} className="strategy-scroll" data-foot={!!foot || undefined}>{children}</div>
             {status}
@@ -120,7 +119,7 @@ function OptionRow({ index, children, onClick, disabled }: { index: number; chil
         <button type="button" className="strategy-option" disabled={disabled} onClick={onClick}>
             <span className="strategy-num" aria-hidden="true">{pad2(index)}</span>
             <span className="strategy-option-text">{children}</span>
-            <ChevronRight size={18} strokeWidth={1.3} aria-hidden="true" />
+            <ChevronRight size={18} strokeWidth={1.2} aria-hidden="true" />
         </button>
     );
 }
@@ -280,7 +279,7 @@ function GameList({ games, chars, onBack, onOpen, onNew }: {
                     </span>
                 </button>
                 <button type="button" className="strategy-icon-btn" aria-label="刪除這局" onClick={() => setDeleteTarget(g)}>
-                    <Trash2 size={17} strokeWidth={1.4} />
+                    <Trash2 size={17} strokeWidth={1.2} />
                 </button>
             </div>
         );
@@ -289,7 +288,7 @@ function GameList({ games, chars, onBack, onOpen, onNew }: {
         <StrategyPage
             title="所有的局"
             onBack={onBack}
-            foot={<FootButton icon={<Plus size={18} strokeWidth={1.4} aria-hidden="true" />} label="開新的一局" disabled={chars.length === 0} onClick={onNew} />}
+            foot={<FootButton icon={<Plus size={18} strokeWidth={1.2} aria-hidden="true" />} label="開新的一局" disabled={chars.length === 0} onClick={onNew} />}
             dialog={deleteTarget && (
                 <ConfirmDialog
                     title="要刪掉這局嗎？"
@@ -501,16 +500,16 @@ function GameView({ game, char, onBack, onNew, onList }: {
                     {/* 在寫的時候說一聲，放在左下原本那顆的位置，畫面不會跳 */}
                     {busy && <p className="strategy-busy" role="status">{busyText}</p>}
                     {!busy && awaitingChoice && (writing
-                        ? <FootButton icon={<Undo2 size={19} strokeWidth={1.3} aria-hidden="true" />} label="看選項" onClick={() => setWriting(false)} />
-                        : <FootButton icon={<Pencil size={19} strokeWidth={1.3} aria-hidden="true" />} label="自己回答" onClick={() => setWriting(true)} />)}
+                        ? <FootButton icon={<Undo2 size={19} strokeWidth={1.2} aria-hidden="true" />} label="看選項" onClick={() => setWriting(false)} />
+                        : <FootButton icon={<Pencil size={19} strokeWidth={1.2} aria-hidden="true" />} label="自己回答" onClick={() => setWriting(true)} />)}
                     {!busy && quizOpen && (
-                        <FootButton icon={<Pencil size={19} strokeWidth={1.3} aria-hidden="true" />} label="幫我出題" onClick={() => void run("draft", async () => {
+                        <FootButton icon={<Pencil size={19} strokeWidth={1.2} aria-hidden="true" />} label="幫我出題" onClick={() => void run("draft", async () => {
                             const d = await draftStrategyQuiz(game.characterId);
                             const now = workByGame.get(game.id) ?? EMPTY_WORK;
                             patchWork(game.id, { quizQ: d.question, quizOpts: now.quizOpts.map((p, i) => ({ ...p, text: d.options[i] ?? p.text })) });
                         })} />
                     )}
-                    {ended && <FootButton icon={<Plus size={19} strokeWidth={1.3} aria-hidden="true" />} label="開新的一局" onClick={onNew} />}
+                    {ended && <FootButton icon={<Plus size={19} strokeWidth={1.2} aria-hidden="true" />} label="開新的一局" onClick={onNew} />}
                     {game.rounds.length > 0 && <FootButton icon={<BookOpen size={21} strokeWidth={1.2} aria-hidden="true" />} label="回顧" end onClick={() => setReview(true)} />}
                 </>
             )}

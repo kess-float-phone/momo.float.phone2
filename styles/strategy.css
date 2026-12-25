@@ -1,14 +1,16 @@
 /* styles/strategy.css — 攻略本。照設計圖：粉霧底、人物融進底色、編號選項細線、底部兩顆。
    整頁用自己的固定色，集中宣告在這裡；彈窗也跟著同一套。 */
 .strategy-app {
-  --strategy-ink: #3e383e;
-  --strategy-soft: #675c64;
-  --strategy-rose: #a25767;
-  --strategy-line: rgb(160 104 119 / 34%);
+  --strategy-ink: #423a40;
+  --strategy-soft: #65585f;
+  --strategy-rose: #894756; /* 要讀的字 */
+  --strategy-blush: #c08692; /* 編號、心動線這類裝飾 */
+  --strategy-line: rgb(150 106 118 / 23%);
   --strategy-paper: #fff8f9;
-  --strategy-fill: rgb(255 255 255 / 52%);
+  --strategy-fill: rgb(255 255 255 / 26%);
+  --strategy-edge: rgb(170 112 126 / 30%);
   --strategy-press: rgb(162 87 103 / 10%);
-  --strategy-on-rose: #fff;
+  --strategy-stroke: .2px; /* 深字疊亮底，細明體比設計圖細一點點，補回來 */
   --strategy-tint: #f5e2e7; /* 人物圖疊上去的底色，跟底圖右上接得起來 */
   --c-header-bg: transparent;
   --c-text-title: var(--strategy-ink);
@@ -16,27 +18,33 @@
   --c-icon: var(--strategy-soft);
   --c-panel: var(--strategy-paper);
   color: var(--strategy-ink);
-  font-variant-numeric: tabular-nums lining-nums;
+  -webkit-text-stroke: var(--strategy-stroke) currentColor;
+  font-variant-numeric: lining-nums;
 }
 :where([data-float-theme="dark"][data-float-dark="app"]) .strategy-app {
   --strategy-ink: #f1eef1;
   --strategy-soft: #b9bccb;
   --strategy-rose: #eab0bb;
+  --strategy-blush: #d9a2ad;
   --strategy-line: rgb(234 176 187 / 26%);
   --strategy-paper: #1a2540;
-  --strategy-fill: rgb(255 255 255 / 7%);
+  --strategy-fill: rgb(255 255 255 / 6%);
+  --strategy-edge: rgb(234 176 187 / 34%);
   --strategy-press: rgb(234 176 187 / 12%);
-  --strategy-on-rose: #1a2138;
+  --strategy-stroke: 0;
   --strategy-tint: #93a5c4;
 }
 
 [data-float-theme="dark"][data-float-dark="app"] .strategy-app .art-backdrop:not([data-night]) { --art-veil: linear-gradient(rgb(12 25 50 / 87%), rgb(9 19 41 / 92%)); }
 
 /* 版面：標題列、捲動區、底部兩顆 */
-.phone-shell .strategy-app.strategy-app > .page-body { display: flex; flex-direction: column; overflow: hidden; padding-inline: 0; padding-bottom: 0; background: transparent; font-family: var(--float-heading); }
+.phone-shell .strategy-app.strategy-app > .page-body { display: flex; flex-direction: column; overflow: hidden; padding-inline: 0; padding-bottom: 0; background: transparent; font-family: var(--float-heading-light); }
 .strategy-app .page-back-btn { width: 44px; height: 44px; margin: -2px 0 -2px -7px; }
-.strategy-app .page-title { letter-spacing: .1em; }
-.strategy-app :is(button, input, textarea, select) { font-family: inherit; letter-spacing: inherit; }
+/* 選擇器加長：共用樣式（atelier-type.css）的標題字距才蓋得過 */
+.phone-shell .strategy-app.strategy-app.page-shell > .page-header .page-title { letter-spacing: .13em; color: var(--strategy-ink); }
+.strategy-app .page-back-btn { color: var(--strategy-ink); }
+.strategy-app .page-back-btn svg { stroke-width: 1.2; }
+.strategy-app :is(button, input, textarea, select) { font-weight: 400; font-family: inherit; letter-spacing: inherit; }
 .strategy-app .page-header-right { justify-self: end; }
 .strategy-scroll {
   position: relative; z-index: 1; flex: 1; min-height: 0;
@@ -54,7 +62,7 @@
   color: var(--strategy-ink); font-size: calc(14px * var(--app-text-scale, 1)); letter-spacing: .04em; cursor: pointer; border-radius: 8px;
 }
 .strategy-foot-btn[data-end] { margin-inline-start: auto; }
-.strategy-foot-btn svg { flex: none; }
+.strategy-foot-btn svg { flex: none; stroke-width: 1; }
 .strategy-status { position: relative; z-index: 1; flex: none; margin: 0; padding: 6px 31px 0; color: var(--strategy-rose); font-size: calc(13px * var(--app-text-scale, 1)); line-height: 1.6; max-height: 30%; overflow-y: auto; }
 
 .strategy-busy { margin: 0; min-height: 44px; display: flex; align-items: center; padding: 0 6px; color: var(--strategy-rose); font-size: calc(14px * var(--app-text-scale, 1)); }
@@ -64,12 +72,12 @@
 .strategy-menu-mask { position: fixed; inset: 0; z-index: 1; }
 .strategy-menu {
   position: absolute; z-index: 2; top: 100%; right: 14px; min-width: 148px; padding: 4px 0; border-radius: 14px;
-  background: var(--strategy-paper); box-shadow: 0 12px 34px rgb(90 40 55 / 18%), 0 0 0 1px var(--strategy-line);
+  background: var(--strategy-paper); box-shadow: 0 8px 26px rgb(90 40 55 / 10%), 0 0 0 1px var(--strategy-line);
   transform-origin: 90% 0; animation: strategy-menu-in 160ms ease-out;
 }
 .strategy-menu button {
   display: block; width: 100%; min-height: 46px; padding: 0 18px; border: 0; background: none; text-align: start;
-  color: var(--strategy-ink); font-family: var(--float-heading); font-size: var(--art-body); cursor: pointer;
+  color: var(--strategy-ink); font-family: var(--float-heading-light); font-size: var(--art-body); cursor: pointer;
 }
 .strategy-menu button + button { border-top: 1px solid var(--strategy-line); }
 .strategy-menu button:disabled { color: var(--strategy-soft); opacity: .6; }
@@ -82,7 +90,7 @@
 .strategy-hero { position: relative; margin-inline: -25px; }
 .strategy-hero .strategy-portrait { inset: 14px 0 -74px; }
 .strategy-portrait-box { position: absolute; animation: strategy-fade 500ms ease-out; }
-.strategy-portrait-box img { display: block; width: 100%; height: 100%; object-fit: cover; filter: saturate(.86) contrast(.95) brightness(1.03); -webkit-user-drag: none; }
+.strategy-portrait-box img { display: block; width: 100%; height: 100%; object-fit: cover; filter: saturate(.9) contrast(1.03); -webkit-user-drag: none; }
 .strategy-portrait-photo, .strategy-portrait-box .strategy-portrait-cutout {
   position: absolute; inset: 0;
   -webkit-mask-image: var(--edge-y), var(--edge-x); mask-image: var(--edge-y), var(--edge-x);
@@ -93,6 +101,7 @@
   --edge-x: linear-gradient(90deg, transparent, #000 6%, #000 94%, rgb(0 0 0 / 30%));
   --edge-y: linear-gradient(transparent, #000 5%, #000 78%, rgb(0 0 0 / 50%) 91%, transparent);
 }
+.strategy-portrait-box[data-inset] .strategy-portrait-cutout { --edge-x: linear-gradient(90deg, transparent, #000 8%, #000 80%, transparent); }
 .strategy-portrait-cutout + .strategy-portrait-photo { display: none; }
 /* 有背景的照片：四邊化開，把白染成底圖的粉、把黑隔一層霧 */
 .strategy-portrait-photo {
@@ -101,9 +110,9 @@
   --edge-y: linear-gradient(transparent, rgb(0 0 0 / 60%) 9%, #000 20%, #000 62%, rgb(0 0 0 / 50%) 82%, transparent 98%);
 }
 .strategy-portrait-photo::before { content: ""; position: absolute; inset: 0; z-index: 1; background: var(--strategy-tint); mix-blend-mode: multiply; }
-.strategy-portrait-photo::after { content: ""; position: absolute; inset: 0; z-index: 2; background: linear-gradient(105deg, rgb(96 62 72 / 62%), rgb(78 48 56 / 40%)); mix-blend-mode: screen; }
+.strategy-portrait-photo::after { content: ""; position: absolute; inset: 0; z-index: 2; background: linear-gradient(105deg, rgb(96 62 72 / 26%), rgb(78 48 56 / 12%)); mix-blend-mode: screen; }
 .strategy-portrait-photo[data-dark] { opacity: .86; }
-.strategy-portrait-photo[data-dark]::after { background: linear-gradient(rgb(112 78 80), rgb(134 98 100)); }
+.strategy-portrait-photo[data-dark]::after { background: linear-gradient(rgb(66 44 46), rgb(92 66 68)); }
 /* 深色：用原圖，染成夜裡的藍 */
 [data-float-theme="dark"][data-float-dark="app"] .strategy-portrait-cutout { display: none; }
 [data-float-theme="dark"][data-float-dark="app"] .strategy-portrait-cutout + .strategy-portrait-photo { display: block; }
@@ -116,7 +125,7 @@
 /* 沒有頭像：名字的一個字當人物，由上而下淡進霧裡 */
 .strategy-portrait[data-kind="letter"] { display: grid; place-items: center; overflow: hidden; container-type: size; }
 .strategy-portrait-letter {
-  font-family: var(--float-serif); font-weight: 400; font-size: min(74cqw, 78cqh); line-height: 1.15; translate: 9% -4%;
+  font-family: var(--float-heading-light); font-weight: 400; font-size: min(74cqw, 78cqh); line-height: 1.15; translate: 9% -4%;
   color: transparent; background: linear-gradient(168deg, rgb(150 82 98 / 78%) 12%, rgb(176 112 127 / 44%) 48%, rgb(200 150 162 / 0%) 88%);
   -webkit-background-clip: text; background-clip: text;
 }
@@ -132,8 +141,8 @@
 .strategy-meter::before { content: ""; width: 1px; height: 14px; margin-inline: 15px 3px; background: var(--strategy-line); }
 .strategy-meter-label { font-size: var(--art-small); white-space: nowrap; }
 .strategy-meter-track { position: relative; width: 74px; height: 1px; background: var(--strategy-line); }
-.strategy-meter-fill { position: absolute; inset: 0; background: var(--strategy-rose); transform-origin: left; transform: scaleX(var(--value)); transition: transform 600ms ease-out; }
-.strategy-meter-dot { position: absolute; top: -2.5px; left: calc(var(--value) * 100% - 3px); width: 6px; height: 6px; border-radius: 50%; background: var(--strategy-rose); transition: left 600ms ease-out; }
+.strategy-meter-fill { position: absolute; inset: 0; background: var(--strategy-blush); transform-origin: left; transform: scaleX(var(--value)); transition: transform 600ms ease-out; }
+.strategy-meter-dot { position: absolute; top: -2px; left: calc(var(--value) * 100% - 2.5px); width: 5px; height: 5px; border-radius: 50%; background: var(--strategy-blush); transition: left 600ms ease-out; }
 .strategy-delta { margin-inline-start: 11px; color: var(--strategy-rose); font-size: var(--art-small); animation: strategy-delta-in 480ms ease-out; }
 .strategy-delta[data-sign="flat"] { color: var(--strategy-soft); }
 @keyframes strategy-delta-in { from { opacity: 0; transform: translateY(6px); } }
@@ -153,10 +162,10 @@
   display: flex; align-items: center; width: 100%; min-height: 55px; margin: 0; padding: 10px 0 10px 2px; border: 0; border-bottom: 1px solid var(--strategy-line);
   background: none; color: var(--strategy-ink); text-align: start; cursor: pointer; transition: background-color 160ms, opacity 160ms;
 }
-.strategy-num { flex: none; width: 35px; color: var(--strategy-rose); font-size: calc(13px * var(--app-text-scale, 1)); }
+.strategy-num { flex: none; width: 35px; color: var(--strategy-blush); -webkit-text-stroke: 0; font-size: calc(13px * var(--app-text-scale, 1)); }
 .strategy-option-text { flex: 1; min-width: 0; font-size: var(--art-body); line-height: 1.65; letter-spacing: .03em; overflow-wrap: anywhere; }
 .strategy-option-text small { display: block; font-size: var(--art-small); color: var(--strategy-soft); letter-spacing: 0; }
-.strategy-option > svg { flex: none; margin-inline-start: 10px; color: var(--strategy-soft); }
+.strategy-option > svg { flex: none; margin-inline: 10px -6px; color: var(--strategy-soft); }
 .strategy-option[role="radio"] > svg { color: var(--strategy-rose); }
 .strategy-option:disabled { opacity: .55; }
 .strategy-app :is(.strategy-option, .strategy-foot-btn, .strategy-more, .strategy-game-open, .strategy-icon-btn, .strategy-menu button):not(:disabled):active { background-color: var(--strategy-press); }
@@ -176,11 +185,11 @@
 .strategy-delta-select { flex: none; min-height: 44px; min-width: 62px; padding: 0 4px; border: 0; background: transparent; color: var(--strategy-rose); font-size: max(16px, var(--art-body)); }
 .strategy-delta-select option { color: var(--strategy-ink); background: var(--strategy-paper); }
 .strategy-primary {
-  width: 100%; min-height: 48px; padding: 8px 18px; border: 0; border-radius: 24px; background: var(--strategy-rose); color: var(--strategy-on-rose);
+  width: 100%; min-height: 48px; padding: 8px 18px; border: 1px solid var(--strategy-edge); border-radius: 24px; background: var(--strategy-fill); color: var(--strategy-rose);
   font-size: var(--art-body); letter-spacing: .12em; cursor: pointer; transition: opacity 160ms;
 }
 .strategy-primary:active { opacity: .8; }
-.strategy-primary:disabled { background: var(--strategy-fill); color: var(--strategy-soft); box-shadow: inset 0 0 0 1px var(--strategy-line); }
+.strategy-primary:disabled { background: none; border-color: var(--strategy-line); color: var(--strategy-soft); }
 
 /* 開新的一局、清單、回顧 */
 .strategy-setup { gap: 24px; }
@@ -191,7 +200,7 @@
 .strategy-label span { color: var(--strategy-soft); font-size: var(--art-small); letter-spacing: 0; }
 .strategy-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .strategy-chip { min-height: 44px; min-width: 52px; max-width: 100%; padding: 6px 17px; border: 1px solid var(--strategy-line); border-radius: 22px; background: var(--strategy-fill); color: var(--strategy-ink); font-size: calc(14px * var(--app-text-scale, 1)); cursor: pointer; overflow-wrap: anywhere; }
-.strategy-chip[aria-checked="true"] { border-color: var(--strategy-rose); background: var(--strategy-rose); color: var(--strategy-on-rose); }
+.strategy-chip[aria-checked="true"] { border-color: var(--strategy-blush); background: var(--strategy-press); color: var(--strategy-rose); }
 .strategy-empty { margin: 34vh 25px 0; text-align: center; font-size: var(--art-body); line-height: 1.8; }
 
 .strategy-game-row { display: flex; align-items: center; border-bottom: 1px solid var(--strategy-line); }
@@ -204,7 +213,7 @@
 .strategy-game-meta time { margin-inline-start: auto; }
 .strategy-track { display: flex; gap: 4px; margin-top: 3px; }
 .strategy-track i { flex: 1; height: 2px; border-radius: 2px; background: var(--strategy-line); }
-.strategy-track [data-state="done"] { background: var(--strategy-rose); }
+.strategy-track [data-state="done"] { background: var(--strategy-blush); }
 .strategy-icon-btn { flex: none; width: 44px; height: 44px; margin-inline-end: -13px; display: grid; place-items: center; border: 0; background: none; color: var(--strategy-soft); cursor: pointer; }
 
 .strategy-review-head { margin: 0; font-size: calc(17px * var(--app-text-scale, 1)); letter-spacing: .05em; }
@@ -217,10 +226,10 @@
 .strategy-quiz-list li[data-picked] { color: var(--strategy-ink); }
 
 /* 刪除確認 */
-.strategy-app .modal-dialog { font-family: var(--float-heading); border-radius: 20px; }
+.strategy-app .modal-dialog { font-family: var(--float-heading-light); border-radius: 20px; }
 .strategy-app .modal-dialog .ui-btn { min-height: 44px; border-radius: 22px; font-weight: 400; box-shadow: none; }
 .strategy-app .modal-dialog .ui-btn-ghost { color: var(--strategy-ink); }
-.strategy-app .modal-dialog .ui-btn-danger { background: var(--strategy-rose); color: var(--strategy-on-rose); }
+.strategy-app .modal-dialog .ui-btn-danger { border: 1px solid var(--strategy-blush); background: var(--strategy-press); color: var(--strategy-rose); }
 
 @media (prefers-reduced-motion: reduce) {
   .strategy-app :is(.strategy-portrait-box, .strategy-delta, .strategy-menu) { animation: none; }

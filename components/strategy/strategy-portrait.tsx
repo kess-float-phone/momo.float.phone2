@@ -83,7 +83,7 @@ function plainBackground(data: Uint8ClampedArray, w: number, h: number): number[
 
 /** 疊在白上會變成底圖的粉（跟 strategy.css 的 --strategy-tint 同色），最暗處提亮一點像隔著霧 */
 const TINT = [245 / 255, 226 / 255, 231 / 255];
-const LIFT = [58, 38, 44];
+const LIFT = [16, 9, 11];
 /** 比這個亮、又跟外緣連在一起的，才算背景；往白的方向慢慢變透明 */
 const CLEAR = 252;
 const SOLID = 214;
@@ -188,14 +188,16 @@ const TAIL = 74;
 
 /** 圖要放多大、放哪裡：背景單純的盡量整張放進來，其他的填滿寬度、照臉的位置裁 */
 function layout(p: Portrait, frame: { w: number; h: number }) {
-    const width = p.cutout ? Math.min(frame.w, frame.h * 1.04) : frame.w;
+    const width = p.cutout ? Math.min(frame.w * (p.ratio < 0.85 ? 0.86 : 0.92), frame.h * 1.04) : frame.w;
     const height = Math.min(frame.h, Math.max(width / p.ratio, width * 0.92));
     const shown = Math.max(width / p.ratio, height);
     return {
         width,
         height,
-        left: (frame.w - width) * 0.62,
-        top: Math.max(0, Math.min(32, (frame.h - TAIL - height) * 0.5)),
+        // 夠寬就靠右，肩膀從畫面右邊出去；縮小的那幾頁放中間偏右
+        left: (frame.w - width) * (width > frame.w * 0.8 ? 1 : 0.62),
+        inset: width <= frame.w * 0.8,
+        top: Math.max(0, Math.min(32, (frame.h - TAIL - height) * 0.6)),
         position: `${position(p.faceX, 0.52, shown * p.ratio, width)}% ${position(p.faceY, 0.44, shown, height)}%`,
     };
 }
@@ -240,7 +242,7 @@ export function StrategyPortrait({ name, avatar }: { name: string; avatar: strin
             {letter
                 ? <span className="strategy-portrait-letter">{portraitLetter(name)}</span>
                 : portrait && box && (
-                    <div key={portrait.src} className="strategy-portrait-box" style={{ left: box.left, top: box.top, width: box.width, height: box.height }}>
+                    <div key={portrait.src} className="strategy-portrait-box" data-inset={box.inset || undefined} style={{ left: box.left, top: box.top, width: box.width, height: box.height }}>
                         {portrait.cutout && <img className="strategy-portrait-cutout" src={portrait.cutout} alt="" draggable={false} style={{ objectPosition: box.position }} />}
                         <div className="strategy-portrait-photo" data-dark={portrait.dark || undefined}>
                             <img src={portrait.src} alt="" draggable={false} style={{ objectPosition: box.position }} />
