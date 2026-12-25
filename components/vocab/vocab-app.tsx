@@ -260,6 +260,8 @@ export function VocabApp({ onClose }: { onClose: () => void }) {
     return date ? { date, count: words.filter(w => w.due === date).length } : null;
   }, [words, today]);
 
+  const tabCounts = { review: due.length, words: words.length, wrong: wrongList.length };
+
   const commit = (list: VocabWord[]) => {
     setWords(list);
     saveVocab(list);
@@ -389,6 +391,23 @@ export function VocabApp({ onClose }: { onClose: () => void }) {
     </button>
   );
 
+  // 每一格各有幾個字；點一下到單字庫看那一格
+  const spreadPeak = Math.max(...boxCounts, 1);
+  const spread = words.length > 0 && (
+    <section className="vb-spread">
+      <h3 className="vb-small"><span>單字分布</span><span>全部 {words.length} 個</span></h3>
+      <div className="vb-spread-row">
+        {boxCounts.map((count, i) => (
+          <button key={i} type="button" aria-label={`第 ${i + 1} 格，${count} 個`} onClick={() => { goTab("words"); setBox(i + 1); setOnlyMarked(false); }}>
+            <strong>{count}</strong>
+            <i aria-hidden="true"><b style={{ transform: `scaleX(${count / spreadPeak})` }} /></i>
+            <span>{i + 1} 格</span>
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+
   const ghosts = leaving.length > 0 ? leaving.map(c => <LeavingCard key={c.key} card={c} />) : null;
 
   const review = (
@@ -423,6 +442,7 @@ export function VocabApp({ onClose }: { onClose: () => void }) {
             <button type="button" className="vb-pill is-main" onClick={() => answer(true)}><Check size={22} aria-hidden="true" />記住了</button>
           </div>
           {companionRow}
+          {spread}
         </>
       ) : finished ? (
         <>
@@ -444,6 +464,7 @@ export function VocabApp({ onClose }: { onClose: () => void }) {
             <button type="button" className="vb-pill" onClick={() => goTab(stats.forgot > 0 ? "wrong" : "words")}>{stats.forgot > 0 ? "看錯題本" : "看單字庫"}</button>
             <button type="button" className="vb-pill is-main" onClick={newRound}>{due.length > 0 ? `再背 ${Math.min(due.length, VOCAB_SESSION_SIZE)} 個` : "回首頁"}</button>
           </div>
+          {spread}
         </>
       ) : words.length === 0 ? (
         <>
@@ -468,6 +489,7 @@ export function VocabApp({ onClose }: { onClose: () => void }) {
             <button type="button" className="vb-pill is-main" onClick={() => openAdd("one")}><Plus size={18} aria-hidden="true" />加單字</button>
           </div>
           {companionRow}
+          {spread}
         </>
       )}
     </div>
@@ -576,11 +598,11 @@ export function VocabApp({ onClose }: { onClose: () => void }) {
       rightAction={adding ? undefined : actions}
       footer={
         <>
-          <ArtBackdrop src="/art/vocab/leaf-shadows.webp" tone="#e9ede4" />
+          <ArtBackdrop src="/art/vocab/leaf-shadows.webp" darkSrc="/art/vocab/leaf-shadows-dark.webp" tone="#e9ede4" />
           {!adding && (
             <nav className="vb-tabs" aria-label="背單字分頁">
               {TABS.map(([k, label]) => (
-                <button key={k} type="button" aria-current={tab === k ? "page" : undefined} onClick={() => goTab(k)}>{label}</button>
+                <button key={k} type="button" aria-current={tab === k ? "page" : undefined} onClick={() => goTab(k)}>{label}{tabCounts[k] > 0 && <span className="vb-tab-count">{tabCounts[k]}</span>}</button>
               ))}
               <i className="vb-dot" aria-hidden="true" style={{ transform: `translateX(${TABS.findIndex(([k]) => k === tab) * 100}%)` }} />
             </nav>
