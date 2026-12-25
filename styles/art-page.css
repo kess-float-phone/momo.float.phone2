@@ -1,0 +1,48 @@
+/* 照設計圖做的整頁 App 共用：底圖層與字級。各 App 自己的版面寫在自己的 CSS。 */
+.art-backdrop {
+  --art-veil: linear-gradient(transparent, transparent);
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-color: var(--art-tone, var(--c-page-body-bg));
+  background-image: var(--art-veil), var(--art-image);
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+}
+
+/* 深色：同一張圖壓暗、蓋上深夜藍 */
+:where([data-float-theme="dark"][data-float-dark="app"]) .art-backdrop {
+  --art-veil: linear-gradient(rgb(10 20 42 / 78%), rgb(8 17 36 / 84%));
+  background-color: rgb(12 22 44);
+}
+
+/* 有夜晚版的圖就直接換圖。字疊上去看不清楚時，才由那個 App 自己覆寫一層很淡的 --art-veil */
+:where([data-float-theme="dark"][data-float-dark="app"]) .art-backdrop[data-night] {
+  --art-veil: linear-gradient(transparent, transparent);
+  background-image: var(--art-veil), var(--art-image-dark);
+}
+
+/* 寫在 .phone-shell 也算一次：字級倍率設在哪一層都跟著放大 */
+:root, .phone-shell {
+  --art-title: calc(20px * var(--app-text-scale, 1));
+  --art-body: calc(15px * var(--app-text-scale, 1));
+  --art-small: calc(12px * var(--app-text-scale, 1));
+}
+
+/* 捲動時蓋在底圖上的深藍，濃度由 ArtBackdrop 控制；停在最上面時是 0 */
+.art-dim {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0;
+  background-color: var(--art-dim-color, rgb(17 28 58 / 74%));
+}
+
+/* 細明體：設計圖的標題、數字、按鈕用這個。使用者選了別的字體模式、自己的字型或粗一點的字重時照她的 */
+.phone-shell { --float-heading-light: "Float Serif Light TC", var(--float-serif); }
+.phone-shell[data-type-mode="sans"] { --float-heading-light: var(--float-sans); }
+.phone-shell[data-custom-font] { --float-heading-light: var(--app-font-family); }
+.phone-shell[data-font-weight="700"] { --float-heading-light: var(--float-heading); }
