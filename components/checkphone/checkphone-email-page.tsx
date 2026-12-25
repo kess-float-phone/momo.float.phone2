@@ -179,6 +179,7 @@ export function CheckPhoneEmailPage({ character, onBack }: CheckPhoneEmailPagePr
                  className="cp-email-icon-btn" 
                  onClick={onBack} 
                  title="返回桌面"
+                 aria-label="返回"
               >
                 <ChevronLeft size={24} strokeWidth={2.5} color="#444746" />
               </button>
@@ -188,7 +189,7 @@ export function CheckPhoneEmailPage({ character, onBack }: CheckPhoneEmailPagePr
                  onClick={handleRefresh}
                  disabled={loading}
                  title="重新整理郵件"
-                 style={{ transform: "translateX(8px)" }}
+                 aria-label="重新整理"
               >
                 <RefreshCw size={20} className={loading ? "cp-spin" : ""} color="#444746" />
               </button>
@@ -196,6 +197,7 @@ export function CheckPhoneEmailPage({ character, onBack }: CheckPhoneEmailPagePr
                  className="cp-email-icon-btn"
                  onClick={() => setConfirmClearOpen(true)}
                  title="清空快取"
+                 aria-label="清除這頁內容"
               >
                 <Trash2 size={20} color="#444746" />
               </button>
@@ -288,7 +290,7 @@ export function CheckPhoneEmailPage({ character, onBack }: CheckPhoneEmailPagePr
       {payload && activeEmail && (
         <div className="cp-email-detail-view">
           <header className="cp-email-detail-topbar">
-            <button className="cp-email-icon-btn" onClick={() => setSelectedEmailId(null)}>
+            <button className="cp-email-icon-btn" aria-label="返回" onClick={() => setSelectedEmailId(null)}>
                <ChevronLeft size={24} />
             </button>
             <div className="cp-email-detail-top-actions">
