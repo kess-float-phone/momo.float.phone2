@@ -305,6 +305,16 @@ function flattenGameCommentTree(comments: GameComment[]): GameCommentDisplayItem
   return result;
 }
 
+/** 缺少封面時顯示原遊戲名稱，保留截圖位置給作者上傳的圖片。 */
+function CabinetScreen({ title }: { title: string }) {
+  return (
+    <div className="game-discover-placeholder-icon" aria-hidden="true">
+      <Gamepad2 size={32} strokeWidth={1.4} />
+      <strong>{title}</strong>
+    </div>
+  );
+}
+
 function gameSearchText(template: GameTemplate): string {
   return [
     template.title,
@@ -2334,7 +2344,7 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
           >
             <div
               className="game-collection-thumb"
-              style={{ background: `linear-gradient(135deg, ${collection.colorA}, ${collection.colorB})` }}
+              style={{ background: "var(--wash)", color: "var(--accent)" }}
             >
               <Folder size={24} fill="currentColor" fillOpacity={0.26} />
               <span>{collection.count}</span>
@@ -2385,13 +2395,13 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
     const installed = installedTemplateIds.has(template.id);
     const displayTags = gameDisplayTags(template);
     return (
-      <article key={template.id} className="game-discover-card">
+      <article key={template.id} className="game-discover-card" data-source={template.source}>
         <button type="button" className="game-discover-main" onClick={() => openTemplateDetails(template)}>
           <div className={`game-discover-cover game-discover-cover--${index % 4} ${hasCover ? "has-image" : ""}`}>
             {hasCover ? (
               <img src={template.coverImage} alt="" />
             ) : (
-              <ImageIcon className="game-discover-placeholder-icon" size={28} aria-hidden="true" />
+              <CabinetScreen title={template.title} />
             )}
             {displayTags.length > 0 && <span>{displayTags.join(" · ")}</span>}
           </div>
@@ -2463,7 +2473,7 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
                   disabled={included}
                   onClick={() => void addTemplateToLibrary(template, collection.id)}
                 >
-                  <span style={{ background: `linear-gradient(135deg, ${collection.colorA}, ${collection.colorB})` }}>
+                  <span style={{ background: "var(--wash)", color: "var(--accent)" }}>
                     <Folder size={17} fill="currentColor" fillOpacity={0.24} />
                   </span>
                   <div>
@@ -2695,7 +2705,7 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
           </div>
           {gameDisplayDescription(template) ? <p className="game-modal-note">{gameDisplayDescription(template)}</p> : null}
           <div className={`game-modal-cover ${template.coverImage ? "has-image" : ""}`}>
-            {template.coverImage ? <img src={template.coverImage} alt="" /> : <ImageIcon size={28} />}
+            {template.coverImage ? <img src={template.coverImage} alt="" /> : <CabinetScreen title={template.title} />}
           </div>
           {displayTags.length > 0 ? (
             <div className="game-modal-tags">
@@ -2849,7 +2859,7 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
   };
 
   return (
-    <div className="game-hub-root">
+    <div className="game-hub-root" data-screen={selectedTemplate ? "details" : mainView}>
       <header className="game-hub-header">
         <button
           type="button"
@@ -2912,7 +2922,7 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
         ) : null}
 
         {!selectedTemplate && mainView === "hall" ? (
-          <section className="game-grid">
+          <section className="game-grid" key={hallCategory}>
             <div className="game-section-head">
               <Gamepad2 size={22} />
               <span>今日推薦</span>

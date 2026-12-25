@@ -1,28 +1,59 @@
-/* 時光信獨立的信箱，聊天資訊頁與桌面信封沿用原有樣式。 */
-.letters-body {
-  --letter-ink: color-mix(in srgb, var(--c-icon-violet) 72%, var(--c-text-title));
-  --letter-mark: color-mix(in srgb, var(--c-icon) 82%, var(--c-panel));
-  --letter-paper: color-mix(in srgb, var(--ui-iris) 3%, var(--c-panel));
-  --letter-rule: color-mix(in srgb, var(--letter-ink) 20%, transparent);
-  --letter-tab: color-mix(in srgb, var(--ui-iris) 9%, var(--c-page-body-bg));
-  --letter-stripe: var(--c-icon-rose);
-  padding: 0 0 32px;
-  overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
-  background: linear-gradient(166deg, var(--letter-tab), var(--c-page-body-bg) 60%);
+/* 美化包在淺色也可能保留深色旗標。未指定主題時，直接依旗標切換。 */
+.page-shell.letters-app {
+  --page: #f9fafb;
+  --surface: #ffffff;
+  --ink: #152f48;
+  --muted: #46596d;
+  --accent: #174f89;
+  --on: #ffffff;
+  --wash: #eaf1f7;
+  --line: #cedbe5;
+  --c-text-title: var(--ink);
+  --c-text: var(--muted);
+  --c-page-body-bg: var(--page);
+  --c-header-bg: var(--page);
+  --c-icon: var(--muted);
+  --c-icon-active: var(--accent);
+  --c-on-active: var(--on);
+  --c-input: var(--wash);
+  --c-input-border: var(--line);
+  --c-panel: var(--surface);
+  --c-card-border: var(--line);
+  --ui-hairline: var(--line);
+  --paper: var(--surface);
+  --paper-soft: var(--wash);
+  --paper-edge: var(--line);
+  --ui-shadow-card: none;
+  --paper-shadow: none;
+  --small: max(11px, calc(12px * var(--app-text-scale, 1)));
+  color: var(--ink);
+  background: var(--page);
+  font-family: var(--float-body);
   font-variant-numeric: tabular-nums;
 }
-
-:where([data-float-theme="dark"][data-float-dark]) .letters-body {
-  --letter-ink: color-mix(in srgb, var(--ui-iris) 78%, var(--c-text-title));
-  --letter-paper: color-mix(in srgb, var(--c-panel) 80%, var(--ui-depth));
-  --letter-stripe: var(--ui-iris);
-  background: linear-gradient(156deg, var(--letter-tab), var(--ui-depth));
+html[data-float-dark]:where([data-float-theme="dark"], :not([data-float-theme])) .page-shell.letters-app {
+  --page: #101c28;
+  --surface: #172838;
+  --ink: #f4f7fa;
+  --muted: #b1c7d9;
+  --accent: #98ccff;
+  --on: #102234;
+  --wash: #203446;
+  --line: #375169;
+  color-scheme: dark;
 }
 
-/* 信少時內容底只到最後一張卡，下面接同一個深色 */
-:where([data-float-theme="dark"][data-float-dark]) .letters-app > .page-body { background: var(--ui-depth); }
-
+.letters-body {
+  --letter-ink: var(--accent);
+  --letter-paper: var(--surface);
+  --letter-stripe: #c53c3b;
+  --letter-rule: var(--line);
+  --letter-tab: var(--page);
+  --letter-mark: #8995a0;
+  padding: 0 0 32px;
+  flex: 1;
+  overflow-y: auto;
+}
 .letters-empty {
   margin: 24px 16px;
   text-align: center;
@@ -77,7 +108,7 @@
   border-radius: 1em;
   background: var(--letter-ink);
   color: var(--c-panel);
-  font-size: calc(11px * var(--app-text-scale, 1));
+  font-size: max(11px, calc(11px * var(--app-text-scale, 1)));
   text-align: center;
 }
 
@@ -99,7 +130,7 @@
   height: 5px;
   flex: none;
   background: repeating-linear-gradient(120deg,
-    var(--ui-sky) 0 9px, transparent 9px 17px,
+    var(--accent) 0 9px, transparent 9px 17px,
     var(--letter-stripe) 17px 26px, transparent 26px 34px);
 }
 
@@ -117,7 +148,7 @@
   display: grid;
   place-content: center;
   transform: rotate(6deg);
-  background: color-mix(in srgb, var(--ui-iris) 22%, var(--letter-paper));
+  background: color-mix(in srgb, var(--accent) 22%, var(--letter-paper));
   color: var(--letter-ink);
   border: 2px dashed var(--letter-paper);
   outline: 1px solid var(--letter-rule);
@@ -189,7 +220,7 @@
   padding-top: 10px;
   margin-top: 8px;
   border-top: 1px dashed var(--letter-rule);
-  font-size: calc(12px * var(--app-text-scale, 1));
+  font-size: max(11px, calc(12px * var(--app-text-scale, 1)));
 }
 
 .letters-postmark time { font-weight: 650; color: var(--letter-ink); }
@@ -235,7 +266,7 @@
 .letters-section .menu-item:has(.lucide-send) { margin-top: 14px; }
 .letters-section .chat-info-icon { color: var(--letter-ink); box-shadow: none; }
 .letters-section .menu-label { font-size: calc(14px * var(--app-text-scale, 1)); }
-.letters-section .menu-desc { line-height: 1.5; font-size: calc(12px * var(--app-text-scale, 1)); }
+.letters-section .menu-desc { line-height: 1.5; font-size: max(11px, calc(12px * var(--app-text-scale, 1))); }
 
 .letters-section .future-letters-slow-body {
   background: repeating-linear-gradient(transparent 0 calc(1.85em - 1px),
@@ -313,7 +344,7 @@
 .letters-app .letter-original summary { padding-block: 13px; cursor: pointer; }
 
 .letters-app button:enabled:active,
-.letters-app summary:active { filter: brightness(.8); opacity: .8; transition-duration: 0s; }
+.letters-app summary:active { opacity: .8; transition-duration: 0s; }
 
 .letters-app button:focus-visible,
 .letters-app summary:focus-visible { outline: 2px solid var(--letter-ink); outline-offset: -2px; }
@@ -324,3 +355,41 @@
   .letters-section .menu-item-stacked .future-letters-slow-delays { gap: 4px; }
   .letters-section .future-letters-slow-delay { padding-inline: 6px; }
 }
+
+.letters-app .letters-envelope, .letters-app .letter-paper {
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  padding: 32px 22px 22px;
+  box-shadow: 0 5px 0 -2px var(--line);
+}
+.letters-app .letters-envelope { min-height: 179px; display: flex; flex-direction: column; justify-content: space-between; }
+.letters-app .letters-stamp { top: 26px; right: 24px; }
+.letters-count strong, .letters-app .letter-title { font-family: var(--float-heading); font-weight: 400; }
+.letters-count strong { font-size: calc(28px * var(--app-text-scale, 1)); }
+.letters-app .letters-char { border-radius: 0; box-shadow: none; background: none; font-weight: 400; }
+.letters-app .letters-char[aria-selected="true"] { box-shadow: inset 0 -2px var(--letter-ink); }
+.letters-section .menu-group { box-shadow: none; border: none; }
+.letters-app .letters-section .menu-item { background: none; border-radius: 0; box-shadow: none; padding-inline: 0; }
+.letters-section .menu-item:is(:has(.lucide-send), :has(.lucide-trash-2)) { border-top: 1px solid var(--line); }
+.letters-app .letters-section .menu-label { color: var(--ink); font-weight: 500; }
+.letters-app .letters-section .menu-desc { color: var(--muted); }
+.letters-section .chat-info-icon { background: none; }
+.letters-app .letters-section textarea::placeholder { color: var(--muted); opacity: 1; }
+.letters-app .letters-section .future-letters-slow-delay[aria-pressed="true"] { color: var(--accent); background: var(--wash); box-shadow: inset 0 -2px var(--accent); }
+.letters-app .letters-section .ui-btn-danger { color: white; background: #b72429; }
+.letters-app .letters-empty { margin-top: 22%; padding: 86px 20px; background: var(--surface); border-block: 6px solid; border-image: repeating-linear-gradient(115deg, var(--accent) 0 10px,transparent 10px 20px,#c53c3b 20px 30px,transparent 30px 40px) 6; }
+.letters-app .letter-overlay { background: rgb(8 20 33 / 63%); }
+.letters-app .letter-paper { position: relative; color: var(--ink); }
+.letters-app .letter-paper::before { margin-bottom: 20px; }
+.letters-app .letter-body { color: var(--ink); font: 400 calc(17px * var(--app-text-scale,1))/1.75 var(--float-heading); }
+.letters-app .letter-date, .letters-app .letter-sign { color: var(--muted); font-style: normal; }
+@keyframes postal-open { 0% { opacity: 1; transform: perspective(900px) rotateX(0); } 70% { opacity: 1; } 100% { opacity: 0; transform: perspective(900px) rotateX(170deg); } }
+@keyframes postal-lift { 0%, 20% { opacity: 0; transform: translateY(130px) scale(.88); } 100% { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  .phone-shell:not([data-ui-motion="off"]) .letters-app .letter-overlay::before { content: ""; position: absolute; top: 40%; width: min(88%,420px); height: 112px; pointer-events: none; transform-origin: center top; clip-path: polygon(0 0,100% 0,50% 100%); background: var(--wash); border-top: 4px solid var(--accent); animation: postal-open .48s ease-in-out both; }
+  .phone-shell:not([data-ui-motion="off"]) .letters-app .letter-paper { animation: postal-lift .64s cubic-bezier(.23,.7,.26,1) both; }
+}
+.letters-app .letters-body .ts-12 { font-size: var(--small); opacity: 1; }
+.letters-app .ui-btn-primary:disabled { color: var(--muted); background: var(--wash); opacity: 1; }
+/* 共用讀信視窗也有展開動效，關閉時一併停用。 */
+.phone-shell[data-ui-motion="off"] .letters-app .letter-paper { animation: none; }
