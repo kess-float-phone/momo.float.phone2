@@ -4,6 +4,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useMusicPlayer } from "@/lib/music-context";
+import { buildPlayQueue } from "@/lib/music-queue";
 import type { MusicTrack } from "@/lib/music-storage";
 import {
     getArtistDetail, getArtistTopSongs, getArtistAlbums,
@@ -78,22 +79,27 @@ export default function MusicArtistPage({ artistId, artistName, onClose }: Props
             getNeteaseSongDetail(song.id).catch(() => null),
             getNeteaseLyrics(song.id).catch(() => ""),
         ]);
-        const track: MusicTrack = {
-            id: `netease_${song.id}`,
-            title: detail?.name || song.name,
-            artist: detail?.artists || song.artists,
-            duration: song.duration / 1000,
-            coverUrl: detail?.coverUrl || song.coverUrl,
-            lyrics,
+        const toTrack = (s: NeteaseSearchResult): MusicTrack => ({
+            id: `netease_${s.id}`,
+            title: s.name,
+            artist: s.artists,
+            duration: s.duration / 1000,
+            coverUrl: s.coverUrl,
             liked: false,
             addedAt: new Date().toISOString(),
+        });
+        const track: MusicTrack = {
+            ...toTrack(song),
+            title: detail?.name || song.name,
+            artist: detail?.artists || song.artists,
+            coverUrl: detail?.coverUrl || song.coverUrl,
+            lyrics,
         };
-        if (!player.queue.some(t => t.id === track.id)) {
-            player.setQueue([track, ...player.queue]);
-        }
+        // 佇列＝畫面上的熱門歌曲清單
+        player.setQueue(buildPlayQueue(topSongs.slice(0, 20).map(toTrack), track));
         player.playUrl(url, track);
         setPendingSongId(null);
-    }, [player]);
+    }, [player, topSongs]);
 
     const stats = artist
         ? [

@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Check, Edit3, Plus, Trash2, X } from "lucide-react";
+import { AlertCircle, Check, Edit3, Plus, Trash2, X } from "lucide-react";
+import { ConfirmDialog } from "@/components/ui/modal";
 import { COGNITION_BLOCKS, type CognitionBlockId } from "@/lib/memory-types";
 import { PROFILE_FIELDS, loadCognitionState, loadProfile, saveCognitionBlock, type CognitionItem, type ImpressionProfile } from "@/lib/memory-cognition";
 
@@ -74,10 +75,12 @@ export function MemoryCognitionPanel({ characterId, onNotice }: { characterId: s
     const [adding, setAdding] = useState<CognitionBlockId | null>(null);
     const [editing, setEditing] = useState<{ block: CognitionBlockId; index: number } | null>(null);
     const [draft, setDraft] = useState("");
+    const [confirmDelete, setConfirmDelete] = useState<{ block: CognitionBlockId; index: number; text: string } | null>(null);
 
     useEffect(() => {
         let cancelled = false;
         setState(null);
+        setConfirmDelete(null);
         loadCognitionState(characterId)
             .then(next => { if (!cancelled) setState(next as State); })
             .catch(() => { if (!cancelled) setState(null); });
@@ -195,7 +198,7 @@ export function MemoryCognitionPanel({ characterId, onNotice }: { characterId: s
                                             </button>
                                             <button
                                                 aria-label="刪除"
-                                                onClick={() => removeItem(block.id, index)}
+                                                onClick={() => setConfirmDelete({ block: block.id, index, text: item.text })}
                                                 style={{ border: "none", background: "transparent", color: "#e5484d", display: "flex", padding: 4 }}
                                             >
                                                 <Trash2 size={14} />
@@ -209,6 +212,21 @@ export function MemoryCognitionPanel({ characterId, onNotice }: { characterId: s
                     </div>
                 );
             })}
+            {confirmDelete && (
+                <ConfirmDialog
+                    title="刪除這條常駐認知？"
+                    message={`「${confirmDelete.text}」刪掉後無法復原。`}
+                    icon={AlertCircle}
+                    variant="danger"
+                    confirmLabel="刪除"
+                    onConfirm={() => {
+                        const { block, index } = confirmDelete;
+                        setConfirmDelete(null);
+                        void removeItem(block, index);
+                    }}
+                    onCancel={() => setConfirmDelete(null)}
+                />
+            )}
         </>
     );
 }

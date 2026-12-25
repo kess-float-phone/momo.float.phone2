@@ -3,6 +3,8 @@
 import { useState, useRef, useEffect } from "react";
 import { saveModel } from "./model-db";
 import { optimizeModelBlob } from "./model-optimize";
+import { canStartGenerate, closeActionOf, type GenerateStatus } from "./generate-flow";
+import WbConfirm from "./WbConfirm";
 import { kvGet, kvSet } from "@/lib/kv-db";
 import type { Character } from "@/lib/character-types";
 
@@ -30,7 +32,9 @@ export default function GenerateModal({ open, categories, characters = [], onClo
   const [prompt, setPrompt] = useState("");
   const [faceLimit, setFaceLimit] = useState<number>(0);
   const [simplifyRatio, setSimplifyRatio] = useState<number>(15); // 存整數百分比，避免浮點問題
-  const [status, setStatus] = useState<"idle" | "generating" | "done" | "failed">("idle");
+  const [status, setStatus] = useState<GenerateStatus>("idle");
+  const startingRef = useRef(false);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [progress, setProgress] = useState("");
   const [resultUrl, setResultUrl] = useState<string | null>(null);
   const [resultBlob, setResultBlob] = useState<Blob | null>(null);
@@ -168,7 +172,18 @@ export default function GenerateModal({ open, categories, characters = [], onClo
     setProgress("超時");
   }
 
+  // 每次提交都會花額度：連點只算一次
   async function handleGenerate() {
+    if (startingRef.current || !canStartGenerate(status)) return;
+    startingRef.current = true;
+    try {
+      await runGenerate();
+    } finally {
+      startingRef.current = false;
+    }
+  }
+
+  async function runGenerate() {
     if (!apiKey.trim()) { setProgress("請先填寫 API Key"); return; }
     setStatus("generating");
     setProgress("提交中...");
@@ -267,7 +282,21 @@ export default function GenerateModal({ open, categories, characters = [], onClo
     resetAndClose();
   }
 
+  function switchMode(next: typeof mode) {
+    setMode(next);
+    // 上一個分頁留下的錯誤或提示不帶過去
+    if (canStartGenerate(status)) { setStatus("idle"); setProgress(""); }
+  }
+
+  function requestClose() {
+    const action = closeActionOf(status, !!resultBlob || !!resultUrl);
+    if (action === "hide") onClose();
+    else if (action === "ask") setConfirmDiscard(true);
+    else resetAndClose();
+  }
+
   function resetAndClose() {
+    setConfirmDiscard(false);
     setStatus("idle");
     setProgress("");
     setResultUrl(null);
@@ -285,11 +314,12 @@ export default function GenerateModal({ open, categories, characters = [], onClo
   if (!open) return null;
 
   return (
-    <div className="wb-modal-overlay" onClick={resetAndClose}>
+    <>
+    <div className="wb-modal-overlay" onClick={requestClose}>
       <div className="wb-modal" onClick={(e) => e.stopPropagation()}>
         <div className="wb-modal-header">
           <span>生成模型</span>
-          <button className="wb-float-close" onClick={resetAndClose}>✕</button>
+          <button className="wb-float-close" onClick={requestClose}>✕</button>
         </div>
 
         {/* API Key */}
@@ -320,12 +350,13 @@ export default function GenerateModal({ open, categories, characters = [], onClo
         {/* 模式切換 */}
         <div className="wb-modal-section">
           <div className="wb-modal-tabs">
-            <button className={mode === "text" ? "active" : ""} onClick={() => setMode("text")}>文字生成</button>
-            <button className={mode === "image" ? "active" : ""} onClick={() => setMode("image")}>圖片生成</button>
+            <button className={mode === "text" ? "active" : ""} onClick={() => switchMode("text")} disabled={status === "generating"}>文字生成</button>
+            <button className={mode === "image" ? "active" : ""} onClick={() => switchMode("image")} disabled={status === "generating"}>圖片生成</button>
             <button
               className={mode === "avatar" ? "active" : ""}
+              disabled={status === "generating"}
               onClick={() => {
-                setMode("avatar");
+                switchMode("avatar");
                 // 化身跳過後處理減面（保護骨骼蒙皮），face_limit 是唯一控面手段；
                 // 不限面時 Tripo 原始輸出 20 萬+ 面，即時骨骼動畫太重——預設 4 萬
                 if (faceLimit === 0) setFaceLimit(40000);
@@ -451,7 +482,7 @@ export default function GenerateModal({ open, categories, characters = [], onClo
               placeholder="描述你想要的物體..."
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && status === "idle" && handleGenerate()}
+              onKeyDown={(e) => e.key === "Enter" && handleGenerate()}
               disabled={status === "generating"}
             />
           ) : (
@@ -492,9 +523,9 @@ export default function GenerateModal({ open, categories, characters = [], onClo
         </div>
 
         {/* 生成按鈕 */}
-        {status === "idle" && (
+        {canStartGenerate(status) && (
           <button className="wb-modal-btn wb-modal-primary" onClick={handleGenerate}>
-            開始生成
+            {status !== "failed" ? "開始生成" : resultUrl ? "重新生成" : "再試一次"}
           </button>
         )}
 
@@ -502,7 +533,7 @@ export default function GenerateModal({ open, categories, characters = [], onClo
         {progress && <div className="wb-modal-progress">{progress}</div>}
 
         {/* 下載失敗提示 */}
-        {status === "failed" && resultUrl && (
+        {canStartGenerate(status) && resultUrl && (
           <a href={resultUrl} target="_blank" rel="noreferrer" className="wb-modal-link">
             手動下載模型
           </a>
@@ -542,11 +573,21 @@ export default function GenerateModal({ open, categories, characters = [], onClo
             </div>
             <div className="wb-modal-actions">
               <button className="wb-modal-btn wb-modal-primary" onClick={handleAddToLibrary}>新增到庫</button>
-              <button className="wb-modal-btn" onClick={resetAndClose}>丟棄</button>
+              <button className="wb-modal-btn" onClick={requestClose}>丟棄</button>
             </div>
           </div>
         )}
       </div>
     </div>
+    {confirmDiscard && (
+      <WbConfirm
+        title="丟棄這個模型？"
+        message={resultBlob ? `「${modelName || "未命名"}」還沒新增到庫，丟棄後無法復原，要再用只能重新生成、再花一次額度。` : "模型還沒下載。關掉後下載連結會消失、無法復原，要再用只能重新生成、再花一次額度。"}
+        confirmLabel="丟棄"
+        onConfirm={resetAndClose}
+        onCancel={() => setConfirmDiscard(false)}
+      />
+    )}
+    </>
   );
 }

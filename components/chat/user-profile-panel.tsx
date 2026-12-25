@@ -19,6 +19,7 @@ import type { FollowUpConfig } from "@/lib/settings-storage";
 import { PageShell } from "@/components/ui/page-shell";
 import { CHAT_APP_CSS_EXAMPLE } from "@/lib/css-examples";
 import { Toggle } from "@/components/ui/form";
+import { ConfirmDialog } from "@/components/ui/modal";
 import { loadCloudCapReachedToday, loadCloudDailyCap, refreshCloudCapReached, MAX_CLOUD_DAILY_CAP, MIN_CLOUD_DAILY_CAP, saveCloudDailyCap } from "@/lib/push-cloud-cap";
 import { StickerManager } from "./sticker-manager";
 import { ChatPluginManager } from "./chat-plugin-manager";
@@ -558,6 +559,7 @@ function FollowUpSettingsEditor({ onBack }: { onBack: () => void }) {
         saveFollowUpConfig(next);
     };
 
+    const [confirming, setConfirming] = useState(false);
     const handleResetDefaults = () => {
         setConfig(defaults);
         saveFollowUpConfig(defaults);
@@ -624,13 +626,23 @@ function FollowUpSettingsEditor({ onBack }: { onBack: () => void }) {
 
                 {/* Reset button */}
                 <div className="menu-group">
-                    <button className="menu-item" onClick={handleResetDefaults}>
+                    <button className="menu-item" onClick={() => setConfirming(true)}>
                         <ProfileSettingsIcon icon={RotateCcw} color={BINDING_ACCENTS.regex} />
                         <div className="menu-label-group"><span className="menu-label menu-label-danger">恢復預設</span></div>
                     </button>
                 </div>
 
             </div>
+            {confirming && (
+                <ConfirmDialog
+                    title="恢復預設？"
+                    message="目前的追發設定會換回預設值，無法復原。"
+                    variant="danger"
+                    confirmLabel="恢復預設"
+                    onConfirm={() => { handleResetDefaults(); setConfirming(false); }}
+                    onCancel={() => setConfirming(false)}
+                />
+            )}
         </PageShell>
     );
 }
@@ -640,6 +652,7 @@ function FollowUpSettingsEditor({ onBack }: { onBack: () => void }) {
    ══════════════════════════════════════════ */
 function ApiLogViewer({ onBack }: { onBack: () => void }) {
     const [logs, setLogs] = useState<DebugInfo[]>([]);
+    const [confirming, setConfirming] = useState(false);
     const [expandedId, setExpandedId] = useState<string | null>(null);
     // 來源過濾：hiddenSources 裡記錄被取消勾選的來源；空集 = 全部顯示。
     // 選擇器收進右上角三點按鈕開啟的底部彈窗，列表區不再佔一塊
@@ -836,7 +849,7 @@ function ApiLogViewer({ onBack }: { onBack: () => void }) {
 
                         {/* Clear button */}
                         <div className="menu-group mt-4">
-                            <button className="menu-item" onClick={handleClear}>
+                            <button className="menu-item" onClick={() => setConfirming(true)}>
                                 <div className="menu-icon"><Trash2 size={18} color="var(--c-icon)" /></div>
                                 <div className="menu-label-group"><span className="menu-label menu-label-danger">清空記錄</span></div>
                             </button>
@@ -845,6 +858,16 @@ function ApiLogViewer({ onBack }: { onBack: () => void }) {
                 )}
 
             </div>
+            {confirming && (
+                <ConfirmDialog
+                    title="清空呼叫記錄？"
+                    message="全部記錄都會刪除，無法復原。"
+                    variant="danger"
+                    confirmLabel="清空"
+                    onConfirm={() => { handleClear(); setConfirming(false); }}
+                    onCancel={() => setConfirming(false)}
+                />
+            )}
         </PageShell>
     );
 }
@@ -860,6 +883,7 @@ function InlineMomentsSettings({ onBack }: { onBack: () => void }) {
     const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
     const [posting, setPosting] = useState(false);
     const [showAutoPostList, setShowAutoPostList] = useState(false);
+    const [confirming, setConfirming] = useState(false);
 
     const contacts = loadChatContacts();
     const chars = loadCharacters();
@@ -1165,13 +1189,23 @@ function InlineMomentsSettings({ onBack }: { onBack: () => void }) {
                 </div>
 
                 <div className="menu-group">
-                    <button className="menu-item" onClick={() => { setConfig(DEFAULT_MOMENTS_CONFIG); saveMomentsConfig(DEFAULT_MOMENTS_CONFIG); }}>
+                    <button className="menu-item" onClick={() => setConfirming(true)}>
                         <ProfileSettingsIcon icon={RotateCcw} color={BINDING_ACCENTS.regex} />
                         <div className="menu-label-group"><span className="menu-label menu-label-danger">恢復預設</span></div>
                     </button>
                 </div>
 
             </div>
+            {confirming && (
+                <ConfirmDialog
+                    title="恢復預設？"
+                    message="朋友圈設定、自動發帖名單和自訂提示詞都會換回預設，無法復原。"
+                    variant="danger"
+                    confirmLabel="恢復預設"
+                    onConfirm={() => { setConfig(DEFAULT_MOMENTS_CONFIG); saveMomentsConfig(DEFAULT_MOMENTS_CONFIG); setConfirming(false); }}
+                    onCancel={() => setConfirming(false)}
+                />
+            )}
             {editingBilingualPrompt && (
                 <div className="modal-overlay">
                     <div className="modal-dialog chat-bilingual-prompt-dialog">

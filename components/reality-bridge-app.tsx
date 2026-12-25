@@ -251,6 +251,8 @@ export function RealityBridgeApp({ onClose, onNotice }: {
   const [editingScreenChat, setEditingScreenChat] = useState<ScreenChatSettings | null>(null);
   const [histSec, setHistSec] = useState<"feed" | "commands">("feed");
   const [confirmClear, setConfirmClear] = useState(false);
+  /** 刪除聯動／快捷動作／資料項前的確認 */
+  const [confirmDelete, setConfirmDelete] = useState<{ title: string; message: string; onConfirm: () => void } | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [wizStep, setWizStep] = useState(1);
   const [wizMax, setWizMax] = useState(1);
@@ -1546,11 +1548,15 @@ export function RealityBridgeApp({ onClose, onNotice }: {
                   <button
                     type="button"
                     className="rb-del-link"
-                    onClick={() => {
-                      persistRules(rules.filter(rule => rule.id !== editing.id));
-                      setEditing(null);
-                      onNotice?.("聯動已刪除");
-                    }}
+                    onClick={() => setConfirmDelete({
+                      title: "刪除這條聯動？",
+                      message: `「${editing.name.trim() || editing.matchType.trim() || "未命名"}」刪掉後無法復原；已收到的記錄不受影響。`,
+                      onConfirm: () => {
+                        persistRules(rules.filter(rule => rule.id !== editing.id));
+                        setEditing(null);
+                        onNotice?.("聯動已刪除");
+                      },
+                    })}
                   >刪除這條聯動</button>
                 ) : null}
               </div>
@@ -1829,11 +1835,15 @@ export function RealityBridgeApp({ onClose, onNotice }: {
                   )}
                   <p className="rb-hint">建議先發一條測試確認鏈路通了再儲存；儲存后角色即可呼叫這個工具。</p>
                   {isExistingShortcut ? (
-                    <button type="button" className="rb-del-link" onClick={() => {
-                      persistShortcutActions(shortcutActions.filter(item => item.id !== editingShortcut.id));
-                      setEditingShortcut(null);
-                      onNotice?.("快捷動作已刪除");
-                    }}>刪除這個快捷動作</button>
+                    <button type="button" className="rb-del-link" onClick={() => setConfirmDelete({
+                      title: "刪除這個快捷動作？",
+                      message: `「${editingShortcut.name.trim() || "未命名"}」刪掉後角色不能再呼叫它，無法復原；iPhone 上的捷徑不會被刪。`,
+                      onConfirm: () => {
+                        persistShortcutActions(shortcutActions.filter(item => item.id !== editingShortcut.id));
+                        setEditingShortcut(null);
+                        onNotice?.("快捷動作已刪除");
+                      },
+                    })}>刪除這個快捷動作</button>
                   ) : null}
                 </div>
               ) : null}
@@ -1956,11 +1966,15 @@ export function RealityBridgeApp({ onClose, onNotice }: {
                   ) : null}
                   <p className="rb-hint">儲存后角色即可通過工具查詢這項資料（需在「工具箱 → 內建能力」啟用「現實橋」）。</p>
                   {dataItems.some(item => item.id === editingItem.id) ? (
-                    <button type="button" className="rb-del-link" onClick={() => {
-                      persistDataItems(dataItems.filter(item => item.id !== editingItem.id));
-                      setEditingItem(null);
-                      onNotice?.("資料項已刪除");
-                    }}>刪除這個資料項</button>
+                    <button type="button" className="rb-del-link" onClick={() => setConfirmDelete({
+                      title: "刪除這個資料項？",
+                      message: `「${editingItem.name.trim() || "未命名"}」刪掉後角色不能再查詢它，無法復原；iPhone 上的自動化不會被刪。`,
+                      onConfirm: () => {
+                        persistDataItems(dataItems.filter(item => item.id !== editingItem.id));
+                        setEditingItem(null);
+                        onNotice?.("資料項已刪除");
+                      },
+                    })}>刪除這個資料項</button>
                   ) : null}
                 </div>
               ) : null}
@@ -2151,6 +2165,23 @@ export function RealityBridgeApp({ onClose, onNotice }: {
                   onClick={screenWizNext}
                   aria-label={screenWizStep === 4 ? "儲存螢幕速聊" : "下一步"}
                 >{screenWizStep === 4 ? RB_ICON_CHECK : RB_ICON_ARROW}</button>
+              </div>
+            </div>
+          </div>
+        ) : null}
+
+        {/* 放在各精靈後面，才會疊在上面 */}
+        {confirmDelete ? (
+          <div className="rb-modal-mask rb-menu-mask" onClick={() => setConfirmDelete(null)}>
+            <div className="rb-modal rb-glass-modal" role="dialog" aria-modal="true" aria-label={confirmDelete.title} onClick={event => event.stopPropagation()}>
+              <b className="rb-modal-title">{confirmDelete.title}</b>
+              <p className="rb-help">{confirmDelete.message}</p>
+              <div className="rb-editor-btns">
+                <button type="button" className="rb-btn ghost" onClick={() => setConfirmDelete(null)}>取消</button>
+                <button type="button" className="rb-btn ghost danger" onClick={() => {
+                  confirmDelete.onConfirm();
+                  setConfirmDelete(null);
+                }}>刪除</button>
               </div>
             </div>
           </div>

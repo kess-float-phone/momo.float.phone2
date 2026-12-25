@@ -25,6 +25,7 @@ import {
 import { SettingsContext } from "../phone-settings-app";
 import { ICONS, type IconId } from "@/lib/desktop-config";
 import { IconGlyph } from "@/components/icon-glyph";
+import { ConfirmDialog } from "@/components/ui/modal";
 import { CUSTOM_APPS_UPDATED_EVENT, loadInstalledCustomApps } from "@/lib/custom-app-storage";
 import { toCustomAppIconId } from "@/lib/custom-app-types";
 import type { InstalledCustomApp } from "@/lib/custom-app-types";
@@ -142,6 +143,7 @@ export function BindingManager() {
     const [activeSlotSheetField, setActiveSlotSheetField] = useState<BindingField | null>(null);
     const [activeAuxSheetField, setActiveAuxSheetField] = useState<AuxBindingField | null>(null);
     const [showCharacterPicker, setShowCharacterPicker] = useState(false);
+    const [confirmResetApp, setConfirmResetApp] = useState(false);
     const [isLoaded, setIsLoaded] = useState(false);
 
     const reloadData = () => {
@@ -1194,8 +1196,24 @@ export function BindingManager() {
                         })}
                     </section>
 
+                    {confirmResetApp && (
+                        <ConfirmDialog
+                            title="清除專屬設定？"
+                            message={appBindingScope === "global"
+                                ? "這個 App 單獨選的 API、預設、世界書等設定會全部清掉，改跟全域設定，無法復原。"
+                                : "這個角色在此 App 單獨選的 API、預設、世界書等設定會全部清掉，改跟上一層設定，無法復原。"}
+                            icon={RotateCcw}
+                            variant="danger"
+                            confirmLabel="清除"
+                            onConfirm={() => {
+                                resetAppBinding();
+                                setConfirmResetApp(false);
+                            }}
+                            onCancel={() => setConfirmResetApp(false)}
+                        />
+                    )}
                     <button
-                        onClick={resetAppBinding}
+                        onClick={() => setConfirmResetApp(true)}
                         className="ui-btn ui-btn-soft-danger flex justify-center"
                     >
                         <RotateCcw size={16} /> {appBindingScope === "global" ? "清除這個 App 的專屬設定" : "清除這個角色在此 App 的專屬設定"}

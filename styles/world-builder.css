@@ -970,6 +970,19 @@
   margin-top: 6px;
 }
 
+/* ── 確認視窗 ── */
+.wb-confirm-text {
+  margin: 0 0 14px;
+  font-size: calc(13px*var(--app-text-scale,1));
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.wb-confirm-danger {
+  color: rgba(255, 150, 130, 0.95);
+  border-color: rgba(255, 100, 80, 0.3);
+}
+
 /* ── 設定開關 ── */
 .wb-setting-row {
   display: flex;

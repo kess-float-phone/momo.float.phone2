@@ -2,7 +2,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { AlertCircle } from "lucide-react";
 import { Toggle } from "@/components/ui/form";
+import { ConfirmDialog } from "@/components/ui/modal";
 import {
   captureZoneCenter,
   formatPlace,
@@ -45,6 +47,7 @@ export function LocationCard({ settings, chars, update, flush }: {
   const [zoneName, setZoneName] = useState("家");
   const [zoneRadius, setZoneRadius] = useState<number>(500);
   const [zoneMsg, setZoneMsg] = useState("");
+  const [deletingZone, setDeletingZone] = useState<{ id: string; name: string } | null>(null);
 
   useEffect(() => {
     const onUpdate = () => setResult(getLocationResult());
@@ -133,7 +136,7 @@ export function LocationCard({ settings, chars, update, flush }: {
                 <select className="rw-input rw-zone-radius" value={z.radiusM} aria-label={`${z.name}的範圍`} onChange={e => setLoc({ zones: loc.zones.map(x => (x.id === z.id ? { ...x, radiusM: Number(e.target.value) } : x)) })}>
                   {[...new Set([...ZONE_RADIUS_OPTIONS, z.radiusM])].sort((a, b) => a - b).map(m => <option key={m} value={m}>{radiusLabel(m)}</option>)}
                 </select>
-                <button type="button" className="rw-btn rw-btn-ghost" onClick={() => setLoc({ zones: loc.zones.filter(x => x.id !== z.id) })}>刪除</button>
+                <button type="button" className="rw-btn rw-btn-ghost" onClick={() => setDeletingZone({ id: z.id, name: z.name })}>刪除</button>
               </div>
             ))}
             {loc.zones.length < MAX_PRIVACY_ZONES && (
@@ -148,6 +151,20 @@ export function LocationCard({ settings, chars, update, flush }: {
               <div>
                 <button type="button" className="rw-btn rw-btn-block" disabled={busy} onClick={() => void addZoneHere()}>把現在的位置設為隱藏地點</button>
               </div>
+            )}
+            {deletingZone && (
+              <ConfirmDialog
+                title={`刪除隱藏地點「${deletingZone.name}」？`}
+                message="刪掉後，你在那裡時會照平常查地名，角色看得到你在哪一帶。無法復原，要再隱藏得回到那裡重新設定。"
+                icon={AlertCircle}
+                variant="danger"
+                confirmLabel="刪除"
+                onConfirm={() => {
+                  setLoc({ zones: loc.zones.filter(x => x.id !== deletingZone.id) });
+                  setDeletingZone(null);
+                }}
+                onCancel={() => setDeletingZone(null)}
+              />
             )}
             {zoneMsg && <p className="rw-hint">{zoneMsg}</p>}
             <p className="rw-hint">名字別寫真實地址。隱藏地點的圓心存在這台手機，會跟著備份，這樣換手機還原後保護還在。</p>

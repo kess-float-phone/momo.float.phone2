@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { saveScene, loadScene, getAllScenes, deleteScene, type SavedScene } from "./scene-db";
 import type { SceneObject } from "./scene-store";
+import WbConfirm from "./WbConfirm";
 
 interface Props {
   open: boolean;
@@ -17,6 +18,7 @@ interface Props {
 export default function SceneSaveLoadModal({ open, mode, currentObjects, onLoad, onSaved, onClose }: Props) {
   const [scenes, setScenes] = useState<SavedScene[]>([]);
   const [saveName, setSaveName] = useState("");
+  const [pending, setPending] = useState<{ kind: "delete" | "overwrite"; scene: SavedScene } | null>(null);
 
   useEffect(() => {
     if (open) {
@@ -58,6 +60,7 @@ export default function SceneSaveLoadModal({ open, mode, currentObjects, onLoad,
   if (!open) return null;
 
   return (
+    <>
     <div className="wb-modal-overlay" onClick={onClose}>
       <div className="wb-modal" onClick={(e) => e.stopPropagation()}>
         <div className="wb-modal-header">
@@ -104,11 +107,11 @@ export default function SceneSaveLoadModal({ open, mode, currentObjects, onLoad,
                   </div>
                   <div className="wb-scene-actions">
                     {mode === "save" ? (
-                      <button className="wb-scene-btn" onClick={() => handleOverwrite(s)}>覆蓋</button>
+                      <button className="wb-scene-btn" onClick={() => setPending({ kind: "overwrite", scene: s })}>覆蓋</button>
                     ) : (
                       <button className="wb-scene-btn wb-scene-btn-primary" onClick={() => handleLoad(s)}>載入</button>
                     )}
-                    <button className="wb-scene-btn wb-scene-btn-danger" onClick={() => handleDelete(s.id)}>刪除</button>
+                    <button className="wb-scene-btn wb-scene-btn-danger" onClick={() => setPending({ kind: "delete", scene: s })}>刪除</button>
                   </div>
                 </div>
               ))}
@@ -123,5 +126,21 @@ export default function SceneSaveLoadModal({ open, mode, currentObjects, onLoad,
         )}
       </div>
     </div>
+    {pending && (
+      <WbConfirm
+        title={pending.kind === "delete" ? "刪除這個場景？" : "覆蓋這個場景？"}
+        message={pending.kind === "delete"
+          ? `「${pending.scene.name}」（${pending.scene.objects.length} 個物體）會被刪除，無法復原。`
+          : `「${pending.scene.name}」原本的 ${pending.scene.objects.length} 個物體會換成現在的 ${currentObjects.length} 個，無法復原。`}
+        confirmLabel={pending.kind === "delete" ? "刪除" : "覆蓋"}
+        onConfirm={() => {
+          const { kind, scene } = pending;
+          setPending(null);
+          void (kind === "delete" ? handleDelete(scene.id) : handleOverwrite(scene));
+        }}
+        onCancel={() => setPending(null)}
+      />
+    )}
+    </>
   );
 }

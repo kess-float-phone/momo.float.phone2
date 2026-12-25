@@ -63,6 +63,7 @@ export function RelationPairSheet({
   onDelete: (relationId: string) => void;
   onClose: () => void;
 }) {
+  const [confirmId, setConfirmId] = useState<string | null>(null);
   return (
     <div className="wt-modal" onClick={onClose}>
       <div className="wt-paper" onClick={e => e.stopPropagation()}>
@@ -82,7 +83,7 @@ export function RelationPairSheet({
                 <button
                   type="button"
                   className="wt-btn wt-btn-danger wt-btn-small"
-                  onClick={() => onDelete(relation.id)}
+                  onClick={() => setConfirmId(relation.id)}
                   aria-label="刪除這條關係"
                 >
                   剪斷
@@ -92,6 +93,13 @@ export function RelationPairSheet({
           </ul>
         )}
         <div className="wt-paper-actions">
+          {relations.some(relation => relation.id === confirmId) && (
+            <>
+              <span className="wt-paper-confirm">「{relations.find(relation => relation.id === confirmId)?.label}」剪斷後無法復原</span>
+              <button type="button" className="wt-btn wt-btn-danger" onClick={() => { onDelete(confirmId!); setConfirmId(null); }}>剪斷</button>
+              <button type="button" className="wt-btn" onClick={() => setConfirmId(null)}>取消</button>
+            </>
+          )}
           <span className="wt-paper-spacer" />
           <button type="button" className="wt-btn wt-btn-primary" onClick={onClose}>完成</button>
         </div>

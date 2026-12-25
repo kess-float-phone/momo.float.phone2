@@ -46,6 +46,7 @@ import { MIN_SUMMARY_EVENTS, buildSummaryStatus, countInPickedRange, countPendin
 import { SUMMARIZE_RANGE_OPTIONS, SummarizeCard, SummarizePickSheet, SummarizeRangeSheet } from "./summarize-card";
 import { runSummarizationPipeline } from "@/lib/memory-summarizer";
 import { runCoreMemoryPipeline } from "@/lib/core-memory-builder";
+import { CORE_VERSIONS_TO_KEEP } from "@/lib/core-memory-versions";
 import { runDigest, undoLastDigest, lastDigestRun, describeDigestRun, isDigestEntry, loadDigestReports, type DigestRun, type DigestReport } from "@/lib/memory-digest";
 import { MEMORY_ROOMS, HOPE_STATE_LABEL, UNRESOLVED_STATE_LABEL, hopeStateOf, isDormant, isMemoryRoom, isMisanchoredLegacyPromise, isPinned, memoryRoomLabel, pinnedUntilOf, roomOf, unresolvedStateOf, type MemoryRoom } from "@/lib/memory-rooms";
 import { boxMemberIds, isBox } from "@/lib/memory-boxes";
@@ -323,6 +324,9 @@ export function MemoryBankPage({
     const [calibrating, setCalibrating] = useState<MemoryEntry | null>(null);
     const [lastCalibration, setLastCalibration] = useState<{ before: MemoryEntry; after: MemoryEntry } | null>(null);
     const [confirmClearAll, setConfirmClearAll] = useState(false);
+    /** 重建核心記憶前的確認：還沒提煉的長期記憶條數 */
+    const [confirmRebuildCore, setConfirmRebuildCore] = useState<number | null>(null);
+    const [confirmResetPrompt, setConfirmResetPrompt] = useState<"summary" | "core" | null>(null);
     const [pickedCharId, setPickedCharId] = useState<string | null>(null);
     const [entryMenuId, setEntryMenuId] = useState<string | null>(null);
     const [memoryEditor, setMemoryEditor] = useState<MemoryEditorState | null>(null);
@@ -710,9 +714,8 @@ export function MemoryBankPage({
         }
     };
 
-    const handleManualRebuildCore = async () => {
+    const requestRebuildCore = async () => {
         if (!selectedCharId || rebuildingCore) return;
-        setRebuildingCore(true);
         try {
             const lastCoreSummarizedAt = getLastCoreSummarizedTimestamp(selectedCharId);
             const longTermEntries = await loadMemoryEntriesByType(selectedCharId, "long_term");
@@ -722,7 +725,17 @@ export function MemoryBankPage({
                 showNotice(lastCoreSummarizedAt ? "沒有新的長期記憶需要總結" : "沒有可用於總結核心記憶的長期記憶");
                 return;
             }
+            setConfirmRebuildCore(pendingLongTermCount);
+        } catch (err) {
+            console.error("[MemoryBank] Manual core rebuild check failed:", err);
+            showNotice("核心記憶重建失敗: " + String(err));
+        }
+    };
 
+    const handleManualRebuildCore = async () => {
+        if (!selectedCharId || rebuildingCore) return;
+        setRebuildingCore(true);
+        try {
             const result = await runCoreMemoryPipeline(selectedCharId, selectedChar?.name ?? "");
             if (result.success) {
                 showNotice(result.rebuiltCount ? `核心記憶已重建（${result.rebuiltCount}條）` : "核心記憶已重建");
@@ -1802,7 +1815,7 @@ export function MemoryBankPage({
                                 <div className="menu-right">
                                     <button
                                         className="ui-btn ui-btn-outline py-1 px-3 ts-12"
-                                        onClick={handleManualRebuildCore}
+                                        onClick={() => void requestRebuildCore()}
                                         disabled={rebuildingCore}
                                     >
                                         <Archive size={12} className="mr-1" />
@@ -2064,6 +2077,20 @@ export function MemoryBankPage({
                             />
                         ) : null}
 
+                        {confirmRebuildCore !== null ? (
+                            <ConfirmDialog
+                                title="重建核心記憶？"
+                                message={`有 ${confirmRebuildCore} 條長期記憶還沒提煉，會寫成新的一版核心記憶，並一起更新常駐認知。要呼叫模型 2 次（各 1 次）。核心記憶保留最近 ${CORE_VERSIONS_TO_KEEP} 版可以回看，常駐認知改了不能復原。`}
+                                icon={AlertCircle}
+                                confirmLabel="重建"
+                                onConfirm={() => {
+                                    setConfirmRebuildCore(null);
+                                    void handleManualRebuildCore();
+                                }}
+                                onCancel={() => setConfirmRebuildCore(null)}
+                            />
+                        ) : null}
+
                         {summarizeRangeOpen ? (
                             <SummarizeRangeSheet
                                 status={summaryStatus}
@@ -2082,6 +2109,22 @@ export function MemoryBankPage({
                         ) : null}
                     </>
                 )}
+
+                {confirmResetPrompt ? (
+                    <ConfirmDialog
+                        title="恢復預設提示詞？"
+                        message={`你改過的${confirmResetPrompt === "core" ? "核心記憶" : "長期記憶"}總結提示詞會被預設內容取代，無法復原。`}
+                        icon={AlertCircle}
+                        variant="danger"
+                        confirmLabel="恢復預設"
+                        onConfirm={() => {
+                            if (confirmResetPrompt === "core") handleResetCorePrompt();
+                            else handleResetPrompt();
+                            setConfirmResetPrompt(null);
+                        }}
+                        onCancel={() => setConfirmResetPrompt(null)}
+                    />
+                ) : null}
 
                 {/* Memory source filter — one entry row, full picker lives in a bottom sheet */}
                 <p className="menu-group-desc mx-2">記憶來源</p>
@@ -2294,7 +2337,7 @@ export function MemoryBankPage({
                         </div>
                         {!isDefault && (
                             <div className="menu-right">
-                                <button onClick={handleResetPrompt} className="menu-label menu-label-danger ts-12 underline">
+                                <button onClick={() => setConfirmResetPrompt("summary")} className="menu-label menu-label-danger ts-12 underline">
                                     恢復預設
                                 </button>
                             </div>
@@ -2329,7 +2372,7 @@ export function MemoryBankPage({
                         </div>
                         {!isCoreDefault && (
                             <div className="menu-right">
-                                <button onClick={handleResetCorePrompt} className="menu-label menu-label-danger ts-12 underline">
+                                <button onClick={() => setConfirmResetPrompt("core")} className="menu-label menu-label-danger ts-12 underline">
                                     恢復預設
                                 </button>
                             </div>

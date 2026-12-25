@@ -1936,6 +1936,15 @@ function expandToolExecutionDeleteSet(messages: ChatMessage[]): ChatMessage[] {
     return expanded;
 }
 
+/** 刪除前確認用：列出「刪除」（below=false）或「刪除以下」（below=true）實際會刪掉的訊息，範圍與下面兩個刪除函式相同。 */
+export function listChatMessagesToDelete(messageId: string, below: boolean): ChatMessage[] {
+    const targetMsg = _messagesCache.find(m => m.id === messageId);
+    if (!targetMsg) return [];
+    return expandToolExecutionDeleteSet(below
+        ? _messagesCache.filter(m => m.sessionId === targetMsg.sessionId && compareChatMessages(m, targetMsg) >= 0)
+        : [targetMsg]);
+}
+
 export function deleteChatMessage(messageId: string) {
     const targetMsg = _messagesCache.find(m => m.id === messageId);
     if (!targetMsg) return;

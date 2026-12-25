@@ -4,6 +4,7 @@
 import { useState, type CSSProperties } from "react";
 import { Moon } from "lucide-react";
 import { Input } from "@/components/ui/form";
+import { ConfirmDialog } from "@/components/ui/modal";
 import { loadCharacters } from "@/lib/character-storage";
 import { generateCharRoutine, loadCharRoutine, saveCharRoutine, type BusyWindow, type CharRoutine, type Regularity } from "@/lib/char-routine";
 
@@ -23,6 +24,7 @@ export function CharRoutineSection({ characterId, accent }: { characterId: strin
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
+  const [confirmClear, setConfirmClear] = useState(false);
 
   const commit = (next: CharRoutine) => {
     setRoutine(next);
@@ -50,6 +52,7 @@ export function CharRoutineSection({ characterId, accent }: { characterId: strin
   const summary = routine.sleepStart ? `睡 ${routine.sleepStart}–${routine.sleepEnd}` : routine.busy.length ? `${routine.busy.length} 段忙碌` : "未設定";
 
   return (
+    <>
     <div className="menu-group">
       <div className="menu-item" role="button" tabIndex={0} onClick={() => setOpen(v => !v)} onKeyDown={e => { if (e.key === "Enter") setOpen(v => !v); }}>
         <span className="chat-info-icon" style={{ "--icon-color": accent } as CSSProperties}>
@@ -106,12 +109,23 @@ export function CharRoutineSection({ characterId, accent }: { characterId: strin
             )}
             <button type="button" className="ts-12 font-medium" disabled={busy} onClick={() => void generate()}>{busy ? "產生中…" : "依人設產生"}</button>
             {(routine.sleepStart || routine.busy.length > 0) && (
-              <button type="button" className="ts-12 opacity-60" onClick={() => { commit(EMPTY); setMsg(""); }}>清除</button>
+              <button type="button" className="ts-12 opacity-60" onClick={() => setConfirmClear(true)}>清除</button>
             )}
           </div>
           {msg && <div className="ts-12 opacity-65">{msg}</div>}
         </div>
       )}
     </div>
+    {confirmClear && (
+      <ConfirmDialog
+        title="清除他的作息？"
+        message="睡覺和忙碌時段會全部清掉，無法復原。"
+        variant="danger"
+        confirmLabel="清除"
+        onConfirm={() => { commit(EMPTY); setMsg(""); setConfirmClear(false); }}
+        onCancel={() => setConfirmClear(false)}
+      />
+    )}
+    </>
   );
 }

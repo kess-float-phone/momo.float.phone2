@@ -110,6 +110,7 @@ function ProseStyleEditor({
         }}><PlusIcon width={15} /></button>
         <button type="button" aria-label="刪除文風方案" disabled={schemes.length <= 1} onClick={() => {
           if (schemes.length <= 1) return;
+          if (!window.confirm(`刪除文風方案「${active.name}」？所有角色都會少掉這套，無法復原。`)) return;
           const next = schemes.filter((item) => item.id !== active.id);
           onChange(next, next[0].id);
         }}><TrashIcon width={14} /></button>
@@ -684,6 +685,7 @@ export function StorySettingsPage(props: StorySettingsPageProps) {
                 }}><PlusIcon width={15} /></button>
                 <button type="button" aria-label="刪除快捷輸入方案" disabled={repo.quickInputSchemes.length <= 1} onClick={() => {
                   if (repo.quickInputSchemes.length <= 1) return;
+                  if (!window.confirm(`刪除輸入方案「${quickInputActive.name}」？所有角色都會少掉這套，無法復原。`)) return;
                   const next = repo.quickInputSchemes.filter((item) => item.id !== quickInputActive.id);
                   patchRepo({ quickInputSchemes: next });
                   props.onUiPrefsChange({ ...props.uiPrefs, activeQuickInputSchemeId: next[0].id });

@@ -8,6 +8,7 @@ import { findPlayableMatch, getNeteaseLyricsWithTranslation, getNeteasePlayUrl, 
 import { kvGet, kvSet, registerKvMigration } from "./kv-db";
 import { recordMusicPlay } from "./cross-app-timeline";
 import { registerMusicControlBridge } from "./music-control-bridge";
+import { QUEUE_MAX_SIZE } from "./music-queue";
 
 // ── Types ──
 
@@ -75,7 +76,6 @@ export function useMusicControlsOptional(): MusicControlsValue | null {
 
 const QUEUE_STORAGE_KEY = "ai_phone_music_queue_v1";
 registerKvMigration(QUEUE_STORAGE_KEY);
-const QUEUE_MAX_SIZE = 200;
 
 function loadPersistedQueue(): MusicTrack[] {
     if (typeof window === "undefined") return [];

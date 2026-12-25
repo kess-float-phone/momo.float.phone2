@@ -125,6 +125,7 @@ type GameCommentDisplayItem = {
   replyTargetName?: string;
   visualDepth: 0 | 1;
 };
+type GameConfirmTask = { title: string; message: string; confirmLabel: string; run: () => void };
 type CommentDeleteTarget = { template: GameTemplate; comment: GameComment };
 
 const GAME_PREVIEW_LOCAL_ID_PREFIX = "preview_game_";
@@ -828,6 +829,7 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
   const [studioMenuId, setStudioMenuId] = useState<string | null>(null);
   const [profileEditorOpen, setProfileEditorOpen] = useState(false);
   const [profileSaving, setProfileSaving] = useState(false);
+  const [confirmTask, setConfirmTask] = useState<GameConfirmTask | null>(null);
   const [coverDeleteConfirmOpen, setCoverDeleteConfirmOpen] = useState(false);
   const [profileDraftName, setProfileDraftName] = useState("");
   const [profileDraftAvatar, setProfileDraftAvatar] = useState("");
@@ -1228,7 +1230,17 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
       openCollectionPicker(template);
       return;
     }
-    const result = deleteInstalledGame(existing.localId);
+    const recordCount = state.gameEvents.filter(item => item.localGameId === existing.localId).length;
+    setConfirmTask({
+      title: "從收藏櫃移除？",
+      message: `「${template.title}」的遊戲存檔${recordCount > 0 ? `和 ${recordCount} 則遊玩記錄` : ""}會一起刪除，無法復原。`,
+      confirmLabel: "移除",
+      run: () => removeTemplateFromLibrary(template, existing.localId),
+    });
+  }
+
+  function removeTemplateFromLibrary(template: GameTemplate, localId: string): void {
+    const result = deleteInstalledGame(localId);
     setState(result.state);
     if (!result.ok) {
       showNotice("error", result.error || "移除失敗");
@@ -2276,7 +2288,15 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
               <button
                 type="button"
                 className="is-danger"
-                onClick={() => deleteGameRecord(entry.id)}
+                onClick={() => {
+                  setRecordMenuId(null);
+                  setConfirmTask({
+                    title: "刪除這則遊玩記錄？",
+                    message: `「${title}」和${entry.characterName}的這則記錄會被刪除，無法復原。`,
+                    confirmLabel: "刪除",
+                    run: () => deleteGameRecord(entry.id),
+                  });
+                }}
               >
                 刪除
               </button>
@@ -2498,7 +2518,15 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
               <button type="button" onClick={() => { setStudioMenuId(null); void editPublished(template); }}>編輯</button>
               <button type="button" onClick={() => { setStudioMenuId(null); openTemplateDetails(template); }}>檢視詳情</button>
               <button type="button" onClick={() => { setStudioMenuId(null); void exportPublishedGameFile(template); }}>匯出檔案</button>
-              <button type="button" className="is-danger" onClick={() => { setStudioMenuId(null); void deletePublished(template); }}>刪除</button>
+              <button type="button" className="is-danger" onClick={() => {
+                setStudioMenuId(null);
+                setConfirmTask({
+                  title: "刪除已發布的遊戲？",
+                  message: `「${template.title}」會從共享大廳刪除，無法復原。`,
+                  confirmLabel: "刪除",
+                  run: () => void deletePublished(template),
+                });
+              }}>刪除</button>
             </div>
           ) : null}
         </div>
@@ -2547,7 +2575,15 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
             <div className="game-studio-card-menu-pop" onClick={event => event.stopPropagation()}>
               <button type="button" onClick={() => { setStudioMenuId(null); editDraft(item); }}>編輯</button>
               <button type="button" onClick={() => { setStudioMenuId(null); void exportDraftFile(item); }}>匯出檔案</button>
-              <button type="button" className="is-danger" onClick={() => { setStudioMenuId(null); deleteDraft(item.id); }}>刪除</button>
+              <button type="button" className="is-danger" onClick={() => {
+                setStudioMenuId(null);
+                setConfirmTask({
+                  title: "刪除這份草稿？",
+                  message: `草稿「${item.title}」會被刪除，無法復原。${item.publishedTemplateId ? "已發布的版本不受影響。" : ""}`,
+                  confirmLabel: "刪除",
+                  run: () => deleteDraft(item.id),
+                });
+              }}>刪除</button>
             </div>
           ) : null}
         </div>
@@ -2666,15 +2702,22 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
               className="game-detail-report-link"
               style={{ border: "none", background: "none", color: "var(--text-tertiary, #999)", fontSize: 11, alignSelf: "flex-end", padding: "2px 4px", cursor: "pointer" }}
               onClick={() => {
-                void submitContentReport({
-                  contentType: "game",
-                  contentId: template.id,
-                  preview: `${template.title} — ${gameDisplayDescription(template) || ""}`.slice(0, 200),
-                  ownerId: template.authorId || "",
-                  ownerName: template.authorName || "",
-                })
-                  .then(() => showNotice("success", "已舉報，管理員會盡快處理"))
-                  .catch(err => showNotice("error", err instanceof Error ? err.message : "舉報失敗"));
+                setConfirmTask({
+                  title: "舉報這個遊戲？",
+                  message: `「${template.title}」會送給管理員檢查，送出後不能收回。`,
+                  confirmLabel: "送出舉報",
+                  run: () => {
+                    void submitContentReport({
+                      contentType: "game",
+                      contentId: template.id,
+                      preview: `${template.title} — ${gameDisplayDescription(template) || ""}`.slice(0, 200),
+                      ownerId: template.authorId || "",
+                      ownerName: template.authorName || "",
+                    })
+                      .then(() => showNotice("success", "已舉報，管理員會盡快處理"))
+                      .catch(err => showNotice("error", err instanceof Error ? err.message : "舉報失敗"));
+                  },
+                });
               }}
             >
               舉報該遊戲
@@ -3357,20 +3400,62 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
               onClick={() => {
                 const { comment } = commentMenu;
                 setCommentMenu(null);
-                void submitContentReport({
-                  contentType: "game_comment",
-                  contentId: comment.id,
-                  preview: comment.content.slice(0, 200),
-                  ownerId: comment.authorId || "",
-                  ownerName: comment.authorName || "",
-                })
-                  .then(() => showNotice("success", "已舉報，管理員會盡快處理"))
-                  .catch(err => showNotice("error", err instanceof Error ? err.message : "舉報失敗"));
+                setConfirmTask({
+                  title: "舉報這則評論？",
+                  message: "這則評論會送給管理員檢查，送出後不能收回。",
+                  confirmLabel: "送出舉報",
+                  run: () => {
+                    void submitContentReport({
+                      contentType: "game_comment",
+                      contentId: comment.id,
+                      preview: comment.content.slice(0, 200),
+                      ownerId: comment.authorId || "",
+                      ownerName: comment.authorName || "",
+                    })
+                      .then(() => showNotice("success", "已舉報，管理員會盡快處理"))
+                      .catch(err => showNotice("error", err instanceof Error ? err.message : "舉報失敗"));
+                  },
+                });
               }}
             >
               舉報
             </button>
           </div>
+        </div>
+      ) : null}
+
+      {confirmTask ? (
+        <div className="game-modal" role="presentation" onClick={() => setConfirmTask(null)}>
+          <section
+            className="game-modal-card game-modal-card--comment-delete"
+            role="alertdialog"
+            aria-modal="true"
+            aria-label={confirmTask.title}
+            onClick={event => event.stopPropagation()}
+          >
+            <div className="game-modal-head">
+              <div>
+                <strong>{confirmTask.title}</strong>
+              </div>
+              <button type="button" aria-label="關閉" onClick={() => setConfirmTask(null)}>
+                <X size={18} />
+              </button>
+            </div>
+            <p className="game-delete-copy">{confirmTask.message}</p>
+            <div className="game-modal-actions">
+              <button type="button" onClick={() => setConfirmTask(null)}>取消</button>
+              <button
+                type="button"
+                className="is-danger"
+                onClick={() => {
+                  setConfirmTask(null);
+                  confirmTask.run();
+                }}
+              >
+                {confirmTask.confirmLabel}
+              </button>
+            </div>
+          </section>
         </div>
       ) : null}
 

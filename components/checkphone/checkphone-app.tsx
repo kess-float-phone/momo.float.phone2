@@ -385,6 +385,7 @@ export function CheckPhoneApp({ onClose }: CheckPhoneAppProps) {
   const [historyOpen, setHistoryOpen] = useState(false);
   const [historyGroups, setHistoryGroups] = useState<{ characterId: string; name: string; entries: CheckPhoneProjectionEntry[] }[]>([]);
   const [confirmClearHistoryCharId, setConfirmClearHistoryCharId] = useState<string | null>(null);
+  const [confirmDeleteHistoryEntry, setConfirmDeleteHistoryEntry] = useState<{ characterId: string; entryId: string; label: string } | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [batchOpen, setBatchOpen] = useState(false);
   const [batchAppIds, setBatchAppIds] = useState<CheckPhoneAppId[]>([]);
@@ -820,7 +821,7 @@ export function CheckPhoneApp({ onClose }: CheckPhoneAppProps) {
             </div>
           )}
 
-          {!manifest && !activeState?.loading && !activeState?.error && (
+          {!manifest && !activeState?.loading && (
             <div className="cp-screen-empty">
               <div className="cp-empty-circle"><PhoneScanArt /></div>
               <strong>{activeCharacter.name || "Unknown"}</strong>
@@ -1376,7 +1377,7 @@ export function CheckPhoneApp({ onClose }: CheckPhoneAppProps) {
                           type="button"
                           className="cp-history-entry-delete"
                           aria-label="刪除該記錄"
-                          onClick={() => handleDeleteHistoryEntry(group.characterId, entry.id)}
+                          onClick={() => setConfirmDeleteHistoryEntry({ characterId: group.characterId, entryId: entry.id, label: CHECKPHONE_APP_SPECS[entry.appId].label })}
                         >
                           <Trash2 size={14} strokeWidth={1.8} />
                         </button>
@@ -1387,6 +1388,20 @@ export function CheckPhoneApp({ onClose }: CheckPhoneAppProps) {
               </div>
             </div>
           </div>
+        )}
+        {confirmDeleteHistoryEntry && (
+          <ConfirmDialog
+            title="刪除這筆查手機記錄？"
+            message={`只刪這 1 筆「${confirmDeleteHistoryEntry.label}」記錄，刪除後不會再進入該角色的短期記憶，無法復原。`}
+            variant="danger"
+            confirmLabel="刪除"
+            cancelLabel="取消"
+            onConfirm={() => {
+              handleDeleteHistoryEntry(confirmDeleteHistoryEntry.characterId, confirmDeleteHistoryEntry.entryId);
+              setConfirmDeleteHistoryEntry(null);
+            }}
+            onCancel={() => setConfirmDeleteHistoryEntry(null)}
+          />
         )}
         {confirmClearHistoryCharId && (
           <ConfirmDialog

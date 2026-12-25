@@ -68,7 +68,13 @@ export function VnSelect({ onClose, onSelect, vnTheme, onThemeChange, onOpenAsse
 
   useLayoutEffect(() => {
     if (!activeId) return;
-    scrollRef.current?.querySelector('[data-active="true"]')?.scrollIntoView({ block: "nearest", inline: "center" });
+    // 只捲這排卡片；scrollIntoView 會連外層一起捲，整頁跟著歪
+    const list = scrollRef.current;
+    const card = list?.querySelector('[data-active="true"]');
+    if (!list || !card) return;
+    const listRect = list.getBoundingClientRect();
+    const cardRect = card.getBoundingClientRect();
+    list.scrollLeft += cardRect.left + cardRect.width / 2 - (listRect.left + listRect.width / 2);
   }, [activeId]);
 
   const handleSelect = (id: string) => {

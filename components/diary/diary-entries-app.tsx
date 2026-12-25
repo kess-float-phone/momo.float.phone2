@@ -13,6 +13,13 @@ import {
   DIARY_ENTRY_TIMER_SETTINGS_UPDATED_EVENT,
 } from "@/lib/diary-entry-timer-service";
 import {
+  addsDiaryTimerCalls,
+  applyDiaryTimerPatch,
+  describeDiaryTimerCalls,
+  resolveDiaryTimerIds,
+  type DiaryTimerPatch,
+} from "@/lib/diary-entry-timer-plan";
+import {
   createDiaryEntry,
   deleteDiaryEntry,
   loadDiaryEntries,
@@ -26,6 +33,10 @@ import {
 import type { DiaryEntry, DiaryEntryBlock, DiaryEntryTimerSettings, DiaryEntryTrigger } from "@/lib/diary-entry-types";
 import { getThemeAssetDataUrl, saveThemeAssetFromBlob } from "@/lib/theme-storage";
 import { explainRequestFailure } from "@/lib/usage-log";
+import { loadMemoryConfig } from "@/lib/memory-storage";
+import { isRerankReady } from "@/lib/memory-rerank";
+import { resolveAuxiliaryApiConfig, resolveRerankApiConfig } from "@/lib/settings-storage";
+import { ConfirmDialog } from "@/components/ui/modal";
 
 const DIARY_USER_FONT_FAMILY = "AIPhoneDiaryEntryUserFont";
 const DIARY_USER_FONT_STYLE_ID = "ai-phone-diary-entry-user-font-face";
@@ -246,10 +257,13 @@ export function DiaryEntriesApp({ onBack, onNotice }: DiaryEntriesAppProps) {
     refreshEntries();
   }, [refreshEntries]);
 
-  useEffect(() => {
-    saveDiaryEntryTimerSettings(settings);
+  const updateTimerSettings = useCallback((patch: DiaryTimerPatch) => {
+    // 以存好的那份為準，不蓋掉背景剛記下的上次時間
+    const next = applyDiaryTimerPatch(loadDiaryEntryTimerSettings(), patch, loadCharacters().map(character => character.id), Date.now());
+    saveDiaryEntryTimerSettings(next);
+    setSettings(next);
     window.dispatchEvent(new CustomEvent(DIARY_ENTRY_TIMER_SETTINGS_UPDATED_EVENT));
-  }, [settings]);
+  }, []);
 
   useEffect(() => {
     const handleEntriesUpdated = () => {
@@ -739,7 +753,7 @@ export function DiaryEntriesApp({ onBack, onNotice }: DiaryEntriesAppProps) {
           characters={characters}
           settings={settings}
           generatingCharacterIds={generatingCharacterIds}
-          onChange={setSettings}
+          onChange={updateTimerSettings}
           onClose={() => setTimerSettingsOpen(false)}
         />
       ) : null}
@@ -970,76 +984,140 @@ function DiaryEntryFontPanel({
   );
 }
 
+/** 找記憶時另外會用到的 API；沒設就沒有 */
+function describeRecallApis(): string {
+  const names = [
+    loadMemoryConfig().vectorRecallEnabled && resolveAuxiliaryApiConfig("embeddingApiConfigId") ? "向量" : "",
+    isRerankReady(resolveRerankApiConfig()) ? "重排序" : "",
+  ].filter(Boolean);
+  return names.length ? `每篇找記憶時，另外會用到${names.join("、")} API，各約 1 次。` : "";
+}
+
 function DiaryEntryTimerSettingsPanel({ characters, settings, generatingCharacterIds, onChange, onClose }: {
   characters: Character[];
   settings: DiaryEntryTimerSettings;
   generatingCharacterIds: string[];
-  onChange: (settings: DiaryEntryTimerSettings) => void;
+  onChange: (patch: DiaryTimerPatch) => void;
   onClose: () => void;
 }) {
   const busy = generatingCharacterIds.length > 0;
+  const allIds = characters.map(character => character.id);
+  const selectedIds = settings.enabled || settings.characterIds.length ? resolveDiaryTimerIds(settings, allIds) : [];
+  const [hoursDraft, setHoursDraft] = useState(String(settings.intervalHours));
+  const hours = Math.max(1, Math.min(720, Number(hoursDraft) || settings.intervalHours));
+  const [hint, setHint] = useState("");
+  const [pending, setPending] = useState<DiaryTimerPatch | null>(null);
 
-  const toggleTimerCharacter = (characterId: string) => {
-    onChange({
-      ...settings,
-      characterIds: settings.characterIds.includes(characterId)
-        ? settings.characterIds.filter(id => id !== characterId)
-        : [...settings.characterIds, characterId],
-    });
+  const request = (patch: DiaryTimerPatch) => {
+    setHint("");
+    if (addsDiaryTimerCalls(settings, patch, allIds)) setPending(patch);
+    else onChange(patch);
   };
 
+  // 不會增加呼叫的間隔直接存；開著時縮短間隔要按「套用」再確認
+  const settleHours = () => {
+    if (settings.enabled && hours < settings.intervalHours) return;
+    if (hours !== settings.intervalHours) onChange({ intervalHours: hours });
+    setHoursDraft(String(hours));
+  };
+
+  const toggleTimer = (enabled: boolean) => {
+    if (enabled && selectedIds.length === 0) {
+      setHint("先在下面選要寫日記的角色。");
+      return;
+    }
+    request(enabled ? { enabled, intervalHours: hours, characterIds: selectedIds } : { enabled });
+  };
+
+  const toggleTimerCharacter = (characterId: string) => {
+    const characterIds = selectedIds.includes(characterId)
+      ? selectedIds.filter(id => id !== characterId)
+      : [...selectedIds, characterId];
+    if (settings.enabled && characterIds.length === 0) {
+      onChange({ enabled: false, characterIds });
+      setHint("沒有選角色，已關閉定時。");
+      return;
+    }
+    request({ characterIds });
+  };
+
+  const close = () => { settleHours(); onClose(); };
+  const pendingHours = pending?.intervalHours ?? settings.intervalHours;
+  const pendingCount = (pending?.characterIds ?? selectedIds).length;
+
   return (
-    <div className="nw-modal-backdrop" role="dialog" aria-modal="true" onClick={onClose}>
-      <section className="diary-entry-settings" onClick={event => event.stopPropagation()}>
-        <header>
-          <div>
-            <h2>定時寫日記</h2>
-            <p>預設一天一次；未選擇角色時，會按全部角色處理。</p>
-          </div>
-          <button type="button" className="diary-icon-btn" onClick={onClose} aria-label="關閉">
-            <X size={18} />
-          </button>
-        </header>
+    <>
+      <div className="nw-modal-backdrop" role="dialog" aria-modal="true" onClick={close}>
+        <section className="diary-entry-settings" onClick={event => event.stopPropagation()}>
+          <header>
+            <div>
+              <h2>定時寫日記</h2>
+              <p>每位角色寫一篇會呼叫一次模型。</p>
+            </div>
+            <button type="button" className="diary-icon-btn" onClick={close} aria-label="關閉">
+              <X size={18} />
+            </button>
+          </header>
 
-        <div className="diary-entry-setting-grid">
-          <label className="diary-entry-toggle-row">
-            <span>
-              <Clock3 size={17} />
-              定時寫日記
-            </span>
-            <input
-              type="checkbox"
-              checked={settings.enabled}
-              onChange={event => onChange({ ...settings, enabled: event.target.checked })}
-            />
-          </label>
-          <label className="diary-entry-number-field">
-            <span>間隔小時</span>
-            <input
-              type="number"
-              min={1}
-              max={720}
-              value={settings.intervalHours}
-              onChange={event => onChange({ ...settings, intervalHours: Math.max(1, Math.min(720, Number(event.target.value) || 24)) })}
-            />
-          </label>
-        </div>
-
-        <section className="diary-entry-character-section">
-          <div className="diary-entry-section-title">
-            <strong>定時角色</strong>
-            <span>{settings.characterIds.length ? `已選 ${settings.characterIds.length} 個` : "預設全部"}</span>
+          <div className="diary-entry-setting-grid">
+            <label className="diary-entry-toggle-row">
+              <span>
+                <Clock3 size={17} />
+                定時寫日記
+              </span>
+              <input
+                type="checkbox"
+                checked={settings.enabled}
+                onChange={event => toggleTimer(event.target.checked)}
+              />
+            </label>
+            <label className="diary-entry-number-field">
+              <span>間隔小時</span>
+              <input
+                type="number"
+                min={1}
+                max={720}
+                value={hoursDraft}
+                onChange={event => setHoursDraft(event.target.value)}
+                onBlur={settleHours}
+              />
+            </label>
           </div>
-          <CharacterAvatarGrid
-            characters={characters}
-            selectedIds={settings.characterIds}
-            busyIds={generatingCharacterIds}
-            disabled={busy}
-            onToggle={toggleTimerCharacter}
-          />
+          <p role="status">
+            {hint || (selectedIds.length ? `${describeDiaryTimerCalls(hours, selectedIds.length)}${settings.enabled ? "" : "，還沒開啟"}` : "還沒選角色，不會呼叫模型。")}
+          </p>
+          {settings.enabled && hours !== settings.intervalHours ? (
+            <button type="button" className="diary-entry-confirm-btn" onClick={() => request({ intervalHours: hours })}>
+              套用每 {hours} 小時（目前每 {settings.intervalHours} 小時）
+            </button>
+          ) : null}
+
+          <section className="diary-entry-character-section">
+            <div className="diary-entry-section-title">
+              <strong>定時角色</strong>
+              <span>{selectedIds.length ? `已選 ${selectedIds.length} 位` : "還沒選"}</span>
+            </div>
+            <CharacterAvatarGrid
+              characters={characters}
+              selectedIds={selectedIds}
+              busyIds={generatingCharacterIds}
+              disabled={busy}
+              onToggle={toggleTimerCharacter}
+            />
+          </section>
         </section>
-      </section>
-    </div>
+      </div>
+      {pending ? (
+        <ConfirmDialog
+          title={settings.enabled ? "變更定時日記？" : "開啟定時日記？"}
+          message={`${describeDiaryTimerCalls(pendingHours, pendingCount)}。${describeRecallApis()}${settings.enabled ? "現在不會馬上寫，時間到了才寫。" : `現在不會馬上寫，第一篇在 ${pendingHours} 小時後。`}寫失敗不會自動重試。`}
+          icon={Clock3}
+          confirmLabel={settings.enabled ? "確認變更" : "確認開啟"}
+          onConfirm={() => { onChange(pending); setHoursDraft(String(pendingHours)); setPending(null); }}
+          onCancel={() => { setHoursDraft(String(settings.intervalHours)); setPending(null); }}
+        />
+      ) : null}
+    </>
   );
 }
 

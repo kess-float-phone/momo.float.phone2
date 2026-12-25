@@ -477,6 +477,7 @@ export function ChatSettingsPanel({
     });
 
     const [showConfirmClear, setShowConfirmClear] = useState(false);
+    const [showConfirmStatusGlobal, setShowConfirmStatusGlobal] = useState(false);
     const [showConfirmClearOffline, setShowConfirmClearOffline] = useState(false);
     const [showConfirmClearTools, setShowConfirmClearTools] = useState(false);
     const [showConfirmDeleteSession, setShowConfirmDeleteSession] = useState(false);
@@ -1316,7 +1317,7 @@ export function ChatSettingsPanel({
                             </div>
                         )}
                         {statusPresetSupported && !session.isGroup && !statusUsesGlobal && (
-                            <button className="menu-item" onClick={() => { clearStatusRegionConfig(session.id); setStatusRegion(getStatusRegionConfig(session.id, true)); setStatusUsesGlobal(true); }}>
+                            <button className="menu-item" onClick={() => setShowConfirmStatusGlobal(true)}>
                                 <ChatInfoIcon icon={Sparkles} color={BINDING_ACCENTS.preset} />
                                 <div className="menu-label-group"><span className="menu-label">狀態列恢復全域</span><span className="menu-desc">刪除目前會話覆蓋設定</span></div>
                                 <div className="menu-right"><ChevronRight size={16} /></div>
@@ -1976,6 +1977,24 @@ export function ChatSettingsPanel({
                     cancelLabel="取消"
                     onConfirm={handleClearHistory}
                     onCancel={() => setShowConfirmClear(false)}
+                />
+            )}
+
+            {showConfirmStatusGlobal && (
+                <ConfirmDialog
+                    title="狀態列恢復全域？"
+                    message="這個聊天自己的狀態列設定會刪除，改用全域設定，無法復原。"
+                    icon={AlertCircle}
+                    variant="danger"
+                    confirmLabel="恢復全域"
+                    cancelLabel="取消"
+                    onConfirm={() => {
+                        clearStatusRegionConfig(session.id);
+                        setStatusRegion(getStatusRegionConfig(session.id, true));
+                        setStatusUsesGlobal(true);
+                        setShowConfirmStatusGlobal(false);
+                    }}
+                    onCancel={() => setShowConfirmStatusGlobal(false)}
                 />
             )}
 

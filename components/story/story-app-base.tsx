@@ -545,6 +545,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
   const [contextMenuPoint, setContextMenuPoint] = useState<{ x: number; y: number } | null>(null);
   const [editingMessageId, setEditingMessageId] = useState<string | null>(null);
   const [continueFromId, setContinueFromId] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<{ kind: "one" | "from" | "retry"; id: string; count: number } | null>(null);
   const [editingContent, setEditingContent] = useState("");
   const [cssModalOpen, setCssModalOpen] = useState(false);
   const [quickStoryOpen, setQuickStoryOpen] = useState(false);
@@ -1827,6 +1828,28 @@ export function StoryApp({ onClose }: StoryAppProps) {
     setActiveMessageId(null);
     setStorageVersion(v => v + 1);
   }
+  /** 會刪掉段落的先問；重試最後一段不動到別段，直接重寫 */
+  function askStoryDelete(kind: "one" | "from" | "retry", msgId: string) {
+    setActiveMessageId(null);
+    const stored = loadStoryMessages(activeSessionId);
+    const target = stored.find(m => m.id === msgId);
+    if (!target) return;
+    const from = stored.filter(m => m.createdAt >= target.createdAt);
+    // 後面只剩失敗訊息時，重試不會刪到內容，不用問
+    const loses = from.some(m => m.id !== msgId && (m.role !== "system" || m.rawContent.startsWith("【線上聊天")));
+    if (kind === "retry" && !loses) { void handleStoryRetry(msgId); return; }
+    // 重試自己寫的那段會留著它，只刪後面的
+    const count = kind === "one" ? 1 : from.length - (kind === "retry" && target.role === "user" ? 1 : 0);
+    setPendingDelete({ kind, id: msgId, count });
+  }
+  function confirmStoryDelete() {
+    if (!pendingDelete) return;
+    const { kind, id } = pendingDelete;
+    setPendingDelete(null);
+    if (kind === "one") handleStoryDelete(id);
+    else if (kind === "from") handleStoryDeleteFrom(id);
+    else void handleStoryRetry(id);
+  }
   function handleStoryEditStart(msg: StoryMessage) {
     setEditingMessageId(msg.id);
     setEditingContent(msg.rawContent); // 僅作為非受控 textarea 的初始值
@@ -2286,15 +2309,15 @@ export function StoryApp({ onClose }: StoryAppProps) {
                                 <button onClick={() => handleStoryCopy(message.rawContent)} className="story-ctx-btn">複製</button>
                                 <button onClick={() => handleStoryEditStart(message)} className="story-ctx-btn">編輯</button>
                                 {(message.role === "assistant" || message.role === "user") && (
-                                  <button onClick={() => { void handleStoryRetry(message.id); }} className="story-ctx-btn story-ctx-btn-danger">重試</button>
+                                  <button onClick={() => askStoryDelete("retry", message.id)} className="story-ctx-btn story-ctx-btn-danger">重試</button>
                                 )}
                               </div>
                               <div style={{ display: "flex" }}>
                                 {(message.role === "assistant" || message.role === "user") && (
                                   <button onClick={() => handleStoryContinueFrom(message.id)} className="story-ctx-btn">從這段接著寫</button>
                                 )}
-                                <button onClick={() => handleStoryDelete(message.id)} className="story-ctx-btn story-ctx-btn-danger">刪除</button>
-                                <button onClick={() => handleStoryDeleteFrom(message.id)} className="story-ctx-btn story-ctx-btn-danger">刪除以下</button>
+                                <button onClick={() => askStoryDelete("one", message.id)} className="story-ctx-btn story-ctx-btn-danger">刪除</button>
+                                <button onClick={() => askStoryDelete("from", message.id)} className="story-ctx-btn story-ctx-btn-danger">刪除以下</button>
                               </div>
                               <div className="story-ctx-triangle" />
                             </div>
@@ -2418,6 +2441,22 @@ export function StoryApp({ onClose }: StoryAppProps) {
           </section>
         </div>
       ) : null}
+
+      {pendingDelete && (
+        <ConfirmDialog
+          title={{ one: "刪除這段？", from: "刪除這段和之後的內容？", retry: "重寫這裡？" }[pendingDelete.kind]}
+          message={{
+            one: "這段會被刪除，無法復原。",
+            from: `共 ${pendingDelete.count} 段會被刪除，無法復原。`,
+            retry: `從這裡開始的 ${pendingDelete.count} 段會被刪除再重寫，寫成後無法復原。`,
+          }[pendingDelete.kind]}
+          icon={AlertCircle}
+          variant="danger"
+          confirmLabel={pendingDelete.kind === "retry" ? "刪除並重寫" : "刪除"}
+          onConfirm={confirmStoryDelete}
+          onCancel={() => setPendingDelete(null)}
+        />
+      )}
 
       {continueFromId && (
         <ConfirmDialog

@@ -7,6 +7,7 @@ import {
     generateTrackId, parseFilename, getAudioDuration,
     type MusicTrack,
 } from "@/lib/music-storage";
+import { buildPlayQueue } from "@/lib/music-queue";
 import { noticeSaveError } from "@/lib/storage-health";
 import { Pause, Play } from "lucide-react";
 import { useMusicControls, useMusicPlayer, type MusicControlsValue } from "@/lib/music-context";
@@ -175,10 +176,8 @@ export default function MusicApp({ onClose }: Props) {
     };
 
     const handlePlay = (track: MusicTrack) => {
-        // Add this single track to front of queue (if not already in it)
-        if (!player.queue.some(t => t.id === track.id)) {
-            player.setQueue([track, ...player.queue]);
-        }
+        // 佇列＝畫面上的本地清單，播完接著播下一首
+        player.setQueue(buildPlayQueue(tracks, track));
         player.playTrack(track);
     };
 
@@ -187,6 +186,7 @@ export default function MusicApp({ onClose }: Props) {
         await deleteTrack(trackId);
         setTracks(prev => prev.filter(t => t.id !== trackId));
         if (player.currentTrack?.id === trackId) player.stop();
+        player.removeFromQueue(trackId);
     };
 
     /** Convert NeteaseSearchResult → MusicTrack */
@@ -201,8 +201,8 @@ export default function MusicApp({ onClose }: Props) {
         addedAt: new Date().toISOString(),
     }), []);
 
-    /** Play a single Netease song — append to queue */
-    const handlePlayNetease = useCallback(async (result: NeteaseSearchResult) => {
+    /** Play a Netease song. list＝畫面上的清單，整份當佇列；沒有清單（熱搜、動態）才只加這一首 */
+    const handlePlayNetease = useCallback(async (result: NeteaseSearchResult, list?: NeteaseSearchResult[]) => {
         const trackId = `netease_${result.id}`;
         beginMusicLoadingToast(trackId);
         const info = await getNeteasePlayInfo(result.id);
@@ -213,8 +213,9 @@ export default function MusicApp({ onClose }: Props) {
         const detail = await getNeteaseSongDetail(result.id);
         const lyrics = await getNeteaseLyrics(result.id);
         const track = toMusicTrack(result, { lyrics, coverUrl: detail?.coverUrl, name: detail?.name, artists: detail?.artists });
-        // Prepend to existing queue
-        if (!player.queue.some(t => t.id === track.id)) {
+        if (list) {
+            player.setQueue(buildPlayQueue(list.map(r => toMusicTrack(r)), track));
+        } else if (!player.queue.some(t => t.id === track.id)) {
             player.setQueue([track, ...player.queue]);
         }
         player.playUrl(info.url, track);
@@ -526,7 +527,7 @@ function greetingByHour(): { hello: string; sub: string } {
 
 function RecommendTab({ formatTime, onPlayNetease, onPlayAll, onGoSearch, onOpenDaily, onOpenPlaylist }: {
     formatTime: (s: number) => string;
-    onPlayNetease: (r: NeteaseSearchResult) => void;
+    onPlayNetease: (r: NeteaseSearchResult, list?: NeteaseSearchResult[]) => void;
     onPlayAll: (results: NeteaseSearchResult[]) => void;
     onGoSearch: () => void;
     onOpenDaily: (songs: NeteaseSearchResult[]) => void;
@@ -670,7 +671,7 @@ function DailySongsPage({ songs, player, formatTime, onPlayNetease, onPlayAll }:
     songs: NeteaseSearchResult[];
     player: MusicControlsValue;
     formatTime: (s: number) => string;
-    onPlayNetease: (r: NeteaseSearchResult) => void;
+    onPlayNetease: (r: NeteaseSearchResult, list?: NeteaseSearchResult[]) => void;
     onPlayAll: (results: NeteaseSearchResult[]) => void;
 }) {
     const today = new Date();
@@ -701,7 +702,7 @@ function DailySongsPage({ songs, player, formatTime, onPlayNetease, onPlayAll }:
                 {songs.map((r, idx) => {
                     const isCurrent = player.currentTrack?.id === `netease_${r.id}`;
                     return (
-                        <div key={r.id} className="music-song" {...(isCurrent ? { "data-playing": "" } : {})} style={{ animationDelay: `${Math.min(idx * 0.03, 0.4)}s` }} onClick={() => onPlayNetease(r)}>
+                        <div key={r.id} className="music-song" {...(isCurrent ? { "data-playing": "" } : {})} style={{ animationDelay: `${Math.min(idx * 0.03, 0.4)}s` }} onClick={() => onPlayNetease(r, songs)}>
                             {isCurrent && player.isPlaying ? (
                                 <span className="music-song-idx"><span className="music-wave music-queue-wave">{[0, 1, 2].map(i => <span key={i} className="music-wave-bar" style={{ animationDelay: `${i * 0.15}s` }} />)}</span></span>
                             ) : (
@@ -724,7 +725,7 @@ function DailySongsPage({ songs, player, formatTime, onPlayNetease, onPlayAll }:
 function MineTab({ player, formatTime, onPlayNetease, onPlayAll, activePlaylist, setActivePlaylist, playlists, loading, onToast, onGoLocal, onOpenSettings }: {
     player: MusicControlsValue;
     formatTime: (s: number) => string;
-    onPlayNetease: (r: NeteaseSearchResult) => void;
+    onPlayNetease: (r: NeteaseSearchResult, list?: NeteaseSearchResult[]) => void;
     onPlayAll: (results: NeteaseSearchResult[]) => void;
     activePlaylist: NeteasePlaylist | null;
     setActivePlaylist: (pl: NeteasePlaylist | null) => void;
@@ -842,14 +843,15 @@ function MineTab({ player, formatTime, onPlayNetease, onPlayAll, activePlaylist,
     };
 
     const playProgram = (radio: NeteaseDjRadio, program: NeteaseDjProgram) => {
-        onPlayNetease({
-            id: program.mainSongId,
-            name: program.name,
+        const toSong = (p: NeteaseDjProgram): NeteaseSearchResult => ({
+            id: p.mainSongId,
+            name: p.name,
             artists: radio.dj || radio.name,
             album: radio.name,
-            duration: program.duration,
-            coverUrl: program.coverUrl || radio.picUrl,
+            duration: p.duration,
+            coverUrl: p.coverUrl || radio.picUrl,
         });
+        onPlayNetease(toSong(program), (radioPrograms[radio.id] || []).map(toSong));
     };
 
     const playAlbum = async (album: NeteaseAlbumSub) => {
@@ -957,7 +959,7 @@ function MineTab({ player, formatTime, onPlayNetease, onPlayAll, activePlaylist,
                                 <MusicSection title="最近播放" action={recentList.length + " 首"}>
                                     <div className="music-list music-list-compact">
                                         {recentList.slice(0, 30).map((song, idx) => (
-                                            <NeteaseSongRow key={song.id + "_" + idx} song={song} index={idx} formatTime={formatTime} onPlay={onPlayNetease} />
+                                            <NeteaseSongRow key={song.id + "_" + idx} song={song} index={idx} formatTime={formatTime} onPlay={(s) => onPlayNetease(s, recentList.slice(0, 30))} />
                                         ))}
                                     </div>
                                 </MusicSection>
@@ -1280,7 +1282,7 @@ function SongList({ tracks, player, formatTime, onDelete, onPlay }: {
 function OnlineSearchTab({ player, formatTime, onPlayNetease }: {
     player: MusicControlsValue;
     formatTime: (s: number) => string;
-    onPlayNetease: (r: NeteaseSearchResult) => void;
+    onPlayNetease: (r: NeteaseSearchResult, list?: NeteaseSearchResult[]) => void;
 }) {
     const [query, setQuery] = useState("");
     const [results, setResults] = useState<NeteaseSearchResult[]>([]);
@@ -1322,7 +1324,7 @@ function OnlineSearchTab({ player, formatTime, onPlayNetease }: {
             {results.length > 0 ? (
                 <div className="music-list">
                     {results.map((r, idx) => (
-                        <div key={r.id} className="music-song" style={{ animationDelay: `${Math.min(idx * 0.04, 0.5)}s` }} onClick={() => onPlayNetease(r)}>
+                        <div key={r.id} className="music-song" style={{ animationDelay: `${Math.min(idx * 0.04, 0.5)}s` }} onClick={() => onPlayNetease(r, results)}>
                             <div className="music-song-cover">
                                 {r.coverUrl ? <img src={r.coverUrl} alt="" /> : (
                                     <div className="music-song-cover-placeholder">
@@ -1356,7 +1358,7 @@ function OnlineSearchTab({ player, formatTime, onPlayNetease }: {
 function PlaylistsTab({ player, formatTime, onPlayNetease, onPlayAll, activePlaylist, setActivePlaylist, playlists, loading, onToast }: {
     player: MusicControlsValue;
     formatTime: (s: number) => string;
-    onPlayNetease: (r: NeteaseSearchResult) => void;
+    onPlayNetease: (r: NeteaseSearchResult, list?: NeteaseSearchResult[]) => void;
     onPlayAll: (results: NeteaseSearchResult[]) => void;
     activePlaylist: NeteasePlaylist | null;
     setActivePlaylist: (pl: NeteasePlaylist | null) => void;
@@ -1500,7 +1502,7 @@ function PlaylistsTab({ player, formatTime, onPlayNetease, onPlayAll, activePlay
                         {tracks.map((r, idx) => {
                             const isCurrent = player.currentTrack?.id === `netease_${r.id}`;
                             return (
-                            <div key={r.id} className="music-song" {...(isCurrent ? { "data-playing": "" } : {})} style={{ animationDelay: `${Math.min(idx * 0.03, 0.4)}s` }} onClick={() => onPlayNetease(r)}>
+                            <div key={r.id} className="music-song" {...(isCurrent ? { "data-playing": "" } : {})} style={{ animationDelay: `${Math.min(idx * 0.03, 0.4)}s` }} onClick={() => onPlayNetease(r, tracks)}>
                                 {isCurrent && player.isPlaying ? (
                                     <span className="music-song-idx"><span className="music-wave music-queue-wave">{[0, 1, 2].map(i => <span key={i} className="music-wave-bar" style={{ animationDelay: `${i * 0.15}s` }} />)}</span></span>
                                 ) : (

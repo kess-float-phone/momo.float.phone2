@@ -1,7 +1,7 @@
 "use client";
 
 import { forwardRef, Fragment, memo, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { ChatSession, ChatMessage, CHAT_APP_SETTINGS_UPDATED_EVENT, CHAT_INITIAL_VISIBLE_MESSAGE_COUNT, CHAT_LOAD_MORE_MESSAGE_COUNT, CHAT_REQUEST_REPLY_EVENT, loadChatAppSettings, loadChatMessages, loadChatContacts, loadChatSessions, saveChatSessions, pushChatMessage, updateChatMessage, deleteChatMessage, deleteChatMessagesFrom, deleteChatMessagesByIds, retractChatMessage, editChatMessage, updateMessageMediaData, replaceResponseBatchWithParts, replaceGroupResponseRound, isReadingDiscussMessage, isSystemInstructionMessage, getSystemInstructionDisplayContent, createResponseBatchId, createResponseRoundId, getLatestStateValues, getLatestCharacterStateValues, compareChatMessages, isSessionStreamingEnabled, resolveChatBackgroundImage, resolveChatUserAvatar } from "@/lib/chat-storage";
+import { ChatSession, ChatMessage, CHAT_APP_SETTINGS_UPDATED_EVENT, CHAT_INITIAL_VISIBLE_MESSAGE_COUNT, CHAT_LOAD_MORE_MESSAGE_COUNT, CHAT_REQUEST_REPLY_EVENT, loadChatAppSettings, loadChatMessages, loadChatContacts, loadChatSessions, saveChatSessions, pushChatMessage, updateChatMessage, deleteChatMessage, deleteChatMessagesFrom, deleteChatMessagesByIds, listChatMessagesToDelete, retractChatMessage, editChatMessage, updateMessageMediaData, replaceResponseBatchWithParts, replaceGroupResponseRound, isReadingDiscussMessage, isSystemInstructionMessage, getSystemInstructionDisplayContent, createResponseBatchId, createResponseRoundId, getLatestStateValues, getLatestCharacterStateValues, compareChatMessages, isSessionStreamingEnabled, resolveChatBackgroundImage, resolveChatUserAvatar } from "@/lib/chat-storage";
 import { cleanStreamText, splitStreamPreviewSegments, stripLiteralTexts, stripXmlTagBlocks } from "@/lib/stream-preview";
 import type { StateValue } from "@/lib/chat-storage";
 import { parseStateValues, mergeStateValues } from "@/lib/state-value-parser";
@@ -65,6 +65,7 @@ import { GroupCallScreen } from "./group-call-screen";
 import { TransferTargetModal } from "./transfer-target-modal";
 import { GiftPickerModal } from "./gift-picker-modal";
 import { ConfirmDialog } from "@/components/ui/modal";
+import { describeChatDelete, retryNeedsConfirm, type ChatDeleteKind } from "@/lib/chat-delete-confirm";
 import { deleteWeixinCloudMessagesFromCloud, emitWeixinSyncToast, syncAllWeixinBotRuntimesToCloud } from "@/lib/weixin-cloud-sync";
 import { loadBindingConfig, loadPresets, loadRegexes, resolveBinding, resolveUserIdentity, USER_IDENTITIES_UPDATED_EVENT } from "@/lib/settings-storage";
 import { generateGroupChatCompletion, generateGroupOfflineChatCompletion, parseGroupChatResponse, buildEditableGroupRoundText } from "@/lib/group-chat-engine";
@@ -1502,6 +1503,8 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
     const [isMultiSelectMode, setIsMultiSelectMode] = useState(false);
     const [selectedMessageIds, setSelectedMessageIds] = useState<Set<string>>(new Set());
     const [showConfirmMultiDelete, setShowConfirmMultiDelete] = useState(false);
+    // 刪除／刪除以下／重試以下：先記著要刪哪則，確認視窗按下去才真的刪
+    const [deleteRequest, setDeleteRequest] = useState<{ kind: ChatDeleteKind; id: string; callMessages?: ChatMessage[] } | null>(null);
     const [expandedMonologueId, setExpandedThinkingId] = useState<string | null>(null);
     // 思維鏈底部彈窗：存當前檢視的 reasoning 文本，null = 關閉
     const [reasoningSheetText, setReasoningSheetText] = useState<string | null>(null);
@@ -1629,6 +1632,16 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
     const syncMessagesFromStorage = useCallback(() => {
         applyStoredMessageWindow(loadChatMessages(session.id));
     }, [applyStoredMessageWindow, session.id]);
+
+    // 從聊天資訊頁直接跳到別的聊天（通知、桌面入口）：這間不再是目前聊天，資訊頁和確認視窗一起關掉，
+    // 不然資訊頁掛在 body 上，會繼續蓋住新開的聊天。
+    useEffect(() => {
+        if (isActive) return;
+        setDeleteRequest(null);
+        if (!showSettings) return;
+        setShowSettings(false);
+        syncMessagesFromStorage();
+    }, [isActive, showSettings, syncMessagesFromStorage]);
 
     const closeContextMenu = () => {
         setActiveMessageId(null);
@@ -4959,16 +4972,16 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
     };
 
     const handleOfflineDeleteTurn = (turnId: string) => {
-        setOfflineTurns(deleteChatOfflineTurn(session.id, turnId));
         setActiveOfflineTarget(null);
+        setDeleteRequest({ kind: "offline-one", id: turnId });
     };
 
     const handleOfflineDeleteTurnsFrom = (turnId: string) => {
-        setOfflineTurns(deleteChatOfflineTurnsFrom(session.id, turnId));
         setActiveOfflineTarget(null);
+        setDeleteRequest({ kind: "offline-below", id: turnId });
     };
 
-    const handleOfflineRetryFrom = async (turnId: string) => {
+    const handleOfflineRetryFrom = async (turnId: string, confirmed = false) => {
         if (isOfflineGenerating) {
             showChatToast("線下回復生成中");
             return;
@@ -4980,6 +4993,11 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
         const retryInput = targetTurn.userContent.trim();
         if (!retryInput) {
             showChatToast("這一輪沒有可重試的使用者輸入");
+            return;
+        }
+        if (!confirmed && idx < offlineTurns.length - 1) {
+            setActiveOfflineTarget(null);
+            setDeleteRequest({ kind: "offline-retry", id: turnId });
             return;
         }
 
@@ -5070,9 +5088,14 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
         }
     };
 
-    const handleRetry = async (msgId: string) => {
+    const handleRetry = async (msgId: string, confirmed = false) => {
         const msgIndex = messages.findIndex(m => m.id === msgId);
         if (msgIndex === -1 || messages[msgIndex].role !== "assistant") return;
+        if (!confirmed && retryNeedsConfirm(messages, msgId)) {
+            setActiveMessageId(null);
+            setDeleteRequest({ kind: "retry", id: msgId });
+            return;
+        }
 
         const contextMessages = messages.slice(0, msgIndex);
 
@@ -5522,6 +5545,11 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
             return;
         }
         setActiveMessageId(null);
+        if (!loadChatMessages(session.id).some(m => m.id === msgId)) return;
+        setDeleteRequest({ kind: "one", id: msgId });
+    };
+
+    const runDeleteMessage = (msgId: string) => {
         const targetMsg = loadChatMessages(session.id).find(m => m.id === msgId);
         if (!targetMsg) return;
         void deleteWeixinCloudBeforeLocal([targetMsg], () => {
@@ -5540,6 +5568,11 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
             return;
         }
         setActiveMessageId(null);
+        if (!loadChatMessages(session.id).some(m => m.id === msgId)) return;
+        setDeleteRequest({ kind: "below", id: msgId });
+    };
+
+    const runDeleteMessagesFrom = (msgId: string) => {
         const storedMessages = loadChatMessages(session.id);
         const targetMsg = storedMessages.find(m => m.id === msgId);
         if (!targetMsg) return;
@@ -5550,6 +5583,28 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
             deleteChatMessagesFrom(msgId);
             syncMessagesFromStorage();
         });
+    };
+
+    const handleDeleteConfirmed = () => {
+        if (!deleteRequest) return;
+        const { kind, id, callMessages = [] } = deleteRequest;
+        setDeleteRequest(null);
+        switch (kind) {
+            case "one": runDeleteMessage(id); break;
+            case "below": runDeleteMessagesFrom(id); break;
+            case "retry": void handleRetry(id, true); break;
+            case "offline-one": setOfflineTurns(deleteChatOfflineTurn(session.id, id)); break;
+            case "offline-below": setOfflineTurns(deleteChatOfflineTurnsFrom(session.id, id)); break;
+            case "offline-retry": void handleOfflineRetryFrom(id, true); break;
+            case "call": {
+                const ids = callMessages.map(m => m.id);
+                void deleteWeixinCloudBeforeLocal(callMessages, () => {
+                    ids.forEach(msgId => deleteChatMessage(msgId));
+                    setMessages(prev => prev.filter(m => !ids.includes(m.id)));
+                });
+                break;
+            }
+        }
     };
 
     const renderOfflineContextMenu = (turn: ChatOfflineTurn, role: OfflineActionTarget["role"]) => {
@@ -6060,6 +6115,24 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
         return [...targets];
     }, [selectedMessageIds, session.id, visibleSelectableMessageIds]);
 
+    // 每次重畫都重數一次：確認視窗開著時又來了新訊息，則數要跟著對
+    const deletePrompt = (() => {
+        if (!deleteRequest) return null;
+        const { kind, id } = deleteRequest;
+        if (kind === "call") return describeChatDelete(kind, deleteRequest.callMessages?.length ?? 0);
+        if (kind === "offline-one" || kind === "offline-below" || kind === "offline-retry") {
+            const index = offlineTurns.findIndex(turn => turn.id === id);
+            return index < 0 ? null : describeChatDelete(kind, offlineTurns.length - index);
+        }
+        const targets = listChatMessagesToDelete(id, kind !== "one");
+        if (targets.length === 0) return null;
+        // 通話裡的訊息收在通話列，不在可選清單裡，但畫面上展開看得到
+        const visibleIds = new Set(visibleSelectableMessageIds);
+        voiceCallGroups.memberSet.forEach(index => visibleIds.add(getStoredActionMessageId(projectedMessages[index])));
+        const hidden = targets.filter(msg => msg.id !== id && !visibleIds.has(msg.id)).length;
+        return describeChatDelete(kind, targets.length, hidden);
+    })();
+
     const cancelMultiSelect = useCallback(() => {
         setIsMultiSelectMode(false);
         setSelectedMessageIds(new Set());
@@ -6521,11 +6594,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                                         <polyline points="6 9 12 15 18 9" />
                                     </svg>
                                     {activeMessageId === `vc-${vcGroup.startId}` && renderDeleteOnlyContextMenu(() => {
-                                        const groupMsgIds = groupMessages.map(m => m.id);
-                                        void deleteWeixinCloudBeforeLocal(groupMessages, () => {
-                                            groupMsgIds.forEach(id => deleteChatMessage(id));
-                                            setMessages(prev => prev.filter(m => !groupMsgIds.includes(m.id)));
-                                        });
+                                        setDeleteRequest({ kind: "call", id: vcGroup.startId, callMessages: groupMessages });
                                     })}
                                 </div>
                                 {isExpanded && (
@@ -7173,8 +7242,21 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                 />
             )}
 
+            {deleteRequest && deletePrompt && (
+                <ConfirmDialog
+                    title={deletePrompt.title}
+                    message={deletePrompt.message}
+                    icon={AlertCircle}
+                    variant="danger"
+                    confirmLabel={deletePrompt.confirmLabel}
+                    cancelLabel="取消"
+                    onConfirm={handleDeleteConfirmed}
+                    onCancel={() => setDeleteRequest(null)}
+                />
+            )}
+
             {/* Settings Panel — portaled outside session-scoped CSS, preserves chat room mount */}
-            {showSettings && wrapperRef.current?.parentElement && createPortal(
+            {showSettings && isActive && wrapperRef.current?.parentElement && createPortal(
                 <div className="chat-settings-layer absolute inset-0 z-50" style={settingsViewportStyle}>
                     <ChatSettingsPanel
                         session={session}

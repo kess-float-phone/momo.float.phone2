@@ -670,6 +670,21 @@
           background: var(--vn-ui-border);
         }
 
+        /* ── 沒寫出來 ── */
+        .vn-reply-failed {
+          display: flex;
+          flex-direction: column;
+          gap: 6px;
+          margin: 8px 0;
+        }
+        .vn-reply-failed p {
+          margin: 0;
+          font-size: calc(13px*var(--app-text-scale,1));
+          line-height: 1.5;
+          color: var(--vn-text-color);
+          overflow-wrap: anywhere;
+        }
+
         /* ── Loading ── */
         .vn-loading {
           position: absolute;
