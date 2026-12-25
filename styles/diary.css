@@ -1134,6 +1134,7 @@
 
 /* 深色頁的選中：圖示用主要色，外圈標出來（底色被換成深色也看得到） */
 :where([data-float-theme="dark"][data-float-dark]) .diary-entry-character-grid button.is-selected > span {
+  background: var(--c-panel);
   color: var(--c-icon-active);
   box-shadow: 0 0 0 2px var(--c-icon-active);
 }
@@ -4094,3 +4095,6 @@
 [data-float-dark]:where([data-float-theme="dark"]) .diary-entry-paper-clip {
   filter: grayscale(1) brightness(1.38) contrast(.92) drop-shadow(0 3px 4px rgb(3 14 30 / 30%));
 }
+
+/* 深色：設定視窗用實底，後面的日記字才不會透上來 */
+:where([data-float-theme="dark"][data-float-dark="app"]) .diary-app .diary-entry-settings { background: var(--c-panel); }

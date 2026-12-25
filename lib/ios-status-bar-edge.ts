@@ -109,6 +109,23 @@ export const parseStatusBarColor = (value: string): Color | null => {
   return [channels[0], channels[1], channels[2], Math.min(1, Math.max(0, alpha))];
 };
 
+const luminance = (c: readonly number[]): number => 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2];
+
+/** mix-blend-mode: color——只換色相，明暗照底下那層（W3C 的 SetLum） */
+export const tintOver = (tint: Color, backing: Color): Color => {
+  const shift = luminance(backing) - luminance(tint);
+  let rgb = [tint[0] + shift, tint[1] + shift, tint[2] + shift];
+  const light = luminance(rgb);
+  const low = Math.min(...rgb);
+  const high = Math.max(...rgb);
+  if (low < 0) rgb = rgb.map((v) => light + ((v - light) * light) / (light - low));
+  if (high > 255) rgb = rgb.map((v) => light + ((v - light) * (255 - light)) / (high - light));
+  return [0, 1, 2].map((i) => rgb[i] * tint[3] + backing[i] * (1 - tint[3])).concat(1) as Color;
+};
+
+const flatten = (layers: Color[]): Color =>
+  [...(blendStatusBarColors(layers).match(/\d+/g) ?? []).map(Number), 1] as Color;
+
 /** Layers are ordered front to back; translucent headers retain their backing. */
 export const blendStatusBarColors = (layers: Color[]): string => {
   let remaining = 1;
@@ -140,7 +157,7 @@ export const translateYOf = (transform: string): number => {
   return Number.isFinite(y) ? y : 0;
 };
 
-type Surface = { color: Color; image: string; sizes: string[]; top: number; width: number; height: number; opacity: number };
+type Surface = { color: Color; image: string; sizes: string[]; top: number; width: number; height: number; opacity: number; /** 只染色的濾鏡層 */ tintOnly?: boolean };
 
 /** Representative top color, not a screenshot or a promise of image continuity. */
 const readTopSurfaces = (edge: HTMLElement): Surface[] => {
@@ -198,6 +215,7 @@ const readTopSurfaces = (edge: HTMLElement): Surface[] => {
         width,
         height,
         opacity: Number(glow.opacity || 1),
+        tintOnly: glow.mixBlendMode === "color",
       });
     }
     if (color[3] === 0 && !image) continue;
@@ -407,7 +425,9 @@ export const installIOSStatusBarEdge = (): (() => void) => {
   startSettleChecks();
 
   const update = async (currentRevision: number) => {
-    const layers: Color[] = [];
+    let layers: Color[] = [];
+    // 濾鏡層前面的先收著，等底下的顏色算完再染
+    const above: { front: Color[]; tint: Color }[] = [];
     outer: for (const surface of readTopSurfaces(edge)) {
       // #51：背景可以是多圖層（桌面桌布就是
       // `linear-gradient(白色遮罩), url(桌布)`）。舊寫法只認整串剛好等於一個
@@ -434,6 +454,11 @@ export const installIOSStatusBarEdge = (): (() => void) => {
         if (layer.includes("gradient(")) {
           // 實色的狀態列重現不了整個漸層，取它在最上緣正中的顏色才接得起來。
           const stopColor = gradientTopColor(layer, surface.width, surface.height, 1 - surface.top, surface.sizes[index % surface.sizes.length]);
+          if (stopColor && surface.tintOnly) {
+            above.push({ front: layers, tint: [stopColor[0], stopColor[1], stopColor[2], stopColor[3] * surface.opacity] });
+            layers = [];
+            continue;
+          }
           if (stopColor) {
             const alpha = stopColor[3] * surface.opacity;
             layers.push([stopColor[0], stopColor[1], stopColor[2], alpha]);
@@ -446,6 +471,7 @@ export const installIOSStatusBarEdge = (): (() => void) => {
     }
     // A wallpaper load finishing after navigation must not repaint a chat header.
     if (disposed || reverted || revision !== currentRevision) return;
+    for (const { front, tint } of above.reverse()) layers = [...front, tintOver(tint, flatten(layers))];
     const color = blendStatusBarColors(layers);
     if (edge.style.backgroundColor !== color) edge.style.backgroundColor = color;
     if (contained && document.documentElement.style.getPropertyValue("--ios-status-bar-color") !== color) {

@@ -323,6 +323,24 @@
   --c-overlay: rgba(0, 0, 0, 0.35);
 }
 
+/* 深色：聊天的瀏覽頁（主頁、聯絡人、新增好友、設定…）跟全域深色同一組，不留白底。
+   選擇器力道跟 .chat-app 一樣，使用者自己的聊天 CSS 照樣蓋得過 */
+:where([data-float-theme="dark"][data-float-dark="app"]) :is(.chat-app, .chat-settings-layer) {
+  --c-header-bg: #181e2c;
+  --c-page-body-bg: #101624;
+  --c-panel: #202737;
+  --c-panel-border: #414b62;
+  --c-card: #262f43;
+  --c-card-border: #465169;
+  --c-text-title: #f3f5fc;
+  --c-text: #c2cbdd;
+  --c-icon: #b1bbd0;
+  --c-icon-active: #a6c9ff;
+  --c-input: #2a3449;
+  --c-input-border: #465169;
+  --c-overlay: rgba(0, 0, 0, 0.55);
+}
+
 /* ── Calendar Themes（v2）──
    light 為預設值（:root），其餘主題按需覆蓋。 */
 [data-calendar-theme="dark"] {

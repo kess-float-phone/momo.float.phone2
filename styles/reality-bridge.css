@@ -120,7 +120,7 @@
   max-height: 82%;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
-  background: var(--rb-card);
+  background: var(--c-panel); /* 視窗要實底，後面的字才不會透上來 */
   border-radius: 22px;
   padding: 17px 16px;
   box-shadow: 0 20px 50px rgba(10, 13, 20, 0.22), var(--rb-edge);
@@ -130,13 +130,11 @@
 .rb-menu-mask { background: rgba(15, 18, 26, 0.12); }
 .rb-glass-modal {
   max-width: 330px;
-  background: rgba(255, 255, 255, 0.68);
+  background: color-mix(in srgb, var(--c-panel) 92%, transparent);
   -webkit-backdrop-filter: blur(10px) saturate(1.5);
   backdrop-filter: blur(10px) saturate(1.5);
-  border: 1px solid rgba(255, 255, 255, 0.65);
-  box-shadow: 0 20px 50px rgba(10, 13, 20, 0.22),
-    inset 0 1.5px 1px rgba(255, 255, 255, 0.9),
-    inset 0 -1px 1px rgba(255, 255, 255, 0.4);
+  border: 1px solid var(--rb-line);
+  box-shadow: 0 20px 50px rgba(10, 13, 20, 0.22);
   animation: rb-modal-in 0.28s cubic-bezier(0.34, 1.4, 0.64, 1);
 }
 @keyframes rb-modal-in {
@@ -1002,7 +1000,7 @@
   font-weight: 700;
 }
 .rb-wiz-warn {
-  background: #fdf3e2;
+  background: color-mix(in srgb, #f0a030 13%, var(--c-panel));
   color: var(--rb-warn);
   border-radius: 14px;
   padding: 12px 14px;

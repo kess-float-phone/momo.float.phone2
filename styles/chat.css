@@ -4656,8 +4656,8 @@
   right: 0;
   bottom: 0;
   z-index: 28;
-  border-top: 1px solid rgba(45, 35, 28, 0.06);
-  background: rgba(255, 252, 237, 0.85);
+  border-top: 1px solid var(--ui-hairline);
+  background: color-mix(in srgb, var(--c-panel) 85%, transparent);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
 }
@@ -7749,6 +7749,9 @@
   background: #e6e6e6;
 }
 .chat-room-wrapper .chat-bubble-role-assistant[data-media="audio"] { background: #fff; border: 1px solid #e2e2e2; }
+/* 深色：語音泡泡跟文字泡泡同一個底，播放鍵和秒數才看得到（大小、位置不變） */
+:where([data-float-theme="dark"][data-float-dark="app"]) .chat-room-wrapper [data-media="audio"] { background: var(--c-panel); color: var(--c-text-title); }
+:where([data-float-theme="dark"][data-float-dark="app"]) .chat-room-wrapper .chat-bubble-role-assistant[data-media="audio"] { background: var(--c-card); border-color: var(--c-card-border); }
 .chat-room-wrapper .chat-bubble-media { max-width: 100%; }
 .chat-room-wrapper .chat-bubble-media > :where(div, button) { max-width: 100%; }
 .chat-room-wrapper .chat-bubble-media:not(.chat-bubble-html-preview) { border-radius: var(--ui-radius-card); }
@@ -8632,15 +8635,15 @@ html:root .chat-room-wrapper.chat-room-wrapper:has(> .chat-reply-hold-banner) > 
 body:has(.phone-shell[data-app="chat"]) .chat-room-wrapper[data-portal]:not([data-has-bg-image]):not([data-settings-open]) {
   background: transparent;
 }
-body:has(.phone-shell[data-app="chat"]) .chat-room-wrapper[data-portal]:not([data-has-bg-image]) > :is(.page-header,.chat-room-main-pane) {
+body:has(.phone-shell[data-app="chat"]) .chat-room-wrapper[data-portal]:not([data-has-bg-image]) > .chat-room-main-pane:not(.page-header, .chat-input-bar, .chat-reply-hold-banner) {
   background: transparent !important;
+}
+body:has(.phone-shell[data-app="chat"]) .chat-room-wrapper[data-portal]:not([data-has-bg-image]) > :is(.page-header,.chat-room-main-pane) {
   --chat-accent: var(--c-icon-active);
 }
-/* 訊息會從頂欄底下捲過：留一點天空，但名字不能跟後面的字疊在一起 */
+/* 訊息會從頂欄底下捲過，名字不能跟後面的字疊在一起 */
 body:has(.phone-shell[data-app="chat"]) .chat-room-wrapper[data-portal]:not([data-has-bg-image]) > .page-header {
-  background: color-mix(in srgb, var(--ui-base-page, var(--c-header-bg)) 86%, transparent) !important;
-  -webkit-backdrop-filter: blur(var(--ui-blur)) saturate(var(--ui-saturate));
-  backdrop-filter: blur(var(--ui-blur)) saturate(var(--ui-saturate));
+  background: var(--system-header) !important;
 }
 
 /* 深色對話只覆寫輸入列顏色。 */
