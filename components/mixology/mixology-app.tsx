@@ -144,7 +144,8 @@ export function MixologyApp({ onClose }: { onClose: () => void }) {
     const showToast = useCallback((message: string) => {
         setToast(message);
         if (toastTimer.current) clearTimeout(toastTimer.current);
-        toastTimer.current = setTimeout(() => setToast(""), 2200);
+        // 字多的停久一點，讀得完
+        toastTimer.current = setTimeout(() => setToast(""), Math.max(2200, message.length * 130));
     }, []);
 
     /** 常駐型 toast：上傳這類要等一會兒的動作掛著不消失，結束時用定時 toast 頂掉 */

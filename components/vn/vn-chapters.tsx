@@ -77,7 +77,7 @@ export function VnChapters({ characterId, onClose, onSelect, vnTheme }: VnChapte
           display: flex;
           flex-direction: column;
           overflow: hidden;
-          font-family: "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", system-ui, sans-serif;
+          font-family: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
           -webkit-user-select: none;
           user-select: none;
         }

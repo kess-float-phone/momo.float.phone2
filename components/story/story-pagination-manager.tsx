@@ -140,7 +140,7 @@ export function StoryPaginationManager(props: StoryPaginationManagerProps) {
     <>
       <section className="story-settings-card">
         <div className="story-settings-card-head">
-          <div><h2>選擇見面物件</h2><p>點選角色後進入該角色上次停留的劇情分頁</p></div>
+          <div><h2>選擇見面對象</h2><p>點選角色後進入該角色上次停留的劇情分頁</p></div>
         </div>
         <div className="story-meeting-characters">
           {props.characters.map((character) => (
@@ -159,7 +159,7 @@ export function StoryPaginationManager(props: StoryPaginationManagerProps) {
 
       <section className="story-settings-card">
         <button type="button" className="story-group-heading" onClick={openGroupModal}>
-          <span><strong>選擇多人見面物件</strong><small>多選角色，建立獨立的多人劇情與分頁</small></span>
+          <span><strong>選擇多人見面對象</strong><small>多選角色，建立獨立的多人劇情與分頁</small></span>
           <ChevronRightIcon width={17} />
         </button>
         {props.groups.length ? (
@@ -195,7 +195,7 @@ export function StoryPaginationManager(props: StoryPaginationManagerProps) {
           <AvatarCollage characters={activeOwnerCharacters} customAvatar={mainSession?.storyAvatar} />
         </div>
         <button type="button" className="story-owner-avatar-pick" onClick={() => storyAvatarInputRef.current?.click()}>
-          <span><strong>為目前{activeGroup ? "多人組" : "角色"}設定單獨頭像</strong><small>從相簿選取，只用於目前劇情物件</small></span>
+          <span><strong>為目前{activeGroup ? "多人組" : "角色"}設定單獨頭像</strong><small>從相簿選取，只用在目前的劇情</small></span>
           <ChevronRightIcon width={17} />
         </button>
         {mainSession?.storyAvatar ? <button type="button" className="story-owner-avatar-reset" onClick={() => props.onSessionUpdate(mainSession.id, { storyAvatar: undefined })}>恢復預設</button> : null}
@@ -339,8 +339,8 @@ export function StoryPaginationManager(props: StoryPaginationManagerProps) {
         <div className="story-dialog-backdrop" role="presentation" onMouseDown={(event) => {
           if (event.target === event.currentTarget) setGroupModalOpen(false);
         }}>
-          <section className="story-dialog" role="dialog" aria-modal="true" aria-label="選擇多人見面物件">
-            <header><strong>選擇多人見面物件</strong><button type="button" onClick={() => setGroupModalOpen(false)}><XMarkIcon width={16} /></button></header>
+          <section className="story-dialog" role="dialog" aria-modal="true" aria-label="選擇多人見面對象">
+            <header><strong>選擇多人見面對象</strong><button type="button" onClick={() => setGroupModalOpen(false)}><XMarkIcon width={16} /></button></header>
             <label className="story-settings-field"><span>多人組名稱</span><input value={groupName} onChange={(event) => setGroupName(event.target.value)} placeholder="例如：週末小隊" /></label>
             <div className="story-group-picker">
               {props.characters.map((character) => {

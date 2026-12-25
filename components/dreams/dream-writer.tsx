@@ -148,6 +148,14 @@ export function DreamWriter({ characterId, characterName, story: initial, onClos
         );
     }
     const scrollRef = useRef<HTMLDivElement>(null);
+    // 打開編輯時只捲正文，讓「取消／儲存」露出來
+    useEffect(() => {
+        const el = scrollRef.current;
+        const actions = editIndex === null ? null : el?.querySelector(".dream-edit-actions");
+        if (!el || !actions) return;
+        const hidden = actions.getBoundingClientRect().bottom + 12 - el.getBoundingClientRect().bottom;
+        if (hidden > 0) el.scrollTop += hidden;
+    }, [editIndex]);
     const turnCount = story?.turns.length ?? 0;
     const ended = isDreamStoryEnded(story);
     const lastCut = story?.turns[story.turns.length - 1]?.cut;

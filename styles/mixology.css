@@ -917,6 +917,27 @@
     color: var(--mix-dim);
 }
 
+/* 對局裡沒寫出來：原因留著，自己按才重試 */
+.mix-turn-failed {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    margin: 12px 2px;
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--mix-text);
+}
+
+.mix-turn-failed p {
+    margin: 0;
+}
+
+.mix-turn-failed .mix-pill-btn {
+    min-height: 44px;
+    color: var(--mix-text);
+}
+
 /* ── 就地預覽：按鈕下方直接鋪開，不彈窗 ── */
 .mix-preview-inline {
     margin-top: 10px;

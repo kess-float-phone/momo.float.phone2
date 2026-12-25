@@ -744,7 +744,7 @@
           justify-content: center;
         }
         .story-row[data-role="system"] .story-bubble-wrap {
-          flex: 0 1 500px;
+          flex: 0 1 auto; /* 直排的列，寫 500px 會變成 500px 高的空白 */
         }
         .story-row[data-role="system"] .story-bubble {
           background: transparent;
@@ -1538,8 +1538,8 @@
         .story-richtext details p {
           margin: 0.3em 0;
         }
-        .story-richtext details p:empty,
-        .story-richtext details br:first-child {
+        /* 段首換行由渲染器拿掉；br:first-child 會誤中「文字＋換行」的第一個換行，讓前兩行黏在一起 */
+        .story-richtext details p:empty {
           display: none;
         }
         .story-richtext details [style] > *:first-child {
@@ -1739,4 +1739,5 @@
 
 /* 模型寫到一半停了：段落下方的原因與「接著寫」 */
 .story-cut { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:8px; padding:8px 10px 8px 12px; border:1px dashed var(--c-story-sub, rgba(95,82,61,0.45)); border-radius:10px; color: var(--story-caption); font-size:calc(12.5px*var(--app-text-scale,1)); }
+.story-cut[data-kind="retry"] { justify-content:flex-start; padding:0; border:0; }
 .story-cut-btn { flex-shrink:0; min-height:44px; padding:0 16px; border-radius:22px; border:1px solid var(--c-story-accent, #7c6844); background:transparent; color:var(--c-story-accent, #7c6844); font-size:calc(13px*var(--app-text-scale,1)); font-weight:600; cursor:pointer; }
