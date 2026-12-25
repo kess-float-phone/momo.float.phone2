@@ -39,9 +39,9 @@ const HORIZON = 0.425;
 const ART_RATIO = 1290 / 2795;
 /** 壓在地平線附近的也先加實，捲很快、換色慢一格時字也讀得到 */
 const NEAR = 10;
-/** 一格捲超過這麼多就算快捲：先隔幾格才換一次色，停下來馬上補齊 */
+/** 每格都換色會掉格：一格捲超過 FAST_PX 隔幾格才換一次；超過 FLING_PX（甩出去、字本來就看不清）先不換，慢下來馬上補齊 */
 const FAST_PX = 22;
-const FAST_EVERY = 5;
+const FLING_PX = 60;
 
 /** 一塊訊息相對地平線的位置：時間在最下面、名字在最上面，泡泡看中心。全在天空是空字串 */
 export function cloudMarks(top: number, bottom: number, horizon: number): string {
@@ -131,7 +131,7 @@ export function trackRoomClouds(room: HTMLElement): () => void {
   const onScroll = () => {
     const moved = Math.abs(body.scrollTop - last);
     last = body.scrollTop;
-    if (moved > FAST_PX && moved < body.clientHeight && ++skipped < FAST_EVERY) {
+    if (moved > FAST_PX && moved < body.clientHeight && (++skipped < 10 || moved > FLING_PX)) {
       window.clearTimeout(settle);
       settle = window.setTimeout(update, 60);
     } else update();
@@ -147,15 +147,18 @@ export function trackRoomClouds(room: HTMLElement): () => void {
   });
   added.observe(body, { childList: true, subtree: true });
   body.addEventListener("scroll", onScroll, { passive: true });
-  // 圖片載入會把後面推開
-  body.addEventListener("load", update, true);
+  // 圖片載入、點開翻譯或內心獨白會把後面推開
+  const nudge = () => requestAnimationFrame(update);
+  body.addEventListener("load", nudge, true);
+  body.addEventListener("click", nudge, true);
   update();
   return () => {
     window.clearTimeout(settle);
     resize.disconnect();
     added.disconnect();
     body.removeEventListener("scroll", onScroll);
-    body.removeEventListener("load", update, true);
+    body.removeEventListener("load", nudge, true);
+    body.removeEventListener("click", nudge, true);
   };
 }
 
