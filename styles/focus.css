@@ -263,13 +263,21 @@
 
 /* ── 深色的玻璃片與細節：錶盤是比底亮一點的淡玻璃，膠囊和按鈕只有白細框、不填色，跟設計圖一樣 ── */
 :where([data-float-theme="dark"][data-float-dark="app"]) .fcs-page {
+  /* 捲動後頂欄補的天空色往下淡出一小段，夜空上才不會多一條邊 */
+  &.is-scrolled { --system-header: linear-gradient(var(--fcs-top), var(--fcs-top-low)); }
+  &.is-scrolled::after { content: ""; position: absolute; inset: calc(var(--page-header-safe-top, 48px) + var(--page-header-content-height, 42px)) 0 auto; z-index: 1; height: 18px; background: linear-gradient(var(--fcs-top-low), transparent); pointer-events: none; }
   & .fcs-sky { background-color: #243141; }
-  & .fcs-clock::before { background: linear-gradient(rgb(255 255 255 / 9%), rgb(255 255 255 / 6%) 55%, rgb(255 255 255 / 5%) 78%, rgb(255 255 255 / 8%)); }
+  /* 進度那行的高度不加白，字才讀得到 */
+  & .fcs-clock::before { background: linear-gradient(rgb(255 255 255 / 9%), rgb(255 255 255 / 6%) 50%, rgb(24 30 39 / 11%) 65%, rgb(24 30 39 / 11%) 71%, rgb(255 255 255 / 5%) 82%, rgb(255 255 255 / 8%)); }
   & .fcs-clock { --fcs-ink: #fff; --fcs-ink-title: #fff; }
   & .fcs-ring { background-image: url("/art/focus/ring-dark.webp"); }
   & .fcs-ticks { stroke: rgb(255 255 255 / 92%); }
   /* 這行貼近地平線的亮光，字後面墊一層很柔的暗暈 */
-  & .fcs-progress { text-shadow: 0 0 6px rgb(20 25 32 / 62%), 0 0 14px rgb(20 25 32 / 62%); }
+  & .fcs-progress { text-shadow: 0 0 6px rgb(20 25 32 / 74%), 0 0 14px rgb(20 25 32 / 70%); }
+  /* 矮螢幕：這行正好壓在地平線上，只把字後面那一小段亮光收暗 */
+  @container (max-height: 720px) {
+    & .fcs-progress { margin-top: -8px; padding: 8px 40px; background: radial-gradient(closest-side, rgb(44 54 68 / 52%) 35%, rgb(44 54 68 / 26%) 68%, transparent); }
+  }
   & .fcs-avatar { background: rgb(255 255 255 / 10%); }
   & .fcs-stats { border-top-color: rgb(255 255 255 / 87%); }
   & .fcs-stats > span { color: #fff; }
