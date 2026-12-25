@@ -107,7 +107,7 @@
 }
 .hotnews-masthead-name { -webkit-text-stroke: .25px; font-size: calc(16.4px * var(--app-text-scale, 1)); letter-spacing: .03em; }
 .hotnews-masthead i { flex: 1; min-width: 12px; height: 1px; background: var(--news-red); }
-.hotnews-masthead-date { font-size: calc(13px * var(--app-text-scale, 1)); letter-spacing: .02em; }
+.hotnews-masthead-date { font-size: calc(11px * var(--app-text-scale, 1)); letter-spacing: .01em; }
 
 .phone-shell .hotnews-page .hotnews-paper .hotnews-print h1.hotnews-headline {
   margin: 14px 0 0;
@@ -285,6 +285,21 @@
   margin-left: 12.2cqw;
   transform: skewY(-7.5deg) skewX(var(--paper-slant, 5deg));
   -webkit-text-stroke: .12px;
+}
+/* 摺線的位置會隨紙面伸縮。取原圖上半部無摺痕的紙紋鋪在印刷區下，
+   跟著字欄傾斜、伸長，四周羽化到原有的紙邊。 */
+:where([data-float-theme="dark"][data-float-dark="app"]) .hotnews-print::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  inset: 9cqw -3cqw 1cqw;
+  border-image: url("/art/hotnews/newspaper-dark.webp") 730 195 1850 195 fill stretch;
+  filter: brightness(1.085) sepia(.17) saturate(.68);
+  mask-image: linear-gradient(transparent, black 9cqw, black calc(100% - 8cqw), transparent),
+              linear-gradient(to right, transparent, black 4cqw, black calc(100% - 4cqw), transparent);
+  mask-composite: intersect;
+  opacity: .92;
 }
 :where([data-float-theme="dark"][data-float-dark="app"]) .hotnews-masthead { margin-inline: 0 1.6cqw; }
 :where([data-float-theme="dark"][data-float-dark="app"]) .hotnews-foot { margin-inline: 0; }
