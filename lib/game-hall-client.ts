@@ -1,6 +1,7 @@
 "use client";
 
 import type { GameComment, GameTemplate } from "./game-types";
+import { connectionErrorText } from "./connection-error-text";
 
 type GameHallListResponse = { ok: boolean; games?: GameTemplate[]; error?: string };
 type GameHallStateResponse = { ok: boolean; likedIds?: string[]; favoriteIds?: string[]; error?: string };
@@ -21,8 +22,8 @@ async function fetchJson<T>(input: RequestInfo | URL, init?: RequestInit): Promi
     const response = await fetch(input, { ...init, credentials: "include", signal: controller.signal });
     return await readJson<T>(response);
   } catch (err) {
-    if (err instanceof DOMException && err.name === "AbortError") throw new Error("請求超時，請檢查 Supabase 網路連線。");
-    throw err;
+    const text = connectionErrorText(err);
+    throw text ? new Error(text) : err;
   } finally { window.clearTimeout(timeout); }
 }
 

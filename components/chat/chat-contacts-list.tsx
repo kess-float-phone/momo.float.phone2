@@ -20,6 +20,7 @@ import { pinyin } from "pinyin-pro";
 import { kvSet } from "@/lib/kv-db";
 import { scrollElementWithinContainer } from "@/lib/dom-scroll";
 import { ChatFallbackAvatar } from "./chat-fallback-avatar";
+import { AddFriendCandidates } from "./add-friend-candidates";
 import {
     DEFAULT_MASCOT_AVATAR,
     getMascotSettingsSnapshot,
@@ -49,7 +50,7 @@ export function ChatContactsList({ onCloseApp, onSelectSession, onSelectMascot, 
     const [isProcessing, setIsProcessing] = useState(false);
     const [isAddFriendOpen, setIsAddFriendOpen] = useState(false);
     const [addQuery, setAddQuery] = useState("");
-    const [addResult, setAddResult] = useState<Character | null | undefined>(undefined);
+    const [addResult, setAddResult] = useState<Character | undefined>(undefined);
     const [isSendingAdd, setIsSendingAdd] = useState(false);
     const [greetingText, setGreetingText] = useState("");
     // 新增頁是否由名片開啟：返回時應回到原聊天室而非聯絡人列表
@@ -184,7 +185,7 @@ export function ChatContactsList({ onCloseApp, onSelectSession, onSelectMascot, 
     return (
         <div className="relative flex-1 h-full">
             <PageShell
-                title="通訊錄"
+                title="聯絡人"
                 onBack={onCloseApp}
                 bodyRef={bodyRef}
                 rightAction={
@@ -208,9 +209,6 @@ export function ChatContactsList({ onCloseApp, onSelectSession, onSelectMascot, 
             <div className="px-5">
                 {/* Search bar */}
                 <div className="pt-5 pb-1">
-                    <div className="flex items-center justify-between mb-4 mt-2">
-                        <span className="ts-28 font-bold text-[var(--c-text-title)]">通訊錄</span>
-                    </div>
                     <div className="chat-search-bar">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--c-icon)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
                         <input
@@ -430,7 +428,7 @@ export function ChatContactsList({ onCloseApp, onSelectSession, onSelectMascot, 
             {isAddFriendOpen && (
                 <div style={{ position: 'absolute', inset: 0, zIndex: 9999, background: '#ffffff' }}>
                 <div style={{ position: 'absolute', inset: 0, background: 'var(--c-page-body-bg)' }}>
-                <PageShell title="新增朋友" onBack={() => { setIsAddFriendOpen(false); if (addFromCardRef.current) { addFromCardRef.current = false; onPendingAddContactBack?.(); } }}>
+                <PageShell title="新增好友" onBack={() => { setIsAddFriendOpen(false); if (addFromCardRef.current) { addFromCardRef.current = false; onPendingAddContactBack?.(); } }}>
                     {!addResult && (
                         <div className="page-menu">
                             <div className="menu-group">
@@ -438,7 +436,7 @@ export function ChatContactsList({ onCloseApp, onSelectSession, onSelectMascot, 
                                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--c-icon)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
                                     <input
                                         autoFocus
-                                        placeholder="名字或號碼"
+                                        placeholder="名字或帳號"
                                         value={addQuery}
                                         onChange={(e) => { setAddQuery(e.target.value); setAddResult(undefined); }}
                                         className="ui-input ui-input-inline"
@@ -449,23 +447,18 @@ export function ChatContactsList({ onCloseApp, onSelectSession, onSelectMascot, 
                                         </button>
                                     )}
                                 </div>
-                                {addQuery.trim().length > 0 && (
-                                    <button
-                                        className="menu-item"
-                                        onClick={() => {
-                                            const found = chars.find(c => [c.wechatID, c.id].includes(addQuery.trim())) ?? chars.find(c => c.name.trim().toLowerCase() === addQuery.trim().toLowerCase());
-                                            setAddResult(found || null);
-                                        }}
-                                    >
-                                        <div className="menu-icon">
-                                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--c-success)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                                        </div>
-                                        <div className="menu-label-group">
-                                            <span className="menu-label">搜尋：<span className="text-[var(--c-success)]">{addQuery}</span></span>
-                                        </div>
-                                    </button>
-                                )}
                             </div>
+                            <AddFriendCandidates
+                                characters={chars}
+                                contactIds={new Set(contacts.map(c => c.characterId))}
+                                query={addQuery}
+                                onPick={setAddResult}
+                                onOpenFriend={c => {
+                                    addFromCardRef.current = false;
+                                    setIsAddFriendOpen(false);
+                                    onSelectSession(createOrGetSession(c.id));
+                                }}
+                            />
                             {!mascotSettings.chatEnabled && (
                                 <div className="menu-group" style={{ marginTop: 12 }}>
                                     <div className="menu-item" style={{ pointerEvents: "none" }}>
@@ -495,9 +488,6 @@ export function ChatContactsList({ onCloseApp, onSelectSession, onSelectMascot, 
                             )}
                         </div>
                     )}
-                    {addResult === null && (
-                        <div className="ui-empty"><span className="menu-desc">找不到這個人，換個名字或號碼</span></div>
-                    )}
                     {addResult && !isSendingAdd && (
                         <div className="page-menu">
                             <div className="menu-group">
@@ -511,24 +501,23 @@ export function ChatContactsList({ onCloseApp, onSelectSession, onSelectMascot, 
                                     </div>
                                     <div className="menu-label-group">
                                         <div className="ts-18 font-bold text-[var(--c-text-title)] mb-1">{addResult.name || "UNNAMED"}</div>
-                                        <div className="menu-desc">微訊號: {addResult.wechatID || "N/A"}</div>
-                                        <div className="menu-desc">個性簽名: {addResult.persona ? addResult.persona.slice(0, 30) + (addResult.persona.length > 30 ? "..." : "") : "暫無"}</div>
+                                        <div className="menu-desc">帳號：{addResult.wechatID || addResult.id}</div>
                                     </div>
                                 </div>
                             </div>
-                            <button onClick={() => setIsSendingAdd(true)} className="ui-btn ui-btn-success w-full">新增到通訊錄</button>
+                            <button onClick={() => setIsSendingAdd(true)} className="ui-btn ui-btn-success w-full">加為好友</button>
                         </div>
                     )}
                     {isSendingAdd && addResult && (
                         <div className="page-menu">
-                            <p className="menu-group-desc mx-0">傳送新增朋友申請</p>
+                            <p className="menu-group-desc mx-0">傳送好友申請</p>
                             <div className="menu-group">
                                 <div className="menu-item !items-start">
                                     <textarea
                                         autoFocus
                                         value={greetingText}
                                         onChange={e => setGreetingText(e.target.value)}
-                                        placeholder="輸入打招呼資訊..."
+                                        placeholder="寫一句打招呼的話…"
                                         className="ui-textarea ui-input-inline min-h-[60px]"
                                     />
                                     <button onClick={() => setGreetingText("")} className="ui-bare-btn text-[var(--c-icon)]">

@@ -5,7 +5,7 @@ import {
     collectViewportDiagnostics,
     getBuildId,
 } from "./chat-viewport-diagnostics";
-import type { ChatViewportMode } from "./use-chat-viewport";
+import { isViewportModeOverridden, type ChatViewportMode } from "./use-chat-viewport";
 
 /**
  * Fix D（deploy #30）：UI 可見的 build 標籤。
@@ -64,6 +64,9 @@ export function ChatViewportBuildLabel({
         if (timerRef.current !== null) window.clearTimeout(timerRef.current);
         timerRef.current = window.setTimeout(() => setCopied(false), 2000);
     }, [viewportRef]);
+
+    // 平常不顯示；要查鍵盤問題時網址加 ?kbd=a 或 ?kbd=b，或已經切過模式才出現
+    if (!isViewportModeOverridden()) return null;
 
     return (
         <button

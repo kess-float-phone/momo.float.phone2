@@ -180,7 +180,7 @@ export function RedPacketModal({ mode, isGroup, currencySymbol = "$", onSend, on
                                 color: parseFloat(amount) ? "#fff" : "var(--c-panel)",
                                 cursor: parseFloat(amount) ? "pointer" : "default",
                             }}
-                        >{isRedPacket ? "塞入紅包" : "確認轉賬"}</button>
+                        >{isRedPacket ? "塞入紅包" : "確認轉帳"}</button>
                     </div>
                 </div>
             </div>

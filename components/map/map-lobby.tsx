@@ -365,7 +365,7 @@ export default function MapLobby({ onClose, onStartGame }: Props) {
         ) : <div style={{ width: 44 }} />}
       </div>
 
-      <div style={mode === "list" ? { ...S.body, padding: "0 20px 96px" } : S.body}>
+      <div style={mode === "list" ? { ...S.body, padding: "0 20px calc(108px + env(safe-area-inset-bottom, 0px))" } : S.body}>
         {/* ── World List ── */}
         {mode === "list" && (
           <>
@@ -568,7 +568,8 @@ export default function MapLobby({ onClose, onStartGame }: Props) {
                             width: 36, height: 36, borderRadius: "50%",
                             background: ch.avatar ? `url(${ch.avatar}) center/cover` : "color-mix(in srgb, var(--c-adv-accent) 10%, transparent)",
                             border: `2px solid ${active ? "color-mix(in srgb, var(--c-adv-accent) 83%, transparent)" : "color-mix(in srgb, var(--c-adv-text) 6%, transparent)"}`,
-                          }} />
+                            display: "grid", placeItems: "center", fontSize: "calc(14px*var(--app-text-scale,1))", color: "var(--c-adv-text)",
+                          }}>{ch.avatar ? null : ch.name.slice(0, 1)}</div>
                           {active && (
                             <div style={{
                               position: "absolute", bottom: -2, right: -2,
@@ -866,7 +867,7 @@ export default function MapLobby({ onClose, onStartGame }: Props) {
 
       {/* ── World-gen failure dialog (reason + raw LLM output, adventure-styled) ── */}
       {genError && (
-        <div className="modal-overlay" data-ui="modal" onClick={() => setGenError(null)}>
+        <div className="modal-overlay" data-ui="modal" style={{ padding: 20 }} onClick={() => setGenError(null)}>
           <div
             onClick={e => e.stopPropagation()}
             style={{

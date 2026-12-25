@@ -797,9 +797,9 @@ export function PhoneCalendarApp({
                   accent: "var(--c-calendar-today)",
                 }}
               />
-              <button type="button" className="calendar-block-btn" data-variant="ghost" onClick={() => setCalendarCustomCss(CALENDAR_CSS_EXAMPLE)}>示例</button>
+              <button type="button" className="calendar-block-btn" data-variant="ghost" onClick={() => setCalendarCustomCss(CALENDAR_CSS_EXAMPLE)}>範例</button>
               <button type="button" className="calendar-block-btn" data-variant="ghost" onClick={() => setCalendarCustomCss("")}>清空</button>
-              <button type="button" className="calendar-block-btn" data-variant="primary" onClick={handleApplyCalendarCss}>應用</button>
+              <button type="button" className="calendar-block-btn" data-variant="primary" onClick={handleApplyCalendarCss}>套用</button>
             </div>
         </CalendarDialog>
       )}

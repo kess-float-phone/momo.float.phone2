@@ -649,7 +649,7 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
             setUploadFiles([]); setUploadImages([]); setUploadFolderCustom("");
             onNotice?.(result.merged
                 ? `「${name}」已上架（CDN 快取重新整理後可見）`
-                : `「${name}」已提交，等待管理員稽核上架`);
+                : `「${name}」已提交，等待管理員審核上架`);
             // 沒確認備份過攤主鑰匙的，釋出完強制提醒一次（直到確認為止）
             if (kvGet(KEY_BACKUP_DONE_KEY) !== "1") {
                 setKeyBackupTouched(false);
@@ -848,7 +848,7 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                                         </div>
                                         <div className="rh-profile-stats">
                                             <span>已發布 <b>{myStall.published.length}</b></span>
-                                            <span>待稽核 <b>{myStall.pending.length}</b></span>
+                                            <span>待審核 <b>{myStall.pending.length}</b></span>
                                             <span>收到 <b>{flowerCounts
                                                 ? myStall.published.reduce((sum, e) => sum + (flowerCounts[e.path] ?? 0), 0)
                                                 : "…"}</b> 🌸</span>
@@ -869,7 +869,7 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                                         <span className="rh-entry-thumb rh-entry-thumb-blank">⏳</span>
                                         <span className="rh-entry-main">
                                             <span className="rh-entry-title"><RichText text={item.name} mode="sticker" /></span>
-                                            <span className="rh-entry-meta">待管理員稽核，或索引尚未更新</span>
+                                            <span className="rh-entry-meta">待管理員審核，或索引尚未更新</span>
                                         </span>
                                     </div>
                                 ))}
@@ -905,7 +905,7 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                                         </div>
                                         <div className="rh-profile-stats">
                                             <span>已發布 <b>0</b></span>
-                                            <span>待稽核 <b>0</b></span>
+                                            <span>待審核 <b>0</b></span>
                                             <span>收到 <b>0</b> 🌸</span>
                                             <button className="rh-key-link" onClick={() => { setKeyImportText(""); setShowKeyDialog(true); }}>🔑 攤主鑰匙</button>
                                         </div>
@@ -963,7 +963,7 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                                 <p>
                                     貢獻公開倉庫功能已接入<b>工坊</b>，<br />
                                     可以<b className="rh-build-hot">讓小坊將你的修改貢獻到公開倉庫哦～</b><br />
-                                    float 會進行飛速稽核，感謝您的付出～
+                                    float 很快會審核，感謝您的付出～
                                 </p>
                                 <div className="rh-build-note">需要自部署版本（有自己的 fork）</div>
                             </div>
@@ -1013,7 +1013,7 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                                 ))}
                             </div>
                         ) : (
-                            <div className="rh-center-hint">倉庫裡還沒有資原始檔夾</div>
+                            <div className="rh-center-hint">倉庫裡還沒有資源資料夾</div>
                         )
                     )}
 
@@ -1466,7 +1466,7 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                                 </div>
                             </div>
                             <label className="rh-file-picker">
-                                <span className="rh-btn">{editAddFiles.length > 0 ? "繼續新增資原始檔" : "新增/替換資原始檔"}</span>
+                                <span className="rh-btn">{editAddFiles.length > 0 ? "繼續新增資源檔案" : "新增/替換資源檔案"}</span>
                                 <input type="file" multiple hidden onChange={e => { const picked = Array.from(e.target.files ?? []); setEditAddFiles(current => appendPickedFiles(current, picked)); e.target.value = ""; }} />
                             </label>
                             {renderPickedFiles(editAddFiles, index => setEditAddFiles(current => current.filter((_, i) => i !== index)))}
@@ -1541,7 +1541,7 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                                 />
                             </div>
                             <label className="rh-file-picker">
-                                <span className="rh-btn">{uploadFiles.length > 0 ? "繼續新增檔案" : "選擇資原始檔"}</span>
+                                <span className="rh-btn">{uploadFiles.length > 0 ? "繼續新增檔案" : "選擇資源檔案"}</span>
                                 <input type="file" multiple hidden onChange={e => { const picked = Array.from(e.target.files ?? []); setUploadFiles(current => appendPickedFiles(current, picked)); e.target.value = ""; }} />
                             </label>
                             {renderPickedFiles(uploadFiles, index => setUploadFiles(current => current.filter((_, i) => i !== index)))}
@@ -1552,8 +1552,8 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                             {renderPickedFiles(uploadImages, index => setUploadImages(current => current.filter((_, i) => i !== index)))}
                             <div className="rh-form-hint">
                                 {uploadCfg.githubToken
-                                    ? "將使用你的 GitHub Token 提交（有倉庫權限則直接上架，否則生成待稽核投稿）。"
-                                    : "將匿名提交到稽核佇列，管理員通過後上架。單次總量 ≤5MB。"}
+                                    ? "將使用你的 GitHub Token 提交（有倉庫權限則直接上架，否則生成待審核投稿）。"
+                                    : "將匿名提交到審核佇列，管理員通過後上架。單次總量 ≤5MB。"}
                             </div>
                         </div>
                         <div className="rh-dialog-footer">
@@ -1734,8 +1734,8 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                         <div className="rh-dialog-body rh-notice-body">
                             <p>
                                 <span className="rh-notice-no">1.</span>
-                                上傳內容將會發佈於公開倉庫，你設定的頭像、暱稱、正文內容、資原始檔<b>所有人可見</b>，
-                                請確保你知曉以上內容，<b>保護個人隱私</b>，併發布<b>網路允許的安全內容</b>。
+                                上傳內容將會發佈於公開倉庫，你設定的頭像、暱稱、正文內容、資源檔案<b>所有人可見</b>，
+                                請確保你知曉以上內容，<b>保護個人隱私</b>，並發布<b>網路允許的安全內容</b>。
                             </p>
                             <p>
                                 <span className="rh-notice-no">2.</span>
@@ -1771,7 +1771,7 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                             </label>
                             <div className="rh-form-hint">資源經 jsDelivr CDN 讀取，公開倉庫無需登入。除非換資源源，一般不用改。</div>
                             <label>GitHub Token（可選，上傳直傳用）
-                                <input className="rh-input" type="password" value={uploadCfg.githubToken} placeholder="不填則上傳走匿名稽核佇列" onChange={e => setUploadCfg(prev => ({ ...prev, githubToken: e.target.value }))} />
+                                <input className="rh-input" type="password" value={uploadCfg.githubToken} placeholder="不填則上傳走匿名審核佇列" onChange={e => setUploadCfg(prev => ({ ...prev, githubToken: e.target.value }))} />
                             </label>
                             <label>上傳服務地址
                                 <input className="rh-input" value={uploadCfg.endpoint} onChange={e => setUploadCfg(prev => ({ ...prev, endpoint: e.target.value }))} />
@@ -2416,7 +2416,8 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                 .rh-toast {
                     position: absolute;
                     left: 50%;
-                    bottom: 60px;
+                    /* 下面是下載、匯入按鈕，提示放上方 */
+                    top: calc(var(--page-header-safe-top, 48px) + 108px);
                     transform: translateX(-50%);
                     z-index: 70;
                     background: var(--rh-selected);

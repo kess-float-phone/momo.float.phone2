@@ -245,9 +245,9 @@ export function GlobalChatInfoSettings({ onBack }: { onBack: () => void }) {
                     <textarea className="ui-textarea font-mono ts-13 leading-relaxed flex-1" style={{ minHeight: 320, resize: "none" }} value={draftCSS} onChange={event => setDraftCSS(event.target.value)} spellCheck={false} placeholder={CHAT_SESSION_CSS_EXAMPLE} />
                     <div className="flex gap-2 mt-3 items-center">
                         <CSSSchemeBar target="chat_session" currentCSS={draftCSS} onLoad={setDraftCSS} />
-                        <button className="ui-btn ui-btn-outline flex-1" onClick={() => setDraftCSS(CHAT_SESSION_CSS_EXAMPLE)}>示例</button>
+                        <button className="ui-btn ui-btn-outline flex-1" onClick={() => setDraftCSS(CHAT_SESSION_CSS_EXAMPLE)}>範例</button>
                         <button className="ui-btn ui-btn-outline flex-1" onClick={() => setDraftCSS("")}>清除</button>
-                        <button className="ui-btn ui-btn-soft-action flex-1" onClick={() => { setCustomCSS(draftCSS); saveSettings({ globalChatCustomCSS: draftCSS }); setEditingCSS(false); }}>應用</button>
+                        <button className="ui-btn ui-btn-soft-action flex-1" onClick={() => { setCustomCSS(draftCSS); saveSettings({ globalChatCustomCSS: draftCSS }); setEditingCSS(false); }}>套用</button>
                     </div>
                 </div>
             </PageShell>
@@ -273,7 +273,7 @@ export function GlobalChatInfoSettings({ onBack }: { onBack: () => void }) {
                             <label className="ts-13 font-medium text-[var(--c-text-title)]">預覽</label>
                             <button type="button" className="ui-btn ui-btn-ghost h-11 w-11 p-0" onClick={() => setMeetingPreviewHtml(draftMeetingInvite.renderHtml)} aria-label="執行預覽" title="執行預覽"><Play size={15} /></button>
                         </div>
-                        <textarea className="ui-textarea font-mono ts-12" style={{ minHeight: 100, resize: "vertical" }} value={draftMeetingInvite.previewRaw} onChange={event => setDraftMeetingInvite(current => ({ ...current, previewRaw: event.target.value }))} placeholder="可編輯的示例資料" />
+                        <textarea className="ui-textarea font-mono ts-12" style={{ minHeight: 100, resize: "vertical" }} value={draftMeetingInvite.previewRaw} onChange={event => setDraftMeetingInvite(current => ({ ...current, previewRaw: event.target.value }))} placeholder="可編輯的範例資料" />
                         {meetingPreviewHtml.trim() ? (
                             <div className="rounded-2xl border border-[var(--c-card-border)] p-3" style={{ maxHeight: "55vh", overflowY: "auto", WebkitOverflowScrolling: "touch" }}>
                                 <CustomStatusFrame html={meetingPreviewHtml} raw={draftMeetingInvite.previewRaw} kind="meeting" title="邀請見面卡片預覽" />
@@ -291,7 +291,7 @@ export function GlobalChatInfoSettings({ onBack }: { onBack: () => void }) {
                             setMeetingInvite(draftMeetingInvite);
                             saveSettings({ meetingInviteCard: draftMeetingInvite });
                             setEditingMeetingInvite(false);
-                        }}>應用</button>
+                        }}>套用</button>
                     </div>
                 </div>
             </PageShell>
@@ -317,7 +317,7 @@ export function GlobalChatInfoSettings({ onBack }: { onBack: () => void }) {
                     <div className="flex gap-2 items-center">
                         <CSSSchemeBar target={STATUS_REGION_SCHEME_TARGET} currentCSS={statusPayload} onLoad={loadStatusPayload} />
                         <button className="ui-btn ui-btn-outline flex-1" onClick={() => setDraftStatus({ mode: "native", contract: "", renderHtml: "", previewRaw: "" })}>恢復原生</button>
-                        <button className="ui-btn ui-btn-soft-action flex-1" onClick={() => { setStatus(draftStatus); saveStatusRegionConfig(GLOBAL_CHAT_STATUS_REGION_ID, draftStatus); setEditingStatus(false); }}>應用</button>
+                        <button className="ui-btn ui-btn-soft-action flex-1" onClick={() => { setStatus(draftStatus); saveStatusRegionConfig(GLOBAL_CHAT_STATUS_REGION_ID, draftStatus); setEditingStatus(false); }}>套用</button>
                     </div>
                 </div>
             </PageShell>
@@ -373,12 +373,12 @@ export function GlobalChatInfoSettings({ onBack }: { onBack: () => void }) {
                         <div className="menu-label-group"><span className="menu-label">全部角色恢復預設</span><span className="menu-desc">清除所有私聊和群聊的單獨 CSS，改用全域樣式</span></div>
                         <div className="menu-right" />
                     </button>
-                    <div className="menu-item">
+                    <div className="menu-item menu-item-stacked">
                         <ImageIcon size={20} className="text-[var(--c-icon)]" />
                         <div className="menu-label-group"><span className="menu-label">傳入最近圖片</span><span className="menu-desc">所有私聊和群聊的預設視覺上下文數量</span></div>
                         <div className="menu-right gap-2">
                             <button className="ui-btn ui-btn-ghost h-11 w-11 p-0" onClick={() => changeVisionLimit(visionLimit - 1)} disabled={visionLimit <= 0}>-</button>
-                            <input type="number" min={0} max={MAX_VISION_IMAGE_PROMPT_LIMIT} value={visionLimit} onChange={event => changeVisionLimit(event.target.value)} className="ui-input h-8 w-14 text-center" />
+                            <input type="number" min={0} max={MAX_VISION_IMAGE_PROMPT_LIMIT} value={visionLimit} onChange={event => changeVisionLimit(event.target.value)} className="ui-input h-8 text-center" style={{ width: 56, flex: "none" }} />
                             <button className="ui-btn ui-btn-ghost h-11 w-11 p-0" onClick={() => changeVisionLimit(visionLimit + 1)} disabled={visionLimit >= MAX_VISION_IMAGE_PROMPT_LIMIT}>+</button>
                         </div>
                     </div>

@@ -131,6 +131,11 @@ for (const period of TAIWAN_HOLIDAY_PERIODS) {
   }
 }
 
+/** 日期圓圈裡放不下的長名稱去掉「紀念日」（完整名稱寫在下方橫幅與讀屏文字） */
+export function shortHolidayName(name: string): string {
+  return name.length > 4 ? name.replace(/紀念日$/, "") : name;
+}
+
 export function getTaiwanHoliday(iso: string): TaiwanHolidayInfo | null {
   return holidayByDate.get(iso) ?? null;
 }

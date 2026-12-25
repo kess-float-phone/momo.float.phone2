@@ -2980,6 +2980,7 @@
 .game-recent-card {
   flex: 0 0 126px;
   padding: 0;
+  border-radius: 0;
   background: transparent;
   box-shadow: none;
 }

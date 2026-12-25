@@ -2254,7 +2254,7 @@ export function MemoryBankPage({
                         icon={Users}
                         color={BINDING_ACCENTS.voice}
                         label="短期記憶+最近上下文"
-                        desc="聊天曆史、朋友圈、群聊與跨應用近期事件截斷量"
+                        desc="聊天歷史、朋友圈、群聊與跨應用近期事件截斷量"
                         value={config.shortTermTokenBudget}
                         min={MEMORY_TOKEN_BUDGET_MIN.shortTermTokenBudget}
                         max={MEMORY_TOKEN_BUDGET_MAX}

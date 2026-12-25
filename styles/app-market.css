@@ -1322,6 +1322,15 @@
   margin-top: 18px;
 }
 
+/* 詳情的操作列固定在底部，不用先捲過整串授權能力 */
+.app-market-detail-sheet .app-market-sheet-body > .app-market-sheet-actions {
+  position: sticky;
+  bottom: 0;
+  margin-top: 8px;
+  padding-top: 10px;
+  background: var(--am-surface);
+}
+
 .app-market-sheet-actions.three {
   grid-template-columns: 1fr 1fr 1fr;
 }
