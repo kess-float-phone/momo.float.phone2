@@ -556,28 +556,13 @@
   text-align: left;
 }
 
-.note-card[data-font="huangyou"] .note-card-copy,
-.nw-detail[data-font="huangyou"] .nw-detail-body {
-  font-family: "NoteWall Huiwen", "NoteWall Ximai", var(--app-font-family);
-}
-
 .note-card[data-font="huangyou"] .note-card-copy {
   font-size: calc(14px*var(--app-text-scale,1));
-}
-
-.note-card[data-font="shangshangqian"] .note-card-copy,
-.nw-detail[data-font="shangshangqian"] .nw-detail-body {
-  font-family: "NoteWall Huiwen", "NoteWall Xiaozhitiao", var(--app-font-family);
 }
 
 .note-card[data-font="shangshangqian"] .note-card-copy {
   font-size: calc(16px*var(--app-text-scale,1));
   line-height: 1.42;
-}
-
-.note-card[data-font="huiwen"] .note-card-copy,
-.nw-detail[data-font="huiwen"] .nw-detail-body {
-  font-family: "NoteWall Huiwen", var(--app-font-family);
 }
 
 .note-wall-app .note-card .note-card-copy,
@@ -908,21 +893,6 @@
   -webkit-box-orient: vertical;
 }
 
-.note-book-entry[data-font="huangyou"] .note-book-entry-copy,
-.nw-detail[data-font="huangyou"] .nw-detail-body {
-  font-family: "NoteWall Huiwen", "NoteWall Ximai", var(--app-font-family);
-}
-
-.note-book-entry[data-font="shangshangqian"] .note-book-entry-copy,
-.nw-detail[data-font="shangshangqian"] .nw-detail-body {
-  font-family: "NoteWall Huiwen", "NoteWall Xiaozhitiao", var(--app-font-family);
-}
-
-.note-book-entry[data-font="huiwen"] .note-book-entry-copy,
-.nw-detail[data-font="huiwen"] .nw-detail-body {
-  font-family: "NoteWall Huiwen", var(--app-font-family);
-}
-
 .note-book-entry-meta {
   position: absolute;
   left: 14px;
@@ -1011,16 +981,6 @@
   font-family: var(--nw-font-family, var(--app-font-family));
 }
 
-.nw-note[data-font="huangyou"] .nw-note-inner,
-.nw-detail[data-font="huangyou"] .nw-detail-body {
-  font-family: "NoteWall Huiwen", "NoteWall Ximai", var(--app-font-family);
-}
-
-.nw-note[data-font="shangshangqian"] .nw-note-inner,
-.nw-detail[data-font="shangshangqian"] .nw-detail-body {
-  font-family: "NoteWall Huiwen", "NoteWall Xiaozhitiao", var(--app-font-family);
-}
-
 .nw-note[data-font="shangshangqian"] .nw-note-inner,
 .nw-detail[data-font="shangshangqian"] .nw-letter-body {
   font-size: calc(17px*var(--app-text-scale,1));
@@ -1036,11 +996,6 @@
 
 .nw-detail[data-font="shangshangqian"] .nw-letter-paper h3 {
   font-size: calc(19px*var(--app-text-scale,1));
-}
-
-.nw-note[data-font="huiwen"] .nw-note-inner,
-.nw-detail[data-font="huiwen"] .nw-detail-body {
-  font-family: "NoteWall Huiwen", var(--app-font-family);
 }
 
 .note-wall-app .nw-note .nw-note-inner,
@@ -1159,7 +1114,6 @@
     var(--journal-paper);
   color: var(--c-text-title);
   box-shadow: var(--ui-shadow-panel);
-  font-family: "NoteWall Huiwen", "NoteWall Xiaozhitiao", var(--app-font-family);
   font-size: calc(17px*var(--app-text-scale,1));
 }
 
@@ -2364,7 +2318,10 @@
   background: #a3bbe4;
   color: var(--dy-ink);
 }
-.diary-app { --diary-entry-font-family: var(--float-heading, "Songti TC", "Noto Serif TC", serif); }
+/* 日記和便籤的內容用手寫體；按鈕、選單、標題列、設定仍是細明體 */
+.diary-app, .note-wall-app { --dy-hand: "Float Hand TC", var(--float-heading-light, var(--float-heading)); }
+/* 使用者上傳的字型排最前面，其次是作者的筆跡（components/diary/diary-hand.tsx） */
+.diary-app, .diary-app [data-hand] { --diary-entry-font-family: var(--diary-user-font,) var(--dy-hand); }
 :where([data-float-theme="dark"][data-float-dark]) :is(.diary-app, .note-wall-app) {
   --diary-book-art: url("/art/diary/notebook-night.webp");
   --dy-ink: #e6ebf5;
@@ -2425,11 +2382,12 @@
 .diary-home-stage > .diary-home-sky { flex: 0 1 calc((100cqh + var(--dy-head)) * .4487 - var(--dy-head)); min-height: 12px; }
 
 .diary-spread {
-  --dy-fs: calc(var(--art-body) * var(--diary-entry-font-scale, 1));
-  --dy-l: calc(var(--dy-fs) * 1.667);
+  /* 落雁體字面小約兩成：CSS 16 看起來約等於設計圖的 13 */
+  --dy-fs: calc(16px * var(--app-text-scale, 1) * var(--diary-entry-font-scale, 1));
+  --dy-l: calc(var(--dy-fs) * 1.5);
   --dy-gap: 10cqw;
   position: relative;
-  height: max(57.9cqw, calc(var(--dy-l) * 7 + 52px));
+  height: max(57.9cqw, calc(var(--dy-l) * 8 + 40px));
   margin: 0 10px;
   padding: 16px 8.4cqw 0;
   z-index: 1;
@@ -2447,7 +2405,7 @@
   content: "";
   position: absolute;
   inset: 16px 7.8cqw auto;
-  height: calc(var(--dy-l) * 7);
+  height: calc(var(--dy-l) * 8);
   background: repeating-linear-gradient(transparent 0 calc(var(--dy-l) - .6px), var(--dy-rule) calc(var(--dy-l) - .6px) var(--dy-l));
   -webkit-mask: linear-gradient(90deg, #000 45%, transparent 45% 55%, #000 55%);
   mask: linear-gradient(90deg, #000 45%, transparent 45% 55%, #000 55%);
@@ -2459,7 +2417,7 @@
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: var(--dy-gap);
   height: var(--dy-l);
-  font: 400 calc(var(--dy-fs) * .87)/var(--dy-l) var(--diary-entry-font-family);
+  font: 400 calc(var(--dy-fs) * .95)/var(--dy-l) var(--diary-entry-font-family);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -2467,7 +2425,7 @@
 .diary-spread-head > span { font-size: var(--dy-fs); }
 .diary-spread-view {
   /* 多 2px：行高有小數時才不會少排一行 */
-  height: calc(var(--dy-l) * 6 + 2px);
+  height: calc(var(--dy-l) * 7 + 2px);
   overflow: auto hidden;
   scroll-snap-type: x mandatory;
   overscroll-behavior-x: contain;
@@ -2489,7 +2447,7 @@
 .diary-spread-turn {
   position: absolute !important;
   right: 6cqw;
-  bottom: 9px;
+  bottom: 7px;
   display: inline-flex;
   align-items: center;
   gap: 2px;
@@ -2502,7 +2460,7 @@
 .diary-spread-turn::after { content: ""; position: absolute; inset: -9px -14px -18px -24px; }
 .diary-spread-blank { width: calc((100% - var(--dy-gap)) / 2); font-family: var(--diary-entry-font-family); }
 .diary-spread-blank :is(h2, p) { margin: 0; line-height: var(--dy-l) !important; font-size: var(--dy-fs) !important; font-family: inherit !important; font-weight: 400; }
-.diary-spread-blank h2 { font-size: calc(var(--dy-fs) * 1.13) !important; margin-bottom: var(--dy-l); }
+.diary-spread-blank h2 { font-size: calc(var(--dy-fs) * 1.09) !important; margin-bottom: var(--dy-l); }
 .diary-spread-blank p { color: var(--dy-soft); }
 
 /* 內文：首頁和讀全文共用，每一種段落都落在橫線格上 */
@@ -2510,7 +2468,7 @@
 .diary-lined,
 .diary-lined * { font-family: var(--diary-entry-font-family) !important; line-height: var(--dy-l) !important; }
 .diary-lined :is(h2, h3, p, blockquote, figure, ul) { margin: 0; padding: 0; font-size: var(--dy-fs); font-weight: 400; letter-spacing: .01em; }
-.diary-lined h2 { margin-bottom: var(--dy-l); font-size: calc(var(--dy-fs) * 1.13); }
+.diary-lined h2 { margin-bottom: var(--dy-l); font-size: calc(var(--dy-fs) * 1.09); }
 .diary-lined :is(.diary-entry-paragraph, .diary-entry-quote) { white-space: pre-wrap; }
 .diary-lined .diary-entry-quote { margin-left: 1px; padding-left: .7em; border-left: 2px solid var(--dy-cloth); color: var(--dy-soft); }
 .diary-entry-correction del { margin-right: .5em; color: var(--dy-soft); text-decoration-thickness: 1.5px; }
@@ -2629,7 +2587,7 @@
 }
 .diary-entry-card * { pointer-events: none; }
 .diary-entry-card time,
-.diary-entry-markers { color: var(--dy-soft); font-size: var(--art-small); line-height: 1.6; font-variant-numeric: tabular-nums; }
+.diary-entry-markers { color: var(--dy-soft); font-size: calc(13px * var(--app-text-scale, 1)); line-height: 1.6; font-variant-numeric: tabular-nums; }
 .diary-entry-card strong { font-size: calc(17px * var(--app-text-scale, 1) * var(--diary-entry-font-scale, 1)); font-weight: 400; line-height: 1.6; }
 .diary-entry-card-text {
   display: -webkit-box;
@@ -2702,8 +2660,8 @@
   box-shadow: 1px .5px var(--dy-paper-low), 1.6px 1px var(--dy-edge), 3px 1.5px var(--dy-paper-low), 3.6px 2px var(--dy-edge), 5px 2.5px var(--dy-paper-low), 5.6px 3px var(--dy-edge);
 }
 .diary-leaf-text {
-  --dy-fs: calc(var(--art-body) * var(--diary-entry-font-scale, 1));
-  --dy-l: calc(var(--dy-fs) * 1.8);
+  --dy-fs: calc(17px * var(--app-text-scale, 1) * var(--diary-entry-font-scale, 1));
+  --dy-l: calc(var(--dy-fs) * 1.62);
   min-height: 100%;
   padding: 14px 22px calc(var(--dy-l) * 1.5) 28px;
   background: repeating-linear-gradient(transparent 0 calc(var(--dy-l) - .6px), var(--dy-rule) calc(var(--dy-l) - .6px) var(--dy-l)) 0 14px;
@@ -2713,7 +2671,7 @@
 }
 .diary-leaf-text .diary-leaf-date { padding-right: 34px; color: var(--dy-soft); font-size: calc(var(--dy-fs) * .87); }
 .diary-lined.diary-leaf-text h2 { margin-bottom: 0; font-size: calc(var(--dy-fs) * 1.2); }
-.diary-lined.diary-leaf-text .diary-entry-markers { font-size: var(--art-small); }
+.diary-lined.diary-leaf-text .diary-entry-markers { font-size: calc(13px * var(--app-text-scale, 1)); }
 .diary-leaf-blocks { padding-top: var(--dy-l); }
 .diary-leaf-blocks > * + * { margin-top: var(--dy-l) !important; }
 .diary-leaf-text .diary-leaf-sign { margin-top: var(--dy-l); text-align: end; }
@@ -2853,24 +2811,164 @@
 }
 .phone-shell[data-ui-motion="off"] :is(.diary-leaf, .diary-writing-dots i) { animation: none; }
 
-/* ── 便籤牆：同一片天空和同一套紙；便籤的紙色、膠帶、字型仍照每張的設定 ── */
-.note-wall-app { --journal-line: var(--dy-rule); --journal-tone: var(--dy-cloth); --ui-apricot: var(--dy-cloth); }
+/* ── 便籤牆：同一片天空，一張張真的便籤；下方的列和寫字鈕是細框透明 ── */
+.note-wall-app {
+  --journal-line: var(--dy-rule);
+  --journal-tone: var(--dy-cloth);
+  --ui-apricot: var(--dy-cloth);
+  --nw-ink: #2a3042;
+  --nw-ink-soft: #555b6b;
+  --nw-shadow: 0 1px 2px rgb(11 21 48 / 15%), 0 7px 14px -9px rgb(11 21 48 / 42%);
+  --nw-frame: rgb(243 245 250 / 34%);
+}
 .note-wall-app > :not(.art-backdrop) { z-index: 1; }
 .note-wall-app > :is(.note-wall-tabbar, .note-wall-compose-fab) { z-index: 12; }
 .note-wall-app > .note-wall-trash-bin { z-index: 65; }
 .note-wall-app > .note-card-drag-ghost { z-index: 70; }
 .note-wall-app > .nw-modal-backdrop { z-index: 80; }
+.note-wall-app :is(button, h1, h2, label, input, textarea, header, footer, p, strong, em):not(.note-card, .note-card *, .nw-letter-paper *, .nw-comment-item *, .nw-my-comment-item *) {
+  font-family: var(--float-heading-light, var(--float-heading)) !important;
+  font-weight: 400 !important;
+}
+.note-wall-app :is(.nw-detail > header span, .nw-comments-header span) { font-family: var(--float-heading-light, var(--float-heading)) !important; }
 .note-wall-app .note-wall-header :is(h1, .page-back-btn, .note-wall-menu-btn) { color: var(--dy-sky-ink); }
-.note-wall-app .note-wall-header h1 { font: 400 calc(19px * var(--app-text-scale, 1))/1.35 var(--float-heading-light, var(--float-heading)); }
-.note-wall-app :is(.note-card, .note-book-entry, .nw-note) { color: #2a3042; box-shadow: var(--dy-shadow); }
-.note-wall-app :is(.note-card, .nw-note)[data-paper="plain"] { background: #f7f1e8; }
-.note-wall-app :is(.note-card, .nw-note)[data-paper="cream"] { background: #f1e6d8; }
-.note-wall-app :is(.note-card, .nw-note)[data-paper="pink"] { background: #f3dfdc; }
-.note-wall-app :is(.note-card, .nw-note)[data-paper="blue"] { background: #d9e4f1; }
-.note-wall-app :is(.note-card, .nw-note)[data-paper="kraft"] { background: #e2d8ca; }
-.note-wall-app .note-card-meta { color: #565b6a; }
-.note-wall-app :is(.note-card-empty, .note-card-loading) { color: var(--dy-sky-ink); }
-.note-wall-app :is(.note-wall-tabbar, .note-wall-compose-fab, .nw-composer, .nw-detail, .nw-timer-panel, .nw-delete-confirm, .nw-letter-paper) { background-color: var(--dy-paper); color: var(--dy-ink); }
-.note-wall-app :is(.nw-composer, .nw-timer-panel, .nw-delete-confirm) :is(h2, p, span, strong, em, button, input, textarea, label):not(.note-card *) { font-family: var(--float-heading-light, var(--float-heading)); }
-.note-wall-app .note-wall-tabbar::before { background: color-mix(in srgb, var(--dy-cloth) 34%, transparent); }
-:where([data-float-theme="dark"][data-float-dark]) .note-wall-app :is(.note-card, .nw-note) { filter: brightness(.84); }
+.note-wall-app .note-wall-header h1 { font-size: calc(19px * var(--app-text-scale, 1)); line-height: 1.35; letter-spacing: .02em; }
+.note-wall-app .page-back-btn svg { width: 29px; height: 29px; stroke-width: 1.05; }
+
+/* 便籤停在下方那列之上，不會從透明的列底下透出來 */
+.note-wall-app .note-card-stage {
+  margin-bottom: calc(76px + var(--home-bar, 0px));
+  padding: 14px 18px 24px;
+  -webkit-mask: linear-gradient(transparent, #000 8px calc(100% - 16px), transparent);
+  mask: linear-gradient(transparent, #000 8px calc(100% - 16px), transparent);
+}
+.note-wall-app .note-card-column { gap: 26px; }
+.note-wall-app :is(.note-card-empty, .note-card-loading) { color: var(--dy-sky-ink); font-family: var(--float-heading-light, var(--float-heading)); font-size: calc(13px * var(--app-text-scale, 1)); }
+
+/* 紙：很淡的斜光和纖維，陰影只在下緣 */
+.note-wall-app .note-card,
+.note-wall-app .nw-letter-paper,
+.note-wall-app :is(.nw-comment-item, .nw-my-comment-item):nth-child(n) {
+  --nw-paper: #f6f0e7;
+  border-radius: 1px 1px 2px 2px;
+  background:
+    linear-gradient(168deg, rgb(255 255 255 / 34%), transparent 42%, rgb(92 78 66 / 5%)),
+    var(--nw-paper);
+  color: var(--nw-ink);
+  box-shadow: var(--nw-shadow);
+}
+.note-wall-app [data-paper="cream"]:is(.note-card, .nw-detail) { --nw-paper: #f0e5d6 !important; }
+.note-wall-app [data-paper="pink"]:is(.note-card, .nw-detail) { --nw-paper: #f1dfdc !important; }
+.note-wall-app [data-paper="blue"]:is(.note-card, .nw-detail) { --nw-paper: #dbe5f0 !important; }
+.note-wall-app [data-paper="kraft"]:is(.note-card, .nw-detail) { --nw-paper: #dfd4c4 !important; }
+.note-wall-app .nw-detail[data-paper]:not([data-paper="plain"]) .nw-letter-paper { --nw-paper: inherit; }
+:where([data-float-theme="dark"][data-float-dark]) .note-wall-app :is(.note-card, .nw-letter-paper, .nw-comment-item, .nw-my-comment-item) { filter: brightness(.84); }
+.note-wall-app .note-card { padding: 21px 13px 10px; }
+.note-wall-app .note-card::after { display: none; }
+.note-wall-app .note-card .note-card-copy { font-size: calc(16px * var(--app-text-scale, 1)); line-height: 1.5; }
+.note-wall-app .note-card-meta { margin-top: 10px; color: var(--nw-ink-soft); font-size: calc(13px * var(--app-text-scale, 1)); line-height: 1.3; }
+.note-wall-app .note-card[data-font="huiwen"] :is(.note-card-copy, .note-card-meta) { font-size: calc(13px * var(--app-text-scale, 1)); }
+/* 半透明的膠帶 */
+.note-wall-app .note-card .note-card-pin,
+.note-wall-app .nw-letter-paper::before { width: 46px; height: 15px; top: -8px; border: 0; border-radius: 1px; box-shadow: 0 1px 1.5px rgb(11 21 48 / 8%); opacity: .82; }
+.note-wall-app .note-card[data-tape="none"] .note-card-pin { background: linear-gradient(90deg, rgb(255 255 255 / 26%), rgb(255 255 255 / 46%) 45%, rgb(255 255 255 / 28%)); }
+.note-wall-app .note-card[data-tape="masking"] .note-card-pin,
+.note-wall-app .nw-letter-paper::before { background: linear-gradient(90deg, rgb(226 214 186 / 62%), rgb(236 226 202 / 74%) 50%, rgb(226 214 186 / 62%)); }
+.note-wall-app .note-card[data-tape="stripe"] .note-card-pin { background: repeating-linear-gradient(45deg, rgb(246 248 252 / 68%) 0 6px, rgb(139 167 205 / 50%) 6px 10px); }
+.note-wall-app .note-card[data-tape="flower"] .note-card-pin { background: radial-gradient(circle, rgb(196 128 142 / 38%) 0 1.8px, transparent 2.4px) 0 0 / 9px 7.5px, rgb(240 231 210 / 68%); }
+
+/* 下方：左邊篩選、右邊寫便籤，都只有細框 */
+.note-wall-app .note-wall-tabbar {
+  left: 16px;
+  right: 82px;
+  min-height: 54px;
+  padding: 2px 6px;
+  border: 1px solid var(--nw-frame);
+  border-radius: 999px;
+  background: rgb(20 32 62 / 10%);
+  box-shadow: none;
+}
+.note-wall-app .note-wall-tabbar::before { display: none; }
+.note-wall-app .note-wall-tabbar button { color: var(--dy-night-ink); font-size: calc(11px * var(--app-text-scale, 1)); opacity: .66; }
+.note-wall-app .note-wall-tabbar button.is-active { color: var(--dy-night-ink); opacity: 1; transform: none; }
+.note-wall-app .note-wall-tabbar button:not(.is-active) svg { opacity: .9; }
+.note-wall-app .note-wall-tabbar-icon { height: 20px; transform: none !important; }
+.note-wall-app .note-wall-compose-fab { right: 16px; bottom: calc(14px + var(--home-bar, 0px)); border: 1px solid var(--nw-frame); background: rgb(20 32 62 / 10%); color: var(--dy-night-ink); box-shadow: none; }
+.note-wall-app .note-wall-trash-bin { background: var(--dy-paper); color: var(--dy-soft); }
+.note-wall-app .note-wall-trash-bin.is-over { color: var(--c-danger); }
+
+/* 「我的」：便籤／評論切換 */
+.note-wall-app .note-wall-my-toggle { border: 1px solid rgb(43 56 83 / 26%); background: none; box-shadow: none; }
+.note-wall-app .note-wall-my-toggle::before { background: rgb(255 255 255 / 30%); box-shadow: none; }
+.note-wall-app .note-wall-my-toggle button { color: var(--dy-sky-ink); font-size: calc(13px * var(--app-text-scale, 1)); }
+.note-wall-app .nw-my-comment-group > header :is(strong, span) { color: var(--dy-sky-ink); font-size: calc(13px * var(--app-text-scale, 1)); }
+.note-wall-app .nw-my-comment-main :is(p, span, em, time),
+.note-wall-app .nw-comment-item :is(p, strong, time) { font-family: var(--dy-hand); font-weight: 400; color: var(--nw-ink); }
+.note-wall-app :is(.nw-my-comment-main, .nw-comment-item) p { font-size: calc(15px * var(--app-text-scale, 1)); line-height: 1.5; }
+.note-wall-app .nw-comment-item strong { font-size: calc(14px * var(--app-text-scale, 1)); }
+.note-wall-app .nw-my-comment-main :is(.nw-my-comment-source, .nw-my-comment-meta, em, time),
+.note-wall-app .nw-comment-item time { color: var(--nw-ink-soft); font-size: calc(13px * var(--app-text-scale, 1)); }
+.note-wall-app .nw-my-comment-delete { background: none; color: var(--nw-ink-soft); }
+.note-wall-app .nw-switch-row { color: var(--dy-soft); font-size: calc(13px * var(--app-text-scale, 1)); }
+.note-wall-app .nw-character-avatar > b { font-size: 16px; font-weight: 400; }
+
+/* 詳情：放大的一張便籤浮在夜色上，沒有外框 */
+.note-wall-app .nw-detail-backdrop { background: rgb(14 24 48 / 82%); }
+.note-wall-app .nw-detail { max-width: 356px; background: none; box-shadow: none; color: #f1f3f9; }
+.note-wall-app .nw-detail > header { padding: 0 4px; }
+.note-wall-app .nw-detail > header :is(span, button) { color: #f1f3f9; font-size: calc(13px * var(--app-text-scale, 1)); }
+.note-wall-app .nw-detail > header span { opacity: .72; }
+.note-wall-app .nw-detail-close-btn { min-width: 44px; min-height: 44px; }
+.note-wall-app .nw-detail-content { padding: 12px 4px 18px; gap: 20px; }
+.note-wall-app .nw-letter-paper {
+  --dy-l: calc(26px * var(--app-text-scale, 1));
+  padding: 26px 22px 18px;
+  transform: none;
+}
+.note-wall-app .nw-letter-paper h3 { margin: 0 0 14px; font: 400 calc(18px * var(--app-text-scale, 1))/1.4 var(--nw-font-family) !important; letter-spacing: 0; color: inherit; }
+.note-wall-app .nw-letter-body {
+  font-size: calc(16px * var(--app-text-scale, 1)) !important;
+  line-height: var(--dy-l) !important;
+  background: repeating-linear-gradient(transparent 0 calc(var(--dy-l) - .6px), rgb(92 78 66 / 13%) calc(var(--dy-l) - .6px) var(--dy-l));
+}
+.note-wall-app .nw-letter-signoff { margin-top: 18px; gap: 0; color: var(--nw-ink); font-family: var(--nw-font-family); font-size: calc(14px * var(--app-text-scale, 1)); }
+.note-wall-app .nw-letter-signoff time { color: var(--nw-ink-soft); font-size: calc(12px * var(--app-text-scale, 1)); }
+.note-wall-app .nw-comments-header :is(strong, span) { color: #f1f3f9; font-size: calc(13px * var(--app-text-scale, 1)); }
+.note-wall-app .nw-comment-list { border-top-color: rgb(243 245 250 / 18%); }
+.note-wall-app .nw-comment-item:nth-child(n) { transform: none; }
+.note-wall-app .nw-comment-form { gap: 4px 12px; align-items: center; }
+.note-wall-app .nw-comment-form > input { height: 44px; border-bottom-color: rgb(243 245 250 / 26%); color: #f1f3f9; font: 400 16px/1.4 var(--dy-hand) !important; }
+.note-wall-app .nw-comment-form > input::placeholder { color: rgb(241 243 249 / 66%); opacity: 1; }
+.note-wall-app .nw-comment-form :is(label, button) { min-height: 44px; color: #f1f3f9; font-size: calc(13px * var(--app-text-scale, 1)); }
+.note-wall-app .nw-comment-form button { min-width: 44px; }
+.note-wall-app .nw-comment-form button:disabled { opacity: .55; }
+
+/* 寫便籤、設定、刪除確認：和日記的面板同一張紙 */
+.note-wall-app :is(.nw-composer, .nw-timer-panel, .nw-delete-confirm) {
+  border-radius: 16px;
+  background: linear-gradient(170deg, var(--dy-paper), var(--dy-paper-low));
+  color: var(--dy-ink);
+  box-shadow: 0 18px 44px -14px rgb(8 16 36 / 50%);
+  font-size: calc(14px * var(--app-text-scale, 1));
+}
+.note-wall-app :is(.nw-composer, .nw-timer-panel, .nw-delete-confirm) h2 { font-size: calc(18px * var(--app-text-scale, 1)); line-height: 1.4; }
+.note-wall-app :is(.nw-composer, .nw-timer-panel, .nw-delete-confirm) p { font-size: calc(12px * var(--app-text-scale, 1)); line-height: 1.6; color: var(--dy-soft); }
+.note-wall-app :is(.nw-composer, .nw-timer-panel) .diary-icon-btn { width: 44px; height: 44px; margin-right: -12px; border: 0; background: none; }
+.note-wall-app .nw-form { gap: 16px; }
+.note-wall-app .nw-field { gap: 8px; color: var(--dy-soft); font-size: calc(13px * var(--app-text-scale, 1)); }
+.note-wall-app .nw-text-field { gap: 0; }
+.note-wall-app .nw-field :is(input:not([type="checkbox"]), textarea) { color: var(--dy-ink); font-size: 16px; }
+.note-wall-app .nw-composer :is(.nw-summary-input, .nw-body-input, .nw-signature-input input) { font-family: var(--dy-hand) !important; }
+.note-wall-app :is(.nw-segments button, .nw-character-action-buttons button) { min-height: 36px; border: 1px solid var(--dy-divide); border-radius: 999px; background: none; color: var(--dy-soft); box-shadow: none; font-size: calc(13px * var(--app-text-scale, 1)); }
+.note-wall-app .nw-character-action-buttons button { min-height: 44px; color: var(--dy-ink); }
+.note-wall-app :is(.nw-segments button, .nw-character-action-buttons button).is-active { border-color: var(--dy-key); background: none; color: var(--dy-key); box-shadow: none; }
+.note-wall-app .nw-segments button { position: relative; }
+.note-wall-app .nw-segments button::after { content: ""; position: absolute; inset: -4px 0; }
+.note-wall-app .nw-composer > footer { background: none; border-top-color: var(--dy-divide); }
+.note-wall-app :is(.note-wall-primary-btn, .nw-secondary-btn, .nw-danger-btn, .nw-character-confirm-btn) { height: auto; min-height: 44px; border-radius: 999px; box-shadow: none; font-size: calc(14px * var(--app-text-scale, 1)); }
+.note-wall-app .nw-secondary-btn { border-color: var(--dy-divide); background: none; color: var(--dy-ink); }
+.note-wall-app :is(.nw-toggle-row, .nw-interval-field) { border: 0; border-bottom: 1px solid var(--dy-divide); border-radius: 0; background: none; padding-inline: 2px; color: var(--dy-ink); font-size: calc(14px * var(--app-text-scale, 1)); }
+.note-wall-app .nw-timer-schedule-row { gap: 16px; }
+.note-wall-app .nw-character-main :is(strong, em) { font-size: calc(12px * var(--app-text-scale, 1)); }
+.note-wall-app .nw-timer-panel svg { stroke-width: 1.2; }
+.note-wall-app .nw-field textarea.nw-css-input { font-size: calc(13px * var(--app-text-scale, 1)); line-height: 1.5; }

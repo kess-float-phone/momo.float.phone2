@@ -37,6 +37,7 @@ import { loadMemoryConfig } from "@/lib/memory-storage";
 import { isRerankReady } from "@/lib/memory-rerank";
 import { resolveAuxiliaryApiConfig, resolveRerankApiConfig } from "@/lib/settings-storage";
 import { ArtBackdrop } from "@/components/ui/art-backdrop";
+import { AuthorSignature, authorHandStyle } from "./diary-hand";
 import { ConfirmDialog } from "@/components/ui/modal";
 import { PageShell } from "@/components/ui/page-shell";
 
@@ -245,7 +246,7 @@ export function DiaryEntriesApp({ onBack, onNotice, onOpenNotes }: DiaryEntriesA
   const diaryEntryStyle = useMemo(() => {
     return {
       ...(diaryFontDataUrl
-        ? { "--diary-entry-font-family": `"${DIARY_USER_FONT_FAMILY}", var(--float-heading, serif)` }
+        ? { "--diary-user-font": `"${DIARY_USER_FONT_FAMILY}",` }
         : {}),
       "--diary-entry-font-scale": String(diaryFontScale),
     } as CSSProperties;
@@ -823,7 +824,9 @@ export function DiaryEntriesApp({ onBack, onNotice, onOpenNotes }: DiaryEntriesA
       {entryDrag ? (
         <div
           className="diary-entry-card diary-entry-drag-ghost"
+          data-hand=""
           style={{
+            ...authorHandStyle(entryDrag.entry.characterId),
             left: entryDrag.x,
             top: entryDrag.y,
             width: entryDrag.width,
@@ -883,10 +886,10 @@ function DiarySpread({ entry, fontKey, onOpen }: { entry: DiaryEntry; fontKey: s
   };
 
   return (
-    <div className="diary-spread">
+    <div className="diary-spread" data-hand="" style={authorHandStyle(entry.characterId)}>
       <div className="diary-spread-head">
         <time dateTime={entry.createdAt}>{formatEntryTime(entry.createdAt)}</time>
-        <span>{entry.characterName}</span>
+        <span><AuthorSignature characterId={entry.characterId} name={entry.characterName} /></span>
       </div>
       <div
         ref={viewRef}
@@ -1000,6 +1003,8 @@ function DiaryEntryCard({
     <button
       type="button"
       className={`diary-entry-card ${isDragSource ? "is-drag-source" : ""}`}
+      data-hand=""
+      style={authorHandStyle(entry.characterId)}
       draggable={false}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
@@ -1035,7 +1040,7 @@ function DiaryEntryFontPanel({
         <header>
           <div>
             <h2>日記字型</h2>
-            <p>{hasCustomFont ? "已使用自訂字型" : "目前使用預設字型"}</p>
+            <p>{hasCustomFont ? "已使用自訂字型" : "目前使用預設手寫字型"}</p>
           </div>
           <button type="button" className="diary-icon-btn" onClick={onClose} aria-label="關閉">
             <X size={18} strokeWidth={1.3} />
@@ -1314,7 +1319,7 @@ function DiaryEntryDetail({ entry, onClose }: { entry: DiaryEntry; onClose: () =
     <div className="diary-reader" role="dialog" aria-modal="true" aria-label={entry.title}>
       <ArtBackdrop src={DIARY_SKY} tone="#a3bbe4" />
       <PageShell title={`${entry.characterName}的日記`} onBack={onClose}>
-        <article className="diary-leaf">
+        <article className="diary-leaf" data-hand="" style={authorHandStyle(entry.characterId)}>
           <div className="diary-leaf-scroll">
             <div className="diary-leaf-text diary-lined">
               <p className="diary-leaf-date"><time dateTime={entry.createdAt}>{formatEntryTime(entry.createdAt)}</time></p>
@@ -1325,7 +1330,7 @@ function DiaryEntryDetail({ entry, onClose }: { entry: DiaryEntry; onClose: () =
                   <DiaryBlockView key={`${block.type}-${index}`} block={block} />
                 ))}
               </div>
-              <p className="diary-leaf-sign">{entry.characterName}</p>
+              <p className="diary-leaf-sign"><AuthorSignature characterId={entry.characterId} name={entry.characterName} /></p>
             </div>
           </div>
         </article>
