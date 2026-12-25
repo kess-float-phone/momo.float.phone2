@@ -6,7 +6,9 @@
   --cs-line: #e6edfb;           /* 照片牆的關係線 */
   --cs-glass: rgb(255 255 255 / 6%);        /* 卡片只比天空亮一點點，雲紋整片透過來 */
   --cs-glass-light: rgb(255 255 255 / 6%);
-  --cs-rail-glass: rgb(255 255 255 / 5%);
+  --cs-rail-glass: rgb(195 213 255 / 11%); /* 分頁列是 12% 白，這裡帶一點藍，底色才跟設計圖一樣 */
+  --cs-rail-line: rgb(255 255 255 / 24%) rgb(255 255 255 / 21%);
+  --cs-rail-filter: blur(10px) contrast(.8) brightness(.44) saturate(2.3);
   --cs-edge: rgb(255 255 255 / 24%);
   --cs-edge-side: rgb(255 255 255 / 19%); /* 玻璃左右兩側的亮邊比上下淡 */
   --cs-text: calc(13.1px * var(--app-text-scale, 1)); /* 內頁的字：跟首頁按鈕同大 */
@@ -64,7 +66,9 @@
   --cs-wait: linear-gradient(168deg, #3a4756 0%, #56616f 50%, #76777f 78%, #2b323b 100%);
   --cs-glass: rgb(255 255 255 / 12%);
   --cs-glass-light: rgb(255 255 255 / 12%);
-  --cs-rail-glass: rgb(255 255 255 / 12%);
+  --cs-rail-glass: rgb(54 53 51 / 52%);
+  --cs-rail-line: rgb(255 255 255 / 26%) rgb(255 255 255 / 24%);
+  --cs-rail-filter: blur(10px) contrast(.8) brightness(.79) saturate(1.3);
   --cs-line: #eceef1;
   --cs-soft: rgb(255 255 255 / 82%);
   --cs-sheet: rgb(255 255 255 / 12%);
@@ -271,15 +275,42 @@
   letter-spacing: .04em;
 }
 .cs-chat::after { content: ""; position: absolute; inset: -6px 0; }
+/* 角色那排：跟聊天 App 懸浮分頁列（styles/chat-tabbar.css）同一種玻璃，位置、大小、圓角照設計圖。
+   高解析螢幕上模糊層靠近自己邊緣會變透明，所以把模糊層放到卡片外面再裁掉；iPhone 不必。
+   亮線疊在玻璃上面畫，不用 border：那一圈不在模糊範圍裡，後面的東西會從線上漏出來 */
 .cs-rail {
   flex: none;
   position: relative;
+  isolation: isolate;
   width: calc(100% - 26px);
-  border: 1px solid;
-  border-color: var(--cs-edge) var(--cs-edge-side);
+  padding: 1px;
   border-radius: 21px;
-  background: var(--cs-rail-glass);
   overflow: hidden;
+}
+.cs-rail::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -40px;
+  background: var(--cs-rail-glass);
+  -webkit-backdrop-filter: var(--cs-rail-filter);
+  backdrop-filter: var(--cs-rail-filter);
+  pointer-events: none;
+}
+@supports (-webkit-touch-callout: none) { .cs-rail::before { inset: 0; border-radius: inherit; } }
+.cs-rail::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1px solid;
+  border-color: var(--cs-rail-line);
+  border-radius: inherit;
+  pointer-events: none;
+}
+/* 不支援模糊時給實一點的底 */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .char-app { --cs-rail-glass: rgb(42 50 78 / 97%) !important; }
+  :where([data-float-theme="dark"][data-float-dark="app"]) .phone-shell .char-app { --cs-rail-glass: rgb(48 49 53 / 97%) !important; }
 }
 /* 空白照設計圖的比例分：上 62、下 38 */
 .cs-gap { flex: 38 1 14px; }
