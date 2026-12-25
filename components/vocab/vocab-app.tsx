@@ -21,7 +21,7 @@ import {
   sayVocabCheer,
   type VocabWord,
 } from "@/lib/vocab";
-import { isEnglishWord, pickEnglishVoice, splitPhonetic } from "@/lib/vocab-speech";
+import { isEnglishWord, pickEnglishVoice, splitPhonetic, type WordView } from "@/lib/vocab-speech";
 
 type Tab = "review" | "words" | "wrong";
 type AddMode = "one" | "bulk";
@@ -107,8 +107,46 @@ function SpeakButton({ text, voice, off }: { text: string; voice: SpeechSynthesi
 }
 
 /** 疊在一起的紙：單字、空白頁、結果都寫在同一張卡上 */
-function Paper({ children }: { children: ReactNode }) {
-  return <div className="vb-deck"><div className="vb-paper vb-note">{children}</div></div>;
+function Paper({ children, over }: { children: ReactNode; over?: ReactNode }) {
+  return <div className="vb-deck"><div className="vb-paper vb-note" data-rise={over ? "" : undefined}>{children}</div>{over}</div>;
+}
+
+function FrontFace({ word, view, speaker }: { word: VocabWord; view: WordView; speaker?: ReactNode }) {
+  return (
+    <>
+      <span className="vb-small vb-corner">第 {word.box} 格</span>
+      <span className="vb-word">{view.word}</span>
+      {(view.phonetic || speaker) && <span className="vb-sound">{view.phonetic && <span className="vb-ipa">{view.phonetic}</span>}{speaker}</span>}
+      <span className="vb-turn" aria-hidden="true"><RotateCw size={15} />輕點翻面</span>
+    </>
+  );
+}
+
+function BackFace({ word, view }: { word: VocabWord; view: WordView }) {
+  return (
+    <>
+      <span className="vb-small vb-corner">第 {word.box} 格</span>
+      <span className="vb-back-word">{view.word}</span>
+      <span className="vb-meaning" data-long={view.meaning.length > 20 ? "true" : undefined}>{view.meaning}</span>
+      {word.example && <span className="vb-example">{word.example}</span>}
+      <span className="vb-turn" aria-hidden="true"><RotateCw size={15} />翻回單字</span>
+    </>
+  );
+}
+
+/** 剛答完、正在離開的那張：只是畫面，不收點擊；答題和存檔都不等它 */
+type Leaving = { key: number; word: VocabWord; flipped: boolean; remembered: boolean; height: number };
+const LEAVE_MS = 420;
+const CLOSE_MS = 170;
+const isCalm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches || document.querySelector('.phone-shell[data-ui-motion="off"]') !== null;
+
+function LeavingCard({ card }: { card: Leaving }) {
+  const view = splitPhonetic(card.word);
+  return (
+    <div className="vb-ghost" data-way={card.remembered ? "known" : "again"} aria-hidden="true" style={{ height: card.height || undefined, "--word-ems": wordEms(view.word) } as CSSProperties}>
+      <div className="vb-paper vb-face">{card.flipped ? <BackFace word={card.word} view={view} /> : <FrontFace word={card.word} view={view} />}</div>
+    </div>
+  );
 }
 
 function WordRow({ word, tag, children }: { word: VocabWord; tag: string; children: ReactNode }) {
@@ -128,6 +166,10 @@ export function VocabApp({ onClose }: { onClose: () => void }) {
   const [tab, setTab] = useState<Tab>("review");
   const [adding, setAdding] = useState<AddMode | null>(null);
   const [panel, setPanel] = useState<"menu" | "companion" | null>(null);
+  const [closing, setClosing] = useState(false);
+  const [leaving, setLeaving] = useState<Leaving[]>([]);
+  /** 換分頁時內容從哪一邊進來 */
+  const [side, setSide] = useState(0);
   const [box, setBox] = useState(0);
   const [chars, setChars] = useState<CharLite[]>([]);
   const [charId, setCharId] = useState("");
@@ -152,9 +194,36 @@ export function VocabApp({ onClose }: { onClose: () => void }) {
     setLoaded(true);
   }, []);
 
+  const timers = useRef(new Set<number>());
+  const later = (run: () => void, ms: number) => {
+    const id = window.setTimeout(() => { timers.current.delete(id); run(); }, ms);
+    timers.current.add(id);
+  };
+  useEffect(() => {
+    const pending = timers.current;
+    return () => pending.forEach(id => clearTimeout(id));
+  }, []);
+
+  const closeTimer = useRef(0);
+  const openPanel = (next: "menu" | "companion") => {
+    clearTimeout(closeTimer.current);
+    setClosing(false);
+    setPanel(next);
+  };
+  const closePanel = () => {
+    clearTimeout(closeTimer.current);
+    if (isCalm()) {
+      setPanel(null);
+      return;
+    }
+    setClosing(true);
+    closeTimer.current = window.setTimeout(() => { setClosing(false); setPanel(null); }, CLOSE_MS);
+  };
+  useEffect(() => () => clearTimeout(closeTimer.current), []);
+
   useEffect(() => {
     if (!panel) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setPanel(null); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") closePanel(); };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [panel]);
@@ -180,6 +249,9 @@ export function VocabApp({ onClose }: { onClose: () => void }) {
   };
 
   const goTab = (to: Tab) => {
+    const order = TABS.map(([k]) => k);
+    setSide(Math.sign(order.indexOf(to) - order.indexOf(tab)));
+    setLeaving([]);
     setTab(to);
     setShown(LIST_PAGE);
     setNotice("");
@@ -187,7 +259,10 @@ export function VocabApp({ onClose }: { onClose: () => void }) {
   };
 
   const openAdd = (mode: AddMode) => {
+    clearTimeout(closeTimer.current);
+    setClosing(false);
     setPanel(null);
+    setLeaving([]);
     setNotice("");
     setAdding(mode);
   };
@@ -246,8 +321,17 @@ export function VocabApp({ onClose }: { onClose: () => void }) {
   const roundSize = stats.done + round.length;
   const finished = queue !== null && !card && stats.done > 0;
 
+  const deckRef = useRef<HTMLDivElement>(null);
+  const leaveKey = useRef(0);
   const answer = (remembered: boolean) => {
     if (!card) return;
+    if (!isCalm()) {
+      const key = ++leaveKey.current;
+      const gone: Leaving = { key, word: card, flipped, remembered, height: deckRef.current?.offsetHeight ?? 0 };
+      // 連按時前面幾張各走各的，最多留三張
+      setLeaving(list => [...list.slice(-2), gone]);
+      later(() => setLeaving(list => list.filter(c => c.key !== key)), LEAVE_MS);
+    }
     const rest = round.slice(1);
     commit(words.map(w => (w.id === card.id ? applyAnswer(w, remembered, today) : w)));
     const tally = { done: stats.done + 1, forgot: stats.forgot + (remembered ? 0 : 1) };
@@ -270,17 +354,19 @@ export function VocabApp({ onClose }: { onClose: () => void }) {
   const companionRow = chars.length === 0 ? (
     <p className="vb-small vb-companion">還沒有角色，也可以直接背</p>
   ) : companion && (
-    <button type="button" className="vb-companion" aria-haspopup="dialog" aria-label={`誰陪你背：${companion.name}`} onClick={() => setPanel("companion")}>
+    <button type="button" className="vb-companion" aria-haspopup="dialog" aria-label={`誰陪你背：${companion.name}`} onClick={() => openPanel("companion")}>
       <Avatar who={companion} /><span className="vb-companion-name">{companion.name}</span><span className="vb-companion-tail">陪你背</span><ChevronDown size={16} aria-hidden="true" />
     </button>
   );
+
+  const ghosts = leaving.length > 0 ? leaving.map(c => <LeavingCard key={c.key} card={c} />) : null;
 
   const review = (
     <div className="vb-review">
       <section className="vb-progress">
         <h2>今日複習</h2>
-        {roundSize > 0 && <span className="vb-count" aria-hidden="true">{pad2(stats.done)} / {pad2(roundSize)}</span>}
-        <progress aria-label="本輪已複習" max={roundSize || 1} value={stats.done} />
+        {roundSize > 0 && <span className="vb-count" aria-hidden="true">{pad2(stats.done)}<i>/</i>{pad2(roundSize)}</span>}
+        <div className="vb-line" role="progressbar" aria-label="本輪已複習" aria-valuemin={0} aria-valuemax={roundSize} aria-valuenow={stats.done}><i style={{ transform: `translateX(${roundSize ? (stats.done / roundSize) * 100 - 100 : -100}%)` }} /></div>
         <p className="vb-small" aria-live="polite">
           {card && <span className="vb-hush">還剩 {round.length} 個</span>}
           {card && queue === null && due.length > roundSize && `今天共 ${due.length} 個，這一輪先背 ${roundSize} 個`}
@@ -289,31 +375,18 @@ export function VocabApp({ onClose }: { onClose: () => void }) {
 
       {card && view ? (
         <>
-          <div className="vb-deck">
+          <div className="vb-deck" ref={deckRef}>
             {/* 換下一個字時整張換新（key），不會先看到下一個字的意思。翻面鈕鋪在紙底下、紙本身不收點擊，喇叭才不會連帶翻面 */}
-            <div key={`${card.id}-${stats.done}`} className="vb-flash" data-flipped={flipped ? "true" : undefined}>
+            <div key={`${card.id}-${stats.done}`} className="vb-flash" data-rise={ghosts ? "" : undefined} data-flipped={flipped ? "true" : undefined}>
               <button type="button" className="vb-flip" onClick={() => setFlipped(f => !f)} aria-label={flipped ? `${view.word}：${view.meaning}，翻回單字` : `${view.word}，看意思`} />
               <div className="vb-flash-inner" style={{ "--word-ems": wordEms(view.word) } as CSSProperties}>
                 <div className="vb-paper vb-face">
-                  <span className="vb-small vb-corner">第 {card.box} 格</span>
-                  <span className="vb-word">{view.word}</span>
-                  {(view.phonetic || speakable) && (
-                    <span className="vb-sound">
-                      {view.phonetic && <span className="vb-ipa">{view.phonetic}</span>}
-                      {speakable && voice && <SpeakButton text={view.word} voice={voice} off={flipped} />}
-                    </span>
-                  )}
-                  <span className="vb-turn" aria-hidden="true"><RotateCw size={15} />輕點翻面</span>
+                  <FrontFace word={card} view={view} speaker={speakable && voice ? <SpeakButton text={view.word} voice={voice} off={flipped} /> : undefined} />
                 </div>
-                <div className="vb-paper vb-face is-back" aria-hidden={!flipped}>
-                  <span className="vb-small vb-corner">第 {card.box} 格</span>
-                  <span className="vb-back-word">{view.word}</span>
-                  <span className="vb-meaning" data-long={view.meaning.length > 20 ? "true" : undefined}>{view.meaning}</span>
-                  {card.example && <span className="vb-example">{card.example}</span>}
-                  <span className="vb-turn" aria-hidden="true"><RotateCw size={15} />翻回單字</span>
-                </div>
+                <div className="vb-paper vb-face is-back" aria-hidden={!flipped}><BackFace word={card} view={view} /></div>
               </div>
             </div>
+            {ghosts}
           </div>
           <div className="vb-actions">
             <button type="button" className="vb-pill" onClick={() => answer(false)}><RotateCw size={18} aria-hidden="true" />再練一次</button>
@@ -323,7 +396,7 @@ export function VocabApp({ onClose }: { onClose: () => void }) {
         </>
       ) : finished ? (
         <>
-          <Paper>
+          <Paper over={ghosts}>
             <h2 className="vb-note-title">這一輪完成</h2>
             <dl className="vb-score">
               <div><dt>記住了</dt><dd>{stats.done - stats.forgot}</dd></div>
@@ -333,7 +406,7 @@ export function VocabApp({ onClose }: { onClose: () => void }) {
             {cheer && (
               <div className="vb-cheer" aria-live="polite">
                 <Avatar who={cheer.who} />
-                <p><span className="vb-small">{cheer.who.name}</span>{cheer.line ?? <span className="vb-wait" role="status" aria-label="正在想一句話"><i /><i /><i /></span>}</p>
+                <p><span className="vb-small">{cheer.who.name}</span>{cheer.line ? <span className="vb-said">{cheer.line}</span> : <span className="vb-wait" role="status" aria-label="正在想一句話"><i /><i /><i /></span>}</p>
               </div>
             )}
           </Paper>
@@ -394,7 +467,7 @@ export function VocabApp({ onClose }: { onClose: () => void }) {
       </div>
       <p className="vb-small vb-lead">{box === 0 ? `全部 ${words.length} 個，新加的在最上面` : `第 ${box} 格，隔 ${LEITNER_DAYS[box - 1]} 天複習`}</p>
       {listed.length === 0 ? <p className="vb-blank">這一格現在沒有單字</p> : (
-        <ul className="vb-paper vb-list">
+        <ul key={box} className="vb-paper vb-list vb-swap">
           {listed.slice(0, shown).map(w => (
             <WordRow key={w.id} word={w} tag={`第 ${w.box} 格`}>
               <button type="button" className="vb-row-btn" data-armed={confirmId === w.id ? "1" : "0"} aria-label={confirmId === w.id ? undefined : `刪除 ${w.word}`} onClick={() => removeWord(w.id)} onBlur={() => setConfirmId(c => (c === w.id ? null : c))}>
@@ -458,7 +531,7 @@ export function VocabApp({ onClose }: { onClose: () => void }) {
   const actions = (
     <>
       <button type="button" className="page-back-btn" aria-label="加單字" onClick={() => openAdd("one")}><Plus size={22} strokeWidth={1.4} /></button>
-      <button type="button" className="page-back-btn" aria-label="更多" aria-haspopup="dialog" aria-expanded={panel === "menu"} onClick={() => setPanel("menu")}><Ellipsis size={23} strokeWidth={1.7} /></button>
+      <button type="button" className="page-back-btn" aria-label="更多" aria-haspopup="dialog" aria-expanded={panel === "menu"} onClick={() => openPanel("menu")}><Ellipsis size={23} strokeWidth={1.7} /></button>
     </>
   );
 
@@ -476,14 +549,15 @@ export function VocabApp({ onClose }: { onClose: () => void }) {
               {TABS.map(([k, label]) => (
                 <button key={k} type="button" aria-current={tab === k ? "page" : undefined} onClick={() => goTab(k)}>{label}</button>
               ))}
+              <i className="vb-dot" aria-hidden="true" style={{ transform: `translateX(${TABS.findIndex(([k]) => k === tab) * 100}%)` }} />
             </nav>
           )}
           {panel && (
-            <div className="vb-overlay" data-panel={panel} onClick={() => setPanel(null)}>
+            <div className="vb-overlay" data-panel={panel} data-closing={closing ? "" : undefined} onClick={closePanel}>
               {panel === "menu" ? (
                 <div className="vb-paper vb-menu" role="dialog" aria-label="更多" onClick={e => e.stopPropagation()}>
                   <button type="button" onClick={() => openAdd("bulk")}><FileStack size={18} aria-hidden="true" />一次貼很多</button>
-                  <button type="button" onClick={() => { setPanel(null); setBox(0); goTab("words"); }}><Layers size={18} aria-hidden="true" />單字分布</button>
+                  <button type="button" onClick={() => { closePanel(); setBox(0); goTab("words"); }}><Layers size={18} aria-hidden="true" />單字分布</button>
                   {chars.length > 0 && <button type="button" onClick={() => setPanel("companion")}><UsersRound size={18} aria-hidden="true" />誰陪你背</button>}
                 </div>
               ) : (
@@ -491,12 +565,12 @@ export function VocabApp({ onClose }: { onClose: () => void }) {
                   <h2>誰陪你背</h2>
                   <div className="vb-people">
                     {chars.map(c => (
-                      <button key={c.id} type="button" aria-pressed={c.id === charId} onClick={() => { setCharId(c.id); setPanel(null); }}>
+                      <button key={c.id} type="button" aria-pressed={c.id === charId} onClick={() => { setCharId(c.id); closePanel(); }}>
                         <Avatar who={c} /><span>{c.name}</span>{c.id === charId && <Check size={18} aria-hidden="true" />}
                       </button>
                     ))}
                   </div>
-                  <button type="button" className="vb-pill" onClick={() => setPanel(null)}>關閉</button>
+                  <button type="button" className="vb-pill" onClick={closePanel}>關閉</button>
                 </div>
               )}
             </div>
@@ -504,7 +578,7 @@ export function VocabApp({ onClose }: { onClose: () => void }) {
         </>
       }
     >
-      {loaded && <div key={adding ? "add" : tab} className="vb-view">{adding ? addPage : tab === "review" ? review : tab === "words" ? library : mistakes}</div>}
+      {loaded && <div key={adding ? "add" : tab} className="vb-view" style={{ "--side": adding ? 0 : side, "--rise": adding ? 1 : 0 } as CSSProperties}>{adding ? addPage : tab === "review" ? review : tab === "words" ? library : mistakes}</div>}
     </PageShell>
   );
 }

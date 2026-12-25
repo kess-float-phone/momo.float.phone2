@@ -50,3 +50,23 @@ test("喇叭：只給英文字，沒有英文語音就沒有", () => {
     assert.equal(pickEnglishVoice([voice("zh-TW"), voice("ja-JP")]), null);
     assert.equal(pickEnglishVoice([voice("zh-TW"), voice("en-GB"), voice("en-US")])?.lang, "en-US");
 });
+
+test("一次貼很多：音標裡的冒號、連字號不當分隔，其他斜線寫法跟以前一樣", () => {
+    const one = (line: string) => parseBulk(line)[0];
+    for (const line of ["serene /sə'ri:n/：寧靜的", "serene /sə'ri:n/: 寧靜的", "serene /sə'ri:n/ - 寧靜的", "serene /sə'ri:n/\t寧靜的"]) {
+        assert.deepEqual(one(line), { word: "serene /sə'ri:n/", meaning: "寧靜的" });
+    }
+    assert.deepEqual(one("green /gri:n/：綠色"), { word: "green /gri:n/", meaning: "綠色" });
+    assert.deepEqual(one("dusk [dʌs:k]：黃昏"), { word: "dusk [dʌs:k]", meaning: "黃昏" });
+    assert.deepEqual(one("self-made /ˌself-ˈmeɪd/ - 白手起家"), { word: "self-made /ˌself-ˈmeɪd/", meaning: "白手起家" });
+    // 以下照舊
+    const old = (line: string) => {
+        for (const sep of [/\t/, /[：:]/, /\s[-–—]\s/, /-/]) {
+            const m = sep.exec(line);
+            if (m) return { word: line.slice(0, m.index).trim(), meaning: line.slice(m.index + m[0].length).trim() };
+        }
+    };
+    for (const line of ["and/or：和／或", "a/b/c：三個", "either/or: this/that", "and/or: 和/或", "he/she - they/ them", "km/h：時速", "w/ - 有", "tell [sb: a]：告訴", "http://a.b/ - 網址", "apple：蘋果", "banana - 香蕉", "serene：/sə'ri:n/ 寧靜的"]) {
+        assert.deepEqual(one(line), old(line), line);
+    }
+});

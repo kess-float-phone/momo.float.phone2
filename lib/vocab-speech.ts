@@ -12,6 +12,16 @@ function isPhonetic(text: string): boolean {
   return text.startsWith("[") ? IPA_ONLY.test(text) : /\p{L}/u.test(text);
 }
 
+/** 找分隔符號用：把音標裡的字換成等長的空位，裡面的冒號、連字號就不會被當成分隔。
+ *  斜線要前後都斷開（或裡面有音標符號）才算，and/or、a/b/c、只有一個斜線的行都原樣不動 */
+export function maskPhonetic(line: string): string {
+  return line.replace(/\/[^/[\]]{1,60}\/(?=$|[\s：:\-–—])|\[[^/[\]]{1,60}\]/g, (span, at: number) => {
+    if (!isPhonetic(span)) return span;
+    if (span.startsWith("/") && at > 0 && !/\s/.test(line[at - 1]) && !IPA_ONLY.test(span)) return span;
+    return "\0".repeat(span.length);
+  });
+}
+
 /** 貼進來時寫在單字後面或意思前面的音標（/…/ 或 […]）拆出來顯示；看不準就整串照舊 */
 export function splitPhonetic({ word, meaning }: Pick<VocabWord, "word" | "meaning">): WordView {
   const tail = /^(.*[^\s/[\]])\s*(\/[^/[\]]{1,60}\/|\[[^/[\]]{1,60}\])$/.exec(word);
