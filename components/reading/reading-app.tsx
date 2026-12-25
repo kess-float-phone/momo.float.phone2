@@ -124,7 +124,7 @@ export default function ReadingApp({ onClose }: Props) {
         pointerEvents: "none",
     } as CSSProperties;
 
-    if (!ready) return <div className="absolute inset-0 z-[100] flex items-center justify-center" style={{ background: "#fffced" }}><span className="ts-14" style={{ color: "#a39487" }}>載入中...</span></div>;
+    if (!ready) return <div className="absolute inset-0 z-[100] flex items-center justify-center" style={{ background: "var(--c-page-body-bg)" }}><span className="ts-14" style={{ color: "var(--c-text)" }}>載入中...</span></div>;
 
     return (
         <div className={`absolute inset-0${defaultInk ? " reading-default-ink" : ""}${backgroundUrl ? " reading-on-image" : ""}`} style={appearanceStyle}>

@@ -8609,3 +8609,12 @@ html:root .chat-room-wrapper.chat-room-wrapper:has(> .chat-reply-hold-banner) > 
 .phone-shell[data-app="chat"] .moments-feed-page .feed-post { background: var(--system-glass) !important; border-color: var(--ui-hairline) !important; }
 .phone-shell[data-app="chat"] .moments-feed-page :is(.feed-post-author-name,.feed-post-content,.feed-comment-author,.feed-comment-body,.feed-profile-name) { color: var(--c-text-title) !important; }
 .phone-shell[data-app="chat"] .moments-feed-page :is(.feed-post-location,.feed-like-summary,.feed-post-time) { color: var(--c-text) !important; }
+.reading-app-surface .reading-chat-launch {
+  background: var(--c-panel);
+  color: var(--c-text-title) !important;
+  border-color: var(--c-card-border);
+  box-shadow: var(--ui-shadow-card);
+  rotate: none;
+}
+.reading-app-surface .reading-chat-launch span { font-size: calc(12px * var(--app-text-scale,1)); }
+.reading-app-surface .reading-header--immersive :is(.reading-header-back,.reading-header-title) { opacity: .85; }
