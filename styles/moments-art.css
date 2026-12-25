@@ -141,9 +141,26 @@
 
 /* Float 自己的深色：同一片天空壓暗 */
 :where(html[data-float-theme="dark"][data-float-dark="app"]) {
-  .chat-main-content:has(> .moments-sky) { background: #0a1428 !important; }
-  .moments-sky { --art-veil: linear-gradient(rgb(10 20 42 / 74%), rgb(9 18 38 / 66%) 42%, rgb(8 17 36 / 74%)); }
-  .moments-sky:has(+ .has-cover) { --art-veil: linear-gradient(rgb(16 25 46 / 92%) 40%, rgb(8 17 36 / 74%) 52%); }
+  .chat-main-content:has(> .moments-sky) { background: rgb(8 23 52) !important; }
+  /* 夜色和聊天列表同一組數值：先換色相去掉夕陽的橘，再蓋深夜藍，雲層留著 */
+  .moments-sky {
+    --sky-night-veil: linear-gradient(
+      rgb(8 17 38 / 62%) 0%,
+      rgb(8 17 38 / 55%) 30%,
+      rgb(8 17 38 / 58%) 41.5%,
+      rgb(8 17 38 / 40%) 46%,
+      rgb(8 17 38 / 38%) 65%,
+      rgb(8 17 38 / 60%) 100%
+    );
+    --sky-night-hue: linear-gradient(rgb(140 170 222), rgb(140 170 222));
+    --art-veil: var(--sky-night-veil), var(--sky-night-hue);
+    background-blend-mode: normal, color, normal;
+    background-color: rgb(8 23 52);
+  }
+  .moments-sky:has(+ .has-cover) {
+    --art-veil: linear-gradient(rgb(16 25 46 / 88%) 40%, transparent 52%), var(--sky-night-veil), var(--sky-night-hue);
+    background-blend-mode: normal, normal, color, normal;
+  }
   .moments-art, .moments-modal {
     --mo-ink: #eaf0fc;
     --mo-paper: #f2f5fc;
@@ -152,7 +169,8 @@
     --mo-solid: #17223e;
     --mo-glass: rgb(23 34 62 / 88%);
     --mo-ring: rgb(214 226 250 / 62%);
-    --mo-header: linear-gradient(#2d3a57, #3a4058);
+    --mo-peach: #a9cdfb;
+    --mo-header: linear-gradient(#3c4c6b, #414f6f 60%, #515f80);
   }
   .moments-art:not(.has-cover) .feed-cover-shell { --c-input: rgb(255 255 255 / 12%); }
 }
