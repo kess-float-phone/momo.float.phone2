@@ -1521,32 +1521,30 @@ function IconSkinPage({
                 <div className="is-actions">
                   <button type="button" className="system-primary" onClick={() => triggerUpload(item.id)}>上傳圖片</button>
                   <label>貼網址
-                <input
-                  type="url"
-                  inputMode="url"
-                  value={iconUrlDrafts[item.id] ?? (/^https?:\/\//i.test(skinAssetId || "") ? skinAssetId : "")}
-                  placeholder="圖床 URL"
-                  aria-label={`${item.label}圖示 URL`}
-                  onChange={(event) => setIconUrlDrafts(current => ({ ...current, [item.id]: event.target.value }))}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter") {
-                      event.preventDefault();
-                      void handleApplyIconUrl(item.id);
-                    }
-                  }}
-
-                />
-                  </label>
-                <button
-                  type="button"
-                  onClick={() => void handleApplyIconUrl(item.id)}
-
-                >
-                  套用 URL
-                </button>
-                {skinAssetId && (
-                  <button aria-label={`還原${item.label}圖示`} className="is-restore" onClick={e => handleDeleteClick(item.id, skinAssetId, e)}>還原</button>
-                )}
+                    <input
+                      type="url"
+                      inputMode="url"
+                      value={iconUrlDrafts[item.id] ?? (/^https?:\/\//i.test(skinAssetId || "") ? skinAssetId : "")}
+                      placeholder="圖床 URL"
+                      aria-label={`${item.label}圖示 URL`}
+                      onChange={(event) => setIconUrlDrafts(current => ({ ...current, [item.id]: event.target.value }))}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter") {
+                          event.preventDefault();
+                          void handleApplyIconUrl(item.id);
+                        }
+                      }}
+                    />
+                    </label>
+                  <button
+                    type="button"
+                    onClick={() => void handleApplyIconUrl(item.id)}
+                  >
+                    套用 URL
+                  </button>
+                  {skinAssetId && (
+                    <button aria-label={`還原${item.label}圖示`} className="is-restore" onClick={e => handleDeleteClick(item.id, skinAssetId, e)}>還原</button>
+                  )}
                   <button type="button" onClick={() => setEditingIcon(null)}>完成</button>
                 </div>
               )}

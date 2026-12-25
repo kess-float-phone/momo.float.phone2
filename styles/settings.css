@@ -256,3 +256,11 @@
 .phone-shell[data-app="theme"] .is-frame .ac-image { --c-desktop-icon: var(--c-panel); --glyph-sky: var(--c-panel); --glyph-apricot: var(--c-panel); }
 .phone-shell[data-app="theme"] .is-label { font-size: calc(12px * var(--app-text-scale,1)); }
 .phone-shell .data-management-menu :is(.data-chip-label,.menu-desc,small,p), .phone-shell[data-app="resources"] :is(.mem-picker-cover-title,.mem-picker .ui-chip,.mem-picker-footer span) { font-size: calc(11px * var(--app-text-scale,1)); }
+.phone-shell[data-app="resources"] :is(.ui-status-tag,.mem-tl-card-count,.mem-tl-card-ex,.mem-picker-tear-line span,.mem-picker-divider span,.mem-picker-hint,.mem-entry-add-btn,.mem-entry-clear-btn),
+.phone-shell[data-app="theme"] .is-empty-hint,
+.phone-shell .data-management-menu .data-pie-center small {
+  font-size: calc(11px * var(--app-text-scale,1));
+  color: var(--c-text);
+}
+.phone-shell[data-app="resources"] .mem-entry-add-btn { color: var(--c-on-active); }
+.phone-shell[data-app="resources"] .mem-tl-card-ex { font-size: calc(13px * var(--app-text-scale,1)); line-height: 1.55; }

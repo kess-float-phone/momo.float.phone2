@@ -5302,3 +5302,7 @@ html:not([data-float-dark]) .mp-lumen .mp-titles::after {
   pointer-events: none;
 }
 .mp-lumen .mp-glass .mp-titles { position: relative; }
+.music-app .music-now-bar-artist { font-size: calc(11px * var(--app-text-scale,1)); }
+.mini-app-window .chat-inbox :is(.chat-inbox-copy .ts-13,.chat-inbox-time,.chat-list-tab,.ts-10) { font-size: calc(15px * var(--app-text-scale,1)); }
+.mini-app-window .chat-inbox .chat-inbox-copy .ts-16 { font-size: calc(18px * var(--app-text-scale,1)); }
+.mini-app-window .chat-tab-bar .chat-tab span { font-size: calc(15px * var(--app-text-scale,1)) !important; }

@@ -8598,3 +8598,14 @@ html:root .chat-room-wrapper.chat-room-wrapper:has(> .chat-reply-hold-banner) > 
 .phone-shell[data-app="chat"] .feed-post-photo-description { font-style: normal; }
 .phone-shell[data-app="reading"] :is(.reading-settings-group,.reading-debug,.reading-settings-prompt textarea,.reading-char-picker) { background: var(--c-panel); color: var(--c-text-title); }
 .phone-shell[data-app="reading"] :is(.reading-header-title,.reading-annotation-name,.reading-immersive-page,.reading-settings-inline-note) { font-size: calc(12px * var(--app-text-scale,1)); }
+/* 朋友圈沿用貼文原本的 38px 頭像與 10px 欄距。 */
+.phone-shell[data-app="chat"] .moments-feed-page :is(.feed-post-content,.feed-post-media,.feed-post-location,.feed-post-action-row,.feed-like-summary,.feed-comments) { margin-inline-start: 48px; }
+.phone-shell[data-app="chat"] .moments-feed-page :is(.feed-profile-avatar,.feed-post-author-avatar) { border-radius: 50% !important; }
+.phone-shell[data-app="chat"] .moments-feed-page .feed-profile { flex-direction: row !important; }
+.phone-shell[data-app="chat"] .moments-feed-page .feed-profile-info { min-width: 0; }
+.phone-shell[data-app="chat"] .moments-feed-page .feed-profile-stats { flex-wrap: wrap; gap: 6px 10px; }
+.phone-shell[data-app="chat"] .moments-feed-page,
+.phone-shell[data-app="chat"] .moments-feed-page > .page-body { background: transparent !important; }
+.phone-shell[data-app="chat"] .moments-feed-page .feed-post { background: var(--system-glass) !important; border-color: var(--ui-hairline) !important; }
+.phone-shell[data-app="chat"] .moments-feed-page :is(.feed-post-author-name,.feed-post-content,.feed-comment-author,.feed-comment-body,.feed-profile-name) { color: var(--c-text-title) !important; }
+.phone-shell[data-app="chat"] .moments-feed-page :is(.feed-post-location,.feed-like-summary,.feed-post-time) { color: var(--c-text) !important; }

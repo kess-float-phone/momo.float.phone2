@@ -4088,3 +4088,4 @@
 .diary-entry-app .diary-book-meta { color: var(--c-text-title); }
 .diary-entry-app .diary-entry-write-btn { width: auto; height: 42px; padding: 0 14px; border-radius: var(--ui-radius-panel); flex-direction: row; background: var(--c-icon-active); color: var(--c-panel); }
 .diary-entry-app :is(.diary-entry-card,.diary-entry-detail-paper) { background-color: var(--c-panel); color: var(--c-text-title); }
+.diary-entry-app .diary-entry-card-kicker { font-size: calc(11px * var(--app-text-scale,1)); }
