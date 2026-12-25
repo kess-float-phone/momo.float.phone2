@@ -16,7 +16,7 @@
   --strategy-press: rgb(162 87 103 / 7%);
   --strategy-tint: #f5e2e7; /* 人物圖疊上去的底色，跟底圖右上接得起來 */
   /* 深字在亮底上：一般明體，跟設計圖上下疊過最接近。--float-heading 一起換，標題類的共用規則才會跟著 */
-  --strategy-serif: var(--float-art-serif-regular);
+  --strategy-serif: var(--float-art-serif);
   --float-heading: var(--strategy-serif);
   --c-header-bg: transparent;
   --c-text-title: var(--strategy-ink);
@@ -27,23 +27,22 @@
   font-variant-numeric: lining-nums;
 }
 :where([data-float-theme="dark"][data-float-dark="app"]) .strategy-app {
-  --strategy-ink: #f1eef1;
+  --strategy-ink: #fff8f2;
   --strategy-serif: var(--float-art-serif);
-  --strategy-read: #f1eef1;
-  --strategy-soft: #b9bccb;
-  --strategy-rose: #eab0bb;
-  --strategy-blush: #d9a2ad;
+  --strategy-read: #fff8f2;
+  --strategy-soft: #e4d5ce;
+  --strategy-rose: #f6c8b8;
+  --strategy-blush: #da9f92;
   --strategy-line: rgb(234 176 187 / 26%);
-  --strategy-paper: #1a2540;
+  --strategy-paper: #39312f;
   --strategy-fill: rgb(255 255 255 / 6%);
   --strategy-edge: rgb(234 176 187 / 34%);
   --strategy-press: rgb(234 176 187 / 12%);
-  --strategy-hint: #b9bccb;
-  --strategy-icon: #f1eef1;
-  --strategy-tint: #93a5c4;
+  --strategy-hint: #e4d5ce;
+  --strategy-icon: #fff8f2;
+  --strategy-tint: #e7d8d0;
 }
 
-[data-float-theme="dark"][data-float-dark="app"] .strategy-app .art-backdrop:not([data-night]) { --art-veil: linear-gradient(rgb(12 25 50 / 87%), rgb(9 19 41 / 92%)); }
 
 /* 版面：標題列、捲動區、底部兩顆 */
 .phone-shell .strategy-app.strategy-app > .page-body { display: flex; flex-direction: column; overflow: hidden; padding-inline: 0; padding-bottom: 0; background: transparent; font-family: var(--strategy-serif); }
@@ -99,8 +98,6 @@
 .strategy-portrait-in { position: absolute; inset: 0; animation: strategy-fade 620ms ease-out; }
 .strategy-portrait-in img { display: block; width: 100%; height: 100%; object-fit: cover; -webkit-user-drag: none; }
 .strategy-portrait-in .strategy-portrait-cutout { position: absolute; object-fit: fill; }
-.strategy-portrait-photo[data-wait] { visibility: hidden; }
-[data-float-theme="dark"][data-float-dark="app"] .strategy-portrait-photo[data-wait] { visibility: visible; }
 .strategy-portrait-cutout + .strategy-portrait-photo { display: none; }
 /* 讀不到像素的照片（外部網址）和深色：用原圖，四邊化開 */
 .strategy-portrait-photo {
@@ -114,13 +111,13 @@
 .strategy-portrait-photo::after { content: ""; position: absolute; inset: 0; z-index: 2; background: linear-gradient(105deg, rgb(96 62 72 / 22%), rgb(78 48 56 / 10%)); mix-blend-mode: screen; }
 .strategy-portrait-photo[data-dark] { opacity: .7; }
 .strategy-portrait-photo[data-dark]::after { background: linear-gradient(rgb(66 44 46), rgb(92 66 68)); }
-/* 深色：用原圖，染成夜裡的藍 */
+/* 深色：暖灰花園保留原圖輪廓，邊緣融進夜霧 */
 [data-float-theme="dark"][data-float-dark="app"] .strategy-portrait-cutout { display: none; }
 [data-float-theme="dark"][data-float-dark="app"] .strategy-portrait-cutout + .strategy-portrait-photo { display: block; }
 [data-float-theme="dark"][data-float-dark="app"] .strategy-portrait-photo { opacity: 1; }
 [data-float-theme="dark"][data-float-dark="app"] .strategy-portrait-photo img { filter: saturate(.6) contrast(1.02); }
-[data-float-theme="dark"][data-float-dark="app"] .strategy-portrait-photo::after { mix-blend-mode: normal; background: linear-gradient(rgb(12 24 48 / 4%), rgb(12 24 48 / 26%)); }
-[data-float-theme="dark"][data-float-dark="app"] .strategy-portrait-photo[data-dark]::after { mix-blend-mode: screen; background: rgb(40 54 84); }
+[data-float-theme="dark"][data-float-dark="app"] .strategy-portrait-photo::after { mix-blend-mode: normal; background: linear-gradient(rgb(67 52 44 / 5%) 48%, rgb(56 44 39 / 38%)); }
+[data-float-theme="dark"][data-float-dark="app"] .strategy-portrait-photo[data-dark]::after { mix-blend-mode: screen; background: rgb(58 43 40); }
 @keyframes strategy-fade { from { opacity: .2; } }
 
 /* 沒有頭像：名字的一個字當人物，由上而下淡進霧裡 */
@@ -130,7 +127,7 @@
   color: transparent; background: linear-gradient(168deg, rgb(150 82 98 / 78%) 12%, rgb(176 112 127 / 44%) 48%, rgb(200 150 162 / 0%) 88%);
   -webkit-background-clip: text; background-clip: text;
 }
-[data-float-theme="dark"][data-float-dark="app"] .strategy-portrait-letter { background-image: linear-gradient(168deg, rgb(240 196 205 / 74%) 12%, rgb(214 164 178 / 40%) 48%, rgb(150 150 185 / 0%) 88%); }
+[data-float-theme="dark"][data-float-dark="app"] .strategy-portrait-letter { background-image: linear-gradient(168deg, rgb(240 196 205 / 74%) 12%, rgb(232 180 168 / 44%) 48%, transparent 88%); }
 
 /* 章節、名字、心動、台詞 */
 .strategy-chapter { position: absolute; z-index: 2; top: 18px; left: 19px; right: 19px; margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; font-size: calc(13px * var(--app-text-scale, 1)); letter-spacing: .04em; }
@@ -239,7 +236,7 @@
 
 /* 刪除確認 */
 .strategy-app .modal-overlay { background: rgb(110 78 88 / 22%); -webkit-backdrop-filter: none; backdrop-filter: none; }
-[data-float-theme="dark"][data-float-dark="app"] .strategy-app .modal-overlay { background: rgb(4 9 22 / 52%); }
+[data-float-theme="dark"][data-float-dark="app"] .strategy-app .modal-overlay { background: rgb(31 25 23 / 52%); }
 .strategy-app .modal-dialog { font-family: var(--strategy-serif); border-radius: 20px; }
 .strategy-app .modal-dialog .ui-btn { min-height: 44px; border-radius: 22px; font-weight: var(--float-weight, 400); box-shadow: none; }
 .strategy-app .modal-dialog .ui-btn-ghost { color: var(--strategy-ink); }
@@ -251,3 +248,21 @@
 }
 [data-ui-motion="off"] .strategy-app :is(.strategy-portrait-in, .strategy-delta, .strategy-menu, .strategy-page, .strategy-option, .strategy-line, .strategy-note, .strategy-comment, .strategy-ending-title, .strategy-scene p) { animation: none !important; }
 [data-ui-motion="off"] .strategy-app :is(.strategy-meter-fill, .strategy-meter-dot, .strategy-option, .strategy-option-text, .strategy-primary, .strategy-chip, .strategy-foot-btn) { transition: none; }
+
+/* 小螢幕上保留選項間距，長篇對白由整頁捲動。 */
+.strategy-scroll { container-type: inline-size; }
+.strategy-app .strategy-who { flex-wrap: wrap; row-gap: 6px; }
+.strategy-name { max-width: 100%; }
+.strategy-lead .strategy-meter { flex-wrap: wrap; row-gap: 6px; }
+.strategy-chapter { pointer-events: none; }
+.strategy-app .strategy-chapter small { font-family: var(--float-art-sans-light); }
+.strategy-app .strategy-meter-label { letter-spacing: .045em; }
+.strategy-app .strategy-foot-btn { font-family: var(--float-art-serif); }
+@media (prefers-reduced-motion: no-preference) {
+  .strategy-meter-track { animation: strategy-unfold .65s ease-out; }
+}
+@keyframes strategy-unfold { from { clip-path: inset(-4px 100% -4px 0); } to { clip-path: inset(-4px -4px); } }
+@container (max-width: 350px) {
+  .strategy-hero { flex-basis: 254px; }
+  .strategy-lead + .strategy-options { margin-top: 28px; }
+}

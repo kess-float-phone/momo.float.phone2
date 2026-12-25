@@ -251,7 +251,7 @@ export function StrategyPortrait({ name, avatar, scene, beat = "" }: { /** Êèõ‰∏
                 : portrait && frame && box && (
                     <div key={`${beat}|${portrait.src.slice(-48)}`} className="strategy-portrait-in">
                         {cutout && blended && <img className="strategy-portrait-cutout" src={cutout} alt="" draggable={false} style={{ left: blended.box.left, top: blended.box.top, width: blended.box.width, height: blended.box.height }} />}
-                        <div className="strategy-portrait-photo" data-dark={portrait.dark || undefined} data-wait={!settled || undefined} style={{ left: box.left, top: box.top, width: box.width, height: Math.min(box.height, frame.h - box.top) }}>
+                        <div className="strategy-portrait-photo" data-dark={portrait.dark || undefined} style={{ left: box.left, top: box.top, width: box.width, height: Math.min(box.height, frame.h - box.top) }}>
                             <img src={portrait.src} alt="" draggable={false} style={{ objectPosition: box.position }} />
                         </div>
                     </div>

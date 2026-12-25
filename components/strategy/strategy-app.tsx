@@ -26,7 +26,7 @@ type CharLite = { id: string; name: string; avatar: string | null };
 type View = { kind: "main"; id?: string; fromList?: boolean } | { kind: "list" } | { kind: "new"; from: View };
 type MenuItem = { label: string; onSelect: () => void; disabled?: boolean };
 
-const SCENE = "/art/strategy/light.webp";
+const SCENE = "/art/strategy/mist.webp";
 const ROUND_CHOICES = [5, 8, 12];
 const LETTERS = ["A", "B", "C"];
 const DEFAULT_QUIZ: QuizOption[] = [{ text: "", delta: 10 }, { text: "", delta: 0 }, { text: "", delta: -5 }];
@@ -79,7 +79,7 @@ function StrategyPage({ title, onBack, menu, foot, status, dialog, scrollKey, ch
     useEffect(() => { scrollRef.current?.scrollTo({ top: 0 }); }, [scrollKey]);
     return (
         <PageShell title={title} onBack={onBack} className="strategy-app" rightAction={menu && <PageMenu items={menu} />}>
-            <ArtBackdrop src={SCENE} tone="#f8e8ec" />
+            <ArtBackdrop src={SCENE} darkSrc="/art/strategy/mist-dark.webp" tone="#f8e8ec" />
             <div ref={scrollRef} className="strategy-scroll" data-foot={!!foot || undefined}>{children}</div>
             {status}
             {foot && <div className="strategy-foot">{foot}</div>}
