@@ -4,10 +4,12 @@ import {
   type DiaryEntry,
   type DiaryEntryBlock,
   type DiaryEntryInput,
+  type DiaryEntryPhoto,
   type DiaryEntryTimerSettings,
   type DiaryEntryTodoItem,
   type DiaryEntryTrigger,
 } from "./diary-entry-types";
+import { deleteThemeAsset } from "./theme-storage";
 
 const ENTRIES_KEY = "ai_phone_diary_entries_v1";
 const TIMER_KEY = "ai_phone_diary_entry_timer_settings_v1";
@@ -165,6 +167,16 @@ export function saveDiaryEntryFontScale(scale: number): void {
   kvSet(DIARY_ENTRY_FONT_SCALE_KEY, String(normalized));
 }
 
+/** 日記照片自己的編號開頭；清理時只碰這種編號，不會動到別處在用的圖 */
+export const DIARY_PHOTO_ID_PREFIX = "diary_photo_";
+
+function normalizePhoto(value: unknown): DiaryEntryPhoto | undefined {
+  if (!value || typeof value !== "object") return undefined;
+  const { source, assetId } = value as Record<string, unknown>;
+  if (typeof assetId !== "string" || !assetId.startsWith(DIARY_PHOTO_ID_PREFIX)) return undefined;
+  return { source: source === "generated" ? "generated" : "upload", assetId };
+}
+
 export function normalizeDiaryEntry(raw: unknown): DiaryEntry | null {
   if (!raw || typeof raw !== "object") return null;
   const record = raw as Record<string, unknown>;
@@ -180,6 +192,7 @@ export function normalizeDiaryEntry(raw: unknown): DiaryEntry | null {
   const body = cleanMultilineText(record.body ?? record.content ?? record.text, 6000);
   const blocks = normalizeBlocks(record.blocks, body);
   const title = cleanText(record.title, 80) || body.slice(0, 20) || "未命名日記";
+  const photo = normalizePhoto(record.photo);
 
   return {
     id,
@@ -199,6 +212,7 @@ export function normalizeDiaryEntry(raw: unknown): DiaryEntry | null {
       : typeof record.updated_at === "string"
         ? record.updated_at
         : createdAt,
+    ...(photo ? { photo } : {}),
   };
 }
 
@@ -225,7 +239,23 @@ export function saveDiaryEntries(entries: DiaryEntry[]): void {
     .filter((entry): entry is DiaryEntry => Boolean(entry))
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     .slice(0, 500);
+  const before = photoIds(loadDiaryEntries());
   kvSet(ENTRIES_KEY, JSON.stringify(normalized));
+  // 換掉照片、刪日記、超過上限被擠掉：沒有任何一篇再用的照片一起刪
+  const kept = photoIds(normalized);
+  for (const id of before) if (!kept.has(id)) void deleteThemeAsset(id).catch(() => undefined);
+}
+
+function photoIds(entries: DiaryEntry[]): Set<string> {
+  return new Set(entries.flatMap(entry => entry.photo ? [entry.photo.assetId] : []));
+}
+
+/** 換這一篇的照片；null 是換回角色頭像。日記已經不在了回傳 false */
+export function setDiaryEntryPhoto(id: string, photo: DiaryEntryPhoto | null): boolean {
+  const entries = loadDiaryEntries();
+  if (!entries.some(entry => entry.id === id)) return false;
+  saveDiaryEntries(entries.map(entry => entry.id === id ? { ...entry, photo: photo ?? undefined } : entry));
+  return true;
 }
 
 export function createDiaryEntry(input: DiaryEntryInput): DiaryEntry {
