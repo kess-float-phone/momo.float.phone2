@@ -1,7 +1,6 @@
 import type { Character, CanvasBgItem } from "./character-types";
 import { normalizeTimeZone } from "./character-time";
 import { kvGet, kvSet, registerKvMigration } from "./kv-db";
-import { readSignatureImage } from "./signature-image";
 
 /** Thrown when a character card contains fields unsupported by the current schema */
 export const CHAR_BLOCKED_FIELDS = "CHAR_BLOCKED_FIELDS";
@@ -140,11 +139,17 @@ export function createCharacter(
 
 // ── JSON import/export ───────────────────────────────
 
-/** 簽名圖和筆跡：沒有就不帶欄位，覆蓋匯入舊卡時才不會洗掉手機上原有的 */
-function signatureFields(src: { signatureImage?: unknown; handwriting?: unknown }): Pick<Character, "signatureImage" | "handwriting"> {
-  const signatureImage = readSignatureImage(src.signatureImage);
+/** 簽名圖只留在裝置和自己的備份裡：角色物件要交給外掛、小應用、雲端執行包之前先拿掉。 */
+export function withoutSignatureImage(char: Character): Character {
+  if (!("signatureImage" in char)) return char;
+  const { signatureImage: _signatureImage, ...rest } = char;
+  return rest;
+}
+
+/** 角色卡只帶筆跡 id，簽名圖不匯出也不收別人的。沒有就不帶欄位，覆蓋匯入時才不會洗掉手機上原有的。 */
+function handwritingField(src: { handwriting?: unknown }): Pick<Character, "handwriting"> {
   const handwriting = typeof src.handwriting === "string" ? src.handwriting.trim().slice(0, 40) : "";
-  return { ...(signatureImage ? { signatureImage } : {}), ...(handwriting ? { handwriting } : {}) };
+  return handwriting ? { handwriting } : {};
 }
 
 /** extra：額外放進卡裡的欄位（例：worldBooks 掛載的世界書）。 */
@@ -164,7 +169,7 @@ export function exportCharacterAsJson(char: Character, extra?: Record<string, un
     polaroidImageX: char.polaroidImageX ?? 50,
     polaroidImageY: char.polaroidImageY ?? 50,
     polaroidImageZoom: char.polaroidImageZoom ?? 1,
-    ...signatureFields(char),
+    ...handwritingField(char),
     ...(extra ?? {}),
   };
   const blob = new Blob([JSON.stringify(payload, null, 2)], {
@@ -233,7 +238,7 @@ export function parseCharacterFromJson(
       polaroidImageX,
       polaroidImageY,
       polaroidImageZoom,
-      ...signatureFields(src),
+      ...handwritingField(src),
     };
   } catch (e) {
     if (e instanceof Error && e.message === CHAR_BLOCKED_FIELDS) throw e;
@@ -463,7 +468,7 @@ export async function exportCharacterAsPng(char: Character, extra?: Record<strin
     tags: char.tags || [],
     wechatID: char.wechatID || "",
     timeZone: char.timeZone || "",
-    ...signatureFields(char),
+    ...handwritingField(char),
     ...(extra ?? {}),
   };
   const jsonStr = JSON.stringify(payload);
