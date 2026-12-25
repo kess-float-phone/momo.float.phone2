@@ -111,11 +111,11 @@
       -webkit-text-stroke: .03px currentColor;
       letter-spacing: .02em;
     }
-    .feed-post-time { display: block; margin: 0; padding: .5px 0 0 .7px; color: var(--mo-paper) !important; font: var(--float-weight, 400) calc(10.8px * var(--app-text-scale, 1))/18px var(--sky-num); }
+    .feed-post-time { display: block; position: relative; top: -1.8px; margin: 0; padding: .5px 0 0 .7px; color: var(--mo-paper) !important; font: var(--float-weight, 400) calc(10.8px * var(--app-text-scale, 1))/18px var(--sky-num); }
 
     :is(.feed-post-content, .feed-post-location, .feed-post-media, .feed-feedback-section) { width: auto !important; margin: 0 20px 0 41.7px !important; }
     :is(.feed-like-summary, .feed-comments) { margin-inline: 0 !important; }
-    .feed-post-content { padding-top: 3.8px; color: var(--mo-paper) !important; font: var(--float-weight, 400) calc(13.6px * var(--app-text-scale, 1))/calc(20.3px * var(--app-text-scale, 1)) var(--sky-text) !important; letter-spacing: .02em; -webkit-text-stroke: var(--sky-text-stroke) currentColor; }
+    .feed-post-content { position: relative; top: -.9px; padding-top: 3.8px; color: var(--mo-paper) !important; font: var(--float-weight, 400) calc(13.6px * var(--app-text-scale, 1))/calc(20.3px * var(--app-text-scale, 1)) var(--sky-text) !important; letter-spacing: .02em; -webkit-text-stroke: var(--sky-text-stroke) currentColor; }
     .feed-post-location { padding-top: 6px; color: var(--mo-muted) !important; font: var(--float-weight, 400) calc(12px * var(--app-text-scale, 1))/1.4 var(--sky-sans); }
     .feed-post-media { padding-top: 10px; }
     .feed-post-media img { border-radius: 14px; }
@@ -125,7 +125,7 @@
     .moment-art-actions > button:not(.feed-post-action-menu *) { position: relative; display: flex; flex: none; align-items: center; height: 24px; padding: 0; border: 0; background: none; color: var(--mo-paper); opacity: 1; }
     .moment-art-actions > button::after { content: ""; position: absolute; inset: -10px -9px; }
     .moment-art-actions > button > svg { stroke-width: .95; }
-    .moment-art-count { color: var(--mo-paper); font: var(--float-weight, 400) calc(11.8px * var(--app-text-scale, 1))/1 var(--sky-num); }
+    .moment-art-count { position: relative; top: -1.3px; color: var(--mo-paper); font: var(--float-weight, 400) calc(11.8px * var(--app-text-scale, 1))/1 var(--sky-num); }
     .feed-post-like-btn { width: 16px; }
     .feed-post-like-btn[aria-pressed="true"] { color: var(--mo-peach) !important; }
     .moment-art-actions > .moment-art-count { margin-inline-start: 5.6px; }

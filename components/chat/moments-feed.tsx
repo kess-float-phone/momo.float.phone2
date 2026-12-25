@@ -470,7 +470,7 @@ export function MomentsFeed({ onCloseApp }: MomentsFeedProps) {
                 onClose={() => setPhotoFailureNotice(null)}
             />
         )}
-        {skyArt && <ArtBackdrop src="/art/chat/sky.webp" darkSrc="/art/chat/sky-room-dark.webp" tone="#92acd5" className="moments-sky" />}
+        {skyArt && <ArtBackdrop src="/art/chat/sky-moments.webp" darkSrc="/art/chat/sky-room-dark.webp" tone="#92acd5" className="moments-sky" />}
         <PageShell
             title="朋友圈"
             onBack={onCloseApp}

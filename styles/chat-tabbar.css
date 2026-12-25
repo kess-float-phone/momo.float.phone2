@@ -8,7 +8,7 @@
   --sky-text-stroke: .16px;
 }
 /* 使用者選了別的字體模式、粗字重或自己的字型：全部照她的 */
-.phone-shell[data-type-mode] .chat-app { --sky-sans: var(--float-body); --sky-text: var(--sky-sans); --sky-text-stroke: 0; }
+.phone-shell[data-type-mode="serif"] .chat-app { --sky-sans: var(--float-body); --sky-text: var(--sky-sans); --sky-text-stroke: 0; }
 .phone-shell:is([data-custom-font], [data-type-mode="sans"], [data-font-weight="700"]) .chat-app { --sky-sans: var(--float-body); --sky-num: var(--sky-sans); --sky-text: var(--sky-sans); --sky-text-stroke: 0; }
 
 /* ── 標題列：返回、標題、右邊的圖示照預覽圖的位置 ── */
@@ -107,7 +107,7 @@
   /* 選中那塊是疊亮的：後面是亮照片時，靠字和圖示周圍一點點暗暈保住對比 */
   .chat-tab-active .chat-tab-label { text-shadow: 0 0 1.5px rgb(20 18 26 / 80%), 0 0 4px rgb(20 18 26 / 60%); }
   .chat-tab-active .chat-tab-icon svg { filter: drop-shadow(0 0 2px rgb(22 20 28 / 45%)); }
-  .chat-tab .chat-tab-label { font-family: var(--sky-sans); font-weight: var(--float-weight, 400); font-size: calc(10.6px * var(--app-text-scale, 1)) !important; line-height: 16px; letter-spacing: 0; white-space: nowrap; }
+  .chat-tab .chat-tab-label { font-family: var(--float-body); font-weight: var(--float-weight, 400); font-size: calc(10.6px * var(--app-text-scale, 1)) !important; line-height: 16px; letter-spacing: 0; white-space: nowrap; }
   .chat-tab-thumb { display: block; }
 }
 /* 選中的底：和格子一樣寬，只用 transform 滑過去 */

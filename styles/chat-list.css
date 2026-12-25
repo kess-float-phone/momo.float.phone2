@@ -92,7 +92,7 @@
   box-shadow: none;
 }
 .phone-shell .chat-list-page .page-header :is(.page-title, .page-back-btn) { color: var(--sky-ink); }
-.phone-shell .chat-app .chat-list-page .page-header .page-title.page-title { font-size: calc(24px * var(--app-text-scale, 1)); letter-spacing: .8px; }
+.phone-shell .chat-app .chat-list-page:not(.chat-sky-inner) .page-header .page-title.page-title.page-title { font-size: calc(21px * var(--app-text-scale, 1)); letter-spacing: .9px; }
 
 .phone-shell .chat-app .chat-list-page[data-searching] .page-header-content.page-header-content { grid-template-columns: 44px minmax(0, 1fr) 92px; }
 .chat-list-search {
@@ -241,7 +241,7 @@
 .phone-shell .chat-list-page .chat-inbox-copy .ts-13,
 .phone-shell .chat-list-page .chat-inbox-rows [data-unread] .ts-13 { color: var(--sky-soft); font: var(--float-weight, 400) calc(13px * var(--app-text-scale, 1))/1.4 var(--sky-text); letter-spacing: .02em; -webkit-text-stroke: var(--sky-text-stroke) currentColor; }
 .phone-shell[data-font-weight="700"] .chat-list-page .chat-inbox-copy .ts-13 { font-weight: 700; }
-.phone-shell .chat-list-page .chat-inbox .chat-inbox-rows .chat-inbox-time { color: var(--sky-muted); font: var(--float-weight, 400) calc(11.7px * var(--app-text-scale, 1))/1.4 var(--sky-num); position: relative; top: -1px; }
+.phone-shell .chat-list-page .chat-inbox .chat-inbox-rows .chat-inbox-time { color: var(--sky-muted); font: var(--float-weight, 400) calc(11.7px * var(--app-text-scale, 1))/1.4 var(--sky-num); position: relative; top: -2.1px; }
 .phone-shell .chat-list-page .chat-inbox .chat-inbox-unread {
   min-width: calc(18px * var(--app-text-scale, 1));
   padding-inline: 5px;
