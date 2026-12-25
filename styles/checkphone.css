@@ -916,6 +916,12 @@
   color: var(--c-on-active, #fff);
 }
 
+/* 彈窗固定是淺底；深色主題的強調色也是淺色，按鈕會看不出來 */
+:where(html[data-float-theme="dark"][data-float-dark]) .cp-prompt-modal-actions button:last-child {
+  background: #171717;
+  color: #fff;
+}
+
 .cp-prompt-modal button:disabled,
 .cp-prompt-modal textarea:disabled {
   opacity: 0.5;
@@ -3718,8 +3724,8 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   min-height: 44px;
   padding: 10px 14px;
   border-radius: 24px;
-  background: rgba(26, 26, 26, 0.94);
-  color: #fff;
+  background: var(--c-text-title);
+  color: var(--c-panel);
   box-shadow: 0 16px 36px rgba(0, 0, 0, 0.22);
   pointer-events: none;
   animation: cp-shopping-cart-toast 1.7s ease both;
@@ -5207,14 +5213,23 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(0,0,0,0.05) 30%, rgba(0,0,0,0.62));
+  background: linear-gradient(180deg, rgba(0,0,0,0.05) 25%, rgba(0,0,0,0.72) 70%);
 }
 
-.cp-photo-mini-card span {
+/* 標題最多兩行，點進照片看全文 */
+.cp-photo-mini-card > span:last-child > span:not(.cp-bilingual),
+.cp-photo-mini-card .cp-bilingual-original {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+.cp-photo-mini-card > span:last-child {
   position: absolute;
-  left: 12px;
-  right: 12px;
-  bottom: 12px;
+  left: 10px;
+  right: 10px;
+  bottom: 10px;
   z-index: 2;
   color: #ffffff;
   font-size: calc(12px*var(--app-text-scale,1));
@@ -9255,7 +9270,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   border-radius: 18px;
   background:
     linear-gradient(145deg, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0.028) 48%, hsl(var(--cp-music-purple) / 0.06)),
-    rgba(12, 10, 20, 0.28);
+    rgba(22, 20, 32, 0.95);
   color: var(--music-inner-color, rgba(255, 250, 255, 0.94));
   font: normal 560 var(--music-inner-size, 12px)/1.72 "Noto Serif SC", "Songti SC", "STSong", serif;
   letter-spacing: 0.01em;
@@ -18607,9 +18622,11 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 
 .cp-instagram-tile-caption {
   position: absolute;
-  left: 6px;
-  right: 6px;
-  bottom: 5px;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 16px 6px 5px;
+  background: linear-gradient(180deg, transparent, rgba(0, 0, 0, 0.64) 55%);
   color: rgba(255, 255, 255, 0.94);
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.42);
   font-size: calc(10.5px*var(--app-text-scale,1));

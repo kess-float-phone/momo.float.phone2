@@ -270,7 +270,7 @@ export function CheckPhoneEmailPage({ character, onBack }: CheckPhoneEmailPagePr
           <nav className="cp-email-bottom-nav">
             <div className="cp-email-nav-item is-active">
               <div className="cp-email-nav-icon-wrapper">
-                <Mail size={22} fill="currentColor" />
+                <Mail size={22} strokeWidth={2.4} />
               </div>
             </div>
             <div className="cp-email-nav-item">

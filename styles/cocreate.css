@@ -2492,7 +2492,8 @@
   bottom: 0;
   z-index: 2;
   padding: 8px 22px calc(env(safe-area-inset-bottom, 0px) + 22px);
-  background: linear-gradient(0deg, #0a0a0a 78%, rgba(10, 10, 10, 0.88));
+  background: var(--cc-paper);
+  box-shadow: 0 -0.5px 0 var(--cc-line);
 }
 
 .cocreate-mode-toggle {
@@ -2508,7 +2509,7 @@
   border: 0;
   border-bottom: 1px solid transparent;
   background: transparent;
-  color: rgba(245, 240, 230, 0.52);
+  color: var(--cc-muted);
   font-family: "Noto Serif SC", "Songti SC", serif;
   font-size: calc(12px*var(--app-text-scale,1));
   font-weight: 600;
@@ -2524,7 +2525,7 @@
   position: absolute;
   right: 22px;
   top: 17px;
-  color: rgba(245, 240, 230, 0.52);
+  color: var(--cc-faint);
   font-size: calc(10.5px*var(--app-text-scale,1));
 }
 
@@ -2534,8 +2535,8 @@
   align-items: end;
   gap: 8px;
   padding: 8px;
-  border: 0.5px solid rgba(245, 240, 230, 0.15);
-  background: rgba(255, 255, 255, 0.02);
+  border: 0.5px solid var(--cc-line-strong);
+  background: transparent;
 }
 
 .cocreate-input-row textarea {
@@ -2546,13 +2547,13 @@
   padding: 6px 8px;
   border: 0;
   background: transparent;
-  color: rgba(245, 240, 230, 0.85);
+  color: var(--cc-ink);
   font: calc(13.5px*var(--app-text-scale,1))/1.7 "Noto Serif SC", "Songti SC", serif;
   outline: none;
 }
 
 .cocreate-input-row textarea::placeholder {
-  color: rgba(245, 240, 230, 0.52);
+  color: var(--cc-faint);
 }
 
 .cocreate-input-row button {
@@ -2561,28 +2562,28 @@
   width: 32px;
   height: 32px;
   align-self: end;
-  border: 0.5px solid rgba(245, 240, 230, 0.1);
+  border: 0.5px solid var(--cc-line);
   background: transparent;
-  color: rgba(245, 240, 230, 0.52);
+  color: var(--cc-remove);
   cursor: pointer;
 }
 
 .cocreate-input-row button:not(:disabled) {
   border-color: var(--cc-yellow);
-  background: rgba(245, 224, 66, 0.1);
-  color: var(--cc-yellow);
+  background: color-mix(in srgb, var(--cc-yellow) 12%, transparent);
+  color: var(--cc-user);
 }
 
 .cocreate-input-row .cocreate-archive-button:not(:disabled) {
-  border-color: rgba(148, 184, 157, 0.38);
-  background: rgba(148, 184, 157, 0.08);
-  color: rgba(148, 184, 157, 0.86);
+  border-color: color-mix(in srgb, var(--cc-ai) 38%, transparent);
+  background: color-mix(in srgb, var(--cc-ai) 8%, transparent);
+  color: var(--cc-ai);
 }
 
 .cocreate-input-row .cocreate-stop-button:not(:disabled) {
-  border-color: rgba(228, 132, 122, 0.55);
-  background: rgba(228, 132, 122, 0.12);
-  color: rgba(228, 132, 122, 0.92);
+  border-color: color-mix(in srgb, var(--cc-danger) 55%, transparent);
+  background: color-mix(in srgb, var(--cc-danger) 10%, transparent);
+  color: var(--cc-danger);
 }
 
 .cocreate-input-row button:disabled {
