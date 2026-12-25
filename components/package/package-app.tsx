@@ -6,7 +6,7 @@
 // 畫面永遠標示「上次查詢」時間，不把舊快照當成即時狀態。
 "use client";
 
-import { useEffect, useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useReducer, useState } from "react";
 import {
   Archive,
   Check,
@@ -30,12 +30,14 @@ import {
 } from "lucide-react";
 import { PageShell } from "@/components/ui/page-shell";
 import {
+  PARCELS_CHANGED_EVENT,
   createPackageId,
   isPlausibleTrackingNumber,
   latestSnapshot,
   loadPackageApiKeys,
   loadParcels,
   normalizeTrackingNumber,
+  patchParcel,
   savePackageApiKeys,
   saveParcels,
   type PackageApiKeys,
@@ -45,6 +47,7 @@ import {
   type PackageStatus,
   type PackageTrackingSnapshot,
 } from "@/lib/package-storage";
+import { isGenerationRunning, runGenerationOnce, subscribeGenerationRuns } from "@/lib/generation-runs";
 import {
   PACKAGE_PLATFORM_LABELS,
   PACKAGE_PROVIDER_LABELS,
@@ -54,6 +57,10 @@ import {
   providerTrackingUrl,
   trackParcel,
 } from "@/lib/package-tracking";
+
+/** 查詢放在畫面外面跑：離開再回來還看得到「查詢中」，同一個單號不會同時查兩次（額度有限）。 */
+const numberRunKey = (trackingNumber: string) => `package:${trackingNumber}`;
+const REFRESH_ALL_KEY = "package:*";
 
 type View = "list" | "detail" | "form" | "keys";
 
@@ -171,8 +178,8 @@ export function PackageApp({ onClose }: { onClose: () => void }) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draft, setDraft] = useState<FormDraft>(EMPTY_DRAFT);
   const [formError, setFormError] = useState<string | null>(null);
-  const [busyNumbers, setBusyNumbers] = useState<Set<string>>(new Set());
-  const [refreshingAll, setRefreshingAll] = useState(false);
+  const [, redraw] = useReducer((count: number) => count + 1, 0);
+  const refreshingAll = isGenerationRunning(REFRESH_ALL_KEY);
   const [notice, setNotice] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [filter, setFilter] = useState<"all" | "pickup" | "delivered" | "archived">("all");
@@ -186,6 +193,18 @@ export function PackageApp({ onClose }: { onClose: () => void }) {
     const t = setTimeout(() => setNotice(null), 3500);
     return () => clearTimeout(t);
   }, [notice]);
+
+  // 查詢中的狀態與查完的結果都在畫面外面；離開再回來、或查到一半又改了別的，都以存檔為準
+  useEffect(() => {
+    const reload = () => setParcels(loadParcels());
+    const unsubscribe = subscribeGenerationRuns(redraw);
+    window.addEventListener(PARCELS_CHANGED_EVENT, reload);
+    reload();
+    return () => {
+      unsubscribe();
+      window.removeEventListener(PARCELS_CHANGED_EVENT, reload);
+    };
+  }, []);
 
   const activeParcels = useMemo(
     () => parcels.filter(p => !p.archived).sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
@@ -223,7 +242,7 @@ export function PackageApp({ onClose }: { onClose: () => void }) {
   }
 
   function updateParcel(id: string, patch: Partial<PackageParcel>) {
-    persist(parcels.map(p => (p.id === id ? { ...p, ...patch } : p)));
+    setParcels(patchParcel(id, p => ({ ...p, ...patch })));
   }
 
   async function refreshNumber(
@@ -242,41 +261,38 @@ export function PackageApp({ onClose }: { onClose: () => void }) {
       setView("keys");
       return false;
     }
-    setBusyNumbers(prev => new Set(prev).add(trackingNumber));
+    if (isGenerationRunning(numberRunKey(trackingNumber))) return false;
     try {
-      const result = await trackParcel(useProvider, trackingNumber, apiKey);
+      const result = await runGenerationOnce(numberRunKey(trackingNumber), () => trackParcel(useProvider, trackingNumber, apiKey));
       if (!result.ok) {
         updateParcel(parcel.id, { lastError: result.error });
         setNotice(result.error);
         return false;
       }
       const snapshot = result.snapshot;
-      const next = parcels.map(p => {
-        if (p.id !== parcel.id) return p;
-        return {
-          ...p,
-          snapshots: { ...p.snapshots, [trackingNumber]: snapshot },
-          lastError: undefined,
-        };
-      });
-      persist(next);
+      patchParcel(parcel.id, p => ({
+        ...p,
+        // 查到一半單號被改掉：這份快照不屬於新的單號
+        snapshots: p.trackingNumber === trackingNumber || p.lastMileNumber === trackingNumber
+          ? { ...p.snapshots, [trackingNumber]: snapshot }
+          : p.snapshots,
+        lastError: undefined,
+      }));
       return true;
-    } finally {
-      setBusyNumbers(prev => {
-        const nextSet = new Set(prev);
-        nextSet.delete(trackingNumber);
-        return nextSet;
-      });
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "查詢失敗，請稍後再試。");
+      return false;
     }
   }
 
-  async function refreshParcel(parcel: PackageParcel, useProvider?: PackageProvider) {
+  /** 回傳這個包裹有沒有哪個單號沒更新到 */
+  async function refreshParcel(parcel: PackageParcel, useProvider?: PackageProvider): Promise<boolean> {
     const use = useProvider ?? provider;
     if (!use) {
       setNotice("尚未設定任何金鑰，請先到「設定金鑰」填入免費的 Ship24 金鑰。");
       setKeysFrom(view === "detail" ? "detail" : "list");
       setView("keys");
-      return;
+      return false;
     }
     const numbers = [parcel.trackingNumber, parcel.lastMileNumber].filter(
       (n): n is string => Boolean(n),
@@ -287,7 +303,9 @@ export function PackageApp({ onClose }: { onClose: () => void }) {
       const ok = await refreshNumber(parcel, n, use);
       if (ok) okCount += 1;
     }
-    if (okCount > 0) setNotice("已更新物流狀態。");
+    // 有一個沒查到時，讓失敗原因留在畫面上
+    if (okCount === numbers.length) setNotice("已更新物流狀態。");
+    return okCount === numbers.length;
   }
 
   async function refreshAll() {
@@ -298,15 +316,17 @@ export function PackageApp({ onClose }: { onClose: () => void }) {
       setView("keys");
       return;
     }
-    setRefreshingAll(true);
+    let failed = 0;
     try {
-      for (const parcel of activeParcels) {
-        // eslint-disable-next-line no-await-in-loop
-        await refreshParcel(parcel, provider);
-      }
-      setNotice("全部包裹已更新。");
-    } finally {
-      setRefreshingAll(false);
+      await runGenerationOnce(REFRESH_ALL_KEY, async () => {
+        for (const parcel of activeParcels) {
+          // eslint-disable-next-line no-await-in-loop
+          if (!(await refreshParcel(parcel, provider))) failed += 1;
+        }
+      });
+      setNotice(failed === 0 ? "全部包裹已更新。" : `${activeParcels.length - failed} 個已更新，${failed} 個沒更新到，點進去看原因。`);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "更新失敗，請稍後再試。");
     }
   }
 
@@ -407,7 +427,7 @@ export function PackageApp({ onClose }: { onClose: () => void }) {
 
   function renderNumberBlock(parcel: PackageParcel, trackingNumber: string, label: string) {
     const snap: PackageTrackingSnapshot | null = parcel.snapshots[trackingNumber] ?? null;
-    const busy = busyNumbers.has(trackingNumber);
+    const busy = isGenerationRunning(numberRunKey(trackingNumber));
     return (
       <section className="pkg-number-block" key={trackingNumber} data-status={snap?.status}>
         <ParcelProgress status={snap?.status ?? "unknown"} />

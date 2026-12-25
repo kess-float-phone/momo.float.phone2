@@ -122,6 +122,21 @@ export function saveParcels(parcels: PackageParcel[]): void {
   kvSet(PARCELS_KEY, JSON.stringify({ parcels }));
 }
 
+export const PARCELS_CHANGED_EVENT = "float-package-parcels-changed";
+
+/**
+ * 改一個包裹：每次都從最新的存檔改起。查詢要等好幾秒，等的時候別的單號可能已經查完、
+ * 或她又加了包裹；拿開始查之前的整份清單存回去會把那些蓋掉。包裹已經刪掉就不寫回來。
+ */
+export function patchParcel(id: string, patch: (parcel: PackageParcel) => PackageParcel): PackageParcel[] {
+  const parcels = loadParcels();
+  if (!parcels.some(p => p.id === id)) return parcels;
+  const next = parcels.map(p => (p.id === id ? patch(p) : p));
+  saveParcels(next);
+  if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(PARCELS_CHANGED_EVENT));
+  return next;
+}
+
 export function loadPackageApiKeys(): PackageApiKeys {
   if (typeof window === "undefined") return { ship24: "", track17: "" };
   try {
