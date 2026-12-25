@@ -1,5 +1,6 @@
 "use client";
 
+import { MessagesSquare as EmptyMark } from "lucide-react";
 import { useEffect, useMemo, useState, type UIEvent } from "react";
 import { useCheckPhoneRefresh } from "@/lib/checkphone-refresh-tracker";
 import {
@@ -350,6 +351,7 @@ export function CheckPhoneRedditPage({ character, onBack }: CheckPhoneRedditPage
 
         {loaded && !payload && !loading && (
           <div className="cp-reddit-status cp-empty-copy">
+            <EmptyMark aria-hidden="true" className="cp-empty-mark" size={39} strokeWidth={1.15} />
             <p>Reddit</p>
             <span className="cp-reddit-hint">Tap refresh to load Posts, Comments, and About.</span>
           </div>

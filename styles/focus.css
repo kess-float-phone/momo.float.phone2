@@ -26,33 +26,23 @@
 .phone-shell[data-custom-font] .fcs-page { --fcs-font: var(--app-font-family); --fcs-time-font: var(--app-font-family); }
 .phone-shell[data-font-weight="700"] .fcs-page { --fcs-font: "Manrope", var(--float-art-serif-regular); --fcs-time-font: "Float Digits Light", var(--float-sans); }
 .fcs-page.is-scrolled { --system-header: linear-gradient(var(--fcs-top), var(--fcs-top-low)); }
+/* 深色：同一個位置換成夜空那張（地平線、飛機跟白天對齊），淡玻璃、灰白字，不帶寶藍 */
 :where([data-float-theme="dark"][data-float-dark="app"]) .fcs-page {
-  --fcs-ink: #eaf0fc;
-  --fcs-ink-soft: #eaf0fc;
-  --fcs-ink-title: #eaf0fc;
-  --fcs-on-cloud: #f2f5fc;
-  --fcs-deep: #081734;
-  --fcs-top: #3c4c6b;
-  --fcs-top-low: #414f6f;
-  --fcs-hand: #8fb4ff;
-  --fcs-hand-lit: #a9c6ff;
-  --fcs-pop: #16213f;
+  --fcs-ink: #eef0f3;
+  --fcs-ink-soft: #eef0f3;
+  --fcs-ink-title: #eef0f3;
+  --fcs-on-cloud: #fff;
+  --fcs-on-cloud-soft: #fff;
+  --fcs-line: #fff;
+  --fcs-line-soft: rgb(255 255 255 / 50%);
+  --fcs-hair: rgb(255 255 255 / 28%);
+  --fcs-deep: #161c24;
+  --fcs-top: #243141;
+  --fcs-top-low: #2b3848;
+  --fcs-hand: #d3d8df;
+  --fcs-hand-lit: #fff;
+  --fcs-pop: #272e38;
   color-scheme: dark;
-}
-/* 夜色：數值照聊天列表那一頁，用同一張天空的都一樣 */
-:where([data-float-theme="dark"][data-float-dark="app"]) .fcs-page .art-backdrop {
-  --sky-night-veil: linear-gradient(
-    rgb(8 17 38 / 62%) 0%,
-    rgb(8 17 38 / 55%) 30%,
-    rgb(8 17 38 / 58%) 41.5%,
-    rgb(8 17 38 / 40%) 46%,
-    rgb(8 17 38 / 38%) 65%,
-    rgb(8 17 38 / 60%) 100%
-  );
-  --sky-night-hue: linear-gradient(rgb(140 170 222), rgb(140 170 222));
-  --art-veil: var(--sky-night-veil), var(--sky-night-hue);
-  background-blend-mode: normal, color, normal;
-  background-color: rgb(8 23 52);
 }
 .phone-shell .fcs-page.fcs-page .page-header .page-title { font: var(--float-weight, 400) calc(22.5px * var(--app-text-scale, 1))/1.2 var(--float-art-serif-regular); letter-spacing: .03em; color: var(--fcs-ink-title); }
 /* 設計圖的標題列比共用頂欄低 3px，只在這頁補 */
@@ -270,6 +260,41 @@
 .fcs-day > i { display: block; width: 6px; height: 52px; overflow: hidden; border-radius: 3px; background: rgb(255 255 255 / 14%); }
 .fcs-day b { display: block; height: 100%; border-radius: 3px; background: #b9cdf6; transform-origin: bottom; }
 .fcs-day:last-child b { background: #fff; }
+
+/* ── 深色的玻璃片與細節：錶盤是比底亮一點的淡玻璃，膠囊和按鈕只有白細框、不填色，跟設計圖一樣 ── */
+:where([data-float-theme="dark"][data-float-dark="app"]) .fcs-page {
+  /* 捲動後標題列後面補的是同一張夜空（同位置、同縮放），往下慢慢淡出，不會多一條邊；不擋點按 */
+  &.is-scrolled { --system-header: transparent; }
+  &.is-scrolled::after {
+    --bar: calc(var(--page-header-safe-top, 48px) + var(--page-header-content-height, 42px));
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background: #243141 url("/art/focus/sky-dark.webp") center / cover no-repeat;
+    -webkit-mask-image: linear-gradient(#000 calc(var(--bar) - 4px), rgb(0 0 0 / 82%) calc(var(--bar) + 6px), rgb(0 0 0 / 44%) calc(var(--bar) + 20px), rgb(0 0 0 / 14%) calc(var(--bar) + 34px), transparent calc(var(--bar) + 48px));
+    mask-image: linear-gradient(#000 calc(var(--bar) - 4px), rgb(0 0 0 / 82%) calc(var(--bar) + 6px), rgb(0 0 0 / 44%) calc(var(--bar) + 20px), rgb(0 0 0 / 14%) calc(var(--bar) + 34px), transparent calc(var(--bar) + 48px));
+    pointer-events: none;
+  }
+  & .fcs-sky { background-color: #243141; }
+  /* 進度那行的高度不加白，字才讀得到 */
+  & .fcs-clock::before { background: linear-gradient(rgb(255 255 255 / 9%), rgb(255 255 255 / 6%) 50%, rgb(24 30 39 / 11%) 65%, rgb(24 30 39 / 11%) 71%, rgb(255 255 255 / 5%) 82%, rgb(255 255 255 / 8%)); }
+  & .fcs-clock { --fcs-ink: #fff; --fcs-ink-title: #fff; }
+  & .fcs-ring { background-image: url("/art/focus/ring-dark.webp"); }
+  & .fcs-ticks { stroke: rgb(255 255 255 / 92%); }
+  /* 這行往上讓開地平線的亮光，字後面只留很淡、很散的暗暈 */
+  & .fcs-progress { translate: 0 -3px; text-shadow: 0 0 12px rgb(40 48 60 / 45%), 0 0 26px rgb(40 48 60 / 35%); }
+  @container (max-height: 720px) {
+    & .fcs-face-text { translate: 0 -9px; }
+    & .fcs-clock::before { background: linear-gradient(rgb(255 255 255 / 9%), rgb(255 255 255 / 5%) 36%, rgb(24 30 39 / 10%) 50%, rgb(24 30 39 / 20%) 63%, rgb(24 30 39 / 20%) 70%, rgb(255 255 255 / 4%) 88%, rgb(255 255 255 / 8%)); }
+    & .fcs-progress { translate: 0 -5px; }
+  }
+  & .fcs-avatar { background: rgb(255 255 255 / 10%); }
+  & .fcs-stats { border-top-color: rgb(255 255 255 / 87%); }
+  & .fcs-stats > span { color: #fff; }
+  & .fcs-day b { background: #b9c0ca; }
+  & .fcs-day:last-child b { background: #f0d2ba; }
+}
 
 /* ── 動效：只動 transform／opacity；走動時只有指針那一層和換掉的數字在動 ── */
 .fcs-hand { position: absolute; inset: 0; will-change: transform; transition: transform 800ms cubic-bezier(.3, 0, .1, 1), opacity 400ms ease-out; }

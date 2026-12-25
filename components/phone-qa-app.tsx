@@ -7,11 +7,10 @@ import remarkGfm from "remark-gfm";
 // （** 後跟標點時要求前面是空格/標點，中文裡前面通常是漢字），中文訊息大量中招。
 import remarkCjkFriendly from "remark-cjk-friendly";
 import remarkBreaks from "remark-breaks";
-import { AppWindow, ArrowUp, BrushCleaning, Check, ChevronLeft, ChevronRight, Copy, Drama, FileCode2, FileText, Gamepad2, Github, Image as ImageIcon, Loader2, Menu, MoreVertical, Paperclip, Pencil, Pin, PinOff, Play, Plus, Square, Trash2, Wrench, X } from "lucide-react";
+import { AppWindow, Send, History, BrushCleaning, Check, ChevronLeft, ChevronRight, Copy, Drama, FileCode2, FileText, Gamepad2, Github, Image as ImageIcon, Loader2, MoreVertical, Paperclip, Pencil, Pin, PinOff, Play, Plus, Square, Trash2, Wrench, X } from "lucide-react";
 import { getQaApiLogs, clearQaApiLogs, type DebugInfo } from "@/lib/api-log-store";
 import { QaFileCard } from "@/components/qa-file-card";
 import { parseQaFileMarker } from "@/lib/qa-computer-tools";
-import { mdiHammerWrench } from "@mdi/js";
 import { CustomAppRunner } from "@/components/app-market/custom-app-runner";
 import { CustomAppForegroundBoundary } from "@/components/app-market/custom-app-failure";
 import { GameHubApp } from "@/components/game/game-hub-app";
@@ -1045,7 +1044,7 @@ export function PhoneQaApp({ onClose, onNotice }: PhoneQaAppProps) {
       : null;
 
   return (
-    <div className="qa-app-shell">
+    <div className="qa-app-shell" data-quiet={messages.length === 0 || undefined}>
       <QaSessionDrawer
         open={drawerOpen}
         sessions={snapshot.sessions}
@@ -1069,17 +1068,17 @@ export function PhoneQaApp({ onClose, onNotice }: PhoneQaAppProps) {
         }}
       />
       <div className={`qa-stage ${drawerOpen ? "is-pushed" : ""}`}>
-      <div className="qa-ambient" aria-hidden />
+
       <header className="qa-header">
         <div className="qa-header-left">
           <button type="button" className="qa-icon-btn" onClick={onClose} aria-label="返回">
-            <ChevronLeft size={22} strokeWidth={1.75} />
+            <ChevronLeft size={34} strokeWidth={1.16} />
           </button>
         </div>
-        <div className="qa-header-center">
+        <button type="button" className="qa-header-center" aria-label="連線倉庫" onClick={() => setRepoSheetOpen(true)}>
           <span className="qa-header-title">工坊</span>
           {repoConnected && <span className="qa-header-sub">已連線倉庫</span>}
-        </div>
+        </button>
         <div className="qa-header-right">
           <button
             type="button"
@@ -1088,19 +1087,13 @@ export function PhoneQaApp({ onClose, onNotice }: PhoneQaAppProps) {
             aria-label="呼叫記錄"
             title="檢視工坊的 AI 呼叫記錄"
           >
-            <FileCode2 size={17} strokeWidth={1.75} />
-          </button>
-          <button
-            type="button"
-            className="qa-icon-btn"
-            onClick={handleClearToolHistory}
-            aria-label="清理工具呼叫記錄（防報錯）"
-            title="清理工具呼叫記錄，避免報錯"
-          >
-            <BrushCleaning size={17} strokeWidth={1.75} />
+            <History size={24} strokeWidth={1.42} />
           </button>
           <button type="button" className="qa-icon-btn" onClick={() => setDrawerOpen((v) => !v)} aria-label="對話記錄">
-            <Menu size={18} strokeWidth={1.75} />
+            <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M6 3.5h12a3.5 3.5 0 0 1 3.5 3.5v8a3.5 3.5 0 0 1-3.5 3.5H9L4 22v-4.2A3.5 3.5 0 0 1 2.5 15V7A3.5 3.5 0 0 1 6 3.5Z" />
+              <path d="M7 9h10M7 13h6" />
+            </svg>
           </button>
         </div>
       </header>
@@ -1108,37 +1101,8 @@ export function PhoneQaApp({ onClose, onNotice }: PhoneQaAppProps) {
       <div className="qa-body hide-scrollbar" ref={bodyRef} onScroll={handleScroll}>
         {messages.length === 0 ? (
           <div className="qa-welcome">
-            <div className="qa-welcome-badge" aria-hidden>
-              <svg viewBox="0 0 24 24" width="26" height="26">
-                <path d={mdiHammerWrench} fill="currentColor" />
-              </svg>
-            </div>
             <div className="qa-welcome-title">有什麼問題？</div>
-            <div className="qa-welcome-sub">
-              我是小坊，工坊的駐場工程師。使用問題、報錯排查、部署配置，都可以問我。
-              <br />
-              我還能動手：寫小遊戲 / APP / 劇場直接裝進本機試玩；連線倉庫後我會查原始碼答疑，填了有寫權限的 PAT 還能幫你改程式碼。
-              <br />
-              想創作角色、世界書或美化桌面，找桌面上的小卷更合適。
-            </div>
-            {!apiReady && (
-              <div className="qa-welcome-warn">還沒有可用的 API：請先到「設定 → API 設定」新增 LLM API。</div>
-            )}
-            <div className="qa-suggestions">
-              {SUGGESTIONS.map((text) => (
-                <button
-                  key={text}
-                  type="button"
-                  className="qa-suggestion"
-                  onClick={() => {
-                    stickToBottomRef.current = true;
-                    void sendQaMessage(text);
-                  }}
-                >
-                  {text}
-                </button>
-              ))}
-            </div>
+            {!apiReady && <div className="qa-api-hint" role="status">還沒有可用的 API，請先到設定新增。</div>}
           </div>
         ) : (
           <div className="qa-messages">
@@ -1187,10 +1151,15 @@ export function PhoneQaApp({ onClose, onNotice }: PhoneQaAppProps) {
               ))}
             </div>
           )}
+          {repoWritable && (
+            <button type="button" className="qa-mode-pill" onClick={toggleWriteMode}>
+              {writeMode === "auto" ? "全自動" : "確認後提交"}
+            </button>
+          )}
           <textarea
             ref={textareaRef}
             className="qa-composer-input hide-scrollbar"
-            placeholder="輸入你的問題…"
+            aria-label="輸入你的問題" placeholder={messages.length ? "輸入你的問題…" : ""}
             rows={1}
             value={input}
             onChange={(e) => {
@@ -1228,13 +1197,19 @@ export function PhoneQaApp({ onClose, onNotice }: PhoneQaAppProps) {
                 type="button"
                 className="qa-circle-btn qa-attach-btn"
                 onClick={() => setAttachMenuOpen((open) => !open)}
-                aria-label="新增附件或圖片"
+                aria-label="新增附件或圖片" title="附件、倉庫與工具"
                 aria-expanded={attachMenuOpen}
               >
-                <Plus size={17} strokeWidth={2.2} />
+                <Plus size={24} strokeWidth={1.2} />
               </button>
               {attachMenuOpen && (
-                <div className="qa-attach-menu">
+                <div className="qa-attach-menu" onKeyDown={(e) => { if (e.key === "Escape") setAttachMenuOpen(false); }}>
+                  <button type="button" onClick={() => { setAttachMenuOpen(false); setRepoSheetOpen(true); }}>
+                    <Github size={16} />連線倉庫
+                  </button>
+                  <button type="button" onClick={() => { setAttachMenuOpen(false); handleClearToolHistory(); }} title="清理工具呼叫記錄（防報錯）">
+                    <BrushCleaning size={16} />清理工具呼叫記錄
+                  </button>
                   <button type="button" onClick={() => { fileInputRef.current?.click(); setAttachMenuOpen(false); }}>
                     <Paperclip size={15} />
                     上傳附件
@@ -1245,19 +1220,41 @@ export function PhoneQaApp({ onClose, onNotice }: PhoneQaAppProps) {
                       新增圖片
                     </button>
                   )}
+                  {modelName && <span className="qa-model-pill">{modelName}</span>}
+                  {messages.length === 0 && (
+                    <details className="qa-examples">
+                      <summary>工坊說明與範例</summary>
+                      <div className="qa-welcome-sub">
+                        我是小坊，工坊的駐場工程師。使用問題、報錯排查、部署配置，都可以問我。
+                        <br />
+                        我還能動手：寫小遊戲 / APP / 劇場直接裝進本機試玩；連線倉庫後我會查原始碼答疑，填了有寫權限的 PAT 還能幫你改程式碼。
+                        <br />
+                        想創作角色、世界書或美化桌面，找桌面上的小卷更合適。
+                      </div>
+                      {!apiReady && (
+                        <div className="qa-welcome-warn">還沒有可用的 API：請先到「設定 → API 設定」新增 LLM API。</div>
+                      )}
+                      <div className="qa-suggestions">
+                        {SUGGESTIONS.map((text) => (
+                          <button
+                            key={text}
+                            type="button"
+                            className="qa-suggestion"
+                            onClick={() => {
+                              setAttachMenuOpen(false);
+                              stickToBottomRef.current = true;
+                              void sendQaMessage(text);
+                            }}
+                          >
+                            {text}
+                          </button>
+                        ))}
+                      </div>
+                    </details>
+                  )}
                 </div>
               )}
             </div>
-            {modelName && <span className="qa-model-pill">{modelName}</span>}
-
-            {repoWritable && (
-              <button type="button" className="qa-mode-pill" onClick={toggleWriteMode}>
-                {writeMode === "auto" ? "全自動" : "確認後提交"}
-              </button>
-            )}
-
-            <div className="qa-composer-spacer" />
-
             {createdContent.length > 0 && (
               <button
                 type="button"
@@ -1268,15 +1265,6 @@ export function PhoneQaApp({ onClose, onNotice }: PhoneQaAppProps) {
                 <Play size={16} />
               </button>
             )}
-
-            <button
-              type="button"
-              className={`qa-circle-btn qa-github-btn ${repoConnected ? "is-active" : ""}`}
-              onClick={() => setRepoSheetOpen(true)}
-              aria-label="連線倉庫"
-            >
-              <Github size={16} strokeWidth={1.75} />
-            </button>
 
             {snapshot.isGenerating ? (
               <button type="button" className="qa-circle-btn qa-send-btn is-stop" onClick={stopQaGeneration} aria-label="停止生成">
@@ -1290,11 +1278,11 @@ export function PhoneQaApp({ onClose, onNotice }: PhoneQaAppProps) {
                 disabled={(!input.trim() && pendingImages.length === 0 && pendingFiles.length === 0) || snapshot.isCompacting}
                 aria-label={snapshot.isCompacting ? "正在整理上下文" : "傳送"}
               >
-                <ArrowUp size={20} strokeWidth={2.4} />
+                <Send size={21} strokeWidth={1.25} />
               </button>
             )}
           </div>
-          <div
+          {(messages.length > 0 || snapshot.isCompacting) && <div
             className={`qa-context-meter ${snapshot.isCompacting ? "is-compacting" : ""}`}
             title="上下文用量：滿 100% 時自動壓縮成摘要並從頭累計"
           >
@@ -1304,7 +1292,7 @@ export function PhoneQaApp({ onClose, onNotice }: PhoneQaAppProps) {
             <span className="qa-context-meter-label">
               {snapshot.isCompacting ? "壓縮中" : `${Math.min(999, Math.round(snapshot.contextUsage * 100))}%`}
             </span>
-          </div>
+          </div>}
         </div>
       </footer>
 
@@ -1363,7 +1351,7 @@ export function PhoneQaApp({ onClose, onNotice }: PhoneQaAppProps) {
               </button>
               <button
                 type="button"
-                className="qa-devnotice-btn is-primary"
+                className="qa-devnotice-btn qa-delete-session"
                 onClick={() => {
                   deleteQaSession(deleteTarget.id);
                   setDeleteTarget(null);

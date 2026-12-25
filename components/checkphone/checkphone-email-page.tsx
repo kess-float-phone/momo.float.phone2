@@ -1,5 +1,6 @@
 "use client";
 
+import { Mail as EmptyMark } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useCheckPhoneRefresh } from "@/lib/checkphone-refresh-tracker";
 import { ChevronLeft, Paperclip, RefreshCw, Star, Trash2, Menu, Edit2, Mail, Video, Archive, MoreVertical, ChevronDown, CornerUpLeft, CornerUpRight, Smile } from "lucide-react";
@@ -179,6 +180,7 @@ export function CheckPhoneEmailPage({ character, onBack }: CheckPhoneEmailPagePr
                  className="cp-email-icon-btn" 
                  onClick={onBack} 
                  title="返回桌面"
+                 aria-label="返回"
               >
                 <ChevronLeft size={24} strokeWidth={2.5} color="#444746" />
               </button>
@@ -188,7 +190,7 @@ export function CheckPhoneEmailPage({ character, onBack }: CheckPhoneEmailPagePr
                  onClick={handleRefresh}
                  disabled={loading}
                  title="重新整理郵件"
-                 style={{ transform: "translateX(8px)" }}
+                 aria-label="重新整理"
               >
                 <RefreshCw size={20} className={loading ? "cp-spin" : ""} color="#444746" />
               </button>
@@ -196,6 +198,7 @@ export function CheckPhoneEmailPage({ character, onBack }: CheckPhoneEmailPagePr
                  className="cp-email-icon-btn"
                  onClick={() => setConfirmClearOpen(true)}
                  title="清空快取"
+                 aria-label="清除這頁內容"
               >
                 <Trash2 size={20} color="#444746" />
               </button>
@@ -214,6 +217,7 @@ export function CheckPhoneEmailPage({ character, onBack }: CheckPhoneEmailPagePr
             
             {loaded && !payload && !loading && (
               <div className="cp-email-status cp-empty-copy">
+                <EmptyMark aria-hidden="true" className="cp-empty-mark" size={39} strokeWidth={1.15} />
                 <p>還沒有郵件內容</p>
                 <span>點重新整理同步收件箱和郵件記錄</span>
               </div>
@@ -263,8 +267,8 @@ export function CheckPhoneEmailPage({ character, onBack }: CheckPhoneEmailPagePr
           </div>
 
           <button aria-hidden="true" tabIndex={-1} data-cp-deco="" className="cp-email-fab" type="button">
-            <Edit2 size={20} strokeWidth={2.5} color="#001d35" />
-            <span style={{ color: "#001d35", fontWeight: 500 }}>寫郵件</span>
+            <Edit2 size={20} strokeWidth={2.5} />
+            <span style={{ fontWeight: 500 }}>寫郵件</span>
           </button>
 
           <nav className="cp-email-bottom-nav">
@@ -288,7 +292,7 @@ export function CheckPhoneEmailPage({ character, onBack }: CheckPhoneEmailPagePr
       {payload && activeEmail && (
         <div className="cp-email-detail-view">
           <header className="cp-email-detail-topbar">
-            <button className="cp-email-icon-btn" onClick={() => setSelectedEmailId(null)}>
+            <button className="cp-email-icon-btn" aria-label="返回" onClick={() => setSelectedEmailId(null)}>
                <ChevronLeft size={24} />
             </button>
             <div className="cp-email-detail-top-actions">
