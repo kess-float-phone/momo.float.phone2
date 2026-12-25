@@ -89,8 +89,7 @@ test("夜空只有地平線上緣亮：壓在那一條的時間、名字另外�
 
 test("夜空的淡玻璃：越靠近地平線補得越厚，離開就回到 12% 白", () => {
   const level = (top: number, scale = 1) => cloudMarks(top, top + 34, 371, 12, scale).split(" ").find((mark) => ["haze", "bright", "hot"].includes(mark)) ?? "";
-  assert.deepEqual([120, 190, 230, 300, 350, 390, 450, 600].map((top) => level(top)), ["", "haze", "bright", "hot", "hot", "bright", "haze", ""]);
+  assert.deepEqual([120, 210, 230, 280, 310, 350, 382, 390, 490, 510].map((top) => level(top)), ["", "", "haze", "bright", "hot", "hot", "bright", "haze", "haze", ""]);
   // 底圖放大時，亮的那一段跟著變寬
-  assert.equal(level(170), "");
-  assert.equal(level(170, 1.2), "haze");
+  assert.equal(level(210, 1.2), "haze");
 });
