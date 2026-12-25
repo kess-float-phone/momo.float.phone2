@@ -1,11 +1,9 @@
 // components/ledger/ledger-app.tsx — 記帳：收支、月預算、分類合計與角色月底回顧。
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import {
-  Calendar, ChevronLeft, ChevronRight, Ellipsis, Gamepad2,
-  Pencil, Plus, Trash2, Wallet, X, type LucideProps,
-} from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ChevronLeft, ChevronRight, Ellipsis, Trash2, X } from "lucide-react";
+import { BagIcon, BowlIcon, BusIcon, CalendarIcon, HouseIcon, MoreIcon, PadIcon, PencilIcon, PlusIcon, WalletIcon } from "@/components/ledger/ledger-icons";
 import { LedgerRing, ledgerIntroPending } from "@/components/ledger/ledger-ring";
 import { ArtBackdrop } from "@/components/ui/art-backdrop";
 import { PageShell } from "@/components/ui/page-shell";
@@ -33,26 +31,14 @@ function fmt(n: number): string {
   return n.toLocaleString("en-US", { minimumFractionDigits: cents ? 2 : 0, maximumFractionDigits: 2 });
 }
 
-/** 照設計圖畫的分類圖示（lucide 的細節和圖上不一樣） */
-const line = (paths: ReactNode) => function LedgerIcon({ size = 24, strokeWidth = 1.2 }: LucideProps) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths}</svg>
-  );
-};
-const Bowl = line(<><path d="M1.8 12h20.4c0 4.2-2.7 7.3-6.2 8.4v1.1H8v-1.1C4.5 19.3 1.8 16.2 1.8 12Z" />{[8, 12, 16].map(x => <path key={x} d={`M${x} 8.6c1.3-1.4-1.3-2.2 0-3.6s0-1.9 0-2.6`} />)}</>);
-const Bus = line(<><rect x="2.8" y="3.4" width="18.4" height="15" rx="3" /><path d="M2.8 6.8h18.4M2.8 13.2h18.4M6.2 15.8h2M15.8 15.8h2M5.4 18.4v2.2h2.8v-2.2M15.8 18.4v2.2h2.8v-2.2" /></>);
-const Tote = line(<><path d="M5 7.5h14l1.6 12.6a1.7 1.7 0 0 1-1.7 1.9H5.1a1.7 1.7 0 0 1-1.7-1.9Z" /><path d="M8.5 10.5V5.5a3.5 3.5 0 0 1 7 0v5" /></>);
-const Home = line(<path d="M1.8 12.4 12 3l10.2 9.4M4.6 10v10.8h4.8v-5.2a2 2 0 0 1 2-2h1.2a2 2 0 0 1 2 2v5.2h4.8V10" />);
-const More = line(<><circle cx="12" cy="12" r="10" />{[7.6, 12, 16.4].map(x => <circle key={x} cx={x} cy="12" r=".7" fill="currentColor" />)}</>);
-
 const categoryIcons = {
-  餐飲: Bowl, 交通: Bus, 購物: Tote, 娛樂: Gamepad2, 生活: Home, 其他: More,
-  [INCOME_CATEGORY]: Wallet,
-} satisfies Record<(typeof EXPENSE_CATEGORIES)[number] | typeof INCOME_CATEGORY, typeof Wallet | typeof Bowl>;
+  餐飲: BowlIcon, 交通: BusIcon, 購物: BagIcon, 娛樂: PadIcon, 生活: HouseIcon, 其他: MoreIcon,
+  [INCOME_CATEGORY]: WalletIcon,
+} satisfies Record<(typeof EXPENSE_CATEGORIES)[number] | typeof INCOME_CATEGORY, typeof BowlIcon>;
 
 function CategoryIcon({ name, size = 20 }: { name: string; size?: number }) {
-  const Icon = Object.hasOwn(categoryIcons, name) ? categoryIcons[name as keyof typeof categoryIcons] : More;
-  return <Icon size={size} strokeWidth={1.2} aria-hidden="true" />;
+  const Icon = Object.hasOwn(categoryIcons, name) ? categoryIcons[name as keyof typeof categoryIcons] : MoreIcon;
+  return <Icon size={size} />;
 }
 
 /** 沒用完就不顯示 100%，有花就不顯示 0% */
@@ -219,13 +205,13 @@ export function LedgerApp({ onClose }: { onClose: () => void }) {
 
   return (
     <PageShell title="記帳" onBack={onClose} className="ledger-page">
-      <ArtBackdrop src="/art/chat/sky.webp" tone="rgb(152 179 222)" className="ledger-backdrop" dimOnScroll=".ledger-body" />
+      <ArtBackdrop src="/art/ledger/sky.webp" tone="rgb(152 179 222)" className="ledger-backdrop" dimOnScroll=".ledger-body" />
       <div className="ledger-body motion-stack">
         <section className="ledger-hero" aria-label="這個月的收支">
           <div className="ledger-month">
-            <button type="button" className="ledger-month-btn" aria-label="上個月" onClick={() => goMonth(-1)}><ChevronLeft size={20} strokeWidth={1.2} aria-hidden="true" /></button>
+            <button type="button" className="ledger-month-btn" aria-label="上個月" onClick={() => goMonth(-1)}><ChevronLeft size={18.6} strokeWidth={1.2} aria-hidden="true" /></button>
             <h3 key={month} className="ledger-month-name" data-step={monthStep}>{month.slice(0, 4)} 年 {Number(month.slice(5))} 月</h3>
-            <button type="button" className="ledger-month-btn" aria-label="下個月" onClick={() => goMonth(1)}><ChevronRight size={20} strokeWidth={1.2} aria-hidden="true" /></button>
+            <button type="button" className="ledger-month-btn" aria-label="下個月" onClick={() => goMonth(1)}><ChevronRight size={18.6} strokeWidth={1.2} aria-hidden="true" /></button>
           </div>
           <LedgerRing
             ready={loaded}
@@ -263,7 +249,7 @@ export function LedgerApp({ onClose }: { onClose: () => void }) {
               <button type="button" className="ledger-budget-open" onClick={() => setEditingBudget(true)}>
                 <span className="ledger-budget-label">這個月的零用錢</span>
                 <span className="ledger-budget-value" data-unset={data.budget > 0 ? "0" : "1"}>{data.budget > 0 ? fmt(data.budget) : "設一個數字"}</span>
-                <Pencil size={17} strokeWidth={1.2} aria-hidden="true" />
+                <PencilIcon size={14} />
               </button>
             )}
           </div>
@@ -274,13 +260,13 @@ export function LedgerApp({ onClose }: { onClose: () => void }) {
           <input ref={amountRef} className="ledger-input ledger-amount" aria-label="多少錢" inputMode="decimal" placeholder="多少錢" value={amount} onChange={e => setAmount(e.target.value)} onKeyDown={e => { if (e.key === "Enter") add(); }} />
           <div key={kind} className="ledger-cats" data-single={categories.length === 1 ? "1" : "0"}>
             {categories.map(c => (
-              <button key={c} type="button" className="ledger-cat-btn" aria-pressed={category === c} onClick={() => setCategory(c)}><CategoryIcon name={c} size={23} /><span>{c}</span></button>
+              <button key={c} type="button" className="ledger-cat-btn" aria-pressed={category === c} onClick={() => setCategory(c)}><CategoryIcon name={c} size={24.5} /><span>{c}</span></button>
             ))}
           </div>
           <div className="ledger-extra">
             <input className="ledger-input ledger-note" aria-label="備註" maxLength={60} placeholder="備註（可不填）" value={note} onChange={e => setNote(e.target.value)} />
             <label className="ledger-date">
-              <Calendar size={18} strokeWidth={1.2} aria-hidden="true" />
+              <CalendarIcon size={15.1} />
               <span aria-hidden="true">{dateText}</span>
               <input type="date" aria-label="日期" value={date} onChange={e => setDate(e.target.value)} onClick={e => { try { e.currentTarget.showPicker(); } catch { /* 不支援就用系統原本的點法 */ } }} />
             </label>
@@ -288,7 +274,7 @@ export function LedgerApp({ onClose }: { onClose: () => void }) {
         </section>
 
         {/* 還沒填金額也按得到：會跳去填金額，不會記空的 */}
-        <button type="button" className="ledger-submit motion-press" onClick={add}><span><Plus size={18} strokeWidth={1.2} aria-hidden="true" />記一筆</span></button>
+        <button type="button" className="ledger-submit motion-press" onClick={add}><span><PlusIcon size={13.4} />記一筆</span></button>
 
         {summary.byCategory.length > 0 && (
           <section className="ledger-panel">

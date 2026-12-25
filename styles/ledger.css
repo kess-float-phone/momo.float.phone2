@@ -6,21 +6,25 @@
   /* 天空上的字：深色字疊亮底要粗一級，深色模式的淺字用細的 */
   --ledger-sky-font: var(--float-art-serif-regular);
   --ledger-sky-stroke: 1;
-  --ledger-arc: rgb(35 80 150);
+  --ledger-title-ink: rgb(9 17 41);
+  --ledger-stat-ink: rgb(17 29 64);
+  /* 大數字比小字淡一階 */
+  --ledger-sky-big: rgb(20 32 60);
+  --ledger-arc: rgb(35 76 144);
   --ledger-arc-over: rgb(150 26 44);
   --ledger-over-text: rgb(150 26 44);
-  --ledger-track: rgb(255 255 255 / 28%);
-  --ledger-track-edge: rgb(255 255 255 / 52%);
-  --ledger-panel: rgb(255 255 255 / 6%);
-  --ledger-edge: rgb(255 255 255 / 28%);
+  --ledger-track: rgb(251 251 255 / 28%);
+  --ledger-track-edge: rgb(255 255 255 / 40%);
+  --ledger-panel: rgb(230 238 255 / 5.6%);
+  --ledger-edge: rgb(255 255 255 / 37%);
   --ledger-line: rgb(255 255 255 / 20%);
   /* 三層字色：主要、次要（沒選中的分頁、小字）、提示字 */
   --ledger-ink: rgb(255 255 255);
   --ledger-soft: rgb(255 255 255 / 73%);
-  --ledger-faint: rgb(255 255 255 / 70%);
+  --ledger-faint: rgb(255 255 255 / 72%);
   --ledger-income: rgb(178 210 255);
   --ledger-alert: rgb(255 180 186);
-  --ledger-pill: rgb(240 241 246);
+  --ledger-pill: rgb(239 240 244);
   --ledger-pill-ink: rgb(18 26 50);
   /* 字級照設計圖量：主要 14.7、小字 11.7、分類名 11 */
   --art-body: calc(14.7px * var(--app-text-scale, 1));
@@ -33,6 +37,9 @@
   --ledger-sky-ink: #eaf0fc;
   --ledger-sky-font: var(--float-art-serif);
   --ledger-sky-stroke: 0;
+  --ledger-sky-big: currentColor;
+  --ledger-title-ink: var(--ledger-sky-ink);
+  --ledger-stat-ink: currentColor;
   --ledger-arc: #a9cdfb;
   --ledger-arc-over: rgb(255 158 168);
   /* 天空比圈底亮，小字要更淺才讀得清楚 */
@@ -40,7 +47,7 @@
   --ledger-track: rgb(190 210 245 / 18%);
   --ledger-track-edge: rgb(190 210 245 / 34%);
   --ledger-panel: rgb(26 36 64 / 62%);
-  --ledger-edge: rgb(190 210 245 / 17%);
+  --ledger-edge: rgb(190 210 245 / 24%);
   --ledger-line: rgb(190 210 245 / 17%);
   --ledger-ink: #f2f5fc;
   --ledger-soft: #bac6dc;
@@ -70,16 +77,31 @@
   --ledger-arc: #a9cdfb;
   --ledger-arc-over: rgb(255 158 168);
   --ledger-over-text: rgb(255 210 216);
+  --ledger-sky-big: currentColor;
+  --ledger-title-ink: var(--ledger-sky-ink);
+  --ledger-stat-ink: currentColor;
+  --ledger-sky-font: var(--float-art-serif);
+  --ledger-sky-stroke: 0;
 }
-.ledger-page > .page-header { --c-text-title: var(--ledger-sky-ink); }
+.ledger-page > .page-header { --c-text-title: var(--ledger-title-ink); }
 /* 重複一次 .ledger-page：共用的標題規則（atelier-type.css，管 .page-title 和 h1～h3）權重是五級，少一級就會被換回舊字型 */
-.phone-shell .ledger-page.ledger-page.page-shell > .page-header .page-title { font: var(--float-weight, 400) var(--art-title)/1.35 var(--ledger-sky-font); letter-spacing: .07em; }
+.phone-shell .ledger-page.ledger-page.page-shell > .page-header .page-title { font: var(--float-weight, 400) var(--art-title)/1.35 var(--ledger-sky-font); letter-spacing: .075em; -webkit-text-stroke: calc(.09px * var(--ledger-sky-stroke)) currentColor; }
 .ledger-page > .page-header :is(.page-title, .page-back-btn), .ledger-hero { transition: color 200ms linear; }
 .ledger-page svg.lucide { stroke-width: 1.2; }
 /* 夕陽最亮的那一帶多暗一點，白字捲過去才清楚；一樣跟著捲動才出現 */
 .ledger-page .art-dim { background-image: linear-gradient(transparent 24%, rgb(17 28 58 / 72%) 34%, rgb(17 28 58 / 72%) 42%, transparent 50%); }
-/* 矮螢幕：底圖靠上，地平線才不會跑到圓環後面 */
-@media (max-height: 760px) { .ledger-page .ledger-backdrop { background-position: top; } }
+/* 這張底圖是從設計圖取的（上下各加長一段）。地平線釘在「花出去／還剩」下面，不管螢幕多高、多寬、狀態列多高，
+   雲、飛機和圓環的相對位置都跟圖一樣；多出來的高度全在最下面 */
+.ledger-page { container-type: inline-size; }
+.ledger-page .ledger-backdrop {
+  background-size: 100% 100%, 100% auto;
+  background-position: 0 0, 0 calc(var(--page-header-safe-top, 48px) + var(--page-header-content-height, 42px) + 277.6px - 104.51cqw);
+}
+:where([data-float-theme="dark"][data-float-dark="app"]) .ledger-page .ledger-backdrop {
+  background-size: 100% 100%, 100% 100%, 100% auto;
+  background-position: 0 0, 0 0, 0 calc(var(--page-header-safe-top, 48px) + var(--page-header-content-height, 42px) + 277.6px - 104.51cqw);
+}
+.ledger-page > .page-header .page-back-btn svg.lucide { width: 29px; height: 29px; stroke-width: 1.1; translate: -7.8px 1.8px; }
 
 .ledger-body {
   position: relative;
@@ -110,9 +132,9 @@
 .ledger-body .lucide { flex: none; }
 
 /* ── 天空：月份、圓環、兩個數字。兩個數字停在底圖地平線上方，字放大時圓環讓位 ──
-   地平線在圖的 41.7%（置中鋪滿）：換算成捲動區裡的高度，狀態列高度不同的手機也對得上 */
+   高度固定，底圖的地平線跟著對上來 */
 .ledger-hero {
-  height: clamp(230px, 50cqh - 19.3cqw - 2px + (var(--home-bar, 0px) - var(--page-header-safe-top, 48px) - var(--page-header-content-height, 42px)) / 2, 290px);
+  height: 264.2px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -121,39 +143,34 @@
   font-family: var(--ledger-sky-font);
   letter-spacing: 0;
 }
-.ledger-month { flex: none; display: flex; align-items: center; justify-content: space-between; min-width: 215px; margin: -1px 0 3px; }
+.ledger-month { flex: none; display: flex; align-items: center; justify-content: space-between; min-width: 215px; margin: 1.4px 0 7.1px; }
 .ledger-month-btn { width: 44px; height: 44px; display: grid; place-items: center; }
+.ledger-page .ledger-month-btn svg.lucide { translate: .1px .1px; stroke-width: 1.45; }
 .phone-shell .ledger-page.ledger-page.page-shell .ledger-body .ledger-month-name { margin: 0; letter-spacing: 0; -webkit-text-stroke: calc(.1px * var(--ledger-sky-stroke)) currentColor; font-family: inherit; font-size: var(--art-body); font-weight: 400; white-space: nowrap; }
-.ledger-ring { position: relative; flex: 0 1 176px; min-height: 120px; aspect-ratio: 1; display: grid; place-items: center; }
+.ledger-ring { position: relative; left: -.6px; flex: 0 1 176px; min-height: 120px; aspect-ratio: 1; display: grid; place-items: center; }
 .ledger-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .ledger-ring-track { stroke: var(--ledger-track); }
 .ledger-ring-edge { stroke: var(--ledger-track-edge); }
 .ledger-ring-arc { stroke: var(--ledger-arc); }
-.ledger-ring[data-over="1"] { color: var(--ledger-over-text); }
+.ledger-ring[data-over="1"] { color: var(--ledger-over-text); --ledger-sky-big: currentColor; }
 .ledger-ring[data-over="1"] .ledger-ring-arc { stroke: var(--ledger-arc-over); }
-.ledger-ring-dot { position: absolute; inset: 0; pointer-events: none; }
-.ledger-ring-dot::before {
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: 2%;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  translate: -50% -50%;
-  background: #fff;
-  box-shadow: 0 0 6px 2px rgb(255 255 255 / 70%);
-}
-.ledger-ring-text { position: relative; width: 80%; display: flex; flex-direction: column; align-items: center; text-align: center; translate: 0 -3.6px; }
-.ledger-ring-label { font-size: calc(17.4px * var(--app-text-scale, 1)); line-height: 1.3; -webkit-text-stroke: calc(.2px * var(--ledger-sky-stroke)) currentColor; }
-.ledger-ring-text strong { max-width: 100%; font-weight: inherit; line-height: 1; letter-spacing: -.03em; font-family: var(--float-art-serif-large); font-size: calc(35.7px * var(--app-text-scale, 1)); }
+.ledger-ring-dot { fill: rgb(254 252 248); }
+.ledger-ring-glow { stop-color: rgb(255 218 200); }
+:where([data-float-theme="dark"][data-float-dark="app"]) .ledger-ring-glow { stop-color: rgb(236 242 255); }
+.ledger-ring-text { position: relative; width: 80%; display: flex; flex-direction: column; align-items: center; text-align: center; translate: .4px -2.8px; }
+.ledger-ring-label { font-size: calc(17.4px * var(--app-text-scale, 1)); position: relative; top: .5px; line-height: 1.3; -webkit-text-stroke: calc(.18px * var(--ledger-sky-stroke)) currentColor; }
+.ledger-ring-text strong { max-width: 100%; font-weight: inherit; line-height: 1; margin: 1px 1.2px 0 0; color: var(--ledger-sky-big); letter-spacing: -.045em; font-family: var(--float-art-serif-large); font-size: calc(35.7px * var(--app-text-scale, 1)); }
 .ledger-ring-text strong[data-size="m"] { font-size: calc(22px * var(--app-text-scale, 1)); }
 .ledger-ring-text strong[data-size="s"] { font-family: inherit; letter-spacing: 0; line-height: 1.3; font-size: calc(15px * var(--app-text-scale, 1)); }
 .ledger-ring-text strong[data-size="note"] { font-family: inherit; letter-spacing: 0; font-size: var(--art-body); line-height: 1.8; }
-.ledger-stats { flex: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 0 48px; margin-top: auto; padding-block: 6px 3px; }
+.ledger-stats { flex: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 0 48px; margin-top: auto; padding-block: 6px 3.6px; }
 .ledger-stats[data-long="1"] { column-gap: 18px; font-size: var(--art-small); }
-.ledger-stat { display: inline-flex; align-items: baseline; gap: 4px; line-height: 1.5; }
-.ledger-stat .rolling-number { align-self: center; margin-top: -2px; white-space: pre; }
+/* 圖上這行偏藍一點、筆畫實一點 */
+.ledger-stat { color: var(--ledger-stat-ink); -webkit-text-stroke: calc(.14px * var(--ledger-sky-stroke)) currentColor; display: inline-flex; align-items: baseline; gap: 4px; line-height: 1.5; }
+.ledger-stat .rolling-number { --row: round(up, 1.2em, 1px); align-self: center; margin-top: -2px; height: var(--row); line-height: var(--row); white-space: pre; }
+/* 每一格取整數高度，滾到 9 的時候才不會比旁邊高半格 */
+.ledger-stat .rolling-number-digit { transform: translateY(calc(var(--digit) * -1 * var(--row))); }
+.ledger-stat .rolling-number-digit > i { height: var(--row); }
 .ledger-stat[data-alert="1"] { color: var(--ledger-over-text); }
 
 /* ── 深藍半透明卡片 ── */
@@ -161,8 +178,9 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 16px 20px;
-  border: 1px solid var(--ledger-edge);
+  padding: 17px 21px;
+  /* 圖上的亮邊只有三分之二 px，border 會被湊成整條 1px，改用內側陰影畫 */
+  box-shadow: inset 0 0 0 .67px var(--ledger-edge);
   border-radius: 18px;
   background: var(--ledger-panel);
 }
@@ -186,14 +204,15 @@
 .ledger-body .ledger-input:focus-visible { outline: 0; border-radius: 0; border-bottom-color: var(--ledger-ink); }
 .ledger-input::placeholder { color: var(--ledger-faint); opacity: 1; }
 
-.ledger-form { gap: 0; padding: 5px 16px 4px; margin-top: 40px; }
+.ledger-form { gap: 0; padding: 6px 17px 5px; margin-top: 40px; }
 .ledger-budget { border-bottom: 1px solid var(--ledger-line); }
 .ledger-budget, .ledger-budget-open { display: flex; align-items: center; min-height: 44px; }
 .ledger-budget { flex-wrap: wrap; }
-.ledger-budget-open { flex: 1; min-width: 0; gap: 10px; text-align: left; font-size: var(--art-body); }
+.ledger-budget-open { flex: 1; min-width: 0; gap: 12.3px; text-align: left; font-size: var(--art-body); }
 .ledger-body .ledger-budget-open { padding: 0 6px; }
 .ledger-budget-label { flex: none; font-size: var(--art-body); letter-spacing: .02em; }
 .ledger-budget > .ledger-budget-label { padding-left: 6px; }
+.ledger-budget-open > svg { translate: 0 .6px; }
 .ledger-budget-value { flex: 1; min-width: 0; text-align: right; }
 .ledger-budget-value[data-unset="1"] { color: var(--ledger-soft); font-size: var(--art-small); }
 .ledger-budget-edit { flex: 1 1 170px; min-width: 0; display: flex; align-items: center; padding-left: 12px; }
@@ -205,37 +224,42 @@
 .ledger-kinds { display: grid; grid-template-columns: 1fr 1fr; padding-inline: 11px; }
 .ledger-body .ledger-kind { position: relative; min-height: 44px; padding-bottom: 5px; font-size: calc(14.2px * var(--app-text-scale, 1)); letter-spacing: .03em; }
 .ledger-body .ledger-kind { color: var(--ledger-soft); }
+.ledger-body .ledger-kind[aria-pressed="false"] { font-size: calc(13.6px * var(--app-text-scale, 1)); letter-spacing: .065em; translate: 0 1.8px; }
 .ledger-body .ledger-kind[aria-pressed="true"] { color: var(--ledger-ink); }
 /* 選中的短線：一條線在兩邊之間滑 */
 .ledger-kinds { position: relative; }
-.ledger-kinds::after { content: ""; position: absolute; left: 11px; bottom: 4px; width: calc(50% - 11px); height: 1.4px; background: linear-gradient(var(--ledger-ink), var(--ledger-ink)) center / 79px 100% no-repeat; pointer-events: none; }
+.ledger-kinds::after { content: ""; position: absolute; left: 11px; bottom: 4.4px; width: calc(50% - 11px); height: 1.7px; background: var(--ledger-ink); clip-path: inset(0 calc(50% - 38.7px) 0 calc(50% - 40.3px)); pointer-events: none; }
 .ledger-kinds[data-kind="income"]::after { transform: translateX(100%); }
-.ledger-body .ledger-amount { margin-top: -5px; padding-top: 17px; padding-inline: 6px; border-bottom-color: rgb(255 255 255 / 66%); }
+.ledger-body .ledger-amount { width: calc(100% - 7px); margin: -5px 2px 0 5px; padding: 14.8px 4px 0 1px; min-height: 44.5px; border-bottom-color: rgb(255 255 255 / 66%); }
 
-.ledger-cats { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); padding: 13px 0 8px; margin-inline: -4px -7px; }
+.ledger-cats { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); padding: 11.5px 0 10.2px; margin-inline: -4.5px -6.5px; }
 .ledger-cats[data-single="1"] { grid-template-columns: 60px; justify-content: center; }
-.ledger-cat-btn { min-height: 58px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border-radius: 12px; font-size: calc(10.9px * var(--app-text-scale, 1)); letter-spacing: .02em; line-height: 1.3; }
+.ledger-cat-btn { min-height: 58px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2.7px; border-radius: 12px; font-size: calc(10.9px * var(--app-text-scale, 1)); letter-spacing: .02em; line-height: 1.3; }
 .ledger-body .ledger-cat-btn { position: relative; }
+/* 圖上第五格稍微偏右 */
+.ledger-cat-btn:nth-child(5) { translate: 1.2px 0; }
 /* 選中的只有下面一條短線，不放實心底 */
 .ledger-cat-btn::after { content: ""; position: absolute; left: 50%; bottom: 0; width: 16px; height: 1px; translate: -50%; background: currentColor; transform: scaleX(0); }
 .ledger-cat-btn[aria-pressed="true"]::after { transform: none; }
-.ledger-extra { display: flex; align-items: center; gap: 8px; border-top: 1px solid var(--ledger-line); }
+.ledger-extra { display: flex; align-items: center; gap: 8px; border-top: 1px solid rgb(255 255 255 / 26%); }
+.ledger-extra > * { margin-block: -1.2px 0; }
 .ledger-body .ledger-note { flex: 1; border-bottom: 0; padding: 0 6px 4px; }
-.ledger-amount::placeholder { font-size: var(--art-body); }
-.ledger-note::placeholder { color: color-mix(in srgb, var(--ledger-ink) 82%, transparent); font-size: var(--art-small); letter-spacing: .026em; }
+.ledger-amount::placeholder { font-size: calc(14.3px * var(--app-text-scale, 1)); }
+.ledger-note::placeholder { color: color-mix(in srgb, var(--ledger-ink) 82%, transparent); font-size: calc(11.5px * var(--app-text-scale, 1)); letter-spacing: .045em; }
 .ledger-date > span { letter-spacing: .03em; }
-.ledger-date { position: relative; flex: none; display: flex; align-items: center; gap: 8px; min-width: 44px; min-height: 44px; padding-inline: 6px 2px; font-size: var(--art-small); cursor: pointer; }
+.ledger-date { position: relative; flex: none; display: flex; align-items: center; gap: 8.9px; min-width: 44px; min-height: 44px; padding-inline: 6px 2px; font-size: var(--art-small); cursor: pointer; }
 .ledger-date > input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; border: 0; opacity: 0; font-size: 16px; cursor: pointer; }
 .ledger-date:focus-within { outline: 2px solid transparent; }
 .ledger-date:has(input:focus-visible) { outline-color: currentColor; border-radius: 8px; }
 
 /* 看起來 36 高，可點範圍 44 */
 .ledger-submit { align-self: center; min-height: 44px; display: grid; place-items: center; margin: 8px 0 54px; }
+.ledger-submit svg { translate: .8px 0; }
 .ledger-submit > span {
-  min-width: 138px;
+  min-width: 137px;
   min-height: 36px;
   box-sizing: border-box;
-  padding: 4px 20px;
+  padding: 3px 20px 4.6px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -243,6 +267,9 @@
   border-radius: 99px;
   background: var(--ledger-pill);
   color: var(--ledger-pill-ink);
+  -webkit-text-stroke: .1px currentColor;
+  /* 圖上有一圈很細的亮邊，下緣最亮 */
+  box-shadow: inset 0 0 0 .5px rgb(255 255 255 / 60%), inset 0 -.8px 0 #fff;
   font: var(--float-weight, 400) var(--art-body)/1.4 var(--float-art-serif-regular);
 }
 
@@ -276,7 +303,7 @@
   .phone-shell:not([data-ui-motion="off"]) {
     & .ledger-ring-arc { transition: stroke 260ms linear; }
     & .ledger-kinds::after { transition: transform 260ms var(--ease-default); }
-    & .ledger-kind { transition: color 200ms linear; }
+    & .ledger-kind { transition: color 200ms linear, translate 200ms var(--ease-out); }
     & .ledger-cat-btn::after { transition: transform 200ms var(--ease-default); }
     & .ledger-cat-btn > svg { transition: transform 160ms var(--ease-out); }
     & .ledger-cat-btn:active > svg { transform: translateY(-2px); }

@@ -1,7 +1,7 @@
 // components/ledger/ledger-ring.tsx — 記帳上半的圓環：第一次打開從 0 走到位，之後金額變了就從目前位置平順走過去。
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 
 /** 這次開 App 只走一次完整的進場，再進來直接到位 */
 let introPlayed = false;
@@ -31,6 +31,7 @@ type RingProps = {
 };
 
 export function LedgerRing({ ready, ratio, amount, label, value, format, size, over, progress }: RingProps) {
+  const glowId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
   const shown = useRef({ ratio: 0, amount: 0, label: "" });
   const [frame, setFrame] = useState<{ ratio: number; amount: number } | null>({ ratio: 0, amount: 0 });
@@ -81,11 +82,20 @@ export function LedgerRing({ ready, ratio, amount, label, value, format, size, o
       } : {})}
     >
       <svg viewBox="0 0 176 176" fill="none" aria-hidden="true">
-        <circle className="ledger-ring-track" cx="88" cy="88" r="84" strokeWidth="7" />
-        <circle className="ledger-ring-edge" cx="88" cy="88" r="87.6" strokeWidth="0.7" />
-        {arc > 0 && <circle className="ledger-ring-arc" cx="88" cy="88" r="84" strokeWidth="7" pathLength={100} strokeDasharray={arc < 1 ? `${arc * 100} 200` : undefined} transform="rotate(-90 88 88)" />}
+        <radialGradient id={glowId}>
+          {[[.26, .62], [.375, .42], [.45, .3], [.525, .22], [.68, .12], [.83, .05], [1, 0]].map(([at, alpha]) => <stop key={at} offset={at} className="ledger-ring-glow" stopOpacity={alpha} />)}
+        </radialGradient>
+        <circle className="ledger-ring-track" cx="88" cy="88" r="84.6" strokeWidth="6.8" />
+        <circle className="ledger-ring-edge" cx="88" cy="88" r="87.7" strokeWidth="0.75" />
+        {arc > 0 && <circle className="ledger-ring-arc" cx="88" cy="88" r="84.5" strokeWidth="6.8" pathLength={100} strokeDasharray={arc < 1 ? `${arc * 100} 200` : undefined} transform="rotate(-90 88 88)" />}
+        {/* 弧端的亮點：外圈是照設計圖量的暖色光，由近到遠淡掉 */}
+        {arc > 0 && !over && (
+          <g transform={`rotate(${arc * 360} 88 88)`}>
+            <circle cx="88" cy="3.4" r="12" fill={`url(#${glowId})`} />
+            <circle className="ledger-ring-dot" cx="88" cy="3.4" r="3.1" />
+          </g>
+        )}
       </svg>
-      {arc > 0 && !over && <span className="ledger-ring-dot" style={{ transform: `rotate(${arc * 360}deg)` }} aria-hidden="true" />}
       <div className="ledger-ring-text" style={ready ? undefined : { visibility: "hidden" }}>
         <span className="ledger-ring-label">{label}</span>
         <strong data-size={size}>{text}</strong>
