@@ -3,6 +3,7 @@ import { kvGet, kvSet, registerKvMigration } from "./kv-db";
 import { localDateString } from "./future-letters";
 import { createOrGetSession, pushChatMessage } from "./chat-storage";
 import { generateCompanionText } from "./companion-line";
+import { maskPhonetic } from "./vocab-speech";
 
 export const VOCAB_KEY = "float_vocab_v1";
 registerKvMigration(VOCAB_KEY);
@@ -25,6 +26,8 @@ export type VocabWord = {
   /** 忘記次數（錯題本以此 > 0 為準） */
   wrong: number;
   wrongAt?: string;
+  /** 書籤；沒加的字沒有這個欄位 */
+  mark?: boolean;
 };
 
 export function loadVocab(): VocabWord[] {
@@ -77,13 +80,14 @@ export function newWord(word: string, meaning: string, example?: string, today: 
   };
 }
 
-/** 每行 `單字<Tab>、：、: 、空格-空格 或 -` 接意思，依此優先序找第一個分隔。 */
+/** 每行 `單字<Tab>、：、: 、空格-空格 或 -` 接意思，依此優先序找第一個分隔；音標（/…/、[…]）裡的不算。 */
 export function parseBulk(text: string): { word: string; meaning: string }[] {
   const seps = [/\t/, /[：:]/, /\s[-–—]\s/, /-/];
   const out: { word: string; meaning: string }[] = [];
   for (const line of text.split(/\r?\n/)) {
+    const masked = maskPhonetic(line);
     for (const sep of seps) {
-      const m = sep.exec(line);
+      const m = sep.exec(masked);
       if (!m) continue;
       const word = line.slice(0, m.index).trim();
       const meaning = line.slice(m.index + m[0].length).trim();

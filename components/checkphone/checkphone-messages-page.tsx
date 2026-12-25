@@ -1,5 +1,6 @@
 "use client";
 
+import { MessageSquareText as EmptyMark } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useCheckPhoneRefresh } from "@/lib/checkphone-refresh-tracker";
 import { ChevronLeft, ChevronRight, RefreshCw, Search, Trash2 } from "lucide-react";
@@ -204,11 +205,6 @@ export function CheckPhoneMessagesPage({ character, onBack }: CheckPhoneMessages
             </div>
           </div>
         </div>
-        
-        <div className="cp-cyber-status-bar">
-          <span className="cp-cyber-mini-text">[ SYS.OP : 0xMSG ]</span>
-          <span className="cp-cyber-mini-text">LAT 35.41°N // LON 139.46°E</span>
-        </div>
       </header>
 
       {loading && (
@@ -237,6 +233,7 @@ export function CheckPhoneMessagesPage({ character, onBack }: CheckPhoneMessages
 
         {loaded && !payload && !loading && (
           <div className="cp-messages-status cp-empty-copy">
+            <EmptyMark aria-hidden="true" className="cp-empty-mark" size={39} strokeWidth={1.15} />
             <p>還沒有簡訊內容</p>
             <span className="cp-messages-hint">點重新整理同步簡訊與通知</span>
           </div>
