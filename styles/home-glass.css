@@ -171,9 +171,15 @@ html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:not(:has
 .phone-shell[data-home-glass="sky"] [data-hg-near][data-hg-side="sky"] { --hg-title: rgb(14 21 40); --hg-soft: rgb(18 26 47); --hg-icon: rgb(18 26 47); }
 .phone-shell[data-home-glass="sky"] [data-hg-near][data-hg-side="clouds"] { --hg-title: #fff; --hg-soft: rgb(255 255 255 / 97%); }
 
-/* 開關、欄位、下拉選單不跟著列換：固定半透明的深藍灰底、白字白框，在天空、晚霞、雲海上都看得清楚 */
+/* 欄位、下拉選單跟著列換：天空上很淡的白玻璃、深字；雲海上幾乎透明、白字 */
+.phone-shell[data-home-glass="sky"] [data-hg-side="sky"] { --hg-field: rgb(255 255 255 / 20%); --hg-field-edge: rgb(255 255 255 / 58%); }
+.phone-shell[data-home-glass="sky"] [data-hg-side="clouds"] { --hg-field: rgb(255 255 255 / 4%); }
+/* 交界附近的雲最亮，欄位底帶一點點夜紫，白字才夠清楚；離開就沒有 */
+html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"] [data-hg-near][data-hg-side="clouds"] { --hg-field: rgb(52 42 66 / 16%); }
+
+/* 開關不跟著列換：固定半透明的深藍灰底、白框，在天空、晚霞、雲海上都看得清楚 */
 html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:has(> .phone-wallpaper:not([data-custom])) .phone-app-pane .page-body
-  :is(.ui-toggle, .ui-mini-toggle-track, .ui-mini-toggle-thumb, .rw-input, .ui-input, .ui-textarea, .ui-select, select, textarea):not(.border-none, .ui-input-inline, .modal-overlay *) {
+  :is(.ui-toggle, .ui-mini-toggle-track, .ui-mini-toggle-thumb):not(.modal-overlay *) {
   --c-text-title: rgb(255 255 255 / 97%);
   --c-text: rgb(255 255 255 / 95%);
   --hg-on: #eda676;
@@ -181,10 +187,6 @@ html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:has(> .p
   --hg-field: rgb(46 52 78 / 60%);
   --hg-field-edge: rgb(255 255 255 / 44%);
   --hg-pick-edge: rgb(255 255 255 / 86%);
-  --hg-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23ffffff' stroke-width='1.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 4l4 4 4-4'/%3E%3C/svg%3E");
-  color-scheme: dark;
-  text-shadow: none;
-  &::placeholder { color: rgb(255 255 255 / 92%); }
 }
 
 /* ── 背景 ── */
@@ -602,6 +604,9 @@ html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:not(:has
   .phone-shell[data-home-glass]:not([data-ui-motion="off"]) {
     /* 換深字、白字：整列一起變 */
     [data-hg-side] { transition: --hg-title .2s ease-out, --hg-soft .2s ease-out, --hg-icon .2s ease-out, text-shadow .2s ease-out; }
+    /* 欄位的底、線、箭頭一起；字色跟著上面的變數走 */
+    .page-body :is(.rw-input, .ui-input, .ui-textarea, .ui-select, select, textarea):not(.ui-toggle, [type="range"]) { transition: background-color .2s ease-out, background-image .2s ease-out, border-color .2s ease-out; }
+    .page-body :is(.rw-input, .ui-input, .ui-textarea, .ui-select, select, textarea):not(.ui-toggle, [type="range"])[data-hg-side] { transition: --hg-title .2s ease-out, --hg-soft .2s ease-out, text-shadow .2s ease-out, background-color .2s ease-out, background-image .2s ease-out, border-color .2s ease-out; }
     /* 進內頁從右邊滑進一點，返回從左邊回來 */
     .settings-inner { animation: hg-forward .26s cubic-bezier(.22, .8, .24, 1); }
     .settings-main-menu[data-back] { animation: hg-back .26s cubic-bezier(.22, .8, .24, 1); }
