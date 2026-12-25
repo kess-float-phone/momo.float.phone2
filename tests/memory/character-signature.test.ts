@@ -1,4 +1,4 @@
-// 角色簽名圖與筆跡：跟著角色卡備份、還原、匯出、刪除；舊資料照常；不進提示詞
+// 角色簽名圖與筆跡：跟著角色卡備份、還原、刪除；簽名圖不隨單張角色卡或外掛離開裝置；舊資料照常；不進提示詞
 import "./helpers/env";
 import test, { mock } from "node:test";
 import assert from "node:assert/strict";
@@ -9,7 +9,8 @@ import { buildChatPromptMessages } from "../../lib/chat-engine";
 import { previewGroupPromptPayload } from "../../lib/group-chat-engine";
 import { previewMomentsPostPrompt } from "../../lib/moments-engine";
 import { previewDiaryEntryPromptPayload } from "../../lib/diary-entry-engine";
-import { createCharacter, loadCharacters, parseCharacterFromJson, saveCharacters } from "../../lib/character-storage";
+import { createCharacter, exportCharacterAsJson, exportCharacterAsPng, loadCharacters, parseCharacterFromJson, saveCharacters, withoutSignatureImage } from "../../lib/character-storage";
+import type { Character } from "../../lib/character-types";
 import { backupCharacterVersion, clearCharacterVersions, loadCharacterVersions } from "../../lib/character-version-storage";
 import { DATA_MODULES } from "../../lib/data-management/modules";
 import { deserializeValue, serializeValue } from "../../lib/data-management/serializers";
@@ -46,17 +47,54 @@ test("備份帶著走、還原一模一樣；沒有新欄位的舊角色照常",
     assert.equal(keepExistingMediaInString(legacy, JSON.stringify([signed])), legacy);
 });
 
-test("單一角色匯入：讀回簽名和筆跡；舊卡不帶空欄位；不是圖的不收", () => {
-    const card = (extra: object) => JSON.stringify({ schema: "ai_phone_character", name: "甲", description: "x", ...extra });
-    const signed = parseCharacterFromJson(card({ signatureImage: SIGNATURE, handwriting: "luoyan" }))!;
-    assert.equal(signed.signatureImage, SIGNATURE);
-    assert.equal(signed.handwriting, "luoyan");
-    const old = parseCharacterFromJson(card({}))!;
-    assert.ok(!("signatureImage" in old) && !("handwriting" in old), "帶 undefined 會在覆蓋匯入時洗掉原有的簽名");
-    for (const bad of ["https://example.com/a.png", "data:image/svg+xml;base64,PHN2Zz4=", "data:image/png;base64,AA\") url(x", 3, null]) {
-        assert.ok(!("signatureImage" in parseCharacterFromJson(card({ signatureImage: bad }))!));
-        assert.equal(readSignatureImage(bad), null);
+/** 攔下匯出時寫進檔案的內容；圖片那段要畫布，測試環境沒有，在那之前資料已經寫好 */
+async function cardTexts(char: Character): Promise<string[]> {
+    const out: string[] = [];
+    const g = globalThis as { Blob: typeof Blob; btoa: typeof btoa };
+    const real = { Blob: g.Blob, btoa: g.btoa };
+    g.Blob = class extends real.Blob { constructor(parts?: BlobPart[], options?: BlobPropertyBag) { super(parts, options); out.push(String(parts?.[0])); throw new Error("內容拿到了，不真的下載"); } } as typeof Blob;
+    try { assert.throws(() => exportCharacterAsJson(char), /內容拿到了/); } finally { g.Blob = real.Blob; }
+    g.btoa = text => { out.push(decodeURIComponent(escape(text))); return real.btoa(text); };
+    try { await exportCharacterAsPng(char).catch(() => {}); } finally { g.btoa = real.btoa; }
+    return out;
+}
+
+test("單一角色匯出（JSON、PNG）：不帶簽名圖，筆跡 id 照帶", async () => {
+    const texts = await cardTexts(make("甲", { signatureImage: SIGNATURE, handwriting: "luoyan" }));
+    assert.equal(texts.length, 2);
+    for (const text of texts) {
+        assert.equal(JSON.parse(text).name, "甲");
+        assert.equal(JSON.parse(text).handwriting, "luoyan");
+        assert.ok(!text.includes("signatureImage") && !text.includes(SIGNATURE));
     }
+});
+
+test("匯入角色卡：別人卡裡的簽名圖不收；覆蓋匯入不洗掉原有的簽名", () => {
+    const old = make("甲", { signatureImage: SIGNATURE, handwriting: "luoyan" });
+    const card = (extra: object) => parseCharacterFromJson(JSON.stringify({ schema: "ai_phone_character", name: "甲", description: "x", ...extra }))!;
+    const theirs = card({ signatureImage: "data:image/png;base64,AAAA", handwriting: "luoyan" });
+    assert.ok(!("signatureImage" in theirs));
+    assert.equal(theirs.handwriting, "luoyan");
+    assert.ok(!("handwriting" in card({})), "帶 undefined 會洗掉原有的筆跡");
+    for (const parsed of [theirs, card({})]) {
+        const merged = { ...old, ...parsed };
+        assert.equal(merged.signatureImage, SIGNATURE);
+        assert.equal(merged.handwriting, "luoyan");
+    }
+    for (const bad of ["https://example.com/a.png", "data:image/svg+xml;base64,PHN2Zz4=", "data:image/png;base64,AA\") url(x", 3, null]) assert.equal(readSignatureImage(bad), null);
+});
+
+test("把整個角色交出去的地方（聊天外掛、小應用、微信雲端執行包）都先拿掉簽名圖", () => {
+    const signed = make("甲", { signatureImage: SIGNATURE, handwriting: "luoyan" });
+    assert.ok(!("signatureImage" in withoutSignatureImage(signed)));
+    assert.equal(signed.signatureImage, SIGNATURE, "不改到原本的角色");
+    const read = (path: string) => readFileSync(resolve(__dirname, "../..", path), "utf8");
+    const plugin = read("lib/chat-plugin-runtime.ts");
+    // 執行包會把整個角色物件上傳；組裝要讀真的資料庫，這裡只能看取用的那一行
+    assert.match(read("lib/weixin-cloud-sync.ts"), /const character = loadCharacters\(\)\.map\(withoutSignatureImage\)\.find\(item => item\.id === bot\.characterId\)/);
+    const app = read("components/app-market/custom-app-runner.tsx");
+    assert.equal(plugin.match(/loadCharacters\(\)/g)?.length, plugin.match(/loadCharacters\(\)\.map\(withoutSignatureImage\)/g)?.length);
+    assert.match(app, /"characters\.get"\) \{\s+requirePermission\("characters\.read"\);\s+return loadCharacters\(\)\.map\(withoutSignatureImage\)/);
 });
 
 test("刪除角色：角色資料和歷史版本裡的簽名都不留", () => {
