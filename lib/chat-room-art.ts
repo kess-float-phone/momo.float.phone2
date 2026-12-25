@@ -39,23 +39,29 @@ const HORIZON = 0.425;
 const ART_RATIO = 1290 / 2795;
 /** 壓在地平線附近的也先加實，捲很快、換色慢一格時字也讀得到 */
 const NEAR = 10;
-/** 一格捲超過這麼多就算快捲：先隔幾格才換一次色，停下來馬上補齊 */
+/** 每格都換色會掉格：一格捲超過 FAST_PX 隔幾格才換一次；超過 FLING_PX（甩出去、字本來就看不清）先不換，慢下來馬上補齊 */
 const FAST_PX = 22;
-const FAST_EVERY = 5;
+const FLING_PX = 60;
 
+<<<<<<< HEAD
 /** 夜空的橘光：地平線往上這麼高 */
 const GLOW = 52;
 const inGlow = (y: number, horizon: number) => y > horizon - GLOW && y < horizon - 2;
 
 /** 一塊訊息相對地平線的位置：時間在最下面、名字在最上面，泡泡看中心。全在天空是空字串 */
 export function cloudMarks(top: number, bottom: number, horizon: number): string {
+=======
+/** 一塊訊息相對地平線的位置：時間在最下面、名字在最上面，泡泡看中心。全在天空是空字串。
+ *  note：時間那幾個字的中線離底部多遠（自己的有「已讀」，兩行比較高） */
+export function cloudMarks(top: number, bottom: number, horizon: number, note = 12): string {
+>>>>>>> origin/evan/ui-art-chatroom-wip
   const marks: string[] = [];
-  if (bottom - 12 > horizon) marks.push("note");
+  if (bottom - note > horizon) marks.push("note");
   if ((top + bottom) / 2 > horizon) marks.push("glass");
   if (top + 8 > horizon) marks.push("name");
   if (top < horizon + NEAR && bottom > horizon - NEAR) marks.push("cross");
   // 深色的夜空只有地平線上緣這一條是亮的，壓在上面的時間和名字要換深字
-  if (inGlow(bottom - 18, horizon)) marks.push("dusk");
+  if (inGlow(bottom - note, horizon)) marks.push("dusk");
   if (inGlow(top + 8, horizon)) marks.push("dawn");
   return marks.join(" ");
 }
@@ -119,7 +125,7 @@ export function trackRoomClouds(room: HTMLElement): () => void {
       const rect = box(index);
       // 藏起來的訊息量不到位置，跳過
       if (rect.height) {
-        const marks = cloudMarks(rect.top, rect.bottom, horizon);
+        const marks = cloudMarks(rect.top, rect.bottom, horizon, units[index].getAttribute("data-role") === "user" ? 20 : 9);
         if ((units[index].getAttribute("data-at") ?? "") !== marks) writes.push([units[index], marks]);
       }
       return rect;
@@ -138,7 +144,7 @@ export function trackRoomClouds(room: HTMLElement): () => void {
   const onScroll = () => {
     const moved = Math.abs(body.scrollTop - last);
     last = body.scrollTop;
-    if (moved > FAST_PX && moved < body.clientHeight && ++skipped < FAST_EVERY) {
+    if (moved > FAST_PX && moved < body.clientHeight && (++skipped < 10 || moved > FLING_PX)) {
       window.clearTimeout(settle);
       settle = window.setTimeout(update, 60);
     } else update();
@@ -154,15 +160,18 @@ export function trackRoomClouds(room: HTMLElement): () => void {
   });
   added.observe(body, { childList: true, subtree: true });
   body.addEventListener("scroll", onScroll, { passive: true });
-  // 圖片載入會把後面推開
-  body.addEventListener("load", update, true);
+  // 圖片載入、點開翻譯或內心獨白會把後面推開
+  const nudge = () => requestAnimationFrame(update);
+  body.addEventListener("load", nudge, true);
+  body.addEventListener("click", nudge, true);
   update();
   return () => {
     window.clearTimeout(settle);
     resize.disconnect();
     added.disconnect();
     body.removeEventListener("scroll", onScroll);
-    body.removeEventListener("load", update, true);
+    body.removeEventListener("load", nudge, true);
+    body.removeEventListener("click", nudge, true);
   };
 }
 

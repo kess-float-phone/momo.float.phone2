@@ -33,6 +33,7 @@ html:root:root:root:root .chat-room-wrapper[data-room-art] {
   --room-dock-accent: #234c86;
   --room-dock-on: rgb(245 246 249 / 92%);
   --room-tile: rgb(255 255 255 / 34%);
+  --room-tile-line: rgb(255 255 255 / 60%);
   --room-notice: #cddaf1;
   --room-notice-btn: #2d4778;
   --room-notice-btn-ink: #fff;
@@ -196,7 +197,7 @@ html:root:root:root:root .chat-room-wrapper[data-room-art] {
     & :is(.chat-theater-mode-icon, .chat-theater-mode-close) { background: none; box-shadow: none; color: inherit; }
   }
   & > .chat-input-bar .sticker-search-suggest { --c-card: var(--ctx-menu-bg); }
-  & > .chat-input-bar .chat-plus-icon-box { border-color: var(--room-dock-line); box-shadow: none; }
+  & > .chat-input-bar .chat-plus-icon-box { border-color: var(--room-tile-line); box-shadow: none; }
   & > .chat-input-bar .emoji-category-pill[data-active] { background: var(--room-dock-on); color: #14203a; }
   & > .chat-input-bar .chat-input-actions .ui-bare-btn { color: var(--room-dock-icon) !important; }
 }
@@ -328,6 +329,7 @@ html:root:root:root:root:where([data-float-theme="dark"]) .chat-room-wrapper[dat
   --room-dock-accent: #f0d2ba;
   --room-dock-on: #dfe4ea;
   --room-tile: rgb(255 255 255 / 9%);
+  --room-tile-line: rgb(255 255 255 / 14%);
   --room-notice: #333b46;
   --room-notice-btn: #dfe4ea;
   --room-notice-btn-ink: #171c23;
