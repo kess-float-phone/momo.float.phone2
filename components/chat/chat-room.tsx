@@ -7170,7 +7170,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                         <strong>已選 {selectedMessageIds.size} 條</strong>
                         <span>
                             {multiDeleteTargetIds.length > selectedMessageIds.size
-                                ? `實際刪除 ${multiDeleteTargetIds.length} 條，含隱藏曆史`
+                                ? `實際刪除 ${multiDeleteTargetIds.length} 條，含隱藏歷史`
                                 : `實際刪除 ${multiDeleteTargetIds.length} 條`}
                         </span>
                     </div>
