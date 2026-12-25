@@ -1,30 +1,142 @@
-/* 聊天 App 底部分頁列：底下是黃昏天空的兩頁（訊息、朋友圈）用透明深藍融進雲海；
-   聯絡人、主頁維持原樣。單獨一個檔，朋友圈那條線也用得到。
-   朋友圈沒有天空時（自訂 CSS 鋪了底色、美化包接管）不套，分頁列照舊。 */
-.phone-shell .chat-app > .chat-tab-bar[data-over-sky]:where(:not(
-  .chat-main-content:has(> .moments-feed-page:not(.moments-art)) ~ *,
-  html[data-float-dark~="moments"] .chat-main-content:has(> .moments-feed-page) ~ *
-)) {
-  --tabbar-deep: 27 36 62;
-  --tabbar-active: #ffc59a;
-  border-top-color: transparent; /* 不拿掉框線，圖示位置才不會差 1px */
-  background: rgb(var(--tabbar-deep) / 90%) !important;
-  box-shadow: none;
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
+/* 聊天 App 四個分頁共用：字型、標題列、底部懸浮分頁列。底下都是同一張黃昏天空。 */
+.phone-shell .chat-app {
+  --sky-serif: var(--float-art-serif-regular);
+  --sky-sans: "Float Sans TC", var(--float-body);
+  --sky-num: "Float Art Digits", var(--sky-sans);
+}
+/* 使用者選了別的字體模式、粗字重或自己的字型：全部照她的 */
+.phone-shell[data-type-mode] .chat-app { --sky-sans: var(--float-body); }
+.phone-shell:is([data-custom-font], [data-type-mode="sans"], [data-font-weight="700"]) .chat-app { --sky-sans: var(--float-body); --sky-num: var(--sky-sans); }
 
-  /* 上緣往外淡 28px，沒有一條硬邊；清單捲到底下也不會和圖示疊字 */
+/* ── 標題列：返回、標題、右邊的圖示照預覽圖的位置 ── */
+.phone-shell .chat-app :is(.chat-list-page, .moments-art.moments-art) .page-header-content.page-header-content {
+  position: relative;
+  top: -2.6px;
+  grid-template-columns: 92px minmax(0, 1fr) 92px;
+  padding-inline: 10px 6px;
+  column-gap: 0;
+}
+.phone-shell .chat-app :is(.chat-list-page, .moments-art.moments-art) .page-header .page-title.page-title {
+  position: relative;
+  top: -1.2px;
+  left: -1.4px;
+  -webkit-text-stroke: .22px currentColor;
+  font: var(--float-weight, 400) var(--art-title)/1.35 var(--sky-serif);
+  letter-spacing: 0;
+  text-align: center;
+}
+.chat-app :is(.chat-list-page, .moments-art) .page-header-content > .page-back-btn svg { position: relative; top: 1px; left: -1px; width: 31px; height: 31px; stroke-width: 1; }
+.chat-app .chat-list-actions { position: relative; display: flex; justify-content: flex-end; gap: 3px; }
+.chat-app .chat-list-actions > .page-back-btn { width: 44px; height: 44px; }
+
+/* ── 底部分頁：飄在畫面上的膠囊（.chat-app[data-dock]）──
+   自訂 CSS 自己改過分頁列時沒有 data-dock；朋友圈沒有天空時（自訂 CSS 鋪了底色、美化包接管）也不套。
+   兩種情況都照舊是整條貼底。聊天室不吃這裡的變數。 */
+.chat-app[data-dock] {
+  --dock-foot: 21px;
+  --dock-height: 62px;
+}
+/* 清單最底留到膠囊上面。一律用最後的間隔條撐開，iPhone 和其他瀏覽器同一個算法 */
+.chat-app[data-dock] > .chat-main-content > :is(.chat-list-page, .moments-art) {
+  --chat-tabbar-height: calc(var(--dock-foot) + var(--dock-height));
+  --mo-clip-end: 0px;
+}
+.phone-shell .chat-app[data-dock]:not([data-room-active], [data-tabbar-hidden]) > .chat-main-content > :is(.chat-list-page, .moments-art) .page-body:not(.chat-list-subpage *) { padding-bottom: 0 !important; }
+.phone-shell .chat-app[data-dock]:not([data-room-active], [data-tabbar-hidden]) > .chat-main-content > :is(.chat-list-page, .moments-art) .page-body:not(.chat-list-subpage *)::after {
+  content: "";
+  display: block;
+  flex: 0 0 calc(var(--chat-tabbar-height) + 18px);
+  width: 1px;
+  height: calc(var(--chat-tabbar-height) + 18px);
+  min-height: 0;
+  pointer-events: none;
+}
+
+.phone-shell .chat-app[data-dock] > .chat-tab-bar:where(:not(.chat-main-content:has(> .moments-feed-page:not(.moments-art)) ~ *)) {
+  --tabbar-active: #ffd2ad;
+  --dock-tint: rgb(255 255 255 / 12%);
+  --dock-thumb: rgb(78 74 88 / 55%);
+  --dock-line: rgb(255 255 255 / 34%);
+  --dock-filter: blur(10px) contrast(.8) brightness(.44) saturate(2.3);
+  inset: auto 21px var(--dock-foot);
+  gap: 0;
+  height: var(--dock-height);
+  min-height: 0;
+  /* 每一格往內縮，最外面這一圈點了不換頁，也點不到後面的清單 */
+  padding: 6px 4.6px;
+  border: 0 !important;
+  border-radius: 999px;
+  background: transparent !important;
+  box-shadow: 0 4px 16px rgb(12 18 38 / 14%);
+  overflow: hidden;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+
+  /* 玻璃本身很薄，字清楚靠濾鏡壓暗後面的東西，不靠加厚底色；頭像、照片捲過去時顏色會暈開。全 App 只有這一條用。
+     Chromium 在高解析螢幕上，模糊結果靠近自己下緣會變透明，原本的字就露出來；所以模糊層下緣放到膠囊外面再裁掉。
+     iPhone 上模糊層和膠囊一樣大，不必靠裁切。 */
   &::before {
     content: "";
     position: absolute;
-    inset: -29px 0 auto;
-    height: 28px;
+    z-index: -1;
+    inset: -40px;
+    background: var(--dock-tint);
+    -webkit-backdrop-filter: var(--dock-filter);
+    backdrop-filter: var(--dock-filter);
     pointer-events: none;
-    background: linear-gradient(rgb(var(--tabbar-deep) / 0%), rgb(var(--tabbar-deep) / 90%));
   }
-  :is(.chat-tab, .chat-tab span) { color: rgb(255 255 255 / 86%) !important; }
+  @supports (-webkit-touch-callout: none) {
+    &::before { inset: 0; border-radius: inherit; }
+  }
+  /* 亮線疊在玻璃上面畫，不用 border：border 那一圈不在模糊範圍裡，後面的字會從線上漏出來 */
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 .7px var(--dock-line);
+    pointer-events: none;
+  }
+
+  .chat-tab { position: relative; min-width: 0; min-height: 44px; justify-content: center; gap: .8px; padding: 0; border-radius: 999px; }
+  :is(.chat-tab, .chat-tab span) { color: #fff !important; }
   :is(.chat-tab-active, .chat-tab-active span) { color: var(--tabbar-active) !important; }
-  .chat-tab svg { stroke-width: 1.25; }
-  .chat-tab span { font-family: var(--float-art-sans-light); font-weight: var(--float-weight, 400); letter-spacing: .03em; }
+  .chat-tab .chat-tab-label { font-family: var(--sky-sans); font-weight: var(--float-weight, 400); font-size: calc(10.6px * var(--app-text-scale, 1)) !important; line-height: 16px; letter-spacing: 0; white-space: nowrap; }
+  .chat-tab-thumb { display: block; }
 }
-:where([data-float-theme="dark"][data-float-dark="app"]) .phone-shell .chat-app > .chat-tab-bar[data-over-sky] { --tabbar-deep: 8 23 52; --tabbar-active: rgb(255 255 255 / 94%); }
+/* 選中的底：和格子一樣寬，只用 transform 滑過去 */
+.chat-tab-thumb {
+  display: none;
+  position: absolute;
+  inset: 4px auto 4px 4.6px;
+  width: calc((100% - 9.2px) / 4);
+  border-radius: 999px;
+  background: var(--dock-thumb);
+  box-shadow: inset 0 0 0 .6px rgb(255 255 255 / 16%);
+  transition: transform 340ms cubic-bezier(.3, .9, .3, 1);
+  pointer-events: none;
+}
+.chat-tab-icon { display: block; height: 24px; transition: transform 460ms cubic-bezier(.34, 1.56, .64, 1); }
+.chat-tab-icon svg { display: block; }
+.chat-tab-active .chat-tab-icon[data-tab="feeds"] { transform: rotate(51.43deg); }
+.phone-shell[data-ui-motion="off"] :is(.chat-tab-icon, .chat-tab-thumb) { transition: none; }
+@media (prefers-reduced-motion: reduce) { :is(.chat-tab-icon, .chat-tab-thumb) { transition: none; } }
+
+/* 深色：灰黑玻璃，不帶藍 */
+:where([data-float-theme="dark"][data-float-dark="app"]) .phone-shell .chat-app[data-dock] > .chat-tab-bar.chat-tab-bar {
+  --dock-tint: rgb(54 53 51 / 52%);
+  --dock-thumb: rgb(78 77 78 / 55%);
+  --dock-line: rgb(255 255 255 / 20%);
+  --dock-filter: blur(10px) contrast(.8) brightness(.79) saturate(1.3);
+}
+/* 不支援模糊時給實一點的底 */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .phone-shell .chat-app[data-dock] > .chat-tab-bar.chat-tab-bar { --dock-tint: rgb(64 70 94 / 97%) !important; }
+  :where([data-float-theme="dark"][data-float-dark="app"]) .phone-shell .chat-app[data-dock] > .chat-tab-bar.chat-tab-bar { --dock-tint: rgb(48 49 53 / 97%) !important; }
+}
+/* 沒有分頁列的內頁：捲到底時最後一個按鈕離底部橫條夠遠 */
+.phone-shell .chat-app :is(.chat-list-subpage, .chat-sky-inner .page-shell.absolute, .chat-list-page.chat-sky-inner > .page-shell:not(.user-profile-page-root, .chat-inbox)) > .page-body { padding-bottom: max(30px, var(--home-bar, 0px), min(34px, calc(var(--home-bar, 0px) * 100))); }
+/* 手機打字時收起來，不停在鍵盤上面 */
+@media (hover: none) and (pointer: coarse) {
+  .chat-app[data-dock]:has(> .chat-main-content :is(textarea, [contenteditable="true"], input:not([type="checkbox"], [type="radio"], [type="range"], [type="button"], [type="submit"], [type="file"], [type="color"])):focus) > .chat-tab-bar { visibility: hidden; }
+}

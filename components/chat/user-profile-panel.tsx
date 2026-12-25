@@ -276,48 +276,11 @@ export function UserProfilePanel({ onClose, className }: UserProfilePanelProps) 
 
     return (
         <>
-            <style>{`
-                .user-profile-page-root {
-                    background: var(--c-page-body-bg) !important;
-                }
-                .user-profile-page-root::before {
-                    content: "";
-                    position: absolute;
-                    top: 0;
-                    left: 0;
-                    right: 0;
-                    height: 300px;
-                    pointer-events: none;
-                    background: linear-gradient(135deg, color-mix(in srgb, var(--c-icon-active, #246bfd) 12%, transparent) 0%, color-mix(in srgb, var(--c-success) 8%, transparent) 100%);
-                    mask-image: linear-gradient(to bottom, black 50%, transparent 100%);
-                    -webkit-mask-image: linear-gradient(to bottom, black 50%, transparent 100%);
-                    z-index: 0;
-                }
-                .user-profile-page-root .page-header {
-                    background: transparent !important;
-                    backdrop-filter: none !important;
-                    -webkit-backdrop-filter: none !important;
-                    border-bottom: none !important;
-                    z-index: 30;
-                }
-                .user-profile-page-root > .page-body {
-                    position: absolute;
-                    top: calc(var(--page-header-safe-top, 48px) + var(--page-header-content-height, 54px));
-                    left: 0;
-                    right: 0;
-                    bottom: 0;
-                    padding-top: 0 !important;
-                    background: transparent !important;
-                }
-                .user-profile-page-root .page-title {
-                    display: none;
-                }
-            `}</style>
-            <PageShell title="" onBack={onClose} className={`user-profile-page-root ${className || ""}`}>
+            <PageShell title="主頁" onBack={onClose} className={`user-profile-page-root ${className || ""}`}>
                 <div className="relative z-[1] w-full max-w-2xl mx-auto flex flex-col pb-8">
                     
                     {/* User Info & Stats Block */}
-                    <div className="flex items-center gap-5 px-6 pt-2 pb-4">
+                    <div className="user-profile-head flex items-center gap-5 px-6 pt-2 pb-4">
                         {/* Avatar */}
                         <div className="relative shrink-0">
                             <button
@@ -377,16 +340,16 @@ export function UserProfilePanel({ onClose, className }: UserProfilePanelProps) 
 
                     <button
                         type="button"
-                        className="mx-4 mb-4 rounded-2xl overflow-hidden text-left relative min-h-[132px] p-5 flex flex-col justify-between"
+                        className="user-profile-card mx-4 mb-4 rounded-2xl overflow-hidden text-left relative min-h-[132px] p-5 flex flex-col justify-between"
                         onClick={() => { window.dispatchEvent(new CustomEvent("chat-hide-tabbar", { detail: true })); setShowWalletPanel(true); }}
-                        style={{ background: "linear-gradient(135deg, var(--c-panel), var(--c-input))", boxShadow: "0 8px 24px rgba(0,0,0,0.025)", border: "1px solid var(--c-panel-border)", color: "var(--c-text-title)" }}
+                        style={{ color: "var(--c-text-title)" }}
                     >
                         <div className="relative flex items-start justify-between gap-4">
                             <div>
                                 <div className="ts-11 font-semibold opacity-70 tracking-[0.18em] uppercase">實際餘額</div>
-                                <div className="ts-30 font-semibold mt-2" style={{ fontFamily: "Georgia, serif" }}>{walletSummary.totalLabel}</div>
+                                <div className="user-profile-balance ts-30 mt-2">{walletSummary.totalLabel}</div>
                             </div>
-                            <span className="ts-11 font-semibold opacity-70 tracking-[0.18em] shrink-0">{walletSummary.cardCount}張銀行卡</span>
+                            <span className="ts-11 font-semibold opacity-70 tracking-[0.18em] shrink-0">{walletSummary.cardCount} 張銀行卡</span>
                         </div>
                         <div className="relative flex items-center justify-between gap-3">
                             <span className="ts-12 opacity-75">餘額管理 · 銀行卡與明細</span>
@@ -398,31 +361,29 @@ export function UserProfilePanel({ onClose, className }: UserProfilePanelProps) 
                     </button>
 
                     {/* Quick Features Row */}
-                    <div className="mx-4 mb-4 bg-[var(--c-card)] rounded-2xl flex items-center justify-between p-4 px-6"
-                         style={{ boxShadow: "0 8px 24px rgba(0,0,0,0.025)" }}>
+                    <div className="user-profile-card mx-4 mb-4 bg-[var(--c-card)] rounded-2xl flex items-center justify-between p-4 px-6">
                         <button className="flex flex-col items-center gap-2 flex-1" onClick={() => { window.dispatchEvent(new CustomEvent("chat-hide-tabbar", { detail: true })); setShowMomentsSettings(true); }}>
-                            <div className="w-[42px] h-[42px] rounded-[14px] bg-[color-mix(in_srgb,var(--c-warning)_15%,transparent)] text-[var(--c-warning)] flex items-center justify-center">
-                                <Radio size={22} strokeWidth={2} />
+                            <div className="user-profile-tool w-[42px] h-[42px] flex items-center justify-center">
+                                <Radio size={22} strokeWidth={1.3} />
                             </div>
                             <span className="ts-12 font-semibold text-[var(--c-text-title)]">朋友圈互動</span>
                         </button>
                         <button className="flex flex-col items-center gap-2 flex-1" onClick={() => { window.dispatchEvent(new CustomEvent("chat-hide-tabbar", { detail: true })); setShowStickerManager(true); }}>
-                            <div className="w-[42px] h-[42px] rounded-[14px] bg-[#10b981]/15 text-[#10b981] flex items-center justify-center">
-                                <Sticker size={22} strokeWidth={2} />
+                            <div className="user-profile-tool w-[42px] h-[42px] flex items-center justify-center">
+                                <Sticker size={22} strokeWidth={1.3} />
                             </div>
                             <span className="ts-12 font-semibold text-[var(--c-text-title)]">表情包倉儲</span>
                         </button>
                         <button className="flex flex-col items-center gap-2 flex-1" onClick={() => { window.dispatchEvent(new CustomEvent("chat-hide-tabbar", { detail: true })); setShowCSSEditor(true); }}>
-                            <div className="w-[42px] h-[42px] rounded-[14px] bg-[color-mix(in_srgb,var(--c-danger)_15%,transparent)] text-[var(--c-danger)] flex items-center justify-center">
-                                <Palette size={22} strokeWidth={2} />
+                            <div className="user-profile-tool w-[42px] h-[42px] flex items-center justify-center">
+                                <Palette size={22} strokeWidth={1.3} />
                             </div>
-                            <span className="ts-12 font-semibold text-[var(--c-text-title)]">外觀CSS</span>
+                            <span className="ts-12 font-semibold text-[var(--c-text-title)]">外觀 CSS</span>
                         </button>
                     </div>
 
                     {/* 主動訊息 */}
-                    <div className="mx-4 mb-4 bg-[var(--c-card)] rounded-2xl px-4 py-1 flex flex-col"
-                         style={{ boxShadow: "0 8px 24px rgba(0,0,0,0.025)" }}>
+                    <div className="user-profile-card mx-4 mb-4 bg-[var(--c-card)] rounded-2xl px-4 py-1 flex flex-col">
                         <button className="flex items-center gap-3 py-3.5 w-full" onClick={() => { window.dispatchEvent(new CustomEvent("chat-hide-tabbar", { detail: true })); setShowFollowUpEditor(true); }}>
                             <Send size={18} className="text-[var(--c-icon)] opacity-70" strokeWidth={1.25}/>
                             <div className="flex flex-col flex-1 text-left gap-0.5">
@@ -431,7 +392,7 @@ export function UserProfilePanel({ onClose, className }: UserProfilePanelProps) 
                             </div>
                             <ChevronRight size={16} className="text-[var(--c-icon)] opacity-50" />
                         </button>
-                        <button className="flex items-center gap-3 py-3.5 w-full" onClick={() => { window.dispatchEvent(new CustomEvent("chat-hide-tabbar", { detail: true })); setShowPushSettings(true); }}>
+                        <button className="flex items-center gap-3 py-3.5 w-full border-t border-[color-mix(in_srgb,var(--c-card-border)_20%,transparent)]" onClick={() => { window.dispatchEvent(new CustomEvent("chat-hide-tabbar", { detail: true })); setShowPushSettings(true); }}>
                             <Satellite size={18} className="text-[var(--c-icon)] opacity-70" strokeWidth={1.25}/>
                             <div className="flex flex-col flex-1 text-left gap-0.5">
                                 <span className="ts-14 font-semibold text-[var(--c-text-title)]">離線推送與定時訊息</span>
@@ -450,8 +411,7 @@ export function UserProfilePanel({ onClose, className }: UserProfilePanelProps) 
                     </div>
 
                     {/* 輸入與提醒 */}
-                    <div className="mx-4 mb-4 bg-[var(--c-card)] rounded-2xl px-4 py-1 flex flex-col"
-                         style={{ boxShadow: "0 8px 24px rgba(0,0,0,0.025)" }}>
+                    <div className="user-profile-card mx-4 mb-4 bg-[var(--c-card)] rounded-2xl px-4 py-1 flex flex-col">
                         <div className="flex items-center gap-3 py-3 w-full border-b border-[color-mix(in_srgb,var(--c-card-border)_20%,transparent)]">
                             <Keyboard size={18} className="text-[var(--c-icon)] opacity-70" strokeWidth={1.25}/>
                             <div className="flex flex-col flex-1 text-left gap-0.5">
@@ -473,8 +433,7 @@ export function UserProfilePanel({ onClose, className }: UserProfilePanelProps) 
                     </div>
 
                     {/* 高階工具 */}
-                    <div className="mx-4 bg-[var(--c-card)] rounded-2xl px-4 py-1 flex flex-col"
-                         style={{ boxShadow: "0 8px 24px rgba(0,0,0,0.025)" }}>
+                    <div className="user-profile-card mx-4 bg-[var(--c-card)] rounded-2xl px-4 py-1 flex flex-col">
                         <button className="flex items-center gap-3 py-3.5 w-full border-b border-[color-mix(in_srgb,var(--c-card-border)_20%,transparent)]" onClick={() => { window.dispatchEvent(new CustomEvent("chat-hide-tabbar", { detail: true })); setShowPluginManager(true); }}>
                             <Puzzle size={18} className="text-[var(--c-icon)] opacity-70" strokeWidth={1.25}/>
                             <div className="flex flex-col flex-1 text-left gap-0.5">

@@ -13,7 +13,9 @@ import { ConfirmDialog } from "@/components/ui/modal";
 import { useChatEntrance } from "./use-chat-entrance";
 import { ArtBackdrop } from "@/components/ui/art-backdrop";
 import { PageShell } from "@/components/ui/page-shell";
-import { AlertCircle, RefreshCw } from "lucide-react";
+import { AlertCircle, Image as ImageIcon, PenLine, RefreshCw } from "lucide-react";
+import { ComposeLineIcon } from "./chat-art-icons";
+import { NameInitial } from "./name-initial";
 import { kvGet, kvSet, registerKvMigration } from "@/lib/kv-db";
 import { onUserComment, MOMENT_PHOTO_GENERATION_FAILED_EVENT, isMomentsPostGenerating, triggerRefreshPost } from "@/lib/moments-engine";
 import { GeneratedImageErrorDialog } from "./generated-image-error-dialog";
@@ -55,8 +57,21 @@ function hasCustomMomentsBackground(): boolean {
     return /\.(?:moments-feed-page|feed-post)(?![\w-])[^{}]*\{[^{}]*background(?:-color|-image)?\s*:\s*(?!var\(|transparent|none|inherit|initial|unset)[^;\s}]/.test(css);
 }
 
+function isMomentsManagedByPack(): boolean {
+    return typeof document !== "undefined"
+        && (document.documentElement.getAttribute("data-float-dark") ?? "").split(/\s+/).includes("moments");
+}
+
 export function MomentsFeed({ onCloseApp }: MomentsFeedProps) {
-    const [skyArt] = useState(() => !hasCustomMomentsBackground());
+    const [customBackground] = useState(hasCustomMomentsBackground);
+    // 匯入的美化包接管朋友圈時，版面也維持原本的（封面＋個人資料＋貼文）
+    const [packManaged, setPackManaged] = useState(isMomentsManagedByPack);
+    useEffect(() => {
+        const observer = new MutationObserver(() => setPackManaged(isMomentsManagedByPack()));
+        observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-float-dark"] });
+        return () => observer.disconnect();
+    }, []);
+    const skyArt = !customBackground && !packManaged;
     const [posts, setPosts] = useState<MomentPost[]>([]);
     const [showCompose, setShowCompose] = useState(false);
     const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
@@ -120,9 +135,17 @@ export function MomentsFeed({ onCloseApp }: MomentsFeedProps) {
 
     useEffect(() => stopLoadMoreAnchorTracking, [stopLoadMoreAnchorTracking]);
 
+    // 停在這一頁時冒出來的新貼文（自己發的、剛生成的）才浮現一次；重進頁面不重播
+    const topPostRef = useRef<string | null | undefined>(undefined);
+    const [freshPostId, setFreshPostId] = useState<string | null>(null);
     const refreshPosts = useCallback(() => {
         const contactIds = new Set(loadChatContacts().map(c => c.characterId));
-        setPosts(getAllPosts().filter(p => p.authorType === "user" || contactIds.has(p.authorId)));
+        const nextPosts = getAllPosts().filter(p => p.authorType === "user" || contactIds.has(p.authorId));
+        const top = nextPosts[0];
+        const isNewTop = top && top.id !== topPostRef.current && Date.now() - new Date(top.createdAt).getTime() < 60_000;
+        if (topPostRef.current !== undefined && isNewTop) setFreshPostId(top.id);
+        topPostRef.current = top?.id ?? null;
+        setPosts(nextPosts);
         setUnreadNotifs(getUnreadMomentsNotifications());
     }, []);
 
@@ -378,8 +401,22 @@ export function MomentsFeed({ onCloseApp }: MomentsFeedProps) {
     const handlePublished = () => {
         setShowCompose(false);
         refreshPosts();
+        if (skyArt) getScrollElement()?.scrollTo({ top: 0 });
         window.dispatchEvent(new CustomEvent("moments-updated"));
     };
+
+    // 右上角選單：發文、產生新貼文、換封面，和原本封面上的個人資料、簽名
+    const [showMenu, setShowMenu] = useState(false);
+    const menuRef = useRef<HTMLSpanElement>(null);
+    useEffect(() => {
+        if (!showMenu) return;
+        const close = (event: PointerEvent) => {
+            if (!menuRef.current?.contains(event.target as Node)) setShowMenu(false);
+        };
+        document.addEventListener("pointerdown", close);
+        return () => document.removeEventListener("pointerdown", close);
+    }, [showMenu]);
+    const pickFromMenu = (action: () => void) => () => { setShowMenu(false); action(); };
 
     const handleCoverUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
@@ -415,6 +452,15 @@ export function MomentsFeed({ onCloseApp }: MomentsFeedProps) {
         e.target.value = "";
     };
 
+    const notifBanner = unreadNotifs.length > 0 && (
+        <button
+            className="feed-notif-banner"
+            onClick={() => setShowNotifModal(true)}
+        >
+            {unreadNotifs.length} 則新的留言、回覆或讚
+        </button>
+    );
+
     return (
         <>
         {photoFailureNotice && (
@@ -424,11 +470,59 @@ export function MomentsFeed({ onCloseApp }: MomentsFeedProps) {
                 onClose={() => setPhotoFailureNotice(null)}
             />
         )}
-        {skyArt && <ArtBackdrop src="/art/chat/sky.webp" tone="#92acd5" className="moments-sky" />}
+        {skyArt && <ArtBackdrop src="/art/chat/sky.webp" darkSrc="/art/chat/sky-room-dark.webp" tone="#92acd5" className="moments-sky" />}
         <PageShell
             title="朋友圈"
             onBack={onCloseApp}
-            rightAction={<>
+            rightAction={skyArt ? (
+                <span className="chat-list-actions" ref={menuRef}>
+                    <button
+                        type="button"
+                        className="page-back-btn"
+                        aria-label="發文與更多"
+                        aria-expanded={showMenu}
+                        aria-busy={refreshing}
+                        onClick={() => setShowMenu(open => !open)}
+                    >
+                        <ComposeLineIcon />
+                    </button>
+                    {showMenu && (
+                        <div className="g-dropdown chat-list-menu moments-menu">
+                            <div className="moments-menu-me">
+                                <span className="chat-list-me-avatar">
+                                    {userIdentity?.avatarUrl ? <img src={userIdentity.avatarUrl} alt="" /> : <NameInitial name={userIdentity?.name || "我"} />}
+                                </span>
+                                <span className="moments-menu-name">{userIdentity?.name ?? "我"}</span>
+                                <span className="moments-menu-stats"><b>128</b> 追蹤中　<b>12.4K</b> 追蹤者　<b>8.2M</b> 獲讚與收藏</span>
+                                {editingSignature ? (
+                                    <input
+                                        ref={sigInputRef}
+                                        defaultValue={signature}
+                                        autoFocus
+                                        aria-label="簽名"
+                                        className="moments-menu-signature"
+                                        onBlur={(e) => handleSignatureSubmit(e.target.value)}
+                                        onKeyDown={(e) => { if (e.key === "Enter") handleSignatureSubmit((e.target as HTMLInputElement).value); }}
+                                    />
+                                ) : (
+                                    <button type="button" className="moments-menu-signature" aria-label="編輯簽名" onClick={() => setEditingSignature(true)}>
+                                        {signature || "寫一句自我介紹…"}
+                                    </button>
+                                )}
+                            </div>
+                            <button type="button" className="moments-menu-item" onClick={pickFromMenu(() => setShowCompose(true))}>
+                                <PenLine size={19} strokeWidth={1.3} /><span>發朋友圈</span>
+                            </button>
+                            <button type="button" className="moments-menu-item" disabled={refreshing} onClick={pickFromMenu(handleRefresh)}>
+                                <RefreshCw size={19} strokeWidth={1.3} className={refreshing ? "animate-spin" : undefined} /><span>{refreshing ? "正在產生新貼文…" : "重新整理"}</span>
+                            </button>
+                            <button type="button" className="moments-menu-item" onClick={pickFromMenu(() => coverInputRef.current?.click())}>
+                                <ImageIcon size={19} strokeWidth={1.3} /><span>更換封面</span>
+                            </button>
+                        </div>
+                    )}
+                </span>
+            ) : <>
                 <button
                     onClick={handleRefresh}
                     className="page-back-btn"
@@ -515,6 +609,15 @@ export function MomentsFeed({ onCloseApp }: MomentsFeedProps) {
                 </div>
             ) : undefined}
         >
+                {skyArt ? (
+                    <div className="moments-horizon">
+                        <div className="feed-cover-bg" role="button" aria-label="更換封面" onClick={() => coverInputRef.current?.click()}>
+                            {coverUrl && <img src={coverUrl} alt="" className="feed-cover-image" />}
+                        </div>
+                        <input ref={coverInputRef} type="file" accept="image/*" onChange={handleCoverUpload} className="hidden" />
+                        {notifBanner}
+                    </div>
+                ) : (<>
                 {/* Cover card + avatar wrapper */}
                 <div className="feed-cover-shell w-full relative mb-4">
                     
@@ -586,16 +689,8 @@ export function MomentsFeed({ onCloseApp }: MomentsFeedProps) {
                         </div>
                     </div>
                 </div>
-
-                {/* Unread notifications banner */}
-                {unreadNotifs.length > 0 && (
-                    <button
-                        className="feed-notif-banner"
-                        onClick={() => setShowNotifModal(true)}
-                    >
-                        {unreadNotifs.length} 則新的留言、回覆或讚
-                    </button>
-                )}
+                {notifBanner}
+                </>)}
 
                 {/* Posts list */}
                 {posts.length === 0 ? (
@@ -604,17 +699,21 @@ export function MomentsFeed({ onCloseApp }: MomentsFeedProps) {
                         <button type="button" className="system-primary" onClick={() => setShowCompose(true)}>發布朋友圈</button>
                     </div>
                 ) : (
-                    visiblePosts.map(post => (
+                    <div className={skyArt ? "moments-card" : "contents"}>
+                    {visiblePosts.map(post => (
                         <MomentPostCard
                             key={post.id}
                             post={post}
+                            art={skyArt}
+                            fresh={post.id === freshPostId}
                             modalClassName={skyArt ? "moments-modal" : undefined}
                             onUpdate={refreshPosts}
                             onRequestDelete={setConfirmDeleteId}
                             onOpenCommentComposer={openCommentComposer}
                             onOpenReplyComposer={openReplyComposer}
                         />
-                    ))
+                    ))}
+                    </div>
                 )}
                 {hasMorePosts && (
                     <div className="feed-load-more-row flex justify-center px-4 pt-3 pb-8">

@@ -1,15 +1,15 @@
 /* 聊天 App「訊息」列表：黃昏天空底圖、雲海上的玻璃清單。
-   聊天室、聯絡人、朋友圈、主頁不吃這裡的規則。 */
+   聯絡人、主頁也套這一套（檔案最後）；聊天室、朋友圈不吃這裡的規則。 */
 .chat-list-page {
-  --sky-ink: rgb(26 36 60);
-  --sky-paper: rgb(255 255 255 / 96%);
-  --sky-muted: rgb(240 240 244 / 82%);
-  --sky-soft: rgb(236 238 244 / 82%);
-  --sky-line: rgb(255 255 255 / 12%);
-  --sky-rim: rgb(255 255 255 / 22%);
+  --sky-ink: rgb(20 28 50);
+  --sky-paper: #fff;
+  --sky-muted: rgb(244 244 249 / 90%);
+  --sky-soft: rgb(246 246 251 / 90%);
+  --sky-line: rgb(255 255 255 / 17%);
+  --sky-rim: rgb(255 255 255 / 27%);
   --sky-panel: rgb(47 56 86 / 70%);
   --system-scrim: rgb(14 22 46 / 20%);
-  --sky-glass: rgb(255 247 242 / 7.5%);
+  --sky-glass: rgb(255 247 242 / 5.6%);
   --sky-solid: #2f3856;
   --sky-cloud: linear-gradient(#4d4c66, #2d3654);
   --sky-deep: #121e35;
@@ -17,19 +17,24 @@
   --sky-press: rgb(255 255 255 / 10%);
 }
 :where([data-float-theme="dark"][data-float-dark="app"]) .chat-list-page {
-  --sky-ink: #eaf0fc;
-  --sky-paper: #f2f5fc;
-  --sky-muted: #bac6dc;
-  --sky-soft: rgb(186 198 220 / 90%);
-  --sky-line: rgb(190 210 245 / 14%);
-  --sky-rim: rgb(200 218 250 / 20%);
-  --sky-glass: rgb(200 218 255 / 6%);
-  --sky-solid: #17223e;
-  --sky-panel: rgb(23 34 62 / 82%);
-  --sky-cloud: linear-gradient(#2a3c60, #182745);
-  --sky-under: none;
-  --sky-deep: #081734;
-  --sky-dot: #a9cdfb;
+  /* 灰黑夜空，和聊天室深色同一組灰白 */
+  --sky-ink: #eef0f3;
+  --sky-paper: #f5f6f8;
+  --sky-muted: #e6e9ee;
+  --sky-soft: #e6e9ee;
+  --sky-line: rgb(255 255 255 / 13%);
+  --sky-rim: rgb(255 255 255 / 21%);
+  /* 中灰的薄玻璃：暗的雲提亮、亮的雲邊壓一點，字才讀得到 */
+  --sky-glass: rgb(98 105 116 / 24%);
+  --sky-solid: #2b323c;
+  --sky-panel: rgb(43 50 60 / 86%);
+  --sky-cloud: linear-gradient(#4a515c, #333a45);
+  --sky-under: url("/art/chat/sky-room-dark.webp");
+  --sky-under-dim: rgb(25 32 43 / 40%);
+  --sky-deep: #19202b;
+  --sky-dot: #f2b98f;
+  --system-scrim: rgb(10 13 18 / 40%);
+  --art-dim-color: rgb(25 31 40 / 82%);
 }
 
 /* 這一頁開出來的面板、彈窗、新增好友頁都用同一套夜藍 */
@@ -59,28 +64,27 @@
   --ui-hairline: var(--sky-line);
   --ui-press: var(--sky-press);
   /* 天空往上收之後，底下接的還是雲海（同一張圖的下半張），不是一片素色 */
-  background: var(--sky-deep) var(--sky-under, url("/art/chat/sky.webp")) 50% 100% / 100% 200% no-repeat;
+  background: linear-gradient(var(--sky-under-dim, transparent) 0 0), var(--sky-deep) var(--sky-under, url("/art/chat/sky.webp")) 50% 100% / 100% 200% no-repeat;
   color: var(--sky-muted);
 }
 .phone-shell .chat-list-page > .chat-list-sky { -webkit-mask-image: linear-gradient(#000 76%, transparent); mask-image: linear-gradient(#000 76%, transparent); }
+/* 列表這張預覽圖的天空比朋友圈那張灰一點點 */
+:where(:root:not([data-float-theme="dark"])) .chat-list-page:not(.chat-sky-inner) > .chat-list-sky {
+  --art-veil: linear-gradient(rgb(125 131 144 / 10%), rgb(177 150 135 / 10%) 32%, rgb(90 85 92 / 10%) 46%, rgb(32 42 0 / 10%) 80%);
+}
 .chat-list-page .page-shell { z-index: 1; }
 
-/* 夜色：先用「只換色相」的藍把夕陽的橘去掉（明暗、雲層都留著），再蓋一層深夜藍。
-   上緣最深、地平線留一點藍色餘光、雲海露出來、最底再壓深。 */
-:where([data-float-theme="dark"][data-float-dark="app"]) .chat-list-page .art-backdrop {
-  --sky-night-veil: linear-gradient(
-    rgb(8 17 38 / 62%) 0%,
-    rgb(8 17 38 / 55%) 30%,
-    rgb(8 17 38 / 58%) 41.5%,
-    rgb(8 17 38 / 40%) 46%,
-    rgb(8 17 38 / 38%) 65%,
-    rgb(8 17 38 / 60%) 100%
-  );
-  --sky-night-hue: linear-gradient(rgb(140 170 222), rgb(140 170 222));
-  --art-veil: var(--sky-night-veil), var(--sky-night-hue);
-  background-blend-mode: normal, color, normal;
-  background-color: rgb(8 23 52);
+/* 夜色：直接用聊天室那張夜空（地平線、飛機和淺色這張同一個位置）。只在地平線下緣、分頁籤那一帶淡淡壓一層灰 */
+:where([data-float-theme="dark"][data-float-dark="app"]) .chat-list-page .art-backdrop.art-backdrop {
+  --art-veil: linear-gradient(transparent 41.6%, rgb(28 34 43 / 34%) 44%, rgb(28 34 43 / 30%) 52%, rgb(28 34 43 / 12%) 62%);
+  background-color: #242d39;
 }
+/* 聯絡人、主頁把地平線推到標題列下面，搜尋列和名字壓在最亮的那段天空上，要多壓一點 */
+:where([data-float-theme="dark"][data-float-dark="app"]) .chat-sky-inner > .art-backdrop.chat-list-sky {
+  --art-veil: linear-gradient(rgb(28 35 45 / 0%) 12%, rgb(28 35 45 / 58%) 28%, rgb(28 35 45 / 66%) 40%, rgb(28 35 45 / 54%) 43%, rgb(28 35 45 / 44%) 52%, rgb(28 35 45 / 32%) 70%);
+}
+:where([data-float-theme="dark"][data-float-dark="app"]) .chat-list-page .chat-list-tab.chat-list-tab { opacity: 1; }
+:where([data-float-theme="dark"][data-float-dark="app"]) .chat-list-page .chat-list-initial { background: linear-gradient(160deg, #747d8b, #515966); }
 
 /* ── 標題列 ── */
 .phone-shell .chat-app .chat-list-page .page-shell > .page-header {
@@ -88,18 +92,10 @@
   border: 0;
   box-shadow: none;
 }
-.phone-shell .chat-list-page .chat-inbox .page-header-content {
-  grid-template-columns: 88px minmax(0, 1fr) 88px;
-  padding-inline: 10px 6px;
-  column-gap: 0;
-}
 .phone-shell .chat-list-page .page-header :is(.page-title, .page-back-btn) { color: var(--sky-ink); }
-.phone-shell .chat-app .chat-list-page.chat-list-page .page-shell > .page-header .page-title { font: var(--float-weight, 400) var(--art-title)/1.35 var(--float-art-serif-regular); letter-spacing: .04em; text-align: center; }
-.chat-list-page .page-header .page-back-btn svg { stroke-width: 1.25; }
-.chat-list-actions { position: relative; display: flex; justify-content: flex-end; }
-.chat-list-page .chat-list-actions .page-back-btn { width: 44px; height: 44px; }
+.phone-shell .chat-app .chat-list-page .page-header .page-title.page-title { font-size: calc(22.8px * var(--app-text-scale, 1)); letter-spacing: 1px; }
 
-.chat-list-page[data-searching] .chat-inbox .page-header-content { grid-template-columns: 44px minmax(0, 1fr) 88px; }
+.phone-shell .chat-app .chat-list-page[data-searching] .page-header-content.page-header-content { grid-template-columns: 44px minmax(0, 1fr) 92px; }
 .chat-list-search {
   box-sizing: border-box;
   width: 100%;
@@ -164,7 +160,7 @@
 /* 清單從整頁 51.5% 的高度開始，上面留給天空 */
 .chat-list-horizon {
   flex: none;
-  height: calc(51.5cqh - var(--page-header-safe-top, 48px) - var(--page-header-content-height, 54px) - var(--sky-tabs-height));
+  height: calc(51.5cqh - 1px - var(--page-header-safe-top, 48px) - var(--page-header-content-height, 54px) - var(--sky-tabs-height));
   transition: height 220ms var(--ease-out, ease-out);
 }
 .chat-list-page[data-searching] .chat-list-horizon { height: 0; }
@@ -192,20 +188,20 @@
 .chat-list-page .chat-list-tab::after { inset: -8px -3px; }
 
 /* ── 清單 ── */
-.phone-shell .chat-list-page .chat-inbox-results { padding: 0 14px 20px; }
+.phone-shell .chat-list-page .chat-inbox-results { padding: 0 14px; }
 .phone-shell .chat-app .chat-list-page .chat-inbox .chat-inbox-rows {
   margin: 0;
-  padding-block: 7px;
+  padding-block: 5.8px;
   overflow: hidden;
   border: 1px solid var(--sky-rim);
-  border-radius: 28px;
+  border-radius: 25px;
   background: var(--sky-glass);
   box-shadow: none;
 }
 .phone-shell .chat-list-page .chat-inbox-rows .minimal-list-item {
-  min-height: 76px;
-  padding: 11px 17px 11px 20px;
-  gap: 17px;
+  min-height: 75.6px;
+  padding: 11px 16.2px 11px 19.5px;
+  gap: 16.6px;
   background: transparent;
 }
 .chat-list-page .chat-inbox-rows .minimal-list-item + .minimal-list-item::before {
@@ -216,7 +212,7 @@
   background: var(--sky-line);
 }
 .phone-shell .chat-list-page .chat-inbox-rows .minimal-list-item:active { background: var(--sky-press); }
-.phone-shell .chat-list-page .chat-inbox .minimal-avatar-wrapper { width: 51px; height: 51px; overflow: hidden; outline: 0; }
+.phone-shell .chat-list-page .chat-inbox .minimal-avatar-wrapper { width: 50.6px; height: 50.6px; overflow: hidden; outline: 0; }
 .chat-list-page .minimal-avatar-wrapper img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%; }
 .chat-list-page .minimal-avatar-wrapper.bg-white img { object-fit: contain; }
 
@@ -237,16 +233,17 @@
 .chat-list-group-avatar:not([data-count="0"], [data-count="1"]) .chat-list-initial,
 .chat-list-me-avatar .chat-list-initial { font-size: 13px; }
 
-.phone-shell .chat-list-page .chat-inbox-copy { min-height: 48px; gap: 5px; }
+.phone-shell .chat-list-page .chat-inbox-copy { position: relative; top: -.6px; min-height: 48px; gap: 3.6px; }
 .phone-shell .chat-list-page .chat-inbox-copy .ts-16 {
   color: var(--sky-paper);
-  font: var(--float-weight, 400) calc(16px * var(--app-text-scale, 1))/1.35 var(--sky-name-font, var(--float-art-serif));
+  font: var(--float-weight, 400) calc(16.8px * var(--app-text-scale, 1))/1.35 var(--sky-name-font, var(--sky-serif));
+  -webkit-text-stroke: .06px currentColor;
   letter-spacing: .02em;
 }
 .phone-shell .chat-list-page .chat-inbox-copy .ts-13,
-.phone-shell .chat-list-page .chat-inbox-rows [data-unread] .ts-13 { color: var(--sky-soft); font: var(--float-weight, 400) calc(13px * var(--app-text-scale, 1))/1.4 var(--float-art-sans-light); letter-spacing: .02em; }
+.phone-shell .chat-list-page .chat-inbox-rows [data-unread] .ts-13 { color: var(--sky-soft); font: var(--float-weight, 400) calc(13px * var(--app-text-scale, 1))/1.4 var(--sky-sans); letter-spacing: .02em; }
 .phone-shell[data-font-weight="700"] .chat-list-page .chat-inbox-copy .ts-13 { font-weight: 700; }
-.phone-shell .chat-list-page .chat-inbox .chat-inbox-rows .chat-inbox-time { color: var(--sky-muted); font: var(--float-weight, 400) calc(12.5px * var(--app-text-scale, 1))/1.4 var(--float-art-sans-light); }
+.phone-shell .chat-list-page .chat-inbox .chat-inbox-rows .chat-inbox-time { color: var(--sky-muted); font: var(--float-weight, 400) calc(11.7px * var(--app-text-scale, 1))/1.4 var(--sky-num); position: relative; top: -1px; }
 .phone-shell .chat-list-page .chat-inbox .chat-inbox-unread {
   min-width: calc(18px * var(--app-text-scale, 1));
   padding-inline: 5px;
@@ -258,10 +255,14 @@
 }
 /* 一則未讀：照圖只亮一個小點，數字留給螢幕報讀 */
 .phone-shell .chat-list-page .chat-inbox .chat-inbox-unread[data-single] {
+  box-sizing: border-box;
   width: 8px;
   min-width: 8px;
   height: 8px;
-  margin-inline-end: 3px;
+  font-size: 0 !important;
+  position: relative;
+  top: -1.6px;
+  margin-inline-end: 2.4px;
   padding: 0;
   overflow: hidden;
   text-indent: 20px;
@@ -314,6 +315,17 @@
       animation-range: 0 300px;
     }
     .phone-shell:not([data-ui-motion="off"]) .chat-list-page > .art-dim { display: none; }
+    /* 深色：天空往上收進標題列時，地平線上面那段亮光跟著壓暗，標題和圖示才清楚 */
+    :where([data-float-theme="dark"][data-float-dark="app"]) .phone-shell:not([data-ui-motion="off"]) .chat-list-page:not(.chat-sky-inner) > .chat-list-sky::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(rgb(28 35 45 / 0%) 10%, rgb(28 35 45 / 62%) 24%, rgb(28 35 45 / 72%) 39.5%, transparent 41.5%);
+      opacity: 0;
+      animation: chat-list-tabs linear both;
+      animation-timeline: --chat-list;
+      animation-range: 0 260px;
+    }
     :root:not([data-float-theme="dark"]) .phone-shell:not([data-ui-motion="off"]) .chat-list-page[data-art-dim] { --sky-ink: rgb(26 36 60); }
     .phone-shell:not([data-ui-motion="off"]) .chat-list-page .chat-list-tabs { position: sticky; }
     .phone-shell:not([data-ui-motion="off"]) .chat-list-page .chat-list-tabs::before {
@@ -353,4 +365,82 @@
   letter-spacing: .03em;
 }
 .chat-list-page :is(.menu-desc, .chat-contact-name, .chat-list-me-status, .ui-input, .chat-list-subpage .ui-empty) { font-family: var(--float-art-sans-light); font-weight: var(--float-weight, 400); }
-.chat-list-page .chat-inbox .page-header-content > .page-back-btn svg { width: 28px; height: 28px; }
+
+/* ── 聯絡人、主頁和主頁裡的設定頁 ──
+   同一張天空往上推：地平線落在標題列下面，內容都在雲海上。
+   --sky-gap 是標題列到地平線的距離，搜尋列、個人資料放在這一段亮天空裡；捲動時地平線跟著內容一起往上收。 */
+.phone-shell .chat-sky-inner {
+  --sky-head: calc(var(--page-header-safe-top, 48px) + var(--page-header-content-height, 54px));
+  --sky-gap: 0px;
+  --sky-shift: calc(var(--sky-head) + var(--sky-gap) - 41.6%);
+}
+.phone-shell .chat-sky-inner.chat-contacts-page { --sky-gap: 76px; }
+.phone-shell .chat-sky-inner:has(> .user-profile-page-root) { --sky-gap: 116px; }
+.phone-shell .chat-sky-inner.chat-sky-inner > .chat-list-sky { transform: translateY(var(--sky-shift)); animation: none; }
+.phone-shell .chat-sky-inner .page-shell { background: transparent !important; }
+.phone-shell .chat-app .chat-sky-inner .page-shell > .page-header { background: transparent !important; border: 0; box-shadow: none; }
+.phone-shell .chat-app .chat-sky-inner .page-shell > .page-body {
+  position: relative;
+  margin-top: var(--sky-head);
+  padding-top: 0;
+  background: transparent !important;
+  scrollbar-width: none;
+}
+.phone-shell .chat-sky-inner .page-header :is(.page-title, .page-back-btn) { color: var(--sky-ink); }
+@supports (animation-timeline: scroll()) and (timeline-scope: --chat-list) {
+  @media (prefers-reduced-motion: no-preference) {
+    .phone-shell:not([data-ui-motion="off"]) .chat-sky-inner .page-shell > .page-body { scroll-timeline: --chat-list block; }
+    .phone-shell:not([data-ui-motion="off"]) .chat-sky-inner.chat-sky-inner > .chat-list-sky {
+      animation: chat-inner-sky linear both;
+      animation-timeline: --chat-list;
+      animation-range: 0 var(--sky-gap);
+    }
+  }
+}
+@keyframes chat-inner-sky {
+  from { transform: translateY(var(--sky-shift)); }
+  to { transform: translateY(calc(var(--sky-head) - 41.6%)); }
+}
+
+.chat-contacts-body { padding: 0 14px; }
+.chat-contacts-search { display: flex; align-items: center; height: 76px; }
+.phone-shell .chat-contacts-page .chat-search-bar {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid rgb(255 255 255 / 52%);
+  background: rgb(255 255 255 / 26%);
+  color: var(--sky-ink);
+}
+.phone-shell .chat-contacts-page .chat-search-bar svg { stroke: currentColor; flex: none; }
+.phone-shell .chat-contacts-page .chat-search-input { color: var(--sky-ink) !important; font: var(--float-weight, 400) max(16px, var(--art-body))/1.4 var(--sky-sans); }
+.phone-shell .chat-contacts-page .chat-inbox .chat-search-input::placeholder { color: color-mix(in srgb, var(--sky-ink) 78%, transparent); }
+:where([data-float-theme="dark"][data-float-dark="app"]) .phone-shell .chat-contacts-page .chat-search-bar { border-color: var(--sky-rim); background: rgb(255 255 255 / 8%); }
+.phone-shell .chat-list-page .chat-contacts-body > .chat-inbox-rows { margin-top: 14px; }
+.phone-shell .chat-list-page .contact-letter-header { padding: 14px 20px 7px; color: var(--sky-muted); font: var(--float-weight, 400) calc(13px * var(--app-text-scale, 1))/1.3 var(--sky-serif); }
+.chat-contacts-new { display: grid; place-items: center; border: 1px solid var(--sky-rim); background: rgb(255 255 255 / 9%) !important; color: var(--sky-paper); }
+.phone-shell .chat-list-page .minimal-unread-count { background: var(--sky-dot); color: #1c2745; font-weight: 500; }
+.phone-shell .chat-contacts-page .contact-alpha-index { right: 0; }
+.phone-shell .chat-contacts-page .contact-alpha-letter { width: 14px; color: var(--sky-muted); font-size: calc(10px * var(--app-text-scale, 1)); position: relative; }
+.phone-shell .chat-contacts-page .contact-alpha-letter::after { content: ""; position: absolute; inset: -1px -2px -1px -10px; }
+.phone-shell .chat-list-page .ui-empty { margin-top: 14px; padding: 28px 24px; border: 1px solid var(--sky-rim); border-radius: 24px; background: var(--sky-glass); }
+
+/* 主頁：頭像、名字在亮天空上用墨色；下面的卡片和清單同一種玻璃 */
+.user-profile-page-root .user-profile-head { --c-text-title: var(--sky-ink); --c-text: var(--sky-ink); min-height: 104px; }
+.user-profile-head :is(span, div) { font-weight: var(--float-weight, 400); }
+.user-profile-head span { opacity: 1; }
+.user-profile-head .ts-22 { padding-block: 4px; font-family: var(--sky-serif); }
+.phone-shell .chat-list-page .user-profile-card { margin-inline: 14px; border: 1px solid var(--sky-rim); border-radius: 26px; background: var(--sky-glass); box-shadow: none; }
+.user-profile-card :is(.font-semibold, .ts-14) { font-weight: var(--float-weight, 400); }
+.user-profile-card .ts-14 { font-family: var(--sky-serif); font-size: calc(15px * var(--app-text-scale, 1)); letter-spacing: .02em; }
+.user-profile-card :is(.ts-11, .ts-12) { font-family: var(--sky-sans); letter-spacing: .01em; }
+.user-profile-card :is(.opacity-70, .opacity-75) { opacity: 1; }
+.user-profile-card span.rounded-full { border-color: var(--sky-rim); background: rgb(255 255 255 / 8%); }
+.user-profile-balance { font-family: var(--sky-num); font-weight: var(--float-weight, 400); }
+.user-profile-tool { display: grid; place-items: center; border: 1px solid var(--sky-rim); border-radius: 50%; background: rgb(255 255 255 / 7%); color: var(--sky-paper); }
+
+/* 主頁打開的設定頁：分組卡用玻璃，字用紙白 */
+.phone-shell .chat-sky-inner .menu-group { border: 1px solid var(--sky-rim); border-radius: 24px; background: var(--sky-glass); box-shadow: none; }
+.phone-shell .chat-sky-inner .menu-label { color: var(--sky-paper); font-family: var(--sky-serif); font-weight: var(--float-weight, 400); }
+.phone-shell .chat-sky-inner :is(.menu-desc, .menu-group-desc) { color: var(--sky-muted); font-family: var(--sky-sans); }
+.phone-shell .chat-sky-inner .menu-label-danger { color: #ffb3a8; }

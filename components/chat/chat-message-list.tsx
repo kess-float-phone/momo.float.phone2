@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useState, useEffect, useSyncExternalStore } from "react";
-import { MessageCircle, Pin, Search, SquarePen, UserPlus, Users, X } from "lucide-react";
+import { MessageCircle, Pin, UserPlus, Users, X } from "lucide-react";
+import { ComposeLineIcon, SearchLineIcon } from "./chat-art-icons";
 import { CHAT_MESSAGE_PUSHED_EVENT, loadChatSessions, loadChatContacts, ChatSession, createOrGetSession, createGroupSession, pushChatMessage, addChatContact, loadChatMessages, getLastVisibleSessionMessage, getChatMessagePreview } from "@/lib/chat-storage";
 import { loadCharacters } from "@/lib/character-storage";
 import { Character } from "@/lib/character-types";
@@ -81,6 +82,11 @@ function getLastNonEmptyPreview(sessionId: string): string {
         if (offlinePreview.trim()) return offlinePreview;
     } catch { /* ignore */ }
     return "暫無訊息...";
+}
+
+/** 列表只放得下一小格：今天給幾點，更早只給日期（昨天、星期三、12月3日），時刻進聊天室看 */
+function formatListTime(value: string): string {
+    return formatChatUiTime(value).replace(/ \d\d:\d\d$/, "");
 }
 
 type ChatMessageListProps = {
@@ -205,7 +211,7 @@ export function ChatMessageList({ onCloseApp, activeSession, onSelectSession, on
 
     return (
         <div ref={pageRef} className={`chat-list-page relative flex-1 h-full ${enter}`} data-searching={isSearching || undefined}>
-            <ArtBackdrop src="/art/chat/sky.webp" tone="#92acd5" className="chat-list-sky" dimOnScroll=".chat-inbox > .page-body" />
+            <ArtBackdrop src="/art/chat/sky.webp" darkSrc="/art/chat/sky-room-dark.webp" tone="#92acd5" className="chat-list-sky" dimOnScroll=".chat-inbox > .page-body" />
             <PageShell
                 className="chat-inbox"
                 onBack={onCloseApp}
@@ -227,7 +233,7 @@ export function ChatMessageList({ onCloseApp, activeSession, onSelectSession, on
                             aria-label={isSearching ? "結束搜尋" : "搜尋"}
                             onClick={() => { setIsSearching(!isSearching); setListFilter(""); setShowPlusMenu(false); }}
                         >
-                            {isSearching ? <X size={22} strokeWidth={1.25} /> : <Search size={22} strokeWidth={1.25} />}
+                            {isSearching ? <X size={22} strokeWidth={1.25} /> : <SearchLineIcon />}
                         </button>
                         <button
                             onClick={() => setShowPlusMenu(!showPlusMenu)}
@@ -236,7 +242,7 @@ export function ChatMessageList({ onCloseApp, activeSession, onSelectSession, on
                             aria-label="新增"
                             aria-expanded={showPlusMenu}
                         >
-                            <SquarePen size={22} strokeWidth={1.25} />
+                            <ComposeLineIcon />
                         </button>
 
                         {showPlusMenu && (
@@ -334,7 +340,7 @@ export function ChatMessageList({ onCloseApp, activeSession, onSelectSession, on
             {/* Add Friend Search Modal */}
             {isSearchModalOpen && (
                 <div className="chat-list-subpage">
-                <ArtBackdrop src="/art/chat/sky.webp" tone="#92acd5" />
+                <ArtBackdrop src="/art/chat/sky.webp" darkSrc="/art/chat/sky-room-dark.webp" tone="#92acd5" />
                 <div className="relative z-[1] h-full">
                 <PageShell title="新增好友" onBack={() => {
                     // 一層一層退：申請 → 名片 → 搜尋 → 關閉
@@ -758,7 +764,7 @@ function SessionItem({ session, onSelect, isPinned }: { session: ChatSession, on
                         {isGroup ? (session.groupName || "群聊") : (session.alias || character?.name || `User_${session.contactId.slice(-4)}`)}
                     </span>
                     <span className="chat-inbox-time ts-12 text-[var(--c-icon)] font-medium">
-                        {formatChatUiTime(displayTime)}
+                        {formatListTime(displayTime)}
                     </span>
                 </div>
                 <div className="flex justify-between items-center gap-2">

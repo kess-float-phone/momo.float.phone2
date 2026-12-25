@@ -7,7 +7,8 @@ import { MomentsFeed } from "./moments-feed";
 import { ChatRoom } from "./chat-room";
 import { MascotChatRoom } from "./mascot-chat-room";
 import { UserProfilePanel } from "./user-profile-panel";
-import { MessageCircle, Users, Aperture, UserRound } from "lucide-react";
+import { ArtBackdrop } from "@/components/ui/art-backdrop";
+import { TabContactsIcon, TabHomeIcon, TabMessageIcon, TabMomentsIcon } from "./chat-art-icons";
 import { ChatSession, loadChatSessions, pushChatMessage, hydrateChatStorage, isChatStorageHydrated, markChatSessionRead, setActiveChatSessionId } from "@/lib/chat-storage";
 import { notifyMascotPageContext } from "@/lib/mascot-events";
 import { loadCharacters } from "@/lib/character-storage";
@@ -19,6 +20,13 @@ import { CHAT_SESSIONS_MERGED_EVENT, type ChatSessionsMergedDetail } from "@/lib
 import { getMascotSettingsSnapshot } from "@/lib/mascot-settings";
 
 type TabKey = "messages" | "contacts" | "feeds" | "me";
+
+const TABS: { key: TabKey; label: string; Icon: () => React.JSX.Element }[] = [
+    { key: "messages", label: "訊息", Icon: TabMessageIcon },
+    { key: "contacts", label: "聯絡人", Icon: TabContactsIcon },
+    { key: "feeds", label: "朋友圈", Icon: TabMomentsIcon },
+    { key: "me", label: "主頁", Icon: TabHomeIcon },
+];
 
 export type PhoneChatAppProps = {
     onClose: () => void;
@@ -255,11 +263,16 @@ export const PhoneChatApp = memo(function PhoneChatApp({ onClose, initialSession
     // Wait for IndexedDB hydration before rendering
     if (!dbReady) return null;
 
+    // 分頁列預設是懸浮膠囊；自訂 CSS 自己改過分頁列時不套，照舊是整條貼底的
+    const dock = !/\.chat-(tab|bottom-glass)/.test(chatAppCSS.replace(/\/\*[\s\S]*?\*\//g, ""));
+    const tabBarHidden = Boolean(activeSession || activeMascot || hideTabBar);
+
     return (
         <div
             className="chat-app absolute inset-0 flex flex-col overflow-hidden z-10"
             {...(activeSession || activeMascot ? { "data-room-active": "" } : {})}
             {...(hideTabBar ? { "data-tabbar-hidden": "" } : {})}
+            {...(dock ? { "data-dock": "" } : {})}
         >
             {/* Homepage appearance CSS is the lowest chat styling layer. */}
             {chatAppCSS && <SessionCustomCSS css={chatAppCSS} scope=".chat-app" />}
@@ -285,39 +298,29 @@ export const PhoneChatApp = memo(function PhoneChatApp({ onClose, initialSession
                     />
                 )}
                 {activeTab === "feeds" && <MomentsFeed onCloseApp={onClose} />}
-                {activeTab === "me" && <UserProfilePanel onClose={() => setActiveTab("messages")} />}
+                {activeTab === "me" && (
+                    <div className="chat-list-page chat-sky-inner relative flex-1 h-full">
+                        <ArtBackdrop src="/art/chat/sky.webp" darkSrc="/art/chat/sky-room-dark.webp" tone="#92acd5" className="chat-list-sky" dimOnScroll=".page-shell > .page-body" />
+                        <UserProfilePanel onClose={() => setActiveTab("messages")} />
+                    </div>
+                )}
             </div>
 
             {/* Bottom Navigation Bar — hide when inside a chat room */}
-            <nav className="chat-tab-bar chat-bottom-glass-bar" data-ui="nav" data-over-sky={activeTab === "messages" || activeTab === "feeds" || undefined} style={{ display: activeSession || activeMascot || hideTabBar ? "none" : undefined }}>
-                <button
-                    className={`chat-tab ${activeTab === "messages" ? "chat-tab-active" : ""}`}
-                    onClick={() => setActiveTab("messages")}
-                >
-                    <MessageCircleIcon active={activeTab === "messages"} />
-                    <span style={{ fontSize: "calc(10px*var(--app-text-scale,1))", color: activeTab === "messages" ? undefined : "var(--c-text)" }}>訊息</span>
-                </button>
-                <button
-                    className={`chat-tab ${activeTab === "contacts" ? "chat-tab-active" : ""}`}
-                    onClick={() => setActiveTab("contacts")}
-                >
-                    <UsersIcon active={activeTab === "contacts"} />
-                    <span style={{ fontSize: "calc(10px*var(--app-text-scale,1))", color: activeTab === "contacts" ? undefined : "var(--c-text)" }}>聯絡人</span>
-                </button>
-                <button
-                    className={`chat-tab ${activeTab === "feeds" ? "chat-tab-active" : ""}`}
-                    onClick={() => setActiveTab("feeds")}
-                >
-                    <CompassIcon active={activeTab === "feeds"} />
-                    <span style={{ fontSize: "calc(10px*var(--app-text-scale,1))", color: activeTab === "feeds" ? undefined : "var(--c-text)" }}>朋友圈</span>
-                </button>
-                <button
-                    className={`chat-tab ${activeTab === "me" ? "chat-tab-active" : ""}`}
-                    onClick={() => setActiveTab("me")}
-                >
-                    <MeIcon active={activeTab === "me"} />
-                    <span style={{ fontSize: "calc(10px*var(--app-text-scale,1))", color: activeTab === "me" ? undefined : "var(--c-text)" }}>主頁</span>
-                </button>
+            <nav className="chat-tab-bar chat-bottom-glass-bar" data-ui="nav" {...(dock ? { "data-over-sky": "" } : {})} style={{ display: tabBarHidden ? "none" : undefined }}>
+                {dock && <span className="chat-tab-thumb" aria-hidden="true" style={{ transform: `translateX(${TABS.findIndex(({ key }) => key === activeTab) * 100}%)` }} />}
+                {TABS.map(({ key, label, Icon }) => (
+                    <button
+                        key={key}
+                        type="button"
+                        className={`chat-tab ${activeTab === key ? "chat-tab-active" : ""}`}
+                        aria-current={activeTab === key ? "page" : undefined}
+                        onClick={() => setActiveTab(key)}
+                    >
+                        <span className="chat-tab-icon" data-tab={key}><Icon /></span>
+                        <span className="chat-tab-label">{label}</span>
+                    </button>
+                ))}
             </nav>
 
             {/* Chat Rooms — all visited sessions stay mounted, only active one is visible */}
@@ -350,20 +353,3 @@ export const PhoneChatApp = memo(function PhoneChatApp({ onClose, initialSession
         </div>
     );
 });
-
-// Refined Icons
-function MessageCircleIcon({ active }: { active: boolean }) {
-    return <MessageCircle fill="none" stroke="currentColor" strokeWidth={active ? 1.8 : 1.7} size={20} style={{ transform: active ? "scale(1.1)" : "scale(1)", transition: "all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1)" }} />;
-}
-
-function UsersIcon({ active }: { active: boolean }) {
-    return <Users fill="none" stroke="currentColor" strokeWidth={active ? 1.8 : 1.7} size={20} style={{ transform: active ? "scale(1.1)" : "scale(1)", transition: "all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1)" }} />;
-}
-
-function CompassIcon({ active }: { active: boolean }) {
-    return <Aperture fill="none" stroke="currentColor" strokeWidth={active ? 1.8 : 1.7} size={20} style={{ transform: active ? "scale(1.1) rotate(25deg)" : "scale(1) rotate(0deg)", transition: "all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1)" }} />;
-}
-
-function MeIcon({ active }: { active: boolean }) {
-    return <UserRound fill="none" stroke="currentColor" strokeWidth={active ? 1.8 : 1.7} size={20} style={{ transform: active ? "scale(1.1)" : "scale(1)", transition: "all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1)" }} />;
-}

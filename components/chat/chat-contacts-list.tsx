@@ -19,7 +19,10 @@ import { PageShell } from "@/components/ui/page-shell";
 import { pinyin } from "pinyin-pro";
 import { kvSet } from "@/lib/kv-db";
 import { scrollElementWithinContainer } from "@/lib/dom-scroll";
-import { ChatFallbackAvatar } from "./chat-fallback-avatar";
+import { ArtBackdrop } from "@/components/ui/art-backdrop";
+import { UserPlus } from "lucide-react";
+import { NameInitial } from "./name-initial";
+import { SearchLineIcon } from "./chat-art-icons";
 import { AddFriendCandidates } from "./add-friend-candidates";
 import {
     DEFAULT_MASCOT_AVATAR,
@@ -183,8 +186,10 @@ export function ChatContactsList({ onCloseApp, onSelectSession, onSelectMascot, 
         chars.find(c => c.id === req.characterId);
 
     return (
-        <div className="relative flex-1 h-full">
+        <div className="chat-list-page chat-sky-inner chat-contacts-page relative flex-1 h-full">
+            <ArtBackdrop src="/art/chat/sky.webp" darkSrc="/art/chat/sky-room-dark.webp" tone="#92acd5" className="chat-list-sky" dimOnScroll=".chat-inbox > .page-body" />
             <PageShell
+                className="chat-inbox"
                 title="聯絡人"
                 onBack={onCloseApp}
                 bodyRef={bodyRef}
@@ -202,15 +207,15 @@ export function ChatContactsList({ onCloseApp, onSelectSession, onSelectMascot, 
                             setGreetingText(identity?.name ? `我是${identity.name}` : "你好");
                         }}
                     >
-                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><path d="M12 8v8M8 12h8" /></svg>
+                        <UserPlus size={23} strokeWidth={1.25} />
                     </button>
                 }
             >
-            <div className="px-5">
+            <div className="chat-contacts-body">
                 {/* Search bar */}
-                <div className="pt-5 pb-1">
+                <div className="chat-contacts-search">
                     <div className="chat-search-bar">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--c-icon)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                        <SearchLineIcon />
                         <input
                             className="chat-search-input ts-15 w-full bg-transparent outline-none text-[var(--c-text-title)] placeholder:text-[var(--c-icon)]"
                             placeholder="搜尋聯絡人…"
@@ -221,42 +226,33 @@ export function ChatContactsList({ onCloseApp, onSelectSession, onSelectMascot, 
                 </div>
 
                 {/* New Friends entry */}
-                <div className="mb-3 mt-3">
+                <div className="chat-inbox-rows">
                     <div
                         className="minimal-list-item"
                         onClick={() => setShowRequestList(true)}
                     >
-                        <div className="w-[48px] h-[48px] rounded-full bg-[var(--c-icon-active,#246bfd)] flex items-center justify-center shrink-0">
-                            <svg width={24} height={24} viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-                                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-                                <circle cx="9" cy="7" r="4" />
-                                <line x1="19" y1="8" x2="19" y2="14" />
-                                <line x1="22" y1="11" x2="16" y2="11" />
-                            </svg>
-                        </div>
-                        <div className="flex-1 overflow-hidden h-[48px] flex flex-col justify-center">
+                        <div className="minimal-avatar-wrapper chat-contacts-new"><UserPlus size={22} strokeWidth={1.3} /></div>
+                        <div className="chat-inbox-copy flex-1 overflow-hidden flex flex-col justify-center">
                             <div className="ts-16 font-medium text-[var(--c-text-title)]">新的朋友</div>
                         </div>
                         {pendingRequests.length > 0 && (
                             <div className="minimal-unread-count ml-auto shrink-0">{pendingRequests.length}</div>
                         )}
                     </div>
-                </div>
 
                 {mascotSettings.chatEnabled && (
-                    <div className="mb-3">
                         <div className="minimal-list-item" onClick={onSelectMascot}>
                             <div className="minimal-avatar-wrapper bg-white">
                                 <img src={mascotAvatarUrl} className="w-full h-full object-contain rounded-full p-[2px]" alt="" />
                                 <span className="minimal-online-dot" />
                             </div>
-                            <div className="flex-1 overflow-hidden h-[48px] flex flex-col justify-center gap-1">
+                            <div className="chat-inbox-copy flex-1 overflow-hidden flex flex-col justify-center gap-1">
                                 <div className="ts-16 font-medium text-[var(--c-text-title)] truncate">{mascotSettings.nickname || "AI助手"}</div>
                                 <div className="ts-13 text-[var(--c-text)] opacity-80 truncate font-normal">內建創作助手</div>
                             </div>
                         </div>
-                    </div>
                 )}
+                </div>
 
                 {/* Contacts list grouped by pinyin initial */}
                 {contacts.length === 0 ? (
@@ -265,9 +261,13 @@ export function ChatContactsList({ onCloseApp, onSelectSession, onSelectMascot, 
                     </div>
                 ) : (
                     <div className="flex flex-col gap-1">
+                        {indexLetters.length === 0 && (
+                            <div className="ui-empty"><span className="menu-desc">找不到符合的聯絡人</span></div>
+                        )}
                         {indexLetters.map(letter => (
                             <div key={letter} ref={el => { sectionRefs.current[letter] = el; }} className="flex flex-col gap-0">
-                                <div className="contact-letter-header text-[var(--c-icon)] py-2 ts-13 pl-1 font-semibold">{letter}</div>
+                                <div className="contact-letter-header">{letter}</div>
+                                <div className="chat-inbox-rows">
                                 {grouped[letter].map(c => {
                                     const char = c.char!;
                                     return (
@@ -283,10 +283,10 @@ export function ChatContactsList({ onCloseApp, onSelectSession, onSelectMascot, 
                                                 {char.avatar ? (
                                                     <img src={char.avatar} className="w-full h-full object-cover rounded-full" alt="" />
                                                 ) : (
-                                                    <ChatFallbackAvatar className="rounded-full" />
+                                                    <NameInitial name={char.name} />
                                                 )}
                                             </div>
-                                            <div className="flex-1 overflow-hidden h-[48px] flex flex-col justify-center gap-1">
+                                            <div className="chat-inbox-copy flex-1 overflow-hidden flex flex-col justify-center gap-1">
                                                 <div className="ts-16 font-medium text-[var(--c-text-title)] truncate">
                                                     {char.name || "UNNAMED"}
                                                 </div>
@@ -297,6 +297,7 @@ export function ChatContactsList({ onCloseApp, onSelectSession, onSelectMascot, 
                                         </div>
                                     );
                                 })}
+                                </div>
                             </div>
                         ))}
                     </div>
@@ -426,8 +427,9 @@ export function ChatContactsList({ onCloseApp, onSelectSession, onSelectMascot, 
 
             {/* Add Friend Modal */}
             {isAddFriendOpen && (
-                <div style={{ position: 'absolute', inset: 0, zIndex: 9999, background: '#ffffff' }}>
-                <div style={{ position: 'absolute', inset: 0, background: 'var(--c-page-body-bg)' }}>
+                <div className="chat-list-subpage">
+                <ArtBackdrop src="/art/chat/sky.webp" darkSrc="/art/chat/sky-room-dark.webp" tone="#92acd5" />
+                <div className="relative z-[1] h-full">
                 <PageShell title="新增好友" onBack={() => { setIsAddFriendOpen(false); if (addFromCardRef.current) { addFromCardRef.current = false; onPendingAddContactBack?.(); } }}>
                     {!addResult && (
                         <div className="page-menu">
@@ -496,7 +498,7 @@ export function ChatContactsList({ onCloseApp, onSelectSession, onSelectMascot, 
                                         {addResult.avatar ? (
                                             <img src={addResult.avatar} className="w-full h-full object-cover" alt="" />
                                         ) : (
-                                            <ChatFallbackAvatar />
+                                            <NameInitial name={addResult.name} />
                                         )}
                                     </div>
                                     <div className="menu-label-group">
