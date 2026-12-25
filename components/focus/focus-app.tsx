@@ -208,7 +208,7 @@ export function FocusApp({ onClose }: { onClose: () => void }) {
   return (
     <PageShell title="專注" onBack={onClose} className={`fcs-page${scrolled ? " is-scrolled" : ""}`} bodyRef={bodyRef}>
       <div className="fcs-sheet">
-        <ArtBackdrop src="/art/chat/sky.webp" tone="#93acd6" className="fcs-sky" />
+        <ArtBackdrop src="/art/chat/sky-focus.webp" tone="#93acd6" className="fcs-sky" />
         <FocusClock session={session} minutes={minutes} done={done !== null} onTick={tick} />
 
         <div className="fcs-mid" data-running={running ? "1" : "0"}>
