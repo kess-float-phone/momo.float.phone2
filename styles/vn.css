@@ -170,7 +170,7 @@
   display: grid; place-items: center; flex: none;
   width: 29px; height: 29px; border-radius: 50%; text-indent: 0;
   border: 1.2px solid var(--vn-box-border);
-  background: var(--vn-ui-accent-bg) center / cover no-repeat;
+  background: var(--vn-ui-accent-bg) center / cover no-repeat padding-box;
   color: var(--vn-ink);
   font: 400 calc(14px * var(--app-text-scale, 1))/1 var(--vn-font);
 }
