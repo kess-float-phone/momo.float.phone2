@@ -1,28 +1,31 @@
 /* 朋友圈：黃昏天空底、雲海上一張玻璃卡，貼文排在裡面用細線隔開。
    範圍只到 .moments-art（朋友圈這一頁）與 .moments-modal（它開出來的彈窗）。
    匯入的美化包接管朋友圈、或自訂 CSS 自己鋪了底色時，元件不掛 .moments-art，版面也是原本那一套。 */
-.moments-sky { z-index: 0; transform-origin: top; -webkit-mask-image: linear-gradient(#000 76%, transparent); mask-image: linear-gradient(#000 76%, transparent); }
+.moments-sky { z-index: 0; -webkit-mask-image: linear-gradient(#000 76%, transparent); mask-image: linear-gradient(#000 76%, transparent); }
 :where(html[data-float-dark~="moments"]) .moments-sky { display: none; }
 
 :where(html:not([data-float-dark~="moments"])) {
   .moments-art, .moments-modal {
     --mo-ink: rgb(20 28 50);
     --mo-paper: #fff;
-    --mo-muted: rgb(255 255 255 / 74%);
+    --mo-muted: rgb(255 255 255 / 88%);
     --mo-text: rgb(255 255 255 / 90%);
     --mo-line: rgb(255 255 255 / 22%);
     --mo-rim: rgb(255 255 255 / 28%);
-    --mo-panel: rgb(47 56 86 / 70%);
+    /* 彈窗、面板跟貼文卡同一種淡玻璃，只多白一點；裡面的字也照位置換深淺 */
+    --mo-panel: rgb(255 255 255 / 12%);
+    --mo-panel-back: blur(14px);
+    /* 貼文選單會疊到照片：跟右上選單同一種淡白玻璃、深字 */
+    --mo-pop: rgb(236 242 252 / 72%);
+    --mo-pop-back: blur(16px);
     --mo-solid: #2f3856;
-    --mo-chip: var(--mo-solid);
-    --mo-glass: rgb(46 56 90 / 88%);
+    --mo-chip: rgb(255 255 255 / 10%);
+    --mo-glass: linear-gradient(rgb(255 247 242 / 6%), rgb(240 246 255 / 3.4%) 220px);
     --mo-peach: #f2b184;
-    --mo-scrim: rgb(14 22 46 / 20%);
+    --mo-scrim: transparent;
     --mo-ring: rgb(255 255 255 / 72%);
-    --mo-header: linear-gradient(#94aed6, #c8bfd8 72%, #e2bfb4);
   }
 
-  /* 天空往上收之後，底下接雲海最深的顏色 */
   .chat-main-content:has(> .moments-sky) { background: #111c34 url("/art/chat/sky-moments.webp") 50% 100% / 100% 200% no-repeat !important; }
 
   /* 這一頁和它的彈窗都讀同一組夜藍色票 */
@@ -52,15 +55,27 @@
   .moments-art > .page-body { background: transparent !important; }
   .moments-art .page-header { background: var(--system-header) !important; border-bottom-color: transparent !important; }
 
-  /* 標題列沒有實底，捲過去的貼文在它的邊緣裁掉，不會跟標題疊字；下面讓貼文從懸浮分頁後面捲過去；
-     開著彈窗時不能裁（彈窗在同一層），改成鋪底色。 */
+  /* 標題列沒有底，貼文捲到它下面就慢慢淡掉，沒有硬邊；下面讓貼文從懸浮分頁後面捲過去。
+     開著彈窗時不能淡（彈窗在同一層），改在標題後面補同一張天空、同一個位置。 */
+  .moments-art { --mo-head: calc(var(--page-header-safe-top, 48px) + var(--page-header-content-height, 54px)); }
   .moments-art > .page-body { clip-path: inset(0 0 var(--mo-clip-end, var(--chat-tabbar-height, 92px))); color: var(--mo-paper); }
   .chat-app[data-tabbar-hidden] .moments-art { --mo-clip-end: 0px; }
-  .moments-art.is-scrolled > .page-body {
-    clip-path: inset(calc(var(--page-header-safe-top, 48px) + var(--page-header-content-height, 54px)) 0 var(--mo-clip-end, var(--chat-tabbar-height, 92px)));
+  .moments-art:is(.is-scrolled, :not(.has-cover)) > .page-body:not(:has(.modal-overlay)) {
+    --mo-fade: linear-gradient(transparent calc(var(--mo-head) - 10px), rgb(0 0 0 / 30%) calc(var(--mo-head) - 4px), rgb(0 0 0 / 82%) calc(var(--mo-head) + 3px), #000 calc(var(--mo-head) + 9px));
+    -webkit-mask-image: var(--mo-fade);
+    mask-image: var(--mo-fade);
   }
-  .moments-art > .page-body:has(.modal-overlay) { clip-path: none !important; transition: none !important; }
-  .phone-shell[data-app] .moments-feed-page.moments-art.is-scrolled:has(> .page-body .modal-overlay) { --system-header: var(--mo-header); }
+  .moments-art > .page-body:has(.modal-overlay) { clip-path: none !important; }
+  .moments-art.is-scrolled:has(> .page-body .modal-overlay) > .page-header .page-header-safe-area::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0 0 -9px;
+    background: var(--mo-header, var(--mo-sky-image, url("/art/chat/sky-moments.webp")) 50% calc((100cqh - max(100cqh, 216.667cqw)) / 2) / max(100cqw, 46.154cqh) auto no-repeat);
+    -webkit-mask-image: linear-gradient(#000 calc(100% - 18px), transparent);
+    mask-image: linear-gradient(#000 calc(100% - 18px), transparent);
+    pointer-events: none;
+  }
   .phone-shell[data-app] .moments-art > .page-header :is(.page-title, .page-back-btn) { color: var(--mo-ink); }
   .phone-shell[data-app] .moments-art.has-cover:not(.is-scrolled) > .page-header .page-back-btn { color: #fff; }
   .moments-art:not(.has-cover) > .page-header .page-back-btn { filter: none !important; }
@@ -190,7 +205,7 @@
   .moments-menu .moments-menu-item:disabled { opacity: .6; }
 
   /* ── 選單、留言輸入、發文、彈窗 ── */
-  .moments-art .moment-art-actions .feed-post-action-menu { top: auto; right: 14px; bottom: 32px; border-radius: 18px; background: var(--mo-pop, color-mix(in srgb, var(--mo-solid) 90%, transparent)); border-color: var(--mo-line); box-shadow: none; backdrop-filter: var(--mo-pop-back, blur(16px)); -webkit-backdrop-filter: var(--mo-pop-back, blur(16px)); }
+  .moments-art .moment-art-actions .feed-post-action-menu { top: auto; right: 14px; bottom: 32px; border-radius: 18px; background: var(--mo-pop); border-color: var(--mo-line); box-shadow: none; backdrop-filter: var(--mo-pop-back); -webkit-backdrop-filter: var(--mo-pop-back); }
   .moments-art .feed-post-action-menu button { min-height: 44px; padding-inline: 12px; font: var(--float-weight, 400) calc(13.5px * var(--app-text-scale, 1))/1.4 var(--sky-serif); }
   .moments-art .feed-comment-modal-backdrop { background: var(--mo-scrim); }
   :is(.moments-art, .moments-modal) {
@@ -201,19 +216,22 @@
       background: var(--mo-panel);
       color: var(--mo-paper);
       box-shadow: inset 0 0 0 .6px var(--mo-rim);
-      backdrop-filter: var(--mo-panel-back, blur(18px));
-      -webkit-backdrop-filter: var(--mo-panel-back, blur(18px));
+      backdrop-filter: var(--mo-panel-back);
+      -webkit-backdrop-filter: var(--mo-panel-back);
     }
-    :is(.feed-comment-modal-send, .compose-inline-btn, .ui-btn-primary, .ui-btn-action) { border-radius: 999px; background: rgb(255 255 255 / 20%); color: #fff; box-shadow: inset 0 0 0 .6px var(--mo-rim); }
+    :is(.feed-comment-modal-send, .compose-inline-btn, .ui-btn-primary, .ui-btn-action) { border-radius: 999px; background: rgb(255 255 255 / 20%); color: var(--mo-paper); box-shadow: inset 0 0 0 .6px var(--mo-rim); }
     :is(.modal-title, .feed-comment-modal-title, .compose-modal-title, .ui-btn, .feed-comment-modal-send, .feed-comment-modal-cancel, .compose-inline-btn) { font-family: var(--float-art-serif); font-weight: 400; }
     :is(input, textarea, .modal-body, .feed-post-edit-field, .compose-nav-label, .compose-nav-value, .compose-nav-icon-text, .chat-contact-name, .feed-comment-modal-input, .chat-generated-image-error-text, .feed-post-edit-check) { font-family: var(--float-art-sans-light); font-weight: var(--float-weight, 400); }
     svg { stroke-width: 1.2; }
     .modal-dialog .font-semibold { font-weight: var(--float-weight, 400); }
-    .ui-btn-danger { background: rgb(255 167 156 / 14%); color: #ffb9b0; }
+    .ui-btn-danger { background: rgb(255 167 156 / 14%); color: #ffe3df; }
     .ui-btn-ghost { background: rgb(255 255 255 / 6%); color: var(--mo-paper); }
     :is(input, textarea)::placeholder { color: var(--mo-muted); opacity: .8; }
   }
   .phone-shell[data-app] .moments-art .ui-btn-danger { background: rgb(255 167 156 / 17%); }
+  /* 開著彈窗時只有後面的貼文和封面退淡，天空和雲不變暗 */
+  .moments-art:has(.modal-overlay, .feed-comment-modal-backdrop) :is(.moment-art-post, .feed-cover-image, .feed-load-more-row, .feed-notif-banner),
+  body:has(> .moments-modal) .moments-art :is(.moment-art-post, .feed-cover-image, .feed-load-more-row, .feed-notif-banner) { opacity: var(--mo-behind, .25); }
   .moments-art .compose-photo-remove { background: rgb(18 30 53 / 72%); color: #fff; }
   /* 發文面板：圓角跟其他彈窗一樣；內容在圓角邊緣淡出，捲到底時名單的名字完整露出，底下留一點空 */
   .moments-art :is(.compose-modal, .modal-dialog, .feed-comment-modal-dialog), body > .moments-modal > .modal-dialog { border-radius: 26px; }
@@ -262,10 +280,12 @@
     --mo-menu-back: blur(12px) brightness(.5);
     --mo-pop: rgb(255 255 255 / 16%);
     --mo-pop-back: blur(12px) brightness(.3);
-    --mo-glass: rgb(43 50 60 / 88%);
+    --mo-behind: .4;
+    --mo-glass: rgb(98 105 116 / 24%);
+    --mo-chip: rgb(62 70 82 / 72%);
+    --mo-sky-image: url("/art/chat/sky-room-dark.webp");
     --mo-ring: rgb(255 255 255 / 52%);
     --mo-scrim: rgb(10 13 18 / 40%);
-    --mo-header: linear-gradient(#333c47, #4a525d 60%, #59606a);
   }
   .moments-art.has-cover { --mo-header: linear-gradient(#242c36, #333b46); }
   .moments-menu .chat-list-initial, .moments-notif .chat-list-initial { background: linear-gradient(160deg, #747d8b, #515966); }
@@ -276,49 +296,79 @@
   :is(.moments-art, .moments-modal) .ui-btn-danger.ui-btn-danger { background: rgb(150 62 62 / 34%); color: #ffd6d6; }
   :is(.moments-art, .moments-modal) .ui-btn-primary, :is(.moments-art, .moments-modal) :is(.feed-comment-modal-send, .compose-inline-btn, .ui-btn-action) { background: rgb(255 255 255 / 14%); }
   :is(.moments-art, .moments-modal) :is(input, textarea)::placeholder { opacity: 1; }
-  /* 開著彈窗時後面的貼文和封面退淡，玻璃才能放薄、字還是清楚，邊緣也不會透出一半的字 */
-  .moments-art:has(.modal-overlay, .feed-comment-modal-backdrop) :is(.moment-art-post, .feed-cover-image),
-  body:has(> .moments-modal) .moments-art :is(.moment-art-post, .feed-cover-image) { opacity: .4; }
 }
 
-/* ── 捲動 ──
-   地平線跟著個人資料一起往上走，收到標題列裡，貼文永遠落在雲海上，玻璃就能放透。
-   只用 transform 跟著捲動條，不跑程式。不支援或關掉動效時天空不動、貼文用上面較實的底。 */
-@supports (animation-timeline: scroll()) and (timeline-scope: --moments) {
-  @media (prefers-reduced-motion: no-preference) {
-    :where(.phone-shell:not([data-ui-motion="off"])) {
-      .chat-main-content:has(> .moments-sky) { timeline-scope: --moments; }
-      .moments-art > .page-body { scroll-timeline: --moments block; transition: clip-path 200ms var(--ease-out, ease-out); }
-      .moments-sky {
-        animation: moments-sky linear both;
-        animation-timeline: --moments;
-        animation-range: 0 300px;
-      }
-      .moments-sky::after {
-        content: "";
-        position: absolute;
-        inset: 0;
-        background: linear-gradient(transparent 38%, rgb(17 28 58 / 62%) 41%, rgb(17 28 58 / 62%) 60%, transparent 82%);
-        opacity: 0; /* 內容不夠長、不能捲時動畫不會作用，要停在原圖 */
-        animation: moments-dusk linear both;
-        animation-timeline: --moments;
-        animation-range: 0 300px;
-      }
-      .moments-art { --mo-glass: linear-gradient(rgb(255 247 242 / 6%), rgb(240 246 255 / 3.4%) 220px); --mo-chip: rgb(255 255 255 / 10%); }
-      /* 捲動中開彈窗，標題列要鋪底：鋪同一張已經收上去的天空，看起來跟沒開彈窗一樣 */
-      .moments-art:not(.has-cover) { --mo-header: url("/art/chat/sky-moments.webp") 50% 0 / 100% calc(100cqh * var(--sky-squash)) no-repeat; }
-    }
-    :where(html[data-float-theme="dark"][data-float-dark="app"] .phone-shell:not([data-ui-motion="off"])) {
-      .moments-art { --mo-glass: rgb(98 105 116 / 24%); --mo-chip: rgb(62 70 82 / 72%); }
-      .moments-art:not(.has-cover) { --mo-header: linear-gradient(rgb(28 35 45 / 0%) 24%, rgb(28 35 45 / 62%) 58%, rgb(28 35 45 / 72%) 95%, transparent), url("/art/chat/sky-room-dark.webp") 50% 0 / 100% calc(100cqh * var(--sky-squash)) no-repeat; }
-      /* 天空收進標題列時，地平線上面那段亮光也要壓暗，標題和圖示才清楚 */
-      .moments-sky.moments-sky::after { background: linear-gradient(rgb(28 35 45 / 0%) 10%, rgb(28 35 45 / 62%) 24%, rgb(28 35 45 / 72%) 39.5%, transparent 41.5%); }
-    }
+/* ── 背景固定，貼文從上面捲過去 ──
+   字在天空上用深字、過了地平線換白字；位置由 lib/home-glass-sides.ts 標（data-hg-side、data-hg-near），這裡只給顏色，照片不換。
+   換過封面時上半是封面，照舊全部白字；深色也全部白字。 */
+@property --mo-paper { syntax: "<color>"; inherits: true; initial-value: #fff; }
+@property --mo-text { syntax: "<color>"; inherits: true; initial-value: #fff; }
+@property --mo-muted { syntax: "<color>"; inherits: true; initial-value: #fff; }
+:where(html:not([data-float-dark~="moments"])) {
+  :is(.phone-shell .moments-art.moments-art, body > .moments-modal) [data-hg-side] {
+    --c-text-title: var(--mo-paper);
+    --c-text: var(--mo-text);
+    --c-icon: var(--mo-muted);
+    --c-icon-active: var(--mo-paper);
+    --mo-halo: 52 42 66;
   }
+  :is(.phone-shell .moments-art.moments-art, body > .moments-modal) [data-hg-near] {
+    text-shadow: 0 0 2px rgb(var(--mo-halo) / 62%), 0 0 5px rgb(var(--mo-halo) / 62%), 0 0 10px rgb(var(--mo-halo) / 56%), 0 0 18px rgb(var(--mo-halo) / 48%);
+  }
+  :where(.moments-art, .moments-modal) :where([data-hg-side]) { color: var(--mo-paper); }
+  .phone-shell .moments-art.moments-art .moment-line { color: var(--mo-paper); }
+  .phone-shell .moments-art.moments-art .feed-post-action-menu { text-shadow: none; }
 }
-/* 夕陽正下方那一帶雲比較亮：跟著捲動暗下來，停在最上面時是原圖 */
-@keyframes moments-sky { to { transform: scaleY(var(--sky-squash)); } }
-@keyframes moments-dusk { to { opacity: 1; } }
+:where(html[data-float-theme="dark"][data-float-dark="app"]) .phone-shell .moments-art.moments-art [data-hg-side] { --mo-halo: 24 24 30; }
+:where(html:not([data-float-theme="dark"])) :is(.phone-shell .moments-art.moments-art, body > .moments-modal) {
+  [data-hg-side="clouds"] { --mo-muted: rgb(255 255 255 / 90%); --mo-text: rgb(255 255 255 / 95%); }
+  &:not(.has-cover) [data-hg-side="sky"] {
+    --mo-paper: rgb(20 28 50);
+    --mo-text: rgb(32 42 68);
+    --mo-muted: rgb(36 46 72);
+    --mo-line: rgb(32 42 70 / 18%);
+    --mo-peach: #a63f12;
+    --mo-chip: rgb(255 255 255 / 20%);
+    --mo-rim: rgb(32 42 70 / 34%);
+    --mo-halo: 255 232 218;
+    --c-danger: #8f1f2a;
+    --c-input: rgb(255 255 255 / 20%);
+    --c-input-border: rgb(255 255 255 / 58%);
+    --mo-ring: rgb(32 42 70 / 60%);
+    --sky-serif: var(--float-art-serif-regular);
+  }
+  &:not(.has-cover) [data-hg-near][data-hg-side="sky"] { --mo-paper: rgb(14 21 40); --mo-text: rgb(18 26 47); --mo-muted: rgb(18 26 47); }
+  /* 貼文選單固定深字 */
+  .feed-post-action-menu.feed-post-action-menu { --mo-paper: rgb(20 28 50); --mo-text: rgb(20 28 50); --mo-muted: rgb(20 28 50); --mo-line: rgb(32 42 70 / 14%); --mo-rim: rgb(255 255 255 / 62%); --c-text-title: rgb(20 28 50); --c-text: rgb(20 28 50); --c-icon: rgb(20 28 50); --c-danger: #8f1f2a; border-color: var(--mo-rim); color: rgb(20 28 50); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :is(.phone-shell:not([data-ui-motion="off"]) .moments-art, body:has(.phone-shell:not([data-ui-motion="off"])) > .moments-modal) [data-hg-side] { transition: --mo-paper .2s linear, --mo-text .2s linear, --mo-muted .2s linear; }
+}
+
+/* 彈窗：天空上的按鈕是淡白玻璃、深字，紅字深一點；後面柔開，標題列和懸浮分頁留清楚 */
+:where(html:not([data-float-theme="dark"])) :is(.phone-shell .moments-art.moments-art:not(.has-cover), body > .moments-modal) {
+  :is(.ui-btn, .feed-comment-modal-send, .feed-comment-modal-cancel, .compose-inline-btn):is([data-hg-side="sky"], [data-hg-side="sky"] *) { background: rgb(255 255 255 / 24%); color: var(--mo-paper); }
+  :is(.ui-btn-primary, .ui-btn-action, .feed-comment-modal-send, .compose-inline-btn):is([data-hg-side="sky"], [data-hg-side="sky"] *) { background: rgb(255 255 255 / 42%); }
+  .ui-btn-danger:is([data-hg-side="sky"], [data-hg-side="sky"] *) { background: rgb(143 31 42 / 12%); color: #8f1f2a; }
+}
+:where(html:not([data-float-theme="dark"])) :is(.moments-art .modal-overlay, .feed-comment-modal-layer, body > .moments-modal)::before {
+  --mo-soft: linear-gradient(transparent 100px, #000 124px, #000 calc(100% - 98px), transparent calc(100% - 86px));
+  content: "";
+  position: absolute;
+  inset: 0;
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+  -webkit-mask-image: var(--mo-soft);
+  mask-image: var(--mo-soft);
+  pointer-events: none;
+}
+:where(html:not([data-float-theme="dark"])) .moments-art:has(.modal-overlay, .feed-comment-modal-backdrop) .feed-post-media { opacity: .5; }
+:where(html:not([data-float-theme="dark"])) body:has(> .moments-modal) .moments-art .feed-post-media { opacity: .5; }
+/* 換過封面：後面可能很亮也可能很暗，彈窗維持白字，玻璃後面收暗一點 */
+:where(html:not([data-float-theme="dark"])) :is(.moments-art.has-cover, body:has(.moments-art.has-cover) > .moments-modal) {
+  --mo-panel: rgb(62 52 82 / 34%);
+  --mo-panel-back: blur(15px) brightness(.62);
+}
 
 /* 發文浮現：自己剛發的、剛生成的那一則從上面落下來一次 */
 @media (prefers-reduced-motion: no-preference) {
@@ -332,6 +382,7 @@
 
 /* 不支援霧面的瀏覽器：深色面板改用實底 */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .phone-shell .moments-art, body > .moments-modal { --mo-panel: linear-gradient(#a9b4d4, #6b6c90); --mo-pop: rgb(236 242 252 / 96%); }
   :where(html[data-float-theme="dark"][data-float-dark="app"]) .phone-shell .moments-art,
   :where(html[data-float-theme="dark"][data-float-dark="app"]) body > .moments-modal { --mo-panel: rgb(52 58 67 / 94%); --mo-pop: rgb(52 58 67 / 94%); }
 }

@@ -12,6 +12,7 @@ import { MomentPostCard } from "./moment-post-card";
 import { MomentsCompose } from "./moments-compose";
 import { ConfirmDialog } from "@/components/ui/modal";
 import { useChatEntrance } from "./use-chat-entrance";
+import { useMomentsSky } from "./use-chat-sky";
 import { ArtBackdrop } from "@/components/ui/art-backdrop";
 import { PageShell } from "@/components/ui/page-shell";
 import { AlertCircle, Image as ImageIcon, PenLine, RefreshCw } from "lucide-react";
@@ -100,6 +101,7 @@ export function MomentsFeed({ onCloseApp }: MomentsFeedProps) {
     const coverInputRef = useRef<HTMLInputElement>(null);
     const scrollRef = useRef<HTMLDivElement>(null);
     const enter = useChatEntrance("feeds", scrollRef);
+    useMomentsSky(scrollRef, skyArt);
     const [userIdentity, setUserIdentity] = useState(() => resolveUserIdentity());
     const [signature, setSignature] = useState(() => {
         if (typeof window !== "undefined") {

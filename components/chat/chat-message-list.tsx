@@ -12,6 +12,7 @@ import { PENDING_REPLY_PREFIX } from "@/lib/friend-request-engine";
 import { clearRequestsForCharacter, dispatchFriendRequestUpdated } from "@/lib/friend-request-storage";
 import { UserProfilePanel } from "./user-profile-panel";
 import { useChatEntrance } from "./use-chat-entrance";
+import { useChatSky } from "./use-chat-sky";
 import { ArtBackdrop } from "@/components/ui/art-backdrop";
 import { PageShell } from "@/components/ui/page-shell";
 import { GroupCreateModal } from "./group-create-modal";
@@ -103,6 +104,18 @@ type ChatMessageListProps = {
 export function ChatMessageList({ onCloseApp, activeSession, onSelectSession, onSelectMascot, onSessionsLoaded }: ChatMessageListProps) {
     const pageRef = React.useRef<HTMLDivElement>(null);
     const enter = useChatEntrance("messages", pageRef);
+    useChatSky(pageRef);
+    // 分頁籤黏到標題列下面時才補一片天空遮住捲過去的列
+    const horizonRef = React.useRef<HTMLDivElement>(null);
+    useEffect(() => {
+        const mark = horizonRef.current;
+        if (!mark || typeof IntersectionObserver === "undefined") return;
+        const observer = new IntersectionObserver(([entry]) => {
+            pageRef.current?.toggleAttribute("data-tabs-stuck", !entry.isIntersecting);
+        }, { root: mark.parentElement, rootMargin: "-1px 0px 0px 0px" });
+        observer.observe(mark);
+        return () => observer.disconnect();
+    }, []);
     const [sessions, setSessions] = useState<ChatSession[]>(NOT_LOADED);
     useEffect(() => { if (sessions !== NOT_LOADED) onSessionsLoaded?.(sessions); }, [onSessionsLoaded, sessions]);
     const [listFilter, setListFilter] = useState("");
@@ -216,7 +229,7 @@ export function ChatMessageList({ onCloseApp, activeSession, onSelectSession, on
 
     return (
         <div ref={pageRef} className={`chat-list-page relative flex-1 h-full ${enter}`} data-searching={isSearching || undefined}>
-            <ArtBackdrop src="/art/chat/sky.webp" darkSrc="/art/chat/sky-room-dark.webp" tone="#92acd5" className="chat-list-sky" dimOnScroll=".chat-inbox > .page-body" />
+            <ArtBackdrop src="/art/chat/sky.webp" darkSrc="/art/chat/sky-room-dark.webp" tone="#92acd5" className="chat-list-sky" />
             <PageShell
                 className="chat-inbox"
                 onBack={onCloseApp}
@@ -267,7 +280,7 @@ export function ChatMessageList({ onCloseApp, activeSession, onSelectSession, on
                     </span>
                 }
             >
-                <div className="chat-list-horizon" aria-hidden="true" />
+                <div ref={horizonRef} className="chat-list-horizon" aria-hidden="true" />
                 <div className="chat-list-tabs" role="group" aria-label="篩選聊天">
                     {(["all", "private", "group"] as const).map(tab => (
                         <button

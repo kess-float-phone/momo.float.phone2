@@ -1318,12 +1318,12 @@ export function OfflinePushSettingsPage({ onBack, paper = false }: { onBack: () 
         };
         upsertIdleReconnectRule(rule);
         setTmBusy(true);
-        setTmHint("已儲存本地規則，正在預約離線推送...");
+        setTmHint("已儲存本機規則，正在預約離線推送...");
         const armResult = await armIdleReconnectBailout(rule);
         setTmBusy(false);
         setTmHint(armResult.ok
-            ? `已建立：超過 ${amount}${UNIT_LABEL[tmIdleUnit]}沒訊息時，TA 會主動來找你；服務端離線推送已預約。`
-            : `已建立本地規則，但離線推送未預約成功：${armResult.reason}`);
+            ? `已建立：超過 ${amount}${UNIT_LABEL[tmIdleUnit]}沒訊息時，TA 會主動來找你；伺服器離線推送已預約。`
+            : `已建立本機規則，但離線推送未預約成功：${armResult.reason}`);
         refreshTimedSchedules();
     };
 
@@ -1356,12 +1356,12 @@ export function OfflinePushSettingsPage({ onBack, paper = false }: { onBack: () 
         };
         saveTimedWakeSchedule(schedule);
         setTmBusy(true);
-        setTmHint("已儲存本地定時，正在預約離線推送...");
+        setTmHint("已儲存本機定時，正在預約離線推送...");
         const armResult = await armTimedWakeBailout(schedule);
         setTmBusy(false);
         setTmHint(armResult.ok
-            ? `已建立：${amount}${UNIT_LABEL[tmUnit]}後 TA 會主動來找你；服務端離線推送已預約。`
-            : `已建立本地定時，但離線推送未預約成功：${armResult.reason}`);
+            ? `已建立：${amount}${UNIT_LABEL[tmUnit]}後 TA 會主動來找你；伺服器離線推送已預約。`
+            : `已建立本機定時，但離線推送未預約成功：${armResult.reason}`);
         refreshTimedSchedules();
     };
 
@@ -1378,7 +1378,7 @@ export function OfflinePushSettingsPage({ onBack, paper = false }: { onBack: () 
             : remainMinutes >= 60
                 ? `${Math.round(remainMinutes / 60 * 10) / 10} 小時後`
                 : `${remainMinutes} 分鐘後`;
-        const absolute = new Date(fireAt).toLocaleString("zh-CN", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
+        const absolute = new Date(fireAt).toLocaleString("zh-TW", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
         return `${remain}（${absolute}）`;
     };
 
@@ -1618,7 +1618,7 @@ export function OfflinePushSettingsPage({ onBack, paper = false }: { onBack: () 
                 <p className="menu-group-desc mx-2">
                     {tmHint || (tmMode === "idle"
                         ? `你長時間不發訊息時 TA 會主動來找你；不回覆最多連發 ${IDLE_RECONNECT_MAX_CONSECUTIVE} 次，回覆後重新開始計。每個角色一條規則。`
-                        : "每個角色同時僅保留一條，新建會替換舊的。關掉後台由服務端接管生成並推送（需開啟離線推送）。")}
+                        : "每個角色同時僅保留一條，新建會替換舊的。關掉後台由伺服器接管生成並推送（需開啟離線推送）。")}
                 </p>
 
                 {(timedSchedules.length > 0 || idleRules.length > 0) && (

@@ -19,6 +19,7 @@ import { PageShell } from "@/components/ui/page-shell";
 import { pinyin } from "pinyin-pro";
 import { kvSet } from "@/lib/kv-db";
 import { scrollElementWithinContainer } from "@/lib/dom-scroll";
+import { useChatSky } from "./use-chat-sky";
 import { ArtBackdrop } from "@/components/ui/art-backdrop";
 import { UserPlus } from "lucide-react";
 import { NameInitial } from "./name-initial";
@@ -71,6 +72,8 @@ export function ChatContactsList({ onCloseApp, onSelectSession, onSelectMascot, 
     const chars = useMemo(() => loadCharacters(), []);
     const deferredContactFilter = useDeferredValue(contactFilter);
     const bodyRef = useRef<HTMLDivElement>(null);
+    const pageRef = useRef<HTMLDivElement>(null);
+    useChatSky(pageRef);
     const sectionRefs = useRef<Record<string, HTMLDivElement | null>>({});
     const [shown, setShown] = useState(CONTACT_BATCH);
     const moreRef = useRef<HTMLDivElement>(null);
@@ -230,8 +233,8 @@ export function ChatContactsList({ onCloseApp, onSelectSession, onSelectMascot, 
         chars.find(c => c.id === req.characterId);
 
     return (
-        <div className="chat-list-page chat-sky-inner chat-contacts-page relative flex-1 h-full">
-            <ArtBackdrop src="/art/chat/sky.webp" darkSrc="/art/chat/sky-room-dark.webp" tone="#92acd5" className="chat-list-sky" dimOnScroll=".chat-inbox > .page-body" />
+        <div ref={pageRef} className="chat-list-page chat-sky-inner chat-contacts-page relative flex-1 h-full">
+            <ArtBackdrop src="/art/chat/sky.webp" darkSrc="/art/chat/sky-room-dark.webp" tone="#92acd5" className="chat-list-sky" />
             <PageShell
                 className="chat-inbox"
                 title="聯絡人"

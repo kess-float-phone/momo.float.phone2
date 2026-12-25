@@ -17,13 +17,19 @@ import { loadCharacters } from "@/lib/character-storage";
 import { resolveUserIdentity } from "@/lib/settings-storage";
 import { buildTwoLevelMomentThreads } from "@/lib/moments-comment-threading";
 import { getChatImageFromIndexedDB } from "@/lib/chat-asset-storage";
-import { splitBilingualText } from "@/lib/bilingual-text";
+import { normalizeBilingualTextInput, splitBilingualText } from "@/lib/bilingual-text";
 import { retryMomentGeneratedPhoto } from "@/lib/generated-image-retry";
 import { hasCharacterReferenceImage } from "@/lib/image-generation-service";
 import { GeneratedImageErrorDialog } from "./generated-image-error-dialog";
 import { Trash2, MoreHorizontal, MapPin, Heart, MessageCircle, Pencil } from "lucide-react";
 import { ConfirmDialog } from "@/components/ui";
 import { CommentLineIcon, HeartLineIcon, MoreDotsIcon } from "./chat-art-icons";
+
+/** 長文拆成一句一句，跨過地平線時每句各自換深淺字；短文、雙語照原本的方式 */
+function longSentences(text: string): string[] | null {
+    if (text.length < 70 || splitBilingualText(text)) return null;
+    return normalizeBilingualTextInput(text).trim().match(/[^。！？!?\n]*[。！？!?\n]+[」』）”’]*|[^。！？!?\n]+/g);
+}
 
 type Props = {
     post: MomentPost;
@@ -129,6 +135,7 @@ export function MomentPostCard({ post, art = false, fresh = false, modalClassNam
 
     // Time formatting
     const timeAgo = formatTimeAgo(post.createdAt);
+    const sentences = art ? longSentences(post.content) : null;
 
     // Like handling
     const isLikedByUser = post.likes.some(l => l.authorType === "user");
@@ -383,11 +390,11 @@ export function MomentPostCard({ post, art = false, fresh = false, modalClassNam
 
             {/* Text content */}
             <div className="feed-post-content ts-16 leading-[1.75] text-[var(--c-text-title)] whitespace-pre-wrap break-words mb-3 w-full">
-                <BilingualTextBlock
+                {sentences ? <div>{sentences.map((line, index) => <span key={index} className="moment-line">{line}</span>)}</div> : <BilingualTextBlock
                     text={post.content}
                     mode="plain"
                     defaultExpanded={defaultTranslationExpanded}
-                />
+                />}
             </div>
 
             {/* Location */}

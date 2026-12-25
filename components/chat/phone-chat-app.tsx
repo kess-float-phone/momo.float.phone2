@@ -7,6 +7,7 @@ import { MomentsFeed } from "./moments-feed";
 import { ChatRoom } from "./chat-room";
 import { MascotChatRoom } from "./mascot-chat-room";
 import { UserProfilePanel } from "./user-profile-panel";
+import { useChatSky, useModalSky } from "./use-chat-sky";
 import { ArtBackdrop } from "@/components/ui/art-backdrop";
 import { TabContactsIcon, TabHomeIcon, TabMessageIcon, TabMomentsIcon } from "./chat-art-icons";
 import { CHAT_MESSAGE_PUSHED_EVENT, ChatSession, loadChatContacts, loadChatSessions, pushChatMessage, hydrateChatStorage, isChatStorageHydrated, markChatSessionRead, setActiveChatSessionId } from "@/lib/chat-storage";
@@ -37,6 +38,13 @@ function countUnread(): number {
     return listedSessions.reduce((n, s) => n + (s.isGroup || contacts.has(s.contactId) ? Math.max(0, s.unreadCount || 0) : 0), 0);
 }
 
+/** 主頁和它的內頁共用的外層：天空固定在後面 */
+function SkyPage({ children }: { children: React.ReactNode }) {
+    const ref = useRef<HTMLDivElement>(null);
+    useChatSky(ref);
+    return <div ref={ref} className="chat-list-page chat-sky-inner relative flex-1 h-full">{children}</div>;
+}
+
 export type PhoneChatAppProps = {
     onClose: () => void;
     initialSessionId?: string | null;
@@ -60,6 +68,8 @@ export const PhoneChatApp = memo(function PhoneChatApp({ onClose, initialSession
     // Cache all visited sessions so their ChatRoom stays mounted (hidden)
     const [visitedSessions, setVisitedSessions] = useState<Map<string, ChatSession>>(new Map());
     const [dbReady, setDbReady] = useState(isChatStorageHydrated);
+    const mainRef = useRef<HTMLDivElement>(null);
+    useModalSky(mainRef, dbReady);
     const [hideTabBar, setHideTabBar] = useState(false);
     const [unread, setUnread] = useState(countUnread);
     const handleSessionsLoaded = useCallback((sessions: ChatSession[]) => {
@@ -298,7 +308,7 @@ export const PhoneChatApp = memo(function PhoneChatApp({ onClose, initialSession
             {/* Homepage appearance CSS is the lowest chat styling layer. */}
             {chatAppCSS && <SessionCustomCSS css={chatAppCSS} scope=".chat-app" />}
             {/* The Main Content Area */}
-            <div className="chat-main-content relative flex-1 flex flex-col overflow-hidden" {...(activeSession || activeMascot ? { "data-covered-by-room": "" } : {})}>
+            <div ref={mainRef} className="chat-main-content relative flex-1 flex flex-col overflow-hidden" {...(activeSession || activeMascot ? { "data-covered-by-room": "" } : {})}>
                 {activeTab === "messages" && <ChatMessageList onSessionsLoaded={handleSessionsLoaded} onCloseApp={onClose} activeSession={activeSession} onSelectSession={(session) => { setActiveMascot(false); setActiveSession(session); }} onSelectMascot={handleSelectMascot} />}
                 {activeTab === "contacts" && (
                     <ChatContactsList
@@ -320,10 +330,10 @@ export const PhoneChatApp = memo(function PhoneChatApp({ onClose, initialSession
                 )}
                 {activeTab === "feeds" && <MomentsFeed onCloseApp={onClose} />}
                 {activeTab === "me" && (
-                    <div className="chat-list-page chat-sky-inner relative flex-1 h-full">
-                        <ArtBackdrop src="/art/chat/sky.webp" darkSrc="/art/chat/sky-room-dark.webp" tone="#92acd5" className="chat-list-sky" dimOnScroll=".page-shell > .page-body" />
+                    <SkyPage>
+                        <ArtBackdrop src="/art/chat/sky.webp" darkSrc="/art/chat/sky-room-dark.webp" tone="#92acd5" className="chat-list-sky" />
                         <UserProfilePanel onClose={() => setActiveTab("messages")} />
-                    </div>
+                    </SkyPage>
                 )}
             </div>
 
