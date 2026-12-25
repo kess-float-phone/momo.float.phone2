@@ -2,7 +2,7 @@
 import "./helpers/env";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { cleanFeedSummary, cleanFeedText, safeNewsLink } from "../../lib/hot-news-text";
+import { cleanFeedSummary, cleanFeedText, readableNewsText, safeNewsLink } from "../../lib/hot-news-text";
 import { fetchHotNewsDigest, loadCachedDigest, normalizeDigest } from "../../lib/hot-news";
 import { GET } from "../../app/api/hot-news/route";
 
@@ -64,4 +64,22 @@ test("伺服器：全部來源都連不上時回錯誤，不回空清單；連�
   assert.equal(data.items.length, 1);
   assert.equal(data.items[0].description, "");
   assert.equal(data.items[0].link, LONG);
+});
+
+test("顯示用：切一半的標籤、少分號的實體碼、沒寫 https 的網址都不露出來，正常的字不動", () => {
+  const cases: [string, string][] = [
+    [`" target="_blank">捷運新線明年通車</a>&nbsp;&nbsp;<font color="#6f6f6f">中央社`, "捷運新線明年通車 中央社"],
+    [`<a href="${LONG}" target="_blank">捷運新線明年通車</a>`, "捷運新線明年通車"],
+    ["捷運新線&nbsp中央社", "捷運新線 中央社"],
+    ["捷運新線&bull;中央社", "捷運新線 中央社"],
+    ["全文 news.example.com/rss/articles/CBMiYWh0?oc=5 請看", "全文 請看"],
+    [`捷運新線 ${"CBMi".repeat(20)}`, "捷運新線"],
+    ["AT&T、R&D 與 abc.com 合作，股價 < 100 元，A/B 測試 24/7", "AT&T、R&D 與 abc.com 合作，股價 < 100 元，A/B 測試 24/7"],
+  ];
+  for (const [raw, want] of cases) assert.equal(readableNewsText(raw), want);
+  assert.equal(readableNewsText(undefined), "");
+  // 點開的網址和存檔的那份不經過這裡
+  const digest = normalizeDigest({ updatedAt: "", items: [{ title: "捷運新線&bull;中央社", link: LONG }] });
+  assert.equal(digest?.items[0].link, LONG);
+  assert.equal(digest?.items[0].title, "捷運新線&bull;中央社");
 });

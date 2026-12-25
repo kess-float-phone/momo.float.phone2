@@ -68,3 +68,21 @@ export function safeNewsLink(raw: unknown): string {
   const link = typeof raw === "string" ? decodeEntitiesOnce(raw.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")).trim() : "";
   return /^https?:\/\/[^\s]+$/i.test(link) ? link : "";
 }
+
+const LOOSE_NAMED = new RegExp(`&(${Object.keys(NAMED).join("|")})(?![a-z0-9;])`, "g");
+
+/** 畫面上顯示用：手機裡舊的那份、來源切一半的字，再收一次漏網的標籤屬性、實體碼和沒有 https 的網址。
+ *  只用在顯示，不寫回存檔；清完什麼都不剩時由呼叫的地方決定怎麼辦。 */
+export function readableNewsText(raw: unknown): string {
+  return cleanFeedText(cleanFeedText(raw).replace(LOOSE_NAMED, (_, name: string) => NAMED[name]))
+    // 開頭被切掉的標籤：…" target="_blank">標題
+    .replace(/^[^<>]*\b(?:href|target|rel|class|style|src|color)\s*=\s*["'][^<>]*>/i, " ")
+    .replace(/\b(?:href|target|rel|class|style|src|color)\s*=\s*(?:"[^"]*"?|'[^']*'?)/gi, " ")
+    .replace(/<\/?(?:a|font|p|br|b|i|em|strong|span|div|img|ol|ul|li)\b/gi, " ")
+    .replace(/&[a-z][a-z0-9]{1,30};/gi, " ")
+    // 沒寫 https 的網址（要有斜線和路徑才算，品牌名 abc.com 留著）、整串編號
+    .replace(/(?<![a-z0-9@.-])(?:[a-z0-9-]+\.)+[a-z]{2,8}\/[a-z0-9%?&=_./#~+:-]*/gi, " ")
+    .replace(/[A-Za-z0-9_-]{48,}/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
