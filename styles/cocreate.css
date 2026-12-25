@@ -3,11 +3,11 @@
    所以鍵盤打開、狀態列高度不同、螢幕長短不同時，字都還是落在紙上。
    白天和夜晚各有自己的圖和尺寸：夜晚那張設計圖的紙窄一點、字小一點，用 --cc-k 一起縮。 */
 .cocreate-app {
-  --cc-ink: #222426;
+  --cc-ink: #36383b;
   --cc-muted: #3c4442;
   --cc-faint: #626a67;
   --cc-accent-ink: #062a19;
-  --cc-ai: #0f3521;
+  --cc-ai: #1f4633;
   --cc-user-bar: #a5a4a2;
   --cc-ai-bar: #86937f;
   --cc-rule: rgb(52 78 66 / 10%);
@@ -35,7 +35,7 @@
 
   /* 尺寸：設計圖縮到 402 寬量的 */
   --cc-k: 1;
-  --cc-title: #2b2c2d;
+  --cc-title: #393a3c;
   --cc-icon: #5d6e5d;
   --cc-stroke: .09px;
   --cc-gap-people: -1px;
@@ -93,11 +93,11 @@
 
 /* 夜晚：墨綠桌面、暖褐稿紙。紙上仍是深色字，桌面、彈窗、選單上是淺色字（見下一組） */
 :where([data-float-theme="dark"][data-float-dark="app"]) .cocreate-app {
-  --cc-ink: #131516;
+  --cc-ink: #26292a;
   --cc-muted: #3b3833;
   --cc-faint: #4d4942;
   --cc-accent-ink: #0a2513;
-  --cc-ai: #071d09;
+  --cc-ai: #142f18;
   --cc-user-bar: #7d766e;
   --cc-ai-bar: #5f6750;
   --cc-rule: rgb(48 56 46 / 17%);
@@ -112,7 +112,7 @@
   --cc-paper-image: url("/art/cocreate/paper-dark.webp");
 
   --cc-k: .89;
-  --cc-title: #17191a;
+  --cc-title: #282a2b;
   --cc-icon: #16290f;
   --cc-stroke: .15px;
   --cc-gap-people: -6px;
