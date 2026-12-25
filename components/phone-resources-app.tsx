@@ -140,7 +140,7 @@ export function PhoneResourcesApp({ onClose, onNotice, initialPage }: { onClose:
         <PageShell
             title={title}
             onBack={handleBack}
-            className={currentPage === "memory" && memoryView === "detail" ? "mem-detail" : undefined}
+            className={currentPage === "memory" && memoryView === "detail" ? "mem-detail" : currentPage === "vn_assets" ? "vna-host" : undefined}
             rightAction={showSettingsIcon ? (
                 <div className="memory-header-actions">
                     {showMemoryFilterIcon ? (

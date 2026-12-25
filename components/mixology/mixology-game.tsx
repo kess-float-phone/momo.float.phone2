@@ -733,7 +733,7 @@ export function MixologyGame({ sessionId, onBack, onToast, onBusyChange }: GameP
         return (
             <div className="mix-game">
                 <div className="mix-game-header">
-                    <button type="button" className="mix-icon-btn" onClick={onBack} aria-label="返回"><ChevronLeft size={20} /></button>
+                    <button type="button" className="mix-icon-btn" onClick={onBack} aria-label="返回"><ChevronLeft size={27} strokeWidth={1.3} /></button>
                     <div className="mix-game-title">對局不存在</div>
                     <span style={{ width: 32 }} />
                 </div>
@@ -1086,6 +1086,8 @@ export function MixologyGame({ sessionId, onBack, onToast, onBusyChange }: GameP
         saveMixSession(updated);
         setSession(updated);
     };
+    // 外觀 CSS 與機括介面是照深底寫的：這種局走夜裡的窗景
+    const mechanismInUse = mixSlotEntries(session.recipe.slots, "mechanism").length > 0;
     const bgStyle: CSSProperties & Record<string, string> = {
         ...(assets.cover ? { backgroundImage: `url(${assets.cover})` } : {}),
         "--mix-bg-mask": String(Math.max(0, 1 - bgTune.mask / 100)),
@@ -1095,10 +1097,10 @@ export function MixologyGame({ sessionId, onBack, onToast, onBusyChange }: GameP
     };
 
     return (
-        <div className="mix-game mix-garnish-scope" style={stateCssVars}>
+        <div className="mix-game mix-garnish-scope" style={stateCssVars} data-scene={assets.garnishCss || mechanismInUse ? "night" : undefined}>
             {/* 裝飾是可分享材料裡唯一直接進主文件的程式碼，注入前先收口到本畫面 */}
             {assets.garnishCss ? <style>{scopeMixCss(assets.garnishCss)}</style> : null}
-            <div className="mix-game-bg" style={bgStyle} />
+            <div className="mix-game-bg" data-bg={assets.cover ? "cover" : assets.garnishCss ? undefined : "window"} style={bgStyle} />
             <div className="mix-game-header">
                 <button type="button" className="mix-icon-btn" onClick={onBack} aria-label="返回"><ChevronLeft size={20} /></button>
                 <div className="mix-game-title">{session.charName}</div>
@@ -1127,7 +1129,7 @@ export function MixologyGame({ sessionId, onBack, onToast, onBusyChange }: GameP
                     <div className="mix-bgtune-mask" onClick={() => setBgTuneOpen(false)} />
                     <div className="mix-bgtune">
                         <label className="mix-bgtune-row">
-                            <span>蒙版亮度</span>
+                            <span>背景清晰</span>
                             <input
                                 type="range"
                                 min={-40}
@@ -1523,14 +1525,14 @@ export function MixologyGame({ sessionId, onBack, onToast, onBusyChange }: GameP
                                                             // eslint-disable-next-line @next/next/no-img-element
                                                             <img className="mix-slot-cover" src={mat.cover} alt={mat.name} />
                                                         ) : (
-                                                            <div className="mix-slot-glyph"><KindGlyph kind={kind} size={34} /></div>
+                                                            <div className="mix-slot-glyph">{kind === "character" ? session.charName.slice(0, 1) : <KindGlyph kind={kind} size={34} />}</div>
                                                         )}
                                                         <div className="mix-slot-name">{mat.name}{extra > 0 ? ` +${extra}` : ""}</div>
                                                         {mat.hook ? <div className="mix-slot-hook">{mat.hook}</div> : null}
                                                     </>
                                                 ) : locked ? (
                                                     <>
-                                                        <div className="mix-slot-glyph"><KindGlyph kind={kind} size={34} /></div>
+                                                        <div className="mix-slot-glyph">{kind === "character" ? session.charName.slice(0, 1) : <KindGlyph kind={kind} size={34} />}</div>
                                                         <div className="mix-slot-name">{session.charName}</div>
                                                     </>
                                                 ) : (

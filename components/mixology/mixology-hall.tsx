@@ -8,6 +8,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { createPortal } from "react-dom";
 import { CornerDownRight, Heart, Inbox, Loader2, Pencil, Trash2, Wine, X } from "lucide-react";
 import { fetchCurrentAccount } from "@/lib/account-client";
+import { MixCup } from "./mix-cup";
 import {
     deleteHallComment,
     fetchHallComments,
@@ -704,7 +705,7 @@ export function MixologyHall({
             <div style={{ paddingTop: 14 }}>
                 {recipes.map((entry) => (
                     <div className="mix-recipe-card" key={entry.id} onClick={() => void openRecipe(entry)}>
-                        {entry.cover ? <div className="mix-recipe-bg" style={{ backgroundImage: `url(${entry.cover})` }} /> : null}
+                        <div className="mix-thumb"><MixCup name={entry.name} /></div>
                         <div className="mix-recipe-main">
                             <div className="mix-recipe-name">{entry.name}</div>
                             <div className="mix-recipe-parts">

@@ -540,9 +540,7 @@ export function MixMaterialEditor({ kind, initial, onSave, onCancel }: EditorPro
                         {cover ? (
                             // eslint-disable-next-line @next/next/no-img-element
                             <img className="mix-cover-preview" src={cover} alt="封面" />
-                        ) : (
-                            <div className="mix-cover-preview" />
-                        )}
+                        ) : null}
                         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                             <button type="button" className="mix-pill-btn" onClick={() => fileRef.current?.click()}>選擇圖片</button>
                             {cover ? (
@@ -1039,8 +1037,8 @@ export function MixMaterialEditor({ kind, initial, onSave, onCancel }: EditorPro
                     onCancel={() => setModeConfirm(null)}
                 />,
             ) : null}
-            {error ? <div style={{ color: "#e2a3a3", fontSize: 12, marginTop: 12 }}>{error}</div> : null}
-            <div className="mix-form-footer">
+            <div className="mix-form-footer mix-editor-footer">
+                {error ? <div className="mix-form-error" role="alert">{error}</div> : null}
                 <button type="button" className="mix-ghost-btn" onClick={onCancel}>取消</button>
                 <button type="button" className="mix-brew-btn" onClick={handleSave}>儲存入櫃</button>
             </div>
