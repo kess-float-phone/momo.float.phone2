@@ -1,293 +1,50 @@
-/* PRESENCE · 以夜色維持自訂照片、訪談記錄和刊頭的文字對比。 */
-
-.interview-app .font-display {
-  font-family: "Bodoni Moda", Georgia, var(--issue-serif);
-  font-feature-settings: "lnum";
-  font-optical-sizing: auto;
-}
-
-.interview-app .font-serif {
-  font-family: "EB Garamond", Georgia, var(--issue-serif);
-}
-
-.interview-app .font-cn {
-  font-family: var(--issue-serif);
-}
-
-.interview-app .font-ui {
-  font-family: var(--app-font-family);
-}
-
-.interview-app .font-black {
-  font-weight: 900;
-}
-
+/* PRESENCE · 紙張、鉛字、單色印記。 */
 .interview-app {
   --interview-safe-top: var(--page-header-safe-top, 48px);
   --interview-head-height: var(--page-header-content-height, 42px);
+  --issue-page: #fdfdfb;
+  --issue-ink: #1b1b19;
+  --issue-caption: #63635e;
+  --issue-paper: #efefeb;
+  --issue-red: #c31d24;
+  --issue-rule: color-mix(in srgb, var(--issue-ink) 21%, transparent);
+  --issue-small: max(11px, calc(11px * var(--app-text-scale, 1)));
+  --issue-serif: var(--float-heading, serif);
+  --print-width: min(100%, 42rem);
   position: absolute;
   inset: 0;
   overflow: hidden;
+  background: var(--issue-page);
   color: var(--issue-ink);
-  font-family: var(--app-font-family);
-  background-color: var(--issue-night);
-  --issue-night: color-mix(in srgb, var(--ui-depth) 94%, var(--ui-sky));
-  --issue-page: color-mix(in srgb, var(--ui-depth) 87%, var(--ui-iris));
-  --issue-paper: color-mix(in srgb, var(--ui-depth) 84%, var(--ui-iris));
-  --issue-ink: color-mix(in srgb, var(--ui-light) 96%, var(--ui-iris));
-  --issue-caption: color-mix(in srgb, var(--ui-light) 77%, var(--ui-sky));
-  --issue-number: color-mix(in srgb, var(--ui-light) 43%, var(--ui-iris));
-  --issue-rule: color-mix(in srgb, var(--ui-light) 18%, transparent);
-  --issue-serif: "Songti TC", "Noto Serif TC", ui-serif, var(--app-font-family);
+  font-family: var(--float-body);
+  overflow-wrap: anywhere;
+  color-scheme: light;
 }
-
-/* Base text styles */
-.interview-small-caps {
-  font-family: var(--app-font-family);
-  text-transform: uppercase;
-  letter-spacing: .075em;
-  font-size: calc(11px * var(--app-text-scale, 1));
-  font-weight: 550;
-  color: var(--issue-caption);
-  font-variant-numeric: tabular-nums;
+[data-float-dark] .interview-app {
+  --issue-page: #131313;
+  --issue-ink: #f5f5f3;
+  --issue-caption: #bcbcb8;
+  --issue-paper: #292929;
+  --issue-red: #ff6262;
+  color-scheme: dark;
 }
-
-.interview-glass-bg {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-}
-
-.interview-glass-bg img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  filter: brightness(.64) saturate(.78);
-  transform: scale(1.05); /* 保留自訂照片的原始取景 */
-}
-
-.interview-glass-bg .overlay {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(156deg, color-mix(in srgb, var(--issue-page) 72%, transparent), color-mix(in srgb, var(--issue-night) 76%, transparent) 54%, color-mix(in srgb, var(--issue-night) 95%, transparent));
-}
-
-.interview-glass-bg > div:first-child:not(.overlay) {
-  background: linear-gradient(158deg, color-mix(in srgb, var(--ui-iris) 42%, var(--issue-night)), var(--issue-page) 38%, var(--issue-night) 82%);
-}
-
-.interview-glass-bg > div:first-child + .overlay {
-  background: radial-gradient(ellipse 90% 44% at 100% 0%, color-mix(in srgb, var(--ui-sky) 20%, transparent), transparent);
-}
-
-.interview-content {
-  position: relative;
-  z-index: 10;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-}
-
-/* 封面主標與文章標題分開縮放，窄螢幕保留完整刊名。 */
-
-.interview-scroll > section:first-child h1.font-display {
-  font-size: min(13vw, calc(52px * var(--app-text-scale, 1)));
-  line-height: 1.05;
-  letter-spacing: -.015em;
-  color: var(--issue-ink);
-  filter: none;
-}
-
-.interview-scroll > section:first-child h1.font-display + p {
-  font-size: calc(14px * var(--app-text-scale, 1));
-  color: var(--issue-caption);
-  letter-spacing: .26em;
-}
-
-.interview-content :is(.interview-scroll, .interview-drawer, .interview-article-open) :is([class~="text-white/30"], [class~="text-white/40"], [class~="text-white/50"], [class~="text-white/60"]) {
-  color: var(--issue-caption);
-}
-
-.interview-scroll > section:first-child .interview-small-caps,
-.interview-scroll article .interview-small-caps:first-child,
-.interview-article-open .interview-small-caps {
-  color: var(--issue-number);
-}
-
-.interview-app .interview-article-open {
-  background: var(--issue-night);
-  color: var(--issue-ink);
-}
-
-.interview-article-open article .font-cn {
-  color: var(--issue-ink);
-  line-height: 1.9;
-}
-
-.interview-article-open article .font-cn p:first-child::first-letter {
-  color: var(--issue-number);
-}
-
-.interview-content > .backdrop-blur-2xl {
-  background: color-mix(in srgb, var(--issue-night) 90%, transparent);
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-}
-
-/* Glass Panels */
-.interview-glass-panel {
-  background: color-mix(in srgb, var(--issue-paper) 79%, transparent);
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-  border: 1px solid var(--issue-rule);
-  border-radius: var(--ui-radius-card);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ui-light) 5%, transparent);
-}
-
-.interview-glass-panel-hover:hover {
-  background: color-mix(in srgb, var(--ui-iris) 12%, var(--issue-paper));
-  border: 1px solid color-mix(in srgb, var(--ui-light) 26%, transparent);
-}
-
-.interview-content .interview-modal-scrim + .interview-glass-panel {
-  background: var(--issue-paper);
-  box-shadow: var(--ui-shadow-panel);
-}
-
-.interview-content .interview-glass-panel[class~="border-white/70"] {
-  background: color-mix(in srgb, var(--ui-iris) 24%, var(--issue-paper));
-  border-color: var(--issue-number);
-  box-shadow: none;
-}
-
-.interview-scroll button.interview-glass-panel.opacity-60 {
-  opacity: .88;
-}
-
-.interview-scroll .interview-glass-panel > svg:first-child {
-  color: var(--issue-number);
-}
-
-/* Glass Inputs */
-.interview-glass-input {
-  background: rgba(255, 255, 255, 0.04);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 9999px;
-  color: rgba(255, 255, 255, 0.9);
-  transition: all 0.3s ease;
-}
-
-.interview-glass-input:focus {
-  outline: none;
-  background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(255, 255, 255, 0.25);
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1);
-}
-
-.interview-glass-input::placeholder {
-  color: rgba(255, 255, 255, 0.3);
-}
-
-.interview-scroll :is(select, input).interview-glass-input {
-  background: var(--issue-paper);
-  border-color: var(--issue-rule);
-  color: var(--issue-ink);
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-}
-
-.interview-scroll :is(select, input).interview-glass-input:focus {
-  border-color: var(--issue-number);
-}
-
-.interview-scroll input.interview-glass-input::placeholder {
-  color: var(--issue-caption);
-}
-
-/* Scroll areas */
-.interview-scroll {
-  flex: 1;
-  overflow-y: auto;
-  scrollbar-width: none;
-}
-.interview-scroll::-webkit-scrollbar {
-  display: none;
-}
-
-/* Buttons */
-.interview-icon-btn {
-  width: 40px;
-  height: 40px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: 0;
-  background: transparent;
-  color: var(--issue-ink);
-  border-radius: 50%;
-  transition: background-color 100ms ease, color 100ms ease;
-}
-
-.interview-icon-btn:hover {
-  background: color-mix(in srgb, var(--ui-light) 10%, transparent);
-  color: var(--issue-ink);
-}
-
-.interview-primary-btn {
-  background: var(--issue-number);
-  backdrop-filter: none;
-  border: 1px solid var(--issue-rule);
-  color: var(--ui-depth);
-  border-radius: 9999px;
-  min-height: 52px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  font-family: var(--app-font-family);
-  font-size: calc(13px*var(--app-text-scale,1));
-  letter-spacing: .015em;
-  text-transform: uppercase;
-  transition: background-color 100ms ease, opacity 100ms ease;
-  font-weight: 600;
-}
-
-.interview-primary-btn:active {
-  transform: scale(0.98);
-}
-
-.interview-primary-btn:disabled {
-  opacity: .68;
-  cursor: not-allowed;
-  color: var(--issue-caption);
-  background: var(--issue-paper);
-}
-
-.interview-content .interview-primary-btn > :is(span, svg) {
-  color: inherit;
-}
-
-.interview-content button[aria-label="新的一期"] {
-  background: var(--issue-number);
-  color: var(--ui-depth);
-  box-shadow: var(--ui-shadow-panel);
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-  scale: 1;
-  transition: opacity 100ms ease;
-}
-
-.interview-content button[aria-label="新的一期"]:active,
-.interview-icon-btn:active {
-  opacity: .72;
-}
-
-/* Layout Utilities */
+.interview-app[data-screen="interview"] { --issue-page: #efefee; --issue-paper: #fafafa; }
+[data-float-dark] .interview-app[data-screen="interview"] { --issue-page: #242424; --issue-paper: #303030; }
+.interview-content { position: relative; z-index: 10; height: 100%; display: flex; flex-direction: column; }
+.interview-app :is(.font-display, .font-cn, .font-serif, h1, h2, h3) { font-family: var(--issue-serif); font-style: normal; }
+.interview-app :is(button, select, textarea, input) { color: inherit; }
+.interview-app button:active { opacity: .6; }
+.interview-app :is(button, input, select, textarea):focus-visible { outline: 2px solid var(--issue-ink); outline-offset: -2px; }
+.interview-app :is(.border, .border-y, .border-t, .border-b) { border-color: var(--issue-rule); }
+.interview-caption, .interview-small-caps, .interview-app .text-xs { font-size: var(--issue-small); }
+.interview-small-caps { text-transform: uppercase; letter-spacing: .09em; font-variant-numeric: tabular-nums; }
+.interview-muted, .interview-caption, .interview-app .interview-deck { color: var(--issue-caption); }
+.interview-rule { background: var(--issue-rule); }
+.interview-scroll { flex: 1; overflow-y: auto; scrollbar-width: none; }
 .interview-header {
   position: relative;
   height: var(--interview-head-height);
+  min-height: 44px;
   margin-top: var(--interview-safe-top);
   padding: 1px 20px;
   flex: 0 0 auto;
@@ -295,232 +52,125 @@
   align-items: center;
   justify-content: space-between;
   border-bottom: 1px solid var(--issue-rule);
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-}
-.interview-header > .interview-small-caps {
-  font-size: calc(11px * var(--app-text-scale, 1));
-  color: var(--issue-ink);
-  letter-spacing: .025em;
   text-align: center;
 }
-.interview-article-open .interview-header {
-  background: var(--issue-night);
-}
+.interview-header > .interview-small-caps { letter-spacing: .025em; }
+.interview-icon-btn { width: 44px; height: 44px; flex: none; display: grid; place-items: center; }
 
-.interview-header::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 100%;
-  height: var(--interview-safe-top);
-  background: inherit;
-  pointer-events: none;
-}
-
-.interview-bottom-bar {
-  padding: 20px 24px max(24px, env(safe-area-inset-bottom));
-  background: linear-gradient(to top, rgba(0,0,0,0.8) 0%, rgba(0,0,0,0) 100%);
-}
-
-/* Animations */
-.fade-in {
-  animation: fadeIn 0.4s ease-out forwards;
-}
-
-@keyframes fadeIn {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-.interview-spin {
-  animation: spin 1s linear infinite;
-}
-
-@keyframes spin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
-}
-
-.interview-pulse-glow {
-  animation: pulseGlow 2s infinite alternate;
-}
-
-@keyframes pulseGlow {
-  from { box-shadow: 0 0 10px rgba(255, 255, 255, 0.1); }
-  to { box-shadow: 0 0 20px rgba(255, 255, 255, 0.3); }
-}
-
-/* Typing Indicator */
-.interview-typing span i {
-  display: inline-block;
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: rgba(255,255,255,0.6);
-  margin-right: 4px;
-  animation: typingBounce 1.4s infinite ease-in-out both;
-}
-
-.interview-typing span i:nth-child(1) { animation-delay: -0.32s; }
-.interview-typing span i:nth-child(2) { animation-delay: -0.16s; }
-
-@keyframes typingBounce {
-  0%, 80%, 100% { transform: scale(0); }
-  40% { transform: scale(1); }
-}
-
-/* Modal Scrims */
-.interview-modal-scrim {
-  position: absolute;
-  inset: 0;
-  background: color-mix(in srgb, var(--ui-depth) 72%, transparent);
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-  z-index: 50;
-}
-
-.interview-drawer {
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  width: min(85%, 340px);
-  background: var(--issue-night);
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-  border-left: 1px solid var(--issue-rule);
-  z-index: 60;
-  animation: drawerSlideIn 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-  display: flex;
-  flex-direction: column;
-}
-
-@keyframes drawerSlideIn {
-  from { transform: translateX(100%); }
-  to { transform: translateX(0); }
-}
-
-/* 觸控範圍至少 44px（402 寬手機巡檢） */
-.interview-icon-btn { width: 44px; height: 44px; }
-
-/* 目錄與選角頁採用玫瑰色刊頭，錄製與內頁沿用原來的夜色。 */
-.interview-app:is([data-screen="home"], [data-screen="setup"]) {
-  --issue-number: color-mix(in srgb, var(--c-icon-rose) 56%, var(--ui-light));
-  --issue-action-ink: var(--ui-depth);
-}
-:where(html:not([data-float-theme="dark"][data-float-dark])) .interview-app:is([data-screen="home"], [data-screen="setup"]) {
-  --issue-night: var(--c-page-body-bg);
-  --issue-page: var(--c-panel);
-  --issue-paper: var(--c-panel);
-  --issue-ink: var(--c-text-title);
-  --issue-caption: var(--c-text);
-  --issue-number: color-mix(in srgb, var(--c-icon-rose) 64%, var(--ui-depth));
-  --issue-rule: var(--ui-hairline);
-  --issue-action-ink: var(--ui-light);
-}
-.interview-app:is([data-screen="home"], [data-screen="setup"]) .interview-glass-bg > div:first-child:not(.overlay) {
-  background: linear-gradient(168deg, var(--issue-page), var(--issue-night) 62%);
-}
-.interview-app:is([data-screen="home"], [data-screen="setup"]) .interview-glass-bg > div:first-child + .overlay {
-  background: none;
-}
-.interview-app:is([data-screen="home"], [data-screen="setup"]) .interview-glass-bg img + .overlay {
-  background: linear-gradient(160deg, color-mix(in srgb, var(--issue-page) 85%, transparent), color-mix(in srgb, var(--issue-night) 94%, transparent));
-}
-.interview-app:is([data-screen="home"], [data-screen="setup"]) .interview-content :is(.text-white, [class~="text-white/90"], [class~="text-white/70"]) {
-  color: var(--issue-ink);
-}
-.interview-app:is([data-screen="home"], [data-screen="setup"]) .interview-content :is([class~="text-white/60"], [class~="text-white/50"], [class~="text-white/40"], [class~="text-white/30"]) {
-  color: var(--issue-caption);
-}
-.interview-plan select option { background: var(--issue-paper); color: var(--issue-ink); }
-.interview-app[data-screen="setup"] .interview-bottom-bar { background: var(--issue-night); }
-.interview-app[data-screen="setup"] .interview-primary-btn:not(:disabled),
-.interview-app[data-screen="home"] .interview-content button[aria-label="新的一期"] {
-  color: var(--issue-action-ink);
-}
-.interview-app[data-screen="setup"] .interview-content .interview-primary-btn > :is(span, svg) { color: inherit; }
-.interview-app:is([data-screen="home"], [data-screen="setup"]) .interview-header { min-height: fit-content; }
-.interview-app:is([data-screen="home"], [data-screen="setup"]) .interview-icon-btn { flex: none; }
-.interview-app[data-screen="home"] .interview-content [class*="text-red-"] {
-  color: color-mix(in srgb, var(--c-danger) 64%, var(--issue-ink));
-}
-.interview-masthead {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: baseline;
-  gap: 8px;
-  margin-top: 16px;
-  padding: 12px 0;
-  border-block: 2px solid var(--issue-ink);
-}
-.interview-contents .interview-masthead h1.font-display {
-  grid-column: 1 / -1;
+/* 刊頭的字級取決於紙面寬度，封面與翻頁共用同一版心。 */
+.interview-contents, .interview-leaf { width: var(--print-width); margin-inline: auto; container-type: inline-size; }
+.interview-masthead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; padding: 18px 0 13px; }
+.interview-masthead > :first-child {
+  flex-basis: 100%;
+  font: 400 18cqi/.98 var(--issue-serif);
+  letter-spacing: -.06em;
   text-align: center;
-  font-size: min(15vw, calc(59px * var(--app-text-scale, 1)));
+  margin-bottom: 10px;
 }
-.interview-contents .interview-masthead .interview-small-caps { color: var(--issue-number); }
-.interview-column { margin-block: 24px; }
-.interview-column-label, .interview-byline, .interview-credits, .interview-resume,
-.interview-archive-empty, .interview-guest-name {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
-.interview-column-label { justify-content: space-between; margin-bottom: 10px; }
-.interview-contents article { overflow-wrap: anywhere; }
-.interview-contents article > button:first-child { display: block; padding: 16px; border-radius: inherit; }
-.interview-contents article > button:first-child:active, .interview-plan button:active { opacity: .72; }
-.interview-byline { padding-right: 32px; flex-wrap: wrap; }
-.interview-divider { color: var(--issue-rule); }
-.interview-byline .interview-record-state {
-  background: color-mix(in srgb, var(--issue-number) 12%, transparent);
-  padding: 4px 8px;
-  border-radius: var(--ui-radius);
-}
-.interview-contents article h2 {
-  margin-block: 12px 6px;
-  font-size: calc(24px * var(--app-text-scale, 1));
-  line-height: 1.3;
-  color: var(--issue-ink);
-}
-.interview-deck { color: var(--issue-caption); line-height: 1.65; font-size: calc(14px * var(--app-text-scale, 1)); }
-.interview-credits { clear: both; flex-wrap: wrap; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--issue-rule); }
-.interview-draft .interview-credits { display: grid; grid-template-columns: 1fr auto; gap: 3px; }
-.interview-rounds { grid-column: 1; color: var(--issue-caption); font-size: calc(12px * var(--app-text-scale, 1)); font-variant-numeric: tabular-nums; }
-.interview-resume { grid-column: 2; grid-row: 1 / 3; color: var(--issue-number); font-weight: 650; font-size: calc(14px * var(--app-text-scale, 1)); }
-.interview-remove {
-  position: absolute;
-  inset: 4px 4px auto auto;
+.interview-masthead p { font-size: max(12px, calc(13px * var(--app-text-scale, 1))); letter-spacing: .1em; }
+.interview-portrait {
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
-  color: color-mix(in srgb, var(--c-icon) 80%, var(--issue-paper));
-  border-radius: 50%;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  object-position: center 38%;
+  background: var(--issue-paper);
+  font: 400 44cqi/1 var(--issue-serif);
+  letter-spacing: -.09em;
+  color: var(--issue-caption);
+  margin-bottom: 18px;
 }
-.interview-remove:active { background: var(--issue-rule); }
-.interview-contents .interview-archive-empty { padding: 20px 16px; gap: 14px; }
-.interview-portrait { float: left; width: 26%; aspect-ratio: 3/4; object-fit: cover; margin: 0 14px 12px 0; border-radius: var(--ui-radius); }
-.interview-count { flex: none; margin-left: auto; font-size: calc(12px * var(--app-text-scale, 1)); color: var(--issue-number); }
-.interview-plan .interview-roster { display: grid; gap: 8px; }
-.interview-guest { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: center; padding: 14px; gap: 2px 12px; }
-.interview-initial { grid-row: 1 / 3; display: grid; place-items: center; width: 44px; aspect-ratio: 1; background: var(--issue-rule); color: var(--issue-number); font-family: var(--issue-serif); font-size: calc(20px * var(--app-text-scale, 1)); border-radius: 50%; overflow: hidden; }
+.interview-cover, .interview-archive-empty, .interview-leaf { --cover-height: min(111cqi, 64vh); }
+.interview-cover .interview-portrait, .interview-archive-empty .interview-portrait, .interview-leaf .interview-portrait { height: var(--cover-height); }
+.interview-contents article > button:first-child { display: block; }
+.interview-contents :is(h2, .interview-deck), .interview-leaf h2 { font-weight: 400; }
+.interview-contents h2, .interview-leaf h2 { margin: .32em 0; font-size: calc(20px * var(--app-text-scale, 1)); line-height: 1.35; }
+.interview-app :is(.interview-cover, .interview-archive-empty, .interview-leaf) h2 { font-size: calc(30px * var(--app-text-scale, 1)); letter-spacing: -.02em; }
+.interview-deck { font-size: calc(14px * var(--app-text-scale, 1)); line-height: 1.7; }
+.interview-column-label, .interview-byline, .interview-credits, .interview-resume, .interview-guest-name {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
+}
+.interview-byline { padding-right: 44px; }
+.interview-credits { margin-top: 14px; font-size: var(--issue-small); justify-content: space-between; }
+.interview-column { margin-top: 34px; }
+.interview-column-label { justify-content: space-between; border-top: 2px solid; padding-block: 9px; }
+.interview-column article, .interview-drawer .interview-glass-panel { border-top: 1px solid var(--issue-rule); padding-block: 18px; }
+.interview-draft .interview-credits { display: grid; grid-template-columns: 1fr auto; gap: 3px 12px; }
+.interview-rounds { grid-column: 1; color: var(--issue-caption); }
+.interview-resume { grid-column: 2; grid-row: 1 / 3; }
+.interview-app .interview-remove { position: absolute; top: 3px; right: -10px; width: 44px; height: 44px; display: grid; place-items: center; color: #969696; }
+.interview-cover .interview-remove { top: calc(var(--cover-height) + 4px); }
+.interview-app .interview-new { background: #c31d24; color: white; }
+
+/* 來賓名單與編輯台 */
+.interview-roster, .interview-roster button { width: 100%; }
+.interview-guest {
+  display: grid;
+  grid-template-columns: 44px minmax(0,1fr);
+  align-items: center;
+  padding-block: 12px;
+  gap: 3px 14px;
+  border-top: 1px solid var(--issue-rule);
+}
+.interview-initial { grid-row: 1 / 3; display: grid; place-items: center; width: 44px; aspect-ratio: 1; overflow: hidden; border-radius: 50%; background: var(--issue-paper); }
 .interview-initial img { width: 100%; height: 100%; object-fit: cover; }
-.interview-guest-name { justify-content: space-between; flex-wrap: wrap; overflow-wrap: anywhere; }
-.interview-plan button[aria-pressed] { border-color: var(--issue-rule); color: var(--issue-ink); }
-.interview-content .interview-plan button[aria-pressed="true"] {
-  background: color-mix(in srgb, var(--issue-number) 12%, var(--issue-paper));
-  border-color: var(--issue-number);
-  box-shadow: none;
+.interview-guest-name { justify-content: space-between; }
+.interview-count { margin-left: auto; font-size: var(--issue-small); }
+.interview-glass-input, .interview-app textarea.interview-glass-panel { background: var(--issue-paper); border-radius: 0; border-bottom: 1px solid var(--issue-rule); }
+.interview-app option { color: var(--issue-ink); background: var(--issue-page); }
+.interview-app :is(textarea, input)::placeholder { color: var(--issue-caption); opacity: 1; }
+.interview-topic { min-height: 40px; border-bottom: 1px solid var(--issue-rule); }
+.interview-app .interview-topic[aria-pressed="true"] { border-color: currentColor; font-weight: 600; }
+.interview-bottom-bar { padding: 20px 24px max(24px, env(safe-area-inset-bottom)); }
+.interview-primary-btn, .interview-pulse-glow { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; font-size: calc(14px * var(--app-text-scale, 1)); }
+.interview-app :is(.interview-primary-btn, .interview-pulse-glow, .interview-send) { color: var(--issue-page); background: var(--issue-ink); }
+.interview-app :is(.interview-primary-btn:disabled, .interview-send:disabled, .interview-secondary) { background: var(--issue-paper); color: var(--issue-caption); }
+.interview-modal-scrim { position: absolute; inset: 0; background: rgb(0 0 0 / 48%); z-index: 40; }
+.interview-modal-scrim + .interview-glass-panel, .interview-drawer, .interview-press, .interview-console { background: var(--issue-page); }
+.interview-app .interview-danger { color: var(--issue-red); border-color: currentColor; }
+.interview-drawer { position: absolute; inset: 0 0 0 auto; width: min(85%,340px); padding-top: var(--interview-safe-top); z-index: 60; display: flex; flex-direction: column; }
+
+/* 錄音室 */
+.interview-lamp { background: var(--issue-red); }
+.interview-app .interview-session { padding-inline: 7%; }
+.interview-session .interview-reply { padding-block: 0; border-left: 1px solid var(--issue-rule); }
+.interview-session p { line-height: 1.85; }
+.interview-warning { border-left: 2px solid var(--issue-red); }
+.interview-console .interview-glass-input { border-radius: 30px; }
+.interview-console { border-top: 1px solid var(--issue-rule); }
+.interview-typing i { display: inline-block; width: 3px; height: 3px; border-radius: 50%; background: currentColor; margin-right: 4px; }
+
+/* 內頁 */
+.interview-app .interview-article-open { animation: none; perspective: 1300px; }
+.interview-paper { padding-inline: clamp(24px, 8.5%, 54px); }
+.interview-paper .font-serif { font-weight: 400; }
+.interview-paper h1 { line-height: 1.4; }
+.interview-prose { line-height: 2; font-size: calc(16px * var(--app-text-scale, 1)); }
+.interview-prose > p:first-child::first-letter { float: left; color: var(--issue-red); font: 400 3.5em/1.12 var(--issue-serif); margin-right: .15em; }
+.interview-quote { display: block; font: 400 4rem/.78 var(--issue-serif); }
+.interview-answer { line-height: 1.85; }
+.interview-leaf {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  transform-origin: left center;
+  background: var(--issue-page);
+  padding: calc(var(--interview-safe-top) + var(--interview-head-height)) 24px 0;
+  opacity: 0;
+  overflow: hidden;
+  display: none;
 }
-.interview-app:is([data-screen="home"], [data-screen="setup"]) button:focus-visible { outline: 2px solid var(--issue-number); outline-offset: 2px; }
-@media (prefers-reduced-motion: reduce) {
-  .interview-app .fade-in, .interview-app .interview-drawer { animation: none; }
+@keyframes interview-turn {
+  0% { transform: rotateY(0deg); opacity: 1; }
+  70% { opacity: 1; }
+  100% { transform: rotateY(-94deg); opacity: 0; }
 }
-@media (max-width: 359px) {
-  .interview-contents .interview-masthead h1.font-display + p { letter-spacing: .03em; }
-  .interview-plan > section > div:first-child { flex-wrap: wrap; }
+@keyframes interview-spin { to { transform: rotate(360deg); } }
+@keyframes interview-drawer-in { from { transform: translateX(100%); } }
+@media (prefers-reduced-motion: no-preference) {
+  .phone-shell:not([data-ui-motion="off"]) .interview-leaf { display: block; animation: interview-turn .58s cubic-bezier(.35,.05,.24,1); }
+  .phone-shell:not([data-ui-motion="off"]) .interview-drawer { animation: interview-drawer-in .28s ease-out; }
+  .phone-shell:not([data-ui-motion="off"]) .interview-spin { animation: interview-spin 1s linear infinite; }
 }
