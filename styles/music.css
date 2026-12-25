@@ -4395,6 +4395,13 @@
         0 2px 8px var(--c-music-accent-dim);
 }
 
+/* 展開後有字和按鈕：底用面板色、字用主題文字色，不管桌布深淺都讀得到 */
+.music-float[data-expanded] {
+    --c-music-text: var(--c-text-title);
+    --c-music-accent: var(--c-text);
+    background: color-mix(in srgb, var(--c-panel) 92%, transparent);
+}
+
 /* ═══════════════════════════════════════════════════════
    Lumen polish v6 — adaptive bottom bars
    底欄改為中性低透明度+強模糊，顏色隨任意背景圖自適應融合
@@ -4638,8 +4645,9 @@
     background-image: radial-gradient(ellipse 88% 42% at 90% 0%, color-mix(in srgb, var(--ui-sky) 22%, transparent), transparent);
 }
 
+/* 清單會從底下捲過，底色要夠實，字才不會疊在一起 */
 .music-bottom-dock {
-    background: rgba(14, 14, 16, 0.4);
+    background: color-mix(in srgb, var(--c-music-bg) 94%, transparent);
 }
 
 /* ── Mine Tab（網易雲式「我的」頁） ── */

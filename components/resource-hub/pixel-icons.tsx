@@ -8,6 +8,7 @@ import type { ImportDestination } from "@/lib/resource-hub-types";
 
 const PALETTE: Record<string, string> = {
     k: "#1a1a1a", // 黑（描邊）
+    i: "var(--c-text-title)", // 跟字色走：單獨畫在底上的線條，深底也看得見
     w: "#ffffff", // 白
     g: "#c6c6c6", // 淺灰
     d: "#7a7a7a", // 深灰
@@ -48,14 +49,14 @@ const DEST_ICONS: Record<ImportDestination, PixelGrid> = {
     regex: [
         "................",
         "................",
-        "..kk........kk..",
-        "..kkk......kkk..",
-        "...kkk....kkk...",
-        "....kkk..kkk....",
-        ".....kkkkkk.....",
-        "......kkkk......",
-        ".....kkkkkk.....",
-        "....kkk..kkk....",
+        "..ii........ii..",
+        "..iii......iii..",
+        "...iii....iii...",
+        "....iii..iii....",
+        ".....iiiiii.....",
+        "......iiii......",
+        ".....iiiiii.....",
+        "....iii..iii....",
         "...rrr....rrr...",
         "..rrrr....rrrr..",
         "..rrr......rrr..",

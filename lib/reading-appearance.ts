@@ -40,6 +40,11 @@ export const DEFAULT_READING_APPEARANCE: ReadingAppearance = {
     writingMode: "horizontal",
 };
 
+/** 文字顏色還是預設值＝使用者沒選過，跟著畫面深淺換；存檔分不出「剛好選了 #111111」，一樣當預設。 */
+export function isDefaultReadingTextColor(textColor: string): boolean {
+    return textColor.trim().toLowerCase() === DEFAULT_READING_APPEARANCE.textColor;
+}
+
 function clamp(value: number, min: number, max: number): number {
     return Math.min(max, Math.max(min, value));
 }

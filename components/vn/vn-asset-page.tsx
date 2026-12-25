@@ -37,6 +37,8 @@ export function VnAssetPage({ onNotice }: VnAssetPageProps) {
   const [pendingName, setPendingName] = useState("");
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [editingLayoutAsset, setEditingLayoutAsset] = useState<{ id: string; type: "scene" | "sprite"; name: string; layout: VnAssetLayout } | null>(null);
+  /** 去底／重置前的確認（兩個都會直接蓋掉原本的） */
+  const [confirmLayout, setConfirmLayout] = useState<"removeBg" | "reset" | null>(null);
   const [removingBackgroundAssetId, setRemovingBackgroundAssetId] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const nameInputRef = useRef<HTMLInputElement>(null);
@@ -843,6 +845,7 @@ export function VnAssetPage({ onNotice }: VnAssetPageProps) {
         };
 
         return createPortal(
+          <>
           <div className="modal-overlay vna-layout-overlay" onClick={() => { setEditingLayoutAsset(null); reload(); }}>
             <div className="modal-dialog vna-layout-dialog" style={layoutPreviewStyle} onClick={(e) => e.stopPropagation()}>
               <div className="modal-body" style={{ padding: 0 }}>
@@ -854,7 +857,7 @@ export function VnAssetPage({ onNotice }: VnAssetPageProps) {
                       className="vna-remove-bg-btn"
                       onClick={(e) => {
                         e.stopPropagation();
-                        void handleRemoveSpriteBackground(assetId, imgUrl);
+                        setConfirmLayout("removeBg");
                       }}
                       disabled={isRemovingBackground}
                       aria-label="自動去底"
@@ -915,15 +918,35 @@ export function VnAssetPage({ onNotice }: VnAssetPageProps) {
                 </div>
               </div>
               <div className="modal-footer">
-                <button className="ui-btn ui-btn-ghost" onClick={() => {
-                  const fn = la.type === "scene" ? updateVnSceneLayout : updateVnSpriteLayout;
-                  fn(la.id, {});
-                  setEditingLayoutAsset((prev) => prev ? { ...prev, layout: {} } : null);
-                }}>重置</button>
+                <button className="ui-btn ui-btn-ghost" onClick={() => setConfirmLayout("reset")}>重置</button>
                 <button className="ui-btn ui-btn-primary" onClick={() => { setEditingLayoutAsset(null); reload(); }}>完成</button>
               </div>
             </div>
-          </div>,
+          </div>
+          {confirmLayout && (
+            <ConfirmDialog
+              title={confirmLayout === "removeBg" ? "自動去底？" : "重置版面？"}
+              message={confirmLayout === "removeBg"
+                ? "會直接蓋掉這張立繪，無法復原；要找回原圖得重新上傳。"
+                : "縮放和位置會回到預設，調好的數值無法復原。圖片不受影響。"}
+              icon={AlertCircle}
+              variant="danger"
+              confirmLabel={confirmLayout === "removeBg" ? "去底" : "重置"}
+              overlayClassName="!z-[100010]" // 蓋過底下的版面視窗（z-index 100000）
+              onConfirm={() => {
+                if (confirmLayout === "removeBg") {
+                  if (imgUrl) void handleRemoveSpriteBackground(assetId, imgUrl);
+                } else {
+                  const fn = la.type === "scene" ? updateVnSceneLayout : updateVnSpriteLayout;
+                  fn(la.id, {});
+                  setEditingLayoutAsset((prev) => prev ? { ...prev, layout: {} } : null);
+                }
+                setConfirmLayout(null);
+              }}
+              onCancel={() => setConfirmLayout(null)}
+            />
+          )}
+          </>,
           portalTarget,
         );
       })()}

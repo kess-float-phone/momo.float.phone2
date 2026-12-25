@@ -205,13 +205,19 @@
 
 .wb-placing-hint {
   position: absolute;
-  bottom: 16px;
+  /* 放在上方按鈕列下面：下面整條是素材列，會蓋住 */
+  top: max(64px, calc(var(--wb-safe-top) + 58px));
   left: 50%;
   transform: translateX(-50%);
-  background: rgba(255, 255, 255, 0.1);
+  z-index: 8;
+  max-width: calc(100% - 32px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: rgba(18, 17, 16, 0.72);
   backdrop-filter: blur(30px);
   -webkit-backdrop-filter: blur(30px);
-  color: rgba(255, 255, 255, 0.8);
+  color: rgba(255, 255, 255, 0.9);
   padding: 8px 20px;
   border-radius: 20px;
   font-size: calc(13px*var(--app-text-scale,1));
@@ -515,6 +521,9 @@
 
 /* ── 浮動屬性面板（冰透毛玻璃） ── */
 .wb-float-panel {
+  --wb-axis-x: #ff9a9a;
+  --wb-axis-y: #86e086;
+  --wb-axis-z: #9cc4ff;
   position: fixed;
   top: max(120px, calc(var(--wb-safe-top) + 58px));
   right: 16px;
@@ -566,9 +575,17 @@
 .wb-float-label {
   display: block;
   font-size: calc(11px*var(--app-text-scale,1));
-  color: rgba(255, 255, 255, 0.35);
+  color: rgba(255, 255, 255, 0.78);
   margin-bottom: 4px;
   letter-spacing: 1px;
+}
+
+.wb-light-label {
+  flex-shrink: 0;
+  min-width: 28px;
+  white-space: nowrap;
+  font-size: calc(11px*var(--app-text-scale,1));
+  color: rgba(255, 255, 255, 0.78);
 }
 
 .wb-size-row {
@@ -580,6 +597,7 @@
 .wb-size-tag {
   font-size: calc(10px*var(--app-text-scale,1));
   font-family: monospace;
+  font-weight: 700;
 }
 
 .wb-spacing-input {
@@ -620,7 +638,7 @@
   flex: 1;
   padding: 5px 0;
   background: rgba(255, 255, 255, 0.06);
-  color: rgba(255, 255, 255, 0.55);
+  color: rgba(255, 255, 255, 0.85);
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 10px;
   cursor: pointer;
@@ -640,7 +658,7 @@
   border-radius: 4px;
   cursor: pointer;
   font-size: calc(10px*var(--app-text-scale,1));
-  color: rgba(255,255,255,0.5);
+  color: rgba(255,255,255,0.85);
   padding: 2px 6px;
   line-height: 1;
 }
@@ -657,14 +675,14 @@
 
 .wb-scale-value {
   font-size: calc(11px*var(--app-text-scale,1));
-  color: rgba(255, 255, 255, 0.4);
+  color: rgba(255, 255, 255, 0.78);
 }
 
 .wb-array-toggle {
   width: 100%;
   padding: 6px;
   background: rgba(255, 255, 255, 0.06);
-  color: rgba(255, 255, 255, 0.55);
+  color: rgba(255, 255, 255, 0.85);
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 12px;
   cursor: pointer;
@@ -705,7 +723,7 @@
   flex: 1;
   padding: 4px 0;
   background: rgba(255, 255, 255, 0.06);
-  color: rgba(255, 255, 255, 0.4);
+  color: rgba(255, 255, 255, 0.78);
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 8px;
   cursor: pointer;
@@ -1111,37 +1129,53 @@
 }
 
 .wb-light .wb-float-panel {
+  --wb-axis-x: #c02626;
+  --wb-axis-y: #28702c;
+  --wb-axis-z: #2456c8;
   background: rgba(255, 255, 255, 0.85);
   border-color: rgba(0, 0, 0, 0.1);
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
 }
 
 .wb-light .wb-float-header {
-  color: rgba(130, 110, 95, 0.8);
+  color: rgba(62, 50, 42, 0.95);
 }
 
-.wb-light .wb-float-label {
-  color: rgba(160, 140, 125, 0.5);
+.wb-light .wb-float-label,
+.wb-light .wb-light-label {
+  color: rgba(82, 68, 58, 0.9);
 }
 
 .wb-light .wb-rotate-btn {
   background: rgba(0, 0, 0, 0.04);
-  color: rgba(150, 130, 115, 0.6);
+  color: rgba(82, 68, 58, 0.9);
   border-color: rgba(0, 0, 0, 0.08);
 }
 
 .wb-light .wb-rotate-btn:hover {
   background: rgba(0, 0, 0, 0.08);
-  color: rgba(130, 110, 95, 0.8);
+  color: rgba(82, 68, 58, 0.9);
 }
 
 .wb-light .wb-scale-value {
-  color: rgba(160, 140, 125, 0.5);
+  color: rgba(82, 68, 58, 0.9);
+}
+
+.wb-light .wb-scale-lock,
+.wb-light .wb-axis-btn,
+.wb-light .wb-array-apply {
+  background: rgba(0, 0, 0, 0.04);
+  color: rgba(82, 68, 58, 0.9);
+  border-color: rgba(0, 0, 0, 0.12);
+}
+
+.wb-light .wb-float-close {
+  color: rgba(190, 50, 30, 0.9);
 }
 
 .wb-light .wb-array-toggle {
   background: rgba(0, 0, 0, 0.04);
-  color: rgba(150, 130, 115, 0.6);
+  color: rgba(82, 68, 58, 0.9);
   border-color: rgba(0, 0, 0, 0.08);
 }
 
@@ -1152,8 +1186,8 @@
 }
 
 .wb-light .wb-placing-hint {
-  background: rgba(0, 0, 0, 0.06);
-  color: rgba(140, 120, 100, 0.75);
+  background: rgba(255, 255, 255, 0.86);
+  color: rgba(82, 68, 58, 0.9);
   border-color: rgba(0, 0, 0, 0.08);
 }
 
@@ -1171,7 +1205,7 @@
 
 .wb-light .wb-spacing-input {
   background: rgba(0, 0, 0, 0.04);
-  color: rgba(130, 110, 95, 0.8);
+  color: rgba(82, 68, 58, 0.9);
   border-color: rgba(0, 0, 0, 0.1);
 }
 

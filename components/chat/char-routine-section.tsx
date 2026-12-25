@@ -12,6 +12,9 @@ const DAY_LABELS = ["日", "一", "二", "三", "四", "五", "六"];
 const DAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
 const EMPTY: CharRoutine = { sleepStart: "", sleepEnd: "", busy: [], regularity: "normal" };
 
+/** 時間格：兩格平分一行，放得下「01:00 AM」 */
+const TIME_FIELD: CSSProperties = { flex: "1 1 118px", width: 118, minWidth: 0, paddingInline: 8 };
+
 const chip = (on: boolean): CSSProperties => ({
   minWidth: 26, padding: "2px 0", borderRadius: 8, fontSize: 12, textAlign: "center", cursor: "pointer",
   border: "1px solid var(--c-input-border)",
@@ -68,9 +71,9 @@ export function CharRoutineSection({ characterId, accent }: { characterId: strin
         <div style={{ padding: "4px 16px 12px", display: "flex", flexDirection: "column", gap: 10, color: "var(--c-text-title)" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
             <span className="ts-12">睡覺</span>
-            <Input type="time" value={routine.sleepStart} onChange={e => commit({ ...routine, sleepStart: e.target.value })} style={{ width: 110 }} />
+            <Input type="time" value={routine.sleepStart} onChange={e => commit({ ...routine, sleepStart: e.target.value })} style={TIME_FIELD} />
             <span className="ts-12">到</span>
-            <Input type="time" value={routine.sleepEnd} onChange={e => commit({ ...routine, sleepEnd: e.target.value })} style={{ width: 110 }} />
+            <Input type="time" value={routine.sleepEnd} onChange={e => commit({ ...routine, sleepEnd: e.target.value })} style={TIME_FIELD} />
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <span className="ts-12">規律程度</span>
@@ -82,10 +85,10 @@ export function CharRoutineSection({ characterId, accent }: { characterId: strin
           {routine.busy.map((b, i) => (
             <div key={i} style={{ display: "flex", flexDirection: "column", gap: 6, paddingTop: 6, borderTop: "1px solid var(--c-input-border)" }}>
               <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-                <Input value={b.label} maxLength={12} placeholder="上班" onChange={e => setBusyAt(i, { label: e.target.value })} style={{ width: 80 }} />
-                <Input type="time" value={b.start} onChange={e => setBusyAt(i, { start: e.target.value })} style={{ width: 104 }} />
+                <Input value={b.label} maxLength={12} placeholder="上班" onChange={e => setBusyAt(i, { label: e.target.value })} style={{ flex: "1 1 100%" }} />
+                <Input type="time" value={b.start} onChange={e => setBusyAt(i, { start: e.target.value })} style={TIME_FIELD} />
                 <span className="ts-12">到</span>
-                <Input type="time" value={b.end} onChange={e => setBusyAt(i, { end: e.target.value })} style={{ width: 104 }} />
+                <Input type="time" value={b.end} onChange={e => setBusyAt(i, { end: e.target.value })} style={TIME_FIELD} />
                 <button type="button" className="ts-12 opacity-60" onClick={() => commit({ ...routine, busy: routine.busy.filter((_, idx) => idx !== i) })}>刪除</button>
               </div>
               <div style={{ display: "flex", gap: 4, alignItems: "center", flexWrap: "wrap" }}>

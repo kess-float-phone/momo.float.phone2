@@ -284,7 +284,7 @@ export function ModerationCenter({ onNotice }: { onNotice?: (msg: string) => voi
     ...btnStyle,
     border: "none",
     background: active ? "var(--c-text-title, #17181c)" : "var(--surface-inset, rgba(0,0,0,.05))",
-    color: active ? "#fff" : "inherit",
+    color: active ? "var(--c-panel, #fff)" : "inherit",
   });
 
   return (

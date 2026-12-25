@@ -581,7 +581,7 @@ export function MomentPostCard({ post, onUpdate, onRequestDelete, onOpenCommentC
                         className="feed-post-like-btn border-none p-0 w-[19px] h-[19px] cursor-pointer flex items-center justify-center transition-transform hover:scale-105 active:scale-95 bg-none shrink-0"
                     >
                         {isLikedByUser ? (
-                            <Heart size={17} strokeWidth={1.75} fill="currentColor" className="text-[var(--c-icon)]" />
+                            <Heart size={17} strokeWidth={1.75} fill="currentColor" className="text-[var(--c-danger)]" />
                         ) : (
                             <Heart size={17} strokeWidth={1.75} className="text-[var(--c-icon)]" />
                         )}

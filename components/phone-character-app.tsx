@@ -2490,7 +2490,8 @@ function CharArchiveView({
                 {avatar ? (
                   <img src={avatar} alt="Avatar" />
                 ) : (
-                  <CharAvatarFallback name={name || char.name} size="100%" />
+                  // 編輯時蓋著「換照片」，底下不再疊首字
+                  <CharAvatarFallback name={isEditing ? " " : name || char.name} size="100%" />
                 )}
                 {isEditing && (
                   <div className="absolute inset-0 bg-black/30 flex flex-col items-center justify-center pointer-events-none text-white">
@@ -3147,8 +3148,8 @@ function CharAvatarFallback({
     fontSize: typeof size === "number" ? Math.round(size * 0.42) : "2rem",
   };
   return (
-    <div className="flex items-center justify-center shrink-0 text-white font-bold" style={{ ...style, background: "linear-gradient(145deg, var(--ui-sky), var(--c-icon-active))", color: "var(--c-panel)", fontFamily: "var(--float-heading)" }}>
-      {(name ?? "U").charAt(0).toUpperCase() || "?"}
+    <div className="flex items-center justify-center shrink-0" style={{ ...style, background: "linear-gradient(145deg, var(--ui-sky), var(--c-icon-active))", fontFamily: "var(--float-heading)" }}>
+      <span style={{ color: "var(--c-on-active)" }}>{(name ?? "U").charAt(0).toUpperCase() || "?"}</span>
     </div>
   );
 }

@@ -882,7 +882,7 @@ export default function MapLobby({ onClose, onStartGame }: Props) {
             {genError.raw ? (
               <div style={{ padding: "12px 18px", overflowY: "auto", flex: 1, minHeight: 0 }}>
                 <div style={{ color: "var(--c-adv-text-muted)", fontSize: "calc(10px*var(--app-text-scale,1))", letterSpacing: "0.12em", textTransform: "uppercase", marginBottom: 6 }}>AI 原始輸出</div>
-                <pre style={{ margin: 0, whiteSpace: "pre-wrap", wordBreak: "break-word", color: "var(--c-adv-text)", fontSize: "calc(11px*var(--app-text-scale,1))", lineHeight: 1.65, fontFamily: '"Courier New", monospace', background: "color-mix(in srgb, var(--ui-depth) 35%, transparent)", border: "1px solid color-mix(in srgb, var(--c-adv-text) 6%, transparent)", borderRadius: 8, padding: "10px 12px" }}>{genError.raw}</pre>
+                <pre style={{ margin: 0, whiteSpace: "pre-wrap", wordBreak: "break-word", color: "var(--c-adv-text)", fontSize: "calc(11px*var(--app-text-scale,1))", lineHeight: 1.65, fontFamily: '"Courier New", monospace', background: "color-mix(in srgb, var(--c-adv-text) 6%, transparent)", border: "1px solid color-mix(in srgb, var(--c-adv-text) 6%, transparent)", borderRadius: 8, padding: "10px 12px" }}>{genError.raw}</pre>
               </div>
             ) : (
               <div style={{ padding: "14px 18px", color: "var(--c-adv-text-muted)", fontSize: "calc(11px*var(--app-text-scale,1))", flex: 1 }}>（模型沒有返回任何內容，可能是網路中斷或請求超時）</div>

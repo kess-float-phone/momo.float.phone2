@@ -1458,7 +1458,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                                             <button
                                                 type="button"
                                                 onClick={() => setAppFilterOpen(true)}
-                                                className={`inline-flex h-8 items-center justify-center gap-1 rounded-full border px-3 text-xs font-bold shadow-sm transition-all active:scale-95 ${appFilterTags.size > 0 || appFilterMode !== "highlight" ? "border-[var(--c-icon-active)] bg-[var(--c-icon-active)] text-white" : "border-black/10 bg-white text-gray-800 hover:bg-gray-50"}`}
+                                                className={`inline-flex h-8 items-center justify-center gap-1 rounded-full border px-3 text-xs font-bold shadow-sm transition-all active:scale-95 ${appFilterTags.size > 0 || appFilterMode !== "highlight" ? "border-[var(--c-icon-active)] bg-(--c-icon-active) text-[var(--c-on-active,#fff)]" : "border-[color-mix(in_srgb,var(--c-text-title)_16%,transparent)] bg-[var(--c-panel)] text-[var(--c-text-title)] hover:bg-[var(--c-input)]"}`}
                                             >
                                                 <Filter size={14} strokeWidth={1.8} />
                                                 <span>按 App{appFilterTags.size > 0 ? ` · ${appFilterTags.size} 個` : ""}</span>
@@ -1531,7 +1531,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                                                         <div className="flex items-center justify-between cursor-pointer">
                                                             <div className="flex items-center gap-2">
                                                                 <ChevronDown size={16} />
-                                                                <span className="text-xs font-bold text-gray-800">{renderItem.label}</span>
+                                                                <span className="text-xs font-bold text-[var(--c-text-title)]">{renderItem.label}</span>
                                                                 <span className="menu-desc ts-11">· {renderItem.count} 個條目</span>
                                                             </div>
                                                             <span className="menu-desc ts-11">點選收起</span>
@@ -1546,7 +1546,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                                                         <div className="flex items-center justify-between cursor-pointer">
                                                             <div className="flex items-center gap-2">
                                                                 <ChevronDown size={16} style={{ transform: "rotate(-90deg)" }} />
-                                                                <span className="text-xs font-bold text-gray-800">{renderItem.label}</span>
+                                                                <span className="text-xs font-bold text-[var(--c-text-title)]">{renderItem.label}</span>
                                                                 <span className="menu-desc ts-11">· {renderItem.prompts.length} 個條目已摺疊</span>
                                                             </div>
                                                             <span className="menu-desc ts-11">點選展開</span>
@@ -1665,9 +1665,9 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                                                                 <div
                                                                     className="mt-[2px] flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2"
                                                                     style={{
-                                                                        borderColor: isPromptSelected ? "var(--c-icon-active)" : "rgba(0,0,0,0.25)",
+                                                                        borderColor: isPromptSelected ? "var(--c-icon-active)" : "color-mix(in srgb, var(--c-text-title) 40%, transparent)",
                                                                         background: isPromptSelected ? "var(--c-icon-active)" : "transparent",
-                                                                        color: "#fff",
+                                                                        color: "var(--c-on-active, #fff)",
                                                                     }}
                                                                 >
                                                                     {isPromptSelected && <Check size={13} strokeWidth={3} />}
@@ -1843,7 +1843,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                                                                         }} className="ui-input ts-13 px-2 py-[6px] rounded-[6px]" />
                                                                     </div>
                                                                 </div>
-                                                                <div className="grid grid-cols-2 gap-3">
+                                                                <div className="grid grid-cols-[1fr_2fr] gap-3">
                                                                     <div className={`flex flex-col gap-[2px] min-w-0${prompt.marker ? " opacity-40 pointer-events-none" : ""}`}>
                                                                         <label className="menu-desc ts-11 ml-[2px]">角色</label>
                                                                         <select
@@ -1878,7 +1878,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                                                                                         current => ({ ...current, ...setPromptTags(firstMinor.tags) }),
                                                                                     );
                                                                                 }}
-                                                                                className="ui-select ts-13 px-2 py-[6px] rounded-[6px]"
+                                                                                className="ui-select ts-13 px-2 py-[6px] rounded-[6px]" style={{ paddingInline: "8px 4px" }}
                                                                             >
                                                                                 {isCustomPromptTags ? (
                                                                                     <option value="__custom__">自定義</option>
@@ -1898,7 +1898,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                                                                                         current => ({ ...current, ...setPromptTags(minor.tags) }),
                                                                                     );
                                                                                 }}
-                                                                                className="ui-select ts-13 px-2 py-[6px] rounded-[6px]"
+                                                                                className="ui-select ts-13 px-2 py-[6px] rounded-[6px]" style={{ paddingInline: "8px 4px" }}
                                                                             >
                                                                                 {isCustomPromptTags ? (
                                                                                     <option value="__custom__">自定義</option>
@@ -2173,7 +2173,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                                                 key={g.id}
                                                 type="button"
                                                 onClick={() => toggleFilterTag(tag)}
-                                                className={`inline-flex items-center justify-center gap-1 rounded-full border px-3 py-1.5 text-xs font-bold transition-all active:scale-95 ${selected ? "border-[var(--c-icon-active)] bg-[var(--c-icon-active)] text-white" : "border-black/10 bg-white text-gray-800 hover:bg-gray-50"}`}
+                                                className={`inline-flex items-center justify-center gap-1 rounded-full border px-3 py-1.5 text-xs font-bold transition-all active:scale-95 ${selected ? "border-[var(--c-icon-active)] bg-(--c-icon-active) text-[var(--c-on-active,#fff)]" : "border-[color-mix(in_srgb,var(--c-text-title)_16%,transparent)] bg-[var(--c-panel)] text-[var(--c-text-title)] hover:bg-[var(--c-input)]"}`}
                                             >
                                                 {g.label}
                                             </button>
@@ -2206,13 +2206,13 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                                                         setAppFilterMode(opt.id);
                                                     }
                                                 }}
-                                                className={`flex items-center justify-between rounded-xl border px-4 py-3 text-left transition-all active:scale-[0.98] ${isActive ? "border-[var(--c-icon-active)] bg-[var(--c-icon-active)]/5" : "border-black/10 bg-white hover:bg-gray-50"}`}
+                                                className={`flex items-center justify-between rounded-xl border px-4 py-3 text-left transition-all active:scale-[0.98] ${isActive ? "border-[var(--c-icon-active)] bg-[color-mix(in_srgb,var(--c-icon-active)_8%,transparent)]" : "border-[color-mix(in_srgb,var(--c-text-title)_16%,transparent)] bg-[var(--c-panel)] hover:bg-[var(--c-input)]"}`}
                                             >
                                                 <div className="flex flex-col gap-0.5">
-                                                    <span className="text-xs font-bold text-gray-800">{opt.label}</span>
+                                                    <span className="text-xs font-bold text-[var(--c-text-title)]">{opt.label}</span>
                                                     <span className="menu-desc ts-11">{opt.desc}</span>
                                                 </div>
-                                                <div className={`h-4 w-4 rounded-full border-2 ${isActive ? "border-[var(--c-icon-active)] bg-[var(--c-icon-active)]" : "border-gray-300"}`} />
+                                                <div className={`h-4 w-4 rounded-full border-2 ${isActive ? "border-[var(--c-icon-active)] bg-(--c-icon-active)" : "border-[color-mix(in_srgb,var(--c-text-title)_40%,transparent)]"}`} />
                                             </button>
                                         );
                                     })}

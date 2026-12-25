@@ -58,6 +58,9 @@
   background: var(--strategy-accent);
   color: var(--strategy-on-accent);
 }
+/* 停用：灰底配正文色，不靠變淡 */
+.strategy-app .strategy-body .ui-btn:disabled { opacity: 1; color: var(--c-text); }
+.strategy-app .strategy-body .ui-btn.ui-btn-primary:disabled { filter: grayscale(1); background: color-mix(in srgb, var(--c-text) 14%, var(--c-panel)); }
 .strategy-app :is(.strategy-game-open, .strategy-icon-btn, .strategy-mode, .strategy-new-btn, .strategy-chip):focus-visible {
   outline: 2px solid var(--strategy-accent);
   outline-offset: -3px;
@@ -133,6 +136,7 @@
 .strategy-mode-desc { font-size: calc(12px * var(--app-text-scale, 1)); color: var(--c-text); }
 
 .strategy-input { width: 100%; box-sizing: border-box; min-height: 44px; padding: 10px 12px; border-radius: var(--ui-radius); border: 1px solid var(--ui-hairline); background: var(--c-input); color: var(--c-text-title); font-size: calc(14px * var(--app-text-scale, 1)); font-family: inherit; }
+.strategy-input::placeholder { color: var(--c-text); opacity: .85; }
 .strategy-textarea { resize: vertical; line-height: 1.5; }
 .strategy-error { margin: 0; font-size: calc(13px * var(--app-text-scale, 1)); color: var(--c-danger); }
 .strategy-busy, .strategy-hint { margin: 0; font-size: calc(13px * var(--app-text-scale, 1)); color: var(--c-text); }
