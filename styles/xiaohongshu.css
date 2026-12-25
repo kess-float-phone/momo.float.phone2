@@ -3240,3 +3240,9 @@ textarea.xhs-profile-edit-pill.xhs-profile-edit-bio {
   .xhs-app .cp-xhs-note-card, .xhs-app .cp-xhs-header-title, .xhs-app .cp-xhs-overview-card { transition: none; }
   .xhs-app .cp-xhs-note-card:active, .xhs-app .cp-xhs-overview-card:active { transform: none; }
 }
+
+/* 深色：筆記底下的留言列與「載入更多評論」跟頁面一起變深 */
+:where([data-float-theme="dark"][data-float-dark="app"]) .xhs-app .cp-xhs-detail-bottom-bar { background: var(--c-panel); border-top-color: var(--ui-hairline); color: var(--c-text-title); }
+:where([data-float-theme="dark"][data-float-dark="app"]) .xhs-app .cp-xhs-detail-bottom-bar .cp-xhs-input-box { background: var(--c-input); color: var(--c-text); }
+:where([data-float-theme="dark"][data-float-dark="app"]) .xhs-app .xhs-load-comments-btn { background: var(--c-input); color: var(--c-text-title); }
+:where([data-float-theme="dark"][data-float-dark="app"]) .xhs-app .cp-xhs-detail-bottom-bar .cp-xhs-action-btn:not(.is-liked, .is-saved) { color: var(--c-text-title); }

@@ -19,7 +19,8 @@ import { NO_API_MESSAGE } from "./provider-error-text";
 
 export const STRATEGY_KEY = "float_strategy_games_v1";
 export const STRATEGY_UPDATED_EVENT = "float-strategy-updated";
-const MAX_GAMES = 50;
+/** 留這麼多局；滿了要先問過她才刪最舊的，這裡不自己刪 */
+export const MAX_STRATEGY_GAMES = 50;
 export const START_AFFECTION = 30;
 
 export type StrategyMode = "novel" | "world" | "quiz";
@@ -79,7 +80,7 @@ export function loadStrategyGames(): StrategyGame[] {
 }
 
 function saveStrategyGames(games: StrategyGame[]): void {
-    kvSet(STRATEGY_KEY, JSON.stringify(games.slice(0, MAX_GAMES)));
+    kvSet(STRATEGY_KEY, JSON.stringify(games));
     if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(STRATEGY_UPDATED_EVENT));
 }
 
@@ -96,6 +97,13 @@ function updateGame(game: StrategyGame): StrategyGame {
 
 export function deleteStrategyGame(id: string): void {
     saveStrategyGames(loadStrategyGames().filter(g => g.id !== id));
+}
+
+/** 開新的一局前要讓出來的那幾局（最久沒動的）；還沒滿就是空的 */
+export function gamesToDropForNew(games: StrategyGame[]): StrategyGame[] {
+    const extra = games.length - (MAX_STRATEGY_GAMES - 1);
+    if (extra <= 0) return [];
+    return [...games].sort((a, b) => (a.updatedAt || "").localeCompare(b.updatedAt || "")).slice(0, extra);
 }
 
 export function clampAffection(n: number): number {

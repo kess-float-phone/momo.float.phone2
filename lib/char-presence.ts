@@ -10,6 +10,7 @@ import {
   loadScheduleHints,
   loadTodayItems,
   resolveRoutineState,
+  NO_ROUTINE,
   scheduleTimeZoneOf,
   todayAtClock,
 } from "./char-routine";
@@ -63,9 +64,9 @@ export function getPresence(characterId: string, now: Date = new Date()): Presen
         : { ...base, status: "dnd", label: PRESENCE_LABEL.dnd, doing: item?.title, place };
     }
 
-    if (routine) {
+    if (routine || av === "sleep") {
       const history = session ? loadChatMessages(session.id) : [];
-      const { state, woken } = resolveRoutineState(routine, history, now, tz, loadScheduleHints(characterId, now, tz));
+      const { state, woken } = resolveRoutineState(routine ?? NO_ROUTINE, history, now, tz, loadScheduleHints(characterId, now, tz));
       if (state.kind === "sleep") {
         return { ...base, status: "sleep", label: PRESENCE_LABEL.sleep, place, sleepSinceMs: item && av === "sleep" ? itemStartMs(item, now, tz) : undefined };
       }
@@ -78,7 +79,6 @@ export function getPresence(characterId: string, now: Date = new Date()): Presen
       // 日程排了睡覺，但他正在跟她聊或已經被叫醒：跟延後回覆一致，不再說在睡
       if (av === "sleep") return { ...base, status: "online", label: PRESENCE_LABEL.online, place, replyOnly: true };
     }
-    if (item && av === "sleep") return { ...base, status: "sleep", label: PRESENCE_LABEL.sleep, place, sleepSinceMs: itemStartMs(item, now, tz) };
     if (item && av === "rest") return { ...base, status: "rest", label: PRESENCE_LABEL.rest, doing: item.title, place, ...(routine && /午休/.test(item.title) ? { replyOnly: true } : {}) };
     if (item && av === "dnd") return { ...base, status: "dnd", label: PRESENCE_LABEL.dnd, doing: item.title, place };
     if (item && av === "busy") return { ...base, status: "busy", label: PRESENCE_LABEL.busy, doing: item.title, place };

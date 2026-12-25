@@ -4,7 +4,7 @@
 import { kvGet, kvSet } from "./kv-db";
 import type { ChatMessage } from "./chat-storage";
 import type { RoutineState } from "./char-routine";
-import { currentItemAt, hasSpokenDuring, itemAvailability, itemEndsAt, loadCharRoutine, loadScheduleHints, loadTodayItems, resolveRoutineState, scheduleTimeZoneOf, todayAtClock } from "./char-routine";
+import { NO_ROUTINE, currentItemAt, hasSpokenDuring, itemAvailability, itemEndsAt, loadCharRoutine, loadScheduleHints, loadTodayItems, resolveRoutineState, scheduleTimeZoneOf, todayAtClock } from "./char-routine";
 import { isAiSelfCharacter } from "./real-world/prompt";
 
 export const REPLY_HOLD_KEY = "float_reply_hold_v1";
@@ -140,14 +140,14 @@ export function holdReplyIfNeeded(sessionId: string, characterId: string, histor
     const tz = scheduleTimeZoneOf(characterId);
     const nowItem = currentItemAt(loadTodayItems(characterId, now, tz), now, tz);
     const nowAv = nowItem ? itemAvailability(nowItem) : null;
-    if (!routine && nowAv !== "dnd") {
+    if (!routine && nowAv !== "dnd" && nowAv !== "sleep") {
       if (held) clearReplyHold(sessionId);
       return false;
     }
     const run = trailingUserRun(history);
     const hints = loadScheduleHints(characterId, now, tz);
     // 睡覺判斷：今天日程有睡覺條目就以它為準，否則用習慣；聊到很晚的話從聊完那刻起算；已經被叫醒就是醒著
-    let state: RoutineState = routine ? resolveRoutineState(routine, history, now, tz, hints).state : { kind: "free" };
+    let state: RoutineState = routine || nowAv === "sleep" ? resolveRoutineState(routine ?? NO_ROUTINE, history, now, tz, hints).state : { kind: "free" };
     // 當天日程為準：標「繁忙」就先不回到這項結束；標空閒或忙碌（能抽空看手機）時，習慣裡的忙碌不擋
     if (nowItem && nowAv === "dnd" && state.kind !== "sleep") state = { kind: "busy", label: nowItem.title, startsAt: todayAtClock(nowItem.startTime, now, tz), endsAt: itemEndsAt(nowItem, now, tz) };
     else if (nowItem && (nowAv === "free" || nowAv === "busy") && state.kind === "busy") state = { kind: "free" };
