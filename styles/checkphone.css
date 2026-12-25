@@ -9270,7 +9270,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   border-radius: 18px;
   background:
     linear-gradient(145deg, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0.028) 48%, hsl(var(--cp-music-purple) / 0.06)),
-    rgba(22, 20, 32, 0.95);
+    rgba(12, 10, 20, 0.28);
   color: var(--music-inner-color, rgba(255, 250, 255, 0.94));
   font: normal 560 var(--music-inner-size, 12px)/1.72 "Noto Serif SC", "Songti SC", "STSong", serif;
   letter-spacing: 0.01em;
