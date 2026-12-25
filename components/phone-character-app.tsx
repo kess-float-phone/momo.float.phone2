@@ -268,7 +268,7 @@ export function PhoneCharacterApp({ onClose, onNotice }: PhoneCharacterAppProps)
   return (
     <>
       <div className="char-app">
-        <ArtBackdrop src="/art/chat/sky-character.webp" tone="#9fbae0" dimOnScroll=".cs-file, .cs-home, .char-infinite-canvas" />
+        <ArtBackdrop src="/art/chat/sky-character.webp" darkSrc="/art/chat/sky-character-dark.webp" tone="#9fbae0" dimOnScroll=".cs-file, .cs-home, .char-infinite-canvas" />
         {view.type === "list" && (
           <CharListView
             boardOpen={boardOpen}
