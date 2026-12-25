@@ -10,6 +10,7 @@ import { addMomentComment, addMomentPost, loadMomentPosts, saveMomentPosts } fro
 import { describeMomentsRoutineNow } from "../../lib/moments-now";
 import { extractScopedReplies, resolveScopedComment } from "../../lib/moments-reply-target";
 import { saveCharRoutine, type CharRoutine } from "../../lib/char-routine";
+import { loadOwnerCalendarPlans, saveCalendarWeekPlan } from "../../lib/calendar-storage";
 import type { LLMMessage } from "../../lib/llm-prompt-assembler";
 import "./helpers/fake-idb";
 import { HOUR, MIN, XIA, herHistory, installFakeNetwork, setupHer, textOf, type Captured } from "./helpers/her-setup";
@@ -34,6 +35,8 @@ before(async () => {
     installFakeNetwork(sink);
     env = await setupHer(NOW);
     saveCharRoutine(XIA, busyNowRoutine());
+    // 假資料今天 19:00–21:00 有「艦隊會議」，日程優先於作息：那兩小時跑測試會變成空閒
+    for (const plan of loadOwnerCalendarPlans("character", XIA)) saveCalendarWeekPlan({ ...plan, items: [] });
 });
 
 function groupHistory() {

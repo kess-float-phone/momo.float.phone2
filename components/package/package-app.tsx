@@ -6,28 +6,9 @@
 // 畫面永遠標示「上次查詢」時間，不把舊快照當成即時狀態。
 "use client";
 
-import { useEffect, useId, useMemo, useReducer, useState } from "react";
-import {
-  Archive,
-  Check,
-  ChevronLeft,
-  ChevronRight,
-  Clock3,
-  PackageCheck,
-  PackageSearch,
-  ScanBarcode,
-  Store,
-  TriangleAlert,
-  Truck,
-  ExternalLink,
-  KeyRound,
-  Package,
-  Pencil,
-  Plus,
-  RefreshCw,
-  Trash2,
-  X,
-} from "lucide-react";
+import { useEffect, useMemo, useReducer, useRef, useState } from "react";
+import { ChevronRight, ExternalLink, Plus, RotateCw } from "lucide-react";
+import { ArtBackdrop } from "@/components/ui/art-backdrop";
 import { PageShell } from "@/components/ui/page-shell";
 import {
   PARCELS_CHANGED_EVENT,
@@ -63,7 +44,10 @@ import {
 const numberRunKey = (trackingNumber: string) => `package:${trackingNumber}`;
 const REFRESH_ALL_KEY = "package:*";
 
-type View = "list" | "detail" | "form" | "keys";
+type View = "home" | "all" | "detail" | "form" | "keys";
+/** 可以回去的那幾頁 */
+type Origin = "home" | "all" | "detail";
+type Filter = "all" | "pickup" | "delivered" | "archived";
 
 type FormDraft = {
   nickname: string;
@@ -94,17 +78,35 @@ function formatTime(iso: string | null): string {
   });
 }
 
-function formatCheckedAt(iso: string): string {
+/** 今天、昨天直接寫出來，其他寫日期 */
+function formatWhen(iso: string | null | undefined): string {
+  if (!iso) return "";
   const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "時間未知";
-  return d.toLocaleString("zh-TW", {
-    year: "numeric",
-    month: "numeric",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  });
+  if (Number.isNaN(d.getTime())) return "";
+  const now = new Date();
+  const time = d.toLocaleTimeString("zh-TW", { hour: "2-digit", minute: "2-digit", hour12: false });
+  const dayStart = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const days = Math.round((dayStart(now) - dayStart(d)) / 86_400_000);
+  if (days === 0) return `今天 ${time}`;
+  if (days === 1) return `昨天 ${time}`;
+  const year = d.getFullYear() === now.getFullYear() ? "" : `${d.getFullYear()}/`;
+  return `${year}${d.getMonth() + 1}/${d.getDate()} ${time}`;
+}
+
+function parcelName(parcel: PackageParcel): string {
+  return parcel.nickname || `${PACKAGE_PLATFORM_LABELS[parcel.platform]}包裹`;
+}
+
+/** 越前面越需要處理；首頁大圖下放第一件 */
+const CARE_ORDER: PackageStatus[] = [
+  "pickup", "exception", "out_for_delivery", "in_transit", "not_found", "expired", "pending", "unknown", "delivered",
+];
+
+function byCare(a: PackageParcel, b: PackageParcel): number {
+  const x = latestSnapshot(a);
+  const y = latestSnapshot(b);
+  return CARE_ORDER.indexOf(x?.status ?? "unknown") - CARE_ORDER.indexOf(y?.status ?? "unknown")
+    || (y?.latestEvent?.time ?? b.createdAt).localeCompare(x?.latestEvent?.time ?? a.createdAt);
 }
 
 /** 快照只決定目前階段。自取與宅配共用第三格，異常或未知時不推測進度。 */
@@ -113,55 +115,34 @@ function ParcelProgress({ status }: { status: PackageStatus }) {
   const current = steps.indexOf(status);
   if (current < 0) return null;
   return (
-    <span className="pkg-progress" aria-hidden="true">
+    <ol className="pkg-progress" aria-label={`進度：${PACKAGE_STATUS_LABELS[status]}`}>
       {steps.map((step, index) => (
-        <span key={step} data-step={index === current ? "current" : index < current ? "past" : "next"}>
+        <li key={step} data-step={index === current ? "current" : index < current ? "past" : "next"}
+          aria-current={index === current ? "step" : undefined}>
           <span className="pkg-stop" />
-          {index === 2 && current !== 2 ? "待收件" : PACKAGE_STATUS_LABELS[step]}
-        </span>
+          {index === 0 && current > 0 ? "已出貨" : PACKAGE_STATUS_LABELS[step]}
+        </li>
       ))}
-    </span>
+    </ol>
   );
 }
 
-function ParcelStamp({ status }: { status: PackageStatus }) {
-  const Symbol = {
-    pending: Package, in_transit: Truck, out_for_delivery: Truck,
-    pickup: Store, delivered: PackageCheck, unknown: PackageSearch,
-    exception: TriangleAlert, expired: Clock3, not_found: PackageSearch,
-  }[status];
-  return <span className="pkg-stamp" aria-hidden><Symbol size={25} /></span>;
-}
-
-function ParcelSky() {
-  const id = useId();
+/** 底圖那張空白標籤：印上這件包裹單號的末四碼。座標是底圖的像素，跟著底圖一起縮放。 */
+function ParcelLabel({ trackingNumber }: { trackingNumber: string }) {
+  let x = 0;
+  const bars = [...trackingNumber.repeat(3)].slice(0, 24).map((ch, i) => {
+    const code = ch.charCodeAt(0);
+    const width = 2 + (code % 3) * 1.5;
+    const bar = <rect key={i} x={x} width={width} height="44" />;
+    x += width + 2 + ((code >> 2) % 3);
+    return bar;
+  });
   return (
-    <svg className="pkg-sky" viewBox="0 0 190 128" fill="none" aria-hidden>
-      <defs>
-        <linearGradient id={id} x1="0" y1="0" x2="0.85" y2="1">
-          <stop stopColor="var(--ui-sky)" />
-          <stop offset="1" stopColor="var(--ui-iris)" />
-        </linearGradient>
-      </defs>
-      <circle cx="106" cy="66" r="55" fill={`url(#${id})`} opacity=".2" />
-      <path d="M10 86c1-7 7-12 15-11a16 16 0 0 1 31 2q10-1 12 9zm112-27q3-9 12-8a15 15 0 0 1 29-3q14-2 17 11z"
-        fill="var(--ui-light)" opacity=".47" />
-      <path d="M16 55c-5-22 39-39 57-8s-39 22-19-7c13-20 72-4 91-20"
-        stroke="var(--c-icon-active)" strokeDasharray="2 4" strokeLinecap="round" opacity=".75" />
-      <path d="m142 18 29-9-11 24-5-10-13-5Z" fill="var(--ui-light)" />
-      <path d="m155 23 16-14-20 12v9z" fill="var(--ui-sky)" />
-      <ellipse cx="102" cy="113" rx="44" ry="6" fill="var(--ui-iris)" opacity=".18" />
-      <g transform="rotate(-9 102 72)" strokeLinejoin="round">
-        <path d="m63 51 40-19 40 19v44l-40 19-40-19Z" fill={`url(#${id})`} />
-        <path d="m63 51 40-19 40 19-40 20Z" fill="var(--ui-light)" opacity=".55" />
-        <path d="m103 71 40-20v44l-40 19Z" fill="var(--ui-depth)" opacity=".17" />
-        <path d="m78 44 10-5 40 19v16l-5-1-5 6V63Z" fill="var(--ui-light)" opacity=".86" />
-        <path d="m63 51 40 20 40-20m-40 20v43" stroke="var(--ui-light)" opacity=".6" />
-        <path d="m70 72 21 10v15L70 87Z" fill="var(--ui-light)" opacity=".87" />
-        <path d="m75 78 12 6m-12-2 7 3" stroke="var(--ui-sky)" strokeWidth="1.8" strokeLinecap="round" />
+    <svg className="pkg-label" viewBox="0 0 1290 2795" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <g transform="matrix(.98 .195 -.5 .8 682 806)">
+        <g transform={`translate(28 20) scale(${132 / x} 1)`}>{bars}</g>
+        <text x="180" y="74">{trackingNumber.slice(-4)}</text>
       </g>
-      <path d="M43 91q1 7 7 8-6 1-7 8-1-7-7-8 6-1 7-8zm122-22q1 9 8 10-7 1-8 10-1-9-8-10 7-1 8-10Z"
-        fill="var(--ui-iris)" />
     </svg>
   );
 }
@@ -174,7 +155,7 @@ function scrollConfirmIntoView(node: HTMLElement | null) {
 export function PackageApp({ onClose }: { onClose: () => void }) {
   const [parcels, setParcels] = useState<PackageParcel[]>(() => loadParcels());
   const [keys, setKeys] = useState<PackageApiKeys>(() => loadPackageApiKeys());
-  const [view, setView] = useState<View>("list");
+  const [view, setView] = useState<View>("home");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draft, setDraft] = useState<FormDraft>(EMPTY_DRAFT);
@@ -183,11 +164,15 @@ export function PackageApp({ onClose }: { onClose: () => void }) {
   const refreshingAll = isGenerationRunning(REFRESH_ALL_KEY);
   const [notice, setNotice] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
-  const [filter, setFilter] = useState<"all" | "pickup" | "delivered" | "archived">("all");
+  const [filter, setFilter] = useState<Filter>("all");
   const [keyDraft, setKeyDraft] = useState<PackageApiKeys>(() => loadPackageApiKeys());
   const [showShip24Key, setShowShip24Key] = useState(false);
   const [show17Key, setShow17Key] = useState(false);
-  const [keysFrom, setKeysFrom] = useState<"list" | "detail">("list");
+  const [keysFrom, setKeysFrom] = useState<Origin>("home");
+  const [detailFrom, setDetailFrom] = useState<"home" | "all">("home");
+  const [formFrom, setFormFrom] = useState<Origin>("home");
+  const sceneRef = useRef<HTMLDivElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!notice) return;
@@ -234,8 +219,41 @@ export function PackageApp({ onClose }: { onClose: () => void }) {
     ["delivered", "已完成", summary.delivered.length],
     ["archived", "已封存", archivedParcels.length],
   ] as const;
+  const cared = useMemo(() => [...activeParcels].sort(byCare), [activeParcels]);
+  const focus: PackageParcel | undefined = cared[0];
   const selected = parcels.find(p => p.id === selectedId) ?? null;
   const provider = defaultProvider(keys);
+
+  // 首頁往上捲時，紙箱跟著內容一起走，字不會疊到箱子上
+  useEffect(() => {
+    const body = bodyRef.current;
+    const scene = sceneRef.current;
+    if (!body || !scene) return;
+    body.scrollTop = 0;
+    scene.style.transform = "";
+    if (view !== "home") return;
+    const follow = () => {
+      const y = Math.max(0, body.scrollTop);
+      scene.style.transform = y ? `translateY(${-y}px)` : "";
+    };
+    body.addEventListener("scroll", follow, { passive: true });
+    return () => body.removeEventListener("scroll", follow);
+  }, [view]);
+
+  const origin: Origin = view === "detail" || view === "all" ? view : "home";
+
+  function openKeys(from: Origin) {
+    setKeyDraft(keys);
+    setKeysFrom(from);
+    setView("keys");
+  }
+
+  function openDetail(id: string, from: "home" | "all") {
+    setSelectedId(id);
+    setConfirmDeleteId(null);
+    setDetailFrom(from);
+    setView("detail");
+  }
 
   function persist(next: PackageParcel[]) {
     setParcels(next);
@@ -258,8 +276,7 @@ export function PackageApp({ onClose }: { onClose: () => void }) {
           ? "尚未設定 Ship24 金鑰，請先到「設定金鑰」填入免費金鑰。"
           : "尚未設定 17TRACK 金鑰，請先到「設定金鑰」填入免費金鑰。",
       );
-      setKeysFrom(view === "detail" ? "detail" : "list");
-      setView("keys");
+      openKeys(origin);
       return false;
     }
     if (isGenerationRunning(numberRunKey(trackingNumber))) return false;
@@ -291,8 +308,7 @@ export function PackageApp({ onClose }: { onClose: () => void }) {
     const use = useProvider ?? provider;
     if (!use) {
       setNotice("尚未設定任何金鑰，請先到「設定金鑰」填入免費的 Ship24 金鑰。");
-      setKeysFrom(view === "detail" ? "detail" : "list");
-      setView("keys");
+      openKeys(origin);
       return false;
     }
     const numbers = [parcel.trackingNumber, parcel.lastMileNumber].filter(
@@ -313,8 +329,7 @@ export function PackageApp({ onClose }: { onClose: () => void }) {
     if (refreshingAll) return;
     if (!provider) {
       setNotice("尚未設定任何金鑰，請先到「設定金鑰」填入免費的 Ship24 金鑰。");
-      setKeysFrom("list");
-      setView("keys");
+      openKeys(origin);
       return;
     }
     // 已送達的不會再變，跳過省查詢額度；要重查可以點進去單獨更新
@@ -345,6 +360,7 @@ export function PackageApp({ onClose }: { onClose: () => void }) {
     setEditingId(null);
     setDraft(EMPTY_DRAFT);
     setFormError(null);
+    setFormFrom(origin);
     setView("form");
   }
 
@@ -357,6 +373,7 @@ export function PackageApp({ onClose }: { onClose: () => void }) {
       lastMileNumber: parcel.lastMileNumber ?? "",
       courierHint: parcel.courierHint ?? "",
     });
+    setFormFrom("detail");
     setFormError(null);
     setView("form");
   }
@@ -390,6 +407,7 @@ export function PackageApp({ onClose }: { onClose: () => void }) {
         lastError: undefined,
       });
       setNotice("已儲存修改。");
+      setView("detail");
     } else {
       const parcel: PackageParcel = {
         id: createPackageId(),
@@ -404,9 +422,9 @@ export function PackageApp({ onClose }: { onClose: () => void }) {
       };
       persist([parcel, ...parcels]);
       setFilter("all");
-      setNotice("已新增包裹，點進去按「更新狀態」即可查詢。");
+      setNotice("已新增包裹，按「更新」就會查詢。");
+      openDetail(parcel.id, formFrom === "all" ? "all" : "home");
     }
-    setView("list");
   }
 
   function saveKeys() {
@@ -414,263 +432,238 @@ export function PackageApp({ onClose }: { onClose: () => void }) {
     setKeys(next);
     savePackageApiKeys(next);
     setNotice("金鑰已儲存在本機。");
-    setView(keysFrom === "detail" && selectedId ? "detail" : "list");
+    setView(keysFrom === "detail" && !selected ? "home" : keysFrom);
   }
 
-  function renderSnapshotLine(snap: PackageTrackingSnapshot | null) {
-    if (!snap) {
-      return <span className="pkg-card-sub">尚無物流資訊，點進包裹即可查詢。</span>;
-    }
+  /** 狀態圓點、狀態、上次查詢時間 */
+  function renderStatusLine(parcel: PackageParcel) {
+    const snap = latestSnapshot(parcel);
+    const status = snap?.status ?? "unknown";
+    const busy = [parcel.trackingNumber, parcel.lastMileNumber].some(n => n && isGenerationRunning(numberRunKey(n)));
     return (
-      <>
-        <span className="pkg-card-sub">
-          {snap.latestEvent?.time && <time>{formatTime(snap.latestEvent.time)}</time>}
-          {snap.latestEvent?.description || (snap.status === "not_found"
-            ? "查無此單號，請確認貼的是物流單號。"
-            : "官方尚未回傳物流事件。")}
-        </span>
-        <span className="pkg-card-time">
-          <Clock3 size={12} aria-hidden /> 上次查詢 {formatCheckedAt(snap.checkedAt)}
-        </span>
-      </>
+      <p className="pkg-state" data-status={status}>
+        <span className="pkg-dot" aria-hidden />
+        <span>{PACKAGE_STATUS_LABELS[status]}</span>
+        {busy || snap ? <span aria-hidden>·</span> : null}
+        {busy ? <span>查詢中…</span> : snap ? <span>{formatWhen(snap.checkedAt) || "時間未知"} 查詢</span> : null}
+      </p>
     );
+  }
+
+  /** 沒有進度可畫時，說明目前知道的事 */
+  function stateNote(parcel: PackageParcel): string | null {
+    const snap = latestSnapshot(parcel);
+    if (!snap) return provider ? "還沒查詢過，按「更新」就能看到送到哪了。" : "填好查詢金鑰，就能看到送到哪了。";
+    if (snap.status === "not_found") return "查無此單號，請確認貼的是物流單號。";
+    if (["exception", "expired", "unknown"].includes(snap.status)) {
+      return snap.latestEvent?.description || "官方尚未回傳物流事件。";
+    }
+    return null;
   }
 
   function renderNumberBlock(parcel: PackageParcel, trackingNumber: string, label: string) {
     const snap: PackageTrackingSnapshot | null = parcel.snapshots[trackingNumber] ?? null;
     const busy = isGenerationRunning(numberRunKey(trackingNumber));
+    const other: PackageProvider = provider === "ship24" ? "17track" : "ship24";
     return (
-      <section className="pkg-number-block" key={trackingNumber} data-status={snap?.status}>
-        <ParcelProgress status={snap?.status ?? "unknown"} />
-        <div className="pkg-number-head">
-          <div>
-            <p className="pkg-number-label"><ScanBarcode size={16} />{label}</p>
-            <p className="pkg-number-value">{trackingNumber}</p>
-          </div>
-          <span className="pkg-status" data-status={snap?.status ?? "unknown"}>
-            {PACKAGE_STATUS_LABELS[snap?.status ?? "unknown"]}
-          </span>
-        </div>
-        {snap?.courierName ? <p className="pkg-courier">物流商：{snap.courierName}</p> : null}
-        {snap ? (
-          <p className="pkg-checked">上次查詢：{formatCheckedAt(snap.checkedAt)}</p>
-        ) : (
-          <p className="pkg-checked">尚未查詢過此單號。</p>
-        )}
-        <div className="pkg-number-actions">
+      <section className="pkg-section" key={trackingNumber}>
+        <h3>{label}</h3>
+        <p className="pkg-number-value">{trackingNumber}</p>
+        <p className="pkg-small">
+          {[
+            parcel.lastMileNumber && snap ? PACKAGE_STATUS_LABELS[snap.status] : "",
+            snap?.courierName ?? "",
+            snap ? `上次查詢 ${formatWhen(snap.checkedAt) || "時間未知"}` : "尚未查詢過",
+          ].filter(Boolean).join(" · ")}
+        </p>
+        <div className="pkg-actions">
           {provider ? (
-            <button
-              type="button"
-              className="pkg-btn pkg-btn-primary"
-              disabled={busy}
-              onClick={() => void refreshNumber(parcel, trackingNumber, provider)}
-            >
-              <RefreshCw size={16} className={busy ? "pkg-spin" : undefined} /> {busy ? "查詢中…" : `以 ${PACKAGE_PROVIDER_LABELS[provider]} 更新`}
+            <button type="button" className="pkg-btn pkg-btn-primary" disabled={busy}
+              onClick={() => void refreshNumber(parcel, trackingNumber, provider)}>
+              <RotateCw size={16} className={busy ? "pkg-spin" : undefined} />
+              {busy ? "查詢中…" : `更新（${PACKAGE_PROVIDER_LABELS[provider]}）`}
             </button>
           ) : (
-            <button
-              type="button"
-              className="pkg-btn pkg-btn-primary"
-              onClick={() => {
-                setKeysFrom("detail");
-                setView("keys");
-              }}
-            >
-              <KeyRound size={16} /> 先設定查詢金鑰
-            </button>
+            <button type="button" className="pkg-btn pkg-btn-primary" onClick={() => openKeys("detail")}>先設定查詢金鑰</button>
           )}
-          {keys.ship24.trim() && keys.track17.trim() && provider === "ship24" ? (
-            <button
-              type="button"
-              className="pkg-btn"
-              disabled={busy}
-              onClick={() => void refreshNumber(parcel, trackingNumber, "17track")}
-            >
-              改用 17TRACK 查
+          {keys.ship24.trim() && keys.track17.trim() ? (
+            <button type="button" className="pkg-btn" disabled={busy}
+              onClick={() => void refreshNumber(parcel, trackingNumber, other)}>
+              改用 {PACKAGE_PROVIDER_LABELS[other]} 查
             </button>
           ) : null}
-          {keys.ship24.trim() && keys.track17.trim() && provider === "17track" ? (
-            <button
-              type="button"
-              className="pkg-btn"
-              disabled={busy}
-              onClick={() => void refreshNumber(parcel, trackingNumber, "ship24")}
-            >
-              改用 Ship24 查
-            </button>
-          ) : null}
-        </div>
-        <div className="pkg-number-actions">
-          <a
-            className="pkg-link"
-            href={providerTrackingUrl("ship24", trackingNumber)}
-            target="_blank"
-            rel="noreferrer"
-          >
-            Ship24 官網查詢 <ExternalLink size={12} />
-          </a>
-          <a
-            className="pkg-link"
-            href={providerTrackingUrl("17track", trackingNumber)}
-            target="_blank"
-            rel="noreferrer"
-          >
-            17TRACK 官網查詢 <ExternalLink size={12} />
-          </a>
         </div>
         {snap && snap.events.length > 0 ? (
-          <ol className="pkg-timeline motion-stack" aria-label="物流紀錄">
+          <ol className="pkg-timeline" aria-label="物流紀錄">
             {snap.events.map((ev, i) => (
-              <li key={`${ev.time ?? ""}-${i}`} className="pkg-timeline-item">
-                <span className="pkg-timeline-dot" />
-                <div>
-                  <p className="pkg-timeline-desc">{ev.description}</p>
-                  <p className="pkg-timeline-meta">
-                    {ev.location ? `${ev.location} · ` : ""}
-                    {ev.time ? formatTime(ev.time) : "時間未提供"}
-                  </p>
-                </div>
+              <li key={`${ev.time ?? ""}-${i}`}>
+                <p>{ev.description}</p>
+                <p className="pkg-small">
+                  {ev.location ? `${ev.location} · ` : ""}
+                  {formatWhen(ev.time) || "時間未提供"}
+                </p>
               </li>
             ))}
           </ol>
         ) : snap ? (
-          <p className="pkg-empty-note">官方尚未回傳物流事件，請稍後再查詢一次。</p>
+          <p className="pkg-small pkg-no-events">官方尚未回傳物流事件，請稍後再查詢一次。</p>
         ) : null}
+        <div className="pkg-links">
+          <a className="pkg-link" href={providerTrackingUrl("ship24", trackingNumber)} target="_blank" rel="noreferrer">
+            Ship24 官網 <ExternalLink size={13} />
+          </a>
+          <a className="pkg-link" href={providerTrackingUrl("17track", trackingNumber)} target="_blank" rel="noreferrer">
+            17TRACK 官網 <ExternalLink size={13} />
+          </a>
+        </div>
       </section>
     );
   }
 
-  const headerRight =
-    view === "list" ? (
-      <span className="pkg-header-actions">
-        <button
-          type="button"
-          className="pkg-icon-btn"
-          aria-label="全部更新"
-          disabled={refreshingAll || activeParcels.length === 0}
-          onClick={() => void refreshAll()}
-        >
-          <RefreshCw size={19} className={refreshingAll ? "pkg-spin" : undefined} />
-        </button>
-        <button
-          type="button"
-          className="pkg-icon-btn"
-          aria-label="設定金鑰"
-          onClick={() => {
-            setKeyDraft(keys);
-            setKeysFrom("list");
-            setView("keys");
-          }}
-        >
-          <KeyRound size={19} />
-        </button>
-      </span>
-    ) : undefined;
+  const headerRight = view === "home" || view === "all" ? (
+    <>
+      <button type="button" className="pkg-icon-btn" aria-label="全部更新"
+        disabled={refreshingAll || activeParcels.length === 0} onClick={() => void refreshAll()}>
+        <RotateCw size={19} className={refreshingAll ? "pkg-spin" : undefined} />
+      </button>
+      <button type="button" className="pkg-icon-btn" aria-label="新增包裹" onClick={openAddForm}>
+        <Plus size={25} />
+      </button>
+    </>
+  ) : undefined;
+
+  const back = {
+    home: onClose,
+    all: () => setView("home"),
+    detail: () => setView(detailFrom),
+    form: () => setView(formFrom),
+    keys: () => setView(keysFrom === "detail" && !selected ? "home" : keysFrom),
+  }[view];
+
+  const keysRow = (
+    <button type="button" className="pkg-row" onClick={() => openKeys(origin)}>
+      <span className="pkg-row-name">設定查詢金鑰</span>
+      <span className="pkg-row-side">{provider ? PACKAGE_PROVIDER_LABELS[provider] : "還沒填"}<ChevronRight size={16} /></span>
+    </button>
+  );
+  const allLink = (
+    <button type="button" className="pkg-link" onClick={() => { setFilter(activeParcels.length ? "all" : "archived"); setView("all"); }}>
+      查看全部 <ChevronRight size={16} />
+    </button>
+  );
+  const focusStatus = focus ? latestSnapshot(focus)?.status ?? "unknown" : "unknown";
+  const focusNote = focus ? stateNote(focus) : null;
+  const titles: Record<View, string> = {
+    home: "包裹",
+    all: "全部包裹",
+    detail: "物流詳情",
+    form: editingId ? "編輯包裹" : "新增包裹",
+    keys: "查詢金鑰",
+  };
 
   return (
-    <div className="package-app-shell">
-      <PageShell
-        title="包裹"
-        onBack={
-          view === "list"
-            ? onClose
-            : view === "detail"
-              ? () => setView("list")
-              : view === "form"
-                ? () => setView(editingId ? "detail" : "list")
-                : () => setView(keysFrom === "detail" && selected ? "detail" : "list")
-        }
-        rightAction={headerRight}
-      >
+    <div className="package-app-shell" data-view={view}>
+      <div className="pkg-scene" ref={sceneRef} aria-hidden="true">
+        <ArtBackdrop src={view === "home" ? "/art/package/parcel.webp" : "/art/package/light.webp"} tone="#fbf8f9" />
+        {view === "home" && focus ? <ParcelLabel trackingNumber={focus.trackingNumber} /> : null}
+      </div>
+      <PageShell title={titles[view]} onBack={back} rightAction={headerRight} bodyRef={bodyRef}>
         <div className="pkg-body" key={view}>
-          {view === "list" && (
-            <div className="pkg-hero">
-              <ParcelSky />
-              <h2>我的包裹</h2>
-              <p><span>配送中 {summary.moving} 件</span><span>待取件 {summary.pickup.length} 件</span></p>
-              <button type="button" className="pkg-btn pkg-btn-primary" onClick={openAddForm}>
-                <Plus size={17} /> 新增包裹
-              </button>
-            </div>
-          )}
-          {!provider && view === "list" ? (
-            <button
-              type="button"
-              className="pkg-key-banner"
-              onClick={() => {
-                setKeysFrom("list");
-                setView("keys");
-              }}
-            >
-              <KeyRound size={16} />
-              <span>設定查詢金鑰<small>Ship24 免費版每月可查 10 件</small></span>
-              <ChevronRight size={16} />
-            </button>
+          {view === "home" && focus ? (
+            <>
+              <section className="pkg-focus" data-status={focusStatus}>
+                <h2 className="pkg-name">{parcelName(focus)}</h2>
+                {renderStatusLine(focus)}
+                {focusNote ? <p className="pkg-note">{focusNote}</p> : <ParcelProgress status={focusStatus} />}
+                <button type="button" className="pkg-link pkg-more" onClick={() => openDetail(focus.id, "home")}>
+                  物流詳情 <ChevronRight size={16} />
+                </button>
+              </section>
+              <section className="pkg-others">
+                <div className="pkg-others-head">
+                  <h3>其他包裹</h3>
+                  {allLink}
+                </div>
+                {cared.slice(1, provider ? 4 : 3).map(parcel => (
+                  <button key={parcel.id} type="button" className="pkg-row" onClick={() => openDetail(parcel.id, "home")}>
+                    <span className="pkg-row-name">{parcelName(parcel)}</span>
+                    <span className="pkg-row-side">
+                      {PACKAGE_STATUS_LABELS[latestSnapshot(parcel)?.status ?? "unknown"]}<ChevronRight size={16} />
+                    </span>
+                  </button>
+                ))}
+                {cared.length === 1 ? <p className="pkg-small">目前只有這一件</p> : null}
+                {provider ? null : keysRow}
+              </section>
+            </>
           ) : null}
 
-          {view === "list" ? (
-            <>
-              <div className="pkg-list-tools">
-                <div className="pkg-tabs" role="group" aria-label="篩選包裹">
-                  {filters.map(([key, label, count]) => (
-                    <button key={key} type="button" className="pkg-tab" aria-pressed={filter === key}
-                      data-active={filter === key ? "true" : undefined} onClick={() => setFilter(key)}>
-                      {label} <span>{count}</span>
-                    </button>
-                  ))}
-                </div>
+          {view === "home" && !focus ? (
+            <section className="pkg-focus pkg-blank">
+              <h2 className="pkg-name">還沒有包裹</h2>
+              <p className="pkg-note">從淘寶或蝦皮複製物流單號貼進來，這裡會顯示送到哪了。訂單編號查不到物流。</p>
+              <button type="button" className="pkg-btn pkg-btn-primary" onClick={openAddForm}>新增包裹</button>
+              <div className="pkg-links">
+                <button type="button" className="pkg-link" onClick={() => openKeys("home")}>
+                  設定查詢金鑰 <ChevronRight size={16} />
+                </button>
+                {archivedParcels.length > 0 ? allLink : null}
               </div>
+            </section>
+          ) : null}
 
+          {view === "all" ? (
+            <>
+              <div className="pkg-tabs" role="group" aria-label="篩選包裹">
+                {filters.map(([key, label, count]) => (
+                  <button key={key} type="button" className="pkg-tab" aria-pressed={filter === key} onClick={() => setFilter(key)}>
+                    {label} <span>{count}</span>
+                  </button>
+                ))}
+              </div>
+              {filter === "all" && summary.moving + summary.pickup.length > 0 ? (
+                <p className="pkg-small pkg-count">配送中 {summary.moving} 件 · 待取件 {summary.pickup.length} 件</p>
+              ) : null}
               {visibleParcels.length === 0 ? (
-                <div className="pkg-empty" role="status">
-                  <PackageSearch size={38} />
+                <div className="pkg-none" role="status">
                   <p>{{
                     all: "還沒有包裹",
                     pickup: "目前沒有待取件的包裹",
                     delivered: "目前沒有已完成的包裹",
                     archived: "沒有已封存的包裹",
                   }[filter]}</p>
-                  {filter === "all" ? (
-                    <p className="pkg-empty-note">從淘寶或蝦皮複製物流單號，再點「新增包裹」。訂單編號無法用來查詢物流。</p>
-                  ) : (
-                    <button type="button" className="pkg-btn" onClick={() => setFilter("all")}>查看全部</button>
-                  )}
+                  {filter === "all"
+                    ? <button type="button" className="pkg-btn" onClick={openAddForm}>新增包裹</button>
+                    : <button type="button" className="pkg-btn" onClick={() => setFilter("all")}>查看全部</button>}
                 </div>
               ) : (
-                <ul className="pkg-list motion-stack">
+                <ul className="pkg-list">
                   {visibleParcels.map(parcel => {
                     const snap = latestSnapshot(parcel);
                     const status = snap?.status ?? "unknown";
+                    const event = snap?.latestEvent;
                     return (
                       <li key={parcel.id}>
-                        <button
-                          type="button"
-                          className="pkg-card"
-                          data-status={status}
-                          onClick={() => {
-                            setSelectedId(parcel.id);
-                            setView("detail");
-                          }}
-                        >
-                          <span className="pkg-card-top">
-                            <ParcelStamp status={status} />
-                            <span className="pkg-caption">
-                              <strong className="pkg-card-title">
-                                {parcel.nickname || `${PACKAGE_PLATFORM_LABELS[parcel.platform]}包裹`}
-                              </strong>
-                              <span className="pkg-card-platform">
-                                {PACKAGE_PLATFORM_LABELS[parcel.platform]}
-                                {parcel.courierHint ? ` · ${parcel.courierHint}` : ""}
-                                {parcel.lastMileNumber ? " · 含最後一哩單號" : ""}
-                              </span>
+                        <button type="button" className="pkg-item" onClick={() => openDetail(parcel.id, "all")}>
+                          <span className="pkg-item-top">
+                            <span className="pkg-row-name">{parcelName(parcel)}</span>
+                            <span className="pkg-row-side" data-status={status}>
+                              <span className="pkg-dot" aria-hidden />{PACKAGE_STATUS_LABELS[status]}
                             </span>
-                            <span className="pkg-status" data-status={status}>{PACKAGE_STATUS_LABELS[status]}</span>
-                            <ChevronRight size={16} aria-hidden />
                           </span>
-                          <ParcelProgress status={status} />
-                          <span className="pkg-ticket">
-                            <span className="pkg-card-number"><ScanBarcode size={16} />{parcel.trackingNumber}</span>
-                            {renderSnapshotLine(snap)}
+                          <span className="pkg-item-event">
+                            {event
+                              ? [formatWhen(event.time), event.description].filter(Boolean).join("　")
+                              : stateNote(parcel) ?? "官方尚未回傳物流事件。"}
+                          </span>
+                          <span className="pkg-small">
+                            {[
+                              PACKAGE_PLATFORM_LABELS[parcel.platform],
+                              parcel.courierHint ?? "",
+                              parcel.trackingNumber,
+                              parcel.lastMileNumber ? "含最後一哩單號" : "",
+                              snap ? `上次查詢 ${formatWhen(snap.checkedAt) || "時間未知"}` : "",
+                            ].filter(Boolean).join(" · ")}
                           </span>
                         </button>
                       </li>
@@ -678,84 +671,75 @@ export function PackageApp({ onClose }: { onClose: () => void }) {
                   })}
                 </ul>
               )}
-              <p className="pkg-footnote">
-                畫面顯示上次向 Ship24 或 17TRACK 查詢的結果。跨境包裹抵台後若換了單號，可以在「編輯」加填第二組。
-              </p>
+              <div className="pkg-list-foot">
+                {keysRow}
+                <p className="pkg-small">
+                  畫面顯示上次向 Ship24 或 17TRACK 查詢的結果。跨境包裹抵台後若換了單號，可以在「編輯」加填第二組。
+                </p>
+              </div>
             </>
           ) : null}
 
           {view === "detail" && selected ? (
             <>
-              <button type="button" className="pkg-back-link" onClick={() => setView("list")}>
-                <ChevronLeft size={15} /> 返回包裹列表
-              </button>
-              <div className="pkg-heading" data-status={latestSnapshot(selected)?.status}>
-                <ParcelStamp status={latestSnapshot(selected)?.status ?? "unknown"} />
-                <div>
-                  <h2 className="pkg-detail-title">
-                    {selected.nickname || `${PACKAGE_PLATFORM_LABELS[selected.platform]}包裹`}
-                  </h2>
-                  <p className="pkg-detail-sub">
-                    {PACKAGE_PLATFORM_LABELS[selected.platform]}
-                    {selected.courierHint ? ` · ${selected.courierHint}` : ""}
-                    {` · 加入於 ${formatTime(selected.createdAt)}`}
-                  </p>
-                </div>
-              </div>
+              <section className="pkg-focus">
+                <h2 className="pkg-name">{parcelName(selected)}</h2>
+                {renderStatusLine(selected)}
+                {stateNote(selected)
+                  ? <p className="pkg-note">{stateNote(selected)}</p>
+                  : <ParcelProgress status={latestSnapshot(selected)?.status ?? "unknown"} />}
+              </section>
               {selected.lastError ? <p className="pkg-error">{selected.lastError}</p> : null}
-              {renderNumberBlock(selected, selected.trackingNumber, "主要物流單號")}
+              {renderNumberBlock(selected, selected.trackingNumber, selected.lastMileNumber ? "主要物流單號" : "物流單號")}
               {selected.lastMileNumber
                 ? renderNumberBlock(selected, selected.lastMileNumber, "最後一哩單號（台灣段）")
                 : null}
-              <div className="pkg-detail-actions">
-                <button type="button" className="pkg-btn" onClick={() => openEditForm(selected)}>
-                  <Pencil size={14} /> 編輯
-                </button>
-                <button
-                  type="button"
-                  className="pkg-btn"
-                  onClick={() => {
-                    updateParcel(selected.id, { archived: !selected.archived });
-                    setNotice(selected.archived ? "已移回進行中。" : "已封存。");
-                    setView("list");
-                  }}
-                >
-                  <Archive size={14} /> {selected.archived ? "移回進行中" : "封存"}
-                </button>
+              <section className="pkg-section">
+                <p className="pkg-small">
+                  {[
+                    PACKAGE_PLATFORM_LABELS[selected.platform],
+                    selected.courierHint ?? "",
+                    `加入於 ${formatWhen(selected.createdAt) || "時間未知"}`,
+                  ].filter(Boolean).join(" · ")}
+                </p>
                 {confirmDeleteId === selected.id ? (
-                  <span className="pkg-delete-confirm" ref={scrollConfirmIntoView}>
-                    <strong>刪除後無法復原，確定要刪除此包裹？</strong>
+                  <div className="pkg-delete-confirm" ref={scrollConfirmIntoView}>
+                    <p>刪除後無法復原，確定要刪除此包裹？</p>
+                    <div className="pkg-actions">
+                      <button type="button" className="pkg-btn" onClick={() => setConfirmDeleteId(null)}>取消</button>
+                      <button
+                        type="button"
+                        className="pkg-btn pkg-btn-danger"
+                        onClick={() => {
+                          persist(parcels.filter(p => p.id !== selected.id));
+                          setConfirmDeleteId(null);
+                          setSelectedId(null);
+                          setView(detailFrom);
+                          setNotice("已刪除包裹。");
+                        }}
+                      >
+                        確定刪除
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="pkg-manage">
+                    <button type="button" className="pkg-link" onClick={() => openEditForm(selected)}>編輯</button>
                     <button
                       type="button"
-                      className="pkg-btn pkg-btn-danger"
+                      className="pkg-link"
                       onClick={() => {
-                        persist(parcels.filter(p => p.id !== selected.id));
-                        setConfirmDeleteId(null);
-                        setSelectedId(null);
-                        setView("list");
-                        setNotice("已刪除包裹。");
+                        updateParcel(selected.id, { archived: !selected.archived });
+                        setNotice(selected.archived ? "已移回進行中。" : "已封存。");
+                        setView(detailFrom);
                       }}
                     >
-                      <Check size={14} /> 確定刪除
+                      {selected.archived ? "移回進行中" : "封存"}
                     </button>
-                    <button
-                      type="button"
-                      className="pkg-btn"
-                      onClick={() => setConfirmDeleteId(null)}
-                    >
-                      <X size={14} /> 取消
-                    </button>
-                  </span>
-                ) : (
-                  <button
-                    type="button"
-                    className="pkg-btn pkg-btn-danger"
-                    onClick={() => setConfirmDeleteId(selected.id)}
-                  >
-                    <Trash2 size={14} /> 刪除
-                  </button>
+                    <button type="button" className="pkg-link pkg-link-danger" onClick={() => setConfirmDeleteId(selected.id)}>刪除</button>
+                  </div>
                 )}
-              </div>
+              </section>
             </>
           ) : null}
 
@@ -767,105 +751,80 @@ export function PackageApp({ onClose }: { onClose: () => void }) {
                 submitForm();
               }}
             >
-              <h2 className="pkg-detail-title">{editingId ? "編輯包裹" : "新增包裹"}</h2>
-              <section className="pkg-group">
-                <h3><Package size={17} />包裹資料</h3>
-                <label className="pkg-field">
-                  <span>平台</span>
-                  <select
-                    value={draft.platform}
-                    onChange={e => setDraft({ ...draft, platform: e.target.value as PackagePlatform })}
-                  >
-                    <option value="taobao">淘寶</option>
-                    <option value="shopee">蝦皮</option>
-                    <option value="other">其他</option>
-                  </select>
-                </label>
-                <label className="pkg-field">
-                  <span>暱稱（選填）</span>
-                  <input
-                    type="text"
-                    value={draft.nickname}
-                    maxLength={40}
-                    placeholder="不填就顯示平台名稱"
-                    onChange={e => setDraft({ ...draft, nickname: e.target.value })}
-                  />
-                </label>
-              </section>
-              <section className="pkg-group">
-                <h3><ScanBarcode size={17} />物流資訊</h3>
-                <label className="pkg-field">
-                  <span>物流單號（必填）</span>
-                  <input
-                    type="text"
-                    value={draft.trackingNumber}
-                    placeholder="貼上物流單號"
-                    autoCapitalize="characters"
-                    autoCorrect="off"
-                    onChange={e => setDraft({ ...draft, trackingNumber: e.target.value })}
-                  />
-                </label>
-                <p className="pkg-hint">
-                  訂單編號無法查詢。請開啟訂單詳情，在淘寶的「查看物流」或蝦皮的「出貨資訊」複製單號。
-                </p>
-                <label className="pkg-field">
-                  <span>台灣最後一哩單號（選填）</span>
-                  <input
-                    type="text"
-                    value={draft.lastMileNumber}
-                    placeholder="跨境包裹到台灣後常換一組單號"
-                    autoCapitalize="characters"
-                    autoCorrect="off"
-                    onChange={e => setDraft({ ...draft, lastMileNumber: e.target.value })}
-                  />
-                </label>
-                <label className="pkg-field">
-                  <span>物流商提示（選填）</span>
-                  <input
-                    type="text"
-                    value={draft.courierHint}
-                    maxLength={30}
-                    placeholder="只供自己辨認，不影響查詢"
-                    onChange={e => setDraft({ ...draft, courierHint: e.target.value })}
-                  />
-                </label>
-              </section>
+              <label className="pkg-field">
+                <span>物流單號</span>
+                <input
+                  type="text"
+                  value={draft.trackingNumber}
+                  placeholder="貼上物流單號"
+                  autoCapitalize="characters"
+                  autoCorrect="off"
+                  onChange={e => setDraft({ ...draft, trackingNumber: e.target.value })}
+                />
+                <small>訂單編號無法查詢。請開啟訂單詳情，在淘寶的「查看物流」或蝦皮的「出貨資訊」複製單號。</small>
+              </label>
+              <label className="pkg-field">
+                <span>名稱（選填）</span>
+                <input
+                  type="text"
+                  value={draft.nickname}
+                  maxLength={40}
+                  placeholder="不填就顯示平台名稱"
+                  onChange={e => setDraft({ ...draft, nickname: e.target.value })}
+                />
+              </label>
+              <label className="pkg-field">
+                <span>平台</span>
+                <select
+                  value={draft.platform}
+                  onChange={e => setDraft({ ...draft, platform: e.target.value as PackagePlatform })}
+                >
+                  <option value="taobao">淘寶</option>
+                  <option value="shopee">蝦皮</option>
+                  <option value="other">其他</option>
+                </select>
+              </label>
+              <label className="pkg-field">
+                <span>台灣最後一哩單號（選填）</span>
+                <input
+                  type="text"
+                  value={draft.lastMileNumber}
+                  placeholder="跨境包裹到台灣後常換一組單號"
+                  autoCapitalize="characters"
+                  autoCorrect="off"
+                  onChange={e => setDraft({ ...draft, lastMileNumber: e.target.value })}
+                />
+              </label>
+              <label className="pkg-field">
+                <span>物流商提示（選填）</span>
+                <input
+                  type="text"
+                  value={draft.courierHint}
+                  maxLength={30}
+                  placeholder="只供自己辨認，不影響查詢"
+                  onChange={e => setDraft({ ...draft, courierHint: e.target.value })}
+                />
+              </label>
               {formError ? <p role="alert" className="pkg-error">{formError}</p> : null}
-              <div className="pkg-form-actions">
-                <button type="button" className="pkg-btn" onClick={() => setView(editingId ? "detail" : "list")}>
-                  取消
-                </button>
-                <button type="submit" className="pkg-btn pkg-btn-primary">
-                  儲存
-                </button>
+              <div className="pkg-actions">
+                <button type="button" className="pkg-btn" onClick={back}>取消</button>
+                <button type="submit" className="pkg-btn pkg-btn-primary">儲存</button>
               </div>
             </form>
           ) : null}
 
           {view === "keys" ? (
-            <div className="pkg-keys">
-              <h2 className="pkg-detail-title">設定查詢金鑰</h2>
-              <p className="pkg-keys-intro">
+            <div className="pkg-form">
+              <p className="pkg-small">
                 自行申請一組金鑰即可開始查詢。金鑰只存在這支手機上，查詢時才會隨請求送往對應的物流服務。
               </p>
-
-              <section className="pkg-key-block">
-                <h3><KeyRound size={17} />Ship24（建議優先使用）</h3>
-                <p className="pkg-hint">{PACKAGE_PROVIDER_NOTES.ship24}</p>
-                <p className="pkg-hint">
-                  申請方式：到 Ship24 官網註冊免費帳號，在 API Keys 頁複製金鑰。
-                </p>
-                <a
-                  className="pkg-link"
-                  href="https://dashboard.ship24.com/integrations/api-keys"
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  到 Ship24 申請免費金鑰 <ExternalLink size={12} />
-                </a>
+              <section className="pkg-key">
+                <h3>Ship24（建議優先使用）</h3>
+                <p className="pkg-small">{PACKAGE_PROVIDER_NOTES.ship24}</p>
+                <p className="pkg-small">到 Ship24 官網註冊免費帳號，在 API Keys 頁複製金鑰。</p>
                 <label className="pkg-field">
                   <span>Ship24 API 金鑰</span>
-                  <span className="pkg-key-input-row">
+                  <span className="pkg-key-input">
                     <input
                       type={showShip24Key ? "text" : "password"}
                       value={keyDraft.ship24}
@@ -874,35 +833,24 @@ export function PackageApp({ onClose }: { onClose: () => void }) {
                       autoCorrect="off"
                       onChange={e => setKeyDraft({ ...keyDraft, ship24: e.target.value })}
                     />
-                    <button
-                      type="button"
-                      className="pkg-btn"
-                      onClick={() => setShowShip24Key(v => !v)}
-                    >
+                    <button type="button" className="pkg-link" onClick={() => setShowShip24Key(v => !v)}>
                       {showShip24Key ? "隱藏" : "顯示"}
                     </button>
                   </span>
                 </label>
-              </section>
-
-              <section className="pkg-key-block">
-                <h3><KeyRound size={17} />17TRACK（備用）</h3>
-                <p className="pkg-hint">{PACKAGE_PROVIDER_NOTES["17track"]}</p>
-                <p className="pkg-hint">
-                  申請方式：到 17TRACK API 官網註冊，在設定頁複製 Security Key（17token）。
-                  額度有限，請留給 Ship24 查不到的包裹。
-                </p>
-                <a
-                  className="pkg-link"
-                  href="https://api.17track.net"
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  到 17TRACK API 官網 <ExternalLink size={12} />
+                <a className="pkg-link" href="https://dashboard.ship24.com/integrations/api-keys" target="_blank" rel="noreferrer">
+                  到 Ship24 申請免費金鑰 <ExternalLink size={13} />
                 </a>
+              </section>
+              <section className="pkg-key">
+                <h3>17TRACK（備用）</h3>
+                <p className="pkg-small">{PACKAGE_PROVIDER_NOTES["17track"]}</p>
+                <p className="pkg-small">
+                  到 17TRACK API 官網註冊，在設定頁複製 Security Key（17token）。額度有限，請留給 Ship24 查不到的包裹。
+                </p>
                 <label className="pkg-field">
                   <span>17TRACK 金鑰（17token）</span>
-                  <span className="pkg-key-input-row">
+                  <span className="pkg-key-input">
                     <input
                       type={show17Key ? "text" : "password"}
                       value={keyDraft.track17}
@@ -911,24 +859,22 @@ export function PackageApp({ onClose }: { onClose: () => void }) {
                       autoCorrect="off"
                       onChange={e => setKeyDraft({ ...keyDraft, track17: e.target.value })}
                     />
-                    <button type="button" className="pkg-btn" onClick={() => setShow17Key(v => !v)}>
+                    <button type="button" className="pkg-link" onClick={() => setShow17Key(v => !v)}>
                       {show17Key ? "隱藏" : "顯示"}
                     </button>
                   </span>
                 </label>
+                <a className="pkg-link" href="https://api.17track.net" target="_blank" rel="noreferrer">
+                  到 17TRACK API 官網 <ExternalLink size={13} />
+                </a>
               </section>
-
-              <p className="pkg-hint">
+              <p className="pkg-small">
                 台灣超商（7-ELEVEN、全家）、中華郵政、新竹物流等沒有免費公開查詢介面，
                 且有驗證機制無法直接抓取，一律走上面兩個聚合商查詢，不做爬蟲。
               </p>
-              <div className="pkg-form-actions">
-                <button type="button" className="pkg-btn" onClick={() => setView("list")}>
-                  取消
-                </button>
-                <button type="button" className="pkg-btn pkg-btn-primary" onClick={saveKeys}>
-                  儲存金鑰
-                </button>
+              <div className="pkg-actions">
+                <button type="button" className="pkg-btn" onClick={back}>取消</button>
+                <button type="button" className="pkg-btn pkg-btn-primary" onClick={saveKeys}>儲存金鑰</button>
               </div>
             </div>
           ) : null}
