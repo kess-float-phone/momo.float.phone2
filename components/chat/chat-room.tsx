@@ -88,6 +88,7 @@ import { findPlayableMatch, getNeteaseLyrics, getNeteaseSongDetail } from "@/lib
 import { approveMemoryWriteRequest } from "@/lib/tool-executor";
 import type { MemoryWriteRequest, ToolResult } from "@/lib/tool-executor";
 import { formatChatUiTime } from "@/lib/chat-time";
+import { chatRoomArtAllowed, trackRoomClouds } from "@/lib/chat-room-art";
 import { parseActionTags } from "@/lib/action-parser";
 import { kvGet, kvSet, kvRemove } from "@/lib/kv-db";
 import { creditWalletBalance, payWithWalletBalance } from "@/lib/wallet-storage";
@@ -1415,6 +1416,13 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
         () => loadChatAppSettings().globalChatCustomCSS || "",
         [chatAppSettingsRevision],
     );
+    // 天空底：自己設了背景、顏色或自訂 CSS 的聊天室不套用（樣式在 styles/chat-room-art.css）
+    const roomArt = useMemo(
+        () => !effectiveBackgroundImage && chatRoomArtAllowed(`${globalChatCSS}\n${liveCSS}`),
+        // active：回到聊天室時重看一次主題有沒有改過
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [effectiveBackgroundImage, globalChatCSS, liveCSS, active],
+    );
     const [bgImageResolved, setBgImageResolved] = useState<string | null>(null);
     const [bgLoading, setBgLoading] = useState(!!effectiveBackgroundImage);
 
@@ -1576,6 +1584,11 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
     const [chatViewportMode, setChatViewportMode] = useState<ChatViewportMode>(CHAT_VIEWPORT_DEFAULT_MODE);
     useEffect(() => { setChatViewportMode(resolveChatViewportMode()); }, []);
     const chatPortalTarget = useChatPortalTarget();
+    // 訊息捲過地平線時換字色（天空上深藍、雲海上白）。先行內掛、再搬到 body 時節點會重建，跟著重掛
+    useEffect(() => {
+        if (!roomArt || active === false || !wrapperRef.current) return;
+        return trackRoomClouds(wrapperRef.current);
+    }, [roomArt, active, chatPortalTarget]);
     useChatViewport(wrapperRef, scrollRef, { mode: chatViewportMode, enabled: isActive, portalReady: chatPortalTarget });
     // 聊天資訊層跟通話 overlay 是同一個問題（#36）：absolute inset-0 經 portal
     // 掛到 document.body 時，高度取 initial containing block＝layout viewport；
@@ -6291,7 +6304,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
     } : undefined;
 
     const viewportNode = (
-        <div ref={wrapperRef} className={`session-${session.id} chat-room-wrapper chat-viewport page-shell inset-0 flex flex-col z-20`} style={{ display: isActive ? undefined : "none" }} data-kbd-mode={chatViewportMode} {...(chatPortalTarget ? { "data-portal": "" } : {})} {...(bgLoading ? { "data-loading": "" } : {})} {...(bgImageResolved ? { "data-has-bg-image": "" } : {})} {...(showSettings ? { "data-settings-open": "" } : {})}>
+        <div ref={wrapperRef} className={`session-${session.id} chat-room-wrapper chat-viewport page-shell inset-0 flex flex-col z-20`} style={{ display: isActive ? undefined : "none" }} data-kbd-mode={chatViewportMode} {...(chatPortalTarget ? { "data-portal": "" } : {})} {...(bgLoading ? { "data-loading": "" } : {})} {...(bgImageResolved ? { "data-has-bg-image": "" } : {})} {...(showSettings ? { "data-settings-open": "" } : {})} {...(roomArt ? { "data-room-art": "" } : {})}>
             {/* Fix D：桌布與互動版面分離。桌布貼 baseline 高度（100lvh），鍵盤開合時位置不動；
                 背景圖從 wrapper 的 style 搬到這裡，wrapper 只留主題底色。 */}
             <div className="chat-wallpaper" style={{ ...chatRoomBackgroundStyle }} aria-hidden="true" />
