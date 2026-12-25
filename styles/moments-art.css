@@ -115,7 +115,9 @@
   .moments-art .feed-comment-author { font-family: var(--float-art-serif); font-weight: var(--float-weight, 400); }
   /* 標題停在最上面也顯示（原本捲動後才出現）；標題列高度不變，不會推動下面 */
   .phone-shell .moments-art.page-shell > .page-header .page-title { font: var(--float-weight, 400) var(--art-title)/1.35 var(--float-art-serif-regular); letter-spacing: .04em; opacity: 1 !important; }
-  .phone-shell .moments-art.has-cover:not(.is-scrolled) > .page-header .page-title { text-shadow: 0 1px 6px rgb(10 18 40 / 55%); }
+  /* 封面可能很亮：標題列墊一層由上往下淡掉的夜藍，標題才看得清楚 */
+  .moments-art.has-cover:not(.is-scrolled) > .page-header .page-header-safe-area { background: rgb(10 18 40 / 56%); }
+  .moments-art.has-cover:not(.is-scrolled) > .page-header .page-header-content { background: linear-gradient(rgb(10 18 40 / 56%), rgb(10 18 40 / 46%) 60%, transparent); }
   /* 內文、數字、時間走細黑體；使用者自選字重時照她的 */
   .moments-art :is(.feed-post-content, .feed-post-time, .feed-comment-body, .feed-like-summary, .feed-profile-signature, .feed-post-photo-description, .feed-notif-banner, .feed-empty-state, .feed-post-location, .feed-comment-meta, .feed-profile-stat, .feed-profile-stat-value, .chat-load-more-button) { font-family: var(--float-art-sans-light); font-weight: var(--float-weight, 400); }
   .moments-art svg { stroke-width: 1.2; }

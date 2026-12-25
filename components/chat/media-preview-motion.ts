@@ -13,8 +13,15 @@ const fromOrigin = (img: HTMLElement, origin: DOMRect) => {
 
 export function openPreview(layer: HTMLElement, img: HTMLElement | null, origin: DOMRect | null) {
     layer.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 130, easing: "ease-out" });
-    const start = img && origin && !reduced() ? fromOrigin(img, origin) : null;
-    if (start) img?.animate([start, { transform: "none" }], { duration: 280, easing: "cubic-bezier(.2,.8,.2,1)" });
+    if (!img || !origin || reduced()) return;
+    // 圖還沒解碼完時量不到最後的大小，先藏一下，好了再從縮圖位置長大
+    img.style.opacity = "0";
+    const play = () => {
+        img.style.opacity = "";
+        const start = fromOrigin(img, origin);
+        if (start) img.animate([start, { transform: "none" }], { duration: 280, easing: "cubic-bezier(.2,.8,.2,1)" });
+    };
+    img.decode().then(play, play);
 }
 
 /** 收回時立刻放行點擊，不讓人等動畫 */
