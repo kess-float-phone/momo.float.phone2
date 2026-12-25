@@ -135,7 +135,7 @@ export function PhoneSettingsApp({ onClose, onNotice }: SettingsPageProps) {
     const [quickActionEnabled, setQuickActionEnabled] = useState(false);
     const [floatingDockEnabled, setFloatingDockEnabled] = useState(false);
     // 背景跟桌面同一張桌布；現實世界還沒換成這一套，打開它時先還原
-    useHomeGlass(currentPage !== "realworld");
+    useHomeGlass(currentPage !== "realworld", currentPage);
     // 角色電腦：施工中彈窗（返回 / 仍要看看）
     const pageBodyRef = useRef<HTMLDivElement | null>(null);
 

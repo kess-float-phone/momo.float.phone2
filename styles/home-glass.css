@@ -22,73 +22,87 @@
   --hg-small: calc(12px * var(--app-text-scale, 1));
 }
 
-/* 夜藍玻璃配淺字：內建天空、偏暗的桌布、深色模式 */
+/* 淺字：雲海、偏暗的桌布、深色模式、彈窗 */
 .phone-shell[data-home-glass="sky"] {
   --hg-ink: rgb(25 35 63);
-  --hg-paper: rgb(42 50 86 / 24%);
-  --hg-inner: rgb(255 255 255 / 5%);
-  --hg-edge: rgb(255 255 255 / 24%);
-  --hg-line: rgb(255 255 255 / 13%);
-  --hg-field: rgb(255 255 255 / 5%);
-  --hg-field-edge: rgb(255 255 255 / 20%);
+  --hg-paper: rgb(255 255 255 / 10%);
+  --hg-edge: rgb(255 255 255 / 32%);
+}
+.phone-shell[data-home-glass="sky"]:has(> .phone-wallpaper[data-custom]) { --hg-ink: var(--hg-title); }
+.phone-shell[data-home-glass="sky"],
+.phone-shell[data-home-glass="sky"] [data-hg-side="clouds"],
+.phone-shell[data-home-glass="sky"]:not([data-wallpaper-tone="light"]) .modal-overlay {
+  --hg-inner: rgb(255 255 255 / 7%);
+  --hg-line: rgb(255 255 255 / 17%);
+  --hg-field: rgb(255 255 255 / 7%);
+  --hg-field-edge: rgb(255 255 255 / 24%);
   --hg-on: #f2b184;
   --hg-on-knob: #fff;
-  --hg-pick: rgb(255 255 255 / 17%);
-  --hg-pick-edge: rgb(255 255 255 / 66%);
-  --hg-sheet: rgb(40 50 84 / 88%);
-  --hg-solid: #2b3659;
+  --hg-pick: rgb(255 255 255 / 18%);
+  --hg-pick-edge: rgb(255 255 255 / 70%);
+  --hg-btn-edge: rgb(255 255 255 / 34%);
+  --hg-sheet: rgb(45 55 90 / 86%);
+  --hg-solid: #2f3a5e;
   --hg-title: rgb(255 255 255 / 97%);
-  --hg-soft: rgb(255 255 255 / 92%);
-  --hg-icon: rgb(255 255 255 / 86%);
+  --hg-soft: rgb(255 255 255 / 86%);
+  --hg-icon: rgb(255 255 255 / 88%);
   --hg-danger: #ffc0bd;
   --hg-good: #b9e6cd;
   --hg-warn: #ffd9b0;
-  --hg-scrim: rgb(9 15 34 / 46%);
+  --hg-scrim: rgb(9 15 34 / 40%);
   --hg-veil-color: 32 43 82;
+  --hg-mist: 40 42 74;
   --hg-scheme: dark;
 }
-.phone-shell[data-home-glass="sky"]:has(> .phone-wallpaper[data-custom]) { --hg-ink: var(--hg-title); }
 
-/* 桌布偏亮：白玻璃配深字 */
+/* 深字：亮天空上、偏亮的桌布 */
+.phone-shell[data-home-glass="sky"] [data-hg-side="sky"],
 .phone-shell[data-home-glass="sky"][data-wallpaper-tone="light"] {
-  --hg-paper: rgb(255 255 255 / 42%);
-  --hg-inner: rgb(255 255 255 / 34%);
-  --hg-edge: rgb(255 255 255 / 70%);
-  --hg-line: rgb(40 50 76 / 13%);
-  --hg-field: rgb(255 255 255 / 40%);
-  --hg-field-edge: rgb(40 50 76 / 20%);
-  --hg-on: #c97a47;
-  --hg-pick: rgb(255 255 255 / 66%);
-  --hg-pick-edge: rgb(40 50 76 / 62%);
+  --hg-inner: rgb(255 255 255 / 20%);
+  --hg-line: rgb(32 42 70 / 16%);
+  --hg-field: rgb(255 255 255 / 26%);
+  --hg-field-edge: rgb(255 255 255 / 62%);
+  --hg-on: #e2925f;
+  --hg-on-knob: #fff;
+  --hg-pick: rgb(255 255 255 / 48%);
+  --hg-pick-edge: rgb(32 42 70 / 58%);
+  --hg-btn-edge: rgb(32 42 70 / 34%);
   --hg-sheet: rgb(247 249 253 / 90%);
-  --hg-solid: #f3f5fa;
-  --hg-title: rgb(28 38 64);
-  --hg-soft: rgb(58 68 94);
-  --hg-icon: rgb(52 62 90);
-  --hg-danger: #a83232;
-  --hg-good: #2c6a49;
-  --hg-warn: #85500f;
-  --hg-scrim: rgb(20 28 50 / 30%);
+  --hg-solid: #e9eef8;
+  --hg-title: rgb(26 35 58);
+  --hg-soft: rgb(42 53 80);
+  --hg-icon: rgb(34 44 70);
+  --hg-danger: #8f1f2a;
+  --hg-good: #17513a;
+  --hg-warn: #6b3a06;
   --hg-veil-color: 246 248 252;
+  --hg-mist: 246 236 236;
   --hg-scheme: light;
 }
+.phone-shell[data-home-glass="sky"][data-wallpaper-tone="light"] {
+  --hg-paper: rgb(255 255 255 / 42%);
+  --hg-edge: rgb(255 255 255 / 70%);
+  --hg-field-edge: rgb(40 50 76 / 20%);
+  --hg-scrim: rgb(20 28 50 / 30%);
+}
 
-:where([data-float-theme="dark"][data-float-dark="app"]) .phone-shell[data-home-glass="sky"]:not([data-wallpaper-tone="light"]) {
+:where([data-float-theme="dark"][data-float-dark="app"]) .phone-shell[data-home-glass="sky"]:not([data-wallpaper-tone="light"]),
+:where([data-float-theme="dark"][data-float-dark="app"]) .phone-shell[data-home-glass="sky"]:not([data-wallpaper-tone="light"]) .modal-overlay {
   --hg-ink: #eaf0fc;
-  --hg-paper: rgb(24 35 62 / 46%);
-  --hg-edge: rgb(190 210 245 / 20%);
-  --hg-line: rgb(190 210 245 / 13%);
+  --hg-paper: rgb(200 218 255 / 7%);
+  --hg-edge: rgb(200 218 250 / 22%);
+  --hg-line: rgb(190 210 245 / 14%);
   --hg-on: #a9cdfb;
   --hg-on-knob: #14203c;
   --hg-sheet: rgb(23 34 62 / 90%);
   --hg-solid: #17223e;
   --hg-title: #f2f5fc;
-  --hg-soft: #c3cde1;
-  --hg-icon: #cfd8ea;
+  --hg-soft: #ccd6e8;
+  --hg-icon: #d5deee;
   --hg-veil-color: 8 17 38;
 }
 
-/* 共用元件認的顏色一起換，內頁和彈窗就跟著是同一套 */
+/* 共用元件認的顏色一起換，內頁和彈窗就跟著是同一套；每一列各自換 */
 .phone-shell[data-home-glass="sky"] {
   --system-header: transparent;
   --system-glass: var(--hg-paper);
@@ -97,7 +111,7 @@
   --settings-paper: var(--hg-paper);
   --settings-icon-bg: var(--hg-inner);
 
-  .phone-app-pane {
+  :is(.phone-app-pane, [data-hg-side], .modal-overlay) {
     --c-text-title: var(--hg-title);
     --c-text: var(--hg-soft);
     --c-icon: var(--hg-soft);
@@ -115,54 +129,58 @@
     --c-success: var(--hg-good);
     --c-warning: var(--hg-warn);
     --c-overlay: var(--hg-scrim);
+    --settings-icon-bg: var(--hg-inner);
     --ui-surface: var(--hg-paper);
     --ui-hairline: var(--hg-line);
     --ui-press: var(--hg-inner);
     --ui-shadow-card: none;
     --ui-shadow-panel: none;
-    color: var(--hg-title);
     color-scheme: var(--hg-scheme);
   }
+  .phone-app-pane { color: var(--hg-title); }
 }
+/* 沒指定顏色的字跟著列換；自己有顏色的（說明、警告）照自己的 */
+:where(.phone-shell[data-home-glass="sky"] :is([data-hg-side], .modal-overlay)) { color: var(--hg-title); }
 
-/* ── 背景：桌布不變，只加一層很淡的柔化，讓夕陽亮處的字也讀得到 ── */
+/* 正壓在天空和雲海交界的那一列：字的周圍一圈很淡的光（或暗），不加底塊；離開就沒有 */
+.phone-shell[data-home-glass="sky"] [data-hg-near] {
+  text-shadow: 0 0 3px rgb(var(--hg-mist) / 62%), 0 0 7px rgb(var(--hg-mist) / 58%), 0 0 12px rgb(var(--hg-mist) / 48%);
+}
+.phone-shell[data-home-glass="sky"] [data-hg-near][data-hg-side="sky"] { --hg-title: rgb(14 21 40); --hg-soft: rgb(20 28 50); --hg-icon: rgb(20 28 50); }
+.phone-shell[data-home-glass="sky"] [data-hg-near][data-hg-side="clouds"] { --hg-soft: rgb(255 255 255 / 96%); }
+.phone-shell[data-home-glass="sky"] :is(input, textarea, select)[data-hg-near] { background-color: rgb(var(--hg-mist) / 50%); }
+
+/* ── 背景：就是桌面那張，一樣亮，不蓋任何東西 ── */
 /* 多寫一個 [data-app]：要贏過 phone-shell.css 把自訂桌布調到 8% 的那一條 */
 .phone-shell[data-home-glass="sky"][data-app].app-open-shell .phone-wallpaper[class] { opacity: 1 !important; }
-.phone-shell[data-home-glass="sky"].app-open-shell .phone-wallpaper:not([data-custom])::after {
-  background: linear-gradient(
-    rgb(var(--hg-veil-color) / 3%) 0%,
-    rgb(var(--hg-veil-color) / 8%) 7%,
-    rgb(var(--hg-veil-color) / 37%) 12%,
-    rgb(var(--hg-veil-color) / 45%) 22%,
-    rgb(var(--hg-veil-color) / 50%) 32%,
-    rgb(var(--hg-veil-color) / 45%) 37%,
-    rgb(var(--hg-veil-color) / 20%) 45%,
-    transparent 58%
-  );
-}
+.phone-shell[data-home-glass="sky"][data-app].app-open-shell .phone-wallpaper:not([data-custom])::after { background: none; }
 /* 深色：桌面的月色照原樣 */
-:where(html[data-float-dark="app"][data-float-theme="dark"]) .phone-shell[data-home-glass="sky"].app-open-shell .phone-wallpaper:not([data-custom]) {
+:where(html[data-float-dark="app"][data-float-theme="dark"]) .phone-shell[data-home-glass="sky"][data-app].app-open-shell .phone-wallpaper:not([data-custom]) {
   &::after { background: linear-gradient(160deg, #102947, #385469); mix-blend-mode: color; animation: none; }
   &::before { background: rgb(8 21 39 / 44%); }
 }
+/* 自己換的桌布：量過明暗，讀得到就不蓋（lib/home-glass.ts） */
 .phone-shell[data-home-glass="sky"].app-open-shell .phone-wallpaper[data-custom]::after {
   content: "";
   position: absolute;
   inset: 0;
-  background: rgb(var(--hg-veil-color) / calc(var(--hg-veil, .55) * 100%));
-  -webkit-backdrop-filter: blur(5px);
-  backdrop-filter: blur(5px);
+  background: rgb(var(--hg-veil-color) / calc(var(--hg-veil, 0) * 100%));
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
   transition: background .2s;
 }
 
 /* 明體給標題、項目名、按鈕；說明、狀態、日期是細黑體。粗細做在字型裡，不另外加粗 */
 .phone-shell[data-home-glass] .phone-app-pane { --float-heading: var(--float-art-serif); --float-body: var(--float-art-sans-light); }
 
+/* 深字壓在亮天空上，細明體太細，換一般明體（字寬一樣，換的時候不會跳） */
+.phone-shell[data-home-glass="sky"] [data-hg-side="sky"] { --float-art-serif: var(--float-art-serif-regular); --float-heading: var(--float-art-serif-regular); }
+
 /* ── 標題列 ── */
 .phone-shell[data-home-glass] {
   .phone-status-bar { color: var(--hg-ink); }
   svg.lucide { stroke-width: 1.25; }
-  .page-shell > .page-header :is(.page-title, .page-back-btn) { color: var(--hg-ink); }
+  .page-shell > .page-header :is(.page-title, .page-back-btn, .page-header-right) { color: var(--hg-ink); }
   .page-shell > .page-header .page-title {
     font: var(--float-weight, 400) var(--art-title)/1.35 var(--float-art-serif);
     letter-spacing: .04em;
@@ -176,8 +194,8 @@ html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:not(:has
 /* 標題列是透明的：內容捲上去時在它下面淡掉，不和標題疊字。彈窗開著時拿掉，不然彈窗也會被切 */
 .phone-shell[data-home-glass] .page-shell > .page-body:not(:has(.modal-overlay, .fixed)) {
   --hg-top: calc(var(--page-header-safe-top, 48px) + var(--page-header-content-height, 42px));
-  -webkit-mask-image: linear-gradient(transparent calc(var(--hg-top) - 6px), #000 calc(var(--hg-top) + 26px));
-  mask-image: linear-gradient(transparent calc(var(--hg-top) - 6px), #000 calc(var(--hg-top) + 26px));
+  -webkit-mask-image: linear-gradient(transparent calc(var(--hg-top) - 2px), #000 calc(var(--hg-top) + 14px));
+  mask-image: linear-gradient(transparent calc(var(--hg-top) - 2px), #000 calc(var(--hg-top) + 14px));
 }
 
 /* ── 清單：一段一張玻璃，段名寫在玻璃裡 ── */
@@ -254,7 +272,7 @@ html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:not(:has
 /* ── 按鈕：細框玻璃；主要和選中的亮一點，不用實心色塊 ── */
 .phone-shell[data-home-glass] {
   .ui-btn {
-    border: 1px solid var(--hg-edge);
+    border: 1px solid var(--hg-btn-edge, var(--hg-edge));
     border-radius: 999px;
     background: transparent;
     box-shadow: none;
@@ -274,7 +292,7 @@ html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:not(:has
   position: relative;
   min-height: 36px;
   padding: 0 16px;
-  border-color: var(--hg-edge);
+  border-color: var(--hg-btn-edge, var(--hg-edge));
   color: var(--c-text);
   font-size: calc(13px * var(--app-text-scale, 1));
 }
