@@ -57,10 +57,10 @@ test("天空聊天室開著時美化包的聊天樣式停手，離開放回去",
 
 test("訊息過地平線：時間先換，再來泡泡，名字最後", () => {
   assert.equal(cloudMarks(100, 200, 371), "");
-  assert.equal(cloudMarks(300, 400, 371), "note cross");
-  assert.equal(cloudMarks(340, 440, 371), "note glass cross dawn");
-  assert.equal(cloudMarks(366, 440, 371), "note glass name cross");
-  assert.equal(cloudMarks(400, 500, 371), "note glass name");
+  assert.equal(cloudMarks(300, 400, 371), "note cross dawn hot");
+  assert.equal(cloudMarks(340, 440, 371), "note glass cross dawn hot");
+  assert.equal(cloudMarks(366, 440, 371), "note glass name cross hot");
+  assert.equal(cloudMarks(400, 500, 371), "note glass name haze");
 });
 
 test("動效只給接在最後的新訊息，載入舊訊息和串流換成正式訊息時不動", async () => {
@@ -82,7 +82,15 @@ test("動效只給接在最後的新訊息，載入舊訊息和串流換成正�
 });
 
 test("夜空只有地平線上緣亮：壓在那一條的時間、名字另外標記", () => {
-  assert.equal(cloudMarks(280, 360, 371), "dusk");
-  assert.equal(cloudMarks(330, 460, 371), "note glass cross dawn");
+  assert.equal(cloudMarks(280, 360, 371), "dusk hot");
+  assert.equal(cloudMarks(330, 460, 371), "note glass cross dawn hot");
   assert.equal(cloudMarks(100, 200, 371), "");
+});
+
+test("夜空的淡玻璃：越靠近地平線補得越厚，離開就回到 12% 白", () => {
+  const level = (top: number, scale = 1) => cloudMarks(top, top + 34, 371, 12, scale).split(" ").find((mark) => ["haze", "bright", "hot"].includes(mark)) ?? "";
+  assert.deepEqual([120, 190, 230, 300, 350, 390, 450, 600].map((top) => level(top)), ["", "haze", "bright", "hot", "hot", "bright", "haze", ""]);
+  // 底圖放大時，亮的那一段跟著變寬
+  assert.equal(level(170), "");
+  assert.equal(level(170, 1.2), "haze");
 });

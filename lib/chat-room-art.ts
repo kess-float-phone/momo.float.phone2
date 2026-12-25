@@ -43,21 +43,31 @@ const NEAR = 10;
 const FAST_PX = 22;
 const FLING_PX = 60;
 
-/** 夜空的橘光：地平線往上這麼高 */
-const GLOW = 52;
-const inGlow = (y: number, horizon: number) => y > horizon - GLOW && y < horizon - 2;
+/** 夜空的亮度分段，都是離地平線多遠（以 874 高的畫面量，跟著底圖放大縮小）。
+ *  GLOW：直接壓在天空上的小字要換深色；其餘三段由外往內越來越亮，淡玻璃底下要補的灰也越厚 */
+const GLOW = 74;
+const HAZE = [150, 190];
+const BRIGHT = [138, 24];
+const HOT = [48, 14];
+const ART_HEIGHT = 874;
 
 /** 一塊訊息相對地平線的位置：時間在最下面、名字在最上面，泡泡看中心。全在天空是空字串。
- *  note：時間那幾個字的中線離底部多遠（自己的有「已讀」，兩行比較高） */
-export function cloudMarks(top: number, bottom: number, horizon: number, note = 12): string {
+ *  note：時間那幾個字的中線離底部多遠（自己的有「已讀」，兩行比較高）；scale：底圖放大的倍數 */
+export function cloudMarks(top: number, bottom: number, horizon: number, note = 12, scale = 1): string {
+  const inGlow = (y: number) => y > horizon - GLOW * scale && y < horizon - 2;
+  const touches = ([above, below]: number[]) => bottom > horizon - above * scale && top < horizon + below * scale;
   const marks: string[] = [];
   if (bottom - note > horizon) marks.push("note");
   if ((top + bottom) / 2 > horizon) marks.push("glass");
   if (top + 8 > horizon) marks.push("name");
   if (top < horizon + NEAR && bottom > horizon - NEAR) marks.push("cross");
   // 深色的夜空只有地平線上緣這一條是亮的，壓在上面的時間和名字要換深字
-  if (inGlow(bottom - note, horizon)) marks.push("dusk");
-  if (inGlow(top + 8, horizon)) marks.push("dawn");
+  if (inGlow(bottom - note)) marks.push("dusk");
+  if (inGlow(top + 8)) marks.push("dawn");
+  // 深色的淡玻璃：碰到最亮的那一段是哪一段就標哪一個
+  if (touches(HOT)) marks.push("hot");
+  else if (touches(BRIGHT)) marks.push("bright");
+  else if (touches(HAZE)) marks.push("haze");
   return marks.join(" ");
 }
 
@@ -120,7 +130,7 @@ export function trackRoomClouds(room: HTMLElement): () => void {
       const rect = box(index);
       // 藏起來的訊息量不到位置，跳過
       if (rect.height) {
-        const marks = cloudMarks(rect.top, rect.bottom, horizon, units[index].getAttribute("data-role") === "user" ? 20 : 9);
+        const marks = cloudMarks(rect.top, rect.bottom, horizon, units[index].getAttribute("data-role") === "user" ? 20 : 9, drawn / ART_HEIGHT);
         if ((units[index].getAttribute("data-at") ?? "") !== marks) writes.push([units[index], marks]);
       }
       return rect;
