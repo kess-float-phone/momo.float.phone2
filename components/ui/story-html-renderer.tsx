@@ -329,6 +329,7 @@ function MarkdownSegment({
         let trimmed = scoped
             .replace(/(<\/div>|<\/details>|<\/table>|<\/p>)\s*(<br\s*\/?>)\s*/gi, "$1")
             .replace(/(<br\s*\/?>){3,}/gi, "<br>")
+            .replace(/(<(?:p|div|section|blockquote|li)\b[^>]*>)\s*(?:<br\s*\/?>(?:<span class="story-br-indent"><\/span>)?\s*)+/gi, "$1") // 段首多出來的換行
             .replace(/<p>\s*<\/p>/gi, "")
             .replace(/<p>\s*(<br\s*\/?>)\s*<\/p>/gi, "");
 

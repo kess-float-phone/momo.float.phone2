@@ -183,7 +183,7 @@
 }
 
 .cp-bilingual--douban {
-  --cp-bilingual-accent: #9acba5;
+  --cp-bilingual-accent: #2f7d46;
 }
 
 .cp-bilingual--steam {
@@ -3715,7 +3715,8 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 .cp-shopping-cart-toast {
   position: absolute;
   left: 50%;
-  bottom: calc(148px + env(safe-area-inset-bottom, 0px));
+  /* 放在標題列下方，不蓋到商品價格 */
+  top: calc(var(--page-header-safe-top, 48px) + var(--page-header-content-height, 42px) + 8px);
   z-index: 64;
   display: flex;
   align-items: center;
@@ -9270,7 +9271,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   border-radius: 18px;
   background:
     linear-gradient(145deg, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0.028) 48%, hsl(var(--cp-music-purple) / 0.06)),
-    rgba(22, 20, 32, 0.95);
+    rgba(12, 10, 20, 0.28);
   color: var(--music-inner-color, rgba(255, 250, 255, 0.94));
   font: normal 560 var(--music-inner-size, 12px)/1.72 "Noto Serif SC", "Songti SC", "STSong", serif;
   letter-spacing: 0.01em;
@@ -10338,6 +10339,17 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 }
 
 .cp-music-playlist-hero .cp-music-cover-ring { display: none; }
+
+/* 標題、副標長的時候換行，不要衝出卡片 */
+.cp-music-playlist-hero-meta .cp-music-detail-kicker {
+  max-width: 100%;
+  min-width: 0;
+}
+
+.cp-music-playlist-hero-meta :is(.cp-music-detail-kicker, h3) span {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 
 .cp-music-playlist-hero-meta p {
   -webkit-line-clamp: 3;

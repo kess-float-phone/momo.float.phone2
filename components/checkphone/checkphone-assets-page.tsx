@@ -427,7 +427,7 @@ export function CheckPhoneAssetsPage({ character, onBack }: CheckPhoneAssetsPage
                     <div className="cp-card-holder-group">
                       <div className="cp-card-holder">
                         <span>CARDHOLDER</span>
-                        <strong><CheckPhoneBilingualText text={account.title} tone="assets" /></strong>
+                        <strong>{character.name}</strong>
                       </div>
                       <div className="cp-card-expiry">
                         <span>VALID THRU</span>
@@ -604,7 +604,7 @@ export function CheckPhoneAssetsPage({ character, onBack }: CheckPhoneAssetsPage
       {confirmClearOpen && (
         <ConfirmDialog
           title="清空資產內容？"
-          message="確認後會清空目前資產快取。之後重新重新整理時，不會再帶入舊資產內容。"
+          message="確認後會清空目前資產快取。之後重新整理時，不會再帶入舊資產內容。"
           variant="danger"
           confirmLabel="確認清空"
           cancelLabel="取消"

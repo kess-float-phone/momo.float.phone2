@@ -318,7 +318,7 @@ export type WeixinCloudStoredMessage = {
   raw?: unknown;
   needsReply?: boolean;
   repliedAt?: string;
-  /** 離線兜底改送微信時，本輪迴復所對應的本地觸發訊息。 */
+  /** 離線兜底改送微信時，本輪回覆所對應的本地觸發訊息。 */
   replyAfterLocalMessageId?: string;
   replyAfterCreatedAt?: string;
   /** 同一次主動傳送被拆成多段時的穩定順序（從 0 開始）。 */

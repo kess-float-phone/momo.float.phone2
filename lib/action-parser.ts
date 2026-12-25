@@ -375,7 +375,7 @@ function dispatchMomentsComment(action: ActionTag, context: ActionContext): void
     console.log(`[ActionParser] Created comment on post "${post.content.slice(0, 20)}..." from ${context.sourceEngine}`);
     dispatchMomentsUpdated();
     if (post.authorType === "user") {
-        sendBrowserNotification("朋友圈", { body: `${resolveActionCharacterName(action, context)} 評論了你的動態` });
+        sendBrowserNotification("朋友圈", { body: `${resolveActionCharacterName(action, context)} 在你的朋友圈留言了` });
     }
 }
 
@@ -407,7 +407,7 @@ function dispatchMomentsReply(action: ActionTag, context: ActionContext): void {
     console.log(`[ActionParser] Created reply to comment "${comment.content.slice(0, 20)}..." from ${context.sourceEngine}`);
     dispatchMomentsUpdated();
     if (comment.authorType === "user") {
-        sendBrowserNotification("朋友圈", { body: `${resolveActionCharacterName(action, context)} 回覆了你的評論` });
+        sendBrowserNotification("朋友圈", { body: `${resolveActionCharacterName(action, context)} 回覆了你的留言` });
     }
 }
 

@@ -420,7 +420,7 @@ export function CheckPhoneReadingPage({ character, onBack }: CheckPhoneReadingPa
       {confirmClearOpen && (
         <ConfirmDialog
           title="清空閱讀內容？"
-          message="確認後會清空目前閱讀快取。之後重新重新整理時，不會再帶入舊閱讀內容。"
+          message="確認後會清空目前閱讀快取。之後重新整理時，不會再帶入舊閱讀內容。"
           variant="danger"
           confirmLabel="確認清空"
           cancelLabel="取消"

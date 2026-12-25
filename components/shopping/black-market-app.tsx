@@ -1540,10 +1540,6 @@ export function BlackMarketApp({ onClose, autoOpenLocalId }: BlackMarketAppProps
     }
   }
 
-  function handleOperatorTalk(): void {
-    showNotice("info", "創作中介互動開發中");
-  }
-
   async function handlePurchase(template: BlackMarketTheaterTemplate): Promise<void> {
     if (walletBusy) return;
     if (state.ownedTheaters.some(item => item.remoteTemplateId === template.id)) {
@@ -2118,8 +2114,8 @@ export function BlackMarketApp({ onClose, autoOpenLocalId }: BlackMarketAppProps
               <span>· 真實來源&nbsp;&nbsp;<i>████████</i></span>
             </div>
             <div className="cp-black-market-operator-actions">
-              <button type="button" className="cp-black-market-talk-btn" onClick={handleOperatorTalk}>
-                {"// TALK ->"}
+              <button type="button" className="cp-black-market-talk-btn" disabled>
+                {"// TALK · 尚未開放"}
               </button>
               <button type="button" className="cp-black-market-sync-btn" onClick={() => void loadCommunityTheaters(true)} disabled={communityLoading}>
                 {communityLoading ? "// SYNCING" : "// REFRESH MARKET ->"}

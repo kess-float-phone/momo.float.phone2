@@ -1301,7 +1301,7 @@ export function CheckPhoneXiaohongshuPage({ character, onBack }: CheckPhoneXiaoh
       {confirmClearOpen && (
         <ConfirmDialog
           title="清空小紅書內容？"
-          message="確認後會清空目前小紅書快取。之後重新重新整理時，不會再帶入舊小紅書內容。"
+          message="確認後會清空目前小紅書快取。之後重新整理時，不會再帶入舊小紅書內容。"
           variant="danger"
           confirmLabel="確認清空"
           cancelLabel="取消"

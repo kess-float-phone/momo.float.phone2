@@ -888,7 +888,7 @@ export async function retryQaMessage(assistantMsgId: string): Promise<void> {
     );
 }
 
-// ── 提交提案的確認 / 應用 / 撤銷 ────────────────────
+// ── 提交提案的確認 / 套用 / 撤銷 ────────────────────
 
 function patchPendingCommit(sessionId: string, msgId: string, patch: Partial<QaPendingCommit>) {
     updateSession(sessionId, (s) => ({
@@ -907,7 +907,7 @@ function findMsgWithPending(msgId: string): { sessionId: string; pending: QaPend
     return null;
 }
 
-/** 使用者點「應用」：真正提交提案到 GitHub。 */
+/** 使用者按「套用」：真正提交提案到 GitHub。 */
 export async function applyQaCommit(msgId: string): Promise<void> {
     const found = findMsgWithPending(msgId);
     if (!found || found.pending.status !== "pending") return;
@@ -932,7 +932,7 @@ export function cancelQaCommit(msgId: string): void {
     patchPendingCommit(found.sessionId, msgId, { status: "canceled" });
 }
 
-/** 使用者點「撤銷」：回退已應用的提交。 */
+/** 使用者點「撤銷」：回退已套用的提交。 */
 export async function revertQaAppliedCommit(msgId: string): Promise<void> {
     const found = findMsgWithPending(msgId);
     if (!found || found.pending.status !== "applied" || !found.pending.result) return;

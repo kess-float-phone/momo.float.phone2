@@ -72,6 +72,7 @@ import { loadCharacters } from "@/lib/character-storage";
 import type { Character } from "@/lib/character-types";
 import {
   CHECKPHONE_APP_SPECS,
+  checkPhoneUiLabel,
   isCheckPhoneAppId,
   type CheckPhoneAppId,
   type CheckPhoneManifest,
@@ -649,7 +650,7 @@ export function CheckPhoneApp({ onClose }: CheckPhoneAppProps) {
     if (generatedAppIds.length > 0) {
       updateUnreadApps(activeCharId, (current) => [...current, ...generatedAppIds]);
     }
-    const failures = result.items.filter((item) => !item.payload).map((item) => CHECKPHONE_APP_SPECS[item.appId].label);
+    const failures = result.items.filter((item) => !item.payload).map((item) => checkPhoneUiLabel(CHECKPHONE_APP_SPECS[item.appId].label));
     if (result.error) {
       setBatchStatus({ success: false, message: result.error });
     } else if (failures.length > 0) {
@@ -870,7 +871,7 @@ export function CheckPhoneApp({ onClose }: CheckPhoneAppProps) {
                                 <AppGlyph appId={appId} size={32} strokeWidth={1.4} />
                                 {unreadAppIds.includes(appId) && <span className="pointer-events-none absolute -right-1 -top-1 h-3 w-3 rounded-full border-2 border-white bg-[#ff3b30] shadow-sm" aria-label="有新內容" />}
                               </div>
-                              <span className="cp-app-label">{spec.shortLabel ?? spec.label}</span>
+                              <span className="cp-app-label">{checkPhoneUiLabel(spec.shortLabel ?? spec.label)}</span>
                             </button>
                           );
                         })}
@@ -988,7 +989,7 @@ export function CheckPhoneApp({ onClose }: CheckPhoneAppProps) {
                                 <AppGlyph appId={appId} size={32} strokeWidth={1.4} />
                                 {unreadAppIds.includes(appId) && <span className="pointer-events-none absolute -right-1 -top-1 h-3 w-3 rounded-full border-2 border-white bg-[#ff3b30] shadow-sm" aria-label="有新內容" />}
                               </div>
-                              <span className="cp-app-label">{spec.shortLabel ?? spec.label}</span>
+                              <span className="cp-app-label">{checkPhoneUiLabel(spec.shortLabel ?? spec.label)}</span>
                             </button>
                           );
                         })}
@@ -1027,7 +1028,7 @@ export function CheckPhoneApp({ onClose }: CheckPhoneAppProps) {
                                 <AppGlyph appId={appId} size={32} strokeWidth={1.4} />
                                 {unreadAppIds.includes(appId) && <span className="pointer-events-none absolute -right-1 -top-1 h-3 w-3 rounded-full border-2 border-white bg-[#ff3b30] shadow-sm" aria-label="有新內容" />}
                               </div>
-                              <span className="cp-app-label">{spec.shortLabel ?? spec.label}</span>
+                              <span className="cp-app-label">{checkPhoneUiLabel(spec.shortLabel ?? spec.label)}</span>
                             </button>
                           );
                         })}
@@ -1049,7 +1050,7 @@ export function CheckPhoneApp({ onClose }: CheckPhoneAppProps) {
                             type="button"
                             className="cp-app-btn cp-app-btn--dock"
                             onClick={() => openApp(appId)}
-                            aria-label={CHECKPHONE_APP_SPECS[appId].shortLabel ?? CHECKPHONE_APP_SPECS[appId].label}
+                            aria-label={checkPhoneUiLabel(CHECKPHONE_APP_SPECS[appId].shortLabel ?? CHECKPHONE_APP_SPECS[appId].label)}
                           >
                             <div className={getAppIconClass(appId, true)}>
                               <AppGlyph appId={appId} />
@@ -1088,7 +1089,7 @@ export function CheckPhoneApp({ onClose }: CheckPhoneAppProps) {
                         disabled={batchLoading}
                       >
                         <span className="shrink-0"><AppGlyph appId={appId} size={19} strokeWidth={1.8} /></span>
-                        <span className="min-w-0 flex-1">{CHECKPHONE_APP_SPECS[appId].label}</span>
+                        <span className="min-w-0 flex-1">{checkPhoneUiLabel(CHECKPHONE_APP_SPECS[appId].label)}</span>
                         <span className="cp-batch-mark">{selected && <Check size={14} />}</span>
                       </button>
                     );
@@ -1110,7 +1111,7 @@ export function CheckPhoneApp({ onClose }: CheckPhoneAppProps) {
                  <div className="cp-modal-icon-container">
                    <AppGlyph appId={selectedAppId} />
                  </div>
-                 <h3>{selectedAppSpec.label}</h3>
+                 <h3>{checkPhoneUiLabel(selectedAppSpec.label)}</h3>
                  <p>這個 App 還沒做好，之後會開放。</p>
                  <button className="cp-modal-close" onClick={closeSelectedApp}>關閉</button>
               </div>
@@ -1120,7 +1121,7 @@ export function CheckPhoneApp({ onClose }: CheckPhoneAppProps) {
         {confirmClearOpen && (
           <ConfirmDialog
             title="清空目前桌面？"
-            message="確認後會清空這位角色已生成的查手機桌面快取。之後重新重新整理時，不會再帶入舊桌面內容。"
+            message="確認後會清空這位角色已生成的查手機桌面快取。之後重新整理時，不會再帶入舊桌面內容。"
             variant="danger"
             confirmLabel="確認清空"
             cancelLabel="取消"
@@ -1370,14 +1371,14 @@ export function CheckPhoneApp({ onClose }: CheckPhoneAppProps) {
                     {[...group.entries].reverse().map((entry) => (
                       <div key={entry.id} className="cp-history-entry">
                         <span className="cp-history-entry-text">
-                          <strong>{CHECKPHONE_APP_SPECS[entry.appId].label}</strong>
+                          <strong>{checkPhoneUiLabel(CHECKPHONE_APP_SPECS[entry.appId].label)}</strong>
                           {formatHistoryContent(entry.content, group.name)}
                         </span>
                         <button
                           type="button"
                           className="cp-history-entry-delete"
                           aria-label="刪除該記錄"
-                          onClick={() => setConfirmDeleteHistoryEntry({ characterId: group.characterId, entryId: entry.id, label: CHECKPHONE_APP_SPECS[entry.appId].label })}
+                          onClick={() => setConfirmDeleteHistoryEntry({ characterId: group.characterId, entryId: entry.id, label: checkPhoneUiLabel(CHECKPHONE_APP_SPECS[entry.appId].label) })}
                         >
                           <Trash2 size={14} strokeWidth={1.8} />
                         </button>

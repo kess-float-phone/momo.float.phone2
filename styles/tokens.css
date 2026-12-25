@@ -982,7 +982,7 @@ html[data-float-theme="dark"][data-float-dark] [data-story-theme="paper"] {
 /* ━━ DARK: 預設 (紫夜) ━━ */
 [data-vn-theme="default"] {
   --vn-bg: #08060e;
-  --vn-font: "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", system-ui, sans-serif;
+  --vn-font: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
   --vn-box-bg: rgba(10, 8, 20, 0.75);
   --vn-box-border: rgba(255, 255, 255, 0.15);
   --vn-box-radius: 2px;
@@ -1022,7 +1022,7 @@ html[data-float-theme="dark"][data-float-dark] [data-story-theme="paper"] {
 /* ━━ DARK: 黑白 (noir) ━━ */
 [data-vn-theme="noir"] {
   --vn-bg: #050505;
-  --vn-font: "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", system-ui, sans-serif;
+  --vn-font: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
   --vn-box-bg: rgba(0, 0, 0, 0.8);
   --vn-box-border: rgba(255, 255, 255, 0.1);
   --vn-box-radius: 0;
@@ -1062,7 +1062,7 @@ html[data-float-theme="dark"][data-float-dark] [data-story-theme="paper"] {
 /* ━━ DARK: 深藍 (azure) ━━ */
 [data-vn-theme="azure"] {
   --vn-bg: #080c18;
-  --vn-font: "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", system-ui, sans-serif;
+  --vn-font: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
   --vn-box-bg: rgba(12, 18, 40, 0.78);
   --vn-box-border: rgba(120, 160, 220, 0.15);
   --vn-box-radius: 2px;
@@ -1105,7 +1105,7 @@ html[data-float-theme="dark"][data-float-dark] [data-story-theme="paper"] {
   --vns-strip-filter: brightness(0.85) saturate(0.8);
   --vns-strip-filter-active: brightness(1) saturate(1);
   --vns-strip-overlay: linear-gradient(180deg, transparent 40%, rgba(60, 50, 30, 0.6) 100%);
-  --vn-font: "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", system-ui, sans-serif;
+  --vn-font: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
   --vn-box-bg: rgba(255, 250, 242, 0.92);
   --vn-box-border: rgba(180, 160, 120, 0.18);
   --vn-box-radius: 4px;
@@ -1148,7 +1148,7 @@ html[data-float-theme="dark"][data-float-dark] [data-story-theme="paper"] {
   --vns-strip-filter: brightness(0.85) saturate(0.8);
   --vns-strip-filter-active: brightness(1) saturate(1);
   --vns-strip-overlay: linear-gradient(180deg, transparent 40%, rgba(70, 35, 50, 0.55) 100%);
-  --vn-font: "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", system-ui, sans-serif;
+  --vn-font: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
   --vn-box-bg: rgba(255, 248, 250, 0.9);
   --vn-box-border: rgba(210, 160, 175, 0.18);
   --vn-box-radius: 6px;
@@ -1191,7 +1191,7 @@ html[data-float-theme="dark"][data-float-dark] [data-story-theme="paper"] {
   --vns-strip-filter: brightness(0.85) saturate(0.8);
   --vns-strip-filter-active: brightness(1) saturate(1);
   --vns-strip-overlay: linear-gradient(180deg, transparent 40%, rgba(30, 50, 35, 0.55) 100%);
-  --vn-font: "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", system-ui, sans-serif;
+  --vn-font: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
   --vn-box-bg: rgba(248, 252, 248, 0.9);
   --vn-box-border: rgba(140, 170, 140, 0.18);
   --vn-box-radius: 4px;

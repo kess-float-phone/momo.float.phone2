@@ -733,7 +733,6 @@
   color: var(--c-home-sub);
   text-align: center;
   margin-top: 2px;
-  font-style: italic;
 }
 
 /* ══════════════════════════════════════════
@@ -1278,7 +1277,7 @@
 
 .wm-cat-name {
   font-size: calc(9.9px*var(--app-text-scale,1));
-  color: #4b5563; /* Removed variable dependency as requested */
+  color: var(--c-text);
 }
 
 .wm-cat-active .wm-cat-name {
@@ -1291,6 +1290,19 @@
   top: auto;
   left: auto;
   transform: none;
+}
+
+/* 元件是照著桌布配色的，預覽墊上同一個底色才看得清楚白字 */
+.wm-cat-item .widget-preview-mode:not(.widget-freestyle) {
+  background: color-mix(in srgb, var(--ui-depth) 62%, var(--ui-sky));
+  border-radius: var(--ui-radius-panel);
+}
+/* 自由元件的圖有黑線也有白框，深色面板上墊中間調；淺色面板算出來是全透明，不變 */
+@supports (color: oklch(from white l c h)) {
+  .wm-cat-item .widget-preview-mode.widget-freestyle {
+    background: oklch(from var(--c-panel) .74 c h / clamp(0, (.6 - l) * 1000, 1));
+    border-radius: 12px;
+  }
 }
 
 .wm-cat-size-2x2 .widget-preview-mode {

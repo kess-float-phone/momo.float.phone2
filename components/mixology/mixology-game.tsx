@@ -202,6 +202,8 @@ export function MixologyGame({ sessionId, onBack, onToast }: GameProps) {
     }, []);
     const scrollRef = useRef<HTMLDivElement | null>(null);
     const abortRef = useRef<AbortController | null>(null);
+    /** 沒寫出來的原因：留在對話底下，不像提示一下就消失 */
+    const [failure, setFailure] = useState("");
     const wheelRef = useRef<HTMLDivElement | null>(null);
     /**
      * 滾動落點：還沒開口的局停在扉頁頂上（開場畫布要從頭看），聊過的局停在最新一條上。
@@ -731,9 +733,11 @@ export function MixologyGame({ sessionId, onBack, onToast }: GameProps) {
     }
 
     const run = async (action: (signal: AbortSignal, commit: () => void, onDelta: (chunk: string) => void) => Promise<unknown>) => {
-        if (busy) return;
+        // busy 要等畫面更新才變；連點兩下靠 ref 擋，不會多送一次
+        if (busy || busyRef.current) return;
         const controller = new AbortController();
         abortRef.current = controller;
+        setFailure("");
         setBusy(true);
         busyRef.current = true;
         liveRef.current = "";
@@ -754,10 +758,13 @@ export function MixologyGame({ sessionId, onBack, onToast }: GameProps) {
             commit();
             await pending;
             commit();
+            return true;
         } catch (error) {
             commit();
-            const message = error instanceof Error ? error.message : "生成失敗，請重試。";
-            if (!controller.signal.aborted) onToast(message);
+            // 不是中文的多半是程式錯誤，不拿給她看
+            const message = error instanceof Error && /[\u4e00-\u9fff]/.test(error.message) ? error.message : "出了點問題，再試一次。";
+            if (!controller.signal.aborted) setFailure(message);
+            return false;
         } finally {
             if (liveFrameRef.current) {
                 window.cancelAnimationFrame(liveFrameRef.current);
@@ -778,7 +785,20 @@ export function MixologyGame({ sessionId, onBack, onToast }: GameProps) {
         // 這中間介面還是「沒人開過口」的樣子，不釘住就會被拽回扉頁頂上
         stickRef.current = "bottom";
         panelSayRef.current = resetMixPanelSayState();
-        void run((signal, commit, onDelta) => generateMixReply(sessionId, text, signal, commit, onDelta));
+        const before = session.turns.length;
+        void run((signal, commit, onDelta) => generateMixReply(sessionId, text, signal, commit, onDelta)).then((done) => {
+            // 還沒存進對局就失敗：寫的字放回輸入框
+            if (done === false && (getMixSession(sessionId)?.turns.length ?? 0) <= before) setInput((current) => current || text);
+        });
+    };
+
+    /** 使用者自己按才送；她那句已經在對局裡，不會多一句 */
+    const retryReply = () => {
+        stickRef.current = "bottom";
+        const last = getMixSession(sessionId)?.turns.at(-1);
+        void run((signal, _commit, onDelta) => last?.role === "user"
+            ? regenerateMixTail(sessionId, signal, onDelta)
+            : continueMix(sessionId, signal, onDelta));
     };
 
     sayRef.current = (text: string) => {
@@ -1224,6 +1244,12 @@ export function MixologyGame({ sessionId, onBack, onToast }: GameProps) {
                         </div>
                     );
                 })() : null}
+                {!busy && (failure || lastTurn?.role === "user") ? (
+                    <div className="mix-turn-failed" role="alert">
+                        <p>{failure ? `沒寫出來：${failure}` : "這句還沒有回應。"}</p>
+                        <button type="button" className="mix-pill-btn" onClick={retryReply}>再試一次</button>
+                    </div>
+                ) : null}
                 {trustedBase ? trustedMechanisms.map((material) => (
                     <MixTrustedSlot key={`b-${material.id}`} sessionId={sessionId} materialId={material.id} slot="bottom" store={session.mechanismStore?.[material.id] ?? {}} {...trustedBase} className="mix-trusted-slot mix-flow-panel" />
                 )) : null}

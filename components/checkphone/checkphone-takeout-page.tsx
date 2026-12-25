@@ -15,6 +15,7 @@ import type {
   CheckPhoneTakeoutOrder,
   CheckPhoneTakeoutPayload,
 } from "@/lib/checkphone-config";
+import { checkPhoneUiLabel } from "@/lib/checkphone-config";
 import { generateCheckPhoneTakeout } from "@/lib/checkphone-engine";
 import { clearPhoneSnapshot, loadPhoneSnapshot, savePhoneSnapshot } from "@/lib/checkphone-storage";
 
@@ -210,7 +211,7 @@ export function CheckPhoneTakeoutPage({ character, onBack }: CheckPhoneTakeoutPa
           }}
         >
           <Search size={16} />
-          <span>{payload?.headerTitle || "搜尋我的訂單"}</span>
+          <span>{checkPhoneUiLabel(payload?.headerTitle || "搜尋我的訂單")}</span>
         </div>
         <div style={{ display: "flex", gap: "16px", marginLeft: "4px" }}>
           <button
@@ -258,7 +259,7 @@ export function CheckPhoneTakeoutPage({ character, onBack }: CheckPhoneTakeoutPa
 
       {loading && (
         <div className="cp-refresh-indicator cp-refresh-indicator--floating" aria-live="polite">
-          <span className="cp-refresh-indicator-text">正在重新整理外賣</span>
+          <span className="cp-refresh-indicator-text">正在重新整理外送</span>
           <span className="cp-refresh-indicator-dots" aria-hidden="true">
             <i></i><i></i><i></i>
           </span>
@@ -277,7 +278,7 @@ export function CheckPhoneTakeoutPage({ character, onBack }: CheckPhoneTakeoutPa
 
         {error ? (
           <CheckPhoneDebugErrorCard
-            title="暫時無法解析外賣內容。"
+            title="暫時無法解析外送內容。"
             error={error}
             debugParseMode={debugParseMode}
             debugParseError={debugParseError}
@@ -291,14 +292,14 @@ export function CheckPhoneTakeoutPage({ character, onBack }: CheckPhoneTakeoutPa
           <>
             <section className="cp-takeout-hero">
               <div className="cp-takeout-hero-copy">
-                <h2>外賣</h2>
+                <h2>外送</h2>
                 <p>生活的片段，藏在每一單裡。</p>
               </div>
 
               <div
                 className="cp-takeout-tabs"
                 role="tablist"
-                aria-label="外賣分類"
+                aria-label="外送分類"
                 style={{
                   display: "flex",
                   justifyContent: "space-between",
@@ -470,8 +471,8 @@ export function CheckPhoneTakeoutPage({ character, onBack }: CheckPhoneTakeoutPa
 
       {confirmClearOpen && (
         <ConfirmDialog
-          title="清空外賣內容？"
-          message="確認後會清空這位角色已生成的外賣快取。之後重新重新整理時，不會再帶入舊內容。"
+          title="清空外送內容？"
+          message="確認後會清空這位角色已生成的外送快取。之後重新整理時，不會再帶入舊內容。"
           variant="danger"
           confirmLabel="確認清空"
           cancelLabel="取消"

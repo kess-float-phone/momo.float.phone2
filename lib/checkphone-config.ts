@@ -1203,6 +1203,12 @@ export const CHECKPHONE_APP_SPECS: Record<CheckPhoneAppId, CheckPhoneAppSpec> = 
   douban: { id: "douban", label: "豆瓣", englishLabel: "Douban" },
 };
 
+// label 會進提示詞和偷看記錄，所以不改；畫面上用台灣說法。
+const CHECKPHONE_UI_WORDS: Record<string, string> = { 資訊: "訊息", 外賣: "外送", 郵箱: "信箱" };
+export function checkPhoneUiLabel(label: string): string {
+  return CHECKPHONE_UI_WORDS[label] ?? label;
+}
+
 const CHECKPHONE_PROMPT_APP_ORDER: CheckPhoneAppId[] = [
   ...CHECKPHONE_DOCK_APP_IDS,
   ...CHECKPHONE_FIXED_APP_IDS,

@@ -1,4 +1,5 @@
 "use client";
+import { fontDecision } from "@/lib/theme-font";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -497,7 +498,7 @@ export function PhoneThemeApp({
                           className="w-full h-full rounded-[11px] m-0 outline-none"
                           style={{
                             appearance: "none",
-                            backgroundColor: !draft.hideTopBar ? "var(--c-success)" : "var(--c-page-body-bg)",
+                            backgroundColor: !draft.hideTopBar ? "var(--c-success)" : TOGGLE_OFF,
                             transition: "0.2s",
                           }}
                         />
@@ -636,7 +637,7 @@ export function PhoneThemeApp({
       {showThemeTransfer && createPortal(
         <ContentDialog
           title="主題匯入 / 匯出"
-          confirmLabel={undefined}
+          confirmLabel=""
           cancelLabel="關閉"
           onConfirm={() => setShowThemeTransfer(false)}
           onCancel={() => {
@@ -678,7 +679,7 @@ export function PhoneThemeApp({
       {showThemePresets && createPortal(
         <ContentDialog
           title="主題預設"
-          confirmLabel={undefined}
+          confirmLabel=""
           cancelLabel="關閉"
           onConfirm={() => setShowThemePresets(false)}
           onCancel={() => {
@@ -733,7 +734,8 @@ export function PhoneThemeApp({
                   </div>
                   <button
                     type="button"
-                    className="inline-flex h-9 min-w-[56px] shrink-0 items-center justify-center gap-1 rounded-xl bg-[var(--c-icon-active)] px-2 ts-11 font-semibold text-white transition active:scale-95 disabled:opacity-40"
+                    className="inline-flex h-9 min-w-[56px] shrink-0 items-center justify-center gap-1 rounded-xl px-2 ts-11 font-semibold transition active:scale-95 disabled:opacity-40"
+                    style={{ background: "var(--c-icon-active)", color: "var(--c-on-active)" }}
                     disabled={Boolean(presetBusyId)}
                     onClick={() => void handleApplyThemePreset(preset)}
                   >
@@ -759,17 +761,19 @@ export function PhoneThemeApp({
         </ContentDialog>,
         document.querySelector(".phone-shell") ?? document.body
       )}
-      {presetPendingDelete && (
+      {/* 跟預設視窗放同一層、排在它後面，才會疊在上面 */}
+      {presetPendingDelete && createPortal(
         <ConfirmDialog
           title="刪除主題預設？"
-          message={`將刪除「${presetPendingDelete.name}」。目前正在使用的外觀不會改變。`}
+          message={`將刪除「${presetPendingDelete.name}」，刪除後無法復原。目前正在使用的外觀不會改變。`}
           icon={Trash2}
           variant="danger"
           confirmLabel="刪除"
           cancelLabel="取消"
           onConfirm={handleDeleteThemePreset}
           onCancel={() => setPresetPendingDelete(null)}
-        />
+        />,
+        document.querySelector(".phone-shell") ?? document.body
       )}
       {confirmThemeReset && (
         <ConfirmDialog
@@ -815,7 +819,7 @@ export function PhoneThemeApp({
                     onNotice(shown ? "已開啟系統狀態列，重新新增到桌面後完全生效" : "已恢復沉浸全屏，重新新增到桌面後完全生效");
                   }}
                   className="w-full h-full rounded-[11px] m-0 outline-none"
-                  style={{ appearance: "none", backgroundColor: systemBarShown ? "var(--c-success)" : "var(--c-page-body-bg)", border: systemBarShown ? "none" : "1px solid var(--c-input-border)", transition: "0.2s" }}
+                  style={{ appearance: "none", backgroundColor: systemBarShown ? "var(--c-success)" : TOGGLE_OFF, transition: "0.2s" }}
                 />
                 <div className="absolute w-[18px] h-[18px] bg-white rounded-full top-[2px] pointer-events-none" style={{ left: systemBarShown ? 20 : 2, transition: "0.2s", boxShadow: "0 2px 4px rgba(0,0,0,0.15)" }} />
               </label>
@@ -860,7 +864,7 @@ export function PhoneThemeApp({
                     onApply(next);
                   }}
                   className="w-full h-full rounded-[11px] m-0 outline-none"
-                  style={{ appearance: "none", backgroundColor: islandHidden ? "var(--c-success)" : "var(--c-page-body-bg)", border: islandHidden ? "none" : "1px solid var(--c-input-border)", transition: "0.2s" }}
+                  style={{ appearance: "none", backgroundColor: islandHidden ? "var(--c-success)" : TOGGLE_OFF, transition: "0.2s" }}
                 />
                 <div className="absolute w-[18px] h-[18px] bg-white rounded-full top-[2px] pointer-events-none" style={{ left: islandHidden ? 20 : 2, transition: "0.2s", boxShadow: "0 2px 4px rgba(0,0,0,0.15)" }} />
               </label>
@@ -897,6 +901,9 @@ export function PhoneThemeApp({
    Palette (Seed Color) Editor
    ══════════════════════════════════════════ */
 
+/** 關著的開關底色：跟共用的 .ui-toggle 一樣，深淺都看得見外框 */
+const TOGGLE_OFF = "color-mix(in srgb, var(--c-text-title) 52%, var(--c-panel))";
+
 type ColorItem = { key: string; label: string; defaultValue: string };
 const COLOR_ITEMS: ColorItem[] = [
   { key: "--c-header-bg", label: "標題欄", defaultValue: "#FFFFFF" },
@@ -926,6 +933,28 @@ function parseColorAlpha(val: string): { hex: string; alpha: number } {
     return { hex: val.length === 4 ? `#${val[1]}${val[1]}${val[2]}${val[2]}${val[3]}${val[3]}` : val, alpha: 1 };
   }
   return { hex: "#000000", alpha: 1 };
+}
+
+/** 讀出外殼目前真正用的顏色（主題或美化包給的），沒自訂過的色塊顯示這個 */
+function readCurrentColors(): Record<string, string> {
+  const shell = document.querySelector(".phone-shell") ?? document.documentElement;
+  const context = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+  const computed = getComputedStyle(shell);
+  const probe = document.createElement("span");
+  probe.hidden = true;
+  shell.appendChild(probe);
+  const colors: Record<string, string> = {};
+  for (const { key } of COLOR_ITEMS) {
+    if (!context || !computed.getPropertyValue(key).trim()) continue;
+    probe.style.color = `var(${key})`;
+    context.clearRect(0, 0, 1, 1);
+    context.fillStyle = getComputedStyle(probe).color;
+    context.fillRect(0, 0, 1, 1);
+    const [r, g, b, a] = context.getImageData(0, 0, 1, 1).data;
+    if (a) colors[key] = `rgba(${r}, ${g}, ${b}, ${Number((a / 255).toFixed(3))})`;
+  }
+  probe.remove();
+  return colors;
 }
 
 /** Build CSS color string from hex + alpha */
@@ -976,6 +1005,16 @@ function PalettePresetPage({
   }
 
   const [activeKey, setActiveKey] = useState<string | null>(null);
+  const [confirmReset, setConfirmReset] = useState(false);
+  const [currentColors, setCurrentColors] = useState<Record<string, string>>({});
+  useLayoutEffect(() => {
+    const read = () => setCurrentColors(readCurrentColors());
+    read();
+    const observer = new MutationObserver(read);
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-float-dark", "data-float-theme"] });
+    return () => observer.disconnect();
+  }, [draft]);
+  const customCount = COLOR_ITEMS.filter(item => draft.cssOverrides[item.key]).length;
 
   return (
     <div className="theme-section-page" data-bottom-reserve>
@@ -983,7 +1022,7 @@ function PalettePresetPage({
         <div>
           <div className="grid grid-cols-4 gap-2">
             {COLOR_ITEMS.map((seed) => {
-              const currentValue = draft.cssOverrides[seed.key] || seed.defaultValue;
+              const currentValue = draft.cssOverrides[seed.key] || currentColors[seed.key] || seed.defaultValue;
               const isActive = activeKey === seed.key;
               return (
                 <div key={seed.key} className="flex flex-col items-center cursor-pointer" onClick={() => setActiveKey(isActive ? null : seed.key)}>
@@ -1003,7 +1042,7 @@ function PalettePresetPage({
           {activeKey && (() => {
             const seed = COLOR_ITEMS.find(s => s.key === activeKey);
             if (!seed) return null;
-            const currentValue = draft.cssOverrides[seed.key] || seed.defaultValue;
+            const currentValue = draft.cssOverrides[seed.key] || currentColors[seed.key] || seed.defaultValue;
             const { hex, alpha } = parseColorAlpha(currentValue);
             return (
               <div className="mt-3 rounded-xl bg-[var(--c-card)] border border-[var(--c-card-border)] overflow-hidden">
@@ -1037,7 +1076,7 @@ function PalettePresetPage({
         <button
           type="button"
           className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-[20px] border border-black/10 bg-white px-4 text-xs font-bold text-gray-800 shadow-sm transition-all hover:bg-gray-50 hover:shadow-md active:scale-95 focus:outline-none"
-          onClick={handleReset}
+          onClick={() => { if (customCount) setConfirmReset(true); else handleReset(); }}
         >
           <RotateCcw size={15} strokeWidth={1.8} />
           <span>重置</span>
@@ -1051,6 +1090,18 @@ function PalettePresetPage({
           <span>應用</span>
         </button>
       </div>
+      {confirmReset && (
+        <ConfirmDialog
+          title="重置主題色？"
+          message={`${customCount} 個自訂顏色會清掉並馬上套用預設，無法復原。`}
+          icon={AlertCircle}
+          variant="danger"
+          confirmLabel="重置"
+          cancelLabel="取消"
+          onConfirm={() => { setConfirmReset(false); handleReset(); }}
+          onCancel={() => setConfirmReset(false)}
+        />
+      )}
     </div>
   );
 }
@@ -1080,9 +1131,11 @@ function TextScalePage({
   onNotice: (text: string) => void;
 }) {
   const fontFileRef = useRef<HTMLInputElement>(null);
+  const [confirmFontClear, setConfirmFontClear] = useState(false);
   const scale = Number(draft.cssOverrides["--app-text-scale"] || "1");
   const pct = Math.round(scale * 100);
-  const mode = draft.cssOverrides["--float-type-mode"] || "mixed";
+  const fontBy = fontDecision(Boolean(draft.fontAssetId), draft, draft.cssOverrides);
+  const mode = draft.cssOverrides["--float-type-mode"] || (fontBy === "specified" ? "" : "mixed");
   const update = (key: string, value?: string, source?: "slider") => {
     const cssOverrides = { ...draft.cssOverrides };
     if (value === undefined) delete cssOverrides[key];
@@ -1091,6 +1144,7 @@ function TextScalePage({
     onApply(next, source);
   };
   const handleFontClear = useCallback(async () => {
+    setConfirmFontClear(false);
     const assetId = draft.fontAssetId;
     const { "--app-font-family": _fontOverride, ...cssOverrides } = draft.cssOverrides;
     const next = normalizeThemeProfile({ ...draft, fontAssetId: null, cssOverrides });
@@ -1145,7 +1199,7 @@ function TextScalePage({
               onClick={() => update("--float-type-mode", key)}>{label}</button>
           ))}
         </div>
-        <p>{draft.fontAssetId ? "已優先使用上傳字型。清除後會套用所選模式。" : mode === "mixed" ? "明體標題 · 黑體內文" : "標題與內文使用相同字體"}</p>
+        <p>{fontBy === "upload" ? "已優先使用上傳字型。清除後會套用所選模式。" : fontBy === "specified" ? "目前用主題或美化包指定的字型。選一種模式就會換掉。" : mode === "mixed" ? "明體標題 · 黑體內文" : "標題與內文使用相同字體"}</p>
         <div className="ac-options">
           {[[85, "小字"], [100, "標準"], [120, "大字"]].map(([n, label]) =>
             <button type="button" key={n} aria-pressed={n === pct} onClick={() => update("--app-text-scale", String(Number(n) / 100))}>{label}</button>
@@ -1200,7 +1254,7 @@ function TextScalePage({
             <button
               type="button"
               className="inline-flex h-8 items-center justify-center gap-1 rounded-full border border-black/10 bg-white/70 px-3 ts-11 font-medium text-[var(--c-text)] shadow-sm transition-all hover:bg-white active:scale-95 focus:outline-none"
-              onClick={handleFontClear}
+              onClick={() => setConfirmFontClear(true)}
               title="清除上傳字型"
             >
               <RotateCcw size={12} strokeWidth={1.8} />
@@ -1227,6 +1281,18 @@ function TextScalePage({
         />
         <p>支援 .ttf、.otf、.woff 和 .woff2 字型檔。文字縮放範圍為 75% 到 150%。</p>
       </section>
+      {confirmFontClear && (
+        <ConfirmDialog
+          title="清除上傳的字型？"
+          message="上傳的字型檔會刪除，無法復原，要用得重新上傳。文字會改用所選的字體模式。"
+          icon={AlertCircle}
+          variant="danger"
+          confirmLabel="清除"
+          cancelLabel="取消"
+          onConfirm={handleFontClear}
+          onCancel={() => setConfirmFontClear(false)}
+        />
+      )}
     </div>
   );
 }
@@ -1332,6 +1398,7 @@ function IconSkinPage({
   const [uploadTarget, setUploadTarget] = useState<DesktopIconId | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<{ iconId: DesktopIconId; assetId: string } | null>(null);
   const [confirmDeleteDock, setConfirmDeleteDock] = useState(false);
+  const [confirmResetAll, setConfirmResetAll] = useState(false);
   const [customApps, setCustomApps] = useState<InstalledCustomApp[]>(() => (
     typeof window === "undefined" ? [] : loadInstalledCustomApps()
   ));
@@ -1471,6 +1538,7 @@ function IconSkinPage({
   }, [draft, onDraftChange, onApply, onNotice]);
 
   const handleResetAll = useCallback(async () => {
+    setConfirmResetAll(false);
     const ids = Object.values(activeSkins).filter(Boolean) as string[];
     if (draft.dockSkinAssetId) ids.push(draft.dockSkinAssetId);
     await Promise.all(ids.filter(id => !/^https?:\/\//i.test(id)).map(id => deleteThemeAsset(id)));
@@ -1570,7 +1638,7 @@ function IconSkinPage({
         <button
           type="button"
           className="inline-flex h-10 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-[20px] border border-black/10 bg-white px-4 text-xs font-bold text-gray-800 shadow-sm transition-all hover:bg-gray-50 hover:shadow-md active:scale-95 focus:outline-none"
-          onClick={handleResetAll}
+          onClick={() => setConfirmResetAll(true)}
         >
           <RotateCcw size={15} strokeWidth={1.8} />
           <span>全部還原</span>
@@ -1603,6 +1671,19 @@ function IconSkinPage({
           cancelLabel="取消"
           onConfirm={handleDockDeleteConfirm}
           onCancel={() => setConfirmDeleteDock(false)}
+        />
+      )}
+
+      {confirmResetAll && (
+        <ConfirmDialog
+          title="還原全部圖示？"
+          message={`會移除 ${Object.keys(activeSkins).length} 個自訂圖示${draft.dockSkinAssetId ? "和 DOCK 欄背景" : ""}，上傳的圖片會一起刪除，無法復原。`}
+          icon={AlertCircle}
+          variant="danger"
+          confirmLabel="全部還原"
+          cancelLabel="取消"
+          onConfirm={handleResetAll}
+          onCancel={() => setConfirmResetAll(false)}
         />
       )}
     </div>
@@ -1864,7 +1945,7 @@ function WidgetManagerPage({
           >
             {(showStudio && !editingTemplate) ? "收起面板" : "➕ 建立新元件"}
           </button>
-          <p className="text-[calc(11px*var(--app-text-scale,1))] text-gray-400 font-medium mt-3">建立和管理個性化桌面元件</p>
+          <p className="text-[calc(11px*var(--app-text-scale,1))] text-[var(--c-text)] font-medium mt-3">建立和管理個性化桌面元件</p>
         </div>
         
         {/* 新建面板（頂部）。編輯已有元件改為在該元件下方就地展開。 */}
@@ -1888,7 +1969,7 @@ function WidgetManagerPage({
       <div className="wm-catalog" style={{ marginTop: 8 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
           <h3 className="wm-catalog-title" style={{ margin: 0 }}>{"元件倉庫"}</h3>
-          <span className="text-[calc(11px*var(--app-text-scale,1))] text-gray-400 font-medium">長按手機桌面的空白處即可將元件新增到主螢幕</span>
+          <span className="text-[calc(11px*var(--app-text-scale,1))] text-[var(--c-text)] font-medium">長按桌面上的圖示或元件，再點「新增」</span>
         </div>
         <div className="wm-catalog-list">
           {mergedCatalog.map((entry) => {

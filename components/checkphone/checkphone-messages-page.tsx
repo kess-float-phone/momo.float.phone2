@@ -11,6 +11,7 @@ import type {
   CheckPhoneMessageThread,
   CheckPhoneSnapshot,
 } from "@/lib/checkphone-config";
+import { checkPhoneUiLabel } from "@/lib/checkphone-config";
 import { generateCheckPhoneMessages } from "@/lib/checkphone-engine";
 import { clearPhoneSnapshot, loadPhoneSnapshot, savePhoneSnapshot } from "@/lib/checkphone-storage";
 import { formatChatUiTime } from "@/lib/chat-time";
@@ -173,7 +174,7 @@ export function CheckPhoneMessagesPage({ character, onBack }: CheckPhoneMessages
           <div className="cp-cyber-title-stack">
             <div className="cp-cyber-title-row">
               <i className="cp-cyber-blink"></i>
-              <span className="cp-cyber-title">{payload?.headerTitle || "MSG_LINK"}</span>
+              <span className="cp-cyber-title">{checkPhoneUiLabel(payload?.headerTitle || "MSG_LINK")}</span>
             </div>
             <div className="cp-cyber-subtitle">
               {selectedThread ? selectedThread.sender : payload?.headerSubtitle || "通知與簡訊"}
@@ -212,7 +213,7 @@ export function CheckPhoneMessagesPage({ character, onBack }: CheckPhoneMessages
 
       {loading && (
         <div className="cp-refresh-indicator cp-refresh-indicator--floating" aria-live="polite">
-          <span className="cp-refresh-indicator-text">正在重新整理資訊</span>
+          <span className="cp-refresh-indicator-text">正在重新整理訊息</span>
           <span className="cp-refresh-indicator-dots" aria-hidden="true">
             <i></i><i></i><i></i>
           </span>
@@ -243,7 +244,7 @@ export function CheckPhoneMessagesPage({ character, onBack }: CheckPhoneMessages
 
         {error ? (
           <CheckPhoneDebugErrorCard
-            title="暫時無法解析資訊內容。"
+            title="暫時無法解析訊息內容。"
             error={error}
             debugParseMode={debugParseMode}
             debugParseError={debugParseError}
@@ -313,8 +314,8 @@ export function CheckPhoneMessagesPage({ character, onBack }: CheckPhoneMessages
       </div>
       {confirmClearOpen && (
         <ConfirmDialog
-          title="清空資訊內容？"
-          message="確認後會清空目前資訊快取。之後重新重新整理時，不會再帶入舊資訊內容。"
+          title="清空訊息內容？"
+          message="確認後會清空目前訊息快取。之後重新整理時，不會再帶入舊訊息內容。"
           variant="danger"
           confirmLabel="確認清空"
           cancelLabel="取消"

@@ -354,9 +354,9 @@ export function MomentsFeed({ onCloseApp }: MomentsFeedProps) {
         const picked = triggerRefreshPost();
         if (picked.length > 0) {
             setRefreshing(true);
-            window.dispatchEvent(new CustomEvent("global-notice", { detail: "正在生成新動態" }));
+            window.dispatchEvent(new CustomEvent("global-notice", { detail: "正在產生新貼文" }));
         } else {
-            window.dispatchEvent(new CustomEvent("global-notice", { detail: "暫時沒有新動態" }));
+            window.dispatchEvent(new CustomEvent("global-notice", { detail: "暫時沒有新貼文" }));
         }
     };
 
@@ -409,7 +409,7 @@ export function MomentsFeed({ onCloseApp }: MomentsFeedProps) {
             />
         )}
         <PageShell
-            title="動態"
+            title="朋友圈"
             onBack={onCloseApp}
             rightAction={<>
                 <button
@@ -426,9 +426,9 @@ export function MomentsFeed({ onCloseApp }: MomentsFeedProps) {
                 <button
                     onClick={() => setShowCompose(true)}
                     className="page-back-btn"
-                    title="發布動態"
+                    title="發朋友圈"
                     type="button"
-                    aria-label="發布動態"
+                    aria-label="發朋友圈"
                 >
                     <svg width={22} height={22} viewBox="0 0 24 24" fill="none" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" stroke="currentColor">
                         <rect x="2" y="6" width="20" height="14" rx="2" />
@@ -583,7 +583,7 @@ export function MomentsFeed({ onCloseApp }: MomentsFeedProps) {
                 {/* Posts list */}
                 {posts.length === 0 ? (
                     <div className="feed-empty-state py-10 text-center text-[var(--c-icon)] ts-14">
-                        還沒有動態，發一則吧
+                        還沒有貼文，發一則吧
                     </div>
                 ) : (
                     visiblePosts.map(post => (
@@ -604,7 +604,7 @@ export function MomentsFeed({ onCloseApp }: MomentsFeedProps) {
                             className="chat-sys-msg chat-load-more-button"
                             onClick={handleLoadMorePosts}
                         >
-                            <span>檢視更多動態</span>
+                            <span>檢視更多貼文</span>
                             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                                 <polyline points="6 9 12 15 18 9" />
                             </svg>
@@ -616,7 +616,7 @@ export function MomentsFeed({ onCloseApp }: MomentsFeedProps) {
             {/* Delete confirm dialog */}
             {confirmDeleteId && (
                 <ConfirmDialog
-                    title="確定刪除這則動態嗎？"
+                    title="確定刪除這則貼文嗎？"
                     message="刪除後無法復原，留言也會一起刪除。"
                     icon={AlertCircle}
                     variant="danger"
@@ -640,7 +640,7 @@ export function MomentsFeed({ onCloseApp }: MomentsFeedProps) {
                                     <div key={i} className="flex flex-col gap-1 px-1">
                                         <span className="ts-13 text-[var(--c-text)]">
                                             <span className="font-semibold">{n.authorName}</span>
-                                            {n.type === "comment" ? " 留言給你：" : n.type === "reply" ? " 回覆了你：" : " 按了你的動態讚"}
+                                            {n.type === "comment" ? " 留言給你：" : n.type === "reply" ? " 回覆了你：" : " 按了你的貼文讚"}
                                         </span>
                                         {n.content && <span className="ts-13 text-[var(--c-icon)] leading-relaxed">{n.content.slice(0, 100)}{n.content.length > 100 ? "..." : ""}</span>}
                                     </div>

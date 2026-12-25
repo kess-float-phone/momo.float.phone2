@@ -2,7 +2,7 @@ import type { VnFrame, VnOptions, VnParsedResponse } from "./vn-types";
 
 export const VN_PARSER_VERSION = 1;
 
-function decodeXmlEntities(value: string): string {
+export function decodeXmlEntities(value: string): string {
   return value
     .replace(/&quot;/g, "\"")
     .replace(/&apos;/g, "'")
@@ -11,7 +11,7 @@ function decodeXmlEntities(value: string): string {
     .replace(/&amp;/g, "&");
 }
 
-function escapeXmlText(value: string): string {
+export function escapeXmlText(value: string): string {
   return value
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
