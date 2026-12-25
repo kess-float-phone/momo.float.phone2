@@ -1,7 +1,7 @@
 "use client";
 
 import { useLayoutEffect } from "react";
-import { trackSkySides } from "@/lib/home-glass-sides";
+import { SKY_LINE_BELOW, trackSkySides } from "@/lib/home-glass-sides";
 import { splitBackgroundLayers } from "@/lib/ios-status-bar-edge";
 import { HOME_GLASS_VEIL_MAX, ownsPalette, readWallpaperTone, type WallpaperTone } from "@/lib/home-glass";
 
@@ -68,12 +68,12 @@ function letModalsLeave(shell: HTMLElement): () => void {
   };
 }
 
-/** 桌面天空（置中鋪滿）的交界：地平線在圖高 37%，再低一點雲才夠暗，深字和白字在 41.8% 一樣清楚 */
+/** 桌面天空（置中鋪滿）的交界：地平線在圖高 36.97%，一過地平線就換白字 */
 const SKY_RATIO = 852 / 1846;
 function wallpaperHorizon({ clientWidth: width, clientHeight: height }: HTMLElement): number | null {
   if (!width || !height) return null;
   const drawn = Math.max(height, width / SKY_RATIO);
-  return (height - drawn) / 2 + drawn * 0.418;
+  return (height - drawn) / 2 + drawn * 0.3697 + SKY_LINE_BELOW;
 }
 
 /** 設定、現實世界的背景與玻璃：淺色就是桌面那張天空（含使用者自己換的桌布），深色是同一個構圖的夜空。

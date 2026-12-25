@@ -2,6 +2,9 @@
  *  標記：data-hg-side="sky"｜"clouds"（中心過了交界再多走 slack 才換，停在交界不會來回閃）；data-hg-near＝在交界附近。
  *  捲動時不量，跨過交界那一刻才動一次。這裡只標記，顏色由各 App 自己的樣式決定（設定、現實世界在 styles/home-glass.css）。 */
 
+/** 交界放在地平線下面幾 px：一過地平線就換白字。設定、現實世界、聊天、角色、記帳都用這個 */
+export const SKY_LINE_BELOW = 6;
+
 export type SkySidesOptions = {
     /** 換色的位置：離捲動區上緣幾 px；還量不到就回 null。只在開頁和尺寸改變時問 */
     horizon: () => number | null;
@@ -32,7 +35,7 @@ function rowsOf(root: HTMLElement): Element[] {
     return found;
 }
 
-export function trackSkySides(body: HTMLElement, { horizon: horizonOf, rows: findRows = rowsOf, near: reach = 64, slack = 8 }: SkySidesOptions): () => void {
+export function trackSkySides(body: HTMLElement, { horizon: horizonOf, rows: findRows = rowsOf, near: reach = 100, slack = 5 }: SkySidesOptions): () => void {
     if (typeof IntersectionObserver === "undefined") return () => {};
     let toSky: IntersectionObserver | null = null;
     let toClouds: IntersectionObserver | null = null;

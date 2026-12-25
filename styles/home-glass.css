@@ -169,13 +169,24 @@ html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:not(:has
   text-shadow: 0 0 2px rgb(var(--hg-halo) / 62%), 0 0 5px rgb(var(--hg-halo) / 62%), 0 0 10px rgb(var(--hg-halo) / 56%), 0 0 18px rgb(var(--hg-halo) / 48%);
 }
 .phone-shell[data-home-glass="sky"] [data-hg-near][data-hg-side="sky"] { --hg-title: rgb(14 21 40); --hg-soft: rgb(18 26 47); --hg-icon: rgb(18 26 47); }
-.phone-shell[data-home-glass="sky"] [data-hg-near][data-hg-side="clouds"] { --hg-title: #fff; --hg-soft: rgb(255 255 255 / 97%); }
+.phone-shell[data-home-glass="sky"] [data-hg-near][data-hg-side="clouds"] {
+  --hg-title: #fff;
+  --hg-soft: #fff;
+  text-shadow: 0 0 2px rgb(var(--hg-halo) / 74%), 0 0 5px rgb(var(--hg-halo) / 70%), 0 0 11px rgb(var(--hg-halo) / 60%), 0 0 20px rgb(var(--hg-halo) / 50%);
+}
 
 /* 欄位、下拉選單跟著列換：天空上很淡的白玻璃、深字；雲海上幾乎透明、白字 */
 .phone-shell[data-home-glass="sky"] [data-hg-side="sky"] { --hg-field: rgb(255 255 255 / 20%); --hg-field-edge: rgb(255 255 255 / 58%); }
 .phone-shell[data-home-glass="sky"] [data-hg-side="clouds"] { --hg-field: rgb(255 255 255 / 4%); }
 /* 交界附近的雲最亮，欄位底帶一點點夜紫，白字才夠清楚；離開就沒有 */
-html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"] [data-hg-near][data-hg-side="clouds"] { --hg-field: rgb(52 42 66 / 16%); }
+html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"] [data-hg-near][data-hg-side="clouds"] { --hg-field: rgb(52 42 66 / 24%); }
+
+/* 提示字比填好的字淡，一眼分得出來 */
+.phone-shell[data-home-glass="sky"] [data-hg-side="clouds"] { --hg-hint: 72%; }
+.phone-shell[data-home-glass="sky"] [data-hg-side="sky"] { --hg-hint: 84%; }
+.phone-shell[data-home-glass="sky"] [data-hg-near][data-hg-side="clouds"] { --hg-hint: 80%; }
+/* 欄位會把字影切成一塊方形，裡面只留很小的一圈 */
+.phone-shell[data-home-glass="sky"] [data-hg-near][data-hg-side]:is(input, textarea, select) { text-shadow: 0 0 3px rgb(var(--hg-halo) / 60%); }
 
 /* 開關不跟著列換：固定半透明的深藍灰底、白框，在天空、晚霞、雲海上都看得清楚 */
 html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:has(> .phone-wallpaper:not([data-custom])) .phone-app-pane .page-body
@@ -485,7 +496,7 @@ html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:not(:has
   :is(.settings-inner, .modal-overlay) select.border-none { padding-right: 17px; background-position: right 1px center; }
   .ui-checkbox-label { font-size: calc(12.5px * var(--app-text-scale, 1)); }
   :is(.settings-inner, .modal-overlay) :is(.ui-input, .ui-textarea, .ui-select, select, textarea):focus { border-color: var(--hg-pick-edge); outline: 0; }
-  :is(.settings-inner, .modal-overlay) :is(input, textarea)::placeholder { color: color-mix(in srgb, var(--c-text) 97%, transparent); }
+  :is(.settings-inner, .modal-overlay) :is(input, textarea)::placeholder { color: color-mix(in srgb, var(--c-text) var(--hg-hint, 97%), transparent); }
   :is(.settings-inner, .rw-body, .modal-overlay) input[type="checkbox"]:not(.ui-mini-toggle-track) {
     -webkit-appearance: none;
     appearance: none;
@@ -550,7 +561,7 @@ html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:not(:has
   .rw-body select.rw-input { -webkit-appearance: none; appearance: none; padding-right: 32px; background: var(--hg-field) var(--hg-chevron) right 13px center / 11px no-repeat; }
   .rw-body .rw-input:focus { border-color: var(--hg-pick-edge); }
   .rw-body .rw-input:disabled { opacity: .55; }
-  .rw-input::placeholder { color: color-mix(in srgb, var(--c-text) 97%, transparent); }
+  .rw-input::placeholder { color: color-mix(in srgb, var(--c-text) var(--hg-hint, 97%), transparent); }
   :is(.rw-view, .rw-tone-item) { border: 1px solid var(--hg-btn-edge, var(--hg-edge)); border-radius: 16px; background: transparent; }
   .rw-view { transition: background-color .2s, border-color .2s; }
   .rw-view[aria-pressed="true"] { border-color: var(--hg-pick-edge); background: var(--hg-pick); box-shadow: none; }
