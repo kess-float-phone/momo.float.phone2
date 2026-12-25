@@ -26,6 +26,8 @@ import { ConfirmDialog } from "@/components/ui";
 
 type Props = {
     post: MomentPost;
+    /** 掛在 body 的彈窗要一起套用的樣式 */
+    modalClassName?: string;
     onUpdate: () => void;
     onRequestDelete?: (postId: string) => void;
     onOpenCommentComposer?: (post: MomentPost) => void;
@@ -38,7 +40,7 @@ function MomentDefaultAvatar({ alt = "" }: { alt?: string }) {
     return <img src={DEFAULT_MOMENT_AVATAR_SRC} alt={alt} className="feed-default-avatar w-full h-full object-cover" />;
 }
 
-export function MomentPostCard({ post, onUpdate, onRequestDelete, onOpenCommentComposer, onOpenReplyComposer }: Props) {
+export function MomentPostCard({ post, modalClassName = "", onUpdate, onRequestDelete, onOpenCommentComposer, onOpenReplyComposer }: Props) {
     const [comments, setComments] = useState<MomentComment[]>(() => loadMomentComments(post.id));
     const [showPhotoPromptEditor, setShowPhotoPromptEditor] = useState(false);
     const [photoPromptDraft, setPhotoPromptDraft] = useState("");
@@ -128,7 +130,10 @@ export function MomentPostCard({ post, onUpdate, onRequestDelete, onOpenCommentC
     const momentsConfig = loadMomentsConfig();
     const defaultTranslationExpanded = momentsConfig.collapseBilingualTranslation === true ? false : true;
 
+    // 只有這次親手按的才彈一下，重進頁面不重播
+    const [justLiked, setJustLiked] = useState(false);
     const handleLike = () => {
+        setJustLiked(!isLikedByUser);
         toggleMomentLike(post.id, "user", "user");
         onUpdate();
     };
@@ -385,6 +390,7 @@ export function MomentPostCard({ post, onUpdate, onRequestDelete, onOpenCommentC
                         }}
                         onRegenerate={canRegeneratePhoto ? openPhotoPromptEditor : undefined}
                         regenerating={photoRegenerating}
+                        expand
                     />
                 )}
                 {resolvedPhotoUrl && photoRegenerating && (
@@ -411,13 +417,14 @@ export function MomentPostCard({ post, onUpdate, onRequestDelete, onOpenCommentC
             {showFallbackPreview && fallbackPhotoDescription && (
                 <MediaPreviewOverlay
                     description={fallbackPhotoDescription}
+                    origin={null}
                     onRegenerate={canRetryPhoto ? () => { setShowFallbackPreview(false); openPhotoPromptEditor(); } : undefined}
                     regenerating={photoRegenerating}
                     onClose={() => setShowFallbackPreview(false)}
                 />
             )}
             {showPhotoPromptEditor && typeof document !== "undefined" && createPortal(
-                <div className="modal-overlay" data-ui="modal" onClick={() => setShowPhotoPromptEditor(false)}>
+                <div className={`modal-overlay ${modalClassName}`} data-ui="modal" onClick={() => setShowPhotoPromptEditor(false)}>
                     <div className="modal-dialog feed-post-photo-prompt-dialog" data-ui="modal-dialog" onClick={e => e.stopPropagation()}>
                         <div className="modal-header" data-ui="modal-header">
                             <h3 className="modal-title">重新生成圖片</h3>
@@ -463,12 +470,13 @@ export function MomentPostCard({ post, onUpdate, onRequestDelete, onOpenCommentC
             {photoFailureNotice && (
                 <GeneratedImageErrorDialog
                     message={photoFailureNotice}
+                    className={modalClassName}
                     onClose={() => setPhotoFailureNotice("")}
                 />
             )}
 
             {editingPostOpen && typeof document !== "undefined" && createPortal(
-                <div className="modal-overlay" data-ui="modal" onClick={() => setEditingPostOpen(false)}>
+                <div className={`modal-overlay ${modalClassName}`} data-ui="modal" onClick={() => setEditingPostOpen(false)}>
                     <div className="modal-dialog feed-post-edit-dialog" data-ui="modal-dialog" onClick={e => e.stopPropagation()}>
                         <div className="modal-header" data-ui="modal-header">
                             <h3 className="modal-title">編輯貼文</h3>
@@ -521,7 +529,7 @@ export function MomentPostCard({ post, onUpdate, onRequestDelete, onOpenCommentC
             )}
 
             {editingComment && typeof document !== "undefined" && createPortal(
-                <div className="modal-overlay" data-ui="modal" onClick={() => setEditingComment(null)}>
+                <div className={`modal-overlay ${modalClassName}`} data-ui="modal" onClick={() => setEditingComment(null)}>
                     <div className="modal-dialog feed-post-edit-dialog" data-ui="modal-dialog" onClick={e => e.stopPropagation()}>
                         <div className="modal-header" data-ui="modal-header">
                             <h3 className="modal-title">編輯留言</h3>
@@ -581,7 +589,7 @@ export function MomentPostCard({ post, onUpdate, onRequestDelete, onOpenCommentC
                         className="feed-post-like-btn border-none p-0 w-[19px] h-[19px] cursor-pointer flex items-center justify-center transition-transform hover:scale-105 active:scale-95 bg-none shrink-0"
                     >
                         {isLikedByUser ? (
-                            <Heart size={17} strokeWidth={1.75} fill="currentColor" className="text-[var(--c-danger)]" />
+                            <Heart size={17} strokeWidth={1.75} fill="currentColor" className={`text-[var(--c-danger)] ${justLiked ? "just-liked" : ""}`} />
                         ) : (
                             <Heart size={17} strokeWidth={1.75} className="text-[var(--c-icon)]" />
                         )}

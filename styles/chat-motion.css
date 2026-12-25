@@ -1,0 +1,44 @@
+/* 聊天列表和朋友圈的輕量動效：清單第一次進場、切分頁、按讚、選單、按下回饋。
+   只動 transform 和 opacity；系統減少動態或 App 內關掉動效時整組不套，直接顯示。
+   彈窗的進場（modalFadeIn／modalSlideUp）、分頁圖示放大、標題淡入本來就有，這裡不重複。
+   大圖展開寫在 components/chat/media-preview-overlay.tsx。 */
+@media (prefers-reduced-motion: no-preference) {
+  .phone-shell:not([data-ui-motion="off"]) {
+    /* 清單第一次進場：等 App 打開的位移差不多到位才依序浮現 */
+    .chat-list-page.enter-first .chat-inbox-rows > *,
+    .moments-art.enter-first .feed-post {
+      animation: chat-row-in 280ms var(--ease-out, ease-out) 80ms backwards;
+    }
+    .chat-list-page.enter-first .chat-inbox-rows > :nth-child(2),
+    .moments-art.enter-first .feed-post + .feed-post { animation-delay: 120ms; }
+    .chat-list-page.enter-first .chat-inbox-rows > :nth-child(3) { animation-delay: 160ms; }
+    .chat-list-page.enter-first .chat-inbox-rows > :nth-child(4) { animation-delay: 200ms; }
+    .chat-list-page.enter-first .chat-inbox-rows > :nth-child(n+5) { animation-delay: 240ms; }
+
+    /* 切分頁：天空不動，只有內容淡入 */
+    .chat-list-page.enter-again .chat-inbox > :is(.page-header, .page-body),
+    .moments-art.enter-again > :is(.page-header, .page-body) { animation: chat-tab-in 180ms ease-out; }
+    .chat-tab-bar[data-over-sky] .chat-tab span { transition: color 180ms ease-out; }
+
+    /* 按讚：縮一下、彈回來 */
+    .moments-art .feed-post-like-btn svg.just-liked { animation: chat-like-pop 340ms var(--ease-out, ease-out); }
+
+    /* 選單從按的地方長出來 */
+    .chat-list-page .chat-list-menu,
+    .moments-art .feed-post-action-menu { transform-origin: top right; animation: chat-menu-in 140ms var(--ease-out, ease-out); }
+    /* 留言框本身不動（鍵盤要對位），只淡入背後那層 */
+    .moments-art .feed-comment-modal-backdrop { animation: chat-tab-in 160ms ease-out; }
+
+    /* 按下回饋：標題列、訊息列表和分頁列的按鈕已有共用規則（components.css），這裡只補沒有的 */
+    .chat-list-page .chat-contact-item,
+    .moments-art :is(.feed-notif-banner, .feed-post-more-btn, .chat-load-more-button, .feed-comment-reply-btn, .feed-comment-icon-button, .feed-post-photo-description, .chat-media-file-image, .chat-contact-item) {
+      transition: scale 120ms var(--ease-out, ease-out), opacity 120ms ease-out;
+      &:active { scale: .97; opacity: .75; }
+    }
+    .chat-list-page .minimal-list-item { transition: background-color 140ms ease-out; }
+  }
+}
+@keyframes chat-row-in { from { opacity: 0; transform: translateY(8px); } }
+@keyframes chat-tab-in { from { opacity: 0; } }
+@keyframes chat-menu-in { from { opacity: 0; transform: scale(.95); } }
+@keyframes chat-like-pop { 30% { transform: scale(.78); } 65% { transform: scale(1.2); } }

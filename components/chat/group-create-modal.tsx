@@ -6,7 +6,7 @@ import { loadCharacters } from "@/lib/character-storage";
 import { resolveUserIdentity } from "@/lib/settings-storage";
 import { Character } from "@/lib/character-types";
 import { Input } from "@/components/ui/form";
-import { ChatFallbackAvatar } from "./chat-fallback-avatar";
+import { NameInitial } from "./name-initial";
 
 type GroupCreateModalProps = {
     onClose: () => void;
@@ -63,7 +63,7 @@ export function GroupCreateModal({ onClose, onCreate }: GroupCreateModalProps) {
                                                 {c.char.avatar ? (
                                                     <img src={c.char.avatar} alt="" />
                                                 ) : (
-                                                    <ChatFallbackAvatar />
+                                                    <NameInitial name={c.char.name} />
                                                 )}
                                             </div>
                                             <span className="chat-contact-name">{c.char.name}</span>
@@ -83,7 +83,7 @@ export function GroupCreateModal({ onClose, onCreate }: GroupCreateModalProps) {
                         {selectedIds.size < 2 && (
                             <>
                                 <p className="ts-12 text-[var(--c-icon)] text-center m-0">
-                                    {enriched.length < 2 ? "群聊至少要 2 位好友，先按右上角「＋」裡的「新增好友」" : "至少選擇 2 位成員"}
+                                    {enriched.length < 2 ? "群聊至少要 2 位好友，先從右上角「新增」加好友" : "至少選擇 2 位成員"}
                                 </p>
                                 <button onClick={onClose} className="ui-btn ui-btn-ghost w-full">取消</button>
                             </>
@@ -108,7 +108,7 @@ export function GroupCreateModal({ onClose, onCreate }: GroupCreateModalProps) {
                                         {c.avatar ? (
                                             <img src={c.avatar} alt="" />
                                         ) : (
-                                            <ChatFallbackAvatar />
+                                            <NameInitial name={c.name} />
                                         )}
                                     </div>
                                     <span className="chat-contact-name">{c.name}</span>
