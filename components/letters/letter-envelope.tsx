@@ -142,31 +142,11 @@ export function DesktopLetterEnvelope() {
   );
 }
 
-/** 信封上透出來的淡淡筆跡：看不出內容，只有裝飾 */
-const scribble = (x: number, y: number, length: number, slope: number, seed: number) => {
-  let d = `M${x} ${y}`;
-  for (let i = 0, px = x; px < x + length; i++) {
-    const step = 5 + ((i * 7 + seed) % 5);
-    const tall = (i * 5 + seed) % 6 === 0 ? 11 : 4 + ((i + seed) % 3);
-    const gap = (i * 3 + seed) % 11 === 0;
-    const yy = (at: number) => (y + (at - x) * slope).toFixed(1);
-    if (gap) { px += step + 5; d += `M${px} ${yy(px)}`; continue; }
-    d += `q${(step * 0.7).toFixed(1)} ${-tall} ${(step * 0.3).toFixed(1)} ${(step * slope).toFixed(1)}t${(step * 0.7).toFixed(1)} 0`;
-    px += step;
-  }
-  return d;
-};
-const SCRIBBLES = [
-  scribble(84, 398, 235, 0.13, 1), scribble(80, 428, 200, 0.13, 4), scribble(176, 462, 60, 0.13, 2),
-  scribble(262, 592, 112, 0.2, 3), scribble(196, 612, 168, 0.2, 5),
-].join("");
-
-/** 疊在底圖上的東西：跟著底圖一起縮放，位置才會一直貼在信封上 */
+/** 寫在信封上的寄信日：跟著底圖一起縮放，位置才會一直貼在信封上 */
 export function EnvelopeInk({ date }: { date?: string }) {
   return (
     <div className="letters-ink" style={{ "--ink-ratio": 1290 / 2795 } as CSSProperties}>
       <div className="letters-ink-frame">
-        {date && <svg viewBox="0 0 600 1300" aria-hidden="true"><path d={SCRIBBLES} /></svg>}
         {date && <span className="letter-pen-date" aria-label={`寄信日 ${date}`}>{date}</span>}
       </div>
     </div>

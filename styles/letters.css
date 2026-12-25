@@ -71,7 +71,7 @@
 .letters-app .page-back-btn::before { content: "返回"; font-size: var(--art-body); letter-spacing: .08em; white-space: nowrap; }
 .letters-box-btn { min-width: 44px; min-height: 44px; text-align: end; font-size: var(--art-body); letter-spacing: .08em; white-space: nowrap; }
 
-/* ── 首頁：疊在信封上的筆跡 ── */
+/* ── 首頁：寫在信封上的寄信日，停在摺痕左邊 ── */
 .letters-ink { position: absolute; inset: 0; container-type: size; overflow: hidden; pointer-events: none; }
 .letters-ink-frame {
   position: absolute;
@@ -82,7 +82,6 @@
   transform: translate(-50%, -50%);
   container-type: inline-size;
 }
-.letters-ink svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: #62707f; stroke-width: 1.5; stroke-linecap: round; opacity: .3; filter: blur(.9px); }
 .letter-pen-date {
   color: var(--lt-pen);
   font-family: var(--lt-pen-font);
@@ -91,7 +90,7 @@
   -webkit-text-stroke: 0;
   white-space: nowrap;
 }
-.letters-ink .letter-pen-date { position: absolute; top: 53.7%; left: 51.5%; font-size: 6.5cqw; opacity: .84; line-height: 1; transform: translate(-50%, -50%) rotate(7deg); }
+.letters-ink .letter-pen-date { position: absolute; top: 52.6%; left: 36.5%; font-size: 6.2cqw; opacity: .84; line-height: 1; transform: translate(-50%, -50%) rotate(7deg); }
 
 .letters-front {
   position: relative;
@@ -179,6 +178,8 @@
 .letters-list { flex: none; margin-top: 6px; border-top: var(--lt-hair) solid var(--lt-line); animation: letters-in 360ms var(--ease-out, ease-out) both; }
 .letters-list li { display: flex; flex-wrap: wrap; align-items: center; column-gap: 18px; border-bottom: var(--lt-hair) solid var(--lt-line); }
 .letters-row { flex: 1 1 0; min-width: 0; display: grid; gap: 5px; padding: 15px 0; text-align: start; cursor: pointer; overflow-wrap: anywhere; }
+/* 沒有垃圾桶的列也留同樣寬度，右邊的動作才對得齊 */
+.letters-row:only-child { margin-inline-end: 48px; }
 .letters-row-who { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; color: var(--lt-soft); font-size: var(--art-small); }
 .letters-row-who time { font: var(--float-weight, 400) calc(19px * var(--app-text-scale, 1))/1 var(--lt-pen-font); letter-spacing: .06em; }
 .letters-row strong { font-size: calc(16px * var(--app-text-scale, 1)); font-weight: var(--float-weight, 400); line-height: 1.5; letter-spacing: .04em; }
@@ -306,7 +307,7 @@
   background: url("/art/letters/envelope.webp") 0 34.5% / 122% auto;
   container-type: inline-size;
 }
-.letter-envelope-photo .letter-pen-date { position: absolute; left: 64.5%; top: 74%; font-size: 9cqw; line-height: 1; transform: translate(-50%, -50%) rotate(7deg); }
+.letter-envelope-photo .letter-pen-date { position: absolute; left: 40%; top: 83%; font-size: 7.6cqw; line-height: 1; transform: translate(-50%, -50%) rotate(7deg); }
 :where([data-float-theme="dark"][data-float-dark="app"]) .letter-overlay .letter-envelope-photo { background-image: linear-gradient(rgb(70 98 138), rgb(58 84 122)), url("/art/letters/envelope.webp"); background-position: 0 0, 0 34.5%; background-size: auto, 122% auto; background-blend-mode: multiply, normal; }
 .letter-overlay .letter-envelope-sheet { z-index: 1; top: 64px; left: 26px; right: 26px; height: 200px; border-radius: 2px; background: repeating-linear-gradient(transparent 0 23px, var(--lt-rule) 23px 24px) 0 20px, var(--lt-paper); box-shadow: 0 10px 24px -8px rgb(60 50 44 / 40%); transform: translateY(90px); }
 .letter-envelope-text { position: relative; z-index: 2; padding: 18px 22px 16px; background: var(--lt-paper); }
