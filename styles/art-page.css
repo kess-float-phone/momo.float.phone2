@@ -1,0 +1,25 @@
+/* 照設計圖做的整頁 App 共用：底圖層與字級。各 App 自己的版面寫在自己的 CSS。 */
+.art-backdrop {
+  --art-veil: linear-gradient(transparent, transparent);
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-color: var(--art-tone, var(--c-page-body-bg));
+  background-image: var(--art-veil), var(--art-image);
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+}
+
+/* 深色：同一張圖壓暗、蓋上深夜藍 */
+:where([data-float-theme="dark"][data-float-dark="app"]) .art-backdrop {
+  --art-veil: linear-gradient(rgb(10 20 42 / 78%), rgb(8 17 36 / 84%));
+  background-color: rgb(12 22 44);
+}
+
+:root {
+  --art-title: calc(20px * var(--app-text-scale, 1));
+  --art-body: calc(15px * var(--app-text-scale, 1));
+  --art-small: calc(12px * var(--app-text-scale, 1));
+}
