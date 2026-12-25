@@ -32,6 +32,12 @@ function clock(iso: string) {
   return [at.getHours(), at.getMinutes()].map(n => String(n).padStart(2, "0")).join(":");
 }
 
+// 全形字佔一格，英數約半格。長標題仍可完整換行，並跟著使用者的字級放大。
+function headlineSize(title: string) {
+  const units = Array.from(title).reduce((sum, char) => sum + (char.charCodeAt(0) < 128 ? .55 : 1), 0);
+  return units <= 11 ? 27 : units <= 21 ? 25 : units <= 32 ? 23 : 20;
+}
+
 function Meta({ item, rank }: { item: HotNewsItem; rank?: number }) {
   const source = readableNewsText(item.sourceName);
   const time = rank ? hotNewsTimeAgo(item.pubDate) : clock(item.pubDate);
@@ -125,9 +131,21 @@ function Bulletin({ digest }: { digest: HotNewsDigest }) {
 }
 
 function Paper({ date, fill = "none", children }: { date: string; fill?: "none" | "some" | "full"; children: ReactNode }) {
+  const print = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = print.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    // 紙張中段會伸長，左右紙角不移動。限制整版橫向位移，不讓長文斜出紙邊。
+    const observer = new ResizeObserver(([entry]) => {
+      const { width, height } = entry.contentRect;
+      if (height > 0) el.style.setProperty("--paper-slant", `${Math.atan(Math.min(.13, width * .105 / height))}rad`);
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
   return (
     <div className="hotnews-paper" data-fill={fill}>
-      <div className="hotnews-print">
+      <div className="hotnews-print" ref={print}>
         <div className="hotnews-masthead">
           <span className="hotnews-masthead-name">晨間快報</span>
           <i aria-hidden="true" />
@@ -225,7 +243,7 @@ export function HotNewsApp({ onClose }: { onClose: () => void }) {
             onClick={() => recordHotNewsRead(lead)}
           >
             <Paper date={date} fill={!leadText ? "none" : leadText.length < 44 ? "some" : "full"}>
-              <h1 className="hotnews-headline">{leadTitle}</h1>
+              <h1 className="hotnews-headline" style={{ fontSize: `calc(${headlineSize(leadTitle)}px * var(--app-text-scale, 1))` }}>{leadTitle}</h1>
               {leadText && <Summary text={leadText} />}
               <span className="hotnews-foot">
                 <Meta item={lead} />
