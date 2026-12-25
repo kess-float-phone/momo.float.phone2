@@ -5,6 +5,7 @@ import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useStat
 import { createPortal } from "react-dom";
 import { AlertCircle } from "lucide-react";
 import { ConfirmDialog } from "@/components/ui/modal";
+import { STORY_PHONE_TRANSCRIPT_PREFIX, isStoryFailureNotice, storyRetryMessageId } from "@/lib/story-failure";
 import {
   BookOpenIcon,
   PaintBrushIcon,
@@ -545,6 +546,8 @@ export function StoryApp({ onClose }: StoryAppProps) {
   const [contextMenuPoint, setContextMenuPoint] = useState<{ x: number; y: number } | null>(null);
   const [editingMessageId, setEditingMessageId] = useState<string | null>(null);
   const [continueFromId, setContinueFromId] = useState<string | null>(null);
+  /** 重寫、接著寫失敗的那次：「再試一次」照同樣的方式再做 */
+  const [failedRewrite, setFailedRewrite] = useState<{ sessionId: string; msgId: string; keepSelf: boolean; resumeCut: boolean } | null>(null);
   const [pendingDelete, setPendingDelete] = useState<{ kind: "one" | "from" | "retry"; id: string; count: number } | null>(null);
   const [editingContent, setEditingContent] = useState("");
   const [cssModalOpen, setCssModalOpen] = useState(false);
@@ -604,7 +607,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
   const uiPrefs = currentSession?.uiPrefs || {};
   const customFontSource = uiPrefs.customFontDataUrl || uiPrefs.customFontUrl || "";
   const storyShellStyle = customFontSource
-    ? ({ "--story-font": '"StoryCustomFont", "Noto Serif SC", "Songti SC", serif' } as CSSProperties)
+    ? ({ "--story-font": '"StoryCustomFont", "Songti TC", "Noto Serif TC", "Noto Serif SC", "Songti SC", serif' } as CSSProperties)
     : undefined;
   const customFontFace = customFontSource
     ? `@font-face{font-family:"StoryCustomFont";src:url(${JSON.stringify(customFontSource)});font-display:swap;}`
@@ -1498,6 +1501,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
     if (!activeSessionId || !userText || isGenerating || activeStoryGenerationRuns.has(activeSessionId)) return;
     const sessionId = activeSessionId;
     const characterId = activeCharacterId;
+    setFailedRewrite(null);
 
     const userMessage = pushStoryMessage({
       sessionId,
@@ -1719,7 +1723,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
 
       const stamp = new Date().toLocaleString([], { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
       const transcript = [
-        `【線上聊天 · ${stamp}】`,
+        `${STORY_PHONE_TRANSCRIPT_PREFIX} · ${stamp}】`,
         `${userName}：${text}`,
         ...replyLines,
       ].join("\n");
@@ -1836,7 +1840,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
     if (!target) return;
     const from = stored.filter(m => m.createdAt >= target.createdAt);
     // 後面只剩失敗訊息時，重試不會刪到內容，不用問
-    const loses = from.some(m => m.id !== msgId && (m.role !== "system" || m.rawContent.startsWith("【線上聊天")));
+    const loses = from.some(m => m.id !== msgId && !isStoryFailureNotice(m));
     if (kind === "retry" && !loses) { void handleStoryRetry(msgId); return; }
     // 重試自己寫的那段會留著它，只刪後面的
     const count = kind === "one" ? 1 : from.length - (kind === "retry" && target.role === "user" ? 1 : 0);
@@ -1897,8 +1901,23 @@ export function StoryApp({ onClose }: StoryAppProps) {
     setActiveMessageId(null);
     const idx = messages.findIndex(m => m.id === msgId);
     if (idx === -1 || isGenerating) return;
-    if (idx < messages.length - 1) setContinueFromId(msgId);
+    // 後面只剩失敗訊息時不會刪到內容，不用問
+    if (messages.slice(idx + 1).some(m => !isStoryFailureNotice(m))) setContinueFromId(msgId);
     else void handleStoryRetry(msgId, true);
+  }
+  /** 失敗訊息下面的「再試一次」：使用者自己按才送，不會多存一句 */
+  function handleStoryFailureRetry() {
+    if (failedRewrite?.sessionId === activeSessionId) {
+      const { msgId, keepSelf, resumeCut } = failedRewrite;
+      const idx = messages.findIndex(m => m.id === msgId);
+      if (idx === -1) return;
+      if (keepSelf && resumeCut) void handleStoryRetry(msgId, true, true);
+      else if (keepSelf) handleStoryContinueFrom(msgId);
+      else askStoryDelete("retry", msgId);
+      return;
+    }
+    const msgId = storyRetryMessageId(messages);
+    if (msgId) void handleStoryRetry(msgId);
   }
   async function handleStoryRetry(msgId: string, keepSelf = false, resumeCut = false) {
     const msgIndex = messages.findIndex(m => m.id === msgId);
@@ -1913,9 +1932,10 @@ export function StoryApp({ onClose }: StoryAppProps) {
       : messages.slice(0, msgIndex);
     const firstDiscardedMessage = messages[contextMessages.length];
     const discarded = firstDiscardedMessage
-      ? loadStoryMessages(sessionId).filter((message) => message.createdAt >= firstDiscardedMessage.createdAt)
+      ? loadStoryMessages(sessionId).filter((message) => message.createdAt >= firstDiscardedMessage.createdAt && !isStoryFailureNotice(message))
       : [];
     let savedRetry = false;
+    setFailedRewrite(null);
     // 沒重寫成（失敗或按了停止）：原本那幾段放回來，不會兩頭空
     const restoreDiscarded = () => {
       if (savedRetry || discarded.length === 0) return;
@@ -1977,6 +1997,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
       if (error instanceof GenerationBusyError) { showVoiceNotice(error.message); return; }
       const errText = error instanceof Error ? error.message : "重試失敗，請稍後再試。";
       restoreDiscarded();
+      setFailedRewrite({ sessionId, msgId, keepSelf, resumeCut });
       const systemMessage = pushStoryMessage({ sessionId, role: "system", rawContent: errText, renderedContent: errText });
       if (activeSessionIdRef.current === sessionId) setMessages(loadStoryMessages(sessionId));
       setStorageVersion(v => v + 1);
@@ -2086,9 +2107,9 @@ export function StoryApp({ onClose }: StoryAppProps) {
               const rebuilt = rebuildStorySessionRenderCache(activeCharacterId, currentSession.id, { sessionFoldTags: currentSession.foldTags });
               setMessages(rebuilt);
               setStorageVersion((value) => value + 1);
-              alert(`快取重建完成，${rebuilt.length} 條訊息已更新`);
+              alert(`重新整理完成，${rebuilt.length} 則訊息已更新`);
             } catch (error) {
-              alert(error instanceof Error ? error.message : "快取重建失敗，請檢查 API 綁定配置");
+              alert(error instanceof Error ? error.message : "重新整理失敗，檢查一下 API 綁定");
             }
           }}
         />
@@ -2329,6 +2350,12 @@ export function StoryApp({ onClose }: StoryAppProps) {
                         <div className="story-cut" role="status" onPointerDown={(e) => e.stopPropagation()}>
                           <span>{LLM_CUT_MESSAGES[message.cut]}，這段還沒寫完。</span>
                           <button type="button" className="story-cut-btn" onClick={() => { void handleStoryRetry(message.id, true, true); }}>接著寫</button>
+                        </div>
+                      ) : null}
+                      {!isGenerating && message.id === messages[messages.length - 1]?.id && isStoryFailureNotice(message)
+                        && (failedRewrite?.sessionId === activeSessionId || storyRetryMessageId(messages)) ? (
+                        <div className="story-cut" data-kind="retry" onPointerDown={(e) => e.stopPropagation()}>
+                          <button type="button" className="story-cut-btn" onClick={handleStoryFailureRetry}>再試一次</button>
                         </div>
                       ) : null}
                     </article>

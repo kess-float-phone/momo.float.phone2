@@ -115,7 +115,7 @@ export function VnSelect({ onClose, onSelect, vnTheme, onThemeChange, onOpenAsse
           display: flex;
           flex-direction: column;
           overflow: hidden;
-          font-family: "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", system-ui, sans-serif;
+          font-family: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
           -webkit-user-select: none;
           user-select: none;
         }
@@ -420,7 +420,7 @@ export function VnSelect({ onClose, onSelect, vnTheme, onThemeChange, onOpenAsse
               <div className="vns-asset-entry-desc">管理漫卷中可呼叫的角色立繪、場景圖和顯示位置。</div>
               <button type="button" className="vns-asset-entry-btn" onClick={openAssetsPage}>
                 <ImagePlus size={15} strokeWidth={1.8} />
-                傳送到漫卷資源
+                前往漫卷資源
               </button>
             </div>
 

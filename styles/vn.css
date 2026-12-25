@@ -803,8 +803,13 @@
           font-family: inherit;
           padding: 8px;
           resize: vertical;
-          min-height: 200px;
+          min-height: 52px;
           outline: none;
+        }
+        .vn-history-msg-edit label {
+          display: block;
+          margin-bottom: 6px;
+          font-size: calc(13px*var(--app-text-scale,1));
         }
         .vn-history-msg-edit-actions {
           display: flex;

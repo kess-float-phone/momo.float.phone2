@@ -2124,7 +2124,7 @@ export function RealityBridgeApp({ onClose, onNotice }: {
                         <i>6</i>
                         <div className="rb-substep-body">
                           <p><b>綁定懸浮球</b>：系統「設定 → 輔助功能 → 觸控 → 輔助觸控」，把「輕點兩下」設為這條捷徑。</p>
-                          <p className="rb-hint">首次執行請允許網路與截圖權限；每輪迴復通常需要 3～8 秒。</p>
+                          <p className="rb-hint">首次執行請允許網路與截圖權限；每輪回覆通常需要 3～8 秒。</p>
                         </div>
                       </div>
                     </div>

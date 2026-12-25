@@ -5,6 +5,7 @@ import { previewMessagesForApi, sendLLMRequest } from "./chat-engine";
 import { getChatMessagePreview, loadChatMessages, loadChatSessions, type ChatMessage, type ChatSession } from "./chat-storage";
 import {
   CHECKPHONE_APP_SPECS,
+  checkPhoneUiLabel,
   type CheckPhoneAssetsPayload,
   type CheckPhoneBilibiliPayload,
   type CheckPhoneBrowserPayload,
@@ -4334,7 +4335,7 @@ export async function generateCheckPhoneEmail(
     if (!rawOutput?.trim()) return { payload: null, summary: "", error: "LLM 返回為空", debugRawOutput: rawOutput ?? "" };
     const { parsed } = parseEmailBlockPayload(rawOutput);
     const payload = normalizeEmailPayload(parsed);
-    if (!payload) return { payload: null, summary: "", error: "無法解析郵箱內容", debugRawOutput: rawOutput };
+    if (!payload) return { payload: null, summary: "", error: "無法解析信箱內容", debugRawOutput: rawOutput };
     return {
       payload,
       summary: formatSnapshotSummary(payload),
@@ -4384,7 +4385,7 @@ export async function generateCheckPhoneTakeout(
       return {
         payload: null,
         summary: "",
-        error: "無法解析外賣內容",
+        error: "無法解析外送內容",
         debugRawOutput: rawOutput,
         debugSanitizedOutput: sanitizedCandidate,
         debugParseMode: parseMode,
@@ -4854,7 +4855,7 @@ export async function generateCheckPhoneMessages(
       return {
         payload: null,
         summary: "",
-        error: "無法解析資訊內容",
+        error: "無法解析訊息內容",
         debugRawOutput: rawOutput,
         debugSanitizedOutput: sanitizedCandidate,
         debugParseMode: parseMode,
@@ -9041,7 +9042,7 @@ function parseCheckPhoneBatchAppOutput(
 
   return payload
     ? { appId, payload, summary: formatSnapshotSummary(payload, appId) }
-    : { appId, payload: null, summary: "", error: `無法解析${CHECKPHONE_APP_SPECS[appId].label}內容` };
+    : { appId, payload: null, summary: "", error: `無法解析${checkPhoneUiLabel(CHECKPHONE_APP_SPECS[appId].label)}內容` };
 }
 
 /**
@@ -9099,12 +9100,12 @@ export async function generateCheckPhoneAppBatch(
     let items = appIds.map((appId): CheckPhoneBatchItem => {
       const section = sections.get(appId);
       if (!section?.text) {
-        return { appId, payload: null, summary: "", error: `回應缺少${CHECKPHONE_APP_SPECS[appId].label}段落` };
+        return { appId, payload: null, summary: "", error: `回應缺少${checkPhoneUiLabel(CHECKPHONE_APP_SPECS[appId].label)}段落` };
       }
       const item = parseCheckPhoneBatchAppOutput(appId, section.text, characterId, characterName);
       return item.payload || section.complete
         ? item
-        : { ...item, error: `${CHECKPHONE_APP_SPECS[appId].label}內容被截斷` };
+        : { ...item, error: `${checkPhoneUiLabel(CHECKPHONE_APP_SPECS[appId].label)}內容被截斷` };
     });
     // 只補跑被截斷或沒出現的應用；段落完整但格式不對的不重打，留給使用者單獨重試。
     const retryIds = items
@@ -9117,7 +9118,7 @@ export async function generateCheckPhoneAppBatch(
         const retried = retry.items.find((candidate) => candidate.appId === item.appId);
         if (retried?.payload) return retried;
         // 補跑也失敗：回傳 null，畫面保留上次的資料。
-        return { ...item, error: `${CHECKPHONE_APP_SPECS[item.appId].label}補跑仍失敗，已保留上次內容` };
+        return { ...item, error: `${checkPhoneUiLabel(CHECKPHONE_APP_SPECS[item.appId].label)}補跑仍失敗，已保留上次內容` };
       });
     }
     return { items, debugRawOutput: rawOutput };

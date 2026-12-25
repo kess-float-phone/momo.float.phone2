@@ -1024,7 +1024,7 @@ export async function parseAndSaveResponse(
         createdAt?: string;
         rawResponseText?: string;
         reasoningText?: string;
-        /** 這輪迴復實際觸發過的快捷動作標記：按 insertAt 在原始位置落一對
+        /** 這輪回覆實際觸發過的快捷動作標記：按 insertAt 在原始位置落一對
          *  tool_call（標記原文，組裝器原樣進上下文、氣泡隱藏）+ tool_notice
          *  （可見灰條），與小手機內直接呼叫快捷動作的顯示一致 */
         shortcutMarker?: { text: string; insertAt: number; name: string };

@@ -13,7 +13,7 @@ export function unreadStores(): string[] {
         !isChatStorageHydrated() && "聊天",
         !isSettingsHydrated() && "預設與世界書",
         !isStoryHydrated() && "劇情",
-        !isMomentsHydrated() && "動態",
+        !isMomentsHydrated() && "朋友圈",
         !isVnHydrated() && "漫卷",
     ].filter((name): name is string => Boolean(name));
 }

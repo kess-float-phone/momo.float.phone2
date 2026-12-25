@@ -371,7 +371,7 @@ export function CheckPhonePhotosPage({ character, onBack }: CheckPhonePhotosPage
       {confirmClearOpen && (
         <ConfirmDialog
           title="清空相簿內容？"
-          message="確認後會清空目前相簿快取。之後重新重新整理時，不會再帶入舊相簿內容。"
+          message="確認後會清空目前相簿快取。之後重新整理時，不會再帶入舊相簿內容。"
           variant="danger"
           confirmLabel="確認清空"
           cancelLabel="取消"

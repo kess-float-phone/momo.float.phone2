@@ -229,7 +229,24 @@ export function adaptGroupChatFactoryText(content: string): string {
     return next;
 }
 
+// ── 錯字「輪迴復」→「輪回覆」──────────
+// 副本裡整行（除了錯字）與出廠原文相同才換；改過的行連錯字一起原樣保留。
+export const TURN_TYPO_FIXED_LINES: readonly string[] = [
+    "- bg：場景名，必須從【可用場景】中選擇；每輪回覆的第一個 <scene> 必須寫明 bg，後續幀不寫則沿用",
+    "- sprite：立繪名，必須從【可用立繪】中選擇；每輪回覆的第一個 <scene> 必須寫明 sprite，後續幀不寫則沿用",
+    "- #補充動態 儘量帶評論，評論按 [評論N作者]、[評論N時間]、[評論N內容] 連續編號輸出；如需樓中樓，使用 [評論N回覆對象]評論M，其中 M 必須是前面已經出現過的評論編號；可多輪回覆，例如評論3回覆評論2。評論內容裡不要寫“XXX→XXX”或“回覆XXX：”。",
+    "- 如需樓中樓，使用 [評論N回覆對象]評論M，其中 M 必須是前面已經出現過的評論編號；可多輪回覆，例如評論3回覆評論2。評論內容裡不要寫“XXX→XXX”或“回覆XXX：”。",
+    "- 【評論要求】每條筆記直接生成 5 到 10 條評論，其中，**首頁、影片筆記有{{char}}評論的分別不超過2條，不要每條都讓{{char}}評論，真實小紅書中，{{char}}不會每條都評論！違反此條扣除100萬！！**，評論按 [評論N作者]、[評論N內容] 連續編號輸出，如需樓中樓，使用 [評論N回覆對象]評論M，其中 M 必須是前面已經出現過的評論編號；可多輪回覆，例如評論3回覆評論2。",
+    "如需樓中樓，使用 [評論N回覆對象]評論M，其中 M 必須是前面已經出現過的評論編號；可多輪回覆，例如評論3回覆評論2。評論內容裡不要寫“XXX→XXX”或“回覆XXX：”",
+];
+const TURN_TYPO_FIXES = new Map(TURN_TYPO_FIXED_LINES.map(line => [line.split("輪回覆").join("輪迴復"), line]));
+
+export function adaptTurnTypoFactoryText(content: string): string {
+    if (!content || !content.includes("輪迴復")) return content;
+    return content.split("\n").map(line => TURN_TYPO_FIXES.get(line) ?? line).join("\n");
+}
+
 /** 組裝時對任何條目呼叫：只換仍與舊版出廠原文逐字相同的部分，沒命中原樣回傳。 */
 export function adaptPresetFactoryText(content: string): string {
-    return swap(adaptCalendarFactoryText(adaptGroupChatFactoryText(adaptMomentsCommentFactoryText(content))), LEGACY_MOMENTS_DM_EXAMPLE, MOMENTS_DM_EXAMPLE);
+    return swap(adaptTurnTypoFactoryText(adaptCalendarFactoryText(adaptGroupChatFactoryText(adaptMomentsCommentFactoryText(content)))), LEGACY_MOMENTS_DM_EXAMPLE, MOMENTS_DM_EXAMPLE);
 }

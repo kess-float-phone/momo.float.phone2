@@ -4645,9 +4645,8 @@
     background-image: radial-gradient(ellipse 88% 42% at 90% 0%, color-mix(in srgb, var(--ui-sky) 22%, transparent), transparent);
 }
 
-/* 清單會從底下捲過，底色要夠實，字才不會疊在一起 */
 .music-bottom-dock {
-    background: color-mix(in srgb, var(--c-music-bg) 94%, transparent);
+    background: rgba(14, 14, 16, 0.4);
 }
 
 /* ── Mine Tab（網易雲式「我的」頁） ── */

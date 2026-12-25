@@ -426,7 +426,7 @@ export const PRESET_PROMPT = `===== 劇情預設寫作規範 =====
 · 其他可選（序言、小劇場、狀態列、角色日記、選擇器等，根據使用者需求）
 
 【板塊七：輸出格式】
-一條system prompt，告訴AI每輪迴復的完整結構（COT→前置模組→<content>正文</content>→後置模組→<summary>摘要</summary>），以及正文規範（人稱、字數等）。
+一條system prompt，告訴AI每輪回覆的完整結構（COT→前置模組→<content>正文</content>→後置模組→<summary>摘要</summary>），以及正文規範（人稱、字數等）。
 
 【板塊八：COT思維鏈】
 4 條 prompt，固定結構。統一用 <!-- 思考開始 --> ... <!-- 思考結束 --> 作為思考塊的外層邊界標記（HTML 註釋，渲染時隱形）。

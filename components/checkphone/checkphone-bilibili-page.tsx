@@ -292,7 +292,7 @@ export function CheckPhoneBilibiliPage({ character, onBack }: CheckPhoneBilibili
                        {entry.durationLabel || "00:00"}
                     </div>
                   </div>
-                  <div className="cp-bilibili-card-main" style={{ justifyContent: "space-between", height: "80px", marginLeft: "12px" }}>
+                  <div className="cp-bilibili-card-main" style={{ justifyContent: "space-between", minHeight: "80px", marginLeft: "12px" }}>
                     <h4 style={{ margin: 0, fontSize: "calc(14px*var(--app-text-scale,1))", fontWeight: 400, color: "#333", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", lineHeight: "1.4" }}><CheckPhoneBilingualText text={entry.title} tone="bilibili" /></h4>
                     <div className="cp-bilibili-card-meta" style={{ display: "flex", flexDirection: "column", gap: "4px", color: "#999", fontSize: "calc(12px*var(--app-text-scale,1))", marginTop: "auto" }}>
                       <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
@@ -400,7 +400,7 @@ export function CheckPhoneBilibiliPage({ character, onBack }: CheckPhoneBilibili
       {confirmClearOpen && (
         <ConfirmDialog
           title="清空 B站 內容？"
-          message="確認後會清空目前 B站 快取。之後重新重新整理時，不會再帶入舊 B站 內容。"
+          message="確認後會清空目前 B站 快取。之後重新整理時，不會再帶入舊 B站 內容。"
           variant="danger"
           confirmLabel="確認清空"
           cancelLabel="取消"

@@ -2731,7 +2731,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
         throwIfGenerationStopped(guard);
         const responseRoundId = createResponseRoundId();
         const editableResponseText = buildEditableGroupRoundText(results);
-        // 群聊一輪迴復只有一份思維鏈，掛到本輪第一條落庫訊息上
+        // 群聊一輪回覆只有一份思維鏈，掛到本輪第一條落庫訊息上
         let reasoningAttached = !roundReasoning;
         const takeRoundReasoning = (): string | undefined => {
             if (reasoningAttached) return undefined;

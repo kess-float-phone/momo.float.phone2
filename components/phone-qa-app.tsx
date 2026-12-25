@@ -194,7 +194,7 @@ function QaCommitCard({ msg }: { msg: QaMsg }) {
       {status === "pending" && (
         <div className="qa-commit-actions">
           <button type="button" className="qa-commit-btn is-primary" onClick={apply} disabled={busy}>
-            {busy ? <Loader2 size={13} className="qa-spin" /> : "應用"}
+            {busy ? <Loader2 size={13} className="qa-spin" /> : "套用"}
           </button>
           <button type="button" className="qa-commit-btn" onClick={() => cancelQaCommit(msg.id)} disabled={busy}>
             取消
@@ -779,7 +779,7 @@ function QaRepoSheet({ onClose, onSaved }: { onClose: () => void; onSaved: () =>
             </div>
             <span className="qa-field-hint">
               {writeMode === "confirm"
-                ? "工坊改程式碼前會先展示改動，你點「應用」才真正提交。推薦。"
+                ? "工坊改程式碼前會先展示改動，你按「套用」才真正提交。推薦。"
                 : "工坊說完直接提交推送，不再逐次確認。仍可事後一鍵撤銷。僅在信任後開啟。"}
             </span>
           </div>

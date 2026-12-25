@@ -20,7 +20,7 @@ export const DEFAULT_XIAOHONGSHU_BILINGUAL_PROMPT = [
 
 export const DEFAULT_CHAT_BILINGUAL_PROMPT = [
   "【雙語輸出規則（僅非中文角色使用，中文角色忽略此規則)】",
-  "**雙語輸出作用範圍**：聊天訊息正文、[語音條:...]中的語音內容文字、[引用:原文片段]後面的回覆內容、[內心]...[/內心]中的內心想法。當本輪迴復使用非中文語言時，以上內容必須使用“原文|對應的繁體中文譯文”的格式輸出",
+  "**雙語輸出作用範圍**：聊天訊息正文、[語音條:...]中的語音內容文字、[引用:原文片段]後面的回覆內容、[內心]...[/內心]中的內心想法。當本輪回覆使用非中文語言時，以上內容必須使用“原文|對應的繁體中文譯文”的格式輸出",
   "**格式要求**：",
   "- 原文在前，繁體中文譯文在後，中間只使用一個豎線 |",
   "- 如果內容本來就是中文，則不要新增 |譯文",
@@ -91,7 +91,7 @@ export const DEFAULT_ADVENTURE_BILINGUAL_PROMPT = [
   "- **json結構不變**：必須嚴格保持 JSON 結構和欄位名不變",
 ].join("\n");
 
-/** 舊版出廠預設的譯文目標是簡體中文；讀取時若儲存值仍等於舊版原文，換成現行預設（不回寫儲存資料）。 */
+/** 舊版出廠預設的譯文目標是簡體中文，或帶著錯字「輪迴復」；讀取時若儲存值仍等於舊版原文，換成現行預設（不回寫儲存資料）。 */
 function toLegacyFactoryPrompt(defaultPrompt: string): string {
   return defaultPrompt.split("繁體中文").join("簡體中文").split("Traditional Chinese (Taiwan)").join("Simplified Chinese");
 }
@@ -100,7 +100,9 @@ export function normalizeStoredBilingualPrompt(stored: string | undefined, defau
   const prompt = stored?.trim();
   if (!prompt) return defaultPrompt;
   const norm = (t: string) => t.replace(/\r\n/g, "\n").trim();
-  return norm(prompt) === norm(toLegacyFactoryPrompt(defaultPrompt)) ? defaultPrompt : prompt;
+  const withTypo = (t: string) => t.split("輪回覆").join("輪迴復");
+  const legacy = toLegacyFactoryPrompt(defaultPrompt);
+  return [legacy, withTypo(legacy), withTypo(defaultPrompt)].some(old => norm(old) === norm(prompt)) ? defaultPrompt : prompt;
 }
 
 export function resolveBilingualPrompt(enabled: boolean, customPrompt: string | undefined, defaultPrompt: string): string {

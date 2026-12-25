@@ -58,10 +58,12 @@ async function fetchJson<T>(input: RequestInfo | URL, init?: RequestInit): Promi
     try {
         const response = await fetch(input, { ...init, credentials: "include", signal: controller.signal });
         const data = await response.json().catch(() => ({}));
-        if (!response.ok || data?.ok === false) throw new Error(data?.error || `HTTP ${response.status}`);
+        if (!response.ok || data?.ok === false) throw new Error(data?.error || `線上酒材暫時出錯，等一下再試（${response.status}）`);
         return data as T;
     } catch (err) {
         if (err instanceof DOMException && err.name === "AbortError") throw new Error("請求超時，請稍後再試。");
+        // 瀏覽器連不上時只給英文（Failed to fetch／Load failed）
+        if (err instanceof TypeError) throw new Error("連不上線上酒材，檢查網路後再試一次。");
         throw err;
     } finally {
         window.clearTimeout(timeout);
@@ -131,11 +133,13 @@ async function putHall(body: Record<string, unknown>): Promise<unknown> {
         const data = await response.json().catch(() => ({}));
         if (!response.ok || data?.ok === false) {
             if (data?.gone) throw new MixHallGoneError(data?.error || "內容已下架");
-            throw new Error(data?.error || `HTTP ${response.status}`);
+            throw new Error(data?.error || `線上酒材暫時出錯，等一下再試（${response.status}）`);
         }
         return (data as { entry?: unknown }).entry;
     } catch (err) {
         if (err instanceof DOMException && err.name === "AbortError") throw new Error("請求超時，請稍後再試。");
+        // 瀏覽器連不上時只給英文（Failed to fetch／Load failed）
+        if (err instanceof TypeError) throw new Error("連不上線上酒材，檢查網路後再試一次。");
         throw err;
     } finally { window.clearTimeout(timeout); }
 }
