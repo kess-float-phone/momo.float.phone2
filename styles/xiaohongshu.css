@@ -3196,12 +3196,12 @@ textarea.xhs-profile-edit-pill.xhs-profile-edit-bio {
 
 /* 獨立的小紅書。查手機裡的快照不套用這組樣式。 */
 .phone-shell .xhs-app {
-  --c-page-body-bg: #fcfaf6;
-  --c-header-bg: #fcfaf6;
-  --c-panel: #fffdfa;
+  --c-page-body-bg: #fdf7f6;
+  --c-header-bg: #fdf7f6;
+  --c-panel: #fffcfb;
   --c-text-title: #302c29;
   --c-text: #554c49;
-  --c-input: #f1ece8;
+  --c-input: #f4eaea;
   --ui-surface: var(--c-panel);
   --ui-hairline: rgb(78 57 47 / 12%);
   --xhs-muted: #776a65;
