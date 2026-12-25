@@ -280,7 +280,7 @@ export function ChatContactsList({ onCloseApp, onSelectSession, onSelectMascot, 
                             <div className="ts-16 font-medium text-[var(--c-text-title)]">新的朋友</div>
                         </div>
                         {pendingRequests.length > 0 && (
-                            <div className="minimal-unread-count ml-auto shrink-0">{pendingRequests.length}</div>
+                            <div className="minimal-unread-count ml-auto shrink-0" aria-label={`${pendingRequests.length} 則好友申請`}>{pendingRequests.length > 99 ? "99+" : pendingRequests.length}</div>
                         )}
                     </div>
 

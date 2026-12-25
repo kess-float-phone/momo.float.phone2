@@ -89,17 +89,22 @@ function formatListTime(value: string): string {
     return formatChatUiTime(value).replace(/ \d\d:\d\d$/, "");
 }
 
+const NOT_LOADED: ChatSession[] = [];
+
 type ChatMessageListProps = {
+    /** 清單讀到（或重讀）會話時交給外層，底部分頁列的未讀總數沿用這一份 */
+    onSessionsLoaded?: (sessions: ChatSession[]) => void;
     onCloseApp: () => void;
     activeSession: ChatSession | null;
     onSelectSession: (session: ChatSession | null) => void;
     onSelectMascot: () => void;
 };
 
-export function ChatMessageList({ onCloseApp, activeSession, onSelectSession, onSelectMascot }: ChatMessageListProps) {
+export function ChatMessageList({ onCloseApp, activeSession, onSelectSession, onSelectMascot, onSessionsLoaded }: ChatMessageListProps) {
     const pageRef = React.useRef<HTMLDivElement>(null);
     const enter = useChatEntrance("messages", pageRef);
-    const [sessions, setSessions] = useState<ChatSession[]>([]);
+    const [sessions, setSessions] = useState<ChatSession[]>(NOT_LOADED);
+    useEffect(() => { if (sessions !== NOT_LOADED) onSessionsLoaded?.(sessions); }, [onSessionsLoaded, sessions]);
     const [listFilter, setListFilter] = useState("");
     const [isSearching, setIsSearching] = useState(false);
     const [listTab, setListTab] = useState<"all" | "private" | "group">("all");

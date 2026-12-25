@@ -133,6 +133,32 @@
 .phone-shell[data-ui-motion="off"] :is(.chat-tab-icon, .chat-tab-thumb) { transition: none; }
 @media (prefers-reduced-motion: reduce) { :is(.chat-tab-icon, .chat-tab-thumb) { transition: none; } }
 
+/* 「訊息」的未讀總數：和清單同一個淡橘，貼在圖示右上角外側，不蓋到圖示和字；外圈一點深色，後面是亮照片也分得開 */
+.phone-shell .chat-app .chat-tab-bar .chat-tab .chat-tab-icon { position: relative; }
+.phone-shell .chat-app .chat-tab-bar .chat-tab.chat-tab .chat-tab-badge.chat-tab-badge {
+  position: absolute;
+  top: -3px;
+  left: calc(100% - 1px);
+  box-sizing: border-box;
+  min-width: calc(16px * var(--app-text-scale, 1));
+  height: calc(16px * var(--app-text-scale, 1));
+  padding-inline: 4px;
+  border-radius: 999px;
+  background: #f2b184;
+  box-shadow: 0 0 0 1.5px rgb(24 26 38 / 42%);
+  color: #1c2745 !important;
+  font: 600 calc(10.5px * var(--app-text-scale, 1))/calc(16px * var(--app-text-scale, 1)) var(--sky-num, var(--float-body)) !important;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+  text-align: center;
+  text-shadow: none;
+  white-space: nowrap;
+  animation: chat-badge-in 200ms var(--ease-out, ease-out);
+}
+@keyframes chat-badge-in { from { opacity: 0; transform: scale(.6); } }
+.phone-shell[data-ui-motion="off"] .chat-tab-badge.chat-tab-badge { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .phone-shell .chat-tab-badge.chat-tab-badge { animation: none !important; } }
+
 /* 深色：灰黑玻璃，不帶藍 */
 :where([data-float-theme="dark"][data-float-dark="app"]) .phone-shell .chat-app[data-dock] > .chat-tab-bar.chat-tab-bar {
   --dock-tint: rgb(54 53 51 / 52%);

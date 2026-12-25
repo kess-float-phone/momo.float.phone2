@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useState, useEffect, useRef } from "react";
+import { memo, useCallback, useState, useEffect, useRef } from "react";
 import { ChatMessageList } from "./chat-message-list";
 import { ChatContactsList } from "./chat-contacts-list";
 import { MomentsFeed } from "./moments-feed";
@@ -9,7 +9,7 @@ import { MascotChatRoom } from "./mascot-chat-room";
 import { UserProfilePanel } from "./user-profile-panel";
 import { ArtBackdrop } from "@/components/ui/art-backdrop";
 import { TabContactsIcon, TabHomeIcon, TabMessageIcon, TabMomentsIcon } from "./chat-art-icons";
-import { ChatSession, loadChatSessions, pushChatMessage, hydrateChatStorage, isChatStorageHydrated, markChatSessionRead, setActiveChatSessionId } from "@/lib/chat-storage";
+import { CHAT_MESSAGE_PUSHED_EVENT, ChatSession, loadChatContacts, loadChatSessions, pushChatMessage, hydrateChatStorage, isChatStorageHydrated, markChatSessionRead, setActiveChatSessionId } from "@/lib/chat-storage";
 import { notifyMascotPageContext } from "@/lib/mascot-events";
 import { loadCharacters } from "@/lib/character-storage";
 import { SessionCustomCSS } from "@/components/ui/session-custom-css";
@@ -27,6 +27,15 @@ const TABS: { key: TabKey; label: string; Icon: () => React.JSX.Element }[] = [
     { key: "feeds", label: "朋友圈", Icon: TabMomentsIcon },
     { key: "me", label: "主頁", Icon: TabHomeIcon },
 ];
+
+// 聊天清單最近一次讀到的會話。新訊息和已讀都是直接改同一批物件，所以只要重新加總，不必為了數字再讀一次全部訊息
+let listedSessions: ChatSession[] = [];
+
+function countUnread(): number {
+    if (!listedSessions.some(s => s.unreadCount > 0)) return 0;
+    const contacts = new Set(loadChatContacts().map(c => c.characterId));
+    return listedSessions.reduce((n, s) => n + (s.isGroup || contacts.has(s.contactId) ? Math.max(0, s.unreadCount || 0) : 0), 0);
+}
 
 export type PhoneChatAppProps = {
     onClose: () => void;
@@ -52,6 +61,18 @@ export const PhoneChatApp = memo(function PhoneChatApp({ onClose, initialSession
     const [visitedSessions, setVisitedSessions] = useState<Map<string, ChatSession>>(new Map());
     const [dbReady, setDbReady] = useState(isChatStorageHydrated);
     const [hideTabBar, setHideTabBar] = useState(false);
+    const [unread, setUnread] = useState(countUnread);
+    const handleSessionsLoaded = useCallback((sessions: ChatSession[]) => {
+        listedSessions = sessions;
+        setUnread(countUnread());
+    }, []);
+    // 停在別的分頁時也跟著新訊息、已讀更新
+    useEffect(() => {
+        const events = [CHAT_MESSAGE_PUSHED_EVENT, "chat-messages-updated", "weixin-messages-updated", CHAT_SESSIONS_MERGED_EVENT];
+        const sync = () => setUnread(countUnread());
+        events.forEach(name => window.addEventListener(name, sync));
+        return () => events.forEach(name => window.removeEventListener(name, sync));
+    }, []);
 
     // Hydrate IndexedDB → in-memory caches on mount
     useEffect(() => {
@@ -278,7 +299,7 @@ export const PhoneChatApp = memo(function PhoneChatApp({ onClose, initialSession
             {chatAppCSS && <SessionCustomCSS css={chatAppCSS} scope=".chat-app" />}
             {/* The Main Content Area */}
             <div className="chat-main-content relative flex-1 flex flex-col overflow-hidden" {...(activeSession || activeMascot ? { "data-covered-by-room": "" } : {})}>
-                {activeTab === "messages" && <ChatMessageList onCloseApp={onClose} activeSession={activeSession} onSelectSession={(session) => { setActiveMascot(false); setActiveSession(session); }} onSelectMascot={handleSelectMascot} />}
+                {activeTab === "messages" && <ChatMessageList onSessionsLoaded={handleSessionsLoaded} onCloseApp={onClose} activeSession={activeSession} onSelectSession={(session) => { setActiveMascot(false); setActiveSession(session); }} onSelectMascot={handleSelectMascot} />}
                 {activeTab === "contacts" && (
                     <ChatContactsList
                         onCloseApp={onClose}
@@ -315,9 +336,13 @@ export const PhoneChatApp = memo(function PhoneChatApp({ onClose, initialSession
                         type="button"
                         className={`chat-tab ${activeTab === key ? "chat-tab-active" : ""}`}
                         aria-current={activeTab === key ? "page" : undefined}
+                        aria-label={key === "messages" && unread > 0 ? `${label}，${unread} 則未讀` : undefined}
                         onClick={() => setActiveTab(key)}
                     >
-                        <span className="chat-tab-icon" data-tab={key}><Icon /></span>
+                        <span className="chat-tab-icon" data-tab={key}>
+                            <Icon />
+                            {key === "messages" && unread > 0 && <span className="chat-tab-badge" aria-hidden="true">{unread > 99 ? "99+" : unread}</span>}
+                        </span>
                         <span className="chat-tab-label">{label}</span>
                     </button>
                 ))}

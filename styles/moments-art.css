@@ -221,6 +221,16 @@
   /* 小螢幕的發文面板會壓到標題一半，先收起標題 */
   @media (max-height: 740px) { .moments-art:has(.compose-modal) > .page-header .page-title { visibility: hidden; } }
   .moments-art .compose-modal-body { padding-bottom: 24px; -webkit-mask-image: linear-gradient(#000 calc(100% - 22px), transparent); mask-image: linear-gradient(#000 calc(100% - 22px), transparent); }
+  /* 新訊息清單：標題和按鈕固定，中間捲動；每則用細線隔開 */
+  .moments-art .moments-notif { width: min(340px, calc(100% - 40px)); max-width: none; overflow: hidden; border: 0; }
+  .moments-notif-list { margin-block: -8px -4px; padding-block: 8px 12px; -webkit-mask-image: linear-gradient(transparent, #000 10px, #000 calc(100% - 16px), transparent); mask-image: linear-gradient(transparent, #000 10px, #000 calc(100% - 16px), transparent); }
+  .moments-notif-item { flex: none; min-height: 60px; border-top: 1px solid var(--mo-line); content-visibility: auto; contain-intrinsic-block-size: auto 60px; }
+  .moments-notif-item:first-child { border-top: 0; }
+  .moments-notif-avatar { display: block; }
+  .moments-notif-item .moments-notif-name { color: var(--mo-paper); font: var(--float-weight, 400) calc(15px * var(--app-text-scale, 1))/1.4 var(--sky-serif); }
+  .moments-notif-copy { font-family: var(--sky-sans); font-weight: var(--float-weight, 400); --c-text: var(--mo-text); --c-icon: var(--mo-text); }
+  .moments-notif-copy > span { align-items: baseline; }
+  .moments-art .moments-notif .ui-btn { min-height: 44px; border-radius: 999px; }
   /* 掛在 body 的彈窗拿不到 .phone-shell 的字型變數 */
   body > .moments-modal {
     --float-art-serif: "Float Art Digits", "Float Serif Light TC", "Float Serif TC", serif;
@@ -258,7 +268,7 @@
     --mo-header: linear-gradient(#333c47, #4a525d 60%, #59606a);
   }
   .moments-art.has-cover { --mo-header: linear-gradient(#242c36, #333b46); }
-  .moments-menu .chat-list-initial { background: linear-gradient(160deg, #747d8b, #515966); }
+  .moments-menu .chat-list-initial, .moments-notif .chat-list-initial { background: linear-gradient(160deg, #747d8b, #515966); }
   .phone-shell .moments-art .moments-menu { border-color: var(--mo-rim); background: var(--mo-panel); }
   .phone-shell .moments-art:is(.has-cover, .is-scrolled) { --mo-menu-back: var(--mo-pop-back); }
   .phone-shell .moments-art:is(.has-cover, .is-scrolled) .moments-menu { background: var(--mo-pop); }

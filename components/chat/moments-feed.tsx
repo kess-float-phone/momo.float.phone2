@@ -1,8 +1,9 @@
 "use client";
 
 import { noticeSaveError } from "@/lib/storage-health";
-import { useState, useEffect, useCallback, useLayoutEffect, useRef } from "react";
-import { getAllPosts, deleteMomentPost, getUnreadMomentsNotifications, saveMomentsLastSeen, addMomentComment } from "@/lib/moments-storage";
+import { useState, useEffect, useCallback, useLayoutEffect, useMemo, useRef } from "react";
+import { getAllPosts, deleteMomentPost, getUnreadMomentsNotifications, loadMomentComments, saveMomentsLastSeen, addMomentComment } from "@/lib/moments-storage";
+import { loadCharacters } from "@/lib/character-storage";
 import { loadChatContacts } from "@/lib/chat-storage";
 import { resolveUserIdentity, USER_IDENTITIES_UPDATED_EVENT } from "@/lib/settings-storage";
 import { saveChatImageToIndexedDB, getChatImageFromIndexedDB } from "@/lib/chat-asset-storage";
@@ -41,6 +42,24 @@ type ActiveMomentComposer = {
         name: string;
     };
 };
+
+type MomentNotif = ReturnType<typeof getUnreadMomentsNotifications>[number] & { avatar?: string };
+
+/** 新訊息清單要的頭像。只在打開清單時找一次 */
+function describeNotifs(notifs: ReturnType<typeof getUnreadMomentsNotifications>): MomentNotif[] {
+    const chars = new Map(loadCharacters().map(c => [c.id, c]));
+    const key = (name: string, createdAt: string, content: string) => `${name}|${createdAt}|${content}`;
+    const wanted = new Set(notifs.map(n => key(n.authorName, n.createdAt, n.content)));
+    const found = new Map<string, string>();
+    for (const post of getAllPosts()) {
+        for (const x of [...post.likes.map(l => ({ ...l, content: "" })), ...loadMomentComments(post.id)]) {
+            const char = x.authorType === "character" ? chars.get(x.authorId) : undefined;
+            const k = char?.avatar ? key(x.authorName || char.name, x.createdAt, x.content) : "";
+            if (char?.avatar && wanted.has(k)) found.set(k, char.avatar);
+        }
+    }
+    return notifs.map(n => ({ ...n, avatar: found.get(key(n.authorName, n.createdAt, n.content)) }));
+}
 
 type MomentsFeedProps = {
     onCloseApp: () => void;
@@ -105,6 +124,7 @@ export function MomentsFeed({ onCloseApp }: MomentsFeedProps) {
 
     const [unreadNotifs, setUnreadNotifs] = useState<ReturnType<typeof getUnreadMomentsNotifications>>([]);
     const [showNotifModal, setShowNotifModal] = useState(false);
+    const notifItems = useMemo(() => showNotifModal ? describeNotifs(unreadNotifs) : [], [showNotifModal, unreadNotifs]);
     const [headerScrolled, setHeaderScrolled] = useState(false);
     const [visiblePostCount, setVisiblePostCount] = useState(MOMENTS_INITIAL_POST_COUNT);
     const [activeComposer, setActiveComposer] = useState<ActiveMomentComposer | null>(null);
@@ -248,6 +268,8 @@ export function MomentsFeed({ onCloseApp }: MomentsFeedProps) {
         }
         setVisiblePostCount(current => Math.min(current + MOMENTS_LOAD_MORE_COUNT, posts.length));
     }, [captureScrollAnchor, getScrollElement, hasMorePosts, posts.length, stopLoadMoreAnchorTracking]);
+
+    const closeNotifs = () => { setShowNotifModal(false); saveMomentsLastSeen(); setUnreadNotifs([]); };
 
     const closeComposer = useCallback(() => {
         setActiveComposer(null);
@@ -747,28 +769,30 @@ export function MomentsFeed({ onCloseApp }: MomentsFeedProps) {
 
             {/* Notification detail modal */}
             {showNotifModal && (
-                <div className="modal-overlay" onClick={() => { setShowNotifModal(false); saveMomentsLastSeen(); setUnreadNotifs([]); }}>
-                    <div className="modal-dialog" onClick={e => e.stopPropagation()} style={{ maxHeight: "60vh", overflow: "auto" }}>
-                        <div className="ts-16 font-semibold text-center text-[var(--c-text)] mb-3">新訊息</div>
-                        {unreadNotifs.length === 0 ? (
+                <div className="modal-overlay" onClick={closeNotifs}>
+                    <div className="modal-dialog moments-notif" role="dialog" aria-modal="true" aria-label="新訊息" onClick={e => e.stopPropagation()} style={{ maxHeight: "60vh" }}>
+                        <div className="modal-title ts-16 font-semibold text-center text-[var(--c-text)] mb-3">新訊息</div>
+                        {notifItems.length === 0 ? (
                             <div className="ts-14 text-[var(--c-icon)] text-center py-4">還沒有新訊息</div>
                         ) : (
-                            <div className="flex flex-col gap-3">
-                                {unreadNotifs.map((n, i) => (
-                                    <div key={i} className="flex flex-col gap-1 px-1">
-                                        <span className="ts-13 text-[var(--c-text)]">
-                                            <span className="font-semibold">{n.authorName}</span>
-                                            {n.type === "comment" ? " 留言給你：" : n.type === "reply" ? " 回覆了你：" : " 按了你的貼文讚"}
+                            <div role="list" className="moments-notif-list flex flex-col w-full min-w-0 min-h-0 overflow-y-auto">
+                                {notifItems.map((n, i) => (
+                                    <div key={i} role="listitem" className={`moments-notif-item flex ${n.content ? "items-start" : "items-center"} gap-3 w-full px-1 py-2`}>
+                                        <span className="moments-notif-avatar shrink-0 w-10 h-10 rounded-full overflow-hidden">
+                                            {n.avatar ? <img src={n.avatar} alt="" className="w-full h-full object-cover" /> : <NameInitial name={n.authorName} />}
                                         </span>
-                                        {n.content && <span className="ts-13 text-[var(--c-icon)] leading-relaxed">{n.content.slice(0, 100)}{n.content.length > 100 ? "..." : ""}</span>}
+                                        <span className="moments-notif-copy flex flex-col gap-1 min-w-0 flex-1">
+                                            <span className="flex ts-13 text-[var(--c-text)] min-w-0">
+                                                <span className="moments-notif-name font-semibold truncate min-w-0">{n.authorName}</span>
+                                                <span className="shrink-0 whitespace-pre">{n.type === "comment" ? " 留言給你：" : n.type === "reply" ? " 回覆了你：" : " 按了你的貼文讚"}</span>
+                                            </span>
+                                            {n.content && <span className="ts-13 text-[var(--c-icon)] leading-relaxed [overflow-wrap:anywhere]">{n.content.slice(0, 100)}{n.content.length > 100 ? "…" : ""}</span>}
+                                        </span>
                                     </div>
                                 ))}
                             </div>
                         )}
-                        <button
-                            className="ui-btn ui-btn-ghost ui-btn-bordered-ghost w-full mt-3"
-                            onClick={() => { setShowNotifModal(false); saveMomentsLastSeen(); setUnreadNotifs([]); }}
-                        >知道了</button>
+                        <button className="ui-btn ui-btn-ghost ui-btn-bordered-ghost w-full mt-3 shrink-0" onClick={closeNotifs}>知道了</button>
                     </div>
                 </div>
             )}
