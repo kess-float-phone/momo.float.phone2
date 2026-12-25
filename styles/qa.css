@@ -2041,7 +2041,7 @@
   --qa-ink: #283842;
   --qa-film: rgb(255 255 255 / 30%);
   --qa-edge: rgb(255 255 255 / 66%);
-  font: 300 var(--art-body)/1.7 var(--float-art-sans-light);
+  font: 400 var(--art-body)/1.7 var(--app-font-family, var(--float-sans));
 }
 :where([data-float-theme="dark"][data-float-dark="app"]) .qa-app-shell {
   --qa-desk: url("/art/workshop/bg-dark.webp");
@@ -2068,10 +2068,10 @@
 }
 .qa-app-shell:not([data-quiet]) .qa-header { backdrop-filter: blur(22px); }
 .qa-header .qa-header-title {
-  font: 400 var(--art-title)/1.4 var(--float-art-serif);
+  font: 400 var(--art-title)/1.4 var(--float-art-serif-regular);
   letter-spacing: .095em; color: var(--qa-ink);
 }
-.qa-header .qa-header-sub { font: 300 var(--art-small)/1.4 var(--float-art-sans-light); color: var(--qa-ink); }
+.qa-header .qa-header-sub { font: 400 var(--art-small)/1.4 var(--app-font-family, var(--float-sans)); color: var(--qa-ink); }
 .qa-header .qa-header-center { cursor: pointer; padding: 0 8px; min-height: 44px; }
 .qa-header .qa-icon-btn, .qa-app-shell .qa-composer .qa-circle-btn {
   border: none; background: none; box-shadow: none; color: var(--qa-ink);
@@ -2086,12 +2086,12 @@
 .qa-welcome .qa-api-hint {
   position: absolute;
   top: calc(100% + 12px);
-  font: 300 var(--art-small)/1.55 var(--float-art-sans-light);
+  font: 400 var(--art-small)/1.55 var(--app-font-family, var(--float-sans));
   color: var(--qa-text-secondary);
   letter-spacing: .03em;
 }
 .qa-welcome .qa-welcome-title {
-  font: 400 calc(23px * var(--app-text-scale, 1))/1.45 var(--float-art-serif);
+  font: 400 calc(23px * var(--app-text-scale, 1))/1.45 var(--float-art-serif-regular);
   letter-spacing: .085em; color: var(--qa-ink);
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -2110,7 +2110,7 @@
 .qa-app-shell .qa-composer:focus-within { border-color: color-mix(in srgb,var(--qa-ink) 32%,transparent); }
 .qa-composer .qa-composer-toolbar { display: contents; }
 .qa-composer .qa-attach-menu-wrap { grid-column: 1; grid-row: 3; }
-.qa-composer .qa-composer-input { grid-column: 2; grid-row: 3; font: 300 var(--art-body)/1.55 var(--float-art-sans-light); padding: 8px 4px; min-height: 40px; }
+.qa-composer .qa-composer-input { grid-column: 2; grid-row: 3; font: 400 var(--art-body)/1.55 var(--app-font-family, var(--float-sans)); padding: 8px 4px; min-height: 40px; }
 .qa-composer .qa-preview-btn { grid-column: 3; grid-row: 3; }
 .qa-composer .qa-send-btn { grid-column: 4; grid-row: 3; }
 .qa-composer .qa-send-btn:disabled { opacity: .72; }
@@ -2121,7 +2121,7 @@
 .qa-composer .qa-context-meter { grid-column: 1/-1; padding-inline: 12px; }
 .qa-composer .qa-attach-menu {
   max-height: min(55vh,420px); overflow: auto; width: min(302px,81vw);
-  font: 300 var(--art-body)/1.6 var(--float-art-sans-light);
+  font: 400 var(--art-body)/1.6 var(--app-font-family, var(--float-sans));
   border: 1px solid var(--qa-border-strong); border-radius: 20px;
 }
 .qa-composer .qa-attach-menu > button,.qa-examples summary {
@@ -2132,10 +2132,10 @@
 .qa-examples .qa-suggestions { margin: 6px; align-items: stretch; }
 .qa-examples .qa-suggestion { white-space: normal; font-size: var(--art-small); }
 .qa-app-shell :is(.qa-drawer-title,.qa-devnotice-title,.qa-sheet-title,.qa-rename-title,.qa-edit-title) {
-  font: 400 calc(18px * var(--app-text-scale,1))/1.5 var(--float-art-serif);
+  font: 400 calc(18px * var(--app-text-scale,1))/1.5 var(--float-art-serif-regular);
   letter-spacing: .045em;
 }
-.qa-app-shell :is(.qa-input,.qa-sheet-btn,.qa-icon-btn,.qa-composer-input,.qa-attach-menu button,.qa-suggestion) { font-family: var(--float-art-sans-light); }
+.qa-app-shell :is(.qa-input,.qa-sheet-btn,.qa-icon-btn,.qa-composer-input,.qa-attach-menu button,.qa-suggestion) { font-family: var(--app-font-family, var(--float-sans)); }
 .qa-app-shell :is(.qa-sheet-btn,.qa-suggestion) { font-weight: 400; border: 1px solid var(--qa-border-strong); border-radius: 20px; }
 .qa-app-shell .qa-sheet-btn.is-primary { color: var(--qa-ink); background: transparent; border-color: var(--qa-text-secondary); }
 .qa-app-shell:not([data-quiet]) .qa-composer-wrap { position: relative; padding-top: 0; padding-bottom: calc(18px + var(--home-bar, 0px)); }
@@ -2143,3 +2143,32 @@
 @media (max-height: 580px) {
   .qa-app-shell .qa-composer-wrap { padding-bottom: calc(14px + var(--home-bar, 0px)); }
 }
+
+/* 抽屜與對話框延續桌面的紙色，文字後方避開桌上物件。 */
+.qa-app-shell {
+  --qa-paper: #f8f5ef;
+  --qa-paper-edge: color-mix(in srgb, var(--qa-ink) 35%, transparent);
+  --qa-paper-glow: rgb(255 255 255 / 50%);
+}
+:where([data-float-theme="dark"][data-float-dark="app"]) .qa-app-shell {
+  --qa-paper: #252b2d;
+  --qa-paper-glow: rgb(245 233 201 / 6%);
+}
+.qa-app-shell :is(.qa-drawer,.qa-drawer-item-menu,.qa-devnotice,.qa-sheet,.qa-edit-dialog,.qa-rename-dialog,.qa-attach-menu) {
+  background: linear-gradient(142deg, var(--qa-paper-glow),transparent 60%),var(--qa-paper);
+  --qa-bg-raised: color-mix(in srgb, var(--qa-ink) 5%, var(--qa-paper));
+  --qa-bg-surface: var(--qa-paper);
+}
+.qa-app-shell :is(.qa-drawer-new,.qa-devnotice-btn,.qa-commit-btn,.qa-rename-cancel,.qa-sheet-btn):not(.is-danger) {
+  font-family: inherit;
+  color: var(--qa-ink);
+  background: transparent;
+  box-shadow: none;
+  border: 1px solid var(--qa-paper-edge);
+  border-radius: 22px;
+  min-height: 42px;
+  &:is(.is-primary,.qa-rename-confirm) { border-color: color-mix(in srgb,var(--qa-ink) 62%,transparent); }
+  &:enabled:is(:hover,:active) { background: var(--qa-state-hover); }
+}
+.qa-app-shell :is(.qa-header,.qa-composer,.qa-drawer,.qa-sheet,.qa-devnotice) button svg { stroke-width: 1.75; }
+.qa-app-shell .qa-welcome-title { font-weight: 400; }
