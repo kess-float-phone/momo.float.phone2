@@ -7,11 +7,12 @@
 
 :where(html:not([data-float-dark~="moments"])) {
   .moments-art, .moments-modal {
-    --mo-ink: rgb(16 26 56);
+    --mo-ink: rgb(26 34 56);
     --mo-paper: rgb(255 255 255 / 96%);
     --mo-muted: rgb(255 255 255 / 74%);
     --mo-line: rgb(255 255 255 / 18%);
-    --mo-rim: rgb(255 255 255 / 32%);
+    --mo-rim: rgb(255 255 255 / 28%);
+    --mo-panel: rgb(47 56 86 / 78%);
     --mo-thin: var(--float-weight, 300);
     --mo-solid: #2f3856;
     --mo-chip: var(--mo-solid);
@@ -111,15 +112,11 @@
   .moments-art .feed-post-author-name { font-family: var(--float-heading-light, inherit); font-weight: var(--float-weight, 400) !important; }
   .moments-art .feed-comment-author { font-family: var(--float-heading-light, inherit); font-weight: var(--float-weight, 400); }
   .phone-shell .moments-art.page-shell > .page-header .page-title { font-family: var(--float-heading-light); font-weight: var(--float-weight, 400); }
-  /* 墨色細字疊在亮天空上會比設計圖細，補一點筆畫 */
-  .moments-art:not(.has-cover) :is(.page-title, .feed-profile-name) { -webkit-text-stroke: .2px currentColor; }
   /* 內文走細黑體；使用者自選字重時照她的 */
-  .moments-art :is(.feed-post-content, .feed-comment-body, .feed-like-summary, .feed-profile-signature, .feed-post-photo-description, .feed-notif-banner, .feed-empty-state) { font-weight: var(--mo-thin); }
+  .moments-art :is(.feed-post-content, .feed-post-time, .feed-comment-body, .feed-like-summary, .feed-profile-signature, .feed-post-photo-description, .feed-notif-banner, .feed-empty-state) { font-weight: var(--mo-thin); }
   .moments-art svg { stroke-width: 1.2; }
   .moments-art .feed-profile-avatar-fallback { font-family: var(--float-heading-light, inherit); font-weight: var(--float-weight, 400); }
   .moments-art .feed-post-action-menu button { font-weight: var(--float-weight, 400); }
-  /* 停在最上面看不出來，捲過亮處托住白字 */
-  .moments-art .feed-post { text-shadow: 0 0 7px rgb(17 28 58 / 55%); }
   /* 原本再打淡一層的小字，在玻璃上要讀得清楚 */
   .moments-art :is(.feed-post-location, .feed-post-more-btn, .feed-like-summary-icon, .feed-like-summary-text, .feed-comment-author, .feed-comment-reply-target, .feed-post-photo-description, .feed-inline-translation-toggle) { opacity: 1; }
   .moments-art .feed-post-like-btn { --c-danger: var(--mo-peach); }
@@ -135,17 +132,20 @@
   }
 
   /* ── 選單、留言輸入、發文、彈窗 ── */
-  .moments-art .feed-post-action-menu { background: var(--mo-solid); border-color: var(--mo-line); box-shadow: 0 12px 28px rgb(10 18 40 / 26%); }
+  .moments-art .feed-post-action-menu { background: var(--mo-panel); border-color: var(--mo-line); box-shadow: none; backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
   .moments-art .feed-comment-modal-backdrop { background: var(--mo-scrim); }
   :is(.moments-art, .moments-modal) {
     :is(.feed-comment-modal-dialog, .compose-modal, .modal-dialog) {
-      background: var(--mo-solid);
+      --c-page-body-bg: transparent;
+      --c-panel: var(--mo-panel);
+      --ui-shadow-panel: inset 0 0 0 .6px var(--mo-rim);
+      background: var(--mo-panel);
       color: var(--mo-paper);
-      box-shadow: inset 0 0 0 .6px var(--mo-rim), 0 14px 36px rgb(10 18 40 / 24%);
-      backdrop-filter: none;
-      -webkit-backdrop-filter: none;
+      box-shadow: inset 0 0 0 .6px var(--mo-rim);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
     }
-    :is(.feed-comment-modal-send, .compose-inline-btn, .ui-btn-primary, .ui-btn-action) { border-radius: 999px; background: rgb(240 241 246); color: rgb(16 26 56); box-shadow: none; }
+    :is(.feed-comment-modal-send, .compose-inline-btn, .ui-btn-primary, .ui-btn-action) { border-radius: 999px; background: rgb(255 255 255 / 20%); color: #fff; box-shadow: inset 0 0 0 .6px var(--mo-rim); }
     :is(.modal-title, .feed-comment-modal-title, .compose-modal-title, .ui-btn, .feed-comment-modal-send, .feed-comment-modal-cancel, .compose-inline-btn) { font-family: var(--float-heading-light, var(--float-heading, inherit)); font-weight: 400; }
     :is(input, textarea, .modal-body, .feed-post-edit-field, .compose-nav-label, .compose-nav-value) { font-weight: var(--mo-thin); }
     svg { stroke-width: 1.2; }
@@ -188,13 +188,13 @@
     --mo-line: rgb(190 210 245 / 14%);
     --mo-rim: rgb(200 218 250 / 20%);
     --mo-solid: #17223e;
+    --mo-panel: rgb(23 34 62 / 82%);
     --mo-glass: rgb(23 34 62 / 88%);
     --mo-ring: rgb(214 226 250 / 52%);
     --mo-peach: #a9cdfb;
     --mo-header: linear-gradient(#3c4c6b, #414f6f 60%, #515f80);
   }
   .moments-art:not(.has-cover) .feed-cover-shell { --c-input: rgb(255 255 255 / 12%); }
-  .moments-art:not(.has-cover) :is(.page-title, .feed-profile-name) { -webkit-text-stroke: 0; }
 }
 
 /* ── 捲動 ──
