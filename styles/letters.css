@@ -20,17 +20,17 @@
   --lt-flap: url("/art/letters/envelope-flap.webp");
   --lt-flap-back: url("/art/letters/envelope-flap-back.webp");
   --lt-wax: url("/art/letters/seal.webp");
-  /* 三層字色：設計圖的主要字接近全黑、筆畫細，線是一道細黑線 */
-  --lt-ink: #0e0d0f;
-  --lt-soft: #4b484e;
+  /* 三層字色：主要字用柔和的深灰，手機解析度高，用純黑看起來會比設計圖重 */
+  --lt-ink: #2b2a2e;
+  --lt-soft: #55525a;
   --lt-hint: #6a676d;
   --lt-icon: #85828a;
   --lt-line: rgb(40 36 42 / 30%);
-  --lt-edge: rgb(14 13 15 / 94%);
+  --lt-edge: rgb(43 42 46 / 92%);
   --lt-paper: #f8f5f0;
   --lt-paper-low: #f0ece6;
   --lt-rule: rgb(98 86 74 / 11%);
-  --lt-pen: #312c2b;
+  --lt-pen: #433d3c;
   --lt-seal: #99604c;
   --lt-cloth: #e0dfe1;
   --lt-danger: #9c423c;
