@@ -43,8 +43,8 @@ function MonthSheet({ offset, todayIso, itemsByDate, cycleMap, isPromise, select
   return (
     <>
       <div className="calendar-month-title">
-        <strong>{MONTH_EN[ref.month]}</strong>
-        <small>{ref.year}</small>
+        <strong>{ref.year} 年 {ref.month + 1} 月</strong>
+        <small>{MONTH_EN[ref.month]}</small>
       </div>
       <div className="calendar-weekday-head" aria-hidden="true">
         {WEEKDAY_CN.map(w => <span key={w}>{w}</span>)}
@@ -274,7 +274,7 @@ export function CalendarMonthPage({
           <div className="calendar-day-summary">
             {highlight ? (
               <>
-                <p>{dayItems.length} 條行程 · 已結束 {elapsed} 條</p>
+                <p aria-label={`${dayItems.length} 條行程，已結束 ${elapsed} 條`}>{elapsed}/{dayItems.length}</p>
                 <div className="calendar-day-progress" aria-hidden="true">
                   <span style={{ width: `${elapsed / dayItems.length * 100}%` }} />
                 </div>
@@ -284,6 +284,7 @@ export function CalendarMonthPage({
               <button
                 type="button"
                 className="calendar-day-jump"
+                title={highlight.title}
                 onClick={() => {
                   highlightRef.current?.scrollIntoView({ block: "center" });
                   highlightRef.current?.focus({ preventScroll: true });
@@ -294,8 +295,6 @@ export function CalendarMonthPage({
                 <strong>{highlight.title}</strong>
                 <ChevronDown size={16} aria-hidden="true" />
               </button>
-            ) : emptyAction ? (
-              <button type="button" className="calendar-pill-btn" onClick={emptyAction.run}>{emptyAction.label}</button>
             ) : null}
           </div>
         </section>
@@ -307,8 +306,6 @@ export function CalendarMonthPage({
           onTouchEnd={onTouchEnd}
           onTouchCancel={() => { touch.current = null; }}
         >
-          <span className="calendar-paper-under" aria-hidden="true" />
-          <span className="calendar-paper-under is-second" aria-hidden="true" />
           <div className="calendar-paper">
             <MonthSheet {...sheet} offset={flip?.dir === -1 ? flip.from : offset} onPickDay={flip?.dir === -1 ? pickUnderFlip : onSelectDay} />
           </div>

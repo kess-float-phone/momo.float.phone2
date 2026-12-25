@@ -7,7 +7,7 @@ import type { MenstrualDayState } from "@/lib/menstrual-storage";
 import { eventTitleLines, CALENDAR_HOUR_HEIGHT, layoutDayEvents } from "@/lib/calendar-layout";
 import { CALENDAR_MEETUP_LABEL, formatIsoDate, parseIsoDate } from "@/lib/calendar-utils";
 import { getLunarInfoByIso } from "@/lib/lunar";
-import { getTaiwanHoliday, shortHolidayName } from "@/lib/taiwan-holidays";
+import { getTaiwanHoliday } from "@/lib/taiwan-holidays";
 
 const WEEKDAY_CN = ["日", "一", "二", "三", "四", "五", "六"];
 const WEEK_LABEL = ["週日", "週一", "週二", "週三", "週四", "週五", "週六"];
@@ -34,6 +34,7 @@ export function CalendarDetailPage({
   onBack,
   onSelectedChange,
   onEditItem,
+  onAdd,
   isPromise,
 }: {
   initialDate: string;
@@ -50,6 +51,7 @@ export function CalendarDetailPage({
   onOpenCycleSettings: (() => void) | null;
   onBack: () => void;
   onSelectedChange: (iso: string) => void;
+  onAdd: (iso: string) => void;
   onEditItem: (item: CalendarScheduleItem) => void;
   /** 真的跟使用者約好的才標「見面約定」 */
   isPromise: (item: CalendarScheduleItem) => boolean;
@@ -337,7 +339,7 @@ export function CalendarDetailPage({
                 >
                   <span className="calendar-strip-num">{d.getDate()}</span>
                   {holiday ? (
-                    <span className="calendar-strip-holiday">{shortHolidayName(holiday.name)}</span>
+                    <span className="calendar-strip-holiday">{holiday.name}</span>
                   ) : (
                     <span className="calendar-strip-lunar">{lunar?.cellLabel ?? ""}</span>
                   )}
@@ -364,6 +366,12 @@ export function CalendarDetailPage({
       })()}
 
       {cyclePanel}
+      {!itemsByDate.get(selectedIso)?.length && (
+        <div className="calendar-empty-day">
+          這天還沒有行程
+          <button className="calendar-pill-btn" type="button" onClick={() => onAdd(selectedIso)}>新增行程</button>
+        </div>
+      )}
 
       {/* 列頭版頭：固定在時間軸上方，橫向隨時間軸同步滾動 */}
       <div className="calendar-tl-headrow">

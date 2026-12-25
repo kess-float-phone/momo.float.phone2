@@ -29,7 +29,7 @@
   overflow-wrap: anywhere;
   overflow: hidden;
 }
-html[data-float-dark] .cp-shopping-module.shop-store {
+html[data-float-dark]:where([data-float-theme="dark"]) .cp-shopping-module.shop-store {
   --shop-paper: #121313;
   --shop-ink: #f5f5f1;
   --shop-wash: #212323;

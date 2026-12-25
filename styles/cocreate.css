@@ -1,3 +1,4 @@
+/* 美化包在淺色也可能保留深色旗標。未指定主題時，直接依旗標切換。 */
 .cocreate-app {
   --page: #f9fcff;
   --surface: #ffffff;
@@ -30,7 +31,7 @@
   font-family: var(--float-body);
   font-variant-numeric: tabular-nums;
 }
-html[data-float-dark] .cocreate-app {
+html[data-float-dark]:where([data-float-theme="dark"], :not([data-float-theme])) .cocreate-app {
   --page: #111b22;
   --surface: #1a2731;
   --ink: #f1f5f6;
@@ -52,7 +53,7 @@ html[data-float-dark] .cocreate-app {
   --c-icon-green: var(--accent);
   --c-danger: #b52521;
 }
-html[data-float-dark] .cocreate-app { --c-danger: #ff9488; }
+html[data-float-dark]:where([data-float-theme="dark"], :not([data-float-theme])) .cocreate-app { --c-danger: #ff9488; }
 .cocreate-app :is(.page-body, .page-header) { background: var(--page); }
 .cocreate-app :is(button:enabled, a, [role="button"]):active { opacity: .65; transition-duration: 0s; }
 .cocreate-app :is(.ts-10, .ts-11, .ts-12) { font-size: var(--small); }
@@ -357,7 +358,7 @@ html[data-float-dark] .cocreate-app { --c-danger: #ff9488; }
   font-weight: 550;
 }
 
-:where(html[data-float-dark]) .cocreate-library-hero span {
+:where(html[data-float-dark]:where([data-float-theme="dark"], :not([data-float-theme]))) .cocreate-library-hero span {
   color: var(--cc-user);
   background: var(--wash);
 }
@@ -428,7 +429,7 @@ html[data-float-dark] .cocreate-app { --c-danger: #ff9488; }
   backdrop-filter: none;
 }
 
-:where(html[data-float-dark]) .cocreate-floating-new-work {
+:where(html[data-float-dark]:where([data-float-theme="dark"], :not([data-float-theme]))) .cocreate-floating-new-work {
   color: var(--ui-depth);
   background: var(--wash);
   border-color: var(--cc-user);
@@ -449,18 +450,18 @@ html[data-float-dark] .cocreate-app { --c-danger: #ff9488; }
 }
 
 /* 兩張紙稿沿用原始檔案圖示的位置，提示文字直接落在書桌上。 */
-:where(html[data-float-dark]) .cocreate-work-empty {
+:where(html[data-float-dark]:where([data-float-theme="dark"], :not([data-float-theme]))) .cocreate-work-empty {
   border-color: transparent;
   background: var(--wash);
   box-shadow: none;
   color: var(--cc-user);
 }
-:where(html[data-float-dark]) .cocreate-work-empty::before,
-:where(html[data-float-dark]) .cocreate-work-empty > svg {
+:where(html[data-float-dark]:where([data-float-theme="dark"], :not([data-float-theme]))) .cocreate-work-empty::before,
+:where(html[data-float-dark]:where([data-float-theme="dark"], :not([data-float-theme]))) .cocreate-work-empty > svg {
   grid-area: 1 / 1;
   align-self: center;
 }
-:where(html[data-float-dark]) .cocreate-work-empty::before {
+:where(html[data-float-dark]:where([data-float-theme="dark"], :not([data-float-theme]))) .cocreate-work-empty::before {
   content: "";
   width: 20px;
   aspect-ratio: 1;
@@ -471,7 +472,7 @@ html[data-float-dark] .cocreate-app { --c-danger: #ff9488; }
   transform: translate(-5px, -1px) rotate(-12deg);
   pointer-events: none;
 }
-:where(html[data-float-dark]) .cocreate-work-empty > svg {
+:where(html[data-float-dark]:where([data-float-theme="dark"], :not([data-float-theme]))) .cocreate-work-empty > svg {
   z-index: 1;
   background: var(--cc-paper);
   border-radius: 2px;
@@ -506,11 +507,11 @@ html[data-float-dark] .cocreate-app { --c-danger: #ff9488; }
   box-shadow: none;
 }
 
-:where(html[data-float-dark]) .cocreate-work-card {
+:where(html[data-float-dark]:where([data-float-theme="dark"], :not([data-float-theme]))) .cocreate-work-card {
   background: var(--wash);
   box-shadow: none;
 }
-:where(html[data-float-dark]) .cocreate-work-card[data-active="1"] {
+:where(html[data-float-dark]:where([data-float-theme="dark"], :not([data-float-theme]))) .cocreate-work-card[data-active="1"] {
   border-color: color-mix(in srgb, var(--cc-yellow) 24%, transparent);
   box-shadow: none;
 }

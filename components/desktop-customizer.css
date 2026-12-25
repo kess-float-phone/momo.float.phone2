@@ -6,11 +6,11 @@
   background: linear-gradient(157deg,
     color-mix(in srgb, var(--ui-sky) 18%, var(--c-panel)), var(--c-panel) 84%);
 }
-html[data-float-dark] .phone-shell[data-app="theme"] .page-body {
+html[data-float-dark]:where([data-float-theme="dark"]) .phone-shell[data-app="theme"] .page-body {
   background: linear-gradient(157deg,
     color-mix(in srgb, var(--ui-sky) 11%, var(--ui-base-page)), var(--ui-base-page));
 }
-html[data-float-dark] .phone-shell[data-app="theme"] .appearance-main-menu {
+html[data-float-dark]:where([data-float-theme="dark"]) .phone-shell[data-app="theme"] .appearance-main-menu {
   --paper: color-mix(in srgb, var(--ui-surface) 73%, transparent);
 }
 /* 「主題匯入 / 匯出」在空格處換行，不從詞中間斷 */

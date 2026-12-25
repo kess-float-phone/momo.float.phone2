@@ -461,7 +461,7 @@ export function ApiSettings() {
                                             <button
                                                 onClick={() => testConnection(config)}
                                                 disabled={isTesting[config.id]}
-                                                className="ui-btn ui-btn ui-btn-success flex-1"
+                                                className="ui-btn ui-btn-ghost flex-1"
                                             >
                                                 <Rss size={16} className={isTesting[config.id] ? "animate-spin" : ""} />
                                                 {isTesting[config.id] ? "測試中..." : "測試連線"}

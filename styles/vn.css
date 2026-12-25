@@ -1,3 +1,4 @@
+/* 美化包在淺色也可能保留深色旗標。未指定主題時，直接依旗標切換。 */
 :is(.vns-shell, .vnc-shell, .vn-shell, .vna-page) {
   --page: #f8f8f6;
   --surface: #ffffff;
@@ -30,7 +31,7 @@
   font-family: var(--float-body);
   font-variant-numeric: tabular-nums;
 }
-html[data-float-dark] :is(.vns-shell, .vnc-shell, .vn-shell, .vna-page) {
+html[data-float-dark]:where([data-float-theme="dark"], :not([data-float-theme])) :is(.vns-shell, .vnc-shell, .vn-shell, .vna-page) {
   --page: #111214;
   --surface: #1d1f21;
   --ink: #f5f5f4;
@@ -52,7 +53,7 @@ html[data-float-dark] :is(.vns-shell, .vnc-shell, .vn-shell, .vna-page) {
   --c-icon-green: var(--accent);
   --c-danger: #b52521;
 }
-html[data-float-dark] :is(.vns-shell, .vnc-shell, .vn-shell, .vna-page) { --c-danger: #ff9488; }
+html[data-float-dark]:where([data-float-theme="dark"], :not([data-float-theme])) :is(.vns-shell, .vnc-shell, .vn-shell, .vna-page) { --c-danger: #ff9488; }
 :is(.vns-shell, .vnc-shell, .vn-shell, .vna-page) :is(.page-body, .page-header) { background: var(--page); }
 :is(.vns-shell, .vnc-shell, .vn-shell, .vna-page) :is(button:enabled, a, [role="button"]):active { opacity: .65; transition-duration: 0s; }
 :is(.vns-shell, .vnc-shell, .vn-shell, .vna-page) :is(.ts-10, .ts-11, .ts-12) { font-size: var(--small); }
@@ -1166,10 +1167,10 @@ html[data-float-dark] :is(.vns-shell, .vnc-shell, .vn-shell, .vna-page) { --c-da
 :is(.vns-shell, .vnc-shell, .vn-shell)[data-vn-theme="ivory"] { --accent: #635634; }
 :is(.vns-shell, .vnc-shell, .vn-shell)[data-vn-theme="sakura"] { --accent: #a53535; }
 :is(.vns-shell, .vnc-shell, .vn-shell)[data-vn-theme="moss"] { --accent: #3d663b; }
-html[data-float-dark] :is(.vns-shell, .vnc-shell, .vn-shell)[data-vn-theme="azure"] { --accent: #8dcafc; }
-html[data-float-dark] :is(.vns-shell, .vnc-shell, .vn-shell)[data-vn-theme="ivory"] { --accent: #e6e6d6; }
-html[data-float-dark] :is(.vns-shell, .vnc-shell, .vn-shell)[data-vn-theme="sakura"] { --accent: #ff9c91; }
-html[data-float-dark] :is(.vns-shell, .vnc-shell, .vn-shell)[data-vn-theme="moss"] { --accent: #abd990; }
+html[data-float-dark]:where([data-float-theme="dark"], :not([data-float-theme])) :is(.vns-shell, .vnc-shell, .vn-shell)[data-vn-theme="azure"] { --accent: #8dcafc; }
+html[data-float-dark]:where([data-float-theme="dark"], :not([data-float-theme])) :is(.vns-shell, .vnc-shell, .vn-shell)[data-vn-theme="ivory"] { --accent: #e6e6d6; }
+html[data-float-dark]:where([data-float-theme="dark"], :not([data-float-theme])) :is(.vns-shell, .vnc-shell, .vn-shell)[data-vn-theme="sakura"] { --accent: #ff9c91; }
+html[data-float-dark]:where([data-float-theme="dark"], :not([data-float-theme])) :is(.vns-shell, .vnc-shell, .vn-shell)[data-vn-theme="moss"] { --accent: #abd990; }
 .vns-shell[data-vn-theme], .vnc-shell[data-vn-theme], .vna-page { background: var(--page); color: var(--ink); font-family: var(--float-body); }
 .vns-shell .vns-topbar, .vnc-shell .vnc-topbar { background: var(--surface); border-bottom: 2px solid var(--ink); }
 .vns-shell .vns-intro { padding: 18px 18px 0; }

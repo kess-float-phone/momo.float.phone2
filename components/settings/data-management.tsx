@@ -108,16 +108,16 @@ const MODULE_ICONS: Record<DataModuleId, LucideIcon> = {
 };
 
 const MODULE_ACCENTS: Record<DataModuleId, string> = {
-  chat: CONTENT_APP_ACCENTS.chat,
-  settings: BINDING_ACCENTS.api,
-  characters: BINDING_ACCENTS.preset,
-  desktop: BINDING_ACCENTS.voice,
-  memory: BINDING_ACCENTS.memory,
-  social: CONTENT_APP_ACCENTS.moments,
-  apps: CONTENT_APP_ACCENTS.calendar,
-  resource_hub: CONTENT_APP_ACCENTS.shopping,
-  creative: CONTENT_APP_ACCENTS.story,
-  cache: BINDING_ACCENTS.regex,
+  chat: "color-mix(in srgb,var(--c-icon-active) 100%,var(--c-panel))",
+  settings: "color-mix(in srgb,var(--c-icon-active) 28%,var(--c-panel))",
+  characters: "color-mix(in srgb,var(--c-icon-active) 82%,var(--c-panel))",
+  desktop: "color-mix(in srgb,var(--c-icon-active) 10%,var(--c-panel))",
+  memory: "color-mix(in srgb,var(--c-icon-active) 65%,var(--c-panel))",
+  social: "color-mix(in srgb,var(--c-icon-active) 38%,var(--c-panel))",
+  apps: "color-mix(in srgb,var(--c-icon-active) 90%,var(--c-panel))",
+  resource_hub: "color-mix(in srgb,var(--c-icon-active) 50%,var(--c-panel))",
+  creative: "color-mix(in srgb,var(--c-icon-active) 75%,var(--c-panel))",
+  cache: "color-mix(in srgb,var(--c-icon-active) 18%,var(--c-panel))",
 };
 
 const iconStyle = (color: string): CSSProperties => ({
@@ -189,6 +189,10 @@ function ModuleChipSelector({
   );
 }
 
+const detailLabels: Record<string, string> = {
+  messages: "訊息", sessions: "對話", contacts: "聯絡人", assets: "媒體", images: "圖片",
+  characters: "角色", memories: "記憶", settings: "設定", stickers: "貼圖", emojis: "表情符號",
+};
 function ModulePieChart({ modules, totalBytes }: { modules: ModuleStats[]; totalBytes: number }) {
   const radius = 44;
   const circumference = 2 * Math.PI * radius;
@@ -233,7 +237,7 @@ function ModulePieChart({ modules, totalBytes }: { modules: ModuleStats[]; total
             <span className="data-pie-value">{module.percent}% · {formatBytes(module.bytes)}</span>
             {module.details && module.details.length > 0 && (
               <span className="data-pie-detail">
-                {module.details.slice(0, 3).map((detail) => `${detail.label}: ${formatBytes(detail.bytes)}`).join(" / ")}
+                {module.details.slice(0, 3).map((detail) => `${detailLabels[detail.label] ?? detail.label} ${formatBytes(detail.bytes)}`).join(" / ")}
               </span>
             )}
           </div>

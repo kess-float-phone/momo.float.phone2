@@ -506,7 +506,7 @@ function FlipTransitionOverlay({ transit }: { transit: TransitionState }) {
               {char.avatar ? (
                 <img src={char.avatar} className="char-polaroid-img" alt="" />
               ) : (
-                <div className="w-full h-full bg-[#9b8aaa]" />
+                <CharAvatarFallback name={char.name} size="100%" />
               )}
             </div>
             {isStart && <div className="char-polaroid-text">{char.name || "UNNAMED"}</div>}
@@ -670,16 +670,14 @@ function CharListView({
     newChars = newChars.map((c, i) => {
       if (c.canvasX === undefined || c.canvasY === undefined) {
         changedChars = true;
-        const row = Math.floor(i / 2);
-        const col = i % 2;
-        const hash = c.id.charCodeAt(0) + i * 17;
-        const cx = col === 0 ? 5 + (hash % 20) : 55 + (hash % 20);
-        const cy = 60 + row * 200 + (hash % 60 - 30);
+        // 僅初次擺放使用整理看板的格距，不重排使用者已移動的照片。
+        const width = typeof window === "undefined" ? 390 : window.innerWidth;
+        const slot = gridSlots(i + 1, 0, 18, width)[i];
         return {
           ...c,
-          canvasX: (cx / 100) * (typeof window !== 'undefined' ? window.innerWidth : 400),
-          canvasY: cy,
-          canvasRot: (hash % 40) - 20,
+          canvasX: slot.x,
+          canvasY: slot.y,
+          canvasRot: i % 2 ? 2 : -2,
           canvasZIndex: 100 + i
         };
       }
@@ -1166,7 +1164,7 @@ function CharListView({
         } catch (e) {
           const blocked = e instanceof Error && e.message === CHAR_BLOCKED_FIELDS;
           const reason = blocked
-            ? "這張卡帶有開場白、場景或示例對話，這裡不收；可以按 CREATE 自己建"
+            ? "這張卡帶有開場白、場景或示例對話，這裡不收；可以按「建立」自己建"
             : e instanceof Error && e.message ? e.message : "無法讀取檔案";
           rows.push({ file: file.name, outcome: "fail", reason });
         }
@@ -1302,16 +1300,8 @@ function CharListView({
   return (
     <>
       <PageShell
-        title={<span className="char-board-title">{isEditing ? "編輯排版" : "角色"}<small>TARGET ARCHIVES</small></span>}
-        leftAction={
-          <button
-            className="tap-44 flex items-center justify-center w-[34px] h-[34px] rounded-full bg-black/5 text-[#666] hover:bg-black/10 transition-colors"
-            onClick={onClose}
-            aria-label="返回桌面"
-          >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
-          </button>
-        }
+        title={isEditing ? "編輯排版" : "角色"}
+        onBack={onClose}
         className="char-board [&_.page-body]:pb-0"
         rightAction={
           <div className="flex items-center gap-2">
@@ -1354,11 +1344,11 @@ function CharListView({
             <div className="wt-bottom-pill">
               <button className="wt-bottom-pill-btn" onClick={() => { pendingActionRef.current = 'import'; setShowStylePicker(true); }}>
                 <IconImport />
-                <span>IMPORT</span>
+                <span>匯入</span>
               </button>
               <button className="wt-bottom-pill-btn" onClick={() => { pendingActionRef.current = 'create'; setShowStylePicker(true); }}>
                 <IconPlus />
-                <span>CREATE</span>
+                <span>建立</span>
               </button>
               {isEditing && (
                 <button className="wt-bottom-pill-btn" onClick={() => setIsPropsMenuOpen(true)}>
@@ -1441,7 +1431,7 @@ function CharListView({
               <IconCamera size={44} />
             </div>
             <p className="char-empty-text">這份卷宗還是空的</p>
-            <p className="char-empty-sub">CREATE 建人 · NPC 生成配角 · 或從別的卷宗拖人進來</p>
+            <p className="char-empty-sub">建立角色 · NPC 生成配角 · 或從別的卷宗拖人進來</p>
           </div>
         ) : (
           <div className="char-infinite-container absolute w-0 h-0 origin-top-left" style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${pan.zoom})` }}>
@@ -2519,7 +2509,7 @@ function CharArchiveView({
                 {isEditing && (
                   <div className="absolute inset-0 bg-black/30 flex flex-col items-center justify-center pointer-events-none text-white">
                     <IconCamera size={24} />
-                    <span className="ts-10 mt-1">{avatarBusy ? "Optimizing..." : "Change Photo"}</span>
+                    <span className="ts-10 mt-1">{avatarBusy ? "處理中…" : "更換照片"}</span>
                   </div>
                 )}
               </div>
@@ -2859,14 +2849,14 @@ function CharArchiveView({
         <div className="char-archive-actions">
           {!dummy && isEditing ? (
               <>
-                <button className="char-archive-btn char-archive-btn-danger" onClick={() => { if (isDirty()) { setShowUnsavedConfirm("cancel"); } else { onCancelEdit?.(); } }}>CANCEL</button>
-                <button className="char-archive-btn char-save" onClick={handleSave}>SAVE</button>
+                <button className="char-archive-btn char-archive-btn-danger" onClick={() => { if (isDirty()) { setShowUnsavedConfirm("cancel"); } else { onCancelEdit?.(); } }}>取消</button>
+                <button className="char-archive-btn char-save" onClick={handleSave}>儲存</button>
               </>
             ) : !dummy && !isEditing ? (
               <>
-                <button className="char-archive-btn" onClick={onExportPng}><Images size={15} />EXPORT IMG</button>
-                <button className="char-archive-btn" onClick={onExportJson}><FileJson size={15} />EXPORT JSON</button>
-                <button className="char-archive-btn char-archive-btn-danger" onClick={() => setConfirmDelete(true)}><Trash2 size={15} />DELETE</button>
+                <button className="char-archive-btn" onClick={onExportPng}><Images size={15} />匯出圖片</button>
+                <button className="char-archive-btn" onClick={onExportJson}><FileJson size={15} />匯出 JSON</button>
+                <button className="char-archive-btn char-archive-btn-danger" onClick={() => setConfirmDelete(true)}><Trash2 size={15} />刪除</button>
               </>
             ) : null}
         </div>
@@ -3177,8 +3167,8 @@ function CharAvatarFallback({
     fontSize: typeof size === "number" ? Math.round(size * 0.42) : "2rem",
   };
   return (
-    <div className="flex items-center justify-center shrink-0 text-white font-bold" style={{ ...style, background: "linear-gradient(135deg, #7a8088, #5a6068)", fontFamily: "var(--app-font-family)" }}>
-      <span className="text-white">{(name ?? "U").charAt(0).toUpperCase() || "?"}</span>
+    <div className="flex items-center justify-center shrink-0" style={{ ...style, background: "var(--portrait-sky, linear-gradient(145deg, var(--ui-sky), var(--c-icon-active)))", fontFamily: "var(--float-heading)" }}>
+      <span style={{ color: "var(--portrait-ink, var(--c-on-active))" }}>{(name ?? "U").charAt(0).toUpperCase() || "?"}</span>
     </div>
   );
 }

@@ -1,3 +1,4 @@
+/* 美化包在淺色也可能保留深色旗標。未指定主題時，直接依旗標切換。 */
 .mixology-app {
   --page: #eef0ef;
   --surface: #ffffff;
@@ -30,7 +31,7 @@
   font-family: var(--float-body);
   font-variant-numeric: tabular-nums;
 }
-html[data-float-dark] .mixology-app {
+html[data-float-dark]:where([data-float-theme="dark"], :not([data-float-theme])) .mixology-app {
   --page: #101213;
   --surface: #1c2022;
   --ink: #f2f6f6;
@@ -52,7 +53,7 @@ html[data-float-dark] .mixology-app {
   --c-icon-green: var(--accent);
   --c-danger: #b52521;
 }
-html[data-float-dark] .mixology-app { --c-danger: #ff9488; }
+html[data-float-dark]:where([data-float-theme="dark"], :not([data-float-theme])) .mixology-app { --c-danger: #ff9488; }
 .mixology-app :is(.page-body, .page-header) { background: var(--page); }
 .mixology-app :is(button:enabled, a, [role="button"]):active { opacity: .65; transition-duration: 0s; }
 .mixology-app :is(.ts-10, .ts-11, .ts-12) { font-size: var(--small); }
@@ -3511,7 +3512,7 @@ html[data-float-dark] .mixology-app { --c-danger: #ff9488; }
     }
 }
 
-html[data-float-dark] .mixology-app { --mix-prose-rgb: 242, 246, 246; }
+html[data-float-dark]:where([data-float-theme="dark"], :not([data-float-theme])) .mixology-app { --mix-prose-rgb: 242, 246, 246; }
 .mixology-app .mix-header { background: var(--page); border-bottom: 1px solid var(--line); }
 .mixology-app .mix-header-title em { font-style: normal; color: inherit; }
 .mixology-app .mix-nav { border-top: 1px solid var(--line); background: var(--surface); }
@@ -3525,7 +3526,7 @@ html[data-float-dark] .mixology-app { --mix-prose-rgb: 242, 246, 246; }
   padding: 8px 15px 17px; background: #242a2c; color: #f5f8f8; border-radius: 7px;
   border-bottom: 5px solid #16191a; box-shadow: inset 0 1px #40494b;
 }
-html[data-float-dark] .mixology-app .mix-order { background: #1c2123; border-color: #0a0b0c; }
+html[data-float-dark]:where([data-float-theme="dark"], :not([data-float-theme])) .mixology-app .mix-order { background: #1c2123; border-color: #0a0b0c; }
 .mixology-app .mix-order > svg { height: clamp(135px,20vh,198px); max-height: none; width: auto; justify-self: center; color: #ebf2f2; }
 .mixology-app .mix-order .mix-order-label, .mixology-app .mix-order strong { color: #c9d0d1; font-weight: 400; }
 .mixology-app .mix-order h2 { color: #fff; font: 400 calc(24px * var(--app-text-scale,1))/1.38 var(--float-heading); }
