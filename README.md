@@ -1,3 +1,122 @@
+# #246 補修驗收
+
+以合入 #247 的版本為基準，402 × 874 Chromium 觸控模擬。使用隔離測試資料。圖示、桌布與曲目皆來自本機。
+
+
+## 目標與新版
+
+|項目|Float Atelier|淺色|深色|
+|---|---|---|---|
+|播放頁|![參照](ref-music.png)|![後-full-player-light](fix-後-full-player-light.jpg)|![後-full-player-dark](fix-後-full-player-dark.jpg)|
+|日曆|![參照](ref-calendar.png)|![後-full-schedule-light](fix-後-full-schedule-light.jpg)|![後-full-schedule-dark](fix-後-full-schedule-dark.jpg)|
+
+## 逐項改前改後
+
+|項目|改前・淺|改後・淺|改前・深|改後・深|
+|---|---|---|---|---|
+|0 朋友圈|![前-full-feed-light](fix-前-full-feed-light.jpg)|![後-full-feed-light](fix-後-full-feed-light.jpg)|![前-full-feed-dark](fix-前-full-feed-dark.jpg)|![後-full-feed-dark](fix-後-full-feed-dark.jpg)|
+|1 預設天空|![前-full-light-settings](fix-前-full-light-settings.jpg)|![後-full-light-settings](fix-後-full-light-settings.jpg)|![前-full-dark-settings](fix-前-full-dark-settings.jpg)|![後-full-dark-settings](fix-後-full-dark-settings.jpg)|
+|2 播放頁|![前-full-player-light](fix-前-full-player-light.jpg)|![後-full-player-light](fix-後-full-player-light.jpg)|![前-full-player-dark](fix-前-full-player-dark.jpg)|![後-full-player-dark](fix-後-full-player-dark.jpg)|
+|3 淺色霧面|![前-full-light-theme](fix-前-full-light-theme.jpg)|![後-full-light-theme](fix-後-full-light-theme.jpg)|![前-full-dark-theme](fix-前-full-dark-theme.jpg)|![後-full-dark-theme](fix-後-full-dark-theme.jpg)|
+|4 輸入區|![前-full-room-light](fix-前-full-room-light.jpg)|![後-full-room-light](fix-後-full-room-light.jpg)|![前-full-room-dark](fix-前-full-room-dark.jpg)|![後-full-room-dark](fix-後-full-room-dark.jpg)|
+|5 封面失效|![前-full-light-music](fix-前-full-light-music.jpg)|![後-full-light-music](fix-後-full-light-music.jpg)|![前-full-dark-music](fix-前-full-dark-music.jpg)|![後-full-dark-music](fix-後-full-dark-music.jpg)|
+|6 空書架|![前-empty-light-reading](fix-前-empty-light-reading.jpg)|![後-empty-light-reading](fix-後-empty-light-reading.jpg)|![前-empty-dark-reading](fix-前-empty-dark-reading.jpg)|![後-empty-dark-reading](fix-後-empty-dark-reading.jpg)|
+|6 書架標題|![前-full-light-reading](fix-前-full-light-reading.jpg)|![後-full-light-reading](fix-後-full-light-reading.jpg)|![前-full-dark-reading](fix-前-full-dark-reading.jpg)|![後-full-dark-reading](fix-後-full-dark-reading.jpg)|
+|7 行程摘要|![前-full-schedule-light](fix-前-full-schedule-light.jpg)|![後-full-schedule-light](fix-後-full-schedule-light.jpg)|![前-full-schedule-dark](fix-前-full-schedule-dark.jpg)|![後-full-schedule-dark](fix-後-full-schedule-dark.jpg)|
+|7 空行程|![前-full-light-calendar](fix-前-full-light-calendar.jpg)|![後-full-light-calendar](fix-後-full-light-calendar.jpg)|![前-full-dark-calendar](fix-前-full-dark-calendar.jpg)|![後-full-dark-calendar](fix-後-full-dark-calendar.jpg)|
+|7 時間軸|![前-full-timeline-light](fix-前-full-timeline-light.jpg)|![後-full-timeline-light](fix-後-full-timeline-light.jpg)|![前-full-timeline-dark](fix-前-full-timeline-dark.jpg)|![後-full-timeline-dark](fix-後-full-timeline-dark.jpg)|
+|8 最近記憶|![前-full-light-resources](fix-前-full-light-resources.jpg)|![後-full-light-resources](fix-後-full-light-resources.jpg)|![前-full-dark-resources](fix-前-full-dark-resources.jpg)|![後-full-dark-resources](fix-後-full-dark-resources.jpg)|
+|8 無記憶|![前-empty-light-resources](fix-前-empty-light-resources.jpg)|![後-empty-light-resources](fix-後-empty-light-resources.jpg)|![前-empty-dark-resources](fix-前-empty-dark-resources.jpg)|![後-empty-dark-resources](fix-後-empty-dark-resources.jpg)|
+|9 選擇角色|![前-full-memory-light](fix-前-full-memory-light.jpg)|![後-full-memory-light](fix-後-full-memory-light.jpg)|![前-full-memory-dark](fix-前-full-memory-dark.jpg)|![後-full-memory-dark](fix-後-full-memory-dark.jpg)|
+|10 角色標題|![前-full-light-characters](fix-前-full-light-characters.jpg)|![後-full-light-characters](fix-後-full-light-characters.jpg)|![前-full-dark-characters](fix-前-full-dark-characters.jpg)|![後-full-dark-characters](fix-後-full-dark-characters.jpg)|
+|10 無照片|![前-full-file-light](fix-前-full-file-light.jpg)|![後-full-file-light](fix-後-full-file-light.jpg)|![前-full-file-dark](fix-前-full-file-dark.jpg)|![後-full-file-dark](fix-後-full-file-dark.jpg)|
+|11 現實橋|![前-full-light-realitybridge](fix-前-full-light-realitybridge.jpg)|![後-full-light-realitybridge](fix-後-full-light-realitybridge.jpg)|![前-full-dark-realitybridge](fix-前-full-dark-realitybridge.jpg)|![後-full-dark-realitybridge](fix-後-full-dark-realitybridge.jpg)|
+|12 手記夾子|![前-full-paper-light](fix-前-full-paper-light.jpg)|![後-full-paper-light](fix-後-full-paper-light.jpg)|![前-full-paper-dark](fix-前-full-paper-dark.jpg)|![後-full-paper-dark](fix-後-full-paper-dark.jpg)|
+
+朋友圈與對話的改前圖來自上一版同一組角色。改前播放器與清單使用無效封面網址，改後使用同一網址驗收載入失敗時的處理。
+
+## 深色總覽
+
+|項目|改前|改後|改前|改後|
+|---|---|---|---|---|
+|聊天 ／ 日曆|![前-full-dark-chat](fix-前-full-dark-chat.jpg)|![後-full-dark-chat](fix-後-full-dark-chat.jpg)|![前-full-dark-calendar](fix-前-full-dark-calendar.jpg)|![後-full-dark-calendar](fix-後-full-dark-calendar.jpg)|
+|手記 ／ 音樂|![前-full-dark-diary](fix-前-full-dark-diary.jpg)|![後-full-dark-diary](fix-後-full-dark-diary.jpg)|![前-full-dark-music](fix-前-full-dark-music.jpg)|![後-full-dark-music](fix-後-full-dark-music.jpg)|
+|閱讀 ／ 記帳|![前-full-dark-reading](fix-前-full-dark-reading.jpg)|![後-full-dark-reading](fix-後-full-dark-reading.jpg)|![前-full-dark-ledger](fix-前-full-dark-ledger.jpg)|![後-full-dark-ledger](fix-後-full-dark-ledger.jpg)|
+|專注 ／ 角色|![前-full-dark-focus](fix-前-full-dark-focus.jpg)|![後-full-dark-focus](fix-後-full-dark-focus.jpg)|![前-full-dark-characters](fix-前-full-dark-characters.jpg)|![後-full-dark-characters](fix-後-full-dark-characters.jpg)|
+|資源庫 ／ 應用市場|![前-full-dark-resources](fix-前-full-dark-resources.jpg)|![後-full-dark-resources](fix-後-full-dark-resources.jpg)|![前-full-dark-appmarket](fix-前-full-dark-appmarket.jpg)|![後-full-dark-appmarket](fix-後-full-dark-appmarket.jpg)|
+|現實世界 ／ 現實橋|![前-full-dark-realworld](fix-前-full-dark-realworld.jpg)|![後-full-dark-realworld](fix-後-full-dark-realworld.jpg)|![前-full-dark-realitybridge](fix-前-full-dark-realitybridge.jpg)|![後-full-dark-realitybridge](fix-後-full-dark-realitybridge.jpg)|
+|設定 ／ 外觀|![前-full-dark-settings](fix-前-full-dark-settings.jpg)|![後-full-dark-settings](fix-後-full-dark-settings.jpg)|![前-full-dark-theme](fix-前-full-dark-theme.jpg)|![後-full-dark-theme](fix-後-full-dark-theme.jpg)|
+
+## 行程時間
+
+|項目|320|375|402|
+|---|---|---|---|
+|寬度|![size-320](fix-size-320.jpg)|![size-375](fix-size-375.jpg)|![size-402](fix-size-402.jpg)|
+
+## 人物桌布與自訂色票
+
+|項目|淺色|深色|
+|---|---|---|
+|播放頁|![user-light](fix-user-light.jpg)|![user-dark](fix-user-dark.jpg)|
+
+## 輸入列幾何尺寸
+
+|項目|改前 x / y / 寬 / 高|改後 x / y / 寬 / 高|改前字色|改後字色|
+|---|---|---|---|---|
+|輸入列|0 / 782.6 / 402 / 91.4|0 / 782.6 / 402 / 91.4|rgb(243, 245, 252)|rgb(243, 245, 252)|
+|輸入框|12 / 791.6 / 378 / 42.4|12 / 791.6 / 378 / 42.4|rgb(17, 17, 17)|rgb(241, 246, 255)|
+|工具列|12 / 834 / 378 / 32|12 / 834 / 378 / 32|rgb(243, 245, 252)|rgb(243, 245, 252)|
+|圖示 1|64 / 842 / 24 / 24|64 / 842 / 24 / 24|rgb(51, 51, 51)|rgb(214, 233, 255)|
+|圖示 2|114 / 842 / 24 / 24|114 / 842 / 24 / 24|rgb(51, 51, 51)|rgb(214, 233, 255)|
+|圖示 3|164 / 842 / 24 / 24|164 / 842 / 24 / 24|rgb(51, 51, 51)|rgb(214, 233, 255)|
+|圖示 4|214 / 842 / 24 / 24|214 / 842 / 24 / 24|rgb(51, 51, 51)|rgb(214, 233, 255)|
+|圖示 5|264 / 842 / 24 / 24|264 / 842 / 24 / 24|rgb(51, 51, 51)|rgb(214, 233, 255)|
+|圖示 6|314 / 842 / 24 / 24|314 / 842 / 24 / 24|rgb(51, 51, 51)|rgb(214, 233, 255)|
+
+## 檢查範圍
+
+## #247 合入後的補修
+
+- 主線已合入。保留朋友圈的空白提示、發布入口及現實橋「每輪回覆」的修正。「捷徑」沿用系統名稱。
+- 預設天空改由上而下調整霧面，保留地平線與雲影。自訂照片仍有厚遮罩。播放頁的深色天空遮罩在雲層處為 15%，面板底色不透明度為 64%。本機清單、縮圖與播放頁在網址失效時使用內建天空，不覆寫原網址。沒有修改進度條。
+- 聊天室只改深色輸入列的顏色。輸入列、文字框、工具列與六個按鈕的 x、y、寬和高逐項相等。測試涵蓋瀏覽器觸控模擬，未在實機鍵盤上驗證。
+- 空書架與音樂共用天空意象。匯入按鈕開啟原本的選檔器。書架副標與右側三個操作按鈕分開。
+- 日曆摘要改成單行，顯示已結束數／總數、狀態、完整起迄時間和標題，長行可橫捲。依要求移除重複的摘要新增，保留空白行程處和右下角新增。移除底部多餘紙層，保留線圈與翻頁。節日全名放在日期圓下方。
+- 資源庫兩個入口在同一面板。最近記憶最多顯示五筆，以原有本機長期與核心記憶的建立日期排序，點選前往該角色記憶頁。沒有對外請求、改動資料或寫入記憶。記憶庫以頭像、姓名選角，保留檢視、篩選、刪除復原與設定。
+- 角色使用標準標題與返回鍵，深色首字底板改深藍。現實橋新增按鈕與更多並排，四種建立流程沿用原處理。手記夾子改成銀白色。
+- 使用上次提供的 Float Atelier 預覽作為音樂及日曆對照。本次訊息未另附可讀取的圖片。驗收支線只存測試畫面與說明，不合併。測試使用隔離資料，沒有連接真實帳號或付款。
+- 截圖完成後再合入 #248，保留原有桌面、字型模式與轉場修正。這批驗收含 320／375／402 寬度的行程摘要，三者皆能看見完整起迄時間。另實測最近記憶可進入角色頁面、無效封面改讀 852 像素寬的本機天空圖。
+- 合入 #248 後 33 項測試通過，涵蓋原始主線的用字、資料顯示、閱讀墨色、看板、搜尋、地圖、字型與頂欄顏色。
+
+
+### 文字對比抽查
+
+以較淡的內文色作為面板抽查基準，配對實際畫面中面板空白處的 7 × 7 中位色，按 WCAG 相對亮度計算。樣本涵蓋內文、輸入框與工具圖示。
+
+|畫面|中心 x / y|前景|背景取樣|對比|
+|---|---|---|---|---:|
+|最近記憶・light|280 / 405|#505e76|#eaebef|5.50|
+|最近記憶・dark|280 / 405|#c2cbdd|#273246|7.90|
+|空書架・light|88 / 598|#505e76|#f2f3f7|5.91|
+|空書架・dark|88 / 598|#c2cbdd|#232e42|8.36|
+|日曆・light|86 / 260|#505e76|#f7f5f6|6.04|
+|日曆・dark|86 / 260|#c2cbdd|#333a4d|6.95|
+|播放器・light|318 / 515|#505e76|#dee3e9|5.08|
+|播放器・dark|318 / 515|#d9e6f5|#1f2941|11.43|
+|記憶庫・light|285 / 252|#505e76|#f8f7f3|6.11|
+|記憶庫・dark|285 / 252|#c2cbdd|#343b4d|6.86|
+|聊天室輸入框・light|120 / 815|#111111|#f0f0f0|16.57|
+|聊天室輸入框・dark|120 / 815|#f1f6ff|#243853|10.97|
+|聊天室工具・light|141 / 846|#333333|#f0f5fb|11.53|
+|聊天室工具・dark|141 / 846|#d6e9ff|#0a1325|14.97|
+
+
+---
+
+# 首輪紀錄
+
+下方為補修前的原始對照。請以頁首的補修驗收為準。
+
 # 內建 App 驗收紀錄
 截圖為 402 × 874 觸控模擬。點圖可看原尺寸。僅含隔離測試資料。
 
@@ -32,7 +151,7 @@
 
 |畫面|淺色|深色|
 |---|---|---|
-|動態|![full-feed-light](full-feed-light.jpg)|![full-feed-dark](full-feed-dark.jpg)|
+|朋友圈|![full-feed-light](full-feed-light.jpg)|![full-feed-dark](full-feed-dark.jpg)|
 |對話|![full-room-light](full-room-light.jpg)|![full-room-dark](full-room-dark.jpg)|
 |行程|![full-schedule-light](full-schedule-light.jpg)|![full-schedule-dark](full-schedule-dark.jpg)|
 |時間軸|![full-timeline-light](full-timeline-light.jpg)|![full-timeline-dark](full-timeline-dark.jpg)|
@@ -87,8 +206,8 @@
 以下由 DOM 擷取按鈕文字、無障礙名稱或無文字按鈕的元素識別。重複項目合併，內頁入口另見逐項盤點。
 
 ### 聊天
-- 原版　返回、新增、全部、私聊、群聊、AI助手 AI 隨時待命~ 角色卡、預設、世界書、正則、CSS，你說了算、夏以晝 07:05 你睡了嗎 1、沈星回 07:05 剛回到家。 1、訊息、聯絡人、動態、主頁
-- 改版　返回、新增、全部、私聊、群聊、AI助手 AI 隨時待命~ 角色卡、預設、世界書、正則、CSS，你說了算、夏以晝 07:23 你睡了嗎、沈星回 07:23 剛回到家。 1、訊息、聯絡人、動態、主頁
+- 原版　返回、新增、全部、私聊、群聊、AI助手 AI 隨時待命~ 角色卡、預設、世界書、正則、CSS，你說了算、夏以晝 07:05 你睡了嗎 1、沈星回 07:05 剛回到家。 1、訊息、聯絡人、朋友圈、主頁
+- 改版　返回、新增、全部、私聊、群聊、AI助手 AI 隨時待命~ 角色卡、預設、世界書、正則、CSS，你說了算、夏以晝 07:23 你睡了嗎、沈星回 07:23 剛回到家。 1、訊息、聯絡人、朋友圈、主頁
 
 ### 日曆
 - 原版　返回桌面、主題與自定義、我、夏以晝、沈星回、新增日程、12月1日、12月2日、12月3日、12月4日、12月5日、12月6日、12月7日、12月8日、12月9日、12月10日、12月11日、12月12日、12月13日、12月14日、12月15日、12月16日、12月17日、12月18日、12月19日、12月20日、12月21日、12月22日、12月23日、12月24日、12月25日，行憲紀念日、12月26日，連假、12月27日，連假、12月28日、12月29日、12月30日、12月31日、上個月、下個月、時間軸、經期來了、經期走了、今天、新增事項
@@ -155,7 +274,7 @@
 
 |App|原有按鈕與入口|改版後位置與行為|
 |---|---|---|
-|聊天|搜尋、全部／私聊／群聊、加號、身分、訊息、聯絡人、動態、主頁、對話資訊、心聲、紅包、轉帳、代付、位置|原位置，動態空白時新增發文按鈕。訊息、已讀、時間和輸入區位置維持原樣|
+|聊天|搜尋、全部／私聊／群聊、加號、身分、訊息、聯絡人、朋友圈、主頁、對話資訊、心聲、紅包、轉帳、代付、位置|原位置，朋友圈空白時新增發文按鈕。訊息、已讀、時間和輸入區位置維持原樣|
 |日曆|角色、上一月、下一月、今天、日期、農曆、節日、行程點、當日行程、經期、時間軸、天數、調色盤、新增與角色選單|角色橫排、摘要單列，點日期仍看當日行程，新增鈕旁留空。時間軸空白時直接新增。霧紫等既有名稱和 ID 保留|
 |手記|上傳字型、更多、最新一篇、日記本、定時、讓 TA 寫、開啟、刪除|頂欄、書架和內頁保持可達。寫作縮成橫向按鈕，書本以姓名與日期區分|
 |音樂|本地清單、上傳、樣式、設定、推薦、搜尋、我的、刪歌、播放、暫停、上下首、模式、歌手、歌詞、喜歡、評論、分享、佇列、聊天小窗|樣式移到頂欄。空清單用「加入音樂」，有曲目保留加號。只在單一「本地」時省略切換列。唱盤切換改滿版／相框封面，沿用偏好值。音樂進度條的 JSX、樣式與拖動事件保持原樣|
@@ -330,5 +449,5 @@
 |日曆|![日曆 light](merge-full-light-calendar.jpg)|![日曆 dark](merge-full-dark-calendar.jpg)|0.175%|0.248%|
 |現實世界|![現實世界 light](merge-full-light-realworld.jpg)|![現實世界 dark](merge-full-dark-realworld.jpg)|0.000%|0.000%|
 |聊天|![聊天 light](merge-full-light-chat.jpg)|![聊天 dark](merge-full-dark-chat.jpg)|0.015%|0.011%|
-|動態|![動態 light](merge-full-feed-light.jpg)|![動態 dark](merge-full-feed-dark.jpg)|0.015%|0.000%|
+|朋友圈|![朋友圈 light](merge-full-feed-light.jpg)|![朋友圈 dark](merge-full-feed-dark.jpg)|0.015%|0.000%|
 |對話|![對話 light](merge-full-room-light.jpg)|![對話 dark](merge-full-room-dark.jpg)|0.000%|0.000%|
