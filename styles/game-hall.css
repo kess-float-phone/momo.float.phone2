@@ -1,6 +1,8 @@
 /* 遊戲：照設計圖做的大廳、全部遊戲、詳情。顏色只用這裡宣告的幾個。
    設計圖 934 寬對 402，長度都是量出來的；字級再乘使用者的字級倍率。 */
+.game-hub-root:has(:read-write:focus) { --gh-bottom: 0px; }
 .game-hub-root {
+  --gh-bottom: max(34px, var(--home-bar, env(safe-area-inset-bottom, 0px)));
   --gh-ink: #25262a;
   --gh-title: #383334;
   --gh-text: #45433f;
@@ -83,7 +85,7 @@
 .phone-shell .game-hub-root[data-view="creator"] .game-hub-header strong { font-size: min(calc(16.6px * var(--gh-scale)), 5.25vw); }
 
 /* 大廳：不捲動，卡匣吃掉剩下的高度 */
-.game-hub-root:is([data-view="hall"], [data-view="browse"], [data-view="detail"]) .game-hub-scroll { --gh-nav: calc(max(42px, 14px + var(--home-bar, 0px)) + 28px); padding: 0; }
+.game-hub-root:is([data-view="hall"], [data-view="browse"], [data-view="detail"]) .game-hub-scroll { --gh-nav: calc(52px + var(--gh-bottom)); padding: 0; }
 .game-hub-root[data-view="hall"] .game-hub-scroll {
   display: flex;
   flex-direction: column;
@@ -357,7 +359,7 @@
 
 /* 底部三頁 */
 .gh-nav.gh-nav { position: absolute; inset: auto 0 0; z-index: 20; padding-inline: 14.6px; }
-.gh-nav > div { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding-bottom: max(18px, calc(var(--home-bar, 0px) - 6px)); }
+.gh-nav > div { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding-bottom: max(8px, var(--gh-bottom)); }
 .phone-shell .gh-nav button { height: 47px; padding: 0; border: 0; background: none; font: var(--float-weight, 400) calc(12px * var(--gh-scale))/1 var(--gh-serif); letter-spacing: .05em; color: var(--gh-text); white-space: nowrap; cursor: pointer; }
 .gh-nav > div::after {
   content: "";
@@ -373,7 +375,7 @@
 .gh-nav button:active { opacity: .5; }
 
 /* 詳情 */
-.gh-detail { --case-w: min(66vw, 268px); display: flex; flex-direction: column; align-items: center; min-height: 100%; box-sizing: border-box; padding: 20px 29px calc(24px + 56px + var(--home-bar, 0px)); text-align: center; }
+.gh-detail { --case-w: min(66vw, 268px); display: flex; flex-direction: column; align-items: center; min-height: 100%; box-sizing: border-box; padding: 20px 29px calc(80px + var(--gh-bottom)); text-align: center; }
 .phone-shell .game-hub-root .gh-detail h2 { margin: 28px 0 0; font: var(--float-weight, 400) calc(20px * var(--gh-scale))/1.45 var(--gh-serif); letter-spacing: .08em; text-indent: .08em; color: var(--gh-ink); text-wrap: balance; overflow-wrap: anywhere; }
 .phone-shell .gh-detail-tags { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 14px; margin: 6px 0 12px; font: var(--float-weight, 400) calc(12.2px * var(--gh-scale))/1.6 var(--gh-serif); letter-spacing: .08em; color: var(--gh-soft); }
 .phone-shell .gh-detail-note { align-self: stretch; margin: 16px 0 0; padding-top: 18px; border-top: .8px solid var(--gh-line); font: var(--float-weight, 400) calc(14px * var(--gh-scale))/1.9 var(--gh-sans); letter-spacing: .03em; text-align: left; color: var(--gh-text); white-space: pre-line; overflow-wrap: anywhere; }
@@ -383,7 +385,7 @@
 .phone-shell .gh-detail-author strong { min-width: 0; font: var(--float-weight, 400) calc(13px * var(--gh-scale))/1.5 var(--gh-serif); letter-spacing: .05em; color: var(--gh-text); overflow-wrap: anywhere; text-align: left; }
 .phone-shell .gh-detail-author time { flex: none; margin-left: auto; font: var(--float-weight, 400) calc(12px * var(--gh-scale))/1.5 var(--gh-sans); color: var(--gh-soft); }
 .phone-shell .gh-detail-report { align-self: flex-end; height: 44px; margin-top: 4px; padding: 0; border: 0; background: none; font: var(--float-weight, 400) calc(11.5px * var(--gh-scale))/1 var(--gh-sans); color: var(--gh-soft); cursor: pointer; }
-.game-hub-root > .gh-detail-bar { position: absolute; inset: auto 0 0; z-index: 20; padding: 0 14.6px max(6px, calc(var(--home-bar, 0px) - 4px)); background: linear-gradient(transparent, var(--gh-paper) 12px); }
+.game-hub-root > .gh-detail-bar { position: absolute; inset: auto 0 0; z-index: 20; padding: 0 14.6px max(6px, var(--gh-bottom)); background: linear-gradient(transparent, var(--gh-paper) 12px); }
 .gh-detail-actions { display: flex; justify-content: center; gap: 34px; border-top: .8px solid var(--gh-line); }
 .phone-shell .gh-detail-actions button { display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 76px; height: 50px; padding: 0; border: 0; background: none; font: var(--float-weight, 400) calc(13px * var(--gh-scale))/1 var(--gh-serif); color: var(--gh-soft); cursor: pointer; }
 .phone-shell .gh-detail-actions button.is-active { color: var(--gh-accent); }
