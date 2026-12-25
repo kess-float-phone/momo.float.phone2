@@ -229,7 +229,7 @@ const CSS_EXAMPLE = STORY_CSS_EXAMPLE;
 const STORY_THEMES = [
   { id: "paper", color: "#f6f4f1", name: "紙白" },
   { id: "warm", color: "#f3eadc", name: "手帳" },
-  { id: "night", color: "#2a3750", name: "夜讀" },
+  { id: "night", color: "#4d2e2b", name: "夜讀" },
   { id: "ink", color: "#ffffff", name: "水墨" },
   { id: "rose", color: "#f6e3e8", name: "玫瑰" },
   { id: "sage", color: "#e6ebdd", name: "青苔" },
@@ -256,27 +256,53 @@ type StoryComposerAppendRequest = {
 
 const STORY_GENERATION_STATUS = ["整理場景", "續寫劇情", "打磨對白", "寫入故事"];
 const STORY_BOOK_ART = "/art/story/book.webp";
-/** 夜晚版的書。圖進到 public/art/story/ 後填 "/art/story/book-dark.webp" 就會換上；還沒有時先把白天的圖壓暗 */
-const STORY_BOOK_ART_DARK: string | undefined = undefined;
-const STORY_NIGHT_VARS = STORY_BOOK_ART_DARK ? { "--story-paper-dark": `url("${STORY_BOOK_ART_DARK}")` } : undefined;
+const STORY_BOOK_ART_DARK = "/art/story/book-dark.webp";
+/** 底圖是 1290×2795、置中鋪滿；書頁上緣在圖上的高度（白天、夜晚的書不一樣高），正文從這裡往下排 */
+const STORY_ART = { width: 1290, height: 2795, dayEdge: 246, nightEdge: 364 };
+/** 開書的翻頁只在這次打開 Float 的第一次播 */
+let storyBookOpened = false;
+
+/** 第幾章用中文數字，跟書上一樣 */
+function chapterNumber(n: number): string {
+  const digits = "零一二三四五六七八九";
+  if (n < 10) return digits[n];
+  if (n >= 100) return String(n);
+  return `${n < 20 ? "" : digits[Math.floor(n / 10)]}十${n % 10 ? digits[n % 10] : ""}`;
+}
 
 /** 「夜讀」不管系統深淺都用夜晚的書；「紙白」跟著系統；其他配色是她自己挑的淺色紙，深色模式也不換 */
 function StoryBookArt({ theme }: { theme: string }) {
-  if (theme === "night" && STORY_BOOK_ART_DARK) return <ArtBackdrop src={STORY_BOOK_ART_DARK} darkSrc={STORY_BOOK_ART_DARK} />;
+  if (theme === "night") return <ArtBackdrop src={STORY_BOOK_ART_DARK} darkSrc={STORY_BOOK_ART_DARK} />;
   return <ArtBackdrop src={STORY_BOOK_ART} darkSrc={theme === "paper" ? STORY_BOOK_ART_DARK : undefined} />;
 }
 
-/** 使用者的自訂 CSS 自己畫了背景、或排了頭像名字那一列：照她的，不蓋上書頁、不收起那一列 */
-function readCustomCssIntent(css?: string): { background: boolean; heads: boolean } {
+/** 使用者的自訂 CSS 自己畫了背景：照她的，不蓋上書頁 */
+function customCssHasBackground(css?: string): boolean {
   const source = (css || "").replace(/\/\*[\s\S]*?\*\//g, "");
-  return {
-    background: /--c-story-bg-|\.story-(?:app-shell|shell-inner|stage|stage-inner)\b[^{}]*\{[^}]*background/.test(source),
-    heads: /\.story-(?:msg-|avatar-wrap)/.test(source),
-  };
+  return /--c-story-bg-|\.story-(?:app-shell|shell-inner|stage|stage-inner)\b[^{}]*\{[^}]*background/.test(source);
 }
 
 const STORY_INITIAL_LOAD = 10;
 const STORY_LOAD_MORE_COUNT = 10;
+
+/** 夾在書頁上的封面：有頭像用頭像，沒有就用遠山和名字的第一個字 */
+function StoryCoverPlate({ avatar, name }: { avatar?: string; name: string }) {
+  return (
+    <div className="story-meta-cover">
+      {avatar ? <img src={avatar} alt="" /> : (
+        <div className="story-meta-cover-fallback" aria-hidden="true">
+          <svg viewBox="0 0 90 66" fill="currentColor" className="story-cover-hills">
+            <circle cx="60" cy="21" r="11" fill="var(--story-foil)" />
+            <path d="m0 43 30-25 33 27 27-11v32H0" opacity=".22" />
+            <path d="m0 51 25-14 11 7 35-20 19 18v24H0" opacity=".42" />
+            <path d="m0 48 28 4 27-8 35 10v12H0" opacity=".65" />
+          </svg>
+          <span className="story-meta-cover-char">{name.trim().charAt(0) || "書"}</span>
+        </div>
+      )}
+    </div>
+  );
+}
 
 function StoryGeneratingIndicator({
   characterName,
@@ -414,11 +440,22 @@ const StoryComposer = memo(function StoryComposer({
     const root = rootRef.current;
     const shell = root?.closest<HTMLElement>(".story-app-shell");
     if (!root || !shell) return;
-    const sync = () => shell.style.setProperty("--story-composer-h", `${root.offsetHeight}px`);
+    const sync = () => {
+      shell.style.setProperty("--story-composer-h", `${root.offsetHeight}px`);
+      // 書頁上緣落在畫面的哪裡：跟底圖的 center / cover 用同一個算法
+      const scale = Math.max(shell.clientWidth / STORY_ART.width, shell.clientHeight / STORY_ART.height);
+      const top = (shell.clientHeight - STORY_ART.height * scale) / 2;
+      shell.style.setProperty("--story-edge-day", `${Math.round(top + STORY_ART.dayEdge * scale)}px`);
+      shell.style.setProperty("--story-art-unit", `${scale}px`);
+      shell.style.setProperty("--story-art-x", `${(shell.clientWidth - STORY_ART.width * scale) / 2}px`);
+      shell.style.setProperty("--story-art-y", `${top}px`);
+      shell.style.setProperty("--story-edge-night", `${Math.round(top + STORY_ART.nightEdge * scale)}px`);
+    };
     sync();
     if (typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(sync);
     observer.observe(root, { box: "border-box" });
+    observer.observe(shell);
     return () => observer.disconnect();
   }, []);
 
@@ -558,6 +595,15 @@ const StoryComposer = memo(function StoryComposer({
 
 export function StoryApp({ onClose }: StoryAppProps) {
   const [ready, setReady] = useState(false);
+  const openedAtRef = useRef(Date.now());
+  const [bookOpening, setBookOpening] = useState(() => !storyBookOpened);
+  // 關掉動效時不會有 animationend，用計時收掉翻頁那一層
+  useEffect(() => {
+    if (!ready || !bookOpening) return;
+    storyBookOpened = true;
+    const timer = window.setTimeout(() => setBookOpening(false), 1400);
+    return () => window.clearTimeout(timer);
+  }, [ready, bookOpening]);
   const [, setStorageVersion] = useState(0);
   // 公用方案倉庫版本：倉庫內容變化（設定頁/小卷工具寫入）時重新整理方案相關 UI
   const [schemeRepoVersion, setSchemeRepoVersion] = useState(0);
@@ -650,8 +696,8 @@ export function StoryApp({ onClose }: StoryAppProps) {
   const uiPrefs = currentSession?.uiPrefs || {};
   const customFontSource = uiPrefs.customFontDataUrl || uiPrefs.customFontUrl || "";
   const storyShellStyle = customFontSource
-    ? ({ ...STORY_NIGHT_VARS, "--story-font": '"StoryCustomFont", "Songti TC", "Noto Serif TC", "Noto Serif SC", "Songti SC", serif' } as CSSProperties)
-    : STORY_NIGHT_VARS as CSSProperties | undefined;
+    ? ({ "--story-font": '"StoryCustomFont", "Songti TC", "Noto Serif TC", "Noto Serif SC", "Songti SC", serif' } as CSSProperties)
+    : undefined;
   const customFontFace = customFontSource
     ? `@font-face{font-family:"StoryCustomFont";src:url(${JSON.stringify(customFontSource)});font-display:swap;}`
     : "";
@@ -1832,7 +1878,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
   // ── Long-press & context menu handlers ──
   function getClampedContextMenuPoint(clientX: number, clientY: number) {
     if (typeof window === "undefined") return { x: clientX, y: clientY };
-    const menuHalfWidth = 112;
+    const menuHalfWidth = 140;
     const menuHeight = 132;
     return {
       x: Math.min(Math.max(clientX, menuHalfWidth), window.innerWidth - menuHalfWidth),
@@ -2117,9 +2163,14 @@ export function StoryApp({ onClose }: StoryAppProps) {
 
   if (!currentCharacter || !currentSession) return null;
 
+  // 打開劇情之後才寫好的那一段輕輕浮上來；翻舊的不動
+  const isFreshMessage = (createdAt: string) => {
+    const at = Date.parse(createdAt);
+    return at > openedAtRef.current && Date.now() - at < 3000;
+  };
+
   const sessionScope = `.story-session-${currentSession.id}`;
-  const cssIntent = readCustomCssIntent(currentSession.customCSS);
-  const showBookArt = !uiPrefs.wallpaper && !cssIntent.background;
+  const showBookArt = !uiPrefs.wallpaper && !customCssHasBackground(currentSession.customCSS);
   const sectionIndex = Math.max(0, ownerSessions.findIndex((session) => session.id === currentSession.id)) + 1;
   const isMainBranch = (currentSession.branchId || "main") === "main";
   const branchTitle = currentSession.branchName || (isMainBranch ? "主線劇情" : "分線劇情");
@@ -2127,7 +2178,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
 
   if (settingsOpen) {
     return (
-      <div className={`story-app-shell story-session-${currentSession.id}`} data-story-theme={uiPrefs.theme || "paper"} style={storyShellStyle}>
+      <div className={`story-app-shell story-session-${currentSession.id}`} data-story-theme={uiPrefs.theme || "paper"} data-art="page" style={storyShellStyle}>
         {customFontFace ? <style>{customFontFace}</style> : null}
         <StorySettingsPage
           view={settingsView}
@@ -2191,7 +2242,6 @@ export function StoryApp({ onClose }: StoryAppProps) {
       className={`story-app-shell story-session-${currentSession.id}`}
       data-story-theme={uiPrefs.theme || "paper"}
       data-art={showBookArt ? "on" : "off"}
-      data-heads={cssIntent.heads ? "on" : undefined}
       style={storyShellStyle}
       onTouchStart={(event) => handleTouchStart(event.touches[0]?.clientX || 0)}
       onTouchMove={(event) => handleTouchMove(event.touches[0]?.clientX || 0)}
@@ -2211,6 +2261,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
         <SessionCustomCSS css={currentSession.customCSS} scope={sessionScope} />
       ) : null}
 
+      {showBookArt ? <div className="story-ribbon-top" aria-hidden="true" /> : null}
       <div className="story-shell-inner" ref={shellInnerRef}>
 
         {/* ====== 固定頂部標題欄 ====== */}
@@ -2220,7 +2271,14 @@ export function StoryApp({ onClose }: StoryAppProps) {
             <div className="story-header-left">
               <button className="story-top-btn" onClick={onClose} aria-label="關閉劇情模式"><LineIcon name="back" /></button>
             </div>
-            <div className="story-header-center">劇情</div>
+            <div className="story-header-center">
+              <span className="story-header-name">劇情</span>
+              {/* 捲過章節標題後，換成書眉：頭像、名字、這一章 */}
+              <div className="story-header-person">
+                <Avatar src={storyAvatar || undefined} name={storyDisplayName} size="sm" />
+                <div className="story-running-title"><span>{storyDisplayName}</span><small>{branchTitle}</small></div>
+              </div>
+            </div>
             <div className="story-header-right">
               <button className="story-top-btn story-aa-btn" onClick={() => setCssModalOpen(true)} aria-label="頁面樣式">Aa</button>
               <button className="story-top-btn" onClick={() => setMoreOpen((open) => !open)} aria-label="更多" aria-haspopup="menu" aria-expanded={moreOpen}><MoreIcon /></button>
@@ -2236,6 +2294,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
           onScroll={(event) => {
             const node = event.currentTarget;
             stageScrollMemoRef.current = node.scrollTop; // 持續記錄，供設定頁返回時恢復
+            node.closest(".story-app-shell")?.toggleAttribute("data-running", node.scrollTop > 110);
             if (performance.now() < foldToggleSuppressUntilRef.current) return;
             const distanceFromBottom = node.scrollHeight - node.scrollTop - node.clientHeight;
             autoBottomLockRef.current = distanceFromBottom <= 12;
@@ -2245,8 +2304,15 @@ export function StoryApp({ onClose }: StoryAppProps) {
             
             {/* ====== 章節標題 ====== */}
             <div className="story-meta">
-              <div className="story-meta-tags">第 {sectionIndex} 節 · {isMainBranch ? branchTitle : storyDisplayName}</div>
-              <div className="story-meta-title">{isMainBranch ? storyDisplayName : branchTitle}</div>
+              <div className="story-meta-layout">
+                <div className="story-meta-body">
+                  <div className="story-meta-chapter">第{chapterNumber(sectionIndex)}章{isMainBranch ? ` · ${branchTitle}` : ""}</div>
+                  <div className="story-meta-title">{isMainBranch ? storyDisplayName : branchTitle}</div>
+                  <div className="story-meta-tags">{userIdentity?.name || "我"} × {storyDisplayName}</div>
+                  <div className="story-reading-stats"><span>{messages.length} 則訊息</span><strong>{storyStatus}</strong></div>
+                </div>
+                <StoryCoverPlate avatar={storyAvatar} name={storyDisplayName} />
+              </div>
             </div>
 
             {messages.length === 0 ? (
@@ -2287,6 +2353,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
                       className="story-row"
                       data-role={message.role}
                       data-story-message-id={message.id}
+                      data-fresh={isFreshMessage(message.createdAt) ? "" : undefined}
                       onPointerDown={(e) => handleMsgPointerDown(e, message.id)}
                       onPointerMove={handleMsgPointerMove}
                       onPointerUp={handleMsgPointerUp}
@@ -2396,12 +2463,22 @@ export function StoryApp({ onClose }: StoryAppProps) {
                 characterName={storyDisplayName}
                 avatar={currentCharacter.avatar || undefined}
               />
-            ) : messages.length ? (
-              <div className="story-folio" aria-label={`共 ${messages.length} 則訊息`}>— {messages.length} —</div>
-            ) : null}
+            ) : (<>
+              <div className="story-meta-desc">“有些故事，在開始之前就已經寫好了結局。”</div>
+              {messages.length ? <div className="story-folio" aria-label={`共 ${messages.length} 則訊息`}>— {messages.length} —</div> : null}
+            </>)}
           </div>
         </div>
       </div>
+
+      {bookOpening && showBookArt ? (
+        <div className="story-open" aria-hidden="true">
+          <div className="story-open-leaf" onAnimationEnd={() => setBookOpening(false)}>
+            <StoryCoverPlate avatar={storyAvatar} name={storyDisplayName} />
+            <strong>{isMainBranch ? storyDisplayName : branchTitle}</strong>
+          </div>
+        </div>
+      ) : null}
 
       {moreOpen ? (
         <div className="story-more-backdrop" onClick={() => setMoreOpen(false)}>

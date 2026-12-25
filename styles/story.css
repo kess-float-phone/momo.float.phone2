@@ -5,7 +5,7 @@
           --c-story-bg-top: #f6f4f1;
           --c-story-bg-mid: #f6f4f1;
           --c-story-bg-bottom: #f6f4f1;
-          --c-story-text: #2c2d31;
+          --c-story-text: #262629;
           --c-story-text-light: #5c6066;
           --c-story-heading: #2c2d31;
           --c-story-sub: #898c91;
@@ -21,9 +21,10 @@
           --c-story-code-color: #2b2e33;
           --c-story-bold-highlight: rgb(170 190 210 / 32%);
           --c-story-css-box-bg: rgb(251 250 248 / 72%);
-          --c-story-overlay: rgb(70 68 66 / 22%);
+          --c-story-overlay: rgb(70 68 66 / 14%);
           --c-story-meta-bg: #fbfaf8;
         }
+        :where(.story-app-shell[data-story-theme="paper"]) { --story-chapter: #6f7175; --story-placeholder: #66686c; }
         .story-app-shell {
           position: absolute;
           inset: 0;
@@ -31,7 +32,7 @@
           --story-page: var(--c-story-bubble-bg);
           --story-ink: var(--c-story-heading);
           --story-dialogue: var(--c-story-text);
-          --story-narration: color-mix(in srgb, var(--c-story-text) 62%, var(--c-story-sub));
+          --story-narration: var(--c-story-text);
           --story-caption: color-mix(in srgb, var(--c-story-sub) 50%, var(--story-ink));
           --story-ribbon: #d5dde4;
           --story-on-ribbon: #2f3135;
@@ -40,17 +41,24 @@
           --story-cloth: color-mix(in srgb, var(--story-ribbon) 34%, transparent);
           --story-paper-shadow: 0 8px 24px rgb(40 44 52 / 6%);
           --story-paper-shadow-soft: none;
-          /* 書頁範圍：左邊讓開裝訂線，右邊讓開紙邊 */
-          --story-page-left: 45px;
-          --story-page-right: 48px;
+          /* 書頁範圍：左邊讓開裝訂線，右邊讓開紙邊；上緣由 StoryComposer 依底圖算好 */
+          /* 可以按到的東西離螢幕最底至少 34px，不會誤觸 iPhone 的橫條；鍵盤打開時 --home-bar 是 0，這裡也跟著是 0 */
+          --story-safe-bottom: max(var(--home-bar, 0px), min(34px, calc(var(--home-bar, 0px) * 2)));
+          --story-page-left: 57.5px;
+          --story-page-right: 55px;
+          --story-page-edge: var(--story-edge-day, 77px);
+          --story-meta-gap: 58px;
+          --story-header-ink: var(--story-ink);
+          --story-text-size: calc(16.4px * var(--app-text-scale, 1));
+          --story-text-space: .1em;
+          --story-text-line: 27.6px;
+          --story-para-gap: 21px;
           --story-header-h: calc(var(--page-header-safe-top, 48px) + var(--page-header-content-height, 42px));
           --story-line: color-mix(in srgb, var(--story-ink) 26%, transparent);
-          /* 深色字疊在紙上，補到跟設計圖一樣的筆畫；深色模式的白字不用 */
-          --story-stroke: .2px;
+          --story-stroke: .12px;
           color: var(--c-story-text);
           background: linear-gradient(160deg, var(--c-story-bg-top) 0%, var(--c-story-bg-mid) 60%, var(--c-story-bg-bottom) 100%);
-          /* 量過設計圖：這一頁的筆畫是一般明體，比共用的細明體粗，正文也好讀 */
-          --story-font: var(--float-heading, "Songti TC", "Noto Serif TC", serif);
+          --story-font: var(--float-art-serif-regular, "Songti TC", "Noto Serif TC", serif);
           font-family: var(--story-font);
           -webkit-user-select: none;
           user-select: none;
@@ -68,12 +76,14 @@
         .story-app-shell[data-story-theme="ink"] .art-backdrop {
           --art-veil: linear-gradient(rgb(255 255 255 / 42%), rgb(255 255 255 / 42%));
         }
-        /* 深色：書壓暗成深夜藍 */
-        :where(html[data-float-theme="dark"][data-float-dark]) .story-app-shell[data-story-theme="paper"],
-        .story-app-shell[data-story-theme="night"] {
+        /* 深色、又用了桌布或自訂背景（沒有書頁）：深夜藍底、淺色字 */
+        :where(html[data-float-theme="dark"][data-float-dark]) .story-app-shell[data-art="off"][data-story-theme="paper"],
+        .story-app-shell[data-art="off"][data-story-theme="night"] {
           --story-dialogue: #f2f5fa;
-          --story-narration: #b3bccb;
+          --story-narration: #dde3ec;
           --story-caption: #b3bccb;
+          --story-chapter: #b3bccb;
+          --story-placeholder: #a9b3c3;
           --story-ribbon: #33475f;
           --story-on-ribbon: #eef2f7;
           --story-foil: #6d87a3;
@@ -85,14 +95,6 @@
           color-scheme: dark;
           background: #0d172b;
         }
-        :where(html[data-float-theme="dark"][data-float-dark]) .story-app-shell[data-story-theme="paper"] .art-backdrop,
-        .story-app-shell[data-story-theme="night"] .art-backdrop {
-          --art-veil: linear-gradient(rgb(10 20 42 / 78%), rgb(8 17 36 / 84%));
-          background-color: rgb(12 22 44);
-        }
-        /* 有夜晚版的書就不用再壓暗 */
-        .story-app-shell .art-backdrop.art-backdrop[data-night] { --art-veil: linear-gradient(transparent, transparent); }
-
         /* === 頂部標題欄：浮在書的上緣 === */
         .story-header {
           position: absolute;
@@ -119,14 +121,32 @@
           padding: 0 12px;
         }
         .story-header-left { display: flex; justify-content: flex-start; }
-        .story-header-right { display: flex; justify-content: flex-end; }
+        .story-header-right { display: flex; justify-content: flex-end; margin-right: -2px; }
+        .story-header-right .story-top-btn:last-child svg { transform: translateY(-1.6px); }
+        .phone-shell .story-header .story-top-btn svg[stroke="currentColor"] { width: 20px; height: 20px; stroke-width: 1.2; }
+        .story-app-shell .story-composer-tools svg[stroke="currentColor"] { stroke-width: 1.45; }
         .story-header-center {
-          font-size: calc(16px * var(--app-text-scale, 1));
+          font-size: calc(15.2px * var(--app-text-scale, 1));
           font-weight: var(--float-weight, 400);
           line-height: 1.2;
           letter-spacing: .04em;
-          color: var(--story-ink);
+          margin-top: -2px;
+          color: var(--story-header-ink);
+          position: relative;
+          text-align: center;
         }
+        .story-header-person { position: absolute; top: 50%; left: 50%; display: flex; align-items: center; gap: 7px; max-width: 190px; transform: translate(-50%, calc(-50% + 5px)); letter-spacing: .03em; }
+        .story-running-title { min-width: 0; text-align: left; line-height: 1.25; }
+        .story-running-title :is(span, small) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .story-running-title span { font-size: calc(13px * var(--app-text-scale, 1)); }
+        .story-running-title small { font-size: calc(10.5px * var(--app-text-scale, 1)); opacity: .74; }
+        /* components.css 把這一列本身的 opacity 鎖成 1，淡入淡出做在裡面那層 */
+        .story-header-name, .story-header-person, .story-header-person > * { transition: opacity .22s ease, transform .22s ease; }
+        .story-header-person > * { opacity: 0; }
+        [data-running] .story-header-person > * { opacity: 1; }
+        .story-header-name { display: block; }
+        [data-running] .story-header-name { opacity: 0; transform: translateY(-5px); }
+        [data-running] .story-header-person { transform: translate(-50%, -50%); }
         .story-top-btn {
           position: relative;
           width: 44px;
@@ -134,18 +154,19 @@
           padding: 0;
           border: 0;
           background: transparent;
-          color: var(--story-ink);
+          color: var(--story-header-ink);
           display: inline-flex;
           align-items: center;
           justify-content: center;
+          transition: transform 160ms ease-out, opacity 160ms ease-out;
         }
         .story-top-btn::after { content: ""; position: absolute; inset: -1px 0; }
-        .story-aa-btn { font: var(--float-weight, 400) calc(16px * var(--app-text-scale, 1))/1 var(--story-font); }
+        .story-aa-btn { top: -1.5px; left: 5px; font: var(--float-weight, 400) calc(15.7px * var(--app-text-scale, 1))/1 var(--story-font); }
         .story-app-shell :is(button, [role="button"], summary):focus-visible {
           outline: 2px solid var(--story-foil);
           outline-offset: 2px;
         }
-        .story-top-btn:active { opacity: .55; }
+        .story-top-btn:active { opacity: .55; transform: scale(.92); transition-duration: 0s; }
 
         /* 右上角的更多選單 */
         .story-more-backdrop { position: absolute; inset: 0; z-index: 30; }
@@ -182,7 +203,7 @@
           font: calc(12px*var(--app-text-scale,1))/1.6 "SF Mono", "Menlo", monospace;
           resize: vertical;
         }
-        .story-css-main { flex: 1; min-height: 0; overflow-y: auto; padding: 14px 22px calc(18px + var(--home-bar, 0px)); display: flex; flex-direction: column; gap: 16px; }
+        .story-css-main { flex: 1; min-height: 0; overflow-y: auto; padding: 14px 22px calc(8px + var(--story-safe-bottom)); display: flex; flex-direction: column; gap: 16px; }
         .story-theme-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(48px, 1fr)); gap: 4px; }
         .story-theme-row button { min-height: 62px; padding: 6px 2px; border: 0; background: transparent; color: var(--story-caption); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; font: var(--float-weight, 400) var(--art-small)/1.2 var(--story-font); }
         .story-theme-row i { width: 24px; height: 24px; border-radius: 50%; }
@@ -202,9 +223,11 @@
         }
         /* 底圖不動，文字在書頁範圍裡捲；上下緣淡出，不切頁。遮罩掛在捲動框上（大小固定），不隨內容變長 */
         .story-stage {
+          /* 字只在書頁裡：淡出的位置不高過書頁上緣，也不壓到標題列 */
+          --story-text-top: max(var(--story-page-edge), var(--story-header-h));
           --story-fade: linear-gradient(to bottom,
-            transparent calc(var(--story-header-h) - 6px),
-            #000 calc(var(--story-header-h) + 26px),
+            transparent calc(var(--story-text-top) - 4px),
+            #000 calc(var(--story-text-top) + 24px),
             #000 calc(100% - var(--story-composer-h, 116px) - 34px),
             transparent calc(100% - var(--story-composer-h, 116px)));
           flex: 1;
@@ -229,18 +252,29 @@
           gap: 30px;
           min-height: 100%;
           box-sizing: border-box;
-          padding: calc(var(--story-header-h) + var(--story-page-top, 62px)) 0 calc(var(--story-composer-h, 116px) + 30px);
+          padding: calc(var(--story-page-edge) + var(--story-meta-gap)) 0 calc(var(--story-composer-h, 116px) + 22.5px);
         }
-        /* 主畫面 App：標題列只剩一行，底圖往上裁，正文多讓一點才落在圖上的位置 */
-        html[data-ios-status-bar-contained] .story-stage-inner { --story-page-top: 78px; }
         .story-stage-empty .story-stage-inner { padding-bottom: 48px; }
 
-        /* 章節標題 */
-        .story-meta { margin: 0 0 14px; overflow-wrap: anywhere; }
-        .story-meta-tags { font-size: calc(13px * var(--app-text-scale, 1)); line-height: 1.5; letter-spacing: .06em; color: var(--story-caption); }
-        .story-meta-title { margin-top: 6px; font-size: var(--art-title); font-weight: var(--float-weight, 400); line-height: 1.45; letter-spacing: .07em; color: var(--story-ink); }
+        /* 章節標題；右邊夾一張封面 */
+        .story-meta { margin: 0 0 -4px; overflow-wrap: anywhere; }
+        .story-meta-layout { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+        .story-meta-body { min-width: 0; flex: 1; display: flex; flex-wrap: wrap; column-gap: 6px; }
+        .story-meta-chapter { flex: 1 0 100%; font-size: calc(13.4px * var(--app-text-scale, 1)); line-height: 19px; letter-spacing: .03em; color: var(--story-chapter, var(--story-caption)); }
+        .story-meta-title { flex: 1 0 100%; margin-top: 5px; font-size: calc(20px * var(--app-text-scale, 1)); font-weight: var(--float-weight, 400); line-height: 1.4; letter-spacing: .06em; color: var(--story-ink); }
+        .story-meta-tags, .story-reading-stats { margin-top: 6px; font: 400 calc(11.5px * var(--app-text-scale, 1))/1.5 var(--float-art-sans-light); letter-spacing: .03em; color: var(--story-caption); }
+        .story-reading-stats { display: flex; gap: 6px; }
+        .story-reading-stats strong { font-weight: 400; }
+        :is(.story-meta-tags, .story-reading-stats span)::after { content: "·"; margin-left: 6px; font-family: var(--story-font); }
+        .story-meta-cover { position: relative; flex: 0 0 auto; width: 48px; height: 64px; margin-right: var(--story-cover-inset, 12px); overflow: hidden; border-radius: 1px 2px 2px 1px; background: var(--story-cover, #dfe5ea); color: var(--story-cover-ink, #4d5f70); box-shadow: 0 0 0 .5px var(--story-line), 1px 2px 5px rgb(60 52 44 / 16%); }
+        .story-meta-cover::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgb(0 0 0 / 10%), transparent 5%, rgb(255 255 255 / 22%) 8%, transparent 14%); }
+        .story-meta-cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
+        .story-meta-cover-fallback { position: absolute; inset: 0; display: flex; justify-content: center; }
+        .story-cover-hills { position: absolute; left: 0; bottom: 0; width: 100%; opacity: .5; }
+        .story-meta-cover-char { margin-top: 9px; font: var(--float-weight, 400) 15px/1.2 var(--story-font); }
+        .story-meta-desc { margin-top: auto; padding-top: 20px; text-align: center; font-size: calc(12px * var(--app-text-scale, 1)); line-height: 1.6; letter-spacing: .04em; color: var(--story-caption); }
         /* 頁碼：這段劇情有幾則 */
-        .story-folio { margin-top: auto; padding-top: 18px; text-align: center; font-size: calc(13px * var(--app-text-scale, 1)); color: var(--story-caption); font-variant-numeric: tabular-nums; }
+        .story-folio { margin-top: -16px; text-align: center; font-size: calc(12.4px * var(--app-text-scale, 1)); color: var(--story-ink); font-variant-numeric: tabular-nums; }
 
         .story-empty {
           min-height: 30vh;
@@ -308,14 +342,16 @@
           user-select: none;
           -webkit-touch-callout: none;
         }
-        /* 名字、時間：書頁上只留自己寫的那段的小註；角色那段的收在長按選單。
-           自訂 CSS 排了這一列的（data-heads="on"）照舊全部顯示 */
+        /* 每一段前面的頭像、名字、時間：像頁邊的小註，不搶正文 */
         .story-msg-head { display: flex; align-items: center; gap: 8px; }
-        .story-app-shell:not([data-heads="on"]) :is(.story-avatar-wrap, .story-row[data-role="assistant"] .story-msg-head) { display: none; }
-        .story-avatar-wrap { width: 38px; flex: 0 0 38px; }
+        .story-avatar-wrap { width: 24px; flex: 0 0 24px; }
         .story-msg-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; min-width: 0; overflow-wrap: anywhere; }
-        .story-msg-name, .story-msg-time { font-size: var(--art-small); line-height: 1.4; color: var(--story-caption); letter-spacing: .03em; font-variant-numeric: tabular-nums; }
-        .story-row[data-role="user"] { padding-left: 12px; border-left: 2px solid var(--story-foil); box-sizing: border-box; }
+        .story-msg-name { font-size: calc(13px * var(--app-text-scale, 1)); line-height: 1.4; color: var(--story-ink); letter-spacing: .05em; }
+        .story-msg-time { font: 400 calc(11.5px * var(--app-text-scale, 1))/1.4 var(--float-art-sans-light); color: var(--story-caption); letter-spacing: .03em; font-variant-numeric: tabular-nums; }
+        .story-row[data-role="user"] { position: relative; }
+        .story-row[data-role="user"]::before { content: ""; position: absolute; left: -14px; top: 2px; bottom: 2px; width: 2px; border-radius: 1px; background: var(--story-foil); }
+        .story-row[data-fresh] { animation: story-ink-in .42s ease-out; }
+        @keyframes story-ink-in { from { opacity: 0; transform: translateY(6px); } }
         .story-bubble-wrap {
           flex: 1;
           min-width: 0;
@@ -325,9 +361,9 @@
 
         /* 正文塊：透明融入書頁，只是紙上的文字 */
         .story-bubble {
-          line-height: 1.95;
-          letter-spacing: .06em;
-          font-size: var(--art-body);
+          line-height: calc(var(--story-text-line) * var(--app-text-scale, 1));
+          letter-spacing: var(--story-text-space);
+          font-size: var(--story-text-size);
           white-space: pre-wrap;
           word-break: break-word;
           text-align: start;
@@ -510,10 +546,9 @@
           right: 0;
           bottom: 0;
           z-index: 9;
-          padding: 0 29px calc(var(--home-bar, 0px) + 12px) 33px;
+          padding: 0 var(--story-bar-right, 31px) max(14px, var(--story-safe-bottom)) var(--story-bar-left, 33px);
           display: flex;
           flex-direction: column;
-          gap: 4px;
           max-width: 760px;
           margin: 0 auto;
           box-sizing: border-box;
@@ -522,15 +557,18 @@
           display: flex;
           align-items: center;
           gap: 10px;
-          min-height: 60px;
-          border-top: 1px solid color-mix(in srgb, var(--story-ink) 20%, transparent);
+          min-height: 50px;
+          margin-bottom: -6px;
+          position: relative;
+          z-index: 1;
+          box-shadow: 0 -.5px var(--story-bar-rule, color-mix(in srgb, var(--story-ink) 38%, transparent));
         }
         .story-composer-tools-scroll {
           flex: 1;
           min-width: 0;
           display: flex;
           align-items: center;
-          gap: 20px;
+          gap: 24px;
           overflow-x: auto;
           scrollbar-width: none;
           overscroll-behavior-x: contain;
@@ -548,10 +586,10 @@
           display: inline-flex;
           align-items: center;
           justify-content: center;
-          gap: 6px;
+          gap: 4.5px;
           white-space: nowrap;
           font: var(--float-weight, 400) calc(13px * var(--app-text-scale, 1))/1 var(--story-font);
-          letter-spacing: .03em;
+          letter-spacing: 0;
           touch-action: manipulation;
         }
         .story-composer-tools-scroll > .story-catalog-btn { padding-left: 8px; }
@@ -564,28 +602,40 @@
           position: relative;
           flex: 0 0 auto;
           min-width: 81px;
-          min-height: 28px;
-          padding: 3px 18px;
+          min-height: 25.5px;
+          padding: 2px 16px;
           border: 0;
+          box-shadow: inset 0 0 0 .5px var(--story-continue-line, transparent); /* 半像素的細線，border 會被湊成 1px */
           border-radius: 999px;
-          background: var(--story-ribbon);
+          background: var(--story-continue, var(--story-ribbon));
           color: var(--story-on-ribbon);
-          font: var(--float-weight, 400) calc(14px * var(--app-text-scale, 1))/1.2 var(--story-font);
-          letter-spacing: .08em;
+          font: var(--float-weight, 400) calc(14.6px * var(--app-text-scale, 1))/1.2 var(--story-font);
+          letter-spacing: .06em;
+          transition: opacity .16s ease, transform .16s ease;
         }
         .story-continue-btn::after { content: ""; position: absolute; inset: -9px 0; }
-        .story-continue-btn:active { opacity: .7; }
+        .story-continue-btn:active { opacity: .7; transform: scale(.97); }
         .story-continue-btn:disabled { opacity: .55; }
         .story-composer-field {
           display: flex;
           align-items: flex-end;
           margin: 0 -2px;
-          border: 1px solid color-mix(in srgb, var(--story-ink) 19%, transparent);
-          border-radius: 21px;
-          background: color-mix(in srgb, var(--c-story-input-bar) 18%, transparent);
+          position: relative;
+          isolation: isolate;
         }
-        .story-composer:focus-within .story-composer-field {
-          border-color: var(--story-foil);
+        /* 看得到的框比可點的範圍矮，跟設計圖一樣細長 */
+        .story-composer-field::before {
+          content: "";
+          position: absolute;
+          inset: 7px 0;
+          z-index: -1;
+          box-shadow: inset 0 0 0 .5px var(--story-field-line, color-mix(in srgb, var(--story-ink) 36%, transparent));
+          border-radius: 16px;
+          background: color-mix(in srgb, var(--c-story-input-bar) 18%, transparent);
+          transition: box-shadow .16s ease, background .16s ease;
+        }
+        .story-composer:focus-within .story-composer-field::before {
+          box-shadow: inset 0 0 0 1px var(--story-foil);
           background: color-mix(in srgb, var(--c-story-input-bar-focus) 82%, transparent);
         }
         .story-composer textarea {
@@ -593,8 +643,8 @@
           min-width: 0;
           display: block;
           height: auto;
-          min-height: 36px;
-          max-height: 92px;
+          min-height: 44px;
+          max-height: 106px;
           border: none;
           outline: none;
           resize: none;
@@ -605,12 +655,12 @@
           font-size: calc(14px * var(--app-text-scale, 1));
           letter-spacing: .05em;
           line-height: 22px;
-          padding: 7px 4px 7px 16px;
+          padding: 11px 4px 11px 15px;
           box-sizing: border-box;
           appearance: none;
           -webkit-appearance: none;
         }
-        .story-composer textarea::placeholder { color: color-mix(in srgb, var(--story-caption) 82%, var(--c-story-bg-top)); opacity: 1; }
+        .story-composer textarea::placeholder { color: var(--story-placeholder, var(--story-caption)); letter-spacing: .025em; opacity: 1; }
 
         /* 快捷輸入面板：工具列上方的一排，選項過多時左右滑動 */
         .story-quick-panel {
@@ -668,7 +718,7 @@
           display: flex;
           flex-direction: column;
           /* 取書頁中間那塊紙紋放大，邊緣的裝訂線和緞帶不進畫面 */
-          background: var(--story-paper-veil, linear-gradient(transparent, transparent)), var(--story-paper-art, url("/art/story/book.webp")) 52% 62% / 175% auto no-repeat var(--c-story-bg-top);
+          background: var(--story-paper-veil, linear-gradient(transparent, transparent)), var(--story-paper-art, url("/art/story/book.webp")) var(--story-paper-pos, 52% 62% / 175% auto) no-repeat var(--c-story-bg-top);
           color: var(--c-story-text);
           font-family: var(--story-font);
           overflow: hidden;
@@ -676,11 +726,6 @@
         .story-catalog-overlay { z-index: 430; }
         .story-app-shell:is([data-story-theme="warm"], [data-story-theme="rose"], [data-story-theme="sage"]) { --story-paper-veil: linear-gradient(color-mix(in srgb, var(--c-story-bg-bottom) 62%, transparent), color-mix(in srgb, var(--c-story-bg-bottom) 62%, transparent)); }
         .story-app-shell[data-story-theme="ink"] { --story-paper-veil: linear-gradient(rgb(255 255 255 / 42%), rgb(255 255 255 / 42%)); }
-        :where(html[data-float-theme="dark"][data-float-dark]) .story-app-shell[data-story-theme="paper"],
-        .story-app-shell[data-story-theme="night"] {
-          --story-paper-art: var(--story-paper-dark, url("/art/story/book.webp"));
-          --story-paper-veil: linear-gradient(rgb(11 22 44 / 87%), rgb(9 18 37 / 90%));
-        }
         .story-settings-header {
           padding: var(--page-header-safe-top, 48px) 12px 0;
           box-sizing: border-box;
@@ -691,12 +736,12 @@
           flex: 0 0 auto;
         }
         html:not([data-ios-status-bar-contained]) .story-settings-header { margin-top: -7px; }
-        .story-settings-header strong { text-align: center; font-size: calc(16px * var(--app-text-scale, 1)); font-weight: var(--float-weight, 400); letter-spacing: .04em; color: var(--story-ink); }
+        .story-settings-header strong { text-align: center; font-size: calc(16px * var(--app-text-scale, 1)); font-weight: var(--float-weight, 400); letter-spacing: .04em; color: var(--story-header-ink); }
         .story-settings-header button {
           width: 44px; height: 44px; border: 0; background: transparent;
-          color: var(--story-ink); display: flex; align-items: center; justify-content: center;
+          color: var(--story-header-ink); display: flex; align-items: center; justify-content: center;
         }
-        .story-settings-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 22px calc(28px + var(--home-bar, 0px)); overscroll-behavior: contain; }
+        .story-settings-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 22px calc(28px + var(--story-safe-bottom)); overscroll-behavior: contain; }
         .story-settings-card { padding: 22px 0; border-bottom: 1px solid var(--story-rule); }
         .story-settings-scroll > .story-settings-card:last-child { border-bottom: 0; }
         .story-settings-card-head { margin-bottom: 13px; }
@@ -761,7 +806,7 @@
         .story-tail-editor-entry strong { font: var(--float-weight, 400) var(--art-body)/1.3 var(--story-font); }
         .story-tail-editor-entry small { color: var(--story-caption); font-size: var(--art-small); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .story-tail-editor-entry > svg { flex: 0 0 auto; color: var(--story-caption); }
-        .story-tail-editor-overlay { position: absolute; inset: 0; z-index: 410; padding: max(18px,env(safe-area-inset-top,0px)) 14px max(18px,var(--home-bar, 0px)); background: var(--c-story-overlay, var(--c-overlay)); display: flex; align-items: center; justify-content: center; }
+        .story-tail-editor-overlay { position: absolute; inset: 0; z-index: 410; padding: max(18px,env(safe-area-inset-top,0px)) 14px max(18px,var(--story-safe-bottom)); background: var(--c-story-overlay, var(--c-overlay)); display: flex; align-items: center; justify-content: center; }
         .story-tail-editor-modal { width: min(100%,620px); max-height: min(88vh,780px); overflow: hidden; border-radius: 28px; background: var(--c-story-card, var(--story-page)); color: var(--story-ink); box-shadow: var(--ui-shadow-panel); display: flex; flex-direction: column; }
         .story-tail-editor-header { min-height: 62px; padding: 12px 18px 8px 22px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex: 0 0 auto; }
         .story-tail-editor-header strong { color: var(--c-story-heading); font-size: calc(16px * var(--app-text-scale, 1)); }
@@ -776,7 +821,7 @@
         .story-tail-editor-modal .story-prompt-textarea-wrap .story-render-textarea { min-height: 210px; }
         .story-tail-editor-modal .story-settings-preview { margin-top: 16px; padding: 0; background: transparent; }
         .story-tail-editor-modal .story-settings-preview textarea { padding: 12px 14px; border: 0; border-radius: 15px; background: color-mix(in srgb,var(--c-story-text) 6%,transparent); }
-        .story-tail-editor-footer { flex: 0 0 auto; display: grid; grid-template-columns: 1fr 1.55fr; gap: 12px; padding: 13px 22px max(18px,var(--home-bar, 0px)); border-top: 1px solid var(--story-rule); }
+        .story-tail-editor-footer { flex: 0 0 auto; display: grid; grid-template-columns: 1fr 1.55fr; gap: 12px; padding: 13px 22px 18px; border-top: 1px solid var(--story-rule); }
         .story-tail-editor-footer button { min-height: 48px; border: 0; border-radius: 15px; background: transparent; color: var(--story-caption); font: var(--float-weight, 400) var(--art-body)/1 var(--story-font); }
         .story-tail-editor-footer .story-tail-editor-save { background: var(--c-story-heading); color: var(--story-page); }
         .story-settings-label-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 7px; }
@@ -856,14 +901,15 @@
         .story-mini-phone-typing i:nth-child(2) { animation-delay: .13s; }
         .story-mini-phone-typing i:nth-child(3) { animation-delay: .26s; }
         @keyframes story-mini-phone-dot { 0%,70%,100% { opacity: .25; transform: translateY(0); } 35% { opacity: 1; transform: translateY(-2px); } }
-        .story-mini-phone-composer { flex: 0 0 auto; display: flex; align-items: flex-end; gap: 7px; padding: 8px 9px calc(8px + var(--home-bar, 0px)); background: var(--story-page); border-top: 1px solid var(--story-rule); }
+        .story-mini-phone-composer { flex: 0 0 auto; display: flex; align-items: flex-end; gap: 7px; padding: 8px 9px; background: var(--story-page); border-top: 1px solid var(--story-rule); }
         .story-mini-phone-composer textarea { flex: 1; min-width: 0; min-height: 31px; max-height: 72px; padding: 7px 9px; box-sizing: border-box; resize: none; border: 1px solid var(--story-rule); border-radius: 13px; outline: 0; background: var(--story-cloth); color: var(--story-ink); font: var(--float-weight, 400) 12px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
         .story-mini-phone-composer button { width: 31px; height: 31px; flex: 0 0 auto; padding: 0; border: 0; border-radius: 50%; background: var(--story-ink); color: var(--story-page); display: flex; align-items: center; justify-content: center; }
         .story-mini-phone-composer textarea::placeholder { color: var(--story-caption); opacity: 1; }
         .story-mini-phone-composer button:disabled { opacity: .6; }
         .story-send-btn {
-          width: 46px;
-          height: 36px;
+          width: 44px;
+          height: 44px;
+          transition: transform .16s ease, opacity .16s ease;
           flex-shrink: 0;
           padding: 0;
           border: 0;
@@ -874,9 +920,9 @@
           justify-content: center;
           position: relative;
         }
-        .story-send-btn::after { content: ""; position: absolute; inset: -4px 0; }
-        .story-send-btn:active { opacity: .55; }
-        .story-send-btn:disabled { color: var(--story-caption); }
+        .story-send-btn:active { opacity: .55; transform: scale(.92); }
+        .story-send-btn:disabled { color: var(--story-placeholder, var(--story-caption)); }
+        .story-app-shell .story-send-btn svg[stroke="currentColor"] { stroke-width: 1; }
         .story-generating-head {
           transition: opacity 0.18s ease;
         }
@@ -923,13 +969,13 @@
 
         /* === 富文本排版 (Typography Aesthetic) === */
         .story-richtext {
-          font-size: var(--art-body);
+          font-size: var(--story-text-size);
           overflow-x: hidden;
           overflow-wrap: anywhere;
           text-align: justify;
         }
         .story-richtext p {
-          margin: 1.25em 0;
+          margin: var(--story-para-gap) 0;
           text-indent: 0;
         }
         /* 引用、列表內的段落不做首行縮排 */
@@ -1249,7 +1295,7 @@
         .story-pagination-summary > button > span { display:flex; flex-direction:column; gap:4px; }
         .story-pagination-summary strong { font-size:var(--art-small); }
         .story-pagination-summary small { color: var(--story-caption); font-size: var(--art-small); }
-        .story-catalog-scroll { flex:1; min-height:0; overflow-y:auto; padding:18px 15px calc(32px + var(--home-bar, 0px)); overscroll-behavior:contain; -webkit-overflow-scrolling:touch; }
+        .story-catalog-scroll { flex:1; min-height:0; overflow-y:auto; padding:18px 15px calc(32px + var(--story-safe-bottom)); overscroll-behavior:contain; -webkit-overflow-scrolling:touch; }
         .story-book-hero { display:grid; grid-template-columns:112px minmax(0,1fr); gap:18px; align-items:start; margin-bottom:25px; }
         .story-book-cover { width:112px; aspect-ratio:3 / 4; padding:5px; border-radius:20px; background: var(--story-binding), var(--c-story-card, var(--story-cloth)); box-shadow: 2px 2px 0 var(--story-rule), var(--story-paper-shadow); overflow:hidden; }
         .story-book-cover > .ui-avatar,.story-book-cover > .story-group-avatar-grid { width:100% !important; height:100% !important; border-radius:15px !important; }
@@ -1281,7 +1327,7 @@
         .story-directory-open small { color: var(--story-caption); font-size: var(--art-small); white-space:normal; }
         .story-directory-actions { display:flex; align-items:center; gap:5px; padding-right:4px; white-space:nowrap; }
         .story-branch-memory { padding:7px 8px; border:0; border-radius:9px; background:var(--story-cloth); color: var(--story-caption); white-space:nowrap; font: var(--float-weight, 400) var(--art-small)/1.15 var(--story-font); }
-        .story-dialog-backdrop { position:absolute; inset:0; z-index:470; padding:max(18px,env(safe-area-inset-top,0px)) 15px max(18px,var(--home-bar, 0px)); background: var(--c-story-overlay, var(--c-overlay)); display:flex; align-items:center; justify-content:center; }
+        .story-dialog-backdrop { position:absolute; inset:0; z-index:470; padding:max(18px,env(safe-area-inset-top,0px)) 15px max(18px,var(--story-safe-bottom)); background: var(--c-story-overlay, var(--c-overlay)); display:flex; align-items:center; justify-content:center; }
         .story-dialog { width:min(100%,520px); max-height:min(84vh,720px); overflow-y:auto; padding:20px; border-radius:24px; background: var(--c-story-card, var(--story-page)); color: var(--story-ink); box-shadow: var(--ui-shadow-panel); -webkit-overflow-scrolling:touch; }
         .story-dialog > header { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px; }
         .story-dialog > header strong { color:var(--c-story-heading); font-size:calc(16px * var(--app-text-scale, 1)); }
@@ -1306,7 +1352,8 @@
         }
 
 /* 正文：敘述用灰字、對白「」用深色字（只看畫面上的標記，不改存的內容） */
-.story-row:is([data-role="assistant"], [data-role="user"]) .story-bubble .story-richtext { color: var(--story-narration); }
+.story-bubble .story-richtext .story-quote-start { text-indent: -.4em; }
+.story-row:is([data-role="assistant"], [data-role="user"]) .story-bubble .story-richtext { -webkit-text-stroke: var(--story-stroke); color: var(--story-narration); }
 .story-row:is([data-role="assistant"], [data-role="user"]) .story-bubble .story-dialogue { color: var(--story-dialogue); }
 
 /* 模型寫到一半停了：段落下方的原因與「接著寫」 */
@@ -1355,8 +1402,8 @@
 .story-ctx-btn { flex: 1 1 auto; min-height: 44px; padding: 0 14px; border: 0; background: transparent; color: var(--story-ink); font: var(--float-weight, 400) var(--art-body)/1.2 var(--story-font); }
 .story-ctx-btn:active { background: var(--story-cloth); }
 .story-ctx-btn-danger { color: #a5423f; }
-:where(html[data-float-theme="dark"][data-float-dark]) .story-app-shell[data-story-theme="paper"] .story-ctx-btn-danger,
-.story-app-shell[data-story-theme="night"] .story-ctx-btn-danger { color: #f0a3a0; }
+:where(html[data-float-theme="dark"][data-float-dark]) .story-app-shell[data-art="off"][data-story-theme="paper"] .story-ctx-btn-danger,
+.story-app-shell[data-art="off"][data-story-theme="night"] .story-ctx-btn-danger { color: #f0a3a0; }
 
 /* 列的標題 15px、說明 12px；一列一條細線 */
 .story-app-shell :is(.story-owner-avatar-pick, .story-group-select, .story-pagination-summary, .story-tail-editor-entry, .story-settings-row-button, .story-font-upload-button, .story-settings-toggle-row, .story-auto-reading-speed) strong {
@@ -1423,11 +1470,11 @@
 .story-app-shell .story-tail-scheme-row { grid-template-columns: minmax(0, 1fr) repeat(4, 44px); gap: 6px; }
 
 /* 桌布頁 */
-.story-wallpaper-main { padding: 14px 22px calc(28px + var(--home-bar, 0px)); }
+.story-wallpaper-main { padding: 14px 22px calc(28px + var(--story-safe-bottom)); }
 .story-wallpaper-preview { max-height: 56vh; border: 1px solid var(--story-rule); border-radius: 16px; background: var(--story-cloth); background-position: center; background-size: cover; box-shadow: none; color: var(--story-caption); }
 
 /* 目錄：直接寫在紙上 */
-.story-catalog-scroll { padding: 14px 22px calc(32px + var(--home-bar, 0px)); }
+.story-catalog-scroll { padding: 14px 22px calc(32px + var(--story-safe-bottom)); }
 .story-book-hero { grid-template-columns: 84px minmax(0, 1fr); gap: 18px; align-items: center; margin-bottom: 24px; }
 .story-book-cover { width: 84px; padding: 0; border-radius: 3px 9px 9px 3px; background: var(--story-ribbon); box-shadow: 3px 3px 0 var(--story-page), 4px 4px 0 var(--story-rule), 0 10px 22px rgb(40 44 52 / 12%); }
 .story-app-shell .story-book-cover > :is(.ui-avatar, .story-group-avatar-grid, .story-custom-avatar) { border-radius: 0 !important; box-shadow: none; background: transparent; }
@@ -1498,7 +1545,8 @@
 .story-app-shell :is(.story-settings-row-button, .story-tail-editor-entry, .story-pagination-summary, .story-group-heading, .story-owner-avatar-pick) > svg { color: var(--story-caption); }
 
 /* ── 內頁和彈窗：跟書頁同一個輕重 ── */
-.story-app-shell :is(.story-header-center, .story-meta-title, .story-continue-btn, .story-catalog-btn, .story-sequence-play, .story-settings-header strong, .story-dialogue) { -webkit-text-stroke: var(--story-stroke) currentColor; }
+.story-app-shell :is(.story-continue-btn, .story-catalog-btn, .story-sequence-play) { -webkit-text-stroke: calc(var(--story-stroke) * .4) currentColor; }
+.story-app-shell .story-meta-title { -webkit-text-stroke: calc(var(--story-stroke) * 1.4) currentColor; }
 .story-app-shell .ui-avatar, .story-app-shell .ui-avatar * { font-family: var(--story-font); font-weight: var(--float-weight, 400); }
 .story-app-shell :is(.story-settings-page, .story-catalog-overlay, .story-dialog, .story-tail-editor-modal, .modal-dialog, .story-mini-phone, .story-more-menu) { --art-body: calc(14px * var(--app-text-scale, 1)); }
 .story-app-shell :is(.story-settings-card h2, .story-group-heading strong, .story-directory-head h2) { font: var(--float-weight, 400) calc(15px * var(--app-text-scale, 1))/1.35 var(--story-font); letter-spacing: .06em; }
@@ -1553,10 +1601,11 @@
 .story-app-shell .story-group-card[data-active="true"] .story-group-avatar-grid { box-shadow: 0 0 0 3px var(--c-story-bg-top), 0 0 0 4px var(--c-story-accent); }
 .story-app-shell .story-group-card-actions { justify-content: flex-start; margin: 2px 0 0 54px; gap: 0; }
 .story-app-shell .story-group-card-actions button { justify-items: start; padding: 0; color: var(--story-caption); }
-.story-app-shell .story-book-hero { grid-template-columns: 72px minmax(0, 1fr); margin: 6px 0 26px; }
-.story-app-shell .story-book-cover { width: 72px; aspect-ratio: 1; border-radius: 50%; background: transparent; box-shadow: 0 0 0 1px var(--story-rule); }
-.story-app-shell .story-book-cover > :is(.ui-avatar, .story-group-avatar-grid, .story-custom-avatar) { border-radius: 50% !important; background: var(--story-cloth); }
-.story-app-shell .story-book-cover > .ui-avatar { color: var(--story-caption); }
+.story-app-shell .story-book-hero { grid-template-columns: 78px minmax(0, 1fr); margin: 6px 0 26px; }
+.story-app-shell .story-book-cover { width: 78px; aspect-ratio: 3 / 4; border-radius: 1px 3px 3px 1px; background: var(--story-cover, #dfe5ea); box-shadow: 0 0 0 .5px var(--story-line), 2px 3px 8px rgb(60 52 44 / 16%); position: relative; }
+.story-app-shell .story-book-cover::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgb(0 0 0 / 10%), transparent 5%, rgb(255 255 255 / 22%) 8%, transparent 14%); pointer-events: none; }
+.story-app-shell .story-book-cover > :is(.ui-avatar, .story-group-avatar-grid, .story-custom-avatar) { border-radius: 0 !important; background: transparent; }
+.story-app-shell .story-book-cover > .ui-avatar { color: var(--story-cover-ink, #4d5f70); }
 .story-app-shell .story-book-meta h1 { margin-bottom: 4px; font-size: calc(18px * var(--app-text-scale, 1)); }
 
 /* 彈窗、小手機 */
@@ -1566,8 +1615,8 @@
 .story-app-shell .modal-dialog .ui-icon-circle { background: transparent; box-shadow: none; color: #a5423f; }
 .story-app-shell .modal-dialog .ui-icon-circle svg { stroke-width: 1.2; }
 .story-app-shell .modal-dialog .ui-btn-danger { border: 0; background: rgb(165 66 63 / 10%); color: #9a3b38; }
-:where(html[data-float-theme="dark"][data-float-dark]) .story-app-shell[data-story-theme="paper"] .modal-dialog :is(.ui-btn-danger, .ui-icon-circle),
-.story-app-shell[data-story-theme="night"] .modal-dialog :is(.ui-btn-danger, .ui-icon-circle) { color: #f0a3a0; }
+:where(html[data-float-theme="dark"][data-float-dark]) .story-app-shell[data-art="off"][data-story-theme="paper"] .modal-dialog :is(.ui-btn-danger, .ui-icon-circle),
+.story-app-shell[data-art="off"][data-story-theme="night"] .modal-dialog :is(.ui-btn-danger, .ui-icon-circle) { color: #f0a3a0; }
 .story-app-shell .story-group-picker label { border: 0; border-bottom: 1px solid var(--story-rule); border-radius: 0; }
 .story-app-shell .story-group-picker label[data-selected="true"] { border-color: var(--c-story-accent); background: transparent; }
 .story-app-shell .story-group-picker label[data-selected="true"] .ui-avatar { box-shadow: 0 0 0 2px var(--story-page), 0 0 0 3px var(--c-story-accent); }
@@ -1578,7 +1627,6 @@
 .story-app-shell .story-floating-phone-ball { background: color-mix(in srgb, var(--story-ribbon) 82%, transparent); box-shadow: none; }
 .story-app-shell .story-fold-block > summary { text-transform: none; letter-spacing: .06em; }
 .story-app-shell .story-wallpaper-preview { background-color: transparent; }
-.story-app-shell.story-app-shell.story-app-shell :is(.story-dialogue, .story-continue-btn) { -webkit-text-stroke-width: calc(var(--story-stroke) * .5); }
 .story-app-shell .modal-overlay { background: var(--c-story-overlay); }
 .story-app-shell .story-css-box { resize: none; }
 .story-app-shell .story-inline-edit { border-color: var(--story-rule); background: transparent; }
@@ -1597,9 +1645,175 @@
 .story-app-shell .modal-expand .modal-header-btn svg { stroke-width: 1.25; }
 .story-app-shell.story-app-shell.story-app-shell .modal-expand textarea { padding: 10px 6px; border: 0; background: transparent; box-shadow: none; color: var(--c-story-text); font: var(--float-weight, 400) calc(14px * var(--app-text-scale, 1))/1.8 var(--story-font); }
 /* 樣式方案的小視窗掛在手機外殼上（共用元件，顏色寫在行內）：從這一頁打開時換成同一張紙 */
-.phone-shell:has(.story-css-page) .css-scheme-overlay { --story-font: var(--float-heading); background: rgb(70 68 66 / 22%) !important; font-family: var(--story-font); }
+.phone-shell:has(.story-css-page) .css-scheme-overlay { --story-font: var(--float-art-serif-regular); --c-story-drawer-top: rgb(251 250 248 / 74%); background: rgb(70 68 66 / 14%) !important; font-family: var(--story-font); }
 .phone-shell:has(.story-css-page) .css-scheme-overlay > div { border-radius: 20px !important; box-shadow: 0 10px 32px rgb(60 56 52 / 8%) !important; }
 .phone-shell:has(.story-css-page) .css-scheme-overlay :is(span, div, button, input) { font-family: var(--story-font); font-weight: var(--float-weight, 400) !important; letter-spacing: .04em; }
 .phone-shell:has(.story-css-page) .css-scheme-overlay svg { stroke-width: 1.25; }
 .phone-shell:has(.story-css-page) .css-scheme-overlay input { border: 0 !important; border-bottom: 1px solid rgb(44 45 49 / 26%) !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; }
 .phone-shell:has(.story-css-page) .css-scheme-overlay input + button { border-radius: 999px !important; background: #d5dde4 !important; color: #2f3135 !important; }
+
+/* ═══ 夜晚的書（book-dark.webp）：爐火旁的暖色書頁，紙上是深色字 ═══
+   權重跟 tokens.css 的「夜讀」色票一樣，寫在後面才換掉；使用者自己的樣式照樣蓋得過去 */
+html[data-float-theme="dark"][data-float-dark] :where(.story-app-shell:is([data-art="on"], [data-art="page"]))[data-story-theme="paper"],
+html[data-float-theme="dark"][data-float-dark] :where(.story-app-shell)[data-story-theme="paper"] > :where(.story-css-page),
+:where(.story-app-shell:is([data-art="on"], [data-art="page"]))[data-story-theme="night"],
+:where(.story-app-shell)[data-story-theme="night"] > :where(.story-css-page) {
+  color-scheme: light;
+  color: var(--c-story-text);
+  background-color: #1a100d;
+  --c-story-bg-top: #d9c9b1;
+  --c-story-bg-mid: #d3c2aa;
+  --c-story-bg-bottom: #cbb9a1;
+  --c-story-text: #17120e;
+  --c-story-text-light: #44392f;
+  --c-story-text-user: #17120e;
+  --c-story-heading: #17120e;
+  --c-story-sub: #64574a;
+  --c-story-accent: #4b5d6c;
+  --c-story-accent-light: #7d8c97;
+  --c-story-bubble-bg: #d8cab7;
+  --c-story-bubble-border: rgb(40 26 16 / 22%);
+  --c-story-bubble-user: #d6c5ad;
+  --c-story-btn-bg: transparent;
+  --c-story-btn-bg-active: rgb(70 50 30 / 12%);
+  --c-story-btn-border: rgb(40 26 16 / 30%);
+  --c-story-panel: #dccbb3;
+  --c-story-panel-active: #d3c1a8;
+  --c-story-panel-border: rgb(40 26 16 / 22%);
+  --c-story-drawer-top: #d8cab7;
+  --c-story-drawer-bottom: #d3c2aa;
+  --c-story-drawer-border: rgb(40 26 16 / 22%);
+  --c-story-input-bar: #e6d8c3;
+  --c-story-input-bar-focus: #e6d8c3;
+  --c-story-input-border: rgb(40 26 16 / 40%);
+  --c-story-input-inner: transparent;
+  --c-story-input-inner-focus: transparent;
+  --c-story-send-bg: transparent;
+  --c-story-send-bg-active: #4b5d6c;
+  --c-story-send-color: #44392f;
+  --c-story-send-color-active: #17120e;
+  --c-story-meta-bg: rgb(230 216 195 / 50%);
+  --c-story-meta-border: rgb(40 26 16 / 22%);
+  --c-story-cover-bg: #7e2f33;
+  --c-story-cover-border: transparent;
+  --c-story-code-bg: rgb(70 50 30 / 9%);
+  --c-story-code-color: #221a14;
+  --c-story-fold-bg: transparent;
+  --c-story-placeholder: #3d342c;
+  --c-story-quote: #33291f;
+  --c-story-quote-bg: rgb(70 50 30 / 7%);
+  --c-story-table-header-bg: rgb(70 50 30 / 9%);
+  --c-story-bold-highlight: rgb(76 96 114 / 24%);
+  --c-story-css-box-bg: transparent;
+  --c-story-overlay: rgb(16 9 7 / 14%);
+  --story-page: #d8cab7;
+  --story-ink: #17120e;
+  --story-dialogue: var(--c-story-text);
+  --story-narration: var(--c-story-text);
+  --story-chapter: #1d1713;
+  --story-caption: #3f352c;
+  --story-placeholder: #3d342c;
+  --story-header-ink: #f3eee8;
+  --story-ribbon: rgb(76 96 114 / 24%);
+  --story-on-ribbon: #17120e;
+  --story-foil: #5f7484;
+  --story-rule: rgb(40 26 16 / 26%);
+  --story-line: rgb(40 26 16 / 46%);
+  --story-cloth: rgb(70 50 30 / 9%);
+  --story-cover: #632a2d;
+  --story-cover-ink: #ecd9c4;
+  --story-continue: transparent;
+  --story-continue-line: rgb(30 20 14 / 86%);
+  --story-field-line: rgb(40 28 20 / 72%);
+  --story-bar-rule: rgb(40 28 20 / 66%);
+  --story-bar-left: 33.5px;
+  --story-bar-right: 34.5px;
+  --story-paper-shadow: 0 10px 28px rgb(24 12 8 / 22%);
+  --story-page-left: 50.5px;
+  --story-page-right: 70.5px;
+  --story-page-edge: var(--story-edge-night, 113px);
+  --story-meta-gap: 34px;
+  --story-cover-inset: 20px;
+  --story-leaf-left: 8px;
+  --story-leaf-right: 54px;
+  --story-text-size: calc(15.8px * var(--app-text-scale, 1));
+  --story-text-space: .108em;
+  --story-para-gap: 19.4px;
+  --story-paper-art: url("/art/story/book-dark.webp");
+  --story-paper-pos: 28% 19.5% / 118% auto;
+}
+/* 內頁：爐火和椅背留在標題列後面，內容寫在下面的書頁上 */
+html[data-float-theme="dark"][data-float-dark] .story-app-shell[data-story-theme="paper"] :is(.story-settings-page, .story-catalog-overlay),
+.story-app-shell[data-story-theme="night"] :is(.story-settings-page, .story-catalog-overlay) { background-color: #1a100d; }
+html[data-float-theme="dark"][data-float-dark] .story-app-shell[data-story-theme="paper"] :is(.story-settings-scroll, .story-catalog-scroll, .story-css-main, .story-wallpaper-main),
+.story-app-shell[data-story-theme="night"] :is(.story-settings-scroll, .story-catalog-scroll, .story-css-main, .story-wallpaper-main) {
+  margin-top: 16px; padding-left: 26px; padding-right: 40px;
+  -webkit-mask-image: linear-gradient(transparent, #000 18px); mask-image: linear-gradient(transparent, #000 18px);
+}
+/* 目錄、彈窗長在捲動區裡面，遮罩會把它們一起切掉：打開時拿掉 */
+.story-app-shell.story-app-shell.story-app-shell :is(.story-settings-scroll, .story-catalog-scroll):has(.story-catalog-overlay, .story-dialog-backdrop, .story-tail-editor-overlay, .modal-overlay, .modal-expand) { -webkit-mask-image: none !important; mask-image: none !important; }
+html[data-ios-status-bar-contained][data-float-theme="dark"][data-float-dark] .story-app-shell[data-story-theme="paper"] :is(.story-settings-scroll, .story-catalog-scroll, .story-css-main, .story-wallpaper-main),
+html[data-ios-status-bar-contained] .story-app-shell[data-story-theme="night"] :is(.story-settings-scroll, .story-catalog-scroll, .story-css-main, .story-wallpaper-main) { margin-top: 48px; }
+html[data-float-theme="dark"][data-float-dark] .story-app-shell[data-story-theme="paper"] .story-directory-row[data-active="true"]::before,
+.story-app-shell[data-story-theme="night"] .story-directory-row[data-active="true"]::before { left: -14px; border-radius: 2px; }
+html[data-float-theme="dark"][data-float-dark] .story-app-shell:not([data-art="off"])[data-story-theme="paper"] :is(.story-ctx-btn-danger, .modal-dialog .ui-icon-circle, .modal-dialog .ui-btn-danger),
+.story-app-shell:not([data-art="off"])[data-story-theme="night"] :is(.story-ctx-btn-danger, .modal-dialog .ui-icon-circle, .modal-dialog .ui-btn-danger) { color: #7c211e; }
+html[data-float-theme="dark"][data-float-dark] .phone-shell:has(.story-css-page) .css-scheme-overlay { background: rgb(16 9 7 / 14%) !important; }
+
+/* ── 動效：開書、內頁、彈窗 ── */
+.story-open { position: absolute; z-index: 11; left: var(--story-leaf-left, 26px); right: var(--story-leaf-right, 24px); top: calc(var(--story-page-edge) + 4px); bottom: 0; perspective: 1500px; perspective-origin: 30% 40%; pointer-events: none; }
+.story-open-leaf {
+  position: absolute; inset: 0; visibility: hidden; transform-origin: left center; backface-visibility: hidden;
+  display: flex; flex-direction: column; align-items: center; gap: 16px; padding-top: 26%;
+  border-radius: 46% 5px 0 0 / 20px 5px 0 0; color: var(--story-ink); font-family: var(--story-font);
+  background: linear-gradient(90deg, rgb(60 48 38 / 14%), transparent 7%, transparent 92%, rgb(60 48 38 / 6%)), linear-gradient(var(--c-story-bg-top), var(--c-story-bg-bottom));
+  animation: story-leaf-open .95s cubic-bezier(.45, .05, .3, 1) .12s backwards;
+}
+.story-open-leaf .story-meta-cover { width: 84px; height: 112px; margin: 0; }
+.story-open-leaf .story-meta-cover-char { margin-top: 18px; font-size: 24px; }
+.story-open-leaf strong { max-width: 76%; font-size: var(--art-title); font-weight: var(--float-weight, 400); letter-spacing: .06em; text-align: center; }
+@keyframes story-leaf-open {
+  0% { visibility: visible; transform: rotateY(0); opacity: 1; }
+  82% { opacity: 1; }
+  100% { visibility: visible; transform: rotateY(-96deg); opacity: 0; }
+}
+.story-app-shell > .story-settings-page, .story-catalog-overlay { animation: story-page-in .24s ease-out; }
+@keyframes story-page-in { from { opacity: 0; transform: translateX(14px); } }
+.story-app-shell :is(.story-dialog-backdrop, .story-mini-phone-overlay, .story-tail-editor-overlay) { animation: story-fade-in .18s ease-out; }
+.story-app-shell :is(.story-dialog, .story-mini-phone, .story-tail-editor-modal) { animation: story-dialog-in .22s ease-out; }
+.story-ctx-menu { animation: story-fade-in .14s ease-out; }
+@keyframes story-fade-in { from { opacity: 0; } }
+@keyframes story-dialog-in { from { opacity: 0; transform: translateY(8px) scale(.985); } }
+.story-app-shell .story-quick-panel { animation: story-menu-in .16s ease-out; }
+.story-app-shell .story-current-read-btn span { animation: story-fade-in .2s ease-out; }
+/* 頭像尺寸寫在行內（共用元件），書頁上縮小 */
+.story-app-shell :is(.story-msg-head, .story-header-person) .ui-avatar { width: 24px !important; height: 24px !important; font-size: 11px !important; box-shadow: 0 0 0 .5px var(--story-line); }
+.story-app-shell .story-header-person .ui-avatar { background: color-mix(in srgb, var(--story-header-ink) 10%, transparent); color: var(--story-header-ink); }
+.story-app-shell .story-msg-head .ui-avatar * { font-size: 11px !important; }
+/* 緞帶夾在書頁最上面：捲上來的字從緞帶底下過（圖上緞帶的四個角，單位是底圖的一格） */
+.story-ribbon-top { display: none; position: absolute; inset: 0; z-index: 2; pointer-events: none; background: url("/art/story/book-dark.webp") center / cover no-repeat; }
+html[data-float-theme="dark"][data-float-dark] .story-app-shell[data-art="on"][data-story-theme="paper"] .story-ribbon-top,
+.story-app-shell[data-art="on"][data-story-theme="night"] .story-ribbon-top {
+  display: block;
+  --x: var(--story-art-x, 0px); --y: var(--story-art-y, 1px); --u: var(--story-art-unit, .3125px);
+  clip-path: polygon(
+    calc(var(--x) + 1051 * var(--u)) calc(var(--y) + 360 * var(--u)), calc(var(--x) + 1103 * var(--u)) calc(var(--y) + 362 * var(--u)),
+    calc(var(--x) + 1115 * var(--u)) calc(var(--y) + 596 * var(--u)), calc(var(--x) + 1088 * var(--u)) calc(var(--y) + 567 * var(--u)),
+    calc(var(--x) + 1060 * var(--u)) calc(var(--y) + 598 * var(--u)));
+}
+html[data-float-theme="dark"][data-float-dark] .story-app-shell[data-art="on"][data-story-theme="paper"] .story-floating-phone-ball,
+.story-app-shell[data-art="on"][data-story-theme="night"] .story-floating-phone-ball { right: 24px; background: var(--story-page); box-shadow: 0 0 0 1px var(--story-line), 0 4px 12px rgb(24 12 8 / 22%); }
+/* 彈窗、選單：半透明的霧面玻璃加一圈細亮邊，看得出後面還是那一頁書 */
+.story-app-shell :is(.story-dialog, .story-tail-editor-modal, .modal-dialog, .modal-expand, .story-mini-phone, .story-more-menu, .story-ctx-menu, .story-voice-notice) {
+  border: 0; background: color-mix(in srgb, var(--story-page) 72%, transparent);
+  -webkit-backdrop-filter: blur(16px) saturate(1.05); backdrop-filter: blur(16px) saturate(1.05);
+  box-shadow: inset 0 0 0 .5px rgb(255 255 255 / 60%), 0 0 0 .5px var(--story-rule), 0 12px 34px rgb(40 26 18 / 14%);
+}
+.story-app-shell .story-mini-phone > header, .story-app-shell .story-mini-phone-composer { background: transparent; }
+.phone-shell:has(.story-css-page) .css-scheme-overlay > div { -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+/* 樣式方案小視窗的深色：掛在外殼上，讀不到書頁的色票，這裡再給一次 */
+html[data-float-theme="dark"][data-float-dark] .phone-shell:has(.story-app-shell[data-story-theme="paper"] .story-css-page) .css-scheme-overlay,
+.phone-shell:has(.story-app-shell[data-story-theme="night"] .story-css-page) .css-scheme-overlay {
+  --c-story-drawer-top: rgb(220 206 185 / 78%); --c-story-drawer-border: rgb(40 26 16 / 24%); --c-story-text: #17120e; --c-story-sub: #3f352c;
+}
+.phone-shell:has(.story-css-page) .css-scheme-overlay input::placeholder { color: var(--c-story-sub, #66686c); opacity: 1; }

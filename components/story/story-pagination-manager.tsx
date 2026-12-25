@@ -214,7 +214,7 @@ export function StoryPaginationManager(props: StoryPaginationManagerProps) {
 
       {props.view === "all" ? <section className="story-settings-card">
         <div className="story-settings-card-head">
-          <div><h2>劇情分頁設定</h2><p>主線固定為第一節；分線擁有各自獨立的訊息進度</p></div>
+          <div><h2>劇情分頁設定</h2><p>主線固定為第一章；分線擁有各自獨立的訊息進度</p></div>
         </div>
         <div className="story-pagination-summary">
           <button
@@ -244,7 +244,7 @@ export function StoryPaginationManager(props: StoryPaginationManagerProps) {
               <div className="story-book-cover"><AvatarCollage characters={activeOwnerCharacters} large customAvatar={mainSession?.storyAvatar} /></div>
               <div className="story-book-meta">
                 <h1>{title}</h1>
-                <p>共 {props.sessions.length} 節</p>
+                <p>共 {props.sessions.length} 章</p>
                 <p>{pairText}</p>
                 <div className="story-book-tags">
                   {tags.map((tag) => (
@@ -302,7 +302,7 @@ export function StoryPaginationManager(props: StoryPaginationManagerProps) {
                           setCatalogOpen(false);
                         }
                       }}>
-                        <span className="story-directory-number">第 {index + 1} 節</span>
+                        <span className="story-directory-number">第 {index + 1} 章</span>
                         <span>
                           {isMain ? <strong>主線劇情</strong> : (
                             <input
