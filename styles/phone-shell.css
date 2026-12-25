@@ -294,6 +294,18 @@
 }
 
 /* Swipe layer wraps the icon grid to allow drag-to-switch pages */
+/* 只有滑頁層自己用，不往下繼承：手指拖動時不用把每個圖示重算一次 */
+@property --swipe-page {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+@property --swipe-drag {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
 .phone-swipe-layer {
   flex: 1 1 auto;
   min-height: 0;
