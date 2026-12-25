@@ -56,7 +56,7 @@ import { MixMatAutoCover, mixMatHasAutoCover } from "./mixology-preview";
 import { MixologyGame } from "./mixology-game";
 import { CommentThread, MixologyHall } from "./mixology-hall";
 import { ArtBackdrop } from "@/components/ui/art-backdrop";
-import { MixCup } from "./mix-cup";
+import { MixCup, MixScene } from "./mix-cup";
 import { AuthorAvatar, MatCard, MaterialDetail, MixConfirm, MixTagList, SealedNote, formatMixTime } from "./mixology-shared";
 import { MixConnectorSheet } from "./connector-sheet";
 import { MixSlotEditor } from "./slot-editor";
@@ -597,6 +597,8 @@ export function MixologyApp({ onClose, onBusyChange }: { onClose: () => void; on
     if (playing) return <>{games}{null}</>;
 
     const ingredients = MIX_SLOT_ORDER.flatMap(kind => slotMaterials[kind] ?? []);
+    /** 還沒有配方、還沒有對局：窗邊擺一只空杯 */
+    const emptyScene = (tab === "bar" && barTab === "mine" && recipes.length === 0) || (tab === "games" && sessions.length === 0);
     const openingCardId = openingPicker ? mixSlotFirstId(openingPicker.slots, "character") : undefined;
     const openingCard = openingCardId ? getMixMaterial(openingCardId) : null;
 
@@ -611,9 +613,12 @@ export function MixologyApp({ onClose, onBusyChange }: { onClose: () => void; on
         <>
         {games}
         <div className="mixology-app" data-tab={tab}>
-            <ArtBackdrop src="/art/mixology/window.webp" tone="#dfe8f1" className="mix-art" />
+            <ArtBackdrop src="/art/mixology/scene.webp" darkSrc="/art/mixology/scene-dark.webp" tone="#dfe8f1" className="mix-art" />
+            {tab === "bar" && barTab === "create" ? (
+                <MixScene name={ingredients.length ? drinkName : ""} glasses={slotMaterials.glass?.map((item) => item.name)} empty={ingredients.length === 0} parts={ingredients.map((item) => item.id).join()} />
+            ) : emptyScene ? <MixScene name="" empty /> : null}
             <div className="mix-header">
-                <button type="button" className="mix-icon-btn" onClick={onClose} aria-label="返回"><ChevronLeft size={27} strokeWidth={1.3} /></button>
+                <button type="button" className="mix-icon-btn" onClick={onClose} aria-label="返回"><ChevronLeft size={32} strokeWidth={1.05} /></button>
                 <div className="mix-header-title" role="heading" aria-level={1}>獨家特調</div>
                 <div className="mix-header-actions">
                     {tab === "cabinet" ? (
@@ -695,7 +700,7 @@ export function MixologyApp({ onClose, onBusyChange }: { onClose: () => void; on
                 </div>
             ) : null}
 
-            <div className="mix-body" data-fill={tab === "bar" && barTab === "create" ? "true" : undefined}>
+            <div className="mix-body" data-fill={tab === "bar" && barTab === "create" ? "true" : undefined} data-empty={emptyScene ? "true" : undefined}>
                 {tab === "menu" ? (
                     <MixologyHall mode="menu" kind={hallKind} scope={hallScope} onToast={showToast} onImported={refresh} reloadToken={hallReload} onLoadingChange={setHallLoading} onEditLocal={openLocalEditor} />
                 ) : null}
@@ -707,7 +712,7 @@ export function MixologyApp({ onClose, onBusyChange }: { onClose: () => void; on
                 {tab === "bar" ? (
                     <>
                     {barTab === "create" ? (<>
-                        <div className="mix-bar-cup"><MixCup name={ingredients.length ? drinkName : barName} empty={ingredients.length === 0} scene /></div>
+                        <div className="mix-bar-cup" />
                         <div className="mix-bar-slots" role="group" aria-label="這杯的材料">
                             {MIX_SLOT_ORDER.map((kind) => {
                                 const count = slotMaterials[kind]?.length ?? 0;
@@ -716,12 +721,13 @@ export function MixologyApp({ onClose, onBusyChange }: { onClose: () => void; on
                                         type="button"
                                         key={kind}
                                         data-filled={count ? "true" : undefined}
-                                        aria-label={`${MIX_KIND_LABELS[kind]}${count ? `，已放 ${count} 件` : kind === "character" ? "，必選" : "，可留空"}`}
+                                        aria-label={`${MIX_KIND_LABELS[kind]}${count ? `，已放 ${slotMaterials[kind]!.map((item) => item.name).join("、")}` : kind === "character" ? "，必選" : "，可留空"}`}
                                         // 空格子直接進選料（少點一下）；已有料的進這一格的編輯，能疊、能排序、能設條件
                                         onClick={() => (count ? setSlotEditor(kind) : setSlotPicker(kind))}
                                     >
-                                        {MIX_KIND_LABELS[kind]}{count > 1 ? ` ${count}` : ""}
-                                        <ChevronDown size={16} />
+                                        <span>{MIX_KIND_LABELS[kind]}<ChevronDown size={15} /></span>
+                                        {/* 選了什麼直接寫在格子下面 */}
+                                        {count ? <small key={slotMaterials[kind]!.map((item) => item.id).join()}>{slotMaterials[kind]![0].name}{count > 1 ? ` 等 ${count} 件` : ""}</small> : null}
                                     </button>
                                 );
                             })}
@@ -732,7 +738,7 @@ export function MixologyApp({ onClose, onBusyChange }: { onClose: () => void; on
                                     <div className="mix-bar-name"><b>{drinkName}</b></div>
                                 ) : (
                                     <button type="button" className="mix-bar-name" aria-label={`改名：${drinkName}`} onClick={() => { setRecipeName(drinkName); setNameSheet("rename"); }}>
-                                        <b>{drinkName}</b><Pencil size={18} />
+                                        <b>{drinkName}</b><Pencil size={17.5} />
                                     </button>
                                 )}
                                 <div className="mix-bar-parts">{ingredients.length ? ingredients.map((item) => item.name).join(" · ") : "先挑一張角色卡，其他材料可留空"}</div>
@@ -741,13 +747,12 @@ export function MixologyApp({ onClose, onBusyChange }: { onClose: () => void; on
                                 ) : null}
                             </div>
                             <button type="button" className="mix-mix-btn" onClick={handleBrew} disabled={!mixSlotEntries(barSlots, "character").length}>
-                                {barEditing ? "存杯" : "調配"}<MoveRight size={18} />
+                                {barEditing ? "存杯" : "調配"}<MoveRight size={17} />
                             </button>
                         </div>
                     </>
                     ) : recipes.length === 0 ? (
                             <div className="mix-empty">
-                                <div className="mix-empty-cup"><MixCup name="" empty scene /></div>
                                 還沒有調過酒
                                 <br />
                                 到「建立配方」配齊材料，按下「調配」
@@ -773,7 +778,7 @@ export function MixologyApp({ onClose, onBusyChange }: { onClose: () => void; on
                                 })();
                                 return (
                                     <div className="mix-saved" key={recipe.id}>
-                                        <div className="mix-thumb"><MixCup name={recipe.name} /></div>
+                                        <div className="mix-thumb"><MixCup name={recipe.name} glasses={mixSlotEntries(recipe.slots, "glass").map((entry) => (getMixBuiltin(entry.materialId) ?? cabinet.find((m) => m.id === entry.materialId))?.name ?? "")} /></div>
                                         <div className="mix-recipe-main">
                                             <div className="mix-recipe-name">
                                                 {recipe.name}
@@ -849,7 +854,6 @@ export function MixologyApp({ onClose, onBusyChange }: { onClose: () => void; on
                     <>
                         {sessions.length === 0 ? (
                             <div className="mix-empty">
-                                <div className="mix-empty-cup"><MixCup name="" empty scene /></div>
                                 還沒有開過局
                                 <br />
                                 到吧檯調一杯，再從「我的配方」開始
