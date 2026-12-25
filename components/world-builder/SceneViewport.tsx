@@ -772,7 +772,7 @@ export default function SceneViewport({
 
       {placingModel && (
         <div className="wb-placing-hint">
-          點選地面放置「{placingModel.name}」· 按 Esc 取消
+          點地面放置「{placingModel.name}」
         </div>
       )}
       {loadingModelNames.length > 0 && (

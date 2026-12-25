@@ -2462,6 +2462,7 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                     border-radius: var(--ui-radius);
                 }
                 .rh-search-row label:focus-within { box-shadow: inset 0 0 0 1px var(--rh-link); }
+                .rh-root .rh-search-input:focus-visible { outline: none; }
                 .rh-input.rh-search-input { flex: 1; min-width: 0; border: none; padding: 0; background: transparent; }
                 .rh-statusbar {
                     display: flex;

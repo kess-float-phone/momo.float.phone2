@@ -6362,7 +6362,6 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   overflow: hidden;
   color: rgba(255, 255, 255, 0.84);
   font-size: calc(11.5px*var(--app-text-scale,1));
-  font-style: italic;
   font-weight: 450;
   line-height: 1.52;
   letter-spacing: 0.03em;
@@ -7648,7 +7647,6 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   max-width: 78%;
   color: rgba(255, 255, 255, 0.78);
   font-size: calc(15px*var(--app-text-scale,1));
-  font-style: italic;
   font-weight: 450;
   line-height: 1.55;
   letter-spacing: 0.03em;

@@ -103,9 +103,9 @@ export default function PropertyPanel({ selected, onUpdate, onDelete, onArray }:
       {modelSize && (
         <div className="wb-float-section wb-size-row">
           {([
-            [0, "#e55"],
-            [1, "#5b5"],
-            [2, "#55e"],
+            [0, "var(--wb-axis-x)"],
+            [1, "var(--wb-axis-y)"],
+            [2, "var(--wb-axis-z)"],
           ] as const).map(([i, color]) => (
             <span key={i} className="wb-size-tag" style={{ color }}>
               {axisLabels[i]} {modelSize[i].toFixed(2)}
@@ -118,9 +118,9 @@ export default function PropertyPanel({ selected, onUpdate, onDelete, onArray }:
         <span className="wb-float-label">旋轉</span>
         <div className="wb-rotate-grid">
           {([
-            [new THREE.Vector3(1, 0, 0), "X", "#e55"],
-            [new THREE.Vector3(0, 1, 0), "Y", "#5b5"],
-            [new THREE.Vector3(0, 0, 1), "Z", "#55e"],
+            [new THREE.Vector3(1, 0, 0), "X", "var(--wb-axis-x)"],
+            [new THREE.Vector3(0, 1, 0), "Y", "var(--wb-axis-y)"],
+            [new THREE.Vector3(0, 0, 1), "Z", "var(--wb-axis-z)"],
           ] as const).map(([axisVec, label, color]) => {
             const localRotate = (angle: number) => {
               const cur = new THREE.Quaternion().setFromEuler(new THREE.Euler(...rotation));
@@ -176,9 +176,9 @@ export default function PropertyPanel({ selected, onUpdate, onDelete, onArray }:
         ) : (
           <>
             {([
-              [0, "X", "#e55"],
-              [1, "Y", "#5b5"],
-              [2, "Z", "#55e"],
+              [0, "X", "var(--wb-axis-x)"],
+              [1, "Y", "var(--wb-axis-y)"],
+              [2, "Z", "var(--wb-axis-z)"],
             ] as const).map(([axis, label, color]) => (
               <div key={axis} style={{ display: "flex", alignItems: "center", gap: 4, marginBottom: 3 }}>
                 <span style={{ color, fontSize: "calc(11px*var(--app-text-scale,1))", width: 14, textAlign: "center" }}>{label}</span>
@@ -208,7 +208,7 @@ export default function PropertyPanel({ selected, onUpdate, onDelete, onArray }:
         <div className="wb-float-section">
           <span className="wb-float-label">燈光</span>
           <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 4 }}>
-            <span style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "rgba(255,255,255,0.4)" }}>顏色</span>
+            <span className="wb-light-label">顏色</span>
             <input
               type="color"
               value={selected.light.color}
@@ -217,7 +217,7 @@ export default function PropertyPanel({ selected, onUpdate, onDelete, onArray }:
             />
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 4 }}>
-            <span style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "rgba(255,255,255,0.4)", width: 28 }}>強度</span>
+            <span className="wb-light-label">強度</span>
             <input className="wb-scale-slider" type="range" min={0} max={50} step="any"
               value={selected.light.intensity}
               onChange={(e) => onUpdate(id, { light: { ...selected.light!, intensity: parseFloat(e.target.value) } })}
@@ -226,7 +226,7 @@ export default function PropertyPanel({ selected, onUpdate, onDelete, onArray }:
           </div>
           {(selected.light.type === "point" || selected.light.type === "spot") && (
             <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 4 }}>
-              <span style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "rgba(255,255,255,0.4)", width: 28 }}>範圍</span>
+              <span className="wb-light-label">範圍</span>
               <input className="wb-scale-slider" type="range" min={1} max={50} step={1}
                 value={selected.light.range}
                 onChange={(e) => onUpdate(id, { light: { ...selected.light!, range: parseInt(e.target.value) } })}
@@ -237,7 +237,7 @@ export default function PropertyPanel({ selected, onUpdate, onDelete, onArray }:
           {selected.light.type === "spot" && (
             <>
               <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 4 }}>
-                <span style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "rgba(255,255,255,0.4)", width: 28 }}>錐角</span>
+                <span className="wb-light-label">錐角</span>
                 <input className="wb-scale-slider" type="range" min={5} max={90} step={5}
                   value={Math.round(selected.light.angle / Math.PI * 180)}
                   onChange={(e) => onUpdate(id, { light: { ...selected.light!, angle: parseInt(e.target.value) / 180 * Math.PI } })}
@@ -245,7 +245,7 @@ export default function PropertyPanel({ selected, onUpdate, onDelete, onArray }:
                 <span className="wb-scale-value">{Math.round(selected.light.angle / Math.PI * 180)}°</span>
               </div>
               <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 4 }}>
-                <span style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "rgba(255,255,255,0.4)", width: 28 }}>柔和</span>
+                <span className="wb-light-label">柔和</span>
                 <input className="wb-scale-slider" type="range" min={0} max={100} step={5}
                   value={Math.round(selected.light.penumbra * 100)}
                   onChange={(e) => onUpdate(id, { light: { ...selected.light!, penumbra: parseInt(e.target.value) / 100 } })}
@@ -257,7 +257,7 @@ export default function PropertyPanel({ selected, onUpdate, onDelete, onArray }:
           {selected.light.type === "area" && (
             <>
               <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 4 }}>
-                <span style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "rgba(255,255,255,0.4)", width: 28 }}>寬</span>
+                <span className="wb-light-label">寬</span>
                 <input className="wb-scale-slider" type="range" min={0.5} max={10} step="any"
                   value={selected.light.width}
                   onChange={(e) => onUpdate(id, { light: { ...selected.light!, width: parseFloat(e.target.value) } })}
@@ -265,7 +265,7 @@ export default function PropertyPanel({ selected, onUpdate, onDelete, onArray }:
                 <span className="wb-scale-value">{selected.light.width}</span>
               </div>
               <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 4 }}>
-                <span style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "rgba(255,255,255,0.4)", width: 28 }}>高</span>
+                <span className="wb-light-label">高</span>
                 <input className="wb-scale-slider" type="range" min={0.5} max={10} step="any"
                   value={selected.light.height}
                   onChange={(e) => onUpdate(id, { light: { ...selected.light!, height: parseFloat(e.target.value) } })}
@@ -290,9 +290,9 @@ export default function PropertyPanel({ selected, onUpdate, onDelete, onArray }:
               <span className="wb-float-label">軸向</span>
               <div className="wb-array-axis">
                 {([
-                  [0, "X", "#e55"],
-                  [1, "Y", "#5b5"],
-                  [2, "Z", "#55e"],
+                  [0, "X", "var(--wb-axis-x)"],
+                  [1, "Y", "var(--wb-axis-y)"],
+                  [2, "Z", "var(--wb-axis-z)"],
                 ] as const).map(([a, label, color]) => (
                   <button
                     key={a}

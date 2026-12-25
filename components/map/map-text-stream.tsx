@@ -117,7 +117,7 @@ export default function MapTextStream({
             ))}
           </div>
           <div style={{
-            fontSize: "calc(11px*var(--app-text-scale,1))", color: "color-mix(in srgb, var(--c-adv-accent) 72%, transparent)",
+            fontSize: "calc(11px*var(--app-text-scale,1))", color: "var(--c-adv-accent)",
             fontFamily: "inherit", letterSpacing: "0.15em",
           }}>
             {loadingText || "DM 正在書寫命運..."}
@@ -166,7 +166,7 @@ function MessageItem({
       return (
         <div style={{
           textAlign: "center", padding: "4px 12px",
-          fontSize: fontSize * 0.93, fontStyle: "italic", lineHeight,
+          fontSize: fontSize * 0.93, lineHeight,
           color: "var(--c-adv-narration)", whiteSpace: "pre-wrap",
         }}>
           {msg.text}
@@ -236,7 +236,8 @@ function MessageItem({
             <SpeakerAvatar src={avatar} fallback={msg.speaker?.[0]} size={18} />
             <span style={{
               fontSize: "calc(11px*var(--app-text-scale,1))", fontWeight: 600, letterSpacing: "0.05em",
-              color,
+              // 表情色混進主題字色，淺底深底都讀得到
+              color: color.startsWith("#") ? `color-mix(in srgb, ${color} 45%, var(--c-adv-text))` : color,
             }}>
               {msg.speaker}
             </span>
@@ -295,7 +296,7 @@ function MessageItem({
           </div>
           <div style={{
             fontSize: "calc(22px*var(--app-text-scale,1))", fontWeight: 700, letterSpacing: "0.15em",
-            color: msg.emotion === "success" ? "#f0c060" : "#c44040",
+            color: msg.emotion === "success" ? "var(--c-adv-success)" : "var(--c-adv-danger)",
           }}>
             {msg.text}
           </div>
