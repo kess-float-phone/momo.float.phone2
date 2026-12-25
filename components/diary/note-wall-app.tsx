@@ -18,6 +18,7 @@ import {
   subscribeNoteWallChanges,
   updateNoteWallNote,
 } from "@/lib/notewall-client";
+import { ArtBackdrop } from "@/components/ui/art-backdrop";
 import { generateNoteWallCharacterNote, generateNoteWallCharacterReplies } from "@/lib/notewall-engine";
 import { getNoteWallLocalUserId, loadNoteWallTimerSettings, saveNoteWallTimerSettings } from "@/lib/notewall-local";
 import { recordNoteWallCommentEvent, recordNoteWallNoteEvent } from "@/lib/notewall-memory";
@@ -947,6 +948,7 @@ export function NoteWallApp({ onBack, onNotice }: NoteWallAppProps) {
 
   return (
     <section className={`note-wall-app ${noteDrag ? "is-note-dragging" : ""}`}>
+      <ArtBackdrop src="/art/chat/sky.webp" tone="#a3bbe4" />
       <header className="note-wall-header">
         <button type="button" className="page-back-btn" onClick={onBack} aria-label="返回">
           <ChevronLeft size={24} strokeWidth={1.5} />

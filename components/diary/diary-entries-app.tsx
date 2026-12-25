@@ -1,8 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent } from "react";
-import { Bot, ChevronLeft, ChevronRight, Clock3, NotebookPen, Trash2, WandSparkles, X } from "lucide-react";
-import { DotsThree } from "@phosphor-icons/react";
+import { Check, ChevronDown, ChevronRight, Clock3, StickyNote, Trash2, WandSparkles, X } from "lucide-react";
+import { BookBookmark, DotsThree } from "@phosphor-icons/react";
 
 import { loadCharacters } from "@/lib/character-storage";
 import type { Character } from "@/lib/character-types";
@@ -36,7 +36,9 @@ import { explainRequestFailure } from "@/lib/usage-log";
 import { loadMemoryConfig } from "@/lib/memory-storage";
 import { isRerankReady } from "@/lib/memory-rerank";
 import { resolveAuxiliaryApiConfig, resolveRerankApiConfig } from "@/lib/settings-storage";
+import { ArtBackdrop } from "@/components/ui/art-backdrop";
 import { ConfirmDialog } from "@/components/ui/modal";
+import { PageShell } from "@/components/ui/page-shell";
 
 const DIARY_USER_FONT_FAMILY = "AIPhoneDiaryEntryUserFont";
 const DIARY_USER_FONT_STYLE_ID = "ai-phone-diary-entry-user-font-face";
@@ -44,6 +46,8 @@ const DIARY_USER_FONT_STYLE_ID = "ai-phone-diary-entry-user-font-face";
 type DiaryEntriesAppProps = {
   onBack: () => void;
   onNotice?: (message: string) => void;
+  /** 便籤牆開放時才有 */
+  onOpenNotes?: () => void;
 };
 
 type DiaryBook = {
@@ -125,7 +129,7 @@ function DiaryWritingStatus({ label = "寫入中" }: { label?: string }) {
   );
 }
 
-export function DiaryEntriesApp({ onBack, onNotice }: DiaryEntriesAppProps) {
+export function DiaryEntriesApp({ onBack, onNotice, onOpenNotes }: DiaryEntriesAppProps) {
   const [entries, setEntries] = useState<DiaryEntry[]>([]);
   const [characters, setCharacters] = useState<Character[]>([]);
   const [settings, setSettings] = useState<DiaryEntryTimerSettings>(() => loadDiaryEntryTimerSettings());
@@ -134,6 +138,9 @@ export function DiaryEntriesApp({ onBack, onNotice }: DiaryEntriesAppProps) {
   const [fontPanelOpen, setFontPanelOpen] = useState(false);
   const [activeEntry, setActiveEntry] = useState<DiaryEntry | null>(null);
   const [deleteCandidateEntry, setDeleteCandidateEntry] = useState<DiaryEntry | null>(null);
+  const [shelfOpen, setShelfOpen] = useState(false);
+  /** 首頁攤開的是哪一本；沒選過就是最新一篇那本 */
+  const [homeBookId, setHomeBookId] = useState<string | null>(null);
   const [activeCharacterId, setActiveCharacterId] = useState<string | null>(null);
   const [localGeneratingIds, setGeneratingCharacterIds] = useState<string[]>([]);
   const [diaryFontAssetId, setDiaryFontAssetId] = useState<string | null>(() => loadDiaryEntryFontAssetId());
@@ -147,7 +154,7 @@ export function DiaryEntriesApp({ onBack, onNotice }: DiaryEntriesAppProps) {
     [localGeneratingIds, trackedGeneratingIds],
   );
   const [entryDrag, setEntryDrag] = useState<DiaryEntryDragState | null>(null);
-  const entryMainRef = useRef<HTMLElement | null>(null);
+  const entryMainRef = useRef<HTMLDivElement | null>(null);
   const entryTrashRef = useRef<HTMLDivElement | null>(null);
   const fontFileRef = useRef<HTMLInputElement | null>(null);
   const entryDragRef = useRef<DiaryEntryDragSession | null>(null);
@@ -238,7 +245,7 @@ export function DiaryEntriesApp({ onBack, onNotice }: DiaryEntriesAppProps) {
   const diaryEntryStyle = useMemo(() => {
     return {
       ...(diaryFontDataUrl
-        ? { "--diary-entry-font-family": `"NoteWall Huiwen", "${DIARY_USER_FONT_FAMILY}", "NoteWall Ximai", var(--app-font-family)` }
+        ? { "--diary-entry-font-family": `"${DIARY_USER_FONT_FAMILY}", var(--float-heading, serif)` }
         : {}),
       "--diary-entry-font-scale": String(diaryFontScale),
     } as CSSProperties;
@@ -605,147 +612,144 @@ export function DiaryEntriesApp({ onBack, onNotice }: DiaryEntriesAppProps) {
     () => (activeCharacterId ? books.find(book => book.characterId === activeCharacterId) ?? null : null),
     [activeCharacterId, books],
   );
-  const latest = entries[0];
+  const homeBook = books.find(book => book.characterId === homeBookId) ?? books[0] ?? null;
+  const homeEntry = homeBook?.entries[0] ?? null;
   const activeBookBusy = Boolean(activeBook && generatingCharacterIds.includes(activeBook.characterId));
 
+  const timerLabel = settings.enabled ? `每 ${settings.intervalHours} 小時` : "定時未開啟";
+
   return (
-    <section className={`diary-app diary-entry-app ${entryDrag ? "is-entry-dragging" : ""}`} style={diaryEntryStyle}>
+    <section className={`diary-app diary-entry-app ${entryDrag ? "is-entry-dragging" : ""}`} data-view={activeBook ? "list" : "home"} style={diaryEntryStyle}>
+      <ArtBackdrop src={DIARY_SKY} tone="#a3bbe4" />
       {generatingCharacterIds.length > 0 && (
         <div className="diary-generating-toast" role="status">
           <span className="diary-generating-toast-spinner" aria-hidden="true" />
           正在生成日記{generatingCharacterIds.length > 1 ? `（${generatingCharacterIds.length} 篇）` : ""}…
         </div>
       )}
-      <header className="diary-app-header diary-entry-header">
-        <button
-          type="button"
-          className="diary-icon-btn"
-          onClick={() => (activeBook ? setActiveCharacterId(null) : onBack())}
-          aria-label="返回"
-        >
-          <ChevronLeft size={20} />
-        </button>
-        <div>
-          <h1>{activeBook ? `${activeBook.characterName} 的日記` : "日記"}</h1>
-        </div>
-        <input
-          ref={fontFileRef}
-          type="file"
-          accept=".ttf,.otf,.woff,.woff2,font/*,application/font-woff,application/font-woff2"
-          className="hidden"
-          onChange={handleDiaryFontUpload}
-        />
-        <span className="diary-entry-header-actions">
-          <button
-            type="button"
-            className="note-wall-menu-btn diary-font-upload-btn"
-            onClick={() => setFontPanelOpen(true)}
-            aria-label="日記字型設定"
-            title="日記字型設定"
-          >
-            <span className="diary-font-upload-mark" aria-hidden="true">Aa</span>
-          </button>
-          <button type="button" className="note-wall-menu-btn" onClick={() => setTimerSettingsOpen(true)} aria-label="日記設定">
-            <DotsThree size={28} weight="bold" />
-          </button>
-        </span>
-      </header>
-
-      <main ref={entryMainRef} className="diary-entry-main">
-        {!activeBook && latest && (
-          <>
-            <div className="diary-index">
-              <div>
-                <h2>{books.length} 本日記 · {entries.length} 篇</h2>
-                <p>每個角色一本，點開翻閱</p>
-              </div>
-              <button type="button" onClick={() => setTimerSettingsOpen(true)}>
-                <Clock3 size={15} aria-hidden="true" />
-                {settings.enabled ? `每 ${settings.intervalHours} 小時` : "定時未開啟"}
-              </button>
-            </div>
-            <button type="button" className="diary-latest" onClick={() => setActiveEntry(latest)}>
-              <span className="diary-latest-line">
-                <b>最新一頁</b>
-                <time dateTime={latest.createdAt}>{formatEntryTime(latest.createdAt)}</time>
-              </span>
-              <strong>{latest.title}</strong>
-              <span className="diary-latest-excerpt">{clipText(latest.body || latest.blocks.map(blockPlainText).join(" "), 64)}</span>
-              <span className="diary-latest-line">
-                <span>{latest.characterName}</span>
-                <span>翻開日記 <ChevronRight size={15} aria-hidden="true" /></span>
-              </span>
+      <input
+        ref={fontFileRef}
+        type="file"
+        accept=".ttf,.otf,.woff,.woff2,font/*,application/font-woff,application/font-woff2"
+        className="hidden"
+        onChange={handleDiaryFontUpload}
+      />
+      <PageShell
+        title={activeBook ? `${activeBook.characterName}的日記` : "手記"}
+        onBack={() => (activeBook ? setActiveCharacterId(null) : onBack())}
+        bodyRef={entryMainRef}
+        rightAction={
+          <span className="diary-head-actions">
+            <button type="button" onClick={() => setFontPanelOpen(true)} aria-label="日記字型設定" title="日記字型設定">
+              <span className="diary-font-upload-mark" aria-hidden="true">Aa</span>
             </button>
+            <button type="button" onClick={() => setTimerSettingsOpen(true)} aria-label="日記設定">
+              <DotsThree size={26} weight="bold" />
+            </button>
+          </span>
+        }
+        footer={activeBook ? (
+          <div className="diary-list-foot">
+            <button
+              type="button"
+              className="diary-write-btn"
+              disabled={activeBookBusy}
+              aria-busy={activeBookBusy}
+              onClick={() => generateForCharacters([activeBook.characterId])}
+            >
+              <WandSparkles size={18} strokeWidth={1.4} />
+              {activeBookBusy ? <DiaryWritingStatus /> : <span>讓TA寫</span>}
+            </button>
+          </div>
+        ) : null}
+      >
+        {activeBook ? (
+          <>
+            <p className="diary-list-caption">共 {activeBook.entries.length} 篇手寫日常</p>
+            <div className="diary-entry-list">
+              {activeBook.entries.map(entry => (
+                <DiaryEntryCard
+                  key={entry.id}
+                  entry={entry}
+                  isDragSource={entryDrag?.entry.id === entry.id}
+                  onPointerDown={(event) => handleEntryPointerDown(event, entry)}
+                  onPointerMove={handleEntryPointerMove}
+                  onPointerUp={handleEntryPointerUp}
+                  onPointerCancel={handleEntryPointerCancel}
+                  onPointerLeave={handleEntryPointerLeave}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    if (entryDragClickSuppressedRef.current) {
+                      event.preventDefault();
+                      return;
+                    }
+                    setActiveEntry(entry);
+                  }}
+                />
+              ))}
+            </div>
           </>
-        )}
-        {activeBook && <p className="diary-shelf-caption">共 {activeBook.entries.length} 篇手寫日常</p>}
-        {!latest && <p className="diary-shelf-caption">每個角色一本，點開翻閱</p>}
-        {entries.length === 0 ? (
-          <div className="diary-entry-empty">
-            <NotebookPen size={34} strokeWidth={1.5} />
-            <h2>還沒有日記</h2>
-            <p>讓角色先寫一篇，紙面會從這裡開始鋪開。</p>
-            <button type="button" onClick={() => setWritePanelOpen(true)}>讓TA寫一篇</button>
-          </div>
-        ) : activeBook ? (
-          <div className="diary-entry-list">
-            {activeBook.entries.map(entry => (
-              <DiaryEntryCard
-                key={entry.id}
-                entry={entry}
-                isDragSource={entryDrag?.entry.id === entry.id}
-                onPointerDown={(event) => handleEntryPointerDown(event, entry)}
-                onPointerMove={handleEntryPointerMove}
-                onPointerUp={handleEntryPointerUp}
-                onPointerCancel={handleEntryPointerCancel}
-                onPointerLeave={handleEntryPointerLeave}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  if (entryDragClickSuppressedRef.current) {
-                    event.preventDefault();
-                    return;
-                  }
-                  setActiveEntry(entry);
-                }}
-              />
-            ))}
-          </div>
         ) : (
-          <div className="diary-shelf">
-            {[0, 1].map(column => (
-              <div className="diary-shelf-column" key={column}>
-                {books.filter((_, index) => index % 2 === column).map(book => (
-                  <DiaryBookCover
-                    key={book.characterId}
-                    book={book}
-                    busy={generatingCharacterIds.includes(book.characterId)}
-                    onOpen={() => setActiveCharacterId(book.characterId)}
-                  />
-                ))}
+          <div className="diary-home-stage">
+            <div className="diary-home-sky" aria-hidden="true" />
+            {homeEntry ? (
+              <DiarySpread key={homeEntry.id} entry={homeEntry} fontKey={`${diaryFontDataUrl ? 1 : 0}/${diaryFontScale}`} onOpen={() => setActiveEntry(homeEntry)} />
+            ) : (
+              <div className="diary-spread">
+                <div className="diary-spread-head"><span>{formatEntryTime(new Date().toISOString())}</span><span /></div>
+                <div className="diary-spread-blank">
+                  <h2>還沒有日記</h2>
+                  <p>{characters.length ? "讓角色先寫一篇，會從這一頁開始。" : "還沒有角色，先到「角色」建一個。"}</p>
+                </div>
               </div>
-            ))}
+            )}
+            <div className="diary-home-rows">
+              {homeBook ? (
+                <div className="diary-home-row">
+                  <button type="button" className="diary-home-link" onClick={() => setShelfOpen(true)} aria-haspopup="dialog">
+                    <BookBookmark size={22} weight="light" aria-hidden="true" />
+                    <span>{homeBook.characterName}的日記本</span>
+                    <ChevronDown size={16} strokeWidth={1.5} aria-hidden="true" />
+                  </button>
+                  <button type="button" className="diary-home-link diary-home-open" onClick={() => setActiveCharacterId(homeBook.characterId)}>
+                    <span>翻開日記</span>
+                    <ChevronRight size={16} strokeWidth={1.5} aria-hidden="true" />
+                  </button>
+                </div>
+              ) : null}
+              {onOpenNotes ? (
+                <div className="diary-home-row">
+                  <button type="button" className="diary-home-link" onClick={onOpenNotes}>
+                    <StickyNote size={20} strokeWidth={1.3} aria-hidden="true" />
+                    <span>便籤牆</span>
+                    <ChevronRight size={16} strokeWidth={1.5} aria-hidden="true" />
+                  </button>
+                </div>
+              ) : null}
+              <div className="diary-home-row">
+                <button type="button" className="diary-home-link diary-home-timer" onClick={() => setTimerSettingsOpen(true)}>
+                  <Clock3 size={18} strokeWidth={1.3} aria-hidden="true" />
+                  <span>{timerLabel}</span>
+                </button>
+                <button type="button" className="diary-write-btn" onClick={() => setWritePanelOpen(true)}>
+                  <WandSparkles size={18} strokeWidth={1.4} />
+                  <span>讓TA寫</span>
+                </button>
+              </div>
+            </div>
           </div>
         )}
-      </main>
+      </PageShell>
 
-      {entries.length > 0 ? (
-        activeBook ? (
-          <button
-            type="button"
-            className="diary-entry-write-btn"
-            disabled={activeBookBusy}
-            aria-busy={activeBookBusy}
-            onClick={() => generateForCharacters([activeBook.characterId])}
-          >
-            <WandSparkles size={18} strokeWidth={1.7} />
-            {activeBookBusy ? <DiaryWritingStatus /> : <span>讓TA寫</span>}
-          </button>
-        ) : (
-          <button type="button" className="diary-entry-write-btn" onClick={() => setWritePanelOpen(true)}>
-            <WandSparkles size={18} strokeWidth={1.7} />
-            <span>讓TA寫</span>
-          </button>
-        )
+      {shelfOpen ? (
+        <DiaryShelfSheet
+          books={books}
+          total={entries.length}
+          currentId={homeBook?.characterId ?? null}
+          busyIds={generatingCharacterIds}
+          onPick={(characterId) => { setHomeBookId(characterId); setShelfOpen(false); }}
+          onClose={() => setShelfOpen(false)}
+        />
       ) : null}
 
       {timerSettingsOpen ? (
@@ -833,40 +837,130 @@ export function DiaryEntriesApp({ onBack, onNotice }: DiaryEntriesAppProps) {
   );
 }
 
-const DIARY_BOOK_COVER_COUNT = 6;
+const DIARY_SKY = "/art/chat/sky.webp";
 
-function hashText(value: string): number {
-  let hash = 0;
-  for (let index = 0; index < value.length; index += 1) {
-    hash = (hash * 31 + value.charCodeAt(index)) >>> 0;
-  }
-  return hash;
+/** 頭像；沒有就用名字第一個字 */
+function DiaryFace({ avatar, name }: { avatar?: string | null; name: string }) {
+  return avatar ? <img src={avatar} alt="" /> : <b aria-hidden="true">{Array.from(name.trim())[0] ?? "記"}</b>;
 }
 
-function DiaryBookCover({ book, busy, onOpen }: { book: DiaryBook; busy: boolean; onOpen: () => void }) {
-  const hash = hashText(book.characterId);
-  const latest = book.entries[0];
+/** 舊資料可能只有 body 沒有 blocks */
+function entryBlocks(entry: DiaryEntry): DiaryEntryBlock[] {
+  return entry.blocks.length > 0 ? entry.blocks : [{ type: "paragraph", text: entry.body }];
+}
+
+/** 首頁攤開的本子：內文分欄排成左右頁，長的往左滑翻頁，點一下讀整篇 */
+function DiarySpread({ entry, fontKey, onOpen }: { entry: DiaryEntry; fontKey: string; onOpen: () => void }) {
+  const viewRef = useRef<HTMLDivElement>(null);
+  const flowRef = useRef<HTMLDivElement>(null);
+  const [pages, setPages] = useState(1);
+  const [page, setPage] = useState(0);
+
+  useEffect(() => {
+    const view = viewRef.current;
+    const flow = flowRef.current;
+    if (!view || !flow) return;
+    const measure = () => {
+      const gap = parseFloat(getComputedStyle(flow).columnGap) || 0;
+      setPages(Math.max(1, Math.ceil((flow.scrollWidth + gap - 2) / (view.clientWidth + gap))));
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(view);
+    // 字型晚到會改變字寬
+    document.fonts?.addEventListener("loadingdone", measure);
+    return () => { observer.disconnect(); document.fonts?.removeEventListener("loadingdone", measure); };
+  }, [entry, fontKey]);
+
+  const step = () => {
+    const view = viewRef.current;
+    if (!view || !flowRef.current) return view?.clientWidth ?? 1;
+    return view.clientWidth + (parseFloat(getComputedStyle(flowRef.current).columnGap) || 0);
+  };
+  const turn = () => {
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches || document.querySelector('.phone-shell[data-ui-motion="off"]');
+    viewRef.current?.scrollTo({ left: ((page + 1) % pages) * step(), behavior: still ? "auto" : "smooth" });
+  };
+
   return (
-    <button
-      type="button"
-      className="diary-book"
-      data-cover={hash % DIARY_BOOK_COVER_COUNT}
-      onClick={onOpen}
-    >
-      <span className="diary-book-spine" aria-hidden="true" />
-      <span className="diary-book-frame" aria-hidden="true" />
-      <span className="diary-book-label">
-        <span className="diary-book-avatar">
-          {book.avatar ? <img src={book.avatar} alt="" /> : <Bot size={20} />}
-        </span>
-        <strong>{book.characterName}</strong>
-        <em>{busy ? <DiaryWritingStatus /> : "的日記本"}</em>
-      </span>
-      <span className="diary-book-meta">
-        <span>{book.entries.length} 篇</span>
-        <time>{formatEntryTime(latest.createdAt)}</time>
-      </span>
-    </button>
+    <div className="diary-spread">
+      <div className="diary-spread-head">
+        <time dateTime={entry.createdAt}>{formatEntryTime(entry.createdAt)}</time>
+        <span>{entry.characterName}</span>
+      </div>
+      <div
+        ref={viewRef}
+        className="diary-spread-view"
+        role="button"
+        tabIndex={0}
+        aria-label={`讀整篇：${entry.title}`}
+        onClick={onOpen}
+        onKeyDown={event => {
+          if (event.key !== "Enter" && event.key !== " ") return;
+          event.preventDefault();
+          onOpen();
+        }}
+        onScroll={event => setPage(Math.min(pages - 1, Math.round(event.currentTarget.scrollLeft / step())))}
+      >
+        <div ref={flowRef} className="diary-spread-flow diary-lined">
+          <h2>{entry.title}</h2>
+          {entryBlocks(entry).map((block, index) => <DiaryBlockView key={`${block.type}-${index}`} block={block} />)}
+        </div>
+        {Array.from({ length: pages }, (_, index) => <i key={index} style={{ "--at": index } as CSSProperties} aria-hidden="true" />)}
+      </div>
+      {pages > 1 ? (
+        <button type="button" className="diary-spread-turn" onClick={turn} aria-label={`第 ${page + 1} 頁，共 ${pages} 頁，翻頁`}>
+          {page + 1}／{pages}<ChevronRight size={13} strokeWidth={1.5} aria-hidden="true" />
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+function DiaryShelfSheet({ books, total, currentId, busyIds, onPick, onClose }: {
+  books: DiaryBook[];
+  total: number;
+  currentId: string | null;
+  busyIds: string[];
+  onPick: (characterId: string) => void;
+  onClose: () => void;
+}) {
+  return (
+    <div className="nw-modal-backdrop diary-sheet-backdrop" role="dialog" aria-modal="true" aria-label="日記本" onClick={onClose}>
+      <section className="diary-sheet" onClick={event => event.stopPropagation()}>
+        <header>
+          <div>
+            <h2>{books.length} 本日記 · {total} 篇</h2>
+            <p>每個角色一本</p>
+          </div>
+          <button type="button" className="diary-icon-btn" onClick={onClose} aria-label="關閉">
+            <X size={18} />
+          </button>
+        </header>
+        <div className="diary-shelf">
+          {books.map(book => (
+            <button
+              key={book.characterId}
+              type="button"
+              className="diary-shelf-book"
+              aria-current={book.characterId === currentId ? "true" : undefined}
+              onClick={() => onPick(book.characterId)}
+            >
+              <span className="diary-shelf-cover"><DiaryFace avatar={book.avatar} name={book.characterName} /></span>
+              <span className="diary-shelf-text">
+                <strong>{book.characterName}的日記本</strong>
+                <span>
+                  {busyIds.includes(book.characterId)
+                    ? <DiaryWritingStatus />
+                    : <>{book.entries.length} 篇 · <time>{formatEntryTime(book.entries[0].createdAt)}</time></>}
+                </span>
+              </span>
+              {book.characterId === currentId ? <Check size={18} strokeWidth={1.5} aria-hidden="true" /> : null}
+            </button>
+          ))}
+        </div>
+      </section>
+    </div>
   );
 }
 
@@ -875,18 +969,10 @@ function DiaryEntryCardContent({ entry }: { entry: DiaryEntry }) {
   const markers = getEntryMarkers(entry);
   return (
     <>
-      <span className="diary-entry-card-meta">
-        <time dateTime={entry.createdAt}>{formatEntryTime(entry.createdAt)}</time>
-        <span className="diary-entry-card-kicker">DIARY</span>
-      </span>
+      <time dateTime={entry.createdAt}>{formatEntryTime(entry.createdAt)}</time>
       <strong>{entry.title}</strong>
-      {markers.length > 0 ? (
-        <span className="diary-entry-card-markers">
-          {markers.map(marker => <span key={marker} className="diary-entry-marker">{marker}</span>)}
-        </span>
-      ) : null}
       <span className="diary-entry-card-text">{clipText(preview || entry.body, 130)}</span>
-      <span className="diary-entry-author">{entry.characterName}</span>
+      {markers.length > 0 ? <span className="diary-entry-markers">{markers.join(" · ")}</span> : null}
     </>
   );
 }
@@ -949,7 +1035,7 @@ function DiaryEntryFontPanel({
         <header>
           <div>
             <h2>日記字型</h2>
-            <p>{hasCustomFont ? "已使用自訂字型" : "目前使用預設手寫字型"}</p>
+            <p>{hasCustomFont ? "已使用自訂字型" : "目前使用預設字型"}</p>
           </div>
           <button type="button" className="diary-icon-btn" onClick={onClose} aria-label="關閉">
             <X size={18} />
@@ -1211,7 +1297,7 @@ function CharacterAvatarGrid({ characters, selectedIds, busyIds, disabled, onTog
             onClick={() => onToggle(character.id)}
           >
             <span>
-              {character.avatar ? <img src={character.avatar} alt="" /> : <Bot size={18} />}
+              <DiaryFace avatar={character.avatar} name={character.name} />
             </span>
             <strong>{character.name}</strong>
             {busy ? <em><DiaryWritingStatus /></em> : null}
@@ -1225,35 +1311,25 @@ function CharacterAvatarGrid({ characters, selectedIds, busyIds, disabled, onTog
 function DiaryEntryDetail({ entry, onClose }: { entry: DiaryEntry; onClose: () => void }) {
   const markers = getEntryMarkers(entry);
   return (
-    <div className="nw-modal-backdrop" role="dialog" aria-modal="true" onClick={onClose}>
-      <article className="diary-entry-detail-paper" onClick={(event) => event.stopPropagation()}>
-        <span className="diary-entry-paper-clip" aria-hidden="true">
-          <span />
-        </span>
-        <div className="diary-entry-detail-scroll">
-          <header>
-            <div className="diary-entry-detail-top">
-              <span>日記詳情</span>
-              <button type="button" onClick={onClose}>關閉</button>
+    <div className="diary-reader" role="dialog" aria-modal="true" aria-label={entry.title}>
+      <ArtBackdrop src={DIARY_SKY} tone="#a3bbe4" />
+      <PageShell title={`${entry.characterName}的日記`} onBack={onClose}>
+        <article className="diary-leaf">
+          <div className="diary-leaf-scroll">
+            <div className="diary-leaf-text diary-lined">
+              <p className="diary-leaf-date"><time dateTime={entry.createdAt}>{formatEntryTime(entry.createdAt)}</time></p>
+              <h2>{entry.title}</h2>
+              {markers.length > 0 ? <p className="diary-entry-markers">{markers.join(" · ")}</p> : null}
+              <div className="diary-leaf-blocks">
+                {entryBlocks(entry).map((block, index) => (
+                  <DiaryBlockView key={`${block.type}-${index}`} block={block} />
+                ))}
+              </div>
+              <p className="diary-leaf-sign">{entry.characterName}</p>
             </div>
-            <h2>{entry.title}</h2>
-            {markers.length > 0 ? (
-              <span className="diary-entry-detail-markers">
-                {markers.map(marker => <span key={marker} className="diary-entry-marker">{marker}</span>)}
-              </span>
-            ) : null}
-          </header>
-          <div className="diary-entry-blocks">
-            {entry.blocks.map((block, index) => (
-              <DiaryBlockView key={`${block.type}-${index}`} block={block} />
-            ))}
           </div>
-          <footer className="diary-entry-detail-signature">
-            <span>{entry.characterName}</span>
-            <time>{formatEntryTime(entry.createdAt)}</time>
-          </footer>
-        </div>
-      </article>
+        </article>
+      </PageShell>
     </div>
   );
 }
