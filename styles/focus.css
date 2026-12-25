@@ -1,31 +1,33 @@
 /* 專注：照設計圖做的一整片天空。鐘面中心對齊底圖的地平線，位置用頁面高度的比例算（cqh）。 */
 .fcs-page {
-  --fcs-ink: #0c1a42;
-  --fcs-on-cloud: #f6f8ff;
-  --fcs-line: rgb(246 248 255 / 88%);
+  --fcs-ink: rgb(9 19 45);
+  --fcs-ink-soft: rgb(24 40 78);
+  --fcs-on-cloud: rgb(250 251 251);
+  --fcs-on-cloud-soft: rgb(250 251 251 / 92%);
+  --fcs-line: rgb(250 251 251 / 88%);
   --fcs-line-soft: rgb(222 230 252 / 42%);
   --fcs-hair: rgb(222 230 252 / 28%);
-  --fcs-deep: #111d39;
-  --fcs-top: #9cb5dd;
-  --fcs-top-low: #9bb6e2;
+  --fcs-deep: #131e3b;
+  --fcs-top: #98b2da;
+  --fcs-top-low: #9db6e2;
   --fcs-hand: #174bb6;
   --fcs-hand-lit: #a9c6ff;
   --fcs-pop: #1d2a52;
   /* 數字走細的無襯線，中文走襯線，跟設計圖一樣 */
-  --fcs-digits: "Helvetica Neue", "Segoe UI Light", "Roboto";
-  --fcs-font: var(--fcs-digits), var(--float-heading-light);
-  --fcs-thin: 200;
-  --fcs-weight: 300;
+  --fcs-font: "Float Digits Light", var(--float-heading-light);
+  --fcs-time-font: "Float Digits Thin", var(--float-sans);
   --c-text-title: var(--fcs-ink);
   --system-header: transparent;
   background: linear-gradient(var(--fcs-top) 50%, var(--fcs-deep) 50%);
 }
-.phone-shell[data-type-mode="sans"] .fcs-page { --fcs-font: var(--fcs-digits), var(--float-sans); }
-.phone-shell[data-custom-font] .fcs-page { --fcs-font: var(--app-font-family); }
-.phone-shell[data-font-weight="700"] .fcs-page { --fcs-thin: 400; --fcs-weight: 400; }
+.phone-shell[data-type-mode="sans"] .fcs-page { --fcs-font: var(--float-sans); --fcs-time-font: var(--float-sans); }
+.phone-shell[data-type-mode="serif"] .fcs-page { --fcs-font: var(--float-serif); --fcs-time-font: var(--float-serif); }
+.phone-shell[data-custom-font] .fcs-page { --fcs-font: var(--app-font-family); --fcs-time-font: var(--app-font-family); }
+.phone-shell[data-font-weight="700"] .fcs-page { --fcs-font: "Manrope", var(--float-heading); --fcs-time-font: "Float Digits Light", var(--float-sans); }
 .fcs-page.is-scrolled { --system-header: linear-gradient(var(--fcs-top), var(--fcs-top-low)); }
 :where([data-float-theme="dark"][data-float-dark="app"]) .fcs-page {
   --fcs-ink: #eaf0fc;
+  --fcs-ink-soft: #eaf0fc;
   --fcs-on-cloud: #f2f5fc;
   --fcs-deep: #081734;
   --fcs-top: #3c4c6b;
@@ -34,16 +36,6 @@
   --fcs-hand-lit: #a9c6ff;
   --fcs-pop: #16213f;
   color-scheme: dark;
-}
-/* 底圖比設計圖灰一點：天空、雲海各補一層很淡的藍，地平線不動 */
-.fcs-page .art-backdrop {
-  --art-veil: linear-gradient(
-    rgb(190 222 255 / 18%) 0%,
-    rgb(150 190 250 / 20%) 27%,
-    transparent 36%,
-    transparent 45%,
-    rgb(20 40 110 / 12%) 55%
-  );
 }
 /* 夜色：數值照聊天列表那一頁，用同一張天空的都一樣 */
 :where([data-float-theme="dark"][data-float-dark="app"]) .fcs-page .art-backdrop {
@@ -61,7 +53,7 @@
   background-color: rgb(8 23 52);
 }
 .phone-shell .fcs-page.fcs-page .page-header .page-title { font: var(--float-weight, 400) var(--art-title)/1.35 var(--float-heading); letter-spacing: .06em; -webkit-text-stroke: .15px currentColor; }
-.fcs-page .page-back-btn svg { stroke-width: 1.2; }
+.fcs-page .page-back-btn svg { color: var(--fcs-ink-soft); width: 30px; height: 30px; margin-left: -8px; stroke-width: 1.1; }
 
 .fcs-page > .page-body {
   padding-top: 0;
@@ -82,7 +74,7 @@
   padding: max(calc(var(--page-header-safe-top, 48px) + var(--page-header-content-height, 42px) + 8px), calc(31.7cqh - var(--d) / 2)) 9.3cqw calc(20px + var(--home-bar, 0px));
   background: var(--fcs-deep);
   font-family: var(--fcs-font);
-  font-weight: var(--fcs-weight);
+  font-weight: var(--float-weight, 400);
   font-size: var(--art-body);
   line-height: 1.4;
   text-align: center;
@@ -113,16 +105,18 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding-bottom: calc(var(--d) * .034);
+  padding-bottom: calc(var(--d) * .012);
   color: var(--fcs-ink);
 }
 /* 設計圖這一行的筆畫比細明體粗，用一般明體 */
 .fcs-phase { font-family: var(--float-heading); font-weight: var(--float-weight, 400); font-size: var(--art-body); line-height: 1.4; letter-spacing: .06em; -webkit-text-stroke: .2px currentColor; }
-.fcs-time { font-family: var(--fcs-digits), system-ui, sans-serif; font-weight: var(--fcs-thin); font-size: min(calc(61px * var(--app-text-scale, 1)), calc(var(--d) * .22)); }
-.phone-shell[data-custom-font] .fcs-time { font-family: var(--app-font-family); }
+.fcs-time { font-family: var(--fcs-time-font); font-weight: var(--float-weight, 400); font-size: min(calc(60px * var(--app-text-scale, 1)), calc(var(--d) * .22)); }
+.fcs-time > .rolling-number-digit { margin-inline: -.027em; }
+/* 冒號兩側照設計圖留的空隙 */
+.fcs-time > :not(.rolling-number-digit) { margin-inline: .006em .012em; translate: 0 -.075em; }
 /* 走動時秒數直接換，不做滾動，省電 */
 .fcs-clock[data-going="1"] .rolling-number-digit { transition: none; }
-.fcs-progress { position: absolute; top: calc(50% + var(--d) * .15); font-size: var(--art-small); }
+.fcs-progress { position: absolute; top: calc(50% + var(--d) * .16); font-size: var(--art-small); }
 .fcs-clock[data-paused="1"] .fcs-arc { opacity: .45; }
 .fcs-clock[data-paused="1"] .fcs-hand { opacity: .72; }
 
@@ -147,22 +141,25 @@
   font: inherit;
   cursor: pointer;
 }
-.fcs-chip { min-height: 44px; display: grid; place-items: center; }
-.fcs-chip > span { padding: .28em 1.3em; border: 1px solid transparent; border-radius: 99px; white-space: nowrap; }
+.fcs-chip { min-height: 44px; color: var(--fcs-on-cloud-soft); font-size: calc(14px * var(--app-text-scale, 1)); letter-spacing: .03em; display: grid; place-items: center; }
+.fcs-chip > span { padding: .36em 1.42em; border: 1px solid transparent; border-radius: 99px; white-space: nowrap; }
 .fcs-chip[aria-pressed="true"] > span { border-color: var(--fcs-line); }
-.fcs-hint { margin: 12px 0 0; font-size: var(--art-small); }
+/* 圖上這一列的字比底線的正中間低一點 */
+.fcs-pick > * { translate: 0 2px; }
+.fcs-hint { margin: 14px 0 0; font-size: var(--art-small); }
 .fcs-pick {
   position: relative;
   display: flex;
   align-items: center;
   width: 100%;
   min-height: 44px;
-  margin-top: clamp(10px, 2.8cqh, 26px);
+  margin-top: clamp(10px, 2.55cqh, 24px);
   padding-inline: 8px 4px;
   border-bottom: 1px solid var(--fcs-hair);
   text-align: left;
 }
-.fcs-pick > label { flex: none; margin-left: 13px; }
+.fcs-pick > :is(label, select) { font-size: calc(14px * var(--app-text-scale, 1)); letter-spacing: .04em; color: var(--fcs-on-cloud-soft); }
+.fcs-pick > label { flex: none; margin-left: 9px; }
 .fcs-pick > svg { flex: none; }
 .fcs-pick > select {
   flex: 1;
@@ -175,7 +172,8 @@
   box-shadow: none;
   padding: 0 24px 0 12px;
   color: inherit;
-  font: inherit;
+  font-family: inherit;
+  font-weight: inherit;
   text-align: right;
   text-align-last: right;
   text-overflow: ellipsis;
@@ -231,10 +229,12 @@
   grid-template-columns: 1fr 1fr;
   width: 100%;
   margin-top: clamp(16px, 4cqh, 36px);
-  padding: 14px 0 6px;
+  padding: 17px 0 6px;
   border-top: 1px solid var(--fcs-line);
 }
-.fcs-stats > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.fcs-stats > span { display: flex; flex-direction: column; gap: 0; min-width: 0; }
+.fcs-stats > span { position: relative; left: -5px; color: var(--fcs-on-cloud-soft); font-size: calc(14px * var(--app-text-scale, 1)); }
+.fcs-stats > span:last-child { left: 7px; }
 .fcs-stats small { position: relative; align-self: center; font-size: var(--art-small); }
 .fcs-stats svg { position: absolute; left: calc(100% + 3px); top: calc(50% - 6px); transition: transform .2s var(--ease-default); }
 .fcs-stats[aria-expanded="true"] svg { transform: rotate(180deg); }
