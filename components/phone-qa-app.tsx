@@ -7,7 +7,7 @@ import remarkGfm from "remark-gfm";
 // （** 後跟標點時要求前面是空格/標點，中文裡前面通常是漢字），中文訊息大量中招。
 import remarkCjkFriendly from "remark-cjk-friendly";
 import remarkBreaks from "remark-breaks";
-import { AppWindow, Send, History, MessageSquareText, BrushCleaning, Check, ChevronLeft, ChevronRight, Copy, Drama, FileCode2, FileText, Gamepad2, Github, Image as ImageIcon, Loader2, MoreVertical, Paperclip, Pencil, Pin, PinOff, Play, Plus, Square, Trash2, Wrench, X } from "lucide-react";
+import { AppWindow, Send, History, BrushCleaning, Check, ChevronLeft, ChevronRight, Copy, Drama, FileCode2, FileText, Gamepad2, Github, Image as ImageIcon, Loader2, MoreVertical, Paperclip, Pencil, Pin, PinOff, Play, Plus, Square, Trash2, Wrench, X } from "lucide-react";
 import { getQaApiLogs, clearQaApiLogs, type DebugInfo } from "@/lib/api-log-store";
 import { QaFileCard } from "@/components/qa-file-card";
 import { parseQaFileMarker } from "@/lib/qa-computer-tools";
@@ -1072,7 +1072,7 @@ export function PhoneQaApp({ onClose, onNotice }: PhoneQaAppProps) {
       <header className="qa-header">
         <div className="qa-header-left">
           <button type="button" className="qa-icon-btn" onClick={onClose} aria-label="返回">
-            <ChevronLeft size={34} strokeWidth={1.05} />
+            <ChevronLeft size={34} strokeWidth={1.16} />
           </button>
         </div>
         <button type="button" className="qa-header-center" aria-label="連線倉庫" onClick={() => setRepoSheetOpen(true)}>
@@ -1087,10 +1087,13 @@ export function PhoneQaApp({ onClose, onNotice }: PhoneQaAppProps) {
             aria-label="呼叫記錄"
             title="檢視工坊的 AI 呼叫記錄"
           >
-            <History size={24} strokeWidth={1.35} />
+            <History size={24} strokeWidth={1.42} />
           </button>
           <button type="button" className="qa-icon-btn" onClick={() => setDrawerOpen((v) => !v)} aria-label="對話記錄">
-            <MessageSquareText size={23} strokeWidth={1.35} />
+            <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M6 3.5h12a3.5 3.5 0 0 1 3.5 3.5v8a3.5 3.5 0 0 1-3.5 3.5H9L4 22v-4.2A3.5 3.5 0 0 1 2.5 15V7A3.5 3.5 0 0 1 6 3.5Z" />
+              <path d="M7 9h10M7 13h6" />
+            </svg>
           </button>
         </div>
       </header>
@@ -1348,7 +1351,7 @@ export function PhoneQaApp({ onClose, onNotice }: PhoneQaAppProps) {
               </button>
               <button
                 type="button"
-                className="qa-devnotice-btn is-primary"
+                className="qa-devnotice-btn qa-delete-session"
                 onClick={() => {
                   deleteQaSession(deleteTarget.id);
                   setDeleteTarget(null);

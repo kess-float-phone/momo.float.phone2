@@ -688,7 +688,7 @@
 .qa-attach-menu {
   position: absolute;
   left: 0;
-  bottom: calc(100% + 8px);
+  bottom: calc(100% + 18px);
   z-index: 12;
   display: flex;
   flex-direction: column;
@@ -2071,7 +2071,7 @@
   font: 400 var(--art-title)/1.4 var(--float-art-serif-regular);
   letter-spacing: .095em; color: var(--qa-ink);
 }
-.qa-header .qa-header-sub { font: 400 var(--art-small)/1.4 var(--app-font-family, var(--float-sans)); color: var(--qa-ink); }
+.qa-header .qa-header-sub { font: 400 var(--art-small)/1.4 var(--float-art-sans-light); color: var(--qa-ink); }
 .qa-header .qa-header-center { cursor: pointer; padding: 0 8px; min-height: 44px; }
 .qa-header .qa-icon-btn, .qa-app-shell .qa-composer .qa-circle-btn {
   border: none; background: none; box-shadow: none; color: var(--qa-ink);
@@ -2138,10 +2138,13 @@
 .qa-app-shell :is(.qa-input,.qa-sheet-btn,.qa-icon-btn,.qa-composer-input,.qa-attach-menu button,.qa-suggestion) { font-family: var(--app-font-family, var(--float-sans)); }
 .qa-app-shell :is(.qa-sheet-btn,.qa-suggestion) { font-weight: 400; border: 1px solid var(--qa-border-strong); border-radius: 20px; }
 .qa-app-shell .qa-sheet-btn.is-primary { color: var(--qa-ink); background: transparent; border-color: var(--qa-text-secondary); }
-.qa-app-shell:not([data-quiet]) .qa-composer-wrap { position: relative; padding-top: 0; padding-bottom: calc(18px + var(--home-bar, 0px)); }
+.qa-app-shell:not([data-quiet]) .qa-composer-wrap { position: relative; padding-top: 0; padding-bottom: max(34px, calc(18px + var(--home-bar, 0px))); }
 .qa-app-shell:not([data-quiet]) .qa-body { padding-bottom: 20px; }
 @media (max-height: 580px) {
-  .qa-app-shell .qa-composer-wrap { padding-bottom: calc(14px + var(--home-bar, 0px)); }
+  .qa-app-shell .qa-composer-wrap { padding-bottom: max(34px, calc(14px + var(--home-bar, 0px))); }
+}
+@media (hover: none) and (pointer: coarse) {
+  .qa-app-shell .qa-composer-wrap:has(.qa-composer-input:focus) { padding-bottom: 8px; }
 }
 
 /* 抽屜與對話框延續桌面的紙色，文字後方避開桌上物件。 */
@@ -2170,5 +2173,13 @@
   &:is(.is-primary,.qa-rename-confirm) { border-color: color-mix(in srgb,var(--qa-ink) 62%,transparent); }
   &:enabled:is(:hover,:active) { background: var(--qa-state-hover); }
 }
-.qa-app-shell :is(.qa-header,.qa-composer,.qa-drawer,.qa-sheet,.qa-devnotice) button svg { stroke-width: 1.75; }
+.qa-app-shell :is(.qa-composer,.qa-drawer,.qa-sheet,.qa-devnotice) button svg { stroke-width: 1.52; }
 .qa-app-shell .qa-welcome-title { font-weight: 400; }
+html:not([data-float-theme="dark"][data-float-dark]) .qa-app-shell :is(.qa-devnotice-backdrop,.qa-sheet-backdrop,.qa-edit-backdrop,.qa-rename-backdrop) {
+  background: rgb(53 48 40 / 22%);
+}
+.qa-app-shell .qa-devnotice-btn.qa-delete-session {
+  color: #ac4c4c;
+  border: 1px solid color-mix(in srgb, currentColor 60%, transparent);
+}
+[data-float-theme="dark"][data-float-dark="app"] .qa-app-shell .qa-devnotice-btn.qa-delete-session { color: #f1a49d; }
