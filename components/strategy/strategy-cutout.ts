@@ -135,11 +135,13 @@ export async function blendPlain({ data, w, h, scene, faceY }: Figure, base: Rgb
         if (p < (h - 1) * w) visit(p + w);
     }
     await rest();
-    // 背景用平均過的顏色，人物留著原本的細節
+    // 背景用平均過的明暗，不帶照片原本的偏色（不然會比底圖粉）；人物留著原本的細節
     for (let p = 0; p < w * h; p += 1) {
         if (!outside[p]) continue;
-        const own = smooth(SOLID * 0.7, SOLID * 1.4, off[p]);
-        for (const [c, s] of signed.entries()) s[p] = s[p] * own + calm[c][p] * (1 - own);
+        // 下巴以下多半是淺色衣服，摺痕照原樣
+        const own = Math.max(smooth(SOLID * 0.7, SOLID * 1.4, off[p]), smooth(chin - 0.02, chin + 0.05, Math.floor(p / w) / h));
+        const shade = calm[0][p] * 0.3 + calm[1][p] * 0.59 + calm[2][p] * 0.11;
+        for (const s of signed) s[p] = s[p] * own + shade * (1 - own);
     }
     await rest();
     for (let y = 0; y < h; y += 1) {
