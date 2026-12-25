@@ -55,6 +55,7 @@
   /* 標題列和分頁列都沒有實底，捲過去的貼文在它們的邊緣裁掉，不會跟標題、分頁疊字；
      開著彈窗時不能裁（彈窗在同一層），改成鋪底色。 */
   .moments-art > .page-body { --mo-clip-end: var(--chat-tabbar-height, calc(68px + var(--home-bar, 0px))); clip-path: inset(0 0 var(--mo-clip-end)); color: var(--mo-paper); }
+  .chat-app[data-tabbar-hidden] .moments-art > .page-body { --mo-clip-end: 0px; }
   .moments-art.is-scrolled > .page-body {
     clip-path: inset(calc(var(--page-header-safe-top, 48px) + var(--page-header-content-height, 54px)) 0 var(--mo-clip-end));
   }
