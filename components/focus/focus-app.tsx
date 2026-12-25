@@ -30,7 +30,7 @@ import {
 
 type CharLite = { id: string; name: string; avatar: string | null };
 
-const ARC_R = 148;
+const ARC_R = 148.4;
 const ARC_C = 2 * Math.PI * ARC_R;
 const WEEKDAYS = ["日", "一", "二", "三", "四", "五", "六"];
 
@@ -41,19 +41,11 @@ function formatClock(ms: number): string {
   return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
 }
 
-/** 每 6 度一格，每 5 格一條長的；座標先算好，不必每秒重算。 */
-function tickPath(major: boolean): string {
-  let d = "";
-  for (let i = 0; i < 60; i += 1) {
-    if ((i % 5 === 0) !== major) continue;
-    const a = (i * Math.PI) / 30;
-    const inner = major ? 125.5 : 131.5;
-    d += `M${(150 + 138.5 * Math.sin(a)).toFixed(2)} ${(150 - 138.5 * Math.cos(a)).toFixed(2)}L${(150 + inner * Math.sin(a)).toFixed(2)} ${(150 - inner * Math.cos(a)).toFixed(2)}`;
-  }
-  return d;
-}
-const MINOR_TICKS = tickPath(false);
-const MAJOR_TICKS = tickPath(true);
+/** 每格刻度的粗細（1/100px），照設計圖逐格量的：上緣和正下方稍粗，兩側細。 */
+const TICK_WIDTHS = [86, 77, 84, 74, 74, 90, 64, 64, 68, 67, 85, 79, 63, 63, 63, 88, 69, 61, 44, 58, 68, 66, 59, 59, 54, 67, 64, 54, 59, 65, 92, 63, 69, 63, 65, 70, 65, 60, 56, 58, 76, 64, 60, 67, 76, 90, 68, 67, 66, 73, 83, 61, 69, 74, 74, 75, 80, 81, 78, 75];
+const TICKS = TICK_WIDTHS.map((width, i) => (
+  <line key={i} x1="150" x2="150" y1="10.9" y2={i % 5 === 0 ? 22.7 : 18.1} strokeWidth={width / 100 + 0.06} transform={`rotate(${i * 6} 150 150)`} />
+));
 
 /** 換掉的那一位輕輕浮出來，沒變的不動；走動時每秒只有一兩位在換。 */
 function FocusTime({ value }: { value: string }) {
@@ -112,30 +104,31 @@ function FocusClock({ session, minutes, done, onTick }: { session: FocusSession 
 
   return (
     <div className="fcs-clock" data-phase={session?.phase ?? "idle"} data-going={going ? "1" : "0"} data-paused={paused ? "1" : "0"} style={{ ["--lift" as string]: `${Math.round(lift * 100)}%` }}>
-      <span className="fcs-rim" aria-hidden="true" />
+      <span className="fcs-ring" aria-hidden="true" />
       <svg viewBox="0 0 300 300" className="fcs-dial" aria-hidden="true">
         <defs>
-          <linearGradient id="fcs-hand" gradientUnits="userSpaceOnUse" x1="0" y1="12" x2="0" y2="77">
+          <linearGradient id="fcs-hand" gradientUnits="userSpaceOnUse" x1="0" y1="10" x2="0" y2="77">
             <stop offset="0" className="fcs-hand-tip" />
+            <stop offset="0.72" className="fcs-hand-mid" />
             <stop offset="1" className="fcs-hand-tail" />
           </linearGradient>
           <radialGradient id="fcs-glow">
-            <stop offset="0" stopColor="#ffe3bd" stopOpacity="0.85" />
+            <stop offset="0" stopColor="#ffe3bd" stopOpacity="0.4" />
             <stop offset="1" stopColor="#ffe3bd" stopOpacity="0" />
           </radialGradient>
         </defs>
-        <circle className="fcs-glass" cx="150" cy="150" r="147" />
-        <circle className="fcs-rim-inner" cx="150.6" cy="149.4" r="145" />
-        <path className="fcs-ticks" d={MINOR_TICKS} />
-        <path className="fcs-ticks fcs-ticks-major" d={MAJOR_TICKS} />
-        <circle className="fcs-arc" cx="150" cy="150" r={ARC_R} strokeDasharray={ARC_C} strokeDashoffset={ARC_C * (1 - (session || !done ? hand.current.arc : 1))} transform="rotate(-90 150 150)" />
+        <g className="fcs-ticks">{TICKS}</g>
+        <g className="fcs-arc" strokeDasharray={ARC_C} strokeDashoffset={ARC_C * (1 - (session || !done ? hand.current.arc : 1))} transform="rotate(-90 150 150)">
+          <circle className="fcs-arc-glow" cx="150" cy="150" r={ARC_R} />
+          <circle className="fcs-arc-line" cx="150" cy="150" r={ARC_R} />
+        </g>
       </svg>
       {/* 指針自成一層，走動只轉這一層，錶盤和整頁都不用重畫 */}
       <svg viewBox="0 0 300 300" className="fcs-dial fcs-hand" aria-hidden="true" style={{ transform: `rotate(${((hand.current.turns + ratio) * 360).toFixed(2)}deg)` }}>
         {/* 直線的外框寬度是 0，漸層用 rect 才畫得出來；走動時縮短，橫過來才不會碰到數字 */}
-        <rect className="fcs-hand-line" x="149" y="12" width="2" height="65" rx="1" fill="url(#fcs-hand)" />
-        <circle cx="150" cy="10.5" r="9" fill="url(#fcs-glow)" />
-        <circle className="fcs-hand-dot" cx="150" cy="10.5" r="2.9" />
+        <rect className="fcs-hand-line" x="148.85" y="10" width="2.3" height="67" rx="1.15" fill="url(#fcs-hand)" />
+        <circle cx="150" cy="8.5" r="9" fill="url(#fcs-glow)" />
+        <circle className="fcs-hand-dot" cx="150" cy="8.5" r="2.9" />
       </svg>
       {done && !session && <span className="fcs-ripple" aria-hidden="true" />}
       <div className="fcs-face-text">
@@ -306,7 +299,7 @@ export function FocusApp({ onClose }: { onClose: () => void }) {
             <span key={running && !paused ? "pause" : running ? "resume" : "start"} className="fcs-btn-in fcs-swap">
               {running && !paused
                 ? <><Pause size={14} fill="currentColor" strokeWidth={1} aria-hidden="true" />暫停</>
-                : <><Play size={16} fill="currentColor" strokeWidth={0} aria-hidden="true" />{running ? "繼續" : "開始"}</>}
+                : <><Play size={16.5} fill="currentColor" strokeWidth={0} aria-hidden="true" />{running ? "繼續" : "開始"}</>}
             </span>
           </button>
           {running && (
