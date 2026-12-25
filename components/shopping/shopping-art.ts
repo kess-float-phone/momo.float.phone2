@@ -24,8 +24,8 @@ const ART_WORDS: Array<[ShoppingArtKey, RegExp]> = [
 
 // 每張圖的裁切：第一個是完整構圖，其他改焦點、遠近和左右。
 const ART_CROPS: Record<ShoppingArtKey, ShoppingArtCrop[]> = {
-  home: [{ x: 50, y: 44, zoom: 1 }, { x: 78, y: 88, zoom: 1.7 }, { x: 72, y: 26, zoom: 1.45, flip: true }, { x: 10, y: 70, zoom: 1.5 }, { x: 50, y: 78, zoom: 1.12, flip: true }, { x: 88, y: 18, zoom: 1.75 }],
-  digital: [{ x: 50, y: 52, zoom: 1 }, { x: 28, y: 48, zoom: 1.45, flip: true }, { x: 92, y: 88, zoom: 1.75 }, { x: 50, y: 40, zoom: 1.15, flip: true }, { x: 78, y: 30, zoom: 1.5 }, { x: 60, y: 96, zoom: 1.3 }],
+  home: [{ x: 50, y: 58, zoom: 1 }, { x: 78, y: 88, zoom: 1.7 }, { x: 72, y: 26, zoom: 1.45, flip: true }, { x: 10, y: 70, zoom: 1.5 }, { x: 50, y: 78, zoom: 1.12, flip: true }, { x: 88, y: 18, zoom: 1.75 }],
+  digital: [{ x: 50, y: 88, zoom: 1.03 }, { x: 28, y: 48, zoom: 1.45, flip: true }, { x: 92, y: 88, zoom: 1.75 }, { x: 50, y: 40, zoom: 1.15, flip: true }, { x: 78, y: 30, zoom: 1.5 }, { x: 60, y: 96, zoom: 1.3 }],
   fashion: [{ x: 50, y: 48, zoom: 1 }, { x: 62, y: 42, zoom: 1.6 }, { x: 40, y: 70, zoom: 1.15, flip: true }, { x: 100, y: 78, zoom: 1.75 }, { x: 0, y: 92, zoom: 1.6, flip: true }, { x: 84, y: 8, zoom: 1.4 }],
   food: [{ x: 50, y: 62, zoom: 1 }, { x: 100, y: 4, zoom: 1.7 }, { x: 34, y: 70, zoom: 1.6, flip: true }, { x: 60, y: 30, zoom: 1.15, flip: true }, { x: 20, y: 80, zoom: 1.35 }, { x: 82, y: 22, zoom: 1.35, flip: true }],
   beauty: [{ x: 50, y: 62, zoom: 1 }, { x: 24, y: 30, zoom: 1.55 }, { x: 70, y: 86, zoom: 1.6, flip: true }, { x: 50, y: 60, zoom: 1.15, flip: true }, { x: 0, y: 100, zoom: 1.5 }, { x: 40, y: 20, zoom: 1.3, flip: true }],

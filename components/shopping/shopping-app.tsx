@@ -14,7 +14,6 @@ import {
   Minus,
   MoreHorizontal,
   Plus,
-  RotateCw,
   Search,
   ShoppingCart,
   Settings2,
@@ -396,6 +395,8 @@ function buildOrderFromCart(
   };
 }
 
+// 已經浮現過的商品牆
+const seenWalls = new Set<string>();
 // 看過的圖留一份參照，切換頁籤重新掛載時直接顯示，不會先閃一下空底
 const keptPhotos = new Map<string, HTMLImageElement>();
 
@@ -416,7 +417,8 @@ function ShopPhoto({ art, eager }: { art: ShoppingArt; eager?: boolean }) {
       <span data-flip={crop.flip}>
         <img
           src={src}
-          onLoad={() => keepPhoto(src)}
+          ref={node => { if (node?.complete && node.naturalWidth) node.dataset.ready = ""; }}
+          onLoad={event => { event.currentTarget.dataset.ready = ""; keepPhoto(src); }}
           alt=""
           loading={eager ? "eager" : "lazy"}
           decoding="async"
@@ -428,22 +430,37 @@ function ShopPhoto({ art, eager }: { art: ShoppingArt; eager?: boolean }) {
   );
 }
 
+function ShopRefreshIcon({ spinning }: { spinning: boolean }) {
+  return (
+    <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" style={{ strokeWidth: 1.15 }} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={spinning ? "cp-spin" : ""}>
+      <path d="M19.500 13.700A8.700 8.700 0 1 1 18.500 7M18.700 3.400V7.200H14.600" />
+    </svg>
+  );
+}
+
 function ShopTabIcon({ id, active, icon: Icon }: { id: ShoppingTabId; active: boolean; icon: LucideIcon }) {
   if (id === "home" && active) {
     return (
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
         <path d="M10.7 2.7a2 2 0 0 1 2.600 0l7.600 6.500a2 2 0 0 1 .7 1.500V20a1.600 1.600 0 0 1-1.600 1.600h-4.800V15a1.200 1.200 0 0 0-1.200-1.200h-4A1.200 1.200 0 0 0 8.800 15v6.600H4A1.600 1.600 0 0 1 2.400 20v-9.300a2 2 0 0 1 .7-1.500z" />
       </svg>
     );
   }
   if (id === "orders") {
     return (
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={active ? 1.5 : 1.35} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <rect x="8.500" y="2" width="7" height="4" rx="1" /><path d="M15.500 4H18a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2.500M8 11h8M8 15.500h5" />
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={active ? 1.4 : 1.22} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <rect x="8.300" y="2" width="7.400" height="4.200" rx="1.200" /><path d="M15.700 4H18.600a2.300 2.300 0 0 1 2.300 2.300v13a2.300 2.300 0 0 1-2.300 2.300H5.400a2.300 2.300 0 0 1-2.300-2.300v-13A2.300 2.300 0 0 1 5.400 4H8.300M8 10.800h8M8 15.300h5" />
       </svg>
     );
   }
-  return <Icon size={20} strokeWidth={active ? 1.5 : 1.35} fill={active && id === "account" ? "currentColor" : "none"} />;
+  if (id === "cart") {
+    return (
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={active ? 1.4 : 1.22} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M1.500 2.600h2.400a.8.8 0 0 1 .8.6l2.800 12.600a.9.9 0 0 0 .9.7h11.500a.9.9 0 0 0 .9-.7l1.800-8.100a.7.7 0 0 0-.7-.9H5.500" /><circle cx="8.700" cy="20.200" r="1.500" /><circle cx="18.900" cy="20.200" r="1.500" />
+      </svg>
+    );
+  }
+  return <Icon size={20} strokeWidth={active ? 1.4 : 1.22} fill={active && id === "account" ? "currentColor" : "none"} />;
 }
 
 function ShopSheet({ title, label = title, centered, onClose, children }: {
@@ -521,6 +538,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
   });
   const [selectedCategoryId, setSelectedCategoryId] = useState("all");
   const [recentlyAddedProductId, setRecentlyAddedProductId] = useState<string | null>(null);
+  const [savedPulseId, setSavedPulseId] = useState<string | null>(null);
   const [cartFeedback, setCartFeedback] = useState<ShoppingCartFeedback | null>(null);
   const [confirmRefreshOpen, setConfirmRefreshOpen] = useState(false);
   const [confirmCheckoutOpen, setConfirmCheckoutOpen] = useState(false);
@@ -553,6 +571,12 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
     setSearchInput("");
     setLoaded(true);
   }, []);
+
+  useEffect(() => {
+    if (!savedPulseId) return;
+    const timer = setTimeout(() => setSavedPulseId(null), 400);
+    return () => clearTimeout(timer);
+  }, [savedPulseId]);
 
   useEffect(() => {
     if (visible && !wasVisibleRef.current) {
@@ -880,6 +904,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
 
   function toggleSave(product: ShoppingProductDetail | ShoppingProduct) {
     const item = baseProduct(product);
+    setSavedPulseId(savedIds.has(item.id) ? null : item.id);
     persist(current => {
       const exists = current.savedItems.some(saved => saved.id === item.id);
       return {
@@ -1149,6 +1174,15 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
       ? searchResultProducts.length
       : visibleCatalogCategories.reduce((sum, category) => sum + category.items.length, 0);
 
+  // 每面牆只在第一次看到時依序浮現；重進頁面、切回來都不重播。
+  const wallKey = `${selectedCategoryId}|${selectedCategoryId === "search" ? state.searchResult?.generatedAt : state.generatedAt}`;
+  const revealWall = seenWalls.has(wallKey) ? undefined : "";
+  useEffect(() => {
+    if (!loaded || selectedTab !== "home") return;
+    const timer = setTimeout(() => seenWalls.add(wallKey), 1000);
+    return () => clearTimeout(timer);
+  }, [loaded, selectedTab, wallKey]);
+
   // 直接產生元素（不是元件）：在這裡宣告元件的話，每次更新整面商品牆的圖都會重新掛載。
   function renderProductCard(item: ShoppingProduct) {
     const isSaved = savedIds.has(item.id);
@@ -1175,15 +1209,19 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
             type="button"
             aria-label={isSaved ? "取消收藏" : "收藏"}
             aria-pressed={isSaved}
+            data-pop={savedPulseId === item.id ? "" : undefined}
             onClick={(event) => {
               event.stopPropagation();
               toggleSave(item);
             }}
           >
-            <Heart size={19} strokeWidth={1.35} fill={isSaved ? "currentColor" : "none"} />
+            <Heart size={19} strokeWidth={1.65} fill={isSaved ? "currentColor" : "none"} />
           </button>
         </div>
-        <strong className="shop-name">{renderShoppingCardText(item.title)}</strong>
+        <span className="shop-title">
+          <strong className="shop-name">{renderShoppingCardText(item.title)}</strong>
+          <span className="shop-merchant">{item.merchantLabel}</span>
+        </span>
         <span className="shop-price">{displayShoppingPrice(item.priceLabel)}</span>
         <button
           type="button"
@@ -1195,7 +1233,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
           }}
           data-in-cart={inCart}
         >
-          <i>{recentlyAdded ? <Check size={12} strokeWidth={1.4} /> : <Plus size={13} strokeWidth={1.4} />}</i>
+          <i>{recentlyAdded ? <Check size={12} strokeWidth={1.4} /> : inCart ? <ShoppingCart size={11} strokeWidth={1.4} /> : <Plus size={13} strokeWidth={2} />}</i>
         </button>
       </div>
     );
@@ -1240,11 +1278,11 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
           <>
             {selectedTab === "home" ? (
               <button type="button" className="page-back-btn" aria-label="重新整理首頁推薦" onClick={() => setConfirmRefreshOpen(true)} disabled={loading}>
-                <RotateCw size={22} strokeWidth={1.4} className={loadingTask === "refresh" ? "cp-spin" : ""} />
+                <ShopRefreshIcon spinning={loadingTask === "refresh"} />
               </button>
             ) : null}
             <button type="button" className="page-back-btn" aria-label="更多" aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}>
-              <MoreHorizontal size={24} />
+              <MoreHorizontal size={22} />
             </button>
           </>
         )}
@@ -1282,7 +1320,9 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
                     >
                       <ShopTabIcon id={tab.id} active={active} icon={tab.icon} />
                     </span>
-                    <span>{tab.label}</span>
+                    <span>{tab.label}{tab.id === "cart" && state.cartItems.length > 0
+                      ? <small>{state.cartItems.length}</small>
+                      : tab.id === "account" && state.savedItems.length > 0 ? <small>{state.savedItems.length}</small> : null}</span>
                   </button>
                 );
               })}
@@ -1298,7 +1338,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
           <div className="shop-catalog">
             <div className="shop-search">
               <label>
-                <Search size={18} strokeWidth={1.3} />
+                <Search size={19} strokeWidth={1.42} />
                 <input
                   aria-label={SHOPPING_SECTION_SEARCH_PLACEHOLDERS[selectedTab]}
                   value={sectionSearchInputs[selectedTab]}
@@ -1315,7 +1355,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
           <div className="shop-catalog">
             <form className="shop-search" onSubmit={handleSearch}>
               <label>
-                <Search size={18} strokeWidth={1.3} />
+                <Search size={19} strokeWidth={1.42} />
                 <input
                   aria-label="搜尋商品"
                   value={searchInput}
@@ -1349,6 +1389,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
                   title={category.title}
                 >
                   {category.title}
+                  {selectedCategoryId === category.id && (category.id === "all" || category.id === "search") && visibleProductCount > 0 ? <small>{visibleProductCount}</small> : null}
                 </button>
               ))}
             </div>
@@ -1370,17 +1411,17 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
           {selectedTab === "home" && hasVisibleHomeContent ? (
             <>
               {hasVisibleSearchResults && state.searchResult?.items.length ? (
-                <div className="shop-grid">{state.searchResult.items.map(renderProductCard)}</div>
+                <div className="shop-grid" data-reveal={revealWall}>{state.searchResult.items.map(renderProductCard)}</div>
               ) : null}
 
               {selectedCategoryId === "all" && filteredAllCatalogProducts.length > 0 ? (
-                <div className="shop-grid">{filteredAllCatalogProducts.map(renderProductCard)}</div>
+                <div className="shop-grid" data-reveal={revealWall}>{filteredAllCatalogProducts.map(renderProductCard)}</div>
               ) : null}
 
               {selectedCategoryId !== "all" && selectedCategoryId !== "search" ? visibleCatalogCategories.filter(category => category.items.length > 0).map(category => (
                 <section key={category.id} aria-label={category.title}>
-                  <p className="shop-note"><span>{category.subtitle}</span><span>{category.items.length} 款</span></p>
-                  <div className="shop-grid">{category.items.map(renderProductCard)}</div>
+                  <p className="shop-note"><span><strong>{category.title}</strong>{category.subtitle}</span><span>{category.items.length} 款</span></p>
+                  <div className="shop-grid" data-reveal={revealWall}>{category.items.map(renderProductCard)}</div>
                 </section>
               )) : null}
             </>
@@ -1472,7 +1513,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
                         <em>{shipping.statusLabel}</em>
                       </span>
                       <span className="shop-sub">{order.merchantLabel}</span>
-                      <span className="shop-sub">{order.timeLabel}{order.items.length === 1 ? " · 1 件" : ""}</span>
+                      <span className="shop-sub">{order.timeLabel} · {order.items.length} 件</span>
                       <span className="shop-price">{priceInItemsCurrency(displayShoppingPrice(order.totalLabel), order.items)}</span>
                     </span>
                     {shipping.timeline.length > 0 && (
@@ -1585,7 +1626,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
             setSelectedProduct(null);
           }}
           rightAction={(
-            <button type="button" className="page-back-btn" aria-pressed={savedIds.has(selectedProduct.id)} aria-label={savedIds.has(selectedProduct.id) ? "取消收藏" : "收藏"} onClick={() => toggleSave(selectedProduct)}>
+            <button type="button" className="page-back-btn" data-pop={savedPulseId === selectedProduct.id ? "" : undefined} aria-pressed={savedIds.has(selectedProduct.id)} aria-label={savedIds.has(selectedProduct.id) ? "取消收藏" : "收藏"} onClick={() => toggleSave(selectedProduct)}>
               <Heart size={20} strokeWidth={1.4} fill={savedIds.has(selectedProduct.id) ? "currentColor" : "none"} />
             </button>
           )}
