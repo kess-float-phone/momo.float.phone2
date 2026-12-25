@@ -186,12 +186,23 @@ export function deleteVnMessage(messageId: string): void {
   messageWrites.deleteMany([messageId]).catch(() => undefined);
 }
 
-export function deleteVnMessagesFrom(sessionId: string, messageId: string): void {
+/** 「刪除以下」會刪掉的訊息（含這則；後面章節的也算） */
+export function loadVnMessagesFrom(sessionId: string, messageId: string): VnMessage[] {
   const msg = _messagesCache.find((m) => m.id === messageId);
-  if (!msg) return;
-  const idsToDelete = _messagesCache
-    .filter((m) => m.sessionId === sessionId && m.createdAt >= msg.createdAt)
-    .map((m) => m.id);
+  if (!msg) return [];
+  return _messagesCache.filter((m) => m.sessionId === sessionId && m.createdAt >= msg.createdAt);
+}
+
+/** 重寫失敗時把剛拿掉的訊息原樣放回 */
+export function restoreVnMessages(messages: VnMessage[]): void {
+  const missing = messages.filter((message) => !_messagesCache.some((m) => m.id === message.id));
+  _messagesCache.push(...missing);
+  messageWrites.putMany(missing).catch(() => undefined);
+}
+
+export function deleteVnMessagesFrom(sessionId: string, messageId: string): void {
+  const idsToDelete = loadVnMessagesFrom(sessionId, messageId).map((m) => m.id);
+  if (idsToDelete.length === 0) return;
   _messagesCache = _messagesCache.filter((m) => !idsToDelete.includes(m.id));
   messageWrites.deleteMany(idsToDelete).catch(() => undefined);
 }

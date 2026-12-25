@@ -1,6 +1,5 @@
 import { bgSetInterval } from "./bg-timer";
 import { loadCharacters } from "./character-storage";
-import type { Character } from "./character-types";
 import { generateDiaryEntryForCharacter } from "./diary-entry-engine";
 import {
   createDiaryEntry,
@@ -8,7 +7,7 @@ import {
   loadDiaryEntryTimerSettings,
   saveDiaryEntryTimerSettings,
 } from "./diary-entry-storage";
-import type { DiaryEntryTimerSettings } from "./diary-entry-types";
+import { planDiaryTimer, stampDiaryTimer } from "./diary-entry-timer-plan";
 
 const CHECK_INTERVAL_MS = 60_000;
 
@@ -30,59 +29,29 @@ function dispatchEntriesUpdated(createdCount: number, failedCount: number): void
   }));
 }
 
-function resolveTimerTargets(settings: DiaryEntryTimerSettings, characters: Character[]): Character[] {
-  const scheduledIds = settings.characterIds.length > 0
-    ? settings.characterIds
-    : characters.map(character => character.id);
-  const uniqueIds = Array.from(new Set(scheduledIds.filter(Boolean)));
-  return uniqueIds
-    .map(characterId => characters.find(character => character.id === characterId))
-    .filter(Boolean) as Character[];
-}
-
-function getDueTargets(settings: DiaryEntryTimerSettings): Character[] {
-  if (!settings.enabled) return [];
-  const characters = loadCharacters();
-  const targets = resolveTimerTargets(settings, characters);
-  if (targets.length === 0) return [];
-
-  const now = Date.now();
-  const intervalMs = Math.max(1, settings.intervalHours) * 60 * 60 * 1000;
-  return targets.filter(character => {
-    const last = settings.lastRunAtByCharacter[character.id];
-    const lastTime = last ? new Date(last).getTime() : 0;
-    return !lastTime || now - lastTime >= intervalMs;
-  });
-}
-
-function stampAttemptedCharacters(characterIds: string[], stamp: string): void {
-  if (characterIds.length === 0) return;
-  const latest = loadDiaryEntryTimerSettings();
-  saveDiaryEntryTimerSettings({
-    ...latest,
-    lastRunAtByCharacter: {
-      ...latest.lastRunAtByCharacter,
-      ...Object.fromEntries(characterIds.map(characterId => [characterId, stamp])),
-    },
-  });
-}
-
 export async function runDiaryEntryTimerCheck(): Promise<void> {
   if (typeof window === "undefined" || running) return;
 
+  const characters = loadCharacters();
+  const allIds = characters.map(character => character.id);
+  const now = Date.now();
   const settings = loadDiaryEntryTimerSettings();
-  const dueTargets = getDueTargets(settings);
-  if (dueTargets.length === 0) return;
+  const { due, unstarted } = planDiaryTimer(settings, allIds, now);
+  if (unstarted.length > 0) saveDiaryEntryTimerSettings(stampDiaryTimer(settings, unstarted, now));
+  if (due.length === 0) return;
 
   running = true;
-  const attemptedIds = dueTargets.map(character => character.id);
-  const stamp = new Date().toISOString();
   let createdCount = 0;
   const createdNames: string[] = [];
   const failedNames: string[] = [];
 
   try {
-    for (const character of dueTargets) {
+    for (const character of characters.filter(item => due.includes(item.id))) {
+      // 寫到一半關掉定時或取消這位角色：後面的不寫
+      const latest = loadDiaryEntryTimerSettings();
+      if (!planDiaryTimer(latest, allIds, now).due.includes(character.id)) continue;
+      // 呼叫前就記下時間：寫到一半離開，下次開啟不會再替同一位呼叫一次
+      saveDiaryEntryTimerSettings(stampDiaryTimer(latest, [character.id], now));
       try {
         const draft = await generateDiaryEntryForCharacter(character.id, loadDiaryEntries(), "timer");
         createDiaryEntry({
@@ -103,8 +72,6 @@ export async function runDiaryEntryTimerCheck(): Promise<void> {
         console.warn("[DiaryEntryTimer] failed to generate diary entry:", character.name, error);
       }
     }
-
-    stampAttemptedCharacters(attemptedIds, stamp);
 
     if (createdCount > 0 || failedNames.length > 0) {
       dispatchEntriesUpdated(createdCount, failedNames.length);

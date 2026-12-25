@@ -2,12 +2,17 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ArrowLeft, ArrowRight, Clock, EyeOff, Play, Pause, Volume2, Eye, ChevronDown, Send, MessageSquare, BookOpen, Archive, MapPin, RotateCcw, ListOrdered, Plus, Trash2, ChevronRight, Loader2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, Clock, EyeOff, Play, Pause, Volume2, Eye, ChevronDown, Send, MessageSquare, BookOpen, Archive, MapPin, RotateCcw, ListOrdered, Plus, Trash2, ChevronRight, Loader2, AlertCircle } from "lucide-react";
 import { BilingualTextBlock } from "@/components/chat/message-bubble";
+import { ConfirmDialog } from "@/components/ui/modal";
+import { beginVnReply, endVnReply, isAwaitingVnReply, useVnReplyRunning } from "@/lib/vn-reply-tracker";
+import { explainRequestFailure } from "@/lib/usage-log";
 import {
   createOrGetVnSession,
   loadVnMessages,
   loadVnMessagesForChapter,
+  loadVnMessagesFrom,
+  restoreVnMessages,
   pushVnMessage,
   updateChapterStartMessageId,
   archiveChapter,
@@ -94,7 +99,8 @@ export function VnPlayer({ characterId, chapterIndex, onClose, onChapterEnd, vnT
   const [inputText, setInputText] = useState("");
   const [inputMode, setInputMode] = useState<"dialogue" | "narration">("dialogue");
   const [pendingActions, setPendingActions] = useState<{ type: "dialogue" | "narration" | "scene_switch"; text: string }[]>([]);
-  const [isGenerating, setIsGenerating] = useState(false);
+  const [replyFailure, setReplyFailure] = useState<{ reason: string; retryMsgId?: string } | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<{ kind: "message" | "from" | "retry" | "beat"; id: string; count: number } | null>(null);
   const [showArchiveConfirm, setShowArchiveConfirm] = useState(false);
   const [isArchiving, setIsArchiving] = useState(false);
   const [showScenePicker, setShowScenePicker] = useState(false);
@@ -137,6 +143,10 @@ export function VnPlayer({ characterId, chapterIndex, onClose, onChapterEnd, vnT
 
   const session = createOrGetVnSession(characterId);
   const isArchived = session.chapters[chapterIndex]?.archived ?? false;
+  const replyKey = `${session.id}:${chapterIndex}`;
+  const isGenerating = useVnReplyRunning(replyKey);
+  /** 這次的回應是不是這個畫面自己送的（離開再進來的不是） */
+  const ownReplyRef = useRef(false);
 
   const userName = useMemo(() => resolveUserIdentity(characterId, "vn")?.name ?? "我", [characterId]);
   const availableScenes = useMemo(() => loadVnScenes(characterId), [characterId]);
@@ -526,13 +536,79 @@ export function VnPlayer({ characterId, chapterIndex, onClose, onChapterEnd, vnT
     return () => { if (autoRef.current) clearTimeout(autoRef.current); };
   }, [autoMode, isTyping, showArchiveConfirm, waitingForInput, advance]);
 
+  // ── 送出去寫回應 ──
+  /** 使用者那句已經存好才呼叫；失敗只留訊息和「再試一次」，再試不會重存那句，也不會自動重送 */
+  const requestReply = useCallback(async (baseFrames: VnFrame[], retry?: { msgId: string; removed: VnMessage[] }) => {
+    if (!beginVnReply(replyKey)) return;
+    ownReplyRef.current = true;
+    setReplyFailure(null);
+    setWaitingForInput(false);
+    setCurrentOptions(null);
+    try {
+      // Get all messages in session (cross-chapter context)
+      const allMessages = loadVnMessages(session.id);
+      const result = await generateVnCompletion(characterId, allMessages);
+
+      // Save AI response
+      const aiMsg = pushVnMessage({
+        sessionId: session.id,
+        role: "assistant",
+        rawContent: result.rawText,
+        chapterIndex,
+      });
+
+      // Update start message ID if needed
+      updateChapterStartMessageId(session.id, chapterIndex, aiMsg.id);
+
+      // Add AI frames
+      const aiFrames = tagFramesWithMessage(result.frames, aiMsg);
+      setAllFrames([...baseFrames, ...aiFrames]);
+      setCurrentOptions(result.options);
+
+      // Resolve any new assets
+      const newBgs = new Set<string>();
+      const newSprites = new Set<string>();
+      for (const f of aiFrames) {
+        if (f.bg && !assetMap[f.bg]) newBgs.add(f.bg);
+        if (f.sprite && !assetMap[f.sprite]) newSprites.add(f.sprite);
+      }
+      if (newBgs.size > 0 || newSprites.size > 0) {
+        const [sceneMap, spriteMap] = await Promise.all([
+          resolveVnAssetMap([...newBgs], "scene", characterId),
+          resolveVnAssetMap([...newSprites], "sprite", characterId),
+        ]);
+        setAssetMap((prev) => ({ ...prev, ...sceneMap, ...spriteMap }));
+      }
+
+      // Start playing AI frames
+      if (aiFrames.length > 0) {
+        setFrameIdx(baseFrames.length);
+        const f = aiFrames[0];
+        if (f.bg) setCurrentScene(f.bg);
+        if (f.sprite) setCurrentSprite(f.sprite);
+        startTyping(getTypingSourceText(f));
+      } else {
+        setWaitingForInput(true);
+      }
+    } catch (err) {
+      console.error("VN generation error:", err);
+      if (retry) {
+        // 沒重寫成：原本那幾段放回來
+        restoreVnMessages(retry.removed);
+        rebuildFrames();
+      } else if (baseFrames.length === 0) {
+        setWaitingForInput(true);
+      }
+      setHideDialogue(false);
+      setReplyFailure({ reason: explainRequestFailure(err), retryMsgId: retry?.msgId });
+    } finally {
+      endVnReply(replyKey);
+    }
+  }, [assetMap, characterId, chapterIndex, session.id, replyKey, startTyping, getTypingSourceText]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // ── Submit user input ──
   const handleSubmit = useCallback(async (text: string, type: "dialogue" | "narration" | "choice") => {
     if (!text.trim() || isGenerating) return;
-
-    setIsGenerating(true);
-    setWaitingForInput(false);
-    setCurrentOptions(null);
 
     // Package and save user message
     const packaged = packageUserInput(text.trim(), type, { speaker: userName });
@@ -562,62 +638,8 @@ export function VnPlayer({ characterId, chapterIndex, onClose, onChapterEnd, vnT
       setDisplayedText(getTypingSourceText(f));
     }
 
-    try {
-      // Get all messages in session (cross-chapter context)
-      const allMessages = loadVnMessages(session.id);
-      const result = await generateVnCompletion(characterId, allMessages);
-
-      // Save AI response
-      const aiMsg = pushVnMessage({
-        sessionId: session.id,
-        role: "assistant",
-        rawContent: result.rawText,
-        chapterIndex,
-      });
-
-      // Update start message ID if needed
-      updateChapterStartMessageId(session.id, chapterIndex, aiMsg.id);
-
-      // Add AI frames
-      const aiFrames = tagFramesWithMessage(result.frames, aiMsg);
-      const updatedFrames = [...newFrames, ...aiFrames];
-      setAllFrames(updatedFrames);
-      setCurrentOptions(result.options);
-
-      // Resolve any new assets
-      const newBgs = new Set<string>();
-      const newSprites = new Set<string>();
-      for (const f of aiFrames) {
-        if (f.bg && !assetMap[f.bg]) newBgs.add(f.bg);
-        if (f.sprite && !assetMap[f.sprite]) newSprites.add(f.sprite);
-      }
-      if (newBgs.size > 0 || newSprites.size > 0) {
-        const [sceneMap, spriteMap] = await Promise.all([
-          resolveVnAssetMap([...newBgs], "scene", characterId),
-          resolveVnAssetMap([...newSprites], "sprite", characterId),
-        ]);
-        setAssetMap((prev) => ({ ...prev, ...sceneMap, ...spriteMap }));
-      }
-
-      // Start playing AI frames
-      const aiStartIdx = newFrames.length;
-      if (aiFrames.length > 0) {
-        setFrameIdx(aiStartIdx);
-        const f = aiFrames[0];
-        if (f.bg) setCurrentScene(f.bg);
-        if (f.sprite) setCurrentSprite(f.sprite);
-        startTyping(getTypingSourceText(f));
-      } else {
-        setWaitingForInput(true);
-      }
-    } catch (err) {
-      console.error("VN generation error:", err);
-      setWaitingForInput(true);
-    } finally {
-      setIsGenerating(false);
-      setInputText("");
-    }
-  }, [allFrames, assetMap, characterId, chapterIndex, isGenerating, session.id, startTyping, getTypingSourceText, userName]);
+    await requestReply(newFrames);
+  }, [allFrames, chapterIndex, isGenerating, session.id, requestReply, getTypingSourceText, userName]);
 
   // Add text to pending
   const handleTextSubmit = useCallback(() => {
@@ -658,10 +680,6 @@ export function VnPlayer({ characterId, chapterIndex, onClose, onChapterEnd, vnT
     const packaged = packageMultiActions(pendingActions, userName);
     setPendingActions([]);
     // Reuse handleSubmit-like logic but with pre-packaged content
-    setIsGenerating(true);
-    setWaitingForInput(false);
-    setCurrentOptions(null);
-
     const userMsg = pushVnMessage({
       sessionId: session.id,
       role: "user",
@@ -691,55 +709,15 @@ export function VnPlayer({ characterId, chapterIndex, onClose, onChapterEnd, vnT
       }
     }
 
-    try {
-      const allMessages = loadVnMessages(session.id);
-      const result = await generateVnCompletion(characterId, allMessages);
-      const aiMsg = pushVnMessage({ sessionId: session.id, role: "assistant", rawContent: result.rawText, chapterIndex });
-      updateChapterStartMessageId(session.id, chapterIndex, userMsg.id);
-
-      const aiFrames = tagFramesWithMessage(result.frames, aiMsg);
-      const updatedFrames = [...newFrames, ...aiFrames];
-      setAllFrames(updatedFrames);
-      setCurrentOptions(result.options);
-
-      const newBgs = new Set<string>();
-      const newSprites = new Set<string>();
-      for (const f of aiFrames) {
-        if (f.bg && !assetMap[f.bg]) newBgs.add(f.bg);
-        if (f.sprite && !assetMap[f.sprite]) newSprites.add(f.sprite);
-      }
-      if (newBgs.size > 0 || newSprites.size > 0) {
-        const [sceneMap, spriteMap] = await Promise.all([
-          resolveVnAssetMap([...newBgs], "scene", characterId),
-          resolveVnAssetMap([...newSprites], "sprite", characterId),
-        ]);
-        setAssetMap((prev) => ({ ...prev, ...sceneMap, ...spriteMap }));
-      }
-
-      const aiStartIdx = newFrames.length;
-      if (aiFrames.length > 0) {
-        setFrameIdx(aiStartIdx);
-        const f = aiFrames[0];
-        if (f.bg) setCurrentScene(f.bg);
-        if (f.sprite) setCurrentSprite(f.sprite);
-        startTyping(getTypingSourceText(f));
-      } else {
-        setWaitingForInput(true);
-      }
-    } catch (err) {
-      console.error("VN generation error:", err);
-      setWaitingForInput(true);
-    } finally {
-      setIsGenerating(false);
-      setInputText("");
-    }
-  }, [pendingActions, userName, isGenerating, allFrames, assetMap, characterId, chapterIndex, session.id, startTyping, getTypingSourceText]);
+    await requestReply(newFrames);
+  }, [pendingActions, userName, isGenerating, allFrames, chapterIndex, session.id, requestReply, startTyping, getTypingSourceText]);
 
   // ── History message actions ──
   const rebuildFrames = useCallback(() => {
     const msgs = loadVnMessagesForChapter(session.id, chapterIndex);
-    const { frames } = buildFramesFromMessages(msgs);
+    const { frames, lastOptions } = buildFramesFromMessages(msgs);
     setAllFrames(frames);
+    setReplyFailure(null);
     if (frames.length > 0) {
       let idx = frames.length - 1;
       while (idx > 0 && !frames[idx].text) idx--;
@@ -757,7 +735,18 @@ export function VnPlayer({ characterId, chapterIndex, onClose, onChapterEnd, vnT
     } else {
       setWaitingForInput(true);
     }
-  }, [session.id, chapterIndex]);
+    return { frames, lastOptions };
+  }, [session.id, chapterIndex, getTypingSourceText]);
+
+  // 寫到一半離開又回來：那次寫完時換上新內容
+  const wasGeneratingRef = useRef(isGenerating);
+  useEffect(() => {
+    const finished = wasGeneratingRef.current && !isGenerating;
+    wasGeneratingRef.current = isGenerating;
+    if (!finished) return;
+    if (!ownReplyRef.current) setCurrentOptions(rebuildFrames().lastOptions);
+    ownReplyRef.current = false;
+  }, [isGenerating, rebuildFrames]);
 
   const handleMsgDelete = useCallback((msgId: string) => {
     deleteVnMessage(msgId);
@@ -785,42 +774,34 @@ export function VnPlayer({ characterId, chapterIndex, onClose, onChapterEnd, vnT
     rebuildFrames();
   }, [editingMsgId, editingContent, rebuildFrames]);
 
-  const handleMsgRetry = useCallback(async (msgId: string) => {
+  const handleMsgRetry = useCallback((msgId: string) => {
     const msgs = loadVnMessagesForChapter(session.id, chapterIndex);
     const msgIdx = msgs.findIndex((m) => m.id === msgId);
-    if (msgIdx === -1 || msgs[msgIdx].role !== "assistant") return;
+    if (isGenerating || msgIdx === -1 || msgs[msgIdx].role !== "assistant") return;
+    const removed = loadVnMessagesFrom(session.id, msgId);
     deleteVnMessagesFrom(session.id, msgId);
     setCtxMenuMsgId(null);
     setHistoryOpen(false);
-    rebuildFrames();
-    setIsGenerating(true);
-    setWaitingForInput(false);
-    try {
-      const allMessages = loadVnMessages(session.id);
-      const result = await generateVnCompletion(characterId, allMessages);
-      const aiMsg = pushVnMessage({ sessionId: session.id, role: "assistant", rawContent: result.rawText, chapterIndex });
-      rebuildFrames();
-      // Play new AI frames
-      const newMsgs = loadVnMessagesForChapter(session.id, chapterIndex);
-      const { frames } = buildFramesFromMessages(newMsgs);
-      setAllFrames(frames);
-      setCurrentOptions(result.options);
-      const aiFrames = tagFramesWithMessage(result.frames, aiMsg);
-      if (aiFrames.length > 0) {
-        const startIdx = frames.length - aiFrames.length;
-        setFrameIdx(startIdx);
-        const f = aiFrames[0];
-        if (f.bg) setCurrentScene(f.bg);
-        if (f.sprite) setCurrentSprite(f.sprite);
-        startTyping(getTypingSourceText(f));
-      }
-    } catch (err) {
-      console.error("VN retry error:", err);
-      setWaitingForInput(true);
-    } finally {
-      setIsGenerating(false);
-    }
-  }, [session.id, chapterIndex, characterId, rebuildFrames, startTyping, getTypingSourceText]);
+    void requestReply(rebuildFrames().frames, { msgId, removed });
+  }, [session.id, chapterIndex, isGenerating, rebuildFrames, requestReply]);
+
+  /** 會刪掉東西的先問；重試最後一段不會動到別段，直接重寫 */
+  const askMsgAction = (kind: "message" | "from" | "retry", msgId: string) => {
+    setCtxMenuMsgId(null);
+    const count = kind === "message" ? 1 : loadVnMessagesFrom(session.id, msgId).length;
+    if (kind === "retry" && count <= 1) handleMsgRetry(msgId);
+    else setPendingDelete({ kind, id: msgId, count });
+  };
+
+  const confirmPendingDelete = () => {
+    if (!pendingDelete) return;
+    const { kind, id } = pendingDelete;
+    setPendingDelete(null);
+    if (kind === "message") handleMsgDelete(id);
+    else if (kind === "from") handleMsgDeleteFrom(id);
+    else if (kind === "retry") handleMsgRetry(id);
+    else handleDeleteBeat(id);
+  };
 
   const longPressYRef = useRef(0);
   const longPressXRef = useRef(0);
@@ -871,8 +852,19 @@ export function VnPlayer({ characterId, chapterIndex, onClose, onChapterEnd, vnT
 
   // ── Derived ──
   const history = allFrames.slice(0, frameIdx + 1);
-  const historyMessages = useMemo(() => loadVnMessagesForChapter(session.id, chapterIndex), [session.id, chapterIndex, allFrames.length]); // re-derive when frames change
+  const historyMessages = useMemo(() => loadVnMessagesForChapter(session.id, chapterIndex), [session.id, chapterIndex, allFrames, isGenerating]); // re-derive when frames change
   const isNarration = !frame?.speaker;
+  const awaitingReply = isAwaitingVnReply(historyMessages) && !allFrames.slice(frameIdx + 1).some((f) => f.text);
+  const replyNotice = !isGenerating && !isArchived && !isReplaying && (replyFailure || awaitingReply) ? (
+    <div className="vn-reply-failed" role="alert" onClick={(e) => e.stopPropagation()}>
+      <p>{replyFailure ? `這次沒寫出來：${replyFailure.reason}` : "這句還沒有回應。"}</p>
+      <p>{replyFailure?.retryMsgId ? "原本那段還在。" : "你寫的已經留著，再試不會重複送出。"}</p>
+      <button type="button" className="vn-option-btn" onClick={() => {
+        if (replyFailure?.retryMsgId) askMsgAction("retry", replyFailure.retryMsgId);
+        else void requestReply(allFrames);
+      }}>再試一次</button>
+    </div>
+  ) : null;
   const renderedSceneUrl = renderedScene ? assetMap[renderedScene] : "";
   const canUseRenderedSceneImage = renderedSceneUrl ? assetLoadStatus[renderedSceneUrl] === "ready" : true;
   const sceneStyle = resolveSceneBg(renderedScene, canUseRenderedSceneImage);
@@ -1030,6 +1022,7 @@ export function VnPlayer({ characterId, chapterIndex, onClose, onChapterEnd, vnT
                     currentDialogueText
                   )}
                 </div>
+                {replyNotice}
                 {!isTyping && !isGenerating && (
                   <div className="vn-advance"><ChevronDown size={16} /></div>
                 )}
@@ -1047,6 +1040,7 @@ export function VnPlayer({ characterId, chapterIndex, onClose, onChapterEnd, vnT
                 <div className="vn-name">
                   {userName}
                 </div>
+                {replyNotice}
 
                 {/* Choices from AI */}
                 {currentOptions && currentOptions.choices.length > 0 && pendingActions.length === 0 && (
@@ -1208,10 +1202,10 @@ export function VnPlayer({ characterId, chapterIndex, onClose, onChapterEnd, vnT
                       <div className="vn-ctx-menu" style={{ left: ctxMenuX, top: ctxMenuY, transform: "translateX(-50%)" }} onClick={(e) => e.stopPropagation()}>
                         <button className="vn-ctx-btn" onClick={() => handleMsgEditStart(msg)}>編輯</button>
                         {msg.role === "assistant" && (
-                          <button className="vn-ctx-btn vn-ctx-btn-danger" onClick={() => handleMsgRetry(msg.id)}>重試</button>
+                          <button className="vn-ctx-btn vn-ctx-btn-danger" onClick={() => askMsgAction("retry", msg.id)}>重試</button>
                         )}
-                        <button className="vn-ctx-btn vn-ctx-btn-danger" onClick={() => handleMsgDelete(msg.id)}>刪除</button>
-                        <button className="vn-ctx-btn vn-ctx-btn-danger" onClick={() => handleMsgDeleteFrom(msg.id)}>刪除以下</button>
+                        <button className="vn-ctx-btn vn-ctx-btn-danger" onClick={() => askMsgAction("message", msg.id)}>刪除</button>
+                        <button className="vn-ctx-btn vn-ctx-btn-danger" onClick={() => askMsgAction("from", msg.id)}>刪除以下</button>
                       </div>
                     );
                     return vnShellRef.current ? createPortal(menu, vnShellRef.current) : menu;
@@ -1280,7 +1274,7 @@ export function VnPlayer({ characterId, chapterIndex, onClose, onChapterEnd, vnT
                   <div className="vn-beat-name">{beat.title}</div>
                   {beat.description && <div className="vn-beat-desc">{beat.description}</div>}
                 </div>
-                <button className="vn-beat-del" onClick={(e) => { e.stopPropagation(); handleDeleteBeat(beat.id); }}>
+                <button className="vn-beat-del" aria-label="刪除節點" onClick={(e) => { e.stopPropagation(); setPendingDelete({ kind: "beat", id: beat.id, count: 1 }); }}>
                   <Trash2 size={12} />
                 </button>
               </div>
@@ -1307,6 +1301,26 @@ export function VnPlayer({ characterId, chapterIndex, onClose, onChapterEnd, vnT
               </button>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* ── Delete Confirm ── */}
+      {pendingDelete && (
+        <div onClick={(e) => e.stopPropagation()}>
+          <ConfirmDialog
+            title={{ message: "刪除這則？", from: "刪除這則和之後的內容？", retry: "重寫這段？", beat: "刪除這個節點？" }[pendingDelete.kind]}
+            message={{
+              message: "這則內容會被刪除，無法復原。",
+              from: `共 ${pendingDelete.count} 則會被刪除，無法復原。`,
+              retry: `這段和之後的內容共 ${pendingDelete.count} 則會被刪除再重寫，寫成後無法復原。`,
+              beat: "節點的名稱和描述會被刪除，無法復原。",
+            }[pendingDelete.kind]}
+            icon={AlertCircle}
+            variant="danger"
+            confirmLabel={pendingDelete.kind === "retry" ? "刪除並重寫" : "刪除"}
+            onConfirm={confirmPendingDelete}
+            onCancel={() => setPendingDelete(null)}
+          />
         </div>
       )}
 
