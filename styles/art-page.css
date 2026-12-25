@@ -1,3 +1,4 @@
+@import "./art-fonts.css";
 /* 照設計圖做的整頁 App 共用：底圖層與字級。各 App 自己的版面寫在自己的 CSS。 */
 .art-backdrop {
   --art-veil: linear-gradient(transparent, transparent);
