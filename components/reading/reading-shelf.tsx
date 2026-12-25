@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect, useLayoutEffect } from "react";
 import styles from "./reading-shelf.module.css";
 import { Bookmark, ChevronRight, Ellipsis, Palette, Plus, Search, Settings, Trash2, X } from "lucide-react";
+import { ShelfShade } from "./reading-shelf-shade";
 import { PageShell } from "@/components/ui/page-shell";
 import { BottomSheet } from "@/components/ui/modal";
 import { ArtPiece, BookCover, BookSpine, wallSpot } from "./reading-book";
@@ -131,7 +132,7 @@ export function ReadingShelf({ active, takenId, onOpenBook: openBook, onClose, a
         const measure = () => {
             const zoom = page.getBoundingClientRect().width / page.clientWidth || 1;
             const top = (row.getBoundingClientRect().top - page.getBoundingClientRect().top) / zoom;
-            const next = { width: row.clientWidth, height: page.clientHeight, room: row.clientHeight, top };
+            const next = { width: row.clientWidth, height: page.clientHeight, room: row.clientHeight - 6, top };
             setShelfSize(prev => prev.width === next.width && prev.height === next.height && prev.room === next.room && prev.top === next.top ? prev : next);
         };
         measure();
@@ -441,10 +442,10 @@ export function ReadingShelf({ active, takenId, onOpenBook: openBook, onClose, a
         pages[pages.length - 1].push(book);
         used += width;
     }
-    const bookend = { height: Math.round(tallest * 0.34), width: Math.round(tallest * 0.34 * BOOKEND_ART.ratio) };
+    const bookend = { height: Math.round(tallest * 0.36), width: Math.round(tallest * 0.36 * BOOKEND_ART.ratio) };
     const showBookend = pages.length > 0 && used + bookend.width <= shelfSize.width - SIDE * 2;
-    const spotAt = (left: number, size: { width: number; height: number }, neighbour: number) =>
-        wallSpot(shelfSize, { left, top: shelfSize.top + shelfSize.room - size.height, ...size }, neighbour);
+    const spotAt = (left: number, size: { width: number; height: number }) =>
+        wallSpot(shelfSize, { left, top: shelfSize.top + shelfSize.room - size.height, ...size });
 
     // 放進新書：新的從上面放下來、其他讓位；拿掉一本：其他靠攏。翻頁、搜尋、重進都不播
     const places = new Map<string, number>();
@@ -488,11 +489,11 @@ export function ReadingShelf({ active, takenId, onOpenBook: openBook, onClose, a
     }, [covers]);
 
     const releasePress = () => { if (pressRef.current) window.clearTimeout(pressRef.current.timer); };
-    const bookButton = (book: Book, left: number, neighbour: number) => {
+    const bookButton = (book: Book, left: number) => {
         const state = readState(book);
         const size = sizes.get(book.id) ?? { width: 0, height: 0 };
         return (
-            <button key={book.id} type="button" className={styles.book} data-book={book.id} data-neighbour={neighbour} data-taken={book.id === takenId ? "" : undefined}
+            <button key={book.id} type="button" className={styles.book} data-book={book.id} data-taken={book.id === takenId ? "" : undefined}
                 data-thin={size.width < 36 ? "" : undefined}
                 style={size}
                 aria-label={managing ? `整理《${book.title}》` : `閱讀《${book.title}》${state ? `，已讀 ${state.pct}%` : ""}`}
@@ -512,7 +513,7 @@ export function ReadingShelf({ active, takenId, onOpenBook: openBook, onClose, a
                     if (e.detail > 0 && pressRef.current?.held) return;
                     if (managing) setInfoId(book.id); else onOpenBook(book);
                 }}>
-                <BookSpine book={book} shadow spot={spotAt(left, size, neighbour)} />
+                <BookSpine book={book} spot={spotAt(left, size)} />
                 {managing && <span className={styles.badge} aria-hidden="true"><Ellipsis size={15} /></span>}
             </button>
         );
@@ -534,9 +535,9 @@ export function ReadingShelf({ active, takenId, onOpenBook: openBook, onClose, a
                 title="書架"
                 onBack={onClose}
                 rightAction={<span className={styles.actions}>
-                    <button type="button" onClick={() => setShowInteractionDialog(true)} aria-label="閱讀設定"><Settings size={20} strokeWidth={1.25} /></button>
-                    <button type="button" onClick={() => setShowAppearanceDialog(true)} aria-label="閱讀外觀"><Palette size={20} strokeWidth={1.25} /></button>
-                    <button type="button" aria-label="匯入書籍" disabled={importing} onClick={() => fileRef.current?.click()}><Plus size={22} strokeWidth={1.25} /></button>
+                    <button type="button" onClick={() => setShowInteractionDialog(true)} aria-label="閱讀設定"><Settings size={21} strokeWidth={1.6} /></button>
+                    <button type="button" onClick={() => setShowAppearanceDialog(true)} aria-label="閱讀外觀"><Palette size={21} strokeWidth={1.6} /></button>
+                    <button type="button" aria-label="匯入書籍" disabled={importing} onClick={() => fileRef.current?.click()}><Plus size={23} strokeWidth={1.5} /></button>
                 </span>}
             >
                 <input ref={fileRef} type="file" accept=".txt,.epub,.pdf" onChange={handleFileUpload} className="hidden" disabled={importing} />
@@ -552,11 +553,20 @@ export function ReadingShelf({ active, takenId, onOpenBook: openBook, onClose, a
                         {progressReady && pages.map((page, index) => {
                             const withBookend = showBookend && index === pages.length - 1;
                             let left = (shelfSize.width - widthOf(page) - (withBookend ? bookend.width : 0)) / 2;
+                            let edge = left;
+                            const blocks = page.map(book => {
+                                const size = sizes.get(book.id) ?? { width: 0, height: 0 };
+                                const block = { left: edge, ...size, away: book.id === takenId };
+                                edge += size.width;
+                                return block;
+                            });
+                            if (withBookend) blocks.push({ left: edge, width: bookend.width * 0.62, height: bookend.height * 0.8, away: false });
                             return (
                             <div key={page[0].id} className={styles.tier} data-shelf-page="">
-                                {page.map((book, i) => { const at = left; left += sizes.get(book.id)?.width ?? 0; return bookButton(book, at, sizes.get(page[i - 1]?.id)?.height ?? 0); })}
+                                <ShelfShade blocks={blocks} width={shelfSize.width} height={shelfSize.room} />
+                                {page.map(book => { const at = left; left += sizes.get(book.id)?.width ?? 0; return bookButton(book, at); })}
                                 {withBookend && (
-                                    <span className={styles.bookend} style={bookend} aria-hidden="true"><ArtPiece piece={BOOKEND_ART} shadow spot={spotAt(left, bookend, 0)} /></span>
+                                    <span className={styles.bookend} style={bookend} aria-hidden="true"><ArtPiece piece={BOOKEND_ART} spot={spotAt(left, bookend)} /></span>
                                 )}
                             </div>
                             );

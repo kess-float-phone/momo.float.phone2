@@ -79,7 +79,7 @@
   color: var(--green);
 }
 .shelf :global(.page-header .page-back-btn) { margin-inline-start: -9px; }
-.shelf :global(.page-back-btn svg) { stroke-width: 1.3; color: var(--ink); }
+.shelf :global(.page-back-btn svg) { stroke-width: 1.35; color: var(--green); }
 .shelf .page :global(.page-header .page-title) { font: var(--float-weight, 400) calc(20px * var(--app-text-scale, 1))/1.35 var(--face); color: var(--ink); letter-spacing: .05em; }
 .shelf button:disabled { opacity: .45; }
 .shelf button:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; border-radius: 6px; }
@@ -147,7 +147,8 @@
 }
 .row {
   position: absolute;
-  inset: 0;
+  inset: 0 0 -6px;
+  padding-bottom: 6px;
   display: flex;
   overflow: auto hidden;
   overscroll-behavior-x: contain;
@@ -156,6 +157,7 @@
 }
 .row::-webkit-scrollbar { display: none; }
 .tier {
+  position: relative;
   flex: 0 0 100%;
   display: flex;
   justify-content: center;
@@ -221,7 +223,7 @@
 .below > * { flex-shrink: 0; }
 .label { margin: 0; padding: 38px 24px 0; font: var(--float-weight, 400) calc(17px * var(--app-text-scale, 1))/1.5 var(--face); }
 .recent { padding: 40px 16px 0 24px; }
-.recent h2 svg { stroke-linejoin: miter; }
+.recent h2 svg { stroke-linejoin: miter; stroke-width: 1.5; color: var(--green); }
 .recent h2 {
   display: flex;
   align-items: center;
@@ -252,21 +254,19 @@
 .pill > span {
   display: flex;
   align-items: center;
-  gap: 5px;
-  padding: 5px 10px 5px 15px;
+  gap: 4px;
+  padding: 5px 8px 5px 14px;
   border-radius: 99px;
-  color: var(--green);
-  border: 1px solid color-mix(in srgb, var(--green) 46%, transparent);
-  background: rgb(255 255 255 / 26%);
+  color: var(--pill-ink);
+  background: linear-gradient(#73877a, #687d6f);
   font: var(--float-weight, 400) calc(13.5px * var(--app-text-scale, 1))/1.45 var(--face);
   letter-spacing: .02em;
   white-space: nowrap;
   -webkit-font-smoothing: antialiased;
 }
 .progress { display: flex; align-items: center; gap: 11px; margin-top: 2px; font-size: var(--art-small); line-height: 1.3; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
-.track { flex: 1; height: 4.5px; border-radius: 9px; overflow: hidden; background: var(--track); }
+.track { flex: 1; height: 4.2px; border-radius: 9px; overflow: hidden; background: var(--track); }
 .track > span { display: block; height: 100%; transform-origin: 0 50%; border-radius: inherit; background: var(--pill); }
-:where([data-float-theme="dark"][data-float-dark="app"]) .pill > span { background: rgb(255 255 255 / 7%); }
 :where([data-float-theme="dark"][data-float-dark="app"]) .track > span { background: var(--green); }
 
 /* ── 匯入、整理 ── */
@@ -339,3 +339,8 @@
 @keyframes importing-in { from { opacity: 0; transform: translate(-50%, -8px); } }
 /* 設計圖的標題和書名比一般明體再厚一點（量過筆畫），只在亮底補 */
 :global(:root:not([data-float-dark="app"])) .shelf :is(:global(.page-header .page-title), .recent h2, .recentBody strong, .tools button:first-child) { -webkit-text-stroke: .2px currentColor; }
+:global(:root:not([data-float-dark="app"])) .shelf :is(.recentBody div > span:nth-child(2), .progress) { -webkit-text-stroke: .15px currentColor; }
+.recentBody div > span:nth-child(2) { letter-spacing: .05em; }
+:where([data-float-theme="dark"][data-float-dark="app"]) .pill > span { background: var(--pill); }
+.bookend :global([data-solid]) { filter: brightness(1.24); }
+.shelf .infoActions.infoActions.infoActions :global(.ui-btn-primary) { color: var(--pill-ink); background: linear-gradient(#73877a, #687d6f); box-shadow: none; }

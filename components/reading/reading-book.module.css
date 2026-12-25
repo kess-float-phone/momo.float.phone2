@@ -1,29 +1,23 @@
 /* 書脊、封面、從架上抽書的動畫。圖在 reading-book-art.ts。 */
 .spine, .cover { position: relative; display: block; width: 100%; height: 100%; }
 /* 圖還沒到之前先有顏色 */
-.spine::before, .cover::before { content: ""; position: absolute; inset: 1px; border-radius: 2px; background: var(--tone); }
+.spine::before, .cover::before { content: ""; position: absolute; inset: 5px 3px 3px; border-radius: 5px; background: var(--tone); }
 .art { position: absolute; background-size: 100% 100%; pointer-events: none; }
-.art[data-solid] { filter: brightness(var(--bright, 1)); }
-:where([data-float-theme="dark"][data-float-dark="app"]) .art[data-solid] { filter: brightness(calc(var(--bright, 1) * .82)); }
-/* 窗影落在書上；深色先淡淡留著 */
+:where([data-float-theme="dark"][data-float-dark="app"]) .art[data-solid] { filter: brightness(.82); }
+/* 窗影落在書上：書存成照到光的亮度，這層只把沒照到的地方變暗 */
 .light { position: absolute; pointer-events: none; mask-size: 100% 100%; -webkit-mask-size: 100% 100%; }
-:where([data-float-theme="dark"][data-float-dark="app"]) .light { opacity: .45; }
-/* 書縫，和左邊那本擋下來的影子；左邊比較高時影子寬一點 */
-.seam { position: absolute; inset: auto auto 0 0; width: 100%; pointer-events: none; background: linear-gradient(90deg, rgb(20 13 8 / 62%), rgb(20 13 8 / 20%) 2px, rgb(20 13 8 / 8%) 5px, transparent 9px); }
-.seam[data-over] { background: linear-gradient(90deg, rgb(20 13 8 / 66%), rgb(20 13 8 / 34%) 2px, rgb(20 13 8 / 22%) 26%, transparent 62%); }
 .spineBox { position: absolute; inset: 0; display: grid; place-items: start center; container-type: size; }
 .spineTitle {
   writing-mode: vertical-rl;
-  margin-top: 13cqh;
+  margin-top: 12cqh;
   max-height: 77cqh;
   overflow: hidden;
   overflow-wrap: anywhere;
   /* 書名太長就縮到放得下，也不寬過書脊 */
-  font: var(--float-weight, 400) min(calc(14px * var(--app-text-scale, 1)), calc(75cqh / var(--slots)), 42cqw)/1.25 var(--float-art-serif-regular);
+  font: var(--float-weight, 400) min(calc(12.4px * var(--app-text-scale, 1)), calc(75cqh / var(--slots)), 42cqw)/1.25 var(--float-art-serif-regular);
 }
-.spineTitle[data-airy] { margin-top: 18cqh; max-height: 72cqh; letter-spacing: .26em; font-size: min(calc(14px * var(--app-text-scale, 1)), calc(70cqh / var(--slots)), 42cqw); }
-.spine:has([data-thin]) .seam { background: linear-gradient(90deg, rgb(20 13 8 / 58%), rgb(20 13 8 / 20%) 1.5px, rgb(20 13 8 / 10%) 4px, transparent 40%); }
-.spineTitle[data-thin] { line-height: 1.1; font-size: min(calc(13px * var(--app-text-scale, 1)), calc(72cqh / var(--slots)), 74cqw); }
+.spineTitle[data-airy] { margin-top: 18.6cqh; max-height: 72cqh; letter-spacing: .36em; font-size: min(calc(12.4px * var(--app-text-scale, 1)), calc(70cqh / var(--slots)), 42cqw); }
+.spineTitle[data-thin] { line-height: 1.1; font-size: min(calc(12px * var(--app-text-scale, 1)), calc(72cqh / var(--slots)), 74cqw); }
 .spineTitle[data-lines="2"] { height: 75cqh; line-height: 1.32; font-size: min(calc(13px * var(--app-text-scale, 1)), calc(75cqh / var(--slots)), 36cqw); }
 
 .coverTitle {
@@ -54,3 +48,6 @@
 /* 內文要淡入在紙頁上面，點擊留給動畫層（點一下跳過） */
 .layer[data-flight] { z-index: 150; pointer-events: none; }
 :global(:root[data-float-theme="dark"][data-float-dark="app"]) .flight { --page-veil: rgb(23 36 63 / 90%); }
+/* 書落在牆上和木板上的影子，在所有書的後面 */
+.shade { position: absolute; left: 0; top: 0; pointer-events: none; }
+:where([data-float-theme="dark"][data-float-dark="app"]) .shade { opacity: .8; }
