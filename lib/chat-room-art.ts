@@ -1,8 +1,9 @@
 // 聊天室的天空底：使用者自己改過聊天外觀時不套用，讓她的設定照舊優先。
+// 美化包（或刪掉後留下的樣式）不算使用者自己設的，照樣套天空。
 // 樣式在 styles/chat-room-art.css，只認聊天室外層的 data-room-art。
 
 /** 有動到顏色或底圖（只改字級、間距的不算） */
-const CHANGES_LOOK = /background|color|gradient|--(?:c|chat|ui)-[\w-]+\s*:/i;
+const CHANGES_LOOK = /(?:background|color|gradient|--(?:c|chat|ui)-)[\w-]*\s*[:(]/i;
 
 /** 全域的樣式還要指到聊天室，或改了聊天室會用到的主題色 */
 const TOUCHES_ROOM =
@@ -11,14 +12,23 @@ const TOUCHES_ROOM =
 /** 主題色、全域自訂 CSS、美化包／外掛注入的樣式 */
 const INJECTED = "#ai-phone-theme-overrides, #ai-phone-global-custom-css, style[data-chat-plugin]";
 
-const stripComments = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, "");
+/** 自動主題美化包（float-dark-beautify）的每一條規則都掛在這幾個記號底下，靠它認 */
+const PACK_SELECTOR = /data-float-(?:dark|theme)|float-dark-/;
+
+/** 去掉註解、美化包留下的規則和 @media 的條件，剩下的才是使用者自己寫的 */
+export function ownLookCss(css: string): string {
+  return css
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .replace(/([^{}]*)\{[^{}]*\}/g, (rule, selector: string) => (PACK_SELECTOR.test(selector) ? "" : rule))
+    .replace(/@(?:media|supports)[^{]*/g, "@media ");
+}
 
 /** @param chatCss 這個聊天室生效的自訂 CSS（全域聊天＋這一間） */
 export function chatRoomArtAllowed(chatCss: string): boolean {
-  if (CHANGES_LOOK.test(stripComments(chatCss))) return false;
+  if (CHANGES_LOOK.test(ownLookCss(chatCss))) return false;
   if (typeof document === "undefined") return true;
   for (const node of document.querySelectorAll(INJECTED)) {
-    const css = stripComments(node.textContent || "");
+    const css = ownLookCss(node.textContent || "");
     if (TOUCHES_ROOM.test(css) && CHANGES_LOOK.test(css)) return false;
   }
   return true;
@@ -97,5 +107,28 @@ export function trackRoomClouds(room: HTMLElement): () => void {
     added.disconnect();
     side?.disconnect();
     near?.disconnect();
+  };
+}
+
+const PACK_CHAT = "chat";
+
+/** 美化包的聊天樣式都認 <html data-float-dark~="chat">，又全是 !important。
+ *  天空聊天室開著時先把這個字拿掉，離開就放回去；只動畫面上的記號，外掛和資料都不碰。 */
+export function muteBeautyPackChat(root: HTMLElement = document.documentElement): () => void {
+  let muted = false;
+  const mute = () => {
+    const parts = (root.getAttribute("data-float-dark") ?? "").split(/\s+/);
+    if (!parts.includes(PACK_CHAT)) return;
+    muted = true;
+    root.setAttribute("data-float-dark", parts.filter((part) => part && part !== PACK_CHAT).join(" "));
+  };
+  mute();
+  // 美化包改設定時會重寫這個屬性
+  const observer = new MutationObserver(mute);
+  observer.observe(root, { attributes: true, attributeFilter: ["data-float-dark"] });
+  return () => {
+    observer.disconnect();
+    const now = root.getAttribute("data-float-dark");
+    if (muted && now !== null && now !== "app") root.setAttribute("data-float-dark", `${PACK_CHAT} ${now}`.trim());
   };
 }
