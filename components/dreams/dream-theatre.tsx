@@ -23,13 +23,12 @@ type Props = {
     characterName: string;
 };
 
-
 function formatTime(ts: number): string {
     const d = new Date(ts);
     return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 }
 
-/** 醒來段落切成卡片：每張一到兩段，約 160 字內 */
+/** 醒來段落分頁，每頁一到兩段，約 160 字內 */
 function wakeCards(text: string | undefined): string[][] {
     if (!text) return [];
     const cards: string[][] = [];
@@ -41,7 +40,7 @@ function wakeCards(text: string | undefined): string[][] {
     return cards;
 }
 
-/** 全螢幕播放：一次一個片段，淡入淡出（CSS），點一下換下一個；接著是他醒來後那幾張（點一下換頁），最後是醒來卡。 */
+/** 全螢幕播放：一次一個片段，淡入淡出（CSS），點一下換下一個；接著點讀醒來後的段落，最後顯示心情。 */
 function DreamStage({ dream, onExit }: { dream: Dream; onExit: () => void }) {
     const [index, setIndex] = useState(0);
     const fragmentRef = useRef<HTMLDivElement>(null);
