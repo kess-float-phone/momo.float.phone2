@@ -55,7 +55,7 @@ import { displayOrderPrompts } from "@/lib/preset-entry-import";
 import type { Prompt, PresetConfig } from "@/lib/settings-types";
 // 標題欄圖示用 lucide 向量圖：⚙/⟳ 這些字元在 iOS 上會被當彩色 emoji 畫、
 // 或者字形本身偏小，各裝置長相不一；向量圖示則處處一致且小尺寸清晰。
-import { ChevronLeft, Folder, Flower, MoreHorizontal, ChevronRight, RotateCw, Search, Settings, Trash2, X } from "lucide-react";
+import { ChevronLeft, Folder, KeyRound, MoreHorizontal, Palette, ChevronRight, RotateCw, Search, Settings, Trash2, TriangleAlert, X } from "lucide-react";
 import { deleteShareEntry } from "@/lib/resource-hub-review";
 import { MediaPreviewOverlay } from "@/components/chat/media-preview-overlay";
 import { fetchFlowerCounts, hasSentFlowerToday, sendFlower, type FlowerCounts } from "@/lib/resource-hub-flowers";
@@ -63,6 +63,19 @@ import { STICKER_NAMES, StickerPixelIcon } from "@/components/resource-hub/pixel
 import { RICH_COLORS, RichText } from "@/components/resource-hub/rich-text";
 import { RichEditor, type RichEditorHandle } from "@/components/resource-hub/rich-editor";
 import { PixelHourglass } from "@/components/pixel-hourglass";
+
+/** 攤位收到的花。八片花瓣共用同一條曲線，跟著日夜配色。 */
+function StallFlower() {
+    return (
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.1" role="img" aria-label="收到的花">
+            {Array.from({ length: 8 }, (_, i) => (
+                <path key={i} transform={`rotate(${i * 45 + 7} 12 12)`} d="M10.8 9.55C9.8 7.4 7.7 1.6 12 1.6S14.2 7.4 13.2 9.55" />
+            ))}
+            <circle cx="12" cy="12" r="2.65" />
+            <circle cx="12" cy="12" r=".8" stroke="none" fill="currentColor" />
+        </svg>
+    );
+}
 
 type LoadState = "loading" | "ready" | "error";
 
@@ -754,7 +767,7 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                     <span className="rh-entry-desc"><RichText text={entry.description || [showFolder ? entry.folder : "", formatEntryDate(entry.updatedAt), entry.files.length + " 個檔案"].filter(Boolean).join(" · ")} mode="inline" /></span>
                 </span>
                 {own ? (
-                    <span className="rh-stall-count"><Flower size={20} strokeWidth={1.1} aria-label="收到的花" />{flowerCounts ? (flowerCounts[entry.path] ?? 0) : "…"}</span>
+                    <span className="rh-stall-count"><StallFlower />{flowerCounts ? (flowerCounts[entry.path] ?? 0) : "…"}</span>
                 ) : <ChevronRight size={16} strokeWidth={1.2} aria-hidden="true" />}
             </button>
         );
@@ -1214,7 +1227,7 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                     <div className="rh-dialog" onClick={e => e.stopPropagation()}>
                         <div className="rh-titlebar"><span className="rh-titlebar-text">下架資源</span></div>
                         <div className="rh-dialog-body">
-                            <span className="rh-dialog-icon">🗑️</span>
+                            <Trash2 className="rh-dialog-icon" aria-hidden="true" size={28} strokeWidth={1.25} />
                             確認刪除「{confirmDeleteEntry.name}」？將從資源倉庫移除其全部檔案，此操作對所有使用者生效。
                         </div>
                         <div className="rh-dialog-footer">
@@ -1239,7 +1252,7 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                         </div>
                         <div className="rh-dialog-body rh-form">
                             <div className="rh-key-warning">
-                                🔑 這串碼就是你對自己所有發布的所有權證明。<b>換手機/重灌前請存好</b>，
+                                <KeyRound size={16} strokeWidth={1.4} aria-hidden="true" /> 這串碼就是你對自己所有發布的所有權證明。<b>換手機/重灌前請存好</b>，
                                 在新裝置貼上它，貨攤和編輯權限就都回來了。<b>不要發給任何人</b>——
                                 拿到的人能改能刪你的全部資源。
                             </div>
@@ -1368,7 +1381,7 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                     <div className="rh-dialog" onClick={e => e.stopPropagation()}>
                         <div className="rh-titlebar"><span className="rh-titlebar-text">請備份你的攤主鑰匙</span></div>
                         <div className="rh-dialog-body rh-form">
-                            <div className="rh-key-danger">⚠️ 鑰匙丟失將無法找回作品所有權</div>
+                            <div className="rh-key-danger"><TriangleAlert size={16} strokeWidth={1.4} aria-hidden="true" /> 鑰匙丟失將無法找回作品所有權</div>
                             <div className="rh-form-hint">
                                 這串碼是你對自己所有發布的唯一所有權證明，換裝置、清理瀏覽器資料後全靠它找回。
                                 請立刻儲存到檔案或備忘錄（只需這一次）。不要發給任何人。
@@ -1572,7 +1585,7 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                     <div className="rh-dialog" onClick={e => e.stopPropagation()}>
                         <div className="rh-titlebar"><span className="rh-titlebar-text">確認上傳</span></div>
                         <div className="rh-dialog-body">
-                            <span className="rh-dialog-icon">⚠️</span>
+                            <TriangleAlert className="rh-dialog-icon" aria-hidden="true" size={28} strokeWidth={1.25} />
                             <span>
                                 上傳檔案將會上傳到公開 GitHub 倉庫，<b>所有人可見</b>，請確保這是你的意願。
                             </span>
@@ -1663,7 +1676,7 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                     <div className="rh-dialog" onClick={e => e.stopPropagation()}>
                         <div className="rh-titlebar"><span className="rh-titlebar-text">應用主題包</span></div>
                         <div className="rh-dialog-body">
-                            <span className="rh-dialog-icon">🎨</span>
+                            <Palette className="rh-dialog-icon" aria-hidden="true" size={28} strokeWidth={1.25} />
                             <span>
                                 主題包會<b>整體覆蓋你目前的外觀</b>——主題色、桌布、圖示樣式、桌面元件和圖示位置都會換成這一套。
                                 想留住現在的樣子，可以先去外觀頁匯出一份自己的主題包。已安裝的自定義 App 圖示會自動排回桌面空位，不會丟。
@@ -1687,7 +1700,7 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                     <div className="rh-dialog" onClick={e => e.stopPropagation()}>
                         <div className="rh-titlebar"><span className="rh-titlebar-text">這份資源裡有信任模式的機括</span></div>
                         <div className="rh-dialog-body">
-                            <span className="rh-dialog-icon">⚠️</span>
+                            <TriangleAlert className="rh-dialog-icon" aria-hidden="true" size={28} strokeWidth={1.25} />
                             <span>
                                 {confirmTrusted.names.map(n => `「${n}」`).join("、")}的程式碼<b>不進沙盒，直接在你的對局頁面裡執行</b>：
                                 它能畫進正文、能自己聯網，也能讀寫這臺小手機上的資料（包括 API 配置與聊天記錄）。
@@ -1708,7 +1721,7 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                     <div className="rh-dialog" onClick={e => e.stopPropagation()}>
                         <div className="rh-titlebar"><span className="rh-titlebar-text">安裝外掛</span></div>
                         <div className="rh-dialog-body">
-                            <span className="rh-dialog-icon">⚠️</span>
+                            <TriangleAlert className="rh-dialog-icon" aria-hidden="true" size={28} strokeWidth={1.25} />
                             <span>
                                 外掛將與應用本身擁有<b>相同的能力</b>（包括訪問你的 API 配置與全部聊天資料），
                                 且安裝後立即啟用。這是其他使用者上傳的程式碼，請只安裝你信任的來源。確認安裝嗎？
@@ -2492,7 +2505,8 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                     align-items: center;
                     gap: 10px;
                 }
-                .rh-dialog-icon { font-size: 30px; }
+                .rh-dialog-icon { flex: none; color: var(--c-text-title); }
+                .rh-key-warning svg, .rh-key-danger svg { display: inline; vertical-align: -3px; }
                 .rh-notice-body { flex-direction: column; align-items: stretch; gap: 10px; line-height: 1.6; }
                 .rh-notice-body p { margin: 0; }
                 .rh-notice-no { font-weight: 700; margin-right: 2px; }
