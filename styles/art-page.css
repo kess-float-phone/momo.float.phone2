@@ -1,3 +1,4 @@
+@import "./art-fonts.css";
 /* 照設計圖做的整頁 App 共用：底圖層與字級。各 App 自己的版面寫在自己的 CSS。 */
 .art-backdrop {
   --art-veil: linear-gradient(transparent, transparent);
@@ -46,3 +47,8 @@
 .phone-shell[data-type-mode="sans"] { --float-heading-light: var(--float-sans); }
 .phone-shell[data-custom-font] { --float-heading-light: var(--app-font-family); }
 .phone-shell[data-font-weight="700"] { --float-heading-light: var(--float-heading); }
+
+/* 黑體數字固定用這兩份（Inter，OFL，只有 0-9 : . , %），每台裝置長得一樣。
+   thin 給大時鐘，light 給 15px 上下的數字；中文字會退回後面的字型 */
+@font-face { font-family: "Float Digits Thin"; src: url("/fonts/art-digits/inter-thin.woff2") format("woff2"); font-display: swap; unicode-range: U+20,U+25,U+2C,U+2E,U+30-3A; }
+@font-face { font-family: "Float Digits Light"; src: url("/fonts/art-digits/inter-light.woff2") format("woff2"); font-display: swap; unicode-range: U+20,U+25,U+2C,U+2E,U+30-3A; }

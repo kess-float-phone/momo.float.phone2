@@ -1,157 +1,313 @@
-/* 依日報原始順序編號，第一則使用整欄標題。 */
-.hotnews-body, .hotnews-icon-btn {
-  --news-ink: color-mix(in srgb, var(--c-icon-teal) 58%, var(--c-text-title));
+/* 熱點：照設計圖，第一則印在報紙上，其餘排在牆面上。顏色只用這裡宣告的幾個。 */
+.hotnews-page {
+  --news-ink: #3a3837;
+  --news-text: #4b4847;
+  --news-sub: #625f5d;
+  --news-print: #393735;
+  --news-red: #b8514b;
+  --news-rule: rgb(70 64 60 / 34%);
+  --news-line: rgb(80 74 70 / 17%);
+  --news-serif: var(--float-art-serif-regular);
+  --c-header-bg: transparent;
+  --c-page-body-bg: #ecebea;
+  --c-text-title: var(--news-ink);
+  --art-title: calc(19px * var(--app-text-scale, 1));
+  --art-body: calc(15px * var(--app-text-scale, 1));
+  --art-small: calc(12px * var(--app-text-scale, 1));
+  container-type: inline-size;
+  overflow-wrap: anywhere;
 }
+.phone-shell .hotnews-page.hotnews-page.page-shell > .page-header .page-title {
+  font: var(--float-weight, 400) var(--art-title)/1.35 var(--news-serif);
+  letter-spacing: .04em;
+}
+.hotnews-page > .page-header { box-shadow: inset 0 -1px rgb(80 74 70 / 6%); }
+.hotnews-page .page-back-btn { margin-left: -10px; }
+.hotnews-page > .page-header svg.lucide { stroke-width: 1.3; }
+.hotnews-page > .page-body { position: relative; overflow: hidden; }
+
 .hotnews-icon-btn {
-  min-width: 44px;
+  width: 44px;
   height: 44px;
-  border-radius: 50%;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: none;
-  background: var(--ui-press);
+  margin: -2px -11px -2px 0;
+  display: grid;
+  place-items: center;
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: transparent;
   color: var(--news-ink);
   cursor: pointer;
-}
-
-.hotnews-icon-btn:disabled { opacity: .55; cursor: default; }
-
-@keyframes hotnews-spin { to { transform: rotate(360deg); } }
-
-@media (prefers-reduced-motion: no-preference) {
-  .phone-shell:not([data-ui-motion="off"]) .hotnews-spin { animation: hotnews-spin 1s linear infinite; }
 }
 
 .hotnews-body {
-  flex: 1 0 auto;
-  padding: 12px 16px calc(32px + var(--home-bar, 0px));
-  overflow-y: auto;
+  position: relative;
+  z-index: 1;
+  flex: 1 1 0;
+  min-height: 0;
+  padding: 0 0 calc(32px + var(--home-bar, 0px));
+  overflow: hidden auto;
   -webkit-overflow-scrolling: touch;
-  font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
-  background: color-mix(in srgb, var(--c-icon-teal) 5%, var(--c-page-body-bg));
-}
-
-.hotnews-edition {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 4px 10px;
-  padding: 4px 0 10px;
-  border-bottom: 3px double var(--news-ink);
-}
-.hotnews-edition h1 {
-  font-size: calc(16px * var(--app-text-scale, 1));
-  font-weight: 800;
   color: var(--news-ink);
-  letter-spacing: .08em;
-  margin: 0;
+  font-family: var(--news-serif);
+  font-weight: var(--float-weight, 400);
 }
-.hotnews-updated, .hotnews-error-note, .hotnews-loading-note {
-  color: var(--c-text);
-  margin: 0;
-  font-size: calc(12px * var(--app-text-scale, 1));
-}
-.hotnews-error-note, .hotnews-loading-note {
-  background: var(--c-panel);
-  border-left: 3px solid var(--ui-apricot);
-  border-radius: var(--ui-radius);
-  padding: 10px;
-  margin-bottom: 12px;
-}
-.hotnews-loading-note { border-color: var(--ui-sky); }
 
-.hotnews-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  border-radius: 0 0 var(--ui-radius-panel) var(--ui-radius-panel);
-  background: var(--ui-surface);
-  box-shadow: var(--ui-shadow-card);
-  overflow: hidden;
-}
-.hotnews-item + .hotnews-item { border-top: 1px solid var(--ui-hairline); }
-.hotnews-link {
+/* 報紙上方的空白：更新中、抓不到都寫在這裡，下面的東西不會被推開 */
+.hotnews-notes {
+  min-height: clamp(40px, 16.4cqw, 74px);
+  padding: 14px 24px 4px;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: baseline;
-  gap: 6px 12px;
-  padding: 16px;
-  text-decoration: none;
-  color: var(--c-text-title);
+  align-content: center;
+  gap: 2px;
+  text-align: center;
 }
-.hotnews-rank {
-  grid-row: 1 / span 2;
-  font-size: calc(17px * var(--app-text-scale, 1));
-  line-height: 1.1;
-  font-weight: 800;
-  color: var(--c-text);
-}
-.hotnews-item:nth-child(-n+3) .hotnews-rank { color: var(--news-ink); }
-.hotnews-meta {
+.hotnews-notes p { margin: 0; font-size: var(--art-small); line-height: 1.6; letter-spacing: .04em; color: var(--news-text); }
+
+/* 報紙：圖切成上、中、下三段，中段跟著內容伸縮，紙邊和摺疊的底不變形 */
+.hotnews-lead { display: block; color: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent; }
+.hotnews-paper {
+  position: relative;
+  min-height: 116.4cqw;
+  padding: 10.6cqw 0 27cqw;
   display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 4px 8px;
-  font-size: calc(12px * var(--app-text-scale, 1));
-  color: var(--c-text);
+  color: var(--news-print);
 }
-.hotnews-meta > :first-child { color: var(--news-ink); font-weight: 700; }
-.hotnews-meta svg { margin-left: auto; }
-.hotnews-multi {
-  padding: 2px 6px;
-  border-radius: 6px;
-  background: var(--ui-press);
-  color: var(--news-ink);
-  font-weight: 700;
-  font-size: calc(11px * var(--app-text-scale, 1));
+/* 字少的時候報紙矮一點，不留一大片空白 */
+.hotnews-paper[data-fill="some"] { min-height: 100cqw; }
+.hotnews-paper[data-fill="none"] { min-height: 86cqw; }
+.hotnews-paper::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 0 solid transparent;
+  border-width: 17.6cqw 0 34cqw;
+  border-image: url("/art/hotnews/paper.webp") 150 0 290 fill stretch;
+  pointer-events: none;
 }
-.hotnews-title, .hotnews-desc { grid-column: 2; }
-.hotnews-title {
-  font-size: calc(16px * var(--app-text-scale, 1));
-  font-weight: 700;
-  line-height: 1.4;
-}
-.hotnews-desc {
-  font-size: calc(13px * var(--app-text-scale, 1));
-  line-height: 1.6;
-  color: var(--c-text);
-}
-.hotnews-item:first-child {
-  background: linear-gradient(135deg, var(--c-panel), color-mix(in srgb, var(--c-icon-teal) 10%, var(--c-panel)));
-}
-.hotnews-item:first-child .hotnews-link { align-items: center; row-gap: 10px; }
-.hotnews-item:first-child .hotnews-rank {
-  grid-row: 1;
-  font-size: calc(32px * var(--app-text-scale, 1));
-  letter-spacing: -.04em;
-  border-bottom: 3px solid var(--ui-apricot);
-}
-.hotnews-item:first-child :is(.hotnews-title, .hotnews-desc) { grid-column: 1 / -1; }
-.hotnews-item:first-child .hotnews-title { font-size: calc(22px * var(--app-text-scale, 1)); }
-.hotnews-empty {
+.hotnews-print {
+  position: relative;
+  width: 89cqw;
+  margin-left: 3.7cqw;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  padding: 48px 16px;
-  text-align: center;
-  color: var(--c-text);
+  /* 斜度只跟寬度有關。報頭和頁尾分別貼齊紙角，長文放大時不會越過兩側。 */
+  transform: skewY(3.3deg);
 }
-.hotnews-empty p { margin: 0; font-size: calc(14px * var(--app-text-scale, 1)); line-height: 1.6; }
+.hotnews-masthead { margin-inline: 1.2cqw -1.2cqw; }
+.hotnews-foot { margin-inline: -.6cqw .6cqw; }
+.hotnews-masthead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-bottom: 9px;
+  border-bottom: 1px solid var(--news-rule);
+  line-height: 1.4;
+  flex-wrap: wrap;
+}
+.hotnews-masthead-name { -webkit-text-stroke: .25px; font-size: calc(16.4px * var(--app-text-scale, 1)); letter-spacing: .03em; }
+.hotnews-masthead i { flex: 1; min-width: 12px; height: 1px; background: var(--news-red); }
+.hotnews-masthead-date { font-size: calc(13px * var(--app-text-scale, 1)); letter-spacing: .02em; }
+
+.phone-shell .hotnews-page .hotnews-paper .hotnews-print h1.hotnews-headline {
+  margin: 14px 0 0;
+  font-family: var(--float-art-serif-regular);
+  font-weight: var(--float-weight, 400);
+  line-height: 1.34;
+  letter-spacing: .025em;
+  text-wrap: balance;
+  -webkit-text-stroke: .3px;
+}
+.hotnews-summary {
+  margin-top: 17px;
+  padding-top: 17px;
+  border-top: 1px solid var(--news-rule);
+  font-size: var(--art-body);
+  line-height: 1.85;
+  letter-spacing: .025em;
+  text-wrap: wrap;
+}
+.hotnews-summary p { margin: 0; }
+.hotnews-summary p + p { margin-top: .66em; }
+.hotnews-summary[data-long] { line-height: 1.7; }
+.hotnews-notice {
+  margin: 22px 0 0;
+  font-size: var(--art-body);
+  line-height: 1.7;
+  letter-spacing: .03em;
+  text-wrap: balance;
+}
+.hotnews-foot {
+  margin-top: auto;
+  padding-top: 18px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: var(--art-small);
+  line-height: 1.5;
+}
+.hotnews-more, .hotnews-retry { flex: none; display: inline-flex; align-items: center; gap: 4px; margin-left: auto; white-space: nowrap; letter-spacing: .03em; }
 .hotnews-retry {
   min-height: 44px;
-  padding: 8px 18px;
-  border-radius: var(--ui-radius);
-  border: none;
-  background: var(--news-ink);
-  color: var(--c-on-active, var(--c-panel));
-  font-size: calc(14px * var(--app-text-scale, 1));
-  font-weight: 700;
+  margin-block: -12px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: calc(15px * var(--app-text-scale, 1));
   cursor: pointer;
 }
-:is(.hotnews-link, .hotnews-icon-btn, .hotnews-retry):focus-visible { outline: 2px solid var(--news-ink); outline-offset: -3px; }
-.hotnews-link:active { background: var(--ui-press); }
-:is(.hotnews-icon-btn, .hotnews-retry):enabled:active { filter: brightness(.84); }
+.hotnews-meta { display: flex; flex-wrap: wrap; min-width: 0; }
+.hotnews-meta > :not(:last-child)::after { content: "·"; margin: 0 .55em; }
+
+/* 下方時間軸。分類只篩下方清單，頭條一直留在紙面上。 */
+.hotnews-bulletin {
+  margin: 0 4.5cqw;
+  --news-gutter: calc(50px * var(--app-text-scale, 1));
+}
+.hotnews-edition {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 12px;
+  border-bottom: 1px solid var(--news-line);
+}
+.hotnews-filters { display: flex; gap: 6cqw; }
+.hotnews-filters button, .hotnews-details {
+  position: relative;
+  padding: 0;
+  min-height: 44px;
+  min-width: 44px;
+  color: inherit;
+  font: inherit;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.hotnews-filters button {
+  padding-bottom: 8px;
+  font-size: var(--art-body);
+  line-height: 1.5;
+  letter-spacing: .04em;
+}
+.hotnews-filters button::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 6px;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+}
+.hotnews-filters [aria-pressed="true"]::after { transform: scaleX(1); }
+.hotnews-updated { margin: 0 0 7px auto; font-size: var(--art-small); color: var(--news-text); }
+.hotnews-list { list-style: none; margin: 0; padding: 0; }
+.hotnews-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 36px;
+  border-bottom: 1px solid var(--news-line);
+}
+.hotnews-link {
+  display: grid;
+  grid-template-columns: var(--news-gutter) minmax(0, 1fr);
+  align-items: baseline;
+  min-height: 51px;
+  padding: 13px 0;
+  font-size: var(--art-small);
+  color: var(--news-text);
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.hotnews-link time {
+  font-size: calc(11px * var(--app-text-scale, 1));
+  letter-spacing: -.015em;
+}
+.hotnews-title { font-size: var(--art-body); line-height: 1.6; letter-spacing: .03em; color: var(--news-ink); }
+.hotnews-details { display: grid; place-items: center end; margin-right: -8px; padding-right: 6px; color: var(--news-text); }
+.hotnews-details[aria-expanded="true"] svg { transform: rotate(90deg); }
+.hotnews-desc { grid-column: 1 / -1; padding: 0 12px 15px var(--news-gutter); color: var(--news-text); }
+.hotnews-desc p { font-size: var(--art-body); line-height: 1.75; margin: 0 0 7px; text-wrap: pretty; }
+.hotnews-desc .hotnews-meta, .hotnews-no-results, .hotnews-count {
+  font-family: var(--float-art-sans-light);
+  color: var(--news-sub);
+  font-size: var(--art-small);
+  line-height: 1.65;
+}
+.hotnews-no-results, .hotnews-count { text-align: center; margin: 20px 0 0; }
+.hotnews-no-results { font: inherit; font-size: var(--art-body); margin-block: 36px; }
+
+/* 夜報的圖包含整個門階。固定門框和石階，讓報紙跟著清單捲動。
+   原圖 1290 × 2795，取中間一段素紙伸縮，留住上下紙角和投影。 */
+:where([data-float-theme="dark"][data-float-dark="app"]) .hotnews-page {
+  --news-ink: #f2efeb;
+  --news-text: #e0ddda;
+  --news-sub: #cac7c3;
+  --news-print: #0f0c0a;
+  --news-red: #aa4835;
+  --news-rule: rgb(46 39 36 / 42%);
+  --news-line: rgb(237 233 228 / 32%);
+  --c-page-body-bg: #252527;
+  --news-serif: var(--float-art-serif);
+}
+:where([data-float-theme="dark"][data-float-dark="app"]) .hotnews-page .art-backdrop {
+  background-position: center top;
+  background-size: 100% auto;
+  mask-image: linear-gradient(black 22cqw, transparent 33cqw);
+}
+:where([data-float-theme="dark"][data-float-dark="app"]) .hotnews-page > .page-body {
+  background: var(--c-page-body-bg) url("/art/hotnews/newspaper-dark.webp") center 91% / 100% 330% no-repeat;
+}
+:where([data-float-theme="dark"][data-float-dark="app"]) .hotnews-body {
+  mask-image: linear-gradient(transparent, black 30px);
+  scroll-padding-top: 30px;
+}
+:where([data-float-theme="dark"][data-float-dark="app"]) .hotnews-notes { min-height: 7.5cqw; padding: 0 20px; }
+:where([data-float-theme="dark"][data-float-dark="app"]) .hotnews-notes:not(:empty) { padding-top: 24px; }
+:where([data-float-theme="dark"][data-float-dark="app"]) .hotnews-paper[data-fill] {
+  overflow: clip;
+  min-height: 115cqw;
+  padding: 19cqw 0 29cqw;
+  font-family: var(--float-art-serif-regular);
+}
+:where([data-float-theme="dark"][data-float-dark="app"]) .hotnews-paper::before {
+  inset: -30cqw 0 -71.7cqw;
+  border-width: 72cqw 0 107cqw;
+  /* 用同張照片墊在切片下，避開小數像素形成的深色細縫。 */
+  background: url("/art/hotnews/newspaper-dark.webp") center / 100% 100% border-box;
+  border-image: url("/art/hotnews/newspaper-dark.webp") 929 0 1380 fill stretch;
+  filter: brightness(1.085) sepia(.17) saturate(.68);
+  mask-image: linear-gradient(transparent 30cqw, black 35cqw, black calc(100% - 78cqw), transparent calc(100% - 71.7cqw));
+}
+:where([data-float-theme="dark"][data-float-dark="app"]) .hotnews-print {
+  width: 74.5cqw;
+  margin-left: 12.2cqw;
+  transform: skewY(-7.5deg) skewX(var(--paper-slant, 5deg));
+  -webkit-text-stroke: .12px;
+}
+:where([data-float-theme="dark"][data-float-dark="app"]) .hotnews-masthead { margin-inline: 0 1.6cqw; }
+:where([data-float-theme="dark"][data-float-dark="app"]) .hotnews-foot { margin-inline: 0; }
+:where([data-float-theme="dark"][data-float-dark="app"]) .hotnews-summary {
+  margin-inline: -1.35cqw;
+  padding-top: 13px;
+  font-size: calc(14.2px * var(--app-text-scale, 1));
+  line-height: 1.7;
+  letter-spacing: -.015em;
+}
+:where([data-float-theme="dark"][data-float-dark="app"]) .hotnews-summary p + p { margin-top: .48em; }
+
+.hotnews-page :is(a, button):focus-visible { outline: 1.5px solid currentColor; outline-offset: -3px; }
+.hotnews-page :is(.hotnews-more, button, .hotnews-link) { transition: opacity 160ms; }
+.hotnews-page :is(.hotnews-lead:active .hotnews-more, button:enabled:active, .hotnews-link:active) { opacity: .55; }
+
+/* 報紙輕輕落下；重新整理的箭頭轉到抓完為止 */
+@keyframes hotnews-spin { to { transform: rotate(360deg); } }
+@keyframes hotnews-drop { from { opacity: 0; transform: translateY(-14px) rotate(-.7deg); } }
+
+@media (prefers-reduced-motion: no-preference) {
+  .phone-shell:not([data-ui-motion="off"]) .hotnews-filters button::after,
+  .phone-shell:not([data-ui-motion="off"]) .hotnews-details svg { transition: transform 200ms ease-out; }
+  .phone-shell:not([data-ui-motion="off"]) .hotnews-spin { animation: hotnews-spin 1.1s linear infinite; }
+  .phone-shell:not([data-ui-motion="off"]) .hotnews-paper { animation: hotnews-drop 460ms cubic-bezier(.22, .8, .3, 1); }
+}
