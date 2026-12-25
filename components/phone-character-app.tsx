@@ -37,6 +37,7 @@ import {
   type CharacterWorldGroup,
 } from "@/lib/character-world-storage";
 import { WorldTabStrip, WorldCaseSheet, NewWorldSheet } from "@/components/character/world-tabs";
+import { SignatureField, useSignatureDraft } from "@/components/character/signature-field";
 import { RelationLinkDialog, RelationPairSheet } from "@/components/character/relation-dialogs";
 import { loadMomentsConfig, saveMomentsConfig } from "@/lib/moments-storage";
 import type { CanvasBgItem } from "@/lib/character-types";
@@ -2162,6 +2163,7 @@ function CharArchiveView({
   const [showUrlInput, setShowUrlInput] = useState(false);
   const [urlInput, setUrlInput] = useState("");
   const [avatarBusy, setAvatarBusy] = useState(false);
+  const signature = useSignatureDraft(char, isEditing);
   const fileRef = useRef<HTMLInputElement>(null);
 
   // Ctrl+滾輪縮放：React 把 wheel 註冊成被動監聽，onWheel 裡 preventDefault 不生效，
@@ -2236,6 +2238,7 @@ function CharArchiveView({
     if (briefPersona !== (char.briefPersona || "")) return true;
     if (timeZone !== (char.timeZone || "")) return true;
     if (avatar !== (char.avatar || null)) return true;
+    if (signature.dirty) return true;
     if (polaroidStyle !== (char.polaroidStyle ?? 0)) return true;
     if (polaroidSize !== (char.polaroidSize ?? "random")) return true;
     if (polaroidImageX !== (char.polaroidImageX ?? 50)) return true;
@@ -2332,6 +2335,7 @@ function CharArchiveView({
         timeZone: normalizedTimeZone,
         tags,
         avatar: avatar ?? null,
+        ...signature.value,
         polaroidStyle,
         polaroidSize,
         polaroidImageX: clampCharacterImageValue(polaroidImageX, 0, 100, 50),
@@ -2741,6 +2745,8 @@ function CharArchiveView({
             </div>
           </div>
         )}
+
+        {isEditing && <SignatureField className="char-related" name={name} value={signature.value} onChange={signature.onChange} />}
 
         {/* Persona Section (Full Width) */}
         <div className="char-archive-text-section border-b-0">
