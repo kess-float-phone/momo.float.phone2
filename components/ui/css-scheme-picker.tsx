@@ -105,7 +105,7 @@ export default function CSSSchemeBar({ target, onLoad, currentCSS, btnStyle, mod
 
       {modal && portalTarget ? createPortal(
         <div
-          onClick={() => setModal(null)}
+          className="css-scheme-overlay" onClick={() => setModal(null)}
           style={{
             position: "absolute", inset: 0, zIndex: 9999,
             background: "rgba(0,0,0,0.35)",
