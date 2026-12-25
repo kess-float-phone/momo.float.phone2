@@ -128,7 +128,7 @@ export const WIDGET_CATALOG: WidgetCatalogEntry[] = [
   { type: "freestyleFrame36", name: "自由 · 橫向膠帶", desc: "單純的橫向分隔膠片", size: "1x4", track: "freestyle" },
   { type: "freestyleFrame49", name: "自由 · 正方相框", desc: "2x2 比例常規畫框", size: "2x2", track: "freestyle" },
   { type: "freestyleFrame54", name: "自由 · 頭像名牌", desc: "帶右側頭像欄的1x4名牌", size: "1x4", track: "freestyle" },
-  { type: "freestyleFrame68", name: "自由 · 天氣關注", desc: "帶天氣版式UI的2x4框", size: "2x4", track: "freestyle" },
+  { type: "freestyleFrame68", name: "自由 · 天氣關注", desc: "所在地的天氣與今天日期", size: "2x4", track: "freestyle" },
   { type: "freestyleFrame72", name: "自由 · 四宮圖", desc: "四張圖可換的4x4畫框", size: "4x4", track: "freestyle" },
   { type: "freestyleFrame88", name: "自由 · 音樂磁帶", desc: "帶專輯孔位的2x3框", size: "2x3", track: "freestyle" },
   { type: "freestyleFrame90", name: "自由 · 個人空間", desc: "多圖可換的2x4資料卡", size: "2x4", track: "freestyle" },

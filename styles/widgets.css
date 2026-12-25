@@ -3205,39 +3205,125 @@
 /* ----------------------------------------------------
    Frame 68 Widget
 ---------------------------------------------------- */
-.wg-frame68 {
+.wg-weather {
   width: 100%;
   height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  position: relative;
-  background-color: transparent;
-  padding: 0;
   box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 16px 10px;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color: var(--c-home-text);
   cursor: pointer;
+  font-variant-numeric: tabular-nums;
 }
 
-.wg-f68-wrapper {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  padding: 0 4%; /* Added lateral breathing room */
-  box-sizing: border-box;
+/* 桌布亮的地方小字會糊掉，墊一層跟字色相反的淡底；無底樣式不墊 */
+@supports (color: oklch(from white l c h)) {
+  .phone-shell:not([data-widget-effect="transparent"]) .icon-grid .wg-weather::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    --weather-scrim: calc(.3 + .68 * clamp(0, (.6 - l) * 1000, 1));
+    background: linear-gradient(oklch(from var(--c-home-text) var(--weather-scrim) .05 260 / .2), oklch(from var(--c-home-text) var(--weather-scrim) .05 260 / .46));
+  }
+}
+
+.wg-weather svg { flex: none; stroke-width: 2.2; }
+
+.wg-weather-main {
+  flex: 1;
+  min-height: 0;
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: space-between;
+  gap: 6px;
 }
 
-.wg-f68-overlay-img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain; 
-  display: block;
-  z-index: 2;
-  position: relative;
-  pointer-events: none;
+.wg-weather-today {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  white-space: nowrap;
+  font-size: min(calc(12px * var(--app-text-scale, 1)), 16px);
+  line-height: 1.25;
 }
+
+.wg-weather-today strong {
+  font-size: min(calc(15px * var(--app-text-scale, 1)), 20px);
+  font-weight: 700;
+}
+
+.wg-weather-temp {
+  font-size: min(calc(58px * var(--app-text-scale, 1)), 60px);
+  font-weight: 650;
+  line-height: 1;
+  letter-spacing: -.04em;
+}
+
+.wg-weather-facts {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: min(calc(13px * var(--app-text-scale, 1)), 16px);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.wg-weather-facts > div { display: flex; align-items: center; gap: 8px; }
+.wg-weather-facts dt { width: 1.2em; display: flex; justify-content: center; }
+.wg-weather-facts dt svg { width: 1.15em; height: 1.15em; }
+.wg-weather-facts dd { margin: 0; }
+
+.wg-weather-sky {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  max-width: 30%;
+  max-height: 100%;
+  text-align: center;
+  font-size: min(calc(13px * var(--app-text-scale, 1)), 16px);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.wg-weather-sky svg { width: 60px; height: 60px; min-height: 24px; flex: 0 1 auto; }
+
+.wg-weather-message {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  font-size: calc(12px * var(--app-text-scale, 1));
+  line-height: 1.3;
+}
+
+.wg-weather-message strong {
+  font-size: min(calc(17px * var(--app-text-scale, 1)), 24px);
+  font-weight: 650;
+}
+
+.wg-weather-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: calc(11px * var(--app-text-scale, 1));
+  line-height: 1.25;
+}
+
+.wg-weather-place { display: flex; align-items: center; gap: 4px; min-width: 0; font-weight: 600; }
+.wg-weather-place svg { width: 1.2em; height: 1.2em; }
+.wg-weather-place > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wg-weather-updated { flex: none; }
 
 /* ----------------------------------------------------
    Frame 72 Widget
