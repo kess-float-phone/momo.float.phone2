@@ -1458,7 +1458,7 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
                     title="匯入失敗"
                     message={importError}
                     icon={AlertCircle}
-                    variant="danger"
+                    variant="action"
                     confirmLabel="知道了"
                     cancelLabel=""
                     onConfirm={() => setImportError(null)}

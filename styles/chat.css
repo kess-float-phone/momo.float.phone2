@@ -8530,3 +8530,122 @@ html:root .chat-room-wrapper.chat-room-wrapper:has(> .chat-reply-hold-banner) > 
 /* 提示條左邊「看他在幹嘛」整塊文字：點按範圍撐滿提示條高度（44px），外觀不變 */
 .chat-room-wrapper .chat-reply-hold-text { position: relative; }
 .chat-room-wrapper .chat-reply-hold-text::after { content: ""; position: absolute; inset: -4px 0 -4px -14px; }
+
+.phone-shell[data-app="chat"] .chat-app { --chat-accent: var(--c-icon-active); background: transparent; }
+.phone-shell .chat-app .chat-tab-bar { background: var(--c-panel); color: var(--c-text); border-top: 1px solid var(--ui-hairline); }
+.chat-app .chat-tab-bar .chat-tab { color: var(--c-text); }
+.chat-app .chat-tab-bar .chat-tab-active { color: var(--c-icon-active); }
+.chat-app .chat-inbox .minimal-avatar-wrapper, .chat-app .feed-default-avatar { outline: 1px solid var(--ui-hairline); outline-offset: -1px; }
+.chat-app .chat-inbox .chat-inbox-unread { background: var(--c-icon-active); color: var(--c-panel); font-size: 11px; }
+.chat-app .chat-thought-card { background: var(--c-panel); color: var(--c-text-title); border-radius: var(--ui-radius-card); box-shadow: var(--ui-shadow-card); }
+.chat-app .chat-thought-card :is(.chat-thought-body,.chat-thought-title) { color: var(--c-text-title); font-style: normal; }
+[data-float-dark] .chat-app :is(.chat-transaction,.chat-transaction-body,.chat-location-card,.chat-location-label,.chat-location-map,.chat-payment-request-body,.chat-transfer-body,.chat-red-packet-body) {
+  background-color: var(--c-panel) !important;
+  background-image: none;
+  color: var(--c-text-title);
+  border-color: var(--ui-hairline);
+}
+.phone-shell .chat-app .feed-cover-shell .feed-profile { display: flex; flex-direction: row; justify-content: flex-start; text-align: start; gap: 12px; }
+.chat-app .feed-profile .feed-profile-info { text-align: start; order: 1; }
+.chat-app .feed-post-action-row, .chat-app .feed-post-time { margin-inline-start: 0; padding-inline-start: 0; }
+.feed-empty-state .system-primary { display: block; margin: 18px auto; }
+
+/* 翻頁層現在位於正文的同一個 stage，裝訂邊不再重複內縮。 */
+.reading-page-stage .reading-flip-overlay-body { padding: 0; }
+.phone-shell[data-app="reading"] .reading-app-surface {
+  --reading-warm-bg: var(--c-page-body-bg);
+  --reading-warm-ink: var(--c-text-title);
+  --reading-warm-ink-secondary: var(--c-text);
+  --reading-warm-ink-tertiary: var(--c-text);
+  --reading-warm-card: var(--c-panel);
+  --reading-warm-card-border: var(--c-card-border);
+  --reading-warm-accent: var(--c-icon-active);
+  --reading-warm-accent-muted: var(--ui-press);
+  --reading-warm-brown: var(--c-icon-active);
+  --reading-warm-brown-light: var(--c-text);
+}
+.reading-app-surface .reading-chat-float { rotate: none; background: var(--c-panel); border-color: var(--c-card-border); }
+.phone-shell[data-app="chat"] .chat-inbox { --chat-accent: var(--c-icon-active); --chat-dusk: transparent; }
+.phone-shell[data-app="chat"] .chat-list-tabs { background: transparent; }
+.phone-shell[data-app="chat"] .chat-list-tab.active { background: var(--c-icon-active); color: var(--c-on-active); }
+.phone-shell .chat-tab-bar .chat-tab span { font-size: calc(11px * var(--app-text-scale,1)) !important; }
+.phone-shell[data-app="chat"] .chat-app .chat-tab-bar { background: var(--ui-base-card) !important; }
+.phone-shell[data-app="chat"] .chat-main-content[data-covered-by-room] { visibility: hidden; }
+.phone-shell[data-app="chat"] .chat-room-layer { background: transparent; }
+.phone-shell[data-app="chat"] .chat-room-wrapper:not([data-has-bg-image]) > .chat-room-main-pane { background: transparent; }
+.phone-shell[data-app="reading"] .reading-app-surface:has(> .reading-shelf-header)::before { background: none; }
+.phone-shell[data-app="reading"] .reading-shelf-appbar { position: relative; display: flex; padding-inline: 0; }
+.phone-shell[data-app="reading"] .reading-shelf-title-stack {
+  position: static; flex: 1; min-width: 0; align-items: center; transform: none; text-align: center;
+}
+.phone-shell[data-app="reading"] .reading-shelf-subtitle { font-size: 12px; color: var(--c-text); }
+
+/* 舊聊天色票在 .chat-app 內重設白色，僅將瀏覽區與導覽取回外層色票。 */
+.phone-shell[data-app="chat"] {
+  --inbox-active: var(--c-icon-active);
+  --inbox-title: var(--c-text-title);
+  --inbox-secondary: var(--c-text);
+  --inbox-panel: var(--c-panel);
+  --inbox-input: var(--c-input);
+  --inbox-hairline: var(--c-card-border);
+}
+.phone-shell[data-app="chat"] :is(.chat-inbox,.chat-tab-bar,.moments-feed-page,.chat-room-wrapper > .page-header,.chat-room-wrapper > .page-body) {
+  --c-icon-active: var(--inbox-active);
+  --c-text-title: var(--inbox-title);
+  --c-text: var(--inbox-secondary);
+  --c-panel: var(--inbox-panel);
+  --c-card: var(--ui-base-card);
+  --c-card-border: var(--inbox-hairline);
+  --c-page-body-bg: var(--ui-base-page);
+  --c-input: var(--inbox-input);
+  --c-icon: var(--inbox-secondary);
+}
+.phone-shell[data-app="chat"] .chat-tab-bar .chat-tab-active { color: var(--inbox-active); }
+.phone-shell[data-app="chat"] .chat-inbox .chat-inbox-rows { background: var(--system-glass); margin-inline: -6px; border-radius: var(--ui-radius-panel); overflow: hidden; }
+.phone-shell[data-app="chat"] .feed-profile-avatar { border-radius: 50%; }
+.phone-shell[data-app="chat"] .feed-post-photo-description { font-style: normal; }
+.phone-shell[data-app="reading"] :is(.reading-settings-group,.reading-debug,.reading-settings-prompt textarea,.reading-char-picker) { background: var(--c-panel); color: var(--c-text-title); }
+.phone-shell[data-app="reading"] :is(.reading-header-title,.reading-annotation-name,.reading-immersive-page,.reading-settings-inline-note) { font-size: calc(12px * var(--app-text-scale,1)); }
+/* 朋友圈沿用貼文原本的 38px 頭像與 10px 欄距。 */
+.phone-shell[data-app="chat"] .moments-feed-page :is(.feed-post-content,.feed-post-media,.feed-post-location,.feed-post-action-row,.feed-like-summary,.feed-comments) { margin-inline-start: 48px; }
+.phone-shell[data-app="chat"] .moments-feed-page :is(.feed-profile-avatar,.feed-post-author-avatar) { border-radius: 50% !important; }
+.phone-shell[data-app="chat"] .moments-feed-page .feed-profile { flex-direction: row !important; }
+.phone-shell[data-app="chat"] .moments-feed-page .feed-profile-info { min-width: 0; }
+.phone-shell[data-app="chat"] .moments-feed-page .feed-profile-stats { flex-wrap: wrap; gap: 6px 10px; }
+.phone-shell[data-app="chat"] .moments-feed-page,
+.phone-shell[data-app="chat"] .moments-feed-page > .page-body { background: transparent !important; }
+.phone-shell[data-app="chat"] .moments-feed-page .feed-post { background: var(--system-glass) !important; border-color: var(--ui-hairline) !important; }
+.phone-shell[data-app="chat"] .moments-feed-page :is(.feed-post-author-name,.feed-post-content,.feed-comment-author,.feed-comment-body,.feed-profile-name) { color: var(--c-text-title) !important; }
+.phone-shell[data-app="chat"] .moments-feed-page :is(.feed-post-location,.feed-like-summary,.feed-post-time) { color: var(--c-text) !important; }
+.reading-app-surface .reading-chat-launch {
+  background: var(--c-panel);
+  color: var(--c-text-title) !important;
+  border-color: var(--c-card-border);
+  box-shadow: var(--ui-shadow-card);
+  rotate: none;
+}
+.reading-app-surface .reading-chat-launch span { font-size: calc(12px * var(--app-text-scale,1)); }
+.reading-app-surface .reading-header--immersive :is(.reading-header-back,.reading-header-title) { opacity: .85; }
+
+/* 手機對話會掛在 body，避開桌面的 transform。只處理紙面與頂欄，
+   不覆蓋對話自訂背景，也不把色票傳進編輯器。 */
+body:has(.phone-shell[data-app="chat"]) .chat-room-wrapper[data-portal]:not([data-has-bg-image]):not([data-settings-open]) {
+  background: transparent;
+}
+body:has(.phone-shell[data-app="chat"]) .chat-room-wrapper[data-portal]:not([data-has-bg-image]) > :is(.page-header,.chat-room-main-pane) {
+  background: transparent !important;
+  --chat-accent: var(--c-icon-active);
+}
+
+/* 深色對話只覆寫輸入列顏色。 */
+html[data-float-dark] body .chat-room-wrapper.chat-viewport > .chat-input-bar[data-ui="input"] {
+  background-color: #102039 !important;
+  border-top-color: #394963;
+}
+html[data-float-dark] .chat-room-wrapper .chat-input-bar .chat-input-textarea {
+  background-color: #253853 !important;
+  color: #f1f6ff !important;
+  caret-color: #badbff;
+}
+html[data-float-dark] .chat-room-wrapper .chat-input-bar .chat-input-textarea::placeholder { color: #bfcfe1; }
+html[data-float-dark] .chat-room-wrapper .chat-input-bar .chat-input-actions .ui-bare-btn { color: #d6e9ff !important; }

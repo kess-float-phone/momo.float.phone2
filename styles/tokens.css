@@ -60,13 +60,13 @@
   /* ── 圖示色板 9（全部 flat hex） ── */
   --c-icon-blue: #4885df;
   --c-icon-green: #497f97;
-  --c-icon-violet: #8066c0;
+  --c-icon-violet: #597998;
   --c-icon-amber: #d88946;
-  --c-icon-rose: #bc779f;
+  --c-icon-rose: #df887b;
   --c-icon-coral: #da7053;
   --c-icon-teal: #3b8598;
   --c-icon-slate: #7888A066;
-  --c-icon-lilac: #a38bcf;
+  --c-icon-lilac: #869eb9;
   --c-icon-story: #8B6F5266;
 
   /* ── 音樂色 (夜光 Lumen · 黑灰中性暗色) ── */
@@ -154,14 +154,14 @@
   --c-calendar-ev-amber-fg: #B05E12;
   --c-calendar-ev-rose-bg: #FFD9E8;
   --c-calendar-ev-rose-fg: #BA3A74;
-  --c-calendar-ev-violet-bg: #E6DBFF;
-  --c-calendar-ev-violet-fg: #5F3DB4;
+  --c-calendar-ev-violet-bg: #dce8f4;
+  --c-calendar-ev-violet-fg: #385f80;
   --c-calendar-ev-teal-bg: #CDEEE8;
   --c-calendar-ev-teal-fg: #1B6E60;
   --c-calendar-ev-slate-bg: #E7E6E3;
   --c-calendar-ev-slate-fg: #55534E;
-  --c-calendar-ev-lilac-bg: #F0DCF5;
-  --c-calendar-ev-lilac-fg: #8A3FA8;
+  --c-calendar-ev-lilac-bg: #d4f1ef;
+  --c-calendar-ev-lilac-fg: #186963;
 
   /* ── 桌面文字 ── */
   --c-home-label: #fff;
@@ -236,7 +236,7 @@
   /* 橙、藍、紫只用作局部識別。透光表面不需要每列重新取樣。 */
   --ui-sky: #5689d7;
   --ui-apricot: #f89a53;
-  --ui-iris: #8a79d3;
+  --ui-iris: #508ec7;
   --ui-depth: #142342;
   --ui-light: #fff;
   --ui-hairline: color-mix(in srgb, var(--c-text-title) 13%, transparent);
@@ -278,7 +278,7 @@
   --c-icon: #b1bbd0;
   --c-icon-active: #a6c9ff;
   --c-input: #2a3449;
-  --ui-iris: #ae9cf2;
+  --ui-iris: #8fcaff;
   --ui-sky: #86b7ff;
   --ui-pickup: #ffab54;
   --ui-exception: #ff7182;
@@ -350,14 +350,14 @@
   --c-calendar-ev-amber-fg: #FFC98A;
   --c-calendar-ev-rose-bg: #4A2136;
   --c-calendar-ev-rose-fg: #FFA8CF;
-  --c-calendar-ev-violet-bg: #332154;
-  --c-calendar-ev-violet-fg: #CFB6FF;
+  --c-calendar-ev-violet-bg: #213955;
+  --c-calendar-ev-violet-fg: #b0d6f4;
   --c-calendar-ev-teal-bg: #173B34;
   --c-calendar-ev-teal-fg: #95E0D2;
   --c-calendar-ev-slate-bg: #343434;
   --c-calendar-ev-slate-fg: #CFCFCF;
-  --c-calendar-ev-lilac-bg: #3D2547;
-  --c-calendar-ev-lilac-fg: #E3B8F5;
+  --c-calendar-ev-lilac-bg: #173e46;
+  --c-calendar-ev-lilac-fg: #8ddfdc;
 }
 
 [data-calendar-theme="cream"] {
@@ -383,14 +383,14 @@
 }
 
 [data-calendar-theme="mist"] {
-  --c-calendar-bg: #F5F3F9;
-  --c-calendar-surface: #EAE7F2;
-  --c-calendar-surface-2: #DFDBEA;
-  --c-calendar-sheet: #FDFCFF;
-  --c-calendar-ink: #322E3E;
-  --c-calendar-sub: #857F96;
-  --c-calendar-faint: #BEB8CE;
-  --c-calendar-sel-bg: #322E3E;
+  --c-calendar-bg: #eff4fa;
+  --c-calendar-surface: #dce8f2;
+  --c-calendar-surface-2: #d2dfec;
+  --c-calendar-sheet: #f6faff;
+  --c-calendar-ink: #21354b;
+  --c-calendar-sub: #5e7185;
+  --c-calendar-faint: #aabdd1;
+  --c-calendar-sel-bg: #21354b;
 }
 
 [data-calendar-theme="sakura"] {

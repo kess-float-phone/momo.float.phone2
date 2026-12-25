@@ -961,6 +961,57 @@
 @keyframes phone-app-open {
   from { opacity: 0; transform: translateY(14px); }
 }
+/* 內建頁面沿用桌布。照片多蓋一層霧，避免輪廓干擾閱讀。 */
+.phone-shell:is(
+  [data-app="chat"],
+  [data-app="moments"],
+  [data-app="group_chat"],
+  [data-app="calendar"],
+  [data-app="diary"],
+  [data-app="music"],
+  [data-app="reading"],
+  [data-app="ledger"],
+  [data-app="focus"],
+  [data-app="characters"],
+  [data-app="resources"],
+  [data-app="appmarket"],
+  [data-app="realworld"],
+  [data-app="realitybridge"],
+  [data-app="settings"],
+  [data-app="theme"]
+).app-open-shell .phone-wallpaper {
+  opacity: var(--system-wallpaper, 1) !important;
+  &:not([data-custom])::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--system-sky);
+    mix-blend-mode: normal;
+  }
+  &:not([data-custom])::before { background: none; }
+}
+
+.phone-shell:is(
+  [data-app="chat"],
+  [data-app="moments"],
+  [data-app="group_chat"],
+  [data-app="calendar"],
+  [data-app="diary"],
+  [data-app="music"],
+  [data-app="reading"],
+  [data-app="ledger"],
+  [data-app="focus"],
+  [data-app="characters"],
+  [data-app="resources"],
+  [data-app="appmarket"],
+  [data-app="realworld"],
+  [data-app="realitybridge"],
+  [data-app="settings"],
+  [data-app="theme"]
+).app-open-shell .phone-wallpaper[data-custom] {
+  opacity: .08 !important;
+}
+
 
 
 /* ── Notice toast ── */

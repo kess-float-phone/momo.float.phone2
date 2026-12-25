@@ -173,3 +173,11 @@
 .focus-bar-col:last-child :is(.focus-bar-label, .focus-bar-value) { font-weight: 700; color: var(--c-icon-active); }
 
 @media (prefers-reduced-motion: reduce) { .focus-dial, .focus-ring-bar, .focus-bar-fill { transition: none; } }
+
+.focus-body .focus-clock, .focus-body .focus-sky { background: transparent; box-shadow: none; border: none; }
+.focus-body .focus-ring { border-radius: 50%; background: var(--system-glass); box-shadow: var(--ui-shadow-panel); }
+.focus-body .focus-time { font: 400 calc(42px * var(--app-text-scale,1))/1 var(--float-body); }
+.focus-body .focus-dial-hand { fill: var(--c-icon-active); }
+.focus-body .focus-chip[aria-pressed="true"] { background: var(--ui-press); border-color: var(--ui-sky); color: var(--c-icon-active); }
+.focus-body .focus-companion { background: transparent; box-shadow: none; border: 0; }
+.phone-shell[data-ui-motion="off"] .focus-dial { transition: none; }

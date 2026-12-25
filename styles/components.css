@@ -5635,226 +5635,42 @@
    ══════════════════════════════════════════ */
 
 .mem-picker {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  min-height: 100%;
-  padding: 0 var(--ui-padding) 24px;
-  gap: 24px;
-  position: relative;
-  overflow: hidden;
-}
-
-.mem-picker-cover-wrap {
-  width: calc(100% - 16px);
-  margin-top: 2px;
-  position: relative;
-}
-
-.mem-picker-cover-title {
-  text-align: center;
-  font-size: calc(10.8px*var(--app-text-scale,1));
-  color: var(--c-text);
-  margin-top: 7px;
-  margin-bottom: 0;
-  letter-spacing: 1px;
-}
-
-.mem-picker-divider {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 2px 24px;
-  color: var(--c-icon);
-  font-size: calc(9px*var(--app-text-scale,1));
-}
-
-.mem-picker-divider::before,
-.mem-picker-divider::after {
-  content: "";
-  flex: 1;
-  border-top: 1.5px dashed var(--c-panel-border);
-}
-
-.mem-picker-cover-letter {
-  position: absolute;
-  font-size: calc(37.8px*var(--app-text-scale,1));
-  font-weight: 800;
-  font-style: italic;
-  color: var(--c-icon-active);
-  opacity: 0.75;
-  pointer-events: none;
-  z-index: 1;
-}
-
-.mem-picker-letter-0 { top: 8%;  left: 5%;  transform: rotate(-15deg); }
-.mem-picker-letter-1 { top: 25%; right: 8%; transform: rotate(10deg); }
-.mem-picker-letter-2 { top: 50%; left: 15%; transform: rotate(-8deg); }
-.mem-picker-letter-3 { top: 45%; right: 20%; transform: rotate(18deg); }
-.mem-picker-letter-4 { top: 72%; left: 8%;  transform: rotate(5deg); }
-.mem-picker-letter-5 { top: 80%; right: 12%; transform: rotate(-12deg); }
-
-
-.mem-picker-cover-clip {
-  width: 100%;
-  aspect-ratio: 2 / 2.5;
-  overflow: hidden;
-  background: var(--c-panel, #fff);
-}
-
-.mem-picker-cover {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-
-.mem-picker-body {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+  display: grid;
   gap: 14px;
-  padding: 16px 20px;
-  width: 100%;
+  padding: 16px;
+  color: var(--c-text-title);
 }
-
-.mem-picker-tear {
-  width: calc(100% + 48px);
-  margin: -12px -24px;
-  position: relative;
-  display: flex;
-  align-items: center;
-  height: 24px;
+.mem-picker-card, .resources-main-menu .resource-glass {
+  background: var(--system-glass, var(--c-card));
+  border: 1px solid var(--system-edge, var(--ui-hairline));
+  border-radius: var(--ui-radius-panel);
+  box-shadow: var(--ui-shadow-card);
 }
-
-.mem-picker-tear::before,
-.mem-picker-tear::after {
-  content: "";
-  position: absolute;
-  width: 12px;
-  height: 24px;
-  background: var(--c-page-body-bg);
-  top: 0;
-}
-.mem-picker-tear::before {
-  left: 0;
-  border-radius: 0 12px 12px 0;
-}
-.mem-picker-tear::after {
-  right: 0;
-  border-radius: 12px 0 0 12px;
-}
-
-.mem-picker-tear-line {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 0 24px;
-  color: var(--c-icon);
-  font-size: calc(9px*var(--app-text-scale,1));
-}
-.mem-picker-tear-line::before,
-.mem-picker-tear-line::after {
-  content: "";
-  flex: 1;
-  border-top: 1.5px dashed var(--c-panel-border);
-}
-
-.mem-picker-card {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0;
-  width: 78%;
-  padding: 0;
-  overflow: hidden;
-  border-radius: 0;
-  border: none;
-  box-shadow: 0 4px 20px rgba(0,0,0,0.04), 0 1px 3px rgba(0,0,0,0.03);
-  background:
-    radial-gradient(circle 8px at 50% 14px, var(--c-page-body-bg) 7.5px, transparent 8px) 0 calc(100%) / 22px 14px repeat-x,
-    var(--c-card);
-}
-
-.mem-picker-prompt {
-  text-align: center;
-  margin: 0 0 2px;
-  line-height: 1.5;
-  font-size: calc(18.9px*var(--app-text-scale,1));
-  font-weight: 500;
-  color: var(--c-icon-active);
-}
-
-.mem-picker-hint {
-  font-size: calc(11.7px*var(--app-text-scale,1));
-  color: var(--c-text);
-}
-
-.mem-picker-illust {
-  width: 140px;
-  height: 140px;
-  object-fit: contain;
-  margin: 20px 0;
-  opacity: 0.8;
-}
-
-.mem-picker .ui-chip {
-  padding: 5px 10px;
-  font-size: calc(10.8px*var(--app-text-scale,1));
-  border-style: dashed;
-}
-
-.mem-picker .ui-chip[data-selected] {
-  border-style: solid;
-}
-
-.mem-picker .ui-chip-lg {
-  padding: 10px 32px;
-  font-size: calc(12.6px*var(--app-text-scale,1));
-  border-style: dashed;
-}
-
-.mem-picker .ui-chip-lg[data-selected] {
-  border-style: solid;
-}
-
-.mem-picker-chips {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 18px 8px;
-  padding: 0 6px;
-}
-
-/* 名字膠囊外觀不變，按的範圍擴到 44px 高 */
+.mem-picker-card { padding: 22px 16px; }
+.mem-picker-cover-title { font: 400 calc(20px * var(--app-text-scale,1))/1.5 var(--float-heading); margin: 0; }
+.mem-picker-prompt { font-size: calc(14px * var(--app-text-scale,1)); margin: 14px 0; }
+.mem-picker-hint { color: var(--c-text); font-size: calc(13px * var(--app-text-scale,1)); }
+.mem-picker-chips { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,130px),1fr)); gap: 8px; }
 .mem-picker-chips .ui-chip {
-  position: relative;
+  display: flex; align-items: center; justify-content: start; gap: 9px;
+  padding: 8px; min-height: 56px; height: auto;
+  font-size: calc(15px * var(--app-text-scale,1));
+  border-radius: var(--ui-radius-card); border: 1px solid transparent;
+  background: transparent; color: var(--c-text-title);
 }
-
-.mem-picker-chips .ui-chip::after {
-  content: "";
-  position: absolute;
-  inset: -9px -4px;
-}
-
-.mem-picker-action {
-  padding-top: 0;
-  width: 100%;
-  padding-left: 20px;
-  padding-right: 20px;
-  display: flex;
-  justify-content: center;
-}
+.mem-picker-chips .ui-chip > span { white-space: normal; overflow-wrap: anywhere; text-align: left; }
+.mem-picker-chips .ui-chip[data-selected] { color: var(--c-text-title); border-color: var(--c-icon-active); background: var(--ui-press); }
+.mem-picker-chips .ui-avatar { flex: none; color: var(--c-text-title); background: color-mix(in srgb,var(--ui-sky) 22%,var(--c-panel)); }
+.mem-picker-action { display: grid; margin: 20px 0; }
+.mem-picker-action .ui-chip { min-height: 44px; font-size: calc(14px * var(--app-text-scale,1)); border: 1px solid var(--ui-hairline); }
+.mem-picker-action .ui-chip[data-selected] { background: var(--c-icon-active); color: var(--c-panel); }
 
 .mem-picker-footer {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 3px;
-  font-size: calc(8.1px*var(--app-text-scale,1));
+  font-size: calc(11px*var(--app-text-scale,1));
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--c-text);
@@ -7300,3 +7116,135 @@
 .tap-44:not(.absolute):not(.fixed) { position: relative; }
 .tap-44::after { content: ""; position: absolute; inset: -5px; }
 .tap-44-lg::after { inset: -10px; }
+
+/* 內建頁面共用的霧層與控制元件。範圍不包含桌面和第三方 App。 */
+.phone-shell:is(
+  [data-app="chat"],
+  [data-app="moments"],
+  [data-app="group_chat"],
+  [data-app="calendar"],
+  [data-app="diary"],
+  [data-app="music"],
+  [data-app="reading"],
+  [data-app="ledger"],
+  [data-app="focus"],
+  [data-app="characters"],
+  [data-app="resources"],
+  [data-app="appmarket"],
+  [data-app="realworld"],
+  [data-app="realitybridge"],
+  [data-app="settings"],
+  [data-app="theme"]
+) {
+  --system-sky: linear-gradient(180deg, rgb(239 248 255 / 65%), rgb(250 253 255 / 58%) 39%, rgb(240 248 255 / 88%) 76%, #f3f9ff);
+  --system-wallpaper: 1;
+  --system-glass: color-mix(in srgb,var(--c-card) 80%,transparent);
+  --system-edge: color-mix(in srgb,var(--c-panel) 64%,var(--ui-hairline));
+  --system-scrim: color-mix(in srgb,var(--ui-depth) 48%,transparent);
+  background-color: var(--ui-base-page);
+  color: var(--c-text-title);
+
+  .phone-app-pane :is(.page-shell,.page-body,.page-menu,.chat-app,.chat-main-content,.calendar-page,.rw-body,.ledger-body,.focus-body,.char-app,.diary-entry-app,.diary-entry-main,.app-market-body,.app-market-tabbar,.reading-shelf-body) {
+    background-color: transparent;
+  }
+  .phone-app-pane :is(.ledger-body,.focus-body,.rw-body,.calendar-page,.diary-entry-main) { background-image: none; }
+  .phone-app-pane :is(.page-shell > .page-header,.calendar-month-header,.calendar-apple-topbar,.diary-app-header,.app-market-header,.music-header,.reading-shelf-header,.reading-shelf-appbar,.rb-header) {
+    background: transparent !important;
+    border: 0;
+    box-shadow: none;
+    color: var(--c-text-title);
+  }
+  :is(.page-header-content,.calendar-apple-topbar,.reading-shelf-appbar) {
+    min-height: var(--page-header-content-height);
+    padding-inline: 14px;
+    padding-bottom: 0;
+    align-items: center;
+  }
+  :is(.page-header .page-title,.calendar-topbar-space,.diary-app-header h1,.music-header-title,.app-market-title strong,.reading-shelf-title,.rb-header h1,.chat-inbox-heading h1) {
+    font: 400 calc(18px * var(--app-text-scale,1))/1.35 var(--float-heading);
+    color: var(--c-text-title);
+    letter-spacing: .02em;
+    text-align: center;
+  }
+  :is(.page-header-content,.calendar-apple-topbar,.diary-app-header,.app-market-header,.music-header,.reading-shelf-appbar,.rb-header) :is(.page-back-btn,.calendar-back-btn,.calendar-icon-btn,.diary-icon-btn,.app-market-icon-btn,.music-header-action,.reading-shelf-back,.reading-shelf-action-btn,.rb-back,.rb-iconbtn) {
+    color: var(--c-text-title);
+    background: transparent;
+    box-shadow: none;
+    border: none;
+  }
+  :is(.settings-paper,.calendar-agenda,.diary-latest,.ledger-card,.rw-card,.focus-card,.am-store-list,.chat-inbox-list,.appearance-main-menu .app-card) {
+    background: var(--system-glass);
+    border: 1px solid var(--system-edge);
+    border-radius: var(--ui-radius-panel);
+    box-shadow: var(--ui-shadow-card);
+  }
+  :is(.settings-row-icon,.card-icon,.chat-info-icon,.data-settings-icon) {
+    background: var(--ui-press) !important;
+    color: var(--c-icon-active) !important;
+    box-shadow: none;
+  }
+  :is(.settings-row-icon,.card-icon,.chat-info-icon,.data-settings-icon) svg { color: var(--c-icon-active) !important; }
+  :is(.ui-btn,.system-primary,.ledger-btn,.focus-btn,.rb-btn,.app-market-primary,.music-settings-btn,.mem-entry-add-btn,.mem-entry-clear-btn,.char-archive-btn) {
+    border: none;
+    border-radius: var(--ui-radius-card);
+    background: var(--ui-press);
+    color: var(--c-icon-active);
+    box-shadow: none;
+    font-weight: 500;
+  }
+  :is(.system-primary,.ui-btn-primary,.ledger-btn-primary,.focus-btn-primary,.rb-btn.primary,.app-market-primary,.music-settings-btn-primary,.mem-entry-add-btn,.char-save) {
+    color: var(--c-panel);
+    background: var(--c-icon-active);
+  }
+  .system-primary { min-height: 42px; padding: 0 22px; }
+  :is(.ui-btn-danger,.music-settings-btn-danger,.rb-btn.danger,.app-market-danger,.ledger-del[data-armed="1"]) { color: var(--c-danger); background: var(--c-panel); }
+  :is(.ui-toggle,.settings-toggle-control) { background: color-mix(in srgb,var(--c-icon) 55%,var(--c-input)); }
+  .ui-toggle[data-checked] { background: var(--c-icon-active); }
+  .ui-toggle-knob { background: var(--c-panel); }
+  :is(.settings-shell,.theme-section-page,.rw-body,.focus-body,.ledger-body,.diary-app,.app-market-app,.reality-bridge-app,.memory-settings-menu,.chat-settings-panel) {
+    & select { border: 1px solid var(--ui-hairline); border-radius: var(--ui-radius); color: var(--c-text-title); background-color: var(--c-input); }
+    & input[type="range"] { accent-color: var(--c-icon-active); }
+  }
+  :is(.modal-backdrop,.modal-overlay,.app-market-overlay,.calendar-modal-overlay,.music-settings-modal-overlay,.rb-overlay,.diary-entry-overlay) { background: var(--system-scrim); }
+  :is(.modal-dialog,.calendar-edit-modal,.music-settings-modal-dialog,.rb-sheet,.app-market-sheet) {
+    border-radius: var(--ui-radius-panel);
+    background: var(--c-panel);
+    color: var(--c-text-title);
+    box-shadow: var(--ui-shadow-panel);
+  }
+  :is(.settings-shell,.appearance-main-menu,.theme-section-page,.memory-detail-scroll,.chat-thought-card,.diary-app,.calendar-app-shell,.char-app) :is(h1,h2,h3,em,.italic,.page-title,.menu-label,.settings-menu-section-title) { font-style: normal; }
+  :is(.settings-shell,.theme-section-page,.memory-detail-scroll,.char-app,.chat-inbox,.chat-thought-card,.chat-info,.diary-entry-app,.chat-tab-bar,.music-app,.rw-body,.appearance-main-menu,.resources-main-menu) :is(.ts-8,.ts-9,.ts-10,.ts-11,.ts-12),
+  :is(.calendar-month-lunar,.calendar-month-holiday,.calendar-strip-lunar,.calendar-strip-holiday,.music-song-artist,.music-song-duration,.wt-tab-count,.chat-inbox-unread,.reading-list-badge,.rb-tile i,.char-paper-paragraph,.char-clue-label,.card-desc,.mem-entry-count) {
+    font-size: calc(11px * var(--app-text-scale,1));
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    &:not([data-ui-motion="off"]) :is(.page-header,.page-menu,.calendar-app,.music-app,.diary-app,.app-market-app,.reality-bridge-app,.char-app,.rw-body,.focus-body,.ledger-body,.reading-shelf-appbar,.chat-inbox,.chat-tab-bar,.memory-detail-scroll) button:enabled:active {
+      opacity: .7;
+      scale: .97;
+      transition: scale 80ms var(--ease-out), opacity 80ms linear;
+    }
+  }
+}
+[data-float-dark] .phone-shell:is(
+  [data-app="chat"],
+  [data-app="moments"],
+  [data-app="group_chat"],
+  [data-app="calendar"],
+  [data-app="diary"],
+  [data-app="music"],
+  [data-app="reading"],
+  [data-app="ledger"],
+  [data-app="focus"],
+  [data-app="characters"],
+  [data-app="resources"],
+  [data-app="appmarket"],
+  [data-app="realworld"],
+  [data-app="realitybridge"],
+  [data-app="settings"],
+  [data-app="theme"]
+) {
+  --system-sky: linear-gradient(180deg, rgb(4 18 40 / 68%), rgb(12 32 54 / 48%) 39%, rgb(8 22 42 / 60%) 58%, rgb(5 16 32 / 89%));
+  --system-glass: color-mix(in srgb, var(--c-card) 91%, transparent);
+  --system-edge: var(--ui-hairline);
+  background-color: var(--c-page-body-bg);
+}
