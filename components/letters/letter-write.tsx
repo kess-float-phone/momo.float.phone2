@@ -10,25 +10,29 @@ import {
 import { isGenerationRunning, runGenerationOnce } from "@/lib/generation-runs";
 import { useGenerationFailure, useGenerationRunning } from "@/lib/use-generation-running";
 import { giveBackInput, takeRecoveredInput } from "@/lib/generation-journal";
-import { LetterSeal } from "./letter-envelope";
-import { zhDate } from "./letter-labels";
 
-export function LetterWrite({ characterId, name, onDone }: {
+/** 封好的那封：誰寫的、哪天到 */
+export type SealedLetter = { mode: "mine" | "his"; characterId: string; date: string; cut?: boolean };
+
+export function LetterWrite({ characterId, name, initialMode = "mine", onSealed }: {
   characterId: string;
   name: string;
-  onDone: (tab: "sent" | "waiting") => void;
+  initialMode?: SealedLetter["mode"];
+  onSealed: (sealed: SealedLetter) => void;
 }) {
-  const [mode, setMode] = useState<"mine" | "his">("mine");
+  const [mode, setMode] = useState(initialMode);
   const [note, setNote] = useState("");
   const [body, setBody] = useState("");
   const [days, setDays] = useState<number>(SLOW_LETTER_DEFAULT_DELAY);
-  const [sentDate, setSentDate] = useState<string | null>(null);
-  const [sealed, setSealed] = useState<{ date: string; cut?: boolean } | null>(null);
   const [sendError, setSendError] = useState("");
   const [error, setError] = useState("");
   const runKey = `letter:${characterId}`;
   const slowKey = `slow-letter:${characterId}`;
   const writing = useGenerationRunning(runKey);
+
+  // 他寫信要等一陣子：寫好時人已經離開這頁，就不要把畫面拉走
+  const here = useRef(true);
+  useEffect(() => { here.current = true; return () => { here.current = false; }; }, []);
 
   // 還沒寄出的字留著：切到別的角色、離開再回來都還在
   const typed = useRef({ note, body });
@@ -51,7 +55,6 @@ export function LetterWrite({ characterId, name, onDone }: {
   const askHim = async () => {
     if (isGenerationRunning(runKey)) return;
     setError("");
-    setSealed(null);
     try {
       const result = await runGenerationOnce(runKey, async () => {
         const written = await writeFutureLetter(characterId, note);
@@ -61,7 +64,8 @@ export function LetterWrite({ characterId, name, onDone }: {
         return written;
       });
       setNote("");
-      setSealed({ date: result.letter.deliverOn, cut: result.cut });
+      typed.current.note = "";
+      if (here.current) onSealed({ mode: "his", characterId, date: result.letter.deliverOn, cut: result.cut });
     } catch (err) {
       setError(err instanceof Error ? err.message : "這次沒寫成，晚點再試");
     }
@@ -69,18 +73,17 @@ export function LetterWrite({ characterId, name, onDone }: {
 
   const send = () => {
     setSendError("");
-    setSentDate(null);
     const result = sendSlowLetter(characterId, body, days);
     if (result.ok) {
       setBody("");
-      setSentDate(result.letter.deliverOn);
+      typed.current.body = "";
+      onSealed({ mode: "mine", characterId, date: result.letter.deliverOn });
     } else {
       setSendError(result.error);
     }
   };
 
   const today = localDateString();
-  const done = mode === "mine" ? sentDate : sealed?.date;
 
   return (
     <div className="letters-write">
@@ -89,18 +92,7 @@ export function LetterWrite({ characterId, name, onDone }: {
         <button type="button" role="tab" aria-selected={mode === "his"} onClick={() => setMode("his")}><span>請他寫給我</span></button>
       </div>
 
-      {done ? (
-        <div className="letter-sheet letters-done" role="status">
-          <LetterSeal />
-          <p className="letters-done-title">{mode === "mine" ? "信寄出了" : "信封好了"}</p>
-          <p>{mode === "mine" ? `${zhDate(done)}送到` : `他選了 ${zhDate(done)}寄到`}</p>
-          {mode === "his" && sealed?.cut && <p>模型寫到長度上限，信的結尾可能沒收完</p>}
-          <div className="letters-actions">
-            <button type="button" className="letter-pill" onClick={() => onDone(mode === "mine" ? "sent" : "waiting")}>回到信箱</button>
-            <button type="button" className="letter-link" onClick={() => { if (mode === "mine") setSentDate(null); else setSealed(null); }}><span>再寫一封</span></button>
-          </div>
-        </div>
-      ) : mode === "mine" ? (
+      {mode === "mine" ? (
         <>
           <div className="letter-sheet">
             <time className="letter-pen-date" dateTime={today}>{today.replace(/-/g, ".")}</time>

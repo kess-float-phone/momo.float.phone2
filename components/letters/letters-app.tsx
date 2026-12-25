@@ -4,8 +4,9 @@
 
 import { useEffect, useMemo, useReducer, useState } from "react";
 import { Trash2 } from "lucide-react";
-import { EnvelopeInk, LetterCloth, LetterReader, LetterSeal } from "./letter-envelope";
-import { LetterWrite } from "./letter-write";
+import { LetterReader, LetterSeal } from "./letter-envelope";
+import { EnvelopeDate, EnvelopeFrame, LetterCloth, LetterScene, preloadLetterScene } from "./letter-scene";
+import { LetterWrite, type SealedLetter } from "./letter-write";
 import { isOpened, isSealed, isUnread, isWaiting, letterTitle, penDate, zhDate, type ReadKind } from "./letter-labels";
 import { ArtBackdrop } from "@/components/ui/art-backdrop";
 import { ConfirmDialog } from "@/components/ui/modal";
@@ -20,7 +21,7 @@ import {
 
 type CharLite = { id: string; name: string };
 type Tab = "waiting" | "opened" | "sent";
-type View = { kind: "home" } | { kind: "box"; tab: Tab } | { kind: "write" };
+type View = { kind: "home" } | { kind: "box"; tab: Tab } | { kind: "write"; mode?: SealedLetter["mode"] } | { kind: "sealed"; sealed: SealedLetter };
 
 const TABS: { id: Tab; label: string; empty: string }[] = [
   { id: "waiting", label: "待開啟", empty: "沒有等著拆的信" },
@@ -45,7 +46,7 @@ export function LettersApp({ onClose }: { onClose: () => void }) {
   const [view, setView] = useState<View>({ kind: "home" });
   const [filter, setFilter] = useState("");
   const [writeTo, setWriteTo] = useState("");
-  const [reading, setReading] = useState<{ letter: FutureLetter; kind: ReadKind } | null>(null);
+  const [reading, setReading] = useState<{ letter: FutureLetter; kind: ReadKind; opening: boolean } | null>(null);
   const [peekTarget, setPeekTarget] = useState<FutureLetter | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<FutureLetter | null>(null);
   const [error, setError] = useState("");
@@ -60,6 +61,7 @@ export function LettersApp({ onClose }: { onClose: () => void }) {
     const refresh = () => setAll(loadFutureLetters());
     refresh();
     setReady(true);
+    preloadLetterScene();
     window.addEventListener(FUTURE_LETTERS_UPDATED_EVENT, refresh);
     return () => window.removeEventListener(FUTURE_LETTERS_UPDATED_EVENT, refresh);
   }, []);
@@ -70,7 +72,7 @@ export function LettersApp({ onClose }: { onClose: () => void }) {
   const letters = useMemo(() => all.filter(l => names.has(l.characterId)), [all, names]);
   const nameOf = (l: FutureLetter) => names.get(l.characterId) ?? "他";
 
-  const read = (letter: FutureLetter, kind: ReadKind) => setReading({ letter, kind });
+  const read = (letter: FutureLetter, kind: ReadKind, opening = false) => setReading({ letter, kind, opening });
   const askReply = async (id: string) => {
     setError("");
     try {
@@ -83,10 +85,10 @@ export function LettersApp({ onClose }: { onClose: () => void }) {
   /** 這封信現在能做的事（首頁和清單共用） */
   const actionOf = (l: FutureLetter): { label: string; run: () => void } => {
     if (isUserLetter(l)) {
-      if (l.reply) return { label: isUnread(l) ? "拆開回信" : "讀回信", run: () => read(l, "reply") };
+      if (l.reply) return { label: isUnread(l) ? "拆開回信" : "讀回信", run: () => read(l, "reply", isUnread(l)) };
       return { label: "看寄出的信", run: () => read(l, "sent") };
     }
-    if (l.delivered) return { label: isUnread(l) ? "拆開信" : "再讀一次", run: () => read(l, "letter") };
+    if (l.delivered) return { label: isUnread(l) ? "拆開信" : "再讀一次", run: () => read(l, "letter", isUnread(l)) };
     return l.peeked ? { label: "再看一眼", run: () => read(l, "letter") } : { label: "偷看一眼", run: () => setPeekTarget(l) };
   };
 
@@ -104,6 +106,7 @@ export function LettersApp({ onClose }: { onClose: () => void }) {
         <LetterReader
           letter={reading.letter}
           kind={reading.kind}
+          opening={reading.opening}
           closeLabel="收好"
           onClose={() => {
             // 偷看的信還沒寄到，寄到那天照樣會再跳信封
@@ -119,7 +122,7 @@ export function LettersApp({ onClose }: { onClose: () => void }) {
           confirmLabel="偷看"
           onConfirm={() => {
             markFutureLetterPeeked(peekTarget.id);
-            read({ ...peekTarget, peeked: true }, "letter");
+            read({ ...peekTarget, peeked: true }, "letter", true);
             setPeekTarget(null);
           }}
           onCancel={() => setPeekTarget(null)}
@@ -157,9 +160,33 @@ export function LettersApp({ onClose }: { onClose: () => void }) {
               key={writeTo}
               characterId={writeTo}
               name={names.get(writeTo) ?? "他"}
-              onDone={tab => { setFilter(""); setView({ kind: "box", tab }); }}
+              initialMode={view.mode}
+              onSealed={sealed => setView({ kind: "sealed", sealed })}
             />
           )}
+        </div>
+      </PageShell>
+    );
+  }
+
+  if (view.kind === "sealed") {
+    const { mode, characterId, date, cut } = view.sealed;
+    const who = names.get(characterId) ?? "他";
+    return (
+      <PageShell title="寫一封信" onBack={() => setView({ kind: "home" })} className="letters-app letters-home">
+        <LetterCloth />
+        <LetterScene play="seal" date={penDate(new Date().toISOString())} />
+        <div className="letters-front">
+          <section className="letters-now" data-after="seal" role="status">
+            <p className="letters-from">{mode === "mine" ? <>我<i />寄給{who}</> : <>{who}<i />寄給我</>}</p>
+            <h2>{mode === "mine" ? "信寄出了" : "信封好了"}</h2>
+            <p className="letters-when">{mode === "mine" ? `${zhDate(date)}送到` : `他選了 ${zhDate(date)}寄到`}</p>
+            {cut && <p className="letters-when">模型寫到長度上限，信的結尾可能沒收完</p>}
+            <div className="letters-actions">
+              <button type="button" className="letter-pill" onClick={() => { setFilter(""); setView({ kind: "box", tab: mode === "mine" ? "sent" : "waiting" }); }}>回到信箱</button>
+              <button type="button" className="letter-link" onClick={() => { setWriteTo(characterId); setView({ kind: "write", mode }); }}><span>再寫一封</span></button>
+            </div>
+          </section>
         </div>
       </PageShell>
     );
@@ -256,7 +283,7 @@ export function LettersApp({ onClose }: { onClose: () => void }) {
       rightAction={<button type="button" className="letters-box-btn" onClick={() => setView({ kind: "box", tab: "waiting" })}>信箱</button>}
     >
       <ArtBackdrop src="/art/letters/envelope.webp" tone="var(--lt-cloth)" />
-      <EnvelopeInk date={sentAt} />
+      <EnvelopeFrame><EnvelopeDate date={sentAt} /></EnvelopeFrame>
       {ready && (
         <div className="letters-front">
           {featured && act ? (
