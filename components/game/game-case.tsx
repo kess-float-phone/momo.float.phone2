@@ -9,16 +9,15 @@ const ART_BY_TAG: Record<string, GameArtKind> = {
   休閒: "casual", 互動: "interactive", 經營: "management", 解謎: "puzzle", 劇情: "story",
 };
 
-/** 同一類的遊戲共用一張圖：用遊戲 id 固定挑一種取景（左右、遠近、位置、色調），每次打開都一樣 */
-const FRAMINGS = [
-  { flip: 1, zoom: 1, x: 50, y: 50, hue: 0, sat: 1 },
-  { flip: -1, zoom: 1.14, x: 50, y: 30, hue: -9, sat: .92 },
-  { flip: 1, zoom: 1.3, x: 72, y: 24, hue: 8, sat: .96 },
-  { flip: -1, zoom: 1.02, x: 50, y: 50, hue: 11, sat: .88 },
-  { flip: 1, zoom: 1.2, x: 26, y: 40, hue: -14, sat: .9 },
-  { flip: -1, zoom: 1.36, x: 40, y: 20, hue: 5, sat: 1 },
-  { flip: 1, zoom: 1.1, x: 90, y: 0, hue: 15, sat: .82 },
-];
+// 舊存檔裡的兩張內建橫圖只在顯示時換成直式插畫，不改快照或自訂封面。
+function builtInArt(template: GameTemplate | null) {
+  if (template?.source !== "builtin") return null;
+  switch (template.coverImage) {
+    case "/game-covers/doudizhu.webp": return "doudizhu";
+    case "/game-covers/truth-or-dare.webp": return "truth-or-dare";
+    default: return null;
+  }
+}
 
 function hashOf(text: string): number {
   let hash = 2166136261;
@@ -44,14 +43,15 @@ export function GameCase({ template, fit = "case", eager = false }: {
   fit?: "case" | "whole";
   eager?: boolean;
 }) {
-  const src = template?.coverImage ?? "";
+  const portrait = builtInArt(template);
+  const src = portrait ? "" : template?.coverImage ?? "";
   const [failedSrc, setFailedSrc] = useState("");
   const [measured, setMeasured] = useState<{ src: string; ratio: number } | null>(null);
   const own = Boolean(src) && failedSrc !== src;
   const ratio = measured?.src === src ? measured.ratio : 0;
   // 橫的封面塞進直的殼會被切掉兩側：整張放中間，上下用同一張圖暈開
   const wide = own && fit === "case" && ratio > .92;
-  const framing = template ? FRAMINGS[hashOf(template.id + template.title) % FRAMINGS.length] : FRAMINGS[0];
+  const kind = portrait ?? (template ? artKind(template) : "other");
   const style = own && fit === "whole" && ratio > 0
     ? { "--case-ratio": Math.min(1.7, Math.max(.7, ratio)) } as CSSProperties
     : undefined;
@@ -81,18 +81,12 @@ export function GameCase({ template, fit = "case", eager = false }: {
           <>
             <img
               className="gh-cover-art"
-              src={`/art/game/${artKind(template)}.webp`}
+              src={`/art/game/${kind}.webp`}
               alt=""
               loading={eager ? "eager" : "lazy"}
               decoding="async"
-              style={{
-                objectPosition: `${framing.x}% ${framing.y}%`,
-                transformOrigin: `${framing.x}% ${framing.y}%`,
-                transform: `scale(${framing.zoom * framing.flip}, ${framing.zoom})`,
-                filter: framing.hue ? `hue-rotate(${framing.hue}deg) saturate(${framing.sat})` : undefined,
-              }}
             />
-            <span className="gh-cover-title" data-kind={artKind(template)} data-size={titleSize(template.title)} aria-hidden="true">
+            <span className="gh-cover-title" data-kind={kind} data-size={titleSize(template.title)} aria-hidden="true">
               <span>{template.title}</span>
             </span>
           </>
