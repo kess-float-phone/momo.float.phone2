@@ -1,7 +1,7 @@
 // components/ledger/ledger-ring.tsx — 記帳上半的圓環：第一次打開從 0 走到位，之後金額變了就從目前位置平順走過去。
 "use client";
 
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 /** 這次開 App 只走一次完整的進場，再進來直接到位 */
 let introPlayed = false;
@@ -36,7 +36,8 @@ export function LedgerRing({ ready, ratio, amount, label, value, format, size, o
   const shown = useRef({ ratio: 0, amount: 0, label: "" });
   const [frame, setFrame] = useState<{ ratio: number; amount: number } | null>({ ratio: 0, amount: 0 });
 
-  useEffect(() => {
+  // 要在畫面更新前就退回起點，否則會先閃一格新的最終數字
+  useLayoutEffect(() => {
     if (!ready) return;
     const from = shown.current;
     const intro = !introPlayed && from.label === "";
