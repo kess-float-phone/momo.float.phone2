@@ -1852,14 +1852,14 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
             onClick={handleBack}
             aria-label={view === "library" ? "返回桌面" : view === "chapterReader" ? "返回章節列表" : "返回作品庫"}
           >
-            <ChevronLeft size={26} strokeWidth={1.4} />
+            <ChevronLeft size={26} strokeWidth={1.25} />
           </button>
           <span className="page-title">{view === "chapterReader" ? (chapterReaderEditing ? "編輯章節" : "閱讀") : "共創"}</span>
           <span className="page-header-right">
             {view === "library" ? (
               <>
                 <button type="button" onClick={openNewWorkDialog} aria-label="新增作品" title="新增作品">
-                  <Plus size={22} strokeWidth={1.4} />
+                  <Plus size={22} strokeWidth={1.25} />
                 </button>
                 <button type="button" onClick={() => setSettingsOpen(true)} aria-label="共創設定" title="共創設定">
                   <MoreHorizontal size={23} strokeWidth={1.8} />
@@ -1869,22 +1869,22 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
               editingChapter && chapterReaderEditing ? (
                 <>
                   <button type="button" onClick={() => requestChapterReaderExit("reader")} aria-label="丟棄修改" title="丟棄修改">
-                    <X size={21} strokeWidth={1.5} />
+                    <X size={21} strokeWidth={1.25} />
                   </button>
                   <button type="button" onClick={saveChapterEdit} aria-label="儲存修改" title="儲存修改">
-                    <Check size={22} strokeWidth={1.8} />
+                    <Check size={22} strokeWidth={1.4} />
                   </button>
                 </>
               ) : editingChapter ? (
                 <button type="button" onClick={() => startChapterReaderEdit("content")} aria-label="編輯章節" title="編輯章節">
-                  <Pencil size={19} strokeWidth={1.4} />
+                  <Pencil size={19} strokeWidth={1.25} />
                 </button>
               ) : null
             ) : (
               <>
                 {activeChapter && (
                   <button type="button" onClick={() => openChapterEditor(activeChapter)} aria-label={`編輯第 ${activeChapter.num} 章正文`} title="編輯這一章">
-                    <Pencil size={19} strokeWidth={1.4} />
+                    <Pencil size={19} strokeWidth={1.25} />
                   </button>
                 )}
                 <button type="button" onClick={() => setSheet("work")} aria-label="作品選單" title="作品選單">
@@ -1966,7 +1966,7 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
                         </span>
                       </button>
                       <button type="button" className="cocreate-more" onClick={() => setWorkMenuId(item.id)} aria-label={`${title} 的選單`} title="改名或刪除">
-                        <MoreHorizontal size={18} strokeWidth={1.6} />
+                        <MoreHorizontal size={18} strokeWidth={1.25} />
                       </button>
                     </article>
                   );
@@ -1991,7 +1991,7 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
                   <small>第 {activeChapter.num} 章{activeChapter.words > 0 && `　${activeChapter.words.toLocaleString()} 字`}</small>
                   <strong>{activeChapter.title}</strong>
                 </span>
-                <BookOpen size={23} strokeWidth={1.3} aria-hidden="true" />
+                <BookOpen size={23} strokeWidth={1.25} aria-hidden="true" />
               </button>
             )}
 
@@ -2048,7 +2048,7 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
                       <strong>{isUser ? "我" : message.authorName || partner?.name || "搭檔"}</strong>
                       {message.mode === "discuss" && <small>討論</small>}
                       <button type="button" onClick={() => setMessageMenuId(message.id)} aria-label={`這段的選單，${formatDate(message.createdAt)}`} title="複製、編輯或重試">
-                        <MoreHorizontal size={16} strokeWidth={1.6} />
+                        <MoreHorizontal size={16} strokeWidth={1.25} />
                       </button>
                     </div>
                     {steps.map(renderSystemStep)}
@@ -2231,7 +2231,7 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
                     aria-label={`開啟第 ${chapter.num} 章`}
                     title="閱讀章節"
                   >
-                    <BookOpen size={18} strokeWidth={1.4} />
+                    <BookOpen size={18} strokeWidth={1.25} />
                   </button>
                   <button
                     type="button"
@@ -2240,7 +2240,7 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
                     aria-label={`刪除第 ${chapter.num} 章`}
                     title="刪除章節"
                   >
-                    <Trash2 size={17} strokeWidth={1.4} />
+                    <Trash2 size={17} strokeWidth={1.25} />
                   </button>
                 </article>
               ))}
@@ -2259,7 +2259,7 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
                         <small>{formatShortDate(revision.createdAt)}</small>
                       </p>
                       <button type="button" className="cocreate-more" onClick={() => setRollbackTargetId(revision.id)} aria-label="回滾這次修訂" title="回到這次修訂之前">
-                        <RotateCcw size={17} strokeWidth={1.4} />
+                        <RotateCcw size={17} strokeWidth={1.25} />
                       </button>
                     </article>
                   ))}
@@ -2377,7 +2377,7 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
           </div>
           <div className="cocreate-input-row">
             <button type="button" className="cocreate-plus" onClick={() => setSheet("tools")} aria-label="寫作工具" title="新增章節、總結記憶">
-              <Plus size={22} strokeWidth={1.4} />
+              <Plus size={22} strokeWidth={1.25} />
             </button>
             <textarea
               value={input}

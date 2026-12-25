@@ -2,30 +2,34 @@
    牆面是整頁底圖，稿紙是另一張三段式的圖（上緣葉影、下緣陰影固定，中段拉長），
    所以鍵盤打開、狀態列高度不同、螢幕長短不同時，字都還是落在紙上。 */
 .cocreate-app {
-  --cc-ink: #34383a;
-  --cc-muted: #4d5753;
-  --cc-faint: #57625d;
-  --cc-accent-ink: #1f4a3b;
-  --cc-ai: #1f5341;
+  --cc-ink: #2a3032;
+  --cc-muted: #454f4b;
+  --cc-faint: #55605b;
+  --cc-accent-ink: #103626;
+  --cc-ai: #123f2e;
   --cc-user-bar: #a2a6a3;
   --cc-ai-bar: #7f9f90;
-  --cc-rule: #d8e0dc;
-  --cc-edge: rgb(31 74 59 / 22%);
+  --cc-rule: #d9dfdc;
+  --cc-edge: rgb(31 74 59 / 20%);
   --cc-tint: rgb(31 74 59 / 6%);
   --cc-press: rgb(31 74 59 / 10%);
   --cc-field: rgb(255 255 255 / 52%);
   --cc-field-edge: rgb(255 255 255 / 80%);
-  --cc-panel: #f7f8f5;
-  --cc-solid: #245243;
-  --cc-on-solid: #ffffff;
+  --cc-panel: #f6f7f5;
+  --cc-solid: #1c4234;
+  --cc-switch: #6b9180;
   --cc-danger: #a3392f;
   --cc-dot: #4f8f62;
-  --cc-shade: rgb(28 44 38 / 38%);
+  --cc-shade: rgb(36 54 47 / 24%);
   --cc-paper-image: url("/art/cocreate/paper.webp");
 
-  --cc-serif: var(--float-heading, var(--app-font-family));
+  --cc-serif: var(--float-heading-light, serif);
+  /* 共用樣式會把 h1～h3、標題列設回較粗的明體，這裡一起換成細的 */
+  --float-heading: var(--cc-serif);
+  /* 深色字疊在亮底上，細明體會比設計圖細一點點 */
+  --cc-stroke: .24px;
   /* 他寫的字用楷體，跟她的字一眼分得開 */
-  --cc-hand: "Kaiti TC", "BiauKaiTC", "BiauKai", "DFKai-SB", var(--float-heading, serif);
+  --cc-hand: "Kaiti TC", "BiauKaiTC", "BiauKai", "DFKai-SB", var(--float-heading-light, serif);
   --cc-row: calc(30px * var(--app-text-scale, 1));
   /* 稿紙圖寬 600 份時，紙邊的位置；跟著畫面寬度等比 */
   --cc-u: calc(100cqw / 600);
@@ -40,8 +44,15 @@
   min-height: 0;
   overflow: hidden;
   color: var(--cc-ink);
-  font-family: var(--app-font-family);
+  font-family: var(--cc-serif);
   font-size: var(--art-body);
+  font-weight: 400;
+  -webkit-text-stroke: var(--cc-stroke) currentColor;
+}
+
+/* 她把字重調粗時照她的 */
+.phone-shell[data-font-weight="700"] .cocreate-app {
+  font-weight: 700;
 }
 
 :where([data-float-theme="dark"][data-float-dark="app"]) .cocreate-app {
@@ -60,15 +71,21 @@
   --cc-field-edge: rgb(178 202 220 / 24%);
   --cc-panel: #24314a;
   --cc-solid: #a9dcc6;
-  --cc-on-solid: #14251f;
+  --cc-switch: #5f9681;
   --cc-danger: #ffb3aa;
   --cc-dot: #83c79c;
   --cc-shade: rgb(3 8 18 / 62%);
+  --cc-stroke: 0px;
   --cc-paper-image: url("/art/cocreate/paper-dark.webp");
 }
 
 .phone-shell[data-custom-font] .cocreate-app {
   --cc-hand: var(--app-font-family);
+  --cc-stroke: 0px;
+}
+
+.cocreate-app :is(button, input, textarea) {
+  font-weight: inherit;
 }
 
 .cocreate-app button {
@@ -82,12 +99,17 @@
 }
 
 .cocreate-app :is(button, summary, input, textarea):focus-visible {
-  outline: 2px solid var(--cc-ai-bar);
+  outline: 1px solid var(--cc-ai-bar);
   outline-offset: 1px;
 }
 
 .cocreate-app .cocreate-input-row textarea:focus-visible {
   outline: none;
+}
+
+.cocreate-app :is(.cocreate-text-field input, .cocreate-cast-form input:not([type="checkbox"]), .cocreate-cast-form textarea, .cocreate-notebook):focus-visible {
+  outline: none;
+  border-bottom-color: var(--cc-ai-bar);
 }
 
 .cocreate-header,
@@ -101,6 +123,23 @@
   flex: 0 0 auto;
 }
 
+/* 三個點要是實心的 */
+.cocreate-app .lucide-ellipsis {
+  fill: currentColor;
+}
+
+.cocreate-app svg.lucide {
+  stroke-width: 1.25;
+}
+
+/* 牆面上的次要字再輕一級 */
+.cocreate-people,
+.cocreate-pill,
+.cocreate-tabs button:not([data-active]),
+.cocreate-mode-toggle button:not([data-active]) {
+  -webkit-text-stroke-width: calc(var(--cc-stroke) / 4);
+}
+
 /* ── 標題列 ── */
 .cocreate-header .page-header-content {
   grid-template-columns: 88px minmax(0, 1fr) 88px;
@@ -112,7 +151,7 @@
   color: var(--cc-ink);
   font-family: var(--cc-serif);
   font-size: calc(17px * var(--app-text-scale, 1));
-  font-weight: 500;
+  font-weight: 400;
   letter-spacing: .04em;
 }
 
@@ -158,7 +197,7 @@
 .cocreate-people strong {
   font-family: var(--cc-serif);
   font-size: var(--art-body);
-  font-weight: 500;
+  font-weight: 400;
   letter-spacing: .06em;
   line-height: 1.4;
 }
@@ -209,7 +248,7 @@
   font-family: var(--cc-serif);
   font-size: calc(15px * var(--app-text-scale, 1));
   font-style: normal;
-  font-weight: 500;
+  font-weight: 400;
 }
 
 .cocreate-face img {
@@ -267,7 +306,7 @@
 .cocreate-tabs button[data-active],
 .cocreate-mode-toggle button[data-active] {
   color: var(--cc-accent-ink);
-  font-weight: 600;
+  font-weight: 400;
 }
 
 .cocreate-tabs button::after,
@@ -391,8 +430,8 @@
   color: var(--cc-ink);
   font-family: var(--cc-serif);
   font-size: var(--art-title);
-  font-weight: 500;
-  letter-spacing: .06em;
+  font-weight: 400;
+  letter-spacing: .1em;
   line-height: 1.6;
   overflow-wrap: anywhere;
 }
@@ -464,7 +503,7 @@
   overflow: hidden;
   font-family: var(--cc-serif);
   font-size: calc(13px * var(--app-text-scale, 1));
-  font-weight: 500;
+  font-weight: 400;
   letter-spacing: .04em;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -472,7 +511,7 @@
 
 .cocreate-block-ai .cocreate-block-meta strong {
   color: var(--cc-ai);
-  font-weight: 600;
+  font-weight: 400;
 }
 
 .cocreate-block-meta small {
@@ -515,12 +554,14 @@
   color: var(--cc-ai);
   font-family: var(--cc-hand);
   font-size: calc(16px * var(--app-text-scale, 1));
+  -webkit-text-stroke-width: calc(var(--cc-stroke) / 1.4);
 }
 
 .cocreate-block[data-mode="discuss"] .cocreate-markdown {
-  font-family: var(--app-font-family);
+  font-family: var(--cc-serif);
   font-size: var(--art-body);
   letter-spacing: .02em;
+  -webkit-text-stroke-width: var(--cc-stroke);
 }
 
 .cocreate-markdown > * {
@@ -538,11 +579,13 @@
 
 .cocreate-markdown :is(h1, h2, h3, h4, h5, h6) {
   font: inherit;
-  font-weight: 700;
+  font-weight: 400;
+  -webkit-text-stroke-width: .6px;
 }
 
 .cocreate-markdown strong {
-  font-weight: 700;
+  font-weight: 400;
+  -webkit-text-stroke-width: .6px;
 }
 
 /* 中文不用斜體，改用底線點出來 */
@@ -683,7 +726,7 @@
 .cocreate-app .cocreate-step .cocreate-markdown {
   min-width: 0;
   color: var(--cc-muted);
-  font-family: var(--app-font-family);
+  font-family: var(--cc-serif);
   font-size: var(--art-small);
   letter-spacing: .01em;
 }
@@ -751,9 +794,7 @@
 
 .cocreate-prev-note {
   position: relative;
-  margin: 0 0 var(--cc-row) -8px;
-  padding: 0 8px;
-  background: var(--cc-tint);
+  margin: 0 0 var(--cc-row);
 }
 
 .cocreate-prev-note > strong {
@@ -761,7 +802,7 @@
   color: var(--cc-ai);
   font-family: var(--cc-serif);
   font-size: var(--art-small);
-  font-weight: 600;
+  font-weight: 400;
   line-height: var(--cc-row);
 }
 
@@ -792,7 +833,7 @@
   display: block;
   font-family: var(--cc-serif);
   font-size: calc(17px * var(--app-text-scale, 1));
-  font-weight: 500;
+  font-weight: 400;
   letter-spacing: .06em;
   line-height: var(--cc-row);
 }
@@ -849,8 +890,8 @@
   width: max-content;
   max-width: 100%;
   min-width: 0;
-  min-height: 32px;
-  padding: 0 15px;
+  min-height: 29px;
+  padding: 0 14px;
   border: 1px solid var(--cc-edge);
   border-radius: 999px;
   background: transparent;
@@ -874,7 +915,7 @@
 .cocreate-pill::after {
   content: "";
   position: absolute;
-  inset: -7px 0;
+  inset: -8px 0;
 }
 
 .cocreate-pill:active {
@@ -928,7 +969,7 @@
 }
 
 .cocreate-send:disabled {
-  opacity: .5;
+  opacity: .72;
 }
 
 .cocreate-app .cocreate-stop-button {
@@ -970,7 +1011,7 @@
 .cocreate-work-text > strong {
   font-family: var(--cc-serif);
   font-size: calc(17px * var(--app-text-scale, 1));
-  font-weight: 500;
+  font-weight: 400;
   letter-spacing: .05em;
   line-height: 1.5;
   overflow-wrap: anywhere;
@@ -992,14 +1033,13 @@
   gap: 1px 10px;
   color: var(--cc-faint);
   font-size: var(--art-small);
-  font-variant-numeric: tabular-nums;
   line-height: 1.6;
 }
 
 .cocreate-work-text b,
 .cocreate-chapter-main b {
   color: var(--cc-ai);
-  font-weight: 600;
+  font-weight: 400;
 }
 
 .cocreate-more {
@@ -1060,7 +1100,7 @@
 .cocreate-section-title strong {
   font-family: var(--cc-serif);
   font-size: calc(16px * var(--app-text-scale, 1));
-  font-weight: 500;
+  font-weight: 400;
   letter-spacing: .06em;
 }
 
@@ -1115,7 +1155,8 @@
 }
 
 .cocreate-partner-card[data-active] .cocreate-face {
-  box-shadow: 0 0 0 2px var(--cc-panel), 0 0 0 4px var(--cc-ai);
+  outline: 1px solid var(--cc-ai);
+  outline-offset: 3px;
 }
 
 .cocreate-partner-card strong,
@@ -1128,12 +1169,11 @@
 
 .cocreate-partner-card strong {
   font-size: calc(14px * var(--app-text-scale, 1));
-  font-weight: 500;
+  font-weight: 400;
 }
 
 .cocreate-partner-card[data-active] strong {
   color: var(--cc-ai);
-  font-weight: 700;
 }
 
 .cocreate-partner-card small {
@@ -1153,8 +1193,8 @@
   top: 18px;
   bottom: 14px;
   left: 0;
-  width: 3px;
-  border-radius: 3px;
+  width: 2px;
+  border-radius: 2px;
   background: var(--cc-accent);
 }
 
@@ -1169,7 +1209,7 @@
 .cocreate-cast-head strong {
   font-family: var(--cc-serif);
   font-size: calc(17px * var(--app-text-scale, 1));
-  font-weight: 500;
+  font-weight: 400;
   letter-spacing: .05em;
 }
 
@@ -1217,9 +1257,6 @@
   display: flex;
   gap: 8px;
   margin-top: 8px;
-  padding: 9px 11px;
-  border-radius: 8px;
-  background: var(--cc-tint);
   color: var(--cc-ai);
   font-size: calc(13px * var(--app-text-scale, 1));
   line-height: 1.65;
@@ -1250,11 +1287,12 @@
   display: block;
   width: 100%;
   margin-top: 10px;
-  padding: 10px 12px;
+  padding: 6px 0;
   resize: vertical;
-  border: 1px solid var(--cc-edge);
-  border-radius: 10px;
-  background: var(--cc-tint);
+  border: 0;
+  border-bottom: 1px solid var(--cc-edge);
+  border-radius: 0;
+  background: transparent;
   color: var(--cc-ink);
   font: var(--art-body)/1.8 var(--cc-serif);
 }
@@ -1298,7 +1336,7 @@
   display: block;
   font-family: var(--cc-serif);
   font-size: calc(16px * var(--app-text-scale, 1));
-  font-weight: 500;
+  font-weight: 400;
   letter-spacing: .05em;
   line-height: 1.55;
   overflow-wrap: anywhere;
@@ -1354,18 +1392,12 @@
 
 .cocreate-reader-masthead[data-editing] :is(h1, p) {
   min-height: 1.6em;
-  border-radius: 4px;
-  background: var(--cc-tint);
-  box-shadow: 0 0 0 5px var(--cc-tint);
+  box-shadow: 0 1px var(--cc-edge);
   caret-color: var(--cc-ai);
 }
 
-.cocreate-reader-masthead[data-editing] h1 {
-  margin-top: 8px;
-}
-
 .cocreate-reader-masthead[data-editing] p {
-  margin-top: 14px;
+  margin-top: 8px;
 }
 
 .cocreate-reader-panel [contenteditable="true"]:empty::before {
@@ -1375,11 +1407,8 @@
 }
 
 .cocreate-reader-summary {
-  margin: 4px 20px 18px;
-  padding: 11px 14px;
-  border-radius: 9px;
+  margin: 0 30px 18px;
   outline: none;
-  background: var(--cc-tint);
   color: var(--cc-muted);
   font-size: calc(13px * var(--app-text-scale, 1));
   line-height: 1.75;
@@ -1388,7 +1417,8 @@
 }
 
 .cocreate-reader-summary[data-editing] {
-  box-shadow: inset 0 0 0 1px var(--cc-edge);
+  padding-bottom: 6px;
+  box-shadow: 0 1px var(--cc-edge);
   caret-color: var(--cc-ai);
 }
 
@@ -1416,7 +1446,7 @@
   display: block;
   color: var(--cc-ai);
   font-size: var(--art-small);
-  font-weight: 600;
+  font-weight: 400;
 }
 
 .cocreate-reader-panel .cocreate-ruled {
@@ -1456,7 +1486,7 @@
   padding: 10px 16px;
   border-radius: 12px;
   background: var(--cc-panel);
-  box-shadow: 0 6px 22px rgb(20 40 34 / 18%);
+  box-shadow: 0 4px 16px rgb(20 40 34 / 10%);
   font-size: calc(13px * var(--app-text-scale, 1));
   line-height: 1.55;
   overflow-wrap: anywhere;
@@ -1506,7 +1536,7 @@
   color: var(--cc-muted);
   font-family: var(--cc-serif);
   font-size: calc(13px * var(--app-text-scale, 1));
-  font-weight: 500;
+  font-weight: 400;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -1538,7 +1568,6 @@
 .cocreate-sheet > button svg {
   flex: 0 0 auto;
   color: var(--cc-ai);
-  stroke-width: 1.5;
 }
 
 .cocreate-sheet small {
@@ -1569,7 +1598,7 @@
   overflow-y: auto;
   border-radius: 16px;
   background: var(--cc-panel);
-  box-shadow: 0 18px 50px rgb(14 30 25 / 24%);
+  box-shadow: 0 14px 40px rgb(14 30 25 / 12%);
   color: var(--cc-ink);
 }
 
@@ -1583,7 +1612,7 @@
   color: var(--cc-ink);
   font-family: var(--cc-serif);
   font-size: calc(18px * var(--app-text-scale, 1));
-  font-weight: 500;
+  font-weight: 400;
   letter-spacing: .04em;
   line-height: 1.45;
 }
@@ -1612,7 +1641,7 @@
   gap: 6px;
   min-height: 44px;
   padding: 0 10px;
-  border: 1px solid var(--cc-edge);
+  border: 1px solid transparent;
   border-radius: 999px;
   background: transparent;
   color: var(--cc-muted);
@@ -1620,14 +1649,12 @@
 }
 
 .cocreate-archive-dialog :is(.cocreate-archive-actions, .cocreate-pending-actions) button:last-child {
-  border-color: transparent;
-  background: var(--cc-solid);
-  color: var(--cc-on-solid);
+  border-color: var(--cc-ai-bar);
+  color: var(--cc-accent-ink);
 }
 
 .cocreate-archive-dialog .cocreate-archive-actions button.cocreate-danger-action {
-  border-color: var(--cc-danger);
-  background: transparent;
+  border-color: color-mix(in srgb, var(--cc-danger) 50%, transparent);
   color: var(--cc-danger);
 }
 
@@ -1653,12 +1680,13 @@
   width: 100%;
   min-width: 0;
   min-height: 44px;
-  padding: 9px 12px;
-  border: 1px solid var(--cc-edge);
-  border-radius: 10px;
-  background: var(--cc-tint);
+  padding: 8px 0;
+  border: 0;
+  border-bottom: 1px solid var(--cc-edge);
+  border-radius: 0;
+  background: transparent;
   color: var(--cc-ink);
-  font: var(--art-body)/1.5 var(--app-font-family);
+  font: var(--art-body)/1.5 var(--cc-serif);
 }
 
 .cocreate-cast-form textarea {
@@ -1690,7 +1718,8 @@
 }
 
 .cocreate-color-picker button[data-active]::before {
-  box-shadow: 0 0 0 2px var(--cc-panel), 0 0 0 4px var(--cc-ai);
+  outline: 1px solid var(--cc-ai);
+  outline-offset: 3px;
 }
 
 .cocreate-cast-form .cocreate-checkbox-field {
@@ -1704,7 +1733,7 @@
 .cocreate-checkbox-field input {
   width: 20px;
   height: 20px;
-  accent-color: var(--cc-ai);
+  accent-color: var(--cc-switch);
 }
 
 /* 設定、角色表單：中間捲動，按鈕固定在下面 */
@@ -1748,7 +1777,7 @@
 .cocreate-tool-toggle strong {
   display: block;
   font-size: var(--art-body);
-  font-weight: 500;
+  font-weight: 400;
 }
 
 .cocreate-setting-toggle small,
@@ -1777,10 +1806,10 @@
 
 .cocreate-switch {
   position: relative;
-  width: 44px;
-  height: 26px;
+  width: 38px;
+  height: 22px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--cc-faint) 42%, transparent);
+  background: color-mix(in srgb, var(--cc-faint) 34%, transparent);
   transition: background 180ms ease;
 }
 
@@ -1789,21 +1818,20 @@
   position: absolute;
   top: 3px;
   left: 3px;
-  width: 20px;
-  height: 20px;
+  width: 16px;
+  height: 16px;
   border-radius: 50%;
   background: #fff;
-  box-shadow: 0 1px 3px rgb(0 0 0 / 22%);
   transition: transform 180ms ease;
 }
 
 .cocreate-setting-toggle[data-active] > .cocreate-switch,
 .cocreate-tool-toggle[data-active] > .cocreate-switch {
-  background: #3f7c66;
+  background: var(--cc-switch);
 }
 
 [data-active] > .cocreate-switch::after {
-  transform: translateX(18px);
+  transform: translateX(16px);
 }
 
 .cocreate-setting-field {
@@ -1829,28 +1857,34 @@
   height: 44px;
   margin: 0;
   appearance: none;
-  background: linear-gradient(var(--cc-edge) 0 0) center / 100% 4px no-repeat;
+  background: linear-gradient(var(--cc-edge) 0 0) center / 100% 2px no-repeat;
 }
 
 .cocreate-setting-field input[type="range"]::-webkit-slider-thumb {
-  width: 24px;
-  height: 24px;
+  width: 18px;
+  height: 18px;
   appearance: none;
-  border: 3px solid var(--cc-panel);
+  border: 0;
   border-radius: 50%;
-  background: #3f7c66;
-  box-shadow: 0 1px 4px rgb(0 0 0 / 25%);
+  background: var(--cc-switch);
 }
 
 .cocreate-setting-inline-button,
 .cocreate-tool-bulk-actions button {
+  position: relative;
   flex: 0 0 auto;
-  min-height: 44px;
+  min-height: 32px;
   padding: 0 14px;
   border: 1px solid var(--cc-edge);
   border-radius: 999px;
   background: transparent;
   font-size: calc(13px * var(--app-text-scale, 1));
+}
+
+.cocreate-app :is(.cocreate-setting-inline-button, .cocreate-tool-bulk-actions button)::after {
+  content: "";
+  position: absolute;
+  inset: -7px 0;
 }
 
 .cocreate-app :is(.cocreate-setting-inline-button, .cocreate-tool-bulk-actions button) {
@@ -1871,7 +1905,7 @@
 .cocreate-tool-settings-head strong {
   font-family: var(--cc-serif);
   font-size: calc(16px * var(--app-text-scale, 1));
-  font-weight: 500;
+  font-weight: 400;
 }
 
 .cocreate-tool-settings-head em {
@@ -1923,13 +1957,12 @@
 }
 
 .cocreate-pending-diff > div {
-  padding: 9px 12px;
-  border-radius: 8px;
-  background: var(--cc-tint);
+  padding-left: 12px;
+  box-shadow: inset 2px 0 var(--cc-rule);
 }
 
 .cocreate-pending-diff > .cocreate-diff-after {
-  box-shadow: inset 3px 0 var(--cc-ai-bar);
+  box-shadow: inset 2px 0 var(--cc-ai-bar);
 }
 
 .cocreate-pending-diff span {
@@ -1972,10 +2005,10 @@
 }
 
 .cocreate-backend-clear-tools {
-  margin-top: 12px;
-  padding: 10px 14px;
-  border: 1px solid var(--cc-edge);
-  border-radius: 10px;
+  margin-top: 8px;
+  padding: 10px 0;
+  border: 0;
+  border-bottom: 1px solid var(--cc-rule);
   background: transparent;
   text-align: left;
 }
@@ -1983,7 +2016,7 @@
 .cocreate-backend-clear-tools strong {
   display: block;
   font-size: calc(14px * var(--app-text-scale, 1));
-  font-weight: 500;
+  font-weight: 400;
 }
 
 .cocreate-backend-clear-tools small {
@@ -2007,7 +2040,7 @@
   margin-top: 2px;
   color: var(--cc-ink);
   font-size: var(--art-body);
-  font-weight: 500;
+  font-weight: 400;
 }
 
 .cocreate-backend-item[data-status="error"] .cocreate-backend-item-head strong {
@@ -2058,10 +2091,10 @@
 .cocreate-backend-item pre {
   max-height: 260px;
   margin: 0;
-  padding: 10px 12px;
+  padding: 2px 0 2px 12px;
   overflow: auto;
-  border-radius: 8px;
-  background: var(--cc-tint);
+  background: transparent;
+  box-shadow: inset 2px 0 var(--cc-rule);
   color: var(--cc-ink);
   font: var(--art-small)/1.6 ui-monospace, "SFMono-Regular", monospace;
   overflow-wrap: anywhere;

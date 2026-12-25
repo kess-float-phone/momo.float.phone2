@@ -1,9 +1,6 @@
 // 共創底圖切片：把 manuscript.webp 拆成「牆面」和「稿紙（去背）」，稿紙才能跟著畫面高度拉長。
 // 用法：node scripts/cocreate-paper-slices.mjs
-//   manuscript.webp      -> wall.webp、paper.webp
-//   manuscript-dark.webp -> wall-dark.webp、paper-dark.webp（還沒有這張時，先把白天那張壓暗頂著）
-// 夜晚圖的稿紙位置要跟白天那張一樣；補進檔案後重跑一次就換好，不用改程式。
-import fs from "node:fs";
+// 產出 wall.webp、paper.webp，和同一張圖壓暗的 wall-dark.webp、paper-dark.webp。
 import sharp from "sharp";
 
 const DIR = "public/art/cocreate/";
@@ -53,7 +50,7 @@ async function slice(source, suffix, dim) {
 
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><g fill="#fff" transform="scale(${K})">${PAPERS.map((p) => `<polygon points="${p.join(" ")}"/>`).join("")}</g></svg>`;
   const mask = await sharp(Buffer.from(svg)).ensureAlpha().extractChannel(3).raw().toBuffer();
-  const top = px(280), h = px(1115) - top, dark = suffix !== "";
+  const top = px(280), h = px(1115) - top;
   const out = Buffer.alloc(W * h * 4);
   for (let y = 0; y < h; y++) for (let x = 0; x < W; x++) {
     const j = (y + top) * W + x, i = j * 3, q = (y * W + x) * 4, m = mask[j] / 255;
@@ -64,15 +61,13 @@ async function slice(source, suffix, dim) {
     const alpha = m + (1 - m) * shadow;
     for (let c = 0; c < 3; c++) {
       const paper = dim ? r[i + c] * 0.18 + [18, 31, 56][c] * 0.82 : r[i + c];
-      const shade = (dark ? [3, 8, 18] : [52, 72, 62])[c];
+      const shade = (dim ? [3, 8, 18] : [52, 72, 62])[c];
       out[q + c] = alpha ? Math.round((paper * m + shade * (1 - m) * shadow) / alpha) : 0;
     }
     out[q + 3] = Math.round(alpha * 255);
   }
-  await sharp(out, { raw: { width: W, height: h, channels: 4 } }).resize(OUT).webp({ quality: dark ? 92 : 82, alphaQuality: 90 }).toFile(`${DIR}paper${suffix}.webp`);
+  await sharp(out, { raw: { width: W, height: h, channels: 4 } }).resize(OUT).webp({ quality: dim ? 92 : 82, alphaQuality: 90 }).toFile(`${DIR}paper${suffix}.webp`);
 }
 
-const night = `${DIR}manuscript-dark.webp`;
 await slice(`${DIR}manuscript.webp`, "", false);
-if (fs.existsSync(night)) await slice(night, "-dark", false);
-else await slice(`${DIR}manuscript.webp`, "-dark", true);
+await slice(`${DIR}manuscript.webp`, "-dark", true);
