@@ -40,6 +40,8 @@
   --strategy-hint: #e4d5ce;
   --strategy-icon: #fff8f2;
 }
+/* 清單、設定、回顧的小字會疊在玫瑰上：只有這三頁把底圖調淡，首頁不動 */
+:where([data-float-theme="dark"][data-float-dark="app"]) .strategy-app .strategy-quiet.art-backdrop { --art-veil: linear-gradient(rgb(62 52 48 / 40%), rgb(62 52 48 / 76%) 18%, rgb(62 52 48 / 76%) 62%, rgb(62 52 48 / 30%)); }
 
 
 /* 版面：標題列、捲動區、底部兩顆 */

@@ -62,8 +62,10 @@ const seenBeats = new Set<string>();
 const pad2 = (n: number) => String(n).padStart(2, "0");
 
 /** 整頁的外框：底圖、標題列、右上選單、捲動區、底部兩顆（圖上的「自己回答」「回顧」） */
-function StrategyPage({ title, onBack, menu, foot, status, dialog, scrollKey, children }: {
+function StrategyPage({ title, onBack, menu, foot, status, dialog, scrollKey, quiet, children }: {
     title: string;
+    /** 字會疊在玫瑰上的內頁：深色時把底圖調淡 */
+    quiet?: boolean;
     onBack: () => void;
     menu?: MenuItem[];
     foot?: ReactNode;
@@ -78,7 +80,7 @@ function StrategyPage({ title, onBack, menu, foot, status, dialog, scrollKey, ch
     useEffect(() => { scrollRef.current?.scrollTo({ top: 0 }); }, [scrollKey]);
     return (
         <PageShell title={title} onBack={onBack} className="strategy-app" rightAction={menu && <PageMenu items={menu} />}>
-            <ArtBackdrop src={SCENE} darkSrc="/art/strategy/mist-dark.webp" tone="#f8e8ec" />
+            <ArtBackdrop className={quiet ? "strategy-quiet" : ""} src={SCENE} darkSrc="/art/strategy/mist-dark.webp" tone="#f8e8ec" />
             <div
                 ref={scrollRef}
                 className="strategy-scroll"
@@ -342,6 +344,7 @@ function GameList({ games, chars, onBack, onOpen, onNew }: {
     return (
         <StrategyPage
             title="所有的局"
+            quiet
             onBack={onBack}
             foot={<FootButton icon={<Plus size={18} strokeWidth={1.2} aria-hidden="true" />} label="開新的一局" disabled={chars.length === 0} onClick={onNew} />}
             dialog={deleteTarget && (
@@ -421,6 +424,7 @@ function NewGame({ chars, onBack, onStarted }: { chars: CharLite[]; onBack: () =
     return (
         <StrategyPage
             title="開新的一局"
+            quiet
             onBack={onBack}
             status={error ? <p className="strategy-status" role="alert"><ErrorText text={error} /></p> : undefined}
             foot={(
@@ -674,7 +678,7 @@ function QuizResult({ round }: { round: StrategyRound }) {
 function Review({ game, name, onBack }: { game: StrategyGame; name: string; onBack: () => void }) {
     const quiz = game.mode === "quiz";
     return (
-        <StrategyPage title="回顧" onBack={onBack}>
+        <StrategyPage title="回顧" quiet onBack={onBack}>
             <div className="strategy-page strategy-review">
                 <p className="strategy-review-head">{name}・{modeLabel(game)}</p>
                 {game.rounds.map((r, i) => (
