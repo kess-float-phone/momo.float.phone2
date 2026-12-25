@@ -49,6 +49,17 @@ export const CHAT_VIEWPORT_DEFAULT_MODE: ChatViewportMode = "b";
 /** 模式覆寫：網址 ?kbd=a|b 優先，其次 localStorage，預設 B。 */
 const MODE_STORAGE_KEY = "float.chatViewportMode";
 
+/** 有沒有手動指定模式（網址 ?kbd= 或存過的設定） */
+export function isViewportModeOverridden(): boolean {
+    if (typeof window === "undefined") return false;
+    try {
+        const valid = (value: string | null) => value === "a" || value === "b";
+        return valid(new URLSearchParams(window.location.search).get("kbd")) || valid(window.localStorage.getItem(MODE_STORAGE_KEY));
+    } catch {
+        return false;
+    }
+}
+
 export function resolveChatViewportMode(): ChatViewportMode {
     if (typeof window === "undefined") return CHAT_VIEWPORT_DEFAULT_MODE;
     try {

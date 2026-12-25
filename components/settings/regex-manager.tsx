@@ -951,7 +951,7 @@ export function RegexManager({ isActive = true }: { isActive?: boolean } = {}) {
                                                                             : { historyOnly: undefined })} />
                                                                     僅歷史訊息
                                                                 </label>
-                                                                <span className="menu-desc !mt-0">只作用於聊天曆史訊息，不碰系統提示詞/預設/世界書</span>
+                                                                <span className="menu-desc !mt-0">只作用於聊天歷史訊息，不碰系統提示詞/預設/世界書</span>
                                                             </div>
                                                         </div>
 

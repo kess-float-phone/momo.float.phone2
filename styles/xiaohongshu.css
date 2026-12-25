@@ -1182,7 +1182,8 @@ html:not([data-float-theme="dark"][data-float-dark]) .xhs-app {
 .xhs-modal-backdrop {
   position: absolute;
   inset: 0;
-  z-index: 40;
+  /* 要蓋過筆記詳情的頂列與回覆列（100） */
+  z-index: 120;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -3197,6 +3198,8 @@ textarea.xhs-profile-edit-pill.xhs-profile-edit-bio {
 .xhs-app .cp-xhs-chat-time { color: var(--c-text); }
 .xhs-app .is-incoming .cp-xhs-chat-content p { color: var(--c-text-title); background: var(--c-panel); }
 .xhs-app .cp-xhs-profile-actions { flex-wrap: wrap; }
+/* 這三格沒有動作，不畫成按鈕 */
+.xhs-app .cp-xhs-profile-tools div { background: none; border: 0; padding: 0; min-height: 0; justify-content: flex-start; }
 .xhs-app .cp-xhs-profile-tools strong { white-space: normal; text-wrap: balance; }
 .xhs-app .cp-xhs-profile-tools span { display: block; color: rgb(255 255 255 / 78%); }
 @media (max-width: 360px) {
@@ -3216,6 +3219,7 @@ textarea.xhs-profile-edit-pill.xhs-profile-edit-bio {
 .xhs-app .cp-xhs-profile-bio { flex-direction: row; margin-top: 16px; gap: 8px; }
 .xhs-app .cp-xhs-profile-meta, .xhs-app .cp-xhs-profile-bio { overflow-wrap: anywhere; }
 .xhs-app .cp-xhs-profile-content { background: var(--c-page-body-bg); color: var(--c-text); }
+.xhs-app :is(.cp-xhs-profile, .cp-xhs-scroll--profile) { background: var(--c-page-body-bg); }
 .xhs-app .cp-xhs-profile-tabs {
   background: var(--c-panel);
   grid-template-columns: repeat(4, minmax(0, 1fr));

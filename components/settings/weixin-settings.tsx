@@ -437,7 +437,7 @@ export function WeixinSettings({ onOpenCloudServices }: { onOpenCloudServices?: 
                         <div className="flex flex-col gap-2 rounded-[18px] bg-black/[0.03] p-3">
                             <span className="menu-desc !mt-0">· 冷啟動：剛部署或停用較久後重新開啟時，微信側要幾分鐘才把 Bot 恢復為線上，期間回覆慢、可能顯示「暫無法連線」；停用期間收到的訊息不會補發。讓定時任務一直跑著就不會再遇到。</span>
                             <span className="menu-desc !mt-0">· 與本地助手共用同一套邏輯和防重複鎖，可同時開啟互為備份。</span>
-                            <span className="menu-desc !mt-0">· 對方發來的圖片：在 API 設定開啟「影像識別」后角色可以看到並回應（遵循聊天資訊頁的傳入圖片數），圖片也會同步回小手機顯示；語音和檔案暫以文字佔位提示。</span>
+                            <span className="menu-desc !mt-0">· 對方發來的圖片：在 API 設定開啟「影像識別」後角色可以看到並回應（遵循聊天資訊頁的傳入圖片數），圖片也會同步回小手機顯示；語音和檔案暫以文字佔位提示。</span>
                             <span className="menu-desc !mt-0">· 角色發出的媒體：支援生圖照片（遵循小手機「影像生成」設定）、表情包與語音（遵循語音配置），與本地助手一致。</span>
                             <span className="menu-desc !mt-0">· 微信 token 過期後仍需回到小手機重新掃碼。</span>
                             <span className="menu-desc !mt-0">· 角色、API、預設等變更後，記得重新同步執行包。</span>

@@ -54,6 +54,8 @@ export default function WorldBuilder() {
   const future = useRef<SceneObject[][]>([]);
 
   const selected = objects.find((o) => o.id === selectedId) ?? null;
+  // 燈光沒有模型檔案，匯出一定失敗
+  const selectedHasFile = !!selected && !selected.modelUrl.startsWith("light://");
 
   // 載入使用者模型
   const loadUserModels = useCallback(async () => {
@@ -238,7 +240,7 @@ export default function WorldBuilder() {
           </button>
           <button
             className="wb-topbar-btn"
-            disabled={!selectedId}
+            disabled={!selected || !selectedHasFile}
             onClick={async () => {
               if (!selected) return;
               try {
@@ -253,11 +255,11 @@ export default function WorldBuilder() {
                 const { downloadFile } = await import("@/lib/download-utils");
                 await downloadFile(blob, `${selected.name}.glb`);
               } catch (e: any) {
-                alert("匯出失敗: " + e.message);
+                alert(e instanceof TypeError ? "匯出失敗：模型檔案讀不到，先看網路再試一次" : "匯出失敗：" + e.message);
               }
             }}
           >
-            匯出模型
+            {selected && !selectedHasFile ? "燈光不能匯出" : "匯出模型"}
           </button>
           <button className="wb-topbar-btn" onClick={() => setShowGenerate(true)}>
             生成模型
@@ -277,6 +279,7 @@ export default function WorldBuilder() {
         objects={objects}
         selectedId={selectedId}
         placingModel={placingModel}
+        onCancelPlace={() => setPlacingModel(null)}
         settings={settings}
         onSelect={setSelectedId}
         onPlace={handlePlace}

@@ -434,8 +434,8 @@ function ChatHtmlInlineFrame({
                         e.stopPropagation();
                         setExpanded(true);
                     }}
-                    aria-label="全屏檢視"
-                    title="全屏檢視"
+                    aria-label="全螢幕檢視"
+                    title="全螢幕檢視"
                 >
                     <Maximize2 size={14} aria-hidden="true" />
                 </button>
@@ -795,7 +795,7 @@ function RedPacketBubble({ msg, charName, userName, groupSize, onShowDetail }: {
             <TransactionCard
                 kind="red-packet"
                 icon={<Gift size={18} />}
-                title="微信紅包"
+                title="紅包"
                 status={isDeclined ? "已退回" : allClaimed ? "已領完" : claimedBy.length ? "領取中" : "待領取"}
                 tone={isDeclined ? "declined" : isDone ? "complete" : "pending"}
                 progress={totalRecipients > 1 ? { claimed: claimedBy.length, total: totalRecipients } : undefined}
@@ -829,7 +829,7 @@ function RedPacketBubble({ msg, charName, userName, groupSize, onShowDetail }: {
                 </div>
             </div>
             <div className="ui-media-footer px-4 py-1.5 ts-11" {...(isDeclined ? { "data-status": "declined" } : {})}>
-                <span>微信紅包</span>
+                <span>紅包</span>
                 {totalRecipients > 1 && claimedBy.length > 0 && (
                     <span className="ml-1 opacity-70">· {claimedBy.length}/{totalRecipients}已領取</span>
                 )}
@@ -855,7 +855,7 @@ function TransferBubble({ msg, charName, userName, onShowDetail }: {
             <TransactionCard
                 kind="transfer"
                 icon={<ArrowLeftRight size={18} />}
-                title="微信轉帳"
+                title="轉帳"
                 status={isReceived ? "已收款" : isDeclined ? "已退回" : "待收款"}
                 tone={isDeclined ? "declined" : isReceived ? "complete" : "pending"}
                 onOpen={openDetail}
@@ -890,7 +890,7 @@ function TransferBubble({ msg, charName, userName, onShowDetail }: {
                 className="ui-media-footer px-4 py-2 ts-12 flex justify-between items-center"
                 {...(isDeclined ? { "data-status": "declined" } : {})}
             >
-                <span>微信轉帳</span>
+                <span>轉帳</span>
                 {isReceived && <span>已收款</span>}
                 {isDeclined && <span>已退回</span>}
             </div>
@@ -1243,7 +1243,7 @@ function ContactCardBubble({ msg, characterId }: { msg: ChatMessage; characterId
                         <div className="chat-contact-card-name">{contactName || "聯絡人"}</div>
                         <div className="chat-contact-card-sub">
                             {resolved.character
-                                ? `微訊號: ${resolved.character.wechatID || resolved.character.id.slice(0, 10)}`
+                                ? `帳號：${resolved.character.wechatID || resolved.character.id.slice(0, 10)}`
                                 : "點選檢視"}
                         </div>
                     </div>
@@ -2393,7 +2393,7 @@ function MusicShareBubble({ msg, onPlay }: { msg: ChatMessage; onPlay?: (title: 
 
 function XiaohongshuShareBubble({ msg }: { msg: ChatMessage }) {
     const data = msg.mediaData;
-    const title = data?.xiaohongshuTitle || "小紅書帖子";
+    const title = data?.xiaohongshuTitle || "小紅書貼文";
     const author = data?.xiaohongshuAuthor || "小紅書使用者";
     const body = data?.xiaohongshuBody || "";
     const description = data?.xiaohongshuDescription || "";
@@ -2424,7 +2424,7 @@ function XiaohongshuShareBubble({ msg }: { msg: ChatMessage }) {
         <div className="chat-xhs-share-card">
             <div className="chat-xhs-share-head">
                 <span className="chat-xhs-share-mark">RED</span>
-                <span>{data?.xiaohongshuNoteType === "video" ? "影片帖子" : "小紅書帖子"}</span>
+                <span>{data?.xiaohongshuNoteType === "video" ? "影片貼文" : "小紅書貼文"}</span>
             </div>
             <div className="chat-xhs-share-body">
                 <div className={`chat-xhs-share-cover chat-xhs-share-cover--${data?.xiaohongshuTone || "blush"}`}>

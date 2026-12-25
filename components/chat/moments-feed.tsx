@@ -449,7 +449,7 @@ export function MomentsFeed({ onCloseApp }: MomentsFeedProps) {
                     <button
                         type="button"
                         className="feed-comment-modal-backdrop"
-                        aria-label="關閉評論輸入"
+                        aria-label="關閉留言輸入"
                         onClick={closeComposer}
                     />
                     <div
@@ -457,10 +457,10 @@ export function MomentsFeed({ onCloseApp }: MomentsFeedProps) {
                         data-ui="modal-dialog"
                         role="dialog"
                         aria-modal="true"
-                        aria-label={activeComposer.replyTo ? `回覆 ${activeComposer.replyTo.name}` : "發表評論"}
+                        aria-label={activeComposer.replyTo ? `回覆 ${activeComposer.replyTo.name}` : "發表留言"}
                     >
                         <div className="feed-comment-modal-title">
-                            {activeComposer.replyTo ? `回覆 ${activeComposer.replyTo.name}` : "發表評論"}
+                            {activeComposer.replyTo ? `回覆 ${activeComposer.replyTo.name}` : "發表留言"}
                         </div>
                         <textarea
                             ref={composerInputRef}
@@ -544,9 +544,9 @@ export function MomentsFeed({ onCloseApp }: MomentsFeedProps) {
                         <div className="feed-profile-info flex flex-col gap-1 mt-3 ml-[6px] pointer-events-auto">
                             <span className="feed-profile-name ts-20 font-bold text-[var(--c-text-title)]">{userIdentity?.name ?? "我"}</span>
                             <div className="feed-profile-stats flex gap-4 ts-13 text-[var(--c-icon)] font-medium mt-[2px]">
-                                <span className="feed-profile-stat"><strong className="feed-profile-stat-value text-[var(--c-text-title)]">128</strong> 關注</span>
-                                <span className="feed-profile-stat"><strong className="feed-profile-stat-value text-[var(--c-text-title)]">12.4K</strong> 粉絲</span>
-                                <span className="feed-profile-stat"><strong className="feed-profile-stat-value text-[var(--c-text-title)]">8.2M</strong> 獲贊與收藏</span>
+                                <span className="feed-profile-stat"><strong className="feed-profile-stat-value text-[var(--c-text-title)]">128</strong> 追蹤中</span>
+                                <span className="feed-profile-stat"><strong className="feed-profile-stat-value text-[var(--c-text-title)]">12.4K</strong> 追蹤者</span>
+                                <span className="feed-profile-stat"><strong className="feed-profile-stat-value text-[var(--c-text-title)]">8.2M</strong> 獲讚與收藏</span>
                             </div>
                             
                             {/* Signature */}
@@ -562,7 +562,7 @@ export function MomentsFeed({ onCloseApp }: MomentsFeedProps) {
                                     />
                                 ) : (
                                     <span className="feed-profile-signature-text cursor-pointer ts-14 opacity-90 leading-[1.6]" onClick={() => setEditingSignature(true)}>
-                                        {signature || "編寫你的個性簽名..."}
+                                        {signature || "寫一句自我介紹…"}
                                     </span>
                                 )}
                             </div>
@@ -576,14 +576,14 @@ export function MomentsFeed({ onCloseApp }: MomentsFeedProps) {
                         className="feed-notif-banner"
                         onClick={() => setShowNotifModal(true)}
                     >
-                        {unreadNotifs.length}條新評論/回覆/點贊
+                        {unreadNotifs.length} 則新的留言、回覆或讚
                     </button>
                 )}
 
                 {/* Posts list */}
                 {posts.length === 0 ? (
                     <div className="feed-empty-state py-10 text-center text-[var(--c-icon)] ts-14">
-                        還沒有動態，發一條吧
+                        還沒有動態，發一則吧
                         <button type="button" className="system-primary" onClick={() => setShowCompose(true)}>發佈動態</button>
                     </div>
                 ) : (
@@ -607,7 +607,7 @@ export function MomentsFeed({ onCloseApp }: MomentsFeedProps) {
                         >
                             <span>檢視更多動態</span>
                             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                                <polyline points="18 15 12 9 6 15" />
+                                <polyline points="6 9 12 15 18 9" />
                             </svg>
                         </button>
                     </div>
@@ -617,8 +617,8 @@ export function MomentsFeed({ onCloseApp }: MomentsFeedProps) {
             {/* Delete confirm dialog */}
             {confirmDeleteId && (
                 <ConfirmDialog
-                    title="確定刪除這條朋友圈嗎？"
-                    message="刪除後無法恢復，評論也會一併刪除。"
+                    title="確定刪除這則動態嗎？"
+                    message="刪除後無法復原，留言也會一起刪除。"
                     icon={AlertCircle}
                     variant="danger"
                     confirmLabel="刪除"
@@ -641,7 +641,7 @@ export function MomentsFeed({ onCloseApp }: MomentsFeedProps) {
                                     <div key={i} className="flex flex-col gap-1 px-1">
                                         <span className="ts-13 text-[var(--c-text)]">
                                             <span className="font-semibold">{n.authorName}</span>
-                                            {n.type === "comment" ? " 評論了你：" : n.type === "reply" ? " 回覆了你：" : " 讚了你的朋友圈"}
+                                            {n.type === "comment" ? " 留言給你：" : n.type === "reply" ? " 回覆了你：" : " 按了你的動態讚"}
                                         </span>
                                         {n.content && <span className="ts-13 text-[var(--c-icon)] leading-relaxed">{n.content.slice(0, 100)}{n.content.length > 100 ? "..." : ""}</span>}
                                     </div>

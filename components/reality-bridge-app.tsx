@@ -1833,7 +1833,7 @@ export function RealityBridgeApp({ onClose, onNotice }: {
                       {testResult.text}
                     </p>
                   )}
-                  <p className="rb-hint">建議先發一條測試確認鏈路通了再儲存；儲存后角色即可呼叫這個工具。</p>
+                  <p className="rb-hint">建議先發一條測試確認鏈路通了再儲存；儲存後角色即可呼叫這個工具。</p>
                   {isExistingShortcut ? (
                     <button type="button" className="rb-del-link" onClick={() => setConfirmDelete({
                       title: "刪除這個快捷動作？",
@@ -1964,7 +1964,7 @@ export function RealityBridgeApp({ onClose, onNotice }: {
                       <code>{dataSnapshot.text.slice(0, 400)}</code>
                     </div>
                   ) : null}
-                  <p className="rb-hint">儲存后角色即可通過工具查詢這項資料（需在「工具箱 → 內建能力」啟用「現實橋」）。</p>
+                  <p className="rb-hint">儲存後角色即可通過工具查詢這項資料（需在「工具箱 → 內建能力」啟用「現實橋」）。</p>
                   {dataItems.some(item => item.id === editingItem.id) ? (
                     <button type="button" className="rb-del-link" onClick={() => setConfirmDelete({
                       title: "刪除這個資料項？",

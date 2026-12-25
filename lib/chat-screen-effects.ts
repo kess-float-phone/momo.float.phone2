@@ -53,10 +53,10 @@ export const BUILTIN_SCREEN_EFFECTS: {
     name: string;
     icon: string;
 }[] = [
-    { type: "fireworks", name: "全屏煙花", icon: "🎆" },
-    { type: "hearts", name: "全屏愛心", icon: "💗" },
-    { type: "confetti", name: "全屏禮花", icon: "🎊" },
-    { type: "bomb", name: "全屏炸彈", icon: "💣" },
+    { type: "fireworks", name: "全螢幕煙火", icon: "🎆" },
+    { type: "hearts", name: "全螢幕愛心", icon: "💗" },
+    { type: "confetti", name: "全螢幕彩帶", icon: "🎊" },
+    { type: "bomb", name: "全螢幕炸彈", icon: "💣" },
     { type: "dice", name: "擲骰子", icon: "🎲" },
 ];
 

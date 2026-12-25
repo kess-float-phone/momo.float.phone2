@@ -238,7 +238,7 @@ export function WalletPanel({ onBack }: WalletPanelProps) {
       setError(result.error ?? (
         transferScope === "card"
           ? balanceTransferMode === "deposit" ? "轉入帳戶失敗。" : "轉出帳戶失敗。"
-          : balanceTransferMode === "deposit" ? "轉入失敗。" : "提現失敗。"
+          : balanceTransferMode === "deposit" ? "轉入失敗。" : "提領失敗。"
       ));
       return;
     }
@@ -285,13 +285,13 @@ export function WalletPanel({ onBack }: WalletPanelProps) {
   const transferCardLocked = transferScope === "card" || Boolean(transferLockedCardId);
   const transferTitle = transferScope === "card"
     ? balanceTransferMode === "withdraw" ? "轉出帳戶" : "轉入帳戶"
-    : balanceTransferMode === "withdraw" ? "提現到銀行卡" : "銀行卡轉入餘額";
+    : balanceTransferMode === "withdraw" ? "提領到銀行卡" : "銀行卡轉入餘額";
   const transferInputLabel = transferScope === "card"
     ? "金額"
-    : balanceTransferMode === "withdraw" ? "提現金額" : "轉入金額";
+    : balanceTransferMode === "withdraw" ? "提領金額" : "轉入金額";
   const transferConfirmLabel = transferScope === "card"
     ? balanceTransferMode === "withdraw" ? "確認轉出" : "確認轉入"
-    : balanceTransferMode === "withdraw" ? "確認提現" : "確認轉入";
+    : balanceTransferMode === "withdraw" ? "確認提領" : "確認轉入";
   const transferLimit = transferScope === "card"
     ? balanceTransferMode === "withdraw" ? selectedTransferCard?.balance : undefined
     : balanceTransferMode === "withdraw" ? walletBalance : selectedTransferCard?.balance;
@@ -359,12 +359,12 @@ export function WalletPanel({ onBack }: WalletPanelProps) {
             <div>
               <div className="ts-11 font-semibold opacity-70 tracking-[0.18em] uppercase">實際餘額</div>
               <div className="ts-34 font-semibold mt-2" style={{ fontFamily: "Georgia, serif" }}>{formatWalletAmount(walletBalance)}</div>
-              <div className="ts-12 opacity-70 mt-1">紅包、轉賬與餘額支付預設使用這裡</div>
+              <div className="ts-12 opacity-70 mt-1">紅包、轉帳與餘額付款預設用這裡</div>
             </div>
             <span className="ts-11 font-semibold opacity-70 tracking-[0.18em] shrink-0">{wallet.cards.length}張銀行卡</span>
           </div>
           <div className="relative flex items-end justify-between gap-3">
-            <span className="ts-12 opacity-70">{wallet.transactions.length} 條流水</span>
+            <span className="ts-12 opacity-70">{wallet.transactions.length} 筆明細</span>
             <div className="flex items-center gap-2">
               <button type="button" className="wallet-balance-action" onClick={() => openBalanceTransfer("deposit")}>
                 <ArrowDownToLine size={14} />
@@ -372,7 +372,7 @@ export function WalletPanel({ onBack }: WalletPanelProps) {
               </button>
               <button type="button" className="wallet-balance-action" onClick={() => openBalanceTransfer("withdraw")}>
                 <ArrowUpFromLine size={14} />
-                提現
+                提領
               </button>
             </div>
           </div>
@@ -442,11 +442,11 @@ export function WalletPanel({ onBack }: WalletPanelProps) {
 
         <section className="rounded-2xl bg-[var(--c-card)] px-4 py-2 flex flex-col" style={{ boxShadow: "0 8px 24px rgba(0,0,0,0.025)" }}>
           <div className="py-3 flex items-center justify-between">
-            <h2 className="ts-15 font-bold text-[var(--c-text-title)]">流水</h2>
+            <h2 className="ts-15 font-bold text-[var(--c-text-title)]">明細</h2>
             <span className="ts-11 text-[var(--c-text)] opacity-55">餘額、銀行卡與購物付款即時同步</span>
           </div>
           {recentTransactions.length === 0 ? (
-            <div className="py-8 text-center ts-12 text-[var(--c-text)] opacity-60">暫無流水</div>
+            <div className="py-8 text-center ts-12 text-[var(--c-text)] opacity-60">還沒有明細</div>
           ) : (
             recentTransactions.map(transaction => {
               const outgoing = transaction.amount < 0;
@@ -543,7 +543,7 @@ export function WalletPanel({ onBack }: WalletPanelProps) {
             </label>
             <div className="grid grid-cols-2 gap-3">
               <label className="flex flex-col gap-2 min-w-0">
-                <span className="ts-12 font-semibold text-[var(--c-text-title)]">尾號</span>
+                <span className="ts-12 font-semibold text-[var(--c-text-title)]">末四碼</span>
                 <input className="ui-input" inputMode="numeric" maxLength={4} value={newCardTail} onChange={event => setNewCardTail(event.target.value.replace(/\D/g, "").slice(0, 4))} placeholder="0000" />
               </label>
               <label className="flex flex-col gap-2 min-w-0">
@@ -566,7 +566,7 @@ export function WalletPanel({ onBack }: WalletPanelProps) {
       {deleteCardId ? (
         <ConfirmDialog
           title="刪除這張銀行卡？"
-          message="刪除後該卡餘額和流水都會從餘額管理中移除。"
+          message="刪除後這張卡的餘額和明細都會從餘額管理移除。"
           variant="danger"
           confirmLabel="刪除"
           cancelLabel="取消"

@@ -2701,7 +2701,7 @@ export function BlackMarketApp({ onClose, autoOpenLocalId }: BlackMarketAppProps
                     </button>
                     <button type="button" onClick={closeTemplatePreview}>先觀察</button>
                   </div>
-                  <div className="cp-black-market-file-hint">{selectedOwnedTheater || isOwnPublishedTemplate(selectedTemplate) ? "啟封后會進入獨立小劇場，不寫入普通聊天。" : selectedTemplate.source === "community" ? "購買後會複製到暗櫃，再選擇角色啟封。" : "免費領取後會複製到暗櫃，再選擇角色啟封。"}</div>
+                  <div className="cp-black-market-file-hint">{selectedOwnedTheater || isOwnPublishedTemplate(selectedTemplate) ? "啟封後會進入獨立小劇場，不寫入普通聊天。" : selectedTemplate.source === "community" ? "購買後會複製到暗櫃，再選擇角色啟封。" : "免費領取後會複製到暗櫃，再選擇角色啟封。"}</div>
                 </section>
               </>
             )}

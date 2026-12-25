@@ -2688,8 +2688,8 @@
 }
 
 .pv-btn-primary {
-  background: linear-gradient(135deg, rgba(100,170,255,0.75), rgba(110,140,255,0.8));
-  color: #fff;
+  background: var(--c-icon-active);
+  color: var(--c-on-active, #fff);
 }
 
 .pv-btn-primary:active {

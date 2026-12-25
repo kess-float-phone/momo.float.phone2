@@ -546,11 +546,11 @@ export function CloudServicesSetup({ onConfigChanged }: { onConfigChanged?: () =
                         className="modal-dialog"
                         role="dialog"
                         aria-modal="true"
-                        aria-label="連線已有云服務"
+                        aria-label="連線已有雲服務"
                         onClick={(e) => e.stopPropagation()}
                     >
                         <div className="modal-body flex flex-col gap-3">
-                            <h3 className="modal-title">連線已有云服務</h3>
+                            <h3 className="modal-title">連線已有雲服務</h3>
                             <div className="menu-desc !mt-0 rounded-[14px] bg-black/[0.03] px-3 py-2.5">
                                 雲端的專案、函式和資料都還在，換裝置只是本機丟了連線。填部署時的專案地址和
                                 service_role key（Supabase 控制台 Settings → API 可查），一鍵探測並接上，

@@ -1747,7 +1747,7 @@ export default function MapView({ world, save, onSaveUpdate, onBack }: Props) {
               fontFamily: "monospace", letterSpacing: "0.1em", marginBottom: 4,
               textAlign: "center",
             }}>
-              {freeMode ? "自由交流中 — 輸入後點擊角色頭像傳送" : inEvent ? "事件進行中" : ""}
+              {freeMode ? "自由交流中 — 先傳送，再點同伴頭像請對方回覆" : inEvent ? "事件進行中" : ""}
             </div>
           )}
 
@@ -1844,7 +1844,8 @@ export default function MapView({ world, save, onSaveUpdate, onBack }: Props) {
                             backgroundColor: ch.avatar ? "transparent" : "var(--c-adv-choice-bg)",
                             backgroundSize: "cover", backgroundPosition: "center", backgroundRepeat: "no-repeat",
                             border: "1.5px solid var(--c-adv-accent-dim)",
-                          }} />
+                            display: "grid", placeItems: "center", fontSize: "calc(14px*var(--app-text-scale,1))", color: "var(--c-adv-text)",
+                          }}>{ch.avatar ? null : ch.name.slice(0, 1)}</div>
                           <span style={{ fontSize: "calc(9px*var(--app-text-scale,1))", color: "var(--c-adv-icon)" }}>{ch.name}</span>
                         </button>
                       );
@@ -2303,7 +2304,7 @@ export default function MapView({ world, save, onSaveUpdate, onBack }: Props) {
             top: "calc(150px + env(safe-area-inset-top, 0px))",
             right: 0,
             bottom: freeMode ? 214 : inEvent ? 191 : 151,
-            width: "min(360px, 82%)",
+            width: "min(420px, calc(100% - 20px))",
             zIndex: 40,
             background: "var(--c-adv-bar-bg)",
             border: "1px solid var(--c-adv-input-border)",
@@ -3268,7 +3269,7 @@ export default function MapView({ world, save, onSaveUpdate, onBack }: Props) {
       {/* Journal overlay */}
       {showJournal && (
         <div style={{
-          position: "absolute", inset: 0, zIndex: 30,
+          position: "absolute", inset: 0, zIndex: 46,
           background: "rgba(0,0,0,0.6)",
           display: "flex", alignItems: "center", justifyContent: "center",
           padding: 20,

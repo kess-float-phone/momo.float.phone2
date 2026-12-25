@@ -7,7 +7,7 @@ import type { MenstrualDayState } from "@/lib/menstrual-storage";
 import { eventTitleLines, CALENDAR_HOUR_HEIGHT, layoutDayEvents } from "@/lib/calendar-layout";
 import { CALENDAR_MEETUP_LABEL, formatIsoDate, parseIsoDate } from "@/lib/calendar-utils";
 import { getLunarInfoByIso } from "@/lib/lunar";
-import { getTaiwanHoliday } from "@/lib/taiwan-holidays";
+import { getTaiwanHoliday, shortHolidayName } from "@/lib/taiwan-holidays";
 
 const WEEKDAY_CN = ["日", "一", "二", "三", "四", "五", "六"];
 const WEEK_LABEL = ["週日", "週一", "週二", "週三", "週四", "週五", "週六"];
@@ -296,6 +296,9 @@ export function CalendarDetailPage({
           <span aria-hidden="true">‹</span> {backLabel}
         </button>
         <span className="calendar-topbar-space" />
+        <button type="button" className="calendar-pill-btn" onClick={gotoToday}>
+          今天
+        </button>
         <button type="button" className="calendar-icon-btn" onClick={onOpenDaysPicker} aria-label="每頁天數">
           <Columns2 size={17} />
         </button>
@@ -336,7 +339,7 @@ export function CalendarDetailPage({
                 >
                   <span className="calendar-strip-num">{d.getDate()}</span>
                   {holiday ? (
-                    <span className="calendar-strip-holiday">{holiday.name}</span>
+                    <span className="calendar-strip-holiday">{shortHolidayName(holiday.name)}</span>
                   ) : (
                     <span className="calendar-strip-lunar">{lunar?.cellLabel ?? ""}</span>
                   )}
@@ -456,12 +459,6 @@ export function CalendarDetailPage({
             })}
           </div>
         </div>
-      </div>
-
-      <div className="calendar-float-bar">
-        <button type="button" className="calendar-pill-btn" onClick={gotoToday}>
-          今天
-        </button>
       </div>
     </div>
   );

@@ -7237,7 +7237,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 .cp-xhs-tab-badge {
   position: absolute;
   top: -9px;
-  right: -15px;
+  left: calc(100% - 4px); /* 從字的右上角往外長，99+ 才不會蓋住字 */
   min-width: 15px;
   height: 15px;
   border-radius: 999px;

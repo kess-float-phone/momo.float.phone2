@@ -2780,7 +2780,7 @@ export function XiaohongshuApp({ onClose, onNotice, visible = true, onIdle, onBu
                         onChange={event => setCommentDraft(event.target.value)}
                         onFocus={() => setCommentComposerFocused(true)}
                         onBlur={() => window.setTimeout(() => setCommentComposerFocused(false), 120)}
-                        placeholder={replyTarget ? "寫回復" : "寫評論"}
+                        placeholder={replyTarget ? "寫回覆" : "寫評論"}
                         rows={commentComposerExpanded ? 3 : 1}
                       />
                       {!commentComposerExpanded ? (
@@ -2899,7 +2899,7 @@ export function XiaohongshuApp({ onClose, onNotice, visible = true, onIdle, onBu
                     onChange={event => setCommentDraft(event.target.value)}
                     onFocus={() => setCommentComposerFocused(true)}
                     onBlur={() => window.setTimeout(() => setCommentComposerFocused(false), 120)}
-                    placeholder={replyTarget ? "寫回復" : "說點什麼..."}
+                    placeholder={replyTarget ? "寫回覆" : "說點什麼..."}
                     rows={commentComposerExpanded ? 3 : 1}
                   />
                 </div>

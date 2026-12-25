@@ -1,7 +1,7 @@
 // components/real-world/real-world-app.tsx — 現實世界：所在地、時區、天氣、節假日與角色世界觀。
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { PageShell } from "@/components/ui/page-shell";
 import { Toggle } from "@/components/ui/form";
 import { loadCharacters, saveCharacters } from "@/lib/character-storage";
@@ -91,6 +91,8 @@ export function RealWorldApp({ onClose }: { onClose: () => void }) {
   const [companion, setCompanion] = useState(false);
   const saveTimer = useRef<number | undefined>(undefined);
   const pending = useRef<RealWorldSettings | null>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const listScroll = useRef(0);
 
   useEffect(() => {
     try {
@@ -158,12 +160,17 @@ export function RealWorldApp({ onClose }: { onClose: () => void }) {
 
   const userWeather = settings.user.city ? readWeatherCache(settings.user.city) : null;
   const openChar = openId ? chars.find(c => c.id === openId) : null;
+  const openCharId = openChar?.id;
+  // 兩頁共用同一個捲動區：點進角色從頂端開始，返回時回到剛才的位置
+  useLayoutEffect(() => {
+    if (bodyRef.current) bodyRef.current.scrollTop = openCharId ? 0 : listScroll.current;
+  }, [openCharId]);
 
   if (openChar) {
     const cfg = settings.characters[openChar.id] ?? defaultRealWorldCharacter();
     return (
       <PageShell title={openChar.name} onBack={() => { flush(); setOpenId(null); }}>
-        <div className="rw-body">
+        <div ref={bodyRef} className="rw-body">
           <div className="rw-card">
             <h3 className="rw-title">世界觀</h3>
             <div className="rw-views">
@@ -278,7 +285,7 @@ export function RealWorldApp({ onClose }: { onClose: () => void }) {
 
   return (
     <PageShell title="現實世界" onBack={() => { flush(); onClose(); }}>
-      <div className="rw-body">
+      <div ref={bodyRef} className="rw-body">
         <section className="rw-now" aria-label="此刻">
           <WorldTime />
           <h2>{settings.user.virtualName || settings.user.city || "尚未設定地點"}</h2>
@@ -385,7 +392,7 @@ export function RealWorldApp({ onClose }: { onClose: () => void }) {
             const cfg = settings.characters[c.id];
             const view = WORLD_VIEWS.find(v => v.id === (cfg?.worldView ?? "default"));
             return (
-              <button key={c.id} type="button" className="rw-char" onClick={() => setOpenId(c.id)}>
+              <button key={c.id} type="button" className="rw-char" onClick={() => { listScroll.current = bodyRef.current?.scrollTop ?? 0; setOpenId(c.id); }}>
                 <span>{c.name}</span>
                 <span className="rw-char-sub">{[cfg?.virtualName || cfg?.city, view?.label].filter(Boolean).join("・")}</span>
               </button>

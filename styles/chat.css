@@ -3315,6 +3315,13 @@
 .chat-markdown-paragraph + .chat-markdown-paragraph {
   margin-top: 6px;
 }
+/* 全域重設拿掉了清單符號，這裡加回來 */
+.chat-markdown :is(ul, ol) { margin: 4px 0; padding-left: 1.4em; }
+.chat-markdown ul { list-style: disc; }
+.chat-markdown ol { list-style: decimal; }
+/* AI 助手：第一則跟頂欄留一點距離；「正在思考」收在頂欄裡，不壓到底線 */
+.mascot-chat-session > .page-body > :first-child { margin-top: 12px; }
+.mascot-chat-session .page-title > .chat-typing-indicator { bottom: -9px; }
 .chat-markdown-link {
   color: inherit;
   text-decoration: underline;
@@ -8322,6 +8329,8 @@ html.chat-active {
 .chat-listen-lyric { font-size: calc(16px*var(--app-text-scale,1)); color: var(--c-icon-active); text-align: center; margin: 8px 0 2px; }
 .chat-listen-trans { font-size: calc(12px*var(--app-text-scale,1)); color: var(--c-icon); text-align: center; margin: 0 0 4px; }
 .chat-listen-actions { display: flex; gap: 8px; justify-content: center; margin-top: 12px; }
+/* 日程多時內容往下捲，按鈕固定在面板底部 */
+.chat-now-dialog > .chat-listen-actions { position: sticky; bottom: -20px; align-self: stretch; margin: 0 -20px -20px; padding: 12px 20px 20px; background: var(--c-panel); }
 .chat-listen-btn { padding: 6px 14px; border-radius: 999px; border: 1px solid var(--c-icon); color: var(--c-text); background: transparent; font-size: calc(13px*var(--app-text-scale,1)); }
 
 /* ── 他查你的手機 ── */

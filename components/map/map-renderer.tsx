@@ -22,8 +22,16 @@ export default function MapRenderer({ data, currentNodeId, selectedNodeId, disco
   const vh = data.gridHeight * data.scale;
 
   // Pan & zoom via viewBox manipulation (works with SVG filters)
-  const [zoom, setZoom] = useState(2.5); // higher = more zoomed in
-  const [viewCenter, setViewCenter] = useState({ x: vw * 0.5, y: vh * 0.4 });
+  // 一開始就對準所有地點，兩側留地名的寬度；再小字就看不清楚，所以縮放有下限
+  const [initialView] = useState(() => {
+    const xs = [...data.l1Nodes, ...data.l2Nodes, ...data.l3Nodes].map(n => n.x);
+    const ys = [...data.l1Nodes, ...data.l2Nodes, ...data.l3Nodes].map(n => n.y);
+    if (xs.length === 0) return { zoom: 2.2, x: vw * 0.5, y: vh * 0.4 };
+    const left = Math.min(...xs) - 30, right = Math.max(...xs) + 80;
+    return { zoom: Math.max(1.9, Math.min(2.5, vw / (right - left))), x: (left + right) / 2, y: (Math.min(...ys) + Math.max(...ys)) / 2 };
+  });
+  const [zoom, setZoom] = useState(initialView.zoom); // higher = more zoomed in
+  const [viewCenter, setViewCenter] = useState({ x: initialView.x, y: initialView.y });
   const dragging = useRef(false);
   const lastPos = useRef({ x: 0, y: 0 });
   const lastDist = useRef(0);

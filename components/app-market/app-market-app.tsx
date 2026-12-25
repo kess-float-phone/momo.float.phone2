@@ -29,6 +29,7 @@ import {
 
 import { customAppGlyphPath } from "@/components/icon-glyph";
 
+import { connectionErrorText } from "@/lib/connection-error-text";
 import { CUSTOM_APP_CREATOR_GUIDE_MD } from "@/lib/custom-app-creator-guide";
 import { permissionLabelWithContext } from "@/lib/custom-app-permission-labels";
 import { submitContentReport } from "@/lib/moderation-client";
@@ -69,6 +70,7 @@ import { downloadFile } from "@/lib/download-utils";
 import {
   loadCustomAppMarketPackageApp,
   newestCustomAppMarketItem,
+  isCustomAppMarketItemNewerThanInstalled,
   updateInstalledCustomAppFromMarket as updateInstalledCustomAppFromMarketPackage,
 } from "@/lib/custom-app-market-update";
 
@@ -990,20 +992,23 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
     return newestCustomAppMarketItem([...publicApps, ...ownApps], appId);
   }
 
-  async function updateInstalledAppFromMarket(app: InstalledCustomApp) {
+  // 從清單或市場詳情按更新時，不跳出管理頁，失敗用錯誤視窗說明
+  async function updateInstalledAppFromMarket(app: InstalledCustomApp, fromList = false) {
     setUpdatingInstalledId(app.id);
     setInstalledActionError("");
     try {
       const result = await updateInstalledCustomAppFromMarketPackage(app, {
         resolveMarketItem: resolveMarketItemForInstalled,
       });
-      setSelectedInstalledApp(result.installed);
+      if (!fromList) setSelectedInstalledApp(result.installed);
       refresh();
       onNotice?.(result.previousVersion === result.installed.version
         ? `已同步「${result.installed.name}」`
         : `已更新「${result.installed.name}」到 v${result.installed.version}`);
     } catch (err) {
-      setInstalledActionError(err instanceof Error ? err.message : String(err));
+      const message = connectionErrorText(err) ?? (err instanceof Error ? err.message : String(err));
+      if (fromList) showErrorDialog(message, "更新失敗");
+      else setInstalledActionError(message);
     } finally {
       setUpdatingInstalledId(current => current === app.id ? null : current);
     }
@@ -1040,6 +1045,12 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
 
   function installedForMarketItem(item: CustomAppMarketItem): InstalledCustomApp | null {
     return installedById.get(item.appId) ?? null;
+  }
+
+  /** 市場有比較新的版本才回傳那一筆 */
+  function newerMarketItemFor(app: InstalledCustomApp): CustomAppMarketItem | null {
+    const item = marketItemByAppId.get(app.id);
+    return item && isCustomAppMarketItemNewerThanInstalled(app, item) ? item : null;
   }
 
   const titleHint = tab === "discover" ? "探索新的可能" : tab === "installed" ? "我的應用" : "創作與發布";
@@ -1172,10 +1183,12 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
                             <button
                               type="button"
                               className={installed ? "am-pill am-pill-open" : "am-pill am-pill-get"}
-                              disabled={marketBusy}
-                              onClick={() => installed ? onOpenCustomApp(installed.id) : void installMarketApp(item)}
+                              disabled={marketBusy || (!!installed && updatingInstalledId === installed.id)}
+                              onClick={() => !installed ? void installMarketApp(item)
+                                : newerMarketItemFor(installed) ? void updateInstalledAppFromMarket(installed, true)
+                                : onOpenCustomApp(installed.id)}
                             >
-                              {installed ? "開啟" : "獲取"}
+                              {!installed ? "獲取" : updatingInstalledId === installed.id ? "更新中" : newerMarketItemFor(installed) ? "更新" : "開啟"}
                             </button>
                             <small>{item.installCount} 次安裝</small>
                           </div>
@@ -1220,7 +1233,13 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
                           {app.description ? <em>{app.description}</em> : null}
                         </button>
                         <div className="am-list-action">
-                          <button type="button" className="am-pill am-pill-get" onClick={() => onOpenCustomApp(app.id)}>開啟</button>
+                          {newerMarketItemFor(app) ? (
+                            <button type="button" className="am-pill am-pill-get" disabled={updatingInstalledId === app.id} onClick={() => void updateInstalledAppFromMarket(app, true)}>
+                              {updatingInstalledId === app.id ? "更新中" : "更新"}
+                            </button>
+                          ) : (
+                            <button type="button" className="am-pill am-pill-get" onClick={() => onOpenCustomApp(app.id)}>開啟</button>
+                          )}
                           <button type="button" className="am-list-manage" onClick={() => setSelectedInstalledApp(app)} aria-label={`管理${app.name}`}>
                             <Info size={16} />
                             <span>管理</span>
@@ -1755,7 +1774,7 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
                   </div>
                   <label className="am-file-pick am-file-pick-wide" data-active={manualFiles.assets.length > 0 || manualExistingAssetPaths.length > 0}>
                     <Upload size={18} />
-                    <span>資原始檔</span>
+                    <span>資源檔案</span>
                     <input type="file" multiple accept=".json,.js,.css,.png,.jpg,.jpeg,.webp,.svg,.woff,.woff2,text/*,image/*,application/json" onChange={event => updateManualFile("assets", event.target.files)} />
                     <em>{assetSlotLabel(manualFiles.assets, manualExistingAssetPaths, "可多選，不包含上面的專用槽位", manualExistingLoading)}</em>
                   </label>
@@ -1784,7 +1803,7 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
             </div>
             <div className="app-market-sheet-body">
               <p className="app-market-delete-copy">
-                將移除桌面圖示、權限授權和執行檔案。聊天曆史裡的 APP 卡片會保留。
+                將移除桌面圖示、權限授權和執行檔案。聊天記錄裡的 APP 卡片會保留。
               </p>
               <div className="app-market-sheet-actions stacked">
                 <button type="button" className="app-market-secondary" onClick={() => void deleteApp(confirmDelete, false)} disabled={busy}>

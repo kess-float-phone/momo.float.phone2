@@ -374,7 +374,7 @@ export function ChatSettingsPanel({
             if (typeof parsed.previewRaw === "string" && parsed.previewRaw) setStatusPreviewRaw(parsed.previewRaw);
             setPreviewHtml(renderHtml);
         } catch {
-            alert("方案資料損壞，無法應用");
+            alert("方案資料損壞，無法套用");
         }
     };
     const exportStatusRegion = () => {
@@ -1348,7 +1348,7 @@ export function ChatSettingsPanel({
                             </div>
                         </div>
                     )}
-                    <div className="menu-item">
+                    <div className="menu-item menu-item-stacked">
                         <ChatInfoIcon icon={ImageIcon} color={BINDING_ACCENTS.api} />
                         <div className="menu-label-group">
                             <span className="menu-label">傳入最近圖片數</span>
@@ -1369,7 +1369,8 @@ export function ChatSettingsPanel({
                                 max={MAX_VISION_IMAGE_PROMPT_LIMIT}
                                 value={visionImagePromptLimit}
                                 onChange={e => updateVisionImagePromptLimit(e.target.value)}
-                                className="ui-input h-8 w-14 text-center"
+                                className="ui-input h-8 text-center"
+                                style={{ width: 56, flex: "none" }}
                             />
                             <button
                                 type="button"
@@ -1585,8 +1586,8 @@ export function ChatSettingsPanel({
                         <button className="menu-item" onClick={() => setShowScreenEffects(true)}>
                             <ChatInfoIcon icon={Sparkles} color={BINDING_ACCENTS.preset} />
                             <div className="menu-label-group">
-                                <span className="menu-label">全屏特效</span>
-                                <span className="menu-desc">訊息包含觸發詞時播放表情雨/禮花，全域生效</span>
+                                <span className="menu-label">全螢幕特效</span>
+                                <span className="menu-desc">訊息包含觸發詞時播放表情雨或彩帶，全部聊天共用</span>
                             </div>
                             <div className="menu-right">
                                 <ChevronRight size={16} />
@@ -1735,7 +1736,7 @@ export function ChatSettingsPanel({
                         <div className="menu-label-group">
                             <span className="menu-label menu-label-danger">清空線下聊天記錄</span>
                             <span className="menu-desc">
-                                {offlineHistoryBusy ? "線下回復生成中，完成後再清空" : "同步移除該會話的線下短期記憶事件"}
+                                {offlineHistoryBusy ? "線下回覆產生中，完成後再清空" : "同步移除該會話的線下短期記憶事件"}
                             </span>
                         </div>
                     </button>
@@ -1752,7 +1753,7 @@ export function ChatSettingsPanel({
                             <span className="menu-label menu-label-danger">刪除會話</span>
                             <span className="menu-desc">
                                 {offlineHistoryBusy
-                                    ? "線下回復生成中，完成後再刪除"
+                                    ? "線下回覆產生中，完成後再刪除"
                                     : session.isGroup
                                         ? "解散並移除該群聊，線上線下記錄一併刪除"
                                         : "移除該會話及線上線下記錄，好友保留"}
@@ -2081,9 +2082,9 @@ export function ChatSettingsPanel({
                             />
                             <div className="flex gap-2 mt-3 items-center">
                                 <CSSSchemeBar target="chat_session" currentCSS={customCSS} onLoad={setCustomCSS} />
-                                <button type="button" className="ui-btn ui-btn-outline flex-1" onClick={() => setCustomCSS(CHAT_SESSION_CSS_EXAMPLE)}>示例</button>
+                                <button type="button" className="ui-btn ui-btn-outline flex-1" onClick={() => setCustomCSS(CHAT_SESSION_CSS_EXAMPLE)}>範例</button>
                                 <button type="button" className="ui-btn ui-btn-outline flex-1" onClick={() => setCustomCSS("")}>清除</button>
-                                <button type="button" className="ui-btn ui-btn-soft-action flex-1" onClick={() => { updateSession({ customCSS }); window.dispatchEvent(new CustomEvent("chat-session-css-updated", { detail: { sessionId: session.id, css: customCSS } })); setEditingCSS(false); }}>應用</button>
+                                <button type="button" className="ui-btn ui-btn-soft-action flex-1" onClick={() => { updateSession({ customCSS }); window.dispatchEvent(new CustomEvent("chat-session-css-updated", { detail: { sessionId: session.id, css: customCSS } })); setEditingCSS(false); }}>套用</button>
                             </div>
                         </div>
                     </PageShell>
@@ -2282,7 +2283,7 @@ export function ChatSettingsPanel({
                             <div className="mt-3 flex items-center justify-between px-1">
                                 <div className="flex items-baseline gap-2">
                                     <span className="ts-12 font-semibold text-[var(--c-text-title)]">預覽</span>
-                                    <span className="ts-10 opacity-40">示例資料可改</span>
+                                    <span className="ts-10 opacity-40">範例資料可改</span>
                                 </div>
                                 <button type="button" className="modal-header-btn modal-header-btn-muted" aria-label="執行預覽" onClick={() => setPreviewHtml(draftRender)}><Play size={15} /></button>
                             </div>
