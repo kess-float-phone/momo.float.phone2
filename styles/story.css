@@ -1596,9 +1596,9 @@
 .story-app-shell .modal-expand .modal-header-btn svg { stroke-width: 1.25; }
 .story-app-shell.story-app-shell.story-app-shell .modal-expand textarea { padding: 10px 6px; border: 0; background: transparent; box-shadow: none; color: var(--c-story-text); font: var(--float-weight, 400) calc(14px * var(--app-text-scale, 1))/1.8 var(--story-font); }
 /* 樣式方案的小視窗掛在手機外殼上（共用元件，顏色寫在行內）：從這一頁打開時換成同一張紙 */
-.phone-shell:has(.story-css-page) div[style*="z-index: 9999"] { --story-font: var(--float-heading); background: rgb(70 68 66 / 22%) !important; font-family: var(--story-font); }
-.phone-shell:has(.story-css-page) div[style*="z-index: 9999"] > div { border-radius: 20px !important; box-shadow: 0 10px 32px rgb(60 56 52 / 8%) !important; }
-.phone-shell:has(.story-css-page) div[style*="z-index: 9999"] :is(span, div, button, input) { font-family: var(--story-font); font-weight: var(--float-weight, 400) !important; letter-spacing: .04em; }
-.phone-shell:has(.story-css-page) div[style*="z-index: 9999"] svg { stroke-width: 1.25; }
-.phone-shell:has(.story-css-page) div[style*="z-index: 9999"] input { border: 0 !important; border-bottom: 1px solid rgb(44 45 49 / 26%) !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; }
-.phone-shell:has(.story-css-page) div[style*="z-index: 9999"] input + button { border-radius: 999px !important; background: #d5dde4 !important; color: #2f3135 !important; }
+.phone-shell:has(.story-css-page) .css-scheme-overlay { --story-font: var(--float-heading); background: rgb(70 68 66 / 22%) !important; font-family: var(--story-font); }
+.phone-shell:has(.story-css-page) .css-scheme-overlay > div { border-radius: 20px !important; box-shadow: 0 10px 32px rgb(60 56 52 / 8%) !important; }
+.phone-shell:has(.story-css-page) .css-scheme-overlay :is(span, div, button, input) { font-family: var(--story-font); font-weight: var(--float-weight, 400) !important; letter-spacing: .04em; }
+.phone-shell:has(.story-css-page) .css-scheme-overlay svg { stroke-width: 1.25; }
+.phone-shell:has(.story-css-page) .css-scheme-overlay input { border: 0 !important; border-bottom: 1px solid rgb(44 45 49 / 26%) !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; }
+.phone-shell:has(.story-css-page) .css-scheme-overlay input + button { border-radius: 999px !important; background: #d5dde4 !important; color: #2f3135 !important; }
