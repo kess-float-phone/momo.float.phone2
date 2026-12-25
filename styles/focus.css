@@ -31,11 +31,11 @@
   --fcs-ink: #eef0f3;
   --fcs-ink-soft: #eef0f3;
   --fcs-ink-title: #eef0f3;
-  --fcs-on-cloud: #eef0f3;
-  --fcs-on-cloud-soft: #eef0f3;
-  --fcs-line: rgb(255 255 255 / 40%);
-  --fcs-line-soft: rgb(255 255 255 / 28%);
-  --fcs-hair: rgb(255 255 255 / 14%);
+  --fcs-on-cloud: #fff;
+  --fcs-on-cloud-soft: #fff;
+  --fcs-line: #fff;
+  --fcs-line-soft: rgb(255 255 255 / 50%);
+  --fcs-hair: rgb(255 255 255 / 28%);
   --fcs-deep: #161c24;
   --fcs-top: #243141;
   --fcs-top-low: #2b3848;
@@ -261,7 +261,7 @@
 .fcs-day b { display: block; height: 100%; border-radius: 3px; background: #b9cdf6; transform-origin: bottom; }
 .fcs-day:last-child b { background: #fff; }
 
-/* ── 深色的玻璃片與細節：比底亮一點的淡玻璃加白細框，雲看得到（跟記帳同一套） ── */
+/* ── 深色的玻璃片與細節：錶盤是比底亮一點的淡玻璃，膠囊和按鈕只有白細框、不填色，跟設計圖一樣 ── */
 :where([data-float-theme="dark"][data-float-dark="app"]) .fcs-page {
   & .fcs-sky { background-color: #243141; }
   & .fcs-clock::before { background: linear-gradient(rgb(255 255 255 / 9%), rgb(255 255 255 / 6%) 55%, rgb(255 255 255 / 5%) 78%, rgb(255 255 255 / 8%)); }
@@ -270,15 +270,9 @@
   & .fcs-ticks { stroke: rgb(255 255 255 / 92%); }
   /* 這行貼近地平線的亮光，字後面墊一層很柔的暗暈 */
   & .fcs-progress { text-shadow: 0 0 6px rgb(20 25 32 / 62%), 0 0 14px rgb(20 25 32 / 62%); }
-  /* 選中的那片有底色，字要疊在它上面 */
-  & .fcs-chip { position: relative; }
-  & .fcs-pill > i { background: rgb(255 255 255 / 10%); }
-  & .fcs-btn { background: rgb(255 255 255 / 8%); }
-  & .fcs-btn-quiet { background: rgb(255 255 255 / 6%); }
   & .fcs-avatar { background: rgb(255 255 255 / 10%); }
-  & .fcs-stats { border-top-color: rgb(255 255 255 / 30%); }
-  & .fcs-stats > span { color: #eef0f3; }
-  & .fcs-stats small { color: #dde1e7; }
+  & .fcs-stats { border-top-color: rgb(255 255 255 / 87%); }
+  & .fcs-stats > span { color: #fff; }
   & .fcs-day b { background: #b9c0ca; }
   & .fcs-day:last-child b { background: #f0d2ba; }
 }
