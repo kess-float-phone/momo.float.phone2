@@ -6,6 +6,7 @@ import {
     createGameCallDesk, GAME_CALL_MAX_MS, GAME_HELD_MAX_MS, GAME_HELD_SETTLE_MS, GAME_PAUSE_JS,
     gameActionAllowedWhileAway, heldGamesToDrop, isAcknowledgedGameFailure, type GameCallControl,
 } from "../../lib/game-leave";
+import { DOUDIZHU_GAME_HTML, TRUTH_OR_DARE_GAME_HTML } from "../../lib/game-builtin-html";
 
 const tick = () => new Promise(resolve => setTimeout(resolve, 0));
 
@@ -174,4 +175,19 @@ test("停住：計時從剩下的時間接著走，停著的時候清掉也算�
     assert.equal(frames.filter(Boolean).length, 1);
     await wait(60);
     assert.deepEqual(log, ["b", "a"]);
+});
+
+test("鬥地主讀檔：剛出過牌的那位不會再出一次", () => {
+    const line = /if\(G\.lastMove\) G\.turn=\(G\.turn\+1\)%3;/.exec(DOUDIZHU_GAME_HTML)?.[0] ?? "";
+    const next = (G: { lastMove: unknown; turn: number }) => new Function("G", `${line}return G.turn;`)(G);
+    assert.equal(next({ lastMove: { type: "single" }, turn: 2 }), 0);
+    assert.equal(next({ lastMove: null, turn: 1 }), 1, "剛發完牌、還沒人出過");
+});
+
+test("真心話大冒險：寫好的題目、回答、接話都進存檔", () => {
+    assert.match(TRUTH_OR_DARE_GAME_HTML, /pending:S\.pending, v:1/);
+    assert.equal(TRUTH_OR_DARE_GAME_HTML.split("persist();").length - 1 >= 8, true);
+    for (const html of [DOUDIZHU_GAME_HTML, TRUTH_OR_DARE_GAME_HTML]) {
+        for (const [, code] of html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)) assert.doesNotThrow(() => new Function(code));
+    }
 });
