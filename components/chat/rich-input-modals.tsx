@@ -113,7 +113,7 @@ export function RedPacketModal({ mode, isGroup, currencySymbol = "$", onSend, on
         <div className="modal-overlay" onClick={onClose}>
             <div
                 onClick={e => e.stopPropagation()}
-                className="w-[300px] bg-[var(--c-card)] rounded-2xl overflow-hidden"
+                className="w-[300px] bg-[var(--c-panel)] rounded-2xl overflow-hidden"
             >
                 {/* Brand-colored header -- kept as inline style */}
                 <div
@@ -174,9 +174,10 @@ export function RedPacketModal({ mode, isGroup, currencySymbol = "$", onSend, on
                         <button
                             onClick={handleSend}
                             disabled={!parseFloat(amount)}
-                            className="flex-1 py-2.5 rounded-lg border-none text-white ts-14 font-semibold"
+                            className="flex-1 py-2.5 rounded-lg border-none ts-14 font-semibold"
                             style={{
                                 background: parseFloat(amount) ? color : "var(--c-icon)",
+                                color: parseFloat(amount) ? "#fff" : "var(--c-panel)",
                                 cursor: parseFloat(amount) ? "pointer" : "default",
                             }}
                         >{isRedPacket ? "塞入紅包" : "確認轉賬"}</button>

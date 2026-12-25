@@ -437,7 +437,7 @@ export function MomentsFeed({ onCloseApp }: MomentsFeedProps) {
                     </svg>
                 </button>
             </>}
-            className={`moments-feed-page ${headerScrolled ? "is-scrolled" : ""} ${activeComposer ? "has-comment-modal" : ""}`}
+            className={`moments-feed-page ${coverUrl ? "has-cover" : ""} ${headerScrolled ? "is-scrolled" : ""} ${activeComposer ? "has-comment-modal" : ""}`}
             bodyRef={scrollRef}
             footer={showCompose ? (
                 <MomentsCompose

@@ -953,7 +953,7 @@
   -webkit-tap-highlight-color: transparent;
 }
 .ui-btn:active { transform: scale(0.97); opacity: 0.88; transition: none; }
-.ui-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; box-shadow: none; }
+.ui-btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; box-shadow: none; }
 
 .ui-btn-primary,
 .ui-btn-action {
@@ -4565,7 +4565,8 @@
   flex-shrink: 0;
   cursor: pointer;
   border-radius: 999px;
-  background: var(--c-page-body-bg);
+  /* 關閉：跟卡片底拉開約 3:1，淺色才看得到 */
+  background: color-mix(in srgb, var(--c-text-title) 52%, var(--c-panel));
   border: none;
   transition: background 0.25s;
   padding: 0;

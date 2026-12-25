@@ -46,6 +46,12 @@
   line-height: 1.72;
 }
 
+/* 深色：同一個紫提亮後給字用，底色和按鈕的紫不變 */
+:where([data-float-theme="dark"][data-float-dark]) .qa-app-shell {
+  --qa-accent-text: color-mix(in srgb, var(--qa-accent) 58%, white);
+}
+:where([data-float-theme="dark"][data-float-dark]) .qa-log-label:not(.is-danger) { --qa-accent: var(--qa-accent-text); }
+
 /* 氛圍光：品牌紫極淡光暈 */
 .qa-ambient {
   position: absolute;
@@ -261,7 +267,7 @@
   cursor: default;
 }
 .qa-tool-row.is-running .qa-tool-row-head {
-  color: var(--qa-accent);
+  color: var(--qa-accent-text, var(--qa-accent));
 }
 .qa-tool-row.is-fail .qa-tool-row-head {
   color: var(--qa-danger);
@@ -274,7 +280,7 @@
 }
 .qa-tool-row-sub {
   margin-left: 7px;
-  opacity: 0.62;
+  opacity: 0.85;
   font-weight: 400;
 }
 .qa-tool-row-summary {
@@ -391,8 +397,11 @@
 .qa-markdown h2 { font-size: 16px; }
 .qa-markdown h3, .qa-markdown h4 { font-size: 15px; }
 .qa-markdown ul, .qa-markdown ol { margin: 0.5em 0; padding-left: 1.4em; }
+/* 全域重設拿掉了清單符號，這裡加回來 */
+.qa-markdown ul { list-style: disc; }
+.qa-markdown ol { list-style: decimal; }
 .qa-markdown li { margin: 0.22em 0; }
-.qa-markdown a { color: var(--qa-accent); text-decoration: none; }
+.qa-markdown a { color: var(--qa-accent-text, var(--qa-accent)); text-decoration: none; }
 .qa-markdown a:hover { text-decoration: underline; }
 .qa-markdown blockquote {
   margin: 0.6em 0;
@@ -429,7 +438,7 @@
   background: var(--qa-accent-subtle);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 0.86em;
-  color: var(--qa-accent-hover);
+  color: var(--qa-accent-text, var(--qa-accent-hover));
 }
 
 /* 程式碼塊：比正文更深一檔 */
@@ -542,7 +551,7 @@
   transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease, transform 0.16s ease;
 }
 .qa-suggestion:hover {
-  color: var(--qa-accent);
+  color: var(--qa-accent-text, var(--qa-accent));
   border-color: var(--qa-accent-subtle);
   box-shadow: 0 2px 8px rgba(115, 89, 230, 0.1);
 }
@@ -609,7 +618,7 @@
   font-variant-numeric: tabular-nums;
 }
 .qa-github-btn.is-active {
-  color: var(--qa-accent);
+  color: var(--qa-accent-text, var(--qa-accent));
 }
 .qa-context-meter.is-compacting .qa-context-meter-track i {
   background: linear-gradient(90deg, rgba(240, 170, 80, 0.6), rgba(240, 170, 80, 0.95));
@@ -938,7 +947,7 @@
 }
 .qa-mode-pill {
   cursor: pointer;
-  color: var(--qa-accent-hover);
+  color: var(--qa-accent-text, var(--qa-accent-hover));
   background: var(--qa-accent-subtle);
   border: 1px solid rgba(115, 89, 230, 0.14);
   transition: filter 0.16s ease, transform 0.16s ease;
@@ -953,7 +962,7 @@
 /* ── 工坊內預覽 ── */
 /* 預覽按鈕：品牌紫輕底，與純紫傳送鍵區分 */
 .qa-preview-btn {
-  color: var(--qa-accent-hover);
+  color: var(--qa-accent-text, var(--qa-accent-hover));
   background: var(--qa-accent-subtle);
 }
 .qa-preview-sheet .qa-sheet-body {
@@ -982,7 +991,7 @@
   transform: scale(0.98);
 }
 .qa-preview-item > svg:first-child {
-  color: var(--qa-accent);
+  color: var(--qa-accent-text, var(--qa-accent));
   flex-shrink: 0;
 }
 .qa-preview-item-title {
@@ -1095,7 +1104,7 @@
 }
 
 .qa-icon-btn.is-active {
-  color: var(--qa-accent);
+  color: var(--qa-accent-text, var(--qa-accent));
 }
 .qa-spin {
   animation: qa-spin 0.8s linear infinite;
@@ -1394,7 +1403,7 @@
 .qa-commit-link {
   flex: 1;
   font-size: 12.5px;
-  color: var(--qa-accent);
+  color: var(--qa-accent-text, var(--qa-accent));
   text-decoration: none;
 }
 .qa-commit-link:hover {
@@ -1524,7 +1533,7 @@
   display: inline-block;
   vertical-align: -1px;
   margin-right: 4px;
-  color: var(--qa-accent);
+  color: var(--qa-accent-text, var(--qa-accent));
 }
 /* 三點選單：置頂 / 重新命名 / 刪除 */
 .qa-drawer-item-menu {
@@ -1914,7 +1923,7 @@
   margin: 12px 0 6px;
   font-size: 12px;
   font-weight: 600;
-  color: var(--qa-accent, #5b7b64);
+  color: var(--qa-accent-text, var(--qa-accent, #5b7b64));
 }
 .qa-log-label.is-danger {
   color: var(--c-danger, #d33);

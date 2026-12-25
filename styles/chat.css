@@ -686,7 +686,8 @@
 }
 
 .chat-bottom-glass-bar {
-  background: color-mix(in srgb, var(--c-card) 78%, transparent);
+  /* 後面的貼文會捲到這裡：底色要夠實，字才不會疊在一起 */
+  background: color-mix(in srgb, var(--c-card) 95%, transparent);
   backdrop-filter: blur(var(--ui-blur)) saturate(var(--ui-saturate));
   -webkit-backdrop-filter: blur(var(--ui-blur)) saturate(var(--ui-saturate));
   border-top-color: color-mix(in srgb, var(--c-card-border) 70%, transparent);
@@ -2791,6 +2792,9 @@
   align-items: center;
   animation: chat-html-overlay-in 0.2s ease;
 }
+/* 編輯訊息：後面的對話壓暗，卡片墊一層實色，正文才不會透出來 */
+.chat-html-overlay:has(> .g-card) { background: var(--c-overlay); }
+.chat-html-overlay > .g-card { background: linear-gradient(var(--ui-surface), var(--ui-surface)), var(--c-panel); }
 @keyframes chat-html-overlay-in {
   from { opacity: 0; }
   to { opacity: 1; }
@@ -5977,13 +5981,16 @@
   color: var(--c-on-active, #fff);
 }
 
+/* 深色主題的主按鈕是藍底，不是近白的強調色，字固定用亮色 */
+:where([data-float-theme="dark"][data-float-dark]) .feed-comment-modal-send { color: var(--ui-light); }
+
 .feed-comment-modal-cancel:active,
 .feed-comment-modal-send:active {
   transform: scale(0.95);
 }
 
 .feed-comment-modal-send:disabled {
-  opacity: 0.35;
+  opacity: 0.65;
   cursor: default;
   transform: none;
 }
@@ -6266,6 +6273,7 @@
   cursor: pointer;
   font-weight: 500;
 }
+:where([data-float-theme="dark"][data-float-dark]) .compose-inline-btn { color: var(--ui-light); }
 .compose-inline-btn:active {
   opacity: 0.8;
 }
@@ -7686,6 +7694,14 @@
   background: var(--chat-sent);
 }
 .chat-room-wrapper[data-has-bg-image] [data-msg-id]:not(.chat-bubble-media) { box-shadow: var(--ui-shadow-card); }
+/* 查詢聊天記錄在聊天室外面，拿不到上面的變數：自己的泡泡用同一組顏色 */
+.chat-settings-layer .chat-bubble-role-user:where(:not(.chat-bubble-media)) {
+  background: color-mix(in srgb, var(--c-panel) 90%, black);
+  color: var(--c-text-title);
+}
+:where([data-float-theme="dark"][data-float-dark]) .chat-settings-layer .chat-bubble-role-user:where(:not(.chat-bubble-media)) {
+  background: var(--c-bubble-self);
+}
 /* Keep the original voice bubble surface around the playback controls. */
 .chat-room-wrapper [data-media="audio"] {
   border-radius: 22px;
@@ -8330,8 +8346,8 @@ html.chat-active {
 .watch-compose { padding: 0 8px; }
 
 /* ── 桌面信封與讀信（美化包可用 .letter-* 覆寫） ── */
-.letter-overlay { position: fixed; inset: 0; z-index: 9500; display: flex; align-items: center; justify-content: center; padding: 20px; background: color-mix(in srgb, var(--c-text-title, #000) 45%, transparent); }
-.letter-envelope { position: relative; width: min(320px, 100%); padding: 72px 20px 18px; border-radius: 18px; border: 1px solid var(--c-card-border, #e0e0e0); background: color-mix(in srgb, var(--c-card, #fff) 40%, var(--c-panel, #fff)); color: var(--c-text); display: flex; flex-direction: column; align-items: center; gap: 8px; overflow: hidden; perspective: 900px; animation: letterRise 320ms ease-out; }
+.letter-overlay { position: fixed; inset: 0; z-index: 9500; display: flex; align-items: center; justify-content: center; padding: 20px; background: var(--c-overlay); }
+.letter-envelope { position: relative; width: min(320px, 100%); padding: 72px 20px 18px; border-radius: 18px; border: 1px solid var(--c-card-border, #e0e0e0); background: var(--c-panel, #fff); color: var(--c-text); display: flex; flex-direction: column; align-items: center; gap: 8px; overflow: hidden; perspective: 900px; animation: letterRise 320ms ease-out; }
 .letter-envelope-flap { z-index: 1; transform-origin: 50% 0; position: absolute; top: 0; left: 0; right: 0; height: 64px; background: color-mix(in srgb, var(--c-icon-active) 16%, var(--c-card, #fff)); clip-path: polygon(0 0, 100% 0, 50% 100%); }
 .letter-envelope[data-opening="true"] .letter-envelope-flap { animation: letterFlapOpen 340ms var(--ease-default) forwards; }
 /* 封蓋掀開時從信封口露出來的信紙 */
@@ -8343,7 +8359,7 @@ html.chat-active {
 .letter-envelope-from { margin-top: 12px; font-size: calc(15px*var(--app-text-scale,1)); font-weight: 600; color: var(--c-text-title); text-align: center; }
 .letter-envelope-more { font-size: calc(12px*var(--app-text-scale,1)); color: var(--c-icon); }
 .letter-envelope-actions { display: flex; gap: 8px; margin-top: 8px; }
-.letter-paper { width: min(360px, 100%); max-height: 82vh; overflow-y: auto; padding: 22px 20px 16px; border-radius: 16px; border: 1px solid var(--c-card-border, #e0e0e0); background: color-mix(in srgb, var(--c-card, #fff) 40%, var(--c-panel, #fff)); color: var(--c-text); display: flex; flex-direction: column; gap: 12px; transform-origin: 50% 100%; animation: letterUnfold 360ms var(--ease-out); }
+.letter-paper { width: min(360px, 100%); max-height: 82vh; overflow-y: auto; padding: 22px 20px 16px; border-radius: 16px; border: 1px solid var(--c-card-border, #e0e0e0); background: var(--c-panel, #fff); color: var(--c-text); display: flex; flex-direction: column; gap: 12px; transform-origin: 50% 100%; animation: letterUnfold 360ms var(--ease-out); }
 .letter-head { display: flex; flex-direction: column; gap: 2px; }
 .letter-title { font-size: calc(16px*var(--app-text-scale,1)); font-weight: 700; color: var(--c-text-title); }
 .letter-date { font-size: calc(12px*var(--app-text-scale,1)); color: var(--c-icon); }
@@ -8371,7 +8387,8 @@ html.chat-active {
   gap: 8px;
   padding: 4px 4px 4px 14px;
   border-radius: var(--ui-radius, 12px);
-  background: var(--c-card);
+  /* 泡泡會捲到提示條後面：卡片色下面墊一層實色 */
+  background: linear-gradient(var(--c-card), var(--c-card)), var(--c-panel);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
   color: var(--c-text-title);
   font-size: calc(12.6px * var(--app-text-scale, 1));
@@ -8466,6 +8483,12 @@ html:root .chat-room-wrapper.chat-room-wrapper:has(> .chat-reply-hold-banner) > 
 
 /* 動態頁頂端還沒捲動時按鈕疊在封面上：加一層淡陰影，淺色封面上也看得到 */
 .moments-feed-page:not(.is-scrolled) .page-header .page-back-btn { filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.35)); }
+/* 換過封面照片：深淺都可能，按鈕墊半透明黑底、圖示用白色 */
+.moments-feed-page.has-cover:not(.is-scrolled) .page-header .page-back-btn {
+  background: radial-gradient(circle, rgba(0, 0, 0, 0.45) 17px, transparent 17.5px);
+  color: var(--ui-light);
+  filter: none;
+}
 
 /* 提示條左邊「看他在幹嘛」整塊文字：點按範圍撐滿提示條高度（44px），外觀不變 */
 .chat-room-wrapper .chat-reply-hold-text { position: relative; }
