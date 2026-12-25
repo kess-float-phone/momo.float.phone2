@@ -3074,10 +3074,10 @@ function CharArchiveView({
             if (e.target === e.currentTarget) closeTimeZonePicker();
           }}
         >
-          <div className="char-timezone-sheet" role="dialog" aria-modal="true" aria-label="Timezone">
+          <div className="char-timezone-sheet" role="dialog" aria-modal="true" aria-label="選擇時區">
             <div className="char-timezone-sheet-header">
-              <span>TIMEZONE</span>
-              <button type="button" onClick={closeTimeZonePicker}>CLOSE</button>
+              <span>時區</span>
+              <button type="button" className="px-3" onClick={closeTimeZonePicker}>關閉</button>
             </div>
             <input
               className="char-timezone-search"
@@ -3092,13 +3092,13 @@ function CharArchiveView({
                   else applyTimeZoneSearch();
                 }
               }}
-              placeholder="Asia/Shanghai"
+              placeholder="搜尋，例如 Taipei"
               spellCheck={false}
               autoFocus
             />
             <div className="char-timezone-sheet-actions">
-              <button type="button" onClick={clearTimeZone}>SYSTEM</button>
-              <button type="button" onClick={applyTimeZoneSearch}>DONE</button>
+              <button type="button" onClick={clearTimeZone}>跟隨手機</button>
+              <button type="button" onClick={applyTimeZoneSearch}>完成</button>
             </div>
             <div className="char-timezone-options" role="listbox">
               {filteredTimeZoneOptions.length > 0 ? (
@@ -3116,11 +3116,11 @@ function CharArchiveView({
                     </button>
                   ))}
                   {hasMoreTimeZoneOptions && (
-                    <div className="char-timezone-more">MORE RESULTS</div>
+                    <div className="char-timezone-more">還有更多，輸入關鍵字縮小範圍</div>
                   )}
                 </>
               ) : (
-                <div className="char-timezone-empty">NO MATCHES</div>
+                <div className="char-timezone-empty">找不到這個時區</div>
               )}
             </div>
           </div>
