@@ -347,6 +347,10 @@
 .cp-fullscreen-simulator .cp-page-dots span.active { background: var(--cph-lock); }
 .cp-fullscreen-simulator .cp-dock-area { padding: 0 16px max(12px, var(--cp-bottom)); }
 .cp-fullscreen-simulator .cp-dock-glass { padding: 12px 14px; border-radius: 30px; border: 1px solid var(--cph-rim); background: rgb(255 255 255 / 24%); }
+/* 月光最亮的地方會吃掉圖示名稱、備忘錄卡和 Dock：把桌面底圖的月光壓柔，字不動；首頁那支手機不變 */
+[data-float-theme="dark"][data-float-dark="app"] .cp-fullscreen-inner:not([data-app-open]) {
+  background-image: linear-gradient(transparent 22%, rgb(8 27 52 / 54%) 46%, rgb(8 27 52 / 60%)), var(--cph-wall);
+}
 :where([data-float-theme="dark"][data-float-dark="app"]) .cp-fullscreen-simulator .cp-dock-glass { background: rgb(150 180 220 / 9%); }
 .cp-dock-glass .cpd-app { flex: 1; }
 .cp-dock-glass .cpd-icon { width: 52px; height: 52px; border-color: transparent; background: rgb(255 255 255 / 30%); }
