@@ -16,7 +16,7 @@ import {
   X,
 } from "lucide-react";
 
-import { CoverTitle, Deck } from "@/components/interview/cover-title";
+import { CoverQuote, CoverTitle, Deck } from "@/components/interview/cover-title";
 import { PageShell } from "@/components/ui/page-shell";
 
 import { loadCharacters } from "@/lib/character-storage";
@@ -827,15 +827,18 @@ function Strip({ left, right }: { left: ReactNode; right?: ReactNode }) {
   );
 }
 
-function Masthead({ right }: { right: string }) {
-  return (
-    <div className="interview-masthead">
-      <h1 aria-label={INTERVIEW_MAGAZINE_TITLE}>
-        {Array.from(INTERVIEW_MAGAZINE_TITLE).map((letter, index) => <span key={index} aria-hidden="true">{letter}</span>)}
-      </h1>
-      <Strip left="人物特寫" right={right} />
-    </div>
-  );
+/** 封面的大引言：用專訪裡現成的欄位，不另外呼叫模型 */
+function getCoverQuote(issue: InterviewIssue): { text: string; quoted: boolean; speaker: string } {
+  const quote = issue.article.pullQuote?.trim() || issue.article.qa?.find((item) => item.a?.trim())?.a.trim();
+  if (!quote) return { text: issue.article.title || issue.theme, quoted: false, speaker: "" };
+  const bare = quote.replace(/[「」『』“”"\s，。、！？,.!?…]/g, "");
+  const said = issue.transcript.find((message) => message.role === "character"
+    && message.content.replace(/[「」『』“”"\s，。、！？,.!?…]/g, "").includes(bare));
+  return { text: quote, quoted: true, speaker: said?.speakerName || getIssueGuestNames(issue).join("、") };
+}
+
+function getUserLabel(name?: string): string {
+  return !name || name === "使用者" ? "你" : name;
 }
 
 function Avatar({ src, name }: { src?: string | null; name: string }) {
@@ -850,7 +853,7 @@ function IconButton({ label, onClick, children }: { label: string; onClick: () =
   return <button type="button" className="page-back-btn" aria-label={label} onClick={onClick}>{children}</button>;
 }
 
-/** 頁尾：左邊一行字，右邊紅色小圓，和封面同一條線 */
+/** 頁尾：左邊一行字，右邊細圈，和封面同一條線 */
 function ActionBar({ label, icon, note, disabled, onClick }: {
   label: string;
   icon: ReactNode;
@@ -886,22 +889,52 @@ function DeleteDialog({ title, message, onCancel, onConfirm }: {
   );
 }
 
-/** 封面版心：刊頭、錯落標題、海、副標。首頁與翻頁動畫共用。 */
-function CoverFace({ number, title, deck, children }: {
+/** 照片還在畫面上時標題列、頁尾都透明；字捲到底下時才鋪回紙色 */
+function useScrollState(ref: RefObject<HTMLDivElement | null>, key?: unknown): string {
+  const [state, setState] = useState("");
+  useEffect(() => {
+    const body = ref.current;
+    if (!body) return;
+    const update = () => setState(`${body.scrollTop > 4 ? "is-moved" : ""} ${body.scrollTop > body.clientWidth * 0.56 ? "is-scrolled" : ""}`);
+    update();
+    body.addEventListener("scroll", update, { passive: true });
+    return () => body.removeEventListener("scroll", update);
+  }, [ref, key]);
+  return state;
+}
+
+const Wordmark = () => <span className="interview-wordmark" role="img" aria-label={INTERVIEW_MAGAZINE_TITLE}>{INTERVIEW_MAGAZINE_TITLE}</span>;
+
+/** 封面：錄音室照片、大引言、期數與主題、名單。首頁、排版中、翻頁動畫共用。 */
+function CoverFace({ number, quote, theme, credits, children }: {
   number: number;
-  title: string;
-  deck: string;
+  quote: { text: string; quoted: boolean; speaker: string };
+  theme: string;
+  credits: ReactNode;
   children?: ReactNode;
 }) {
   return (
     <section className="interview-cover">
-      <Masthead right={`ISSUE NO. ${issueNo(number)}`} />
-      <CoverTitle text={title} />
-      <div className="interview-sea" aria-hidden="true" />
-      {deck ? <Deck text={deck} /> : null}
+      <div className="interview-studio" aria-hidden="true" />
+      <div className="interview-cover-quote">
+        <CoverQuote text={quote.text} quoted={quote.quoted} />
+        {quote.speaker ? <cite>{quote.speaker}</cite> : null}
+      </div>
+      <div className="interview-cover-issue">
+        <div>
+          <SmallCaps>ISSUE NO. {issueNo(number)}</SmallCaps>
+          <span>人物特寫</span>
+        </div>
+        <h2 data-long={theme.length > 11 ? "" : undefined}>{theme}</h2>
+      </div>
+      <p className="interview-cover-credits">{credits}</p>
       {children}
     </section>
   );
+}
+
+function IssueCredits({ guests, user }: { guests: string; user?: string }) {
+  return <>採訪 {INTERVIEW_MAGAZINE_HOST_NAME}，對談 {guests}{user ? `、${user}` : ""}。</>;
 }
 
 function HomeScreen({
@@ -928,6 +961,8 @@ function HomeScreen({
   const [pendingDeleteDraft, setPendingDeleteDraft] = useState<InterviewDraft | null>(null);
   const [pendingDeleteIssue, setPendingDeleteIssue] = useState<InterviewIssue | null>(null);
   const backIssuesRef = useRef<HTMLElement | null>(null);
+  const homeBodyRef = useRef<HTMLDivElement | null>(null);
+  const scrollState = useScrollState(homeBodyRef, draftsOpen);
   const current = issues[0];
   const backIssues = issues.slice(1);
   const nextIssueNumber = useMemo(
@@ -939,7 +974,7 @@ function HomeScreen({
     const body = target?.closest<HTMLElement>(".page-body");
     if (!target || !body) return;
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches || Boolean(body.closest('[data-ui-motion="off"]'));
-    const top = target.getBoundingClientRect().top - body.getBoundingClientRect().top - parseFloat(getComputedStyle(body).paddingTop);
+    const top = target.getBoundingClientRect().top - body.getBoundingClientRect().top - (body.parentElement?.querySelector(".page-header")?.clientHeight ?? 0);
     body.scrollBy({ top, behavior: calm ? "auto" : "smooth" });
   };
 
@@ -978,9 +1013,11 @@ function HomeScreen({
         </PageShell>
       ) : (
         <PageShell
-          title={INTERVIEW_MAGAZINE_TITLE_CN}
+          className={`interview-home ${scrollState}`}
+          bodyRef={homeBodyRef}
+          title={<Wordmark />}
           onBack={onClose}
-          rightAction={<IconButton label="目錄" onClick={() => setContentsOpen(true)}><Menu size={23} strokeWidth={1.3} /></IconButton>}
+          rightAction={<IconButton label="目錄" onClick={() => setContentsOpen(true)}><Menu size={20} strokeWidth={1.2} /></IconButton>}
           footer={(
             <footer className="interview-foot interview-home-foot">
               <button type="button" className="interview-foot-link" onClick={() => setDraftsOpen(true)}>
@@ -992,27 +1029,37 @@ function HomeScreen({
                 </button>
               ) : null}
               <button type="button" className="interview-new" aria-label="新的一期" onClick={onNewIssue}>
-                <i aria-hidden="true"><Plus size={23} strokeWidth={1.2} /></i>
+                <i aria-hidden="true"><Plus size={14} strokeWidth={1.2} /></i>
               </button>
             </footer>
           )}
         >
           {current ? (
-            <CoverFace number={current.issueNumber} title={current.article.title || current.theme} deck={current.article.subtitle}>
+            <CoverFace
+              number={current.issueNumber}
+              quote={getCoverQuote(current)}
+              theme={current.theme}
+              credits={<IssueCredits guests={getIssueGuestNames(current).join("、")} user={getUserLabel(current.userName)} />}
+            >
               <div className="interview-read">
                 <button type="button" onClick={() => onOpenIssue(current)}>
-                  閱讀專訪 <ArrowRight size={20} strokeWidth={1.3} aria-hidden="true" />
+                  <span>閱讀專訪 <ArrowRight size={17} strokeWidth={1.2} aria-hidden="true" /></span>
                 </button>
                 <button type="button" className="interview-trash" aria-label="刪除這期刊物" onClick={() => setPendingDeleteIssue(current)}>
-                  <Trash2 size={20} strokeWidth={1.2} />
+                  <Trash2 size={18} strokeWidth={1.2} />
                 </button>
               </div>
             </CoverFace>
           ) : (
-            <CoverFace number={nextIssueNumber} title="第一期還在等他" deck="挑一個想聊的主題，和他坐下來談。聊完，就會成為這本雜誌的第一期。">
+            <CoverFace
+              number={nextIssueNumber}
+              quote={{ text: "第一期，還在等他。", quoted: false, speaker: "" }}
+              theme="尚未出刊"
+              credits={<IssueCredits guests="虛位以待" />}
+            >
               <div className="interview-read">
                 <button type="button" onClick={onNewIssue}>
-                  開始第一期 <ArrowRight size={20} strokeWidth={1.3} aria-hidden="true" />
+                  <span>策劃第一期 <ArrowRight size={17} strokeWidth={1.2} aria-hidden="true" /></span>
                 </button>
               </div>
             </CoverFace>
@@ -1410,10 +1457,9 @@ function GeneratingScreen({ theme, onBack }: { theme: string; onBack: () => void
         </footer>
       )}
     >
-      <section className="interview-cover interview-press">
-        <Masthead right="IN PRESS" />
+      <section className="interview-sheet interview-press">
+        <Strip left="人物特寫" right="IN PRESS" />
         <CoverTitle text={theme || "這一期正在成形"} />
-        <div className="interview-sea" aria-hidden="true" />
         <div role="status">
           <p className="interview-deck">正在整理實錄與排版，請稍候。</p>
           <div className="interview-press-line" aria-hidden="true" />
@@ -1437,22 +1483,27 @@ function ArticleScreen({
     ? issue.guestSnapshots.map((guest) => ({ id: guest.characterId, name: guest.characterName, avatar: guest.characterSnapshot?.avatar }))
     : [{ id: issue.characterId, name: issue.characterName, avatar: issue.characterSnapshot?.avatar }];
   const qa = issue.article.qa ?? [];
+  const bodyRef = useRef<HTMLDivElement | null>(null);
+  const scrollState = useScrollState(bodyRef);
 
   return (
     <>
-      <PageShell title="專訪" onBack={onBack}>
+      <PageShell title={<Wordmark />} onBack={onBack} bodyRef={bodyRef} className={`interview-reading ${scrollState}`}>
         <article className="interview-sheet interview-article">
-          <Strip left="人物特寫" right={`ISSUE NO. ${issueNo(issue.issueNumber)}`} />
+          <div className="interview-studio" aria-hidden="true" />
+          <div className="interview-opening">
+            <SmallCaps>ISSUE NO. {issueNo(issue.issueNumber)}</SmallCaps>
+            <span>人物特寫</span>
+            <time>{formatDate(issue.createdAt)}</time>
+          </div>
           <CoverTitle as="h1" text={title} />
           {issue.article.subtitle ? <Deck text={issue.article.subtitle} /> : null}
-          <div className="interview-sea" aria-hidden="true" />
 
           <div className="interview-credits">
             <span className="interview-faces">{guests.slice(0, 4).map((guest) => <Avatar key={guest.id} src={guest.avatar} name={guest.name} />)}</span>
             <span>
-              <strong>{guestLabel}</strong>
-              <small>與 {issue.userName || "共同受訪者"} 談「{issue.theme}」</small>
-              <small>{formatDate(issue.createdAt)}</small>
+              <strong><IssueCredits guests={guestLabel} user={getUserLabel(issue.userName)} /></strong>
+              <small>本期主題　{issue.theme}</small>
             </span>
           </div>
 
@@ -1462,8 +1513,8 @@ function ArticleScreen({
 
           {issue.article.pullQuote && (
             <blockquote>
-              <p>{issue.article.pullQuote.replace(/。$/, "")}<i className="interview-ring" aria-hidden="true" /></p>
-              <cite>{issue.characterName}</cite>
+              <CoverQuote text={issue.article.pullQuote} quoted />
+              <cite>{getCoverQuote(issue).speaker}</cite>
             </blockquote>
           )}
 
@@ -1484,12 +1535,17 @@ function ArticleScreen({
             <pre>{formatInterviewTranscript(issue.transcript, issue.characterName, issue.userName, getIssueCharacterNameMap(issue))}</pre>
           </details>
 
-          <p className="interview-end">完<i className="interview-ring" aria-hidden="true" /></p>
+          <p className="interview-end">PRESENCE</p>
         </article>
       </PageShell>
       {/* 打開時封面往左翻開 */}
       <div className="interview-leaf" aria-hidden="true">
-        <CoverFace number={issue.issueNumber} title={title} deck={issue.article.subtitle} />
+        <CoverFace
+          number={issue.issueNumber}
+          quote={getCoverQuote(issue)}
+          theme={issue.theme}
+          credits={<IssueCredits guests={guestLabel} user={getUserLabel(issue.userName)} />}
+        />
       </div>
     </>
   );

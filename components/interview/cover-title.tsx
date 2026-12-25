@@ -32,12 +32,11 @@ function splitWords(text: string): string[] {
   }, []);
 }
 
-/** 把標題拆成長短接近的幾行，不切斷詞，標點處優先換行 */
-function breakLines(text: string, count: number): { cost: number; lines: string[] } {
+/** 拆成長短接近的幾行，不切斷詞，標點處優先換行 */
+function breakLines(text: string, count: number): string[] {
   const words = splitWords(text);
-  if (count <= 1 || words.length <= count) {
-    return { cost: 0, lines: count <= 1 ? [text] : words.map((word) => word.trim()).filter(Boolean) };
-  }
+  if (count <= 1) return [text];
+  if (words.length <= count) return words.map((word) => word.trim()).filter(Boolean);
   const target = measure(text) / count;
   const best: ({ cost: number; lines: string[] } | undefined)[][] = [[{ cost: 0, lines: [] }]];
   for (let end = 1; end <= words.length; end += 1) {
@@ -55,20 +54,62 @@ function breakLines(text: string, count: number): { cost: number; lines: string[
       best[end][line] = winner;
     }
   }
-  return best[words.length][count] ?? { cost: 0, lines: [text] };
+  return best[words.length][count]?.lines ?? [text];
 }
 
-function layoutTitle(raw: string): { text: string; lines: string[]; size: "large" | "medium" | "small"; ring: boolean } {
-  const text = raw.replace(/\s+/g, " ").trim().replace(/[。．.]$/, "");
-  const ring = !/[！？!?…—]$/.test(text);
-  const units = measure(text);
-  if (units <= 15) return { text, ring, size: "large", lines: breakLines(text, units <= 4.6 ? 1 : 2).lines };
-  if (units <= 32) {
-    const [two, three] = [breakLines(text, 2), breakLines(text, 3)];
-    const lines = units <= 21 && two.cost <= three.cost + 4 ? two.lines : three.lines;
-    if (Math.max(...lines.map(measure)) <= 14) return { text, ring, size: "medium", lines };
+type Fitted = { lines: string[]; size: number };
+
+/** 在寬 width、高 height（單位都是 px，以 402 寬的畫面為準）裡找出字最大的排法 */
+function fit(text: string, box: { width: number; height: number; max: number; min: number; tracking: number; leading: number; quoted?: boolean }): Fitted | null {
+  let best: Fitted | null = null;
+  for (let count = 1; count <= 7; count += 1) {
+    const lines = breakLines(text, count);
+    if (box.quoted) {
+      lines[0] = `「${lines[0]}`;
+      lines[lines.length - 1] += "」";
+    }
+    const widest = Math.max(...lines.map((line) => measure(line) + Array.from(line).length * box.tracking));
+    const size = Math.min(box.max, box.width / widest, box.height / (lines.length * box.leading));
+    // 差不多大時行數少的優先
+    if (!best || size > best.size * 1.04) best = { lines, size };
   }
-  return { text, ring, size: "small", lines: [text] };
+  return best && best.size >= box.min ? best : null;
+}
+
+/** 大引言裡的標點照設計圖靠下、收窄；引號往外掛，字才會對齊右緣 */
+function QuoteLine({ text }: { text: string }) {
+  return <>{Array.from(text).map((char, index) => {
+    const kind = char === "「" || char === "『" ? "open" : char === "」" || char === "』" ? "close" : char === "，" || char === "、" ? "comma" : char === "。" ? "stop" : "";
+    return kind ? <i key={index} data-mark={kind}>{char}</i> : char;
+  })}</>;
+}
+
+/** 封面大引言：右側對齊，長的縮小、換行；再長就截到六行，全文在內頁 */
+export function CoverQuote({ text, quoted }: { text: string; quoted: boolean }) {
+  const clean = text.replace(/\s+/g, " ").trim().replace(/^[「『“"]+|[」』”"]+$/g, "");
+  const shown = quoted ? `「${clean}」` : clean;
+  const fitted = fit(clean, { width: 358, height: 196, max: 44, min: 20, tracking: 0.14, leading: 1.14, quoted });
+  if (!fitted) return <p className="interview-quote" data-long="">{shown}</p>;
+  return (
+    <p className="interview-quote" aria-label={shown} style={{ "--quote-size": fitted.size.toFixed(2) } as CSSProperties}>
+      {fitted.lines.map((line, index) => <span key={index} aria-hidden="true" style={{ "--line": index } as CSSProperties}><QuoteLine text={line} /></span>)}
+    </p>
+  );
+}
+
+/** 內頁標題：靠左，一到三行，字級跟著長短走 */
+export function CoverTitle({ text: raw, as: Tag = "h2" }: { text: string; as?: "h1" | "h2" }) {
+  const text = raw.replace(/\s+/g, " ").trim();
+  const fitted = fit(text, { width: 352, height: 124, max: 30, min: 19, tracking: 0.1, leading: 1.4 });
+  return (
+    <div className="interview-title">
+      {fitted ? (
+        <Tag aria-label={text} style={{ "--title-size": fitted.size.toFixed(2) } as CSSProperties}>
+          {fitted.lines.map((line, index) => <span key={index} aria-hidden="true">{line}</span>)}
+        </Tag>
+      ) : <Tag data-long="">{text}</Tag>}
+    </div>
+  );
 }
 
 /** 副標題：剛好兩三句短的就一句一行；句子多或太長就照一般段落排 */
@@ -76,27 +117,4 @@ export function Deck({ text }: { text: string }) {
   const parts = (mark: string) => text.split(mark === "。" ? /([^。！？\n]*[。！？\n]+)/ : /([^，；\n]*[，；\n]+)/).map((part) => part.trim()).filter(Boolean);
   const lines = [parts("。"), parts("，")].find((group) => group.length > 1 && group.length < 4 && group.every((part) => measure(part) <= 19));
   return <p className="interview-deck">{lines ? lines.map((line, index) => <span key={index}>{line}</span>) : text}</p>;
-}
-
-const STEP = 1.2;
-
-/** 封面標題：一行一行往右錯開，最後用紅色小圈收尾。寬度不夠時整體縮小，不會切掉。 */
-export function CoverTitle({ text: raw, as: Tag = "h2" }: { text: string; as?: "h1" | "h2" }) {
-  const { text, lines, size, ring } = layoutTitle(raw);
-  const latin = !/[\u2e80-\uffff]/.test(text);
-  const tracking = latin ? 0.03 : size === "large" ? 0.27 : 0.14;
-  const widest = Math.max(...lines.map((line, index) =>
-    measure(line) + Array.from(line).length * tracking + index * STEP + (index === lines.length - 1 ? 0.8 : 0)));
-  const mark = ring ? <i className="interview-ring" aria-hidden="true" /> : null;
-  return (
-    <div className="interview-title" data-size={size} data-latin={latin || undefined}>
-      <Tag style={{ "--title-units": widest.toFixed(2) } as CSSProperties} aria-label={text}>
-        {size === "small" ? <span>{text}{mark}</span> : lines.map((line, index) => (
-          <span key={index} aria-hidden="true" style={{ marginLeft: `${index * STEP}em` }}>
-            {line}{index === lines.length - 1 && mark}
-          </span>
-        ))}
-      </Tag>
-    </div>
-  );
 }
