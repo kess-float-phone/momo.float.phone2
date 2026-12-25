@@ -179,9 +179,9 @@ html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:not(:has
 .phone-shell[data-home-glass="sky"] [data-hg-side="sky"] { --hg-field: rgb(255 255 255 / 20%); --hg-field-edge: rgb(255 255 255 / 58%); }
 .phone-shell[data-home-glass="sky"] [data-hg-side="clouds"] { --hg-field: rgb(255 255 255 / 4%); }
 /* 交界附近的雲最亮，欄位底帶一點點夜紫，白字才夠清楚；離開就沒有 */
-html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"] [data-hg-near][data-hg-side="clouds"] { --hg-field: rgb(52 42 66 / 36%); }
+html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"] [data-hg-near][data-hg-side="clouds"] { --hg-field: rgb(52 42 66 / 24%); }
 /* 交界正下方的空心按鈕也墊一點暮色，白字才站得住 */
-html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"] :is(.settings-inner, .settings-main-menu, .rw-body, .modal-overlay) :is([data-hg-near][data-hg-side="clouds"]:is(button, .ui-btn), [data-hg-near][data-hg-side="clouds"] :is(.ui-btn, .settings-pill, .data-chip, .settings-ball-choice)):not([data-active="true"], [aria-pressed="true"], .ui-toggle, .menu-item, .g-card, .ui-config-card) { background-color: rgb(52 42 66 / 28%); }
+html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"] :is(.settings-inner, .settings-main-menu, .rw-body, .modal-overlay) :is([data-hg-near][data-hg-side="clouds"]:is(button, .ui-btn), [data-hg-near][data-hg-side="clouds"] :is(.ui-btn, .settings-pill, .data-chip, .settings-ball-choice)):not([data-active="true"], [aria-pressed="true"], .ui-toggle, .menu-item, .g-card, .ui-config-card, .binding-picker-body *, [class*="choice"], [class*="chip"]) { background-color: rgb(52 42 66 / 28%); }
 /* 彈窗的玻璃略白一點，裡面的白字都帶一圈暮色光暈 */
 html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"] .modal-overlay [data-hg-side="clouds"]:not([data-hg-near], input, textarea, select) { text-shadow: 0 0 3px rgb(var(--hg-halo) / 62%), 0 0 9px rgb(var(--hg-halo) / 56%), 0 0 18px rgb(var(--hg-halo) / 44%); }
 .phone-shell[data-home-glass="sky"] .settings-main-menu:has(.modal-overlay) > .settings-account-card { opacity: .12; animation: none; }
