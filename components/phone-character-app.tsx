@@ -51,9 +51,9 @@ import {
   yieldToUi,
   type BatchResultRow,
 } from "@/lib/batch-import";
-import { AlertCircle, ArrowRightLeft, ChevronRight, Download, FileJson, History, Images, LayoutGrid, Link2, Pencil, Plus, Scan, Search, StickyNote, Trash2, UsersRound } from "lucide-react";
+import { AlertCircle, ArrowRightLeft, ChevronRight, Download, FileJson, History, Images, LayoutGrid, Link2, Pencil, Plus, Scan, StickyNote, Trash2, UsersRound } from "lucide-react";
 import { ArtBackdrop } from "@/components/ui/art-backdrop";
-import { CharacterHome, CharacterSearch, Portrait, portraitStyle, SheetRow, usePortraitFly, SkySheet } from "@/components/character/character-home";
+import { CharacterHome, CharacterSearch, Portrait, portraitStyle, SearchGlass, SheetRow, usePortraitFly, SkySheet } from "@/components/character/character-home";
 import {
   backupCharacterVersion,
   deleteCharacterVersion,
@@ -334,8 +334,8 @@ export function PhoneCharacterApp({ onClose, onNotice }: PhoneCharacterAppProps)
                 updateChars(characters.map((c) => (c.id === existing.id ? updated : c)));
                 setView({ type: "detail", id: existing.id, isEditing: false });
                 onNotice(createVersion
-                  ? `已備份舊卡，當前為 V${nextVersion}`
-                  : `已覆蓋舊版本，當前為 V${nextVersion}`);
+                  ? `已備份舊卡，現在是 V${nextVersion}`
+                  : `已覆蓋舊版本，現在是 V${nextVersion}`);
               } else {
                 const newChar = createCharacter(data);
                 setPendingPlacementChar(newChar);
@@ -1226,7 +1226,7 @@ function CharListView({
           className="cs-home-page"
           rightAction={
             <>
-              <button type="button" className="cs-head-btn" aria-label="搜尋角色" onClick={() => setHomeSheet("search")}><Search size={23} /></button>
+              <button type="button" className="cs-head-btn" aria-label="搜尋角色" onClick={() => setHomeSheet("search")}><SearchGlass /></button>
               <button type="button" className="cs-head-btn" aria-label="新增角色" onClick={() => setHomeSheet("add")}><Plus size={29} /></button>
             </>
           }
@@ -2674,7 +2674,7 @@ function CharArchiveView({
       {restoreTarget && (
         <ConfirmDialog
           title={`切換到 V${restoreTarget.version}？`}
-          message="當前角色卡會切換為該快照。切走前會同步儲存當前版本，切換本身不會建立新版本號。"
+          message="角色卡會換成這個版本。換之前會先存好現在的內容，不會多出新的版本號。"
           icon={History}
           confirmLabel="確認切換"
           cancelLabel="取消"
@@ -2691,7 +2691,7 @@ function CharArchiveView({
       {deleteVersionTarget && (
         <ConfirmDialog
           title={`刪除 V${deleteVersionTarget.version}？`}
-          message="此歷史快照刪除後無法恢復，不會刪除當前角色卡。"
+          message="只刪掉這份舊版本，現在的角色卡不受影響。刪掉後無法復原。"
           icon={AlertCircle}
           variant="danger"
           confirmLabel="刪除版本"
@@ -2740,7 +2740,7 @@ function CharArchiveView({
       {showUnsavedConfirm && (
         <ConfirmDialog
           title="確定要放棄編輯嗎？"
-          message="當前編輯內容尚未儲存，離開後所有更改將丟失。"
+          message="改過的內容還沒儲存，離開後就沒有了。"
           icon={AlertCircle}
           variant="danger"
           confirmLabel="放棄更改"
@@ -2881,7 +2881,7 @@ async function fileToDataUrl(
       canvas.width = width;
       canvas.height = height;
       const ctx = canvas.getContext("2d");
-      if (!ctx) throw new Error("當前瀏覽器無法處理圖片，請更換圖片");
+      if (!ctx) throw new Error("這個瀏覽器無法處理圖片，請換一張");
       ctx.drawImage(img, 0, 0, width, height);
 
       const blob = await canvasToBlob(canvas, attempt.quality);

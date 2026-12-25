@@ -1,9 +1,12 @@
 /* ══ 角色：黃昏天空。顏色全部宣告在這裡，裡面共用元件（彈窗、按鈕）跟著換。 ══ */
 .char-app {
-  --cs-ink: rgb(34 46 73);           /* 壓在上半部淺藍天空的字 */
+  /* iPhone 底部橫條：按得到的東西離螢幕底至少 34px；打字或沒有橫條的裝置是 0 */
+  --cs-foot: max(var(--home-bar, 0px), min(34px, calc(var(--home-bar, 0px) * 100)));
+  --cs-ink: rgb(25 36 62);           /* 壓在上半部淺藍天空的字 */
   --cs-line: #e6edfb;           /* 照片牆的關係線 */
   --cs-glass: rgb(255 255 255 / 6%);        /* 卡片只比天空亮一點點，雲紋整片透過來 */
   --cs-glass-light: rgb(255 255 255 / 6%);
+  --cs-rail-glass: rgb(255 255 255 / 5%);
   --cs-edge: rgb(255 255 255 / 24%);
   --cs-edge-side: rgb(255 255 255 / 19%); /* 玻璃左右兩側的亮邊比上下淡 */
   --cs-text: calc(13.1px * var(--app-text-scale, 1)); /* 內頁的字：跟首頁按鈕同大 */
@@ -11,8 +14,8 @@
   --cs-field: rgb(255 255 255 / 3.5%); /* 輸入框：只留一點底和很細的邊，看得出可以寫 */
   --cs-field-edge: rgb(255 255 255 / 13%);
   --cs-soft: rgb(255 255 255 / 76%);
-  --cs-sheet: rgb(46 58 98 / 34%); /* 面板：半透明霧面玻璃，後面的天空和照片看得出來 */
-  --cs-sheet-back: blur(22px) brightness(.68) saturate(1.12); /* 只壓面板後面那一塊的亮度，白字才讀得到；整頁不壓暗 */
+  --cs-sheet: rgb(92 118 212 / 23%); /* 面板：淡淡的亮玻璃，疊在雲海上比底亮一點 */
+  --cs-sheet-back: blur(22px) saturate(2.4) contrast(.5) brightness(.52); /* 後面太亮的（天空、照片）收下來、太暗的提起來，白字在哪裡都讀得到 */
   --cs-veil: rgb(17 28 58 / 13%);
   --float-body: var(--float-art-serif); /* 標題、名字、按鈕是細明體；標籤、備註、數值、內文是細黑體 */
   --cs-sans: var(--float-art-sans-light);
@@ -57,13 +60,15 @@
 :where([data-float-theme="dark"][data-float-dark="app"]) .char-app {
   --cs-ink: #eaf0fc;
   --cs-wait: linear-gradient(168deg, #4d6396 0%, #6277a6 50%, #7083ad 78%, #34456f 100%);
-  --cs-glass: rgb(26 36 64 / 62%);
-  --cs-glass-light: rgb(26 36 64 / 48%);
-  --cs-edge: rgb(190 210 245 / 17%);
-  --cs-edge-side: rgb(190 210 245 / 14%);
-  --cs-soft: #bac6dc;
-  --cs-sheet: rgb(18 28 56 / 46%);
-  --cs-sheet-back: blur(22px) brightness(.86);
+  --cs-glass: rgb(255 255 255 / 12%); /* 跟深色聊天室的泡泡同一種：12% 白、11% 線 */
+  --cs-glass-light: rgb(255 255 255 / 12%);
+  --cs-rail-glass: rgb(26 36 64 / 48%);
+  --cs-rail-edge: rgb(190 210 245 / 17%);
+  --cs-edge: rgb(255 255 255 / 11%);
+  --cs-edge-side: rgb(255 255 255 / 11%);
+  --cs-soft: #c6d1e5;
+  --cs-sheet: rgb(255 255 255 / 12%);
+  --cs-sheet-back: blur(16px) brightness(.42);
   --cs-veil: rgb(4 9 24 / 24%);
   --art-dim-color: rgb(8 17 38 / 40%);
   --c-panel: #17223e;
@@ -95,7 +100,7 @@
 }
 .char-app .char-board .page-header-content { grid-template-columns: 138px minmax(0, 1fr) 138px; }
 .phone-shell .char-app .page-shell > .page-header .page-title {
-  translate: -1.2px 0;
+  translate: -1.2px .7px;
   -webkit-text-stroke: .11px currentColor;
   color: var(--cs-ink);
   font: var(--float-weight, 400) var(--cs-title)/1.3 var(--float-art-serif);
@@ -113,6 +118,7 @@
   color: var(--cs-ink);
   border-radius: 50%;
 }
+.cs-search-glass { translate: .4px .4px; }
 .cs-head-btn[aria-pressed="true"] { background: rgb(255 255 255 / 22%); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 40%); width: 44px; }
 .cs-head-text { min-height: 44px; padding: 0 14px; color: var(--cs-ink); font-size: var(--art-body); white-space: nowrap; }
 .char-app :is(button, input, textarea, select):focus-visible { outline: 2px solid var(--cs-edge); outline-offset: 2px; }
@@ -129,15 +135,15 @@
   align-items: center;
   overflow: hidden auto;
   scrollbar-width: none;
-  padding-bottom: max(44px, calc(var(--home-bar, 0px) + 10px));
+  padding-bottom: max(44.8px, var(--cs-foot));
 }
 .cs-home::before { content: ""; flex: 62 1 0; }
 .cs-world {
-  translate: 3.4px 0;
-  -webkit-text-stroke: .06px currentColor;
+  translate: 3.4px .8px;
+  -webkit-text-stroke: .08px currentColor;
   display: inline-flex;
   align-items: center;
-  gap: 5.3px;
+  gap: 5px;
   max-width: 76%;
   min-height: 44px;
   padding: 0 12px;
@@ -146,12 +152,12 @@
   letter-spacing: .03em;
 }
 .cs-world span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cs-world svg { flex: none; width: 8.6px; translate: 0 .8px; opacity: .9; }
+.cs-world svg { flex: none; width: 9.6px; translate: 0 .3px; opacity: .94; }
 .cs-stage {
   flex: none;
   display: flex;
   width: 100%;
-  margin-top: 16px;
+  margin-top: 16.7px;
   padding-block: 7px;
   overflow-x: auto;
   overflow-y: hidden;
@@ -163,7 +169,7 @@
 .cs-stage-box { position: relative; flex: none; width: 100%; }
 .cs-leaving { position: absolute; inset: 23px 0 auto; opacity: 0; pointer-events: none; }
 .cs-slide {
-  --cs-h: min(344px, 42.08cqh);
+  --cs-h: min(344.6px, 42.2cqh);
   flex: 0 0 100%;
   height: var(--cs-h);
   display: grid;
@@ -176,7 +182,7 @@
   display: block;
   height: 100%;
   max-width: 100%;
-  aspect-ratio: 258 / 311;
+  aspect-ratio: 257.6 / 312;
   overflow: hidden;
   border-radius: 13px;
   background: var(--cs-wait);
@@ -225,13 +231,14 @@
   grid-template-columns: 1fr minmax(0, auto) 1fr;
   align-items: center;
   width: 100%;
-  margin-top: 2px;
+  margin-top: 2.4px;
   padding-inline: 16px;
 }
 .cs-name h2 {
   grid-column: 2;
   margin: 0;
   color: #fff;
+  -webkit-text-stroke: .07px currentColor;
   font: 400 var(--cs-title)/1.35 var(--float-art-serif);
     text-align: center;
   overflow-wrap: anywhere;
@@ -241,22 +248,23 @@
   overflow: hidden;
 }
 :is(.cs-name, .cs-hero) { --float-tracking: .083em; } /* 標題字距由共用規則讀這個變數 */
-.cs-name button { translate: -1.9px 1.4px; width: 44px; height: 44px; display: grid; place-items: center; color: #eef2fb; }
+.cs-name button { translate: -1.5px .4px; width: 44px; height: 44px; display: grid; place-items: center; color: #fff; }
 .cs-chat {
   position: relative;
   flex: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 9.7px;
+  gap: 8.7px;
   min-width: 0;
   min-height: 35px;
-  margin-top: 13.9px;
-  padding: 4px 23.4px;
+  margin-top: 12.9px;
+  padding: 4px 24.1px 4px 25.1px;
   border: 1px solid var(--cs-edge);
   border-radius: 99px;
   background: var(--cs-glass-light);
-  color: #f5f7fc;
+  color: #fff;
+  -webkit-text-stroke: .16px currentColor;
   font: 400 calc(13.1px * var(--app-text-scale, 1))/1.4 var(--float-art-serif);
   letter-spacing: .04em;
 }
@@ -266,19 +274,20 @@
   position: relative;
   width: calc(100% - 26px);
   border: 1px solid;
-  border-color: var(--cs-edge) var(--cs-edge-side);
+  border-color: var(--cs-rail-edge, var(--cs-edge)) var(--cs-rail-edge, var(--cs-edge-side));
   border-radius: 21px;
-  background: var(--cs-glass-light);
+  background: var(--cs-rail-glass);
   overflow: hidden;
 }
 /* 空白照設計圖的比例分：上 62、下 38 */
 .cs-gap { flex: 38 1 14px; }
-.cs-rail-track { position: relative; display: flex; justify-content: safe center; overflow-x: auto; padding: 15.2px 18px 9px; scrollbar-width: none; overscroll-behavior-x: contain; }
-.cs-rail-track button { flex: 0 0 calc((100cqw - 26px - 38px) / 4); max-width: 100px; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 6.2px; color: rgb(214 216 224); }
-.cs-thumb { flex: none; display: block; width: 48px; height: 48px; border-radius: 9.5px; overflow: hidden; background: var(--cs-wait); }
+.cs-rail-track { position: relative; display: flex; justify-content: safe center; overflow-x: auto; padding: 14.9px 18px 9.2px; scrollbar-width: none; overscroll-behavior-x: contain; }
+.cs-rail-track button { flex: 0 0 calc((100cqw - 26px - 40px) / 4); max-width: 100px; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4.9px; color: rgb(212 215 224); }
+.cs-thumb { flex: none; display: block; width: 48px; height: 49.2px; border-radius: 9.5px; overflow: hidden; background: var(--cs-wait); }
 .cs-rail button[aria-pressed="true"] { color: #fff; }
-.cs-rail-mark { position: absolute; left: -23.7px; top: 15.5px; width: 47.4px; height: 47.4px; border-radius: 9.2px; box-shadow: 0 0 0 1.3px #fff; pointer-events: none; }
-.cs-thumb-name { max-width: 100%; padding-inline: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 calc(11.2px * var(--app-text-scale, 1))/1.5 var(--float-art-serif); }
+.cs-rail button[aria-pressed="true"] .cs-thumb-name { -webkit-text-stroke-width: .26px; }
+.cs-rail-mark { position: absolute; left: -23.3px; top: 15.8px; width: 47.2px; height: 47.5px; border-radius: 9.2px; box-shadow: 0 0 0 1.2px #fff; pointer-events: none; }
+.cs-thumb-name { max-width: 100%; padding-inline: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; -webkit-text-stroke: .13px currentColor; font: 400 calc(11.2px * var(--app-text-scale, 1))/1.5 var(--float-art-serif); }
 .cs-empty { display: flex; flex-direction: column; align-items: center; margin-block: 36cqh auto; padding: 0 28px; text-align: center; }
 .cs-empty h2 { margin: 0; color: #fff; font: 400 var(--cs-title)/1.4 var(--float-art-serif); letter-spacing: .06em; }
 .cs-empty p { margin: 6px 0 14px; color: #dfe6f4; font-size: var(--art-body); line-height: 1.6; }
@@ -292,15 +301,22 @@
 .char-app .modal-overlay { animation: none; }
 .char-app :is(.cs-sheet, .wt-paper, .modal-dialog, .char-punched-hole-note) { --cs-edge: rgb(255 255 255 / 30%); --c-text: rgb(255 255 255 / 85%); --ui-hairline: rgb(255 255 255 / 16%); }
 /* 照片牆底下全是紙，玻璃厚一點 */
-.char-app:has(> .char-board) { --cs-sheet: rgb(40 52 90 / 62%); --cs-sheet-back: blur(26px) brightness(.66); }
+.char-app:has(> .char-board) { --cs-sheet: rgb(88 112 205 / 25%); --cs-sheet-back: blur(26px) saturate(2.2) contrast(.42) brightness(.47); }
+/* 深色：同一種灰黑玻璃，不帶藍；線跟泡泡一樣淡 */
+:where([data-float-theme="dark"][data-float-dark="app"]) .char-app:has(> .char-board) { --cs-sheet: rgb(255 255 255 / 12%); --cs-sheet-back: blur(18px) brightness(.4); }
+:where([data-float-theme="dark"][data-float-dark="app"]) .char-app :is(.cs-sheet, .wt-paper, .modal-dialog, .char-punched-hole-note) { --c-text: rgb(255 255 255 / 92%); --cs-soft: rgb(255 255 255 / 86%); --c-danger: #ffd6d6; }
+:where([data-float-theme="dark"][data-float-dark="app"]) .phone-shell .char-app :is(.cs-sheet, .wt-paper, .modal-dialog, .char-punched-hole-note) { border-color: rgb(255 255 255 / 11%); }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .char-app { --cs-sheet: rgb(46 58 98 / 90%) !important; } }
 /* 開著面板時，後面的卡片和字退淡，天空和照片維持原樣 */
 .page-body:has(> :is(.cs-scrim, .modal-overlay)) > .cs-file > :not(.cs-hero),
 .cs-file:has(> .modal-overlay) > :not(.cs-hero, .modal-overlay) { opacity: .38; }
 .char-app :is(.cs-sheet, .wt-paper) :is(.cs-input, .wt-paper-input, .wt-paper-textarea)::placeholder { color: rgb(255 255 255 / 82%); }
-/* 貼在上半部亮天空的面板，後面再壓一點 */
-.cs-scrim[data-top] { --cs-sheet: rgb(46 58 98 / 40%); --cs-sheet-back: blur(22px) brightness(.64) saturate(1.12); }
-:where([data-float-theme="dark"][data-float-dark="app"]) .cs-scrim[data-top] { --cs-sheet: rgb(18 28 56 / 46%); --cs-sheet-back: blur(22px) brightness(.86); }
+/* 首頁開小彈窗時，名字和按鈕退淡，不會從玻璃邊緣透出一半的字；貼上方的面板會蓋住標題列的按鈕，直接收起 */
+.char-app:has(> .wt-modal) .cs-home :is(.cs-name, .cs-chat) { opacity: .3; }
+.char-app:has(.cs-scrim[data-top]) :is(.cs-head-btn, .cs-head-text) { opacity: 0; }
+/* 貼在上半部亮天空的面板 */
+.cs-scrim[data-top] { --cs-sheet-back: blur(22px) saturate(1.7) contrast(.5) brightness(.54); }
+:where([data-float-theme="dark"][data-float-dark="app"]) .cs-scrim[data-top] { --cs-sheet-back: blur(16px) brightness(.42); }
 /* 檔案頁上緣的淡出遮罩會連裡面打開的確認視窗一起切掉 */
 .cs-file:has(.modal-overlay) { -webkit-mask-image: none; mask-image: none; }
 /* 上方提示條也是同一片玻璃 */
@@ -340,7 +356,7 @@ section:has(.phone-shell[data-app="characters"]) + .phone-shell-notice {
 .cs-sheet h2 { margin: 0; font: 400 calc(17px * var(--app-text-scale, 1))/1.4 var(--float-art-serif); letter-spacing: .04em; overflow-wrap: anywhere; }
 .cs-sheet header p { margin: 1px 0 0; color: var(--c-text); font-size: var(--cs-small); }
 .cs-sheet > header button { flex: none; min-width: 44px; min-height: 44px; padding: 0 14px; color: var(--c-text); font-size: calc(14px * var(--app-text-scale, 1)); }
-.cs-sheet-body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 22px calc(18px + var(--home-bar, 0px)); scrollbar-width: none; }
+.cs-sheet-body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 22px max(18px, calc(var(--cs-foot) + 8px)); scrollbar-width: none; }
 .cs-scrim[data-top] .cs-sheet-body { padding-bottom: 14px; display: flex; flex-direction: column; }
 .cs-list + .cs-list { margin-top: 8px; border-top: 1px solid var(--ui-hairline); padding-top: 8px; }
 .cs-row { width: 100%; min-height: 50px; padding: 6px 0; display: flex; align-items: center; gap: 12px; color: var(--c-text-title); text-align: left; }
@@ -405,7 +421,7 @@ section:has(.phone-shell[data-app="characters"]) + .phone-shell-notice {
 .cs-version small { color: var(--c-text); font-size: var(--cs-small); }
 .cs-version p { margin: 8px 0 0; color: var(--c-text); font-size: calc(14px * var(--app-text-scale, 1)); line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
 .cs-version p b { display: block; color: var(--c-text-title); font-weight: 500; }
-.cs-toast { position: absolute; z-index: 101; inset: auto 14px calc(96px + var(--home-bar, 0px)); display: flex; align-items: center; padding: 4px 6px 4px 18px; border: 1px solid var(--cs-edge); border-radius: 18px; background: var(--cs-sheet); -webkit-backdrop-filter: var(--cs-sheet-back); backdrop-filter: var(--cs-sheet-back); color: var(--c-text-title); font-size: calc(14px * var(--app-text-scale, 1)); }
+.cs-toast { position: absolute; z-index: 101; inset: auto 14px calc(96px + var(--cs-foot)); display: flex; align-items: center; padding: 4px 6px 4px 18px; border: 1px solid var(--cs-edge); border-radius: 18px; background: var(--cs-sheet); -webkit-backdrop-filter: var(--cs-sheet-back); backdrop-filter: var(--cs-sheet-back); color: var(--c-text-title); font-size: calc(14px * var(--app-text-scale, 1)); }
 .cs-toast span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cs-toast button { min-height: 44px; padding: 0 11px; color: var(--c-text); white-space: nowrap; }
 .cs-toast button:last-child { color: #fff; font-weight: 600; }
@@ -420,7 +436,7 @@ section:has(.phone-shell[data-app="characters"]) + .phone-shell-notice {
   gap: 12px;
   overflow: hidden auto;
   overscroll-behavior: contain;
-  padding: 10px 13px calc(24px + var(--home-bar, 0px));
+  padding: 10px 13px max(24px, calc(var(--cs-foot) + 10px));
   scrollbar-width: none;
   overflow-wrap: anywhere;
   /* 標題列是透明的，內容捲上去時在它下面淡掉，不和標題疊字 */
@@ -488,7 +504,7 @@ section:has(.phone-shell[data-app="characters"]) + .phone-shell-notice {
     .cs-name h2 { animation: cs-in .3s ease-out; }
     .cs-rail-mark { transition: transform .3s cubic-bezier(.22, .8, .24, 1); }
     .cs-rail button { transition: color .2s; }
-    .cs-file > * { transition: opacity .2s ease-out; }
+    .cs-file > *, .cs-name, .cs-head-btn, .cs-head-text { transition: opacity .2s ease-out; }
     :is(.cs-portrait, .cs-chat, .cs-btn, .cs-mini, .cs-thumb, .wt-btn) { transition: scale .16s ease-out, opacity .16s ease-out; }
     :is(.cs-chat, .cs-btn, .cs-mini, .wt-btn):active, .cs-rail button:active .cs-thumb { scale: .96; }
     button.cs-portrait:not(:disabled):active { scale: .985; }
@@ -514,7 +530,7 @@ section:has(.phone-shell[data-app="characters"]) + .phone-shell-notice {
 .char-app .signature-field-label { width: calc(3em + 8px); font-size: var(--cs-small); letter-spacing: .06em; }
 .char-app .signature-field .signature-field-actions button { font-size: calc(13px * var(--app-text-scale, 1)); color: var(--c-text-title); letter-spacing: .03em; }
 .char-app .signature-field :is(.signature-field-hands, .signature-field-actions) { margin-right: -10px; }
-.char-app .signature-field-preview { margin-top: 2px; border: 1px solid var(--cs-field-edge); border-radius: 12px; background: var(--cs-field); color: rgb(255 255 255 / 92%); }
+.char-app .signature-field-preview { margin-top: 2px; padding-inline: 14px; border: 1px solid var(--cs-field-edge); border-radius: 12px; background: var(--cs-field); color: rgb(255 255 255 / 92%); }
 .char-app .signature-field-note { margin-top: 8px; font-size: calc(11.5px * var(--app-text-scale, 1)); }
 
 /* ══ 照片牆：另一種看法，照片位置都是使用者排的 ══ */
@@ -958,7 +974,7 @@ section:has(.phone-shell[data-app="characters"]) + .phone-shell-notice {
 .char-empty { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 56px 28px 24px; text-align: center; }
 .char-empty p { margin: 0; color: var(--cs-ink); font-size: calc(14px * var(--app-text-scale, 1)); line-height: 1.6; }
 .char-empty .char-empty-text { font: 400 calc(18px * var(--app-text-scale, 1))/1.5 var(--float-art-serif); }
-.char-bottom-bar { flex-shrink: 0; position: relative; z-index: 100; padding: 8px 13px max(18px, calc(var(--home-bar, 0px) + 8px)); }
+.char-bottom-bar { flex-shrink: 0; position: relative; z-index: 100; padding: 8px 13px max(18px, calc(var(--cs-foot) + 2px)); }
 .wt-bottom-pill { display: flex; border: 1px solid var(--cs-edge); border-radius: 21px; background: var(--cs-glass); }
 .wt-bottom-pill-btn { flex: 1; min-width: 0; min-height: 54px; padding: 6px 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: #f5f7fc; font-size: var(--cs-small); line-height: 1.3; }
 
@@ -998,7 +1014,7 @@ section:has(.phone-shell[data-app="characters"]) + .phone-shell-notice {
 .wt-tab-drop { background: #e9effb; color: #1b2646; }
 .wt-tab-new { width: 44px; padding: 0; justify-content: center; font-size: calc(22px * var(--app-text-scale, 1)); }
 
-.wt-modal { position: absolute; inset: 0; z-index: 9999999; display: flex; align-items: center; justify-content: center; padding: calc(var(--page-header-safe-top, 48px) + 6px) 18px max(18px, var(--home-bar, 0px)); }
+.wt-modal { position: absolute; inset: 0; z-index: 9999999; display: flex; align-items: center; justify-content: center; padding: calc(var(--page-header-safe-top, 48px) + 6px) 18px max(18px, calc(var(--cs-foot) + 4px)); }
 .wt-paper { width: 100%; max-width: 350px; max-height: 88%; overflow-y: auto; padding: 22px 20px 18px; border: 1px solid var(--cs-edge); border-radius: 22px; background: var(--cs-sheet); -webkit-backdrop-filter: var(--cs-sheet-back); backdrop-filter: var(--cs-sheet-back); color: var(--c-text-title); scrollbar-width: none; }
 .wt-paper-kicker { margin-bottom: 12px; font: 400 calc(17px * var(--app-text-scale, 1))/1.4 var(--float-art-serif); letter-spacing: .04em; }
 .wt-paper-label { display: block; margin: 12px 0 6px; color: var(--c-text); font-size: calc(13px * var(--app-text-scale, 1)); line-height: 1.5; }
@@ -1012,6 +1028,7 @@ section:has(.phone-shell[data-app="characters"]) + .phone-shell-notice {
 .wt-paper-confirm { color: var(--c-danger); font-size: calc(13px * var(--app-text-scale, 1)); line-height: 1.5; overflow-wrap: anywhere; }
 .wt-paper-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; }
 .wt-paper-spacer { flex: 1; }
+.wt-paper-actions .wt-paper-confirm { flex: 1 0 100%; } /* 確認的話自己一行，按鈕留在同一排 */
 .wt-paper input[type="checkbox"] { width: 18px; height: 18px; flex: none; accent-color: #c9d8f8; }
 .wt-paper label:has(> input[type="checkbox"]) { min-height: 44px; }
 .wt-btn { min-height: 44px; padding: 6px 18px; border-radius: 99px; border: 1px solid var(--cs-edge); color: var(--c-text-title); font-size: calc(14px * var(--app-text-scale, 1)); }
@@ -1033,6 +1050,7 @@ section:has(.phone-shell[data-app="characters"]) + .phone-shell-notice {
 .wt-link-source { outline: 2.5px solid #fff; outline-offset: 3px; border-radius: 5px; }
 .phone-shell .char-app .modal-dialog { border: 1px solid var(--cs-edge); border-radius: 22px; background: var(--cs-sheet); -webkit-backdrop-filter: var(--cs-sheet-back); backdrop-filter: var(--cs-sheet-back); box-shadow: none; }
 .char-app .modal-title { font: 400 calc(17px * var(--app-text-scale, 1))/1.4 var(--float-art-serif); overflow-wrap: anywhere; }
+.char-app .modal-dialog .modal-body p { text-wrap: pretty; }
 .char-app .modal-dialog .modal-body :is(p, small) { font-size: calc(14px * var(--app-text-scale, 1)); line-height: 1.65; }
 .phone-shell .char-app .modal-dialog .ui-btn { font-family: inherit; padding-inline: 8px; white-space: nowrap; min-height: 46px; border-radius: 99px; font-size: var(--cs-text); font-weight: inherit; letter-spacing: .05em; }
 .phone-shell .char-app .modal-dialog .ui-btn:is(.ui-btn-ghost, .ui-btn-outline) { background: transparent; border: 1px solid var(--cs-edge); color: var(--c-text-title); }
@@ -1058,14 +1076,16 @@ section:has(.phone-shell[data-app="characters"]) + .phone-shell-notice {
   width: 18px;
   height: 18px;
   margin: 1px 0 0;
-  accent-color: #c44;
+  accent-color: #c9d8f8;
 }
 
-.char-delete-memories small {
+.char-delete-memories small, .phone-shell .char-app .char-delete-memories small {
   display: block;
   margin-top: 2px;
   font-size: calc(11.5px * var(--app-text-scale, 1));
-  opacity: 0.75;
+  line-height: 1.55;
+  text-wrap: balance;
+  opacity: 0.8;
 }
 
 /* 記憶庫首頁：刪角色時一起刪掉的記憶 */

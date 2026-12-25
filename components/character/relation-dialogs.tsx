@@ -74,9 +74,7 @@ export function RelationPairSheet({
             {relations.map(relation => (
               <li key={relation.id} className="wt-relation-item">
                 <span className="wt-relation-text">
-                  {nameById.get(relation.fromCharacterId) ?? "?"}
-                  是{nameById.get(relation.toCharacterId) ?? "?"}的
-                  「{relation.label}」
+                  {`${nameById.get(relation.fromCharacterId) ?? "?"}是${nameById.get(relation.toCharacterId) ?? "?"}的「${relation.label}」`}
                 </span>
                 <button
                   type="button"

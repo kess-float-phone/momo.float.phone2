@@ -4,7 +4,7 @@
 // 只負責看和選；新增、匯入、世界、搬移的實際動作都由 phone-character-app 傳進來。
 
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { Check, ChevronRight, Pencil } from "lucide-react";
+import { Check, ChevronRight } from "lucide-react";
 import type { Character } from "@/lib/character-types";
 import type { CharacterWorldGroup } from "@/lib/character-world-storage";
 
@@ -21,7 +21,28 @@ export function portraitStyle(char: Pick<Character, "polaroidImageX" | "polaroid
 function ChatBubble() {
   return (
     <svg width="15.4" height="14.4" viewBox="0 0 16 15" fill="none" stroke="currentColor" strokeWidth="0.98" strokeLinejoin="round" aria-hidden="true">
-      <path d="M8.1.9c4 0 7 2.6 7 5.9s-3 5.9-7 5.9c-1 0-2-.15-2.9-.45L1.9 13.6l.75-3.1C1.6 9.5 1.1 8.2 1.1 6.8 1.1 3.500 4.100.9 8.1.9Z" />
+      <path d="M8.1.9c4 0 7 2.6 7 5.9s-3 5.9-7 5.9c-1 0-2-.15-2.9-.45L1.9 13.6l.75-3.1C1.6 9.5 1.1 8.2 1.1 6.8 1.1 3.5 4.1.9 8.1.9Z" />
+    </svg>
+  );
+}
+
+/** 設計圖的鉛筆：筆尾是方的，筆尖露一點芯 */
+function NamePencil() {
+  return (
+    <svg width="14.2" height="14.2" viewBox="0 0 30 30" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true">
+      <path d="M2 28 3.1 22.5 22 3.6Q23.3 2.3 24.6 3.6L26.4 5.4Q27.7 6.7 26.4 8L7.5 26.9Z" />
+      <path d="M19.2 6.4 23.6 10.8M3.2 22.6 7.4 26.8" />
+      <path d="M1.8 28.2 2.6 24.7 5.3 27.4Z" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
+/** 設計圖的放大鏡：圓小一點、把手長一點 */
+export function SearchGlass() {
+  return (
+    <svg className="cs-search-glass" width="18.5" height="18.5" viewBox="0 0 39 39" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden="true">
+      <circle cx="16.5" cy="16.5" r="14.9" />
+      <path d="M27.2 27.2 37.3 37.3" />
     </svg>
   );
 }
@@ -235,7 +256,7 @@ export function CharacterHome({ characters, worldName, selectedId, onSelect, onO
     <div className="cs-home">
       <button type="button" className="cs-world" aria-haspopup="dialog" onClick={onOpenWorlds}>
         <span>{worldName}</span>
-        <svg width="9" height="6" viewBox="0 0 9 6" aria-hidden="true"><path d="M.4.3h8.2L4.5 5.7z" fill="currentColor" /></svg>
+        <svg width="9" height="6" viewBox="0 0 9 6" aria-hidden="true"><path d="M.3.4h8.4L4.5 5.3z" fill="currentColor" /></svg>
       </button>
 
       {current ? (
@@ -261,7 +282,7 @@ export function CharacterHome({ characters, worldName, selectedId, onSelect, onO
           </div>
           <div className="cs-name" aria-live="polite">
             <h2 key={current.id}>{current.name || "未命名"}</h2>
-            <button type="button" aria-label={`編輯${current.name || "未命名"}`} onClick={() => onEdit(current)}><Pencil size={14.5} /></button>
+            <button type="button" aria-label={`編輯${current.name || "未命名"}`} onClick={() => onEdit(current)}><NamePencil /></button>
           </div>
           <button type="button" className="cs-chat" onClick={() => onChat(current)}>
             <ChatBubble />開始聊天
