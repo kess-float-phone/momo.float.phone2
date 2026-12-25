@@ -2300,9 +2300,9 @@
   --dy-photo-frame: url("/art/diary/photo-frame-light.webp");
   --dy-photo-clip: url("/art/diary/clip-light.webp");
   --dy-photo-light: 1;
-  /* 面板：霧面玻璃 */
-  --dy-glass: rgb(250 246 242 / 76%);
-  --dy-glass-edge: rgb(255 255 255 / 58%);
+  /* 面板：不透的暖白紙，後面的字、照片和海面都不會透上來 */
+  --dy-glass: #f3eee8;
+  --dy-glass-edge: rgb(255 255 255 / 72%);
   --dy-glass-ink: #343a4a;
   --dy-glass-soft: #4b5061;
   --dy-glass-key: #34496f;
@@ -2369,7 +2369,7 @@
   --dy-photo-frame: url("/art/diary/photo-frame-dark.webp");
   --dy-photo-clip: url("/art/diary/clip-dark.webp");
   --dy-photo-light: .76;
-  --dy-glass: rgb(40 47 58 / 64%);
+  --dy-glass: linear-gradient(168deg, #4a525f, #3b434f 58%, #373f4b);
   --dy-glass-edge: rgb(255 255 255 / 17%);
   --dy-glass-ink: #f3f4f8;
   --dy-glass-soft: #d2d6de;
@@ -2800,7 +2800,7 @@
 :is(.diary-app, .note-wall-app) .modal-dialog { background: var(--dy-glass) !important; color: var(--dy-ink) !important; box-shadow: 0 14px 40px -16px rgb(8 12 22 / 42%) !important; }
 :is(.diary-app, .note-wall-app) .modal-dialog .ui-icon-circle { background: none; color: var(--dy-key); }
 :is(.diary-app, .note-wall-app) .diary-photo-backdrop, .diary-reader ~ .nw-modal-backdrop { z-index: 82; }
-/* 半透明霧面玻璃＋細亮邊，看得出後面的天空和本子；裡面的顏色整組換成玻璃上的 */
+/* 不透的底＋細亮邊；裡面的顏色整組換成面板上的 */
 :is(.diary-app, .note-wall-app) :is(.diary-sheet, .diary-font-panel, .diary-entry-settings, .nw-delete-confirm, .diary-photo-menu, .modal-dialog, .nw-composer, .nw-timer-panel, .nw-detail) {
   --dy-ink: var(--dy-glass-ink);
   --dy-soft: var(--dy-glass-soft);
@@ -2813,8 +2813,6 @@
   --ui-hairline: var(--dy-glass-divide);
   border: 1px solid var(--dy-glass-edge);
   background: var(--dy-glass);
-  -webkit-backdrop-filter: blur(22px) saturate(1.15);
-  backdrop-filter: blur(22px) saturate(1.15);
   box-shadow: 0 14px 40px -16px rgb(8 12 22 / 42%);
   color: var(--dy-ink);
   font-family: var(--dy-serif-ink);
