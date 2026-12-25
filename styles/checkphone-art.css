@@ -25,6 +25,7 @@
 }
 :where([data-float-theme="dark"][data-float-dark="app"]) :is(.cph, .cp-fullscreen-simulator) {
   --cph-ink: #e6eaf2;
+  --cph-danger: #f7bdb7;
   --cph-text: #d9dfea;
   --cph-sub: #a3adbf;
   --cph-icon: #c6cfde;
@@ -374,3 +375,142 @@
 .phone-shell[data-ui-motion="off"] .cph[data-resting] { animation: none; }
 .phone-shell[data-ui-motion="off"] :is(.cph-device, .cph-enter, .cpd-icon, .cpd-widget) { transition: none; }
 @keyframes cph-gone { to { opacity: 0; } }
+
+/* The photo, its projection and the switcher remain independently operable. */
+.cph .page-header-content { padding-inline: 12px; }
+.cph .page-back-btn { margin-inline-start: -10px; }
+.cph .cph-history { margin-inline-end: 5px; }
+.cph, .cp-fullscreen-simulator {
+  --cph-serif: var(--float-art-serif);
+  --cp-sheet: color-mix(in srgb, var(--cph-paper) 95%, transparent);
+  --cp-faint: color-mix(in srgb, var(--cph-paper) 80%, var(--cph-ink) 3%);
+  --c-panel: var(--cph-paper);
+  --c-text: var(--cph-text);
+  --c-text-title: var(--cph-ink);
+  --c-icon: var(--cph-icon);
+  --ui-hairline: var(--cph-rule);
+}
+:where([data-float-theme="dark"][data-float-dark="app"]) :is(.cph,.cp-fullscreen-simulator) {
+  --cph-paper: #0a0d12;
+  --cp-sheet: rgb(18 24 33 / 96%);
+}
+.cph .cph-switch { min-height: 46px; }
+.cp-fullscreen-simulator .cp-page-dots { gap: 0; }
+.cp-fullscreen-simulator .cp-page-dots button {
+  display: grid; place-items: center; width: 36px; height: 36px;
+  border: 0; background: transparent; margin: 0 -4px;
+}
+.cp-fullscreen-simulator .cp-page-dots span { display: block; }
+.cph .cp-history-overlay,
+.cp-fullscreen-simulator :is(.cp-modal-backdrop,.cp-prompt-modal-overlay) {
+  background: rgb(13 21 30 / 38%);
+  backdrop-filter: blur(7px);
+}
+.cph .cp-history-modal,
+.cp-fullscreen-simulator :is(.cp-desktop-settings-popover,.cp-prompt-modal,.cp-modal-body,.modal-dialog) {
+  border-radius: 21px;
+  border: 1px solid var(--cph-rim);
+  color: var(--cph-text);
+  background: var(--cp-sheet);
+  font: 300 var(--art-body)/1.6 var(--cph-sans);
+  box-shadow: 0 16px 54px rgb(10 22 38 / 13%);
+  backdrop-filter: blur(24px);
+}
+.cph .cp-history-title-bar,
+.cp-fullscreen-simulator :is(.cp-desktop-settings-head span,.cp-prompt-modal-head h3,.modal-title,.cp-modal-body h3) {
+  font: 400 calc(18px * var(--app-text-scale,1))/1.5 var(--cph-serif);
+  letter-spacing: .065em; color: var(--cph-ink);
+}
+.cph :is(.cp-history-entry-text,.cp-history-group-name,.cp-history-entry-text strong),
+.cp-fullscreen-simulator :is(.cp-desktop-settings-row strong,.cp-prompt-modal textarea,.cp-batch-choice) {
+  font: 400 var(--art-body)/1.6 var(--cph-serif);
+  color: var(--cph-ink);
+}
+.cph :is(.cp-history-entry,.cp-history-head,.cp-history-group-head) {
+  border-color: var(--cph-rule); background: transparent;
+}
+.cph :is(.cp-history-subtitle,.cp-history-empty,.cp-history-group-count,.cp-history-clear-btn,.cp-history-entry-delete),
+.cp-fullscreen-simulator :is(.cp-desktop-settings-row span,.cp-prompt-modal-head p) {
+  font: 300 var(--art-small)/1.6 var(--cph-sans);
+  color: var(--cph-sub);
+}
+.cph .cp-history-empty { padding: 42px 20px; letter-spacing: .08em; }
+.cph .cp-terminal-pulse-dot { background: var(--cph-dot); box-shadow: none; }
+.cp-fullscreen-simulator :is(.cp-prompt-modal textarea,.cp-batch-choice,.cp-prompt-modal-actions button,.cp-modal-close) {
+  border: 1px solid var(--cph-rule); background: var(--cph-glass); box-shadow: none; color: var(--cph-ink);
+}
+.cp-fullscreen-simulator .cp-batch-choice[aria-pressed="true"] {
+  border-color: var(--cph-new);
+  background: color-mix(in srgb, var(--cph-dot) 19%, transparent);
+}
+.cp-fullscreen-simulator .cp-batch-choice .cp-batch-mark { color: var(--cph-lock); }
+.cp-fullscreen-simulator .cpd-widget { min-width: 0; }
+
+/* Embedded apps retain their own content layouts. Keep navigation and empty states together. */
+.cp-fullscreen-inner[data-app-open] {
+  --cp-ink-primary: var(--cph-ink);
+  --cp-ink-secondary: var(--cph-sub);
+  --cp-border-light: var(--cph-rule);
+}
+.cp-fullscreen-inner[data-app-open] [class*="-module"]:has(.cp-empty-copy:not(.cp-x-inline-empty)) {
+  background: var(--cph-paper) var(--cph-wall) center/cover no-repeat !important;
+  color: var(--cph-text);
+}
+.cp-fullscreen-inner[data-app-open] :is(.cp-empty-copy,.cp-reddit-empty-appbar,.cp-refresh-indicator) {
+  font-family: var(--cph-sans);
+  font-size: var(--art-body);
+  font-weight: 300;
+  color: var(--cph-text);
+  text-shadow: none;
+}
+.cp-fullscreen-inner[data-app-open] .cp-empty-copy {
+  padding: 22px; background: var(--cp-faint); backdrop-filter: blur(15px);
+  border: 1px solid var(--cph-rim); border-radius: 20px; box-shadow: none;
+}
+.cp-fullscreen-inner[data-app-open] .cp-empty-copy :is(p,strong,h3) {
+  font: 400 calc(17px * var(--app-text-scale,1))/1.6 var(--cph-serif); color: var(--cph-ink);
+}
+.cp-fullscreen-inner[data-app-open] .cp-empty-copy :is(span,small) { color: var(--cph-sub); font-size: var(--art-small); }
+.cp-fullscreen-inner[data-app-open] [class$="-appbar"]:not([class*="video"]) {
+  font-family: var(--cph-serif);
+  font-weight: 400;
+  box-shadow: none;
+  border-bottom-color: var(--cph-rule);
+}
+.cp-fullscreen-inner[data-app-open] :is(.cp-float-back,.cp-float-refresh,.cp-float-clear,.cp-cyber-btn) {
+  border-color: transparent;
+  box-shadow: none;
+}
+.cp-fullscreen-inner[data-app-open] :is(header,[class*="appbar"]) button svg { stroke-width: 1.35; }
+@media (prefers-reduced-motion: no-preference) {
+  .phone-shell:not([data-ui-motion="off"]) .cph-notice { animation: cph-wake .65s ease-out both; }
+}
+@keyframes cph-wake { from { opacity: 0; translate: 0 10px; } }
+
+/* 水面正中央的反光較亮，空狀態文案保留足夠對比。 */
+.cp-fullscreen-simulator :is(.cp-screen-empty,.cp-screen-loading) {
+  background: radial-gradient(ellipse 95% 42% at center, color-mix(in srgb, var(--cph-paper) 88%, transparent), transparent);
+}
+.cp-fullscreen-simulator :is(.modal-footer,.cp-desktop-settings-action) button.ui-btn {
+  border: 1px solid var(--cph-rule);
+  border-radius: 24px;
+  font: 400 var(--art-body)/1.4 var(--cph-serif);
+  background: transparent;
+  color: var(--cph-ink);
+  box-shadow: none;
+}
+.cp-fullscreen-simulator .cp-fullscreen-inner :is(.modal-footer,.cp-desktop-settings-action) button.ui-btn-primary {
+  color: var(--cph-ink);
+  background: var(--cph-glass);
+  border-color: var(--cph-sub);
+}
+.cp-fullscreen-simulator .modal-footer button.ui-btn-danger {
+  color: var(--cph-danger, #9d4442);
+  border-color: currentColor;
+}
+/* 模擬頁有獨立的行內配色，將重新整理按鈕統一成霧銀色。 */
+.cp-fullscreen-inner[data-app-open] :is(button[aria-label="重新整理"], button[aria-label="清除這頁內容"]) {
+  color: var(--cph-ink) !important;
+  background: var(--cp-faint) !important;
+  box-shadow: none !important;
+}

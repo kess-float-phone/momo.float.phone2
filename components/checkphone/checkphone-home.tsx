@@ -127,7 +127,7 @@ export function CheckPhoneHome({ devices, index, onIndex, onEnter, onBack, onHis
   const rootRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const layerRef = useRef<HTMLDivElement>(null);
-  // 手機跟設計圖同大小；螢幕矮的時候才縮，不擠到下面的角色列
+  // 高螢幕多出的高度分給照片和上下留白。時鐘、通知和開機過場共用這個縮放值。
   const [fit, setFit] = useState({ k: 1, top: 0 });
   useLayoutEffect(() => {
     const stage = stageRef.current;
@@ -135,8 +135,8 @@ export function CheckPhoneHome({ devices, index, onIndex, onEnter, onBack, onHis
     const measure = () => {
       const { clientWidth: w, clientHeight: h } = stage;
       if (!w || !h) return;
-      const k = Math.min(w / 402, (h - 40) / PHONE_HEIGHT);
-      setFit({ k, top: Math.max(10, (h - PHONE_HEIGHT * k) * 0.36) - PHONE_TOP * k });
+      const k = Math.max(0.1, Math.min(w / 361, h / 500, (h - 40) / PHONE_HEIGHT));
+      setFit({ k, top: Math.max(10, (h - PHONE_HEIGHT * k) * 0.46) - PHONE_TOP * k });
     };
     measure();
     const observer = new ResizeObserver(measure);

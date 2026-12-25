@@ -579,8 +579,7 @@ export function CheckPhoneApp({ onClose }: CheckPhoneAppProps) {
                 {settingsOpen && (
                   <div className="cp-desktop-settings-popover" role="dialog" aria-label="查手機設定">
                     <div className="cp-desktop-settings-head">
-                      <span>Settings</span>
-                      <b>CHECKPHONE</b>
+                      <span>查手機設定</span>
                     </div>
                     <div className="cp-desktop-settings-row">
                       <div>
@@ -669,7 +668,7 @@ export function CheckPhoneApp({ onClose }: CheckPhoneAppProps) {
           {!manifest && !activeState?.loading && (
             <div className="cp-screen-empty">
               <LockMark open={false} />
-              <strong>{activeCharacter.name || "Unknown"}</strong>
+              <strong>{activeCharacter.name || "未命名"}</strong>
               <p>還沒有他的手機畫面</p>
               <button className="cp-inline-btn" onClick={handleGenerate}>
                 開始查看
@@ -741,8 +740,8 @@ export function CheckPhoneApp({ onClose }: CheckPhoneAppProps) {
                   </div>
 
                   <div className="cp-page-dots">
-                    <span className={desktopPage === 0 ? "active" : ""} onClick={() => setDesktopPage(0)} role="button" aria-label="第 1 頁" aria-current={desktopPage === 0 ? "page" : undefined}></span>
-                    <span className={desktopPage === 1 ? "active" : ""} onClick={() => setDesktopPage(1)} role="button" aria-label="第 2 頁" aria-current={desktopPage === 1 ? "page" : undefined}></span>
+                    <button type="button" onClick={() => setDesktopPage(0)} aria-label="第 1 頁" aria-current={desktopPage === 0 ? "page" : undefined}><span className={desktopPage === 0 ? "active" : ""} /></button>
+                    <button type="button" onClick={() => setDesktopPage(1)} aria-label="第 2 頁" aria-current={desktopPage === 1 ? "page" : undefined}><span className={desktopPage === 1 ? "active" : ""} /></button>
                   </div>
 
                   <div className="cp-dock-area">
@@ -930,10 +929,10 @@ export function CheckPhoneApp({ onClose }: CheckPhoneAppProps) {
               <div className="cp-history-head">
                 <div>
                   <div className="cp-history-title-bar">
-                    <span>ACCESS LOG</span>
+                    <span>查手機記錄</span>
                     <span className="cp-terminal-pulse-dot" />
                   </div>
-                  <div className="cp-history-subtitle">查手機記錄 · 會注入對應角色的短期記憶</div>
+                  <div className="cp-history-subtitle">這些記錄會寫入對應角色的短期記憶</div>
                 </div>
                 <button
                   type="button"
@@ -946,7 +945,7 @@ export function CheckPhoneApp({ onClose }: CheckPhoneAppProps) {
               </div>
               <div className="cp-history-body">
                 {historyGroups.length === 0 && (
-                  <div className="cp-history-empty">NO ACCESS RECORDS</div>
+                  <div className="cp-history-empty">還沒有查看記錄</div>
                 )}
                 {historyGroups.map((group) => (
                   <div key={group.characterId} className="cp-history-group">
