@@ -72,6 +72,7 @@ import {
   recordXiaohongshuReplyEvent,
 } from "@/lib/xiaohongshu-memory";
 import { resolveCharacterXiaohongshuDisplayName } from "@/lib/xiaohongshu-character-profile";
+import { mergeXiaohongshuGenerated } from "@/lib/xiaohongshu-merge";
 import { planXiaohongshuCommentIds } from "@/lib/xiaohongshu-comment-ids";
 import type { ChatSharePayload } from "@/lib/chat-share";
 import { CheckPhoneDebugErrorCard } from "@/components/checkphone/checkphone-debug-error-card";
@@ -1153,7 +1154,7 @@ export function XiaohongshuApp({ onClose, onNotice, visible = true, onIdle, onBu
     const pendingText = dmDraft.trim();
     const pendingMessage = pendingText ? createOutgoingDmMessage(thread, pendingText, new Date().toISOString()) : null;
     if (pendingMessage) setDmDraft("");
-    let current = pendingMessage
+    const current = pendingMessage
       ? saveXiaohongshuState({
           ...state,
           notifications: [pendingMessage, ...state.notifications],
@@ -1194,11 +1195,12 @@ export function XiaohongshuApp({ onClose, onNotice, visible = true, onIdle, onBu
           createdAt: new Date(Date.now() + index + 1).toISOString(),
         }));
       if (replies.length > 0) {
-        current = saveXiaohongshuState({
+        commitGenerated(current, {
           ...current,
           notifications: [...replies, ...current.notifications],
         });
-        setState(current);
+      } else {
+        onNotice?.("這次沒有回覆內容，想要的話再按一次（會再算一次）");
       }
     } catch (err) {
       handleGenerationError(err, "暫時無法生成私信回覆。");
@@ -1419,6 +1421,11 @@ export function XiaohongshuApp({ onClose, onNotice, visible = true, onIdle, onBu
     return saved;
   }
 
+  /** 生成完存回去：只把新增的加到現在的狀態上，等的時候按的讚、刪的筆記、改的設定都算數 */
+  function commitGenerated(base: XiaohongshuState, next: XiaohongshuState): XiaohongshuState {
+    return persist(mergeXiaohongshuGenerated(base, next, loadXiaohongshuState()));
+  }
+
   async function generateNpcFeedState(baseState: XiaohongshuState, activeSettings: XiaohongshuState["settings"]): Promise<{ state: XiaohongshuState; generated: XiaohongshuNote[] }> {
     const generated = await generateXiaohongshuNpcFeed(
       activeSettings,
@@ -1429,13 +1436,7 @@ export function XiaohongshuApp({ onClose, onNotice, visible = true, onIdle, onBu
     if (generated.length === 0) throw new Error("沒有解析到小紅書筆記。");
     return {
       generated,
-      state: saveXiaohongshuState({
-        ...baseState,
-        notes: [
-          ...generated,
-          ...baseState.notes,
-        ],
-      }),
+      state: commitGenerated(baseState, { ...baseState, notes: [...generated, ...baseState.notes] }),
     };
   }
 
@@ -1502,14 +1503,13 @@ export function XiaohongshuApp({ onClose, onNotice, visible = true, onIdle, onBu
         recordCharacterThreadCommentEvents(character, characterPost, characterPost, characterPost.comments);
         touchCharacterMemory(character);
       }
-      current = saveXiaohongshuState({
+      current = commitGenerated(current, {
         ...current,
         notes: characterPost ? [characterPost, ...updatedNotes] : updatedNotes,
         notifications: collectedNotifications.length > 0
           ? [...collectedNotifications, ...current.notifications]
           : current.notifications,
       });
-      setState(current);
     }
 
     if (successCount === 0 && firstError) {
@@ -1525,12 +1525,10 @@ export function XiaohongshuApp({ onClose, onNotice, visible = true, onIdle, onBu
       const activeSettings = state.settings;
       setBusy("npc-feed");
       const { state: withNpc } = await generateNpcFeedState(state, activeSettings);
-      setState(withNpc);
 
       if (activeSettings.participantCharacterIds.length > 0) {
         setBusy("character-activity");
-        const withCharacters = await generateCharacterActivityState(withNpc, activeSettings);
-        setState(withCharacters);
+        await generateCharacterActivityState(withNpc, activeSettings);
       }
       onNotice?.("小紅書內容已生成");
     } catch (err) {
@@ -1694,6 +1692,7 @@ export function XiaohongshuApp({ onClose, onNotice, visible = true, onIdle, onBu
     if (busy !== "idle" || (!draft.title.trim() && !draft.body.trim())) return;
     setBusy("publish");
     clearErrorState();
+    let published = false;
     try {
       const userNote = createUserXiaohongshuNote({ ...draft, tags: tagInput.split(/[,，、#\s]+/).filter(Boolean) }, state.profile);
       let current = saveXiaohongshuState({
@@ -1701,6 +1700,7 @@ export function XiaohongshuApp({ onClose, onNotice, visible = true, onIdle, onBu
         notes: [userNote, ...state.notes],
       });
       setState(current);
+      published = true;
       setComposeOpen(false);
       setDraft({ title: "", body: "", tags: [], image: {} });
       setTagInput("");
@@ -1715,8 +1715,7 @@ export function XiaohongshuApp({ onClose, onNotice, visible = true, onIdle, onBu
         notifications: [...npcApplied.notifications, ...current.notifications],
       };
       nextAfterNpc = addFollowersToState(nextAfterNpc, npcFollowerAccounts, userNote).next;
-      current = saveXiaohongshuState(nextAfterNpc);
-      setState(current);
+      current = commitGenerated(current, nextAfterNpc);
 
       setBusy("character-reaction");
       for (const characterId of current.settings.participantCharacterIds) {
@@ -1757,12 +1756,11 @@ export function XiaohongshuApp({ onClose, onNotice, visible = true, onIdle, onBu
             touchCharacterMemory(character);
           }
         }
-        current = saveXiaohongshuState(nextAfterCharacter);
-        setState(current);
+        current = commitGenerated(current, nextAfterCharacter);
       }
       onNotice?.("小紅書筆記已發布");
     } catch (err) {
-      handleGenerationError(err, "暫時無法發布小紅書筆記。");
+      handleGenerationError(err, published ? "筆記已經發布，只是留言沒生成出來。" : "暫時無法發布小紅書筆記。");
     } finally {
       setBusy("idle");
     }
@@ -1936,12 +1934,13 @@ export function XiaohongshuApp({ onClose, onNotice, visible = true, onIdle, onBu
             recordCharacterThreadCommentEvents(mentionCharacter, latestNote, applied.note, applied.threadComments);
             touchCharacterMemory(mentionCharacter);
           }
-          current = saveXiaohongshuState({
+          current = commitGenerated(current, {
             ...current,
             notes: current.notes.map(note => note.id === latestNote?.id ? applied.note : note),
             notifications: [...applied.notifications, ...current.notifications],
           });
-          setState(current);
+        } else {
+          onNotice?.("這次沒有回覆內容，想要的話再留言一次（會再算一次）");
         }
         return;
       }
@@ -1968,13 +1967,12 @@ export function XiaohongshuApp({ onClose, onNotice, visible = true, onIdle, onBu
               recordCharacterThreadCommentEvents(character, latestNote, applied.note, applied.threadComments);
               touchCharacterMemory(character);
             }
-            current = saveXiaohongshuState({
+            current = commitGenerated(current, {
               ...current,
               notes: current.notes.map(note => note.id === latestNote?.id ? applied.note : note),
               notifications: [...applied.notifications, ...current.notifications],
             });
-            setState(current);
-            latestNote = applied.note;
+            latestNote = current.notes.find(note => note.id === applied.note.id) ?? applied.note;
           }
         } catch (err) {
           handleGenerationError(err, "暫時無法生成評論回覆。");
@@ -1982,12 +1980,12 @@ export function XiaohongshuApp({ onClose, onNotice, visible = true, onIdle, onBu
       }
       const npcReply = await generateXiaohongshuNpcReplyToUserComment(latestNote, userComment, current.settings, target);
       const npcApplied = applyNpcCommentReply(latestNote, npcReply, userComment.id);
-      current = saveXiaohongshuState({
+      if (!npcReply.comments.length && !character) onNotice?.("這次沒有人回你，想要的話再留言一次（會再算一次）");
+      commitGenerated(current, {
         ...current,
         notes: current.notes.map(note => note.id === latestNote?.id ? npcApplied.note : note),
         notifications: [...npcApplied.notifications, ...current.notifications],
       });
-      setState(current);
     } catch (err) {
       handleGenerationError(err, mentionCharacter ? "暫時無法生成@回覆。" : "暫時無法生成評論回覆。");
     } finally {
@@ -2009,10 +2007,10 @@ export function XiaohongshuApp({ onClose, onNotice, visible = true, onIdle, onBu
       const addedCount = reaction.comments.filter(comment => comment.text).length;
       if (addedCount === 0) throw new Error("沒有解析到新的小紅書評論。");
       const updatedNote = applyNpcMoreComments(latestNote, reaction);
-      setState(saveXiaohongshuState({
+      commitGenerated(state, {
         ...state,
         notes: state.notes.map(item => item.id === latestNote.id ? updatedNote : item),
-      }));
+      });
       onNotice?.(`已載入 ${addedCount} 條新評論`);
     } catch (err) {
       handleGenerationError(err, "暫時無法載入更多評論。");

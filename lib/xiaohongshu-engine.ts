@@ -295,6 +295,7 @@ function stripFences(text: string): string {
 function parseBlocks(text: string): ParsedBlock[] {
   const blocks: ParsedBlock[] = [];
   let current: ParsedBlock | null = null;
+  let lastKey = "";
   const lines = stripFences(normalizeSimplifiedText(text)).split(/\r?\n/);
   for (const rawLine of lines) {
     const line = rawLine.trim();
@@ -307,6 +308,7 @@ function parseBlocks(text: string): ParsedBlock[] {
         number: Number(blockMatch[2] || "1"),
         fields: {},
       };
+      lastKey = "";
       continue;
     }
     if (!current) {
@@ -314,7 +316,11 @@ function parseBlocks(text: string): ParsedBlock[] {
     }
     const fieldMatch = /^\[([^\]]+)]\s*(.*)$/.exec(line);
     if (fieldMatch) {
-      current.fields[fieldMatch[1].trim()] = fieldMatch[2].trim();
+      lastKey = fieldMatch[1].trim();
+      current.fields[lastKey] = fieldMatch[2].trim();
+    } else if (/(?:正文|內容)$/.test(lastKey) && !/^```|^<\/?[a-z]|^[-=—]{3,}$/i.test(line)) {
+      // 正文直接換行寫了好幾行：接在同一欄後面，不能只留第一行
+      current.fields[lastKey] = current.fields[lastKey] ? `${current.fields[lastKey]}\n${line}` : line;
     }
   }
   if (current) blocks.push(current);
