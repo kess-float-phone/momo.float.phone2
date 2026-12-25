@@ -4,6 +4,7 @@
   --sky-ink: rgb(26 36 60);
   --sky-paper: rgb(255 255 255 / 96%);
   --sky-muted: rgb(240 240 244 / 82%);
+  --sky-soft: rgb(236 238 246 / 74%);
   --sky-line: rgb(255 255 255 / 12%);
   --sky-rim: rgb(255 255 255 / 22%);
   --sky-panel: rgb(47 56 86 / 78%);
@@ -18,6 +19,7 @@
   --sky-ink: #eaf0fc;
   --sky-paper: #f2f5fc;
   --sky-muted: #bac6dc;
+  --sky-soft: rgb(186 198 220 / 90%);
   --sky-line: rgb(190 210 245 / 14%);
   --sky-rim: rgb(200 218 250 / 20%);
   --sky-glass: rgb(200 218 255 / 6%);
@@ -226,7 +228,7 @@
   letter-spacing: .03em;
 }
 .phone-shell .chat-list-page .chat-inbox-copy .ts-13,
-.phone-shell .chat-list-page .chat-inbox-rows [data-unread] .ts-13 { color: var(--sky-muted); font: 300 calc(13px * var(--app-text-scale, 1))/1.4 var(--float-body); }
+.phone-shell .chat-list-page .chat-inbox-rows [data-unread] .ts-13 { color: var(--sky-soft); font: 300 calc(13px * var(--app-text-scale, 1))/1.4 var(--float-body); }
 .phone-shell[data-font-weight="700"] .chat-list-page .chat-inbox-copy .ts-13 { font-weight: 700; }
 .phone-shell .chat-list-page .chat-inbox-time { color: var(--sky-muted); font: 400 calc(13px * var(--app-text-scale, 1))/1.4 var(--float-heading-light, var(--float-heading)); }
 .phone-shell .chat-list-page .chat-inbox .chat-inbox-unread {

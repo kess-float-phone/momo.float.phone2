@@ -10,6 +10,7 @@ import type { UserIdentity } from "@/components/settings/user-identity";
 import { PENDING_REPLY_PREFIX } from "@/lib/friend-request-engine";
 import { clearRequestsForCharacter, dispatchFriendRequestUpdated } from "@/lib/friend-request-storage";
 import { UserProfilePanel } from "./user-profile-panel";
+import { useChatEntrance } from "./use-chat-entrance";
 import { ArtBackdrop } from "@/components/ui/art-backdrop";
 import { PageShell } from "@/components/ui/page-shell";
 import { GroupCreateModal } from "./group-create-modal";
@@ -90,6 +91,7 @@ type ChatMessageListProps = {
 };
 
 export function ChatMessageList({ onCloseApp, activeSession, onSelectSession, onSelectMascot }: ChatMessageListProps) {
+    const enter = useChatEntrance("messages");
     const [sessions, setSessions] = useState<ChatSession[]>([]);
     const [listFilter, setListFilter] = useState("");
     const [isSearching, setIsSearching] = useState(false);
@@ -201,7 +203,7 @@ export function ChatMessageList({ onCloseApp, activeSession, onSelectSession, on
     };
 
     return (
-        <div className="chat-list-page relative flex-1 h-full" data-searching={isSearching || undefined}>
+        <div className={`chat-list-page relative flex-1 h-full ${enter}`} data-searching={isSearching || undefined}>
             <ArtBackdrop src="/art/chat/sky.webp" tone="#92acd5" className="chat-list-sky" dimOnScroll=".chat-inbox > .page-body" />
             <PageShell
                 className="chat-inbox"

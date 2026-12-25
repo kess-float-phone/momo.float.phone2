@@ -130,7 +130,10 @@ export function MomentPostCard({ post, modalClassName = "", onUpdate, onRequestD
     const momentsConfig = loadMomentsConfig();
     const defaultTranslationExpanded = momentsConfig.collapseBilingualTranslation === true ? false : true;
 
+    // 只有這次親手按的才彈一下，重進頁面不重播
+    const [justLiked, setJustLiked] = useState(false);
     const handleLike = () => {
+        setJustLiked(!isLikedByUser);
         toggleMomentLike(post.id, "user", "user");
         onUpdate();
     };
@@ -387,6 +390,7 @@ export function MomentPostCard({ post, modalClassName = "", onUpdate, onRequestD
                         }}
                         onRegenerate={canRegeneratePhoto ? openPhotoPromptEditor : undefined}
                         regenerating={photoRegenerating}
+                        expand
                     />
                 )}
                 {resolvedPhotoUrl && photoRegenerating && (
@@ -413,6 +417,7 @@ export function MomentPostCard({ post, modalClassName = "", onUpdate, onRequestD
             {showFallbackPreview && fallbackPhotoDescription && (
                 <MediaPreviewOverlay
                     description={fallbackPhotoDescription}
+                    origin={null}
                     onRegenerate={canRetryPhoto ? () => { setShowFallbackPreview(false); openPhotoPromptEditor(); } : undefined}
                     regenerating={photoRegenerating}
                     onClose={() => setShowFallbackPreview(false)}
@@ -584,7 +589,7 @@ export function MomentPostCard({ post, modalClassName = "", onUpdate, onRequestD
                         className="feed-post-like-btn border-none p-0 w-[19px] h-[19px] cursor-pointer flex items-center justify-center transition-transform hover:scale-105 active:scale-95 bg-none shrink-0"
                     >
                         {isLikedByUser ? (
-                            <Heart size={17} strokeWidth={1.75} fill="currentColor" className="text-[var(--c-danger)]" />
+                            <Heart size={17} strokeWidth={1.75} fill="currentColor" className={`text-[var(--c-danger)] ${justLiked ? "just-liked" : ""}`} />
                         ) : (
                             <Heart size={17} strokeWidth={1.75} className="text-[var(--c-icon)]" />
                         )}

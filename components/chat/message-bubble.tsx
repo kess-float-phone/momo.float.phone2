@@ -2033,20 +2033,24 @@ export function MediaImageWithPreview({
     onError,
     onRegenerate,
     regenerating,
+    expand,
 }: {
     url: string;
     title: string;
     filename?: string;
+    /** 大圖從縮圖位置展開（朋友圈用） */
+    expand?: boolean;
     onError?: () => void;
     onRegenerate?: () => void;
     regenerating?: boolean;
 }) {
     const [preview, setPreview] = useState(false);
+    const [origin, setOrigin] = useState<DOMRect | null>(null);
     const saveName = filename || title;
     return (
         <>
             <div className="chat-media-file-wrap">
-                <div className="chat-media-file-card chat-media-file-image" onClick={(e) => { e.stopPropagation(); setPreview(true); }}>
+                <div className="chat-media-file-card chat-media-file-image" onClick={(e) => { e.stopPropagation(); if (expand) setOrigin(e.currentTarget.querySelector("img")?.getBoundingClientRect() ?? null); setPreview(true); }}>
                     {title && <div className="chat-media-file-title">{title}</div>}
                     <img src={url} alt={title} style={{ cursor: "pointer" }} onError={onError} />
                 </div>
@@ -2057,6 +2061,7 @@ export function MediaImageWithPreview({
                     saveFilename={ensureExtension(saveName, "image")}
                     onRegenerate={onRegenerate ? () => { setPreview(false); onRegenerate(); } : undefined}
                     regenerating={regenerating}
+                    origin={expand ? origin : undefined}
                     onClose={() => setPreview(false)}
                 />
             )}

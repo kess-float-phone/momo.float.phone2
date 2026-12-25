@@ -10,6 +10,7 @@ import type { MomentComment, MomentPost } from "@/lib/moments-types";
 import { MomentPostCard } from "./moment-post-card";
 import { MomentsCompose } from "./moments-compose";
 import { ConfirmDialog } from "@/components/ui/modal";
+import { useChatEntrance } from "./use-chat-entrance";
 import { ArtBackdrop } from "@/components/ui/art-backdrop";
 import { PageShell } from "@/components/ui/page-shell";
 import { AlertCircle, RefreshCw } from "lucide-react";
@@ -55,6 +56,7 @@ function hasCustomMomentsBackground(): boolean {
 }
 
 export function MomentsFeed({ onCloseApp }: MomentsFeedProps) {
+    const enter = useChatEntrance("feeds");
     const [skyArt] = useState(() => !hasCustomMomentsBackground());
     const [posts, setPosts] = useState<MomentPost[]>([]);
     const [showCompose, setShowCompose] = useState(false);
@@ -452,7 +454,7 @@ export function MomentsFeed({ onCloseApp }: MomentsFeedProps) {
                     </svg>
                 </button>
             </>}
-            className={`moments-feed-page ${skyArt ? "moments-art" : ""} ${coverUrl ? "has-cover" : ""} ${headerScrolled ? "is-scrolled" : ""} ${activeComposer ? "has-comment-modal" : ""}`}
+            className={`moments-feed-page ${skyArt ? "moments-art" : ""} ${enter} ${coverUrl ? "has-cover" : ""} ${headerScrolled ? "is-scrolled" : ""} ${activeComposer ? "has-comment-modal" : ""}`}
             bodyRef={scrollRef}
             footer={showCompose ? (
                 <MomentsCompose

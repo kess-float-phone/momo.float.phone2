@@ -25,6 +25,6 @@
   :is(.chat-tab, .chat-tab span) { color: rgb(255 255 255 / 78%) !important; }
   :is(.chat-tab-active, .chat-tab-active span) { color: var(--tabbar-active) !important; }
   .chat-tab svg { stroke-width: 1.25; }
-  .chat-tab span { font-family: var(--float-heading-light, var(--float-heading)); font-weight: 400; letter-spacing: .06em; }
+  .chat-tab span { font-family: var(--float-body); font-weight: var(--float-weight, 300); letter-spacing: .03em; }
 }
 :where([data-float-theme="dark"][data-float-dark="app"]) .phone-shell .chat-app > .chat-tab-bar[data-over-sky] { --tabbar-deep: 8 23 52; --tabbar-active: rgb(255 255 255 / 94%); }
