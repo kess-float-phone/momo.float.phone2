@@ -11,7 +11,7 @@ const fromOrigin = (img: HTMLElement, origin: DOMRect) => {
     return { transform: `translate(${x}px, ${y}px) scale(${origin.width / to.width})` };
 };
 
-export function openPreview(layer: HTMLElement, img: HTMLElement | null, origin: DOMRect | null) {
+export function openPreview(layer: HTMLElement, img: HTMLImageElement | null, origin: DOMRect | null) {
     layer.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 130, easing: "ease-out" });
     if (!img || !origin || reduced()) return;
     // 圖還沒解碼完時量不到最後的大小，先藏一下，好了再從縮圖位置長大
