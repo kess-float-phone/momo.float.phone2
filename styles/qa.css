@@ -106,10 +106,16 @@
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
   z-index: 10;
-  /* 同一圈光暈（圓心、半徑跟 .qa-ambient 一樣）接著畫，頂欄底緣才不會把它切成一條線 */
-  background:
-    radial-gradient(circle 240px at calc(100% - 70px) 20px, rgba(115, 89, 230, 0.07) 0%, transparent 70%),
-    var(--qa-bg-canvas);
+  background: var(--qa-bg-canvas);
+}
+/* 頂欄底色在 components.css 鎖成實色，會把光暈切成一條線：同一圈光暈（圓心、半徑跟 .qa-ambient 一樣）在頂欄裡接著畫 */
+.qa-header::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(circle 240px at calc(100% - 70px) 20px, rgba(115, 89, 230, 0.07) 0%, transparent 70%);
 }
 .qa-header-left {
   display: flex;
