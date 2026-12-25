@@ -91,39 +91,28 @@
 .strategy-menu button:disabled { color: var(--strategy-soft); opacity: .6; }
 @keyframes strategy-menu-in { from { opacity: 0; transform: scale(.96); } }
 
-/* 人物：填滿上半頁，一路延伸到名字和台詞後面才淡掉。調色和淡出都在 strategy-portrait.tsx 裡畫好 */
+/* 人物：填滿上半頁，一路延伸到名字和台詞後面才淡掉。原圖只在邊緣淡出 */
 .strategy-hero { position: relative; flex: 1 0 336px; margin-inline: -25px; }
 .strategy-hero[data-compact] { flex-basis: 240px; }
 .strategy-portrait { position: absolute; inset: 0 0 -74px; pointer-events: none; }
 .strategy-portrait-in { position: absolute; inset: 0; animation: strategy-fade 620ms ease-out; }
 .strategy-portrait-in img { display: block; width: 100%; height: 100%; object-fit: cover; -webkit-user-drag: none; }
-.strategy-portrait-in .strategy-portrait-cutout { position: absolute; object-fit: fill; }
-.strategy-portrait-cutout + .strategy-portrait-photo { display: none; }
-/* 讀不到像素的照片（外部網址）和深色：用原圖，四邊化開 */
 .strategy-portrait-photo {
-  position: absolute; isolation: isolate;
-  -webkit-mask-image: var(--edge-y), var(--edge-x); mask-image: var(--edge-y), var(--edge-x);
-  -webkit-mask-composite: source-in; mask-composite: intersect;
-  --edge-x: radial-gradient(ellipse 50% 58% at 50% 46%, #000 50%, rgb(0 0 0 / 66%) 70%, rgb(0 0 0 / 22%) 88%, transparent);
-  --edge-y: linear-gradient(transparent, rgb(0 0 0 / 60%) 9%, #000 20%, #000 62%, rgb(0 0 0 / 50%) 82%, transparent 98%);
+  position: absolute;
+  --edge-y: linear-gradient(transparent, #000 6% 72%, rgb(0 0 0 / 86%) 80%, transparent);
+  --edge-x: radial-gradient(ellipse 59% 62% at 50% 55%, #000 46%, rgb(0 0 0 / 92%) 60%, rgb(0 0 0 / 56%) 76%, transparent 94%);
+  --crown: radial-gradient(ellipse 69% 95% at 47% 94%, #000 89%, transparent);
+  -webkit-mask-image: var(--edge-y), var(--edge-x), var(--crown);
+  -webkit-mask-composite: source-in;
+  mask-image: var(--edge-y), var(--edge-x), var(--crown);
+  mask-composite: intersect;
 }
-.strategy-portrait-photo::before { content: ""; position: absolute; inset: 0; z-index: 1; background: var(--strategy-tint); mix-blend-mode: multiply; }
-.strategy-portrait-photo::after { content: ""; position: absolute; inset: 0; z-index: 2; background: linear-gradient(105deg, rgb(96 62 72 / 22%), rgb(78 48 56 / 10%)); mix-blend-mode: screen; }
-.strategy-portrait-photo[data-dark] { opacity: .7; }
-.strategy-portrait-photo[data-dark]::after { background: linear-gradient(rgb(66 44 46), rgb(92 66 68)); }
-/* 深色用頭像本色，將霧留在照片外緣，保留衣領和肩線。 */
-[data-float-theme="dark"][data-float-dark="app"] .strategy-portrait-in:not([data-plain]) .strategy-portrait-cutout { display: none; }
-[data-float-theme="dark"][data-float-dark="app"] .strategy-portrait-in:not([data-plain]) .strategy-portrait-cutout + .strategy-portrait-photo { display: block; }
-[data-float-theme="dark"][data-float-dark="app"] .strategy-portrait-in[data-plain] .strategy-portrait-cutout { filter: brightness(.88) contrast(1.04); }
-[data-float-theme="dark"][data-float-dark="app"] .strategy-portrait-photo {
-  --edge-x: radial-gradient(ellipse 50% 69% at 50% 48%, #000 53%, rgb(0 0 0 / 74%) 72%, transparent);
-  --edge-y: linear-gradient(transparent, rgb(0 0 0 / 60%) 6%, #000 13% 78%, rgb(0 0 0 / 75%) 88%, transparent);
-  opacity: 1;
+.strategy-portrait-photo[data-flush] {
+  --edge-x: radial-gradient(ellipse 59% 62% at 54% 55%, #000 46%, rgb(0 0 0 / 91%) 60%, rgb(0 0 0 / 45%) 76%, transparent 94%);
 }
-[data-float-theme="dark"][data-float-dark="app"] .strategy-portrait-photo img { filter: saturate(.93) brightness(.93); }
-[data-float-theme="dark"][data-float-dark="app"] .strategy-portrait-photo::before { opacity: .4; }
-[data-float-theme="dark"][data-float-dark="app"] .strategy-portrait-photo::after { background: none; }
-[data-float-theme="dark"][data-float-dark="app"] .strategy-portrait-photo[data-dark] img { filter: brightness(1.1); }
+[data-float-theme="dark"][data-float-dark="app"] .strategy-portrait-photo:not([data-dark]) img {
+  filter: brightness(.8) contrast(1.12) saturate(.9);
+}
 @keyframes strategy-fade { from { opacity: .2; } }
 
 /* 沒有頭像：名字的一個字當人物，由上而下淡進霧裡 */

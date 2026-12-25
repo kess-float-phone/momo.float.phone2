@@ -254,7 +254,7 @@ function EmptyStage({ chars, onBack, onNew }: { chars: CharLite[]; onBack: () =>
         <StrategyPage title="攻略本" onBack={onBack}>
             <div className="strategy-stage">
                 <p className="strategy-chapter">還沒開始</p>
-                <div className="strategy-hero"><StrategyPortrait scene={SCENE} name={char.name} avatar={char.avatar} /></div>
+                <div className="strategy-hero"><StrategyPortrait name={char.name} avatar={char.avatar} /></div>
                 <div className="strategy-lead">
                     <div className="strategy-who"><h2 className="strategy-name">{char.name}</h2></div>
                     <p className="strategy-line">這次換他來攻略你。</p>
@@ -401,7 +401,7 @@ function NewGame({ chars, onBack, onStarted }: { chars: CharLite[]; onBack: () =
             )}
         >
             <div className="strategy-stage strategy-setup">
-                {char && <div className="strategy-hero"><StrategyPortrait scene={SCENE} name={char.name} avatar={char.avatar} /></div>}
+                {char && <div className="strategy-hero"><StrategyPortrait name={char.name} avatar={char.avatar} /></div>}
                 <section className="strategy-section">
                     <h2 className="strategy-label">誰來攻略你</h2>
                     <div className="strategy-chips" role="radiogroup" aria-label="角色">
@@ -541,7 +541,7 @@ function GameView({ game, char, onBack, onNew, onList }: {
                     <small>{ended ? (quiz ? `猜中 ${quizHits(game)}/${game.rounds.length}` : `共 ${game.rounds.length} 回`) : `共 ${game.totalRounds} ${unit}`}</small>
                 </p>
                 <div className="strategy-hero" data-compact={quizOpen || undefined}>
-                    <StrategyPortrait scene={SCENE} name={char?.name ?? ""} avatar={char?.avatar ?? null} beat={beat} />
+                    <StrategyPortrait name={char?.name ?? ""} avatar={char?.avatar ?? null} beat={beat} />
                 </div>
                 <div className="strategy-lead">
                     <div className="strategy-who">

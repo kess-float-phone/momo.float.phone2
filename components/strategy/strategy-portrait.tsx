@@ -1,21 +1,17 @@
-// components/strategy/strategy-portrait.tsx — 攻略本的人物圖：把角色頭像融進底圖。
-// 只在畫面上處理，不改存檔。讀得到像素時多做兩件事：找臉的位置（長圖、橫圖裁切不切到臉），
-// 再把照片調成底圖的顏色（strategy-cutout.ts），看不到框。讀不到（外部網址）就只裁切、四邊化開。
+// 只從角色頭像估計構圖。顯示原圖，保留髮絲、衣料及原有的透明度。
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { blendBusy, blendPlain, fadeFigure, findHead, placeFigure, type Head, type Place, type Rgb } from "@/components/strategy/strategy-cutout";
+import { findHead, placeFigure, type Head, type Place, type Rgb } from "@/components/strategy/strategy-cutout";
 
 type Portrait = {
     src: string;
-    image: HTMLImageElement;
     /** 背景是單純淺色：它的顏色 */
     ground?: Rgb;
     head?: Head | null;
     ratio: number;
     faceX: number;
     faceY: number;
-    /** 整張偏暗：要多蓋一點霧，不然是一塊黑 */
     dark?: boolean;
 };
 
@@ -118,9 +114,9 @@ async function prepare(src: string): Promise<Portrait | null> {
         const ground = plainBackground(pixels.data, canvas.width, canvas.height);
         let light = 0;
         for (let i = 0; i < pixels.data.length; i += 4) light += pixels.data[i] * 0.3 + pixels.data[i + 1] * 0.59 + pixels.data[i + 2] * 0.11;
-        return { src, image, ratio, faceX: face.x, faceY: face.y, ground: ground ?? undefined, head: ground && findHead(pixels.data, canvas.width, canvas.height, ground, chinOf(face.y, ratio)), dark: !ground && light / (pixels.data.length / 4) < 78 };
+        return { src, ratio, faceX: face.x, faceY: face.y, ground: ground ?? undefined, head: ground && findHead(pixels.data, canvas.width, canvas.height, ground, chinOf(face.y, ratio)), dark: !ground && light / (pixels.data.length / 4) < 78 };
     } catch {
-        return { src, image, ratio, faceX: 0.5, faceY: 0.36 };
+        return { src, ratio, faceX: 0.5, faceY: 0.36 };
     }
 }
 
@@ -139,48 +135,6 @@ const chinOf = (faceY: number, ratio: number) => Math.min(0.9, faceY + 0.24 * Ma
 
 const layout = (p: Portrait, frame: { w: number; h: number }): Place => placeFigure({ ...p, plain: !!p.ground }, frame);
 
-/** 把照片調成底圖那個位置的顏色。at 是這個框在頁面上的位置，page 是底圖的大小，fadeTo 是框內要完全淡掉的高度 */
-async function blend(p: Portrait, sceneSrc: string, box: Place, at: { left: number; top: number }, page: { width: number; height: number }, fadeTo: number): Promise<string | null> {
-    const scene = await load(sceneSrc, false);
-    if (!scene) return null;
-    // 一點畫幾格：照片有多細就畫多細，最多兩倍
-    const density = Math.max(1.25, Math.min(2, p.image.naturalWidth / box.full.width));
-    const w = Math.round(box.width * density);
-    const h = Math.round(box.height * density);
-    const canvas = document.createElement("canvas");
-    canvas.width = w;
-    canvas.height = h;
-    const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
-    ctx.imageSmoothingQuality = "high";
-    ctx.fillStyle = "#fff"; // 去背的頭像
-    ctx.fillRect(0, 0, w, h);
-    ctx.drawImage(p.image, box.full.left * density, box.full.top * density, box.full.width * density, box.full.height * density);
-    const data = ctx.getImageData(0, 0, w, h).data;
-    // 底圖跟 .art-backdrop 一樣是置中填滿
-    const cover = Math.max(page.width / scene.naturalWidth, page.height / scene.naturalHeight) * density;
-    const sw = scene.naturalWidth * cover;
-    const sh = scene.naturalHeight * cover;
-    ctx.drawImage(scene, (page.width * density - sw) / 2 - at.left * density, (page.height * density - sh) / 2 - at.top * density, sw, sh);
-    const figure = {
-        data, w, h,
-        scene: ctx.getImageData(0, 0, w, h).data,
-        faceX: (p.faceX * box.full.width + box.full.left) / box.width,
-        faceY: (p.faceY * box.full.height + box.full.top) / box.height,
-    };
-    const out = await (p.ground ? blendPlain(figure, p.ground) : blendBusy(figure));
-    fadeFigure(out, w, h, {
-        chin: chinOf(figure.faceY, box.width / box.height),
-        bottom: fadeTo * density,
-        left: at.left > 2,
-        right: at.left + box.width < page.width - 2,
-    });
-    const image = ctx.createImageData(w, h);
-    image.data.set(out);
-    ctx.putImageData(image, 0, 0);
-    const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, "image/png"));
-    return blob && URL.createObjectURL(blob);
-}
-
 /** 名字裡最有代表性的一個字：中文取最後一個字，英文取字首 */
 export function portraitLetter(name: string): string {
     const letters = Array.from(name.trim().replace(/[\s()（）・·.。,，!！?？~～\p{Extended_Pictographic}\uFE0F]+$/u, "") || name.trim());
@@ -188,7 +142,7 @@ export function portraitLetter(name: string): string {
     return /[a-z]/i.test(letters[letters.length - 1]) || letters.length > 4 ? letters[0].toUpperCase() : letters[letters.length - 1];
 }
 
-export function StrategyPortrait({ name, avatar, scene, beat = "" }: { /** 換一段時人物重新淡入 */ beat?: string; name: string; avatar: string | null; /** 底圖，背景要調成它的顏色 */ scene: string }) {
+export function StrategyPortrait({ name, avatar, beat = "" }: { /** 換一段時人物重新淡入 */ beat?: string; name: string; avatar: string | null; }) {
     const [portrait, setPortrait] = useState<Portrait | null>(null);
     const [failed, setFailed] = useState(false);
     const frameRef = useRef<HTMLDivElement>(null);
@@ -216,42 +170,13 @@ export function StrategyPortrait({ name, avatar, scene, beat = "" }: { /** 換�
     const letter = !avatar || failed;
     const box = portrait && frame && layout(portrait, frame);
 
-    // 單純背景兩個主題共用人物輪廓，複雜背景的夜景保留原圖。框的大小變了才重算
-    const [blended, setBlended] = useState<{ of: string; url: string; box: Place } | null>(null);
-    const place = box ? [box.left, box.top, box.width, box.height].map(v => Math.round(v / 6)).join() : "";
-    useEffect(() => {
-        const el = frameRef.current;
-        const page = el?.closest<HTMLElement>(".page-shell");
-        if (!place || !portrait || !el || !page) return;
-        let alive = true;
-        const at = el.getBoundingClientRect();
-        const home = page.getBoundingClientRect();
-        // 開啟動畫中整頁可能正在縮放：換回沒縮放時的尺寸
-        const zoom = home.width / (page.clientWidth || home.width) || 1;
-        const scrolled = el.closest(".strategy-scroll")?.scrollTop ?? 0;
-        const target = layout(portrait, { w: el.clientWidth || 402, h: el.clientHeight || 535 });
-        const corner = { left: (at.left - home.left) / zoom + target.left, top: (at.top - home.top) / zoom + scrolled + target.top };
-        void blend(portrait, scene, target, corner, { width: page.clientWidth, height: page.clientHeight }, el.clientHeight - target.top)
-            .catch(() => null)
-            .then(url => {
-                // 沒調成就用原圖四邊化開
-                if (alive) setBlended({ of: portrait.src, url: url ?? "", box: target });
-                else if (url) URL.revokeObjectURL(url);
-            });
-        return () => { alive = false; };
-    }, [place, portrait, scene]);
-    useEffect(() => () => { if (blended?.url) URL.revokeObjectURL(blended.url); }, [blended]);
-    const settled = !!blended && blended.of === portrait?.src;
-    const cutout = settled ? blended.url : "";
-
     return (
         <div ref={frameRef} className="strategy-portrait" data-kind={letter ? "letter" : "photo"} aria-hidden="true">
             {letter
                 ? <span className="strategy-portrait-letter">{portraitLetter(name)}</span>
                 : portrait && frame && box && (
-                    <div key={`${beat}|${portrait.src.slice(-48)}`} className="strategy-portrait-in" data-plain={!!portrait.ground || undefined}>
-                        {cutout && blended && <img className="strategy-portrait-cutout" src={cutout} alt="" draggable={false} style={{ left: blended.box.left, top: blended.box.top, width: blended.box.width, height: blended.box.height }} />}
-                        <div className="strategy-portrait-photo" data-dark={portrait.dark || undefined} style={{ left: box.left, top: box.top, width: box.width, height: Math.min(box.height, frame.h - box.top) }}>
+                    <div key={`${beat}|${portrait.src.slice(-48)}`} className="strategy-portrait-in">
+                        <div className="strategy-portrait-photo" data-dark={portrait.dark || undefined} data-flush={box.left + box.width >= frame.w - 1 || undefined} style={{ left: box.left, top: box.top, width: box.width, height: Math.min(box.height, frame.h - box.top) }}>
                             <img src={portrait.src} alt="" draggable={false} style={{ objectPosition: box.position }} />
                         </div>
                     </div>
