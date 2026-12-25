@@ -1,16 +1,18 @@
 /* styles/strategy.css — 攻略本。照設計圖：粉霧底、人物融進底色、編號選項細線、底部兩顆。
    整頁用自己的固定色，集中宣告在這裡；彈窗也跟著同一套。 */
 .strategy-app {
-  --strategy-ink: #423a40;
-  --strategy-soft: #65585f;
+  /* 三層字色都從設計圖取（台詞、心動小字、書的圖示）：帶灰的暖褐，不接近黑 */
+  --strategy-ink: #50464a;
+  --strategy-soft: #64575c;
+  --strategy-hint: #75686d;
+  --strategy-icon: #867a7f;
   --strategy-rose: #894756; /* 要讀的字 */
-  --strategy-blush: #c08692; /* 編號、心動線這類裝飾 */
-  --strategy-line: rgb(150 106 118 / 23%);
+  --strategy-blush: #bd8590; /* 編號、心動線這類裝飾 */
+  --strategy-line: rgb(150 106 118 / 18%);
   --strategy-paper: #fff8f9;
-  --strategy-fill: rgb(255 255 255 / 26%);
+  --strategy-fill: rgb(255 255 255 / 20%);
   --strategy-edge: rgb(170 112 126 / 30%);
-  --strategy-press: rgb(162 87 103 / 10%);
-  --strategy-stroke: .2px; /* 深字疊亮底，細明體比設計圖細一點點，補回來 */
+  --strategy-press: rgb(162 87 103 / 7%);
   --strategy-tint: #f5e2e7; /* 人物圖疊上去的底色，跟底圖右上接得起來 */
   --c-header-bg: transparent;
   --c-text-title: var(--strategy-ink);
@@ -18,7 +20,6 @@
   --c-icon: var(--strategy-soft);
   --c-panel: var(--strategy-paper);
   color: var(--strategy-ink);
-  -webkit-text-stroke: var(--strategy-stroke) currentColor;
   font-variant-numeric: lining-nums;
 }
 :where([data-float-theme="dark"][data-float-dark="app"]) .strategy-app {
@@ -31,7 +32,8 @@
   --strategy-fill: rgb(255 255 255 / 6%);
   --strategy-edge: rgb(234 176 187 / 34%);
   --strategy-press: rgb(234 176 187 / 12%);
-  --strategy-stroke: 0;
+  --strategy-hint: #b9bccb;
+  --strategy-icon: #f1eef1;
   --strategy-tint: #93a5c4;
 }
 
@@ -59,10 +61,11 @@
 .strategy-foot { position: relative; z-index: 1; flex: none; display: flex; justify-content: space-between; gap: 12px; padding: 6px 25px calc(20px + var(--home-bar, 0px)); }
 .strategy-foot-btn {
   display: inline-flex; align-items: center; gap: 9px; min-height: 44px; margin: 0; padding: 0 6px; border: 0; background: none;
-  color: var(--strategy-ink); font-size: calc(14px * var(--app-text-scale, 1)); letter-spacing: .04em; cursor: pointer; border-radius: 8px;
+  color: var(--strategy-soft); font-size: calc(14px * var(--app-text-scale, 1)); letter-spacing: .04em; cursor: pointer; border-radius: 8px;
 }
 .strategy-foot-btn[data-end] { margin-inline-start: auto; }
-.strategy-foot-btn svg { flex: none; stroke-width: 1; }
+.strategy-foot-btn svg { flex: none; color: var(--strategy-icon); }
+.strategy-app .strategy-foot-btn svg { stroke-width: 1; }
 .strategy-status { position: relative; z-index: 1; flex: none; margin: 0; padding: 6px 31px 0; color: var(--strategy-rose); font-size: calc(13px * var(--app-text-scale, 1)); line-height: 1.6; max-height: 30%; overflow-y: auto; }
 
 .strategy-busy { margin: 0; min-height: 44px; display: flex; align-items: center; padding: 0 6px; color: var(--strategy-rose); font-size: calc(14px * var(--app-text-scale, 1)); }
@@ -72,7 +75,7 @@
 .strategy-menu-mask { position: fixed; inset: 0; z-index: 1; }
 .strategy-menu {
   position: absolute; z-index: 2; top: 100%; right: 14px; min-width: 148px; padding: 4px 0; border-radius: 14px;
-  background: var(--strategy-paper); box-shadow: 0 8px 26px rgb(90 40 55 / 10%), 0 0 0 1px var(--strategy-line);
+  background: var(--strategy-paper); box-shadow: 0 8px 26px rgb(90 40 55 / 7%), 0 0 0 1px var(--strategy-line);
   transform-origin: 90% 0; animation: strategy-menu-in 160ms ease-out;
 }
 .strategy-menu button {
@@ -90,17 +93,19 @@
 .strategy-hero { position: relative; margin-inline: -25px; }
 .strategy-hero .strategy-portrait { inset: 14px 0 -74px; }
 .strategy-portrait-box { position: absolute; animation: strategy-fade 500ms ease-out; }
-.strategy-portrait-box img { display: block; width: 100%; height: 100%; object-fit: cover; filter: saturate(.9) contrast(1.03); -webkit-user-drag: none; }
+.strategy-portrait-box img { display: block; width: 100%; height: 100%; object-fit: cover; -webkit-user-drag: none; }
 .strategy-portrait-photo, .strategy-portrait-box .strategy-portrait-cutout {
   position: absolute; inset: 0;
   -webkit-mask-image: var(--edge-y), var(--edge-x); mask-image: var(--edge-y), var(--edge-x);
   -webkit-mask-composite: source-in; mask-composite: intersect;
 }
-/* 去掉背景的：直接站在底圖上，只收下緣 */
+/* 背景調成底圖顏色的：直接站在底圖上，只收下緣。不加濾鏡，顏色才對得上 */
 .strategy-portrait-cutout {
   --edge-x: linear-gradient(90deg, transparent, #000 6%, #000 94%, rgb(0 0 0 / 30%));
-  --edge-y: linear-gradient(transparent, #000 5%, #000 78%, rgb(0 0 0 / 50%) 91%, transparent);
+  --edge-y: linear-gradient(transparent, #000 5%, #000 78%, rgb(0 0 0 / 50%) 90%, transparent);
 }
+.strategy-portrait-photo[data-wait] { visibility: hidden; }
+[data-float-theme="dark"][data-float-dark="app"] .strategy-portrait-photo[data-wait] { visibility: visible; }
 .strategy-portrait-box[data-inset] .strategy-portrait-cutout { --edge-x: linear-gradient(90deg, transparent, #000 8%, #000 80%, transparent); }
 .strategy-portrait-cutout + .strategy-portrait-photo { display: none; }
 /* 有背景的照片：四邊化開，把白染成底圖的粉、把黑隔一層霧 */
@@ -110,8 +115,8 @@
   --edge-y: linear-gradient(transparent, rgb(0 0 0 / 60%) 9%, #000 20%, #000 62%, rgb(0 0 0 / 50%) 82%, transparent 98%);
 }
 .strategy-portrait-photo::before { content: ""; position: absolute; inset: 0; z-index: 1; background: var(--strategy-tint); mix-blend-mode: multiply; }
-.strategy-portrait-photo::after { content: ""; position: absolute; inset: 0; z-index: 2; background: linear-gradient(105deg, rgb(96 62 72 / 26%), rgb(78 48 56 / 12%)); mix-blend-mode: screen; }
-.strategy-portrait-photo[data-dark] { opacity: .86; }
+.strategy-portrait-photo::after { content: ""; position: absolute; inset: 0; z-index: 2; background: linear-gradient(105deg, rgb(96 62 72 / 22%), rgb(78 48 56 / 10%)); mix-blend-mode: screen; }
+.strategy-portrait-photo[data-dark] { opacity: .7; }
 .strategy-portrait-photo[data-dark]::after { background: linear-gradient(rgb(66 44 46), rgb(92 66 68)); }
 /* 深色：用原圖，染成夜裡的藍 */
 [data-float-theme="dark"][data-float-dark="app"] .strategy-portrait-cutout { display: none; }
@@ -139,7 +144,7 @@
 .strategy-app .strategy-name { margin: 0; font-size: var(--art-title); font-weight: 400; line-height: 1.5; letter-spacing: .06em; overflow-wrap: anywhere; }
 .strategy-meter { display: flex; align-items: center; gap: 11px; }
 .strategy-meter::before { content: ""; width: 1px; height: 14px; margin-inline: 15px 3px; background: var(--strategy-line); }
-.strategy-meter-label { font-size: var(--art-small); white-space: nowrap; }
+.strategy-meter-label { color: var(--strategy-soft); font-size: var(--art-small); white-space: nowrap; }
 .strategy-meter-track { position: relative; width: 74px; height: 1px; background: var(--strategy-line); }
 .strategy-meter-fill { position: absolute; inset: 0; background: var(--strategy-blush); transform-origin: left; transform: scaleX(var(--value)); transition: transform 600ms ease-out; }
 .strategy-meter-dot { position: absolute; top: -2px; left: calc(var(--value) * 100% - 2.5px); width: 5px; height: 5px; border-radius: 50%; background: var(--strategy-blush); transition: left 600ms ease-out; }
@@ -162,10 +167,10 @@
   display: flex; align-items: center; width: 100%; min-height: 55px; margin: 0; padding: 10px 0 10px 2px; border: 0; border-bottom: 1px solid var(--strategy-line);
   background: none; color: var(--strategy-ink); text-align: start; cursor: pointer; transition: background-color 160ms, opacity 160ms;
 }
-.strategy-num { flex: none; width: 35px; color: var(--strategy-blush); -webkit-text-stroke: 0; font-size: calc(13px * var(--app-text-scale, 1)); }
+.strategy-num { flex: none; width: 35px; color: var(--strategy-blush); font-size: calc(13px * var(--app-text-scale, 1)); }
 .strategy-option-text { flex: 1; min-width: 0; font-size: var(--art-body); line-height: 1.65; letter-spacing: .03em; overflow-wrap: anywhere; }
 .strategy-option-text small { display: block; font-size: var(--art-small); color: var(--strategy-soft); letter-spacing: 0; }
-.strategy-option > svg { flex: none; margin-inline: 10px -6px; color: var(--strategy-soft); }
+.strategy-option > svg { flex: none; margin-inline: 10px -6px; color: var(--strategy-icon); }
 .strategy-option[role="radio"] > svg { color: var(--strategy-rose); }
 .strategy-option:disabled { opacity: .55; }
 .strategy-app :is(.strategy-option, .strategy-foot-btn, .strategy-more, .strategy-game-open, .strategy-icon-btn, .strategy-menu button):not(:disabled):active { background-color: var(--strategy-press); }
@@ -178,8 +183,8 @@
   background: var(--strategy-fill); color: var(--strategy-ink); font-size: max(16px, var(--art-body)); line-height: 1.6;
 }
 .strategy-textarea { resize: none; }
-.strategy-app :is(.strategy-input, .strategy-quiz-input):focus { outline: none; border-color: var(--strategy-rose); }
-.strategy-app :is(.strategy-input, .strategy-quiz-input)::placeholder { color: var(--strategy-soft); opacity: .9; }
+.strategy-app :is(.strategy-input, .strategy-quiz-input):focus { outline: none; border-color: var(--strategy-blush); }
+.strategy-app :is(.strategy-input, .strategy-quiz-input)::placeholder { color: var(--strategy-hint); opacity: 1; }
 .strategy-quiz-edit { display: flex; align-items: center; min-height: 52px; padding-inline-start: 2px; border-bottom: 1px solid var(--strategy-line); }
 .strategy-quiz-input { flex: 1; min-width: 0; min-height: 50px; padding: 0; border: 0; background: none; color: var(--strategy-ink); font-size: max(16px, var(--art-body)); }
 .strategy-delta-select { flex: none; min-height: 44px; min-width: 62px; padding: 0 4px; border: 0; background: transparent; color: var(--strategy-rose); font-size: max(16px, var(--art-body)); }

@@ -26,6 +26,7 @@ type CharLite = { id: string; name: string; avatar: string | null };
 type View = { kind: "main"; id?: string; fromList?: boolean } | { kind: "list" } | { kind: "new"; from: View };
 type MenuItem = { label: string; onSelect: () => void; disabled?: boolean };
 
+const SCENE = "/art/strategy/mist.webp";
 const ROUND_CHOICES = [5, 8, 12];
 const LETTERS = ["A", "B", "C"];
 const DEFAULT_QUIZ: QuizOption[] = [{ text: "", delta: 10 }, { text: "", delta: 0 }, { text: "", delta: -5 }];
@@ -73,7 +74,7 @@ function StrategyPage({ title, onBack, menu, foot, status, dialog, scrollKey, ch
     useEffect(() => { scrollRef.current?.scrollTo({ top: 0 }); }, [scrollKey]);
     return (
         <PageShell title={title} onBack={onBack} className="strategy-app" rightAction={menu && <PageMenu items={menu} />}>
-            <ArtBackdrop src="/art/strategy/mist.webp" tone="#f8e8ec" />
+            <ArtBackdrop src={SCENE} tone="#f8e8ec" />
             <div ref={scrollRef} className="strategy-scroll" data-foot={!!foot || undefined}>{children}</div>
             {status}
             {foot && <div className="strategy-foot">{foot}</div>}
@@ -239,7 +240,7 @@ function EmptyStage({ chars, onBack, onNew }: { chars: CharLite[]; onBack: () =>
         <StrategyPage title="攻略本" onBack={onBack}>
             <div className="strategy-stage">
                 <p className="strategy-chapter">還沒開始</p>
-                <div className="strategy-hero"><StrategyPortrait name={char.name} avatar={char.avatar} /></div>
+                <div className="strategy-hero"><StrategyPortrait scene={SCENE} name={char.name} avatar={char.avatar} /></div>
                 <div className="strategy-lead">
                     <div className="strategy-who"><h2 className="strategy-name">{char.name}</h2></div>
                     <p className="strategy-line">這次換他來攻略你。</p>
@@ -386,7 +387,7 @@ function NewGame({ chars, onBack, onStarted }: { chars: CharLite[]; onBack: () =
             )}
         >
             <div className="strategy-stage strategy-setup">
-                {char && <div className="strategy-hero"><StrategyPortrait name={char.name} avatar={char.avatar} /></div>}
+                {char && <div className="strategy-hero"><StrategyPortrait scene={SCENE} name={char.name} avatar={char.avatar} /></div>}
                 <section className="strategy-section">
                     <h2 className="strategy-label">誰來攻略你</h2>
                     <div className="strategy-chips" role="radiogroup" aria-label="角色">
@@ -522,7 +523,7 @@ function GameView({ game, char, onBack, onNew, onList }: {
                     <small>{ended ? (quiz ? `猜中 ${quizHits(game)}/${game.rounds.length}` : `共 ${game.rounds.length} 回`) : `共 ${game.totalRounds} ${unit}`}</small>
                 </p>
                 <div className="strategy-hero" data-compact={quizOpen || undefined}>
-                    <StrategyPortrait name={char?.name ?? ""} avatar={char?.avatar ?? null} />
+                    <StrategyPortrait scene={SCENE} name={char?.name ?? ""} avatar={char?.avatar ?? null} />
                 </div>
                 <div className="strategy-lead">
                     <div className="strategy-who">
