@@ -1,0 +1,33 @@
+@import "./atelier-tc-sans-light.css";
+/* 照設計圖做的頁面共用字型。數字和標點用 unicode-range 併進字族，頁面不必另外包 span。
+   一般用 serif；深色字疊在亮底上用 serif-regular；28px 以上的大數字用 serif-large；
+   分類名、備註、日期、時間這類小字用 sans-light。字重一律 400（字型本身就有粗細）。
+   重新產生：scripts/split-art-fonts.cjs。SIL OFL 1.1，授權檔在 public/fonts/art-digits。 */
+@font-face { font-family: "Float Art Digits"; src: url("/fonts/art-digits/serif-digits.woff2") format("woff2"); font-display: swap; unicode-range: U+24-25,U+2B-3A,U+3C,U+2212; }
+@font-face { font-family: "Float Art Digits Large"; src: url("/fonts/art-digits/serif-digits-large.woff2") format("woff2"); font-display: swap; unicode-range: U+24-25,U+2B-3A,U+3C,U+2212; }
+
+.phone-shell {
+  --float-art-serif: "Float Art Digits", "Float Serif Light TC", var(--float-serif);
+  --float-art-serif-regular: "Float Art Digits", "Float Serif TC", var(--float-serif);
+  --float-art-serif-large: "Float Art Digits Large", "Float Serif Light TC", var(--float-serif);
+  --float-art-sans-light: "Float Sans Light TC", "Float Sans TC", var(--float-sans);
+}
+/* 使用者選了別的字體模式、粗一點的字重或自己的字型時照她的；越下面越優先 */
+.phone-shell[data-type-mode="sans"] {
+  --float-art-serif: var(--float-sans);
+  --float-art-serif-regular: var(--float-sans);
+  --float-art-serif-large: var(--float-sans);
+}
+.phone-shell[data-type-mode="serif"] { --float-art-sans-light: var(--float-art-serif-regular); }
+.phone-shell[data-font-weight="700"] {
+  --float-art-serif: var(--float-heading);
+  --float-art-serif-regular: var(--float-heading);
+  --float-art-serif-large: var(--float-heading);
+  --float-art-sans-light: var(--float-body);
+}
+.phone-shell[data-custom-font] {
+  --float-art-serif: var(--app-font-family);
+  --float-art-serif-regular: var(--app-font-family);
+  --float-art-serif-large: var(--app-font-family);
+  --float-art-sans-light: var(--app-font-family);
+}
