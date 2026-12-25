@@ -573,7 +573,7 @@ function NoteCard({
           collapseBilingualTranslation={collapseBilingualTranslation}
         />
         {note.type === "video" ? <span className="xhs-play" aria-label="影片"><Play size={14} fill="currentColor" /></span> : null}
-        {note.saved ? <span className="xhs-saved" aria-label="已收藏"><Bookmark size={14} fill="currentColor" /></span> : null}
+        {note.saved ? <span className="xhs-saved" aria-label="已收藏"><Bookmark size={14} strokeWidth={1.65} /></span> : null}
       </div>
       <div className="cp-xhs-note-body">
         <strong>
