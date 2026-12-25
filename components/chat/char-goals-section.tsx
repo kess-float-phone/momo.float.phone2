@@ -5,6 +5,7 @@
 import { useEffect, useState, type CSSProperties } from "react";
 import { Check, Target, X } from "lucide-react";
 import { Input } from "@/components/ui/form";
+import { ConfirmDialog } from "@/components/ui/modal";
 import {
   addCharGoal,
   CHAR_GOALS_EVENT,
@@ -34,6 +35,7 @@ export function CharGoalsSection({ characterId, accent }: { characterId: string;
   const [drafts, setDrafts] = useState<Record<GoalTerm, string>>({ long: "", mid: "", short: "" });
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
+  const [removing, setRemoving] = useState<{ id: string; text: string; achieved: boolean } | null>(null);
 
   useEffect(() => {
     const refresh = () => setData(loadCharGoals(characterId));
@@ -60,6 +62,7 @@ export function CharGoalsSection({ characterId, accent }: { characterId: string;
   const emptyTerms = GOAL_TERMS.some(t => !data.goals.some(g => g.term === t));
 
   return (
+    <>
     <div className="menu-group char-goals">
       <div className="menu-item" role="button" tabIndex={0} aria-expanded={open} onClick={() => setOpen(v => !v)} onKeyDown={e => { if (e.key === "Enter") setOpen(v => !v); }}>
         <span className="chat-info-icon" style={{ "--icon-color": accent } as CSSProperties}>
@@ -89,7 +92,7 @@ export function CharGoalsSection({ characterId, accent }: { characterId: string;
                     <button type="button" className="char-goals-icon-btn char-goals-done" aria-label="做到了" onClick={() => completeCharGoal(characterId, g.id)}>
                       <Check size={18} />
                     </button>
-                    <button type="button" className="char-goals-icon-btn" aria-label="刪除" onClick={() => removeCharGoal(characterId, g.id)}>
+                    <button type="button" className="char-goals-icon-btn" aria-label="刪除" onClick={() => setRemoving({ id: g.id, text: g.text, achieved: false })}>
                       <X size={18} />
                     </button>
                   </div>
@@ -120,7 +123,7 @@ export function CharGoalsSection({ characterId, accent }: { characterId: string;
                 <div key={a.id} className="char-goals-row char-goals-achieved">
                   <span className="char-goals-achieved-text">{a.text}</span>
                   <span className="ts-12 opacity-55">{GOAL_TERM_LABEL[a.term]}・{fmtDate(a.doneAt)}</span>
-                  <button type="button" className="char-goals-icon-btn" aria-label="刪除" onClick={() => removeAchievement(characterId, a.id)}>
+                  <button type="button" className="char-goals-icon-btn" aria-label="刪除" onClick={() => setRemoving({ id: a.id, text: a.text, achieved: true })}>
                     <X size={18} />
                   </button>
                 </div>
@@ -130,5 +133,20 @@ export function CharGoalsSection({ characterId, accent }: { characterId: string;
         </div>
       )}
     </div>
+    {removing && (
+      <ConfirmDialog
+        title={removing.achieved ? "刪除這件做到過的事？" : "刪除這個目標？"}
+        message={`「${removing.text}」刪除後無法復原。`}
+        variant="danger"
+        confirmLabel="刪除"
+        onConfirm={() => {
+          if (removing.achieved) removeAchievement(characterId, removing.id);
+          else removeCharGoal(characterId, removing.id);
+          setRemoving(null);
+        }}
+        onCancel={() => setRemoving(null)}
+      />
+    )}
+    </>
   );
 }

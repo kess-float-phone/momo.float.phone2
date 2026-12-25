@@ -472,6 +472,7 @@ export function MascotChatRoom({ onBack, onDeleted }: MascotChatRoomProps) {
     const [initialScrollReady, setInitialScrollReady] = useState(false);
     const [visibleMascotMessageCount, setVisibleMascotMessageCount] = useState(MASCOT_INITIAL_VISIBLE_MESSAGE_COUNT);
     const [activeMascotMessageIndex, setActiveMascotMessageIndex] = useState<number | null>(null);
+    const [deleteMessageTarget, setDeleteMessageTarget] = useState<MascotMsg | null>(null);
     const [contextMenuAnchor, setContextMenuAnchor] = useState<ContextMenuAnchor | null>(null);
     const [previewImageUrl, setPreviewImageUrl] = useState<string | null>(null);
     const [enterToSendEnabled, setEnterToSendEnabled] = useState(() => loadChatAppSettings().enterToSendEnabled === true);
@@ -866,18 +867,25 @@ export function MascotChatRoom({ onBack, onDeleted }: MascotChatRoomProps) {
         closeMascotContextMenu();
     }, [chat.messages, closeMascotContextMenu]);
 
-    const handleDeleteMascotMessage = useCallback((rawIndex: number) => {
+    const requestDeleteMascotMessage = useCallback((rawIndex: number) => {
         if (chat.isThinking) {
             window.dispatchEvent(new CustomEvent("global-notice", { detail: "AI助手正在回覆，完成後再刪除訊息。" }));
             closeMascotContextMenu();
             return;
         }
+        closeMascotContextMenu();
+        setDeleteMessageTarget(chat.messages[rawIndex] ?? null);
+    }, [chat.isThinking, chat.messages, closeMascotContextMenu]);
+
+    const handleDeleteMascotMessage = useCallback(() => {
+        const rawIndex = deleteMessageTarget ? chat.messages.indexOf(deleteMessageTarget) : -1;
+        setDeleteMessageTarget(null);
+        if (rawIndex < 0) return;
         const result = deleteMascotMessageWithLinkedTools(chat.messages, rawIndex);
         if (result.deletedMessages > 0 || result.cleanedMessages > 0) {
             setMascotMessages(result.messages);
         }
-        closeMascotContextMenu();
-    }, [chat.isThinking, chat.messages, closeMascotContextMenu]);
+    }, [chat.messages, deleteMessageTarget]);
 
     const renderMascotContextMenu = (rawIndex: number, role: MascotMsg["role"]) => {
         if (activeMascotMessageIndex !== rawIndex) return null;
@@ -890,7 +898,7 @@ export function MascotChatRoom({ onBack, onDeleted }: MascotChatRoomProps) {
                 data-role={role === "user" ? "user" : "assistant"}
             >
                 <button type="button" onClick={() => handleCopyMascotMessage(rawIndex)} className="ctx-menu-btn">複製</button>
-                <button type="button" onClick={() => handleDeleteMascotMessage(rawIndex)} className="ctx-menu-btn ctx-menu-btn-danger">刪除</button>
+                <button type="button" onClick={() => requestDeleteMascotMessage(rawIndex)} className="ctx-menu-btn ctx-menu-btn-danger">刪除</button>
                 <div data-menu-triangle className="ctx-menu-triangle absolute -top-[6px] w-0 h-0" />
             </div>
         );
@@ -1269,6 +1277,19 @@ export function MascotChatRoom({ onBack, onDeleted }: MascotChatRoomProps) {
                 </div>
                 {showEmojiPanel && <EmojiPanel onSelect={appendEmoji} />}
             </div>
+
+            {deleteMessageTarget && (
+                <ConfirmDialog
+                    title="刪除這則訊息？"
+                    message="刪除後無法復原。"
+                    icon={AlertCircle}
+                    variant="danger"
+                    confirmLabel="刪除"
+                    cancelLabel="取消"
+                    onConfirm={handleDeleteMascotMessage}
+                    onCancel={() => setDeleteMessageTarget(null)}
+                />
+            )}
 
             {showInfo && wrapperRef.current?.parentElement && createPortal(
                 <div className="chat-settings-layer absolute inset-0 z-50" style={settingsViewportStyle}>

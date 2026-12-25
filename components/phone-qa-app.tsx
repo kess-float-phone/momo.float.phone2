@@ -446,7 +446,7 @@ function QaSessionDrawer({
   sessions: QaSession[];
   activeId: string | null;
   onSelect: (id: string) => void;
-  onDelete: (id: string) => void;
+  onDelete: (id: string, title: string) => void;
   onCreate: () => void;
   onOpenSettings: () => void;
   onRenameRequest: (id: string, title: string) => void;
@@ -532,7 +532,7 @@ function QaSessionDrawer({
                   className="qa-drawer-menu-btn is-danger"
                   onClick={(e) => {
                     e.stopPropagation();
-                    onDelete(session.id);
+                    onDelete(session.id, session.title);
                     setMenuOpenId(null);
                   }}
                 >
@@ -818,6 +818,7 @@ export function PhoneQaApp({ onClose, onNotice }: PhoneQaAppProps) {
   const [repoSheetOpen, setRepoSheetOpen] = useState(false);
   const [repoConnected, setRepoConnected] = useState(false);
   const [clearToolsOpen, setClearToolsOpen] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string; title: string } | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [apiLogOpen, setApiLogOpen] = useState(false);
   /** 會話重新命名彈窗：抽屜選單裡點「重新命名」開啟 */
@@ -1053,7 +1054,7 @@ export function PhoneQaApp({ onClose, onNotice }: PhoneQaAppProps) {
           switchQaSession(id);
           setDrawerOpen(false);
         }}
-        onDelete={deleteQaSession}
+        onDelete={(id, title) => setDeleteTarget({ id, title })}
         onCreate={() => {
           createQaSession();
           setDrawerOpen(false);
@@ -1351,6 +1352,30 @@ export function PhoneQaApp({ onClose, onNotice }: PhoneQaAppProps) {
         </div>
       )}
 
+      {deleteTarget && (
+        <div className="qa-devnotice-backdrop" onClick={() => setDeleteTarget(null)}>
+          <div className="qa-devnotice" role="alertdialog" aria-label="刪除對話確認" onClick={(e) => e.stopPropagation()}>
+            <div className="qa-devnotice-title">刪除這個對話？</div>
+            <div className="qa-devnotice-text">「{deleteTarget.title}」裡的訊息會全部刪除，無法復原。</div>
+            <div className="qa-devnotice-actions is-row">
+              <button type="button" className="qa-devnotice-btn" onClick={() => setDeleteTarget(null)}>
+                取消
+              </button>
+              <button
+                type="button"
+                className="qa-devnotice-btn is-primary"
+                onClick={() => {
+                  deleteQaSession(deleteTarget.id);
+                  setDeleteTarget(null);
+                }}
+              >
+                刪除
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {clearToolsOpen && (
         <div className="qa-devnotice-backdrop" onClick={() => setClearToolsOpen(false)}>
           <div className="qa-devnotice" role="alertdialog" aria-label="清理工具歷史確認" onClick={(e) => e.stopPropagation()}>
@@ -1605,6 +1630,7 @@ export function PhoneQaApp({ onClose, onNotice }: PhoneQaAppProps) {
 function QaApiLogSheet({ onClose, onNotice }: { onClose: () => void; onNotice?: (msg: string) => void }) {
   const [logs, setLogs] = useState<DebugInfo[]>(() => [...getQaApiLogs()].reverse());
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState(false);
 
   const refresh = useCallback(() => setLogs([...getQaApiLogs()].reverse()), []);
   useEffect(() => { refresh(); }, [refresh]);
@@ -1612,6 +1638,7 @@ function QaApiLogSheet({ onClose, onNotice }: { onClose: () => void; onNotice?: 
   const handleClear = () => {
     clearQaApiLogs();
     setLogs([]);
+    setConfirming(false);
     onNotice?.("已清空工坊呼叫記錄");
   };
 
@@ -1629,8 +1656,8 @@ function QaApiLogSheet({ onClose, onNotice }: { onClose: () => void; onNotice?: 
           </span>
           <div className="qa-sheet-head-actions">
             {logs.length > 0 && (
-              <button type="button" className="qa-sheet-btn" onClick={handleClear}>
-                <Trash2 size={14} /> 清空
+              <button type="button" className="qa-sheet-btn" onClick={() => (confirming ? handleClear() : setConfirming(true))}>
+                <Trash2 size={14} /> {confirming ? "再按一次清空" : "清空"}
               </button>
             )}
             <button type="button" className="qa-icon-btn" onClick={onClose} aria-label="關閉">

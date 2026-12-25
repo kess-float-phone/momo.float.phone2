@@ -6,6 +6,7 @@
 import { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { Toggle } from "@/components/ui/form";
+import { ConfirmDialog } from "@/components/ui/modal";
 import {
     BUILTIN_SCREEN_EFFECTS,
     createChatScreenEffectRule,
@@ -27,6 +28,8 @@ export function ScreenEffectSettingsModal({ onClose }: { onClose: () => void }) 
         () => loadBuiltinScreenEffectSettings(),
     );
     const [preview, setPreview] = useState<ActiveScreenEffect | null>(null);
+    // "reset"＝恢復預設規則；其餘是要刪的規則 id
+    const [confirming, setConfirming] = useState<string | null>(null);
 
     const updateRules = (next: ChatScreenEffectRule[]) => {
         setRules(next);
@@ -45,6 +48,7 @@ export function ScreenEffectSettingsModal({ onClose }: { onClose: () => void }) 
     };
 
     return (
+        <>
         <div className="modal-overlay modal-overlay-bottom" onClick={onClose}>
             <div className="modal-sheet screen-fx-sheet" onClick={e => e.stopPropagation()}>
                 <span className="screen-fx-grabber" aria-hidden="true" />
@@ -91,7 +95,7 @@ export function ScreenEffectSettingsModal({ onClose }: { onClose: () => void }) 
                                         <button className="screen-fx-pill-btn" onClick={() => playPreview("emoji_rain", rule.emojis)}>
                                             預覽
                                         </button>
-                                        <button className="screen-fx-icon-btn" aria-label="刪除規則" onClick={() => updateRules(rules.filter(r => r.id !== rule.id))}>
+                                        <button className="screen-fx-icon-btn" aria-label="刪除規則" onClick={() => setConfirming(rule.id)}>
                                             <Trash2 size={17} />
                                         </button>
                                         <Toggle checked={rule.enabled} onChange={c => patchRule(rule.id, { enabled: c })} />
@@ -126,7 +130,7 @@ export function ScreenEffectSettingsModal({ onClose }: { onClose: () => void }) 
 
                 <div className="screen-fx-footer">
                     {tab === "rain" && (
-                        <button className="screen-fx-reset-link" onClick={() => setRules(resetChatScreenEffectRules())}>
+                        <button className="screen-fx-reset-link" onClick={() => setConfirming("reset")}>
                             恢復預設規則
                         </button>
                     )}
@@ -135,5 +139,20 @@ export function ScreenEffectSettingsModal({ onClose }: { onClose: () => void }) 
             </div>
             <ChatScreenEffectOverlay active={preview} onDone={() => setPreview(null)} />
         </div>
+        {confirming && (
+            <ConfirmDialog
+                title={confirming === "reset" ? "恢復預設規則？" : "刪除這條規則？"}
+                message={confirming === "reset" ? "自己加的和改過的表情雨規則都會換回預設，無法復原。" : "刪除後無法復原。"}
+                variant="danger"
+                confirmLabel={confirming === "reset" ? "恢復預設" : "刪除"}
+                onConfirm={() => {
+                    if (confirming === "reset") setRules(resetChatScreenEffectRules());
+                    else updateRules(rules.filter(r => r.id !== confirming));
+                    setConfirming(null);
+                }}
+                onCancel={() => setConfirming(null)}
+            />
+        )}
+        </>
     );
 }
