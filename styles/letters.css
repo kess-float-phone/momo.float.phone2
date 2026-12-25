@@ -446,7 +446,8 @@
 @keyframes nl-press { from, to { transform: rotate(-5deg); } 45% { transform: translateY(5px) rotate(-5deg) scale(.972); } }
 @keyframes nl-seal-up { from { transform: none; } to { transform: translateY(-1.6%) rotate(-9deg) scale(1.09); } }
 @keyframes nl-front-up { from { opacity: 1; transform: perspective(760px) rotateX(0); } 99% { opacity: 1; } to { opacity: 0; transform: perspective(760px) rotateX(90deg); } }
-@keyframes nl-back-up { from { opacity: 0; transform: perspective(760px) rotateX(-90deg); } 1% { opacity: 1; } to { opacity: 1; transform: perspective(760px) rotateX(0); } }
+/* 往下疊 .35%：兩張圖的邊緣各有一點透明，剛好對齊會從摺線透出背景 */
+@keyframes nl-back-up { from { opacity: 0; transform: translateY(.35%) perspective(760px) rotateX(-90deg); } 1% { opacity: 1; } to { opacity: 1; transform: translateY(.35%) perspective(760px) rotateX(0); } }
 @keyframes nl-sheet-out { from { opacity: 0; transform: none; } 1% { opacity: 1; } to { opacity: 1; transform: translateY(-102%); } }
 @keyframes nl-sink { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(54px); } }
 @keyframes nl-in-app { from { opacity: 0; transform: translateY(-14px); } to { opacity: 1; transform: none; } }
