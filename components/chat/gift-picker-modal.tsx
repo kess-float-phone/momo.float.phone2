@@ -44,7 +44,7 @@ export function GiftPickerModal({ gifts, isGroup, recipients = [], onSend, onClo
                 onClick={e => e.stopPropagation()}
                 className="w-[340px] max-w-[calc(100vw-32px)] max-h-[78vh] rounded-[24px] text-[var(--c-text)] overflow-hidden flex flex-col"
                 style={{
-                    background: "linear-gradient(180deg, var(--c-card) 0%, color-mix(in srgb, var(--c-input) 42%, var(--c-card)) 100%)",
+                    background: "linear-gradient(180deg, var(--c-card) 0%, color-mix(in srgb, var(--c-input) 42%, var(--c-card)) 100%), var(--c-panel)",
                     boxShadow: "0 24px 60px rgba(0,0,0,0.24)",
                 }}
             >
@@ -174,8 +174,8 @@ export function GiftPickerModal({ gifts, isGroup, recipients = [], onSend, onClo
                             if (!selectedGift) return;
                             onSend(selectedGift, selectedRecipient);
                         }}
-                        className="h-11 rounded-2xl flex-1 ts-14 font-semibold text-white disabled:opacity-45"
-                        style={{ background: "var(--c-success)" }}
+                        className="h-11 rounded-2xl flex-1 ts-14 font-semibold"
+                        style={{ background: canSend ? "var(--c-success)" : "var(--c-icon)", color: canSend ? "#fff" : "var(--c-panel)" }}
                     >
                         送出
                     </button>

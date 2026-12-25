@@ -1671,6 +1671,12 @@
   color: var(--c-calendar-sub);
 }
 
+/* 欄位名稱和提示字跟著日曆主題走，日曆選深色時才看得清楚 */
+.calendar-edit-modal .menu-desc,
+.calendar-edit-modal .ui-input::placeholder {
+  color: color-mix(in srgb, var(--c-calendar-ink) 40%, var(--c-calendar-sub));
+}
+[data-calendar-theme="dark"] .calendar-edit-modal { color-scheme: dark; }
 .calendar-edit-modal .ui-input,
 .calendar-edit-modal .ui-select {
   background: var(--c-calendar-surface);
@@ -1752,12 +1758,12 @@
   inset: 30%;
   border-radius: 50%;
   background: var(--ev-fg);
-  opacity: 0;
-  transition: opacity 0.15s ease;
 }
 
-.calendar-color-swatch[data-active="true"]::after {
-  opacity: 1;
+/* 深色的底色彼此很接近：中間的點固定顯示顏色，選中的外面加一圈 */
+.calendar-color-swatch[data-active="true"]:not(.calendar-color-swatch-auto) {
+  outline: 2px solid var(--c-calendar-ink);
+  outline-offset: 2px;
 }
 
 .calendar-color-swatch-auto {
@@ -2132,7 +2138,7 @@
   width: 34px;
   height: 20px;
   border-radius: 999px;
-  background: var(--c-calendar-surface-2);
+  background: color-mix(in srgb, var(--c-calendar-ink) 50%, var(--c-calendar-sheet));
   position: relative;
   transition: background 0.18s ease;
 }
@@ -2227,7 +2233,7 @@
 
 .calendar-menstrual-empty {
   font-size: calc(11.5px * var(--app-text-scale, 1));
-  color: var(--c-calendar-faint);
+  color: color-mix(in srgb, var(--c-calendar-ink) 40%, var(--c-calendar-sub));
   padding: 8px 4px;
   line-height: 1.6;
 }

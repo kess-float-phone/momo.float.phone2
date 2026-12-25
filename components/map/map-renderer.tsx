@@ -1,6 +1,9 @@
 "use client";
-import { useState, useRef, useCallback } from "react";
+import { useState, useRef, useCallback, useMemo } from "react";
 import type { MapGenerationOutput } from "@/lib/map-engine";
+import { centeredLabelBox, placeNodeLabels, type MapLabelBox } from "@/lib/map-label-layout";
+
+const LABEL_HALO = { stroke: "rgba(255,255,255,0.85)", strokeWidth: 3, strokeLinejoin: "round" as const, paintOrder: "stroke" };
 
 type Props = {
   data: MapGenerationOutput;
@@ -25,6 +28,18 @@ export default function MapRenderer({ data, currentNodeId, selectedNodeId, disco
   const lastPos = useRef({ x: 0, y: 0 });
   const lastDist = useRef(0);
   const containerRef = useRef<HTMLDivElement>(null);
+
+  // 地名：大地名先占位（連同點本身），小地名避開
+  const labels = useMemo(() => {
+    const taken: MapLabelBox[] = data.l1Nodes.flatMap(n => [
+      centeredLabelBox({ x: n.x, y: n.y + 26, text: n.nameCn, size: 18, spacing: 2 }),
+      centeredLabelBox({ x: n.x, y: n.y + 39, text: n.nameEn, size: 11, spacing: 1 }),
+      { left: n.x - 9, right: n.x + 9, top: n.y - 9, bottom: n.y + 9 },
+    ]);
+    const small = [...data.l2Nodes.map(n => ({ ...n, size: 14 })), ...data.l3Nodes.map(n => ({ ...n, size: 13 }))];
+    return placeNodeLabels(small.map(n => ({ x: n.x, y: n.y, text: n.name, size: n.size, spacing: 1 })), taken)
+      .map((pos, i) => ({ ...pos, text: small[i].name, size: small[i].size }));
+  }, [data]);
 
   // Compute viewBox from zoom + center
   const viewW = vw / zoom, viewH = vh / zoom;
@@ -276,7 +291,7 @@ export default function MapRenderer({ data, currentNodeId, selectedNodeId, disco
               )}
               <circle cx={px} cy={py} r="10" fill="none" stroke="#e8d0a0" strokeWidth="1.5" />
               {/* Name */}
-              <text x={px} y={py + 18} textAnchor="middle" fontSize="8" fill="#e8d0a0" fontWeight="600">
+              <text x={px} y={py - 14} textAnchor="middle" fontSize="11" fill="#3a322e" fontWeight="600" {...LABEL_HALO}>
                 {playerName || "我"}
               </text>
             </g>
@@ -326,7 +341,7 @@ export default function MapRenderer({ data, currentNodeId, selectedNodeId, disco
                       </text>
                     </>
                   )}
-                  <text x={x + ox + r + 3} y={y + oy + 3} fontSize="8" fill="rgba(232,208,160,0.7)" fontWeight="500">
+                  <text x={x + ox + r + 3} y={y + oy + 3} fontSize="11" fill="#3a322e" fontWeight="500" {...LABEL_HALO}>
                     {ap.name}
                   </text>
                 </g>
@@ -341,29 +356,21 @@ export default function MapRenderer({ data, currentNodeId, selectedNodeId, disco
           {data.l1Nodes.map((n, i) => (
             <g key={`l1-label-${i}`}>
               <text x={n.x} y={n.y + 26} textAnchor="middle"
-                fontSize="16" fontWeight="600" fill="#2c2522" letterSpacing="2"
+                fontSize="18" fontWeight="600" fill="#2c2522" letterSpacing="2" {...LABEL_HALO}
                 fontFamily="'Cinzel', 'Noto Serif SC', serif"
               >{n.nameCn}</text>
-              <text x={n.x} y={n.y + 38} textAnchor="middle"
-                fontSize="9" fill="#4a413d" letterSpacing="1"
+              <text x={n.x} y={n.y + 39} textAnchor="middle"
+                fontSize="11" fill="#4a413d" letterSpacing="1" {...LABEL_HALO}
                 fontFamily="'Noto Serif SC', serif"
               >{n.nameEn}</text>
             </g>
           ))}
-          {/* L2 labels */}
-          {data.l2Nodes.map((n, i) => (
-            <text key={`l2-label-${i}`} x={n.x + 10} y={n.y - 8}
-              fontSize="10" fill="#4a413d" fontStyle="italic" letterSpacing="2"
-              stroke="rgba(255,255,255,0.8)" strokeWidth="2" paintOrder="stroke"
+          {/* L2 / L3 labels */}
+          {labels.map((label, i) => (
+            <text key={`small-label-${i}`} x={label.x} y={label.y}
+              fontSize={label.size} fontWeight="500" fill="#3a322e" letterSpacing="1" {...LABEL_HALO}
               fontFamily="'Noto Serif SC', serif"
-            >{n.name}</text>
-          ))}
-          {/* L3 labels */}
-          {data.l3Nodes.map((n, i) => (
-            <text key={`l3-label-${i}`} x={n.x + 6} y={n.y - 6}
-              fontSize="9" fill="#665" letterSpacing="1"
-              fontFamily="monospace"
-            >{n.name}</text>
+            >{label.text}</text>
           ))}
           {/* Sub-zone labels */}
           {data.subLabels.map((s, i) => (

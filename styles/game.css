@@ -3661,7 +3661,7 @@
   border-radius: var(--gm-radius-pill);
   appearance: none;
   -webkit-appearance: none;
-  background: var(--gm-card-solid);
+  background: color-mix(in srgb, var(--gm-text-main) 42%, var(--gm-card-solid));
   box-shadow: inset 0 1px 3px rgba(36, 25, 47, 0.06);
   cursor: pointer;
   transition: background 180ms ease, border-color 180ms ease, box-shadow 180ms ease;

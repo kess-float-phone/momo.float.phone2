@@ -475,7 +475,6 @@ html:not([data-float-theme="dark"][data-float-dark]) .xhs-app {
   overflow: hidden;
   color: var(--c-text-title);
   font-size: calc(13px*var(--app-text-scale,1));
-  font-style: italic;
   font-weight: 450;
   line-height: 1.55;
   text-align: center;

@@ -7,6 +7,7 @@ import { ReadingViewer } from "./reading-viewer";
 import type { Book } from "@/lib/reading-types";
 import {
     DEFAULT_READING_APPEARANCE,
+    isDefaultReadingTextColor,
     loadReadingAppearance,
     loadReadingBackground,
     loadReadingCustomFont,
@@ -106,10 +107,12 @@ export default function ReadingApp({ onClose }: Props) {
         }
     };
 
+    const defaultInk = isDefaultReadingTextColor(appearance.textColor);
     const appearanceStyle = {
         ["--reading-font-family" as "--reading-font-family"]: resolveReadingFontFamily(appearance.fontFamily, customFontFamily),
         ["--reading-font-size" as "--reading-font-size"]: `${appearance.fontSize}px`,
-        ["--reading-text-color" as "--reading-text-color"]: appearance.textColor,
+        // 沒選過顏色就不寫死，交給 .reading-default-ink 依深淺決定
+        ...(defaultInk ? {} : { ["--reading-text-color" as "--reading-text-color"]: appearance.textColor }),
         ["--reading-line-height" as "--reading-line-height"]: String(appearance.lineHeight),
         ["--reading-bg-image" as "--reading-bg-image"]: backgroundUrl ? `url("${backgroundUrl}")` : "none",
         ["--reading-writing-mode" as "--reading-writing-mode"]: appearance.writingMode === "vertical" ? "vertical-rl" : "horizontal-tb",
@@ -124,7 +127,7 @@ export default function ReadingApp({ onClose }: Props) {
     if (!ready) return <div className="absolute inset-0 z-[100] flex items-center justify-center" style={{ background: "#fffced" }}><span className="ts-14" style={{ color: "#a39487" }}>載入中...</span></div>;
 
     return (
-        <div className="absolute inset-0" style={appearanceStyle}>
+        <div className={`absolute inset-0${defaultInk ? " reading-default-ink" : ""}${backgroundUrl ? " reading-on-image" : ""}`} style={appearanceStyle}>
             {!activeBook && (
                 <ReadingShelf
                     onOpenBook={setActiveBook}
