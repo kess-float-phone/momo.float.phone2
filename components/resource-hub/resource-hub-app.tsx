@@ -1,9 +1,7 @@
 "use client";
 
 // 資源集市：社群資源市場（GitHub 倉庫當後端，瀏覽走 CDN）。
-// 首頁自動顯示倉庫根目錄的資料夾（仿檔案管理器），資料夾頁為古早論壇式列表，
-// 資源可下載或匯入（匯入時選擇目的地）。整體為復古 Windows 風格。
-
+import "./market.css";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { hydrateKvDb, kvGet, kvSet, registerKvMigration } from "@/lib/kv-db";
 import { loadCharacters } from "@/lib/character-storage";
@@ -51,13 +49,13 @@ import {
 } from "@/lib/resource-hub-identity";
 import { mergeMyUploads, submitOwnershipClaim } from "@/lib/resource-hub-upload";
 import { DefaultPixelAvatar } from "@/components/resource-hub/pixel-avatar";
-import { DestPixelIcon, FileTypePixelIcon, fileExtension } from "@/components/resource-hub/pixel-icons";
+import { FileTypePixelIcon, fileExtension } from "@/components/resource-hub/pixel-icons";
 import { loadPresets } from "@/lib/settings-storage";
 import { displayOrderPrompts } from "@/lib/preset-entry-import";
 import type { Prompt, PresetConfig } from "@/lib/settings-types";
 // 標題欄圖示用 lucide 向量圖：⚙/⟳ 這些字元在 iOS 上會被當彩色 emoji 畫、
 // 或者字形本身偏小，各裝置長相不一；向量圖示則處處一致且小尺寸清晰。
-import { ChevronRight, RotateCw, Search, Settings, Trash2, X } from "lucide-react";
+import { BookOpen, ChevronLeft, CircleUserRound, Clapperboard, FileText, Folder, Gamepad2, Globe, LayoutGrid, Martini, Medal, MessageCircle, MessagesSquare, Puzzle, ReceiptText, Regex, Signal, SlidersHorizontal, type LucideIcon, KeyRound, MoreHorizontal, Palette, ChevronRight, RotateCw, Search, Settings, Trash2, TriangleAlert, X } from "lucide-react";
 import { deleteShareEntry } from "@/lib/resource-hub-review";
 import { MediaPreviewOverlay } from "@/components/chat/media-preview-overlay";
 import { fetchFlowerCounts, hasSentFlowerToday, sendFlower, type FlowerCounts } from "@/lib/resource-hub-flowers";
@@ -65,6 +63,31 @@ import { STICKER_NAMES, StickerPixelIcon } from "@/components/resource-hub/pixel
 import { RICH_COLORS, RichText } from "@/components/resource-hub/rich-text";
 import { RichEditor, type RichEditorHandle } from "@/components/resource-hub/rich-editor";
 import { PixelHourglass } from "@/components/pixel-hourglass";
+
+const destinationIcons: Record<ImportDestination, LucideIcon> = {
+    preset: SlidersHorizontal, regex: Regex, worldbook: BookOpen, character: CircleUserRound,
+    chat_session_css: MessageCircle, chat_app_css: MessagesSquare, global_css: Globe,
+    custom_app: LayoutGrid, game: Gamepad2, theater: Clapperboard, plugin: Puzzle,
+    theme: Palette, preset_entry: FileText, status_bar: Signal, mixology: Martini,
+};
+
+function DestinationIcon({ dest }: { dest: ImportDestination }) {
+    const Icon = destinationIcons[dest];
+    return <Icon size={26} strokeWidth={1.55} aria-hidden="true" />;
+}
+
+/** 攤位收到的花。八片花瓣共用同一條曲線，跟著日夜配色。 */
+function StallFlower({ size = 20 }: { size?: number } = {}) {
+    return (
+        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.35" role="img" aria-label="收到的花">
+            {Array.from({ length: 8 }, (_, i) => (
+                <path key={i} transform={`rotate(${i * 45 + 7} 12 12)`} d="M10.8 9.55C9.8 7.4 7.7 1.6 12 1.6S14.2 7.4 13.2 9.55" />
+            ))}
+            <circle cx="12" cy="12" r="2.65" />
+            <circle cx="12" cy="12" r=".8" stroke="none" fill="currentColor" />
+        </svg>
+    );
+}
 
 type LoadState = "loading" | "ready" | "error";
 
@@ -110,6 +133,7 @@ registerKvMigration(NOTICE_DISMISSED_KEY);
 const KEY_BACKUP_DONE_KEY = "ai_phone_resource_hub_key_backup_v1";
 
 export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onNotice?: (msg: string) => void }) {
+    const [showDirectory, setShowDirectory] = useState(false);
     const [source, setSource] = useState<ResourceHubSource>(() => loadResourceHubSource());
     const [index, setIndex] = useState<ShareIndex | null>(null);
     const [loadState, setLoadState] = useState<LoadState>("loading");
@@ -329,14 +353,6 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
 
     useEffect(() => { reload(source); }, [reload, source]);
 
-    // 切到我的貨攤時拉取花數（僅作者本人可見的統計）
-    useEffect(() => {
-        if (viewMode !== "mine") return;
-        let cancelled = false;
-        void fetchFlowerCounts(source).then(counts => { if (!cancelled) setFlowerCounts(counts); });
-        return () => { cancelled = true; };
-    }, [viewMode, source, index]);
-
     const folderEntries = useMemo(() => {
         if (!index || !activeFolder) return [];
         return index.entries
@@ -378,6 +394,15 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
         // index 變化或切到貨攤時重算
     }, [index, viewMode, identityHash]); // eslint-disable-line react-hooks/exhaustive-deps
 
+    // 花數仍只顯示本人發佈的資源。一般攤位沿用詳情頁的送花操作。
+    const myPaths = useMemo(() => new Set(myStall.published.map(entry => entry.path)), [myStall]);
+    useEffect(() => {
+        if (!myPaths.size) return;
+        let cancelled = false;
+        void fetchFlowerCounts(source).then(counts => { if (!cancelled) setFlowerCounts(counts); });
+        return () => { cancelled = true; };
+    }, [source, myPaths]);
+
     const chatContacts = useMemo(() => {
         if (pickCharacterFor === null) return [];
         const characters = loadCharacters();
@@ -395,7 +420,7 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
         if (!silent) setSendingFlower(true);
         try {
             const sent = await sendFlower(loadUploadConfig().endpoint, entryPath);
-            if (sent) showToast("已送出一朵花 🌸");
+            if (sent) showToast("已送出一朵花");
             else if (!silent) showToast("今天已經給它送過花啦");
         } finally {
             if (!silent) setSendingFlower(false);
@@ -738,57 +763,42 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                         <span className="rh-picked-name">{file.name}</span>
                         <span className="rh-picked-size">{formatFileSize(file.size)}</span>
                         <button type="button" className="rh-picked-x" aria-label={`移除 ${file.name}`}
-                            onClick={e => { e.preventDefault(); onRemove(index); }}>✕</button>
+                            onClick={e => { e.preventDefault(); onRemove(index); }}><X size={17} aria-hidden="true" /></button>
                     </div>
                 ))}
             </div>
         ) : null
     );
 
-    const renderEntryRow = (entry: ShareIndexEntry, showFolder = false, flowers?: number | "loading") => (
-        <button key={entry.path} className="rh-entry" onClick={() => { setActiveEntry(entry); setSelectedFile(entry.files[0] ?? null); }}>
-            {entry.images.length > 0 ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img className="rh-entry-thumb" src={resolveResourceHubAssetUrl(source, entry.images[0])} alt="" loading="lazy" />
-            ) : (
-                <span className="rh-entry-thumb rh-entry-thumb-blank">📄</span>
-            )}
-            <span className="rh-entry-main">
-                <span className="rh-entry-title"><RichText text={entry.name} mode="sticker" /></span>
-                <span className="rh-entry-meta">
-                    {[showFolder ? entry.folder : "", formatEntryDate(entry.updatedAt), `${entry.files.length} 個檔案`,
-                        flowers === undefined ? "" : `🌸 ${flowers === "loading" ? "…" : flowers}`].filter(Boolean).join(" · ")}
+    const renderEntryRow = (entry: ShareIndexEntry, showFolder = false) => {
+        const own = myPaths.has(entry.path);
+        return (
+            <button type="button" key={entry.path} className="rh-entry" onClick={() => { setActiveEntry(entry); setSelectedFile(entry.files[0] ?? null); }}>
+                <span className="rh-entry-main">
+                    <span className="rh-entry-title"><RichText text={entry.name} mode="sticker" /></span>
+                    <span className="rh-entry-desc"><RichText text={entry.description || [showFolder ? entry.folder : "", formatEntryDate(entry.updatedAt), entry.files.length + " 個檔案"].filter(Boolean).join(" · ")} mode="inline" /></span>
                 </span>
-                {entry.description && <span className="rh-entry-desc"><RichText text={entry.description} mode="inline" /></span>}
-            </span>
-            <ChevronRight size={15} aria-hidden="true" />
-        </button>
-    );
+                {own ? (
+                    <span className="rh-stall-count"><StallFlower />{flowerCounts ? (flowerCounts[entry.path] ?? 0) : "…"}</span>
+                ) : <ChevronRight size={16} strokeWidth={1.6} aria-hidden="true" />}
+            </button>
+        );
+    };
 
+    const atMarket = viewMode === "market" && !activeEntry && !activeFolder && !searchQuery.trim();
     return (
-        <div className="rh-root page-shell">
-            {/* 視窗標題欄 */}
+        <div className="rh-root rh-fair page-shell" data-market={atMarket || undefined}>
             <div className="rh-window">
-                <div className="rh-titlebar">
-                    <span className="rh-titlebar-icon">🗂️</span>
-                    <span className="rh-titlebar-text"><RichText text={title} mode="sticker" />{title === "資源集市" ? "" : " - 資源集市"}</span>
-                    <span className="rh-titlebar-controls">
-                        <button className="rh-tb-btn" aria-label="資源倉庫設定" onClick={() => { setSourceDraft(source); setShowSourceEditor(true); }}><Settings size={15} strokeWidth={2.25} /></button>
-                        <button className="rh-tb-btn" aria-label="重新整理" disabled={loadState === "loading"} onClick={() => reload(source, { purge: true })}>
-                            {loadState === "loading" ? <PixelHourglass size={13} /> : <RotateCw size={15} strokeWidth={2.25} />}
+                <header className="rh-masthead">
+                    <button type="button" aria-label="返回" onClick={handleBack}><ChevronLeft size={26} strokeWidth={1.2} /></button>
+                    <h1><RichText text={title} mode="sticker" /></h1>
+                    <div>
+                        <button type="button" aria-label="資料夾與設定" aria-expanded={showDirectory} onClick={() => setShowDirectory(true)}>
+                            <MoreHorizontal size={20} strokeWidth={1.5} />
                         </button>
-                        <button className="rh-tb-btn" aria-label="關閉" onClick={onClose}><X size={15} strokeWidth={2.75} /></button>
-                    </span>
-                </div>
-
-                {/* 工具條（返回/地址） */}
-                <div className="rh-toolbar">
-                    <button className="rh-btn" onClick={handleBack}>← 返回</button>
-                    <span className="rh-address">
-                        地址：C:\資源集市{viewMode === "mine" ? "\\我的貨攤" : viewMode === "build" ? "\\共同建設" : ""}{activeFolder ? `\\${activeFolder}` : ""}{activeEntry ? `\\${activeEntry.name}` : ""}
-                    </span>
-                    <button className="rh-btn rh-upload" onClick={() => setConfirmUpload(true)}>上傳</button>
-                </div>
+                        <button type="button" className="rh-upload" onClick={() => setConfirmUpload(true)}>上傳</button>
+                    </div>
+                </header>
 
                 {/* 瀏覽集市 / 我的貨攤 切換 */}
                 {!activeEntry && (
@@ -803,14 +813,14 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                 )}
 
                 {/* 內容區 */}
-                <div className={`rh-body${activeEntry ? " rh-body-detail" : ""}`}>
+                <div key={activeEntry?.path ?? activeFolder ?? viewMode} className={`rh-body${activeEntry ? " rh-body-detail" : ""}`}>
                     {loadState === "loading" && <div className="rh-center-hint">正在讀取目錄，請稍候...</div>}
 
                     {loadState === "error" && (
                         <div className="rh-center-hint">
-                            <div className="ts-24 mb-2">🚧</div>
+
                             資源倉庫暫時無法訪問（{loadError}）。
-                            <br />可能是網路問題或倉庫尚未就緒，可點右上角 ⟳ 重試。
+                            <br />可能是網路問題或倉庫尚未就緒，可從右上角選單重新整理。
                         </div>
                     )}
 
@@ -844,26 +854,26 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                                                 {profile.nickname || "點這裡起個暱稱"} <span className="rh-profile-edit-hint">✎</span>
                                             </button>
                                         )}
-                                            <button className="rh-key-link" onClick={() => { setClaimFolder(""); setClaimPath(""); setClaimFiles([]); setClaimNote(""); setShowClaim(true); }}>🧾 找回作品</button>
+                                            <button className="rh-key-link" onClick={() => { setClaimFolder(""); setClaimPath(""); setClaimFiles([]); setClaimNote(""); setShowClaim(true); }}><ReceiptText size={15} aria-hidden="true" /> 找回作品</button>
                                         </div>
                                         <div className="rh-profile-stats">
                                             <span>已發布 <b>{myStall.published.length}</b></span>
                                             <span>待審核 <b>{myStall.pending.length}</b></span>
                                             <span>收到 <b>{flowerCounts
                                                 ? myStall.published.reduce((sum, e) => sum + (flowerCounts[e.path] ?? 0), 0)
-                                                : "…"}</b> 🌸</span>
-                                            <button className="rh-key-link" onClick={() => { setKeyImportText(""); setShowKeyDialog(true); }}>🔑 攤主鑰匙</button>
+                                                : "…"}</b> <StallFlower size={15} /></span>
+                                            <button className="rh-key-link" onClick={() => { setKeyImportText(""); setShowKeyDialog(true); }}><KeyRound size={15} aria-hidden="true" /> 攤主鑰匙</button>
                                         </div>
                                     </div>
                                 </div>
                                 {myStall.published.length > 0 && (
                                     <div className="rh-stall-flowers">
                                         {flowerCounts
-                                            ? `🌸 共收到 ${myStall.published.reduce((sum, e) => sum + (flowerCounts[e.path] ?? 0), 0)} 朵花`
+                                            ? <><StallFlower size={16} /> 共收到 {myStall.published.reduce((sum, e) => sum + (flowerCounts[e.path] ?? 0), 0)} 朵花</>
                                             : <><PixelHourglass size={13} /> 正在統計收到的花…</>}
                                     </div>
                                 )}
-                                {myStall.published.map(entry => renderEntryRow(entry, true, flowerCounts ? (flowerCounts[entry.path] ?? 0) : "loading"))}
+                                {myStall.published.map(entry => renderEntryRow(entry, true))}
                                 {myStall.pending.map(item => (
                                     <div key={item.name + item.uploadedAt} className="rh-entry rh-entry-pending">
                                         <span className="rh-entry-thumb rh-entry-thumb-blank">⏳</span>
@@ -901,13 +911,13 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                                                 {profile.nickname || "點這裡起個暱稱"} <span className="rh-profile-edit-hint">✎</span>
                                             </button>
                                         )}
-                                            <button className="rh-key-link" onClick={() => { setClaimFolder(""); setClaimPath(""); setClaimFiles([]); setClaimNote(""); setShowClaim(true); }}>🧾 找回作品</button>
+                                            <button className="rh-key-link" onClick={() => { setClaimFolder(""); setClaimPath(""); setClaimFiles([]); setClaimNote(""); setShowClaim(true); }}><ReceiptText size={15} aria-hidden="true" /> 找回作品</button>
                                         </div>
                                         <div className="rh-profile-stats">
                                             <span>已發布 <b>0</b></span>
                                             <span>待審核 <b>0</b></span>
-                                            <span>收到 <b>0</b> 🌸</span>
-                                            <button className="rh-key-link" onClick={() => { setKeyImportText(""); setShowKeyDialog(true); }}>🔑 攤主鑰匙</button>
+                                            <span>收到 <b>0</b> <StallFlower size={15} /></span>
+                                            <button className="rh-key-link" onClick={() => { setKeyImportText(""); setShowKeyDialog(true); }}><KeyRound size={15} aria-hidden="true" /> 攤主鑰匙</button>
                                         </div>
                                     </div>
                                 </div>
@@ -958,7 +968,7 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                     {viewMode === "build" && !activeEntry && (
                         <div className="rh-build">
                             <div className="rh-build-intro">
-                                <div className="rh-build-stickers">🛠️ ✨ 📱 ✨ 🧸</div>
+
                                 <div className="rh-build-title">一起改進小手機吧～</div>
                                 <p>
                                     貢獻公開倉庫功能已接入<b>工坊</b>，<br />
@@ -969,7 +979,7 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                             </div>
                             <div className="rh-build-wall-head">
                                 <span className="rh-build-wall-line" />
-                                <span className="rh-build-wall-title">🏅 貢 獻 牆 🏅</span>
+                                <span className="rh-build-wall-title"><Medal size={17} aria-hidden="true" /> 貢 獻 牆 <Medal size={17} aria-hidden="true" /></span>
                                 <span className="rh-build-wall-line" />
                             </div>
                             <div className="rh-build-wall-sub">每一條被採納的改進，都會刻在這裡</div>
@@ -984,7 +994,7 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                                 <div className="rh-build-wall">
                                     {buildWall.map(item => (
                                         <div key={item.number} className="rh-build-card">
-                                            <div className="rh-build-card-medal">🎖️</div>
+                                            <div className="rh-build-card-medal"><Medal size={24} aria-hidden="true" /></div>
                                             <div className="rh-build-card-main">
                                                 <div className="rh-build-card-title">{item.title}</div>
                                                 <div className="rh-build-card-meta">
@@ -999,22 +1009,10 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                         </div>
                     )}
 
-                    {/* 首頁：資料夾目錄 */}
-                    {loadState === "ready" && viewMode === "market" && !activeFolder && !searchResults && (
-                        index && index.folders.length > 0 ? (
-                            <div className="rh-folder-grid">
-                                {index.folders.map(folder => (
-                                    <button key={folder.name} className="rh-folder" onDoubleClick={() => setActiveFolder(folder.name)} onClick={() => setActiveFolder(folder.name)}>
-                                        <span className="rh-folder-icon" aria-hidden="true">📁</span>
-                                        <span className="rh-folder-name">{folder.name}</span>
-                                        <span className="rh-folder-count">{folder.count} 個物件</span>
-                                        <ChevronRight size={15} aria-hidden="true" />
-                                    </button>
-                                ))}
-                            </div>
-                        ) : (
-                            <div className="rh-center-hint">倉庫裡還沒有資源資料夾</div>
-                        )
+                    {loadState === "ready" && atMarket && (
+                        index?.entries.length ? (
+                            <div className="rh-entry-list">{index.entries.map(entry => renderEntryRow(entry, true))}</div>
+                        ) : <div className="rh-center-hint">集市還沒有資源</div>
                     )}
 
                     {/* 資料夾頁：論壇式列表 */}
@@ -1117,7 +1115,7 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                                 >
                                     {sendingFlower
                                         ? <><PixelHourglass size={13} /> 送出中</>
-                                        : hasSentFlowerToday(activeEntry.path) ? "已送🌸" : "送花🌸"}
+                                        : <>{hasSentFlowerToday(activeEntry.path) ? "已送" : "送花"} <StallFlower size={16} /></>}
                                 </button>
                                 {activeEntry.files.length > 0 && (
                                     <>
@@ -1142,18 +1140,45 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                     )}
                 </div>
 
-                {/* 狀態列 */}
-                <div className="rh-statusbar">
-                    <span>
-                        {loadState === "ready"
-                            ? activeFolder
-                                ? `${folderEntries.length} 個物件`
-                                : `${index?.folders.length ?? 0} 個資料夾`
-                            : "..."}
-                    </span>
-                    <span>資源倉庫：{source.owner}/{source.repo}</span>
-                </div>
             </div>
+
+            {showDirectory && (
+                <div className="rh-dialog-overlay" onClick={() => setShowDirectory(false)}>
+                    <div className="rh-dialog" role="dialog" aria-modal="true" aria-label="資料夾與設定"
+                        onKeyDown={e => { if (e.key === "Escape") setShowDirectory(false); }}
+                        onClick={e => e.stopPropagation()}>
+                        <div className="rh-titlebar">
+                            <span className="rh-titlebar-text">資料夾與設定</span>
+                            <button autoFocus className="rh-tb-btn" aria-label="關閉" onClick={() => setShowDirectory(false)}><X size={18} /></button>
+                        </div>
+                        <div className="rh-dialog-body">
+                            <div className="rh-folder-grid">
+                                {(index?.folders ?? []).map(folder => (
+                                    <button key={folder.name} className="rh-folder" onClick={() => {
+                                        setShowDirectory(false); setSearchQuery(""); setActiveEntry(null);
+                                        setViewMode("market"); setActiveFolder(folder.name);
+                                    }}>
+                                        <Folder size={18} strokeWidth={1.25} />
+                                        <span className="rh-folder-name">{folder.name}</span>
+                                        <span className="rh-folder-count">{folder.count} 個物件</span>
+                                        <ChevronRight size={15} aria-hidden="true" />
+                                    </button>
+                                ))}
+                            </div>
+                            <p className="rh-form-hint">資源倉庫　{source.owner}/{source.repo}</p>
+                        </div>
+                        <div className="rh-dialog-footer">
+                            <button className="rh-btn" onClick={() => { setShowDirectory(false); setSourceDraft(source); setShowSourceEditor(true); }}>
+                                <Settings size={15} />倉庫設定
+                            </button>
+                            <button className="rh-btn" disabled={loadState === "loading"} onClick={() => { setShowDirectory(false); reload(source, { purge: true }); }}>
+                                <RotateCw size={15} />重新整理
+                            </button>
+                            <button className="rh-btn" onClick={onClose}>離開集市</button>
+                        </div>
+                    </div>
+                </div>
+            )}
 
             {/* 匯入目的地選擇 */}
             {importFile && (
@@ -1162,7 +1187,7 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                         <div className="rh-titlebar">
                             <span className="rh-titlebar-text">匯入到...</span>
                             <span className="rh-titlebar-controls">
-                                <button className="rh-tb-btn" aria-label="關閉" disabled={!!importingTo} onClick={() => setImportFile(null)}>✕</button>
+                                <button className="rh-tb-btn" aria-label="關閉" disabled={!!importingTo} onClick={() => setImportFile(null)}><X size={17} aria-hidden="true" /></button>
                             </span>
                         </div>
                         {/* 檔案全名（檔案條裡顯示不全，這裡完整展示） */}
@@ -1172,7 +1197,7 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                                 <button key={dest.key} className="rh-dest-tile" title={dest.hint}
                                     disabled={!!importingTo} onClick={() => handlePickDestination(dest.key)}>
                                     {/* 正在匯入的那一格換成沙漏，反饋就在剛點的位置上 */}
-                                    {importingTo === dest.key ? <PixelHourglass size={34} /> : <DestPixelIcon dest={dest.key} />}
+                                    {importingTo === dest.key ? <PixelHourglass size={34} /> : <DestinationIcon dest={dest.key} />}
                                     <span className="rh-dest-tile-label">{importingTo === dest.key ? "匯入中…" : dest.label}</span>
                                 </button>
                             ))}
@@ -1188,7 +1213,7 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                         <div className="rh-titlebar">
                             <span className="rh-titlebar-text">應用到哪個角色的聊天室？</span>
                             <span className="rh-titlebar-controls">
-                                <button className="rh-tb-btn" aria-label="關閉" disabled={!!importingTo} onClick={() => setPickCharacterFor(null)}>✕</button>
+                                <button className="rh-tb-btn" aria-label="關閉" disabled={!!importingTo} onClick={() => setPickCharacterFor(null)}><X size={17} aria-hidden="true" /></button>
                             </span>
                         </div>
                         <div className="rh-dialog-body rh-dest-list">
@@ -1214,7 +1239,7 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                     <div className="rh-dialog" onClick={e => e.stopPropagation()}>
                         <div className="rh-titlebar"><span className="rh-titlebar-text">下架資源</span></div>
                         <div className="rh-dialog-body">
-                            <span className="rh-dialog-icon">🗑️</span>
+                            <Trash2 className="rh-dialog-icon" aria-hidden="true" size={28} strokeWidth={1.25} />
                             確認刪除「{confirmDeleteEntry.name}」？將從資源倉庫移除其全部檔案，此操作對所有使用者生效。
                         </div>
                         <div className="rh-dialog-footer">
@@ -1234,12 +1259,12 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                         <div className="rh-titlebar">
                             <span className="rh-titlebar-text">攤主鑰匙</span>
                             <span className="rh-titlebar-controls">
-                                <button className="rh-tb-btn" aria-label="關閉" onClick={() => setShowKeyDialog(false)}>✕</button>
+                                <button className="rh-tb-btn" aria-label="關閉" onClick={() => setShowKeyDialog(false)}><X size={17} aria-hidden="true" /></button>
                             </span>
                         </div>
                         <div className="rh-dialog-body rh-form">
                             <div className="rh-key-warning">
-                                🔑 這串碼就是你對自己所有發布的所有權證明。<b>換手機/重灌前請存好</b>，
+                                <KeyRound size={16} strokeWidth={1.4} aria-hidden="true" /> 這串碼就是你對自己所有發布的所有權證明。<b>換手機/重灌前請存好</b>，
                                 在新裝置貼上它，貨攤和編輯權限就都回來了。<b>不要發給任何人</b>——
                                 拿到的人能改能刪你的全部資源。
                             </div>
@@ -1292,7 +1317,7 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                         <div className="rh-titlebar">
                             <span className="rh-titlebar-text">找回作品</span>
                             <span className="rh-titlebar-controls">
-                                <button className="rh-tb-btn" aria-label="關閉" disabled={claimSubmitting} onClick={() => setShowClaim(false)}>✕</button>
+                                <button className="rh-tb-btn" aria-label="關閉" disabled={claimSubmitting} onClick={() => setShowClaim(false)}><X size={17} aria-hidden="true" /></button>
                             </span>
                         </div>
                         <div className="rh-dialog-body rh-form">
@@ -1368,7 +1393,7 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                     <div className="rh-dialog" onClick={e => e.stopPropagation()}>
                         <div className="rh-titlebar"><span className="rh-titlebar-text">請備份你的攤主鑰匙</span></div>
                         <div className="rh-dialog-body rh-form">
-                            <div className="rh-key-danger">⚠️ 鑰匙丟失將無法找回作品所有權</div>
+                            <div className="rh-key-danger"><TriangleAlert size={16} strokeWidth={1.4} aria-hidden="true" /> 鑰匙丟失將無法找回作品所有權</div>
                             <div className="rh-form-hint">
                                 這串碼是你對自己所有發布的唯一所有權證明，換裝置、清理瀏覽器資料後全靠它找回。
                                 請立刻儲存到檔案或備忘錄（只需這一次）。不要發給任何人。
@@ -1420,7 +1445,7 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                         <div className="rh-titlebar">
                             <span className="rh-titlebar-text">編輯資源</span>
                             <span className="rh-titlebar-controls">
-                                <button className="rh-tb-btn" aria-label="關閉" disabled={savingEdit} onClick={() => { setEditEntry(null); closeRichPickers(); }}>✕</button>
+                                <button className="rh-tb-btn" aria-label="關閉" disabled={savingEdit} onClick={() => { setEditEntry(null); closeRichPickers(); }}><X size={17} aria-hidden="true" /></button>
                             </span>
                         </div>
                         <div className="rh-dialog-body rh-form">
@@ -1494,7 +1519,7 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                         <div className="rh-titlebar">
                             <span className="rh-titlebar-text">上傳資源</span>
                             <span className="rh-titlebar-controls">
-                                <button className="rh-tb-btn" aria-label="關閉" disabled={uploading} onClick={() => { setShowUpload(false); closeRichPickers(); }}>✕</button>
+                                <button className="rh-tb-btn" aria-label="關閉" disabled={uploading} onClick={() => { setShowUpload(false); closeRichPickers(); }}><X size={17} aria-hidden="true" /></button>
                             </span>
                         </div>
                         <div className="rh-dialog-body rh-form">
@@ -1572,7 +1597,7 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                     <div className="rh-dialog" onClick={e => e.stopPropagation()}>
                         <div className="rh-titlebar"><span className="rh-titlebar-text">確認上傳</span></div>
                         <div className="rh-dialog-body">
-                            <span className="rh-dialog-icon">⚠️</span>
+                            <TriangleAlert className="rh-dialog-icon" aria-hidden="true" size={28} strokeWidth={1.25} />
                             <span>
                                 上傳檔案將會上傳到公開 GitHub 倉庫，<b>所有人可見</b>，請確保這是你的意願。
                             </span>
@@ -1602,7 +1627,7 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                                         : entryImport.mode === "insert" ? "插到哪一條後面？" : "覆蓋哪一條？"}
                             </span>
                             <span className="rh-titlebar-controls">
-                                <button className="rh-tb-btn" aria-label="關閉" disabled={entryBusy} onClick={() => setEntryImport(null)}>✕</button>
+                                <button className="rh-tb-btn" aria-label="關閉" disabled={entryBusy} onClick={() => setEntryImport(null)}><X size={17} aria-hidden="true" /></button>
                             </span>
                         </div>
                         <div className="rh-import-filename">條目：{entryImport.prompt.name || entryImport.prompt.identifier}</div>
@@ -1663,7 +1688,7 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                     <div className="rh-dialog" onClick={e => e.stopPropagation()}>
                         <div className="rh-titlebar"><span className="rh-titlebar-text">應用主題包</span></div>
                         <div className="rh-dialog-body">
-                            <span className="rh-dialog-icon">🎨</span>
+                            <Palette className="rh-dialog-icon" aria-hidden="true" size={28} strokeWidth={1.25} />
                             <span>
                                 主題包會<b>整體覆蓋你目前的外觀</b>——主題色、桌布、圖示樣式、桌面元件和圖示位置都會換成這一套。
                                 想留住現在的樣子，可以先去外觀頁匯出一份自己的主題包。已安裝的自定義 App 圖示會自動排回桌面空位，不會丟。
@@ -1687,7 +1712,7 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                     <div className="rh-dialog" onClick={e => e.stopPropagation()}>
                         <div className="rh-titlebar"><span className="rh-titlebar-text">這份資源裡有信任模式的機括</span></div>
                         <div className="rh-dialog-body">
-                            <span className="rh-dialog-icon">⚠️</span>
+                            <TriangleAlert className="rh-dialog-icon" aria-hidden="true" size={28} strokeWidth={1.25} />
                             <span>
                                 {confirmTrusted.names.map(n => `「${n}」`).join("、")}的程式碼<b>不進沙盒，直接在你的對局頁面裡執行</b>：
                                 它能畫進正文、能自己聯網，也能讀寫這臺小手機上的資料（包括 API 配置與聊天記錄）。
@@ -1708,7 +1733,7 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                     <div className="rh-dialog" onClick={e => e.stopPropagation()}>
                         <div className="rh-titlebar"><span className="rh-titlebar-text">安裝外掛</span></div>
                         <div className="rh-dialog-body">
-                            <span className="rh-dialog-icon">⚠️</span>
+                            <TriangleAlert className="rh-dialog-icon" aria-hidden="true" size={28} strokeWidth={1.25} />
                             <span>
                                 外掛將與應用本身擁有<b>相同的能力</b>（包括訪問你的 API 配置與全部聊天資料），
                                 且安裝後立即啟用。這是其他使用者上傳的程式碼，請只安裝你信任的來源。確認安裝嗎？
@@ -1800,7 +1825,7 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
             )}
 
             {/* 非阻塞小提示（送花等輕量反饋） */}
-            {toast && <div className="rh-toast">{toast}</div>}
+            {toast && <div className="rh-toast">{toast === "已送出一朵花" && <StallFlower size={16} />}{toast}</div>}
 
             {/* 圖片全屏預覽（與聊天/動態頁一致，含儲存按鈕） */}
             {previewImage && (
@@ -1815,30 +1840,11 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                 .rh-root {
                     position: absolute;
                     inset: 0;
-                    --rh-base: color-mix(in srgb, var(--c-icon-teal) 13%, var(--c-page-body-bg));
-                    --rh-link: color-mix(in srgb, var(--c-icon-teal) 48%, var(--c-text-title));
-                    --rh-line: color-mix(in srgb, var(--c-icon) 56%, var(--c-panel));
-                    --rh-light: color-mix(in srgb, var(--c-panel) 80%, white);
-                    --rh-raised: var(--rh-light) var(--rh-line) var(--rh-line) var(--rh-light);
-                    --rh-inset: var(--rh-line) var(--rh-light) var(--rh-light) var(--rh-line);
-                    --rh-selected: color-mix(in srgb, var(--c-icon-teal) 14%, var(--c-panel));
-                    --rh-muted: color-mix(in srgb, var(--c-text) 72%, var(--c-panel));
-                    --rh-title: linear-gradient(95deg, var(--rh-link), color-mix(in srgb, var(--c-icon-teal) 68%, var(--ui-depth)));
-                    background: linear-gradient(135deg, var(--c-icon-teal), var(--c-icon-green));
-                    color: var(--c-text-title);
                     font-variant-numeric: tabular-nums;
                     overflow-wrap: anywhere;
-                    padding: calc(var(--status-bar-top, 12px) + 48px) 10px calc(16px + var(--home-bar, 0px));
                     display: flex;
                     flex-direction: column;
                     overflow: hidden;
-                }
-                html[data-float-theme="dark"][data-float-dark] .rh-root {
-                    --rh-title: linear-gradient(95deg, var(--ui-depth), color-mix(in srgb, var(--ui-iris) 38%, var(--ui-depth)));
-                    background: linear-gradient(135deg, var(--c-page-body-bg), color-mix(in srgb, var(--ui-iris) 25%, var(--c-page-body-bg)));
-                }
-                .rh-root, .rh-root button, .rh-root input, .rh-root select {
-                    font-family: var(--app-font-family);
                 }
                 .rh-root button:enabled:active { filter: brightness(.82); }
                 .rh-root :is(button, input, select, textarea):focus-visible {
@@ -1937,7 +1943,7 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                 }
                 .rh-btn:disabled { background: var(--rh-base); color: var(--c-text); text-shadow: none; opacity: .72; cursor: default; }
                 .rh-root .rh-confirm-delete { background: color-mix(in srgb, var(--c-danger) 68%, var(--ui-depth)); color: white; }
-                /* 瀏覽集市 / 我的貨攤 切換（仿 Win98 標籤頁按鈕） */
+                /* 瀏覽集市 / 我的貨攤 切換 */
                 .rh-tabs {
                     display: flex;
                     gap: 4px;
@@ -2511,7 +2517,8 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                     align-items: center;
                     gap: 10px;
                 }
-                .rh-dialog-icon { font-size: 30px; }
+                .rh-dialog-icon { flex: none; color: var(--c-text-title); }
+                .rh-key-warning svg, .rh-key-danger svg { display: inline; vertical-align: -3px; }
                 .rh-notice-body { flex-direction: column; align-items: stretch; gap: 10px; line-height: 1.6; }
                 .rh-notice-body p { margin: 0; }
                 .rh-notice-no { font-weight: 700; margin-right: 2px; }
