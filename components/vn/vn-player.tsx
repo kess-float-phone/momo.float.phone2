@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ArrowRight, Send, Archive, MapPin, ListOrdered, Plus, Trash2, ChevronRight, Loader2, AlertCircle, X } from "lucide-react";
-import { BackIcon, HideIcon, MoreIcon, PauseIcon, PlayIcon, ReplayIcon, ReviewIcon, ShowIcon, VnAvatar, VnFadeLayers, VoiceIcon, breakVnLine, readVnTones, type VnTone } from "./vn-ui";
+import { BackIcon, HideIcon, MoreIcon, PauseIcon, PlayIcon, ReplayIcon, ReviewIcon, ShowIcon, VnAvatar, VnFadeLayers, VoiceIcon, breakVnLine, readVnTones, type VnTones } from "./vn-ui";
 import { BilingualTextBlock } from "@/components/chat/message-bubble";
 import { ConfirmDialog } from "@/components/ui/modal";
 import { beginVnReply, endVnReply, isAwaitingVnReply, useVnReplyRunning } from "@/lib/vn-reply-tracker";
@@ -118,7 +118,7 @@ export function VnPlayer({ characterId, chapterIndex, onClose, onChapterEnd, vnT
   const [showBeatsPanel, setShowBeatsPanel] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
   /** 標題列和底部那兩塊場景是亮是暗（量不到就照主題） */
-  const [tones, setTones] = useState<{ top: VnTone; bottom: VnTone } | null>(null);
+  const [tones, setTones] = useState<VnTones | null>(null);
   const [bilingualTranslationEnabled, setBilingualTranslationEnabled] = useState(() => loadVnConfig("bilingualTranslationEnabled") !== "0");
   const [collapseBilingualTranslation, setCollapseBilingualTranslation] = useState(() => loadVnConfig("collapseBilingualTranslation") !== "0");
   const [editingBeatTitle, setEditingBeatTitle] = useState("");
@@ -980,6 +980,7 @@ export function VnPlayer({ characterId, chapterIndex, onClose, onChapterEnd, vnT
       />
 
       {/* ── Top Bar ── */}
+      {tones && <div className="vn-top-mist" aria-hidden="true" style={{ opacity: tones.mist }} />}
       <div className="vn-topbar" onClick={(e) => e.stopPropagation()}>
         <div className="vn-topbar-safe-area" />
         <div className="vn-topbar-content">

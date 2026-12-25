@@ -61,6 +61,8 @@ export function breakVnLine(shown: string, full: string): string {
 }
 
 export type VnTone = "light" | "dark";
+/** mist：標題列底下那層淡霧要多濃（0～1）。畫面越花越濃，乾淨的天空幾乎不加 */
+export type VnTones = { top: VnTone; bottom: VnTone; mist: number };
 
 const loadImage = (url: string) => new Promise<HTMLImageElement>((resolve, reject) => {
   const image = new Image();
@@ -74,7 +76,7 @@ const lightness = (value: number) => (value <= 0.04045 ? value / 12.92 : ((value
 /** 標題列和底部按鈕直接寫在場景上：看那兩塊是亮是暗，決定用深字還是淺字。只在本機量，不改圖。 */
 export async function readVnTones(
   sceneUrl: string, scene: VnAssetLayout, spriteUrl: string, sprite: VnAssetLayout, width: number, height: number,
-): Promise<{ top: VnTone; bottom: VnTone } | null> {
+): Promise<VnTones | null> {
   const w = 48;
   const h = Math.max(1, Math.round((w * height) / Math.max(1, width)));
   const canvas = document.createElement("canvas");
@@ -102,5 +104,15 @@ export async function readVnTones(
     }
     return sum / (data.length / 4) < 0.27 ? "dark" : "light";
   };
-  return { top: tone(0.05, 0.14), bottom: tone(0.9, 0.97) };
+  // 標題列和章節小字那一帶有多花：相鄰兩格的明暗差
+  const from = Math.round(h * 0.055);
+  const { data } = ctx.getImageData(0, from, w, Math.max(1, Math.round(h * 0.13) - from));
+  let change = 0;
+  let pairs = 0;
+  for (let i = 0; i + 7 < data.length; i += 4) {
+    if ((i / 4) % w === w - 1) continue;
+    change += Math.abs(0.3 * (data[i] - data[i + 4]) + 0.59 * (data[i + 1] - data[i + 5]) + 0.11 * (data[i + 2] - data[i + 6]));
+    pairs++;
+  }
+  return { top: tone(0.05, 0.14), bottom: tone(0.9, 0.97), mist: Math.min(1, change / Math.max(1, pairs) / 11) };
 }

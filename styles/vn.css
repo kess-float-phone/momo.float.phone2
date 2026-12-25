@@ -361,6 +361,16 @@
 .vn-scene-loading span { padding: 7px 14px; border: 1px solid var(--vn-box-border); border-radius: 12px; background: var(--vn-box-bg); }
 
 .vn-topbar { position: absolute; inset: 0 0 auto; z-index: 20; color: var(--vn-top-ink); text-shadow: 0 0 2px var(--vn-top-halo), 0 0 6px var(--vn-top-halo), 0 0 12px var(--vn-top-halo); }
+/* 標題列底下的淡霧：亮場景白、暗場景深，往下淡到沒有；濃度看場景有多花（VnTones.mist） */
+.vn-top-mist {
+  position: absolute; inset: 0 0 auto; z-index: 19; pointer-events: none;
+  height: calc(var(--page-header-safe-top, 48px) + var(--page-header-content-height, 42px) + 118px);
+  background: linear-gradient(rgb(var(--vn-mist) / 78%), rgb(var(--vn-mist) / 74%) 38%, rgb(var(--vn-mist) / 62%) 54%, rgb(var(--vn-mist) / 40%) 68%, rgb(var(--vn-mist) / 18%) 82%, rgb(var(--vn-mist) / 5%) 93%, rgb(var(--vn-mist) / 0%));
+  transition: opacity 500ms ease; animation: vn-mist-in 500ms ease;
+}
+.vn-shell[data-top="light"] { --vn-mist: 247 250 251; }
+.vn-shell[data-top="dark"] { --vn-mist: 14 22 30; }
+@keyframes vn-mist-in { from { opacity: 0; } }
 .vn-topbar-safe-area { height: var(--page-header-safe-top, 48px); pointer-events: none; }
 .phone-shell .vn-topbar :is(.vn-topbar-btn, .vn-title) { color: inherit; }
 .vn-topbar .vn-line { filter: drop-shadow(0 0 1.5px var(--vn-top-halo)) drop-shadow(0 0 4px var(--vn-top-halo)); }
