@@ -25,8 +25,8 @@
 /* 淺字：雲海、偏暗的桌布、深色模式、彈窗 */
 .phone-shell[data-home-glass="sky"] {
   --hg-ink: rgb(25 35 63);
-  --hg-paper: rgb(255 255 255 / 10%);
-  --hg-edge: rgb(255 255 255 / 32%);
+  --hg-paper: rgb(255 255 255 / 3%);
+  --hg-edge: rgb(255 255 255 / 36%);
 }
 .phone-shell[data-home-glass="sky"]:has(> .phone-wallpaper[data-custom]) { --hg-ink: var(--hg-title); }
 .phone-shell[data-home-glass="sky"],
@@ -89,7 +89,7 @@
 :where([data-float-theme="dark"][data-float-dark="app"]) .phone-shell[data-home-glass="sky"]:not([data-wallpaper-tone="light"]),
 :where([data-float-theme="dark"][data-float-dark="app"]) .phone-shell[data-home-glass="sky"]:not([data-wallpaper-tone="light"]) .modal-overlay {
   --hg-ink: #eaf0fc;
-  --hg-paper: rgb(200 218 255 / 7%);
+  --hg-paper: rgb(214 226 255 / 3%);
   --hg-edge: rgb(200 218 250 / 22%);
   --hg-line: rgb(190 210 245 / 14%);
   --hg-on: #a9cdfb;
@@ -144,7 +144,7 @@
 
 /* 正壓在天空和雲海交界的那一列：字的周圍一圈很淡的光（或暗），不加底塊；離開就沒有 */
 .phone-shell[data-home-glass="sky"] [data-hg-near] {
-  text-shadow: 0 0 3px rgb(var(--hg-mist) / 62%), 0 0 7px rgb(var(--hg-mist) / 58%), 0 0 12px rgb(var(--hg-mist) / 48%);
+  text-shadow: 0 0 3px rgb(var(--hg-mist) / 50%), 0 0 8px rgb(var(--hg-mist) / 45%);
 }
 .phone-shell[data-home-glass="sky"] [data-hg-near][data-hg-side="sky"] { --hg-title: rgb(14 21 40); --hg-soft: rgb(20 28 50); --hg-icon: rgb(20 28 50); }
 .phone-shell[data-home-glass="sky"] [data-hg-near][data-hg-side="clouds"] { --hg-soft: rgb(255 255 255 / 96%); }

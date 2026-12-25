@@ -4,7 +4,7 @@
  *  顏色在 styles/home-glass.css。 */
 
 /** 內建天空的地平線在圖高 37%，深字和白字一樣清楚的位置再低一點 */
-const HORIZON = 0.408;
+const HORIZON = 0.4;
 const SKY_RATIO = 852 / 1846;
 const NEAR = 40;
 /** 比這矮的整塊當一列；比這高就往裡面找 */

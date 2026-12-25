@@ -10,7 +10,7 @@ export type WallpaperTone = {
 type Rgb = readonly [number, number, number];
 
 /** 跟 styles/home-glass.css 的顏色一致；ink 取說明小字的顏色，最淡的讀得到其他就讀得到 */
-const DARK = { ink: [240, 242, 248], paper: [255, 255, 255], paperAlpha: 0.1, veil: [32, 43, 82] } as const;
+const DARK = { ink: [240, 242, 248], paper: [255, 255, 255], paperAlpha: 0.03, veil: [32, 43, 82] } as const;
 const LIGHT = { ink: [58, 68, 94], paper: [255, 255, 255], paperAlpha: 0.42, veil: [246, 248, 252] } as const;
 const CONTRAST = 4.5;
 export const HOME_GLASS_VEIL_MAX = 0.55;
