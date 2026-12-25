@@ -14,7 +14,7 @@ const piece = (name: string, cw: number, ch: number, x: number, y: number, w: nu
 /** tone：圖還沒下載好時的底色。書脊的高矮厚薄照原圖比例，不拉變形 */
 export type BookArt = { tone: string; ink: string; spine: Piece; cover: Piece };
 export const BOOK_ART: BookArt[] = [
-    { tone: "#3d4b3e", ink: "#dcb878", spine: piece("spines/spine-01", 165, 891, 4, 4, 157, 883), cover: piece("books/cover-01", 940, 1220, 33, 6, 762, 1080) },
+    { tone: "#3d4b3e", ink: "#dcb878", spine: piece("spines/spine-01", 172, 891, 4, 4, 157, 883), cover: piece("books/cover-01", 940, 1220, 33, 6, 762, 1080) },
     { tone: "#60707a", ink: "#d9b97e", spine: piece("spines/spine-02", 124, 773, 4, 4, 116, 765), cover: piece("books/cover-02", 775, 1054, 27, 6, 628, 932) },
     { tone: "#a8b8bb", ink: "#2b3032", spine: piece("spines/spine-03", 67, 669, 4, 4, 59, 661), cover: piece("books/cover-03", 642, 915, 22, 6, 521, 808) },
     { tone: "#2e3841", ink: "#d9b679", spine: piece("spines/spine-04", 171, 843, 4, 4, 163, 835), cover: piece("books/cover-04", 907, 1155, 31, 6, 736, 1022) },
@@ -58,7 +58,7 @@ export function bookBuild(title: string) {
 }
 
 /** 架上最高的那本多高：照寬度，螢幕矮就跟著矮（room 是板子到搜尋列的距離）。 */
-export const tallestBook = (width: number, room: number) => Math.min(width * 0.734, room - 8);
+export const tallestBook = (width: number, room: number) => Math.min(width * 0.731, room - 8);
 
 /** 照原本的順序放，只在同色或兩本細書剛好相鄰時，把後面的一本往前挪。 */
 export function arrangeBooks<T extends { title: string }>(books: T[]): T[] {

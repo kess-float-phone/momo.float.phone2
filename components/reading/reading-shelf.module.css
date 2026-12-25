@@ -340,7 +340,8 @@
 /* 設計圖的標題和書名比一般明體再厚一點（量過筆畫），只在亮底補 */
 :global(:root:not([data-float-dark="app"])) .shelf :is(:global(.page-header .page-title), .recent h2, .recentBody strong, .tools button:first-child) { -webkit-text-stroke: .2px currentColor; }
 :global(:root:not([data-float-dark="app"])) .shelf :is(.recentBody div > span:nth-child(2), .progress) { -webkit-text-stroke: .15px currentColor; }
+:global(:root:not([data-float-dark="app"])) .shelf .progress > span:last-child { -webkit-text-stroke-width: .24px; }
+:global(:root:not([data-float-dark="app"])) .shelf .search input { -webkit-text-stroke: .16px currentColor; }
 .recentBody div > span:nth-child(2) { letter-spacing: .05em; }
 :where([data-float-theme="dark"][data-float-dark="app"]) .pill > span { background: var(--pill); }
 .bookend :global([data-solid]) { filter: brightness(1.24); }
-.shelf .infoActions.infoActions.infoActions :global(.ui-btn-primary) { color: var(--pill-ink); background: linear-gradient(#73877a, #687d6f); box-shadow: none; }

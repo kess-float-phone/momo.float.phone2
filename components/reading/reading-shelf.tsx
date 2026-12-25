@@ -3,7 +3,7 @@
 import { useState, useRef, useEffect, useLayoutEffect } from "react";
 import styles from "./reading-shelf.module.css";
 import { Bookmark, ChevronRight, Ellipsis, Palette, Plus, Search, Settings, Trash2, X } from "lucide-react";
-import { ShelfShade } from "./reading-shelf-shade";
+import { ShelfShade, type ShadeBlock } from "./reading-shelf-shade";
 import { PageShell } from "@/components/ui/page-shell";
 import { BottomSheet } from "@/components/ui/modal";
 import { ArtPiece, BookCover, BookSpine, wallSpot } from "./reading-book";
@@ -473,7 +473,7 @@ export function ReadingShelf({ active, takenId, onOpenBook: openBook, onClose, a
             if (was === undefined) {
                 element.animate([{ opacity: 0, transform: "translateY(-54px)" }, { offset: 0.35, opacity: 1 }, { transform: "none" }], { duration: 460, delay: 140, easing: "cubic-bezier(.3,.7,.3,1)", fill: "backwards" });
             } else if (Math.abs(was - now) > 0.5 && Math.abs(was - now) < shelfSize.width) {
-                element.animate([{ transform: `translateX(${was - now}px)` }, { transform: "none" }], { duration: 340, easing: "cubic-bezier(.3,.7,.3,1)" });
+                element.animate([{ transform: `translateX(${was - now}px)` }, { transform: "none" }], { duration: 340, easing: "cubic-bezier(.215,.61,.355,1)" });
             }
         });
     // 只看藏書有沒有增減
@@ -554,15 +554,15 @@ export function ReadingShelf({ active, takenId, onOpenBook: openBook, onClose, a
                             const withBookend = showBookend && index === pages.length - 1;
                             let left = (shelfSize.width - widthOf(page) - (withBookend ? bookend.width : 0)) / 2;
                             let edge = left;
-                            const blocks = page.map(book => {
+                            const blocks: ShadeBlock[] = page.map(book => {
                                 const size = sizes.get(book.id) ?? { width: 0, height: 0 };
-                                const block = { left: edge, ...size, away: book.id === takenId };
+                                const block = { id: book.id, left: edge, ...size, away: book.id === takenId };
                                 edge += size.width;
                                 return block;
                             });
-                            if (withBookend) blocks.push({ left: edge, width: bookend.width * 0.62, height: bookend.height * 0.8, away: false });
+                            if (withBookend) blocks.push({ id: "bookend", left: edge, width: bookend.width, height: bookend.height, away: false, round: true });
                             return (
-                            <div key={page[0].id} className={styles.tier} data-shelf-page="">
+                            <div key={index} className={styles.tier} data-shelf-page="">
                                 <ShelfShade blocks={blocks} width={shelfSize.width} height={shelfSize.room} />
                                 {page.map(book => { const at = left; left += sizes.get(book.id)?.width ?? 0; return bookButton(book, at); })}
                                 {withBookend && (

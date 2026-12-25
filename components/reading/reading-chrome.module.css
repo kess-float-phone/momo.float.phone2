@@ -10,6 +10,7 @@
   --rd-ink-soft: #57544f;
   --rd-green: #4a5c4e;
   --rd-pill: #617a6c;
+  --rd-primary: linear-gradient(#73877a, #687d6f);
   --rd-track: #d3cdc4;
   --rd-press: rgb(91 118 103 / 14%);
   --rd-danger: #a8483f;
@@ -25,6 +26,7 @@
   --rd-ink-soft: #b9c2cd;
   --rd-green: #a9c8b7;
   --rd-pill: #3f6655;
+  --rd-primary: #3f6655;
   --rd-track: #44546f;
   --rd-press: rgb(169 200 183 / 16%);
   --rd-danger: #f0a49b;
@@ -65,12 +67,12 @@
 }
 
 /* ── 彈窗：設定、外觀、批註、編輯 ── */
-.chrome :global(.modal-overlay .modal-dialog) { width: calc(100% - 40px); max-width: 360px; gap: 14px; background: var(--rd-paper); color: var(--rd-ink); box-shadow: 0 12px 34px rgb(var(--rd-drop) / 28%); }
+.chrome :global(.modal-overlay .modal-dialog) { width: calc(100% - 40px); max-width: 360px; gap: 14px; background: var(--rd-paper); color: var(--rd-ink); box-shadow: 0 10px 30px rgb(var(--rd-drop) / 16%); }
 .chrome :global(.modal-title) { font: var(--float-weight, 400) calc(17px * var(--app-text-scale, 1))/1.45 var(--rd-face); }
 .chrome :global(.modal-overlay.modal-overlay .ui-btn) { min-height: 44px; font: var(--float-weight, 400) calc(14px * var(--app-text-scale, 1))/1.4 var(--rd-face); letter-spacing: .04em; }
 .chrome :global(.modal-overlay.modal-overlay .ui-btn:not(.ui-btn-primary, .ui-btn-danger)) { background: none; box-shadow: inset 0 0 0 1px var(--rd-line); }
 .chrome :global(.modal-overlay svg) { stroke-width: 1.3; }
-.chrome :global(.modal-overlay.modal-overlay .ui-btn-primary) { background: var(--rd-paper-raised); color: var(--rd-green); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rd-green) 46%, transparent); }
+.chrome :global(.modal-overlay.modal-overlay .ui-btn-primary) { background: var(--rd-primary); color: #fffdf8; box-shadow: none; }
 .chrome :global(.modal-overlay.modal-overlay .modal-dialog .ui-btn-danger) { background: none; box-shadow: inset 0 0 0 1px var(--rd-danger); color: var(--rd-danger); }
 .chrome :global(.modal-overlay .reading-settings-group) { padding: 14px 0 4px; border: 0; border-top: 1px solid var(--rd-line); border-radius: 0; background: none; }
 .chrome :global(.modal-overlay .reading-settings-group:first-child) { padding-top: 0; border-top: 0; }
@@ -119,7 +121,7 @@
 /* ── 小面板 ── */
 .chrome :global(.reading-char-picker) { background: var(--rd-paper); border: 1px solid var(--rd-line); border-radius: 18px; box-shadow: 0 8px 26px rgb(var(--rd-drop) / 24%); }
 .chrome :global(.reading-footnote-overlay) { background: rgb(var(--rd-drop) / 18%); }
-.chrome :global(.reading-footnote-popover) { --reading-text-color: var(--rd-ink); background: var(--rd-paper); border-color: var(--rd-line); box-shadow: 0 12px 34px rgb(var(--rd-drop) / 26%); }
+.chrome :global(.reading-footnote-popover) { --reading-text-color: var(--rd-ink); background: var(--rd-paper); border-color: var(--rd-line); box-shadow: 0 10px 30px rgb(var(--rd-drop) / 16%); }
 .chrome :global(.reading-footnote-popover-close) { width: 44px; height: 44px; margin: -8px -8px -8px 0; background: none; }
 .chrome :global(.reading-status-float) { --reading-text-color: var(--rd-ink); background: var(--rd-paper); border: 1px solid var(--rd-line); box-shadow: 0 5px 18px rgb(var(--rd-drop) / 20%); font-size: var(--art-small); }
 .chrome :global(.reading-debug-card) { background: var(--rd-paper); box-shadow: none; }
@@ -159,3 +161,7 @@
 }
 @keyframes panel-rise { from { opacity: 0; transform: translateY(12px); } }
 @keyframes panel-fade { from { opacity: 0; } }
+
+/* 內頁的筆畫跟書架同一個厚度，只在亮底補 */
+:global(:root:not([data-float-dark="app"])) .chrome.chrome :is(:global(.modal-title), :global(.reading-settings-heading span), :global(.reading-nav-title), :global(.reading-nav-chapter-name), :global(.reading-option-card-label), :global(.reading-settings-label > span), :global(.reading-settings-label-inline), :global(.reading-settings-toggle-label), :global(.modal-overlay .ui-slider-label)) { -webkit-text-stroke: .2px currentColor; }
+:global(:root:not([data-float-dark="app"])) .chrome :is(:global(.reading-settings-inline-note), :global(.reading-option-card-desc), :global(.reading-nav-chapter-meta), :global(.reading-nav-chapter-count), :global(.reading-footer-icon-btn span), :global(.modal-overlay .ui-slider-value), :global(.reading-bg-preview)) { -webkit-text-stroke: .15px currentColor; }
