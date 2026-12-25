@@ -453,7 +453,7 @@
   color: var(--gh-ink);
 }
 .phone-shell .game-hub-root .lucide { stroke-width: 1.4; }
-.phone-shell .game-hub-root .lucide-play { stroke-width: 0; }
+.phone-shell .game-hub-root .lucide-play[fill="currentColor"] { stroke-width: 0; }
 .phone-shell .game-hub-root :is(button, input, textarea, [role="button"]):focus-visible {
   outline: 1px solid var(--gh-accent);
   outline-offset: -1px;
