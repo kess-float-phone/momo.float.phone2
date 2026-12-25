@@ -13,6 +13,8 @@ html[data-float-dark] .phone-shell[data-app="theme"] .page-body {
 html[data-float-dark] .phone-shell[data-app="theme"] .appearance-main-menu {
   --paper: color-mix(in srgb, var(--ui-surface) 73%, transparent);
 }
+/* 「主題匯入 / 匯出」在空格處換行，不從詞中間斷 */
+.appearance-main-menu .card-label { word-break: keep-all; overflow-wrap: anywhere; }
 .phone-shell .appearance-main-menu > div .appearance-menu-section-title {
   --section-title-accent: var(--ui-sky);
 }

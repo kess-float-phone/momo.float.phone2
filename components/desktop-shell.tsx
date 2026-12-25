@@ -112,6 +112,7 @@ import {
 } from "@/lib/custom-app-host-api";
 import { CustomAppGlyph, IconGlyph, IconStyleContext } from "@/components/icon-glyph";
 import { DEFAULT_GLYPH, desktopSurfaces } from "@/lib/desktop-appearance";
+import { fontDecision, specifiedFontFamily } from "@/lib/theme-font";
 import {
   collectThemeAssetIds,
   getThemeAssetMap,
@@ -170,7 +171,8 @@ import { WeixinSyncToast } from "@/components/weixin-sync-toast";
 import { sendBrowserNotification } from "@/lib/browser-notification";
 import type { ChatSharePayload } from "@/lib/chat-share";
 import { completePendingMcpOAuthCallback } from "@/lib/tool-executor";
-import { LayoutGrid, LoaderCircle, RefreshCw } from "lucide-react";
+import { LayoutGrid, LoaderCircle, RefreshCw, Trash2 } from "lucide-react";
+import { ConfirmDialog } from "@/components/ui/modal";
 import { ErrorText } from "@/components/ui/error-text";
 import { settingsPageForMessage } from "@/lib/provider-error-text";
 import { recoverInterruptedGenerations } from "@/lib/generation-recovery";
@@ -1152,6 +1154,27 @@ export function DesktopShell({ initialThemeProfile, initialThemeAssets }: Deskto
   useEffect(() => {
     activeAppRef.current = activeApp;
   }, [activeApp]);
+
+  // 從桌面開 App 的轉場：直接在外殼掛標記，不多一次重繪；播完就拿掉，不留 transform。
+  // 只有「桌面 → App」要播，App 之間切換時後面沒有桌布，淡入反而會閃。
+  const transitionFromRef = useRef<DesktopIconId | null>(null);
+  useLayoutEffect(() => {
+    const shell = shellRef.current;
+    const fromDesktop = !transitionFromRef.current && activeApp;
+    transitionFromRef.current = activeApp;
+    if (!shell || !fromDesktop || shell.dataset.uiMotion === "off"
+      || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const finish = () => {
+      window.clearTimeout(fallback);
+      shell.removeEventListener("animationend", onEnd);
+      delete shell.dataset.appOpening;
+    };
+    const onEnd = (event: AnimationEvent) => { if (event.animationName === "phone-app-open") finish(); };
+    const fallback = window.setTimeout(finish, 800);
+    shell.addEventListener("animationend", onEnd);
+    shell.dataset.appOpening = "";
+    return finish;
+  }, [activeApp]);
   // Listen for theme CSS updates from 小卷
   useEffect(() => {
     const onThemeUpdate = () => {
@@ -1203,6 +1226,7 @@ export function DesktopShell({ initialThemeProfile, initialThemeAssets }: Deskto
 
   // ── Edit mode (long-press drag) ──
   const [editMode, setEditMode] = useState(false);
+  const [widgetPendingDelete, setWidgetPendingDelete] = useState<WidgetInstance | null>(null);
   // 悄悄話元件：沒有曖昧／交往／伴侶關係時平常不顯示（整理桌面時照樣看得到，方便改設定或刪掉）
   const romanticRelationship = useAnyRomanticRelationship();
   const [showWidgetPicker, setShowWidgetPicker] = useState(false);
@@ -1411,15 +1435,8 @@ export function DesktopShell({ initialThemeProfile, initialThemeAssets }: Deskto
   // Once a font file is uploaded, that file becomes the authoritative global font.
   const resolvedFontFamily = useMemo(() => {
     if (fontDataUrl) return themeFontFamily;
-    // Check if globalCustomCSS contains --app-font-family
-    const cssText = draftTheme.globalCustomCSS || "";
-    const match = cssText.match(/--app-font-family\s*:\s*([^;}]+)/);
-    if (match) return match[1].trim();
-    // Check cssOverrides
-    if (cssOverrides["--app-font-family"]) return cssOverrides["--app-font-family"];
-    // Fallback to theme setting
-    return themeFontFamily;
-  }, [draftTheme.globalCustomCSS, cssOverrides, fontDataUrl, themeFontFamily]);
+    return specifiedFontFamily(draftTheme, cssOverrides);
+  }, [draftTheme, cssOverrides, fontDataUrl, themeFontFamily]);
 
   // Auto-load Google Font for custom font names
   useEffect(() => {
@@ -4272,7 +4289,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
               data-font-weight={cssOverrides["--float-weight"]}
               data-leading={cssOverrides["--float-leading"]}
               data-tracking={cssOverrides["--float-tracking"]}
-              data-custom-font={fontDataUrl || resolvedFontFamily !== DEFAULT_FONT_FAMILY ? "" : undefined}
+              data-custom-font={["upload", "specified"].includes(fontDecision(Boolean(fontDataUrl), draftTheme, cssOverrides)) ? "" : undefined}
               data-custom-glyph-color={Boolean(cssOverrides["--c-desktop-icon"] || /--c-desktop-icon\s*:/.test(draftTheme.globalCustomCSS || "")) || undefined}
               data-icon-effect={iconEffect}
               data-widget-effect={widgetEffect}
@@ -4675,7 +4692,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
                                       onPointerDown={(e) => e.stopPropagation()}
                                       onClick={(e) => {
                                         e.stopPropagation();
-                                        handleWidgetsChange(widgetsRef.current.filter((w) => w.id !== widget.id));
+                                        setWidgetPendingDelete(widget);
                                       }}
                                       aria-label="刪除元件"
                                     >
@@ -4983,7 +5000,10 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
                       <button
                         key={tab.id}
                         onClick={() => setWidgetPickerTab(tab.id as "standard" | "freestyle")}
-                        className={`flex-1 flex justify-center py-1.5 rounded-full text-[calc(13px*var(--app-text-scale,1))] font-medium transition-colors ${widgetPickerTab === tab.id ? 'bg-gray-800 text-white' : 'bg-gray-100 text-gray-600'}`}
+                        className="flex-1 flex justify-center py-1.5 rounded-full text-[calc(13px*var(--app-text-scale,1))] font-medium transition-colors"
+                        style={widgetPickerTab === tab.id
+                          ? { background: "var(--c-icon-active)", color: "var(--c-on-active)" }
+                          : { background: "var(--c-input)", color: "var(--c-text)" }}
                       >
                         {tab.label}
                       </button>
@@ -5058,13 +5078,27 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
                           }}
                         >
                           <WidgetRenderer widget={dummyWidget} preview />
-                          <span className="wm-cat-name" style={{ color: "var(--c-home-pink)" }}>{entry.name}</span>
+                          <span className="wm-cat-name">{entry.name}</span>
                         </div>
                       </div>
                     );
                   })}
                   </div>
                 </div>
+              )}
+              {widgetPendingDelete && (
+                <ConfirmDialog
+                  title="移除這個元件？"
+                  message={`「${mergedCatalog.find(e => e.type === widgetPendingDelete.type)?.name || "元件"}」會從桌面拿掉。${Object.keys(widgetPendingDelete.config ?? {}).length ? "放在裡面的圖片和文字會一起刪除，無法復原。" : "之後可以從「新增」再加回來。"}`}
+                  icon={Trash2}
+                  variant="danger"
+                  confirmLabel="移除"
+                  onConfirm={() => {
+                    handleWidgetsChange(widgetsRef.current.filter((w) => w.id !== widgetPendingDelete.id));
+                    setWidgetPendingDelete(null);
+                  }}
+                  onCancel={() => setWidgetPendingDelete(null)}
+                />
               )}
               {/* 資料夾面板與縮圖採用同一個資料夾材質 */}
               {!activeApp && openFolderId && folders[openFolderId] && (() => {

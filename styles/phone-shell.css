@@ -153,7 +153,6 @@
   background-repeat: no-repeat;
   background-position: center;
   background-size: cover;
-  transition: opacity 220ms ease;
 }
 
 /* ── Status bar ── */
@@ -701,25 +700,43 @@
 }
 .edit-mode .widget-delete-btn {
   display: block;
+  position: relative;
   animation: none;
+}
+/* 圓鈕只有 22px，按得到的範圍往左下外擴；不往上，免得和上方的按鈕搶 */
+.widget-delete-btn::after {
+  content: "";
+  position: absolute;
+  inset: 0 -8px -14px -14px;
 }
 
 .edit-mode-edit,
 .edit-mode-done {
   position: absolute;
-  top: 60px;
+  /* 放在第一列上面那條空隙，不壓到元件和它的刪除鈕 */
+  top: max(0px, calc(var(--home-grid-top-offset) - 16px));
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
   z-index: 400;
   background: rgba(0, 0, 0, 0.45);
   color: #fff;
   border: none;
   border-radius: 18px;
-  padding: 7px 18px;
+  padding: 0 18px;
   font-size: calc(14px*var(--app-text-scale,1));
+  line-height: 1;
   font-weight: 500;
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   cursor: pointer;
   letter-spacing: 0.02em;
+}
+.edit-mode-edit::after,
+.edit-mode-done::after {
+  content: "";
+  position: absolute;
+  inset: -14px -8px -2px;
 }
 .edit-mode-edit { left: 16px; }
 .edit-mode-done { right: 16px; }
@@ -930,10 +947,19 @@
   display: none;
 }
 
-.phone-shell.app-open-shell .phone-wallpaper {
+/* App 淡入時桌布留著墊底，播完才藏，免得透過 App 透明的地方露出來；
+   關 App 時桌布馬上回來，不再先露出白底（深色是黑底） */
+.phone-shell.app-open-shell:not([data-app-opening]) .phone-wallpaper {
   opacity: 0 !important;
-  transition-duration: 0s !important;
-  /* hide instantly so it doesn't bleed through transparent app during fade-in */
+}
+
+/* 開 App：淡入加一點往上，不縮放，App 一掛上就量尺寸也不會量錯 */
+.phone-shell[data-app-opening] .phone-workspace.app-open > .phone-app-pane {
+  animation: phone-app-open 220ms var(--ease-out);
+}
+
+@keyframes phone-app-open {
+  from { opacity: 0; transform: translateY(14px); }
 }
 /* 內建頁面沿用桌布。照片多蓋一層霧，避免輪廓干擾閱讀。 */
 .phone-shell:is(
@@ -993,14 +1019,16 @@
 .phone-shell-notice {
   position: absolute;
   left: 50%;
-  top: 46px;
+  /* 標題列下面一點，標題和返回鍵都露出來 */
+  top: calc(var(--page-header-safe-top, 48px) + var(--page-header-content-height, 42px) + 8px);
   transform: translateX(-50%);
   z-index: 8;
   width: min(92%, 320px);
   border-radius: 14px;
-  border: 0;
-  background: rgba(255, 255, 255, 0.9);
-  color: rgba(30, 30, 30, 0.92);
+  border: 1px solid var(--ui-hairline);
+  /* 面板色如果被調成半透明，底下再墊頁面底色，後面的字不會透出來 */
+  background: linear-gradient(var(--c-panel), var(--c-panel)), var(--c-page-body-bg);
+  color: var(--c-text-title);
   padding: 10px 12px;
   font-size: calc(11.7px*var(--app-text-scale,1));
   line-height: 1.35;
