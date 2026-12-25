@@ -3047,7 +3047,7 @@
     height: 300px;
     right: -80px;
     top: 290px;
-    background: var(--mp-c2, rgba(122, 96, 202, 0.42));
+    background: var(--mp-c2, color-mix(in srgb, var(--ui-sky) 42%, transparent));
     animation: mp-drift-b 22s ease-in-out infinite alternate;
 }
 
@@ -5220,7 +5220,7 @@
   --player-veil: color-mix(in srgb, var(--c-page-body-bg) 73%, transparent);
   background: linear-gradient(var(--player-veil), var(--player-veil)), var(--home-wallpaper, url(/dusk-sky.webp)) center / cover;
 }
-[data-float-dark] .music-player.mp-lumen { --player-veil: color-mix(in srgb,var(--ui-depth) 83%,transparent); }
+[data-float-dark] .music-player.mp-lumen { --player-veil: color-mix(in srgb,var(--ui-depth) 95%,transparent); }
 .phone-shell:has(.phone-wallpaper[data-custom]) .mp-lumen { --player-veil: color-mix(in srgb,var(--c-page-body-bg) 92%,transparent); }
 .mp-lumen .mp-ambient { opacity: .045; }
 .mp-lumen .mp-top { justify-content: space-between; }
