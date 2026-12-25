@@ -7,6 +7,11 @@
   --sky-text: "Float Sans Light TC", var(--sky-sans);
   --sky-text-stroke: .16px;
 }
+/* 往上捲時天空收進標題列的比例：地平線要剛好落在標題列下緣，螢幕越矮就收少一點，不然亮線會穿過標題 */
+.phone-shell .chat-app { --sky-squash: .29; }
+@media (max-height: 830px) { .phone-shell .chat-app { --sky-squash: .312; } }
+@media (max-height: 700px) { .phone-shell .chat-app { --sky-squash: .38; } }
+
 /* 使用者選了別的字體模式、粗字重或自己的字型：全部照她的 */
 .phone-shell[data-type-mode="serif"] .chat-app { --sky-sans: var(--float-body); --sky-text: var(--sky-sans); --sky-text-stroke: 0; }
 .phone-shell:is([data-custom-font], [data-type-mode="sans"], [data-font-weight="700"]) .chat-app { --sky-sans: var(--float-body); --sky-num: var(--sky-sans); --sky-text: var(--sky-sans); --sky-text-stroke: 0; }

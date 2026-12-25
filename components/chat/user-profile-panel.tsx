@@ -479,15 +479,15 @@ function ChatCSSEditor({ onBack }: { onBack: () => void }) {
     };
 
     return (
-        <PageShell title="自定義 CSS" onBack={() => { window.dispatchEvent(new CustomEvent("chat-hide-tabbar", { detail: false })); onBack(); }}>
+        <PageShell title="自訂 CSS" onBack={() => { window.dispatchEvent(new CustomEvent("chat-hide-tabbar", { detail: false })); onBack(); }}>
             <div className="p-4 flex flex-col gap-3 flex-1">
                 <div className="ts-12 text-[var(--c-text)] opacity-70">
-                    在此輸入 CSS 自定義聊天頁面樣式（聯絡人列表、朋友圈、聊天室預設樣式等）。單獨聊天室的 CSS 優先順序更高。
+                    在此輸入 CSS 自訂聊天頁面樣式（聯絡人列表、朋友圈、聊天室預設樣式等）。單獨聊天室的 CSS 優先。
                 </div>
                 <textarea
                     value={css}
                     onChange={(e) => setCss(e.target.value)}
-                    placeholder="/* 輸入 CSS 自定義聊天頁面樣式... */"
+                    placeholder="/* 輸入 CSS 自訂聊天頁面樣式... */"
                     className="ui-textarea font-mono ts-13 leading-relaxed flex-1"
                     style={{ minHeight: 280, resize: "none", scrollbarWidth: "none" }}
                 />

@@ -493,7 +493,7 @@ export function MomentsFeed({ onCloseApp }: MomentsFeedProps) {
                                     {userIdentity?.avatarUrl ? <img src={userIdentity.avatarUrl} alt="" /> : <NameInitial name={userIdentity?.name || "我"} />}
                                 </span>
                                 <span className="moments-menu-name">{userIdentity?.name ?? "我"}</span>
-                                <span className="moments-menu-stats"><b>128</b> 追蹤中　<b>12.4K</b> 追蹤者　<b>8.2M</b> 獲讚與收藏</span>
+                                <span className="moments-menu-stats"><b>128</b>&nbsp;追蹤中　<b>12.4K</b>&nbsp;追蹤者　<b>8.2M</b>&nbsp;獲讚與收藏</span>
                                 {editingSignature ? (
                                     <input
                                         ref={sigInputRef}

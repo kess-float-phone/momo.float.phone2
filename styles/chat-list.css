@@ -82,6 +82,9 @@
 :where([data-float-theme="dark"][data-float-dark="app"]) .chat-sky-inner > .art-backdrop.chat-list-sky {
   --art-veil: linear-gradient(rgb(28 35 45 / 0%) 12%, rgb(28 35 45 / 58%) 28%, rgb(28 35 45 / 66%) 40%, rgb(28 35 45 / 54%) 43%, rgb(28 35 45 / 44%) 52%, rgb(28 35 45 / 32%) 70%);
 }
+:where([data-float-theme="dark"][data-float-dark="app"]) .chat-list-subpage > .art-backdrop.art-backdrop.art-backdrop {
+  --art-veil: linear-gradient(rgb(28 35 45 / 20%) 18%, rgb(28 35 45 / 66%) 32%, rgb(28 35 45 / 70%) 41%, rgb(28 35 45 / 44%) 52%, rgb(28 35 45 / 32%) 70%);
+}
 :where([data-float-theme="dark"][data-float-dark="app"]) .chat-list-page .chat-list-initial { background: linear-gradient(160deg, #747d8b, #515966); }
 
 /* ── 標題列 ── */
@@ -162,7 +165,7 @@
   transition: height 220ms var(--ease-out, ease-out);
 }
 .chat-list-page[data-searching] .chat-list-horizon { height: 0; }
-.phone-shell .chat-list-page[data-searching] > .chat-list-sky { transform: scaleY(.29); transform-origin: top; animation: none !important; }
+.phone-shell .chat-list-page[data-searching] > .chat-list-sky { transform: scaleY(var(--sky-squash)); transform-origin: top; animation: none !important; }
 
 .phone-shell .chat-app .chat-list-page .chat-list-tabs {
   position: relative;
@@ -346,8 +349,8 @@
       height: 100cqh;
       background: var(--art-veil, none), var(--sky-image) center / cover no-repeat;
       background-color: var(--sky-deep);
-      -webkit-mask-image: linear-gradient(#000 calc((var(--tabs-end) - 7px) / .29), transparent calc((var(--tabs-end) + 20px) / .29));
-      mask-image: linear-gradient(#000 calc((var(--tabs-end) - 7px) / .29), transparent calc((var(--tabs-end) + 20px) / .29));
+      -webkit-mask-image: linear-gradient(#000 calc((var(--tabs-end) - 7px) / var(--sky-squash)), transparent calc((var(--tabs-end) + 20px) / var(--sky-squash)));
+      mask-image: linear-gradient(#000 calc((var(--tabs-end) - 7px) / var(--sky-squash)), transparent calc((var(--tabs-end) + 20px) / var(--sky-squash)));
       transform-origin: top;
       opacity: 0;
       pointer-events: none;
@@ -355,14 +358,20 @@
       animation-timeline: --chat-list;
       animation-range: 0 300px, calc(51.5cqh - var(--tabs-end) - 8px) calc(51.5cqh - var(--tabs-end) - 1px);
     }
-    .phone-shell:not([data-ui-motion="off"]) .chat-list-page[data-searching] .chat-list-tabs::before { animation: none; opacity: 1; transform: scaleY(.29); }
+    .phone-shell:not([data-ui-motion="off"]) .chat-list-page[data-searching] .chat-list-tabs::before { animation: none; opacity: 1; transform: scaleY(var(--sky-squash)); }
   }
 }
-@keyframes chat-list-sky { to { transform: scaleY(.29); } }
+@keyframes chat-list-sky { to { transform: scaleY(var(--sky-squash)); } }
 @keyframes chat-list-tabs { to { opacity: 1; } }
 
 /* ── 新增好友頁 ── */
-.chat-list-subpage { position: absolute; inset: 0; z-index: 9999; background: var(--sky-deep); }
+.chat-list-subpage { position: absolute; inset: 0; z-index: 9999; overflow: hidden; background: var(--sky-deep) var(--sky-under, url("/art/chat/sky.webp")) 50% 100% / 100% 200% no-repeat; }
+/* 跟聯絡人頁一樣把天空往上推：地平線在標題列下面，輸入框和說明都落在雲海上，字才讀得到 */
+.phone-shell .chat-list-page .chat-list-subpage > .art-backdrop {
+  transform: translateY(calc(var(--page-header-safe-top, 48px) + var(--page-header-content-height, 54px) - 41.6%));
+  -webkit-mask-image: linear-gradient(#000 76%, transparent);
+  mask-image: linear-gradient(#000 76%, transparent);
+}
 .phone-shell .chat-list-page .chat-list-subpage .page-body { padding-inline: 14px; }
 .phone-shell .chat-list-page .chat-list-subpage .menu-group { border: 1px solid var(--sky-rim); border-radius: 24px; background: color-mix(in srgb, var(--sky-solid) 80%, transparent); }
 
@@ -376,12 +385,15 @@
 .phone-shell .chat-list-page .ui-btn:is(.ui-btn-success, .ui-btn-primary) { background: rgb(255 255 255 / 20%); color: #fff; box-shadow: inset 0 0 0 .6px var(--sky-rim); }
 
 /* 選單、彈窗、新手清單的標題和按鈕也用細明體 */
-.phone-shell .chat-list-page :is(.chat-list-me-name, .menu-option-border span, .modal-header-title, .ui-btn, .menu-label, .chat-inbox-results > .rounded-2xl .ts-14) {
+.phone-shell .chat-list-page :is(.chat-list-me-name, .menu-option-border span, .modal-header-title, .freq-dialog > .ts-17, .ui-btn, .menu-label, .chat-inbox-results > .rounded-2xl .ts-14) {
   font-family: var(--float-art-serif);
   font-weight: 400;
   letter-spacing: .03em;
 }
 .chat-list-page :is(.menu-desc, .chat-contact-name, .chat-list-me-status, .ui-input, .chat-list-subpage .ui-empty) { font-family: var(--float-art-sans-light); font-weight: var(--float-weight, 400); }
+
+/* 選到的群成員：跟未讀點同一個淡橘，不用鮮綠 */
+.phone-shell .chat-list-page .chat-contact-list { --c-success: var(--sky-dot); }
 
 /* ── 聯絡人、主頁和主頁裡的設定頁 ──
    同一張天空往上推：地平線落在標題列下面，內容都在雲海上。
@@ -419,7 +431,7 @@
   to { transform: translateY(calc(var(--sky-head) - 41.6%)); }
 }
 
-.chat-contacts-body { padding: 0 14px; }
+.chat-contacts-body { padding: 0 14px; overflow-x: clip; }
 .chat-contacts-search { display: flex; align-items: center; height: 76px; }
 .phone-shell .chat-contacts-page .chat-search-bar {
   width: 100%;
@@ -461,3 +473,34 @@
 .phone-shell .chat-sky-inner .menu-label { color: var(--sky-paper); font-family: var(--sky-serif); font-weight: var(--float-weight, 400); }
 .phone-shell .chat-sky-inner :is(.menu-desc, .menu-group-desc) { color: var(--sky-muted); font-family: var(--sky-sans); }
 .phone-shell .chat-sky-inner .menu-label-danger { color: #ffb3a8; }
+/* 自訂 CSS 的說明、單行小字：說明字不再打淡 */
+.phone-shell .chat-sky-inner .page-body .ts-12:is(.opacity-65, .opacity-70) { opacity: 1; font-family: var(--sky-sans); }
+/* 還沒有安裝外掛：外面已經有一張卡，裡面不再框一次 */
+.phone-shell .chat-sky-inner .menu-group .ui-empty { margin: 0; border: 0; background: none; }
+/* 匯入、日誌、文件的小圖示：顏色寫在行內，改成跟其他列一樣的白玻璃 */
+.phone-shell .chat-sky-inner .menu-group > .menu-item > .menu-icon { background: rgb(255 255 255 / 9%) !important; color: var(--sky-paper) !important; }
+/* 新建圖集 */
+.phone-shell .chat-sky-inner button.border-dashed { border-color: rgb(255 255 255 / 42%); background: var(--sky-glass); opacity: 1; }
+
+/* 餘額管理：淺藍白卡、白底白字的「新增卡」都寫死在行內，這裡換成同一套玻璃；銀行卡本身不動 */
+.phone-shell .chat-sky-inner .wallet-page-root { --c-success: #a9dcbb; --c-danger: #ffb3a8; }
+.phone-shell .chat-sky-inner .wallet-page-root section.rounded-2xl {
+  border: 1px solid var(--sky-rim) !important;
+  border-radius: 26px;
+  background: var(--sky-glass) !important;
+  box-shadow: none !important;
+  color: var(--sky-paper) !important;
+}
+.phone-shell .chat-sky-inner .wallet-page-root section :is(.font-bold, .font-semibold) { font-weight: var(--float-weight, 400); letter-spacing: .02em; }
+.phone-shell .chat-sky-inner .wallet-page-root section :is(h2, .ts-13) { font-family: var(--sky-serif); }
+.phone-shell .chat-sky-inner .wallet-page-root section :is(.ts-34, .ts-26) { font-family: var(--sky-num) !important; }
+.phone-shell .chat-sky-inner .wallet-page-root section.rounded-2xl [class*="opacity-"] { color: var(--sky-muted); opacity: 1; }
+.phone-shell .chat-sky-inner .wallet-page-root :is(.wallet-balance-action, .wallet-bank-action, h2 + button) {
+  border: 1px solid var(--sky-rim);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 9%) !important;
+  color: var(--sky-paper) !important;
+  font-family: var(--sky-serif);
+  font-weight: var(--float-weight, 400);
+}
+.phone-shell .chat-sky-inner .wallet-page-root .wallet-bank-action:last-child { color: var(--c-danger) !important; }

@@ -181,7 +181,7 @@
   .moments-menu-me { display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 12px; align-items: center; padding: 12px 16px 6px; border-bottom: 1px solid color-mix(in srgb, currentColor 14%, transparent); }
   .moments-menu .chat-list-me-avatar { grid-row: span 2; width: 40px; height: 40px; }
   .moments-menu-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--float-weight, 400) calc(16px * var(--app-text-scale, 1))/1.35 var(--sky-serif); }
-  .moments-menu-stats { font: var(--float-weight, 400) calc(11px * var(--app-text-scale, 1))/1.45 var(--sky-sans); }
+  .moments-menu-stats { word-break: keep-all; font: var(--float-weight, 400) calc(11px * var(--app-text-scale, 1))/1.45 var(--sky-sans); }
   .moments-menu-stats b { font-family: var(--sky-num); font-weight: inherit; }
   .moments-menu .moments-menu-signature { grid-column: 1 / -1; min-width: 0; min-height: 40px; padding: 4px 0; border: 0; background: none; color: inherit; text-align: start; font: var(--float-weight, 400) calc(13px * var(--app-text-scale, 1))/1.45 var(--sky-sans); overflow-wrap: anywhere; }
   .moments-menu input.moments-menu-signature { width: 100%; font-size: max(16px, calc(13px * var(--app-text-scale, 1))); outline: 0; }
@@ -191,6 +191,7 @@
 
   /* ── 選單、留言輸入、發文、彈窗 ── */
   .moments-art .moment-art-actions .feed-post-action-menu { top: auto; right: 14px; bottom: 32px; border-radius: 18px; background: color-mix(in srgb, var(--mo-solid) 90%, transparent); border-color: var(--mo-line); box-shadow: none; backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
+  .moments-art .feed-post-action-menu button { min-height: 44px; padding-inline: 12px; font: var(--float-weight, 400) calc(13.5px * var(--app-text-scale, 1))/1.4 var(--sky-serif); }
   .moments-art .feed-comment-modal-backdrop { background: var(--mo-scrim); }
   :is(.moments-art, .moments-modal) {
     :is(.feed-comment-modal-dialog, .compose-modal, .modal-dialog) {
@@ -246,6 +247,7 @@
     --mo-header: linear-gradient(#333c47, #4a525d 60%, #59606a);
   }
   .moments-art.has-cover { --mo-header: linear-gradient(#242c36, #333b46); }
+  .moments-menu .chat-list-initial { background: linear-gradient(160deg, #747d8b, #515966); }
   .phone-shell .moments-art .moments-menu { border-color: var(--mo-rim); background: rgb(50 58 69 / 88%); }
 }
 
@@ -273,16 +275,19 @@
         animation-range: 0 300px;
       }
       .moments-art { --mo-glass: linear-gradient(rgb(255 247 242 / 6%), rgb(240 246 255 / 3.4%) 220px); --mo-chip: rgb(255 255 255 / 10%); }
+      /* 捲動中開彈窗，標題列要鋪底：鋪同一張已經收上去的天空，看起來跟沒開彈窗一樣 */
+      .moments-art:not(.has-cover) { --mo-header: url("/art/chat/sky-moments.webp") 50% 0 / 100% calc(100cqh * var(--sky-squash)) no-repeat; }
     }
     :where(html[data-float-theme="dark"][data-float-dark="app"] .phone-shell:not([data-ui-motion="off"])) {
       .moments-art { --mo-glass: rgb(98 105 116 / 24%); --mo-chip: rgb(62 70 82 / 72%); }
+      .moments-art:not(.has-cover) { --mo-header: linear-gradient(rgb(28 35 45 / 0%) 24%, rgb(28 35 45 / 62%) 58%, rgb(28 35 45 / 72%) 95%, transparent), url("/art/chat/sky-room-dark.webp") 50% 0 / 100% calc(100cqh * var(--sky-squash)) no-repeat; }
       /* 天空收進標題列時，地平線上面那段亮光也要壓暗，標題和圖示才清楚 */
       .moments-sky.moments-sky::after { background: linear-gradient(rgb(28 35 45 / 0%) 10%, rgb(28 35 45 / 62%) 24%, rgb(28 35 45 / 72%) 39.5%, transparent 41.5%); }
     }
   }
 }
 /* 夕陽正下方那一帶雲比較亮：跟著捲動暗下來，停在最上面時是原圖 */
-@keyframes moments-sky { to { transform: scaleY(.29); } }
+@keyframes moments-sky { to { transform: scaleY(var(--sky-squash)); } }
 @keyframes moments-dusk { to { opacity: 1; } }
 
 /* 發文浮現：自己剛發的、剛生成的那一則從上面落下來一次 */
