@@ -2223,7 +2223,7 @@ export function CustomAppRunner({
             </div>
             <div className="app-market-sheet-body">
               <p className="app-market-delete-copy">
-                將移除桌面圖示、權限授權和執行檔案。聊天曆史裡的 APP 卡片會保留。
+                將移除桌面圖示、權限授權和執行檔案。聊天記錄裡的 APP 卡片會保留。
               </p>
               <div className="app-market-sheet-actions stacked">
                 <button type="button" className="app-market-secondary" onClick={() => void handleUninstall(false)}>

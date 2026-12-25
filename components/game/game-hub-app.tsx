@@ -45,6 +45,7 @@ import {
 } from "@/lib/game-hall-client";
 import { useAccount } from "@/lib/account-context";
 import { OnlineRoomConnection, onlineCloudApi } from "@/lib/online-room-client";
+import { getGameBuiltinTemplate } from "@/lib/game-builtins";
 import { submitContentReport } from "@/lib/moderation-client";
 import { buildGameRolePackage, callGameLLM } from "@/lib/game-engine";
 import { describeCallLimit, GAME_EVENT_LIMIT, GAME_EVENT_SUMMARY_MAX, GAME_LLM_LIMIT, gameEventLimiter, gameLlmLimiter, runWithCallLimit } from "@/lib/app-call-limiter";
@@ -1274,7 +1275,12 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
     }
   }
 
-  function openRuntime(item: GameInstalledItem): void {
+  function openRuntime(installed: GameInstalledItem): void {
+    // 內建遊戲用這一版的內容跑，早就加入收藏櫃的人才拿得到修正；存檔裡的快照不改
+    const builtin = getGameBuiltinTemplate(installed.remoteTemplateId);
+    const item = builtin
+      ? { ...installed, templateSnapshot: { ...installed.templateSnapshot, gameHtml: builtin.gameHtml } }
+      : installed;
     const nextStage = item.templateSnapshot.allowExternalControl
       ? "permission"
       : item.templateSnapshot.roleSlots.length > 0 ? "picker" : "game";
@@ -2913,7 +2919,7 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
               <b aria-live="polite">{filteredCatalog.length} 款 · 已入櫃 {filteredCatalog.filter(game => installedTemplateIds.has(game.id)).length}</b>
             </div>
             {filteredCatalog.length === 0 ? (
-              <div className="game-empty">遊戲大廳暫時空空噠～</div>
+              <div className="game-empty">{hallSearch.trim() ? `找不到「${hallSearch.trim()}」，換個字試試` : catalog.length > 0 ? "這個分類還沒有遊戲" : "大廳還沒有遊戲"}</div>
             ) : filteredCatalog.map((template, index) => renderGameCard(template, index))}
           </section>
         ) : null}

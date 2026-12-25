@@ -595,6 +595,7 @@ export default function SceneViewport({
   objects,
   selectedId,
   placingModel,
+  onCancelPlace,
   settings,
   onSelect,
   onPlace,
@@ -606,6 +607,7 @@ export default function SceneViewport({
   objects: SceneObject[];
   selectedId: string | null;
   placingModel: { url: string; name: string } | null;
+  onCancelPlace: () => void;
   settings: SceneSettings;
   onSelect: (id: string | null) => void;
   onPlace: (position: [number, number, number]) => void;
@@ -772,7 +774,8 @@ export default function SceneViewport({
 
       {placingModel && (
         <div className="wb-placing-hint">
-          點地面放置「{placingModel.name}」
+          <span>點地面放置「{placingModel.name}」</span>
+          <button type="button" onClick={onCancelPlace}>取消</button>
         </div>
       )}
       {loadingModelNames.length > 0 && (

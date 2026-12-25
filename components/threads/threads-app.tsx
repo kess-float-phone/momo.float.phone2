@@ -40,7 +40,8 @@ function Avatar({ name, avatar }: { name: string; avatar?: string | null }) {
 function PostThumb({ post }: { post: ThreadsPost }) {
   const [hidden, setHidden] = useState(false);
   const src = post.media_type === "VIDEO" ? post.thumbnail_url : post.media_url || post.thumbnail_url;
-  if (!src || hidden) return null;
+  if (!src) return null;
+  if (hidden) return <p className="threads-note">圖片載入不出來，重新整理或到脆看原文</p>;
   // eslint-disable-next-line @next/next/no-img-element
   return <img className="threads-thumb" src={src} alt="" loading="lazy" onError={() => setHidden(true)} />;
 }

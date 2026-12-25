@@ -211,18 +211,40 @@
   transform: translateX(-50%);
   z-index: 8;
   max-width: calc(100% - 32px);
-  overflow: hidden;
-  text-overflow: ellipsis;
+  display: flex;
+  align-items: center;
+  gap: 6px;
   white-space: nowrap;
   background: rgba(18, 17, 16, 0.72);
   backdrop-filter: blur(30px);
   -webkit-backdrop-filter: blur(30px);
   color: rgba(255, 255, 255, 0.9);
-  padding: 8px 20px;
-  border-radius: 20px;
+  padding: 0 4px 0 18px;
+  border-radius: 22px;
   font-size: calc(13px*var(--app-text-scale,1));
   pointer-events: none;
   border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.wb-placing-hint span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wb-placing-hint button {
+  flex-shrink: 0;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  pointer-events: auto;
 }
 
 .wb-model-loading-toast {

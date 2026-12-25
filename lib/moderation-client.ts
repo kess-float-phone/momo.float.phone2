@@ -1,5 +1,7 @@
 // 內容管理客戶端：舉報提交、管理員判定與管理中心操作的統一封裝。
 
+import { connectionErrorText } from "./connection-error-text";
+
 export type ReportContentType = "market_app" | "game" | "game_comment" | "online_doc" | "online_room";
 
 export type ContentReport = {
@@ -24,7 +26,7 @@ export async function moderationApi(body: Record<string, unknown>): Promise<Reco
     credentials: "include",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
-  });
+  }).catch((err: unknown) => { throw new Error(connectionErrorText(err) ?? String(err)); });
   const data = await response.json().catch(() => ({})) as Record<string, unknown>;
   if (!response.ok || data.ok !== true) {
     throw new Error(String(data.error ?? `內容管理介面失敗（HTTP ${response.status}）`));
