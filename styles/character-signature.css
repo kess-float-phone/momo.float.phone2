@@ -6,10 +6,13 @@
   max-width: 100%;
   vertical-align: middle;
 }
-.char-signature[data-kind="ink"] {
+.char-signature[data-kind="ink"] { background: var(--signature-image) center / contain no-repeat; }
+/* 深色底：拿透明度當遮罩，改成當下文字色 */
+.char-signature[data-kind="ink"][data-tone="text"],
+:where([data-float-theme="dark"][data-float-dark="app"]) .char-signature[data-kind="ink"][data-tone="auto"] {
   background: currentColor;
-  -webkit-mask: center / contain no-repeat;
-  mask: center / contain no-repeat;
+  -webkit-mask: var(--signature-image) center / contain no-repeat;
+  mask: var(--signature-image) center / contain no-repeat;
 }
 .char-signature[data-kind="photo"] { object-fit: contain; }
 .char-signature[data-kind="name"] {
