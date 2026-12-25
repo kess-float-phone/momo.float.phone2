@@ -3,20 +3,23 @@
   --vb-ink: #2e4a29;
   --vb-sub: #54664e;
   --vb-word: #34512f;
+  --vb-faint: #787966;
   --vb-paper: #f6f2ec;
-  --vb-under: #e9e3d6;
-  --vb-leaf: #cbdcc2;
+  --vb-under: #e6dfd1;
+  --vb-leaf: #dadecb;
+  --vb-face: #d3ddc6;
   --vb-pill: rgb(255 255 255 / 9%);
   --vb-pill-main: rgb(206 219 190 / 8%);
-  --vb-pill-edge: rgb(255 255 255 / 58%);
+  --vb-pill-edge: rgb(255 255 255 / 44%);
+  --vb-glint: rgb(255 255 255 / 26%);
   --vb-line: rgb(74 103 72 / 16%);
   --vb-track: rgb(98 130 100 / 48%);
   --vb-well: rgb(255 255 255 / 55%);
   --vb-danger: #a03a3a;
-  --vb-shade: rgb(58 76 54 / 24%);
+  --vb-shade: rgb(92 88 60 / 24%);
   --vb-emboss: 0 1px 0 rgb(255 255 255 / 85%);
   --vb-grain: url("/art/vocab/paper.webp");
-  --vb-shadow: 0 1px 1px rgb(75 70 50 / 9%), 0 12px 26px -8px rgb(58 80 54 / 20%);
+  --vb-shadow: 0 1px 1px rgb(92 84 56 / 9%), 0 14px 30px -8px rgb(92 88 60 / 22%);
   --vb-overlay: rgb(44 60 44 / 26%);
   --c-text-title: var(--vb-ink);
   --c-text: var(--vb-sub);
@@ -28,12 +31,15 @@
   --vb-ink: #dfe9dc;
   --vb-sub: #b6c6bc;
   --vb-word: #dfe9dc;
+  --vb-faint: #b6c6bc;
   --vb-paper: #2b4356;
   --vb-under: #22384a;
   --vb-leaf: #37554f;
+  --vb-face: #37554f;
   --vb-pill: rgb(210 230 225 / 6%);
   --vb-pill-main: rgb(122 166 132 / 30%);
   --vb-pill-edge: rgb(205 226 214 / 26%);
+  --vb-glint: rgb(205 226 214 / 10%);
   --vb-line: rgb(205 226 214 / 17%);
   --vb-track: rgb(190 215 200 / 28%);
   --vb-well: rgb(8 18 32 / 38%);
@@ -99,29 +105,39 @@
 /* 底下兩張紙固定不動，翻的是最上面那張 */
 .vb-deck { position: relative; margin-right: 6px; perspective: 1400px; }
 .vb-deck::before, .vb-deck::after { content: ""; position: absolute; border-radius: 12px; }
-.vb-deck::before { inset: 10px -9px -10px 8px; background: var(--vb-leaf); transform: rotate(-.6deg); box-shadow: 4px 16px 24px -4px var(--vb-shade), 0 2px 5px var(--vb-shade); }
+.vb-deck::before { inset: 10px -9px -10px 8px; background: var(--vb-leaf); transform: rotate(-.6deg); box-shadow: 6px 16px 30px -4px var(--vb-shade), 1px 2px 5px var(--vb-shade); }
 .vb-deck::after { inset: 6px -4px -5px 6px; background: var(--vb-under); transform: rotate(.3deg); box-shadow: 0 1px 3px var(--vb-shade); }
 .vb-deck > * { position: relative; z-index: 1; }
 .vb-deck .vb-paper { box-shadow: inset 0 1px 0 rgb(255 255 255 / 60%), 0 1px 3px var(--vb-shade); }
 :where([data-float-theme="dark"][data-float-dark="app"]) .vb-deck .vb-paper { box-shadow: inset 0 1px 0 rgb(255 255 255 / 9%), 0 1px 3px var(--vb-shade); }
 .vb-flash, .vb-flash-inner { display: grid; grid-template-columns: minmax(0, 1fr); width: 100%; }
-.vb-flash { animation: vb-card-in 280ms var(--ease-out, ease-out); }
-.vb-flash-inner { transform-style: preserve-3d; transition: transform 480ms var(--ease-default, ease); }
+.vb-flash { position: relative; animation: vb-card-in 280ms var(--ease-out, ease-out); }
+.vb-app .vb-flip { position: absolute; inset: 0; border-radius: 12px; }
+.vb-flash-inner { position: relative; pointer-events: none; transform-style: preserve-3d; transition: transform 480ms var(--ease-default, ease); }
 .vb-flash[data-flipped="true"] .vb-flash-inner { transform: rotateY(180deg); }
 .vb-face, .vb-note { min-height: clamp(208px, 27dvh, 236px); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 46px 24px 54px; }
 .vb-face { grid-area: 1 / 1; min-width: 0; position: relative; container-type: inline-size; overflow-wrap: anywhere; -webkit-backface-visibility: hidden; backface-visibility: hidden; }
 .vb-face.is-back { transform: rotateY(180deg); gap: 8px; }
 .vb-corner { position: absolute; top: 15px; right: 18px; }
 .vb-word { max-width: 100%; font-size: clamp(22px, calc(100cqw / var(--word-ems)), calc(56px * var(--app-text-scale, 1))); line-height: 1.2; color: var(--vb-word); text-shadow: var(--vb-emboss); }
-.vb-turn { position: absolute; inset: auto 0 17px; display: flex; align-items: center; justify-content: center; gap: 9px; font-size: calc(13px * var(--app-text-scale, 1)); letter-spacing: .1em; }
+/* 音標與喇叭：沒有音標時只剩喇叭，兩個都沒有就不占位子 */
+.vb-sound { display: flex; align-items: center; justify-content: center; gap: 4px; max-width: 100%; min-height: 44px; margin: 4px 0 -14px; color: var(--vb-faint); }
+.vb-ipa { min-width: 0; font-size: calc(19px * var(--app-text-scale, 1)); line-height: 1.4; }
+.vb-app .vb-speak { flex: none; width: 44px; height: 44px; display: grid; place-items: center; color: var(--vb-faint); }
+.vb-face:not(.is-back) .vb-speak:not(:disabled) { pointer-events: auto; }
+.vb-app .vb-speak[data-speaking] { color: var(--vb-ink); }
+.vb-row-ipa { margin-left: 8px; }
+/* 內建明體缺幾個音標字母，混字型會忽寬忽窄：整串用同一個有齊的字型 */
+.phone-shell .vb-app :is(.vb-ipa, .vb-row-ipa) { font-family: "Times New Roman", var(--float-heading, serif); letter-spacing: .02em; }
+.vb-turn { position: absolute; inset: auto 0 17px; display: flex; align-items: center; justify-content: center; gap: 9px; font-size: var(--art-small); letter-spacing: .1em; }
 .vb-back-word { font-size: calc(17px * var(--app-text-scale, 1)); color: var(--vb-sub); }
 .vb-meaning { font-size: calc(24px * var(--app-text-scale, 1)); line-height: 1.4; letter-spacing: .04em; text-shadow: var(--vb-emboss); }
 .vb-meaning[data-long] { font-size: calc(17px * var(--app-text-scale, 1)); line-height: 1.6; letter-spacing: 0; }
 .vb-example { margin-top: 6px; padding-top: 12px; border-top: 1px solid var(--vb-line); max-width: 100%; font-size: var(--art-body); line-height: 1.6; color: var(--vb-sub); }
 
 .vb-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; padding-inline: 12px; align-items: stretch; }
-.vb-app .vb-pill { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 46px; padding: 8px 14px; border: 1px solid var(--vb-pill-edge); border-radius: 23px; background: var(--vb-pill); font-size: var(--art-body); letter-spacing: .06em; line-height: 1.35; transition: transform 140ms ease, opacity 140ms ease; }
-.vb-app .vb-pill.is-main { background: var(--vb-pill-main); }
+.vb-app .vb-pill { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 46px; padding: 8px 14px; border: 1px solid var(--vb-pill-edge); border-radius: 23px; background: linear-gradient(rgb(255 255 255 / 7%), transparent 70%), var(--vb-pill); box-shadow: inset 0 1px 0 var(--vb-glint); font-size: var(--art-body); letter-spacing: .06em; line-height: 1.35; transition: transform 140ms ease, opacity 140ms ease; }
+.vb-app .vb-pill.is-main { background: linear-gradient(rgb(255 255 255 / 5%), transparent 70%), var(--vb-pill-main); }
 .vb-app button:active:not(:disabled) { opacity: .66; }
 .vb-app .vb-pill:active:not(:disabled) { transform: scale(.97); }
 .vb-app .vb-pill:disabled { color: var(--vb-sub); background: transparent; border-color: var(--vb-line); cursor: default; }
@@ -130,7 +146,7 @@
 .vb-app .vb-companion { padding-inline: 8px; }
 .vb-companion-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vb-companion-tail { flex: none; color: var(--vb-sub); }
-.vb-avatar { flex: none; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; background: var(--vb-leaf) center / cover; box-shadow: 0 0 0 1px var(--vb-pill-edge); font-size: 14px; line-height: 1; }
+.vb-avatar { flex: none; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; background: var(--vb-face) center / cover; box-shadow: 0 0 0 1px var(--vb-pill-edge); font-size: 14px; line-height: 1; }
 
 /* 空白、記完、結果 */
 .vb-note { gap: 10px; padding-block: 28px; }

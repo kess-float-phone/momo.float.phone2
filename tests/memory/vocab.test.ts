@@ -3,7 +3,8 @@ import { calls, newChar, setModel } from "./helpers/memory-kit";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { kvSet } from "../../lib/kv-db";
-import { VOCAB_KEY, addWords, applyAnswer, dueWords, loadVocab, newWord, sayVocabCheer } from "../../lib/vocab";
+import { isEnglishWord, pickEnglishVoice, splitPhonetic } from "../../lib/vocab-speech";
+import { VOCAB_KEY, addWords, applyAnswer, dueWords, loadVocab, newWord, parseBulk, sayVocabCheer } from "../../lib/vocab";
 
 test("滿了就不加，最早的字留著，放不下的交還", () => {
     const words = [newWord("a", "一"), newWord("b", "二")];
@@ -32,4 +33,20 @@ test("結束那一句：空白、錯誤都用內建句，只送一次", async ()
     }
     setModel(() => "不錯嘛。\n（多的說明）");
     assert.equal(await sayVocabCheer(id, 3, 1), "不錯嘛。");
+});
+
+test("音標：寫在單字後面或意思前面都拆得出來，文法註記和一般斜線不誤認，看不準就照原樣", () => {
+    const [row] = parseBulk("serene /səˈriːn/：寧靜的");
+    assert.deepEqual(splitPhonetic(row), { word: "serene", phonetic: "/səˈriːn/", meaning: "寧靜的" });
+    assert.deepEqual(splitPhonetic({ word: "dusk", meaning: "[dʌsk] 黃昏" }), { word: "dusk", phonetic: "[dʌsk]", meaning: "黃昏" });
+    for (const [word, meaning] of [["tell [sb]", "告訴"], ["and/or", "和／或"], ["either/or/both", "x"], ["serene", "[adj] 寧靜的"], ["cat", "/貓/ 動物"]]) {
+        assert.deepEqual(splitPhonetic({ word, meaning }), { word, phonetic: "", meaning });
+    }
+});
+
+test("喇叭：只給英文字，沒有英文語音就沒有", () => {
+    assert.ok(isEnglishWord("to make a mountain") && !isEnglishWord("寧靜") && !isEnglishWord("こんにちは"));
+    const voice = (lang: string, localService = true) => ({ lang, localService, default: false });
+    assert.equal(pickEnglishVoice([voice("zh-TW"), voice("ja-JP")]), null);
+    assert.equal(pickEnglishVoice([voice("zh-TW"), voice("en-GB"), voice("en-US")])?.lang, "en-US");
 });

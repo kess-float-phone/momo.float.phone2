@@ -2,7 +2,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { Check, ChevronDown, Ellipsis, FileStack, Layers, Plus, RotateCw, Trash2, UsersRound } from "lucide-react";
+import { Check, ChevronDown, Ellipsis, FileStack, Layers, Plus, RotateCw, Trash2, UsersRound, Volume2 } from "lucide-react";
 import { ArtBackdrop } from "@/components/ui/art-backdrop";
 import { PageShell } from "@/components/ui/page-shell";
 import { loadCharacters } from "@/lib/character-storage";
@@ -21,6 +21,7 @@ import {
   sayVocabCheer,
   type VocabWord,
 } from "@/lib/vocab";
+import { isEnglishWord, pickEnglishVoice, splitPhonetic } from "@/lib/vocab-speech";
 
 type Tab = "review" | "words" | "wrong";
 type AddMode = "one" | "bulk";
@@ -44,15 +45,77 @@ function Avatar({ who }: { who: CharLite }) {
   );
 }
 
+/** 裝置內建的英文語音；清單常常晚一點才到，有的 iPhone 不會通知，所以再補問幾次 */
+function useEnglishVoice(): SpeechSynthesisVoice | null {
+  const [voice, setVoice] = useState<SpeechSynthesisVoice | null>(null);
+  useEffect(() => {
+    const synth = window.speechSynthesis;
+    if (!synth || typeof SpeechSynthesisUtterance === "undefined") return;
+    const read = () => setVoice(pickEnglishVoice(synth.getVoices()));
+    read();
+    synth.addEventListener?.("voiceschanged", read);
+    const timers = [400, 1500, 4000].map(ms => window.setTimeout(read, ms));
+    return () => {
+      synth.removeEventListener?.("voiceschanged", read);
+      timers.forEach(clearTimeout);
+    };
+  }, []);
+  return voice;
+}
+
+/** 小喇叭：再按一次從頭唸；換字、翻面、離開頁面就停。只停自己開口的，不動別處的聲音 */
+function SpeakButton({ text, voice, off }: { text: string; voice: SpeechSynthesisVoice; off: boolean }) {
+  const [speaking, setSpeaking] = useState(false);
+  const current = useRef<SpeechSynthesisUtterance | null>(null);
+  const stop = () => {
+    if (!current.current) return;
+    current.current = null;
+    window.speechSynthesis.cancel();
+    setSpeaking(false);
+  };
+  useEffect(() => {
+    if (off) stop();
+  }, [off]);
+  useEffect(() => {
+    const onHide = () => { if (document.hidden) stop(); };
+    document.addEventListener("visibilitychange", onHide);
+    return () => {
+      document.removeEventListener("visibilitychange", onHide);
+      stop();
+    };
+  }, []);
+  const speak = () => {
+    stop();
+    const said = new SpeechSynthesisUtterance(text);
+    said.voice = voice;
+    said.lang = voice.lang;
+    said.rate = 0.9;
+    said.onend = said.onerror = () => {
+      if (current.current !== said) return;
+      current.current = null;
+      setSpeaking(false);
+    };
+    current.current = said;
+    setSpeaking(true);
+    window.speechSynthesis.speak(said);
+  };
+  return (
+    <button type="button" className="vb-speak" aria-label={`唸 ${text}`} data-speaking={speaking ? "true" : undefined} disabled={off} onClick={speak}>
+      <Volume2 size={21} aria-hidden="true" />
+    </button>
+  );
+}
+
 /** 疊在一起的紙：單字、空白頁、結果都寫在同一張卡上 */
 function Paper({ children }: { children: ReactNode }) {
   return <div className="vb-deck"><div className="vb-paper vb-note">{children}</div></div>;
 }
 
 function WordRow({ word, tag, children }: { word: VocabWord; tag: string; children: ReactNode }) {
+  const view = splitPhonetic(word);
   return (
     <li className="vb-row">
-      <span className="vb-row-main"><span className="vb-row-word">{word.word}</span><span className="vb-small">{word.meaning}</span></span>
+      <span className="vb-row-main"><span className="vb-row-word">{view.word}{view.phonetic && <span className="vb-small vb-row-ipa">{view.phonetic}</span>}</span><span className="vb-small">{view.meaning}</span></span>
       <span className="vb-small vb-row-tag">{tag}</span>
       {children}
     </li>
@@ -199,6 +262,10 @@ export function VocabApp({ onClose }: { onClose: () => void }) {
     }
   };
 
+  const voice = useEnglishVoice();
+  const view = card && splitPhonetic(card);
+  const speakable = Boolean(voice && view && isEnglishWord(view.word));
+
   const companion = chars.find(c => c.id === charId);
   const companionRow = chars.length === 0 ? (
     <p className="vb-small vb-companion">還沒有角色，也可以直接背</p>
@@ -220,26 +287,33 @@ export function VocabApp({ onClose }: { onClose: () => void }) {
         </p>
       </section>
 
-      {card ? (
+      {card && view ? (
         <>
           <div className="vb-deck">
-            {/* 換下一個字時整張換新（key），不會先看到下一個字的意思 */}
-            <button key={`${card.id}-${stats.done}`} type="button" className="vb-flash" data-flipped={flipped ? "true" : undefined} onClick={() => setFlipped(f => !f)} aria-label={flipped ? `${card.word}：${card.meaning}，翻回單字` : `${card.word}，看意思`}>
-              <span className="vb-flash-inner" style={{ "--word-ems": wordEms(card.word) } as CSSProperties}>
-                <span className="vb-paper vb-face">
+            {/* 換下一個字時整張換新（key），不會先看到下一個字的意思。翻面鈕鋪在紙底下、紙本身不收點擊，喇叭才不會連帶翻面 */}
+            <div key={`${card.id}-${stats.done}`} className="vb-flash" data-flipped={flipped ? "true" : undefined}>
+              <button type="button" className="vb-flip" onClick={() => setFlipped(f => !f)} aria-label={flipped ? `${view.word}：${view.meaning}，翻回單字` : `${view.word}，看意思`} />
+              <div className="vb-flash-inner" style={{ "--word-ems": wordEms(view.word) } as CSSProperties}>
+                <div className="vb-paper vb-face">
                   <span className="vb-small vb-corner">第 {card.box} 格</span>
-                  <span className="vb-word">{card.word}</span>
-                  <span className="vb-turn"><RotateCw size={15} aria-hidden="true" />輕點翻面</span>
-                </span>
-                <span className="vb-paper vb-face is-back">
+                  <span className="vb-word">{view.word}</span>
+                  {(view.phonetic || speakable) && (
+                    <span className="vb-sound">
+                      {view.phonetic && <span className="vb-ipa">{view.phonetic}</span>}
+                      {speakable && voice && <SpeakButton text={view.word} voice={voice} off={flipped} />}
+                    </span>
+                  )}
+                  <span className="vb-turn" aria-hidden="true"><RotateCw size={15} />輕點翻面</span>
+                </div>
+                <div className="vb-paper vb-face is-back" aria-hidden={!flipped}>
                   <span className="vb-small vb-corner">第 {card.box} 格</span>
-                  <span className="vb-back-word">{card.word}</span>
-                  <span className="vb-meaning" data-long={card.meaning.length > 20 ? "true" : undefined}>{card.meaning}</span>
+                  <span className="vb-back-word">{view.word}</span>
+                  <span className="vb-meaning" data-long={view.meaning.length > 20 ? "true" : undefined}>{view.meaning}</span>
                   {card.example && <span className="vb-example">{card.example}</span>}
-                  <span className="vb-turn"><RotateCw size={15} aria-hidden="true" />翻回單字</span>
-                </span>
-              </span>
-            </button>
+                  <span className="vb-turn" aria-hidden="true"><RotateCw size={15} />翻回單字</span>
+                </div>
+              </div>
+            </div>
           </div>
           <div className="vb-actions">
             <button type="button" className="vb-pill" onClick={() => answer(false)}><RotateCw size={18} aria-hidden="true" />再練一次</button>
