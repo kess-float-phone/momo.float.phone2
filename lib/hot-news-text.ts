@@ -80,9 +80,10 @@ export function readableNewsText(raw: unknown): string {
     .replace(/\b(?:href|target|rel|class|style|src|color)\s*=\s*(?:"[^"]*"?|'[^']*'?)/gi, " ")
     .replace(/<\/?(?:a|font|p|br|b|i|em|strong|span|div|img|ol|ul|li)\b/gi, " ")
     .replace(/&[a-z][a-z0-9]{1,30};/gi, " ")
-    // 沒寫 https 的網址（要有斜線和路徑才算，品牌名 abc.com 留著）、整串編號
-    .replace(/(?<![a-z0-9@.-])(?:[a-z0-9-]+\.)+[a-z]{2,8}\/[a-z0-9%?&=_./#~+:-]*/gi, " ")
+    // 舊快取可能已把路徑解成中文。連同查詢參數移除，留下標點後的正文與品牌名 abc.com。
+    .replace(/(?<![a-z0-9@.-])(?:[a-z0-9-]+\.)+[a-z]{2,24}[/?#][^\s<>"'，。！？；、：「」（）]*/gi, " ")
     .replace(/[A-Za-z0-9_-]{48,}/g, " ")
+    .replace(/\s+([，。！？；、：])/gu, "$1")
     .replace(/\s+/g, " ")
     .trim();
 }

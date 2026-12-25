@@ -73,6 +73,8 @@ test("顯示用：切一半的標籤、少分號的實體碼、沒寫 https 的�
     ["捷運新線&nbsp中央社", "捷運新線 中央社"],
     ["捷運新線&bull;中央社", "捷運新線 中央社"],
     ["全文 news.example.com/rss/articles/CBMiYWh0?oc=5 請看", "全文 請看"],
+    ["公告 news.example.org/%E5%8F%B0%E5%8C%97?g=1，明天生效", "公告，明天生效"],
+    ["全文 news.example.org?from=feed 請看", "全文 請看"],
     [`捷運新線 ${"CBMi".repeat(20)}`, "捷運新線"],
     ["AT&T、R&D 與 abc.com 合作，股價 < 100 元，A/B 測試 24/7", "AT&T、R&D 與 abc.com 合作，股價 < 100 元，A/B 測試 24/7"],
   ];
