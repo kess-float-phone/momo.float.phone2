@@ -2,7 +2,7 @@
 // 背景單純的照片：推估原本背景每一處的顏色，整張照比例調成底圖那個位置的顏色。背景跟底圖同色看不出邊，
 //   衣服和皮膚的深淺都還在；確定是背景的地方才變透明（往下捲時才不會跟底圖錯開）。
 // 背景複雜或很暗的照片：越靠外圍越只留細節、明暗交給底圖，像印在霧面紙上，沒有框。
-// 照片到底了，衣服往下延伸一段再淡掉，不會像被切斷。
+// 照片到哪裡，就在那之前用不規則的柔邊淡出；不往下補畫。
 
 export type Rgb = [number, number, number];
 
@@ -86,40 +86,15 @@ export type Figure = {
     data: Uint8ClampedArray;
     w: number;
     h: number;
-    /** 底圖在那個位置的顏色，高度是 h + tail */
+    /** 底圖在那個位置的顏色 */
     scene: Uint8ClampedArray;
-    /** 照片到底之後往下延伸幾行 */
-    tail: number;
     faceX: number;
     faceY: number;
 };
 
-/** 照片到底之後的那幾行：拿最底下幾行往下帶，越往下越糊，看起來是衣服順著淡出去 */
-function drag(values: Float32Array, w: number, h: number, tail: number): Float32Array {
-    const out = new Float32Array(w * tail);
-    const sums = new Float64Array(w + 1);
-    const depth = Math.min(6, h);
-    for (let x = 0; x < w; x += 1) {
-        let v = 0;
-        for (let k = 1; k <= depth; k += 1) v += values[(h - k) * w + x];
-        sums[x + 1] = sums[x] + v / depth;
-    }
-    for (let y = 0; y < tail; y += 1) {
-        const r = Math.round(1 + y * 0.25);
-        const left = 1 - 0.85 * smooth(0, tail * 0.6, y);
-        for (let x = 0; x < w; x += 1) {
-            const a = Math.max(0, x - r);
-            const b = Math.min(w, x + r + 1);
-            out[y * w + x] = (sums[b] - sums[a]) / (b - a) * left;
-        }
-    }
-    return out;
-}
-
 /** 背景單純的照片 */
-export async function blendPlain({ data, w, h, scene, tail, faceY }: Figure, base: Rgb): Promise<Uint8ClampedArray> {
-    const rows = h + tail;
-    const out = new Uint8ClampedArray(w * rows * 4);
+export async function blendPlain({ data, w, h, scene, faceY }: Figure, base: Rgb): Promise<Uint8ClampedArray> {
+    const out = new Uint8ClampedArray(w * h * 4);
     const planes = fitGround(data, w, h, base);
     const off = new Float32Array(w * h);
     const signed = [0, 1, 2].map(() => new Float32Array(w * h));
@@ -167,22 +142,18 @@ export async function blendPlain({ data, w, h, scene, tail, faceY }: Figure, bas
         for (const [c, s] of signed.entries()) s[p] = s[p] * own + calm[c][p] * (1 - own);
     }
     await rest();
-    const below = signed.map(s => drag(s, w, h, tail));
-    for (let y = 0; y < rows; y += 1) {
-        const past = y >= h;
-        const from = past ? below : signed;
+    for (let y = 0; y < h; y += 1) {
         for (let x = 0; x < w; x += 1) {
-            const p = (past ? y - h : y) * w + x;
-            const q = (y * w + x) * 4;
-            const differs = past ? Math.max(Math.abs(from[0][p]), Math.abs(from[1][p]), Math.abs(from[2][p])) : off[p];
-            const alpha = past ? veil(differs) : outside[p] ? veil(apart[p]) : 1;
+            const p = y * w + x;
+            const q = p * 4;
+            const alpha = outside[p] ? veil(apart[p]) : 1;
             if (alpha < 0.01) continue;
-            const r = (1 + from[0][p]) * scene[q];
-            const g = (1 + from[1][p]) * scene[q + 1];
-            const b = (1 + from[2][p]) * scene[q + 2];
+            const r = (1 + signed[0][p]) * scene[q];
+            const g = (1 + signed[1][p]) * scene[q + 1];
+            const b = (1 + signed[2][p]) * scene[q + 2];
             // 太鮮豔的收一點，跟霧面底接得起來
             const grey = r * 0.3 + g * 0.59 + b * 0.11;
-            const fade = 0.08 * Math.min(1, differs / 0.2);
+            const fade = 0.08 * Math.min(1, off[p] / 0.2);
             // 半透明的地方先扣掉底色，疊回底圖時剛好是原本的顏色
             out[q] = (r + (grey - r) * fade - scene[q] * (1 - alpha)) / alpha;
             out[q + 1] = (g + (grey - g) * fade - scene[q + 1] * (1 - alpha)) / alpha;
@@ -194,8 +165,8 @@ export async function blendPlain({ data, w, h, scene, tail, faceY }: Figure, bas
 }
 
 /** 背景複雜或整張偏暗的照片 */
-export async function blendBusy({ data, w, h, scene, tail, faceX, faceY }: Figure): Promise<Uint8ClampedArray> {
-    const out = new Uint8ClampedArray(w * (h + tail) * 4);
+export async function blendBusy({ data, w, h, scene, faceX, faceY }: Figure): Promise<Uint8ClampedArray> {
+    const out = new Uint8ClampedArray(w * h * 4);
     const light = new Float32Array(w * h);
     for (let p = 0; p < w * h; p += 1) light[p] = (data[p * 4] * 0.3 + data[p * 4 + 1] * 0.59 + data[p * 4 + 2] * 0.11 + 10) / 265;
     const reach = Math.min(w, h);
@@ -223,4 +194,91 @@ export async function blendBusy({ data, w, h, scene, tail, faceX, faceY }: Figur
         }
     }
     return out;
+}
+
+/** 頭（含頭髮）在照片裡的位置，都是比例 */
+export type Head = { top: number; left: number; right: number };
+
+/** 背景單純的照片量得出頭有多大：擺的時候才能縮到跟設計圖一樣 */
+export function findHead(data: Uint8ClampedArray, w: number, h: number, base: Rgb, chin: number): Head | null {
+    const step = Math.max(1, Math.round(w / 160));
+    const cols = Math.ceil(w / step);
+    const hits = new Float32Array(cols);
+    let top = -1;
+    let rows = 0;
+    for (let y = Math.round(h * 0.01); y < h * chin; y += step) {
+        let count = 0;
+        const row: number[] = [];
+        for (let i = 0; i < cols; i += 1) {
+            const p = (y * w + Math.min(w - 1, i * step)) * 4;
+            if (Math.hypot(data[p] - base[0], data[p + 1] - base[1], data[p + 2] - base[2]) > 60) { count += 1; row.push(i); }
+        }
+        if (top < 0 && count > cols * 0.05) top = y / h;
+        if (top < 0) continue;
+        rows += 1;
+        for (const i of row) hits[i] += 1;
+    }
+    if (top < 0 || rows < 8) return null;
+    const solid = Array.from(hits, (v, i) => v > rows * 0.12 ? i : -1).filter(i => i >= 0);
+    if (solid.length < cols * 0.15) return null;
+    return { top, left: solid[0] / cols, right: (solid[solid.length - 1] + 1) / cols };
+}
+
+export type Place = { left: number; top: number; width: number; height: number; position: string; full: { left: number; top: number; width: number; height: number } };
+
+/** 設計圖上頭的寬度、頭頂的高度（從標題列下緣算）、頭的中心，前後兩個是畫面寬的比例 */
+const HEAD_WIDTH = 0.538;
+const HEAD_TOP = 0.0775;
+const HEAD_CENTER = 0.566;
+
+/** 讓臉落在框裡 target 的位置，圖的邊緣不會露出來。回傳 object-position 的百分比 */
+function position(face: number, target: number, shown: number, frame: number): number {
+    if (shown - frame < 1) return 50;
+    return Math.max(0, Math.min(100, ((face * shown - target * frame) / (shown - frame)) * 100));
+}
+
+/** 圖要放多大、放哪裡：量得到頭的，頭的大小和位置對到設計圖；其他的填滿寬度、照臉的位置裁 */
+export function placeFigure(p: { ratio: number; faceX: number; faceY: number; plain: boolean; head?: Head | null }, frame: { w: number; h: number }): Place {
+    // 上半頁比較矮的幾頁（出題、開新的一局、長文）整個縮小
+    const fit = Math.min(1, frame.h / 420);
+    if (p.plain) {
+        const head = p.head ?? { top: 0.05, left: 0.2, right: 0.8 };
+        const width = Math.max(0.7, Math.min(0.96, HEAD_WIDTH / (head.right - head.left))) * frame.w * fit;
+        const height = width / p.ratio;
+        const center = (head.left + head.right) / 2 * width;
+        const wish = frame.w * (HEAD_CENTER + (1 - fit) * 0.1) - center;
+        // 照片右邊離畫面邊緣不遠就靠過去，肩膀從畫面右邊出去，不會有一道切口
+        const flush = frame.w - width;
+        const left = Math.abs(flush - wish) < frame.w * 0.12 ? flush : wish;
+        const top = Math.max(-height * 0.02, frame.w * HEAD_TOP * (0.4 + 0.6 * fit) - head.top * height);
+        return { left, top, width, height, position: "50% 50%", full: { left: 0, top: 0, width, height } };
+    }
+    const width = frame.w;
+    const height = Math.min(frame.h, Math.max(width * 0.98, Math.min(width / p.ratio, width * 1.18)));
+    const shown = Math.max(width / p.ratio, height);
+    const x = position(p.faceX, 0.52, shown * p.ratio, width);
+    const y = position(p.faceY, 0.44, shown, height);
+    return { left: 0, top: 0, width, height, position: `${x}% ${y}%`, full: { left: (width - shown * p.ratio) * x / 100, top: (height - shown) * y / 100, width: shown * p.ratio, height: shown } };
+}
+
+/** 四邊淡出。bottom 是最晚要淡完的高度；chin 以下才開始淡，臉不會被吃掉 */
+export function fadeFigure(out: Uint8ClampedArray, w: number, h: number, opts: { chin: number; bottom: number; left: boolean; right: boolean }): void {
+    const end = Math.min(h - 1, opts.bottom);
+    // 整個人都在照片裡（沒有碰到底）就不用淡，腳才不會不見
+    let touching = 0;
+    for (let x = 0; x < w; x += 1) if (out[((h - 2) * w + x) * 4 + 3] > 128) touching += 1;
+    const whole = touching < w * 0.05 && end >= h - 1;
+    const span = whole ? h * 0.03 : Math.max(end * 0.2, Math.min(end * 0.27, (end - opts.chin * h) * 0.92));
+    for (let y = 0; y < h; y += 1) {
+        const upper = smooth(0, h * 0.035, y);
+        for (let x = 0; x < w; x += 1) {
+            const u = x / w;
+            // 幾道慢慢起伏的波疊在一起，淡出的邊不是一條直線；兩側比中間早一點淡
+            const drift = 0.13 * Math.sin(u * 5.1 + 0.6) + 0.08 * Math.sin(u * 11.7 + y / h * 6 + 2.1) + 0.05 * Math.sin(u * 23 - y / h * 9);
+            const t = (y - (end - span)) / span;
+            const lower = 1 - smooth(0, 1, t + (drift + 0.1 * Math.abs(u - 0.5) * 2) * smooth(-0.3, 0.3, t));
+            const sides = (opts.left ? smooth(0, 0.08, u) : 1) * (opts.right ? smooth(0, 0.14, 1 - u) : 1);
+            out[(y * w + x) * 4 + 3] *= upper * lower * smooth(0, span * 0.12, end - y) * sides;
+        }
+    }
 }
