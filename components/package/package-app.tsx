@@ -6,7 +6,7 @@
 // 畫面永遠標示「上次查詢」時間，不把舊快照當成即時狀態。
 "use client";
 
-import { useEffect, useId, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Archive,
   Check,
@@ -123,39 +123,6 @@ function ParcelStamp({ status }: { status: PackageStatus }) {
     exception: TriangleAlert, expired: Clock3, not_found: PackageSearch,
   }[status];
   return <span className="pkg-stamp" aria-hidden><Symbol size={25} /></span>;
-}
-
-function ParcelSky() {
-  const id = useId();
-  return (
-    <svg className="pkg-sky" viewBox="0 0 190 128" fill="none" aria-hidden>
-      <defs>
-        <linearGradient id={id} x1="0" y1="0" x2="0.85" y2="1">
-          <stop stopColor="var(--ui-sky)" />
-          <stop offset="1" stopColor="var(--ui-iris)" />
-        </linearGradient>
-      </defs>
-      <circle cx="106" cy="66" r="55" fill={`url(#${id})`} opacity=".2" />
-      <path d="M10 86c1-7 7-12 15-11a16 16 0 0 1 31 2q10-1 12 9zm112-27q3-9 12-8a15 15 0 0 1 29-3q14-2 17 11z"
-        fill="var(--ui-light)" opacity=".47" />
-      <path d="M16 55c-5-22 39-39 57-8s-39 22-19-7c13-20 72-4 91-20"
-        stroke="var(--c-icon-active)" strokeDasharray="2 4" strokeLinecap="round" opacity=".75" />
-      <path d="m142 18 29-9-11 24-5-10-13-5Z" fill="var(--ui-light)" />
-      <path d="m155 23 16-14-20 12v9z" fill="var(--ui-sky)" />
-      <ellipse cx="102" cy="113" rx="44" ry="6" fill="var(--ui-iris)" opacity=".18" />
-      <g transform="rotate(-9 102 72)" strokeLinejoin="round">
-        <path d="m63 51 40-19 40 19v44l-40 19-40-19Z" fill={`url(#${id})`} />
-        <path d="m63 51 40-19 40 19-40 20Z" fill="var(--ui-light)" opacity=".55" />
-        <path d="m103 71 40-20v44l-40 19Z" fill="var(--ui-depth)" opacity=".17" />
-        <path d="m78 44 10-5 40 19v16l-5-1-5 6V63Z" fill="var(--ui-light)" opacity=".86" />
-        <path d="m63 51 40 20 40-20m-40 20v43" stroke="var(--ui-light)" opacity=".6" />
-        <path d="m70 72 21 10v15L70 87Z" fill="var(--ui-light)" opacity=".87" />
-        <path d="m75 78 12 6m-12-2 7 3" stroke="var(--ui-sky)" strokeWidth="1.8" strokeLinecap="round" />
-      </g>
-      <path d="M43 91q1 7 7 8-6 1-7 8-1-7-7-8 6-1 7-8zm122-22q1 9 8 10-7 1-8 10-1-9-8-10 7-1 8-10Z"
-        fill="var(--ui-iris)" />
-    </svg>
-  );
 }
 
 /** 確認區出現時捲到看得見 */
@@ -553,10 +520,9 @@ export function PackageApp({ onClose }: { onClose: () => void }) {
       >
         <div className="pkg-body" key={view}>
           {view === "list" && (
-            <div className="pkg-hero">
-              <ParcelSky />
+            <div className="pkg-hero" data-pickup={summary.pickup.length > 0}>
               <h2>我的包裹</h2>
-              <p><span>配送中 {summary.moving} 件</span><span>待取件 {summary.pickup.length} 件</span></p>
+              <p><span><strong>{summary.moving}</strong> 配送中（件）</span><span><strong>{summary.pickup.length}</strong> 待取件（件）</span></p>
               <button type="button" className="pkg-btn pkg-btn-primary" onClick={openAddForm}>
                 <Plus size={17} /> 新增包裹
               </button>

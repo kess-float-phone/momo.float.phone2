@@ -26,38 +26,6 @@ type Tab = "review" | "words" | "wrong";
 type CharLite = { id: string; name: string };
 const LIST_PAGE = 80;
 
-function StudyArt({ complete = false }: { complete?: boolean }) {
-  return (
-    <svg className="vocab-art" viewBox="0 0 200 138" fill="none" aria-hidden="true">
-      <circle cx="102" cy="65" r="62" fill="var(--ui-iris)" opacity=".17" />
-      <ellipse cx="99" cy="122" rx="72" ry="9" fill="var(--ui-iris)" opacity=".2" />
-      <path d="M8 90C-2 47 55 60 59 37S35 16 39 31C44 50 102 61 171 20" stroke="var(--ui-sky)" strokeDasharray="3 4" />
-      <g transform="rotate(12 120 64)">
-        <rect x="88" y="24" width="74" height="80" rx="8" fill="var(--c-icon-violet)" />
-        <rect x="91" y="22" width="70" height="78" rx="7" fill="var(--ui-iris)" />
-        <path d="M142 22V54L149 49L156 54V22Z" fill="var(--ui-apricot)" />
-      </g>
-      <g transform="rotate(-10 86 62)">
-        <rect x="49" y="17" width="77" height="84" rx="8" fill="var(--ui-sky)" />
-        <rect x="52" y="13" width="74" height="84" rx="7" fill="var(--ui-light)" />
-        {complete ? (
-          <path d="M74 43l10 10 21-22" stroke="var(--c-icon-blue)" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
-        ) : (
-          <path d="M89 23Q91 40 108 42Q91 44 89 61Q87 44 70 42Q87 40 89 23" fill="var(--c-icon-blue)" />
-        )}
-        <path d="M66 67H112M66 76H98" stroke="var(--ui-iris)" strokeWidth="4" strokeLinecap="round" opacity=".6" />
-      </g>
-      <path d="M19 79L94 97L178 76L166 100L94 122L32 106Z" fill="var(--c-icon-violet)" />
-      <path d="M23 73L94 91L176 70L165 96L94 116L33 103Z" fill="var(--ui-light)" />
-      <path d="M94 91L176 70L165 96L94 116Z" fill="var(--ui-iris)" opacity=".55" />
-      <path d="M94 106Q70 81 15 80L25 66Q69 65 94 91Q124 62 183 63L177 79Q133 78 94 106Z" fill="var(--ui-sky)" />
-      <path d="M94 106Q70 81 15 80L25 66Q69 65 94 91Z" fill="var(--ui-light)" opacity=".44" />
-      <path d="M35 85L50 88L54 112L46 106L40 110Z" fill="var(--ui-apricot)" />
-      <path d="M176 8Q177 20 189 21Q177 22 176 34Q175 22 163 21Q175 20 176 8M22 32l3 7 7 3-7 3-3 7-3-7-7-3 7-3Z" fill="var(--ui-iris)" />
-    </svg>
-  );
-}
-
 function WordBoxes({ words }: { words: VocabWord[] }) {
   const counts = LEITNER_DAYS.map(() => 0);
   for (const word of words) {
@@ -105,7 +73,8 @@ export function VocabApp({ onClose }: { onClose: () => void }) {
   }, []);
 
   const today = localDateString();
-  const dueCount = useMemo(() => dueWords(words, today).length, [words, today]);
+  const due = useMemo(() => dueWords(words, today), [words, today]);
+  const dueCount = due.length;
   const wrongList = useMemo(
     () => words.filter(w => w.wrong > 0).sort((a, b) => (b.wrongAt ?? "").localeCompare(a.wrongAt ?? "")),
     [words],
@@ -172,7 +141,7 @@ export function VocabApp({ onClose }: { onClose: () => void }) {
   const finished = queue !== null && queue.length === 0;
 
   return (
-    <PageShell title="背單字" onBack={onClose}>
+    <PageShell className="vocab-app" title="背單字" onBack={onClose}>
       <div className="vocab-body">
         <div className="vocab-tabs">
           {([["review", "複習"], ["words", "單字"], ["wrong", "錯題本"]] as const).map(([k, label]) => (
@@ -188,7 +157,11 @@ export function VocabApp({ onClose }: { onClose: () => void }) {
           <div className="vocab-card vocab-review">
             {queue === null && (
               <>
-                <StudyArt complete={words.length > 0 && dueCount === 0} />
+                <div className="vocab-deck">
+                  <span className="vocab-index">{words.length ? "今日複習" : "單字簿"}</span>
+                  <strong>{dueCount || words.length || <Library size={48} strokeWidth={1.25} />}</strong>
+                  {words.length > 0 && <span>共 {words.length} 個單字</span>}
+                </div>
                 <p className="vocab-big">{dueCount > 0 ? `今天有 ${dueCount} 個要複習` : words.length === 0 ? "還沒有單字" : "今天都記完了"}</p>
                 {words.length === 0 ? (
                   <button type="button" className="vocab-btn vocab-btn-primary" onClick={() => { setTab("words"); setShown(LIST_PAGE); setNotice(""); }}>去加單字</button>
@@ -240,7 +213,7 @@ export function VocabApp({ onClose }: { onClose: () => void }) {
             )}
             {finished && (
               <>
-                <StudyArt complete />
+                <Check className="vocab-success" size={50} />
                 <p className="vocab-big">這一輪完成</p>
                 <p className="vocab-hint">複習 {stats.done} 個，忘了 {stats.forgot} 個</p>
                 {cheer && <p className="vocab-cheer">{chars.find(c => c.id === charId)?.name ?? ""}：{cheer}</p>}
