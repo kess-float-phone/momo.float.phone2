@@ -134,6 +134,9 @@ export function PhoneSettingsApp({ onClose, onNotice }: SettingsPageProps) {
     const [promptViewerEnabled, setPromptViewerEnabled] = useState(false);
     const [quickActionEnabled, setQuickActionEnabled] = useState(false);
     const [floatingDockEnabled, setFloatingDockEnabled] = useState(false);
+    // 從內頁回來時首頁從左邊滑回；第一次打開不播
+    const leftHome = useRef(false);
+    if (currentPage !== "main") leftHome.current = true;
     // 背景跟桌面同一張桌布；現實世界還沒換成這一套，打開它時先還原
     useHomeGlass(currentPage !== "realworld", currentPage);
     // 角色電腦：施工中彈窗（返回 / 仍要看看）
@@ -376,7 +379,7 @@ export function PhoneSettingsApp({ onClose, onNotice }: SettingsPageProps) {
         <SettingsContext.Provider value={{ setSubpageTitle, setOverrideBack, setSubpageRightAction }}>
             <PageShell className="settings-shell" title={title} onBack={handleBack} rightAction={currentPage !== "main" ? subpageRightActions[currentPage] : undefined} bodyRef={pageBodyRef}>
                 {currentPage === "main" && (
-                    <div className="page-menu settings-main-menu">
+                    <div className="page-menu settings-main-menu" data-back={leftHome.current ? "" : undefined}>
                         {!selfHostedMode && (
                             <button type="button" className="settings-account-card" onClick={() => setAccountSheetOpen(true)}>
                                 <span className="settings-account-avatar"><GlassIcon name="account" /></span>

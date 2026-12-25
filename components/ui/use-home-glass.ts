@@ -42,6 +42,32 @@ async function measure(image: string): Promise<WallpaperTone | null> {
   }
 }
 
+/** 彈窗關掉時 React 已經把它拿掉了；放回最外層淡出 0.16 秒再真的移除。不能點、不能聚焦，不擋下一步。 */
+function letModalsLeave(shell: HTMLElement): () => void {
+  const leaving = new Set<HTMLElement>();
+  const observer = new MutationObserver(records => {
+    if (shell.dataset.uiMotion === "off" || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    for (const record of records) for (const node of record.removedNodes) {
+      if (!(node instanceof HTMLElement) || !node.classList.contains("modal-overlay") || node.isConnected || "hgLeaving" in node.dataset) continue;
+      const pane = shell.querySelector<HTMLElement>(".phone-app-pane[data-ui-surface]");
+      if (!pane) continue;
+      node.inert = true;
+      node.setAttribute("aria-hidden", "true");
+      node.style.zIndex = "9998"; // 同時開下一個彈窗時，新的在上面
+      leaving.add(node);
+      pane.append(node);
+      void node.offsetWidth;
+      node.dataset.hgLeaving = "";
+      window.setTimeout(() => { leaving.delete(node); node.remove(); }, 170);
+    }
+  });
+  observer.observe(shell, { childList: true, subtree: true });
+  return () => {
+    observer.disconnect();
+    leaving.forEach(node => node.remove());
+  };
+}
+
 /** 內建 App 直接用桌面的背景：同一張桌布（含使用者自己換的）、淡玻璃、細字。
  *  畫面掛著時在 .phone-shell 標 data-home-glass，樣式都在 styles/home-glass.css。
  *  sky＝用這一套的顏色；own＝使用者改過配色，顏色照她的，只換線條和字。
@@ -76,10 +102,12 @@ export function useHomeGlass(active = true, page = "") {
       shell.style.setProperty("--hg-veil", String(tone.veil));
     };
     void apply();
+    const stopLeaving = letModalsLeave(shell);
     const observer = new MutationObserver(() => void apply());
     observer.observe(wallpaper, { attributes: true, attributeFilter: ["data-custom", "style"] });
     return () => {
       gone = true;
+      stopLeaving();
       observer.disconnect();
       delete shell.dataset.homeGlass;
       delete shell.dataset.wallpaperTone;
