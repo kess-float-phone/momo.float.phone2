@@ -1211,4 +1211,6 @@ Amber 對 #128 四題的決定（12/23）：便利貼移到最新訊息旁（#13
 ### 照設計圖做介面（Amber 指示「好，這樣分」：GPT 畫圖、這邊照圖做）
 
 - [ ] 10 個 App 各一條分支 `evan/ui-art-*`（package、vocab、letters、story、cocreate、strategy、mixology、map、chat、character），共用基底 `evan/ui-art-base`。先不合併，等比對和 Amber 點頭
+- [x] 包裹（Amber 看過說喜歡，「淺色先上」）：首頁、全部包裹、物流詳情、新增編輯、金鑰、異常與空白。深色先用壓暗的底圖，等夜晚版定案再換。沒在 iPhone 實機驗過；沒跑真的物流查詢
+  - 共用：`components/ui/art-backdrop.tsx`（整頁底圖，可捲動時變暗）、`styles/art-page.css`、細明體 `styles/atelier-tc-light.css`（Noto Serif CJK TC Light，50 片共 6.6 MB，用到才下載）
 - [ ] 聊天室、朋友圈（只換風格，佈局不動）；手記、記帳、專注、閱讀、購物、在場（版面照圖）
