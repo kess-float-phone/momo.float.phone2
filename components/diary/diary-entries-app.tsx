@@ -737,7 +737,7 @@ export function DiaryEntriesApp({ onBack, onNotice, onOpenNotes }: DiaryEntriesA
                   </button>
                   <button type="button" className="diary-home-link diary-home-open" onClick={() => setActiveCharacterId(homeBook.characterId)}>
                     <span>翻開日記</span>
-                    <ChevronRight size={15} strokeWidth={1.2} aria-hidden="true" />
+                    <ChevronDown size={15} strokeWidth={1.2} aria-hidden="true" />
                   </button>
                 </div>
               ) : null}
@@ -752,7 +752,7 @@ export function DiaryEntriesApp({ onBack, onNotice, onOpenNotes }: DiaryEntriesA
               ) : null}
               <div className="diary-home-row">
                 <button type="button" className="diary-home-link diary-home-timer" onClick={() => setTimerSettingsOpen(true)}>
-                  <Clock3 size={17} strokeWidth={1.1} aria-hidden="true" />
+                  <Clock3 size={15.5} strokeWidth={1.2} aria-hidden="true" />
                   <span>{timerLabel}</span>
                 </button>
                 <button type="button" className="diary-write-btn" onClick={() => setWritePanelOpen(true)}>

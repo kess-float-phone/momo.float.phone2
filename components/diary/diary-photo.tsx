@@ -86,10 +86,10 @@ export function DiaryPhotoMenu({ entry, anchor, onClose, onNotice }: {
         </button>
         <button type="button" disabled={locked} onClick={generate}>
           <Sparkles size={19} strokeWidth={1.2} aria-hidden="true" />
-          <span>生成<small>{generating ? "生成中，好了會自動換上" : "照這篇的內容畫，會呼叫生圖 API 一次"}</small></span>
+          <span>生成<small>{generating ? "生成中，好了會自動換上" : "照這篇畫一張，用一次生圖 API"}</small></span>
           {entry.photo?.source === "generated" ? <Check size={16} strokeWidth={1.4} aria-label="目前使用" /> : null}
         </button>
-        <button type="button" disabled={locked || !entry.photo} onClick={() => { resetDiaryPhoto(entry.id); onClose(); }}>
+        <button type="button" data-current={entry.photo ? undefined : ""} disabled={locked || !entry.photo} onClick={() => { resetDiaryPhoto(entry.id); onClose(); }}>
           <UserRound size={19} strokeWidth={1.2} aria-hidden="true" />
           <span>{entry.photo ? "換回角色頭像" : "角色頭像"}</span>
           {entry.photo ? null : <Check size={16} strokeWidth={1.4} aria-label="目前使用" />}
