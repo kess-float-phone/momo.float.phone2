@@ -14,7 +14,6 @@
     --mo-line: rgb(255 255 255 / 18%);
     --mo-rim: rgb(255 255 255 / 28%);
     --mo-panel: rgb(47 56 86 / 78%);
-    --mo-thin: var(--float-weight, 300);
     --mo-solid: #2f3856;
     --mo-chip: var(--mo-solid);
     --mo-glass: rgb(46 56 90 / 88%);
@@ -82,9 +81,10 @@
   .moments-art.has-cover .feed-profile {
     background: linear-gradient(transparent 48%, rgb(20 30 56 / 80%) 72%, rgb(20 30 56 / 80%) 94%, transparent);
   }
+  .moments-art:not(.has-cover) .feed-profile-name { --float-art-serif: var(--float-art-serif-regular); }
   .moments-art .feed-profile-name {
     color: var(--c-text-title) !important;
-    font-family: var(--float-heading-light, inherit);
+    font-family: var(--float-art-serif);
     font-weight: var(--float-weight, 400);
   }
   .moments-art .feed-profile-avatar { border-color: var(--mo-ring) !important; }
@@ -111,21 +111,21 @@
   .moments-art :is(.feed-post-author-name, .feed-comment-author, .feed-post-content, .feed-comment-body) { color: var(--mo-paper) !important; }
   .moments-art :is(.feed-post-content, .feed-comment-body) { color: var(--mo-text) !important; }
   .moments-art :is(.feed-post-location, .feed-like-summary, .feed-post-time) { color: var(--mo-muted) !important; }
-  .moments-art .feed-post-author-name { font-family: var(--float-heading-light, inherit); font-weight: var(--float-weight, 400) !important; }
-  .moments-art .feed-comment-author { font-family: var(--float-heading-light, inherit); font-weight: var(--float-weight, 400); }
+  .moments-art .feed-post-author-name { font-family: var(--float-art-serif); font-weight: var(--float-weight, 400) !important; }
+  .moments-art .feed-comment-author { font-family: var(--float-art-serif); font-weight: var(--float-weight, 400); }
   /* 標題停在最上面也顯示（原本捲動後才出現）；標題列高度不變，不會推動下面 */
-  .phone-shell .moments-art.page-shell > .page-header .page-title { font: var(--float-weight, 400) var(--art-title)/1.35 var(--float-heading-light); letter-spacing: .04em; opacity: 1 !important; }
+  .phone-shell .moments-art.page-shell > .page-header .page-title { font: var(--float-weight, 400) var(--art-title)/1.35 var(--float-art-serif-regular); letter-spacing: .04em; opacity: 1 !important; }
   .phone-shell .moments-art.has-cover:not(.is-scrolled) > .page-header .page-title { text-shadow: 0 1px 6px rgb(10 18 40 / 55%); }
-  /* 內文走細黑體；使用者自選字重時照她的 */
-  .moments-art :is(.feed-post-content, .feed-post-time, .feed-comment-body, .feed-like-summary, .feed-profile-signature, .feed-post-photo-description, .feed-notif-banner, .feed-empty-state) { font-weight: var(--mo-thin); }
+  /* 內文、數字、時間走細黑體；使用者自選字重時照她的 */
+  .moments-art :is(.feed-post-content, .feed-post-time, .feed-comment-body, .feed-like-summary, .feed-profile-signature, .feed-post-photo-description, .feed-notif-banner, .feed-empty-state, .feed-post-location, .feed-comment-meta, .feed-profile-stat, .feed-profile-stat-value, .chat-load-more-button) { font-family: var(--float-art-sans-light); font-weight: var(--float-weight, 400); }
   .moments-art svg { stroke-width: 1.2; }
-  .moments-art .feed-profile-avatar-fallback { font-family: var(--float-heading-light, inherit); font-weight: var(--float-weight, 400); }
+  .moments-art .feed-profile-avatar-fallback { font-family: var(--float-art-serif); font-weight: var(--float-weight, 400); }
   .moments-art .feed-post-action-menu button { font-weight: var(--float-weight, 400); }
   /* 原本再打淡一層的小字，在玻璃上要讀得清楚 */
   .moments-art :is(.feed-post-location, .feed-post-more-btn, .feed-like-summary-icon, .feed-like-summary-text, .feed-comment-author, .feed-comment-reply-target, .feed-post-photo-description, .feed-inline-translation-toggle) { opacity: 1; }
   .moments-art .feed-post-like-btn { --c-danger: var(--mo-peach); }
   .moments-art .chat-load-more-button { background: var(--mo-chip); color: var(--mo-paper); font-weight: 400; box-shadow: inset 0 0 0 .6px var(--mo-rim); }
-  .phone-shell[data-app] .moments-art .feed-empty-state .system-primary { background: rgb(255 255 255 / 8%); color: var(--mo-paper); font-family: var(--float-heading-light, inherit); font-weight: var(--float-weight, 400); box-shadow: inset 0 0 0 .6px var(--mo-rim); }
+  .phone-shell[data-app] .moments-art .feed-empty-state .system-primary { background: rgb(255 255 255 / 8%); color: var(--mo-paper); font-family: var(--float-art-serif); font-weight: var(--float-weight, 400); box-shadow: inset 0 0 0 .6px var(--mo-rim); }
 
   /* 桌面舊的「朋友圈」圖示（data-app="moments"）和聊天 App 的分頁對齊成同一套位置 */
   .phone-shell[data-app="moments"] .moments-art {
@@ -150,8 +150,8 @@
       -webkit-backdrop-filter: blur(18px);
     }
     :is(.feed-comment-modal-send, .compose-inline-btn, .ui-btn-primary, .ui-btn-action) { border-radius: 999px; background: rgb(255 255 255 / 20%); color: #fff; box-shadow: inset 0 0 0 .6px var(--mo-rim); }
-    :is(.modal-title, .feed-comment-modal-title, .compose-modal-title, .ui-btn, .feed-comment-modal-send, .feed-comment-modal-cancel, .compose-inline-btn) { font-family: var(--float-heading-light, var(--float-heading, inherit)); font-weight: 400; }
-    :is(input, textarea, .modal-body, .feed-post-edit-field, .compose-nav-label, .compose-nav-value) { font-weight: var(--mo-thin); }
+    :is(.modal-title, .feed-comment-modal-title, .compose-modal-title, .ui-btn, .feed-comment-modal-send, .feed-comment-modal-cancel, .compose-inline-btn) { font-family: var(--float-art-serif); font-weight: 400; }
+    :is(input, textarea, .modal-body, .feed-post-edit-field, .compose-nav-label, .compose-nav-value, .compose-nav-icon-text, .chat-contact-name, .feed-comment-modal-input, .chat-generated-image-error-text, .feed-post-edit-check) { font-family: var(--float-art-sans-light); font-weight: var(--float-weight, 400); }
     svg { stroke-width: 1.2; }
     .modal-dialog .font-semibold { font-weight: var(--float-weight, 400); }
     .ui-btn-danger { background: rgb(255 167 156 / 14%); color: #ffb9b0; }
@@ -160,6 +160,12 @@
   }
   .phone-shell[data-app] .moments-art .ui-btn-danger { background: rgb(255 167 156 / 17%); }
   .moments-art .compose-photo-remove { background: rgb(18 30 53 / 72%); color: #fff; }
+  /* 掛在 body 的彈窗拿不到 .phone-shell 的字型變數 */
+  body > .moments-modal {
+    --float-art-serif: "Float Art Digits", "Float Serif Light TC", "Float Serif TC", serif;
+    --float-art-sans-light: "Float Sans Light TC", "Float Sans TC", sans-serif;
+  }
+  body:has(.phone-shell:is([data-custom-font], [data-font-weight="700"])) > .moments-modal { --float-art-serif: inherit; --float-art-sans-light: inherit; }
   body > .moments-modal { background: var(--mo-scrim); color: var(--mo-paper); }
 }
 

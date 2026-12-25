@@ -56,7 +56,6 @@ function hasCustomMomentsBackground(): boolean {
 }
 
 export function MomentsFeed({ onCloseApp }: MomentsFeedProps) {
-    const enter = useChatEntrance("feeds");
     const [skyArt] = useState(() => !hasCustomMomentsBackground());
     const [posts, setPosts] = useState<MomentPost[]>([]);
     const [showCompose, setShowCompose] = useState(false);
@@ -66,6 +65,7 @@ export function MomentsFeed({ onCloseApp }: MomentsFeedProps) {
     const [coverUrl, setCoverUrl] = useState<string | null>(null);
     const coverInputRef = useRef<HTMLInputElement>(null);
     const scrollRef = useRef<HTMLDivElement>(null);
+    const enter = useChatEntrance("feeds", scrollRef);
     const [userIdentity, setUserIdentity] = useState(() => resolveUserIdentity());
     const [signature, setSignature] = useState(() => {
         if (typeof window !== "undefined") {

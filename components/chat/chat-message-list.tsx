@@ -91,7 +91,8 @@ type ChatMessageListProps = {
 };
 
 export function ChatMessageList({ onCloseApp, activeSession, onSelectSession, onSelectMascot }: ChatMessageListProps) {
-    const enter = useChatEntrance("messages");
+    const pageRef = React.useRef<HTMLDivElement>(null);
+    const enter = useChatEntrance("messages", pageRef);
     const [sessions, setSessions] = useState<ChatSession[]>([]);
     const [listFilter, setListFilter] = useState("");
     const [isSearching, setIsSearching] = useState(false);
@@ -203,7 +204,7 @@ export function ChatMessageList({ onCloseApp, activeSession, onSelectSession, on
     };
 
     return (
-        <div className={`chat-list-page relative flex-1 h-full ${enter}`} data-searching={isSearching || undefined}>
+        <div ref={pageRef} className={`chat-list-page relative flex-1 h-full ${enter}`} data-searching={isSearching || undefined}>
             <ArtBackdrop src="/art/chat/sky.webp" tone="#92acd5" className="chat-list-sky" dimOnScroll=".chat-inbox > .page-body" />
             <PageShell
                 className="chat-inbox"

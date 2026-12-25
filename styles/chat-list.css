@@ -4,7 +4,7 @@
   --sky-ink: rgb(26 36 60);
   --sky-paper: rgb(255 255 255 / 96%);
   --sky-muted: rgb(240 240 244 / 82%);
-  --sky-soft: rgb(236 238 246 / 74%);
+  --sky-soft: rgb(236 238 244 / 82%);
   --sky-line: rgb(255 255 255 / 12%);
   --sky-rim: rgb(255 255 255 / 22%);
   --sky-panel: rgb(47 56 86 / 78%);
@@ -93,7 +93,7 @@
   column-gap: 0;
 }
 .phone-shell .chat-list-page .page-header :is(.page-title, .page-back-btn) { color: var(--sky-ink); }
-.phone-shell .chat-list-page .page-header .page-title { font: 400 var(--art-title)/1.35 var(--float-heading-light, var(--float-heading)); letter-spacing: .04em; text-align: center; }
+.phone-shell .chat-list-page .page-header .page-title { font: var(--float-weight, 400) var(--art-title)/1.35 var(--float-art-serif-regular); letter-spacing: .04em; text-align: center; }
 .chat-list-page .page-header .page-back-btn svg { stroke-width: 1.25; }
 .chat-list-actions { position: relative; display: flex; justify-content: flex-end; }
 .chat-list-page .chat-list-actions .page-back-btn { width: 44px; height: 44px; }
@@ -106,7 +106,7 @@
   padding: 0 2px;
   color: var(--sky-ink);
   text-align: start;
-  font: 400 max(16px, var(--art-body))/1.4 var(--app-font-family, inherit);
+  font: var(--float-weight, 400) max(16px, var(--art-body))/1.4 var(--float-art-sans-light);
   letter-spacing: 0;
 }
 .phone-shell .chat-list-page .chat-inbox .chat-list-search::placeholder { color: color-mix(in srgb, var(--sky-ink) 72%, transparent); }
@@ -168,7 +168,7 @@
   border: 1px solid transparent;
   background: transparent;
   color: var(--sky-paper);
-  font: 400 calc(13px * var(--app-text-scale, 1))/1 var(--float-heading-light, var(--float-heading));
+  font: 400 calc(13px * var(--app-text-scale, 1))/1 var(--float-art-serif);
   letter-spacing: .06em;
   opacity: .72;
 }
@@ -216,7 +216,7 @@
   height: 100%;
   background: linear-gradient(160deg, #8fa9d3, #5c6c9c);
   color: #fff;
-  font: 400 20px/1 var(--float-heading-light, var(--float-heading, serif));
+  font: 400 20px/1 var(--float-art-serif);
 }
 .chat-list-group-avatar:not([data-count="0"], [data-count="1"]) .chat-list-initial,
 .chat-list-me-avatar .chat-list-initial { font-size: 13px; }
@@ -224,13 +224,13 @@
 .phone-shell .chat-list-page .chat-inbox-copy { min-height: 48px; gap: 5px; }
 .phone-shell .chat-list-page .chat-inbox-copy .ts-16 {
   color: var(--sky-paper);
-  font: 400 calc(16px * var(--app-text-scale, 1))/1.35 var(--float-heading-light, var(--float-heading));
-  letter-spacing: .03em;
+  font: var(--float-weight, 400) calc(16.5px * var(--app-text-scale, 1))/1.35 var(--float-art-serif);
+  letter-spacing: .02em;
 }
 .phone-shell .chat-list-page .chat-inbox-copy .ts-13,
-.phone-shell .chat-list-page .chat-inbox-rows [data-unread] .ts-13 { color: var(--sky-soft); font: 300 calc(13px * var(--app-text-scale, 1))/1.4 var(--float-body); }
+.phone-shell .chat-list-page .chat-inbox-rows [data-unread] .ts-13 { color: var(--sky-soft); font: var(--float-weight, 400) calc(13px * var(--app-text-scale, 1))/1.4 var(--float-art-sans-light); letter-spacing: .02em; }
 .phone-shell[data-font-weight="700"] .chat-list-page .chat-inbox-copy .ts-13 { font-weight: 700; }
-.phone-shell .chat-list-page .chat-inbox-time { color: var(--sky-muted); font: 400 calc(13px * var(--app-text-scale, 1))/1.4 var(--float-heading-light, var(--float-heading)); }
+.phone-shell .chat-list-page .chat-inbox .chat-inbox-rows .chat-inbox-time { color: var(--sky-muted); font: var(--float-weight, 400) calc(12.8px * var(--app-text-scale, 1))/1.4 var(--float-art-serif); }
 .phone-shell .chat-list-page .chat-inbox .chat-inbox-unread {
   min-width: calc(18px * var(--app-text-scale, 1));
   padding-inline: 5px;
@@ -265,7 +265,7 @@
   gap: 18px;
   min-height: 176px;
   color: var(--sky-paper);
-  font: 400 var(--art-body)/1.5 var(--float-heading-light, var(--float-heading));
+  font: 400 var(--art-body)/1.5 var(--float-art-serif);
   letter-spacing: .04em;
 }
 .chat-list-start {
@@ -332,9 +332,9 @@
 
 /* 選單、彈窗、新手清單的標題和按鈕也用細明體 */
 .phone-shell .chat-list-page :is(.chat-list-me-name, .menu-option-border span, .modal-header-title, .ui-btn, .menu-label, .chat-inbox-results > .rounded-2xl .ts-14) {
-  font-family: var(--float-heading-light, var(--float-heading));
+  font-family: var(--float-art-serif);
   font-weight: 400;
   letter-spacing: .03em;
 }
-.chat-list-page :is(.menu-desc, .chat-contact-name) { font-weight: 300; }
+.chat-list-page :is(.menu-desc, .chat-contact-name, .chat-list-me-status, .ui-input, .chat-list-subpage .ui-empty) { font-family: var(--float-art-sans-light); font-weight: var(--float-weight, 400); }
 .chat-list-page .chat-inbox .page-header-content > .page-back-btn svg { width: 28px; height: 28px; }
