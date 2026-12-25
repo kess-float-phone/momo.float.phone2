@@ -154,14 +154,14 @@ function ticketSection(tickets: MixTicketMaterial[], charName: string, userName:
     if (withContract.length === 1) {
         return [
             `# ${title}`,
-            `輸出格式：每輪迴復的最開頭，第一行輸出 ${MIX_TICKET_OPEN}，隨後按「輸出契約」的要求逐行填寫本輪的實際資料，以 ${MIX_TICKET_CLOSE} 單獨一行收束，之後空一行再寫正文。任何一輪都不要省略這一段。`,
+            `輸出格式：每輪回覆的最開頭，第一行輸出 ${MIX_TICKET_OPEN}，隨後按「輸出契約」的要求逐行填寫本輪的實際資料，以 ${MIX_TICKET_CLOSE} 單獨一行收束，之後空一行再寫正文。任何一輪都不要省略這一段。`,
             "## 輸出契約",
             applyMixMacros(withContract[0].contract.trim(), charName, userName, state),
         ].join("\n");
     }
     const lines = [
         `# ${title}`,
-        `輸出格式：本局有 ${withContract.length} 個狀態列，每輪迴復的最開頭按下面的順序逐個輸出，彼此獨立成塊：每塊第一行輸出帶名字的開標籤（如 ${mixNamedOpen(MIX_TICKET_OPEN, withContract[0].name)}），隨後按該塊「輸出契約」的要求逐行填寫本輪的實際資料，以 ${MIX_TICKET_CLOSE} 單獨一行收束。全部塊輸出完之後空一行再寫正文。任何一輪都不要省略任何一塊。`,
+        `輸出格式：本局有 ${withContract.length} 個狀態列，每輪回覆的最開頭按下面的順序逐個輸出，彼此獨立成塊：每塊第一行輸出帶名字的開標籤（如 ${mixNamedOpen(MIX_TICKET_OPEN, withContract[0].name)}），隨後按該塊「輸出契約」的要求逐行填寫本輪的實際資料，以 ${MIX_TICKET_CLOSE} 單獨一行收束。全部塊輸出完之後空一行再寫正文。任何一輪都不要省略任何一塊。`,
     ];
     for (const ticket of withContract) {
         lines.push(
@@ -185,14 +185,14 @@ function encoreSection(encores: MixEncoreMaterial[], charName: string, userName:
     if (withContract.length === 1) {
         return [
             `# ${title}`,
-            `輸出格式：每輪迴復的最末尾（正文之後）輸出這一塊，整塊用 ${MIX_ENCORE_OPEN}...${MIX_ENCORE_CLOSE} 包裹，內容按「輸出契約」的要求寫。任何一輪都不要省略這一塊。`,
+            `輸出格式：每輪回覆的最末尾（正文之後）輸出這一塊，整塊用 ${MIX_ENCORE_OPEN}...${MIX_ENCORE_CLOSE} 包裹，內容按「輸出契約」的要求寫。任何一輪都不要省略這一塊。`,
             "## 輸出契約",
             applyMixMacros(withContract[0].contract!.trim(), charName, userName, state),
         ].join("\n");
     }
     const lines = [
         `# ${title}`,
-        `輸出格式：本局有 ${withContract.length} 個小劇場，每輪迴復的最末尾（正文之後）按下面的順序全部輸出，彼此獨立成塊：每塊用帶名字的開標籤（如 ${mixNamedOpen(MIX_ENCORE_OPEN, withContract[0].name)}）開頭，以 ${MIX_ENCORE_CLOSE} 收束。任何一輪任何一塊都不要省略。`,
+        `輸出格式：本局有 ${withContract.length} 個小劇場，每輪回覆的最末尾（正文之後）按下面的順序全部輸出，彼此獨立成塊：每塊用帶名字的開標籤（如 ${mixNamedOpen(MIX_ENCORE_OPEN, withContract[0].name)}）開頭，以 ${MIX_ENCORE_CLOSE} 收束。任何一輪任何一塊都不要省略。`,
     ];
     for (const encore of withContract) {
         lines.push(

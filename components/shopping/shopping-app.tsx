@@ -28,6 +28,7 @@ import { CheckPhoneBilingualText, normalizeCheckPhoneText } from "@/components/c
 import { CheckPhoneDebugErrorCard } from "@/components/checkphone/checkphone-debug-error-card";
 import { BlackMarketApp } from "@/components/shopping/black-market-app";
 import { ConfirmDialog } from "@/components/ui";
+import { displayShoppingAmount, displayShoppingPrice } from "@/lib/shopping-price-display";
 import { splitBilingualText } from "@/lib/bilingual-text";
 import { loadCharacters } from "@/lib/character-storage";
 import type { Character } from "@/lib/character-types";
@@ -49,7 +50,6 @@ import {
 import { createDefaultShoppingState, loadShoppingState, saveShoppingState, SHOPPING_STATE_UPDATED_EVENT } from "@/lib/shopping-storage";
 import type { ShoppingCartItem, ShoppingCategory, ShoppingOrder, ShoppingProduct, ShoppingShippingEvent, ShoppingState } from "@/lib/shopping-types";
 import {
-  formatWalletAmount,
   getWalletBalance,
   loadWalletState,
   payWithWalletAccount,
@@ -1059,7 +1059,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
         <strong>{renderShoppingCardText(item.title)}</strong>
         <div className="shop-merchant">{item.merchantLabel}</div>
         <div className="shop-buy">
-          <span>{item.priceLabel}</span>
+          <span>{displayShoppingPrice(item.priceLabel)}</span>
           <button
             type="button"
             aria-label={recentlyAdded ? "已加入購物車" : inCart ? "再次加入購物車" : "加入購物車"}
@@ -1092,6 +1092,9 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
               <strong className="shop-heading">購物</strong>
             </div>
             <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+              <button type="button" aria-label="重新整理首頁推薦" onClick={() => setConfirmRefreshOpen(true)} disabled={loading} style={{ width: "44px", height: "44px", borderRadius: "50%", border: "1px solid var(--c-card-border)", background: "var(--c-panel)", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--shop-accent)" }}>
+                <RefreshCw size={18} strokeWidth={2.4} className={loadingTask === "refresh" ? "cp-spin" : ""} />
+              </button>
               <button type="button" aria-label="清空購物痕跡" onClick={() => setClearConfirmOpen(true)} style={{ width: "44px", height: "44px", borderRadius: "50%", border: "1px solid var(--c-card-border)", background: "var(--c-panel)", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--c-text-title)" }}>
                 <Trash2 color="var(--shop-muted)" size={18} strokeWidth={2.2} />
               </button>
@@ -1293,11 +1296,11 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
                     <div className="shop-totals">
                       <div style={{ display: "flex", justifyContent: "space-between", fontSize: "calc(12px*var(--app-text-scale,1))", color: "var(--c-text)", marginBottom: "12px" }}>
                         <span>Order Amount</span>
-                        <span style={{ color: "var(--c-text-title)", fontWeight: 500 }}>{formatShoppingAmount(cartTotals.orderAmount)}</span>
+                        <span style={{ color: "var(--c-text-title)", fontWeight: 500 }}>{displayShoppingAmount(cartTotals.orderAmount)}</span>
                       </div>
                       <div style={{ display: "flex", justifyContent: "space-between", fontSize: "calc(14px*var(--app-text-scale,1))", color: "var(--c-text-title)", fontWeight: "bold", borderTop: "1px dashed var(--c-card-border)", paddingTop: "10px", marginBottom: "14px" }}>
                         <span>Total Payment</span>
-                        <span>{formatShoppingAmount(cartTotals.totalPayment)}</span>
+                        <span>{displayShoppingAmount(cartTotals.totalPayment)}</span>
                       </div>
                       <div className="shop-pay">
                         <button type="button" onClick={openCheckoutSheet} style={{ width: "100%", background: "var(--shop-accent)", color: "var(--shop-on-accent)", borderRadius: "24px", padding: "14px 0", fontSize: "calc(14px*var(--app-text-scale,1))", fontWeight: "bold", border: "none" }}>Checkout</button>
@@ -1344,7 +1347,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
                             </div>
                             <span style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "var(--c-text)", marginTop: "4px" }}>{item.merchantLabel}</span>
                             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: "12px", flexWrap: "wrap", gap: "6px" }}>
-                              <span style={{ fontSize: "calc(14px*var(--app-text-scale,1))", color: "var(--c-text-title)", fontWeight: "bold" }}>{item.priceLabel}</span>
+                              <span style={{ fontSize: "calc(14px*var(--app-text-scale,1))", color: "var(--c-text-title)", fontWeight: "bold" }}>{displayShoppingPrice(item.priceLabel)}</span>
                               <div style={{ display: "flex", alignItems: "center", gap: "6px", background: "var(--c-page-body-bg)", borderRadius: "14px", padding: "2px" }}>
                                 <button type="button" aria-label={quantity > 1 ? "減少數量" : "刪除商品"} onClick={(event) => {
                                   event.stopPropagation();
@@ -1416,7 +1419,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
                               <span style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "var(--c-text)", marginTop: "4px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{order.timeLabel}</span>
                             </div>
                             <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "baseline", lineHeight: 1 }}>
-                              <strong style={{ fontSize: "calc(14px*var(--app-text-scale,1))", color: "var(--c-text-title)", lineHeight: 1 }}>{order.totalLabel}</strong>
+                              <strong style={{ fontSize: "calc(14px*var(--app-text-scale,1))", color: "var(--c-text-title)", lineHeight: 1 }}>{displayShoppingPrice(order.totalLabel)}</strong>
                             </div>
                           </div>
                         </div>
@@ -1484,33 +1487,6 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
               })}
             </nav>
 
-            {selectedTab === "home" ? (
-              <button
-                type="button"
-                aria-label="重新整理首頁推薦"
-                onClick={() => setConfirmRefreshOpen(true)}
-                disabled={loading}
-                style={{
-                  position: "absolute",
-                  right: "24px",
-                  bottom: "calc(86px + env(safe-area-inset-bottom, 0px))",
-                  zIndex: 12,
-                  width: "54px",
-                  height: "54px",
-                  borderRadius: "50%",
-                  border: "none",
-                  background: loading ? "color-mix(in srgb, var(--shop-accent) 55%, var(--c-panel))" : "var(--shop-accent)",
-                  color: "var(--shop-on-accent)",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  boxShadow: "0 14px 30px color-mix(in srgb, var(--shop-accent) 34%, transparent)",
-                  cursor: loading ? "default" : "pointer",
-                }}
-              >
-                <RefreshCw size={22} strokeWidth={2.6} className={loadingTask === "refresh" ? "cp-spin" : ""} />
-              </button>
-            ) : null}
           </>
         )}
 
@@ -1542,7 +1518,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
               <div style={{ fontSize: "calc(13px*var(--app-text-scale,1))", color: "var(--c-text)", marginBottom: "16px" }}>{selectedProduct.merchantLabel}</div>
 
               <div className="shop-price-summary">
-                <strong>{selectedProduct.priceLabel}</strong>
+                <strong>{displayShoppingPrice(selectedProduct.priceLabel)}</strong>
                 {selectedCartItem && (
                   <span aria-live="polite"><ShoppingCart size={16} />購物車內 {parseShoppingQuantity(selectedCartItem.quantityLabel)} 件</span>
                 )}
@@ -1557,7 +1533,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
               <div className="shop-product-price">
                 <div style={{ display: "flex", flexDirection: "column" }}>
                   <span style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "var(--c-text)" }}>Price</span>
-                  <strong style={{ fontSize: "calc(18px*var(--app-text-scale,1))", color: "var(--c-text-title)" }}>{selectedProduct.priceLabel}</strong>
+                  <strong style={{ fontSize: "calc(18px*var(--app-text-scale,1))", color: "var(--c-text-title)" }}>{displayShoppingPrice(selectedProduct.priceLabel)}</strong>
                 </div>
                 <button
                   type="button"
@@ -1664,7 +1640,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <strong style={{ fontSize: "calc(13px*var(--app-text-scale,1))", color: "var(--c-text-title)", fontWeight: 600, display: "block", lineHeight: 1.32, overflow: "visible", whiteSpace: "normal" }}><CheckPhoneBilingualText text={item.title} tone="shopping" /></strong>
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: "4px" }}>
-                        <span style={{ fontSize: "calc(13px*var(--app-text-scale,1))", color: "var(--c-text-title)", fontWeight: "bold" }}>{item.priceLabel}</span>
+                        <span style={{ fontSize: "calc(13px*var(--app-text-scale,1))", color: "var(--c-text-title)", fontWeight: "bold" }}>{displayShoppingPrice(item.priceLabel)}</span>
                         <span style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "var(--c-text)" }}>x {parseShoppingQuantity(item.quantityLabel)}</span>
                       </div>
                     </div>
@@ -1684,7 +1660,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
                 </div>
                 <div style={{ display: "flex", justifyContent: "space-between", fontSize: "calc(16px*var(--app-text-scale,1))", color: "var(--c-text-title)", fontWeight: "bold", borderTop: "1px dashed var(--c-card-border)", paddingTop: "16px" }}>
                   <span>Amount Paid</span>
-                  <span style={{ color: "var(--shop-accent)" }}>{activeOrder.totalLabel}</span>
+                  <span style={{ color: "var(--shop-accent)" }}>{displayShoppingPrice(activeOrder.totalLabel)}</span>
                 </div>
               </div>
             </div>
@@ -1860,7 +1836,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
             <div style={{ background: "var(--shop-accent-soft)", border: "1px solid color-mix(in srgb, var(--shop-accent) 14%, transparent)", borderRadius: "18px", padding: "14px 16px", marginBottom: "14px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px" }}>
               <div style={{ display: "flex", flexDirection: "column", gap: "3px" }}>
                 <span style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "var(--shop-accent)", fontWeight: 700 }}>應付金額</span>
-                <strong style={{ fontSize: "calc(22px*var(--app-text-scale,1))", color: "var(--c-text-title)", lineHeight: 1 }}>{formatShoppingAmount(cartTotals.totalPayment)}</strong>
+                <strong style={{ fontSize: "calc(22px*var(--app-text-scale,1))", color: "var(--c-text-title)", lineHeight: 1 }}>{displayShoppingAmount(cartTotals.totalPayment)}</strong>
               </div>
               <CreditCard size={24} style={{ color: "var(--shop-accent)" }} />
             </div>
@@ -1910,7 +1886,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
                     </div>
                     <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: "3px" }}>
                       <strong style={{ fontSize: "calc(13px*var(--app-text-scale,1))", color: "var(--c-text-title)" }}>{source.title}</strong>
-                      <span style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "var(--c-text)" }}>{source.description} · 可用 {formatWalletAmount(source.balance)}</span>
+                      <span style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "var(--c-text)" }}>{source.description} · 可用 {displayShoppingAmount(source.balance)}</span>
                     </div>
                     {insufficient ? (
                       <span style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "var(--shop-danger)", fontWeight: 700, whiteSpace: "nowrap" }}>餘額不足</span>
@@ -1964,7 +1940,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
             <div style={{ background: "var(--shop-accent-soft)", border: "1px solid color-mix(in srgb, var(--shop-accent) 14%, transparent)", borderRadius: "18px", padding: "14px 16px", marginBottom: "14px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px", flexShrink: 0 }}>
               <div style={{ display: "flex", flexDirection: "column", gap: "3px", minWidth: 0 }}>
                 <span style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "var(--shop-accent)", fontWeight: 700 }}>代付金額</span>
-                <strong style={{ fontSize: "calc(22px*var(--app-text-scale,1))", color: "var(--c-text-title)", lineHeight: 1 }}>{formatShoppingAmount(cartTotals.totalPayment)}</strong>
+                <strong style={{ fontSize: "calc(22px*var(--app-text-scale,1))", color: "var(--c-text-title)", lineHeight: 1 }}>{displayShoppingAmount(cartTotals.totalPayment)}</strong>
               </div>
               <HeartHandshake size={24} style={{ color: "var(--shop-accent)" }} />
             </div>

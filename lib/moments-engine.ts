@@ -1626,7 +1626,7 @@ async function executeReactionTask(task: PendingReaction) {
             }
             const didComment = await generateAIComment(post, character);
             if (isUserPost && didComment) {
-                sendBrowserNotification("朋友圈", { body: `${character.name} 評論了你的動態` });
+                sendBrowserNotification("朋友圈", { body: `${character.name} 在你的朋友圈留言了` });
             } else if (isUserPost && didLike) {
                 sendBrowserNotification("朋友圈", { body: `${character.name} 讚了你的朋友圈` });
             }
@@ -1641,7 +1641,7 @@ async function executeReactionTask(task: PendingReaction) {
             if (visibleTriggeringComments.length === 0) return;
             const replyChar = chars.find(c => c.id === task.characterId);
             const didReply = await triggerCharacterReply(post, task.characterId, visibleTriggeringComments);
-            if (didReply) sendBrowserNotification("朋友圈", { body: `${replyChar?.name || "角色"} 回覆了你的評論` });
+            if (didReply) sendBrowserNotification("朋友圈", { body: `${replyChar?.name || "角色"} 回覆了你的留言` });
             break;
         }
         case "npc_reply": {
@@ -1653,7 +1653,7 @@ async function executeReactionTask(task: PendingReaction) {
                 : undefined;
             if (!triggeringComment) return;
             const didReply = await generateTargetedNPCReply(post, ownerChar, triggeringComment, task.targetNpcName);
-            if (didReply) sendBrowserNotification("朋友圈", { body: `${task.targetNpcName} 回覆了你的評論` });
+            if (didReply) sendBrowserNotification("朋友圈", { body: `${task.targetNpcName} 回覆了你的留言` });
             break;
         }
     }

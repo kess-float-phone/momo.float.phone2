@@ -347,7 +347,7 @@ export function CheckPhoneDoubanPage({ character, onBack }: CheckPhoneDoubanPage
       {confirmClearOpen && (
         <ConfirmDialog
           title="清空豆瓣內容？"
-          message="確認後會清空目前豆瓣快取。之後重新重新整理時，不會再帶入舊豆瓣內容。"
+          message="確認後會清空目前豆瓣快取。之後重新整理時，不會再帶入舊豆瓣內容。"
           variant="danger"
           confirmLabel="確認清空"
           cancelLabel="取消"

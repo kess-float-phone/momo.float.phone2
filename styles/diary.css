@@ -628,7 +628,8 @@
   flex: 1;
   min-height: 0;
   overflow: auto;
-  padding: 10px 16px 94px;
+  /* 底部留出「讓TA寫」圓鈕（76px）的位置，捲到底時不蓋住最後一篇 */
+  padding: 10px 16px calc(var(--safe-area-bottom, 20px) + 110px);
 }
 
 .diary-entry-app.is-entry-dragging,

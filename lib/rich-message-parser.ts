@@ -35,7 +35,7 @@ export interface ParsedAIResponse {
     parts: ParsedMessagePart[];
     /** 與歷史合併後的完整狀態快照（用於狀態鏈傳遞與下一輪提示詞） */
     stateValues: StateValue[];
-    /** 本輪迴復實際輸出的狀態值（未合併歷史；漏輸出時為空，內心卡片按此渲染） */
+    /** 本輪回覆實際輸出的狀態值（未合併歷史；漏輸出時為空，內心卡片按此渲染） */
     freshStateValues: StateValue[];
     statusPanel: string;
     innerMonologue: string;

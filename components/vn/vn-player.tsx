@@ -7,6 +7,8 @@ import { BilingualTextBlock } from "@/components/chat/message-bubble";
 import { ConfirmDialog } from "@/components/ui/modal";
 import { beginVnReply, endVnReply, isAwaitingVnReply, useVnReplyRunning } from "@/lib/vn-reply-tracker";
 import { explainRequestFailure } from "@/lib/usage-log";
+import { joinVnEdit, splitVnEdit } from "@/lib/vn-edit";
+import { loadCharacters } from "@/lib/character-storage";
 import {
   createOrGetVnSession,
   loadVnMessages,
@@ -122,7 +124,8 @@ export function VnPlayer({ characterId, chapterIndex, onClose, onChapterEnd, vnT
   const [ctxMenuY, setCtxMenuY] = useState(0);
   const [ctxMenuX, setCtxMenuX] = useState(0);
   const [editingMsgId, setEditingMsgId] = useState<string | null>(null);
-  const [editingContent, setEditingContent] = useState("");
+  /** 逐幕的字；認不出 <scene> 格式的訊息只有一格，直接改原文 */
+  const [editingTexts, setEditingTexts] = useState<string[]>([]);
   const [voiceAutoEnabled, setVoiceAutoEnabled] = useState(false);
   const [voiceBusyKey, setVoiceBusyKey] = useState<string | null>(null);
   const [voicePlayingKey, setVoicePlayingKey] = useState<string | null>(null);
@@ -148,6 +151,7 @@ export function VnPlayer({ characterId, chapterIndex, onClose, onChapterEnd, vnT
   /** 這次的回應是不是這個畫面自己送的（離開再進來的不是） */
   const ownReplyRef = useRef(false);
 
+  const characterName = useMemo(() => loadCharacters().find((c) => c.id === characterId)?.name || "角色", [characterId]);
   const userName = useMemo(() => resolveUserIdentity(characterId, "vn")?.name ?? "我", [characterId]);
   const availableScenes = useMemo(() => loadVnScenes(characterId), [characterId]);
   const sceneAssetNames = useMemo(() => new Set(availableScenes.map((scene) => scene.name)), [availableScenes]);
@@ -762,17 +766,21 @@ export function VnPlayer({ characterId, chapterIndex, onClose, onChapterEnd, vnT
 
   const handleMsgEditStart = useCallback((msg: VnMessage) => {
     setEditingMsgId(msg.id);
-    setEditingContent(msg.rawContent);
+    const parts = splitVnEdit(msg.rawContent);
+    setEditingTexts(parts.length ? parts.map((part) => part.text) : [msg.rawContent]);
     setCtxMenuMsgId(null);
   }, []);
 
-  const handleMsgEditSave = useCallback(() => {
-    if (!editingMsgId || !editingContent.trim()) { setEditingMsgId(null); setEditingContent(""); return; }
-    editVnMessage(editingMsgId, editingContent.trim());
-    setEditingMsgId(null);
-    setEditingContent("");
-    rebuildFrames();
-  }, [editingMsgId, editingContent, rebuildFrames]);
+  const closeMsgEdit = () => { setEditingMsgId(null); setEditingTexts([]); };
+
+  const handleMsgEditSave = () => {
+    const msg = historyMessages.find((m) => m.id === editingMsgId);
+    if (msg && editingTexts.some((text) => text.trim())) {
+      editVnMessage(msg.id, splitVnEdit(msg.rawContent).length ? joinVnEdit(msg.rawContent, editingTexts) : editingTexts[0].trim());
+      rebuildFrames();
+    }
+    closeMsgEdit();
+  };
 
   const handleMsgRetry = useCallback((msgId: string) => {
     const msgs = loadVnMessagesForChapter(session.id, chapterIndex);
@@ -1149,7 +1157,7 @@ export function VnPlayer({ characterId, chapterIndex, onClose, onChapterEnd, vnT
               <ArrowRight size={16} />
             </button>
             {historyMessages.map((msg) => {
-              const roleLabel = msg.role === "user" ? "使用者" : msg.role === "assistant" ? "AI" : "系統";
+              const roleLabel = msg.role === "user" ? userName : msg.role === "assistant" ? characterName : "系統";
               // Parse for display preview
               const parsed = parseVnResponse(msg.rawContent);
               const frames = parsed.frames.filter((f) => f.text);
@@ -1167,17 +1175,27 @@ export function VnPlayer({ characterId, chapterIndex, onClose, onChapterEnd, vnT
                   <div className="vn-history-msg-role">{roleLabel}</div>
                   {editingMsgId === msg.id ? (
                     <div className="vn-history-msg-edit">
-                      <textarea
-                        autoFocus
-                        value={editingContent}
-                        onChange={(e) => setEditingContent(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); handleMsgEditSave(); }
-                          if (e.key === "Escape") { setEditingMsgId(null); setEditingContent(""); }
-                        }}
-                      />
+                      {editingTexts.map((text, i) => {
+                        const speaker = splitVnEdit(msg.rawContent)[i]?.speaker;
+                        return (
+                          <label key={i}>
+                            {speaker && <span className="vn-hmsg-speaker">{speaker}</span>}
+                            <textarea
+                              autoFocus={i === 0}
+                              aria-label={speaker ? `${speaker}說的話` : "旁白"}
+                              rows={Math.min(8, Math.max(2, Math.ceil(text.length / 14)))}
+                              value={text}
+                              onChange={(e) => { const value = e.target.value; setEditingTexts((prev) => prev.map((item, k) => (k === i ? value : item))); }}
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); handleMsgEditSave(); }
+                                if (e.key === "Escape") closeMsgEdit();
+                              }}
+                            />
+                          </label>
+                        );
+                      })}
                       <div className="vn-history-msg-edit-actions">
-                        <button className="vn-history-msg-edit-btn" onClick={() => { setEditingMsgId(null); setEditingContent(""); }}>取消</button>
+                        <button className="vn-history-msg-edit-btn" onClick={closeMsgEdit}>取消</button>
                         <button className="vn-history-msg-edit-btn" data-save="true" onClick={handleMsgEditSave}>儲存</button>
                       </div>
                     </div>

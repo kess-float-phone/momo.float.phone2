@@ -32,6 +32,7 @@ import type { Book, BookChapter, ChapterFootnote, ReadingAnnotation, ReadingProg
 import type { ReadingWritingMode } from "@/lib/reading-appearance";
 import type { Character } from "@/lib/character-types";
 import { splitBilingualText } from "@/lib/bilingual-text";
+import { wrapTextToLines } from "@/lib/reading-line-wrap";
 
 type TxtPageItem =
     | { kind: "line"; text: string; chapterIndex: number; paragraphIndex: number; indent?: boolean; segEnd?: boolean; charStart?: number }
@@ -128,29 +129,6 @@ function trimTrailingGaps(items: TxtPageItem[]): TxtPageItem[] {
     let end = items.length;
     while (end > 0 && items[end - 1]?.kind === "gap") end -= 1;
     return items.slice(0, end);
-}
-
-function wrapTextToLines(text: string, maxWidth: number, ctx: CanvasRenderingContext2D, firstLineOffset = 0): string[] {
-    if (!text) return [""];
-
-    const lines: string[] = [];
-    let current = "";
-    let lineIndex = 0;
-
-    for (const char of Array.from(text)) {
-        const candidate = current + char;
-        const lineLimit = lineIndex === 0 ? Math.max(1, maxWidth - firstLineOffset) : maxWidth;
-        if (current && ctx.measureText(candidate).width > lineLimit) {
-            lines.push(current);
-            current = char;
-            lineIndex += 1;
-        } else {
-            current = candidate;
-        }
-    }
-
-    if (current) lines.push(current);
-    return lines.length > 0 ? lines : [""];
 }
 
 function ReadingLoadingView({
@@ -252,6 +230,11 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
     const [generating, setGenerating] = useState(false);
     const [companionId, setCompanionId] = useState<string | null>(null);
     const [immersive, setImmersive] = useState(true);
+    const footerRef = useRef<HTMLElement>(null);
+    const [footerLift, setFooterLift] = useState(0);
+    useLayoutEffect(() => {
+        if (!immersive && footerRef.current) setFooterLift(footerRef.current.offsetHeight);
+    }, [immersive]);
     const [showCharPicker, setShowCharPicker] = useState(false);
     const [charPickerClosing, setCharPickerClosing] = useState(false);
     const closeCharPicker = useCallback(() => {
@@ -1627,6 +1610,9 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
         return true;
     };
 
+    // 工具列叫出來時，懸浮球／懸浮條停在工具列上方，不蓋住「自動批註、寫批註」；存的位置不變
+    const chatFloatY = !immersive && !(showChat && chatExpanded) ? Math.min(chatOffset.y, -footerLift) : chatOffset.y;
+
     const handleChatDragStart = (e: React.PointerEvent<HTMLElement>) => {
         if (e.pointerType === "mouse" && e.button !== 0) return;
         // 懸浮球自身就是一個 button，點選與拖拽靠 chatMovedRef 區分，必須允許拖拽；
@@ -1639,7 +1625,7 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
             startX: e.clientX,
             startY: e.clientY,
             originX: chatOffset.x,
-            originY: chatOffset.y,
+            originY: chatFloatY,
         };
         chatMovedRef.current = false;
         e.currentTarget.setPointerCapture?.(e.pointerId);
@@ -1764,7 +1750,7 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
     };
 
     const chatFloatingStyle = {
-        transform: `translate3d(${chatOffset.x}px, ${chatOffset.y}px, 0)`,
+        transform: `translate3d(${chatOffset.x}px, ${chatFloatY}px, 0)`,
         transition: isDragging ? 'none' : 'transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275), width 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), height 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), border-radius 0.3s ease-out',
     };
 
@@ -1884,7 +1870,7 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
             let segmentOffset = 0;
             segments.forEach((segment, segmentIndex) => {
                 const shouldIndent = segmentIndex === 0;
-                const wrappedLines = wrapTextToLines(segment, maxWidth, ctx, shouldIndent ? indentWidth : 0);
+                const wrappedLines = wrapTextToLines(segment, maxWidth, (text) => ctx.measureText(text).width, shouldIndent ? indentWidth : 0);
                 let lineOffset = segmentOffset;
                 wrappedLines.forEach((line, lineIndex) => {
                     tokens.push({ kind: "line", text: line, chapterIndex, paragraphIndex: index, indent: shouldIndent && lineIndex === 0, segEnd: lineIndex === wrappedLines.length - 1, charStart: lineOffset });
@@ -2405,7 +2391,7 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
             )}
 
             {/* Bottom bar — mirrors header style */}
-            <footer className="reading-footer">
+            <footer ref={footerRef} className="reading-footer">
                 <div className="reading-footer-inner">
                     <div className="reading-footer-slider-row">
                         <button

@@ -443,7 +443,7 @@ export function CheckPhoneXPage({ character, onBack }: CheckPhoneXPageProps) {
                     }}
                     aria-expanded={isExpanded}
                   >
-                    <div className="cp-x-tweet-avatar">{profileInitial}</div>
+                    <div className="cp-x-tweet-avatar">{entry.section === "likes" ? getInitial(entry.authorName) : profileInitial}</div>
                     <div className="cp-x-tweet-main">
                       <div className="cp-x-tweet-head">
                         <strong>{entry.section === "likes" ? entry.authorName : payload.profile.name}</strong>

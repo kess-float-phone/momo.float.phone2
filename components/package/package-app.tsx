@@ -158,6 +158,11 @@ function ParcelSky() {
   );
 }
 
+/** 確認區出現時捲到看得見 */
+function scrollConfirmIntoView(node: HTMLElement | null) {
+  node?.scrollIntoView({ block: "center" });
+}
+
 export function PackageApp({ onClose }: { onClose: () => void }) {
   const [parcels, setParcels] = useState<PackageParcel[]>(() => loadParcels());
   const [keys, setKeys] = useState<PackageApiKeys>(() => loadPackageApiKeys());
@@ -422,14 +427,27 @@ export function PackageApp({ onClose }: { onClose: () => void }) {
           <p className="pkg-checked">尚未查詢過此單號。</p>
         )}
         <div className="pkg-number-actions">
-          <button
-            type="button"
-            className="pkg-btn pkg-btn-primary"
-            disabled={busy || !provider}
-            onClick={() => void refreshNumber(parcel, trackingNumber, provider ?? "ship24")}
-          >
-            <RefreshCw size={16} className={busy ? "pkg-spin" : undefined} /> {busy ? "查詢中…" : `以 ${provider ? PACKAGE_PROVIDER_LABELS[provider] : "—"} 更新`}
-          </button>
+          {provider ? (
+            <button
+              type="button"
+              className="pkg-btn pkg-btn-primary"
+              disabled={busy}
+              onClick={() => void refreshNumber(parcel, trackingNumber, provider)}
+            >
+              <RefreshCw size={16} className={busy ? "pkg-spin" : undefined} /> {busy ? "查詢中…" : `以 ${PACKAGE_PROVIDER_LABELS[provider]} 更新`}
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="pkg-btn pkg-btn-primary"
+              onClick={() => {
+                setKeysFrom("detail");
+                setView("keys");
+              }}
+            >
+              <KeyRound size={16} /> 先設定查詢金鑰
+            </button>
+          )}
           {keys.ship24.trim() && keys.track17.trim() && provider === "ship24" ? (
             <button
               type="button"
@@ -674,7 +692,7 @@ export function PackageApp({ onClose }: { onClose: () => void }) {
                   <Archive size={14} /> {selected.archived ? "移回進行中" : "封存"}
                 </button>
                 {confirmDeleteId === selected.id ? (
-                  <span className="pkg-delete-confirm">
+                  <span className="pkg-delete-confirm" ref={scrollConfirmIntoView}>
                     <strong>刪除後無法復原，確定要刪除此包裹？</strong>
                     <button
                       type="button"

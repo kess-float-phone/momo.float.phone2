@@ -150,7 +150,8 @@ export function saveDiaryEntryFontAssetId(assetId: string | null): void {
 }
 
 export function loadDiaryEntryFontScale(): number {
-  const raw = Number(kvGet(DIARY_ENTRY_FONT_SCALE_KEY));
+  // 沒存過就是 100%；空值轉成數字會變 0，不能拿去當最小字
+  const raw = Number(kvGet(DIARY_ENTRY_FONT_SCALE_KEY) || 1);
   if (!Number.isFinite(raw)) return 1;
   return Math.min(1.25, Math.max(0.85, Number(raw.toFixed(2))));
 }

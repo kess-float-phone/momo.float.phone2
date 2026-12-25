@@ -334,7 +334,7 @@ export function MomentPostCard({ post, onUpdate, onRequestDelete, onOpenCommentC
                     <div ref={postActionsRef} className="feed-post-action-menu" onClick={event => event.stopPropagation()}>
                         <button type="button" onClick={openPostEditor}>
                             <Pencil size={14} strokeWidth={1.75} />
-                            <span>編輯動態</span>
+                            <span>編輯貼文</span>
                         </button>
                         {onRequestDelete && (
                             <button
@@ -346,7 +346,7 @@ export function MomentPostCard({ post, onUpdate, onRequestDelete, onOpenCommentC
                                 }}
                             >
                                 <Trash2 size={14} strokeWidth={1.75} />
-                                <span>刪除動態</span>
+                                <span>刪除貼文</span>
                             </button>
                         )}
                     </div>
@@ -471,7 +471,7 @@ export function MomentPostCard({ post, onUpdate, onRequestDelete, onOpenCommentC
                 <div className="modal-overlay" data-ui="modal" onClick={() => setEditingPostOpen(false)}>
                     <div className="modal-dialog feed-post-edit-dialog" data-ui="modal-dialog" onClick={e => e.stopPropagation()}>
                         <div className="modal-header" data-ui="modal-header">
-                            <h3 className="modal-title">編輯動態</h3>
+                            <h3 className="modal-title">編輯貼文</h3>
                         </div>
                         <div className="modal-body feed-post-edit-body" data-ui="modal-body">
                             <label className="feed-post-edit-field">
@@ -480,7 +480,7 @@ export function MomentPostCard({ post, onUpdate, onRequestDelete, onOpenCommentC
                                     className="ui-textarea feed-post-edit-textarea"
                                     value={postContentDraft}
                                     onChange={e => setPostContentDraft(e.target.value)}
-                                    placeholder="輸入動態正文"
+                                    placeholder="輸入貼文內容"
                                 />
                             </label>
                             <label className="feed-post-edit-field">
