@@ -3,7 +3,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AtSign, ChevronDown, CircleAlert, ExternalLink, Link2, LockKeyhole, MessageCircle, RefreshCw, Trash2 } from "lucide-react";
+import { AtSign, ChevronDown, CircleAlert, ExternalLink, Link2, LockKeyhole, MessageCircle, RefreshCw, RotateCw, Trash2 } from "lucide-react";
 import { PageShell } from "@/components/ui/page-shell";
 import { loadCharacters } from "@/lib/character-storage";
 import {
@@ -218,7 +218,7 @@ export function ThreadsApp({ onClose }: { onClose: () => void }) {
             disabled={loading}
             aria-label="重新整理"
           >
-            <RefreshCw size={19} className={loading ? "threads-spin" : undefined} />
+            <RotateCw size={20} className={loading ? "threads-spin" : undefined} />
           </button>
         ) : undefined
       }

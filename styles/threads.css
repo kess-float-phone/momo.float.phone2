@@ -38,6 +38,7 @@
 .threads-app .page-header { border: 0; box-shadow: none; }
 .threads-app .page-back-btn { color: var(--c-icon); }
 .threads-app :is(svg,.page-back-btn svg) { stroke-width: 1.65; }
+.threads-app .threads-icon-btn .lucide-rotate-cw { stroke-width: 1.4; }
 .threads-body {
   padding: 0 16px calc(32px + var(--home-bar, 0px));
   overflow-y: auto;
@@ -124,7 +125,7 @@
 
 .threads-account { padding-block: 14px 18px; border-bottom: 1px solid var(--threads-line); }
 .threads-identity { flex: 1; min-width: 0; }
-.threads-username { font: 600 calc(18px * var(--app-text-scale, 1))/1.25 var(--app-font-family, var(--float-sans)); overflow-wrap: anywhere; }
+.threads-username { font: 500 calc(18px * var(--app-text-scale, 1))/1.25 var(--app-font-family, var(--float-sans)); overflow-wrap: anywhere; }
 .threads-status, .threads-count {
   display: flex;
   align-items: center;
@@ -159,7 +160,7 @@
 .threads-post .threads-meta { margin-left: calc(-1 * var(--thread-gutter)); }
 .threads-meta .threads-byline { grid-template-columns: 36px minmax(0,auto) auto; gap: 10px; }
 .threads-app .threads-meta .threads-byline .threads-avatar { width: 36px; height: 36px; color: var(--threads-ink); background: none; }
-.threads-post .threads-meta strong { word-break: break-word; font-weight: 600; }
+.threads-post .threads-meta strong { word-break: break-word; font-weight: 500; }
 .threads-post .threads-meta time { color: var(--c-text); }
 .threads-post .threads-meta .threads-link { color: var(--c-text); margin-left: auto; }
 .threads-app .threads-avatar-fallback { font-family: var(--float-art-serif); border: 1px solid var(--threads-line); background: none; }
@@ -168,8 +169,12 @@
 .threads-body .threads-replies { margin-inline-start: calc(-1 * var(--thread-gutter)); padding: 0; }
 .threads-body .threads-reply { display: grid; align-items: start; grid-template-columns: 36px minmax(0,1fr) 44px; column-gap: 10px; padding: 12px 0 8px; }
 .threads-body .threads-reply .threads-avatar { margin: 0 auto; width: 32px; height: 32px; }
-.threads-body .threads-reply-name { font-size: var(--art-body); line-height: 1.6; font-weight: 600; }
+.threads-body .threads-reply-name { font-size: var(--art-body); line-height: 1.6; font-weight: 500; }
 .threads-body .threads-reply-text { font-size: var(--post-size); }
+[data-float-dark="app"] .threads-body :is(.threads-text,.threads-reply-text) {
+  font-weight: 350;
+  color: #dddcda;
+}
 .threads-app .threads-setup .threads-input { border-radius: 16px; }
 .threads-app .threads-conversation .threads-ask-btn { font-size: var(--art-small); color: var(--c-text); padding-inline: 0 7px; background: transparent; }
 .threads-app .threads-conversation .threads-ask-btn[aria-expanded=true] { box-shadow: none; color: var(--c-text-title); }
