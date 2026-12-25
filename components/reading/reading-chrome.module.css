@@ -1,0 +1,133 @@
+/* 閱讀器的工具列、目錄、彈窗，和書架同一套紙色與墨綠。
+   內文排版、自選背景、頁首高度、翻頁和共讀聊天浮窗都不在這裡動。 */
+.chrome {
+  --rd-face: var(--float-heading);
+  --rd-face-light: var(--float-heading-light, var(--float-heading));
+  --rd-paper: #fbf7f1;
+  --rd-paper-raised: #fffdf9;
+  --rd-line: #e5ddd2;
+  --rd-ink: #393630;
+  --rd-ink-soft: #625d56;
+  --rd-green: #4b6153;
+  --rd-pill: #617a6c;
+  --rd-track: #d3cdc4;
+  --rd-press: rgb(91 118 103 / 14%);
+  --rd-danger: #a8483f;
+  --rd-drop: 74 57 41;
+  --system-scrim: rgb(74 64 52 / 38%);
+}
+:where([data-float-theme="dark"][data-float-dark="app"]) .chrome {
+  --rd-paper: #17243f;
+  --rd-paper-raised: #1d2c4a;
+  --rd-line: #31425f;
+  --rd-ink: #eef0f2;
+  --rd-ink-soft: #b9c2cd;
+  --rd-green: #a9c8b7;
+  --rd-pill: #3f6655;
+  --rd-track: #44546f;
+  --rd-press: rgb(169 200 183 / 16%);
+  --rd-danger: #f0a49b;
+  --rd-drop: 2 7 18;
+  --system-scrim: rgb(2 7 18 / 60%);
+}
+.chrome :is(:global(.modal-overlay), :global(.reading-footer), :global(.reading-nav-drawer), :global(.reading-footnote-popover), :global(.reading-char-picker), :global(.reading-debug-card), :global(.reading-status-float), :global(.reading-annotation-menu)) {
+  --c-panel: var(--rd-paper);
+  --c-card: var(--rd-paper-raised);
+  --c-input: var(--rd-paper-raised);
+  --c-input-border: var(--rd-line);
+  --c-card-border: var(--rd-line);
+  --c-panel-border: var(--rd-line);
+  --ui-hairline: var(--rd-line);
+  --ui-press: var(--rd-press);
+  --c-text-title: var(--rd-ink);
+  --c-text: var(--rd-ink-soft);
+  --c-icon: var(--rd-ink-soft);
+  --c-icon-active: var(--rd-green);
+  --c-on-active: #fffdf8;
+  --c-success: var(--rd-pill);
+  --c-danger: var(--rd-danger);
+  --reading-warm-bg: var(--rd-paper);
+  --reading-warm-card: var(--rd-paper-raised);
+  --reading-warm-card-border: var(--rd-line);
+  --reading-warm-ink: var(--rd-ink);
+  --reading-warm-ink-secondary: var(--rd-ink-soft);
+  --reading-warm-ink-tertiary: var(--rd-ink-soft);
+  --reading-warm-brown: var(--rd-green);
+  --reading-warm-brown-light: var(--rd-ink-soft);
+  --reading-warm-accent: var(--rd-green);
+}
+
+/* 沒選自己的背景時，內頁底色跟書架同一張紙；選過背景或文字顏色的照用 */
+.chrome:not(:global(.reading-on-image)) :global(.reading-app-surface.reading-app-surface) {
+  --reading-warm-bg: var(--rd-paper);
+  --reading-warm-ink: var(--rd-ink);
+}
+
+/* ── 彈窗：設定、外觀、批註、編輯 ── */
+.chrome :global(.modal-overlay .modal-dialog) { width: calc(100% - 40px); max-width: 360px; gap: 14px; background: var(--rd-paper); color: var(--rd-ink); box-shadow: 0 12px 34px rgb(var(--rd-drop) / 28%); }
+.chrome :global(.modal-title) { font: 400 calc(17px * var(--app-text-scale, 1))/1.45 var(--rd-face); }
+.chrome :global(.modal-overlay.modal-overlay .ui-btn) { min-height: 44px; font: 400 calc(14px * var(--app-text-scale, 1))/1.4 var(--rd-face-light); letter-spacing: .04em; }
+.chrome :global(.modal-overlay.modal-overlay .ui-btn:not(.ui-btn-primary, .ui-btn-danger)) { background: none; box-shadow: inset 0 0 0 1px var(--rd-line); }
+.chrome :global(.modal-overlay svg) { stroke-width: 1.3; }
+.chrome :global(.modal-overlay.modal-overlay .ui-btn-primary) { background: var(--rd-pill); color: #fffdf8; box-shadow: none; }
+.chrome :global(.modal-overlay.modal-overlay .modal-dialog .ui-btn-danger) { background: none; box-shadow: inset 0 0 0 1px var(--rd-danger); color: var(--rd-danger); }
+.chrome :global(.modal-overlay .reading-settings-group) { padding: 14px 0 4px; border: 0; border-top: 1px solid var(--rd-line); border-radius: 0; background: none; }
+.chrome :global(.modal-overlay .reading-settings-group:first-child) { padding-top: 0; border-top: 0; }
+.chrome :global(.modal-overlay .reading-settings-heading) { font: 400 var(--art-body)/1.5 var(--rd-face); }
+.chrome :global(.modal-overlay .reading-settings-heading svg) { color: var(--rd-green); flex: none; }
+.chrome :is(:global(.reading-settings-label), :global(.reading-settings-label-inline), :global(.reading-settings-toggle-label), :global(.modal-overlay .ui-slider-label), :global(.reading-option-card-label)) { font-size: calc(14px * var(--app-text-scale, 1)); line-height: 1.5; color: var(--rd-ink); }
+.chrome :is(:global(.modal-overlay .reading-settings-inline-note), :global(.modal-overlay .reading-settings-prompt-head), :global(.reading-settings-prompt-head button), :global(.reading-option-card-desc), :global(.reading-bg-preview), :global(.reading-reset-float-btn)) { font-size: var(--art-small); line-height: 1.6; }
+.chrome :global(.reading-settings-prompt-head button) { min-height: 44px; }
+.chrome :global(.reading-option-card-label) { font-weight: 500; }
+.chrome :global(.reading-option-card) { min-height: 44px; background: var(--rd-paper-raised); }
+.chrome :global(.reading-option-card.is-active) { border-color: var(--rd-pill); background: var(--rd-press); box-shadow: none; }
+.chrome :global(.reading-bg-preview) { background-color: var(--rd-paper-raised); border-color: var(--rd-line); }
+.chrome :is(:global(.reading-retry-btn), :global(.reading-reset-float-btn)) { min-height: 34px; background: var(--rd-paper-raised); }
+.chrome :global(.reading-reset-float-btn) { min-height: 44px; }
+.chrome :global(.modal-overlay input[type="range"]) { accent-color: var(--rd-pill); }
+.chrome :global(.modal-overlay input[type="range"]:not(.ui-slider)) { min-height: 44px; margin-block: -8px; }
+.chrome :global(.modal-overlay .ui-slider) { --ui-slider-track: var(--rd-track); --ui-slider-thumb: var(--rd-pill); }
+.chrome :global(.modal-overlay .ui-toggle:not([data-checked])) { background: #8d877e; }
+.chrome :global(.modal-overlay .ui-toggle[data-checked]) { background: var(--rd-pill); }
+.chrome :global(.modal-overlay .ui-toggle-knob) { background: #fffdf8; }
+
+/* ── 閱讀器底部工具列 ── */
+.chrome :global(.reading-footer) { border-top-color: var(--rd-line); background: color-mix(in srgb, var(--rd-paper) 94%, transparent); }
+.chrome :global(.reading-footer-text-btn) { min-height: 44px; margin-block: -6px; font-size: calc(13px * var(--app-text-scale, 1)); }
+.chrome :global(.reading-footer-icon-btn) { min-width: 56px; min-height: 44px; }
+.chrome :global(.reading-footer-icon-btn svg) { width: 20px; height: 20px; stroke-width: 1.25; color: var(--rd-green); }
+.chrome :global(.reading-footer-icon-btn span) { font-size: var(--art-small); letter-spacing: .02em; }
+.chrome :global(.reading-footer-icon-btn.is-active span) { color: var(--rd-green); font-weight: 600; }
+.chrome :global(.reading-footer-icon-btn:disabled) { opacity: .4; }
+.chrome :global(.reading-custom-slider)::-webkit-slider-runnable-track { height: 5px; background: linear-gradient(to right, var(--rd-pill) var(--slider-progress, 0%), var(--rd-track) var(--slider-progress, 0%)); }
+.chrome :global(.reading-custom-slider)::-webkit-slider-thumb { margin-top: -7.5px; background: var(--rd-paper-raised); box-shadow: 0 0 0 1px var(--rd-pill), 0 1px 4px rgb(var(--rd-drop) / 28%); }
+
+/* ── 目錄 ── */
+.chrome :global(.reading-nav-backdrop) { background: rgb(var(--rd-drop) / 34%); }
+.chrome :global(.reading-nav-drawer) { width: min(300px, 78%); background: var(--rd-paper); box-shadow: -8px 0 28px rgb(var(--rd-drop) / 22%); }
+.chrome :global(.reading-nav-header) { padding: var(--page-header-safe-top, 48px) 8px 0 20px; border-color: var(--rd-line); }
+.chrome :global(.reading-nav-title) { font: 400 calc(17px * var(--app-text-scale, 1))/1.45 var(--rd-face); }
+.chrome :global(.reading-nav-close) { width: 44px; height: 44px; background: none; }
+.chrome :global(.reading-nav-chapter-count) { padding-inline: 20px; font-size: var(--art-small); }
+.chrome :global(.reading-nav-chapter-list) { padding-bottom: var(--home-bar, 0px); }
+.chrome :global(.reading-nav-chapter-item) { min-height: 48px; padding: 12px 20px; border-bottom-color: var(--rd-line); font-size: var(--art-body); content-visibility: auto; contain-intrinsic-size: auto 70px; }
+.chrome :global(.reading-nav-chapter-item:active) { background: var(--rd-press); }
+.chrome :global(.reading-nav-chapter-item.is-active) { background: var(--rd-press); box-shadow: inset 3px 0 var(--rd-pill); }
+.chrome :is(:global(.reading-nav-chapter-meta), :global(.reading-nav-chapter-page)) { font-size: var(--art-small); }
+
+/* ── 小面板 ── */
+.chrome :global(.reading-char-picker) { background: var(--rd-paper); border: 1px solid var(--rd-line); border-radius: 18px; box-shadow: 0 8px 26px rgb(var(--rd-drop) / 24%); }
+.chrome :global(.reading-footnote-overlay) { background: rgb(var(--rd-drop) / 30%); }
+.chrome :global(.reading-footnote-popover) { --reading-text-color: var(--rd-ink); background: var(--rd-paper); border-color: var(--rd-line); box-shadow: 0 12px 34px rgb(var(--rd-drop) / 26%); }
+.chrome :global(.reading-footnote-popover-close) { width: 44px; height: 44px; margin: -8px -8px -8px 0; background: none; }
+.chrome :global(.reading-status-float) { --reading-text-color: var(--rd-ink); background: var(--rd-paper); border: 1px solid var(--rd-line); box-shadow: 0 5px 18px rgb(var(--rd-drop) / 20%); font-size: var(--art-small); }
+.chrome :global(.reading-debug-card) { background: var(--rd-paper); box-shadow: none; }
+.chrome :is(:global(.reading-debug-line), :global(.reading-debug-hint)) { font-size: var(--art-small); }
+.chrome :global(.reading-loading-page) { border-color: var(--rd-line); background: linear-gradient(90deg, var(--rd-pill) 0 5px, transparent 5px), var(--rd-paper-raised); box-shadow: 0 10px 22px rgb(var(--rd-drop) / 14%); }
+.chrome :global(.reading-loading-title) { font-family: var(--rd-face); font-weight: 500; }
+.chrome :global(.reading-loading-lines span) { background-image: linear-gradient(90deg, transparent, var(--rd-track), transparent); }
+@media (prefers-reduced-motion: reduce) {
+  .chrome :global(.reading-loading-view) *, .chrome :global(.reading-status-float) { animation: none; }
+}
+:global([data-ui-motion="off"]) .chrome :is(:global(.reading-loading-view *), :global(.reading-status-float)) { animation: none; }
+.chrome :global(.modal-sheet .modal-header-btn) { width: 44px; height: 44px; margin: -8px; }

@@ -4,6 +4,8 @@ import { useState, useEffect, useRef, type CSSProperties } from "react";
 import { hydrateReadingStorage } from "@/lib/reading-storage";
 import { ReadingShelf } from "./reading-shelf";
 import { ReadingViewer } from "./reading-viewer";
+import shelfStyles from "./reading-shelf.module.css";
+import chromeStyles from "./reading-chrome.module.css";
 import type { Book } from "@/lib/reading-types";
 import {
     DEFAULT_READING_APPEARANCE,
@@ -124,10 +126,10 @@ export default function ReadingApp({ onClose }: Props) {
         pointerEvents: "none",
     } as CSSProperties;
 
-    if (!ready) return <div className="absolute inset-0 z-[100] flex items-center justify-center" style={{ background: "var(--c-page-body-bg)" }}><span className="ts-14" style={{ color: "var(--c-text)" }}>載入中...</span></div>;
+    if (!ready) return <div className={`reading-app-surface absolute inset-0 z-[100] flex items-center justify-center ${shelfStyles.shelf}`} role="status"><span className={shelfStyles.loading}>載入中…</span></div>;
 
     return (
-        <div className={`absolute inset-0${defaultInk ? " reading-default-ink" : ""}${backgroundUrl ? " reading-on-image" : ""}`} style={appearanceStyle}>
+        <div className={`absolute inset-0 ${chromeStyles.chrome}${defaultInk ? " reading-default-ink" : ""}${backgroundUrl ? " reading-on-image" : ""}`} style={appearanceStyle}>
             {!activeBook && (
                 <ReadingShelf
                     onOpenBook={setActiveBook}
