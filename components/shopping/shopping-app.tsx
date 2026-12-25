@@ -1,12 +1,12 @@
 "use client";
 
 import "@/styles/shopping.css";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import {
   AlertCircle,
   Check,
   ChevronDown,
-  ChevronLeft,
+  ClipboardList,
   CreditCard,
   Heart,
   HeartHandshake,
@@ -14,20 +14,23 @@ import {
   Minus,
   MoreHorizontal,
   Plus,
-  RefreshCw,
+  RotateCw,
   Search,
   ShoppingCart,
-  PackageOpen,
+  Settings2,
   Trash2,
   Truck,
   WalletCards,
+  X,
   type LucideIcon,
 } from "lucide-react";
 
 import { CheckPhoneBilingualText, normalizeCheckPhoneText } from "@/components/checkphone/checkphone-bilingual-text";
 import { CheckPhoneDebugErrorCard } from "@/components/checkphone/checkphone-debug-error-card";
 import { BlackMarketApp } from "@/components/shopping/black-market-app";
+import { buildShoppingArtIndex, findShoppingArt, shoppingArtCrop, type ShoppingArt } from "@/components/shopping/shopping-art";
 import { ConfirmDialog } from "@/components/ui";
+import { PageShell } from "@/components/ui/page-shell";
 import { displayShoppingAmount, displayShoppingPrice } from "@/lib/shopping-price-display";
 import { splitBilingualText } from "@/lib/bilingual-text";
 import { loadCharacters } from "@/lib/character-storage";
@@ -103,7 +106,7 @@ const DEFAULT_DELIVERY_MAX_MINUTES = 180;
 
 const SHOPPING_TABS: Array<{ id: ShoppingTabId; label: string; icon: LucideIcon }> = [
   { id: "home", label: "首頁", icon: Home },
-  { id: "orders", label: "訂單", icon: Truck },
+  { id: "orders", label: "訂單", icon: ClipboardList },
   { id: "cart", label: "購物車", icon: ShoppingCart },
   { id: "account", label: "收藏", icon: Heart },
 ];
@@ -393,52 +396,80 @@ function buildOrderFromCart(
   };
 }
 
-// 商品來源只提供文字與符號。先以品名取線稿，其他用字樣陳列，不回寫商品。
-function ProductArtwork({ title }: { title: string }) {
-  const name = normalizeCheckPhoneText(title);
-  let drawing;
-  if (/濾杯|手沖/.test(name)) {
-    drawing = <>
-      <ellipse cx="78" cy="31" rx="45" ry="10" />
-      <ellipse cx="78" cy="31" rx="41" ry="7" />
-      <path d="M33 31 60 86Q76 93 96 86L123 31M119 40Q143 33 132 56Q125 69 101 76M116 46Q136 39 125 55Q119 63 104 69" />
-      <path d="M57 80C12 85 23 99 78 99S143 85 99 80M30 89Q30 103 78 103T126 89" />
-      {Array.from({length: 10}, (_, i) => <path key={i} opacity=".66" d={`M${42 + i*8} ${40 + 4*Math.sin(i/3)}q-1 18 ${19 - i*4} 41`} />)}
-    </>;
-  } else if (/玻璃杯|水杯/.test(name)) {
-    drawing = <>
-      <ellipse cx="80" cy="24" rx="34" ry="8" />
-      <ellipse cx="80" cy="24" rx="31" ry="6" />
-      <path d="M46 24 53 96C54 107 106 107 107 96L114 24M53 90C54 99 106 99 107 90M54 87C62 80 98 80 106 87M53 36 57 77M102 50 100 71M103 39 103 44"/>
-      <path opacity=".5" d="M49 52Q80 64 111 52M49 52Q80 41 111 52M58 91Q80 98 102 91" />
-    </>;
-  } else if (/咖啡豆|咖啡粉/.test(name)) {
-    drawing = <>
-      <path d="M57 89 60 17H111L116 89Q87 93 57 89ZM60 24H111M58 81H115M65 27 62 78M71 42H104V66H71Z" />
-      <path d="M81 51H95M83 56H93M59 24 48 42 44 89 57 89M52 77 46 88M102 93C92 80 75 94 86 101S109 102 102 93ZM86 100C89 93 96 99 100 91M121 94C111 86 104 102 109 105S126 102 121 94ZM110 104Q116 101 119 93" />
-    </>;
-  } else if (/茶壺|水壺/.test(name)) {
-    drawing = <>
-      <path d="M50 40Q83 45 111 40C137 65 122 99 84 99S23 70 50 40ZM54 40Q78 15 107 40M77 28V22H85V29M42 52Q29 48 24 39L14 40Q23 71 42 78M114 44C148 24 152 77 121 79M117 50C140 36 143 68 123 72M48 67Q50 80 61 85" />
-    </>;
-  } else if (/杯|咖啡|茶|壺/.test(name)) {
-    drawing = <>
-      <ellipse cx="73" cy="41" rx="37" ry="8" />
-      <path d="M36 41C37 107 107 107 110 41M110 47C147 38 133 76 98 77M109 53C136 46 126 67 103 71M50 75Q45 65 44 56M56 79 54 76M47 80C3 87 31 101 78 101S150 86 101 80M31 94Q76 114 127 93" />
-      <path d="M62 32C70 22 54 20 63 12M79 29C88 20 72 18 82 9" opacity=".55" />
-    </>;
-  } else if (/碗|盤|餐具/.test(name)) {
-    drawing = <>
-      <ellipse cx="80" cy="56" rx="60" ry="25" />
-      <ellipse cx="80" cy="56" rx="53" ry="21" />
-      <ellipse cx="80" cy="57" rx="39" ry="14" />
-      <path d="M20 56Q21 90 80 90T140 56M28 69Q80 101 132 69M43 85Q80 102 117 85" />
-    </>;
-  } else {
-    const initial = Array.from(name).find(c => /[\p{L}\p{N}]/u.test(c)) ?? "物";
-    return <span className="shop-study shop-letter" aria-hidden="true">{initial}</span>;
+// 看過的圖留一份參照，切換頁籤重新掛載時直接顯示，不會先閃一下空底
+const keptPhotos = new Map<string, HTMLImageElement>();
+
+function keepPhoto(src: string) {
+  if (keptPhotos.has(src)) return;
+  const image = new Image();
+  image.src = src;
+  keptPhotos.set(src, image);
+}
+
+/** 商品沒有自己的照片，用分類情境圖；同一張圖靠裁切位置做變化。 */
+function ShopPhoto({ art, eager }: { art: ShoppingArt; eager?: boolean }) {
+  const crop = shoppingArtCrop(art);
+  const focus = `${crop.x}% ${crop.y}%`;
+  const src = `/art/shopping/${art.key}.webp`;
+  return (
+    <span className="shop-study" aria-hidden="true">
+      <span data-flip={crop.flip}>
+        <img
+          src={src}
+          onLoad={() => keepPhoto(src)}
+          alt=""
+          loading={eager ? "eager" : "lazy"}
+          decoding="async"
+          draggable={false}
+          style={{ objectPosition: focus, transformOrigin: focus, transform: crop.zoom === 1 ? undefined : `scale(${crop.zoom})` }}
+        />
+      </span>
+    </span>
+  );
+}
+
+function ShopTabIcon({ id, active, icon: Icon }: { id: ShoppingTabId; active: boolean; icon: LucideIcon }) {
+  if (id === "home" && active) {
+    return (
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M10.7 2.7a2 2 0 0 1 2.600 0l7.600 6.500a2 2 0 0 1 .7 1.500V20a1.600 1.600 0 0 1-1.600 1.600h-4.800V15a1.200 1.200 0 0 0-1.200-1.200h-4A1.200 1.200 0 0 0 8.800 15v6.600H4A1.600 1.600 0 0 1 2.400 20v-9.300a2 2 0 0 1 .7-1.500z" />
+      </svg>
+    );
   }
-  return <svg className="shop-study" aria-hidden="true" viewBox="0 0 160 120" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round">{drawing}</svg>;
+  if (id === "orders") {
+    return (
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={active ? 1.5 : 1.35} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <rect x="8.500" y="2" width="7" height="4" rx="1" /><path d="M15.500 4H18a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2.500M8 11h8M8 15.500h5" />
+      </svg>
+    );
+  }
+  return <Icon size={20} strokeWidth={active ? 1.5 : 1.35} fill={active && id === "account" ? "currentColor" : "none"} />;
+}
+
+function ShopSheet({ title, label = title, centered, onClose, children }: {
+  title: string;
+  label?: string;
+  centered?: boolean;
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <div className="cp-shopping-translation-overlay" data-centered={centered} role="presentation" onClick={onClose}>
+      <div className="cp-shopping-translation-sheet" role="dialog" aria-modal="true" aria-label={label} onClick={event => event.stopPropagation()}>
+        <div className="shop-sheet-head">
+          <h2>{title}</h2>
+          <button type="button" className="shop-icon-btn" aria-label="關閉" onClick={onClose}><X size={18} strokeWidth={1.4} /></button>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/** 「全部」把各分類輪流排，牆上才不會連續好幾件同一類。只影響顯示順序。 */
+function interleaveCategories(categories: ShoppingCategory[]): ShoppingProduct[] {
+  const longest = Math.max(0, ...categories.map(category => category.items.length));
+  return Array.from({ length: longest }, (_, index) => categories.flatMap(category => category.items[index] ?? [])).flat();
 }
 
 function priceInItemsCurrency(total: string, items: readonly { priceLabel: string }[]) {
@@ -471,6 +502,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
   const [translationPreview, setTranslationPreview] = useState<ShoppingTranslationPreview | null>(null);
   const [promptOpen, setPromptOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [clearConfirmOpen, setClearConfirmOpen] = useState(false);
   const [settingsTab, setSettingsTab] = useState<ShoppingSettingsTab>("prompts");
   const [expandedPrompts, setExpandedPrompts] = useState<Set<ShoppingPromptTab>>(new Set());
@@ -624,7 +656,14 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
     ? catalogCategories
     : catalogCategories.filter(category => category.id === selectedCategoryId || category.title === selectedCategoryId);
   const searchResultProducts = state.searchResult?.items ?? [];
-  const allCatalogProducts = mergeShoppingProducts(searchResultProducts, catalogCategories.flatMap(category => category.items));
+  const allCatalogProducts = mergeShoppingProducts(searchResultProducts, interleaveCategories(catalogCategories));
+  const artIndex = useMemo(
+    () => buildShoppingArtIndex(state.catalog.categories, mergeShoppingProducts(
+      interleaveCategories(state.catalog.categories), state.catalog.recommendations, state.searchResult?.items ?? [],
+    )),
+    [state.catalog, state.searchResult],
+  );
+  const artOf = (product: Parameters<typeof findShoppingArt>[1]) => findShoppingArt(artIndex, product);
   const normalizedHomeSearchQuery = normalizeShoppingSearchValue(searchInput);
   const filteredAllCatalogProducts = normalizedHomeSearchQuery
     ? allCatalogProducts.filter(item => productMatchesSearch(item, normalizedHomeSearchQuery))
@@ -1031,7 +1070,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
 
   const store = useRef<HTMLDivElement>(null);
   const origin = useRef<DOMRect | null>(null);
-  const [flight, setFlight] = useState<{ name: string; from: DOMRect } | null>(null);
+  const [flight, setFlight] = useState<{ art: ShoppingArt; from: DOMRect } | null>(null);
 
   useLayoutEffect(() => {
     const picture = store.current?.querySelector<HTMLElement>(".shop-detail-art .shop-study");
@@ -1042,7 +1081,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
   useLayoutEffect(() => {
     const root = store.current;
     if (!root || !flight) return;
-    const target = root.querySelector(".shop-price-summary svg, [data-cart-target] svg");
+    const target = root.querySelector(".shop-price-summary svg") ?? root.querySelector(".shop-main:not(.is-covered) [data-cart-target] svg");
     const ghost = root.querySelector<HTMLElement>(".shop-flight");
     if (!target || !ghost) return;
     const rect = root.getBoundingClientRect();
@@ -1056,7 +1095,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
 
   function addFrom(button: HTMLButtonElement, product: ShoppingProduct) {
     const art = button.closest(".shop-card, .shop-product-sheet")?.querySelector(".shop-study");
-    if (art) setFlight({ name: product.title, from: art.getBoundingClientRect() });
+    if (art) setFlight({ art: artOf(product), from: art.getBoundingClientRect() });
     addToCart(product);
   }
 
@@ -1101,24 +1140,6 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
     );
   }
 
-  const topSubtitle = selectedProduct
-    ? selectedProduct.tagLabel
-    : activeOrder
-      ? activeOrderShipping?.statusLabel ?? activeOrder.statusLabel
-      : "分類推薦與心動清單";
-
-  const backAction = selectedProduct
-    ? () => {
-      setTranslationPreview(null);
-      setSelectedProduct(null);
-    }
-    : activeOrder
-      ? () => {
-        setTranslationPreview(null);
-        setSelectedOrderId(null);
-      }
-      : () => onClose(loading);
-
   const selectedCartItem = selectedProduct ? state.cartItems.find(item => item.id === selectedProduct.id) : undefined;
   const selectedProductRecentlyAdded = Boolean(selectedProduct && recentlyAddedProductId === selectedProduct.id);
 
@@ -1128,13 +1149,15 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
       ? searchResultProducts.length
       : visibleCatalogCategories.reduce((sum, category) => sum + category.items.length, 0);
 
-  function ProductCard({ item }: { item: ShoppingProduct }) {
+  // 直接產生元素（不是元件）：在這裡宣告元件的話，每次更新整面商品牆的圖都會重新掛載。
+  function renderProductCard(item: ShoppingProduct) {
     const isSaved = savedIds.has(item.id);
     const inCart = cartIds.has(item.id);
     const recentlyAdded = recentlyAddedProductId === item.id;
     const handleOpen = () => openProduct(item);
     return (
       <div
+        key={item.id}
         className="shop-card"
         role="button"
         tabIndex={0}
@@ -1144,11 +1167,10 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
           event.preventDefault();
           handleOpen();
         }}
-        data-tone={item.tone}
         data-adding={recentlyAdded}
       >
         <div className="shop-preview">
-          <ProductArtwork title={item.title} />
+          <ShopPhoto art={artOf(item)} />
           <button
             type="button"
             aria-label={isSaved ? "取消收藏" : "收藏"}
@@ -1158,25 +1180,33 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
               toggleSave(item);
             }}
           >
-            <Heart size={17} fill={isSaved ? "currentColor" : "none"} />
+            <Heart size={19} strokeWidth={1.35} fill={isSaved ? "currentColor" : "none"} />
           </button>
         </div>
-        <strong>{renderShoppingCardText(item.title)}</strong>
-        <div className="shop-merchant">{item.merchantLabel}</div>
-        <div className="shop-buy">
-          <span>{displayShoppingPrice(item.priceLabel)}</span>
-          <button
-            type="button"
-            aria-label={recentlyAdded ? "已加入購物車" : inCart ? "再次加入購物車" : "加入購物車"}
-            onClick={(event) => {
-              event.stopPropagation();
-              addFrom(event.currentTarget, item);
-            }}
-            data-in-cart={inCart}
-          >
-            {recentlyAdded ? <Check size={19} strokeWidth={3} /> : inCart ? <ShoppingCart size={18} /> : <Plus size={20} />}
-          </button>
-        </div>
+        <strong className="shop-name">{renderShoppingCardText(item.title)}</strong>
+        <span className="shop-price">{displayShoppingPrice(item.priceLabel)}</span>
+        <button
+          type="button"
+          className="shop-add"
+          aria-label={recentlyAdded ? "已加入購物車" : inCart ? "再次加入購物車" : "加入購物車"}
+          onClick={(event) => {
+            event.stopPropagation();
+            addFrom(event.currentTarget, item);
+          }}
+          data-in-cart={inCart}
+        >
+          <i>{recentlyAdded ? <Check size={12} strokeWidth={1.4} /> : <Plus size={13} strokeWidth={1.4} />}</i>
+        </button>
+      </div>
+    );
+  }
+
+  function renderEmpty(Icon: LucideIcon | null, text: string) {
+    return (
+      <div className="shop-empty">
+        {Icon ? <Icon aria-hidden="true" size={40} strokeWidth={0.9} /> : null}
+        <p>{text}</p>
+        {Icon ? <button type="button" className="shop-link" onClick={() => selectShoppingTab("home")}>回去逛逛</button> : null}
       </div>
     );
   }
@@ -1185,44 +1215,90 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
     return <BlackMarketApp onClose={() => setBlackMarketOpen(false)} />;
   }
 
+  const covered = Boolean(selectedProduct || activeOrder);
+  const sectionCount = selectedTab === "cart" ? filteredCartItems.length : selectedTab === "orders" ? filteredOrders.length : filteredSavedItems.length;
+  const cartTotalLabel = priceInItemsCurrency(displayShoppingAmount(cartTotals.totalPayment), state.cartItems);
+
   return (
     <div className="cp-shopping-module shop-store" ref={store}
       onClickCapture={event => rememberItem(event.target)}
       onKeyDownCapture={event => rememberItem(event.target)}>
       {flight && cartFeedback && (
-        <div className="shop-flight" aria-hidden="true" key={cartFeedback.id}>
-          <ProductArtwork title={flight.name} />
+        <div className="shop-flight" aria-hidden="true" key={`flight-${cartFeedback.id}`}>
+          <ShopPhoto art={flight.art} eager />
         </div>
       )}
-      <header style={{ display: "flex", alignItems: "center", justifyContent: "space-between", height: "var(--page-header-content-height, 42px)", marginTop: "var(--page-header-safe-top, 48px)", padding: "1px 24px" }}>
-        {!selectedProduct && !activeOrder && selectedTab === "home" ? (
+
+      {/* 內頁蓋上來時只隱藏、不卸載，返回時才會停在原本的商品 */}
+      <PageShell
+        className={`shop-page shop-main${covered ? " is-covered" : ""}`}
+        title={selectedTab === "home"
+          ? <span className="shop-heading" aria-label="購物">Shopping</span>
+          : <span className="shop-heading">{SHOPPING_TABS.find(tab => tab.id === selectedTab)?.label}<small>{sectionCount}</small></span>}
+        onBack={() => onClose(loading)}
+        rightAction={(
           <>
-            <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-              <button type="button" aria-label="返回" onClick={backAction} style={{ width: "44px", height: "44px", borderRadius: "50%", border: "1px solid var(--c-card-border)", background: "var(--c-panel)", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--c-text-title)" }}>
-                <ChevronLeft size={22} strokeWidth={2.5} />
+            {selectedTab === "home" ? (
+              <button type="button" className="page-back-btn" aria-label="重新整理首頁推薦" onClick={() => setConfirmRefreshOpen(true)} disabled={loading}>
+                <RotateCw size={22} strokeWidth={1.4} className={loadingTask === "refresh" ? "cp-spin" : ""} />
               </button>
-              <strong className="shop-heading" aria-label="購物">Shopping</strong>
-            </div>
-            <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-              <button type="button" aria-label="重新整理首頁推薦" onClick={() => setConfirmRefreshOpen(true)} disabled={loading} style={{ width: "44px", height: "44px", borderRadius: "50%", border: "1px solid var(--c-card-border)", background: "var(--c-panel)", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--shop-accent)" }}>
-                <RefreshCw size={18} strokeWidth={2.4} className={loadingTask === "refresh" ? "cp-spin" : ""} />
-              </button>
-              <button type="button" aria-label="清空購物痕跡" onClick={() => setClearConfirmOpen(true)} style={{ width: "44px", height: "44px", borderRadius: "50%", border: "1px solid var(--c-card-border)", background: "var(--c-panel)", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--c-text-title)" }}>
-                <Trash2 color="#969696" size={18} strokeWidth={2.2} />
-              </button>
-              <button type="button" aria-label="提示詞設定" onClick={() => openPromptSettings()} style={{ width: "44px", height: "44px", borderRadius: "50%", border: "1px solid var(--c-card-border)", background: "var(--c-panel)", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--c-text-title)" }}>
-                <MoreHorizontal size={21} strokeWidth={2.35} />
-              </button>
-            </div>
-          </>
-        ) : (
-          <>
-            <button type="button" aria-label="返回" onClick={backAction} style={{ width: "44px", height: "44px", borderRadius: "50%", border: "1px solid var(--c-card-border)", background: "var(--c-panel)", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--c-text-title)" }}>
-              <ChevronLeft size={22} strokeWidth={2.5} />
+            ) : null}
+            <button type="button" className="page-back-btn" aria-label="更多" aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}>
+              <MoreHorizontal size={24} />
             </button>
-            <div style={{ flex: 1, minWidth: 0, marginLeft: "12px", display: "flex", alignItems: "center", background: "var(--c-panel)", border: "1px solid var(--c-card-border)", borderRadius: "20px", padding: "0 14px", height: "40px", color: "var(--c-text)", fontSize: "calc(13px*var(--app-text-scale,1))", gap: "10px", boxShadow: "0 3px 12px rgba(0,0,0,0.06)" }}>
-              <Search size={17} />
-              {!selectedProduct && !activeOrder && isShoppingSectionSearchTab(selectedTab) ? (
+          </>
+        )}
+        footer={(
+          <>
+            {selectedTab === "cart" && state.cartItems.length > 0 && !normalizedCartSearchQuery ? (
+              <div className="shop-bar shop-cart-bar">
+                <div className="shop-total"><span>應付總額</span><strong>{cartTotalLabel}</strong></div>
+                <div className="shop-actions">
+                  <button type="button" className="shop-btn" onClick={openPaymentRequestSheet}>
+                    <HeartHandshake size={16} strokeWidth={1.5} />
+                    請TA代付
+                  </button>
+                  <button type="button" className="shop-btn is-solid" onClick={openCheckoutSheet}>結帳</button>
+                </div>
+              </div>
+            ) : null}
+            <nav className="shop-nav">
+              {SHOPPING_TABS.map(tab => {
+                const active = selectedTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    aria-current={active ? "page" : undefined}
+                    onPointerDown={resetShoppingScroll}
+                    onClick={() => {
+                      selectShoppingTab(tab.id);
+                    }}
+                  >
+                    <span
+                      data-cart-target={tab.id === "cart" ? "" : undefined}
+                      key={tab.id === "cart" && cartFeedback ? cartFeedback.id : "icon"}
+                      className={tab.id === "cart" && cartFeedback ? "shop-cart-drop" : undefined}
+                    >
+                      <ShopTabIcon id={tab.id} active={active} icon={tab.icon} />
+                    </span>
+                    <span>{tab.label}</span>
+                  </button>
+                );
+              })}
+            </nav>
+          </>
+        )}
+      >
+        {!loaded && <div className="shop-empty"><p>同步中…</p></div>}
+
+        {error ? <CheckPhoneDebugErrorCard error={error} debugRawOutput={debugRawOutput} /> : null}
+
+        {isShoppingSectionSearchTab(selectedTab) ? (
+          <div className="shop-catalog">
+            <div className="shop-search">
+              <label>
+                <Search size={18} strokeWidth={1.3} />
                 <input
                   aria-label={SHOPPING_SECTION_SEARCH_PLACEHOLDERS[selectedTab]}
                   value={sectionSearchInputs[selectedTab]}
@@ -1231,15 +1307,323 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
                     [selectedTab]: event.target.value,
                   }))}
                   placeholder={SHOPPING_SECTION_SEARCH_PLACEHOLDERS[selectedTab]}
-                  style={{ flex: 1, minWidth: 0, border: "none", outline: "none", background: "transparent", color: "var(--c-text-title)", fontSize: "calc(13px*var(--app-text-scale,1))", height: "38px" }}
                 />
-              ) : (
-                <span style={{ flex: 1 }}>{topSubtitle}</span>
-              )}
+              </label>
             </div>
-          </>
+          </div>
+        ) : (
+          <div className="shop-catalog">
+            <form className="shop-search" onSubmit={handleSearch}>
+              <label>
+                <Search size={18} strokeWidth={1.3} />
+                <input
+                  aria-label="搜尋商品"
+                  value={searchInput}
+                  onChange={event => {
+                    const nextValue = event.target.value;
+                    setSearchInput(nextValue);
+                    if (selectedCategoryId !== "all") {
+                      setSelectedCategoryId("all");
+                    }
+                  }}
+                  placeholder="搜尋商品"
+                  disabled={loading || blackMarketTransition}
+                />
+              </label>
+              <button type="submit" disabled={!searchInput.trim() || loading || blackMarketTransition}>
+                搜尋新物品
+              </button>
+            </form>
+            <div className="shop-tabs" role="tablist" aria-label="商品分類">
+              {[
+                { id: "all", title: "全部" },
+                ...(state.searchResult?.items.length ? [{ id: "search", title: `搜尋：${state.searchResult.query}` }] : []),
+                ...SHOPPING_RECOMMENDATION_CATEGORIES,
+              ].map(category => (
+                <button
+                  key={category.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={selectedCategoryId === category.id}
+                  onClick={() => setSelectedCategoryId(category.id)}
+                  title={category.title}
+                >
+                  {category.title}
+                </button>
+              ))}
+            </div>
+          </div>
         )}
-      </header>
+
+        <div key={selectedTab} ref={shoppingScrollRef} className="shop-scroll" data-section={selectedTab}>
+          {loaded && selectedTab === "home" && !hasVisibleHomeContent && !loading && !error ? (
+            <div className="shop-empty">
+              {allCatalogProducts.length === 0
+                ? <div className="shop-empty-photo"><ShopPhoto art={{ key: "home", variant: 0 }} eager /></div>
+                : <Search aria-hidden="true" size={36} strokeWidth={0.9} />}
+              <p>{emptyHomeTitle}</p>
+              <span>{emptyHomeHint}</span>
+              <button type="button" className="shop-link" onClick={() => setConfirmRefreshOpen(true)}>重新整理推薦</button>
+            </div>
+          ) : null}
+
+          {selectedTab === "home" && hasVisibleHomeContent ? (
+            <>
+              {hasVisibleSearchResults && state.searchResult?.items.length ? (
+                <div className="shop-grid">{state.searchResult.items.map(renderProductCard)}</div>
+              ) : null}
+
+              {selectedCategoryId === "all" && filteredAllCatalogProducts.length > 0 ? (
+                <div className="shop-grid">{filteredAllCatalogProducts.map(renderProductCard)}</div>
+              ) : null}
+
+              {selectedCategoryId !== "all" && selectedCategoryId !== "search" ? visibleCatalogCategories.filter(category => category.items.length > 0).map(category => (
+                <section key={category.id} aria-label={category.title}>
+                  <p className="shop-note"><span>{category.subtitle}</span><span>{category.items.length} 款</span></p>
+                  <div className="shop-grid">{category.items.map(renderProductCard)}</div>
+                </section>
+              )) : null}
+            </>
+          ) : null}
+
+          {selectedTab === "cart" && (
+            <>
+              {state.cartItems.length === 0 ? renderEmpty(ShoppingCart, "購物車是空的") : null}
+              {state.cartItems.length > 0 && filteredCartItems.length === 0 ? renderEmpty(null, "沒有找到相關購物車商品") : null}
+              {filteredCartItems.map(item => {
+                const quantity = parseShoppingQuantity(item.quantityLabel);
+                return (
+                  <div
+                    key={item.id}
+                    className="shop-row shop-cart-row"
+                    onClick={() => openProduct(item, { detailLabel: "商品說明" })}
+                    onKeyDown={(event) => {
+                      if (event.target !== event.currentTarget || (event.key !== "Enter" && event.key !== " ")) return;
+                      event.preventDefault();
+                      openProduct(item, { detailLabel: "商品說明" });
+                    }}
+                    role="button"
+                    tabIndex={0}
+                  >
+                    <ShopPhoto art={artOf(item)} />
+                    <div className="shop-row-copy">
+                      <div className="shop-row-head">
+                        <strong className="shop-name">{renderShoppingCardText(item.title)}</strong>
+                        <button type="button" className="shop-icon-btn" aria-label="移出購物車" onClick={(event) => {
+                          event.stopPropagation();
+                          setConfirmCartDeleteItemId(item.id);
+                        }}>
+                          <Trash2 size={16} strokeWidth={1.4} />
+                        </button>
+                      </div>
+                      <span className="shop-sub">{item.merchantLabel}</span>
+                      <div className="shop-row-foot">
+                        <span className="shop-price">{displayShoppingPrice(item.priceLabel)}</span>
+                        <div className="shop-stepper">
+                          <button type="button" className="shop-icon-btn" aria-label={quantity > 1 ? "減少數量" : "刪除商品"} onClick={(event) => {
+                            event.stopPropagation();
+                            if (quantity > 1) {
+                              changeCartQuantity(item.id, -1);
+                            } else {
+                              setConfirmCartDeleteItemId(item.id);
+                            }
+                          }}>
+                            <Minus size={14} strokeWidth={1.3} />
+                          </button>
+                          <span>{quantity}</span>
+                          <button type="button" className="shop-icon-btn" aria-label="增加數量" onClick={(event) => {
+                            event.stopPropagation();
+                            changeCartQuantity(item.id, 1);
+                          }}>
+                            <Plus size={14} strokeWidth={1.3} />
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+              {state.cartItems.length > 0 && !normalizedCartSearchQuery ? (
+                <div className="shop-line"><span>商品金額</span><span>{priceInItemsCurrency(displayShoppingAmount(cartTotals.orderAmount), state.cartItems)}</span></div>
+              ) : null}
+            </>
+          )}
+
+          {selectedTab === "orders" && (
+            <>
+              {state.orders.length === 0 ? renderEmpty(Truck, "暫無訂單") : null}
+              {state.orders.length > 0 && filteredOrders.length === 0 ? renderEmpty(null, "沒有找到相關訂單") : null}
+              {filteredOrders.map(order => {
+                const shipping = resolveOrderShipping(order, nowTick);
+                return (
+                  <button
+                    key={order.id}
+                    className="shop-row shop-order"
+                    type="button"
+                    onClick={() => {
+                      setTranslationPreview(null);
+                      setSelectedOrderId(order.id);
+                    }}
+                  >
+                    <ShopPhoto art={artOf(order.items[0] ?? { title: order.summary, merchantLabel: order.merchantLabel })} />
+                    <span className="shop-row-copy">
+                      <span className="shop-row-head">
+                        <strong className="shop-name">{renderShoppingCardText(order.summary)}</strong>
+                        <em>{shipping.statusLabel}</em>
+                      </span>
+                      <span className="shop-sub">{order.merchantLabel}</span>
+                      <span className="shop-sub">{order.timeLabel}{order.items.length === 1 ? " · 1 件" : ""}</span>
+                      <span className="shop-price">{priceInItemsCurrency(displayShoppingPrice(order.totalLabel), order.items)}</span>
+                    </span>
+                    {shipping.timeline.length > 0 && (
+                      <span className="shop-progress">
+                        {shipping.timeline.map(event => (
+                          <span key={event.timestamp + event.status}
+                            aria-current={event.status === shipping.currentStage ? "step" : undefined}
+                            data-reached={Date.parse(event.timestamp) <= nowTick}>
+                            {event.label}
+                          </span>
+                        ))}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </>
+          )}
+
+          {selectedTab === "account" && (
+            <>
+              {state.savedItems.length === 0 ? renderEmpty(Heart, "暫無收藏") : null}
+              {state.savedItems.length > 0 && filteredSavedItems.length === 0 ? renderEmpty(null, "沒有找到相關收藏") : null}
+              <div className="shop-grid">{filteredSavedItems.map(renderProductCard)}</div>
+            </>
+          )}
+        </div>
+      </PageShell>
+
+      {activeOrder && (
+        <PageShell className="shop-page shop-sheet" title={<span className="shop-heading">訂單詳情</span>} onBack={() => {
+          setTranslationPreview(null);
+          setSelectedOrderId(null);
+        }}>
+          <div className="shop-scroll shop-order-detail">
+            <section className="shop-block">
+              <h2>{activeOrderShipping?.statusLabel ?? activeOrder.statusLabel}</h2>
+              <div className="shop-line"><span>商家</span><span>{activeOrder.merchantLabel}</span></div>
+              <div className="shop-line"><span>訂購日期</span><span>{activeOrder.timeLabel}</span></div>
+              <div className="shop-line">
+                <span>付款方式</span>
+                <span>
+                  {activeOrder.paymentStatus === "payment_requested"
+                    ? `等待${activeOrder.payerCharacterName || "TA"}代付`
+                    : activeOrder.paymentStatus === "payment_declined"
+                      ? `${activeOrder.payerCharacterName || "TA"}已拒絕代付`
+                      : activeOrder.paymentCardLabel ?? "未記錄付款方式"}
+                </span>
+              </div>
+            </section>
+
+            {activeOrderShipping?.timeline.length ? (
+              <section className="shop-block">
+                <h3>物流進度</h3>
+                <ol className="shop-timeline">
+                  {activeOrderShipping.timeline.map(event => {
+                    const eventTime = new Date(event.timestamp).getTime();
+                    const completed = !Number.isNaN(eventTime) && eventTime <= nowTick;
+                    return (
+                      <li key={`${event.status}-${event.timestamp}`} data-reached={completed} aria-current={event.status === activeOrderShipping.currentStage ? "step" : undefined}>
+                        <span>{event.label}</span>
+                        <span>{completed ? event.timeLabel : `預計 ${event.timeLabel}`}</span>
+                      </li>
+                    );
+                  })}
+                </ol>
+              </section>
+            ) : null}
+
+            <section className="shop-block">
+              <h3>商品明細</h3>
+              {activeOrder.items.map(item => (
+                <button
+                  key={item.id}
+                  type="button"
+                  className="shop-row shop-ordered-item"
+                  onClick={() => openProduct(item, { tagLabel: activeOrderShipping?.statusLabel ?? activeOrder.statusLabel })}
+                >
+                  <ShopPhoto art={artOf(item)} />
+                  <span className="shop-row-copy">
+                    <strong className="shop-name"><CheckPhoneBilingualText text={item.title} tone="shopping" /></strong>
+                    <span className="shop-row-foot">
+                      <span className="shop-price">{displayShoppingPrice(item.priceLabel)}</span>
+                      <span className="shop-sub">x {parseShoppingQuantity(item.quantityLabel)}</span>
+                    </span>
+                  </span>
+                </button>
+              ))}
+            </section>
+
+            <section className="shop-block">
+              <h3>訂單備註</h3>
+              <p className="shop-text"><CheckPhoneBilingualText text={activeOrder.note} tone="shopping" /></p>
+            </section>
+
+            <section className="shop-block">
+              <div className="shop-line"><span>商品總數</span><span>{activeOrder.items.length}</span></div>
+              <div className="shop-total"><span>實付金額</span><strong>{priceInItemsCurrency(displayShoppingPrice(activeOrder.totalLabel), activeOrder.items)}</strong></div>
+            </section>
+          </div>
+        </PageShell>
+      )}
+
+      {selectedProduct && (
+        <PageShell
+          className="shop-page shop-sheet shop-product-sheet"
+          title={<span className="shop-heading">商品詳情</span>}
+          onBack={() => {
+            setTranslationPreview(null);
+            setSelectedProduct(null);
+          }}
+          rightAction={(
+            <button type="button" className="page-back-btn" aria-pressed={savedIds.has(selectedProduct.id)} aria-label={savedIds.has(selectedProduct.id) ? "取消收藏" : "收藏"} onClick={() => toggleSave(selectedProduct)}>
+              <Heart size={20} strokeWidth={1.4} fill={savedIds.has(selectedProduct.id) ? "currentColor" : "none"} />
+            </button>
+          )}
+          footer={(
+            <div className="shop-bar shop-product-price">
+              <div className="shop-total"><span>價格</span><strong>{displayShoppingPrice(selectedProduct.priceLabel)}</strong></div>
+              <button
+                type="button"
+                className="shop-btn is-solid"
+                onClick={event => addFrom(event.currentTarget, selectedProduct)}
+              >
+                {selectedProductRecentlyAdded ? <Check size={16} strokeWidth={1.4} /> : <ShoppingCart size={16} strokeWidth={1.3} />}
+                {selectedProductRecentlyAdded ? "已加入" : cartIds.has(selectedProduct.id) ? "再次加入" : "加入購物車"}
+              </button>
+            </div>
+          )}
+        >
+          <div className="shop-scroll">
+            <div className="shop-detail-art">
+              <ShopPhoto art={artOf(selectedProduct)} eager />
+            </div>
+            <div className="shop-detail-copy">
+              <h1><CheckPhoneBilingualText text={selectedProduct.title} tone="shopping" /></h1>
+              <p className="shop-note"><span>{selectedProduct.merchantLabel}</span><span>評分 {getShoppingRating(selectedProduct)}</span></p>
+              <p className="shop-price-summary shop-note">
+                <span>{selectedProduct.tagLabel}</span>
+                {selectedCartItem && (
+                  <span aria-live="polite"><ShoppingCart size={14} strokeWidth={1.3} />購物車內 {parseShoppingQuantity(selectedCartItem.quantityLabel)} 件</span>
+                )}
+              </p>
+              <h3>{selectedProduct.detailLabel || "商品說明"}</h3>
+              <p className="shop-text">
+                <CheckPhoneBilingualText text={selectedProduct.detail || selectedProduct.subtitle} tone="shopping" />
+              </p>
+            </div>
+          </div>
+        </PageShell>
+      )}
 
       {loading && (
         <div className="cp-refresh-indicator cp-refresh-indicator--floating" aria-live="polite">
@@ -1250,7 +1634,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
 
       {cartFeedback ? (
         <div key={cartFeedback.id} className="cp-shopping-cart-toast" role="status" aria-live="polite">
-          <ShoppingCart size={16} />
+          <ShoppingCart size={16} strokeWidth={1.3} />
           <span>已加入購物車</span>
         </div>
       ) : null}
@@ -1266,854 +1650,258 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
         </div>
       ) : null}
 
-      <div className="cp-shopping-body">
-        {!loaded && <div className="cp-shopping-status">同步中…</div>}
-
-        {error ? <CheckPhoneDebugErrorCard error={error} debugRawOutput={debugRawOutput} /> : null}
-
-        {!selectedProduct && !activeOrder && (
-          <>
-            {selectedTab === "home" ? (
-              <div className="shop-catalog">
-                <div className="shop-intro">
-                  <div>
-
-                    {loaded && <p aria-live="polite">{visibleProductCount} 款商品 · 收藏 {state.savedItems.length} 款 · 購物車 {state.cartItems.length} 款</p>}
-                  </div>
-                </div>
-                <form onSubmit={handleSearch}>
-                  <Search size={17} />
-                  <input
-                    aria-label="搜尋商品"
-                    value={searchInput}
-                    onChange={event => {
-                      const nextValue = event.target.value;
-                      setSearchInput(nextValue);
-                      if (selectedCategoryId !== "all") {
-                        setSelectedCategoryId("all");
-                      }
-                    }}
-                    placeholder="搜尋商品"
-                    disabled={loading || blackMarketTransition}
-                    style={{ flex: 1, minWidth: 0, border: "none", outline: "none", background: "transparent", color: "var(--c-text-title)", fontSize: "calc(13px*var(--app-text-scale,1))", height: "38px" }}
-                  />
-                  <button type="submit" disabled={!searchInput.trim() || loading || blackMarketTransition}>
-                    搜尋新物品
-                  </button>
-                </form>
-                <div
-                  role="tablist"
-                  aria-label="商品分類"
-                >
-                  {[
-                    { id: "all", title: "全部" },
-                    ...(state.searchResult?.items.length ? [{ id: "search", title: `搜尋：${state.searchResult.query}` }] : []),
-                    ...SHOPPING_RECOMMENDATION_CATEGORIES,
-                  ].map(category => {
-                    const active = selectedCategoryId === category.id;
-                    return (
-                      <button
-                        key={category.id}
-                        type="button"
-                        role="tab"
-                        aria-selected={active}
-                        onClick={() => setSelectedCategoryId(category.id)}
-                        title={category.title}
-                      >
-                        {category.title}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            ) : null}
-
-            {loaded && selectedTab === "home" && !hasVisibleHomeContent && !loading && !error ? (
-              <div className="cp-shopping-status cp-empty-copy">
-                <PackageOpen aria-hidden="true" size={52} strokeWidth={1} />
-                <p>{emptyHomeTitle}</p>
-                <span className="cp-shopping-hint">{emptyHomeHint}</span>
-                <button type="button" onClick={() => setConfirmRefreshOpen(true)}>重新整理推薦</button>
-              </div>
-            ) : null}
-
-            <div
-              key={selectedTab}
-              ref={shoppingScrollRef}
-              className="cp-shopping-scroll" data-section={selectedTab}
-              style={{ padding: "0 16px 120px", display: "flex", flexDirection: "column", gap: "32px", marginTop: selectedTab === "home" ? 0 : "8px" }}
-            >
-              {selectedTab === "home" && hasVisibleHomeContent ? (
-                <>
-                  {hasVisibleSearchResults && state.searchResult?.items.length ? (
-                    <section>
-                      <div className="shop-grid">
-                        {state.searchResult.items.map(item => <ProductCard key={item.id} item={item} />)}
-                      </div>
-                    </section>
-                  ) : null}
-
-                  {selectedCategoryId === "all" && filteredAllCatalogProducts.length > 0 ? (
-                    <section>
-                      <div className="shop-grid">
-                        {filteredAllCatalogProducts.map(item => <ProductCard key={item.id} item={item} />)}
-                      </div>
-                    </section>
-                  ) : null}
-
-                  {selectedCategoryId !== "all" && selectedCategoryId !== "search" ? visibleCatalogCategories.filter(category => category.items.length > 0).map(category => (
-                    <section key={category.id}>
-                      <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginBottom: "16px", gap: "12px" }}>
-                        <div style={{ minWidth: 0 }}>
-                          <h2 style={{ fontSize: "calc(19px*var(--app-text-scale,1))", fontWeight: "bold", color: "var(--c-text-title)", margin: "0 0 4px 4px" }}>{category.title}</h2>
-                          <p style={{ fontSize: "var(--shop-small)", color: "var(--c-text)", margin: "0 0 0 4px", lineHeight: 1.35 }}>{category.subtitle}</p>
-                        </div>
-                        <span style={{ fontSize: "var(--shop-small)", color: "var(--shop-accent)", fontWeight: 500, whiteSpace: "nowrap", paddingTop: "3px" }}>{category.items.length}</span>
-                      </div>
-                      <div className="shop-grid">
-                        {category.items.map(item => <ProductCard key={item.id} item={item} />)}
-                      </div>
-                    </section>
-                  )) : null}
-                </>
-              ) : null}
-
-              {selectedTab === "cart" && (
-                <section style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-                  <h2 className="shop-section-title">購物車 <span>{filteredCartItems.length}</span></h2>
-                  {state.cartItems.length === 0 ? (
-                    <div className="cp-shopping-status cp-empty-copy" style={{ minHeight: "220px" }}>
-                      <ShoppingCart aria-hidden="true" size={52} strokeWidth={1} />
-                      <p>購物車是空的</p>
-                      <button type="button" onClick={() => selectShoppingTab("home")}>回去逛逛</button>
-                    </div>
-                  ) : null}
-                  {state.cartItems.length > 0 && filteredCartItems.length === 0 ? (
-                    <div className="cp-shopping-status cp-empty-copy" style={{ minHeight: "220px" }}>
-                      <p>沒有找到相關購物車商品</p>
-                    </div>
-                  ) : null}
-                  {state.cartItems.length > 0 && !normalizedCartSearchQuery ? (
-                    <div className="shop-totals">
-                      <div style={{ display: "flex", justifyContent: "space-between", fontSize: "var(--shop-small)", color: "var(--c-text)", marginBottom: "12px" }}>
-                        <span>商品金額</span>
-                        <span style={{ color: "var(--c-text-title)", fontWeight: 500 }}>{priceInItemsCurrency(displayShoppingAmount(cartTotals.orderAmount), state.cartItems)}</span>
-                      </div>
-                      <div style={{ display: "flex", justifyContent: "space-between", fontSize: "calc(14px*var(--app-text-scale,1))", color: "var(--c-text-title)", fontWeight: "bold", borderTop: "1px dashed var(--c-card-border)", paddingTop: "10px", marginBottom: "14px" }}>
-                        <span>應付總額</span>
-                        <span>{priceInItemsCurrency(displayShoppingAmount(cartTotals.totalPayment), state.cartItems)}</span>
-                      </div>
-                      <div className="shop-pay">
-                        <button type="button" onClick={openCheckoutSheet} style={{ width: "100%", background: "var(--shop-accent)", color: "var(--shop-on-accent)", borderRadius: "24px", padding: "14px 0", fontSize: "calc(14px*var(--app-text-scale,1))", fontWeight: "bold", border: "none" }}>結帳</button>
-                        <button
-                          type="button"
-                          onClick={openPaymentRequestSheet}
-                          style={{ width: "100%", background: "var(--shop-accent-soft)", color: "var(--shop-accent)", borderRadius: "24px", padding: "13px 0", fontSize: "calc(13px*var(--app-text-scale,1))", fontWeight: 800, border: "1px solid color-mix(in srgb, var(--shop-accent) 18%, transparent)", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: "8px" }}
-                        >
-                          <HeartHandshake size={16} strokeWidth={2.4} />
-                          請TA代付
-                        </button>
-                      </div>
-                    </div>
-                  ) : null}
-                  {filteredCartItems.map(item => (
-                    (() => {
-                      const quantity = parseShoppingQuantity(item.quantityLabel);
-                      return (
-                        <div
-                          key={item.id}
-                          className="shop-cart-row"
-                          onClick={() => openProduct(item, { detailLabel: "商品說明" })}
-                          onKeyDown={(event) => {
-                            if (event.target !== event.currentTarget || (event.key !== "Enter" && event.key !== " ")) return;
-                            event.preventDefault();
-                            openProduct(item, { detailLabel: "商品說明" });
-                          }}
-                          role="button"
-                          tabIndex={0}
-                          style={{ width: "100%", minWidth: 0, maxWidth: "100%", boxSizing: "border-box", background: "var(--c-panel)", borderRadius: "16px", padding: "16px", display: "flex", alignItems: "center", border: "none", boxShadow: "var(--ui-shadow-card)", gap: "16px", textAlign: "left", cursor: "pointer" }}
-                        >
-                          <div style={{ width: "56px", height: "64px", background: "var(--shop-accent-soft)", borderRadius: "12px", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "calc(36px*var(--app-text-scale,1))", flexShrink: 0 }}>
-                            <ProductArtwork title={item.title} />
-                          </div>
-                          <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", justifyContent: "center" }}>
-                            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", minWidth: 0, gap: "8px" }}>
-                              <strong style={{ flex: "1 1 0", fontSize: "calc(13px*var(--app-text-scale,1))", color: "var(--c-text-title)", fontWeight: 600, display: "block", minWidth: 0 }}>{renderShoppingCardText(item.title)}</strong>
-                              <button type="button" aria-label="移出購物車" onClick={(event) => {
-                                event.stopPropagation();
-                                setConfirmCartDeleteItemId(item.id);
-                              }} style={{ border: "none", background: "transparent", color: "var(--shop-accent)", padding: 0 }}>
-                                <Trash2 color="#969696" size={16} />
-                              </button>
-                            </div>
-                            <span style={{ fontSize: "var(--shop-caption)", color: "var(--c-text)", marginTop: "4px" }}>{item.merchantLabel}</span>
-                            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: "12px", flexWrap: "wrap", gap: "6px" }}>
-                              <span style={{ fontSize: "calc(14px*var(--app-text-scale,1))", color: "var(--c-text-title)", fontWeight: "bold" }}>{displayShoppingPrice(item.priceLabel)}</span>
-                              <div style={{ display: "flex", alignItems: "center", gap: "6px", background: "var(--c-page-body-bg)", borderRadius: "14px", padding: "2px" }}>
-                                <button type="button" aria-label={quantity > 1 ? "減少數量" : "刪除商品"} onClick={(event) => {
-                                  event.stopPropagation();
-                                  if (quantity > 1) {
-                                    changeCartQuantity(item.id, -1);
-                                  } else {
-                                    setConfirmCartDeleteItemId(item.id);
-                                  }
-                                }} style={{ border: "none", background: "transparent", color: "var(--c-text)", padding: 0, display: "flex" }}>
-                                  <Minus size={12} />
-                                </button>
-                                <span style={{ fontSize: "var(--shop-small)", fontWeight: 500 }}>{quantity}</span>
-                                <button type="button" aria-label="增加數量" onClick={(event) => {
-                                  event.stopPropagation();
-                                  changeCartQuantity(item.id, 1);
-                                }} style={{ border: "none", background: "transparent", color: "var(--c-text-title)", padding: 0, display: "flex" }}>
-                                  <Plus size={12} />
-                                </button>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })()
-                  ))}
-                </section>
-              )}
-
-              {selectedTab === "orders" && (
-                <section style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-                  <h2 className="shop-section-title">訂單 <span>{filteredOrders.length}</span></h2>
-                  {state.orders.length === 0 ? (
-                    <div className="cp-shopping-status cp-empty-copy" style={{ minHeight: "220px" }}>
-                      <Truck aria-hidden="true" size={52} strokeWidth={1} />
-                      <p>暫無訂單</p>
-                      <button type="button" onClick={() => selectShoppingTab("home")}>回去逛逛</button>
-                    </div>
-                  ) : null}
-                  {state.orders.length > 0 && filteredOrders.length === 0 ? (
-                    <div className="cp-shopping-status cp-empty-copy" style={{ minHeight: "220px" }}>
-                      <p>沒有找到相關訂單</p>
-                    </div>
-                  ) : null}
-                  {filteredOrders.map(order => {
-                    const shipping = resolveOrderShipping(order, nowTick);
-                    return (
-                      <button
-                        key={order.id}
-                        className="shop-order"
-                        type="button"
-                        onClick={() => {
-                          setTranslationPreview(null);
-                          setSelectedOrderId(order.id);
-                        }}
-                        style={{ width: "100%", minWidth: 0, maxWidth: "100%", boxSizing: "border-box", background: "var(--c-panel)", borderRadius: "16px", padding: "16px 20px", display: "flex", flexDirection: "column", border: "none", boxShadow: "var(--ui-shadow-card)", textAlign: "left", gap: "8px", lineHeight: 1.25 }}
-                      >
-                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%" }}>
-                          <strong style={{ fontSize: "calc(13px*var(--app-text-scale,1))", color: "var(--c-text-title)" }}>{order.merchantLabel}</strong>
-                          <span style={{ fontSize: "var(--shop-small)", color: shipping.statusLabel === "已到貨" ? "var(--shop-success)" : "var(--shop-accent)", fontWeight: 500 }}>{shipping.statusLabel}</span>
-                        </div>
-                        <div style={{ display: "flex", gap: "10px", width: "100%", alignItems: "stretch" }}>
-                          <div style={{ width: "56px", height: "56px", background: "var(--shop-accent-soft)", borderRadius: "12px", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "calc(24px*var(--app-text-scale,1))", flexShrink: 0 }}>
-                            <ProductArtwork title={order.items[0]?.title || order.summary} />
-                          </div>
-                          <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", justifyContent: "space-between", minHeight: "56px" }}>
-                            <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
-                              <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-                                <span style={{ flex: 1, minWidth: 0, fontSize: "calc(13px*var(--app-text-scale,1))", color: "var(--c-text-title)" }}>{renderShoppingCardText(order.summary)}</span>
-                                <span style={{ fontSize: "var(--shop-caption)", color: "var(--c-text)", whiteSpace: "nowrap" }}>{order.items.length} 件</span>
-                              </div>
-                              <span style={{ fontSize: "var(--shop-caption)", color: "var(--c-text)", marginTop: "4px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{order.timeLabel}</span>
-                            </div>
-                            <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "baseline", lineHeight: 1 }}>
-                              <strong style={{ fontSize: "calc(14px*var(--app-text-scale,1))", color: "var(--c-text-title)", lineHeight: 1 }}>{priceInItemsCurrency(displayShoppingPrice(order.totalLabel), order.items)}</strong>
-                            </div>
-                          </div>
-                        </div>
-                        {shipping.timeline.length > 0 && (
-                          <span className="shop-progress">
-                            {shipping.timeline.map(event => (
-                              <span key={event.timestamp + event.status}
-                                aria-current={event.status === shipping.currentStage ? "step" : undefined}
-                                data-reached={Date.parse(event.timestamp) <= nowTick}>
-                                {event.label}
-                              </span>
-                            ))}
-                          </span>
-                        )}
-                      </button>
-                    );
-                  })}
-                </section>
-              )}
-
-              {selectedTab === "account" && (
-                <section style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-                  <h2 className="shop-section-title">收藏 <span>{filteredSavedItems.length}</span></h2>
-                  {state.savedItems.length === 0 ? (
-                    <div className="cp-shopping-status cp-empty-copy" style={{ minHeight: "220px" }}>
-                      <Heart aria-hidden="true" size={52} strokeWidth={1} />
-                      <p>暫無收藏</p>
-                      <button type="button" onClick={() => selectShoppingTab("home")}>回去逛逛</button>
-                    </div>
-                  ) : null}
-                  {state.savedItems.length > 0 && filteredSavedItems.length === 0 ? (
-                    <div className="cp-shopping-status cp-empty-copy" style={{ minHeight: "220px" }}>
-                      <p>沒有找到相關收藏</p>
-                    </div>
-                  ) : null}
-                  <div className="shop-grid">
-                    {filteredSavedItems.map(item => <ProductCard key={item.id} item={item} />)}
-                  </div>
-                </section>
-              )}
-            </div>
-
-            <nav style={{ position: "absolute", bottom: 0, left: 0, right: 0, background: "var(--c-panel)", display: "flex", justifyContent: "space-around", padding: "12px 0 calc(12px + var(--home-bar,0px))", borderTop: "1px solid var(--c-card-border)", zIndex: 10 }}>
-              {SHOPPING_TABS.map(tab => {
-                const Icon = tab.icon;
-                const active = selectedTab === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    aria-current={active ? "page" : undefined}
-                    onPointerDown={resetShoppingScroll}
-                    onClick={() => {
-                      selectShoppingTab(tab.id);
-                    }}
-                    style={{ minWidth: "64px", background: "transparent", border: "none", display: "flex", flexDirection: "column", alignItems: "center", gap: "6px", color: active ? "var(--shop-accent)" : "var(--c-text)" }}
-                  >
-                    <div
-                      data-cart-target={tab.id === "cart" ? "" : undefined}
-                      key={tab.id === "cart" && cartFeedback ? cartFeedback.id : "icon"}
-                      className={tab.id === "cart" && cartFeedback ? "shop-cart-drop" : undefined}
-                      style={{ background: active ? "var(--shop-accent)" : "transparent", color: active ? "var(--shop-on-accent)" : "inherit", padding: "8px", borderRadius: "12px" }}>
-                      <Icon size={active ? 20 : 22} strokeWidth={active ? 2.5 : 2} />
-                    </div>
-                    <span style={{ fontSize: "var(--shop-caption)", fontWeight: active ? 600 : 500 }}>{tab.label}</span>
-                  </button>
-                );
-              })}
-            </nav>
-
-          </>
-        )}
-
-        {selectedProduct && (
-          <div className="shop-sheet shop-product-sheet" style={{ position: "absolute", inset: 0, zIndex: 20, background: "var(--c-panel)", display: "flex", flexDirection: "column", overflowY: "auto" }}>
-            <header style={{ position: "relative", display: "flex", alignItems: "center", justifyContent: "space-between", height: "var(--page-header-content-height, 42px)", marginTop: "var(--page-header-safe-top, 48px)", padding: "1px 24px", background: "var(--c-panel)" }}>
-              <button type="button" aria-label="返回" onClick={backAction} style={{ background: "var(--c-panel)", width: "44px", height: "44px", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--c-text-title)", border: "1px solid var(--c-card-border)", boxShadow: "0 2px 10px rgba(0,0,0,0.05)" }}>
-                <ChevronLeft size={20} />
-              </button>
-              <strong style={{ position: "absolute", left: "50%", bottom: "20px", transform: "translate(-50%, 50%)", whiteSpace: "nowrap", letterSpacing: "-0.02em", fontSize: "calc(16px*var(--app-text-scale,1))", color: "var(--c-text-title)", fontWeight: 600 }}>商品詳情</strong>
-              <button type="button" aria-label={savedIds.has(selectedProduct.id) ? "取消收藏" : "收藏"} onClick={() => toggleSave(selectedProduct)} style={{ background: savedIds.has(selectedProduct.id) ? "var(--shop-accent)" : "var(--c-panel)", width: "44px", height: "44px", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", color: savedIds.has(selectedProduct.id) ? "var(--shop-on-accent)" : "var(--c-text-title)", border: "1px solid var(--c-card-border)", boxShadow: "0 2px 10px rgba(0,0,0,0.05)" }}>
-                <Heart size={17} fill={savedIds.has(selectedProduct.id) ? "currentColor" : "none"} />
-              </button>
-            </header>
-            <div className="shop-detail-art">
-              <ProductArtwork title={selectedProduct.title} />
-            </div>
-            <div className="shop-detail-copy">
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "6px" }}>
-                <span style={{ fontSize: "var(--shop-small)", color: "var(--shop-accent)", fontWeight: 600 }}>{selectedProduct.tagLabel}</span>
-                <div style={{ display: "flex", alignItems: "center", gap: "4px", fontSize: "var(--shop-small)", color: "var(--c-text-title)", fontWeight: 500 }}>
-                  <span>評分</span>
-                  <span>{getShoppingRating(selectedProduct)}</span>
-                </div>
-              </div>
-
-              <h1 style={{ fontSize: "calc(20px*var(--app-text-scale,1))", fontWeight: "bold", color: "var(--c-text-title)", margin: "0 0 8px 0", lineHeight: 1.22 }}><CheckPhoneBilingualText text={selectedProduct.title} tone="shopping" /></h1>
-              <div style={{ fontSize: "calc(13px*var(--app-text-scale,1))", color: "var(--c-text)", marginBottom: "16px" }}>{selectedProduct.merchantLabel}</div>
-
-              <div className="shop-price-summary">
-                <strong>{displayShoppingPrice(selectedProduct.priceLabel)}</strong>
-                {selectedCartItem && (
-                  <span aria-live="polite"><ShoppingCart size={16} />購物車內 {parseShoppingQuantity(selectedCartItem.quantityLabel)} 件</span>
-                )}
-              </div>
-              <div style={{ borderTop: "1px solid var(--c-card-border)", paddingTop: "16px", marginBottom: "20px" }}>
-                <h3 style={{ fontSize: "calc(14px*var(--app-text-scale,1))", fontWeight: "bold", color: "var(--c-text-title)", marginBottom: "8px" }}>{selectedProduct.detailLabel || "商品說明"}</h3>
-                <p style={{ fontSize: "calc(13px*var(--app-text-scale,1))", color: "var(--c-text)", lineHeight: 1.5, margin: 0 }}>
-                  <CheckPhoneBilingualText text={selectedProduct.detail || selectedProduct.subtitle} tone="shopping" />
-                </p>
-              </div>
-
-              <div className="shop-product-price">
-                <div style={{ display: "flex", flexDirection: "column" }}>
-                  <span style={{ fontSize: "var(--shop-caption)", color: "var(--c-text)" }}>價格</span>
-                  <strong style={{ fontSize: "calc(18px*var(--app-text-scale,1))", color: "var(--c-text-title)" }}>{displayShoppingPrice(selectedProduct.priceLabel)}</strong>
-                </div>
-                <button
-                  type="button"
-                  onClick={event => addFrom(event.currentTarget, selectedProduct)}
-                  style={{
-                    background: selectedProductRecentlyAdded ? "var(--c-text-title)" : "var(--shop-accent)",
-                    color: "var(--shop-on-accent)",
-                    border: "none",
-                    borderRadius: "24px",
-                    padding: "12px 24px",
-                    fontSize: "calc(13px*var(--app-text-scale,1))",
-                    fontWeight: "bold",
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "8px",
-                    minWidth: "128px",
-                    justifyContent: "center",
-                    transition: "transform 120ms ease",
-                  }}
-                >
-                  {selectedProductRecentlyAdded ? <Check size={16} strokeWidth={3} /> : <ShoppingCart size={16} />}
-                  {selectedProductRecentlyAdded ? "已加入" : cartIds.has(selectedProduct.id) ? "再次加入" : "加入購物車"}
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {activeOrder && (
-          <div className="shop-sheet" style={{ position: "absolute", inset: 0, zIndex: 20, background: "var(--c-page-body-bg)", display: "flex", flexDirection: "column", overflow: "hidden" }}>
-            <header style={{ flex: "0 0 auto", display: "flex", alignItems: "center", justifyContent: "space-between", padding: "var(--page-header-safe-top, 48px) 24px 16px", background: "var(--c-panel)", borderBottom: "1px solid var(--c-card-border)", zIndex: 1 }}>
-              <button type="button" aria-label="返回" onClick={backAction} style={{ width: "44px", height: "44px", borderRadius: "50%", border: "1px solid var(--c-card-border)", background: "var(--c-panel)", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--c-text-title)" }}>
-                <ChevronLeft size={20} strokeWidth={2.5} />
-              </button>
-              <strong style={{ fontSize: "calc(16px*var(--app-text-scale,1))", color: "var(--c-text-title)" }}>訂單詳情</strong>
-              <div style={{ width: "40px" }} />
-            </header>
-
-            <div style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: "24px", display: "flex", flexDirection: "column", gap: "16px" }}>
-              <div style={{ background: "var(--c-panel)", borderRadius: "20px", padding: "20px", boxShadow: "var(--ui-shadow-card)" }}>
-                <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "16px" }}>
-                  <span style={{ fontSize: "var(--shop-small)", color: "var(--c-text)" }}>訂單狀態</span>
-                  <span style={{ fontSize: "var(--shop-small)", color: activeOrderShipping?.statusLabel === "已到貨" ? "var(--shop-success)" : "var(--shop-accent)", fontWeight: 600 }}>{activeOrderShipping?.statusLabel ?? activeOrder.statusLabel}</span>
-                </div>
-                <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "8px" }}>
-                  <span style={{ fontSize: "var(--shop-small)", color: "var(--c-text)" }}>商家</span>
-                  <span style={{ fontSize: "var(--shop-small)", color: "var(--c-text-title)", fontWeight: 500 }}>{activeOrder.merchantLabel}</span>
-                </div>
-                <div style={{ display: "flex", justifyContent: "space-between" }}>
-                  <span style={{ fontSize: "var(--shop-small)", color: "var(--c-text)" }}>訂購日期</span>
-                  <span style={{ fontSize: "var(--shop-small)", color: "var(--c-text-title)", fontWeight: 500 }}>{activeOrder.timeLabel}</span>
-                </div>
-                <div style={{ display: "flex", justifyContent: "space-between", marginTop: "8px" }}>
-                  <span style={{ fontSize: "var(--shop-small)", color: "var(--c-text)" }}>付款方式</span>
-                  <span style={{ fontSize: "var(--shop-small)", color: "var(--c-text-title)", fontWeight: 500, textAlign: "right" }}>
-                    {activeOrder.paymentStatus === "payment_requested"
-                      ? `等待${activeOrder.payerCharacterName || "TA"}代付`
-                      : activeOrder.paymentStatus === "payment_declined"
-                        ? `${activeOrder.payerCharacterName || "TA"}已拒絕代付`
-                        : activeOrder.paymentCardLabel ?? "未記錄付款方式"}
-                  </span>
-                </div>
-              </div>
-
-              {activeOrderShipping?.timeline.length ? (
-                <div style={{ background: "var(--c-panel)", borderRadius: "20px", padding: "20px", boxShadow: "var(--ui-shadow-card)" }}>
-                  <h4 style={{ fontSize: "calc(13px*var(--app-text-scale,1))", fontWeight: "bold", color: "var(--c-text-title)", margin: "0 0 16px 0" }}>物流進度</h4>
-                  <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
-                    {activeOrderShipping.timeline.map((event, index) => {
-                      const eventTime = new Date(event.timestamp).getTime();
-                      const completed = !Number.isNaN(eventTime) && eventTime <= nowTick;
-                      const current = event.status === activeOrderShipping.currentStage;
-                      return (
-                        <div key={`${event.status}-${event.timestamp}`} style={{ display: "grid", gridTemplateColumns: "18px 1fr", gap: "10px", position: "relative" }}>
-                          <div style={{ position: "relative", display: "flex", justifyContent: "center" }}>
-                            {index < activeOrderShipping.timeline.length - 1 ? (
-                              <span style={{ position: "absolute", top: "18px", width: "2px", height: "28px", background: completed ? "color-mix(in srgb, var(--shop-accent) 26%, transparent)" : "var(--c-card-border)" }} />
-                            ) : null}
-                            <span style={{ width: "10px", height: "10px", marginTop: "3px", borderRadius: "50%", background: completed ? current ? "var(--shop-accent)" : "var(--shop-success)" : "var(--c-card-border)", boxShadow: current ? "0 0 0 5px color-mix(in srgb, var(--shop-accent) 12%, transparent)" : "none", zIndex: 1 }} />
-                          </div>
-                          <div style={{ display: "flex", justifyContent: "space-between", gap: "12px", minWidth: 0 }}>
-                            <span style={{ fontSize: "var(--shop-small)", color: completed ? "var(--c-text-title)" : "var(--c-text)", fontWeight: current ? 700 : 500 }}>{event.label}</span>
-                            <span style={{ fontSize: "var(--shop-caption)", color: completed ? "var(--c-text)" : "var(--c-text)", whiteSpace: "nowrap" }}>{completed ? event.timeLabel : `預計 ${event.timeLabel}`}</span>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              ) : null}
-
-              <h3 style={{ fontSize: "calc(14px*var(--app-text-scale,1))", fontWeight: "bold", color: "var(--c-text-title)", margin: "8px 0 0 0" }}>商品明細</h3>
-              <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-                {activeOrder.items.map(item => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    className="shop-ordered-item"
-                    onClick={() => openProduct(item, { tagLabel: activeOrderShipping?.statusLabel ?? activeOrder.statusLabel })}
-                    style={{ background: "var(--c-panel)", borderRadius: "16px", padding: "12px", display: "flex", alignItems: "flex-start", border: "none", boxShadow: "0 2px 10px rgba(0,0,0,0.02)", gap: "12px", textAlign: "left" }}
-                  >
-                    <div style={{ width: "60px", height: "60px", background: "var(--shop-accent-soft)", borderRadius: "10px", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "calc(28px*var(--app-text-scale,1))", flexShrink: 0 }}>
-                      <ProductArtwork title={item.title} />
-                    </div>
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <strong style={{ fontSize: "calc(13px*var(--app-text-scale,1))", color: "var(--c-text-title)", fontWeight: 600, display: "block", lineHeight: 1.32, overflow: "visible", whiteSpace: "normal" }}><CheckPhoneBilingualText text={item.title} tone="shopping" /></strong>
-                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: "4px" }}>
-                        <span style={{ fontSize: "calc(13px*var(--app-text-scale,1))", color: "var(--c-text-title)", fontWeight: "bold" }}>{displayShoppingPrice(item.priceLabel)}</span>
-                        <span style={{ fontSize: "var(--shop-caption)", color: "var(--c-text)" }}>x {parseShoppingQuantity(item.quantityLabel)}</span>
-                      </div>
-                    </div>
-                  </button>
-                ))}
-              </div>
-
-              <div style={{ background: "var(--c-panel)", borderRadius: "20px", padding: "20px", boxShadow: "var(--ui-shadow-card)" }}>
-                <h4 style={{ fontSize: "calc(13px*var(--app-text-scale,1))", fontWeight: "bold", color: "var(--c-text-title)", marginBottom: "8px" }}>訂單備註</h4>
-                <p style={{ fontSize: "var(--shop-small)", color: "var(--c-text)", margin: 0 }}><CheckPhoneBilingualText text={activeOrder.note} tone="shopping" /></p>
-              </div>
-
-              <div style={{ background: "var(--c-panel)", borderRadius: "20px", padding: "20px", boxShadow: "var(--ui-shadow-card)", marginTop: "auto" }}>
-                <div style={{ display: "flex", justifyContent: "space-between", fontSize: "var(--shop-small)", color: "var(--c-text)", marginBottom: "12px" }}>
-                  <span>商品總數</span>
-                  <span style={{ color: "var(--c-text-title)", fontWeight: 500 }}>{activeOrder.items.length}</span>
-                </div>
-                <div style={{ display: "flex", justifyContent: "space-between", fontSize: "calc(16px*var(--app-text-scale,1))", color: "var(--c-text-title)", fontWeight: "bold", borderTop: "1px dashed var(--c-card-border)", paddingTop: "16px" }}>
-                  <span>實付金額</span>
-                  <span style={{ color: "var(--shop-accent)" }}>{priceInItemsCurrency(displayShoppingPrice(activeOrder.totalLabel), activeOrder.items)}</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-      </div>
-
-      {translationPreview && (
-        <div className="cp-shopping-translation-overlay" role="presentation" onClick={() => setTranslationPreview(null)}>
-          <div className="cp-shopping-translation-sheet" role="dialog" aria-modal="true" aria-label="中文翻譯" onClick={event => event.stopPropagation()}>
-            <div className="cp-shopping-translation-head">
-              <span>中文翻譯</span>
-              <button type="button" onClick={() => setTranslationPreview(null)}>關閉</button>
-            </div>
-            <p className="cp-shopping-translation-original">{translationPreview.original}</p>
-            <div className="cp-shopping-translation-divider" />
-            <p className="cp-shopping-translation-text">{translationPreview.translated}</p>
+      {menuOpen && (
+        <div className="shop-menu-layer" role="presentation" onClick={() => setMenuOpen(false)}>
+          <div className="shop-menu" role="menu" aria-label="更多" onClick={event => event.stopPropagation()}>
+            <p>{visibleProductCount} 款商品 · 收藏 {state.savedItems.length} 款 · 購物車 {state.cartItems.length} 款</p>
+            <button type="button" role="menuitem" onClick={() => {
+              setMenuOpen(false);
+              openPromptSettings();
+            }}>
+              <Settings2 size={17} strokeWidth={1.4} />購物設定
+            </button>
+            <button type="button" role="menuitem" onClick={() => {
+              setMenuOpen(false);
+              setClearConfirmOpen(true);
+            }}>
+              <Trash2 size={17} strokeWidth={1.4} />清空購物痕跡
+            </button>
           </div>
         </div>
       )}
 
-      {clearConfirmOpen && (
-        <div className="cp-shopping-translation-overlay" role="presentation" onClick={() => setClearConfirmOpen(false)}>
-          <div className="cp-shopping-translation-sheet" role="dialog" aria-modal="true" aria-label="清空購物痕跡" onClick={event => event.stopPropagation()} style={{ maxWidth: "320px" }}>
-            <div className="cp-shopping-translation-head">
-              <span>清空購物痕跡</span>
-            </div>
-            <p style={{ margin: "4px 0 16px", fontSize: "calc(13.5px*var(--app-text-scale,1))", lineHeight: 1.8, color: "var(--c-text)" }}>
-              是否確定清除所有購物頁面痕跡？將清空商城、訂單、收藏與喜歡，且無法恢復。
-            </p>
-            <div style={{ display: "flex", gap: "10px" }}>
-              <button type="button" onClick={() => setClearConfirmOpen(false)} style={{ flex: 1, height: "40px", borderRadius: "12px", border: "1px solid var(--c-card-border)", background: "var(--c-panel)", color: "var(--c-text)", fontSize: "calc(14px*var(--app-text-scale,1))" }}>
-                取消
-              </button>
-              <button type="button" onClick={clearAllShoppingTraces} style={{ flex: 1, height: "40px", borderRadius: "12px", border: "none", background: "color-mix(in srgb, var(--c-danger) 68%, var(--ui-depth))", color: "white", fontWeight: 600, fontSize: "calc(14px*var(--app-text-scale,1))" }}>
-                確認清空
-              </button>
-            </div>
-          </div>
-        </div>
+      {translationPreview && (
+        <ShopSheet title="中文翻譯" centered onClose={() => setTranslationPreview(null)}>
+          <p className="cp-shopping-translation-original">{translationPreview.original}</p>
+          <div className="cp-shopping-translation-divider" />
+          <p className="cp-shopping-translation-text">{translationPreview.translated}</p>
+        </ShopSheet>
       )}
 
       {promptOpen && (
-        <div className="cp-shopping-translation-overlay" role="presentation" onClick={() => setPromptOpen(false)}>
-          <div className="cp-shopping-translation-sheet" role="dialog" aria-modal="true" aria-label="購物提示詞" onClick={event => event.stopPropagation()} style={{ maxHeight: "74vh" }}>
-            <div className="cp-shopping-translation-head">
-              <span>購物設定</span>
-              <button type="button" onClick={() => setPromptOpen(false)}>關閉</button>
-            </div>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px", marginBottom: "12px" }}>
+        <ShopSheet title="購物設定" centered onClose={() => setPromptOpen(false)}>
+          <div className="shop-tabs shop-settings-tabs" role="tablist">
+            {([
+              { id: "prompts" as const, label: "提示詞" },
+              { id: "shipping" as const, label: "物流時間" },
+            ]).map(tab => (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={settingsTab === tab.id}
+                onClick={() => {
+                  setSettingsTab(tab.id);
+                  if (tab.id !== "prompts") {
+                    setExpandedPrompts(new Set());
+                  }
+                }}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          {settingsTab === "prompts" ? (
+            <>
+              <p className="shop-note">點選條目展開編輯</p>
               {([
-                { id: "prompts" as const, label: "提示詞" },
-                { id: "shipping" as const, label: "物流時間" },
-              ]).map(tab => {
-                const active = settingsTab === tab.id;
+                { id: "refresh" as const, label: "首頁重新整理", value: promptDrafts.refreshPrompt },
+                { id: "search" as const, label: "搜尋結果", value: promptDrafts.searchPrompt },
+              ]).map(promptItem => {
+                const isOpen = expandedPrompts.has(promptItem.id);
                 return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => {
-                      setSettingsTab(tab.id);
-                      if (tab.id !== "prompts") {
-                        setExpandedPrompts(new Set());
-                      }
-                    }}
-                    style={{ border: active ? "none" : "1px solid var(--c-card-border)", background: active ? "var(--shop-accent)" : "var(--c-panel)", color: active ? "var(--shop-on-accent)" : "var(--c-text)", borderRadius: "16px", padding: "9px 12px", fontSize: "var(--shop-small)", fontWeight: 700 }}
-                  >
-                    {tab.label}
-                  </button>
+                  <div key={promptItem.id} className={`cp-shopping-settings-prompt${isOpen ? " is-open" : ""}`}>
+                    <button
+                      type="button"
+                      className="cp-shopping-settings-prompt-head"
+                      aria-expanded={isOpen}
+                      onClick={() => setExpandedPrompts(current => {
+                        const next = new Set(current);
+                        if (next.has(promptItem.id)) next.delete(promptItem.id);
+                        else next.add(promptItem.id);
+                        return next;
+                      })}
+                    >
+                      <span>{promptItem.label}</span>
+                      <ChevronDown size={16} strokeWidth={1.4} />
+                    </button>
+                    {isOpen ? (
+                      <textarea
+                        className="cp-shopping-settings-prompt-textarea"
+                        aria-label={`${promptItem.label}提示詞`}
+                        value={promptItem.value}
+                        onChange={event => updatePromptDraft(promptItem.id, event.target.value)}
+                      />
+                    ) : null}
+                  </div>
                 );
               })}
-            </div>
-
-            {settingsTab === "prompts" ? (
-              <>
-                <div style={{ border: "1px solid var(--c-card-border)", borderRadius: "16px", padding: "12px", background: "var(--c-panel)" }}>
-                  <div style={{ marginBottom: "10px" }}>
-                    <strong style={{ display: "block", fontSize: "var(--shop-small)", color: "var(--c-text-title)", lineHeight: 1.25 }}>提示詞</strong>
-                    <span style={{ display: "block", fontSize: "var(--shop-caption)", color: "var(--c-text)", marginTop: "3px", lineHeight: 1.35 }}>點選條目展開編輯</span>
-                  </div>
-                  {([
-                    { id: "refresh" as const, label: "首頁重新整理", value: promptDrafts.refreshPrompt },
-                    { id: "search" as const, label: "搜尋結果", value: promptDrafts.searchPrompt },
-                  ]).map(promptItem => {
-                    const isOpen = expandedPrompts.has(promptItem.id);
-                    return (
-                      <div key={promptItem.id} className={`cp-shopping-settings-prompt${isOpen ? " is-open" : ""}`}>
-                        <button
-                          type="button"
-                          className="cp-shopping-settings-prompt-head"
-                          aria-expanded={isOpen}
-                          onClick={() => setExpandedPrompts(current => {
-                            const next = new Set(current);
-                            if (next.has(promptItem.id)) next.delete(promptItem.id);
-                            else next.add(promptItem.id);
-                            return next;
-                          })}
-                        >
-                          <span>{promptItem.label}</span>
-                          <ChevronDown size={15} strokeWidth={2} />
-                        </button>
-                        {isOpen ? (
-                          <textarea
-                            className="cp-shopping-settings-prompt-textarea"
-                            value={promptItem.value}
-                            onChange={event => updatePromptDraft(promptItem.id, event.target.value)}
-                          />
-                        ) : null}
-                      </div>
-                    );
-                  })}
-                </div>
-              </>
-            ) : (
-              <div style={{ border: "1px solid var(--c-card-border)", borderRadius: "16px", padding: "12px", background: "var(--c-panel)" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "12px", marginBottom: "10px" }}>
-                <div style={{ minWidth: 0 }}>
-                  <strong style={{ display: "block", fontSize: "var(--shop-small)", color: "var(--c-text-title)", lineHeight: 1.25 }}>物流時間模擬</strong>
-                  <span style={{ display: "block", fontSize: "var(--shop-caption)", color: "var(--c-text)", marginTop: "3px", lineHeight: 1.35 }}>新訂單會在該範圍內自動到貨</span>
-                </div>
-                <button type="button" onClick={resetDeliveryDraft} style={{ flex: "0 0 auto", border: "1px solid var(--c-card-border)", background: "var(--ui-surface)", color: "var(--c-text)", borderRadius: "14px", padding: "7px 10px", fontSize: "var(--shop-caption)" }}>預設</button>
-              </div>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
-                <label style={{ display: "flex", flexDirection: "column", gap: "6px", minWidth: 0 }}>
-                  <span style={{ fontSize: "var(--shop-caption)", color: "var(--c-text)" }}>最短到貨（分鐘）</span>
+            </>
+          ) : (
+            <>
+              <p className="shop-note">新訂單會在該範圍內自動到貨</p>
+              <div className="shop-fields">
+                <label>
+                  <span>最短到貨（分鐘）</span>
                   <input
                     type="number"
                     min={1}
                     max={10080}
                     value={promptDrafts.deliveryMinMinutes}
                     onChange={event => updateDeliveryDraft("deliveryMinMinutes", event.target.value)}
-                    style={{ width: "100%", minWidth: 0, height: "34px", border: "1px solid var(--c-card-border)", borderRadius: "12px", padding: "0 10px", fontSize: "var(--shop-small)", color: "var(--c-text-title)", outline: "none" }}
                   />
                 </label>
-                <label style={{ display: "flex", flexDirection: "column", gap: "6px", minWidth: 0 }}>
-                  <span style={{ fontSize: "var(--shop-caption)", color: "var(--c-text)" }}>最長到貨（分鐘）</span>
+                <label>
+                  <span>最長到貨（分鐘）</span>
                   <input
                     type="number"
                     min={1}
                     max={10080}
                     value={promptDrafts.deliveryMaxMinutes}
                     onChange={event => updateDeliveryDraft("deliveryMaxMinutes", event.target.value)}
-                    style={{ width: "100%", minWidth: 0, height: "34px", border: "1px solid var(--c-card-border)", borderRadius: "12px", padding: "0 10px", fontSize: "var(--shop-small)", color: "var(--c-text-title)", outline: "none" }}
                   />
                 </label>
               </div>
-              </div>
-            )}
-            <div style={{ display: "flex", gap: "10px", justifyContent: "space-between", marginTop: "14px" }}>
-              <button type="button" onClick={settingsTab === "prompts" ? resetPromptDraft : resetDeliveryDraft} style={{ border: "1px solid var(--c-card-border)", background: "var(--c-panel)", color: "var(--c-text)", borderRadius: "16px", padding: "9px 14px", fontSize: "var(--shop-small)" }}>
-                {settingsTab === "prompts" ? "恢復預設提示詞" : "恢復預設時間"}
-              </button>
-              <button type="button" onClick={handleSavePrompt} style={{ border: "none", background: "var(--shop-accent)", color: "var(--shop-on-accent)", borderRadius: "16px", padding: "9px 18px", fontSize: "var(--shop-small)", fontWeight: 700 }}>儲存</button>
-            </div>
+            </>
+          )}
+          <div className="shop-actions">
+            <button type="button" className="shop-btn" onClick={settingsTab === "prompts" ? resetPromptDraft : resetDeliveryDraft}>
+              {settingsTab === "prompts" ? "恢復預設提示詞" : "恢復預設時間"}
+            </button>
+            <button type="button" className="shop-btn is-solid" onClick={handleSavePrompt}>儲存</button>
           </div>
-        </div>
+        </ShopSheet>
       )}
 
       {confirmCheckoutOpen && (
-        <div className="cp-shopping-translation-overlay" role="presentation" onClick={() => {
+        <ShopSheet title="選擇付款方式" onClose={() => {
           setConfirmCheckoutOpen(false);
           setPaymentError(null);
         }}>
-          <div className="cp-shopping-translation-sheet" role="dialog" aria-modal="true" aria-label="選擇付款方式" onClick={event => event.stopPropagation()}>
-            <div className="cp-shopping-translation-head">
-              <span>選擇付款方式</span>
-              <button type="button" onClick={() => {
-                setConfirmCheckoutOpen(false);
-                setPaymentError(null);
-              }}>關閉</button>
-            </div>
+          <div className="shop-total"><span>應付金額</span><strong>{cartTotalLabel}</strong></div>
 
-            <div style={{ background: "var(--shop-accent-soft)", border: "1px solid color-mix(in srgb, var(--shop-accent) 14%, transparent)", borderRadius: "18px", padding: "14px 16px", marginBottom: "14px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px" }}>
-              <div style={{ display: "flex", flexDirection: "column", gap: "3px" }}>
-                <span style={{ fontSize: "var(--shop-caption)", color: "var(--shop-accent)", fontWeight: 700 }}>應付金額</span>
-                <strong style={{ fontSize: "calc(22px*var(--app-text-scale,1))", color: "var(--c-text-title)", lineHeight: 1 }}>{priceInItemsCurrency(displayShoppingAmount(cartTotals.totalPayment), state.cartItems)}</strong>
-              </div>
-              <CreditCard size={24} style={{ color: "var(--shop-accent)" }} />
-            </div>
+          <div className="shop-choices">
+            {[
+              {
+                id: WALLET_BALANCE_ACCOUNT_ID,
+                title: "餘額支付",
+                description: "紅包、轉賬預設使用餘額",
+                balance: getWalletBalance(walletState),
+                icon: <WalletCards size={20} strokeWidth={1.3} />,
+              },
+              ...walletState.cards.map(card => ({
+                id: card.id,
+                title: card.title,
+                description: `${getWalletCardDisplayNumber(card.maskedNumber)} · 銀行卡`,
+                balance: card.balance,
+                icon: <CreditCard size={20} strokeWidth={1.3} />,
+              })),
+            ].map(source => {
+              const active = selectedPaymentSource?.id === source.id;
+              const insufficient = source.balance < cartTotals.totalPayment;
+              return (
+                <button
+                  key={source.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => {
+                    setSelectedPaymentSourceId(source.id);
+                    setPaymentError(null);
+                  }}
+                >
+                  <span className="shop-choice-icon">{source.icon}</span>
+                  <span className="shop-choice-copy">
+                    <strong>{source.title}</strong>
+                    <span className="shop-sub">{source.description} · 可用 {displayShoppingAmount(source.balance)}</span>
+                  </span>
+                  {insufficient ? <em>餘額不足</em> : active ? <Check size={17} strokeWidth={1.3} /> : null}
+                </button>
+              );
+            })}
+          </div>
 
-            <div style={{ display: "flex", flexDirection: "column", gap: "10px", maxHeight: "42vh", overflowY: "auto", paddingRight: "2px" }}>
-              {[
-                {
-                  id: WALLET_BALANCE_ACCOUNT_ID,
-                  title: "餘額支付",
-                  description: "紅包、轉賬預設使用餘額",
-                  balance: getWalletBalance(walletState),
-                  icon: <CreditCard size={20} />,
-                },
-                ...walletState.cards.map(card => ({
-                  id: card.id,
-                  title: card.title,
-                  description: `${getWalletCardDisplayNumber(card.maskedNumber)} · 銀行卡`,
-                  balance: card.balance,
-                  icon: <WalletCards size={20} />,
-                })),
-              ].map(source => {
-                const active = selectedPaymentSource?.id === source.id;
-                const insufficient = source.balance < cartTotals.totalPayment;
+          {paymentError || (selectedPaymentSource && !selectedPaymentSourceCanPay) ? (
+            <p className="shop-error">
+              <AlertCircle size={15} strokeWidth={1.3} />
+              <span>{paymentError ?? "該付款方式餘額不足，無法完成付款。"}</span>
+            </p>
+          ) : null}
+
+          <div className="shop-actions">
+            <button type="button" className="shop-btn" onClick={() => {
+              setConfirmCheckoutOpen(false);
+              setPaymentError(null);
+            }}>取消</button>
+            <button type="button" className="shop-btn is-solid" disabled={!selectedPaymentSource || !selectedPaymentSourceCanPay} onClick={handleCheckout}>確認付款</button>
+          </div>
+        </ShopSheet>
+      )}
+
+      {paymentRequestOpen && (
+        <ShopSheet title="請TA代付" label="選擇代付物件" onClose={() => {
+          setPaymentRequestOpen(false);
+          setPaymentRequestError(null);
+        }}>
+          <div className="shop-total"><span>代付金額</span><strong>{cartTotalLabel}</strong></div>
+
+          {paymentRequestTargets.length === 0 ? (
+            <div className="shop-empty"><p>暫無可選擇的角色</p></div>
+          ) : (
+            <div className="shop-choices">
+              {paymentRequestTargets.map(target => {
+                const active = selectedPaymentRequestTargetId === target.id;
                 return (
                   <button
-                    key={source.id}
+                    key={target.id}
                     type="button"
+                    aria-pressed={active}
                     onClick={() => {
-                      setSelectedPaymentSourceId(source.id);
-                      setPaymentError(null);
-                    }}
-                    style={{
-                      width: "100%",
-                      border: active ? "2px solid var(--shop-accent)" : "1px solid var(--c-card-border)",
-                      background: "var(--c-panel)",
-                      borderRadius: "18px",
-                      padding: "14px",
-                      display: "flex",
-                      alignItems: "center",
-                      gap: "12px",
-                      textAlign: "left",
-                      boxShadow: active ? "0 10px 24px color-mix(in srgb, var(--shop-accent) 12%, transparent)" : "0 4px 14px rgba(0,0,0,0.025)",
+                      setSelectedPaymentRequestTargetId(target.id);
+                      setPaymentRequestError(null);
                     }}
                   >
-                    <div style={{ width: "42px", height: "42px", borderRadius: "16px", background: active ? "var(--shop-accent)" : "var(--c-page-body-bg)", color: active ? "var(--shop-on-accent)" : "var(--c-text)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-                      {source.icon}
-                    </div>
-                    <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: "3px" }}>
-                      <strong style={{ fontSize: "calc(13px*var(--app-text-scale,1))", color: "var(--c-text-title)" }}>{source.title}</strong>
-                      <span style={{ fontSize: "var(--shop-caption)", color: "var(--c-text)" }}>{source.description} · 可用 {displayShoppingAmount(source.balance)}</span>
-                    </div>
-                    {insufficient ? (
-                      <span style={{ fontSize: "var(--shop-caption)", color: "var(--shop-danger)", fontWeight: 700, whiteSpace: "nowrap" }}>餘額不足</span>
-                    ) : active ? (
-                      <Check size={18} style={{ color: "var(--shop-accent)" }} strokeWidth={3} />
-                    ) : null}
+                    <span className="shop-choice-icon">
+                      {target.avatar ? <img src={target.avatar} alt="" /> : target.name.slice(0, 1)}
+                    </span>
+                    <span className="shop-choice-copy">
+                      <strong>{target.name}</strong>
+                      <span className="shop-sub">傳送代付請求到聊天</span>
+                    </span>
+                    {active ? <Check size={17} strokeWidth={1.3} /> : null}
                   </button>
                 );
               })}
             </div>
+          )}
 
-            {paymentError || (selectedPaymentSource && !selectedPaymentSourceCanPay) ? (
-              <div style={{ marginTop: "12px", borderRadius: "14px", background: "color-mix(in srgb, var(--shop-danger) 10%, transparent)", color: "var(--shop-danger)", padding: "10px 12px", display: "flex", gap: "8px", alignItems: "flex-start", fontSize: "var(--shop-small)", lineHeight: 1.4 }}>
-                <AlertCircle size={15} style={{ flexShrink: 0, marginTop: "1px" }} />
-                <span>{paymentError ?? "該付款方式餘額不足，無法完成付款。"}</span>
-              </div>
-            ) : null}
+          {paymentRequestError ? (
+            <p className="shop-error">
+              <AlertCircle size={15} strokeWidth={1.3} />
+              <span>{paymentRequestError}</span>
+            </p>
+          ) : null}
 
-            <div style={{ display: "flex", gap: "10px", justifyContent: "space-between", marginTop: "14px" }}>
-              <button type="button" onClick={() => {
-                setConfirmCheckoutOpen(false);
-                setPaymentError(null);
-              }} style={{ flex: 1, border: "1px solid var(--c-card-border)", background: "var(--c-panel)", color: "var(--c-text)", borderRadius: "18px", padding: "12px 0", fontSize: "calc(13px*var(--app-text-scale,1))", fontWeight: 700 }}>取消</button>
-              <button type="button" disabled={!selectedPaymentSource || !selectedPaymentSourceCanPay} onClick={handleCheckout} style={{ flex: 1.4, border: "none", background: selectedPaymentSource && selectedPaymentSourceCanPay ? "var(--shop-accent)" : "var(--c-card-border)", color: selectedPaymentSource && selectedPaymentSourceCanPay ? "var(--shop-on-accent)" : "var(--c-text)", borderRadius: "18px", padding: "12px 0", fontSize: "calc(13px*var(--app-text-scale,1))", fontWeight: 800 }}>確認付款</button>
-            </div>
+          <div className="shop-actions">
+            <button type="button" className="shop-btn" onClick={() => {
+              setPaymentRequestOpen(false);
+              setPaymentRequestError(null);
+            }}>取消</button>
+            <button type="button" className="shop-btn is-solid" disabled={!selectedPaymentRequestTargetId} onClick={sendPaymentRequest}>傳送請求</button>
           </div>
-        </div>
+        </ShopSheet>
       )}
 
-      {paymentRequestOpen && (
-        <div className="cp-shopping-translation-overlay" role="presentation" onClick={() => {
-          setPaymentRequestOpen(false);
-          setPaymentRequestError(null);
-        }}>
-          <div
-            className="cp-shopping-translation-sheet"
-            role="dialog"
-            aria-modal="true"
-            aria-label="選擇代付物件"
-            onClick={event => event.stopPropagation()}
-            style={{ maxHeight: "min(78vh, 560px)", overflow: "hidden", display: "flex", flexDirection: "column" }}
-          >
-            <div className="cp-shopping-translation-head" style={{ flexShrink: 0 }}>
-              <span>請TA代付</span>
-              <button type="button" onClick={() => {
-                setPaymentRequestOpen(false);
-                setPaymentRequestError(null);
-              }}>關閉</button>
-            </div>
-
-            <div style={{ background: "var(--shop-accent-soft)", border: "1px solid color-mix(in srgb, var(--shop-accent) 14%, transparent)", borderRadius: "18px", padding: "14px 16px", marginBottom: "14px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px", flexShrink: 0 }}>
-              <div style={{ display: "flex", flexDirection: "column", gap: "3px", minWidth: 0 }}>
-                <span style={{ fontSize: "var(--shop-caption)", color: "var(--shop-accent)", fontWeight: 700 }}>代付金額</span>
-                <strong style={{ fontSize: "calc(22px*var(--app-text-scale,1))", color: "var(--c-text-title)", lineHeight: 1 }}>{priceInItemsCurrency(displayShoppingAmount(cartTotals.totalPayment), state.cartItems)}</strong>
-              </div>
-              <HeartHandshake size={24} style={{ color: "var(--shop-accent)" }} />
-            </div>
-
-            {paymentRequestTargets.length === 0 ? (
-              <div className="cp-shopping-status cp-empty-copy" style={{ minHeight: "120px" }}>
-                <p>暫無可選擇的角色</p>
-              </div>
-            ) : (
-              <div style={{ display: "flex", flexDirection: "column", gap: "10px", overflowY: "auto", paddingRight: "2px", flex: "1 1 auto", minHeight: 0 }}>
-                {paymentRequestTargets.map(target => {
-                  const active = selectedPaymentRequestTargetId === target.id;
-                  return (
-                    <button
-                      key={target.id}
-                      type="button"
-                      onClick={() => {
-                        setSelectedPaymentRequestTargetId(target.id);
-                        setPaymentRequestError(null);
-                      }}
-                      style={{
-                        width: "100%",
-                        border: active ? "2px solid var(--shop-accent)" : "1px solid var(--c-card-border)",
-                        background: "var(--c-panel)",
-                        borderRadius: "18px",
-                        padding: "14px",
-                        display: "flex",
-                        alignItems: "center",
-                        gap: "12px",
-                        textAlign: "left",
-                        boxShadow: active ? "0 10px 24px color-mix(in srgb, var(--shop-accent) 12%, transparent)" : "0 4px 14px rgba(0,0,0,0.025)",
-                      }}
-                    >
-                      <div style={{ width: "42px", height: "42px", borderRadius: "16px", background: active ? "var(--shop-accent)" : "var(--c-page-body-bg)", color: active ? "var(--shop-on-accent)" : "var(--c-text)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, overflow: "hidden" }}>
-                        {target.avatar ? (
-                          <img src={target.avatar} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-                        ) : (
-                          <span style={{ fontSize: "calc(15px*var(--app-text-scale,1))", fontWeight: 800 }}>{target.name.slice(0, 1)}</span>
-                        )}
-                      </div>
-                      <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: "3px" }}>
-                        <strong style={{ fontSize: "calc(13px*var(--app-text-scale,1))", color: "var(--c-text-title)" }}>{target.name}</strong>
-                        <span style={{ fontSize: "var(--shop-caption)", color: "var(--c-text)" }}>傳送代付請求到聊天</span>
-                      </div>
-                      {active ? <Check size={18} style={{ color: "var(--shop-accent)" }} strokeWidth={3} /> : null}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-
-            {paymentRequestError ? (
-              <div style={{ marginTop: "12px", borderRadius: "14px", background: "color-mix(in srgb, var(--shop-danger) 10%, transparent)", color: "var(--shop-danger)", padding: "10px 12px", display: "flex", gap: "8px", alignItems: "flex-start", fontSize: "var(--shop-small)", lineHeight: 1.4, flexShrink: 0 }}>
-                <AlertCircle size={15} style={{ flexShrink: 0, marginTop: "1px" }} />
-                <span>{paymentRequestError}</span>
-              </div>
-            ) : null}
-
-            <div style={{ display: "flex", gap: "10px", justifyContent: "space-between", marginTop: "14px", flexShrink: 0 }}>
-              <button type="button" onClick={() => {
-                setPaymentRequestOpen(false);
-                setPaymentRequestError(null);
-              }} style={{ flex: 1, border: "1px solid var(--c-card-border)", background: "var(--c-panel)", color: "var(--c-text)", borderRadius: "18px", padding: "12px 0", fontSize: "calc(13px*var(--app-text-scale,1))", fontWeight: 700 }}>取消</button>
-              <button type="button" disabled={!selectedPaymentRequestTargetId} onClick={sendPaymentRequest} style={{ flex: 1.4, border: "none", background: selectedPaymentRequestTargetId ? "var(--shop-accent)" : "var(--c-card-border)", color: selectedPaymentRequestTargetId ? "var(--shop-on-accent)" : "var(--c-text)", borderRadius: "18px", padding: "12px 0", fontSize: "calc(13px*var(--app-text-scale,1))", fontWeight: 800 }}>傳送請求</button>
-            </div>
-          </div>
-        </div>
+      {clearConfirmOpen && (
+        <ConfirmDialog
+          title="清空購物痕跡"
+          message="是否確定清除所有購物頁面痕跡？將清空商城、訂單、收藏與喜歡，且無法恢復。"
+          variant="danger"
+          confirmLabel="確認清空"
+          cancelLabel="取消"
+          onConfirm={clearAllShoppingTraces}
+          onCancel={() => setClearConfirmOpen(false)}
+        />
       )}
 
       {confirmCartDeleteItemId && (
