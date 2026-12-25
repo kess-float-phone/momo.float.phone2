@@ -26,8 +26,7 @@ export function RelationLinkDialog({
   return (
     <div className="wt-modal" onClick={onCancel}>
       <div className="wt-paper" onClick={e => e.stopPropagation()}>
-        <div className="wt-paper-tape" aria-hidden />
-        <div className="wt-paper-kicker">RED STRING</div>
+        <div className="wt-paper-kicker">拉一條關係線</div>
         <div className="wt-relation-row">
           <strong>{fromName}</strong>
           <span className="wt-relation-dash">是</span>
@@ -44,7 +43,7 @@ export function RelationLinkDialog({
         <div className="wt-paper-actions">
           <button type="button" className="wt-btn" onClick={onCancel}>取消</button>
           <span className="wt-paper-spacer" />
-          <button type="button" className="wt-btn wt-btn-primary" disabled={!label.trim()} onClick={submit}>牽線</button>
+          <button type="button" className="wt-btn wt-btn-primary" disabled={!label.trim()} onClick={submit}>建立</button>
         </div>
       </div>
     </div>
@@ -67,8 +66,7 @@ export function RelationPairSheet({
   return (
     <div className="wt-modal" onClick={onClose}>
       <div className="wt-paper" onClick={e => e.stopPropagation()}>
-        <div className="wt-paper-tape" aria-hidden />
-        <div className="wt-paper-kicker">RELATIONS</div>
+        <div className="wt-paper-kicker">他們的關係</div>
         {relations.length === 0 ? (
           <p className="wt-paper-hint">這兩人之間已經沒有關係線了。</p>
         ) : (
@@ -86,7 +84,7 @@ export function RelationPairSheet({
                   onClick={() => setConfirmId(relation.id)}
                   aria-label="刪除這條關係"
                 >
-                  剪斷
+                  刪除
                 </button>
               </li>
             ))}
@@ -95,8 +93,8 @@ export function RelationPairSheet({
         <div className="wt-paper-actions">
           {relations.some(relation => relation.id === confirmId) && (
             <>
-              <span className="wt-paper-confirm">「{relations.find(relation => relation.id === confirmId)?.label}」剪斷後無法復原</span>
-              <button type="button" className="wt-btn wt-btn-danger" onClick={() => { onDelete(confirmId!); setConfirmId(null); }}>剪斷</button>
+              <span className="wt-paper-confirm">「{relations.find(relation => relation.id === confirmId)?.label}」刪除後無法復原</span>
+              <button type="button" className="wt-btn wt-btn-danger" onClick={() => { onDelete(confirmId!); setConfirmId(null); }}>刪除</button>
               <button type="button" className="wt-btn" onClick={() => setConfirmId(null)}>取消</button>
             </>
           )}
