@@ -11,7 +11,7 @@ import {
   PaperAirplaneIcon,
   StopIcon,
   XMarkIcon,
-} from "@heroicons/react/24/solid";
+} from "@heroicons/react/24/outline";
 
 /** 書頁上的細線圖示：返回、更多、目錄、朗讀、傳送 */
 function LineIcon({ name, size = 22 }: { name: "back" | "list" | "sound" | "send"; size?: number }) {
@@ -22,7 +22,7 @@ function LineIcon({ name, size = 22 }: { name: "back" | "list" | "sound" | "send
     send: <path d="M20.8 3.4 3 10.6l6.6 3.2 3.4 6.8zM20.8 3.4 9.6 13.8" />,
   };
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       {paths[name]}
     </svg>
   );
@@ -31,7 +31,7 @@ function LineIcon({ name, size = 22 }: { name: "back" | "list" | "sound" | "send
 function MoreIcon() {
   return (
     <svg width={22} height={22} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-      <circle cx="4.5" cy="12" r="1.5" /><circle cx="12" cy="12" r="1.5" /><circle cx="19.5" cy="12" r="1.5" />
+      <circle cx="4.5" cy="12" r="1.35" /><circle cx="12" cy="12" r="1.35" /><circle cx="19.5" cy="12" r="1.35" />
     </svg>
   );
 }
@@ -468,7 +468,7 @@ const StoryComposer = memo(function StoryComposer({
         aria-label="播放下一句角色對白"
         title="播放下一句"
       >
-        <LineIcon name="sound" size={20} /><span>朗讀</span>
+        <LineIcon name="sound" size={22} /><span>朗讀</span>
         {voiceProgress.total > 0 ? (
           <small>{voiceProgress.current}/{voiceProgress.total}</small>
         ) : null}

@@ -8,7 +8,7 @@ import {
   PlusIcon,
   TrashIcon,
   XMarkIcon,
-} from "@heroicons/react/24/solid";
+} from "@heroicons/react/24/outline";
 import { Avatar } from "@/components/ui/primitives";
 import type { Character } from "@/lib/character-types";
 import type { StoryGroup, StorySession } from "@/lib/story-storage";
@@ -187,7 +187,7 @@ export function StoryPaginationManager(props: StoryPaginationManagerProps) {
                     }}>改名</button>
                     <button type="button" aria-label={`刪除${group.name}`} onClick={() => {
                       if (window.confirm(`刪除“${group.name}”及其全部劇情分頁？此操作不可恢復。`)) props.onGroupDelete(group.id);
-                    }}><TrashIcon width={13} /></button>
+                    }}><TrashIcon width={16} /></button>
                   </div>
                 </div>
               );
@@ -235,7 +235,7 @@ export function StoryPaginationManager(props: StoryPaginationManagerProps) {
       {catalogOpen ? (
         <div className="story-catalog-overlay">
           <header className="story-settings-header">
-            <button type="button" onClick={closeCatalog} aria-label={props.view === "catalog" ? "返回劇情" : "返回劇情設定"}><ChevronLeftIcon width={19} /></button>
+            <button type="button" onClick={closeCatalog} aria-label={props.view === "catalog" ? "返回劇情" : "返回劇情設定"}><ChevronLeftIcon width={21} /></button>
             <strong>劇情目錄</strong>
             <span />
           </header>
@@ -254,7 +254,7 @@ export function StoryPaginationManager(props: StoryPaginationManagerProps) {
                   ))}
                   <label><input value={tagDraft} maxLength={12} placeholder="新增標籤" onChange={(event) => setTagDraft(event.target.value)} onKeyDown={(event) => {
                     if (event.key === "Enter") { event.preventDefault(); addTag(); }
-                  }} /><PlusIcon width={12} /></label>
+                  }} /><PlusIcon width={16} /></label>
                 </div>
               </div>
             </section>
@@ -263,8 +263,8 @@ export function StoryPaginationManager(props: StoryPaginationManagerProps) {
               <div className="story-directory-head">
                 <h2>目錄</h2>
                 <div>
-                  <button type="button" onClick={props.onExportAll}><ArrowDownTrayIcon width={14} />匯出全部</button>
-                  <button type="button" onClick={() => setBranchModalOpen(true)}><PlusIcon width={14} />增加分線</button>
+                  <button type="button" onClick={props.onExportAll}><ArrowDownTrayIcon width={16} />匯出全部</button>
+                  <button type="button" onClick={() => setBranchModalOpen(true)}><PlusIcon width={16} />增加分線</button>
                   <button
                     type="button"
                     disabled={!deleteSelection.length}
@@ -275,7 +275,7 @@ export function StoryPaginationManager(props: StoryPaginationManagerProps) {
                         setDeleteSelection([]);
                       }
                     }}
-                  ><TrashIcon width={14} />刪除</button>
+                  ><TrashIcon width={16} />刪除</button>
                 </div>
               </div>
               <div className="story-directory-list">
@@ -331,7 +331,7 @@ export function StoryPaginationManager(props: StoryPaginationManagerProps) {
                             }
                           }}>結束並加入記憶</button>
                         ) : null}
-                        <button type="button" className="story-branch-export" aria-label={`匯出${session.branchName || "劇情"}`} onClick={() => props.onExportSession(session.id)}><ArrowDownTrayIcon width={14} /></button>
+                        <button type="button" className="story-branch-export" aria-label={`匯出${session.branchName || "劇情"}`} onClick={() => props.onExportSession(session.id)}><ArrowDownTrayIcon width={16} /></button>
                       </div>
                     </div>
                   );
