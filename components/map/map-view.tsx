@@ -1,6 +1,8 @@
 "use client";
 import React, { useState, useMemo, useCallback, useRef, useEffect } from "react";
-import { ArrowLeft, BookOpen, LogOut, Bug, Map as MapIcon, MessageCircle, Save, Send, Palette, MoreHorizontal, X } from "lucide-react";
+import { ArrowRight, BookOpen, Bug, Check, ChevronDown, ChevronLeft, Dices, Lock, LogOut, Map as MapIcon, MessageCircle, MoreHorizontal, Palette, RotateCcw, Save, Scroll, ScrollText, Search, Send, Store, Tent, X, Zap, type LucideIcon } from "lucide-react";
+import { ArtBackdrop } from "@/components/ui/art-backdrop";
+import "./map.css";
 import type { MapWorld, GameSave, NodeInteraction, EventScene, EventChoice, StreamMessage, Declaration } from "@/lib/map-types";
 import {
   saveGame,
@@ -14,7 +16,7 @@ import { loadCharacters } from "@/lib/character-storage";
 import { loadApiConfigs, loadBindingConfig, resolveBinding, resolveUserIdentity, resolveAuxiliaryApiConfig } from "@/lib/settings-storage";
 import { expandEvent, companionDeclare, resolveRound, rollD100, ROLL_LABELS, formatGameTime, pickEncounter, shouldTriggerEncounter, setDMDebugCallback, shouldAutoSummarize, hasUnsummarizedJournal, generateAdventureSummary, generateEnding, type EndingResult, DEFAULT_DM_ENDING_PROMPT } from "@/lib/map-rpg-engine";
 import { STAT_LABELS, ALL_STATS } from "@/lib/map-types";
-import MapRenderer from "./map-renderer";
+import MapRenderer, { MapStrip } from "./map-renderer";
 import MapTextStream from "./map-text-stream";
 import { NO_API_MESSAGE } from "@/lib/provider-error-text";
 import { beginGenerationRun, isGenerationRunning } from "@/lib/generation-runs";
@@ -32,6 +34,11 @@ type Props = {
 /** 結局的段落用這個開頭的編號存進紀錄：看完、離開後都還翻得到 */
 const ENDING_ID_PREFIX = "ending_";
 const ENDING_STARTED_TEXT = "—— 主線完成，正在寫結局 ——";
+
+const INTERACTION_ICONS: Record<NodeInteraction["type"], LucideIcon> = {
+  quest: ScrollText, sidequest: Scroll, encounter: Zap, search: Search, rest: Tent, shop: Store, talk: MessageCircle,
+};
+const MOOD_LABELS: Record<string, string> = { tense: "緊張", warm: "溫暖", mysterious: "神秘", humorous: "幽默", romantic: "浪漫" };
 
 export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChange }: Props) {
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
@@ -1400,171 +1407,63 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
   const canExitCurrentEvent = !eventLoading && !eventContinueLoading && inEvent && !freeMode;
   const showEventActionHandle = canToggleFreeMode || canExitCurrentEvent;
 
+  const mapPeople = useMemo(() => [
+    { nodeId: save.currentNodeId, name: userIdentity?.name || "我", avatar: userIdentity?.avatarUrl || undefined },
+    ...save.agents.map(a => ({ nodeId: a.currentNodeId, name: charName(a.characterId), avatar: characters.find(c => c.id === a.characterId)?.avatar || undefined })),
+  ], [save.currentNodeId, save.agents, userIdentity, charName, characters]);
+  const lastMessage = streamMessages[streamMessages.length - 1];
+  const lastSystemNote = lastMessage?.type === "system" && /總結|API/.test(lastMessage.text) ? lastMessage.text : null;
+
   // ══════════════════════════════════════════════
   // ██ RENDER
   // ══════════════════════════════════════════════
 
   return (
-    <div className="adventure-shell" data-adventure-theme={String(worldTheme.colorScheme || 0)} style={{
-      position: "absolute", inset: 0,
-      background: "var(--c-adv-bg)",
-      display: "flex", flexDirection: "column",
-      fontFamily: "'PingFang SC', system-ui, sans-serif",
-      overflow: "hidden", color: "var(--c-adv-text)",
-    }}>
+    <div className="adventure-shell adv-page" data-adventure-theme={String(worldTheme.colorScheme || 0)}>
+      <ArtBackdrop src="/art/map/wood.webp" tone="#1d1815" />
       <div className="motion-fog" aria-hidden="true" />
-      <div
-        aria-hidden
-        style={{
-          position: "absolute",
-          top: 0,
-          left: 0,
-          right: 0,
-          height: "var(--page-header-safe-top, 48px)",
-          background: "var(--c-adv-bar-bg)",
-          zIndex: 0,
-          pointerEvents: "none",
-        }}
-      />
       {/* ═══ Top Bar ═══ */}
-      <div style={{
-        height: "var(--page-header-content-height, 42px)",
-        marginTop: "var(--page-header-safe-top, 48px)",
-        padding: "1px 20px",
-        background: "var(--c-adv-bar-bg)",
-        backdropFilter: "none",
-        borderBottom: "1px solid var(--c-adv-bar-border)",
-        position: "relative", zIndex: 1,
-        display: "flex", justifyContent: "space-between", alignItems: "center",
-        flexShrink: 0,
-      }}>
-        <button onClick={() => setShowArchiveConfirm(true)} style={{ width: 36, height: 36, display: "flex", alignItems: "center", justifyContent: "center", background: "none", border: "none", color: "var(--c-adv-text-dim)", cursor: "pointer" }}>
-          <ArrowLeft size={20} />
-        </button>
-
-        <div style={{ textAlign: "center", flex: 1 }}>
-          <div style={{ fontSize: "calc(13px*var(--app-text-scale,1))", letterSpacing: "0.1em", color: "var(--c-adv-text)" }}>
-            {skeleton.world.name}
-          </div>
-          <div style={{ fontSize: "calc(10px*var(--app-text-scale,1))", color: "var(--c-adv-text-muted)", marginTop: 2 }}>
-            {formatGameTime(save.gameDay, save.gameTime)} · HP {save.hp}/{save.maxHp} · {currentNode?.name}
-          </div>
-        </div>
-
-        <div style={{ display: "flex", alignItems: "center" }}>
-          <button
-            aria-label="更多冒險操作"
-            aria-expanded={showTopActionMenu}
-            onClick={() => {
-              const next = !showTopActionMenu;
-              setShowTopActionMenu(next);
-              if (next) setShowThemePanel(false);
-            }}
-            style={{
-              width: 36, height: 36, display: "flex", alignItems: "center", justifyContent: "center",
-              background: "none", border: "none",
-              color: showTopActionMenu ? "var(--c-adv-icon-active)" : "var(--c-adv-icon)",
-              cursor: "pointer",
-            }}
-          >
-            <MoreHorizontal size={20} />
+      <header className="page-header" data-ui="header">
+        <div className="page-header-safe-area" />
+        <div className="page-header-content">
+          <button className="page-back-btn" type="button" aria-label="返回" onClick={() => setShowArchiveConfirm(true)}>
+            <ChevronLeft size={24} strokeWidth={1.3} />
           </button>
+          <div className="adv-where">
+            <span className="page-title">{skeleton.world.name}</span>
+            <small>{formatGameTime(save.gameDay, save.gameTime)} · {currentNode?.name} · HP {save.hp}/{save.maxHp}</small>
+          </div>
+          <div className="page-header-right">
+            <button type="button" className="adv-icon" aria-label="開啟冒險工具欄" onClick={() => { setShowEventActionDrawer(false); setShowToolPanel(true); }}>
+              <MapIcon size={21} strokeWidth={1.3} />
+            </button>
+            <button type="button" className="adv-icon" aria-label="更多冒險操作" aria-expanded={showTopActionMenu}
+              onClick={() => {
+                const next = !showTopActionMenu;
+                setShowTopActionMenu(next);
+                if (next) setShowThemePanel(false);
+              }}>
+              <MoreHorizontal size={23} strokeWidth={1.3} />
+            </button>
+          </div>
         </div>
-      </div>
+      </header>
 
       {showTopActionMenu && (
         <>
-          <div
-            onClick={() => setShowTopActionMenu(false)}
-            style={{ position: "absolute", inset: 0, zIndex: 46 }}
-          />
-          <div style={{
-            position: "absolute",
-            top: 104,
-            right: 12,
-            zIndex: 47,
-            width: 148,
-            padding: 7,
-            borderRadius: 15,
-            background: "var(--c-adv-panel-bg)",
-            border: "1px solid var(--c-adv-input-border)",
-            boxShadow: "0 2px 10px rgba(0,0,0,0.08)",
-            backdropFilter: "blur(14px)",
-            display: "flex",
-            flexDirection: "column",
-            gap: 4,
-            boxSizing: "border-box",
-          }}>
-            <button
-              onClick={() => {
-                setShowTopActionMenu(false);
-                setShowThemePanel(true);
-              }}
-              style={{
-                display: "flex", alignItems: "center", justifyContent: "center", gap: 9,
-                width: "100%", minHeight: 44, padding: "0 10px", borderRadius: 10,
-                border: "none",
-                background: showThemePanel ? "var(--c-adv-choice-bg)" : "transparent",
-                color: showThemePanel ? "var(--c-adv-accent)" : "var(--c-adv-text)",
-                fontSize: "calc(12px*var(--app-text-scale,1))", fontFamily: "inherit", cursor: "pointer", textAlign: "left",
-                boxSizing: "border-box",
-              }}
-            >
-              <Palette size={16} color="var(--c-adv-accent)" />
-              <span>主題設定</span>
+          <div className="adv-clear" onClick={() => setShowTopActionMenu(false)} />
+          <div className="adv-menu" role="menu">
+            <button type="button" role="menuitem" onClick={() => { setShowTopActionMenu(false); setShowThemePanel(true); }}>
+              <Palette size={18} strokeWidth={1.3} />主題設定
             </button>
-            <button
-              onClick={() => {
-                setShowTopActionMenu(false);
-                setShowSaveConfirm(true);
-              }}
-              style={{
-                display: "flex", alignItems: "center", justifyContent: "center", gap: 9,
-                width: "100%", minHeight: 44, padding: "0 10px", borderRadius: 10,
-                border: "none", background: "transparent",
-                color: "var(--c-adv-text)", fontSize: "calc(12px*var(--app-text-scale,1))", fontFamily: "inherit",
-                cursor: "pointer", textAlign: "left",
-                boxSizing: "border-box",
-              }}
-            >
-              <Save size={16} color="var(--c-adv-accent)" />
-              <span>存檔管理</span>
+            <button type="button" role="menuitem" onClick={() => { setShowTopActionMenu(false); setShowSaveConfirm(true); }}>
+              <Save size={18} strokeWidth={1.3} />存檔管理
             </button>
-            <button
-              onClick={() => {
-                setShowTopActionMenu(false);
-                setShowJournal(!showJournal);
-              }}
-              style={{
-                display: "flex", alignItems: "center", justifyContent: "center", gap: 9,
-                width: "100%", minHeight: 44, padding: "0 10px", borderRadius: 10,
-                border: "none",
-                background: showJournal ? "var(--c-adv-choice-bg)" : "transparent",
-                color: showJournal ? "var(--c-adv-accent)" : "var(--c-adv-text)",
-                fontSize: "calc(12px*var(--app-text-scale,1))", fontFamily: "inherit", cursor: "pointer", textAlign: "left",
-                boxSizing: "border-box",
-              }}
-            >
-              <BookOpen size={16} color="var(--c-adv-accent)" />
-              <span>冒險日誌</span>
+            <button type="button" role="menuitem" onClick={() => { setShowTopActionMenu(false); setShowJournal(!showJournal); }}>
+              <BookOpen size={18} strokeWidth={1.3} />冒險日誌
             </button>
-            <button
-              onClick={() => {
-                setShowTopActionMenu(false);
-                setShowDebug(!showDebug);
-              }}
-              style={{
-                display: "flex", alignItems: "center", justifyContent: "center", gap: 9,
-                width: "100%", minHeight: 44, padding: "0 10px", borderRadius: 10,
-                border: "none",
-                background: showDebug ? "var(--c-adv-choice-bg)" : "transparent",
-                color: showDebug ? "var(--c-adv-accent)" : "var(--c-adv-text)",
-                fontSize: "calc(12px*var(--app-text-scale,1))", fontFamily: "inherit", cursor: "pointer", textAlign: "left",
-                boxSizing: "border-box",
-              }}
-            >
-              <Bug size={16} color="var(--c-adv-accent)" />
-              <span>除錯記錄</span>
+            <button type="button" role="menuitem" onClick={() => { setShowTopActionMenu(false); setShowDebug(!showDebug); }}>
+              <Bug size={18} strokeWidth={1.3} />除錯記錄
             </button>
           </div>
         </>
@@ -1572,37 +1471,19 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
 
       {/* World events collapsible */}
       {worldEvents.length > 0 && (
-        <div style={{
-          padding: "0 12px", flexShrink: 0,
-          borderBottom: showWorldEvents ? "1px solid var(--c-adv-input-bg)" : "none",
-        }}>
-          <button onClick={() => setShowWorldEvents(!showWorldEvents)} style={{
-            width: "100%", padding: "5px 0",
-            background: "none", border: "none",
-            fontSize: "calc(9px*var(--app-text-scale,1))", color: "var(--c-adv-accent)", cursor: "pointer",
-            fontFamily: "monospace", letterSpacing: "0.1em",
-            textAlign: "center",
-          }}>
-            🌍 世界動態 {showWorldEvents ? "▲" : "▼"}
+        <div className="adv-news">
+          <button type="button" aria-expanded={showWorldEvents} onClick={() => setShowWorldEvents(!showWorldEvents)}>
+            世界動態<ChevronDown aria-hidden="true" size={16} strokeWidth={1.3} />
           </button>
-          {showWorldEvents && (
-            <div style={{ padding: "0 4px 8px", maxHeight: 120, overflowY: "auto" }}>
-              {worldEvents.map((evt, i) => (
-                <div key={i} style={{
-                  fontSize: "calc(11px*var(--app-text-scale,1))", color: "var(--c-adv-text-dim)", lineHeight: 1.5,
-                  padding: "3px 0",
-                  borderBottom: i < worldEvents.length - 1 ? "1px solid var(--c-adv-input-bg)" : "none",
-                }}>
-                  {evt}
-                </div>
-              ))}
-            </div>
-          )}
+          {showWorldEvents && <ul>{worldEvents.map((evt, i) => <li key={i}>{evt}</li>)}</ul>}
         </div>
       )}
 
-      {/* ═══ Text Stream ═══ */}
-      <div style={{ flex: 1, position: "relative", overflow: "hidden", background: "transparent", display: "flex", flexDirection: "column", zIndex: 1 }}>
+      {/* ═══ 故事紙：上緣是附近的地圖，下面是文字 ═══ */}
+      <div className="adv-sheet adv-story">
+        <button type="button" className="adv-strip" aria-label="打開地圖" onClick={() => { setShowEventActionDrawer(false); setToolTab("map"); setShowToolPanel(true); }}>
+          <MapStrip world={world} currentNodeId={save.currentNodeId} visited={save.visitedNodes} discovered={save.discoveredNodes} label={`${currentNode?.name ?? ""}附近的地圖`} />
+        </button>
         <MapTextStream
           messages={streamMessages}
           avatarMap={avatarMap}
@@ -1618,72 +1499,47 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
 
       {/* ═══ Bottom Action Bar ═══ */}
       {save.completed ? (
-        <div style={{
-          padding: "14px 12px calc(var(--home-bar,0px) + 14px)",
-          background: "var(--c-adv-bar-bg)",
-          backdropFilter: "none",
-          borderTop: "1px solid var(--c-adv-accent-dim)",
-          textAlign: "center",
-          flexShrink: 0,
-        }}>
-          <div style={{ fontSize: "calc(12px*var(--app-text-scale,1))", color: "var(--c-adv-accent)", letterSpacing: "0.15em", fontFamily: "monospace" }}>
-            {endingLoading ? "— 正在寫結局 —" : "— 冒險已完結 —"}
-          </div>
-          {endingMissing && (
-            <button onClick={handleRetryEnding} style={{
-              width: "100%", padding: "8px 0", borderRadius: 8, marginTop: 10,
-              border: "1px solid rgba(255,160,80,0.2)",
-              background: "rgba(255,160,80,0.08)",
-              color: "var(--c-adv-warn)",
-              fontSize: "calc(12px*var(--app-text-scale,1))", cursor: "pointer", fontFamily: "inherit",
-            }}>
-              再寫一次結局
-            </button>
-          )}
+        <div className="adv-bar" data-done="true">
+          <p>{endingLoading ? "正在寫結局" : "冒險已完結"}</p>
+          {endingMissing && <button type="button" className="adv-pill" onClick={handleRetryEnding}>再寫一次結局</button>}
         </div>
       ) : (
-        <div style={{
-          padding: "8px 12px calc(var(--home-bar,0px) + 8px)",
-          background: "var(--c-adv-bar-bg)",
-          backdropFilter: "none",
-          borderTop: "1px solid var(--c-adv-bar-border)",
-          flexShrink: 0,
-        }}>
-          {/* Event choices (only during event with choices) */}
-          <style>{`
-          .map-choice-btn {
-            transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
-          }
-          .map-choice-btn:active:not(:disabled) {
-            transform: scale(0.97);
-            background: rgba(200,160,100,0.12) !important;
-            border-color: rgba(200,160,100,0.3) !important;
-          }
-        `}</style>
+        <div className="adv-bar">
+          {/* 狀態與事件操作 */}
+          {(showEventActionHandle || freeMode || inEvent) && (
+            <div className="adv-state">
+              <span data-free={freeMode}>
+                {eventLoading || eventContinueLoading ? "" : freeMode ? "自由交流中，先傳送，再點同伴頭像請對方回覆" : inEvent ? "事件進行中" : ""}
+              </span>
+              {/* Direct resolve button (free mode + in event) */}
+              {save.agents.length > 0 && freeMode && inEvent && (
+                <button type="button" onClick={handleDirectResolve}>裁決</button>
+              )}
+              {showEventActionHandle && (
+                <button type="button" aria-label="開啟事件操作" aria-expanded={showEventActionDrawer} onClick={() => setShowEventActionDrawer(prev => !prev)}>
+                  事件操作<ChevronDown aria-hidden="true" size={15} strokeWidth={1.3} />
+                </button>
+              )}
+            </div>
+          )}
+
           {/* Retry button after API error (shows above choices) */}
           {inEvent && !freeMode && lastFailedAction && currentChoices && currentChoices.length > 0 && !eventContinueLoading && (
-            <button onClick={() => {
+            <button type="button" className="adv-retry" onClick={() => {
               const action = lastFailedAction;
               setLastFailedAction(null);
               handlePlayerAction(action, true);
-            }} style={{
-              width: "100%", padding: "8px 0", borderRadius: 8, marginBottom: 5,
-              border: "1px solid rgba(255,160,80,0.2)",
-              background: "rgba(255,160,80,0.08)",
-              color: "var(--c-adv-warn)",
-              fontSize: "calc(12px*var(--app-text-scale,1))", cursor: "pointer", fontFamily: "inherit",
-              display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
             }}>
-              <span style={{ fontSize: "calc(14px*var(--app-text-scale,1))" }}>🔄</span> 重新生成（原操作）
+              <RotateCcw aria-hidden="true" size={16} strokeWidth={1.3} />重新生成（原操作）
             </button>
           )}
+          {/* Event choices (only during event with choices) */}
           {inEvent && !freeMode && currentChoices && currentChoices.length > 0 && (
-            <div style={{ display: "flex", flexDirection: "column", gap: 5, marginBottom: 5 }}>
+            <div className="adv-choices">
               {currentChoices.map((choice, i) => {
                 const missingItem = choice.requires && !save.director.keyItems.includes(choice.requires);
                 return (
-                  <button key={i}
-                    className="map-choice-btn"
+                  <button key={i} type="button" data-missing={!!missingItem}
                     onClick={() => {
                       if (missingItem) {
                         pushMessages({ id: mkId(), type: "system", text: `缺少物品「${choice.requires}」，無法執行該行動` });
@@ -1692,33 +1548,14 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
                       }
                       handleChoiceClick(choice);
                     }}
-                    disabled={eventContinueLoading}
-                    style={{
-                      width: "100%", padding: "9px 12px", borderRadius: 8,
-                      border: `1px solid ${missingItem ? "rgba(255,80,60,0.15)" : "var(--c-adv-choice-border)"}`,
-                      background: missingItem ? "rgba(255,80,60,0.04)" : "var(--c-adv-choice-bg)",
-                      color: eventContinueLoading ? "var(--c-adv-text-muted)" : missingItem ? "var(--c-adv-icon)" : "var(--c-adv-body)",
-                      fontSize: "calc(13px*var(--app-text-scale,1))", fontFamily: "inherit", cursor: "pointer",
-                      lineHeight: 1.4, textAlign: "left",
-                    }}>
-                    {choice.statCheck && (
-                      <span style={{
-                        fontSize: "calc(9px*var(--app-text-scale,1))", padding: "1px 5px", borderRadius: 3, marginRight: 5,
-                        background: "var(--c-adv-choice-bg)", color: "var(--c-adv-accent)",
-                      }}>
-                        🎲 {STAT_LABELS[choice.statCheck.stat] || choice.statCheck.stat}{choice.statCheck.who ? ` · ${choice.statCheck.who}` : ""}
-                      </span>
+                    disabled={eventContinueLoading}>
+                    <span>{choice.label}</span>
+                    {(choice.statCheck || choice.requires) && (
+                      <small>
+                        {choice.statCheck && <i><Dices aria-hidden="true" size={13} strokeWidth={1.3} />{STAT_LABELS[choice.statCheck.stat] || choice.statCheck.stat}{choice.statCheck.who ? ` · ${choice.statCheck.who}` : ""}</i>}
+                        {choice.requires && <i data-lack={!!missingItem}>{missingItem ? <Lock aria-hidden="true" size={12} strokeWidth={1.3} /> : <Check aria-hidden="true" size={13} strokeWidth={1.8} />}{choice.requires}</i>}
+                      </small>
                     )}
-                    {choice.requires && (
-                      <span style={{
-                        fontSize: "calc(9px*var(--app-text-scale,1))", padding: "1px 5px", borderRadius: 3, marginRight: 5,
-                        background: missingItem ? "rgba(255,80,60,0.12)" : "rgba(100,200,100,0.12)",
-                        color: missingItem ? "var(--c-adv-danger)" : "var(--c-adv-ok)",
-                      }}>
-                        {missingItem ? "🔒" : "✓"} {choice.requires}
-                      </span>
-                    )}
-                    {choice.label}
                   </button>
                 );
               })}
@@ -1726,211 +1563,108 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
           )}
 
           {/* Exploration buttons (only when NOT in event and NOT free mode) */}
-          {!inEvent && !freeMode && (
-            <div style={{ display: "flex", flexDirection: "column", gap: 5, marginBottom: 5 }}>
-              {currentInteractions.length > 0 && (
-                <div style={{ display: "flex", flexWrap: "wrap", gap: 5 }}>
-                  {currentInteractions.map((ia, i) => (
-                    <button key={i} disabled={!ia.available || eventLoading}
-                      onClick={() => handleInteraction(ia)}
-                      style={{
-                        padding: "6px 11px", borderRadius: 7,
-                        border: "1px solid var(--c-adv-choice-border)",
-                        background: ia.available ? "var(--c-adv-input-bg)" : "transparent",
-                        color: ia.available ? "var(--c-adv-text)" : "var(--c-adv-text-muted)",
-                        fontSize: "calc(12px*var(--app-text-scale,1))", cursor: ia.available ? "pointer" : "default",
-                        fontFamily: "inherit",
-                        display: "flex", alignItems: "center", gap: 5,
-                      }}>
-                      <span style={{ fontSize: "calc(11px*var(--app-text-scale,1))" }}>{ia.icon}</span>
-                      <span>{ia.label}</span>
-                    </button>
-                  ))}
-                </div>
-              )}
+          {!inEvent && !freeMode && currentInteractions.length > 0 && (
+            <div className="adv-acts">
+              {currentInteractions.map((ia, i) => {
+                const Icon = INTERACTION_ICONS[ia.type];
+                return (
+                  <button key={i} type="button" disabled={!ia.available || eventLoading} onClick={() => handleInteraction(ia)}>
+                    <Icon aria-hidden="true" size={16} strokeWidth={1.3} />{ia.label}
+                  </button>
+                );
+              })}
             </div>
           )}
 
           {/* Retry button on failure */}
           {lastFailedEvent && !eventLoading && !inEvent && (
-            <button onClick={() => {
+            <button type="button" className="adv-retry" onClick={() => {
               const { type, brief, meta } = lastFailedEvent;
               setLastFailedEvent(null);
               triggerEvent(type as "main_quest" | "side_quest" | "encounter" | "search" | "talk", brief, meta);
-            }} style={{
-              width: "100%", padding: "8px 0", borderRadius: 8, marginBottom: 5,
-              border: "1px solid rgba(255,160,80,0.2)",
-              background: "rgba(255,160,80,0.08)",
-              color: "var(--c-adv-warn)",
-              fontSize: "calc(12px*var(--app-text-scale,1))", cursor: "pointer", fontFamily: "inherit",
-              display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
             }}>
-              <span style={{ fontSize: "calc(14px*var(--app-text-scale,1))" }}>🔄</span> 重新生成
+              <RotateCcw aria-hidden="true" size={16} strokeWidth={1.3} />重新生成
             </button>
           )}
-
 
           {/* Stuck state recovery: in event, not loading, no choices */}
           {inEvent && !eventLoading && !eventContinueLoading
             && (!currentChoices || currentChoices.length === 0) && (
-              <div style={{
-                display: "flex", gap: 6, marginBottom: 5,
-              }}>
-                {lastFailedAction && eventContext ? (
-                  <button onClick={() => {
-                    const action = lastFailedAction;
-                    setLastFailedAction(null);
-                    handlePlayerAction(action, true);
-                  }} style={{
-                    flex: 1, padding: "8px 0", borderRadius: 8,
-                    border: "1px solid rgba(255,160,80,0.2)",
-                    background: "rgba(255,160,80,0.08)",
-                    color: "var(--c-adv-warn)",
-                    fontSize: "calc(12px*var(--app-text-scale,1))", cursor: "pointer", fontFamily: "inherit",
-                    display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
-                  }}>
-                    <span style={{ fontSize: "calc(14px*var(--app-text-scale,1))" }}>🔄</span> 繼續生成
-                  </button>
-                ) : (
-                  <button onClick={() => {
-                    pushMessages({ id: mkId(), type: "system", text: "—— 連線中斷，已恢復探索 ——" });
-                    setInEvent(false);
-                    setCurrentChoices(null);
-                    setActiveEvent(null);
-                    setActiveEventMeta(null);
-                    setAccumulatedEvent(null);
-                    setLastFailedAction(null);                  }} style={{
-                    flex: 1, padding: "8px 0", borderRadius: 8,
-                    border: "1px solid var(--c-adv-input-border)",
-                    background: "var(--c-adv-input-bg)",
-                    color: "var(--c-adv-text-dim)",
-                    fontSize: "calc(11px*var(--app-text-scale,1))", cursor: "pointer", fontFamily: "inherit",
-                    display: "flex", alignItems: "center", justifyContent: "center", gap: 4,
-                  }}>
-                    ⚠ 生成中斷了，點選恢復探索
-                  </button>
-                )}
-              </div>
+              lastFailedAction && eventContext ? (
+                <button type="button" className="adv-retry" onClick={() => {
+                  const action = lastFailedAction;
+                  setLastFailedAction(null);
+                  handlePlayerAction(action, true);
+                }}>
+                  <RotateCcw aria-hidden="true" size={16} strokeWidth={1.3} />繼續生成
+                </button>
+              ) : (
+                <button type="button" className="adv-retry" onClick={() => {
+                  pushMessages({ id: mkId(), type: "system", text: "—— 連線中斷，已恢復探索 ——" });
+                  setInEvent(false);
+                  setCurrentChoices(null);
+                  setActiveEvent(null);
+                  setActiveEventMeta(null);
+                  setAccumulatedEvent(null);
+                  setLastFailedAction(null);
+                }}>
+                  生成中斷了，點選恢復探索
+                </button>
+              )
             )}
 
-          {/* ── Mode indicator ── */}
-          {!eventLoading && !eventContinueLoading && (
-            <div style={{
-              fontSize: "calc(9px*var(--app-text-scale,1))", color: freeMode ? "var(--c-adv-free)" : "var(--c-adv-accent)",
-              fontFamily: "monospace", letterSpacing: "0.1em", marginBottom: 4,
-              textAlign: "center",
-            }}>
-              {freeMode ? "自由交流中 — 先傳送，再點同伴頭像請對方回覆" : inEvent ? "事件進行中" : ""}
+          {/* Free mode: companion avatar row */}
+          {freeMode && !eventLoading && !eventContinueLoading && (
+            <div className="adv-crew">
+              {save.agents.map(a => {
+                const ch = characters.find(c => c.id === a.characterId);
+                if (!ch) return null;
+                return (
+                  <button key={a.characterId} type="button" onClick={() => handleFreeModeChat(a.characterId)} disabled={freeModeReplying}>
+                    <span className="adv-face" style={ch.avatar ? { backgroundImage: `url(${ch.avatar})` } : undefined}>{ch.avatar ? null : ch.name.slice(0, 1)}</span>
+                    <small>{ch.name}</small>
+                  </button>
+                );
+              })}
+              {freeModeReplying && <small role="status">思考中...</small>}
             </div>
           )}
 
           {/* ── Input area (hidden during loading) ── */}
-          {!eventLoading && !eventContinueLoading && <div style={{ display: "grid", gridTemplateColumns: "1fr 48px", gap: 6 }}>
-            <div style={{ display: "flex", flexDirection: "column", gap: 5, minWidth: 0 }}>
+          {!eventLoading && !eventContinueLoading && <div className="adv-write">
+            <div>
               {/* Speech input */}
-              <div style={{ display: "flex", gap: 6 }}>
-                <span style={{ fontSize: "calc(10px*var(--app-text-scale,1))", color: "var(--c-adv-accent)", lineHeight: "32px", flexShrink: 0, width: 20, textAlign: "center" }}>💬</span>
-                <input
-                  ref={inputRef}
-                  value={freeText}
-                  onChange={e => setFreeText(e.target.value)}
-                  onKeyDown={e => {
-                    if (e.key === "Enter" && !freeMode) handleFreeInput();
-                  }}
-                  placeholder="說..."
-                  disabled={eventContinueLoading || eventLoading || freeModeReplying}
-                  style={{
-                    flex: 1, minWidth: 0, padding: "7px 10px", borderRadius: 8,
-                    border: `1px solid ${freeMode ? "rgba(100,180,255,0.12)" : "var(--c-adv-input-border)"}`,
-                    background: "var(--c-adv-input-bg)",
-                    color: "var(--c-adv-body)",
-                    fontSize: "calc(13px*var(--app-text-scale,1))", fontFamily: "inherit", outline: "none",
-                  }}
-                />
-              </div>
-
+              <input
+                ref={inputRef}
+                value={freeText}
+                onChange={e => setFreeText(e.target.value)}
+                onKeyDown={e => {
+                  if (e.key === "Enter" && !freeMode) handleFreeInput();
+                }}
+                placeholder="說..."
+                aria-label="說"
+                disabled={eventContinueLoading || eventLoading || freeModeReplying}
+              />
               {/* Action input */}
-              <div style={{ display: "flex", gap: 6 }}>
-                <span style={{ fontSize: "calc(10px*var(--app-text-scale,1))", color: "var(--c-adv-accent)", lineHeight: "32px", flexShrink: 0, width: 20, textAlign: "center" }}>⚔</span>
-                <input
-                  value={freeAction}
-                  onChange={e => setFreeAction(e.target.value)}
-                  onKeyDown={e => {
-                    if (e.key === "Enter" && !freeMode) handleFreeInput();
-                  }}
-                  placeholder="做..."
-                  disabled={eventContinueLoading || eventLoading || freeModeReplying}
-                  style={{
-                    flex: 1, minWidth: 0, padding: "7px 10px", borderRadius: 8,
-                    border: `1px solid ${freeMode ? "rgba(100,180,255,0.12)" : "var(--c-adv-input-border)"}`,
-                    background: "var(--c-adv-input-bg)",
-                    color: "var(--c-adv-body)",
-                    fontSize: "calc(13px*var(--app-text-scale,1))", fontFamily: "inherit", outline: "none",
-                  }}
-                />
-              </div>
+              <input
+                value={freeAction}
+                onChange={e => setFreeAction(e.target.value)}
+                onKeyDown={e => {
+                  if (e.key === "Enter" && !freeMode) handleFreeInput();
+                }}
+                placeholder="做..."
+                aria-label="做"
+                disabled={eventContinueLoading || eventLoading || freeModeReplying}
+              />
             </div>
-
             <button
               type="button"
               aria-label="傳送行動"
               onClick={submitFreeInput}
               disabled={(!freeText.trim() && !freeAction.trim()) || eventContinueLoading || eventLoading || freeModeReplying}
-              style={{
-                width: 48,
-                minHeight: 69,
-                borderRadius: 9,
-                border: "none",
-                background: (freeText.trim() || freeAction.trim()) ? "var(--c-adv-accent-dim)" : "var(--c-adv-input-bg)",
-                color: (freeText.trim() || freeAction.trim()) ? "var(--c-adv-accent)" : "var(--c-adv-text-muted)",
-                cursor: (freeText.trim() || freeAction.trim()) && !freeModeReplying ? "pointer" : "default",
-                flexShrink: 0,
-                display: "grid",
-                placeItems: "center",
-              }}
             >
-              <Send size={18} />
+              <Send size={19} strokeWidth={1.3} />
             </button>
-
-            {/* Free mode: companion avatar row */}
-            {freeMode && (
-              <div style={{ display: "flex", flexDirection: "column", gap: 2, padding: "4px 0" }}>
-                <div style={{ display: "flex", gap: 8, justifyContent: "center" }}>
-                  {save.agents
-                    .map(a => {
-                      const ch = characters.find(c => c.id === a.characterId);
-                      if (!ch) return null;
-                      return (
-                        <button key={a.characterId}
-                          onClick={() => handleFreeModeChat(a.characterId)}
-                          disabled={freeModeReplying}
-                          style={{
-                            display: "flex", flexDirection: "column", alignItems: "center", gap: 3,
-                            padding: "4px 6px", borderRadius: 8, border: "none", outline: "none",
-                            background: "transparent", cursor: "pointer",
-                            opacity: freeModeReplying ? 0.35 : 1,
-                            WebkitTapHighlightColor: "transparent",
-                          }}>
-                          <div style={{
-                            width: 32, height: 32, borderRadius: "50%",
-                            backgroundImage: ch.avatar ? `url(${ch.avatar})` : "none",
-                            backgroundColor: ch.avatar ? "transparent" : "var(--c-adv-choice-bg)",
-                            backgroundSize: "cover", backgroundPosition: "center", backgroundRepeat: "no-repeat",
-                            border: "1.5px solid var(--c-adv-accent-dim)",
-                            display: "grid", placeItems: "center", fontSize: "calc(14px*var(--app-text-scale,1))", color: "var(--c-adv-text)",
-                          }}>{ch.avatar ? null : ch.name.slice(0, 1)}</div>
-                          <span style={{ fontSize: "calc(9px*var(--app-text-scale,1))", color: "var(--c-adv-icon)" }}>{ch.name}</span>
-                        </button>
-                      );
-                    })}
-                </div>
-                {freeModeReplying && (
-                  <div style={{ fontSize: "calc(10px*var(--app-text-scale,1))", color: "var(--c-adv-free)", textAlign: "center", fontFamily: "monospace" }}>
-                    思考中...
-                  </div>
-                )}
-              </div>
-            )}
           </div>}
         </div>
       )}
@@ -1939,20 +1673,9 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
 
       {/* Picker Overlay — who rolls this round */}
       {pickerOverlay && (
-        <div style={{
-          position: "absolute", inset: 0, zIndex: 55,
-          background: "rgba(5,5,10,0.7)", backdropFilter: "blur(6px)",
-          display: "flex", alignItems: "center", justifyContent: "center",
-        }}>
-          <div style={{
-            width: 280, padding: "32px 20px",
-            background: "var(--c-adv-panel-bg)",
-            borderRadius: 24,
-            border: "1px solid var(--c-adv-accent-dim)",
-            boxShadow: "0 24px 64px rgba(0,0,0,0.6)",
-            display: "flex", flexDirection: "column", alignItems: "center", gap: 20,
-          }}>
-            <div style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "var(--c-adv-text-muted)", letterSpacing: "0.2em", fontFamily: "monospace" }}>
+        <div className="adv-scrim">
+          <div className="adv-paper adv-roll">
+            <div style={{ fontSize: "calc(12px*var(--app-text-scale,1))", color: "var(--c-adv-text-muted)", letterSpacing: "0.2em", fontFamily: "monospace" }}>
               誰來擲骰子？
             </div>
             <div style={{
@@ -1976,7 +1699,7 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
             </div>
             {pickerOverlay.settled && (
               <div style={{ fontSize: "calc(12px*var(--app-text-scale,1))", color: "var(--c-adv-accent)", letterSpacing: "0.15em" }}>
-                🎲 就是你了！
+                就是你了！
               </div>
             )}
           </div>
@@ -1985,21 +1708,8 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
 
       {/* Unified Dice Roll Overlay — 3D Cube (player manual / character auto) */}
       {diceOverlay && (
-        <div style={{
-          position: "absolute", inset: 0, zIndex: 50,
-          background: "rgba(5,5,10,0.7)", backdropFilter: "blur(6px)",
-          display: "flex", alignItems: "center", justifyContent: "center",
-          animation: "overlay-fade-in 0.3s ease-out",
-        }}>
-          <div style={{
-            width: 280, padding: "32px 20px",
-            background: "var(--c-adv-panel-bg)",
-            borderRadius: 24,
-            border: "1px solid var(--c-adv-accent-dim)",
-            boxShadow: "0 24px 64px rgba(0,0,0,0.6)",
-            display: "flex", flexDirection: "column", alignItems: "center", gap: 16,
-            animation: "popup-zoom-in 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards",
-          }}>
+        <div className="adv-scrim">
+          <div className="adv-paper adv-roll">
             <style>{`
               @keyframes overlay-fade-in { from { opacity: 0; } to { opacity: 1; } }
               @keyframes popup-zoom-in { from { opacity: 0; transform: scale(0.9) translateY(20px); } to { opacity: 1; transform: scale(1) translateY(0); } }
@@ -2007,7 +1717,7 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
               .dice-cube { width: 100%; height: 100%; position: relative; transform-style: preserve-3d; transform: rotateX(-20deg) rotateY(30deg); transition: transform 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
               .dice-cube.rolling { animation: dice-toss 1.4s linear forwards; }
               .dice-cube.landed { animation: none; transform: rotateX(15deg) rotateY(15deg); }
-              .dice-face { position: absolute; width: 72px; height: 72px; display: flex; align-items: center; justify-content: center; border-radius: 12px; background: var(--c-adv-panel-bg); border: 1px solid var(--c-adv-accent-dim); box-shadow: inset 0 0 16px rgba(0,0,0,0.5), 0 0 12px rgba(0,0,0,0.3); font-size: calc(24px*var(--app-text-scale,1)); font-weight: 800; font-family: 'Georgia', serif; color: var(--c-adv-accent); text-shadow: 0 2px 4px rgba(0,0,0,0.5); backface-visibility: hidden; }
+              .dice-face { position: absolute; width: 72px; height: 72px; display: flex; align-items: center; justify-content: center; border-radius: 12px; background: var(--c-adv-panel-bg); border: 1px solid var(--c-adv-accent-dim); font-size: calc(24px*var(--app-text-scale,1)); font-weight: 800; font-family: 'Georgia', serif; color: var(--c-adv-accent); backface-visibility: hidden; }
               .dice-face::before { content: ''; position: absolute; inset: 2px; border-radius: 10px; border: 1px dashed var(--c-adv-text-muted); pointer-events: none; }
               .dice-face.front  { transform: translateZ(36px); }
               .dice-face.back   { transform: rotateY(180deg) translateZ(36px); }
@@ -2068,8 +1778,8 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
                 {diceNumber}
               </div>
             ) : !diceRolling && diceNumber === 0 ? (
-              <div style={{ fontSize: "calc(10px*var(--app-text-scale,1))", color: "var(--c-adv-text-muted)", fontFamily: "monospace", letterSpacing: "0.25em" }}>
-                D100 SYSTEM
+              <div style={{ fontSize: "calc(12px*var(--app-text-scale,1))", color: "var(--c-adv-text-muted)", fontFamily: "monospace", letterSpacing: "0.25em" }}>
+                D100
               </div>
             ) : null}
 
@@ -2078,7 +1788,7 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
               {/* Player: manual roll button */}
               {diceOverlay.isPlayer && diceWaitingClick && (
                 <button className="roll-btn" onClick={() => { if (diceResolveRef.current) diceResolveRef.current({ roll: 0, level: "" }); }}>
-                  🎲 擲骰子
+                  擲骰子
                 </button>
               )}
 
@@ -2111,530 +1821,224 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
       {/* ═══ Theme Panel ═══ */}
       {showThemePanel && (<>
         {/* Backdrop to close on outside click */}
-        <div
-          onClick={() => setShowThemePanel(false)}
-          style={{ position: "absolute", inset: 0, zIndex: 44 }}
-        />
-        <div style={{
-          position: "absolute", top: 90, right: 10, zIndex: 45,
-          width: "min(280px, calc(100% - 20px))",
-          background: "var(--c-adv-panel-bg)", borderRadius: 12,
-          border: "1px solid var(--c-adv-input-border)",
-          boxShadow: "0 2px 10px rgba(0,0,0,0.08)",
-          padding: 14, maxHeight: "60vh", overflowY: "auto",
-        }}>
-          <div style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "var(--c-adv-text-muted)", marginBottom: 10, letterSpacing: "0.1em" }}>主題設定</div>
-
-          {/* Color scheme */}
-          <div style={{ fontSize: "calc(10px*var(--app-text-scale,1))", color: "var(--c-adv-text-muted)", marginBottom: 6 }}>配色</div>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 4, marginBottom: 12 }}>
-            {ADVENTURE_THEMES.map((s, i) => (
-              <button key={i} onClick={() => { const t = { ...worldTheme, colorScheme: i }; setWorldTheme(t); saveWorldTheme(world.id, t); }}
-                style={{
-                  padding: "6px 0", borderRadius: 6, fontSize: "calc(10px*var(--app-text-scale,1))",
-                  border: `1px solid ${(worldTheme.colorScheme ?? 0) === i ? "var(--c-adv-accent-dim)" : "var(--c-adv-input-border)"}`,
-                  background: (worldTheme.colorScheme ?? 0) === i ? "var(--c-adv-choice-bg)" : "var(--c-adv-input-bg)",
-                  color: "var(--c-adv-text)", cursor: "pointer", fontFamily: "inherit",
-                  display: "flex", alignItems: "center", justifyContent: "center", gap: 4,
-                }}>
-                <span style={{ width: 6, height: 6, borderRadius: "50%", background: s.preview, flexShrink: 0 }} />
-                {s.name}
-              </button>
-            ))}
+        <div className="adv-clear" onClick={() => setShowThemePanel(false)} />
+        <div className="adv-paper adv-form adv-look" role="dialog" aria-label="主題設定">
+          <h3>主題設定</h3>
+          <div className="adv-field">
+            <span>配色</span>
+            <div className="adv-tags">
+              {ADVENTURE_THEMES.map((s, i) => (
+                <button key={i} type="button" aria-pressed={(worldTheme.colorScheme ?? 0) === i}
+                  onClick={() => { const t = { ...worldTheme, colorScheme: i }; setWorldTheme(t); saveWorldTheme(world.id, t); }}>
+                  <i style={{ background: s.preview }} />{s.name}
+                </button>
+              ))}
+            </div>
           </div>
 
-          {/* Custom font */}
-          <div style={{ fontSize: "calc(10px*var(--app-text-scale,1))", color: "var(--c-adv-text-muted)", marginBottom: 6 }}>字型 {worldTheme.customFontName && <span style={{ color: "var(--c-adv-accent)" }}>· {worldTheme.customFontName}</span>}</div>
-          <div style={{ display: "flex", gap: 6, marginBottom: 12 }}>
-            <label style={{
-              flex: 1, padding: "6px 0", borderRadius: 6, textAlign: "center",
-              border: "1px solid var(--c-adv-input-border)", background: "var(--c-adv-input-bg)",
-              color: "var(--c-adv-text-dim)", fontSize: "calc(10px*var(--app-text-scale,1))", cursor: "pointer",
-            }}>
-              上傳字型
-              <input type="file" accept=".ttf,.otf,.woff,.woff2" hidden onChange={e => {
-                const file = e.target.files?.[0];
-                if (!file) return;
-                const reader = new FileReader();
-                reader.onload = () => { const t = { ...worldTheme, customFont: reader.result as string, customFontName: file.name }; setWorldTheme(t); saveWorldTheme(world.id, t); };
-                reader.readAsDataURL(file);
-              }} />
-            </label>
-            {worldTheme.customFont && (
-              <button onClick={() => { const t = { ...worldTheme, customFont: undefined, customFontName: undefined }; setWorldTheme(t); saveWorldTheme(world.id, t); }}
-                style={{ padding: "6px 10px", borderRadius: 6, border: "1px solid rgba(255,100,80,0.2)", background: "transparent", color: "var(--c-adv-danger)", fontSize: "calc(10px*var(--app-text-scale,1))", cursor: "pointer" }}>
-                清除
-              </button>
-            )}
+          <div className="adv-field">
+            <span>字型{worldTheme.customFontName && <b>{worldTheme.customFontName}</b>}</span>
+            <div className="adv-tags">
+              <label>
+                上傳字型
+                <input type="file" accept=".ttf,.otf,.woff,.woff2" hidden onChange={e => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  const reader = new FileReader();
+                  reader.onload = () => { const t = { ...worldTheme, customFont: reader.result as string, customFontName: file.name }; setWorldTheme(t); saveWorldTheme(world.id, t); };
+                  reader.readAsDataURL(file);
+                }} />
+              </label>
+              {worldTheme.customFont && (
+                <button type="button" onClick={() => { const t = { ...worldTheme, customFont: undefined, customFontName: undefined }; setWorldTheme(t); saveWorldTheme(world.id, t); }}>清除</button>
+              )}
+            </div>
           </div>
 
-          {/* Font scale */}
-          <div style={{ fontSize: "calc(10px*var(--app-text-scale,1))", color: "var(--c-adv-text-muted)", marginBottom: 4 }}>文字大小 <span style={{ color: "var(--c-adv-accent)" }}>{Math.round((worldTheme.fontScale || 1) * 100)}%</span></div>
-          <input type="range" className="adv-slider" min="0.7" max="1.5" step="any" value={worldTheme.fontScale || 1}
-            onChange={e => { const t = { ...worldTheme, fontScale: parseFloat(e.target.value) }; setWorldTheme(t); saveWorldTheme(world.id, t); }} />
-
-          {/* Line height scale */}
-          <div style={{ fontSize: "calc(10px*var(--app-text-scale,1))", color: "var(--c-adv-text-muted)", marginBottom: 4 }}>行間距 <span style={{ color: "var(--c-adv-accent)" }}>{Math.round((worldTheme.lineHeightScale || 1) * 100)}%</span></div>
-          <input type="range" className="adv-slider" min="0.8" max="2.0" step="any" value={worldTheme.lineHeightScale || 1}
-            onChange={e => { const t = { ...worldTheme, lineHeightScale: parseFloat(e.target.value) }; setWorldTheme(t); saveWorldTheme(world.id, t); }} />
-
+          <div className="adv-field">
+            <span>文字大小<b>{Math.round((worldTheme.fontScale || 1) * 100)}%</b></span>
+            <input type="range" className="adv-slider" aria-label="文字大小" min="0.7" max="1.5" step="any" value={worldTheme.fontScale || 1}
+              onChange={e => { const t = { ...worldTheme, fontScale: parseFloat(e.target.value) }; setWorldTheme(t); saveWorldTheme(world.id, t); }} />
+          </div>
+          <div className="adv-field">
+            <span>行間距<b>{Math.round((worldTheme.lineHeightScale || 1) * 100)}%</b></span>
+            <input type="range" className="adv-slider" aria-label="行間距" min="0.8" max="2.0" step="any" value={worldTheme.lineHeightScale || 1}
+              onChange={e => { const t = { ...worldTheme, lineHeightScale: parseFloat(e.target.value) }; setWorldTheme(t); saveWorldTheme(world.id, t); }} />
+          </div>
         </div>
       </>)}
 
-      {/* ═══ Floating Actions + Tool Drawer Handle ═══ */}
-      {!showToolPanel && (<>
-        {/* Direct resolve button (free mode + in event) */}
-        {!save.completed && save.agents.length > 0 && freeMode && inEvent && (
-          <button onClick={handleDirectResolve} style={{
-            position: "absolute", right: 10, bottom: 282, zIndex: 40,
-            width: 44, height: 44, borderRadius: "50%",
-            background: "rgba(255,180,80,0.2)",
-            border: "1px solid rgba(255,180,80,0.4)",
-            backdropFilter: "blur(8px)",
-            boxShadow: "0 4px 16px rgba(0,0,0,0.4)",
-            color: "var(--c-adv-accent)",
-            fontSize: "calc(11px*var(--app-text-scale,1))", fontFamily: "inherit", fontWeight: 500,
-            cursor: "pointer",
-            display: "flex", alignItems: "center", justifyContent: "center",
-          }}>
-            裁決
-          </button>
-        )}
-        {/* Event action drawer handle */}
-        {showEventActionHandle && (
-          <button
-            type="button"
-            aria-label="開啟事件操作"
-            aria-expanded={showEventActionDrawer}
-            onClick={() => setShowEventActionDrawer(prev => !prev)}
-            style={{
-              position: "absolute",
-              right: 0,
-              top: "calc(50% + 78px)",
-              transform: "translateY(-50%)",
-              zIndex: 40,
-              width: 30,
-              minHeight: 54,
-              borderRadius: "14px 0 0 14px",
-              background: "var(--c-adv-bar-bg)",
-              border: "1px solid var(--c-adv-accent-dim)",
-              borderRight: "none",
-              backdropFilter: "blur(10px)",
-              boxShadow: "-1px 0 5px rgba(0,0,0,0.08)",
-              color: "var(--c-adv-accent)",
-              cursor: "pointer",
-              display: "grid",
-              placeItems: "center",
-            }}
-          >
-            <MoreHorizontal size={15} />
-          </button>
-        )}
-        {showEventActionDrawer && showEventActionHandle && (
-          <>
-            <div
-              onClick={() => setShowEventActionDrawer(false)}
-              style={{ position: "absolute", inset: 0, zIndex: 41 }}
-            />
-            <div
-              role="dialog"
-              aria-label="事件操作"
-              style={{
-                position: "absolute",
-                right: 0,
-                top: "calc(50% + 42px)",
-                zIndex: 42,
-                width: "min(256px, 78%)",
-                maxHeight: "calc(100% - 210px)",
-                overflowY: "auto",
-                padding: 10,
-                borderRadius: "16px 0 0 16px",
-                border: "1px solid var(--c-adv-input-border)",
-                borderRight: "none",
-                background: "var(--c-adv-bar-bg)",
-                backdropFilter: "blur(12px)",
-                boxShadow: "-2px 0 10px rgba(0,0,0,0.08)",
-                display: "flex",
-                flexDirection: "column",
-                gap: 8,
-              }}
-            >
-              {canToggleFreeMode && (
-                <button
-                  type="button"
-                  onClick={handleToggleFreeMode}
-                  style={{
-                    width: "100%",
-                    padding: "10px 11px",
-                    borderRadius: 12,
-                    border: `1px solid ${freeMode ? "rgba(100,180,255,0.35)" : "var(--c-adv-input-border)"}`,
-                    background: freeMode ? "rgba(100,180,255,0.12)" : "var(--c-adv-input-bg)",
-                    color: "var(--c-adv-text)",
-                    cursor: "pointer",
-                    fontFamily: "inherit",
-                    textAlign: "left",
-                    display: "flex",
-                    gap: 10,
-                    alignItems: "flex-start",
-                  }}
-                >
-                  <MessageCircle size={17} color={freeMode ? "var(--c-adv-free)" : "var(--c-adv-accent)"} style={{ marginTop: 1, flexShrink: 0 }} />
-                  <span style={{ minWidth: 0 }}>
-                    <span style={{ display: "block", fontSize: "calc(13px*var(--app-text-scale,1))", fontWeight: 700, lineHeight: 1.25 }}>
-                      {freeMode ? "結束自由交流" : "自由交流"}
-                    </span>
-                    <span style={{ display: "block", marginTop: 4, fontSize: "calc(10px*var(--app-text-scale,1))", color: "var(--c-adv-text-muted)", lineHeight: 1.45 }}>
-                      {freeMode ? "回到正常事件行動與 DM 裁決流程。" : "先和同伴對話，暫不推進 DM 裁決。"}
-                    </span>
-                  </span>
-                </button>
-              )}
-              {canExitCurrentEvent && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowEventActionDrawer(false);
-                    handleEventExit();
-                  }}
-                  style={{
-                    width: "100%",
-                    padding: "10px 11px",
-                    borderRadius: 12,
-                    border: "1px solid rgba(255,80,60,0.18)",
-                    background: "rgba(255,80,60,0.06)",
-                    color: "var(--c-adv-text)",
-                    cursor: "pointer",
-                    fontFamily: "inherit",
-                    textAlign: "left",
-                    display: "flex",
-                    gap: 10,
-                    alignItems: "flex-start",
-                  }}
-                >
-                  <LogOut size={17} color="var(--c-adv-danger)" style={{ marginTop: 1, flexShrink: 0 }} />
-                  <span style={{ minWidth: 0 }}>
-                    <span style={{ display: "block", fontSize: "calc(13px*var(--app-text-scale,1))", fontWeight: 700, lineHeight: 1.25 }}>退出事件</span>
-                    <span style={{ display: "block", marginTop: 4, fontSize: "calc(10px*var(--app-text-scale,1))", color: "var(--c-adv-text-muted)", lineHeight: 1.45 }}>
-                      離開目前事件，回到探索狀態。
-                    </span>
-                  </span>
-                </button>
-              )}
-            </div>
-          </>
-        )}
-        {/* Tool drawer handle */}
-        <button
-          type="button"
-          aria-label="開啟冒險工具欄"
-          onClick={() => {
-            setShowEventActionDrawer(false);
-            setShowToolPanel(true);
-          }}
-          style={{
-            position: "absolute",
-            right: 0,
-            top: "50%",
-            transform: "translateY(-50%)",
-            zIndex: 40,
-            width: 30,
-            minHeight: 76,
-            borderRadius: "14px 0 0 14px",
-            background: "var(--c-adv-bar-bg)",
-            border: "1px solid var(--c-adv-accent-dim)",
-            borderRight: "none",
-            backdropFilter: "blur(10px)",
-            boxShadow: "-1px 0 5px rgba(0,0,0,0.08)",
-            color: "var(--c-adv-accent)",
-            cursor: "pointer",
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            justifyContent: "center",
-            gap: 0,
-            fontFamily: "inherit",
-          }}
-        >
-          <MapIcon size={15} />
-        </button>
-      </>)}
+      {/* ═══ 事件操作 ═══ */}
+      {!showToolPanel && showEventActionDrawer && showEventActionHandle && (
+        <div className="adv-scrim" data-at="bottom" onClick={() => setShowEventActionDrawer(false)}>
+          <div className="adv-paper" role="dialog" aria-label="事件操作" onClick={e => e.stopPropagation()}>
+            {canToggleFreeMode && (
+              <button type="button" className="adv-option" onClick={handleToggleFreeMode}>
+                <MessageCircle aria-hidden="true" size={20} strokeWidth={1.3} />
+                <span>{freeMode ? "結束自由交流" : "自由交流"}
+                  <small>{freeMode ? "回到正常事件行動與 DM 裁決流程。" : "先和同伴對話，暫不推進 DM 裁決。"}</small></span>
+              </button>
+            )}
+            {canExitCurrentEvent && (
+              <button type="button" className="adv-option" data-tone="danger" onClick={() => {
+                setShowEventActionDrawer(false);
+                handleEventExit();
+              }}>
+                <LogOut aria-hidden="true" size={20} strokeWidth={1.3} />
+                <span>退出事件<small>離開目前事件，回到探索狀態。</small></span>
+              </button>
+            )}
+          </div>
+        </div>
+      )}
 
-      {/* ═══ Tool Drawer (Map + Status + Companions) ═══ */}
+      {/* ═══ 地圖・狀態・同伴 ═══ */}
       {showToolPanel && (
-        <>
-          {/* Backdrop */}
-          <div style={{
-            position: "absolute",
-            inset: 0,
-            zIndex: 39,
-            background: "rgba(0,0,0,0.18)",
-            backdropFilter: "blur(2px)",
-          }} onClick={() => setShowToolPanel(false)} />
-
-          {/* Drawer */}
-          <div style={{
-            position: "absolute",
-            top: "calc(150px + env(safe-area-inset-top, 0px))",
-            right: 0,
-            bottom: freeMode ? 214 : inEvent ? 191 : 151,
-            width: "min(420px, calc(100% - 20px))",
-            zIndex: 40,
-            background: "var(--c-adv-bar-bg)",
-            border: "1px solid var(--c-adv-input-border)",
-            borderRight: "none",
-            borderRadius: "20px 0 0 20px",
-            boxShadow: "-2px 0 10px rgba(0,0,0,0.08)",
-            backdropFilter: "blur(12px)",
-            display: "flex", flexDirection: "column",
-            overflow: "hidden",
-            animation: "tool-drawer-in 0.24s ease-out",
-          }}>
-            <style>{`
-              @keyframes tool-drawer-in {
-                from { opacity: 0.82; transform: translateX(24px); }
-                to { opacity: 1; transform: translateX(0); }
-              }
-            `}</style>
-
-            {/* Tab bar */}
-            <div style={{
-              display: "flex", borderBottom: "1px solid var(--c-adv-input-border)",
-              flexShrink: 0,
-            }}>
-              {(["map", "bag", "contacts"] as const).map(tab => (
-                <button key={tab} onClick={() => setToolTab(tab)}
-                  style={{
-                    flex: 1, padding: "10px 0",
-                    background: "none", border: "none",
-                    borderBottom: toolTab === tab ? "2px solid var(--c-adv-accent-dim)" : "2px solid transparent",
-                    color: toolTab === tab ? "var(--c-adv-accent)" : "var(--c-adv-text-muted)",
-                    fontSize: "calc(11px*var(--app-text-scale,1))", cursor: "pointer", fontFamily: "inherit",
-                    letterSpacing: "0.05em",
-                  }}>
-                  {tab === "map" ? "🗺 地圖" : tab === "bag" ? `📊 狀態` : `💬 同伴`}
-                </button>
-              ))}
-              <button onClick={() => setShowToolPanel(false)} style={{
-                padding: "10px 14px", background: "none", border: "none",
-                color: "var(--c-adv-text-muted)", fontSize: "calc(13px*var(--app-text-scale,1))", cursor: "pointer",
-              }}>✕</button>
+        <div className="adv-tools" role="dialog" aria-label="冒險工具">
+          <ArtBackdrop className={toolTab === "map" ? "adv-parch" : ""} src={toolTab === "map" ? "/art/map/parchment.webp" : "/art/map/wood.webp"} tone="#1d1815" />
+          <header className="page-header">
+            <div className="page-header-safe-area" />
+            <div className="page-header-content">
+              <button className="page-back-btn" type="button" aria-label="回到故事" onClick={() => setShowToolPanel(false)}><ChevronLeft size={24} strokeWidth={1.3} /></button>
+              <div className="adv-tabs" role="tablist">
+                {([["map", "地圖"], ["bag", "狀態"], ["contacts", "同伴"]] as const).map(([tab, name]) => (
+                  <button key={tab} type="button" role="tab" aria-selected={toolTab === tab} onClick={() => setToolTab(tab)}>{name}</button>
+                ))}
+              </div>
+              <span />
             </div>
+          </header>
 
-            {/* Tab content */}
-            {toolTab === "map" ? (
-              <div style={{ flex: 1, position: "relative" }}>
+          {toolTab === "map" ? (<>
+            <div className="adv-cover">
+              <div className="adv-cover-map">
                 <MapRenderer
-                  data={renderedMap}
+                  world={world}
                   currentNodeId={save.currentNodeId}
                   selectedNodeId={selectedNodeId}
                   discoveredNodes={save.discoveredNodes}
                   visitedNodes={save.visitedNodes}
-                  agentPositions={save.agents.map(a => ({ nodeId: a.currentNodeId, name: charName(a.characterId), avatar: characters.find(c => c.id === a.characterId)?.avatar || undefined }))}
-                  playerAvatar={userIdentity?.avatarUrl}
-                  playerName={userIdentity?.name || "我"}
+                  people={mapPeople}
                   onNodeClick={(id) => {
                     if (!inEvent && !eventLoading) {
                       setSelectedNodeId(id === selectedNodeId ? null : id);
                     }
                   }}
                 />
-                {/* Selected node info at bottom of map */}
-                {selectedNode && !inEvent && !eventLoading && (() => {
-                  // Find node content from richRegions
-                  const region = skeleton.richRegions[selectedNode.regionIdx];
-                  let nodeContent: import("@/lib/map-types").NodeContent | undefined;
-                  if (selectedNode.type === "l2") {
-                    nodeContent = region?.l2_nodes.find(n => n.name === selectedNode.name);
-                  } else if (selectedNode.type === "l3") {
-                    nodeContent = region?.l3_nodes.find(n => n.name === selectedNode.name);
-                  }
-                  const l1Npc = selectedNode.type === "l1" ? region?.l1_npc : undefined;
-                  const l1Quest = selectedNode.type === "l1" ? region?.l1_quest : undefined;
-                  const npc = nodeContent?.npc || l1Npc;
-                  const quest = nodeContent?.quest || l1Quest;
-                  const encounter = nodeContent?.encounter;
-
-                  return (
-                    <div style={{
-                      position: "absolute", bottom: 0, left: 0, right: 0, zIndex: 10,
-                      padding: "10px 12px",
-                      background: "linear-gradient(transparent, var(--c-adv-bar-bg) 30%)",
-                    }}>
-                      {/* Header */}
-                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
-                        <div style={{ display: "flex", alignItems: "center", gap: 5, minWidth: 0 }}>
-                          <span style={{ fontSize: "calc(8px*var(--app-text-scale,1))", padding: "1px 4px", borderRadius: 3, background: "var(--c-adv-input-border)", color: "var(--c-adv-text-muted)", fontFamily: "monospace", flexShrink: 0 }}>{selectedNode.type.toUpperCase()}</span>
-                          <span style={{ fontSize: "calc(12px*var(--app-text-scale,1))", fontWeight: 600, color: "var(--c-adv-accent)", whiteSpace: "nowrap" }}>{selectedNode.name}</span>
-                          {selectedNode.id === save.currentNodeId && (
-                            <span style={{ fontSize: "calc(8px*var(--app-text-scale,1))", padding: "1px 4px", borderRadius: 3, background: "var(--c-adv-accent-dim)", color: "var(--c-adv-accent)", fontFamily: "monospace", flexShrink: 0 }}>HERE</span>
-                          )}
-                        </div>
-                        <div style={{ display: "flex", alignItems: "center", gap: 5, flexShrink: 0 }}>
-                          {selectedNode.id !== save.currentNodeId && isVisible(selectedNode.id) && nearbyNodes.some(n => n.id === selectedNode.id) && (
-                            <button onClick={() => { handleMoveWithAgents(selectedNode.id); setShowToolPanel(false); }}
-                              style={{
-                                padding: "5px 10px", borderRadius: 6,
-                                border: "1px solid var(--c-adv-accent-dim)",
-                                background: "var(--c-adv-choice-bg)",
-                                color: "var(--c-adv-accent)",
-                                fontSize: "calc(11px*var(--app-text-scale,1))", cursor: "pointer", fontFamily: "inherit",
-                              }}>
-                              前往
-                            </button>
-                          )}
-                          <button onClick={() => setSelectedNodeId(null)} style={{
-                            background: "none", border: "none", color: "var(--c-adv-text-muted)",
-                            fontSize: "calc(12px*var(--app-text-scale,1))", cursor: "pointer",
-                          }}>✕</button>
-                        </div>
-                      </div>
-                      {/* Details */}
-                      <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
-                        {npc && (
-                          <div style={{ fontSize: "calc(10px*var(--app-text-scale,1))", color: "var(--c-adv-text-dim)", lineHeight: 1.4 }}>
-                            <span style={{ color: "var(--c-adv-accent)" }}>💬 {npc.name}</span>
-                            <span style={{ color: "var(--c-adv-text-muted)", marginLeft: 4 }}>{npc.personality.length > 40 ? npc.personality.slice(0, 40) + "..." : npc.personality}</span>
-                          </div>
-                        )}
-                        {quest && (
-                          <div style={{ fontSize: "calc(10px*var(--app-text-scale,1))", color: "var(--c-adv-text-dim)" }}>
-                            <span style={{ color: "var(--c-adv-ok)" }}>📋 {quest.title}</span>
-                            <span style={{ color: "var(--c-adv-text-muted)", marginLeft: 4 }}>{quest.brief}</span>
-                          </div>
-                        )}
-                        {encounter && (
-                          <div style={{ fontSize: "calc(10px*var(--app-text-scale,1))", color: "var(--c-adv-text-dim)" }}>
-                            <span style={{ color: "var(--c-adv-danger)" }}>⚡ {encounter.mood}</span>
-                            <span style={{ color: "var(--c-adv-text-muted)", marginLeft: 4 }}>{encounter.brief}</span>
-                          </div>
-                        )}
-                        {!npc && !quest && !encounter && (
-                          <div style={{ fontSize: "calc(10px*var(--app-text-scale,1))", color: "var(--c-adv-text-muted)" }}>暫無特殊內容</div>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })()}
               </div>
-            ) : toolTab === "bag" ? (
-              /* Bag tab */
-              <div style={{ flex: 1, overflow: "auto", padding: 12 }}>
-                {/* Player stats */}
-                <div style={{ fontSize: "calc(10px*var(--app-text-scale,1))", color: "var(--c-adv-text-muted)", marginBottom: 8, fontFamily: "monospace", letterSpacing: "0.1em" }}>屬性</div>
-                <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 14 }}>
-                  {ALL_STATS.map(k => (
-                    <div key={k} style={{
-                      padding: "5px 8px", borderRadius: 6,
-                      background: "var(--c-adv-input-bg)", border: "1px solid var(--c-adv-input-border)",
-                      fontSize: "calc(11px*var(--app-text-scale,1))", textAlign: "center", minWidth: 60,
-                    }}>
-                      <div style={{ color: "var(--c-adv-text-muted)", fontSize: "calc(9px*var(--app-text-scale,1))" }}>{STAT_LABELS[k]}</div>
-                      <div style={{ color: "var(--c-adv-accent)", fontWeight: 600, marginTop: 2 }}>{save.playerStats?.[k] ?? "?"}</div>
+            </div>
+            {(() => {
+              const picked = !inEvent && !eventLoading ? selectedNode : null;
+              const node = picked ?? currentNode;
+              if (!node) return null;
+              // Find node content from richRegions
+              const region = skeleton.richRegions[node.regionIdx];
+              let nodeContent: import("@/lib/map-types").NodeContent | undefined;
+              if (node.type === "l2") {
+                nodeContent = region?.l2_nodes.find(n => n.name === node.name);
+              } else if (node.type === "l3") {
+                nodeContent = region?.l3_nodes.find(n => n.name === node.name);
+              }
+              const npc = nodeContent?.npc || (node.type === "l1" ? region?.l1_npc : undefined);
+              const quest = nodeContent?.quest || (node.type === "l1" ? region?.l1_quest : undefined);
+              const encounter = nodeContent?.encounter;
+              const canGo = picked && picked.id !== save.currentNodeId && isVisible(picked.id) && nearbyNodes.some(n => n.id === picked.id);
+              return (
+                <div className="adv-hall adv-place">
+                  <div className="adv-now">
+                    <div>
+                      <h2>{node.name}</h2>
+                      <p>{node.id === save.currentNodeId ? "你在這裡" : node.type === "l1" ? "主要地點" : node.type === "l2" ? "地點" : "小地點"}</p>
                     </div>
-                  ))}
-                </div>
-
-                {/* Items */}
-                <div style={{ fontSize: "calc(10px*var(--app-text-scale,1))", color: "var(--c-adv-text-muted)", marginBottom: 8, fontFamily: "monospace", letterSpacing: "0.1em" }}>物品欄</div>
-                {save.director.keyItems.length === 0 ? (
-                  <div style={{ fontSize: "calc(12px*var(--app-text-scale,1))", color: "var(--c-adv-text-muted)", textAlign: "center", padding: "20px 0" }}>
-                    空空如也~
+                    {canGo && (
+                      <button type="button" className="adv-go" onClick={() => { handleMoveWithAgents(node.id); setShowToolPanel(false); }}>
+                        前往<ArrowRight aria-hidden="true" size={18} strokeWidth={1.3} />
+                      </button>
+                    )}
+                    {picked && <button type="button" className="adv-icon" aria-label="取消選取" onClick={() => setSelectedNodeId(null)}><X size={20} strokeWidth={1.3} /></button>}
                   </div>
-                ) : (
-                  <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-                    {save.director.keyItems.map((item, i) => (
-                      <div key={i} style={{
-                        padding: "7px 10px", borderRadius: 6,
-                        background: "var(--c-adv-input-bg)", border: "1px solid var(--c-adv-input-border)",
-                        fontSize: "calc(12px*var(--app-text-scale,1))", color: "var(--c-adv-body)",
-                      }}>
-                        {item}
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                {/* Pacing control */}
-                <div style={{ fontSize: "calc(10px*var(--app-text-scale,1))", color: "var(--c-adv-text-muted)", marginTop: 14, marginBottom: 8, fontFamily: "monospace", letterSpacing: "0.1em" }}>劇情節奏</div>
-                <div style={{ display: "flex", gap: 4 }}>
-                  {([["relaxed", "悠閒"], ["normal", "適中"], ["fast", "緊湊"]] as const).map(([val, label]) => (
-                    <button key={val} onClick={() => persistSave({ ...save, pacing: val })}
-                      style={{
-                        flex: 1, padding: "6px 0", borderRadius: 6, fontSize: "calc(11px*var(--app-text-scale,1))", fontFamily: "inherit",
-                        border: `1px solid ${(save.pacing || "normal") === val ? "var(--c-adv-accent-dim)" : "var(--c-adv-input-border)"}`,
-                        background: (save.pacing || "normal") === val ? "var(--c-adv-choice-bg)" : "var(--c-adv-input-bg)",
-                        color: (save.pacing || "normal") === val ? "var(--c-adv-accent)" : "var(--c-adv-text-muted)",
-                        cursor: "pointer",
-                      }}>
-                      {label}
-                    </button>
-                  ))}
-                </div>
-
-                {/* Manual summary button (for this world) */}
-                <div style={{ fontSize: "calc(10px*var(--app-text-scale,1))", color: "var(--c-adv-text-muted)", marginTop: 14, marginBottom: 8, fontFamily: "monospace", letterSpacing: "0.1em" }}>冒險總結</div>
-                <button onClick={async () => {
-                  const apiConfig = resolveAuxiliaryApiConfig("memorySummaryApiConfigId") || loadApiConfigs().find(c => c.apiKey);
-                  if (!apiConfig?.apiKey) {
-                    pushMessages({ id: mkId(), type: "system", text: NO_API_MESSAGE });
-                    return;
-                  }
-                  if (isGenerationRunning(`adventure-summary:${save.worldId}`)) {
-                    pushMessages({ id: mkId(), type: "system", text: "已經在總結了，等它寫完就好" });
-                    return;
-                  }
-                  pushMessages({ id: mkId(), type: "system", text: "正在總結冒險經歷..." });
-                  try {
-                    await generateAdventureSummary(save, skeleton.world.name, apiConfig);
-                    pushMessages({ id: mkId(), type: "system", text: "冒險總結已更新" });
-                  } catch (e) {
-                    pushMessages({ id: mkId(), type: "system", text: `總結失敗：${e instanceof Error ? e.message : String(e)}` });
-                  }
-                }} style={{
-                  width: "100%", padding: "7px 0", borderRadius: 6, marginBottom: 8,
-                  border: "1px solid var(--c-adv-accent-dim)", background: "var(--c-adv-choice-bg)",
-                  color: "var(--c-adv-accent)", fontSize: "calc(11px*var(--app-text-scale,1))", cursor: "pointer", fontFamily: "inherit",
-                }}>
-                  立即總結本次冒險
-                </button>
-
-                {/* Game info */}
-                <div style={{ marginTop: 14, fontSize: "calc(10px*var(--app-text-scale,1))", color: "var(--c-adv-text-muted)", fontFamily: "monospace" }}>
-                  <div>HP {save.hp}/{save.maxHp} · {formatGameTime(save.gameDay, save.gameTime)}</div>
-                  <div style={{ marginTop: 2 }}>{currentNode?.name}</div>
-                  <div style={{ marginTop: 2 }}>主線 第{Math.min(save.mainQuestStage + 1, skeleton.mainQuest.stages.length)}/{skeleton.mainQuest.stages.length}階段</div>
-                </div>
-              </div>
-            ) : (
-              /* Contacts tab */
-              <div style={{ flex: 1, overflow: "auto", padding: 12 }}>
-                {save.agents.length === 0 ? (
-                  <div style={{ fontSize: "calc(12px*var(--app-text-scale,1))", color: "var(--c-adv-text-muted)", textAlign: "center", padding: "40px 0" }}>
-                    沒有同伴
-                  </div>
-                ) : save.agents.map(a => {
-                  const name = charName(a.characterId);
-                  const nodeName = allNodes.find(n => n.id === a.currentNodeId)?.name || "未知";
-                  return (
-                    <div key={a.characterId} style={{
-                      padding: "8px 10px", borderRadius: 8, marginBottom: 5,
-                      border: "1px solid var(--c-adv-input-border)",
-                      background: "var(--c-adv-input-bg)",
-                    }}>
-                      <div style={{ fontWeight: 500, fontSize: "calc(12px*var(--app-text-scale,1))", color: "var(--c-adv-text)" }}>{name}</div>
-                      <div style={{ fontSize: "calc(9px*var(--app-text-scale,1))", color: "var(--c-adv-text-muted)", marginTop: 2 }}>
-                        📍 {nodeName} · HP {a.hp}/{a.maxHp} · ❤️ {a.affinity}
-                      </div>
-                      <div style={{ fontSize: "calc(9px*var(--app-text-scale,1))", color: "var(--c-adv-text-muted)", marginTop: 1 }}>
-                        {ALL_STATS.map(k => `${STAT_LABELS[k]}${a.stats?.[k] ?? "?"}`).join(" ")}
-                      </div>
+                  {picked && (
+                    <div className="adv-notes">
+                      {npc && <p><MessageCircle aria-hidden="true" size={15} strokeWidth={1.3} /><b>{npc.name}</b>{npc.personality.length > 40 ? npc.personality.slice(0, 40) + "..." : npc.personality}</p>}
+                      {quest && <p><ScrollText aria-hidden="true" size={15} strokeWidth={1.3} /><b>{quest.title}</b>{quest.brief}</p>}
+                      {encounter && <p><Zap aria-hidden="true" size={15} strokeWidth={1.3} /><b>{MOOD_LABELS[encounter.mood] ?? encounter.mood}</b>{encounter.brief}</p>}
+                      {!npc && !quest && !encounter && <p>暫無特殊內容</p>}
                     </div>
-                  );
-                })}
+                  )}
+                </div>
+              );
+            })()}
+          </>) : toolTab === "bag" ? (
+            /* Bag tab */
+            <div className="adv-sheet"><div className="adv-sheet-scroll adv-form">
+              <p className="adv-line-info">HP {save.hp}/{save.maxHp} · {formatGameTime(save.gameDay, save.gameTime)} · {currentNode?.name}</p>
+              <progress aria-label="生命值" value={save.hp} max={save.maxHp} />
+              <p className="adv-line-info">主線 第{Math.min(save.mainQuestStage + 1, skeleton.mainQuest.stages.length)}/{skeleton.mainQuest.stages.length}階段</p>
+
+              <h3>屬性</h3>
+              <dl className="adv-stats">
+                {ALL_STATS.map(k => <div key={k}><dt>{STAT_LABELS[k]}</dt><dd>{save.playerStats?.[k] ?? "?"}</dd></div>)}
+              </dl>
+
+              <h3>物品欄</h3>
+              {save.director.keyItems.length === 0 ? <p className="adv-hint">空空如也</p>
+                : <ul className="adv-items">{save.director.keyItems.map((item, i) => <li key={i}>{item}</li>)}</ul>}
+
+              <h3>劇情節奏</h3>
+              <div className="adv-tags" data-even="true">
+                {([["relaxed", "悠閒"], ["normal", "適中"], ["fast", "緊湊"]] as const).map(([val, label]) => (
+                  <button key={val} type="button" aria-pressed={(save.pacing || "normal") === val} onClick={() => persistSave({ ...save, pacing: val })}>{label}</button>
+                ))}
               </div>
-            )}
-          </div>
-        </>
+
+              {/* Manual summary button (for this world) */}
+              <h3>冒險總結</h3>
+              <button type="button" className="adv-main" onClick={async () => {
+                const apiConfig = resolveAuxiliaryApiConfig("memorySummaryApiConfigId") || loadApiConfigs().find(c => c.apiKey);
+                if (!apiConfig?.apiKey) {
+                  pushMessages({ id: mkId(), type: "system", text: NO_API_MESSAGE });
+                  return;
+                }
+                if (isGenerationRunning(`adventure-summary:${save.worldId}`)) {
+                  pushMessages({ id: mkId(), type: "system", text: "已經在總結了，等它寫完就好" });
+                  return;
+                }
+                pushMessages({ id: mkId(), type: "system", text: "正在總結冒險經歷..." });
+                try {
+                  await generateAdventureSummary(save, skeleton.world.name, apiConfig);
+                  pushMessages({ id: mkId(), type: "system", text: "冒險總結已更新" });
+                } catch (e) {
+                  pushMessages({ id: mkId(), type: "system", text: `總結失敗：${e instanceof Error ? e.message : String(e)}` });
+                }
+              }}>
+                立即總結本次冒險
+              </button>
+              {/* 這一頁蓋住了故事，總結的進度在這裡也看得到 */}
+              {lastSystemNote && <p role="status" className="adv-hint">{lastSystemNote}</p>}
+            </div></div>
+          ) : (
+            /* Contacts tab */
+            <div className="adv-sheet"><div className="adv-sheet-scroll">
+              {save.agents.length === 0 ? <p className="adv-blank">沒有同伴</p> : save.agents.map(a => {
+                const name = charName(a.characterId);
+                const avatar = characters.find(c => c.id === a.characterId)?.avatar;
+                const nodeName = allNodes.find(n => n.id === a.currentNodeId)?.name || "未知";
+                return (
+                  <article key={a.characterId} className="adv-mate">
+                    <span className="adv-face" style={avatar ? { backgroundImage: `url(${avatar})` } : undefined}>{avatar ? null : name.slice(0, 1)}</span>
+                    <div>
+                      <h3>{name}</h3>
+                      <p>{nodeName} · HP {a.hp}/{a.maxHp} · 好感 {a.affinity}</p>
+                      <dl className="adv-stats">
+                        {ALL_STATS.map(k => <div key={k}><dt>{STAT_LABELS[k]}</dt><dd>{a.stats?.[k] ?? "?"}</dd></div>)}
+                      </dl>
+                    </div>
+                  </article>
+                );
+              })}
+            </div></div>
+          )}
+        </div>
       )}
 
       {/* Debug panel */}
@@ -2710,7 +2114,7 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
               }}
             >
               <span style={{ fontSize: "calc(12px*var(--app-text-scale,1))", fontWeight: 700, lineHeight: 1.2 }}>{label}</span>
-              <span style={{ fontSize: "calc(10px*var(--app-text-scale,1))", color: active ? "var(--c-adv-accent)" : "var(--c-adv-text-muted)", lineHeight: 1.2 }}>
+              <span style={{ fontSize: "calc(12px*var(--app-text-scale,1))", color: active ? "var(--c-adv-accent)" : "var(--c-adv-text-muted)", lineHeight: 1.2 }}>
                 {filterCounts[val]} 條
               </span>
             </button>
@@ -2719,6 +2123,7 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
 
         return (
           <div
+            className="adv-debug"
             role="dialog"
             aria-modal="true"
             aria-label="除錯記錄"
@@ -2752,7 +2157,7 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
                 <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12 }}>
                   <div style={{ minWidth: 0 }}>
                     <div style={{ fontSize: "calc(18px*var(--app-text-scale,1))", fontWeight: 800, color: "var(--c-adv-text)", lineHeight: 1.2 }}>除錯記錄</div>
-                    <div style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "var(--c-adv-text-muted)", marginTop: 5, lineHeight: 1.4 }}>
+                    <div style={{ fontSize: "calc(12px*var(--app-text-scale,1))", color: "var(--c-adv-text-muted)", marginTop: 5, lineHeight: 1.4 }}>
                       {debugLog.length > 0 ? `${debugLog.length} 條互動記錄` : "觸發事件後會顯示 LLM 互動記錄"}
                     </div>
                   </div>
@@ -2841,7 +2246,7 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
                         <span style={{ fontSize: "calc(12px*var(--app-text-scale,1))", fontWeight: 800, color, lineHeight: 1.25, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                           {log.type}
                         </span>
-                        <span style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "var(--c-adv-text-muted)", flexShrink: 0 }}>{log.time}</span>
+                        <span style={{ fontSize: "calc(12px*var(--app-text-scale,1))", color: "var(--c-adv-text-muted)", flexShrink: 0 }}>{log.time}</span>
                       </div>
                       <pre style={{
                         fontSize: "calc(12px*var(--app-text-scale,1))",
@@ -2882,65 +2287,31 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
               setShowFireworks(true);
             }
           }}
-          style={{
-            position: "absolute", inset: 0, zIndex: 70,
-            background: "rgba(5,5,10,0.7)", backdropFilter: "blur(4px)",
-            display: "flex", alignItems: "center", justifyContent: "center",
-            padding: 20,
-            cursor: showFireworks ? "default" : "pointer",
-          }}
+          className="adv-scrim" data-top="true" style={{ cursor: showFireworks ? "default" : "pointer" }}
         >
           {/* Card popup */}
-          <div ref={endingScrollRef} style={{
-            maxWidth: 320, width: "100%", maxHeight: "75vh", overflowY: "auto",
-            background: "radial-gradient(circle at top, rgba(30,25,20,0.97) 0%, rgba(12,10,15,0.98) 100%)",
-            borderRadius: 20, border: "1px solid rgba(220,180,120,0.15)",
-            boxShadow: "0 24px 64px rgba(0,0,0,0.6)",
-            padding: "28px 22px",
-            display: "flex", flexDirection: "column", gap: 16,
-            position: "relative", zIndex: 1,
-          }}>
+          <div ref={endingScrollRef} className="adv-paper adv-ending">
             {endingData.paragraphs.slice(0, endingStep + 1).map((p, i) => (
-              <div key={i} style={{
-                fontSize: "calc(14px*var(--app-text-scale,1))", lineHeight: 1.8, color: "rgba(255,255,255,0.75)",
-                opacity: i === endingStep ? 1 : 0.4,
-                transition: "opacity 0.5s",
-                whiteSpace: "pre-wrap",
-              }}>
+              <p key={i} data-past={i !== endingStep}>
                 {p}
-              </div>
+              </p>
             ))}
 
             {/* Closing */}
             {endingStep > endingData.paragraphs.length - 1 && (
-              <div style={{
-                fontSize: "calc(18px*var(--app-text-scale,1))", fontWeight: 600, color: "#f0c060",
-                textAlign: "center", marginTop: 12,
-                letterSpacing: "0.15em",
-                textShadow: "0 0 20px rgba(240,192,96,0.3)",
-              }}>
-                {endingData.closing}
-              </div>
+              <h3>{endingData.closing}</h3>
             )}
 
             {/* Tap hint */}
             {!showFireworks && endingStep <= endingData.paragraphs.length && (
-              <div style={{ fontSize: "calc(10px*var(--app-text-scale,1))", color: "rgba(255,255,255,0.15)", marginTop: 12, letterSpacing: "0.2em", textAlign: "center" }}>
-                點選繼續
-              </div>
+              <small>點一下繼續</small>
             )}
 
             {/* Return button (after fireworks, inside card) */}
             {!showFireworks && endingStep > endingData.paragraphs.length && (
-              <button onClick={(e) => {
+              <button type="button" className="adv-main" onClick={(e) => {
                 e.stopPropagation();
                 handleArchive();
-              }} style={{
-                marginTop: 12, padding: "12px 32px", borderRadius: 100, width: "100%",
-                background: "linear-gradient(135deg, rgba(220,180,120,0.25), rgba(180,130,70,0.15))",
-                border: "1px solid rgba(220,180,120,0.4)",
-                color: "#f4dca8", fontSize: "calc(14px*var(--app-text-scale,1))", fontWeight: 600,
-                letterSpacing: "0.2em", cursor: "pointer", fontFamily: "inherit",
               }}>
                 完結
               </button>
@@ -2973,7 +2344,7 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
                 };
                 const particles: Particle[] = [];
                 // Each firework picks ONE main color — like real pyrotechnics
-                const mainColors = ["#ff4040", "#e8a0ff", "#50ccff", "#50ee90", "#ff7eb3", "#a0b4ff", "#ff9055"];
+                const mainColors = ["#ff4040", "#ffd26e", "#50ccff", "#50ee90", "#ff7eb3", "#a0b4ff", "#ff9055"];
                 const pickMain = () => mainColors[Math.floor(Math.random() * mainColors.length)];
 
                 const launch = () => {
@@ -3150,14 +2521,13 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
 
       {/* Death dialog */}
       {showDeathDialog && (
-        <div style={{ position: "absolute", inset: 0, zIndex: 60, background: "rgba(0,0,0,0.75)", display: "flex", alignItems: "center", justifyContent: "center", padding: 24 }}>
-          <div style={{ background: "rgba(15,12,18,0.98)", borderRadius: 16, border: "1px solid rgba(200,60,60,0.2)", padding: 24, maxWidth: 280, width: "100%", textAlign: "center" }}>
-            <div style={{ fontSize: "calc(32px*var(--app-text-scale,1))", marginBottom: 12 }}>💀</div>
-            <div style={{ fontSize: "calc(16px*var(--app-text-scale,1))", fontWeight: 600, color: "#e0dcd5", marginBottom: 6 }}>你倒下了</div>
-            <div style={{ fontSize: "calc(12px*var(--app-text-scale,1))", color: "rgba(255,255,255,0.35)", marginBottom: 20, lineHeight: 1.5 }}>
+        <div className="adv-scrim" data-top="true">
+          <div className="adv-paper">
+            <h3>你倒下了</h3>
+            <p>
               {save.checkpoint ? "黑暗籠罩了你的意識..." : "沒有存檔點，冒險到此為止了..."}
-            </div>
-            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            </p>
+            <div className="adv-foot" data-stack="true">
               {save.checkpoint && (
                 <button onClick={() => {
                   try {
@@ -3186,22 +2556,14 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
                     pushMessages({ id: mkId(), type: "system", text: "存檔點損壞" });
                   }
                   setShowDeathDialog(false);
-                }} style={{
-                  padding: "10px 0", borderRadius: 8, border: "1px solid rgba(200,160,100,0.3)",
-                  background: "rgba(200,160,100,0.15)", color: "#e8d0a0",
-                  fontSize: "calc(13px*var(--app-text-scale,1))", fontWeight: 500, cursor: "pointer", fontFamily: "inherit",
-                }}>
+                }} className="adv-pill">
                   回到存檔點
                 </button>
               )}
               <button onClick={() => {
                 setShowDeathDialog(false);
                 onBack();
-              }} style={{
-                padding: "10px 0", borderRadius: 8, border: "1px solid rgba(255,255,255,0.08)",
-                background: "rgba(255,255,255,0.03)", color: "rgba(255,255,255,0.4)",
-                fontSize: "calc(13px*var(--app-text-scale,1))", cursor: "pointer", fontFamily: "inherit",
-              }}>
+              }} className="adv-pill">
                 放棄冒險
               </button>
             </div>
@@ -3211,29 +2573,25 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
 
       {/* Save checkpoint confirm */}
       {showSaveConfirm && (
-        <div style={{ position: "absolute", inset: 0, zIndex: 60, background: "rgba(0,0,0,0.6)", display: "flex", alignItems: "center", justifyContent: "center", padding: 24 }}
+        <div className="adv-scrim" data-top="true"
           onClick={() => setShowSaveConfirm(false)}>
-          <div style={{ background: "var(--c-adv-panel-bg)", borderRadius: 12, border: `1px solid var(--c-adv-input-border)`, padding: 20, maxWidth: 280, width: "100%" }}
+          <div className="adv-paper"
             onClick={e => e.stopPropagation()}>
-            <div style={{ fontSize: "calc(14px*var(--app-text-scale,1))", fontWeight: 600, marginBottom: 6, textAlign: "center", color: "var(--c-adv-text)" }}>儲存存檔點</div>
-            <div style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "var(--c-adv-text-muted)", marginBottom: 4, textAlign: "center" }}>
+            <h3>儲存存檔點</h3>
+            <p>
               {currentNode?.name} · HP {save.hp}/{save.maxHp}
-            </div>
-            <div style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "var(--c-adv-text-muted)", marginBottom: 14, textAlign: "center" }}>
+            </p>
+            <p>
               {formatGameTime(save.gameDay, save.gameTime)} · {save.director.keyItems.length}件物品
-            </div>
+            </p>
             {save.checkpoint && (
-              <div style={{ fontSize: "calc(10px*var(--app-text-scale,1))", color: "var(--c-adv-warn)", marginBottom: 12, textAlign: "center", padding: "6px 0", borderRadius: 6, background: "rgba(255,160,80,0.06)" }}>
+              <p role="alert">
                 已有存檔點，儲存將覆蓋
-              </div>
+              </p>
             )}
-            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-              <div style={{ display: "flex", gap: 8 }}>
-                <button onClick={() => setShowSaveConfirm(false)} style={{
-                  flex: 1, padding: "10px 0", borderRadius: 8,
-                  border: `1px solid var(--c-adv-input-border)`, background: "transparent",
-                  color: "var(--c-adv-text-dim)", fontSize: "calc(13px*var(--app-text-scale,1))", cursor: "pointer", fontFamily: "inherit",
-                }}>
+            <div className="adv-foot" data-stack="true">
+              <div className="adv-foot">
+                <button onClick={() => setShowSaveConfirm(false)} className="adv-pill">
                   取消
                 </button>
                 <button onClick={() => {
@@ -3256,11 +2614,7 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
                   persistSave({ ...save, checkpoint: cp });
                   pushMessages({ id: mkId(), type: "system", text: "存檔點已儲存" });
                   setShowSaveConfirm(false);
-                }} style={{
-                  flex: 1, padding: "10px 0", borderRadius: 8,
-                  border: "none", background: "var(--c-adv-accent-dim)",
-                  color: "var(--c-adv-accent)", fontSize: "calc(13px*var(--app-text-scale,1))", cursor: "pointer", fontFamily: "inherit",
-                }}>
+                }} className="adv-pill">
                   儲存
                 </button>
               </div>
@@ -3291,11 +2645,7 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
                     pushMessages({ id: mkId(), type: "system", text: "存檔點損壞" });
                   }
                   setShowSaveConfirm(false);
-                }} style={{
-                  width: "100%", padding: "10px 0", borderRadius: 8,
-                  border: "1px solid rgba(255,160,80,0.2)", background: "rgba(255,160,80,0.06)",
-                  color: "var(--c-adv-warn)", fontSize: "calc(12px*var(--app-text-scale,1))", cursor: "pointer", fontFamily: "inherit",
-                }}>
+                }} className="adv-pill">
                   回到存檔點
                 </button>
               )}
@@ -3306,44 +2656,22 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
 
       {/* Archive confirm */}
       {showArchiveConfirm && (
-        <div style={{ position: "absolute", inset: 0, zIndex: 60, background: "rgba(0,0,0,0.5)", backdropFilter: "blur(4px)", display: "flex", alignItems: "center", justifyContent: "center", padding: 20 }}
+        <div className="adv-scrim" data-top="true"
           onClick={() => setShowArchiveConfirm(false)}>
-          <div style={{
-            background: "var(--c-adv-panel-bg)", borderRadius: 16,
-            border: "1px solid var(--c-adv-accent-dim)",
-            boxShadow: "0 16px 48px rgba(0,0,0,0.4)",
-            padding: "24px 20px", maxWidth: 300, width: "100%",
-          }} onClick={e => e.stopPropagation()}>
-            <div style={{ textAlign: "center", marginBottom: 20 }}>
-              <div style={{ fontSize: "calc(28px*var(--app-text-scale,1))", marginBottom: 8 }}>⚔️</div>
-              <div style={{ fontSize: "calc(15px*var(--app-text-scale,1))", fontWeight: 600, color: "var(--c-adv-text)", marginBottom: 4 }}>
-                暫離冒險
-              </div>
-              <div style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "var(--c-adv-text-muted)", lineHeight: 1.5 }}>
-                {skeleton.world.name} · {formatGameTime(save.gameDay, save.gameTime)}
-              </div>
-            </div>
+          <div className="adv-paper" onClick={e => e.stopPropagation()}>
+            <h3>暫離冒險</h3>
+            <p>{skeleton.world.name} · {formatGameTime(save.gameDay, save.gameTime)}</p>
 
-            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            <div className="adv-foot" data-stack="true">
               <button onClick={() => {
                 persistSave({ ...save, timestamp: new Date().toISOString() });
                 // 還在寫的話這個畫面會先留著，回來時不要停在這個視窗
                 setShowArchiveConfirm(false);
                 onBack();
-              }} style={{
-                width: "100%", padding: "11px 0", borderRadius: 10,
-                background: "var(--c-adv-accent-dim)", border: "none",
-                color: "var(--c-adv-accent)", fontSize: "calc(13px*var(--app-text-scale,1))", fontWeight: 500,
-                cursor: "pointer", fontFamily: "inherit", letterSpacing: "0.05em",
-              }}>
+              }} className="adv-pill">
                 儲存並離開
               </button>
-              <button onClick={() => setShowArchiveConfirm(false)} style={{
-                width: "100%", padding: "11px 0", borderRadius: 10,
-                background: "transparent", border: "1px solid var(--c-adv-input-border)",
-                color: "var(--c-adv-text-dim)", fontSize: "calc(13px*var(--app-text-scale,1))",
-                cursor: "pointer", fontFamily: "inherit",
-              }}>
+              <button onClick={() => setShowArchiveConfirm(false)} className="adv-pill">
                 繼續冒險
               </button>
             </div>
@@ -3353,31 +2681,16 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
 
       {/* Journal overlay */}
       {showJournal && (
-        <div style={{
-          position: "absolute", inset: 0, zIndex: 46,
-          background: "rgba(0,0,0,0.6)",
-          display: "flex", alignItems: "center", justifyContent: "center",
-          padding: 20,
-        }} onClick={() => setShowJournal(false)}>
-          <div style={{
-            width: "100%", maxHeight: "70vh", overflow: "auto",
-            background: "var(--c-adv-panel-bg)", borderRadius: 12,
-            border: "1px solid var(--c-adv-input-border)", padding: 16,
-          }} onClick={e => e.stopPropagation()}>
-            <div style={{ fontSize: "calc(12px*var(--app-text-scale,1))", letterSpacing: "0.15em", color: "var(--c-adv-text-muted)", marginBottom: 12, fontFamily: "monospace" }}>
-              冒險日誌
-            </div>
+        <div className="adv-scrim" onClick={() => setShowJournal(false)}>
+          <div className="adv-paper adv-journal" role="dialog" aria-label="冒險日誌" onClick={e => e.stopPropagation()}>
+            <h3>冒險日誌</h3>
             {save.journal.slice().reverse().map(j => (
-              <div key={j.id} style={{
-                padding: "8px 0",
-                borderBottom: "1px solid var(--c-adv-input-bg)",
-                fontSize: "calc(12px*var(--app-text-scale,1))",
-              }}>
-                <div style={{ color: "var(--c-adv-accent)", fontSize: "calc(10px*var(--app-text-scale,1))", marginBottom: 2 }}>
+              <article key={j.id}>
+                <small>
                   {j.timestamp} · {j.locationName}
-                </div>
-                <div style={{ color: "var(--c-adv-body)", lineHeight: 1.5 }}>{j.text}</div>
-              </div>
+                </small>
+                <p>{j.text}</p>
+              </article>
             ))}
           </div>
         </div>

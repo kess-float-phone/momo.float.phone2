@@ -8,9 +8,11 @@ const emotionColor: Record<string, string> = {
   neutral: "var(--c-adv-character-name, rgba(255,255,255,0.7))",
 };
 
-const emotionEmoji: Record<string, string> = {
-  happy: "😊", sad: "😢", angry: "😠", shy: "😳", worried: "😟",
+const emotionLabel: Record<string, string> = {
+  happy: "開心", sad: "難過", angry: "生氣", shy: "害羞", worried: "擔心",
 };
+
+const scaled = (px: number) => `calc(${px}px*var(--app-text-scale,1))`;
 
 export const ADVENTURE_THEMES = [
   { name: "暗夜古卷", preview: "#e8d0a0" },
@@ -31,7 +33,6 @@ type Props = {
   defaultTranslationExpanded?: boolean;
   loading?: boolean;
   loadingText?: string;
-  transparent?: boolean;     // when true, scroll container bg is transparent (for background images)
 };
 
 export default function MapTextStream({
@@ -44,9 +45,8 @@ export default function MapTextStream({
   defaultTranslationExpanded = false,
   loading,
   loadingText,
-  transparent,
 }: Props) {
-  const baseFontSize = 14 * fontScale;
+  const baseFontSize = 15 * fontScale;
   const baseLineHeight = 1.8 * lineHeightScale;
   const scrollRef = useRef<HTMLDivElement>(null);
   const prevCount = useRef(0);
@@ -82,12 +82,7 @@ export default function MapTextStream({
   }, [messages.length, loading]);
 
   return (
-    <div ref={scrollRef} onWheel={() => { userScrolledRef.current = true; }} onTouchMove={() => { userScrolledRef.current = true; }} style={{
-      flex: 1, overflowY: "auto", padding: "12px 16px",
-      display: "flex", flexDirection: "column", gap: 10,
-      fontFamily: fontFamily || "var(--c-adv-font)" || "inherit",
-      background: transparent ? "transparent" : "var(--c-adv-stream-bg)",
-    }}>
+    <div ref={scrollRef} onWheel={() => { userScrolledRef.current = true; }} onTouchMove={() => { userScrolledRef.current = true; }} className="adv-stream" style={{ fontFamily: fontFamily || "var(--c-adv-font)" }}>
       {messages.map(msg => (
         <MessageItem
           key={msg.id}
@@ -102,22 +97,8 @@ export default function MapTextStream({
 
       {loading && (
         <div style={{ textAlign: "center", padding: "12px 0" }}>
-          <style>{`
-            @keyframes quill-write {
-              0%, 100% { opacity: 0.3; transform: translateY(0); }
-              50% { opacity: 1; transform: translateY(-2px); }
-            }
-          `}</style>
-          <div style={{ display: "flex", justifyContent: "center", gap: 6, marginBottom: 6 }}>
-            {["🪶", "📜", "✨"].map((c, i) => (
-              <span key={i} style={{
-                fontSize: "calc(14px*var(--app-text-scale,1))",
-                animation: `quill-write 1.2s ease-in-out ${i * 0.3}s infinite`,
-              }}>{c}</span>
-            ))}
-          </div>
           <div style={{
-            fontSize: "calc(11px*var(--app-text-scale,1))", color: "var(--c-adv-accent)",
+            fontSize: "calc(13px*var(--app-text-scale,1))", color: "var(--c-adv-accent)",
             fontFamily: "inherit", letterSpacing: "0.15em",
           }}>
             {loadingText || "DM 正在書寫命運..."}
@@ -137,7 +118,7 @@ function SpeakerAvatar({ src, fallback, size = 20 }: { src?: string; fallback?: 
       backgroundSize: "cover", backgroundPosition: "center", backgroundRepeat: "no-repeat",
       border: "1px solid var(--c-adv-input-border)",
       display: "flex", alignItems: "center", justifyContent: "center",
-      fontSize: size * 0.5, color: "var(--c-adv-text-muted)",
+      fontSize: size * 0.54, color: "var(--c-adv-text-muted)",
     }}>
       {!src && (fallback || "?")}
     </div>
@@ -165,8 +146,7 @@ function MessageItem({
     case "narration":
       return (
         <div style={{
-          textAlign: "center", padding: "4px 12px",
-          fontSize: fontSize * 0.93, lineHeight,
+          fontSize: scaled(fontSize), lineHeight,
           color: "var(--c-adv-narration)", whiteSpace: "pre-wrap",
         }}>
           {msg.text}
@@ -182,15 +162,15 @@ function MessageItem({
           <div style={{
             display: "flex", alignItems: "center", gap: 6, marginBottom: 3,
           }}>
-            <SpeakerAvatar src={avatar} fallback={msg.speaker?.[0]} size={18} />
+            <SpeakerAvatar src={avatar} fallback={msg.speaker?.[0]} size={24} />
             <span style={{
-              fontSize: "calc(11px*var(--app-text-scale,1))", fontWeight: 600, letterSpacing: "0.05em",
+              fontSize: "calc(13px*var(--app-text-scale,1))", letterSpacing: "0.05em",
               color: "var(--c-adv-npc-name)",
             }}>
               {msg.speaker}
             </span>
           </div>
-          <div style={{ fontSize, lineHeight, color: "var(--c-adv-body)", whiteSpace: "pre-wrap" }}>
+          <div style={{ fontSize: scaled(fontSize), lineHeight, color: "var(--c-adv-body)", whiteSpace: "pre-wrap" }}>
             {msg.text}
           </div>
         </div>
@@ -205,15 +185,15 @@ function MessageItem({
           <div style={{
             display: "flex", alignItems: "center", gap: 6, marginBottom: 3,
           }}>
-            <SpeakerAvatar src={avatar} fallback="你" size={18} />
+            <SpeakerAvatar src={avatar} fallback="你" size={24} />
             <span style={{
-              fontSize: "calc(11px*var(--app-text-scale,1))", fontWeight: 600, letterSpacing: "0.05em",
+              fontSize: "calc(13px*var(--app-text-scale,1))", letterSpacing: "0.05em",
               color: "var(--c-adv-player-name)",
             }}>
               {msg.speaker || "你"}
             </span>
           </div>
-          <div style={{ fontSize, lineHeight, color: "var(--c-adv-body)", whiteSpace: "pre-wrap" }}>
+          <div style={{ fontSize: scaled(fontSize), lineHeight, color: "var(--c-adv-body)", whiteSpace: "pre-wrap" }}>
             {msg.text}
           </div>
         </div>
@@ -233,19 +213,19 @@ function MessageItem({
           <div style={{
             display: "flex", alignItems: "center", gap: 6, marginBottom: 3,
           }}>
-            <SpeakerAvatar src={avatar} fallback={msg.speaker?.[0]} size={18} />
+            <SpeakerAvatar src={avatar} fallback={msg.speaker?.[0]} size={24} />
             <span style={{
-              fontSize: "calc(11px*var(--app-text-scale,1))", fontWeight: 600, letterSpacing: "0.05em",
+              fontSize: "calc(13px*var(--app-text-scale,1))", letterSpacing: "0.05em",
               // 表情色混進主題字色，淺底深底都讀得到
               color: color.startsWith("#") ? `color-mix(in srgb, ${color} 45%, var(--c-adv-text))` : color,
             }}>
               {msg.speaker}
             </span>
-            {msg.emotion && emotionEmoji[msg.emotion] && (
-              <span style={{ fontSize: "calc(12px*var(--app-text-scale,1))" }}>{emotionEmoji[msg.emotion]}</span>
+            {msg.emotion && emotionLabel[msg.emotion] && (
+              <span style={{ fontSize: "calc(12px*var(--app-text-scale,1))", color: "var(--c-adv-text-muted)" }}>{emotionLabel[msg.emotion]}</span>
             )}
           </div>
-          <div style={{ fontSize, lineHeight, color: "var(--c-adv-body)", whiteSpace: "pre-wrap" }}>
+          <div style={{ fontSize: scaled(fontSize), lineHeight, color: "var(--c-adv-body)", whiteSpace: "pre-wrap" }}>
             {bilingualTranslationEnabled ? (
               <BilingualTextBlock
                 text={msg.text}
@@ -264,9 +244,9 @@ function MessageItem({
       return (
         <div style={{
           textAlign: "center", padding: "2px 0",
-          fontSize: "calc(11px*var(--app-text-scale,1))", color: "var(--c-adv-system)",
-          fontFamily: "monospace", letterSpacing: "0.1em",
-          overflowWrap: "break-word", wordBreak: "break-all",
+          fontSize: "calc(13px*var(--app-text-scale,1))", color: "var(--c-adv-system)",
+          letterSpacing: "0.04em", lineHeight: 1.6,
+          overflowWrap: "break-word", wordBreak: "break-word",
         }}>
           {msg.text}
         </div>
@@ -291,11 +271,11 @@ function MessageItem({
     case "roll":
       return (
         <div style={{ textAlign: "center", padding: "8px 0" }}>
-          <div style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "var(--c-adv-text-muted)", marginBottom: 4 }}>
+          <div style={{ fontSize: "calc(13px*var(--app-text-scale,1))", color: "var(--c-adv-text-muted)", marginBottom: 4 }}>
             {msg.speaker}
           </div>
           <div style={{
-            fontSize: "calc(22px*var(--app-text-scale,1))", fontWeight: 700, letterSpacing: "0.15em",
+            fontSize: "calc(19px*var(--app-text-scale,1))", letterSpacing: "0.15em",
             color: msg.emotion === "success" ? "var(--c-adv-success)" : "var(--c-adv-danger)",
           }}>
             {msg.text}

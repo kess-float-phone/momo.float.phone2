@@ -1,7 +1,7 @@
 "use client";
 import { useState, useMemo, useEffect } from "react";
-import "./map-lobby.css";
-import { ArrowLeft, Compass, MapPin, ChevronDown, MoreHorizontal, Plus, Play, Trash2 } from "lucide-react";
+import "./map.css";
+import { ArrowRight, Check, ChevronDown, ChevronRight, MoreHorizontal, Plus, Trash2 } from "lucide-react";
 import { loadCharacters } from "@/lib/character-storage";
 import {
   loadMapWorlds,
@@ -32,7 +32,10 @@ import { generateWorldSkeleton, DEFAULT_WORLD_GEN_PROMPT, DEFAULT_DM_SCENE_PROMP
 import { generateMap, type GeoJSONData } from "@/lib/map-engine";
 import { loadApiConfigs, loadBindingConfig, resolveBinding } from "@/lib/settings-storage";
 import type { MapWorld, GameSave } from "@/lib/map-types";
+import { ArtBackdrop } from "@/components/ui/art-backdrop";
 import { Toggle } from "@/components/ui/form";
+import { PageShell } from "@/components/ui/page-shell";
+import { MapStill } from "./map-renderer";
 import { NO_API_MESSAGE } from "@/lib/provider-error-text";
 import { claimAcrossTabs, isGenerationRunning, runGenerationOnce } from "@/lib/generation-runs";
 
@@ -41,57 +44,16 @@ type Props = {
   onStartGame: (world: MapWorld, save: GameSave) => void;
 };
 
-type Mode = "list" | "create" | "enter" | "prompts";
+type Mode = "list" | "all" | "create" | "enter" | "prompts";
 type DMPromptTab = "scene" | "resolve" | "worldGen" | "ending";
 type PromptEditorKey = DMPromptTab | "summary" | "bilingual";
 
-/** 用已生成的地形與存檔做縮圖，不重新生成世界，也不揭露未探索的小地點。 */
-function WorldChart({ world, save }: { world: MapWorld; save?: GameSave }) {
+/** 所在地的名字；舊存檔對不上時寫未知 */
+function placeName(world: MapWorld, nodeId: string): string {
   const map = world.renderedMap;
-  const width = map.gridWidth * map.scale;
-  const height = map.gridHeight * map.scale;
-  const nodes = [
-    ...map.l1Nodes.map(node => ({ ...node, name: node.nameCn })),
-    ...map.l2Nodes.map((node, i) => ({ ...node, id: `l2_${i}` })),
-    ...map.l3Nodes.map((node, i) => ({ ...node, id: `l3_${i}` })),
-  ];
-  const here = nodes.find(n => n.id === save?.currentNodeId);
-  const discovered = new Set(save?.discoveredNodes);
-  const known = nodes.filter(n => discovered.has(n.id));
-  const quest = world.skeleton.mainQuest;
-
-  return (
-    <>
-      {width > 0 && height > 0 && (
-        <div className="adv-chart">
-          <Compass aria-hidden="true" size={28} strokeWidth={1.4} />
-          <svg aria-hidden="true" viewBox={`0 0 ${width} ${height}`}>
-            {map.regionPaths.map((r, i) => (
-              <path key={r.id} d={r.path} fill="currentColor" opacity={i % 2 ? .42 : .26} />
-            ))}
-            <path d={map.outerContourPath} fill="none" stroke="currentColor" strokeWidth={3} />
-            {map.rivers.map((r, i) => <path key={i} d={r.path} fill="none" stroke="var(--c-panel)" strokeWidth={4} />)}
-            {map.trunkRoutes.map((r, i) => <path key={i} d={r.path} fill="none" stroke="currentColor" strokeWidth={4} strokeDasharray="10 8" />)}
-            {known.map(n => <circle key={n.id} cx={n.x} cy={n.y} r={width * .011} fill="var(--c-text-title)" />)}
-            {here && <circle cx={here.x} cy={here.y} r={width * .021} fill="var(--ui-apricot)" stroke="var(--c-panel)" strokeWidth={5} />}
-          </svg>
-        </div>
-      )}
-      {save && (
-        <div className="adv-expedition">
-          <div className="adv-location">
-            <strong><MapPin size={16} />{here && `${here.name} · `}第 {save.gameDay} 天</strong>
-            <span>HP {save.hp} / {save.maxHp}</span>
-          </div>
-          {quest?.title && <span>主線 · {quest.title}</span>}
-          {nodes.length > 0 && <>
-            <span>已發現 {known.length} / {nodes.length}</span>
-            <progress aria-label="已發現地點" value={known.length} max={nodes.length} />
-          </>}
-        </div>
-      )}
-    </>
-  );
+  return map.l1Nodes.find(n => n.id === nodeId)?.nameCn
+    ?? (nodeId.startsWith("l2_") ? map.l2Nodes[+nodeId.slice(3)]?.name : nodeId.startsWith("l3_") ? map.l3Nodes[+nodeId.slice(3)]?.name : undefined)
+    ?? "未知";
 }
 
 const worldRunKey = (id: string) => `map-world:${id}`;
@@ -120,7 +82,7 @@ export default function MapLobby({ onClose, onStartGame }: Props) {
 
   // Refresh worlds list when switching back to list mode (picks up background generation results)
   useEffect(() => {
-    if (mode !== "list") return;
+    if (mode !== "list" && mode !== "all") return;
     const interval = setInterval(() => {
       const current = loadMapWorlds();
       // Only update if any world's status changed
@@ -346,279 +308,171 @@ export default function MapLobby({ onClose, onStartGame }: Props) {
     setDeleteConfirmId(null);
   };
 
-  const S: Record<string, React.CSSProperties> = {
-    root: { position: "absolute", inset: 0,
-      display: "flex", flexDirection: "column", fontFamily: "var(--app-font-family)", color: "var(--c-adv-text)", overflow: "hidden" },
-    header: {
-      height: "var(--page-header-content-height, 42px)",
-      marginTop: "var(--page-header-safe-top, 48px)",
-      padding: "1px 20px",
-      display: "flex",
-      justifyContent: "space-between",
-      alignItems: "center",
-      flexShrink: 0,
-    },
-    btn: { width: 44, height: 44, display: "flex", alignItems: "center", justifyContent: "center", background: "none", border: "none", color: "color-mix(in srgb, var(--c-adv-text) 77%, transparent)", cursor: "pointer" },
-    body: { flex: 1, overflow: "auto", padding: "0 20px 20px" },
-    card: { padding: "14px 16px", borderRadius: "var(--ui-radius-card)",
-      background: "color-mix(in srgb, var(--c-adv-text) 6%, var(--c-adv-bg))",
-      boxShadow: "var(--ui-shadow-card)", border: "1px solid var(--c-adv-accent-dim)", marginBottom: 10 },
-    label: { fontSize: "calc(12px*var(--app-text-scale,1))", color: "color-mix(in srgb, var(--c-adv-text) 77%, transparent)", marginBottom: 6 },
-    input: { width: "100%", minHeight: 100, padding: 12, borderRadius: 8, border: "1px solid color-mix(in srgb, var(--c-adv-text) 10%, transparent)", background: "color-mix(in srgb, var(--c-adv-text) 4%, transparent)", color: "var(--c-adv-text)", fontSize: "calc(14px*var(--app-text-scale,1))", fontFamily: "inherit", lineHeight: 1.6, resize: "vertical" as const, outline: "none", boxSizing: "border-box" as const },
-    primaryBtn: { width: "100%", padding: "14px 0", borderRadius: 10, border: "none", background: "color-mix(in srgb, var(--c-adv-accent) 20%, transparent)", color: "var(--c-adv-accent)", fontSize: "calc(15px*var(--app-text-scale,1))", fontWeight: 500, letterSpacing: "0.1em", cursor: "pointer", fontFamily: "inherit" },
+  const openSettings = () => {
+    const s = loadDMPrompts();
+    setDmPrompts({ scene: s.scene || DEFAULT_DM_SCENE_PROMPT, resolve: s.resolve || DEFAULT_DM_RESOLVE_PROMPT, worldGen: s.worldGen || DEFAULT_WORLD_GEN_PROMPT, ending: s.ending || DEFAULT_DM_ENDING_PROMPT });
+    setMode("prompts");
   };
 
-  return (
-    <div className="adv-lobby" style={S.root}>
-      <div style={S.header}>
-        <button type="button" aria-label="返回" onClick={mode === "list" ? onClose : () => setMode("list")} style={S.btn}>
-          <ArrowLeft size={20} />
-        </button>
-        <span style={{ textAlign: "center", fontSize: "calc(13px*var(--app-text-scale,1))", letterSpacing: "0.08em", color: "var(--c-adv-accent)", fontFamily: "monospace" }}>
-          {mode === "list" ? "MAP ADVENTURES" : mode === "create" ? "NEW WORLD" : "DM PROMPTS"}
-        </span>
-        {mode === "list" ? (
-          <div style={{ display: "flex", gap: 2 }}>
-            <button
-              type="button"
-              aria-label="冒險設定"
-              onClick={() => { const s = loadDMPrompts(); setDmPrompts({ scene: s.scene || DEFAULT_DM_SCENE_PROMPT, resolve: s.resolve || DEFAULT_DM_RESOLVE_PROMPT, worldGen: s.worldGen || DEFAULT_WORLD_GEN_PROMPT, ending: s.ending || DEFAULT_DM_ENDING_PROMPT }); setMode("prompts"); }}
-              style={S.btn}
-            >
-              <MoreHorizontal size={22} strokeWidth={1.7} />
-            </button>
-          </div>
-        ) : <div style={{ width: 44 }} />}
-      </div>
+  // 大廳放最近玩的那一個；生成中、失敗的在「所有旅程」裡看
+  const featured = useMemo(() => worlds
+    .filter(w => !w.status)
+    .map(world => ({ world, save: loadSavesForWorld(world.id)[0] }))
+    .sort((a, b) => (b.save?.timestamp ?? b.world.updatedAt).localeCompare(a.save?.timestamp ?? a.world.updatedAt))[0], [worlds]);
+  const pending = worlds.filter(w => w.status === "generating").length;
+  const failed = worlds.filter(w => w.status === "failed").length;
 
-      <div style={mode === "list" ? { ...S.body, padding: "0 20px calc(108px + var(--home-bar,0px))" } : S.body}>
-        {/* ── World List ── */}
-        {mode === "list" && (
+  return (
+    <div className="adv-page adv-lobby" data-mode={mode}>
+      <ArtBackdrop className={mode === "list" ? "adv-parch" : ""} src={mode === "list" ? "/art/map/parchment.webp" : "/art/map/wood.webp"} tone="#1d1815" />
+      {mode === "list" && (
+        <div className="adv-cover">
+          <div className="adv-cover-map">
+            {featured && (
+              <MapStill world={featured.world} currentNodeId={featured.save?.currentNodeId} visited={featured.save?.visitedNodes}
+                discovered={featured.save?.discoveredNodes} label={`${featured.world.skeleton.world.name}的地圖`} />
+            )}
+          </div>
+        </div>
+      )}
+      <PageShell
+        title={{ list: "冒險", all: "所有旅程", create: "建立世界", enter: "冒險", prompts: "冒險設定" }[mode]}
+        onBack={mode === "list" ? onClose : () => setMode("list")}
+        rightAction={mode === "list" || mode === "all" ? (
           <>
-            <div className="adv-atlas">
-              <h2>冒險圖誌</h2>
-              <span>{worlds.length} 個世界</span>
-            </div>
-            {worlds.length === 0 ? (
-              <div className="adv-uncharted">
-                <Compass size={72} strokeWidth={1} aria-hidden="true" />
-                <strong>還沒有冒險世界</strong>
-                <span>點選右下角 + 建立一個</span>
+            <button type="button" className="adv-icon" aria-label="建立冒險世界" onClick={() => setMode("create")}><Plus size={24} strokeWidth={1.3} /></button>
+            {mode === "list" && <button type="button" className="adv-icon" aria-label="冒險設定" onClick={openSettings}><MoreHorizontal size={24} strokeWidth={1.3} /></button>}
+          </>
+        ) : undefined}
+      >
+        {/* ── 大廳 ── */}
+        {mode === "list" && (
+          <div className="adv-hall">
+            {featured ? (
+              <div className="adv-now">
+                <div>
+                  <h2>{featured.world.skeleton.world.name || "新世界"}</h2>
+                  <p>{featured.save ? <>第 {featured.save.gameDay} 天<i>·</i>{placeName(featured.world, featured.save.currentNodeId)}</> : "尚未出發"}</p>
+                </div>
+                <button type="button" className="adv-go" onClick={() => handleEnterWorld(featured.world)}>
+                  {featured.save?.completed ? "回顧冒險" : featured.save ? "繼續冒險" : "開始冒險"}
+                  <ArrowRight aria-hidden="true" size={16} strokeWidth={1.3} />
+                </button>
               </div>
-            ) : worlds.map(w => {
+            ) : (
+              <div className="adv-now">
+                <div>
+                  <h2>{pending ? "地圖還在畫" : "還沒有冒險世界"}</h2>
+                  <p>{pending ? "寫好就會攤在這張紙上" : "寫下你想去的地方"}</p>
+                </div>
+                {!pending && <button type="button" className="adv-go" onClick={() => setMode("create")}>建立世界<ArrowRight aria-hidden="true" size={16} strokeWidth={1.3} /></button>}
+              </div>
+            )}
+            {worlds.length > 0 && (
+              <button type="button" className="adv-all" onClick={() => setMode("all")}>
+                <span>所有旅程</span>
+                {(pending > 0 || failed > 0) && <small role="status">{[pending > 0 && `${pending} 個生成中`, failed > 0 && `${failed} 個沒生成好`].filter(Boolean).join("・")}</small>}
+                <b>{worlds.length}</b>
+                <ChevronRight aria-hidden="true" size={20} strokeWidth={1.3} />
+              </button>
+            )}
+          </div>
+        )}
+
+        {/* ── 所有旅程 ── */}
+        {mode === "all" && (
+          <div className="adv-sheet"><div className="adv-sheet-scroll">
+            {worlds.length === 0 && <p className="adv-blank">還沒有冒險世界</p>}
+            {worlds.map(w => {
               const save = !w.status ? loadSavesForWorld(w.id)[0] : undefined;
+              const lore = w.skeleton.world.lore;
+              const total = w.status ? 0 : w.renderedMap.l1Nodes.length + w.renderedMap.l2Nodes.length + w.renderedMap.l3Nodes.length;
+              const known = Math.min(total, new Set(save?.discoveredNodes).size);
               return (
-                <article key={w.id} className="adv-world-card">
+                <article key={w.id} className="adv-trip">
                   <header>
                     <h3>{w.skeleton.world.name || "新世界"}</h3>
                     <span data-status={w.status}>
-                      {w.status === "generating" ? "生成中..." : w.status === "failed" ? "生成失敗"
+                      {w.status === "generating" ? "生成中" : w.status === "failed" ? "生成失敗"
                         : save?.completed ? "主線完成" : save ? "冒險中" : "尚未出發"}
                     </span>
                   </header>
-                  {!w.status && <WorldChart world={w} save={save} />}
+                  {save && <p>第 {save.gameDay} 天 · {placeName(w, save.currentNodeId)} · HP {save.hp}/{save.maxHp}</p>}
+                  {!w.status && w.skeleton.mainQuest?.title && <p>主線 · {w.skeleton.mainQuest.title}</p>}
+                  {save && total > 0 && (
+                    <div className="adv-known"><progress aria-label="已發現地點" value={known} max={total} /><small>已發現 {known} / {total}</small></div>
+                  )}
+                  {!w.status && lore && <p>{lore.slice(0, 60)}{lore.length > 60 && "…"}</p>}
+                  {w.status === "generating" && <p role="status">世界正在生成中…</p>}
                   {w.status !== "generating" && w.statusMessage && <p role="alert">{w.statusMessage}</p>}
-                  {!w.status && <p>{w.skeleton.world.lore.slice(0, 60)}{w.skeleton.world.lore.length > 60 && "..."}</p>}
-                  <div className="adv-chart-actions">
-                    {!w.status && (
-                      <button type="button" onClick={() => handleEnterWorld(w)}>
-                        <Play size={15} /> 進入
-                      </button>
-                    )}
-                    {w.status === "generating" && <span role="status">世界正在生成中...</span>}
+                  <footer>
+                    {!w.status && <button type="button" className="adv-pill" onClick={() => handleEnterWorld(w)}>進入<ArrowRight aria-hidden="true" size={16} strokeWidth={1.3} /></button>}
                     {w.status === "failed" && (
-                      <button type="button" onClick={() => setGenError({ reason: w.statusMessage || "生成失敗", raw: w.failureRaw || "" })}>
-                        檢視失敗詳情
-                      </button>
+                      <button type="button" className="adv-pill" onClick={() => setGenError({ reason: w.statusMessage || "生成失敗", raw: w.failureRaw || "" })}>檢視失敗詳情</button>
                     )}
-                    {w.status === "failed" && w.skeleton.world.lore && (
-                      <button type="button" onClick={() => { setDescription(w.skeleton.world.lore); setMode("create"); }}>
-                        用原描述再試
-                      </button>
+                    {w.status === "failed" && lore && (
+                      <button type="button" className="adv-pill" onClick={() => { setDescription(lore); setMode("create"); }}>用原描述再試</button>
                     )}
-                    <button type="button" aria-label="刪除這個世界" onClick={() => setDeleteConfirmId(w.id)}>
-                      <Trash2 size={16} />
-                    </button>
-                  </div>
+                    <button type="button" className="adv-icon" aria-label="刪除這個世界" onClick={() => setDeleteConfirmId(w.id)}><Trash2 size={18} strokeWidth={1.3} /></button>
+                  </footer>
                 </article>
               );
             })}
-          </>
+          </div></div>
         )}
 
-        {/* ── Create World ── */}
-        {mode === "create" && (<>
-          <style>{`
-            @keyframes tome-glow { 0%,100%{box-shadow:0 0 15px color-mix(in srgb, var(--c-adv-accent) 6%, transparent),inset 0 0 30px color-mix(in srgb, var(--c-adv-accent) 2%, transparent)} 50%{box-shadow:0 0 25px color-mix(in srgb, var(--c-adv-accent) 12%, transparent),inset 0 0 40px color-mix(in srgb, var(--c-adv-accent) 4%, transparent)} }
-            @keyframes seal-press { 0%{transform:scale(1)} 50%{transform:scale(0.92)} 100%{transform:scale(1)} }
-            @keyframes ritual-pulse { 0%,100%{box-shadow:0 0 20px color-mix(in srgb, var(--c-adv-accent) 10%, transparent),0 0 40px color-mix(in srgb, var(--c-adv-accent) 5%, transparent)} 50%{box-shadow:0 0 30px color-mix(in srgb, var(--c-adv-accent) 25%, transparent),0 0 60px color-mix(in srgb, var(--c-adv-accent) 10%, transparent)} }
-            .tome-seal { min-height: 44px; }
-            @media (prefers-reduced-motion: no-preference) {
-              .tome-seal:active { animation: seal-press 0.2s ease; }
-              .tome-ritual:not(:disabled):hover { animation: ritual-pulse 1.5s ease infinite; }
-            }
-            @media (prefers-reduced-motion: reduce) {
-              .adv-lobby { --adv-tome-motion: none; }
-            }
-            .tome-slider { -webkit-appearance:none; appearance:none; height:4px; border-radius:2px; background:linear-gradient(90deg,color-mix(in srgb, var(--c-adv-accent) 83%, transparent),color-mix(in srgb, var(--c-adv-accent) 8%, transparent)); outline:none; }
-            .tome-slider::-webkit-slider-thumb { -webkit-appearance:none; width:18px; height:18px; border-radius:50%; background:radial-gradient(circle at 40% 35%,var(--c-adv-accent),var(--c-adv-bg)); border:2px solid color-mix(in srgb, var(--c-adv-accent) 83%, transparent); box-shadow:0 2px 8px color-mix(in srgb, var(--ui-depth) 40%, transparent),inset 0 1px 2px color-mix(in srgb, var(--c-adv-text) 77%, transparent); cursor:pointer; }
-          `}</style>
-          <div style={{
-            display: "flex", flexDirection: "column", gap: 0,
-            background: "var(--ui-surface)",
-            border: "1px solid color-mix(in srgb, var(--c-adv-accent) 10%, transparent)",
-            borderRadius: 14,
-            padding: "18px 16px",
-            animation: "var(--adv-tome-motion, tome-glow 4s ease infinite)",
-          }}>
-            {/* ── Tome header ornament ── */}
-            <div style={{ textAlign: "center", marginBottom: 16 }}>
-              <div style={{ fontSize: "calc(9px*var(--app-text-scale,1))", letterSpacing: "0.4em", color: "color-mix(in srgb, var(--c-adv-accent) 83%, transparent)", fontFamily: "monospace" }}>
-                ── 世界創造之書 ──
-              </div>
-            </div>
+        {/* ── 建立世界 ── */}
+        {mode === "create" && (
+          <div className="adv-sheet"><div className="adv-sheet-scroll adv-form">
+            <label className="adv-field">
+              <span>世界描述</span>
+              <textarea value={description} onChange={e => setDescription(e.target.value)}
+                placeholder="在此書寫你所構想的世界...&#10;&#10;例如：吸血鬼的黑暗世界，人類在夾縫中求生，幾大血族家族爭奪王座..." />
+            </label>
 
-            {/* ── Sliders ── */}
-            <div style={{ display: "flex", gap: 20, marginBottom: 18 }}>
+            <div className="adv-pair">
               {([
                 { label: "區域", value: regionCount, setter: setRegionCount, min: 3, max: 10 },
                 { label: "NPC", value: npcCount, setter: setNpcCount, min: 5, max: 20 },
               ] as const).map(s => (
-                <div key={s.label} style={{ flex: 1 }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 8 }}>
-                    <span style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "color-mix(in srgb, var(--c-adv-accent) 83%, transparent)", letterSpacing: "0.08em" }}>{s.label}</span>
-                    <span style={{ fontSize: "calc(13px*var(--app-text-scale,1))", color: "var(--c-adv-accent)", fontWeight: 600, fontFamily: "monospace" }}>{s.value}</span>
-                  </div>
-                  <input type="range" className="adv-slider" aria-label={s.label}
-                    min={s.min} max={s.max} value={s.value}
-                    onChange={e => s.setter(Number(e.target.value))}
-                    style={{ width: "100%" }} />
+                <div key={s.label} className="adv-field">
+                  <span>{s.label}<b>{s.value}</b></span>
+                  <input type="range" className="adv-slider" aria-label={s.label} min={s.min} max={s.max} value={s.value}
+                    onChange={e => s.setter(Number(e.target.value))} />
                 </div>
               ))}
             </div>
 
-            {/* ── Divider ── */}
-            <div style={{ height: 1, background: "linear-gradient(90deg, transparent, color-mix(in srgb, var(--c-adv-accent) 15%, transparent), transparent)", margin: "2px 0 14px" }} />
-
-            {/* ── World description ── */}
-            <div style={{ marginBottom: 16 }}>
-              <div style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "color-mix(in srgb, var(--c-adv-accent) 83%, transparent)", marginBottom: 6, letterSpacing: "0.08em" }}>
-                世界描述
-              </div>
-              <textarea value={description} onChange={e => setDescription(e.target.value)}
-                placeholder="在此書寫你所構想的世界...&#10;&#10;例如：吸血鬼的黑暗世界，人類在夾縫中求生，幾大血族家族爭奪王座..."
-                style={{
-                  width: "100%", minHeight: 90, padding: "12px 14px", borderRadius: 10,
-                  border: "1px solid color-mix(in srgb, var(--c-adv-accent) 12%, transparent)",
-                  background: "var(--c-card)",
-                  color: "var(--c-adv-text)", fontSize: "calc(13px*var(--app-text-scale,1))", fontFamily: "inherit", lineHeight: 1.7,
-                  resize: "vertical", outline: "none", boxSizing: "border-box",
-                }} />
-            </div>
-
-            {/* ── Divider ── */}
-            <div style={{ height: 1, background: "linear-gradient(90deg, transparent, color-mix(in srgb, var(--c-adv-accent) 15%, transparent), transparent)", margin: "2px 0 14px" }} />
-
-            {/* ── Tag sections ── */}
             {([
               { label: "風格基調", value: tone, setter: setTone, tags: ["輕鬆", "黑暗", "恐怖", "浪漫", "史詩", "懸疑", "幽默", "治癒", "熱血", "荒誕"] },
-              { label: "主線型別", value: mainQuestType, setter: setMainQuestType, tags: ["拯救世界", "解開謎團", "尋找寶藏", "復仇之路", "生存逃脫", "王位之爭", "陰謀揭露", "守護家園"] },
+              { label: "主線類型", value: mainQuestType, setter: setMainQuestType, tags: ["拯救世界", "解開謎團", "尋找寶藏", "復仇之路", "生存逃脫", "王位之爭", "陰謀揭露", "守護家園"] },
               { label: "難度", value: difficulty, setter: setDifficulty, tags: ["輕鬆冒險", "適中", "硬核生存", "地獄難度"] },
             ] as const).map(section => (
-              <div key={section.label} style={{ marginBottom: 14 }}>
-                <div style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "color-mix(in srgb, var(--c-adv-accent) 83%, transparent)", marginBottom: 7, letterSpacing: "0.08em" }}>
-                  {section.label}
+              <div key={section.label} className="adv-field">
+                <span>{section.label}</span>
+                <div className="adv-tags">
+                  {section.tags.map(t => {
+                    const active = section.value === t;
+                    return <button key={t} type="button" aria-pressed={active} onClick={() => section.setter(active ? "" : t)}>{t}</button>;
+                  })}
                 </div>
-                <div style={{
-                  padding: "8px 10px", borderRadius: 7,
-                  border: "1px solid color-mix(in srgb, var(--c-adv-accent) 8%, transparent)",
-                  background: "var(--c-page-body-bg)",
-                }}>
-                  <div style={{ display: "grid", gridTemplateColumns: `repeat(${section.tags.length <= 4 ? section.tags.length : section.tags.length <= 6 ? 3 : 4}, 1fr)`, gap: 5, marginBottom: 7 }}>
-                    {section.tags.map(t => {
-                      const active = section.value === t;
-                      return (
-                        <button key={t} className="tome-seal" aria-pressed={active}
-                          onClick={() => section.setter(active ? "" : t)}
-                          style={{
-                            padding: "6px 4px", borderRadius: 6,
-                            border: `1px solid ${active ? "color-mix(in srgb, var(--c-adv-accent) 83%, transparent)" : "color-mix(in srgb, var(--c-adv-accent) 10%, transparent)"}`,
-                            background: active
-                              ? "linear-gradient(135deg, color-mix(in srgb, var(--c-adv-accent) 18%, transparent), color-mix(in srgb, var(--c-adv-accent) 8%, transparent))"
-                              : "var(--c-card)",
-                            color: active ? "var(--c-adv-accent)" : "color-mix(in srgb, var(--c-adv-text) 77%, transparent)",
-                            fontSize: "calc(11px*var(--app-text-scale,1))", cursor: "pointer", fontFamily: "inherit",
-                            boxShadow: active ? "0 0 8px color-mix(in srgb, var(--c-adv-accent) 10%, transparent), inset 0 1px 0 color-mix(in srgb, var(--c-adv-text) 5%, transparent)" : "none",
-                            transition: "all 0.2s ease",
-                            textAlign: "center",
-                          }}>
-                          {t}
-                        </button>
-                      );
-                    })}
-                  </div>
-                  <input value={section.value} onChange={e => section.setter(e.target.value)}
-                    placeholder="自訂..."
-                    style={{
-                      width: "100%", padding: "5px 0", borderRadius: 0,
-                      border: "none", borderTop: "1px solid color-mix(in srgb, var(--c-adv-accent) 6%, transparent)",
-                      background: "transparent",
-                      color: "var(--c-adv-text)", fontSize: "calc(11px*var(--app-text-scale,1))", fontFamily: "inherit",
-                      outline: "none", boxSizing: "border-box",
-                    }} />
-                </div>
+                <input className="adv-line" aria-label={`自訂${section.label}`} value={section.value} onChange={e => section.setter(e.target.value)} placeholder="自訂..." />
               </div>
             ))}
 
-            {/* ── Divider ── */}
-            <div style={{ height: 1, background: "linear-gradient(90deg, transparent, color-mix(in srgb, var(--c-adv-accent) 15%, transparent), transparent)", margin: "2px 0 14px" }} />
-
-            {/* ── Character selection ── */}
-            <div style={{ marginBottom: 14 }}>
-              <div style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "color-mix(in srgb, var(--c-adv-accent) 83%, transparent)", marginBottom: 7, letterSpacing: "0.08em" }}>
-                同行角色（可不選）
-              </div>
-              {characters.length === 0 ? (
-                <div style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "var(--c-text)", textAlign: "center", padding: "12px 0" }}>
-                  還沒有角色，可以先建立
-                </div>
-              ) : (
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(52px, 1fr))", gap: 8 }}>
+            <div className="adv-field">
+              <span>同行角色（可不選）</span>
+              {characters.length === 0 ? <p className="adv-hint">還沒有角色，可以先建立</p> : (
+                <div className="adv-crew">
                   {characters.map(ch => {
                     const active = selectedCharIds.includes(ch.id);
                     return (
-                      <button key={ch.id} className="tome-seal" aria-pressed={active} onClick={() => toggleChar(ch.id)} style={{
-                        padding: "8px 4px 6px", borderRadius: 8, fontFamily: "inherit",
-                        border: `1px solid ${active ? "color-mix(in srgb, var(--c-adv-accent) 83%, transparent)" : "color-mix(in srgb, var(--c-adv-accent) 8%, transparent)"}`,
-                        background: active ? "color-mix(in srgb, var(--c-adv-accent) 10%, transparent)" : "var(--c-page-body-bg)",
-                        cursor: "pointer", transition: "all 0.2s ease",
-                        display: "flex", flexDirection: "column", alignItems: "center", gap: 5,
-                      }}>
-                        <div style={{ position: "relative" }}>
-                          <div style={{
-                            width: 36, height: 36, borderRadius: "50%",
-                            background: ch.avatar ? `url(${ch.avatar}) center/cover` : "color-mix(in srgb, var(--c-adv-accent) 10%, transparent)",
-                            border: `2px solid ${active ? "color-mix(in srgb, var(--c-adv-accent) 83%, transparent)" : "color-mix(in srgb, var(--c-adv-text) 6%, transparent)"}`,
-                            display: "grid", placeItems: "center", fontSize: "calc(14px*var(--app-text-scale,1))", color: "var(--c-adv-text)",
-                          }}>{ch.avatar ? null : ch.name.slice(0, 1)}</div>
-                          {active && (
-                            <div style={{
-                              position: "absolute", bottom: -2, right: -2,
-                              width: 14, height: 14, borderRadius: "50%",
-                              background: "color-mix(in srgb, var(--c-adv-accent) 83%, transparent)",
-                              display: "flex", alignItems: "center", justifyContent: "center",
-                              fontSize: "calc(8px*var(--app-text-scale,1))", color: "var(--c-adv-bg)", fontWeight: 700,
-                            }}>✓</div>
-                          )}
-                        </div>
-                        <div style={{
-                          fontSize: "calc(10px*var(--app-text-scale,1))", color: active ? "var(--c-adv-accent)" : "color-mix(in srgb, var(--c-adv-text) 77%, transparent)",
-                          textAlign: "center", lineHeight: 1.2,
-                          overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
-                          width: "100%",
-                        }}>
-                          {ch.name}
-                        </div>
+                      <button key={ch.id} type="button" aria-pressed={active} onClick={() => toggleChar(ch.id)}>
+                        <span className="adv-face" style={ch.avatar ? { backgroundImage: `url(${ch.avatar})` } : undefined}>
+                          {ch.avatar ? null : ch.name.slice(0, 1)}
+                          {active && <Check aria-hidden="true" size={12} strokeWidth={2.4} />}
+                        </span>
+                        <small>{ch.name}</small>
                       </button>
                     );
                   })}
@@ -626,316 +480,116 @@ export default function MapLobby({ onClose, onStartGame }: Props) {
               )}
             </div>
 
-            {/* ── Error ── */}
-            {error && (
-              <div style={{
-                fontSize: "calc(11px*var(--app-text-scale,1))", color: "color-mix(in srgb, var(--c-danger) 60%, var(--c-adv-text))", padding: "8px 12px",
-                borderRadius: 8, background: "color-mix(in srgb, var(--c-danger) 8%, transparent)",
-                border: "1px solid color-mix(in srgb, var(--c-danger) 15%, transparent)", marginBottom: 12,
-              }}>
-                {error}
+            {error && <p role="alert" className="adv-alert">{error}</p>}
+            <button type="button" className="adv-main" onClick={handleCreate} disabled={!description.trim() || isGenerating}>
+              {isGenerating ? "世界生成中…" : selectedCharIds.length > 0 ? `攜 ${selectedCharIds.length} 位同伴創造世界` : "獨自創造世界"}
+            </button>
+          </div></div>
+        )}
+
+        {/* ── 冒險設定 ── */}
+        {mode === "prompts" && (
+          <div className="adv-sheet"><div className="adv-sheet-scroll adv-form">
+            <h3>DM 上下文截斷（Token）</h3>
+            <div className="adv-pair">
+              {([["日誌", "journalTokenBudget"], ["對話", "dialogueTokenBudget"]] as const).map(([label, key]) => (
+                <div key={key} className="adv-field">
+                  <span>{label}<b>{dmTokenConfig[key]}</b></span>
+                  <input type="range" className="adv-slider" aria-label={`${label}上下文截斷`} min={1000} max={100000} step={500} value={dmTokenConfig[key]}
+                    onChange={e => setDmTokenConfig(prev => ({ ...prev, [key]: Number(e.target.value) }))} />
+                </div>
+              ))}
+            </div>
+
+            <h3>冒險自動總結</h3>
+            <div className="adv-field">
+              <span>自動總結並傳入全域記憶間隔<b>{summaryConfig.interval === 0 ? "關閉" : `每 ${summaryConfig.interval} 條`}</b></span>
+              <input type="range" className="adv-slider" aria-label="自動總結間隔" min={0} max={100} step={5} value={summaryConfig.interval}
+                onChange={e => setSummaryConfig(prev => ({ ...prev, interval: Number(e.target.value) }))} />
+              <div className="adv-ends"><small>關閉</small><small>100 條</small></div>
+            </div>
+
+            <h3>雙語翻譯</h3>
+            <div className="adv-switch">
+              <div><span className="menu-label">角色雙語翻譯</span><small>只作用於角色發言，不影響 DM / NPC / 選項 / 日誌</small></div>
+              <Toggle checked={adventureConfig.bilingualTranslationEnabled}
+                onChange={(checked) => setAdventureConfig(prev => ({ ...prev, bilingualTranslationEnabled: checked }))} />
+            </div>
+            {adventureConfig.bilingualTranslationEnabled && (
+              <div className="adv-switch">
+                <div><span className="menu-label">摺疊中文譯文</span><small>關閉後預設展開中文</small></div>
+                <Toggle checked={adventureConfig.collapseBilingualTranslation === true}
+                  onChange={(checked) => setAdventureConfig(prev => ({ ...prev, collapseBilingualTranslation: checked }))} />
               </div>
             )}
 
-            {/* ── Create button (ritual activation) ── */}
-            <button className="tome-ritual"
-              onClick={handleCreate}
-              disabled={!description.trim() || isGenerating}
-              style={{
-                width: "100%", padding: "15px 0", borderRadius: 10,
-                border: isGenerating ? "1px solid color-mix(in srgb, var(--c-adv-text) 5%, transparent)" : "1px solid color-mix(in srgb, var(--c-adv-accent) 83%, transparent)",
-                background: isGenerating
-                  ? "color-mix(in srgb, var(--c-adv-text) 3%, transparent)"
-                  : "linear-gradient(135deg, color-mix(in srgb, var(--c-adv-accent) 20%, transparent), color-mix(in srgb, var(--c-adv-accent) 10%, transparent))",
-                color: isGenerating ? "color-mix(in srgb, var(--c-adv-text) 77%, transparent)" : "var(--c-adv-accent)",
-                fontSize: "calc(14px*var(--app-text-scale,1))", fontWeight: 600, letterSpacing: "0.2em",
-                cursor: isGenerating ? "default" : "pointer",
-                fontFamily: "inherit",
-                transition: "all 0.3s ease",
-              }}>
-              {isGenerating ? "⏳ 世界生成中..." : selectedCharIds.length > 0 ? `✦ 攜 ${selectedCharIds.length} 位同伴創造世界 ✦` : "✦ 獨自創造世界 ✦"}
-            </button>
-
-            {/* ── Tome footer ornament ── */}
-            <div style={{ textAlign: "center", marginTop: 12 }}>
-              <div style={{ fontSize: "calc(8px*var(--app-text-scale,1))", letterSpacing: "0.5em", color: "color-mix(in srgb, var(--c-adv-accent) 15%, transparent)", fontFamily: "monospace" }}>
-                ─ ✧ ─
-              </div>
-            </div>
-          </div>
-        </>)}
-
-        {/* ── DM Prompt Editor ── */}
-        {mode === "prompts" && (
-          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-            <div style={{ ...S.card, marginBottom: 0 }}>
-              <div style={{ ...S.label }}>執行參數</div>
-
-              <div style={{ padding: "2px 0 12px", borderBottom: "1px solid color-mix(in srgb, var(--c-adv-text) 6%, transparent)" }}>
-                <div style={{ fontSize: "calc(10px*var(--app-text-scale,1))", color: "color-mix(in srgb, var(--c-adv-text) 77%, transparent)", marginBottom: 8, letterSpacing: "0.1em" }}>DM 上下文截斷（Token）</div>
-                <div style={{ display: "flex", gap: 16 }}>
-                  <div style={{ flex: 1 }}>
-                    <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4 }}>
-                      <span style={{ fontSize: "calc(10px*var(--app-text-scale,1))", color: "color-mix(in srgb, var(--c-adv-text) 77%, transparent)" }}>日誌</span>
-                      <span style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "var(--c-adv-accent)", fontFamily: "monospace" }}>{dmTokenConfig.journalTokenBudget}</span>
+            <h3>提示詞</h3>
+            {promptSections.map(section => {
+              const isOpen = expandedPromptTab === section.key;
+              return (
+                <div key={section.key} className="adv-fold" data-open={isOpen}>
+                  <button type="button" aria-expanded={isOpen} onClick={() => {
+                    setEditingPromptTab(section.key);
+                    setExpandedPromptTab(prev => prev === section.key ? null : section.key);
+                  }}>
+                    <span>{section.label}</span>
+                    <ChevronDown aria-hidden="true" size={18} strokeWidth={1.3} />
+                  </button>
+                  {isOpen && (
+                    <div className="adv-field">
+                      <small>{section.helper}</small>
+                      <textarea aria-label={section.label} value={section.value} onChange={e => section.onChange(e.target.value)} placeholder={section.placeholder}
+                        style={{ minHeight: section.minHeight ?? 220 }} data-prompt="true" />
+                      <small>目前顯示的即為實際使用的提示詞，可直接修改</small>
                     </div>
-                    <input type="range" className="adv-slider" min={1000} max={100000} step={500}
-                      value={dmTokenConfig.journalTokenBudget}
-                      onChange={e => setDmTokenConfig(prev => ({ ...prev, journalTokenBudget: Number(e.target.value) }))}
-                      style={{ width: "100%" }} />
-                  </div>
-                  <div style={{ flex: 1 }}>
-                    <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4 }}>
-                      <span style={{ fontSize: "calc(10px*var(--app-text-scale,1))", color: "color-mix(in srgb, var(--c-adv-text) 77%, transparent)" }}>對話</span>
-                      <span style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "var(--c-adv-accent)", fontFamily: "monospace" }}>{dmTokenConfig.dialogueTokenBudget}</span>
-                    </div>
-                    <input type="range" className="adv-slider" min={1000} max={100000} step={500}
-                      value={dmTokenConfig.dialogueTokenBudget}
-                      onChange={e => setDmTokenConfig(prev => ({ ...prev, dialogueTokenBudget: Number(e.target.value) }))}
-                      style={{ width: "100%" }} />
-                  </div>
+                  )}
                 </div>
-              </div>
+              );
+            })}
 
-              <div style={{ padding: "12px 0", borderBottom: "1px solid color-mix(in srgb, var(--c-adv-text) 6%, transparent)" }}>
-                <div style={{ ...S.label }}>冒險自動總結</div>
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 6 }}>
-                  <span style={{ fontSize: "calc(10px*var(--app-text-scale,1))", color: "color-mix(in srgb, var(--c-adv-text) 77%, transparent)", letterSpacing: "0.1em" }}>自動總結並傳入全域記憶間隔</span>
-                  <span style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "var(--c-adv-accent)", fontFamily: "monospace" }}>
-                    {summaryConfig.interval === 0 ? "關閉" : `每 ${summaryConfig.interval} 條`}
-                  </span>
-                </div>
-                <input
-                  type="range"
-                  className="adv-slider"
-                  min={0}
-                  max={100}
-                  step={5}
-                  value={summaryConfig.interval}
-                  onChange={e => setSummaryConfig(prev => ({ ...prev, interval: Number(e.target.value) }))}
-                  style={{ width: "100%" }}
-                />
-                <div style={{ display: "flex", justifyContent: "space-between", marginTop: 4 }}>
-                  <span style={{ fontSize: "calc(10px*var(--app-text-scale,1))", color: "color-mix(in srgb, var(--c-adv-text) 77%, transparent)" }}>關閉</span>
-                  <span style={{ fontSize: "calc(10px*var(--app-text-scale,1))", color: "color-mix(in srgb, var(--c-adv-text) 77%, transparent)" }}>100 條</span>
-                </div>
-              </div>
-
-              <div style={{ paddingTop: 12 }}>
-                <div style={{ ...S.label }}>雙語翻譯</div>
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: adventureConfig.bilingualTranslationEnabled ? 10 : 0 }}>
-                  <div style={{ minWidth: 0 }}>
-                    <div style={{ fontSize: "calc(10px*var(--app-text-scale,1))", color: "color-mix(in srgb, var(--c-adv-text) 77%, transparent)", letterSpacing: "0.1em" }}>角色雙語翻譯</div>
-                    <div style={{ fontSize: "calc(10px*var(--app-text-scale,1))", color: "color-mix(in srgb, var(--c-adv-text) 77%, transparent)", marginTop: 3 }}>只作用於角色發言，不影響 DM / NPC / 選項 / 日誌</div>
-                  </div>
-                  <Toggle
-                    checked={adventureConfig.bilingualTranslationEnabled}
-                    onChange={(checked) => setAdventureConfig(prev => ({ ...prev, bilingualTranslationEnabled: checked }))}
-                  />
-                </div>
-                {adventureConfig.bilingualTranslationEnabled && (
-                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-                    <div style={{ minWidth: 0 }}>
-                      <div style={{ fontSize: "calc(10px*var(--app-text-scale,1))", color: "color-mix(in srgb, var(--c-adv-text) 77%, transparent)", letterSpacing: "0.1em" }}>摺疊中文譯文</div>
-                      <div style={{ fontSize: "calc(10px*var(--app-text-scale,1))", color: "color-mix(in srgb, var(--c-adv-text) 77%, transparent)", marginTop: 3 }}>關閉後預設展開中文</div>
-                    </div>
-                    <Toggle
-                      checked={adventureConfig.collapseBilingualTranslation === true}
-                      onChange={(checked) => setAdventureConfig(prev => ({ ...prev, collapseBilingualTranslation: checked }))}
-                    />
-                  </div>
-                )}
-              </div>
-            </div>
-
-            <div style={{ ...S.label, marginBottom: -4 }}>提示詞</div>
-
-            {/* Collapsible prompt editors */}
-            <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-              {promptSections.map(section => {
-                const isOpen = expandedPromptTab === section.key;
-                return (
-                  <div
-                    key={section.key}
-                    style={{
-                      borderRadius: 10,
-                      border: `1px solid ${isOpen ? "color-mix(in srgb, var(--c-adv-accent) 22%, transparent)" : "color-mix(in srgb, var(--c-adv-text) 8%, transparent)"}`,
-                      background: isOpen ? "color-mix(in srgb, var(--c-adv-accent) 6%, transparent)" : "color-mix(in srgb, var(--c-adv-text) 2%, transparent)",
-                      overflow: "hidden",
-                    }}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setEditingPromptTab(section.key);
-                        setExpandedPromptTab(prev => prev === section.key ? null : section.key);
-                      }}
-                      aria-expanded={isOpen}
-                      style={{
-                        width: "100%",
-                        minHeight: 44,
-                        padding: "0 12px",
-                        border: "none",
-                        background: "transparent",
-                        color: isOpen ? "var(--c-adv-accent)" : "color-mix(in srgb, var(--c-adv-text) 77%, transparent)",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "space-between",
-                        gap: 10,
-                        cursor: "pointer",
-                        fontFamily: "inherit",
-                      }}
-                    >
-                      <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: "calc(12px*var(--app-text-scale,1))" }}>
-                        {section.label}
-                      </span>
-                      <ChevronDown
-                        size={15}
-                        strokeWidth={2}
-                        style={{
-                          flexShrink: 0,
-                          color: isOpen ? "var(--c-adv-accent)" : "color-mix(in srgb, var(--c-adv-text) 77%, transparent)",
-                          transform: isOpen ? "rotate(180deg)" : "rotate(0deg)",
-                          transition: "transform 180ms ease, color 180ms ease",
-                        }}
-                      />
-                    </button>
-                    {isOpen && (
-                      <div style={{ padding: "0 10px 10px" }}>
-                        <div style={{ fontSize: "calc(10px*var(--app-text-scale,1))", color: "color-mix(in srgb, var(--c-adv-text) 77%, transparent)", lineHeight: 1.6, padding: "8px 10px", borderRadius: 8, background: "color-mix(in srgb, var(--c-adv-text) 2.5%, transparent)", marginBottom: 8 }}>
-                          {section.helper}
-                        </div>
-                        <textarea
-                          value={section.value}
-                          onChange={e => section.onChange(e.target.value)}
-                          placeholder={section.placeholder}
-                          style={{
-                            ...S.input,
-                            minHeight: section.minHeight ?? 220,
-                            fontSize: "calc(12px*var(--app-text-scale,1))",
-                            lineHeight: 1.5,
-                            fontFamily: "monospace",
-                          }}
-                        />
-                        <div style={{ fontSize: "calc(9px*var(--app-text-scale,1))", color: "var(--c-text)", textAlign: "center", marginTop: 6 }}>
-                          目前顯示的即為實際使用的提示詞，可直接修改
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-
-            {/* Save + Reset buttons */}
-            <div style={{ display: "flex", gap: 8 }}>
-              <button onClick={() => {
+            <div className="adv-foot">
+              <button type="button" className="adv-pill" onClick={resetCurrentPrompt}>重置目前提示詞</button>
+              <button type="button" className="adv-pill" data-tone="main" onClick={() => {
                 saveDMPrompts(dmPrompts);
                 saveDMTokenConfig(dmTokenConfig);
                 saveAdventureSummaryConfig(summaryConfig);
                 saveAdventureInteractionConfig(adventureConfig);
                 setMode("list");
-              }} style={{ ...S.primaryBtn, flex: 1 }}>
-                儲存
-              </button>
-              <button onClick={resetCurrentPrompt} style={{
-                flexShrink: 0, padding: "14px 20px", borderRadius: 10, border: "1px solid color-mix(in srgb, var(--c-adv-text) 10%, transparent)",
-                background: "transparent", color: "color-mix(in srgb, var(--c-adv-text) 77%, transparent)", fontSize: "calc(12px*var(--app-text-scale,1))",
-                cursor: "pointer", fontFamily: "inherit", whiteSpace: "nowrap",
-              }}>
-                重置目前提示詞
-              </button>
+              }}>儲存</button>
             </div>
-          </div>
+          </div></div>
         )}
+      </PageShell>
 
-      </div>
-
-      {mode === "list" && (
-        <button
-          type="button"
-          aria-label="建立冒險世界"
-          onClick={() => setMode("create")}
-          style={{
-            position: "absolute",
-            right: 22,
-            bottom: "calc(28px + var(--home-bar,0px))",
-            zIndex: 30,
-            width: 56,
-            height: 56,
-            borderRadius: "50%",
-            border: "1px solid color-mix(in srgb, var(--c-adv-text) 77%, transparent)",
-            background: "var(--c-adv-accent)",
-            color: "var(--c-adv-bg)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            boxShadow: "0 16px 38px color-mix(in srgb, var(--ui-depth) 45%, transparent)",
-            cursor: "pointer",
-          }}
-        >
-          <Plus size={24} strokeWidth={1.6} />
-        </button>
-      )}
-
-      {/* Delete confirm dialog */}
+      {/* 刪除確認 */}
       {deleteConfirmId && (
-        <div onClick={() => setDeleteConfirmId(null)} style={{ position: "absolute", inset: 0, zIndex: 50, background: "color-mix(in srgb, var(--ui-depth) 60%, transparent)", display: "flex", alignItems: "center", justifyContent: "center", padding: 24 }}>
-          <div onClick={e => e.stopPropagation()} style={{ background: "color-mix(in srgb, var(--c-adv-panel-bg) 98%, transparent)", borderRadius: 12, border: "1px solid color-mix(in srgb, var(--c-danger) 15%, transparent)", padding: 20, maxWidth: 280, width: "100%", textAlign: "center" }}>
-            <div style={{ fontSize: "calc(14px*var(--app-text-scale,1))", fontWeight: 600, marginBottom: 8 }}>確認刪除？</div>
-            <div style={{ fontSize: "calc(12px*var(--app-text-scale,1))", color: "color-mix(in srgb, var(--c-adv-text) 77%, transparent)", marginBottom: 16 }}>這個世界的所有資料和存檔將被永久刪除</div>
-            <div style={{ display: "flex", gap: 8 }}>
-              <button onClick={() => setDeleteConfirmId(null)} style={{ flex: 1, padding: "10px 0", borderRadius: 8, border: "1px solid color-mix(in srgb, var(--c-adv-text) 10%, transparent)", background: "transparent", color: "color-mix(in srgb, var(--c-adv-text) 77%, transparent)", fontSize: "calc(13px*var(--app-text-scale,1))", cursor: "pointer", fontFamily: "inherit" }}>
-                取消
-              </button>
-              <button onClick={() => handleDelete(deleteConfirmId)} style={{ flex: 1, padding: "10px 0", borderRadius: 8, border: "none", background: "color-mix(in srgb, var(--c-danger) 20%, transparent)", color: "color-mix(in srgb, var(--c-danger) 60%, var(--c-adv-text))", fontSize: "calc(13px*var(--app-text-scale,1))", cursor: "pointer", fontFamily: "inherit" }}>
-                刪除
-              </button>
+        <div className="adv-scrim" onClick={() => setDeleteConfirmId(null)}>
+          <div className="adv-paper" role="alertdialog" aria-label="確認刪除" onClick={e => e.stopPropagation()}>
+            <h3>確認刪除？</h3>
+            <p>這個世界的所有資料和存檔將被永久刪除</p>
+            <div className="adv-foot">
+              <button type="button" className="adv-pill" onClick={() => setDeleteConfirmId(null)}>取消</button>
+              <button type="button" className="adv-pill" data-tone="danger" onClick={() => handleDelete(deleteConfirmId)}>刪除</button>
             </div>
           </div>
         </div>
       )}
 
-      {/* ── World-gen failure dialog (reason + raw LLM output, adventure-styled) ── */}
+      {/* 世界生成失敗：原因與模型原始輸出 */}
       {genError && (
-        <div className="modal-overlay" data-ui="modal" style={{ padding: 20 }} onClick={() => setGenError(null)}>
-          <div
-            onClick={e => e.stopPropagation()}
-            style={{
-              width: "100%", maxWidth: 440, maxHeight: "78%", display: "flex", flexDirection: "column",
-              background: "var(--c-adv-panel-bg)", border: "1px solid var(--c-adv-accent-dim)",
-              borderRadius: 14, boxShadow: "0 16px 48px color-mix(in srgb, var(--ui-depth) 55%, transparent)", overflow: "hidden",
-            }}
-          >
-            <div style={{ padding: "16px 18px 12px", borderBottom: "1px solid var(--c-adv-accent-dim)" }}>
-              <div style={{ color: "var(--c-adv-accent)", fontSize: "calc(15px*var(--app-text-scale,1))", fontWeight: 600, letterSpacing: "0.04em" }}>⚠ 世界生成失敗</div>
-              <div style={{ color: "var(--c-adv-text-dim)", fontSize: "calc(12px*var(--app-text-scale,1))", marginTop: 6, lineHeight: 1.6 }}>{genError.reason}</div>
-            </div>
+        <div className="adv-scrim" data-ui="modal" onClick={() => setGenError(null)}>
+          <div className="adv-paper" role="dialog" aria-label="世界生成失敗" onClick={e => e.stopPropagation()}>
+            <h3>世界生成失敗</h3>
+            <p>{genError.reason}</p>
             {genError.raw ? (
-              <div style={{ padding: "12px 18px", overflowY: "auto", flex: 1, minHeight: 0 }}>
-                <div style={{ color: "var(--c-adv-text-muted)", fontSize: "calc(10px*var(--app-text-scale,1))", letterSpacing: "0.12em", textTransform: "uppercase", marginBottom: 6 }}>AI 原始輸出</div>
-                <pre style={{ margin: 0, whiteSpace: "pre-wrap", wordBreak: "break-word", color: "var(--c-adv-text)", fontSize: "calc(11px*var(--app-text-scale,1))", lineHeight: 1.65, fontFamily: '"Courier New", monospace', background: "color-mix(in srgb, var(--c-adv-text) 6%, transparent)", border: "1px solid color-mix(in srgb, var(--c-adv-text) 6%, transparent)", borderRadius: 8, padding: "10px 12px" }}>{genError.raw}</pre>
+              <div className="adv-raw">
+                <small>AI 原始輸出</small>
+                <pre>{genError.raw}</pre>
               </div>
-            ) : (
-              <div style={{ padding: "14px 18px", color: "var(--c-adv-text-muted)", fontSize: "calc(11px*var(--app-text-scale,1))", flex: 1 }}>（模型沒有返回任何內容，可能是網路中斷或請求超時）</div>
-            )}
-            <div style={{ display: "flex", gap: 10, padding: "12px 18px 16px", borderTop: "1px solid var(--c-adv-accent-dim)" }}>
-              {genError.raw && (
-                <button
-                  type="button"
-                  onClick={() => { navigator.clipboard?.writeText(genError.raw).catch(() => {}); }}
-                  style={{ flex: 1, padding: "10px 0", borderRadius: 8, border: "1px solid var(--c-adv-accent-dim)", background: "transparent", color: "var(--c-adv-accent)", fontSize: "calc(12.5px*var(--app-text-scale,1))", cursor: "pointer", fontFamily: "inherit" }}
-                >
-                  複製原始輸出
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => setGenError(null)}
-                style={{ flex: 1, padding: "10px 0", borderRadius: 8, border: "none", background: "var(--c-adv-accent-dim)", color: "var(--c-adv-accent)", fontSize: "calc(12.5px*var(--app-text-scale,1))", cursor: "pointer", fontFamily: "inherit", fontWeight: 600 }}
-              >
-                知道了
-              </button>
+            ) : <p>（模型沒有返回任何內容，可能是網路中斷或請求逾時）</p>}
+            <div className="adv-foot">
+              {genError.raw && <button type="button" className="adv-pill" onClick={() => { navigator.clipboard?.writeText(genError.raw).catch(() => {}); }}>複製原始輸出</button>}
+              <button type="button" className="adv-pill" onClick={() => setGenError(null)}>知道了</button>
             </div>
           </div>
         </div>
