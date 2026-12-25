@@ -1,8 +1,14 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useLayoutEffect } from "react";
 import styles from "./reading-shelf.module.css";
-import { Bookmark, ChevronLeft, Palette, Plus, Settings } from "lucide-react";
+import { Bookmark, ChevronRight, Ellipsis, Palette, Plus, Search, Settings, Trash2, X } from "lucide-react";
+import { ShelfShade, type ShadeBlock } from "./reading-shelf-shade";
+import { PageShell } from "@/components/ui/page-shell";
+import { BottomSheet } from "@/components/ui/modal";
+import { ArtPiece, BookCover, BookSpine, wallSpot } from "./reading-book";
+import { prefersStill } from "./reading-book-flight";
+import { arrangeBooks, bookBuild, BOOKEND_ART, OPEN_BOOK_ART, tallestBook } from "./reading-book-art";
 import { loadBooks, addBook, deleteBook, saveChapters, loadProgress, saveRawFile } from "@/lib/reading-storage";
 import { decodeTxtArrayBuffer, parseTxtContent, parseEpubFile, PDF_PAGES_PER_CHAPTER } from "@/lib/reading-parser";
 import { loadReadingInteractionConfig } from "@/lib/reading-storage";
@@ -13,6 +19,10 @@ import { ReadingInteractionDialog } from "./reading-interaction-dialog";
 import { kvGet, kvSet, kvRemove } from "@/lib/kv-db";
 
 type Props = {
+    /** 正在讀書時書架藏在後面；回來時重讀進度 */
+    active: boolean;
+    /** 拿下來的那本，架上先空著 */
+    takenId?: string;
     onOpenBook: (book: Book) => void;
     onClose: () => void;
     appearance: ReadingAppearance;
@@ -87,7 +97,7 @@ function buildImportError(stage: string, err: unknown, format?: Book["format"]):
     };
 }
 
-export function ReadingShelf({ onOpenBook, onClose, appearance, backgroundUrl, onSaveAppearance }: Props) {
+export function ReadingShelf({ active, takenId, onOpenBook: openBook, onClose, appearance, backgroundUrl, onSaveAppearance }: Props) {
     const [books, setBooks] = useState<Book[]>([]);
     const [progressMap, setProgressMap] = useState<Record<string, {
         chapterIndex: number;
@@ -105,7 +115,38 @@ export function ReadingShelf({ onOpenBook, onClose, appearance, backgroundUrl, o
     const [search, setSearch] = useState("");
     const [showAppearanceDialog, setShowAppearanceDialog] = useState(false);
     const [showInteractionDialog, setShowInteractionDialog] = useState(false);
+    const [progressReady, setProgressReady] = useState(false);
+    const [managing, setManaging] = useState(false);
+    const [infoId, setInfoId] = useState<string | null>(null);
+    const [shelfSize, setShelfSize] = useState({ width: 0, height: 0, room: 0, top: 0 });
+    const [shelfPage, setShelfPage] = useState(0);
+    const rowRef = useRef<HTMLDivElement>(null);
+    const pressRef = useRef<{ timer: number; x: number; y: number; held: boolean } | null>(null);
     const fileRef = useRef<HTMLInputElement>(null);
+
+    useLayoutEffect(() => {
+        const row = rowRef.current;
+        if (!row) return;
+        const page = row.closest<HTMLElement>("[data-shelf-wall]");
+        if (!page) return;
+        const measure = () => {
+            const zoom = page.getBoundingClientRect().width / page.clientWidth || 1;
+            const top = (row.getBoundingClientRect().top - page.getBoundingClientRect().top) / zoom;
+            const next = { width: row.clientWidth, height: page.clientHeight, room: row.clientHeight - 6, top };
+            setShelfSize(prev => prev.width === next.width && prev.height === next.height && prev.room === next.room && prev.top === next.top ? prev : next);
+        };
+        measure();
+        const observer = new ResizeObserver(measure);
+        observer.observe(row);
+        observer.observe(page);
+        return () => observer.disconnect();
+    }, []);
+
+    const onOpenBook = (book: Book) => {
+        setInfoId(null);
+        setManaging(false);
+        openBook(book);
+    };
 
     const persistImportDiagnostic = (payload: ImportDiagnostic | null) => {
         if (typeof window === "undefined") return;
@@ -117,12 +158,13 @@ export function ReadingShelf({ onOpenBook, onClose, appearance, backgroundUrl, o
     };
 
     useEffect(() => {
+        if (!active) return;
         const allBooks = loadBooks();
         setBooks(allBooks);
         (async () => {
             const map: typeof progressMap = {};
             for (const b of allBooks) {
-                const p = await loadProgress(b.id);
+                const p = await loadProgress(b.id).catch(() => null);
                 map[b.id] = {
                     chapterIndex: p?.chapterIndex ?? 0,
                     total: b.totalChapters,
@@ -135,9 +177,10 @@ export function ReadingShelf({ onOpenBook, onClose, appearance, backgroundUrl, o
                 };
             }
             setProgressMap(map);
+            setProgressReady(true);
         })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
+    }, [active]);
 
     useEffect(() => {
         if (typeof window === "undefined") return;
@@ -352,7 +395,10 @@ export function ReadingShelf({ onOpenBook, onClose, appearance, backgroundUrl, o
     const handleDelete = async (bookId: string) => {
         if (!confirm("確定刪除這本書嗎？")) return;
         await deleteBook(bookId);
-        setBooks(loadBooks());
+        const rest = loadBooks();
+        setBooks(rest);
+        setInfoId(null);
+        if (rest.length === 0) setManaging(false);
     };
 
     const recent = search.trim() ? undefined : books.reduce<Book | undefined>((latest, book) => {
@@ -360,165 +406,233 @@ export function ReadingShelf({ onOpenBook, onClose, appearance, backgroundUrl, o
         if (!time || !Number.isFinite(Date.parse(time))) return latest;
         return !latest || Date.parse(time) > Date.parse(progressMap[latest.id].lastReadAt ?? "") ? book : latest;
     }, undefined);
-    const shelfBooks = recent ? [recent, ...filteredBooks.filter(book => book.id !== recent.id)] : filteredBooks;
+    const shelfBooks = arrangeBooks(filteredBooks);
 
-    const formatBadge = (f: string) => f.toUpperCase();
+    const searching = Boolean(search.trim());
+    const infoBook = infoId ? books.find(book => book.id === infoId) : undefined;
 
-    const coverGradients = ["linen", "mist", "graphite", "sage", "cream", "parchment"] as const;
-    const coverLayouts = ["layout-1", "layout-2", "layout-3", "layout-4"] as const;
+    const readState = (book: Book) => {
+        const prog = progressMap[book.id];
+        if (!prog?.hasProgress) return null;
+        const fallbackFraction = prog.total > 0 ? Math.min(1, Math.max(0, (prog.chapterIndex + 1) / prog.total)) : 0;
+        const pct = Math.round(Math.min(1, Math.max(0, prog.fraction ?? fallbackFraction)) * 100);
+        const chapter = Math.max(1, prog.chapterIndex + 1);
+        const meta = prog.scope === "book" && prog.current && prog.pageTotal
+            ? `${prog.current}/${prog.pageTotal}`
+            : prog.current && prog.pageTotal
+                ? `第 ${chapter} 章 · ${prog.current}/${prog.pageTotal}`
+                : `第 ${chapter}/${Math.max(1, prog.total)} 章`;
+        return { pct, meta, short: prog.scope !== "book" && !prog.current ? `第 ${chapter} 章` : meta };
+    };
+
+    // 一次滑一整層，書不會被左右切掉；最後一層靠著書擋
+    const tallest = tallestBook(shelfSize.width, shelfSize.room);
+    const SIDE = 18;
+    const sizes = new Map(shelfBooks.map(book => {
+        const { tall, ratio } = bookBuild(book.title);
+        const height = Math.round(tallest * tall);
+        return [book.id, { height, width: Math.round(height * ratio) }] as const;
+    }));
+    const widthOf = (page: Book[]) => page.reduce((sum, book) => sum + (sizes.get(book.id)?.width ?? 0), 0);
+    const pages: Book[][] = [];
+    let used = 0;
+    for (const book of tallest > 0 ? shelfBooks : []) {
+        const width = sizes.get(book.id)?.width ?? 0;
+        if (!pages.length || used + width > shelfSize.width - SIDE * 2) { pages.push([]); used = 0; }
+        pages[pages.length - 1].push(book);
+        used += width;
+    }
+    const bookend = { height: Math.round(tallest * 0.36), width: Math.round(tallest * 0.36 * BOOKEND_ART.ratio) };
+    const showBookend = pages.length > 0 && used + bookend.width <= shelfSize.width - SIDE * 2;
+    const spotAt = (left: number, size: { width: number; height: number }) =>
+        wallSpot(shelfSize, { left, top: shelfSize.top + shelfSize.room - size.height, ...size });
+
+    // 放進新書：新的從上面放下來、其他讓位；拿掉一本：其他靠攏。翻頁、搜尋、重進都不播
+    const places = new Map<string, number>();
+    pages.forEach((page, index) => {
+        let left = index * shelfSize.width + (shelfSize.width - widthOf(page) - (showBookend && index === pages.length - 1 ? bookend.width : 0)) / 2;
+        for (const book of page) { places.set(book.id, left); left += sizes.get(book.id)?.width ?? 0; }
+    });
+    const placesRef = useRef<{ books: Book[]; places: Map<string, number> } | null>(null);
+    useLayoutEffect(() => {
+        const before = placesRef.current;
+        const row = rowRef.current;
+        if (!progressReady || searching || !row) return;
+        placesRef.current = { books, places };
+        if (!before || before.books === books || !active || prefersStill(row)) return;
+        const added = books.filter(book => !before.places.has(book.id));
+        const gone = before.places.size + added.length - books.length;
+        if (added.length + gone !== 1) return;
+        if (added[0]) {
+            const tier = row.querySelector<HTMLElement>(`[data-book="${CSS.escape(added[0].id)}"]`)?.closest<HTMLElement>("[data-shelf-page]");
+            if (tier) row.scrollLeft = tier.offsetLeft;
+        }
+        row.querySelectorAll<HTMLElement>("[data-book]").forEach(element => {
+            const id = element.dataset.book ?? "";
+            const now = places.get(id) ?? 0, was = before.places.get(id);
+            if (was === undefined) {
+                element.animate([{ opacity: 0, transform: "translateY(-54px)" }, { offset: 0.35, opacity: 1 }, { transform: "none" }], { duration: 460, delay: 140, easing: "cubic-bezier(.3,.7,.3,1)", fill: "backwards" });
+            } else if (Math.abs(was - now) > 0.5 && Math.abs(was - now) < shelfSize.width) {
+                element.animate([{ transform: `translateX(${was - now}px)` }, { transform: "none" }], { duration: 340, easing: "cubic-bezier(.215,.61,.355,1)" });
+            }
+        });
+    // 只看藏書有沒有增減
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [books, progressReady, searching, shelfSize.width]);
+
+    // 眼前這層的封面和翻開的書先抓好，點下去才不會先看到色塊
+    const covers = [...new Set((pages[shelfPage] ?? []).map(book => bookBuild(book.title).art.cover.src))].join(" ");
+    useEffect(() => {
+        if (!covers) return;
+        const timer = window.setTimeout(() => [OPEN_BOOK_ART, ...covers.split(" ")].forEach(src => { new Image().src = src; }), 300);
+        return () => window.clearTimeout(timer);
+    }, [covers]);
+
+    const releasePress = () => { if (pressRef.current) window.clearTimeout(pressRef.current.timer); };
+    const bookButton = (book: Book, left: number) => {
+        const state = readState(book);
+        const size = sizes.get(book.id) ?? { width: 0, height: 0 };
+        return (
+            <button key={book.id} type="button" className={styles.book} data-book={book.id} data-taken={book.id === takenId ? "" : undefined}
+                data-thin={size.width < 36 ? "" : undefined}
+                style={size}
+                aria-label={managing ? `整理《${book.title}》` : `閱讀《${book.title}》${state ? `，已讀 ${state.pct}%` : ""}`}
+                onPointerDown={(e) => {
+                    releasePress();
+                    const press = { timer: 0, x: e.clientX, y: e.clientY, held: false };
+                    press.timer = window.setTimeout(() => { press.held = true; setInfoId(book.id); }, 480);
+                    pressRef.current = press;
+                }}
+                onPointerMove={(e) => { const press = pressRef.current; if (press && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 8) releasePress(); }}
+                onPointerUp={releasePress}
+                onPointerCancel={releasePress}
+                onPointerLeave={releasePress}
+                onContextMenu={(e) => { e.preventDefault(); releasePress(); if (pressRef.current) pressRef.current.held = true; setInfoId(book.id); }}
+                onClick={(e) => {
+                    // 長按已經打開書籍資料，放開手不要再開書；鍵盤觸發（detail 0）不受影響
+                    if (e.detail > 0 && pressRef.current?.held) return;
+                    if (managing) setInfoId(book.id); else onOpenBook(book);
+                }}>
+                <BookSpine book={book} spot={spotAt(left, size)} />
+                {managing && <span className={styles.badge} aria-hidden="true"><Ellipsis size={15} /></span>}
+            </button>
+        );
+    };
+    const progressBar = (pct: number) => (
+        <span className={styles.progress}>
+            <span className={styles.track} role="progressbar" aria-label="閱讀進度" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+                <span style={{ transform: `scaleX(${pct / 100})` }} />
+            </span>
+            <span>{pct}%</span>
+        </span>
+    );
+    const recentState = recent ? readState(recent) : null;
+    const infoState = infoBook ? readState(infoBook) : null;
 
     return (
-        <div className={`reading-app-surface absolute inset-0 z-[100] flex flex-col ${styles.shelf}`}>
-            <header className="reading-shelf-header">
-                <div className="reading-shelf-appbar">
-                    <button className="reading-shelf-back" type="button" onClick={onClose} aria-label="返回">
-                        <ChevronLeft size={22} strokeWidth={2.5} />
-                    </button>
-                    <div className="reading-shelf-title-stack">
-                        <h1 className="reading-shelf-title">書架</h1>
-                        <span className="reading-shelf-subtitle">共 {books.length} 本書</span>
-                    </div>
-                    <div className="reading-shelf-actions">
-                        <button className="reading-shelf-action-btn" type="button" onClick={() => setShowInteractionDialog(true)} aria-label="閱讀設定">
-                            <Settings size={16} strokeWidth={1.7} />
-                        </button>
-                        <button className="reading-shelf-action-btn" type="button" onClick={() => setShowAppearanceDialog(true)} aria-label="閱讀外觀">
-                            <Palette size={16} strokeWidth={1.7} />
-                        </button>
-                        <button type="button" className="reading-shelf-action-btn reading-shelf-action-primary"
-                            aria-label="匯入書籍" disabled={importing} onClick={() => fileRef.current?.click()}>
-                            <Plus size={18} />
-                        </button>
-                        <input ref={fileRef} type="file" accept=".txt,.epub,.pdf" onChange={handleFileUpload} className="hidden" disabled={importing} />
-                    </div>
-                </div>
-            </header>
+        <div className={`reading-app-surface absolute inset-0 z-[100] ${styles.shelf}`} data-custom={backgroundUrl ? "" : undefined}>
+            <div className={styles.page} data-shelf-wall=""><PageShell
+                title="書架"
+                onBack={onClose}
+                rightAction={<span className={styles.actions}>
+                    <button type="button" onClick={() => setShowInteractionDialog(true)} aria-label="閱讀設定"><Settings size={21} strokeWidth={1.6} /></button>
+                    <button type="button" onClick={() => setShowAppearanceDialog(true)} aria-label="閱讀外觀"><Palette size={21} strokeWidth={1.6} /></button>
+                    <button type="button" aria-label="匯入書籍" disabled={importing} onClick={() => fileRef.current?.click()}><Plus size={23} strokeWidth={1.5} /></button>
+                </span>}
+            >
+                <input ref={fileRef} type="file" accept=".txt,.epub,.pdf" onChange={handleFileUpload} className="hidden" disabled={importing} />
 
-            <div className="reading-shelf-body">
-                <div className="px-4 pb-3">
-                    <div className="reading-search-bar">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                        <input
-                            value={search}
-                            onChange={e => setSearch(e.target.value)}
-                            placeholder={`搜尋 ${books.length} 本書`}
-                            className="reading-search-input"
-                        />
-                    </div>
-                </div>
+                <label className={styles.search}>
+                    <Search size={17} strokeWidth={1.3} aria-hidden="true" />
+                    <input value={search} onChange={e => setSearch(e.target.value)} placeholder="搜尋書籍" aria-label="搜尋書籍" />
+                </label>
 
-                {importing && (
-                    <div role="status" className="text-center ts-13 py-2" style={{ color: "var(--c-icon-active)" }}>
-                        {importStatus ? `匯入中：${importStatus}` : "匯入中..."}
-                    </div>
-                )}
-                {importError && (
-                    <div className="modal-overlay" data-ui="modal" onClick={dismissImportError}>
-                        <div className="reading-import-error-card reading-import-error-dialog" onClick={(e) => e.stopPropagation()}>
-                            <button type="button" className="reading-import-error-close" onClick={dismissImportError} aria-label="關閉">✕</button>
-                            <div className="reading-import-error-kicker">IMPORT ERROR</div>
-                            <div className="ts-13 font-medium" style={{ color: "#2f261f" }}>匯入失敗</div>
-                            <div className="ts-12 mt-1" style={{ color: "#7f7266" }}>{importError.summary}</div>
-                            {importError.detail && (
-                                <div className="ts-11 mt-2 break-all reading-import-error-detail" style={{ color: "#a39487" }}>{importError.detail}</div>
-                            )}
-                            <button type="button" className="reading-import-error-ok" onClick={dismissImportError}>知道了</button>
-                        </div>
-                    </div>
-                )}
-
-                {books.length === 0 ? (
-                    <section className={styles.empty}>
-                        <img src="/dusk-sky.webp" alt="" />
-                        <div>
-                            <h2>還沒有書籍</h2>
-                            <button type="button" className="system-primary" disabled={importing} onClick={() => fileRef.current?.click()}>
-                                匯入書籍
-                            </button>
-                        </div>
-                    </section>
-                ) : filteredBooks.length === 0 ? (
-                    <div className="py-10 text-center ts-14">沒有匹配的書籍</div>
-                ) : (
-                    <div className="reading-book-list motion-stack">
-                        {shelfBooks.map((book, index) => {
-                            const prog = progressMap[book.id];
-                            const fallbackFraction = prog?.hasProgress && prog.total > 0
-                                ? Math.min(1, Math.max(0, (prog.chapterIndex + 1) / prog.total))
-                                : 0;
-                            const progressFraction = prog?.hasProgress
-                                ? Math.min(1, Math.max(0, prog.fraction ?? fallbackFraction))
-                                : 0;
-                            const progressPct = Math.round(progressFraction * 100);
-                            const progressMeta = !prog?.hasProgress
-                                ? null
-                                : prog.scope === "book" && prog.current && prog.pageTotal
-                                    ? `${prog.current}/${prog.pageTotal}`
-                                    : prog.current && prog.pageTotal
-                                        ? `第${Math.max(1, prog.chapterIndex + 1)}章 · ${prog.current}/${prog.pageTotal}`
-                                        : `第${Math.max(1, prog.chapterIndex + 1)}/${Math.max(1, prog.total)}章`;
-                            const gradient = coverGradients[(book.title.codePointAt(0) ?? 0) % coverGradients.length];
-                            const layout = coverLayouts[(book.title.length + (book.author?.length || 0)) % coverLayouts.length];
+                <section className={styles.stage} aria-label="書架">
+                    <span className={styles.plank} aria-hidden="true" />
+                    <div ref={rowRef} className={styles.row} data-shelf-row="" onScroll={(e) => setShelfPage(Math.round(e.currentTarget.scrollLeft / Math.max(1, e.currentTarget.clientWidth)))}>
+                        {progressReady && pages.map((page, index) => {
+                            const withBookend = showBookend && index === pages.length - 1;
+                            let left = (shelfSize.width - widthOf(page) - (withBookend ? bookend.width : 0)) / 2;
+                            let edge = left;
+                            const blocks: ShadeBlock[] = page.map(book => {
+                                const size = sizes.get(book.id) ?? { width: 0, height: 0 };
+                                const block = { id: book.id, left: edge, ...size, away: book.id === takenId };
+                                edge += size.width;
+                                return block;
+                            });
+                            if (withBookend) blocks.push({ id: "bookend", left: edge, width: bookend.width, height: bookend.height, away: false, round: true });
                             return (
-                                <div key={book.id} className={styles.entry} data-recent={book === recent || undefined}>
-                                    {book === recent && <h2 className={styles.label}><Bookmark size={15} fill="currentColor" />最近閱讀</h2>}
-                                    {index === (recent ? 1 : 0) && (
-                                        <h2 className={styles.label}>{search.trim() ? `搜尋結果 · ${shelfBooks.length}` : recent ? "其他藏書" : "全部藏書"}</h2>
-                                    )}
-                                    <div className="reading-list-item">
-                                        <button type="button" className={styles.open} onClick={() => onOpenBook(book)}>
-                                            <span className={`reading-list-cover reading-list-cover--${gradient} reading-list-cover--${layout}`}>
-                                                <svg className={styles.landscape} viewBox="0 0 100 80" aria-hidden="true">
-                                                    <circle cx="71" cy="29" r="14" fill="var(--ui-light)" opacity=".84" />
-                                                    <path d="M0 47 27 22 61 46 100 31V80H0" fill="var(--ui-light)" opacity=".38" />
-                                                    <path d="M0 54 38 67 72 42 100 55V80H0" fill="var(--ui-depth)" opacity=".32" />
-                                                    <path d="M0 62Q29 53 66 68L100 61V80H0" fill="var(--ui-depth)" opacity=".38" />
-                                                </svg>
-                                                <span className="reading-list-cover-author">{book.author || ""}</span>
-                                                <span className="reading-list-cover-title">{book.title}</span>
-                                            </span>
-                                            <span className="reading-list-info">
-                                                <span className="reading-list-title">{book.title}</span>
-                                                {book.author && <span className="reading-list-author">{book.author}</span>}
-                                                <span className="reading-list-meta">
-                                                    <span className="reading-list-badge">{formatBadge(book.format)}</span>
-                                                    <span>{book.totalChapters}章</span>
-                                                </span>
-                                                <span className="reading-list-progress-row">
-                                                    <span className="reading-list-progress-label">
-                                                        {prog?.hasProgress ? `閱讀進度 ${progressPct}%` : "未開始閱讀"}
-                                                    </span>
-                                                    {progressMeta && (
-                                                        <span className="reading-list-progress-meta">
-                                                            {progressMeta}
-                                                        </span>
-                                                    )}
-                                                </span>
-                                                <span className="reading-list-progress-track" aria-hidden="true">
-                                                    <span className="reading-list-progress-fill" style={{ width: `${prog?.hasProgress ? progressPct : 0}%` }} />
-                                                </span>
-                                            </span>
-                                        </button>
-                                        <button
-                                            aria-label={`刪除《${book.title}》`}
-                                            className="reading-list-delete"
-                                            onClick={(e) => { e.stopPropagation(); handleDelete(book.id); }}
-                                        >
-                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                                                <polyline points="3 6 5 6 21 6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-                                            </svg>
-                                        </button>
-                                    </div>
-                                </div>
+                            <div key={index} className={styles.tier} data-shelf-page="">
+                                <ShelfShade blocks={blocks} width={shelfSize.width} height={shelfSize.room} />
+                                {page.map(book => { const at = left; left += sizes.get(book.id)?.width ?? 0; return bookButton(book, at); })}
+                                {withBookend && (
+                                    <span className={styles.bookend} style={bookend} aria-hidden="true"><ArtPiece piece={BOOKEND_ART} spot={spotAt(left, bookend)} /></span>
+                                )}
+                            </div>
                             );
                         })}
                     </div>
-                )}
+                    {pages.length > 1 && <span className={styles.dots} aria-hidden="true">{pages.map((page, index) => <i key={page[0].id} data-on={index === Math.min(shelfPage, pages.length - 1) ? "" : undefined} />)}</span>}
+                </section>
 
-                <div className="reading-shelf-footer">
-                    共 {books.length} 本書籍
+                {progressReady && (
+                    <div className={styles.below}>
+                        {searching && <h2 className={styles.label}>{shelfBooks.length > 0 ? `搜尋結果 · ${shelfBooks.length}` : "沒有符合的書籍"}</h2>}
+                        {recent && recentState && (
+                            <section className={styles.recent}>
+                                <h2><Bookmark size={17} strokeWidth={1.3} />最近閱讀</h2>
+                                <div className={styles.recentBody}>
+                                    <div>
+                                        <strong>{recent.title}</strong>
+                                        <span>{recentState.short}</span>
+                                        {progressBar(recentState.pct)}
+                                    </div>
+                                    <button type="button" className={styles.pill} onClick={() => onOpenBook(recent)}><span>繼續閱讀<ChevronRight size={14} strokeWidth={1.2} /></span></button>
+                                </div>
+                            </section>
+                        )}
+                        <div className={styles.tools}>
+                            <button type="button" disabled={importing} onClick={() => fileRef.current?.click()}><Plus size={19} strokeWidth={1.25} />{books.length === 0 ? "放第一本書" : "匯入書籍"}</button>
+                            {books.length > 0 && <button type="button" className={styles.manage} aria-pressed={managing} onClick={() => setManaging(on => !on)}>{managing ? "完成" : "整理"}</button>}
+                        </div>
+                        {books.length > 0 && <p className={styles.count}>共 {books.length} 本書籍</p>}
+                    </div>
+                )}
+            </PageShell></div>
+
+            {importing && <div role="status" className={styles.importing}>{importStatus ?? "正在匯入…"}</div>}
+
+            {importError && (
+                <div className="modal-overlay" data-ui="modal" onClick={dismissImportError}>
+                    <div className={`modal-dialog ${styles.importError}`} data-ui="modal-dialog" role="alertdialog" aria-label="匯入失敗" onClick={(e) => e.stopPropagation()}>
+                        <button type="button" className={styles.importClose} onClick={dismissImportError} aria-label="關閉"><X size={18} strokeWidth={1.6} /></button>
+                        <small>IMPORT ERROR</small>
+                        <h3 className="modal-title">匯入失敗</h3>
+                        <p>{importError.summary}</p>
+                        {importError.detail && <pre>{importError.detail}</pre>}
+                        <button type="button" className="ui-btn ui-btn-primary" onClick={dismissImportError}>知道了</button>
+                    </div>
                 </div>
-            </div>
+            )}
+
+            {infoBook && (
+                <BottomSheet title="書籍資料" onClose={() => setInfoId(null)}>
+                    <div className={styles.info}>
+                        <div className={styles.infoCover} style={{ aspectRatio: bookBuild(infoBook.title).art.cover.ratio }}><BookCover book={infoBook} shadow /></div>
+                        <div>
+                            <strong>{infoBook.title}</strong>
+                            {infoBook.author && <span>{infoBook.author}</span>}
+                            <span>{infoBook.format.toUpperCase()} · {infoBook.totalChapters} 章</span>
+                            <span>{infoState ? infoState.meta : "未開始閱讀"}</span>
+                            {infoState && progressBar(infoState.pct)}
+                        </div>
+                    </div>
+                    <div className={styles.infoActions}>
+                        <button type="button" className="ui-btn ui-btn-danger" aria-label={`刪除《${infoBook.title}》`} onClick={() => void handleDelete(infoBook.id)}><Trash2 size={16} strokeWidth={1.6} />刪除</button>
+                        <button type="button" className="ui-btn ui-btn-primary" onClick={() => onOpenBook(infoBook)}>{infoState ? "繼續閱讀" : "開始閱讀"}</button>
+                    </div>
+                </BottomSheet>
+            )}
 
             {showAppearanceDialog && (
                 <ReadingAppearanceDialog
