@@ -19,6 +19,9 @@
   --ledger-alert: rgb(255 180 186);
   --ledger-pill: rgb(240 241 246);
   --ledger-pill-ink: rgb(18 26 50);
+  /* 字級照設計圖量：主要 14.7、小字 11.7、分類名 11 */
+  --art-body: calc(14.7px * var(--app-text-scale, 1));
+  --art-small: calc(11.7px * var(--app-text-scale, 1));
   --art-dim-color: rgb(17 28 58 / 70%);
   /* 標題列跟著天空：背景透明、字用深墨 */
   --system-header: transparent;
@@ -64,7 +67,8 @@
   --ledger-over-text: rgb(255 210 216);
 }
 .ledger-page > .page-header { --c-text-title: var(--ledger-sky-ink); }
-.phone-shell .ledger-page.page-shell > .page-header .page-title { font: var(--float-weight, 400) var(--art-title)/1.35 var(--float-heading-light); }
+/* 重複一次 .ledger-page：共用的標題規則（atelier-type.css，管 .page-title 和 h1～h3）權重是五級，少一級就會被換回舊字型 */
+.phone-shell .ledger-page.ledger-page.page-shell > .page-header .page-title { font: var(--float-weight, 400) var(--art-title)/1.35 var(--float-art-serif-regular); letter-spacing: .07em; }
 .ledger-page > .page-header :is(.page-title, .page-back-btn), .ledger-hero { transition: color 200ms linear; }
 .ledger-page svg.lucide { stroke-width: 1.2; }
 /* 夕陽最亮的那一帶多暗一點，白字捲過去才清楚；一樣跟著捲動才出現 */
@@ -86,8 +90,8 @@
   gap: 16px;
   color: var(--ledger-ink);
   font-size: var(--art-body);
-  /* 整頁同一套細明體；這個字型本身就是細的，字重維持 400 */
-  font-family: var(--float-heading-light);
+  /* 照設計圖分工：標題、數字、主要文字明體；分類名、備註、日期和其他小字細黑體 */
+  font-family: var(--float-art-serif);
   font-weight: var(--float-weight, 400);
   overflow-wrap: anywhere;
   /* 往下捲時在標題列下緣淡掉，不和標題疊在一起 */
@@ -108,12 +112,13 @@
   flex-direction: column;
   align-items: center;
   color: var(--ledger-sky-ink);
- 
+  /* 深色字疊在亮底上，用粗一級的明體才跟設計圖一樣重 */
+  font-family: var(--float-art-serif-regular);
   letter-spacing: 0;
 }
-.ledger-month { flex: none; display: flex; align-items: center; justify-content: space-between; min-width: 215px; }
+.ledger-month { flex: none; display: flex; align-items: center; justify-content: space-between; min-width: 215px; margin: -1px 0 3px; }
 .ledger-month-btn { width: 44px; height: 44px; display: grid; place-items: center; }
-.ledger-body .ledger-month-name { margin: 0; letter-spacing: 0; font-size: var(--art-body); font-weight: 400; white-space: nowrap; }
+.phone-shell .ledger-page.ledger-page.page-shell .ledger-body .ledger-month-name { margin: 0; letter-spacing: 0; -webkit-text-stroke: .1px currentColor; font-family: inherit; font-size: var(--art-body); font-weight: 400; white-space: nowrap; }
 .ledger-ring { position: relative; flex: 0 1 176px; min-height: 120px; aspect-ratio: 1; display: grid; place-items: center; }
 .ledger-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .ledger-ring-track { stroke: var(--ledger-track); }
@@ -134,16 +139,13 @@
   background: #fff;
   box-shadow: 0 0 6px 2px rgb(255 255 255 / 70%);
 }
-.ledger-ring-text { position: relative; width: 80%; display: flex; flex-direction: column; align-items: center; text-align: center; }
-.ledger-ring-label { font-size: calc(16.5px * var(--app-text-scale, 1)); line-height: 1.3; }
-.ledger-ring-text strong { max-width: 100%; font-weight: inherit; line-height: 1.15; font-size: calc(33px * var(--app-text-scale, 1)); }
+.ledger-ring-text { position: relative; width: 80%; display: flex; flex-direction: column; align-items: center; text-align: center; translate: 0 -3.6px; }
+.ledger-ring-label { font-size: calc(17.4px * var(--app-text-scale, 1)); line-height: 1.3; -webkit-text-stroke: .2px currentColor; }
+.ledger-ring-text strong { max-width: 100%; font-weight: inherit; line-height: 1; letter-spacing: -.03em; font-family: var(--float-art-serif-large); font-size: calc(35.7px * var(--app-text-scale, 1)); }
 .ledger-ring-text strong[data-size="m"] { font-size: calc(22px * var(--app-text-scale, 1)); }
-.ledger-ring-text strong[data-size="s"] { font-size: calc(15px * var(--app-text-scale, 1)); }
-.ledger-ring-text strong[data-size="note"] { font-size: var(--art-small); line-height: 1.8; }
+.ledger-ring-text strong[data-size="s"] { font-family: inherit; letter-spacing: 0; line-height: 1.3; font-size: calc(15px * var(--app-text-scale, 1)); }
+.ledger-ring-text strong[data-size="note"] { font-family: inherit; letter-spacing: 0; font-size: var(--art-body); line-height: 1.8; }
 .ledger-stats { flex: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 0 48px; margin-top: auto; padding-block: 6px 3px; }
-/* 設計圖深色字比細明體再實一點點 */
-.ledger-hero :is(.ledger-month-name, .ledger-ring-label, .ledger-stat) { -webkit-text-stroke: .2px currentColor; }
-.ledger-hero .ledger-month-name { -webkit-text-stroke-width: .12px; }
 .ledger-stats[data-long="1"] { column-gap: 18px; font-size: var(--art-small); }
 .ledger-stat { display: inline-flex; align-items: baseline; gap: 4px; line-height: 1.5; }
 .ledger-stat .rolling-number { align-self: center; margin-top: -2px; white-space: pre; }
@@ -159,7 +161,9 @@
   border-radius: 18px;
   background: var(--ledger-panel);
 }
-.ledger-heading { margin: 0; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font: var(--float-weight, 400) var(--art-body)/1.5 var(--float-heading-light); }
+.phone-shell .ledger-page.ledger-page.page-shell .ledger-body .ledger-heading { letter-spacing: .02em; margin: 0; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font: var(--float-weight, 400) var(--art-body)/1.5 var(--float-art-serif); }
+/* 小字、備註、日期 */
+.ledger-body :is(.ledger-hint, .ledger-sums, .ledger-note, .ledger-date, .ledger-cat-btn, .ledger-item-note, .ledger-budget-value[data-unset="1"]) { font-family: var(--float-art-sans-light); }
 .ledger-hint { margin: 0; font-size: var(--art-small); line-height: 1.5; color: var(--ledger-soft); }
 .ledger-body .ledger-input {
   width: 100%;
@@ -181,9 +185,9 @@
 .ledger-budget { border-bottom: 1px solid var(--ledger-line); }
 .ledger-budget, .ledger-budget-open { display: flex; align-items: center; min-height: 44px; }
 .ledger-budget { flex-wrap: wrap; }
-.ledger-budget-open { flex: 1; min-width: 0; gap: 12px; text-align: left; font-size: var(--art-body); }
+.ledger-budget-open { flex: 1; min-width: 0; gap: 10px; text-align: left; font-size: var(--art-body); }
 .ledger-body .ledger-budget-open { padding: 0 6px; }
-.ledger-budget-label { flex: none; font-size: var(--art-body); }
+.ledger-budget-label { flex: none; font-size: var(--art-body); letter-spacing: .02em; }
 .ledger-budget > .ledger-budget-label { padding-left: 6px; }
 .ledger-budget-value { flex: 1; min-width: 0; text-align: right; }
 .ledger-budget-value[data-unset="1"] { color: var(--ledger-soft); font-size: var(--art-small); }
@@ -193,28 +197,26 @@
 .ledger-text-btn:disabled { color: var(--ledger-soft); cursor: default; }
 .ledger-icon-btn { flex: none; width: 44px; height: 44px; display: grid; place-items: center; }
 
-.ledger-kinds { display: grid; grid-template-columns: 1fr 1fr; }
-.ledger-body .ledger-kind { position: relative; min-height: 44px; padding-bottom: 5px; font-size: var(--art-body); }
+.ledger-kinds { display: grid; grid-template-columns: 1fr 1fr; padding-inline: 11px; }
+.ledger-body .ledger-kind { position: relative; min-height: 44px; padding-bottom: 5px; font-size: calc(14.2px * var(--app-text-scale, 1)); letter-spacing: .03em; }
 .ledger-body .ledger-kind { color: var(--ledger-soft); }
 .ledger-body .ledger-kind[aria-pressed="true"] { color: var(--ledger-ink); }
 .ledger-kind::after { content: ""; position: absolute; left: 50%; bottom: 4px; width: 79px; height: 1.4px; translate: -50%; background: currentColor; opacity: 0; }
 .ledger-kind[aria-pressed="true"]::after { opacity: 1; }
-.ledger-body .ledger-amount { margin-top: -5px; padding-top: 14px; padding-inline: 6px; border-bottom-color: rgb(255 255 255 / 66%); }
+.ledger-body .ledger-amount { margin-top: -5px; padding-top: 17px; padding-inline: 6px; border-bottom-color: rgb(255 255 255 / 66%); }
 
-.ledger-cats { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); padding: 13px 0 8px; border-bottom: 1px solid var(--ledger-line); }
+.ledger-cats { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); padding: 13px 0 8px; margin-inline: -4px -7px; }
 .ledger-cats[data-single="1"] { grid-template-columns: 60px; justify-content: center; }
-.ledger-cat-btn { min-height: 58px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; border-radius: 12px; font-size: var(--art-small); line-height: 1.3; }
-.ledger-body .ledger-cat-btn { position: relative; color: color-mix(in srgb, var(--ledger-ink) 90%, transparent); }
-/* 選中的只亮一點、下面一條短線，不放實心底 */
-.ledger-body .ledger-cat-btn[aria-pressed="true"] { color: var(--ledger-ink); }
+.ledger-cat-btn { min-height: 58px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border-radius: 12px; font-size: calc(10.9px * var(--app-text-scale, 1)); letter-spacing: .02em; line-height: 1.3; }
+.ledger-body .ledger-cat-btn { position: relative; }
+/* 選中的只有下面一條短線，不放實心底 */
 .ledger-cat-btn[aria-pressed="true"]::after { content: ""; position: absolute; left: 50%; bottom: 0; width: 16px; height: 1px; translate: -50%; background: currentColor; }
-.ledger-extra { display: flex; align-items: center; gap: 8px; }
-.ledger-body .ledger-note { flex: 1; border-bottom: 0; padding-inline: 6px; }
+.ledger-extra { display: flex; align-items: center; gap: 8px; border-top: 1px solid var(--ledger-line); }
+.ledger-body .ledger-note { flex: 1; border-bottom: 0; padding: 0 6px 4px; }
 .ledger-amount::placeholder { font-size: var(--art-body); }
-.ledger-note::placeholder { color: color-mix(in srgb, var(--ledger-ink) 82%, transparent); font-size: var(--art-small); }
-/* 設計圖的日期是細黑體數字 */
-.ledger-date > span { font-family: "Float Digits Light", var(--float-body); font-weight: 300; }
-.ledger-date { position: relative; flex: none; display: flex; align-items: center; gap: 8px; min-width: 44px; min-height: 44px; padding-inline: 6px; font-size: var(--art-small); cursor: pointer; }
+.ledger-note::placeholder { color: color-mix(in srgb, var(--ledger-ink) 82%, transparent); font-size: var(--art-small); letter-spacing: .026em; }
+.ledger-date > span { letter-spacing: .03em; }
+.ledger-date { position: relative; flex: none; display: flex; align-items: center; gap: 8px; min-width: 44px; min-height: 44px; padding-inline: 6px 2px; font-size: var(--art-small); cursor: pointer; }
 .ledger-date > input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; border: 0; opacity: 0; font-size: 16px; cursor: pointer; }
 .ledger-date:focus-within { outline: 2px solid transparent; }
 .ledger-date:has(input:focus-visible) { outline-color: currentColor; border-radius: 8px; }
@@ -233,7 +235,7 @@
   border-radius: 99px;
   background: var(--ledger-pill);
   color: var(--ledger-pill-ink);
-  font: var(--float-weight, 400) var(--art-body)/1.4 var(--float-heading-light);
+  font: var(--float-weight, 400) var(--art-body)/1.4 var(--float-art-serif-regular);
 }
 
 /* ── 往下捲：分類合計、月底回顧、流水 ── */

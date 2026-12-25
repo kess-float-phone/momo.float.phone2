@@ -259,7 +259,7 @@ export function LedgerApp({ onClose }: { onClose: () => void }) {
               <button type="button" className="ledger-budget-open" onClick={() => setEditingBudget(true)}>
                 <span className="ledger-budget-label">這個月的零用錢</span>
                 <span className="ledger-budget-value" data-unset={data.budget > 0 ? "0" : "1"}>{data.budget > 0 ? fmt(data.budget) : "設一個數字"}</span>
-                <Pencil size={16} strokeWidth={1.2} aria-hidden="true" />
+                <Pencil size={17} strokeWidth={1.2} aria-hidden="true" />
               </button>
             )}
           </div>
@@ -324,7 +324,7 @@ export function LedgerApp({ onClose }: { onClose: () => void }) {
             <div key={e.id} className={`ledger-item${e.id === addedId ? " motion-added" : ""}`} data-long={fmt(e.amount).length > 10 ? "1" : "0"}>
               <CategoryIcon name={e.category} />
               <div className="ledger-item-main">
-                <span className="ledger-item-top">{e.category}{e.note ? ` · ${e.note}` : ""}</span>
+                <span className="ledger-item-top">{e.category}{e.note ? <span className="ledger-item-note">·{e.note}</span> : null}</span>
                 <span className="ledger-hint">{e.date.slice(5).replaceAll("-", "/")}</span>
               </div>
               <span className="ledger-item-amt" data-type={e.type}>{e.type === "income" ? "+" : "-"}{fmt(e.amount)}</span>
