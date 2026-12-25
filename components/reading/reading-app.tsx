@@ -5,6 +5,8 @@ import { hydrateReadingStorage } from "@/lib/reading-storage";
 import { ReadingShelf } from "./reading-shelf";
 import { ReadingViewer } from "./reading-viewer";
 import { BookFlight, prefersStill, type FlightRect } from "./reading-book-flight";
+import { PanelExit } from "./reading-panel-exit";
+import { wallSpot } from "./reading-book";
 import bookStyles from "./reading-book.module.css";
 import shelfStyles from "./reading-shelf.module.css";
 import chromeStyles from "./reading-chrome.module.css";
@@ -144,7 +146,8 @@ export default function ReadingApp({ onClose }: Props) {
         if (tier && row) row.scrollLeft = tier.offsetLeft;
         const base = root.getBoundingClientRect(), box = spine.getBoundingClientRect();
         const zoom = base.width / root.clientWidth || 1;
-        return { left: (box.left - base.left) / zoom, top: (box.top - base.top) / zoom, width: box.width / zoom, height: box.height / zoom };
+        const rect = { left: (box.left - base.left) / zoom, top: (box.top - base.top) / zoom, width: box.width / zoom, height: box.height / zoom };
+        return { ...rect, spot: wallSpot({ width: root.clientWidth, height: root.clientHeight }, rect, Number(spine.dataset.neighbour) || 0) };
     };
     const openBook = (book: Book) => {
         if (flight || activeBook) return;
@@ -186,6 +189,7 @@ export default function ReadingApp({ onClose }: Props) {
                     <ReadingViewer book={lastBookRef.current} onBack={closeBook} writingMode={appearance.writingMode} />
                 )}
             </div>
+            <PanelExit root={rootRef} />
             {flight && (
                 <BookFlight key={`${flight.book.id}-${flight.closing}`} book={flight.book} from={flight.from} closing={flight.closing}
                     viewer={() => viewerRef.current} onDone={() => { if (!flight.closing) setActiveBook(flight.book); setFlight(null); }} />

@@ -3,18 +3,28 @@
 /* 圖還沒到之前先有顏色 */
 .spine::before, .cover::before { content: ""; position: absolute; inset: 1px; border-radius: 2px; background: var(--tone); }
 .art { position: absolute; background-size: 100% 100%; pointer-events: none; }
-:where([data-float-theme="dark"][data-float-dark="app"]) .art[data-solid] { filter: brightness(.82); }
-.spineBox { position: absolute; inset: 0; display: grid; place-items: center; container-type: size; }
+.art[data-solid] { filter: brightness(var(--bright, 1)); }
+:where([data-float-theme="dark"][data-float-dark="app"]) .art[data-solid] { filter: brightness(calc(var(--bright, 1) * .82)); }
+/* 窗影落在書上；深色先淡淡留著 */
+.light { position: absolute; pointer-events: none; mask-size: 100% 100%; -webkit-mask-size: 100% 100%; }
+:where([data-float-theme="dark"][data-float-dark="app"]) .light { opacity: .45; }
+/* 書縫，和左邊那本擋下來的影子；左邊比較高時影子寬一點 */
+.seam { position: absolute; inset: auto auto 0 0; width: 100%; pointer-events: none; background: linear-gradient(90deg, rgb(20 13 8 / 62%), rgb(20 13 8 / 20%) 2px, rgb(20 13 8 / 8%) 5px, transparent 9px); }
+.seam[data-over] { background: linear-gradient(90deg, rgb(20 13 8 / 66%), rgb(20 13 8 / 34%) 2px, rgb(20 13 8 / 22%) 26%, transparent 62%); }
+.spineBox { position: absolute; inset: 0; display: grid; place-items: start center; container-type: size; }
 .spineTitle {
   writing-mode: vertical-rl;
-  max-height: 80cqh;
+  margin-top: 13cqh;
+  max-height: 77cqh;
   overflow: hidden;
   overflow-wrap: anywhere;
-  /* 書名太長就縮到放得下 */
-  font: 400 min(calc(15px * var(--app-text-scale, 1) * var(--zoom, 1)), calc(78cqh / var(--slots)), 40cqw)/1.25 var(--float-heading);
-  text-align: center;
+  /* 書名太長就縮到放得下，也不寬過書脊 */
+  font: var(--float-weight, 400) min(calc(14px * var(--app-text-scale, 1)), calc(75cqh / var(--slots)), 42cqw)/1.25 var(--float-art-serif-regular);
 }
-.spineTitle[data-lines="2"] { height: 78cqh; font-size: min(calc(13px * var(--app-text-scale, 1) * var(--zoom, 1)), calc(78cqh / var(--slots)), 34cqw); }
+.spineTitle[data-airy] { margin-top: 18cqh; max-height: 72cqh; letter-spacing: .26em; font-size: min(calc(14px * var(--app-text-scale, 1)), calc(70cqh / var(--slots)), 42cqw); }
+.spine:has([data-thin]) .seam { background: linear-gradient(90deg, rgb(20 13 8 / 58%), rgb(20 13 8 / 20%) 1.5px, rgb(20 13 8 / 10%) 4px, transparent 40%); }
+.spineTitle[data-thin] { line-height: 1.1; font-size: min(calc(13px * var(--app-text-scale, 1)), calc(72cqh / var(--slots)), 74cqw); }
+.spineTitle[data-lines="2"] { height: 75cqh; line-height: 1.32; font-size: min(calc(13px * var(--app-text-scale, 1)), calc(75cqh / var(--slots)), 36cqw); }
 
 .coverTitle {
   position: absolute;
@@ -26,7 +36,7 @@
   overflow-wrap: anywhere;
   text-align: center;
   text-wrap: balance;
-  font: 400 calc(var(--cover-font, 20px) * var(--app-text-scale, 1))/1.5 var(--float-heading);
+  font: var(--float-weight, 400) calc(var(--cover-font, 20px) * var(--app-text-scale, 1))/1.5 var(--float-art-serif-regular);
   letter-spacing: .06em;
 }
 
@@ -34,6 +44,7 @@
 .flight { --page-veil: rgb(251 247 241 / 48%); position: absolute; inset: 0; z-index: 140; overflow: hidden; perspective: 1500px; touch-action: none; }
 .cube { position: absolute; transform-origin: 0 0; transform-style: preserve-3d; will-change: transform; }
 .side { position: absolute; inset-block: 0; right: 100%; transform-origin: 100% 50%; transform: rotateY(-90deg); backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.face { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 .paper { position: absolute; inset: 0; background: linear-gradient(var(--page-veil), var(--page-veil)), #ece6db var(--open-book) 97.52% 46.51% / 205.35% 104.27%; transform: translateZ(-1px); }
 .board { position: absolute; inset: 0; transform-origin: 0 50%; transform-style: preserve-3d; will-change: transform; }
 .board > * { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }

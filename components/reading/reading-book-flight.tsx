@@ -2,11 +2,12 @@
 
 import { useLayoutEffect, useRef, type CSSProperties } from "react";
 import type { Book } from "@/lib/reading-types";
-import { BookCover, BookSpine } from "./reading-book";
+import { BookCover, BookSpine, type WallSpot } from "./reading-book";
 import { bookBuild, OPEN_BOOK_ART } from "./reading-book-art";
 import styles from "./reading-book.module.css";
 
-export type FlightRect = { left: number; top: number; width: number; height: number };
+/** 書脊在這一層裡的位置，和它當下照到的窗光 */
+export type FlightRect = { left: number; top: number; width: number; height: number; spot: WallSpot };
 
 const OPEN_MS = 700;
 const CLOSE_MS = 600;
@@ -39,14 +40,16 @@ export function BookFlight({ book, from, closing, viewer, onDone }: {
         if (!root || !cube || !board || !side) return;
         const { clientWidth: vw, clientHeight: vh } = root;
         const height = Math.min(vh * 0.46, vw * 0.88);
-        const width = height * bookBuild(book.id).art.cover.ratio;
+        const width = height * bookBuild(book.title).art.cover.ratio;
         const left = (vw - width) / 2, top = (vh - height) / 2;
         const scale = from.height / height;
         Object.assign(cube.style, { left: `${left}px`, top: `${top}px`, width: `${width}px`, height: `${height}px` });
         // 視點對準書脊，剛離架時只看得到書脊，不會露出封面擋到隔壁
         root.style.perspectiveOrigin = `${from.left + from.width / 2}px ${from.top + from.height / 2}px`;
         side.style.width = `${from.width / scale}px`;
-        side.style.setProperty("--zoom", String(1 / scale));
+        // 用架上的原尺寸畫再整塊放大，字和光影才會跟剛剛看到的一模一樣
+        const face = side.firstElementChild as HTMLElement;
+        Object.assign(face.style, { width: `${from.width}px`, height: `${from.height}px`, transform: `scale(${1 / scale})` });
 
         const x = from.left + from.width - left, y = from.top - top;
         const fill = Math.max(vw / width, vh / height) * 1.12; // 書口的皮邊推到畫面外
@@ -68,6 +71,8 @@ export function BookFlight({ book, from, closing, viewer, onDone }: {
                 { transform: "rotateY(-172deg)" },
             ], timing),
         ];
+        // 離開架子就照不到那道窗影了
+        side.querySelectorAll("[data-light]").forEach(light => list.push(light.animate([{ opacity: getComputedStyle(light).opacity }, { offset: 0.36, opacity: 0 }, { opacity: 0 }], timing)));
         const page = viewer();
         if (page) list.push(page.animate([{ opacity: 0 }, { offset: 0.84, opacity: 0 }, { opacity: 1 }], timing));
         animations.current = list;
@@ -89,7 +94,7 @@ export function BookFlight({ book, from, closing, viewer, onDone }: {
         <div ref={rootRef} className={styles.flight} style={{ "--open-book": `url("${OPEN_BOOK_ART}")` } as CSSProperties} aria-hidden="true" onClick={(event) => { event.stopPropagation(); animations.current.forEach(item => item.finish()); }}>
             <div ref={cubeRef} className={styles.cube}>
                 <div className={styles.paper} />
-                <div ref={sideRef} className={styles.side}><BookSpine book={book} /></div>
+                <div ref={sideRef} className={styles.side}><div className={styles.face}><BookSpine book={book} spot={from.spot} /></div></div>
                 <div ref={boardRef} className={styles.board}>
                     <div><BookCover book={book} /></div>
                     <div className={styles.lining} />

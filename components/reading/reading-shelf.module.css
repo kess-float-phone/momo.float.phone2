@@ -3,12 +3,12 @@
   --reading-wall-art: url("/art/reading/shelf.webp");
   --wall: #e3d9ce;
   --veil: linear-gradient(transparent, transparent);
-  /* 照設計圖量過筆畫：標題、書名用一般明體，按鈕和搜尋列用細明體 */
-  --face: var(--float-heading);
-  --face-light: var(--float-heading-light, var(--float-heading));
-  --ink: #393630;
-  --ink-soft: #625d56;
-  --green: #4b6153;
+  /* 照設計圖：主要文字是明體，章節、百分比、數量這種小字是細黑體 */
+  --face: var(--float-art-serif-regular);
+  --face-small: var(--float-art-sans-light);
+  --ink: #302c28;
+  --ink-soft: #57544f;
+  --green: #4a5c4e;
   --pill: #617a6c;
   --pill-ink: #fffdf8;
   --track: #dcd7d0;
@@ -39,6 +39,7 @@
   --art-small: calc(12px * var(--app-text-scale, 1));
 }
 :where([data-float-theme="dark"][data-float-dark="app"]) .shelf {
+  --face: var(--float-art-serif);
   --wall: #101b33;
   /* 深色先把白天的圖壓暗。之後有夜晚圖就在這裡改 --reading-wall-art 並拿掉 --veil，只會下載用到的那張。 */
   --veil: linear-gradient(rgb(12 23 47 / 60%), rgb(10 20 42 / 74%));
@@ -79,7 +80,7 @@
 }
 .shelf :global(.page-header .page-back-btn) { margin-inline-start: -9px; }
 .shelf :global(.page-back-btn svg) { stroke-width: 1.3; color: var(--ink); }
-.shelf .page :global(.page-header .page-title) { font: 400 calc(18.5px * var(--app-text-scale, 1))/1.35 var(--face); color: var(--ink); letter-spacing: .05em; }
+.shelf .page :global(.page-header .page-title) { font: var(--float-weight, 400) calc(20px * var(--app-text-scale, 1))/1.35 var(--face); color: var(--ink); letter-spacing: .05em; }
 .shelf button:disabled { opacity: .45; }
 .shelf button:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; border-radius: 6px; }
 .loading { font-size: var(--art-body); }
@@ -105,7 +106,7 @@
   position: relative;
   display: flex;
   align-items: center;
-  gap: 11px;
+  gap: 9px;
   min-height: 44px;
   flex: none;
   margin: 1px 17px 0;
@@ -131,7 +132,7 @@
   outline: 0;
   background: none;
   color: var(--ink);
-  font: 400 calc(14px * var(--app-text-scale, 1)) var(--face-light);
+  font: var(--float-weight, 400) calc(13.5px * var(--app-text-scale, 1)) var(--face);
   letter-spacing: .03em;
 }
 .search input::placeholder { color: var(--ink-soft); opacity: 1; }
@@ -139,8 +140,6 @@
 /* ── 書架：書脊站在底圖的木板上，一層放滿就往右滑到下一層 ── */
 .stage {
   --room: calc(var(--base) - var(--head) - 45px);
-  /* 最高的那本；螢幕矮就縮，不頂到搜尋列 */
-  --max: min(62cqw, var(--room) - 20px);
   position: relative;
   z-index: 1;
   flex: none;
@@ -161,13 +160,12 @@
   display: flex;
   justify-content: center;
   align-items: flex-end;
-  gap: 3px;
   scroll-snap-align: start;
   scroll-snap-stop: always;
 }
-.bookend { position: relative; flex: none; height: calc(var(--max) * .4); aspect-ratio: 407 / 428; }
+.bookend { position: relative; flex: none; }
 .dots { position: absolute; inset: calc(100% + 95 * var(--s) + 12px) 0 auto; display: flex; justify-content: center; gap: 7px; pointer-events: none; }
-.dots i { width: 5px; height: 5px; border-radius: 50%; background: var(--ink-soft); opacity: .28; }
+.dots i { transition: opacity 200ms; width: 5px; height: 5px; border-radius: 50%; background: var(--ink-soft); opacity: .28; }
 .dots i[data-on] { opacity: .8; }
 /* 使用者換了自己的背景時，從底圖借那層木板來放書 */
 .plank { display: none; }
@@ -185,18 +183,20 @@
   position: relative;
   flex: none;
   display: block;
-  height: calc(var(--max) * var(--tall));
   touch-action: pan-x;
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
 }
+/* 細書看起來細，左右多讓一點才點得到 */
+.shelf .book[data-thin] { z-index: 1; }
+.shelf .book[data-thin]::after { content: ""; position: absolute; inset: -8px -10px 0; }
 .shelf .book[data-taken] { opacity: 0; }
 .badge {
   position: absolute;
-  inset: -13px 0 auto;
-  margin-inline: auto;
+  inset: -13px auto auto 50%;
+  margin-inline-start: -13px;
   display: grid;
   place-items: center;
   width: 26px;
@@ -219,25 +219,27 @@
 }
 .below::-webkit-scrollbar { display: none; }
 .below > * { flex-shrink: 0; }
-.label { margin: 0; padding: 38px 24px 0; font: 400 calc(17px * var(--app-text-scale, 1))/1.5 var(--face); }
+.label { margin: 0; padding: 38px 24px 0; font: var(--float-weight, 400) calc(17px * var(--app-text-scale, 1))/1.5 var(--face); }
 .recent { padding: 40px 16px 0 24px; }
+.recent h2 svg { stroke-linejoin: miter; }
 .recent h2 {
   display: flex;
   align-items: center;
   gap: 8px;
   margin: 0 0 14px -1px;
-  letter-spacing: .04em;
-  font: 400 var(--art-body)/1.5 var(--face);
+  letter-spacing: .08em;
+  font: var(--float-weight, 400) var(--art-body)/1.5 var(--face);
 }
 .recentBody { display: flex; align-items: flex-start; gap: 20px; }
 .recentBody > div { flex: 1; min-width: 0; }
 .recentBody strong {
+  letter-spacing: .07em;
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   overflow: hidden;
   overflow-wrap: anywhere;
-  font: 400 calc(17px * var(--app-text-scale, 1))/1.45 var(--face);
+  font: var(--float-weight, 400) calc(17.5px * var(--app-text-scale, 1))/1.45 var(--face);
 }
 .recentBody div > span:nth-child(2) { display: block; margin-top: 2px; font-size: calc(13px * var(--app-text-scale, 1)); line-height: 1.5; color: var(--ink-soft); }
 .shelf .pill {
@@ -253,18 +255,18 @@
   gap: 5px;
   padding: 5px 10px 5px 15px;
   border-radius: 99px;
-  color: var(--pill-ink);
-  background: var(--pill);
-  font: 400 calc(13.5px * var(--app-text-scale, 1))/1.45 var(--face-light);
+  color: var(--green);
+  border: 1px solid color-mix(in srgb, var(--green) 46%, transparent);
+  background: rgb(255 255 255 / 26%);
+  font: var(--float-weight, 400) calc(13.5px * var(--app-text-scale, 1))/1.45 var(--face);
   letter-spacing: .02em;
   white-space: nowrap;
   -webkit-font-smoothing: antialiased;
 }
-.progress, .recentBody div > span:nth-child(2) { font-weight: 300; }
-:global(.phone-shell[data-font-weight="700"]) :is(.progress, .recentBody div > span:nth-child(2)) { font-weight: inherit; }
-.progress { display: flex; align-items: center; gap: 11px; margin-top: 4px; font-size: var(--art-small); line-height: 1.3; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.progress { display: flex; align-items: center; gap: 11px; margin-top: 2px; font-size: var(--art-small); line-height: 1.3; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
 .track { flex: 1; height: 4.5px; border-radius: 9px; overflow: hidden; background: var(--track); }
-.track > span { display: block; height: 100%; border-radius: inherit; background: var(--pill); }
+.track > span { display: block; height: 100%; transform-origin: 0 50%; border-radius: inherit; background: var(--pill); }
+:where([data-float-theme="dark"][data-float-dark="app"]) .pill > span { background: rgb(255 255 255 / 7%); }
 :where([data-float-theme="dark"][data-float-dark="app"]) .track > span { background: var(--green); }
 
 /* ── 匯入、整理 ── */
@@ -272,13 +274,13 @@
 .shelf .tools button {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 5px;
   min-height: 44px;
   padding-inline: 12px;
   color: var(--green);
-  font: 400 var(--art-body)/1.4 var(--face);
+  font: var(--float-weight, 400) var(--art-body)/1.4 var(--face);
 }
-.shelf .tools .manage { font-family: var(--face-light); font-size: calc(13px * var(--app-text-scale, 1)); font-weight: 400; color: var(--ink-soft); }
+.shelf .tools .manage { font-family: var(--face); font-size: calc(13px * var(--app-text-scale, 1)); font-weight: 400; color: var(--ink-soft); }
 .shelf .tools .manage[aria-pressed="true"] { color: var(--green); }
 .count { margin: auto 0 0; padding: 26px 0 calc(14px + var(--home-bar, 0px)); text-align: center; font-size: var(--art-small); color: var(--ink-soft); }
 
@@ -308,7 +310,7 @@
 .shelf .importError { position: relative; width: 84%; max-width: 340px; align-items: stretch; overflow-y: auto; text-align: start; }
 .importError small { color: var(--ink-soft); font-size: calc(11px * var(--app-text-scale, 1)); letter-spacing: .16em; }
 .importError p { margin: 0; font-size: calc(14px * var(--app-text-scale, 1)); line-height: 1.65; overflow-wrap: anywhere; }
-.importError pre { flex-shrink: 0; margin: 0; max-height: 160px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: var(--art-small)/1.6 var(--app-font-family); color: var(--ink-soft); }
+.importError pre { flex-shrink: 0; margin: 0; max-height: 160px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: var(--float-weight, 400) var(--art-small)/1.6 var(--face-small); color: var(--ink-soft); }
 .importError :global(.ui-btn) { flex-shrink: 0; min-height: 44px; }
 .shelf .importClose { position: absolute; inset: 6px 6px auto auto; display: grid; place-items: center; width: 44px; height: 44px; color: var(--ink-soft); }
 
@@ -316,8 +318,24 @@
 .info { display: flex; gap: 18px; padding: 6px 4px 0; text-align: start; }
 .info > div:last-child { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; font-size: calc(13px * var(--app-text-scale, 1)); color: var(--ink-soft); overflow-wrap: anywhere; }
 .infoCover { flex: none; align-self: flex-start; width: 92px; margin-bottom: 8px; --cover-font: 13px; }
-.info strong { font: 400 calc(17px * var(--app-text-scale, 1))/1.45 var(--face); color: var(--ink); }
+.info strong { font: var(--float-weight, 400) calc(17px * var(--app-text-scale, 1))/1.45 var(--face); color: var(--ink); }
 .infoActions { display: flex; gap: 10px; padding: 14px 0 10px; }
 .infoActions :global(.ui-btn) { min-height: 44px; }
 .infoActions :global(.ui-btn-primary) { flex: 1; }
 .shelf .infoActions :global(.ui-btn-danger) { background: none; box-shadow: none; color: var(--c-danger); }
+.recentBody div > span:nth-child(2), .progress, .count, .info > div:last-child > span, .importError p { font-family: var(--face-small); font-weight: var(--float-weight, 400); }
+
+/* ── 動效：按下的回饋、匯入提示、進度線 ── */
+@media (prefers-reduced-motion: no-preference) {
+  :global(.phone-shell:not([data-ui-motion="off"])) .shelf {
+    & button { transition: transform 140ms var(--ease-out), opacity 140ms; }
+    & :is(.actions, .tools) button:active { transform: scale(.94); opacity: .6; }
+    & .pill:active { transform: scale(.97); opacity: .75; }
+    & .book:active { transform: translateY(-5px); }
+    & .track > span { transition: transform 420ms var(--ease-out); }
+    & .importing { animation: importing-in 220ms var(--ease-out); }
+  }
+}
+@keyframes importing-in { from { opacity: 0; transform: translate(-50%, -8px); } }
+/* 設計圖的標題和書名比一般明體再厚一點（量過筆畫），只在亮底補 */
+:global(:root:not([data-float-dark="app"])) .shelf :is(:global(.page-header .page-title), .recent h2, .recentBody strong, .tools button:first-child) { -webkit-text-stroke: .2px currentColor; }
