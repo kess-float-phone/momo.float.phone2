@@ -50,6 +50,7 @@
  */
 
 import { isStandaloneDisplayMode } from "./ios-standalone";
+import { gradientTopColor, parseAnyColor } from "./top-color";
 
 type Color = [number, number, number, number];
 const EDGE_ID = "float-ios-status-bar-edge";
@@ -100,7 +101,8 @@ export const parseStatusBarColor = (value: string): Color | null => {
     ];
   }
   const rgb = value.match(/^rgba?\(([^)]+)\)$/)?.[1].split(/[,\s/]+/).filter(Boolean);
-  if (!rgb || rgb.length < 3) return null;
+  // color-mix 算完是 color(srgb …)、相對色是 oklch(…)：以前讀不懂就跳過，抓到底下那頁的顏色
+  if (!rgb || rgb.length < 3) return parseAnyColor(value);
   const channels = rgb.slice(0, 3).map((part) => parseFloat(part) * (part.endsWith("%") ? 2.55 : 1));
   const alpha = rgb[3] ? parseFloat(rgb[3]) / (rgb[3].endsWith("%") ? 100 : 1) : 1;
   if (![...channels, alpha].every(Number.isFinite)) return null;
@@ -131,11 +133,21 @@ export const createIOSStatusBarEdge = (): HTMLDivElement => {
   return edge;
 };
 
-type Surface = { color: Color; image: string; width: number; height: number; opacity: number };
+type Surface = { color: Color; image: string; sizes: string[]; top: number; width: number; height: number; opacity: number };
 
 /** Representative top color, not a screenshot or a promise of image continuity. */
 const readTopSurfaces = (edge: HTMLElement): Surface[] => {
-  const elements = document.elementsFromPoint?.(Math.round(innerWidth / 2), 1) ?? [];
+  const hits = document.elementsFromPoint?.(Math.round(innerWidth / 2), 1) ?? [];
+  // 裝飾用的光暈層不收點擊（pointer-events: none），點不到但看得到：排在它的外層前面
+  const elements = hits.flatMap((element) => [
+    ...[...element.children].filter((child) => {
+      if (hits.includes(child) || child === edge) return false;
+      const style = getComputedStyle(child);
+      const bounds = child.getBoundingClientRect();
+      return style.pointerEvents === "none" && /absolute|fixed/.test(style.position) && bounds.height > 40 && bounds.bottom > 1;
+    }).reverse(),
+    element,
+  ]);
   const surfaces: Surface[] = [];
   for (const element of [...new Set([...elements, document.body, document.documentElement])]) {
     if (element === edge) continue;
@@ -150,11 +162,35 @@ const readTopSurfaces = (edge: HTMLElement): Surface[] => {
     if (style.visibility === "hidden" || style.display === "none" || style.opacity === "0") continue;
     const color = parseStatusBarColor(style.backgroundColor) ?? [0, 0, 0, 0];
     const image = style.backgroundImage === "none" ? "" : style.backgroundImage;
-    if (color[3] === 0 && !image) continue;
     const bounds = element.getBoundingClientRect();
+    // 頂欄裡的小標籤、按鈕（點按範圍有外擴，1px 處也點得到）不能代表整條頂色
+    const page = element === document.body || element === document.documentElement;
+    if (!page && (bounds.top > 1 || bounds.width < innerWidth * 0.6)) continue;
+    // 頁面頂端的光暈常畫在 ::before／::after：疊在這個元素的底色上面
+    for (const pseudo of ["::after", "::before"]) {
+      const glow = getComputedStyle(element, pseudo);
+      if (glow.content === "none" || !/absolute|fixed/.test(glow.position) || glow.display === "none") continue;
+      const tint = parseStatusBarColor(glow.backgroundColor) ?? [0, 0, 0, 0];
+      const width = parseFloat(glow.width);
+      const height = parseFloat(glow.height);
+      const top = bounds.top + (parseFloat(glow.top) || 0);
+      if ((tint[3] === 0 && glow.backgroundImage === "none") || !(width >= innerWidth * 0.6) || !(top <= 1 && top + height > 1)) continue;
+      surfaces.push({
+        color: tint,
+        image: glow.backgroundImage === "none" ? "" : glow.backgroundImage,
+        sizes: glow.backgroundSize.split(","),
+        top,
+        width,
+        height,
+        opacity: Number(glow.opacity || 1),
+      });
+    }
+    if (color[3] === 0 && !image) continue;
     surfaces.push({
       color,
       image,
+      sizes: style.backgroundSize.split(","),
+      top: bounds.top,
       width: bounds.width || innerWidth,
       height: bounds.height || innerHeight,
       opacity: Number(style.opacity || 1),
@@ -364,7 +400,7 @@ export const installIOSStatusBarEdge = (): (() => void) => {
       // backgroundColor 擋住——桌布圖片從來沒被取樣，桌面狀態列永遠是純白。
       // 現在按圖層順序（第一層在最上面）逐層解析：url() 取樣圖片、漸層取首色
       // 標；不透明圖層出現就停止（底下的圖層看不見），最後再補 backgroundColor。
-      for (const layer of splitBackgroundLayers(surface.image)) {
+      for (const [index, layer] of splitBackgroundLayers(surface.image).entries()) {
         const url = layer.match(/^url\(["']?(.*?)["']?\)$/)?.[1];
         if (url) {
           const key = `${url}|${surface.width}|${surface.height}`;
@@ -381,9 +417,8 @@ export const installIOSStatusBarEdge = (): (() => void) => {
           continue;
         }
         if (layer.includes("gradient(")) {
-          // 漸層無法被實色狀態列重現，取首色標當代表色。
-          const firstStop = layer.match(/rgba?\([^)]+\)|#[\da-f]{3,8}/i)?.[0];
-          const stopColor = firstStop ? parseStatusBarColor(firstStop) : null;
+          // 實色的狀態列重現不了整個漸層，取它在最上緣正中的顏色才接得起來。
+          const stopColor = gradientTopColor(layer, surface.width, surface.height, 1 - surface.top, surface.sizes[index % surface.sizes.length]);
           if (stopColor) {
             const alpha = stopColor[3] * surface.opacity;
             layers.push([stopColor[0], stopColor[1], stopColor[2], alpha]);

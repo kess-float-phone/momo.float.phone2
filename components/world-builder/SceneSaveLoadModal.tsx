@@ -9,10 +9,12 @@ interface Props {
   mode: "save" | "load";
   currentObjects: SceneObject[];
   onLoad: (objects: SceneObject[]) => void;
+  /** 真的寫進去了才呼叫 */
+  onSaved?: () => void;
   onClose: () => void;
 }
 
-export default function SceneSaveLoadModal({ open, mode, currentObjects, onLoad, onClose }: Props) {
+export default function SceneSaveLoadModal({ open, mode, currentObjects, onLoad, onSaved, onClose }: Props) {
   const [scenes, setScenes] = useState<SavedScene[]>([]);
   const [saveName, setSaveName] = useState("");
 
@@ -31,11 +33,13 @@ export default function SceneSaveLoadModal({ open, mode, currentObjects, onLoad,
     if (!saveName.trim()) return;
     await saveScene(saveName.trim(), currentObjects);
     onClose();
+    onSaved?.();
   }
 
   async function handleOverwrite(scene: SavedScene) {
     await saveScene(scene.name, currentObjects, scene.id);
     onClose();
+    onSaved?.();
   }
 
   async function handleLoad(scene: SavedScene) {

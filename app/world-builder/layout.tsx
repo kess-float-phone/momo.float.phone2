@@ -18,6 +18,9 @@ html,
 body {
   background: #121110 !important;
   color-scheme: dark;
+  /* 整頁固定在視窗裡，外層不能再捲：捲走一截上面的按鈕就被狀態列蓋住 */
+  height: 100%;
+  overflow: hidden;
 }
 `,
         }}
