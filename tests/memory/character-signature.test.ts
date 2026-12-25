@@ -15,7 +15,8 @@ import { backupCharacterVersion, clearCharacterVersions, loadCharacterVersions }
 import { DATA_MODULES } from "../../lib/data-management/modules";
 import { deserializeValue, serializeValue } from "../../lib/data-management/serializers";
 import { keepExistingMediaInString } from "../../lib/data-management/keep-media";
-import { characterHandwritingFamily, handwritingFontFamily, HANDWRITINGS, resolveHandwriting } from "../../lib/handwriting";
+import { HAND_FONTS_KEY, isOwnHandFontId, loadOwnHandFonts, readFontType, removeOwnHandFont } from "../../lib/hand-fonts";
+import { characterHandwritingFamily, handwritingFontFamily, HANDWRITING_SAMPLE, HANDWRITINGS, listHandwritings, resolveHandwriting } from "../../lib/handwriting";
 import { withoutSignature } from "../../lib/local-data-fs";
 import { kvGet, kvSet } from "../../lib/kv-db";
 import { measureInk, readSignatureImage, signatureAspect } from "../../lib/signature-image";
@@ -164,4 +165,82 @@ test("圖的判斷：裁到有墨水的範圍；去背的上色、不透明的�
     assert.equal(paint(40, 40, (x, y) => (x - 19.5) ** 2 + (y - 19.5) ** 2 <= 400)?.transparent, false, "圓形裁切的照片不是簽名");
     assert.equal(paint(4, 4, () => false), null);
     assert.equal(signatureAspect(SIGNATURE), 3);
+});
+
+const read = (path: string) => readFileSync(resolve(__dirname, "../..", path), "utf8");
+
+test("內建三套：沒設定的跟以前一字不差；每套的字都在，示範句有自己的小片，缺字退回落雁體", () => {
+    assert.equal(handwritingFontFamily(), '"Float Hand TC", var(--float-heading, serif)');
+    assert.equal(HANDWRITINGS.length, 3);
+    assert.equal(new Set(HANDWRITINGS.map(item => item.id)).size, 3);
+    const samples = read("public/fonts/handwriting/sets/samples.css");
+    assert.match(read("scripts/split-handwriting.cjs"), new RegExp(`SAMPLE="${HANDWRITING_SAMPLE}"`));
+    const covers = (css: string, char: string) => [...css.matchAll(/unicode-range: ([^;]+);/g)].some(([, list]) => list.split(",").some(part => {
+        const [from, to] = part.trim().slice(2).split("-").map(hex => parseInt(hex, 16));
+        const code = char.codePointAt(0)!;
+        return code >= from && code <= (to ?? from);
+    }));
+    for (const hand of HANDWRITINGS) {
+        assert.ok(samples.includes(`${hand.family.slice(0, -1)} Sample"`), hand.name);
+        const css = read(hand.sheet ? `public/fonts/handwriting/sets/${hand.sheet}.css` : "styles/handwriting-tc.css");
+        assert.ok(css.includes(`font-family: ${hand.family}`));
+        for (const char of "妳我他這個們說話會時後來學國愛寫讀書貓傘窗邊晚點風燈聽見歡喜難過覺得謝謝，。「」！？0Aa") assert.ok(covers(css, char), `${hand.name}缺「${char}」`);
+        for (const [, file] of css.matchAll(/url\("([^"]+)"\)/g)) assert.doesNotThrow(() => readFileSync(resolve(__dirname, "../../public" + file)));
+        if (hand.sheet) assert.equal(handwritingFontFamily(hand.id), `${hand.family}, "Float Hand TC", var(--float-heading, serif)`);
+    }
+});
+
+test("自己匯入的筆跡：認得、移除後退回落雁體；別人的卡和外掛都拿不到編號", async () => {
+    const id = "own_abc123";
+    const list = JSON.stringify([{ id, name: "她的字", assetId: "font_1" }, { id: "壞的" }, null]);
+    kvSet(HAND_FONTS_KEY, list);
+    assert.deepEqual(loadOwnHandFonts().map(font => font.id), [id]);
+    assert.equal(listHandwritings().length, HANDWRITINGS.length + 1);
+    const char = make("甲", { handwriting: id });
+    const other = make("乙", { handwriting: "iansui" });
+    saveCharacters([char, other]);
+    assert.equal(characterHandwritingFamily(char.id), `"Float Own Hand ${id}", "Float Hand TC", var(--float-heading, serif)`);
+    assert.ok(!("handwriting" in withoutSignatureImage(char)));
+    assert.equal(withoutSignatureImage(other), other);
+    for (const text of await cardTexts(char)) assert.ok(!text.includes(id));
+    assert.ok(!("handwriting" in parseCharacterFromJson(JSON.stringify({ schema: "ai_phone_character", name: "丙", description: "x", handwriting: id }))!));
+    await removeOwnHandFont(id);
+    assert.equal(loadOwnHandFonts().length, 0);
+    assert.equal(characterHandwritingFamily(char.id), handwritingFontFamily());
+    assert.equal(characterHandwritingFamily(other.id), handwritingFontFamily("iansui"), "別的角色不受影響");
+    kvSet(HAND_FONTS_KEY, "{壞掉");
+    assert.deepEqual(loadOwnHandFonts(), []);
+    kvSet(HAND_FONTS_KEY, "");
+});
+
+test("匯入的字型跟著備份：清單和素材庫在同一個備份模組，檔案抽成媒體後還原一樣", async () => {
+    const theme = DATA_MODULES.find(module => module.sources.some(source => source.type === "kv" && source.keys?.includes(HAND_FONTS_KEY)))!;
+    assert.ok(theme.sources.some(source => source.type === "indexeddb" && source.dbName === "ai_phone_theme_db_v1"));
+    const record = { id: "font_1", type: "font", mimeType: "font/ttf", dataUrl: `data:font/ttf;base64,${Buffer.alloc(4000, 7).toString("base64")}` };
+    const media = new Map<string, Blob>();
+    const packed = await serializeValue(record, { add: async blob => { media.set("m", blob); return "m"; } });
+    assert.equal(media.size, 1);
+    assert.deepEqual(await deserializeValue(packed, async ref => media.get(ref) ?? null), record);
+});
+
+test("模型的資料檔案工具看不到匯入的字型：清單整筆不給，檔案內容不給", () => {
+    const source = read("lib/local-data-fs.ts");
+    assert.match(source, /record\.key !== HAND_FONTS_KEY && matchesKey/);
+    assert.match(source, /\^data:\(image\|audio\|video\|application\|font\)/);
+});
+
+test("檔案檢查：看檔頭不看副檔名，壞檔用白話說明", () => {
+    const head = (text: string) => Uint8Array.from(text, char => char.charCodeAt(0));
+    assert.equal(readFontType(head("\x00\x01\x00\x00")), "font/ttf");
+    assert.equal(readFontType(head("OTTO")), "font/otf");
+    assert.equal(readFontType(head("wOF2")), "font/woff2");
+    assert.throws(() => readFontType(head("ttcf")), /單一字型/);
+    assert.throws(() => readFontType(head("PK\x03\x04")), /先解開/);
+    assert.throws(() => readFontType(head("<htm")), /不是字型檔/);
+    assert.throws(() => readFontType(head("")), /不是字型檔/);
+    for (const bad of ["luoyan", 'own_"}', "own_A", 3, null]) assert.equal(isOwnHandFontId(bad), false);
+});
+
+test("選過已經拿掉的筆跡：回到落雁體，不會留下空白或壞掉的字族", () => {
+  for (const id of ["naikai", "jason6"]) assert.equal(handwritingFontFamily(id), handwritingFontFamily());
 });

@@ -3,7 +3,8 @@
 import { useEffect, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { CHARACTERS_UPDATED_EVENT, loadCharacters } from "@/lib/character-storage";
 import type { Character } from "@/lib/character-types";
-import { resolveHandwriting, handwritingFontFamily } from "@/lib/handwriting";
+import { HAND_FONTS_UPDATED_EVENT } from "@/lib/hand-fonts";
+import { ensureHandwriting, handwritingFontFamily, isHandwritingReady, resolveHandwriting } from "@/lib/handwriting";
 import { isSignatureMask, readSignatureImage, signatureAspect } from "@/lib/signature-image";
 
 type Signer = Pick<Character, "name" | "signatureImage" | "handwriting">;
@@ -27,6 +28,11 @@ function subscribe(onChange: () => void) {
   return () => window.removeEventListener(CHARACTERS_UPDATED_EVENT, onChange);
 }
 
+function subscribeHands(onChange: () => void) {
+  window.addEventListener(HAND_FONTS_UPDATED_EVENT, onChange);
+  return () => window.removeEventListener(HAND_FONTS_UPDATED_EVENT, onChange);
+}
+
 /** 角色署名：有簽名圖用圖，沒有就用他的筆跡寫名字。只改顯示，存的圖不動。 */
 export function CharacterSignature({ characterId, character, name, height = 34, className = "", tone = "original" }: Props) {
   const stored = useSyncExternalStore(
@@ -35,6 +41,8 @@ export function CharacterSignature({ characterId, character, name, height = 34, 
     () => undefined,
   );
   const signer = character ?? stored;
+  // 匯入的字型被移除時，當場換回預設筆跡
+  const handId = useSyncExternalStore(subscribeHands, () => resolveHandwriting(signer?.handwriting).id, () => undefined);
   const label = signer?.name || name || "";
   const image = readSignatureImage(signer?.signatureImage);
   const box = { "--signature-height": `${height}px` } as CSSProperties;
@@ -53,20 +61,20 @@ export function CharacterSignature({ characterId, character, name, height = 34, 
       />
     );
   }
-  return <HandwrittenName key={label} text={label} handwriting={signer?.handwriting} className={className} style={box} />;
+  return <HandwrittenName key={`${handId} ${label}`} text={label} handwriting={handId} className={className} style={box} />;
 }
 
 /** 字型分片到了才現身，不會先閃一下別的字體；拿不到字型也只等一下就照樣顯示。 */
 function HandwrittenName({ text, handwriting, className, style }: { text: string; handwriting?: string; className: string; style: CSSProperties }) {
   const font = `24px ${resolveHandwriting(handwriting).family}`;
-  const [ready, setReady] = useState(() => typeof document === "undefined" || !document.fonts || document.fonts.check(font, text));
+  const [ready, setReady] = useState(() => typeof document === "undefined" || !document.fonts || (isHandwritingReady(handwriting) && document.fonts.check(font, text)));
   useEffect(() => {
     if (ready) return;
     const show = () => setReady(true);
     const timer = window.setTimeout(show, 2500);
-    document.fonts.load(font, text).then(show, show);
+    ensureHandwriting(handwriting).then(() => document.fonts.load(font, text)).then(show, show);
     return () => window.clearTimeout(timer);
-  }, [ready, font, text]);
+  }, [ready, font, text, handwriting]);
   return (
     <span
       className={`char-signature ${className}`}

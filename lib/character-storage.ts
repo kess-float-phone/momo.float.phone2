@@ -1,5 +1,6 @@
 import type { Character, CanvasBgItem } from "./character-types";
 import { normalizeTimeZone } from "./character-time";
+import { isOwnHandFontId } from "./hand-fonts";
 import { kvGet, kvSet, registerKvMigration } from "./kv-db";
 
 /** Thrown when a character card contains fields unsupported by the current schema */
@@ -139,17 +140,18 @@ export function createCharacter(
 
 // ── JSON import/export ───────────────────────────────
 
-/** 簽名圖只留在裝置和自己的備份裡：角色物件要交給外掛、小應用、雲端執行包之前先拿掉。 */
+/** 簽名圖（和自己匯入的筆跡編號）只留在裝置和自己的備份裡：角色物件要交給外掛、小應用、雲端執行包之前先拿掉。 */
 export function withoutSignatureImage(char: Character): Character {
-  if (!("signatureImage" in char)) return char;
+  if (!("signatureImage" in char) && !isOwnHandFontId(char.handwriting)) return char;
   const { signatureImage: _signatureImage, ...rest } = char;
+  if (isOwnHandFontId(rest.handwriting)) delete rest.handwriting;
   return rest;
 }
 
-/** 角色卡只帶筆跡 id，簽名圖不匯出也不收別人的。沒有就不帶欄位，覆蓋匯入時才不會洗掉手機上原有的。 */
+/** 角色卡只帶內建筆跡的 id；簽名圖、自己匯入的字型不匯出也不收別人的。沒有就不帶欄位，覆蓋匯入時才不會洗掉手機上原有的。 */
 function handwritingField(src: { handwriting?: unknown }): Pick<Character, "handwriting"> {
   const handwriting = typeof src.handwriting === "string" ? src.handwriting.trim().slice(0, 40) : "";
-  return handwriting ? { handwriting } : {};
+  return handwriting && !isOwnHandFontId(handwriting) ? { handwriting } : {};
 }
 
 /** extra：額外放進卡裡的欄位（例：worldBooks 掛載的世界書）。 */

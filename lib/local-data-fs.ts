@@ -1,4 +1,5 @@
 import { DATA_MODULES } from "./data-management/modules";
+import { HAND_FONTS_KEY } from "./hand-fonts";
 import { openExistingIndexedDb } from "./idb-open";
 import type { DataModuleDefinition, IndexedDbSource, KvSource, LocalStorageSource } from "./data-management/types";
 
@@ -220,7 +221,7 @@ async function readKvRecords(source: KvSource): Promise<Array<{ key: string; val
     try {
         const transaction = db.transaction("entries", "readonly");
         const records = await runRequest<Array<{ key: string; value: string }>>(transaction.objectStore("entries").getAll());
-        return records.filter(record => matchesKey(record.key, source)).map(withoutSignature);
+        return records.filter(record => record.key !== HAND_FONTS_KEY && matchesKey(record.key, source)).map(withoutSignature);
     } catch {
         return [];
     } finally {
@@ -255,7 +256,7 @@ function sanitizeValue(value: unknown, keyHint = "", depth = 0): unknown {
     }
     if (typeof value === "string") {
         if (isSensitiveKey(keyHint) && value.trim()) return "***";
-        if (/^data:(image|audio|video|application)\//i.test(value)) {
+        if (/^data:(image|audio|video|application|font)\//i.test(value)) {
             const mime = value.slice(5, value.indexOf(";") > 0 ? value.indexOf(";") : Math.min(value.length, 80));
             return `[data URL omitted: ${mime || "unknown"}, ${value.length} chars]`;
         }

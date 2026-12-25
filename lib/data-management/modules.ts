@@ -249,6 +249,7 @@ const PRIMARY_DATA_MODULES: DataModuleDefinition[] = [
           "ai_phone_css_assets_v1",
           "music-custom-bg-v1",
           "ai_phone_theme_presets_v1",
+          "float_hand_fonts_v1",
         ],
       },
       {
