@@ -15,7 +15,7 @@ import {
   reindexSessionMessageOrdersByTime,
   upsertImportedChatMessage,
 } from "./chat-storage";
-import { loadCharacters } from "./character-storage";
+import { loadCharacters, withoutSignatureImage } from "./character-storage";
 import type { Character } from "./character-types";
 import {
   loadApiConfigs,
@@ -674,7 +674,7 @@ export async function buildWeixinCloudRuntimeSnapshot(
   if (!bot) throw new Error("未找到微信 Bot 配置。");
   if (!bot.botToken?.trim()) throw new Error("該微信 Bot 缺少登入 token，請重新掃碼。");
 
-  const character = loadCharacters().find(item => item.id === bot.characterId);
+  const character = loadCharacters().map(withoutSignatureImage).find(item => item.id === bot.characterId);
   if (!character) throw new Error("該微信 Bot 綁定的角色不存在。");
 
   const session = createOrGetSession(character.id);

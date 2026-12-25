@@ -12,7 +12,7 @@
 import { kvGet, kvSet, kvRemove, hydrateKvDb } from "./kv-db";
 import { hydrateChatStorage, loadChatMessages, loadChatSessions, loadChatContacts, pushChatMessage, updateChatMessage, type ChatMessage } from "./chat-storage";
 import { isMediaStoreRef, loadMediaBlob } from "./media-cache-storage";
-import { loadCharacters } from "./character-storage";
+import { loadCharacters, withoutSignatureImage } from "./character-storage";
 import { loadApiConfigs, loadBindingConfig } from "./settings-storage";
 import { simpleLLMCall } from "./api-helpers";
 import { CUSTOM_APP_MAX_TOKENS_CAP, PLUGIN_AI_LIMIT, pluginAiLimiter, runWithCallLimit } from "./app-call-limiter";
@@ -354,8 +354,8 @@ class ChatPluginRuntime {
                 },
                 contacts: { list: () => loadChatContacts() },
                 characters: {
-                    list: () => loadCharacters(),
-                    get: (id) => loadCharacters().find(c => c.id === id) ?? null,
+                    list: () => loadCharacters().map(withoutSignatureImage),
+                    get: (id) => loadCharacters().map(withoutSignatureImage).find(c => c.id === id) ?? null,
                 },
                 variables: {
                     get: (name, scope = "global", targetId) => getChatPluginVar(name, scope, targetId),
