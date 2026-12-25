@@ -1,6 +1,7 @@
 import type { Character, CanvasBgItem } from "./character-types";
 import { normalizeTimeZone } from "./character-time";
 import { kvGet, kvSet, registerKvMigration } from "./kv-db";
+import { readSignatureImage } from "./signature-image";
 
 /** Thrown when a character card contains fields unsupported by the current schema */
 export const CHAR_BLOCKED_FIELDS = "CHAR_BLOCKED_FIELDS";
@@ -139,6 +140,13 @@ export function createCharacter(
 
 // ── JSON import/export ───────────────────────────────
 
+/** 簽名圖和筆跡：沒有就不帶欄位，覆蓋匯入舊卡時才不會洗掉手機上原有的 */
+function signatureFields(src: { signatureImage?: unknown; handwriting?: unknown }): Pick<Character, "signatureImage" | "handwriting"> {
+  const signatureImage = readSignatureImage(src.signatureImage);
+  const handwriting = typeof src.handwriting === "string" ? src.handwriting.trim().slice(0, 40) : "";
+  return { ...(signatureImage ? { signatureImage } : {}), ...(handwriting ? { handwriting } : {}) };
+}
+
 /** extra：額外放進卡裡的欄位（例：worldBooks 掛載的世界書）。 */
 export function exportCharacterAsJson(char: Character, extra?: Record<string, unknown>): void {
   const payload = {
@@ -156,6 +164,7 @@ export function exportCharacterAsJson(char: Character, extra?: Record<string, un
     polaroidImageX: char.polaroidImageX ?? 50,
     polaroidImageY: char.polaroidImageY ?? 50,
     polaroidImageZoom: char.polaroidImageZoom ?? 1,
+    ...signatureFields(char),
     ...(extra ?? {}),
   };
   const blob = new Blob([JSON.stringify(payload, null, 2)], {
@@ -224,6 +233,7 @@ export function parseCharacterFromJson(
       polaroidImageX,
       polaroidImageY,
       polaroidImageZoom,
+      ...signatureFields(src),
     };
   } catch (e) {
     if (e instanceof Error && e.message === CHAR_BLOCKED_FIELDS) throw e;
@@ -453,6 +463,7 @@ export async function exportCharacterAsPng(char: Character, extra?: Record<strin
     tags: char.tags || [],
     wechatID: char.wechatID || "",
     timeZone: char.timeZone || "",
+    ...signatureFields(char),
     ...(extra ?? {}),
   };
   const jsonStr = JSON.stringify(payload);
