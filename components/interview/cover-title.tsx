@@ -68,7 +68,8 @@ function fit(text: string, box: { width: number; height: number; max: number; mi
       lines[0] = `「${lines[0]}`;
       lines[lines.length - 1] += "」";
     }
-    const widest = Math.max(...lines.map((line) => measure(line) + Array.from(line).length * box.tracking));
+    // 開頭的「掛在左緣外、結尾的」落在右邊留白裡，都不佔寬度
+    const widest = Math.max(...lines.map((line) => line.replace(/^「|」$/g, "")).map((line) => measure(line) + Array.from(line).length * box.tracking));
     const size = Math.min(box.max, box.width / widest, box.height / (lines.length * box.leading));
     // 差不多大時行數少的優先
     if (!best || size > best.size * 1.04) best = { lines, size };
@@ -76,15 +77,14 @@ function fit(text: string, box: { width: number; height: number; max: number; mi
   return best && best.size >= box.min ? best : null;
 }
 
-/** 大引言裡的標點照設計圖靠下、收窄；引號往外掛，字才會對齊右緣 */
+/** 開頭的引號往左掛出去，第一個字才會跟刊頭、標題對齊；句末標點後面的引號往前收 */
 function QuoteLine({ text }: { text: string }) {
-  return <>{Array.from(text).map((char, index) => {
-    const kind = char === "「" || char === "『" ? "open" : char === "」" || char === "』" ? "close" : char === "，" || char === "、" ? "comma" : char === "。" ? "stop" : char === "…" ? "dots" : "";
-    return kind ? <i key={index} data-mark={kind}>{char}</i> : char;
-  })}</>;
+  const open = text.startsWith("「");
+  const close = /[，、。！？…]」$/.test(text);
+  return <>{open ? <i data-mark="open">「</i> : null}{text.slice(open ? 1 : 0, close ? -1 : undefined)}{close ? <i data-mark="close">」</i> : null}</>;
 }
 
-const QUOTE = { width: 358, height: 196, max: 44, min: 31, tracking: 0.14, leading: 1.14, lines: 4 };
+const QUOTE = { width: 346, height: 128, max: 35, min: 21, tracking: 0.09, leading: 1.44, lines: 4 };
 
 /** 放不下時從後面往前找句號、逗號截斷；整段沒有標點才照詞截 */
 function shorten(text: string, quoted: boolean): Fitted | null {
@@ -99,11 +99,11 @@ function shorten(text: string, quoted: boolean): Fitted | null {
   return at(text.match(/[^，；：。！？,;:!?]+[，；：。！？,;:!?]*/g) ?? []) ?? at(splitWords(text));
 }
 
-/** 大引言，靠右。封面最多四行、字不小於設計圖的七成；內頁（full）放全文，可以更多行 */
+/** 大引言，靠左。封面最多四行，字不小於設計圖的六成；內頁（full）放全文，可以更多行 */
 export function CoverQuote({ text, quoted, full = false }: { text: string; quoted: boolean; full?: boolean }) {
   const clean = text.replace(/\s+/g, " ").trim().replace(/^[「『“"]+|[」』”"]+$/g, "");
   const shown = quoted ? `「${clean}」` : clean;
-  const fitted = fit(clean, { ...QUOTE, quoted }) ?? (full ? fit(clean, { ...QUOTE, quoted, height: 330, min: 22, lines: 8 }) : shorten(clean, quoted));
+  const fitted = fit(clean, { ...QUOTE, quoted }) ?? (full ? fit(clean, { ...QUOTE, quoted, height: 330, min: 20, lines: 8 }) : shorten(clean, quoted));
   if (!fitted) return <p className="interview-quote" data-long="">{shown}</p>;
   return (
     <p className="interview-quote" aria-label={shown} style={{ "--quote-size": fitted.size.toFixed(2) } as CSSProperties}>

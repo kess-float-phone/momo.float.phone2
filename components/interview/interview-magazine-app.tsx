@@ -918,13 +918,14 @@ function DeleteDialog({ title, message, closing, onCancel, onConfirm }: {
   );
 }
 
-/** 照片還在畫面上時標題列、頁尾都透明；字捲到底下時才鋪回紙色 */
+/** 照片還在畫面上時標題列、頁尾都透明；字捲到底下時才鋪回紙色。小螢幕、大字級時封面比畫面高，頁尾一開始就要有底 */
 function useScrollState(ref: RefObject<HTMLDivElement | null>, photo: number, key?: unknown): string {
   const [state, setState] = useState("");
   useEffect(() => {
     const body = ref.current;
     if (!body) return;
-    const update = () => setState(`${body.scrollTop > 4 ? "is-moved" : ""} ${body.scrollTop > body.clientWidth * photo ? "is-scrolled" : ""}`);
+    const tall = (body.querySelector<HTMLElement>(".interview-cover")?.offsetHeight ?? 0) > body.clientHeight + 1;
+    const update = () => setState(`${tall || body.scrollTop > 4 ? "is-moved" : ""} ${body.scrollTop > body.clientWidth * photo ? "is-scrolled" : ""}`);
     update();
     body.addEventListener("scroll", update, { passive: true });
     return () => body.removeEventListener("scroll", update);
@@ -934,7 +935,13 @@ function useScrollState(ref: RefObject<HTMLDivElement | null>, photo: number, ke
 
 const Wordmark = () => <span className="interview-wordmark" role="img" aria-label={INTERVIEW_MAGAZINE_TITLE}>{INTERVIEW_MAGAZINE_TITLE}</span>;
 
-/** 封面：錄音室照片、大引言、期數與主題、名單。首頁、排版中、翻頁動畫共用。 */
+const LongArrow = () => (
+  <svg className="interview-long-arrow" width="33" height="12" viewBox="0 0 33 12" fill="none" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M.6 6h31.6M27 1l5.2 5-5.2 5" />
+  </svg>
+);
+
+/** 封面：上半是錄音室照片，下半靠左排刊頭、期數、標題、大引言、名單。首頁、排版中、翻頁動畫共用。 */
 function CoverFace({ number, quote, theme, credits, intro = false, children }: {
   number: number;
   intro?: boolean;
@@ -946,16 +953,16 @@ function CoverFace({ number, quote, theme, credits, intro = false, children }: {
   return (
     <section className="interview-cover" data-intro={intro || undefined}>
       <div className="interview-studio" aria-hidden="true" />
+      <div className="interview-masthead"><Wordmark /></div>
+      <div className="interview-cover-issue">
+        <SmallCaps>ISSUE NO. {issueNo(number)}</SmallCaps>
+        <span aria-hidden="true">/</span>
+        <span>人物特寫</span>
+      </div>
+      <h2 data-long={theme.length > 15 ? "" : undefined}>{theme}</h2>
       <div className="interview-cover-quote">
         <CoverQuote text={quote.text} quoted={quote.quoted} />
         {quote.speaker ? <cite>{quote.speaker}</cite> : null}
-      </div>
-      <div className="interview-cover-issue">
-        <div>
-          <SmallCaps>ISSUE NO. {issueNo(number)}</SmallCaps>
-          <span>人物特寫</span>
-        </div>
-        <h2 data-long={theme.length > 10 ? "" : undefined}>{theme}</h2>
       </div>
       <p className="interview-cover-credits">{credits}</p>
       {children}
@@ -1072,13 +1079,10 @@ function HomeScreen({
                 未完成錄製{drafts.length > 0 ? <em>{drafts.length}</em> : null}<ChevronRight size={16} strokeWidth={1.4} aria-hidden="true" />
               </button>
               {backIssues.length > 0 ? (
-                <button type="button" className="interview-foot-down" aria-label="往下看往期專訪" onClick={scrollToBackIssues}>
-                  <ChevronDown size={18} strokeWidth={1.3} />
+                <button type="button" className="interview-foot-link" onClick={scrollToBackIssues}>
+                  往下看其他期<ChevronDown size={16} strokeWidth={1.3} aria-hidden="true" />
                 </button>
               ) : null}
-              <button type="button" className="interview-new" aria-label="新的一期" onClick={onNewIssue}>
-                <i aria-hidden="true"><Plus size={14} strokeWidth={1.2} /></i>
-              </button>
             </footer>
           )}
         >
@@ -1093,10 +1097,13 @@ function HomeScreen({
             >
               <div className="interview-read">
                 <button type="button" onClick={() => onOpenIssue(current)}>
-                  <span>閱讀專訪 <ArrowRight size={17} strokeWidth={1.2} aria-hidden="true" /></span>
+                  <span>閱讀專訪 <LongArrow /></span>
                 </button>
                 <button type="button" className="interview-trash" aria-label="刪除這期刊物" onClick={() => setPendingDeleteIssue(current)}>
-                  <Trash2 size={18} strokeWidth={1.2} />
+                  <Trash2 size={17} strokeWidth={1.1} />
+                </button>
+                <button type="button" className="interview-new" aria-label="新的一期" onClick={onNewIssue}>
+                  <i aria-hidden="true"><Plus size={12} strokeWidth={1.2} /></i>
                 </button>
               </div>
             </CoverFace>
@@ -1110,7 +1117,7 @@ function HomeScreen({
             >
               <div className="interview-read">
                 <button type="button" onClick={onNewIssue}>
-                  <span>策劃第一期 <ArrowRight size={17} strokeWidth={1.2} aria-hidden="true" /></span>
+                  <span>策劃第一期 <LongArrow /></span>
                 </button>
               </div>
             </CoverFace>
@@ -1613,7 +1620,7 @@ function ArticleScreen({
           theme={title}
           credits={<IssueCredits guests={guestLabel} user={getUserLabel(issue.userName)} />}
         >
-          <div className="interview-read"><button type="button" tabIndex={-1} disabled><span>閱讀專訪 <ArrowRight size={17} strokeWidth={1.2} /></span></button></div>
+          <div className="interview-read"><button type="button" tabIndex={-1} disabled><span>閱讀專訪 <LongArrow /></span></button></div>
         </CoverFace>
         <div className="interview-foot interview-home-foot"><span className="interview-foot-link">未完成錄製</span></div>
       </div>

@@ -137,7 +137,7 @@ export function PhoneSettingsApp({ onClose, onNotice }: SettingsPageProps) {
     // 從內頁回來時首頁從左邊滑回；第一次打開不播
     const leftHome = useRef(false);
     if (currentPage !== "main") leftHome.current = true;
-    // 背景跟桌面同一張桌布；現實世界還沒換成這一套，打開它時先還原
+    // 背景跟桌面同一張桌布；現實世界自己會掛（桌面也能直接打開），打開它時這裡先放手
     useHomeGlass(currentPage !== "realworld", currentPage);
     // 角色電腦：施工中彈窗（返回 / 仍要看看）
     const pageBodyRef = useRef<HTMLDivElement | null>(null);

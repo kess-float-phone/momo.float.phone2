@@ -3,6 +3,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { PageShell } from "@/components/ui/page-shell";
+import { useHomeGlass } from "@/components/ui/use-home-glass";
 import { Toggle } from "@/components/ui/form";
 import { loadCharacters, saveCharacters } from "@/lib/character-storage";
 import { MEET_OPTIONS, RELATION_OPTIONS, defaultMeetModeForView } from "@/lib/real-world/relationship";
@@ -84,6 +85,8 @@ export function RealWorldApp({ onClose }: { onClose: () => void }) {
   const [quietMsg, setQuietMsg] = useState("");
   const [chars, setChars] = useState<CharLite[]>([]);
   const [openId, setOpenId] = useState<string | null>(null);
+  // 跟設定同一套；桌面也能直接打開這頁，所以自己掛
+  useHomeGlass(true, openId ?? "");
   const [busy, setBusy] = useState(false);
   const [refreshMsg, setRefreshMsg] = useState("");
   const [, setTick] = useState(0);

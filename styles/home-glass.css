@@ -379,7 +379,7 @@ html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:not(:has
     :is(.text-green-500, .text-green-600) { color: var(--c-success); }
     .text-amber-500 { color: var(--c-warning); }
     :is(.text-gray-400, .text-gray-500, .text-gray-700) { color: var(--c-text); }
-    :is(.ui-toggle-row, .ui-list-card, .ui-card, .bg-\[var\(--c-panel\)\], .bg-\[var\(--c-card\)\]):not(button) { border: 1px solid var(--hg-line); background: transparent; box-shadow: none; }
+    :is(.ui-toggle-row, .ui-list-card, .ui-card, .bg-\[var\(--c-panel\)\], .bg-\[var\(--c-card\)\]):not(button) { border: 1px solid var(--hg-line); background: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
     :is(.bg-black\/5, .bg-black\/\[0\.03\], .bg-black\/\[0\.035\], .bg-black\/\[0\.055\], .bg-\[var\(--c-input\)\]\/40, .ui-code-block) { background: var(--hg-inner); }
   }
   :is(.modal-body, .settings-inner) .ui-btn-ghost { border-color: var(--hg-btn-edge, var(--hg-edge)); color: var(--c-text-title); }
@@ -430,7 +430,7 @@ html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:not(:has
   }
   :is(.settings-inner, .modal-overlay) :is(.ui-input, .ui-textarea, .ui-select, select, textarea):focus { border-color: var(--hg-pick-edge); outline: 0; }
   :is(.settings-inner, .modal-overlay) :is(input, textarea)::placeholder { color: color-mix(in srgb, var(--c-text) 78%, transparent); }
-  :is(.settings-inner, .modal-overlay) input[type="checkbox"]:not(.ui-mini-toggle-track) {
+  :is(.settings-inner, .rw-body, .modal-overlay) input[type="checkbox"]:not(.ui-mini-toggle-track) {
     -webkit-appearance: none;
     appearance: none;
     flex: none;
@@ -441,12 +441,12 @@ html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:not(:has
     background: transparent center / 11px no-repeat;
     transition: background-color .16s, border-color .16s;
   }
-  :is(.settings-inner, .modal-overlay) input[type="checkbox"]:not(.ui-mini-toggle-track):checked {
+  :is(.settings-inner, .rw-body, .modal-overlay) input[type="checkbox"]:not(.ui-mini-toggle-track):checked {
     border-color: var(--hg-on);
     background-color: var(--hg-on);
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%2314203c' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.4 6.4 5 8.9 9.7 3.5'/%3E%3C/svg%3E");
   }
-  :is(.settings-inner, .modal-overlay) input[type="checkbox"]:not(.ui-mini-toggle-track):focus-visible { outline: 2px solid var(--hg-pick-edge); outline-offset: 2px; }
+  :is(.settings-inner, .rw-body, .modal-overlay) input[type="checkbox"]:not(.ui-mini-toggle-track):focus-visible { outline: 2px solid var(--hg-pick-edge); outline-offset: 2px; }
 
   /* 資料管理：危險操作用紅線框出來，模組籤細框 */
   .data-management-menu .data-danger-alert { border: 1px solid color-mix(in srgb, var(--c-danger) 72%, transparent); border-radius: 18px; background: transparent; }
@@ -472,6 +472,36 @@ html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:not(:has
   .page-header-right .modal-header-btn { color: var(--hg-ink); }
   /* 整頁的網頁預覽要有底，不能透出後面的字 */
   .settings-inner .absolute.inset-0.z-\[999\] { background: var(--hg-solid, var(--c-panel)) !important; }
+}
+/* ── 現實世界：同一種卡片、欄位、按鈕（版面仍在 real-world.css） ── */
+.phone-shell[data-home-glass] {
+  .rw-body { padding-inline: 14px; }
+  /* 多寫一個 .rw-body：贏過 components.css 深色卡片的實底 */
+  .rw-body.rw-body > :is(.rw-card, .rw-now) { border: 1px solid var(--hg-edge); border-radius: 24px; background: var(--hg-paper); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .rw-card { padding: 16px 18px; }
+  .rw-now { padding: 20px 18px; }
+  .rw-now time { font: var(--float-weight, 400) calc(40px * var(--app-text-scale, 1))/1.1 var(--float-art-serif-large); letter-spacing: 0; }
+  :is(.rw-title, .rw-now h2) { font: var(--float-weight, 400) calc(16px * var(--app-text-scale, 1))/1.5 var(--float-art-serif); letter-spacing: .04em; }
+  :is(.rw-label, .rw-view-name, .rw-btn, .rw-char > span:first-child, .rw-zone-name) { font-family: var(--float-art-serif); font-weight: var(--float-weight, 400); letter-spacing: .03em; }
+  :is(.rw-label, .rw-btn) { font-size: calc(13.5px * var(--app-text-scale, 1)); }
+  :is(.rw-view-name, .rw-char) { font-size: calc(15px * var(--app-text-scale, 1)); }
+  :is(.rw-hint, .rw-view-desc, .rw-char-sub, .rw-preview, .rw-now p, .rw-input, .rw-tone-item, .rw-location-char) { font-family: var(--float-art-sans-light); font-weight: var(--float-weight, 400); }
+  .rw-body .rw-input { padding-inline: 12px; border: 1px solid var(--hg-field-edge); border-radius: 14px; background-color: var(--hg-field); transition: border-color .18s; }
+  .rw-body select.rw-input { padding-left: 8px; }
+  .rw-body .rw-input:focus { border-color: var(--hg-pick-edge); }
+  .rw-body .rw-input:disabled { opacity: .55; }
+  .rw-input::placeholder { color: color-mix(in srgb, var(--c-text) 78%, transparent); }
+  :is(.rw-view, .rw-tone-item) { border: 1px solid var(--hg-btn-edge, var(--hg-edge)); border-radius: 16px; background: transparent; }
+  .rw-view { transition: background-color .2s, border-color .2s; }
+  .rw-view[aria-pressed="true"] { border-color: var(--hg-pick-edge); background: var(--hg-pick); box-shadow: none; }
+  .rw-btn { border: 1px solid var(--hg-pick-edge); border-radius: 999px; background: var(--hg-pick); color: var(--c-text-title); }
+  .rw-btn-ghost { border-color: var(--hg-btn-edge, var(--hg-edge)); background: transparent; }
+  /* 角色、現實橋是一列一列，不是框 */
+  .rw-char { min-height: 54px; padding: 10px 0; border: 0; border-radius: 0; background: none; }
+  .rw-char + .rw-char { border-top: 1px solid var(--hg-line); }
+  .rw-card > .rw-char:only-child { margin-block: -8px; }
+  .rw-char-sub { text-align: right; }
+  .rw-location-status { padding: 6px 0; background: none; }
 }
 /* 長名字留一行，不壓到下面的內容 */
 .phone-shell[data-home-glass] .page-shell > .page-header .page-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
