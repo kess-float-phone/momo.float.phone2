@@ -686,8 +686,7 @@
 }
 
 .chat-bottom-glass-bar {
-  /* 後面的貼文會捲到這裡：底色要夠實，字才不會疊在一起 */
-  background: color-mix(in srgb, var(--c-card) 95%, transparent);
+  background: color-mix(in srgb, var(--c-card) 78%, transparent);
   backdrop-filter: blur(var(--ui-blur)) saturate(var(--ui-saturate));
   -webkit-backdrop-filter: blur(var(--ui-blur)) saturate(var(--ui-saturate));
   border-top-color: color-mix(in srgb, var(--c-card-border) 70%, transparent);
