@@ -7,6 +7,7 @@ import {
   loadMapWorlds,
   loadSavesForWorld,
   getLatestSave,
+  getMapWorld,
   deleteMapWorld,
   generateWorldId,
   saveMapWorld,
@@ -33,6 +34,7 @@ import { loadApiConfigs, loadBindingConfig, resolveBinding } from "@/lib/setting
 import type { MapWorld, GameSave } from "@/lib/map-types";
 import { Toggle } from "@/components/ui/form";
 import { NO_API_MESSAGE } from "@/lib/provider-error-text";
+import { claimAcrossTabs, isGenerationRunning, runGenerationOnce } from "@/lib/generation-runs";
 
 type Props = {
   onClose: () => void;
@@ -92,13 +94,28 @@ function WorldChart({ world, save }: { world: MapWorld; save?: GameSave }) {
   );
 }
 
+const worldRunKey = (id: string) => `map-world:${id}`;
+
 export default function MapLobby({ onClose, onStartGame }: Props) {
   const [mode, setMode] = useState<Mode>("list");
   const [worlds, setWorlds] = useState<MapWorld[]>([]);
 
   // Ensure hydration completes before reading worlds
   useEffect(() => {
-    hydrateMapStorage().then(() => setWorlds(loadMapWorlds()));
+    let cancelled = false;
+    void hydrateMapStorage().then(async () => {
+      if (cancelled) return;
+      setWorlds(loadMapWorlds());
+      // 生成到一半 App 被關掉的：不會再有結果，別一直寫「生成中」（別的分頁還在寫的不碰）
+      for (const world of loadMapWorlds().filter(w => w.status === "generating" && !isGenerationRunning(worldRunKey(w.id)))) {
+        const release = await claimAcrossTabs(worldRunKey(world.id));
+        if (!release) continue;
+        release();
+        saveMapWorld({ ...world, status: "failed", statusMessage: "生成到一半 App 被關掉或重新整理了，沒有收到結果。你寫的描述還在，可以再生成一次（會再算一次）。", updatedAt: new Date().toISOString() });
+      }
+      if (!cancelled) setWorlds(loadMapWorlds());
+    });
+    return () => { cancelled = true; };
   }, []);
 
   // Refresh worlds list when switching back to list mode (picks up background generation results)
@@ -235,7 +252,8 @@ export default function MapLobby({ onClose, onStartGame }: Props) {
     const worldId = generateWorldId();
     const placeholder: MapWorld = {
       id: worldId,
-      skeleton: { world: { name: description.slice(0, 20) + "...", lore: "" }, mapInput: { map_settings: { header: "", title: "" }, regions: [] }, richRegions: [], mainQuest: { id: "", title: "", type: "main", synopsis: "", triggerRegion: "", stages: [] }, sideQuests: [], npcs: [], encounterPool: [], partyStats: {} },
+      // 描述整段留著：沒生成出來時可以直接拿來再試
+      skeleton: { world: { name: description.slice(0, 20) + "...", lore: description }, mapInput: { map_settings: { header: "", title: "" }, regions: [] }, richRegions: [], mainQuest: { id: "", title: "", type: "main", synopsis: "", triggerRegion: "", stages: [] }, sideQuests: [], npcs: [], encounterPool: [], partyStats: {} },
       renderedMap: { l1Nodes: [], l2Nodes: [], l3Nodes: [], rivers: [], regionBoundaries: [], mapSettings: { header: "", title: "" } } as unknown as import("@/lib/map-engine").MapGenerationOutput,
       createdAt: now,
       updatedAt: now,
@@ -250,52 +268,60 @@ export default function MapLobby({ onClose, onStartGame }: Props) {
     const charIdsSnapshot = [...selectedCharIds];
 
     // 3. Generate in background
+    let receivedRaw = "";
+    let cut = false;
     try {
-      const vars = {
-        world_desc: description,
-        tone: tone || "自由發揮",
-        region_count: String(regionCount),
-        main_quest_type: mainQuestType || "自由發揮",
-        npc_count: String(npcCount),
-        difficulty: difficulty || "適中",
-      };
-      const skeleton = await generateWorldSkeleton(description, [], apiConfig, vars);
+      await runGenerationOnce(worldRunKey(worldId), async () => {
+        // 先確定地圖資料拿得到再請模型寫，免得寫好了（算過錢）卻拼不出地圖
+        const resp = await fetch("/countries.geo.json");
+        if (!resp.ok) throw new Error("地圖資料下載失敗，還沒請模型寫（沒有算次數），連上網路後再試");
+        const geoData: GeoJSONData = await resp.json();
+        const vars = {
+          world_desc: description,
+          tone: tone || "自由發揮",
+          region_count: String(regionCount),
+          main_quest_type: mainQuestType || "自由發揮",
+          npc_count: String(npcCount),
+          difficulty: difficulty || "適中",
+        };
+        const skeleton = await generateWorldSkeleton(description, [], apiConfig, vars, (raw, wasCut) => { receivedRaw = raw; cut = wasCut; });
+        const renderedMap = generateMap(skeleton.mapInput, geoData);
+        if (!getMapWorld(worldId)) return; // 等的時候已經刪掉了
 
-      const resp = await fetch("/countries.geo.json");
-      const geoData: GeoJSONData = await resp.json();
-      const renderedMap = generateMap(skeleton.mapInput, geoData);
+        // 4. Update world with real data (remove status = complete)
+        const world: MapWorld = {
+          id: worldId,
+          skeleton,
+          renderedMap,
+          createdAt: now,
+          updatedAt: new Date().toISOString(),
+          ...(cut ? { statusMessage: "模型寫到長度上限就停了，後面的主線或密檔可能不完整。" } : {}),
+        };
+        saveMapWorld(world);
 
-      // 4. Update world with real data (remove status = complete)
-      const world: MapWorld = {
-        id: worldId,
-        skeleton,
-        renderedMap,
-        createdAt: now,
-        updatedAt: new Date().toISOString(),
-      };
-      saveMapWorld(world);
-
-      // 5. Create initial save with selected characters
-      const startNode = renderedMap.l1Nodes[0]?.id || "l1_0";
-      let save = createInitialSave(world.id, startNode);
-      for (const cid of charIdsSnapshot) {
-        const ch = characters.find(c => c.id === cid);
-        save = addAgentToSave(save, cid, ch?.personality || "");
-      }
-      const startRegionIdx = 0;
-      const discovered: string[] = [startNode];
-      renderedMap.l2Nodes.forEach((n, i) => { if (n.regionIdx === startRegionIdx) discovered.push(`l2_${i}`); });
-      renderedMap.l3Nodes.forEach((n, i) => { if (n.regionIdx === startRegionIdx) discovered.push(`l3_${i}`); });
-      renderedMap.l1Nodes.forEach((n) => { if (!discovered.includes(n.id)) discovered.push(n.id); });
-      save.discoveredNodes = discovered;
-      save.journal[0].locationName = renderedMap.l1Nodes[0]?.nameCn || "起點";
-      saveGame(save);
+        // 5. Create initial save with selected characters
+        const startNode = renderedMap.l1Nodes[0]?.id || "l1_0";
+        let save = createInitialSave(world.id, startNode);
+        for (const cid of charIdsSnapshot) {
+          const ch = characters.find(c => c.id === cid);
+          save = addAgentToSave(save, cid, ch?.personality || "");
+        }
+        const startRegionIdx = 0;
+        const discovered: string[] = [startNode];
+        renderedMap.l2Nodes.forEach((n, i) => { if (n.regionIdx === startRegionIdx) discovered.push(`l2_${i}`); });
+        renderedMap.l3Nodes.forEach((n, i) => { if (n.regionIdx === startRegionIdx) discovered.push(`l3_${i}`); });
+        renderedMap.l1Nodes.forEach((n) => { if (!discovered.includes(n.id)) discovered.push(n.id); });
+        save.discoveredNodes = discovered;
+        save.journal[0].locationName = renderedMap.l1Nodes[0]?.nameCn || "起點";
+        saveGame(save);
+      });
 
       setWorlds(loadMapWorlds());
     } catch (e) {
+      if (!getMapWorld(worldId)) return;
       // Mark as failed + surface reason and raw LLM output in a dialog.
       const reason = e instanceof Error ? e.message : String(e);
-      const raw = (e as { rawOutput?: string })?.rawOutput || "";
+      const raw = (e as { rawOutput?: string })?.rawOutput || receivedRaw;
       const failed: MapWorld = { ...placeholder, status: "failed", statusMessage: reason, failureRaw: raw, updatedAt: new Date().toISOString() };
       saveMapWorld(failed);
       setWorlds(loadMapWorlds());
@@ -391,7 +417,7 @@ export default function MapLobby({ onClose, onStartGame }: Props) {
                     </span>
                   </header>
                   {!w.status && <WorldChart world={w} save={save} />}
-                  {w.status === "failed" && w.statusMessage && <p role="alert">{w.statusMessage}</p>}
+                  {w.status !== "generating" && w.statusMessage && <p role="alert">{w.statusMessage}</p>}
                   {!w.status && <p>{w.skeleton.world.lore.slice(0, 60)}{w.skeleton.world.lore.length > 60 && "..."}</p>}
                   <div className="adv-chart-actions">
                     {!w.status && (
@@ -403,6 +429,11 @@ export default function MapLobby({ onClose, onStartGame }: Props) {
                     {w.status === "failed" && (
                       <button type="button" onClick={() => setGenError({ reason: w.statusMessage || "生成失敗", raw: w.failureRaw || "" })}>
                         檢視失敗詳情
+                      </button>
+                    )}
+                    {w.status === "failed" && w.skeleton.world.lore && (
+                      <button type="button" onClick={() => { setDescription(w.skeleton.world.lore); setMode("create"); }}>
+                        用原描述再試
                       </button>
                     )}
                     <button type="button" aria-label="刪除這個世界" onClick={() => setDeleteConfirmId(w.id)}>

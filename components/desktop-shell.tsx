@@ -1118,6 +1118,8 @@ export function DesktopShell({ initialThemeProfile, initialThemeAssets }: Deskto
   const [xiaohongshuBusy, setXiaohongshuBusy] = useState(false);
   const [shoppingMounted, setShoppingMounted] = useState(false);
   const [shoppingBusy, setShoppingBusy] = useState(false);
+  // 冒險：正在寫的時候離開，畫面先藏著收完再拆（不然寫好的劇情會不見，回來又要再算一次）
+  const [adventureBusy, setAdventureBusy] = useState(false);
   if (activeApp === "dwelling" && !dwellingMounted) setDwellingMounted(true);
   if (activeApp === "xiaohongshu" && !xiaohongshuMounted) setXiaohongshuMounted(true);
   if (activeApp === "shopping" && !shoppingMounted) setShoppingMounted(true);
@@ -4202,7 +4204,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
     }
 
     if (activeApp === "mapmode") {
-      return <MapApp onClose={() => setActiveApp(null)} />;
+      return null;
     }
 
     if (activeApp === "dwelling") {
@@ -4849,7 +4851,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
                 )}
                 {activeApp && (
                   <>
-                    <section className="phone-app-pane" data-ui-surface="" style={activeApp === "dwelling" || activeApp === "xiaohongshu" || activeApp === "shopping" ? { display: "none" } : undefined}>
+                    <section className="phone-app-pane" data-ui-surface="" style={activeApp === "dwelling" || activeApp === "xiaohongshu" || activeApp === "shopping" || activeApp === "mapmode" ? { display: "none" } : undefined}>
                       <AppCrashBoundary appId={activeApp} appName={activeIcon?.label || "這個 App"} onClose={() => setActiveApp(null)}>
                         <ActiveAppBody render={renderAppBody} />
                       </AppCrashBoundary>
@@ -4883,6 +4885,13 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
                         }
                       }}
                     />
+                    </AppCrashBoundary>
+                  </section>
+                )}
+                {(activeApp === "mapmode" || adventureBusy) && (
+                  <section className="phone-app-pane" data-ui-surface="" style={activeApp !== "mapmode" ? { display: "none" } : undefined}>
+                    <AppCrashBoundary appId="mapmode" appName="冒險" onClose={() => { setActiveApp(null); setAdventureBusy(false); }}>
+                      <MapApp onClose={() => setActiveApp(null)} onBusyChange={setAdventureBusy} />
                     </AppCrashBoundary>
                   </section>
                 )}

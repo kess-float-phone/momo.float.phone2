@@ -12,20 +12,28 @@ import {
 import { ADVENTURE_THEMES } from "./map-text-stream";
 import { loadCharacters } from "@/lib/character-storage";
 import { loadApiConfigs, loadBindingConfig, resolveBinding, resolveUserIdentity, resolveAuxiliaryApiConfig } from "@/lib/settings-storage";
-import { expandEvent, companionDeclare, resolveRound, rollD100, ROLL_LABELS, formatGameTime, pickEncounter, shouldTriggerEncounter, setDMDebugCallback, shouldAutoSummarize, generateAdventureSummary, generateEnding, type EndingResult, DEFAULT_DM_ENDING_PROMPT } from "@/lib/map-rpg-engine";
+import { expandEvent, companionDeclare, resolveRound, rollD100, ROLL_LABELS, formatGameTime, pickEncounter, shouldTriggerEncounter, setDMDebugCallback, shouldAutoSummarize, hasUnsummarizedJournal, generateAdventureSummary, generateEnding, type EndingResult, DEFAULT_DM_ENDING_PROMPT } from "@/lib/map-rpg-engine";
 import { STAT_LABELS, ALL_STATS } from "@/lib/map-types";
 import MapRenderer from "./map-renderer";
 import MapTextStream from "./map-text-stream";
 import { NO_API_MESSAGE } from "@/lib/provider-error-text";
+import { beginGenerationRun, isGenerationRunning } from "@/lib/generation-runs";
+import type { ApiConfig } from "@/lib/settings-types";
 
 type Props = {
   world: MapWorld;
   save: GameSave;
   onSaveUpdate: (save: GameSave) => void;
   onBack: () => void;
+  /** 有沒有還在寫的（寫完前離開，上層先不把這個畫面拆掉） */
+  onBusyChange?: (busy: boolean) => void;
 };
 
-export default function MapView({ world, save, onSaveUpdate, onBack }: Props) {
+/** 結局的段落用這個開頭的編號存進紀錄：看完、離開後都還翻得到 */
+const ENDING_ID_PREFIX = "ending_";
+const ENDING_STARTED_TEXT = "—— 主線完成，正在寫結局 ——";
+
+export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChange }: Props) {
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [showJournal, setShowJournal] = useState(false);
   const [activeEvent, setActiveEvent] = useState<EventScene | null>(null);
@@ -70,7 +78,6 @@ export default function MapView({ world, save, onSaveUpdate, onBack }: Props) {
   completedCompanionsRef.current = completedCompanions;
   const [freeMode, setFreeMode] = useState(false);
   const [showSaveConfirm, setShowSaveConfirm] = useState(false);
-  const [freeModeReplying, setFreeModeReplying] = useState(false);
   const [worldTheme, setWorldTheme] = useState<WorldTheme>(() => loadWorldTheme(world.id));
   const [adventureConfig, setAdventureConfig] = useState(() => loadAdventureInteractionConfig());
   const [showThemePanel, setShowThemePanel] = useState(false);
@@ -95,6 +102,21 @@ export default function MapView({ world, save, onSaveUpdate, onBack }: Props) {
   const pushMessages = useCallback((...msgs: StreamMessage[]) => {
     setStreamMessages(prev => [...prev, ...msgs]);
   }, []);
+
+  const [endingLoading, setEndingLoading] = useState(false);
+  const [freeModeReplying, setFreeModeReplying] = useState(false);
+  const busy = eventLoading || eventContinueLoading || freeModeReplying || endingLoading;
+  const onBusyChangeRef = useRef(onBusyChange);
+  onBusyChangeRef.current = onBusyChange;
+  React.useEffect(() => {
+    onBusyChangeRef.current?.(busy);
+    // 這時不會自動重新整理
+    return busy ? beginGenerationRun(`adventure:${save.id}`) : undefined;
+  }, [busy, save.id]);
+  // 主線寫完了、結局卻沒寫成（失敗或中途關掉）：留一個可以補寫的按鈕
+  const endingMissing = !!save.completed && !endingLoading && !endingData
+    && streamMessages.some(m => m.text === ENDING_STARTED_TEXT)
+    && !streamMessages.some(m => m.id.startsWith(ENDING_ID_PREFIX));
 
   // Refs for event state (used by persistSave to avoid stale closures)
   const inEventRef = useRef(inEvent);
@@ -518,8 +540,54 @@ export default function MapView({ world, save, onSaveUpdate, onBack }: Props) {
     }
   }, [save, skeleton, currentNode, characters, inEvent, eventLoading, pushSceneToStream, pushMessages]);
 
+  /** 這一輪結束：下一輪、下一個事件每個人都要重新回應 */
+  const clearPendingRound = useCallback(() => {
+    completedCompanionsRef.current = [];
+    setCompletedCompanions([]);
+    lastFailedActionRef.current = null;
+    setLastFailedAction(null);
+  }, []);
+
+  // ── 結局 ──
+  const writeEnding = useCallback(async (endedSave: GameSave, apiConfig: ApiConfig) => {
+    setEndingLoading(true);
+    try {
+      let ctx: import("@/lib/map-rpg-engine").DMContext;
+      try { ctx = JSON.parse(eventContextRef.current); } catch { ctx = { worldLore: skeleton.world.lore, currentLocation: currentNode?.name || "", eventType: "", eventBrief: "", companionNames: [], recentJournal: [], keyChoices: endedSave.keyChoices, gameTime: formatGameTime(endedSave.gameDay, endedSave.gameTime) }; }
+      ctx.director = endedSave.director;
+      ctx.recentJournal = endedSave.journal.map(j => j.text);
+      const ending = await generateEnding(ctx, apiConfig);
+      // 先存進紀錄：動畫看到一半離開，結局也還在
+      pushMessages(...[...ending.paragraphs, ending.closing].map((text, i): StreamMessage => ({ id: `${ENDING_ID_PREFIX}${Date.now()}_${i}`, type: "narration", text })));
+      setEndingData(ending);
+      setEndingStep(0);
+      // Final summary on game completion — use auxiliary API
+      const endSummaryApi = resolveAuxiliaryApiConfig("memorySummaryApiConfigId") || apiConfig;
+      generateAdventureSummary(endedSave, skeleton.world.name, endSummaryApi).catch(() => undefined);
+    } catch (e) {
+      pushMessages({ id: mkId(), type: "system", text: e instanceof Error ? e.message : `結局沒寫成：${String(e)}` });
+    } finally {
+      setEndingLoading(false);
+    }
+  }, [skeleton, currentNode, pushMessages]);
+
+  const handleRetryEnding = useCallback(() => {
+    const apiConfigs = loadApiConfigs();
+    const slot = resolveBinding(loadBindingConfig(), save.agents.length === 1 ? save.agents[0].characterId : undefined, "adventure");
+    const apiConfig = (slot?.apiConfigId ? apiConfigs.find(c => c.id === slot.apiConfigId) : null) || apiConfigs.find(c => c.apiKey) || apiConfigs[0];
+    if (!apiConfig?.apiKey) {
+      pushMessages({ id: mkId(), type: "system", text: NO_API_MESSAGE });
+      return;
+    }
+    void writeEnding(saveRef.current, apiConfig);
+  }, [save.agents, pushMessages, writeEnding]);
+
   // ── Handle player action — Collect-Resolve-Narrate loop ──
+  const actionRunningRef = useRef(false);
   const handlePlayerAction = useCallback(async (actionText: string, skipDisplay?: boolean) => {
+    // 畫面還沒換掉選項前連點兩下，不會多送一次
+    if (actionRunningRef.current) return;
+    actionRunningRef.current = true;
     // ── Phase 2: Player declares ──
     const playerName = userIdentity?.name || "你";
     if (!skipDisplay) {
@@ -579,8 +647,7 @@ export default function MapView({ world, save, onSaveUpdate, onBack }: Props) {
             const decl = await companionDeclare(cid, apiConfig, streamRef.current, save.agents.length > 1 ? userIdentity : undefined, save.agents.find(a => a.characterId === cid)?.affinity);
 
             if (decl.failed) {
-              pushMessages({ id: mkId(), type: "system", text: `${decl.speaker} 回覆失敗` });
-              throw new Error(`${decl.speaker}回覆失敗，請重試`);
+              throw new Error(`${decl.speaker}沒回成：${decl.failReason || "請再試一次"}（已經回過的不會重算）`);
             }
 
             // Mark as completed and persist immediately
@@ -807,6 +874,7 @@ export default function MapView({ world, save, onSaveUpdate, onBack }: Props) {
       if (newHp <= 0) {
         pushMessages({ id: mkId(), type: "system", text: "你倒下了..." });
         setShowDeathDialog(true);
+        clearPendingRound();
         setInEvent(false);
         setCurrentChoices(null);
         setActiveEvent(null);
@@ -820,29 +888,16 @@ export default function MapView({ world, save, onSaveUpdate, onBack }: Props) {
 
       // ── Ending check: DM decides ending ──
       if ((continuation as { ending?: boolean }).ending) {
-        pushMessages({ id: mkId(), type: "system", text: "—— 主線完成 ——" });
         pushSceneToStream(continuation);
+        pushMessages({ id: mkId(), type: "system", text: ENDING_STARTED_TEXT });
+        clearPendingRound();
         persistSave({ ...newSave, completed: true });
         setInEvent(false);
         setCurrentChoices(null);
         setActiveEvent(null);
         setActiveEventMeta(null);
         setAccumulatedEvent(null);
-        // Generate ending (async)
-        try {
-          let dmCtxForEnding: import("@/lib/map-rpg-engine").DMContext;
-          try { dmCtxForEnding = JSON.parse(eventContext); } catch { dmCtxForEnding = { worldLore: skeleton.world.lore, currentLocation: currentNode?.name || "", eventType: "", eventBrief: "", companionNames: [], recentJournal: save.journal.map(j => j.text), keyChoices: save.keyChoices, gameTime: formatGameTime(save.gameDay, save.gameTime) }; }
-          dmCtxForEnding.director = newSave.director;
-          dmCtxForEnding.recentJournal = newSave.journal.map(j => j.text);
-          const ending = await generateEnding(dmCtxForEnding, apiConfig);
-          setEndingData(ending);
-          setEndingStep(0);
-          // Final summary on game completion — use auxiliary API
-          const endSummaryApi = resolveAuxiliaryApiConfig("memorySummaryApiConfigId") || apiConfig;
-          generateAdventureSummary(newSave, skeleton.world.name, endSummaryApi).catch(() => undefined);
-        } catch (e) {
-          pushMessages({ id: mkId(), type: "system", text: `結局生成失敗：${e instanceof Error ? e.message : String(e)}` });
-        }
+        void writeEnding(newSave, apiConfig);
         return;
       }
 
@@ -861,11 +916,12 @@ export default function MapView({ world, save, onSaveUpdate, onBack }: Props) {
 
         if (continuation.choices && continuation.choices.length > 0) {
           setCurrentChoices(continuation.choices);
-          setLastFailedAction(null); setCompletedCompanions([]); // success — clear pending action
+          clearPendingRound(); // success — clear pending action
           setTimeout(() => inputRef.current?.focus(), 200);
         } else {
           // Event finished — run growth roll
-          setLastFailedAction(null);          pushMessages({ id: mkId(), type: "system", text: "—— 事件結束 ——" });
+          clearPendingRound();
+          pushMessages({ id: mkId(), type: "system", text: "—— 事件結束 ——" });
           const grownSave = runGrowthRollRef.current(newSave);
           if (grownSave !== newSave) persistSave(grownSave);
           setCurrentChoices(null);
@@ -876,8 +932,9 @@ export default function MapView({ world, save, onSaveUpdate, onBack }: Props) {
         }
       } else {
         // Event finished — run growth roll
+        clearPendingRound();
         pushMessages({ id: mkId(), type: "system", text: "—— 事件結束 ——" });
-        const grownSave = runGrowthRoll(newSave);
+        const grownSave = runGrowthRollRef.current(newSave);
         if (grownSave !== newSave) persistSave(grownSave);
         setCurrentChoices(null);
         setInEvent(false);
@@ -890,6 +947,7 @@ export default function MapView({ world, save, onSaveUpdate, onBack }: Props) {
       pushMessages({ id: mkId(), type: "system", text: `發生錯誤：${e instanceof Error ? e.message : String(e)}` });
       setLastFailedAction(actionText);
     } finally {
+      actionRunningRef.current = false;
       setEventContinueLoading(false);
       setLoadingPhase("");
       // Auto-summary check (fire-and-forget)
@@ -901,7 +959,7 @@ export default function MapView({ world, save, onSaveUpdate, onBack }: Props) {
         }
       }
     }
-  }, [eventContext, accumulatedEvent, save, currentNode, activeEventMeta, persistSave, allNodes, characters, pushMessages, pushSceneToStream, userIdentity, skeleton]);
+  }, [eventContext, accumulatedEvent, save, currentNode, activeEventMeta, persistSave, allNodes, characters, pushMessages, pushSceneToStream, userIdentity, skeleton, writeEnding, clearPendingRound]);
 
   // ── Growth roll ref (defined below, used by handlePlayerAction) ──
   const runGrowthRollRef = useRef<(s: GameSave) => GameSave>((s) => s);
@@ -991,7 +1049,8 @@ export default function MapView({ world, save, onSaveUpdate, onBack }: Props) {
     setActiveEvent(null);
     setActiveEventMeta(null);
     setAccumulatedEvent(null);
-    setLastFailedAction(null);  }, [save, characters, userIdentity, pushMessages]);
+    clearPendingRound();
+  }, [save, characters, userIdentity, pushMessages, clearPendingRound]);
 
   // ── Handle choice click — if statCheck, everyone rolls, then proceed ──
   const handleChoiceClick = useCallback(async (choice: EventChoice) => {
@@ -1154,6 +1213,7 @@ export default function MapView({ world, save, onSaveUpdate, onBack }: Props) {
 
       const decl = await companionDeclare(characterId, apiConfig, streamRef.current, save.agents.length > 1 ? userIdentity : undefined, save.agents.find(a => a.characterId === characterId)?.affinity);
 
+      if (decl.failed) throw new Error(decl.failReason || "請再試一次");
       if (decl.speech && decl.speech !== "……") {
         pushMessages({ id: mkId(), type: "character", speaker: decl.speaker, text: decl.speech, emotion: decl.emotion });
       }
@@ -1307,10 +1367,12 @@ export default function MapView({ world, save, onSaveUpdate, onBack }: Props) {
   // ── Archive adventure ──
   const handleArchive = useCallback(() => {
     const summaryApi = resolveAuxiliaryApiConfig("memorySummaryApiConfigId") || loadApiConfigs().find(c => c.apiKey);
-    if (summaryApi?.apiKey) {
+    if (summaryApi?.apiKey && hasUnsummarizedJournal(save)) {
       generateAdventureSummary(save, skeleton.world.name, summaryApi).catch(() => undefined);
     }
     persistSave({ ...save, timestamp: new Date().toISOString() });
+    // 還在寫的話這個畫面會先留著，回來時不要停在「暫離」視窗
+    setShowArchiveConfirm(false);
     onBack();
   }, [save, skeleton, onBack]);
 
@@ -1565,8 +1627,19 @@ export default function MapView({ world, save, onSaveUpdate, onBack }: Props) {
           flexShrink: 0,
         }}>
           <div style={{ fontSize: "calc(12px*var(--app-text-scale,1))", color: "var(--c-adv-accent)", letterSpacing: "0.15em", fontFamily: "monospace" }}>
-            — 冒險已完結 —
+            {endingLoading ? "— 正在寫結局 —" : "— 冒險已完結 —"}
           </div>
+          {endingMissing && (
+            <button onClick={handleRetryEnding} style={{
+              width: "100%", padding: "8px 0", borderRadius: 8, marginTop: 10,
+              border: "1px solid rgba(255,160,80,0.2)",
+              background: "rgba(255,160,80,0.08)",
+              color: "var(--c-adv-warn)",
+              fontSize: "calc(12px*var(--app-text-scale,1))", cursor: "pointer", fontFamily: "inherit",
+            }}>
+              再寫一次結局
+            </button>
+          )}
         </div>
       ) : (
         <div style={{
@@ -2502,7 +2575,14 @@ export default function MapView({ world, save, onSaveUpdate, onBack }: Props) {
                 <div style={{ fontSize: "calc(10px*var(--app-text-scale,1))", color: "var(--c-adv-text-muted)", marginTop: 14, marginBottom: 8, fontFamily: "monospace", letterSpacing: "0.1em" }}>冒險總結</div>
                 <button onClick={async () => {
                   const apiConfig = resolveAuxiliaryApiConfig("memorySummaryApiConfigId") || loadApiConfigs().find(c => c.apiKey);
-                  if (!apiConfig?.apiKey) return;
+                  if (!apiConfig?.apiKey) {
+                    pushMessages({ id: mkId(), type: "system", text: NO_API_MESSAGE });
+                    return;
+                  }
+                  if (isGenerationRunning(`adventure-summary:${save.worldId}`)) {
+                    pushMessages({ id: mkId(), type: "system", text: "已經在總結了，等它寫完就好" });
+                    return;
+                  }
                   pushMessages({ id: mkId(), type: "system", text: "正在總結冒險經歷..." });
                   try {
                     await generateAdventureSummary(save, skeleton.world.name, apiConfig);
@@ -3245,7 +3325,12 @@ export default function MapView({ world, save, onSaveUpdate, onBack }: Props) {
             </div>
 
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-              <button onClick={() => { persistSave({ ...save, timestamp: new Date().toISOString() }); onBack(); }} style={{
+              <button onClick={() => {
+                persistSave({ ...save, timestamp: new Date().toISOString() });
+                // 還在寫的話這個畫面會先留著，回來時不要停在這個視窗
+                setShowArchiveConfirm(false);
+                onBack();
+              }} style={{
                 width: "100%", padding: "11px 0", borderRadius: 10,
                 background: "var(--c-adv-accent-dim)", border: "none",
                 color: "var(--c-adv-accent)", fontSize: "calc(13px*var(--app-text-scale,1))", fontWeight: 500,
