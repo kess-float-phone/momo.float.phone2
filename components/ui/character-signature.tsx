@@ -17,6 +17,9 @@ type Props = {
   /** 高度（px，會乘字級）。寬度照圖或名字，最寬到外框 */
   height?: number;
   className?: string;
+  /** 去背簽名的墨色。original（預設）：照原圖，藍筆紅筆都不變；
+   *  text：改用當下文字色，深色底才看得到；auto：白天照原圖，深色模式用文字色（紙會跟著變深的頁面） */
+  tone?: "original" | "text" | "auto";
 };
 
 function subscribe(onChange: () => void) {
@@ -24,8 +27,8 @@ function subscribe(onChange: () => void) {
   return () => window.removeEventListener(CHARACTERS_UPDATED_EVENT, onChange);
 }
 
-/** 角色署名：有簽名圖用圖（去背的跟著文字顏色），沒有就用他的筆跡寫名字。 */
-export function CharacterSignature({ characterId, character, name, height = 34, className = "" }: Props) {
+/** 角色署名：有簽名圖用圖，沒有就用他的筆跡寫名字。只改顯示，存的圖不動。 */
+export function CharacterSignature({ characterId, character, name, height = 34, className = "", tone = "original" }: Props) {
   const stored = useSyncExternalStore(
     subscribe,
     () => (characterId ? loadCharacters().find(item => item.id === characterId) : undefined),
@@ -43,9 +46,10 @@ export function CharacterSignature({ characterId, character, name, height = 34, 
       <span
         className={`char-signature ${className}`}
         data-kind="ink"
+        data-tone={tone}
         role="img"
         aria-label={label}
-        style={{ ...style, WebkitMaskImage: `url("${image}")`, maskImage: `url("${image}")` }}
+        style={{ ...style, "--signature-image": `url("${image}")` } as CSSProperties}
       />
     );
   }
