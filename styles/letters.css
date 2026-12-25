@@ -1,5 +1,5 @@
 /* 時光信：白天是晨光布面上的一疊信，夜裡是窗台上的一封信。桌面信封、讀信頁與 App 內頁共用同一套紙和墨。
-   底圖、信封各層、布面都從設計圖取（public/art/letters）；字級、行位置照設計圖量（402 寬）。 */
+   白天的底圖是 GPT 選定的 envelope.webp，信封各層、布面都從它切；夜裡的取自設計圖（public/art/letters）；字級、行位置照設計圖量（402 寬）。 */
 .letters-app,
 .letter-overlay {
   /* 桌面信封在 .phone-shell 外面，拿不到 --float-art-* */
@@ -15,7 +15,7 @@
   --lt-main: 23.6px;
   --lt-main-gap: 7.4px 0 6.7px 1px;
   /* 信封的摺線斜幾度、各層的圖 */
-  --lt-fold: 10.53deg;
+  --lt-fold: 9.9deg;
   --lt-body: url("/art/letters/envelope-body.webp");
   --lt-flap: url("/art/letters/envelope-flap.webp");
   --lt-flap-back: url("/art/letters/envelope-flap-back.webp");
@@ -74,7 +74,7 @@
   --lt-seal: #d9a49a;
   --lt-cloth: #1b2534;
   --lt-danger: #f0a7a2;
-  --c-panel: rgb(34 45 64 / 70%);
+  --c-panel: rgb(35 45 63 / 96%);
 }
 :where([data-float-theme="dark"][data-float-dark="app"]) :is(.letters-app, .letter-overlay) :is(.letter-sheet, .letter-paper) {
   --lt-ink: #131924;
@@ -110,7 +110,7 @@
   container-type: inline-size;
 }
 .letter-pen-date { color: var(--lt-pen); font-family: "Float Hand TC", cursive; font-weight: 400; white-space: nowrap; }
-.letters-ink .letter-pen-date { position: absolute; top: 51.05%; left: 52.9%; font-size: 5.7cqw; letter-spacing: .16em; opacity: .84; line-height: 1; transform: translate(-50%, -50%) rotate(6.5deg) skewX(-9deg); }
+.letters-ink .letter-pen-date { position: absolute; top: 54%; left: 36.4%; font-size: 5.7cqw; letter-spacing: .16em; opacity: .84; line-height: 1; transform: translate(-50%, -50%) rotate(10.2deg) skewX(-9deg); }
 
 /* 字的位置跟著底圖走，才會停在設計圖那一行；螢幕矮就往上讓 */
 .letters-front {
@@ -348,11 +348,11 @@
 .letter-envelope-photo {
   position: relative;
   aspect-ratio: 318 / 268;
-  background: url("/art/letters/envelope.webp") 0 34.6% / 118.3% auto;
+  background: url("/art/letters/envelope.webp") 0 38.6% / 112% auto;
   container-type: inline-size;
 }
-.letter-envelope-photo .letter-pen-date { position: absolute; left: 62.4%; top: 84.4%; font-size: 7cqw; letter-spacing: .13em; opacity: .86; line-height: 1; transform: translate(-50%, -50%) rotate(6.5deg) skewX(-9deg); }
-:where([data-float-theme="dark"][data-float-dark="app"]) .letter-overlay .letter-envelope { background: rgb(34 45 64 / 70%); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); border: var(--lt-hair) solid rgb(214 222 236 / 22%); overflow: hidden; }
+.letter-envelope-photo .letter-pen-date { position: absolute; left: 40.8%; top: 83%; font-size: 6.4cqw; letter-spacing: .16em; opacity: .86; line-height: 1; transform: translate(-50%, -50%) rotate(10.2deg) skewX(-9deg); }
+:where([data-float-theme="dark"][data-float-dark="app"]) .letter-overlay .letter-envelope { background: rgb(35 45 63 / 96%); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); border: var(--lt-hair) solid rgb(214 222 236 / 22%); overflow: hidden; }
 :where([data-float-theme="dark"][data-float-dark="app"]) .letter-envelope-photo { aspect-ratio: 318 / 204; background: url("/art/letters/envelope-dark.webp") 0 29.2% / 100% auto; }
 :where([data-float-theme="dark"][data-float-dark="app"]) .letter-envelope-photo .letter-pen-date { display: none; }
 .letter-envelope-text { position: relative; padding: 18px 22px 16px; }
@@ -361,27 +361,27 @@
 .letter-overlay .letter-envelope-more { display: block; margin-top: 4px; font-size: calc(11.8px * var(--app-text-scale, 1)); color: var(--lt-soft); }
 .letter-overlay .letter-envelope-actions { flex-wrap: wrap; align-items: center; gap: 4px 18px; margin-top: 14px; }
 
-/* ── 信封動畫：各層都切自底圖，百分比照原圖（白天 899×1955、夜裡 934×2031，同比例） ── */
+/* ── 信封動畫：各層都切自底圖，百分比照原圖（白天 1285×2795、夜裡 934×2031，同比例） ── */
 .letter-scene { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
-.letters-ink-frame > :is(.scene-flap, .scene-body, .scene-seal) { position: absolute; left: 0; top: 24.552%; width: 84.538%; aspect-ratio: 760 / 620; background: var(--lt-body) 0 0 / 100% 100% no-repeat; }
+.letters-ink-frame > :is(.scene-flap, .scene-body, .scene-seal) { position: absolute; left: 0; top: 27.191%; width: 82.335%; aspect-ratio: 1058 / 910; background: var(--lt-body) 0 0 / 100% 100% no-repeat; }
 .letters-ink-frame > .scene-flap-front { background-image: var(--lt-flap); }
 .letters-ink-frame > .scene-flap-back { background-image: var(--lt-flap-back); }
-.letters-ink-frame > .scene-seal { left: 7.341%; top: 36.419%; width: 20.022%; aspect-ratio: 180 / 116; background-image: var(--lt-wax); }
-/* 封蓋的摺線是斜的（10.5 度），翻的軸也要跟著斜 */
-.scene-flap { transform-origin: 0 2.42%; }
-.scene-seal { transform-origin: -36.7% -187%; }
+.letters-ink-frame > .scene-seal { left: 4.981%; top: 36.852%; width: 24.125%; aspect-ratio: 310 / 216; background-image: var(--lt-wax); }
+/* 封蓋的摺線是斜的（--lt-fold），翻的軸也要跟著斜 */
+.scene-flap { transform-origin: 0 1.1%; }
+.scene-seal { transform-origin: -20.6% -120.4%; }
 .scene-flap-back { opacity: 0; }
 .scene-sheet {
   position: absolute;
-  left: 9.4%;
-  top: 27%;
+  left: 8.4%;
+  top: 29.6%;
   width: 60%;
   height: 21.5%;
   border-radius: 2px;
   background: repeating-linear-gradient(transparent 0 5.4cqw, var(--lt-rule) 5.4cqw calc(5.4cqw + 1px)) 0 3cqw, linear-gradient(#fbf9f5, #f1ede7);
   box-shadow: 0 0 6px rgb(72 64 58 / 14%);
   transform-origin: 0 0;
-  transform: rotate(10.5deg);
+  transform: rotate(var(--lt-fold));
   opacity: 0;
 }
 /* 夜裡的信封平躺在窗台上：摺線在後緣，信紙從摺線後面升起來 */
@@ -428,8 +428,8 @@
 @keyframes scene-back-up { from, 49.9% { opacity: 0; } 50% { opacity: 1; transform: perspective(700px) rotate(var(--lt-fold)) rotateX(90deg) rotate(calc(-1 * var(--lt-fold))); animation-timing-function: ease-out; } to { opacity: 1; transform: perspective(700px) rotate(var(--lt-fold)) rotateX(180deg) rotate(calc(-1 * var(--lt-fold))); } }
 @keyframes scene-front-down { from, 50% { opacity: 0; transform: perspective(700px) rotate(var(--lt-fold)) rotateX(90deg) rotate(calc(-1 * var(--lt-fold))); } 50.1% { opacity: 1; animation-timing-function: ease-out; } to { opacity: 1; transform: perspective(700px) rotate(var(--lt-fold)) rotateX(0) rotate(calc(-1 * var(--lt-fold))); } }
 @keyframes scene-back-down { from { opacity: 1; transform: perspective(700px) rotate(var(--lt-fold)) rotateX(180deg) rotate(calc(-1 * var(--lt-fold))); animation-timing-function: ease-in; } 49.9% { opacity: 1; } 50%, to { opacity: 0; transform: perspective(700px) rotate(var(--lt-fold)) rotateX(90deg) rotate(calc(-1 * var(--lt-fold))); } }
-@keyframes scene-sheet-out { from { opacity: 1; transform: rotate(10.5deg); } to { opacity: 1; transform: rotate(10.5deg) translateY(-80%); } }
-@keyframes scene-sheet-in { from { opacity: 0; transform: rotate(4deg) translateY(-112%) scale(1.12); } 30% { opacity: 1; } 99% { opacity: 1; } to { opacity: 0; transform: rotate(10.5deg); } }
+@keyframes scene-sheet-out { from { opacity: 1; transform: rotate(var(--lt-fold)); } to { opacity: 1; transform: rotate(var(--lt-fold)) translateY(-80%); } }
+@keyframes scene-sheet-in { from { opacity: 0; transform: rotate(4deg) translateY(-112%) scale(1.12); } 30% { opacity: 1; } 99% { opacity: 1; } to { opacity: 0; transform: rotate(var(--lt-fold)); } }
 /* 信紙底邊一直貼著摺線：往下移多少就裁掉多少 */
 @keyframes scene-sheet-rise { from { opacity: 1; transform: rotate(var(--lt-fold)) translateY(100%); clip-path: inset(0 0 100% 0); } to { opacity: 1; transform: rotate(var(--lt-fold)); clip-path: inset(0); } }
 @keyframes scene-sheet-sink { from { opacity: 0; transform: rotate(var(--lt-fold)); clip-path: inset(0); } 25% { opacity: 1; transform: rotate(var(--lt-fold)); clip-path: inset(0); } to { opacity: 1; transform: rotate(var(--lt-fold)) translateY(100%); clip-path: inset(0 0 100% 0); } }
