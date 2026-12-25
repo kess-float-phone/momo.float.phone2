@@ -350,8 +350,8 @@ export function CheckPhoneEmailPage({ character, onBack }: CheckPhoneEmailPagePr
 
       {confirmClearOpen && (
         <ConfirmDialog
-          title="清空郵箱內容？"
-          message="確認後會清空目前郵箱快取。之後重新重新整理時，不會再帶入舊郵箱內容。"
+          title="清空信箱內容？"
+          message="確認後會清空目前信箱快取。之後重新整理時，不會再帶入舊信箱內容。"
           variant="danger"
           confirmLabel="確認清空"
           cancelLabel="取消"

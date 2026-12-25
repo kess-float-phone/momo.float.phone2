@@ -1455,14 +1455,19 @@
   color: var(--bm-red);
 }
 
+.cp-black-market-talk-btn:disabled {
+  opacity: 0.72;
+  cursor: default;
+}
+
 .cp-black-market-sync-btn:active,
-.cp-black-market-talk-btn:active {
+.cp-black-market-talk-btn:not(:disabled):active {
   background: var(--bm-green);
   color: var(--bm-bg);
   box-shadow: 0 0 14px rgba(0, 255, 102, 0.36);
 }
 
-.cp-black-market-talk-btn:active {
+.cp-black-market-talk-btn:not(:disabled):active {
   background: var(--bm-red);
   box-shadow: 0 0 14px rgba(255, 51, 85, 0.3);
 }

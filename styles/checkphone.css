@@ -183,7 +183,7 @@
 }
 
 .cp-bilingual--douban {
-  --cp-bilingual-accent: #9acba5;
+  --cp-bilingual-accent: #2f7d46;
 }
 
 .cp-bilingual--steam {
@@ -3715,7 +3715,8 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 .cp-shopping-cart-toast {
   position: absolute;
   left: 50%;
-  bottom: calc(148px + env(safe-area-inset-bottom, 0px));
+  /* 放在標題列下方，不蓋到商品價格 */
+  top: calc(var(--page-header-safe-top, 48px) + var(--page-header-content-height, 42px) + 8px);
   z-index: 64;
   display: flex;
   align-items: center;
@@ -10338,6 +10339,17 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 }
 
 .cp-music-playlist-hero .cp-music-cover-ring { display: none; }
+
+/* 標題、副標長的時候換行，不要衝出卡片 */
+.cp-music-playlist-hero-meta .cp-music-detail-kicker {
+  max-width: 100%;
+  min-width: 0;
+}
+
+.cp-music-playlist-hero-meta :is(.cp-music-detail-kicker, h3) span {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 
 .cp-music-playlist-hero-meta p {
   -webkit-line-clamp: 3;

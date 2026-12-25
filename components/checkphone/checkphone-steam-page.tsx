@@ -480,7 +480,7 @@ export function CheckPhoneSteamPage({ character, onBack }: CheckPhoneSteamPagePr
       {confirmClearOpen && (
         <ConfirmDialog
           title="清空遊戲庫內容？"
-          message="確認後會清空這位角色已生成的遊戲庫快取。之後重新重新整理時，不會再帶入舊內容。"
+          message="確認後會清空這位角色已生成的遊戲庫快取。之後重新整理時，不會再帶入舊內容。"
           variant="danger"
           confirmLabel="確認清空"
           cancelLabel="取消"
