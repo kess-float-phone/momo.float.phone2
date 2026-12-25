@@ -144,7 +144,7 @@
         .story-header-name, .story-header-person, .story-header-person > * { transition: opacity .22s ease, transform .22s ease; }
         .story-header-person > * { opacity: 0; }
         [data-running] .story-header-person > * { opacity: 1; }
-        .story-header-name { display: block; }
+        .story-header-name { display: block; -webkit-text-stroke: var(--story-title-stroke, .2px) currentColor; }
         [data-running] .story-header-name { opacity: 0; transform: translateY(-5px); }
         [data-running] .story-header-person { transform: translate(-50%, -50%); }
         .story-top-btn {
@@ -266,12 +266,12 @@
         .story-reading-stats { display: flex; gap: 6px; }
         .story-reading-stats strong { font-weight: 400; }
         :is(.story-meta-tags, .story-reading-stats span)::after { content: "·"; margin-left: 6px; font-family: var(--story-font); }
-        .story-meta-cover { position: relative; flex: 0 0 auto; width: 48px; height: 64px; margin-right: var(--story-cover-inset, 12px); overflow: hidden; border-radius: 1px 2px 2px 1px; background: var(--story-cover, #dfe5ea); color: var(--story-cover-ink, #4d5f70); box-shadow: 0 0 0 .5px var(--story-line), 1px 2px 5px rgb(60 52 44 / 16%); }
-        .story-meta-cover::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgb(0 0 0 / 10%), transparent 5%, rgb(255 255 255 / 22%) 8%, transparent 14%); }
-        .story-meta-cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
-        .story-meta-cover-fallback { position: absolute; inset: 0; display: flex; justify-content: center; }
-        .story-cover-hills { position: absolute; left: 0; bottom: 0; width: 100%; opacity: .5; }
-        .story-meta-cover-char { margin-top: 9px; font: var(--float-weight, 400) 15px/1.2 var(--story-font); }
+        .story-meta-cover { flex: 0 0 auto; width: 42px; margin-right: var(--story-cover-inset, 14px); }
+        /* 布面書封：尺寸都是封面寬的比例，書頁、目錄、開書動效共用 */
+        .story-cloth-cover { position: relative; display: block; width: 100%; aspect-ratio: 336 / 512; container-type: inline-size; background: var(--story-cloth-art, url("/art/story/cloth-cover.webp")) center / 100% 100% no-repeat; filter: drop-shadow(1px 2px 2.5px var(--story-cloth-shade, rgb(58 52 46 / 24%))); }
+        .story-cloth-mark { position: absolute; top: 20%; left: 8%; right: 0; display: grid; justify-items: center; font: var(--float-weight, 400) 25cqw/1.2 var(--story-font); color: var(--story-foil-ink, #3f474d); text-shadow: var(--story-foil-light, 0 .6cqw 0 rgb(255 255 255 / 30%)); }
+        .story-cloth-mark::after { content: ""; width: 15cqw; height: max(.5px, 1.1cqw); margin-top: 7cqw; background: currentColor; opacity: .72; }
+        .story-cloth-cover img { position: absolute; top: 50%; left: 54%; width: 64%; aspect-ratio: 3 / 4; transform: translate(-50%, -50%); object-fit: cover; border-radius: 1cqw; box-shadow: 0 0 0 max(.5px, .8cqw) rgb(30 34 38 / 22%), 0 max(.5px, 1cqw) 0 max(.5px, .8cqw) rgb(255 255 255 / 16%); }
         .story-meta-desc { margin-top: auto; padding-top: 20px; text-align: center; font-size: calc(12px * var(--app-text-scale, 1)); line-height: 1.6; letter-spacing: .04em; color: var(--story-caption); }
         /* 頁碼：這段劇情有幾則 */
         .story-folio { margin-top: -16px; text-align: center; font-size: calc(12.4px * var(--app-text-scale, 1)); color: var(--story-ink); font-variant-numeric: tabular-nums; }
@@ -1602,10 +1602,7 @@
 .story-app-shell .story-group-card-actions { justify-content: flex-start; margin: 2px 0 0 54px; gap: 0; }
 .story-app-shell .story-group-card-actions button { justify-items: start; padding: 0; color: var(--story-caption); }
 .story-app-shell .story-book-hero { grid-template-columns: 78px minmax(0, 1fr); margin: 6px 0 26px; }
-.story-app-shell .story-book-cover { width: 78px; aspect-ratio: 3 / 4; border-radius: 1px 3px 3px 1px; background: var(--story-cover, #dfe5ea); box-shadow: 0 0 0 .5px var(--story-line), 2px 3px 8px rgb(60 52 44 / 16%); position: relative; }
-.story-app-shell .story-book-cover::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgb(0 0 0 / 10%), transparent 5%, rgb(255 255 255 / 22%) 8%, transparent 14%); pointer-events: none; }
-.story-app-shell .story-book-cover > :is(.ui-avatar, .story-group-avatar-grid, .story-custom-avatar) { border-radius: 0 !important; background: transparent; }
-.story-app-shell .story-book-cover > .ui-avatar { color: var(--story-cover-ink, #4d5f70); }
+.story-app-shell .story-book-cover { width: 78px; aspect-ratio: auto; border-radius: 0; background: none; box-shadow: none; overflow: visible; }
 .story-app-shell .story-book-meta h1 { margin-bottom: 4px; font-size: calc(18px * var(--app-text-scale, 1)); }
 
 /* 彈窗、小手機 */
@@ -1720,8 +1717,11 @@ html[data-float-theme="dark"][data-float-dark] :where(.story-app-shell)[data-sto
   --story-rule: rgb(40 26 16 / 26%);
   --story-line: rgb(40 26 16 / 46%);
   --story-cloth: rgb(70 50 30 / 9%);
-  --story-cover: #632a2d;
-  --story-cover-ink: #ecd9c4;
+  --story-cloth-art: url("/art/story/cloth-cover-dark.webp");
+  --story-cloth-shade: rgb(28 16 10 / 34%);
+  --story-foil-ink: #dcc08a;
+  --story-foil-light: 0 -.5cqw 0 rgb(20 28 34 / 45%), 0 .5cqw 0 rgb(255 240 205 / 14%);
+  --story-title-stroke: 0px;
   --story-continue: transparent;
   --story-continue-line: rgb(30 20 14 / 86%);
   --story-field-line: rgb(40 28 20 / 72%);
@@ -1730,14 +1730,14 @@ html[data-float-theme="dark"][data-float-dark] :where(.story-app-shell)[data-sto
   --story-bar-right: 34.5px;
   --story-paper-shadow: 0 10px 28px rgb(24 12 8 / 22%);
   --story-page-left: 50.5px;
-  --story-page-right: 70.5px;
+  --story-page-right: 78px;
   --story-page-edge: var(--story-edge-night, 113px);
   --story-meta-gap: 34px;
-  --story-cover-inset: 20px;
+  --story-cover-inset: 16px;
   --story-leaf-left: 8px;
   --story-leaf-right: 54px;
   --story-text-size: calc(15.8px * var(--app-text-scale, 1));
-  --story-text-space: .108em;
+  --story-text-space: .08em;
   --story-para-gap: 19.4px;
   --story-paper-art: url("/art/story/book-dark.webp");
   --story-paper-pos: 28% 19.5% / 118% auto;
@@ -1769,8 +1769,7 @@ html[data-float-theme="dark"][data-float-dark] .phone-shell:has(.story-css-page)
   background: linear-gradient(90deg, rgb(60 48 38 / 14%), transparent 7%, transparent 92%, rgb(60 48 38 / 6%)), linear-gradient(var(--c-story-bg-top), var(--c-story-bg-bottom));
   animation: story-leaf-open .95s cubic-bezier(.45, .05, .3, 1) .12s backwards;
 }
-.story-open-leaf .story-meta-cover { width: 84px; height: 112px; margin: 0; }
-.story-open-leaf .story-meta-cover-char { margin-top: 18px; font-size: 24px; }
+.story-open-leaf .story-meta-cover { width: 84px; margin: 0; }
 .story-open-leaf strong { max-width: 76%; font-size: var(--art-title); font-weight: var(--float-weight, 400); letter-spacing: .06em; text-align: center; }
 @keyframes story-leaf-open {
   0% { visibility: visible; transform: rotateY(0); opacity: 1; }
@@ -1803,6 +1802,8 @@ html[data-float-theme="dark"][data-float-dark] .story-app-shell[data-art="on"][d
 }
 html[data-float-theme="dark"][data-float-dark] .story-app-shell[data-art="on"][data-story-theme="paper"] .story-floating-phone-ball,
 .story-app-shell[data-art="on"][data-story-theme="night"] .story-floating-phone-ball { right: 24px; background: var(--story-page); box-shadow: 0 0 0 1px var(--story-line), 0 4px 12px rgb(24 12 8 / 22%); }
+/* 選單直接壓在正文上，底色要看不出後面的字 */
+.story-app-shell.story-app-shell :is(.story-ctx-menu, .story-more-menu) { background: color-mix(in srgb, var(--story-page) 97%, transparent); }
 /* 彈窗、選單：半透明的霧面玻璃加一圈細亮邊，看得出後面還是那一頁書 */
 .story-app-shell :is(.story-dialog, .story-tail-editor-modal, .modal-dialog, .modal-expand, .story-mini-phone, .story-more-menu, .story-ctx-menu, .story-voice-notice) {
   border: 0; background: color-mix(in srgb, var(--story-page) 72%, transparent);

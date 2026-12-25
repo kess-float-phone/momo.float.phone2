@@ -11,6 +11,7 @@ import {
 } from "@heroicons/react/24/outline";
 import { Avatar } from "@/components/ui/primitives";
 import type { Character } from "@/lib/character-types";
+import { StoryClothCover } from "./story-cloth-cover";
 import type { StoryGroup, StorySession } from "@/lib/story-storage";
 import { fileToUserAvatarDataUrl } from "@/lib/user-avatar-image";
 
@@ -241,7 +242,7 @@ export function StoryPaginationManager(props: StoryPaginationManagerProps) {
           </header>
           <main className="story-catalog-scroll">
             <section className="story-book-hero">
-              <div className="story-book-cover"><AvatarCollage characters={activeOwnerCharacters} large customAvatar={mainSession?.storyAvatar} /></div>
+              <div className="story-book-cover"><StoryClothCover image={mainSession?.storyAvatar} name={title} /></div>
               <div className="story-book-meta">
                 <h1>{title}</h1>
                 <p>共 {props.sessions.length} 章</p>

@@ -105,6 +105,7 @@ import {
   unlockAudioPlayback,
 } from "@/lib/tts-service";
 import { GENERATION_OTHER_TAB_MESSAGE, GenerationBusyError, claimAcrossTabs, isAccidentalStop } from "@/lib/generation-runs";
+import { StoryClothCover } from "./story-cloth-cover";
 import { beginGenerationJournal, takeRecoveredInput } from "@/lib/generation-journal";
 
 type StoryAppProps = {
@@ -285,23 +286,9 @@ function customCssHasBackground(css?: string): boolean {
 const STORY_INITIAL_LOAD = 10;
 const STORY_LOAD_MORE_COUNT = 10;
 
-/** 夾在書頁上的封面：有頭像用頭像，沒有就用遠山和名字的第一個字 */
-function StoryCoverPlate({ avatar, name }: { avatar?: string; name: string }) {
-  return (
-    <div className="story-meta-cover">
-      {avatar ? <img src={avatar} alt="" /> : (
-        <div className="story-meta-cover-fallback" aria-hidden="true">
-          <svg viewBox="0 0 90 66" fill="currentColor" className="story-cover-hills">
-            <circle cx="60" cy="21" r="11" fill="var(--story-foil)" />
-            <path d="m0 43 30-25 33 27 27-11v32H0" opacity=".22" />
-            <path d="m0 51 25-14 11 7 35-20 19 18v24H0" opacity=".42" />
-            <path d="m0 48 28 4 27-8 35 10v12H0" opacity=".65" />
-          </svg>
-          <span className="story-meta-cover-char">{name.trim().charAt(0) || "書"}</span>
-        </div>
-      )}
-    </div>
-  );
+/** 夾在書頁右上的封面：只有換過劇情頭像才放圖，不然燙角色名第一個字 */
+function StoryCoverPlate({ image, name }: { image?: string; name: string }) {
+  return <div className="story-meta-cover"><StoryClothCover image={image} name={name} /></div>;
 }
 
 function StoryGeneratingIndicator({
@@ -2311,7 +2298,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
                   <div className="story-meta-tags">{userIdentity?.name || "我"} × {storyDisplayName}</div>
                   <div className="story-reading-stats"><span>{messages.length} 則訊息</span><strong>{storyStatus}</strong></div>
                 </div>
-                <StoryCoverPlate avatar={storyAvatar} name={storyDisplayName} />
+                <StoryCoverPlate image={ownerMainSession?.storyAvatar} name={storyDisplayName} />
               </div>
             </div>
 
@@ -2474,7 +2461,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
       {bookOpening && showBookArt ? (
         <div className="story-open" aria-hidden="true">
           <div className="story-open-leaf" onAnimationEnd={() => setBookOpening(false)}>
-            <StoryCoverPlate avatar={storyAvatar} name={storyDisplayName} />
+            <StoryCoverPlate image={ownerMainSession?.storyAvatar} name={storyDisplayName} />
             <strong>{isMainBranch ? storyDisplayName : branchTitle}</strong>
           </div>
         </div>
