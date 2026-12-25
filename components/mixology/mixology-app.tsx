@@ -90,7 +90,7 @@ type MixTab = "menu" | "hall" | "bar" | "cabinet" | "games";
 
 // ── 主元件 ──
 
-export function MixologyApp({ onClose }: { onClose: () => void }) {
+export function MixologyApp({ onClose, onBusyChange }: { onClose: () => void; onBusyChange?: (busy: boolean) => void }) {
     const [tab, setTab] = useState<MixTab>("bar");
     const [cabinet, setCabinet] = useState<MixMaterial[]>(() => loadMixCabinet());
     const [recipes, setRecipes] = useState<MixRecipe[]>(() => loadMixRecipes());
@@ -136,6 +136,13 @@ export function MixologyApp({ onClose }: { onClose: () => void }) {
     const [recipeName, setRecipeName] = useState("");
     const [openingPicker, setOpeningPicker] = useState<MixRecipe | null>(null);
     const [playing, setPlaying] = useState<string | null>(null);
+    // 還在寫的對局：離開後先藏著收完，寫好的那段才不會不見
+    const [busySessions, setBusySessions] = useState<string[]>([]);
+    const anyBusy = busySessions.length > 0;
+    useEffect(() => { onBusyChange?.(anyBusy); }, [anyBusy, onBusyChange]);
+    const handleGameBusy = useCallback((id: string, busy: boolean) => {
+        setBusySessions((prev) => (prev.includes(id) === busy ? prev : busy ? [...prev, id] : prev.filter((item) => item !== id)));
+    }, []);
     const [toast, setToast] = useState("");
     const [wheelIndex, setWheelIndex] = useState(0);
     const wheelRef = useRef<HTMLDivElement | null>(null);
@@ -170,6 +177,9 @@ export function MixologyApp({ onClose }: { onClose: () => void }) {
         setRecipes(loadMixRecipes());
         setSessions(loadMixSessions());
     }, []);
+
+    // 藏著的那一局寫完：清單上的最近一句跟著換
+    useEffect(() => { if (!anyBusy) refresh(); }, [anyBusy, refresh]);
 
     // 小卷工具直寫酒櫃/配方後廣播這個事件——不監聽的話，App 開著時
     // 助手替使用者建好的材料要等下一次自發操作才會出現在列表裡
@@ -564,15 +574,15 @@ export function MixologyApp({ onClose }: { onClose: () => void }) {
     };
 
     // ── 對局畫面全屏接管 ──
-    if (playing) {
-        return (
-            <div className="mixology-app">
-                <MixologyGame
-                    sessionId={playing}
-                    onBack={() => { setPlaying(null); refresh(); }}
-                    onToast={showToast}
-                />
-                {confirm ? (
+    const games = [...new Set([...(playing ? [playing] : []), ...busySessions])].map((id) => (
+        <div key={id} className="mixology-app" style={id === playing ? undefined : { display: "none" }}>
+            <MixologyGame
+                sessionId={id}
+                onBack={() => { setPlaying(null); refresh(); }}
+                onToast={showToast}
+                onBusyChange={handleGameBusy}
+            />
+            {confirm && id === playing ? (
                 <MixConfirm
                     title={confirm.title}
                     body={confirm.body}
@@ -583,10 +593,11 @@ export function MixologyApp({ onClose }: { onClose: () => void }) {
                 />
             ) : null}
 
-            {toast ? <div className="mix-toast">{toast}</div> : null}
-            </div>
-        );
-    }
+            {toast && id === playing ? <div className="mix-toast">{toast}</div> : null}
+        </div>
+    ));
+    // 後面的 null 要留著：跟下面那個 return 的位置對齊，切換時正在寫的對局才不會被重建
+    if (playing) return <>{games}{null}</>;
 
     const ingredients = MIX_SLOT_ORDER.flatMap(kind => slotMaterials[kind] ?? []);
     const openingCardId = openingPicker ? mixSlotFirstId(openingPicker.slots, "character") : undefined;
@@ -600,6 +611,8 @@ export function MixologyApp({ onClose }: { onClose: () => void }) {
         : null;
 
     return (
+        <>
+        {games}
         <div className="mixology-app">
             <div className="mix-header">
                 <button type="button" className="mix-icon-btn" onClick={onClose} aria-label="返回"><ChevronLeft size={20} /></button>
@@ -1597,5 +1610,6 @@ export function MixologyApp({ onClose }: { onClose: () => void }) {
 
             {toast ? <div className="mix-toast">{toast}</div> : null}
         </div>
+        </>
     );
 }

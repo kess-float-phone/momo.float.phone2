@@ -214,7 +214,7 @@ function exampleSection(card: MixCharacterCard, charName: string, userName: stri
 
 export function assembleMixPrompt(input: MixAssembleInput): MixAssembledPrompt {
     const card = input.character;
-    const charName = card.charName.trim() || card.name.trim() || "角色";
+    const charName = card.charName?.trim() || card.name.trim() || "角色";
     const m = input.materials;
     // 擇一型的格：取這一疊裡的第一件
     const firstOf = <T extends MixMaterial>(kind: MixMaterialKind): T | undefined => {
