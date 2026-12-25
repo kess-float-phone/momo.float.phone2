@@ -1,3 +1,4 @@
+/* 美化包在淺色也可能保留深色旗標。未指定主題時，直接依旗標切換。 */
 .xhs-app {
   --page: #ffffff;
   --surface: #ffffff;
@@ -30,7 +31,7 @@
   font-family: var(--float-body);
   font-variant-numeric: tabular-nums;
 }
-html[data-float-dark] .xhs-app {
+html[data-float-dark]:where([data-float-theme="dark"], :not([data-float-theme])) .xhs-app {
   --page: #111315;
   --surface: #1b1e21;
   --ink: #f7f7f7;
@@ -52,7 +53,7 @@ html[data-float-dark] .xhs-app {
   --c-icon-green: var(--accent);
   --c-danger: #b52521;
 }
-html[data-float-dark] .xhs-app { --c-danger: #ff9488; }
+html[data-float-dark]:where([data-float-theme="dark"], :not([data-float-theme])) .xhs-app { --c-danger: #ff9488; }
 .xhs-app :is(.page-body, .page-header) { background: var(--page); }
 .xhs-app :is(button:enabled, a, [role="button"]):active { opacity: .65; transition-duration: 0s; }
 .xhs-app :is(.ts-10, .ts-11, .ts-12) { font-size: var(--small); }
@@ -3261,7 +3262,7 @@ textarea.xhs-profile-edit-pill.xhs-profile-edit-bio {
 
 /* 以照片為主，只有發布與按讚使用紅色。 */
 .xhs-app { --like: #bf182c; --ui-apricot: var(--ink); }
-html[data-float-dark] .xhs-app { --like: #ff837d; }
+html[data-float-dark]:where([data-float-theme="dark"], :not([data-float-theme])) .xhs-app { --like: #ff837d; }
 .xhs-app.cp-xhs-module .cp-xhs-waterfall-grid { padding-inline: 10px; gap: 12px 10px; }
 .xhs-app.cp-xhs-module .cp-xhs-note-card { background: transparent; border-radius: 0; border: none; box-shadow: none; text-align: start; }
 .xhs-app .xhs-card-media { border-radius: 9px; background: var(--wash); }

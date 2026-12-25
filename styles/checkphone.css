@@ -1,3 +1,4 @@
+/* 美化包在淺色也可能保留深色旗標。未指定主題時，直接依旗標切換。 */
 :is(.cp-roster-page, .cp-fullscreen-simulator) {
   --page: #edf2f4;
   --surface: #ffffff;
@@ -30,7 +31,7 @@
   font-family: var(--float-body);
   font-variant-numeric: tabular-nums;
 }
-html[data-float-dark] :is(.cp-roster-page, .cp-fullscreen-simulator) {
+html[data-float-dark]:where([data-float-theme="dark"], :not([data-float-theme])) :is(.cp-roster-page, .cp-fullscreen-simulator) {
   --page: #10171c;
   --surface: #19252d;
   --ink: #f0f7f8;
@@ -52,7 +53,7 @@ html[data-float-dark] :is(.cp-roster-page, .cp-fullscreen-simulator) {
   --c-icon-green: var(--accent);
   --c-danger: #b52521;
 }
-html[data-float-dark] :is(.cp-roster-page, .cp-fullscreen-simulator) { --c-danger: #ff9488; }
+html[data-float-dark]:where([data-float-theme="dark"], :not([data-float-theme])) :is(.cp-roster-page, .cp-fullscreen-simulator) { --c-danger: #ff9488; }
 :is(.cp-roster-page, .cp-fullscreen-simulator) :is(.page-body, .page-header) { background: var(--page); }
 :is(.cp-roster-page, .cp-fullscreen-simulator) :is(button:enabled, a, [role="button"]):active { opacity: .65; transition-duration: 0s; }
 :is(.cp-roster-page, .cp-fullscreen-simulator) :is(.ts-10, .ts-11, .ts-12) { font-size: var(--small); }
@@ -978,7 +979,7 @@ html[data-float-dark] :is(.cp-roster-page, .cp-fullscreen-simulator) { --c-dange
 }
 
 /* 彈窗固定是淺底；深色主題的強調色也是淺色，按鈕會看不出來 */
-:where(html[data-float-dark]) .cp-prompt-modal-actions button:last-child {
+:where(html[data-float-dark]:where([data-float-theme="dark"], :not([data-float-theme]))) .cp-prompt-modal-actions button:last-child {
   background: var(--wash);
   color: var(--ink);
 }
@@ -3681,7 +3682,7 @@ html[data-float-dark] :is(.cp-roster-page, .cp-fullscreen-simulator) { --c-dange
 }
 
 /* 深色主題的強調色本來就淺（購物底色跟著變深）：用淺強調色配深字 */
-html[data-float-dark] .cp-shopping-module {
+html[data-float-dark]:where([data-float-theme="dark"], :not([data-float-theme])) .cp-shopping-module {
   --shop-on-accent: #111;
 }
 
@@ -3689,7 +3690,7 @@ html[data-float-dark] .cp-shopping-module {
   .cp-shopping-module {
     --shop-accent: oklch(from var(--c-icon-active, var(--ink)) min(l, 0.55) c h);
   }
-  html[data-float-dark] .cp-shopping-module {
+  html[data-float-dark]:where([data-float-theme="dark"], :not([data-float-theme])) .cp-shopping-module {
     --shop-accent: oklch(from var(--c-icon-active, #4A4A4A) max(l, 0.75) c h);
   }
 }
@@ -20069,23 +20070,23 @@ html[data-float-dark] .cp-shopping-module {
 .cp-fullscreen-simulator .cp-desktop-view .cp-widget { border-inline-start: 2px solid var(--accent); }
 .cp-fullscreen-simulator .cp-empty-circle { background: none; }
 .cp-fullscreen-simulator :is(.cp-notes-module, .cp-reading-module) { --accent: #785915; }
-html[data-float-dark] .cp-fullscreen-simulator :is(.cp-notes-module, .cp-reading-module) { --accent: #f2d382; }
+html[data-float-dark]:where([data-float-theme="dark"], :not([data-float-theme])) .cp-fullscreen-simulator :is(.cp-notes-module, .cp-reading-module) { --accent: #f2d382; }
 .cp-fullscreen-simulator :is(.cp-weibo-module, .cp-shopping-module, .cp-takeout-module) { --accent: #9e4414; }
-html[data-float-dark] .cp-fullscreen-simulator :is(.cp-weibo-module, .cp-shopping-module, .cp-takeout-module) { --accent: #ffaf77; }
+html[data-float-dark]:where([data-float-theme="dark"], :not([data-float-theme])) .cp-fullscreen-simulator :is(.cp-weibo-module, .cp-shopping-module, .cp-takeout-module) { --accent: #ffaf77; }
 .cp-fullscreen-simulator :is(.cp-reddit-module) { --accent: #a4361a; }
-html[data-float-dark] .cp-fullscreen-simulator :is(.cp-reddit-module) { --accent: #ff9d78; }
+html[data-float-dark]:where([data-float-theme="dark"], :not([data-float-theme])) .cp-fullscreen-simulator :is(.cp-reddit-module) { --accent: #ff9d78; }
 .cp-fullscreen-simulator :is(.cp-instagram-module, .cp-xhs-module, .cp-bilibili-module) { --accent: #b32743; }
-html[data-float-dark] .cp-fullscreen-simulator :is(.cp-instagram-module, .cp-xhs-module, .cp-bilibili-module) { --accent: #ff9395; }
+html[data-float-dark]:where([data-float-theme="dark"], :not([data-float-theme])) .cp-fullscreen-simulator :is(.cp-instagram-module, .cp-xhs-module, .cp-bilibili-module) { --accent: #ff9395; }
 .cp-fullscreen-simulator :is(.cp-telegram-module, .cp-email-module, .cp-x-module) { --accent: #005f99; }
-html[data-float-dark] .cp-fullscreen-simulator :is(.cp-telegram-module, .cp-email-module, .cp-x-module) { --accent: #78ceff; }
+html[data-float-dark]:where([data-float-theme="dark"], :not([data-float-theme])) .cp-fullscreen-simulator :is(.cp-telegram-module, .cp-email-module, .cp-x-module) { --accent: #78ceff; }
 .cp-fullscreen-simulator :is(.cp-steam-module, .cp-music-module) { --accent: #205990; }
-html[data-float-dark] .cp-fullscreen-simulator :is(.cp-steam-module, .cp-music-module) { --accent: #9bcdfd; }
+html[data-float-dark]:where([data-float-theme="dark"], :not([data-float-theme])) .cp-fullscreen-simulator :is(.cp-steam-module, .cp-music-module) { --accent: #9bcdfd; }
 .cp-fullscreen-simulator :is(.cp-douban-module) { --accent: #166c42; }
-html[data-float-dark] .cp-fullscreen-simulator :is(.cp-douban-module) { --accent: #7ad8ab; }
+html[data-float-dark]:where([data-float-theme="dark"], :not([data-float-theme])) .cp-fullscreen-simulator :is(.cp-douban-module) { --accent: #7ad8ab; }
 .cp-fullscreen-simulator :is(.cp-youtube-module) { --accent: #ae2424; }
-html[data-float-dark] .cp-fullscreen-simulator :is(.cp-youtube-module) { --accent: #ff8c82; }
+html[data-float-dark]:where([data-float-theme="dark"], :not([data-float-theme])) .cp-fullscreen-simulator :is(.cp-youtube-module) { --accent: #ff8c82; }
 .cp-fullscreen-simulator[data-module] :is(header, .cp-x-profile-nav, .cp-reddit-profile-nav, .cp-douyin-profile-topbar) { --accent: #006b78; }
-html[data-float-dark] .cp-fullscreen-simulator[data-module] :is(header, .cp-x-profile-nav, .cp-reddit-profile-nav, .cp-douyin-profile-topbar) { --accent: #68dce8; }
+html[data-float-dark]:where([data-float-theme="dark"], :not([data-float-theme])) .cp-fullscreen-simulator[data-module] :is(header, .cp-x-profile-nav, .cp-reddit-profile-nav, .cp-douyin-profile-topbar) { --accent: #68dce8; }
 
 :is(.cp-fullscreen-simulator,.cp-roster-page) :is(.modal-footer .ui-btn-danger, .xhs-confirm-delete-btn) { color: #fff; background: #b52625; box-shadow: none; }
 
