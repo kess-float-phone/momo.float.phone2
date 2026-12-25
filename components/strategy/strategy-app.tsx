@@ -15,6 +15,8 @@ import {
 } from "@/lib/strategy-book";
 import { splitProse } from "@/lib/prose-segments";
 import { ErrorText } from "@/components/ui/error-text";
+import { getGenerationNote, isGenerationRunning, runGenerationOnce } from "@/lib/generation-runs";
+import { useGenerationFailure, useGenerationRunning } from "@/lib/use-generation-running";
 
 type CharLite = { id: string; name: string };
 type View = { kind: "home" } | { kind: "new" } | { kind: "game"; id: string };
@@ -22,6 +24,20 @@ type View = { kind: "home" } | { kind: "new" } | { kind: "game"; id: string };
 const ROUND_CHOICES = [5, 8, 12];
 const LETTERS = ["A", "B", "C"];
 const DEFAULT_QUIZ: QuizOption[] = [{ text: "", delta: 10 }, { text: "", delta: 0 }, { text: "", delta: -5 }];
+
+const NEW_GAME_RUN_KEY = "strategy:new";
+/** 剛開好的那局：開場寫完時人可能已經離開「開新的一局」，回來時接得上 */
+let lastStartedId: string | null = null;
+
+/** 還沒送出的字（自己寫的反應、出到一半的題目）：放在畫面外面，離開再回來還在 */
+type Work = { draft: string; quizQ: string; quizOpts: QuizOption[]; guess?: number };
+const EMPTY_WORK: Work = { draft: "", quizQ: "", quizOpts: DEFAULT_QUIZ };
+const workByGame = new Map<string, Work>();
+const patchWork = (gameId: string, patch: Partial<Work>): Work => {
+    const next = { ...(workByGame.get(gameId) ?? EMPTY_WORK), ...patch };
+    workByGame.set(gameId, next);
+    return next;
+};
 
 function modeLabel(game: StrategyGame): string {
     const base = STRATEGY_MODES.find(m => m.id === game.mode)?.label ?? "";
@@ -96,7 +112,7 @@ export function StrategyApp({ onClose }: { onClose: () => void }) {
     const current = view.kind === "game" ? games.find(g => g.id === view.id) : undefined;
 
     if (view.kind === "new") {
-        return <NewGame chars={chars} onBack={() => setView({ kind: "home" })} onStarted={g => setView({ kind: "game", id: g.id })} />;
+        return <NewGame chars={chars} onBack={() => setView({ kind: "home" })} onStarted={id => setView({ kind: "game", id })} />;
     }
     if (view.kind === "game" && current) {
         return <GameView game={current} name={nameOf(current.characterId)} onBack={() => setView({ kind: "home" })} />;
@@ -167,23 +183,34 @@ export function StrategyApp({ onClose }: { onClose: () => void }) {
     );
 }
 
-function NewGame({ chars, onBack, onStarted }: { chars: CharLite[]; onBack: () => void; onStarted: (g: StrategyGame) => void }) {
+function NewGame({ chars, onBack, onStarted }: { chars: CharLite[]; onBack: () => void; onStarted: (id: string) => void }) {
     const [charId, setCharId] = useState(() => pickDefaultCharacterId(chars));
     const [mode, setMode] = useState<StrategyMode>("novel");
     const [world, setWorld] = useState(STRATEGY_WORLDS[0]);
     const [rounds, setRounds] = useState(8);
-    const [busy, setBusy] = useState(false);
+    const busy = useGenerationRunning(NEW_GAME_RUN_KEY);
     const [error, setError] = useState("");
+    useGenerationFailure(NEW_GAME_RUN_KEY, setError);
+    // 開場寫完就進那一局（離開過又回來、還停在這一頁也一樣）
+    const startedRef = useRef(onStarted);
+    startedRef.current = onStarted;
+    useEffect(() => {
+        if (busy) return;
+        const id = lastStartedId;
+        lastStartedId = null;
+        if (id) startedRef.current(id);
+    }, [busy]);
 
     const start = async () => {
-        if (busy || !charId) return;
-        setBusy(true);
+        if (busy || isGenerationRunning(NEW_GAME_RUN_KEY) || !charId) return;
         setError("");
+        lastStartedId = null;
         try {
-            onStarted(await startStrategyGame({ characterId: charId, mode, world, totalRounds: rounds }));
+            await runGenerationOnce(NEW_GAME_RUN_KEY, async () => {
+                lastStartedId = (await startStrategyGame({ characterId: charId, mode, world, totalRounds: rounds })).id;
+            });
         } catch (e) {
             setError(e instanceof Error ? e.message : String(e));
-            setBusy(false);
         }
     };
 
@@ -240,12 +267,17 @@ function NewGame({ chars, onBack, onStarted }: { chars: CharLite[]; onBack: () =
 }
 
 function GameView({ game, name, onBack }: { game: StrategyGame; name: string; onBack: () => void }) {
-    const [busy, setBusy] = useState("");
+    // 進行中的記在畫面外面：離開再回來還看得到在寫，同一局不會同時送兩次
+    const runKey = `strategy:${game.id}`;
+    const running = useGenerationRunning(runKey);
+    const busy = running ? getGenerationNote(runKey) || "answer" : "";
     const [error, setError] = useState("");
-    const [draft, setDraft] = useState("");
-    const [quizQ, setQuizQ] = useState("");
-    const [quizOpts, setQuizOpts] = useState<QuizOption[]>(DEFAULT_QUIZ);
-    const [guess, setGuess] = useState<number | undefined>(undefined);
+    useGenerationFailure(runKey, setError);
+    const [work, setWork] = useState<Work>(() => workByGame.get(game.id) ?? EMPTY_WORK);
+    const { draft, quizQ, quizOpts, guess } = work;
+    const edit = (patch: Partial<Work>) => setWork(patchWork(game.id, patch));
+    // 寫完、出好題之後，畫面外面那份換上來
+    useEffect(() => { if (!running) setWork(workByGame.get(game.id) ?? EMPTY_WORK); }, [running, game.id]);
     const endRef = useRef<HTMLDivElement>(null);
     const ended = game.status === "ended";
     const cur = game.rounds[game.rounds.length - 1];
@@ -253,17 +285,13 @@ function GameView({ game, name, onBack }: { game: StrategyGame; name: string; on
 
     useEffect(() => { endRef.current?.scrollIntoView({ block: "end" }); }, [game.rounds.length, ended]);
 
-    const run = async (label: string, fn: () => Promise<unknown>, after?: () => void) => {
-        if (busy) return;
-        setBusy(label);
+    const run = async (label: string, fn: () => Promise<unknown>) => {
+        if (isGenerationRunning(runKey)) return;
         setError("");
         try {
-            await fn();
-            after?.();
+            await runGenerationOnce(runKey, fn, label);
         } catch (e) {
             setError(e instanceof Error ? e.message : String(e));
-        } finally {
-            setBusy("");
         }
     };
 
@@ -320,8 +348,8 @@ function GameView({ game, name, onBack }: { game: StrategyGame; name: string; on
                             </button>
                         ))}
                         <div className="strategy-free">
-                            <textarea className="strategy-input strategy-textarea" rows={2} value={draft} placeholder="或自己寫你的反應" onChange={e => setDraft(e.target.value)} />
-                            <button type="button" className="ui-btn ui-btn-primary" disabled={!!busy || !draft.trim()} onClick={() => run("answer", () => answerStrategyScene(game, draft), () => setDraft(""))}>送出</button>
+                            <textarea className="strategy-input strategy-textarea" rows={2} value={draft} placeholder="或自己寫你的反應" onChange={e => edit({ draft: e.target.value })} />
+                            <button type="button" className="ui-btn ui-btn-primary" disabled={!!busy || !draft.trim()} onClick={() => run("answer", async () => { await answerStrategyScene(game, draft); patchWork(game.id, { draft: "" }); })}>送出</button>
                         </div>
                         <div className="strategy-actions">
                             <button type="button" className="ui-btn ui-btn-ghost" disabled={!!busy} onClick={() => run("reroll", () => rerollStrategyScene(game))}>重寫這段</button>
@@ -338,12 +366,12 @@ function GameView({ game, name, onBack }: { game: StrategyGame; name: string; on
 
                 {game.mode === "quiz" && !ended && answeredRounds(game) < game.totalRounds && (
                     <div className="strategy-composer">
-                        <textarea className="strategy-input strategy-textarea" rows={2} value={quizQ} placeholder="出一個情境，例如：你生日那天他要加班" onChange={e => setQuizQ(e.target.value)} />
+                        <textarea className="strategy-input strategy-textarea" rows={2} value={quizQ} placeholder="出一個情境，例如：你生日那天他要加班" onChange={e => edit({ quizQ: e.target.value })} />
                         {quizOpts.map((o, k) => (
                             <div key={k} className="strategy-quiz-edit">
                                 <span className="strategy-quiz-letter">{LETTERS[k]}</span>
-                                <input className="strategy-input" value={o.text} placeholder={`選項 ${LETTERS[k]}`} onChange={e => setQuizOpts(prev => prev.map((p, i) => i === k ? { ...p, text: e.target.value } : p))} />
-                                <select className="strategy-input strategy-delta-select" aria-label={`選 ${LETTERS[k]} 的心動變化`} value={o.delta} onChange={e => setQuizOpts(prev => prev.map((p, i) => i === k ? { ...p, delta: Number(e.target.value) } : p))}>
+                                <input className="strategy-input" value={o.text} placeholder={`選項 ${LETTERS[k]}`} onChange={e => edit({ quizOpts: quizOpts.map((p, i) => i === k ? { ...p, text: e.target.value } : p) })} />
+                                <select className="strategy-input strategy-delta-select" aria-label={`選 ${LETTERS[k]} 的心動變化`} value={o.delta} onChange={e => edit({ quizOpts: quizOpts.map((p, i) => i === k ? { ...p, delta: Number(e.target.value) } : p) })}>
                                     {[20, 15, 10, 5, 0, -5, -10, -15, -20].map(n => <option key={n} value={n}>{n > 0 ? `+${n}` : n}</option>)}
                                 </select>
                             </div>
@@ -351,18 +379,21 @@ function GameView({ game, name, onBack }: { game: StrategyGame; name: string; on
                         <p className="strategy-hint">猜他會選哪個</p>
                         <div className="strategy-chips" role="radiogroup" aria-label="猜他選哪個">
                             {LETTERS.map((l, k) => (
-                                <button key={l} type="button" role="radio" aria-checked={guess === k} className="strategy-chip" onClick={() => setGuess(k)}>{l}</button>
+                                <button key={l} type="button" role="radio" aria-checked={guess === k} className="strategy-chip" onClick={() => edit({ guess: k })}>{l}</button>
                             ))}
-                            <button type="button" role="radio" aria-checked={guess === undefined} className="strategy-chip" onClick={() => setGuess(undefined)}>不猜</button>
+                            <button type="button" role="radio" aria-checked={guess === undefined} className="strategy-chip" onClick={() => edit({ guess: undefined })}>不猜</button>
                         </div>
                         <div className="strategy-actions">
                             <button type="button" className="ui-btn ui-btn-ghost" disabled={!!busy} onClick={() => run("draft", async () => {
                                 const d = await draftStrategyQuiz(game.characterId);
-                                setQuizQ(d.question);
-                                setQuizOpts(prev => prev.map((p, i) => ({ ...p, text: d.options[i] ?? p.text })));
+                                const now = workByGame.get(game.id) ?? EMPTY_WORK;
+                                patchWork(game.id, { quizQ: d.question, quizOpts: now.quizOpts.map((p, i) => ({ ...p, text: d.options[i] ?? p.text })) });
                             })}>幫我出題</button>
                             <button type="button" className="ui-btn ui-btn-ghost" disabled={!!busy || answeredRounds(game) === 0} onClick={() => run("finish", () => finishStrategyGame(game))}>提前結束</button>
-                            <button type="button" className="ui-btn ui-btn-primary" disabled={!!busy || !quizQ.trim() || quizOpts.some(o => !o.text.trim())} onClick={() => run("quiz", () => answerStrategyQuiz(game, { question: quizQ, options: quizOpts, guess }), () => { setQuizQ(""); setQuizOpts(DEFAULT_QUIZ); setGuess(undefined); })}>
+                            <button type="button" className="ui-btn ui-btn-primary" disabled={!!busy || !quizQ.trim() || quizOpts.some(o => !o.text.trim())} onClick={() => run("quiz", async () => {
+                                await answerStrategyQuiz(game, { question: quizQ, options: quizOpts, guess });
+                                patchWork(game.id, { quizQ: "", quizOpts: DEFAULT_QUIZ, guess: undefined });
+                            })}>
                                 讓他選
                             </button>
                         </div>

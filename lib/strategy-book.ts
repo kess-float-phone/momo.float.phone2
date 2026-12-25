@@ -89,6 +89,11 @@ function putGame(game: StrategyGame): StrategyGame {
     return next;
 }
 
+/** 寫完一步存回去；等的時候這局已經被刪掉就不要讓它跑回來 */
+function updateGame(game: StrategyGame): StrategyGame {
+    return loadStrategyGames().some(g => g.id === game.id) ? putGame(game) : game;
+}
+
 export function deleteStrategyGame(id: string): void {
     saveStrategyGames(loadStrategyGames().filter(g => g.id !== id));
 }
@@ -150,7 +155,16 @@ export function parseSceneOutput(text: string): ParsedScene | null {
 
 export function parseEndingOutput(text: string): (StrategyEnding & { delta?: number }) | null {
     const clean = stripFences(text);
-    const body = section(clean, "正文");
+    let body = section(clean, "正文");
+    if (!body) {
+        // 模型沒寫【正文】標籤：去掉其他欄位後還有一整段就當結局，已經收到的字不丟
+        const rest = clean
+            .replace(/【心動】[^\n]*\n?/, "")
+            .replace(/【結局】[^\n]*\n?/, "")
+            .replace(/【評語】[\s\S]*$/, "")
+            .trim();
+        body = rest.length >= 40 ? rest : null;
+    }
     if (!body) return null;
     return {
         delta: parseDelta(section(clean, "心動"), -10, 15),
@@ -339,7 +353,7 @@ export async function answerStrategyScene(game: StrategyGame, choice: string): P
     const rounds = [...answered.rounds];
     rounds[rounds.length - 1] = { ...rounds[rounds.length - 1], delta, affectionAfter: affection };
     rounds.push({ scene: out.scene, options: out.options, affectionAfter: affection });
-    return putGame({ ...answered, affection, rounds });
+    return updateGame({ ...answered, affection, rounds });
 }
 
 /** 重寫目前這段（還沒回應的那段）。上一段的心動結算一起重算。 */
@@ -351,7 +365,7 @@ export async function rerollStrategyScene(game: StrategyGame): Promise<StrategyG
         const brief = await buildBrief(game.characterId, "攻略 約會 心動");
         const out = parseSceneOutput(await call(brief, storyRules(brief, game), `開始第一段。這局共 ${game.totalRounds} 段，心動值從 ${START_AFFECTION}/100 開始。換一個開場。`));
         if (!out) throw new Error("這次沒寫成，再試一次");
-        return putGame({ ...game, rounds: [{ scene: out.scene, options: out.options, affectionAfter: game.affection }] });
+        return updateGame({ ...game, rounds: [{ scene: out.scene, options: out.options, affectionAfter: game.affection }] });
     }
     const before = clampAffection(game.affection - (prev.delta ?? 0));
     const rewound: StrategyGame = { ...game, affection: before, rounds: game.rounds.slice(0, -1) };
@@ -368,7 +382,7 @@ export async function rerollStrategyScene(game: StrategyGame): Promise<StrategyG
     const rounds = [...rewound.rounds];
     rounds[rounds.length - 1] = { ...rounds[rounds.length - 1], delta, affectionAfter: affection };
     rounds.push({ scene: out.scene, options: out.options, affectionAfter: affection });
-    return putGame({ ...rewound, affection, rounds });
+    return updateGame({ ...rewound, affection, rounds });
 }
 
 // ── 出題 ──
@@ -416,7 +430,7 @@ export async function answerStrategyQuiz(game: StrategyGame, input: { question: 
     if (!pick) throw new Error("他這次沒選好，再試一次");
     const affection = clampAffection(game.affection + options[pick.picked].delta);
     const round: StrategyRound = { question, quizOptions: options, guess: input.guess, picked: pick.picked, reason: pick.reason, affectionAfter: affection };
-    const next = putGame({ ...game, affection, rounds: [...game.rounds, round] });
+    const next = updateGame({ ...game, affection, rounds: [...game.rounds, round] });
     return answeredRounds(next) >= next.totalRounds ? finishStrategyGame(next) : next;
 }
 
@@ -460,5 +474,5 @@ export async function finishStrategyGame(game: StrategyGame): Promise<StrategyGa
         affection = clampAffection(affection + delta);
         rounds[rounds.length - 1] = { ...last, delta, affectionAfter: affection };
     }
-    return putGame({ ...game, affection, rounds, status: "ended", ending: { title: out.title, text: out.text, comment: out.comment } });
+    return updateGame({ ...game, affection, rounds, status: "ended", ending: { title: out.title, text: out.text, comment: out.comment } });
 }
