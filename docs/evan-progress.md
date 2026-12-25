@@ -1224,3 +1224,4 @@ Amber 對 #128 四題的決定（12/23）：便利貼移到最新訊息旁（#13
 
 - [ ] 時光信的新信（等 Amber 看過）：桌面拿掉白卡，信封飄下來、點信封拆開、信紙抽出來攤成讀信頁；「等一下再看」滑進圖示，圖示留未拆數字。App 裡拆信用同一套。五層圖同一張畫布（`public/art/letters/letter-*`），沒驗到 iPhone 實機
 - [x] 購物 #275 上線 main@5cde496c（Amber 12/26 同意）
+- 2026-12-26 Vercel 建置用滿 8GB 被砍掉（exit 137，五頁 #293 沒上線）：`next.config.mjs` 開 webpackBuildWorker、webpackMemoryOptimizations，正式建置不留 webpack 快取。含子程序的最高記憶體 4.90 → 2.81GB（本機 Windows、2 核、帶舊快取），4GB 上限也建得過，前端檔案逐一相同。
