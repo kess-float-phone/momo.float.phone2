@@ -66,6 +66,14 @@ export async function runWithCallLimit<T>(
     }
 }
 
+/**
+ * 遊戲等宿主回應多久。模型要等的時間跟引擎一樣長（500 秒逾時）：以前一律 45 秒，
+ * 模型寫比較久時遊戲先當成失敗，可是那次照樣算錢、寫好的內容也丟掉。
+ */
+export function gameBridgeTimeoutMs(action: string): number {
+    return action === "callLLM" || action === "callGlobalLLM" ? 510_000 : 45_000;
+}
+
 export const GAME_LLM_LIMIT: CallLimitRule = { maxConcurrent: 2, maxPerWindow: 40, windowMs: 10 * 60_000 };
 export const CUSTOM_APP_AI_LIMIT: CallLimitRule = { maxConcurrent: 2, maxPerWindow: 30, windowMs: 10 * 60_000 };
 export const PLUGIN_AI_LIMIT: CallLimitRule = { maxConcurrent: 1, maxPerWindow: 20, windowMs: 10 * 60_000 };
