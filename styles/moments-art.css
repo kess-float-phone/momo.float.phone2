@@ -238,6 +238,8 @@
   .moments-art .compose-nav-list { border-bottom: 0; }
   /* 小螢幕的發文面板會壓到標題一半，先收起標題 */
   @media (max-height: 740px) { .moments-art:has(.compose-modal) > .page-header .page-title { visibility: hidden; } }
+  /* 矮螢幕：彈窗夾在標題列和懸浮分頁中間，不切到標題 */
+  @media (max-height: 740px) { .phone-shell .moments-art .modal-dialog, body > .moments-modal > .modal-dialog.modal-dialog { max-height: calc(100% - 192px); } }
   .moments-art .compose-modal-body { padding-bottom: 24px; -webkit-mask-image: linear-gradient(#000 calc(100% - 22px), transparent); mask-image: linear-gradient(#000 calc(100% - 22px), transparent); }
   /* 新訊息清單：標題和按鈕固定，中間捲動；每則用細線隔開 */
   .moments-art .moments-notif { width: min(340px, calc(100% - 40px)); max-width: none; overflow: hidden; border: 0; }
@@ -350,6 +352,11 @@
   :is(.ui-btn, .feed-comment-modal-send, .feed-comment-modal-cancel, .compose-inline-btn):is([data-hg-side="sky"], [data-hg-side="sky"] *) { background: rgb(255 255 255 / 24%); color: var(--mo-paper); }
   :is(.ui-btn-primary, .ui-btn-action, .feed-comment-modal-send, .compose-inline-btn):is([data-hg-side="sky"], [data-hg-side="sky"] *) { background: rgb(255 255 255 / 42%); }
   .ui-btn-danger:is([data-hg-side="sky"], [data-hg-side="sky"] *) { background: rgb(143 31 42 / 12%); color: #8f1f2a; }
+  /* 加照片的框：邊框和加號一眼看得到 */
+  .compose-photo-block { background: rgb(255 255 255 / 30%); box-shadow: inset 0 0 0 1.2px color-mix(in srgb, var(--mo-paper) 62%, transparent); color: var(--mo-paper); }
+  .compose-photo-block svg { stroke-width: 1.8; }
+  .compose-photo-block:is([data-hg-side="sky"], :has([data-hg-side="sky"])) { --mo-paper: rgb(20 28 50); }
+  .ui-btn-danger:is([data-hg-side="clouds"], [data-hg-side="clouds"] *) { color: #ffe3df; }
 }
 :where(html:not([data-float-theme="dark"])) :is(.moments-art .modal-overlay, .feed-comment-modal-layer, body > .moments-modal)::before {
   --mo-soft: linear-gradient(transparent 100px, #000 124px, #000 calc(100% - 98px), transparent calc(100% - 86px));
