@@ -43,10 +43,11 @@ const NEAR = 10;
 const FAST_PX = 22;
 const FLING_PX = 60;
 
-/** 一塊訊息相對地平線的位置：時間在最下面、名字在最上面，泡泡看中心。全在天空是空字串 */
-export function cloudMarks(top: number, bottom: number, horizon: number): string {
+/** 一塊訊息相對地平線的位置：時間在最下面、名字在最上面，泡泡看中心。全在天空是空字串。
+ *  note：時間那幾個字的中線離底部多遠（自己的有「已讀」，兩行比較高） */
+export function cloudMarks(top: number, bottom: number, horizon: number, note = 12): string {
   const marks: string[] = [];
-  if (bottom - 12 > horizon) marks.push("note");
+  if (bottom - note > horizon) marks.push("note");
   if ((top + bottom) / 2 > horizon) marks.push("glass");
   if (top + 8 > horizon) marks.push("name");
   if (top < horizon + NEAR && bottom > horizon - NEAR) marks.push("cross");
@@ -112,7 +113,7 @@ export function trackRoomClouds(room: HTMLElement): () => void {
       const rect = box(index);
       // 藏起來的訊息量不到位置，跳過
       if (rect.height) {
-        const marks = cloudMarks(rect.top, rect.bottom, horizon);
+        const marks = cloudMarks(rect.top, rect.bottom, horizon, units[index].getAttribute("data-role") === "user" ? 20 : 9);
         if ((units[index].getAttribute("data-at") ?? "") !== marks) writes.push([units[index], marks]);
       }
       return rect;
