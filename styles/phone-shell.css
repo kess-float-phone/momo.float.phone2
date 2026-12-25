@@ -958,9 +958,14 @@
   animation: phone-app-open 220ms var(--ease-out);
 }
 
+@keyframes system-sky-in {
+  from { opacity: 0; }
+}
 @keyframes phone-app-open {
   from { opacity: 0; transform: translateY(14px); }
 }
+/* 內建頁面的霧跟 App 一起淡入，畫面才不會先跳白（深色先跳暗）；動效關閉時沒有這個標記，直接到位 */
+.phone-shell[data-app-opening] .phone-wallpaper::after { animation: system-sky-in 220ms var(--ease-out); }
 /* 內建頁面沿用桌布。照片多蓋一層霧，避免輪廓干擾閱讀。 */
 .phone-shell:is(
   [data-app="chat"],

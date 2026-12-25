@@ -1,3 +1,5 @@
+import { canvasToSmallDataUrl } from "./canvas-encode";
+
 /** 將相簿圖片壓縮為適合本地使用者頭像儲存的 data URL。 */
 export function fileToUserAvatarDataUrl(file: File, maxSize = 640, quality = 0.86): Promise<string> {
     return new Promise((resolve, reject) => {
@@ -14,7 +16,7 @@ export function fileToUserAvatarDataUrl(file: File, maxSize = 640, quality = 0.8
                 const context = canvas.getContext("2d");
                 if (!context) { reject(new Error("無法處理圖片")); return; }
                 context.drawImage(image, 0, 0, canvas.width, canvas.height);
-                resolve(canvas.toDataURL("image/webp", quality));
+                resolve(canvasToSmallDataUrl(canvas, quality));
             };
             image.src = String(reader.result || "");
         };

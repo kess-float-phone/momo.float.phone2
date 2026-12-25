@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useContext } from "react";
+import { canvasToSmallDataUrl } from "@/lib/canvas-encode";
 import { Plus, User, Trash2, FileEdit, AlertCircle, Camera, Link, X, Check } from "lucide-react";
 import { SettingsContext } from "../phone-settings-app";
 import { loadUserIdentities, saveUserIdentities } from "@/lib/settings-storage";
@@ -51,7 +52,7 @@ function fileToDataUrl(file: File, maxSize = 400, quality = 0.8): Promise<string
                 canvas.height = img.height * scale;
                 const ctx = canvas.getContext("2d")!;
                 ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-                resolve(canvas.toDataURL("image/webp", quality));
+                resolve(canvasToSmallDataUrl(canvas, quality));
             };
             img.onerror = reject;
             img.src = reader.result as string;

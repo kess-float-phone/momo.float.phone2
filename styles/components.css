@@ -1289,7 +1289,7 @@
   background: var(--qa-bg-canvas) !important;
 }
 .phone-shell .qa-header-center {
-  background: #ffffff !important;
+  background: var(--qa-bg-surface, #ffffff) !important;
 }
 .phone-shell .xhs-detail-sheet > header,
 .phone-shell .xhs-form-sheet > header,
@@ -7117,6 +7117,12 @@
 .tap-44::after { content: ""; position: absolute; inset: -5px; }
 .tap-44-lg::after { inset: -10px; }
 
+/* 內建頁面的頂欄：用天空最上緣的顏色當底，平常看不出有底，內容捲上來時又不會跟標題疊在一起；
+   iPhone 狀態列取色讀不到桌布圖，也靠這個顏色接起來。自訂桌布沒有固定顏色，改用頁面底色。 */
+:root { --system-header: linear-gradient(180deg, rgb(200, 215, 234), rgb(206, 219, 236)); }
+:root:where([data-float-theme="dark"][data-float-dark]) { --system-header: linear-gradient(180deg, rgb(45, 62, 92), rgb(59, 76, 104)); }
+body:has(.phone-wallpaper[data-custom]) { --system-header: linear-gradient(var(--c-page-body-bg), var(--c-page-body-bg)); }
+
 /* 內建頁面共用的霧層與控制元件。範圍不包含桌面和第三方 App。 */
 .phone-shell:is(
   [data-app="chat"],
@@ -7149,11 +7155,12 @@
   }
   .phone-app-pane :is(.ledger-body,.focus-body,.rw-body,.calendar-page,.diary-entry-main) { background-image: none; }
   .phone-app-pane :is(.page-shell > .page-header,.calendar-month-header,.calendar-apple-topbar,.diary-app-header,.app-market-header,.music-header,.reading-shelf-header,.reading-shelf-appbar,.rb-header) {
-    background: transparent !important;
+    background: var(--system-header) !important;
     border: 0;
     box-shadow: none;
     color: var(--c-text-title);
   }
+  .phone-app-pane .moments-feed-page:not(.is-scrolled) > .page-header { background: transparent !important; }
   :is(.page-header-content,.calendar-apple-topbar,.reading-shelf-appbar) {
     min-height: var(--page-header-content-height);
     padding-inline: 14px;

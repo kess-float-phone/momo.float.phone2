@@ -1,6 +1,7 @@
 "use client";
 
 import type { CSSProperties } from "react";
+import { canvasToSmallDataUrl } from "@/lib/canvas-encode";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Archive,
@@ -362,7 +363,7 @@ async function compressImageFile(file: File, options: { width: number; height: n
     ctx.clearRect(0, 0, options.width, options.height);
     ctx.drawImage(bitmap, 0, 0, bitmap.width, bitmap.height, dx, dy, dw, dh);
     bitmap.close();
-    return canvas.toDataURL("image/webp", options.quality);
+    return canvasToSmallDataUrl(canvas, options.quality);
   }
   const sourceRatio = bitmap.width / bitmap.height;
   const targetRatio = options.width / options.height;
@@ -379,7 +380,7 @@ async function compressImageFile(file: File, options: { width: number; height: n
   }
   ctx.drawImage(bitmap, sx, sy, sw, sh, 0, 0, options.width, options.height);
   bitmap.close();
-  return canvas.toDataURL("image/webp", options.quality);
+  return canvasToSmallDataUrl(canvas, options.quality);
 }
 
 async function blobFromDataUrl(dataUrl: string): Promise<Blob> {
@@ -1728,7 +1729,7 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
 
   async function toggleLike(template: GameTemplate): Promise<void> {
     if (template.source !== "community") {
-      showNotice("info", "內建遊戲暫不支援點贊");
+      showNotice("info", "內建遊戲暫不支援按讚");
       return;
     }
     const wasLiked = Boolean(template.likedByMe || state.likedGameIds.includes(template.id));
@@ -1748,7 +1749,7 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
     } catch (err) {
       setState(saveLikedGameIds(state.likedGameIds));
       patchTemplateLocal(template.id, { likedByMe: wasLiked, likeCount: template.likeCount });
-      showNotice("error", err instanceof Error ? err.message : "點贊失敗");
+      showNotice("error", err instanceof Error ? err.message : "按讚失敗");
     }
   }
 
@@ -2806,7 +2807,7 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
           )
         ) : null}
         <div className="game-detail-bottom-actions" aria-label="互動資料">
-          <button type="button" className={liked ? "is-active" : ""} onClick={() => void toggleLike(template)} aria-label="點贊">
+          <button type="button" className={liked ? "is-active" : ""} onClick={() => void toggleLike(template)} aria-label="按讚">
             <Heart size={21} strokeWidth={1.8} fill={liked ? "currentColor" : "none"} />
             <span>{template.likeCount}</span>
           </button>

@@ -1,6 +1,6 @@
 "use client";
 
-// 管理中心（僅管理員可見）：舉報佇列 / 應用稽核 / 使用者管理。
+// 管理中心（僅管理員可見）：舉報佇列 / 應用審核 / 使用者管理。
 // 依賴 docs/moderation-supabase.sql（role 列 + content_reports 表）。
 
 import { useCallback, useEffect, useState } from "react";
@@ -81,7 +81,7 @@ export function ModerationCenter({ onNotice }: { onNotice?: (msg: string) => voi
     }
   };
 
-  // ── 應用稽核 ──
+  // ── 應用審核 ──
   const [reviewItems, setReviewItems] = useState<CustomAppMarketItem[]>([]);
   const [reviewLoading, setReviewLoading] = useState(false);
   const [reviewBusyIds, setReviewBusyIds] = useState<Record<string, boolean>>({});
@@ -91,7 +91,7 @@ export function ModerationCenter({ onNotice }: { onNotice?: (msg: string) => voi
     try {
       setReviewItems(await fetchCustomAppMarketAdminItems({ adminKey: "", view: "pending" }));
     } catch (err) {
-      notice(err instanceof Error ? err.message : "稽核列表載入失敗（未開啟先審後發時通常為空）");
+      notice(err instanceof Error ? err.message : "審核列表載入失敗（未開啟先審後發時通常為空）");
       setReviewItems([]);
     } finally {
       setReviewLoading(false);
@@ -109,7 +109,7 @@ export function ModerationCenter({ onNotice }: { onNotice?: (msg: string) => voi
       notice(action === "approve" ? `已通過「${item.name}」` : `已駁回「${item.name}」`);
       await loadReviewItems();
     } catch (err) {
-      notice(err instanceof Error ? err.message : "稽核操作失敗");
+      notice(err instanceof Error ? err.message : "審核操作失敗");
     } finally {
       setReviewBusyIds(current => {
         const next = { ...current };
@@ -119,7 +119,7 @@ export function ModerationCenter({ onNotice }: { onNotice?: (msg: string) => voi
     }
   };
 
-  // ── 集市稽核（share 倉庫待審投稿；許可權由 GitHub 服務端裁決）──
+  // ── 集市審核（share 倉庫待審投稿；許可權由 GitHub 服務端裁決）──
   const [shareItems, setShareItems] = useState<ShareSubmission[]>([]);
   const [shareLoading, setShareLoading] = useState(false);
   // 記錄正在進行的動作，按鈕上好顯示「上架中…/拒絕中…」
@@ -128,7 +128,7 @@ export function ModerationCenter({ onNotice }: { onNotice?: (msg: string) => voi
   const [shareFiles, setShareFiles] = useState<Record<number, ShareSubmissionFile[] | "loading">>({});
   const [shareRejectFor, setShareRejectFor] = useState<number | null>(null);
   const [shareRejectReason, setShareRejectReason] = useState("");
-  // 自動稽核：開關存在資源倉庫裡，只有對倉庫有寫許可權的人才改得動
+  // 自動審核：開關存在資源倉庫裡，只有對倉庫有寫許可權的人才改得動
   const [autoApprove, setAutoApproveState] = useState(false);
   const [canManageRepo, setCanManageRepo] = useState(false);
   const [autoApproveBusy, setAutoApproveBusy] = useState(false);
@@ -169,7 +169,7 @@ export function ModerationCenter({ onNotice }: { onNotice?: (msg: string) => voi
     try {
       await setAutoApprove(next);
       setAutoApproveState(next);
-      onNotice?.(next ? "已開啟自動稽核：新投稿會直接上架" : "已關閉自動稽核：新投稿重新排隊等人工");
+      onNotice?.(next ? "已開啟自動審核：新投稿會直接上架" : "已關閉自動審核：新投稿重新排隊等人工");
     } catch (error) {
       onNotice?.(error instanceof Error ? error.message : "改不動這個開關（需要資源倉庫的寫權限）");
     } finally {
@@ -291,8 +291,8 @@ export function ModerationCenter({ onNotice }: { onNotice?: (msg: string) => voi
     <div style={{ padding: "4px 2px 24px" }}>
       <div style={{ display: "flex", gap: 8, marginBottom: 14 }}>
         <button type="button" style={segStyle(tab === "reports")} onClick={() => setTab("reports")}>舉報佇列</button>
-        <button type="button" style={segStyle(tab === "review")} onClick={() => setTab("review")}>應用稽核</button>
-        <button type="button" style={segStyle(tab === "share")} onClick={() => setTab("share")}>集市稽核</button>
+        <button type="button" style={segStyle(tab === "review")} onClick={() => setTab("review")}>應用審核</button>
+        <button type="button" style={segStyle(tab === "share")} onClick={() => setTab("share")}>集市審核</button>
         <button type="button" style={segStyle(tab === "users")} onClick={() => setTab("users")}>使用者管理</button>
       </div>
 
@@ -344,11 +344,11 @@ export function ModerationCenter({ onNotice }: { onNotice?: (msg: string) => voi
       {tab === "review" ? (
         <div>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
-            <span style={subStyle}>待稽核的市場 APP（需環境變數 APP_MARKET_REVIEW_ENABLED=true 開啟先審後發）</span>
+            <span style={subStyle}>待審核的市場 APP（需環境變數 APP_MARKET_REVIEW_ENABLED=true 開啟先審後發）</span>
             <button type="button" style={{ ...btnStyle, display: "inline-flex", alignItems: "center", gap: 4 }} onClick={() => void loadReviewItems()}><RefreshCw size={12} />重新整理</button>
           </div>
           {reviewLoading ? <p style={subStyle}><Loader2 size={13} className="animate-spin" style={{ verticalAlign: -2 }} /> 載入中…</p> : null}
-          {!reviewLoading && reviewItems.length === 0 ? <p style={subStyle}>沒有待稽核的 APP。</p> : null}
+          {!reviewLoading && reviewItems.length === 0 ? <p style={subStyle}>沒有待審核的 APP。</p> : null}
           {reviewItems.map(item => (
             <div key={item.id} style={cardStyle}>
               <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
@@ -375,7 +375,7 @@ export function ModerationCenter({ onNotice }: { onNotice?: (msg: string) => voi
           {canManageRepo ? (
             <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 12px", marginBottom: 12, borderRadius: 12, background: "var(--surface-inset, rgba(0,0,0,.03))" }}>
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 13, fontWeight: 600 }}>自動稽核</div>
+                <div style={{ fontSize: 13, fontWeight: 600 }}>自動審核</div>
                 <div style={{ ...subStyle, marginTop: 2 }}>
                   開啟後新投稿直接上架、不再排隊。任何人傳的東西都會立刻公開，只能事後下架。
                 </div>
@@ -386,7 +386,7 @@ export function ModerationCenter({ onNotice }: { onNotice?: (msg: string) => voi
             </div>
           ) : null}
           {shareLoading ? <p style={subStyle}><Loader2 size={13} className="animate-spin" style={{ verticalAlign: -2 }} /> 載入中…</p> : null}
-          {!shareLoading && shareItems.length === 0 ? <p style={subStyle}>沒有待稽核的投稿。</p> : null}
+          {!shareLoading && shareItems.length === 0 ? <p style={subStyle}>沒有待審核的投稿。</p> : null}
           {shareItems.map(item => {
             const files = shareFiles[item.number];
             const expanded = shareExpanded === item.number;

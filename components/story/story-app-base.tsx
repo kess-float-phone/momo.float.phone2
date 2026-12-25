@@ -1722,13 +1722,15 @@ export function StoryApp({ onClose }: StoryAppProps) {
       }
 
       const stamp = new Date().toLocaleString([], { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
-      const transcript = [
+      const transcriptWith = (speaker: string) => [
         `${STORY_PHONE_TRANSCRIPT_PREFIX} · ${stamp}】`,
-        `${userName}：${text}`,
+        `${speaker}：${text}`,
         ...replyLines,
       ].join("\n");
+      // 給模型看的照舊寫「使用者」；畫面上沒設身份名稱時跟小手機一樣寫「我」
+      const transcript = transcriptWith(userName);
       if (storySessionId) {
-        pushStoryMessage({ sessionId: storySessionId, role: "system", rawContent: transcript, renderedContent: transcript });
+        pushStoryMessage({ sessionId: storySessionId, role: "system", rawContent: transcript, renderedContent: transcriptWith(userIdentity?.name || "我") });
         if (activeSessionIdRef.current === storySessionId) setMessages(loadStoryMessages(storySessionId));
       }
       // 這輪聊天就在懸浮小手機裡完成，使用者已經看過，不在劇情 APP 外保留未讀紅點。

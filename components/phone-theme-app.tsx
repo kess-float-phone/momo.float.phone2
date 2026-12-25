@@ -1,4 +1,5 @@
 "use client";
+import { ColorSchemePicker } from "@/components/color-scheme-picker";
 import { fontDecision } from "@/lib/theme-font";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
@@ -447,6 +448,7 @@ export function PhoneThemeApp({
               <span><strong>桌面裝扮</strong><small>{GLYPHS[glyph] || GLYPHS[DEFAULT_GLYPH]} · {MATERIALS[surfaceSettings(draft.cssOverrides, "icon").material]}</small></span>
               <IconChevronRight />
             </button>
+            <ColorSchemePicker onNotice={onNotice} />
             {/* Section 1: 外觀定製 — 2x2 card grid */}
             <div>
               <h3 className="appearance-menu-section-title">外觀</h3>

@@ -26,6 +26,8 @@
   --qa-text-secondary: #6a685f;
   --qa-text-tertiary: #9a978c;
   --qa-text-inverse: #ffffff;
+  /* 玻璃邊的亮線 */
+  --qa-glass-rim: #ffffff;
   /* Accent：品牌紫 */
   --qa-accent: #7359e6;
   --qa-accent-hover: #6246d8;
@@ -48,6 +50,20 @@
 
 /* 深色：同一個紫提亮後給字用，底色和按鈕的紫不變 */
 :where([data-float-theme="dark"][data-float-dark]) .qa-app-shell {
+  --qa-bg-canvas: #101624;
+  --qa-glass-rim: #56627c;
+  --qa-bg-sidebar: #161d2d;
+  --qa-bg-surface: #202737;
+  --qa-bg-raised: #2a3449;
+  --qa-bg-overlay: #202737;
+  --qa-bg-code: #161d2d;
+  --qa-state-hover: rgba(255, 255, 255, 0.06);
+  --qa-state-active: rgba(255, 255, 255, 0.1);
+  --qa-border-subtle: rgba(255, 255, 255, 0.09);
+  --qa-border-strong: rgba(255, 255, 255, 0.16);
+  --qa-text-primary: #f3f5fc;
+  --qa-text-secondary: #c2cbdd;
+  --qa-text-tertiary: #97a2b8;
   --qa-accent-text: color-mix(in srgb, var(--qa-accent) 58%, white);
 }
 :where([data-float-theme="dark"][data-float-dark]) .qa-log-label:not(.is-danger) { --qa-accent: var(--qa-accent-text); }
@@ -137,11 +153,11 @@
   gap: 0;
   padding: 4px 16px 5px;
   border-radius: 999px;
-  background: #ffffff;
+  background: var(--qa-bg-surface);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
-  border: 1px solid rgba(255, 255, 255, 0.65);
-  box-shadow: 0 2px 10px rgba(40, 34, 20, 0.07), inset 0 1px 1px rgba(255, 255, 255, 0.8);
+  border: 1px solid color-mix(in srgb, var(--qa-glass-rim) 65%, transparent);
+  box-shadow: 0 2px 10px rgba(40, 34, 20, 0.07), inset 0 1px 1px color-mix(in srgb, var(--qa-glass-rim) 80%, transparent);
 }
 .qa-header-title {
   font-size: 15px;
@@ -167,14 +183,14 @@
   border-radius: 9999px;
   color: var(--qa-text-primary);
   cursor: pointer;
-  background: rgba(255, 255, 255, 0.7);
+  background: color-mix(in srgb, var(--qa-bg-surface) 70%, transparent);
   -webkit-backdrop-filter: blur(16px) saturate(1.5);
   backdrop-filter: blur(16px) saturate(1.5);
-  border: 1px solid rgba(255, 255, 255, 0.75);
+  border: 1px solid color-mix(in srgb, var(--qa-glass-rim) 75%, transparent);
   box-shadow:
     0 2px 8px rgba(40, 34, 20, 0.08),
-    inset 0 1px 1px rgba(255, 255, 255, 0.95),
-    inset 0 -1px 1px rgba(255, 255, 255, 0.4);
+    inset 0 1px 1px color-mix(in srgb, var(--qa-glass-rim) 95%, transparent),
+    inset 0 -1px 1px color-mix(in srgb, var(--qa-glass-rim) 40%, transparent);
   transition: transform 0.36s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease, color 0.18s ease, filter 0.18s ease;
 }
 .qa-icon-btn:hover {
@@ -649,20 +665,20 @@
   padding: 12px 12px 10px;
   border-radius: 28px;
   /* 液態玻璃面板：半透白 + 強模糊，訊息從下方滾過時可見折射（現實橋 dock 同構） */
-  background: rgba(255, 255, 255, 0.62);
+  background: color-mix(in srgb, var(--qa-bg-surface) 62%, transparent);
   -webkit-backdrop-filter: blur(24px) saturate(1.6);
   backdrop-filter: blur(24px) saturate(1.6);
-  border: 1px solid rgba(255, 255, 255, 0.7);
+  border: 1px solid color-mix(in srgb, var(--qa-glass-rim) 70%, transparent);
   box-shadow:
     0 8px 30px rgba(40, 34, 20, 0.1),
-    inset 0 1.5px 1px rgba(255, 255, 255, 0.9),
-    inset 0 -1px 1px rgba(255, 255, 255, 0.5);
+    inset 0 1.5px 1px color-mix(in srgb, var(--qa-glass-rim) 90%, transparent),
+    inset 0 -1px 1px color-mix(in srgb, var(--qa-glass-rim) 50%, transparent);
   transition: box-shadow 0.22s ease;
 }
 .qa-composer:focus-within {
   box-shadow:
     0 8px 30px rgba(40, 34, 20, 0.12),
-    inset 0 1.5px 1px rgba(255, 255, 255, 0.9);
+    inset 0 1.5px 1px color-mix(in srgb, var(--qa-glass-rim) 90%, transparent);
 }
 .qa-composer-input {
   width: 100%;
@@ -943,9 +959,9 @@
 }
 .qa-model-pill {
   color: var(--qa-text-secondary);
-  background: rgba(255, 255, 255, 0.5);
-  border: 1px solid rgba(255, 255, 255, 0.6);
-  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.8);
+  background: color-mix(in srgb, var(--qa-bg-surface) 50%, transparent);
+  border: 1px solid color-mix(in srgb, var(--qa-glass-rim) 60%, transparent);
+  box-shadow: inset 0 1px 1px color-mix(in srgb, var(--qa-glass-rim) 80%, transparent);
   /* 模型名過長時省略，避免把右側按鈕擠出輸入欄 */
   max-width: 34vw;
   overflow: hidden;
@@ -1441,7 +1457,7 @@
   z-index: 1;
   display: flex;
   flex-direction: column;
-  background: #ffffff;
+  background: var(--qa-bg-surface);
   padding-top: var(--qa-header-safe-top);
 }
 .qa-drawer-head {

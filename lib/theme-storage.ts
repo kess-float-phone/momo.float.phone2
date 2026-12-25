@@ -1,4 +1,5 @@
 import { DEFAULT_THEME_PROFILE, normalizeThemeProfile, type ThemeAssetType, type ThemeProfile } from "@/lib/theme-types";
+import { canvasToSmallBlob } from "./canvas-encode";
 import { kvGet, kvSet, kvRemove, registerKvMigration } from "./kv-db";
 import { openIndexedDbAtLeast } from "./idb-open";
 import { reportStorageFailure } from "./storage-health";
@@ -173,10 +174,13 @@ async function normalizeRasterBlob(blob: Blob): Promise<Blob> {
 
   if (sourceMime === "image/webp") {
     let quality = 0.9;
-    let encoded = await canvasToBlob(canvas, "image/webp", quality);
+    let encoded = await canvasToSmallBlob(canvas, quality);
+    if (!encoded) throw new Error("Failed to encode image");
+    // iPhone Safari 寫不出 webp：有透明的只能給 PNG，尺寸沒變就留原檔（PNG 只會更大）
+    if (encoded.type === "image/png") return scale === 1 ? blob : encoded;
     while (encoded.size > IMAGE_TARGET_SIZE_BYTES && quality > 0.5) {
       quality = Number((quality - 0.1).toFixed(2));
-      encoded = await canvasToBlob(canvas, "image/webp", quality);
+      encoded = await canvasToBlob(canvas, encoded.type, quality);
     }
     return encoded;
   }

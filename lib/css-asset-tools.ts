@@ -1082,7 +1082,9 @@ async function convertBlobForUpload(record: CssAssetRecord, blob: Blob, mimeType
         if (!context) return { blob, mimeType, converted: false };
         context.drawImage(loaded.image, 0, 0, loaded.width, loaded.height);
         const converted = await canvasToBlob(canvas, "image/webp", 0.82);
-        return { blob: converted, mimeType: converted.type || "image/webp", converted: true };
+        // iPhone Safari 寫不出 webp，會給更大的 PNG：照原圖上傳
+        if (converted.type !== "image/webp") return { blob, mimeType, converted: false };
+        return { blob: converted, mimeType: converted.type, converted: true };
     } catch {
         return { blob, mimeType, converted: false };
     }

@@ -1038,7 +1038,7 @@ export function CheckPhoneXiaohongshuPage({ character, onBack }: CheckPhoneXiaoh
                       <div className="cp-xhs-profile-stats">
                         <div><strong>{formatCount(payload.profile.followingCount)}</strong><span>關注</span></div>
                         <div><strong>{formatCount(payload.profile.followerCount)}</strong><span>粉絲</span></div>
-                        <div><strong>{formatCount(payload.profile.likedAndSavedCount)}</strong><span>獲贊與收藏</span></div>
+                        <div><strong>{formatCount(payload.profile.likedAndSavedCount)}</strong><span>獲讚與收藏</span></div>
                       </div>
                       <button aria-hidden="true" tabIndex={-1} data-cp-deco="" type="button" className="cp-xhs-profile-edit">編輯資料</button>
                       <button aria-hidden="true" tabIndex={-1} data-cp-deco="" type="button" className="cp-xhs-profile-settings" aria-label="個人頁設定"><Settings size={20} strokeWidth={2.2} /></button>

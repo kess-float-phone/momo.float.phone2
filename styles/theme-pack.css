@@ -5,8 +5,9 @@
    ══════════════════════════════════════════ */
 
 /* 美化包把主按鈕改成藍底：字固定白色，不跟著淺色的主要色算成深字 */
-html[data-float-theme="dark"][data-float-dark] .ui-btn-primary,
-html[data-float-theme="dark"][data-float-dark] .settings-inner .ui-btn-primary {
+/* Float 自己的深色（data-float-dark="app"）主要色是淡藍配深字，不套這條 */
+html[data-float-theme="dark"][data-float-dark]:not([data-float-dark="app"]) .ui-btn-primary,
+html[data-float-theme="dark"][data-float-dark]:not([data-float-dark="app"]) .settings-inner .ui-btn-primary {
   color: #fff;
 }
 
@@ -26,6 +27,6 @@ html[data-float-theme="dark"][data-float-dark] .xhs-app .cp-xhs-note-detail-tags
 }
 
 /* 購物：行內寫死的淺灰框線在深底上太亮 */
-html[data-float-theme="dark"][data-float-dark] .phone-app-pane .cp-shopping-module :is(nav, header, header button, form, section, div)[style*="solid"] {
+html[data-float-theme="dark"][data-float-dark] .phone-app-pane .cp-shopping-module:not(.cp-fullscreen-simulator *) :is(nav, header, header button, form, section, div)[style*="solid"] {
   border-color: #38383a !important;
 }

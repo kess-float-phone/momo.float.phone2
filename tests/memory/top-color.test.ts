@@ -2,7 +2,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { gradientTopColor, parseAnyColor } from "../../lib/top-color";
-import { parseStatusBarColor } from "../../lib/ios-status-bar-edge";
+import { tintOver } from "../../lib/ios-status-bar-edge";
+import { parseStatusBarColor, translateYOf } from "../../lib/ios-status-bar-edge";
 
 const near = (actual: readonly number[] | null, expected: number[]) => {
     assert.ok(actual);
@@ -38,4 +39,21 @@ test("圓形漸層：圓心在下面的，上緣是最後一個顏色；圓心�
 test("小花紋和讀不懂的不算", () => {
     assert.equal(gradientTopColor("radial-gradient(rgb(0, 0, 0) 0.8px, rgba(0, 0, 0, 0) 1px)", 402, 812, 1, "9px 9px"), null);
     assert.equal(gradientTopColor("url(a.png)", 402, 812), null);
+});
+
+test("用 transform 拉走的幕：讀得到往上移了多少", () => {
+    assert.equal(translateYOf("none"), 0);
+    assert.equal(translateYOf("matrix(1, 0, 0, 1, 0, -410.06)"), -410.06);
+    assert.equal(translateYOf("matrix3d(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 5, -20, 0, 1)"), -20);
+    assert.equal(translateYOf("translateY(-101%)"), 0);
+});
+
+test("只染色的濾鏡：換色相、明暗照底下，跟瀏覽器畫的一樣", () => {
+    const lum = (c: readonly number[]) => 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2];
+    for (const backing of [[120, 140, 160, 1], [250, 240, 235, 1], [5, 8, 12, 1]] as [number, number, number, number][]) {
+        const out = tintOver([16, 41, 71, 1], backing);
+        assert.ok(Math.abs(lum(out) - lum(backing)) < 0.5);
+        assert.ok(out.every(v => v >= -0.01 && v <= 255.01));
+        assert.ok(out[2] >= out[0]);
+    }
 });

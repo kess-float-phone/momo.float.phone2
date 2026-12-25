@@ -2488,3 +2488,13 @@ html:not([data-float-dark]:where([data-float-theme="dark"])) .calendar-app-shell
 .calendar-app-shell .calendar-tl-event { background: color-mix(in srgb,var(--ev-bg) 16%,var(--c-panel)); }
 .calendar-app-shell .calendar-tl-event b { color: var(--c-text-title); }
 .calendar-app-shell .calendar-strip-cell { padding-bottom: 8px; }
+
+/* 深色：輸入框、分類和圖示格跟著變深，字才看得到 */
+:where([data-float-theme="dark"][data-float-dark="app"]) .phone-shell .calendar-app-shell {
+  --c-calendar-surface: var(--c-input);
+  --c-calendar-surface-2: color-mix(in srgb, var(--c-text) 18%, var(--c-panel));
+  --c-calendar-sheet: var(--c-panel);
+  --c-calendar-faint: color-mix(in srgb, var(--c-text) 70%, var(--c-panel));
+  --c-calendar-sel-fg: var(--c-on-active);
+}
+:where([data-float-theme="dark"][data-float-dark="app"]) .calendar-edit-modal { color-scheme: dark; }
