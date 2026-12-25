@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ChevronLeftIcon, PhotoIcon, PlusIcon, TrashIcon, XMarkIcon } from "@heroicons/react/24/solid";
+import { ChevronLeftIcon, PhotoIcon, PlusIcon, TrashIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import { Maximize2, Play, Download, Upload } from "lucide-react";
 import { TextExpandModal } from "@/components/ui/modal";
 import { CustomStatusFrame } from "@/components/chat/custom-status-frame";
@@ -19,7 +19,11 @@ import {
 // 相容舊匯入（story-app-base 從這裡取渲染畫布常量）
 export { STORY_DEFAULT_STATUS_RENDER, STORY_DEFAULT_THEATER_RENDER };
 
+/** all＝完整設定；cast＝只選角色；catalog＝直接看目錄 */
+export type StorySettingsView = "all" | "cast" | "catalog";
+
 type StorySettingsPageProps = {
+  view?: StorySettingsView;
   characters: Character[];
   activeCharacterId: string;
   activeGroupId: string;
@@ -107,13 +111,13 @@ function ProseStyleEditor({
           const id = `story-style-${Date.now()}`;
           const next = [...schemes, { id, name: `文風方案 ${schemes.length + 1}`, prompt: "" }];
           onChange(next, id);
-        }}><PlusIcon width={15} /></button>
+        }}><PlusIcon width={16} /></button>
         <button type="button" aria-label="刪除文風方案" disabled={schemes.length <= 1} onClick={() => {
           if (schemes.length <= 1) return;
           if (!window.confirm(`刪除文風方案「${active.name}」？所有角色都會少掉這套，無法復原。`)) return;
           const next = schemes.filter((item) => item.id !== active.id);
           onChange(next, next[0].id);
-        }}><TrashIcon width={14} /></button>
+        }}><TrashIcon width={16} /></button>
         <button type="button" className="story-scheme-save" onClick={() => { onChange(schemes, active.id); setSaved(true); }}>{saved ? "已儲存" : "儲存"}</button>
       </div>
       <input value={active.name} onChange={(event) => updateActive({ name: event.target.value })} placeholder="文風方案名稱" />
@@ -351,7 +355,7 @@ function SchemeEditor({
                   setDraftSchemes(next);
                   setDraftId(next[0].id);
                   setPreviewHtml(next[0].renderHtml || "");
-                }}><TrashIcon width={15} /></button>
+                }}><TrashIcon width={16} /></button>
                 <button type="button" aria-label={`匯出${label}`} title={`匯出全部${label}為檔案`} onClick={() => void exportSchemes()}><Download size={15} /></button>
                 <button type="button" aria-label={`匯入${label}`} title={`從檔案匯入${label}`} onClick={() => fileRef.current?.click()}><Upload size={15} /></button>
               </div>
@@ -419,7 +423,7 @@ function QuickOptionsEditor({
     <div className="story-quick-options-editor">
       <div className="story-settings-subhead">
         <strong>快捷選項</strong>
-        <button className="story-settings-mini-add" type="button" onClick={() => onChange([...options, ""])}><PlusIcon width={13} />增加</button>
+        <button className="story-settings-mini-add" type="button" onClick={() => onChange([...options, ""])}><PlusIcon width={16} />增加</button>
       </div>
       <div className="story-quick-options">
         {options.map((option, index) => (
@@ -436,7 +440,7 @@ function QuickOptionsEditor({
               disabled={options.length <= 1}
               onClick={() => removeOption(index)}
             >
-              <TrashIcon width={13} />
+              <TrashIcon width={16} />
             </button>
           </div>
         ))}
@@ -526,7 +530,7 @@ export function StorySettingsPage(props: StorySettingsPageProps) {
     return (
       <div className="story-settings-page story-wallpaper-page">
         <header className="story-settings-header">
-          <button type="button" onClick={() => setWallpaperOpen(false)} aria-label="返回劇情設定"><ChevronLeftIcon width={19} /></button>
+          <button type="button" onClick={() => setWallpaperOpen(false)} aria-label="返回劇情設定"><ChevronLeftIcon width={21} /></button>
           <strong>背景桌布</strong><span />
         </header>
         <main className="story-wallpaper-main">
@@ -542,15 +546,21 @@ export function StorySettingsPage(props: StorySettingsPageProps) {
     );
   }
 
+  const view = props.view ?? "all";
+  // 從書頁直接打開的那一頁：選完就回到書頁
+  const thenClose = <A extends unknown[]>(run: (...args: A) => void) => (view === "all" ? run : (...args: A) => { run(...args); props.onClose(); });
+
   return (
     <div className="story-settings-page">
       <header className="story-settings-header">
-        <button type="button" onClick={props.onClose} aria-label="返回劇情"><ChevronLeftIcon width={19} /></button>
-        <strong>劇情設定</strong>
-        <button type="button" onClick={props.onClose} aria-label="關閉設定"><XMarkIcon width={17} /></button>
+        <button type="button" onClick={props.onClose} aria-label="返回劇情"><ChevronLeftIcon width={21} /></button>
+        <strong>{view === "cast" ? "選擇角色" : "劇情設定"}</strong>
+        <span />
       </header>
       <main className="story-settings-scroll">
         <StoryPaginationManager
+          view={view}
+          onClose={props.onClose}
           characters={props.characters}
           activeCharacterId={props.activeCharacterId}
           activeGroupId={props.activeGroupId}
@@ -558,12 +568,12 @@ export function StorySettingsPage(props: StorySettingsPageProps) {
           sessions={props.ownerSessions}
           activeSessionId={props.activeSessionId}
           userName={props.userName}
-          onCharacterChange={props.onCharacterChange}
-          onGroupSelect={props.onGroupSelect}
-          onGroupCreate={props.onGroupCreate}
+          onCharacterChange={thenClose(props.onCharacterChange)}
+          onGroupSelect={thenClose(props.onGroupSelect)}
+          onGroupCreate={thenClose(props.onGroupCreate)}
           onGroupRename={props.onGroupRename}
           onGroupDelete={props.onGroupDelete}
-          onSessionSelect={props.onSessionSelect}
+          onSessionSelect={thenClose(props.onSessionSelect)}
           onBranchCreate={props.onBranchCreate}
           onBranchDelete={props.onBranchDelete}
           onSessionUpdate={props.onSessionUpdate}
@@ -571,14 +581,15 @@ export function StorySettingsPage(props: StorySettingsPageProps) {
           onExportAll={props.onExportAll}
         />
 
+        {view === "all" ? <>
         <SettingCard title="劇情預設設定" hint="建議給劇情 APP 單獨製作專屬預設，避免影響其他應用">
           <label className="story-settings-field"><span>目前角色專屬預設名稱</span><input value={normalized.presetName} onChange={(event) => patchSettings({ presetName: event.target.value })} /></label>
           <label className="story-settings-field"><span>劇情額外要求</span><textarea value={normalized.extraPrompt || ""} onChange={(event) => patchSettings({ extraPrompt: event.target.value })} placeholder="僅在目前角色的劇情生成中使用" /></label>
-          <div className="story-settings-subhead"><strong>專屬預設條目</strong><button className="story-settings-mini-add" type="button" onClick={() => patchSettings({ customPromptEntries: [...(normalized.customPromptEntries || []), { id: `story-entry-${Date.now()}`, name: `新條目 ${(normalized.customPromptEntries?.length || 0) + 1}`, content: "", enabled: true }] })}><PlusIcon width={13} />增加</button></div>
+          <div className="story-settings-subhead"><strong>專屬預設條目</strong><button className="story-settings-mini-add" type="button" onClick={() => patchSettings({ customPromptEntries: [...(normalized.customPromptEntries || []), { id: `story-entry-${Date.now()}`, name: `新條目 ${(normalized.customPromptEntries?.length || 0) + 1}`, content: "", enabled: true }] })}><PlusIcon width={16} />增加</button></div>
           <div className="story-custom-entry-list">
             {(normalized.customPromptEntries || []).map((entry) => (
               <div key={entry.id}>
-                <label className="story-custom-entry-title"><input type="checkbox" checked={entry.enabled} onChange={(event) => patchSettings({ customPromptEntries: normalized.customPromptEntries!.map((item) => item.id === entry.id ? { ...item, enabled: event.target.checked } : item) })} /><input value={entry.name} onChange={(event) => patchSettings({ customPromptEntries: normalized.customPromptEntries!.map((item) => item.id === entry.id ? { ...item, name: event.target.value } : item) })} /><button type="button" onClick={() => patchSettings({ customPromptEntries: normalized.customPromptEntries!.filter((item) => item.id !== entry.id) })}><TrashIcon width={13} /></button></label>
+                <label className="story-custom-entry-title"><input type="checkbox" checked={entry.enabled} onChange={(event) => patchSettings({ customPromptEntries: normalized.customPromptEntries!.map((item) => item.id === entry.id ? { ...item, enabled: event.target.checked } : item) })} /><input value={entry.name} onChange={(event) => patchSettings({ customPromptEntries: normalized.customPromptEntries!.map((item) => item.id === entry.id ? { ...item, name: event.target.value } : item) })} /><button type="button" onClick={() => patchSettings({ customPromptEntries: normalized.customPromptEntries!.filter((item) => item.id !== entry.id) })}><TrashIcon width={16} /></button></label>
                 <textarea value={entry.content} onChange={(event) => patchSettings({ customPromptEntries: normalized.customPromptEntries!.map((item) => item.id === entry.id ? { ...item, content: event.target.value } : item) })} placeholder="填寫這一條劇情專屬提示詞" />
               </div>
             ))}
@@ -682,14 +693,14 @@ export function StorySettingsPage(props: StorySettingsPageProps) {
                   const id = `quick-${Date.now()}`;
                   patchRepo({ quickInputSchemes: [...repo.quickInputSchemes, { id, name: `輸入方案 ${repo.quickInputSchemes.length + 1}`, options: [...STORY_DEFAULT_QUICK_INPUT_OPTIONS], cursor: "middle" as const }] });
                   props.onUiPrefsChange({ ...props.uiPrefs, activeQuickInputSchemeId: id });
-                }}><PlusIcon width={15} /></button>
+                }}><PlusIcon width={16} /></button>
                 <button type="button" aria-label="刪除快捷輸入方案" disabled={repo.quickInputSchemes.length <= 1} onClick={() => {
                   if (repo.quickInputSchemes.length <= 1) return;
                   if (!window.confirm(`刪除輸入方案「${quickInputActive.name}」？所有角色都會少掉這套，無法復原。`)) return;
                   const next = repo.quickInputSchemes.filter((item) => item.id !== quickInputActive.id);
                   patchRepo({ quickInputSchemes: next });
                   props.onUiPrefsChange({ ...props.uiPrefs, activeQuickInputSchemeId: next[0].id });
-                }}><TrashIcon width={14} /></button>
+                }}><TrashIcon width={16} /></button>
               </div>
               <div className="story-quick-cursor-row">
                 <span className="story-quick-cursor-label">插入後游標位置</span>
@@ -737,6 +748,7 @@ export function StorySettingsPage(props: StorySettingsPageProps) {
           <button className="story-settings-row-button" type="button" onClick={props.onOpenCss}><span><strong>頁面 CSS 樣式</strong><small>進入完整樣式編輯頁面</small></span><ChevronLeftIcon width={17} style={{ transform: "rotate(180deg)" }} /></button>
           <button className="story-settings-row-button" type="button" onClick={props.onRebuildCache}><span><strong>重新整理劇情顯示</strong><small>方案或標籤變化後使用</small></span><ChevronLeftIcon width={17} style={{ transform: "rotate(180deg)" }} /></button>
         </SettingCard>
+        </> : null}
       </main>
     </div>
   );

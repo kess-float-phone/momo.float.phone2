@@ -1,5 +1,6 @@
 "use client";
 
+import { Gamepad2 as EmptyMark } from "lucide-react";
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { useCheckPhoneRefresh } from "@/lib/checkphone-refresh-tracker";
 import { ChevronLeft, RefreshCw, Trash2 } from "lucide-react";
@@ -284,6 +285,7 @@ export function CheckPhoneSteamPage({ character, onBack }: CheckPhoneSteamPagePr
 
         {loaded && !payload && !loading && (
           <div className="cp-steam-status cp-empty-copy">
+            <EmptyMark aria-hidden="true" className="cp-empty-mark" size={39} strokeWidth={1.15} />
             <p>還沒有遊戲庫內容</p>
             <span className="cp-steam-hint">點重新整理同步最近在玩願望單和遊戲庫</span>
           </div>

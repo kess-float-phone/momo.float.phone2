@@ -29,6 +29,7 @@
 @import "../styles/vn.css";
 @import "../styles/dwelling.css";
 @import "../styles/checkphone.css";
+@import "../styles/checkphone-art.css";
 @import "../styles/black-market.css";
 @import "../styles/game.css";
 @import "../styles/app-market.css";
@@ -40,6 +41,9 @@
 @import "../styles/qa.css";
 @import "../styles/atelier-type.css";
 @import "../styles/atelier-tc-light.css";
+@import "../styles/handwriting-tc.css";
+@import "../styles/character-signature.css";
+@import "../styles/game-hall.css";
 @import "../styles/theme-pack.css";
 
 @theme {

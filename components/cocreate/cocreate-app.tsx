@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
+import "@/styles/kai-tc.css";
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type PointerEvent as ReactPointerEvent } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 // CommonMark 的 flanking 規則會讓 **「加粗」** 這類緊貼全形標點的寫法解析失敗
@@ -8,11 +9,13 @@ import remarkGfm from "remark-gfm";
 import remarkCjkFriendly from "remark-cjk-friendly";
 import {
   Archive,
+  BookOpen,
   Check,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   Copy,
+  Download,
   Eye,
   FilePlus,
   Loader2,
@@ -21,12 +24,14 @@ import {
   Pencil,
   Plus,
   RotateCcw,
-  Send,
+  Settings2,
   Square,
   Trash2,
   Wrench,
   X,
 } from "lucide-react";
+import { ArtBackdrop } from "@/components/ui/art-backdrop";
+import { resolveChatUserAvatar } from "@/lib/chat-storage";
 import type { Character } from "@/lib/character-types";
 import { loadCharacters } from "@/lib/character-storage";
 import {
@@ -93,7 +98,6 @@ type CastFormState = {
 };
 
 const CAST_COLOR_SWATCHES = ["#d4c5a0", "#94b89d", "#c87a7a", "#8fa6c9", "#b69ac7", "#888888"];
-const WORK_DECORATIVE_SUBTITLE = "A COLLABORATIVE NOVEL DOSSIER";
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : "共創生成失敗。";
@@ -101,6 +105,20 @@ function errorMessage(error: unknown): string {
 
 function modeLabel(mode: CoCreateMode): string {
   return mode === "write" ? "WRITE" : "TALK";
+}
+
+/** 畫面上的章節字數：正文歸檔或編輯過就用存好的數字；還在寫的章節數稿紙上的內容，不會一直是 0。只影響顯示 */
+function shownChapterWords(session: CoCreateSession, chapter: CoCreateChapter): number {
+  if (chapter.words || chapter.content?.trim()) return chapter.words;
+  return session.messages.reduce((sum, message) => (
+    !message.promptHidden
+    && message.mode === "write"
+    && (message.role === "user" || message.role === "assistant")
+    && !isCoCreateSystemStep(message)
+    && (message.chapterId || session.activeChapterId) === chapter.id
+      ? sum + countTextWords(message.content)
+      : sum
+  ), 0);
 }
 
 function countTextWords(text: string): number {
@@ -168,7 +186,8 @@ const COCREATE_MARKDOWN_COMPONENTS = {
   ),
 } as any;
 
-function CoCreateMarkdown({ content, className }: { content: string; className?: string }) {
+// 內容沒變就不重算：打字、選單開關時長稿不用整份重新解析
+const CoCreateMarkdown = memo(function CoCreateMarkdown({ content, className }: { content: string; className?: string }) {
   const cleaned = content.replace(/\n{3,}/g, "\n\n").trim();
   if (!cleaned) return null;
   return (
@@ -176,6 +195,22 @@ function CoCreateMarkdown({ content, className }: { content: string; className?:
       <ReactMarkdown remarkPlugins={[remarkGfm, remarkCjkFriendly]} components={COCREATE_MARKDOWN_COMPONENTS}>
         {cleaned}
       </ReactMarkdown>
+    </div>
+  );
+});
+
+function CoCreateDots() {
+  return <span className="cocreate-dots" aria-hidden="true"><b /><b /><b /></span>;
+}
+
+function CoCreateSheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  return (
+    <div className="cocreate-sheet-backdrop" role="presentation" onClick={onClose}>
+      <section className="cocreate-sheet" role="dialog" aria-modal="true" aria-label={title} onClick={(event) => event.stopPropagation()}>
+        <h2>{title}</h2>
+        {children}
+        <button type="button" className="cocreate-sheet-close" onClick={onClose}>關閉</button>
+      </section>
     </div>
   );
 }
@@ -195,8 +230,8 @@ function buildExportText(session: CoCreateSession): string {
 }
 
 function chapterStatusLabel(chapter: CoCreateChapter): string {
-  if (chapter.archivedAt) return chapter.memoryEntries && chapter.memoryEntries.length > 1 ? `DONE×${chapter.memoryEntries.length}` : "DONE";
-  return "LIVE";
+  if (chapter.archivedAt) return chapter.memoryEntries && chapter.memoryEntries.length > 1 ? `已歸檔 ×${chapter.memoryEntries.length}` : "已歸檔";
+  return "撰寫中";
 }
 
 function formatShortDate(value: string): string {
@@ -343,15 +378,15 @@ function fallbackInitial(name: string): string {
 
 function pendingMutationTargetLabel(mutation: CoCreatePendingMutation): string {
   if (mutation.chapterNum || mutation.chapterTitle) {
-    return `CHAPTER.${mutation.chapterNum || "--"} // ${mutation.chapterTitle || "未命名章節"}`;
+    return `第 ${mutation.chapterNum || "--"} 章　${mutation.chapterTitle || "未命名章節"}`;
   }
   const op = mutation.operation;
-  if (op.type === "create_cast") return `CAST FILE // ${op.member.name}`;
-  if (op.type === "set_cast") return `CAST FILE // ${op.nextMember.name}`;
-  if (op.type === "delete_cast") return "CAST FILE";
-  if (op.type === "set_dossier") return "DOSSIER // 人物關係檔案";
-  if (op.type === "set_notebook") return "NOTEBOOK // 作品筆記本";
-  if (op.type === "create_chapter") return `CHAPTER.${op.chapter.num} // ${op.chapter.title}`;
+  if (op.type === "create_cast") return `角色檔案　${op.member.name}`;
+  if (op.type === "set_cast") return `角色檔案　${op.nextMember.name}`;
+  if (op.type === "delete_cast") return "角色檔案";
+  if (op.type === "set_dossier") return "人物關係檔案";
+  if (op.type === "set_notebook") return "作品筆記本";
+  if (op.type === "create_chapter") return `第 ${op.chapter.num} 章　${op.chapter.title}`;
   return "";
 }
 
@@ -452,6 +487,9 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
   const [editingCastId, setEditingCastId] = useState<string | null>(null);
   const [castDeleteTargetId, setCastDeleteTargetId] = useState<string | null>(null);
   const [castForm, setCastForm] = useState<CastFormState>(() => createDefaultCastForm());
+  const [sheet, setSheet] = useState<"work" | "tools" | null>(null);
+  const [workMenuId, setWorkMenuId] = useState<string | null>(null);
+  const [messageMenuId, setMessageMenuId] = useState<string | null>(null);
   const [statusState, setStatusState] = useState<{ text: string; prominent?: boolean } | null>(null);
   const status = statusState?.text || null;
   const statusProminent = Boolean(statusState?.prominent);
@@ -460,6 +498,8 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
   }, []);
   const [error, setError] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  const composerRef = useRef<HTMLTextAreaElement | null>(null);
+  const freshRef = useRef<{ key: string; ready: boolean; ids: Map<string, boolean> }>({ key: "", ready: false, ids: new Map() });
   // 生成中她自己滑過：不再自動捲動
   const userScrolledDuringGenRef = useRef(false);
   const stickToBottomRef = useRef<boolean>(true);
@@ -526,6 +566,18 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
       el.removeEventListener("touchmove", markUserScroll);
     };
   }, [view]);
+
+  useEffect(() => {
+    freshRef.current.ready = true;
+  }, [session.id, view]);
+
+  // 輸入框跟著字長高，到上限才在裡面捲
+  useEffect(() => {
+    const box = composerRef.current;
+    if (!box) return;
+    box.style.height = "";
+    if (box.scrollHeight > box.clientHeight + 2) box.style.height = `${Math.min(box.scrollHeight, 132)}px`;
+  }, [input, view]);
 
   useEffect(() => {
     if (!status) return;
@@ -601,6 +653,17 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
     return resolveUserIdentity(partner.id, COCREATE_APP_ID)?.name?.trim() || "使用者";
   }, [partner]);
 
+  // 畫面上叫她的名字；沒設定身分時才寫「我」。上面的 userName 會進提示詞和存檔，不要改它的退路
+  const userLabel = useMemo(
+    () => resolveUserIdentity(partner?.id, COCREATE_APP_ID)?.name?.trim() || "我",
+    [partner],
+  );
+  const authorLabel = (message: CoCreateMessage): string => {
+    if (message.role !== "user") return message.authorName || partner?.name || "搭檔";
+    const stored = message.authorName?.trim();
+    return stored && stored !== "使用者" ? stored : userLabel;
+  };
+
   const activeChapter = useMemo(
     () => getActiveCoCreateChapter(session),
     [session],
@@ -612,6 +675,30 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
     () => session.messages.filter((message) => !message.promptHidden),
     [session.messages],
   );
+  // 緊接在回覆前面的過程／動作步驟併進那則回覆；其餘自己一段
+  const messageRows = useMemo(() => {
+    const rows: { message: CoCreateMessage; steps: CoCreateMessage[] }[] = [];
+    let steps: CoCreateMessage[] = [];
+    const flush = () => {
+      for (const step of steps) rows.push({ message: step, steps: [] });
+      steps = [];
+    };
+    for (const message of visibleMessages) {
+      if (message.mode !== "chapter" && isCoCreateSystemStep(message)) {
+        steps.push(message);
+        continue;
+      }
+      if (message.role === "assistant" && message.mode !== "chapter") {
+        rows.push({ message, steps });
+        steps = [];
+      } else {
+        flush();
+        rows.push({ message, steps: [] });
+      }
+    }
+    flush();
+    return rows;
+  }, [visibleMessages]);
   const firstAssistantMessageIds = useMemo(() => {
     const ids = new Set<string>();
     let waitingForAssistant = false;
@@ -628,8 +715,8 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
     return ids;
   }, [visibleMessages]);
   const chapterWords = useMemo(
-    () => session.chapters.reduce((sum, chapter) => sum + chapter.words, 0),
-    [session.chapters],
+    () => session.chapters.reduce((sum, chapter) => sum + shownChapterWords(session, chapter), 0),
+    [session],
   );
   const previousArchiveNote = !activeChapter?.archivedAt && activeChapterIndex > 0 && !activeChapter?.content?.trim()
     ? session.chapters[activeChapterIndex - 1]?.archiveNote || ""
@@ -964,6 +1051,12 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
     setChapterExitConfirmOpen(false);
     setView("chapterReader");
     setError(null);
+  }
+
+  function openChapterEditor(chapter: CoCreateChapter): void {
+    openChapterReader(chapter);
+    pendingReaderFocusRef.current = { target: "content" };
+    setChapterReaderEditing(true);
   }
 
   function startChapterReaderEdit(
@@ -1752,10 +1845,50 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
     }
   }
 
+  const userAvatar = resolveChatUserAvatar(null, partner ? resolveUserIdentity(partner.id, COCREATE_APP_ID)?.avatarUrl : undefined);
+  const libraryWords = library.sessions.reduce((sum, item) => sum + item.chapters.reduce((count, chapter) => count + shownChapterWords(item, chapter), 0), 0);
+  const menuWork = workMenuId ? library.sessions.find((item) => item.id === workMenuId) || null : null;
+  const menuMessage = messageMenuId ? visibleMessages.find((message) => message.id === messageMenuId) || null : null;
+  const isBusy = isGenerating || isArchiving;
+
+  // 打開後才出現的段落淡入一次；原本就在的不動，捲回來、換分頁也不重播
+  const freshKey = `${session.id}:${view}`;
+  if (freshRef.current.key !== freshKey) freshRef.current = { key: freshKey, ready: false, ids: new Map() };
+  const isFreshMessage = (id: string): boolean => {
+    const { ids, ready } = freshRef.current;
+    if (!ids.has(id)) ids.set(id, ready);
+    return Boolean(ids.get(id));
+  };
+
+  function renderSystemStep(step: CoCreateMessage) {
+    if (step.kind === "reasoning") {
+      const isRunning = Boolean(step.authorName?.includes("正在")) && isGenerating;
+      return (
+        <details key={step.id} data-cc-msg={step.id} className="cocreate-step" data-running={isRunning ? "1" : undefined}>
+          <summary>
+            {isRunning ? <Loader2 size={13} /> : <ChevronDown size={13} />}
+            <span>{step.authorName || "創作過程"}</span>
+            {isRunning && <CoCreateDots />}
+            <time>{formatDate(step.createdAt)}</time>
+          </summary>
+          <CoCreateMarkdown content={step.content} />
+        </details>
+      );
+    }
+    const isRunning = /^正在(呼叫|執行)/.test(step.content);
+    return (
+      <div key={step.id} data-cc-msg={step.id} className="cocreate-step cocreate-step-tool" data-running={isRunning ? "1" : undefined}>
+        {isRunning ? <Loader2 size={13} aria-label="動作進行中" /> : <Check size={13} aria-label="動作完成" />}
+        <CoCreateMarkdown content={step.content} />
+        {isRunning && <CoCreateDots />}
+        <time>{formatDate(step.createdAt)}</time>
+      </div>
+    );
+  }
+
   return (
-    <div className="cocreate-app">
-      <div className="cocreate-cosmic" aria-hidden="true" />
-      <div className="cocreate-stars" aria-hidden="true" />
+    <div className="cocreate-app" data-view={view}>
+      <ArtBackdrop src="/art/cocreate/wall.webp" darkSrc="/art/cocreate/wall-dark.webp" tone="#dde6e1" />
       {status && (
         <div
           className={statusProminent ? "cocreate-toast cocreate-toast--prominent" : "cocreate-toast"}
@@ -1765,519 +1898,255 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
           {status}
         </div>
       )}
-      <header className="cocreate-topbar">
-        <div className="cocreate-head-left">
+      <header className="page-header cocreate-header">
+        <div className="page-header-safe-area" />
+        <div className="page-header-content">
           <button
             type="button"
-            className="cocreate-back-button"
-            // 點按範圍 44px：圖示位置不變（寬高各加 12，左邊多往外 6）
-            style={{ width: 44, height: 44, marginLeft: -16, marginTop: -6, marginBottom: -6 }}
+            className="page-back-btn"
             onClick={handleBack}
             aria-label={view === "library" ? "返回桌面" : view === "chapterReader" ? "返回章節列表" : "返回作品庫"}
           >
-            <ChevronLeft size={22} />
+            <ChevronLeft size={26} strokeWidth={1.25} />
           </button>
-          <div className="cocreate-avatar-mark">
-            <span>{fallbackInitial(view === "library" ? "作品庫" : partner?.name || sessionTitle)}</span>
-          </div>
-          <div className="cocreate-brand">
-            <span>{view === "library" ? "CO·CREATE LIBRARY" : "CO·CREATE"}</span>
-            <strong>
-              {view === "library"
-                ? `${library.sessions.length} WORKS // NOVEL DESK`
-                : `${partner?.name || "未選擇搭檔"} × ${userName} // S.1`}
-            </strong>
-          </div>
-        </div>
-        <div className="cocreate-head-actions">
-          {view === "library" ? (
-            <button type="button" className="cocreate-icon-button" onClick={() => setSettingsOpen(true)} aria-label="共創設定">
-              <MoreHorizontal size={17} />
-            </button>
-          ) : view === "chapterReader" ? (
-            editingChapter && !chapterReaderEditing ? (
-              <button
-                type="button"
-                className="cocreate-icon-button"
-                onClick={() => startChapterReaderEdit("content")}
-                aria-label="編輯章節"
-                title="編輯章節"
-              >
-                <Pencil size={15} />
-              </button>
-            ) : null
-          ) : (
-            <button type="button" className="cocreate-icon-button" onClick={() => setBackendLogOpen(true)} aria-label="後台記錄">
-              <Wrench size={16} />
-            </button>
-          )}
-          <div className="cocreate-live-pill">
-            <i />
-            <span>{view === "library" ? "LIB" : "LIVE"}</span>
-          </div>
+          <span className="page-title">{view === "chapterReader" ? (chapterReaderEditing ? "編輯章節" : "閱讀") : "共創"}</span>
+          <span className="page-header-right">
+            {view === "library" ? (
+              <>
+                <button type="button" onClick={openNewWorkDialog} aria-label="新增作品" title="新增作品">
+                  <Plus size={22} strokeWidth={1.25} />
+                </button>
+                <button type="button" onClick={() => setSettingsOpen(true)} aria-label="共創設定" title="共創設定">
+                  <MoreHorizontal size={23} strokeWidth={1.8} />
+                </button>
+              </>
+            ) : view === "chapterReader" ? (
+              editingChapter && chapterReaderEditing ? (
+                <>
+                  <button type="button" onClick={() => requestChapterReaderExit("reader")} aria-label="丟棄修改" title="丟棄修改">
+                    <X size={21} strokeWidth={1.25} />
+                  </button>
+                  <button type="button" onClick={saveChapterEdit} aria-label="儲存修改" title="儲存修改">
+                    <Check size={22} strokeWidth={1.4} />
+                  </button>
+                </>
+              ) : editingChapter ? (
+                <button type="button" onClick={() => startChapterReaderEdit("content")} aria-label="編輯章節" title="編輯章節">
+                  <Pencil size={19} strokeWidth={1.25} />
+                </button>
+              ) : null
+            ) : (
+              <>
+                {activeChapter && (
+                  <button type="button" onClick={() => openChapterEditor(activeChapter)} aria-label={`編輯第 ${activeChapter.num} 章正文`} title="編輯這一章">
+                    <Pencil size={19} strokeWidth={1.25} />
+                  </button>
+                )}
+                <button type="button" onClick={() => setSheet("work")} aria-label="作品選單" title="作品選單">
+                  <MoreHorizontal size={23} strokeWidth={1.8} />
+                </button>
+              </>
+            )}
+          </span>
         </div>
       </header>
 
-      <main className="cocreate-main">
-        {view === "library" ? (
-          <section className="cocreate-library-panel">
-            <div className="cocreate-library-hero">
-              <svg className="cocreate-desk-art" viewBox="0 0 128 78" aria-hidden="true">
-                <ellipse cx="64" cy="69" rx="50" ry="6" fill="var(--cc-line)" />
-                <g transform="rotate(-10 52 40)">
-                  <rect x="18" y="18" width="64" height="51" rx="5" fill="var(--ui-iris)" />
-                  <rect x="21" y="12" width="64" height="52" rx="4" fill="var(--ui-light)" />
-                  <path d="M32 24h24m-24 8h42m-42 8h42m-42 8h32" stroke="var(--ui-sky)" strokeWidth="2" opacity=".55" />
-                </g>
-                <path d="m60 52 9-20L101 5q10-5 12 8L80 43Z" fill="var(--ui-sky)" />
-                <path d="m60 52 20-9 33-30q-1-5-4-6L72 39Z" fill="var(--ui-iris)" />
-                <path d="m60 52 9-20 11 11Z" fill="var(--ui-apricot)" />
-                <path d="m60 52 4-9 5 5Z" fill="var(--ui-depth)" />
-                <path d="m103 40 3 8 8 3-8 3-3 8-3-8-8-3 8-3Z" fill="var(--cc-ai)" />
-              </svg>
-              <span>WORK DESK</span>
-              <h1>作品庫</h1>
-              <p>每一本小說擁有獨立章節、角色檔案、動作記錄和共創記憶。刪除作品時會清掉共創動態，長期記憶保留。</p>
-            </div>
+      {view === "library" ? (
+        <div className="cocreate-people">
+          <p>
+            <strong>作品庫</strong>
+            <small>{library.sessions.length} 本作品，共 {libraryWords.toLocaleString()} 字</small>
+          </p>
+        </div>
+      ) : view !== "chapterReader" && (
+        <>
+          <div className="cocreate-people">
+            <span className="cocreate-faces" aria-hidden="true">
+              <i className="cocreate-face">{userAvatar ? <img src={userAvatar} alt="" /> : fallbackInitial(userLabel)}</i>
+              <i className="cocreate-face">{partner?.avatar ? <img src={partner.avatar} alt="" /> : fallbackInitial(partner?.name || "")}</i>
+            </span>
+            <p>
+              <strong>{userLabel} 和 {partner?.name || "未選擇搭檔"}</strong>
+            </p>
+            <em data-busy={isBusy ? "1" : undefined}>
+              <i aria-hidden="true" />
+              {isGenerating ? "正在寫" : isArchiving ? "整理記憶" : "已儲存"}
+            </em>
+          </div>
+          <nav className="cocreate-tabs" aria-label="共創頁面">
+            <button type="button" data-active={view === "write" ? "1" : undefined} onClick={() => setView("write")}>正文</button>
+            <button type="button" data-active={view === "characters" ? "1" : undefined} onClick={() => setView("characters")}>檔案</button>
+            <button type="button" data-active={view === "chapters" ? "1" : undefined} onClick={() => setView("chapters")}>章節</button>
+            <span className="cocreate-tabs-title" title={sessionTitle}>{sessionTitle}</span>
+          </nav>
+        </>
+      )}
 
-            {error && <div className="cocreate-error cocreate-library-status">{error}</div>}
+      {error && <div className="cocreate-error" role="alert">{error}</div>}
 
-            <div className="cocreate-work-list motion-stack" aria-label="已有作品">
-              {library.sessions.length === 0 && (
-                <div className="cocreate-work-empty">
-                  <FilePlus size={22} />
-                  <strong>還沒有作品。</strong>
-                  <p>點右下角 ＋ 新增一本小說，就能和共創搭檔開始寫作。</p>
+      <main className="cocreate-paper">
+        <i className="cocreate-paper-art" aria-hidden="true" />
+        {view === "library" && (
+          <section className="cocreate-scroll cocreate-library-panel">
+            {library.sessions.length === 0 ? (
+              <div className="cocreate-blank">
+                <strong>還沒有作品</strong>
+                <p>建立一本小說，就能和共創搭檔開始寫作。</p>
+                <button type="button" className="cocreate-pill" onClick={openNewWorkDialog}>新增作品</button>
+              </div>
+            ) : (
+              <div className="cocreate-work-list motion-stack" aria-label="已有作品">
+                {library.sessions.map((item) => {
+                  const itemPartner = characters.find((character) => character.id === item.partnerCharacterId);
+                  const current = getActiveCoCreateChapter(item);
+                  const doneChapters = item.chapters.filter((chapter) => Boolean(chapter.archivedAt)).length;
+                  const words = item.chapters.reduce((sum, chapter) => sum + shownChapterWords(item, chapter), 0);
+                  const title = item.title || "未命名共創";
+                  return (
+                    <article key={item.id} className="cocreate-work-card" data-active={item.id === session.id ? "1" : undefined}>
+                      <button type="button" className="cocreate-work-main" onClick={() => enterWork(item.id)}>
+                        <span className="cocreate-face" aria-hidden="true">
+                          {itemPartner?.avatar ? <img src={itemPartner.avatar} alt="" /> : fallbackInitial(itemPartner?.name || "")}
+                        </span>
+                        <span className="cocreate-work-text">
+                          <strong>{title}</strong>
+                          <span>{current ? `第 ${current.num} 章　${current.title}　${current.archivedAt ? "已歸檔" : "撰寫中"}` : "尚未選定章節"}</span>
+                          <small>
+                            {item.id === session.id && <b>目前作品</b>}
+                            <span>和{itemPartner?.name || "未選擇的搭檔"}</span>
+                            <span>{words.toLocaleString()} 字</span>
+                            <span>完成 {doneChapters}/{item.chapters.length} 章</span>
+                            <time>{formatShortDate(item.updatedAt || item.createdAt)}</time>
+                          </small>
+                          {item.chapters.length > 0 && (
+                            <i className="cocreate-completion" aria-hidden="true">
+                              <b style={{ transform: `scaleX(${doneChapters / item.chapters.length})` }} />
+                            </i>
+                          )}
+                        </span>
+                      </button>
+                      <button type="button" className="cocreate-more" onClick={() => setWorkMenuId(item.id)} aria-label={`${title} 的選單`} title="改名或刪除">
+                        <MoreHorizontal size={18} strokeWidth={1.25} />
+                      </button>
+                    </article>
+                  );
+                })}
+              </div>
+            )}
+            <p className="cocreate-note">每本小說有各自的章節、角色檔案、動作記錄和共創記憶。刪除作品時會清掉共創動態，長期記憶保留。</p>
+          </section>
+        )}
+
+        {view === "write" && (
+          <section ref={scrollRef} className="cocreate-scroll cocreate-write-panel">
+            {activeChapter && (
+              <button
+                type="button"
+                className="cocreate-chapter-head"
+                onClick={() => openChapterReader(activeChapter)}
+                aria-label={`檢視第 ${activeChapter.num} 章`}
+                title="檢視章節全文"
+              >
+                <span>
+                  <small>第 {activeChapter.num} 章<em>{shownChapterWords(session, activeChapter).toLocaleString()} 字</em></small>
+                  <strong>{activeChapter.title}</strong>
+                </span>
+                <BookOpen size={23} strokeWidth={1.25} aria-hidden="true" />
+              </button>
+            )}
+
+            <div className="cocreate-ruled">
+              {activeChapter?.content && !visibleMessages.length && (
+                <button type="button" className="cocreate-proof" onClick={() => openChapterReader(activeChapter)}>
+                  <small>{activeChapter.archivedAt ? "已歸檔" : "撰寫中"}的稿件</small>
+                  <span>{activeChapter.content.slice(0, 480)}</span>
+                  <b>檢視全文 <ChevronRight size={14} aria-hidden="true" /></b>
+                </button>
+              )}
+
+              {!hasWriteContent && (
+                <div className="cocreate-blank">
+                  <strong>還沒有正文</strong>
+                  <p>在「檔案」選好共創搭檔，再從下面寫下第一句，或到「章節」先開一章。</p>
                 </div>
               )}
-              {library.sessions.map((item, index) => {
-                const itemPartner = characters.find((character) => character.id === item.partnerCharacterId);
-                const current = getActiveCoCreateChapter(item);
-                const doneChapters = item.chapters.filter((chapter) => Boolean(chapter.archivedAt)).length;
-                const words = item.chapters.reduce((sum, chapter) => sum + chapter.words, 0);
+
+              {showArchiveNote && (
+                <aside className="cocreate-prev-note" aria-label="上一章結語">
+                  <button
+                    type="button"
+                    onClick={() => setDismissedArchiveNoteChapterId(previousArchiveNoteChapterId)}
+                    aria-label="關閉上一章結語"
+                  >
+                    <X size={15} />
+                  </button>
+                  <strong>上一章結語</strong>
+                  <CoCreateMarkdown content={previousArchiveNote} />
+                </aside>
+              )}
+
+              {messageRows.map(({ message, steps }) => {
+                if (message.mode === "chapter") {
+                  return (
+                    <article key={message.id} data-cc-msg={message.id} className="cocreate-chapter-card">
+                      <CoCreateMarkdown content={message.content} />
+                    </article>
+                  );
+                }
+                if (isCoCreateSystemStep(message)) {
+                  return <div key={message.id} className="cocreate-block cocreate-block-ai"><div className="cocreate-block-body">{renderSystemStep(message)}</div></div>;
+                }
+                const isUser = message.role === "user";
                 return (
-                  <article key={item.id} className="cocreate-work-card" data-active={item.id === session.id ? "1" : undefined}>
-                    <button type="button" className="cocreate-work-main" onClick={() => enterWork(item.id)}>
-                      <div className="cocreate-work-card-head">
-                        <span>WORK {String(index + 1).padStart(2, "0")}{item.id === session.id && " · 目前作品"}</span>
-                        <strong>{item.title || "未命名共創"}</strong>
-                      </div>
-                      <div className="cocreate-folio">
-                        {current ? (
-                          <>
-                            <b>{current.archivedAt ? "已歸檔" : "撰寫中"}</b>
-                            <span>第 {current.num} 章 · {current.title}</span>
-                          </>
-                        ) : <span>尚未選定章節</span>}
-                        <ChevronRight size={16} aria-hidden="true" />
-                      </div>
-                      <div className="cocreate-work-meta">
-                        <div>
-                          <span>PARTNER</span>
-                          <strong>{itemPartner?.name || "未選擇"}</strong>
-                        </div>
-                        <div>
-                          <span>CHAPTER · 已完成</span>
-                          <strong>{doneChapters}/{item.chapters.length}</strong>
-                          {item.chapters.length > 0 && (
-                            <div className="cocreate-completion" aria-hidden="true">
-                              <i style={{ width: `${100 * doneChapters / item.chapters.length}%` }} />
-                            </div>
-                          )}
-                        </div>
-                        <div>
-                          <span>WORDS</span>
-                          <strong>{words.toLocaleString()}</strong>
-                        </div>
-                        <div>
-                          <span>TIME</span>
-                          <time>{formatShortDate(item.updatedAt || item.createdAt)}</time>
-                        </div>
-                      </div>
-                    </button>
-                    <div className="cocreate-work-actions">
-                      <button type="button" onClick={() => openEditWorkDialog(item)} aria-label={`編輯作品 ${item.title || "未命名共創"}`} title="改名">
-                        <Pencil size={14} />
+                  <article
+                    key={message.id}
+                    data-cc-msg={message.id}
+                    data-mode={message.mode}
+                    data-fresh={isFreshMessage(message.id) ? "1" : undefined}
+                    className={isUser ? "cocreate-block" : "cocreate-block cocreate-block-ai"}
+                  >
+                    <div className="cocreate-block-meta">
+                      <strong>{authorLabel(message)}</strong>
+                      {message.mode === "discuss" && <small>討論</small>}
+                      <time>{formatDate(message.createdAt)}</time>
+                      <button type="button" onClick={() => setMessageMenuId(message.id)} aria-label={`這段的選單，${formatDate(message.createdAt)}`} title="複製、編輯或重試">
+                        <MoreHorizontal size={16} strokeWidth={1.25} />
                       </button>
-                      <button type="button" onClick={() => setWorkDeleteTargetId(item.id)} aria-label={`刪除作品 ${item.title || "未命名共創"}`} title="刪除">
-                        <Trash2 size={14} />
-                      </button>
+                    </div>
+                    <div className="cocreate-block-body">
+                      {steps.map(renderSystemStep)}
+                      <CoCreateMarkdown content={message.content} />
                     </div>
                   </article>
                 );
               })}
+
+              {isGenerating && !sharedSettings.streamingEnabled && (
+                <div className="cocreate-thinking">
+                  <Loader2 size={16} />
+                  <span>{mode === "write" ? "正在創作正文" : "正在整理討論"}</span>
+                  <CoCreateDots />
+                </div>
+              )}
+              {isArchiving && (
+                <div className="cocreate-thinking">
+                  <Loader2 size={16} />
+                  <span>正在總結會話記憶</span>
+                  <CoCreateDots />
+                </div>
+              )}
+              {/* 停在最後一段下面的游標：點空白處就接著寫 */}
+              <button type="button" className="cocreate-tail" onClick={() => composerRef.current?.focus()} aria-label="接著寫">
+                {!isBusy && <i aria-hidden="true" />}
+              </button>
             </div>
-          </section>
-        ) : (
-          <>
-            {view !== "chapterReader" && (
-              <>
-                <section className="cocreate-hero">
-                  <div className="cocreate-title-wrap">
-                    <h1>{sessionTitle}</h1>
-                    <mark aria-hidden="true" />
-                  </div>
-                  <p>{WORK_DECORATIVE_SUBTITLE}</p>
-                </section>
-
-                <nav className="cocreate-tabs" aria-label="共創頁面">
-                  <button type="button" data-active={view === "write" ? "1" : undefined} onClick={() => setView("write")}>
-                    <span>WRITE</span>
-                    <small>正文</small>
-                  </button>
-                  <button type="button" data-active={view === "characters" ? "1" : undefined} onClick={() => setView("characters")}>
-                    <span>ARCHIVE</span>
-                    <small>檔案</small>
-                  </button>
-                  <button type="button" data-active={view === "chapters" ? "1" : undefined} onClick={() => setView("chapters")}>
-                    <span>INDEX</span>
-                    <small>章節</small>
-                  </button>
-                </nav>
-              </>
-            )}
-
-            {error && <div className={view === "chapterReader" ? "cocreate-error cocreate-reader-error" : "cocreate-error"}>{error}</div>}
-
-        {view === "write" && (
-          <section ref={scrollRef} className="cocreate-write-panel">
-            {activeChapter && (
-              <button
-                type="button"
-                className="cocreate-write-chapter-strip"
-                onClick={() => openChapterReader(activeChapter)}
-                aria-label={`檢視第 ${activeChapter.num} 章`}
-                title="點選檢視 / 編輯章節正文"
-              >
-                <i aria-hidden="true" />
-                <span>CHAPTER.{activeChapter.num}</span>
-                <strong>{activeChapter.title}</strong>
-                <em>{activeChapter.words.toLocaleString()} 字</em>
-              </button>
-            )}
-
-            {activeChapter?.content && !visibleMessages.length && (
-              <button type="button" className="cocreate-proof" onClick={() => openChapterReader(activeChapter)}>
-                <strong>{activeChapter.archivedAt ? "已歸檔" : "撰寫中"} · 稿件預覽</strong>
-                <span>{activeChapter.content.slice(0, 480)}</span>
-                <b>檢視全文 <ChevronRight size={14} aria-hidden="true" /></b>
-              </button>
-            )}
-
-            {!hasWriteContent && (
-              <div className="cocreate-empty-state">
-                <span>[ BLANK PAGE ]</span>
-                <strong>還沒有正文。</strong>
-                <p>先選擇共創搭檔，然後建立一個章節，和你的AI角色開始溝通書寫吧~</p>
-              </div>
-            )}
-
-            {showArchiveNote && (
-              <aside className="cocreate-archive-note-popover" aria-label="上一章結語">
-                <button
-                  type="button"
-                  onClick={() => setDismissedArchiveNoteChapterId(previousArchiveNoteChapterId)}
-                  aria-label="關閉上一章結語"
-                >
-                  <X size={14} />
-                </button>
-                <span>ARCHIVE NOTE</span>
-                <strong>上一章結語</strong>
-                <CoCreateMarkdown content={previousArchiveNote} />
-              </aside>
-            )}
-
-            {visibleMessages.map((message) => {
-              if (message.mode === "chapter") {
-                return (
-                  <article key={message.id} data-cc-msg={message.id} className="cocreate-chapter-card">
-                    <CoCreateMarkdown content={message.content} />
-                  </article>
-                );
-              }
-
-              const isWrite = message.mode === "write";
-              const isUser = message.role === "user";
-              const canRetryFromHere = !isUser && message.role === "assistant" && firstAssistantMessageIds.has(message.id);
-              const systemStepsBeforeAssistant = !isUser && message.role === "assistant"
-                ? (() => {
-                  const index = visibleMessages.findIndex((item) => item.id === message.id);
-                  const steps: CoCreateSession["messages"] = [];
-                  for (let i = index - 1; i >= 0; i -= 1) {
-                    const previous = visibleMessages[i];
-                    if (!previous || !isCoCreateSystemStep(previous)) break;
-                    steps.unshift(previous);
-                  }
-                  return steps;
-                })()
-                : [];
-              if (isCoCreateSystemStep(message)) {
-                const index = visibleMessages.findIndex((item) => item.id === message.id);
-                const nextNonSystem = visibleMessages.slice(index + 1).find((item) => !isCoCreateSystemStep(item));
-                if (nextNonSystem?.role === "assistant") return null;
-              }
-              if (message.kind === "reasoning") {
-                const isRunningReasoning = message.authorName?.includes("正在") && isGenerating;
-                return (
-                  <article key={message.id} data-cc-msg={message.id} className="cocreate-write-block">
-                    <div className="cocreate-block-meta">
-                      <span>// AI</span>
-                      <strong>{partner?.name || "AI"}</strong>
-                      <i />
-                      <span>{formatDate(message.createdAt)}</span>
-                    </div>
-                    <details
-                      className="cocreate-reasoning-fold cocreate-reasoning-fold-inline"
-                      data-running={isRunningReasoning ? "1" : undefined}
-                    >
-                      <summary>
-                        <span>
-                          {isRunningReasoning ? <Loader2 size={13} /> : <ChevronDown size={13} />}
-                          {message.authorName || "創作過程"}
-                        </span>
-                        {isRunningReasoning && (
-                          <span className="cocreate-action-dots" aria-hidden="true">
-                            <b />
-                            <b />
-                            <b />
-                          </span>
-                        )}
-                        <time>{formatDate(message.createdAt)}</time>
-                      </summary>
-                      <CoCreateMarkdown content={message.content} />
-                    </details>
-                  </article>
-                );
-              }
-              const isActionMessage = isCoCreateSystemStep(message);
-              if (isActionMessage) {
-                const isRunningTool = /^正在(呼叫|執行)/.test(message.content);
-                return (
-                  <article key={message.id} data-cc-msg={message.id} className="cocreate-tool-step" data-running={isRunningTool ? "1" : undefined}>
-                    <div className="cocreate-tool-step-head">
-                      <strong>// AI {partner?.name || "AI"}</strong>
-                      {isRunningTool ? <Loader2 size={14} /> : <Check size={14} />}
-                      <span>{isRunningTool ? "ACTION RUNNING" : "ACTION RESULT"}</span>
-                      {isRunningTool && (
-                        <span className="cocreate-action-dots" aria-hidden="true">
-                          <b />
-                          <b />
-                          <b />
-                        </span>
-                      )}
-                      <i />
-                      <time>{formatDate(message.createdAt)}</time>
-                    </div>
-                    <CoCreateMarkdown content={message.content} />
-                  </article>
-                );
-              }
-              if (isWrite) {
-                return (
-                  <article key={message.id} data-cc-msg={message.id} className={isUser ? "cocreate-write-block cocreate-write-user" : "cocreate-write-block"}>
-                    <div className="cocreate-block-meta">
-                      <span>{isUser ? "// USER" : "// AI"}</span>
-                      <strong>{message.authorName || (isUser ? userName : partner?.name || "AI")}</strong>
-                      <i />
-                      <span className="cocreate-message-actions" aria-label="訊息操作">
-                        <button
-                          type="button"
-                          onClick={() => copyTextToClipboard(message.content, onNotice)}
-                          aria-label="複製原文"
-                          title="複製"
-                        >
-                          <Copy size={12} />
-                        </button>
-                        {isUser ? (
-                          <button
-                            type="button"
-                            onClick={() => beginEditUserMessage(message)}
-                            disabled={isGenerating || isArchiving}
-                            aria-label="編輯並重回"
-                            title="編輯"
-                          >
-                            <Pencil size={12} />
-                          </button>
-                        ) : canRetryFromHere ? (
-                          <button
-                            type="button"
-                            onClick={() => void retryFromAssistantMessage(message)}
-                            disabled={isGenerating || isArchiving}
-                            aria-label="重試以下"
-                            title="重試以下"
-                          >
-                            <RotateCcw size={12} />
-                          </button>
-                        ) : null}
-                      </span>
-                      <span>{formatDate(message.createdAt)}</span>
-                    </div>
-                    {systemStepsBeforeAssistant.map((step) => {
-                      if (step.kind === "reasoning") {
-                        const isRunningReasoning = step.authorName?.includes("正在") && isGenerating;
-                        return (
-                          <details
-                            key={step.id}
-                            className="cocreate-reasoning-fold cocreate-reasoning-fold-inline"
-                            data-running={isRunningReasoning ? "1" : undefined}
-                          >
-                            <summary>
-                              <span>
-                                {isRunningReasoning ? <Loader2 size={13} /> : <ChevronDown size={13} />}
-                                {step.authorName || "創作過程"}
-                              </span>
-                              {isRunningReasoning && (
-                                <span className="cocreate-action-dots" aria-hidden="true">
-                                  <b />
-                                  <b />
-                                  <b />
-                                </span>
-                              )}
-                              <time>{formatDate(step.createdAt)}</time>
-                            </summary>
-                            <CoCreateMarkdown content={step.content} />
-                          </details>
-                        );
-                      }
-                      const isRunningTool = step.content.includes("正在執行");
-                      return (
-                        <article key={step.id} className="cocreate-tool-step cocreate-tool-step-inline" data-running={isRunningTool ? "1" : undefined}>
-                          <div className="cocreate-tool-step-head">
-                            {isRunningTool ? <Loader2 size={14} /> : <Check size={14} />}
-                            <span>{isRunningTool ? "ACTION RUNNING" : "ACTION RESULT"}</span>
-                            {isRunningTool && (
-                              <span className="cocreate-action-dots" aria-hidden="true">
-                                <b />
-                                <b />
-                                <b />
-                              </span>
-                            )}
-                            <i />
-                            <time>{formatDate(step.createdAt)}</time>
-                          </div>
-                          <CoCreateMarkdown content={step.content} />
-                        </article>
-                      );
-                    })}
-                    <CoCreateMarkdown content={message.content} />
-                  </article>
-                );
-              }
-
-              return (
-                <article
-                  key={message.id}
-                  data-cc-msg={message.id}
-                  className={isUser ? "cocreate-message cocreate-message-user" : "cocreate-message"}
-                >
-                  <div className="cocreate-block-meta">
-                    <span>{message.authorName || (isUser ? userName : partner?.name || "AI")}</span>
-                    <i />
-                    <span className="cocreate-message-actions" aria-label="訊息操作">
-                      <button
-                        type="button"
-                        onClick={() => copyTextToClipboard(message.content, onNotice)}
-                        aria-label="複製原文"
-                        title="複製"
-                      >
-                        <Copy size={12} />
-                      </button>
-                      {isUser ? (
-                        <button
-                          type="button"
-                          onClick={() => beginEditUserMessage(message)}
-                          disabled={isGenerating || isArchiving}
-                          aria-label="編輯並重回"
-                          title="編輯"
-                        >
-                          <Pencil size={12} />
-                        </button>
-                      ) : canRetryFromHere ? (
-                        <button
-                          type="button"
-                          onClick={() => void retryFromAssistantMessage(message)}
-                          disabled={isGenerating || isArchiving}
-                          aria-label="重試以下"
-                          title="重試以下"
-                        >
-                          <RotateCcw size={12} />
-                        </button>
-                      ) : null}
-                    </span>
-                    <span>{modeLabel(message.mode as CoCreateMode)} · {formatDate(message.createdAt)}</span>
-                  </div>
-                  {systemStepsBeforeAssistant.map((step) => {
-                    if (step.kind === "reasoning") {
-                      const isRunningReasoning = step.authorName?.includes("正在") && isGenerating;
-                      return (
-                        <details
-                          key={step.id}
-                          className="cocreate-reasoning-fold cocreate-reasoning-fold-inline"
-                          data-running={isRunningReasoning ? "1" : undefined}
-                        >
-                          <summary>
-                            <span>
-                              {isRunningReasoning ? <Loader2 size={13} /> : <ChevronDown size={13} />}
-                              {step.authorName || "創作過程"}
-                            </span>
-                            {isRunningReasoning && (
-                              <span className="cocreate-action-dots" aria-hidden="true">
-                                <b />
-                                <b />
-                                <b />
-                              </span>
-                            )}
-                            <time>{formatDate(step.createdAt)}</time>
-                          </summary>
-                          <CoCreateMarkdown content={step.content} />
-                        </details>
-                      );
-                    }
-                    const isRunningTool = step.content.includes("正在執行");
-                    return (
-                      <article key={step.id} className="cocreate-tool-step cocreate-tool-step-inline" data-running={isRunningTool ? "1" : undefined}>
-                        <div className="cocreate-tool-step-head">
-                          {isRunningTool ? <Loader2 size={14} /> : <Check size={14} />}
-                          <span>{isRunningTool ? "ACTION RUNNING" : "ACTION RESULT"}</span>
-                          {isRunningTool && (
-                            <span className="cocreate-action-dots" aria-hidden="true">
-                              <b />
-                              <b />
-                              <b />
-                            </span>
-                          )}
-                          <i />
-                          <time>{formatDate(step.createdAt)}</time>
-                        </div>
-                        <CoCreateMarkdown content={step.content} />
-                      </article>
-                    );
-                  })}
-                  <CoCreateMarkdown content={message.content} />
-                </article>
-              );
-            })}
-
-            {isGenerating && !sharedSettings.streamingEnabled && (
-              <div className="cocreate-thinking">
-                <Loader2 size={18} />
-                <span>{mode === "write" ? "正在創作正文" : "正在整理討論"}</span>
-              </div>
-            )}
-            {isArchiving && (
-              <div className="cocreate-thinking">
-                <Loader2 size={18} />
-                <span>正在總結會話記憶</span>
-              </div>
-            )}
           </section>
         )}
 
         {view === "characters" && (
-          <section className="cocreate-character-panel">
-            <div className="cocreate-intel-note">
-              <span>[ PARTNER ]</span>
-              <p>共創搭檔會使用該角色在“共創”下的綁定API、預設、世界書、使用者人設、歷史記憶。</p>
+          <section className="cocreate-scroll cocreate-character-panel">
+            <div className="cocreate-section-title">
+              <strong>共創搭檔</strong>
             </div>
             <div className="cocreate-partner-grid">
               {characters.map((character) => (
@@ -2286,67 +2155,56 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
                   key={character.id}
                   className="cocreate-partner-card"
                   data-active={character.id === session.partnerCharacterId ? "1" : undefined}
+                  aria-pressed={character.id === session.partnerCharacterId}
                   onClick={() => choosePartner(character.id)}
                 >
-                  {character.avatar ? <img src={character.avatar} alt="" /> : <span>{character.name.slice(0, 1)}</span>}
+                  <span className="cocreate-face">{character.avatar ? <img src={character.avatar} alt="" /> : character.name.slice(0, 1)}</span>
                   <strong>{character.name}</strong>
-                  <small>{character.tags?.slice(0, 3).join(" / ") || "未標記"}</small>
+                  <small>{character.tags?.slice(0, 3).join("、") || "未標記"}</small>
                 </button>
               ))}
-              {characters.length === 0 && (
-                <div className="cocreate-empty">還沒有角色卡。請先在角色應用裡建立角色。</div>
-              )}
             </div>
+            {characters.length === 0 && (
+              <div className="cocreate-empty">還沒有角色卡。請先在角色應用裡建立角色。</div>
+            )}
+            <p className="cocreate-note">搭檔會用該角色在「共創」綁定的 API、預設、世界書、使用者人設和歷史記憶。</p>
 
-            <div className="cocreate-section-title cocreate-section-title-action">
-              <div>
-                <span>CAST</span>
-                <strong>目前小說角色</strong>
-              </div>
+            <div className="cocreate-section-title">
+              <strong>小說角色</strong>
               <button type="button" className="cocreate-mini-action" onClick={openNewCastEditor}>
-                <Plus size={13} />
+                <Plus size={14} />
                 新增
               </button>
             </div>
             <div className="cocreate-cast-list">
               {session.cast.length === 0 && (
-                <div className="cocreate-empty cocreate-empty-cast">目前小說還沒有登記角色。點“新增”建立 session 角色檔案，這些檔案會隨章節上下文一起傳給共創搭檔。</div>
+                <div className="cocreate-empty">這本小說還沒有登記角色。新增後，角色檔案會隨章節一起傳給共創搭檔。</div>
               )}
               {session.cast.map((member) => (
                 <article key={member.id} className="cocreate-cast-card" style={{ "--cc-accent": member.color } as CSSProperties}>
                   <div className="cocreate-cast-head">
-                    <span>{member.nameEn}</span>
                     <strong>{member.name}</strong>
+                    <span>{member.nameEn}</span>
                   </div>
-                  <div className="cocreate-cast-meta">
-                    <div>
-                      <span>ROLE</span>
-                      <strong>{member.role}</strong>
-                    </div>
-                    <div>
-                      <span>LABEL</span>
-                      <strong>{member.label}</strong>
-                    </div>
-                    <div>
-                      <span>MAJOR</span>
-                      <strong>{member.major}</strong>
-                    </div>
-                  </div>
+                  <dl className="cocreate-cast-meta">
+                    <div><dt>身份</dt><dd>{member.role}</dd></div>
+                    <div><dt>標籤</dt><dd>{member.label}</dd></div>
+                    <div><dt>背景</dt><dd>{member.major}</dd></div>
+                  </dl>
                   <p>{member.desc}</p>
-                  {member.secret ? (
-                    member.secretHidden ? (
-                      <button type="button" className="cocreate-secret-button" onClick={() => revealSecret(member.id)}>
-                        <Lock size={15} />
+                  {member.secret && !member.secretHidden && (
+                    <div className="cocreate-secret">
+                      <Eye size={15} aria-label="暗線" />
+                      <span>{member.secret}</span>
+                    </div>
+                  )}
+                  <div className="cocreate-cast-actions">
+                    {member.secret && member.secretHidden && (
+                      <button type="button" onClick={() => revealSecret(member.id)}>
+                        <Lock size={14} />
                         揭示暗線
                       </button>
-                    ) : (
-                      <div className="cocreate-secret">
-                        <Eye size={15} />
-                        {member.secret}
-                      </div>
-                    )
-                  ) : null}
-                  <div className="cocreate-cast-actions">
+                    )}
                     <button type="button" onClick={() => openEditCastEditor(member)}>
                       <Pencil size={14} />
                       編輯
@@ -2359,187 +2217,139 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
                 </article>
               ))}
             </div>
-            <div className="cocreate-section-title">
-              <span>DOSSIER</span>
-              <strong>人物關係檔案</strong>
-            </div>
-            <div className="cocreate-dossier-links" aria-label="角色與關係狀態">
-              <div>
-                <span>{session.cast.length}</span>
-                <strong>角色檔案</strong>
-              </div>
-              <div>
-                <span>{session.relationshipDossier?.trim() ? "ON" : "EMPTY"}</span>
-                <strong>關係檔案</strong>
-              </div>
-              <div>
-                <span>{hiddenSecretCount}/{hiddenSecretCount + revealedSecretCount}</span>
-                <strong>隱藏暗線</strong>
-              </div>
-            </div>
-            <article className="cocreate-memory-card cocreate-dossier-card">
-              <span>RELATIONSHIP DOSSIER</span>
-              <p>{session.relationshipDossier?.trim() || "目前還沒有人物關係檔案。角色可以通過可執行動作整理並提交更新，確認後會儲存在這裡。"}</p>
-            </article>
 
-            <div className="cocreate-section-title cocreate-section-title-action cocreate-notebook-title">
-              <div>
-                <span>WRITER NOTEBOOK</span>
-                <strong>創作筆記本</strong>
-              </div>
+            <div className="cocreate-section-title">
+              <strong>人物關係</strong>
+              <small>角色 {session.cast.length}　隱藏暗線 {hiddenSecretCount}/{hiddenSecretCount + revealedSecretCount}</small>
+            </div>
+            <p className="cocreate-dossier">{session.relationshipDossier?.trim() || "目前還沒有人物關係檔案。角色可以通過可執行動作整理並提交更新，確認後會儲存在這裡。"}</p>
+
+            <div className="cocreate-section-title">
+              <strong>創作筆記本</strong>
               <button
                 type="button"
                 className="cocreate-mini-action"
                 onClick={saveWriterNotebook}
                 disabled={!writerNotebookDirty}
               >
-                <Check size={13} />
+                <Check size={14} />
                 儲存
               </button>
             </div>
-            <article className="cocreate-memory-card cocreate-notebook-card">
-              <span>每輪注入</span>
-              <p>AI 自行維護，並在每輪共創時注入給它的作品筆記本；你也可以手動編輯。</p>
-              <textarea
-                value={writerNotebookDraft}
-                onChange={(event) => {
-                  setWriterNotebookDraft(event.target.value);
-                  setWriterNotebookDirty(true);
-                }}
-                placeholder="還沒有筆記。AI 會在需要穩定故事大綱、伏筆、人物連續性、核心設定和後續計劃時維護這裡。"
-                rows={8}
-              />
-            </article>
+            <p className="cocreate-note">AI 自己維護、每輪共創都會帶上；你也可以直接改。</p>
+            <textarea
+              className="cocreate-notebook"
+              aria-label="創作筆記本"
+              value={writerNotebookDraft}
+              onChange={(event) => {
+                setWriterNotebookDraft(event.target.value);
+                setWriterNotebookDirty(true);
+              }}
+              placeholder="還沒有筆記。AI 會在需要穩定故事大綱、伏筆、人物連續性、核心設定和後續計劃時維護這裡。"
+              rows={8}
+            />
           </section>
         )}
 
         {view === "chapters" && (
-          <section className="cocreate-index-panel">
-            <div className="cocreate-section-title cocreate-section-title-action cocreate-chapter-index-title">
-              <div>
-                <span>CHAPTER INDEX</span>
-                <strong>章節目錄</strong>
-              </div>
+          <section className="cocreate-scroll cocreate-index-panel">
+            <div className="cocreate-section-title">
+              <strong>章節目錄</strong>
               <button type="button" className="cocreate-mini-action" onClick={createManualChapter}>
-                <Plus size={13} />
+                <Plus size={14} />
                 新增章節
               </button>
             </div>
-            <div className="cocreate-stat-row">
-              <div>
-                <span>// WORDS</span>
-                <strong>{chapterWords.toLocaleString()}</strong>
-                <small>總字數</small>
-              </div>
-              <div>
-                <span>// CHAPTERS</span>
-                <strong>{session.chapters.filter((chapter) => Boolean(chapter.archivedAt)).length}/{session.chapters.length}</strong>
-                <small>完成章節</small>
-              </div>
-              <div>
-                <span>// MEMORY</span>
-                <strong>{session.rollingSummary ? "ON" : "READY"}</strong>
-                <small>共享記憶</small>
-              </div>
-            </div>
+            <p className="cocreate-stats">
+              <span>共 {chapterWords.toLocaleString()} 字</span>
+              <span>完成 {session.chapters.filter((chapter) => Boolean(chapter.archivedAt)).length}/{session.chapters.length} 章</span>
+              <span>{session.rollingSummary ? "已有共享記憶" : "還沒有共享記憶"}</span>
+            </p>
 
             <div className="cocreate-chapter-list">
               {session.chapters.length === 0 && (
-                <div className="cocreate-empty">還沒有章節目錄，先建立一個章節，然後開始寫作吧~</div>
+                <div className="cocreate-empty">還沒有章節。先建立一章，然後開始寫作。</div>
               )}
               {session.chapters.map((chapter) => (
                 <article
                   key={chapter.id}
                   className="cocreate-chapter-row"
                   data-active={chapter.id === session.activeChapterId ? "1" : undefined}
-                  onClick={() => persistSession({ ...session, activeChapterId: chapter.id })}
-                  role="button"
-                  tabIndex={0}
-                  aria-current={chapter.id === session.activeChapterId ? "true" : undefined}
-                  aria-label={`設為目前章節：第 ${chapter.num} 章`}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter" || event.key === " ") {
-                      event.preventDefault();
-                      persistSession({ ...session, activeChapterId: chapter.id });
-                    }
-                  }}
                 >
                   <button
                     type="button"
                     className="cocreate-chapter-main"
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      persistSession({ ...session, activeChapterId: chapter.id });
-                    }}
+                    aria-current={chapter.id === session.activeChapterId ? "true" : undefined}
+                    aria-label={`設為目前章節：第 ${chapter.num} 章 ${chapter.title}`}
+                    onClick={() => persistSession({ ...session, activeChapterId: chapter.id })}
                   >
                     <span>{chapter.num}</span>
-                    <strong>{chapter.title}</strong>
-                    <small>{chapter.titleEn}</small>
-                    <em>{chapterStatusLabel(chapter)}</em>
+                    <span>
+                      <strong>{chapter.title}</strong>
+                      <small>
+                        {chapter.id === session.activeChapterId && <b>目前章節</b>}
+                        <span>{chapterStatusLabel(chapter)}</span>
+                        <span>{shownChapterWords(session, chapter).toLocaleString()} 字</span>
+                        {chapter.titleEn && <span>{chapter.titleEn}</span>}
+                      </small>
+                    </span>
                   </button>
                   <button
                     type="button"
-                    className="cocreate-chapter-edit"
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      openChapterReader(chapter);
-                    }}
+                    className="cocreate-more"
+                    onClick={() => openChapterReader(chapter)}
                     aria-label={`開啟第 ${chapter.num} 章`}
                     title="閱讀章節"
                   >
-                    <Pencil size={14} />
+                    <BookOpen size={18} strokeWidth={1.25} />
                   </button>
                   <button
                     type="button"
-                    className="cocreate-chapter-delete"
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      setChapterDeleteTargetId(chapter.id);
-                    }}
+                    className="cocreate-more"
+                    onClick={() => setChapterDeleteTargetId(chapter.id)}
                     aria-label={`刪除第 ${chapter.num} 章`}
                     title="刪除章節"
                   >
-                    <Trash2 size={14} />
+                    <Trash2 size={17} strokeWidth={1.25} />
                   </button>
                 </article>
               ))}
             </div>
 
             {recentRevisions.length > 0 && (
-              <section className="cocreate-revision-panel">
+              <>
                 <div className="cocreate-section-title">
-                  <span>REVISIONS</span>
                   <strong>最近修訂</strong>
                 </div>
                 <div className="cocreate-revision-list">
                   {recentRevisions.map((revision) => (
                     <article key={revision.id}>
-                      <div>
-                        <span>{formatShortDate(revision.createdAt)}</span>
-                        <strong>{revision.summary}</strong>
-                      </div>
-                      <button type="button" onClick={() => setRollbackTargetId(revision.id)} aria-label="回滾這次修訂">
-                        <RotateCcw size={14} />
+                      <p>
+                        <span>{revision.summary}</span>
+                        <small>{formatShortDate(revision.createdAt)}</small>
+                      </p>
+                      <button type="button" className="cocreate-more" onClick={() => setRollbackTargetId(revision.id)} aria-label="回滾這次修訂" title="回到這次修訂之前">
+                        <RotateCcw size={17} strokeWidth={1.25} />
                       </button>
                     </article>
                   ))}
                 </div>
-              </section>
+              </>
             )}
-            <button type="button" className="cocreate-export-button" onClick={exportManuscriptTxt}>
-              <Copy size={14} />
-              EXPORT TXT // 匯出完整故事
+            <button type="button" className="cocreate-pill cocreate-export-button" onClick={exportManuscriptTxt}>
+              <Download size={15} />
+              匯出完整故事（TXT）
             </button>
           </section>
         )}
 
         {view === "chapterReader" && editingChapter && (
-          <section className="cocreate-reader-panel">
+          <section className="cocreate-scroll cocreate-reader-panel">
             <div
               className="cocreate-reader-masthead"
               data-editing={chapterReaderEditing ? "1" : undefined}
             >
-              <span>CHAPTER.{editingChapter.num}</span>
+              <small>第 {editingChapter.num} 章<em>{editingChapter.words.toLocaleString()} 字</em></small>
               <h1
                 ref={readerTitleRef}
                 contentEditable={chapterReaderEditing}
@@ -2556,14 +2366,13 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
               >
                 {chapterReaderEditing ? null : editingChapter.titleEn}
               </p>
-              <i aria-hidden="true" />
             </div>
 
             {(editingChapter.summary?.trim() || chapterReaderEditing) && (
               <aside
                 key={chapterReaderEditing ? "summary-edit" : "summary-read"}
                 ref={readerSummaryRef}
-                className="cocreate-reader-sticky cocreate-reader-sticky-summary"
+                className="cocreate-reader-summary"
                 data-editing={chapterReaderEditing ? "1" : undefined}
                 data-placeholder="章節摘要（自動歸檔會覆蓋）"
                 contentEditable={chapterReaderEditing}
@@ -2575,103 +2384,82 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
                   ? null
                   : editingChapter.summary?.trim() ? (
                     <>
-                      <span className="cocreate-sticky-label">CHAPTER SUMMARY</span>
+                      <span className="cocreate-summary-label">章節摘要</span>
                       <CoCreateMarkdown content={editingChapter.summary} />
                     </>
                   ) : null}
               </aside>
             )}
 
-            {/* 編輯時的文字節點不歸 React 管；離開編輯要換掉整個節點，不然會殘留一份 */}
-            <article
-              key={chapterReaderEditing ? "body-edit" : "body-read"}
-              ref={readerBodyRef}
-              className="cocreate-reader-body"
-              data-editing={chapterReaderEditing ? "1" : undefined}
-              data-placeholder="這一章還沒有正文。點選右上角編輯按鈕開始寫入。"
-              contentEditable={chapterReaderEditing}
-              suppressContentEditableWarning
-              aria-multiline={chapterReaderEditing ? true : undefined}
-              aria-label={chapterReaderEditing ? `正在編輯第 ${editingChapter.num} 章正文` : `第 ${editingChapter.num} 章正文`}
-            >
-              {chapterReaderEditing
-                ? null
-                : editingChapter.content?.trim() ? (
-                  <CoCreateMarkdown content={editingChapter.content} />
-                ) : (
-                  <div className="cocreate-reader-empty">
-                    <span>EMPTY PAGE</span>
-                    <p>這一章還沒有正文。點選頁面開始編輯。</p>
-                  </div>
-                )}
-            </article>
-
-            {chapterReaderEditing && (
-              <div className="cocreate-reader-actions" aria-label="章節編輯操作">
-                <button type="button" onClick={() => requestChapterReaderExit("reader")} aria-label="丟棄修改" title="丟棄修改">
-                  <X size={18} />
-                </button>
-                <button type="button" onClick={saveChapterEdit} aria-label="儲存修改" title="儲存修改">
-                  <Check size={18} />
-                </button>
-              </div>
-            )}
+            <div className="cocreate-ruled">
+              {/* 編輯時的文字節點不歸 React 管；離開編輯要換掉整個節點，不然會殘留一份 */}
+              <article
+                key={chapterReaderEditing ? "body-edit" : "body-read"}
+                ref={readerBodyRef}
+                className="cocreate-reader-body"
+                data-editing={chapterReaderEditing ? "1" : undefined}
+                data-placeholder="這一章還沒有正文。從這裡開始寫。"
+                contentEditable={chapterReaderEditing}
+                suppressContentEditableWarning
+                aria-multiline={chapterReaderEditing ? true : undefined}
+                aria-label={chapterReaderEditing ? `正在編輯第 ${editingChapter.num} 章正文` : `第 ${editingChapter.num} 章正文`}
+              >
+                {chapterReaderEditing
+                  ? null
+                  : editingChapter.content?.trim() ? (
+                    <CoCreateMarkdown content={editingChapter.content} />
+                  ) : (
+                    <div className="cocreate-blank">
+                      <strong>這一章還沒有正文</strong>
+                      <p>點右上角的筆開始寫。</p>
+                    </div>
+                  )}
+              </article>
+            </div>
 
             {editingChapter.archiveNote?.trim() && !chapterReaderEditing && (
-              <aside className="cocreate-reader-sticky cocreate-reader-sticky-note">
-                <span className="cocreate-sticky-label">ARCHIVE NOTE</span>
+              <aside className="cocreate-reader-summary cocreate-reader-note">
+                <span className="cocreate-summary-label">結語</span>
                 <CoCreateMarkdown content={editingChapter.archiveNote} />
               </aside>
             )}
           </section>
         )}
-          </>
-        )}
       </main>
-
-      {view === "library" && (
-        <button
-          type="button"
-          className="cocreate-floating-new-work"
-          onClick={openNewWorkDialog}
-          aria-label="新增作品"
-        >
-          <Plus size={19} />
-        </button>
-      )}
 
       {view === "write" && (
         <footer className="cocreate-composer">
-          <div className="cocreate-mode-toggle" role="group" aria-label="共創模式">
-            <button type="button" data-active={mode === "write" ? "1" : undefined} onClick={() => setMode("write")}>
-              正文
-            </button>
-            <button type="button" data-active={mode === "discuss" ? "1" : undefined} onClick={() => setMode("discuss")}>
-              討論
-            </button>
+          <div className="cocreate-mode-row">
+            <div className="cocreate-mode-toggle" role="group" aria-label="共創模式">
+              <button type="button" data-active={mode === "write" ? "1" : undefined} aria-pressed={mode === "write"} onClick={() => setMode("write")}>
+                正文
+              </button>
+              <button type="button" data-active={mode === "discuss" ? "1" : undefined} aria-pressed={mode === "discuss"} onClick={() => setMode("discuss")}>
+                討論
+              </button>
+            </div>
+            {/* 只把話填進輸入框，不會自己呼叫模型；要她按傳送才算一次 */}
+            {mode === "write" && partner && !isBusy && !input.trim() && (
+              <button type="button" className="cocreate-pill" onClick={() => setInput("請你接著往下寫。")}>
+                <span>請{partner.name}續寫</span>
+              </button>
+            )}
           </div>
-          <div className="cocreate-mode-indicator">{mode === "write" ? "// WRITE" : "// CHAT"}</div>
           <div className="cocreate-input-row">
+            <button type="button" className="cocreate-plus" onClick={() => setSheet("tools")} aria-label="寫作工具" title="新增章節、總結記憶">
+              <Plus size={22} strokeWidth={1.25} />
+            </button>
             <textarea
+              ref={composerRef}
               value={input}
               onChange={(event) => setInput(event.target.value)}
               onKeyDown={handleTextareaKeyDown}
-              placeholder={mode === "write" ? "寫正文、續寫或提出修改……" : `和${partner?.name || "搭檔"}聊聊……`}
+              placeholder={mode === "write" ? "接著寫下去…" : `和${partner?.name || "搭檔"}聊聊…`}
               rows={1}
             />
             <button
               type="button"
-              className="cocreate-archive-button"
-              onClick={() => setArchiveConfirmOpen(true)}
-              disabled={!canSummarizeMemory}
-              aria-label="總結會話記憶"
-              title={`總結記憶（自上次以來 ${sessionMessagesSinceLastSummary} 條）`}
-            >
-              {isArchiving ? <Loader2 size={16} /> : <Archive size={16} />}
-            </button>
-            <button
-              type="button"
-              className={isGenerating ? "cocreate-stop-button" : undefined}
+              className={isGenerating ? "cocreate-send cocreate-stop-button" : "cocreate-send"}
               onClick={() => {
                 if (isGenerating) {
                   generationAbortRef.current?.abort();
@@ -2683,17 +2471,63 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
               aria-label={isGenerating ? "停止生成" : "傳送"}
               title={isGenerating ? "停止生成" : undefined}
             >
-              {isGenerating ? <Square size={14} fill="currentColor" /> : <Send size={16} />}
+              {isGenerating ? <Square size={15} fill="currentColor" /> : (
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true">
+                  <path d="M21.6 2.4 2.3 10.9l6.3 2.7zM21.6 2.4 9.5 14.4v6.2l3.3-4 4.6 2.2z" />
+                </svg>
+              )}
             </button>
           </div>
         </footer>
+      )}
+
+      {sheet === "work" && (
+        <CoCreateSheet title={sessionTitle} onClose={() => setSheet(null)}>
+          <button type="button" onClick={() => { setSheet(null); openEditWorkDialog(session); }}><Pencil size={18} />作品改名</button>
+          <button type="button" onClick={() => { setSheet(null); exportManuscriptTxt(); }}><Download size={18} />匯出完整故事（TXT）</button>
+          <button type="button" onClick={() => { setSheet(null); setBackendLogOpen(true); }}><Wrench size={18} />後台記錄</button>
+          <button type="button" onClick={() => { setSheet(null); setSettingsOpen(true); }}><Settings2 size={18} />共創設定</button>
+        </CoCreateSheet>
+      )}
+      {sheet === "tools" && (
+        <CoCreateSheet title="寫作工具" onClose={() => setSheet(null)}>
+          <button type="button" onClick={() => { setSheet(null); createManualChapter(); }}><FilePlus size={18} />新增章節</button>
+          <button type="button" onClick={() => { setSheet(null); setArchiveConfirmOpen(true); }} disabled={!canSummarizeMemory}>
+            <Archive size={18} />
+            <span>總結會話記憶<small>自上次以來 {sessionMessagesSinceLastSummary} 條對話</small></span>
+          </button>
+        </CoCreateSheet>
+      )}
+      {menuWork && (
+        <CoCreateSheet title={menuWork.title || "未命名共創"} onClose={() => setWorkMenuId(null)}>
+          <button type="button" onClick={() => { setWorkMenuId(null); openEditWorkDialog(menuWork); }}><Pencil size={18} />改名</button>
+          <button type="button" className="cocreate-sheet-danger" onClick={() => { setWorkMenuId(null); setWorkDeleteTargetId(menuWork.id); }}><Trash2 size={18} />刪除作品</button>
+        </CoCreateSheet>
+      )}
+      {menuMessage && (
+        <CoCreateSheet
+          title={`${authorLabel(menuMessage)}　${formatShortDate(menuMessage.createdAt)}`}
+          onClose={() => setMessageMenuId(null)}
+        >
+          <button type="button" onClick={() => { setMessageMenuId(null); copyTextToClipboard(menuMessage.content, onNotice); }}><Copy size={18} />複製原文</button>
+          {menuMessage.role === "user" ? (
+            <button type="button" disabled={isBusy} onClick={() => { setMessageMenuId(null); beginEditUserMessage(menuMessage); }}>
+              <Pencil size={18} />
+              <span>編輯並重回<small>傳送後，這段以下的回覆會重新生成</small></span>
+            </button>
+          ) : menuMessage.role === "assistant" && firstAssistantMessageIds.has(menuMessage.id) ? (
+            <button type="button" disabled={isBusy} onClick={() => { setMessageMenuId(null); void retryFromAssistantMessage(menuMessage); }}>
+              <RotateCcw size={18} />
+              <span>重試以下<small>這段和以下內容會重新生成</small></span>
+            </button>
+          ) : null}
+        </CoCreateSheet>
       )}
 
       {view !== "library" && pendingMutations.length > 0 && (
         <div className="cocreate-modal-backdrop" role="presentation">
           <section className="cocreate-archive-dialog cocreate-pending-panel" role="dialog" aria-modal="true" aria-labelledby="cocreate-pending-title">
             <div className="cocreate-pending-head">
-              <span>PENDING PATCH</span>
               <strong id="cocreate-pending-title">{pendingMutations.length} 條待確認</strong>
             </div>
             <div className="cocreate-pending-list">
@@ -2713,13 +2547,13 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
                     <div className="cocreate-pending-diff">
                       {mutation.beforePreview && (
                         <div className="cocreate-diff-before">
-                          <span>BEFORE</span>
+                          <span>修改前</span>
                           <p>{mutation.beforePreview}</p>
                         </div>
                       )}
                       {mutation.afterPreview && (
                         <div className="cocreate-diff-after">
-                          <span>AFTER</span>
+                          <span>修改後</span>
                           <p>{mutation.afterPreview}</p>
                         </div>
                       )}
@@ -2745,7 +2579,6 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
       {archiveConfirmOpen && (
         <div className="cocreate-modal-backdrop" role="presentation">
           <section className="cocreate-archive-dialog" role="dialog" aria-modal="true" aria-labelledby="cocreate-archive-title">
-            <span>SESSION MEMORY</span>
             <h2 id="cocreate-archive-title">總結最近 {sessionMessagesSinceLastSummary} 條對話？</h2>
             <p>
               把自上次記憶總結以來累積的 {sessionMessagesSinceLastSummary} 條對話壓縮成一條記憶條目，注入短期記憶庫供後續創作參考。
@@ -2763,7 +2596,6 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
       {chapterExitConfirmOpen && (
         <div className="cocreate-modal-backdrop" role="presentation">
           <section className="cocreate-archive-dialog" role="dialog" aria-modal="true" aria-labelledby="cocreate-reader-exit-title">
-            <span>UNSAVED EDIT</span>
             <h2 id="cocreate-reader-exit-title">丟棄現有修改？</h2>
             <p>
               {chapterExitTarget === "reader"
@@ -2783,7 +2615,6 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
       {toolHistoryClearConfirmOpen && (
         <div className="cocreate-modal-backdrop" role="presentation">
           <section className="cocreate-archive-dialog" role="dialog" aria-modal="true" aria-labelledby="cocreate-tool-clear-title">
-            <span>TOOL HISTORY</span>
             <h2 id="cocreate-tool-clear-title">清理工具呼叫歷史？</h2>
             <p>將移除目前作品中的工具呼叫記錄、工具結果記錄，並清除助手訊息裡的原生工具呼叫後設資料。普通共創內容不會刪除。</p>
             <div className="cocreate-archive-actions">
@@ -2801,7 +2632,6 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
           <section className="cocreate-archive-dialog cocreate-backend-dialog" role="dialog" aria-modal="true" aria-labelledby="cocreate-backend-title">
             <div className="cocreate-backend-head">
               <div>
-                <span>BACKSTAGE LOG</span>
                 <h2 id="cocreate-backend-title">後台記錄</h2>
                 <p>最近 {session.backendLogs?.length || 0} 條生成、歸檔、報錯和原始輸出。</p>
               </div>
@@ -2826,13 +2656,13 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
                 <article key={log.id} className="cocreate-backend-item" data-status={log.status}>
                   <div className="cocreate-backend-item-head">
                     <div>
-                      <span>{backendLogKindLabel(log.kind)} · {log.status === "success" ? "SUCCESS" : "ERROR"}</span>
+                      <span>{backendLogKindLabel(log.kind)} · {log.status === "success" ? "成功" : "失敗"}</span>
                       <strong>{log.title}</strong>
                     </div>
                     <time>{formatBackendLogTime(log.createdAt)}</time>
                   </div>
                   <div className="cocreate-backend-meta">
-                    {log.chapterNum && <span>CH.{log.chapterNum}</span>}
+                    {log.chapterNum && <span>第 {log.chapterNum} 章</span>}
                     {log.mode && <span>{log.mode}</span>}
                     {log.model && <span>{log.model}</span>}
                     {log.presetName && <span>{log.presetName}</span>}
@@ -2909,9 +2739,8 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
       {newWorkOpen && (
         <div className="cocreate-modal-backdrop" role="presentation">
           <section className="cocreate-archive-dialog cocreate-work-dialog" role="dialog" aria-modal="true" aria-labelledby="cocreate-new-work-title">
-            <span>NEW WORK</span>
             <h2 id="cocreate-new-work-title">新增作品</h2>
-            <p>作品會擁有獨立的章節、角色檔案和共享記憶。進入作品後可在設定裡修改作品名。</p>
+            <p>作品會擁有獨立的章節、角色檔案和共享記憶。之後可以在選單裡改名。</p>
             <label className="cocreate-text-field">
               <span>作品名</span>
               <input
@@ -2931,7 +2760,6 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
       {editingWork && (
         <div className="cocreate-modal-backdrop" role="presentation">
           <section className="cocreate-archive-dialog cocreate-work-dialog" role="dialog" aria-modal="true" aria-labelledby="cocreate-edit-work-title">
-            <span>EDIT WORK</span>
             <h2 id="cocreate-edit-work-title">編輯作品資訊</h2>
             <label className="cocreate-text-field">
               <span>作品名</span>
@@ -2952,7 +2780,6 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
       {workDeleteTarget && (
         <div className="cocreate-modal-backdrop" role="presentation">
           <section className="cocreate-archive-dialog" role="dialog" aria-modal="true" aria-labelledby="cocreate-work-delete-title">
-            <span>DELETE WORK</span>
             <h2 id="cocreate-work-delete-title">刪除這本作品？</h2>
             <p>《{workDeleteTarget.title}》的章節、角色檔案、動作記錄會被刪除；共創動態也會清掉；長期記憶保留，不會刪。</p>
             <div className="cocreate-archive-actions">
@@ -2968,7 +2795,6 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
       {rollbackTarget && (
         <div className="cocreate-modal-backdrop" role="presentation">
           <section className="cocreate-archive-dialog" role="dialog" aria-modal="true" aria-labelledby="cocreate-rollback-title">
-            <span>ROLLBACK</span>
             <h2 id="cocreate-rollback-title">回到這次修訂之前？</h2>
             <p>
               {rollbackChapter ? `第 ${rollbackChapter.num} 章《${rollbackChapter.title}》` : "這一章"}會換回「{rollbackTarget.summary}」之前的內容。目前的內容和之後改過的部分會被蓋掉，這筆修訂記錄也會移除，無法復原。
@@ -2986,7 +2812,6 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
       {chapterDeleteTarget && (
         <div className="cocreate-modal-backdrop" role="presentation">
           <section className="cocreate-archive-dialog" role="dialog" aria-modal="true" aria-labelledby="cocreate-chapter-delete-title">
-            <span>DELETE CHAPTER</span>
             <h2 id="cocreate-chapter-delete-title">刪除這一章？</h2>
             <p>第 {chapterDeleteTarget.num} 章《{chapterDeleteTarget.title}》會被刪除；對應對話、修訂、待確認修改和動作記錄也會一起移除。刪除後章節序號會自動重排。</p>
             <div className="cocreate-archive-actions">
@@ -3003,7 +2828,6 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
         <div className="cocreate-modal-backdrop" role="presentation">
           <section className="cocreate-archive-dialog cocreate-settings-dialog" role="dialog" aria-modal="true" aria-labelledby="cocreate-settings-title">
             <div className="cocreate-settings-scroll">
-              <span>SETTINGS</span>
               <h2 id="cocreate-settings-title">共創全域設定</h2>
               <p>這些設定對所有作品生效。目前章節會完整傳入；已結束章節中，最近 N 章傳全文，更早章節只傳標題和摘要。</p>
               <button
@@ -3017,7 +2841,7 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
                   <strong>串流輸出</strong>
                   <small>部分 API 支援；不支援時自動使用普通生成。</small>
                 </span>
-                <em>{sharedSettings.streamingEnabled ? "ON" : "OFF"}</em>
+                <i className="cocreate-switch" aria-hidden="true" />
               </button>
               <button
                 type="button"
@@ -3030,7 +2854,7 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
                   <strong>自動接受 AI 修改</strong>
                   <small>開啟：AI 的追加 / 編輯 / 刪除立刻生效（章節變更可回滾）。關閉：每條修改進入待確認佇列。</small>
                 </span>
-                <em>{sharedSettings.autoAccept ? "ON" : "OFF"}</em>
+                <i className="cocreate-switch" aria-hidden="true" />
               </button>
               <label className="cocreate-setting-field">
                 <span>傳入最近{sharedSettings.recentFullTextChapters}章全文章節</span>
@@ -3073,10 +2897,9 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
               <div className="cocreate-tool-settings">
                 <div className="cocreate-tool-settings-head">
                   <div>
-                    <span>ACTIONS</span>
                     <strong>共創動作</strong>
                   </div>
-                  <em>{enabledToolCount}/{COCREATE_TOOL_DEFINITIONS.length} ON</em>
+                  <em>{enabledToolCount}/{COCREATE_TOOL_DEFINITIONS.length} 開啟</em>
                 </div>
                 <div className="cocreate-tool-bulk-actions">
                   <button type="button" onClick={() => setAllToolsEnabled(true)}>全部開啟</button>
@@ -3096,9 +2919,9 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
                       >
                         <span>
                           <strong>{tool.label}</strong>
-                          <small>{tool.category === "read" ? "READ" : "PATCH"}</small>
+                          <small>{tool.category === "read" ? "讀取" : "修改"}</small>
                         </span>
-                        <em>{enabled ? "ON" : "OFF"}</em>
+                        <i className="cocreate-switch" aria-hidden="true" />
                         <p>{tool.description}</p>
                       </button>
                     );
@@ -3117,7 +2940,6 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
       {castEditorOpen && (
         <div className="cocreate-modal-backdrop" role="presentation">
           <section className="cocreate-archive-dialog cocreate-cast-dialog" role="dialog" aria-modal="true" aria-labelledby="cocreate-cast-editor-title">
-            <span>CAST FILE</span>
             <h2 id="cocreate-cast-editor-title">{editingCast ? "編輯角色檔案" : "新增角色檔案"}</h2>
             <div className="cocreate-cast-form">
               <label>
@@ -3133,7 +2955,7 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
                 <input
                   value={castForm.role}
                   onChange={(event) => updateCastFormField("role", event.target.value)}
-                  placeholder="次兄 // YOUNGER BROTHER"
+                  placeholder="例如：次兄"
                 />
               </label>
               <label>
@@ -3156,7 +2978,7 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
                 <input
                   value={castForm.major}
                   onChange={(event) => updateCastFormField("major", event.target.value)}
-                  placeholder="A中 // 高二"
+                  placeholder="例如：A 中高二"
                 />
               </label>
               <label>
@@ -3207,9 +3029,8 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
       {castDeleteTarget && (
         <div className="cocreate-modal-backdrop" role="presentation">
           <section className="cocreate-archive-dialog" role="dialog" aria-modal="true" aria-labelledby="cocreate-cast-delete-title">
-            <span>DELETE FILE</span>
             <h2 id="cocreate-cast-delete-title">刪除角色檔案？</h2>
-            <p>這會從目前共創 session 中移除“{castDeleteTarget.name}”的小說角色檔案，但不會刪除你的角色卡。</p>
+            <p>這會從目前這本小說中移除「{castDeleteTarget.name}」的小說角色檔案，但不會刪除你的角色卡。</p>
             <div className="cocreate-archive-actions">
               <button type="button" onClick={() => setCastDeleteTargetId(null)}>取消</button>
               <button type="button" className="cocreate-danger-action" onClick={deleteCastMember}>確認刪除</button>

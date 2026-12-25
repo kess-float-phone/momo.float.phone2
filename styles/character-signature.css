@@ -1,0 +1,48 @@
+/* 角色署名（components/ui/character-signature.tsx） */
+.char-signature {
+  display: inline-block;
+  box-sizing: border-box;
+  height: calc(var(--signature-height, 34px) * var(--app-text-scale, 1));
+  max-width: 100%;
+  vertical-align: middle;
+}
+.char-signature[data-kind="ink"] { background: var(--signature-image) center / contain no-repeat; }
+/* 深色底：拿透明度當遮罩，改成當下文字色 */
+.char-signature[data-kind="ink"][data-tone="text"],
+:where([data-float-theme="dark"][data-float-dark="app"]) .char-signature[data-kind="ink"][data-tone="auto"] {
+  background: currentColor;
+  -webkit-mask: var(--signature-image) center / contain no-repeat;
+  mask: var(--signature-image) center / contain no-repeat;
+}
+.char-signature[data-kind="photo"] { object-fit: contain; }
+.char-signature[data-kind="name"] {
+  overflow: hidden;
+  font-size: calc(var(--signature-height, 34px) * .7 * var(--app-text-scale, 1));
+  font-weight: 400;
+  line-height: calc(var(--signature-height, 34px) * var(--app-text-scale, 1));
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 角色編輯頁的「筆跡與簽名」（components/character/signature-field.tsx） */
+.signature-field { padding: 8px 16px 14px; color: var(--c-text-title); }
+.signature-field-row { display: flex; align-items: center; gap: 14px; min-height: 44px; }
+.signature-field-label { flex: none; color: var(--c-text); font-size: calc(14px * var(--app-text-scale, 1)); }
+.signature-field-hands,
+.signature-field-actions { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 2px; }
+.signature-field button:not(.ui-btn) { min-width: 44px; min-height: 44px; padding: 0 10px; color: var(--c-text); font-size: calc(14px * var(--app-text-scale, 1)); }
+.signature-field button:not(.ui-btn):disabled { opacity: .55; }
+.signature-field .signature-field-hands button { font-size: calc(19px * var(--app-text-scale, 1)); }
+.signature-field [role="radio"][aria-checked="true"] {
+  color: var(--c-text-title);
+  background: linear-gradient(currentColor, currentColor) center calc(100% - 7px) / 22px 1px no-repeat;
+}
+.signature-field-preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: calc(64px * var(--app-text-scale, 1) + 20px);
+  padding: 10px 0;
+  overflow: hidden;
+}
+.signature-field-note { margin: 0; color: var(--c-text); font-size: calc(12px * var(--app-text-scale, 1)); line-height: 1.5; text-align: center; }

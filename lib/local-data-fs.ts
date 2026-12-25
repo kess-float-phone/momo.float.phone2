@@ -202,13 +202,25 @@ async function countStore(dbName: string, storeName: string): Promise<number> {
     }
 }
 
+const CHARACTER_KEYS = ["ai_phone_characters_v1", "ai_phone_character_versions_v1"];
+
+/** 簽名圖和筆跡只管畫面，模型讀資料檔案時看不到 */
+export function withoutSignature(record: { key: string; value: string }): { key: string; value: string } {
+    if (!CHARACTER_KEYS.includes(record.key) || !/"(?:signatureImage|handwriting)"/.test(record.value)) return record;
+    try {
+        return { ...record, value: JSON.stringify(JSON.parse(record.value, (key, value) => (key === "signatureImage" || key === "handwriting" ? undefined : value))) };
+    } catch {
+        return record;
+    }
+}
+
 async function readKvRecords(source: KvSource): Promise<Array<{ key: string; value: string }>> {
     const db = await openDb("AiPhoneKvDB");
     if (!db || !Array.from(db.objectStoreNames).includes("entries")) return [];
     try {
         const transaction = db.transaction("entries", "readonly");
         const records = await runRequest<Array<{ key: string; value: string }>>(transaction.objectStore("entries").getAll());
-        return records.filter(record => matchesKey(record.key, source));
+        return records.filter(record => matchesKey(record.key, source)).map(withoutSignature);
     } catch {
         return [];
     } finally {

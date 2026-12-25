@@ -4,6 +4,7 @@ import { useLayoutEffect, useRef, type CSSProperties } from "react";
 import type { Book } from "@/lib/reading-types";
 import { BookCover, BookSpine, type WallSpot } from "./reading-book";
 import { bookBuild, OPEN_BOOK_ART } from "./reading-book-art";
+import { isNight } from "./reading-night";
 import styles from "./reading-book.module.css";
 
 /** 書脊在這一層裡的位置，和它當下照到的窗光 */
@@ -72,7 +73,9 @@ export function BookFlight({ book, from, closing, viewer, onDone }: {
             ], timing),
         ];
         // 離開架子就照不到那道窗影了
-        side.querySelectorAll("[data-light]").forEach(light => list.push(light.animate([{ opacity: getComputedStyle(light).opacity }, { offset: 0.36, opacity: 0 }, { opacity: 0 }], timing)));
+        // 夜晚沒有窗影，書脊留一點暗，不會突然變亮
+        const rest = isNight() ? 0.42 : 0;
+        side.querySelectorAll("[data-light]").forEach(light => list.push(light.animate([{ opacity: getComputedStyle(light).opacity }, { offset: 0.36, opacity: rest }, { opacity: rest }], timing)));
         const page = viewer();
         if (page) list.push(page.animate([{ opacity: 0 }, { offset: 0.84, opacity: 0 }, { opacity: 1 }], timing));
         animations.current = list;
