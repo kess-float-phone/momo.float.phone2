@@ -38,6 +38,7 @@ import { isRerankReady } from "@/lib/memory-rerank";
 import { resolveAuxiliaryApiConfig, resolveRerankApiConfig } from "@/lib/settings-storage";
 import { ArtBackdrop } from "@/components/ui/art-backdrop";
 import { AuthorSignature, authorHandStyle } from "./diary-hand";
+import { DiaryPhoto, DiaryPhotoMenu } from "./diary-photo";
 import { motionOff, playFlip, shootSpread, useLeaveMotion, type SpreadShot } from "./diary-motion";
 import { ConfirmDialog } from "@/components/ui/modal";
 import { PageShell } from "@/components/ui/page-shell";
@@ -139,6 +140,7 @@ export function DiaryEntriesApp({ onBack, onNotice, onOpenNotes }: DiaryEntriesA
   const [writePanelOpen, setWritePanelOpen] = useState(false);
   const [fontPanelOpen, setFontPanelOpen] = useState(false);
   const [activeEntry, setActiveEntry] = useState<DiaryEntry | null>(null);
+  const [photoMenu, setPhotoMenu] = useState<{ entryId: string; anchor: DOMRect } | null>(null);
   const [deleteCandidateEntry, setDeleteCandidateEntry] = useState<DiaryEntry | null>(null);
   const [shelfOpen, setShelfOpen] = useState(false);
   /** 首頁攤開的是哪一本；沒選過就是最新一篇那本 */
@@ -622,6 +624,10 @@ export function DiaryEntriesApp({ onBack, onNotice, onOpenNotes }: DiaryEntriesA
   );
   const homeBook = books.find(book => book.characterId === homeBookId) ?? books[0] ?? null;
   const homeEntry = homeBook?.entries[0] ?? null;
+  const avatarOf = (entry: DiaryEntry) => characters.find(character => character.id === entry.characterId)?.avatar ?? "";
+  /** 換照片之後列表會重讀，打開的那篇跟著拿新的 */
+  const latest = (entry: DiaryEntry) => entries.find(item => item.id === entry.id) ?? entry;
+  const photoEntry = photoMenu ? entries.find(entry => entry.id === photoMenu.entryId) : undefined;
   const homeEntryId = homeEntry?.id;
   const flippedEntryRef = useRef(homeEntryId);
   useLayoutEffect(() => {
@@ -636,7 +642,7 @@ export function DiaryEntriesApp({ onBack, onNotice, onOpenNotes }: DiaryEntriesA
 
   return (
     <section ref={rootRef} className={`diary-app diary-entry-app ${entryDrag ? "is-entry-dragging" : ""}`} data-view={activeBook ? "list" : "home"} style={diaryEntryStyle}>
-      <ArtBackdrop src={DIARY_SKY} tone="#a3bbe4" />
+      <ArtBackdrop src={DIARY_SKY} darkSrc={DIARY_SKY_DARK} tone="#a3bbe4" />
       {generatingCharacterIds.length > 0 && (
         <div className="diary-generating-toast" role="status">
           <span className="diary-generating-toast-spinner" aria-hidden="true" />
@@ -710,7 +716,7 @@ export function DiaryEntriesApp({ onBack, onNotice, onOpenNotes }: DiaryEntriesA
             <div className="diary-home-sky" aria-hidden="true" />
             <div ref={spreadWrapRef} className="diary-spread-wrap">
             {homeEntry ? (
-              <DiarySpread key={homeEntry.id} entry={homeEntry} fontKey={`${diaryFontDataUrl ? 1 : 0}/${diaryFontScale}`} onOpen={() => setActiveEntry(homeEntry)} />
+              <DiarySpread key={homeEntry.id} entry={homeEntry} avatar={avatarOf(homeEntry)} onPhoto={anchor => setPhotoMenu({ entryId: homeEntry.id, anchor })} fontKey={`${diaryFontDataUrl ? 1 : 0}/${diaryFontScale}`} onOpen={() => setActiveEntry(homeEntry)} />
             ) : (
               <div className="diary-spread">
                 <div className="diary-spread-head"><time>{formatEntryTime(new Date().toISOString())}</time></div>
@@ -801,7 +807,16 @@ export function DiaryEntriesApp({ onBack, onNotice, onOpenNotes }: DiaryEntriesA
       ) : null}
 
       {activeEntry ? (
-        <DiaryEntryDetail entry={activeEntry} onClose={() => setActiveEntry(null)} />
+        <DiaryEntryDetail
+          entry={latest(activeEntry)}
+          avatar={avatarOf(activeEntry)}
+          onPhoto={anchor => setPhotoMenu({ entryId: activeEntry.id, anchor })}
+          onClose={() => setActiveEntry(null)}
+        />
+      ) : null}
+
+      {photoMenu && photoEntry ? (
+        <DiaryPhotoMenu entry={photoEntry} anchor={photoMenu.anchor} onClose={() => setPhotoMenu(null)} onNotice={notify} />
       ) : null}
 
       {deleteCandidateEntry ? (
@@ -858,6 +873,7 @@ export function DiaryEntriesApp({ onBack, onNotice, onOpenNotes }: DiaryEntriesA
 }
 
 const DIARY_SKY = "/art/chat/sky-diary.webp";
+const DIARY_SKY_DARK = "/art/diary/sky-dark.webp";
 
 /** 頭像；沒有就用名字第一個字 */
 function DiaryFace({ avatar, name }: { avatar?: string | null; name: string }) {
@@ -870,7 +886,13 @@ function entryBlocks(entry: DiaryEntry): DiaryEntryBlock[] {
 }
 
 /** 首頁攤開的本子：內文分欄排成左右頁，長的往左滑翻頁，點一下讀整篇 */
-function DiarySpread({ entry, fontKey, onOpen }: { entry: DiaryEntry; fontKey: string; onOpen: () => void }) {
+function DiarySpread({ entry, avatar, fontKey, onOpen, onPhoto }: {
+  entry: DiaryEntry;
+  avatar: string;
+  fontKey: string;
+  onOpen: () => void;
+  onPhoto: (anchor: DOMRect) => void;
+}) {
   const viewRef = useRef<HTMLDivElement>(null);
   const flowRef = useRef<HTMLDivElement>(null);
   const [pages, setPages] = useState(1);
@@ -902,7 +924,11 @@ function DiarySpread({ entry, fontKey, onOpen }: { entry: DiaryEntry; fontKey: s
     const view = viewRef.current;
     const wrap = view?.closest<HTMLElement>(".diary-spread-wrap") ?? null;
     const before = shootSpread(wrap);
-    view?.scrollTo({ left: ((page + 1) % pages) * step(), behavior: "auto" });
+    const next = (page + 1) % pages;
+    view?.scrollTo({ left: next * step(), behavior: "auto" });
+    // 照片夾在第一張右頁上，翻過去就跟著那一頁走
+    wrap?.querySelector(":scope > .diary-spread")?.toggleAttribute("data-turned", next > 0);
+    setPage(next);
     playFlip(wrap, before);
   };
 
@@ -910,7 +936,7 @@ function DiarySpread({ entry, fontKey, onOpen }: { entry: DiaryEntry; fontKey: s
   const sign = <span className="diary-sign"><span><AuthorSignature characterId={entry.characterId} name={entry.characterName} height={42} /></span></span>;
 
   return (
-    <div className="diary-spread" data-hand="" style={authorHandStyle(entry.characterId)}>
+    <div className="diary-spread" data-hand="" data-turned={page > 0 ? "" : undefined} style={authorHandStyle(entry.characterId)}>
       <div className="diary-spread-head">
         <time dateTime={entry.createdAt}>{formatEntryTime(entry.createdAt)}</time>
       </div>
@@ -929,6 +955,9 @@ function DiarySpread({ entry, fontKey, onOpen }: { entry: DiaryEntry; fontKey: s
         onScroll={event => setPage(Math.min(pages - 1, Math.round(event.currentTarget.scrollLeft / step())))}
       >
         <div ref={flowRef} className="diary-spread-flow diary-lined">
+          {/* 佔滿左頁高度的空位，讓下一個空位剛好落在右頁最上面：字從照片下面開始寫 */}
+          <i className="diary-photo-skip" aria-hidden="true" />
+          <i className="diary-photo-room" aria-hidden="true" />
           <h2>{entry.title}</h2>
           {blocks.map((block, index) => {
             const key = `${block.type}-${index}`;
@@ -945,6 +974,7 @@ function DiarySpread({ entry, fontKey, onOpen }: { entry: DiaryEntry; fontKey: s
           {page + 1}／{pages}<ChevronRight size={12} strokeWidth={1.2} aria-hidden="true" />
         </button>
       ) : null}
+      <DiaryPhoto entry={entry} avatar={avatar} onOpen={onPhoto} />
     </div>
   );
 }
@@ -1358,15 +1388,22 @@ function LeafSignature({ children }: { children: ReactNode }) {
   return <p ref={ref} className="diary-leaf-sign" data-sign={state}><span>{children}</span></p>;
 }
 
-function DiaryEntryDetail({ entry, onClose }: { entry: DiaryEntry; onClose: () => void }) {
+function DiaryEntryDetail({ entry, avatar, onPhoto, onClose }: {
+  entry: DiaryEntry;
+  avatar: string;
+  onPhoto: (anchor: DOMRect) => void;
+  onClose: () => void;
+}) {
+  const [scrolled, setScrolled] = useState(false);
   const markers = getEntryMarkers(entry);
   return (
     <div className="diary-reader" role="dialog" aria-modal="true" aria-label={entry.title}>
-      <ArtBackdrop src={DIARY_SKY} tone="#a3bbe4" />
+      <ArtBackdrop src={DIARY_SKY} darkSrc={DIARY_SKY_DARK} tone="#a3bbe4" />
       <PageShell title={`${entry.characterName}的日記`} onBack={onClose}>
         <article className="diary-leaf" data-hand="" style={authorHandStyle(entry.characterId)}>
-          <div className="diary-leaf-scroll">
+          <div className="diary-leaf-scroll" onScroll={event => setScrolled(event.currentTarget.scrollTop > 1)}>
             <div className="diary-leaf-text diary-lined">
+              <DiaryPhoto entry={entry} avatar={avatar} onOpen={onPhoto} />
               <p className="diary-leaf-date"><time dateTime={entry.createdAt}>{formatEntryTime(entry.createdAt)}</time></p>
               <h2>{entry.title}</h2>
               {markers.length > 0 ? <p className="diary-entry-markers">{markers.join(" · ")}</p> : null}
@@ -1378,6 +1415,8 @@ function DiaryEntryDetail({ entry, onClose }: { entry: DiaryEntry; onClose: () =
               <LeafSignature><AuthorSignature characterId={entry.characterId} name={entry.characterName} height={54} /></LeafSignature>
             </div>
           </div>
+          {/* 迴紋針超出紙邊的那一小截，捲動時跟著照片離開 */}
+          <i className="diary-leaf-clip" data-away={scrolled ? "" : undefined} aria-hidden="true" />
         </article>
       </PageShell>
     </div>

@@ -50,7 +50,9 @@ export function playFlip(wrap: HTMLElement | null, before: SpreadShot | null, de
   const back = half("left", after, "diary-flip-back");
   const shade = document.createElement("div");
   shade.className = "diary-flip-shade";
-  layer.append(resting, shade, front, back);
+  // 照片和迴紋針比紙面高一點，不能被半頁的框切掉：單獨一層跟著右頁一起掀
+  const photo = half("right", copyShot(before), "diary-flip-front diary-flip-photo");
+  layer.append(resting, shade, front, photo, back);
   wrap.append(layer);
   // 捲動位置要放進畫面後才設得上
   for (const [box, left] of [[resting, before.left], [front, before.left], [back, after.left]] as const) {
@@ -62,10 +64,10 @@ export function playFlip(wrap: HTMLElement | null, before: SpreadShot | null, de
   const pose = (deg: number) => ({ transform: `perspective(1500px) rotateY(${deg}deg)` });
   const up = 300;
   const down = 380;
-  front.animate([pose(0), pose(-90)], { duration: up, delay, easing: "cubic-bezier(.45, .05, .8, .6)", fill: "both" });
+  for (const box of [front, photo]) box.animate([pose(0), pose(-90)], { duration: up, delay, easing: "cubic-bezier(.45, .05, .8, .6)", fill: "both" });
   // 立起來的一瞬間另一面完全看不到，有些瀏覽器會漏出一條邊，直接收掉
   back.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 1, delay: delay + up, fill: "both" });
-  front.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 1, delay: delay + up, fill: "both" });
+  for (const box of [front, photo]) box.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 1, delay: delay + up, fill: "both" });
   const turn = back.animate([pose(90), pose(0)], { duration: down, delay: delay + up, easing: "cubic-bezier(.2, .4, .25, 1)", fill: "both" });
   shade.animate([{ opacity: 0.5 }, { opacity: 0 }], { duration: up + down, delay, easing: "ease-out", fill: "both" });
   wrap.toggleAttribute("data-flipped", true);

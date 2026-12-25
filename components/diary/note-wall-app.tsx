@@ -950,7 +950,7 @@ export function NoteWallApp({ onBack, onNotice }: NoteWallAppProps) {
 
   return (
     <section ref={rootRef} className={`note-wall-app ${noteDrag ? "is-note-dragging" : ""}`}>
-      <ArtBackdrop src="/art/chat/sky-diary.webp" tone="#a3bbe4" />
+      <ArtBackdrop src="/art/chat/sky-diary.webp" darkSrc="/art/diary/sky-dark.webp" tone="#a3bbe4" />
       <header className="note-wall-header">
         <button type="button" className="page-back-btn" onClick={onBack} aria-label="返回">
           <ChevronLeft size={24} strokeWidth={1.5} />
