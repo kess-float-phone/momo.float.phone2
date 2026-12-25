@@ -256,6 +256,15 @@ type StoryComposerAppendRequest = {
 
 const STORY_GENERATION_STATUS = ["整理場景", "續寫劇情", "打磨對白", "寫入故事"];
 const STORY_BOOK_ART = "/art/story/book.webp";
+/** 夜晚版的書。圖進到 public/art/story/ 後填 "/art/story/book-dark.webp" 就會換上；還沒有時先把白天的圖壓暗 */
+const STORY_BOOK_ART_DARK: string | undefined = undefined;
+const STORY_NIGHT_VARS = STORY_BOOK_ART_DARK ? { "--story-paper-dark": `url("${STORY_BOOK_ART_DARK}")` } : undefined;
+
+/** 「夜讀」不管系統深淺都用夜晚的書；「紙白」跟著系統；其他配色是她自己挑的淺色紙，深色模式也不換 */
+function StoryBookArt({ theme }: { theme: string }) {
+  if (theme === "night" && STORY_BOOK_ART_DARK) return <ArtBackdrop src={STORY_BOOK_ART_DARK} darkSrc={STORY_BOOK_ART_DARK} />;
+  return <ArtBackdrop src={STORY_BOOK_ART} darkSrc={theme === "paper" ? STORY_BOOK_ART_DARK : undefined} />;
+}
 
 /** 使用者的自訂 CSS 自己畫了背景、或排了頭像名字那一列：照她的，不蓋上書頁、不收起那一列 */
 function readCustomCssIntent(css?: string): { background: boolean; heads: boolean } {
@@ -641,8 +650,8 @@ export function StoryApp({ onClose }: StoryAppProps) {
   const uiPrefs = currentSession?.uiPrefs || {};
   const customFontSource = uiPrefs.customFontDataUrl || uiPrefs.customFontUrl || "";
   const storyShellStyle = customFontSource
-    ? ({ "--story-font": '"StoryCustomFont", "Songti TC", "Noto Serif TC", "Noto Serif SC", "Songti SC", serif' } as CSSProperties)
-    : undefined;
+    ? ({ ...STORY_NIGHT_VARS, "--story-font": '"StoryCustomFont", "Songti TC", "Noto Serif TC", "Noto Serif SC", "Songti SC", serif' } as CSSProperties)
+    : STORY_NIGHT_VARS as CSSProperties | undefined;
   const customFontFace = customFontSource
     ? `@font-face{font-family:"StoryCustomFont";src:url(${JSON.stringify(customFontSource)});font-display:swap;}`
     : "";
@@ -2074,7 +2083,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
   if (!ready) {
     return (
       <div className="story-app-shell" data-story-theme="paper" data-art="on" aria-busy="true">
-        <ArtBackdrop src={STORY_BOOK_ART} />
+        <StoryBookArt theme="paper" />
         <div className="story-shell-inner">{bareHeader}</div>
       </div>
     );
@@ -2083,7 +2092,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
   if (characters.length === 0) {
     return (
       <div className="story-app-shell" data-story-theme="paper" data-art="on">
-        <ArtBackdrop src={STORY_BOOK_ART} />
+        <StoryBookArt theme="paper" />
         <div className="story-shell-inner">
           {bareHeader}
 
@@ -2196,7 +2205,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
     >
       {/* Styles moved to styles/story.css */}
       {customFontFace ? <style>{customFontFace}</style> : null}
-      {showBookArt ? <ArtBackdrop src={STORY_BOOK_ART} /> : null}
+      {showBookArt ? <StoryBookArt theme={uiPrefs.theme || "paper"} /> : null}
       {uiPrefs.wallpaper ? <div className="story-wallpaper-layer" style={{ backgroundImage: `url(${uiPrefs.wallpaper})` }} /> : null}
       {currentSession.customCSS ? (
         <SessionCustomCSS css={currentSession.customCSS} scope={sessionScope} />

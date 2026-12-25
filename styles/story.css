@@ -85,6 +85,8 @@
           --art-veil: linear-gradient(rgb(10 20 42 / 78%), rgb(8 17 36 / 84%));
           background-color: rgb(12 22 44);
         }
+        /* 有夜晚版的書就不用再壓暗 */
+        .story-app-shell .art-backdrop.art-backdrop[data-night] { --art-veil: linear-gradient(transparent, transparent); }
 
         /* === 頂部標題欄：浮在書的上緣 === */
         .story-header {
@@ -660,7 +662,7 @@
           display: flex;
           flex-direction: column;
           /* 取書頁中間那塊紙紋放大，邊緣的裝訂線和緞帶不進畫面 */
-          background: var(--story-paper-veil, linear-gradient(transparent, transparent)), url("/art/story/book.webp") 52% 62% / 175% auto no-repeat var(--c-story-bg-top);
+          background: var(--story-paper-veil, linear-gradient(transparent, transparent)), var(--story-paper-art, url("/art/story/book.webp")) 52% 62% / 175% auto no-repeat var(--c-story-bg-top);
           color: var(--c-story-text);
           font-family: var(--story-font);
           overflow: hidden;
@@ -669,7 +671,10 @@
         .story-app-shell:is([data-story-theme="warm"], [data-story-theme="rose"], [data-story-theme="sage"]) { --story-paper-veil: linear-gradient(color-mix(in srgb, var(--c-story-bg-bottom) 62%, transparent), color-mix(in srgb, var(--c-story-bg-bottom) 62%, transparent)); }
         .story-app-shell[data-story-theme="ink"] { --story-paper-veil: linear-gradient(rgb(255 255 255 / 42%), rgb(255 255 255 / 42%)); }
         :where(html[data-float-theme="dark"][data-float-dark]) .story-app-shell[data-story-theme="paper"],
-        .story-app-shell[data-story-theme="night"] { --story-paper-veil: linear-gradient(rgb(11 22 44 / 87%), rgb(9 18 37 / 90%)); }
+        .story-app-shell[data-story-theme="night"] {
+          --story-paper-art: var(--story-paper-dark, url("/art/story/book.webp"));
+          --story-paper-veil: linear-gradient(rgb(11 22 44 / 87%), rgb(9 18 37 / 90%));
+        }
         .story-settings-header {
           padding: var(--page-header-safe-top, 48px) 12px 0;
           box-sizing: border-box;
