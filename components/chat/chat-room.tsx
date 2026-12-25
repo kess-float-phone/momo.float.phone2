@@ -3402,14 +3402,14 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
 
         const mediaLabels: Record<string, string> = {
             red_packet: "發了一個紅包",
-            transfer: "發了一筆轉賬",
+            transfer: "發了一筆轉帳",
             payment_request: "發起了代付請求",
             sticker: "發了一個表情",
             image: "發了一張照片",
             location: "分享了位置",
-            audio: "發了一條語音",
+            audio: "發了一則語音",
             music_share: "分享了音樂",
-            xiaohongshu_note_share: "分享了一條小紅書帖子",
+            xiaohongshu_note_share: "分享了一則小紅書貼文",
             app_card: "分享了一張應用卡片",
             quote: "引用回覆",
         };
@@ -3423,9 +3423,9 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                 return m.mediaData?.label ? `發了一張照片: ${m.mediaData.label}` : "發了一張照片";
             }
             if (m.mediaType === "location") return `分享了位置: ${m.mediaData?.label || ""}`.trim();
-            if (m.mediaType === "audio") return `發了一條語音: ${m.mediaData?.label || ""}`.trim();
+            if (m.mediaType === "audio") return `發了一則語音: ${m.mediaData?.label || ""}`.trim();
             if (m.mediaType === "music_share") return `分享了音樂: ${m.mediaData?.musicTitle || ""}`.trim();
-            if (m.mediaType === "xiaohongshu_note_share") return `分享了一條小紅書帖子: ${m.mediaData?.xiaohongshuTitle || ""}`.trim();
+            if (m.mediaType === "xiaohongshu_note_share") return `分享了一則小紅書貼文: ${m.mediaData?.xiaohongshuTitle || ""}`.trim();
             if (m.mediaType === "app_card") return `分享了${m.mediaData?.appName || "APP"}卡片: ${m.mediaData?.appCardTitle || m.mediaData?.appCardSummary || ""}`.trim();
             if (m.mediaType === "quote") return `引用回覆: ${m.mediaData?.quotePreview || ""}`.trim();
             if (m.mediaType === "payment_request") return `發起了代付請求: ${m.mediaData?.paymentRequestAmountLabel || m.mediaData?.amount || ""}`.trim();

@@ -1,7 +1,7 @@
 "use client";
 
 // 獨家特調 · 酒材頁（線上材料）與配方頁（線上配方）：
-// 雙列瀑布 / 寬卡列表 + 詳情彈層（入櫃·點贊·評論樓中樓）。官網專用，
+// 雙列瀑布 / 寬卡列表 + 詳情彈層（入櫃·按讚·評論樓中樓）。官網專用，
 // 未配後端（自部署）或表未建時按「還沒開張」處理，不打擾本地玩法。
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
@@ -394,7 +394,7 @@ export function MixologyHall({
             setRecipes((prev) => prev.map((e) => (e.id === id ? { ...e, ...patch } : e)));
             setDetailRecipe((prev) => (prev?.id === id ? { ...prev, ...patch } as MixHallRecipe : prev));
         }
-        // 寫穿會話快取：點贊/入櫃/評論數的變化在切 TAG 回來後不回退
+        // 寫穿會話快取：按讚/入櫃/評論數的變化在切 TAG 回來後不回退
         for (const cached of listCacheRef.current.values()) {
             if (type === "material") cached.materials = cached.materials.map((e) => (e.id === id ? { ...e, ...patch } as MixHallMaterial : e));
             else cached.recipes = cached.recipes.map((e) => (e.id === id ? { ...e, ...patch } as MixHallRecipe : e));
@@ -409,7 +409,7 @@ export function MixologyHall({
             const { liked, likeCount } = await toggleHallLike(type, id);
             patchEntry(type, id, { likedByMe: liked, likeCount });
         } catch (error) {
-            onToast(error instanceof Error ? error.message : "點贊失敗");
+            onToast(error instanceof Error ? error.message : "按讚失敗");
         } finally {
             setLikePending((prev) => prev.filter((k) => k !== key));
         }
@@ -612,7 +612,7 @@ export function MixologyHall({
             data-pending={likePending.includes(`${type}:${entry.id}`) ? "true" : undefined}
             onClick={() => void handleLike(type, entry.id)}
             disabled={likePending.includes(`${type}:${entry.id}`)}
-            aria-label="點贊"
+            aria-label="按讚"
         >
             <Heart size={15} fill={entry.likedByMe ? "currentColor" : "none"} />
             {entry.likeCount}
@@ -725,7 +725,7 @@ export function MixologyHall({
         <>
             {renderBody()}
 
-            {/* 官方出廠件詳情：本地內容，無點贊/評論/入櫃——吧檯槽位裡直接可選 */}
+            {/* 官方出廠件詳情：本地內容，無按讚/評論/入櫃——吧檯槽位裡直接可選 */}
             {officialDetail ? inOverlay(
                 <div className="mix-sheet-mask" onClick={() => setOfficialDetail(null)}>
                     <div className="mix-sheet" onClick={(e) => e.stopPropagation()}>

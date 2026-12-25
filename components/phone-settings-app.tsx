@@ -431,7 +431,7 @@ export function PhoneSettingsApp({ onClose, onNotice }: SettingsPageProps) {
                                         <span className="settings-row-icon" aria-hidden="true"><Activity size={19} strokeWidth={1.75} /></span>
                                         <span className="settings-tools-menu-copy">
                                             <span className="menu-label">管理中心</span>
-                                            <span className="menu-desc settings-tools-menu-desc">舉報佇列、應用稽核與使用者封禁</span>
+                                            <span className="menu-desc settings-tools-menu-desc">舉報佇列、應用審核與使用者封禁</span>
                                         </span>
                                         <ChevronRight size={16} className="settings-account-chevron" aria-hidden="true" />
                                     </button>
