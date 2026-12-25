@@ -71,11 +71,14 @@
 .dreams-empty { margin: auto; padding: 24px; }
 .dream-loading, .dream-error { font-size: var(--small); text-align: center; padding: 12px; }
 .dreams-app:has(.dream-loading) .dream-sky, .dream-writer:has(.dream-loading)::before { animation: dream-wait 18s ease-in-out both; }
-.dream-stage, .dream-writer {
+/* 看夢永遠是夜裡；寫夢跟著深淺色（淺色沿用首頁的天空和字色）。 */
+.dream-stage, [data-float-dark]:where([data-float-theme="dark"]) .dream-writer {
   --sky: var(--midnight);
   --mist: .19;
   --ink: #eef6ff;
   --quiet: #b5cddf;
+}
+.dream-stage, .dream-writer {
   position: absolute; inset: 0; overflow: hidden; isolation: isolate;
   background: var(--sky); color: var(--ink); display: flex;
 }
@@ -96,6 +99,8 @@
 }
 .dream-descent::after { --from: 61%; }
 .dream-stage[data-wake="true"] { --sky: var(--morning); --ink: #142f48; --quiet: #34516a; }
+/* 深色時醒來是天剛亮的暗藍，不突然刺眼 */
+[data-float-dark]:where([data-float-theme="dark"]) .dream-stage[data-wake="true"] { --sky: #27435f; --ink: #f1f8ff; --quiet: #c6dded; }
 .dream-dawn { inset: -100% 0 0; background: linear-gradient(transparent 2%, var(--midnight) 53%); animation: dream-light .86s ease-out both; }
 .dream-position, .dream-skip-btn { position: absolute; top: var(--page-header-safe-top, 48px); font-size: var(--small); line-height: 36px; color: var(--quiet); }
 .dream-position { left: 20px; font-variant-numeric: tabular-nums; }
@@ -115,14 +120,15 @@
 .dream-speaker, .dream-wake-hint, .dream-wake-tap { display: block; font: 400 var(--small)/2 var(--float-body); letter-spacing: .14em; color: var(--quiet); margin-block: 8px; }
 .dream-fragment[data-type="memory"] { width: 82%; border-left: 1px solid var(--quiet); padding-left: 21px; animation-name: dream-recall; }
 .dream-fragment[data-type="monologue"] { padding-left: 12%; text-align: right; font-size: calc(17px * var(--app-text-scale,1)); animation-name: dream-thought; }
-.dream-fragment[data-type="blank"] { position: absolute; inset: 0; max-height: none; width: auto; background: radial-gradient(ellipse at 40% 60%,#8bb3d450,transparent 62%); animation: dream-pause 2s ease-in-out both; }
+.dream-fragment[data-type="blank"] { pointer-events: none; position: absolute; inset: 0; max-height: none; width: auto; background: radial-gradient(ellipse at 40% 60%,#8bb3d450,transparent 62%); animation: dream-pause 2s ease-in-out both; }
 .dream-wake-story, .dream-wake-card { animation-delay: .52s; font-size: calc(17px * var(--app-text-scale,1)); }
 .dream-wake-card, .dream-wake-hint, .dream-wake-tap { text-align: center; }
 .dream-wake-label { font-size: 1.8em; letter-spacing: .16em; }
 .dream-wake-actions { margin-top: 34px; display: flex; justify-content: center; gap: 16px; }
 .dreams-app .dream-btn-primary { border: 1px solid currentColor; border-radius: 30px; }
 .dreams-app .dream-writer { z-index: 80; flex-direction: column; animation: dream-rise .42s ease-out; }
-.dream-writer::before { content: ""; position: absolute; inset: -14%; z-index: -1; background: var(--cloud), var(--midnight); background-blend-mode: luminosity; opacity: .13; }
+.dream-writer::before { content: ""; position: absolute; inset: -14%; z-index: -1; background: var(--cloud), var(--sky); background-blend-mode: luminosity; opacity: .3; }
+[data-float-dark]:where([data-float-theme="dark"]) .dream-writer::before { opacity: .13; }
 .dream-header { display: flex; align-items: center; gap: 8px; padding: var(--page-header-safe-top,48px) 12px 4px; flex-shrink: 0; }
 .dream-back-btn { width: 44px; display: grid; place-items: center; }
 .dream-title { flex: 1; font: 400 17px var(--dream-title); }
