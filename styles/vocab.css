@@ -1,4 +1,6 @@
 /* styles/vocab.css — 背單字 App（照 docs/ui-targets/背單字）。作用域：.vb-app 內，顏色集中在最上面。 */
+/* 音標整串用同一個字型（Noto Serif，字重 330）；斜線用照圖的數字字型 */
+@font-face { font-family: "Float IPA"; src: url("/fonts/art-digits/serif-ipa.woff2") format("woff2"); font-display: swap; }
 .vb-app {
   --vb-ink: #203a18;
   --vb-font: var(--float-art-serif-regular);
@@ -7,6 +9,7 @@
   --vb-mark: #1b3513;
   --vb-sub: #54664e;
   --vb-press-edge: #263f1c;
+  --vb-turn: #2c4524;
   --vb-ease: cubic-bezier(.22, .8, .3, 1);
   --vb-faint: #6f7259;
   --vb-paper: #f6f2ec;
@@ -38,6 +41,7 @@
   --vb-font: var(--float-art-serif);
   --vb-bar: #dfe9dc;
   --vb-heavy: 0px;
+  --vb-turn: #dfe9dc;
   --vb-mark: #dfe9dc;
   --vb-sub: #b6c6bc;
   --vb-faint: #b6c6bc;
@@ -83,7 +87,7 @@
 .vb-app button { color: inherit; border: 0; background: none; padding: 0; margin: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .vb-app :is(h2, p, ul, dl, dd) { margin: 0; padding: 0; font-weight: 400; }
 .vb-app .lucide { flex: none; stroke-width: 1.3; }
-.vb-app .lucide-ellipsis { stroke-width: 1.2; fill: currentColor; }
+.vb-app .lucide-ellipsis { stroke-width: 1.45; fill: currentColor; }
 .vb-app :is(button, input, textarea):focus-visible { outline: 2px solid var(--vb-ink); outline-offset: 2px; }
 .vb-small { font-size: var(--art-small); line-height: 1.5; color: var(--vb-sub); }
 .vb-view { flex: 1 0 auto; display: flex; flex-direction: column; animation: vb-view-in 260ms var(--vb-ease); }
@@ -93,8 +97,8 @@
 .vb-paper { position: relative; background: var(--vb-grain) 0 0 / 332px, url("/art/vocab/face.webp") 0 0 / 100% 100%; background-blend-mode: multiply, normal; border-radius: 13.4px; box-shadow: var(--vb-shadow); }
 /* 亮邊：從設計圖取的九宮格，四角不變形 */
 .vb-paper::after { content: ""; position: absolute; inset: 0; pointer-events: none; border: 15.8px solid transparent; border-image: url("/art/vocab/rim.webp") 40 / 15.8px stretch; }
-:where([data-float-theme="dark"][data-float-dark="app"]) .vb-app .vb-paper { background: var(--vb-paper); }
-:where([data-float-theme="dark"][data-float-dark="app"]) .vb-app .vb-paper::after { display: none; }
+:where([data-float-theme="dark"][data-float-dark="app"]) .vb-app :is(.vb-paper, .vb-deck::after) { background: var(--vb-grain) 0 0 / 332px, var(--vb-paper); background-blend-mode: multiply, normal; }
+:where([data-float-theme="dark"][data-float-dark="app"]) .vb-app .vb-paper::after { opacity: .08; }
 :where([data-float-theme="dark"][data-float-dark="app"]) .vb-app > .art-backdrop { --art-veil: linear-gradient(rgb(4 20 38 / 82%), rgb(3 14 28 / 88%)); }
 
 /* 複習：照圖的比例，進度、卡片、按鈕之間的留白一起伸縮 */
@@ -102,8 +106,8 @@
   flex: 1 0 auto;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  /* 多出來的高度照設計圖各段的比例分，卡片也一起長 */
-  grid-template-rows: auto minmax(18px, 49fr) minmax(min-content, 211fr) minmax(34px, 61fr) auto minmax(14px, 46fr) auto minmax(8px, 50fr);
+  /* 上面幾段照設計圖放大約 1.2 倍就停，剩下的高度留在分頁列上方 */
+  grid-template-rows: auto minmax(18px, 60px) minmax(min-content, 240px) minmax(34px, 76px) auto minmax(12px, 30px) auto minmax(8px, 1fr);
   padding: 24px 24px 0;
 }
 .vb-review > :nth-child(1) { grid-row: 1; }
@@ -126,12 +130,12 @@
 .vb-deck::before { content: ""; position: absolute; inset: -12.7px -29.5px -61.1px -7.9px; pointer-events: none; border-style: solid; border-color: transparent; border-width: 44.3px 60.9px 92.6px 39.6px; border-image: url("/art/vocab/deck.webp") 112 154 234 100 fill / 44.3px 60.9px 92.6px 39.6px stretch; }
 /* 翻面或換卡時露出來的第二張，也要有紙紋 */
 .vb-deck::after { content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: 13.4px; background: var(--vb-grain) 120px 90px / 332px, url("/art/vocab/face.webp") 0 0 / 100% 100%; background-blend-mode: multiply, normal; }
-:where([data-float-theme="dark"][data-float-dark="app"]) .vb-app .vb-deck:is(*, *)::before { border: 0; border-image: none; border-radius: 12px; inset: 10px -9px -10px 8px; background: var(--vb-leaf); transform: rotate(-.6deg); box-shadow: 6px 16px 30px -4px var(--vb-shade), 1px 2px 5px var(--vb-shade); }
-:where([data-float-theme="dark"][data-float-dark="app"]) .vb-app .vb-deck::after { content: ""; position: absolute; border-radius: 12px; inset: 6px -4px -5px 6px; background: var(--vb-under); transform: rotate(.3deg); box-shadow: 0 1px 3px var(--vb-shade); }
+:where([data-float-theme="dark"][data-float-dark="app"]) .vb-app .vb-deck::before { border-image-source: url("/art/vocab/deck-night.webp"); }
+:where([data-float-theme="dark"][data-float-dark="app"]) .vb-app .vb-deck::after { background: var(--vb-paper); }
 .vb-deck > * { position: relative; z-index: 1; }
 .vb-deck .vb-paper { box-shadow: none; }
 .vb-deck > .vb-ghost .vb-paper { box-shadow: 0 1px 2px rgb(74 88 50 / 22%), 2px 6px 16px rgb(80 94 58 / 24%); }
-:where([data-float-theme="dark"][data-float-dark="app"]) .vb-app .vb-deck .vb-paper { box-shadow: inset 0 1px 0 rgb(255 255 255 / 9%), 0 1px 3px var(--vb-shade); }
+:where([data-float-theme="dark"][data-float-dark="app"]) .vb-app .vb-deck .vb-paper { box-shadow: none; }
 .vb-flash, .vb-flash-inner { display: grid; grid-template-columns: minmax(0, 1fr); width: 100%; }
 .vb-flash { position: relative; perspective: 1300px; transition: scale 160ms ease-out; }
 .vb-flash:has(.vb-flip:active) { scale: .988; }
@@ -148,15 +152,17 @@
 .vb-flash-inner { position: relative; pointer-events: none; transform-style: preserve-3d; transition: transform 560ms cubic-bezier(.35, .1, .25, 1); }
 .vb-flash[data-flipped="true"] .vb-flash-inner { transform: rotateY(180deg); }
 .vb-face, .vb-note { min-height: 208px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 22px 20px 0 28px; }
-.vb-gap { flex: 33 1 16px; }
-.vb-gap:nth-of-type(2) { flex: 19 1 0; }
-.vb-gap:nth-of-type(3) { flex: 19 1 29px; }
-.vb-gap:nth-of-type(4) { flex: 9 1 20px; }
+/* 單字、音標、翻面之間照圖的距離不撐開；卡片高出來的部分分在整組的上下 */
+.vb-gap { flex: 13 1 16px; }
+.vb-gap:nth-of-type(2) { flex: 0 1 0; }
+.vb-gap:nth-of-type(3) { flex: 0 1 26px; }
+.vb-gap:nth-of-type(4) { flex: 16 1 20px; }
+.vb-word + .vb-gap:has(+ .vb-gap) { flex-basis: 24px; }
 .vb-face { grid-area: 1 / 1; min-width: 0; position: relative; container-type: inline-size; overflow-wrap: anywhere; -webkit-backface-visibility: hidden; backface-visibility: hidden; }
 .vb-face.is-back { transform: rotateY(180deg); }
 .vb-ghost .vb-face:has(.vb-meaning), .vb-face.is-back { gap: 7px; padding: 40px 24px 44px; }
 .vb-face:has(.vb-meaning) .vb-face:not(.is-back) > .vb-turn { padding-left: 5px; }
-.vb-turn { display: flex; align-items: center; justify-content: center; gap: 9px; font-size: var(--art-small); letter-spacing: .1em; line-height: 1.55; }
+.vb-turn { display: flex; align-items: center; justify-content: center; gap: 9px; font-size: var(--art-small); color: var(--vb-turn); letter-spacing: .1em; line-height: 1.55; }
 .vb-corner { position: absolute; top: calc(10.7% - 9px); left: 22px; }
 .vb-app .vb-mark { position: absolute; top: calc(10.7% - 24px); right: 3px; width: 44px; height: 44px; display: grid; place-items: center; color: var(--vb-mark); }
 .vb-app button.vb-mark:not(:disabled) { pointer-events: auto; }
@@ -167,14 +173,14 @@
 :where([data-float-theme="dark"][data-float-dark="app"]) .vb-app .vb-press { color: var(--vb-ink); -webkit-text-stroke: 0; text-shadow: 0 1px 0 rgb(0 0 0 / 45%); }
 :where([data-float-theme="dark"][data-float-dark="app"]) .vb-app .vb-press.is-ink { display: none; }
 /* 音標與喇叭：沒有音標時只剩喇叭，兩個都沒有就不占位子 */
-.vb-sound { display: flex; align-items: center; justify-content: center; gap: 0; max-width: 100%; min-height: 44px; padding-left: 8px; margin: -7px 0 0; color: var(--vb-faint); }
-.vb-ipa { min-width: 0; font-size: calc(20px * var(--app-text-scale, 1)); line-height: 1.4; }
+.vb-sound { display: flex; align-items: center; justify-content: center; gap: 0; max-width: 100%; min-height: 44px; padding-left: 11px; margin: -4px 0 0; color: var(--vb-faint); }
+.vb-ipa { min-width: 0; font-size: calc(17px * var(--app-text-scale, 1)); line-height: 1.4; }
+.vb-app .vb-speak .lucide { stroke-width: 1.15; }
 .vb-app .vb-speak { flex: none; width: 44px; height: 44px; display: grid; place-items: center; color: var(--vb-faint); }
 .vb-face:not(.is-back) .vb-speak:not(:disabled) { pointer-events: auto; }
 .vb-app .vb-speak[data-speaking] { color: var(--vb-ink); }
 .vb-row-ipa { margin-left: 8px; }
-/* 內建明體缺幾個音標字母，混字型會忽寬忽窄：整串用同一個有齊的字型 */
-.phone-shell .vb-app :is(.vb-ipa, .vb-row-ipa) { font-family: "Times New Roman", var(--float-heading, serif); letter-spacing: .042em; -webkit-text-stroke: .06px currentColor; }
+.phone-shell .vb-app :is(.vb-ipa, .vb-row-ipa) { font-family: "Float IPA", "Float Art Digits", var(--float-heading, serif); letter-spacing: .06em; }
 .vb-turn { position: absolute; inset: auto 0 17px; display: flex; align-items: center; justify-content: center; gap: 9px; font-size: var(--art-small); letter-spacing: .1em; }
 .vb-back-word { font-size: calc(17px * var(--app-text-scale, 1)); color: var(--vb-sub); }
 .vb-meaning { font-size: calc(24px * var(--app-text-scale, 1)); line-height: 1.4; letter-spacing: .04em; text-shadow: var(--vb-emboss); }
@@ -189,7 +195,7 @@
 .vb-app .vb-review .vb-pill.is-main { padding-left: 19px; }
 .vb-app .vb-review .vb-pill:not(.is-main) { padding-left: 17px; }
 .phone-shell .vb-app.vb-app .vb-progress h2 { -webkit-text-stroke: calc(var(--vb-heavy) * 1.3) currentColor; }
-.vb-app :is(.vb-tabs button) { -webkit-text-stroke: var(--vb-heavy) currentColor; }
+.vb-app :is(.vb-tabs button) { -webkit-text-stroke: calc(var(--vb-heavy) * .8) currentColor; }
 .vb-app :is(.page-title, .vb-count) { -webkit-text-stroke: calc(var(--vb-heavy) * .6) currentColor; }
 .vb-app .vb-pill.is-main { background: var(--vb-pill-main); border-color: var(--vb-main-edge); }
 .vb-app button:active:not(:disabled) { opacity: .66; }

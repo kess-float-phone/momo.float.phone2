@@ -10,6 +10,7 @@
 | tc/sans-*.woff2 | Noto Sans CJK TC 400，繁中內文 | Noto-CJK-license.txt |
 | tc/serif-*.woff2 | Noto Serif CJK TC 400，繁中標題與圖示名稱 | Noto-CJK-license.txt |
 | tc/serif-light-*.woff2 | Noto Serif CJK TC 300（Light），照設計圖做的頁面標題與數字 | Noto-CJK-license.txt |
+| ../art-digits/serif-ipa.woff2 | Noto Serif 330，背單字的音標（用 subset-font 取拉丁字母、IPA 區與重音，不含斜線） | ../art-digits/NotoSerif-OFL.txt |
 | tc/sans-light-*.woff2 | Noto Sans TC 300（Light），照設計圖做的頁面小字、備註、日期 | NotoSansTC-OFL.txt |
 
 繁中字型取自 [Noto CJK](https://github.com/notofonts/noto-cjk) 的 Debian fonts-noto-cjk 套件。Noto Sans CJK TC 2.004 © 2014–2021 Adobe，Noto Serif CJK TC 2.003 © 2017–2024 Adobe。各取 Regular TTC 第 4 個字面。PingFang TC 只使用裝置內建字型，專案沒有散布 Apple 字型檔。
