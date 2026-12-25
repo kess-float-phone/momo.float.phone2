@@ -180,8 +180,8 @@ html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:not(:has
 .phone-shell[data-home-glass="sky"] [data-hg-side="clouds"] { --hg-field: rgb(255 255 255 / 4%); }
 /* 交界附近的雲最亮，欄位底帶一點點夜紫，白字才夠清楚；離開就沒有 */
 html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"] [data-hg-near][data-hg-side="clouds"] { --hg-field: rgb(52 42 66 / 24%); }
-/* 交界正下方的空心按鈕也墊一點暮色，白字才站得住 */
-html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"] :is(.settings-inner, .settings-main-menu, .rw-body, .modal-overlay) :is([data-hg-near][data-hg-side="clouds"]:is(button, .ui-btn), [data-hg-near][data-hg-side="clouds"] :is(.ui-btn, .settings-pill, .data-chip, .settings-ball-choice)):not([data-active="true"], [aria-pressed="true"], .ui-toggle, .menu-item, .g-card, .ui-config-card, .binding-picker-body *, [class*="choice"], [class*="chip"]) { background-color: rgb(52 42 66 / 42%); color: #fff; }
+/* 交界正下方有框的按鈕也墊一點暮色，白字才站得住；選項、整列可點的文字不墊，免得像被選到 */
+html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"] :is(.settings-inner, .settings-main-menu, .rw-body, .modal-overlay) :is([data-hg-near][data-hg-side="clouds"]:is(.ui-btn, .rw-btn, .settings-pill), [data-hg-near][data-hg-side="clouds"] :is(.ui-btn, .rw-btn, .settings-pill)):not([data-active="true"], [aria-pressed]) { background-color: rgb(52 42 66 / 42%); color: #fff; }
 /* 彈窗的玻璃略白一點，裡面的白字都帶一圈暮色光暈 */
 html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"] .modal-overlay [data-hg-side="clouds"]:not([data-hg-near], input, textarea, select) { text-shadow: 0 0 3px rgb(var(--hg-halo) / 62%), 0 0 9px rgb(var(--hg-halo) / 56%), 0 0 18px rgb(var(--hg-halo) / 44%); }
 .phone-shell[data-home-glass="sky"] .settings-main-menu:has(.modal-overlay) > .settings-account-card { opacity: .12; animation: none; }
@@ -189,8 +189,8 @@ html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"] .modal-o
 /* 還沒有頭像：淡紙色圓底、深字，停在晚霞上也清楚 */
 html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"] .ui-avatar-upload:not(:has(img)) { background: rgb(250 248 252 / 72%); }
 html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"] .ui-avatar-upload:not(:has(img)) > * { color: #18203a !important; text-shadow: none; }
-/* 全螢幕編輯：整張是一張淺色的紙，從天空到雲海都是深字 */
-html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:has(> .phone-wallpaper:not([data-custom])) .modal-expand textarea { background: rgb(250 248 252 / 66%) !important; color: rgb(24 32 54) !important; -webkit-text-fill-color: rgb(24 32 54); caret-color: rgb(24 32 54); text-shadow: none !important; }
+/* 全螢幕編輯：天空那段只有淡淡一層白，雲海那段白一點，整張都用深字 */
+html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:has(> .phone-wallpaper:not([data-custom])) .modal-expand textarea { background: linear-gradient(rgb(250 248 252 / 22%), rgb(250 248 252 / 28%) 18%, rgb(250 248 252 / 50%) 32%, rgb(250 248 252 / 54%)) !important; color: rgb(24 32 54) !important; -webkit-text-fill-color: rgb(24 32 54); caret-color: rgb(24 32 54); text-shadow: none !important; }
 
 /* 提示字比填好的字淡，一眼分得出來 */
 .phone-shell[data-home-glass="sky"] [data-hg-side="clouds"] { --hg-hint: 72%; }
