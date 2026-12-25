@@ -30,7 +30,6 @@
   --sky-solid: #2b323c;
   --sky-panel: rgb(43 50 60 / 86%);
   --sky-under: url("/art/chat/sky-room-dark.webp");
-  --sky-under-dim: rgb(25 32 43 / 40%);
   --sky-deep: #19202b;
   --sky-dot: #f2b98f;
   --system-scrim: rgb(10 13 18 / 40%);
@@ -64,7 +63,7 @@
   --ui-hairline: var(--sky-line);
   --ui-press: var(--sky-press);
   /* 天空往上收之後，底下接的還是雲海（同一張圖的下半張），不是一片素色 */
-  background: linear-gradient(var(--sky-under-dim, transparent) 0 0), var(--sky-deep) var(--sky-under, url("/art/chat/sky.webp")) 50% 100% / 100% 200% no-repeat;
+  background: var(--sky-deep) var(--sky-under, url("/art/chat/sky.webp")) 50% 100% / 100% 200% no-repeat;
   color: var(--sky-muted);
 }
 .phone-shell .chat-list-page > .chat-list-sky { -webkit-mask-image: linear-gradient(#000 76%, transparent); mask-image: linear-gradient(#000 76%, transparent); }
@@ -76,7 +75,7 @@
 
 /* 夜色：直接用聊天室那張夜空（地平線、飛機和淺色這張同一個位置）。只在地平線下緣、分頁籤那一帶淡淡壓一層灰 */
 :where([data-float-theme="dark"][data-float-dark="app"]) .chat-list-page :is(.art-backdrop.art-backdrop, .chat-list-tabs) {
-  --art-veil: linear-gradient(transparent 41.6%, rgb(28 34 43 / 34%) 44%, rgb(28 34 43 / 30%) 52%, rgb(28 34 43 / 12%) 62%);
+  --art-veil: linear-gradient(transparent 41.6%, rgb(28 34 43 / 34%) 44%, rgb(28 34 43 / 30%) 52%, rgb(28 34 43 / 12%) 62%, transparent 80%);
   background-color: #242d39;
 }
 /* 聯絡人、主頁把地平線推到標題列下面，搜尋列和名字壓在最亮的那段天空上，要多壓一點 */

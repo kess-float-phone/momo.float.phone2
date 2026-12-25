@@ -43,6 +43,12 @@ type ChatContactsListProps = {
     onPendingAddContactBack?: () => void;
 };
 
+/** 一次先畫這麼多人，捲到接近底部再補下一批；人再多，切過來的時間都一樣 */
+const CONTACT_BATCH = 24;
+/** 姓氏字首查過就記住：打字搜尋、重新整理時不用每個人重查拼音 */
+const initialCache = new Map<string, string>();
+const nameOrder = new Intl.Collator();
+
 export function ChatContactsList({ onCloseApp, onSelectSession, onSelectMascot, pendingAddContactId, onPendingAddContactConsumed, onPendingAddContactBack }: ChatContactsListProps) {
     const [contacts, setContacts] = useState<(ChatContact & { char?: Character })[]>([]);
     const [contactFilter, setContactFilter] = useState("");
@@ -66,6 +72,9 @@ export function ChatContactsList({ onCloseApp, onSelectSession, onSelectMascot, 
     const deferredContactFilter = useDeferredValue(contactFilter);
     const bodyRef = useRef<HTMLDivElement>(null);
     const sectionRefs = useRef<Record<string, HTMLDivElement | null>>({});
+    const [shown, setShown] = useState(CONTACT_BATCH);
+    const moreRef = useRef<HTMLDivElement>(null);
+    const [jumpTo, setJumpTo] = useState<string | null>(null);
 
     useEffect(() => {
         let cancelled = false;
@@ -96,21 +105,26 @@ export function ChatContactsList({ onCloseApp, onSelectSession, onSelectMascot, 
         const first = name.charAt(0);
         // Already A-Z or a-z
         if (/[a-zA-Z]/.test(first)) return first.toUpperCase();
+        const cached = initialCache.get(first);
+        if (cached) return cached;
         // Chinese → pinyin
+        let letter = "#";
         const py = pinyin(first, { toneType: "none", type: "array" });
         if (py.length > 0 && /[a-zA-Z]/.test(py[0].charAt(0))) {
-            return py[0].charAt(0).toUpperCase();
+            letter = py[0].charAt(0).toUpperCase();
         }
-        return "#";
+        initialCache.set(first, letter);
+        return letter;
     }
 
     const refresh = useCallback(() => {
         const rawContacts = loadChatContacts();
+        const charById = new Map(chars.map(ch => [ch.id, ch]));
         const enriched = rawContacts.map(c => ({
             ...c,
-            char: chars.find(ch => ch.id === c.characterId)
+            char: charById.get(c.characterId)
         })).filter(c => c.char);
-        enriched.sort((a, b) => (a.char?.name || "").localeCompare(b.char?.name || ""));
+        enriched.sort((a, b) => nameOrder.compare(a.char?.name || "", b.char?.name || ""));
         setContacts(enriched);
 
         const posts = loadMomentPosts();
@@ -151,6 +165,36 @@ export function ChatContactsList({ onCloseApp, onSelectSession, onSelectMascot, 
         return { grouped: map, indexLetters: sorted };
     // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [contacts, deferredContactFilter]);
+
+    // 每個字母從第幾個人開始；畫到 shown 為止
+    const { sectionStart, total } = useMemo(() => {
+        const sectionStart: Record<string, number> = {};
+        let total = 0;
+        for (const letter of indexLetters) { sectionStart[letter] = total; total += grouped[letter].length; }
+        return { sectionStart, total };
+    }, [grouped, indexLetters]);
+
+    useEffect(() => {
+        const mark = moreRef.current;
+        if (!mark || shown >= total) return;
+        const watcher = new IntersectionObserver(
+            entries => { if (entries.some(e => e.isIntersecting)) setShown(n => n + CONTACT_BATCH); },
+            { root: bodyRef.current, rootMargin: "0px 0px 900px 0px" },
+        );
+        watcher.observe(mark);
+        return () => watcher.disconnect();
+    }, [shown, total]);
+
+    // 按右側字母：還沒畫到的先補到那一段（多一批，才捲得到頂），再捲過去
+    const jumpToLetter = (letter: string) => {
+        setShown(n => Math.max(n, sectionStart[letter] + CONTACT_BATCH));
+        setJumpTo(letter);
+    };
+    useEffect(() => {
+        if (!jumpTo) return;
+        setJumpTo(null);
+        scrollElementWithinContainer(bodyRef.current, sectionRefs.current[jumpTo], { behavior: "smooth", block: "start" });
+    }, [jumpTo]);
 
     const handleAccept = async (req: FriendRequest) => {
         setIsProcessing(true);
@@ -264,11 +308,11 @@ export function ChatContactsList({ onCloseApp, onSelectSession, onSelectMascot, 
                         {indexLetters.length === 0 && (
                             <div className="ui-empty"><span className="menu-desc">找不到符合的聯絡人</span></div>
                         )}
-                        {indexLetters.map(letter => (
+                        {indexLetters.filter(letter => sectionStart[letter] < shown).map(letter => (
                             <div key={letter} ref={el => { sectionRefs.current[letter] = el; }} className="flex flex-col gap-0">
                                 <div className="contact-letter-header">{letter}</div>
                                 <div className="chat-inbox-rows">
-                                {grouped[letter].map(c => {
+                                {grouped[letter].slice(0, shown - sectionStart[letter]).map(c => {
                                     const char = c.char!;
                                     return (
                                         <div
@@ -300,6 +344,7 @@ export function ChatContactsList({ onCloseApp, onSelectSession, onSelectMascot, 
                                 </div>
                             </div>
                         ))}
+                        {shown < total && <div ref={moreRef} aria-hidden="true" />}
                     </div>
                 )}
 
@@ -310,9 +355,7 @@ export function ChatContactsList({ onCloseApp, onSelectSession, onSelectMascot, 
                             <div
                                 key={letter}
                                 className="contact-alpha-letter"
-                                onClick={() => {
-                                    scrollElementWithinContainer(bodyRef.current, sectionRefs.current[letter], { behavior: "smooth", block: "start" });
-                                }}
+                                onClick={() => jumpToLetter(letter)}
                             >
                                 {letter}
                             </div>

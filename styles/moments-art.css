@@ -23,7 +23,7 @@
   }
 
   /* 天空往上收之後，底下接雲海最深的顏色 */
-  .chat-main-content:has(> .moments-sky) { background: #111c34 !important; }
+  .chat-main-content:has(> .moments-sky) { background: #111c34 url("/art/chat/sky-moments.webp") 50% 100% / 100% 200% no-repeat !important; }
 
   /* 這一頁和它的彈窗都讀同一組夜藍色票 */
   .phone-shell[data-app] .moments-feed-page.moments-art.moments-art,
@@ -225,9 +225,9 @@
 
 /* Float 自己的深色：聊天室那張灰黑夜空（地平線、飛機和淺色這張同一個位置），字、線、框都是灰白 */
 :where(html[data-float-theme="dark"][data-float-dark="app"]) {
-  .chat-main-content:has(> .moments-sky) { background: linear-gradient(rgb(25 32 43 / 40%) 0 0), #19202b url("/art/chat/sky-room-dark.webp") 50% 100% / 100% 200% no-repeat !important; }
+  .chat-main-content:has(> .moments-sky) { background: #19202b url("/art/chat/sky-room-dark.webp") 50% 100% / 100% 200% no-repeat !important; }
   .moments-sky.moments-sky.moments-sky {
-    --art-veil: linear-gradient(transparent 41.6%, rgb(28 34 43 / 34%) 44%, rgb(28 34 43 / 30%) 52%, rgb(28 34 43 / 12%) 62%);
+    --art-veil: linear-gradient(transparent 41.6%, rgb(28 34 43 / 34%) 44%, rgb(28 34 43 / 30%) 52%, rgb(28 34 43 / 12%) 62%, transparent 80%);
     background-color: #242d39;
   }
   .moments-sky.moments-sky.moments-sky:has(+ .has-cover) { --art-veil: linear-gradient(rgb(28 34 43 / 90%) 40%, transparent 52%); }
