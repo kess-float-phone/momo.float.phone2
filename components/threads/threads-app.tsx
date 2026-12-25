@@ -302,7 +302,7 @@ export function ThreadsApp({ onClose }: { onClose: () => void }) {
                   <li key={post.id} className="threads-card threads-post">
                     <div className="threads-meta">
                       <div className="threads-byline">
-                        <Avatar name={auth?.username || "@"} />
+                        <Avatar name="我" />
                         <strong>@{auth?.username}</strong>
                         <time dateTime={post.timestamp}>{threadsTimeAgo(post.timestamp)}</time>
                       </div>
