@@ -184,6 +184,10 @@ const CoCreateMarkdown = memo(function CoCreateMarkdown({ content, className }: 
   );
 });
 
+function CoCreateDots() {
+  return <span className="cocreate-dots" aria-hidden="true"><b /><b /><b /></span>;
+}
+
 function CoCreateSheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   return (
     <div className="cocreate-sheet-backdrop" role="presentation" onClick={onClose}>
@@ -479,6 +483,8 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
   }, []);
   const [error, setError] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  const composerRef = useRef<HTMLTextAreaElement | null>(null);
+  const freshRef = useRef<{ key: string; ready: boolean; ids: Map<string, boolean> }>({ key: "", ready: false, ids: new Map() });
   // 生成中她自己滑過：不再自動捲動
   const userScrolledDuringGenRef = useRef(false);
   const stickToBottomRef = useRef<boolean>(true);
@@ -545,6 +551,18 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
       el.removeEventListener("touchmove", markUserScroll);
     };
   }, [view]);
+
+  useEffect(() => {
+    freshRef.current.ready = true;
+  }, [session.id, view]);
+
+  // 輸入框跟著字長高，到上限才在裡面捲
+  useEffect(() => {
+    const box = composerRef.current;
+    if (!box) return;
+    box.style.height = "";
+    if (box.scrollHeight > box.clientHeight + 2) box.style.height = `${Math.min(box.scrollHeight, 132)}px`;
+  }, [input, view]);
 
   useEffect(() => {
     if (!status) return;
@@ -619,6 +637,17 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
     if (!partner) return "使用者";
     return resolveUserIdentity(partner.id, COCREATE_APP_ID)?.name?.trim() || "使用者";
   }, [partner]);
+
+  // 畫面上叫她的名字；沒設定身分時才寫「我」。上面的 userName 會進提示詞和存檔，不要改它的退路
+  const userLabel = useMemo(
+    () => resolveUserIdentity(partner?.id, COCREATE_APP_ID)?.name?.trim() || "我",
+    [partner],
+  );
+  const authorLabel = (message: CoCreateMessage): string => {
+    if (message.role !== "user") return message.authorName || partner?.name || "搭檔";
+    const stored = message.authorName?.trim();
+    return stored && stored !== "使用者" ? stored : userLabel;
+  };
 
   const activeChapter = useMemo(
     () => getActiveCoCreateChapter(session),
@@ -1807,6 +1836,15 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
   const menuMessage = messageMenuId ? visibleMessages.find((message) => message.id === messageMenuId) || null : null;
   const isBusy = isGenerating || isArchiving;
 
+  // 打開後才出現的段落淡入一次；原本就在的不動，捲回來、換分頁也不重播
+  const freshKey = `${session.id}:${view}`;
+  if (freshRef.current.key !== freshKey) freshRef.current = { key: freshKey, ready: false, ids: new Map() };
+  const isFreshMessage = (id: string): boolean => {
+    const { ids, ready } = freshRef.current;
+    if (!ids.has(id)) ids.set(id, ready);
+    return Boolean(ids.get(id));
+  };
+
   function renderSystemStep(step: CoCreateMessage) {
     if (step.kind === "reasoning") {
       const isRunning = Boolean(step.authorName?.includes("正在")) && isGenerating;
@@ -1815,6 +1853,7 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
           <summary>
             {isRunning ? <Loader2 size={13} /> : <ChevronDown size={13} />}
             <span>{step.authorName || "創作過程"}</span>
+            {isRunning && <CoCreateDots />}
             <time>{formatDate(step.createdAt)}</time>
           </summary>
           <CoCreateMarkdown content={step.content} />
@@ -1826,6 +1865,7 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
       <div key={step.id} data-cc-msg={step.id} className="cocreate-step cocreate-step-tool" data-running={isRunning ? "1" : undefined}>
         {isRunning ? <Loader2 size={13} aria-label="動作進行中" /> : <Check size={13} aria-label="動作完成" />}
         <CoCreateMarkdown content={step.content} />
+        {isRunning && <CoCreateDots />}
         <time>{formatDate(step.createdAt)}</time>
       </div>
     );
@@ -1907,12 +1947,11 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
         <>
           <div className="cocreate-people">
             <span className="cocreate-faces" aria-hidden="true">
-              <i className="cocreate-face">{userAvatar ? <img src={userAvatar} alt="" /> : "我"}</i>
+              <i className="cocreate-face">{userAvatar ? <img src={userAvatar} alt="" /> : fallbackInitial(userLabel)}</i>
               <i className="cocreate-face">{partner?.avatar ? <img src={partner.avatar} alt="" /> : fallbackInitial(partner?.name || "")}</i>
             </span>
             <p>
-              <strong>我 和 {partner?.name || "未選擇搭檔"}</strong>
-              <small>{sessionTitle}</small>
+              <strong>{userLabel} 和 {partner?.name || "未選擇搭檔"}</strong>
             </p>
             <em data-busy={isBusy ? "1" : undefined}>
               <i aria-hidden="true" />
@@ -1923,6 +1962,7 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
             <button type="button" data-active={view === "write" ? "1" : undefined} onClick={() => setView("write")}>正文</button>
             <button type="button" data-active={view === "characters" ? "1" : undefined} onClick={() => setView("characters")}>檔案</button>
             <button type="button" data-active={view === "chapters" ? "1" : undefined} onClick={() => setView("chapters")}>章節</button>
+            <span className="cocreate-tabs-title" title={sessionTitle}>{sessionTitle}</span>
           </nav>
         </>
       )}
@@ -1955,7 +1995,7 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
                         </span>
                         <span className="cocreate-work-text">
                           <strong>{title}</strong>
-                          <span>{current ? `第 ${current.num} 章　${current.title}` : "尚未選定章節"}</span>
+                          <span>{current ? `第 ${current.num} 章　${current.title}　${current.archivedAt ? "已歸檔" : "撰寫中"}` : "尚未選定章節"}</span>
                           <small>
                             {item.id === session.id && <b>目前作品</b>}
                             <span>和{itemPartner?.name || "未選擇的搭檔"}</span>
@@ -1963,6 +2003,11 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
                             <span>完成 {doneChapters}/{item.chapters.length} 章</span>
                             <time>{formatShortDate(item.updatedAt || item.createdAt)}</time>
                           </small>
+                          {item.chapters.length > 0 && (
+                            <i className="cocreate-completion" aria-hidden="true">
+                              <b style={{ transform: `scaleX(${doneChapters / item.chapters.length})` }} />
+                            </i>
+                          )}
                         </span>
                       </button>
                       <button type="button" className="cocreate-more" onClick={() => setWorkMenuId(item.id)} aria-label={`${title} 的選單`} title="改名或刪除">
@@ -1988,7 +2033,7 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
                 title="檢視章節全文"
               >
                 <span>
-                  <small>第 {activeChapter.num} 章{activeChapter.words > 0 && `　${activeChapter.words.toLocaleString()} 字`}</small>
+                  <small>第 {activeChapter.num} 章<em>{activeChapter.words.toLocaleString()} 字</em></small>
                   <strong>{activeChapter.title}</strong>
                 </span>
                 <BookOpen size={23} strokeWidth={1.25} aria-hidden="true" />
@@ -2034,7 +2079,7 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
                   );
                 }
                 if (isCoCreateSystemStep(message)) {
-                  return <div key={message.id} className="cocreate-block cocreate-block-ai">{renderSystemStep(message)}</div>;
+                  return <div key={message.id} className="cocreate-block cocreate-block-ai"><div className="cocreate-block-body">{renderSystemStep(message)}</div></div>;
                 }
                 const isUser = message.role === "user";
                 return (
@@ -2042,17 +2087,21 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
                     key={message.id}
                     data-cc-msg={message.id}
                     data-mode={message.mode}
+                    data-fresh={isFreshMessage(message.id) ? "1" : undefined}
                     className={isUser ? "cocreate-block" : "cocreate-block cocreate-block-ai"}
                   >
                     <div className="cocreate-block-meta">
-                      <strong>{isUser ? "我" : message.authorName || partner?.name || "搭檔"}</strong>
+                      <strong>{authorLabel(message)}</strong>
                       {message.mode === "discuss" && <small>討論</small>}
+                      <time>{formatDate(message.createdAt)}</time>
                       <button type="button" onClick={() => setMessageMenuId(message.id)} aria-label={`這段的選單，${formatDate(message.createdAt)}`} title="複製、編輯或重試">
                         <MoreHorizontal size={16} strokeWidth={1.25} />
                       </button>
                     </div>
-                    {steps.map(renderSystemStep)}
-                    <CoCreateMarkdown content={message.content} />
+                    <div className="cocreate-block-body">
+                      {steps.map(renderSystemStep)}
+                      <CoCreateMarkdown content={message.content} />
+                    </div>
                   </article>
                 );
               })}
@@ -2061,14 +2110,20 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
                 <div className="cocreate-thinking">
                   <Loader2 size={16} />
                   <span>{mode === "write" ? "正在創作正文" : "正在整理討論"}</span>
+                  <CoCreateDots />
                 </div>
               )}
               {isArchiving && (
                 <div className="cocreate-thinking">
                   <Loader2 size={16} />
                   <span>正在總結會話記憶</span>
+                  <CoCreateDots />
                 </div>
               )}
+              {/* 停在最後一段下面的游標：點空白處就接著寫 */}
+              <button type="button" className="cocreate-tail" onClick={() => composerRef.current?.focus()} aria-label="接著寫">
+                {!isBusy && <i aria-hidden="true" />}
+              </button>
             </div>
           </section>
         )}
@@ -2279,7 +2334,7 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
               className="cocreate-reader-masthead"
               data-editing={chapterReaderEditing ? "1" : undefined}
             >
-              <small>第 {editingChapter.num} 章{editingChapter.words > 0 && `　${editingChapter.words.toLocaleString()} 字`}</small>
+              <small>第 {editingChapter.num} 章<em>{editingChapter.words.toLocaleString()} 字</em></small>
               <h1
                 ref={readerTitleRef}
                 contentEditable={chapterReaderEditing}
@@ -2362,7 +2417,7 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
           <div className="cocreate-mode-row">
             <div className="cocreate-mode-toggle" role="group" aria-label="共創模式">
               <button type="button" data-active={mode === "write" ? "1" : undefined} aria-pressed={mode === "write"} onClick={() => setMode("write")}>
-                續寫
+                正文
               </button>
               <button type="button" data-active={mode === "discuss" ? "1" : undefined} aria-pressed={mode === "discuss"} onClick={() => setMode("discuss")}>
                 討論
@@ -2380,6 +2435,7 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
               <Plus size={22} strokeWidth={1.25} />
             </button>
             <textarea
+              ref={composerRef}
               value={input}
               onChange={(event) => setInput(event.target.value)}
               onKeyDown={handleTextareaKeyDown}
@@ -2435,7 +2491,7 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
       )}
       {menuMessage && (
         <CoCreateSheet
-          title={`${menuMessage.role === "user" ? "我" : menuMessage.authorName || partner?.name || "搭檔"}　${formatShortDate(menuMessage.createdAt)}`}
+          title={`${authorLabel(menuMessage)}　${formatShortDate(menuMessage.createdAt)}`}
           onClose={() => setMessageMenuId(null)}
         >
           <button type="button" onClick={() => { setMessageMenuId(null); copyTextToClipboard(menuMessage.content, onNotice); }}><Copy size={18} />複製原文</button>

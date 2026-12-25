@@ -1,38 +1,74 @@
 /* 共創：照設計圖「稿紙放在窗光下的桌上」。
    牆面是整頁底圖，稿紙是另一張三段式的圖（上緣葉影、下緣陰影固定，中段拉長），
-   所以鍵盤打開、狀態列高度不同、螢幕長短不同時，字都還是落在紙上。 */
+   所以鍵盤打開、狀態列高度不同、螢幕長短不同時，字都還是落在紙上。
+   白天和夜晚各有自己的圖和尺寸：夜晚那張設計圖的紙窄一點、字小一點，用 --cc-k 一起縮。 */
 .cocreate-app {
-  --cc-ink: #2a3032;
-  --cc-muted: #454f4b;
-  --cc-faint: #55605b;
-  --cc-accent-ink: #103626;
-  --cc-ai: #123f2e;
-  --cc-user-bar: #a2a6a3;
-  --cc-ai-bar: #7f9f90;
-  --cc-rule: #d9dfdc;
-  --cc-edge: rgb(31 74 59 / 20%);
+  --cc-ink: #222426;
+  --cc-muted: #3c4442;
+  --cc-faint: #626a67;
+  --cc-accent-ink: #062a19;
+  --cc-ai: #092c1a;
+  --cc-user-bar: #a5a4a2;
+  --cc-ai-bar: #86937f;
+  --cc-rule: rgb(52 78 66 / 10%);
+  --cc-edge: rgb(31 74 59 / 22%);
   --cc-tint: rgb(31 74 59 / 6%);
   --cc-press: rgb(31 74 59 / 10%);
   --cc-field: rgb(255 255 255 / 52%);
   --cc-field-edge: rgb(255 255 255 / 80%);
-  --cc-panel: #f6f7f5;
-  --cc-solid: #1c4234;
+  --cc-panel: rgb(243 246 243 / 90%);
+  --cc-panel-edge: rgb(255 255 255 / 85%);
+  --cc-solid: #10301f;
   --cc-switch: #6b9180;
   --cc-danger: #a3392f;
-  --cc-dot: #4f8f62;
-  --cc-shade: rgb(36 54 47 / 24%);
+  --cc-dot: #5a8558;
+  --cc-shade: rgb(44 62 55 / 16%);
   --cc-paper-image: url("/art/cocreate/paper.webp");
 
-  --cc-serif: var(--float-heading-light, serif);
-  /* 共用樣式會把 h1～h3、標題列設回較粗的明體，這裡一起換成細的 */
+  /* 紙上、亮底上的深色字用粗一級的明體；深色桌面上的白字用細明體 */
+  --cc-serif: var(--float-art-serif-regular, serif);
+  --cc-small: var(--float-art-sans-light, sans-serif);
+  /* 共用樣式會把 h1～h3、標題列設回別的字，這裡一起換掉 */
   --float-heading: var(--cc-serif);
-  /* 深色字疊在亮底上，細明體會比設計圖細一點點 */
-  --cc-stroke: .24px;
   /* 他寫的字用楷體，跟她的字一眼分得開 */
-  --cc-hand: "Kaiti TC", "BiauKaiTC", "BiauKai", "DFKai-SB", var(--float-heading-light, serif);
-  --cc-row: calc(30px * var(--app-text-scale, 1));
+  --cc-hand: "Float Art Digits", "Kaiti TC", "BiauKaiTC", "BiauKai", "DFKai-SB", var(--cc-serif);
+
+  /* 尺寸：設計圖縮到 402 寬量的 */
+  --cc-k: 1;
+  --cc-title: #2b2c2d;
+  --cc-icon: #5d6e5d;
+  --cc-stroke: .09px;
+  --cc-gap-people: -1px;
+  --cc-gap-tabs: -3px;
+  --cc-tab-line: 5px;
+  --cc-gap-paper: 25.6px;
+  --cc-head-top: 31.5px;
+  --cc-head-bottom: 16.5px;
+  --cc-header-shift: 4px;
+  --cc-icon-gap: -6px;
+  --cc-title-stroke: .14px;
+  --cc-hand-stroke: .12px;
+  --cc-hand-shift: 0px;
+  --cc-title-shift: 2.6px;
+  --cc-tab-gap: 16.4px;
+  --cc-mode-gap: 4.5px;
+  --cc-name-shift: 6.4px;
+  --cc-paper-foot: calc(var(--cc-u) * 16 + 4px);
+  --cc-side: 18.8px;
+  --cc-row: calc(29.5px * var(--app-text-scale, 1));
+  --cc-line: calc(27.6px * var(--app-text-scale, 1));
+  --cc-rule-left: 21.6px;
+  --cc-rule-right: 21.6px;
+  --cc-text-left: 40.4px;
   /* 稿紙圖寬 600 份時，紙邊的位置；跟著畫面寬度等比 */
   --cc-u: calc(100cqw / 600);
+  --cc-paper-inset: 0px;
+  --cc-paper-over: calc(var(--cc-u) * 31.5);
+  --cc-paper-under: calc(var(--cc-u) * 30);
+  --cc-paper-slice: 281 0 131 0 fill;
+  --cc-paper-width: calc(var(--cc-u) * 140) 0 calc(var(--cc-u) * 65) 0;
+  --cc-sheet-left: calc(var(--cc-u) * 13);
+  --cc-sheet-right: calc(var(--cc-u) * 12.6);
 
   --c-header-bg: transparent;
   container-type: inline-size;
@@ -55,33 +91,95 @@
   font-weight: 700;
 }
 
+/* 夜晚：墨綠桌面、暖褐稿紙。紙上仍是深色字，桌面、彈窗、選單上是淺色字（見下一組） */
 :where([data-float-theme="dark"][data-float-dark="app"]) .cocreate-app {
-  --cc-ink: #e8ecf1;
-  --cc-muted: #bcc7d2;
-  --cc-faint: #b0bcc9;
-  --cc-accent-ink: #b9e0cf;
-  --cc-ai: #a9dcc6;
-  --cc-user-bar: #8b97a6;
-  --cc-ai-bar: #76a793;
-  --cc-rule: rgb(190 212 224 / 17%);
-  --cc-edge: rgb(190 220 214 / 28%);
-  --cc-tint: rgb(190 220 214 / 8%);
-  --cc-press: rgb(190 220 214 / 15%);
-  --cc-field: rgb(120 146 172 / 17%);
-  --cc-field-edge: rgb(178 202 220 / 24%);
-  --cc-panel: #24314a;
-  --cc-solid: #a9dcc6;
-  --cc-switch: #5f9681;
-  --cc-danger: #ffb3aa;
-  --cc-dot: #83c79c;
-  --cc-shade: rgb(3 8 18 / 62%);
-  --cc-stroke: 0px;
+  --cc-ink: #131516;
+  --cc-muted: #3b3833;
+  --cc-faint: #4d4942;
+  --cc-accent-ink: #0a2513;
+  --cc-ai: #04200c;
+  --cc-user-bar: #7d766e;
+  --cc-ai-bar: #5f6750;
+  --cc-rule: rgb(48 56 46 / 17%);
+  --cc-edge: rgb(30 44 32 / 38%);
+  --cc-tint: rgb(30 44 32 / 9%);
+  --cc-press: rgb(30 44 32 / 12%);
+  --cc-solid: #0f2c1a;
+  --cc-switch: #4f7259;
+  --cc-danger: #86251c;
+  --cc-dot: #64915f;
+  --cc-shade: rgb(9 13 10 / 32%);
   --cc-paper-image: url("/art/cocreate/paper-dark.webp");
+
+  --cc-k: .89;
+  --cc-title: #17191a;
+  --cc-icon: #16290f;
+  --cc-stroke: .15px;
+  --cc-gap-people: -6px;
+  --cc-gap-tabs: -6.4px;
+  --cc-tab-line: 7.6px;
+  --cc-gap-paper: 13.5px;
+  --cc-head-top: 26px;
+  --cc-head-bottom: 13px;
+  --cc-icon-gap: -10px;
+  --cc-title-stroke: .32px;
+  --cc-hand-stroke: .22px;
+  --cc-hand-shift: -2.8px;
+  --cc-title-shift: 2.2px;
+  --cc-tab-gap: 13.2px;
+  --cc-mode-gap: -1.5px;
+  --cc-name-shift: 4.4px;
+  --cc-paper-foot: calc(var(--cc-u) * 42);
+  --cc-side: 33.5px;
+  --cc-row: calc(25.4px * var(--app-text-scale, 1));
+  --cc-line: calc(24.1px * var(--app-text-scale, 1));
+  --cc-rule-left: 19.8px;
+  --cc-rule-right: 18.6px;
+  --cc-text-left: 35.4px;
+  --cc-paper-inset: 2.25cqw;
+  --cc-paper-over: calc(var(--cc-u) * 22);
+  --cc-paper-under: calc(var(--cc-u) * 62);
+  --cc-paper-slice: 332 0 151 0 fill;
+  --cc-paper-width: calc(var(--cc-u) * 157.6) 0 calc(var(--cc-u) * 71.6) 0;
+  --cc-sheet-left: calc(var(--cc-u) * 36);
+  --cc-sheet-right: calc(var(--cc-u) * 42.4);
+}
+
+:where([data-float-theme="dark"][data-float-dark="app"]) .cocreate-app :is(
+  .cocreate-header, .cocreate-people, .cocreate-tabs, .cocreate-composer, .cocreate-error,
+  .cocreate-toast, .cocreate-modal-backdrop, .cocreate-sheet-backdrop) {
+  --cc-ink: #ffffff;
+  --cc-muted: #f1f3f0;
+  --cc-faint: #c3cac2;
+  --cc-accent-ink: #ffffff;
+  --cc-ai: #c4d8c4;
+  --cc-user-bar: #97a096;
+  --cc-ai-bar: #8fa88f;
+  --cc-rule: rgb(226 236 226 / 15%);
+  --cc-edge: rgb(226 236 226 / 38%);
+  --cc-tint: rgb(226 236 226 / 8%);
+  --cc-press: rgb(226 236 226 / 13%);
+  --cc-field: rgb(226 236 226 / 12%);
+  --cc-field-edge: rgb(226 236 226 / 40%);
+  --cc-panel: rgb(44 54 45 / 88%);
+  --cc-panel-edge: rgb(226 236 226 / 24%);
+  --cc-solid: #ffffff;
+  --cc-stroke: 0px;
+  --cc-title-stroke: 0px;
+  --cc-switch: #6f957a;
+  --cc-danger: #ffb8ad;
+  --cc-serif: var(--float-art-serif, serif);
+  --float-heading: var(--cc-serif);
+  color: var(--cc-ink);
+  font-family: var(--cc-serif);
+  -webkit-text-stroke-width: 0;
 }
 
 .phone-shell[data-custom-font] .cocreate-app {
   --cc-hand: var(--app-font-family);
   --cc-stroke: 0px;
+  --cc-title-stroke: 0px;
+  --cc-hand-stroke: 0px;
 }
 
 .cocreate-app :is(button, input, textarea) {
@@ -132,27 +230,27 @@
   stroke-width: 1.25;
 }
 
-/* 牆面上的次要字再輕一級 */
+/* ── 標題列 ── */
+.cocreate-header .page-header-content {
+  grid-template-columns: 96px minmax(0, 1fr) 96px;
+  min-height: max(44px, var(--page-header-content-height, 42px));
+  padding: 0 calc(var(--cc-side) - 11px) 0 calc(var(--cc-side) - 13px - var(--cc-header-shift));
+}
+
+.phone-shell .cocreate-app.cocreate-app .cocreate-header .page-title.page-title {
+  color: var(--cc-ink);
+  font: var(--float-weight, 400) calc(16.6px * var(--cc-k) * var(--app-text-scale, 1))/1.35 var(--cc-serif);
+  letter-spacing: .06em;
+  transform: translateX(var(--cc-title-shift));
+  -webkit-text-stroke: var(--cc-title-stroke) currentColor;
+}
+
 .cocreate-people,
 .cocreate-pill,
 .cocreate-tabs button:not([data-active]),
+.cocreate-tabs-title,
 .cocreate-mode-toggle button:not([data-active]) {
-  -webkit-text-stroke-width: calc(var(--cc-stroke) / 4);
-}
-
-/* ── 標題列 ── */
-.cocreate-header .page-header-content {
-  grid-template-columns: 88px minmax(0, 1fr) 88px;
-  min-height: max(44px, var(--page-header-content-height, 42px));
-  padding: 0 10px;
-}
-
-.phone-shell .cocreate-app .cocreate-header .page-title {
-  color: var(--cc-ink);
-  font-family: var(--cc-serif);
-  font-size: calc(17px * var(--app-text-scale, 1));
-  font-weight: 400;
-  letter-spacing: .04em;
+  -webkit-text-stroke-width: 0;
 }
 
 .cocreate-header button {
@@ -167,6 +265,18 @@
   color: var(--cc-ink);
 }
 
+.cocreate-header .page-header-right button + button {
+  margin-left: var(--cc-icon-gap);
+}
+
+.cocreate-header button > svg {
+  transform: scale(var(--cc-k));
+}
+
+.cocreate-header button > svg.lucide-pencil {
+  transform: scale(calc(.9 * var(--cc-k)));
+}
+
 .cocreate-header button:active {
   background: var(--cc-press);
 }
@@ -175,9 +285,10 @@
 .cocreate-people {
   display: flex;
   align-items: center;
-  gap: 10px;
-  min-height: 46px;
-  padding: 2px 19px 0;
+  gap: calc(6.8px * var(--cc-k));
+  min-height: calc(52px * var(--cc-k));
+  padding: 0 calc(var(--cc-side) - .4px);
+  margin-top: var(--cc-gap-people);
 }
 
 .cocreate-people p {
@@ -196,10 +307,11 @@
 
 .cocreate-people strong {
   font-family: var(--cc-serif);
-  font-size: var(--art-body);
+  font-size: calc(12.6px * var(--cc-k) * var(--app-text-scale, 1));
   font-weight: 400;
-  letter-spacing: .06em;
+  letter-spacing: .09em;
   line-height: 1.4;
+  color: var(--cc-muted);
 }
 
 .cocreate-people small {
@@ -214,7 +326,7 @@
   gap: 7px;
   flex: 0 0 auto;
   color: var(--cc-muted);
-  font-size: var(--art-small);
+  font-size: calc(11.6px * var(--cc-k) * var(--app-text-scale, 1));
   font-style: normal;
   letter-spacing: .04em;
 }
@@ -233,6 +345,7 @@
 .cocreate-faces {
   display: flex;
   flex: 0 0 auto;
+  align-items: center;
 }
 
 .cocreate-face {
@@ -258,9 +371,9 @@
 }
 
 .cocreate-faces .cocreate-face {
-  width: 42px;
-  height: 42px;
-  border: 2px solid rgb(255 255 255 / 88%);
+  width: calc(44.6px * var(--cc-k));
+  height: calc(44.6px * var(--cc-k));
+  border: 1.6px solid rgb(255 255 255 / 88%);
   background-origin: border-box;
 }
 
@@ -269,37 +382,41 @@
 }
 
 .cocreate-faces .cocreate-face + .cocreate-face {
-  margin-left: -9px;
+  margin-left: calc(-6.6px * var(--cc-k));
   border-color: transparent;
+  width: calc(41.6px * var(--cc-k));
+  height: calc(41.6px * var(--cc-k));
 }
 
 :where([data-float-theme="dark"][data-float-dark="app"]) .cocreate-face {
-  background: linear-gradient(145deg, #41576a, #2c4153);
-  color: #d5ebe2;
+  background: linear-gradient(145deg, #59685a, #37453a);
+  color: #e9efe8;
 }
 
-:where([data-float-theme="dark"][data-float-dark="app"]) .cocreate-faces .cocreate-face:first-child {
-  border-color: rgb(210 226 236 / 55%);
+:where([data-float-theme="dark"][data-float-dark="app"]) .cocreate-faces .cocreate-face + .cocreate-face {
+  border-color: rgb(255 255 255 / 60%);
 }
 
 /* ── 分頁 ── */
 .cocreate-tabs {
   display: flex;
-  gap: 16px;
-  padding: 0 19px;
+  gap: var(--cc-tab-gap);
+  padding: 0 var(--cc-side);
+  align-items: center;
+  margin-top: var(--cc-gap-tabs);
 }
 
 .cocreate-tabs button,
 .cocreate-mode-toggle button {
   position: relative;
-  min-width: 50px;
+  min-width: calc(50px * var(--cc-k));
   min-height: 44px;
-  padding: 0 9px;
+  padding: 0 calc(9.4px * var(--cc-k));
   border: 0;
   background: transparent;
   color: var(--cc-muted);
   font-family: var(--cc-serif);
-  font-size: var(--art-body);
+  font-size: calc(14.9px * var(--cc-k) * var(--app-text-scale, 1));
   letter-spacing: .04em;
 }
 
@@ -314,9 +431,9 @@
   content: "";
   position: absolute;
   right: 0;
-  bottom: 5px;
+  bottom: var(--cc-tab-line);
   left: 0;
-  height: 2px;
+  height: 2.2px;
   border-radius: 2px;
   background: var(--cc-accent-ink);
   transform: scaleX(0);
@@ -326,6 +443,19 @@
 .cocreate-tabs button[data-active]::after,
 .cocreate-mode-toggle button[data-active]::after {
   transform: scaleX(1);
+}
+
+/* 作品名：設計圖上沒有，放在分頁同一排的尾端，不擠到原本的東西 */
+.cocreate-tabs-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--cc-muted);
+  font: var(--float-weight, 400) calc(11.6px * var(--cc-k) * var(--app-text-scale, 1))/1.6 var(--cc-serif);
+  letter-spacing: .04em;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .cocreate-error {
@@ -343,45 +473,47 @@
 .cocreate-paper {
   flex: 1 1 0;
   min-height: 0;
-  margin-top: calc(var(--cc-u) * 26);
-  margin-bottom: calc(var(--home-bar, 0px) + var(--cc-u) * 16 + 4px);
+  margin-top: var(--cc-gap-paper);
+  margin-bottom: calc(var(--home-bar, 0px) + var(--cc-paper-foot));
 }
 
 .cocreate-app[data-view="write"] .cocreate-paper {
-  margin-bottom: calc(var(--cc-u) * 20);
+  margin-bottom: calc(15px / var(--cc-k));
 }
 
 .cocreate-app[data-view="chapterReader"] .cocreate-paper {
-  margin-top: calc(var(--cc-u) * 24);
+  margin-top: calc(var(--cc-paper-over) - 4px);
 }
 
 /* 圖從紙緣上方 31.5 份開始、下方 30 份結束（含露出的後面幾張紙和陰影） */
 .cocreate-paper-art {
   position: absolute;
-  top: calc(var(--cc-u) * -31.5);
-  right: 0;
-  bottom: calc(var(--cc-u) * -30);
-  left: 0;
+  top: calc(var(--cc-paper-over) * -1);
+  right: var(--cc-paper-inset);
+  bottom: calc(var(--cc-paper-under) * -1);
+  left: var(--cc-paper-inset);
   pointer-events: none;
   border: 0 solid transparent;
   border-image-source: var(--cc-paper-image);
-  border-image-slice: 281 0 131 0 fill;
-  border-image-width: calc(var(--cc-u) * 140) 0 calc(var(--cc-u) * 65) 0;
+  border-image-slice: var(--cc-paper-slice);
+  border-image-width: var(--cc-paper-width);
   border-image-repeat: stretch;
 }
 
 .cocreate-scroll {
   position: absolute;
-  inset: 1px calc(var(--cc-u) * 14.5) 2px calc(var(--cc-u) * 17);
+  inset: 1px var(--cc-sheet-right) 2px var(--cc-sheet-left);
   overflow: hidden auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
+  -webkit-mask-image: linear-gradient(transparent, #000 14px calc(100% - 14px), transparent);
+  mask-image: linear-gradient(transparent, #000 14px calc(100% - 14px), transparent);
 }
 
 .cocreate-library-panel,
 .cocreate-character-panel,
 .cocreate-index-panel {
-  padding: 20px 20px 26px;
+  padding: 20px var(--cc-rule-right) 26px var(--cc-rule-left);
 }
 
 .cocreate-write-panel,
@@ -403,7 +535,7 @@
   justify-content: space-between;
   gap: 14px;
   width: 100%;
-  padding: 30px 20px 18px 30px;
+  padding: var(--cc-head-top) var(--cc-rule-right) var(--cc-head-bottom) calc(var(--cc-text-left) - 9px);
   border: 0;
   background: transparent;
   text-align: left;
@@ -416,71 +548,89 @@
 .cocreate-chapter-head small,
 .cocreate-reader-masthead small {
   display: block;
-  color: var(--cc-muted);
+  color: var(--cc-title);
   font-family: var(--cc-serif);
-  font-size: var(--art-small);
-  letter-spacing: .06em;
+  font-size: calc(12.6px * var(--cc-k) * var(--app-text-scale, 1));
+  letter-spacing: .04em;
   line-height: 1.7;
+  -webkit-text-stroke-width: 0;
 }
 
 .cocreate-chapter-head strong,
 .cocreate-reader-masthead h1 {
   display: block;
   margin: 0;
-  color: var(--cc-ink);
+  color: var(--cc-title);
   font-family: var(--cc-serif);
-  font-size: var(--art-title);
+  font-size: calc(24.3px * var(--cc-k) * var(--app-text-scale, 1));
   font-weight: 400;
   letter-spacing: .1em;
-  line-height: 1.6;
+  line-height: 1.5;
   overflow-wrap: anywhere;
+  -webkit-text-stroke: var(--cc-title-stroke) currentColor;
+}
+
+/* 共用樣式會改掉 h1、h2 的字距和字型，這裡要更具體才蓋得過 */
+.phone-shell .cocreate-app.cocreate-app.cocreate-app .cocreate-reader-masthead h1 {
+  font-family: var(--cc-serif);
+  letter-spacing: .1em;
+}
+
+.phone-shell .cocreate-app.cocreate-app.cocreate-app .cocreate-archive-dialog h2 {
+  font-family: var(--cc-serif);
+  letter-spacing: .07em;
+}
+
+.cocreate-app :is(.cocreate-chapter-head, .cocreate-reader-masthead) small em {
+  margin-left: 1em;
+  color: var(--cc-faint);
+  font: var(--float-weight, 400) .84em/1 var(--cc-small);
 }
 
 .cocreate-chapter-head svg {
   flex: 0 0 auto;
   align-self: flex-start;
-  color: var(--cc-ai-bar);
+  color: var(--cc-icon);
+  transform: scale(var(--cc-k), calc(.86 * var(--cc-k)));
+  transform-origin: 100% 0;
 }
 
 /* 橫線跟著內容一起捲；一格就是一行，內容高度都是整數格 */
 .cocreate-ruled {
+  display: flex;
   flex: 1 0 auto;
-  margin: 0 20px 34px;
-  padding: 0 0 var(--cc-row) 18px;
+  flex-direction: column;
+  margin: 0 var(--cc-rule-right) calc(20px * var(--cc-k)) var(--cc-rule-left);
   border-top: 1px solid var(--cc-rule);
-  background: linear-gradient(transparent calc(100% - 1px), var(--cc-rule) 0) 0 0 / 100% var(--cc-row);
 }
 
 .cocreate-block {
   position: relative;
-  margin: calc(var(--cc-row) / 2) 0 calc(var(--cc-row) / 2);
+  padding-left: calc(var(--cc-text-left) - var(--cc-rule-left));
+  border-bottom: 1px solid var(--cc-rule);
 }
 
-.cocreate-block:first-child {
-  margin-top: 0;
-}
 
 .cocreate-block + .cocreate-block {
-  margin-top: var(--cc-row);
+  margin-top: calc(var(--cc-row) * .97);
+  border-top: 1px solid var(--cc-rule);
 }
 
-.cocreate-block:last-child {
-  margin-bottom: 0;
-}
 
 .cocreate-block::before {
   content: "";
   position: absolute;
-  top: 6px;
-  bottom: 4px;
-  left: -14px;
-  width: 2px;
-  border-radius: 2px;
+  top: calc(var(--cc-row) * .43);
+  bottom: 0;
+  left: calc(var(--cc-text-left) - var(--cc-rule-left) - 15px * var(--cc-k));
+  width: 2.2px;
   background: var(--cc-user-bar);
 }
 
 .cocreate-block-ai::before {
   background: var(--cc-ai-bar);
+  top: calc(var(--cc-row) * .24);
+  bottom: 2.2px;
 }
 
 .cocreate-block[data-mode="discuss"]::before {
@@ -496,15 +646,18 @@
   align-items: center;
   gap: 8px;
   height: var(--cc-row);
+  border-bottom: 1px solid var(--cc-rule);
+  margin-left: calc(var(--cc-rule-left) - var(--cc-text-left));
+  padding-left: calc(var(--cc-text-left) - var(--cc-rule-left));
 }
 
 .cocreate-block-meta strong {
   min-width: 0;
   overflow: hidden;
   font-family: var(--cc-serif);
-  font-size: calc(13px * var(--app-text-scale, 1));
+  font-size: calc(13.2px * var(--cc-k) * var(--app-text-scale, 1));
   font-weight: 400;
-  letter-spacing: .04em;
+  letter-spacing: .08em;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -517,7 +670,14 @@
 .cocreate-block-meta small {
   flex: 0 0 auto;
   color: var(--cc-faint);
-  font-size: var(--art-small);
+  font: var(--float-weight, 400) var(--art-small)/1 var(--cc-small);
+  margin-left: 2px;
+}
+
+.cocreate-block-meta time {
+  margin-left: auto;
+  color: var(--cc-faint);
+  font: var(--float-weight, 400) calc(11px * var(--cc-k) * var(--app-text-scale, 1))/1 var(--cc-small);
 }
 
 .cocreate-block-meta button {
@@ -525,9 +685,9 @@
   display: grid;
   place-items: center;
   flex: 0 0 auto;
-  width: 30px;
+  width: 26px;
   height: 100%;
-  margin-left: auto;
+  margin-left: -2px;
   padding: 0;
   border: 0;
   background: transparent;
@@ -537,31 +697,87 @@
 .cocreate-block-meta button::after {
   content: "";
   position: absolute;
-  inset: -7px 0 -7px -14px;
+  inset: -8px -4px -8px -14px;
+}
+
+/* 字比兩條線的正中間低一點，跟設計圖一樣 */
+.cocreate-block:not(.cocreate-block-ai) .cocreate-block-meta > * {
+  transform: translateY(var(--cc-name-shift));
+}
+
+/* 一段字放在上下兩條線之間，字行自己有行距，多長都不會壓到線 */
+.cocreate-block-body {
+  --float-leading: var(--cc-line);
+  padding: 4px 0 1.4px;
+}
+
+.cocreate-block-ai .cocreate-block-body {
+  padding: 1.6px 0 3.8px;
+}
+
+.cocreate-block[data-fresh] {
+  animation: cocreate-ink-in 620ms ease-out;
+}
+
+/* 最後一段下面：游標，和還沒寫的空行 */
+.cocreate-app .cocreate-tail {
+  position: relative;
+  flex: 1 0 auto;
+  width: 100%;
+  min-height: calc(var(--cc-row) * 3.36);
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.cocreate-tail::before {
+  content: "";
+  position: absolute;
+  inset: calc(var(--cc-row) * 1.34) 0 0;
+  border-top: 1px solid var(--cc-rule);
+  background: linear-gradient(transparent calc(100% - 1px), var(--cc-rule) 0) 0 0 / 100% var(--cc-row) padding-box;
+}
+
+.cocreate-tail > i {
+  position: absolute;
+  top: calc(var(--cc-row) * .47);
+  left: calc(var(--cc-text-left) - var(--cc-rule-left) - 12px * var(--cc-k));
+  width: 1px;
+  height: calc(20px * var(--cc-k) * var(--app-text-scale, 1));
+  background: var(--cc-ink);
+  animation: cocreate-caret 1.1s steps(1) 4;
+}
+
+.cocreate-ruled > :is(.cocreate-proof, .cocreate-prev-note, .cocreate-chapter-card, .cocreate-thinking) {
+  padding-left: calc(var(--cc-text-left) - var(--cc-rule-left));
 }
 
 /* 內文 */
 .cocreate-markdown {
   color: var(--cc-ink);
   font-family: var(--cc-serif);
-  font-size: var(--art-body);
-  line-height: var(--cc-row);
-  letter-spacing: .05em;
+  font-size: calc(17.3px * var(--cc-k) * var(--app-text-scale, 1));
+  line-height: var(--cc-line);
+  letter-spacing: .135em;
   overflow-wrap: anywhere;
 }
 
 .cocreate-block-ai .cocreate-markdown {
   color: var(--cc-ai);
   font-family: var(--cc-hand);
-  font-size: calc(16px * var(--app-text-scale, 1));
-  -webkit-text-stroke-width: calc(var(--cc-stroke) / 1.4);
+  font-size: calc(18.5px * var(--cc-k) * var(--app-text-scale, 1));
+  letter-spacing: .063em;
+  top: var(--cc-hand-shift);
+  position: relative;
+  -webkit-text-stroke-width: var(--cc-hand-stroke);
 }
 
 .cocreate-block[data-mode="discuss"] .cocreate-markdown {
   font-family: var(--cc-serif);
-  font-size: var(--art-body);
-  letter-spacing: .02em;
-  -webkit-text-stroke-width: var(--cc-stroke);
+  font-size: calc(15.4px * var(--cc-k) * var(--app-text-scale, 1));
+  letter-spacing: .04em;
+  top: 0;
+  -webkit-text-stroke-width: 0;
 }
 
 .cocreate-markdown > * {
@@ -569,7 +785,7 @@
 }
 
 .cocreate-markdown > * + * {
-  margin-top: var(--cc-row);
+  margin-top: calc(var(--cc-line) * .5);
 }
 
 .cocreate-markdown p {
@@ -614,7 +830,7 @@
 }
 
 .cocreate-markdown hr {
-  height: var(--cc-row);
+  height: var(--cc-line);
   border: 0;
   background: radial-gradient(circle, currentColor 1.5px, transparent 2px) center / 16px 100% no-repeat,
     radial-gradient(circle, currentColor 1.5px, transparent 2px) calc(50% - 16px) 0 / 16px 100% no-repeat,
@@ -634,7 +850,7 @@
   overflow-x: auto;
   border-radius: 6px;
   background: var(--cc-tint);
-  line-height: var(--cc-row);
+  line-height: var(--cc-line);
 }
 
 .cocreate-markdown pre code {
@@ -671,6 +887,7 @@
   color: var(--cc-muted);
   font-size: var(--art-small);
   line-height: var(--cc-row);
+  font-family: var(--cc-small);
 }
 
 .cocreate-step summary,
@@ -726,7 +943,7 @@
 .cocreate-app .cocreate-step .cocreate-markdown {
   min-width: 0;
   color: var(--cc-muted);
-  font-family: var(--cc-serif);
+  font-family: var(--cc-small);
   font-size: var(--art-small);
   letter-spacing: .01em;
 }
@@ -740,14 +957,55 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  height: var(--cc-row);
-  margin-top: var(--cc-row);
+  height: calc(var(--cc-row) * 1.2);
+  margin-top: 0;
   color: var(--cc-ai);
   font-family: var(--cc-serif);
 }
 
+/* 正在進行：三個點輪流亮 */
+.cocreate-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.cocreate-step-tool .cocreate-dots {
+  height: var(--cc-row);
+}
+
+.cocreate-dots b {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: .34;
+  animation: cocreate-dot 1s ease-in-out infinite;
+}
+
+.cocreate-dots b:nth-child(2) { animation-delay: .14s; }
+.cocreate-dots b:nth-child(3) { animation-delay: .28s; }
+
+/* 動作進行中，一道很淡的光掃過那一行 */
+.cocreate-step-tool[data-running] {
+  position: relative;
+  overflow: hidden;
+}
+
+.cocreate-step-tool[data-running]::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, var(--cc-press), transparent);
+  animation: cocreate-scan 1.45s ease-in-out infinite;
+  pointer-events: none;
+}
+
 .cocreate-chapter-card {
-  margin: var(--cc-row) 0;
+  margin: 0;
+  padding: calc(var(--cc-row) * .6) 0;
+  border-bottom: 1px solid var(--cc-rule);
 }
 
 .cocreate-chapter-card .cocreate-markdown {
@@ -785,16 +1043,18 @@
   -webkit-line-clamp: 8;
   overflow: hidden;
   font-family: var(--cc-serif);
-  font-size: var(--art-body);
-  letter-spacing: .05em;
-  line-height: var(--cc-row);
+  font-size: calc(17.3px * var(--cc-k) * var(--app-text-scale, 1));
+  letter-spacing: .135em;
+  line-height: var(--cc-line);
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
 
 .cocreate-prev-note {
   position: relative;
-  margin: 0 0 var(--cc-row);
+  margin: 0;
+  padding: calc(var(--cc-row) * .2) 0 calc(var(--cc-row) * .4);
+  border-bottom: 1px solid var(--cc-rule);
 }
 
 .cocreate-prev-note > strong {
@@ -821,18 +1081,15 @@
 
 /* 空白頁 */
 .cocreate-blank {
-  padding: calc(var(--cc-row) * 2) 0 0;
+  padding: calc(var(--cc-row) * 1.6) 0 var(--cc-row);
   text-align: center;
 }
 
-.cocreate-ruled .cocreate-blank {
-  margin-left: -18px;
-}
 
 .cocreate-blank strong {
   display: block;
   font-family: var(--cc-serif);
-  font-size: calc(17px * var(--app-text-scale, 1));
+  font-size: calc(18px * var(--cc-k) * var(--app-text-scale, 1));
   font-weight: 400;
   letter-spacing: .06em;
   line-height: var(--cc-row);
@@ -842,7 +1099,7 @@
   margin: 0;
   padding: 0 10px;
   color: var(--cc-muted);
-  font-size: calc(13px * var(--app-text-scale, 1));
+  font-size: calc(14px * var(--cc-k) * var(--app-text-scale, 1));
   line-height: var(--cc-row);
 }
 
@@ -852,7 +1109,15 @@
 
 /* ── 底部輸入 ── */
 .cocreate-composer {
-  padding: 0 14px calc(var(--home-bar, 0px) + 14px);
+  padding: 0 calc(14.2px) calc(var(--home-bar, 0px) + 12px);
+}
+
+:where([data-float-theme="dark"][data-float-dark="app"]) .cocreate-app .cocreate-input-row textarea::placeholder {
+  color: #eceeeb;
+}
+
+:where([data-float-theme="dark"][data-float-dark="app"]) .cocreate-composer {
+  padding: 0 27.6px calc(var(--home-bar, 0px) + 12px);
 }
 
 .cocreate-mode-row {
@@ -861,24 +1126,34 @@
   justify-content: space-between;
   gap: 12px;
   min-height: 44px;
-  margin-bottom: 7px;
+  margin-bottom: var(--cc-mode-gap);
 }
 
 .cocreate-mode-toggle {
   display: flex;
   flex: 0 0 auto;
-  gap: 10px;
-  padding-left: 8px;
+  gap: calc(11px * var(--cc-k));
+  padding-left: calc(7.8px * var(--cc-k));
 }
 
 .cocreate-mode-toggle button {
-  min-width: 44px;
-  padding: 0 6px;
-  font-size: calc(14px * var(--app-text-scale, 1));
+  min-width: calc(37.4px * var(--cc-k));
+  padding: 0 calc(6px * var(--cc-k));
+  font-size: calc(12.2px * var(--cc-k) * var(--app-text-scale, 1));
 }
 
 .cocreate-mode-toggle button::after {
-  bottom: 7px;
+  bottom: 9px;
+}
+
+.cocreate-app .cocreate-mode-toggle button::after {
+  height: 1.8px;
+}
+
+.cocreate-mode-toggle button::before {
+  content: "";
+  position: absolute;
+  inset: 0 -5px;
 }
 
 .cocreate-pill {
@@ -890,15 +1165,15 @@
   width: max-content;
   max-width: 100%;
   min-width: 0;
-  min-height: 29px;
-  padding: 0 14px;
+  min-height: calc(25px * var(--cc-k));
+  padding: 0 calc(14.4px * var(--cc-k));
   border: 1px solid var(--cc-edge);
   border-radius: 999px;
   background: transparent;
   color: var(--cc-accent-ink);
   font-family: var(--cc-serif);
-  font-size: calc(13px * var(--app-text-scale, 1));
-  letter-spacing: .06em;
+  font-size: calc(12.2px * var(--cc-k) * var(--app-text-scale, 1));
+  letter-spacing: .05em;
 }
 
 .cocreate-app .cocreate-pill {
@@ -915,7 +1190,7 @@
 .cocreate-pill::after {
   content: "";
   position: absolute;
-  inset: -8px 0;
+  inset: -11px 0;
 }
 
 .cocreate-pill:active {
@@ -924,27 +1199,33 @@
 
 .cocreate-input-row {
   display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) 48px;
+  grid-template-columns: calc(43px * var(--cc-k)) minmax(0, 1fr) calc(48px * var(--cc-k));
   align-items: end;
   border: 1px solid var(--cc-field-edge);
-  border-radius: 13px;
+  border-radius: calc(12px * var(--cc-k));
   background: var(--cc-field);
 }
 
 .cocreate-input-row textarea {
   align-self: center;
   width: 100%;
-  min-height: 44px;
-  max-height: 120px;
-  padding: 10px 2px;
+  min-height: calc(37px * var(--cc-k));
+  max-height: 132px;
+  padding: max(2px, calc((37px * var(--cc-k) - 24px) / 2)) 2px;
   overflow-y: auto;
   resize: none;
   border: 0;
   outline: none;
   background: transparent;
   color: var(--cc-ink);
-  font: var(--art-body)/1.6 var(--cc-serif);
+  font: var(--float-weight, 400) calc(16px * var(--app-text-scale, 1))/1.5 var(--cc-serif);
   letter-spacing: .03em;
+}
+
+/* 字放大輸入，提示字照設計圖的大小（輸入框小於 16px 時 iPhone 會把整頁放大） */
+.cocreate-app .cocreate-input-row textarea::placeholder {
+  font-size: calc(13.7px * var(--cc-k) * var(--app-text-scale, 1));
+  letter-spacing: .08em;
 }
 
 .cocreate-app :is(textarea, input)::placeholder {
@@ -956,11 +1237,18 @@
   display: grid;
   place-items: center;
   width: 100%;
-  height: 44px;
+  height: calc(37px * var(--cc-k));
   padding: 0;
   border: 0;
   background: transparent;
   color: var(--cc-ink);
+  position: relative;
+}
+
+.cocreate-input-row button::after {
+  content: "";
+  position: absolute;
+  inset: -5px -3px;
 }
 
 .cocreate-app .cocreate-send {
@@ -968,8 +1256,12 @@
   transition: opacity 160ms ease;
 }
 
+.cocreate-send > svg {
+  transform: scale(var(--cc-k));
+}
+
 .cocreate-send:disabled {
-  opacity: .72;
+  opacity: .94;
 }
 
 .cocreate-app .cocreate-stop-button {
@@ -1010,9 +1302,9 @@
 
 .cocreate-work-text > strong {
   font-family: var(--cc-serif);
-  font-size: calc(17px * var(--app-text-scale, 1));
+  font-size: calc(18px * var(--cc-k) * var(--app-text-scale, 1));
   font-weight: 400;
-  letter-spacing: .05em;
+  letter-spacing: .07em;
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
@@ -1020,9 +1312,10 @@
 .cocreate-work-text > span {
   color: var(--cc-muted);
   font-family: var(--cc-serif);
-  font-size: calc(14px * var(--app-text-scale, 1));
+  font-size: calc(14.4px * var(--cc-k) * var(--app-text-scale, 1));
   line-height: 1.6;
   overflow-wrap: anywhere;
+  letter-spacing: .03em;
 }
 
 .cocreate-work-text > small,
@@ -1042,6 +1335,20 @@
   font-weight: 400;
 }
 
+.cocreate-completion {
+  height: 1px;
+  margin-top: 7px;
+  background: var(--cc-rule);
+}
+
+.cocreate-completion b {
+  display: block;
+  height: 100%;
+  background: var(--cc-ai-bar);
+  transform-origin: 0 50%;
+  animation: cocreate-grow 520ms ease-out;
+}
+
 .cocreate-more {
   display: grid;
   place-items: center;
@@ -1056,6 +1363,21 @@
 
 .cocreate-app .cocreate-more {
   color: var(--cc-muted);
+}
+
+/* 日期、字數、說明這類小字用細黑體，跟標題的明體分開 */
+.cocreate-app :is(
+  .cocreate-work-text > small, .cocreate-chapter-main small, .cocreate-stats, .cocreate-note, .cocreate-empty,
+  .cocreate-section-title small, .cocreate-partner-card small, .cocreate-cast-head span, .cocreate-revision-list small,
+  .cocreate-reader-masthead p, .cocreate-sheet small, .cocreate-sheet h2, .cocreate-setting-toggle small,
+  .cocreate-tool-toggle small, .cocreate-tool-toggle p, .cocreate-setting-hint, .cocreate-tool-settings-head em,
+  .cocreate-pending-item-head, .cocreate-pending-diff span, .cocreate-backend-item-head, .cocreate-backend-meta,
+  .cocreate-backend-notices, .cocreate-backend-clear-tools small, .cocreate-backend-head p, .cocreate-summary-label) {
+  font-family: var(--cc-small);
+}
+
+.cocreate-app .cocreate-backend-item-head strong {
+  font-family: var(--cc-serif);
 }
 
 .cocreate-work-card > .cocreate-more {
@@ -1099,9 +1421,9 @@
 
 .cocreate-section-title strong {
   font-family: var(--cc-serif);
-  font-size: calc(16px * var(--app-text-scale, 1));
+  font-size: calc(17px * var(--cc-k) * var(--app-text-scale, 1));
   font-weight: 400;
-  letter-spacing: .06em;
+  letter-spacing: .08em;
 }
 
 .cocreate-section-title small {
@@ -1208,7 +1530,7 @@
 
 .cocreate-cast-head strong {
   font-family: var(--cc-serif);
-  font-size: calc(17px * var(--app-text-scale, 1));
+  font-size: calc(18px * var(--cc-k) * var(--app-text-scale, 1));
   font-weight: 400;
   letter-spacing: .05em;
 }
@@ -1243,7 +1565,7 @@
 .cocreate-cast-card p,
 .cocreate-dossier {
   margin: 6px 0 0;
-  font-size: calc(14px * var(--app-text-scale, 1));
+  font-size: calc(15.6px * var(--cc-k) * var(--app-text-scale, 1));
   line-height: 1.75;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
@@ -1294,7 +1616,7 @@
   border-radius: 0;
   background: transparent;
   color: var(--cc-ink);
-  font: var(--art-body)/1.8 var(--cc-serif);
+  font: var(--float-weight, 400) calc(16px * var(--app-text-scale, 1))/1.75 var(--cc-serif);
 }
 
 .cocreate-stats {
@@ -1335,9 +1657,9 @@
 .cocreate-chapter-main strong {
   display: block;
   font-family: var(--cc-serif);
-  font-size: calc(16px * var(--app-text-scale, 1));
+  font-size: calc(17.3px * var(--cc-k) * var(--app-text-scale, 1));
   font-weight: 400;
-  letter-spacing: .05em;
+  letter-spacing: .07em;
   line-height: 1.55;
   overflow-wrap: anywhere;
 }
@@ -1374,7 +1696,7 @@
 
 /* ── 閱讀與編輯 ── */
 .cocreate-reader-masthead {
-  padding: 30px 30px 16px;
+  padding: calc(33px * var(--cc-k)) var(--cc-rule-right) calc(16px * var(--cc-k)) calc(var(--cc-text-left) - 8.2px);
 }
 
 .cocreate-reader-masthead p {
@@ -1407,10 +1729,10 @@
 }
 
 .cocreate-reader-summary {
-  margin: 0 30px 18px;
+  margin: 0 var(--cc-rule-right) 18px calc(var(--cc-text-left) - 8.2px);
   outline: none;
   color: var(--cc-muted);
-  font-size: calc(13px * var(--app-text-scale, 1));
+  font-size: calc(14px * var(--cc-k) * var(--app-text-scale, 1));
   line-height: 1.75;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
@@ -1450,7 +1772,15 @@
 }
 
 .cocreate-reader-panel .cocreate-ruled {
-  padding: 0 10px var(--cc-row);
+  --float-leading: var(--cc-row);
+  --cc-line: var(--cc-row);
+  display: block;
+  padding: 0 0 var(--cc-row) calc(var(--cc-text-left) - var(--cc-rule-left) - 8.2px);
+  background: linear-gradient(transparent calc(100% - 1px), var(--cc-rule) 0) 0 0 / 100% var(--cc-row);
+}
+
+.cocreate-reader-panel .cocreate-markdown > * + * {
+  margin-top: var(--cc-row);
 }
 
 .cocreate-reader-panel .cocreate-blank {
@@ -1466,8 +1796,8 @@
   color: var(--cc-ink);
   caret-color: var(--cc-ai);
   font-family: var(--cc-serif);
-  font-size: var(--art-body);
-  letter-spacing: .05em;
+  font-size: calc(17.3px * var(--cc-k) * var(--app-text-scale, 1));
+  letter-spacing: .135em;
   line-height: var(--cc-row);
   overflow-wrap: anywhere;
   white-space: pre-wrap;
@@ -1486,12 +1816,15 @@
   padding: 10px 16px;
   border-radius: 12px;
   background: var(--cc-panel);
-  box-shadow: 0 4px 16px rgb(20 40 34 / 10%);
+  box-shadow: 0 3px 14px rgb(20 40 30 / 8%);
   font-size: calc(13px * var(--app-text-scale, 1));
   line-height: 1.55;
   overflow-wrap: anywhere;
   pointer-events: none;
   animation: cocreate-fade-in 180ms ease-out;
+  border: 1px solid var(--cc-panel-edge);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
 }
 
 .cocreate-toast--prominent {
@@ -1499,6 +1832,7 @@
   padding: 16px 24px;
   font-family: var(--cc-serif);
   font-size: calc(16px * var(--app-text-scale, 1));
+  animation: cocreate-prominent-in 240ms cubic-bezier(.22, 1, .36, 1), cocreate-prominent-out 320ms ease-in 2.28s forwards;
 }
 
 /* ── 對話框與底部選單 ── */
@@ -1512,6 +1846,7 @@
   padding: calc(var(--page-header-safe-top, 48px) + 8px) 20px calc(var(--home-bar, 0px) + 20px);
   background: var(--cc-shade);
   animation: cocreate-fade-in 160ms ease-out;
+  --cc-k: 1;
 }
 
 .cocreate-sheet-backdrop {
@@ -1528,6 +1863,10 @@
   border-radius: 20px 20px 0 0;
   background: var(--cc-panel);
   animation: cocreate-sheet-in 220ms cubic-bezier(.22, 1, .36, 1);
+  border: 1px solid var(--cc-panel-edge);
+  border-bottom: 0;
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
 }
 
 .cocreate-sheet h2 {
@@ -1598,8 +1937,11 @@
   overflow-y: auto;
   border-radius: 16px;
   background: var(--cc-panel);
-  box-shadow: 0 14px 40px rgb(14 30 25 / 12%);
+  box-shadow: 0 8px 26px rgb(14 30 22 / 9%);
   color: var(--cc-ink);
+  border: 1px solid var(--cc-panel-edge);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
 }
 
 .cocreate-archive-dialog > * {
@@ -2109,6 +2451,36 @@
   to { transform: rotate(360deg); }
 }
 
+@keyframes cocreate-dot {
+  50% { opacity: 1; transform: translateY(-1px); }
+}
+
+@keyframes cocreate-scan {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(230%); }
+}
+
+@keyframes cocreate-caret {
+  50% { opacity: 0; }
+}
+
+/* 新的一段像剛落筆，慢慢顯出來 */
+@keyframes cocreate-ink-in {
+  from { opacity: 0; transform: translateY(5px); }
+}
+
+@keyframes cocreate-grow {
+  from { transform: scaleX(0); }
+}
+
+@keyframes cocreate-prominent-in {
+  from { opacity: 0; transform: translateY(8px) scale(.96); }
+}
+
+@keyframes cocreate-prominent-out {
+  to { opacity: 0; transform: translateY(-4px) scale(.98); }
+}
+
 @keyframes cocreate-breathe {
   50% { opacity: .35; }
 }
@@ -2122,7 +2494,8 @@
 }
 
 .phone-shell[data-ui-motion="off"] .cocreate-app :is(
-  .cocreate-toast, .cocreate-modal-backdrop, .cocreate-sheet-backdrop, .cocreate-sheet, .cocreate-people em > i) {
+  .cocreate-toast, .cocreate-modal-backdrop, .cocreate-sheet-backdrop, .cocreate-sheet, .cocreate-people em > i,
+  .cocreate-block, .cocreate-tail > i, .cocreate-completion b, .cocreate-dots b) {
   animation: none;
 }
 
@@ -2131,8 +2504,18 @@
   transition: none;
 }
 
+.phone-shell[data-ui-motion="off"] .cocreate-app .cocreate-step-tool::after {
+  animation: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .cocreate-app :is(.cocreate-toast, .cocreate-modal-backdrop, .cocreate-sheet-backdrop, .cocreate-sheet, .cocreate-people em > i) {
+  .cocreate-app .cocreate-step-tool::after {
+    animation: none;
+  }
+
+  .cocreate-app :is(
+    .cocreate-toast, .cocreate-modal-backdrop, .cocreate-sheet-backdrop, .cocreate-sheet, .cocreate-people em > i,
+    .cocreate-block, .cocreate-tail > i, .cocreate-completion b, .cocreate-dots b) {
     animation: none;
   }
 
