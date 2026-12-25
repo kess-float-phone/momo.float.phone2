@@ -2,8 +2,9 @@
 /* 照設計圖做的頁面共用字型。數字和標點用 unicode-range 併進字族，頁面不必另外包 span。
    一般用 serif；深色字疊在亮底上用 serif-regular；28px 以上的大數字用 serif-large；
    分類名、備註、日期、時間這類小字用 sans-light。字重一律 400（字型本身就有粗細）。
+   一般數字放大到 110%：設計圖的數字比旁邊的中文大一號，寫同一個字級就對得上。
    重新產生：scripts/split-art-fonts.cjs。SIL OFL 1.1，授權檔在 public/fonts/art-digits。 */
-@font-face { font-family: "Float Art Digits"; src: url("/fonts/art-digits/serif-digits.woff2") format("woff2"); font-display: swap; unicode-range: U+24-25,U+2B-3A,U+3C,U+2212; }
+@font-face { font-family: "Float Art Digits"; src: url("/fonts/art-digits/serif-digits.woff2") format("woff2"); font-display: swap; size-adjust: 110%; unicode-range: U+24-25,U+2B-3A,U+3C,U+2212; }
 @font-face { font-family: "Float Art Digits Large"; src: url("/fonts/art-digits/serif-digits-large.woff2") format("woff2"); font-display: swap; unicode-range: U+24-25,U+2B-3A,U+3C,U+2212; }
 
 .phone-shell {
