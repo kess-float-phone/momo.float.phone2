@@ -1072,7 +1072,7 @@ export function PhoneQaApp({ onClose, onNotice }: PhoneQaAppProps) {
       <header className="qa-header">
         <div className="qa-header-left">
           <button type="button" className="qa-icon-btn" onClick={onClose} aria-label="返回">
-            <ChevronLeft size={22} strokeWidth={1.75} />
+            <ChevronLeft size={34} strokeWidth={1.05} />
           </button>
         </div>
         <button type="button" className="qa-header-center" aria-label="連線倉庫" onClick={() => setRepoSheetOpen(true)}>
@@ -1087,10 +1087,10 @@ export function PhoneQaApp({ onClose, onNotice }: PhoneQaAppProps) {
             aria-label="呼叫記錄"
             title="檢視工坊的 AI 呼叫記錄"
           >
-            <History size={21} strokeWidth={1.3} />
+            <History size={24} strokeWidth={1.35} />
           </button>
           <button type="button" className="qa-icon-btn" onClick={() => setDrawerOpen((v) => !v)} aria-label="對話記錄">
-            <MessageSquareText size={21} strokeWidth={1.3} />
+            <MessageSquareText size={23} strokeWidth={1.35} />
           </button>
         </div>
       </header>
@@ -1099,6 +1099,7 @@ export function PhoneQaApp({ onClose, onNotice }: PhoneQaAppProps) {
         {messages.length === 0 ? (
           <div className="qa-welcome">
             <div className="qa-welcome-title">有什麼問題？</div>
+            {!apiReady && <div className="qa-api-hint" role="status">還沒有可用的 API，請先到設定新增。</div>}
           </div>
         ) : (
           <div className="qa-messages">
