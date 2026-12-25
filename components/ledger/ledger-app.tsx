@@ -270,7 +270,7 @@ export function LedgerApp({ onClose }: { onClose: () => void }) {
           <input ref={amountRef} className="ledger-input ledger-amount" aria-label="多少錢" inputMode="decimal" placeholder="多少錢" value={amount} onChange={e => setAmount(e.target.value)} onKeyDown={e => { if (e.key === "Enter") add(); }} />
           <div className="ledger-cats" data-single={categories.length === 1 ? "1" : "0"}>
             {categories.map(c => (
-              <button key={c} type="button" className="ledger-cat-btn" aria-pressed={category === c} onClick={() => setCategory(c)}><CategoryIcon name={c} size={24} /><span>{c}</span></button>
+              <button key={c} type="button" className="ledger-cat-btn" aria-pressed={category === c} onClick={() => setCategory(c)}><CategoryIcon name={c} size={23} /><span>{c}</span></button>
             ))}
           </div>
           <div className="ledger-extra">
