@@ -5,6 +5,7 @@
 // 與畫布紙面連成一體；編輯模式下拍立得可以拖到 tab 上「歸檔」進別的世界。
 
 import { useState } from "react";
+import { Pencil } from "lucide-react";
 import type { CharacterWorldGroup } from "@/lib/character-world-storage";
 import { DEFAULT_CHARACTER_WORLD_ID } from "@/lib/character-world-storage";
 
@@ -28,7 +29,7 @@ export function WorldTabStrip({
   onOpenCreate: () => void;
 }) {
   return (
-    <div className="wt-strip" role="tablist" aria-label="世界卷宗">
+    <div className="wt-strip" role="tablist" aria-label="世界">
       {groups.map(group => {
         const active = group.id === currentWorldId;
         const dropping = group.id === dropTargetWorldId;
@@ -41,11 +42,11 @@ export function WorldTabStrip({
             data-world-tab-id={group.id}
             className={`wt-tab ${active ? "wt-tab-active" : ""} ${dropping ? "wt-tab-drop" : ""}`}
             onClick={() => (active ? onOpenEditor() : onSelect(group.id))}
-            title={active ? "點按編輯這份卷宗" : `開啟「${group.name}」`}
+            title={active ? "點一下編輯這個世界" : `開啟「${group.name}」`}
           >
             <span className="wt-tab-name">{group.name}</span>
             <span className="wt-tab-count">{memberCounts.get(group.id) ?? 0}</span>
-            {active && <span className="wt-tab-edit" aria-hidden>✎</span>}
+            {active && <Pencil size={13} aria-hidden="true" />}
           </button>
         );
       })}
@@ -84,9 +85,8 @@ export function WorldCaseSheet({
   return (
     <div className="wt-modal" onClick={save}>
       <div className="wt-paper" onClick={e => e.stopPropagation()}>
-        <div className="wt-paper-tape" aria-hidden />
-        <div className="wt-paper-kicker">CASE FILE</div>
-        <label className="wt-paper-label">卷宗名稱</label>
+        <div className="wt-paper-kicker">編輯世界</div>
+        <label className="wt-paper-label">名稱</label>
         <input
           className="wt-paper-input"
           value={name}
@@ -106,12 +106,12 @@ export function WorldCaseSheet({
           {!isDefault && (
             confirmDelete ? (
               <>
-                <span className="wt-paper-confirm">確認刪除？角色將並回預設世界</span>
+                <span className="wt-paper-confirm">確認刪除？角色會移回預設世界</span>
                 <button type="button" className="wt-btn wt-btn-danger" onClick={onDelete}>刪除</button>
                 <button type="button" className="wt-btn" onClick={() => setConfirmDelete(false)}>取消</button>
               </>
             ) : (
-              <button type="button" className="wt-btn wt-btn-danger" onClick={() => setConfirmDelete(true)}>刪除卷宗</button>
+              <button type="button" className="wt-btn wt-btn-danger" onClick={() => setConfirmDelete(true)}>刪除這個世界</button>
             )
           )}
           <span className="wt-paper-spacer" />
@@ -138,9 +138,8 @@ export function NewWorldSheet({
   return (
     <div className="wt-modal" onClick={onClose}>
       <div className="wt-paper" onClick={e => e.stopPropagation()}>
-        <div className="wt-paper-tape" aria-hidden />
-        <div className="wt-paper-kicker">NEW CASE</div>
-        <label className="wt-paper-label">新卷宗名稱</label>
+        <div className="wt-paper-kicker">新建世界</div>
+        <label className="wt-paper-label">名稱</label>
         <input
           className="wt-paper-input"
           value={name}

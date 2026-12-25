@@ -9,6 +9,8 @@ export type Character = {
   personality?: string;    // 角色性格
   timeZone?: string;       // IANA 時區，例如 America/New_York；空值表示跟隨系統時間
   tags?: string[];
+  signatureImage?: string; // 簽名圖 data URL（只用來顯示署名，不進提示詞）；見 lib/signature-image.ts
+  handwriting?: string;    // 筆跡 id，見 lib/handwriting.ts；沒有或不認得就用預設
   createdAt: string;
   updatedAt: string;
 
