@@ -16,16 +16,16 @@
   --cs-field: rgb(255 255 255 / 3.5%); /* 輸入框：只留一點底和很細的邊，看得出可以寫 */
   --cs-field-edge: rgb(255 255 255 / 13%);
   --cs-soft: rgb(255 255 255 / 76%);
-  --cs-sheet: rgb(92 118 212 / 23%); /* 面板：淡淡的亮玻璃，疊在雲海上比底亮一點 */
-  --cs-sheet-back: blur(22px) saturate(2.4) contrast(.5) brightness(.52); /* 後面太亮的（天空、照片）收下來、太暗的提起來，白字在哪裡都讀得到 */
-  --cs-veil: rgb(17 28 58 / 13%);
+  --cs-sheet: rgb(255 255 255 / 6%); /* 面板：跟卡片同一種淡玻璃，雲看得到；壓到天空的那一段見「底部面板與列」 */
+  --cs-sheet-back: blur(6px);
+  --cs-veil: rgb(17 22 42 / 10%);
+  --cs-up: max(8dvh, 17.33vw); /* 底圖的地平線在畫面正中往上這麼多（圖高 42%，圖是 center / cover） */
   --float-body: var(--float-art-serif); /* 標題、名字、按鈕是細明體；標籤、備註、數值、內文是細黑體 */
   --cs-sans: var(--float-art-sans-light);
   /* 量設計圖得到的字級：標題與名字 21.4、世界 14.5、按鈕 13.1、角色列名字 11.4 */
   --cs-title: calc(21.4px * var(--app-text-scale, 1));
   --cs-wait: linear-gradient(168deg, #b9cbec 0%, #cfd3ec 48%, #e8d5d3 78%, #a9b3d2 100%); /* 照片還沒出來時的天光，跟名字海報同一種 */
   --cs-on-sky: var(--float-art-serif-regular); /* 深色字疊在亮天空上，用一般明體才不會太細 */
-  --art-dim-color: rgb(17 28 58 / 76%);
   --c-text-title: rgb(255 255 255 / 96%);
   --c-text: var(--cs-soft);
   --c-icon: #c3cee4;
@@ -72,9 +72,8 @@
   --cs-line: #eceef1;
   --cs-soft: rgb(255 255 255 / 82%);
   --cs-sheet: rgb(255 255 255 / 12%);
-  --cs-sheet-back: blur(9px) brightness(.88);
+  --cs-sheet-back: blur(6px) brightness(.9);
   --cs-veil: rgb(8 11 16 / 24%);
-  --art-dim-color: rgb(16 20 26 / 40%);
   --c-icon: #d3d6db;
   --c-icon-active: #f4f5f7;
   --c-on-active: #23282f;
@@ -87,22 +86,17 @@
   --char-muted: #d3d6db;
 }
 :where([data-float-theme="dark"][data-float-dark="app"]) .char-app .art-backdrop { background-color: #2b3542; }
-/* 內頁的卡片壓在地平線附近的晚霞上，那一帶慢慢收暗，字才清楚。
-   大小跟底圖的 cover 一樣算，矮螢幕裁掉上下時位置也對得上。淺色只暗地平線以下，名字要留在亮天空上；深色連上面的亮光一起收 */
-.char-app .art-backdrop::after {
+/* 深色內頁：地平線的亮光收一點，白字才清楚；不隨捲動改變。大小跟底圖的 cover 一樣算，矮螢幕裁掉上下時位置也對得上 */
+:where([data-float-theme="dark"][data-float-dark="app"]) .char-app .art-backdrop::after {
   content: "";
   position: absolute;
   inset: 50% 0 auto;
   aspect-ratio: 1290 / 2795;
   min-height: 100%;
   transform: translateY(-50%);
-  background: linear-gradient(transparent 41.6%, rgb(30 34 66 / 42%) 42%, rgb(30 34 66 / 36%) 47%, transparent 58%);
+  background: linear-gradient(transparent 29%, rgb(24 29 37 / 64%) 37%, rgb(24 29 37 / 64%) 42.5%, rgb(24 29 37 / 44%) 47%, rgb(24 29 37 / 30%) 60%, transparent 88%);
   opacity: 0;
 }
-:where([data-float-theme="dark"][data-float-dark="app"]) .char-app .art-backdrop::after {
-  background: linear-gradient(transparent 29%, rgb(24 29 37 / 64%) 37%, rgb(24 29 37 / 64%) 42.5%, rgb(24 29 37 / 44%) 47%, rgb(24 29 37 / 30%) 60%, transparent 88%);
-}
-.char-app:has(.cs-file) .art-backdrop::after { opacity: 1; }
 :where([data-float-theme="dark"][data-float-dark="app"]) .char-app:has(.cs-file, .char-board, .cs-scrim:not([data-top], [data-closing])) .art-backdrop::after { opacity: 1; }
 /* 矮螢幕：照片牆上緣的資訊列、空白頁的世界名稱會落在亮光上緣，暗得早一點 */
 @media (max-height: 740px) {
@@ -110,12 +104,6 @@
   :where([data-float-theme="dark"][data-float-dark="app"]) .char-app:has(.cs-empty, .char-board) .art-backdrop::after { background: linear-gradient(transparent 18%, rgb(24 29 37 / 52%) 28%, rgb(24 29 37 / 64%) 37%, rgb(24 29 37 / 64%) 42.5%, rgb(24 29 37 / 44%) 47%, rgb(24 29 37 / 30%) 60%, transparent 88%); }
 }
 [data-float-theme="dark"][data-float-dark="app"] .cs-chat { border-color: rgb(255 255 255 / 28%); } /* 壓在亮一點的雲上，框線補到跟淺色同一個亮度差 */
-/* 檔案頁往下捲、底圖暗下來以後，標題列換淺色字 */
-.char-app[data-art-dim] { --cs-ink: #eaf0fc; }
-/* 字捲過夕陽那一帶時再多暗一點；停在最上面看不到 */
-.char-app .art-dim { background-image: linear-gradient(transparent 24%, rgb(17 28 58 / 66%) 34%, rgb(17 28 58 / 66%) 42%, transparent 50%); }
-:where([data-float-theme="dark"][data-float-dark="app"]) .char-app .art-dim { background-image: none; }
-.char-app :is(.page-header, .cs-hero) :is(.page-title, button, h2) { transition: color .15s linear, text-shadow .15s linear; } /* 深字換白字會經過跟天空一樣的顏色，拖長反而像消失一下 */
 .char-app svg.lucide { stroke-width: 1.2; }
 .char-app svg:is(.lucide-search, .lucide-pencil) { stroke-width: 1.42; }
 .char-app .page-back-btn svg { width: 32px; height: 32px; stroke-width: 1; }
@@ -358,32 +346,56 @@
 .char-app :is(.cs-scrim, .wt-modal, .modal-overlay)::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--cs-veil); }
 .char-app .modal-overlay { animation: none; }
 .char-app :is(.cs-sheet, .wt-paper, .modal-dialog, .char-punched-hole-note) { --cs-edge: rgb(255 255 255 / 30%); --c-text: rgb(255 255 255 / 85%); --ui-hairline: rgb(255 255 255 / 16%); }
-/* 照片牆底下全是紙，玻璃厚一點 */
-.char-app:has(> .char-board) { --cs-sheet: rgb(88 112 205 / 25%); --cs-sheet-back: blur(26px) saturate(2.2) contrast(.42) brightness(.43); --c-danger: #ffcaca; }
-/* 深色：同一種灰黑玻璃，不帶藍 */
-:where([data-float-theme="dark"][data-float-dark="app"]) .char-app:has(> .char-board) { --cs-sheet: rgb(255 255 255 / 12%); --cs-sheet-back: blur(18px) brightness(.4); }
-:where([data-float-theme="dark"][data-float-dark="app"]) .char-app:has(> .char-board) .cs-scrim { --cs-sheet-back: blur(14px) brightness(.43); } /* 底部面板後面紙少、雲多 */
+.char-app:has(> .char-board) { --c-danger: #ffdede; }
 :where([data-float-theme="dark"][data-float-dark="app"]) .char-app :is(.cs-sheet, .wt-paper, .modal-dialog, .char-punched-hole-note) { --c-text: rgb(255 255 255 / 92%); --cs-soft: rgb(255 255 255 / 86%); --c-danger: #ffd6d6; }
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .char-app { --cs-sheet: rgb(46 58 98 / 90%) !important; } }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .char-app, .char-app :is(.cs-sheet, .wt-paper, .modal-dialog, .char-punched-hole-note) { --cs-sheet: rgb(52 54 72 / 92%) !important; }
+  :root:not([data-float-theme="dark"][data-float-dark="app"]) .char-app :is(.cs-sheet, .wt-paper, .modal-dialog, .char-punched-hole-note) { --cs-sheet: linear-gradient(rgb(190 203 233 / 92%) var(--cs-hz), rgb(52 54 72 / 92%) calc(var(--cs-hz) + 6px)) !important; } }
 /* 開著面板時，後面的卡片和字退淡，天空和照片維持原樣 */
 .page-body:has(> :is(.cs-scrim, .modal-overlay)) > .cs-file > :not(.cs-hero),
-.cs-file:has(> .modal-overlay) > :not(.cs-hero, .modal-overlay) { opacity: .38; }
+.cs-file:has(> .modal-overlay) > :not(.cs-hero, .modal-overlay) { opacity: .2; }
 .char-app :is(.cs-sheet, .wt-paper) :is(.cs-input, .wt-paper-input, .wt-paper-textarea)::placeholder { color: rgb(255 255 255 / 82%); }
 /* 首頁開小彈窗時，名字和按鈕退淡，不會從玻璃邊緣透出一半的字；貼上方的面板會蓋住標題列的按鈕，直接收起 */
-.char-app:has(> .wt-modal) .cs-home :is(.cs-name, .cs-chat) { opacity: .3; }
+.char-app:has(> .wt-modal, .modal-overlay) .cs-home :is(.cs-name, .cs-chat) { opacity: .3; }
 .char-app:has(.cs-scrim[data-top]) :is(.cs-head-btn, .cs-head-text) { opacity: 0; }
-/* 貼在上半部亮天空的面板 */
-.cs-scrim[data-top] { --cs-sheet-back: blur(22px) saturate(1.7) contrast(.5) brightness(.54); }
-:where([data-float-theme="dark"][data-float-dark="app"]) .char-app:not(:has(> .char-board)) :is(.cs-scrim[data-top], .wt-modal, .modal-overlay) { --cs-sheet-back: blur(12px) brightness(.57); } /* 會壓到地平線的亮光，多暗一點 */
-/* 深色面板很薄、看得到雲；後面的照片先退暗，字才清楚 */
-:where([data-float-theme="dark"][data-float-dark="app"]) .char-app:has(> .wt-modal, .cs-scrim:not([data-closing])) .cs-stage { opacity: .5; }
-:where([data-float-theme="dark"][data-float-dark="app"]) .char-app:has(.cs-scrim:not([data-top], [data-closing])) .cs-rail-track { opacity: .25; }
+/* 淺色面板跟卡片同一種淡玻璃，字照位置換深字、白字（見「天空上和雲海上的字」）；深色只在地平線附近墊一層暗。
+   --cs-hz：地平線在面板裡的高度。底部面板從下緣算，貼上方的從上緣算，小彈窗置中從中間算 */
+@media (min-width: 501px) { .char-app { --cs-up: 8dvh; } }
+.char-app {
+  :is(.cs-sheet, .wt-paper, .modal-dialog, .char-punched-hole-note) { --cs-hz: calc(50% - var(--cs-up)); }
+  .cs-scrim .cs-sheet { --cs-hz: calc(100% - 50dvh - var(--cs-up)); }
+  .cs-scrim[data-top] .cs-sheet { --cs-hz: calc(50dvh - var(--cs-up) - var(--page-header-safe-top, 48px) - 6px); }
+  /* 後面的內容退淡，字不打架 */
+  &:has(.cs-scrim:not([data-top], [data-closing])) :is(.cs-name, .cs-chat, .cs-rail, .char-bottom-bar) { opacity: .16; }
+  &:has(.cs-scrim:not([data-closing]), > .wt-modal, .modal-overlay) .char-infinite-canvas { opacity: .24; }
+  &:has(.cs-scrim, .modal-overlay) .cs-hero > :not(.cs-portrait) { opacity: .16; }
+}
+:root:not([data-float-theme="dark"][data-float-dark="app"]) .char-app :is(.cs-sheet, .wt-paper, .modal-dialog, .char-punched-hole-note) { --cs-sheet: rgb(255 255 255 / 11%); --c-danger: #ffd9d9; --c-text: rgb(255 255 255 / 90%); }
+/* 淺色：後面的東西退得更淡，深字、白字都不打架，面板不用加深 */
+:root:not([data-float-theme="dark"][data-float-dark="app"]) .char-app {
+  --cs-veil: rgb(17 22 42 / 4%);
+  &:has(.cs-scrim:not([data-closing]), > .wt-modal, .modal-overlay) .char-infinite-canvas { opacity: .05; }
+  .page-body:has(> :is(.cs-scrim, .modal-overlay)) > .cs-file > :not(.cs-hero), .cs-file:has(> .modal-overlay) > :not(.cs-hero, .modal-overlay) { opacity: .1; }
+  &:has(.cs-scrim[data-top]:not([data-closing])) :is(.page-header > *, .cs-world) { opacity: 0; }
+  &:has(> .wt-modal, .cs-scrim:not([data-closing]), .modal-overlay) .cs-stage, .page-body:has(> :is(.cs-scrim:not([data-closing]), .modal-overlay)) .cs-portrait { --cs-under: .08; }
+}
+/* 深色只有地平線上下的亮光要收 */
+[data-float-theme="dark"][data-float-dark="app"] .char-app :is(.cs-sheet, .wt-paper, .modal-dialog, .char-punched-hole-note) {
+  --cs-sheet: linear-gradient(rgb(24 29 37 / 16%) calc(var(--cs-hz) - 190px), rgb(24 29 37 / 66%) calc(var(--cs-hz) - 50px), rgb(24 29 37 / 66%) var(--cs-hz), rgb(24 29 37 / 10%) calc(var(--cs-hz) + 90px)), rgb(255 255 255 / 12%);
+}
+/* 首頁的大照片：只有被面板蓋住的那一段退淡，雲才透得過來（位置由 components/character/sky-file.tsx 的 useSkyPanels 給） */
+@property --cs-under { syntax: "<number>"; inherits: false; initial-value: 1; }
+.char-app:has(> .wt-modal, .cs-scrim, .modal-overlay) :is(.cs-stage, .cs-hero .cs-portrait) {
+  --cs-mask: linear-gradient(#000 calc(var(--under-top, 9999px) - 1px), rgb(0 0 0 / var(--cs-under)) var(--under-top, 9999px), rgb(0 0 0 / var(--cs-under)) var(--under-end, 9999px), #000 calc(var(--under-end, 9999px) + 1px));
+  -webkit-mask-image: var(--cs-mask);
+  mask-image: var(--cs-mask);
+}
+.char-app:has(> .wt-modal, .cs-scrim:not([data-closing]), .modal-overlay) .cs-stage { --cs-under: .22; }
 /* 檔案頁上緣的淡出遮罩會連裡面打開的確認視窗一起切掉 */
 .cs-file:has(.modal-overlay) { -webkit-mask-image: none; mask-image: none; }
 /* 上方提示條也是同一片玻璃 */
 section:has(.phone-shell[data-app="characters"]) + .phone-shell-notice {
   border: 1px solid rgb(255 255 255 / 34%);
-  background: rgb(46 58 98 / 40%);
+  background: rgb(46 48 66 / 40%);
   -webkit-backdrop-filter: blur(20px) brightness(.6);
   backdrop-filter: blur(20px) brightness(.6);
   box-shadow: none;
@@ -428,7 +440,7 @@ section:has(.phone-shell[data-app="characters"]) + .phone-shell-notice {
 .cs-row .cs-thumb { width: 40px; height: 40px; }
 .cs-row-more { justify-content: center; color: var(--c-text); }
 .cs-row-danger, .cs-row-danger > svg { color: var(--c-danger); }
-.cs-found { min-height: 0; overflow-y: auto; margin-top: 8px; }
+.cs-found { min-height: 0; overflow-y: auto; margin: 8px -14px 0; padding-inline: 14px; }
 .cs-none { margin: 0; padding: 18px 0; color: var(--c-text); font-size: calc(14px * var(--app-text-scale, 1)); line-height: 1.6; text-align: center; }
 .cs-input {
   width: 100%;
@@ -512,12 +524,9 @@ section:has(.phone-shell[data-app="characters"]) + .phone-shell-notice {
 .cs-hero .cs-portrait { flex: 0 1 auto; width: auto; height: min(204px, 23dvh); min-height: 92px; }
 .cs-hero > :not(.cs-portrait) { flex: none; }
 .cs-hero .cs-portrait:disabled { cursor: default; opacity: 1; }
-.cs-hero h2 { margin: 12px 0 6px; padding-inline: 12px; color: var(--cs-ink); font: 400 var(--cs-title)/1.35 var(--float-art-serif); letter-spacing: .06em; text-align: center; }
-/* 小手機加大字時名字會壓到雲海：留一圈淡淡的天光托住深色字 */
-.char-app:not([data-art-dim]) .cs-hero h2 { text-shadow: 0 0 9px rgb(212 219 246 / 72%), 0 0 3px rgb(212 219 246 / 50%); }
-:where([data-float-theme="dark"][data-float-dark="app"]) .char-app:not([data-art-dim]) .cs-hero h2 { text-shadow: none; }
+.cs-hero h2 { margin: 12px 0 6px; padding-inline: 12px; color: var(--c-text-title); font: 400 var(--cs-title)/1.35 var(--float-art-serif); letter-spacing: .06em; text-align: center; }
 .cs-photo-actions { display: flex; gap: 6px; margin-top: 3px; }
-.cs-photo-actions button { min-height: 44px; padding: 0 12px; color: var(--cs-ink); font-size: calc(13px * var(--app-text-scale, 1)); letter-spacing: .04em; }
+.cs-photo-actions button { min-height: 44px; padding: 0 12px; color: var(--c-text-title); font-size: calc(13px * var(--app-text-scale, 1)); letter-spacing: .04em; }
 .cs-panel { padding: 7px 18px; border: 1px solid; border-color: var(--cs-edge) var(--cs-edge-side); border-radius: 21px; background: var(--cs-glass); color: var(--c-text-title); }
 .cs-field { display: flex; align-items: center; gap: 14px; min-height: 44px; padding-block: 3px; }
 .cs-field-label { flex: none; width: calc(3em + 8px); color: var(--c-text); font-size: var(--cs-small); letter-spacing: .06em; }
@@ -528,7 +537,7 @@ section:has(.phone-shell[data-app="characters"]) + .phone-shell-notice {
 .cs-file[data-editing="true"] .cs-tags { justify-content: flex-start; }
 .cs-tag { display: inline-flex; align-items: center; max-width: 100%; min-height: 27px; padding: 2px 11px; border: 1px solid var(--cs-edge); border-radius: 99px; font-size: var(--cs-small); letter-spacing: .03em; }
 .cs-file[data-editing="true"] .cs-tag { padding-right: 0; min-height: 30px; }
-.cs-tag button { position: relative; width: 28px; height: 28px; flex: none; color: rgb(255 255 255 / 78%); font-size: calc(12px * var(--app-text-scale, 1)); }
+.cs-tag button { position: relative; width: 28px; height: 28px; flex: none; color: inherit; font-size: calc(12px * var(--app-text-scale, 1)); }
 .cs-tag button::after { content: ""; position: absolute; inset: -8px -3px -8px -13px; }
 .cs-inline { display: flex; align-items: center; gap: 8px; width: 100%; }
 .cs-panel.cs-inline { padding-block: 10px; }
@@ -538,7 +547,7 @@ section:has(.phone-shell[data-app="characters"]) + .phone-shell-notice {
 .cs-prose > .cs-input + :is(h3, .cs-prose-head) { padding-top: 0; border-top: 0; }
 .cs-prose h4 { margin-top: 14px; }
 .cs-prose p { margin: 0; font-size: calc(13.5px * var(--app-text-scale, 1)); line-height: 1.95; letter-spacing: .03em; white-space: pre-wrap; }
-.cs-prose small { display: block; margin-bottom: 9px; color: rgb(255 255 255 / 76%); font-size: calc(11.5px * var(--app-text-scale, 1)); line-height: 1.65; letter-spacing: .02em; }
+.cs-prose small { display: block; margin-bottom: 9px; color: var(--c-text); font-size: calc(11.5px * var(--app-text-scale, 1)); line-height: 1.65; letter-spacing: .02em; }
 .cs-prose .cs-error { color: var(--c-danger); }
 .cs-prose-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .cs-prose-head h3 { margin: 0; }
@@ -547,9 +556,75 @@ section:has(.phone-shell[data-app="characters"]) + .phone-shell-notice {
 .cs-frame .char-wall-preview:is(.ratio-landscape, .ratio-16-9) { width: 200px; }
 .cs-frame .char-wall-preview.ratio-9-16 { width: 126px; }
 .cs-choices { display: flex; flex-wrap: wrap; gap: 0 4px; margin-inline: -6px; }
-.cs-choices button { flex: 1 1 44px; min-height: 44px; padding: 4px 6px; color: rgb(255 255 255 / 68%); font-size: var(--cs-text); letter-spacing: .03em; }
-.cs-choices button[aria-pressed="true"] { color: #fff; background: linear-gradient(currentColor, currentColor) center calc(100% - 7px) / 20px 1px no-repeat; }
+.cs-choices button { flex: 1 1 44px; min-height: 44px; padding: 4px 6px; color: color-mix(in srgb, var(--c-text) 84%, transparent); font-size: var(--cs-text); letter-spacing: .03em; }
+.cs-choices button[aria-pressed="true"] { color: var(--c-text-title); background: linear-gradient(currentColor, currentColor) center calc(100% - 7px) / 20px 1px no-repeat; }
 .cs-links .cs-row + .cs-row { border-top: 1px solid var(--ui-hairline); }
+.cs-line { display: block; }
+
+/* ── 天空上和雲海上的字：背景固定，內容捲過地平線時一列一列換（components/character/sky-file.tsx 標 data-hg-side） ── */
+@property --cs-r-title { syntax: "<color>"; inherits: true; initial-value: #fff; }
+@property --cs-r-soft { syntax: "<color>"; inherits: true; initial-value: #fff; }
+.cs-file [data-hg-side], :root:not([data-float-theme="dark"][data-float-dark="app"]) .char-app :is(.cs-sheet, .wt-paper, .modal-dialog, .char-punched-hole-note) [data-hg-side] {
+  --cs-r-title: rgb(255 255 255 / 97%);
+  --cs-r-soft: rgb(255 255 255 / 90%);
+  --cs-tip: 72%; /* 提示字比填的字淡 */
+  --cs-halo: 52 42 66;
+  --c-text-title: var(--cs-r-title);
+  --c-text: var(--cs-r-soft);
+  --c-icon: var(--cs-r-soft);
+}
+/* 交界附近：字的周圍一圈很柔的光（或夜紫），不加底塊；離開就沒有。跟設定同一種（styles/home-glass.css） */
+.cs-file [data-hg-near] { text-shadow: 0 0 2px rgb(var(--cs-halo) / 62%), 0 0 5px rgb(var(--cs-halo) / 62%), 0 0 10px rgb(var(--cs-halo) / 56%), 0 0 18px rgb(var(--cs-halo) / 48%); }
+.cs-file [data-hg-near][data-hg-side="clouds"] { --cs-r-title: #fff; --cs-r-soft: #fff; --cs-tip: 80%; text-shadow: 0 0 2px rgb(var(--cs-halo) / 74%), 0 0 5px rgb(var(--cs-halo) / 70%), 0 0 11px rgb(var(--cs-halo) / 60%), 0 0 20px rgb(var(--cs-halo) / 50%); }
+.cs-file .cs-input[data-hg-near][data-hg-side] { text-shadow: 0 0 3px rgb(var(--cs-halo) / 60%); } /* 欄位會把字影切成一塊方形，只留很小的一圈 */
+:where(.cs-file [data-hg-side], :root:not([data-float-theme="dark"][data-float-dark="app"]) .char-app :is(.cs-sheet, .wt-paper, .modal-dialog, .char-punched-hole-note) [data-hg-side]) { color: var(--c-text-title); }
+.cs-file .cs-btn-primary { color: var(--c-text-title); }
+.cs-file .cs-input::placeholder { color: color-mix(in srgb, var(--cs-r-title) var(--cs-tip), transparent); -webkit-text-fill-color: currentColor; }
+[data-float-theme="dark"][data-float-dark="app"] .cs-file [data-hg-side] { --cs-halo: 20 24 31; }
+/* 深色一律白字：地平線上面那片天比雲亮，整段都留字影 */
+[data-float-theme="dark"][data-float-dark="app"] .cs-file [data-hg-side="sky"]:not(.cs-input) { --cs-r-title: #fff; --cs-r-soft: #fff; text-shadow: 0 0 2px rgb(20 24 31 / 74%), 0 0 5px rgb(20 24 31 / 70%), 0 0 11px rgb(20 24 31 / 60%), 0 0 20px rgb(20 24 31 / 50%); }
+:root:not([data-float-theme="dark"][data-float-dark="app"]) .char-app :is(.cs-file, .cs-sheet, .wt-paper, .modal-dialog, .char-punched-hole-note) {
+  [data-hg-side="sky"] {
+    --cs-r-title: rgb(21 30 54);
+    --cs-r-soft: rgb(33 44 71);
+    --cs-tip: 84%;
+    --cs-halo: 255 232 218;
+    --cs-edge: rgb(255 255 255 / 56%);
+    --cs-field: rgb(255 255 255 / 20%);
+    --cs-field-edge: rgb(255 255 255 / 52%);
+    --ui-hairline: rgb(32 42 70 / 15%);
+    --c-danger: #8a1c28;
+    --float-art-serif: var(--float-art-serif-regular);
+  }
+  [data-hg-near] { text-shadow: 0 0 2px rgb(var(--cs-halo) / 62%), 0 0 5px rgb(var(--cs-halo) / 62%), 0 0 10px rgb(var(--cs-halo) / 56%), 0 0 18px rgb(var(--cs-halo) / 48%); }
+  [data-hg-near][data-hg-side="sky"] { --cs-r-title: rgb(14 21 40); --cs-r-soft: rgb(18 26 47); }
+  [data-hg-near][data-hg-side="clouds"] { --cs-r-title: #fff; --cs-r-soft: #fff; --cs-tip: 80%; text-shadow: 0 0 2px rgb(var(--cs-halo) / 74%), 0 0 5px rgb(var(--cs-halo) / 70%), 0 0 11px rgb(var(--cs-halo) / 60%), 0 0 20px rgb(var(--cs-halo) / 50%); }
+  :is(input, textarea)[data-hg-near][data-hg-side] { text-shadow: 0 0 3px rgb(var(--cs-halo) / 60%); }
+  :is(input, textarea)[data-hg-near][data-hg-side="clouds"] { --cs-field: rgb(52 42 66 / 24%); }
+  /* 面板會把晚霞暈開一點，剛過地平線的字影要深一些 */
+  &:not(.cs-file) [data-hg-near][data-hg-side="clouds"]:not(input, textarea) { --cs-halo: 36 30 52; --c-danger: #ffecea; text-shadow: 0 0 2px rgb(var(--cs-halo) / 90%), 0 0 4px rgb(var(--cs-halo) / 80%), 0 0 7px rgb(var(--cs-halo) / 80%), 0 0 11px rgb(var(--cs-halo) / 74%), 0 0 20px rgb(var(--cs-halo) / 60%); }
+  /* 面板裡比較粗的指定色，也跟著列走 */
+  :is(.cs-btn-primary, .wt-btn, .ui-btn-primary)[data-hg-side][data-hg-side] { color: var(--cs-r-title); }
+  :is(.cs-btn-primary, .wt-btn-primary:not([aria-pressed]), .ui-btn-primary)[data-hg-side="sky"] { background: rgb(255 255 255 / 26%); border-color: rgb(255 255 255 / 66%); }
+  .wt-btn-danger[data-hg-side][data-hg-side] { color: var(--c-danger); }
+  :is(.cs-input, .wt-paper-input, .wt-paper-textarea)[data-hg-side]::placeholder { color: color-mix(in srgb, var(--cs-r-title) var(--cs-tip), transparent); -webkit-text-fill-color: currentColor; }
+  /* 好幾行的長文正壓在地平線上：照地平線切開，上深下白 */
+  [data-hg-near][data-hg-side][data-cs-cut] {
+    --cs-cut: linear-gradient(rgb(14 21 40) calc(var(--cut, 0px) - .5px), #fff calc(var(--cut, 0px) + 1px));
+    background-image: var(--cs-cut);
+    background-origin: border-box;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    text-shadow: none;
+  }
+  textarea[data-hg-near][data-hg-side][data-cs-cut] {
+    background-color: transparent;
+    background-image: var(--cs-cut), linear-gradient(rgb(255 255 255 / 20%) var(--cut, 0px), rgb(52 42 66 / 24%) var(--cut, 0px), rgb(52 42 66 / 0%) calc(var(--cut, 0px) + 120px));
+    -webkit-background-clip: text, border-box;
+    background-clip: text, border-box;
+  }
+}
 
 @media (prefers-reduced-motion: no-preference) {
   .phone-shell:not([data-ui-motion="off"]) {
@@ -570,7 +645,9 @@ section:has(.phone-shell[data-app="characters"]) + .phone-shell-notice {
     .cs-rail-mark { transition: transform .3s cubic-bezier(.22, .8, .24, 1); }
     .cs-rail button { transition: color .2s; }
     .char-app .art-backdrop::after { transition: opacity .3s ease-out; }
-    .cs-file > *, .cs-stage, .cs-rail-track, .cs-name, .cs-head-btn, .cs-head-text { transition: opacity .2s ease-out; }
+    :is(.cs-file, [data-cs-live]) [data-hg-side] { transition: --cs-r-title .2s ease-out, --cs-r-soft .2s ease-out, text-shadow .2s ease-out, border-color .2s ease-out, background-color .2s ease-out, scale .16s ease-out, opacity .16s ease-out; }
+    .cs-file > *, .cs-hero > *, .cs-stage, .cs-rail, .cs-rail-track, .cs-name, .cs-head-btn, .cs-head-text, .char-bottom-bar, .char-infinite-canvas { transition: opacity .2s ease-out; }
+    .cs-stage, .cs-hero .cs-portrait { transition: --cs-under .2s ease-out; }
     :is(.cs-portrait, .cs-chat, .cs-btn, .cs-mini, .cs-thumb, .wt-btn) { transition: scale .16s ease-out, opacity .16s ease-out; }
     :is(.cs-chat, .cs-btn, .cs-mini, .wt-btn):active, .cs-rail button:active .cs-thumb { scale: .96; }
     button.cs-portrait:not(:disabled):active { scale: .985; }
@@ -586,9 +663,8 @@ section:has(.phone-shell[data-app="characters"]) + .phone-shell-notice {
 /* 細黑體：標籤、備註、日期編號、輸入的內容、長文 */
 .char-app :is(.cs-field-label, .cs-field-value, .cs-tag, .cs-prose p, .cs-prose small, .cs-row-hint, .cs-sheet header p, .cs-none, .cs-input, .cs-version small, .cs-version p, .cs-empty p, .wt-paper-label, .wt-paper-hint, .wt-paper-input, .wt-paper-textarea, .wt-paper-confirm, .signature-field-label, .signature-field-note, .modal-body, .modal-body p, .char-punched-hole-note p, .char-board-stats, .char-board-tip, .wt-link-hint) { font-family: var(--cs-sans); }
 .char-app .cs-field:first-child > .cs-input { font-family: var(--float-art-serif); letter-spacing: .05em; }
-/* 天空上的深色字；暗下來或深色時換回細明體 */
+/* 天空上的深色字；深色時換回細明體 */
 .phone-shell .char-app .page-shell > .page-header .page-title, .char-app :is(.cs-world, .cs-head-text, .cs-hero h2, .cs-photo-actions button, .wt-tab, .char-quick-list button) { font-family: var(--cs-on-sky); }
-.char-app[data-art-dim] { --cs-on-sky: var(--float-art-serif); }
 :where([data-float-theme="dark"][data-float-dark="app"]) .char-app { --cs-on-sky: var(--float-art-serif); }
 
 /* 筆跡與簽名（共用元件 signature-field，這裡只給它這個 App 的字級和線） */
@@ -596,7 +672,7 @@ section:has(.phone-shell[data-app="characters"]) + .phone-shell-notice {
 .char-app .signature-field-label { width: calc(3em + 8px); font-size: var(--cs-small); letter-spacing: .06em; }
 .char-app .signature-field .signature-field-actions button { font-size: calc(13px * var(--app-text-scale, 1)); color: var(--c-text-title); letter-spacing: .03em; }
 .char-app .signature-field :is(.signature-field-hands, .signature-field-actions) { margin-right: -10px; }
-.char-app .signature-field-preview { margin-top: 2px; padding-inline: 14px; border: 1px solid var(--cs-field-edge); border-radius: 12px; background: var(--cs-field); color: rgb(255 255 255 / 92%); }
+.char-app .signature-field-preview { margin-top: 2px; padding-inline: 14px; border: 1px solid var(--cs-field-edge); border-radius: 12px; background: var(--cs-field); color: var(--c-text-title); }
 .char-app .signature-field-note { margin-top: 8px; font-size: calc(11.5px * var(--app-text-scale, 1)); }
 
 /* ══ 照片牆：另一種看法，照片位置都是使用者排的 ══ */
@@ -1100,7 +1176,7 @@ section:has(.phone-shell[data-app="characters"]) + .phone-shell-notice {
 .wt-paper input[type="checkbox"] { width: 18px; height: 18px; flex: none; accent-color: #c9d8f8; }
 .wt-paper label:has(> input[type="checkbox"]) { min-height: 44px; }
 .wt-btn { min-height: 44px; padding: 6px 18px; border-radius: 99px; border: 1px solid var(--cs-edge); color: var(--c-text-title); font-size: calc(14px * var(--app-text-scale, 1)); }
-.wt-paper .wt-btn[aria-pressed] { padding-inline: 4px; border-color: transparent; color: rgb(255 255 255 / 68%); }
+.wt-paper .wt-btn[aria-pressed] { padding-inline: 4px; border-color: transparent; color: rgb(255 255 255 / 80%); }
 .wt-paper .wt-btn[aria-pressed="true"] { color: #fff; background: linear-gradient(currentColor, currentColor) center calc(100% - 7px) / 20px 1px no-repeat; }
 .wt-btn:disabled { opacity: .45; }
 .wt-btn-primary:not([aria-pressed]) { border-color: transparent; background: rgb(255 255 255 / 10%); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 55%); color: #fff; }
@@ -1119,6 +1195,7 @@ section:has(.phone-shell[data-app="characters"]) + .phone-shell-notice {
 .phone-shell .char-app .modal-dialog { border: 1px solid var(--cs-edge); border-radius: 22px; background: var(--cs-sheet); -webkit-backdrop-filter: var(--cs-sheet-back); backdrop-filter: var(--cs-sheet-back); box-shadow: none; }
 .char-app .modal-title { font: 400 calc(17px * var(--app-text-scale, 1))/1.4 var(--float-art-serif); overflow-wrap: anywhere; }
 .char-app .modal-dialog .modal-body p { text-wrap: pretty; }
+.char-app .modal-dialog .modal-body { align-self: stretch; width: auto !important; margin: -14px -18px; padding: 14px 18px; } /* 會捲動的框會把字影切出方形的邊，往外多留一圈 */
 .char-app .modal-dialog .modal-body :is(p, small) { font-size: calc(14px * var(--app-text-scale, 1)); line-height: 1.65; }
 .phone-shell .char-app .modal-dialog .ui-btn { font-family: inherit; padding-inline: 8px; white-space: nowrap; min-height: 46px; border-radius: 99px; font-size: var(--cs-text); font-weight: inherit; letter-spacing: .05em; }
 .phone-shell .char-app .modal-dialog .ui-btn:is(.ui-btn-ghost, .ui-btn-outline) { background: transparent; border: 1px solid var(--cs-edge); color: var(--c-text-title); }

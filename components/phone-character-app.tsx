@@ -38,6 +38,7 @@ import {
 } from "@/lib/character-world-storage";
 import { WorldTabStrip, WorldCaseSheet, NewWorldSheet } from "@/components/character/world-tabs";
 import { SignatureField, useSignatureDraft } from "@/components/character/signature-field";
+import { LongText, SkyFile, useSkyPanels } from "@/components/character/sky-file";
 import { RelationLinkDialog, RelationPairSheet } from "@/components/character/relation-dialogs";
 import { loadMomentsConfig, saveMomentsConfig } from "@/lib/moments-storage";
 import type { CanvasBgItem } from "@/lib/character-types";
@@ -265,10 +266,13 @@ export function PhoneCharacterApp({ onClose, onNotice }: PhoneCharacterAppProps)
     setView({ type: "list", id: null, isEditing: false });
   }
 
+  const appRef = useRef<HTMLDivElement>(null);
+  useSkyPanels(appRef);
+
   return (
     <>
-      <div className="char-app">
-        <ArtBackdrop src="/art/chat/sky-character.webp" darkSrc="/art/chat/sky-character-dark.webp" tone="#9fbae0" dimOnScroll=".cs-file, .cs-home, .char-infinite-canvas" />
+      <div ref={appRef} className="char-app">
+        <ArtBackdrop src="/art/chat/sky-character.webp" darkSrc="/art/chat/sky-character-dark.webp" tone="#9fbae0" />
         {view.type === "list" && (
           <CharListView
             boardOpen={boardOpen}
@@ -2378,7 +2382,7 @@ function CharArchiveView({
   );
 
   const archiveFrame = (
-    <div className="cs-file" data-editing={isEditing}>
+    <SkyFile editing={isEditing}>
       <section className="cs-hero">
         <button
           ref={heroPhotoRef}
@@ -2460,13 +2464,13 @@ function CharArchiveView({
         <h3>人設</h3>
         {isEditing
           ? <AutoResizingTextarea value={persona} onChange={setPersona} placeholder="背景、個性、說話方式…" label="人設" minHeight={140} />
-          : <p>{persona || "還沒寫人設"}</p>}
+          : <LongText text={persona || "還沒寫人設"} />}
         {(isEditing || personality.trim()) && (
           <>
             <h3>性格</h3>
             {isEditing
               ? <AutoResizingTextarea value={personality} onChange={setPersonality} placeholder="幾個字形容他的性格" label="性格" minHeight={72} />
-              : <p>{personality}</p>}
+              : <LongText text={personality} />}
           </>
         )}
         {/* 簡量人設 — 注入到同世界有關係角色的上下文，防對方 OOC */}
@@ -2487,7 +2491,7 @@ function CharArchiveView({
             {briefError && <small className="cs-error"><ErrorText text={briefError} /></small>}
             {isEditing
               ? <AutoResizingTextarea value={briefPersona} onChange={setBriefPersona} placeholder="按「AI 生成」濃縮人設，或自己寫 100～200 字" label="簡量人設" minHeight={72} />
-              : <p>{briefPersona}</p>}
+              : <LongText text={briefPersona} />}
           </>
         )}
       </section>
@@ -2577,7 +2581,7 @@ function CharArchiveView({
           <button type="button" className="cs-row cs-row-danger" onClick={() => setConfirmDelete(true)}><Trash2 size={17} /><span className="cs-row-label">刪除角色</span></button>
         </section>
       )}
-    </div>
+    </SkyFile>
   );
 
 
