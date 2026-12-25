@@ -124,6 +124,25 @@ const LINE_ICONS: Record<IconId, LucideIcon> = {
   dwelling: House, realitybridge: Waypoints,
 };
 
+// One detail per line drawing, in the same 24-unit viewBox as the original icon.
+const LINE_DETAILS: Partial<Record<IconId, string>> = {
+  chat: "M8 12h8", diary: "M11 3v5l2.5-1.5L16 8V3", music: "M9 9l12-3",
+  calendar: "M8 14h3", reading: "M16 5v6l1.5-1 1.5 1V5", shopping: "M8 10a4 4 0 0 0 8 0",
+  checkphone: "M10 18h4", interview_magazine: "M10 8h2", settings: "M10 12a2 2 0 1 0 4 0a2 2 0 1 0-4 0",
+  theme: "M6 12h1", resources: "M5 11q7 3 14 0", characters: "M15 17h3",
+  letters: "M9 11l3 2 3-2", dreams: "M15 5v4m-2-2h4", game: "M6 12h4",
+  focus: "M12 10v3", ledger: "M16 13h2", cocreate: "M8 16l4-4", package: "M12 12v4",
+};
+
+function LineDetail({ id }: { id: IconId }) {
+  const warm = ["diary", "shopping", "interview_magazine", "characters", "letters", "package"].includes(id);
+  const ink = warm ? "var(--glyph-apricot)" : "var(--glyph-sky)";
+  const path = LINE_DETAILS[id];
+  return path
+    ? <path className="glyph-detail" d={path} stroke={ink} />
+    : <circle className="glyph-detail" cx="18" cy="6" r="1.35" fill={ink} stroke="none" />;
+}
+
 export function IconGlyph({ id, className, variant }: IconGlyphProps) {
   const preference = useContext(IconStyleContext);
   const style = id === "dwelling" ? "original" : variant ?? preference;
@@ -140,8 +159,11 @@ export function IconGlyph({ id, className, variant }: IconGlyphProps) {
   if (Line && (style === "fine" || style === "pastel" || style === "mono")) {
     return (
       <Line className={className} aria-hidden stroke="var(--c-desktop-icon)"
-        fill={style === "pastel" ? "var(--ui-iris)" : "none"}
-        strokeWidth={style === "mono" ? 2.4 : 1.35} />
+        fill={style === "pastel" ? "color-mix(in srgb, var(--ui-sky) 38%, #ceefff)" : "none"}
+        style={{ "--glyph-weight": style === "mono" ? 2.4 : 1.35 } as React.CSSProperties}
+        strokeWidth={style === "mono" ? 2.4 : 1.35}>
+        {style === "fine" && <LineDetail id={id} />}
+      </Line>
     );
   }
   return (

@@ -1,0 +1,141 @@
+/* Local Latin faces and unicode-range subsets for Traditional Chinese. */
+@import "./atelier-tc.css";
+
+@font-face {
+  font-family: "Manrope";
+  src: url("/fonts/atelier/Manrope_400Regular.woff") format("woff");
+  font-weight: 400;
+  unicode-range: U+0000-2122;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Manrope";
+  src: url("/fonts/atelier/Manrope_700Bold.woff") format("woff");
+  font-weight: 700;
+  unicode-range: U+0000-2122;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Lora";
+  src: url("/fonts/atelier/Lora_400Regular.woff") format("woff");
+  unicode-range: U+0000-2122;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Cormorant Garamond";
+  src: url("/fonts/atelier/CormorantGaramond_400Regular_Italic.woff") format("woff");
+  font-style: italic;
+  unicode-range: U+0000-2122;
+  font-display: swap;
+}
+
+:root {
+  --home-label-gap: 1px;
+  --float-sans: "Manrope", "PingFang TC", "Float Sans TC", "Noto Sans CJK TC", sans-serif;
+  --float-serif: "Lora", "Float Serif TC", "Noto Serif CJK TC", serif;
+}
+.phone-shell {
+  --float-heading: var(--float-serif);
+  --float-body: var(--float-sans);
+  --float-signature: "Cormorant Garamond", var(--float-serif);
+}
+.phone-shell[data-type-mode="sans"] {
+  --float-heading: var(--float-sans);
+  --float-signature: var(--float-sans);
+}
+.phone-shell[data-type-mode="serif"] {
+  --float-body: var(--float-serif);
+  --float-signature: var(--float-serif);
+}
+.phone-shell[data-custom-font] {
+  --float-body: var(--app-font-family);
+  --float-heading: var(--app-font-family);
+  --float-signature: var(--app-font-family);
+}
+
+/* Apply roles at shared UI boundaries. Deliberate display faces, rich text, editable
+   controls and independent app layouts keep their own declarations. */
+.phone-shell:not([data-app="dwelling"]) :where(
+  .phone-app-pane[data-ui-surface]:not(:has([data-ui="input"])), .page-header, .page-body, .widget-glass, .appearance-editor) {
+  font-family: var(--float-body);
+  font-weight: var(--float-weight, 400);
+}
+.phone-shell:not([data-custom-font], [data-app="dwelling"]) :where(
+  .phone-app-pane[data-ui-surface]:not(:has([data-ui="input"])), .page-body, .page-header, .widget-glass, .appearance-editor) {
+  --app-font-family: var(--float-body);
+}
+.phone-shell:not([data-app="dwelling"]) :is(.page-title, .page-heading, .app-title,
+  .section-title, .modal-title, .modal-header-title, .card-label, .card-featured-label, .menu-label,
+  .settings-menu-section-title, .rh-titlebar-text, .rw-title, .rb-modal-title, .reading-settings-heading,
+  .vocab-title, .ledger-title, .mix-sheet-title,
+  .theme-controls h3, .ac-entry strong, .ac-type-test h3, .ac-sheet header strong,
+  .phone-app-pane[data-ui-surface] :where(h1, h2, h3):not([data-ui="input"] *)) {
+  font-family: var(--float-heading);
+  font-weight: var(--float-weight, 400);
+  letter-spacing: var(--float-tracking, .018em);
+}
+.phone-shell:not([data-app="dwelling"]) :is(.page-title, .ac-sheet header strong) {
+  font-size: calc(19px * var(--app-text-scale, 1));
+}
+.phone-shell:not([data-app="dwelling"]) :is(.menu-label, .card-label, .card-featured-label) {
+  font-size: calc(15px * var(--app-text-scale, 1));
+}
+/* Only replace spacing or weight when chosen. In particular, resetting must
+   reveal each app's own rhythm and emphasis, including its local styles. */
+.phone-shell[data-font-weight]:not([data-app="dwelling"]) :is(.menu-desc, .card-desc, .card-featured-desc, .theme-controls p,
+  .phone-app-pane[data-ui-surface] :where(p, article, li):not([contenteditable], [data-ui="input"] *)) {
+  font-weight: var(--float-weight);
+}
+.phone-shell[data-leading]:not([data-app="dwelling"]) :is(.page-body, .menu-desc, .card-desc, .card-featured-desc, .theme-controls p,
+  .phone-app-pane[data-ui-surface] :where(p, article, li):not([contenteditable], [data-ui="input"] *)) {
+  line-height: var(--float-leading);
+}
+.phone-shell[data-tracking]:not([data-app="dwelling"]) :is(.page-body, .menu-desc, .card-desc, .card-featured-desc, .theme-controls p,
+  .phone-app-pane[data-ui-surface] :where(p, article, li):not([contenteditable], [data-ui="input"] *)) {
+  letter-spacing: var(--float-tracking);
+}
+.phone-shell .appearance-main-menu :is(.menu-desc, .card-desc, .card-featured-desc) {
+  font-size: calc(13px * var(--app-text-scale, 1));
+}
+.phone-shell .appearance-menu-section-title {
+  font-family: var(--float-heading);
+  font-size: calc(15px * var(--app-text-scale, 1));
+  font-weight: var(--float-weight, 400);
+  letter-spacing: var(--float-tracking, .018em);
+}
+.phone-shell .ac-signature {
+  font-family: var(--float-signature);
+  font-size: calc(40px * var(--app-text-scale, 1));
+  font-weight: 400;
+  letter-spacing: -.055em;
+  line-height: 1.1;
+}
+.phone-shell[data-type-mode="mixed"] .ac-signature { font-style: italic; }
+.phone-shell :is(.icon-label, .widget-label) {
+  font: var(--float-weight, 400) calc(13px * var(--app-text-scale, 1))/var(--float-leading, 1.42) var(--float-heading);
+  letter-spacing: var(--float-tracking, .065em);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+.phone-shell .icon-label[data-long] {
+  letter-spacing: var(--float-tracking, .005em);
+}
+.phone-shell .dock .icon-label { flex: none; }
+.phone-shell .icon-glyph text {
+  font-family: var(--float-heading);
+  font-weight: var(--float-weight, 400);
+}
+.phone-shell :is(.icon-item, .folder-app, .dock-item) .icon-label {
+  width: calc(var(--slot-size, 66px) + 12px);
+  justify-self: center;
+}
+.phone-shell .wg-lt-time {
+  font-family: var(--float-body);
+  font-weight: var(--float-weight, 400);
+  font-size: min(calc(83px * var(--app-text-scale, 1)), 23vw);
+}
+.phone-shell .wg-lt-date {
+  font-family: var(--float-body);
+  font-weight: 700;
+  letter-spacing: var(--float-tracking, .115em);
+}
