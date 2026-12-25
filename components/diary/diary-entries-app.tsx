@@ -889,7 +889,7 @@ function DiarySpread({ entry, fontKey, onOpen }: { entry: DiaryEntry; fontKey: s
     <div className="diary-spread" data-hand="" style={authorHandStyle(entry.characterId)}>
       <div className="diary-spread-head">
         <time dateTime={entry.createdAt}>{formatEntryTime(entry.createdAt)}</time>
-        <span><AuthorSignature characterId={entry.characterId} name={entry.characterName} /></span>
+        <span className="diary-sign"><AuthorSignature characterId={entry.characterId} name={entry.characterName} height={34} /></span>
       </div>
       <div
         ref={viewRef}
@@ -1330,7 +1330,7 @@ function DiaryEntryDetail({ entry, onClose }: { entry: DiaryEntry; onClose: () =
                   <DiaryBlockView key={`${block.type}-${index}`} block={block} />
                 ))}
               </div>
-              <p className="diary-leaf-sign"><AuthorSignature characterId={entry.characterId} name={entry.characterName} /></p>
+              <p className="diary-leaf-sign"><AuthorSignature characterId={entry.characterId} name={entry.characterName} height={54} /></p>
             </div>
           </div>
         </article>

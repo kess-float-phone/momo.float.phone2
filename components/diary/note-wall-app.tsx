@@ -18,7 +18,7 @@ import {
   subscribeNoteWallChanges,
   updateNoteWallNote,
 } from "@/lib/notewall-client";
-import { AuthorSignature, authorHandStyle, noteCharacterId, noteFontStyle } from "./diary-hand";
+import { AuthorSignature, authorHandStyle, noteCharacterId, noteFontKey, noteFontStyle } from "./diary-hand";
 import { ArtBackdrop } from "@/components/ui/art-backdrop";
 import { generateNoteWallCharacterNote, generateNoteWallCharacterReplies } from "@/lib/notewall-engine";
 import { getNoteWallLocalUserId, loadNoteWallTimerSettings, saveNoteWallTimerSettings } from "@/lib/notewall-local";
@@ -1069,7 +1069,7 @@ export function NoteWallApp({ onBack, onNotice }: NoteWallAppProps) {
                       className={`note-card ${noteDrag?.note.id === note.id ? "is-drag-source" : ""}`}
                       data-paper={note.paper}
                       data-tape={note.tape}
-                      data-font={note.font}
+                      data-font={noteFontKey(note)}
                       style={noteFontStyle(note.font, note)}
                       onPointerDown={(event) => handleNotePointerDown(event, note)}
                       onPointerMove={handleNotePointerMove}
@@ -1111,7 +1111,7 @@ export function NoteWallApp({ onBack, onNotice }: NoteWallAppProps) {
           className="note-card note-card-drag-ghost"
           data-paper={noteDrag.note.paper}
           data-tape={noteDrag.note.tape}
-          data-font={noteDrag.note.font}
+          data-font={noteFontKey(noteDrag.note)}
           style={{
             ...noteFontStyle(noteDrag.note.font, noteDrag.note),
             left: noteDrag.x,
@@ -1266,7 +1266,7 @@ function NoteCardContent({ note }: { note: NoteWallNote }) {
         {note.body ? <span>{note.body}</span> : null}
       </span>
       <span className="note-card-meta">
-        <span><AuthorSignature characterId={noteCharacterId(note)} name={note.authorName} /></span>
+        <span><AuthorSignature characterId={noteCharacterId(note)} name={note.authorName} height={26} /></span>
         <time>{formatCardDate(note.createdAt)}</time>
       </span>
     </>
@@ -1526,7 +1526,7 @@ function NoteDetail({ note, actorId, userName, onNotice, onClose }: {
 
   return (
     <div className="nw-modal-backdrop nw-detail-backdrop" role="dialog" aria-modal="true" onClick={onClose}>
-      <article className="nw-detail" data-paper={note.paper} data-font={note.font} style={noteFontStyle(note.font, note)} onClick={event => event.stopPropagation()}>
+      <article className="nw-detail" data-paper={note.paper} data-font={noteFontKey(note)} style={noteFontStyle(note.font, note)} onClick={event => event.stopPropagation()}>
         <header>
           <span>{note.authorType === "character" ? "角色便籤" : "使用者便籤"}</span>
           <button type="button" className="nw-detail-close-btn" onClick={onClose}>關閉</button>
@@ -1538,7 +1538,7 @@ function NoteDetail({ note, actorId, userName, onNotice, onClose }: {
               {note.body || note.summary}
             </p>
             <footer className="nw-letter-signoff">
-              <span><AuthorSignature characterId={noteCharacterId(note)} name={note.authorName} /></span>
+              <span><AuthorSignature characterId={noteCharacterId(note)} name={note.authorName} height={46} /></span>
               <time>{formatLetterTime(note.createdAt)}</time>
             </footer>
           </section>
@@ -1554,7 +1554,7 @@ function NoteDetail({ note, actorId, userName, onNotice, onClose }: {
                   {comments.map(comment => (
                     <article key={comment.id} className="nw-comment-item" data-hand="" style={authorHandStyle(noteCharacterId(comment))}>
                       <div>
-                        <strong><AuthorSignature characterId={noteCharacterId(comment)} name={comment.authorName} /></strong>
+                        <strong><AuthorSignature characterId={noteCharacterId(comment)} name={comment.authorName} height={24} /></strong>
                         <time>{formatTime(comment.createdAt)}</time>
                       </div>
                       <p>{comment.body}</p>
