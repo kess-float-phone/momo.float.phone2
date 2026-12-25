@@ -148,6 +148,8 @@ export function MixologyGame({ sessionId, onBack, onToast, onBusyChange }: GameP
     const liveRef = useRef("");
     const liveFrameRef = useRef(0);
     const busyRef = useRef(false);
+    /** 上一次送的是不是「重說」：沒寫成時「再試一次」要再重說，不是往下接 */
+    const lastWasRerollRef = useRef(false);
     const [editing, setEditing] = useState<{ id: string; draft: string } | null>(null);
     /**
      * 編輯彈層的鍵盤適配（iOS）：彈層高、輸入框更高，鍵盤一齣 WebKit 會滾動整頁
@@ -744,6 +746,7 @@ export function MixologyGame({ sessionId, onBack, onToast, onBusyChange }: GameP
         if (busy || busyRef.current) return;
         const controller = new AbortController();
         abortRef.current = controller;
+        lastWasRerollRef.current = options?.replaceLast === true;
         setFailure("");
         setBusy(true);
         busyRef.current = true;
@@ -810,6 +813,10 @@ export function MixologyGame({ sessionId, onBack, onToast, onBusyChange }: GameP
     const retryReply = () => {
         stickRef.current = "bottom";
         const last = getMixSession(sessionId)?.turns.at(-1);
+        if (lastWasRerollRef.current && last?.role === "assistant") {
+            void run((signal, _commit, onDelta) => rerollMixReply(sessionId, signal, onDelta), { replaceLast: true });
+            return;
+        }
         void run((signal, _commit, onDelta) => last?.role === "user"
             ? regenerateMixTail(sessionId, signal, onDelta)
             : continueMix(sessionId, signal, onDelta));
