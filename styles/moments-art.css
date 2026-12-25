@@ -52,11 +52,11 @@
   .moments-art > .page-body { background: transparent !important; }
   .moments-art .page-header { background: var(--system-header) !important; border-bottom-color: transparent !important; }
 
-  /* 標題列沒有底色，捲上去的貼文在標題列下緣裁掉，不會跟標題疊字；
+  /* 標題列和分頁列都沒有實底，捲過去的貼文在它們的邊緣裁掉，不會跟標題、分頁疊字；
      開著彈窗時不能裁（彈窗在同一層），改成鋪底色。 */
-  .moments-art > .page-body { clip-path: inset(0); color: var(--mo-paper); }
+  .moments-art > .page-body { --mo-clip-end: var(--chat-tabbar-height, calc(68px + var(--home-bar, 0px))); clip-path: inset(0 0 var(--mo-clip-end)); color: var(--mo-paper); }
   .moments-art.is-scrolled > .page-body {
-    clip-path: inset(calc(var(--page-header-safe-top, 48px) + var(--page-header-content-height, 54px)) 0 0);
+    clip-path: inset(calc(var(--page-header-safe-top, 48px) + var(--page-header-content-height, 54px)) 0 var(--mo-clip-end));
   }
   .moments-art > .page-body:has(.modal-overlay) { clip-path: none !important; transition: none !important; }
   .phone-shell[data-app] .moments-feed-page.moments-art.is-scrolled:has(> .page-body .modal-overlay) { --system-header: var(--mo-header); }
@@ -113,8 +113,10 @@
   /* 墨色細字疊在亮天空上會比設計圖細，補一點筆畫 */
   .moments-art:not(.has-cover) :is(.page-title, .feed-profile-name) { -webkit-text-stroke: .2px currentColor; }
   /* 內文走細黑體；使用者自選字重時照她的 */
-  .moments-art :is(.feed-post-content, .feed-comment-body, .feed-like-summary, .feed-profile-stat, .feed-profile-signature, .feed-post-photo-description, .feed-notif-banner, .feed-empty-state) { font-weight: var(--mo-thin); }
+  .moments-art :is(.feed-post-content, .feed-comment-body, .feed-like-summary, .feed-profile-signature, .feed-post-photo-description, .feed-notif-banner, .feed-empty-state) { font-weight: var(--mo-thin); }
   .moments-art svg { stroke-width: 1.2; }
+  .moments-art .feed-profile-avatar-fallback { font-family: var(--float-heading-light, inherit); font-weight: var(--float-weight, 400); }
+  .moments-art .feed-post-action-menu button { font-weight: var(--float-weight, 400); }
   /* 停在最上面看不出來，捲過亮處托住白字 */
   .moments-art .feed-post { text-shadow: 0 0 7px rgb(17 28 58 / 55%); }
   /* 原本再打淡一層的小字，在玻璃上要讀得清楚 */
@@ -146,6 +148,7 @@
     :is(.modal-title, .feed-comment-modal-title, .compose-modal-title, .ui-btn, .feed-comment-modal-send, .feed-comment-modal-cancel, .compose-inline-btn) { font-family: var(--float-heading-light, var(--float-heading, inherit)); font-weight: 400; }
     :is(input, textarea, .modal-body, .feed-post-edit-field, .compose-nav-label, .compose-nav-value) { font-weight: var(--mo-thin); }
     svg { stroke-width: 1.2; }
+    .modal-dialog .font-semibold { font-weight: var(--float-weight, 400); }
     .ui-btn-danger { background: rgb(255 167 156 / 14%); color: #ffb9b0; }
     .ui-btn-ghost { background: rgb(255 255 255 / 6%); color: var(--mo-paper); }
     :is(input, textarea)::placeholder { color: var(--mo-muted); opacity: .8; }
@@ -194,7 +197,7 @@
 }
 
 /* ── 捲動 ──
-   地平線跟著個人資料一起往上走，停在標題列下緣，貼文永遠落在雲海上，玻璃就能放透。
+   地平線跟著個人資料一起往上走，收到標題列裡，貼文永遠落在雲海上，玻璃就能放透。
    只用 transform 跟著捲動條，不跑程式。不支援或關掉動效時天空不動、貼文用上面較實的底。 */
 @supports (animation-timeline: scroll()) and (timeline-scope: --moments) {
   @media (prefers-reduced-motion: no-preference) {
@@ -206,9 +209,20 @@
         animation-timeline: --moments;
         animation-range: 0 262px;
       }
+      .moments-sky::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(transparent 38%, rgb(17 28 58 / 62%) 41%, rgb(17 28 58 / 62%) 60%, transparent 82%);
+        animation: moments-dusk linear both;
+        animation-timeline: --moments;
+        animation-range: 0 262px;
+      }
       .moments-art { --mo-glass: rgb(255 255 255 / 6%); --mo-chip: rgb(255 255 255 / 6%); }
     }
     :where(html[data-float-theme="dark"][data-float-dark="app"] .phone-shell:not([data-ui-motion="off"])) .moments-art { --mo-glass: rgb(200 218 255 / 6%); --mo-chip: rgb(200 218 255 / 8%); }
   }
 }
-@keyframes moments-sky { to { transform: scaleY(.28); } }
+/* 夕陽正下方那一帶雲比較亮：跟著捲動暗下來，停在最上面時是原圖 */
+@keyframes moments-sky { to { transform: scaleY(.265); } }
+@keyframes moments-dusk { from { opacity: 0; } }
