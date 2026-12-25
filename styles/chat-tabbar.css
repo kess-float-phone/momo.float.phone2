@@ -3,10 +3,13 @@
   --sky-serif: var(--float-art-serif-regular);
   --sky-sans: "Float Sans TC", var(--float-body);
   --sky-num: "Float Art Digits", var(--sky-sans);
+  /* 內文：預覽圖的粗細介於細黑和一般之間，用細黑加一點點描邊 */
+  --sky-text: "Float Sans Light TC", var(--sky-sans);
+  --sky-text-stroke: .16px;
 }
 /* 使用者選了別的字體模式、粗字重或自己的字型：全部照她的 */
-.phone-shell[data-type-mode] .chat-app { --sky-sans: var(--float-body); }
-.phone-shell:is([data-custom-font], [data-type-mode="sans"], [data-font-weight="700"]) .chat-app { --sky-sans: var(--float-body); --sky-num: var(--sky-sans); }
+.phone-shell[data-type-mode] .chat-app { --sky-sans: var(--float-body); --sky-text: var(--sky-sans); --sky-text-stroke: 0; }
+.phone-shell:is([data-custom-font], [data-type-mode="sans"], [data-font-weight="700"]) .chat-app { --sky-sans: var(--float-body); --sky-num: var(--sky-sans); --sky-text: var(--sky-sans); --sky-text-stroke: 0; }
 
 /* ── 標題列：返回、標題、右邊的圖示照預覽圖的位置 ── */
 .phone-shell .chat-app :is(.chat-list-page, .moments-art.moments-art) .page-header-content.page-header-content {
@@ -55,7 +58,7 @@
 .phone-shell .chat-app[data-dock] > .chat-tab-bar:where(:not(.chat-main-content:has(> .moments-feed-page:not(.moments-art)) ~ *)) {
   --tabbar-active: #ffd2ad;
   --dock-tint: rgb(255 255 255 / 12%);
-  --dock-thumb: rgb(78 74 88 / 55%);
+  --dock-thumb: rgb(255 255 255 / 16%);
   --dock-line: rgb(255 255 255 / 34%);
   --dock-filter: blur(10px) contrast(.8) brightness(.44) saturate(2.3);
   inset: auto 21px var(--dock-foot);
@@ -101,6 +104,9 @@
   .chat-tab { position: relative; min-width: 0; min-height: 44px; justify-content: center; gap: .8px; padding: 0; border-radius: 999px; }
   :is(.chat-tab, .chat-tab span) { color: #fff !important; }
   :is(.chat-tab-active, .chat-tab-active span) { color: var(--tabbar-active) !important; }
+  /* 選中那塊是疊亮的：後面是亮照片時，靠字和圖示周圍一點點暗暈保住對比 */
+  .chat-tab-active .chat-tab-label { text-shadow: 0 0 1.5px rgb(20 18 26 / 80%), 0 0 4px rgb(20 18 26 / 60%); }
+  .chat-tab-active .chat-tab-icon svg { filter: drop-shadow(0 0 2px rgb(22 20 28 / 45%)); }
   .chat-tab .chat-tab-label { font-family: var(--sky-sans); font-weight: var(--float-weight, 400); font-size: calc(10.6px * var(--app-text-scale, 1)) !important; line-height: 16px; letter-spacing: 0; white-space: nowrap; }
   .chat-tab-thumb { display: block; }
 }
@@ -112,7 +118,7 @@
   width: calc((100% - 9.2px) / 4);
   border-radius: 999px;
   background: var(--dock-thumb);
-  box-shadow: inset 0 0 0 .6px rgb(255 255 255 / 16%);
+  box-shadow: inset 0 0 0 .7px rgb(255 255 255 / 30%);
   transition: transform 340ms cubic-bezier(.3, .9, .3, 1);
   pointer-events: none;
 }
@@ -125,7 +131,6 @@
 /* 深色：灰黑玻璃，不帶藍 */
 :where([data-float-theme="dark"][data-float-dark="app"]) .phone-shell .chat-app[data-dock] > .chat-tab-bar.chat-tab-bar {
   --dock-tint: rgb(54 53 51 / 52%);
-  --dock-thumb: rgb(78 77 78 / 55%);
   --dock-line: rgb(255 255 255 / 20%);
   --dock-filter: blur(10px) contrast(.8) brightness(.79) saturate(1.3);
 }

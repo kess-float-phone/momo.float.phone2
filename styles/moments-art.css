@@ -115,7 +115,7 @@
 
     :is(.feed-post-content, .feed-post-location, .feed-post-media, .feed-feedback-section) { width: auto !important; margin: 0 20px 0 41.7px !important; }
     :is(.feed-like-summary, .feed-comments) { margin-inline: 0 !important; }
-    .feed-post-content { padding-top: 3.8px; color: var(--mo-paper) !important; font: var(--float-weight, 400) calc(13.6px * var(--app-text-scale, 1))/calc(20.3px * var(--app-text-scale, 1)) var(--sky-sans) !important; letter-spacing: .02em; }
+    .feed-post-content { padding-top: 3.8px; color: var(--mo-paper) !important; font: var(--float-weight, 400) calc(13.6px * var(--app-text-scale, 1))/calc(20.3px * var(--app-text-scale, 1)) var(--sky-text) !important; letter-spacing: .02em; -webkit-text-stroke: var(--sky-text-stroke) currentColor; }
     .feed-post-location { padding-top: 6px; color: var(--mo-muted) !important; font: var(--float-weight, 400) calc(12px * var(--app-text-scale, 1))/1.4 var(--sky-sans); }
     .feed-post-media { padding-top: 10px; }
     .feed-post-media img { border-radius: 14px; }
