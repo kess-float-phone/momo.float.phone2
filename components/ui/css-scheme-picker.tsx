@@ -14,6 +14,7 @@ type ModalVars = {
   input?: string;       // input background
   inputBorder?: string; // input border
   accent?: string;      // action button
+  accentText?: string;  // text on the action button
 };
 
 const defaults: Required<ModalVars> = {
@@ -24,6 +25,7 @@ const defaults: Required<ModalVars> = {
   input: "var(--c-input, #f7f7f7)",
   inputBorder: "var(--c-input-border, #ddd)",
   accent: "var(--c-icon-active, #07c160)",
+  accentText: "var(--c-on-active, #fff)",
 };
 
 type Props = {
@@ -44,7 +46,7 @@ const defaultBtn: React.CSSProperties = {
 };
 
 export default function CSSSchemeBar({ target, onLoad, currentCSS, btnStyle, modalVars }: Props) {
-  const v = { ...defaults, ...modalVars };
+  const v = { ...defaults, ...(modalVars?.accent ? { accentText: "#fff" } : null), ...modalVars };
   const [schemes, setSchemes] = useState<CSSScheme[]>([]);
   const [modal, setModal] = useState<"save" | "load" | null>(null);
   const [saveName, setSaveName] = useState("");
@@ -116,7 +118,7 @@ export default function CSSSchemeBar({ target, onLoad, currentCSS, btnStyle, mod
             style={{
               width: "100%", maxWidth: 300,
               background: v.panel, borderRadius: 14,
-              boxShadow: "0 8px 32px rgba(0,0,0,0.18)",
+              boxShadow: "0 8px 32px rgba(0,0,0,0.18), inset 0 0 0 1px rgba(255,255,255,0.16)",
               overflow: "hidden",
             }}
           >
@@ -156,7 +158,7 @@ export default function CSSSchemeBar({ target, onLoad, currentCSS, btnStyle, mod
                     disabled={!saveName.trim()}
                     style={{
                       height: 36, padding: "0 16px", borderRadius: 8, border: "none",
-                      background: v.accent, color: "#fff",
+                      background: v.accent, color: v.accentText,
                       fontSize: "calc(14px*var(--app-text-scale,1))", fontWeight: 500, cursor: "pointer",
                       opacity: saveName.trim() ? 1 : 0.4,
                     }}

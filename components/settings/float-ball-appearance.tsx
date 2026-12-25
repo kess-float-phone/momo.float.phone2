@@ -59,7 +59,7 @@ export function FloatBallAppearance({ onNotice }: { onNotice: (message: string) 
                     >
                         跟主題
                     </button>
-                    <label className="ui-btn ui-btn-outline py-1 px-3 ts-12 min-h-11" style={{ display: "inline-flex", alignItems: "center", gap: 6, cursor: "pointer" }}>
+                    <label data-selected={style.color !== null ? "" : undefined} className={`ui-btn ${style.color !== null ? "ui-btn-primary" : "ui-btn-outline"} py-1 px-3 ts-12 min-h-11`} style={{ display: "inline-flex", alignItems: "center", gap: 6, cursor: "pointer" }}>
                         自選顏色
                         <input
                             type="color"

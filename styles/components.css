@@ -2566,9 +2566,7 @@
   overflow: hidden;
   border-radius: 16px;
   border: 1px solid rgba(255,255,255,0.2);
-  background: color-mix(in srgb, var(--c-card, var(--c-input)) 78%, transparent);
-  backdrop-filter: blur(28px) saturate(170%);
-  -webkit-backdrop-filter: blur(28px) saturate(170%);
+  background: var(--c-panel);
   box-shadow:
     0 12px 40px rgba(0,0,0,0.12),
     0 2px 8px rgba(0,0,0,0.06);
@@ -3133,7 +3131,7 @@
   border: 0;
   border-radius: 999px;
   background: color-mix(in srgb, var(--chip-accent) 13%, var(--c-panel));
-  color: var(--chip-accent);
+  color: color-mix(in srgb, var(--chip-accent) 55%, var(--c-text-title));
   font-size: calc(11.5px*var(--app-text-scale,1));
   font-weight: 500;
   line-height: 1.2;
@@ -4912,9 +4910,9 @@
   height: 32px;
   padding: 0 10px;
   border-radius: 16px;
-  border: 1px solid rgba(0, 0, 0, 0.1);
-  background: #fff;
-  color: #4b4b4b;
+  border: 1px solid color-mix(in srgb, var(--c-text-title) 16%, transparent);
+  background: var(--c-panel);
+  color: var(--c-text-title);
   font-size: calc(12px*var(--app-text-scale,1));
   font-weight: 600;
   cursor: pointer;
@@ -4922,8 +4920,8 @@
   white-space: nowrap;
 }
 .multi-select-float-bar .msfb-btn:active { transform: scale(0.92); }
-.multi-select-float-bar .msfb-btn:disabled { opacity: 0.4; pointer-events: none; }
-.multi-select-float-bar .msfb-btn:hover { background: #f6f6f6; }
+.multi-select-float-bar .msfb-btn:disabled { opacity: 0.55; pointer-events: none; }
+.multi-select-float-bar .msfb-btn:hover { background: var(--c-input); }
 .multi-select-float-bar .msfb-danger { color: var(--c-danger, #e5484d); border-color: color-mix(in srgb, var(--c-danger, #e5484d) 30%, transparent); }
 .multi-select-float-bar .msfb-done { background: var(--c-icon-active, #111); color: var(--c-on-active, #fff); border-color: transparent; }
 .multi-select-float-bar .msfb-done:hover { background: color-mix(in srgb, var(--c-icon-active, #111) 88%, white); }
@@ -6113,7 +6111,7 @@
 
 .mem-origin-badge.is-manual {
   background: color-mix(in srgb, #5B4DDB 14%, transparent);
-  color: #5B4DDB;
+  color: color-mix(in srgb, #5B4DDB 55%, var(--c-text-title));
 }
 
 /* 常駐認知條目旁的小字（得知時間、印證次數）與側寫卡 */

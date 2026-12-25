@@ -2492,7 +2492,8 @@ function CharArchiveView({
                 {avatar ? (
                   <img src={avatar} alt="Avatar" />
                 ) : (
-                  <CharAvatarFallback name={name || char.name} size="100%" />
+                  // 編輯時蓋著「換照片」，底下不再疊首字
+                  <CharAvatarFallback name={isEditing ? " " : name || char.name} size="100%" />
                 )}
                 {isEditing && (
                   <div className="absolute inset-0 bg-black/30 flex flex-col items-center justify-center pointer-events-none text-white">
@@ -3150,7 +3151,7 @@ function CharAvatarFallback({
   };
   return (
     <div className="flex items-center justify-center shrink-0 text-white font-bold" style={{ ...style, background: "linear-gradient(135deg, #7a8088, #5a6068)", fontFamily: "var(--app-font-family)" }}>
-      {(name ?? "U").charAt(0).toUpperCase() || "?"}
+      <span className="text-white">{(name ?? "U").charAt(0).toUpperCase() || "?"}</span>
     </div>
   );
 }

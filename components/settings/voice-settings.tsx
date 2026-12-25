@@ -754,10 +754,10 @@ export function VoiceSettings() {
                                                         step={MINIMAX_SPEED_STEP}
                                                         value={config.speechSpeed ?? DEFAULT_SPEECH_SPEED}
                                                         onChange={(e) => updateConfig(config.id, { speechSpeed: Number(e.target.value) })}
-                                                        className="w-full accent-black"
+                                                        className="ui-slider w-full"
                                                         aria-label="Minimax 語速"
                                                     />
-                                                    <div className="relative h-4 px-1 text-xs text-gray-500" aria-hidden="true">
+                                                    <div className="relative h-4 px-1 text-xs text-[var(--c-icon)]" aria-hidden="true">
                                                         <span className="absolute left-1 whitespace-nowrap">{MINIMAX_SPEED_MIN.toFixed(1)}×</span>
                                                         <span className="absolute whitespace-nowrap" style={{ left: "33.333%", transform: "translateX(-50%)" }}>1.0× 預設</span>
                                                         <span className="absolute right-1 whitespace-nowrap">{MINIMAX_SPEED_MAX.toFixed(1)}×</span>
@@ -775,10 +775,10 @@ export function VoiceSettings() {
                                                         step={MINIMAX_PITCH_STEP}
                                                         value={config.speechPitch ?? DEFAULT_SPEECH_PITCH}
                                                         onChange={(e) => updateConfig(config.id, { speechPitch: Number(e.target.value) })}
-                                                        className="w-full accent-black"
+                                                        className="ui-slider w-full"
                                                         aria-label="Minimax 音調"
                                                     />
-                                                    <div className="relative h-4 px-1 text-xs text-gray-500" aria-hidden="true">
+                                                    <div className="relative h-4 px-1 text-xs text-[var(--c-icon)]" aria-hidden="true">
                                                         <span className="absolute left-1 whitespace-nowrap">{MINIMAX_PITCH_MIN}</span>
                                                         <span className="absolute whitespace-nowrap" style={{ left: "50%", transform: "translateX(-50%)" }}>0 預設</span>
                                                         <span className="absolute right-1 whitespace-nowrap">+{MINIMAX_PITCH_MAX}</span>
