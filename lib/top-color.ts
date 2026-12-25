@@ -64,8 +64,10 @@ export function parseAnyColor(input: string): Rgba | null {
 const COLOR_AT_START = /^(#[\da-f]{3,8}|(?:rgba?|hsla?|color|oklch|oklab|lab|lch|hwb|color-mix)\((?:[^()]|\([^()]*\))*\)|[a-z]+)(?=\s|$)\s*(.*)$/i;
 const NOT_A_COLOR = /^(to|at|in|from|circle|ellipse|closest|farthest|left|right|top|bottom|center)$/i;
 
-/** 位置：% 或 px；讀不懂回 null */
+/** 位置：% 或 px，或 calc(100% - 70px) 這種；讀不懂回 null */
 function lengthOf(raw: string | undefined, full: number): number | null {
+  const calc = /^calc\((-?[\d.]+)%([+-])([\d.]+)px\)$/.exec(raw ?? "");
+  if (calc) return parseFloat(calc[1]) / 100 * full + (calc[2] === "-" ? -1 : 1) * parseFloat(calc[3]);
   const match = /^(-?[\d.]+)(%|px)?$/.exec(raw ?? "");
   if (!match) return null;
   return match[2] === "%" ? parseFloat(match[1]) / 100 * full : parseFloat(match[1]);
@@ -150,7 +152,8 @@ export function gradientTopColor(layer: string, width: number, height: number, y
   if (kind === "conic") return stops[0].color;
   if (kind === "linear") return colorAt(stops, 0.5 + (height / 2 - y) * Math.cos(radians) / lineLength);
 
-  const [shape, place = "center"] = head.split(/\bat\b/).map(part => part.trim());
+  // calc() 裡的空格先拿掉，才能照空格拆成水平、垂直
+  const [shape, place = "center"] = head.replace(/calc\([^()]*\)/g, value => value.replace(/\s+/g, "")).split(/\bat\b/).map(part => part.trim());
   const words = place.split(/\s+/).filter(Boolean).map(word => KEYWORD[word.toLowerCase()] ?? word);
   const vertical = /^(top|bottom)$/i.test(place);
   const cx = lengthOf(vertical ? "50%" : words[0], width) ?? width / 2;

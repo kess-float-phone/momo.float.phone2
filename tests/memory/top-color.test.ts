@@ -30,6 +30,8 @@ test("淡出到透明：顏色不變灰，只變淡", () => {
 
 test("圓形漸層：圓心在下面的，上緣是最後一個顏色；圓心在上緣的是第一個", () => {
     near(gradientTopColor("radial-gradient(58% 45% at 98% 88%, rgba(248, 154, 83, 0.28), rgba(0, 0, 0, 0) 86%)", 402, 812), [0, 0, 0, 0]);
+    // 工坊右上角的光暈：正中離圓心 131px，半徑 240px 的七成就淡完
+    near(gradientTopColor("radial-gradient(240px at calc(100% - 70px) 20px, rgba(115, 89, 230, 0.07) 0%, rgba(0, 0, 0, 0) 70%)", 402, 96), [115, 89, 230, 0.015]);
     near(gradientTopColor("radial-gradient(80% 50% at 50% 0%, rgb(10, 20, 30), rgb(255, 255, 255))", 402, 812), [10, 20, 30, 1]);
 });
 

@@ -1,4 +1,5 @@
 "use client";
+import { fontDecision } from "@/lib/theme-font";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -1133,7 +1134,8 @@ function TextScalePage({
   const [confirmFontClear, setConfirmFontClear] = useState(false);
   const scale = Number(draft.cssOverrides["--app-text-scale"] || "1");
   const pct = Math.round(scale * 100);
-  const mode = draft.cssOverrides["--float-type-mode"] || "mixed";
+  const fontBy = fontDecision(Boolean(draft.fontAssetId), draft, draft.cssOverrides);
+  const mode = draft.cssOverrides["--float-type-mode"] || (fontBy === "specified" ? "" : "mixed");
   const update = (key: string, value?: string, source?: "slider") => {
     const cssOverrides = { ...draft.cssOverrides };
     if (value === undefined) delete cssOverrides[key];
@@ -1197,7 +1199,7 @@ function TextScalePage({
               onClick={() => update("--float-type-mode", key)}>{label}</button>
           ))}
         </div>
-        <p>{draft.fontAssetId ? "已優先使用上傳字型。清除後會套用所選模式。" : mode === "mixed" ? "明體標題 · 黑體內文" : "標題與內文使用相同字體"}</p>
+        <p>{fontBy === "upload" ? "已優先使用上傳字型。清除後會套用所選模式。" : fontBy === "specified" ? "目前用主題或美化包指定的字型。選一種模式就會換掉。" : mode === "mixed" ? "明體標題 · 黑體內文" : "標題與內文使用相同字體"}</p>
         <div className="ac-options">
           {[[85, "小字"], [100, "標準"], [120, "大字"]].map(([n, label]) =>
             <button type="button" key={n} aria-pressed={n === pct} onClick={() => update("--app-text-scale", String(Number(n) / 100))}>{label}</button>

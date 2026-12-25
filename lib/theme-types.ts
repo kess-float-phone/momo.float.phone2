@@ -138,6 +138,9 @@ export type ThemeProfile = {
    ═══════════════════════════════════════════ */
 export const DEFAULT_FONT_FAMILY =
   '"SF Pro Text", "PingFang TC", "Noto Sans TC", "Noto Sans CJK TC", "Microsoft JhengHei", system-ui, sans-serif';
+/** 以前的預設值。存過的主題、備份和分享檔裡還有，讀到時當成沒指定字型，不然會被當成自訂字型 */
+const LEGACY_DEFAULT_FONT_FAMILY =
+  '"PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "SF Pro Text", "Inter", "Segoe UI", sans-serif';
 
 /* ═══════════════════════════════════════════
    Helpers
@@ -322,6 +325,7 @@ export function normalizeThemeProfile(raw: unknown): ThemeProfile {
   base.fontFamily = typeof source.fontFamily === "string" && (source.fontFamily as string).trim()
     ? (source.fontFamily as string).trim()
     : DEFAULT_FONT_FAMILY;
+  if (base.fontFamily === LEGACY_DEFAULT_FONT_FAMILY) base.fontFamily = DEFAULT_FONT_FAMILY;
 
   // ── Display ──
   base.hideTopBar = typeof source.hideTopBar === "boolean" ? source.hideTopBar : base.hideTopBar;

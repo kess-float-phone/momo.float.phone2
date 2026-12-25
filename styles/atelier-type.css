@@ -127,6 +127,7 @@
 }
 .phone-shell :is(.icon-item, .folder-app, .dock-item) .icon-label {
   width: calc(var(--slot-size, 66px) + 12px);
+  margin-inline: -6px; /* 比格子寬的 12px 左右各讓一半，不把整格往右推 */
   justify-self: center;
 }
 .phone-shell .wg-lt-time {

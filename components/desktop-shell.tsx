@@ -112,6 +112,7 @@ import {
 } from "@/lib/custom-app-host-api";
 import { CustomAppGlyph, IconGlyph, IconStyleContext } from "@/components/icon-glyph";
 import { DEFAULT_GLYPH, desktopSurfaces } from "@/lib/desktop-appearance";
+import { fontDecision, specifiedFontFamily } from "@/lib/theme-font";
 import {
   collectThemeAssetIds,
   getThemeAssetMap,
@@ -1434,15 +1435,8 @@ export function DesktopShell({ initialThemeProfile, initialThemeAssets }: Deskto
   // Once a font file is uploaded, that file becomes the authoritative global font.
   const resolvedFontFamily = useMemo(() => {
     if (fontDataUrl) return themeFontFamily;
-    // Check if globalCustomCSS contains --app-font-family
-    const cssText = draftTheme.globalCustomCSS || "";
-    const match = cssText.match(/--app-font-family\s*:\s*([^;}]+)/);
-    if (match) return match[1].trim();
-    // Check cssOverrides
-    if (cssOverrides["--app-font-family"]) return cssOverrides["--app-font-family"];
-    // Fallback to theme setting
-    return themeFontFamily;
-  }, [draftTheme.globalCustomCSS, cssOverrides, fontDataUrl, themeFontFamily]);
+    return specifiedFontFamily(draftTheme, cssOverrides);
+  }, [draftTheme, cssOverrides, fontDataUrl, themeFontFamily]);
 
   // Auto-load Google Font for custom font names
   useEffect(() => {
@@ -4295,7 +4289,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
               data-font-weight={cssOverrides["--float-weight"]}
               data-leading={cssOverrides["--float-leading"]}
               data-tracking={cssOverrides["--float-tracking"]}
-              data-custom-font={fontDataUrl || resolvedFontFamily !== DEFAULT_FONT_FAMILY ? "" : undefined}
+              data-custom-font={["upload", "specified"].includes(fontDecision(Boolean(fontDataUrl), draftTheme, cssOverrides)) ? "" : undefined}
               data-custom-glyph-color={Boolean(cssOverrides["--c-desktop-icon"] || /--c-desktop-icon\s*:/.test(draftTheme.globalCustomCSS || "")) || undefined}
               data-icon-effect={iconEffect}
               data-widget-effect={widgetEffect}
