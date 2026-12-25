@@ -5,7 +5,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Loader2,
-  Mic2,
+  Check,
   Menu,
   Pause,
   PencilLine,
@@ -166,19 +166,6 @@ function SmallCaps({ children, className = "" }: { children: ReactNode; classNam
   return <span className={`interview-small-caps ${className}`}>{children}</span>;
 }
 
-function BackgroundLayer({ imageUrl }: { imageUrl?: string | null }) {
-  return (
-    <div className="interview-glass-bg">
-      {imageUrl ? (
-        <img src={imageUrl} alt="" />
-      ) : (
-        <div className="w-full h-full bg-gradient-to-br from-stone-900 to-black" />
-      )}
-      <div className="overlay" />
-    </div>
-  );
-}
-
 export function InterviewMagazineApp({ onClose }: Props) {
   const [screen, setScreen] = useState<Screen>("home");
   const [issues, setIssues] = useState<InterviewIssue[]>([]);
@@ -237,11 +224,6 @@ export function InterviewMagazineApp({ onClose }: Props) {
 
   const activeCharacter = activeCharacters[0] ?? null;
   const maxCharacterTurns = getMaxCharacterTurns(selectedCharacterIds.length);
-
-  const bgImageUrl = activeIssue?.guestSnapshots?.[0]?.characterSnapshot?.avatar
-    || activeIssue?.characterSnapshot?.avatar
-    || activeCharacter?.avatar
-    || characters[0]?.avatar;
 
   const resetDraft = () => {
     setTheme("");
@@ -757,7 +739,6 @@ export function InterviewMagazineApp({ onClose }: Props) {
 
   return (
     <div className="interview-app" data-screen={screen}>
-      <BackgroundLayer imageUrl={bgImageUrl} />
       <div className="interview-content">
         {screen === "setup" ? (
           <SetupScreen
@@ -829,7 +810,30 @@ export function InterviewMagazineApp({ onClose }: Props) {
 
 function IssuePortrait({ issue }: { issue: InterviewIssue }) {
   const photo = issue.guestSnapshots?.[0]?.characterSnapshot?.avatar || issue.characterSnapshot?.avatar;
-  return photo ? <img src={photo} alt="" loading="lazy" className="interview-portrait" /> : null;
+  return photo ? (
+    <img src={photo} alt="" className="interview-portrait" />
+  ) : (
+    <span className="interview-portrait" aria-hidden="true">{String(issue.issueNumber).padStart(2, "0")}</span>
+  );
+}
+
+function IssueCover({ issue }: { issue: InterviewIssue }) {
+  return (
+    <>
+      <IssuePortrait issue={issue} />
+      <div className="interview-byline">
+        <SmallCaps>NO.{String(issue.issueNumber).padStart(2, "0")}</SmallCaps>
+        <span className="interview-divider">/</span>
+        <SmallCaps>{issue.theme}</SmallCaps>
+      </div>
+      <h2>{issue.article.title}</h2>
+      <p className="interview-deck">{issue.article.subtitle}</p>
+      <div className="interview-credits">
+        <span>GUESTS: {getIssueParticipantText(issue)}</span>
+        <ChevronRight size={14} />
+      </div>
+    </>
+  );
 }
 
 function HomeScreen({
@@ -854,6 +858,7 @@ function HomeScreen({
   const [archiveOpen, setArchiveOpen] = useState(false);
   const [pendingDeleteDraft, setPendingDeleteDraft] = useState<InterviewDraft | null>(null);
   const [pendingDeleteIssue, setPendingDeleteIssue] = useState<InterviewIssue | null>(null);
+  const current = issues[0];
   const nextIssueNumber = useMemo(
     () => issues.reduce((largest, issue) => Math.max(largest, issue.issueNumber || 0), 0) + 1,
     [issues],
@@ -865,7 +870,7 @@ function HomeScreen({
         <button className="interview-icon-btn" onClick={onClose} aria-label="返回桌面">
           <ChevronLeft size={20} />
         </button>
-        <SmallCaps className="text-white/70 tracking-widest">在場｜{APP_PLAIN_DESCRIPTIONS.interview_magazine}</SmallCaps>
+        <SmallCaps className="tracking-widest">在場｜{APP_PLAIN_DESCRIPTIONS.interview_magazine}</SmallCaps>
         <button className="interview-icon-btn" onClick={() => setArchiveOpen(true)} aria-label="檢視往期">
           <Menu size={20} />
         </button>
@@ -873,16 +878,33 @@ function HomeScreen({
 
       <main className="interview-scroll interview-contents px-6 pb-32">
         <section className="interview-masthead fade-in">
-          <h1 className="font-display font-black">PRESENCE</h1>
+          <h1 className="font-display">PRESENCE</h1>
           <p className="font-cn">在場 · 人物特寫</p>
-          <SmallCaps>ISSUE NO.{String(nextIssueNumber).padStart(2, "0")}</SmallCaps>
+          <SmallCaps>ISSUE NO.{String(current?.issueNumber ?? nextIssueNumber).padStart(2, "0")}</SmallCaps>
         </section>
+
+        {current ? (
+          <article className="interview-cover relative">
+            <button className="w-full text-left" onClick={() => onOpenIssue(current)}>
+              <IssueCover issue={current} />
+            </button>
+            <button className="interview-remove" aria-label="刪除這期刊物" onClick={() => setPendingDeleteIssue(current)}>
+              <Trash2 size={16} />
+            </button>
+          </article>
+        ) : (
+          <button type="button" className="interview-archive-empty w-full" onClick={onNewIssue}>
+            <span className="interview-portrait" aria-hidden="true">01</span>
+            <h2>第一期還在等他</h2>
+            <p className="interview-deck">還沒有第一期專訪，點右下角 ＋ 開始。</p>
+          </button>
+        )}
 
         {drafts.length > 0 && (
           <section className="interview-column fade-in" style={{ animationDelay: '0.05s' }}>
             <div className="interview-column-label">
-              <SmallCaps className="text-white/60">UNFINISHED // 未完成錄製</SmallCaps>
-              <span className="text-white/40 text-xs font-serif">{drafts.length} 條</span>
+              <SmallCaps className="interview-muted">UNFINISHED // 未完成錄製</SmallCaps>
+              <span className="interview-muted text-xs font-serif">{drafts.length} 條</span>
             </div>
             <div className="flex flex-col gap-4">
               {drafts.map((draft) => (
@@ -891,16 +913,16 @@ function HomeScreen({
                     <div className="interview-byline">
                       <SmallCaps className="interview-record-state">{getDraftStatusText(draft.status)}</SmallCaps>
                       <span className="interview-divider">|</span>
-                      <SmallCaps className="text-white/50">{new Date(draft.updatedAt).toLocaleDateString("zh-CN")}</SmallCaps>
+                      <SmallCaps className="interview-muted">{new Date(draft.updatedAt).toLocaleDateString("zh-CN")}</SmallCaps>
                     </div>
-                    <h2 className="font-display font-bold">
+                    <h2 className="font-display font-medium">
                       {draft.theme}
                     </h2>
                     <p className="interview-deck">
                       {draft.status === "error" ? (draft.error || "API 返回錯誤，等待繼續錄製。") : "錄製已儲存，可從目前位置繼續。"}
                     </p>
                     <div className="interview-credits">
-                      <span className="text-white/40 text-xs">GUESTS: {getDraftParticipantText(draft)}</span>
+                      <span className="interview-muted text-xs">GUESTS: {getDraftParticipantText(draft)}</span>
                       <span className="interview-rounds">錄製 {draft.characterRounds} / {getMaxCharacterTurns(draft.characterIds.length)} 回</span>
                       <span className="interview-resume">
                         繼續 <ChevronRight size={14} />
@@ -923,59 +945,50 @@ function HomeScreen({
           </section>
         )}
 
-        <section className="interview-column fade-in" style={{ animationDelay: '0.1s' }}>
-          <div className="interview-column-label">
-            <SmallCaps className="text-white/50">ARCHIVES // 往期專欄</SmallCaps>
-            <span className="text-white/40 text-xs font-serif">{issues.length} 期</span>
-          </div>
-
-          {issues.length === 0 ? (
-            <div className="interview-glass-panel interview-archive-empty">
-              <Mic2 size={24} className="shrink-0" strokeWidth={1.5} />
-              <p className="font-serif italic text-white/40 text-sm">還沒有第一期專訪，點右下角 ＋ 開始。</p>
+        {issues.length > 1 && (
+          <section className="interview-column fade-in">
+            <div className="interview-column-label">
+              <SmallCaps>ARCHIVES // 往期專欄</SmallCaps>
+              <span className="text-xs">{issues.length - 1} 期</span>
             </div>
-          ) : (
-            <div className="flex flex-col gap-4">
-              {issues.map((issue) => (
-                <article key={issue.id} className="interview-glass-panel interview-glass-panel-hover interview-edition relative">
-                  <button type="button" className="w-full text-left" onClick={() => onOpenIssue(issue)}>
-                    <IssuePortrait issue={issue} />
-                    <div className="interview-byline">
-                      <SmallCaps className="text-white/60">NO.{String(issue.issueNumber).padStart(2, "0")}</SmallCaps>
-                      <span className="interview-divider">|</span>
-                      <SmallCaps className="text-white/60">{issue.theme}</SmallCaps>
-                    </div>
-                    <h2 className="font-display font-bold">
-                      {issue.article.title}
-                    </h2>
-                    <p className="interview-deck">
-                      {issue.article.subtitle}
-                    </p>
-                    <div className="interview-credits">
-                      <span className="text-white/40 text-xs">GUESTS: {getIssueParticipantText(issue)}</span>
-                      <ChevronRight size={14} className="text-white/30" />
-                    </div>
-                  </button>
-                  <button
-                    className="interview-remove"
-                    aria-label="刪除這期刊物"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setPendingDeleteIssue(issue);
-                    }}
-                  >
-                    <Trash2 size={16} />
-                  </button>
-                </article>
-              ))}
-            </div>
-          )}
-        </section>
+            {issues.slice(1).map((issue) => (
+              <article key={issue.id} className="interview-glass-panel interview-glass-panel-hover interview-edition relative">
+                <button type="button" className="w-full text-left" onClick={() => onOpenIssue(issue)}>
+                  <div className="interview-byline">
+                    <SmallCaps className="interview-muted">NO.{String(issue.issueNumber).padStart(2, "0")}</SmallCaps>
+                    <span className="interview-divider">|</span>
+                    <SmallCaps className="interview-muted">{issue.theme}</SmallCaps>
+                  </div>
+                  <h2 className="font-display font-medium">
+                    {issue.article.title}
+                  </h2>
+                  <p className="interview-deck">
+                    {issue.article.subtitle}
+                  </p>
+                  <div className="interview-credits">
+                    <span className="interview-muted text-xs">GUESTS: {getIssueParticipantText(issue)}</span>
+                    <ChevronRight size={14} className="interview-muted" />
+                  </div>
+                </button>
+                <button
+                  className="interview-remove"
+                  aria-label="刪除這期刊物"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setPendingDeleteIssue(issue);
+                  }}
+                >
+                  <Trash2 size={16} />
+                </button>
+              </article>
+            ))}
+          </section>
+        )}
       </main>
 
       <div className="absolute bottom-10 right-6 z-20">
         <button
-          className="w-14 h-14 rounded-full flex items-center justify-center bg-white/10 backdrop-blur-md border border-white/20 text-white shadow-lg hover:bg-white/20 transition-all"
+          className="interview-new w-14 h-14 rounded-full flex items-center justify-center"
           onClick={onNewIssue}
           aria-label="新的一期"
         >
@@ -987,23 +1000,23 @@ function HomeScreen({
         <>
           <div className="interview-modal-scrim" onClick={() => setArchiveOpen(false)} />
           <div className="interview-drawer">
-            <header className="p-6 pb-4 border-b border-white/10 flex items-center justify-between">
+            <header className="p-6 pb-4 border-b flex items-center justify-between">
               <div>
-                <SmallCaps className="text-white/50">ARCHIVES</SmallCaps>
-                <div className="text-white/90 font-medium mt-1">往期專訪</div>
+                <SmallCaps className="interview-muted">ARCHIVES</SmallCaps>
+                <div className="font-medium mt-1">往期專訪</div>
               </div>
               <button type="button" className="interview-icon-btn" aria-label="關閉" onClick={() => setArchiveOpen(false)}>
                 <X size={20} />
               </button>
             </header>
             <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-3">
-              {issues.length === 0 ? <p className="text-white/40 text-sm text-center py-10">還沒有往期專訪</p> : null}
+              {issues.length === 0 ? <p className="interview-muted text-sm text-center py-10">還沒有往期專訪</p> : null}
               {issues.map((issue) => (
                 <div key={issue.id} className="interview-glass-panel p-4 flex flex-col gap-2">
                   <button className="text-left w-full" onClick={() => { setArchiveOpen(false); onOpenIssue(issue); }}>
-                    <SmallCaps className="text-white/50">NO.{String(issue.issueNumber).padStart(2, "0")} · {issue.theme}</SmallCaps>
-                    <h3 className="text-white/90 font-display font-bold mt-1 mb-2">{issue.article.title}</h3>
-                    <div className="text-white/40 text-xs">GUESTS // {getIssueParticipantText(issue)}</div>
+                    <SmallCaps className="interview-muted">NO.{String(issue.issueNumber).padStart(2, "0")} · {issue.theme}</SmallCaps>
+                    <h3 className="font-display font-medium mt-1 mb-2">{issue.article.title}</h3>
+                    <div className="interview-muted text-xs">GUESTS // {getIssueParticipantText(issue)}</div>
                   </button>
                 </div>
               ))}
@@ -1016,14 +1029,14 @@ function HomeScreen({
         <div className="absolute inset-0 z-50 flex items-center justify-center p-6">
           <div className="interview-modal-scrim" onClick={() => setPendingDeleteDraft(null)} />
           <div className="interview-glass-panel p-6 w-full max-w-sm relative z-50 fade-in">
-            <SmallCaps className="text-red-300/80 mb-2">DELETE DRAFT</SmallCaps>
-            <h2 className="text-xl font-medium text-white mb-3">刪除未完成錄製？</h2>
-            <p className="text-white/60 text-sm mb-6 leading-relaxed">
+            <SmallCaps className="mb-2">DELETE DRAFT</SmallCaps>
+            <h2 className="text-xl font-medium mb-3">刪除未完成錄製？</h2>
+            <p className="interview-muted text-sm mb-6 leading-relaxed">
               「{pendingDeleteDraft.theme}」的採訪草稿將被移除，已有實錄不會成刊。
             </p>
             <div className="flex gap-3 justify-end">
-              <button className="min-h-[44px] px-4 py-2 rounded-full border border-white/10 text-white/70 hover:bg-white/5 text-sm" onClick={() => setPendingDeleteDraft(null)}>取消</button>
-              <button className="min-h-[44px] px-4 py-2 rounded-full bg-red-500/20 text-red-300 border border-red-500/30 hover:bg-red-500/30 text-sm" onClick={() => { onDeleteDraft(pendingDeleteDraft.id); setPendingDeleteDraft(null); }}>刪除</button>
+              <button className="min-h-[44px] px-4 py-2 rounded-full border text-sm" onClick={() => setPendingDeleteDraft(null)}>取消</button>
+              <button className="min-h-[44px] px-4 py-2 rounded-full interview-danger border text-sm" onClick={() => { onDeleteDraft(pendingDeleteDraft.id); setPendingDeleteDraft(null); }}>刪除</button>
             </div>
           </div>
         </div>
@@ -1033,14 +1046,14 @@ function HomeScreen({
         <div className="absolute inset-0 z-50 flex items-center justify-center p-6">
           <div className="interview-modal-scrim" onClick={() => setPendingDeleteIssue(null)} />
           <div className="interview-glass-panel p-6 w-full max-w-sm relative z-50 fade-in">
-            <SmallCaps className="text-red-300/80 mb-2">DELETE ISSUE</SmallCaps>
-            <h2 className="text-xl font-medium text-white mb-3">刪除這期刊物？</h2>
-            <p className="text-white/60 text-sm mb-6 leading-relaxed">
+            <SmallCaps className="mb-2">DELETE ISSUE</SmallCaps>
+            <h2 className="text-xl font-medium mb-3">刪除這期刊物？</h2>
+            <p className="interview-muted text-sm mb-6 leading-relaxed">
               《{pendingDeleteIssue.article.title}》將從往期中移除，刪除後無法恢復。
             </p>
             <div className="flex gap-3 justify-end">
-              <button className="min-h-[44px] px-4 py-2 rounded-full border border-white/10 text-white/70 hover:bg-white/5 text-sm" onClick={() => setPendingDeleteIssue(null)}>取消</button>
-              <button className="min-h-[44px] px-4 py-2 rounded-full bg-red-500/20 text-red-300 border border-red-500/30 hover:bg-red-500/30 text-sm" onClick={() => { onDeleteIssue(pendingDeleteIssue.id); setPendingDeleteIssue(null); }}>刪除</button>
+              <button className="min-h-[44px] px-4 py-2 rounded-full border text-sm" onClick={() => setPendingDeleteIssue(null)}>取消</button>
+              <button className="min-h-[44px] px-4 py-2 rounded-full interview-danger border text-sm" onClick={() => { onDeleteIssue(pendingDeleteIssue.id); setPendingDeleteIssue(null); }}>刪除</button>
             </div>
           </div>
         </div>
@@ -1088,14 +1101,14 @@ function SetupScreen({
   return (
     <>
       <header className="interview-header">
-        <button className="interview-icon-btn" onClick={onBack}>
+        <button className="interview-icon-btn" aria-label="返回" onClick={onBack}>
           <ChevronLeft size={20} />
         </button>
         <div className="text-center">
-          <SmallCaps className="text-white/50">PREP NEW ISSUE</SmallCaps>
-          <div className="text-white font-medium">策劃本期專訪</div>
+          <SmallCaps className="interview-muted">PREP NEW ISSUE</SmallCaps>
+          <div className="font-medium">策劃本期專訪</div>
         </div>
-        <button className="interview-icon-btn" onClick={() => { setDraftHostPrompt(hostPrompt); setDraftMemoryPrompt(memoryPrompt); setPromptEditorOpen(true); }}>
+        <button className="interview-icon-btn" aria-label="提示詞設定" onClick={() => { setDraftHostPrompt(hostPrompt); setDraftMemoryPrompt(memoryPrompt); setPromptEditorOpen(true); }}>
           <PencilLine size={18} />
         </button>
       </header>
@@ -1103,8 +1116,8 @@ function SetupScreen({
       <main className="interview-scroll interview-plan px-5 py-6 flex flex-col gap-8">
         <section className="fade-in">
           <div className="flex items-center gap-3 mb-4">
-            <span className="text-white/30 text-xs font-mono">01</span>
-            <SmallCaps className="text-white/60">GUESTS // 受訪嘉賓</SmallCaps>
+            <span className="interview-muted text-xs font-mono">01</span>
+            <SmallCaps className="interview-muted">GUESTS // 受訪嘉賓</SmallCaps>
             <span className="interview-count">已選 {selectedCharacterIds.length} 位</span>
           </div>
           <div className="interview-roster">
@@ -1114,19 +1127,17 @@ function SetupScreen({
                 <button
                   key={character.id}
                   aria-pressed={active}
-                  className={`interview-glass-panel interview-guest text-left transition-all ${active ? 'border-white/70 bg-white/[0.13] shadow-[0_0_0_1px_rgba(255,255,255,0.28),0_6px_22px_rgba(255,255,255,0.07)]' : 'opacity-60 hover:opacity-100'}`}
+                  className="interview-glass-panel interview-guest text-left"
                   onClick={() => onCharacterToggle(character.id)}
                 >
                   <span className="interview-initial" aria-hidden="true">
                     {character.avatar ? <img src={character.avatar} alt="" loading="lazy" /> : Array.from(character.name)[0]}
                   </span>
                   <div className="interview-guest-name">
-                    <span className="text-base font-medium text-white">{character.name}</span>
-                    <SmallCaps className={active ? "text-white tracking-[0.18em]" : "text-white/40"}>
-                      {active ? "● SELECTED" : "TAP TO SELECT"}
-                    </SmallCaps>
+                    <span className="text-base font-medium">{character.name}</span>
+                    {active && <Check size={18} aria-hidden="true" />}
                   </div>
-                  <p className="text-xs text-white/50 line-clamp-1">{character.personality || character.persona || "嘉賓"}</p>
+                  <p className="text-xs interview-muted line-clamp-1">{character.personality || character.persona || "嘉賓"}</p>
                 </button>
               );
             })}
@@ -1135,26 +1146,26 @@ function SetupScreen({
 
         <section className="fade-in" style={{ animationDelay: '0.1s' }}>
           <div className="flex items-center gap-3 mb-4">
-            <span className="text-white/30 text-xs font-mono">02</span>
-            <SmallCaps className="text-white/60">CO-HOST // 共同受訪身份</SmallCaps>
+            <span className="interview-muted text-xs font-mono">02</span>
+            <SmallCaps className="interview-muted">CO-HOST // 共同受訪身份</SmallCaps>
           </div>
           <select
-            className="interview-glass-input w-full px-4 py-3 appearance-none focus:outline-none"
+            aria-label="共同受訪身分" className="interview-glass-input w-full px-4 py-3 focus:outline-none"
             value={selectedUserIdentityId}
             onChange={(e) => onUserIdentityChange(e.target.value)}
           >
             {userIdentities.length === 0 ? (
-              <option value="" className="bg-stone-900">未綁定身份</option>
+              <option value="">未綁定身份</option>
             ) : userIdentities.map((id) => (
-              <option key={id.id} value={id.id} className="bg-stone-900 text-white">{id.name}</option>
+              <option key={id.id} value={id.id}>{id.name}</option>
             ))}
           </select>
         </section>
 
         <section className="fade-in" style={{ animationDelay: '0.2s' }}>
           <div className="flex items-center gap-3 mb-4">
-            <span className="text-white/30 text-xs font-mono">03</span>
-            <SmallCaps className="text-white/60">THEME // 本期主題</SmallCaps>
+            <span className="interview-muted text-xs font-mono">03</span>
+            <SmallCaps className="interview-muted">THEME // 本期主題</SmallCaps>
           </div>
           <input
             className="interview-glass-input w-full px-5 py-4 text-lg mb-4"
@@ -1169,8 +1180,8 @@ function SetupScreen({
                 <button
                   key={chip}
                   aria-pressed={chipActive}
-                  className={`px-3 py-1.5 rounded-full border text-sm transition-colors ${chipActive ? 'border-white/70 bg-white/15 text-white shadow-[0_0_0_1px_rgba(255,255,255,0.25)]' : 'border-white/10 text-white/60 hover:bg-white/10 hover:text-white'}`}
-                  onClick={() => onThemeChange(chip)}
+                  className="interview-topic px-3 py-1.5 text-sm"
+                onClick={() => onThemeChange(chip)}
                 >
                   {chip}
                 </button>
@@ -1186,43 +1197,43 @@ function SetupScreen({
           disabled={!ready}
           onClick={onStart}
         >
-          <Radio size={16} className={ready ? "text-white" : "text-white/40"} />
-          <span className={ready ? "text-white font-medium" : "text-white/40"}>BEGIN RECORDING // 開始錄製</span>
+          <Radio size={16} />
+          <span>BEGIN RECORDING // 開始錄製</span>
         </button>
       </footer>
 
       {promptEditorOpen && (
         <div className="absolute inset-0 z-50 flex items-center justify-center p-6">
           <div className="interview-modal-scrim" onClick={() => setPromptEditorOpen(false)} />
-          <div className="relative w-full max-w-lg h-[75vh] interview-glass-panel p-6 flex flex-col z-50 fade-in bg-[#111]/80">
+          <div className="relative w-full max-w-lg h-[75vh] interview-glass-panel p-6 flex flex-col z-50 fade-in">
             <header className="flex justify-between items-center mb-6">
               <div>
-                <SmallCaps className="text-white/50">EDITOR PROMPTS</SmallCaps>
-                <div className="text-white text-lg mt-1">提示詞設定</div>
+                <SmallCaps className="interview-muted">EDITOR PROMPTS</SmallCaps>
+                <div className="text-lg mt-1">提示詞設定</div>
               </div>
-              <button className="interview-icon-btn" onClick={() => setPromptEditorOpen(false)}><X size={20} /></button>
+              <button className="interview-icon-btn" aria-label="關閉" onClick={() => setPromptEditorOpen(false)}><X size={20} /></button>
             </header>
             <div className="flex-1 overflow-y-auto flex flex-col gap-6">
               <div className="flex flex-col flex-1">
-                <SmallCaps className="text-white/50 mb-2 block flex-shrink-0">HOST PROMPT // 主持人設定</SmallCaps>
+                <SmallCaps className="interview-muted mb-2 block flex-shrink-0">HOST PROMPT // 主持人設定</SmallCaps>
                 <textarea
-                  className="interview-glass-panel !rounded-xl focus:bg-white/[0.08] focus:border-white/25 focus:outline-none transition-all w-full p-4 flex-1 resize-none text-[calc(11px*var(--app-text-scale,1))] leading-relaxed"
+                  className="interview-glass-panel focus:outline-none transition-opacity w-full p-4 flex-1 resize-none interview-caption leading-relaxed"
                   value={draftHostPrompt}
                   onChange={(e) => setDraftHostPrompt(e.target.value)}
                 />
               </div>
               <div className="flex flex-col flex-1">
-                <SmallCaps className="text-white/50 mb-2 block flex-shrink-0">MEMORY // 短期記憶</SmallCaps>
+                <SmallCaps className="interview-muted mb-2 block flex-shrink-0">MEMORY // 短期記憶</SmallCaps>
                 <textarea
-                  className="interview-glass-panel !rounded-xl focus:bg-white/[0.08] focus:border-white/25 focus:outline-none transition-all w-full p-4 flex-1 resize-none text-[calc(11px*var(--app-text-scale,1))] leading-relaxed"
+                  className="interview-glass-panel focus:outline-none transition-opacity w-full p-4 flex-1 resize-none interview-caption leading-relaxed"
                   value={draftMemoryPrompt}
                   onChange={(e) => setDraftMemoryPrompt(e.target.value)}
                 />
               </div>
             </div>
-            <div className="flex justify-end gap-3 mt-4 pt-4 border-t border-white/10">
-              <button className="px-5 py-2.5 rounded-full border border-white/10 text-white/70 text-sm" onClick={() => setPromptEditorOpen(false)}>取消</button>
-              <button className="px-5 py-2.5 rounded-full bg-white/10 border border-white/20 text-white text-sm font-medium" onClick={() => { onHostPromptSave(draftHostPrompt); onMemoryPromptSave(draftMemoryPrompt); setPromptEditorOpen(false); }}>儲存設定</button>
+            <div className="flex justify-end gap-3 mt-4 pt-4 border-t">
+              <button className="px-5 py-2.5 rounded-full border text-sm" onClick={() => setPromptEditorOpen(false)}>取消</button>
+              <button className="px-5 py-2.5 rounded-full border text-sm font-medium" onClick={() => { onHostPromptSave(draftHostPrompt); onMemoryPromptSave(draftMemoryPrompt); setPromptEditorOpen(false); }}>儲存設定</button>
             </div>
           </div>
         </div>
@@ -1277,26 +1288,26 @@ function InterviewScreen({
 
   return (
     <>
-      <header className="interview-header backdrop-blur-md bg-black/20">
-        <button className="interview-icon-btn" onClick={onAbort}>
+      <header className="interview-header">
+        <button className="interview-icon-btn" aria-label="離開錄製" onClick={onAbort}>
           <X size={20} />
         </button>
         <div className="flex flex-col items-center">
-          <SmallCaps className="text-white/60 flex items-center gap-2">
-            <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse"></span>
+          <SmallCaps className="interview-muted flex items-center gap-2">
+            <span className="w-1.5 h-1.5 rounded-full interview-lamp"></span>
             ON AIR // 錄製中
           </SmallCaps>
-          <div className="text-white text-xs opacity-50 font-mono mt-1">ROUND {turns}/{maxCharacterTurns}</div>
+          <div className="text-xs font-mono mt-1">ROUND {turns}/{maxCharacterTurns}</div>
         </div>
         <div className="w-10"></div>
       </header>
 
-      <main className="interview-scroll px-4 pt-6 pb-32 scroll-smooth" ref={scrollRef}>
+      <main className="interview-scroll interview-session px-4 pt-6 pb-32 scroll-smooth" ref={scrollRef}>
         <div className="text-center mb-10 fade-in">
-          <SmallCaps className="text-white/40">EPISODE // 本期</SmallCaps>
-          <h2 className="text-2xl text-white/90 font-bold mt-2 mb-2">{theme}</h2>
-          <div className="text-xs text-white/30 font-mono">GUEST: {guestLabel}</div>
-          <div className="w-12 h-px bg-white/20 mx-auto mt-6"></div>
+          <SmallCaps className="interview-muted">EPISODE // 本期</SmallCaps>
+          <h2 className="text-2xl font-medium mt-2 mb-2">{theme}</h2>
+          <div className="text-xs interview-muted font-mono">GUEST: {guestLabel}</div>
+          <div className="w-12 h-px interview-rule mx-auto mt-6"></div>
         </div>
 
         <div className="flex flex-col gap-6">
@@ -1307,18 +1318,18 @@ function InterviewScreen({
 
             if (isHost) {
               return (
-                <div key={message.id} className="py-6 my-2 border-y border-white/5 bg-gradient-to-r from-transparent via-white/[0.03] to-transparent flex flex-col items-center text-center">
+                <div key={message.id} className="py-6 my-2 border-y interview-host flex flex-col items-center text-center">
                   <div className="flex items-center gap-2 mb-3">
-                    <span className="w-1.5 h-1.5 bg-white/30 rotate-45"></span>
-                    <SmallCaps className="text-white/40 tracking-widest">{isSpecial ? `NARRATOR // 旁白` : `HOST // ${INTERVIEW_MAGAZINE_HOST_NAME}`}</SmallCaps>
-                    <span className="w-1.5 h-1.5 bg-white/30 rotate-45"></span>
+                    <span className="w-1.5 h-1.5 interview-rule rotate-45"></span>
+                    <SmallCaps className="interview-muted tracking-widest">{isSpecial ? `NARRATOR // 旁白` : `HOST // ${INTERVIEW_MAGAZINE_HOST_NAME}`}</SmallCaps>
+                    <span className="w-1.5 h-1.5 interview-rule rotate-45"></span>
                   </div>
-                  <p className={`text-[calc(16px*var(--app-text-scale,1))] leading-relaxed max-w-[90%] mx-auto ${isSpecial ? 'text-white/50 italic font-serif' : 'text-white/80 font-medium'}`}>
+                  <p className={`text-[calc(16px*var(--app-text-scale,1))] leading-relaxed max-w-[90%] mx-auto ${isSpecial ? 'interview-muted font-serif' : 'font-medium'}`}>
                     {message.content}
                   </p>
                   {message.kind === "question" && (
-                    <div className="mt-4 text-[calc(11px*var(--app-text-scale,1))] font-mono text-white/30 border border-white/10 rounded-full px-3 py-1 flex items-center gap-2">
-                      <span className="w-1 h-1 rounded-full bg-white/30"></span>
+                    <div className="mt-4 interview-caption font-mono interview-muted border rounded-full px-3 py-1 flex items-center gap-2">
+                      <span className="w-1 h-1 rounded-full interview-rule"></span>
                       TARGET ▹ {message.target === "user" ? "YOU" : message.targetCharacterName?.toUpperCase() || "GUEST"}
                     </div>
                   )}
@@ -1330,11 +1341,11 @@ function InterviewScreen({
 
             return (
               <div key={message.id} className={`flex flex-col ${isUser ? 'items-end' : 'items-start'}`}>
-                <div className={`interview-glass-panel p-4 max-w-[85%] ${isUser ? 'bg-white/10 border-white/20' : 'bg-white/5 border-white/10'}`}>
-                  <SmallCaps className={`mb-1 block ${isUser ? 'text-white/40 text-right' : 'text-white/60'}`}>
+                <div className="interview-glass-panel interview-reply p-4 max-w-[85%]">
+                  <SmallCaps className={`mb-1 block interview-muted ${isUser ? "text-right" : ""}`}>
                     {isUser ? 'YOU // 共同受訪' : `[ ${speakerName.toUpperCase()} ]`}
                   </SmallCaps>
-                  <p className="text-[calc(15px*var(--app-text-scale,1))] leading-relaxed text-white/90 whitespace-pre-wrap">
+                  <p className="text-[calc(15px*var(--app-text-scale,1))] leading-relaxed whitespace-pre-wrap">
                     {message.content}
                   </p>
                 </div>
@@ -1343,34 +1354,34 @@ function InterviewScreen({
           })}
 
           {(phase === "opening" || phase === "host" || phase === "character") && (
-            <div className="interview-typing flex items-center gap-3 py-4 text-white/40 text-sm">
+            <div className="interview-typing flex items-center gap-3 py-4 interview-muted text-sm">
               <span className="font-mono text-xs">{pendingLabel || "WAITING"}</span>
               <span><i></i><i></i><i></i></span>
             </div>
           )}
 
           {phase === "paused" && (
-            <div className="interview-glass-panel p-4 bg-white/10 border-white/20 text-white/80">
-              <div className="font-bold text-sm mb-1">PAUSED // 錄製已暫停</div>
-              <p className="text-xs opacity-70">點選下方繼續按鈕，從中斷位置接著錄製。</p>
+            <div className="interview-glass-panel p-4">
+              <div className="font-medium text-sm mb-1">PAUSED // 錄製已暫停</div>
+              <p className="text-xs">點選下方繼續按鈕，從中斷位置接著錄製。</p>
             </div>
           )}
 
           {phase === "error" && (
-            <div className="interview-glass-panel p-4 bg-red-900/30 border-red-500/30 text-red-200">
-              <div className="font-bold text-sm mb-1">INTERRUPTED // 錄製中斷</div>
-              <p className="text-xs opacity-80">{error}</p>
+            <div className="interview-glass-panel p-4 interview-warning">
+              <div className="font-medium text-sm mb-1">INTERRUPTED // 錄製中斷</div>
+              <p className="text-xs">{error}</p>
             </div>
           )}
         </div>
       </main>
 
-      <footer className="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-black via-black/80 to-transparent">
+      <footer className="absolute bottom-0 left-0 right-0 p-4 interview-console">
         {phase === "user" ? (
           <div className="flex flex-col gap-3">
-            <div className="interview-glass-input rounded-full p-1.5 flex items-center bg-black/40 border-white/15">
+            <div className="interview-glass-input rounded-full p-1.5 flex items-center">
               <textarea
-                className="flex-1 bg-transparent border-none text-white text-[calc(15px*var(--app-text-scale,1))] px-4 py-2 max-h-24 resize-none focus:outline-none focus:ring-0 placeholder-white/30"
+                className="flex-1 bg-transparent border-none text-[calc(15px*var(--app-text-scale,1))] px-4 py-2 max-h-24 resize-none focus:outline-none focus:ring-0"
                 rows={1}
                 value={userInput}
                 onChange={(e) => onUserInputChange(e.target.value)}
@@ -1383,32 +1394,32 @@ function InterviewScreen({
                 placeholder="傳送回應..."
               />
               <button
-                className={`w-10 h-10 rounded-full flex items-center justify-center transition-all flex-shrink-0 ${userInput.trim() ? 'bg-white text-black' : 'bg-white/10 text-white/30'}`}
+                className="w-10 h-10 rounded-full flex items-center justify-center transition-opacity flex-shrink-0 interview-send"
                 disabled={!userInput.trim()}
-                onClick={onSubmitUserAnswer}
+                aria-label="傳送回應" onClick={onSubmitUserAnswer}
               >
                 <Send size={16} className={userInput.trim() ? "ml-0.5" : ""} />
               </button>
             </div>
             {canWrap && (
-              <button className="text-xs font-mono text-white/40 hover:text-white/80 py-1 text-center transition-colors" onClick={onWrap}>
+              <button className="text-xs font-mono interview-muted py-1 text-center" onClick={onWrap}>
                 [ 提前結稿 // WRAP NOW ]
               </button>
             )}
           </div>
         ) : phase === "done" ? (
-          <button className="interview-primary-btn w-full bg-white text-black border-transparent shadow-[0_0_20px_rgba(255,255,255,0.3)]" onClick={onWrap}>
+          <button className="interview-primary-btn w-full" onClick={onWrap}>
             <Sparkles size={16} />
-            <span className="font-bold">結稿成刊 // COMPOSE ARTICLE</span>
+            <span className="font-medium">結稿成刊 // COMPOSE ARTICLE</span>
           </button>
         ) : phase === "paused" ? (
           <div className="flex flex-col gap-3">
-            <button className="interview-primary-btn w-full bg-white text-black border-transparent shadow-[0_0_20px_rgba(255,255,255,0.22)]" onClick={onContinue}>
+            <button className="interview-primary-btn w-full" onClick={onContinue}>
               <Radio size={16} />
-              <span className="font-bold">繼續錄製 // CONTINUE</span>
+              <span className="font-medium">繼續錄製 // CONTINUE</span>
             </button>
             {canWrap ? (
-              <button className="text-xs font-mono text-white/40 hover:text-white/80 py-1 text-center transition-colors" onClick={onWrap}>
+              <button className="text-xs font-mono interview-muted py-1 text-center" onClick={onWrap}>
                 [ 保留實錄併成刊 // WRAP NOW ]
               </button>
             ) : null}
@@ -1416,13 +1427,13 @@ function InterviewScreen({
         ) : phase === "error" ? (
           <div className="flex flex-col gap-3">
             {canContinue ? (
-              <button className="interview-primary-btn w-full bg-white text-black border-transparent shadow-[0_0_20px_rgba(255,255,255,0.22)]" onClick={onContinue}>
+              <button className="interview-primary-btn w-full" onClick={onContinue}>
                 <Radio size={16} />
-                <span className="font-bold">繼續錄製 // CONTINUE</span>
+                <span className="font-medium">繼續錄製 // CONTINUE</span>
               </button>
             ) : null}
             {canWrap ? (
-              <button className="interview-primary-btn w-full bg-red-500/20 text-red-100 border-red-500/30" onClick={onWrap}>
+              <button className="interview-primary-btn w-full interview-secondary" onClick={onWrap}>
                 <span>保留實錄併成刊</span>
               </button>
             ) : null}
@@ -1430,7 +1441,7 @@ function InterviewScreen({
         ) : (
           <div className="h-14 flex items-center justify-center">
             <button
-              className="interview-pulse-glow w-14 h-14 rounded-full flex items-center justify-center bg-white/10 border border-white/20 text-white/70 backdrop-blur-md transition-all active:scale-95"
+              className="interview-pulse-glow w-14 h-14 rounded-full flex items-center justify-center border transition-opacity active:scale-95"
               onClick={onPause}
               aria-label="暫停錄製"
               title="暫停錄製"
@@ -1446,13 +1457,13 @@ function InterviewScreen({
 
 function GeneratingScreen({ onBack }: { onBack: () => void }) {
   return (
-    <div className="absolute inset-0 z-50 flex flex-col items-center justify-center bg-black/60 backdrop-blur-2xl">
+    <div className="absolute inset-0 z-50 flex flex-col items-center justify-center interview-press">
       <div className="flex flex-col items-center text-center fade-in relative z-50 p-8 interview-glass-panel w-4/5 max-w-sm">
-        <Loader2 size={32} className="interview-spin text-white/80 mb-6" />
-        <SmallCaps className="text-white/40 mb-2">COMPOSING ISSUE</SmallCaps>
-        <div className="font-display text-2xl text-white font-bold tracking-widest mb-2">IN PRESS</div>
-        <p className="text-white/50 text-sm">正在整理實錄與排版，請稍候...</p>
-        <button className="mt-8 text-white/30 text-xs font-mono hover:text-white/60 transition-colors" onClick={onBack}>
+        <Loader2 size={32} className="interview-spin mb-6" />
+        <SmallCaps className="interview-muted mb-2">COMPOSING ISSUE</SmallCaps>
+        <div className="font-display text-2xl font-medium tracking-widest mb-2">IN PRESS</div>
+        <p className="interview-muted text-sm">正在整理實錄與排版，請稍候...</p>
+        <button className="mt-8 interview-muted text-xs font-mono" aria-label="返回" onClick={onBack}>
           [ CANCEL // 取消 ]
         </button>
       </div>
@@ -1471,67 +1482,75 @@ function ArticleScreen({
   const guestLabel = guestNames.join("、") || issue.characterName;
 
   return (
-    <div className="interview-article-open absolute inset-0 bg-[#0a0a0a] z-40 overflow-hidden flex flex-col">
-      <header className="interview-header bg-black/50 backdrop-blur-md absolute top-0 left-0 right-0 z-10">
-        <button className="w-10 h-10 flex items-center justify-center text-white/60 hover:text-white transition-colors" onClick={onBack}>
+    <div className="interview-article-open absolute inset-0 z-40 overflow-hidden flex flex-col">
+      <div className="interview-leaf" aria-hidden="true">
+        <div className="interview-masthead">
+          <span>PRESENCE</span>
+          <p className="font-cn">在場 · 人物特寫</p>
+          <SmallCaps>ISSUE NO.{String(issue.issueNumber).padStart(2, "0")}</SmallCaps>
+        </div>
+        <IssueCover issue={issue} />
+      </div>
+      <header className="interview-header">
+        <button className="w-10 h-10 flex items-center justify-center interview-muted" aria-label="返回" onClick={onBack}>
           <ChevronLeft size={22} />
         </button>
-        <SmallCaps className="text-white/40 tracking-widest">ISSUE NO.{String(issue.issueNumber).padStart(2, "0")}</SmallCaps>
+        <SmallCaps className="interview-muted tracking-widest">ISSUE NO.{String(issue.issueNumber).padStart(2, "0")}</SmallCaps>
         <div className="w-10"></div>
       </header>
 
-      <main className="flex-1 overflow-y-auto px-6 pt-24 pb-32">
+      <main className="interview-scroll interview-paper pt-10 pb-32">
         <article className="max-w-2xl mx-auto">
           <div className="text-center mb-12 fade-in">
-            <SmallCaps className="text-white/30 mb-6 block">PRESENCE // THE INTERVIEW</SmallCaps>
-            <h1 className="font-display text-3xl md:text-4xl text-white/95 font-bold leading-tight mb-4">
+            <SmallCaps className="interview-muted mb-6 block">PRESENCE // THE INTERVIEW</SmallCaps>
+            <h1 className="font-display text-3xl md:text-4xl font-medium leading-tight mb-4">
               {issue.article.title}
             </h1>
-            <p className="font-serif italic text-white/60 text-lg mb-8">
+            <p className="font-serif interview-muted text-lg mb-8">
               {issue.article.subtitle}
             </p>
             <div className="flex items-center justify-center gap-3">
-              <span className="w-8 h-px bg-white/20"></span>
-              <span className="text-white/40 text-xs font-mono tracking-widest">GUEST: {guestLabel}</span>
-              <span className="w-8 h-px bg-white/20"></span>
+              <span className="w-8 h-px interview-rule"></span>
+              <span className="interview-muted text-xs font-mono tracking-widest">GUEST: {guestLabel}</span>
+              <span className="w-8 h-px interview-rule"></span>
             </div>
           </div>
 
-          <div className="space-y-6 text-white/80 font-cn text-[calc(15px*var(--app-text-scale,1))] leading-loose fade-in" style={{ animationDelay: '0.2s' }}>
+          <div className="interview-prose space-y-6 font-cn text-[calc(15px*var(--app-text-scale,1))] leading-loose fade-in" style={{ animationDelay: '0.2s' }}>
             {issue.article.body.map((p, i) => (
-              <p key={i} className={i === 0 ? "first-letter:text-4xl first-letter:font-display first-letter:float-left first-letter:mr-2 first-letter:text-white" : ""}>
+              <p key={i}>
                 {p}
               </p>
             ))}
           </div>
 
           {issue.article.pullQuote && (
-            <div className="my-14 py-8 border-y border-white/10 text-center relative">
-              <span className="absolute -top-4 left-1/2 -translate-x-1/2 bg-[var(--issue-night,#0a0a0a)] px-4 text-white/60 text-2xl font-serif">"</span>
-              <p className="font-serif italic text-white/90 text-xl leading-relaxed">
+            <div className="my-14 py-8 border-y text-center relative">
+              <span className="interview-quote" aria-hidden="true">“</span>
+              <p className="font-serif text-xl leading-relaxed">
                 {issue.article.pullQuote}
               </p>
-              <SmallCaps className="text-white/40 mt-6 block">— {issue.characterName}</SmallCaps>
+              <SmallCaps className="interview-muted mt-6 block">— {issue.characterName}</SmallCaps>
             </div>
           )}
 
           {issue.article.qa.length > 0 && (
             <div className="mt-16">
               <div className="flex items-center gap-4 mb-8">
-                <h2 className="font-display italic text-2xl text-white/90">Q&A</h2>
-                <div className="flex-1 h-px bg-white/10"></div>
-                <SmallCaps className="text-white/30">PRECISION CUTS</SmallCaps>
+                <h2 className="font-display text-2xl">Q&A</h2>
+                <div className="flex-1 h-px interview-rule"></div>
+                <SmallCaps className="interview-muted">PRECISION CUTS</SmallCaps>
               </div>
               <div className="space-y-8">
                 {issue.article.qa.map((qa, i) => (
-                  <div key={i} className="interview-glass-panel p-6 border-white/5 bg-white/[0.02]">
+                  <div key={i} className="interview-answer">
                     <div className="flex gap-4 mb-3">
-                      <span className="font-display font-bold text-white/60">Q.</span>
-                      <p className="text-white/90 font-medium leading-relaxed">{qa.q}</p>
+                      <span className="font-display font-medium interview-muted">Q.</span>
+                      <p className="font-medium leading-relaxed">{qa.q}</p>
                     </div>
                     <div className="flex gap-4">
-                      <span className="font-display italic text-white/40">A.</span>
-                      <p className="text-white/70 leading-relaxed">{qa.a}</p>
+                      <span className="font-display interview-muted">A.</span>
+                      <p className="leading-relaxed">{qa.a}</p>
                     </div>
                   </div>
                 ))}
@@ -1539,22 +1558,22 @@ function ArticleScreen({
             </div>
           )}
 
-          <div className="mt-16 pt-8 border-t border-white/5">
-            <SmallCaps className="text-white/30 mb-4 block">TRANSCRIPT // 原始訪談實錄</SmallCaps>
+          <div className="mt-16 pt-8 border-t">
+            <SmallCaps className="interview-muted mb-4 block">TRANSCRIPT // 原始訪談實錄</SmallCaps>
             <details className="group">
-              <summary className="text-white/40 text-sm font-mono hover:text-white/70 transition-colors cursor-pointer flex items-center gap-2 outline-none select-none">
+              <summary className="interview-muted text-sm font-mono cursor-pointer flex items-center gap-2 outline-none select-none">
                 <ChevronRight size={16} className="group-open:rotate-90 transition-transform" />
                 [ VIEW FULL TRANSCRIPT ]
               </summary>
-              <pre className="mt-6 p-6 interview-glass-panel bg-white/[0.02] border-white/5 text-white/60 text-[calc(13px*var(--app-text-scale,1))] whitespace-pre-wrap font-cn leading-relaxed overflow-x-hidden">
+              <pre className="mt-6 p-6 interview-glass-panel interview-muted text-[calc(13px*var(--app-text-scale,1))] whitespace-pre-wrap font-cn leading-relaxed overflow-x-hidden">
                 {formatInterviewTranscript(issue.transcript, issue.characterName, issue.userName, getIssueCharacterNameMap(issue))}
               </pre>
             </details>
           </div>
 
-          <div className="mt-20 pt-8 border-t border-white/10 text-center">
-            <SmallCaps className="text-white/30 block mb-2">END // 完</SmallCaps>
-            <div className="text-white/20 text-xs font-mono">{new Date(issue.createdAt).toLocaleDateString("en-US")}</div>
+          <div className="mt-20 pt-8 border-t text-center">
+            <SmallCaps className="interview-muted block mb-2">END // 完</SmallCaps>
+            <div className="interview-muted text-xs font-mono">{new Date(issue.createdAt).toLocaleDateString("en-US")}</div>
           </div>
         </article>
       </main>

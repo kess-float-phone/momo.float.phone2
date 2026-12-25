@@ -48,10 +48,30 @@ export function DreamsApp({ onClose }: { onClose: () => void }) {
         try { window.localStorage.setItem(DREAMS_LAST_CHAR_KEY, id); } catch { /* 存不了就算了 */ }
     }
 
-    const current = chars.find(c => c.id === charId);
+    const currentIndex = chars.findIndex(c => c.id === charId);
+    const current = chars[currentIndex];
+    const skyRef = useRef<HTMLDivElement>(null);
+    const swipe = useRef<{ x: number; y: number } | null>(null);
+
+    function drag(x: number, y: number) {
+        if (!swipe.current || chars.length < 2) return 0;
+        const dx = x - swipe.current.x;
+        if (Math.abs(dx) <= Math.abs(y - swipe.current.y)) return 0;
+        return dx;
+    }
+
+    function finishSwipe(dx = 0) {
+        swipe.current = null;
+        skyRef.current?.style.removeProperty("--drag");
+        if (Math.abs(dx) < 44) return;
+        const next = (currentIndex + (dx < 0 ? 1 : -1) + chars.length) % chars.length;
+        choose(chars[next].id);
+    }
 
     return (
         <PageShell title="夢境劇場" onBack={onClose} className="dreams-app">
+            <div className="dream-sky" ref={skyRef} aria-hidden="true"
+                style={{ transform: `translateX(calc(${4 - 8 * Math.max(0, currentIndex) / Math.max(1, chars.length - 1)}% + var(--drag, 0px)))` }} />
             {chars.length === 0 ? (
                 <p className="dreams-empty">還沒有角色，先到「角色」建一個</p>
             ) : (
@@ -64,7 +84,21 @@ export function DreamsApp({ onClose }: { onClose: () => void }) {
                             </button>
                         ))}
                     </div>
-                    {current && <DreamTheatre key={current.id} characterId={current.id} characterName={current.name || "ta"} />}
+                    <div className="dream-scenes"
+                        onTouchStart={e => {
+                            if (e.touches.length !== 1 || !(e.target as Element).closest(".dream-body")) return;
+                            const { clientX: x, clientY: y } = e.touches[0];
+                            swipe.current = { x, y };
+                        }}
+                        onTouchMove={e => {
+                            if (!swipe.current) return;
+                            const dx = drag(e.touches[0].clientX, e.touches[0].clientY);
+                            skyRef.current?.style.setProperty("--drag", Math.max(-30, Math.min(30, dx / 4)) + "px");
+                        }}
+                        onTouchEnd={e => finishSwipe(drag(e.changedTouches[0].clientX, e.changedTouches[0].clientY))}
+                        onTouchCancel={() => finishSwipe()}>
+                        {current && <DreamTheatre key={current.id} characterId={current.id} characterName={current.name || "ta"} />}
+                    </div>
                 </>
             )}
         </PageShell>

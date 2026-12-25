@@ -17,7 +17,7 @@ import {
   RefreshCw,
   Search,
   ShoppingCart,
-  Star,
+  PackageOpen,
   Trash2,
   Truck,
   WalletCards,
@@ -305,7 +305,7 @@ function toProductDetail(
     previewIcon: item.previewIcon,
     tone: item.tone,
     quantityLabel: "quantityLabel" in item ? item.quantityLabel : defaults?.quantityLabel,
-    detailLabel: defaults?.detailLabel ?? "Description",
+    detailLabel: defaults?.detailLabel ?? "商品說明",
   };
 }
 
@@ -391,6 +391,73 @@ function buildOrderFromCart(
       tone: item.tone,
     })),
   };
+}
+
+// 商品來源只提供文字與符號。先以品名取線稿，其他用字樣陳列，不回寫商品。
+function ProductArtwork({ title }: { title: string }) {
+  const name = normalizeCheckPhoneText(title);
+  let drawing;
+  if (/濾杯|手沖/.test(name)) {
+    drawing = <>
+      <ellipse cx="78" cy="31" rx="45" ry="10" />
+      <ellipse cx="78" cy="31" rx="41" ry="7" />
+      <path d="M33 31 60 86Q76 93 96 86L123 31M119 40Q143 33 132 56Q125 69 101 76M116 46Q136 39 125 55Q119 63 104 69" />
+      <path d="M57 80C12 85 23 99 78 99S143 85 99 80M30 89Q30 103 78 103T126 89" />
+      {Array.from({length: 10}, (_, i) => <path key={i} opacity=".66" d={`M${42 + i*8} ${40 + 4*Math.sin(i/3)}q-1 18 ${19 - i*4} 41`} />)}
+    </>;
+  } else if (/玻璃杯|水杯/.test(name)) {
+    drawing = <>
+      <ellipse cx="80" cy="24" rx="34" ry="8" />
+      <ellipse cx="80" cy="24" rx="31" ry="6" />
+      <path d="M46 24 53 96C54 107 106 107 107 96L114 24M53 90C54 99 106 99 107 90M54 87C62 80 98 80 106 87M53 36 57 77M102 50 100 71M103 39 103 44"/>
+      <path opacity=".5" d="M49 52Q80 64 111 52M49 52Q80 41 111 52M58 91Q80 98 102 91" />
+    </>;
+  } else if (/咖啡豆|咖啡粉/.test(name)) {
+    drawing = <>
+      <path d="M57 89 60 17H111L116 89Q87 93 57 89ZM60 24H111M58 81H115M65 27 62 78M71 42H104V66H71Z" />
+      <path d="M81 51H95M83 56H93M59 24 48 42 44 89 57 89M52 77 46 88M102 93C92 80 75 94 86 101S109 102 102 93ZM86 100C89 93 96 99 100 91M121 94C111 86 104 102 109 105S126 102 121 94ZM110 104Q116 101 119 93" />
+    </>;
+  } else if (/茶壺|水壺/.test(name)) {
+    drawing = <>
+      <path d="M50 40Q83 45 111 40C137 65 122 99 84 99S23 70 50 40ZM54 40Q78 15 107 40M77 28V22H85V29M42 52Q29 48 24 39L14 40Q23 71 42 78M114 44C148 24 152 77 121 79M117 50C140 36 143 68 123 72M48 67Q50 80 61 85" />
+    </>;
+  } else if (/杯|咖啡|茶|壺/.test(name)) {
+    drawing = <>
+      <ellipse cx="73" cy="41" rx="37" ry="8" />
+      <path d="M36 41C37 107 107 107 110 41M110 47C147 38 133 76 98 77M109 53C136 46 126 67 103 71M50 75Q45 65 44 56M56 79 54 76M47 80C3 87 31 101 78 101S150 86 101 80M31 94Q76 114 127 93" />
+      <path d="M62 32C70 22 54 20 63 12M79 29C88 20 72 18 82 9" opacity=".55" />
+    </>;
+  } else if (/碗|盤|餐具/.test(name)) {
+    drawing = <>
+      <ellipse cx="80" cy="56" rx="60" ry="25" />
+      <ellipse cx="80" cy="56" rx="53" ry="21" />
+      <ellipse cx="80" cy="57" rx="39" ry="14" />
+      <path d="M20 56Q21 90 80 90T140 56M28 69Q80 101 132 69M43 85Q80 102 117 85" />
+    </>;
+  } else {
+    const initial = Array.from(name).find(c => /[\p{L}\p{N}]/u.test(c)) ?? "物";
+    return <span className="shop-study shop-letter" aria-hidden="true">{initial}</span>;
+  }
+  return <svg className="shop-study" aria-hidden="true" viewBox="0 0 160 120" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round">{drawing}</svg>;
+}
+
+function priceInItemsCurrency(total: string, items: readonly { priceLabel: string }[]) {
+  const currencies = new Set(items.map(item => (
+    displayShoppingPrice(item.priceLabel).match(/[A-Za-z]+\s*\$|[€£₩]/)?.[0]?.replace(/\s/g, "")
+  )).filter(Boolean));
+  if (currencies.size > 1) return total.replace(/^NT\$/, "") + "（多幣別，未換算）";
+  const [currency] = currencies;
+  return currency ? total.replace(/^NT\$/, () => currency) : total;
+}
+
+// 從原商品位置變換到目標位置，實際按鈕從第一幀就可以使用。
+function positionArtwork(node: HTMLElement, box: DOMRect, target: DOMRect, kind: "open" | "cart") {
+  const dx = box.left + box.width / 2 - target.left - target.width / 2;
+  const dy = box.top + box.height / 2 - target.top - target.height / 2;
+  node.style.setProperty("--item-x", dx + "px");
+  node.style.setProperty("--item-y", dy + "px");
+  node.style.setProperty("--item-scale", String(box.width / Math.max(1, target.width)));
+  node.dataset.move = kind;
 }
 
 export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: ShoppingAppProps) {
@@ -962,6 +1029,43 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
     setConfirmCheckoutOpen(false);
   }
 
+  const store = useRef<HTMLDivElement>(null);
+  const origin = useRef<DOMRect | null>(null);
+  const [flight, setFlight] = useState<{ name: string; from: DOMRect } | null>(null);
+
+  useLayoutEffect(() => {
+    const picture = store.current?.querySelector<HTMLElement>(".shop-detail-art .shop-study");
+    if (picture && origin.current) positionArtwork(picture, origin.current, picture.getBoundingClientRect(), "open");
+    origin.current = null;
+  }, [selectedProduct]);
+
+  useLayoutEffect(() => {
+    const root = store.current;
+    if (!root || !flight) return;
+    const target = root.querySelector(".shop-price-summary svg, [data-cart-target] svg");
+    const ghost = root.querySelector<HTMLElement>(".shop-flight");
+    if (!target || !ghost) return;
+    const rect = root.getBoundingClientRect();
+    const end = target.getBoundingClientRect();
+    ghost.style.left = (end.x - rect.x) + "px";
+    ghost.style.top = (end.y - rect.y) + "px";
+    ghost.style.width = end.width + "px";
+    ghost.style.height = end.height + "px";
+    positionArtwork(ghost, flight.from, end, "cart");
+  }, [flight]);
+
+  function addFrom(button: HTMLButtonElement, product: ShoppingProduct) {
+    const art = button.closest(".shop-card, .shop-product-sheet")?.querySelector(".shop-study");
+    if (art) setFlight({ name: product.title, from: art.getBoundingClientRect() });
+    addToCart(product);
+  }
+
+  function rememberItem(target: EventTarget) {
+    if (!(target instanceof Element)) return;
+    const item = target.closest(".shop-card, .shop-cart-row, .shop-ordered-item");
+    origin.current = item?.querySelector(".shop-study")?.getBoundingClientRect() ?? null;
+  }
+
   function openProduct(product: ShoppingProduct | ShoppingCartItem | ShoppingOrder["items"][number], defaults?: { tagLabel?: string; detailLabel?: string }) {
     setTranslationPreview(null);
     setSelectedProduct(toProductDetail(product, defaults));
@@ -1041,9 +1145,10 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
           handleOpen();
         }}
         data-tone={item.tone}
+        data-adding={recentlyAdded}
       >
         <div className="shop-preview">
-          <span>{item.previewIcon}</span>
+          <ProductArtwork title={item.title} />
           <button
             type="button"
             aria-label={isSaved ? "取消收藏" : "收藏"}
@@ -1065,7 +1170,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
             aria-label={recentlyAdded ? "已加入購物車" : inCart ? "再次加入購物車" : "加入購物車"}
             onClick={(event) => {
               event.stopPropagation();
-              addToCart(item);
+              addFrom(event.currentTarget, item);
             }}
             data-in-cart={inCart}
           >
@@ -1081,7 +1186,14 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
   }
 
   return (
-    <div className="cp-shopping-module shop-store">
+    <div className="cp-shopping-module shop-store" ref={store}
+      onClickCapture={event => rememberItem(event.target)}
+      onKeyDownCapture={event => rememberItem(event.target)}>
+      {flight && cartFeedback && (
+        <div className="shop-flight" aria-hidden="true" key={cartFeedback.id}>
+          <ProductArtwork title={flight.name} />
+        </div>
+      )}
       <header style={{ display: "flex", alignItems: "center", justifyContent: "space-between", height: "var(--page-header-content-height, 42px)", marginTop: "var(--page-header-safe-top, 48px)", padding: "1px 24px" }}>
         {!selectedProduct && !activeOrder && selectedTab === "home" ? (
           <>
@@ -1089,14 +1201,14 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
               <button type="button" aria-label="返回" onClick={backAction} style={{ width: "44px", height: "44px", borderRadius: "50%", border: "1px solid var(--c-card-border)", background: "var(--c-panel)", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--c-text-title)" }}>
                 <ChevronLeft size={22} strokeWidth={2.5} />
               </button>
-              <strong className="shop-heading">購物</strong>
+              <strong className="shop-heading" aria-label="購物">Shopping</strong>
             </div>
             <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
               <button type="button" aria-label="重新整理首頁推薦" onClick={() => setConfirmRefreshOpen(true)} disabled={loading} style={{ width: "44px", height: "44px", borderRadius: "50%", border: "1px solid var(--c-card-border)", background: "var(--c-panel)", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--shop-accent)" }}>
                 <RefreshCw size={18} strokeWidth={2.4} className={loadingTask === "refresh" ? "cp-spin" : ""} />
               </button>
               <button type="button" aria-label="清空購物痕跡" onClick={() => setClearConfirmOpen(true)} style={{ width: "44px", height: "44px", borderRadius: "50%", border: "1px solid var(--c-card-border)", background: "var(--c-panel)", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--c-text-title)" }}>
-                <Trash2 color="var(--shop-muted)" size={18} strokeWidth={2.2} />
+                <Trash2 color="#969696" size={18} strokeWidth={2.2} />
               </button>
               <button type="button" aria-label="提示詞設定" onClick={() => openPromptSettings()} style={{ width: "44px", height: "44px", borderRadius: "50%", border: "1px solid var(--c-card-border)", background: "var(--c-panel)", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--c-text-title)" }}>
                 <MoreHorizontal size={21} strokeWidth={2.35} />
@@ -1165,24 +1277,9 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
               <div className="shop-catalog">
                 <div className="shop-intro">
                   <div>
-                    <span>Welcome Back</span>
-                    <h1>Shopping</h1>
+
                     {loaded && <p aria-live="polite">{visibleProductCount} 款商品 · 收藏 {state.savedItems.length} 款 · 購物車 {state.cartItems.length} 款</p>}
                   </div>
-                  <svg aria-hidden="true" viewBox="0 0 135 88" width="126" fill="none">
-                    <ellipse cx="68" cy="76" rx="51" ry="7" fill="var(--ui-iris)" opacity=".22" />
-                    <path d="M18 61C-14 16 71 9 100 33s14 31 3 32" stroke="var(--ui-sky)" strokeDasharray="3 4"/>
-                    <g transform="rotate(-9 62 49)">
-                      <path d="M51 33V21a12 12 0 0 1 24 0v12" stroke="var(--shop-accent)" strokeWidth="4"/>
-                      <path d="m31 25 52 3 9 46-67-5z" fill="var(--c-icon-rose)"/>
-                      <path d="M83 28l12-5 12 42-15 9z" fill="var(--shop-accent)"/>
-                      <path d="m31 25 14-5 50 3-12 5z" fill="var(--c-panel)"/>
-                      <path d="M46 35c1 25 28 25 26 0" stroke="var(--c-panel)" strokeWidth="4" strokeLinecap="round"/>
-                    </g>
-                    <path d="m94 37 14 2 14 19-20 13-13-20z" fill="var(--ui-apricot)"/>
-                    <circle cx="99" cy="46" r="3" fill="white"/>
-                    <path d="m17 20 3 7 7 3-7 3-3 7-3-7-7-3 7-3zm94-17 2 6 6 2-6 2-2 6-2-6-6-2 6-2z" fill="var(--ui-iris)"/>
-                  </svg>
                 </div>
                 <form onSubmit={handleSearch}>
                   <Search size={17} />
@@ -1233,15 +1330,17 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
 
             {loaded && selectedTab === "home" && !hasVisibleHomeContent && !loading && !error ? (
               <div className="cp-shopping-status cp-empty-copy">
+                <PackageOpen aria-hidden="true" size={52} strokeWidth={1} />
                 <p>{emptyHomeTitle}</p>
                 <span className="cp-shopping-hint">{emptyHomeHint}</span>
+                <button type="button" onClick={() => setConfirmRefreshOpen(true)}>重新整理推薦</button>
               </div>
             ) : null}
 
             <div
               key={selectedTab}
               ref={shoppingScrollRef}
-              className="cp-shopping-scroll"
+              className="cp-shopping-scroll" data-section={selectedTab}
               style={{ padding: "0 16px 120px", display: "flex", flexDirection: "column", gap: "32px", marginTop: selectedTab === "home" ? 0 : "8px" }}
             >
               {selectedTab === "home" && hasVisibleHomeContent ? (
@@ -1267,9 +1366,9 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
                       <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginBottom: "16px", gap: "12px" }}>
                         <div style={{ minWidth: 0 }}>
                           <h2 style={{ fontSize: "calc(19px*var(--app-text-scale,1))", fontWeight: "bold", color: "var(--c-text-title)", margin: "0 0 4px 4px" }}>{category.title}</h2>
-                          <p style={{ fontSize: "calc(12px*var(--app-text-scale,1))", color: "var(--c-text)", margin: "0 0 0 4px", lineHeight: 1.35 }}>{category.subtitle}</p>
+                          <p style={{ fontSize: "var(--shop-small)", color: "var(--c-text)", margin: "0 0 0 4px", lineHeight: 1.35 }}>{category.subtitle}</p>
                         </div>
-                        <span style={{ fontSize: "calc(12px*var(--app-text-scale,1))", color: "var(--shop-accent)", fontWeight: 500, whiteSpace: "nowrap", paddingTop: "3px" }}>{category.items.length}</span>
+                        <span style={{ fontSize: "var(--shop-small)", color: "var(--shop-accent)", fontWeight: 500, whiteSpace: "nowrap", paddingTop: "3px" }}>{category.items.length}</span>
                       </div>
                       <div className="shop-grid">
                         {category.items.map(item => <ProductCard key={item.id} item={item} />)}
@@ -1281,10 +1380,12 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
 
               {selectedTab === "cart" && (
                 <section style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-                  <h2 className="shop-section-title">Cart <span>{filteredCartItems.length}</span></h2>
+                  <h2 className="shop-section-title">購物車 <span>{filteredCartItems.length}</span></h2>
                   {state.cartItems.length === 0 ? (
                     <div className="cp-shopping-status cp-empty-copy" style={{ minHeight: "220px" }}>
+                      <ShoppingCart aria-hidden="true" size={52} strokeWidth={1} />
                       <p>購物車是空的</p>
+                      <button type="button" onClick={() => selectShoppingTab("home")}>回去逛逛</button>
                     </div>
                   ) : null}
                   {state.cartItems.length > 0 && filteredCartItems.length === 0 ? (
@@ -1294,16 +1395,16 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
                   ) : null}
                   {state.cartItems.length > 0 && !normalizedCartSearchQuery ? (
                     <div className="shop-totals">
-                      <div style={{ display: "flex", justifyContent: "space-between", fontSize: "calc(12px*var(--app-text-scale,1))", color: "var(--c-text)", marginBottom: "12px" }}>
-                        <span>Order Amount</span>
-                        <span style={{ color: "var(--c-text-title)", fontWeight: 500 }}>{displayShoppingAmount(cartTotals.orderAmount)}</span>
+                      <div style={{ display: "flex", justifyContent: "space-between", fontSize: "var(--shop-small)", color: "var(--c-text)", marginBottom: "12px" }}>
+                        <span>商品金額</span>
+                        <span style={{ color: "var(--c-text-title)", fontWeight: 500 }}>{priceInItemsCurrency(displayShoppingAmount(cartTotals.orderAmount), state.cartItems)}</span>
                       </div>
                       <div style={{ display: "flex", justifyContent: "space-between", fontSize: "calc(14px*var(--app-text-scale,1))", color: "var(--c-text-title)", fontWeight: "bold", borderTop: "1px dashed var(--c-card-border)", paddingTop: "10px", marginBottom: "14px" }}>
-                        <span>Total Payment</span>
-                        <span>{displayShoppingAmount(cartTotals.totalPayment)}</span>
+                        <span>應付總額</span>
+                        <span>{priceInItemsCurrency(displayShoppingAmount(cartTotals.totalPayment), state.cartItems)}</span>
                       </div>
                       <div className="shop-pay">
-                        <button type="button" onClick={openCheckoutSheet} style={{ width: "100%", background: "var(--shop-accent)", color: "var(--shop-on-accent)", borderRadius: "24px", padding: "14px 0", fontSize: "calc(14px*var(--app-text-scale,1))", fontWeight: "bold", border: "none" }}>Checkout</button>
+                        <button type="button" onClick={openCheckoutSheet} style={{ width: "100%", background: "var(--shop-accent)", color: "var(--shop-on-accent)", borderRadius: "24px", padding: "14px 0", fontSize: "calc(14px*var(--app-text-scale,1))", fontWeight: "bold", border: "none" }}>結帳</button>
                         <button
                           type="button"
                           onClick={openPaymentRequestSheet}
@@ -1322,18 +1423,18 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
                         <div
                           key={item.id}
                           className="shop-cart-row"
-                          onClick={() => openProduct(item, { detailLabel: "Description" })}
+                          onClick={() => openProduct(item, { detailLabel: "商品說明" })}
                           onKeyDown={(event) => {
                             if (event.target !== event.currentTarget || (event.key !== "Enter" && event.key !== " ")) return;
                             event.preventDefault();
-                            openProduct(item, { detailLabel: "Description" });
+                            openProduct(item, { detailLabel: "商品說明" });
                           }}
                           role="button"
                           tabIndex={0}
                           style={{ width: "100%", minWidth: 0, maxWidth: "100%", boxSizing: "border-box", background: "var(--c-panel)", borderRadius: "16px", padding: "16px", display: "flex", alignItems: "center", border: "none", boxShadow: "var(--ui-shadow-card)", gap: "16px", textAlign: "left", cursor: "pointer" }}
                         >
                           <div style={{ width: "56px", height: "64px", background: "var(--shop-accent-soft)", borderRadius: "12px", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "calc(36px*var(--app-text-scale,1))", flexShrink: 0 }}>
-                            {item.previewIcon}
+                            <ProductArtwork title={item.title} />
                           </div>
                           <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", justifyContent: "center" }}>
                             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", minWidth: 0, gap: "8px" }}>
@@ -1342,10 +1443,10 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
                                 event.stopPropagation();
                                 setConfirmCartDeleteItemId(item.id);
                               }} style={{ border: "none", background: "transparent", color: "var(--shop-accent)", padding: 0 }}>
-                                <Trash2 color="var(--shop-muted)" size={16} />
+                                <Trash2 color="#969696" size={16} />
                               </button>
                             </div>
-                            <span style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "var(--c-text)", marginTop: "4px" }}>{item.merchantLabel}</span>
+                            <span style={{ fontSize: "var(--shop-caption)", color: "var(--c-text)", marginTop: "4px" }}>{item.merchantLabel}</span>
                             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: "12px", flexWrap: "wrap", gap: "6px" }}>
                               <span style={{ fontSize: "calc(14px*var(--app-text-scale,1))", color: "var(--c-text-title)", fontWeight: "bold" }}>{displayShoppingPrice(item.priceLabel)}</span>
                               <div style={{ display: "flex", alignItems: "center", gap: "6px", background: "var(--c-page-body-bg)", borderRadius: "14px", padding: "2px" }}>
@@ -1359,7 +1460,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
                                 }} style={{ border: "none", background: "transparent", color: "var(--c-text)", padding: 0, display: "flex" }}>
                                   <Minus size={12} />
                                 </button>
-                                <span style={{ fontSize: "calc(12px*var(--app-text-scale,1))", fontWeight: 500 }}>{quantity}</span>
+                                <span style={{ fontSize: "var(--shop-small)", fontWeight: 500 }}>{quantity}</span>
                                 <button type="button" aria-label="增加數量" onClick={(event) => {
                                   event.stopPropagation();
                                   changeCartQuantity(item.id, 1);
@@ -1378,10 +1479,12 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
 
               {selectedTab === "orders" && (
                 <section style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-                  <h2 className="shop-section-title">Orders <span>{filteredOrders.length}</span></h2>
+                  <h2 className="shop-section-title">訂單 <span>{filteredOrders.length}</span></h2>
                   {state.orders.length === 0 ? (
                     <div className="cp-shopping-status cp-empty-copy" style={{ minHeight: "220px" }}>
+                      <Truck aria-hidden="true" size={52} strokeWidth={1} />
                       <p>暫無訂單</p>
+                      <button type="button" onClick={() => selectShoppingTab("home")}>回去逛逛</button>
                     </div>
                   ) : null}
                   {state.orders.length > 0 && filteredOrders.length === 0 ? (
@@ -1404,22 +1507,22 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
                       >
                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%" }}>
                           <strong style={{ fontSize: "calc(13px*var(--app-text-scale,1))", color: "var(--c-text-title)" }}>{order.merchantLabel}</strong>
-                          <span style={{ fontSize: "calc(12px*var(--app-text-scale,1))", color: shipping.statusLabel === "已到貨" ? "var(--shop-success)" : "var(--shop-accent)", fontWeight: 500 }}>{shipping.statusLabel}</span>
+                          <span style={{ fontSize: "var(--shop-small)", color: shipping.statusLabel === "已到貨" ? "var(--shop-success)" : "var(--shop-accent)", fontWeight: 500 }}>{shipping.statusLabel}</span>
                         </div>
                         <div style={{ display: "flex", gap: "10px", width: "100%", alignItems: "stretch" }}>
                           <div style={{ width: "56px", height: "56px", background: "var(--shop-accent-soft)", borderRadius: "12px", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "calc(24px*var(--app-text-scale,1))", flexShrink: 0 }}>
-                            {order.items[0]?.previewIcon || "□"}
+                            <ProductArtwork title={order.items[0]?.title || order.summary} />
                           </div>
                           <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", justifyContent: "space-between", minHeight: "56px" }}>
                             <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
                               <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
                                 <span style={{ flex: 1, minWidth: 0, fontSize: "calc(13px*var(--app-text-scale,1))", color: "var(--c-text-title)" }}>{renderShoppingCardText(order.summary)}</span>
-                                <span style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "var(--c-text)", whiteSpace: "nowrap" }}>{order.items.length} items</span>
+                                <span style={{ fontSize: "var(--shop-caption)", color: "var(--c-text)", whiteSpace: "nowrap" }}>{order.items.length} 件</span>
                               </div>
-                              <span style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "var(--c-text)", marginTop: "4px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{order.timeLabel}</span>
+                              <span style={{ fontSize: "var(--shop-caption)", color: "var(--c-text)", marginTop: "4px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{order.timeLabel}</span>
                             </div>
                             <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "baseline", lineHeight: 1 }}>
-                              <strong style={{ fontSize: "calc(14px*var(--app-text-scale,1))", color: "var(--c-text-title)", lineHeight: 1 }}>{displayShoppingPrice(order.totalLabel)}</strong>
+                              <strong style={{ fontSize: "calc(14px*var(--app-text-scale,1))", color: "var(--c-text-title)", lineHeight: 1 }}>{priceInItemsCurrency(displayShoppingPrice(order.totalLabel), order.items)}</strong>
                             </div>
                           </div>
                         </div>
@@ -1442,10 +1545,12 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
 
               {selectedTab === "account" && (
                 <section style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-                  <h2 className="shop-section-title">Favorites <span>{filteredSavedItems.length}</span></h2>
+                  <h2 className="shop-section-title">收藏 <span>{filteredSavedItems.length}</span></h2>
                   {state.savedItems.length === 0 ? (
                     <div className="cp-shopping-status cp-empty-copy" style={{ minHeight: "220px" }}>
+                      <Heart aria-hidden="true" size={52} strokeWidth={1} />
                       <p>暫無收藏</p>
+                      <button type="button" onClick={() => selectShoppingTab("home")}>回去逛逛</button>
                     </div>
                   ) : null}
                   {state.savedItems.length > 0 && filteredSavedItems.length === 0 ? (
@@ -1476,12 +1581,13 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
                     style={{ minWidth: "64px", background: "transparent", border: "none", display: "flex", flexDirection: "column", alignItems: "center", gap: "6px", color: active ? "var(--shop-accent)" : "var(--c-text)" }}
                   >
                     <div
+                      data-cart-target={tab.id === "cart" ? "" : undefined}
                       key={tab.id === "cart" && cartFeedback ? cartFeedback.id : "icon"}
                       className={tab.id === "cart" && cartFeedback ? "shop-cart-drop" : undefined}
                       style={{ background: active ? "var(--shop-accent)" : "transparent", color: active ? "var(--shop-on-accent)" : "inherit", padding: "8px", borderRadius: "12px" }}>
                       <Icon size={active ? 20 : 22} strokeWidth={active ? 2.5 : 2} />
                     </div>
-                    <span style={{ fontSize: "calc(11px*var(--app-text-scale,1))", fontWeight: active ? 600 : 500 }}>{tab.label}</span>
+                    <span style={{ fontSize: "var(--shop-caption)", fontWeight: active ? 600 : 500 }}>{tab.label}</span>
                   </button>
                 );
               })}
@@ -1491,25 +1597,24 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
         )}
 
         {selectedProduct && (
-          <div className="shop-sheet" style={{ position: "absolute", inset: 0, zIndex: 20, background: "var(--c-panel)", display: "flex", flexDirection: "column", overflowY: "auto" }}>
+          <div className="shop-sheet shop-product-sheet" style={{ position: "absolute", inset: 0, zIndex: 20, background: "var(--c-panel)", display: "flex", flexDirection: "column", overflowY: "auto" }}>
             <header style={{ position: "relative", display: "flex", alignItems: "center", justifyContent: "space-between", height: "var(--page-header-content-height, 42px)", marginTop: "var(--page-header-safe-top, 48px)", padding: "1px 24px", background: "var(--c-panel)" }}>
               <button type="button" aria-label="返回" onClick={backAction} style={{ background: "var(--c-panel)", width: "44px", height: "44px", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--c-text-title)", border: "1px solid var(--c-card-border)", boxShadow: "0 2px 10px rgba(0,0,0,0.05)" }}>
                 <ChevronLeft size={20} />
               </button>
-              <strong style={{ position: "absolute", left: "50%", bottom: "20px", transform: "translate(-50%, 50%)", whiteSpace: "nowrap", letterSpacing: "-0.02em", fontSize: "calc(16px*var(--app-text-scale,1))", color: "var(--c-text-title)", fontWeight: 600 }}>Product Details</strong>
+              <strong style={{ position: "absolute", left: "50%", bottom: "20px", transform: "translate(-50%, 50%)", whiteSpace: "nowrap", letterSpacing: "-0.02em", fontSize: "calc(16px*var(--app-text-scale,1))", color: "var(--c-text-title)", fontWeight: 600 }}>商品詳情</strong>
               <button type="button" aria-label={savedIds.has(selectedProduct.id) ? "取消收藏" : "收藏"} onClick={() => toggleSave(selectedProduct)} style={{ background: savedIds.has(selectedProduct.id) ? "var(--shop-accent)" : "var(--c-panel)", width: "44px", height: "44px", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", color: savedIds.has(selectedProduct.id) ? "var(--shop-on-accent)" : "var(--c-text-title)", border: "1px solid var(--c-card-border)", boxShadow: "0 2px 10px rgba(0,0,0,0.05)" }}>
                 <Heart size={17} fill={savedIds.has(selectedProduct.id) ? "currentColor" : "none"} />
               </button>
             </header>
-            <div style={{ position: "relative", width: "100%", minHeight: "160px", background: "var(--shop-wash)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "calc(72px*var(--app-text-scale,1))" }}>
-              {selectedProduct.previewIcon}
+            <div className="shop-detail-art">
+              <ProductArtwork title={selectedProduct.title} />
             </div>
-
-            <div style={{ padding: "22px 24px 34px", flex: 1, display: "flex", flexDirection: "column" }}>
+            <div className="shop-detail-copy">
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "6px" }}>
-                <span style={{ fontSize: "calc(12px*var(--app-text-scale,1))", color: "var(--shop-accent)", fontWeight: 600 }}>{selectedProduct.tagLabel}</span>
-                <div style={{ display: "flex", alignItems: "center", gap: "4px", fontSize: "calc(12px*var(--app-text-scale,1))", color: "var(--c-text-title)", fontWeight: 500 }}>
-                  <Star size={12} fill="#ffb800" color="#ffb800" />
+                <span style={{ fontSize: "var(--shop-small)", color: "var(--shop-accent)", fontWeight: 600 }}>{selectedProduct.tagLabel}</span>
+                <div style={{ display: "flex", alignItems: "center", gap: "4px", fontSize: "var(--shop-small)", color: "var(--c-text-title)", fontWeight: 500 }}>
+                  <span>評分</span>
                   <span>{getShoppingRating(selectedProduct)}</span>
                 </div>
               </div>
@@ -1524,7 +1629,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
                 )}
               </div>
               <div style={{ borderTop: "1px solid var(--c-card-border)", paddingTop: "16px", marginBottom: "20px" }}>
-                <h3 style={{ fontSize: "calc(14px*var(--app-text-scale,1))", fontWeight: "bold", color: "var(--c-text-title)", marginBottom: "8px" }}>{selectedProduct.detailLabel || "Description"}</h3>
+                <h3 style={{ fontSize: "calc(14px*var(--app-text-scale,1))", fontWeight: "bold", color: "var(--c-text-title)", marginBottom: "8px" }}>{selectedProduct.detailLabel || "商品說明"}</h3>
                 <p style={{ fontSize: "calc(13px*var(--app-text-scale,1))", color: "var(--c-text)", lineHeight: 1.5, margin: 0 }}>
                   <CheckPhoneBilingualText text={selectedProduct.detail || selectedProduct.subtitle} tone="shopping" />
                 </p>
@@ -1532,12 +1637,12 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
 
               <div className="shop-product-price">
                 <div style={{ display: "flex", flexDirection: "column" }}>
-                  <span style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "var(--c-text)" }}>Price</span>
+                  <span style={{ fontSize: "var(--shop-caption)", color: "var(--c-text)" }}>價格</span>
                   <strong style={{ fontSize: "calc(18px*var(--app-text-scale,1))", color: "var(--c-text-title)" }}>{displayShoppingPrice(selectedProduct.priceLabel)}</strong>
                 </div>
                 <button
                   type="button"
-                  onClick={() => addToCart(selectedProduct)}
+                  onClick={event => addFrom(event.currentTarget, selectedProduct)}
                   style={{
                     background: selectedProductRecentlyAdded ? "var(--c-text-title)" : "var(--shop-accent)",
                     color: "var(--shop-on-accent)",
@@ -1551,11 +1656,11 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
                     gap: "8px",
                     minWidth: "128px",
                     justifyContent: "center",
-                    transition: "background 160ms ease, transform 180ms ease",
+                    transition: "transform 120ms ease",
                   }}
                 >
                   {selectedProductRecentlyAdded ? <Check size={16} strokeWidth={3} /> : <ShoppingCart size={16} />}
-                  {selectedProductRecentlyAdded ? "Added" : cartIds.has(selectedProduct.id) ? "Add Again" : "Add to Cart"}
+                  {selectedProductRecentlyAdded ? "已加入" : cartIds.has(selectedProduct.id) ? "再次加入" : "加入購物車"}
                 </button>
               </div>
             </div>
@@ -1568,27 +1673,27 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
               <button type="button" aria-label="返回" onClick={backAction} style={{ width: "44px", height: "44px", borderRadius: "50%", border: "1px solid var(--c-card-border)", background: "var(--c-panel)", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--c-text-title)" }}>
                 <ChevronLeft size={20} strokeWidth={2.5} />
               </button>
-              <strong style={{ fontSize: "calc(16px*var(--app-text-scale,1))", color: "var(--c-text-title)" }}>Order Details</strong>
+              <strong style={{ fontSize: "calc(16px*var(--app-text-scale,1))", color: "var(--c-text-title)" }}>訂單詳情</strong>
               <div style={{ width: "40px" }} />
             </header>
 
             <div style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: "24px", display: "flex", flexDirection: "column", gap: "16px" }}>
               <div style={{ background: "var(--c-panel)", borderRadius: "20px", padding: "20px", boxShadow: "var(--ui-shadow-card)" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "16px" }}>
-                  <span style={{ fontSize: "calc(12px*var(--app-text-scale,1))", color: "var(--c-text)" }}>Order Status</span>
-                  <span style={{ fontSize: "calc(12px*var(--app-text-scale,1))", color: activeOrderShipping?.statusLabel === "已到貨" ? "var(--shop-success)" : "var(--shop-accent)", fontWeight: 600 }}>{activeOrderShipping?.statusLabel ?? activeOrder.statusLabel}</span>
+                  <span style={{ fontSize: "var(--shop-small)", color: "var(--c-text)" }}>訂單狀態</span>
+                  <span style={{ fontSize: "var(--shop-small)", color: activeOrderShipping?.statusLabel === "已到貨" ? "var(--shop-success)" : "var(--shop-accent)", fontWeight: 600 }}>{activeOrderShipping?.statusLabel ?? activeOrder.statusLabel}</span>
                 </div>
                 <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "8px" }}>
-                  <span style={{ fontSize: "calc(12px*var(--app-text-scale,1))", color: "var(--c-text)" }}>Merchant</span>
-                  <span style={{ fontSize: "calc(12px*var(--app-text-scale,1))", color: "var(--c-text-title)", fontWeight: 500 }}>{activeOrder.merchantLabel}</span>
+                  <span style={{ fontSize: "var(--shop-small)", color: "var(--c-text)" }}>商家</span>
+                  <span style={{ fontSize: "var(--shop-small)", color: "var(--c-text-title)", fontWeight: 500 }}>{activeOrder.merchantLabel}</span>
                 </div>
                 <div style={{ display: "flex", justifyContent: "space-between" }}>
-                  <span style={{ fontSize: "calc(12px*var(--app-text-scale,1))", color: "var(--c-text)" }}>Order Date</span>
-                  <span style={{ fontSize: "calc(12px*var(--app-text-scale,1))", color: "var(--c-text-title)", fontWeight: 500 }}>{activeOrder.timeLabel}</span>
+                  <span style={{ fontSize: "var(--shop-small)", color: "var(--c-text)" }}>訂購日期</span>
+                  <span style={{ fontSize: "var(--shop-small)", color: "var(--c-text-title)", fontWeight: 500 }}>{activeOrder.timeLabel}</span>
                 </div>
                 <div style={{ display: "flex", justifyContent: "space-between", marginTop: "8px" }}>
-                  <span style={{ fontSize: "calc(12px*var(--app-text-scale,1))", color: "var(--c-text)" }}>Payment</span>
-                  <span style={{ fontSize: "calc(12px*var(--app-text-scale,1))", color: "var(--c-text-title)", fontWeight: 500, textAlign: "right" }}>
+                  <span style={{ fontSize: "var(--shop-small)", color: "var(--c-text)" }}>付款方式</span>
+                  <span style={{ fontSize: "var(--shop-small)", color: "var(--c-text-title)", fontWeight: 500, textAlign: "right" }}>
                     {activeOrder.paymentStatus === "payment_requested"
                       ? `等待${activeOrder.payerCharacterName || "TA"}代付`
                       : activeOrder.paymentStatus === "payment_declined"
@@ -1615,8 +1720,8 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
                             <span style={{ width: "10px", height: "10px", marginTop: "3px", borderRadius: "50%", background: completed ? current ? "var(--shop-accent)" : "var(--shop-success)" : "var(--c-card-border)", boxShadow: current ? "0 0 0 5px color-mix(in srgb, var(--shop-accent) 12%, transparent)" : "none", zIndex: 1 }} />
                           </div>
                           <div style={{ display: "flex", justifyContent: "space-between", gap: "12px", minWidth: 0 }}>
-                            <span style={{ fontSize: "calc(12px*var(--app-text-scale,1))", color: completed ? "var(--c-text-title)" : "var(--c-text)", fontWeight: current ? 700 : 500 }}>{event.label}</span>
-                            <span style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: completed ? "var(--c-text)" : "var(--c-text)", whiteSpace: "nowrap" }}>{completed ? event.timeLabel : `預計 ${event.timeLabel}`}</span>
+                            <span style={{ fontSize: "var(--shop-small)", color: completed ? "var(--c-text-title)" : "var(--c-text)", fontWeight: current ? 700 : 500 }}>{event.label}</span>
+                            <span style={{ fontSize: "var(--shop-caption)", color: completed ? "var(--c-text)" : "var(--c-text)", whiteSpace: "nowrap" }}>{completed ? event.timeLabel : `預計 ${event.timeLabel}`}</span>
                           </div>
                         </div>
                       );
@@ -1625,23 +1730,24 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
                 </div>
               ) : null}
 
-              <h3 style={{ fontSize: "calc(14px*var(--app-text-scale,1))", fontWeight: "bold", color: "var(--c-text-title)", margin: "8px 0 0 0" }}>Items</h3>
+              <h3 style={{ fontSize: "calc(14px*var(--app-text-scale,1))", fontWeight: "bold", color: "var(--c-text-title)", margin: "8px 0 0 0" }}>商品明細</h3>
               <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
                 {activeOrder.items.map(item => (
                   <button
                     key={item.id}
                     type="button"
+                    className="shop-ordered-item"
                     onClick={() => openProduct(item, { tagLabel: activeOrderShipping?.statusLabel ?? activeOrder.statusLabel })}
                     style={{ background: "var(--c-panel)", borderRadius: "16px", padding: "12px", display: "flex", alignItems: "flex-start", border: "none", boxShadow: "0 2px 10px rgba(0,0,0,0.02)", gap: "12px", textAlign: "left" }}
                   >
                     <div style={{ width: "60px", height: "60px", background: "var(--shop-accent-soft)", borderRadius: "10px", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "calc(28px*var(--app-text-scale,1))", flexShrink: 0 }}>
-                      {item.previewIcon}
+                      <ProductArtwork title={item.title} />
                     </div>
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <strong style={{ fontSize: "calc(13px*var(--app-text-scale,1))", color: "var(--c-text-title)", fontWeight: 600, display: "block", lineHeight: 1.32, overflow: "visible", whiteSpace: "normal" }}><CheckPhoneBilingualText text={item.title} tone="shopping" /></strong>
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: "4px" }}>
                         <span style={{ fontSize: "calc(13px*var(--app-text-scale,1))", color: "var(--c-text-title)", fontWeight: "bold" }}>{displayShoppingPrice(item.priceLabel)}</span>
-                        <span style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "var(--c-text)" }}>x {parseShoppingQuantity(item.quantityLabel)}</span>
+                        <span style={{ fontSize: "var(--shop-caption)", color: "var(--c-text)" }}>x {parseShoppingQuantity(item.quantityLabel)}</span>
                       </div>
                     </div>
                   </button>
@@ -1649,18 +1755,18 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
               </div>
 
               <div style={{ background: "var(--c-panel)", borderRadius: "20px", padding: "20px", boxShadow: "var(--ui-shadow-card)" }}>
-                <h4 style={{ fontSize: "calc(13px*var(--app-text-scale,1))", fontWeight: "bold", color: "var(--c-text-title)", marginBottom: "8px" }}>Order Note</h4>
-                <p style={{ fontSize: "calc(12px*var(--app-text-scale,1))", color: "var(--c-text)", margin: 0 }}><CheckPhoneBilingualText text={activeOrder.note} tone="shopping" /></p>
+                <h4 style={{ fontSize: "calc(13px*var(--app-text-scale,1))", fontWeight: "bold", color: "var(--c-text-title)", marginBottom: "8px" }}>訂單備註</h4>
+                <p style={{ fontSize: "var(--shop-small)", color: "var(--c-text)", margin: 0 }}><CheckPhoneBilingualText text={activeOrder.note} tone="shopping" /></p>
               </div>
 
               <div style={{ background: "var(--c-panel)", borderRadius: "20px", padding: "20px", boxShadow: "var(--ui-shadow-card)", marginTop: "auto" }}>
-                <div style={{ display: "flex", justifyContent: "space-between", fontSize: "calc(12px*var(--app-text-scale,1))", color: "var(--c-text)", marginBottom: "12px" }}>
-                  <span>Total Items</span>
+                <div style={{ display: "flex", justifyContent: "space-between", fontSize: "var(--shop-small)", color: "var(--c-text)", marginBottom: "12px" }}>
+                  <span>商品總數</span>
                   <span style={{ color: "var(--c-text-title)", fontWeight: 500 }}>{activeOrder.items.length}</span>
                 </div>
                 <div style={{ display: "flex", justifyContent: "space-between", fontSize: "calc(16px*var(--app-text-scale,1))", color: "var(--c-text-title)", fontWeight: "bold", borderTop: "1px dashed var(--c-card-border)", paddingTop: "16px" }}>
-                  <span>Amount Paid</span>
-                  <span style={{ color: "var(--shop-accent)" }}>{displayShoppingPrice(activeOrder.totalLabel)}</span>
+                  <span>實付金額</span>
+                  <span style={{ color: "var(--shop-accent)" }}>{priceInItemsCurrency(displayShoppingPrice(activeOrder.totalLabel), activeOrder.items)}</span>
                 </div>
               </div>
             </div>
@@ -1726,7 +1832,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
                         setExpandedPrompts(new Set());
                       }
                     }}
-                    style={{ border: active ? "none" : "1px solid var(--c-card-border)", background: active ? "var(--shop-accent)" : "var(--c-panel)", color: active ? "var(--shop-on-accent)" : "var(--c-text)", borderRadius: "16px", padding: "9px 12px", fontSize: "calc(12px*var(--app-text-scale,1))", fontWeight: 700 }}
+                    style={{ border: active ? "none" : "1px solid var(--c-card-border)", background: active ? "var(--shop-accent)" : "var(--c-panel)", color: active ? "var(--shop-on-accent)" : "var(--c-text)", borderRadius: "16px", padding: "9px 12px", fontSize: "var(--shop-small)", fontWeight: 700 }}
                   >
                     {tab.label}
                   </button>
@@ -1738,8 +1844,8 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
               <>
                 <div style={{ border: "1px solid var(--c-card-border)", borderRadius: "16px", padding: "12px", background: "var(--c-panel)" }}>
                   <div style={{ marginBottom: "10px" }}>
-                    <strong style={{ display: "block", fontSize: "calc(12px*var(--app-text-scale,1))", color: "var(--c-text-title)", lineHeight: 1.25 }}>提示詞</strong>
-                    <span style={{ display: "block", fontSize: "calc(11px*var(--app-text-scale,1))", color: "var(--c-text)", marginTop: "3px", lineHeight: 1.35 }}>點選條目展開編輯</span>
+                    <strong style={{ display: "block", fontSize: "var(--shop-small)", color: "var(--c-text-title)", lineHeight: 1.25 }}>提示詞</strong>
+                    <span style={{ display: "block", fontSize: "var(--shop-caption)", color: "var(--c-text)", marginTop: "3px", lineHeight: 1.35 }}>點選條目展開編輯</span>
                   </div>
                   {([
                     { id: "refresh" as const, label: "首頁重新整理", value: promptDrafts.refreshPrompt },
@@ -1778,42 +1884,42 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
               <div style={{ border: "1px solid var(--c-card-border)", borderRadius: "16px", padding: "12px", background: "var(--c-panel)" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "12px", marginBottom: "10px" }}>
                 <div style={{ minWidth: 0 }}>
-                  <strong style={{ display: "block", fontSize: "calc(12px*var(--app-text-scale,1))", color: "var(--c-text-title)", lineHeight: 1.25 }}>物流時間模擬</strong>
-                  <span style={{ display: "block", fontSize: "calc(11px*var(--app-text-scale,1))", color: "var(--c-text)", marginTop: "3px", lineHeight: 1.35 }}>新訂單會在該範圍內自動到貨</span>
+                  <strong style={{ display: "block", fontSize: "var(--shop-small)", color: "var(--c-text-title)", lineHeight: 1.25 }}>物流時間模擬</strong>
+                  <span style={{ display: "block", fontSize: "var(--shop-caption)", color: "var(--c-text)", marginTop: "3px", lineHeight: 1.35 }}>新訂單會在該範圍內自動到貨</span>
                 </div>
-                <button type="button" onClick={resetDeliveryDraft} style={{ flex: "0 0 auto", border: "1px solid var(--c-card-border)", background: "var(--ui-surface)", color: "var(--c-text)", borderRadius: "14px", padding: "7px 10px", fontSize: "calc(11px*var(--app-text-scale,1))" }}>預設</button>
+                <button type="button" onClick={resetDeliveryDraft} style={{ flex: "0 0 auto", border: "1px solid var(--c-card-border)", background: "var(--ui-surface)", color: "var(--c-text)", borderRadius: "14px", padding: "7px 10px", fontSize: "var(--shop-caption)" }}>預設</button>
               </div>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
                 <label style={{ display: "flex", flexDirection: "column", gap: "6px", minWidth: 0 }}>
-                  <span style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "var(--c-text)" }}>最短到貨（分鐘）</span>
+                  <span style={{ fontSize: "var(--shop-caption)", color: "var(--c-text)" }}>最短到貨（分鐘）</span>
                   <input
                     type="number"
                     min={1}
                     max={10080}
                     value={promptDrafts.deliveryMinMinutes}
                     onChange={event => updateDeliveryDraft("deliveryMinMinutes", event.target.value)}
-                    style={{ width: "100%", minWidth: 0, height: "34px", border: "1px solid var(--c-card-border)", borderRadius: "12px", padding: "0 10px", fontSize: "calc(12px*var(--app-text-scale,1))", color: "var(--c-text-title)", outline: "none" }}
+                    style={{ width: "100%", minWidth: 0, height: "34px", border: "1px solid var(--c-card-border)", borderRadius: "12px", padding: "0 10px", fontSize: "var(--shop-small)", color: "var(--c-text-title)", outline: "none" }}
                   />
                 </label>
                 <label style={{ display: "flex", flexDirection: "column", gap: "6px", minWidth: 0 }}>
-                  <span style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "var(--c-text)" }}>最長到貨（分鐘）</span>
+                  <span style={{ fontSize: "var(--shop-caption)", color: "var(--c-text)" }}>最長到貨（分鐘）</span>
                   <input
                     type="number"
                     min={1}
                     max={10080}
                     value={promptDrafts.deliveryMaxMinutes}
                     onChange={event => updateDeliveryDraft("deliveryMaxMinutes", event.target.value)}
-                    style={{ width: "100%", minWidth: 0, height: "34px", border: "1px solid var(--c-card-border)", borderRadius: "12px", padding: "0 10px", fontSize: "calc(12px*var(--app-text-scale,1))", color: "var(--c-text-title)", outline: "none" }}
+                    style={{ width: "100%", minWidth: 0, height: "34px", border: "1px solid var(--c-card-border)", borderRadius: "12px", padding: "0 10px", fontSize: "var(--shop-small)", color: "var(--c-text-title)", outline: "none" }}
                   />
                 </label>
               </div>
               </div>
             )}
             <div style={{ display: "flex", gap: "10px", justifyContent: "space-between", marginTop: "14px" }}>
-              <button type="button" onClick={settingsTab === "prompts" ? resetPromptDraft : resetDeliveryDraft} style={{ border: "1px solid var(--c-card-border)", background: "var(--c-panel)", color: "var(--c-text)", borderRadius: "16px", padding: "9px 14px", fontSize: "calc(12px*var(--app-text-scale,1))" }}>
+              <button type="button" onClick={settingsTab === "prompts" ? resetPromptDraft : resetDeliveryDraft} style={{ border: "1px solid var(--c-card-border)", background: "var(--c-panel)", color: "var(--c-text)", borderRadius: "16px", padding: "9px 14px", fontSize: "var(--shop-small)" }}>
                 {settingsTab === "prompts" ? "恢復預設提示詞" : "恢復預設時間"}
               </button>
-              <button type="button" onClick={handleSavePrompt} style={{ border: "none", background: "var(--shop-accent)", color: "var(--shop-on-accent)", borderRadius: "16px", padding: "9px 18px", fontSize: "calc(12px*var(--app-text-scale,1))", fontWeight: 700 }}>儲存</button>
+              <button type="button" onClick={handleSavePrompt} style={{ border: "none", background: "var(--shop-accent)", color: "var(--shop-on-accent)", borderRadius: "16px", padding: "9px 18px", fontSize: "var(--shop-small)", fontWeight: 700 }}>儲存</button>
             </div>
           </div>
         </div>
@@ -1835,8 +1941,8 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
 
             <div style={{ background: "var(--shop-accent-soft)", border: "1px solid color-mix(in srgb, var(--shop-accent) 14%, transparent)", borderRadius: "18px", padding: "14px 16px", marginBottom: "14px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px" }}>
               <div style={{ display: "flex", flexDirection: "column", gap: "3px" }}>
-                <span style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "var(--shop-accent)", fontWeight: 700 }}>應付金額</span>
-                <strong style={{ fontSize: "calc(22px*var(--app-text-scale,1))", color: "var(--c-text-title)", lineHeight: 1 }}>{displayShoppingAmount(cartTotals.totalPayment)}</strong>
+                <span style={{ fontSize: "var(--shop-caption)", color: "var(--shop-accent)", fontWeight: 700 }}>應付金額</span>
+                <strong style={{ fontSize: "calc(22px*var(--app-text-scale,1))", color: "var(--c-text-title)", lineHeight: 1 }}>{priceInItemsCurrency(displayShoppingAmount(cartTotals.totalPayment), state.cartItems)}</strong>
               </div>
               <CreditCard size={24} style={{ color: "var(--shop-accent)" }} />
             </div>
@@ -1886,10 +1992,10 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
                     </div>
                     <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: "3px" }}>
                       <strong style={{ fontSize: "calc(13px*var(--app-text-scale,1))", color: "var(--c-text-title)" }}>{source.title}</strong>
-                      <span style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "var(--c-text)" }}>{source.description} · 可用 {displayShoppingAmount(source.balance)}</span>
+                      <span style={{ fontSize: "var(--shop-caption)", color: "var(--c-text)" }}>{source.description} · 可用 {displayShoppingAmount(source.balance)}</span>
                     </div>
                     {insufficient ? (
-                      <span style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "var(--shop-danger)", fontWeight: 700, whiteSpace: "nowrap" }}>餘額不足</span>
+                      <span style={{ fontSize: "var(--shop-caption)", color: "var(--shop-danger)", fontWeight: 700, whiteSpace: "nowrap" }}>餘額不足</span>
                     ) : active ? (
                       <Check size={18} style={{ color: "var(--shop-accent)" }} strokeWidth={3} />
                     ) : null}
@@ -1899,7 +2005,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
             </div>
 
             {paymentError || (selectedPaymentSource && !selectedPaymentSourceCanPay) ? (
-              <div style={{ marginTop: "12px", borderRadius: "14px", background: "color-mix(in srgb, var(--shop-danger) 10%, transparent)", color: "var(--shop-danger)", padding: "10px 12px", display: "flex", gap: "8px", alignItems: "flex-start", fontSize: "calc(12px*var(--app-text-scale,1))", lineHeight: 1.4 }}>
+              <div style={{ marginTop: "12px", borderRadius: "14px", background: "color-mix(in srgb, var(--shop-danger) 10%, transparent)", color: "var(--shop-danger)", padding: "10px 12px", display: "flex", gap: "8px", alignItems: "flex-start", fontSize: "var(--shop-small)", lineHeight: 1.4 }}>
                 <AlertCircle size={15} style={{ flexShrink: 0, marginTop: "1px" }} />
                 <span>{paymentError ?? "該付款方式餘額不足，無法完成付款。"}</span>
               </div>
@@ -1939,8 +2045,8 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
 
             <div style={{ background: "var(--shop-accent-soft)", border: "1px solid color-mix(in srgb, var(--shop-accent) 14%, transparent)", borderRadius: "18px", padding: "14px 16px", marginBottom: "14px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px", flexShrink: 0 }}>
               <div style={{ display: "flex", flexDirection: "column", gap: "3px", minWidth: 0 }}>
-                <span style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "var(--shop-accent)", fontWeight: 700 }}>代付金額</span>
-                <strong style={{ fontSize: "calc(22px*var(--app-text-scale,1))", color: "var(--c-text-title)", lineHeight: 1 }}>{displayShoppingAmount(cartTotals.totalPayment)}</strong>
+                <span style={{ fontSize: "var(--shop-caption)", color: "var(--shop-accent)", fontWeight: 700 }}>代付金額</span>
+                <strong style={{ fontSize: "calc(22px*var(--app-text-scale,1))", color: "var(--c-text-title)", lineHeight: 1 }}>{priceInItemsCurrency(displayShoppingAmount(cartTotals.totalPayment), state.cartItems)}</strong>
               </div>
               <HeartHandshake size={24} style={{ color: "var(--shop-accent)" }} />
             </div>
@@ -1983,7 +2089,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
                       </div>
                       <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: "3px" }}>
                         <strong style={{ fontSize: "calc(13px*var(--app-text-scale,1))", color: "var(--c-text-title)" }}>{target.name}</strong>
-                        <span style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "var(--c-text)" }}>傳送代付請求到聊天</span>
+                        <span style={{ fontSize: "var(--shop-caption)", color: "var(--c-text)" }}>傳送代付請求到聊天</span>
                       </div>
                       {active ? <Check size={18} style={{ color: "var(--shop-accent)" }} strokeWidth={3} /> : null}
                     </button>
@@ -1993,7 +2099,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
             )}
 
             {paymentRequestError ? (
-              <div style={{ marginTop: "12px", borderRadius: "14px", background: "color-mix(in srgb, var(--shop-danger) 10%, transparent)", color: "var(--shop-danger)", padding: "10px 12px", display: "flex", gap: "8px", alignItems: "flex-start", fontSize: "calc(12px*var(--app-text-scale,1))", lineHeight: 1.4, flexShrink: 0 }}>
+              <div style={{ marginTop: "12px", borderRadius: "14px", background: "color-mix(in srgb, var(--shop-danger) 10%, transparent)", color: "var(--shop-danger)", padding: "10px 12px", display: "flex", gap: "8px", alignItems: "flex-start", fontSize: "var(--shop-small)", lineHeight: 1.4, flexShrink: 0 }}>
                 <AlertCircle size={15} style={{ flexShrink: 0, marginTop: "1px" }} />
                 <span>{paymentRequestError}</span>
               </div>
