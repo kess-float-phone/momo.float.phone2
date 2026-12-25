@@ -4,7 +4,6 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Check, ChevronRight, MoreHorizontal, Pencil, Plus, Trash2, Undo2 } from "lucide-react";
-import { StrategyPortrait, portraitLetter } from "@/components/strategy/strategy-portrait";
 import { ArtBackdrop } from "@/components/ui/art-backdrop";
 import { PageShell } from "@/components/ui/page-shell";
 import { ConfirmDialog } from "@/components/ui/modal";
@@ -84,7 +83,6 @@ function StrategyPage({ title, onBack, menu, foot, status, dialog, scrollKey, ch
                 ref={scrollRef}
                 className="strategy-scroll"
                 data-foot={!!foot || undefined}
-                onScroll={event => event.currentTarget.toggleAttribute("data-scrolled", event.currentTarget.scrollTop > 1)}
             >
                 {children}
             </div>
@@ -146,11 +144,43 @@ function OptionRow({ index, children, onClick, disabled }: { index: number; chil
     );
 }
 
+/** 名字裡最有代表性的一個字：中文取最後一個字，英文取字首 */
+function nameInitial(name: string): string {
+    const letters = Array.from(name.trim().replace(/[\s()（）・·.。,，!！?？~～\p{Extended_Pictographic}\uFE0F]+$/u, "") || name.trim());
+    if (letters.length === 0) return "他";
+    return /[a-z]/i.test(letters[letters.length - 1]) || letters.length > 4 ? letters[0].toUpperCase() : letters[letters.length - 1];
+}
+
+// 估算含字距的字寬（em），字型替換或超長時交給 CSS 完整換行。
+function titleUnits(ch: string): number {
+    if (/[ilI .']/.test(ch)) return 0.38;
+    if (/[a-z]/.test(ch)) return 0.59;
+    if (/[A-Z]/.test(ch)) return 0.82;
+    return 1.1;
+}
+
+function NameTitle({ name }: { name: string }) {
+    const text = name.trim() || "他";
+    const letters = Array.from(text);
+    const han = /^\p{Script=Han}+$/u.test(text);
+    const units = han ? letters.length * 1.23 : letters.reduce((sum, ch) => sum + titleUnits(ch), 0);
+    return (
+        <h2
+            className="strategy-name"
+            data-han={han && letters.length <= 4 ? letters.length : undefined}
+            data-latin={/[a-z]/i.test(text) || undefined}
+            style={{ "--title-units": units } as React.CSSProperties}
+        >
+            <span>{text}</span>
+        </h2>
+    );
+}
+
 function CharFace({ char }: { char?: CharLite }) {
     const [broken, setBroken] = useState(false);
     return (
         <span className="strategy-face" aria-hidden="true">
-            {char?.avatar && !broken ? <img src={char.avatar} alt="" onError={() => setBroken(true)} /> : portraitLetter(char?.name ?? "")}
+            {char?.avatar && !broken ? <img src={char.avatar} alt="" onError={() => setBroken(true)} /> : nameInitial(char?.name ?? "")}
         </span>
     );
 }
@@ -182,7 +212,11 @@ function Meter({ value }: { value: number }) {
 function NovelText({ text, className }: { text: string; className: string }) {
     const paragraphs = useMemo(() => splitProse(text), [text]);
     return (
-        <div className={className}>
+        <div
+            className={className}
+            data-prose={text.length > 18 || paragraphs.length > 1 || undefined}
+            data-long={text.length > 72 || paragraphs.length > 3 || undefined}
+        >
             {paragraphs.map((runs, i) => (
                 <p key={i} style={step(i)}>
                     {runs.map((run, k) => run.dialogue ? <span key={k} className="strategy-dialogue">{run.text}</span> : run.text)}
@@ -261,9 +295,8 @@ function EmptyStage({ chars, onBack, onNew }: { chars: CharLite[]; onBack: () =>
         <StrategyPage title="攻略本" onBack={onBack}>
             <div className="strategy-stage">
                 <p className="strategy-chapter">還沒開始</p>
-                <div className="strategy-hero"><StrategyPortrait name={char.name} avatar={char.avatar} /></div>
+                <NameTitle name={char.name} />
                 <div className="strategy-lead">
-                    <div className="strategy-who"><h2 className="strategy-name">{char.name}</h2></div>
                     <p className="strategy-line">這次換他來攻略你。</p>
                 </div>
                 <div className="strategy-options">
@@ -408,7 +441,7 @@ function NewGame({ chars, onBack, onStarted }: { chars: CharLite[]; onBack: () =
             )}
         >
             <div className="strategy-stage strategy-setup">
-                {char && <div className="strategy-hero"><StrategyPortrait name={char.name} avatar={char.avatar} /></div>}
+                {char && <NameTitle key={char.id} name={char.name} />}
                 <section className="strategy-section">
                     <h2 className="strategy-label">誰來攻略你</h2>
                     <div className="strategy-chips" role="radiogroup" aria-label="角色">
@@ -540,22 +573,19 @@ function GameView({ game, char, onBack, onNew, onList }: {
                 </>
             )}
         >
-            <div className="strategy-stage" data-fresh={fresh || undefined}>
+            <div className="strategy-stage" data-fresh={fresh || undefined} data-compact={quizOpen || writing || undefined}>
                 <p className="strategy-chapter">
                     <span>{ended ? "結局" : `第 ${pad2(progress)} ${unit}`}</span>
                     <span aria-hidden="true">·</span>
                     <span>{modeLabel(game)}</span>
                     <small>{ended ? (quiz ? `猜中 ${quizHits(game)}/${game.rounds.length}` : `共 ${game.rounds.length} 回`) : `共 ${game.totalRounds} ${unit}`}</small>
                 </p>
-                <div className="strategy-hero" data-compact={quizOpen || undefined}>
-                    <StrategyPortrait name={char?.name ?? ""} avatar={char?.avatar ?? null} beat={beat} />
+                <NameTitle key={beat} name={name} />
+                <div className="strategy-who">
+                    <Meter value={game.affection} />
+                    <DeltaTag key={game.rounds.length} delta={lastDelta} />
                 </div>
                 <div className="strategy-lead">
-                    <div className="strategy-who">
-                        <h2 className="strategy-name">{name}</h2>
-                        <Meter value={game.affection} />
-                        <DeltaTag key={game.rounds.length} delta={lastDelta} />
-                    </div>
                     {ended ? game.ending && (
                         <>
                             <h3 className="strategy-ending-title">{game.ending.title}</h3>
