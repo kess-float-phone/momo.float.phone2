@@ -112,7 +112,7 @@ export function CheckPhoneAssetsPage({ character, onBack }: CheckPhoneAssetsPage
   const [activeAccountId, setActiveAccountId] = useState<string | null>(null);
   const [selectedActivityId, setSelectedActivityId] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
-  const [loading, setLoading] = useCheckPhoneRefresh(character.id, "assets", setSnapshot);
+  const [loading, setLoading] = useCheckPhoneRefresh(character.id, "assets", setSnapshot, (message) => setError(message));
   const [error, setError] = useState<string | null>(null);
   const [debugRawOutput, setDebugRawOutput] = useState<string | null>(null);
   const [confirmClearOpen, setConfirmClearOpen] = useState(false);
@@ -175,7 +175,7 @@ export function CheckPhoneAssetsPage({ character, onBack }: CheckPhoneAssetsPage
     }
     setError(nextError ?? null);
     setDebugRawOutput(nextDebugRawOutput ?? null);
-    setLoading(false);
+    setLoading(false, nextError);
     setLoaded(true);
   }
 

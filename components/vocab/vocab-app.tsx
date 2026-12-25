@@ -1,7 +1,7 @@
 // components/vocab/vocab-app.tsx — 背單字：Leitner 間隔複習、錯題本、批次新增。
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft, Check, CirclePlus, FileStack, Layers, Library, Play, RotateCcw, RotateCw, Trash2, UsersRound,
 } from "lucide-react";
@@ -11,11 +11,12 @@ import { pickDefaultCharacterId } from "@/lib/recent-character";
 import { localDateString } from "@/lib/future-letters";
 import {
   LEITNER_DAYS,
+  VOCAB_CAP,
   VOCAB_SESSION_SIZE,
+  addWords,
   applyAnswer,
   dueWords,
   loadVocab,
-  newWord,
   parseBulk,
   saveVocab,
   sayVocabCheer,
@@ -119,7 +120,12 @@ export function VocabApp({ onClose }: { onClose: () => void }) {
 
   const addOne = () => {
     if (!wordIn.trim() || !meaningIn.trim()) return;
-    commit([...words, newWord(wordIn, meaningIn, exampleIn)]);
+    const added = addWords(words, [{ word: wordIn, meaning: meaningIn, example: exampleIn }]);
+    if (added.left.length > 0) {
+      setNotice(`最多 ${VOCAB_CAP} 個，先刪掉一些再加`);
+      return;
+    }
+    commit(added.words);
     setWordIn("");
     setMeaningIn("");
     setExampleIn("");
@@ -132,9 +138,13 @@ export function VocabApp({ onClose }: { onClose: () => void }) {
       setNotice("沒有看懂，每行寫「單字：意思」");
       return;
     }
-    commit([...words, ...rows.map(r => newWord(r.word, r.meaning))]);
-    setBulkIn("");
-    setNotice(`加了 ${rows.length} 個`);
+    const added = addWords(words, rows);
+    commit(added.words);
+    // 放不下的留在輸入框
+    setBulkIn(added.left.map(r => `${r.word}：${r.meaning}`).join("\n"));
+    setNotice(added.left.length > 0
+      ? `最多 ${VOCAB_CAP} 個，加了 ${rows.length - added.left.length} 個，剩 ${added.left.length} 個放不下`
+      : `加了 ${rows.length} 個`);
   };
 
   const removeWord = (id: string) => {
@@ -146,7 +156,10 @@ export function VocabApp({ onClose }: { onClose: () => void }) {
     commit(words.filter(w => w.id !== id));
   };
 
+  // 上一輪的那句晚到時，不要跑到新一輪的結尾
+  const roundRef = useRef(0);
   const startReview = () => {
+    roundRef.current += 1;
     const ids = dueWords(words, today).slice(0, VOCAB_SESSION_SIZE).map(w => w.id);
     if (ids.length === 0) return;
     setQueue(ids);
@@ -164,7 +177,10 @@ export function VocabApp({ onClose }: { onClose: () => void }) {
     setStats(next);
     setFlipped(false);
     setQueue(rest);
-    if (rest.length === 0 && charId) void sayVocabCheer(charId, next.done, next.forgot).then(setCheer);
+    if (rest.length === 0 && charId) {
+      const round = roundRef.current;
+      void sayVocabCheer(charId, next.done, next.forgot).then(line => { if (roundRef.current === round) setCheer(line); });
+    }
   };
 
   const card = queue && queue.length > 0 ? byId.get(queue[0]) : undefined;

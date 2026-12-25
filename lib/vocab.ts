@@ -32,7 +32,16 @@ export function loadVocab(): VocabWord[] {
   try {
     const raw = kvGet(VOCAB_KEY);
     const p = raw ? JSON.parse(raw) : [];
-    return Array.isArray(p) ? (p as VocabWord[]).filter(w => w && typeof w.word === "string" && typeof w.meaning === "string") : [];
+    if (!Array.isArray(p)) return [];
+    const today = localDateString();
+    // 少了複習日、格數的補上，不然那個字永遠輪不到
+    return (p as VocabWord[]).filter(w => w && typeof w.word === "string" && typeof w.meaning === "string").map((w, i) => ({
+      ...w,
+      id: typeof w.id === "string" && w.id ? w.id : `vw_fix_${i}`,
+      box: Number.isFinite(w.box) ? Math.max(1, Math.min(LEITNER_DAYS.length, Math.round(w.box))) : 1,
+      due: typeof w.due === "string" && w.due ? w.due : today,
+      wrong: Number.isFinite(w.wrong) ? w.wrong : 0,
+    }));
   } catch {
     return [];
   }
@@ -40,6 +49,15 @@ export function loadVocab(): VocabWord[] {
 
 export function saveVocab(words: VocabWord[]): void {
   kvSet(VOCAB_KEY, JSON.stringify(words.slice(-VOCAB_CAP)));
+}
+
+/** 加新字：滿了就不加，不能為了塞新的把最早背的擠掉。回傳加進去的整份清單與放不下的那幾個。 */
+export function addWords(words: VocabWord[], rows: { word: string; meaning: string; example?: string }[], cap = VOCAB_CAP): { words: VocabWord[]; left: typeof rows } {
+  const room = Math.max(0, cap - words.length);
+  return {
+    words: [...words, ...rows.slice(0, room).map(r => newWord(r.word, r.meaning, r.example))],
+    left: rows.slice(room),
+  };
 }
 
 function addDays(date: string, days: number): string {

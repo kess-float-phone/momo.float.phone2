@@ -23,7 +23,7 @@ type CheckPhoneBrowserPageProps = {
 export function CheckPhoneBrowserPage({ character, onBack }: CheckPhoneBrowserPageProps) {
   const [snapshot, setSnapshot] = useState<CheckPhoneSnapshot<CheckPhoneBrowserPayload> | null>(null);
   const [loaded, setLoaded] = useState(false);
-  const [loading, setLoading] = useCheckPhoneRefresh(character.id, "browser", setSnapshot);
+  const [loading, setLoading] = useCheckPhoneRefresh(character.id, "browser", setSnapshot, (message) => setError(message));
   const [error, setError] = useState<string | null>(null);
   const [debugRawOutput, setDebugRawOutput] = useState<string | null>(null);
   const [debugSanitizedOutput, setDebugSanitizedOutput] = useState<string | null>(null);
@@ -93,7 +93,7 @@ export function CheckPhoneBrowserPage({ character, onBack }: CheckPhoneBrowserPa
     setDebugSanitizedOutput(nextDebugSanitizedOutput ?? null);
     setDebugParseMode(nextDebugParseMode ?? null);
     setDebugParseError(nextDebugParseError ?? null);
-    setLoading(false);
+    setLoading(false, nextError);
     setLoaded(true);
   }
 

@@ -229,7 +229,7 @@ export function CheckPhoneYoutubePage({ character, onBack }: CheckPhoneYoutubePa
   const [view, setView] = useState<YoutubeView>("home");
   const [expandedEntryKeys, setExpandedEntryKeys] = useState<string[]>([]);
   const [loaded, setLoaded] = useState(false);
-  const [loading, setLoading] = useCheckPhoneRefresh(character.id, "youtube", setSnapshot);
+  const [loading, setLoading] = useCheckPhoneRefresh(character.id, "youtube", setSnapshot, (message) => setError(message));
   const [error, setError] = useState<string | null>(null);
   const [debugRawOutput, setDebugRawOutput] = useState<string | null>(null);
   const [debugSanitizedOutput, setDebugSanitizedOutput] = useState<string | null>(null);
@@ -325,7 +325,7 @@ export function CheckPhoneYoutubePage({ character, onBack }: CheckPhoneYoutubePa
     setDebugParseMode(nextDebugParseMode ?? null);
     setDebugParseError(nextDebugParseError ?? null);
     setDebugNormalizeError(nextDebugNormalizeError ?? null);
-    setLoading(false);
+    setLoading(false, nextError);
     setLoaded(true);
   }
 

@@ -6,6 +6,8 @@ import { nextPaint } from "./next-paint";
 import { extractJSON } from "./map-json-extract";
 import { STAT_LABELS, ALL_STATS } from "./map-types";
 import { simpleLLMCall } from "./api-helpers";
+import { parseDmScene, parseEnding } from "./map-dm-parse";
+import { runGenerationOnce } from "./generation-runs";
 import { previewMessagesForApi, sendLLMRequest } from "./chat-engine";
 import type { ApiConfig } from "./settings-types";
 import { loadCharacters } from "./character-storage";
@@ -293,6 +295,8 @@ export async function generateWorldSkeleton(
   companionDescriptions: string[],
   apiConfig: ApiConfig,
   vars?: Record<string, string>,
+  /** 收到的原文（後面拼地圖失敗時，至少看得到、複製得走）；cut＝寫到長度上限就停了 */
+  onRaw?: (raw: string, cut: boolean) => void,
 ): Promise<WorldSkeleton> {
   // Replace {{variables}} in prompt
   let prompt = getActivePrompt("worldGen", DEFAULT_WORLD_GEN_PROMPT);
@@ -319,6 +323,7 @@ export async function generateWorldSkeleton(
   if (!result.content) failWorldGen(result.error || "LLM 返回為空（沒有任何輸出）", "");
   if (result.wasTruncated) console.warn("[WorldGen] Output was truncated");
   const rawOutput = result.content as string;
+  onRaw?.(rawOutput, result.wasTruncated === true);
 
   // Tagged-block format (no JSON quoting/escaping pitfalls, and far fewer output
   // tokens → shorter generation → much less likely to hit a connection timeout).
@@ -687,35 +692,12 @@ export async function dmScene(ctx: DMContext, apiConfig: ApiConfig): Promise<DMS
     throw new Error(`DM呼叫失敗: ${result.error || "返回空內容"}（模型: ${apiConfig.defaultModel}，finish: ${result.finishReason || "unknown"}）`);
   }
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  let p: any;
   try {
-    p = JSON.parse(extractJSON(result.content));
+    return parseDmScene(result.content, result.wasTruncated);
   } catch (e) {
     console.error("[DM] JSON parse failed. Raw:", result.content.slice(0, 500));
     throw new Error(`DM返回格式錯誤: ${(e as Error).message}\n原文前200字: ${result.content.slice(0, 200)}`);
   }
-  return {
-    narration: p.narration || "",
-    npcLines: (p.npc_lines || p.npcLines || []).map((d: Record<string, string>) => ({
-      speaker: d.speaker || "NPC", text: d.text || "",
-    })),
-    situation: p.situation || "",
-    choices: (p.choices || []).map((c: Record<string, unknown>) => ({
-      label: (c.label as string) || "",
-      ...(c.stat_check || c.statCheck ? {
-        statCheck: (c.stat_check || c.statCheck) as { stat: string; who?: string },
-      } : {}),
-      ...(c.requires ? { requires: c.requires as string } : {}),
-    })),
-    journal: p.journal || p.journal_entry || "",
-    gained: p.gained || p.items_gained || [],
-    lost: p.lost || p.items_lost || [],
-    advance: p.advance || p.advance_main_quest || false,
-    moveTo: p.move_to ?? p.moveTo ?? "",
-    worldEvents: (p.world_events || p.worldEvents || []).map((event: string) => String(event || "")),
-    ending: p.ending || false,
-  };
 }
 
 // ── 2b. Character Reaction — uses full preset system (character card + worldbook + memory) ──
@@ -896,16 +878,16 @@ export async function companionDeclare(
 
     dmLog(`角色·${character.name}·返回`, rawOutput || "(空)");
 
-    if (!rawOutput) return { speaker: character.name, speech: "……", action: "沉默不動", emotion: "neutral", failed: true };
+    if (!rawOutput) return { speaker: character.name, speech: "……", action: "沉默不動", emotion: "neutral", failed: true, failReason: "模型回了空白" };
 
     try {
       const p = JSON.parse(extractJSON(rawOutput));
       return {
         speaker: character.name,
-        speech: p.speech || p.text || "……",
-        action: p.action || "跟隨隊伍",
-        emotion: p.emotion || "neutral",
-        affinityDelta: typeof p.affinity === "number" ? Math.max(-3, Math.min(3, Math.round(p.affinity))) : 0,
+        speech: String(p.speech || p.text || "……"),
+        action: typeof p.action === "string" && p.action ? p.action : "跟隨隊伍",
+        emotion: typeof p.emotion === "string" && p.emotion ? p.emotion : "neutral",
+        affinityDelta: Number.isFinite(Number(p.affinity)) ? Math.max(-3, Math.min(3, Math.round(Number(p.affinity)))) : 0,
       };
     } catch {
       // Fallback: parse RP-style "(動作)臺詞" or "*動作*臺詞" format
@@ -919,7 +901,7 @@ export async function companionDeclare(
     }
   } catch (e) {
     console.warn("[companionDeclare] Error:", e);
-    return { speaker: character.name, speech: "……", action: "沉默不動", emotion: "neutral", failed: true };
+    return { speaker: character.name, speech: "……", action: "沉默不動", emotion: "neutral", failed: true, failReason: e instanceof Error ? e.message : String(e) };
   }
 }
 
@@ -1090,34 +1072,11 @@ async function dmResolve(ctx: DMContext, apiConfig: ApiConfig): Promise<DMSceneR
     throw new Error(`DM裁決失敗: ${result.error || "返回空內容"}`);
   }
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  let p: any;
   try {
-    p = JSON.parse(extractJSON(result.content));
+    return parseDmScene(result.content, result.wasTruncated);
   } catch (e) {
-    throw new Error(`DM裁決格式錯誤: ${(e as Error).message}`);
+    throw new Error(`DM裁決格式錯誤: ${(e as Error).message}\n原文前200字: ${result.content.slice(0, 200)}`);
   }
-  return {
-    narration: p.narration || "",
-    npcLines: (p.npc_lines || p.npcLines || []).map((d: Record<string, string>) => ({
-      speaker: d.speaker || "NPC", text: d.text || "",
-    })),
-    situation: p.situation || "",
-    choices: (p.choices || []).map((c: Record<string, unknown>) => ({
-      label: (c.label as string) || "",
-      ...(c.stat_check || c.statCheck ? {
-        statCheck: (c.stat_check || c.statCheck) as { stat: string; who?: string },
-      } : {}),
-      ...(c.requires ? { requires: c.requires as string } : {}),
-    })),
-    journal: p.journal || p.journal_entry || "",
-    gained: p.gained || p.items_gained || [],
-    lost: p.lost || p.items_lost || [],
-    advance: p.advance || p.advance_main_quest || false,
-    moveTo: p.move_to ?? p.moveTo ?? "",
-    worldEvents: (p.world_events || p.worldEvents || []).map((event: string) => String(event || "")),
-    ending: p.ending || false,
-  };
 }
 
 export async function resolveRound(
@@ -1436,18 +1395,11 @@ export async function generateEnding(ctx: DMContext, apiConfig: ApiConfig): Prom
 
   if (!result.content) throw new Error(`結局生成失敗: ${result.error || "空內容"}`);
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  let p: any;
   try {
-    p = JSON.parse(extractJSON(result.content));
+    return parseEnding(result.content);
   } catch (e) {
     throw new Error(`結局格式錯誤: ${(e as Error).message}`);
   }
-  return {
-    paragraphs: (Array.isArray(p.paragraphs) ? p.paragraphs : [p.paragraphs || result.content])
-      .map((paragraph: string) => String(paragraph || "")),
-    closing: p.closing || "故事到此結束。",
-  };
 }
 
 // ══════════════════════════════════════════════════════════════
@@ -1472,7 +1424,12 @@ export const DEFAULT_ADVENTURE_SUMMARY_PROMPT = `你是一個故事總結助手�
 
 import { loadAdventureSummaryConfig, saveAdventureSummary, loadAdventureSummary as loadSummaryFromStorage } from "./map-storage";
 
-export async function generateAdventureSummary(
+/** 同一個世界同時只總結一次（手動、自動、收尾都走這裡）；正在寫就丟 GenerationBusyError。 */
+export function generateAdventureSummary(save: GameSave, worldName: string, apiConfig: ApiConfig, customPrompt?: string): Promise<string> {
+  return runGenerationOnce(`adventure-summary:${save.worldId}`, () => writeAdventureSummary(save, worldName, apiConfig, customPrompt));
+}
+
+async function writeAdventureSummary(
   save: GameSave,
   worldName: string,
   apiConfig: ApiConfig,
@@ -1513,6 +1470,11 @@ function resolveAdventureSummaryUserName(save: GameSave): string {
     ? resolveUserIdentity(save.agents[0]?.characterId, "adventure")
     : resolveUserIdentity(undefined, "adventure");
   return identity?.name?.trim() || "玩家";
+}
+
+/** 上次總結之後有沒有新的日誌；沒有就不用再總結一次（每次離開都會問到） */
+export function hasUnsummarizedJournal(save: GameSave): boolean {
+  return save.journal.length > (loadSummaryFromStorage(save.worldId)?.journalCount || 0);
 }
 
 /** Check if auto-summary should trigger (called after each DM resolve) */

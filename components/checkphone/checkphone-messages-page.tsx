@@ -47,7 +47,7 @@ export function CheckPhoneMessagesPage({ character, onBack }: CheckPhoneMessages
   const [snapshot, setSnapshot] = useState<CheckPhoneSnapshot<CheckPhoneMessagesPayload> | null>(null);
   const [selectedThreadId, setSelectedThreadId] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
-  const [loading, setLoading] = useCheckPhoneRefresh(character.id, "messages", setSnapshot);
+  const [loading, setLoading] = useCheckPhoneRefresh(character.id, "messages", setSnapshot, (message) => setError(message));
   const [error, setError] = useState<string | null>(null);
   const [debugRawOutput, setDebugRawOutput] = useState<string | null>(null);
   const [debugSanitizedOutput, setDebugSanitizedOutput] = useState<string | null>(null);
@@ -118,7 +118,7 @@ export function CheckPhoneMessagesPage({ character, onBack }: CheckPhoneMessages
     setDebugParseMode(nextDebugParseMode ?? null);
     setDebugParseError(nextDebugParseError ?? null);
     setDebugNormalizeError(nextDebugNormalizeError ?? null);
-    setLoading(false);
+    setLoading(false, nextError);
     setLoaded(true);
   }
 

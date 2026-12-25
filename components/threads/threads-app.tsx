@@ -7,6 +7,7 @@ import { AtSign, ChevronDown, CircleAlert, ExternalLink, Link2, LockKeyhole, Mes
 import { PageShell } from "@/components/ui/page-shell";
 import { loadCharacters } from "@/lib/character-storage";
 import {
+  THREADS_REPLIES_CHANGED_EVENT,
   addThreadsReply,
   clearThreadsAuth,
   connectThreads,
@@ -21,6 +22,12 @@ import {
   type ThreadsReply,
 } from "@/lib/threads-client";
 import { generateThreadsReply } from "@/lib/threads-reply-engine";
+import { isGenerationRunning, listGenerationRuns, runGenerationOnce, subscribeGenerationRuns, takeGenerationFailure } from "@/lib/generation-runs";
+
+/** 正在回覆的貼文記在畫面外面：離開再回來還看得到，同一篇不會同時請兩次 */
+const REPLY_RUN_PREFIX = "threads-reply:";
+const readBusyPosts = (): Record<string, string> =>
+  Object.fromEntries(listGenerationRuns(REPLY_RUN_PREFIX).map(run => [run.key.slice(REPLY_RUN_PREFIX.length), run.note ?? ""]));
 
 type CharacterLite = { id: string; name: string; avatar: string | null };
 
@@ -61,7 +68,7 @@ export function ThreadsApp({ onClose }: { onClose: () => void }) {
   const [confirmReplyId, setConfirmReplyId] = useState<string | null>(null);
   const [pickerPostId, setPickerPostId] = useState<string | null>(null);
   const [characters, setCharacters] = useState<CharacterLite[]>([]);
-  const [busyPosts, setBusyPosts] = useState<Record<string, string>>({});
+  const [busyPosts, setBusyPosts] = useState<Record<string, string>>(readBusyPosts);
   const [postErrors, setPostErrors] = useState<Record<string, string>>({});
 
   const unlinkRef = useRef<HTMLButtonElement>(null);
@@ -73,6 +80,25 @@ export function ThreadsApp({ onClose }: { onClose: () => void }) {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    // 沒寫成的原因：這裡或離開期間失敗的，都從畫面外面拿
+    const sync = () => {
+      setBusyPosts(readBusyPosts());
+      const missed = loadCachedThreadsPosts()
+        .map(post => [post.id, takeGenerationFailure(REPLY_RUN_PREFIX + post.id)] as const)
+        .filter((entry): entry is readonly [string, string] => Boolean(entry[1]));
+      if (missed.length > 0) setPostErrors(prev => ({ ...prev, ...Object.fromEntries(missed) }));
+    };
+    const reload = () => setReplies(loadThreadsReplies());
+    const unsubscribe = subscribeGenerationRuns(sync);
+    window.addEventListener(THREADS_REPLIES_CHANGED_EVENT, reload);
+    sync();
+    return () => {
+      unsubscribe();
+      window.removeEventListener(THREADS_REPLIES_CHANGED_EVENT, reload);
     };
   }, []);
 
@@ -158,25 +184,18 @@ export function ThreadsApp({ onClose }: { onClose: () => void }) {
       delete next[post.id];
       return next;
     });
-    setBusyPosts(prev => ({ ...prev, [post.id]: character.name }));
+    const runKey = REPLY_RUN_PREFIX + post.id;
+    if (isGenerationRunning(runKey)) return;
     try {
-      const result = await generateThreadsReply(
-        post,
-        character.id,
-        repliesRef.current.filter(r => r.postId === post.id),
-      );
-      const all = addThreadsReply(result);
-      if (mountedRef.current) setReplies(all);
+      await runGenerationOnce(runKey, async () => {
+        addThreadsReply(await generateThreadsReply(
+          post,
+          character.id,
+          repliesRef.current.filter(r => r.postId === post.id),
+        ));
+      }, character.name);
     } catch (err) {
       if (mountedRef.current) setPostErrors(prev => ({ ...prev, [post.id]: errMsg(err, "回覆失敗，請稍後再試") }));
-    } finally {
-      if (mountedRef.current) {
-        setBusyPosts(prev => {
-          const next = { ...prev };
-          delete next[post.id];
-          return next;
-        });
-      }
     }
   };
 

@@ -41,6 +41,7 @@ import {
   endCheckPhoneRefresh,
   isCheckPhoneRefreshing,
   subscribeCheckPhoneRefresh,
+  takeCheckPhoneFailure,
 } from "@/lib/checkphone-refresh-tracker";
 import { splitBilingualText } from "@/lib/bilingual-text";
 
@@ -385,6 +386,8 @@ export function CheckPhoneWeiboPage({
     // Reflect a refresh that's still running in the background (started before we
     // navigated away and came back), so the spinner keeps turning.
     setLoading(isCheckPhoneRefreshing(refreshKey));
+    const missed = isCheckPhoneRefreshing(refreshKey) ? null : takeCheckPhoneFailure(refreshKey);
+    if (missed) setError(missed);
     (async () => {
       const cached = await loadPhoneSnapshot<CheckPhoneWeiboPayload>(
         character.id,
@@ -401,6 +404,8 @@ export function CheckPhoneWeiboPage({
       const refreshing = isCheckPhoneRefreshing(refreshKey);
       setLoading(refreshing);
       if (!refreshing) {
+        const failure = takeCheckPhoneFailure(refreshKey);
+        if (failure) setError(failure);
         void loadPhoneSnapshot<CheckPhoneWeiboPayload>(character.id, "weibo").then((latest) => {
           if (!cancelled) setSnapshot(latest);
         });
@@ -415,6 +420,7 @@ export function CheckPhoneWeiboPage({
   async function handleRefresh() {
     const refreshKey = `${character.id}:weibo`;
     if (loading || isCheckPhoneRefreshing(refreshKey)) return;
+    let failure: string | undefined;
     beginCheckPhoneRefresh(refreshKey);
     setLoading(true);
     setError(null);
@@ -451,6 +457,7 @@ export function CheckPhoneWeiboPage({
         setSelectedPostId(null);
         setSelectedThreadId(null);
       }
+      failure = nextError;
       setError(nextError ?? null);
       setDebugRawOutput(nextDebugRawOutput ?? null);
       setDebugParseMode(nextDebugParseMode ?? null);
@@ -460,7 +467,7 @@ export function CheckPhoneWeiboPage({
     } finally {
       // Runs even if the page was unmounted mid-refresh; clears the global
       // in-flight flag so any (re)mounted page instance stops its spinner.
-      endCheckPhoneRefresh(refreshKey);
+      endCheckPhoneRefresh(refreshKey, failure);
       setLoading(false);
     }
   }

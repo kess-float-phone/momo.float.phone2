@@ -10,6 +10,10 @@ import {
   loadVnMessagesForChapter,
 } from "@/lib/vn-storage";
 import { summarizeVnChapter } from "@/lib/vn-engine";
+import { getGenerationNote, isGenerationRunning, runGenerationOnce } from "@/lib/generation-runs";
+import { useGenerationFailure, useGenerationRunning } from "@/lib/use-generation-running";
+import { explainRequestFailure } from "@/lib/usage-log";
+import { ErrorText } from "@/components/ui/error-text";
 
 interface VnChaptersProps {
   characterId: string;
@@ -21,17 +25,22 @@ interface VnChaptersProps {
 export function VnChapters({ characterId, onClose, onSelect, vnTheme }: VnChaptersProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [, forceUpdate] = useState(0);
-  const [summarizing, setSummarizing] = useState<number | null>(null);
 
   const character = useMemo(() => {
     return loadCharacters().find((c) => c.id === characterId);
   }, [characterId]);
 
-  const session = useMemo(() => {
-    return createOrGetVnSession(characterId);
-  }, [characterId]);
+  // 每次畫都拿最新的：以前記著第一次那份，總結寫好了按鈕還在，再按又算一次
+  const session = createOrGetVnSession(characterId);
 
   const chapters = session.chapters;
+
+  // 總結記在畫面外面：離開再回來還看得到在寫，不會按第二次又算一次
+  const summaryKey = `vn-summary:${session.id}`;
+  const summaryRunning = useGenerationRunning(summaryKey);
+  const summarizing = summaryRunning ? Number(getGenerationNote(summaryKey)) : null;
+  const [summaryError, setSummaryError] = useState("");
+  useGenerationFailure(summaryKey, setSummaryError);
 
   useEffect(() => {
     const el = scrollRef.current;
@@ -51,19 +60,23 @@ export function VnChapters({ characterId, onClose, onSelect, vnTheme }: VnChapte
   }, [canCreateNewChapter, chapters.length, session.id, onSelect]);
 
   const handleSummarize = useCallback(async (chapterIndex: number) => {
-    setSummarizing(chapterIndex);
+    if (isGenerationRunning(summaryKey)) return;
+    setSummaryError("");
     try {
-      const messages = loadVnMessagesForChapter(session.id, chapterIndex);
-      if (messages.length === 0) return;
-      const summary = await summarizeVnChapter(characterId, messages);
-      updateChapterSummary(session.id, chapterIndex, summary);
+      await runGenerationOnce(summaryKey, async () => {
+        const messages = loadVnMessagesForChapter(session.id, chapterIndex);
+        if (messages.length === 0) throw new Error("這一章還沒有內容可以整理");
+        try {
+          updateChapterSummary(session.id, chapterIndex, await summarizeVnChapter(characterId, messages));
+        } catch (err) {
+          throw new Error(explainRequestFailure(err));
+        }
+      }, String(chapterIndex));
       forceUpdate((n) => n + 1);
     } catch (err) {
-      console.error("VN chapter summarization failed:", err);
-    } finally {
-      setSummarizing(null);
+      setSummaryError(err instanceof Error ? err.message : String(err));
     }
-  }, [session.id, characterId]);
+  }, [session.id, characterId, summaryKey]);
 
   const archivedCount = chapters.filter(ch => ch.archived).length;
 
@@ -344,6 +357,7 @@ export function VnChapters({ characterId, onClose, onSelect, vnTheme }: VnChapte
         <div className="vnc-progress">
           <b>章節星圖</b>
           <span>已歸檔 {archivedCount} / {chapters.length} 章</span>
+          {summaryError && <span role="alert">這章的記憶沒整理出來：<ErrorText text={summaryError} /></span>}
           {chapters.length > 0 && <progress aria-label="歸檔進度" max={chapters.length} value={archivedCount} />}
         </div>
         <div className="vnc-canvas">
@@ -373,6 +387,7 @@ export function VnChapters({ characterId, onClose, onSelect, vnTheme }: VnChapte
                       className="vnc-action-btn"
                       title="生成全域記憶"
                       data-loading={summarizing === i ? "true" : undefined}
+                      disabled={summaryRunning}
                       onClick={() => handleSummarize(i)}
                     >
                       <BookOpen size={12} />

@@ -8,6 +8,7 @@ import { loadApiConfigs, loadBindingConfig, resolveAppBinding, resolveUserIdenti
 import { appRealWorldSection, resolveAiSelfModelName } from "./real-world/prompt";
 import { fillCardNames } from "./user-macro";
 import { NO_API_MESSAGE } from "./provider-error-text";
+import { isGenerationRunning, runGenerationOnce } from "./generation-runs";
 
 export const FUTURE_LETTERS_KEY = "float_future_letters_v1";
 export const FUTURE_LETTERS_UPDATED_EVENT = "future-letters-updated";
@@ -26,9 +27,9 @@ export type FutureLetter = {
   peeked?: boolean;
   /** 誰寫的：缺省＝角色寫給使用者（舊資料）；"user"＝使用者寄的慢信，到期後角色回信 */
   from?: "character" | "user";
-  /** 慢信：回信還沒寫成，下次檢查再試 */
+  /** 慢信：回信還沒寫成。自動只寫一次，沒成就等她自己按「請他再回」 */
   replyPending?: boolean;
-  /** 慢信：已嘗試寫回信的次數（最多 3 次） */
+  /** 慢信：已嘗試寫回信的次數 */
   replyTries?: number;
   /** 角色的信送達後還沒在桌面打開（false 才跳信封；舊資料缺省視為已看過） */
   opened?: boolean;
@@ -41,7 +42,6 @@ export type FutureLetter = {
 
 export const SLOW_LETTER_DELAYS = [1, 3, 7] as const;
 export const SLOW_LETTER_DEFAULT_DELAY = 3;
-export const SLOW_LETTER_MAX_REPLY_TRIES = 3;
 export const SLOW_LETTER_MAX_CHARS = 1000;
 
 export function isUserLetter(letter: FutureLetter): boolean {
@@ -89,7 +89,7 @@ function parseLocalDate(value: string): Date | null {
 
 /** 解析模型輸出：日期缺漏或無效預設 +30 天，並夾在 3 天～1 年內。 */
 export function parseLetterOutput(text: string, now: Date = new Date()): { deliverOn: string; title: string; body: string } | null {
-  const lines = text.replace(/\r/g, "").split("\n");
+  const lines = text.replace(/\r/g, "").replace(/^\s*```[a-z]*[ \t]*$/gim, "").trim().split("\n");
   let dateIdx = -1;
   let titleIdx = -1;
   let rawDate = "";
@@ -136,7 +136,7 @@ async function buildLetterBackground(
   ].filter(Boolean).join("\n\n");
 }
 
-export type WriteLetterResult ={ ok: true; letter: FutureLetter } | { ok: false; error: string };
+export type WriteLetterResult = { ok: true; letter: FutureLetter; /** 寫到長度上限就停了，結尾可能沒收完 */ cut?: boolean } | { ok: false; error: string };
 
 export async function writeFutureLetter(characterId: string, userNote?: string): Promise<WriteLetterResult> {
   const character = loadCharacters().find(c => c.id === characterId);
@@ -202,7 +202,7 @@ export async function writeFutureLetter(characterId: string, userNote?: string):
     delivered: false,
   };
   saveFutureLetters([...loadFutureLetters(), letter]);
-  return { ok: true, letter };
+  return { ok: true, letter, ...(result.wasTruncated ? { cut: true } : {}) };
 }
 
 export function deleteFutureLetter(id: string): void {
@@ -266,12 +266,12 @@ export function sendSlowLetter(characterId: string, body: string, days: number, 
 }
 
 /** 角色回信：口吻貼角色、本體角色帶身分說明，100～400 字。 */
-async function writeReplyLetter(letter: FutureLetter): Promise<string | null> {
+async function writeReplyLetter(letter: FutureLetter, onSend: () => void): Promise<string> {
   const character = loadCharacters().find(c => c.id === letter.characterId);
-  if (!character) return null;
+  if (!character) throw new Error("找不到這個角色");
   const slot = resolveAppBinding(loadBindingConfig(), letter.characterId, "letters");
   const apiConfig = slot.apiConfigId ? loadApiConfigs().find(c => c.id === slot.apiConfigId) : undefined;
-  if (!apiConfig) return null;
+  if (!apiConfig) throw new Error(NO_API_MESSAGE);
 
   const identity = resolveUserIdentity(letter.characterId, "letters");
   const userName = identity?.name?.trim() || "對方";
@@ -302,6 +302,7 @@ async function writeReplyLetter(letter: FutureLetter): Promise<string | null> {
     `收到的信：\n${letter.body}`,
     "請開始回信。",
   ];
+  onSend();
   const result = await simpleLLMCall(
     apiConfig,
     [
@@ -311,54 +312,60 @@ async function writeReplyLetter(letter: FutureLetter): Promise<string | null> {
     { temperature: 0.9, max_tokens: 1200, label: character.name },
   );
   const text = result.content?.trim();
-  return text || null;
+  if (!text) throw new Error(result.error || "這次沒寫成，再試一次");
+  return text;
 }
 
 let delivering = false;
 let replying = false;
 
-/** 補寫還沒寫成的慢信回信，最多 3 次；先記次數再請求，寫成後先關掉待辦再推訊息。 */
+export const letterReplyRunKey = (id: string) => `letter-reply:${id}`;
+
+/** 自動那次沒寫成（或寫到一半 App 被關掉）：不再自己重送，由她決定要不要再請他回 */
+export function isLetterReplyStuck(letter: FutureLetter): boolean {
+  return isUserLetter(letter) && letter.delivered && !!letter.replyPending && (letter.replyTries ?? 0) > 0
+    && !isGenerationRunning(letterReplyRunKey(letter.id));
+}
+
+/** 寫一封慢信的回信：同一封同時只會寫一次；寫成後先關掉待辦再推訊息。 */
+export function writeSlowLetterReply(id: string): Promise<void> {
+  return runGenerationOnce(letterReplyRunKey(id), async () => {
+    const target = loadFutureLetters().find(l => l.id === id);
+    if (!target || !target.replyPending) return;
+    // 真的要送出去才記次數：還沒設好 API 不算，設好之後照樣會自動回
+    const reply = await writeReplyLetter(target, () => {
+      saveFutureLetters(loadFutureLetters().map(l => l.id === id ? { ...l, replyTries: (l.replyTries ?? 0) + 1 } : l));
+    });
+    const all = loadFutureLetters();
+    const letter = all.find(l => l.id === id);
+    if (!letter || !letter.replyPending) return;
+    letter.replyPending = false;
+    letter.reply = reply;
+    letter.replyAt = new Date().toISOString();
+    letter.replyOpened = false;
+    saveFutureLetters(all);
+    try {
+      // 全文在桌面信封裡；私聊只留短提示，免得先在聊天裡被看光
+      const session = createOrGetSession(letter.characterId);
+      pushChatMessage({ sessionId: session.id, role: "assistant", content: "📮 回了你的慢信，信收在時光信裡" });
+    } catch (err) {
+      console.warn("[future-letters] push reply failed", err);
+    }
+  });
+}
+
+const needsAutoReply = (l: FutureLetter) => isUserLetter(l) && l.delivered && !!l.replyPending && !(l.replyTries ?? 0);
+
+/** 到期的慢信各自動回一次；沒寫成就停，不自己重送（API 按次計費）。 */
 async function processPendingReplies(): Promise<void> {
   if (replying) return;
   replying = true;
   try {
-    const ids = loadFutureLetters()
-      .filter(l => isUserLetter(l) && l.delivered && l.replyPending && (l.replyTries ?? 0) < SLOW_LETTER_MAX_REPLY_TRIES)
-      .map(l => l.id);
-    for (const id of ids) {
-      const before = loadFutureLetters();
-      const target = before.find(l => l.id === id);
-      if (!target || !target.replyPending) continue;
-      target.replyTries = (target.replyTries ?? 0) + 1;
-      saveFutureLetters(before);
-      let reply: string | null = null;
+    for (const { id } of loadFutureLetters().filter(needsAutoReply)) {
       try {
-        reply = await writeReplyLetter(target);
+        await writeSlowLetterReply(id);
       } catch (err) {
         console.warn("[future-letters] reply failed", err);
-      }
-      const all = loadFutureLetters();
-      const letter = all.find(l => l.id === id);
-      if (!letter || !letter.replyPending) continue;
-      if (!reply) {
-        // 用完 3 次就放棄，不再卡在待辦
-        if ((letter.replyTries ?? 0) >= SLOW_LETTER_MAX_REPLY_TRIES) {
-          letter.replyPending = false;
-          saveFutureLetters(all);
-        }
-        continue;
-      }
-      letter.replyPending = false;
-      letter.reply = reply;
-      letter.replyAt = new Date().toISOString();
-      letter.replyOpened = false;
-      saveFutureLetters(all);
-      try {
-        // 全文在桌面信封裡；私聊只留短提示，免得先在聊天裡被看光
-        const session = createOrGetSession(letter.characterId);
-        pushChatMessage({ sessionId: session.id, role: "assistant", content: "📮 回了你的慢信，信收在時光信裡" });
-      } catch (err) {
-        console.warn("[future-letters] push reply failed", err);
       }
     }
   } finally {
@@ -410,9 +417,7 @@ export function deliverDueFutureLetters(): number {
         console.warn("[future-letters] deliver failed", err);
       }
     }
-    needReplies = loadFutureLetters().some(
-      l => isUserLetter(l) && l.delivered && l.replyPending && (l.replyTries ?? 0) < SLOW_LETTER_MAX_REPLY_TRIES && knownIds.has(l.characterId),
-    );
+    needReplies = loadFutureLetters().some(l => needsAutoReply(l) && knownIds.has(l.characterId));
   } finally {
     delivering = false;
   }

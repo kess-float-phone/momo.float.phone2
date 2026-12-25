@@ -14,7 +14,6 @@ import {
   loadVnMessages,
   loadVnMessagesForChapter,
   loadVnMessagesFrom,
-  restoreVnMessages,
   pushVnMessage,
   updateChapterStartMessageId,
   archiveChapter,
@@ -550,8 +549,11 @@ export function VnPlayer({ characterId, chapterIndex, onClose, onChapterEnd, vnT
     setCurrentOptions(null);
     try {
       // Get all messages in session (cross-chapter context)
-      const allMessages = loadVnMessages(session.id);
+      // 重寫：原本那幾段先不刪，寫成了才換掉（寫到一半被關掉也還在）
+      const replaced = new Set(retry?.removed.map((m) => m.id));
+      const allMessages = loadVnMessages(session.id).filter((m) => !replaced.has(m.id));
       const result = await generateVnCompletion(characterId, allMessages);
+      replaced.forEach((id) => deleteVnMessage(id));
 
       // Save AI response
       const aiMsg = pushVnMessage({
@@ -597,8 +599,7 @@ export function VnPlayer({ characterId, chapterIndex, onClose, onChapterEnd, vnT
     } catch (err) {
       console.error("VN generation error:", err);
       if (retry) {
-        // 沒重寫成：原本那幾段放回來
-        restoreVnMessages(retry.removed);
+        // 沒重寫成：原本那幾段還在
         rebuildFrames();
       } else if (baseFrames.length === 0) {
         setWaitingForInput(true);
@@ -717,8 +718,8 @@ export function VnPlayer({ characterId, chapterIndex, onClose, onChapterEnd, vnT
   }, [pendingActions, userName, isGenerating, allFrames, chapterIndex, session.id, requestReply, startTyping, getTypingSourceText]);
 
   // ── History message actions ──
-  const rebuildFrames = useCallback(() => {
-    const msgs = loadVnMessagesForChapter(session.id, chapterIndex);
+  const rebuildFrames = useCallback((hidden?: Set<string>) => {
+    const msgs = loadVnMessagesForChapter(session.id, chapterIndex).filter((m) => !hidden?.has(m.id));
     const { frames, lastOptions } = buildFramesFromMessages(msgs);
     setAllFrames(frames);
     setReplyFailure(null);
@@ -787,10 +788,9 @@ export function VnPlayer({ characterId, chapterIndex, onClose, onChapterEnd, vnT
     const msgIdx = msgs.findIndex((m) => m.id === msgId);
     if (isGenerating || msgIdx === -1 || msgs[msgIdx].role !== "assistant") return;
     const removed = loadVnMessagesFrom(session.id, msgId);
-    deleteVnMessagesFrom(session.id, msgId);
     setCtxMenuMsgId(null);
     setHistoryOpen(false);
-    void requestReply(rebuildFrames().frames, { msgId, removed });
+    void requestReply(rebuildFrames(new Set(removed.map((m) => m.id))).frames, { msgId, removed });
   }, [session.id, chapterIndex, isGenerating, rebuildFrames, requestReply]);
 
   /** 會刪掉東西的先問；重試最後一段不會動到別段，直接重寫 */

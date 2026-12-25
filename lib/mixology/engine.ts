@@ -233,7 +233,7 @@ export function startMixSession(
     const session: MixSession = {
         id: createMixId("mixsess"),
         recipe: { ...recipe, slots: { ...recipe.slots } },
-        charName: card.charName.trim() || card.name,
+        charName: card.charName?.trim() || card.name,
         userName: options?.userName?.trim() || personaUserName || undefined,
         openingIndex,
         turns: [],
@@ -307,6 +307,8 @@ export async function runMixSessionEnd(sessionId: string): Promise<void> {
 export type MixReplyResult = {
     session: MixSession;
     turn: MixTurn;
+    /** 收到一半斷線：這一輪只有前面那段 */
+    partial?: boolean;
 };
 
 /**
@@ -497,6 +499,8 @@ async function runMixGeneration(
     roster?: MixMechanismMaterial[],
     sections?: MixHookSection[],
     lastReply?: string,
+    /** 重說：寫成之前不動存檔，失敗、關掉時原本那條還在 */
+    deferSave = false,
 ): Promise<MixReplyResult> {
     const apiConfig = resolveMixApiConfig();
     if (!apiConfig) {
@@ -520,7 +524,7 @@ async function runMixGeneration(
         hookSections = before.sections;
         hookLastReply = before.lastReply;
         turnRoster = before.roster;
-        if (working !== session) saveMixSession(working);
+        if (working !== session && !deferSave) saveMixSession(working);
     }
     const combinedNudge = [nudge, extraNote].filter(Boolean).join("\n\n") || undefined;
     const { prompt: assembled, tickets, encores, active } = assembleFromSession(working, hookSections);
@@ -528,8 +532,9 @@ async function runMixGeneration(
     const meta = { characterName: working.charName, userName: working.userName || "你" };
     // skipTimestampStrip：特調是"所見即模型所寫"，不走聊天那套幻覺時間戳剝離——
     // 那個剝離器在流式時會扣住尾部 64 字等括號閉合，機括的末尾標記行會整行壓在裡面不出來
-    const llmOptions = { appId: MIX_PROMPT_APP_ID, appTags: MIX_PROMPT_TAGS, skipOutputRegex: true, skipTimestampStrip: true, signal };
+    const llmOptions = { appId: MIX_PROMPT_APP_ID, appTags: MIX_PROMPT_TAGS, skipOutputRegex: true, skipTimestampStrip: true, keepPartial: true, signal };
     let raw: string;
+    let partial = false;
     if (onDelta) {
         let got = false;
         try {
@@ -537,6 +542,7 @@ async function runMixGeneration(
                 onDelta: (chunk) => { got = true; onDelta(chunk); },
             });
             raw = streamed.content;
+            partial = streamed.interrupted === true;
         } catch (error) {
             // 只有這條介面明說不收串流才退回一次性請求；斷線、逾時、額度這些再送一次會多扣一次，照常丟出去
             if (got || signal?.aborted || !isStreamingUnsupportedError(error)) throw error;
@@ -602,6 +608,8 @@ async function runMixGeneration(
         mechanismStore: afterHook.store,
         createdAt: Date.now(),
     };
+    // 等的時候這一局已經被刪掉：不要讓它跑回來
+    if (!getMixSession(session.id)) throw new ChatEngineError("這一局已經刪掉了。");
     const updated: MixSession = {
         ...working,
         turns: trimMixStoreSnapshots([...working.turns, turn]),
@@ -612,7 +620,7 @@ async function runMixGeneration(
         mechanismStorePrevTurn: turn.id,
     };
     saveMixSession(updated);
-    return { session: updated, turn };
+    return { session: updated, turn, ...(partial ? { partial } : {}) };
 }
 
 /** 玩家發言 → 生成回覆 */
@@ -727,7 +735,7 @@ function withRolledBackState(session: MixSession, turns: MixTurn[]): MixSession 
     };
 }
 
-/** 重說：丟棄最後一條 assistant 回覆重新生成（開場白除外） */
+/** 重說：重新生成最後一條 assistant 回覆（開場白除外）；寫成了才換掉原本那條 */
 export async function rerollMixReply(sessionId: string, signal?: AbortSignal, onDelta?: (text: string) => void): Promise<MixReplyResult> {
     const current = getMixSession(sessionId);
     if (!current) throw new ChatEngineError("對局不存在。");
@@ -736,13 +744,12 @@ export async function rerollMixReply(sessionId: string, signal?: AbortSignal, on
         throw new ChatEngineError("現在沒有可以重說的回覆。");
     }
     const trimmedSession = withRolledBackState(current, current.turns.slice(0, -1));
-    saveMixSession(trimmedSession);
     const beforeLast = trimmedSession.turns[trimmedSession.turns.length - 1];
     // 上一條也是 assistant（繼續產生的），補一個不落庫的推進指令避免連續 assistant 訊息
     const nudge = beforeLast?.role === "assistant"
         ? "（請接著上文繼續推進劇情，換一個寫法，不要重複。）"
         : undefined;
-    return runMixGeneration(trimmedSession, nudge, signal, false, onDelta);
+    return runMixGeneration(trimmedSession, nudge, signal, false, onDelta, undefined, undefined, undefined, true);
 }
 
 /** 繼續：不發言，讓角色接著寫（推進指令不落庫） */

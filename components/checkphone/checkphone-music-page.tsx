@@ -266,7 +266,7 @@ export function CheckPhoneMusicPage({ character, onBack }: CheckPhoneMusicPagePr
   const [selectedPlaylistId, setSelectedPlaylistId] = useState<string | null>(null);
   const [innerFloats, setInnerFloats] = useState<MusicInnerFloat[]>([]);
   const [loaded, setLoaded] = useState(false);
-  const [loading, setLoading] = useCheckPhoneRefresh(character.id, "music", setSnapshot);
+  const [loading, setLoading] = useCheckPhoneRefresh(character.id, "music", setSnapshot, (message) => setError(message));
   const [error, setError] = useState<string | null>(null);
   const [debugRawOutput, setDebugRawOutput] = useState<string | null>(null);
   const [debugParseError, setDebugParseError] = useState<string | null>(null);
@@ -330,7 +330,7 @@ export function CheckPhoneMusicPage({ character, onBack }: CheckPhoneMusicPagePr
     setError(nextError ?? null);
     setDebugRawOutput(nextDebugRawOutput ?? null);
     setDebugParseError(nextDebugParseError ?? null);
-    setLoading(false);
+    setLoading(false, nextError);
     setLoaded(true);
   }
 

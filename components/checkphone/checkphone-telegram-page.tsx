@@ -163,7 +163,7 @@ export function CheckPhoneTelegramPage({ character, onBack }: CheckPhoneTelegram
   const [selectedFilter, setSelectedFilter] = useState<TelegramFilter>("all");
   const [selectedThreadId, setSelectedThreadId] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
-  const [loading, setLoading] = useCheckPhoneRefresh(character.id, "telegram", setSnapshot);
+  const [loading, setLoading] = useCheckPhoneRefresh(character.id, "telegram", setSnapshot, (message) => setError(message));
   const [error, setError] = useState<string | null>(null);
   const [debugRawOutput, setDebugRawOutput] = useState<string | null>(null);
   const [confirmClearOpen, setConfirmClearOpen] = useState(false);
@@ -219,7 +219,7 @@ export function CheckPhoneTelegramPage({ character, onBack }: CheckPhoneTelegram
     }
     setError(nextError ?? null);
     setDebugRawOutput(nextDebugRawOutput ?? null);
-    setLoading(false);
+    setLoading(false, nextError);
     setLoaded(true);
   }
 

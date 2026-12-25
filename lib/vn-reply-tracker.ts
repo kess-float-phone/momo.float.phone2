@@ -1,21 +1,27 @@
 // 漫卷正在寫回應的章節。離開再進來畫面會重新建立，靠這裡知道還在寫，不會再送一次（一次就是一次模型呼叫）。
 import { useCallback, useSyncExternalStore } from "react";
+import { beginGenerationRun } from "./generation-runs";
 import type { VnMessage } from "./vn-types";
 
-const running = new Set<string>();
+/** 同時登記在全站的「正在寫」名單：這時不會自動重新整理 */
+const running = new Map<string, () => void>();
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach(listener => listener());
 
 /** 已經在寫就回傳 false，呼叫方不可再送 */
 export function beginVnReply(key: string): boolean {
   if (running.has(key)) return false;
-  running.add(key);
+  running.set(key, beginGenerationRun(`vn-reply:${key}`));
   emit();
   return true;
 }
 
 export function endVnReply(key: string): void {
-  if (running.delete(key)) emit();
+  const end = running.get(key);
+  if (!end) return;
+  running.delete(key);
+  end();
+  emit();
 }
 
 function subscribe(listener: () => void): () => void {

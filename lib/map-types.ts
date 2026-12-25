@@ -283,4 +283,5 @@ export type Declaration = {
   emotion?: string;   // for display
   affinityDelta?: number;  // -3 to +3, how the character's affinity toward user changed
   failed?: boolean;        // true if LLM call failed (not a deliberate silence)
+  failReason?: string;     // 沒回成的原因
 };

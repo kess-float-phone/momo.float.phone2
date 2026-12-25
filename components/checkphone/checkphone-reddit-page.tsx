@@ -219,7 +219,7 @@ export function CheckPhoneRedditPage({ character, onBack }: CheckPhoneRedditPage
   const [snapshot, setSnapshot] = useState<CheckPhoneSnapshot<CheckPhoneRedditPayload> | null>(null);
   const [selectedTab, setSelectedTab] = useState<RedditTabId>("posts");
   const [loaded, setLoaded] = useState(false);
-  const [loading, setLoading] = useCheckPhoneRefresh(character.id, "reddit", setSnapshot);
+  const [loading, setLoading] = useCheckPhoneRefresh(character.id, "reddit", setSnapshot, (message) => setError(message));
   const [error, setError] = useState<string | null>(null);
   const [debugRawOutput, setDebugRawOutput] = useState<string | null>(null);
   const [debugSanitizedOutput, setDebugSanitizedOutput] = useState<string | null>(null);
@@ -291,7 +291,7 @@ export function CheckPhoneRedditPage({ character, onBack }: CheckPhoneRedditPage
     setDebugParseMode(nextDebugParseMode ?? null);
     setDebugParseError(nextDebugParseError ?? null);
     setDebugNormalizeError(nextDebugNormalizeError ?? null);
-    setLoading(false);
+    setLoading(false, nextError);
     setLoaded(true);
   }
 

@@ -107,7 +107,7 @@ export function HotNewsApp({ onClose }: { onClose: () => void }) {
 
         <ul className="hotnews-list motion-stack">
           {(digest?.items ?? []).map((item, index) => (
-            <li key={`${item.source}:${item.link}`} className="hotnews-item">
+            <li key={`${index}:${item.link}`} className="hotnews-item">
               <a href={item.link} target="_blank" rel="noreferrer" className="hotnews-link" onClick={() => recordHotNewsRead(item)}>
                 <span className="hotnews-rank">{String(index + 1).padStart(2, "0")}</span>
                 <span className="hotnews-meta">

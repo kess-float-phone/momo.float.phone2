@@ -719,7 +719,7 @@ export function CheckPhoneChatPage({
   >(null);
   const [selectedGroupId, setSelectedGroupId] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
-  const [loading, setLoading] = useCheckPhoneRefresh(character.id, "chat", setSnapshot);
+  const [loading, setLoading] = useCheckPhoneRefresh(character.id, "chat", setSnapshot, (message) => setError(message));
   const [error, setError] = useState<string | null>(null);
   const [debugRawOutput, setDebugRawOutput] = useState<string | null>(null);
   const [confirmClearOpen, setConfirmClearOpen] = useState(false);
@@ -780,7 +780,7 @@ export function CheckPhoneChatPage({
     }
     setError(nextError ?? null);
     setDebugRawOutput(nextDebugRawOutput ?? null);
-    setLoading(false);
+    setLoading(false, nextError);
     setLoaded(true);
   }
 

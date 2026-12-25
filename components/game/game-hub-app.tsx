@@ -49,7 +49,7 @@ import { OnlineRoomConnection, onlineCloudApi } from "@/lib/online-room-client";
 import { getGameBuiltinTemplate } from "@/lib/game-builtins";
 import { submitContentReport } from "@/lib/moderation-client";
 import { buildGameRolePackage, callGameLLM } from "@/lib/game-engine";
-import { describeCallLimit, GAME_EVENT_LIMIT, GAME_EVENT_SUMMARY_MAX, GAME_LLM_LIMIT, gameEventLimiter, gameLlmLimiter, runWithCallLimit } from "@/lib/app-call-limiter";
+import { describeCallLimit, gameBridgeTimeoutMs, GAME_EVENT_LIMIT, GAME_EVENT_SUMMARY_MAX, GAME_LLM_LIMIT, gameEventLimiter, gameLlmLimiter, runWithCallLimit } from "@/lib/app-call-limiter";
 import { downloadFile } from "@/lib/download-utils";
 import {
   createDefaultGameDraft,
@@ -435,7 +435,7 @@ ${body}
         if (!pending[requestId]) return;
         delete pending[requestId];
         reject(new Error('AiPhoneGame request timeout: ' + action));
-      }, 45000);
+      }, action === 'callLLM' || action === 'callGlobalLLM' ? ${gameBridgeTimeoutMs("callLLM")} : ${gameBridgeTimeoutMs("")});
     });
   }
   var eventHandlers = {};
@@ -1927,6 +1927,16 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
     }
   }
 
+  /** 遊戲自己常用一句罐頭話頂上，看不出是模型沒回；這裡說一聲原因 */
+  async function tellIfFailed<T>(call: Promise<T>): Promise<T> {
+    try {
+      return await call;
+    } catch (err) {
+      showNotice("error", `角色這次沒回應：${err instanceof Error ? err.message : "請稍後再試"}`);
+      throw err;
+    }
+  }
+
   async function handleBridgeRequest(action: string, payload: unknown): Promise<unknown> {
     if (!runtimeGame) throw new Error("遊戲未啟動。");
     const template = runtimeGame.templateSnapshot;
@@ -2135,16 +2145,16 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
         || assignments.flatMap(item => item.characterIds)[0]
         || undefined;
       // 每個遊戲同時與單位時間內的模型請求都有上限，避免遊戲程式寫成迴圈時一直扣費。
-      return await runWithCallLimit(gameLlmLimiter, GAME_LLM_LIMIT, runtimeGame.localId, () => (
+      return await tellIfFailed(runWithCallLimit(gameLlmLimiter, GAME_LLM_LIMIT, runtimeGame.localId, () => (
         callGameLLM({ messages, characterId: fallbackCharacterId })
-      ));
+      )));
     }
 
     if (action === "callGlobalLLM") {
       ensureAdvancedAccess();
       const record = payload && typeof payload === "object" ? payload as Record<string, unknown> : {};
       const messages = parseBridgeMessages(record.messages);
-      return await runWithCallLimit(gameLlmLimiter, GAME_LLM_LIMIT, runtimeGame.localId, () => callGameLLM({ messages }));
+      return await tellIfFailed(runWithCallLimit(gameLlmLimiter, GAME_LLM_LIMIT, runtimeGame.localId, () => callGameLLM({ messages })));
     }
 
     if (action === "recordGameEvent") {

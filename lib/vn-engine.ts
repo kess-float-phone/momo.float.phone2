@@ -19,7 +19,7 @@ import { formatCoreMemories, formatLongTermMemories } from "./memory-injector";
 import { prepareShortTermContext } from "./short-term-assembler";
 import { buildCalendarScheduleMarker } from "./calendar-storage";
 import { characterWeekStart } from "./char-routine";
-import { parseVnResponse } from "./vn-parser";
+import { closeVnMarkup, parseVnResponse } from "./vn-parser";
 import type { VnMessage } from "./vn-storage";
 import { createOrGetVnSession, formatBeatsForPrompt, loadVnConfig } from "./vn-storage";
 import { DEFAULT_VN_BILINGUAL_PROMPT, resolveBilingualPrompt } from "./bilingual-prompt-defaults";
@@ -119,7 +119,11 @@ export async function generateVnCompletion(
     appTags: ["vn"],
   });
 
-  const parsed = parseVnResponse(rawOutput);
+  const parsed = parseVnResponse(closeVnMarkup(rawOutput));
+  // 只有空標籤：存進去會多一段空白，不如當成沒寫出來
+  if (!parsed.options && !parsed.frames.some(frame => frame.text.trim() || frame.bg || frame.sprite)) {
+    throw new ChatEngineError("模型回了空白，再試一次；常發生就換模型");
+  }
   return {
     rawText: parsed.rawText,
     frames: parsed.frames,

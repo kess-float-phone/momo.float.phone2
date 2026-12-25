@@ -130,7 +130,7 @@ export function CheckPhoneSteamPage({ character, onBack }: CheckPhoneSteamPagePr
   const [selectedTab, setSelectedTab] = useState<SteamTabId>("recent");
   const [selectedEntryId, setSelectedEntryId] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
-  const [loading, setLoading] = useCheckPhoneRefresh(character.id, "steam", setSnapshot);
+  const [loading, setLoading] = useCheckPhoneRefresh(character.id, "steam", setSnapshot, (message) => setError(message));
   const [error, setError] = useState<string | null>(null);
   const [debugRawOutput, setDebugRawOutput] = useState<string | null>(null);
   const [debugSanitizedOutput, setDebugSanitizedOutput] = useState<string | null>(null);
@@ -202,7 +202,7 @@ export function CheckPhoneSteamPage({ character, onBack }: CheckPhoneSteamPagePr
     setDebugParseMode(nextDebugParseMode ?? null);
     setDebugParseError(nextDebugParseError ?? null);
     setDebugNormalizeError(nextDebugNormalizeError ?? null);
-    setLoading(false);
+    setLoading(false, nextError);
     setLoaded(true);
   }
 

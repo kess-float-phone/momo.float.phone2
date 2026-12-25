@@ -120,7 +120,7 @@ export function CheckPhoneShoppingPage({ character, onBack }: CheckPhoneShopping
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
   const [selectedProduct, setSelectedProduct] = useState<ShoppingProductDetail | null>(null);
   const [loaded, setLoaded] = useState(false);
-  const [loading, setLoading] = useCheckPhoneRefresh(character.id, "shopping", setSnapshot);
+  const [loading, setLoading] = useCheckPhoneRefresh(character.id, "shopping", setSnapshot, (message) => setError(message));
   const [error, setError] = useState<string | null>(null);
   const [debugRawOutput, setDebugRawOutput] = useState<string | null>(null);
   const [confirmClearOpen, setConfirmClearOpen] = useState(false);
@@ -181,7 +181,7 @@ export function CheckPhoneShoppingPage({ character, onBack }: CheckPhoneShopping
     }
     setError(nextError ?? null);
     setDebugRawOutput(rawOutput ?? null);
-    setLoading(false);
+    setLoading(false, nextError);
     setLoaded(true);
   }
 

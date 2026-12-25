@@ -24,6 +24,14 @@ function escapeXmlAttribute(value: string): string {
     .replace(/'/g, "&apos;");
 }
 
+/** 模型寫到一半停了：尾巴殘缺的標籤拿掉，沒收尾的 <scene>、<content> 補上，最後那一幕才不會不見。 */
+export function closeVnMarkup(raw: string): string {
+  let text = raw.replace(/<\/?[a-z][^<>]*$/i, "").trimEnd();
+  text = text.replace(/(<scene(?:\s+[^>]*)?>)((?:(?!<\/scene>|<scene[\s>]|<options>|<\/content>)[\s\S])*)(?=<scene[\s>]|<options>|<\/content>|$)/gi, "$1$2</scene>");
+  if (/<content>/i.test(text) && !/<\/content>/i.test(text)) text += "\n</content>";
+  return text;
+}
+
 /**
  * Parse AI output in `<scene>` XML format into VnFrames.
  */

@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useEffect, useMemo, useRef, useState } from "react";
+import { useId, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import {
   AtSign,
   BookOpenText,
@@ -78,6 +78,7 @@ import {
   type CheckPhoneManifest,
   type CheckPhoneSnapshot,
 } from "@/lib/checkphone-config";
+import { beginCheckPhoneRefresh, endCheckPhoneRefresh, isCheckPhoneRefreshing, subscribeCheckPhoneRefresh, takeCheckPhoneFailure } from "@/lib/checkphone-refresh-tracker";
 import { generateCheckPhoneAppBatch, generateCheckPhoneManifest } from "@/lib/checkphone-engine";
 import {
   clearPhoneManifest,
@@ -388,9 +389,13 @@ export function CheckPhoneApp({ onClose }: CheckPhoneAppProps) {
   const [confirmClearHistoryCharId, setConfirmClearHistoryCharId] = useState<string | null>(null);
   const [confirmDeleteHistoryEntry, setConfirmDeleteHistoryEntry] = useState<{ characterId: string; entryId: string; label: string } | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => { mountedRef.current = false; };
+  }, []);
   const [batchOpen, setBatchOpen] = useState(false);
   const [batchAppIds, setBatchAppIds] = useState<CheckPhoneAppId[]>([]);
-  const [batchLoading, setBatchLoading] = useState(false);
   const [batchStatus, setBatchStatus] = useState<{ success: boolean; message: string } | null>(null);
   const [unreadAppIdsByCharacter, setUnreadAppIdsByCharacter] = useState<Record<string, CheckPhoneAppId[]>>({});
   const [promptEditorOpen, setPromptEditorOpen] = useState(false);
@@ -471,7 +476,26 @@ export function CheckPhoneApp({ onClose }: CheckPhoneAppProps) {
     () => characters.find((item) => item.id === activeCharId) ?? null,
     [characters, activeCharId],
   );
-  const activeState = activeCharId ? states[activeCharId] : undefined;
+  // 進行中的記在畫面外面：離開再回來還看得到在寫，不會按第二次又算一次
+  const [, redrawRefreshing] = useReducer((count: number) => count + 1, 0);
+  useEffect(() => subscribeCheckPhoneRefresh(redrawRefreshing), []);
+  const manifestLoading = !!activeCharId && isCheckPhoneRefreshing(`${activeCharId}:manifest`);
+  const batchLoading = !!activeCharId && isCheckPhoneRefreshing(`${activeCharId}:batch`);
+  const storedState = activeCharId ? states[activeCharId] : undefined;
+  const activeState: ManifestState | undefined = storedState || manifestLoading
+    ? { manifest: null, loaded: false, error: null, debugRawOutput: null, ...storedState, loading: manifestLoading }
+    : undefined;
+  // 寫完（不管是這個畫面按的、還是離開前按的）換上存好的那份；沒寫成就說原因
+  useEffect(() => {
+    if (!activeCharId || !storedState?.loaded || manifestLoading || batchLoading) return;
+    const saved = readPhoneManifestCache(activeCharId);
+    const failure = takeCheckPhoneFailure(`${activeCharId}:manifest`) ?? takeCheckPhoneFailure(`${activeCharId}:batch`);
+    if (!failure && (!saved || saved === storedState.manifest)) return;
+    setStates((prev) => ({
+      ...prev,
+      [activeCharId]: { ...prev[activeCharId], manifest: saved ?? prev[activeCharId].manifest, error: failure ?? prev[activeCharId].error },
+    }));
+  }, [activeCharId, storedState, manifestLoading, batchLoading]);
   const manifest = activeState?.manifest ?? null;
   const isEmbeddedAppOpen =
     !!activeCharacter &&
@@ -488,11 +512,10 @@ export function CheckPhoneApp({ onClose }: CheckPhoneAppProps) {
   }, [activeCharId, selectedAppId, isEmbeddedAppOpen]);
 
   function updateUnreadApps(characterId: string, update: (current: CheckPhoneAppId[]) => CheckPhoneAppId[]) {
-    setUnreadAppIdsByCharacter((previous) => {
-      const nextIds = [...new Set(update(previous[characterId] || []))];
-      saveCheckPhoneUnreadAppIds(characterId, nextIds);
-      return { ...previous, [characterId]: nextIds };
-    });
+    // 直接從存檔改起：批次寫完時這個畫面可能已經關掉，紅點也要記下來
+    const nextIds = [...new Set(update(loadCheckPhoneUnreadAppIds(characterId)))];
+    saveCheckPhoneUnreadAppIds(characterId, nextIds);
+    setUnreadAppIdsByCharacter((previous) => ({ ...previous, [characterId]: nextIds }));
   }
 
   function openApp(appId: CheckPhoneAppId) {
@@ -574,7 +597,9 @@ export function CheckPhoneApp({ onClose }: CheckPhoneAppProps) {
   }, [activeCharacter, selectedAppId]);
 
   async function handleGenerate() {
-    if (!activeCharId || activeState?.loading) return;
+    if (!activeCharId || manifestLoading) return;
+    const runKey = `${activeCharId}:manifest`;
+    beginCheckPhoneRefresh(runKey);
     setStates((prev) => ({
       ...prev,
       [activeCharId]: {
@@ -590,11 +615,13 @@ export function CheckPhoneApp({ onClose }: CheckPhoneAppProps) {
       manifest: nextManifest,
       error,
       debugRawOutput,
-    } = await generateCheckPhoneManifest(activeCharId);
+    } = await generateCheckPhoneManifest(activeCharId)
+      .catch((err: unknown) => ({ manifest: null, error: err instanceof Error ? err.message : "生成失敗", debugRawOutput: "" }));
     if (nextManifest) {
       await savePhoneManifest(nextManifest);
       setManifestsCacheMap((prev) => ({ ...prev, [activeCharId]: nextManifest }));
     }
+    endCheckPhoneRefresh(runKey, nextManifest ? undefined : error);
 
     setStates((prev) => ({
       ...prev,
@@ -625,18 +652,40 @@ export function CheckPhoneApp({ onClose }: CheckPhoneAppProps) {
       if (batchAppIds.length === 0) setBatchStatus({ success: false, message: "請至少選擇一個應用。" });
       return;
     }
-    setBatchLoading(true);
+    const busyApps = batchAppIds.filter((appId) => isCheckPhoneRefreshing(`${activeCharId}:${appId}`));
+    if (busyApps.length > 0) {
+      setBatchStatus({ success: false, message: `${busyApps.map((appId) => checkPhoneUiLabel(CHECKPHONE_APP_SPECS[appId].label)).join("、")}正在更新，等它好了再一起生成。` });
+      return;
+    }
     setBatchStatus(null);
-    const previousSnapshots = await Promise.all(batchAppIds.map((appId) => loadPhoneSnapshot(activeCharId, appId)));
-    const result = await generateCheckPhoneAppBatch(activeCharId, batchAppIds);
+    const batchKey = `${activeCharId}:batch`;
+    // 選到的應用一起標成更新中：點進去看得到在寫，也不會再單獨送一次
+    const appKeys = batchAppIds.map((appId) => `${activeCharId}:${appId}`);
+    [batchKey, ...appKeys].forEach(beginCheckPhoneRefresh);
+    let status: { success: boolean; message: string } = { success: false, message: "批次生成失敗，請再試一次。" };
+    try {
+      status = await runBatch(activeCharId, batchAppIds);
+    } catch (err) {
+      if (err instanceof Error) status = { success: false, message: err.message };
+    } finally {
+      setBatchStatus(status);
+      appKeys.forEach((key) => endCheckPhoneRefresh(key));
+      // 視窗還開著就看視窗裡的說明；人已經離開，回來時才在桌面上說
+      endCheckPhoneRefresh(batchKey, status.success || mountedRef.current ? undefined : status.message);
+    }
+  }
+
+  async function runBatch(characterId: string, appIds: CheckPhoneAppId[]): Promise<{ success: boolean; message: string }> {
+    const previousSnapshots = await Promise.all(appIds.map((appId) => loadPhoneSnapshot(characterId, appId)));
+    const result = await generateCheckPhoneAppBatch(characterId, appIds);
     const now = new Date().toISOString();
     let savedCount = 0;
     for (const item of result.items) {
       if (!item.payload) continue;
       const previous = previousSnapshots.find((snapshot) => snapshot?.appId === item.appId);
       const snapshot: CheckPhoneSnapshot = {
-        id: `${activeCharId}:${item.appId}`,
-        characterId: activeCharId,
+        id: `${characterId}:${item.appId}`,
+        characterId,
         appId: item.appId,
         generatedAt: previous?.generatedAt ?? now,
         updatedAt: now,
@@ -647,18 +696,12 @@ export function CheckPhoneApp({ onClose }: CheckPhoneAppProps) {
       savedCount += 1;
     }
     const generatedAppIds = result.items.filter((item) => item.payload).map((item) => item.appId);
-    if (generatedAppIds.length > 0) {
-      updateUnreadApps(activeCharId, (current) => [...current, ...generatedAppIds]);
-    }
+    if (generatedAppIds.length > 0) updateUnreadApps(characterId, (current) => [...current, ...generatedAppIds]);
+    if (result.error) return { success: false, message: result.error };
     const failures = result.items.filter((item) => !item.payload).map((item) => checkPhoneUiLabel(CHECKPHONE_APP_SPECS[item.appId].label));
-    if (result.error) {
-      setBatchStatus({ success: false, message: result.error });
-    } else if (failures.length > 0) {
-      setBatchStatus({ success: savedCount > 0, message: `已更新 ${savedCount} 個；${failures.join("、")}沒有更新，已保留上次內容，可單獨重試。` });
-    } else {
-      setBatchStatus({ success: true, message: `已用一次 API 呼叫更新 ${savedCount} 個應用。` });
-    }
-    setBatchLoading(false);
+    return failures.length > 0
+      ? { success: savedCount > 0, message: `已更新 ${savedCount} 個；${failures.join("、")}沒有更新，已保留上次內容，可單獨重試。` }
+      : { success: true, message: `已用一次 API 呼叫更新 ${savedCount} 個應用。` };
   }
 
   const handleBack = () => {

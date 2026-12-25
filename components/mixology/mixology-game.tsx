@@ -6,7 +6,8 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { ChevronLeft, Copy, History, MoreHorizontal, Pencil, Plus, RotateCcw, Send, Sun, WandSparkles, X } from "lucide-react";
-import { continueMix, editMixTurn, generateMixReply, canReplayMixFrom, MIX_STORE_SNAPSHOT_TURNS, mixTurnRawText, recordMixPanelStore, refreshMixOpening, regenerateMixTail, rerollMixReply, rerunMixFilters, runMixEditSync, runMixSessionEnd, truncateMixAfterTurn } from "@/lib/mixology/engine";
+import { continueMix, editMixTurn, generateMixReply, canReplayMixFrom, MIX_STORE_SNAPSHOT_TURNS, mixTurnRawText, recordMixPanelStore, refreshMixOpening, regenerateMixTail, rerollMixReply, rerunMixFilters, runMixEditSync, runMixSessionEnd, truncateMixAfterTurn, type MixReplyResult } from "@/lib/mixology/engine";
+import { beginGenerationRun } from "@/lib/generation-runs";
 import { createMixPanelSayState, decideMixPanelSay, hasRecentUserActivation, resetMixPanelSayState, type MixPanelSayState } from "@/lib/mixology/panel-say-guard";
 import { findMixConnector, getMixMaterial, getMixSession, isMixBuiltinId, listMixPickables, MIX_CABINET_UPDATED_EVENT, resolveMixRecipeMaterials, saveMixMaterial, saveMixSession } from "@/lib/mixology/storage";
 import { applyMixMacros, MIX_DEFAULT_USER_NAME } from "@/lib/mixology/assembler";
@@ -36,6 +37,8 @@ type GameProps = {
     sessionId: string;
     onBack: () => void;
     onToast: (message: string) => void;
+    /** 有沒有還在寫：寫完前離開，上層先把這個畫面藏著，不拆掉 */
+    onBusyChange?: (sessionId: string, busy: boolean) => void;
 };
 
 /** 一輪裡要渲染的一塊（狀態列/小劇場）：皮 + 這一輪的原文 */
@@ -133,7 +136,7 @@ function StateBar({ state }: { state: MixState }) {
     );
 }
 
-export function MixologyGame({ sessionId, onBack, onToast }: GameProps) {
+export function MixologyGame({ sessionId, onBack, onToast, onBusyChange }: GameProps) {
     const [session, setSession] = useState<MixSession | null>(() => getMixSession(sessionId));
     const [input, setInput] = useState("");
     const [busy, setBusy] = useState(false);
@@ -145,6 +148,8 @@ export function MixologyGame({ sessionId, onBack, onToast }: GameProps) {
     const liveRef = useRef("");
     const liveFrameRef = useRef(0);
     const busyRef = useRef(false);
+    /** 上一次送的是不是「重說」：沒寫成時「再試一次」要再重說，不是往下接 */
+    const lastWasRerollRef = useRef(false);
     const [editing, setEditing] = useState<{ id: string; draft: string } | null>(null);
     /**
      * 編輯彈層的鍵盤適配（iOS）：彈層高、輸入框更高，鍵盤一齣 WebKit 會滾動整頁
@@ -632,7 +637,11 @@ export function MixologyGame({ sessionId, onBack, onToast }: GameProps) {
         else applyStick();
     }, [applyStick]);
 
-    useEffect(() => () => abortRef.current?.abort(), []);
+    useEffect(() => {
+        onBusyChange?.(sessionId, busy);
+        // 這時不會自動重新整理
+        return busy ? beginGenerationRun(`mix:${sessionId}`) : undefined;
+    }, [busy, sessionId, onBusyChange]);
 
     // 進對局：還沒開口的局用當前角色卡重取開場白。
     // 開場白是建局時寫死進 turns[0] 的一條訊息，作者改完卡回來本來看不到新的那句；
@@ -732,17 +741,23 @@ export function MixologyGame({ sessionId, onBack, onToast }: GameProps) {
         );
     }
 
-    const run = async (action: (signal: AbortSignal, commit: () => void, onDelta: (chunk: string) => void) => Promise<unknown>) => {
+    const run = async (action: (signal: AbortSignal, commit: () => void, onDelta: (chunk: string) => void) => Promise<MixReplyResult>, options?: { replaceLast?: boolean }) => {
         // busy 要等畫面更新才變；連點兩下靠 ref 擋，不會多送一次
         if (busy || busyRef.current) return;
         const controller = new AbortController();
         abortRef.current = controller;
+        lastWasRerollRef.current = options?.replaceLast === true;
         setFailure("");
         setBusy(true);
         busyRef.current = true;
         liveRef.current = "";
         setLive("");
         const commit = () => setSession(getMixSession(sessionId));
+        // 重說：寫成之前存檔裡還是原本那條，畫面先收起來
+        const commitStart = () => {
+            const stored = getMixSession(sessionId);
+            setSession(stored && options?.replaceLast ? { ...stored, turns: stored.turns.slice(0, -1) } : stored);
+        };
         const onDelta = (chunk: string) => {
             liveRef.current += chunk;
             if (liveFrameRef.current) return;
@@ -753,14 +768,16 @@ export function MixologyGame({ sessionId, onBack, onToast }: GameProps) {
         };
         try {
             const pending = action(controller.signal, commit, onDelta);
-            // 重說/回溯那幾條在第一個 await 之前就落庫了，立刻回讀讓介面先變；
+            // 回溯那幾條在第一個 await 之前就落庫了，立刻回讀讓介面先變；
             // 傳送那條的落庫晚於這一拍（落杯前鉤子是非同步的），由引擎回撥 commit 補上
+            commitStart();
+            const result = await pending;
             commit();
-            await pending;
-            commit();
+            if (result.partial) onToast("收到一半斷線，已經收到的先留著；按「繼續」可以接下去（會再算一次）");
             return true;
         } catch (error) {
             commit();
+            console.warn("[Mixology] 這一輪沒寫出來:", error);
             // 不是中文的多半是程式錯誤，不拿給她看
             const message = error instanceof Error && /[\u4e00-\u9fff]/.test(error.message) ? error.message : "出了點問題，再試一次。";
             if (!controller.signal.aborted) setFailure(message);
@@ -796,6 +813,10 @@ export function MixologyGame({ sessionId, onBack, onToast }: GameProps) {
     const retryReply = () => {
         stickRef.current = "bottom";
         const last = getMixSession(sessionId)?.turns.at(-1);
+        if (lastWasRerollRef.current && last?.role === "assistant") {
+            void run((signal, _commit, onDelta) => rerollMixReply(sessionId, signal, onDelta), { replaceLast: true });
+            return;
+        }
         void run((signal, _commit, onDelta) => last?.role === "user"
             ? regenerateMixTail(sessionId, signal, onDelta)
             : continueMix(sessionId, signal, onDelta));
@@ -1369,7 +1390,7 @@ export function MixologyGame({ sessionId, onBack, onToast }: GameProps) {
                 <button
                     type="button"
                     className="mix-icon-btn"
-                    onClick={() => void run((signal, _commit, onDelta) => rerollMixReply(sessionId, signal, onDelta))}
+                    onClick={() => void run((signal, _commit, onDelta) => rerollMixReply(sessionId, signal, onDelta), { replaceLast: true })}
                     disabled={!canReroll}
                     aria-label="重說"
                     title="重說"
@@ -1637,7 +1658,7 @@ export function MixologyGame({ sessionId, onBack, onToast }: GameProps) {
                                             // meta 與機括鉤子讀的都是快照，不是酒櫃裡的即時卡；
                                             // 還沒開口的局順手把開場白換成新版（refreshMixOpening 自己判）
                                             const fresh = getMixSession(sessionId);
-                                            const nextName = material.charName.trim() || material.name;
+                                            const nextName = material.charName?.trim() || material.name;
                                             if (fresh && nextName && nextName !== fresh.charName) saveMixSession({ ...fresh, charName: nextName });
                                             refreshMixOpening(sessionId);
                                         }
