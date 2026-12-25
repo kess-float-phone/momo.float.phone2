@@ -87,8 +87,10 @@
   animation: dream-sink .95s ease-in both;
 }
 .dream-descent::before, .dream-descent::after {
-  content: ""; position: absolute; inset: -30%;
-  background: var(--cloud), #8da8c0; background-blend-mode: luminosity;
+  content: ""; position: absolute; inset: 12% -4% 0;
+  background: var(--cloud), #8da8c0;
+  background-position: 50% 90%;
+  background-blend-mode: luminosity;
   mask-image: radial-gradient(ellipse, black 5%, transparent 66%);
   animation: dream-join .85s ease-out both;
 }
