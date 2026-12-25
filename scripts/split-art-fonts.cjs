@@ -1,14 +1,17 @@
 // 照圖頁面的共用字型：明體數字兩份（小字、大字）＋細黑體中文分片。
 // 用法：在裝了 subset-font 的資料夾執行
-// NODE_PATH=<該資料夾>/node_modules node scripts/split-art-fonts.cjs <SourceSerif4[opsz,wght].ttf> <Newsreader[opsz,wght].ttf> <NotoSansTC[wght].ttf>
+// NODE_PATH=<該資料夾>/node_modules node scripts/split-art-fonts.cjs <SourceSerif4[opsz,wght].ttf> <Newsreader[opsz,wght].ttf> <NotoSansTC[wght].ttf> <NotoSerifTC[wght].ttf>
 const fs=require("fs"),path=require("path");
 const subsetFont=require("subset-font");const R=path.join(__dirname,"..")+"/";
-const [,,serif,news,sans]=process.argv;
+const [,,serif,news,sans,song]=process.argv;
 const parse=s=>s.split(",").flatMap(r=>{const [a,b]=r.trim().slice(2).split("-").map(x=>parseInt(x,16));return Array.from({length:(b??a)-a+1},(_,i)=>a+i)});
 (async()=>{
 const D=R+"public/fonts/art-digits/";const digits="$%+,-./0123456789:<−";
 const write=async(f,src,text,axes)=>{const b=await subsetFont(fs.readFileSync(src),text,{targetFormat:"woff2",variationAxes:axes});fs.writeFileSync(f,b);return b.length};
 console.log("小數字",await write(D+"serif-digits.woff2",serif,digits,{opsz:11,wght:365}),"大數字",await write(D+"serif-digits-large.woff2",news,digits,{opsz:60,wght:320}));
+// 全形標點與常用符號：Big5 分片沒收到的，細明體、細黑體各補一片（400 的明體本來就有）。範圍要和 styles/art-fonts.css 一致
+const punct="U+D7,U+F7,U+2015-2016,U+2025,U+2030,U+2032-2033,U+203B,U+20AC,U+2103,U+2190-2193,U+25CB,U+25CF,U+2605-2606,U+3000,U+3003-300B,U+300E-301F,U+3021-303F,U+30FB,U+FE30-FE4F,U+FF01-FF0B,U+FF0D-FF5E,U+FFE5";const marks=String.fromCodePoint(...parse(punct));
+console.log("標點 細明體",await write(R+"public/fonts/atelier/tc/serif-light-punct.woff2",song,marks,{wght:300}),"細黑體",await write(R+"public/fonts/atelier/tc/sans-light-punct.woff2",sans,marks,{wght:300}));
 // Big5 常用字（A440–C67E）
 const dec=new TextDecoder("big5");const need=new Set();for(let h=0xa4;h<=0xc6;h++)for(let l=0x40;l<=0xfe;l++){if(l>0x7e&&l<0xa1)continue;if(h===0xc6&&l>0x7e)break;const c=dec.decode(new Uint8Array([h,l]));if(c.length===1&&c!=="\ufffd")need.add(c.codePointAt(0))}
 const css=fs.readFileSync(R+"styles/atelier-tc.css","utf8");
