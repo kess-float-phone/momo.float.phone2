@@ -30,7 +30,7 @@ import { LedgerApp } from "@/components/ledger/ledger-app";
 import { VocabApp } from "@/components/vocab/vocab-app";
 import { RealWorldWeatherScheduler } from "@/lib/real-world/scheduler";
 import { FutureLettersScheduler } from "@/lib/future-letters-scheduler";
-import { DesktopLetterEnvelope } from "@/components/letters/letter-envelope";
+import { DesktopLetterEnvelope, useUnopenedLetters } from "@/components/letters/letter-envelope";
 import { FloatInvitesScheduler } from "@/lib/float-invites-scheduler";
 import { AutoScheduleScheduler } from "@/lib/auto-schedule-scheduler";
 import { PhoneQaApp } from "@/components/phone-qa-app";
@@ -1108,6 +1108,7 @@ export function DesktopShell({ initialThemeProfile, initialThemeAssets }: Deskto
   const customAppUpdateCheckingRef = useRef<Set<string>>(new Set());
   const activeAppRef = useRef<DesktopIconId | null>(null);
   const [customAppBadges, setCustomAppBadges] = useState<Record<string, number>>({});
+  const unopenedLetters = useUnopenedLetters();
   const [customAppBackgroundRuns, setCustomAppBackgroundRuns] = useState<CustomAppBackgroundEventRun[]>([]);
   const [customAppBackgroundToolRuns, setCustomAppBackgroundToolRuns] = useState<CustomAppBackgroundToolRun[]>([]);
   const backgroundRunSeqRef = useRef(0);
@@ -4750,12 +4751,13 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
                                 const folderBadge = folder.icons.reduce((sum, memberId) => {
                                   const appId = customAppIdFromIconId(memberId);
                                   if (appId) return sum + (customAppBadges[appId] ?? 0);
-                                  return sum;
+                                  return memberId === "letters" ? sum + unopenedLetters : sum;
                                 }, 0);
                                 return (
                                   <button
                                     key={iconId}
                                     data-flip-id={`icon:${iconId}`}
+                                    data-letters-icon={folder.icons.includes("letters") || undefined}
                                     className={itemClass}
                                     style={{ gridRow: pos.row, gridColumn: pos.col }}
                                     onClick={() => { if (!editMode) { setFolderPageIndex(0); setOpenFolderId(iconId); } }}
@@ -4787,11 +4789,12 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
                               const iconImageUrl = iconSkinUrl || customIconUrl;
                               const hasImageIcon = Boolean(iconImageUrl);
                               // 聊天圖示右上角不顯示未讀紅點（使用者偏好）：未讀只在聊天會話列表內以紅點展示
-                              const badgeCount = customApp ? customAppBadges[customApp.id] ?? 0 : 0;
+                              const badgeCount = customApp ? customAppBadges[customApp.id] ?? 0 : iconId === "letters" ? unopenedLetters : 0;
                               return (
                                 <button
                                   key={iconId}
                                   data-flip-id={`icon:${iconId}`}
+                                  data-letters-icon={iconId === "letters" || undefined}
                                   className={itemClass}
                                   style={{ gridRow: pos.row, gridColumn: pos.col }}
                                   onClick={() => { if (!editMode) openApp(iconId); }}
@@ -5172,7 +5175,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
                                 ? memberCustomApp.iconDataUrl ?? null
                                 : null;
                               const memberImageUrl = memberSkinUrl || memberCustomUrl;
-                              const memberBadge = memberCustomApp ? customAppBadges[memberCustomApp.id] ?? 0 : 0;
+                              const memberBadge = memberCustomApp ? customAppBadges[memberCustomApp.id] ?? 0 : memberId === "letters" ? unopenedLetters : 0;
                               return (
                                 <button
                                   key={memberId}
