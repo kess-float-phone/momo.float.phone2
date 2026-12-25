@@ -1,11 +1,10 @@
 // components/focus/focus-app.tsx — 專注：番茄鐘陪伴。以結束時間為準，切換 App 或重新整理都不會走掉。
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { ChevronDown, Coffee, Pause, Play, UserRound } from "lucide-react";
 import { ArtBackdrop } from "@/components/ui/art-backdrop";
 import { PageShell } from "@/components/ui/page-shell";
-import { RollingNumber } from "@/components/ui/rolling-number";
 import { loadCharacters } from "@/lib/character-storage";
 import { pickDefaultCharacterId } from "@/lib/recent-character";
 import { useVisibleInterval } from "@/lib/use-visible-timer";
@@ -56,6 +55,37 @@ function tickPath(major: boolean): string {
 const MINOR_TICKS = tickPath(false);
 const MAJOR_TICKS = tickPath(true);
 
+/** 換掉的那一位輕輕浮出來，沒變的不動；走動時每秒只有一兩位在換。 */
+function FocusTime({ value }: { value: string }) {
+  return (
+    <span className="fcs-time" role="text" aria-label={value}>
+      {Array.from(value).map((char, i) => (
+        <span key={`${i - value.length}${char}`} className={char === ":" ? "fcs-colon" : "fcs-digit"} aria-hidden="true">{char}</span>
+      ))}
+    </span>
+  );
+}
+
+const motionOff = (el: Element) =>
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches || el.closest('[data-ui-motion="off"]') !== null;
+
+/** 狀態切換後版面位置變了，從原本的位置滑過去（只動 transform，一次性）。 */
+function useGlide(ref: RefObject<HTMLElement | null>, state: string) {
+  const last = useRef<{ state: string; left: number; top: number } | null>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const next = { state, left: el.offsetLeft, top: el.offsetTop };
+    const prev = last.current;
+    last.current = next;
+    if (!prev || prev.state === state) return;
+    const x = prev.left - next.left;
+    const y = prev.top - next.top;
+    if ((!x && !y) || typeof el.animate !== "function" || motionOff(el)) return;
+    el.animate([{ transform: `translate(${x}px, ${y}px)` }, { transform: "none" }], { duration: 420, easing: "cubic-bezier(.3, 0, .1, 1)" });
+  });
+}
+
 /** 錶盤自己每秒更新，外面整頁不跟著重畫；沒在走的時候連計時都停。 */
 function FocusClock({ session, minutes, done, onTick }: { session: FocusSession | null; minutes: number; done: boolean; onTick: () => void }) {
   const [now, setNow] = useState(() => Date.now());
@@ -64,22 +94,27 @@ function FocusClock({ session, minutes, done, onTick }: { session: FocusSession 
   useVisibleInterval(() => { setNow(Date.now()); onTick(); }, 1000, going);
 
   const paused = session !== null && !going;
+  // 做完時順著走完最後一點回到頂端；放棄時走比較近的那邊回去
+  const hand = useRef({ turns: 0, ratio: 0, arc: 0 });
   const ratio = session ? elapsedRatio(session, now) : 0;
+  if (session) {
+    hand.current.ratio = ratio;
+    hand.current.arc = ratio;
+  } else if (hand.current.ratio > 0) {
+    if (hand.current.ratio > 0.5) hand.current.turns += 1;
+    hand.current.ratio = 0;
+  }
   const shownMs = session ? Math.min(remainingMs(session, now), session.minutes * 60_000) : minutes * 60_000;
   // 指針尖端走到下半圈會落在深色雲海上，那一段跟著提亮
   const lift = Math.min(1, Math.max(0, (-Math.cos(ratio * 2 * Math.PI) - 0.5) * 4));
 
+  const phaseText = !session ? (done ? "完成了" : "準備好了") : paused ? "先停一下" : session.phase === "focus" ? "專注中" : "休息中";
+
   return (
     <div className="fcs-clock" data-phase={session?.phase ?? "idle"} data-going={going ? "1" : "0"} data-paused={paused ? "1" : "0"} style={{ ["--lift" as string]: `${Math.round(lift * 100)}%` }}>
+      <span className="fcs-rim" aria-hidden="true" />
       <svg viewBox="0 0 300 300" className="fcs-dial" aria-hidden="true">
         <defs>
-          <linearGradient id="fcs-rim" x1="0.1" y1="0" x2="0.9" y2="1">
-            <stop offset="0" stopColor="#fff" stopOpacity="0.95" />
-            <stop offset="0.35" stopColor="#fff" stopOpacity="0.8" />
-            <stop offset="0.62" stopColor="#fff" stopOpacity="0.5" />
-            <stop offset="0.82" stopColor="#fff" stopOpacity="0.95" />
-            <stop offset="1" stopColor="#fff" stopOpacity="0.7" />
-          </linearGradient>
           <linearGradient id="fcs-hand" gradientUnits="userSpaceOnUse" x1="0" y1="12" x2="0" y2="77">
             <stop offset="0" className="fcs-hand-tip" />
             <stop offset="1" className="fcs-hand-tail" />
@@ -90,26 +125,23 @@ function FocusClock({ session, minutes, done, onTick }: { session: FocusSession 
           </radialGradient>
         </defs>
         <circle className="fcs-glass" cx="150" cy="150" r="147" />
-        <circle className="fcs-rim" cx="150" cy="150" r="148.6" stroke="url(#fcs-rim)" />
         <circle className="fcs-rim-inner" cx="150.6" cy="149.4" r="145" />
         <path className="fcs-ticks" d={MINOR_TICKS} />
         <path className="fcs-ticks fcs-ticks-major" d={MAJOR_TICKS} />
-        {session && (
-          <circle className="fcs-arc" cx="150" cy="150" r={ARC_R} strokeDasharray={ARC_C} strokeDashoffset={ARC_C * (1 - ratio)} transform="rotate(-90 150 150)" />
-        )}
-        <g className="fcs-hand" transform={`rotate(${(ratio * 360).toFixed(2)} 150 150)`}>
-          {/* 直線的外框寬度是 0，漸層用 rect 才畫得出來；走動時短一點，橫過來才不會碰到數字 */}
-          <rect x="149" y="12" width="2" height={session ? 50 : 65} rx="1" fill="url(#fcs-hand)" />
-          <circle cx="150" cy="10.5" r="9" fill="url(#fcs-glow)" />
-          <circle className="fcs-hand-dot" cx="150" cy="10.5" r="2.9" />
-        </g>
+        <circle className="fcs-arc" cx="150" cy="150" r={ARC_R} strokeDasharray={ARC_C} strokeDashoffset={ARC_C * (1 - (session || !done ? hand.current.arc : 1))} transform="rotate(-90 150 150)" />
       </svg>
+      {/* 指針自成一層，走動只轉這一層，錶盤和整頁都不用重畫 */}
+      <svg viewBox="0 0 300 300" className="fcs-dial fcs-hand" aria-hidden="true" style={{ transform: `rotate(${((hand.current.turns + ratio) * 360).toFixed(2)}deg)` }}>
+        {/* 直線的外框寬度是 0，漸層用 rect 才畫得出來；走動時縮短，橫過來才不會碰到數字 */}
+        <rect className="fcs-hand-line" x="149" y="12" width="2" height="65" rx="1" fill="url(#fcs-hand)" />
+        <circle cx="150" cy="10.5" r="9" fill="url(#fcs-glow)" />
+        <circle className="fcs-hand-dot" cx="150" cy="10.5" r="2.9" />
+      </svg>
+      {done && !session && <span className="fcs-ripple" aria-hidden="true" />}
       <div className="fcs-face-text">
-        <span className="fcs-phase" role="status">
-          {!session ? (done ? "完成了" : "準備好了") : paused ? "先停一下" : session.phase === "focus" ? "專注中" : "休息中"}
-        </span>
-        <RollingNumber className="fcs-time" value={formatClock(shownMs)} />
-        {session && <span className="fcs-progress">{Math.floor(ratio * 100)}% · {session.minutes} 分鐘</span>}
+        <span className="fcs-phase" role="status"><span key={phaseText} className="fcs-swap">{phaseText}</span></span>
+        <FocusTime value={formatClock(shownMs)} />
+        {session && <span className="fcs-progress fcs-swap">{Math.floor(ratio * 100)}% · {session.minutes} 分鐘</span>}
       </div>
     </div>
   );
@@ -126,7 +158,7 @@ function Companion({ char, line }: { char: CharLite | undefined; line: string })
         </span>
       )}
       {char && <span className="fcs-with-name">{char.name}</span>}
-      {line && <p className="fcs-line">{line}</p>}
+      {line && <p key={line} className="fcs-line fcs-swap">{line}</p>}
     </div>
   );
 }
@@ -138,10 +170,14 @@ export function FocusApp({ onClose }: { onClose: () => void }) {
   const [session, setSession] = useState<FocusSession | null>(null);
   const [history, setHistory] = useState<FocusHistoryEntry[]>([]);
   const [done, setDone] = useState<{ minutes: number; characterId: string; line: string } | null>(null);
-  const [showWeek, setShowWeek] = useState(false);
+  const [week, setWeek] = useState<"open" | "closing" | null>(null);
+  // 開始、放棄、做完之後才播換場，進頁面時直接是定稿
+  const [live, setLive] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const bodyRef = useRef<HTMLDivElement>(null);
   const weekRef = useRef<HTMLDivElement>(null);
+  const mainBtnRef = useRef<HTMLButtonElement>(null);
+  const statsRef = useRef<HTMLButtonElement>(null);
 
   const refresh = useCallback(() => {
     setSession(loadFocusSession());
@@ -166,6 +202,7 @@ export function FocusApp({ onClose }: { onClose: () => void }) {
     if (t >= s.endAt) {
       const finished = completeFocusSession(s.id, s.endAt);
       refresh();
+      setLive(true);
       if (finished) {
         setDone({ minutes: finished.minutes, characterId: finished.characterId, line: "" });
         void sayFocusEnd(finished).then(line => setDone(d => (d && d.characterId === finished.characterId ? { ...d, line } : d)));
@@ -187,11 +224,18 @@ export function FocusApp({ onClose }: { onClose: () => void }) {
     el.addEventListener("scroll", onScroll, { passive: true });
     return () => el.removeEventListener("scroll", onScroll);
   }, []);
-  useEffect(() => { if (showWeek) weekRef.current?.scrollIntoView({ block: "end" }); }, [showWeek]);
+  useEffect(() => {
+    if (week === "open") weekRef.current?.scrollIntoView({ block: "end" });
+    if (week !== "closing") return;
+    bodyRef.current?.scrollTo({ top: 0 });
+    const timer = window.setTimeout(() => setWeek(null), weekRef.current && !motionOff(weekRef.current) ? 200 : 0);
+    return () => window.clearTimeout(timer);
+  }, [week]);
 
   const start = (phase: "focus" | "break", mins: number) => {
     if (!charId) return;
     setDone(null);
+    setLive(true);
     startFocusSession(charId, mins, phase);
     refresh();
     tick();
@@ -201,6 +245,10 @@ export function FocusApp({ onClose }: { onClose: () => void }) {
   const paused = running && session.endAt === null;
   const companion = chars.find(c => c.id === (session?.characterId ?? done?.characterId ?? charId));
   const line = session ? (session.lines.half ?? session.lines.start ?? "") : done?.line ?? "";
+  const stage = running ? "run" : done ? "done" : "idle";
+  useGlide(mainBtnRef, stage);
+  useGlide(statsRef, stage);
+  const picked = FOCUS_DURATIONS.findIndex(m => m === minutes);
   const summary = summarizeFocus(history);
   const weekMinutes = summary.days.reduce((sum, day) => sum + day.minutes, 0);
   const peak = Math.max(1, ...summary.days.map(d => d.minutes));
@@ -208,14 +256,15 @@ export function FocusApp({ onClose }: { onClose: () => void }) {
   return (
     <PageShell title="專注" onBack={onClose} className={`fcs-page${scrolled ? " is-scrolled" : ""}`} bodyRef={bodyRef}>
       <div className="fcs-sheet">
-        <ArtBackdrop src="/art/chat/sky-focus.webp" tone="#93acd6" className="fcs-sky" />
+        <ArtBackdrop src="/art/chat/sky-focus.webp" tone="#9ab6e6" className="fcs-sky" />
         <FocusClock session={session} minutes={minutes} done={done !== null} onTick={tick} />
 
-        <div className="fcs-mid" data-running={running ? "1" : "0"}>
+        <div key={stage} className="fcs-mid" data-running={running ? "1" : "0"} data-live={live ? "" : undefined}>
           {(running || done) && <Companion char={companion} line={line || (done && !running ? "辛苦了。" : "")} />}
           {!running && (
             <>
               <div className="fcs-chips" role="group" aria-label="專注多久">
+                {picked >= 0 && <span className="fcs-pill" style={{ transform: `translateX(${picked * 100}%)` }} aria-hidden="true"><i>{minutes} 分鐘</i></span>}
                 {FOCUS_DURATIONS.map(m => (
                   <button key={m} type="button" className="fcs-chip" aria-pressed={minutes === m} onClick={() => setMinutes(m)}>
                     <span>{m} 分鐘</span>
@@ -224,7 +273,7 @@ export function FocusApp({ onClose }: { onClose: () => void }) {
               </div>
               <p className="fcs-hint">{done ? `這 ${done.minutes} 分鐘算你的，喝口水吧` : `做完休息 ${FOCUS_BREAK_MINUTES} 分鐘`}</p>
               <div className="fcs-pick">
-                <UserRound size={22} strokeWidth={1.2} aria-hidden="true" />
+                <UserRound size={22} strokeWidth={1} aria-hidden="true" />
                 <label htmlFor="fcs-companion">陪你的人</label>
                 {chars.length === 0 ? (
                   <span className="fcs-pick-empty">還沒有角色，先到「角色」建一個</span>
@@ -241,45 +290,49 @@ export function FocusApp({ onClose }: { onClose: () => void }) {
           )}
         </div>
 
-        {running ? (
-          <div className="fcs-actions">
-            <button
-              type="button"
-              className="fcs-btn"
-              onClick={() => { if (paused) resumeFocusSession(); else pauseFocusSession(); refresh(); tick(); }}
-            >
-              {paused ? <Play size={16} fill="currentColor" strokeWidth={0} aria-hidden="true" /> : <Pause size={14} fill="currentColor" strokeWidth={1} aria-hidden="true" />}
-              {paused ? "繼續" : "暫停"}
-            </button>
-            <button type="button" className="fcs-btn fcs-btn-quiet" onClick={() => { giveUpFocusSession(); refresh(); }}>
+        <div className="fcs-actions">
+          <button
+            ref={mainBtnRef}
+            type="button"
+            className="fcs-btn"
+            disabled={!running && !charId}
+            onClick={() => {
+              if (!running) { start("focus", minutes); return; }
+              if (paused) resumeFocusSession(); else pauseFocusSession();
+              refresh();
+              tick();
+            }}
+          >
+            <span key={running && !paused ? "pause" : running ? "resume" : "start"} className="fcs-btn-in fcs-swap">
+              {running && !paused
+                ? <><Pause size={14} fill="currentColor" strokeWidth={1} aria-hidden="true" />暫停</>
+                : <><Play size={16} fill="currentColor" strokeWidth={0} aria-hidden="true" />{running ? "繼續" : "開始"}</>}
+            </span>
+          </button>
+          {running && (
+            <button key="quit" type="button" className="fcs-btn fcs-btn-quiet fcs-swap" onClick={() => { setLive(true); giveUpFocusSession(); refresh(); }}>
               {session.phase === "focus" ? "放棄" : "不休息了"}
             </button>
-          </div>
-        ) : (
-          <div className="fcs-actions">
-            <button type="button" className="fcs-btn" disabled={!charId} onClick={() => start("focus", minutes)}>
-              <Play size={16} fill="currentColor" strokeWidth={0} aria-hidden="true" />開始
+          )}
+          {!running && done && (
+            <button key="break" type="button" className="fcs-btn fcs-btn-quiet fcs-swap" disabled={!charId} onClick={() => start("break", FOCUS_BREAK_MINUTES)}>
+              <Coffee size={16} strokeWidth={1.2} aria-hidden="true" />休息 {FOCUS_BREAK_MINUTES} 分鐘
             </button>
-            {done && (
-              <button type="button" className="fcs-btn fcs-btn-quiet" disabled={!charId} onClick={() => start("break", FOCUS_BREAK_MINUTES)}>
-                <Coffee size={16} strokeWidth={1.2} aria-hidden="true" />休息 {FOCUS_BREAK_MINUTES} 分鐘
-              </button>
-            )}
-          </div>
-        )}
+          )}
+        </div>
 
-        <button type="button" className="fcs-stats" aria-expanded={showWeek} aria-label={`今天 ${summary.today} 分鐘，最近 7 天 ${weekMinutes} 分鐘，看每天`} onClick={() => setShowWeek(v => !v)}>
+        <button ref={statsRef} type="button" className="fcs-stats" aria-expanded={week === "open"} aria-label={`今天 ${summary.today} 分鐘，最近 7 天 ${weekMinutes} 分鐘，看每天`} onClick={() => setWeek(w => (w === "open" ? "closing" : "open"))}>
           <span><small>今天</small>{summary.today} 分鐘</span>
-          <span><small>最近 7 天<ChevronDown size={12} strokeWidth={1.2} aria-hidden="true" /></small>{weekMinutes} 分鐘</span>
+          <span><small>最近 7 天<ChevronDown size={10} strokeWidth={1.4} aria-hidden="true" /></small>{weekMinutes} 分鐘</span>
         </button>
-        {showWeek && (
-          <div className="fcs-week" ref={weekRef}>
-            {summary.days.map(d => {
+        {week && (
+          <div className="fcs-week" ref={weekRef} data-closing={week === "closing" ? "" : undefined}>
+            {summary.days.map((d, i) => {
               const wd = WEEKDAYS[new Date(`${d.date}T00:00:00`).getDay()];
               return (
                 <div key={d.date} className="fcs-day" title={`${d.date}：${d.minutes} 分鐘`}>
                   <span>{d.minutes}</span>
-                  <i aria-hidden="true"><b style={{ transform: `scaleY(${d.minutes / peak})` }} /></i>
+                  <i aria-hidden="true"><b style={{ transform: `scaleY(${d.minutes / peak})`, animationDelay: `${i * 35}ms` }} /></i>
                   <span>{wd}</span>
                 </div>
               );
