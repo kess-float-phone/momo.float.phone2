@@ -4,7 +4,7 @@
 // 只負責看和選；新增、匯入、世界、搬移的實際動作都由 phone-character-app 傳進來。
 
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { Check, ChevronRight, MessageCircle, Pencil } from "lucide-react";
+import { Check, ChevronRight, Pencil } from "lucide-react";
 import type { Character } from "@/lib/character-types";
 import type { CharacterWorldGroup } from "@/lib/character-world-storage";
 
@@ -15,6 +15,15 @@ export function portraitStyle(char: Pick<Character, "polaroidImageX" | "polaroid
   const zoom = char.polaroidImageZoom ?? 1;
   if (x === 50 && y === 50 && zoom === 1) return { objectPosition: "50% 8%" };
   return { objectPosition: `${100 - x}% ${100 - y}%`, transform: zoom === 1 ? undefined : `scale(${zoom})` };
+}
+
+/** 設計圖的對話圖示：扁一點的橢圓，尾巴在左下 */
+function ChatBubble() {
+  return (
+    <svg width="15.4" height="14.4" viewBox="0 0 16 15" fill="none" stroke="currentColor" strokeWidth="0.98" strokeLinejoin="round" aria-hidden="true">
+      <path d="M8.1.9c4 0 7 2.6 7 5.9s-3 5.9-7 5.9c-1 0-2-.15-2.9-.45L1.9 13.6l.75-3.1C1.6 9.5 1.1 8.2 1.1 6.8 1.1 3.500 4.100.9 8.1.9Z" />
+    </svg>
+  );
 }
 
 function initialOf(name: string): string {
@@ -252,10 +261,10 @@ export function CharacterHome({ characters, worldName, selectedId, onSelect, onO
           </div>
           <div className="cs-name" aria-live="polite">
             <h2 key={current.id}>{current.name || "未命名"}</h2>
-            <button type="button" aria-label={`編輯${current.name || "未命名"}`} onClick={() => onEdit(current)}><Pencil size={15} /></button>
+            <button type="button" aria-label={`編輯${current.name || "未命名"}`} onClick={() => onEdit(current)}><Pencil size={14.5} /></button>
           </div>
           <button type="button" className="cs-chat" onClick={() => onChat(current)}>
-            <MessageCircle size={18} aria-hidden="true" />開始聊天
+            <ChatBubble />開始聊天
           </button>
           <div className="cs-gap" />
           <div className="cs-rail">
