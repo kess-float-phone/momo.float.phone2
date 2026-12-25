@@ -1,6 +1,6 @@
 "use client";
 
-// 管理中心（僅管理員可見）：舉報佇列 / 應用審核 / 使用者管理。
+// 管理中心（僅管理員可見）：舉報佇列 / App 審核 / 使用者管理。
 // 依賴 docs/moderation-supabase.sql（role 列 + content_reports 表）。
 
 import { useCallback, useEffect, useState } from "react";
@@ -27,11 +27,11 @@ import {
 } from "@/lib/resource-hub-review";
 
 const TYPE_LABELS: Record<string, string> = {
-  market_app: "市場APP",
+  market_app: "市場 App",
   game: "遊戲",
   game_comment: "遊戲評論",
-  online_doc: "聯機雲內容",
-  online_room: "聯機房間",
+  online_doc: "線上內容",
+  online_room: "連線房間",
 };
 
 type Tab = "reports" | "review" | "share" | "users";
@@ -54,7 +54,7 @@ export function ModerationCenter({ onNotice }: { onNotice?: (msg: string) => voi
     try {
       setReports(await fetchReports(status));
     } catch (err) {
-      notice(err instanceof Error ? err.message : "舉報列表載入失敗");
+      notice(err instanceof Error ? err.message : "檢舉列表載入失敗");
     } finally {
       setReportsLoading(false);
     }
@@ -81,7 +81,7 @@ export function ModerationCenter({ onNotice }: { onNotice?: (msg: string) => voi
     }
   };
 
-  // ── 應用審核 ──
+  // ── App 審核 ──
   const [reviewItems, setReviewItems] = useState<CustomAppMarketItem[]>([]);
   const [reviewLoading, setReviewLoading] = useState(false);
   const [reviewBusyIds, setReviewBusyIds] = useState<Record<string, boolean>>({});
@@ -250,7 +250,7 @@ export function ModerationCenter({ onNotice }: { onNotice?: (msg: string) => voi
     try {
       const banning = user.status !== "disabled";
       await moderationApi({ action: banning ? "banUser" : "unbanUser", userId: user.id });
-      notice(banning ? `已封禁 @${user.username}（無法再登入）` : `已解封 @${user.username}`);
+      notice(banning ? `已停權 @${user.username}（無法再登入）` : `已解除停權 @${user.username}`);
       setFoundUser({ ...user, status: banning ? "disabled" : "active" });
     } catch (err) {
       notice(err instanceof Error ? err.message : "操作失敗");
@@ -278,6 +278,8 @@ export function ModerationCenter({ onNotice }: { onNotice?: (msg: string) => voi
     fontWeight: 600,
     cursor: "pointer",
     color: "inherit",
+    whiteSpace: "nowrap",
+    flexShrink: 0,
   };
   const dangerBtn: React.CSSProperties = { ...btnStyle, color: "var(--c-danger, #d9534f)", borderColor: "rgba(217,83,79,.4)" };
   const segStyle = (active: boolean): React.CSSProperties => ({
@@ -290,8 +292,8 @@ export function ModerationCenter({ onNotice }: { onNotice?: (msg: string) => voi
   return (
     <div style={{ padding: "4px 2px 24px" }}>
       <div style={{ display: "flex", gap: 8, marginBottom: 14 }}>
-        <button type="button" style={segStyle(tab === "reports")} onClick={() => setTab("reports")}>舉報佇列</button>
-        <button type="button" style={segStyle(tab === "review")} onClick={() => setTab("review")}>應用審核</button>
+        <button type="button" style={segStyle(tab === "reports")} onClick={() => setTab("reports")}>檢舉佇列</button>
+        <button type="button" style={segStyle(tab === "review")} onClick={() => setTab("review")}>App 審核</button>
         <button type="button" style={segStyle(tab === "share")} onClick={() => setTab("share")}>集市審核</button>
         <button type="button" style={segStyle(tab === "users")} onClick={() => setTab("users")}>使用者管理</button>
       </div>
@@ -309,7 +311,7 @@ export function ModerationCenter({ onNotice }: { onNotice?: (msg: string) => voi
             </button>
           </div>
           {reportsLoading ? <p style={subStyle}><Loader2 size={13} className="animate-spin" style={{ verticalAlign: -2 }} /> 載入中…</p> : null}
-          {!reportsLoading && reports.length === 0 ? <p style={subStyle}>沒有{reportStatus === "pending" ? "待處理的" : ""}舉報。</p> : null}
+          {!reportsLoading && reports.length === 0 ? <p style={subStyle}>沒有{reportStatus === "pending" ? "待處理的" : ""}檢舉。</p> : null}
           {reports.map(report => (
             <div key={report.id} style={cardStyle}>
               <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
@@ -317,18 +319,18 @@ export function ModerationCenter({ onNotice }: { onNotice?: (msg: string) => voi
                 <span style={subStyle}>{new Date(report.createdAt).toLocaleString()}</span>
               </div>
               <div style={{ margin: "4px 0", wordBreak: "break-all" }}>{report.contentPreview || "（無內容摘要）"}</div>
-              <div style={subStyle}>舉報人：{report.reporterName}{report.reason ? ` · 理由：${report.reason}` : ""}</div>
+              <div style={subStyle}>檢舉人：{report.reporterName}{report.reason ? ` · 理由：${report.reason}` : ""}</div>
               {report.status === "pending" ? (
                 <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
                   <button type="button" style={dangerBtn} disabled={busyIds[report.id]} onClick={() => setConfirmAction({ kind: "takedown", report })}>下架內容</button>
                   {report.contentOwnerId ? (
-                    <button type="button" style={dangerBtn} disabled={busyIds[report.id]} onClick={() => setConfirmAction({ kind: "ban", report })}>封禁作者</button>
+                    <button type="button" style={dangerBtn} disabled={busyIds[report.id]} onClick={() => setConfirmAction({ kind: "ban", report })}>停權作者</button>
                   ) : null}
                   <button
                     type="button"
                     style={btnStyle}
                     disabled={busyIds[report.id]}
-                    onClick={() => void runReportAction(report, { action: "dismiss", reportId: report.id }, "已駁回舉報")}
+                    onClick={() => void runReportAction(report, { action: "dismiss", reportId: report.id }, "已駁回檢舉")}
                   >駁回</button>
                 </div>
               ) : (
@@ -344,11 +346,11 @@ export function ModerationCenter({ onNotice }: { onNotice?: (msg: string) => voi
       {tab === "review" ? (
         <div>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
-            <span style={subStyle}>待審核的市場 APP（需環境變數 APP_MARKET_REVIEW_ENABLED=true 開啟先審後發）</span>
+            <span style={subStyle}>待審核的市場 App（需環境變數 APP_MARKET_REVIEW_ENABLED=true 開啟先審後發）</span>
             <button type="button" style={{ ...btnStyle, display: "inline-flex", alignItems: "center", gap: 4 }} onClick={() => void loadReviewItems()}><RefreshCw size={12} />重新整理</button>
           </div>
           {reviewLoading ? <p style={subStyle}><Loader2 size={13} className="animate-spin" style={{ verticalAlign: -2 }} /> 載入中…</p> : null}
-          {!reviewLoading && reviewItems.length === 0 ? <p style={subStyle}>沒有待審核的 APP。</p> : null}
+          {!reviewLoading && reviewItems.length === 0 ? <p style={subStyle}>沒有待審核的 App。</p> : null}
           {reviewItems.map(item => (
             <div key={item.id} style={cardStyle}>
               <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
@@ -449,7 +451,7 @@ export function ModerationCenter({ onNotice }: { onNotice?: (msg: string) => voi
               </div>
             );
           })}
-          <p style={{ ...subStyle, marginTop: 8 }}>需在資源集市設定（標題欄 ⚙）配置有倉庫寫權限的 GitHub Token；權限由 GitHub 服務端校驗。</p>
+          <p style={{ ...subStyle, marginTop: 8 }}>先在資源集市的設定（標題列齒輪）填好有倉庫寫權限的 GitHub Token；權限由 GitHub 伺服器驗證。</p>
         </div>
       ) : null}
 
@@ -473,24 +475,24 @@ export function ModerationCenter({ onNotice }: { onNotice?: (msg: string) => voi
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
                 <div>
                   <strong>{foundUser.displayName || foundUser.username}</strong>
-                  <div style={subStyle}>@{foundUser.username} · {foundUser.status === "disabled" ? "已封禁" : "正常"}</div>
+                  <div style={subStyle}>@{foundUser.username} · {foundUser.status === "disabled" ? "已停權" : "正常"}</div>
                 </div>
                 <button type="button" style={foundUser.status === "disabled" ? btnStyle : dangerBtn} disabled={userBusy} onClick={() => void toggleBan(foundUser)}>
-                  {foundUser.status === "disabled" ? "解封" : "封禁"}
+                  {foundUser.status === "disabled" ? "解除停權" : "停權"}
                 </button>
               </div>
             </div>
           ) : null}
-          <p style={{ ...subStyle, marginTop: 8 }}>封禁後該帳號無法登入，發布與聯機隨之失效；解封即恢復。管理員帳號不可被封禁。</p>
+          <p style={{ ...subStyle, marginTop: 8 }}>停權後該帳號無法登入，發布與連線隨之失效；解除停權即恢復。管理員帳號不可被停權。</p>
         </div>
       ) : null}
 
       {confirmAction ? (
         <ConfirmDialog
-          title={confirmAction.kind === "takedown" ? "下架內容" : "封禁作者"}
+          title={confirmAction.kind === "takedown" ? "下架內容" : "停權作者"}
           message={confirmAction.kind === "takedown"
             ? `確認下架該${TYPE_LABELS[confirmAction.report.contentType] ?? "內容"}？此操作會對所有使用者生效。`
-            : `確認封禁作者「${confirmAction.report.contentOwnerName || confirmAction.report.contentOwnerId}」？該帳號將無法登入。`}
+            : `確認停權作者「${confirmAction.report.contentOwnerName || confirmAction.report.contentOwnerId}」？該帳號將無法登入。`}
           variant="danger"
           onConfirm={() => {
             const target = confirmAction;
@@ -498,7 +500,7 @@ export function ModerationCenter({ onNotice }: { onNotice?: (msg: string) => voi
             if (target.kind === "takedown") {
               void runReportAction(target.report, { action: "takedown", reportId: target.report.id }, "已下架並結案");
             } else {
-              void runReportAction(target.report, { action: "banUser", userId: target.report.contentOwnerId }, `已封禁 ${target.report.contentOwnerName || "該作者"}`);
+              void runReportAction(target.report, { action: "banUser", userId: target.report.contentOwnerId }, `已停權 ${target.report.contentOwnerName || "該作者"}`);
             }
           }}
           onCancel={() => setConfirmAction(null)}

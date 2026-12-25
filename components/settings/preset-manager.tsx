@@ -670,7 +670,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                     className="settings-pill is-primary"
                 >
                     <Plus size={15} strokeWidth={1.8} />
-                    <span>新建預設</span>
+                    <span>新增預設</span>
                 </button>
             </div>
         );
@@ -1093,7 +1093,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                             </span>
                             <div className="flex gap-3">
                                 <button onClick={addPreset} className="ui-btn ui-btn-primary">
-                                    <Plus size={16} /> 新建預設
+                                    <Plus size={16} /> 新增預設
                                 </button>
                             </div>
                         </div>
@@ -1192,7 +1192,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                                                 type="text"
                                                 value={preset.name}
                                                 onChange={(e) => updatePreset(preset.id, { name: e.target.value })}
-                                                placeholder="預設名稱..."
+                                                placeholder="預設名稱…"
                                                 className="ui-input font-medium"
                                             />
                                         </div>
@@ -1202,7 +1202,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                                             <textarea
                                                 value={preset.description || ""}
                                                 onChange={(e) => updatePreset(preset.id, { description: e.target.value })}
-                                                placeholder="在這個預設的描述..."
+                                                placeholder="這個預設的說明…"
                                                 rows={2}
                                                 className="ui-textarea resize-none"
                                             />
@@ -1409,7 +1409,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                                                             </label>
                                                         </div>
                                                         <div className="flex flex-col gap-2 col-span-full">
-                                                            <label className="ui-slider-label">剔除文本（一行一個）</label>
+                                                            <label className="ui-slider-label">剔除文字（一行一個）</label>
                                                             <textarea
                                                                 rows={3}
                                                                 value={(preset.strip_texts || []).join("\n")}
@@ -1420,7 +1420,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                                                                 className="ui-input"
                                                             />
                                                             <div className="ui-slider-hint">
-                                                                模型回覆中出現這些文本時直接刪除，不進入訊息、不進入發給模型的記錄（如思維鏈殘留標籤）。字面量刪除，不走正則。
+                                                                模型回覆中出現這些文字時直接刪除，不進入訊息、不進入發給模型的記錄（如思維鏈殘留標籤）。字面量刪除，不走正則。
                                                             </div>
                                                         </div>
                                                     </div>
@@ -1459,6 +1459,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                                                 type="button"
                                                 onClick={() => setAppFilterOpen(true)}
                                                 className={`inline-flex h-8 items-center justify-center gap-1 rounded-full border px-3 text-xs font-bold shadow-sm transition-all active:scale-95 ${appFilterTags.size > 0 || appFilterMode !== "highlight" ? "border-[var(--c-icon-active)] bg-(--c-icon-active) text-[var(--c-on-active,#fff)]" : "border-[color-mix(in_srgb,var(--c-text-title)_16%,transparent)] bg-[var(--c-panel)] text-[var(--c-text-title)] hover:bg-[var(--c-input)]"}`}
+                                                data-hg-chip={appFilterTags.size > 0 || appFilterMode !== "highlight" ? "on" : "off"}
                                             >
                                                 <Filter size={14} strokeWidth={1.8} />
                                                 <span>按 App{appFilterTags.size > 0 ? ` · ${appFilterTags.size} 個` : ""}</span>
@@ -1789,7 +1790,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                                                                             current => ({ ...current, name: nextName }),
                                                                         );
                                                                     }}
-                                                                    placeholder="提示詞名稱 (例如: 主力 Prompt)"
+                                                                    placeholder="提示詞名稱 (例：主力 Prompt)"
                                                                     rows={1}
                                                                     className="border-none bg-transparent ts-16 font-semibold outline-none flex-1 min-w-0 font-[inherit] py-1 px-0 text-[var(--c-text)]"
                                                                 />
@@ -1805,7 +1806,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                                                                             current => ({ ...current, content: e.target.value }),
                                                                         );
                                                                     }}
-                                                                    placeholder="在此輸入提示詞內容..."
+                                                                    placeholder="在此輸入提示詞內容…"
                                                                     rows={6}
                                                                     className="ui-textarea resize-y"
                                                                 />
@@ -1881,7 +1882,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                                                                                 className="ui-select ts-13 px-2 py-[6px] rounded-[6px]" style={{ paddingInline: "8px 4px" }}
                                                                             >
                                                                                 {isCustomPromptTags ? (
-                                                                                    <option value="__custom__">自定義</option>
+                                                                                    <option value="__custom__">自訂</option>
                                                                                 ) : null}
                                                                                 {tagGroups.map((group) => (
                                                                                     <option key={group.id} value={group.id}>{group.label}</option>
@@ -1901,7 +1902,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                                                                                 className="ui-select ts-13 px-2 py-[6px] rounded-[6px]" style={{ paddingInline: "8px 4px" }}
                                                                             >
                                                                                 {isCustomPromptTags ? (
-                                                                                    <option value="__custom__">自定義</option>
+                                                                                    <option value="__custom__">自訂</option>
                                                                                 ) : null}
                                                                                 {selectedTagGroup.minors.map((minor) => (
                                                                                     <option key={minor.id} value={minor.id}>{minor.label}</option>
@@ -1960,7 +1961,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                 return (
                     <ConfirmDialog
                         title="確認匯出預設？"
-                        message={`將匯出“${targetPreset.name || "目前預設"}”為 JSON 檔案。是否繼續？`}
+                        message={`將匯出「${targetPreset.name || "目前預設"}」為 JSON 檔案。是否繼續？`}
                         icon={Download}
                         variant="action"
                         confirmLabel="確認匯出"
@@ -1997,7 +1998,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                 return (
                     <ConfirmDialog
                         title="確認重置預設？"
-                        message={`這會把“${targetPreset.name || "內建預設"}”恢復為出廠內容，目前修改會被覆蓋。是否繼續？`}
+                        message={`這會把「${targetPreset.name || "內建預設"}」恢復為出廠內容，目前修改會被覆蓋。是否繼續？`}
                         icon={RotateCcw}
                         variant="danger"
                         confirmLabel="確認重置"
@@ -2109,7 +2110,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                 <BottomSheet title="選擇傳送的參數" onClose={() => setParameterPickerOpen(false)}>
                     <div className="generation-parameter-picker">
                         <p className="menu-desc generation-parameter-picker-desc">
-                            高亮參數允許隨請求傳送；未選擇的參數會從請求中移除，並在設定中置灰。介面不適用的參數會自動忽略。
+                            亮起的參數會一起送出；沒選的會從請求中拿掉，設定裡也會變淡。介面不適用的參數會自動忽略。
                         </p>
                         <div className="generation-parameter-chips" role="group" aria-label="選擇傳送的生成參數">
                             {GENERATION_PARAMETER_OPTIONS.map(option => {
@@ -2150,7 +2151,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                             newPrompts[promptIdx] = { ...prompt, content: v };
                             updatePreset(preset.id, { prompts: newPrompts });
                         }}
-                        placeholder="在此輸入提示詞內容..."
+                        placeholder="在此輸入提示詞內容…"
                         onClose={() => setExpandTarget(null)}
                     />
                 );
@@ -2174,6 +2175,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                                                 type="button"
                                                 onClick={() => toggleFilterTag(tag)}
                                                 className={`inline-flex items-center justify-center gap-1 rounded-full border px-3 py-1.5 text-xs font-bold transition-all active:scale-95 ${selected ? "border-[var(--c-icon-active)] bg-(--c-icon-active) text-[var(--c-on-active,#fff)]" : "border-[color-mix(in_srgb,var(--c-text-title)_16%,transparent)] bg-[var(--c-panel)] text-[var(--c-text-title)] hover:bg-[var(--c-input)]"}`}
+                                                data-hg-chip={appFilterTags.size > 0 || appFilterMode !== "highlight" ? "on" : "off"}
                                             >
                                                 {g.label}
                                             </button>
@@ -2187,7 +2189,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                                 <div className="menu-label ts-12 mb-2">操作模式</div>
                                 <div className="flex flex-col gap-2">
                                     {([
-                                        { id: "highlight", label: "高亮顯示", desc: "匹配條目高亮，其它變暗" },
+                                        { id: "highlight", label: "標亮顯示", desc: "符合的條目變亮，其他變暗" },
                                         { id: "only-show", label: "僅顯示", desc: "只顯示匹配條目，隱藏其它" },
                                         { id: "collapse", label: "僅摺疊", desc: "相鄰同類條目摺疊為摘要，可點選展開/收起；再次點選退出摺疊" },
                                         { id: "group-collapse", label: "同類摺疊", desc: "所有同類條目摺疊成一組（不管分散在哪）；再次點選退出摺疊" },
@@ -2207,6 +2209,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                                                     }
                                                 }}
                                                 className={`flex items-center justify-between rounded-xl border px-4 py-3 text-left transition-all active:scale-[0.98] ${isActive ? "border-[var(--c-icon-active)] bg-[color-mix(in_srgb,var(--c-icon-active)_8%,transparent)]" : "border-[color-mix(in_srgb,var(--c-text-title)_16%,transparent)] bg-[var(--c-panel)] hover:bg-[var(--c-input)]"}`}
+                                                data-hg-chip={appFilterTags.size > 0 || appFilterMode !== "highlight" ? "on" : "off"}
                                             >
                                                 <div className="flex flex-col gap-0.5">
                                                     <span className="text-xs font-bold text-[var(--c-text-title)]">{opt.label}</span>

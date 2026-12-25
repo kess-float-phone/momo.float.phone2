@@ -48,8 +48,8 @@
   --hg-pick: rgb(255 255 255 / 18%);
   --hg-pick-edge: rgb(255 255 255 / 70%);
   --hg-btn-edge: rgb(255 255 255 / 34%);
-  --hg-sheet: rgb(255 255 255 / 11%);              /* 彈窗、面板：後面先化開、收暗，再疊一層淡白 */
-  --hg-sheet-back: blur(20px) contrast(.6) brightness(.6);
+  --hg-sheet: rgb(255 255 255 / 8%);               /* 彈窗、面板：後面先化開、收暗，再疊一層淡白 */
+  --hg-sheet-back: blur(20px) saturate(.9) brightness(.52);
   --hg-solid: #2f3a5e;
   --hg-title: rgb(255 255 255 / 97%);
   --hg-soft: rgb(255 255 255 / 90%);
@@ -76,7 +76,7 @@ html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:not(:has
   --hg-pick: rgb(255 255 255 / 48%);
   --hg-pick-edge: rgb(32 42 70 / 58%);
   --hg-btn-edge: rgb(32 42 70 / 34%);
-  --hg-sheet: rgb(247 249 253 / 90%);
+  --hg-sheet: rgb(247 249 253 / 74%);
   --hg-sheet-back: blur(20px);
   --hg-solid: #e9eef8;
   --hg-title: rgb(26 35 58);
@@ -103,7 +103,7 @@ html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:not(:has
   --hg-edge: rgb(255 255 255 / 24%);
   --hg-line: rgb(255 255 255 / 13%);
   --hg-field: rgb(255 255 255 / 3%);               /* 卡片已經比較亮，欄位只留一點點底 */
-  --hg-sheet: rgb(255 255 255 / 12%);
+  --hg-sheet: rgb(230 236 246 / 11%);
   --hg-sheet-back: blur(14px) brightness(.72);
   --hg-solid: #2b323c;
   --hg-title: #f5f6f8;
@@ -172,14 +172,22 @@ html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:not(:has
 .phone-shell[data-home-glass="sky"] [data-hg-near][data-hg-side="clouds"] {
   --hg-title: #fff;
   --hg-soft: #fff;
-  text-shadow: 0 0 2px rgb(var(--hg-halo) / 74%), 0 0 5px rgb(var(--hg-halo) / 70%), 0 0 11px rgb(var(--hg-halo) / 60%), 0 0 20px rgb(var(--hg-halo) / 50%);
+  text-shadow: 0 0 2px rgb(var(--hg-halo) / 86%), 0 0 5px rgb(var(--hg-halo) / 82%), 0 0 11px rgb(var(--hg-halo) / 72%), 0 0 20px rgb(var(--hg-halo) / 60%);
 }
 
 /* 欄位、下拉選單跟著列換：天空上很淡的白玻璃、深字；雲海上幾乎透明、白字 */
 .phone-shell[data-home-glass="sky"] [data-hg-side="sky"] { --hg-field: rgb(255 255 255 / 20%); --hg-field-edge: rgb(255 255 255 / 58%); }
 .phone-shell[data-home-glass="sky"] [data-hg-side="clouds"] { --hg-field: rgb(255 255 255 / 4%); }
 /* 交界附近的雲最亮，欄位底帶一點點夜紫，白字才夠清楚；離開就沒有 */
-html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"] [data-hg-near][data-hg-side="clouds"] { --hg-field: rgb(52 42 66 / 24%); }
+html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"] [data-hg-near][data-hg-side="clouds"] { --hg-field: rgb(52 42 66 / 36%); }
+/* 交界正下方的空心按鈕也墊一點暮色，白字才站得住 */
+html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"] :is(.settings-inner, .settings-main-menu, .rw-body, .modal-overlay) :is([data-hg-near][data-hg-side="clouds"]:is(button, .ui-btn), [data-hg-near][data-hg-side="clouds"] :is(.ui-btn, .settings-pill, .data-chip, .settings-ball-choice)):not([data-active="true"], [aria-pressed="true"], .ui-toggle, .menu-item, .g-card, .ui-config-card) { background-color: rgb(52 42 66 / 28%); }
+/* 彈窗的玻璃略白一點，裡面的白字都帶一圈暮色光暈 */
+html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"] .modal-overlay [data-hg-side="clouds"]:not([data-hg-near], input, textarea, select) { text-shadow: 0 0 3px rgb(var(--hg-halo) / 62%), 0 0 9px rgb(var(--hg-halo) / 56%), 0 0 18px rgb(var(--hg-halo) / 44%); }
+.phone-shell[data-home-glass="sky"] .settings-main-menu:has(.modal-overlay) > .settings-account-card { opacity: .12; animation: none; }
+.phone-shell[data-home-glass="sky"] .settings-account-avatar { filter: grayscale(1) brightness(1.35); }
+/* 全螢幕編輯：整張是一張淺色的紙，從天空到雲海都是深字 */
+html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:has(> .phone-wallpaper:not([data-custom])) .modal-expand textarea { background: rgb(250 248 252 / 66%) !important; color: rgb(24 32 54) !important; -webkit-text-fill-color: rgb(24 32 54); caret-color: rgb(24 32 54); text-shadow: none !important; }
 
 /* 提示字比填好的字淡，一眼分得出來 */
 .phone-shell[data-home-glass="sky"] [data-hg-side="clouds"] { --hg-hint: 72%; }
@@ -189,16 +197,28 @@ html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"] [data-hg
 .phone-shell[data-home-glass="sky"] [data-hg-near][data-hg-side]:is(input, textarea, select) { text-shadow: 0 0 3px rgb(var(--hg-halo) / 60%); }
 
 /* 開關不跟著列換：固定半透明的深藍灰底、白框，在天空、晚霞、雲海上都看得清楚 */
-html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:has(> .phone-wallpaper:not([data-custom])) .phone-app-pane .page-body
-  :is(.ui-toggle, .ui-mini-toggle-track, .ui-mini-toggle-thumb):not(.modal-overlay *) {
+html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:has(> .phone-wallpaper:not([data-custom])) .phone-app-pane
+  :is(.ui-toggle, .ui-mini-toggle-track, .ui-mini-toggle-thumb) {
   --c-text-title: rgb(255 255 255 / 97%);
   --c-text: rgb(255 255 255 / 95%);
   --hg-on: #eda676;
+  --hg-on-edge: rgb(255 255 255 / 62%);
   --hg-on-knob: #fff;
   --hg-field: rgb(46 52 78 / 60%);
   --hg-field-edge: rgb(255 255 255 / 44%);
   --hg-pick-edge: rgb(255 255 255 / 86%);
 }
+
+/* 淺色的彈窗、面板、浮在底部的工具列：跟卡片同一種淡玻璃，只白一點點；天空和雲不變暗 */
+html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:has(> .phone-wallpaper:not([data-custom])) :is(.modal-overlay, .viewport-log-overlay, .multi-select-float-bar, .wb-select-bar) {
+  --hg-sheet: rgb(255 255 255 / 11%);
+  --hg-sheet-back: blur(14px);
+  --hg-scrim: transparent;
+  --hg-edge: rgb(255 255 255 / 42%);
+}
+html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"] [data-hg-side="clouds"] { --hg-danger: #ffd0cb; }
+html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:has(> .phone-wallpaper:not([data-custom])) :is(.modal-overlay, .viewport-log-overlay) { background: transparent; }
+html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:has(> .phone-wallpaper:not([data-custom])) .page-header { --hg-sheet: rgb(255 255 255 / 40%); --hg-sheet-back: blur(16px); }
 
 /* ── 背景 ── */
 /* 多寫一個 [data-app]：要贏過 phone-shell.css 把自訂桌布調到 8% 的那一條 */
@@ -320,7 +340,7 @@ html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:not(:has
     box-shadow: none;
     transition: transform .28s cubic-bezier(.3, .9, .3, 1), background .24s;
   }
-  .ui-toggle[data-checked] { background: var(--hg-on); box-shadow: inset 0 0 0 1px transparent; }
+  .ui-toggle[data-checked] { background: var(--hg-on); box-shadow: inset 0 0 0 1px var(--hg-on-edge, transparent); }
   .ui-toggle[data-checked] .ui-toggle-knob { background: var(--hg-on-knob); transform: translateX(17px); }
 }
 
@@ -404,7 +424,11 @@ html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:not(:has
   .settings-inner .italic { font-style: normal; }
   .settings-inner h2.ts-28 { font: var(--float-weight, 400) calc(24px * var(--app-text-scale, 1))/1.35 var(--float-art-serif); letter-spacing: .06em; }
 
-  .settings-inner .binding-choice-desc { font-size: calc(12px * var(--app-text-scale, 1)); }
+  .settings-inner :is(.binding-choice-desc, .binding-choice-value) { font-size: calc(12px * var(--app-text-scale, 1)); }
+  /* 右邊的值照字寬，左邊的說明才不會太早換行 */
+  .settings-inner .binding-aux-trigger > .binding-card-copy { flex: 1 1 0; min-width: 0; }
+  .settings-inner .binding-aux-trigger > .binding-choice-row { flex: 0 1 auto; max-width: 46%; min-width: 0; }
+  .settings-inner .binding-choice-chevron { opacity: .8; }
   .settings-inner :is(.binding-choice-desc, .settings-tools-menu-desc) { white-space: normal; overflow: visible; text-overflow: clip; }
 
   /* 圖示：只有線，沒有底 */
@@ -437,7 +461,7 @@ html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:not(:has
     .rounded-full.bg-black { border: var(--hg-hair) solid var(--hg-pick-edge); background: var(--hg-pick); color: var(--c-text-title); box-shadow: none; }
     :is(.bg-black\/5, .bg-black\/\[0\.03\], .bg-black\/\[0\.035\], .bg-black\/\[0\.055\], .bg-\[var\(--c-input\)\]\/40, .ui-code-block) { background: var(--hg-inner); }
   }
-  :is(.modal-body, .settings-inner) .ui-btn-ghost { border-color: var(--hg-btn-edge, var(--hg-edge)); color: var(--c-text-title); }
+  :is(.modal-overlay, .settings-inner) .ui-btn-ghost { border-color: var(--hg-btn-edge, var(--hg-edge)); color: var(--c-text-title); }
 
   /* 膠囊按鈕（右上角的新增、匯入，內頁的匯出、刪除）、多選列 */
   .settings-pill, .msfb-btn, .mem-select-btn {
@@ -471,7 +495,7 @@ html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:not(:has
   .generation-parameter-chip, .worldbook-scene-chip { border: var(--hg-hair) solid var(--hg-btn-edge, var(--hg-edge)); background: transparent; color: var(--c-text); box-shadow: none; }
   :is(.generation-parameter-chip, .worldbook-scene-chip):is([data-selected], [data-selected="true"], [aria-pressed="true"], .is-on) { border-color: var(--hg-pick-edge); background: var(--hg-pick); color: var(--c-text-title); }
   .ui-mini-toggle-track { background: var(--hg-field); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c-text) 62%, transparent); transition: background .24s, box-shadow .24s; }
-  .ui-mini-toggle-track:checked { background: var(--hg-on); box-shadow: inset 0 0 0 1px transparent; }
+  .ui-mini-toggle-track:checked { background: var(--hg-on); box-shadow: inset 0 0 0 1px var(--hg-on-edge, transparent); }
   .ui-mini-toggle-thumb { top: 3px; left: 3px; width: 16px; height: 16px; background: color-mix(in srgb, var(--c-text) 92%, transparent); box-shadow: none; transition: transform .28s cubic-bezier(.3, .9, .3, 1), background .24s; }
   .ui-mini-toggle-track:checked ~ .ui-mini-toggle-thumb { left: 3px; transform: translateX(18px); background: var(--hg-on-knob); }
 
@@ -529,10 +553,43 @@ html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:not(:has
   .data-management-menu .data-cloud-result.is-err { color: var(--c-danger); }
   .data-management-menu :is(.data-cloud-restore-item, .data-cloud-sql-box) { border: var(--hg-hair) solid var(--hg-line); background: transparent; color: var(--c-text); }
 
+  /* 提示、錯誤框：圖示跟字同一行，字用一般深淺，顏色留給圖示和框線 */
+  .ui-alert { display: flex; align-items: flex-start; gap: 8px; border: var(--hg-hair) solid color-mix(in srgb, var(--hg-tint) 60%, transparent) !important; border-radius: 16px; background: var(--hg-inner) !important; color: var(--c-text-title) !important; font: var(--float-weight, 400) calc(12.5px * var(--app-text-scale, 1))/1.55 var(--float-art-sans-light); --hg-tint: var(--c-text); }
+  .ui-alert > svg { flex: none; color: var(--hg-tint); }
+  .ui-alert[data-variant="danger"] { --hg-tint: var(--c-danger); }
+  .ui-alert[data-variant="success"] { --hg-tint: var(--c-success); }
+  .ui-alert[data-variant="warning"] { --hg-tint: var(--c-warning); }
+
+  /* 離線推送那頁（聊天的元件）最後一段文字也要讓開底部橫條 */
+  .profile-settings-menu.settings-inner { padding-bottom: calc(var(--hg-foot) + 20px); }
+  .profile-settings-menu.settings-inner > .menu-group-desc { margin-inline: 8px; font-size: var(--hg-small); }
+  /* 段標：每一頁同一個大小、同一條左緣 */
+  .settings-inner :is(.settings-menu-section-title, .card-section-label) { margin-inline: 8px; padding: 0; color: var(--c-text-title); font: var(--float-weight, 400) calc(15px * var(--app-text-scale, 1))/1.4 var(--float-art-serif); letter-spacing: .04em; }
+  .settings-inner .settings-menu-section-title + :is(.menu-desc, .binding-priority-note, p) { margin-inline: 8px; }
+  .settings-inner button.g-card.flex-row { flex-direction: row; }
+  .settings-inner button.g-card.flex-row .menu-desc { text-align: right; }
+  .data-management-menu .data-pie-center { background: transparent; }
+  .data-management-menu .data-pie-center span { font: var(--float-weight, 400) calc(13px * var(--app-text-scale, 1))/1.2 var(--float-art-serif); }
+  .data-management-menu .data-pie-dot { width: 9px; height: 9px; box-shadow: 0 0 0 1px rgb(255 255 255 / 70%); }
+
+  /* 停用的條目、沒用到的參數變淡，但還讀得到 */
+  .settings-inner .ui-entry-card[data-disabled="true"] { opacity: .74; }
+  .settings-inner .ui-config-card[data-off] { opacity: .74 !important; }
+  .settings-inner .generation-parameter-control[data-disabled] { opacity: .66; }
+  .settings-inner button[data-hg-chip] { min-height: 36px; padding-inline: 13px; border: var(--hg-hair) solid var(--hg-btn-edge, var(--hg-edge)); background: transparent; box-shadow: none; color: var(--c-text-title); font: var(--float-weight, 400) calc(13px * var(--app-text-scale, 1))/1.4 var(--float-art-serif); }
+  .settings-inner button[data-hg-chip="on"] { border-color: var(--hg-pick-edge); background: var(--hg-pick); }
+  .settings-inner .wb-select-mark { border: var(--hg-hair) solid color-mix(in srgb, var(--c-text) 80%, transparent); background: transparent; }
+  .settings-inner .wb-select-mark[data-on="true"] { border-color: var(--hg-on); background: var(--hg-on); color: #14203c; }
+  .settings-inner h2.ts-20 { font-size: calc(17px * var(--app-text-scale, 1)); letter-spacing: .04em; }
+
   /* 選項清單 */
   .binding-sheet-option { border: var(--hg-hair) solid transparent; border-radius: 14px; background: transparent; }
   .binding-sheet-option[data-selected="true"] { border-color: var(--hg-pick-edge); background: var(--hg-pick); }
   .binding-picker-dialog { box-shadow: none; }
+  .binding-mode-toggle { border: var(--hg-hair) solid var(--hg-btn-edge, var(--hg-edge)); border-radius: 14px; background: transparent; box-shadow: none; }
+  .binding-mode-toggle button { background: transparent; box-shadow: none; color: var(--c-text); font: var(--float-weight, 400) calc(14px * var(--app-text-scale, 1))/1.4 var(--float-art-serif); }
+  .binding-mode-toggle button:is([aria-pressed="true"], [data-active="true"], .is-active) { background: var(--hg-pick); color: var(--c-text-title); }
+  .settings-inner .binding-choice-value.is-inherited { opacity: 1; }
 
   /* 右上角小選單 */
   .page-header-right .absolute.shadow-xl { border-color: var(--hg-edge); border-radius: 18px; background: var(--hg-sheet, var(--c-panel)); box-shadow: none; -webkit-backdrop-filter: var(--hg-sheet-back, blur(16px)); backdrop-filter: var(--hg-sheet-back, blur(16px)); }
@@ -592,11 +649,19 @@ html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:not(:has
   .modal-sheet { border-width: var(--hg-hair) 0 0 !important; border-radius: 26px 26px 0 0; }
   :is(.modal-expand, .viewport-log-panel, .binding-picker-dialog) { border-radius: 24px !important; }
   .modal-header { border-color: var(--hg-line); }
+  .modal-overlay :is(.modal-title, .modal-header-title, .modal-header-btn) { color: var(--hg-title); }
 }
 .phone-shell[data-home-glass] :is(.modal-title, .modal-header-title) {
   font: var(--float-weight, 400) calc(17px * var(--app-text-scale, 1))/1.4 var(--float-art-serif);
   letter-spacing: .04em;
 }
+
+/* 面板裡一列一列照自己的高度排，不被壓扁 */
+.phone-shell[data-home-glass] .modal-sheet .modal-body.flex-col > * { flex-shrink: 0; }
+/* 彈窗打開時，後面那頁的內容退淡，不和彈窗裡的字疊在一起 */
+.phone-shell[data-home-glass="sky"] .page-body :has(.modal-overlay) > :not(.modal-overlay, :has(.modal-overlay)) { opacity: .12; }
+.phone-shell[data-home-glass="sky"] .page-body :has(> .modal-overlay):not(.rw-body, .settings-inner) { border-color: transparent; background: none; }
+.phone-shell[data-home-glass="sky"] .modal-overlay:has(~ .modal-overlay:not([data-hg-leaving])) :is(.modal-header, .modal-body) { opacity: .12; }
 
 /* 提示訊息在手機殼外面，吃不到上面的變數 */
 .phone-shell-wrap:has(.phone-shell[data-home-glass="sky"]) ~ .phone-shell-notice {
@@ -608,6 +673,8 @@ html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:not(:has
   font: 400 calc(13px * var(--app-text-scale, 1))/1.5 "Float Sans Light TC", var(--app-font-family);
   box-shadow: none;
 }
+/* 提示條停在天空那一段：淺色用同一種白玻璃、深字 */
+html:not([data-float-theme="dark"]) .phone-shell-wrap:has(.phone-shell[data-home-glass="sky"] > .phone-wallpaper:not([data-custom])) ~ .phone-shell-notice { border-color: rgb(255 255 255 / 72%); background: rgb(238 240 250 / 72%); color: rgb(20 28 50); }
 .phone-shell-wrap:has(.phone-shell[data-home-glass="sky"][data-wallpaper-tone="light"]) ~ .phone-shell-notice { border-color: rgb(255 255 255 / 80%); background: rgb(247 249 253 / 94%); color: rgb(28 38 64); }
 
 /* ── 動效：短、輕，不擋操作 ── */
@@ -629,6 +696,7 @@ html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:not(:has
     .modal-sheet { animation: hg-sheet .3s cubic-bezier(.22, .8, .24, 1); }
     :is(.modal-dialog, .modal-expand, .binding-picker-dialog, .viewport-log-panel) { animation: hg-dialog .22s cubic-bezier(.22, .8, .24, 1); }
     .page-header-right .absolute.shadow-xl { transform-origin: 90% 0; animation: hg-menu .16s ease-out; }
+    .page-body :has(.modal-overlay) > :not(.modal-overlay, :has(.modal-overlay)) { transition: opacity .18s ease-out; }
     /* 關掉的彈窗：已經不能點了，只是淡出去（use-home-glass.ts） */
     .modal-overlay[data-hg-leaving] { opacity: 0; transition: opacity .16s ease-in; animation: none; pointer-events: none; }
     .modal-overlay[data-hg-leaving] .modal-sheet { transform: translateY(28px); transition: transform .16s ease-in; animation: none; }

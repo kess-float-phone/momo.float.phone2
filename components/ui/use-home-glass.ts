@@ -76,6 +76,41 @@ function wallpaperHorizon({ clientWidth: width, clientHeight: height }: HTMLElem
   return (height - drawn) / 2 + drawn * 0.3697 + SKY_LINE_BELOW;
 }
 
+/** 彈窗、底部面板也照位置換字色：標題、按鈕各算一列，內容區自己會捲、自己找列。
+ *  位置用排版座標（offsetTop），滑進來的動畫不影響。關掉時留著顏色讓它淡出，真的拿掉才停。 */
+const PANELS = ".modal-dialog, .modal-sheet, .modal-expand, .binding-picker-dialog, .viewport-log-panel";
+const PANEL_SCROLLERS = ".modal-body, .binding-picker-body";
+function trackPanels(shell: HTMLElement, wallpaper: HTMLElement): () => void {
+  const tracked = new Map<HTMLElement, () => void>();
+  const horizonIn = (element: HTMLElement) => () => {
+    const line = wallpaperHorizon(wallpaper);
+    if (line === null) return null;
+    let top = 0;
+    for (let at: HTMLElement | null = element; at && at !== shell; at = at.offsetParent as HTMLElement | null) {
+      top += at.offsetTop;
+      if (at.matches(".modal-overlay, .viewport-log-overlay")) break;
+    }
+    return line - top;
+  };
+  const sync = () => {
+    for (const [panel, stop] of tracked) if (!panel.isConnected) { stop(); tracked.delete(panel); }
+    for (const panel of shell.querySelectorAll<HTMLElement>(PANELS)) {
+      if (tracked.has(panel)) continue;
+      const stops = [trackSkySides(panel, { horizon: horizonIn(panel), rows: root => [...root.children].filter(child => !child.matches(PANEL_SCROLLERS)) })];
+      for (const body of panel.querySelectorAll<HTMLElement>(PANEL_SCROLLERS)) stops.push(trackSkySides(body, { horizon: horizonIn(body) }));
+      tracked.set(panel, () => stops.forEach(stop => stop()));
+    }
+  };
+  sync();
+  // 只有真的多了、少了彈窗才找
+  const isPanel = (node: Node) => node instanceof HTMLElement && (node.matches(".modal-overlay, .viewport-log-overlay") || !!node.querySelector(".modal-overlay, .viewport-log-overlay"));
+  const observer = new MutationObserver(records => {
+    if (records.some(record => [...record.addedNodes, ...record.removedNodes].some(isPanel))) sync();
+  });
+  observer.observe(shell, { childList: true, subtree: true });
+  return () => { observer.disconnect(); tracked.forEach(stop => stop()); };
+}
+
 /** 設定、現實世界的背景與玻璃：淺色就是桌面那張天空（含使用者自己換的桌布），深色是同一個構圖的夜空。
  *  畫面掛著時在 .phone-shell 標 data-home-glass，樣式都在 styles/home-glass.css。
  *  sky＝用這一套的顏色；own＝使用者改過配色，顏色照她的，只換線條和字。
@@ -137,7 +172,9 @@ export function useHomeGlass(active = true, page = "") {
       if (next === now) return;
       now = next;
       stop?.();
-      stop = next === "on" && body ? trackSkySides(body, { horizon: () => wallpaperHorizon(wallpaper) }) : null;
+      if (next !== "on" || !body) { stop = null; return; }
+      const stops = [trackSkySides(body, { horizon: () => wallpaperHorizon(wallpaper) }), trackPanels(shell, wallpaper)];
+      stop = () => stops.forEach(end => end());
     };
     apply();
     const observer = new MutationObserver(apply);

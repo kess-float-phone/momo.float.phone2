@@ -96,7 +96,7 @@ function customAppToolKey(tool: Pick<CustomAppToolEntry, "appId" | "id">): strin
 }
 
 function customAppToolVisibilityLabel(tool: CustomAppToolEntry): string {
-    return tool.visibility === "shared" ? "共享" : "僅應用內";
+    return tool.visibility === "shared" ? "共用" : "只在這個 App";
 }
 
 function isCustomAppToolEnabled(tool: CustomAppToolEntry): boolean {
@@ -275,21 +275,21 @@ export function ToolboxSettings() {
 
     function getAutoOnlyCapabilityDetail(id: string): string {
         if (id === MUSIC_CONTROL_CAPABILITY_ID) {
-            return "網易雲音樂開啟後，角色可以通過工具讀取你的本地歌單、網易雲歌單、歌單歌曲和目前播放列表，並執行加入播放列表、檢視目前歌曲、切換歌曲等播放操作。";
+            return "網易雲音樂開啟後，角色可以透過工具讀取你的本機歌單、網易雲歌單、歌單歌曲和目前播放列表，並執行加入播放列表、檢視目前歌曲、切換歌曲等播放操作。";
         }
         if (id === NOTE_WALL_CAPABILITY_ID) {
-            return "便籤牆開啟後，角色可以通過工具向公共便籤牆寫入便籤，用來留下留言、記錄想法或把聊天中的內容整理成可回看的便籤。";
+            return "便籤牆開啟後，角色可以透過工具向公共便籤牆寫入便籤，用來留下留言、記錄想法或把聊天中的內容整理成可回看的便籤。";
         }
         if (id === CALENDAR_MANAGEMENT_CAPABILITY_ID) {
-            return "日曆管理開啟後，角色可以通過工具檢視目前角色的日程，並新增、修改或取消日程安排；相關操作會走工具箱能力，不再依賴舊的日程指令。";
+            return "日曆管理開啟後，角色可以透過工具檢視目前角色的日程，並新增、修改或取消日程安排；相關操作會走工具箱能力，不再依賴舊的日程指令。";
         }
         if (id === LOCAL_DATA_LIBRARY_CAPABILITY_ID) {
-            return "本地資料庫開啟後，角色可以通過工具瀏覽虛擬資料目錄，並讀取或搜尋本機小手機裡的角色卡、聊天、朋友圈、記憶、工具箱、設定和應用資料。";
+            return "本機資料庫開啟後，角色可以透過工具瀏覽虛擬資料目錄，並讀取或搜尋本機小手機裡的角色卡、聊天、朋友圈、記憶、工具箱、設定和應用資料。";
         }
         if (id === TOOLBOX_MANAGEMENT_CAPABILITY_ID) {
             return "工具箱管理開啟後，角色可以建立和維護它自己寫入的 REST 工具、REST 套件、組合工具和組合工具套件；系統會拒絕修改使用者手動建立或內建內容。";
         }
-        return "這是內建工具能力，開啟後角色可以在聊天中按需獲取並呼叫對應工具。";
+        return "這是內建工具能力，開啟後角色可以在聊天中按需取得並呼叫對應工具。";
     }
 
     function addRestPackage() {
@@ -731,7 +731,7 @@ export function ToolboxSettings() {
             persistComposite([...nextCompositeTools, ...compositeTools]);
 
             const count = nextRestPackages.length + nextRestTools.length + nextCompositePackages.length + nextCompositeTools.length + nextMcpServers.length;
-            setToolboxImportMessage(`匯入完成：共匯入 ${count} 個工具配置。`);
+            setToolboxImportMessage(`匯入完成：共匯入 ${count} 個工具設定。`);
         } catch (error) {
             setToolboxImportError(error instanceof Error ? error.message : "匯入失敗。");
         } finally {
@@ -820,7 +820,7 @@ export function ToolboxSettings() {
             <div className="ui-group-card !flex-row !items-center">
                 <div className="flex-1 flex flex-col gap-1 min-w-0">
                     <span className="menu-label">工具輪數上限</span>
-                    <span className="menu-desc !mt-0 !whitespace-normal">單條訊息最多進行幾輪工具呼叫（每輪一次模型請求，輪內條數不限）。連續幹活的任務（如角色電腦跑命令）可調高</span>
+                    <span className="menu-desc !mt-0 !whitespace-normal">單條訊息最多進行幾輪工具呼叫（每輪一次模型請求，輪內條數不限）。要連續處理的任務（如角色電腦跑命令）可調高</span>
                 </div>
                 <div className="shrink-0 w-[112px]">
                     <Select
@@ -872,7 +872,7 @@ export function ToolboxSettings() {
                                         {t.builtIn && <span className="ui-badge shrink-0" data-variant="success">內建</span>}
                                         {t.createdBy === "ai" && <span className="ui-badge shrink-0">AI</span>}
                                     </div>
-                                    <span className="menu-desc !mt-0 truncate">{show(t.description) || "未配置"}</span>
+                                    <span className="menu-desc !mt-0 truncate">{show(t.description) || "未設定"}</span>
                                 </div>
                             </button>
                             <div className="flex items-center gap-3 shrink-0">
@@ -898,7 +898,7 @@ export function ToolboxSettings() {
                                                 {pkg.builtIn && <span className="ui-badge shrink-0" data-variant="success">內建</span>}
                                                 <span className="ui-badge shrink-0">{children.length} 個子工具</span>
                                             </div>
-                                            <span className="menu-desc !mt-0 truncate">{show(pkg.description) || "未配置"}</span>
+                                            <span className="menu-desc !mt-0 truncate">{show(pkg.description) || "未設定"}</span>
                                         </div>
                                     </button>
                                     <div className="flex items-center gap-3 shrink-0">
@@ -929,7 +929,7 @@ export function ToolboxSettings() {
                                                         {t.builtIn && <span className="ui-badge shrink-0" data-variant="success">內建</span>}
                                                         {t.createdBy === "ai" && <span className="ui-badge shrink-0">AI</span>}
                                                     </div>
-                                                    <span className="menu-desc !mt-0 truncate">{show(t.description) || "未配置"}</span>
+                                                    <span className="menu-desc !mt-0 truncate">{show(t.description) || "未設定"}</span>
                                                 </div>
                                             </button>
                                             <div className="flex items-center gap-3 shrink-0">
@@ -972,7 +972,7 @@ export function ToolboxSettings() {
             </div>
 
             {compositeTools.length === 0 && compositePackages.length === 0 ? (
-                <div className="ui-empty-compact mt-2"><span className="menu-desc">還沒有 Workflows</span></div>
+                <div className="ui-empty-compact mt-2"><span className="menu-desc">還沒有工作流程</span></div>
             ) : (
                 <div className="flex flex-col gap-2">
                     {singleCompositeTools.map(t => (
@@ -985,7 +985,7 @@ export function ToolboxSettings() {
                                         {t.createdBy === "ai" && <span className="ui-badge shrink-0">AI</span>}
                                         <span className="ui-badge shrink-0">{t.steps.length} 步</span>
                                     </div>
-                                    <span className="menu-desc !mt-0 truncate">{show(t.description) || "未配置"}</span>
+                                    <span className="menu-desc !mt-0 truncate">{show(t.description) || "未設定"}</span>
                                 </div>
                             </button>
                             <div className="flex items-center gap-3 shrink-0">
@@ -1018,7 +1018,7 @@ export function ToolboxSettings() {
                                                 {pkg.createdBy === "ai" && <span className="ui-badge shrink-0">AI</span>}
                                                 <span className="ui-badge shrink-0">{children.length} 個組合工具</span>
                                             </div>
-                                            <span className="menu-desc !mt-0 truncate">{show(pkg.description) || "未配置"}</span>
+                                            <span className="menu-desc !mt-0 truncate">{show(pkg.description) || "未設定"}</span>
                                         </div>
                                     </button>
                                     <div className="flex items-center gap-3 shrink-0">
@@ -1059,7 +1059,7 @@ export function ToolboxSettings() {
                                                             {t.createdBy === "ai" && <span className="ui-badge shrink-0">AI</span>}
                                                             <span className="ui-badge shrink-0">{t.steps.length} 步</span>
                                                         </div>
-                                                        <span className="menu-desc !mt-0 truncate">{show(t.description) || "未配置"}</span>
+                                                        <span className="menu-desc !mt-0 truncate">{show(t.description) || "未設定"}</span>
                                                     </div>
                                                 </button>
                                                 <div className="flex items-center gap-3 shrink-0">
@@ -1126,7 +1126,7 @@ export function ToolboxSettings() {
 
             {customAppTools.length === 0 ? (
                 <div className="ui-empty-compact mt-2">
-                    <span className="menu-desc">還沒有共享給聊天和其他 APP 的自定義 APP 工具</span>
+                    <span className="menu-desc">還沒有共用給聊天和其他 APP 的自訂 APP 工具</span>
                 </div>
             ) : (
                 <div className="flex flex-col gap-2">
@@ -1147,7 +1147,7 @@ export function ToolboxSettings() {
                                                 <span className="ui-badge shrink-0">APP</span>
                                                 <span className="ui-badge shrink-0">{first.appName}</span>
                                             </div>
-                                            <span className="menu-desc !mt-0 truncate">{show(first.description) || "來自自定義 APP 的聊天工具"}</span>
+                                            <span className="menu-desc !mt-0 truncate">{show(first.description) || "來自自訂 APP 的聊天工具"}</span>
                                         </div>
                                     </button>
                                     <div className="flex items-center gap-3 shrink-0">
@@ -1176,7 +1176,7 @@ export function ToolboxSettings() {
                                                 <span className="ui-badge shrink-0">APP</span>
                                                 <span className="ui-badge shrink-0">{group.length} 個子工具</span>
                                             </div>
-                                            <span className="menu-desc !mt-0 truncate">來自「{first.appName}」的自定義 APP 工具套件</span>
+                                            <span className="menu-desc !mt-0 truncate">來自「{first.appName}」的自訂 APP 工具套件</span>
                                         </div>
                                     </button>
                                     <div className="flex items-center gap-3 shrink-0">
@@ -1197,7 +1197,7 @@ export function ToolboxSettings() {
                                                         <span className="menu-label truncate min-w-0">{show(tool.name)}</span>
                                                         <span className="ui-badge shrink-0">{customAppToolVisibilityLabel(tool)}</span>
                                                     </div>
-                                                    <span className="menu-desc !mt-0 truncate">{show(tool.description) || "未配置描述"}</span>
+                                                    <span className="menu-desc !mt-0 truncate">{show(tool.description) || "未設定描述"}</span>
                                                 </div>
                                             </button>
                                             <div className="flex items-center gap-3 shrink-0">
@@ -1236,7 +1236,7 @@ export function ToolboxSettings() {
                                 <div className="flex-1 flex flex-col gap-1 min-w-0">
                                     <span className="menu-label truncate min-w-0">{s.name}</span>
                                     <span className="menu-desc !mt-0 truncate">
-                                        {s.description || (s.discoveredTools ? `${s.discoveredTools.length} 個工具` : s.url ? "已配置" : "未配置")}
+                                        {s.description || (s.discoveredTools ? `${s.discoveredTools.length} 個工具` : s.url ? "已設定" : "未設定")}
                                     </span>
                                 </div>
                             </button>
@@ -1281,7 +1281,7 @@ export function ToolboxSettings() {
                             </div>
                             <div className="flex flex-col gap-1">
                                 <label className="menu-desc ml-1">套件描述</label>
-                                <Input value={editRestPackage.description} placeholder="例如：搜尋、讀取和整理網頁內容" onChange={e => setP({ description: e.target.value })} />
+                                <Input value={editRestPackage.description} placeholder="例：搜尋、讀取和整理網頁內容" onChange={e => setP({ description: e.target.value })} />
                             </div>
                             {!isNewRestPackage && (
                                 <div className="ui-group-card">
@@ -1326,18 +1326,18 @@ export function ToolboxSettings() {
                                         onChange={e => setR({ fixedParams: { ...editRest.fixedParams, [apiKeyField]: e.target.value } })} />
                                     <span className="menu-desc ml-1">
                                         {editRest.id === "builtin_weather" && "可不填：沒填時用內建天氣（跟現實世界同一套）"}
-                                        {editRest.id === "builtin_search" && "去 tavily.com 免費註冊獲取"}
+                                        {editRest.id === "builtin_search" && "去 tavily.com 免費註冊取得"}
                                     </span>
                                 </div>
                                 )}
                                 {editRest.id !== "builtin_web_search" && editRest.id !== "builtin_web_reader" && (
                                 <div className="flex items-center justify-between gap-3">
-                                    <span className="menu-desc">直連模式（跳過服務端代理，無超時限制）</span>
+                                    <span className="menu-desc">直連模式（跳過伺服器代理，無超時限制）</span>
                                     <Toggle checked={editRest.directFetch ?? true} onChange={c => setR({ directFetch: c })} />
                                 </div>
                                 )}
                                 {(editRest.id === "builtin_web_search" || editRest.id === "builtin_web_reader") && (
-                                    <span className="menu-desc ml-1">免 API Key，經服務端代理抓取；被登入牆擋下時角色會誠實說看不到。</span>
+                                    <span className="menu-desc ml-1">免 API Key，經伺服器代理抓取；被登入牆擋下時角色會誠實說看不到。</span>
                                 )}
                             </div>
                         </ContentDialog>
@@ -1376,7 +1376,7 @@ export function ToolboxSettings() {
                                 </Select>
                             </div>
                             <div className="flex items-center justify-between gap-3">
-                                <span className="menu-desc">直連模式（跳過服務端代理，無超時限制）</span>
+                                <span className="menu-desc">直連模式（跳過伺服器代理，無超時限制）</span>
                                 <Toggle checked={editRest.directFetch ?? true} onChange={c => setR({ directFetch: c })} />
                             </div>
                             <div className="flex flex-col gap-1">
@@ -1384,14 +1384,14 @@ export function ToolboxSettings() {
                                 <FixedParamsEditor params={editRest.fixedParams || {}} onChange={fp => setR({ fixedParams: fp })} />
                             </div>
                             <div className="flex flex-col gap-1">
-                                <label className="menu-desc ml-1">請求頭（可選）</label>
+                                <label className="menu-desc ml-1">標頭（可選）</label>
                                 <FixedParamsEditor params={editRest.headers || {}} onChange={h => setR({ headers: h })}
                                     keyPlaceholder="Header 名" valuePlaceholder="Header 值" />
-                                <span className="menu-desc ml-1">介面地址支援 {"{{參數名}}"} 轉義插入、{"{{{參數名}}}"} 原樣插入；請求頭支援 {"{{參數名}}"}。</span>
+                                <span className="menu-desc ml-1">介面地址支援 {"{{參數名}}"} 轉義插入、{"{{{參數名}}}"} 原樣插入；標頭支援 {"{{參數名}}"}。</span>
                             </div>
                             {editRest.method === "POST" && (
                                 <div className="flex flex-col gap-1">
-                                    <label className="menu-desc ml-1">請求體模板（JSON，可選）</label>
+                                    <label className="menu-desc ml-1">請求內容範本（JSON，可選）</label>
                                     <Textarea
                                         className="font-mono ts-11"
                                         rows={5}
@@ -1432,7 +1432,7 @@ export function ToolboxSettings() {
                             </div>
                             <div className="flex flex-col gap-1">
                                 <label className="menu-desc ml-1">套件描述</label>
-                                <Input value={editCompositePackage.description} placeholder="例如：網頁研究、聯絡人整理、日程檢查" onChange={e => setP({ description: e.target.value })} />
+                                <Input value={editCompositePackage.description} placeholder="例：網頁研究、聯絡人整理、日程檢查" onChange={e => setP({ description: e.target.value })} />
                             </div>
                             {!isNewCompositePackage && (
                                 <div className="ui-group-card">
@@ -1478,17 +1478,17 @@ export function ToolboxSettings() {
                             </div>
                             {belongsToBuiltInPackage ? (
                                 <div className="flex flex-col gap-1">
-                                    <label className="menu-desc ml-1">所屬 Workflow</label>
+                                    <label className="menu-desc ml-1">所屬工作流程</label>
                                     <div className="ui-group-card py-2">
-                                        <span className="menu-label">{parentCompositePackage?.name || "內建 Workflow"}</span>
-                                        <span className="menu-desc !mt-0">內建 Workflow 子工具，所屬套件不可修改。</span>
+                                        <span className="menu-label">{parentCompositePackage?.name || "內建工作流程"}</span>
+                                        <span className="menu-desc !mt-0">內建工作流程的子工具，所屬套件不可修改。</span>
                                     </div>
                                 </div>
                             ) : (
                                 <div className="flex flex-col gap-1">
-                                    <label className="menu-desc ml-1">所屬 Workflow</label>
+                                    <label className="menu-desc ml-1">所屬工作流程</label>
                                     <Select value={editComposite.packageId || ""} onChange={e => setC({ packageId: e.target.value || undefined })}>
-                                        <option value="">不放入 Workflow（單件組合工具）</option>
+                                        <option value="">不放入工作流程（單件組合工具）</option>
                                         {compositePackages.filter(pkg => !pkg.builtIn).map(pkg => (
                                             <option key={pkg.id} value={pkg.id}>{pkg.name}</option>
                                         ))}
@@ -1503,10 +1503,10 @@ export function ToolboxSettings() {
                             <div className="flex flex-col gap-1">
                                 <label className="menu-desc ml-1">執行步驟</label>
                                 <CompositeStepsEditor steps={editComposite.steps} onChange={steps => setC({ steps })} />
-                                <span className="menu-desc ml-1">參數模板支援 {"{{input.xxx}}"}、{"{{last.data}}"}、{"{{steps.名稱.data}}"}；如果結果是 JSON，也可用 {"{{steps.名稱.json}}"}。</span>
+                                <span className="menu-desc ml-1">參數範本支援 {"{{input.xxx}}"}、{"{{last.data}}"}、{"{{steps.名稱.data}}"}；如果結果是 JSON，也可用 {"{{steps.名稱.json}}"}。</span>
                             </div>
                             <div className="flex flex-col gap-1">
-                                <label className="menu-desc ml-1">最終返回模板（可選）</label>
+                                <label className="menu-desc ml-1">最後回傳的範本（可選）</label>
                                 <Textarea
                                     className="font-mono ts-11"
                                     rows={3}
@@ -1549,7 +1549,7 @@ export function ToolboxSettings() {
                             <label className="menu-desc ml-1">Handler</label>
                             <div className="ui-group-card py-2">
                                 <span className="menu-label">{editCustomAppTool.handler || editCustomAppTool.id}</span>
-                                <span className="menu-desc !mt-0">由自定義 APP 頁面註冊並執行，工具箱不直接編輯。</span>
+                                <span className="menu-desc !mt-0">由自訂 APP 頁面註冊並執行，工具箱不直接編輯。</span>
                             </div>
                         </div>
                         <div className="flex flex-col gap-1">
@@ -1572,8 +1572,8 @@ export function ToolboxSettings() {
                     Object.keys(headers || {}).some(k => k.trim().toLowerCase() === "authorization");
                 // Token 會覆蓋請求頭裡的 Authorization——在衝突剛形成時彈一次提醒，不在頁面常駐
                 const noticeTokenOverridesHeader = () => setMcpNotice({
-                    title: "請求頭 Authorization 將被忽略",
-                    message: "「訪問 Token」和請求頭 Authorization 同時配置時，以 Token 欄為準，請求頭裡的 Authorization 不會發送。建議只保留一處。",
+                    title: "標頭 Authorization 將被忽略",
+                    message: "「存取 Token」和標頭 Authorization 同時設定時，以 Token 欄為準，標頭裡的 Authorization 不會發送。建議只保留一處。",
                     error: true,
                 });
                 const onConfirm = () => { if (isNewMcp) confirmDraftMcp(); else setEditMcpId(null); };
@@ -1598,17 +1598,17 @@ export function ToolboxSettings() {
                                 <label className="menu-desc ml-1">工具描述</label>
                                 <Input
                                     value={editMcp.description || ""}
-                                    placeholder="例如：麥當勞點餐、查選單、領券和下單"
+                                    placeholder="例：查天氣、找餐廳、排行程"
                                     onChange={e => setM({ description: e.target.value })}
                                 />
-                                <span className="menu-desc ml-1">這段描述會和 MCP 名稱一起發給 AI，具體工具列表不會預設塞進上下文。</span>
+                                <span className="menu-desc ml-1">這段描述會和 MCP 名稱一起發給 AI，具體工具列表不會預先塞進對話內容。</span>
                             </div>
                             <div className="flex flex-col gap-1">
-                                <label className="menu-desc ml-1">訪問 Token（可選）</label>
+                                <label className="menu-desc ml-1">存取 Token（可選）</label>
                                 <Input
                                     type="password"
                                     value={editMcp.accessToken || ""}
-                                    placeholder="需要鑑權的 MCP 填這裡，會作為 Bearer Token 傳送"
+                                    placeholder="需要驗證的 MCP 填這裡，會作為 Bearer Token 傳送"
                                     onChange={e => {
                                         const nextToken = e.target.value.trim().replace(/^bearer\s+/i, "");
                                         if (nextToken && !editMcp.accessToken && hasAuthHeader(editMcp.headers)) noticeTokenOverridesHeader();
@@ -1629,7 +1629,7 @@ export function ToolboxSettings() {
                                 <span className="menu-desc ml-1">適用於需要 `Authorization: Bearer TOKEN` 的 MCP 伺服器。</span>
                             </div>
                             <div className="flex flex-col gap-1">
-                                <label className="menu-desc ml-1">請求頭（可選）</label>
+                                <label className="menu-desc ml-1">標頭（可選）</label>
                                 <FixedParamsEditor
                                     params={editMcp.headers || {}}
                                     onChange={headers => {
@@ -1645,7 +1645,7 @@ export function ToolboxSettings() {
                                     <div className="modal-footer !p-0">
                                         <button className="ui-btn ui-btn-primary" onClick={() => handleDiscover(editMcp)}
                                             disabled={isDiscovering || !editMcp.url.trim()}>
-                                            <Search size={14} /> {isDiscovering ? "發現中..." : "發現工具"}
+                                            <Search size={14} /> {isDiscovering ? "發現中…" : "發現工具"}
                                         </button>
                                         <button className="ui-btn ui-btn-outline" onClick={async () => {
                                             setIsAuthorizing(true);
@@ -1659,15 +1659,15 @@ export function ToolboxSettings() {
                                             setIsAuthorizing(false);
                                             if (r.success) {
                                                 setMcpServers(loadMcpServers());
-                                                setMcpNotice({ title: "OAuth 授權成功", message: "已獲取訪問令牌，可以直接使用該 MCP 伺服器。" });
+                                                setMcpNotice({ title: "OAuth 授權成功", message: "已取得存取權杖，可以直接使用該 MCP 伺服器。" });
                                             } else {
                                                 setMcpNotice({ title: "OAuth 授權失敗", message: r.error || "授權失敗", error: true });
                                             }
                                         }} disabled={isAuthorizing || !editMcp.url.trim()}>
-                                            {isAuthorizing ? "授權中..." : "OAuth 授權"}
+                                            {isAuthorizing ? "授權中…" : "OAuth 授權"}
                                         </button>
                                     </div>
-                                    {editMcp.accessToken && <span className="menu-desc text-[var(--c-icon-green)]">✓ 已配置 Token</span>}
+                                    {editMcp.accessToken && <span className="menu-desc text-[var(--c-icon-green)]">✓ 已設定 Token</span>}
                                     {editMcp.discoveredTools && editMcp.discoveredTools.length > 0 && (
                                         <div className="flex flex-col gap-1">
                                             <label className="menu-desc ml-1">已發現 {editMcp.discoveredTools.length} 個工具</label>
@@ -1722,8 +1722,8 @@ export function ToolboxSettings() {
                                 <span className="menu-label">建議</span>
                                 <span className="menu-desc !mt-0">
                                     {capability.id === NOTE_WALL_CAPABILITY_ID || capability.id === MUSIC_CONTROL_CAPABILITY_ID
-                                        ? "這是服務型工具，開啟後日常提示詞裡只會出現服務入口，具體工具會在角色獲取後返回。"
-                                        : "預設使用“執行前確認”。這樣角色可以提出工具請求，但真正落庫前仍由你決定。"}
+                                        ? "這是服務型工具，開啟後日常提示詞裡只會出現服務入口，具體工具會在角色取得後返回。"
+                                        : "預設使用「執行前確認」。這樣角色可以提出工具請求，但真正落庫前仍由你決定。"}
                                 </span>
                             </div>
                         </div>
@@ -1736,7 +1736,7 @@ export function ToolboxSettings() {
                 <ContentDialog title="匯出工具" confirmLabel="匯出" onConfirm={handleExportSelected} onCancel={() => setShowExportDialog(false)}>
                     <div className="flex flex-col gap-3">
                         <div className="flex items-center justify-between gap-2">
-                            <span className="menu-desc !mt-0">選擇要匯出的工具配置。</span>
+                            <span className="menu-desc !mt-0">選擇要匯出的工具設定。</span>
                             <div className="flex items-center gap-2">
                                 <button
                                     type="button"
@@ -1783,7 +1783,7 @@ export function ToolboxSettings() {
                                 ))}
                             </div>
                         )}
-                        <span className="menu-desc !mt-0">匯出套件會自動包含它的子工具；組合工具會一併帶上通過 ID 直接引用的工具。</span>
+                        <span className="menu-desc !mt-0">匯出套件會自動包含它的子工具；組合工具會一併帶上透過 ID 直接引用的工具。</span>
                     </div>
                 </ContentDialog>
             )}
@@ -1892,7 +1892,7 @@ function CompositeStepsEditor({
                         <>
                             <div className="flex flex-col gap-1">
                                 <label className="menu-desc ml-1">動作名稱</label>
-                                <Input value={step.toolName || ""} placeholder="例如：搜尋 / 讀取資料檔案" onChange={e => update(index, { toolName: e.target.value })} />
+                                <Input value={step.toolName || ""} placeholder="例：搜尋 / 讀取資料檔案" onChange={e => update(index, { toolName: e.target.value })} />
                             </div>
                             <div className="grid grid-cols-2 gap-2">
                                 <div className="flex flex-col gap-1">
@@ -1916,11 +1916,11 @@ function CompositeStepsEditor({
                                 placeholder={`const contacts = JSON.parse(steps.contacts.data);\nreturn contacts.map(item => item.value);`}
                                 onChange={e => update(index, { script: e.target.value })}
                             />
-                            <span className="menu-desc ml-1">可使用 input、steps、last、args、context，也可訪問 window、localStorage、fetch、document。</span>
+                            <span className="menu-desc ml-1">可使用 input、steps、last、args、context，也可以存取 window、localStorage、fetch、document。</span>
                         </div>
                     )}
                     <div className="flex flex-col gap-1">
-                        <label className="menu-desc ml-1">參數模板（JSON）</label>
+                        <label className="menu-desc ml-1">參數範本（JSON）</label>
                         <Textarea
                             className="font-mono ts-11"
                             rows={3}

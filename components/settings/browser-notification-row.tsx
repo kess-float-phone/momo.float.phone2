@@ -8,10 +8,10 @@ import { requestNotificationPermission } from "@/lib/browser-notification";
 import { loadChatAppSettings, saveChatAppSettings } from "@/lib/chat-storage";
 
 function readBrowserNotificationPermissionHint(): string {
-    if (typeof window === "undefined") return "目前瀏覽器權限：未知（服務端渲染）";
+    if (typeof window === "undefined") return "目前瀏覽器權限：未知（伺服器渲染）";
     if (!("Notification" in window)) return "目前瀏覽器權限：不支援 Notification API";
     const permission = Notification.permission;
-    const secureHint = window.isSecureContext ? "" : "；目前不是 HTTPS/安全上下文";
+    const secureHint = window.isSecureContext ? "" : "；目前不是 HTTPS 安全連線";
     const originHint = `目前站點：${window.location.origin}`;
     if (permission === "granted") return `${originHint}；瀏覽器權限：已允許（granted）${secureHint}`;
     if (permission === "denied") return `${originHint}；瀏覽器權限：已拒絕（denied）${secureHint}`;
@@ -49,7 +49,7 @@ export function BrowserNotificationRow() {
         }
 
         setNotifChecking(true);
-        setNotifHint("正在檢查瀏覽器通知權限...");
+        setNotifHint("正在檢查瀏覽器通知權限…");
         try {
             const granted = await requestNotificationPermission();
             const permissionHint = readBrowserNotificationPermissionHint();
@@ -66,8 +66,8 @@ export function BrowserNotificationRow() {
         <div className="menu-item">
             <Bell size={20} className="text-[var(--c-icon)]" />
             <div className="menu-label-group">
-                <span className="menu-label">瀏覽器後台通知</span>
-                <span className="menu-desc">{notifHint || "允許網頁在後台時彈出新訊息橫幅提醒"}</span>
+                <span className="menu-label">瀏覽器背景通知</span>
+                <span className="menu-desc">{notifHint || "允許網頁在背景時彈出新訊息橫幅提醒"}</span>
             </div>
             <div className="menu-right">
                 <Toggle checked={notifEnabled} disabled={notifChecking} onChange={handleNotificationToggle} />

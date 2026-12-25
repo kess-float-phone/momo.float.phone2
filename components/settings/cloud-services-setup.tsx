@@ -126,7 +126,7 @@ async function callSupabaseAdmin<T>(payload: Record<string, unknown>): Promise<T
         ].join("\n"));
     }
     if (!data) {
-        throw new Error("雲服務部署介面返回了空內容，請稍後重試。");
+        throw new Error("雲服務部署介面回了空內容，請稍後重試。");
     }
     return data;
 }
@@ -184,9 +184,9 @@ export function CloudServicesSetup({ onConfigChanged }: { onConfigChanged?: () =
                 const data = await callSupabaseAdmin<{ organizations: OrganizationOption[] }>({ action: "organizations", token });
                 if (data.organizations.length === 0) {
                     throw new Error([
-                        "Supabase 已接受這個 Access Token，但在它可訪問的範圍內沒有返回任何組織。",
+                        "Supabase 已接受這個 Access Token，但在它可以存取的範圍內沒有返回任何組織。",
                         token.trim().toLowerCase().startsWith("sbp_fc")
-                            ? "這是細粒度 Token：請在 Supabase 令牌頁把目標組織加入授權範圍，並開啟 Organizations 的讀取權限。"
+                            ? "這是細粒度 Token：請在 Supabase 權杖頁把目標組織加入授權範圍，並開啟 Organizations 的讀取權限。"
                             : "請確認目前 Supabase 帳號已加入至少一個組織；如果剛建立 Token，可稍等片刻後再試。",
                     ].join("\n"));
                 }
@@ -470,7 +470,7 @@ export function CloudServicesSetup({ onConfigChanged }: { onConfigChanged?: () =
                     onClick={() => window.open(SUPABASE_TOKENS_URL, "_blank", "noopener")}
                 >
                     <ExternalLink size={15} strokeWidth={1.8} />
-                    開啟 Supabase 令牌頁
+                    開啟 Supabase 權杖頁
                 </button>
                 <p className="text-center text-[calc(11px*var(--app-text-scale,1))] font-medium leading-relaxed text-gray-400">
                     生成 Access Token 後複製貼上；只用一次，不儲存<br />

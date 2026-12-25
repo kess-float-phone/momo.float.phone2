@@ -16,7 +16,7 @@ export function AboutDeclaration() {
                     <div className="flex flex-col gap-2">
                         <span className="menu-label font-semibold">AI 生成內容宣告</span>
                         <span className="menu-desc ts-13 leading-relaxed !mt-0">
-                            本應用內的所有角色對話、動態內容均為人工智慧模型自動生成。生成內容不代表本平臺的立場與觀點，亦不對應任何現實中的人物、事件。使用者應當自行辨別並承擔使用風險。
+                            本 App 內的所有角色對話、動態內容均為人工智慧模型自動生成。生成內容不代表本平台的立場與觀點，亦不對應任何現實中的人物、事件。使用者應當自行辨別並承擔使用風險。
                         </span>
                     </div>
                 </div>
@@ -26,7 +26,7 @@ export function AboutDeclaration() {
                     <div className="flex flex-col gap-2">
                         <span className="menu-label font-semibold">隱私與資料安全</span>
                         <span className="menu-desc ts-13 leading-relaxed !mt-0">
-                            您的日記、聊天記錄及身份預設等敏感資料預設儲存在本地瀏覽器中（LocalStorage/IndexedDB）。清理瀏覽器快取可能會導致資料丟失，請注意妥善備份。
+                            你的日記、聊天紀錄、身份與預設等敏感資料預設儲存在本機瀏覽器中（LocalStorage/IndexedDB）。清理瀏覽器快取可能會導致資料丟失，請注意妥善備份。
                         </span>
                     </div>
                 </div>

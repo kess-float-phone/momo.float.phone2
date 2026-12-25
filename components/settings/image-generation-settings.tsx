@@ -307,7 +307,7 @@ export function ImageGenerationSettings() {
             setModels(fetched);
             setStatus({
                 success: true,
-                message: fetched.length > 0 ? `已拉取 ${fetched.length} 個模型。` : "介面返回為空，可手動填寫模型名。",
+                message: fetched.length > 0 ? `已抓取 ${fetched.length} 個模型。` : "介面返回為空，可手動填寫模型名。",
             });
         } catch (err) {
             setModels([]);
@@ -348,7 +348,7 @@ export function ImageGenerationSettings() {
                     : "一張放在桌面上的白色咖啡杯，柔和自然光，真實照片風格",
                 settings: { ...settings, enabled: true },
             });
-            if (!result) throw new Error("影像生成未返回結果。");
+            if (!result) throw new Error("沒有拿到圖片，請檢查設定後再試一次。");
             if (testPreviewUrl) URL.revokeObjectURL(testPreviewUrl);
             setTestPreviewUrl(URL.createObjectURL(result.blob));
             setStatus({ success: true, message: "測試生圖成功。" });
@@ -482,7 +482,7 @@ export function ImageGenerationSettings() {
     return (
         <div className="flex flex-col gap-6 pb-8">
             <div className="flex items-center">
-                <h2 className="m-0 mx-2 ts-28 font-bold italic leading-none text-[var(--c-text-title)]">生圖</h2>
+                <h2 className="m-0 mx-2 ts-28 font-bold italic leading-none text-[var(--c-text-title)]">影像生成 API</h2>
             </div>
 
             <div className="menu-group">
@@ -523,8 +523,8 @@ export function ImageGenerationSettings() {
                                 requestMode: event.target.value as ImageGenerationSettingsType["requestMode"],
                             })}
                         >
-                            <option value="server">服務端轉發（推薦，可避免跨域報錯）</option>
-                            <option value="direct">瀏覽器直連（需介面允許 CORS 跨域）</option>
+                            <option value="server">伺服器轉發（推薦，可避免跨來源錯誤）</option>
+                            <option value="direct">瀏覽器直連（需介面允許 CORS）</option>
                         </Select>
                     </div>
                 )}
@@ -543,7 +543,7 @@ export function ImageGenerationSettings() {
                                 }}
                                 placeholder="pst-..."
                             />
-                            <span className="menu-desc ml-1">可在 NovelAI 官網 Account 頁面獲取 Persistent API Token。</span>
+                            <span className="menu-desc ml-1">可在 NovelAI 官網 Account 頁面取得 Persistent API Token。</span>
                             {naiTokenStatus && (
                                 <div role={naiTokenStatus.success ? "status" : "alert"} className="mt-2">
                                     <Alert variant={naiTokenStatus.success ? "success" : "danger"}>
@@ -566,7 +566,7 @@ export function ImageGenerationSettings() {
                                         title="複製目前為新預設"
                                     >
                                         <Plus size={14} />
-                                        新建預設
+                                        新增預設
                                     </button>
                                     {naiSettings.presets.length > 1 && (
                                         <button
@@ -608,7 +608,7 @@ export function ImageGenerationSettings() {
 
                         {/* 預設詳細引數 */}
                         <div className="flex flex-col gap-1">
-                            <label className="menu-desc ml-1">模型 (Model)</label>
+                            <label className="menu-desc ml-1">模型</label>
                             <div className="flex gap-2">
                                 <div className="relative flex-1">
                                     <Input
@@ -647,11 +647,11 @@ export function ImageGenerationSettings() {
                                     {isFetchingNaiModels ? "驗證中" : "驗證 Token"}
                                 </button>
                             </div>
-                            <span className="menu-desc ml-1 opacity-70">模型下拉式清單內置於應用；“驗證 Token”只檢查憑證，不會發起生圖。</span>
+                            <span className="menu-desc ml-1">模型清單內建在 App 裡；「驗證 Token」只檢查憑證，不會發起生圖。</span>
                         </div>
 
                         <div className="flex flex-col gap-1">
-                            <label className="menu-desc ml-1">解析度 (Resolution)</label>
+                            <label className="menu-desc ml-1">解析度</label>
                             <Select
                                 value={naiSettings.activePreset.resolution}
                                 onChange={(event) => updateActivePreset({ resolution: event.target.value })}
@@ -664,7 +664,7 @@ export function ImageGenerationSettings() {
 
                         <div className="grid grid-cols-2 gap-3">
                             <div className="flex flex-col gap-1">
-                                <label className="menu-desc ml-1">取樣器 (Sampler)</label>
+                                <label className="menu-desc ml-1">取樣器</label>
                                 <Select
                                     value={naiSettings.activePreset.sampler}
                                     onChange={(event) => updateActivePreset({ sampler: event.target.value })}
@@ -676,7 +676,7 @@ export function ImageGenerationSettings() {
                             </div>
 
                             <div className="flex flex-col gap-1">
-                                <label className="menu-desc ml-1">排程器 (Schedule)</label>
+                                <label className="menu-desc ml-1">排程器</label>
                                 <Select
                                     value={naiSettings.activePreset.noiseSchedule || "karras"}
                                     onChange={(event) => updateActivePreset({ noiseSchedule: event.target.value })}
@@ -690,7 +690,7 @@ export function ImageGenerationSettings() {
 
                         <div className="grid grid-cols-2 gap-3">
                             <div className="flex flex-col gap-1">
-                                <label className="menu-desc ml-1">步數 (Steps: {naiSettings.activePreset.steps})</label>
+                                <label className="menu-desc ml-1">步數：{naiSettings.activePreset.steps}</label>
                                 <Input
                                     type="number"
                                     min={1}
@@ -703,7 +703,7 @@ export function ImageGenerationSettings() {
                             </div>
 
                             <div className="flex flex-col gap-1">
-                                <label className="menu-desc ml-1">提示詞相關度 (CFG Scale: {naiSettings.activePreset.scale})</label>
+                                <label className="menu-desc ml-1">提示詞相關度：{naiSettings.activePreset.scale}</label>
                                 <Input
                                     type="number"
                                     min={1}
@@ -718,20 +718,20 @@ export function ImageGenerationSettings() {
                         </div>
 
                         <div className="flex flex-col gap-1">
-                            <label className="menu-desc ml-1">畫師串 / 正面品質提示詞 (Positive / Quality)</label>
+                            <label className="menu-desc ml-1">畫師串／正面品質提示詞</label>
                             <Textarea
                                 value={naiSettings.activePreset.positivePrompt}
                                 onChange={(event) => updateActivePreset({ positivePrompt: event.target.value })}
                                 placeholder="masterpiece, best quality, very aesthetic, artist:..."
                                 rows={3}
                             />
-                            <span className="menu-desc ml-1 opacity-70">
+                            <span className="menu-desc ml-1">
                                 會作為基礎風格與角色聊天的畫面描述組合傳送。
                             </span>
                         </div>
 
                         <div className="flex flex-col gap-1">
-                            <label className="menu-desc ml-1">負面提示詞 (Undesired Content / Negative)</label>
+                            <label className="menu-desc ml-1">負面提示詞</label>
                             <Textarea
                                 value={naiSettings.activePreset.negativePrompt}
                                 onChange={(event) => updateActivePreset({ negativePrompt: event.target.value })}
@@ -748,7 +748,7 @@ export function ImageGenerationSettings() {
                                     onChange={(e) => updateActivePreset({ qualityToggle: e.target.checked })}
                                     className="rounded border-[var(--c-card-border)]"
                                 />
-                                <span className="text-xs font-medium">啟用品質詞 (Quality+)</span>
+                                <span className="text-xs font-medium">啟用品質詞</span>
                             </label>
                             <label className="flex min-h-11 items-center gap-2 cursor-pointer">
                                 <input
@@ -766,9 +766,9 @@ export function ImageGenerationSettings() {
                     <>
                         <div className="flex flex-col gap-2 rounded-xl bg-[var(--c-input)]/40 p-3 border border-[var(--c-card-border)]">
                             <div className="flex flex-col items-stretch gap-2 sm:flex-row sm:items-center sm:justify-between">
-                                <label className="menu-label text-sm font-semibold">OpenAI API 配置預設</label>
+                                <label className="menu-label text-sm font-semibold">OpenAI API 設定預設</label>
                                 <div className="grid grid-cols-2 gap-2 sm:flex">
-                                    <button type="button" onClick={addOpenAiPreset} className="ui-btn ui-btn-soft-action min-h-11 !px-3 !py-2 text-xs flex items-center gap-1"><Plus size={14} />新建預設</button>
+                                    <button type="button" onClick={addOpenAiPreset} className="ui-btn ui-btn-soft-action min-h-11 !px-3 !py-2 text-xs flex items-center gap-1"><Plus size={14} />新增預設</button>
                                     {openaiPresets.length > 1 && <button type="button" onClick={() => setPendingDeleteOpenAiPresetId(activeOpenAiPresetId)} className="ui-btn ui-btn-danger min-h-11 !px-3 !py-2 text-xs flex items-center gap-1"><Trash2 size={14} />刪除預設</button>}
                                 </div>
                             </div>
@@ -789,8 +789,8 @@ export function ImageGenerationSettings() {
                         <div className="flex flex-col gap-1">
                             <label className="menu-desc ml-1">請求方式</label>
                             <Select value={activeOpenAiPreset.requestMode} onChange={(event) => updateOpenAiPreset({ requestMode: event.target.value as ImageGenerationSettingsType["requestMode"] })}>
-                                <option value="server">服務端轉發（推薦，可避免跨域報錯）</option>
-                                <option value="direct">瀏覽器直連（需介面允許 CORS 跨域）</option>
+                                <option value="server">伺服器轉發（推薦，可避免跨來源錯誤）</option>
+                                <option value="direct">瀏覽器直連（需介面允許 CORS）</option>
                             </Select>
                         </div>
 
@@ -829,14 +829,14 @@ export function ImageGenerationSettings() {
                                         <>
                                             <ChevronDown size={16} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 opacity-60" />
                                             <select
-                                                aria-label="選擇拉取到的模型"
+                                                aria-label="選擇抓取到的模型"
                                                 value=""
                                                 onChange={(event) => {
                                                     if (event.target.value) updateOpenAiPreset({ model: event.target.value });
                                                 }}
                                                 className="absolute inset-y-0 right-0 w-10 cursor-pointer opacity-0"
                                             >
-                                                <option value="">選擇拉取到的模型...</option>
+                                                <option value="">選擇抓取到的模型...</option>
                                                 {likelyModels.map(model => <option key={model} value={model}>{model}</option>)}
                                             </select>
                                         </>
@@ -849,7 +849,7 @@ export function ImageGenerationSettings() {
                                     className="ui-btn ui-btn-soft-action shrink-0"
                                 >
                                     <RefreshCw size={16} className={isFetchingModels ? "animate-spin" : ""} />
-                                    {isFetchingModels ? "拉取中" : "拉取模型"}
+                                    {isFetchingModels ? "抓取中" : "抓取模型"}
                                 </button>
                             </div>
                         </div>
@@ -880,7 +880,7 @@ export function ImageGenerationSettings() {
                                 placeholder="會和角色輸出的圖片描述一起傳送給生圖模型。"
                                 rows={4}
                             />
-                            <p className="menu-desc ml-1 opacity-70">
+                            <p className="menu-desc ml-1">
                                 選擇尺寸後會自動在末尾追加一句「{RATIO_HINT_MARKER}…」構圖提示，用於糾正部分不認 size 參數的介面（如 gpt-image-2）。可手動修改或刪除。
                             </p>
                         </div>
@@ -895,7 +895,7 @@ export function ImageGenerationSettings() {
                         className="ui-btn ui-btn-ghost flex-1"
                     >
                         <Image size={16} />
-                        {isTesting ? "測試中..." : "測試生圖"}
+                        {isTesting ? "測試中…" : "測試生圖"}
                     </button>
                 </div>
 
@@ -925,7 +925,7 @@ export function ImageGenerationSettings() {
                         </span>
                         <span className="settings-tools-menu-copy">
                             <span className="menu-label appearance-menu-item-label">允許小卷上傳圖床</span>
-                            <span className="menu-desc settings-tools-menu-desc">開啟後，小卷的影像處理套件可以把本地素材上傳到公開圖床並拿 URL 寫 CSS。</span>
+                            <span className="menu-desc settings-tools-menu-desc">開啟後，小卷的影像處理套件可以把本機素材上傳到公開圖床並拿 URL 寫 CSS。</span>
                         </span>
                         <span className="menu-right settings-tools-menu-toggle">
                             <Toggle
@@ -958,7 +958,7 @@ export function ImageGenerationSettings() {
                             type="password"
                             value={settings.imageHosting.imgbbApiKey}
                             onChange={(event) => updateImageHosting({ imgbbApiKey: event.target.value })}
-                            placeholder="從 imgbb.com/api/1 獲取"
+                            placeholder="從 imgbb.com/api/1 取得"
                             disabled={settings.imageHosting.provider !== "imgbb"}
                         />
                         <span className="menu-desc ml-1">Key 只儲存在目前專案設定裡；小卷工具結果不會顯示它。</span>
@@ -1107,7 +1107,7 @@ export function ImageGenerationSettings() {
                             <Textarea
                                 value={selectedReference?.featurePrompt || ""}
                                 onChange={(event) => updateCharacterReference(selectedCharacter.id, { featurePrompt: event.target.value })}
-                                placeholder="例如：黑色長卷發、灰藍色眼睛、左眼下有一顆小痣、清冷氣質……"
+                                placeholder="例：黑色長捲髮、灰藍色眼睛、左眼下有一顆小痣、清冷氣質……"
                                 rows={4}
                             />
                             <span className="menu-desc ml-1">生成該角色圖片時自動追加，OpenAI 與 NovelAI 均生效。</span>
@@ -1219,7 +1219,7 @@ export function ImageGenerationSettings() {
             {pendingDeleteOpenAiPresetId && (
                 <ConfirmDialog
                     title="確認刪除預設？"
-                    message={`預設“${openaiPresets.find(p => p.id === pendingDeleteOpenAiPresetId)?.name || "未命名預設"}”刪除後無法恢復，其中的 API Key 也會一起刪除。`}
+                    message={`預設「${openaiPresets.find(p => p.id === pendingDeleteOpenAiPresetId)?.name || "未命名預設"}」刪除後無法恢復，其中的 API Key 也會一起刪除。`}
                     icon={Trash2}
                     variant="danger"
                     confirmLabel="確認刪除"
@@ -1234,7 +1234,7 @@ export function ImageGenerationSettings() {
             {pendingDeletePresetId && (
                 <ConfirmDialog
                     title="確認刪除預設？"
-                    message={`預設“${naiSettings.presets.find(p => p.id === pendingDeletePresetId)?.name || "未命名預設"}”刪除後無法恢復。`}
+                    message={`預設「${naiSettings.presets.find(p => p.id === pendingDeletePresetId)?.name || "未命名預設"}」刪除後無法恢復。`}
                     icon={Trash2}
                     variant="danger"
                     confirmLabel="確認刪除"
@@ -1250,7 +1250,7 @@ export function ImageGenerationSettings() {
             {pendingDeleteOpenAiPresetId && (
                 <ConfirmDialog
                     title="確認刪除 OpenAI 預設？"
-                    message={`預設“${openaiPresets.find(preset => preset.id === pendingDeleteOpenAiPresetId)?.name || "未命名預設"}”及其中的 API 配置刪除後無法恢復。`}
+                    message={`預設「${openaiPresets.find(preset => preset.id === pendingDeleteOpenAiPresetId)?.name || "未命名預設"}」及其中的 API 設定刪除後無法恢復。`}
                     icon={Trash2}
                     variant="danger"
                     confirmLabel="確認刪除"

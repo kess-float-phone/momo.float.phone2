@@ -78,7 +78,7 @@ const SETTINGS_MENU = [
     { id: "regex", icon: Database, label: "正則規則", desc: "自動替換文字" },
     { id: "data", icon: Layers, label: "資料管理", desc: "備份、匯入與清理空間" },
     { id: "binding", icon: Link2, label: "API 套用規則", desc: "哪個角色、哪個 App 用哪組 API 與預設" },
-    { id: "notification", icon: Bell, label: "通知", desc: "提示音、離線推送、後台保活" },
+    { id: "notification", icon: Bell, label: "通知", desc: "提示音、離線推送、背景保活" },
     { id: "cloud", icon: CloudUpload, label: "雲服務部署", desc: "備份 / 微信 / 推送一站設定" },
     { id: "weixin", icon: MessageSquare, label: "微信接入", desc: "iLink Bot" },
     { id: "line", icon: MessageSquare, label: "LINE 接入", desc: "LINE Bot" },
@@ -437,7 +437,7 @@ export function PhoneSettingsApp({ onClose, onNotice }: SettingsPageProps) {
                                         <span className="settings-row-icon" aria-hidden="true"><Activity size={19} strokeWidth={1.75} /></span>
                                         <span className="settings-tools-menu-copy">
                                             <span className="menu-label">管理中心</span>
-                                            <span className="menu-desc settings-tools-menu-desc">檢舉佇列、應用審核與使用者停權</span>
+                                            <span className="menu-desc settings-tools-menu-desc">檢舉、App 審核與使用者停權</span>
                                         </span>
                                         <ChevronRight size={16} className="settings-account-chevron" aria-hidden="true" />
                                     </button>
