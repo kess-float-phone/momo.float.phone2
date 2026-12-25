@@ -133,15 +133,29 @@ export const createIOSStatusBarEdge = (): HTMLDivElement => {
   return edge;
 };
 
+/** 算完的 transform 往下移了多少（只有平移有用，讀不懂當沒移） */
+export const translateYOf = (transform: string): number => {
+  const parts = /^matrix(3d)?\(([^)]+)\)$/.exec(transform);
+  const y = parts ? Number(parts[2].split(",")[parts[1] ? 13 : 5]) : 0;
+  return Number.isFinite(y) ? y : 0;
+};
+
 type Surface = { color: Color; image: string; sizes: string[]; top: number; width: number; height: number; opacity: number };
 
 /** Representative top color, not a screenshot or a promise of image continuity. */
 const readTopSurfaces = (edge: HTMLElement): Surface[] => {
   const hits = document.elementsFromPoint?.(Math.round(innerWidth / 2), 1) ?? [];
   // 裝飾用的光暈層不收點擊（pointer-events: none），點不到但看得到：排在它的外層前面
+  // 彈窗開著時背後整頁設成 inert（日曆），一樣點不到但看得到：往裡面找，不然會抓到更底下的白底
+  const inertStack = (element: Element): Element[] => {
+    const bounds = element.getBoundingClientRect();
+    if (bounds.top > 1 || bounds.bottom <= 1) return [];
+    return [...[...element.children].reverse().flatMap(inertStack), element];
+  };
   const elements = hits.flatMap((element) => [
+    ...[...element.children].reverse().filter((child) => child.hasAttribute("inert") && !hits.includes(child)).flatMap(inertStack),
     ...[...element.children].filter((child) => {
-      if (hits.includes(child) || child === edge) return false;
+      if (hits.includes(child) || child === edge || child.hasAttribute("inert")) return false;
       const style = getComputedStyle(child);
       const bounds = child.getBoundingClientRect();
       return style.pointerEvents === "none" && /absolute|fixed/.test(style.position) && bounds.height > 40 && bounds.bottom > 1;
@@ -173,7 +187,8 @@ const readTopSurfaces = (edge: HTMLElement): Surface[] => {
       const tint = parseStatusBarColor(glow.backgroundColor) ?? [0, 0, 0, 0];
       const width = parseFloat(glow.width);
       const height = parseFloat(glow.height);
-      const top = bounds.top + (parseFloat(glow.top) || 0);
+      // 開場的幕是用 transform 拉走的：移出畫面後就不算
+      const top = bounds.top + (parseFloat(glow.top) || 0) + translateYOf(glow.transform);
       if ((tint[3] === 0 && glow.backgroundImage === "none") || !(width >= innerWidth * 0.6) || !(top <= 1 && top + height > 1)) continue;
       surfaces.push({
         color: tint,
