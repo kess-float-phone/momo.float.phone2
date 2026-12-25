@@ -177,11 +177,11 @@
 :where([data-float-theme="dark"][data-float-dark="app"]) .vb-app .vb-face:has(.vb-meaning) { padding-bottom: 50px; }
 :where([data-float-theme="dark"][data-float-dark="app"]) .vb-app .vb-face .vb-turn .lucide { width: 17px; height: 17px; stroke-width: 1.75; }
 :where([data-float-theme="dark"][data-float-dark="app"]) .vb-app .vb-face .vb-mark-shape { width: 17px; height: 20px; stroke-width: 1.25; }
-:where([data-float-theme="dark"][data-float-dark="app"]) .vb-app .vb-sound .vb-speak .lucide { width: 24px; height: 24px; stroke-width: 1.7; }
+:where([data-float-theme="dark"][data-float-dark="app"]) .vb-app .vb-sound .vb-speak .lucide { width: 24px; height: 24px; stroke-width: 1.45; }
 :where([data-float-theme="dark"][data-float-dark="app"]) .vb-app .vb-count { font-family: var(--float-art-serif); letter-spacing: .03em; word-spacing: .02em; }
 
 :where([data-float-theme="dark"][data-float-dark="app"]) .vb-app .vb-review .vb-line { margin-top: 2.5px; }
-:where([data-float-theme="dark"][data-float-dark="app"]) .vb-app .vb-ipa { -webkit-text-stroke: .28px currentColor; }
+:where([data-float-theme="dark"][data-float-dark="app"]) .vb-app .vb-ipa { -webkit-text-stroke: .2px currentColor; }
 .vb-deck > * { position: relative; z-index: 1; }
 .vb-deck .vb-paper { box-shadow: none; }
 .vb-deck > .vb-ghost .vb-paper { box-shadow: 0 1px 2px rgb(74 88 50 / 22%), 2px 6px 16px rgb(80 94 58 / 24%); }
