@@ -12,13 +12,14 @@
 /* 夜晚換成右上壁燈：書脊右邊亮、左邊沉下去；離燈越遠、越靠近木板越暗 */
 :where([data-float-theme="dark"][data-float-dark="app"]) .art[data-lit] { filter: saturate(1.25) sepia(.08); }
 :where([data-float-theme="dark"][data-float-dark="app"]) .spineTitle { color: var(--night-ink); }
+/* --dim：淺色書面印深色字，暗部收一點字才讀得清楚 */
 :where([data-float-theme="dark"][data-float-dark="app"]) .light {
   /* 疊三次：圖邊緣的半透明像素也要一起暗下去，不然會有一圈亮邊 */
   mask-image: var(--shape), var(--shape), var(--shape); -webkit-mask-image: var(--shape), var(--shape), var(--shape);
   background-image:
-    linear-gradient(90deg, rgb(5 3 1 / 80%), rgb(5 3 1 / 79%) 10%, rgb(5 3 1 / 69%) 25%, rgb(5 3 1 / 50%) 50%, rgb(5 3 1 / 26%) 75%, rgb(5 3 1 / 18%) 90%, rgb(5 3 1 / 40%)),
-    linear-gradient(transparent, rgb(5 3 1 / 8%) 40%, rgb(5 3 1 / 26%)),
-    linear-gradient(90deg, rgb(5 3 1 / 36%), rgb(5 3 1 / 40%) 33%, rgb(5 3 1 / 27%) 42%, rgb(5 3 1 / 18%) 49%, rgb(5 3 1 / 6%) 56%, transparent 66%, transparent 80%, rgb(5 3 1 / 14%));
+    linear-gradient(90deg, rgb(5 3 1 / calc(80% * var(--dim, 1))), rgb(5 3 1 / calc(79% * var(--dim, 1))) 10%, rgb(5 3 1 / calc(69% * var(--dim, 1))) 25%, rgb(5 3 1 / calc(50% * var(--dim, 1))) 50%, rgb(5 3 1 / calc(26% * var(--dim, 1))) 75%, rgb(5 3 1 / calc(18% * var(--dim, 1))) 90%, rgb(5 3 1 / calc(40% * var(--dim, 1)))),
+    linear-gradient(transparent, rgb(5 3 1 / calc(8% * var(--dim, 1))) 40%, rgb(5 3 1 / calc(26% + 18% * (1 - var(--dim, 1))))),
+    linear-gradient(90deg, rgb(5 3 1 / calc(36% * var(--dim, 1))), rgb(5 3 1 / calc(40% * var(--dim, 1))) 33%, rgb(5 3 1 / calc(27% * var(--dim, 1))) 42%, rgb(5 3 1 / calc(18% * var(--dim, 1))) 49%, rgb(5 3 1 / calc(6% * var(--dim, 1))) 56%, transparent 66%, transparent 80%, rgb(5 3 1 / calc(14% * var(--dim, 1))));
   background-size: 100% 100%, 100% 100%, var(--wall-size);
   background-position: 0 0, 0 0, var(--night-at);
 }
