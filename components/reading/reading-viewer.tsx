@@ -24,7 +24,7 @@ import { loadCharacters } from "@/lib/character-storage";
 import { hydrateKvDb } from "@/lib/kv-db";
 import { parseAIResponse } from "@/lib/rich-message-parser";
 import { MessageBubble } from "@/components/chat/message-bubble";
-import { ContentDialog } from "@/components/ui/modal";
+import { ConfirmDialog, ContentDialog } from "@/components/ui/modal";
 import { Toggle } from "@/components/ui/form";
 import { PdfPageRenderer } from "./reading-pdf-viewer";
 import { decodeTxtArrayBuffer, parsePdfPageRange, PDF_PAGES_PER_CHAPTER, parseTxtContent, parseEpubFile } from "@/lib/reading-parser";
@@ -299,6 +299,7 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
     const [activeMessageId, setActiveMessageId] = useState<string | null>(null);
     const [readingMessageMenu, setReadingMessageMenu] = useState<{ messageId: string; x: number; y: number } | null>(null);
     const [editingDiscussMessage, setEditingDiscussMessage] = useState<ChatMessage | null>(null);
+    const [deleteTarget, setDeleteTarget] = useState<{ kind: "annotation" | "message"; id: string } | null>(null);
     const [editingDiscussContent, setEditingDiscussContent] = useState("");
     const [activeAnnotationId, setActiveAnnotationId] = useState<string | null>(null);
     const [activeFootnote, setActiveFootnote] = useState<ChapterFootnote | null>(null);
@@ -513,7 +514,7 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
                         複製
                     </button>
                     <button
-                        onClick={() => { void handleDeleteReadingAnnotation(annotation.id); }}
+                        onClick={() => requestDeleteAnnotation(annotation.id)}
                         className="ctx-menu-btn ctx-menu-btn-danger"
                     >
                         刪除
@@ -1169,6 +1170,23 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
         setAnnotations((prev) => prev.filter((annotation) => annotation.id !== annotationId));
         setActiveAnnotationId(null);
     }, []);
+
+    // 批註選單的「刪除」先問過才刪
+    const requestDeleteAnnotation = useCallback((annotationId: string) => {
+        setActiveAnnotationId(null);
+        setDeleteTarget({ kind: "annotation", id: annotationId });
+    }, []);
+
+    const handleConfirmDelete = () => {
+        if (!deleteTarget) return;
+        setDeleteTarget(null);
+        if (deleteTarget.kind === "annotation") {
+            void handleDeleteReadingAnnotation(deleteTarget.id);
+            return;
+        }
+        deleteChatMessage(deleteTarget.id);
+        setChatMessages((prev) => prev.filter((msg) => msg.id !== deleteTarget.id));
+    };
 
     const handlePdfJumpComplete = useCallback(() => {
         setPdfJumpPage(undefined);
@@ -2268,7 +2286,7 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
                             jumpToPage={pdfJumpPage}
                             onJumpComplete={handlePdfJumpComplete}
                             onCopyAnnotation={copyToClipboard}
-                            onDeleteAnnotation={handleDeleteReadingAnnotation}
+                            onDeleteAnnotation={requestDeleteAnnotation}
                             zoom={readingConfig.pdfZoom ?? 1}
                             preloadRadius={readingConfig.pdfPreloadRadius ?? 3}
                             preloadEnabled={readingConfig.pdfPreloadEnabled !== false}
@@ -2641,13 +2659,24 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
                     <button
                         type="button"
                         onClick={() => {
-                            deleteChatMessage(activeReadingMenuMessage.id);
-                            setChatMessages((prev) => prev.filter((msg) => msg.id !== activeReadingMenuMessage.id));
+                            setDeleteTarget({ kind: "message", id: activeReadingMenuMessage.id });
                             closeReadingMessageMenu();
                         }}
                         className="ctx-menu-btn ctx-menu-btn-danger"
                     >刪除</button>
                 </div>
+            )}
+
+            {deleteTarget && (
+                <ConfirmDialog
+                    title={deleteTarget.kind === "annotation" ? "刪除這則批註？" : "刪除這則共讀訊息？"}
+                    message={deleteTarget.kind === "annotation" ? "只刪這 1 則批註，無法復原。" : "只刪這 1 則訊息，無法復原。"}
+                    variant="danger"
+                    confirmLabel="刪除"
+                    cancelLabel="取消"
+                    onConfirm={handleConfirmDelete}
+                    onCancel={() => setDeleteTarget(null)}
+                />
             )}
 
             {editingDiscussMessage && (

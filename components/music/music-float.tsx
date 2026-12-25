@@ -3,6 +3,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useMusicControlsOptional } from "@/lib/music-context";
+import { clampFloatPos, type FloatPoint, type FloatSize } from "@/lib/float-position";
 
 const DRAG_START_THRESHOLD = 6;
 const SWIPE_DISMISS_EDGE_X = 4;
@@ -10,6 +11,9 @@ const SWIPE_DISMISS_SPEED = 1.5; // px/ms
 const SWIPE_DISMISS_ARMING_X = 88;
 const SWIPE_INERTIA_MS = 140;
 const SWIPE_VELOCITY_RECENT_MS = 180;
+// 收合／展開後的大小，與 music.css 的 .music-float 一致。寬度有過渡動畫，點下去當下量不到最後的尺寸。
+const COLLAPSED_SIZE: FloatSize = { width: 72, height: 72 };
+const EXPANDED_SIZE: FloatSize = { width: 260, height: 84 };
 
 export default function MusicFloat({ hidden }: { hidden?: boolean }) {
     const player = useMusicControlsOptional();
@@ -37,20 +41,18 @@ export default function MusicFloat({ hidden }: { hidden?: boolean }) {
     });
     const dismissTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const [expanded, setExpanded] = useState(false);
+    const collapsedPosRef = useRef<FloatPoint | null>(null); // 展開前的位置；展開時拖過就清掉
     const [dismissing, setDismissing] = useState(false);
 
-    const clampPos = useCallback((x: number, y: number) => {
+    const clampPos = useCallback((x: number, y: number, size?: FloatSize) => {
         const el = floatRef.current;
         const parent = el?.closest("[data-ui='phone-screen']") as HTMLElement | null;
         if (!el || !parent) return { x, y };
-        const pw = parent.clientWidth;
-        const ph = parent.clientHeight;
-        const ew = el.offsetWidth;
-        const eh = el.offsetHeight;
-        return {
-            x: Math.max(0, Math.min(x, pw - ew)),
-            y: Math.max(0, Math.min(y, ph - eh)),
-        };
+        return clampFloatPos(
+            { x, y },
+            size ?? { width: el.offsetWidth, height: el.offsetHeight },
+            { width: parent.clientWidth, height: parent.clientHeight },
+        );
     }, []);
 
     const dismissFloat = useCallback(() => {
@@ -142,6 +144,7 @@ export default function MusicFloat({ hidden }: { hidden?: boolean }) {
         }
 
         if (d.moved) {
+            collapsedPosRef.current = null;
             setPos(finalPos);
             return;
         }
@@ -152,12 +155,17 @@ export default function MusicFloat({ hidden }: { hidden?: boolean }) {
                 return;
             }
 
-            setExpanded(prev => {
-                requestAnimationFrame(() => setPos(p => clampPos(p.x, p.y)));
-                return !prev;
-            });
+            if (expanded) {
+                const back = collapsedPosRef.current ?? pos;
+                collapsedPosRef.current = null;
+                setPos(clampPos(back.x, back.y, COLLAPSED_SIZE));
+            } else {
+                collapsedPosRef.current = pos;
+                setPos(clampPos(pos.x, pos.y, EXPANDED_SIZE));
+            }
+            setExpanded(!expanded);
         }
-    }, [player, clampPos, dismissFloat]);
+    }, [player, clampPos, dismissFloat, expanded, pos]);
 
     const handlePointerUp = useCallback((e: React.PointerEvent) => finishPointer(e), [finishPointer]);
     const handlePointerCancel = useCallback((e: React.PointerEvent) => finishPointer(e), [finishPointer]);

@@ -81,7 +81,9 @@ type BlackMarketPreviewMode = "info" | "opening";
 type BlackMarketSceneBusy = "reply" | "summary" | null;
 type BlackMarketDeleteTarget =
   | { kind: "owned"; localId: string }
-  | { kind: "published"; templateId: string };
+  | { kind: "published"; templateId: string }
+  | { kind: "draft"; draftId: string }
+  | { kind: "record"; entry: BlackMarketTheaterProjectionEntry };
 type BlackMarketExternalCanvasRequest = "start" | "resume" | null;
 type BlackMarketSceneConfirmAction = "return" | "archive" | "restart" | "summary";
 type BlackMarketNotice = {
@@ -1503,6 +1505,8 @@ export function BlackMarketApp({ onClose, autoOpenLocalId }: BlackMarketAppProps
       void handleDeletePublished(pendingDeletePublished);
       return;
     }
+    if (deleteTarget?.kind === "draft") handleDeleteStudioDraft(deleteTarget.draftId);
+    if (deleteTarget?.kind === "record") handleDeleteTheaterRecord(deleteTarget.entry);
     setDeleteTarget(null);
   }
 
@@ -2034,7 +2038,7 @@ export function BlackMarketApp({ onClose, autoOpenLocalId }: BlackMarketAppProps
           </button>
           {menuOpen ? (
             <div className="cp-black-market-record-pop">
-              <button type="button" onClick={() => handleDeleteTheaterRecord(entry)}>
+              <button type="button" onClick={() => { setRecordMenuId(null); setDeleteTarget({ kind: "record", entry }); }}>
                 DELETE
               </button>
             </div>
@@ -2044,7 +2048,10 @@ export function BlackMarketApp({ onClose, autoOpenLocalId }: BlackMarketAppProps
     );
   }
 
-  const pendingDeleteTitle = pendingDeleteOwned?.templateSnapshot.title || pendingDeletePublished?.title || "";
+  const pendingDeleteTitle = pendingDeleteOwned?.templateSnapshot.title || pendingDeletePublished?.title
+    || (deleteTarget?.kind === "draft" ? studioDrafts.find(item => item.id === deleteTarget.draftId)?.title : "")
+    || (deleteTarget?.kind === "record" ? deleteTarget.entry.theaterTitle || "未命名小劇場" : "")
+    || "";
   const pendingDeleteBusy = deleteTarget?.kind === "published" && pendingDeletePublished
     ? deletingTemplateId === pendingDeletePublished.id
     : false;
@@ -2315,7 +2322,7 @@ export function BlackMarketApp({ onClose, autoOpenLocalId }: BlackMarketAppProps
                             <Download size={14} />
                             EXPORT
                           </button>
-                          <button type="button" className="is-danger" onClick={() => handleDeleteStudioDraft(item.id)}>
+                          <button type="button" className="is-danger" onClick={() => setDeleteTarget({ kind: "draft", draftId: item.id })}>
                             <Trash2 size={14} />
                             DELETE
                           </button>
@@ -2607,7 +2614,7 @@ export function BlackMarketApp({ onClose, autoOpenLocalId }: BlackMarketAppProps
           <section className="cp-black-market-modal-card cp-black-market-confirm-card" role="dialog" aria-modal="true" aria-label="刪除確認" onClick={event => event.stopPropagation()}>
             <div className="cp-black-market-modal-head">
               <div>
-                <span>{deleteTarget.kind === "owned" ? "DELETE VAULT ITEM" : "DELETE MARKET FILE"}</span>
+                <span>{{ owned: "DELETE VAULT ITEM", published: "DELETE MARKET FILE", draft: "DELETE DRAFT", record: "DELETE MEMORY" }[deleteTarget.kind]}</span>
                 <strong>{pendingDeleteTitle || "未知檔案"}</strong>
               </div>
               <button type="button" disabled={pendingDeleteBusy} onClick={closeDeleteConfirm}>關閉</button>
@@ -2617,9 +2624,13 @@ export function BlackMarketApp({ onClose, autoOpenLocalId }: BlackMarketAppProps
               <p>
                 {deleteTarget.kind === "owned"
                   ? "這會從本地暗櫃刪除該道具，並丟棄關聯的未完成小劇場會話。已經寫入短期記憶的劇情總結可在暗櫃的最近記錄裡單獨刪除。"
-                  : "這會從共享市場刪除該發布檔案。已經被購買到本地暗櫃的副本不會受影響。"}
+                  : deleteTarget.kind === "published"
+                    ? "這會從共享市場刪除該發布檔案。已經被購買到本地暗櫃的副本不會受影響。"
+                    : deleteTarget.kind === "draft"
+                      ? "只刪這 1 份本機草稿，已經發布到共享市場的檔案不受影響。"
+                      : "只刪這 1 則小劇場記憶，刪除後不會再進入該角色的短期記憶。"}
               </p>
-              <span>此操作不會退還暗影信用點。</span>
+              <span>{deleteTarget.kind === "draft" || deleteTarget.kind === "record" ? "刪除後無法復原。" : "此操作不會退還暗影信用點。"}</span>
             </div>
             <div className="cp-black-market-modal-actions cp-black-market-confirm-actions">
               <button type="button" disabled={pendingDeleteBusy} onClick={closeDeleteConfirm}>取消</button>

@@ -79,7 +79,7 @@ type CoCreateAppProps = {
 
 type ViewMode = "library" | "write" | "characters" | "chapters" | "chapterReader";
 type ChapterReaderEditTarget = "title" | "titleEn" | "content" | "summary";
-type ChapterReaderExitTarget = "chapters" | "library";
+type ChapterReaderExitTarget = "chapters" | "library" | "reader"; // reader＝只離開編輯，留在這一章
 
 type CastFormState = {
   name: string;
@@ -437,6 +437,7 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
   const [editingWorkTitle, setEditingWorkTitle] = useState("");
   const [workDeleteTargetId, setWorkDeleteTargetId] = useState<string | null>(null);
   const [chapterDeleteTargetId, setChapterDeleteTargetId] = useState<string | null>(null);
+  const [rollbackTargetId, setRollbackTargetId] = useState<string | null>(null);
   const [editingChapterId, setEditingChapterId] = useState<string | null>(null);
   const [editingChapterTitle, setEditingChapterTitle] = useState("");
   const [editingChapterTitleEn, setEditingChapterTitleEn] = useState("");
@@ -661,6 +662,8 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
   const castDeleteTarget = castDeleteTargetId ? session.cast.find((member) => member.id === castDeleteTargetId) || null : null;
   const editingWork = editingWorkId ? library.sessions.find((item) => item.id === editingWorkId) || null : null;
   const workDeleteTarget = workDeleteTargetId ? library.sessions.find((item) => item.id === workDeleteTargetId) || null : null;
+  const rollbackTarget = rollbackTargetId ? session.revisions.find((revision) => revision.id === rollbackTargetId) || null : null;
+  const rollbackChapter = rollbackTarget ? session.chapters.find((chapter) => chapter.id === rollbackTarget.chapterId) || null : null;
   const chapterDeleteTarget = chapterDeleteTargetId ? session.chapters.find((chapter) => chapter.id === chapterDeleteTargetId) || null : null;
   const editingChapter = editingChapterId ? session.chapters.find((chapter) => chapter.id === editingChapterId) || null : null;
   const sharedSettings = library.settings || session.settings;
@@ -771,6 +774,10 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
   }
 
   function leaveChapterReader(target: ChapterReaderExitTarget): void {
+    if (target === "reader") {
+      discardChapterReaderEdit();
+      return;
+    }
     setChapterExitConfirmOpen(false);
     setChapterReaderEditing(false);
     setEditingChapterId(null);
@@ -2511,7 +2518,7 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
                         <span>{formatShortDate(revision.createdAt)}</span>
                         <strong>{revision.summary}</strong>
                       </div>
-                      <button type="button" onClick={() => rollbackRevision(revision.id)} aria-label="回滾這次修訂">
+                      <button type="button" onClick={() => setRollbackTargetId(revision.id)} aria-label="回滾這次修訂">
                         <RotateCcw size={14} />
                       </button>
                     </article>
@@ -2554,6 +2561,7 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
 
             {(editingChapter.summary?.trim() || chapterReaderEditing) && (
               <aside
+                key={chapterReaderEditing ? "summary-edit" : "summary-read"}
                 ref={readerSummaryRef}
                 className="cocreate-reader-sticky cocreate-reader-sticky-summary"
                 data-editing={chapterReaderEditing ? "1" : undefined}
@@ -2574,7 +2582,9 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
               </aside>
             )}
 
+            {/* 編輯時的文字節點不歸 React 管；離開編輯要換掉整個節點，不然會殘留一份 */}
             <article
+              key={chapterReaderEditing ? "body-edit" : "body-read"}
               ref={readerBodyRef}
               className="cocreate-reader-body"
               data-editing={chapterReaderEditing ? "1" : undefined}
@@ -2598,7 +2608,7 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
 
             {chapterReaderEditing && (
               <div className="cocreate-reader-actions" aria-label="章節編輯操作">
-                <button type="button" onClick={discardChapterReaderEdit} aria-label="丟棄修改" title="丟棄修改">
+                <button type="button" onClick={() => requestChapterReaderExit("reader")} aria-label="丟棄修改" title="丟棄修改">
                   <X size={18} />
                 </button>
                 <button type="button" onClick={saveChapterEdit} aria-label="儲存修改" title="儲存修改">
@@ -2756,7 +2766,9 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
             <span>UNSAVED EDIT</span>
             <h2 id="cocreate-reader-exit-title">丟棄現有修改？</h2>
             <p>
-              目前章節還有未儲存的編輯內容。離開頁面會丟棄這些修改，儲存後再退出可以保留本次編輯。
+              {chapterExitTarget === "reader"
+                ? "這次還沒儲存的編輯內容會全部丟棄，無法復原；章節會維持上次儲存的樣子。"
+                : "目前章節還有未儲存的編輯內容。離開頁面會丟棄這些修改，儲存後再退出可以保留本次編輯。"}
             </p>
             <div className="cocreate-archive-actions">
               <button type="button" onClick={() => setChapterExitConfirmOpen(false)}>繼續編輯</button>
@@ -2947,6 +2959,24 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
               <button type="button" onClick={() => setWorkDeleteTargetId(null)} disabled={isDeletingWork}>取消</button>
               <button type="button" className="cocreate-danger-action" onClick={() => void deleteWork()} disabled={isDeletingWork}>
                 {isDeletingWork ? "刪除中" : "確認刪除"}
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
+
+      {rollbackTarget && (
+        <div className="cocreate-modal-backdrop" role="presentation">
+          <section className="cocreate-archive-dialog" role="dialog" aria-modal="true" aria-labelledby="cocreate-rollback-title">
+            <span>ROLLBACK</span>
+            <h2 id="cocreate-rollback-title">回到這次修訂之前？</h2>
+            <p>
+              {rollbackChapter ? `第 ${rollbackChapter.num} 章《${rollbackChapter.title}》` : "這一章"}會換回「{rollbackTarget.summary}」之前的內容。目前的內容和之後改過的部分會被蓋掉，這筆修訂記錄也會移除，無法復原。
+            </p>
+            <div className="cocreate-archive-actions">
+              <button type="button" onClick={() => setRollbackTargetId(null)}>取消</button>
+              <button type="button" className="cocreate-danger-action" onClick={() => { setRollbackTargetId(null); rollbackRevision(rollbackTarget.id); }}>
+                確認回滾
               </button>
             </div>
           </section>
