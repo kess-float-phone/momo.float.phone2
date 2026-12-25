@@ -443,7 +443,7 @@
 .wg-photo-placeholder {
   width: 100%;
   height: 100%;
-  background: linear-gradient(155deg, var(--c-home-border), color-mix(in srgb, var(--ui-iris) 16%, transparent), color-mix(in srgb, var(--ui-apricot) 12%, transparent));
+  background: linear-gradient(155deg, var(--c-home-border), color-mix(in srgb, var(--ui-sky) 16%, transparent), color-mix(in srgb, var(--ui-apricot) 12%, transparent));
   border-radius: inherit;
   display: flex;
   align-items: center;
@@ -2140,7 +2140,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  background: color-mix(in srgb, var(--c-home-card) 76%, var(--ui-iris));
+  background: color-mix(in srgb, var(--c-home-card) 76%, var(--ui-sky));
   color: var(--c-home-text);
   padding: 8px 14px;
 }
@@ -3412,7 +3412,7 @@
   background-color: var(--c-panel);
   background-image: linear-gradient(155deg,
     color-mix(in srgb, var(--ui-sky) 52%, var(--c-panel)),
-    color-mix(in srgb, var(--ui-iris) 36%, var(--c-panel)) 34%,
+    color-mix(in srgb, var(--ui-sky) 36%, var(--c-panel)) 34%,
     color-mix(in srgb, var(--ui-apricot) 62%, var(--c-panel)) 61%);
   background-size: cover;
   background-position: center;
@@ -3541,5 +3541,5 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--ui-iris);
+  background: var(--ui-sky);
 }

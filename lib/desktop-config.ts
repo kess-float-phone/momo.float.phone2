@@ -88,7 +88,7 @@ export const DOCK_DEFAULT: IconId[] = ["settings", "theme", "resources", "charac
 
 export const ICONS: Record<IconId, IconMeta> = {
   chat: { id: "chat", label: "\u804a\u5929", tone: "var(--c-icon-green)", placeholder: false },
-  diary: { id: "diary", label: "手記", tone: "var(--c-icon-violet)", placeholder: false },
+  diary: { id: "diary", label: "手記", tone: "var(--ui-sky)", placeholder: false },
   music: { id: "music", label: "音樂", tone: "var(--c-icon-coral)", placeholder: false },
   reading: { id: "reading", label: "閱讀", tone: "var(--c-icon-amber)", placeholder: false },
   cocreate: { id: "cocreate", label: "共創", tone: "var(--c-icon-cocreate, #c8b58a)", placeholder: false },
@@ -98,44 +98,44 @@ export const ICONS: Record<IconId, IconMeta> = {
   xiaohongshu: {
     id: "xiaohongshu",
     label: "小紅書",
-    tone: "var(--c-icon-rose)",
+    tone: "color-mix(in srgb, var(--ui-sky) 64%, white)",
     placeholder: false
   },
   checkphone: { id: "checkphone", label: "查手機", tone: "var(--c-icon-slate)", placeholder: false },
   dwelling: {
     id: "dwelling",
     label: "棲所",
-    tone: "var(--c-icon-rose)",
+    tone: "color-mix(in srgb, var(--ui-sky) 64%, white)",
     placeholder: false
   },
   shopping: { id: "shopping", label: "購物", tone: "var(--c-icon-amber)", placeholder: false },
-  calendar: { id: "calendar", label: "日曆", tone: "var(--c-icon-rose)", placeholder: true },
+  calendar: { id: "calendar", label: "日曆", tone: "color-mix(in srgb, var(--ui-sky) 64%, white)", placeholder: true },
   package: { id: "package", label: "\u5305\u88F9", tone: "var(--c-icon-amber)", placeholder: false },
   hotnews: { id: "hotnews", label: "熱點", tone: "var(--c-icon-coral)", placeholder: false },
-  threads: { id: "threads", label: "脆", tone: "var(--c-icon-lilac)", placeholder: false },
+  threads: { id: "threads", label: "脆", tone: "color-mix(in srgb, var(--c-icon-teal) 48%, white)", placeholder: false },
   realworld: { id: "realworld", label: "現實世界", tone: "var(--c-icon-teal)", placeholder: false },
   focus: { id: "focus", label: "專注", tone: "var(--c-icon-amber)", placeholder: false },
-  letters: { id: "letters", label: "時光信", tone: "var(--c-icon-rose)", placeholder: false },
+  letters: { id: "letters", label: "時光信", tone: "color-mix(in srgb, var(--ui-sky) 64%, white)", placeholder: false },
   strategy: { id: "strategy", label: "攻略本", tone: "var(--c-icon-coral)", placeholder: false },
-  dreams: { id: "dreams", label: "夢境劇場", tone: "var(--c-icon-lilac)", placeholder: false },
+  dreams: { id: "dreams", label: "夢境劇場", tone: "color-mix(in srgb, var(--c-icon-teal) 48%, white)", placeholder: false },
   ledger: { id: "ledger", label: "記帳", tone: "var(--c-icon-teal)", placeholder: false },
   vocab: { id: "vocab", label: "背單字", tone: "var(--c-icon-coral)", placeholder: false },
-  interview_magazine: { id: "interview_magazine", label: "在場", tone: "var(--c-icon-lilac)", placeholder: false },
-  vnmode: { id: "vnmode", label: "漫卷", tone: "var(--c-icon-rose)", placeholder: false },
+  interview_magazine: { id: "interview_magazine", label: "在場", tone: "color-mix(in srgb, var(--c-icon-teal) 48%, white)", placeholder: false },
+  vnmode: { id: "vnmode", label: "漫卷", tone: "color-mix(in srgb, var(--ui-sky) 64%, white)", placeholder: false },
   mapmode: { id: "mapmode", label: "冒險", tone: "var(--c-icon-amber)", placeholder: false },
-  vnplay: { id: "vnplay", label: "漫卷播放", tone: "var(--c-icon-rose)", placeholder: true },
-  vnchapters: { id: "vnchapters", label: "章節", tone: "var(--c-icon-rose)", placeholder: true },
-  moments: { id: "moments", label: "\u670B\u53CB\u5708", tone: "var(--c-icon-lilac)", placeholder: false },
+  vnplay: { id: "vnplay", label: "漫卷播放", tone: "color-mix(in srgb, var(--ui-sky) 64%, white)", placeholder: true },
+  vnchapters: { id: "vnchapters", label: "章節", tone: "color-mix(in srgb, var(--ui-sky) 64%, white)", placeholder: true },
+  moments: { id: "moments", label: "\u670B\u53CB\u5708", tone: "color-mix(in srgb, var(--c-icon-teal) 48%, white)", placeholder: false },
   group_chat: { id: "group_chat", label: "\u7FA4\u804A", tone: "var(--c-icon-teal)", placeholder: false },
   realitybridge: { id: "realitybridge", label: "iOS現實橋", tone: "var(--c-icon-teal)", placeholder: false },
   settings: { id: "settings", label: "設定", tone: "var(--c-icon-slate)", placeholder: false },
-  theme: { id: "theme", label: "主題", tone: "var(--c-icon-violet)", placeholder: true },
+  theme: { id: "theme", label: "主題", tone: "var(--ui-sky)", placeholder: true },
   resources: { id: "resources", label: "資源庫", tone: "var(--c-icon-teal)", placeholder: false },
   resource_hub: { id: "resource_hub", label: "資源集市", tone: "var(--c-icon-amber)", placeholder: false },
   characters: {
     id: "characters",
     label: "\u89D2\u8272",
-    tone: "var(--c-icon-lilac)",
+    tone: "color-mix(in srgb, var(--c-icon-teal) 48%, white)",
     placeholder: false,
     path: "/characters"
   },
@@ -147,7 +147,7 @@ export const ICONS: Record<IconId, IconMeta> = {
     path: "/world-builder"
   },
   qa: { id: "qa", label: "工坊", tone: "var(--c-icon-qa, #4a505c99)", placeholder: false },
-  mixology: { id: "mixology", label: "獨家特調", tone: "var(--c-icon-violet)", placeholder: false },
+  mixology: { id: "mixology", label: "獨家特調", tone: "var(--ui-sky)", placeholder: false },
 };
 
 // 繁體化遷移：舊版桌面/主題資料裡可能存了簡體預設標籤。

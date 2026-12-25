@@ -506,6 +506,14 @@
 .phone-shell[data-icon-effect="transparent"] :is(.icon-glyph, .folder-mini-glyph) path {
   filter: none;
 }
+.phone-shell {
+  --glyph-sky: color-mix(in srgb, var(--ui-sky) 55%, #b0edff);
+  --glyph-apricot: color-mix(in srgb, var(--ui-apricot) 66%, white);
+}
+.phone-shell[data-custom-glyph-color] {
+  --glyph-sky: var(--c-desktop-icon);
+  --glyph-apricot: var(--c-desktop-icon);
+}
 .icon-glyph-box .icon-glyph {
   width: min(100%, var(--desktop-glyph-size, 32px));
   height: min(100%, var(--desktop-glyph-size, 32px));
@@ -1430,12 +1438,12 @@
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(160deg, #162a57, #564f94);
+  background: linear-gradient(160deg, #102947, #385469);
   mix-blend-mode: color;
 }
 :where(html[data-float-dark]) .phone-wallpaper:not([data-custom])::before {
   content: "";
   position: absolute;
   inset: 0;
-  background: rgb(11 19 48 / 44%);
+  background: rgb(8 21 39 / 44%);
 }

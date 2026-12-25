@@ -18,7 +18,7 @@ type EditorProps = PreviewProps & {
   tab: AppearanceTab;
   onTab: (tab: AppearanceTab) => void;
   draft: ThemeProfile;
-  onApply: (next: ThemeProfile) => void;
+  onApply: (next: ThemeProfile, source?: "slider") => void;
   onBack: () => void;
   onSave: () => void;
   children: ReactNode;
@@ -98,16 +98,16 @@ function SurfaceControls({ draft, part, onApply }: Pick<EditorProps, "draft" | "
     return () => observer.disconnect();
   }, [palette]);
 
-  function update(key: string, value?: string) {
+  function update(key: string, value?: string, source?: "slider") {
     const cssOverrides = { ...vars };
     if (value === undefined) delete cssOverrides[key];
     else cssOverrides[key] = value;
-    onApply({ ...draft, cssOverrides });
+    onApply({ ...draft, cssOverrides }, source);
   }
   function range(label: string, key: string, initial: number, max = 100, unit = "%", step = 1, min = 0, factor = 1) {
     return <SettingRange label={label} value={numeric(vars[key], initial / factor, max / factor, min / factor) * factor}
       min={min} max={max} unit={unit} step={step}
-      onChange={n => update(key, String(n / factor) + (unit === "px" ? "px" : ""))} onReset={() => update(key)} />;
+      onChange={n => update(key, String(n / factor) + (unit === "px" ? "px" : ""), "slider")} onReset={() => update(key)} />;
   }
   function color(label: string, key: string) {
     const { hex, alpha } = colorParts(vars[key] ?? tokens[key] ?? "");
@@ -115,7 +115,7 @@ function SurfaceControls({ draft, part, onApply }: Pick<EditorProps, "draft" | "
     return <div className="ac-swatch">
       <Color label={label} value={hex} onChange={v => update(key, rgba(v, alpha))} onReset={() => update(key)} />
       <input type="range" className="ui-slider" min="0" max="100" aria-label={label + "不透明度"}
-        value={Math.round(alpha * 100)} onChange={e => update(key, rgba(hex, +e.target.value / 100))} />
+        value={Math.round(alpha * 100)} onChange={e => update(key, rgba(hex, +e.target.value / 100), "slider")} />
     </div>;
   }
   const original = colorParts(vars[settings.token] ?? tokens[settings.token] ?? "");
@@ -128,7 +128,7 @@ function SurfaceControls({ draft, part, onApply }: Pick<EditorProps, "draft" | "
     <Choices label="底板材質" items={MATERIALS} value={settings.material}
       onChange={v => update(effectKey, v)} onReset={() => update(effectKey)} />
     {settings.material !== "transparent" && <div className="ac-card">
-      <SettingRange label="底板透明度" value={opacity} onChange={v => update(settings.alpha, String(v))}
+      <SettingRange label="底板透明度" value={opacity} onChange={v => update(settings.alpha, String(v), "slider")}
         onReset={() => update(settings.alpha)} />
       <div className="ac-paint">
         <Color label="底板色彩" value={vars[settings.color] || original.hex}

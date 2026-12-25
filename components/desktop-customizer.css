@@ -1,3 +1,27 @@
+/* Scope the sky to Appearance so other app themes and photo colours are intact. */
+.phone-shell[data-app="theme"] .phone-app-pane {
+  --ui-page-tint: color-mix(in srgb, var(--ui-sky) 12%, var(--ui-base-page));
+}
+.phone-shell[data-app="theme"] .page-body {
+  background: linear-gradient(157deg,
+    color-mix(in srgb, var(--ui-sky) 18%, var(--c-panel)), var(--c-panel) 84%);
+}
+html[data-float-dark] .phone-shell[data-app="theme"] .page-body {
+  background: linear-gradient(157deg,
+    color-mix(in srgb, var(--ui-sky) 11%, var(--ui-base-page)), var(--ui-base-page));
+}
+html[data-float-dark] .phone-shell[data-app="theme"] .appearance-main-menu {
+  --paper: color-mix(in srgb, var(--ui-surface) 73%, transparent);
+}
+.phone-shell .appearance-main-menu > div .appearance-menu-section-title {
+  --section-title-accent: var(--ui-sky);
+}
+.appearance-main-menu .ac-sky-icon stop:not([stop-color="#fff"]) {
+  stop-color: var(--ui-sky);
+}
+.appearance-main-menu .ac-sky-icon stop:first-child:not([stop-color="#fff"]) {
+  stop-color: color-mix(in srgb, var(--ui-sky) 56%, #b5efff);
+}
 .ac-entry {
   display: flex;
   gap: 18px;
@@ -5,7 +29,7 @@
   text-align: start;
   padding: 16px 20px;
   color: var(--c-text-title);
-  background: linear-gradient(118deg, color-mix(in srgb, var(--ui-sky) 19%, var(--c-panel)), var(--c-panel) 54%, color-mix(in srgb, var(--ui-iris) 16%, var(--c-panel)));
+  background: linear-gradient(118deg, color-mix(in srgb, var(--ui-sky) 19%, var(--c-panel)), var(--c-panel) 54%, color-mix(in srgb, var(--ui-sky) 16%, var(--c-panel)));
   border: 1px solid var(--ui-hairline);
   border-radius: var(--ui-radius-panel);
   box-shadow: var(--ui-shadow-card);
@@ -21,7 +45,7 @@
   font-size: calc(14px * var(--app-text-scale, 1));
   font-variant-numeric: tabular-nums;
   --ac-muted: color-mix(in srgb, var(--c-text-title) 19%, var(--c-text));
-  --ac-panel: color-mix(in srgb, var(--c-panel) 96%, var(--ui-iris));
+  --ac-panel: color-mix(in srgb, var(--c-panel) 96%, var(--ui-sky));
   --ac-tint: color-mix(in srgb, var(--c-icon-active) 13%, var(--c-panel));
 }
 .ac-sheet {

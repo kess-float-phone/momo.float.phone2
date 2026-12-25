@@ -66,7 +66,7 @@ export function WidgetRenderer({ widget, preview, onConfigChange }: WidgetRender
           />
         </CrashBoundary>
       </div>
-      {!preview && <span className="widget-label">widgets</span>}
+      {!preview && <span className="widget-label" aria-hidden="true">&nbsp;</span>}
     </div>
   );
 }

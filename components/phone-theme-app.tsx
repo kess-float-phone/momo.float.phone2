@@ -158,6 +158,7 @@ function IconReset() {
   return <RotateCcw size={22} strokeWidth={1.75} />;
 }
 
+const APPEARANCE_SKY = "var(--ui-sky)";
 const MENU_ITEMS: Array<{
   section: ThemeMenuItemSection;
   icon: () => React.JSX.Element;
@@ -168,14 +169,14 @@ const MENU_ITEMS: Array<{
   color?: string;
   glow?: string;
 }> = [
-  { section: "palette", icon: IconPalette, label: "主題色", desc: "調色盤預設", color: BINDING_ACCENTS.preset, glow: `color-mix(in srgb, ${BINDING_ACCENTS.preset} 35%, transparent)`, glass: "palette" },
+  { section: "palette", icon: IconPalette, label: "主題色", desc: "調色盤預設", color: APPEARANCE_SKY, glow: `color-mix(in srgb, ${APPEARANCE_SKY} 35%, transparent)`, glass: "palette" },
   { section: "wallpaper", icon: IconWallpaper, label: "桌布", desc: "桌面背景", color: BINDING_ACCENTS.api, glow: `color-mix(in srgb, ${BINDING_ACCENTS.api} 35%, transparent)`, glass: "wallpaper" },
   { section: "icons", icon: IconGrid, label: "圖示", desc: "應用圖示", color: BINDING_ACCENTS.regex, glow: `color-mix(in srgb, ${BINDING_ACCENTS.regex} 35%, transparent)`, glass: "icons" },
-  { section: "widgets", icon: IconWidgets, label: "桌面元件", desc: "小元件", color: BINDING_ACCENTS.voice, glow: `color-mix(in srgb, ${BINDING_ACCENTS.voice} 35%, transparent)`, glass: "widgets" },
-  { section: "case", icon: IconCase, label: "狀態列", color: BINDING_ACCENTS.memory, glass: "status-bar" },
+  { section: "widgets", icon: IconWidgets, label: "桌面元件", desc: "小元件", color: APPEARANCE_SKY, glow: `color-mix(in srgb, ${APPEARANCE_SKY} 35%, transparent)`, glass: "widgets" },
+  { section: "case", icon: IconCase, label: "狀態列", color: APPEARANCE_SKY, glass: "status-bar" },
   { section: "text", icon: IconText, label: "文字與介面", color: BINDING_ACCENTS.identity, glow: `color-mix(in srgb, ${BINDING_ACCENTS.identity} 35%, transparent)`, glass: "text" },
   { section: "css", icon: IconCode, label: "CSS 變數", desc: "自定義全域樣式變數", color: BINDING_ACCENTS.embedding, glow: `color-mix(in srgb, ${BINDING_ACCENTS.embedding} 35%, transparent)`, glass: "css" },
-  { section: "presets", icon: IconPresets, label: "主題預設", desc: "儲存、切換與管理", color: BINDING_ACCENTS.preset, glow: `color-mix(in srgb, ${BINDING_ACCENTS.preset} 35%, transparent)`, glass: "theme-transfer" },
+  { section: "presets", icon: IconPresets, label: "主題預設", desc: "儲存、切換與管理", color: APPEARANCE_SKY, glow: `color-mix(in srgb, ${APPEARANCE_SKY} 35%, transparent)`, glass: "theme-transfer" },
   { section: "transfer", icon: IconTransfer, label: "主題匯入 / 匯出", desc: "備份與遷移", color: BINDING_ACCENTS.api, glow: `color-mix(in srgb, ${BINDING_ACCENTS.api} 35%, transparent)`, glass: "theme-transfer" },
   { section: "reset", icon: IconReset, label: "恢復預設", desc: "重置外觀", color: BINDING_ACCENTS.regex, glow: `color-mix(in srgb, ${BINDING_ACCENTS.regex} 30%, transparent)`, glass: "theme-reset" },
 ];
@@ -202,6 +203,43 @@ function isThemeSection(value: string): value is ThemeSection {
   return THEME_SECTIONS.has(value);
 }
 
+type ApplyAppearance = (next: ThemeProfile, source?: "slider") => Promise<void> | void;
+
+// Keep direct actions synchronous. Range inputs render from the draft and
+// coalesce writes until a pause, a release or a transition out of the editor.
+function useAppearanceUpdates(onDraftChange: PhoneThemeAppProps["onDraftChange"], persist: PhoneThemeAppProps["onApply"]) {
+  const pending = useRef<{ save: () => void; timer: number } | null>(null);
+  const clear = useCallback(() => {
+    const last = pending.current;
+    pending.current = null;
+    if (last) window.clearTimeout(last.timer);
+    return last;
+  }, []);
+  const flush = useCallback(() => clear()?.save(), [clear]);
+  useLayoutEffect(() => {
+    const onVisibility = () => { if (document.hidden) flush(); };
+    const events = ["pointerup", "pointercancel", "pagehide", "blur"] as const;
+    for (const event of events) window.addEventListener(event, flush, true);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      for (const event of events) window.removeEventListener(event, flush, true);
+      document.removeEventListener("visibilitychange", onVisibility);
+      flush();
+    };
+  }, [flush]);
+
+  const apply: ApplyAppearance = useCallback((next: ThemeProfile, source?: "slider") => {
+    clear();
+    if (source !== "slider") return persist(next);
+    onDraftChange(next);
+    pending.current = {
+      save: () => { void persist(next); },
+      timer: window.setTimeout(flush, 300),
+    };
+  }, [clear, flush, onDraftChange, persist]);
+  return { apply, flush };
+}
+
 export function PhoneThemeApp({
   startEditing,
   onPreviewChange,
@@ -210,7 +248,7 @@ export function PhoneThemeApp({
   onPageChange,
   draft,
   onDraftChange,
-  onApply,
+  onApply: persist,
   onClose,
   onNotice,
   widgets,
@@ -220,6 +258,7 @@ export function PhoneThemeApp({
   iconSkins,
   wallpaperStyle,
 }: PhoneThemeAppProps) {
+  const { apply: onApply, flush } = useAppearanceUpdates(onDraftChange, persist);
   const [section, setSection] = useState<ThemeSection>(() => {
     if (startEditing) return "studio";
     if (typeof window !== "undefined") {
@@ -364,6 +403,7 @@ export function PhoneThemeApp({
   }, [onApply, onDesktopThemeChange, onDraftChange, onNotice]);
 
   function handleBack() {
+    flush();
     if (section === "menu") {
       onClose();
     } else {
@@ -380,7 +420,7 @@ export function PhoneThemeApp({
   if (editing) {
     const controls = { draft, onDraftChange, onApply, onNotice };
     return (
-      <DesktopCustomizer tab={section} onTab={setSection} draft={draft} onApply={onApply}
+      <DesktopCustomizer tab={section} onTab={next => { flush(); setSection(next); }} draft={draft} onApply={onApply}
         pageIndex={pageIndex} pageCount={pageCount} onPageChange={onPageChange}
         onBack={handleBack} onSave={async () => {
           await onApply(draft);
@@ -422,7 +462,7 @@ export function PhoneThemeApp({
                     }}
                   >
                     <span className="card-icon card-icon-glass">
-                      <GlassIcon name={item.glass} />
+                      <GlassIcon name={item.glass} className={item.color === APPEARANCE_SKY ? "ac-sky-icon" : undefined} />
                     </span>
                     <span className="card-card-body">
                       <span className="card-label">{item.label}</span>
@@ -443,7 +483,7 @@ export function PhoneThemeApp({
                   const caseItem = MENU_ITEMS.find(i => i.section === "case")!;
                   return (
                     <div className="menu-item cursor-pointer" onClick={() => setShowStatusBarAdjust(true)}>
-                      <span className="card-icon card-icon-glass"><GlassIcon name={caseItem.glass} /></span>
+                      <span className="card-icon card-icon-glass"><GlassIcon name={caseItem.glass} className="ac-sky-icon" /></span>
                       <span className="menu-label appearance-menu-item-label">{caseItem.label}</span>
                       <label
                         className="block w-10 h-[22px] cursor-pointer relative shrink-0 after:absolute after:-inset-x-1 after:-inset-y-[11px] after:content-[''] ml-auto"
@@ -681,7 +721,7 @@ export function PhoneThemeApp({
                 >
                   <span
                     className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
-                    style={{ ...menuIconStyle(BINDING_ACCENTS.preset), color: BINDING_ACCENTS.preset, background: `color-mix(in srgb, ${BINDING_ACCENTS.preset} 12%, transparent)` }}
+                    style={{ ...menuIconStyle(APPEARANCE_SKY), color: APPEARANCE_SKY, background: `color-mix(in srgb, ${APPEARANCE_SKY} 12%, transparent)` }}
                   >
                     <Bookmark size={18} strokeWidth={1.75} />
                   </span>
@@ -796,8 +836,7 @@ export function PhoneThemeApp({
               onChange={(e) => {
                 const val = Number(e.target.value);
                 const next = { ...draft, cssOverrides: { ...draft.cssOverrides, "--status-bar-top": `${val}px` } };
-                onDraftChange(next);
-                onApply(next);
+                onApply(next, "slider");
               }}
               className="ui-slider"
               data-ui="slider"
@@ -838,8 +877,7 @@ export function PhoneThemeApp({
               value={draft.statusBarDropPx ?? 0}
               onChange={(e) => {
                 const next = { ...draft, statusBarDropPx: Number(e.target.value) };
-                onDraftChange(next);
-                onApply(next);
+                onApply(next, "slider");
               }}
               className="ui-slider"
               data-ui="slider"
@@ -1038,20 +1076,19 @@ function TextScalePage({
   onIconStyle: () => void;
   draft: ThemeProfile;
   onDraftChange: (next: ThemeProfile) => void;
-  onApply: (next: ThemeProfile) => Promise<void> | void;
+  onApply: ApplyAppearance;
   onNotice: (text: string) => void;
 }) {
   const fontFileRef = useRef<HTMLInputElement>(null);
   const scale = Number(draft.cssOverrides["--app-text-scale"] || "1");
   const pct = Math.round(scale * 100);
   const mode = draft.cssOverrides["--float-type-mode"] || "mixed";
-  const update = (key: string, value?: string) => {
+  const update = (key: string, value?: string, source?: "slider") => {
     const cssOverrides = { ...draft.cssOverrides };
     if (value === undefined) delete cssOverrides[key];
     else cssOverrides[key] = value;
     const next = { ...draft, cssOverrides };
-    onDraftChange(next);
-    onApply(next);
+    onApply(next, source);
   };
   const handleFontClear = useCallback(async () => {
     const assetId = draft.fontAssetId;
@@ -1115,7 +1152,7 @@ function TextScalePage({
           )}
         </div>
         <SettingRange label="文字縮放" value={pct} min={75} max={150} step={5}
-          onChange={v => update("--app-text-scale", String(v / 100))} onReset={() => update("--app-text-scale")} />
+          onChange={v => update("--app-text-scale", String(v / 100), "slider")} onReset={() => update("--app-text-scale")} />
         {([
           ["--float-weight", "字重", 400, 400, 700, 300, ""],
           ["--float-leading", "行距", 1.5, 1.2, 2, .05, ""],
@@ -1124,7 +1161,7 @@ function TextScalePage({
         ] as const).map(([key, label, initial, min, max, step, unit]) =>
           <SettingRange key={key} label={label} min={min} max={max} step={step} unit={unit}
             value={numeric(draft.cssOverrides[key], initial, max, min)}
-            onChange={v => update(key, v + unit)} onReset={() => update(key)} />
+            onChange={v => update(key, v + unit, "slider")} onReset={() => update(key)} />
         )}
       </section>
       <section className="theme-controls">
@@ -1140,7 +1177,7 @@ function TextScalePage({
           const value = Number.isFinite(stored) ? Math.min(max, Math.max(0, stored)) : initial;
           return (
             <SettingRange key={key} label={label} max={max} unit={unit} value={value}
-              onChange={v => update(key, v + unit)} onReset={() => update(key)} />
+              onChange={v => update(key, v + unit, "slider")} onReset={() => update(key)} />
           );
         })}
         <p>共用卡片與背景會隨設定透色。模糊只用在小面積玻璃，桌布仍在「桌布」調整。</p>
@@ -1584,7 +1621,7 @@ function WallpaperPage({
 }: {
   draft: ThemeProfile;
   onDraftChange: (next: ThemeProfile) => void;
-  onApply: (next: ThemeProfile) => Promise<void> | void;
+  onApply: ApplyAppearance;
   onNotice: (text: string) => void;
 }) {
   const fileRef = useRef<HTMLInputElement>(null);
@@ -1679,8 +1716,8 @@ function WallpaperPage({
     setConfirmDeleteId(null);
   }, []);
 
-  const adjustWallpaper = (field: typeof WALLPAPER_CONTROLS[number][0], value: number) => {
-    onApply(normalizeThemeProfile({ ...draft, [field]: value }));
+  const adjustWallpaper = (field: typeof WALLPAPER_CONTROLS[number][0], value: number, source?: "slider") => {
+    onApply(normalizeThemeProfile({ ...draft, [field]: value }), source);
   };
 
   return (
@@ -1710,7 +1747,7 @@ function WallpaperPage({
         <div className="ac-card">
           {WALLPAPER_CONTROLS.map(([field, label, min, max, unit, factor]) => (
             <SettingRange key={field} label={label} min={min} max={max} unit={unit} value={draft[field] * factor}
-              onChange={n => adjustWallpaper(field, n / factor)}
+              onChange={n => adjustWallpaper(field, n / factor, "slider")}
               onReset={() => adjustWallpaper(field, DEFAULT_THEME_PROFILE[field])} />
           ))}
         </div>

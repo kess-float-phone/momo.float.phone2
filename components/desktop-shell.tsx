@@ -4273,6 +4273,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
               data-leading={cssOverrides["--float-leading"]}
               data-tracking={cssOverrides["--float-tracking"]}
               data-custom-font={fontDataUrl || resolvedFontFamily !== DEFAULT_FONT_FAMILY ? "" : undefined}
+              data-custom-glyph-color={Boolean(cssOverrides["--c-desktop-icon"] || /--c-desktop-icon\s*:/.test(draftTheme.globalCustomCSS || "")) || undefined}
               data-icon-effect={iconEffect}
               data-widget-effect={widgetEffect}
               data-folder-effect={surfaces.effects.folder}

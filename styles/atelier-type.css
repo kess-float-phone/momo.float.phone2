@@ -1,53 +1,38 @@
-/* Float · 暮色玻璃 v4. Keep the original, small web fonts first. Only fetch the
-   full TC face when a character is missing and the device has no matching face. */
+/* Local Latin faces and unicode-range subsets for Traditional Chinese. */
+@import "./atelier-tc.css";
+
 @font-face {
   font-family: "Manrope";
   src: url("/fonts/atelier/Manrope_400Regular.woff") format("woff");
   font-weight: 400;
+  unicode-range: U+0000-2122;
   font-display: swap;
 }
 @font-face {
   font-family: "Manrope";
   src: url("/fonts/atelier/Manrope_700Bold.woff") format("woff");
   font-weight: 700;
+  unicode-range: U+0000-2122;
   font-display: swap;
 }
 @font-face {
   font-family: "Lora";
   src: url("/fonts/atelier/Lora_400Regular.woff") format("woff");
+  unicode-range: U+0000-2122;
   font-display: swap;
 }
 @font-face {
   font-family: "Cormorant Garamond";
   src: url("/fonts/atelier/CormorantGaramond_400Regular_Italic.woff") format("woff");
   font-style: italic;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Float Sans TC";
-  src: url("/fonts/atelier/SansTC.woff") format("woff");
-  font-display: swap;
-}
-@font-face {
-  font-family: "Float Serif TC";
-  src: url("/fonts/atelier/SerifTC.woff") format("woff");
-  font-display: swap;
-}
-@font-face {
-  font-family: "Float Sans Full TC";
-  src: local("Noto Sans CJK TC"), url("/fonts/atelier/NotoSansCJKtc-Regular.woff2") format("woff2");
-  font-display: swap;
-}
-@font-face {
-  font-family: "Float Serif Full TC";
-  src: local("Noto Serif CJK TC"), url("/fonts/atelier/NotoSerifCJKtc-Regular.woff2") format("woff2");
+  unicode-range: U+0000-2122;
   font-display: swap;
 }
 
 :root {
   --home-label-gap: 1px;
-  --float-sans: "Manrope", "PingFang TC", "Float Sans TC", "Noto Sans CJK TC", "Float Sans Full TC", sans-serif;
-  --float-serif: "Lora", "Float Serif TC", "Noto Serif CJK TC", "Float Serif Full TC", serif;
+  --float-sans: "Manrope", "PingFang TC", "Float Sans TC", "Noto Sans CJK TC", sans-serif;
+  --float-serif: "Lora", "Float Serif TC", "Noto Serif CJK TC", serif;
 }
 .phone-shell {
   --float-heading: var(--float-serif);

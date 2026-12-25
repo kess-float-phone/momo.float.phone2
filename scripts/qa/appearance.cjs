@@ -7,6 +7,45 @@ const { chromium } = require("playwright");
 const url = new URL("http://127.0.0.1:" + Number(process.argv[2] || 3000));
 const assets = path.resolve(__dirname, "../../public");
 
+// Count the existing synchronous theme mirror in this isolated browser only.
+// A burst updates the real SVG before any write, then persists its last value.
+async function verifyRangeWrites(page) {
+  const slider = page.getByRole("slider", { name: "圖案大小", exact: true });
+  await page.evaluate(() => {
+    const original = Storage.prototype.setItem;
+    window.themeWrites = [];
+    Storage.prototype.setItem = function (key, value) {
+      if (key === "ai_phone_theme_profile_v1") {
+        window.themeWrites.push(JSON.parse(value).cssOverrides["--desktop-glyph-size"]);
+      }
+      return original.call(this, key, value);
+    };
+  });
+  const burst = (target, end) => slider.evaluate((node, { target, end }) => {
+    const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set;
+    window.themeWrites.length = 0;
+    for (let value = target - 6; value <= target; value++) {
+      setValue.call(node, String(value));
+      node.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+    const width = getComputedStyle(document.querySelector('[data-flip-id="icon:chat"] .icon-glyph')).width;
+    const before = window.themeWrites.length;
+    if (end === "release") node.dispatchEvent(new PointerEvent("pointerup", { bubbles: true }));
+    if (end === "leave") window.dispatchEvent(new Event("pagehide"));
+    return { before, width, writes: [...window.themeWrites] };
+  }, { target, end });
+  for (const [target, end] of [[36, "pause"], [38, "release"], [40, "leave"]]) {
+    const value = target + "px";
+    const result = await burst(target, end);
+    assert.equal(result.width, value);
+    assert.equal(result.before, 0);
+    assert.deepEqual(result.writes, end === "pause" ? [] : [value]);
+    await page.waitForTimeout(400);
+    assert.deepEqual(await page.evaluate(() => window.themeWrites), [value]);
+    console.log("slider", end, value, "7 inputs, 1 write");
+  }
+}
+
 async function verify(browser) {
   const context = await browser.newContext({
     viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true,
@@ -57,10 +96,14 @@ async function verify(browser) {
     assert.ok(Math.abs(caption.y - bounds.y - bounds.height - 1) < 0.1);
   }
 
-  // Check the actual web fonts even on machines with Noto preinstalled.
+  assert.deepEqual(await page.locator(".widget-label").allTextContents().then(a => a.map(t => t.trim()).filter(Boolean)), []);
+  // Cover every desktop icon page, not just the first eight shortcuts.
+  const initialShards = await page.evaluate(() => performance.getEntriesByType("resource")
+    .filter(e => e.name.includes("/fonts/atelier/tc/")).map(e => e.name.split("/").pop()));
+  assert.ok(initialShards.every(name => /^(sans|serif)-000\.woff2$/.test(name)), initialShards.join(", "));
   for (const family of ["Sans", "Serif"]) {
     const status = await page.evaluate(async name => {
-      const url = "/fonts/atelier/Noto" + name + "CJKtc-Regular.woff2";
+      const url = "/fonts/atelier/tc/" + name.toLowerCase() + "-000.woff2";
       const face = new FontFace("Check " + name, "url(" + url + ")");
       await face.load();
       return face.status;
@@ -73,6 +116,14 @@ async function verify(browser) {
   await button("裝扮").waitFor();
   await page.mouse.up();
   await tap("裝扮");
+  const detail = icon.locator(".glyph-detail");
+  assert.equal(await detail.count(), 1);
+  assert.notEqual(await css(detail, "stroke"), "rgb(255, 255, 255)");
+  await page.getByLabel("圖案主色", { exact: true }).fill("#22aacc");
+  assert.equal(await css(detail, "stroke"), "rgb(34, 170, 204)");
+  await tap("重設圖案主色");
+  await verifyRangeWrites(page);
+  await tap("重設圖案大小");
   for (const style of ["原始", "細線", "霧彩", "墨色", "純文字"]) {
     await tap(style);
     const glyph = icon.locator(".icon-glyph");
