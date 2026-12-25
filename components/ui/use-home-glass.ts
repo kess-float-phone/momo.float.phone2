@@ -1,0 +1,87 @@
+"use client";
+
+import { useLayoutEffect } from "react";
+import { splitBackgroundLayers } from "@/lib/ios-status-bar-edge";
+import { HOME_GLASS_VEIL_MAX, ownsPalette, readWallpaperTone, type WallpaperTone } from "@/lib/home-glass";
+
+const tones = new Map<string, WallpaperTone>();
+
+/** 把桌布縮成 24×52 讀亮度；縮這麼小等於先模糊過，只看大塊明暗 */
+async function measure(image: string): Promise<WallpaperTone | null> {
+  const known = tones.get(image);
+  if (known) return known;
+  const layers = splitBackgroundLayers(image);
+  const url = layers.map(layer => /^url\(["']?(.+?)["']?\)$/.exec(layer)?.[1]).find(Boolean);
+  if (!url) return null;
+  // 主題 App 的「不透明度」是疊一層白，算進來才是看到的顏色
+  const white = Number(/rgba\(255, 255, 255, ([\d.]+)\)/.exec(layers[0])?.[1] ?? 0);
+  const picture = new Image();
+  picture.crossOrigin = "anonymous";
+  picture.src = url;
+  try {
+    await picture.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = 24;
+    canvas.height = 52;
+    const context = canvas.getContext("2d", { willReadFrequently: true });
+    if (!context) return null;
+    const scale = Math.max(24 / picture.naturalWidth, 52 / picture.naturalHeight);
+    const width = picture.naturalWidth * scale;
+    const height = picture.naturalHeight * scale;
+    context.fillStyle = "#fff";
+    context.fillRect(0, 0, 24, 52);
+    context.drawImage(picture, (24 - width) / 2, (52 - height) / 2, width, height);
+    context.fillStyle = `rgba(255, 255, 255, ${white})`;
+    context.fillRect(0, 0, 24, 52);
+    const tone = readWallpaperTone(context.getImageData(0, 0, 24, 52).data);
+    tones.set(image, tone);
+    return tone;
+  } catch {
+    return null; // 讀不到就用最穩的那一組
+  }
+}
+
+/** 內建 App 直接用桌面的背景：同一張桌布（含使用者自己換的）、淡玻璃、細字。
+ *  畫面掛著時在 .phone-shell 標 data-home-glass，樣式都在 styles/home-glass.css。
+ *  sky＝用這一套的顏色；own＝使用者改過配色，顏色照她的，只換線條和字。 */
+export function useHomeGlass(active = true) {
+  useLayoutEffect(() => {
+    const shell = document.querySelector<HTMLElement>(".phone-shell");
+    const wallpaper = shell?.querySelector<HTMLElement>(".phone-wallpaper");
+    if (!active || !shell || !wallpaper) return;
+    const css = ["ai-phone-theme-overrides", "ai-phone-global-custom-css"]
+      .map(id => document.getElementById(id)?.textContent ?? "").join("\n");
+    const scheme = document.documentElement.dataset;
+    // 美化包的深色也是自己的一套配色，不是 Float 內建的深色
+    const own = ownsPalette(css) || (scheme.floatTheme === "dark" && scheme.floatDark !== undefined && scheme.floatDark !== "app");
+    shell.dataset.homeGlass = own ? "own" : "sky";
+    let gone = false;
+    const apply = async () => {
+      if (!wallpaper.hasAttribute("data-custom")) {
+        delete shell.dataset.wallpaperTone;
+        shell.style.removeProperty("--hg-veil");
+        return;
+      }
+      const image = getComputedStyle(wallpaper).backgroundImage;
+      const known = tones.get(image);
+      if (!known) {
+        shell.dataset.wallpaperTone ??= "dark";
+        shell.style.setProperty("--hg-veil", String(HOME_GLASS_VEIL_MAX));
+      }
+      const tone = known ?? await measure(image);
+      if (gone || !tone) return;
+      shell.dataset.wallpaperTone = tone.tone;
+      shell.style.setProperty("--hg-veil", String(tone.veil));
+    };
+    void apply();
+    const observer = new MutationObserver(() => void apply());
+    observer.observe(wallpaper, { attributes: true, attributeFilter: ["data-custom", "style"] });
+    return () => {
+      gone = true;
+      observer.disconnect();
+      delete shell.dataset.homeGlass;
+      delete shell.dataset.wallpaperTone;
+      shell.style.removeProperty("--hg-veil");
+    };
+  }, [active]);
+}
