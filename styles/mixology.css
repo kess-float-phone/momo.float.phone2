@@ -1,27 +1,80 @@
-/* ═══════════════════════════════════════════
-   獨家特調 — 暗色酒吧質感（近黑 + 紫羅蘭 + 琥珀金）
-   ═══════════════════════════════════════════ */
-
+/* 美化包在淺色也可能保留深色旗標。未指定主題時，直接依旗標切換。 */
 .mixology-app {
-    --mix-bg: #0b0b10;
-    --mix-panel: #15151d;
-    --mix-panel-2: #1c1c26;
-    --mix-line: rgba(255, 255, 255, 0.07);
-    --mix-violet: #8d7bf5;
-    --mix-gold: #d9b06a;
-    --mix-text: #f2f0f7;
-    --mix-dim: rgba(242, 240, 247, 0.55);
-    --mix-faint: rgba(242, 240, 247, 0.32);
-    /*
-     * 劇情正文三檔的顏色（月長石）——只作用於對局正文，介面的按鈕/徽章/底色不吃這幾個值。
-     *   敘述：近無彩的銀灰，佔正文八成篇幅，它安靜整屏才乾淨
-     *   對白：月長石藍 + 字重 500，是玩家眼睛最先找的東西
-     *   強調：淡冰青 + 字重 600，另一個色相；彩度只有 14，主要靠字重被認出來
-     */
-    --mix-prose: #bfbdc4;
-    --mix-prose-rgb: 191, 189, 196;
-    --mix-speech: #c9c6ff;
-    --mix-emphasis: #a8d0d8;
+  --page: #eef0ef;
+  --surface: #ffffff;
+  --ink: #202728;
+  --muted: #485153;
+  --accent: #252c2e;
+  --on: #ffffff;
+  --wash: #dee2e2;
+  --line: #b9c0c1;
+  --c-text-title: var(--ink);
+  --c-text: var(--muted);
+  --c-page-body-bg: var(--page);
+  --c-header-bg: var(--page);
+  --c-icon: var(--muted);
+  --c-icon-active: var(--accent);
+  --c-on-active: var(--on);
+  --c-input: var(--wash);
+  --c-input-border: var(--line);
+  --c-panel: var(--surface);
+  --c-card-border: var(--line);
+  --ui-hairline: var(--line);
+  --paper: var(--surface);
+  --paper-soft: var(--wash);
+  --paper-edge: var(--line);
+  --ui-shadow-card: none;
+  --paper-shadow: none;
+  --small: max(11px, calc(12px * var(--app-text-scale, 1)));
+  color: var(--ink);
+  background: var(--page);
+  font-family: var(--float-body);
+  font-variant-numeric: tabular-nums;
+}
+html[data-float-dark]:where([data-float-theme="dark"], :not([data-float-theme])) .mixology-app {
+  --page: #101213;
+  --surface: #1c2022;
+  --ink: #f2f6f6;
+  --muted: #bbc2c4;
+  --accent: #eff3f4;
+  --on: #101315;
+  --wash: #292e30;
+  --line: #41494a;
+  color-scheme: dark;
+}
+.mixology-app {
+  --ui-light: var(--surface);
+  --ui-depth: var(--ink);
+  --ui-surface: var(--surface);
+  --ui-press: var(--wash);
+  --c-icon-rose: var(--accent);
+  --c-icon-blue: var(--accent);
+  --c-icon-teal: var(--accent);
+  --c-icon-green: var(--accent);
+  --c-danger: #b52521;
+}
+html[data-float-dark]:where([data-float-theme="dark"], :not([data-float-theme])) .mixology-app { --c-danger: #ff9488; }
+.mixology-app :is(.page-body, .page-header) { background: var(--page); }
+.mixology-app :is(button:enabled, a, [role="button"]):active { opacity: .65; transition-duration: 0s; }
+.mixology-app :is(.ts-10, .ts-11, .ts-12) { font-size: var(--small); }
+.mixology-app :is(.modal-card, .modal-content) { color: var(--ink); background: var(--surface); }
+.mixology-app :is(input,textarea)::placeholder { color: var(--muted); opacity: 1; }
+.mixology-app :is(em,i) { font-style: normal; }
+.mixology-app {
+    --mix-bg: var(--page);
+    --mix-panel: var(--surface);
+    --mix-panel-2: var(--wash);
+    --mix-line: var(--line);
+    --mix-pour: #41cebe;
+    --mix-reflection: var(--ink);
+    --mix-label: var(--ink);
+    --mix-text: var(--ink);
+    --mix-dim: var(--muted);
+    --mix-faint: var(--muted);
+    --mix-prose: var(--ink);
+    --mix-prose-rgb: 35, 39, 41;
+    --mix-speech: var(--ink);
+    --mix-emphasis: var(--ink);
     position: absolute;
     inset: 0;
     display: flex;
@@ -33,42 +86,10 @@
     font-family: inherit;
 }
 
-/* 頂部氛圍光 */
-.mixology-app::before {
-    content: "";
-    position: absolute;
-    top: -120px;
-    left: 50%;
-    width: 340px;
-    height: 260px;
-    transform: translateX(-50%);
-    background: radial-gradient(ellipse at center, rgba(141, 123, 245, 0.16), transparent 68%);
-    pointer-events: none;
-}
-
-
-/* 專屬吧檯的夜色，保留對局的背景、正文與玩家選擇的裝飾。 */
-.mixology-app:where(:has(> .mix-header)) {
-    --mix-bg: color-mix(in srgb, var(--ui-depth) 90%, var(--ui-iris));
-    background:
-      radial-gradient(ellipse 72% 44% at 0% 28%, color-mix(in srgb, var(--ui-iris) 16%, transparent), transparent),
-      radial-gradient(ellipse 70% 36% at 97% 52%, color-mix(in srgb, var(--ui-sky) 13%, transparent), transparent),
-      linear-gradient(174deg, var(--mix-bg), var(--ui-depth));
-    --mix-panel: color-mix(in srgb, var(--mix-bg) 83%, var(--ui-iris));
-    --mix-panel-2: color-mix(in srgb, var(--mix-bg) 76%, var(--ui-sky));
-    --mix-violet: color-mix(in srgb, var(--ui-iris) 52%, var(--mix-text));
-    --mix-gold: color-mix(in srgb, var(--ui-apricot) 68%, var(--mix-text));
-    --mix-dim: color-mix(in srgb, var(--mix-text) 80%, var(--mix-bg));
-    --mix-faint: color-mix(in srgb, var(--mix-text) 64%, var(--mix-bg));
-    --mix-line: color-mix(in srgb, var(--mix-text) 13%, transparent);
-}
-.mixology-app:where(:has(> .mix-header))::before {
-    background: radial-gradient(ellipse at center, color-mix(in srgb, var(--ui-iris) 18%, transparent), transparent 70%);
-}
 .mix-header button:focus-visible,
 .mix-nav-btn:focus-visible,
 .mix-body button:focus-visible {
-    outline: 2px solid var(--mix-gold);
+    outline: 2px solid var(--mix-label);
     outline-offset: -2px;
 }
 
@@ -97,7 +118,7 @@
 
 .mix-header-title .mix-header-desc {
     display: block;
-    font-size: calc(11px*var(--app-text-scale,1));
+    font-size: max(11px, calc(11px*var(--app-text-scale,1)));
     font-weight: 400;
     letter-spacing: 0;
     color: var(--mix-dim);
@@ -107,7 +128,7 @@
 
 .mix-header-title em {
     font-style: normal;
-    color: var(--mix-gold);
+    color: var(--mix-label);
 }
 
 .mix-icon-btn {
@@ -121,12 +142,12 @@
     background: none;
     color: var(--mix-text);
     cursor: pointer;
-    transition: background 0.2s, color 0.2s, opacity 0.2s;
+    transition: transform 95ms ease;
     flex: 0 0 auto;
 }
 
 .mix-icon-btn:active {
-    background: rgba(255, 255, 255, 0.08);
+    background: var(--surface);
 }
 
 .mix-icon-btn[disabled] {
@@ -170,13 +191,13 @@
     border: none;
     background: none;
     color: var(--mix-dim);
-    font-size: 10px;
+    font-size: 11px;
     cursor: pointer;
-    transition: color 0.2s;
+    transition: transform 95ms ease;
 }
 
 .mix-nav-btn[data-active="true"] {
-    color: var(--mix-gold);
+    color: var(--mix-label);
     font-weight: 600;
 }
 
@@ -202,7 +223,7 @@
     flex: 0 0 auto;
     padding: 0 14px 4px;
     background: var(--mix-bg);
-    box-shadow: 0 6px 12px -8px rgba(0, 0, 0, 0.6);
+    box-shadow: none;
     position: relative;
     z-index: 20;
 }
@@ -227,11 +248,11 @@
     border-radius: 999px;
     cursor: pointer;
     white-space: nowrap;
-    transition: background 0.2s, color 0.2s;
+    transition: transform 95ms ease;
 }
 
 .mix-scope-toggle button[data-active="true"] {
-    background: color-mix(in srgb, var(--mix-violet) 17%, var(--mix-panel));
+    background: color-mix(in srgb, var(--mix-reflection) 17%, var(--mix-panel));
     color: var(--mix-text);
     font-weight: 600;
 }
@@ -258,11 +279,11 @@
     color: var(--mix-dim);
     font-size: 12px;
     cursor: pointer;
-    transition: background 0.2s, color 0.2s;
+    transition: transform 95ms ease;
 }
 
 .mix-chip[data-active="true"] {
-    background: color-mix(in srgb, var(--mix-violet) 17%, var(--mix-panel));
+    background: color-mix(in srgb, var(--mix-reflection) 17%, var(--mix-panel));
     color: var(--mix-text);
     font-weight: 600;
 }
@@ -279,7 +300,7 @@
 }
 
 .mix-chip[data-two-line="true"] small {
-    font-size: 9px;
+    font-size: 11px;
     font-weight: 400;
     color: var(--mix-faint);
     letter-spacing: 0.02em;
@@ -319,7 +340,7 @@
 }
 
 .mix-filter-rule[data-bad="true"] {
-    outline: 1px solid rgba(226, 163, 163, 0.5);
+    outline: 1px solid var(--line);
 }
 
 .mix-filter-rule-main {
@@ -340,13 +361,13 @@
     line-height: 1;
     white-space: nowrap;
     cursor: pointer;
-    background: rgba(141, 123, 245, 0.2);
-    color: var(--mix-violet);
+    background: var(--line);
+    color: var(--mix-reflection);
 }
 
 .mix-filter-mode[data-mode="context"] {
-    background: rgba(217, 176, 106, 0.16);
-    color: var(--mix-gold);
+    background: var(--line);
+    color: var(--mix-label);
 }
 
 .mix-feed-seg {
@@ -362,26 +383,26 @@
     line-height: 1;
     white-space: nowrap;
     cursor: pointer;
-    background: rgba(255, 255, 255, 0.04);
+    background: var(--surface);
     color: var(--mix-faint);
 }
 
 .mix-feed-seg button[data-on="true"] {
-    border-color: rgba(141, 123, 245, 0.55);
-    background: rgba(141, 123, 245, 0.2);
-    color: var(--mix-violet);
+    border-color: var(--line);
+    background: var(--line);
+    color: var(--mix-reflection);
 }
 
 .mix-filter-rule-bad {
-    font-size: 10.5px;
-    color: #e2a3a3;
+    font-size: 11px;
+    color: var(--muted);
 }
 
 .mix-filter-result {
     margin-top: 8px;
     padding: 10px 12px;
     border-radius: 10px;
-    background: rgba(255, 255, 255, 0.04);
+    background: var(--surface);
     font-size: 12.5px;
     line-height: 1.7;
     white-space: pre-wrap;
@@ -399,7 +420,7 @@
     padding: 3px 10px 3px 3px;
     border: none;
     border-radius: 999px;
-    background: rgba(255, 255, 255, 0.06);
+    background: var(--surface);
     color: var(--mix-dim);
     font-size: 12px;
     cursor: pointer;
@@ -425,7 +446,7 @@
     align-items: center;
     justify-content: center;
     border-radius: 50%;
-    background: rgba(141, 123, 245, 0.25);
+    background: var(--line);
     color: var(--mix-text);
     font-weight: 700;
 }
@@ -456,18 +477,18 @@
     margin-left: 6px;
     padding: 1px 7px 2px;
     border-radius: 999px;
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 600;
     line-height: 1.5;
     vertical-align: 2px;
-    background: rgba(141, 123, 245, 0.18);
-    color: var(--mix-violet);
+    background: var(--line);
+    color: var(--mix-reflection);
     white-space: nowrap;
 }
 
 .mix-cloud-badge[data-dirty="true"] {
-    background: rgba(217, 176, 106, 0.16);
-    color: var(--mix-gold);
+    background: var(--line);
+    color: var(--mix-label);
 }
 
 /* 右下角懸浮建立按鈕：當前 TAB 是哪類就建哪類。
@@ -484,10 +505,10 @@
     height: 52px;
     border: none;
     border-radius: 50%;
-    background: var(--mix-violet);
+    background: var(--mix-reflection);
     color: var(--mix-bg);
     cursor: pointer;
-    box-shadow: 0 6px 20px rgba(141, 123, 245, 0.45), 0 2px 6px rgba(0, 0, 0, 0.35);
+    box-shadow: none;
     transition: transform 0.15s;
 }
 
@@ -537,15 +558,13 @@
     align-items: center;
     justify-content: center;
     height: 74px;
-    color: var(--mix-violet);
-    background:
-        radial-gradient(ellipse at 30% 20%, rgba(141, 123, 245, 0.14), transparent 65%),
-        var(--mix-panel-2);
+    color: var(--mix-reflection);
+    background: var(--wash);
 }
 
 .mix-mat-card[data-kind="ticket"] .mix-mat-glyph,
 .mix-mat-card[data-kind="strength"] .mix-mat-glyph {
-    color: var(--mix-gold);
+    color: var(--mix-label);
 }
 
 .mix-mat-info {
@@ -563,10 +582,10 @@
 
 .mix-mat-badge {
     flex: 0 0 auto;
-    font-size: 9px;
+    font-size: 11px;
     font-weight: 600;
-    color: var(--mix-gold);
-    border: 1px solid rgba(217, 176, 106, 0.45);
+    color: var(--mix-label);
+    border: 1px solid var(--line);
     border-radius: 4px;
     padding: 0 4px;
     line-height: 1.5;
@@ -579,27 +598,27 @@
  */
 .mix-tag {
     display: inline;
-    font-size: 10px;
+    font-size: 11px;
     line-height: 1.5;
-    color: rgba(255, 255, 255, 0.6);
+    color: var(--muted);
     white-space: nowrap;
 }
 
 .mix-tag:not(:last-child)::after {
     content: "|";
     margin: 0 5px;
-    color: rgba(255, 255, 255, 0.24);
+    color: var(--muted);
 }
 
 /* 詳情彈窗：同一套豎線，行內排布、裝不下自然換行 */
 .mix-tag-list {
-    font-size: 10px;
+    font-size: 11px;
     line-height: 1.9;
 }
 
 .mix-form-note {
     margin: 6px 2px 0;
-    font-size: 10.5px;
+    font-size: 11px;
     line-height: 1.5;
     color: var(--mix-faint);
 }
@@ -617,7 +636,7 @@
 
 .mix-mat-tags {
     margin-top: 5px;
-    font-size: 10px;
+    font-size: 11px;
     line-height: 1.5;
     white-space: nowrap;
     overflow: hidden;
@@ -626,7 +645,7 @@
 
 .mix-mat-author {
     margin-top: 5px;
-    font-size: 10px;
+    font-size: 11px;
     color: var(--mix-faint);
 }
 
@@ -642,7 +661,7 @@
 .mix-empty svg {
     display: block;
     margin: 0 auto 10px;
-    color: rgba(141, 123, 245, 0.4);
+    color: var(--line);
 }
 
 /* ── 吧檯：單槽輪盤 ── */
@@ -674,21 +693,20 @@
     flex: 0 0 70%;
     scroll-snap-align: center;
     border-radius: 18px;
-    background: radial-gradient(ellipse at 8% 0%, color-mix(in srgb, var(--ui-sky) 14%, transparent), transparent 75%),
-        linear-gradient(145deg, var(--mix-panel), var(--mix-bg));
-    box-shadow: inset 0 1px 0 var(--mix-line);
+    background: var(--wash);
+    box-shadow: none;
     border: 1px solid var(--mix-line);
     min-height: 250px;
     display: flex;
     flex-direction: column;
     overflow: hidden;
     cursor: pointer;
-    transition: border-color 0.2s, transform 0.2s;
+    transition: transform 95ms ease;
     position: relative;
 }
 
 .mix-slot[data-filled="true"] {
-    border-color: color-mix(in srgb, var(--mix-gold) 50%, var(--mix-panel));
+    border-color: color-mix(in srgb, var(--mix-label) 50%, var(--mix-panel));
 }
 
 .mix-slot-kind {
@@ -702,18 +720,18 @@
 }
 
 .mix-slot-kind b {
-    color: var(--mix-violet);
+    color: var(--mix-reflection);
     font-size: 13px;
     letter-spacing: 0.06em;
 }
 
 .mix-slot-kind i {
     font-style: normal;
-    font-size: 10px;
+    font-size: 11px;
 }
 
 .mix-slot-required {
-    color: var(--mix-gold);
+    color: var(--mix-label);
 }
 
 .mix-slot-body {
@@ -734,9 +752,9 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    background: color-mix(in srgb, var(--mix-violet) 16%, var(--mix-panel));
-    box-shadow: inset 0 0 0 1px var(--mix-line);
-    color: var(--mix-violet);
+    background: color-mix(in srgb, var(--mix-reflection) 16%, var(--mix-panel));
+    box-shadow: none;
+    color: var(--mix-reflection);
 }
 
 .mix-slot-empty-text {
@@ -749,7 +767,7 @@
     height: 128px;
     border-radius: 12px;
     object-fit: cover;
-    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
+    box-shadow: none;
 }
 
 .mix-slot-glyph {
@@ -759,10 +777,8 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    color: var(--mix-violet);
-    background:
-        radial-gradient(ellipse at 30% 20%, rgba(141, 123, 245, 0.18), transparent 65%),
-        var(--mix-panel-2);
+    color: var(--mix-reflection);
+    background: var(--wash);
 }
 
 .mix-slot-name {
@@ -791,13 +807,13 @@
     height: 5px;
     border-radius: 50%;
     background: color-mix(in srgb, var(--mix-text) 32%, var(--mix-bg));
-    transition: background 0.2s, width 0.2s;
+    transition: transform 95ms ease;
 }
 
 .mix-wheel-dot[data-active="true"] {
     width: 14px;
     border-radius: 3px;
-    background: var(--mix-gold);
+    background: var(--mix-label);
 }
 
 .mix-brew-btn {
@@ -810,13 +826,13 @@
     padding: 13px 0;
     border: none;
     border-radius: 14px;
-    background: var(--mix-violet);
+    background: var(--mix-reflection);
     color: var(--mix-bg);
     font-size: 14px;
     font-weight: 700;
     letter-spacing: 0.08em;
     cursor: pointer;
-    box-shadow: 0 5px 22px -10px var(--mix-violet);
+    box-shadow: none;
     transition: opacity 0.2s, transform 0.15s;
 }
 
@@ -855,7 +871,7 @@
     content: "";
     position: absolute;
     inset: 0;
-    background: linear-gradient(90deg, rgba(11, 11, 16, 0.92) 30%, rgba(11, 11, 16, 0.55));
+    background: var(--wash);
 }
 
 .mix-recipe-main {
@@ -902,18 +918,18 @@
     font-size: 12px;
     font-weight: 600;
     cursor: pointer;
-    background: rgba(141, 123, 245, 0.2);
-    color: var(--mix-violet);
+    background: var(--line);
+    color: var(--mix-reflection);
     transition: opacity 0.2s;
 }
 
 .mix-pill-btn[data-tone="gold"] {
-    background: rgba(217, 176, 106, 0.16);
-    color: var(--mix-gold);
+    background: var(--line);
+    color: var(--mix-label);
 }
 
 .mix-pill-btn[data-tone="ghost"] {
-    background: rgba(255, 255, 255, 0.06);
+    background: var(--surface);
     color: var(--mix-dim);
 }
 
@@ -964,9 +980,9 @@
 .mix-preview-panel {
     margin-top: 8px;
     padding: 12px;
-    border: 1px solid rgba(141, 123, 245, 0.22);
+    border: 1px solid var(--line);
     border-radius: 12px;
-    background: rgba(255, 255, 255, 0.025);
+    background: var(--surface);
     animation: mix-preview-in 0.22s ease both;
 }
 
@@ -1012,8 +1028,8 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    background: rgba(141, 123, 245, 0.14);
-    color: var(--mix-violet);
+    background: var(--line);
+    color: var(--mix-reflection);
     font-weight: 700;
     font-size: 17px;
 }
@@ -1045,7 +1061,7 @@
     position: absolute;
     inset: 0;
     z-index: 40;
-    background: rgba(0, 0, 0, 0.55);
+    background: rgb(5 12 17 / 58%);
 
     display: flex;
     align-items: flex-end;
@@ -1129,7 +1145,7 @@
 
 .mix-detail-label {
     font-size: 11px;
-    color: var(--mix-violet);
+    color: var(--mix-reflection);
     letter-spacing: 0.08em;
     margin-bottom: 4px;
 }
@@ -1145,7 +1161,7 @@
 .mix-detail-value[data-code="true"] {
     font-family: ui-monospace, monospace;
     font-size: 11px;
-    background: rgba(255, 255, 255, 0.04);
+    background: var(--surface);
     border-radius: 8px;
     padding: 8px 10px;
     max-height: 180px;
@@ -1161,7 +1177,7 @@
 }
 
 .mix-form-label b {
-    color: var(--mix-gold);
+    color: var(--mix-label);
     font-weight: 600;
 }
 
@@ -1170,18 +1186,18 @@
     width: 100%;
     border: 1px solid var(--mix-line);
     border-radius: 10px;
-    background: rgba(255, 255, 255, 0.04);
+    background: var(--surface);
     color: var(--mix-text);
     font-size: 13px;
     padding: 10px 12px;
     outline: none;
     font-family: inherit;
-    transition: border-color 0.2s;
+    transition: transform 95ms ease;
 }
 
 .mix-input:focus,
 .mix-textarea:focus {
-    border-color: rgba(141, 123, 245, 0.55);
+    border-color: var(--line);
 }
 
 .mix-textarea {
@@ -1226,7 +1242,7 @@
     border: none;
     border-radius: 14px;
     padding: 0 22px;
-    background: rgba(255, 255, 255, 0.06);
+    background: var(--surface);
     color: var(--mix-dim);
     font-size: 13px;
     cursor: pointer;
@@ -1260,7 +1276,7 @@
     content: "";
     position: absolute;
     inset: 0;
-    background: rgb(11, 11, 16);
+    background: var(--wash);
     opacity: var(--mix-bg-dim, 0);
 }
 
@@ -1271,13 +1287,7 @@
     position: absolute;
     inset: 0;
     opacity: var(--mix-bg-mask, 1);
-    background: linear-gradient(
-        180deg,
-        rgba(11, 11, 16, 0.82) 0%,
-        rgba(11, 11, 16, 0.55) 26%,
-        rgba(11, 11, 16, 0.72) 55%,
-        rgba(11, 11, 16, 0.94) 100%
-    );
+    background: var(--wash);
 }
 
 /* ── 背景觀感微調彈層（亮度按鈕） ── */
@@ -1295,10 +1305,10 @@
     width: 230px;
     padding: 14px 14px 12px;
     border-radius: 14px;
-    background: rgba(18, 17, 26, 0.96);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
-    backdrop-filter: blur(10px);
+    background: var(--wash);
+    border: 1px solid var(--line);
+    box-shadow: none;
+    backdrop-filter: none;
 }
 
 .mix-bgtune-row {
@@ -1311,23 +1321,23 @@
 .mix-bgtune-row span {
     flex: 0 0 auto;
     font-size: 12px;
-    color: rgba(242, 240, 247, 0.75);
+    color: var(--muted);
 }
 
 .mix-bgtune-row input[type="range"] {
     flex: 1;
     min-width: 0;
-    accent-color: var(--mix-violet);
+    accent-color: var(--mix-reflection);
 }
 
 .mix-bgtune-reset {
     display: block;
     width: 100%;
     padding: 7px 0;
-    border: 1px solid rgba(255, 255, 255, 0.12);
+    border: 1px solid var(--line);
     border-radius: 9px;
     background: transparent;
-    color: rgba(242, 240, 247, 0.7);
+    color: var(--muted);
     font-size: 12px;
 }
 
@@ -1389,12 +1399,12 @@
     font-size: 11.5px;
     letter-spacing: 0.04em;
     cursor: pointer;
-    transition: background 0.2s, color 0.2s, transform 0.16s;
+    transition: transform 95ms ease;
 }
 
 .mix-load-more:active {
     transform: scale(0.96);
-    color: var(--mix-violet);
+    color: var(--mix-reflection);
 }
 
 /* AI 正文：無氣泡全寬，左右對稱 */
@@ -1428,8 +1438,8 @@
     margin: 0 0 15px;
     padding: 10px 12px;
     border-radius: 10px;
-    background: rgba(0, 0, 0, 0.32);
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: rgb(5 12 17 / 58%);
+    border: 1px solid var(--line);
     color: rgba(var(--mix-prose-rgb), 0.9);
     font: 12px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     text-indent: 0;
@@ -1459,7 +1469,7 @@
 }
 
 .mix-thought {
-    font-style: italic;
+    font-style: normal;
     color: rgba(var(--mix-prose-rgb), 0.72);
 }
 
@@ -1547,7 +1557,7 @@
     max-width: 82%;
     padding: 10px 14px;
     border-radius: 16px 16px 4px 16px;
-    background: rgba(141, 123, 245, 0.24);
+    background: var(--line);
     font-size: 13.5px;
     line-height: 1.7;
     white-space: pre-wrap;
@@ -1569,7 +1579,7 @@
     width: 6px;
     height: 6px;
     border-radius: 50%;
-    background: var(--mix-violet);
+    background: var(--mix-reflection);
     animation: mixPulse 1.1s ease-in-out infinite;
 }
 
@@ -1591,8 +1601,8 @@
 }
 
 .mix-slot-btn[data-on="true"] {
-    background: rgba(141, 123, 245, 0.22);
-    color: var(--mix-violet);
+    background: var(--line);
+    color: var(--mix-reflection);
 }
 
 .mix-dock-drop {
@@ -1603,8 +1613,8 @@
     display: flex;
     flex-direction: column;
     gap: 8px;
-    background: rgba(10, 9, 16, 0.72);
-    backdrop-filter: blur(10px);
+    background: rgb(5 12 17 / 58%);
+    backdrop-filter: none;
     animation: mixFadeIn 0.16s ease;
 }
 
@@ -1621,7 +1631,7 @@
 }
 
 .mix-inline-panel[data-plate="true"] {
-    background: rgba(14, 12, 22, 0.66);
+    background: rgb(5 12 17 / 58%);
     border: 1px solid var(--mix-line);
     border-radius: 14px;
     overflow: hidden;
@@ -1648,23 +1658,8 @@
     align-items: flex-end;
     gap: 8px;
     padding: 10px 12px calc(12px + env(safe-area-inset-bottom, 0px));
-    /*
-     * 透明質感：底下是角色封面，輸入欄原來壓了 86% 的實底，比正文區那層蒙版深出一大截，
-     * 遇上淺色封面就是橫在底部的一條黑磚。改成上淺下深的薄紗，可讀性交給毛玻璃，
-     * 而不是交給不透明度——上緣幾乎接得住正文區的底，往下才慢慢沉下來托住輸入框。
-     */
-    background: linear-gradient(180deg, rgba(11, 11, 16, 0.26) 0%, rgba(11, 11, 16, 0.55) 100%);
-    /* iOS 15.4 之前只認帶字首的寫法，不寫這一行在舊 Safari 上就是一塊死底 */
-    -webkit-backdrop-filter: blur(22px) saturate(140%);
-    backdrop-filter: blur(22px) saturate(140%);
-    border-top: 1px solid rgba(255, 255, 255, 0.09);
-}
-
-/* 不支援毛玻璃的瀏覽器退回實底：沒有模糊撐著，薄紗壓不住淺色封面上的字 */
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-    .mix-game-inputbar {
-        background: rgba(11, 11, 16, 0.86);
-    }
+    background: var(--surface);
+    border-top: 1px solid var(--line);
 }
 
 .mix-game-input {
@@ -1673,7 +1668,7 @@
     max-height: 108px;
     border: 1px solid var(--mix-line);
     border-radius: 18px;
-    background: rgba(255, 255, 255, 0.05);
+    background: var(--surface);
     color: var(--mix-text);
     font-size: 13.5px;
     line-height: 1.5;
@@ -1684,7 +1679,7 @@
 }
 
 .mix-game-input:focus {
-    border-color: rgba(141, 123, 245, 0.5);
+    border-color: var(--line);
 }
 
 .mix-send-btn {
@@ -1696,8 +1691,8 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    background: linear-gradient(135deg, #8d7bf5, #6f5ce0);
-    color: #fff;
+    background: var(--wash);
+    color: var(--ink);
     cursor: pointer;
     transition: opacity 0.2s, transform 0.15s;
 }
@@ -1718,18 +1713,18 @@
     text-align: left;
     border: 1px solid var(--mix-line);
     border-radius: 12px;
-    background: rgba(255, 255, 255, 0.04);
+    background: var(--surface);
     color: var(--mix-text);
     font-size: 12.5px;
     line-height: 1.7;
     padding: 12px 14px;
     margin-bottom: 10px;
     cursor: pointer;
-    transition: border-color 0.2s;
+    transition: transform 95ms ease;
 }
 
 .mix-opening-option:active {
-    border-color: rgba(141, 123, 245, 0.55);
+    border-color: var(--line);
 }
 
 /* Toast */
@@ -1739,7 +1734,7 @@
     bottom: 96px;
     transform: translateX(-50%);
     z-index: 60;
-    background: rgba(28, 28, 38, 0.95);
+    background: var(--wash);
     border: 1px solid var(--mix-line);
     color: var(--mix-text);
     font-size: 12.5px;
@@ -1754,7 +1749,7 @@
 /* ── 酒單/大廳：資料行 · 點贊 · 評論 ── */
 .mix-mat-stats {
     margin-top: 5px;
-    font-size: 10px;
+    font-size: 11px;
     color: var(--mix-faint);
     line-height: 1.5;
 }
@@ -1766,17 +1761,17 @@
     border: none;
     border-radius: 999px;
     padding: 5px 12px;
-    background: rgba(255, 255, 255, 0.06);
+    background: var(--surface);
     color: var(--mix-dim);
     font-size: 12px;
     cursor: pointer;
     flex: 0 0 auto;
-    transition: background 0.2s, color 0.2s;
+    transition: transform 95ms ease;
 }
 
 .mix-like-btn[data-on="true"] {
-    background: rgba(217, 176, 106, 0.16);
-    color: var(--mix-gold);
+    background: var(--line);
+    color: var(--mix-label);
 }
 
 .mix-comments {
@@ -1813,7 +1808,7 @@
 }
 
 .mix-comment-author {
-    color: var(--mix-violet);
+    color: var(--mix-reflection);
     font-weight: 600;
 }
 
@@ -1856,7 +1851,7 @@
     gap: 8px;
     margin-top: 10px;
     font-size: 11px;
-    color: var(--mix-gold);
+    color: var(--mix-label);
 }
 
 .mix-comment-inputrow {
@@ -1896,21 +1891,21 @@
     padding: 8px 0;
     border: none;
     border-radius: 8px;
-    background: rgba(255, 255, 255, 0.06);
+    background: var(--surface);
     color: var(--mix-dim);
     font-size: 11px;
     cursor: pointer;
-    transition: background 0.2s, color 0.2s;
+    transition: transform 95ms ease;
 }
 
 .mix-example-role[data-role="char"] {
-    background: rgba(141, 123, 245, 0.18);
-    color: var(--mix-violet);
+    background: var(--line);
+    color: var(--mix-reflection);
 }
 
 .mix-example-role[data-role="user"] {
-    background: rgba(217, 176, 106, 0.14);
-    color: var(--mix-gold);
+    background: var(--line);
+    color: var(--mix-label);
 }
 
 /* 裝飾試穿臺：模擬對局畫面的底色，讓 CSS 效果所見即所得 */
@@ -1918,7 +1913,7 @@
     margin-top: 8px;
     padding: 14px 16px;
     border-radius: 14px;
-    background: linear-gradient(180deg, rgba(11, 11, 16, 0.55), rgba(11, 11, 16, 0.94)), var(--mix-panel-2);
+    background: var(--wash);
     border: 1px solid var(--mix-line);
     /* 保命護欄會往作用域根釘 display:flex（對局根 .mix-game 是 flex column）；
        舞臺不寫方向會落到預設 row，整臺內容被擠成一字一列——跟對局根保持同構 */
@@ -1935,8 +1930,8 @@
     margin: 4px 0 6px;
     padding: 12px 14px;
     border-radius: 12px;
-    background: rgba(141, 123, 245, 0.08);
-    border: 1px solid rgba(141, 123, 245, 0.16);
+    background: var(--line);
+    border: 1px solid var(--line);
 }
 
 .mix-guide-what {
@@ -1955,8 +1950,8 @@
 .mix-guide-level {
     margin-top: 7px;
     padding-top: 7px;
-    border-top: 1px dashed rgba(141, 123, 245, 0.22);
-    font-size: 10.5px;
+    border-top: 1px dashed var(--line);
+    font-size: 11px;
     line-height: 1.7;
     color: var(--mix-faint);
 }
@@ -1981,20 +1976,20 @@
     appearance: none;
     padding: 9px 6px;
     border-radius: 10px;
-    border: 1px solid rgba(141, 123, 245, 0.32);
-    background: linear-gradient(180deg, rgba(141, 123, 245, 0.16), rgba(141, 123, 245, 0.08));
-    color: var(--mix-violet);
+    border: 1px solid var(--line);
+    background: var(--wash);
+    color: var(--mix-reflection);
     font-size: 12px;
     font-weight: 600;
     letter-spacing: 0.02em;
     cursor: pointer;
-    transition: background 0.18s, border-color 0.18s, transform 0.1s;
+    transition: transform 95ms ease;
 }
 
 .mix-guide-btn:active {
     transform: scale(0.97);
-    background: rgba(141, 123, 245, 0.24);
-    border-color: rgba(141, 123, 245, 0.5);
+    background: var(--line);
+    border-color: var(--line);
 }
 
 .mix-guide-btn svg {
@@ -2013,27 +2008,27 @@
     appearance: none;
     padding: 10px 12px;
     border-radius: 10px;
-    border: 1px solid rgba(141, 123, 245, 0.4);
-    background: rgba(141, 123, 245, 0.2);
-    color: var(--mix-violet);
+    border: 1px solid var(--line);
+    background: var(--line);
+    color: var(--mix-reflection);
     font-size: 12.5px;
     font-weight: 600;
     cursor: pointer;
-    transition: background 0.18s, color 0.18s;
+    transition: transform 95ms ease;
 }
 
 .mix-craft-copy[data-done="true"] {
-    background: rgba(126, 217, 154, 0.16);
-    border-color: rgba(126, 217, 154, 0.4);
-    color: #7ed99a;
+    background: var(--wash);
+    border-color: var(--line);
+    color: var(--accent);
 }
 
 .mix-craft-text {
     margin-top: 12px;
     padding: 12px 13px;
     border-radius: 12px;
-    background: rgba(255, 255, 255, 0.04);
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: var(--surface);
+    border: 1px solid var(--line);
     font-size: 12px;
     line-height: 1.8;
     color: var(--mix-dim);
@@ -2058,13 +2053,13 @@
     font-size: 11px;
     padding: 1px 5px;
     border-radius: 4px;
-    background: rgba(255, 255, 255, 0.07);
-    color: var(--mix-gold);
+    background: var(--surface);
+    color: var(--mix-label);
 }
 
 .mix-struct-list {
     margin-top: 8px;
-    border-left: 2px solid rgba(141, 123, 245, 0.28);
+    border-left: 2px solid var(--line);
     padding-left: 12px;
 }
 
@@ -2073,7 +2068,7 @@
 }
 
 .mix-struct-row[data-on="true"] .mix-struct-section {
-    color: var(--mix-gold);
+    color: var(--mix-label);
 }
 
 .mix-struct-row[data-on="true"] .mix-struct-from {
@@ -2083,7 +2078,7 @@
 .mix-struct-section {
     font-family: ui-monospace, monospace;
     font-size: 12px;
-    color: var(--mix-violet);
+    color: var(--mix-reflection);
 }
 
 .mix-struct-from {
@@ -2121,11 +2116,11 @@
     color: var(--mix-dim);
     font-size: 13px;
     cursor: pointer;
-    transition: background 0.2s, color 0.2s;
+    transition: transform 95ms ease;
 }
 
 .mix-subtabs button[data-active="true"] {
-    background: color-mix(in srgb, var(--mix-violet) 17%, var(--mix-panel));
+    background: color-mix(in srgb, var(--mix-reflection) 17%, var(--mix-panel));
     color: var(--mix-text);
     font-weight: 600;
 }
@@ -2141,23 +2136,6 @@
 }
 
 /* 吧檯把配方單放在輪盤上方，沿用對局和編輯器各自的表面。 */
-.mixology-app:has(> .mix-body > .mix-subtabs) {
-    background:
-        radial-gradient(ellipse at 0 16%, color-mix(in srgb, var(--c-icon-rose) 15%, transparent), transparent 65%),
-        linear-gradient(160deg, var(--c-page-body-bg), color-mix(in srgb, var(--c-page-body-bg) 84%, var(--ui-iris)));
-}
-.mixology-app:has(> .mix-body > .mix-subtabs) > :is(.mix-body, .mix-header, .mix-nav) {
-    --mix-text: var(--c-text-title);
-    --mix-dim: var(--c-text);
-    --mix-faint: var(--c-icon);
-    --mix-violet: color-mix(in srgb, var(--c-icon-rose) 56%, var(--mix-text));
-    --mix-gold: color-mix(in srgb, var(--c-icon-teal) 57%, var(--mix-text));
-    --mix-bg: var(--c-page-body-bg);
-    --mix-panel: var(--c-panel);
-    --mix-panel-2: var(--ui-surface);
-    --mix-line: var(--ui-hairline);
-    color: var(--mix-text);
-}
 .mix-subtabs button { font-size: calc(13px * var(--app-text-scale, 1)); }
 .mix-bar-stage[data-centered="true"] {
     flex: none;
@@ -2169,59 +2147,59 @@
     gap: 8px 12px;
     align-items: center;
     border-radius: var(--ui-radius-card);
-    box-shadow: var(--ui-shadow-card);
+    box-shadow: none;
     background: var(--ui-surface);
     padding: 12px 16px 8px;
     margin-bottom: 12px;
     overflow-wrap: anywhere;
 }
-.mix-order > svg { width: 100%; max-height: 112px; color: var(--mix-violet); }
+.mix-order > svg { width: 100%; max-height: 112px; color: var(--mix-reflection); }
 @media (max-width: 350px) {
     .mixology-app:has(> .mix-body > .mix-subtabs) > .mix-header { height: auto; min-height: var(--page-header-content-height, 42px); }
     .mixology-app:has(> .mix-body > .mix-subtabs) .mix-header-desc { white-space: normal; text-wrap: balance; }
     .mix-order { grid-template-columns: 25% minmax(0, 1fr); }
 }
 .mix-order-label {
-    font-size: calc(12px * var(--app-text-scale, 1)); font-variant-numeric: tabular-nums;
+    font-size: max(11px, calc(12px * var(--app-text-scale, 1))); font-variant-numeric: tabular-nums;
     color: var(--mix-dim); letter-spacing: .05em;
 }
 .mix-order h2 { font-size: calc(21px * var(--app-text-scale, 1)); font-weight: 700; margin-block: 3px; }
-.mix-order strong { font-size: calc(13px * var(--app-text-scale, 1)); color: var(--mix-gold); }
+.mix-order strong { font-size: calc(13px * var(--app-text-scale, 1)); color: var(--mix-label); }
 .mix-order-items { grid-column: 1 / -1; border-top: 1px dashed var(--mix-line); }
 .mix-order-items button {
     display: grid; align-items: center; grid-template-columns: auto 4em minmax(0, 1fr) auto;
     gap: 6px; padding: 6px 0; width: 100%; min-height: 44px; text-align: left;
-    font-size: calc(12px * var(--app-text-scale, 1)); color: var(--mix-dim); cursor: pointer;
+    font-size: max(11px, calc(12px * var(--app-text-scale, 1))); color: var(--mix-dim); cursor: pointer;
 }
 .mix-order-items button + button { border-top: 1px solid var(--mix-line); }
 .mix-order-items b { font-size: calc(13px * var(--app-text-scale, 1)); color: var(--mix-text); text-align: right; }
-.mix-order-items svg:first-child { color: var(--mix-violet); }
+.mix-order-items svg:first-child { color: var(--mix-reflection); }
 .mix-order-items svg:last-child { transform: rotate(180deg); }
-.mix-bar-stage .mix-bar-hint { font-size: calc(11px * var(--app-text-scale, 1)); text-wrap: balance; }
+.mix-bar-stage .mix-bar-hint { font-size: max(11px, calc(11px * var(--app-text-scale, 1))); text-wrap: balance; }
 .mix-bar-stage .mix-wheel { position: relative; padding: 12px 15% 6px; }
 .mix-bar-stage .mix-slot {
     flex-basis: 100%; min-height: 180px; overflow-wrap: anywhere; border-radius: var(--ui-radius-card);
-    background: var(--ui-surface); box-shadow: var(--ui-shadow-card);
+    background: var(--ui-surface); box-shadow: none;
 }
 .mix-bar-stage .mix-slot-kind { gap: 4px; flex-wrap: wrap; }
 .mix-bar-stage .mix-slot-kind b, .mix-bar-stage .mix-slot-name { font-size: calc(14px * var(--app-text-scale, 1)); }
-.mix-bar-stage .mix-slot-kind i, .mix-bar-stage .mix-slot-hook { font-size: calc(11px * var(--app-text-scale, 1)); }
-.mix-bar-stage .mix-slot-empty-text { text-wrap: balance; font-size: calc(12px * var(--app-text-scale, 1)); }
+.mix-bar-stage .mix-slot-kind i, .mix-bar-stage .mix-slot-hook { font-size: max(11px, calc(11px * var(--app-text-scale, 1))); }
+.mix-bar-stage .mix-slot-empty-text { text-wrap: balance; font-size: max(11px, calc(12px * var(--app-text-scale, 1))); }
 .mix-bar-stage .mix-slot-glyph {
     width: 60px; height: 60px; border-radius: 50%;
-    background: color-mix(in srgb, var(--mix-violet) 12%, transparent);
+    background: color-mix(in srgb, var(--mix-reflection) 12%, transparent);
 }
-.mix-bar-stage .mix-slot:focus-visible { outline: 2px solid var(--mix-violet); outline-offset: -3px; }
+.mix-bar-stage .mix-slot:focus-visible { outline: 2px solid var(--mix-reflection); outline-offset: -3px; }
 .mix-bar-stage .mix-brew-btn { min-height: 46px; font-size: calc(14px * var(--app-text-scale, 1)); }
-.mix-saved { margin-top: 12px; box-shadow: var(--ui-shadow-card); overflow-wrap: anywhere; }
+.mix-saved { margin-top: 12px; box-shadow: none; overflow-wrap: anywhere; }
 .mix-saved .mix-recipe-bg { width: 24%; position: relative; flex: none; }
 .mix-saved .mix-recipe-bg::after { background: none; }
-.mix-saved small { color: var(--mix-gold); font-size: calc(11px * var(--app-text-scale, 1)); }
+.mix-saved small { color: var(--mix-label); font-size: max(11px, calc(11px * var(--app-text-scale, 1))); }
 .mix-saved .mix-recipe-name { font-size: calc(16px * var(--app-text-scale, 1)); }
-.mix-saved .mix-recipe-parts { display: block; font-size: calc(12px * var(--app-text-scale, 1)); }
+.mix-saved .mix-recipe-parts { display: block; font-size: max(11px, calc(12px * var(--app-text-scale, 1))); }
 .mix-saved .mix-recipe-actions { flex-direction: column; justify-content: center; }
 .mix-saved .mix-round-btn { width: 44px; height: 44px; background: var(--mix-line); color: var(--mix-text); }
-.mix-saved .mix-round-btn[data-tone="gold"] { background: var(--mix-gold); color: var(--mix-panel); }
+.mix-saved .mix-round-btn[data-tone="gold"] { background: var(--mix-label); color: var(--mix-panel); }
 .mix-body :is(.mix-slot, button:not(:disabled), .mix-mat-card, .mix-mat-row):active { opacity: .72; }
 
 /* ── 特調卡：圖示按鈕 + 更多操作單 ── */
@@ -2234,10 +2212,10 @@
     flex: 0 0 auto;
     border: none;
     border-radius: 50%;
-    background: rgba(255, 255, 255, 0.08);
+    background: var(--surface);
     color: var(--mix-dim);
     cursor: pointer;
-    transition: background 0.2s, color 0.2s, transform 0.15s;
+    transition: transform 95ms ease;
 }
 
 .mix-round-btn:active {
@@ -2245,8 +2223,8 @@
 }
 
 .mix-round-btn[data-tone="gold"] {
-    background: rgba(217, 176, 106, 0.18);
-    color: var(--mix-gold);
+    background: var(--line);
+    color: var(--mix-label);
 }
 
 .mix-action-row {
@@ -2258,12 +2236,12 @@
     margin-bottom: 8px;
     border: none;
     border-radius: 12px;
-    background: rgba(255, 255, 255, 0.05);
+    background: var(--surface);
     color: var(--mix-text);
     text-align: left;
     font-size: 13.5px;
     cursor: pointer;
-    transition: background 0.2s, opacity 0.2s;
+    transition: transform 95ms ease;
 }
 
 .mix-action-row:first-of-type {
@@ -2271,7 +2249,7 @@
 }
 
 .mix-action-row:active {
-    background: rgba(255, 255, 255, 0.09);
+    background: var(--surface);
 }
 
 .mix-action-row[disabled] {
@@ -2281,7 +2259,7 @@
 
 .mix-action-row svg {
     flex: 0 0 auto;
-    color: var(--mix-violet);
+    color: var(--mix-reflection);
 }
 
 .mix-action-row span {
@@ -2330,8 +2308,8 @@
     border-radius: 999px;
     background: color-mix(in srgb, var(--mix-bg) 84%, transparent);
 
-    color: rgba(255, 255, 255, 0.86);
-    font-size: 10px;
+    color: var(--ink);
+    font-size: 11px;
     line-height: 1.5;
     white-space: nowrap;
     overflow: hidden;
@@ -2347,8 +2325,8 @@
     border-radius: 6px;
     background: color-mix(in srgb, var(--mix-bg) 84%, transparent);
 
-    color: var(--mix-gold);
-    font-size: 9px;
+    color: var(--mix-label);
+    font-size: 11px;
     font-weight: 600;
     line-height: 1.6;
 }
@@ -2361,12 +2339,7 @@
     bottom: 0;
     z-index: 1;
     padding: 34px 11px 11px;
-    background: linear-gradient(
-        180deg,
-        transparent 0%,
-        rgba(11, 11, 16, 0.55) 38%,
-        rgba(11, 11, 16, 0.92) 100%
-    );
+    background: var(--wash);
 }
 
 /* 縮樣卡（即時縮樣 data-live / 渲染縮圖封面 data-flow）：縮樣本身就是內容，
@@ -2383,7 +2356,7 @@
     font-size: 14.5px;
     font-weight: 700;
     line-height: 1.35;
-    color: #fff;
+    color: var(--ink);
     text-shadow: 0 1px 6px rgba(0, 0, 0, 0.6);
     display: -webkit-box;
     -webkit-line-clamp: 2;
@@ -2396,7 +2369,7 @@
     margin-top: 4px;
     font-size: 11px;
     line-height: 1.5;
-    color: rgba(255, 255, 255, 0.66);
+    color: var(--muted);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -2404,7 +2377,7 @@
 
 .mix-poster-tags {
     margin-top: 5px;
-    font-size: 10px;
+    font-size: 11px;
     line-height: 1.5;
     white-space: nowrap;
     overflow: hidden;
@@ -2413,8 +2386,8 @@
 
 .mix-poster-stats {
     margin-top: 6px;
-    font-size: 10px;
-    color: rgba(255, 255, 255, 0.5);
+    font-size: 11px;
+    color: var(--muted);
 }
 
 /* 無封面材料：圖示區加高，別矮成一條 */
@@ -2458,12 +2431,12 @@
     width: 44px;
     height: 44px;
     border-radius: 12px;
-    color: var(--mix-violet);
+    color: var(--mix-reflection);
     background: var(--mix-panel-2);
 }
 
 .mix-mat-row[data-kind="strength"] .mix-mat-row-glyph {
-    color: var(--mix-gold);
+    color: var(--mix-label);
 }
 
 /* 對局內修改方案：角色卡槽鎖定態（卡槽輪與橫條兩種形態都認） */
@@ -2500,7 +2473,7 @@
     align-items: center;
     justify-content: center;
     padding: 0 30px;
-    background: rgba(0, 0, 0, 0.6);
+    background: rgb(5 12 17 / 58%);
 
     animation: mixFadeIn 0.16s ease;
 }
@@ -2536,7 +2509,7 @@
 }
 
 .mix-confirm-body b {
-    color: var(--mix-gold);
+    color: var(--mix-label);
     font-weight: 600;
 }
 
@@ -2551,7 +2524,7 @@
     padding: 11px 0;
     border: none;
     border-radius: 12px;
-    background: rgba(255, 255, 255, 0.07);
+    background: var(--surface);
     color: var(--mix-dim);
     font-size: 13.5px;
     cursor: pointer;
@@ -2563,14 +2536,14 @@
 }
 
 .mix-confirm-btn[data-tone="primary"] {
-    background: linear-gradient(135deg, #8d7bf5, #6f5ce0);
-    color: #fff;
+    background: var(--wash);
+    color: var(--ink);
     font-weight: 600;
 }
 
 .mix-confirm-btn[data-tone="danger"] {
-    background: rgba(198, 96, 96, 0.9);
-    color: #fff;
+    background: color-mix(in srgb, var(--c-danger) 9%, var(--surface));
+    color: var(--c-danger);
     font-weight: 600;
 }
 
@@ -2610,7 +2583,7 @@
     display: inline-block;
     margin-bottom: 6px;
     backdrop-filter: none;
-    background: rgba(255, 255, 255, 0.08);
+    background: var(--surface);
 }
 
 .mix-poster-blank {
@@ -2619,10 +2592,8 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    color: rgba(141, 123, 245, 0.5);
-    background:
-        radial-gradient(ellipse at 50% 34%, rgba(141, 123, 245, 0.2), transparent 62%),
-        var(--mix-panel-2);
+    color: var(--line);
+    background: var(--wash);
 }
 
 /* 非角色卡若配了圖，壓成固定高度的縮圖，同類之間仍然等高 */
@@ -2652,12 +2623,7 @@
     content: "";
     position: absolute;
     inset: 0;
-    background: linear-gradient(
-        180deg,
-        rgba(18, 18, 26, 0.55) 0%,
-        rgba(18, 18, 26, 0.8) 42%,
-        rgba(18, 18, 26, 0.95) 100%
-    );
+    background: var(--wash);
 }
 
 .mix-sheet-head,
@@ -2686,12 +2652,7 @@
     content: "";
     position: absolute;
     inset: 0;
-    background: linear-gradient(
-        180deg,
-        rgba(18, 18, 26, 0.55) 0%,
-        rgba(18, 18, 26, 0.8) 42%,
-        rgba(18, 18, 26, 0.95) 100%
-    );
+    background: var(--wash);
 }
 
 .mix-canvas-stage-body {
@@ -2703,13 +2664,13 @@
 .mix-encore-inline {
     margin: 20px 0 6px;
     padding-top: 16px;
-    border-top: 1px solid rgba(217, 176, 106, 0.22);
+    border-top: 1px solid var(--line);
 }
 /* 對局內的開場畫布：故事扉頁，下緣一道細金分隔與正文斷開 */
 .mix-game-canvas {
     margin: 4px 0 18px;
     padding-bottom: 16px;
-    border-bottom: 1px solid rgba(217, 176, 106, 0.22);
+    border-bottom: 1px solid var(--line);
 }
 
 /* AI 小劇場：按輪渲染在狀態列之後 */
@@ -2739,20 +2700,20 @@
     color: var(--mix-dim);
     padding: 4px 8px;
     border-radius: 8px;
-    background: rgba(255, 255, 255, 0.04);
+    background: var(--surface);
     text-align: left;
 }
 
 .mix-slot-stack-item i {
     font-style: normal;
-    font-size: 10px;
+    font-size: 11px;
     color: var(--mix-faint);
 }
 
 /* 單件時的條件說明（不設條件就不顯示這行） */
 .mix-slot-when {
-    font-size: 10px;
-    color: var(--mix-violet);
+    font-size: 11px;
+    color: var(--mix-reflection);
     opacity: 0.8;
 }
 
@@ -2776,7 +2737,7 @@
     user-select: none;
     -webkit-user-select: none;
     -webkit-touch-callout: none;
-    transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+    transition: transform 95ms ease, opacity 95ms ease;
 }
 
 .mix-stack-list[data-dragging="true"] {
@@ -2786,9 +2747,9 @@
 .mix-stack-row[data-dragging="true"] {
     position: relative;
     z-index: 2;
-    transition: box-shadow 0.18s ease, background 0.18s ease;
+    transition: transform 95ms ease;
     background: var(--mix-panel-2);
-    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(141, 123, 245, 0.35);
+    box-shadow: none;
 }
 
 .mix-stack-order {
@@ -2808,7 +2769,7 @@
     width: 34px;
     height: 34px;
     border-radius: 10px;
-    color: var(--mix-violet);
+    color: var(--mix-reflection);
     background: var(--mix-panel-2);
 }
 
@@ -2842,8 +2803,8 @@
     font-size: 11px;
     font-family: inherit;
     cursor: pointer;
-    background: rgba(141, 123, 245, 0.16);
-    color: var(--mix-violet);
+    background: var(--line);
+    color: var(--mix-reflection);
 }
 
 .mix-stack-ops {
@@ -2868,7 +2829,7 @@
     border: 1px dashed var(--mix-line);
     border-radius: 14px;
     background: transparent;
-    color: var(--mix-violet);
+    color: var(--mix-reflection);
     font-size: 13px;
     font-family: inherit;
     cursor: pointer;
@@ -2900,12 +2861,12 @@
 }
 
 .mix-cond-opt[data-on="true"] {
-    background: rgba(141, 123, 245, 0.12);
+    background: var(--line);
 }
 
 .mix-cond-opt input[type="radio"] {
     margin-top: 7px;
-    accent-color: var(--mix-violet);
+    accent-color: var(--mix-reflection);
     flex: 0 0 auto;
 }
 
@@ -2983,8 +2944,8 @@
 
 .mix-var-chip[data-on="true"] {
     border-color: transparent;
-    background: rgba(141, 123, 245, 0.2);
-    color: var(--mix-violet);
+    background: var(--line);
+    color: var(--mix-reflection);
 }
 
 .mix-var-list {
@@ -3031,8 +2992,8 @@
     padding: 6px 10px;
     border: none;
     border-radius: 999px;
-    background: rgba(0, 0, 0, 0.28);
-    backdrop-filter: blur(6px);
+    background: rgb(5 12 17 / 58%);
+    backdrop-filter: none;
     color: inherit;
     font-family: inherit;
     cursor: pointer;
@@ -3053,13 +3014,13 @@
 }
 
 .mix-state-chip b {
-    color: var(--mix-gold);
+    color: var(--mix-label);
     font-variant-numeric: tabular-nums;
 }
 
 .mix-state-more {
     margin-left: auto;
-    font-size: 10px;
+    font-size: 11px;
     color: var(--mix-faint);
 }
 
@@ -3067,8 +3028,8 @@
     margin-top: 6px;
     padding: 8px 12px;
     border-radius: 14px;
-    background: rgba(0, 0, 0, 0.42);
-    backdrop-filter: blur(6px);
+    background: rgb(5 12 17 / 58%);
+    backdrop-filter: none;
     display: flex;
     flex-direction: column;
     gap: 6px;
@@ -3084,7 +3045,7 @@
 }
 
 .mix-state-row b {
-    color: var(--mix-gold);
+    color: var(--mix-label);
     font-variant-numeric: tabular-nums;
 }
 
@@ -3116,7 +3077,7 @@
     margin: -2px 0 10px;
     padding: 9px 12px;
     border-radius: 12px;
-    background: rgba(255, 255, 255, 0.04);
+    background: var(--surface);
     font-size: 12px;
     color: var(--mix-dim);
 }
@@ -3124,13 +3085,13 @@
 .mix-histlimit input[type="range"] {
     flex: 1;
     min-width: 0;
-    accent-color: var(--mix-violet);
+    accent-color: var(--mix-reflection);
 }
 
 .mix-histlimit b {
     min-width: 30px;
     text-align: center;
-    color: var(--mix-violet);
+    color: var(--mix-reflection);
 }
 
 .mix-histlimit .mix-dock-chip {
@@ -3151,8 +3112,8 @@
 
 .mix-dock-chip[data-on="true"] {
     border-color: transparent;
-    background: rgba(141, 123, 245, 0.2);
-    color: var(--mix-violet);
+    background: var(--line);
+    color: var(--mix-reflection);
 }
 
 /* ══════════════════════════════════════════
@@ -3184,10 +3145,10 @@
 /* 底板：應用畫的圓角暗底。作者自己畫背景時把 plate 關掉，這一層就整個消失 */
 .mix-panel:not([data-plate="false"]) {
     border-radius: 14px;
-    background: rgba(10, 9, 16, 0.72);
-    backdrop-filter: blur(8px);
+    background: rgb(5 12 17 / 58%);
+    backdrop-filter: none;
     border: 1px solid var(--mix-line);
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+    box-shadow: none;
 }
 
 /*
@@ -3212,7 +3173,7 @@
     justify-content: space-between;
     gap: 6px;
     padding: 5px 9px;
-    color: var(--mix-violet);
+    color: var(--mix-reflection);
     font-size: 11px;
     cursor: grab;
     touch-action: none;
@@ -3270,17 +3231,7 @@
     height: 18px;
     cursor: nwse-resize;
     touch-action: none;
-    background: linear-gradient(
-        135deg,
-        transparent 52%,
-        rgba(242, 240, 247, 0.3) 52%,
-        rgba(242, 240, 247, 0.3) 62%,
-        transparent 62%,
-        transparent 74%,
-        rgba(242, 240, 247, 0.3) 74%,
-        rgba(242, 240, 247, 0.3) 84%,
-        transparent 84%
-    );
+    background: var(--wash);
 }
 
 /*
@@ -3311,7 +3262,7 @@
     height: 0.95em;
     margin-left: 3px;
     vertical-align: -0.12em;
-    background: var(--mix-violet);
+    background: var(--mix-reflection);
     animation: mixCaret 1s steps(1, end) infinite;
 }
 
@@ -3329,7 +3280,7 @@
     aspect-ratio: 9 / 19.5;
     border-radius: 14px;
     border: 1px solid var(--mix-line);
-    background: linear-gradient(160deg, #231d33, #100e18 55%, #0a0910);
+    background: var(--wash);
     overflow: hidden;
 }
 
@@ -3345,7 +3296,7 @@
     font-size: 13px;
     font-weight: 600;
     color: var(--mix-text);
-    background: rgba(11, 11, 16, 0.4);
+    background: rgb(5 12 17 / 58%);
     border-bottom: 1px solid var(--mix-line);
 }
 
@@ -3365,7 +3316,7 @@
     right: 0;
     bottom: 0;
     height: 48px;
-    background: rgba(11, 11, 16, 0.5);
+    background: rgb(5 12 17 / 58%);
     border-top: 1px solid var(--mix-line);
 }
 
@@ -3380,7 +3331,7 @@
     padding: 0;
     border: none;
     background: transparent;
-    color: var(--mix-violet);
+    color: var(--mix-reflection);
     font-family: inherit;
     font-size: inherit;
     text-decoration: underline;
@@ -3390,8 +3341,8 @@
 
 /* 帶可執行邏輯的材料（機括）：列表與詳情裡都要顯眼一點 */
 .mix-mat-badge[data-tone="code"] {
-    background: rgba(217, 176, 106, 0.18);
-    color: var(--mix-gold);
+    background: var(--line);
+    color: var(--mix-label);
 }
 
 /* ── 聯結器（酒櫃頁頭部的彈層） ── */
@@ -3411,7 +3362,7 @@
     border: 1px solid var(--mix-line);
     border-radius: 14px;
     padding: 10px 8px 10px 12px;
-    background: rgba(255, 255, 255, 0.04);
+    background: var(--surface);
     color: inherit;
     cursor: pointer;
 }
@@ -3423,8 +3374,8 @@
     width: 30px;
     height: 30px;
     border-radius: 999px;
-    background: rgba(141, 123, 245, 0.18);
-    color: var(--mix-violet);
+    background: var(--line);
+    color: var(--mix-reflection);
     flex: 0 0 auto;
 }
 
@@ -3476,7 +3427,7 @@
 .mix-form-error {
     margin-top: 8px;
     font-size: 12px;
-    color: #ff8f8f;
+    color: var(--accent);
 }
 
 /* ── 對白按鈕：機括聲明後宿主畫在每句「對白」後面的小圖示 ── */
@@ -3490,15 +3441,15 @@
     /* 前面是全形「」」，字形自帶右半邊留白，這裡不再加左邊距（甚至往回收一點）；
        右邊補一格，別貼著後面的敘述 */
     margin: 0 0.3em 0 -0.08em;
-    border: 1px solid rgba(141, 123, 245, 0.35);
+    border: 1px solid var(--line);
     border-radius: 999px;
-    background: rgba(141, 123, 245, 0.14);
-    color: var(--mix-violet);
+    background: var(--line);
+    color: var(--mix-reflection);
     font-size: 0.8em;
     line-height: 1;
     text-indent: 0;
     cursor: pointer;
-    transition: background 0.2s, border-color 0.2s, transform 0.2s, color 0.2s;
+    transition: transform 95ms ease;
 }
 
 .mix-say-btn svg {
@@ -3515,10 +3466,10 @@
 }
 
 .mix-say-btn[data-state="playing"] {
-    background: var(--mix-violet);
-    border-color: var(--mix-violet);
-    color: #fff;
-    box-shadow: 0 0 0 3px rgba(141, 123, 245, 0.22);
+    background: var(--mix-reflection);
+    border-color: var(--mix-reflection);
+    color: var(--ink);
+    box-shadow: none;
 }
 
 @keyframes mix-say-pulse {
@@ -3560,3 +3511,48 @@
         transition: none;
     }
 }
+
+html[data-float-dark]:where([data-float-theme="dark"], :not([data-float-theme])) .mixology-app { --mix-prose-rgb: 242, 246, 246; }
+.mixology-app .mix-header { background: var(--page); border-bottom: 1px solid var(--line); }
+.mixology-app .mix-header-title em { font-style: normal; color: inherit; }
+.mixology-app .mix-nav { border-top: 1px solid var(--line); background: var(--surface); }
+.mixology-app .mix-nav-btn { color: var(--muted); }
+.mixology-app .mix-nav-btn[aria-selected=true], .mixology-app .mix-nav-btn[data-active=true] { color: var(--ink); box-shadow: inset 0 2px var(--ink); }
+.mixology-app .mix-subtabs { display: flex; background: transparent; border-radius: 0; border-bottom: 1px solid var(--line); }
+.mixology-app .mix-subtabs button { color: var(--muted); border-radius: 0; background: none; }
+.mixology-app .mix-subtabs button[data-active="true"] { color: var(--ink); background: none; box-shadow: inset 0 -2px var(--ink); }
+.mixology-app .mix-order {
+  grid-template-columns: minmax(0,1fr); text-align: center; gap: 4px;
+  padding: 8px 15px 17px; background: #242a2c; color: #f5f8f8; border-radius: 7px;
+  border-bottom: 5px solid #16191a; box-shadow: inset 0 1px #40494b;
+}
+html[data-float-dark]:where([data-float-theme="dark"], :not([data-float-theme])) .mixology-app .mix-order { background: #1c2123; border-color: #0a0b0c; }
+.mixology-app .mix-order > svg { height: clamp(135px,20vh,198px); max-height: none; width: auto; justify-self: center; color: #ebf2f2; }
+.mixology-app .mix-order .mix-order-label, .mixology-app .mix-order strong { color: #c9d0d1; font-weight: 400; }
+.mixology-app .mix-order h2 { color: #fff; font: 400 calc(24px * var(--app-text-scale,1))/1.38 var(--float-heading); }
+.mixology-app .mix-order-items { margin-top: 12px; border-top: 1px solid #586265; }
+.mixology-app .mix-order-items button { background: none; border-color: #525d5f; }
+.mixology-app .mix-order-items :is(span, b, svg:first-child, svg:last-child) { color: #f2f5f5; }
+.mixology-app .mix-bar-stage .mix-slot { border: 1px solid var(--line); background: var(--surface); border-radius: 4px; padding: 14px; min-height: 140px; }
+.mixology-app .mix-bar-stage .mix-slot-kind { border-bottom: 1px solid var(--line); }
+.mixology-app .mix-slot-kind :is(b, i) { background: none; color: var(--ink); }
+.mixology-app .mix-slot .mix-slot-plus { color: var(--ink); border: 1px solid var(--line); }
+.mixology-app .mix-brew-btn { background: var(--accent); color: var(--on); border-radius: 5px; }
+.mixology-app .mix-brew-btn:disabled { background: var(--wash); color: var(--muted); opacity: 1; }
+.mixology-app :is(.mix-confirm, .mix-sheet, .mix-preview-panel) { color: var(--ink); background: var(--surface); }
+.mixology-app .mix-empty { color: var(--muted); border: none; border-block: 1px solid var(--line); padding-block: 30px; }
+.mixology-app .mix-pour { transform-origin: 54px 74px; }
+@keyframes mix-pour { from { transform: scale(.05); opacity: .25; } to { transform: scale(1); opacity: 1; } }
+@media (prefers-reduced-motion: no-preference) {
+  .phone-shell:not([data-ui-motion="off"]) .mixology-app .mix-pour { animation: mix-pour .66s cubic-bezier(.28,.58,.27,1); }
+}
+
+.phone-shell[data-ui-motion="off"] .mixology-app * { animation: none; transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  .mixology-app * { animation: none; transition: none; }
+}
+
+.mixology-app .mix-wheel .mix-slot .mix-slot-plus { background: var(--wash); color: var(--ink); }
+.mixology-app .mix-bar-stage .mix-wheel-dot[data-active="true"] { background: var(--accent); }
+.mixology-app .mix-header-title, .mixology-app .mix-body { color: var(--ink); }
+.mixology-app .mix-nav-btn[data-active="true"] { color: var(--ink); background: var(--wash); }

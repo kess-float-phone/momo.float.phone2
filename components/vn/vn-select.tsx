@@ -18,28 +18,7 @@ interface VnSelectProps {
   onOpenAssets?: () => void;
 }
 
-// Per-theme gradient params: [saturation1, lightness1, saturation2, lightness2]
-const THEME_GRADIENT: Record<string, [number, number, number, number]> = {
-  default: [30, 18, 25, 8],   // 紫夜：深沉
-  noir:    [5, 12, 5, 5],     // 黑白：近乎灰階
-  azure:   [35, 20, 30, 10],  // 深藍：冷調深色
-  ivory:   [20, 82, 15, 75],  // 象牙：暖淡彩
-  sakura:  [25, 80, 20, 72],  // 櫻：粉淡彩
-  moss:    [20, 78, 18, 70],  // 青苔：綠淡彩
-};
-
 type VnPromptPanel = "summary" | "bilingual";
-
-function hashGradient(id: string, theme: string): string {
-  let hash = 0;
-  for (let i = 0; i < id.length; i++) {
-    hash = ((hash << 5) - hash + id.charCodeAt(i)) | 0;
-  }
-  const h1 = theme === "default" || theme === "azure" ? 205 + (hash >>> 0) % 20 : (hash >>> 0) % 360;
-  const h2 = (h1 + 40) % 360;
-  const [s1, l1, s2, l2] = THEME_GRADIENT[theme] || THEME_GRADIENT.default;
-  return `linear-gradient(180deg, hsl(${h1}, ${s1}%, ${l1}%) 0%, hsl(${h2}, ${s2}%, ${l2}%) 100%)`;
-}
 
 export function VnSelect({ onClose, onSelect, vnTheme, onThemeChange, onOpenAssets }: VnSelectProps) {
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -58,7 +37,6 @@ export function VnSelect({ onClose, onSelect, vnTheme, onThemeChange, onOpenAsse
       name: c.name,
       subtitle: c.personality?.slice(0, 20) || undefined,
       avatar: c.avatar || undefined,
-      gradient: hashGradient(c.id, currentTheme),
     }));
   }, [currentTheme]);
 
@@ -142,7 +120,7 @@ export function VnSelect({ onClose, onSelect, vnTheme, onThemeChange, onOpenAsse
           align-items: center;
           justify-content: center;
           cursor: pointer;
-          transition: all 0.2s;
+          transition: transform 95ms ease;
         }
         .vns-back:active {
           transform: scale(0.9);
@@ -181,7 +159,7 @@ export function VnSelect({ onClose, onSelect, vnTheme, onThemeChange, onOpenAsse
         }
         .vns-strip-name { font-weight: 700; font-size: calc(18px * var(--app-text-scale, 1)); }
         .vns-strip-sub, .vns-chapter {
-          color: var(--vn-caption); font-size: calc(12px * var(--app-text-scale, 1));
+          color: var(--vn-caption); font-size: max(11px, calc(12px * var(--app-text-scale, 1)));
         }
         .vns-chapter {
           border-top: 1px dashed var(--vn-ui-border); padding-top: 10px; margin-top: 6px;
@@ -202,7 +180,7 @@ export function VnSelect({ onClose, onSelect, vnTheme, onThemeChange, onOpenAsse
           left: -10%;
           width: 50%;
           height: 40%;
-          background: radial-gradient(circle, rgba(100,80,160,0.08) 0%, transparent 70%);
+          background: none;
           pointer-events: none;
           z-index: 0;
         }
@@ -213,7 +191,7 @@ export function VnSelect({ onClose, onSelect, vnTheme, onThemeChange, onOpenAsse
           right: -10%;
           width: 60%;
           height: 50%;
-          background: radial-gradient(circle, rgba(60,80,160,0.06) 0%, transparent 70%);
+          background: none;
           pointer-events: none;
           z-index: 0;
         }
@@ -264,14 +242,14 @@ export function VnSelect({ onClose, onSelect, vnTheme, onThemeChange, onOpenAsse
           overflow: hidden;
           text-overflow: ellipsis;
           white-space: nowrap;
-          font-size: calc(12px*var(--app-text-scale,1));
+          font-size: max(11px, calc(12px*var(--app-text-scale,1)));
           font-weight: 600;
           letter-spacing: 0.04em;
         }
         .vns-prompt-chevron {
           flex-shrink: 0;
           color: var(--vn-ui-text-dim);
-          transition: transform 180ms ease, color 180ms ease;
+          transition: transform 95ms ease, opacity 95ms ease;
         }
         .vns-prompt-card[data-open="true"] .vns-prompt-toggle {
           color: var(--vn-ui-text-bright);
@@ -288,7 +266,7 @@ export function VnSelect({ onClose, onSelect, vnTheme, onThemeChange, onOpenAsse
           border-radius: 8px;
           background: rgba(255,255,255,0.03);
           color: var(--vn-ui-text-dim);
-          font-size: calc(10px*var(--app-text-scale,1));
+          font-size: max(11px, calc(10px*var(--app-text-scale,1)));
           line-height: 1.6;
           margin-bottom: 8px;
         }
@@ -304,7 +282,7 @@ export function VnSelect({ onClose, onSelect, vnTheme, onThemeChange, onOpenAsse
           min-height: 36px;
           padding: 6px 10px;
           border-radius: 6px;
-          font-size: calc(12px*var(--app-text-scale,1));
+          font-size: max(11px, calc(12px*var(--app-text-scale,1)));
           font-family: inherit;
           font-weight: 500;
           cursor: pointer;
@@ -335,7 +313,7 @@ export function VnSelect({ onClose, onSelect, vnTheme, onThemeChange, onOpenAsse
           margin-bottom: 8px;
         }
         .vns-asset-entry-desc {
-          font-size: calc(11px*var(--app-text-scale,1));
+          font-size: max(11px, calc(11px*var(--app-text-scale,1)));
           color: var(--vn-ui-text-dim);
           line-height: 1.55;
           margin-bottom: 10px;
@@ -351,7 +329,7 @@ export function VnSelect({ onClose, onSelect, vnTheme, onThemeChange, onOpenAsse
           align-items: center;
           justify-content: center;
           gap: 8px;
-          font-size: calc(12px*var(--app-text-scale,1));
+          font-size: max(11px, calc(12px*var(--app-text-scale,1)));
           font-family: inherit;
           font-weight: 500;
           cursor: pointer;
@@ -387,8 +365,8 @@ export function VnSelect({ onClose, onSelect, vnTheme, onThemeChange, onOpenAsse
               <div key={char.id} className="vns-strip" data-active={active || undefined}>
                 <button type="button" className="vns-frame" aria-pressed={active}
                   onClick={() => handleSelect(char.id)}>
-                  <span className="vns-strip-bg" data-sky={!char.avatar || undefined} style={{
-                    background: char.avatar ? `url(${char.avatar}) center/cover` : char.gradient,
+                  <span className="vns-strip-bg" data-monogram={!char.avatar || undefined} style={{
+                    background: char.avatar ? `url(${char.avatar}) center/cover` : undefined,
                   }}>
                     {!char.avatar && <span className="vns-monogram" aria-hidden="true">{Array.from(char.name)[0]}</span>}
                     <span className="vns-index">{String(index + 1).padStart(2, "0")}</span>
@@ -428,7 +406,7 @@ export function VnSelect({ onClose, onSelect, vnTheme, onThemeChange, onOpenAsse
             <div style={{ fontSize: "calc(14px*var(--app-text-scale,1))", fontWeight: 500, color: "var(--vn-ui-text)", marginBottom: 10, letterSpacing: "0.05em" }}>主題</div>
             <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 16 }}>
               {([
-                { id: "default", color: "#8878b0", name: "紫夜" },
+                { id: "default", color: "#157079", name: "墨青" },
                 { id: "noir", color: "#606060", name: "黑白" },
                 { id: "azure", color: "#6888b8", name: "深藍" },
                 { id: "ivory", color: "#c8b898", name: "象牙" },
@@ -445,9 +423,8 @@ export function VnSelect({ onClose, onSelect, vnTheme, onThemeChange, onOpenAsse
                     background: t.color,
                     border: (vnTheme || "default") === t.id ? "2.5px solid var(--vn-ui-text-bright)" : "2.5px solid transparent",
                     boxShadow: "0 1px 4px rgba(0,0,0,0.15)",
-                    transition: "all 0.2s",
                   }} />
-                  <span style={{ fontSize: "calc(9px*var(--app-text-scale,1))", color: "var(--vn-ui-text-dim)" }}>{t.name}</span>
+                  <span style={{ fontSize: "max(11px, calc(9px*var(--app-text-scale,1)))", color: "var(--vn-ui-text-dim)" }}>{t.name}</span>
                 </button>
               ))}
             </div>
@@ -457,7 +434,7 @@ export function VnSelect({ onClose, onSelect, vnTheme, onThemeChange, onOpenAsse
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 10 }}>
                 <div>
                   <div style={{ fontSize: "calc(13px*var(--app-text-scale,1))", color: "var(--vn-ui-text)" }}>對白雙語翻譯</div>
-                  <div style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "var(--vn-ui-text-dim)", lineHeight: 1.5 }}>外語對白自動附中文譯文，旁白不翻譯</div>
+                  <div style={{ fontSize: "max(11px, calc(11px*var(--app-text-scale,1)))", color: "var(--vn-ui-text-dim)", lineHeight: 1.5 }}>外語對白自動附中文譯文，旁白不翻譯</div>
                 </div>
                 <Toggle checked={bilingualTranslationEnabled} onChange={(checked) => {
                   setBilingualTranslationEnabled(checked);
@@ -469,7 +446,7 @@ export function VnSelect({ onClose, onSelect, vnTheme, onThemeChange, onOpenAsse
                   <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
                     <div>
                       <div style={{ fontSize: "calc(13px*var(--app-text-scale,1))", color: "var(--vn-ui-text)" }}>摺疊中文譯文</div>
-                      <div style={{ fontSize: "calc(11px*var(--app-text-scale,1))", color: "var(--vn-ui-text-dim)", lineHeight: 1.5 }}>關閉後預設直接展開中文</div>
+                      <div style={{ fontSize: "max(11px, calc(11px*var(--app-text-scale,1)))", color: "var(--vn-ui-text-dim)", lineHeight: 1.5 }}>關閉後預設直接展開中文</div>
                     </div>
                     <Toggle checked={collapseBilingualTranslation} onChange={(checked) => {
                       setCollapseBilingualTranslation(checked);
@@ -537,7 +514,7 @@ export function VnSelect({ onClose, onSelect, vnTheme, onThemeChange, onOpenAsse
                             border: "1px solid var(--vn-ui-border)",
                             background: "var(--vn-ui-input)",
                             color: "var(--vn-ui-input-text)",
-                            fontSize: "calc(12px*var(--app-text-scale,1))", fontFamily: "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace", lineHeight: 1.5,
+                            fontSize: "max(11px, calc(12px*var(--app-text-scale,1)))", fontFamily: "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace", lineHeight: 1.5,
                             resize: "vertical", outline: "none", boxSizing: "border-box",
                           }}
                           value={bilingualTranslationPrompt}

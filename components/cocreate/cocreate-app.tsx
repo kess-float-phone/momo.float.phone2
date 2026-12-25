@@ -1822,27 +1822,18 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
         {view === "library" ? (
           <section className="cocreate-library-panel">
             <div className="cocreate-library-hero">
-              <svg className="cocreate-desk-art" viewBox="0 0 128 78" aria-hidden="true">
-                <ellipse cx="64" cy="69" rx="50" ry="6" fill="var(--cc-line)" />
-                <g transform="rotate(-10 52 40)">
-                  <rect x="18" y="18" width="64" height="51" rx="5" fill="var(--ui-iris)" />
-                  <rect x="21" y="12" width="64" height="52" rx="4" fill="var(--ui-light)" />
-                  <path d="M32 24h24m-24 8h42m-42 8h42m-42 8h32" stroke="var(--ui-sky)" strokeWidth="2" opacity=".55" />
-                </g>
-                <path d="m60 52 9-20L101 5q10-5 12 8L80 43Z" fill="var(--ui-sky)" />
-                <path d="m60 52 20-9 33-30q-1-5-4-6L72 39Z" fill="var(--ui-iris)" />
-                <path d="m60 52 9-20 11 11Z" fill="var(--ui-apricot)" />
-                <path d="m60 52 4-9 5 5Z" fill="var(--ui-depth)" />
-                <path d="m103 40 3 8 8 3-8 3-3 8-3-8-8-3 8-3Z" fill="var(--cc-ai)" />
-              </svg>
               <span>WORK DESK</span>
               <h1>作品庫</h1>
+              <div className="cocreate-wordtotal">
+                {library.sessions.reduce((sum, work) => sum + work.chapters.reduce((count, chapter) => count + chapter.words, 0), 0).toLocaleString("zh-TW")}
+                <small>累計字數</small>
+              </div>
               <p>每一本小說擁有獨立章節、角色檔案、動作記錄和共創記憶。刪除作品時會清掉共創動態，長期記憶保留。</p>
             </div>
 
             {error && <div className="cocreate-error cocreate-library-status">{error}</div>}
 
-            <div className="cocreate-work-list motion-stack" aria-label="已有作品">
+            <div className="cocreate-work-list" aria-label="已有作品">
               {library.sessions.length === 0 && (
                 <div className="cocreate-work-empty">
                   <FilePlus size={22} />

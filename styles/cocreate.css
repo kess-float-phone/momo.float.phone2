@@ -1,14 +1,78 @@
+/* 美化包在淺色也可能保留深色旗標。未指定主題時，直接依旗標切換。 */
 .cocreate-app {
-  --cc-bg: color-mix(in srgb, var(--ui-apricot) 3%, var(--c-page-body-bg));
-  --cc-ink: var(--c-text-title);
-  --cc-text: color-mix(in srgb, var(--c-text-title) 72%, var(--c-text));
-  --cc-muted: color-mix(in srgb, var(--c-text-title) 22%, var(--c-text));
-  --cc-faint: var(--c-text);
-  --cc-line: var(--ui-hairline);
-  --cc-line-strong: color-mix(in srgb, var(--c-text-title) 24%, transparent);
-  --cc-user: color-mix(in srgb, var(--ui-apricot) 38%, var(--c-text-title));
-  --cc-ai: color-mix(in srgb, var(--ui-iris) 48%, var(--c-text-title));
-  --cc-yellow: var(--ui-apricot);
+  --page: #f9fcff;
+  --surface: #ffffff;
+  --ink: #242b31;
+  --muted: #4e5e69;
+  --accent: #285d7f;
+  --on: #ffffff;
+  --wash: #e7f2fa;
+  --line: #c9dfef;
+  --c-text-title: var(--ink);
+  --c-text: var(--muted);
+  --c-page-body-bg: var(--page);
+  --c-header-bg: var(--page);
+  --c-icon: var(--muted);
+  --c-icon-active: var(--accent);
+  --c-on-active: var(--on);
+  --c-input: var(--wash);
+  --c-input-border: var(--line);
+  --c-panel: var(--surface);
+  --c-card-border: var(--line);
+  --ui-hairline: var(--line);
+  --paper: var(--surface);
+  --paper-soft: var(--wash);
+  --paper-edge: var(--line);
+  --ui-shadow-card: none;
+  --paper-shadow: none;
+  --small: max(11px, calc(12px * var(--app-text-scale, 1)));
+  color: var(--ink);
+  background: var(--page);
+  font-family: var(--float-body);
+  font-variant-numeric: tabular-nums;
+}
+html[data-float-dark]:where([data-float-theme="dark"], :not([data-float-theme])) .cocreate-app {
+  --page: #111b22;
+  --surface: #1a2731;
+  --ink: #f1f5f6;
+  --muted: #b6c8d3;
+  --accent: #9fd5fc;
+  --on: #102431;
+  --wash: #253a4a;
+  --line: #334753;
+  color-scheme: dark;
+}
+.cocreate-app {
+  --ui-light: var(--surface);
+  --ui-depth: var(--ink);
+  --ui-surface: var(--surface);
+  --ui-press: var(--wash);
+  --c-icon-rose: var(--accent);
+  --c-icon-blue: var(--accent);
+  --c-icon-teal: var(--accent);
+  --c-icon-green: var(--accent);
+  --c-danger: #b52521;
+}
+html[data-float-dark]:where([data-float-theme="dark"], :not([data-float-theme])) .cocreate-app { --c-danger: #ff9488; }
+.cocreate-app :is(.page-body, .page-header) { background: var(--page); }
+.cocreate-app :is(button:enabled, a, [role="button"]):active { opacity: .65; transition-duration: 0s; }
+.cocreate-app :is(.ts-10, .ts-11, .ts-12) { font-size: var(--small); }
+.cocreate-app :is(.modal-card, .modal-content) { color: var(--ink); background: var(--surface); }
+.cocreate-app :is(input,textarea)::placeholder { color: var(--muted); opacity: 1; }
+.cocreate-app :is(em,i) { font-style: normal; }
+.cocreate-app {
+  --cc-bg: var(--page);
+  --cc-ink: var(--ink);
+  --cc-text: var(--ink);
+  --cc-muted: var(--muted);
+  --cc-faint: var(--muted);
+  --cc-remove: var(--muted);
+  --cc-line: var(--line);
+  --cc-line-strong: var(--line);
+  --cc-ai: var(--accent);
+  --cc-yellow: var(--accent);
+  --cc-user: var(--accent);
+  --cc-paper: var(--surface);
   position: relative;
   display: flex;
   flex-direction: column;
@@ -19,45 +83,18 @@
   background: var(--cc-bg);
   color: var(--cc-ink);
   font-family: var(--app-font-family);
-  --cc-remove: color-mix(in srgb, var(--c-icon) 80%, var(--c-panel));
-  --cc-danger: color-mix(in srgb, var(--c-danger) 67%, var(--c-text-title));
-  --cc-paper: color-mix(in srgb, var(--ui-apricot) 3%, var(--c-panel));
-  --cc-book-type: "Songti TC", "Noto Serif TC", ui-serif, var(--app-font-family);
+  --cc-danger: var(--c-danger);
+  --cc-book-type: var(--float-heading);
 }
-
-/* 共創以靜態墨色與紙面反光區分書桌和編輯區。 */
-:where(html[data-float-theme="dark"][data-float-dark]) .cocreate-app {
-  --cc-bg: color-mix(in srgb, var(--c-page-body-bg) 72%, var(--ui-depth));
-  --cc-paper: color-mix(in srgb, var(--c-panel) 92%, var(--ui-iris));
-  --cc-line: color-mix(in srgb, var(--ui-iris) 18%, transparent);
-  --cc-user: color-mix(in srgb, var(--ui-sky) 62%, var(--ui-light));
-  --cc-yellow: var(--ui-sky);
-  --cc-ai: color-mix(in srgb, var(--ui-iris) 64%, var(--ui-light));
-  --cc-studio:
-    radial-gradient(ellipse 104% 72% at 99% 6%, color-mix(in srgb, var(--ui-iris) 31%, transparent), transparent 78%),
-    radial-gradient(ellipse 68% 48% at -2% 18%, color-mix(in srgb, var(--ui-sky) 14%, transparent), transparent 87%),
-    radial-gradient(ellipse 52% 45% at 100% 103%, color-mix(in srgb, var(--ui-iris) 17%, transparent), transparent 80%);
-}
-
-.cocreate-cosmic,
-.cocreate-stars {
+.cocreate-cosmic {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  z-index: 0;
+  background-image: linear-gradient(to right, var(--line) 1px, transparent 1px), linear-gradient(var(--line) 1px, transparent 1px);
+  background-size: 22px 22px;
+  opacity: .56;
 }
-
-.cocreate-cosmic {
-  opacity: 0.9;
-  background: var(--cc-studio,
-    linear-gradient(168deg, color-mix(in srgb, var(--ui-iris) 7%, transparent), transparent 40%),
-    linear-gradient(12deg, color-mix(in srgb, var(--cc-yellow) 4%, transparent), transparent 52%));
-}
-
-.cocreate-stars {
-  display: none;
-}
-
+.cocreate-stars { display: none; }
 .cocreate-topbar,
 .cocreate-main,
 .cocreate-composer {
@@ -75,9 +112,9 @@
   padding: 11px 14px;
   border: 0.5px solid color-mix(in srgb, var(--cc-user) 20%, transparent);
   background: var(--cc-paper);
-  box-shadow: var(--ui-shadow-panel);
+  box-shadow: none;
   color: var(--cc-ink);
-  font-size: calc(12.5px*var(--app-text-scale,1));
+  font-size: max(11px, calc(12.5px*var(--app-text-scale,1)));
   line-height: 1.55;
   pointer-events: none;
   animation: cocreate-toast-in 180ms ease-out;
@@ -95,7 +132,7 @@
   padding: 20px 28px;
   border: 0.5px solid color-mix(in srgb, var(--cc-user) 50%, transparent);
   background: var(--cc-paper);
-  box-shadow: var(--ui-shadow-panel);
+  box-shadow: none;
   color: var(--cc-ink);
   font-size: calc(17px*var(--app-text-scale,1));
   letter-spacing: 0.4px;
@@ -186,7 +223,7 @@
   height: 34px;
   flex: 0 0 auto;
   border: 0.5px solid var(--cc-line-strong);
-  background: linear-gradient(140deg, var(--ui-iris), var(--cc-yellow));
+  background: var(--wash);
   border-radius: var(--ui-radius);
 }
 
@@ -264,7 +301,7 @@
   margin-top: 2px;
   overflow: hidden;
   color: var(--cc-faint);
-  font-size: calc(11px * var(--app-text-scale, 1));
+  font-size: max(11px, calc(11px * var(--app-text-scale, 1)));
   font-weight: 400;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -281,8 +318,8 @@
   padding: 0 10px;
   border: 0.5px solid color-mix(in srgb, var(--cc-ai) 20%, transparent);
   color: var(--cc-ai);
-  font-size: calc(11px*var(--app-text-scale,1));
-  background: color-mix(in srgb, var(--ui-iris) 8%, transparent);
+  font-size: max(11px, calc(11px*var(--app-text-scale,1)));
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
   border-radius: 999px;
 }
 
@@ -290,7 +327,7 @@
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: var(--ui-iris);
+  background: var(--accent);
   animation: cocreate-breathe 2.5s ease infinite;
 }
 
@@ -316,15 +353,14 @@
 .cocreate-library-hero span {
   display: block;
   color: var(--cc-ai);
-  font-size: calc(11px * var(--app-text-scale, 1));
+  font-size: max(11px, calc(11px * var(--app-text-scale, 1)));
   letter-spacing: .11em;
   font-weight: 550;
 }
 
-:where(html[data-float-theme="dark"][data-float-dark]) .cocreate-library-hero span {
+:where(html[data-float-dark]:where([data-float-theme="dark"], :not([data-float-theme]))) .cocreate-library-hero span {
   color: var(--cc-user);
-  background:
-    linear-gradient(90deg, var(--cc-line), transparent) 8em center / 46% 1px no-repeat;
+  background: var(--wash);
 }
 
 .cocreate-library-hero h1 {
@@ -350,7 +386,7 @@
   height: 9px;
   opacity: .52;
   transform: skewX(-12deg);
-  background: linear-gradient(90deg, var(--cc-yellow), color-mix(in srgb, var(--cc-yellow) 32%, transparent));
+  background: var(--wash);
   filter: none;
 }
 
@@ -387,17 +423,17 @@
   border: 1px solid var(--ui-hairline);
   border-radius: 50%;
   background: var(--c-icon-active);
-  box-shadow: var(--ui-shadow-panel);
+  box-shadow: none;
   color: var(--c-on-active);
   cursor: pointer;
   backdrop-filter: none;
 }
 
-:where(html[data-float-theme="dark"][data-float-dark]) .cocreate-floating-new-work {
+:where(html[data-float-dark]:where([data-float-theme="dark"], :not([data-float-theme]))) .cocreate-floating-new-work {
   color: var(--ui-depth);
-  background: linear-gradient(140deg, var(--cc-user), var(--ui-iris));
+  background: var(--wash);
   border-color: var(--cc-user);
-  box-shadow: 0 4px 21px -7px color-mix(in srgb, var(--ui-iris) 50%, transparent);
+  box-shadow: none;
 }
 
 .cocreate-work-empty {
@@ -406,41 +442,41 @@
   gap: 10px;
   padding: 34px 20px;
   border: 0.5px solid var(--cc-line);
-  background: linear-gradient(136deg, color-mix(in srgb, var(--cc-yellow) 6%, transparent), transparent 60%), var(--cc-paper);
+  background: var(--wash);
   color: var(--cc-ai);
   text-align: center;
   border-radius: var(--ui-radius-card);
-  box-shadow: var(--ui-shadow-card);
+  box-shadow: none;
 }
 
 /* 兩張紙稿沿用原始檔案圖示的位置，提示文字直接落在書桌上。 */
-:where(html[data-float-theme="dark"][data-float-dark]) .cocreate-work-empty {
+:where(html[data-float-dark]:where([data-float-theme="dark"], :not([data-float-theme]))) .cocreate-work-empty {
   border-color: transparent;
-  background: radial-gradient(ellipse 48% 60% at 50% 26%, color-mix(in srgb, var(--ui-iris) 13%, transparent), transparent);
+  background: var(--wash);
   box-shadow: none;
   color: var(--cc-user);
 }
-:where(html[data-float-theme="dark"][data-float-dark]) .cocreate-work-empty::before,
-:where(html[data-float-theme="dark"][data-float-dark]) .cocreate-work-empty > svg {
+:where(html[data-float-dark]:where([data-float-theme="dark"], :not([data-float-theme]))) .cocreate-work-empty::before,
+:where(html[data-float-dark]:where([data-float-theme="dark"], :not([data-float-theme]))) .cocreate-work-empty > svg {
   grid-area: 1 / 1;
   align-self: center;
 }
-:where(html[data-float-theme="dark"][data-float-dark]) .cocreate-work-empty::before {
+:where(html[data-float-dark]:where([data-float-theme="dark"], :not([data-float-theme]))) .cocreate-work-empty::before {
   content: "";
   width: 20px;
   aspect-ratio: 1;
-  box-shadow: 0 0 0 4px var(--cc-line);
-  background: linear-gradient(135deg, var(--cc-line), transparent);
+  box-shadow: none;
+  background: var(--wash);
   border: 1px solid var(--cc-line);
   border-radius: 4px;
   transform: translate(-5px, -1px) rotate(-12deg);
   pointer-events: none;
 }
-:where(html[data-float-theme="dark"][data-float-dark]) .cocreate-work-empty > svg {
+:where(html[data-float-dark]:where([data-float-theme="dark"], :not([data-float-theme]))) .cocreate-work-empty > svg {
   z-index: 1;
   background: var(--cc-paper);
   border-radius: 2px;
-  box-shadow: 0 0 0 4px var(--cc-paper), 0 0 0 5px var(--cc-line);
+  box-shadow: none;
 }
 
 .cocreate-work-empty strong {
@@ -462,23 +498,22 @@
   border: 0.5px solid var(--cc-line);
   background: var(--cc-paper);
   border-radius: var(--ui-radius-card);
-  box-shadow: var(--ui-shadow-card);
+  box-shadow: none;
 }
 
 .cocreate-work-card[data-active="1"] {
   border-color: var(--cc-line);
   background: var(--cc-paper);
-  box-shadow: inset 3px 0 0 var(--cc-yellow), var(--ui-shadow-card);
+  box-shadow: none;
 }
 
-:where(html[data-float-theme="dark"][data-float-dark]) .cocreate-work-card {
-  background: linear-gradient(144deg, color-mix(in srgb, var(--ui-iris) 10%, transparent), transparent 65%),
-    color-mix(in srgb, var(--c-panel) 78%, transparent);
-  box-shadow: inset 0 1px var(--cc-line), 0 8px 18px -14px var(--ui-depth);
+:where(html[data-float-dark]:where([data-float-theme="dark"], :not([data-float-theme]))) .cocreate-work-card {
+  background: var(--wash);
+  box-shadow: none;
 }
-:where(html[data-float-theme="dark"][data-float-dark]) .cocreate-work-card[data-active="1"] {
+:where(html[data-float-dark]:where([data-float-theme="dark"], :not([data-float-theme]))) .cocreate-work-card[data-active="1"] {
   border-color: color-mix(in srgb, var(--cc-yellow) 24%, transparent);
-  box-shadow: inset 3px 0 var(--cc-yellow), 0 8px 18px -14px var(--ui-depth);
+  box-shadow: none;
 }
 
 .cocreate-work-main {
@@ -501,7 +536,7 @@
 
 .cocreate-work-card-head span {
   color: var(--cc-user);
-  font-size: calc(11px*var(--app-text-scale,1));
+  font-size: max(11px, calc(11px*var(--app-text-scale,1)));
 }
 
 .cocreate-work-card-head strong {
@@ -519,7 +554,7 @@
   gap: 8px;
   margin: 12px 0;
   padding: 10px;
-  background: color-mix(in srgb, var(--ui-iris) 10%, transparent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
   color: var(--cc-ink);
   border-radius: var(--ui-radius);
   font-size: calc(13px * var(--app-text-scale, 1));
@@ -540,7 +575,7 @@
 }
 .cocreate-work-meta span {
   color: var(--cc-muted);
-  font-size: calc(10.5px * var(--app-text-scale, 1));
+  font-size: max(11px, calc(10.5px * var(--app-text-scale, 1)));
 }
 .cocreate-work-meta strong,
 .cocreate-work-meta time {
@@ -556,7 +591,7 @@
 .cocreate-completion i {
   display: block;
   height: 100%;
-  background: var(--ui-iris);
+  background: var(--accent);
   border-radius: inherit;
 }
 .cocreate-work-main:active .cocreate-folio { background: var(--ui-press); }
@@ -619,7 +654,7 @@
   height: 9px;
   opacity: .52;
   transform: skewX(-12deg);
-  background: linear-gradient(90deg, var(--cc-yellow), color-mix(in srgb, var(--cc-yellow) 32%, transparent));
+  background: var(--wash);
   filter: none;
 }
 
@@ -628,7 +663,7 @@
   color: var(--cc-muted);
   font-family: "EB Garamond", "Times New Roman", serif;
   font-size: calc(14px*var(--app-text-scale,1));
-  font-style: italic;
+  font-style: normal;
   line-height: 1.4;
 }
 
@@ -637,7 +672,7 @@
   grid-template-columns: repeat(3, 1fr);
   gap: 0;
   padding: 12px 22px;
-  font-size: calc(12px*var(--app-text-scale,1));
+  font-size: max(11px, calc(12px*var(--app-text-scale,1)));
 }
 
 .cocreate-tabs button {
@@ -654,7 +689,7 @@
 .cocreate-tabs button[data-active="1"] {
   background: var(--cc-paper);
   border-radius: var(--ui-radius);
-  box-shadow: var(--ui-shadow-card);
+  box-shadow: none;
   color: var(--cc-ai);
 }
 
@@ -662,7 +697,7 @@
   margin-top: 2px;
   color: var(--cc-faint);
   font-family: var(--app-font-family);
-  font-size: calc(11px*var(--app-text-scale,1));
+  font-size: max(11px, calc(11px*var(--app-text-scale,1)));
   font-weight: 400;
 }
 
@@ -677,7 +712,7 @@
   border: 0.5px solid color-mix(in srgb, var(--cc-user) 16%, transparent);
   background: color-mix(in srgb, var(--cc-user) 3.5%, transparent);
   color: var(--cc-muted);
-  font-size: calc(12px*var(--app-text-scale,1));
+  font-size: max(11px, calc(12px*var(--app-text-scale,1)));
   line-height: 1.55;
 }
 
@@ -711,7 +746,7 @@
 
 .cocreate-pending-head span {
   color: var(--cc-user);
-  font-size: calc(11px*var(--app-text-scale,1));
+  font-size: max(11px, calc(11px*var(--app-text-scale,1)));
 }
 
 .cocreate-pending-head strong {
@@ -745,27 +780,27 @@
 
 .cocreate-pending-item-head span {
   color: var(--cc-muted);
-  font-size: calc(11px*var(--app-text-scale,1));
+  font-size: max(11px, calc(11px*var(--app-text-scale,1)));
 }
 
 .cocreate-pending-item-head time {
   flex: 0 0 auto;
   color: var(--cc-faint);
-  font-size: calc(10.5px*var(--app-text-scale,1));
+  font-size: max(11px, calc(10.5px*var(--app-text-scale,1)));
 }
 
 .cocreate-pending-target {
   margin-top: 7px;
   color: var(--cc-ai);
   font-family: "SFMono-Regular", ui-monospace, var(--app-font-family);
-  font-size: calc(10.5px*var(--app-text-scale,1));
+  font-size: max(11px, calc(10.5px*var(--app-text-scale,1)));
   line-height: 1.5;
 }
 
 .cocreate-pending-list article > p {
   margin: 8px 0 0;
   color: var(--cc-text);
-  font-size: calc(12.5px*var(--app-text-scale,1));
+  font-size: max(11px, calc(12.5px*var(--app-text-scale,1)));
   line-height: 1.65;
 }
 
@@ -791,13 +826,13 @@
 
 .cocreate-pending-diff span {
   color: var(--cc-faint);
-  font-size: calc(10.5px*var(--app-text-scale,1));
+  font-size: max(11px, calc(10.5px*var(--app-text-scale,1)));
 }
 
 .cocreate-pending-diff p {
   margin: 5px 0 0;
   color: var(--cc-muted);
-  font-size: calc(12px*var(--app-text-scale,1));
+  font-size: max(11px, calc(12px*var(--app-text-scale,1)));
   line-height: 1.65;
   white-space: pre-wrap;
 }
@@ -818,7 +853,7 @@
   border: 0.5px solid var(--cc-line-strong);
   background: transparent;
   color: var(--cc-muted);
-  font-size: calc(12px*var(--app-text-scale,1));
+  font-size: max(11px, calc(12px*var(--app-text-scale,1)));
   cursor: pointer;
 }
 
@@ -853,7 +888,7 @@
   gap: 14px;
   background: var(--cc-paper);
   border-radius: var(--ui-radius-card);
-  box-shadow: var(--ui-shadow-card);
+  box-shadow: none;
   text-align: left;
   cursor: pointer;
 }
@@ -871,10 +906,10 @@
   gap: 4px;
   align-items: center;
   color: var(--cc-ai);
-  font-size: calc(12px * var(--app-text-scale, 1));
+  font-size: max(11px, calc(12px * var(--app-text-scale, 1)));
 }
 .cocreate-proof b { justify-self: end; color: var(--c-icon-active); }
-.cocreate-proof:active, .cocreate-write-chapter-strip:active { box-shadow: inset 0 0 0 2px var(--ui-sky); }
+.cocreate-proof:active, .cocreate-write-chapter-strip:active { box-shadow: none; }
 .cocreate-write-chapter-strip {
   position: sticky;
   top: 0;
@@ -888,7 +923,7 @@
   border-bottom: 0.5px solid var(--cc-line);
   background: var(--cc-bg);
   color: var(--cc-muted);
-  font-size: calc(12px*var(--app-text-scale,1));
+  font-size: max(11px, calc(12px*var(--app-text-scale,1)));
   text-align: left;
   cursor: pointer;
   backdrop-filter: none;
@@ -904,13 +939,13 @@
   width: 6px;
   height: 6px;
   border-radius: 999px;
-  background: var(--ui-iris);
+  background: var(--accent);
 }
 
 .cocreate-write-chapter-strip span {
   color: var(--cc-ai);
   font-family: "JetBrains Mono", "SFMono-Regular", monospace;
-  font-size: calc(11px*var(--app-text-scale,1));
+  font-size: max(11px, calc(11px*var(--app-text-scale,1)));
   letter-spacing: 1.5px;
 }
 
@@ -929,7 +964,7 @@
   flex: 0 0 auto;
   color: var(--cc-faint);
   font-family: "JetBrains Mono", "SFMono-Regular", monospace;
-  font-size: calc(11px*var(--app-text-scale,1));
+  font-size: max(11px, calc(11px*var(--app-text-scale,1)));
   font-style: normal;
   letter-spacing: 0.5px;
 }
@@ -953,7 +988,7 @@
   display: block;
   margin-bottom: 18px;
   color: var(--cc-ai);
-  font-size: calc(11px*var(--app-text-scale,1));
+  font-size: max(11px, calc(11px*var(--app-text-scale,1)));
 }
 
 .cocreate-chapter-title-stack {
@@ -968,7 +1003,7 @@
   color: var(--cc-ai);
   font-family: var(--app-font-family);
   font-size: calc(22px*var(--app-text-scale,1));
-  font-style: italic;
+  font-style: normal;
   line-height: 1.1;
 }
 
@@ -993,7 +1028,7 @@
   height: 6px;
   transform: rotate(45deg);
   background: var(--cc-ai);
-  box-shadow: 0 0 8px color-mix(in srgb, var(--cc-ai) 35%, transparent);
+  box-shadow: none;
 }
 
 .cocreate-empty-state {
@@ -1008,7 +1043,7 @@
 .cocreate-empty-state span {
   display: block;
   color: var(--cc-user);
-  font-size: calc(11px*var(--app-text-scale,1));
+  font-size: max(11px, calc(11px*var(--app-text-scale,1)));
 }
 
 .cocreate-empty-state strong {
@@ -1022,7 +1057,7 @@
 .cocreate-empty-state p {
   margin: 10px 0 0;
   color: var(--cc-muted);
-  font-size: calc(12.5px*var(--app-text-scale,1));
+  font-size: max(11px, calc(12.5px*var(--app-text-scale,1)));
   line-height: 1.8;
 }
 
@@ -1036,7 +1071,7 @@
   border: 0.5px solid color-mix(in srgb, var(--cc-ai) 12%, transparent);
   background: color-mix(in srgb, var(--cc-ai) 3.5%, transparent);
   color: var(--cc-ai);
-  font-size: calc(11px*var(--app-text-scale,1));
+  font-size: max(11px, calc(11px*var(--app-text-scale,1)));
 }
 
 .cocreate-chapter-content-notice span {
@@ -1049,7 +1084,7 @@
   border: 0.5px solid color-mix(in srgb, var(--cc-ai) 20%, transparent);
   background: transparent;
   color: var(--cc-text);
-  font-size: calc(11px*var(--app-text-scale,1));
+  font-size: max(11px, calc(11px*var(--app-text-scale,1)));
   padding: 6px 8px;
   cursor: pointer;
 }
@@ -1093,13 +1128,13 @@
 
 .cocreate-archive-body aside span {
   color: var(--cc-ai);
-  font-size: calc(11px*var(--app-text-scale,1));
+  font-size: max(11px, calc(11px*var(--app-text-scale,1)));
 }
 
 .cocreate-archive-body aside p {
   margin: 8px 0 0;
   color: var(--cc-muted);
-  font-size: calc(12.5px*var(--app-text-scale,1));
+  font-size: max(11px, calc(12.5px*var(--app-text-scale,1)));
   line-height: 1.8;
 }
 
@@ -1114,7 +1149,7 @@
   gap: 10px;
   margin-bottom: 12px;
   color: var(--cc-ai);
-  font-size: calc(11px*var(--app-text-scale,1));
+  font-size: max(11px, calc(11px*var(--app-text-scale,1)));
 }
 
 .cocreate-write-user .cocreate-block-meta {
@@ -1131,7 +1166,7 @@
 .cocreate-block-meta i {
   height: 0.5px;
   flex: 1;
-  background: linear-gradient(90deg, currentColor, transparent);
+  background: var(--wash);
   opacity: 0.32;
 }
 
@@ -1164,7 +1199,7 @@
   color: currentColor;
   cursor: pointer;
   opacity: 0.76;
-  transition: border-color 160ms ease, color 160ms ease, opacity 160ms ease, background 160ms ease;
+  transition: transform 95ms ease;
 }
 
 .cocreate-message-actions button:hover:not(:disabled) {
@@ -1212,7 +1247,7 @@
   position: absolute;
   inset: 0 auto 0 -45%;
   width: 45%;
-  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--cc-ai) 12%, transparent), transparent);
+  background: var(--wash);
   animation: cocreate-action-scan 1.45s ease-in-out infinite;
   pointer-events: none;
 }
@@ -1226,12 +1261,12 @@
   margin-bottom: 8px;
   color: var(--cc-user);
   font-family: "SFMono-Regular", ui-monospace, var(--app-font-family);
-  font-size: calc(11px*var(--app-text-scale,1));
+  font-size: max(11px, calc(11px*var(--app-text-scale,1)));
 }
 
 .cocreate-tool-step-head strong {
   color: var(--cc-ai);
-  font-size: calc(11px*var(--app-text-scale,1));
+  font-size: max(11px, calc(11px*var(--app-text-scale,1)));
   font-weight: 600;
 }
 
@@ -1270,7 +1305,7 @@
 .cocreate-tool-step-head i {
   height: 0.5px;
   flex: 1;
-  background: linear-gradient(90deg, currentColor, transparent);
+  background: var(--wash);
   opacity: 0.34;
 }
 
@@ -1281,7 +1316,7 @@
   z-index: 1;
   color: var(--cc-text);
   font-family: var(--app-font-family);
-  font-size: calc(12.5px*var(--app-text-scale,1));
+  font-size: max(11px, calc(12.5px*var(--app-text-scale,1)));
   line-height: 1.75;
 }
 
@@ -1304,13 +1339,13 @@
   color: var(--cc-ai);
   cursor: pointer;
   font-family: "SFMono-Regular", ui-monospace, var(--app-font-family);
-  font-size: calc(11px*var(--app-text-scale,1));
+  font-size: max(11px, calc(11px*var(--app-text-scale,1)));
   list-style: none;
 }
 
 .cocreate-reasoning-fold summary > strong {
   color: var(--cc-ai);
-  font-size: calc(11px*var(--app-text-scale,1));
+  font-size: max(11px, calc(11px*var(--app-text-scale,1)));
   font-weight: 600;
 }
 
@@ -1339,7 +1374,7 @@
 .cocreate-reasoning-fold summary time {
   margin-left: auto;
   color: var(--cc-faint);
-  font-size: calc(11px*var(--app-text-scale,1));
+  font-size: max(11px, calc(11px*var(--app-text-scale,1)));
 }
 
 .cocreate-reasoning-fold .cocreate-markdown {
@@ -1351,7 +1386,7 @@
 .cocreate-reasoning-fold .cocreate-markdown p,
 .cocreate-reasoning-fold .cocreate-markdown li {
   color: var(--cc-muted);
-  font-size: calc(11.5px*var(--app-text-scale,1));
+  font-size: max(11px, calc(11.5px*var(--app-text-scale,1)));
   line-height: 1.72;
 }
 
@@ -1571,7 +1606,7 @@
 .cocreate-archive-body aside .cocreate-markdown {
   margin-top: 8px;
   color: var(--cc-muted);
-  font-size: calc(12.5px*var(--app-text-scale,1));
+  font-size: max(11px, calc(12.5px*var(--app-text-scale,1)));
   line-height: 1.8;
 }
 
@@ -1582,9 +1617,8 @@
   margin: 18px 18px 22px;
   padding: 16px 18px 18px;
   border: 0.5px solid color-mix(in srgb, var(--cc-ai) 28%, transparent);
-  background:
-    var(--cc-paper);
-  box-shadow: var(--ui-shadow-panel);
+  background: var(--cc-paper);
+  box-shadow: none;
   color: var(--cc-ink);
   border-radius: var(--ui-radius-panel);
 }
@@ -1607,7 +1641,7 @@
   display: block;
   color: var(--cc-ai);
   font-family: "SFMono-Regular", ui-monospace, var(--app-font-family);
-  font-size: calc(10.5px*var(--app-text-scale,1));
+  font-size: max(11px, calc(10.5px*var(--app-text-scale,1)));
   letter-spacing: 0;
 }
 
@@ -1659,7 +1693,7 @@
   margin: 10px 22px 34px;
   color: var(--cc-ai);
   font-family: "SFMono-Regular", ui-monospace, var(--app-font-family);
-  font-size: calc(12px*var(--app-text-scale,1));
+  font-size: max(11px, calc(12px*var(--app-text-scale,1)));
 }
 
 .cocreate-thinking svg {
@@ -1680,13 +1714,13 @@
 .cocreate-intel-note span {
   flex: 0 0 auto;
   color: var(--cc-user);
-  font-size: calc(11px*var(--app-text-scale,1));
+  font-size: max(11px, calc(11px*var(--app-text-scale,1)));
 }
 
 .cocreate-intel-note p {
   margin: 0;
   color: var(--cc-muted);
-  font-size: calc(11px*var(--app-text-scale,1));
+  font-size: max(11px, calc(11px*var(--app-text-scale,1)));
   line-height: 1.55;
 }
 
@@ -1709,7 +1743,7 @@
 
 .cocreate-section-title span {
   color: var(--cc-user);
-  font-size: calc(11px*var(--app-text-scale,1));
+  font-size: max(11px, calc(11px*var(--app-text-scale,1)));
 }
 
 .cocreate-section-title strong {
@@ -1729,7 +1763,7 @@
   background: color-mix(in srgb, var(--cc-yellow) 6%, transparent);
   color: var(--cc-user);
   font-family: var(--app-font-family);
-  font-size: calc(12px*var(--app-text-scale,1));
+  font-size: max(11px, calc(12px*var(--app-text-scale,1)));
   cursor: pointer;
   border-radius: var(--ui-radius);
 }
@@ -1798,7 +1832,7 @@
 
 .cocreate-partner-card small {
   color: var(--cc-faint);
-  font-size: calc(11px*var(--app-text-scale,1));
+  font-size: max(11px, calc(11px*var(--app-text-scale,1)));
 }
 
 .cocreate-empty {
@@ -1806,7 +1840,7 @@
   padding: 18px;
   border: 0.5px dashed var(--cc-line);
   color: var(--cc-muted);
-  font-size: calc(12.5px*var(--app-text-scale,1));
+  font-size: max(11px, calc(12.5px*var(--app-text-scale,1)));
   line-height: 1.7;
 }
 
@@ -1837,13 +1871,13 @@
   margin-bottom: 8px;
   color: color-mix(in srgb, var(--cc-accent) 46%, var(--cc-ink));
   font-family: "SFMono-Regular", ui-monospace, var(--app-font-family);
-  font-size: calc(11px*var(--app-text-scale,1));
+  font-size: max(11px, calc(11px*var(--app-text-scale,1)));
   letter-spacing: 0;
 }
 
 .cocreate-cast-head strong {
   display: inline;
-  background: linear-gradient(transparent 58%, color-mix(in srgb, var(--cc-accent) 34%, transparent) 58%);
+  background: var(--wash);
   color: var(--cc-ink);
   font-size: calc(28px*var(--app-text-scale,1));
   font-weight: 700;
@@ -1857,7 +1891,7 @@
   border: 0.5px solid color-mix(in srgb, var(--cc-accent) 40%, transparent);
   color: color-mix(in srgb, var(--cc-accent) 46%, var(--cc-ink));
   font-family: "SFMono-Regular", ui-monospace, var(--app-font-family);
-  font-size: calc(11px*var(--app-text-scale,1));
+  font-size: max(11px, calc(11px*var(--app-text-scale,1)));
   font-style: normal;
 }
 
@@ -1879,14 +1913,14 @@
   margin-bottom: 4px;
   color: var(--cc-faint);
   font-family: "SFMono-Regular", ui-monospace, var(--app-font-family);
-  font-size: calc(10.5px*var(--app-text-scale,1));
+  font-size: max(11px, calc(10.5px*var(--app-text-scale,1)));
 }
 
 .cocreate-cast-meta strong {
   display: block;
   overflow: hidden;
   color: var(--cc-text);
-  font-size: calc(12px*var(--app-text-scale,1));
+  font-size: max(11px, calc(12px*var(--app-text-scale,1)));
   font-weight: 500;
   line-height: 1.35;
   text-overflow: ellipsis;
@@ -1897,7 +1931,7 @@
   margin: 0;
   padding: 10px 20px 0;
   color: var(--cc-muted);
-  font-size: calc(12.5px*var(--app-text-scale,1));
+  font-size: max(11px, calc(12.5px*var(--app-text-scale,1)));
   line-height: 1.85;
 }
 
@@ -1913,7 +1947,7 @@
   border: 0.5px solid color-mix(in srgb, var(--cc-user) 15%, transparent);
   background: color-mix(in srgb, var(--cc-user) 4%, transparent);
   color: var(--cc-user);
-  font-size: calc(12px*var(--app-text-scale,1));
+  font-size: max(11px, calc(12px*var(--app-text-scale,1)));
 }
 
 .cocreate-secret-button {
@@ -1937,7 +1971,7 @@
   background: transparent;
   color: var(--cc-muted);
   font-family: var(--app-font-family);
-  font-size: calc(12px*var(--app-text-scale,1));
+  font-size: max(11px, calc(12px*var(--app-text-scale,1)));
   cursor: pointer;
 }
 
@@ -1966,7 +2000,7 @@
   display: block;
   margin-bottom: 4px;
   color: var(--cc-faint);
-  font-size: calc(10.5px*var(--app-text-scale,1));
+  font-size: max(11px, calc(10.5px*var(--app-text-scale,1)));
 }
 
 .cocreate-stat-row strong {
@@ -1981,7 +2015,7 @@
   display: block;
   margin-top: 2px;
   color: var(--cc-faint);
-  font-size: calc(11px*var(--app-text-scale,1));
+  font-size: max(11px, calc(11px*var(--app-text-scale,1)));
 }
 
 .cocreate-chapter-list {
@@ -1999,16 +2033,14 @@
   background: var(--ui-surface);
   cursor: pointer;
   overflow: hidden;
-  transition: border-color 160ms ease, background 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+  transition: transform 95ms ease;
   border-radius: var(--ui-radius-card);
 }
 
 .cocreate-chapter-row[data-active="1"] {
   border-color: color-mix(in srgb, var(--cc-yellow) 42%, transparent);
-  background:
-    color-mix(in srgb, var(--cc-yellow) 10%, var(--c-panel));
-  box-shadow:
-    var(--ui-shadow-card);
+  background: color-mix(in srgb, var(--cc-yellow) 10%, var(--c-panel));
+  box-shadow: none;
   transform: translateX(2px);
 }
 
@@ -2017,8 +2049,8 @@
   position: absolute;
   inset: 0 auto 0 0;
   width: 4px;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--cc-yellow) 96%, transparent), color-mix(in srgb, var(--cc-user) 36%, transparent));
-  box-shadow: 0 0 18px color-mix(in srgb, var(--cc-yellow) 34%, transparent);
+  background: var(--wash);
+  box-shadow: none;
 }
 
 .cocreate-chapter-row[data-active="1"] .cocreate-chapter-edit,
@@ -2096,7 +2128,7 @@
   min-width: 0;
   overflow: hidden;
   color: var(--cc-faint);
-  font-size: calc(11px*var(--app-text-scale,1));
+  font-size: max(11px, calc(11px*var(--app-text-scale,1)));
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -2107,7 +2139,7 @@
   border: 0.5px solid color-mix(in srgb, var(--cc-user) 30%, transparent);
   background: color-mix(in srgb, var(--cc-user) 5%, transparent);
   color: var(--cc-user);
-  font-size: calc(11px*var(--app-text-scale,1));
+  font-size: max(11px, calc(11px*var(--app-text-scale,1)));
   font-style: normal;
   text-transform: uppercase;
 }
@@ -2131,7 +2163,7 @@
   display: block;
   color: var(--cc-ai);
   font-family: "SFMono-Regular", ui-monospace, var(--app-font-family);
-  font-size: calc(11px*var(--app-text-scale,1));
+  font-size: max(11px, calc(11px*var(--app-text-scale,1)));
   letter-spacing: 0;
 }
 
@@ -2150,7 +2182,7 @@
   margin: 8px 0 0;
   color: var(--cc-faint);
   font-family: "SFMono-Regular", ui-monospace, var(--app-font-family);
-  font-size: calc(11px*var(--app-text-scale,1));
+  font-size: max(11px, calc(11px*var(--app-text-scale,1)));
   letter-spacing: 0;
   outline: none;
 }
@@ -2160,7 +2192,7 @@
   width: 78px;
   height: 1px;
   margin: 18px auto 0;
-  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--cc-yellow) 72%, transparent), transparent);
+  background: var(--wash);
 }
 
 .cocreate-reader-body {
@@ -2228,7 +2260,7 @@
 .cocreate-reader-empty span {
   color: var(--cc-user);
   font-family: "SFMono-Regular", ui-monospace, var(--app-font-family);
-  font-size: calc(11px*var(--app-text-scale,1));
+  font-size: max(11px, calc(11px*var(--app-text-scale,1)));
   letter-spacing: 0;
 }
 
@@ -2256,7 +2288,7 @@
   border-radius: 999px;
   background: color-mix(in srgb, var(--c-panel) 82%, transparent);
   color: var(--cc-text);
-  box-shadow: 0 14px 34px color-mix(in srgb, var(--ui-depth) 34%, transparent);
+  box-shadow: none;
   cursor: pointer;
 }
 
@@ -2301,7 +2333,7 @@
   margin-bottom: 8px;
   color: var(--cc-user);
   font-family: "SFMono-Regular", ui-monospace, var(--app-font-family);
-  font-size: calc(11px*var(--app-text-scale,1));
+  font-size: max(11px, calc(11px*var(--app-text-scale,1)));
   letter-spacing: 1.5px;
   text-transform: uppercase;
   pointer-events: none;
@@ -2320,7 +2352,7 @@
   margin-top: 28px;
   border-color: color-mix(in srgb, var(--cc-user) 30%, transparent);
   background: color-mix(in srgb, var(--cc-user) 6%, transparent);
-  font-style: italic;
+  font-style: normal;
 }
 
 .cocreate-reader-sticky-note .cocreate-sticky-label {
@@ -2345,13 +2377,13 @@
 
 .cocreate-memory-card span {
   color: var(--cc-ai);
-  font-size: calc(11px*var(--app-text-scale,1));
+  font-size: max(11px, calc(11px*var(--app-text-scale,1)));
 }
 
 .cocreate-memory-card p {
   margin: 8px 0 0;
   color: var(--cc-muted);
-  font-size: calc(12.5px*var(--app-text-scale,1));
+  font-size: max(11px, calc(12.5px*var(--app-text-scale,1)));
   line-height: 1.75;
   white-space: pre-wrap;
 }
@@ -2419,7 +2451,7 @@
   margin-top: 6px;
   overflow: hidden;
   color: var(--cc-faint);
-  font-size: calc(11px*var(--app-text-scale,1));
+  font-size: max(11px, calc(11px*var(--app-text-scale,1)));
   font-weight: 400;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -2447,14 +2479,14 @@
 .cocreate-revision-list span {
   display: block;
   color: var(--cc-faint);
-  font-size: calc(10.5px*var(--app-text-scale,1));
+  font-size: max(11px, calc(10.5px*var(--app-text-scale,1)));
 }
 
 .cocreate-revision-list strong {
   display: block;
   margin-top: 4px;
   color: var(--cc-text);
-  font-size: calc(12px*var(--app-text-scale,1));
+  font-size: max(11px, calc(12px*var(--app-text-scale,1)));
   font-weight: 500;
   line-height: 1.55;
 }
@@ -2481,7 +2513,7 @@
   border: 0.5px solid var(--cc-line-strong);
   background: transparent;
   color: var(--cc-muted);
-  font-size: calc(12px*var(--app-text-scale,1));
+  font-size: max(11px, calc(12px*var(--app-text-scale,1)));
   cursor: pointer;
 }
 
@@ -2493,7 +2525,7 @@
   z-index: 2;
   padding: 8px 22px calc(env(safe-area-inset-bottom, 0px) + 22px);
   background: var(--cc-paper);
-  box-shadow: 0 -0.5px 0 var(--cc-line);
+  box-shadow: none;
 }
 
 .cocreate-mode-toggle {
@@ -2511,7 +2543,7 @@
   background: transparent;
   color: var(--cc-muted);
   font-family: "Noto Serif SC", "Songti SC", serif;
-  font-size: calc(12px*var(--app-text-scale,1));
+  font-size: max(11px, calc(12px*var(--app-text-scale,1)));
   font-weight: 600;
   cursor: pointer;
 }
@@ -2526,7 +2558,7 @@
   right: 22px;
   top: 17px;
   color: var(--cc-faint);
-  font-size: calc(10.5px*var(--app-text-scale,1));
+  font-size: max(11px, calc(10.5px*var(--app-text-scale,1)));
 }
 
 .cocreate-input-row {
@@ -2607,7 +2639,7 @@
   padding: 22px;
   border: 0.5px solid var(--cc-line-strong);
   background: var(--cc-paper);
-  box-shadow: var(--ui-shadow-panel);
+  box-shadow: none;
   color: var(--cc-ink);
   border-radius: var(--ui-radius-panel);
 }
@@ -2616,7 +2648,7 @@
 .cocreate-settings-scroll > span {
   display: block;
   color: var(--cc-ai);
-  font-size: calc(11px*var(--app-text-scale,1));
+  font-size: max(11px, calc(11px*var(--app-text-scale,1)));
 }
 
 .cocreate-archive-dialog h2 {
@@ -2695,7 +2727,7 @@
 .cocreate-backend-clear-tools small {
   margin-top: 6px;
   color: var(--cc-faint);
-  font-size: calc(11px*var(--app-text-scale,1));
+  font-size: max(11px, calc(11px*var(--app-text-scale,1)));
   line-height: 1.45;
 }
 
@@ -2737,7 +2769,7 @@
 .cocreate-backend-head span {
   display: block;
   color: var(--cc-ai);
-  font-size: calc(11px*var(--app-text-scale,1));
+  font-size: max(11px, calc(11px*var(--app-text-scale,1)));
 }
 
 .cocreate-backend-head h2 {
@@ -2746,7 +2778,7 @@
 
 .cocreate-backend-head p {
   margin-top: 8px;
-  font-size: calc(12px*var(--app-text-scale,1));
+  font-size: max(11px, calc(12px*var(--app-text-scale,1)));
   line-height: 1.6;
 }
 
@@ -2803,7 +2835,7 @@
 .cocreate-backend-meta span {
   color: var(--cc-faint);
   font-family: "SFMono-Regular", ui-monospace, var(--app-font-family);
-  font-size: calc(10.5px*var(--app-text-scale,1));
+  font-size: max(11px, calc(10.5px*var(--app-text-scale,1)));
 }
 
 .cocreate-backend-item-head strong {
@@ -2846,7 +2878,7 @@
 
 .cocreate-backend-notices span {
   color: var(--cc-ai);
-  font-size: calc(11px*var(--app-text-scale,1));
+  font-size: max(11px, calc(11px*var(--app-text-scale,1)));
   line-height: 1.55;
 }
 
@@ -2863,7 +2895,7 @@
   gap: 10px;
   color: var(--cc-user);
   font-family: "SFMono-Regular", ui-monospace, var(--app-font-family);
-  font-size: calc(11px*var(--app-text-scale,1));
+  font-size: max(11px, calc(11px*var(--app-text-scale,1)));
   cursor: pointer;
 }
 
@@ -2876,7 +2908,7 @@
   border: 0.5px solid var(--cc-line);
   background: var(--ui-surface);
   color: var(--cc-muted);
-  font: calc(9px*var(--app-text-scale,1))/1 "JetBrains Mono", "SFMono-Regular", monospace;
+  font: max(11px, calc(9px*var(--app-text-scale,1)))/1 "JetBrains Mono", "SFMono-Regular", monospace;
   padding: 5px 7px;
   cursor: pointer;
 }
@@ -2902,7 +2934,7 @@
   padding: 10px;
   border: 0.5px solid var(--cc-line);
   background: color-mix(in srgb, var(--ui-depth) 22%, transparent);
-  font: calc(10.5px*var(--app-text-scale,1))/1.7 "JetBrains Mono", "SFMono-Regular", monospace;
+  font: max(11px, calc(10.5px*var(--app-text-scale,1)))/1.7 "JetBrains Mono", "SFMono-Regular", monospace;
 }
 
 .cocreate-setting-field {
@@ -2945,7 +2977,7 @@
 .cocreate-setting-toggle small {
   margin-top: 5px;
   color: var(--cc-faint);
-  font-size: calc(11px*var(--app-text-scale,1));
+  font-size: max(11px, calc(11px*var(--app-text-scale,1)));
   line-height: 1.45;
 }
 
@@ -2953,7 +2985,7 @@
   flex: 0 0 auto;
   color: var(--cc-user);
   font-family: "SFMono-Regular", ui-monospace, var(--app-font-family);
-  font-size: calc(11px*var(--app-text-scale,1));
+  font-size: max(11px, calc(11px*var(--app-text-scale,1)));
   font-style: normal;
 }
 
@@ -2978,7 +3010,7 @@
   border: 0.5px solid color-mix(in srgb, var(--cc-yellow) 40%, transparent);
   background: color-mix(in srgb, var(--cc-yellow) 8%, transparent);
   color: var(--cc-user);
-  font-size: calc(11px*var(--app-text-scale,1));
+  font-size: max(11px, calc(11px*var(--app-text-scale,1)));
   letter-spacing: 0.5px;
   cursor: pointer;
   border-radius: var(--ui-radius);
@@ -2995,7 +3027,7 @@
   display: block;
   margin-top: 6px;
   color: var(--cc-faint);
-  font-size: calc(11px*var(--app-text-scale,1));
+  font-size: max(11px, calc(11px*var(--app-text-scale,1)));
   line-height: 1.45;
 }
 
@@ -3031,7 +3063,7 @@
   border: 1px solid var(--cc-line-strong);
   border-radius: 50%;
   background: var(--cc-yellow);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--cc-yellow) 12%, transparent);
+  box-shadow: none;
 }
 
 .cocreate-setting-field input[type="range"]::-moz-range-track {
@@ -3046,7 +3078,7 @@
   border: 1px solid var(--cc-line-strong);
   border-radius: 50%;
   background: var(--cc-yellow);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--cc-yellow) 12%, transparent);
+  box-shadow: none;
 }
 
 .cocreate-setting-field input[type="number"] {
@@ -3076,7 +3108,7 @@
 }
 
 .cocreate-settings-note span {
-  font-size: calc(12px*var(--app-text-scale,1));
+  font-size: max(11px, calc(12px*var(--app-text-scale,1)));
 }
 
 .cocreate-settings-dialog {
@@ -3096,7 +3128,7 @@
 }
 
 .cocreate-settings-scroll > p {
-  font-size: calc(12px*var(--app-text-scale,1));
+  font-size: max(11px, calc(12px*var(--app-text-scale,1)));
   line-height: 1.7;
 }
 
@@ -3126,7 +3158,7 @@
 
 .cocreate-text-field span {
   color: var(--cc-muted);
-  font-size: calc(12px*var(--app-text-scale,1));
+  font-size: max(11px, calc(12px*var(--app-text-scale,1)));
 }
 
 .cocreate-text-field input {
@@ -3157,7 +3189,7 @@
 
 .cocreate-chapter-form label > span {
   color: var(--cc-muted);
-  font-size: calc(12px*var(--app-text-scale,1));
+  font-size: max(11px, calc(12px*var(--app-text-scale,1)));
 }
 
 .cocreate-chapter-form input,
@@ -3203,7 +3235,7 @@
 .cocreate-tool-settings-head span {
   display: block;
   color: var(--cc-ai);
-  font-size: calc(11px*var(--app-text-scale,1));
+  font-size: max(11px, calc(11px*var(--app-text-scale,1)));
 }
 
 .cocreate-tool-settings-head strong {
@@ -3217,7 +3249,7 @@
 .cocreate-tool-settings-head em {
   flex: 0 0 auto;
   color: var(--cc-user);
-  font-size: calc(11px*var(--app-text-scale,1));
+  font-size: max(11px, calc(11px*var(--app-text-scale,1)));
   font-style: normal;
 }
 
@@ -3234,7 +3266,7 @@
   background: var(--ui-surface);
   color: var(--cc-muted);
   font-family: var(--app-font-family);
-  font-size: calc(12px*var(--app-text-scale,1));
+  font-size: max(11px, calc(12px*var(--app-text-scale,1)));
   cursor: pointer;
 }
 
@@ -3282,12 +3314,12 @@
 .cocreate-tool-toggle small {
   flex: 0 0 auto;
   color: var(--cc-faint);
-  font-size: calc(10.5px*var(--app-text-scale,1));
+  font-size: max(11px, calc(10.5px*var(--app-text-scale,1)));
 }
 
 .cocreate-tool-toggle em {
   color: var(--cc-faint);
-  font-size: calc(11px*var(--app-text-scale,1));
+  font-size: max(11px, calc(11px*var(--app-text-scale,1)));
   font-style: normal;
 }
 
@@ -3299,7 +3331,7 @@
   grid-column: 1 / -1;
   margin: 0;
   color: var(--cc-muted);
-  font-size: calc(11.5px*var(--app-text-scale,1));
+  font-size: max(11px, calc(11.5px*var(--app-text-scale,1)));
   line-height: 1.55;
 }
 
@@ -3322,7 +3354,7 @@
 .cocreate-cast-form label > span,
 .cocreate-checkbox-field span {
   color: var(--cc-muted);
-  font-size: calc(12px*var(--app-text-scale,1));
+  font-size: max(11px, calc(12px*var(--app-text-scale,1)));
 }
 
 .cocreate-cast-form input,
@@ -3451,3 +3483,49 @@
 
 /* 頂欄方鈕外觀 32px 不變，點按範圍擴到 44px */
 .cocreate-icon-button::after { content: ""; position: absolute; inset: -7px; }
+
+.cocreate-app .cocreate-topbar { color: var(--ink); background: var(--surface); border-bottom: 1px solid var(--line); }
+.cocreate-app .cocreate-library-hero { display: grid; grid-template-columns: 1fr auto; gap: 5px 14px; padding: 6px 0 18px; }
+.cocreate-library-hero .cocreate-wordtotal { grid-area: 1 / 2 / 3 / 3; place-self: center end; text-align: right; font: 400 calc(29px * var(--app-text-scale,1))/1.2 var(--float-body); color: var(--accent); }
+.cocreate-library-hero .cocreate-wordtotal small { font-size: var(--small); display: block; color: var(--muted); }
+.cocreate-app .cocreate-library-hero h1 { font: 400 calc(31px * var(--app-text-scale,1))/1.25 var(--float-heading); background: none; }
+.cocreate-app .cocreate-library-hero p { grid-column: 1 / -1; max-width: none; color: var(--muted); font-size: calc(13px * var(--app-text-scale,1)); }
+.cocreate-app .cocreate-work-list { gap: 22px; padding: 0 3px 12px 0; }
+.cocreate-app .cocreate-work-card, .cocreate-app .cocreate-work-empty, .cocreate-app .cocreate-proof {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 2px; color: var(--ink);
+  box-shadow: 3px 3px var(--surface), 4px 4px var(--line);
+}
+.cocreate-app .cocreate-work-card::before, .cocreate-app .cocreate-work-empty::before { content: none; }
+.cocreate-app .cocreate-work-card[data-active="1"] { border-color: var(--line); border-left: 3px solid var(--accent); }
+.cocreate-app .cocreate-work-card .cocreate-work-main { background: none; border: none; border-radius: 0; }
+.cocreate-app .cocreate-work-card :is(.cocreate-work-meta, .cocreate-work-progress) { border-top: 1px solid var(--line); background: none; }
+.cocreate-app .cocreate-tabs { background: var(--surface); border-radius: 0; border-block: 1px solid var(--line); }
+.cocreate-app .cocreate-tabs button { background: none; color: var(--muted); border-radius: 0; }
+.cocreate-app .cocreate-tabs button[data-active="1"] { color: var(--accent); background: none; box-shadow: inset 0 -2px var(--accent); }
+.cocreate-app .cocreate-proof { line-height: 1.8; font-size: calc(16px * var(--app-text-scale,1)); }
+.cocreate-app .cocreate-composer { border-top: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+.cocreate-app .cocreate-mode-toggle { background: none; color: var(--ink); }
+.cocreate-app .cocreate-mode-toggle button, .cocreate-app .cocreate-mode-indicator { background: none; color: var(--muted); opacity: 1; }
+.cocreate-app .cocreate-mode-toggle button[data-active="1"] { background: var(--wash); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.cocreate-app .cocreate-input-row { background: var(--page); border-color: var(--line); }
+.cocreate-app .cocreate-input-row textarea { background: transparent; color: var(--ink); caret-color: var(--accent); }
+.cocreate-app .cocreate-input-row textarea::placeholder { color: var(--muted); opacity: 1; }
+.cocreate-app .cocreate-input-row button { background: var(--accent); color: var(--on); }
+.cocreate-app .cocreate-input-row :is(.cocreate-archive-button, button:disabled) { color: var(--muted); background: var(--wash); opacity: 1; }
+.cocreate-app .cocreate-floating-new-work { color: var(--on); background: var(--accent); }
+.cocreate-app .cocreate-archive-dialog { background: var(--surface); color: var(--ink); border-radius: 12px; }
+@keyframes cc-manuscript { from { opacity: .35; transform: translateY(36px) rotate(-1.5deg); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  .phone-shell:not([data-ui-motion="off"]) .cocreate-app :is(.cocreate-work-card:first-child, .cocreate-proof, .cocreate-work-empty) { animation: cc-manuscript .48s cubic-bezier(.2,.74,.25,1); }
+}
+
+.phone-shell[data-ui-motion="off"] .cocreate-app * { animation: none; transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  .cocreate-app * { animation: none; transition: none; }
+}
+
+.cocreate-app .cocreate-library-hero > span { background: none; padding: 0; color: var(--accent); }
+.cocreate-app .cocreate-library-hero h1::after { content: none; }
+.cocreate-app .cocreate-work-main .cocreate-folio { border-radius: 0; border-bottom: 1px solid var(--line); background: none; }
+.cocreate-app .cocreate-work-card .cocreate-work-meta { border-top: 0; }
+.cocreate-app .cocreate-work-card .cocreate-work-card-head strong { font-family: var(--float-heading); font-weight: 500; }
