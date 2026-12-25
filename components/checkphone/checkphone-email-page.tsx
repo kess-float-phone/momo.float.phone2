@@ -267,8 +267,8 @@ export function CheckPhoneEmailPage({ character, onBack }: CheckPhoneEmailPagePr
           </div>
 
           <button aria-hidden="true" tabIndex={-1} data-cp-deco="" className="cp-email-fab" type="button">
-            <Edit2 size={20} strokeWidth={2.5} color="#001d35" />
-            <span style={{ color: "#001d35", fontWeight: 500 }}>寫郵件</span>
+            <Edit2 size={20} strokeWidth={2.5} />
+            <span style={{ fontWeight: 500 }}>寫郵件</span>
           </button>
 
           <nav className="cp-email-bottom-nav">

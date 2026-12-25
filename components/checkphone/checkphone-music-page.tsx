@@ -390,6 +390,32 @@ export function CheckPhoneMusicPage({ character, onBack }: CheckPhoneMusicPagePr
     setInnerFloats((items) => items.filter((item) => item.id !== id));
   }
 
+  const innerLayer = innerFloats.length > 0 ? (
+    <div className="cp-music-inner-layer" aria-live="polite">
+      {innerFloats.map((item) => (
+        <button
+          key={item.id}
+          type="button"
+          className={`cp-music-inner-float cp-music-inner-float--${item.tone}`}
+          style={{
+            "--music-inner-left": `${item.left}%`,
+            "--music-inner-top": `${item.top}%`,
+            "--music-inner-width": `${item.width}%`,
+            "--music-inner-size": `${item.fontSize}px`,
+            "--music-inner-color": item.color,
+            "--music-inner-glow": item.glow,
+            "--music-inner-delay": `${item.delay}s`,
+            zIndex: item.zIndex,
+          } as CSSProperties}
+          onClick={() => dismissMusicInner(item.id)}
+          aria-label="關閉內心文字"
+        >
+          <CheckPhoneBilingualText text={item.text} tone="light" />
+        </button>
+      ))}
+    </div>
+  ) : null;
+
   return (
     <div className="cp-music-module">
       <header className="cp-music-appbar">
@@ -624,6 +650,7 @@ export function CheckPhoneMusicPage({ character, onBack }: CheckPhoneMusicPagePr
                   <span>{activePlaylist.trackIds.length} 首 · {activePlaylist.saved ? "已收藏" : "精選歌單"}</span>
                 </div>
               </div>
+              {innerLayer}
               <div data-cp-list="" className="cp-music-track-list">
                 {activePlaylistTracks.map((track) => (
                   <MusicTrackRow
@@ -639,31 +666,7 @@ export function CheckPhoneMusicPage({ character, onBack }: CheckPhoneMusicPagePr
         )}
       </div>
 
-      {innerFloats.length > 0 ? (
-        <div className="cp-music-inner-layer" aria-live="polite">
-          {innerFloats.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              className={`cp-music-inner-float cp-music-inner-float--${item.tone}`}
-              style={{
-                "--music-inner-left": `${item.left}%`,
-                "--music-inner-top": `${item.top}%`,
-                "--music-inner-width": `${item.width}%`,
-                "--music-inner-size": `${item.fontSize}px`,
-                "--music-inner-color": item.color,
-                "--music-inner-glow": item.glow,
-                "--music-inner-delay": `${item.delay}s`,
-                zIndex: item.zIndex,
-              } as CSSProperties}
-              onClick={() => dismissMusicInner(item.id)}
-              aria-label="關閉內心文字"
-            >
-              <CheckPhoneBilingualText text={item.text} tone="light" />
-            </button>
-          ))}
-        </div>
-      ) : null}
+      {!activePlaylist && innerLayer}
 
       {confirmClearOpen && (
         <ConfirmDialog

@@ -300,7 +300,7 @@ export function CheckPhoneShoppingPage({ character, onBack }: CheckPhoneShopping
             <button type="button" onClick={backAction} aria-label="返回" style={{ width: "34px", height: "34px", borderRadius: "50%", border: "1px solid var(--cph-rule)", background: "var(--cp-surface, #fff)", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--cph-ink, #333)" }}>
               <ChevronLeft size={18} strokeWidth={2.5} />
             </button>
-            <div style={{ flex: 1, minWidth: 0, marginLeft: "12px", display: "flex", alignItems: "center", background: "var(--cp-surface, #fff)", border: "1px solid #e0e0e0", borderRadius: "20px", padding: "0 14px", height: "34px", color: "var(--cph-text, #777)", fontSize: "calc(13px*var(--app-text-scale,1))", gap: "10px", boxShadow: "0 3px 12px rgba(0,0,0,0.06)" }}>
+            <div style={{ flex: 1, minWidth: 0, marginLeft: "12px", display: "flex", alignItems: "center", background: "var(--cp-surface, #fff)", border: "1px solid var(--cph-rule)", borderRadius: "20px", padding: "0 14px", height: "34px", color: "var(--cph-text, #777)", fontSize: "calc(13px*var(--app-text-scale,1))", gap: "10px", boxShadow: "0 3px 12px rgba(0,0,0,0.06)" }}>
               <Search size={17} />
               <span style={{ flex: 1 }}>{payload?.searchHint || "Search..."}</span>
             </div>
@@ -334,7 +334,7 @@ export function CheckPhoneShoppingPage({ character, onBack }: CheckPhoneShopping
           <>
             {selectedTab === "home" && (
               <div style={{ padding: "0 24px", marginTop: "-4px", marginBottom: "16px" }}>
-                <div style={{ display: "flex", alignItems: "center", background: "var(--cp-surface, #fff)", border: "1px solid #e0e0e0", borderRadius: "20px", padding: "0 14px", height: "34px", color: "var(--cph-text, #777)", fontSize: "calc(13px*var(--app-text-scale,1))", gap: "10px", boxShadow: "0 3px 12px rgba(0,0,0,0.06)" }}>
+                <div style={{ display: "flex", alignItems: "center", background: "var(--cp-surface, #fff)", border: "1px solid var(--cph-rule)", borderRadius: "20px", padding: "0 14px", height: "34px", color: "var(--cph-text, #777)", fontSize: "calc(13px*var(--app-text-scale,1))", gap: "10px", boxShadow: "0 3px 12px rgba(0,0,0,0.06)" }}>
                   <Search size={17} />
                   <span style={{ flex: 1 }}>{payload.searchHint || "Search..."}</span>
                 </div>

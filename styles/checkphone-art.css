@@ -1022,7 +1022,7 @@
 .cp-fullscreen-inner[data-app-open] {
   & .cp-phone-scroll { padding-bottom: calc(80px + var(--cp-bottom)); }
   & .cp-email-bottom-nav { height: calc(52px + var(--cp-bottom)); padding-bottom: var(--cp-bottom); }
-  & .cp-email-fab { bottom: calc(68px + var(--cp-bottom)); }
+  & .cp-email-fab { color: #001d35; bottom: calc(68px + var(--cp-bottom)); }
   & .cp-email-list-container { padding-bottom: calc(136px + var(--cp-bottom)); }
   & .cp-email-nav-item { color: var(--cph-text); }
   & .cp-email-nav-item.is-active { color: #243c50; }
@@ -1048,4 +1048,113 @@
   & .cp-xhs-video-actions { padding-bottom: max(12px, var(--cp-bottom)); }
   & .cp-douban-bottom-nav .is-active, & .cp-douban-top-tabs .is-active { color: #87bea0; }
   & .cp-telegram-bottom-nav .is-active { color: #86b6cc; text-shadow: none; box-shadow: none; }
+}
+
+/* 資產的四項操作隨內容捲動。收緊卡片上下的空隙，捲動範圍也避開底部橫條。 */
+.cp-fullscreen-inner[data-app-open] .cp-assets-module {
+  & .cp-assets-body { margin-bottom: var(--cp-bottom); }
+  & .cp-assets-scroll { padding-bottom: 14px; }
+  & .cp-premium-hero { padding-bottom: 16px; }
+  & .cp-premium-hero-title-wrap { margin-bottom: 20px; }
+  & .cp-premium-cards-section { margin-bottom: 4px; }
+  & .cp-premium-card-stack { padding-bottom: 19px; }
+  & .cp-ledger-quick-actions { margin-top: 20px; }
+}
+
+/* 詳情裡的心聲保留浮動與點按收起，依文字長短排在封面與曲目之間。 */
+.cp-fullscreen-inner[data-app-open] .cp-music-playlist-detail {
+  & .cp-music-inner-layer {
+    position: relative;
+    inset: auto;
+    display: grid;
+    gap: 18px;
+    overflow: visible;
+  }
+  & .cp-music-inner-float {
+    position: relative;
+    top: auto;
+    left: 50%;
+    width: calc(100% - 20px);
+    background: var(--cp-surface);
+    border-color: var(--cph-rule);
+    color: var(--cph-ink);
+    font-size: var(--art-small);
+    text-shadow: none;
+    filter: none;
+    overflow-wrap: anywhere;
+  }
+  & .cp-music-playlist-hero { background: #41434c; }
+  & .cp-music-playlist-hero-meta h3 span { font: inherit; color: inherit; }
+  & .cp-music-playlist-hero-meta > span, & .cp-music-detail-kicker span { color: #dddfe4; }
+}
+.cp-fullscreen-inner[data-app-open] {
+  & .cp-telegram-thread-main { border-color: var(--cph-rule); }
+  & .cp-takeout-detail-status-header { color: var(--cph-ink); }
+  & .cp-steam-detail-card {
+    background: var(--cp-surface);
+    box-shadow: none;
+    & :is(h3,strong) { color: var(--cph-ink); }
+    & :is(.cp-steam-detail-meta,.cp-steam-section-title,.cp-steam-stats span,p) { color: var(--cph-text); }
+    & .cp-steam-section { border-color: var(--cph-rule); }
+    & :is(.cp-steam-stats > div,.cp-steam-detail-progress) { background: var(--cp-control); }
+  }
+}
+:root:not([data-float-dark="app"]) .cp-fullscreen-inner[data-app-open] .cp-telegram-module {
+  & .cp-telegram-message-bubble.is-incoming {
+    --cp-telegram-bubble-bg: #fff;
+    --cp-telegram-tail-bg: var(--cp-telegram-bubble-bg);
+    background: var(--cp-telegram-bubble-bg);
+    color: var(--cph-ink);
+    box-shadow: 0 1px 4px rgb(36 69 88 / 8%);
+    & .cp-telegram-message-time { color: var(--cph-text); }
+  }
+  & :is(.cp-telegram-chat-back,.cp-telegram-composer button,.cp-telegram-message-input) {
+    background: var(--cp-surface);
+    color: var(--mini-accent);
+    border: 1px solid var(--cph-rule);
+    box-shadow: none;
+  }
+  & .cp-telegram-message-input, & .cp-telegram-message-input svg { color: var(--cph-text); }
+}
+[data-float-dark="app"] .cp-fullscreen-inner[data-app-open] {
+  & .cp-weibo-appbar .cp-dead-tab { opacity: .86; }
+  & .cp-premium-section-title { color: var(--cph-text); }
+  & .cp-telegram-message-bubble.is-incoming {
+    --cp-telegram-bubble-bg: #252f36;
+    --cp-telegram-tail-bg: var(--cp-telegram-bubble-bg);
+  }
+  & :is(.cp-telegram-filter em,.cp-douban-avatar,.cp-xhs-note-author-avatar,.cp-xhs-video-author-avatar) {
+    background: var(--cp-control);
+    color: var(--cph-ink);
+  }
+  & :is(.cp-douban-profile-panel,.cp-reddit-reply-context,.cp-x-media-preview) { border-color: var(--cph-rule); }
+  & :is(.cp-instagram-tile,.cp-takeout-detail-backdrop) { background-color: var(--cp-surface); }
+  & :is(.cp-email-fab,.cp-email-nav-item.is-active .cp-email-nav-icon-wrapper) {
+    background: #293d4b;
+    color: #e0edf5;
+    & :is(span,svg) { color: inherit; }
+  }
+}
+
+/* 小字要保留層級，避免沿用深色卡片上過淡的半透明灰。 */
+.cp-fullscreen-inner[data-app-open] {
+  & :is(.cp-steam-profile-handle,.cp-steam-profile-copy p,.cp-steam-profile-stats span,
+        .cp-steam-card-genre,.cp-steam-card-meta span,.cp-steam-card-side span) { color: #d0dae4; }
+  & :is(.cp-reading-book-modal-meta,.cp-reading-book-modal-related .cp-reading-section-head,
+        .cp-premium-detail-row .cp-mono-text,.cp-takeout-detail-item-qty,.cp-instagram-post-copy time) {
+    color: var(--cph-text);
+  }
+  & .cp-reading-cover-author { opacity: .92; }
+  & .cp-telegram-message-bubble.is-outgoing .cp-telegram-message-time { color: rgb(255 255 255 / 84%); }
+}
+:root:not([data-float-dark="app"]) .cp-fullscreen-inner[data-app-open] {
+  & .cp-premium-detail-amount.is-negative { color: #776031; }
+  & .cp-douban-avatar { color: #343b36; }
+}
+[data-float-dark="app"] .cp-fullscreen-inner[data-app-open] {
+  & :is(.cp-x-header-title,.cp-douyin-header-title,.cp-reddit-empty-title) { color: var(--cph-ink); }
+  & :is(.cp-youtube-video-main > span,.cp-x-note-title,.cp-douyin-header-subtitle) { color: var(--cph-text); }
+  & .cp-telegram-message-bubble.is-incoming .cp-telegram-message-time { color: #b9c8d1; }
+  & :is(.cp-xhs-video-author-row time,.cp-xhs-video-input) { color: rgb(255 255 255 / 78%); }
+  & :is(.cp-youtube-thumb,.cp-youtube-strip-thumb) { background-color: var(--cp-control); }
 }

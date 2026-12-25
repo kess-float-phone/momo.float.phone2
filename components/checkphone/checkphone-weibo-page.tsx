@@ -253,11 +253,11 @@ function WeiboPostCard({
                   <span
                     style={{
                       fontSize: "calc(10px*var(--app-text-scale,1))",
-                      background: "#fff6f0",
-                      color: "#f46200",
+                      background: "var(--cp-control)",
+                      color: "var(--cph-ink)",
                       padding: "1px 4px",
                       borderRadius: "2px",
-                      border: "1px solid #f46200",
+                      border: "1px solid var(--cph-rule)",
                     }}
                   >
                     {post.authorBadge}
@@ -613,7 +613,7 @@ export function CheckPhoneWeiboPage({
             (!activePost && !activeThread && selectedTab === "trending") ||
             (!activePost && !activeThread && selectedTab === "profile")
               ? "none"
-              : "1px solid #f0f0f0",
+              : "1px solid var(--cph-rule)",
           padding:
             !activePost && !activeThread && selectedTab === "trending"
               ? "calc(var(--cp-appbar-safe-top) + 10px) 16px 16px"
@@ -1483,7 +1483,7 @@ export function CheckPhoneWeiboPage({
 	                      <Icon
 	                        size={22}
 	                        strokeWidth={active ? 2.5 : 2}
-	                        color={active ? "#333" : "#666"}
+	                        color="currentColor"
 	                      />
 	                    </div>
                     <span
@@ -1543,7 +1543,7 @@ export function CheckPhoneWeiboPage({
                         borderTop:
                           index === 0 || isReply
                             ? "none"
-                            : "1px solid #f2f2f2",
+                            : "1px solid var(--cph-rule)",
                       }}
                     >
                       <div

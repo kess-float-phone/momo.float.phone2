@@ -950,13 +950,13 @@ export function CheckPhoneDouyinPage({
                     width: "88px",
                     height: "88px",
                     borderRadius: "50%",
-                    background: "#ccc",
+                    background: "var(--cp-control)",
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
                     fontSize: "calc(36px*var(--app-text-scale,1))",
-                    color: "#fff",
-                    border: "2px solid #fff",
+                    color: "var(--cph-ink)",
+                    border: "2px solid var(--cph-rule)",
                   }}
                 >
                   {payload.profile.name.slice(0, 1)}
