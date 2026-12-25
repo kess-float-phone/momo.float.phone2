@@ -4058,3 +4058,21 @@
   --c-text-title: inherit;
   --c-text: inherit;
 }
+
+.diary-app.diary-entry-app { --journal-accent: var(--c-icon-active); --journal-paper: var(--system-glass); background: none; color: var(--c-text-title); }
+.diary-entry-app .diary-entry-main { background: none; }
+.diary-entry-app .diary-book[data-cover] {
+  --book-accent: var(--c-text-title);
+  --book-spine: color-mix(in srgb,var(--ui-sky),var(--c-panel));
+  --book-cover-light: color-mix(in srgb,var(--ui-sky) 16%,var(--c-panel));
+  --book-cover: color-mix(in srgb,var(--ui-sky) 32%,var(--c-panel));
+  --book-cover-deep: color-mix(in srgb,var(--c-icon-active) 42%,var(--c-panel));
+  background: repeating-linear-gradient(90deg,var(--ui-hairline) 0 .5px,transparent .5px 3px),
+    repeating-linear-gradient(0deg,var(--system-edge) 0 .3px,transparent .3px 3px),
+    linear-gradient(136deg,var(--book-cover-light),var(--book-cover-deep));
+}
+.diary-entry-app .diary-book-label { background: var(--c-panel); border-color: var(--c-card-border); color: var(--c-text-title); }
+.diary-entry-app .diary-book-label strong { font: 400 17px var(--float-heading); }
+.diary-entry-app .diary-book-meta { color: var(--c-text-title); }
+.diary-entry-app .diary-entry-write-btn { width: auto; height: 42px; padding: 0 14px; border-radius: var(--ui-radius-panel); flex-direction: row; background: var(--c-icon-active); color: var(--c-panel); }
+.diary-entry-app :is(.diary-entry-card,.diary-entry-detail-paper) { background-color: var(--c-panel); color: var(--c-text-title); }

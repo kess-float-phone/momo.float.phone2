@@ -23,7 +23,7 @@ import remarkGfm from "remark-gfm";
 import remarkCjkFriendly from "remark-cjk-friendly";
 import remarkBreaks from "remark-breaks";
 import { createPortal } from "react-dom";
-import { Blocks, CheckCircle2, ChevronRight, Clock, Maximize2, ReceiptText, XCircle } from "lucide-react";
+import { ArrowLeftRight, Gift, Blocks, CheckCircle2, ChevronRight, Clock, Maximize2, ReceiptText, XCircle } from "lucide-react";
 import { retryChatGeneratedImage } from "@/lib/generated-image-retry";
 import { hasCharacterReferenceImage } from "@/lib/image-generation-service";
 import { GeneratedImageErrorDialog } from "./generated-image-error-dialog";
@@ -794,7 +794,7 @@ function RedPacketBubble({ msg, charName, userName, groupSize, onShowDetail }: {
         return (
             <TransactionCard
                 kind="red-packet"
-                icon="🧧"
+                icon={<Gift size={18} />}
                 title="微信紅包"
                 status={isDeclined ? "已退回" : allClaimed ? "已領完" : claimedBy.length ? "領取中" : "待領取"}
                 tone={isDeclined ? "declined" : isDone ? "complete" : "pending"}
@@ -817,7 +817,7 @@ function RedPacketBubble({ msg, charName, userName, groupSize, onShowDetail }: {
             onClick={openDetail}
         >
             <div className={`chat-red-packet-body p-4 flex items-center gap-3 min-h-[70px] ${bgClass}`}>
-                <div className="ts-32 shrink-0">🧧</div>
+                <div className="ts-32 shrink-0"><Gift size={24} /></div>
                 <div className="flex-1 min-w-0">
                     <div className="text-white ts-15 font-medium">
                         {d?.label || "恭喜發財，大吉大利"}
@@ -854,7 +854,7 @@ function TransferBubble({ msg, charName, userName, onShowDetail }: {
         return (
             <TransactionCard
                 kind="transfer"
-                icon="💰"
+                icon={<ArrowLeftRight size={18} />}
                 title="微信轉帳"
                 status={isReceived ? "已收款" : isDeclined ? "已退回" : "待收款"}
                 tone={isDeclined ? "declined" : isReceived ? "complete" : "pending"}
@@ -877,7 +877,7 @@ function TransferBubble({ msg, charName, userName, onShowDetail }: {
             onClick={openDetail}
         >
             <div className={`chat-transfer-body p-4 flex items-center gap-3 ${bgClass}`}>
-                <div className="ts-28 shrink-0">💰</div>
+                <div className="ts-28 shrink-0"><ArrowLeftRight size={24} /></div>
                 <div className="flex-1">
                     <div className="text-white ts-24 font-bold">{money}{d?.amount?.toFixed(2)}</div>
                     <div className="ts-13 mt-0.5 ui-text-white-85">{d?.label || "轉帳"}</div>
@@ -1960,7 +1960,7 @@ export function MediaDetailModal({ msg, userName, groupSize, onAccept, onClose }
             <div className="media-modal" onClick={(e) => e.stopPropagation()}>
                 {/* Header with gradient */}
                 <div className={`media-modal-header ${gradientClass}`}>
-                    <div className="media-modal-emoji">{isRedPacket ? "🧧" : isTransfer ? "💰" : "🧾"}</div>
+                    <div className="media-modal-emoji">{isRedPacket ? <Gift size={28} /> : isTransfer ? <ArrowLeftRight size={28} /> : <ReceiptText size={28} />}</div>
                     <div className="media-modal-amount">{money}{modalAmountText}</div>
                     <div className="media-modal-label">
                         {isRedPacket ? (d?.label || "恭喜發財，大吉大利") : isTransfer ? (d?.label || "轉帳") : "代付請求"}

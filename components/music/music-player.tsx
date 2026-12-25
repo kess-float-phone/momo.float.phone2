@@ -427,15 +427,9 @@ export default function MusicPlayer() {
                         <path d="M15 19 8 12l7-7" />
                     </svg>
                 </button>
-                <div className="mp-titles">
-                    <div className="mp-song" {...(view === "lyrics" ? { "data-glow": "" } : {})}>{track.title}</div>
-                    <button className="mp-artist" onClick={openArtistPage}>
-                        {track.artist || "未知歌手"}
-                        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="m9 5 7 7-7 7" /></svg>
-                    </button>
-                </div>
+                <span className="mp-state">{player.isPlaying ? "播放中" : "已暫停"}</span>
                 <div className="mp-top-actions">
-                    <button className="music-player-ctrl-btn mp-top-btn" onClick={togglePlayerStyle} title={playerStyle === "vinyl" ? "切換現代樣式" : "切換黑膠樣式"}>
+                    <button className="music-player-ctrl-btn mp-top-btn" onClick={togglePlayerStyle} title={playerStyle === "vinyl" ? "切換滿版封面" : "切換相框封面"}>
                         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
                             <circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="2.5" fill="currentColor" stroke="none" />
                         </svg>
@@ -481,45 +475,10 @@ export default function MusicPlayer() {
                             </div>
                         )}
                     </div>
-                ) : playerStyle === "vinyl" ? (
-                    <div className="music-player-vinyl-area" onClick={() => setView("lyrics")}>
-                        <div className="music-player-vinyl-glow" />
-                        <div className="music-player-vinyl" {...(player.isPlaying ? { "data-spinning": "" } : {})}>
-                            <div className="music-player-vinyl-groove music-player-vinyl-groove-1" />
-                            <div className="music-player-vinyl-groove music-player-vinyl-groove-2" />
-                            <div className="music-player-vinyl-groove music-player-vinyl-groove-3" />
-                            <div className="music-player-vinyl-center">
-                                {track.coverUrl ? (
-                                    <img src={track.coverUrl} alt="" className="music-player-vinyl-cover" />
-                                ) : (
-                                    <div className="music-player-vinyl-cover-placeholder">
-                                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1">
-                                            <path d="M9 18V5l12-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="16" r="3" />
-                                        </svg>
-                                    </div>
-                                )}
-                            </div>
-                            <div className="music-player-vinyl-dot" />
-                        </div>
-                        <div className="music-player-tonearm" {...(player.isPlaying ? { "data-playing": "" } : {})}>
-                            <div className="music-player-tonearm-pivot" />
-                            <div className="music-player-tonearm-arm" />
-                            <div className="music-player-tonearm-joint" />
-                            <div className="music-player-tonearm-head" />
-                        </div>
-                    </div>
                 ) : (
                     <div className="mp-cover-area" onClick={() => setView("lyrics")}>
-                        <div className="mp-cover" {...(player.isPlaying ? {} : { "data-paused": "" })}>
-                            {track.coverUrl ? (
-                                <img src={track.coverUrl} alt="" />
-                            ) : (
-                                <div className="mp-cover-placeholder">
-                                    <svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1">
-                                        <path d="M9 18V5l12-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="16" r="3" />
-                                    </svg>
-                                </div>
-                            )}
+                        <div key={track.id} className="mp-cover" data-frame={playerStyle} data-playing={player.isPlaying}>
+                            <img src={track.coverUrl || "/dusk-sky.webp"} alt="" />
                         </div>
                         <div className="mp-lyric-peek">
                             {activeLyricText ? (
@@ -532,6 +491,14 @@ export default function MusicPlayer() {
                 )}
             </div>
 
+            <div className="mp-glass">
+                <div className="mp-titles">
+                    <div className="mp-song" {...(view === "lyrics" ? { "data-glow": "" } : {})}>{track.title}</div>
+                    <button className="mp-artist" onClick={openArtistPage}>
+                        {track.artist || "未知歌手"}
+                        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="m9 5 7 7-7 7" /></svg>
+                    </button>
+                </div>
             {/* Waveform progress */}
             <div className="mp-progress-area">
                 <div
@@ -625,6 +592,8 @@ export default function MusicPlayer() {
                     </svg>
                     <span>分享</span>
                 </button>
+            </div>
+
             </div>
 
             {/* Queue drawer */}

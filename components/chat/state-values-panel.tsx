@@ -2,16 +2,16 @@
 
 import type { StateValue } from "@/lib/chat-storage";
 
-// Muted, warm palette to match the sticky-note / journal aesthetic
+// 同一片天空的深淺，未知項目仍依名稱穩定配色。
 const KNOWN_COLORS: Record<string, string> = {
-    "好感度": "var(--c-icon-rose)",
-    "佔有慾": "var(--c-icon-violet)",
-    "焦慮值": "var(--c-icon-amber)",
-    "信任":   "var(--c-icon-blue)",
-    "憤怒":   "var(--c-icon-coral)",
-    "嫉妒":   "var(--c-icon-green)",
-    "依賴":   "var(--c-icon-lilac)",
-    "安全感": "var(--c-icon-teal)",
+    "好感度": "color-mix(in srgb,var(--c-icon-active) 30%,var(--ui-sky))",
+    "佔有慾": "color-mix(in srgb,var(--c-icon-active) 85%,var(--ui-sky))",
+    "焦慮值": "color-mix(in srgb,var(--c-icon-active) 10%,var(--ui-sky))",
+    "信任":   "color-mix(in srgb,var(--c-icon-active) 60%,var(--ui-sky))",
+    "憤怒":   "color-mix(in srgb,var(--c-icon-active) 70%,var(--ui-sky))",
+    "嫉妒":   "color-mix(in srgb,var(--c-icon-active) 20%,var(--ui-sky))",
+    "依賴":   "color-mix(in srgb,var(--c-icon-active) 100%,var(--ui-sky))",
+    "安全感": "color-mix(in srgb,var(--c-icon-active) 40%,var(--ui-sky))",
 };
 
 function hashColor(name: string): string {
@@ -19,8 +19,8 @@ function hashColor(name: string): string {
     for (let i = 0; i < name.length; i++) {
         hash = name.charCodeAt(i) + ((hash << 5) - hash);
     }
-    const hue = ((hash % 360) + 360) % 360;
-    return `hsl(${hue}, 35%, 60%)`;
+    const depth = Math.abs(hash % 80) + 10;
+    return `color-mix(in srgb,var(--c-icon-active) ${depth}%,var(--ui-sky))`;
 }
 
 function getColor(name: string): string {

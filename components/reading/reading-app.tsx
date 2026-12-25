@@ -109,7 +109,8 @@ export default function ReadingApp({ onClose }: Props) {
     const appearanceStyle = {
         ["--reading-font-family" as "--reading-font-family"]: resolveReadingFontFamily(appearance.fontFamily, customFontFamily),
         ["--reading-font-size" as "--reading-font-size"]: `${appearance.fontSize}px`,
-        ["--reading-text-color" as "--reading-text-color"]: appearance.textColor,
+        ["--reading-text-color" as "--reading-text-color"]: !backgroundUrl && appearance.textColor === DEFAULT_READING_APPEARANCE.textColor
+            ? "var(--c-text-title)" : appearance.textColor,
         ["--reading-line-height" as "--reading-line-height"]: String(appearance.lineHeight),
         ["--reading-bg-image" as "--reading-bg-image"]: backgroundUrl ? `url("${backgroundUrl}")` : "none",
         ["--reading-writing-mode" as "--reading-writing-mode"]: appearance.writingMode === "vertical" ? "vertical-rl" : "horizontal-tb",

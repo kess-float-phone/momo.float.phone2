@@ -2384,3 +2384,74 @@
   position: absolute;
   inset: -9px -2px;
 }
+
+/* 桌曆與時間軸共用墨色。既有主題 ID 只改紙色，不蓋過系統夜間模式。 */
+.phone-shell .calendar-app-shell {
+  --cal-focus: var(--c-icon-active);
+  --cal-warm: var(--c-icon-active);
+  --cal-muted: var(--c-text);
+  --c-calendar-today: var(--c-icon-active);
+  --c-calendar-ink: var(--c-text-title);
+  --c-calendar-sub: var(--c-text);
+  --c-calendar-hair: var(--ui-hairline);
+  --c-calendar-desk: transparent;
+  --c-calendar-bg: var(--c-page-body-bg);
+  --c-calendar-paper: var(--system-glass);
+  --c-calendar-sel-bg: var(--c-icon-active);
+  --c-calendar-paper-edge: var(--c-card-border);
+  background: transparent;
+}
+html:not([data-float-dark]) .calendar-app-shell[data-calendar-theme="cream"] { --c-calendar-paper: color-mix(in srgb,var(--ui-apricot) 23%,var(--c-card)); }
+html:not([data-float-dark]) .calendar-app-shell[data-calendar-theme="mint"] { --c-calendar-paper: color-mix(in srgb,var(--c-icon-teal) 20%,var(--c-card)); }
+.calendar-app-shell[data-calendar-theme="mist"] { --c-calendar-paper: color-mix(in srgb,var(--c-icon-lilac) 26%,var(--c-card)); }
+html:not([data-float-dark]) .calendar-app-shell[data-calendar-theme="sakura"] { --c-calendar-paper: color-mix(in srgb,var(--c-icon-rose) 19%,var(--c-card)); }
+html:not([data-float-dark]) .calendar-app-shell[data-calendar-theme="dark"] {
+  --c-calendar-paper: #203550;
+  --c-calendar-ink: #f2f8ff;
+  --c-calendar-sub: #c3d6ef;
+  --cal-muted: var(--c-calendar-sub);
+  background: var(--ui-depth);
+}
+.calendar-theme-swatch[data-theme-id="mist"] { background: var(--c-icon-lilac); }
+.calendar-app-shell .calendar-owner-strip { gap: 6px; padding: 4px 16px; }
+.calendar-owner-strip .calendar-owner-chip { flex-direction: row; padding: 3px 9px 3px 4px; gap: 6px; background: transparent; border-color: transparent; box-shadow: none; color: var(--c-calendar-ink); }
+.calendar-owner-strip .calendar-owner-chip[data-active] { background: var(--ui-press); border-color: var(--ui-sky); }
+.calendar-owner-strip .calendar-owner-chip .ui-avatar { width: 26px; height: 26px; }
+.calendar-app-shell .calendar-day-brief { display: flex; gap: 9px; margin: 0 1px 22px; overflow-x: auto; }
+.calendar-day-brief h2, .calendar-day-summary, .calendar-empty-day { display: flex; align-items: center; white-space: nowrap; gap: 6px; }
+.calendar-day-brief h2, .calendar-day-brief h2 strong { font: 400 14px var(--float-body); background: none; box-shadow: none; padding: 0; min-width: max-content; }
+.calendar-day-summary .calendar-day-progress { min-width: 26px; margin: 0; }
+.calendar-day-summary p { margin: 0; }
+.calendar-empty-day { justify-content: space-between; margin: 8px 16px; color: var(--cal-muted); font-size: 14px; }
+.calendar-app-shell .calendar-desk { clip-path: inset(-16px -1px -17px round var(--ui-radius-panel)); }
+.calendar-desk .calendar-paper { padding-top: 16px; background: var(--c-calendar-paper); box-shadow: var(--ui-shadow-card); border: 1px solid var(--c-calendar-glass-hi); border-radius: var(--ui-radius-panel); }
+.calendar-desk .calendar-paper-flip { background: color-mix(in srgb,var(--c-calendar-paper) 75%,var(--c-panel)); box-shadow: 0 3px var(--c-calendar-paper-edge),var(--ui-shadow-panel); }
+.calendar-desk .calendar-coils i { width: 4px; height: 20px; background: linear-gradient(90deg,var(--c-icon),var(--ui-light) 48%,var(--c-card-border) 79%,var(--c-icon)); }
+.calendar-desk .calendar-coils i::after { width: 8px; height: 8px; }
+.calendar-desk .calendar-month-title strong { font: 400 calc(20px * var(--app-text-scale,1)) var(--float-heading); }
+.calendar-desk .calendar-month-title small { font: 400 12px var(--float-heading); color: var(--cal-muted); }
+.calendar-desk .calendar-month-num { font: 400 calc(15px * var(--app-text-scale,1)) var(--float-body); }
+.calendar-desk .calendar-month-cell:is([data-today],[data-selected]) .calendar-month-face,
+.calendar-app-shell .calendar-strip-bubble { border-radius: 50%; background: color-mix(in srgb,var(--ui-sky) 36%,var(--c-panel)); color: var(--c-text-title); box-shadow: none; }
+.calendar-desk .calendar-month-cell[data-selected] .calendar-month-face { outline: 1px solid var(--ui-sky); }
+.calendar-app-shell .calendar-desk .calendar-month-cell[data-selected] .calendar-month-num,
+.calendar-app-shell .calendar-strip-cell.is-selected .calendar-strip-num { color: var(--c-text-title); }
+.calendar-app-shell .calendar-cycle-line { margin-inline-end: 68px; flex-wrap: wrap; }
+.calendar-app-shell .calendar-fab-primary { background: var(--c-icon-active); color: var(--c-panel); }
+.calendar-app-shell .calendar-bottom-fade { background: linear-gradient(transparent,var(--c-page-body-bg)); }
+.calendar-app-shell .calendar-day-brief h2 { border: none; }
+.calendar-app-shell .calendar-float-bar .calendar-pill-btn { background: var(--c-panel); color: var(--c-icon-active); }
+.calendar-app-shell .calendar-agenda-empty { background: none; box-shadow: none; }
+.calendar-app-shell .calendar-agenda { padding: 12px; }
+.calendar-app-shell .calendar-cycle-line { background: none; box-shadow: none; }
+.calendar-app-shell .calendar-day-jump { flex-shrink: 0; }
+.calendar-app-shell .calendar-day-summary { flex: none; }
+.calendar-app-shell .calendar-month-title small { font-size: 12px; }
+.phone-shell[data-ui-motion="off"] .calendar-paper-flip { animation-duration: 1ms; }
+.calendar-app-shell .calendar-strip-range, .calendar-app-shell .calendar-holiday-banner { background: var(--ui-press); color: var(--c-text); }
+.calendar-app-shell .calendar-strip-bubble.is-today { background: var(--ui-sky); }
+.calendar-app-shell .calendar-now-badge { font-size: 11px; background: var(--c-icon-active); color: var(--c-panel); }
+.calendar-app-shell .calendar-now-line { background: var(--ui-sky); }
+.calendar-app-shell .calendar-empty-day button { background: var(--ui-press); color: var(--c-icon-active); }
+.calendar-app-shell .calendar-day-jump { display: flex; align-items: center; gap: 6px; }
+.calendar-app-shell .calendar-day-jump strong { font-size: 13px; }

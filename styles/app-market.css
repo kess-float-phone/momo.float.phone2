@@ -1545,3 +1545,23 @@
 /* 觸控範圍至少 44px（402 寬手機巡檢） */
 .app-market-icon-btn { width: 44px; height: 44px; }
 .app-market-tab { min-height: 44px; }
+
+.phone-shell .app-market-app {
+  --am-bg: var(--c-page-body-bg);
+  --am-surface: var(--c-panel);
+  --am-text: var(--c-text-title);
+  --am-text-soft: var(--c-text);
+  --am-text-faint: var(--c-text);
+  --am-text-ghost: var(--c-icon);
+  --am-grad: var(--c-icon-active);
+  --am-hairline: var(--ui-hairline);
+  --am-neutral-fill: var(--c-input);
+  background: transparent;
+}
+.app-market-app .app-market-body, .app-market-app .app-market-tabbar { background: none; }
+.app-market-app .am-list-row { --list-icon: 68px; grid-template-columns: minmax(0,1fr) auto; gap: 6px; }
+.app-market-app .am-list-text { gap: 6px; }
+.app-market-app .am-list-text em { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.app-market-app .am-list-name-row strong { font-weight: 500; }
+.app-market-app .am-list-action { grid-column: 2; grid-row: 1; max-width: 74px; align-self: center; justify-content: center; }
+.app-market-app .am-list-action :is(.am-pill,.am-list-manage) { font-size: 13px; padding: 6px 12px; min-width: 60px; min-height: 34px; background: var(--ui-press); color: var(--am-accent); border-radius: var(--ui-radius-panel); }

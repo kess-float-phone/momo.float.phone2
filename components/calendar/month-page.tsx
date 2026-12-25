@@ -43,8 +43,8 @@ function MonthSheet({ offset, todayIso, itemsByDate, cycleMap, isPromise, select
   return (
     <>
       <div className="calendar-month-title">
-        <strong>{MONTH_EN[ref.month]}</strong>
-        <small>{ref.year}</small>
+        <strong>{ref.year} 年 {ref.month + 1} 月</strong>
+        <small>{MONTH_EN[ref.month]}</small>
       </div>
       <div className="calendar-weekday-head" aria-hidden="true">
         {WEEKDAY_CN.map(w => <span key={w}>{w}</span>)}

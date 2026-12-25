@@ -5192,3 +5192,105 @@
     }
     .phone-shell:not([data-ui-motion="off"]) .music-pickup { transition: transform .35s var(--ease-out); }
 }
+
+/* 封面和控制台。播放器在 app pane 之外，沿用目前的桌布與色票。 */
+.music-app, .music-player.mp-lumen {
+  --c-music-bg: var(--c-page-body-bg);
+  --c-music-panel: var(--c-panel);
+  --c-music-text: var(--c-text-title);
+  --c-music-accent: var(--c-text);
+  --c-music-primary: var(--c-icon-active);
+  --c-music-surface: var(--ui-press);
+  --c-music-surface-solid: var(--ui-hairline);
+  --c-music-glass-dim: var(--ui-press);
+  --c-music-white: var(--c-text-title);
+  --c-music-bg-center: var(--c-panel);
+  --c-music-glowtext: var(--c-text-title);
+  background: transparent;
+}
+.music-player.mp-lumen {
+  --player-veil: color-mix(in srgb, var(--c-page-body-bg) 73%, transparent);
+  background: linear-gradient(var(--player-veil), var(--player-veil)), var(--home-wallpaper, url(/dusk-sky.webp)) center / cover;
+}
+[data-float-dark] .music-player.mp-lumen { --player-veil: color-mix(in srgb,var(--ui-depth) 83%,transparent); }
+.phone-shell:has(.phone-wallpaper[data-custom]) .mp-lumen { --player-veil: color-mix(in srgb,var(--c-page-body-bg) 92%,transparent); }
+.mp-lumen .mp-ambient { opacity: .045; }
+.mp-lumen .mp-top { justify-content: space-between; }
+.mp-state { position: absolute; left: 50%; transform: translateX(-50%); font: 400 14px var(--float-heading); }
+.music-first { flex: 1; overflow: auto; display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; gap: 24px; padding-block: 24px; }
+.music-first-cover, .mp-lumen .mp-cover {
+  width: min(68%, 36vh, 320px);
+  aspect-ratio: 1;
+  border-radius: calc(var(--ui-radius-panel) * 1.4);
+  box-shadow: var(--ui-shadow-panel);
+  object-fit: cover;
+  flex-shrink: 0;
+}
+.mp-lumen .mp-cover-area { gap: 10px; }
+.mp-cover[data-frame="vinyl"] { border: 9px solid var(--c-panel); }
+.mp-glass {
+  position: relative;
+  margin: 0 5% 4%;
+  border: 1px solid var(--c-panel-border);
+  background: var(--c-card);
+  color: var(--c-text-title);
+  border-radius: calc(var(--ui-radius-panel) * 1.35);
+  box-shadow: var(--ui-shadow-panel);
+  padding-top: 16px;
+  z-index: 1;
+}
+.music-first .mp-glass { width: 90%; text-align: center; padding: 28px 14px; }
+.mp-glass .mp-titles { text-align: left; padding-inline: 24px; }
+.mp-glass .mp-song, .music-app .music-song-title {
+  color: var(--c-text-title);
+  font-family: var(--float-heading);
+  font-weight: 400;
+  text-shadow: none;
+}
+.mp-glass .mp-song { font-size: calc(23px * var(--app-text-scale,1)); margin: 0 0 6px; }
+.music-first .system-primary { margin-top: 16px; }
+.mp-lumen :is(.mp-artist,.mp-lyric-peek,.mp-lyric-line,.mp-social-btn,.mp-top-btn,.music-player-close,.mp-ctrl,.mp-ctrl-side) { color: var(--c-text); }
+.mp-lumen .mp-lyric-line[data-active] { color: var(--c-icon-active); text-shadow: none; }
+.mp-glass .mp-social { gap: 4px; border-top: 1px solid var(--ui-hairline); }
+.mp-glass .mp-social-btn { padding: 0 10px; background: none; border: none; font-size: calc(12px * var(--app-text-scale,1)); }
+.mp-glass .mp-ctrl-play, .music-app .music-fab-add { color: var(--c-panel); background: var(--c-icon-active); }
+.music-app .music-bottom-dock:empty { display: none; }
+.music-app .music-bottom-dock { background: var(--c-card); box-shadow: var(--ui-shadow-card); }
+.music-app .music-local { margin: 10px 16px; background: var(--c-card); border-radius: var(--ui-radius-panel); }
+@keyframes music-cover-change {
+  from { opacity: .15; transform: translateX(25%) scale(.94); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .phone-shell:not([data-ui-motion="off"]) .mp-cover { animation: music-cover-change .36s var(--ease-out); }
+  .phone-shell:not([data-ui-motion="off"]) .mp-cover img { transition: transform .48s var(--ease-out); }
+  .phone-shell:not([data-ui-motion="off"]) .mp-cover[data-playing="true"] img { transform: scale(1.05); }
+}
+.music-app .music-local { background: transparent; padding-inline: 0; }
+.music-local-player { display: block; width: 100%; border: 0; padding: 8px 0 12px; background: none; text-align: start; color: var(--c-text-title); }
+.music-album { display: block; position: relative; width: 75%; margin: 8px auto 22px; }
+.music-album .music-first-cover { display: block; width: 100%; }
+.music-local-player .music-transport { padding: 18px 22px; border-radius: var(--ui-radius-panel); background: var(--system-glass); box-shadow: var(--ui-shadow-card); }
+.music-local-player .music-transport-meta strong { color: var(--c-text-title); font: 400 calc(23px * var(--app-text-scale,1)) var(--float-heading); }
+.music-local-player .music-transport-toggle { background: var(--c-icon-active); color: var(--c-panel); }
+.music-local .music-song-action-btn[data-danger] { color: var(--c-icon); }
+@media (prefers-reduced-motion: no-preference) {
+  .phone-shell:not([data-ui-motion="off"]) .music-album { animation: music-cover-change .36s var(--ease-out); }
+  .phone-shell:not([data-ui-motion="off"]) .music-album img { transition: transform .48s var(--ease-out); }
+  .phone-shell:not([data-ui-motion="off"]) .music-local-player[data-playing] .music-album img { transform: scale(1.04); }
+}
+
+/* 原波形與互動區不變，歌曲資訊下方提供深色襯底。 */
+html:not([data-float-dark]) .mp-lumen .mp-titles::after {
+  content: "";
+  display: block;
+  position: absolute;
+  top: 100%;
+  left: 14px;
+  right: 14px;
+  height: 36px;
+  background: var(--ui-depth);
+  border-radius: var(--ui-radius);
+  pointer-events: none;
+}
+.mp-lumen .mp-glass .mp-titles { position: relative; }

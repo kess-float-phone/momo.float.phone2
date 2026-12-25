@@ -34,6 +34,7 @@ export function CalendarDetailPage({
   onBack,
   onSelectedChange,
   onEditItem,
+  onAdd,
   isPromise,
 }: {
   initialDate: string;
@@ -50,6 +51,7 @@ export function CalendarDetailPage({
   onOpenCycleSettings: (() => void) | null;
   onBack: () => void;
   onSelectedChange: (iso: string) => void;
+  onAdd: (iso: string) => void;
   onEditItem: (item: CalendarScheduleItem) => void;
   /** 真的跟使用者約好的才標「見面約定」 */
   isPromise: (item: CalendarScheduleItem) => boolean;
@@ -361,6 +363,12 @@ export function CalendarDetailPage({
       })()}
 
       {cyclePanel}
+      {!itemsByDate.get(selectedIso)?.length && (
+        <div className="calendar-empty-day">
+          這天還沒有行程
+          <button className="calendar-pill-btn" type="button" onClick={() => onAdd(selectedIso)}>新增行程</button>
+        </div>
+      )}
 
       {/* 列頭版頭：固定在時間軸上方，橫向隨時間軸同步滾動 */}
       <div className="calendar-tl-headrow">

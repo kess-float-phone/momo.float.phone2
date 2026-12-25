@@ -7,7 +7,7 @@ import { VnAssetPage } from "./vn/vn-asset-page";
 import { loadCharacters } from "@/lib/character-storage";
 import { PageShell } from "./ui/page-shell";
 import { FeaturedCard, type FeaturedCardItem } from "./ui/card-grid";
-import { BINDING_ACCENTS, CONTENT_APP_ACCENTS } from "@/lib/ui-accent-colors";
+
 
 export type ResourceSubPage = "main" | "memory" | "vn_assets";
 type MemoryView = "list" | "detail" | "settings";
@@ -18,16 +18,14 @@ const RESOURCE_MENU: Omit<FeaturedCardItem, "onClick">[] = [
         icon: Brain,
         label: "記憶庫",
         desc: "角色記憶檔案",
-        iconColor: BINDING_ACCENTS.memory,
-        glassIcon: "memory",
+        iconColor: "var(--c-icon-active)",
     },
     {
         id: "vn_assets",
         icon: Sparkles,
         label: "漫卷資源",
         desc: "場景與角色立繪",
-        iconColor: CONTENT_APP_ACCENTS.vn,
-        glassIcon: "vn-assets",
+        iconColor: "var(--c-icon-active)",
     },
 ];
 

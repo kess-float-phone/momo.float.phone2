@@ -584,6 +584,7 @@ export function MomentsFeed({ onCloseApp }: MomentsFeedProps) {
                 {posts.length === 0 ? (
                     <div className="feed-empty-state py-10 text-center text-[var(--c-icon)] ts-14">
                         還沒有動態，發一條吧
+                        <button type="button" className="system-primary" onClick={() => setShowCompose(true)}>發佈動態</button>
                     </div>
                 ) : (
                     visiblePosts.map(post => (

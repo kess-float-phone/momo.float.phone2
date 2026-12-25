@@ -117,3 +117,22 @@
 /* 整列仍可開書，刪除鈕在同層開書熱區上方。 */
 .open::after { content: ""; position: absolute; inset: 0; }
 .shelf :global(.reading-list-delete) { z-index: 1; }
+
+.shelf:global(.reading-app-surface) { background-color: transparent !important; }
+.shelf :global(.reading-shelf-title-stack) { text-align: center; }
+.shelf :global(.reading-shelf-appbar) { display: grid; grid-template-columns: 1fr auto 1fr; }
+.shelf :global(.reading-shelf-actions) { justify-self: end; }
+.shelf :global(.reading-book-list) { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px 10px; }
+.entry { min-width: 0; position: relative; }
+.entry[data-recent] { grid-column: 1 / -1; margin-bottom: 0; }
+.entry[data-recent] .open :global(.reading-list-cover) { width: 112px; height: 160px; }
+.entry:not([data-recent]) .open { flex-direction: column; align-items: stretch; padding: 10px; }
+.entry:not([data-recent]) :global(.reading-list-item) { background: none; border: none; position: relative; }
+.entry:not([data-recent]) .open :global(.reading-list-cover) { width: 80%; height: auto; aspect-ratio: .72; align-self: center; }
+.entry:not([data-recent]) :global(.reading-list-delete) { position: absolute; top: 0; right: -7px; margin: 0; background: var(--c-panel); border-radius: 50%; }
+.entry:not([data-recent]) .label { position: absolute; bottom: 100%; white-space: nowrap; }
+.entry:not([data-recent]):has(.label), .entry:not([data-recent]):has(.label) + .entry { margin-top: 34px; }
+.entry .open :global(.reading-list-cover-title) { font: 400 calc(14px * var(--app-text-scale,1)) var(--float-heading); }
+.entry .open :global(.reading-list-title) { font-weight: 400; }
+.entry .open :global(.reading-list-cover) { --cloth: color-mix(in srgb,var(--ui-sky) 70%,var(--ui-depth)); }
+.entry:nth-child(even) .open :global(.reading-list-cover) { --cloth: color-mix(in srgb,var(--c-icon-teal) 70%,var(--ui-depth)); }

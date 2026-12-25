@@ -496,3 +496,15 @@
     opacity: 0.7;
   }
 }
+
+@keyframes open-bound-book {
+  0% { transform: perspective(900px) translateY(18px) scale(.88) rotateY(-55deg); opacity: .2; }
+  35% { transform: perspective(900px) translateY(-4px) scale(.97) rotateY(-28deg); opacity: 1; }
+  100% { transform: perspective(900px) translateY(0) scale(1) rotateY(0); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .phone-shell:not([data-ui-motion="off"]) :is(.diary-entry-list,.reading-book-open) {
+    transform-origin: left center;
+    animation: open-bound-book .42s var(--ease-out);
+  }
+}

@@ -210,3 +210,49 @@
   from { opacity: 0; transform: translateX(14px); }
   to { opacity: 1; transform: none; }
 }
+
+.phone-shell[data-app="settings"] :is(.page-body,.page-menu,.settings-shell), .phone-shell[data-app="theme"] .page-body {
+  background: transparent !important;
+}
+.phone-shell[data-app="settings"] :is(.page-title,.menu-section-title,.settings-menu-section-title,.italic,h1,h2,h3) {
+  font-style: normal !important;
+  transform: none;
+}
+.phone-shell[data-app="theme"] .appearance-menu-section-title { font: 400 calc(14px * var(--app-text-scale,1)) var(--float-body); color: var(--c-text); }
+.phone-shell[data-app="theme"] .is-grid { gap: 20px 8px; }
+.phone-shell[data-app="theme"] .is-frame { background: var(--c-icon-active); color: var(--c-panel); border: 1px solid var(--system-edge); border-radius: var(--ui-radius-card); }
+.phone-shell[data-app="theme"] .is-frame .is-frame-glyph { color: var(--c-panel); }
+.phone-shell[data-app="theme"] .is-cell:has(.is-actions) {
+  grid-column: 1 / -1;
+  padding: 12px;
+  background: var(--system-glass);
+  border-radius: var(--ui-radius-panel);
+}
+.is-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; width: 100%; }
+.is-actions label { display: flex; align-items: center; gap: 8px; width: 100%; color: var(--c-text-title); }
+.is-actions input { min-width: 0; flex: 1; border: none; background: var(--c-input); padding: 10px; border-radius: var(--ui-radius); color: inherit; }
+.is-actions button:not(.system-primary) { background: none; color: var(--c-icon-active); padding: 10px; border: none; }
+.phone-shell .data-management-menu .data-pie-panel { grid-template-columns: 1fr; justify-items: center; }
+.phone-shell .data-management-menu .data-pie-legend { width: 100%; gap: 14px; grid-template-columns: repeat(auto-fit,minmax(138px,1fr)); }
+.phone-shell .data-management-menu :is(.data-pie-name,.data-pie-detail,.data-pie-value,.data-pie-legend-item) {
+  overflow: visible;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: calc(12px * var(--app-text-scale,1));
+  color: var(--c-text);
+}
+.phone-shell .resources-main-menu .card-featured { align-items: flex-start; padding: 26px; gap: 18px; flex-direction: column; min-height: 190px; }
+.phone-shell .resources-main-menu .card-featured-label { font: 400 calc(23px * var(--app-text-scale,1)) var(--float-heading); }
+.phone-shell .resources-main-menu .card-icon { width: 50px; height: 50px; border-radius: var(--ui-radius-card); }
+.phone-shell .resources-main-menu .card-featured-desc { display: block; margin-top: 6px; color: var(--c-text); font-size: 14px; }
+.phone-shell[data-app="resources"] .memory-detail-scroll :is(.menu-item,.menu-group,.memory-source-chips,.mem-entry-add-btn,.mem-entry-clear-btn) {
+  padding-block: 7px;
+  margin-block: 3px;
+  box-shadow: none;
+}
+.phone-shell[data-app="resources"] .mem-entry-clear-btn { background: transparent; color: var(--c-text); }
+.phone-shell .resources-main-menu .card-featured { position: relative; justify-content: center; }
+.phone-shell .resources-main-menu .card-featured-chevron { position: absolute; right: 20px; top: 28px; }
+.phone-shell[data-app="theme"] .is-frame .ac-image { --c-desktop-icon: var(--c-panel); --glyph-sky: var(--c-panel); --glyph-apricot: var(--c-panel); }
+.phone-shell[data-app="theme"] .is-label { font-size: calc(12px * var(--app-text-scale,1)); }
+.phone-shell .data-management-menu :is(.data-chip-label,.menu-desc,small,p), .phone-shell[data-app="resources"] :is(.mem-picker-cover-title,.mem-picker .ui-chip,.mem-picker-footer span) { font-size: calc(11px * var(--app-text-scale,1)); }
