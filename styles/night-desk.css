@@ -1,0 +1,51 @@
+/* 桌面、裝扮、外觀、資源庫的深色：灰藍夜空（public/art/home/sky-dark.webp，構圖和白天的 dusk-sky.webp 完全重疊）和透灰玻璃。
+   只管 Float 自己的深色（data-float-dark="app"）；美化包的深色、使用者自己的桌布都不碰。
+   色票寫在 :root（權重和 tokens.css 一樣），使用者在「主題色」自訂的顏色排在後面，照樣蓋得過。 */
+:root:where([data-float-theme="dark"][data-float-dark="app"]) {
+  --home-wallpaper: url("/art/home/sky-dark.webp");
+  --c-home-glass: rgb(62 74 88 / 36%);
+  --c-home-card: rgb(62 74 88 / 34%);
+  --c-desktop-icon-box: rgb(62 74 88 / 46%);
+  --c-home-sub: #e3e7ec;
+}
+:root:where([data-float-theme="dark"][data-float-dark="app"]):where(:has(.phone-shell:is([data-app=""], [data-app="theme"], [data-app="resources"]))) {
+  --c-header-bg: #2a3542;
+  --c-page-body-bg: #222c38;
+  --c-panel: #3a4653;
+  --c-panel-border: #5f6b76;
+  --c-card: rgb(64 76 90 / 60%);
+  --c-card-border: #59656f;
+  --c-text-title: #f7f6f4;
+  --c-text: #d5dae0;
+  --c-icon: #c0c8d1;
+  --c-icon-active: #e9edf2;
+  --c-input: #303c49;
+  --c-danger: #ff9d94;
+  --ui-sky: #b7c6d6;
+  --ui-iris: #c8d1da;
+  --ui-apricot: #e9c3a0;
+  --ui-depth: #0a1017;
+  --system-header: linear-gradient(180deg, rgb(31 42 56), rgb(41 53 68));
+}
+:where([data-float-theme="dark"][data-float-dark="app"]) .phone-wallpaper:not([data-custom]) { background-color: #26323f !important; } /* 圖還沒到先是夜色，不會閃白 */
+
+[data-float-theme="dark"][data-float-dark="app"] .phone-shell:is([data-app="theme"], [data-app="resources"]) {
+  --system-sky: linear-gradient(180deg, rgb(24 33 44 / 30%), rgb(24 33 44 / 46%) 30%, rgb(24 33 44 / 52%) 60%, rgb(20 28 38 / 62%));
+  --system-glass: var(--c-card);
+  --system-edge: rgb(255 255 255 / 13%);
+  --system-scrim: rgb(10 16 23 / 14%);
+}
+[data-float-theme="dark"][data-float-dark="app"] .phone-shell[data-app="resources"] .chat-tab-bar { background: rgb(58 70 83 / 82%); }
+[data-float-theme="dark"][data-float-dark="app"] .phone-shell[data-app="theme"] .ac-sheet {
+  background: color-mix(in srgb, var(--c-panel) 80%, transparent);
+  -webkit-backdrop-filter: blur(22px);
+  backdrop-filter: blur(22px);
+  box-shadow: 0 6px 26px rgb(10 16 23 / 26%), inset 0 0 0 .6px rgb(255 255 255 / 14%);
+}
+/* 天氣卡墊的淡底原本偏紫，夜空上改中性灰 */
+[data-float-theme="dark"][data-float-dark="app"] .phone-shell:not([data-widget-effect="transparent"]) .icon-grid .wg-weather::before { background: linear-gradient(rgb(24 32 42 / 12%), rgb(24 32 42 / 34%)); }
+[data-float-theme="dark"][data-float-dark="app"] .phone-shell[data-app="resources"] .ui-swipe-action[data-variant="delete"] { background: #a94f49; }
+/* 沒有封面的歌、音樂 App 的空畫面：白天用晨昏的天空，夜裡換成同一片夜空 */
+:where([data-float-theme="dark"][data-float-dark="app"]) img[src="/dusk-sky.webp"] { content: url("/art/home/sky-dark.webp"); }
+[data-float-theme="dark"][data-float-dark="app"] :is(.mp-lumen .mp-cover, .music-now-bar-cover) { background-image: url("/art/home/sky-dark.webp"); }
+[data-float-theme="dark"][data-float-dark="app"] .phone-shell[data-app="resources"] .memory-source-chips { --chip-accent: #dfe6ed !important; }
