@@ -1,0 +1,178 @@
+/* 朋友圈：黃昏天空底、雲海上的深藍玻璃貼文。只換顏色與質感，不改任何位置和大小。
+   範圍只到 .moments-art（朋友圈這一頁）與 .moments-modal（它開出來的彈窗）。
+   匯入的美化包接管朋友圈時整組不套；自訂 CSS 自己鋪了底色時，元件不會掛 .moments-art。
+   權重刻意不高於 chat.css 原有的規則：使用者的 CSS 原本蓋得過的，現在一樣蓋得過。 */
+.moments-sky { z-index: 0; transform-origin: top; }
+:where(html[data-float-dark~="moments"]) .moments-sky { display: none; }
+
+:where(html:not([data-float-dark~="moments"])) {
+  .moments-art, .moments-modal {
+    --mo-ink: #263150;
+    --mo-paper: #fdfcfb;
+    --mo-muted: #d3d9e8;
+    --mo-line: rgb(255 255 255 / 20%);
+    --mo-solid: #2e385a;
+    --mo-glass: rgb(46 56 90 / 88%);
+    --mo-peach: #f2b184;
+    --mo-scrim: rgb(10 18 40 / 52%);
+    --mo-ring: rgb(255 255 255 / 82%);
+    --mo-header: linear-gradient(#94aed6, #c8bfd8 72%, #e2bfb4);
+  }
+
+  /* 天空往上收之後，底下接雲海最深的顏色 */
+  .chat-main-content:has(> .moments-sky) { background: #111c34 !important; }
+
+  /* 這一頁和它的彈窗都讀同一組夜藍色票 */
+  .phone-shell[data-app] .moments-feed-page.moments-art.moments-art,
+  body > .moments-modal {
+    --c-text-title: var(--mo-paper);
+    --c-text: var(--mo-muted);
+    --c-icon: var(--mo-muted);
+    --c-panel: var(--mo-solid);
+    --c-panel-border: var(--mo-line);
+    --c-card: var(--mo-solid);
+    --c-card-border: var(--mo-line);
+    --c-input: rgb(255 255 255 / 10%);
+    --c-input-border: rgb(255 255 255 / 18%);
+    --c-icon-active: #dfe7f7;
+    --c-on-active: #1f2a4a;
+    --c-page-body-bg: var(--mo-solid);
+    --c-danger: #ffa79c;
+    --ui-hairline: var(--mo-line);
+    --ui-press: rgb(255 255 255 / 10%);
+    --system-glass: linear-gradient(var(--mo-glass), var(--mo-glass)) padding-box;
+    --system-header: linear-gradient(transparent, transparent);
+    --system-scrim: var(--mo-scrim);
+  }
+
+  .moments-art,
+  .moments-art > .page-body { background: transparent !important; }
+  .moments-art .page-header { background: var(--system-header) !important; border-bottom-color: transparent !important; }
+
+  /* 標題列沒有底色，捲上去的貼文在標題列下緣裁掉，不會跟標題疊字；
+     開著彈窗時不能裁（彈窗在同一層），改成鋪底色。 */
+  .moments-art > .page-body { clip-path: inset(0); color: var(--mo-paper); }
+  .moments-art.is-scrolled > .page-body {
+    clip-path: inset(calc(var(--page-header-safe-top, 48px) + var(--page-header-content-height, 54px)) 0 0);
+  }
+  .moments-art > .page-body:has(.modal-overlay) { clip-path: none !important; transition: none !important; }
+  .phone-shell[data-app] .moments-feed-page.moments-art.is-scrolled:has(> .page-body .modal-overlay) { --system-header: var(--mo-header); }
+  .phone-shell[data-app] .moments-art > .page-header :is(.page-title, .page-back-btn) { color: var(--mo-ink); }
+  .phone-shell[data-app] .moments-art.has-cover:not(.is-scrolled) > .page-header .page-back-btn { color: #fff; }
+  .moments-art:not(.has-cover) > .page-header .page-back-btn { filter: none !important; }
+
+  /* ── 封面與個人資料：沒有封面時天空就是封面，字用墨色壓在亮天空上 ── */
+  .moments-art:not(.has-cover) .feed-cover-bg { background: transparent; }
+  .moments-art:not(.has-cover) .feed-cover-shell {
+    --c-text-title: var(--mo-ink);
+    --c-text: var(--mo-ink);
+    --c-icon: var(--mo-ink);
+    --c-icon-active: var(--mo-ink);
+    --c-input: rgb(255 255 255 / 34%);
+  }
+  /* 換過封面：照片深淺不一定，名字那一帶墊一層夜藍、字用白色；底圖上半也收暗，照片直接接到雲海 */
+  .moments-sky:has(+ .has-cover) { --art-veil: linear-gradient(rgb(20 30 56 / 90%) 40%, transparent 52%); }
+  .moments-art.has-cover { --mo-ink: #fdfcfb; --mo-header: linear-gradient(#1c2743, #243050); }
+  .moments-art.has-cover .feed-profile {
+    background: linear-gradient(transparent 48%, rgb(20 30 56 / 80%) 72%, rgb(20 30 56 / 80%) 94%, transparent);
+  }
+  .moments-art .feed-profile-name {
+    color: var(--c-text-title) !important;
+    font-family: var(--float-heading, inherit);
+    font-weight: 500;
+  }
+  .moments-art .feed-profile-avatar { border-color: var(--mo-ring) !important; }
+  .moments-art .feed-notif-banner { background: var(--mo-solid); color: var(--mo-paper); box-shadow: inset 0 0 0 1px var(--mo-line); }
+
+  /* ── 貼文：一整張玻璃卡。左右內縮 8px 用透明邊框讓出來，內距同減 8px，文字位置不變 ── */
+  .moments-art .feed-post {
+    background: var(--system-glass) !important;
+    border-inline: 8px solid transparent !important;
+    border-bottom-color: transparent !important;
+    padding-inline: 8px !important;
+    box-shadow: inset 1px 0 var(--mo-line), inset -1px 0 var(--mo-line), inset 0 -1px var(--mo-line) !important;
+  }
+  .phone-shell[data-app] .moments-feed-page.moments-art .feed-post { border-color: transparent !important; }
+  .moments-art .feed-post:where(:not(.feed-post + *)) {
+    border-start-start-radius: 32px 24px !important;
+    border-start-end-radius: 32px 24px !important;
+    box-shadow: inset 1px 0 var(--mo-line), inset -1px 0 var(--mo-line), inset 0 1px var(--mo-line), inset 0 -1px var(--mo-line) !important;
+  }
+  .moments-art .feed-post:where(:not(:has(+ .feed-post))) {
+    border-end-start-radius: 32px 24px !important;
+    border-end-end-radius: 32px 24px !important;
+  }
+  .moments-art :is(.feed-post-author-name, .feed-comment-author, .feed-post-content, .feed-comment-body) { color: var(--mo-paper) !important; }
+  .moments-art :is(.feed-post-location, .feed-like-summary, .feed-post-time) { color: var(--mo-muted) !important; }
+  .moments-art .feed-post-author-name { font-family: var(--float-heading, inherit); font-weight: 500 !important; }
+  /* 原本再打淡一層的小字，在玻璃上要讀得清楚 */
+  .moments-art :is(.feed-post-location, .feed-post-more-btn, .feed-like-summary-icon, .feed-like-summary-text, .feed-comment-author, .feed-comment-reply-target, .feed-post-photo-description, .feed-inline-translation-toggle) { opacity: 1; }
+  .moments-art .feed-post-like-btn { --c-danger: var(--mo-peach); }
+  .moments-art .chat-load-more-button { background: var(--mo-solid); color: var(--mo-paper); }
+
+  /* 桌面舊的「朋友圈」圖示（data-app="moments"）和聊天 App 的分頁對齊成同一套位置 */
+  .phone-shell[data-app="moments"] .moments-art {
+    .feed-post-action-row { margin-inline-start: 48px; }
+    .feed-profile-info { min-width: 0; }
+    .feed-profile-stats { flex-wrap: wrap; gap: 6px 10px; }
+    .feed-post-photo-description { font-style: normal; }
+  }
+
+  /* ── 選單、留言輸入、發文、彈窗 ── */
+  .moments-art .feed-post-action-menu { background: var(--mo-solid); border-color: var(--mo-line); box-shadow: 0 14px 34px rgb(10 18 40 / 40%); }
+  .moments-art .feed-comment-modal-backdrop { background: var(--mo-scrim); }
+  :is(.moments-art, .moments-modal) {
+    :is(.feed-comment-modal-dialog, .compose-modal, .modal-dialog) {
+      background: var(--mo-solid);
+      color: var(--mo-paper);
+      box-shadow: inset 0 0 0 1px var(--mo-line), 0 18px 44px rgb(10 18 40 / 38%);
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+    }
+    :is(.feed-comment-modal-send, .compose-inline-btn, .ui-btn-primary, .ui-btn-action) { background: #dfe7f7; color: #1f2a4a; }
+    .ui-btn-danger { background: #ffa79c; color: #3a1518; }
+    .ui-btn-ghost { background: rgb(255 255 255 / 10%); color: var(--mo-paper); }
+    :is(input, textarea)::placeholder { color: var(--mo-muted); opacity: .8; }
+  }
+  .phone-shell[data-app] .moments-art .ui-btn-danger { background: rgb(255 167 156 / 17%); }
+  .moments-art .compose-photo-remove { background: #dfe7f7; color: #1f2a4a; }
+  body > .moments-modal { background: var(--mo-scrim); color: var(--mo-paper); }
+}
+
+/* Float 自己的深色：同一片天空壓暗 */
+:where(html[data-float-theme="dark"][data-float-dark="app"]) {
+  .chat-main-content:has(> .moments-sky) { background: #0a1428 !important; }
+  .moments-sky { --art-veil: linear-gradient(rgb(10 20 42 / 74%), rgb(9 18 38 / 66%) 42%, rgb(8 17 36 / 74%)); }
+  .moments-sky:has(+ .has-cover) { --art-veil: linear-gradient(rgb(16 25 46 / 92%) 40%, rgb(8 17 36 / 74%) 52%); }
+  .moments-art, .moments-modal {
+    --mo-ink: #eaf0fc;
+    --mo-paper: #f2f5fc;
+    --mo-muted: #bac6dc;
+    --mo-line: rgb(190 210 245 / 17%);
+    --mo-solid: #17223e;
+    --mo-glass: rgb(23 34 62 / 88%);
+    --mo-ring: rgb(214 226 250 / 62%);
+    --mo-header: linear-gradient(#2d3a57, #3a4058);
+  }
+  .moments-art:not(.has-cover) .feed-cover-shell { --c-input: rgb(255 255 255 / 12%); }
+}
+
+/* ── 捲動 ──
+   地平線跟著個人資料一起往上走，停在標題列下緣，貼文永遠落在雲海上，玻璃就能放透。
+   只用 transform 跟著捲動條，不跑程式。不支援或關掉動效時天空不動、貼文用上面較實的底。 */
+@supports (animation-timeline: scroll()) and (timeline-scope: --moments) {
+  @media (prefers-reduced-motion: no-preference) {
+    :where(.phone-shell:not([data-ui-motion="off"])) {
+      .chat-main-content:has(> .moments-sky) { timeline-scope: --moments; }
+      .moments-art > .page-body { scroll-timeline: --moments block; transition: clip-path 200ms var(--ease-out, ease-out); }
+      .moments-sky {
+        animation: moments-sky linear both;
+        animation-timeline: --moments;
+        animation-range: 0 262px;
+      }
+      .moments-art { --mo-glass: rgb(56 64 100 / 56%); }
+    }
+    :where(html[data-float-theme="dark"][data-float-dark="app"] .phone-shell:not([data-ui-motion="off"])) .moments-art { --mo-glass: rgb(26 36 64 / 62%); }
+  }
+}
+@keyframes moments-sky { to { transform: scaleY(.28); } }

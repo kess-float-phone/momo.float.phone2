@@ -8,15 +8,17 @@ import { createPortal } from "react-dom";
  */
 export function GeneratedImageErrorDialog({
     message,
+    className = "",
     onClose,
 }: {
     message: string;
+    className?: string;
     onClose: () => void;
 }) {
     if (typeof document === "undefined") return null;
     return createPortal(
         <div
-            className="modal-overlay"
+            className={`modal-overlay ${className}`}
             data-ui="modal"
             onPointerDown={e => e.stopPropagation()}
             onPointerUp={e => e.stopPropagation()}

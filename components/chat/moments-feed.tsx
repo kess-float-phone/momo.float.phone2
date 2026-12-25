@@ -10,6 +10,7 @@ import type { MomentComment, MomentPost } from "@/lib/moments-types";
 import { MomentPostCard } from "./moment-post-card";
 import { MomentsCompose } from "./moments-compose";
 import { ConfirmDialog } from "@/components/ui/modal";
+import { ArtBackdrop } from "@/components/ui/art-backdrop";
 import { PageShell } from "@/components/ui/page-shell";
 import { AlertCircle, RefreshCw } from "lucide-react";
 import { kvGet, kvSet, registerKvMigration } from "@/lib/kv-db";
@@ -42,7 +43,19 @@ type MomentsFeedProps = {
     onCloseApp: () => void;
 };
 
+/** 自訂 CSS 有沒有替朋友圈鋪自己的底色（var() 只是沿用主題色，不算）。
+ *  有的話維持原本的樣子，不蓋天空底圖，免得使用者配好的字色對不上。 */
+function hasCustomMomentsBackground(): boolean {
+    if (typeof document === "undefined") return false;
+    const css = [
+        kvGet("chat-app-custom-css") || "",
+        document.getElementById("ai-phone-global-custom-css")?.textContent || "",
+    ].join("\n").replace(/\/\*[\s\S]*?\*\//g, "");
+    return /\.(?:moments-feed-page|feed-post)(?![\w-])[^{}]*\{[^{}]*background(?:-color|-image)?\s*:\s*(?!var\(|transparent|none|inherit|initial|unset)[^;\s}]/.test(css);
+}
+
 export function MomentsFeed({ onCloseApp }: MomentsFeedProps) {
+    const [skyArt] = useState(() => !hasCustomMomentsBackground());
     const [posts, setPosts] = useState<MomentPost[]>([]);
     const [showCompose, setShowCompose] = useState(false);
     const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
@@ -405,9 +418,11 @@ export function MomentsFeed({ onCloseApp }: MomentsFeedProps) {
         {photoFailureNotice && (
             <GeneratedImageErrorDialog
                 message={photoFailureNotice}
+                className={skyArt ? "moments-modal" : undefined}
                 onClose={() => setPhotoFailureNotice(null)}
             />
         )}
+        {skyArt && <ArtBackdrop src="/art/chat/sky.webp" tone="#92acd5" className="moments-sky" />}
         <PageShell
             title="朋友圈"
             onBack={onCloseApp}
@@ -437,7 +452,7 @@ export function MomentsFeed({ onCloseApp }: MomentsFeedProps) {
                     </svg>
                 </button>
             </>}
-            className={`moments-feed-page ${coverUrl ? "has-cover" : ""} ${headerScrolled ? "is-scrolled" : ""} ${activeComposer ? "has-comment-modal" : ""}`}
+            className={`moments-feed-page ${skyArt ? "moments-art" : ""} ${coverUrl ? "has-cover" : ""} ${headerScrolled ? "is-scrolled" : ""} ${activeComposer ? "has-comment-modal" : ""}`}
             bodyRef={scrollRef}
             footer={showCompose ? (
                 <MomentsCompose
@@ -591,6 +606,7 @@ export function MomentsFeed({ onCloseApp }: MomentsFeedProps) {
                         <MomentPostCard
                             key={post.id}
                             post={post}
+                            modalClassName={skyArt ? "moments-modal" : undefined}
                             onUpdate={refreshPosts}
                             onRequestDelete={setConfirmDeleteId}
                             onOpenCommentComposer={openCommentComposer}

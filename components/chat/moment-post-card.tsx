@@ -26,6 +26,8 @@ import { ConfirmDialog } from "@/components/ui";
 
 type Props = {
     post: MomentPost;
+    /** 掛在 body 的彈窗要一起套用的樣式 */
+    modalClassName?: string;
     onUpdate: () => void;
     onRequestDelete?: (postId: string) => void;
     onOpenCommentComposer?: (post: MomentPost) => void;
@@ -38,7 +40,7 @@ function MomentDefaultAvatar({ alt = "" }: { alt?: string }) {
     return <img src={DEFAULT_MOMENT_AVATAR_SRC} alt={alt} className="feed-default-avatar w-full h-full object-cover" />;
 }
 
-export function MomentPostCard({ post, onUpdate, onRequestDelete, onOpenCommentComposer, onOpenReplyComposer }: Props) {
+export function MomentPostCard({ post, modalClassName = "", onUpdate, onRequestDelete, onOpenCommentComposer, onOpenReplyComposer }: Props) {
     const [comments, setComments] = useState<MomentComment[]>(() => loadMomentComments(post.id));
     const [showPhotoPromptEditor, setShowPhotoPromptEditor] = useState(false);
     const [photoPromptDraft, setPhotoPromptDraft] = useState("");
@@ -417,7 +419,7 @@ export function MomentPostCard({ post, onUpdate, onRequestDelete, onOpenCommentC
                 />
             )}
             {showPhotoPromptEditor && typeof document !== "undefined" && createPortal(
-                <div className="modal-overlay" data-ui="modal" onClick={() => setShowPhotoPromptEditor(false)}>
+                <div className={`modal-overlay ${modalClassName}`} data-ui="modal" onClick={() => setShowPhotoPromptEditor(false)}>
                     <div className="modal-dialog feed-post-photo-prompt-dialog" data-ui="modal-dialog" onClick={e => e.stopPropagation()}>
                         <div className="modal-header" data-ui="modal-header">
                             <h3 className="modal-title">重新生成圖片</h3>
@@ -463,12 +465,13 @@ export function MomentPostCard({ post, onUpdate, onRequestDelete, onOpenCommentC
             {photoFailureNotice && (
                 <GeneratedImageErrorDialog
                     message={photoFailureNotice}
+                    className={modalClassName}
                     onClose={() => setPhotoFailureNotice("")}
                 />
             )}
 
             {editingPostOpen && typeof document !== "undefined" && createPortal(
-                <div className="modal-overlay" data-ui="modal" onClick={() => setEditingPostOpen(false)}>
+                <div className={`modal-overlay ${modalClassName}`} data-ui="modal" onClick={() => setEditingPostOpen(false)}>
                     <div className="modal-dialog feed-post-edit-dialog" data-ui="modal-dialog" onClick={e => e.stopPropagation()}>
                         <div className="modal-header" data-ui="modal-header">
                             <h3 className="modal-title">編輯貼文</h3>
@@ -521,7 +524,7 @@ export function MomentPostCard({ post, onUpdate, onRequestDelete, onOpenCommentC
             )}
 
             {editingComment && typeof document !== "undefined" && createPortal(
-                <div className="modal-overlay" data-ui="modal" onClick={() => setEditingComment(null)}>
+                <div className={`modal-overlay ${modalClassName}`} data-ui="modal" onClick={() => setEditingComment(null)}>
                     <div className="modal-dialog feed-post-edit-dialog" data-ui="modal-dialog" onClick={e => e.stopPropagation()}>
                         <div className="modal-header" data-ui="modal-header">
                             <h3 className="modal-title">編輯留言</h3>
