@@ -394,7 +394,7 @@ export function MomentPostCard({ post, onUpdate, onRequestDelete, onOpenCommentC
                     <div className="feed-post-photo-retry-stack">
                         <div className="feed-post-photo-retry-row">
                             <div
-                                className="feed-post-photo-description ts-13 italic leading-[1.8] opacity-80 text-[var(--c-text)] px-4 py-3 block w-full"
+                                className="feed-post-photo-description ts-13 leading-[1.8] opacity-80 text-[var(--c-text)] px-4 py-3 block w-full"
                                 style={{ background: "color-mix(in srgb, var(--c-text) 10%, transparent)", borderRadius: 0, cursor: canRetryPhoto ? "pointer" : undefined }}
                                 onClick={canRetryPhoto ? (e => { e.stopPropagation(); setShowFallbackPreview(true); }) : undefined}
                             >
@@ -524,16 +524,16 @@ export function MomentPostCard({ post, onUpdate, onRequestDelete, onOpenCommentC
                 <div className="modal-overlay" data-ui="modal" onClick={() => setEditingComment(null)}>
                     <div className="modal-dialog feed-post-edit-dialog" data-ui="modal-dialog" onClick={e => e.stopPropagation()}>
                         <div className="modal-header" data-ui="modal-header">
-                            <h3 className="modal-title">編輯評論</h3>
+                            <h3 className="modal-title">編輯留言</h3>
                         </div>
                         <div className="modal-body feed-post-edit-body" data-ui="modal-body">
                             <label className="feed-post-edit-field">
-                                <span>評論內容</span>
+                                <span>留言內容</span>
                                 <textarea
                                     className="ui-textarea feed-post-edit-textarea feed-post-edit-textarea-small"
                                     value={commentDraft}
                                     onChange={e => setCommentDraft(e.target.value)}
-                                    placeholder="輸入評論內容"
+                                    placeholder="輸入留言內容"
                                 />
                             </label>
                         </div>
@@ -556,11 +556,11 @@ export function MomentPostCard({ post, onUpdate, onRequestDelete, onOpenCommentC
 
             {deleteCommentTarget && (
                 <ConfirmDialog
-                    title="刪除這條評論？"
+                    title="刪除這則留言？"
                     message={(() => {
                         const descendantCount = getCommentDescendantCount(deleteCommentTarget.id);
                         return descendantCount > 0
-                            ? `這條評論下還有 ${descendantCount} 條回覆，刪除後會一併刪除。`
+                            ? `這則留言下還有 ${descendantCount} 則回覆，會一起刪除。`
                             : "刪除後無法恢復。";
                     })()}
                     icon={Trash2}
@@ -659,7 +659,7 @@ export function MomentPostCard({ post, onUpdate, onRequestDelete, onOpenCommentC
                                                     <button
                                                         type="button"
                                                         title="回覆"
-                                                        aria-label="回覆評論"
+                                                        aria-label="回覆留言"
                                                         onClick={(e) => {
                                                             e.stopPropagation();
                                                             handleReply(root);
@@ -672,7 +672,7 @@ export function MomentPostCard({ post, onUpdate, onRequestDelete, onOpenCommentC
                                                         <button
                                                             type="button"
                                                             title="編輯"
-                                                            aria-label="編輯評論"
+                                                            aria-label="編輯留言"
                                                             onClick={(e) => {
                                                                 e.stopPropagation();
                                                                 openCommentEditor(root);
@@ -684,7 +684,7 @@ export function MomentPostCard({ post, onUpdate, onRequestDelete, onOpenCommentC
                                                         <button
                                                             type="button"
                                                             title="刪除"
-                                                            aria-label="刪除評論"
+                                                            aria-label="刪除留言"
                                                             onClick={(e) => {
                                                                 e.stopPropagation();
                                                                 setDeleteCommentTarget(root);
@@ -744,7 +744,7 @@ export function MomentPostCard({ post, onUpdate, onRequestDelete, onOpenCommentC
                                                                     <button
                                                                         type="button"
                                                                         title="回覆"
-                                                                        aria-label="回覆評論"
+                                                                        aria-label="回覆留言"
                                                                         onClick={(e) => {
                                                                             e.stopPropagation();
                                                                             handleReply(reply);
@@ -757,7 +757,7 @@ export function MomentPostCard({ post, onUpdate, onRequestDelete, onOpenCommentC
                                                                         <button
                                                                             type="button"
                                                                             title="編輯"
-                                                                            aria-label="編輯評論"
+                                                                            aria-label="編輯留言"
                                                                             onClick={(e) => {
                                                                                 e.stopPropagation();
                                                                                 openCommentEditor(reply);
@@ -769,7 +769,7 @@ export function MomentPostCard({ post, onUpdate, onRequestDelete, onOpenCommentC
                                                                         <button
                                                                             type="button"
                                                                             title="刪除"
-                                                                            aria-label="刪除評論"
+                                                                            aria-label="刪除留言"
                                                                             onClick={(e) => {
                                                                                 e.stopPropagation();
                                                                                 setDeleteCommentTarget(reply);

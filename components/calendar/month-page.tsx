@@ -76,7 +76,7 @@ function MonthSheet({ offset, todayIso, itemsByDate, cycleMap, isPromise, select
               <span className="calendar-month-face">
                 {special ? (
                   <span className="calendar-month-icon" data-color={special.colorKey} aria-hidden="true">
-                    <SpecialIcon item={special} size={16} />
+                    <SpecialIcon item={special} size={10} />
                     {specials.length > 1 ? <i className="calendar-month-more" /> : null}
                   </span>
                 ) : null}
@@ -249,12 +249,17 @@ export function CalendarMonthPage({
         <div className="calendar-apple-topbar">
           <button type="button" className="calendar-pill-btn calendar-back-btn" onClick={onClose} aria-label="返回桌面">
             <ChevronLeft size={19} />
-            {ref.year}年
           </button>
           <h1 className="calendar-topbar-space">日曆</h1>
-          <button type="button" className="calendar-icon-btn" onClick={onOpenTheme} aria-label="主題與自定義">
-            <Palette size={17} />
-          </button>
+          <div className="calendar-topbar-actions">
+            {/* 不在本月就翻回本月；在本月就選回今天 */}
+            <button type="button" className="calendar-pill-btn" onClick={() => (offset === 0 ? onSelectDay(todayIso) : goTo(0))}>
+              今天
+            </button>
+            <button type="button" className="calendar-icon-btn" onClick={onOpenTheme} aria-label="主題與自定義">
+              <Palette size={17} />
+            </button>
+          </div>
         </div>
         {ownerStrip}
       </div>
@@ -356,12 +361,6 @@ export function CalendarMonthPage({
       </div>
 
       <div className="calendar-bottom-fade" aria-hidden="true" />
-      <div className="calendar-float-bar">
-        {/* 不在本月就翻回本月；在本月就選回今天 */}
-        <button type="button" className="calendar-pill-btn" onClick={() => (offset === 0 ? onSelectDay(todayIso) : goTo(0))}>
-          今天
-        </button>
-      </div>
     </div>
   );
 }

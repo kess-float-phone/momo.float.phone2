@@ -2360,6 +2360,18 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
         if (el) el.scrollTop = el.scrollHeight;
     }, [offlineMode, offlineTurns.length, isOfflineGenerating, pendingOfflineUserText]);
 
+    // 線下切回線上：訊息列整個重掛，捲動位置還停在線下那邊，要回到最新一則
+    const wasOfflineRef = useRef(offlineMode);
+    useLayoutEffect(() => {
+        const wasOffline = wasOfflineRef.current;
+        wasOfflineRef.current = offlineMode;
+        if (!wasOffline || offlineMode) return;
+        const toBottom = () => { const el = scrollRef.current; if (el) el.scrollTop = el.scrollHeight; };
+        toBottom();
+        const frame = window.requestAnimationFrame(toBottom);
+        return () => window.cancelAnimationFrame(frame);
+    }, [offlineMode]);
+
     // 流式預覽增量更新時跟隨滾動到底：僅在使用者本來就停在底部附近時跟隨，
     // 使用者上翻歷史/檢視舊訊息時絕不拽回底部（否則長回覆生成中根本無法閱讀）。
     const isNearBottomRef = useRef(true);
@@ -4776,7 +4788,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
             return;
         }
         if (offlineMode && isOfflineGenerating) {
-            showChatToast("線下回復生成中");
+            showChatToast("線下回覆產生中");
             return;
         }
         cancelFollowUp(session.id);
@@ -4829,7 +4841,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
 
     const handleOfflineSend = (inputText: string): boolean => {
         if (isOfflineGenerating || activeOfflineGenerationRuns.has(session.id)) {
-            showChatToast("線下回復生成中");
+            showChatToast("線下回覆產生中");
             return false;
         }
         const currentText = inputText.trim();
@@ -4983,7 +4995,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
 
     const handleOfflineRetryFrom = async (turnId: string, confirmed = false) => {
         if (isOfflineGenerating) {
-            showChatToast("線下回復生成中");
+            showChatToast("線下回覆產生中");
             return;
         }
         const idx = offlineTurns.findIndex(turn => turn.id === turnId);
@@ -5672,7 +5684,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                         <button onClick={() => { setVoiceTextIds(prev => { const next = new Set(prev); if (next.has(m.id)) next.delete(m.id); else next.add(m.id); return next; }); setActiveMessageId(null); }} className="ctx-menu-btn">轉文字</button>
                     )}
                     {m.role === "user" && (
-                        <button onClick={() => handleRetractMessage(storedMessageId)} className="ctx-menu-btn">撤回訊息</button>
+                        <button onClick={() => handleRetractMessage(storedMessageId)} className="ctx-menu-btn">收回訊息</button>
                     )}
                     {m.role === "assistant" && (
                         <button onClick={() => handleRetry(storedMessageId)} className="ctx-menu-btn ctx-menu-btn-danger">重試以下</button>
@@ -6420,8 +6432,8 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                                             <button
                                                 type="button"
                                                 className="chat-offline-menu-trigger"
-                                                aria-label="線下回復操作"
-                                                title="線下回復操作"
+                                                aria-label="線下回覆操作"
+                                                title="線下回覆操作"
                                                 onPointerDown={(e) => {
                                                     e.stopPropagation();
                                                     handleMessagePointerCancel();
@@ -6526,7 +6538,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                                     </div>
                                 ) : (
                                     <div className="chat-offline-generating">
-                                        <span>線下回復生成中</span>
+                                        <span>線下回覆產生中</span>
                                     </div>
                                 )}
                             </div>
@@ -6588,7 +6600,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                                             <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z" />
                                         </svg>
                                     )}
-                                    <span>{vcGroup.callType === "video" ? "視訊通話" : "語音通話"}{vcGroup.duration ? ` ${vcGroup.duration}` : ""}{chatCount > 0 ? ` · ${chatCount}條訊息` : ""}</span>
+                                    <span>{vcGroup.callType === "video" ? "視訊通話" : "語音通話"}{vcGroup.duration ? ` ${vcGroup.duration}` : ""}{chatCount > 0 ? ` · ${chatCount} 則訊息` : ""}</span>
                                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"
                                         className="ui-chevron-down-flip" {...(isExpanded ? { "data-open": "" } : {})}>
                                         <polyline points="6 9 12 15 18 9" />
@@ -6868,7 +6880,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                                         className="chat-sys-msg mx-auto relative cursor-pointer"
                                         {...(activeMessageId === msg.id ? { "data-active": "" } : {})}
                                     >
-                                        {msg.role === "user" ? "你" : (character?.name || "對方")}撤回了一條訊息
+                                        {msg.role === "user" ? "你" : (character?.name || "對方")}收回了一則訊息
                                         {activeMessageId === msg.id && renderDeleteOnlyContextMenu(() => handleDeleteMessage(getStoredActionMessageId(msg)), () => startMultiSelectFromMessage(msg))}
                                     </div>
                                 ) : (
@@ -7230,8 +7242,8 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                     title="刪除選中訊息？"
                     message={
                         multiDeleteTargetIds.length > selectedMessageIds.size
-                            ? `將刪除已選訊息，並一併刪除相鄰已選訊息之間的隱藏曆史。實際刪除 ${multiDeleteTargetIds.length} 條，刪除後無法恢復。`
-                            : `將刪除已選的 ${multiDeleteTargetIds.length} 條訊息，刪除後無法恢復。`
+                            ? `會刪除已選訊息，連同它們之間看不到的紀錄，共 ${multiDeleteTargetIds.length} 則，刪除後無法復原。`
+                            : `會刪除已選的 ${multiDeleteTargetIds.length} 則訊息，刪除後無法復原。`
                     }
                     icon={AlertCircle}
                     variant="danger"
@@ -7573,7 +7585,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                         <div className="flex items-center justify-between gap-3">
                             <div className="flex flex-col gap-1">
                                 <span className="menu-label">
-                                    {editingOfflineTarget.role === "user" ? "編輯線下輸入" : "編輯線下回復"}
+                                    {editingOfflineTarget.role === "user" ? "編輯線下輸入" : "編輯線下回覆"}
                                 </span>
                                 <span className="menu-desc !mt-0">
                                     {editingOfflineTarget.role === "user"

@@ -2,7 +2,8 @@
 
 // 私聊標頭的「此刻」：點開是一個小面板——他此刻在做什麼、狀態、心情、今天的日程（點一項看細節）。
 // 只讀快取，點開才請求，不寫進聊天或記憶。本體角色只看心情。
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { CalendarDays, Clock } from "lucide-react";
 import { canShowNow, formatStateValues, getLatestStateValues, getNowMoment, isNowMoodOnly, type NowResult } from "@/lib/now-moment";
 import { getMoodState, moodBaselineLabel } from "@/lib/mood-tracker";
@@ -49,6 +50,7 @@ export function NowMomentChip({ characterId, characterName }: { characterId: str
   const visible = useMemo(() => canShowNow(characterId), [characterId]);
   const moodOnly = useMemo(() => isNowMoodOnly(characterId), [characterId]);
   const [open, setOpen] = useState(false);
+  const chipRef = useRef<HTMLButtonElement>(null);
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<NowResult | null>(null);
   const [expanded, setExpanded] = useState<string | null>(null);
@@ -95,12 +97,9 @@ export function NowMomentChip({ characterId, characterName }: { characterId: str
 
   const slept = presence?.status === "sleep" ? sleptForLabel(presence.sleepSinceMs) : "";
 
-  return (
-    <>
-      <button type="button" className="page-back-btn chat-now-chip" onClick={() => setOpen(true)} aria-label="他此刻在做什麼" title="他此刻在做什麼">
-        <Clock size={20} strokeWidth={1.5} />
-      </button>
-      {open && (
+  // 按鈕在標題列裡，標題列的層級比輸入列低：面板掛到聊天室最外層，遮罩才蓋得住整頁
+  const host = open ? chipRef.current?.closest<HTMLElement>(".chat-room-wrapper") : null;
+  const panel = open && (
         <div className="modal-overlay" data-ui="modal" role="dialog" aria-modal="true" aria-label="他此刻在做什麼" onClick={() => setOpen(false)}>
           <div className="modal-dialog chat-now-dialog" data-ui="modal-dialog" onClick={e => e.stopPropagation()}>
             <h3 className="modal-title">{moodOnly ? `${characterName}現在的心情` : `${characterName}此刻`}</h3>
@@ -187,7 +186,14 @@ export function NowMomentChip({ characterId, characterName }: { characterId: str
             </div>
           </div>
         </div>
-      )}
+  );
+
+  return (
+    <>
+      <button ref={chipRef} type="button" className="page-back-btn chat-now-chip" onClick={() => setOpen(true)} aria-label="他此刻在做什麼" title="他此刻在做什麼">
+        <Clock size={20} strokeWidth={1.5} />
+      </button>
+      {panel && (host ? createPortal(panel, host) : panel)}
     </>
   );
 }

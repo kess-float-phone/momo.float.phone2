@@ -53,7 +53,7 @@ export function ScreenEffectSettingsModal({ onClose }: { onClose: () => void }) 
             <div className="modal-sheet screen-fx-sheet" onClick={e => e.stopPropagation()}>
                 <span className="screen-fx-grabber" aria-hidden="true" />
                 <div className="screen-fx-titles">
-                    <h2 className="screen-fx-title">全屏特效</h2>
+                    <h2 className="screen-fx-title">全螢幕特效</h2>
                     <p className="screen-fx-subtitle">訊息包含觸發詞即自動播放，全部會話通用</p>
                 </div>
 
@@ -62,7 +62,7 @@ export function ScreenEffectSettingsModal({ onClose }: { onClose: () => void }) 
                         表情雨
                     </button>
                     <button role="tab" aria-selected={tab === "builtin"} {...(tab === "builtin" ? { "data-active": "" } : {})} onClick={() => setTab("builtin")}>
-                        全屏特效
+                        全螢幕特效
                     </button>
                 </div>
 
@@ -108,7 +108,7 @@ export function ScreenEffectSettingsModal({ onClose }: { onClose: () => void }) 
                         </>
                     ) : (
                         <>
-                            <p className="screen-fx-note">在表情面板「特效」欄點擊發送，或單獨發一條只含圖示的訊息觸發；圖示夾在文字裡不觸發</p>
+                            <p className="screen-fx-note">在表情面板的「特效」點一下就送出，或單獨傳一則只有圖示的訊息；圖示夾在文字裡不會觸發</p>
                             {BUILTIN_SCREEN_EFFECTS.map(effect => (
                                 <div key={effect.type} className="screen-fx-card" {...(builtins[effect.type].enabled ? { "data-enabled": "" } : {})}>
                                     <div className="screen-fx-card-row">

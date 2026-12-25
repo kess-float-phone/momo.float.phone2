@@ -1515,7 +1515,7 @@ export function PhoneQaApp({ onClose, onNotice }: PhoneQaAppProps) {
               <div className="qa-edit-warning" role="status">{editResendBlockReason}</div>
             )}
             {editingMsg.role === "user" && !editResendBlockReason && (
-              <div className="qa-edit-hint">儲存併發送會刪除這條訊息及其後續回覆，再根據修改後的內容重新生成。</div>
+              <div className="qa-edit-hint">儲存並傳送會刪除這則訊息和後面的回覆，再依修改後的內容重新產生。</div>
             )}
             <div className="qa-edit-actions">
               <button type="button" className="qa-devnotice-btn" onClick={() => setEditingMsg(null)}>
@@ -1536,7 +1536,7 @@ export function PhoneQaApp({ onClose, onNotice }: PhoneQaAppProps) {
                   onClick={() => handleSaveEdit(true)}
                   disabled={editIsEmpty || Boolean(editResendBlockReason) || snapshot.isGenerating || snapshot.isCompacting}
                 >
-                  儲存併發送
+                  儲存並傳送
                 </button>
               )}
             </div>

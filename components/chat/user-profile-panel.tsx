@@ -333,10 +333,11 @@ export function UserProfilePanel({ onClose, className }: UserProfilePanelProps) 
                                 ) : (
                                     <User size={38} color="var(--c-icon)" />
                                 )}
-                                <span className="absolute right-0 bottom-0 w-6 h-6 rounded-full bg-black/65 text-white flex items-center justify-center border-2 border-white/80">
-                                    <Camera size={12} />
-                                </span>
                             </button>
+                            {/* 放在圓形按鈕外面才不會被裁掉；點它等於點頭像 */}
+                            <span className="absolute right-0 bottom-0 w-6 h-6 rounded-full bg-black/65 text-white flex items-center justify-center border-2 border-white/80 pointer-events-none">
+                                <Camera size={12} />
+                            </span>
                             <input
                                 ref={profileAvatarInputRef}
                                 type="file"
@@ -388,7 +389,7 @@ export function UserProfilePanel({ onClose, className }: UserProfilePanelProps) 
                             <span className="ts-11 font-semibold opacity-70 tracking-[0.18em] shrink-0">{walletSummary.cardCount}張銀行卡</span>
                         </div>
                         <div className="relative flex items-center justify-between gap-3">
-                            <span className="ts-12 opacity-75">餘額管理 · 銀行卡與流水</span>
+                            <span className="ts-12 opacity-75">餘額管理 · 銀行卡與明細</span>
                             <span className="h-8 px-3 rounded-full bg-[var(--c-card)] border border-[var(--c-card-border)] ts-12 font-semibold flex items-center gap-1 text-[var(--c-text-title)]">
                                 檢視
                                 <ChevronRight size={14} />
@@ -430,7 +431,7 @@ export function UserProfilePanel({ onClose, className }: UserProfilePanelProps) 
                             </div>
                             <ChevronRight size={16} className="text-[var(--c-icon)] opacity-50" />
                         </button>
-                        <button className="flex items-center gap-3 py-3.5 w-full" onClick={() => { sessionStorage.setItem("mascot-settings-mode", "notification"); window.dispatchEvent(new CustomEvent("mascot-navigate", { detail: { app: "settings", mode: "notification" } })); }}>
+                        <button className="flex items-center gap-3 py-3.5 w-full" onClick={() => { window.dispatchEvent(new CustomEvent("chat-hide-tabbar", { detail: true })); setShowPushSettings(true); }}>
                             <Satellite size={18} className="text-[var(--c-icon)] opacity-70" strokeWidth={1.25}/>
                             <div className="flex flex-col flex-1 text-left gap-0.5">
                                 <span className="ts-14 font-semibold text-[var(--c-text-title)]">離線推送與定時訊息</span>
@@ -454,10 +455,10 @@ export function UserProfilePanel({ onClose, className }: UserProfilePanelProps) 
                         <div className="flex items-center gap-3 py-3 w-full border-b border-[color-mix(in_srgb,var(--c-card-border)_20%,transparent)]">
                             <Keyboard size={18} className="text-[var(--c-icon)] opacity-70" strokeWidth={1.25}/>
                             <div className="flex flex-col flex-1 text-left gap-0.5">
-                                <span className="ts-14 font-semibold text-[var(--c-text-title)]">回車傳送</span>
+                                <span className="ts-14 font-semibold text-[var(--c-text-title)]">Enter 傳送</span>
                                 <span className="ts-11 text-[var(--c-text)] opacity-70">開啟後 Enter 傳送，Shift+Enter 換行</span>
                             </div>
-                            <Toggle checked={enterToSendEnabled} onChange={handleEnterToSendToggle} label="回車傳送" />
+                            <Toggle checked={enterToSendEnabled} onChange={handleEnterToSendToggle} label="Enter 傳送" />
                         </div>
 
                         <div className="flex items-center gap-3 py-3 w-full">
@@ -533,9 +534,9 @@ function ChatCSSEditor({ onBack }: { onBack: () => void }) {
                 />
                 <div className="flex gap-2 items-center">
                     <CSSSchemeBar target="chat_app" currentCSS={css} onLoad={setCss} />
-                    <button type="button" className="ui-btn ui-btn-outline flex-1" onClick={() => setCss(CHAT_APP_CSS_EXAMPLE)}>示例</button>
+                    <button type="button" className="ui-btn ui-btn-outline flex-1" onClick={() => setCss(CHAT_APP_CSS_EXAMPLE)}>範例</button>
                     <button type="button" className="ui-btn ui-btn-outline flex-1" onClick={handleClear}>清除</button>
-                    <button type="button" className="ui-btn ui-btn-soft-action flex-1" onClick={handleApply}>應用</button>
+                    <button type="button" className="ui-btn ui-btn-soft-action flex-1" onClick={handleApply}>套用</button>
                 </div>
             </div>
         </PageShell>
@@ -785,7 +786,7 @@ function ApiLogViewer({ onBack }: { onBack: () => void }) {
                                                         </span>
                                                     )}
                                                     <span className="menu-label font-semibold">{formatTime(log.timestamp)}</span>
-                                                    <span className="menu-desc">{log.messages.length} 條訊息</span>
+                                                    <span className="menu-desc">{log.messages.length} 則訊息</span>
                                                 </div>
                                                 <div className="menu-desc mt-1 flex gap-3 flex-wrap">
                                                     {log.model && <span>Model: {log.model}</span>}
@@ -806,7 +807,7 @@ function ApiLogViewer({ onBack }: { onBack: () => void }) {
                                         {isOpen && (
                                             <div className="api-log-panel">
                                                 <div className="font-bold px-1 pt-3 pb-2 text-[var(--c-warning)]">
-                                                    Prompt ({log.messages.length} 條訊息)
+                                                    Prompt ({log.messages.length} 則訊息)
                                                 </div>
                                                 {log.messages.map((m, i) => (
                                                     <div key={i} className="api-log-entry" data-role={m.role}>
@@ -948,11 +949,11 @@ function InlineMomentsSettings({ onBack }: { onBack: () => void }) {
                     <button type="button" className="menu-item" onClick={() => setShowAutoPostList(!showAutoPostList)} aria-expanded={showAutoPostList}>
                         <ProfileSettingsIcon icon={Radio} color={CONTENT_APP_ACCENTS.moments} />
                         <div className="menu-label-group">
-                            <span className="menu-label">自動發帖</span>
+                            <span className="menu-label">自動發文</span>
                             <span className="menu-desc">
                                 {autoPostContactCount > 0
-                                    ? `${autoPostContactCount} 位角色會自動發帖`
-                                    : "預設關閉，刷新動態時才會發帖"}
+                                    ? `${autoPostContactCount} 位角色會自動發文`
+                                    : "預設關閉，重新整理動態時才會發文"}
                             </span>
                         </div>
                         <div className="menu-right">
@@ -979,7 +980,7 @@ function InlineMomentsSettings({ onBack }: { onBack: () => void }) {
                                     />
                                 </div>
                                 {on && (
-                                    <div className="moments-freq-seg" role="radiogroup" aria-label={`${c.char.name}的發帖頻率`}>
+                                    <div className="moments-freq-seg" role="radiogroup" aria-label={`${c.char.name}的發文頻率`}>
                                         {MOMENTS_POST_FREQUENCIES.map(f => (
                                             <button
                                                 key={f}
@@ -1006,7 +1007,7 @@ function InlineMomentsSettings({ onBack }: { onBack: () => void }) {
                     <ProfileSettingsSliderItem
                         icon={Radio}
                         color={CONTENT_APP_ACCENTS.moments}
-                        label="最短發帖間隔"
+                        label="最短發文間隔"
                         desc={`頻率「中」：${config.postIntervalMinHours}–${config.postIntervalMaxHours} 小時`}
                         value={config.postIntervalMinHours}
                         valueLabel={`${config.postIntervalMinHours}小時`}
@@ -1018,8 +1019,8 @@ function InlineMomentsSettings({ onBack }: { onBack: () => void }) {
                     <ProfileSettingsSliderItem
                         icon={Clock}
                         color={BINDING_ACCENTS.voice}
-                        label="最長發帖間隔"
-                        desc="自動發帖等待時間上限"
+                        label="最長發文間隔"
+                        desc="自動發文等待時間上限"
                         value={config.postIntervalMaxHours}
                         valueLabel={`${config.postIntervalMaxHours}小時`}
                         min={1}
@@ -1033,8 +1034,8 @@ function InlineMomentsSettings({ onBack }: { onBack: () => void }) {
                     <ProfileSettingsSliderItem
                         icon={MessageSquare}
                         color={CONTENT_APP_ACCENTS.chat}
-                        label="首條評論延遲"
-                        desc="發布後第一條評論的等待時間"
+                        label="第一則留言延遲"
+                        desc="發文後第一則留言的等待時間"
                         value={config.firstCommentDelaySec}
                         valueLabel={`${config.firstCommentDelaySec}秒`}
                         min={5}
@@ -1045,8 +1046,8 @@ function InlineMomentsSettings({ onBack }: { onBack: () => void }) {
                     <ProfileSettingsSliderItem
                         icon={MessageSquareDashed}
                         color={CONTENT_APP_ACCENTS.group_chat}
-                        label="後續評論間隔"
-                        desc="連續評論之間的等待時間"
+                        label="後續留言間隔"
+                        desc="連續留言之間的等待時間"
                         value={config.commentGapSec}
                         valueLabel={`${config.commentGapSec}秒`}
                         min={5}
@@ -1060,8 +1061,8 @@ function InlineMomentsSettings({ onBack }: { onBack: () => void }) {
                     <ProfileSettingsSliderItem
                         icon={MessageSquare}
                         color={BINDING_ACCENTS.api}
-                        label="評論機率"
-                        desc="角色看到動態後發表評論的機率"
+                        label="留言機率"
+                        desc="角色看到動態後留言的機率"
                         value={Math.round(config.commentProb * 100)}
                         valueLabel={`${Math.round(config.commentProb * 100)}%`}
                         min={0}
@@ -1072,8 +1073,8 @@ function InlineMomentsSettings({ onBack }: { onBack: () => void }) {
                     <ProfileSettingsSliderItem
                         icon={ThumbsUp}
                         color={CONTENT_APP_ACCENTS.shopping}
-                        label="點贊機率"
-                        desc="角色看到動態後點讚的機率"
+                        label="按讚機率"
+                        desc="角色看到動態後按讚的機率"
                         value={Math.round(config.likeProb * 100)}
                         valueLabel={`${Math.round(config.likeProb * 100)}%`}
                         min={0}
@@ -1099,8 +1100,8 @@ function InlineMomentsSettings({ onBack }: { onBack: () => void }) {
                     <ProfileSettingsSliderItem
                         icon={Bell}
                         color={BINDING_ACCENTS.embedding}
-                        label="角色回覆NPC評論延遲"
-                        desc="角色回覆 NPC 評論前的等待時間"
+                        label="角色回覆 NPC 留言延遲"
+                        desc="角色回覆 NPC 留言前的等待時間"
                         value={config.replyDelaySec}
                         valueLabel={`${config.replyDelaySec}秒`}
                         min={1}
@@ -1115,7 +1116,7 @@ function InlineMomentsSettings({ onBack }: { onBack: () => void }) {
                         <ProfileSettingsIcon icon={MessageSquare} color={CONTENT_APP_ACCENTS.moments} />
                         <div className="menu-label-group">
                             <span className="menu-label">朋友圈雙語翻譯</span>
-                            <span className="menu-desc">外語帖子、評論和回覆自動附中文譯文</span>
+                            <span className="menu-desc">外語貼文、留言和回覆自動附中文譯文</span>
                         </div>
                         <div className="menu-right">
                             <Toggle
@@ -1159,13 +1160,13 @@ function InlineMomentsSettings({ onBack }: { onBack: () => void }) {
                     <div className="menu-item" onClick={() => setShowCharPicker(!showCharPicker)} style={{ cursor: "pointer" }}>
                         <ProfileSettingsIcon icon={Send} color={CONTENT_APP_ACCENTS.chat} />
                         <div className="menu-label-group">
-                            <span className="menu-label">立即發帖</span>
-                            <span className="menu-desc">{posting ? "發帖中..." : "選擇角色立即發一條朋友圈"}</span>
+                            <span className="menu-label">立即發文</span>
+                            <span className="menu-desc">{posting ? "發文中…" : "選角色，馬上發一則動態"}</span>
                         </div>
                         {showCharPicker && selectedIds.size > 0 && (
                             <button className="ui-btn ui-btn-success ts-12" style={{ padding: "4px 12px" }}
                                 onClick={e => { e.stopPropagation(); handleBatchPost(); }}
-                            >發帖 ({selectedIds.size})</button>
+                            >發文 ({selectedIds.size})</button>
                         )}
                     </div>
                     {showCharPicker && (
@@ -1199,7 +1200,7 @@ function InlineMomentsSettings({ onBack }: { onBack: () => void }) {
             {confirming && (
                 <ConfirmDialog
                     title="恢復預設？"
-                    message="朋友圈設定、自動發帖名單和自訂提示詞都會換回預設，無法復原。"
+                    message="朋友圈設定、自動發文名單和自訂提示詞都會換回預設，無法復原。"
                     variant="danger"
                     confirmLabel="恢復預設"
                     onConfirm={() => { setConfig(DEFAULT_MOMENTS_CONFIG); saveMomentsConfig(DEFAULT_MOMENTS_CONFIG); setConfirming(false); }}
