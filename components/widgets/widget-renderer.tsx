@@ -12,6 +12,7 @@ import { getMascotState, activateMascot, subscribeMascot } from "@/lib/mascot-st
 import { getMascotSettingsSnapshot, resolveMascotImageRef, subscribeMascotSettings } from "@/lib/mascot-settings";
 import { loadDIYTemplates } from "@/lib/widget-storage";
 import { DIYWidgetRenderer } from "@/components/widgets/diy-widget-renderer";
+import { WeatherWidget } from "@/components/widgets/weather-widget";
 import { Toggle } from "@/components/ui/form";
 import { CrashBoundary } from "@/components/crash-boundary";
 import { isCoupleWidgetVisible, useAnyRomanticRelationship } from "@/lib/couple-widget-visibility";
@@ -33,7 +34,8 @@ export function WidgetRenderer({ widget, preview, onConfigChange }: WidgetRender
   const isFullBleed = ["kawaiiMusicPlayer", "iosMenu", "mySpace", "socialPost", "photoViewer", "largeTime", "moodPill"].includes(widget.type);
 
   const catalogEntry = WIDGET_CATALOG.find((e) => e.type === widget.type);
-  const isFreestyle = catalogEntry?.track === "freestyle" || widget.type.startsWith("diy-");
+  // 天氣（freestyleFrame68）改用跟同頁元件一樣的玻璃底，不走自由元件的無底樣式
+  const isFreestyle = widget.type !== "freestyleFrame68" && (catalogEntry?.track === "freestyle" || widget.type.startsWith("diy-"));
 
   const widgetName = catalogEntry?.name || "";
 
@@ -153,7 +155,7 @@ function WidgetContent({
     case "freestyleFrame54":
       return <FreestyleFrame54Widget config={config} widgetId={widgetId} onConfigChange={onConfigChange} preview={preview} />;
     case "freestyleFrame68":
-      return <FreestyleFrame68Widget config={config} widgetId={widgetId} onConfigChange={onConfigChange} preview={preview} />;
+      return <WeatherWidget preview={preview} />;
     case "freestyleFrame72":
       return <FreestyleFrame72Widget config={config} widgetId={widgetId} onConfigChange={onConfigChange} preview={preview} />;
     case "freestyleFrame88":
@@ -406,23 +408,6 @@ function FreestyleFrame54Widget({ config, widgetId, onConfigChange, preview }: a
         <div 
           className="wg-f54-bg" 
           style={bgUrl ? { backgroundImage: `url(${bgUrl})` } : {}} 
-        />
-      </div>
-    </div>
-  );
-}
-
-// ----------------------------------------------------
-//   Frame 68 Widget (Freestyle)
-// ----------------------------------------------------
-function FreestyleFrame68Widget({ config, widgetId, onConfigChange, preview }: any) {
-  return (
-    <div className="wg-frame68">
-      <div className="wg-f68-wrapper">
-        <img 
-          src="/widgets/68老橙子素材.png" 
-          className="wg-f68-overlay-img" 
-          alt="Frame 68"
         />
       </div>
     </div>

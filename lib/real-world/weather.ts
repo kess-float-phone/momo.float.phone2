@@ -7,6 +7,8 @@ import { locatedWeatherCity } from "./location";
 
 const CACHE_KEY = "float_real_world_weather_cache_v1";
 const GEO_KEY = "float_real_world_geocode_cache_v2"; // v2：名稱改繁體、國名由國碼轉台灣用語
+/** 天氣快取有更新；桌面元件靠它重畫 */
+export const WEATHER_UPDATED_EVENT = "float-weather-updated";
 const TTL_MS = 30 * 60 * 1000;
 const TIMEOUT_MS = 8000;
 
@@ -53,6 +55,13 @@ function readMap<T>(key: string): Record<string, T> {
   } catch {
     return {};
   }
+}
+
+function saveWeather(city: string, entry: WeatherEntry): void {
+  const map = readMap<WeatherEntry>(CACHE_KEY);
+  map[cityKey(city)] = entry;
+  kvSet(CACHE_KEY, JSON.stringify(map));
+  if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(WEATHER_UPDATED_EVENT));
 }
 
 export function readWeatherCache(city: string): WeatherEntry | null {
@@ -292,9 +301,7 @@ export async function lookupWeather(city: string): Promise<WeatherEntry> {
   const old = readWeatherCache(city);
   if (old && Date.now() - old.fetchedAt < TTL_MS) return old;
   const entry = await fetchCity(city);
-  const map = readMap<WeatherEntry>(CACHE_KEY);
-  map[cityKey(city)] = entry;
-  kvSet(CACHE_KEY, JSON.stringify(map));
+  saveWeather(city, entry);
   return entry;
 }
 
@@ -341,10 +348,7 @@ export function refreshRealWorldWeather(opts?: { force?: boolean }): Promise<Wea
           continue;
         }
         try {
-          const entry = await fetchCity(city);
-          const map = readMap<WeatherEntry>(CACHE_KEY);
-          map[cityKey(city)] = entry;
-          kvSet(CACHE_KEY, JSON.stringify(map));
+          saveWeather(city, await fetchCity(city));
           result.updated++;
         } catch {
           result.failed++;

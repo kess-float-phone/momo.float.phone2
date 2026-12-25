@@ -1029,10 +1029,13 @@ export async function sendLLMRequest(
         followUpCount?: number;
         debugSessionId?: string;
         signal?: AbortSignal;
+        /** 準備好、真的要送出去的那一刻叫一次；在這之前取消就完全不會送 */
+        onSend?: () => void;
     },
 ): Promise<string> {
     const pluginPurpose = options?.appId ?? "chat";
     const afterPlugins = await applyChatPluginLlmRequest(preset, messages, pluginPurpose, options?.debugSessionId);
+    if (options?.onSend && options.signal?.aborted) throw new ChatEngineError("已取消，沒有送出。");
     const effectivePreset = afterPlugins.preset;
     const requestMessages = toLlmRequestMessages(afterPlugins.messages);
     const request = buildProviderRequest(config, effectivePreset, requestMessages);
@@ -1069,6 +1072,7 @@ export async function sendLLMRequest(
     let usageLogged = false;
 
     try {
+        options?.onSend?.();
         const response = await fetchLlmPayload(request, { signal: llmAbort.signal });
 
         if (!response.ok) {
