@@ -70,3 +70,11 @@ test("一次貼很多：音標裡的冒號、連字號不當分隔，其他斜�
         assert.deepEqual(one(line), old(line), line);
     }
 });
+
+test("書籤是選填欄位：讀回、答題後都留著，沒加的字不會多出欄位", () => {
+    kvSet(VOCAB_KEY, JSON.stringify([{ ...newWord("a", "一"), mark: true }, newWord("b", "二")]));
+    const words = loadVocab();
+    assert.equal(applyAnswer(words[0], true).mark, true);
+    assert.equal(applyAnswer(words[0], false).mark, true);
+    assert.ok(!("mark" in words[1]));
+});

@@ -1,27 +1,30 @@
 /* styles/vocab.css — 背單字 App（照 docs/ui-targets/背單字）。作用域：.vb-app 內，顏色集中在最上面。 */
 .vb-app {
-  --vb-ink: #2e4a29;
+  --vb-ink: #203a18;
+  --vb-font: var(--float-art-serif-regular);
+  --vb-bar: #364d2e;
+  --vb-heavy: .13px;
+  --vb-mark: #1b3513;
   --vb-sub: #54664e;
-  --vb-word: #34512f;
-  --vb-stroke: .15px;
+  --vb-press-edge: #263f1c;
   --vb-ease: cubic-bezier(.22, .8, .3, 1);
-  --vb-faint: #787966;
+  --vb-faint: #6f7259;
   --vb-paper: #f6f2ec;
   --vb-under: #e6dfd1;
   --vb-leaf: #dadecb;
   --vb-face: #d3ddc6;
   --vb-pill: rgb(255 255 255 / 9%);
-  --vb-pill-main: rgb(206 219 190 / 8%);
-  --vb-pill-edge: rgb(255 255 255 / 44%);
-  --vb-glint: rgb(255 255 255 / 26%);
-  --vb-line: rgb(74 103 72 / 16%);
-  --vb-track: rgb(98 130 100 / 42%);
+  --vb-pill-main: rgb(222 228 204 / 28%);
+  --vb-pill-edge: rgb(255 255 250 / 62%);
+  --vb-main-edge: rgb(250 253 226 / 78%);
+  --vb-line: rgb(60 78 44 / 9%);
+  --vb-track: rgb(104 136 96 / 50%);
   --vb-well: rgb(255 255 255 / 55%);
   --vb-danger: #a03a3a;
   --vb-shade: rgb(92 88 60 / 24%);
   --vb-emboss: 0 1px 0 rgb(255 255 255 / 85%);
   --vb-grain: url("/art/vocab/paper.webp");
-  --vb-shadow: 0 1px 1px rgb(92 84 56 / 9%), 0 14px 30px -8px rgb(92 88 60 / 22%);
+  --vb-shadow: 0 1px 1px rgb(74 88 50 / 26%), 3px 12px 26px -6px rgb(80 94 58 / 32%);
   --vb-overlay: rgb(66 74 52 / 17%);
   --vb-bar-on: #6f8a68;
   --c-text-title: var(--vb-ink);
@@ -32,9 +35,11 @@
 }
 :where([data-float-theme="dark"][data-float-dark="app"]) .vb-app {
   --vb-ink: #dfe9dc;
+  --vb-font: var(--float-art-serif);
+  --vb-bar: #dfe9dc;
+  --vb-heavy: 0px;
+  --vb-mark: #dfe9dc;
   --vb-sub: #b6c6bc;
-  --vb-word: #dfe9dc;
-  --vb-stroke: 0px;
   --vb-faint: #b6c6bc;
   --vb-paper: #2b4356;
   --vb-under: #22384a;
@@ -43,7 +48,7 @@
   --vb-pill: rgb(210 230 225 / 6%);
   --vb-pill-main: rgb(122 166 132 / 30%);
   --vb-pill-edge: rgb(205 226 214 / 26%);
-  --vb-glint: rgb(205 226 214 / 10%);
+  --vb-main-edge: rgb(205 226 214 / 34%);
   --vb-line: rgb(205 226 214 / 17%);
   --vb-track: rgb(190 215 200 / 28%);
   --vb-well: rgb(8 18 32 / 38%);
@@ -56,11 +61,10 @@
   color-scheme: dark;
 }
 .phone-shell:not([data-app="dwelling"]) .vb-app :is(.page-title, .page-body, h2, button, input, textarea, .vb-tabs, .vb-overlay) {
-  font-family: var(--float-heading, var(--float-serif));
-  font-weight: 400;
+  font-family: var(--vb-font);
+  font-weight: var(--float-weight, 400);
 }
-/* 量過設計圖：標題、按鈕是一般明體的粗細；只有次要的小字用細明體 */
-.phone-shell .vb-app :is(.vb-small, .vb-companion-tail, .vb-example, .vb-form label, .vb-score dt) { font-family: var(--float-heading-light, var(--float-heading)); }
+.phone-shell:not([data-app="dwelling"]) .vb-app.vb-app.page-shell :is(.page-header .page-title, h2) { font-family: var(--vb-font); font-weight: var(--float-weight, 400); }
 .vb-app > .page-body { position: relative; z-index: 1; background: transparent; overflow-wrap: anywhere; font-size: var(--art-body); line-height: 1.55;
   /* 標題列是透明的：捲上去的字在標題下緣淡掉，不疊在一起 */
   --vb-head: calc(var(--page-header-safe-top, 48px) + var(--page-header-content-height, 42px));
@@ -70,23 +74,27 @@
 /* 字距與筆畫照圖量的；使用者自己調過字距時照她的 */
 .phone-shell:not([data-app="dwelling"]) .vb-app.page-shell .page-header .page-title { letter-spacing: var(--float-tracking, .08em); text-indent: var(--float-tracking, .08em); }
 .phone-shell:not([data-app="dwelling"]) .vb-app.page-shell .page-body .vb-progress h2 { letter-spacing: var(--float-tracking, .085em); }
-.vb-app :is(.page-title, h2, .vb-pill, .vb-count, .vb-tabs button) { -webkit-text-stroke: var(--vb-stroke) currentColor; }
 .vb-app .page-header-content { grid-template-columns: 88px 1fr 88px; padding-inline: 6px; }
 .vb-app .page-header-right { display: flex; justify-content: flex-end; }
 .vb-app .page-back-btn { width: 44px; height: 44px; }
-.vb-app .page-header-content > .page-back-btn .lucide { translate: -3px; }
-.vb-app .page-header-right > :first-child .lucide { translate: 8px; }
+.vb-app .page-header-content > .page-back-btn .lucide { translate: -5px; width: 26.5px; height: 26.5px; stroke-width: 1.1; }
+.vb-app .page-header-right > :first-child .lucide { translate: 9.6px; stroke-width: 1.2; }
+.vb-app .page-header-right > :last-child .lucide { translate: 1.6px; }
 .vb-app button { color: inherit; border: 0; background: none; padding: 0; margin: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .vb-app :is(h2, p, ul, dl, dd) { margin: 0; padding: 0; font-weight: 400; }
 .vb-app .lucide { flex: none; stroke-width: 1.3; }
-.vb-app .lucide-ellipsis { stroke-width: 1.7; }
+.vb-app .lucide-ellipsis { stroke-width: 1.2; fill: currentColor; }
 .vb-app :is(button, input, textarea):focus-visible { outline: 2px solid var(--vb-ink); outline-offset: 2px; }
 .vb-small { font-size: var(--art-small); line-height: 1.5; color: var(--vb-sub); }
 .vb-view { flex: 1 0 auto; display: flex; flex-direction: column; animation: vb-view-in 260ms var(--vb-ease); }
 .vb-swap { animation: vb-fade 240ms ease-out; }
 
 /* 紙：單字卡、清單、選單共用 */
-.vb-paper { background: var(--vb-paper) var(--vb-grain) 0 0 / 256px; background-blend-mode: multiply; border-radius: 12px; box-shadow: var(--vb-shadow); }
+.vb-paper { position: relative; background: var(--vb-grain) 0 0 / 332px, url("/art/vocab/face.webp") 0 0 / 100% 100%; background-blend-mode: multiply, normal; border-radius: 13.4px; box-shadow: var(--vb-shadow); }
+/* 亮邊：從設計圖取的九宮格，四角不變形 */
+.vb-paper::after { content: ""; position: absolute; inset: 0; pointer-events: none; border: 15.8px solid transparent; border-image: url("/art/vocab/rim.webp") 40 / 15.8px stretch; }
+:where([data-float-theme="dark"][data-float-dark="app"]) .vb-app .vb-paper { background: var(--vb-paper); }
+:where([data-float-theme="dark"][data-float-dark="app"]) .vb-app .vb-paper::after { display: none; }
 :where([data-float-theme="dark"][data-float-dark="app"]) .vb-app > .art-backdrop { --art-veil: linear-gradient(rgb(4 20 38 / 82%), rgb(3 14 28 / 88%)); }
 
 /* 複習：照圖的比例，進度、卡片、按鈕之間的留白一起伸縮 */
@@ -94,7 +102,8 @@
   flex: 1 0 auto;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto minmax(22px, 25fr) auto minmax(30px, 34fr) auto minmax(16px, 28fr) auto minmax(12px, 36fr);
+  /* 多出來的高度照設計圖各段的比例分，卡片也一起長 */
+  grid-template-rows: auto minmax(18px, 49fr) minmax(min-content, 211fr) minmax(34px, 61fr) auto minmax(14px, 46fr) auto minmax(8px, 50fr);
   padding: 24px 24px 0;
 }
 .vb-review > :nth-child(1) { grid-row: 1; }
@@ -104,21 +113,25 @@
 
 .vb-progress { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 6px 12px; padding-inline: 8px; }
 .vb-progress h2 { font-size: calc(16px * var(--app-text-scale, 1)); letter-spacing: .18em; line-height: 1.5; }
-.vb-count { font-size: calc(14px * var(--app-text-scale, 1)); white-space: nowrap; }
-.vb-count i { font-style: normal; font-size: .78em; margin-inline: .26em .34em; position: relative; top: -.06em; }
+.vb-count { font-size: calc(13px * var(--app-text-scale, 1)); white-space: nowrap; letter-spacing: .035em; word-spacing: .16em; }
 .vb-line { grid-column: 1 / -1; height: 3px; border-radius: 3px; overflow: hidden; background: linear-gradient(var(--vb-track), var(--vb-track)) center / 100% 1.5px no-repeat; }
-.vb-line i { display: block; height: 100%; border-radius: 3px; background: var(--vb-ink); transition: transform 460ms var(--vb-ease); }
+.vb-line i { display: block; height: 100%; border-radius: 3px; background: var(--vb-bar); transition: transform 460ms var(--vb-ease); }
+.vb-review .vb-progress p { height: 0; min-height: 0; margin-top: -6px; }
+.vb-review .vb-progress { margin-bottom: -5px; }
 .vb-progress p { grid-column: 1 / -1; min-height: 1.5em; }
 .vb-hush { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
-/* 底下兩張紙固定不動，翻的是最上面那張 */
-.vb-deck { position: relative; margin-right: 6px; }
-.vb-deck::before, .vb-deck::after { content: ""; position: absolute; border-radius: 12px; }
-.vb-deck::before { inset: 10px -9px -10px 8px; background: var(--vb-leaf); transform: rotate(-.6deg); box-shadow: 6px 16px 30px -4px var(--vb-shade), 1px 2px 5px var(--vb-shade); }
-.vb-deck::after { inset: 6px -4px -5px 6px; background: var(--vb-paper); transform: rotate(.3deg); box-shadow: inset 0 0 14px 6px var(--vb-under), 0 1px 3px var(--vb-shade); }
+/* 紙疊和影子是從設計圖取的九宮格，固定不動；翻的是最上面那張 */
+.vb-deck { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); margin-right: 6px; }
+.vb-deck::before { content: ""; position: absolute; inset: -12.7px -29.5px -61.1px -7.9px; pointer-events: none; border-style: solid; border-color: transparent; border-width: 44.3px 60.9px 92.6px 39.6px; border-image: url("/art/vocab/deck.webp") 112 154 234 100 fill / 44.3px 60.9px 92.6px 39.6px stretch; }
+/* 翻面或換卡時露出來的第二張，也要有紙紋 */
+.vb-deck::after { content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: 13.4px; background: var(--vb-grain) 120px 90px / 332px, url("/art/vocab/face.webp") 0 0 / 100% 100%; background-blend-mode: multiply, normal; }
+:where([data-float-theme="dark"][data-float-dark="app"]) .vb-app .vb-deck:is(*, *)::before { border: 0; border-image: none; border-radius: 12px; inset: 10px -9px -10px 8px; background: var(--vb-leaf); transform: rotate(-.6deg); box-shadow: 6px 16px 30px -4px var(--vb-shade), 1px 2px 5px var(--vb-shade); }
+:where([data-float-theme="dark"][data-float-dark="app"]) .vb-app .vb-deck::after { content: ""; position: absolute; border-radius: 12px; inset: 6px -4px -5px 6px; background: var(--vb-under); transform: rotate(.3deg); box-shadow: 0 1px 3px var(--vb-shade); }
 .vb-deck > * { position: relative; z-index: 1; }
-.vb-deck .vb-paper { box-shadow: inset 0 1px 0 rgb(255 255 255 / 60%), 0 1px 3px var(--vb-shade); }
-:where([data-float-theme="dark"][data-float-dark="app"]) .vb-deck .vb-paper { box-shadow: inset 0 1px 0 rgb(255 255 255 / 9%), 0 1px 3px var(--vb-shade); }
+.vb-deck .vb-paper { box-shadow: none; }
+.vb-deck > .vb-ghost .vb-paper { box-shadow: 0 1px 2px rgb(74 88 50 / 22%), 2px 6px 16px rgb(80 94 58 / 24%); }
+:where([data-float-theme="dark"][data-float-dark="app"]) .vb-app .vb-deck .vb-paper { box-shadow: inset 0 1px 0 rgb(255 255 255 / 9%), 0 1px 3px var(--vb-shade); }
 .vb-flash, .vb-flash-inner { display: grid; grid-template-columns: minmax(0, 1fr); width: 100%; }
 .vb-flash { position: relative; perspective: 1300px; transition: scale 160ms ease-out; }
 .vb-flash:has(.vb-flip:active) { scale: .988; }
@@ -134,20 +147,34 @@
 .vb-app .vb-flip { position: absolute; inset: 0; border-radius: 12px; }
 .vb-flash-inner { position: relative; pointer-events: none; transform-style: preserve-3d; transition: transform 560ms cubic-bezier(.35, .1, .25, 1); }
 .vb-flash[data-flipped="true"] .vb-flash-inner { transform: rotateY(180deg); }
-.vb-face, .vb-note { min-height: clamp(208px, 27dvh, 236px); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 46px 24px 54px; }
+.vb-face, .vb-note { min-height: 208px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 22px 20px 0 28px; }
+.vb-gap { flex: 33 1 16px; }
+.vb-gap:nth-of-type(2) { flex: 19 1 0; }
+.vb-gap:nth-of-type(3) { flex: 19 1 29px; }
+.vb-gap:nth-of-type(4) { flex: 9 1 20px; }
 .vb-face { grid-area: 1 / 1; min-width: 0; position: relative; container-type: inline-size; overflow-wrap: anywhere; -webkit-backface-visibility: hidden; backface-visibility: hidden; }
-.vb-face.is-back { transform: rotateY(180deg); gap: 8px; }
-.vb-corner { position: absolute; top: 15px; right: 18px; }
-.vb-word { max-width: 100%; font-size: clamp(22px, calc(100cqw / var(--word-ems)), calc(56px * var(--app-text-scale, 1))); line-height: 1.2; letter-spacing: .008em; color: var(--vb-word); text-shadow: var(--vb-emboss); }
+.vb-face.is-back { transform: rotateY(180deg); }
+.vb-ghost .vb-face:has(.vb-meaning), .vb-face.is-back { gap: 7px; padding: 40px 24px 44px; }
+.vb-face:has(.vb-meaning) .vb-face:not(.is-back) > .vb-turn { padding-left: 5px; }
+.vb-turn { display: flex; align-items: center; justify-content: center; gap: 9px; font-size: var(--art-small); letter-spacing: .1em; line-height: 1.55; }
+.vb-corner { position: absolute; top: calc(10.7% - 9px); left: 22px; }
+.vb-app .vb-mark { position: absolute; top: calc(10.7% - 24px); right: 3px; width: 44px; height: 44px; display: grid; place-items: center; color: var(--vb-mark); }
+.vb-app button.vb-mark:not(:disabled) { pointer-events: auto; }
+.vb-app .vb-mark[aria-pressed="true"] .vb-mark-shape { animation: vb-mark-in 260ms var(--vb-ease); }
+.vb-word { max-width: 100%; display: grid; font-family: var(--float-heading, var(--float-serif)); font-size: clamp(22px, calc(100cqw / var(--word-ems)), calc(56px * var(--app-text-scale, 1))); line-height: 1.2; letter-spacing: .008em; }
+.vb-press { grid-area: 1 / 1; min-width: 0; color: var(--vb-press-edge); -webkit-text-stroke: .7px currentColor; text-shadow: .9px 1.3px .5px rgb(255 255 255), -.4px -.5px .6px rgb(120 120 96 / 28%); }
+.vb-press.is-ink { color: transparent; -webkit-text-stroke: 0; text-shadow: none; background: url("/art/vocab/ink.webp") 0 0 / 166px; -webkit-background-clip: text; background-clip: text; transform: translate(.25px, .3px); }
+:where([data-float-theme="dark"][data-float-dark="app"]) .vb-app .vb-press { color: var(--vb-ink); -webkit-text-stroke: 0; text-shadow: 0 1px 0 rgb(0 0 0 / 45%); }
+:where([data-float-theme="dark"][data-float-dark="app"]) .vb-app .vb-press.is-ink { display: none; }
 /* 音標與喇叭：沒有音標時只剩喇叭，兩個都沒有就不占位子 */
-.vb-sound { display: flex; align-items: center; justify-content: center; gap: 4px; max-width: 100%; min-height: 44px; margin: 4px 0 -12px; color: var(--vb-faint); }
-.vb-ipa { min-width: 0; font-size: calc(19px * var(--app-text-scale, 1)); line-height: 1.4; }
+.vb-sound { display: flex; align-items: center; justify-content: center; gap: 0; max-width: 100%; min-height: 44px; padding-left: 8px; margin: -7px 0 0; color: var(--vb-faint); }
+.vb-ipa { min-width: 0; font-size: calc(20px * var(--app-text-scale, 1)); line-height: 1.4; }
 .vb-app .vb-speak { flex: none; width: 44px; height: 44px; display: grid; place-items: center; color: var(--vb-faint); }
 .vb-face:not(.is-back) .vb-speak:not(:disabled) { pointer-events: auto; }
 .vb-app .vb-speak[data-speaking] { color: var(--vb-ink); }
 .vb-row-ipa { margin-left: 8px; }
 /* 內建明體缺幾個音標字母，混字型會忽寬忽窄：整串用同一個有齊的字型 */
-.phone-shell .vb-app :is(.vb-ipa, .vb-row-ipa) { font-family: "Times New Roman", var(--float-heading, serif); letter-spacing: .05em; }
+.phone-shell .vb-app :is(.vb-ipa, .vb-row-ipa) { font-family: "Times New Roman", var(--float-heading, serif); letter-spacing: .042em; -webkit-text-stroke: .06px currentColor; }
 .vb-turn { position: absolute; inset: auto 0 17px; display: flex; align-items: center; justify-content: center; gap: 9px; font-size: var(--art-small); letter-spacing: .1em; }
 .vb-back-word { font-size: calc(17px * var(--app-text-scale, 1)); color: var(--vb-sub); }
 .vb-meaning { font-size: calc(24px * var(--app-text-scale, 1)); line-height: 1.4; letter-spacing: .04em; text-shadow: var(--vb-emboss); }
@@ -155,8 +182,16 @@
 .vb-example { margin-top: 6px; padding-top: 12px; border-top: 1px solid var(--vb-line); max-width: 100%; font-size: var(--art-body); line-height: 1.6; color: var(--vb-sub); }
 
 .vb-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; padding-inline: 12px; align-items: stretch; }
-.vb-app .vb-pill { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 46px; padding: 8px 14px; border: 1px solid var(--vb-pill-edge); border-radius: 23px; background: linear-gradient(rgb(255 255 255 / 7%), transparent 70%), var(--vb-pill); box-shadow: inset 0 1px 0 var(--vb-glint); font-size: var(--art-body); letter-spacing: .06em; line-height: 1.35; transition: transform 160ms ease-out, opacity 160ms ease-out; }
-.vb-app .vb-pill.is-main { background: linear-gradient(rgb(255 255 255 / 5%), transparent 70%), var(--vb-pill-main); }
+.vb-app .vb-pill { display: flex; align-items: center; justify-content: center; gap: 10px; position: relative; min-height: 40px; padding: 6px 14px; border: 1px solid var(--vb-pill-edge); border-radius: 21px; background: var(--vb-pill); font-size: var(--art-body); letter-spacing: .06em; line-height: 1.35; transition: transform 160ms ease-out, opacity 160ms ease-out; }
+.vb-app .vb-pill::after { content: ""; position: absolute; inset: -4px -2px; }
+.vb-app .vb-pill .lucide { stroke-width: 1.3; }
+.vb-app .vb-review .vb-pill { gap: 8.5px; -webkit-text-stroke: var(--vb-heavy) currentColor; }
+.vb-app .vb-review .vb-pill.is-main { padding-left: 19px; }
+.vb-app .vb-review .vb-pill:not(.is-main) { padding-left: 17px; }
+.phone-shell .vb-app.vb-app .vb-progress h2 { -webkit-text-stroke: calc(var(--vb-heavy) * 1.3) currentColor; }
+.vb-app :is(.vb-tabs button) { -webkit-text-stroke: var(--vb-heavy) currentColor; }
+.vb-app :is(.page-title, .vb-count) { -webkit-text-stroke: calc(var(--vb-heavy) * .6) currentColor; }
+.vb-app .vb-pill.is-main { background: var(--vb-pill-main); border-color: var(--vb-main-edge); }
 .vb-app button:active:not(:disabled) { opacity: .66; }
 .vb-app .vb-pill:active:not(:disabled) { transform: scale(.97); }
 .vb-app .vb-pill:disabled { color: var(--vb-sub); background: transparent; border-color: var(--vb-line); cursor: default; }
@@ -168,7 +203,7 @@
 .vb-avatar { flex: none; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; background: var(--vb-face) center / cover; box-shadow: 0 0 0 1px var(--vb-pill-edge); font-size: 14px; line-height: 1; }
 
 /* 空白、記完、結果 */
-.vb-note { gap: 10px; padding-block: 28px; }
+.vb-note { gap: 10px; padding: 28px 24px; }
 .vb-note-title { font-size: var(--art-title); letter-spacing: .08em; text-shadow: var(--vb-emboss); }
 .vb-note > p:not(.vb-small) { color: var(--vb-sub); }
 .vb-score { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
@@ -187,6 +222,10 @@
 .vb-page { display: flex; flex-direction: column; gap: 14px; padding: 20px 24px 28px; }
 .vb-list-empty { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 48px; padding: 24px 24px 60px; }
 .vb-lead { padding-inline: 8px; }
+.vb-lead-row { display: flex; align-items: center; justify-content: space-between; margin-block: -12px; }
+.vb-app .vb-only { display: flex; align-items: center; gap: 6px; min-height: 44px; padding-inline: 8px; font-size: var(--art-small); color: var(--vb-sub); }
+.vb-app .vb-only[aria-pressed="true"] { color: var(--vb-ink); }
+.vb-row-mark { display: inline-block; margin-left: 7px; color: var(--vb-bar-on); }
 .vb-blank { padding: 48px 8px; text-align: center; color: var(--vb-sub); }
 .vb-boxes { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
 .vb-app .vb-box { position: relative; display: flex; flex-direction: column; align-items: center; min-height: 44px; padding-bottom: 9px; color: var(--vb-sub); font-size: var(--art-small); line-height: 1.5; white-space: nowrap; }
@@ -222,10 +261,10 @@
 
 /* 底部分頁 */
 .vb-tabs { position: relative; z-index: 1; flex: none; display: grid; grid-template-columns: repeat(3, 1fr); margin-inline: 14px; padding-bottom: var(--home-bar, 0px); border-top: 1px solid var(--vb-line); }
-.vb-app .vb-tabs button { position: relative; min-height: 58px; padding-bottom: 18px; font-size: calc(13.5px * var(--app-text-scale, 1)); letter-spacing: .06em; color: var(--vb-sub); }
+.vb-app .vb-tabs button { position: relative; min-height: 58px; padding-bottom: 18px; font-size: calc(13.5px * var(--app-text-scale, 1)); letter-spacing: .06em; }
 .vb-app .vb-tabs button[aria-current="page"] { color: var(--vb-ink); }
-.vb-dot { position: absolute; left: 0; bottom: calc(17px + var(--home-bar, 0px)); width: 33.333%; display: grid; place-items: center; pointer-events: none; transition: transform 320ms var(--vb-ease); }
-.vb-dot::after { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--vb-ink); }
+.vb-dot { position: absolute; left: 0; bottom: calc(20px + var(--home-bar, 0px)); width: 33.333%; display: grid; place-items: center; pointer-events: none; transition: transform 320ms var(--vb-ease); }
+.vb-dot::after { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--vb-bar); }
 
 /* 選單與選角色 */
 .vb-overlay[data-closing] { pointer-events: none; animation: vb-out 170ms ease-in forwards; }
@@ -237,6 +276,7 @@
 .vb-menu { transform-origin: 90% 0; animation: vb-menu-in 200ms var(--vb-ease); align-self: flex-end; min-width: 176px; margin-right: 14px; padding: 4px 18px; }
 .vb-app .vb-menu button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; font-size: var(--art-body); }
 .vb-app .vb-menu button + button { border-top: 1px solid var(--vb-line); }
+.vb-sheet::after { display: none; }
 .vb-sheet { display: flex; flex-direction: column; gap: 12px; max-height: 72%; padding: 22px 24px calc(20px + var(--home-bar, 0px)); border-radius: 18px 18px 0 0; animation: vb-sheet-in 260ms var(--ease-out, ease-out); }
 .vb-sheet h2 { font-size: calc(17px * var(--app-text-scale, 1)); text-align: center; letter-spacing: .08em; }
 .vb-people { min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; }
@@ -254,6 +294,7 @@
 @keyframes vb-sheet-in { from { transform: translateY(100%); } }
 @keyframes vb-sheet-out { to { transform: translateY(100%); } }
 @keyframes vb-menu-in { from { opacity: 0; transform: scale(.94) translateY(-6px); } }
+@keyframes vb-mark-in { from { transform: translateY(-4px) scale(.9); } }
 @keyframes vb-wait { from { opacity: .25; } to { opacity: 1; } }
 /* 減少動態：系統和 App 內的設定都直接顯示 */
 @media (prefers-reduced-motion: reduce) { .vb-app *, .vb-app *::after { animation: none !important; transition: none !important; } .vb-ghost { display: none !important; } }

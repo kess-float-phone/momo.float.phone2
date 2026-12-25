@@ -26,6 +26,8 @@ export type VocabWord = {
   /** 忘記次數（錯題本以此 > 0 為準） */
   wrong: number;
   wrongAt?: string;
+  /** 書籤；沒加的字沒有這個欄位 */
+  mark?: boolean;
 };
 
 export function loadVocab(): VocabWord[] {
