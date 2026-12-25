@@ -61,6 +61,11 @@ export function beginGenerationRun(key: string, note?: string): () => void {
     };
 }
 
+/** 某一類（鍵名開頭相同）正在跑的事：清單畫面回來時接得上每一列的狀態 */
+export function listGenerationRuns(prefix: string): { key: string; note?: string }[] {
+    return [...runs].filter(([key]) => key.startsWith(prefix)).map(([key, run]) => ({ key, note: run.note }));
+}
+
 /** 離開畫面時失敗的原因，回來拿一次就清掉。 */
 export function takeGenerationFailure(key: string): string | null {
     const message = failures.get(key) ?? null;
