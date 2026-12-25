@@ -4985,7 +4985,10 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
                       <button
                         key={tab.id}
                         onClick={() => setWidgetPickerTab(tab.id as "standard" | "freestyle")}
-                        className={`flex-1 flex justify-center py-1.5 rounded-full text-[calc(13px*var(--app-text-scale,1))] font-medium transition-colors ${widgetPickerTab === tab.id ? 'bg-gray-800 text-white' : 'bg-gray-100 text-gray-600'}`}
+                        className="flex-1 flex justify-center py-1.5 rounded-full text-[calc(13px*var(--app-text-scale,1))] font-medium transition-colors"
+                        style={widgetPickerTab === tab.id
+                          ? { background: "var(--c-icon-active)", color: "var(--c-on-active)" }
+                          : { background: "var(--c-input)", color: "var(--c-text)" }}
                       >
                         {tab.label}
                       </button>
@@ -5060,7 +5063,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
                           }}
                         >
                           <WidgetRenderer widget={dummyWidget} preview />
-                          <span className="wm-cat-name" style={{ color: "var(--c-home-pink)" }}>{entry.name}</span>
+                          <span className="wm-cat-name">{entry.name}</span>
                         </div>
                       </div>
                     );

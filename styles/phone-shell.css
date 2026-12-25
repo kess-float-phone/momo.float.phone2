@@ -960,14 +960,16 @@
 .phone-shell-notice {
   position: absolute;
   left: 50%;
-  top: 46px;
+  /* 標題列下面一點，標題和返回鍵都露出來 */
+  top: calc(var(--page-header-safe-top, 48px) + var(--page-header-content-height, 42px) + 8px);
   transform: translateX(-50%);
   z-index: 8;
   width: min(92%, 320px);
   border-radius: 14px;
-  border: 0;
-  background: rgba(255, 255, 255, 0.9);
-  color: rgba(30, 30, 30, 0.92);
+  border: 1px solid var(--ui-hairline);
+  /* 面板色如果被調成半透明，底下再墊頁面底色，後面的字不會透出來 */
+  background: linear-gradient(var(--c-panel), var(--c-panel)), var(--c-page-body-bg);
+  color: var(--c-text-title);
   padding: 10px 12px;
   font-size: calc(11.7px*var(--app-text-scale,1));
   line-height: 1.35;

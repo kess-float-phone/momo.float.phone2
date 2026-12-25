@@ -59,7 +59,7 @@ export type ContentDialogProps = {
 
 export function ContentDialog({
   title,
-  confirmLabel = "\u4FDD\u5B58",
+  confirmLabel = "儲存",
   cancelLabel = "\u53D6\u6D88",
   onConfirm,
   onCancel,

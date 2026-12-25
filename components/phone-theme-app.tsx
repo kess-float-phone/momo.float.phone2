@@ -497,7 +497,7 @@ export function PhoneThemeApp({
                           className="w-full h-full rounded-[11px] m-0 outline-none"
                           style={{
                             appearance: "none",
-                            backgroundColor: !draft.hideTopBar ? "var(--c-success)" : "var(--c-page-body-bg)",
+                            backgroundColor: !draft.hideTopBar ? "var(--c-success)" : TOGGLE_OFF,
                             transition: "0.2s",
                           }}
                         />
@@ -636,7 +636,7 @@ export function PhoneThemeApp({
       {showThemeTransfer && createPortal(
         <ContentDialog
           title="主題匯入 / 匯出"
-          confirmLabel={undefined}
+          confirmLabel=""
           cancelLabel="關閉"
           onConfirm={() => setShowThemeTransfer(false)}
           onCancel={() => {
@@ -678,7 +678,7 @@ export function PhoneThemeApp({
       {showThemePresets && createPortal(
         <ContentDialog
           title="主題預設"
-          confirmLabel={undefined}
+          confirmLabel=""
           cancelLabel="關閉"
           onConfirm={() => setShowThemePresets(false)}
           onCancel={() => {
@@ -733,7 +733,8 @@ export function PhoneThemeApp({
                   </div>
                   <button
                     type="button"
-                    className="inline-flex h-9 min-w-[56px] shrink-0 items-center justify-center gap-1 rounded-xl bg-[var(--c-icon-active)] px-2 ts-11 font-semibold text-white transition active:scale-95 disabled:opacity-40"
+                    className="inline-flex h-9 min-w-[56px] shrink-0 items-center justify-center gap-1 rounded-xl px-2 ts-11 font-semibold transition active:scale-95 disabled:opacity-40"
+                    style={{ background: "var(--c-icon-active)", color: "var(--c-on-active)" }}
                     disabled={Boolean(presetBusyId)}
                     onClick={() => void handleApplyThemePreset(preset)}
                   >
@@ -817,7 +818,7 @@ export function PhoneThemeApp({
                     onNotice(shown ? "已開啟系統狀態列，重新新增到桌面後完全生效" : "已恢復沉浸全屏，重新新增到桌面後完全生效");
                   }}
                   className="w-full h-full rounded-[11px] m-0 outline-none"
-                  style={{ appearance: "none", backgroundColor: systemBarShown ? "var(--c-success)" : "var(--c-page-body-bg)", border: systemBarShown ? "none" : "1px solid var(--c-input-border)", transition: "0.2s" }}
+                  style={{ appearance: "none", backgroundColor: systemBarShown ? "var(--c-success)" : TOGGLE_OFF, transition: "0.2s" }}
                 />
                 <div className="absolute w-[18px] h-[18px] bg-white rounded-full top-[2px] pointer-events-none" style={{ left: systemBarShown ? 20 : 2, transition: "0.2s", boxShadow: "0 2px 4px rgba(0,0,0,0.15)" }} />
               </label>
@@ -862,7 +863,7 @@ export function PhoneThemeApp({
                     onApply(next);
                   }}
                   className="w-full h-full rounded-[11px] m-0 outline-none"
-                  style={{ appearance: "none", backgroundColor: islandHidden ? "var(--c-success)" : "var(--c-page-body-bg)", border: islandHidden ? "none" : "1px solid var(--c-input-border)", transition: "0.2s" }}
+                  style={{ appearance: "none", backgroundColor: islandHidden ? "var(--c-success)" : TOGGLE_OFF, transition: "0.2s" }}
                 />
                 <div className="absolute w-[18px] h-[18px] bg-white rounded-full top-[2px] pointer-events-none" style={{ left: islandHidden ? 20 : 2, transition: "0.2s", boxShadow: "0 2px 4px rgba(0,0,0,0.15)" }} />
               </label>
@@ -899,6 +900,9 @@ export function PhoneThemeApp({
    Palette (Seed Color) Editor
    ══════════════════════════════════════════ */
 
+/** 關著的開關底色：跟共用的 .ui-toggle 一樣，深淺都看得見外框 */
+const TOGGLE_OFF = "color-mix(in srgb, var(--c-text-title) 52%, var(--c-panel))";
+
 type ColorItem = { key: string; label: string; defaultValue: string };
 const COLOR_ITEMS: ColorItem[] = [
   { key: "--c-header-bg", label: "標題欄", defaultValue: "#FFFFFF" },
@@ -928,6 +932,28 @@ function parseColorAlpha(val: string): { hex: string; alpha: number } {
     return { hex: val.length === 4 ? `#${val[1]}${val[1]}${val[2]}${val[2]}${val[3]}${val[3]}` : val, alpha: 1 };
   }
   return { hex: "#000000", alpha: 1 };
+}
+
+/** 讀出外殼目前真正用的顏色（主題或美化包給的），沒自訂過的色塊顯示這個 */
+function readCurrentColors(): Record<string, string> {
+  const shell = document.querySelector(".phone-shell") ?? document.documentElement;
+  const context = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+  const computed = getComputedStyle(shell);
+  const probe = document.createElement("span");
+  probe.hidden = true;
+  shell.appendChild(probe);
+  const colors: Record<string, string> = {};
+  for (const { key } of COLOR_ITEMS) {
+    if (!context || !computed.getPropertyValue(key).trim()) continue;
+    probe.style.color = `var(${key})`;
+    context.clearRect(0, 0, 1, 1);
+    context.fillStyle = getComputedStyle(probe).color;
+    context.fillRect(0, 0, 1, 1);
+    const [r, g, b, a] = context.getImageData(0, 0, 1, 1).data;
+    if (a) colors[key] = `rgba(${r}, ${g}, ${b}, ${Number((a / 255).toFixed(3))})`;
+  }
+  probe.remove();
+  return colors;
 }
 
 /** Build CSS color string from hex + alpha */
@@ -979,6 +1005,14 @@ function PalettePresetPage({
 
   const [activeKey, setActiveKey] = useState<string | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
+  const [currentColors, setCurrentColors] = useState<Record<string, string>>({});
+  useLayoutEffect(() => {
+    const read = () => setCurrentColors(readCurrentColors());
+    read();
+    const observer = new MutationObserver(read);
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-float-dark", "data-float-theme"] });
+    return () => observer.disconnect();
+  }, [draft]);
   const customCount = COLOR_ITEMS.filter(item => draft.cssOverrides[item.key]).length;
 
   return (
@@ -987,7 +1021,7 @@ function PalettePresetPage({
         <div>
           <div className="grid grid-cols-4 gap-2">
             {COLOR_ITEMS.map((seed) => {
-              const currentValue = draft.cssOverrides[seed.key] || seed.defaultValue;
+              const currentValue = draft.cssOverrides[seed.key] || currentColors[seed.key] || seed.defaultValue;
               const isActive = activeKey === seed.key;
               return (
                 <div key={seed.key} className="flex flex-col items-center cursor-pointer" onClick={() => setActiveKey(isActive ? null : seed.key)}>
@@ -1007,7 +1041,7 @@ function PalettePresetPage({
           {activeKey && (() => {
             const seed = COLOR_ITEMS.find(s => s.key === activeKey);
             if (!seed) return null;
-            const currentValue = draft.cssOverrides[seed.key] || seed.defaultValue;
+            const currentValue = draft.cssOverrides[seed.key] || currentColors[seed.key] || seed.defaultValue;
             const { hex, alpha } = parseColorAlpha(currentValue);
             return (
               <div className="mt-3 rounded-xl bg-[var(--c-card)] border border-[var(--c-card-border)] overflow-hidden">
@@ -1909,7 +1943,7 @@ function WidgetManagerPage({
           >
             {(showStudio && !editingTemplate) ? "收起面板" : "➕ 建立新元件"}
           </button>
-          <p className="text-[calc(11px*var(--app-text-scale,1))] text-gray-400 font-medium mt-3">建立和管理個性化桌面元件</p>
+          <p className="text-[calc(11px*var(--app-text-scale,1))] text-[var(--c-text)] font-medium mt-3">建立和管理個性化桌面元件</p>
         </div>
         
         {/* 新建面板（頂部）。編輯已有元件改為在該元件下方就地展開。 */}
@@ -1933,7 +1967,7 @@ function WidgetManagerPage({
       <div className="wm-catalog" style={{ marginTop: 8 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
           <h3 className="wm-catalog-title" style={{ margin: 0 }}>{"元件倉庫"}</h3>
-          <span className="text-[calc(11px*var(--app-text-scale,1))] text-gray-400 font-medium">長按手機桌面的空白處即可將元件新增到主螢幕</span>
+          <span className="text-[calc(11px*var(--app-text-scale,1))] text-[var(--c-text)] font-medium">長按桌面上的圖示或元件，再點「新增」</span>
         </div>
         <div className="wm-catalog-list">
           {mergedCatalog.map((entry) => {
