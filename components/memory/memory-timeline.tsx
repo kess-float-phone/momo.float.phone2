@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { NativeTimelineEntry } from "@/lib/short-term-assembler";
 import { buildTwoLevelMomentThreads } from "@/lib/moments-comment-threading";
+import { readableMoneyTags } from "@/lib/chat-tag-display";
 import { findStickerByName } from "@/lib/sticker-data";
 import { getChatImageFromIndexedDB } from "@/lib/chat-asset-storage";
 
@@ -140,7 +141,7 @@ function parseEntry(evt: NativeTimelineEntry, userName: string): ParsedEntry | n
                 timestamp: evt.timestamp,
                 sender: m[1],
                 isUser: m[1] === userName,
-                message: inner ? inner[1] : raw,
+                message: readableMoneyTags(inner ? inner[1] : raw),
                 innerMonologue: inner ? inner[2] : undefined,
             };
         }
@@ -157,7 +158,7 @@ function parseEntry(evt: NativeTimelineEntry, userName: string): ParsedEntry | n
                 groupName: m[1],
                 sender: m[2],
                 isUser: m[2] === userName,
-                message: m[3],
+                message: readableMoneyTags(m[3]),
             };
         }
     }

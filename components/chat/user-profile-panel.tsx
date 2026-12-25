@@ -1415,7 +1415,7 @@ export function OfflinePushSettingsPage({ onBack, paper = false }: { onBack: () 
     const formatFireAt = (fireAt: number) => {
         const remainMinutes = Math.max(0, Math.round((fireAt - Date.now()) / 60000));
         const remain = remainMinutes >= 1440
-            ? `${Math.round(remainMinutes / 1440 * 10) / 10} 天后`
+            ? `${Math.round(remainMinutes / 1440 * 10) / 10} 天後`
             : remainMinutes >= 60
                 ? `${Math.round(remainMinutes / 60 * 10) / 10} 小時後`
                 : `${remainMinutes} 分鐘後`;

@@ -356,7 +356,7 @@ export type CloudBackupOptions = {
 let cloudOperationRunning: "backup" | "restore" | null = null;
 
 async function withCloudOperationLock<T>(kind: "backup" | "restore", task: () => Promise<T>): Promise<T> {
-  if (cloudOperationRunning) throw new Error("已有云端備份或恢復正在執行，請等待它完成。");
+  if (cloudOperationRunning) throw new Error("已有雲端備份或恢復正在執行，請等待它完成。");
   cloudOperationRunning = kind;
   try {
     const locks = typeof navigator !== "undefined" ? navigator.locks : undefined;

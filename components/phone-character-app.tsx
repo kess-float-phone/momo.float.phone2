@@ -65,6 +65,7 @@ import { setCharacterDeepLink } from "@/lib/character-deeplink";
 import { kvGet, kvSet } from "@/lib/kv-db";
 import { normalizeTimeZone } from "@/lib/character-time";
 import { cleanupDeletedCharacter } from "@/lib/character-delete";
+import { openingBoardView, viewForNewPhoto } from "@/lib/character-board-view";
 import { DeleteMemoriesOption } from "@/components/character/delete-memories-option";
 import { pickDefaultCharacterId } from "@/lib/recent-character";
 import { addChatContact, createOrGetSession, loadChatContacts } from "@/lib/chat-storage";
@@ -713,6 +714,8 @@ function CharListView({
   }, [characters.length]);
 
   const [pan, setPan] = useState(() => loadWorldPan(currentWorldId));
+  /** 已經決定好視角的世界：沒存過視角的，一打開先把照片框進畫面（見下方 effect） */
+  const viewReadyWorldRef = useRef<string | null>(null);
 
   /** 切換世界：先儲存當前畫布視野，再切換並載入目標畫布的視野 */
   function selectWorld(worldId: string) {
@@ -761,10 +764,16 @@ function CharListView({
     const taken = worldCharacters.filter(c => c.canvasX !== undefined && c.canvasY !== undefined);
     const slots = gridSlots(added.length + taken.length * 4, originX, originY, visibleW)
       .filter(s => !taken.some(c => Math.abs(c.canvasX! - s.x) < 150 && Math.abs(c.canvasY! - s.y) < 260));
-    // 底部工具列會蓋住最下面約 100px
-    const first = slots[0];
-    if (rect && first && (first.y - originY + 240) * pan.zoom > rect.height - 100) {
-      setPan(p => ({ ...p, y: 16 - first.y * p.zoom }));
+    if (rect && slots[0] && added.length > 0) {
+      const others = taken.map(c => ({ x: c.canvasX!, y: c.canvasY! }));
+      const saved = Boolean(kvGet(worldPanKey(currentWorldId)));
+      // 沒存過視角：從「一打開的視角」算起，才不會停在原點把別人切掉
+      const from = saved ? pan : openingBoardView(rect, [...others, slots[0]]);
+      const next = viewForNewPhoto(rect, from, others, slots[0]);
+      viewReadyWorldRef.current = currentWorldId;
+      setPan(next);
+      // 本來就記著視角的才更新，不然下次打開又看不到新照片
+      if (saved) { try { kvSet(worldPanKey(currentWorldId), JSON.stringify(next)); } catch { } }
     }
     return new Map(added.map((c, idx) => [c.id, {
       ...c,
@@ -785,6 +794,18 @@ function CharListView({
     onPlacementDone(placed);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pendingPlacementChar]);
+
+  // 沒存過視角（沒拖過、沒按過恢復視角）的看板：一打開就把照片框進畫面，不切在右邊外面
+  useEffect(() => {
+    if (viewReadyWorldRef.current === currentWorldId || pendingPlacementChar) return;
+    if (worldCharacters.some(c => c.canvasX === undefined || c.canvasY === undefined)) return; // 座標還沒補好
+    const rect = canvasElRef.current?.getBoundingClientRect();
+    if (!rect || rect.width === 0 || rect.height === 0) return;
+    viewReadyWorldRef.current = currentWorldId;
+    if (kvGet(worldPanKey(currentWorldId))) return;
+    setPan(openingBoardView(rect, worldCharacters.map(c => ({ x: c.canvasX!, y: c.canvasY! }))));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentWorldId, characters]);
 
   /** 排整齊：把這份卷宗的角色照片照畫面寬度排成格子（保留各自的歪斜角度），再框進畫面。 */
   function tidyCharacters() {
@@ -2835,30 +2856,8 @@ function CharArchiveView({
           </div>
         )}
 
-        {!dummy && confirmDelete ? (
-          <div className="px-4">
-            <DeleteMemoriesOption characterId={char.id} checked={deleteMemories} disabled={deleteBusy} onChange={setDeleteMemories} />
-          </div>
-        ) : null}
         <div className="char-archive-actions">
-          {!dummy && confirmDelete ? (
-            <div className="char-confirm-row">
-              <span className="char-confirm-text">DELETE CHARACTER + PRIVATE CHAT?</span>
-              <button className="char-confirm-yes" disabled={deleteBusy} onClick={async () => {
-                if (deleteBusy) return;
-                setDeleteBusy(true);
-                try {
-                  await onDelete(deleteMemories);
-                } catch (error) {
-                  console.error("[Character] delete failed:", error);
-                  setDeleteBusy(false);
-                  onNotice?.("刪除失敗，請重試");
-                }
-              }}>{deleteBusy ? "..." : "YES"}</button>
-              <button className="char-confirm-no" disabled={deleteBusy} onClick={() => { setConfirmDelete(false); setDeleteMemories(false); }}>NO</button>
-            </div>
-          ) : (
-            !dummy && isEditing ? (
+          {!dummy && isEditing ? (
               <>
                 <button className="char-archive-btn char-archive-btn-danger" onClick={() => { if (isDirty()) { setShowUnsavedConfirm("cancel"); } else { onCancelEdit?.(); } }}>CANCEL</button>
                 <button className="char-archive-btn char-save" onClick={handleSave}>SAVE</button>
@@ -2869,8 +2868,7 @@ function CharArchiveView({
                 <button className="char-archive-btn" onClick={onExportJson}><FileJson size={15} />EXPORT JSON</button>
                 <button className="char-archive-btn char-archive-btn-danger" onClick={() => setConfirmDelete(true)}><Trash2 size={15} />DELETE</button>
               </>
-            ) : null
-          )}
+            ) : null}
         </div>
       </div>
   );
@@ -3013,6 +3011,35 @@ function CharArchiveView({
                   ))}
                 </div>
               )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {confirmDelete && (
+        <div className="modal-overlay" data-ui="modal" onClick={() => { if (!deleteBusy) { setConfirmDelete(false); setDeleteMemories(false); } }}>
+          <div className="modal-dialog" data-ui="modal-dialog" role="dialog" aria-modal="true" aria-label="刪除角色" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header" data-ui="modal-header">
+              <div className="ui-icon-circle" data-variant="danger"><AlertCircle size={20} /></div>
+              <h3 className="modal-title">刪除「{char.name || "未命名"}」？</h3>
+            </div>
+            <div className="modal-body" data-ui="modal-body">
+              <p>角色檔案、聯絡人和你們的私聊紀錄會一起刪除；他會從群聊成員中移除，群聊和群聊紀錄保留。刪掉後無法復原。</p>
+              <DeleteMemoriesOption characterId={char.id} checked={deleteMemories} disabled={deleteBusy} onChange={setDeleteMemories} />
+            </div>
+            <div className="modal-footer" data-ui="modal-footer">
+              <button type="button" className="ui-btn ui-btn-ghost" disabled={deleteBusy} onClick={() => { setConfirmDelete(false); setDeleteMemories(false); }}>取消</button>
+              <button type="button" className="ui-btn ui-btn-danger" disabled={deleteBusy} onClick={async () => {
+                if (deleteBusy) return;
+                setDeleteBusy(true);
+                try {
+                  await onDelete(deleteMemories);
+                } catch (error) {
+                  console.error("[Character] delete failed:", error);
+                  setDeleteBusy(false);
+                  onNotice?.("刪除失敗，請重試");
+                }
+              }}>{deleteBusy ? "刪除中…" : "刪除"}</button>
             </div>
           </div>
         </div>

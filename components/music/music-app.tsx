@@ -1077,7 +1077,7 @@ function MineTab({ player, formatTime, onPlayNetease, onPlayAll, activePlaylist,
             )}
 
             {playlists.length === 0 && !loading && (
-                <div className="music-empty"><div className="music-empty-text">沒有云端歌單，請先在設定中登入網易雲帳號</div></div>
+                <div className="music-empty"><div className="music-empty-text">沒有雲端歌單，請先在設定中登入網易雲帳號</div></div>
             )}
         </div>
     );

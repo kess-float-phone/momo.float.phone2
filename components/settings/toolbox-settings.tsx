@@ -23,6 +23,8 @@ import { CUSTOM_APPS_UPDATED_EVENT, loadInstalledCustomApps, saveInstalledCustom
 import { loadCustomAppChatTools, type RegisteredCustomAppExtension } from "@/lib/custom-app-sdk-registry";
 import type { CustomAppToolDefinition } from "@/lib/custom-app-types";
 import { downloadFile } from "@/lib/download-utils";
+import { fillCardNames } from "@/lib/user-macro";
+import { resolveUserIdentity } from "@/lib/settings-storage";
 import {
     CALENDAR_MANAGEMENT_CAPABILITY_ID,
     AGENT_COMPUTER_CAPABILITY_ID,
@@ -129,6 +131,9 @@ export function ToolboxSettings() {
     const [isDiscovering, setIsDiscovering] = useState(false);
     const [isAuthorizing, setIsAuthorizing] = useState(false);
     // MCP 操作結果統一走一次性彈窗，不在編輯頁裡留常駐文案
+    // 介面上把 {{user}}／{{char}} 換成名字；編輯欄位和存檔照舊
+    const [shownUserName] = useState(() => resolveUserIdentity()?.name);
+    const show = (text: string | undefined) => fillCardNames(text, "角色", shownUserName);
     const [mcpNotice, setMcpNotice] = useState<{ title: string; message: string; error?: boolean } | null>(null);
     const [toolsMenuOpen, setToolsMenuOpen] = useState(false);
     const [showExportDialog, setShowExportDialog] = useState(false);
@@ -284,7 +289,7 @@ export function ToolboxSettings() {
         if (id === TOOLBOX_MANAGEMENT_CAPABILITY_ID) {
             return "工具箱管理開啟後，角色可以建立和維護它自己寫入的 REST 工具、REST 套件、組合工具和組合工具套件；系統會拒絕修改使用者手動建立或內建內容。";
         }
-        return "這是內建工具能力，開啟后角色可以在聊天中按需獲取並呼叫對應工具。";
+        return "這是內建工具能力，開啟後角色可以在聊天中按需獲取並呼叫對應工具。";
     }
 
     function addRestPackage() {
@@ -304,6 +309,10 @@ export function ToolboxSettings() {
     }
     function confirmDraftRest() {
         if (!draftRest) return;
+        if (!draftRest.endpoint.trim()) {
+            setMcpNotice({ title: "還沒填介面地址", message: "沒有網址的工具用不了，填好再按「建立」。", error: true });
+            return;
+        }
         persistRest([draftRest, ...restTools]);
         setDraftRest(null);
     }
@@ -340,6 +349,10 @@ export function ToolboxSettings() {
     }
     function confirmDraftMcp() {
         if (!draftMcp) return;
+        if (!draftMcp.url.trim()) {
+            setMcpNotice({ title: "還沒填伺服器 URL", message: "沒有網址的 MCP 工具用不了，填好再按「建立」。", error: true });
+            return;
+        }
         persistMcp([draftMcp, ...mcpServers]);
         setDraftMcp(null);
     }
@@ -855,11 +868,11 @@ export function ToolboxSettings() {
                                 className="flex-1 min-w-0 bg-none border-none cursor-pointer py-2 px-0 text-left flex items-center gap-2 overflow-hidden">
                                 <div className="flex-1 flex flex-col gap-1 min-w-0">
                                     <div className="flex items-center gap-[6px] min-w-0">
-                                        <span className="menu-label truncate min-w-0">{t.name}</span>
+                                        <span className="menu-label truncate min-w-0">{show(t.name)}</span>
                                         {t.builtIn && <span className="ui-badge shrink-0" data-variant="success">內建</span>}
                                         {t.createdBy === "ai" && <span className="ui-badge shrink-0">AI</span>}
                                     </div>
-                                    <span className="menu-desc !mt-0 truncate">{t.description || "未配置"}</span>
+                                    <span className="menu-desc !mt-0 truncate">{show(t.description) || "未配置"}</span>
                                 </div>
                             </button>
                             <div className="flex items-center gap-3 shrink-0">
@@ -881,11 +894,11 @@ export function ToolboxSettings() {
                                         className="flex-1 min-w-0 bg-none border-none cursor-pointer py-2 px-0 text-left flex items-center gap-2 overflow-hidden">
                                         <div className="flex-1 flex flex-col gap-1 min-w-0">
                                             <div className="flex items-center gap-[6px] min-w-0">
-                                                <span className="menu-label truncate min-w-0">{pkg.name}</span>
+                                                <span className="menu-label truncate min-w-0">{show(pkg.name)}</span>
                                                 {pkg.builtIn && <span className="ui-badge shrink-0" data-variant="success">內建</span>}
                                                 <span className="ui-badge shrink-0">{children.length} 個子工具</span>
                                             </div>
-                                            <span className="menu-desc !mt-0 truncate">{pkg.description || "未配置"}</span>
+                                            <span className="menu-desc !mt-0 truncate">{show(pkg.description) || "未配置"}</span>
                                         </div>
                                     </button>
                                     <div className="flex items-center gap-3 shrink-0">
@@ -912,11 +925,11 @@ export function ToolboxSettings() {
                                                 className="flex-1 min-w-0 bg-none border-none cursor-pointer py-1 px-0 text-left flex items-center gap-2 overflow-hidden">
                                                 <div className="flex-1 flex flex-col gap-1 min-w-0">
                                                     <div className="flex items-center gap-[6px] min-w-0">
-                                                        <span className="menu-label truncate min-w-0">{t.name}</span>
+                                                        <span className="menu-label truncate min-w-0">{show(t.name)}</span>
                                                         {t.builtIn && <span className="ui-badge shrink-0" data-variant="success">內建</span>}
                                                         {t.createdBy === "ai" && <span className="ui-badge shrink-0">AI</span>}
                                                     </div>
-                                                    <span className="menu-desc !mt-0 truncate">{t.description || "未配置"}</span>
+                                                    <span className="menu-desc !mt-0 truncate">{show(t.description) || "未配置"}</span>
                                                 </div>
                                             </button>
                                             <div className="flex items-center gap-3 shrink-0">
@@ -968,11 +981,11 @@ export function ToolboxSettings() {
                                 className="flex-1 min-w-0 bg-none border-none cursor-pointer py-2 px-0 text-left flex items-center gap-2 overflow-hidden">
                                 <div className="flex-1 flex flex-col gap-1 min-w-0">
                                     <div className="flex items-center gap-[6px] min-w-0">
-                                        <span className="menu-label truncate min-w-0">{t.name}</span>
+                                        <span className="menu-label truncate min-w-0">{show(t.name)}</span>
                                         {t.createdBy === "ai" && <span className="ui-badge shrink-0">AI</span>}
                                         <span className="ui-badge shrink-0">{t.steps.length} 步</span>
                                     </div>
-                                    <span className="menu-desc !mt-0 truncate">{t.description || "未配置"}</span>
+                                    <span className="menu-desc !mt-0 truncate">{show(t.description) || "未配置"}</span>
                                 </div>
                             </button>
                             <div className="flex items-center gap-3 shrink-0">
@@ -1001,11 +1014,11 @@ export function ToolboxSettings() {
                                         </span>
                                         <div className="flex-1 flex flex-col gap-1 min-w-0">
                                             <div className="flex items-center gap-[6px] min-w-0">
-                                                <span className="menu-label truncate min-w-0">{pkg.name}</span>
+                                                <span className="menu-label truncate min-w-0">{show(pkg.name)}</span>
                                                 {pkg.createdBy === "ai" && <span className="ui-badge shrink-0">AI</span>}
                                                 <span className="ui-badge shrink-0">{children.length} 個組合工具</span>
                                             </div>
-                                            <span className="menu-desc !mt-0 truncate">{pkg.description || "未配置"}</span>
+                                            <span className="menu-desc !mt-0 truncate">{show(pkg.description) || "未配置"}</span>
                                         </div>
                                     </button>
                                     <div className="flex items-center gap-3 shrink-0">
@@ -1042,11 +1055,11 @@ export function ToolboxSettings() {
                                                     className="flex-1 min-w-0 bg-none border-none cursor-pointer py-1 px-0 text-left flex items-center gap-2 overflow-hidden">
                                                     <div className="flex-1 flex flex-col gap-1 min-w-0">
                                                         <div className="flex items-center gap-[6px] min-w-0">
-                                                            <span className="menu-label truncate min-w-0">{t.name}</span>
+                                                            <span className="menu-label truncate min-w-0">{show(t.name)}</span>
                                                             {t.createdBy === "ai" && <span className="ui-badge shrink-0">AI</span>}
                                                             <span className="ui-badge shrink-0">{t.steps.length} 步</span>
                                                         </div>
-                                                        <span className="menu-desc !mt-0 truncate">{t.description || "未配置"}</span>
+                                                        <span className="menu-desc !mt-0 truncate">{show(t.description) || "未配置"}</span>
                                                     </div>
                                                 </button>
                                                 <div className="flex items-center gap-3 shrink-0">
@@ -1077,10 +1090,10 @@ export function ToolboxSettings() {
                     const summary = (
                         <div className="flex-1 flex flex-col gap-1 min-w-0">
                             <div className="flex items-center gap-[6px] min-w-0">
-                                <span className="menu-label truncate min-w-0">{item.name}</span>
+                                <span className="menu-label truncate min-w-0">{show(item.name)}</span>
                                 <span className="ui-badge shrink-0">內建</span>
                             </div>
-                            <span className="menu-desc !mt-0 truncate">{item.description}</span>
+                            <span className="menu-desc !mt-0 truncate">{show(item.description)}</span>
                         </div>
                     );
 
@@ -1130,11 +1143,11 @@ export function ToolboxSettings() {
                                         {first.appIconDataUrl && <img src={first.appIconDataUrl} alt="" className="w-8 h-8 rounded-[8px] object-cover shrink-0" />}
                                         <div className="flex-1 flex flex-col gap-1 min-w-0">
                                             <div className="flex items-center gap-[6px] min-w-0">
-                                                <span className="menu-label truncate min-w-0">{first.name}</span>
+                                                <span className="menu-label truncate min-w-0">{show(first.name)}</span>
                                                 <span className="ui-badge shrink-0">APP</span>
                                                 <span className="ui-badge shrink-0">{first.appName}</span>
                                             </div>
-                                            <span className="menu-desc !mt-0 truncate">{first.description || "來自自定義 APP 的聊天工具"}</span>
+                                            <span className="menu-desc !mt-0 truncate">{show(first.description) || "來自自定義 APP 的聊天工具"}</span>
                                         </div>
                                     </button>
                                     <div className="flex items-center gap-3 shrink-0">
@@ -1181,10 +1194,10 @@ export function ToolboxSettings() {
                                             >
                                                 <div className="flex-1 flex flex-col gap-1 min-w-0">
                                                     <div className="flex items-center gap-[6px] min-w-0">
-                                                        <span className="menu-label truncate min-w-0">{tool.name}</span>
+                                                        <span className="menu-label truncate min-w-0">{show(tool.name)}</span>
                                                         <span className="ui-badge shrink-0">{customAppToolVisibilityLabel(tool)}</span>
                                                     </div>
-                                                    <span className="menu-desc !mt-0 truncate">{tool.description || "未配置描述"}</span>
+                                                    <span className="menu-desc !mt-0 truncate">{show(tool.description) || "未配置描述"}</span>
                                                 </div>
                                             </button>
                                             <div className="flex items-center gap-3 shrink-0">
@@ -1208,7 +1221,7 @@ export function ToolboxSettings() {
                     className="settings-pill is-primary shrink-0"
                 >
                     <Plus size={14} strokeWidth={1.8} />
-                    新增新MCP工具
+                    新增 MCP 工具
                 </button>
             </div>
 
@@ -1245,14 +1258,14 @@ export function ToolboxSettings() {
                 };
                 const onConfirm = () => { if (isNewRestPackage) confirmDraftRestPackage(); else setEditRestPackageId(null); };
                 const onCancel = () => { if (isNewRestPackage) cancelDraftRestPackage(); else setEditRestPackageId(null); };
-                const title = editRestPackage.builtIn ? editRestPackage.name : (isNewRestPackage ? "新增工具套件" : "編輯工具套件");
+                const title = editRestPackage.builtIn ? show(editRestPackage.name) : (isNewRestPackage ? "新增工具套件" : "編輯工具套件");
                 const childCount = restTools.filter(t => t.packageId === editRestPackage.id).length;
 
                 if (editRestPackage.builtIn) {
                     return (
                         <ContentDialog title={title} confirmLabel="完成" onConfirm={onConfirm} onCancel={onCancel}>
                             <div className="flex flex-col gap-3">
-                                <span className="menu-desc">{editRestPackage.description}</span>
+                                <span className="menu-desc">{show(editRestPackage.description)}</span>
                                 <span className="menu-desc">目前包含 {childCount} 個內建 REST 子工具。</span>
                             </div>
                         </ContentDialog>
@@ -1296,7 +1309,7 @@ export function ToolboxSettings() {
                 };
                 const onConfirm = () => { if (isNewRest) confirmDraftRest(); else setEditRestId(null); };
                 const onCancel = () => { if (isNewRest) cancelDraftRest(); else setEditRestId(null); };
-                const title = editRest.builtIn ? editRest.name : (isNewRest ? "新增工具" : "編輯工具");
+                const title = editRest.builtIn ? show(editRest.name) : (isNewRest ? "新增工具" : "編輯工具");
 
                 if (editRest.builtIn) {
                     // Only tools that carry a key in fixedParams (weather/search) need an
@@ -1305,7 +1318,7 @@ export function ToolboxSettings() {
                     return (
                         <ContentDialog title={title} confirmLabel="完成" onConfirm={onConfirm} onCancel={onCancel}>
                             <div className="flex flex-col gap-3">
-                                <span className="menu-desc">{editRest.description}</span>
+                                <span className="menu-desc">{show(editRest.description)}</span>
                                 {apiKeyField && (
                                 <div className="flex flex-col gap-1">
                                     <label className="menu-desc ml-1">API Key</label>
@@ -1510,7 +1523,7 @@ export function ToolboxSettings() {
             {/* ── Custom APP tool details ── */}
             {editCustomAppTool && (
                 <ContentDialog
-                    title={editCustomAppTool.name}
+                    title={show(editCustomAppTool.name)}
                     confirmLabel="完成"
                     onConfirm={() => setEditCustomAppToolKey(null)}
                     onCancel={() => setEditCustomAppToolKey(null)}
@@ -1528,7 +1541,7 @@ export function ToolboxSettings() {
                             <div className="flex flex-col gap-1">
                                 <label className="menu-desc ml-1">功能描述</label>
                                 <div className="ui-group-card py-2">
-                                    <span className="menu-desc !mt-0 whitespace-pre-wrap">{editCustomAppTool.description}</span>
+                                    <span className="menu-desc !mt-0 whitespace-pre-wrap">{show(editCustomAppTool.description)}</span>
                                 </div>
                             </div>
                         )}
@@ -1660,8 +1673,8 @@ export function ToolboxSettings() {
                                             <label className="menu-desc ml-1">已發現 {editMcp.discoveredTools.length} 個工具</label>
                                             {editMcp.discoveredTools.map((t, i) => (
                                                 <div key={i} className="ui-group-card py-2">
-                                                    <span className="menu-label">{t.name}</span>
-                                                    <span className="menu-desc !mt-0">{t.description}</span>
+                                                    <span className="menu-label">{show(t.name)}</span>
+                                                    <span className="menu-desc !mt-0">{show(t.description)}</span>
                                                 </div>
                                             ))}
                                         </div>
@@ -1680,7 +1693,7 @@ export function ToolboxSettings() {
                 if (isAutoOnlyInternalCapability(capability.id)) {
                     return (
                         <ContentDialog
-                            title={capability.name}
+                            title={show(capability.name)}
                             confirmLabel="我知道了"
                             cancelLabel=""
                             onConfirm={() => setEditInternalId(null)}
@@ -1691,9 +1704,9 @@ export function ToolboxSettings() {
                     );
                 }
                 return (
-                    <ContentDialog title={capability.name} confirmLabel="完成" onConfirm={() => setEditInternalId(null)} onCancel={() => setEditInternalId(null)}>
+                    <ContentDialog title={show(capability.name)} confirmLabel="完成" onConfirm={() => setEditInternalId(null)} onCancel={() => setEditInternalId(null)}>
                         <div className="flex flex-col gap-3">
-                            <span className="menu-desc">{capability.description}</span>
+                            <span className="menu-desc">{show(capability.description)}</span>
                             <div className="flex flex-col gap-1">
                                 <label className="menu-desc ml-1">執行模式</label>
                                 <Select
@@ -1761,10 +1774,10 @@ export function ToolboxSettings() {
                                         />
                                         <div className="flex min-w-0 flex-1 flex-col gap-1">
                                             <div className="flex items-center gap-1.5 min-w-0">
-                                                <span className="menu-label truncate min-w-0">{entry.label}</span>
+                                                <span className="menu-label truncate min-w-0">{show(entry.label)}</span>
                                                 <span className="ui-badge shrink-0">{entry.kind}</span>
                                             </div>
-                                            <span className="menu-desc !mt-0 truncate">{entry.description}</span>
+                                            <span className="menu-desc !mt-0 truncate">{show(entry.description)}</span>
                                         </div>
                                     </label>
                                 ))}
