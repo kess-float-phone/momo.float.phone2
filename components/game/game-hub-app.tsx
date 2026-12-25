@@ -92,12 +92,32 @@ import { resolveUserIdentity } from "@/lib/settings-storage";
 import { incrementEventCounter } from "@/lib/memory-storage";
 import { maybeRunSummarization } from "@/lib/memory-summarizer";
 import { getPwaHostedSafeArea, PWA_DISPLAY_MODE_CHANGED_EVENT } from "@/lib/pwa-display-mode";
+import { createGameCallDesk, GAME_PAUSE_JS, gameActionAllowedWhileAway, heldGamesToDrop, isAcknowledgedGameFailure, type GameCallDesk } from "@/lib/game-leave";
+import { beginGenerationRun } from "@/lib/generation-runs";
 import { IFRAME_ERROR_CAPTURE_SCRIPT } from "@/lib/qa-iframe-error-bridge";
 
 type GameMainView = "hall" | "library" | "studio";
 type GameStudioMode = "published" | "drafts";
 type GameNotice = { id: number; tone: "success" | "error" | "info"; text: string };
 type RuntimeStage = "permission" | "picker" | "game";
+/** 開著的一局。離開時還在等模型的先藏著（held），她回來才繼續。 */
+type RuntimeSession = {
+  key: string;
+  game: GameInstalledItem;
+  stage: RuntimeStage;
+  advancedAllowed: boolean;
+  assignments: GameRoleAssignment[];
+  titleBar: RuntimeTitleBarConfig;
+  desk: GameCallDesk;
+  held: boolean;
+  /** 藏著的時候，最後一次寫完的時間 */
+  settledAt: number;
+  /** 回來時要先問的：權限（跟重新開啟一樣再問一次），或剛才那次失敗要不要重試 */
+  returnStep: "permission" | "failed" | null;
+  leftRoom: boolean;
+  /** 不在時記下的事件，回來才檢查要不要整理記憶（整理會叫模型） */
+  summarizeOnReturn: Map<string, string>;
+};
 type RuntimeTitleBarMaterial = "clear" | "solid" | "glass";
 type RuntimeTitleBarConfig = {
   material: RuntimeTitleBarMaterial;
@@ -426,22 +446,28 @@ ${body}
   var frameId = ${JSON.stringify(frameId)};
   var pending = {};
   var seq = 0;
+  ${GAME_PAUSE_JS}
   function request(action, payload){
     var requestId = frameId + '_' + (++seq);
     parent.postMessage({ source:'ai-phone-game-frame', type:'request', id:frameId, requestId:requestId, action:action, payload:payload || {} }, '*');
     return new Promise(function(resolve, reject){
-      pending[requestId] = { resolve: resolve, reject: reject };
-      setTimeout(function(){
-        if (!pending[requestId]) return;
-        delete pending[requestId];
-        reject(new Error('AiPhoneGame request timeout: ' + action));
-      }, action === 'callLLM' || action === 'callGlobalLLM' ? ${gameBridgeTimeoutMs("callLLM")} : ${gameBridgeTimeoutMs("")});
+      var item = pending[requestId] = { resolve: resolve, reject: reject, timer: 0, arm: function(){
+        clearTimeout(item.timer);
+        item.timer = setTimeout(function(){
+          if (!pending[requestId]) return;
+          delete pending[requestId];
+          reject(new Error('AiPhoneGame request timeout: ' + action));
+        }, action === 'callLLM' || action === 'callGlobalLLM' ? ${gameBridgeTimeoutMs("callLLM")} : ${gameBridgeTimeoutMs("")});
+      } };
+      item.arm();
     });
   }
   var eventHandlers = {};
   window.addEventListener('message', function(event){
     var data = event.data || {};
     if (data.source !== 'ai-phone-game-host' || data.id !== frameId) return;
+    if (data.type === 'pause') { setPaused(Boolean(data.paused)); return; }
+    if (data.type === 'rearm') { if (pending[data.requestId]) pending[data.requestId].arm(); return; }
     if (data.type === 'layout.safe-area' && data.safeArea) {
       var safeArea = data.safeArea;
       var root = document.documentElement;
@@ -468,6 +494,7 @@ ${body}
     var item = pending[data.requestId];
     if (!item) return;
     delete pending[data.requestId];
+    clearTimeout(item.timer);
     if (data.ok) item.resolve(data.result);
     else item.reject(new Error(data.error || 'AiPhoneGame request failed'));
   });
@@ -535,13 +562,19 @@ function GameIframe({
   html,
   title,
   allowExternalControl,
+  paused,
+  hidden,
   onBridgeRequest,
   registerEventSender,
 }: {
   html: string;
   title: string;
   allowExternalControl: boolean;
-  onBridgeRequest: (action: string, payload: unknown) => Promise<unknown> | unknown;
+  /** 她不在：計時、動畫、聲音停住 */
+  paused: boolean;
+  /** 回來時先問權限，問完才露出來 */
+  hidden: boolean;
+  onBridgeRequest: (action: string, payload: unknown, rearm: () => void) => Promise<unknown> | unknown;
   registerEventSender?: (sender: ((event: string, payload: unknown) => void) | null) => void;
 }) {
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
@@ -586,6 +619,14 @@ function GameIframe({
     };
   }, [syncHostedSafeArea]);
 
+  const wasPausedRef = useRef(false);
+  useEffect(() => {
+    if (wasPausedRef.current === paused) return;
+    wasPausedRef.current = paused;
+    iframeRef.current?.contentWindow?.postMessage({ source: "ai-phone-game-host", type: "pause", id: frameId, paused }, "*");
+    if (!paused) syncHostedSafeArea();
+  }, [frameId, paused, syncHostedSafeArea]);
+
   useEffect(() => {
     if (!registerEventSender) return;
     registerEventSender((event, payload) => {
@@ -611,7 +652,8 @@ function GameIframe({
       const requestId = String(record.requestId || "");
       const action = String(record.action || "");
       if (!requestId || !action) return;
-      void Promise.resolve(onBridgeRequest(action, record.payload))
+      const rearm = () => iframeRef.current?.contentWindow?.postMessage({ source: "ai-phone-game-host", type: "rearm", id: frameId, requestId }, "*");
+      void Promise.resolve(onBridgeRequest(action, record.payload, rearm))
         .then(result => {
           iframeRef.current?.contentWindow?.postMessage({
             source: "ai-phone-game-host",
@@ -645,6 +687,7 @@ function GameIframe({
       sandbox={allowExternalControl ? "allow-scripts allow-same-origin" : "allow-scripts"}
       allow="autoplay"
       onLoad={syncHostedSafeArea}
+      style={hidden ? { display: "none" } : undefined}
       srcDoc={srcDoc}
     />
   );
@@ -758,7 +801,13 @@ function draftFromTemplate(template: GameTemplate): GameTemplateDraft {
   };
 }
 
-export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; autoOpenLocalId?: string }) {
+export function GameHubApp({ onClose, autoOpenLocalId, visible = true, onBusyChange }: {
+  onClose: () => void;
+  autoOpenLocalId?: string;
+  visible?: boolean;
+  /** 有沒有還在寫、或寫好了等她回來的局：離開 App 時上層先把整個畫面藏著，不拆掉 */
+  onBusyChange?: (busy: boolean) => void;
+}) {
   const { account } = useAccount();
   const [mainView, setMainView] = useState<GameMainView>("hall");
   const [studioMode, setStudioMode] = useState<GameStudioMode>("drafts");
@@ -786,11 +835,11 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
   const [editingImportedFrom, setEditingImportedFrom] = useState<string | null>(null);
   const [publishing, setPublishing] = useState(false);
   const [publishAnonymously, setPublishAnonymously] = useState(false);
-  const [runtimeGame, setRuntimeGame] = useState<GameInstalledItem | null>(null);
-  const [runtimeStage, setRuntimeStage] = useState<RuntimeStage | null>(null);
-  const [advancedAllowed, setAdvancedAllowed] = useState(false);
-  const [runtimeAssignments, setRuntimeAssignments] = useState<GameRoleAssignment[]>([]);
-  const [runtimeTitleBar, setRuntimeTitleBar] = useState<RuntimeTitleBarConfig>(DEFAULT_RUNTIME_TITLE_BAR);
+  const [sessions, setSessions] = useState<RuntimeSession[]>([]);
+  const sessionsRef = useRef<RuntimeSession[]>([]);
+  const [activeKey, setActiveKey] = useState<string | null>(null);
+  const activeKeyRef = useRef<string | null>(null);
+  const [writing, setWriting] = useState(false);
   const [advancedStudioOpen, setAdvancedStudioOpen] = useState(false);
   const [creatorGuideOpen, setCreatorGuideOpen] = useState(false);
   const [commentsByGame, setCommentsByGame] = useState<Record<string, GameComment[]>>({});
@@ -808,8 +857,9 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
   const postGameEvent = useCallback((event: string, payload: unknown) => {
     gameEventSenderRef.current?.(event, payload);
   }, []);
-  // 元件解除安裝兜底：退房（房主退房 = 關房）
+  // 元件解除安裝兜底：退房（房主退房 = 關房），還沒送出去的模型呼叫取消
   useEffect(() => () => {
+    sessionsRef.current.forEach(session => session.desk.close());
     gameRoomRef.current?.leave();
     gameRoomRef.current = null;
   }, []);
@@ -1242,6 +1292,7 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
   }
 
   function removeTemplateFromLibrary(template: GameTemplate, localId: string): void {
+    sessionsRef.current.filter(session => session.game.localId === localId).forEach(session => dropSession(session.key));
     const result = deleteInstalledGame(localId);
     setState(result.state);
     if (!result.ok) {
@@ -1282,14 +1333,33 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
     const item = builtin
       ? { ...installed, templateSnapshot: { ...installed.templateSnapshot, gameHtml: builtin.gameHtml } }
       : installed;
+    // 上次離開時還在寫的那一局還留著：回到同一局，不重開、不重送
+    const kept = sessionsRef.current.find(session => session.game.localId === item.localId);
+    if (kept && kept.game.templateSnapshot.gameHtml === item.templateSnapshot.gameHtml && kept.game.templateSnapshot.pickerHtml === item.templateSnapshot.pickerHtml) {
+      reopenSession(kept.key);
+      setSelectedTemplate(null);
+      return;
+    }
+    if (kept) dropSession(kept.key);
     const nextStage = item.templateSnapshot.allowExternalControl
       ? "permission"
       : item.templateSnapshot.roleSlots.length > 0 ? "picker" : "game";
-    setRuntimeGame(item);
-    setRuntimeAssignments(item.roleAssignments);
-    setAdvancedAllowed(false);
-    setRuntimeTitleBar(DEFAULT_RUNTIME_TITLE_BAR);
-    setRuntimeStage(nextStage);
+    const key = `run_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+    updateSessions(list => [...list, {
+      key,
+      game: item,
+      stage: nextStage,
+      advancedAllowed: false,
+      assignments: item.roleAssignments,
+      titleBar: DEFAULT_RUNTIME_TITLE_BAR,
+      desk: createGameCallDesk(() => handleDeskChange(key)),
+      held: false,
+      settledAt: 0,
+      returnStep: null,
+      leftRoom: false,
+      summarizeOnReturn: new Map(),
+    }]);
+    activateSession(key);
     if (nextStage === "game" && !isPreviewGame(item.localId)) setState(markGamePlayed(item.localId));
     setSelectedTemplate(null);
   }
@@ -1307,23 +1377,149 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoOpenLocalId]);
 
-  function closeRuntime(): void {
+  function updateSessions(change: (list: RuntimeSession[]) => RuntimeSession[]): void {
+    sessionsRef.current = change(sessionsRef.current);
+    setSessions(sessionsRef.current);
+    setWriting(sessionsRef.current.some(session => session.desk.isWriting()));
+  }
+
+  function patchSession(key: string, patch: Partial<RuntimeSession>): void {
+    updateSessions(list => list.map(session => session.key === key ? { ...session, ...patch } : session));
+  }
+
+  function activateSession(key: string | null): void {
+    activeKeyRef.current = key;
+    setActiveKey(key);
+  }
+
+  function dropSession(key: string): void {
+    sessionsRef.current.find(session => session.key === key)?.desk.close();
+    if (activeKeyRef.current === key) {
+      gameRoomRef.current?.leave();
+      gameRoomRef.current = null;
+      activateSession(null);
+    }
+    updateSessions(list => list.filter(session => session.key !== key));
+  }
+
+  /** 送出去了、寫完了、失敗了：更新「還在寫」，藏著的記下寫完的時間 */
+  function handleDeskChange(key: string): void {
+    updateSessions(list => list.map(session => session.key === key && session.held && !session.desk.isWriting()
+      ? { ...session, settledAt: Date.now() }
+      : session));
+  }
+
+  /** 離開這一局。模型呼叫已經送出去的先藏著收完；沒有在等的照舊直接收掉。回傳有沒有留著。 */
+  function leaveRuntime(): boolean {
+    const session = sessionsRef.current.find(item => item.key === activeKeyRef.current);
+    if (!session) return false;
+    if (session.held) {
+      // 回來了但還沒按繼續又離開：照樣留著
+      activateSession(null);
+      return true;
+    }
+    const hadRoom = Boolean(gameRoomRef.current && !gameRoomRef.current.isClosed);
+    if (!session.desk.leave()) {
+      dropSession(session.key);
+      return false;
+    }
     gameRoomRef.current?.leave();
     gameRoomRef.current = null;
-    setRuntimeGame(null);
-    setRuntimeStage(null);
-    setAdvancedAllowed(false);
-    setRuntimeTitleBar(DEFAULT_RUNTIME_TITLE_BAR);
-    setRuntimeAssignments([]);
+    activateSession(null);
+    patchSession(session.key, { held: true, leftRoom: hadRoom, returnStep: null, settledAt: 0 });
+    return true;
+  }
+
+  function closeRuntime(): void {
+    const leaving = activeKeyRef.current;
+    leaveRuntime();
+    if (sessionsRef.current.some(session => session.key === leaving && session.desk.isWriting())) showNotice("info", "這次還在寫，寫好會留著，回來就看得到");
+  }
+
+  function reopenSession(key: string): void {
+    patchSession(key, { returnStep: "permission" });
+    activateSession(key);
+  }
+
+  /** 回來了：計時、動畫接著走，停著的呼叫這時才送 */
+  function wakeSession(key: string): void {
+    const session = sessionsRef.current.find(item => item.key === key);
+    if (!session) return;
+    session.summarizeOnReturn.forEach((name, characterId) => {
+      maybeRunSummarization(characterId, name).catch(err => console.warn("[GameHub] Summarization check failed:", err));
+    });
+    patchSession(key, { held: false, returnStep: null, leftRoom: false, summarizeOnReturn: new Map() });
+    session.desk.comeBack();
+    if (session.leftRoom) postGameEvent("room.closed", { reason: "connection_lost" });
   }
 
   function confirmAdvancedPermission(): void {
-    if (!runtimeGame) return;
-    const nextStage = runtimeGame.templateSnapshot.roleSlots.length > 0 ? "picker" : "game";
-    setAdvancedAllowed(true);
-    setRuntimeStage(nextStage);
-    if (nextStage === "game" && !isPreviewGame(runtimeGame.localId)) setState(markGamePlayed(runtimeGame.localId));
+    const session = sessionsRef.current.find(item => item.key === activeKeyRef.current);
+    if (!session) return;
+    if (session.held) {
+      if (session.desk.failures().length > 0) patchSession(session.key, { returnStep: "failed" });
+      else wakeSession(session.key);
+      return;
+    }
+    const nextStage = session.game.templateSnapshot.roleSlots.length > 0 ? "picker" : "game";
+    patchSession(session.key, { advancedAllowed: true, stage: nextStage });
+    if (nextStage === "game" && !isPreviewGame(session.game.localId)) setState(markGamePlayed(session.game.localId));
   }
+
+  function answerFailedCall(retry: boolean): void {
+    const session = sessionsRef.current.find(item => item.key === activeKeyRef.current);
+    if (!session) return;
+    wakeSession(session.key);
+    if (retry) session.desk.retryFailed();
+    else session.desk.acceptFailed();
+  }
+
+  // 整個 App 離開跟按返回一樣算離開；回到 App 時直接回到那一局
+  const reopenKeyRef = useRef<string | null>(null);
+  const visibleRef = useRef(visible);
+  useEffect(() => {
+    if (visibleRef.current === visible) return;
+    visibleRef.current = visible;
+    if (!visible) {
+      const key = activeKeyRef.current;
+      reopenKeyRef.current = leaveRuntime() ? key : null;
+      return;
+    }
+    const key = reopenKeyRef.current;
+    reopenKeyRef.current = null;
+    if (key && sessionsRef.current.some(session => session.key === key)) reopenSession(key);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible]);
+
+  const anyHeld = sessions.some(session => session.held);
+  const runtimeBusy = writing || anyHeld;
+  useEffect(() => { onBusyChange?.(runtimeBusy); }, [onBusyChange, runtimeBusy]);
+  // 這時不自動重新整理；逾時的、留太久的收掉
+  useEffect(() => {
+    if (!runtimeBusy) return undefined;
+    const finish = beginGenerationRun("game:runtime");
+    const timer = window.setInterval(() => {
+      sessionsRef.current.forEach(session => session.desk.expire());
+      heldGamesToDrop(
+        sessionsRef.current
+          .filter(session => session.held && session.key !== activeKeyRef.current)
+          .map(session => ({ key: session.key, writing: session.desk.isWriting(), settledAt: session.settledAt })),
+        Date.now(),
+      ).forEach(dropSession);
+    }, 15_000);
+    return () => {
+      finish();
+      window.clearInterval(timer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [runtimeBusy]);
+  // 藏著的遊戲在別的地方被刪掉
+  useEffect(() => {
+    sessionsRef.current
+      .filter(session => session.held && !isPreviewGame(session.game.localId) && !state.installedGames.some(item => item.localId === session.game.localId))
+      .forEach(session => dropSession(session.key));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.installedGames]);
 
   function updateDraft<K extends keyof GameTemplateDraft>(key: K, value: GameTemplateDraft[K]): void {
     setDraft(current => ({ ...current, [key]: value }));
@@ -1932,13 +2128,19 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
     try {
       return await call;
     } catch (err) {
-      showNotice("error", `角色這次沒回應：${err instanceof Error ? err.message : "請稍後再試"}`);
+      if (!isAcknowledgedGameFailure(err)) showNotice("error", `角色這次沒回應：${err instanceof Error ? err.message : "請稍後再試"}`);
       throw err;
     }
   }
 
-  async function handleBridgeRequest(action: string, payload: unknown): Promise<unknown> {
-    if (!runtimeGame) throw new Error("遊戲未啟動。");
+  async function handleBridgeRequest(sessionKey: string, action: string, payload: unknown, rearm: () => void): Promise<unknown> {
+    const findSession = () => sessionsRef.current.find(item => item.key === sessionKey);
+    const { desk } = findSession() ?? {};
+    // 她不在：只做存讀檔這類的，其他停到她回來（模型呼叫由 desk 自己停）
+    if (desk?.isAway() && action !== "callLLM" && action !== "callGlobalLLM" && !gameActionAllowedWhileAway(action)) await desk.untilBack();
+    const session = findSession();
+    if (!session || !desk) throw new Error("遊戲未啟動。");
+    const { game: runtimeGame, advancedAllowed, assignments: runtimeAssignments } = session;
     const template = runtimeGame.templateSnapshot;
     const characters = loadCharacters();
     const characterById = new Map(characters.map(character => [character.id, character]));
@@ -2093,14 +2295,13 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
     }
 
     if (action === "setTitleBar") {
-      setRuntimeTitleBar(normalizeRuntimeTitleBarConfig(payload));
+      patchSession(sessionKey, { titleBar: normalizeRuntimeTitleBarConfig(payload) });
       return { ok: true };
     }
 
     if (action === "submitRoleAssignments") {
       const nextAssignments = normalizeAssignmentPayload(payload, template.roleSlots, characters);
-      setRuntimeAssignments(nextAssignments);
-      setRuntimeStage("game");
+      patchSession(sessionKey, { assignments: nextAssignments, stage: "game" });
       if (!isPreviewGame(runtimeGame.localId)) {
         setState(saveGameRoleAssignments(runtimeGame.localId, nextAssignments));
         setState(markGamePlayed(runtimeGame.localId));
@@ -2109,7 +2310,9 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
     }
 
     if (action === "cancelRoleSelection" || action === "closeGame") {
-      closeRuntime();
+      // 遊戲自己說結束了：她不在時就直接收掉
+      if (session.held) dropSession(sessionKey);
+      else closeRuntime();
       return { ok: true };
     }
 
@@ -2145,16 +2348,18 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
         || assignments.flatMap(item => item.characterIds)[0]
         || undefined;
       // 每個遊戲同時與單位時間內的模型請求都有上限，避免遊戲程式寫成迴圈時一直扣費。
-      return await tellIfFailed(runWithCallLimit(gameLlmLimiter, GAME_LLM_LIMIT, runtimeGame.localId, () => (
-        callGameLLM({ messages, characterId: fallbackCharacterId })
-      )));
+      return await tellIfFailed(desk.run(({ signal, markSent }) => runWithCallLimit(gameLlmLimiter, GAME_LLM_LIMIT, runtimeGame.localId, () => (
+        callGameLLM({ messages, characterId: fallbackCharacterId, signal, onSend: markSent })
+      )), rearm));
     }
 
     if (action === "callGlobalLLM") {
       ensureAdvancedAccess();
       const record = payload && typeof payload === "object" ? payload as Record<string, unknown> : {};
       const messages = parseBridgeMessages(record.messages);
-      return await tellIfFailed(runWithCallLimit(gameLlmLimiter, GAME_LLM_LIMIT, runtimeGame.localId, () => callGameLLM({ messages })));
+      return await tellIfFailed(desk.run(({ signal, markSent }) => runWithCallLimit(gameLlmLimiter, GAME_LLM_LIMIT, runtimeGame.localId, () => (
+        callGameLLM({ messages, signal, onSend: markSent })
+      )), rearm));
     }
 
     if (action === "recordGameEvent") {
@@ -2204,7 +2409,8 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
           recorded += 1;
           try {
             incrementEventCounter(characterId);
-            maybeRunSummarization(characterId, character.name)
+            if (session.held) session.summarizeOnReturn.set(characterId, character.name);
+            else maybeRunSummarization(characterId, character.name)
               .catch(err => console.warn("[GameHub] Summarization check failed:", err));
           } catch (err) {
             console.warn("[GameHub] Memory counter failed:", err);
@@ -2836,7 +3042,6 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
     );
   }
 
-  const runtimeAllowExternal = Boolean(runtimeGame?.templateSnapshot.allowExternalControl && advancedAllowed);
   const headerTitle = selectedTemplate
     ? "遊戲 · 遊戲詳情"
     : creatorPageOpen
@@ -2850,14 +3055,14 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
       : mainView === "library"
         ? "遊戲 · 我的"
         : "遊戲 · 遊戲大廳";
-  const runtimeBackButtonStyle: CSSProperties = {
-    background: runtimeTitleBar.buttonBackground,
-    color: runtimeTitleBar.buttonColor,
-    borderColor: runtimeTitleBar.buttonBorderColor,
-    borderRadius: runtimeTitleBar.buttonRadius,
-    boxShadow: runtimeTitleBar.buttonShadow,
-    opacity: runtimeTitleBar.iconOpacity,
-  };
+  const backButtonStyle = (titleBar: RuntimeTitleBarConfig): CSSProperties => ({
+    background: titleBar.buttonBackground,
+    color: titleBar.buttonColor,
+    borderColor: titleBar.buttonBorderColor,
+    borderRadius: titleBar.buttonRadius,
+    boxShadow: titleBar.buttonShadow,
+    opacity: titleBar.iconOpacity,
+  });
 
   return (
     <div className="game-hub-root">
@@ -3645,11 +3850,16 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
         </div>
       ) : null}
 
-      {runtimeGame && runtimeStage ? (
-        <div className="game-runtime-layer">
+      {sessions.map(session => {
+        const isActive = session.key === activeKey;
+        const askingAgain = session.held && session.returnStep === "permission";
+        const askPermission = session.stage === "permission" || askingAgain;
+        const allowExternal = Boolean(session.game.templateSnapshot.allowExternalControl && session.advancedAllowed);
+        return (
+        <div key={session.key} className={isActive ? "game-runtime-layer" : undefined} style={isActive ? undefined : { display: "none" }}>
           <div className="motion-curtain" data-way="lids" aria-hidden="true" />
-          <section className={`game-runtime-card game-runtime-card--${runtimeStage}`}>
-            {runtimeStage === "permission" ? (
+          <section className={`game-runtime-card game-runtime-card--${askPermission ? "permission" : session.stage}`}>
+            {!isActive ? null : askPermission ? (
               <div className="game-runtime-permission-top">
                 <button type="button" aria-label="返回" onClick={closeRuntime}>
                   <ChevronLeft size={22} strokeWidth={2.5} />
@@ -3661,13 +3871,13 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
                 className="game-runtime-floating-back"
                 aria-label="返回"
                 onClick={closeRuntime}
-                style={runtimeBackButtonStyle}
+                style={backButtonStyle(session.titleBar)}
               >
                 <ChevronLeft size={22} strokeWidth={2.5} />
               </button>
             )}
 
-            {runtimeStage === "permission" ? (
+            {askPermission ? (
               <div className="game-permission">
                 <ShieldAlert size={34} />
                 <h2>高階遊戲權限確認</h2>
@@ -3680,29 +3890,51 @@ export function GameHubApp({ onClose, autoOpenLocalId }: { onClose: () => void; 
               </div>
             ) : null}
 
-            {runtimeStage === "picker" ? (
+            {session.stage === "picker" ? (
               <GameIframe
-                key={`${runtimeGame.localId}-picker-${advancedAllowed ? "advanced" : "safe"}`}
-                title={`${runtimeGame.templateSnapshot.title} 角色選擇`}
-                html={runtimeGame.templateSnapshot.pickerHtml}
-                allowExternalControl={runtimeAllowExternal}
-                onBridgeRequest={handleBridgeRequest}
+                key={`${session.game.localId}-picker-${session.advancedAllowed ? "advanced" : "safe"}`}
+                title={`${session.game.templateSnapshot.title} 角色選擇`}
+                html={session.game.templateSnapshot.pickerHtml}
+                allowExternalControl={allowExternal}
+                paused={session.held}
+                hidden={askingAgain}
+                onBridgeRequest={(action, payload, rearm) => handleBridgeRequest(session.key, action, payload, rearm)}
               />
             ) : null}
 
-            {runtimeStage === "game" ? (
+            {session.stage === "game" ? (
               <GameIframe
-                key={`${runtimeGame.localId}-game-${advancedAllowed ? "advanced" : "safe"}`}
-                title={`${runtimeGame.templateSnapshot.title} 遊戲`}
-                html={runtimeGame.templateSnapshot.gameHtml}
-                allowExternalControl={runtimeAllowExternal}
-                onBridgeRequest={handleBridgeRequest}
-                registerEventSender={registerGameEventSender}
+                key={`${session.game.localId}-game-${session.advancedAllowed ? "advanced" : "safe"}`}
+                title={`${session.game.templateSnapshot.title} 遊戲`}
+                html={session.game.templateSnapshot.gameHtml}
+                allowExternalControl={allowExternal}
+                paused={session.held}
+                hidden={askingAgain}
+                onBridgeRequest={(action, payload, rearm) => handleBridgeRequest(session.key, action, payload, rearm)}
+                registerEventSender={isActive ? registerGameEventSender : undefined}
               />
+            ) : null}
+            {isActive && session.held && session.returnStep === "failed" ? (
+              <div className="game-modal" role="presentation">
+                <section className="game-modal-card game-modal-card--comment-delete" role="alertdialog" aria-modal="true" aria-label="離開後那次沒有寫成">
+                  <div className="game-modal-head">
+                    <div>
+                      <strong>離開後那次沒有寫成</strong>
+                    </div>
+                  </div>
+                  <p className="game-delete-copy">{[...new Set(session.desk.failures())].join("\n")}</p>
+                  <p className="game-delete-copy">重試會再叫一次模型；不重試就照遊戲自己的方式接下去。</p>
+                  <div className="game-modal-actions">
+                    <button type="button" onClick={() => answerFailedCall(false)}>不重試</button>
+                    <button type="button" className="is-primary" onClick={() => answerFailedCall(true)}>重試</button>
+                  </div>
+                </section>
+              </div>
             ) : null}
           </section>
         </div>
-      ) : null}
+        );
+      })}
     </div>
   );
 }

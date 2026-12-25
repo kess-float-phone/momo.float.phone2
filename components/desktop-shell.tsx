@@ -1121,6 +1121,8 @@ export function DesktopShell({ initialThemeProfile, initialThemeAssets }: Deskto
   // 冒險、特調：正在寫的時候離開，畫面先藏著收完再拆（不然寫好的劇情會不見，回來又要再算一次）
   const [adventureBusy, setAdventureBusy] = useState(false);
   const [mixologyBusy, setMixologyBusy] = useState(false);
+  // 遊戲：模型正在寫的時候離開，也先藏著收完（遊戲自己收到、自己存）
+  const [gameBusy, setGameBusy] = useState(false);
   if (activeApp === "dwelling" && !dwellingMounted) setDwellingMounted(true);
   if (activeApp === "xiaohongshu" && !xiaohongshuMounted) setXiaohongshuMounted(true);
   if (activeApp === "shopping" && !shoppingMounted) setShoppingMounted(true);
@@ -4222,7 +4224,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
     }
 
     if (activeApp === "game") {
-      return <GameHubApp onClose={() => setActiveApp(null)} />;
+      return null;
     }
 
     if (activeApp === "mixology") {
@@ -4852,7 +4854,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
                 )}
                 {activeApp && (
                   <>
-                    <section className="phone-app-pane" data-ui-surface="" style={activeApp === "dwelling" || activeApp === "xiaohongshu" || activeApp === "shopping" || activeApp === "mapmode" || activeApp === "mixology" ? { display: "none" } : undefined}>
+                    <section className="phone-app-pane" data-ui-surface="" style={activeApp === "dwelling" || activeApp === "xiaohongshu" || activeApp === "shopping" || activeApp === "mapmode" || activeApp === "mixology" || activeApp === "game" ? { display: "none" } : undefined}>
                       <AppCrashBoundary appId={activeApp} appName={activeIcon?.label || "這個 App"} onClose={() => setActiveApp(null)}>
                         <ActiveAppBody render={renderAppBody} />
                       </AppCrashBoundary>
@@ -4900,6 +4902,13 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
                   <section className="phone-app-pane" data-ui-surface="" style={activeApp !== "mixology" ? { display: "none" } : undefined}>
                     <AppCrashBoundary appId="mixology" appName="獨家特調" onClose={() => { setActiveApp(null); setMixologyBusy(false); }}>
                       <MixologyApp onClose={() => setActiveApp(null)} onBusyChange={setMixologyBusy} />
+                    </AppCrashBoundary>
+                  </section>
+                )}
+                {(activeApp === "game" || gameBusy) && (
+                  <section className="phone-app-pane" data-ui-surface="" style={activeApp !== "game" ? { display: "none" } : undefined}>
+                    <AppCrashBoundary appId="game" appName="遊戲" onClose={() => { setActiveApp(null); setGameBusy(false); }}>
+                      <GameHubApp onClose={() => setActiveApp(null)} visible={activeApp === "game"} onBusyChange={setGameBusy} />
                     </AppCrashBoundary>
                   </section>
                 )}

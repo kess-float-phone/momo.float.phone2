@@ -133,6 +133,9 @@ export async function buildGameRolePackage(input: {
 export async function callGameLLM(input: {
   messages: LLMMessage[];
   characterId?: string;
+  /** 還沒送出去之前可以取消 */
+  signal?: AbortSignal;
+  onSend?: () => void;
 }): Promise<{ content: string; model: string; presetName: string }> {
   const configs = resolveGameConfigs(input.characterId);
   const characterName = configs.character?.name || "遊戲";
@@ -145,6 +148,8 @@ export async function callGameLLM(input: {
   }, {
     appId: GAME_PROMPT_APP_ID,
     appTags: GAME_PROMPT_TAGS,
+    signal: input.signal,
+    onSend: input.onSend,
   });
   return {
     content,
