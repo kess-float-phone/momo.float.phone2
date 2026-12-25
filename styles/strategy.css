@@ -14,7 +14,7 @@
     radial-gradient(ellipse 80% 53% at -8% 54%, color-mix(in srgb, var(--ui-sky) 10%, transparent), transparent 92%),
     linear-gradient(180deg, var(--strategy-horizon) 10%, var(--strategy-ink) 92%);
 }
-.strategy-body { padding: 12px 16px 32px; overflow-y: auto; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; gap: var(--ui-gap); }
+.strategy-body { padding: 12px 16px calc(32px + var(--home-bar, 0px)); overflow-y: auto; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; gap: var(--ui-gap); }
 /* 回合與心動分開讀，實心刻度是已完成，空心是本回。 */
 .strategy-app {
   --strategy-accent: color-mix(in srgb, var(--c-icon-teal) 68%, var(--ui-depth));

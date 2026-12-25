@@ -378,7 +378,7 @@
 .cocreate-floating-new-work {
   position: absolute;
   right: 22px;
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 24px);
+  bottom: calc(var(--home-bar, 0px) + 24px);
   z-index: 3;
   display: grid;
   place-items: center;
@@ -838,7 +838,7 @@
 }
 
 .cocreate-write-panel {
-  padding: 0 0 calc(env(safe-area-inset-bottom, 0px) + 190px);
+  padding: 0 0 calc(var(--home-bar, 0px) + 190px);
 }
 
 /* 共用頂欄原本強制黑底，此處僅校正共創的章節列。 */
@@ -2241,7 +2241,7 @@
 .cocreate-reader-actions {
   position: absolute;
   right: 22px;
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 24px);
+  bottom: calc(var(--home-bar, 0px) + 24px);
   z-index: 6;
   display: flex;
   gap: 10px;
@@ -2491,7 +2491,7 @@
   right: 0;
   bottom: 0;
   z-index: 2;
-  padding: 8px 22px calc(env(safe-area-inset-bottom, 0px) + 22px);
+  padding: 8px 22px calc(var(--home-bar, 0px) + 22px);
   background: var(--cc-paper);
   box-shadow: 0 -0.5px 0 var(--cc-line);
 }

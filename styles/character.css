@@ -726,7 +726,7 @@
   flex: 1;
   gap: 12px;
   min-width: 0;
-  padding: 12px 16px;
+  padding: 12px 16px calc(12px + var(--home-bar, 0px));
   overflow-y: auto;
   overflow-x: hidden;
   overflow-wrap: anywhere;
@@ -1207,7 +1207,7 @@
 
 .char-bottom-bar {
   flex-shrink: 0;
-  padding: 10px 16px 16px;
+  padding: 10px 16px calc(16px + var(--home-bar, 0px));
   position: relative;
   z-index: 100;
   background: var(--c-page-body-bg);

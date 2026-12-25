@@ -790,7 +790,7 @@
 .diary-entry-trash-bin {
   position: absolute;
   left: 50%;
-  bottom: calc(34px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(34px + var(--home-bar, 0px));
   z-index: 65;
   width: 64px;
   height: 64px;
@@ -1677,7 +1677,7 @@
   min-height: 0;
   overflow: auto;
   position: relative;
-  padding: 8px 18px calc(106px + env(safe-area-inset-bottom, 0px));
+  padding: 8px 18px calc(106px + var(--home-bar, 0px));
   background: transparent;
   overscroll-behavior-y: contain;
   touch-action: pan-y;
@@ -2038,7 +2038,7 @@
   position: absolute;
   left: 16px;
   right: 16px;
-  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(14px + var(--home-bar, 0px));
   z-index: 11;
   min-height: 58px;
   padding: 5px 8px;
@@ -2140,7 +2140,7 @@
 .note-wall-compose-fab {
   position: absolute;
   right: 24px;
-  bottom: calc(90px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(90px + var(--home-bar, 0px));
   z-index: 12;
   width: 54px;
   height: 54px;
@@ -2164,7 +2164,7 @@
 .note-wall-trash-bin {
   position: absolute;
   left: 50%;
-  bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(96px + var(--home-bar, 0px));
   z-index: 65;
   width: 64px;
   height: 64px;
@@ -2195,7 +2195,7 @@
 .note-book-stage {
   flex: 1;
   min-height: 0;
-  padding: 8px 14px calc(16px + env(safe-area-inset-bottom, 0px));
+  padding: 8px 14px calc(16px + var(--home-bar, 0px));
   background:
     linear-gradient(180deg, transparent, color-mix(in srgb, var(--ui-sky) 6%, transparent)),
     linear-gradient(90deg, var(--journal-line) 1px, transparent 1px),

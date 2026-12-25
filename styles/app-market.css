@@ -173,7 +173,7 @@
   min-height: 0;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
-  padding: 4px 16px calc(36px + env(safe-area-inset-bottom, 0px));
+  padding: 4px 16px calc(36px + var(--home-bar, 0px));
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -824,7 +824,7 @@
   max-width: 100%;
   max-height: 90%;
   border-radius: 24px 24px 0 0;
-  padding: 22px 20px calc(20px + env(safe-area-inset-bottom, 0px));
+  padding: 22px 20px calc(20px + var(--home-bar, 0px));
   display: flex;
   flex-direction: column;
 }
@@ -1060,7 +1060,7 @@
   max-width: 100%;
   max-height: 88%;
   border-radius: 24px 24px 0 0;
-  padding: 22px 20px calc(20px + env(safe-area-inset-bottom, 0px));
+  padding: 22px 20px calc(20px + var(--home-bar, 0px));
 }
 
 .app-market-sheet-head {
@@ -1263,7 +1263,7 @@
   max-width: 100%;
   max-height: 90%;
   border-radius: 24px 24px 0 0;
-  padding: 8px 20px calc(20px + env(safe-area-inset-bottom, 0px));
+  padding: 8px 20px calc(20px + var(--home-bar, 0px));
 }
 
 .app-market-guide-sheet::before {

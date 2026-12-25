@@ -1828,7 +1828,7 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                     color: var(--c-text-title);
                     font-variant-numeric: tabular-nums;
                     overflow-wrap: anywhere;
-                    padding: calc(var(--status-bar-top, 12px) + 48px) 10px 16px;
+                    padding: calc(var(--status-bar-top, 12px) + 48px) 10px calc(16px + var(--home-bar, 0px));
                     display: flex;
                     flex-direction: column;
                     overflow: hidden;

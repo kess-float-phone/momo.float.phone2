@@ -37,7 +37,7 @@
   --gm-font: var(--gm-font-cn);
   --gm-font-display: "Game Hall Fredoka", var(--gm-font-cn);
   --gm-font-script: "Game Hall Caveat", "Bradley Hand", "Comic Sans MS", cursive;
-  --gm-bottom-tab-space: calc(156px + env(safe-area-inset-bottom, 0px));
+  --gm-bottom-tab-space: calc(156px + var(--home-bar, 0px));
   --gm-discover-cover-ratio: 171 / 160;
 
   /* Shadows */
@@ -1813,8 +1813,8 @@
 }
 
 .game-hub-scroll--page {
-  padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
-  scroll-padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(24px + var(--home-bar, 0px));
+  scroll-padding-bottom: calc(24px + var(--home-bar, 0px));
 }
 
 .game-hero {
@@ -3882,8 +3882,8 @@
 /* ===== Detail modal expansion ===== */
 
 .game-hub-scroll--detail {
-  padding-bottom: calc(108px + env(safe-area-inset-bottom, 0px));
-  scroll-padding-bottom: calc(108px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(108px + var(--home-bar, 0px));
+  scroll-padding-bottom: calc(108px + var(--home-bar, 0px));
 }
 
 .game-detail-page {
@@ -4205,7 +4205,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 10px 14px max(22px, env(safe-area-inset-bottom, 22px));
+  padding: 10px 14px max(22px, var(--home-bar, 0px));
   border-top: 1px solid rgba(166, 132, 148, 0.10);
   background: rgba(255, 250, 253, 0.84);
   box-shadow: 0 -10px 26px rgba(154, 122, 136, 0.08);
@@ -4359,7 +4359,7 @@
 .game-studio-fab {
   position: absolute;
   right: 18px;
-  bottom: max(94px, calc(env(safe-area-inset-bottom, 0px) + 94px));
+  bottom: max(94px, calc(var(--home-bar, 0px) + 94px));
   z-index: 46;
   display: grid;
   place-items: center;
@@ -4387,7 +4387,7 @@
   right: 0;
   bottom: 0;
   z-index: 45;
-  padding: 0 12px max(10px, env(safe-area-inset-bottom, 10px));
+  padding: 0 12px max(10px, var(--home-bar, 0px));
   pointer-events: none;
 }
 

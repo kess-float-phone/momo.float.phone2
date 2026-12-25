@@ -201,6 +201,10 @@
   /* 底部抬升：dock 有意下探安全區 14px（橫條恰落在 dock 下沿留白裡，視覺更貼底），
      6px 為無安全區裝置的保底，避免貼死螢幕邊。 */
   --home-dock-lift: max(calc(env(safe-area-inset-bottom, 0px) - 14px), 6px);
+  /* 螢幕最底那條橫線（home bar）要讓開的高度。各 App 捲到底的留白、底部列、分頁、
+     底部面板都讀這個。主畫面 App 切成 contain 之後 env() 會變 0，但橫線還在，
+     所以 phone-shell.css 會補一個固定值；聊天輸入列、通話、棲所不讀這個變數。 */
+  --home-bar: env(safe-area-inset-bottom, 0px);
   /* 網格底部留白：越大 = 六行越緊湊、第六排離 dock 越遠。三種網格模式統一走這裡。 */
   --home-grid-bottom-trim: 50px;
   --safe-area-top: 48px;

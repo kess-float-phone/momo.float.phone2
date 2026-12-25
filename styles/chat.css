@@ -7,7 +7,7 @@
   --ctx-menu-bg: #2c2c2c;
   --page-header-content-height: 54px;
   --chat-tabbar-content-height: 68px;
-  --chat-tabbar-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --chat-tabbar-safe-bottom: var(--home-bar, 0px);
   --chat-tabbar-height: calc(var(--chat-tabbar-content-height) + var(--chat-tabbar-safe-bottom));
 }
 
@@ -1490,7 +1490,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px));
+  padding: 10px 14px calc(10px + var(--home-bar, 0px));
   background: color-mix(in srgb, var(--c-card) 92%, transparent);
   border-top: 0.5px solid var(--c-card-border);
   box-shadow: 0 -8px 28px rgba(0,0,0,0.08);
@@ -3040,7 +3040,7 @@
 
 .chat-custom-app-layer.is-modal {
   align-items: center;
-  padding: calc(var(--safe-area-top, 0px) + 16px) 14px calc(env(safe-area-inset-bottom, 0px) + 16px);
+  padding: calc(var(--safe-area-top, 0px) + 16px) 14px calc(var(--home-bar, 0px) + 16px);
 }
 
 .chat-custom-app-shell {
@@ -4443,7 +4443,7 @@
 .reading-chat-launch {
   position: absolute;
   left: 12px;
-  bottom: max(12px, env(safe-area-inset-bottom));
+  bottom: max(12px, var(--home-bar, 0px));
   /* 高於頂欄(46)/底欄(35)，避免拖到頂部時被頂欄遮擋、無法繼續拖動 */
   z-index: 48;
   width: 56px;
@@ -4469,7 +4469,7 @@
 .reading-chat-float {
   position: absolute;
   left: 12px;
-  bottom: max(12px, env(safe-area-inset-bottom));
+  bottom: max(12px, var(--home-bar, 0px));
   /* 高於頂欄(46)/底欄(35)，拖到頂部時不被頂欄遮擋 */
   z-index: 48;
   width: min(280px, calc(100% - 24px));
@@ -4666,7 +4666,7 @@
   flex-direction: column;
   position: relative;
   padding: 16px 24px;
-  padding-bottom: max(16px, env(safe-area-inset-bottom, 16px));
+  padding-bottom: max(16px, var(--home-bar, 0px));
   gap: 16px;
 }
 .reading-footer-slider-row {
@@ -4741,7 +4741,7 @@
 .reading-immersive-page {
   position: absolute;
   left: 24px;
-  bottom: max(16px, env(safe-area-inset-bottom, 16px));
+  bottom: max(16px, var(--home-bar, 0px));
   font-size: calc(10.8px*var(--app-text-scale,1));
   font-weight: 500;
   color: var(--reading-text-color, var(--reading-warm-ink, #111));
@@ -7094,7 +7094,7 @@
 
 .chat-reasoning-sheet {
   height: min(72%, 640px);
-  padding: 8px 0 calc(12px + env(safe-area-inset-bottom, 0px));
+  padding: 8px 0 calc(12px + var(--home-bar, 0px));
 }
 .chat-reasoning-sheet-handle {
   align-self: center;
@@ -7193,7 +7193,7 @@
   background: var(--c-page-body-bg);
   border-top-left-radius: 24px;
   border-top-right-radius: 24px;
-  padding: 10px 18px calc(14px + env(safe-area-inset-bottom));
+  padding: 10px 18px calc(14px + var(--home-bar, 0px));
   max-height: 88%;
 }
 
@@ -8048,7 +8048,7 @@
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  padding: 16px 16px calc(84px + env(safe-area-inset-bottom, 0px));
+  padding: 16px 16px calc(84px + var(--home-bar, 0px));
   background: rgba(45, 35, 28, 0.18);
 }
 .reading-footnote-popover {

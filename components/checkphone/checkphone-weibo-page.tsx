@@ -1453,7 +1453,7 @@ export function CheckPhoneWeiboPage({
                 justifyContent: "space-around",
                 background: "#fdfdfd",
                 borderTop: "1px solid #f0f0f0",
-                padding: "8px 0 calc(8px + env(safe-area-inset-bottom, 0px))",
+                padding: "8px 0 calc(8px + var(--home-bar,0px))",
               }}
             >
               {WEIBO_TABS.map((tab) => {
@@ -1792,7 +1792,7 @@ export function CheckPhoneWeiboPage({
                   background: "#f7f7f7",
                   borderTop: "1px solid #dedede",
                   padding:
-                    "8px 10px calc(10px + env(safe-area-inset-bottom, 0px))",
+                    "8px 10px calc(10px + var(--home-bar,0px))",
                 }}
               >
                 <div

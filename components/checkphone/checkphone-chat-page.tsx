@@ -654,7 +654,7 @@ function CheckPhoneChatComposer() {
   return (
     <div
       style={{
-        padding: "10px 14px calc(10px + env(safe-area-inset-bottom, 0px))",
+        padding: "10px 14px calc(10px + var(--home-bar,0px))",
         background: "rgba(255, 255, 255, 0.78)",
         backdropFilter: "blur(18px)",
         borderTop: "1px solid rgba(166, 171, 197, 0.14)",
@@ -1866,7 +1866,7 @@ export function CheckPhoneChatPage({
                   flexShrink: 0,
                   display: "flex",
                   justifyContent: "space-around",
-                  padding: "18px 0 calc(16px + env(safe-area-inset-bottom, 0px))",
+                  padding: "18px 0 calc(16px + var(--home-bar,0px))",
                   borderTop: "1px solid rgba(166, 171, 197, 0.18)",
                   boxShadow: "0 -18px 36px rgba(82, 88, 123, 0.05)",
                   zIndex: 10,

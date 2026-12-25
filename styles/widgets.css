@@ -1382,7 +1382,7 @@
 
 .theme-section-page[data-bottom-reserve]::after {
   content: "";
-  flex: 0 0 calc(28px + env(safe-area-inset-bottom, 0px));
+  flex: 0 0 calc(28px + var(--home-bar, 0px));
   width: 1px;
   min-height: 0;
   pointer-events: none;

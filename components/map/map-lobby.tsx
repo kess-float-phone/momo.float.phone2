@@ -391,7 +391,7 @@ export default function MapLobby({ onClose, onStartGame }: Props) {
         ) : <div style={{ width: 44 }} />}
       </div>
 
-      <div style={mode === "list" ? { ...S.body, padding: "0 20px calc(108px + env(safe-area-inset-bottom, 0px))" } : S.body}>
+      <div style={mode === "list" ? { ...S.body, padding: "0 20px calc(108px + var(--home-bar,0px))" } : S.body}>
         {/* ── World List ── */}
         {mode === "list" && (
           <>
@@ -859,7 +859,7 @@ export default function MapLobby({ onClose, onStartGame }: Props) {
           style={{
             position: "absolute",
             right: 22,
-            bottom: "calc(28px + env(safe-area-inset-bottom, 0px))",
+            bottom: "calc(28px + var(--home-bar,0px))",
             zIndex: 30,
             width: 56,
             height: 56,

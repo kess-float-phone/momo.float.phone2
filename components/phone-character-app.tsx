@@ -1341,7 +1341,7 @@ function CharListView({
           </div>
         }
         footer={
-          <div className="char-bottom-bar flex justify-center pb-8">
+          <div className="char-bottom-bar flex justify-center">
             <div className="wt-bottom-pill">
               <button className="wt-bottom-pill-btn" onClick={() => { pendingActionRef.current = 'import'; setShowStylePicker(true); }}>
                 <IconImport />

@@ -22,6 +22,7 @@
 
 .modal-sheet {
   width: 100%;
+  padding-bottom: var(--home-bar, 0px); /* 貼底面板讓開 home bar；裡面的內容不用再各自加 */
   max-height: 90%;
   display: flex;
   flex-direction: column;
@@ -1397,7 +1398,7 @@
 .mem-detail .page-body { padding-bottom: 0; }
 
 .memory-detail-scroll {
-  --memory-detail-tabbar-height: var(--chat-tabbar-height, calc(68px + env(safe-area-inset-bottom, 0px)));
+  --memory-detail-tabbar-height: var(--chat-tabbar-height, calc(68px + var(--home-bar, 0px)));
   --memory-detail-bottom-reserve: calc(var(--memory-detail-tabbar-height) + 56px);
   padding-bottom: 18px;
   scroll-padding-bottom: calc(var(--memory-detail-bottom-reserve) + 18px);
@@ -3993,7 +3994,7 @@
   flex-direction: column;
   width: 100%;
   height: min(62vh, 500px);
-  padding: 8px 16px calc(16px + env(safe-area-inset-bottom));
+  padding: 8px 16px calc(16px + var(--home-bar, 0px));
   border-radius: 20px 20px 0 0;
   background: var(--c-panel);
   border-top: 1px solid var(--board-edge);
@@ -6344,7 +6345,7 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: 18px;
 }
 
 .mem-edit-textarea {
@@ -7079,7 +7080,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px));
+  padding: 10px 16px;
   border-top: 1px solid var(--c-panel-border);
 }
 
