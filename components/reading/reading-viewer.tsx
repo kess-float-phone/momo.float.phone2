@@ -68,6 +68,8 @@ const MAX_MANUAL_PDF_PREFETCH_PAGES = 30;
 const CHAT_FLOAT_POS_KEY = "reading-chat-float-pos-v1";
 const CHAT_FLOAT_MARGIN = 12;
 // 懸浮球／條／窗離螢幕底多遠（樣式會讓開手機底部橫條）
+/** 斷行時代表「這裡有一個註釋小字」 */
+const NOTE_MARK = "\uE000";
 const chatFloatBase = () => {
     const float = document.querySelector(".reading-chat-launch, .reading-chat-float");
     return (float && parseFloat(getComputedStyle(float).bottom)) || CHAT_FLOAT_MARGIN;
@@ -390,6 +392,15 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
     const scrollToChapterFraction = useCallback((fraction: number, targetChapterIndex: number) => {
         const body = scrollRef.current;
         if (!body) return;
+        if (isVertical) {
+            // 豎排由右往左讀：最右邊是 0，最左邊是 1
+            const range = Math.max(0, body.scrollWidth - body.clientWidth);
+            const spot = Math.max(0, Math.min(1, fraction));
+            body.scrollLeft = range * (1 - spot);
+            scrollFractionRef.current = range > 0 ? spot : 0;
+            setScrollFraction(scrollFractionRef.current);
+            return;
+        }
         const metrics = chapterMetricsRef.current.get(targetChapterIndex);
         if (!metrics) return;
         const maxScroll = Math.max(0, body.scrollHeight - body.clientHeight);
@@ -399,7 +410,10 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
         const actual = span > 0 ? Math.min(1, Math.max(0, (target - metrics.top) / span)) : 0;
         scrollFractionRef.current = actual;
         setScrollFraction(actual);
-    }, []);
+    }, [isVertical]);
+    // PDF 用捲的翻頁，「目前是哪一段」要跟著頁碼走，不然上一章、下一章和目錄都停在打開時那段
+    const pdfChapterIndex = isPdf ? chapters.filter((chapter) => (chapter.pageStart ?? 1) <= pdfCurrentPage).length - 1 : -1;
+    const shownChapterIndex = pdfChapterIndex >= 0 ? pdfChapterIndex : chapterIndex;
     const currentChapter = chapters[chapterIndex];
     const txtPagesChapterIndex = txtPages[0]?.find((item) => item.kind !== "gap")?.chapterIndex ?? txtPages[0]?.[0]?.chapterIndex;
     const txtPagesReadyForCurrentChapter = !isPdf && !isScrollMode && txtPages.length > 0 && txtPagesChapterIndex === chapterIndex;
@@ -1667,7 +1681,10 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
         const w = window.innerWidth;
         const h = window.innerHeight;
         const maxX = w - CHAT_FLOAT_MARGIN * 2 - width;
-        const maxY = height + CHAT_FLOAT_MARGIN + chatFloatBase() - h; // 允許向上拖到接近頂邊（負值表示可上移）
+        // 最高只到標題列：再上去會被手機狀態列蓋住，按不到也拖不回來
+        const surface = scrollRef.current?.closest(".reading-app-surface");
+        const top = Math.max(CHAT_FLOAT_MARGIN, surface ? parseFloat(getComputedStyle(surface).paddingTop) || 0 : 0);
+        const maxY = height + top + chatFloatBase() - h;
         return {
             x: Math.max(0, Math.min(maxX, offset.x)),
             y: Math.max(maxY, Math.min(0, offset.y)),
@@ -1875,7 +1892,20 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
             let segmentOffset = 0;
             segments.forEach((segment, segmentIndex) => {
                 const shouldIndent = segmentIndex === 0;
-                const wrappedLines = wrapTextToLines(segment, maxWidth, (text) => ctx.measureText(text).width, shouldIndent ? indentWidth : 0);
+                // 註釋的小字也佔寬度，斷行時要一起算，不然那一行最後幾個字會自己掉成一行
+                const notes = (currentChapter.footnotes ?? []).filter((note) => note.paragraphIndex === index && note.offset >= segmentOffset && note.offset <= segmentOffset + segment.length);
+                const noteWidth = Math.max(0, ...notes.map((note) => ctx.measureText(note.label).width * 0.7 + 3));
+                const marked = notes.length === 0 ? segment : [...notes].sort((a, b) => b.offset - a.offset).reduce((text, note) => {
+                    const at = note.offset - segmentOffset;
+                    return text.slice(0, at) + NOTE_MARK + text.slice(at);
+                }, segment);
+                const measure = (text: string) => {
+                    const plain = notes.length === 0 ? text : text.replaceAll(NOTE_MARK, "");
+                    return ctx.measureText(plain).width + (text.length - plain.length) * noteWidth;
+                };
+                const wrappedLines = wrapTextToLines(marked, maxWidth, measure, shouldIndent ? indentWidth : 0)
+                    .map((line) => line.replaceAll(NOTE_MARK, ""))
+                    .filter((line, lineIndex) => line || lineIndex === 0);
                 let lineOffset = segmentOffset;
                 wrappedLines.forEach((line, lineIndex) => {
                     tokens.push({ kind: "line", text: line, chapterIndex, paragraphIndex: index, indent: shouldIndent && lineIndex === 0, segEnd: lineIndex === wrappedLines.length - 1, charStart: lineOffset });
@@ -2081,12 +2111,35 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
         };
     }, [isScrollMode, isVertical]);
 
-    // 豎排：切章/切換排版時回到閱讀起點（最右側）
-    useLayoutEffect(() => {
-        if (!isVertical || !chaptersLoaded) return;
+    // 豎排：記住讀到哪，進度、頁尾百分比和「繼續閱讀」才會對
+    useEffect(() => {
         const body = scrollRef.current;
-        if (body) body.scrollLeft = body.scrollWidth;
-    }, [isVertical, chapterIndex, chaptersLoaded, windowChapters]);
+        if (!isVertical || !body) return;
+        let rafId = 0;
+        const onScroll = () => {
+            if (rafId) return;
+            rafId = window.requestAnimationFrame(() => {
+                rafId = 0;
+                const range = body.scrollWidth - body.clientWidth;
+                scrollFractionRef.current = range > 0 ? Math.min(1, Math.max(0, 1 - body.scrollLeft / range)) : 0;
+                setScrollFraction(scrollFractionRef.current);
+            });
+        };
+        body.addEventListener("scroll", onScroll, { passive: true });
+        return () => {
+            body.removeEventListener("scroll", onScroll);
+            if (rafId) window.cancelAnimationFrame(rafId);
+        };
+    }, [isVertical]);
+
+    // 豎排：打開時回到上次讀到的地方；切章/切換排版時回到閱讀起點（最右側）
+    useLayoutEffect(() => {
+        if (!isVertical || !chaptersLoaded || windowChapters.length === 0) return;
+        const fraction = pendingScrollFractionRef.current ?? initialScrollFractionRef.current ?? 0;
+        pendingScrollFractionRef.current = null;
+        initialScrollFractionRef.current = null;
+        scrollToChapterFraction(fraction, chapterIndex);
+    }, [isVertical, chapterIndex, chaptersLoaded, windowChapters, scrollToChapterFraction]);
 
     // 滾動模式：渲染後測量各章塊位置，並應用視窗平移補償 / 顯式定位（useLayoutEffect 保證在繪製前執行，無閃跳）
     useLayoutEffect(() => {
@@ -2402,8 +2455,8 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
                     <div className="reading-footer-slider-row">
                         <button
                             className="reading-footer-text-btn"
-                            onClick={() => handleNavChapterClick(Math.max(0, chapterIndex - 1))}
-                            disabled={chapterIndex <= 0}
+                            onClick={() => handleNavChapterClick(Math.max(0, shownChapterIndex - 1))}
+                            disabled={shownChapterIndex <= 0}
                         >
                             上一章
                         </button>
@@ -2429,8 +2482,8 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
                         </div>
                         <button
                             className="reading-footer-text-btn"
-                            onClick={() => handleNavChapterClick(Math.min(chapters.length - 1, chapterIndex + 1))}
-                            disabled={chapterIndex >= chapters.length - 1}
+                            onClick={() => handleNavChapterClick(Math.min(chapters.length - 1, shownChapterIndex + 1))}
+                            disabled={shownChapterIndex >= chapters.length - 1}
                         >
                             下一章
                         </button>
@@ -2909,7 +2962,16 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
                             </button>
                         </header>
                         <div className="reading-nav-chapter-count">共{chapters.length}章</div>
-                        <div className="reading-nav-chapter-list">
+                        <div
+                            className="reading-nav-chapter-list"
+                            ref={(list) => {
+                                // 打開時停在正在讀的那一章
+                                if (!list || list.dataset.placed) return;
+                                list.dataset.placed = "1";
+                                const now = list.querySelector<HTMLElement>(".is-active");
+                                if (now) list.scrollTop += now.getBoundingClientRect().top - list.getBoundingClientRect().top - list.clientHeight / 3;
+                            }}
+                        >
                             {chapters.map((chapter, index) => {
                                 const charCount = chapter.paragraphs.reduce((sum, p) => sum + p.replace(/\s+/g, "").length, 0);
                                 const pageLabel = isPdf && chapter.pageStart ? chapter.pageStart : null;
@@ -2917,7 +2979,7 @@ export function ReadingViewer({ book, onBack, writingMode = "horizontal" }: Prop
                                     <button
                                         key={chapter.id}
                                         type="button"
-                                        className={`reading-nav-chapter-item${index === chapterIndex ? " is-active" : ""}`}
+                                        className={`reading-nav-chapter-item${index === shownChapterIndex ? " is-active" : ""}`}
                                         onClick={() => handleNavChapterClick(index)}
                                     >
                                         <div className="reading-nav-chapter-main">
