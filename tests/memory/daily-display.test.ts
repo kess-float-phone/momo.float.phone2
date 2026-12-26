@@ -7,12 +7,16 @@ import { CHECKPHONE_APP_SPECS, checkPhoneUiLabel } from "../../lib/checkphone-co
 
 const wrap = (text: string, width: number, offset = 0) => wrapTextToLines(text, width, t => Array.from(t).length, offset);
 
-test("購物價格：畫面統一 NT$，數字不變", () => {
-  assert.equal(displayShoppingPrice("¥1160"), "NT$1160");
+test("購物價格：畫面統一 NT$，千分位跟合計一致", () => {
+  assert.equal(displayShoppingPrice("¥1160"), "NT$1,160");
   assert.equal(displayShoppingPrice("￥ 99.5"), "NT$99.5");
   assert.equal(displayShoppingPrice("$290"), "NT$290");
   assert.equal(displayShoppingPrice("NT$290"), "NT$290");
   assert.equal(displayShoppingPrice("US$20"), "US$20");
+  assert.equal(displayShoppingPrice("NT$12800.50"), "NT$12,800.50");
+  assert.equal(displayShoppingPrice("NT$1,260"), "NT$1,260");
+  assert.equal(displayShoppingPrice("US$1200"), "US$1,200");
+  assert.equal(displayShoppingPrice("1260"), "1,260");
   assert.equal(displayShoppingPrice(undefined), "");
   assert.equal(displayShoppingAmount(1160), "NT$1,160");
   assert.equal(displayShoppingAmount(10000.5), "NT$10,000.5");

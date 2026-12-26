@@ -2160,7 +2160,7 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
                 fontFamily: "inherit",
               }}
             >
-              <div style={{ padding: "16px 16px 12px", borderBottom: "1px solid var(--c-adv-input-border)", background: "var(--c-adv-debug-header-bg)", flexShrink: 0 }}>
+              <div style={{ padding: "var(--adv-debug-pad, 16px 16px 12px)", borderBottom: "1px solid var(--c-adv-input-border)", background: "var(--c-adv-debug-header-bg)", flexShrink: 0 }}>
                 <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12 }}>
                   <div style={{ minWidth: 0 }}>
                     <div style={{ fontSize: "calc(18px*var(--app-text-scale,1))", fontWeight: "var(--adv-debug-weight, 800)" as "bold", color: "var(--c-adv-text)", lineHeight: 1.2 }}>除錯記錄</div>

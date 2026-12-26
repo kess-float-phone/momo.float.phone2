@@ -2498,3 +2498,55 @@ html:not([data-float-dark]:where([data-float-theme="dark"])) .calendar-app-shell
   --c-calendar-sel-fg: var(--c-on-active);
 }
 :where([data-float-theme="dark"][data-float-dark="app"]) .calendar-edit-modal { color-scheme: dark; }
+
+/* 深色：跟夜空桌面同一套透灰玻璃（色票在 night-desk.css）。原本的玻璃邊是全白，在夜空上會變成一圈白框 */
+:where([data-float-theme="dark"][data-float-dark="app"]) .phone-shell .calendar-app-shell {
+  --c-calendar-glass: var(--system-glass);
+  --c-calendar-glass-edge: rgb(255 255 255 / 15%);
+  --c-calendar-glass-hi: rgb(255 255 255 / 13%);
+  --c-calendar-scrim: rgb(10 16 23 / 34%);
+}
+/* 標題列往上補滿狀態列那一段；月曆頁的標題列已經有底，裡面那條不再疊一次 */
+:where([data-float-theme="dark"][data-float-dark="app"]) .calendar-month-header .calendar-apple-topbar { --system-header: linear-gradient(transparent, transparent); }
+:where([data-float-theme="dark"][data-float-dark="app"]) .calendar-page-detail > .calendar-apple-topbar { position: relative; isolation: isolate; }
+:where([data-float-theme="dark"][data-float-dark="app"]) .calendar-page-detail > .calendar-apple-topbar::before {
+  content: "";
+  position: absolute;
+  inset: calc(-1 * var(--page-header-safe-top, 48px)) 0 0;
+  background: var(--system-header);
+  z-index: -1;
+  pointer-events: none;
+}
+:where([data-float-theme="dark"][data-float-dark="app"]) .calendar-app-shell .calendar-owner-chip[data-active] { border-color: rgb(255 255 255 / 34%); }
+:where([data-float-theme="dark"][data-float-dark="app"]) .calendar-app-shell .calendar-agenda-timeline { background: var(--ui-press); border-color: transparent; }
+:where([data-float-theme="dark"][data-float-dark="app"]) .calendar-desk .calendar-month-cell[data-selected] .calendar-month-face { outline-color: rgb(255 255 255 / 62%); }
+:where([data-float-theme="dark"][data-float-dark="app"]) .phone-shell .calendar-app-shell .calendar-edit-modal {
+  background: color-mix(in srgb, var(--c-panel) 90%, transparent);
+  -webkit-backdrop-filter: blur(22px);
+  backdrop-filter: blur(22px);
+  box-shadow: 0 6px 26px rgb(10 16 23 / 26%), inset 0 0 0 .6px rgb(255 255 255 / 14%);
+}
+:where([data-float-theme="dark"][data-float-dark="app"]) .calendar-app-shell .calendar-fab-menu { box-shadow: 0 6px 26px var(--c-calendar-scrim), inset 0 0 0 .6px rgb(255 255 255 / 14%); }
+/* 分類、經期的小點和左側線：同一個色相加亮，深底上才看得到（跟日曆自己的深色主題同一組） */
+:where([data-float-theme="dark"][data-float-dark="app"]) .calendar-app-shell [data-color="blue"] { --ev-dot: #9cc9ff; }
+:where([data-float-theme="dark"][data-float-dark="app"]) .calendar-app-shell [data-color="green"] { --ev-dot: #ace29c; }
+:where([data-float-theme="dark"][data-float-dark="app"]) .calendar-app-shell [data-color="amber"] { --ev-dot: #ffc98a; }
+:where([data-float-theme="dark"][data-float-dark="app"]) .calendar-app-shell [data-color="rose"] { --ev-dot: #ffa8cf; }
+:where([data-float-theme="dark"][data-float-dark="app"]) .calendar-app-shell [data-color="violet"] { --ev-dot: #b0d6f4; }
+:where([data-float-theme="dark"][data-float-dark="app"]) .calendar-app-shell [data-color="teal"] { --ev-dot: #95e0d2; }
+:where([data-float-theme="dark"][data-float-dark="app"]) .calendar-app-shell [data-color="slate"] { --ev-dot: #cfcfcf; }
+:where([data-float-theme="dark"][data-float-dark="app"]) .calendar-app-shell [data-color="lilac"] { --ev-dot: #8ddfdc; }
+:where([data-float-theme="dark"][data-float-dark="app"]) .calendar-app-shell .calendar-event-dot { background: var(--ev-dot, var(--c-calendar-sub)); }
+:where([data-float-theme="dark"][data-float-dark="app"]) .calendar-app-shell .calendar-cycle-dot { background: #ffa8cf; }
+:where([data-float-theme="dark"][data-float-dark="app"]) .calendar-app-shell .calendar-cycle-dot:is([data-type="fertile"], [data-type="ovulation"]) { background: #95e0d2; }
+:where([data-float-theme="dark"][data-float-dark="app"]) .calendar-app-shell .calendar-cycle-dot:is([data-type="predicted_period"], [data-type="fertile"]) { opacity: .6; }
+:where([data-float-theme="dark"][data-float-dark="app"]) .calendar-app-shell .calendar-tl-event { border-left-color: var(--ev-dot, var(--ev-fg)); }
+/* 節日維持原本的淺藍，跟平日分得開 */
+:where([data-float-theme="dark"][data-float-dark="app"]) .calendar-app-shell { --cal-holiday: #a6c9ff; }
+:where([data-float-theme="dark"][data-float-dark="app"]) .calendar-app-shell :is(.calendar-month-holiday, .calendar-agenda-holiday, .calendar-strip-cell .calendar-strip-holiday),
+:where([data-float-theme="dark"][data-float-dark="app"]) .calendar-app-shell :is(.calendar-month-cell, .calendar-strip-cell)[data-holiday="true"]:not([data-selected], .is-selected) :is(.calendar-month-num, .calendar-strip-num) { color: var(--cal-holiday); }
+/* 標題列的圓鈕本來就沒有底，去掉模糊加飽和留下的藍色圓暈 */
+:where([data-float-theme="dark"][data-float-dark="app"]) .calendar-app-shell .calendar-apple-topbar :is(.calendar-icon-btn, .calendar-back-btn) { -webkit-backdrop-filter: none; backdrop-filter: none; }
+:where([data-float-theme="dark"][data-float-dark="app"]) .calendar-app-shell .calendar-menstrual-modal-delete svg { color: var(--cal-muted); }
+/* 「霧紫」的紙色跟其他主題一樣透灰，只留一點自己的色調 */
+:where([data-float-theme="dark"][data-float-dark="app"]) .calendar-app-shell[data-calendar-theme="mist"] { --c-calendar-paper: color-mix(in srgb, var(--c-icon-lilac) 10%, var(--c-card)); }

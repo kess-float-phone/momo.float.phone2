@@ -376,6 +376,11 @@
 .vn-topbar .vn-line { filter: drop-shadow(0 0 1.5px var(--vn-top-halo)) drop-shadow(0 0 4px var(--vn-top-halo)); }
 .vn-shell[data-top="light"] .vn-topbar { --vn-font: var(--float-art-serif-regular); font-family: var(--vn-font); }
 .vn-place { margin: 3px 0 0; padding: 0 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(12.2px * var(--app-text-scale, 1)); line-height: 1.5; letter-spacing: .05em; }
+/* 亮又雜的場景：章節小字後面多一團往外淡掉的白，越雜越明顯；暗場景不加 */
+.vn-shell[data-top="light"] .vn-place {
+  box-sizing: border-box; width: fit-content; max-width: 100%; margin: -13px 0 -20px; padding: 16px 62px 20px 17px; pointer-events: none;
+  background: radial-gradient(ellipse 62% 50% at 38% 47%, rgb(var(--vn-mist) / calc(72% * var(--vn-busy, 0))) 30%, rgb(var(--vn-mist) / calc(48% * var(--vn-busy, 0))) 58%, rgb(var(--vn-mist) / calc(16% * var(--vn-busy, 0))) 82%, rgb(var(--vn-mist) / 0%));
+}
 .vn-place span { margin: 0 .7em; }
 
 /* ⋯ 的選單 */

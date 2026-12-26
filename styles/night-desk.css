@@ -1,4 +1,4 @@
-/* 桌面、裝扮、外觀、資源庫的深色：灰藍夜空（public/art/home/sky-dark.webp，構圖和白天的 dusk-sky.webp 完全重疊）和透灰玻璃。
+/* 桌面、裝扮、外觀、資源庫、音樂、日曆的深色：灰藍夜空（public/art/home/sky-dark.webp，構圖和白天的 dusk-sky.webp 完全重疊）和透灰玻璃。
    只管 Float 自己的深色（data-float-dark="app"）；美化包的深色、使用者自己的桌布都不碰。
    色票寫在 :root（權重和 tokens.css 一樣），使用者在「主題色」自訂的顏色排在後面，照樣蓋得過。 */
 :root:where([data-float-theme="dark"][data-float-dark="app"]) {
@@ -8,7 +8,7 @@
   --c-desktop-icon-box: rgb(62 74 88 / 46%);
   --c-home-sub: #e3e7ec;
 }
-:root:where([data-float-theme="dark"][data-float-dark="app"]):where(:has(.phone-shell:is([data-app=""], [data-app="theme"], [data-app="resources"]))) {
+:root:where([data-float-theme="dark"][data-float-dark="app"]):where(:has(.phone-shell:is([data-app=""], [data-app="theme"], [data-app="resources"], [data-app="music"], [data-app="calendar"]))) {
   --c-header-bg: #2a3542;
   --c-page-body-bg: #222c38;
   --c-panel: #3a4653;
@@ -29,7 +29,7 @@
 }
 :where([data-float-theme="dark"][data-float-dark="app"]) .phone-wallpaper:not([data-custom]) { background-color: #26323f !important; } /* 圖還沒到先是夜色，不會閃白 */
 
-[data-float-theme="dark"][data-float-dark="app"] .phone-shell:is([data-app="theme"], [data-app="resources"]) {
+[data-float-theme="dark"][data-float-dark="app"] .phone-shell:is([data-app="theme"], [data-app="resources"], [data-app="music"], [data-app="calendar"]) {
   --system-sky: linear-gradient(180deg, rgb(24 33 44 / 30%), rgb(24 33 44 / 46%) 30%, rgb(24 33 44 / 52%) 60%, rgb(20 28 38 / 62%));
   --system-glass: var(--c-card);
   --system-edge: rgb(255 255 255 / 13%);
@@ -49,3 +49,24 @@
 :where([data-float-theme="dark"][data-float-dark="app"]) img[src="/dusk-sky.webp"] { content: url("/art/home/sky-dark.webp"); }
 [data-float-theme="dark"][data-float-dark="app"] :is(.mp-lumen .mp-cover, .music-now-bar-cover) { background-image: url("/art/home/sky-dark.webp"); }
 [data-float-theme="dark"][data-float-dark="app"] .phone-shell[data-app="resources"] .memory-source-chips { --chip-accent: #dfe6ed !important; }
+/* 音樂、日曆的「儲存／載入方案」彈窗掛在 App 外面，讀不到兩邊的色票，這裡給它同一組 */
+:where([data-float-theme="dark"][data-float-dark="app"]) .phone-shell:is([data-app="music"], [data-app="calendar"]) .css-scheme-overlay {
+  --c-calendar-bg: color-mix(in srgb, var(--c-panel) 90%, transparent);
+  --c-calendar-surface: var(--c-input);
+  --c-calendar-surface-2: var(--c-panel-border);
+  --c-calendar-ink: var(--c-text-title);
+  --c-calendar-sub: var(--c-text);
+  --c-calendar-today: var(--c-icon-active);
+  --c-music-bg: color-mix(in srgb, var(--c-panel) 90%, transparent);
+  --c-music-surface: var(--c-input);
+  --c-music-surface-solid: var(--c-panel-border);
+  --c-music-text: var(--c-text-title);
+  --c-music-accent: var(--c-text);
+  background: rgb(10 16 23 / 14%) !important;
+}
+:where([data-float-theme="dark"][data-float-dark="app"]) .phone-shell:is([data-app="music"], [data-app="calendar"]) .css-scheme-overlay > div {
+  -webkit-backdrop-filter: blur(22px);
+  backdrop-filter: blur(22px);
+  box-shadow: 0 6px 26px rgb(10 16 23 / 26%), inset 0 0 0 .6px rgb(255 255 255 / 14%);
+}
+:where([data-float-theme="dark"][data-float-dark="app"]) .phone-shell:is([data-app="music"], [data-app="calendar"]) .css-scheme-overlay input + button { color: var(--c-panel) !important; } /* 按鈕底是淺色，元件寫死的白字看不到 */
