@@ -13,6 +13,7 @@ import { MomentsCompose } from "./moments-compose";
 import { ConfirmDialog } from "@/components/ui/modal";
 import { useChatEntrance } from "./use-chat-entrance";
 import { useMomentsSky } from "./use-chat-sky";
+import { useCoverTone } from "./use-cover-tone";
 import { ArtBackdrop } from "@/components/ui/art-backdrop";
 import { PageShell } from "@/components/ui/page-shell";
 import { AlertCircle, Image as ImageIcon, PenLine, RefreshCw } from "lucide-react";
@@ -98,6 +99,7 @@ export function MomentsFeed({ onCloseApp }: MomentsFeedProps) {
     const scrollRef = useRef<HTMLDivElement>(null);
     const enter = useChatEntrance("feeds", scrollRef);
     useMomentsSky(scrollRef);
+    useCoverTone(scrollRef, coverUrl);
     const [userIdentity, setUserIdentity] = useState(() => resolveUserIdentity());
     const [signature, setSignature] = useState(() => {
         if (typeof window !== "undefined") {

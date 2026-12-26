@@ -76,8 +76,7 @@
     pointer-events: none;
   }
   .phone-shell[data-app] .moments-art > .page-header :is(.page-title, .page-back-btn) { color: var(--mo-ink); }
-  .phone-shell[data-app] .moments-art.has-cover:not(.is-scrolled) > .page-header .page-back-btn { color: #fff; }
-  .moments-art:not(.has-cover) > .page-header .page-back-btn { filter: none !important; }
+  .moments-art > .page-header .page-back-btn { filter: none !important; }
 
   /* ── 地平線：貼文從整頁 51.5% 的高度開始，上面留給天空；換過封面就鋪在這一段 ── */
   .moments-art { container-type: size; }
@@ -93,8 +92,19 @@
   .moments-horizon .feed-cover-image { width: 100%; height: 100%; object-fit: cover; }
   .moments-horizon .feed-notif-banner { position: absolute; bottom: 10px; left: 50%; min-height: 34px; margin: 0; white-space: nowrap; transform: translateX(-50%); }
   .moments-horizon .feed-notif-banner::after { content: ""; position: absolute; inset: -5px; }
-  .moments-sky:has(+ .has-cover) { --art-veil: linear-gradient(rgb(20 30 56 / 90%) 40%, transparent 52%); }
-  .moments-art.has-cover { --mo-ink: #fdfcfb; --mo-header: linear-gradient(#1c2743, #243050); }
+  /* 換過封面：照片照原樣，標題、箭頭看照片換深淺（components/chat/use-cover-tone.ts），讀不清楚才在後面墊一點玻璃；捲過封面就回到天空 */
+  .moments-art.has-cover:not(.is-scrolled) { --mo-ink: rgb(236 239 245); --cover-halo: 8 14 28; }
+  .moments-art.has-cover[data-cover-tone="light"]:not(.is-scrolled) { --mo-ink: rgb(20 28 50); --cover-halo: 248 249 252; }
+  .moments-art.has-cover:not(.is-scrolled) > .page-header :is(.page-title, .page-back-btn) { text-shadow: 0 0 3px rgb(var(--cover-halo) / 70%), 0 0 12px rgb(var(--cover-halo) / 60%); }
+  .moments-art.has-cover:not(.is-scrolled) > .page-header svg:not(.moments-menu *) { filter: drop-shadow(0 0 2px rgb(var(--cover-halo) / 70%)) drop-shadow(0 0 5px rgb(var(--cover-halo) / 45%)); }
+  .moments-art.has-cover:not(.is-scrolled) > .page-header .page-header-safe-area::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0 0 calc(-54px - var(--page-header-content-height, 54px));
+    background: linear-gradient(rgb(var(--cover-glass, 0 18 72) / var(--cover-veil, 0)) 58%, transparent);
+    pointer-events: none;
+  }
   .moments-art .feed-notif-banner { background: var(--mo-chip); color: var(--mo-paper); box-shadow: inset 0 0 0 .6px var(--mo-rim); }
 
   /* ── 貼文：全部放在同一張玻璃卡，只有外框一層，每則不再各自疊玻璃 ── */
@@ -165,9 +175,6 @@
   .moments-art :is(.feed-post-more-btn, .feed-like-summary-icon, .feed-like-summary-text, .feed-comment-author, .feed-comment-reply-target, .feed-post-photo-description, .feed-post-location, .feed-inline-translation-toggle) { opacity: 1; }
 
   .phone-shell .moments-art.moments-art.page-shell > .page-header .page-title.page-title { font-size: calc(19.6px * var(--app-text-scale, 1)); opacity: 1 !important; }
-  /* 封面可能很亮：標題列墊一層由上往下淡掉的夜藍，標題才看得清楚 */
-  .moments-art.has-cover:not(.is-scrolled) > .page-header .page-header-safe-area { background: rgb(10 18 40 / 56%); }
-  .moments-art.has-cover:not(.is-scrolled) > .page-header .page-header-content { background: linear-gradient(rgb(10 18 40 / 56%), rgb(10 18 40 / 46%) 60%, transparent); }
   .moments-art.has-cover:not(.is-scrolled) > .page-header .page-back-btn { background: none !important; }
   .moments-art :is(.feed-notif-banner, .feed-empty-state, .chat-load-more-button) { font-family: var(--sky-sans); font-weight: var(--float-weight, 400); }
   .moments-art .feed-empty-state { margin-inline: 14px; border: 1px solid var(--mo-rim); border-radius: 28px; background: var(--mo-glass); color: var(--mo-paper); font: var(--float-weight, 400) var(--art-body)/1.5 var(--sky-serif); }
@@ -191,7 +198,6 @@
     -webkit-backdrop-filter: var(--mo-menu-back, blur(16px));
     box-shadow: none;
   }
-  .phone-shell .moments-art.has-cover .moments-menu { border-color: var(--mo-rim); background: var(--mo-panel); }
   .moments-menu-me { display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 12px; align-items: center; padding: 12px 16px 6px; border-bottom: 1px solid color-mix(in srgb, currentColor 14%, transparent); }
   .moments-menu .chat-list-me-avatar { grid-row: span 2; width: 40px; height: 40px; }
   .moments-menu-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--float-weight, 400) calc(16px * var(--app-text-scale, 1))/1.35 var(--sky-serif); }
@@ -267,7 +273,6 @@
     --art-veil: linear-gradient(transparent 41.6%, rgb(28 34 43 / 34%) 44%, rgb(28 34 43 / 30%) 52%, rgb(28 34 43 / 12%) 62%, transparent 80%);
     background-color: #242d39;
   }
-  .moments-sky.moments-sky.moments-sky:has(+ .has-cover) { --art-veil: linear-gradient(rgb(28 34 43 / 90%) 40%, transparent 52%); }
   .moments-art, .moments-modal {
     --mo-ink: #eef0f3;
     --mo-paper: #f5f6f8;
@@ -289,7 +294,8 @@
     --mo-ring: rgb(255 255 255 / 52%);
     --mo-scrim: rgb(10 13 18 / 40%);
   }
-  .moments-art.has-cover { --mo-header: linear-gradient(#242c36, #333b46); }
+  .moments-art.has-cover .feed-notif-banner { --mo-chip: rgb(62 70 82 / 72%); }
+  .phone-shell .moments-art.has-cover .moments-menu { --mo-ink: #eef0f3; color: var(--mo-ink); }
   .moments-menu .chat-list-initial, .moments-notif .chat-list-initial { background: linear-gradient(160deg, #747d8b, #515966); }
   .phone-shell .moments-art .moments-menu { border-color: var(--mo-rim); background: var(--mo-panel); }
   .phone-shell .moments-art:is(.has-cover, .is-scrolled) { --mo-menu-back: var(--mo-pop-back); }
@@ -302,7 +308,7 @@
 
 /* ── 背景固定，貼文從上面捲過去 ──
    字在天空上用深字、過了地平線換白字；位置由 lib/home-glass-sides.ts 標（data-hg-side、data-hg-near），這裡只給顏色，照片不換。
-   換過封面時上半是封面，照舊全部白字；深色也全部白字。 */
+   換過封面時貼文一樣照天空換；封面上的彈窗、選單後面可能很暗，維持白字。深色全部白字。 */
 @property --mo-paper { syntax: "<color>"; inherits: true; initial-value: #fff; }
 @property --mo-text { syntax: "<color>"; inherits: true; initial-value: #fff; }
 @property --mo-muted { syntax: "<color>"; inherits: true; initial-value: #fff; }
@@ -324,7 +330,8 @@
 :where(html[data-float-theme="dark"]) .phone-shell .moments-art.moments-art [data-hg-side] { --mo-halo: 24 24 30; }
 :where(html:not([data-float-theme="dark"])) :is(.phone-shell .moments-art.moments-art, body > .moments-modal) {
   [data-hg-side="clouds"] { --mo-muted: rgb(255 255 255 / 90%); --mo-text: rgb(255 255 255 / 95%); }
-  &:not(.has-cover) [data-hg-side="sky"] {
+  :is(&:not(.has-cover), &.has-cover :is(.moments-card, .feed-notif-banner, .feed-load-more-row, .feed-empty-state)) [data-hg-side="sky"],
+  &.has-cover :is(.feed-notif-banner, .feed-empty-state, .feed-load-more-row)[data-hg-side="sky"] {
     --mo-paper: rgb(20 28 50);
     --mo-text: rgb(32 42 68);
     --mo-muted: rgb(36 46 72);
@@ -339,7 +346,7 @@
     --mo-ring: rgb(32 42 70 / 60%);
     --sky-serif: var(--float-art-serif-regular);
   }
-  &:not(.has-cover) [data-hg-near][data-hg-side="sky"] { --mo-paper: rgb(14 21 40); --mo-text: rgb(18 26 47); --mo-muted: rgb(18 26 47); }
+  :is(&:not(.has-cover), &.has-cover .moments-card) [data-hg-near][data-hg-side="sky"] { --mo-paper: rgb(14 21 40); --mo-text: rgb(18 26 47); --mo-muted: rgb(18 26 47); }
   /* 貼文選單固定深字 */
   .feed-post-action-menu.feed-post-action-menu { --mo-paper: rgb(20 28 50); --mo-text: rgb(20 28 50); --mo-muted: rgb(20 28 50); --mo-line: rgb(32 42 70 / 14%); --mo-rim: rgb(255 255 255 / 62%); --c-text-title: rgb(20 28 50); --c-text: rgb(20 28 50); --c-icon: rgb(20 28 50); --c-danger: #8f1f2a; border-color: var(--mo-rim); color: rgb(20 28 50); }
 }
@@ -371,6 +378,11 @@
 }
 :where(html:not([data-float-theme="dark"])) .moments-art:has(.modal-overlay, .feed-comment-modal-backdrop) .feed-post-media { opacity: .5; }
 :where(html:not([data-float-theme="dark"])) body:has(> .moments-modal) .moments-art .feed-post-media { opacity: .5; }
+/* 通知條壓在封面淡出的地方、選單壓在封面上：白玻璃深字 */
+:where(html:not([data-float-theme="dark"])) .phone-shell .moments-art.moments-art.has-cover {
+  .feed-notif-banner { --mo-chip: rgb(248 249 252 / 62%); --mo-paper: rgb(20 28 50); --mo-rim: rgb(255 255 255 / 60%); color: var(--mo-paper); text-shadow: none; }
+  .moments-menu { --mo-ink: rgb(20 28 50); background: var(--own-panel, var(--own-card, rgb(240 244 252 / 72%))); color: var(--mo-ink); }
+}
 /* 換過封面：後面可能很亮也可能很暗，彈窗維持白字，玻璃後面收暗一點 */
 :where(html:not([data-float-theme="dark"])) :is(.moments-art.has-cover, body:has(.moments-art.has-cover) > .moments-modal) {
   --mo-panel: rgb(62 52 82 / 34%);
