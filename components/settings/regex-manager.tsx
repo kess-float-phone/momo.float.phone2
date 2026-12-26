@@ -1171,10 +1171,10 @@ export function RegexManager({ isActive = true }: { isActive?: boolean } = {}) {
             })()}
 
             {previewHtml && (
-                <div className="absolute inset-0 z-[999] flex flex-col" style={{ background: "var(--c-page-body-bg)" }}>
+                <div className="regex-preview fixed inset-0 z-[999] flex flex-col" style={{ background: "var(--c-page-body-bg)" }}>
                     <header className="flex items-center justify-between px-4 shrink-0" style={{ height: 48, marginTop: 48 }}>
                         <span className="menu-label font-semibold ts-15">渲染預覽</span>
-                        <button onClick={() => setPreviewHtml(null)} className="w-[32px] h-[32px] rounded-full flex items-center justify-center" style={{ background: "var(--c-card)", color: "var(--c-text)" }}>
+                        <button onClick={() => setPreviewHtml(null)} aria-label="關閉渲染預覽" className="w-[32px] h-[32px] rounded-full flex items-center justify-center" style={{ background: "var(--c-card)", color: "var(--c-text)" }}>
                             <X size={18} />
                         </button>
                     </header>

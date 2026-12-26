@@ -404,6 +404,9 @@ html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:not(:has
     box-shadow: none;
   }
   .settings-inner .ui-swipe-wrap { border-radius: 22px; }
+  /* 左滑出來的按鈕：同一種淡玻璃，字照所在位置換色 */
+  .settings-inner .ui-swipe-action { background: rgb(255 255 255 / 14%); color: var(--hg-title); font-weight: 400; box-shadow: inset var(--hg-hair) 0 0 var(--hg-line); }
+  .settings-inner .ui-swipe-action[data-variant="delete"] { color: var(--hg-danger); }
 
   /* 粗體一律收細：標題、項目名用明體 */
   :is(.settings-inner, .modal-overlay, .viewport-log-overlay, .page-header) :is(.font-bold, .font-semibold, .font-medium, strong, b, h1, h2, h3, h4,
@@ -573,6 +576,8 @@ html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:not(:has
   .settings-inner button.g-card.flex-row .menu-desc { text-align: right; }
   .data-management-menu .data-pie-center { background: transparent; }
   .data-management-menu .data-pie-center span { font: var(--float-weight, 400) calc(13px * var(--app-text-scale, 1))/1.2 var(--float-art-serif); }
+  .data-management-menu .data-pie-legend-item { align-content: start; }
+  .data-management-menu .data-pie-detail > span { display: block; }
   .data-management-menu .data-pie-dot { width: 9px; height: 9px; box-shadow: 0 0 0 1px rgb(255 255 255 / 70%); }
 
   /* 停用的條目、沒用到的參數變淡，但還讀得到 */
@@ -668,8 +673,17 @@ html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:not(:has
 /* 彈窗打開時，後面那頁的內容退淡，不和彈窗裡的字疊在一起 */
 .phone-shell[data-home-glass="sky"] .page-body :has(.modal-overlay) > :not(.modal-overlay, :has(.modal-overlay)) { opacity: .12 !important; }
 .phone-shell[data-home-glass="sky"] .page-body :has(.viewport-log-overlay) > :not(.viewport-log-overlay, :has(.viewport-log-overlay)) { opacity: .12 !important; }
-.phone-shell[data-home-glass="sky"] .page-body :has(> .modal-overlay):not(.rw-body, .settings-inner) { border-color: transparent; background: none; }
-.phone-shell[data-home-glass="sky"] .modal-overlay:has(~ .modal-overlay:not([data-hg-leaving])) :is(.modal-header, .modal-body) { opacity: .12; }
+/* 裝著彈窗的卡片，框和底也一起退掉，才不會像兩層錯位 */
+.phone-shell[data-home-glass="sky"] .page-body :has(.modal-overlay):not(.rw-body, .settings-inner, .modal-overlay, .modal-overlay *) { border-color: transparent; background: none; }
+/* 彈窗上面又開一個：下面那個整個收起來，上面那個關掉就回來 */
+.phone-shell[data-home-glass="sky"] .modal-overlay:has(~ .modal-overlay:not([data-hg-leaving])) > * { opacity: 0 !important; }
+
+/* 正則的渲染預覽是一整頁：同一片天空，原本那頁先收起來 */
+.phone-shell[data-home-glass="sky"] .regex-preview { background: transparent !important; }
+html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:has(> .phone-wallpaper:not([data-custom])) .regex-preview > header * { color: rgb(20 28 50) !important; }
+.phone-shell[data-home-glass="sky"] .page-body :has(.regex-preview) > :not(.regex-preview, :has(.regex-preview)) { visibility: hidden; }
+.phone-shell[data-home-glass="sky"] .page-body :has(.regex-preview):not(.settings-inner) { border-color: transparent; background: none; }
+.phone-shell[data-home-glass="sky"] .page-shell:has(.regex-preview) > .page-header { visibility: hidden; }
 
 /* 提示訊息在手機殼外面，吃不到上面的變數 */
 .phone-shell-wrap:has(.phone-shell[data-home-glass="sky"]) ~ .phone-shell-notice {
@@ -683,6 +697,8 @@ html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:not(:has
 }
 /* 提示條停在天空那一段：淺色用同一種白玻璃、深字 */
 html:not([data-float-theme="dark"]) .phone-shell-wrap:has(.phone-shell[data-home-glass="sky"] > .phone-wallpaper:not([data-custom])) ~ .phone-shell-notice { border-color: rgb(255 255 255 / 72%); background: rgb(238 240 250 / 72%); color: rgb(20 28 50); }
+/* 深色：跟彈窗同一種灰黑玻璃；字下面還有內容，化開多一點才讀得到 */
+html[data-float-theme="dark"][data-float-dark="app"] .phone-shell-wrap:has(.phone-shell[data-home-glass="sky"] > .phone-wallpaper:not([data-custom])) ~ .phone-shell-notice { border-color: rgb(255 255 255 / 24%); background: rgb(84 89 97 / 54%); color: #f5f6f8; }
 .phone-shell-wrap:has(.phone-shell[data-home-glass="sky"][data-wallpaper-tone="light"]) ~ .phone-shell-notice { border-color: rgb(255 255 255 / 80%); background: rgb(247 249 253 / 94%); color: rgb(28 38 64); }
 
 /* ── 動效：短、輕，不擋操作 ── */

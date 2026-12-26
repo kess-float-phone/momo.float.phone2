@@ -231,13 +231,15 @@ function ModulePieChart({ modules, totalBytes }: { modules: ModuleStats[]; total
       </div>
       <div className="data-pie-legend">
         {modules.map((module) => (
-          <div key={module.moduleId} className="data-pie-legend-item">
+          <div key={module.moduleId} className="data-pie-legend-item" data-hg-split="">
             <span className="data-pie-dot" style={{ background: MODULE_ACCENTS[module.moduleId] }} />
             <span className="data-pie-name">{module.label}</span>
             <span className="data-pie-value">{module.percent}% · {formatBytes(module.bytes)}</span>
             {module.details && module.details.length > 0 && (
-              <span className="data-pie-detail">
-                {module.details.slice(0, 3).map((detail) => `${detailLabels[detail.label] ?? detail.label} ${formatBytes(detail.bytes)}`).join(" / ")}
+              <span className="data-pie-detail" data-hg-split="">
+                {module.details.slice(0, 3).map((detail, index) => (
+                  <span key={`${detail.label}-${index}`}>{`${detailLabels[detail.label] ?? detail.label} ${formatBytes(detail.bytes)}`}</span>
+                ))}
               </span>
             )}
           </div>
@@ -282,8 +284,8 @@ function buildRestartMessage(summary: string): string {
   const standalone = typeof window !== "undefined" && getRuntimePwaDisplayMode() !== "browser";
   const howTo = standalone
     ? "請把 App 完全關掉（在多工畫面往上滑掉），再重新打開。"
-    : "請徹底重啟應用：點下方按鈕，或手動關掉頁面重新進入。";
-  return `${summary}\n\n資料已經寫進本機，但目前頁面還在用重啟前的舊快取執行。${howTo}\n\n在重啟之前繼續使用，可能讓舊快取把剛匯入的資料重新覆蓋掉。`;
+    : "請把 App 完全關掉再重開：點下方按鈕，或自己關掉頁面再進來。";
+  return `${summary}\n\n資料已經寫進本機，但目前頁面還在用舊的暫存資料。${howTo}\n\n重開之前繼續用，舊的暫存資料可能會蓋掉剛匯入的內容。`;
 }
 
 export function DataManagement({ onNotice }: DataManagementProps) {
@@ -390,7 +392,7 @@ export function DataManagement({ onNotice }: DataManagementProps) {
       }
       const errorDetails = result.errors.length > 0 ? `\n${describeImportErrors(result.errors)}` : "";
       setRestartNotice({
-        title: result.errors.length > 0 ? "恢復部分完成，請徹底重啟應用" : "恢復完成，請徹底重啟應用",
+        title: result.errors.length > 0 ? "恢復部分完成，請把 App 完全關掉再重開" : "恢復完成，請把 App 完全關掉再重開",
         summary: `已從雲端恢復：新增 ${result.added}，覆蓋 ${result.overwritten}，跳過 ${result.skipped}。${errorDetails}`,
       });
     } finally {
@@ -538,7 +540,7 @@ export function DataManagement({ onNotice }: DataManagementProps) {
     if (result.errors.length > 0) console.warn("[DataManagement] import errors:", result.errors);
     const errorNote = result.errors.length > 0 ? `\n${describeImportErrors(result.errors)}` : "";
     setRestartNotice({
-      title: result.errors.length > 0 ? "匯入部分完成，請徹底重啟應用" : "匯入完成，請徹底重啟應用",
+      title: result.errors.length > 0 ? "匯入部分完成，請把 App 完全關掉再重開" : "匯入完成，請把 App 完全關掉再重開",
       summary: `${summary}。${errorNote}`,
     });
   });
@@ -571,7 +573,7 @@ export function DataManagement({ onNotice }: DataManagementProps) {
     const result = await clearModules(moduleIds);
     setSelectedClearModules([]);
     const errorNote = result.errors.length > 0 ? `，另有 ${result.errors.length} 個錯誤` : "";
-    setRestartNotice({ title: "清理完成，請徹底重啟應用", summary: `已清理 ${result.removed} 項${errorNote}。` });
+    setRestartNotice({ title: "清理完成，請把 App 完全關掉再重開", summary: `已清理 ${result.removed} 項${errorNote}。` });
   });
 
   const executeMediaMaintenance = () => runAction("媒體清理中", async () => {
@@ -1244,7 +1246,7 @@ export function DataManagement({ onNotice }: DataManagementProps) {
                 style={{ width: "100%", whiteSpace: "nowrap" }}
                 onClick={() => window.location.reload()}
               >
-                <RotateCcw size={16} /> 立即重啟
+                <RotateCcw size={16} /> 立即重新開啟
               </button>
             </div>
           </div>

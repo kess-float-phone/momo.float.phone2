@@ -1126,7 +1126,7 @@ export function ToolboxSettings() {
 
             {customAppTools.length === 0 ? (
                 <div className="ui-empty-compact mt-2">
-                    <span className="menu-desc">還沒有共用給聊天和其他 APP 的自訂 APP 工具</span>
+                    <span className="menu-desc">還沒有共用給聊天和其他 App 的自訂 App 工具</span>
                 </div>
             ) : (
                 <div className="flex flex-col gap-2">
@@ -1144,10 +1144,10 @@ export function ToolboxSettings() {
                                         <div className="flex-1 flex flex-col gap-1 min-w-0">
                                             <div className="flex items-center gap-[6px] min-w-0">
                                                 <span className="menu-label truncate min-w-0">{show(first.name)}</span>
-                                                <span className="ui-badge shrink-0">APP</span>
+                                                <span className="ui-badge shrink-0">App</span>
                                                 <span className="ui-badge shrink-0">{first.appName}</span>
                                             </div>
-                                            <span className="menu-desc !mt-0 truncate">{show(first.description) || "來自自訂 APP 的聊天工具"}</span>
+                                            <span className="menu-desc !mt-0 truncate">{show(first.description) || "來自自訂 App 的聊天工具"}</span>
                                         </div>
                                     </button>
                                     <div className="flex items-center gap-3 shrink-0">
@@ -1173,10 +1173,10 @@ export function ToolboxSettings() {
                                         <div className="flex-1 flex flex-col gap-1 min-w-0">
                                             <div className="flex items-center gap-[6px] min-w-0">
                                                 <span className="menu-label truncate min-w-0">{first.appName}工具</span>
-                                                <span className="ui-badge shrink-0">APP</span>
+                                                <span className="ui-badge shrink-0">App</span>
                                                 <span className="ui-badge shrink-0">{group.length} 個子工具</span>
                                             </div>
-                                            <span className="menu-desc !mt-0 truncate">來自「{first.appName}」的自訂 APP 工具套件</span>
+                                            <span className="menu-desc !mt-0 truncate">來自「{first.appName}」的自訂 App 工具套件</span>
                                         </div>
                                     </button>
                                     <div className="flex items-center gap-3 shrink-0">
@@ -1535,7 +1535,7 @@ export function ToolboxSettings() {
                         </div>
                         <div className="ui-group-card">
                             <span className="menu-label">使用範圍</span>
-                            <span className="menu-desc !mt-0">{customAppToolVisibilityLabel(editCustomAppTool)}給普通聊天和其他 APP</span>
+                            <span className="menu-desc !mt-0">{customAppToolVisibilityLabel(editCustomAppTool)}給普通聊天和其他 App</span>
                         </div>
                         {editCustomAppTool.description && (
                             <div className="flex flex-col gap-1">
@@ -1549,7 +1549,7 @@ export function ToolboxSettings() {
                             <label className="menu-desc ml-1">Handler</label>
                             <div className="ui-group-card py-2">
                                 <span className="menu-label">{editCustomAppTool.handler || editCustomAppTool.id}</span>
-                                <span className="menu-desc !mt-0">由自訂 APP 頁面註冊並執行，工具箱不直接編輯。</span>
+                                <span className="menu-desc !mt-0">由自訂 App 頁面註冊並執行，工具箱不直接編輯。</span>
                             </div>
                         </div>
                         <div className="flex flex-col gap-1">
