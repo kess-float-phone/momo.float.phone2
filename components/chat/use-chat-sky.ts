@@ -42,21 +42,6 @@ export function useChatSky(pageRef: RefObject<HTMLElement | null>) {
     }, [pageRef]);
 }
 
-/** 朋友圈的字；照片不換色 */
-const MOMENT_ROWS = ".feed-post-author-name, .feed-post-time, .feed-post-content:not(:has(.moment-line)), .moment-line, .feed-post-location, .feed-post-photo-description, .moment-art-actions, .feed-like-summary, .feed-comment-author, .feed-comment-body, .feed-comment-meta, .moment-art-write, .feed-empty-state, .chat-load-more-button";
-
-export function useMomentsSky(bodyRef: RefObject<HTMLElement | null>) {
-    useEffect(() => {
-        const body = bodyRef.current;
-        const page = body?.parentElement;
-        if (!body || !page) return;
-        return trackSkySides(body, {
-            horizon: () => page.clientHeight ? skyLine(page) - (page.clientHeight - body.offsetHeight) : null,
-            rows: scroller => scroller.querySelectorAll(MOMENT_ROWS),
-        });
-    }, [bodyRef]);
-}
-
 const MODALS = ".modal-overlay, .feed-comment-modal-layer";
 /** 彈窗裡自己會捲的一段，分開看 */
 const MODAL_SCROLLERS = ".compose-modal-body, .moments-notif-list, .freq-list, .modal-body, .chat-contact-list";

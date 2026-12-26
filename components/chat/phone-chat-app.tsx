@@ -44,7 +44,6 @@ const INK_SPOTS: Record<string, InkSpot> = {
     feedhead: { at: [".moments-feed-page > .page-header"] },
     feedtitle: { at: [".moments-feed-page > .page-header .page-title"], words: true },
     post: { at: [".moments-card > .feed-post", ".moments-card"], paint: "card" },
-    postwords: { at: [".feed-post-content"], words: true },
 };
 
 // 聊天清單最近一次讀到的會話。新訊息和已讀都是直接改同一批物件，所以只要重新加總，不必為了數字再讀一次全部訊息

@@ -91,7 +91,7 @@ import { findPlayableMatch, getNeteaseLyrics, getNeteaseSongDetail } from "@/lib
 import { approveMemoryWriteRequest } from "@/lib/tool-executor";
 import type { MemoryWriteRequest, ToolResult } from "@/lib/tool-executor";
 import { formatBubbleTime, formatChatUiTime, formatDayStamp } from "@/lib/chat-time";
-import { muteBeautyPackChat, trackRoomClouds } from "@/lib/chat-room-art";
+import { muteBeautyPackChat } from "@/lib/chat-room-art";
 import { trackRoomMotion } from "@/lib/chat-room-motion";
 import { parseActionTags } from "@/lib/action-parser";
 import { kvGet, kvSet, kvRemove } from "@/lib/kv-db";
@@ -1435,7 +1435,6 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
     const ownPhoto = !!effectiveBackgroundImage && (bgLoading || !!bgImageResolved);
     const cssPhoto = useRoomBack(wrapperRef, roomStyles.text, ownPhoto, chatPortalTarget);
     const roomPhoto = ownPhoto || !!cssPhoto;
-    const roomArt = !roomPhoto;
     useOwnInk(wrapperRef, roomStyles.text, ROOM_SPOTS, `${Boolean(chatPortalTarget)}${messages.length > 0}`);
 
     // 全屏特效：命中觸發詞的新訊息播放表情雨/禮花（微信同款）
@@ -1598,11 +1597,6 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
         if (active !== false) return muteBeautyPackChat();
     }, [active]);
     usePhotoTone(wrapperRef, ownPhoto ? bgImageResolved : cssPhoto, ":scope > .chat-wallpaper", chatPortalTarget);
-    // 訊息捲過地平線時換字色（天空上深藍、雲海上白）。先行內掛、再搬到 body 時節點會重建，跟著重掛
-    useEffect(() => {
-        if (!roomArt || active === false || !wrapperRef.current) return;
-        return trackRoomClouds(wrapperRef.current);
-    }, [roomArt, active, chatPortalTarget]);
     // 新訊息進場、送出的動效
     useEffect(() => {
         if (active === false || !wrapperRef.current) return;

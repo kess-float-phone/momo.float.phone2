@@ -1,4 +1,4 @@
-/* 朋友圈：黃昏天空底、雲海上一張玻璃卡，貼文排在裡面用細線隔開。
+/* 朋友圈：黃昏天空底，每則動態一張霧面玻璃卡（styles/frost.css），底和字捲到哪裡都不變。
    範圍只到 .moments-art（朋友圈這一頁）與 .moments-modal（它開出來的彈窗）。
    一律用這個版面：匯入的美化包開著時，元件會先拿掉它的 moments 記號；使用者自己的 CSS、主題色蓋在上面（檔案最後）。 */
 .moments-sky { z-index: 0; -webkit-mask-image: linear-gradient(#000 76%, transparent); mask-image: linear-gradient(#000 76%, transparent); }
@@ -6,28 +6,31 @@
 :where(html:not([data-float-dark~="moments"])) {
   .moments-art, .moments-modal {
     --mo-ink: rgb(20 28 50);
-    --mo-paper: #fff;
-    --mo-muted: rgb(255 255 255 / 88%);
-    --mo-text: rgb(255 255 255 / 90%);
-    --mo-line: rgb(255 255 255 / 22%);
-    --mo-rim: rgb(255 255 255 / 28%);
-    /* 彈窗、面板跟貼文卡同一種淡玻璃，只多白一點；裡面的字也照位置換深淺 */
-    --mo-panel: rgb(255 255 255 / 12%);
-    --mo-panel-back: blur(14px);
-    /* 貼文選單會疊到照片：跟右上選單同一種淡白玻璃、深字 */
-    --mo-pop: rgb(236 242 252 / 72%);
+    --mo-paper: var(--frost-ink);
+    --mo-muted: var(--frost-soft);
+    --mo-text: var(--frost-ink);
+    --mo-line: var(--frost-hair);
+    --mo-rim: var(--frost-edge);
+    --mo-lift: var(--frost-lift);
+    --mo-panel: var(--frost-panel);
+    --mo-panel-back: blur(18px);
+    --mo-pop: var(--frost);
     --mo-pop-back: blur(16px);
-    --mo-solid: #2f3856;
-    --mo-chip: rgb(255 255 255 / 10%);
-    --mo-glass: linear-gradient(rgb(255 247 242 / 6%), rgb(240 246 255 / 3.4%) 220px);
-    --mo-peach: #f2b184;
+    --mo-solid: #eef2fa;
+    --mo-chip: var(--frost-chip);
+    --mo-field: var(--frost-field);
+    --mo-btn: var(--frost-btn);
+    --mo-go: var(--frost-go);
+    --mo-glass: var(--frost);
+    --mo-peach: #c04a26;
+    --mo-danger-pill: rgb(156 36 51 / 11%);
     --mo-scrim: transparent;
-    --mo-ring: rgb(255 255 255 / 72%);
+    --mo-ring: rgb(52 74 122 / 42%);
   }
 
   .chat-main-content:has(> .moments-sky) { background: #111c34 url("/art/chat/sky-moments.webp") 50% 100% / 100% 200% no-repeat !important; }
 
-  /* 這一頁和它的彈窗都讀同一組夜藍色票 */
+  /* 這一頁和它的彈窗都讀同一組色票 */
   .phone-shell[data-app] .moments-feed-page.moments-art.moments-art,
   body > .moments-modal {
     --c-text-title: var(--mo-paper);
@@ -37,15 +40,15 @@
     --c-panel-border: var(--mo-line);
     --c-card: var(--mo-solid);
     --c-card-border: var(--mo-line);
-    --c-input: rgb(255 255 255 / 10%);
-    --c-input-border: rgb(255 255 255 / 18%);
+    --c-input: var(--mo-field);
+    --c-input-border: var(--mo-line);
     --c-icon-active: var(--mo-paper);
     --c-on-active: var(--mo-solid);
     --c-page-body-bg: var(--mo-solid);
-    --c-danger: #ffa79c;
+    --c-danger: var(--frost-danger);
     --ui-hairline: var(--mo-line);
-    --ui-press: rgb(255 255 255 / 10%);
-    --system-glass: linear-gradient(var(--mo-glass), var(--mo-glass)) padding-box;
+    --ui-press: var(--mo-field);
+    --system-glass: var(--mo-glass);
     --system-header: linear-gradient(transparent, transparent);
     --system-scrim: var(--mo-scrim);
   }
@@ -107,22 +110,21 @@
   }
   .moments-art .feed-notif-banner { background: var(--mo-chip); color: var(--mo-paper); box-shadow: inset 0 0 0 .6px var(--mo-rim); }
 
-  /* ── 貼文：全部放在同一張玻璃卡，只有外框一層，每則不再各自疊玻璃 ── */
-  .moments-card { margin-inline: 14px; padding-top: 1.5px; border: 1px solid var(--mo-rim); border-radius: 25px; background: var(--mo-glass); }
+  /* ── 貼文：一則一張霧面卡。不用 backdrop-filter，捲動才輕 ── */
+  .moments-card { display: grid; gap: 12px; margin-inline: 14px; }
   .moments-art .feed-load-more-row { padding-top: 14px; }
   .phone-shell .moments-feed-page.moments-art.moments-art .moment-art-post {
     position: relative;
     margin: 0 !important;
-    padding: 14.6px 0 10.4px !important;
-    border: 0 !important;
-    border-radius: 0 !important;
-    background: none !important;
-    box-shadow: none !important;
-
-    & + .moment-art-post::before { content: ""; position: absolute; inset: -.5px 13.6px auto; height: 1px; background: var(--mo-line); }
+    min-width: 0;
+    padding: 17px 0 12px !important;
+    border: 1px solid var(--mo-rim) !important;
+    border-radius: 24px !important;
+    background: var(--mo-glass) !important;
+    box-shadow: var(--mo-lift) !important;
 
     .feed-post-header { display: flex; align-items: center; gap: 15px !important; margin: 0 !important; padding-inline: 22.4px 20px; }
-    .feed-post-author-avatar { flex: none; width: 47.5px !important; height: 47.5px !important; border-radius: 50% !important; }
+    .feed-post-author-avatar { flex: none; width: 47.5px !important; height: 47.5px !important; border-radius: 50% !important; box-shadow: 0 0 0 .7px var(--mo-line), 0 2px 7px rgb(20 32 70 / 13%); }
     .feed-post-author-avatar img { width: 100%; height: 100%; object-fit: cover; }
     .feed-post-author { display: block; position: relative; top: -4px; min-width: 0; }
     .feed-post-author-name {
@@ -143,7 +145,7 @@
     .feed-post-location { padding-top: 6px; color: var(--mo-muted) !important; font: var(--float-weight, 400) calc(12px * var(--app-text-scale, 1))/1.4 var(--sky-sans); }
     .feed-post-media { padding-top: 10px; }
     .feed-post-media img { border-radius: 14px; }
-    .feed-post-photo-description { border-radius: 14px !important; background: rgb(255 255 255 / 8%) !important; color: var(--mo-text); font-style: normal; }
+    .feed-post-photo-description { border-radius: 14px !important; background: var(--mo-field) !important; color: var(--mo-text); font-style: normal; }
 
     .moment-art-actions { position: relative; display: flex; align-items: center; justify-content: flex-start; min-height: 24px; margin: 6.7px 0 0 !important; padding: 0 20.4px 0 42.7px; }
     .moment-art-actions > button:not(.feed-post-action-menu *) { position: relative; display: flex; flex: none; align-items: center; height: 24px; padding: 0; border: 0; background: none; color: var(--mo-paper); opacity: 1; }
@@ -170,16 +172,16 @@
     .feed-comment-meta { font: var(--float-weight, 400) calc(11px * var(--app-text-scale, 1))/1.4 var(--sky-num); color: var(--mo-muted); }
     .feed-comment-reply-btn { position: relative; }
     .feed-comment-reply-btn::after { content: ""; position: absolute; inset: -14px -10px; }
-    .moment-art-write { width: 100%; min-height: 40px; margin: 10px 0 4px; padding: 0 16px; border: 1px solid var(--mo-line); border-radius: 999px; background: rgb(255 255 255 / 7%); color: var(--mo-muted); text-align: start; font: var(--float-weight, 400) calc(13px * var(--app-text-scale, 1))/1.4 var(--sky-sans); }
+    .moment-art-write { width: 100%; min-height: 40px; margin: 10px 0 4px; padding: 0 16px; border: 1px solid var(--mo-line); border-radius: 999px; background: var(--mo-field); color: var(--mo-muted); text-align: start; font: var(--float-weight, 400) calc(13px * var(--app-text-scale, 1))/1.4 var(--sky-sans); }
   }
   .moments-art :is(.feed-post-more-btn, .feed-like-summary-icon, .feed-like-summary-text, .feed-comment-author, .feed-comment-reply-target, .feed-post-photo-description, .feed-post-location, .feed-inline-translation-toggle) { opacity: 1; }
 
   .phone-shell .moments-art.moments-art.page-shell > .page-header .page-title.page-title { font-size: calc(19.6px * var(--app-text-scale, 1)); opacity: 1 !important; }
   .moments-art.has-cover:not(.is-scrolled) > .page-header .page-back-btn { background: none !important; }
   .moments-art :is(.feed-notif-banner, .feed-empty-state, .chat-load-more-button) { font-family: var(--sky-sans); font-weight: var(--float-weight, 400); }
-  .moments-art .feed-empty-state { margin-inline: 14px; border: 1px solid var(--mo-rim); border-radius: 28px; background: var(--mo-glass); color: var(--mo-paper); font: var(--float-weight, 400) var(--art-body)/1.5 var(--sky-serif); }
+  .moments-art .feed-empty-state { margin-inline: 14px; border: 1px solid var(--mo-rim); border-radius: 28px; background: var(--mo-glass); box-shadow: var(--mo-lift); color: var(--mo-paper); font: var(--float-weight, 400) var(--art-body)/1.5 var(--sky-serif); }
   .moments-art .chat-load-more-button { min-height: 40px; padding-inline: 20px; border-radius: 999px; background: var(--mo-chip); color: var(--mo-paper); box-shadow: inset 0 0 0 .6px var(--mo-rim); }
-  .phone-shell[data-app] .moments-art .feed-empty-state .system-primary { min-height: 44px; border-radius: 999px; background: rgb(255 255 255 / 8%); color: var(--mo-paper); font: inherit; box-shadow: inset 0 0 0 .6px var(--mo-rim); }
+  .phone-shell[data-app] .moments-art .feed-empty-state .system-primary { min-height: 44px; border-radius: 999px; background: var(--mo-go); color: var(--mo-paper); font: inherit; box-shadow: inset 0 0 0 .6px var(--mo-rim); }
 
   /* ── 右上角選單：和聊天列表的選單同一種淡白玻璃 ── */
   .phone-shell .moments-art .moments-menu {
@@ -217,26 +219,26 @@
     :is(.feed-comment-modal-dialog, .compose-modal, .modal-dialog) {
       --c-page-body-bg: transparent;
       --c-panel: var(--mo-panel);
-      --ui-shadow-panel: inset 0 0 0 .6px var(--mo-rim);
+      --ui-shadow-panel: var(--mo-lift);
       background: var(--mo-panel);
       color: var(--mo-paper);
-      box-shadow: inset 0 0 0 .6px var(--mo-rim);
+      box-shadow: var(--mo-lift);
       backdrop-filter: var(--mo-panel-back);
       -webkit-backdrop-filter: var(--mo-panel-back);
     }
-    :is(.feed-comment-modal-send, .compose-inline-btn, .ui-btn-primary, .ui-btn-action) { border-radius: 999px; background: rgb(255 255 255 / 20%); color: var(--mo-paper); box-shadow: inset 0 0 0 .6px var(--mo-rim); }
+    :is(.feed-comment-modal-send, .compose-inline-btn, .ui-btn-primary, .ui-btn-action) { border-radius: 999px; background: var(--mo-go); color: var(--mo-paper); box-shadow: inset 0 0 0 .6px var(--mo-rim); }
     :is(.modal-title, .feed-comment-modal-title, .compose-modal-title, .ui-btn, .feed-comment-modal-send, .feed-comment-modal-cancel, .compose-inline-btn) { font-family: var(--float-art-serif); font-weight: 400; }
     :is(input, textarea, .modal-body, .feed-post-edit-field, .compose-nav-label, .compose-nav-value, .compose-nav-icon-text, .chat-contact-name, .feed-comment-modal-input, .chat-generated-image-error-text, .feed-post-edit-check) { font-family: var(--float-art-sans-light); font-weight: var(--float-weight, 400); }
     svg { stroke-width: 1.2; }
     .modal-dialog .font-semibold { font-weight: var(--float-weight, 400); }
-    .ui-btn-danger { background: rgb(255 167 156 / 14%); color: #ffe3df; }
-    .ui-btn-ghost { background: rgb(255 255 255 / 6%); color: var(--mo-paper); }
+    .ui-btn-danger { background: var(--mo-danger-pill); color: var(--c-danger); }
+    .ui-btn-ghost { background: var(--mo-btn); color: var(--mo-paper); }
     :is(input, textarea)::placeholder { color: var(--mo-muted); opacity: .8; }
   }
-  .phone-shell[data-app] .moments-art .ui-btn-danger { background: rgb(255 167 156 / 17%); }
+  .phone-shell[data-app] .moments-art .ui-btn-danger { background: var(--mo-danger-pill); }
   /* 開著彈窗時只有後面的貼文和封面退淡，天空和雲不變暗 */
   .moments-art:has(.modal-overlay, .feed-comment-modal-backdrop) :is(.moment-art-post, .feed-cover-image, .feed-load-more-row, .feed-notif-banner),
-  body:has(> .moments-modal) .moments-art :is(.moment-art-post, .feed-cover-image, .feed-load-more-row, .feed-notif-banner) { opacity: var(--mo-behind, .25); }
+  body:has(> .moments-modal) .moments-art :is(.moment-art-post, .feed-cover-image, .feed-load-more-row, .feed-notif-banner) { opacity: var(--mo-behind, .12); }
   .moments-art .compose-photo-remove { background: rgb(18 30 53 / 72%); color: #fff; }
   /* 發文面板：圓角跟其他彈窗一樣；內容在圓角邊緣淡出，捲到底時名單的名字完整露出，底下留一點空 */
   .moments-art :is(.compose-modal, .modal-dialog, .feed-comment-modal-dialog), body > .moments-modal > .modal-dialog { border-radius: 26px; }
@@ -275,97 +277,35 @@
   }
   .moments-art, .moments-modal {
     --mo-ink: #eef0f3;
-    --mo-paper: #f5f6f8;
-    --mo-muted: #e6e9ee;
-    --mo-text: #eef0f3;
-    --mo-line: rgb(255 255 255 / 13%);
-    --mo-rim: rgb(255 255 255 / 21%);
     --mo-solid: #2b323c;
-    /* 面板、選單是中性的淡白玻璃，看得到後面的雲；會疊到照片的小選單多壓暗一點，字才清楚 */
-    --mo-panel: rgb(255 255 255 / 12%);
-    --mo-panel-back: blur(12px) brightness(.76);
+    --mo-panel-back: blur(14px) brightness(.8);
     --mo-menu-back: blur(12px) brightness(.5);
-    --mo-pop: rgb(255 255 255 / 16%);
-    --mo-pop-back: blur(12px) brightness(.3);
+    --mo-peach: #f2b184;
+    --mo-danger-pill: rgb(150 62 62 / 34%);
     --mo-behind: .4;
-    --mo-glass: rgb(98 105 116 / 24%);
-    --mo-chip: rgb(62 70 82 / 72%);
     --mo-sky-image: url("/art/chat/sky-room-dark.webp");
     --mo-ring: rgb(255 255 255 / 52%);
     --mo-scrim: rgb(10 13 18 / 40%);
   }
-  .moments-art.has-cover .feed-notif-banner { --mo-chip: rgb(62 70 82 / 72%); }
   .phone-shell .moments-art.has-cover .moments-menu { --mo-ink: #eef0f3; color: var(--mo-ink); }
   .moments-menu .chat-list-initial, .moments-notif .chat-list-initial { background: linear-gradient(160deg, #747d8b, #515966); }
   .phone-shell .moments-art .moments-menu { border-color: var(--mo-rim); background: var(--mo-panel); }
   .phone-shell .moments-art:is(.has-cover, .is-scrolled) { --mo-menu-back: var(--mo-pop-back); }
   .phone-shell .moments-art:is(.has-cover, .is-scrolled) .moments-menu { background: var(--mo-pop); }
   .phone-shell[data-app] .moments-feed-page.moments-art.moments-art, body > .moments-modal { --c-danger: #ffd6d6; }
-  :is(.moments-art, .moments-modal) .ui-btn-danger.ui-btn-danger { background: rgb(150 62 62 / 34%); color: #ffd6d6; }
-  :is(.moments-art, .moments-modal) .ui-btn-primary, :is(.moments-art, .moments-modal) :is(.feed-comment-modal-send, .compose-inline-btn, .ui-btn-action) { background: rgb(255 255 255 / 14%); }
   :is(.moments-art, .moments-modal) :is(input, textarea)::placeholder { opacity: 1; }
 }
 
-/* ── 背景固定，貼文從上面捲過去 ──
-   字在天空上用深字、過了地平線換白字；位置由 lib/home-glass-sides.ts 標（data-hg-side、data-hg-near），這裡只給顏色，照片不換。
-   換過封面時貼文一樣照天空換；封面上的彈窗、選單後面可能很暗，維持白字。深色全部白字。 */
-@property --mo-paper { syntax: "<color>"; inherits: true; initial-value: #fff; }
-@property --mo-text { syntax: "<color>"; inherits: true; initial-value: #fff; }
-@property --mo-muted { syntax: "<color>"; inherits: true; initial-value: #fff; }
-:where(html:not([data-float-dark~="moments"])) {
-  :is(.phone-shell .moments-art.moments-art, body > .moments-modal) [data-hg-side] {
-    --c-text-title: var(--mo-paper);
-    --c-text: var(--mo-text);
-    --c-icon: var(--mo-muted);
-    --c-icon-active: var(--mo-paper);
-    --mo-halo: 52 42 66;
-  }
-  :is(.phone-shell .moments-art.moments-art, body > .moments-modal) [data-hg-near] {
-    text-shadow: 0 0 2px rgb(var(--mo-halo) / 62%), 0 0 5px rgb(var(--mo-halo) / 62%), 0 0 10px rgb(var(--mo-halo) / 56%), 0 0 18px rgb(var(--mo-halo) / 48%);
-  }
-  :where(.moments-art, .moments-modal) :where([data-hg-side]) { color: var(--mo-paper); }
-  .phone-shell .moments-art.moments-art .moment-line { color: var(--mo-paper); }
-  .phone-shell .moments-art.moments-art .feed-post-action-menu { text-shadow: none; }
-}
-:where(html[data-float-theme="dark"]) .phone-shell .moments-art.moments-art [data-hg-side] { --mo-halo: 24 24 30; }
-:where(html:not([data-float-theme="dark"])) :is(.phone-shell .moments-art.moments-art, body > .moments-modal) {
-  [data-hg-side="clouds"] { --mo-muted: rgb(255 255 255 / 90%); --mo-text: rgb(255 255 255 / 95%); }
-  :is(&:not(.has-cover), &.has-cover :is(.moments-card, .feed-notif-banner, .feed-load-more-row, .feed-empty-state)) [data-hg-side="sky"],
-  &.has-cover :is(.feed-notif-banner, .feed-empty-state, .feed-load-more-row)[data-hg-side="sky"] {
-    --mo-paper: rgb(20 28 50);
-    --mo-text: rgb(32 42 68);
-    --mo-muted: rgb(36 46 72);
-    --mo-line: rgb(32 42 70 / 18%);
-    --mo-peach: #a63f12;
-    --mo-chip: rgb(255 255 255 / 20%);
-    --mo-rim: rgb(32 42 70 / 34%);
-    --mo-halo: 255 232 218;
-    --c-danger: #8f1f2a;
-    --c-input: rgb(255 255 255 / 20%);
-    --c-input-border: rgb(255 255 255 / 58%);
-    --mo-ring: rgb(32 42 70 / 60%);
-    --sky-serif: var(--float-art-serif-regular);
-  }
-  :is(&:not(.has-cover), &.has-cover .moments-card) [data-hg-near][data-hg-side="sky"] { --mo-paper: rgb(14 21 40); --mo-text: rgb(18 26 47); --mo-muted: rgb(18 26 47); }
-  /* 貼文選單固定深字 */
-  .feed-post-action-menu.feed-post-action-menu { --mo-paper: rgb(20 28 50); --mo-text: rgb(20 28 50); --mo-muted: rgb(20 28 50); --mo-line: rgb(32 42 70 / 14%); --mo-rim: rgb(255 255 255 / 62%); --c-text-title: rgb(20 28 50); --c-text: rgb(20 28 50); --c-icon: rgb(20 28 50); --c-danger: #8f1f2a; border-color: var(--mo-rim); color: rgb(20 28 50); }
-}
-@media (prefers-reduced-motion: no-preference) {
-  :is(.phone-shell:not([data-ui-motion="off"]) .moments-art, body:has(.phone-shell:not([data-ui-motion="off"])) > .moments-modal) [data-hg-side] { transition: --mo-paper .2s linear, --mo-text .2s linear, --mo-muted .2s linear; }
-}
+:where(html:not([data-float-theme="dark"])) .phone-shell .moments-art.moments-art .feed-post-action-menu.feed-post-action-menu { --c-danger: #8f1f2a; }
 
-/* 彈窗：天空上的按鈕是淡白玻璃、深字，紅字深一點；後面柔開，標題列和懸浮分頁留清楚 */
-:where(html:not([data-float-theme="dark"])) :is(.phone-shell .moments-art.moments-art:not(.has-cover), body > .moments-modal) {
-  :is(.ui-btn, .feed-comment-modal-send, .feed-comment-modal-cancel, .compose-inline-btn):is([data-hg-side="sky"], [data-hg-side="sky"] *) { background: rgb(255 255 255 / 24%); color: var(--mo-paper); }
-  :is(.ui-btn-primary, .ui-btn-action, .feed-comment-modal-send, .compose-inline-btn):is([data-hg-side="sky"], [data-hg-side="sky"] *) { background: rgb(255 255 255 / 42%); }
-  .ui-btn-danger:is([data-hg-side="sky"], [data-hg-side="sky"] *) { background: rgb(143 31 42 / 12%); color: #8f1f2a; }
-  /* 加照片的框：邊框和加號一眼看得到 */
-  .compose-photo-block { background: rgb(255 255 255 / 30%); box-shadow: inset 0 0 0 1.2px color-mix(in srgb, var(--mo-paper) 62%, transparent); color: var(--mo-paper); }
-  .compose-photo-block svg { stroke-width: 1.8; }
-  /* 不能用 :has 找裡面的記號：每一頁的字換色時，瀏覽器都會跟著整頁重算 */
-  .compose-photo-block[data-hg-side="sky"] { --mo-paper: rgb(20 28 50); }
-  .ui-btn-danger:is([data-hg-side="clouds"], [data-hg-side="clouds"] *) { color: #ffe3df; }
+/* 加照片的框：邊框和加號一眼看得到 */
+:where(html:not([data-float-theme="dark"])) :is(.phone-shell .moments-art.moments-art, body > .moments-modal) .compose-photo-block {
+  background: var(--mo-field);
+  box-shadow: inset 0 0 0 1.2px color-mix(in srgb, var(--mo-paper) 46%, transparent);
+  color: var(--mo-paper);
+  svg { stroke-width: 1.8; }
 }
+/* 彈窗後面柔開，標題列和懸浮分頁留清楚 */
 :where(html:not([data-float-theme="dark"])) :is(.moments-art .modal-overlay, .feed-comment-modal-layer, body > .moments-modal)::before {
   --mo-soft: linear-gradient(transparent 100px, #000 124px, #000 calc(100% - 98px), transparent calc(100% - 86px));
   content: "";
@@ -379,16 +319,8 @@
 }
 :where(html:not([data-float-theme="dark"])) .moments-art:has(.modal-overlay, .feed-comment-modal-backdrop) .feed-post-media { opacity: .5; }
 :where(html:not([data-float-theme="dark"])) body:has(> .moments-modal) .moments-art .feed-post-media { opacity: .5; }
-/* 通知條壓在封面淡出的地方、選單壓在封面上：白玻璃深字 */
-:where(html:not([data-float-theme="dark"])) .phone-shell .moments-art.moments-art.has-cover {
-  .feed-notif-banner { --mo-chip: rgb(248 249 252 / 62%); --mo-paper: rgb(20 28 50); --mo-rim: rgb(255 255 255 / 60%); color: var(--mo-paper); text-shadow: none; }
-  .moments-menu { --mo-ink: rgb(20 28 50); background: var(--own-panel, var(--own-card, rgb(240 244 252 / 72%))); color: var(--mo-ink); }
-}
-/* 換過封面：後面可能很亮也可能很暗，彈窗維持白字，玻璃後面收暗一點 */
-:where(html:not([data-float-theme="dark"])) :is(.moments-art.has-cover, body:has(.moments-art.has-cover) > .moments-modal) {
-  --mo-panel: rgb(62 52 82 / 34%);
-  --mo-panel-back: blur(15px) brightness(.62);
-}
+/* 選單壓在封面上：白玻璃深字 */
+:where(html:not([data-float-theme="dark"])) .phone-shell .moments-art.moments-art.has-cover .moments-menu { --mo-ink: rgb(20 28 50); background: var(--own-panel, var(--own-card, rgb(240 244 252 / 72%))); color: var(--mo-ink); }
 
 /* 發文浮現：自己剛發的、剛生成的那一則從上面落下來一次 */
 @media (prefers-reduced-motion: no-preference) {
@@ -402,7 +334,7 @@
 
 /* 不支援霧面的瀏覽器：深色面板改用實底 */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .phone-shell .moments-art, body > .moments-modal { --mo-panel: linear-gradient(#a9b4d4, #6b6c90); --mo-pop: rgb(236 242 252 / 96%); }
+  .phone-shell .moments-art, body > .moments-modal { --mo-panel: rgb(240 245 254 / 96%); --mo-pop: rgb(240 245 254 / 96%); }
   :where(html[data-float-theme="dark"]) .phone-shell .moments-art,
   :where(html[data-float-theme="dark"]) body > .moments-modal { --mo-panel: rgb(52 58 67 / 94%); --mo-pop: rgb(52 58 67 / 94%); }
 }
@@ -432,13 +364,17 @@
   .chat-app[data-own~="card"]:not(#_) .moments-art :is(.feed-comment-modal-dialog, .compose-modal, .modal-dialog, .moments-menu, .feed-post-action-menu),
   .chat-app[data-own~="panel"]:not(#_) .moments-art :is(.feed-comment-modal-dialog, .compose-modal, .modal-dialog, .moments-menu, .feed-post-action-menu)
 ) {
-  &, [data-hg-side] {
+  & {
     --mo-paper: var(--ink);
     --mo-text: var(--ink);
     --mo-muted: var(--soft);
     --mo-line: var(--own-card-border, color-mix(in srgb, var(--ink) 14%, transparent));
     --mo-rim: var(--own-card-border, color-mix(in srgb, var(--ink) 24%, transparent));
     --mo-chip: color-mix(in srgb, var(--ink) 8%, transparent);
+    --mo-lift: none;
+    --mo-field: color-mix(in srgb, var(--ink) 7%, transparent);
+    --mo-btn: var(--mo-chip);
+    --mo-go: color-mix(in srgb, var(--ink) 14%, transparent);
     --mo-peach: var(--own-icon-active, color-mix(in srgb, #dc5f24 78%, var(--ink)));
     --c-text-title: var(--ink);
     --c-text: var(--soft);
@@ -463,10 +399,3 @@
 .chat-app[data-own~="feedhead"]:not(#_) .moments-art > .page-header :is(.page-title, .page-back-btn) { color: var(--own-ink-feedhead); }
 /* 標題寫成深色、標題列又是透明的：夜空上看不到，墊一層亮玻璃 */
 :is([data-float-theme="dark"][data-float-dark="app"]) .chat-app[data-own~="feedtitle-dark"]:not([data-own~="feed"], [data-own~="feedhead"], #_) .moments-feed-page.moments-art > .page-header { background: rgb(248 249 252 / 72%) !important; }
-/* 使用者替貼文鋪了底：頭尾兩則跟著外框的圓角 */
-.chat-app[data-own~="post"]:not(#_) .moments-card > .moment-art-post {
-  &:first-child { border-start-start-radius: 23px !important; border-start-end-radius: 23px !important; }
-  &:last-child { border-end-start-radius: 23px !important; border-end-end-radius: 23px !important; }
-}
-/* 使用者替內文寫了字色：一句一段的長文也跟著 */
-.chat-app[data-own~="postwords-color"]:not(#_) .moments-art .moment-line { color: inherit; }

@@ -1,15 +1,16 @@
 /* 聊天室、聊天資訊、AI 助手：使用者自己的顏色。
    data-own、--own-* 由 components/ui/own-css.tsx 寫在外層，data-room-back 由 components/chat/room-own-css.tsx 寫；
    完全沒自訂時沒有這兩個記號，整份不生效。
-   權重借一個 id：蓋過 chat-room-art.css、chat-photo-art.css 的位置換色，輸給使用者自己的 CSS（那邊有 !important）。
+   權重借一個 id：蓋過 chat-room-art.css、chat-photo-art.css 的顏色，輸給使用者自己的 CSS（那邊有 !important）。
    所以這裡的顏色不能寫 !important（卡片外層那條例外，原因寫在旁邊）。直接壓在天空或照片上的小字維持原本的顏色；泡泡、卡片裡用使用者的。 */
 
 /* ── 泡泡 ── */
-.chat-room-wrapper[data-own~="var-bubble-self"]:not(#_) > .page-body { &, [data-at] { --room-sent: var(--own-bubble-self); --chat-sent: var(--own-bubble-self); } }
+.chat-room-wrapper[data-own~="var-bubble-self"]:not(#_) > .page-body { --room-sent: var(--own-bubble-self); --chat-sent: var(--own-bubble-self); --room-sent-lift: initial; }
 .chat-room-wrapper[data-own~="self"]:not(#_) .chat-bubble-role-user:not(.chat-bubble-media) {
   --room-sent-ink: var(--own-ink-self);
   --room-sent-sub: var(--own-soft-self);
   --room-sent-line: transparent;
+  --room-sent-lift: initial;
   --c-icon-active: var(--own-ink-self);
   --chat-accent: var(--own-ink-self);
   --c-input: color-mix(in srgb, var(--own-ink-self) 9%, transparent);
@@ -33,7 +34,7 @@
 .chat-room-wrapper:is([data-own~="veil-light"], [data-own~="veil-dark"]):not(#_) { --ink: var(--own-text-title); --soft: var(--own-text, color-mix(in srgb, var(--own-text-title) 88%, transparent)); }
 .chat-room-wrapper[data-own~="card"]:not(#_) { --plate: var(--own-card); --ink: var(--own-ink-card); --soft: var(--own-soft-card); }
 .chat-room-wrapper:is([data-room-back], [data-own~="veil-light"], [data-own~="veil-dark"], [data-own~="card"]):not(#_) > .page-body {
-  &, & > *, [data-at] {
+  &, & > * {
     --room-received: var(--plate);
     --room-card: var(--plate);
     --chat-received: var(--plate);
@@ -46,6 +47,8 @@
     --room-card-sub: var(--soft);
     --room-accent: var(--own-icon-active, var(--ink));
     --room-line: var(--own-card-border, color-mix(in srgb, var(--ink) 16%, transparent));
+    --room-lift: inset 0 0 0 1px var(--room-line);
+    --room-lift-flat: none;
     --room-foot: color-mix(in srgb, var(--ink) 5%, transparent);
     --room-done: rgb(80 170 130 / 20%);
     --room-done-ink: var(--ink);
@@ -66,10 +69,11 @@
   .chat-bubble-role-assistant { text-shadow: none; }
   .chat-transaction .ui-media-footer { color: var(--soft); }
 }
-.chat-room-wrapper[data-own~="var-bubble-other"]:not(#_) > .page-body .chat-bubble-role-assistant:not(.chat-bubble-media) { --room-received: var(--own-bubble-other); }
+.chat-room-wrapper[data-own~="var-bubble-other"]:not(#_) > .page-body .chat-bubble-role-assistant:not(.chat-bubble-media) { --room-received: var(--own-bubble-other); --room-lift-flat: none; }
 .chat-room-wrapper[data-own~="other"]:not(#_) > .page-body .chat-bubble-role-assistant:not(.chat-bubble-media) {
   --room-ink: var(--own-ink-other);
   --room-line: var(--own-card-border, color-mix(in srgb, var(--own-ink-other) 12%, transparent));
+  --room-lift-flat: none;
   --c-text-title: var(--own-ink-other);
   --c-text: var(--own-soft-other);
   --c-icon: var(--own-soft-other);
@@ -83,9 +87,11 @@
 /* ── 使用者用 CSS 換掉整間的底：天空收起來，小字跟著底選深淺 ── */
 .chat-room-wrapper[data-room-back]:not(#_, [data-settings-open]) > .chat-wallpaper { background: none; }
 .chat-room-wrapper[data-room-back]:not(#_) > .page-body {
-  &, & > *, [data-at] {
+  &, & > * {
     --room-note: var(--soft);
     --room-name: var(--soft);
+    --room-shade: transparent;
+    --room-tile: color-mix(in srgb, var(--back-ink) 7%, transparent);
     --room-heart: color-mix(in srgb, #e0365c 70%, var(--back-ink));
     --room-pill: color-mix(in srgb, var(--back-ink) 8%, transparent);
     --room-pill-line: transparent;

@@ -146,6 +146,9 @@ html:root:root:root:root:root .chat-room-wrapper[data-room-art="photo"] {
     --room-done: var(--photo-inner);
     --room-done-ink: var(--photo-done);
     --room-flat: var(--photo-pill);
+    --room-tile: var(--photo-inner);
+    --room-lift: inset 0 0 0 1px var(--room-line);
+    --room-lift-flat: none;
     --c-header-bg: var(--photo-solid);
     --c-page-body-bg: var(--photo-solid);
     --c-panel: var(--photo-solid);

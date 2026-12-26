@@ -51,7 +51,7 @@ import { CHAT_VIEWPORT_DEFAULT_MODE, resolveChatViewportMode, useChatPortalTarge
 import { useCallViewportBoxStyle } from "./use-call-keyboard-offset";
 import { ChatViewportBuildLabel } from "./chat-viewport-build-label";
 import { ErrorText } from "@/components/ui/error-text";
-import { muteBeautyPackChat, trackRoomClouds } from "@/lib/chat-room-art";
+import { muteBeautyPackChat } from "@/lib/chat-room-art";
 import { trackRoomMotion } from "@/lib/chat-room-motion";
 import { ChatInfoSky } from "./chat-info-sky";
 import { RoomSheet } from "./room-sheet";
@@ -512,14 +512,9 @@ export function MascotChatRoom({ onBack, onDeleted }: MascotChatRoomProps) {
     const ownPhoto = !!settings.chatBackgroundImage && backgroundUrl !== "";
     const cssPhoto = useRoomBack(wrapperRef, roomStyles.text, ownPhoto, chatPortalTarget);
     const roomPhoto = ownPhoto || !!cssPhoto;
-    const roomArt = !roomPhoto;
     useOwnInk(wrapperRef, roomStyles.text, ROOM_SPOTS, `${Boolean(chatPortalTarget)}${chat.messages.length > 0}`);
     useLayoutEffect(() => muteBeautyPackChat(), []);
     usePhotoTone(wrapperRef, ownPhoto ? backgroundUrl : cssPhoto, ":scope > .chat-wallpaper", chatPortalTarget);
-    useEffect(() => {
-        if (!roomArt || !wrapperRef.current) return;
-        return trackRoomClouds(wrapperRef.current);
-    }, [roomArt, chatPortalTarget]);
     useEffect(() => {
         if (!wrapperRef.current) return;
         return trackRoomMotion(wrapperRef.current);

@@ -25,12 +25,6 @@ import { Trash2, MoreHorizontal, MapPin, Heart, MessageCircle, Pencil } from "lu
 import { ConfirmDialog } from "@/components/ui";
 import { CommentLineIcon, HeartLineIcon, MoreDotsIcon } from "./chat-art-icons";
 
-/** 長文拆成一句一句，跨過地平線時每句各自換深淺字；短文、雙語照原本的方式 */
-function longSentences(text: string): string[] | null {
-    if (text.length < 70 || splitBilingualText(text)) return null;
-    return normalizeBilingualTextInput(text).trim().match(/[^。！？!?\n]*[。！？!?\n]+[」』）”’]*|[^。！？!?\n]+/g);
-}
-
 type Props = {
     post: MomentPost;
     /** 剛冒出來的貼文，浮現一次 */
@@ -133,7 +127,6 @@ export function MomentPostCard({ post, fresh = false, modalClassName = "", onUpd
 
     // Time formatting
     const timeAgo = formatTimeAgo(post.createdAt);
-    const sentences = longSentences(post.content);
 
     // Like handling
     const isLikedByUser = post.likes.some(l => l.authorType === "user");
@@ -372,11 +365,11 @@ export function MomentPostCard({ post, fresh = false, modalClassName = "", onUpd
 
             {/* Text content */}
             <div className="feed-post-content ts-16 leading-[1.75] text-[var(--c-text-title)] whitespace-pre-wrap break-words mb-3 w-full">
-                {sentences ? <div>{sentences.map((line, index) => <span key={index} className="moment-line">{line}</span>)}</div> : <BilingualTextBlock
+                <BilingualTextBlock
                     text={post.content}
                     mode="plain"
                     defaultExpanded={defaultTranslationExpanded}
-                />}
+                />
             </div>
 
             {/* Location */}
