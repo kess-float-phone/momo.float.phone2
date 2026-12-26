@@ -176,3 +176,39 @@
 }
 .rh-fair .rh-key-link { padding-inline: 4px; }
 .rh-fair .rh-build-wall-title { font-weight: 500; }
+
+/* 貨攤、上傳、詳情共用：細線圖示、淡底、圓角 */
+.rh-fair .rh-avatar { border: 1px solid var(--rh-line); }
+.rh-avatar-default { display: grid; place-items: center; width: 100%; height: 100%; background: var(--rh-selected); color: var(--rh-link); }
+.rh-fair .rh-profile-avatar { display: inline-grid; justify-items: center; }
+.rh-fair .rh-profile-avatar-hint {
+  position: static; padding: 3px 0 0; background: none; color: var(--rh-muted);
+  font-size: calc(11px * var(--app-text-scale, 1)); line-height: 1.4; white-space: nowrap;
+}
+.rh-fair .rh-profile-edit-hint { display: inline-flex; vertical-align: -.1em; margin-inline-start: 4px; color: var(--rh-muted); }
+.rh-fair :is(.rh-stall-flowers, .rh-selection) {
+  display: flex; align-items: center; gap: 7px; min-height: 40px; box-sizing: border-box;
+  padding: 7px 14px; border: 0; border-radius: 14px; background: var(--rh-selected);
+  color: var(--rh-link); font-weight: 400; font-size: var(--art-small); line-height: 1.5;
+}
+.rh-fair .rh-stall-flowers { margin: 4px 0 6px; }
+.rh-fair .rh-selection strong { flex: none; font-weight: 400; }
+.rh-fair .rh-selection span { min-width: 0; }
+.rh-fair .rh-entry-thumb-blank { width: 40px; height: 40px; border: 0; border-radius: 50%; background: var(--rh-selected); color: var(--rh-link); }
+.rh-fair .rh-picked-list { gap: 6px; }
+.rh-fair :is(.rh-picked, .rh-edit-file) {
+  gap: 9px; padding: 2px 4px 2px 13px; min-height: 48px; box-sizing: border-box;
+  border: 1px solid var(--rh-line); border-radius: 14px; background: var(--rh-glass);
+}
+.rh-fair .rh-edit-file { padding-inline-end: 14px; }
+.rh-fair .rh-edit-file[data-removed] { background: var(--rh-selected); }
+.rh-fair :is(.rh-picked-name, .rh-edit-file-name) { font-size: var(--art-small); line-height: 1.6; }
+.rh-file-icon { flex: none; color: var(--rh-link); }
+.rh-fair .rh-file-tile[data-selected] { outline: 0; }
+.rh-fair .rh-file-tile .rh-file-icon { margin: 3px 0; }
+.rh-fair .rh-file-picker .rh-btn { display: grid; place-items: center; }
+.rh-hourglass { display: inline-block; flex: none; vertical-align: -.15em; }
+.rh-hourglass path + path { opacity: 0; animation: market-sand 1s linear infinite; }
+.rh-hourglass path:nth-child(2) { opacity: 1; }
+@keyframes market-sand { 0%, 24.99% { opacity: 1; } 25%, 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .rh-hourglass path + path { animation: none; } }
