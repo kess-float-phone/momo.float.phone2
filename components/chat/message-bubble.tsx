@@ -27,6 +27,7 @@ import { ArrowLeftRight, Gift, Blocks, CheckCircle2, ChevronRight, Clock, Maximi
 import { retryChatGeneratedImage } from "@/lib/generated-image-retry";
 import { hasCharacterReferenceImage } from "@/lib/image-generation-service";
 import { GeneratedImageErrorDialog } from "./generated-image-error-dialog";
+import { RoomSheetPortal } from "./room-sheet";
 import { ScanPayCard } from "@/components/chat/scan-pay-card";
 import { payWithWalletBalance } from "@/lib/wallet-storage";
 import { findChatSessionById } from "@/lib/chat-storage";
@@ -1251,8 +1252,8 @@ function ContactCardBubble({ msg, characterId }: { msg: ChatMessage; characterId
                 </div>
                 <div className="chat-contact-card-footer">個人名片</div>
             </div>
-            {showGenerateFlow && characterId && typeof document !== "undefined" && createPortal(
-                <ContactCardGenerateFlow
+            {showGenerateFlow && characterId && (
+                <RoomSheetPortal><ContactCardGenerateFlow
                     recommenderCharacterId={characterId}
                     recommenderName={recommenderName}
                     contactName={contactName}
@@ -1260,8 +1261,7 @@ function ContactCardBubble({ msg, characterId }: { msg: ChatMessage; characterId
                     messageId={msg.id}
                     onClose={() => setShowGenerateFlow(false)}
                     onCreated={() => setResolveTick(t => t + 1)}
-                />,
-                document.body,
+                /></RoomSheetPortal>
             )}
         </>
     );
@@ -1413,7 +1413,7 @@ function GeneratedImagePromptDialog({
                             <span>使用角色參考圖（角色出鏡）</span>
                         </label>
                     ) : (
-                        <div className="chat-generated-image-prompt-empty-hint">該角色未配置參考圖</div>
+                        <div className="chat-generated-image-prompt-empty-hint">這個角色還沒設定參考圖</div>
                     )}
                     {error && <div className="chat-generated-image-retry-error">{error}</div>}
                 </div>
@@ -1531,8 +1531,8 @@ function ImageBubble({
                     onClose={() => setShowPreview(false)}
                 />
             )}
-            {showPromptEditor && typeof document !== "undefined" && createPortal(
-                <GeneratedImagePromptDialog
+            {showPromptEditor && (
+                <RoomSheetPortal><GeneratedImagePromptDialog
                     value={promptDraft}
                     onChange={setPromptDraft}
                     useReferenceImage={useReferenceDraft}
@@ -1542,8 +1542,7 @@ function ImageBubble({
                     onCancel={() => setShowPromptEditor(false)}
                     busy={regenerating}
                     error={retryError}
-                />,
-                document.body,
+                /></RoomSheetPortal>
             )}
             {failureNotice && (
                 <GeneratedImageErrorDialog message={failureNotice} onClose={() => setFailureNotice("")} />
@@ -1871,13 +1870,13 @@ export function MediaDetailModal({ msg, userName, groupSize, onAccept, onClose }
     const handleTransferAccept = () => {
         updateMessageMediaStatus(msg.id, "received");
         const updatedData = { ...d, status: "received" as const };
-        onAccept({ ...msg, mediaData: updatedData }, `${userName}領取了${senderDisplay}的轉賬`, "accept_transfer");
+        onAccept({ ...msg, mediaData: updatedData }, `${userName}領取了${senderDisplay}的轉帳`, "accept_transfer");
     };
 
     const handleTransferDecline = () => {
         updateMessageMediaStatus(msg.id, "declined");
         const updatedData = { ...d, status: "declined" as const };
-        onAccept({ ...msg, mediaData: updatedData }, `${userName}拒收了${senderDisplay}的轉賬`, "decline_transfer");
+        onAccept({ ...msg, mediaData: updatedData }, `${userName}拒收了${senderDisplay}的轉帳`, "decline_transfer");
     };
 
     const handlePaymentRequestAccept = () => {
@@ -2033,20 +2032,24 @@ export function MediaImageWithPreview({
     onError,
     onRegenerate,
     regenerating,
+    expand,
 }: {
     url: string;
     title: string;
     filename?: string;
+    /** 大圖從縮圖位置展開（朋友圈用） */
+    expand?: boolean;
     onError?: () => void;
     onRegenerate?: () => void;
     regenerating?: boolean;
 }) {
     const [preview, setPreview] = useState(false);
+    const [origin, setOrigin] = useState<DOMRect | null>(null);
     const saveName = filename || title;
     return (
         <>
             <div className="chat-media-file-wrap">
-                <div className="chat-media-file-card chat-media-file-image" onClick={(e) => { e.stopPropagation(); setPreview(true); }}>
+                <div className="chat-media-file-card chat-media-file-image" onClick={(e) => { e.stopPropagation(); if (expand) setOrigin(e.currentTarget.querySelector("img")?.getBoundingClientRect() ?? null); setPreview(true); }}>
                     {title && <div className="chat-media-file-title">{title}</div>}
                     <img src={url} alt={title} style={{ cursor: "pointer" }} onError={onError} />
                 </div>
@@ -2057,6 +2060,7 @@ export function MediaImageWithPreview({
                     saveFilename={ensureExtension(saveName, "image")}
                     onRegenerate={onRegenerate ? () => { setPreview(false); onRegenerate(); } : undefined}
                     regenerating={regenerating}
+                    origin={expand ? origin : undefined}
                     onClose={() => setPreview(false)}
                 />
             )}
@@ -2304,8 +2308,8 @@ function MediaFileBubble({
                         </div>
                     )}
                 </div>
-                {showImagePromptEditor && typeof document !== "undefined" && createPortal(
-                    <GeneratedImagePromptDialog
+                {showImagePromptEditor && (
+                    <RoomSheetPortal><GeneratedImagePromptDialog
                         value={imagePromptDraft}
                         onChange={setImagePromptDraft}
                         useReferenceImage={imageUseReferenceDraft}
@@ -2315,8 +2319,7 @@ function MediaFileBubble({
                         onCancel={() => setShowImagePromptEditor(false)}
                         busy={imageRegenerating}
                         error={imageRetryError}
-                    />,
-                    document.body,
+                    /></RoomSheetPortal>
                 )}
                 {imageFailureNotice && (
                     <GeneratedImageErrorDialog
@@ -2458,7 +2461,7 @@ function synthesizeVoiceForMessage(msgId: string, characterId: string, speechTex
     const task = (async () => {
         const { resolveVoiceConfig, synthesizeSpeech } = await import("@/lib/tts-service");
         const vc = resolveVoiceConfig(characterId);
-        if (!vc) throw new Error("未綁定語音配置");
+        if (!vc) throw new Error("還沒設定語音 API");
         // 按文字判斷情緒帶進合成：不傳 emotion 時 MiniMax 一律用 neutral，
         // 聽起來平板僵硬。情緒對應表見 lib/voice-emotion.ts。
         const emotion = detectSpeechEmotion(speechText);

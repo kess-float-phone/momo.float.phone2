@@ -16,8 +16,8 @@ export const SOUND_ITEMS: {
 }[] = [
     { kind: "newMessage", icon: MessageSquare, label: "新訊息音效", desc: "角色發來新訊息時播放" },
     { kind: "sendMessage", icon: Send, label: "傳送訊息音效", desc: "發出訊息時播放" },
-    { kind: "incomingCall", icon: PhoneIncoming, label: "來電音效", desc: "來電等待接聽時迴圈播放" },
-    { kind: "outgoingCall", icon: PhoneOutgoing, label: "致電音效", desc: "呼叫等待接通時迴圈播放" },
+    { kind: "incomingCall", icon: PhoneIncoming, label: "來電音效", desc: "來電等待接聽時循環播放" },
+    { kind: "outgoingCall", icon: PhoneOutgoing, label: "致電音效", desc: "呼叫等待接通時循環播放" },
     { kind: "hangup", icon: PhoneOff, label: "結束通話音效", desc: "通話結束或結束通話時播放" },
 ];
 

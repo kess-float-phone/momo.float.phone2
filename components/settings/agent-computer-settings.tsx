@@ -96,8 +96,8 @@ export function AgentComputerSettings({ onNotice }: { onNotice?: (msg: string) =
                     <div className="flex-1 flex flex-col gap-1">
                         <span className="menu-label font-medium">角色電腦</span>
                         <span className="menu-desc !mt-0">
-                            給角色和小坊各配一臺雲端小電腦：持久硬碟 + 常用命令。
-                            部署在你自己的 Cloudflare 帳號裡（免費計劃即可），資料只屬於你。
+                            給角色和小坊各配一台雲端小電腦：持久硬碟 + 常用命令。
+                            部署在你自己的 Cloudflare 帳號裡（免費方案即可），資料只屬於你。
                         </span>
                     </div>
                 </div>
@@ -105,7 +105,7 @@ export function AgentComputerSettings({ onNotice }: { onNotice?: (msg: string) =
                     <div className="flex items-center gap-3">
                         <div className="flex-1 flex flex-col gap-1 min-w-0">
                             <span className="menu-label">容器版（真 Linux）</span>
-                            <span className="menu-desc !mt-0">可裝軟體、全功能聯網；需 Cloudflare 付費計劃（$5/月起）</span>
+                            <span className="menu-desc !mt-0">可裝軟體、可自由連網；需 Cloudflare 付費方案（$5/月起）</span>
                         </div>
                         <Toggle checked={containerDeploy} onChange={setContainerDeploy} />
                     </div>
@@ -118,8 +118,8 @@ export function AgentComputerSettings({ onNotice }: { onNotice?: (msg: string) =
                     </button>
                     <span className="menu-desc !mt-0 text-center">
                         {containerDeploy
-                            ? "容器版配置已內建，流程與普通部署相同、無需改任何檔案；部署時同樣需要自定「AGENT_TOKEN」金鑰。"
-                            : "部署時需要自定一段「AGENT_TOKEN」連線金鑰；完成後把 Worker 地址和金鑰填到下面。"}
+                            ? "容器版設定已內建，流程與普通部署相同、無需改任何檔案；部署時同樣需要自訂「AGENT_TOKEN」金鑰。"
+                            : "部署時需要自訂一段「AGENT_TOKEN」連線金鑰；完成後把 Worker 地址和金鑰填到下面。"}
                     </span>
                     <button
                         type="button"
@@ -146,7 +146,7 @@ export function AgentComputerSettings({ onNotice }: { onNotice?: (msg: string) =
                         <Input
                             type="password"
                             value={config.token}
-                            placeholder="部署時自定的那串金鑰"
+                            placeholder="部署時自訂的那串金鑰"
                             onChange={e => setConfig(current => ({ ...current, token: e.target.value }))}
                         />
                     </div>
@@ -179,18 +179,18 @@ export function AgentComputerSettings({ onNotice }: { onNotice?: (msg: string) =
 
             {connected && (
                 <div className="ui-group-card !items-stretch">
-                    <span className="menu-label font-medium">誰在用這臺電腦</span>
+                    <span className="menu-label font-medium">誰在用這台電腦</span>
                     <div className="flex items-center gap-3 mt-3">
                         <div className="flex-1 flex flex-col gap-1 min-w-0">
                             <span className="menu-label">角色</span>
-                            <span className="menu-desc !mt-0">每個角色一臺獨立電腦：寫日記、翻舊檔案、發文件、跑命令</span>
+                            <span className="menu-desc !mt-0">每個角色一台獨立電腦：寫日記、翻舊檔案、發文件、跑命令</span>
                         </div>
                         <Toggle checked={characterOn} onChange={handleCharacterToggle} />
                     </div>
                     <div className="flex items-center gap-3 mt-3">
                         <div className="flex-1 flex flex-col gap-1 min-w-0">
                             <span className="menu-label">小坊（工坊）</span>
-                            <span className="menu-desc !mt-0">給小坊一臺工作機：讀寫檔案、執行命令，產出檔案交付給你</span>
+                            <span className="menu-desc !mt-0">給小坊一台工作機：讀寫檔案、執行命令，產出檔案交付給你</span>
                         </div>
                         <Toggle checked={workshopOn} onChange={handleWorkshopToggle} />
                     </div>

@@ -25,7 +25,7 @@ export function NotificationSettings({ onNotice, onOpenPage }: NotificationSetti
         saveKeepAlive(next);
         // use-weixin-bridge 監聽這個事件來起停保活（與微信 Bot 的啟用狀態無關）
         window.dispatchEvent(new CustomEvent("weixin-config-changed"));
-        onNotice(next ? "已開啟後台保活" : "已關閉後台保活");
+        onNotice(next ? "已開啟背景保活" : "已關閉背景保活");
     };
 
     return (
@@ -53,8 +53,8 @@ export function NotificationSettings({ onNotice, onOpenPage }: NotificationSetti
                     <div className="menu-item">
                         <Smartphone size={20} className="text-[var(--c-icon)]" />
                         <div className="menu-label-group">
-                            <span className="menu-label">後台保活</span>
-                            <span className="menu-desc">切到後台時盡量保持執行，主動訊息不中斷</span>
+                            <span className="menu-label">背景保活</span>
+                            <span className="menu-desc">切到背景時盡量保持執行，主動訊息不中斷</span>
                         </div>
                         <div className="menu-right">
                             <Toggle checked={keepAlive} onChange={handleKeepAliveChange} />

@@ -504,7 +504,7 @@ export function BindingManager() {
 
     const getBindingFieldLabel = (field: BindingField): string => {
         switch (field) {
-            case "apiConfigId": return "文本 API";
+            case "apiConfigId": return "文字 API";
             case "imageConfigId": return "生圖 API";
             case "voiceConfigId": return "語音 API";
             case "presetId": return "預設";
@@ -516,7 +516,7 @@ export function BindingManager() {
 
     const getBindingFieldDescription = (field: BindingField): string => {
         switch (field) {
-            case "apiConfigId": return "文本生成 API 方案";
+            case "apiConfigId": return "文字生成 API 方案";
             case "imageConfigId": return "圖片生成 API 方案";
             case "voiceConfigId": return "語音合成 API 方案";
             case "presetId": return "提示詞預設";
@@ -1010,7 +1010,7 @@ export function BindingManager() {
                                             )}
                                         </span>
                                         <span className="chat-contact-name">{name}</span>
-                                        {configured && <span className="binding-contact-badge" aria-label="已配置" />}
+                                        {configured && <span className="binding-contact-badge" aria-label="已設定" />}
                                     </button>
                                 );
                             })}
@@ -1113,7 +1113,7 @@ export function BindingManager() {
                                     }}
                                     className="g-card binding-app-card"
                                     style={bindingAccentStyle(app.color)}
-                                    aria-label={`${app.label}全域應用綁定`}
+                                    aria-label={`${app.label}全域 App 設定`}
                                 >
                                     <span className="binding-app-icon">
                                         {app.iconDataUrl ? (
@@ -1157,7 +1157,7 @@ export function BindingManager() {
                                         }}
                                         className="g-card binding-app-card"
                                         style={bindingAccentStyle(app.color)}
-                                        aria-label={`${app.label}應用綁定`}
+                                        aria-label={`${app.label} App 設定`}
                                     >
                                         <span className="binding-app-icon">
                                             {app.iconDataUrl ? (

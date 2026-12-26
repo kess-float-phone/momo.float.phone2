@@ -42,6 +42,15 @@ export function MomentsCompose({ onClose, onPublished }: Props) {
 
     const fileRef = useRef<HTMLInputElement>(null);
     const textareaRef = useRef<HTMLTextAreaElement>(null);
+    const bodyRef = useRef<HTMLDivElement>(null);
+    // 展開的那一項捲到完整露出，名字才不會被面板下緣切一半
+    const revealPanel = (name: string) => {
+        const body = bodyRef.current, panel = body?.querySelector<HTMLElement>(`[data-panel="${name}"]`);
+        if (body && panel) body.scrollTop = Math.max(body.scrollTop, panel.offsetTop + panel.offsetHeight + 24 - body.offsetTop - body.clientHeight);
+    };
+    useEffect(() => { if (showLocation) revealPanel("location"); }, [showLocation]);
+    useEffect(() => { if (showMention) revealPanel("mention"); }, [showMention]);
+    useEffect(() => { if (showVisibility) revealPanel("visibility"); }, [showVisibility]);
 
     const contacts = loadChatContacts();
     const chars = loadCharacters();
@@ -216,7 +225,7 @@ export function MomentsCompose({ onClose, onPublished }: Props) {
                         </svg>
                     </button>
                 </div>
-                <div className="compose-modal-body">
+                <div ref={bodyRef} className="compose-modal-body">
                 {/* ── Main Top Area: textarea + photo grid ── */}
                 <div className="compose-top-area">
                     <textarea
@@ -274,7 +283,7 @@ export function MomentsCompose({ onClose, onPublished }: Props) {
                         </div>
                     </div>
                     {showLocation && (
-                        <div className="compose-panel-inline" style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 16px" }}>
+                        <div data-panel="location" className="compose-panel-inline" style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 16px" }}>
                             <input
                                 className="compose-location-input"
                                 value={locationDraft}
@@ -300,7 +309,7 @@ export function MomentsCompose({ onClose, onPublished }: Props) {
                         </div>
                     </div>
                     {showMention && (
-                        <div className="compose-panel-inline" style={{ padding: "12px 16px" }}>
+                        <div data-panel="mention" className="compose-panel-inline" style={{ padding: "12px 16px" }}>
                             <div className="chat-contact-list">
                                 {enrichedContacts.map(c => (
                                     <div
@@ -339,7 +348,7 @@ export function MomentsCompose({ onClose, onPublished }: Props) {
                         </div>
                     </div>
                     {showVisibility && (
-                        <div className="compose-panel-inline" style={{ padding: "12px 16px", borderBottom: "none" }}>
+                        <div data-panel="visibility" className="compose-panel-inline" style={{ padding: "12px 16px", borderBottom: "none" }}>
                             <div className="chat-contact-list">
                                 <div
                                     className="chat-contact-item"

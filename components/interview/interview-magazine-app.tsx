@@ -2,20 +2,23 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import {
-  ChevronLeft,
-  ChevronRight,
-  Loader2,
+  ArrowRight,
+  ArrowUp,
   Check,
+  ChevronDown,
+  ChevronRight,
   Menu,
+  Mic,
   Pause,
   PencilLine,
   Plus,
-  Radio,
-  Send,
-  Sparkles,
+  RotateCcw,
   Trash2,
   X,
 } from "lucide-react";
+
+import { CoverQuote, CoverTitle, Deck } from "@/components/interview/cover-title";
+import { PageShell } from "@/components/ui/page-shell";
 
 import { loadCharacters } from "@/lib/character-storage";
 import type { Character } from "@/lib/character-types";
@@ -168,6 +171,7 @@ function SmallCaps({ children, className = "" }: { children: ReactNode; classNam
 
 export function InterviewMagazineApp({ onClose }: Props) {
   const [screen, setScreen] = useState<Screen>("home");
+  const [ready, setReady] = useState(false);
   const [issues, setIssues] = useState<InterviewIssue[]>([]);
   const [drafts, setDrafts] = useState<InterviewDraft[]>([]);
   const [characters, setCharacters] = useState<Character[]>([]);
@@ -181,6 +185,8 @@ export function InterviewMagazineApp({ onClose }: Props) {
   const [pendingLabel, setPendingLabel] = useState("");
   const [userInput, setUserInput] = useState("");
   const [error, setError] = useState("");
+  /** 出刊時失敗：底下直接給「重試出刊」 */
+  const [composeFailed, setComposeFailed] = useState(false);
   const [resumeAction, setResumeAction] = useState<InterviewResumeAction | null>(null);
   const [activeDraftId, setActiveDraftId] = useState<string | null>(null);
   const [characterRounds, setCharacterRounds] = useState(0);
@@ -196,6 +202,7 @@ export function InterviewMagazineApp({ onClose }: Props) {
     setDrafts(loadInterviewDrafts());
     setHostPrompt(loadInterviewHostPrompt());
     setMemoryPrompt(loadInterviewMemoryPrompt());
+    setReady(true);
     const loadedCharacters = loadCharacters();
     const loadedIdentities = loadUserIdentities();
     setCharacters(loadedCharacters);
@@ -232,6 +239,7 @@ export function InterviewMagazineApp({ onClose }: Props) {
     setPendingLabel("");
     setUserInput("");
     setError("");
+    setComposeFailed(false);
     setResumeAction(null);
     setActiveDraftId(null);
     resumeActionRef.current = null;
@@ -334,6 +342,7 @@ export function InterviewMagazineApp({ onClose }: Props) {
     setCharacterRounds(draft.characterRounds);
     setUserInput(draft.userInput || "");
     setError(draft.error || "");
+    setComposeFailed(false);
     resumeActionRef.current = action;
     setResumeAction(action);
     setPendingLabel("");
@@ -535,6 +544,7 @@ export function InterviewMagazineApp({ onClose }: Props) {
 
     const runId = startInterviewRun();
     setError("");
+    setComposeFailed(false);
     setScreen("interview");
 
     try {
@@ -647,6 +657,7 @@ export function InterviewMagazineApp({ onClose }: Props) {
     composeRunRef.current = composeRunId;
     setScreen("generating");
     setError("");
+    setComposeFailed(false);
     try {
       const issueNumber = getNextInterviewIssueNumber();
       const result = await composeInterviewArticle({
@@ -711,6 +722,7 @@ export function InterviewMagazineApp({ onClose }: Props) {
       if (composeRunRef.current !== composeRunId) return;
       setError(err instanceof Error ? err.message : String(err));
       setScreen("interview");
+      setComposeFailed(true);
       setPhase("error");
     }
   };
@@ -739,9 +751,9 @@ export function InterviewMagazineApp({ onClose }: Props) {
 
   return (
     <div className="interview-app" data-screen={screen}>
-      <div className="interview-content">
         {screen === "setup" ? (
           <SetupScreen
+            issueNumber={issues.reduce((largest, issue) => Math.max(largest, issue.issueNumber || 0), 0) + 1}
             characters={characters}
             selectedCharacterIds={selectedCharacterIds}
             userIdentities={userIdentities}
@@ -767,6 +779,7 @@ export function InterviewMagazineApp({ onClose }: Props) {
             userInput={userInput}
             error={error}
             canContinue={Boolean(resumeAction)}
+            composeFailed={composeFailed}
             canWrap={messages.some((message) => message.role === "character")}
             maxCharacterTurns={maxCharacterTurns}
             scrollRef={scrollRef}
@@ -778,7 +791,10 @@ export function InterviewMagazineApp({ onClose }: Props) {
             onAbort={exitInterviewToHome}
           />
         ) : screen === "generating" ? (
-          <GeneratingScreen onBack={cancelGenerating} />
+          <GeneratingScreen
+            theme={theme}
+            issueNumber={issues.reduce((largest, issue) => Math.max(largest, issue.issueNumber || 0), 0) + 1}
+            onBack={cancelGenerating} />
         ) : screen === "article" && activeIssue ? (
           <ArticleScreen
             issue={activeIssue}
@@ -788,7 +804,7 @@ export function InterviewMagazineApp({ onClose }: Props) {
               setScreen("home");
             }}
           />
-        ) : (
+        ) : ready && (
           <HomeScreen
             issues={issues}
             drafts={drafts}
@@ -803,37 +819,180 @@ export function InterviewMagazineApp({ onClose }: Props) {
             onDeleteIssue={removeIssue}
           />
         )}
+    </div>
+  );
+}
+
+function issueNo(value: number): string {
+  return String(value || 1).padStart(2, "0");
+}
+
+function formatDate(value: string): string {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "" : date.toLocaleDateString("zh-TW");
+}
+
+function Strip({ left, right }: { left: ReactNode; right?: ReactNode }) {
+  return (
+    <div className="interview-strip">
+      <span>{left}</span>
+      <SmallCaps>{right}</SmallCaps>
+    </div>
+  );
+}
+
+/** 封面的大引言：用專訪裡現成的欄位，不另外呼叫模型 */
+function getCoverQuote(issue: InterviewIssue): { text: string; quoted: boolean; speaker: string } {
+  const quote = issue.article.pullQuote?.trim() || issue.article.qa?.find((item) => item.a?.trim())?.a.trim();
+  if (!quote) return { text: issue.article.title || issue.theme, quoted: false, speaker: "" };
+  const bare = quote.replace(/[「」『』“”"\s，。、！？,.!?…]/g, "");
+  const said = issue.transcript.find((message) => message.role === "character"
+    && message.content.replace(/[「」『』“”"\s，。、！？,.!?…]/g, "").includes(bare));
+  return { text: quote, quoted: true, speaker: said?.speakerName || getIssueGuestNames(issue).join("、") };
+}
+
+function getUserLabel(name?: string): string {
+  return !name || name === "使用者" ? "你" : name;
+}
+
+/** 關掉彈窗、抽屜時多留一拍播離場；減少動態時立刻收掉 */
+function useExit<T>(value: T | null): { shown: T | null; closing: boolean } {
+  const [last, setLast] = useState<T | null>(value);
+  useEffect(() => {
+    if (value !== null) { setLast(value); return; }
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches || Boolean(document.querySelector('.phone-shell[data-ui-motion="off"]'));
+    const timer = window.setTimeout(() => setLast(null), calm ? 0 : 200);
+    return () => window.clearTimeout(timer);
+  }, [value]);
+  return { shown: value ?? last, closing: value === null && last !== null };
+}
+
+/** 內頁共用的開頭：期數、欄目、右側小字，下面一條細線，跟專訪內文同一種 */
+function Opening({ caps, label, side }: { caps?: ReactNode; label: ReactNode; side?: ReactNode }) {
+  return (
+    <div className="interview-opening">
+      {caps ? <SmallCaps>{caps}</SmallCaps> : null}
+      <span>{label}</span>
+      {side ? <time>{side}</time> : null}
+    </div>
+  );
+}
+
+function Avatar({ src, name }: { src?: string | null; name: string }) {
+  return (
+    <span className="interview-avatar" aria-hidden="true">
+      {src ? <img src={src} alt="" loading="lazy" /> : Array.from(name.trim())[0] || "客"}
+    </span>
+  );
+}
+
+function IconButton({ label, onClick, children }: { label: string; onClick: () => void; children: ReactNode }) {
+  return <button type="button" className="page-back-btn" aria-label={label} onClick={onClick}>{children}</button>;
+}
+
+/** 頁尾：左邊一行字，右邊細圈，和封面同一條線 */
+function ActionBar({ label, icon, note, disabled, strong, onClick }: {
+  label: string;
+  icon: ReactNode;
+  note?: string;
+  disabled?: boolean;
+  /** 實底：一定要先處理的那一顆 */
+  strong?: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button type="button" className="interview-action" data-strong={strong ? "" : undefined} disabled={disabled} onClick={onClick}>
+      <span>{label}{note ? <small>{note}</small> : null}</span>
+      <i aria-hidden="true">{icon}</i>
+    </button>
+  );
+}
+
+function DeleteDialog({ title, message, closing, onCancel, onConfirm }: {
+  closing: boolean;
+  title: string;
+  message: string;
+  onCancel: () => void;
+  onConfirm: () => void;
+}) {
+  return (
+    <div className="interview-dialog-wrap" data-closing={closing || undefined} onClick={onCancel}>
+      <div className="interview-dialog" role="alertdialog" aria-modal="true" aria-label={title} onClick={(event) => event.stopPropagation()}>
+        <h2>{title}</h2>
+        <p>{message}</p>
+        <footer>
+          <button type="button" onClick={onCancel}>取消</button>
+          <button type="button" className="interview-danger" onClick={onConfirm}>刪除</button>
+        </footer>
       </div>
     </div>
   );
 }
 
-function IssuePortrait({ issue }: { issue: InterviewIssue }) {
-  const photo = issue.guestSnapshots?.[0]?.characterSnapshot?.avatar || issue.characterSnapshot?.avatar;
-  return photo ? (
-    <img src={photo} alt="" className="interview-portrait" />
-  ) : (
-    <span className="interview-portrait" aria-hidden="true">{String(issue.issueNumber).padStart(2, "0")}</span>
+/** 照片還在畫面上時標題列、頁尾都透明；字捲到底下時才鋪回紙色。小螢幕、大字級時封面比畫面高，頁尾一開始就要有底 */
+function useScrollState(ref: RefObject<HTMLDivElement | null>, photo: number, key?: unknown): string {
+  const [state, setState] = useState("");
+  useEffect(() => {
+    const body = ref.current;
+    if (!body) return;
+    const tall = (body.querySelector<HTMLElement>(".interview-cover")?.offsetHeight ?? 0) > body.clientHeight + 1;
+    const update = () => setState(`${tall || body.scrollTop > 4 ? "is-moved" : ""} ${body.scrollTop > body.clientWidth * photo ? "is-scrolled" : ""}`);
+    update();
+    body.addEventListener("scroll", update, { passive: true });
+    return () => body.removeEventListener("scroll", update);
+  }, [ref, photo, key]);
+  return state;
+}
+
+const Wordmark = () => <span className="interview-wordmark" role="img" aria-label={INTERVIEW_MAGAZINE_TITLE}>{INTERVIEW_MAGAZINE_TITLE}</span>;
+
+/** 封面用的垃圾桶：桶身往下收窄，照設計圖畫 */
+const TaperedBin = () => (
+  <svg width="15" height="17" viewBox="0 0 15 17" fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M.6 3.6h13.8M4.9 3.4V1.6q0-.9.9-.9h3.4q.9 0 .9.9v1.8M2.2 5.6l.9 9.6q.1 1.1 1.2 1.1h6.4q1.1 0 1.2-1.1l.9-9.6M5.9 6.8l.3 6.5M9.1 6.8l-.3 6.5" />
+  </svg>
+);
+
+const LongArrow = () => (
+  <svg className="interview-long-arrow" width="35" height="12" viewBox="0 0 35 12" fill="none" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M.6 6h33.2M28.4 1l5.4 5-5.4 5" />
+  </svg>
+);
+
+/** 封面：上半是錄音室照片，下半靠左排刊頭、期數、標題、大引言、名單。首頁、排版中、翻頁動畫共用。 */
+function CoverFace({ number, quote, theme, credits, intro = false, children }: {
+  number: number;
+  intro?: boolean;
+  quote: { text: string; quoted: boolean; speaker: string };
+  theme: string;
+  credits: ReactNode;
+  children?: ReactNode;
+}) {
+  return (
+    <section className="interview-cover" data-intro={intro || undefined}>
+      <div className="interview-studio" aria-hidden="true" />
+      <div className="interview-masthead"><Wordmark /></div>
+      <div className="interview-cover-issue">
+        <SmallCaps>ISSUE NO. {issueNo(number)}</SmallCaps>
+        <span aria-hidden="true">/</span>
+        <span>人物特寫</span>
+      </div>
+      <h2 data-long={theme.length > 15 ? "" : undefined}>{theme}</h2>
+      <div className="interview-cover-quote">
+        <CoverQuote text={quote.text} quoted={quote.quoted} />
+        {quote.speaker ? <cite>{quote.speaker}</cite> : null}
+      </div>
+      <p className="interview-cover-credits">{credits}</p>
+      {children}
+    </section>
   );
 }
 
-function IssueCover({ issue }: { issue: InterviewIssue }) {
-  return (
-    <>
-      <IssuePortrait issue={issue} />
-      <div className="interview-byline">
-        <SmallCaps>NO.{String(issue.issueNumber).padStart(2, "0")}</SmallCaps>
-        <span className="interview-divider">/</span>
-        <SmallCaps>{issue.theme}</SmallCaps>
-      </div>
-      <h2>{issue.article.title}</h2>
-      <p className="interview-deck">{issue.article.subtitle}</p>
-      <div className="interview-credits">
-        <span>GUESTS: {getIssueParticipantText(issue)}</span>
-        <ChevronRight size={14} />
-      </div>
-    </>
-  );
+/** 同一期的封面進場只播一次；出了新的一期才再播 */
+let introPlayedFor = "";
+
+function IssueCredits({ guests, user }: { guests: string; user?: string }) {
+  return <>採訪 {INTERVIEW_MAGAZINE_HOST_NAME}，對談 {guests}{user ? `、${user}` : ""}。</>;
 }
 
 function HomeScreen({
@@ -855,214 +1014,217 @@ function HomeScreen({
   onDeleteDraft: (draftId: string) => void;
   onDeleteIssue: (issueId: string) => void;
 }) {
-  const [archiveOpen, setArchiveOpen] = useState(false);
+  const [contentsOpen, setContentsOpen] = useState(false);
+  const [draftsOpen, setDraftsOpen] = useState(false);
   const [pendingDeleteDraft, setPendingDeleteDraft] = useState<InterviewDraft | null>(null);
   const [pendingDeleteIssue, setPendingDeleteIssue] = useState<InterviewIssue | null>(null);
+  const backIssuesRef = useRef<HTMLElement | null>(null);
+  const homeBodyRef = useRef<HTMLDivElement | null>(null);
+  const scrollState = useScrollState(homeBodyRef, 0.56, draftsOpen);
+  const drawer = useExit(contentsOpen ? true : null);
+  const draftDialog = useExit(pendingDeleteDraft);
+  const issueDialog = useExit(pendingDeleteIssue);
   const current = issues[0];
+  const coverKey = current?.id ?? "empty";
+  const [intro, setIntro] = useState(() => introPlayedFor !== coverKey);
+  useEffect(() => {
+    if (introPlayedFor !== coverKey) {
+      introPlayedFor = coverKey;
+      setIntro(true);
+    }
+    const timer = window.setTimeout(() => setIntro(false), 1800);
+    return () => window.clearTimeout(timer);
+  }, [coverKey]);
+  const backIssues = issues.slice(1);
   const nextIssueNumber = useMemo(
     () => issues.reduce((largest, issue) => Math.max(largest, issue.issueNumber || 0), 0) + 1,
     [issues],
   );
+  const scrollToBackIssues = () => {
+    const target = backIssuesRef.current;
+    const body = target?.closest<HTMLElement>(".page-body");
+    if (!target || !body) return;
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches || Boolean(body.closest('[data-ui-motion="off"]'));
+    const top = target.getBoundingClientRect().top - body.getBoundingClientRect().top - (body.parentElement?.querySelector(".page-header")?.clientHeight ?? 0);
+    body.scrollBy({ top, behavior: calm ? "auto" : "smooth" });
+  };
 
   return (
     <>
-      <header className="interview-header">
-        <button className="interview-icon-btn" onClick={onClose} aria-label="返回桌面">
-          <ChevronLeft size={20} />
-        </button>
-        <SmallCaps className="tracking-widest">在場｜{APP_PLAIN_DESCRIPTIONS.interview_magazine}</SmallCaps>
-        <button className="interview-icon-btn" onClick={() => setArchiveOpen(true)} aria-label="檢視往期">
-          <Menu size={20} />
-        </button>
-      </header>
-
-      <main className="interview-scroll interview-contents px-6 pb-32">
-        <section className="interview-masthead fade-in">
-          <h1 className="font-display">PRESENCE</h1>
-          <p className="font-cn">在場 · 人物特寫</p>
-          <SmallCaps>ISSUE NO.{String(current?.issueNumber ?? nextIssueNumber).padStart(2, "0")}</SmallCaps>
-        </section>
-
-        {current ? (
-          <article className="interview-cover relative">
-            <button className="w-full text-left" onClick={() => onOpenIssue(current)}>
-              <IssueCover issue={current} />
-            </button>
-            <button className="interview-remove" aria-label="刪除這期刊物" onClick={() => setPendingDeleteIssue(current)}>
-              <Trash2 size={16} />
-            </button>
-          </article>
-        ) : (
-          <button type="button" className="interview-archive-empty w-full" onClick={onNewIssue}>
-            <span className="interview-portrait" aria-hidden="true">01</span>
-            <h2>第一期還在等他</h2>
-            <p className="interview-deck">還沒有第一期專訪，點右下角 ＋ 開始。</p>
-          </button>
-        )}
-
-        {drafts.length > 0 && (
-          <section className="interview-column fade-in" style={{ animationDelay: '0.05s' }}>
-            <div className="interview-column-label">
-              <SmallCaps className="interview-muted">UNFINISHED // 未完成錄製</SmallCaps>
-              <span className="interview-muted text-xs font-serif">{drafts.length} 條</span>
-            </div>
-            <div className="flex flex-col gap-4">
+      {draftsOpen ? (
+        <PageShell className="interview-inner" title={<Wordmark />} onBack={() => setDraftsOpen(false)}>
+          <div className="interview-sheet">
+            <Opening label="錄音室" side={`${drafts.length} 則`} />
+            <CoverTitle text="未完成錄製" />
+            <p className="interview-deck">{drafts.length === 0 ? "錄到一半離開的訪談，會留在這裡等你。" : "接著錄完，就能成刊。"}</p>
+            {drafts.length === 0 ? <p className="interview-none">沒有未完成的錄製</p> : null}
+            <ul className="interview-rows" hidden={drafts.length === 0}>
               {drafts.map((draft) => (
-                <article key={draft.id} className="interview-glass-panel interview-glass-panel-hover interview-draft relative">
-                  <button type="button" className="w-full text-left" onClick={() => onOpenDraft(draft)}>
-                    <div className="interview-byline">
-                      <SmallCaps className="interview-record-state">{getDraftStatusText(draft.status)}</SmallCaps>
-                      <span className="interview-divider">|</span>
-                      <SmallCaps className="interview-muted">{new Date(draft.updatedAt).toLocaleDateString("zh-CN")}</SmallCaps>
-                    </div>
-                    <h2 className="font-display font-medium">
-                      {draft.theme}
-                    </h2>
-                    <p className="interview-deck">
-                      {draft.status === "error" ? (draft.error || "API 返回錯誤，等待繼續錄製。") : "錄製已儲存，可從目前位置繼續。"}
-                    </p>
-                    <div className="interview-credits">
-                      <span className="interview-muted text-xs">GUESTS: {getDraftParticipantText(draft)}</span>
-                      <span className="interview-rounds">錄製 {draft.characterRounds} / {getMaxCharacterTurns(draft.characterIds.length)} 回</span>
-                      <span className="interview-resume">
-                        繼續 <ChevronRight size={14} />
-                      </span>
-                    </div>
+                <li key={draft.id}>
+                  <button type="button" className="interview-row" onClick={() => onOpenDraft(draft)}>
+                    <small className="interview-row-meta">
+                      <span className="interview-state" data-state={draft.status}>{getDraftStatusText(draft.status)}</span>
+                      <span>{formatDate(draft.updatedAt)}</span>
+                    </small>
+                    <strong>{draft.theme}</strong>
+                    <span className="interview-row-text">
+                      {draft.status === "error" ? (draft.error || "錄製途中斷了，可以從中斷的地方繼續。") : "錄製已儲存，可從目前位置繼續。"}
+                    </span>
+                    <small>{getDraftParticipantText(draft)}</small>
+                    <small className="interview-row-foot">
+                      <span>錄製 {draft.characterRounds} / {getMaxCharacterTurns(draft.characterIds.length)} 回</span>
+                      <b>繼續 <ArrowRight size={15} strokeWidth={1.4} aria-hidden="true" /></b>
+                    </small>
                   </button>
-                  <button
-                    className="interview-remove"
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      setPendingDeleteDraft(draft);
-                    }}
-                    aria-label="刪除未完成錄製"
-                  >
-                    <Trash2 size={16} />
+                  <button type="button" className="interview-trash" aria-label={`刪除未完成錄製：${draft.theme}`} onClick={() => setPendingDeleteDraft(draft)}>
+                    <Trash2 size={17} strokeWidth={1.3} />
                   </button>
-                </article>
+                </li>
               ))}
-            </div>
-          </section>
-        )}
-
-        {issues.length > 1 && (
-          <section className="interview-column fade-in">
-            <div className="interview-column-label">
-              <SmallCaps>ARCHIVES // 往期專欄</SmallCaps>
-              <span className="text-xs">{issues.length - 1} 期</span>
-            </div>
-            {issues.slice(1).map((issue) => (
-              <article key={issue.id} className="interview-glass-panel interview-glass-panel-hover interview-edition relative">
-                <button type="button" className="w-full text-left" onClick={() => onOpenIssue(issue)}>
-                  <div className="interview-byline">
-                    <SmallCaps className="interview-muted">NO.{String(issue.issueNumber).padStart(2, "0")}</SmallCaps>
-                    <span className="interview-divider">|</span>
-                    <SmallCaps className="interview-muted">{issue.theme}</SmallCaps>
-                  </div>
-                  <h2 className="font-display font-medium">
-                    {issue.article.title}
-                  </h2>
-                  <p className="interview-deck">
-                    {issue.article.subtitle}
-                  </p>
-                  <div className="interview-credits">
-                    <span className="interview-muted text-xs">GUESTS: {getIssueParticipantText(issue)}</span>
-                    <ChevronRight size={14} className="interview-muted" />
-                  </div>
-                </button>
-                <button
-                  className="interview-remove"
-                  aria-label="刪除這期刊物"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setPendingDeleteIssue(issue);
-                  }}
-                >
-                  <Trash2 size={16} />
-                </button>
-              </article>
-            ))}
-          </section>
-        )}
-      </main>
-
-      <div className="absolute bottom-10 right-6 z-20">
-        <button
-          className="interview-new w-14 h-14 rounded-full flex items-center justify-center"
-          onClick={onNewIssue}
-          aria-label="新的一期"
-        >
-          <Plus size={24} strokeWidth={1.5} />
-        </button>
-      </div>
-
-      {archiveOpen && (
-        <>
-          <div className="interview-modal-scrim" onClick={() => setArchiveOpen(false)} />
-          <div className="interview-drawer">
-            <header className="p-6 pb-4 border-b flex items-center justify-between">
-              <div>
-                <SmallCaps className="interview-muted">ARCHIVES</SmallCaps>
-                <div className="font-medium mt-1">往期專訪</div>
-              </div>
-              <button type="button" className="interview-icon-btn" aria-label="關閉" onClick={() => setArchiveOpen(false)}>
-                <X size={20} />
-              </button>
-            </header>
-            <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-3">
-              {issues.length === 0 ? <p className="interview-muted text-sm text-center py-10">還沒有往期專訪</p> : null}
-              {issues.map((issue) => (
-                <div key={issue.id} className="interview-glass-panel p-4 flex flex-col gap-2">
-                  <button className="text-left w-full" onClick={() => { setArchiveOpen(false); onOpenIssue(issue); }}>
-                    <SmallCaps className="interview-muted">NO.{String(issue.issueNumber).padStart(2, "0")} · {issue.theme}</SmallCaps>
-                    <h3 className="font-display font-medium mt-1 mb-2">{issue.article.title}</h3>
-                    <div className="interview-muted text-xs">GUESTS // {getIssueParticipantText(issue)}</div>
-                  </button>
-                </div>
-              ))}
-            </div>
+            </ul>
           </div>
+        </PageShell>
+      ) : (
+        <PageShell
+          className={`interview-home ${intro ? "is-intro" : ""} ${scrollState}`}
+          bodyRef={homeBodyRef}
+          title={<Wordmark />}
+          onBack={onClose}
+          rightAction={<IconButton label="目錄" onClick={() => setContentsOpen(true)}><Menu size={20} strokeWidth={1.2} /></IconButton>}
+          footer={(
+            <footer className="interview-foot interview-home-foot">
+              <button type="button" className="interview-foot-link" onClick={() => setDraftsOpen(true)}>
+                未完成錄製{drafts.length > 0 ? <em>{drafts.length}</em> : null}<ChevronRight size={16} strokeWidth={1.4} aria-hidden="true" />
+              </button>
+              {backIssues.length > 0 ? (
+                <button type="button" className="interview-foot-link" onClick={scrollToBackIssues}>
+                  往下看其他期<ChevronDown size={16} strokeWidth={1.3} aria-hidden="true" />
+                </button>
+              ) : null}
+            </footer>
+          )}
+        >
+          {current ? (
+            <CoverFace
+              key={current.id}
+              intro={intro}
+              number={current.issueNumber}
+              quote={getCoverQuote(current)}
+              theme={current.article.title?.trim() || current.theme}
+              credits={<IssueCredits guests={getIssueGuestNames(current).join("、")} user={getUserLabel(current.userName)} />}
+            >
+              <div className="interview-read">
+                <button type="button" onClick={() => onOpenIssue(current)}>
+                  <span>閱讀專訪 <LongArrow /></span>
+                </button>
+                <button type="button" className="interview-trash" aria-label="刪除這期刊物" onClick={() => setPendingDeleteIssue(current)}>
+                  <TaperedBin />
+                </button>
+                <button type="button" className="interview-new" aria-label="新的一期" onClick={onNewIssue}>
+                  <i aria-hidden="true"><Plus size={12} strokeWidth={1.2} /></i>
+                </button>
+              </div>
+            </CoverFace>
+          ) : (
+            <CoverFace
+              intro={intro}
+              number={nextIssueNumber}
+              quote={{ text: "第一期，還在等他。", quoted: false, speaker: "" }}
+              theme="尚未出刊"
+              credits={<IssueCredits guests="虛位以待" />}
+            >
+              <div className="interview-read">
+                <button type="button" onClick={onNewIssue}>
+                  <span>策劃第一期 <LongArrow /></span>
+                </button>
+              </div>
+            </CoverFace>
+          )}
+
+          {backIssues.length > 0 && (
+            <section className="interview-sheet interview-back-issues" ref={backIssuesRef}>
+              <Strip left="往期專訪" right={`${backIssues.length} 期`} />
+              <ul className="interview-rows">
+                {backIssues.map((issue) => (
+                  <li key={issue.id}>
+                    <button type="button" className="interview-row" onClick={() => onOpenIssue(issue)}>
+                      <small className="interview-row-meta">
+                        <SmallCaps>NO. {issueNo(issue.issueNumber)}</SmallCaps>
+                        <span>{issue.theme}</span>
+                      </small>
+                      <strong>{issue.article.title || issue.theme}</strong>
+                      <span className="interview-row-text">{issue.article.subtitle}</span>
+                      <small>{getIssueParticipantText(issue)}</small>
+                    </button>
+                    <button type="button" className="interview-trash" aria-label={`刪除這期刊物：${issue.article.title}`} onClick={() => setPendingDeleteIssue(issue)}>
+                      <Trash2 size={17} strokeWidth={1.3} />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </PageShell>
+      )}
+
+      {drawer.shown && (
+        <>
+          <div className="interview-scrim" data-closing={drawer.closing || undefined} onClick={() => setContentsOpen(false)} />
+          <aside className="interview-drawer" data-closing={drawer.closing || undefined} role="dialog" aria-modal="true" aria-label="目錄">
+            <header>
+              <h2>目錄</h2>
+              <IconButton label="關閉" onClick={() => setContentsOpen(false)}><X size={21} strokeWidth={1.3} /></IconButton>
+            </header>
+            <div className="interview-drawer-body">
+              <p className="interview-about">{APP_PLAIN_DESCRIPTIONS.interview_magazine}</p>
+              <button type="button" className="interview-drawer-link" onClick={onNewIssue}>
+                新的一期<SmallCaps>{`NO. ${issueNo(nextIssueNumber)}`}</SmallCaps>
+              </button>
+              <button type="button" className="interview-drawer-link" onClick={() => { setContentsOpen(false); setDraftsOpen(true); }}>
+                未完成錄製<SmallCaps>{drafts.length} 則</SmallCaps>
+              </button>
+              <Strip left="各期專訪" right={`${issues.length} 期`} />
+              {issues.length === 0 ? <p className="interview-none">還沒有往期專訪</p> : null}
+              {issues.map((issue) => (
+                <button type="button" key={issue.id} className="interview-drawer-issue" onClick={() => { setContentsOpen(false); onOpenIssue(issue); }}>
+                  <SmallCaps>{issueNo(issue.issueNumber)}</SmallCaps>
+                  <span>
+                    <strong>{issue.article.title || issue.theme}</strong>
+                    <small>{issue.theme}</small>
+                    <small>{getIssueParticipantText(issue)}</small>
+                  </span>
+                </button>
+              ))}
+            </div>
+          </aside>
         </>
       )}
 
-      {pendingDeleteDraft && (
-        <div className="absolute inset-0 z-50 flex items-center justify-center p-6">
-          <div className="interview-modal-scrim" onClick={() => setPendingDeleteDraft(null)} />
-          <div className="interview-glass-panel p-6 w-full max-w-sm relative z-50 fade-in">
-            <SmallCaps className="mb-2">DELETE DRAFT</SmallCaps>
-            <h2 className="text-xl font-medium mb-3">刪除未完成錄製？</h2>
-            <p className="interview-muted text-sm mb-6 leading-relaxed">
-              「{pendingDeleteDraft.theme}」的採訪草稿將被移除，已有實錄不會成刊。
-            </p>
-            <div className="flex gap-3 justify-end">
-              <button className="min-h-[44px] px-4 py-2 rounded-full border text-sm" onClick={() => setPendingDeleteDraft(null)}>取消</button>
-              <button className="min-h-[44px] px-4 py-2 rounded-full interview-danger border text-sm" onClick={() => { onDeleteDraft(pendingDeleteDraft.id); setPendingDeleteDraft(null); }}>刪除</button>
-            </div>
-          </div>
-        </div>
+      {draftDialog.shown && (
+        <DeleteDialog
+          closing={draftDialog.closing}
+          title="刪除未完成錄製？"
+          message={`「${draftDialog.shown.theme}」的採訪草稿將被移除，已有實錄不會成刊。`}
+          onCancel={() => setPendingDeleteDraft(null)}
+          onConfirm={() => { if (!pendingDeleteDraft) return; onDeleteDraft(pendingDeleteDraft.id); setPendingDeleteDraft(null); }}
+        />
       )}
 
-      {pendingDeleteIssue && (
-        <div className="absolute inset-0 z-50 flex items-center justify-center p-6">
-          <div className="interview-modal-scrim" onClick={() => setPendingDeleteIssue(null)} />
-          <div className="interview-glass-panel p-6 w-full max-w-sm relative z-50 fade-in">
-            <SmallCaps className="mb-2">DELETE ISSUE</SmallCaps>
-            <h2 className="text-xl font-medium mb-3">刪除這期刊物？</h2>
-            <p className="interview-muted text-sm mb-6 leading-relaxed">
-              《{pendingDeleteIssue.article.title}》將從往期中移除，刪除後無法恢復。
-            </p>
-            <div className="flex gap-3 justify-end">
-              <button className="min-h-[44px] px-4 py-2 rounded-full border text-sm" onClick={() => setPendingDeleteIssue(null)}>取消</button>
-              <button className="min-h-[44px] px-4 py-2 rounded-full interview-danger border text-sm" onClick={() => { onDeleteIssue(pendingDeleteIssue.id); setPendingDeleteIssue(null); }}>刪除</button>
-            </div>
-          </div>
-        </div>
+      {issueDialog.shown && (
+        <DeleteDialog
+          closing={issueDialog.closing}
+          title="刪除這期刊物？"
+          message={`《${issueDialog.shown.article.title}》將從往期中移除，刪除後無法恢復。`}
+          onCancel={() => setPendingDeleteIssue(null)}
+          onConfirm={() => { if (!pendingDeleteIssue) return; onDeleteIssue(pendingDeleteIssue.id); setPendingDeleteIssue(null); }}
+        />
       )}
     </>
   );
 }
 
 function SetupScreen({
+  issueNumber,
   characters,
   selectedCharacterIds,
   userIdentities,
@@ -1078,6 +1240,7 @@ function SetupScreen({
   onBack,
   onStart,
 }: {
+  issueNumber: number;
   characters: Character[];
   selectedCharacterIds: string[];
   userIdentities: UserIdentity[];
@@ -1097,150 +1260,126 @@ function SetupScreen({
   const [draftHostPrompt, setDraftHostPrompt] = useState(hostPrompt);
   const [draftMemoryPrompt, setDraftMemoryPrompt] = useState(memoryPrompt);
   const ready = characters.length > 0 && selectedCharacterIds.length > 0 && theme.trim().length > 0;
+  const missing = selectedCharacterIds.length === 0 ? "先選一位嘉賓" : !theme.trim() ? "先寫下主題" : undefined;
+
+  if (promptEditorOpen) {
+    return (
+      <PageShell
+        className="interview-inner"
+        title={<Wordmark />}
+        onBack={() => setPromptEditorOpen(false)}
+        footer={(
+          <footer className="interview-foot">
+            <ActionBar
+              label="儲存設定"
+              icon={<Check size={17} strokeWidth={1.6} />}
+              onClick={() => { onHostPromptSave(draftHostPrompt); onMemoryPromptSave(draftMemoryPrompt); setPromptEditorOpen(false); }}
+            />
+          </footer>
+        )}
+      >
+        <div className="interview-sheet interview-prompts">
+          <div>
+            <Opening label="編輯台" />
+            <CoverTitle text="提示詞設定" />
+            <p className="interview-deck">主持人怎麼問、專訪怎麼留進記憶，都在這裡改。</p>
+          </div>
+          <label>
+            <span>主持人設定</span>
+            <textarea value={draftHostPrompt} onChange={(e) => setDraftHostPrompt(e.target.value)} />
+          </label>
+          <label>
+            <span>短期記憶</span>
+            <textarea value={draftMemoryPrompt} onChange={(e) => setDraftMemoryPrompt(e.target.value)} />
+          </label>
+        </div>
+      </PageShell>
+    );
+  }
 
   return (
-    <>
-      <header className="interview-header">
-        <button className="interview-icon-btn" aria-label="返回" onClick={onBack}>
-          <ChevronLeft size={20} />
-        </button>
-        <div className="text-center">
-          <SmallCaps className="interview-muted">PREP NEW ISSUE</SmallCaps>
-          <div className="font-medium">策劃本期專訪</div>
-        </div>
-        <button className="interview-icon-btn" aria-label="提示詞設定" onClick={() => { setDraftHostPrompt(hostPrompt); setDraftMemoryPrompt(memoryPrompt); setPromptEditorOpen(true); }}>
-          <PencilLine size={18} />
-        </button>
-      </header>
+    <PageShell
+      className="interview-inner"
+      title={<Wordmark />}
+      onBack={onBack}
+      rightAction={(
+        <IconButton label="提示詞設定" onClick={() => { setDraftHostPrompt(hostPrompt); setDraftMemoryPrompt(memoryPrompt); setPromptEditorOpen(true); }}>
+          <PencilLine size={19} strokeWidth={1.3} />
+        </IconButton>
+      )}
+      footer={(
+        <footer className="interview-foot">
+          <ActionBar label="開始錄製" note={missing} icon={<Mic size={16} strokeWidth={1.5} />} disabled={!ready} onClick={onStart} />
+        </footer>
+      )}
+    >
+      <div className="interview-sheet interview-plan">
+        <Opening caps={`ISSUE NO. ${issueNo(issueNumber)}`} label="人物特寫" />
+        <CoverTitle text="策劃本期專訪" />
 
-      <main className="interview-scroll interview-plan px-5 py-6 flex flex-col gap-8">
-        <section className="fade-in">
-          <div className="flex items-center gap-3 mb-4">
-            <span className="interview-muted text-xs font-mono">01</span>
-            <SmallCaps className="interview-muted">GUESTS // 受訪嘉賓</SmallCaps>
-            <span className="interview-count">已選 {selectedCharacterIds.length} 位</span>
+        <section>
+          <h2>本期主題</h2>
+          <input
+            className="interview-theme-input"
+            aria-label="本期主題"
+            value={theme}
+            onChange={(e) => onThemeChange(e.target.value)}
+            placeholder="這一期，想和他聊什麼"
+          />
+          <div className="interview-topics">
+            {THEME_CHIPS.map((chip) => (
+              <button type="button" key={chip} aria-pressed={theme === chip} onClick={() => onThemeChange(chip)}>{chip}</button>
+            ))}
           </div>
+        </section>
+
+        <section>
+          <h2>共同受訪身分</h2>
+          <div className="interview-select">
+            <select aria-label="共同受訪身分" value={selectedUserIdentityId} onChange={(e) => onUserIdentityChange(e.target.value)}>
+              {userIdentities.length === 0 ? (
+                <option value="">未綁定身分</option>
+              ) : userIdentities.map((id) => (
+                <option key={id.id} value={id.id}>{id.name}</option>
+              ))}
+            </select>
+            <ChevronDown size={18} strokeWidth={1.3} aria-hidden="true" />
+          </div>
+        </section>
+
+        <section>
+          <h2>受訪嘉賓<small>已選 {selectedCharacterIds.length} 位</small></h2>
+          {characters.length === 0 ? <p className="interview-none">還沒有角色，先到「角色」新增一位。</p> : null}
           <div className="interview-roster">
             {characters.map((character) => {
               const active = selectedCharacterIds.includes(character.id);
               return (
-                <button
-                  key={character.id}
-                  aria-pressed={active}
-                  className="interview-glass-panel interview-guest text-left"
-                  onClick={() => onCharacterToggle(character.id)}
-                >
-                  <span className="interview-initial" aria-hidden="true">
-                    {character.avatar ? <img src={character.avatar} alt="" loading="lazy" /> : Array.from(character.name)[0]}
+                <button type="button" key={character.id} aria-pressed={active} onClick={() => onCharacterToggle(character.id)}>
+                  <Avatar src={character.avatar} name={character.name} />
+                  <span>
+                    <strong>{character.name}</strong>
+                    <small>{character.personality || character.persona || "嘉賓"}</small>
                   </span>
-                  <div className="interview-guest-name">
-                    <span className="text-base font-medium">{character.name}</span>
-                    {active && <Check size={18} aria-hidden="true" />}
-                  </div>
-                  <p className="text-xs interview-muted line-clamp-1">{character.personality || character.persona || "嘉賓"}</p>
+                  <i aria-hidden="true">{active ? <Check size={13} strokeWidth={2} /> : null}</i>
                 </button>
               );
             })}
           </div>
         </section>
-
-        <section className="fade-in" style={{ animationDelay: '0.1s' }}>
-          <div className="flex items-center gap-3 mb-4">
-            <span className="interview-muted text-xs font-mono">02</span>
-            <SmallCaps className="interview-muted">CO-HOST // 共同受訪身份</SmallCaps>
-          </div>
-          <select
-            aria-label="共同受訪身分" className="interview-glass-input w-full px-4 py-3 focus:outline-none"
-            value={selectedUserIdentityId}
-            onChange={(e) => onUserIdentityChange(e.target.value)}
-          >
-            {userIdentities.length === 0 ? (
-              <option value="">未綁定身份</option>
-            ) : userIdentities.map((id) => (
-              <option key={id.id} value={id.id}>{id.name}</option>
-            ))}
-          </select>
-        </section>
-
-        <section className="fade-in" style={{ animationDelay: '0.2s' }}>
-          <div className="flex items-center gap-3 mb-4">
-            <span className="interview-muted text-xs font-mono">03</span>
-            <SmallCaps className="interview-muted">THEME // 本期主題</SmallCaps>
-          </div>
-          <input
-            className="interview-glass-input w-full px-5 py-4 text-lg mb-4"
-            value={theme}
-            onChange={(e) => onThemeChange(e.target.value)}
-            placeholder="輸入採訪主題..."
-          />
-          <div className="flex flex-wrap gap-2">
-            {THEME_CHIPS.map(chip => {
-              const chipActive = theme === chip;
-              return (
-                <button
-                  key={chip}
-                  aria-pressed={chipActive}
-                  className="interview-topic px-3 py-1.5 text-sm"
-                onClick={() => onThemeChange(chip)}
-                >
-                  {chip}
-                </button>
-              );
-            })}
-          </div>
-        </section>
-      </main>
-
-      <footer className="interview-bottom-bar">
-        <button
-          className="interview-primary-btn w-full"
-          disabled={!ready}
-          onClick={onStart}
-        >
-          <Radio size={16} />
-          <span>BEGIN RECORDING // 開始錄製</span>
-        </button>
-      </footer>
-
-      {promptEditorOpen && (
-        <div className="absolute inset-0 z-50 flex items-center justify-center p-6">
-          <div className="interview-modal-scrim" onClick={() => setPromptEditorOpen(false)} />
-          <div className="relative w-full max-w-lg h-[75vh] interview-glass-panel p-6 flex flex-col z-50 fade-in">
-            <header className="flex justify-between items-center mb-6">
-              <div>
-                <SmallCaps className="interview-muted">EDITOR PROMPTS</SmallCaps>
-                <div className="text-lg mt-1">提示詞設定</div>
-              </div>
-              <button className="interview-icon-btn" aria-label="關閉" onClick={() => setPromptEditorOpen(false)}><X size={20} /></button>
-            </header>
-            <div className="flex-1 overflow-y-auto flex flex-col gap-6">
-              <div className="flex flex-col flex-1">
-                <SmallCaps className="interview-muted mb-2 block flex-shrink-0">HOST PROMPT // 主持人設定</SmallCaps>
-                <textarea
-                  className="interview-glass-panel focus:outline-none transition-opacity w-full p-4 flex-1 resize-none interview-caption leading-relaxed"
-                  value={draftHostPrompt}
-                  onChange={(e) => setDraftHostPrompt(e.target.value)}
-                />
-              </div>
-              <div className="flex flex-col flex-1">
-                <SmallCaps className="interview-muted mb-2 block flex-shrink-0">MEMORY // 短期記憶</SmallCaps>
-                <textarea
-                  className="interview-glass-panel focus:outline-none transition-opacity w-full p-4 flex-1 resize-none interview-caption leading-relaxed"
-                  value={draftMemoryPrompt}
-                  onChange={(e) => setDraftMemoryPrompt(e.target.value)}
-                />
-              </div>
-            </div>
-            <div className="flex justify-end gap-3 mt-4 pt-4 border-t">
-              <button className="px-5 py-2.5 rounded-full border text-sm" onClick={() => setPromptEditorOpen(false)}>取消</button>
-              <button className="px-5 py-2.5 rounded-full border text-sm font-medium" onClick={() => { onHostPromptSave(draftHostPrompt); onMemoryPromptSave(draftMemoryPrompt); setPromptEditorOpen(false); }}>儲存設定</button>
-            </div>
-          </div>
-        </div>
-      )}
-    </>
+      </div>
+    </PageShell>
   );
 }
+
+const PHASE_TITLES: Record<InterviewPhase, string> = {
+  opening: "錄製中",
+  host: "錄製中",
+  character: "錄製中",
+  user: "錄製中",
+  paused: "已暫停",
+  done: "錄製完成",
+  error: "錄製中斷",
+};
 
 function InterviewScreen({
   theme,
@@ -1251,6 +1390,7 @@ function InterviewScreen({
   userInput,
   error,
   canContinue,
+  composeFailed,
   canWrap,
   maxCharacterTurns,
   scrollRef,
@@ -1269,6 +1409,7 @@ function InterviewScreen({
   userInput: string;
   error: string;
   canContinue: boolean;
+  composeFailed: boolean;
   canWrap: boolean;
   maxCharacterTurns: number;
   scrollRef: RefObject<HTMLDivElement | null>;
@@ -1279,195 +1420,156 @@ function InterviewScreen({
   onWrap: () => void;
   onAbort: () => void;
 }) {
-  const characterNameById = useMemo(
-    () => Object.fromEntries(characters.map((c) => [c.id, c.name])),
+  const characterById = useMemo(
+    () => Object.fromEntries(characters.map((c) => [c.id, c])) as Record<string, Character | undefined>,
     [characters],
   );
-  const guestLabel = characters.map(c => c.name).join("、") || "嘉賓";
-  const turns = messages.filter(m => m.role === 'character').length;
+  const guestLabel = characters.map((c) => c.name).join("、") || "嘉賓";
+  const turns = messages.filter((m) => m.role === "character").length;
+  const scrollState = useScrollState(scrollRef, 0.32);
+  const live = phase === "opening" || phase === "host" || phase === "character" || phase === "user";
 
   return (
-    <>
-      <header className="interview-header">
-        <button className="interview-icon-btn" aria-label="離開錄製" onClick={onAbort}>
-          <X size={20} />
-        </button>
-        <div className="flex flex-col items-center">
-          <SmallCaps className="interview-muted flex items-center gap-2">
-            <span className="w-1.5 h-1.5 rounded-full interview-lamp"></span>
-            ON AIR // 錄製中
-          </SmallCaps>
-          <div className="text-xs font-mono mt-1">ROUND {turns}/{maxCharacterTurns}</div>
-        </div>
-        <div className="w-10"></div>
-      </header>
+    <PageShell
+      className={`interview-reading interview-recording ${scrollState}`}
+      title={<Wordmark />}
+      leftAction={<IconButton label="離開錄製" onClick={onAbort}><X size={22} strokeWidth={1.3} /></IconButton>}
+      bodyRef={scrollRef}
+      footer={(
+        <footer
+          className="interview-foot"
+          key={live && phase !== "user" ? "live" : phase}
+          /* 打字時按按鈕不搶走輸入框的焦點：一失焦底部留白會變回來，按鈕往上跳，這一下就按空了 */
+          onMouseDown={(e) => { if ((e.target as Element).tagName !== "TEXTAREA") e.preventDefault(); }}
+        >
+          {phase === "user" ? (
+            <>
+              <div className="interview-reply-box">
+                <textarea
+                  rows={1}
+                  aria-label="你的回應"
+                  value={userInput}
+                  onChange={(e) => onUserInputChange(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                      e.preventDefault();
+                      onSubmitUserAnswer();
+                    }
+                  }}
+                  placeholder="輪到你說了"
+                />
+                <button type="button" className="interview-new" disabled={!userInput.trim()} aria-label="傳送回應" onClick={onSubmitUserAnswer}>
+                  <i aria-hidden="true"><ArrowUp size={18} strokeWidth={1.5} /></i>
+                </button>
+              </div>
+              {canWrap && <button type="button" className="interview-quiet" onClick={onWrap}>提前結稿</button>}
+            </>
+          ) : phase === "done" ? (
+            <ActionBar label="結稿成刊" icon={<ArrowRight size={18} strokeWidth={1.5} />} onClick={onWrap} />
+          ) : phase === "error" && canWrap && (composeFailed || !canContinue) ? (
+            <>
+              <ActionBar strong label="重試出刊" icon={<RotateCcw size={16} strokeWidth={1.5} />} onClick={onWrap} />
+              {canContinue ? <button type="button" className="interview-quiet" onClick={onContinue}>回去繼續錄製</button> : null}
+            </>
+          ) : phase === "paused" || phase === "error" ? (
+            <>
+              {phase === "paused" || canContinue ? (
+                <ActionBar label="繼續錄製" icon={<Mic size={16} strokeWidth={1.5} />} onClick={onContinue} />
+              ) : null}
+              {canWrap ? <button type="button" className="interview-quiet" onClick={onWrap}>保留實錄並成刊</button> : null}
+            </>
+          ) : (
+            <div className="interview-live">
+              <span>{pendingLabel || "準備中"}<span className="interview-meter" aria-hidden="true"><i /><i /><i /><i /><i /></span></span>
+              <button type="button" className="interview-new" onClick={onPause} aria-label="暫停錄製" title="暫停錄製">
+                <i aria-hidden="true"><Pause size={15} strokeWidth={1.6} /></i>
+              </button>
+            </div>
+          )}
+        </footer>
+      )}
+    >
+      <div className="interview-sheet interview-session">
+        <div className="interview-studio" aria-hidden="true" />
+        <Opening
+          label={<span className="interview-phase" key={PHASE_TITLES[phase]} role="status"><i className="interview-lamp" data-live={live ? "" : undefined} aria-hidden="true" />{composeFailed && phase === "error" ? "出刊失敗" : PHASE_TITLES[phase]}</span>}
+          side={`第 ${turns} 回／共 ${maxCharacterTurns} 回`}
+        />
+        <CoverTitle text={theme} />
 
-      <main className="interview-scroll interview-session px-4 pt-6 pb-32 scroll-smooth" ref={scrollRef}>
-        <div className="text-center mb-10 fade-in">
-          <SmallCaps className="interview-muted">EPISODE // 本期</SmallCaps>
-          <h2 className="text-2xl font-medium mt-2 mb-2">{theme}</h2>
-          <div className="text-xs interview-muted font-mono">GUEST: {guestLabel}</div>
-          <div className="w-12 h-px interview-rule mx-auto mt-6"></div>
-        </div>
+        <p className="interview-session-credits"><IssueCredits guests={guestLabel} user="你" /></p>
 
-        <div className="flex flex-col gap-6">
+        <div className="interview-script">
           {messages.map((message) => {
-            const isHost = message.role === "host";
-            const isSpecial = message.kind === "intro" || message.kind === "outro";
-            const speakerName = message.speakerName || (message.speakerCharacterId ? characterNameById[message.speakerCharacterId] : null) || guestLabel;
-
-            if (isHost) {
+            if (message.role === "host") {
+              const aside = message.kind === "intro" || message.kind === "outro";
               return (
-                <div key={message.id} className="py-6 my-2 border-y interview-host flex flex-col items-center text-center">
-                  <div className="flex items-center gap-2 mb-3">
-                    <span className="w-1.5 h-1.5 interview-rule rotate-45"></span>
-                    <SmallCaps className="interview-muted tracking-widest">{isSpecial ? `NARRATOR // 旁白` : `HOST // ${INTERVIEW_MAGAZINE_HOST_NAME}`}</SmallCaps>
-                    <span className="w-1.5 h-1.5 interview-rule rotate-45"></span>
-                  </div>
-                  <p className={`text-[calc(16px*var(--app-text-scale,1))] leading-relaxed max-w-[90%] mx-auto ${isSpecial ? 'interview-muted font-serif' : 'font-medium'}`}>
-                    {message.content}
-                  </p>
-                  {message.kind === "question" && (
-                    <div className="mt-4 interview-caption font-mono interview-muted border rounded-full px-3 py-1 flex items-center gap-2">
-                      <span className="w-1 h-1 rounded-full interview-rule"></span>
-                      TARGET ▹ {message.target === "user" ? "YOU" : message.targetCharacterName?.toUpperCase() || "GUEST"}
-                    </div>
+                <div key={message.id} className="interview-line" data-role={aside ? "aside" : "host"}>
+                  {aside ? null : (
+                    <small>
+                      {INTERVIEW_MAGAZINE_HOST_NAME}
+                      {message.kind === "question" ? <span>問 {message.target === "user" ? "你" : message.targetCharacterName || "嘉賓"}</span> : null}
+                    </small>
                   )}
+                  <p>{message.content}</p>
                 </div>
               );
             }
-
-            const isUser = message.role === "user";
-
+            if (message.role === "user") {
+              return (
+                <div key={message.id} className="interview-line" data-role="user">
+                  <small>你</small>
+                  <p>{message.content}</p>
+                </div>
+              );
+            }
+            const speaker = message.speakerCharacterId ? characterById[message.speakerCharacterId] : characters[0];
+            const speakerName = message.speakerName || speaker?.name || guestLabel;
             return (
-              <div key={message.id} className={`flex flex-col ${isUser ? 'items-end' : 'items-start'}`}>
-                <div className="interview-glass-panel interview-reply p-4 max-w-[85%]">
-                  <SmallCaps className={`mb-1 block interview-muted ${isUser ? "text-right" : ""}`}>
-                    {isUser ? 'YOU // 共同受訪' : `[ ${speakerName.toUpperCase()} ]`}
-                  </SmallCaps>
-                  <p className="text-[calc(15px*var(--app-text-scale,1))] leading-relaxed whitespace-pre-wrap">
-                    {message.content}
-                  </p>
+              <div key={message.id} className="interview-line" data-role="guest">
+                <Avatar src={speaker?.avatar} name={speakerName} />
+                <div>
+                  <small>{speakerName}</small>
+                  <p>{message.content}</p>
                 </div>
               </div>
             );
           })}
 
-          {(phase === "opening" || phase === "host" || phase === "character") && (
-            <div className="interview-typing flex items-center gap-3 py-4 interview-muted text-sm">
-              <span className="font-mono text-xs">{pendingLabel || "WAITING"}</span>
-              <span><i></i><i></i><i></i></span>
-            </div>
-          )}
-
-          {phase === "paused" && (
-            <div className="interview-glass-panel p-4">
-              <div className="font-medium text-sm mb-1">PAUSED // 錄製已暫停</div>
-              <p className="text-xs">點選下方繼續按鈕，從中斷位置接著錄製。</p>
-            </div>
-          )}
-
+          {phase === "paused" && <p className="interview-notice">錄製先停在這裡。按「繼續錄製」，從中斷的位置接著說。</p>}
           {phase === "error" && (
-            <div className="interview-glass-panel p-4 interview-warning">
-              <div className="font-medium text-sm mb-1">INTERRUPTED // 錄製中斷</div>
-              <p className="text-xs">{error}</p>
+            <div className="interview-notice" data-tone="error" role="alert">
+              <strong>{composeFailed ? "出刊失敗" : "錄製中斷"}</strong>
+              <p>{error}</p>
             </div>
           )}
         </div>
-      </main>
-
-      <footer className="absolute bottom-0 left-0 right-0 p-4 interview-console">
-        {phase === "user" ? (
-          <div className="flex flex-col gap-3">
-            <div className="interview-glass-input rounded-full p-1.5 flex items-center">
-              <textarea
-                className="flex-1 bg-transparent border-none text-[calc(15px*var(--app-text-scale,1))] px-4 py-2 max-h-24 resize-none focus:outline-none focus:ring-0"
-                rows={1}
-                value={userInput}
-                onChange={(e) => onUserInputChange(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && !e.shiftKey) {
-                    e.preventDefault();
-                    onSubmitUserAnswer();
-                  }
-                }}
-                placeholder="傳送回應..."
-              />
-              <button
-                className="w-10 h-10 rounded-full flex items-center justify-center transition-opacity flex-shrink-0 interview-send"
-                disabled={!userInput.trim()}
-                aria-label="傳送回應" onClick={onSubmitUserAnswer}
-              >
-                <Send size={16} className={userInput.trim() ? "ml-0.5" : ""} />
-              </button>
-            </div>
-            {canWrap && (
-              <button className="text-xs font-mono interview-muted py-1 text-center" onClick={onWrap}>
-                [ 提前結稿 // WRAP NOW ]
-              </button>
-            )}
-          </div>
-        ) : phase === "done" ? (
-          <button className="interview-primary-btn w-full" onClick={onWrap}>
-            <Sparkles size={16} />
-            <span className="font-medium">結稿成刊 // COMPOSE ARTICLE</span>
-          </button>
-        ) : phase === "paused" ? (
-          <div className="flex flex-col gap-3">
-            <button className="interview-primary-btn w-full" onClick={onContinue}>
-              <Radio size={16} />
-              <span className="font-medium">繼續錄製 // CONTINUE</span>
-            </button>
-            {canWrap ? (
-              <button className="text-xs font-mono interview-muted py-1 text-center" onClick={onWrap}>
-                [ 保留實錄併成刊 // WRAP NOW ]
-              </button>
-            ) : null}
-          </div>
-        ) : phase === "error" ? (
-          <div className="flex flex-col gap-3">
-            {canContinue ? (
-              <button className="interview-primary-btn w-full" onClick={onContinue}>
-                <Radio size={16} />
-                <span className="font-medium">繼續錄製 // CONTINUE</span>
-              </button>
-            ) : null}
-            {canWrap ? (
-              <button className="interview-primary-btn w-full interview-secondary" onClick={onWrap}>
-                <span>保留實錄併成刊</span>
-              </button>
-            ) : null}
-          </div>
-        ) : (
-          <div className="h-14 flex items-center justify-center">
-            <button
-              className="interview-pulse-glow w-14 h-14 rounded-full flex items-center justify-center border transition-opacity active:scale-95"
-              onClick={onPause}
-              aria-label="暫停錄製"
-              title="暫停錄製"
-            >
-              <Pause size={18} />
-            </button>
-          </div>
-        )}
-      </footer>
-    </>
+      </div>
+    </PageShell>
   );
 }
 
-function GeneratingScreen({ onBack }: { onBack: () => void }) {
+function GeneratingScreen({ theme, issueNumber, onBack }: { theme: string; issueNumber: number; onBack: () => void }) {
   return (
-    <div className="absolute inset-0 z-50 flex flex-col items-center justify-center interview-press">
-      <div className="flex flex-col items-center text-center fade-in relative z-50 p-8 interview-glass-panel w-4/5 max-w-sm">
-        <Loader2 size={32} className="interview-spin mb-6" />
-        <SmallCaps className="interview-muted mb-2">COMPOSING ISSUE</SmallCaps>
-        <div className="font-display text-2xl font-medium tracking-widest mb-2">IN PRESS</div>
-        <p className="interview-muted text-sm">正在整理實錄與排版，請稍候...</p>
-        <button className="mt-8 interview-muted text-xs font-mono" aria-label="返回" onClick={onBack}>
-          [ CANCEL // 取消 ]
-        </button>
-      </div>
-    </div>
+    <PageShell
+      className="interview-home interview-press"
+      title={<Wordmark />}
+      onBack={onBack}
+      footer={(
+        <footer className="interview-foot interview-home-foot">
+          <button type="button" className="interview-foot-link" onClick={onBack}>取消排版</button>
+        </footer>
+      )}
+    >
+      <CoverFace
+        number={issueNumber}
+        quote={{ text: "正在排版，請稍候。", quoted: false, speaker: "" }}
+        theme={theme || "這一期正在成形"}
+        credits="實錄正在整理成刊，印好就會翻開。"
+      >
+        <div className="interview-press-line" role="status" aria-label="排版中" />
+      </CoverFace>
+    </PageShell>
   );
 }
 
@@ -1480,104 +1582,79 @@ function ArticleScreen({
 }) {
   const guestNames = getIssueGuestNames(issue);
   const guestLabel = guestNames.join("、") || issue.characterName;
+  const title = issue.article.title || issue.theme;
+  const guests = issue.guestSnapshots?.length
+    ? issue.guestSnapshots.map((guest) => ({ id: guest.characterId, name: guest.characterName, avatar: guest.characterSnapshot?.avatar }))
+    : [{ id: issue.characterId, name: issue.characterName, avatar: issue.characterSnapshot?.avatar }];
+  const qa = issue.article.qa ?? [];
+  const bodyRef = useRef<HTMLDivElement | null>(null);
+  const scrollState = useScrollState(bodyRef, 0.48);
 
   return (
-    <div className="interview-article-open absolute inset-0 z-40 overflow-hidden flex flex-col">
-      <div className="interview-leaf" aria-hidden="true">
-        <div className="interview-masthead">
-          <span>PRESENCE</span>
-          <p className="font-cn">在場 · 人物特寫</p>
-          <SmallCaps>ISSUE NO.{String(issue.issueNumber).padStart(2, "0")}</SmallCaps>
-        </div>
-        <IssueCover issue={issue} />
-      </div>
-      <header className="interview-header">
-        <button className="w-10 h-10 flex items-center justify-center interview-muted" aria-label="返回" onClick={onBack}>
-          <ChevronLeft size={22} />
-        </button>
-        <SmallCaps className="interview-muted tracking-widest">ISSUE NO.{String(issue.issueNumber).padStart(2, "0")}</SmallCaps>
-        <div className="w-10"></div>
-      </header>
+    <>
+      <PageShell title={<Wordmark />} onBack={onBack} bodyRef={bodyRef} className={`interview-reading ${scrollState}`}>
+        <article className="interview-sheet interview-article">
+          <div className="interview-studio" aria-hidden="true" />
+          <Opening caps={`ISSUE NO. ${issueNo(issue.issueNumber)}`} label="人物特寫" side={formatDate(issue.createdAt)} />
+          <CoverTitle as="h1" text={title} />
+          {issue.article.subtitle ? <Deck text={issue.article.subtitle} /> : null}
 
-      <main className="interview-scroll interview-paper pt-10 pb-32">
-        <article className="max-w-2xl mx-auto">
-          <div className="text-center mb-12 fade-in">
-            <SmallCaps className="interview-muted mb-6 block">PRESENCE // THE INTERVIEW</SmallCaps>
-            <h1 className="font-display text-3xl md:text-4xl font-medium leading-tight mb-4">
-              {issue.article.title}
-            </h1>
-            <p className="font-serif interview-muted text-lg mb-8">
-              {issue.article.subtitle}
-            </p>
-            <div className="flex items-center justify-center gap-3">
-              <span className="w-8 h-px interview-rule"></span>
-              <span className="interview-muted text-xs font-mono tracking-widest">GUEST: {guestLabel}</span>
-              <span className="w-8 h-px interview-rule"></span>
-            </div>
+          <div className="interview-credits">
+            <span className="interview-faces">{guests.slice(0, 4).map((guest) => <Avatar key={guest.id} src={guest.avatar} name={guest.name} />)}</span>
+            <span>
+              <strong><IssueCredits guests={guestLabel} user={getUserLabel(issue.userName)} /></strong>
+              <small>本期主題　{issue.theme}</small>
+            </span>
           </div>
 
-          <div className="interview-prose space-y-6 font-cn text-[calc(15px*var(--app-text-scale,1))] leading-loose fade-in" style={{ animationDelay: '0.2s' }}>
-            {issue.article.body.map((p, i) => (
-              <p key={i}>
-                {p}
-              </p>
-            ))}
+          <div className="interview-prose">
+            {(issue.article.body ?? []).map((p, i) => <p key={i}>{p}</p>)}
           </div>
 
           {issue.article.pullQuote && (
-            <div className="my-14 py-8 border-y text-center relative">
-              <span className="interview-quote" aria-hidden="true">“</span>
-              <p className="font-serif text-xl leading-relaxed">
-                {issue.article.pullQuote}
-              </p>
-              <SmallCaps className="interview-muted mt-6 block">— {issue.characterName}</SmallCaps>
-            </div>
+            <blockquote>
+              <CoverQuote text={issue.article.pullQuote} quoted full />
+              <cite>{getCoverQuote(issue).speaker}</cite>
+            </blockquote>
           )}
 
-          {issue.article.qa.length > 0 && (
-            <div className="mt-16">
-              <div className="flex items-center gap-4 mb-8">
-                <h2 className="font-display text-2xl">Q&A</h2>
-                <div className="flex-1 h-px interview-rule"></div>
-                <SmallCaps className="interview-muted">PRECISION CUTS</SmallCaps>
-              </div>
-              <div className="space-y-8">
-                {issue.article.qa.map((qa, i) => (
-                  <div key={i} className="interview-answer">
-                    <div className="flex gap-4 mb-3">
-                      <span className="font-display font-medium interview-muted">Q.</span>
-                      <p className="font-medium leading-relaxed">{qa.q}</p>
-                    </div>
-                    <div className="flex gap-4">
-                      <span className="font-display interview-muted">A.</span>
-                      <p className="leading-relaxed">{qa.a}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
+          {qa.length > 0 && (
+            <section className="interview-qa">
+              <Strip left="快問快答" right="Q & A" />
+              {qa.map((item, i) => (
+                <dl key={i}>
+                  <dt>{item.q}</dt>
+                  <dd>{item.a}</dd>
+                </dl>
+              ))}
+            </section>
           )}
 
-          <div className="mt-16 pt-8 border-t">
-            <SmallCaps className="interview-muted mb-4 block">TRANSCRIPT // 原始訪談實錄</SmallCaps>
-            <details className="group">
-              <summary className="interview-muted text-sm font-mono cursor-pointer flex items-center gap-2 outline-none select-none">
-                <ChevronRight size={16} className="group-open:rotate-90 transition-transform" />
-                [ VIEW FULL TRANSCRIPT ]
-              </summary>
-              <pre className="mt-6 p-6 interview-glass-panel interview-muted text-[calc(13px*var(--app-text-scale,1))] whitespace-pre-wrap font-cn leading-relaxed overflow-x-hidden">
-                {formatInterviewTranscript(issue.transcript, issue.characterName, issue.userName, getIssueCharacterNameMap(issue))}
-              </pre>
-            </details>
-          </div>
+          <details>
+            <summary>原始訪談實錄<ChevronRight size={17} strokeWidth={1.3} aria-hidden="true" /></summary>
+            <pre>{formatInterviewTranscript(issue.transcript, issue.characterName, issue.userName, getIssueCharacterNameMap(issue))}</pre>
+          </details>
 
-          <div className="mt-20 pt-8 border-t text-center">
-            <SmallCaps className="interview-muted block mb-2">END // 完</SmallCaps>
-            <div className="interview-muted text-xs font-mono">{new Date(issue.createdAt).toLocaleDateString("en-US")}</div>
-          </div>
+          <p className="interview-end">PRESENCE</p>
         </article>
-      </main>
-    </div>
+      </PageShell>
+      {/* 打開時封面往左翻開 */}
+      <div className="interview-leaf interview-home" aria-hidden="true">
+        <div className="page-header">
+          <div className="page-header-safe-area" />
+          <div className="page-header-content"><span /><span className="page-title"><Wordmark /></span><span /></div>
+        </div>
+        <CoverFace
+          number={issue.issueNumber}
+          quote={getCoverQuote(issue)}
+          theme={title}
+          credits={<IssueCredits guests={guestLabel} user={getUserLabel(issue.userName)} />}
+        >
+          <div className="interview-read"><button type="button" tabIndex={-1} disabled><span>閱讀專訪 <LongArrow /></span></button></div>
+        </CoverFace>
+        <div className="interview-foot interview-home-foot"><span className="interview-foot-link">未完成錄製</span></div>
+      </div>
+    </>
   );
 }
 

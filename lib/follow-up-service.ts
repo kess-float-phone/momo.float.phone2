@@ -953,7 +953,7 @@ export function handleFollowUpMediaAction(
         });
     } else {
         newStatus = "declined";
-        sysText = `${charName}退回了${userName}的轉賬`;
+        sysText = `${charName}退回了${userName}的轉帳`;
         rawResponseText = `[${charName}退回了${userName}的轉賬]`;
     }
 

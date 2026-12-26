@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Gift, PackageCheck, Search, UserRound, X } from "lucide-react";
+import { RoomSheet } from "./room-sheet";
 import type { Character } from "@/lib/character-types";
 import type { ShoppingGiftCandidate } from "@/lib/shopping-gift-utils";
 
@@ -39,10 +40,11 @@ export function GiftPickerModal({ gifts, isGroup, recipients = [], onSend, onClo
     const canSend = Boolean(selectedGift && (!isGroup || selectedRecipient));
 
     return (
+        <RoomSheet>
         <div className="modal-overlay" onClick={onClose}>
             <div
                 onClick={e => e.stopPropagation()}
-                className="w-[340px] max-w-[calc(100vw-32px)] max-h-[78vh] rounded-[24px] text-[var(--c-text)] overflow-hidden flex flex-col"
+                className="room-sheet-panel w-[340px] max-w-[calc(100vw-32px)] max-h-[78vh] rounded-[24px] text-[var(--c-text)] overflow-hidden flex flex-col"
                 style={{
                     background: "linear-gradient(180deg, var(--c-card) 0%, color-mix(in srgb, var(--c-input) 42%, var(--c-card)) 100%), var(--c-panel)",
                     boxShadow: "0 24px 60px rgba(0,0,0,0.24)",
@@ -51,7 +53,7 @@ export function GiftPickerModal({ gifts, isGroup, recipients = [], onSend, onClo
                 <div className="px-4 pt-4 pb-3 flex items-center justify-between gap-3">
                     <div className="flex items-center gap-2 min-w-0">
                         <div
-                            className="w-10 h-10 rounded-2xl flex items-center justify-center shrink-0"
+                            className="room-sheet-icon w-10 h-10 rounded-2xl flex items-center justify-center shrink-0"
                             style={{ background: "color-mix(in srgb, var(--c-success) 14%, var(--c-input))" }}
                         >
                             <Gift size={19} strokeWidth={1.8} />
@@ -65,7 +67,7 @@ export function GiftPickerModal({ gifts, isGroup, recipients = [], onSend, onClo
                         type="button"
                         aria-label="關閉"
                         onClick={onClose}
-                        className="w-9 h-9 rounded-full bg-[var(--c-input)] flex items-center justify-center"
+                        className="room-sheet-x w-9 h-9 rounded-full bg-[var(--c-input)] flex items-center justify-center"
                     >
                         <X size={16} />
                     </button>
@@ -83,7 +85,8 @@ export function GiftPickerModal({ gifts, isGroup, recipients = [], onSend, onClo
                                             key={recipient.id}
                                             type="button"
                                             onClick={() => setSelectedRecipientId(recipient.id)}
-                                            className="h-9 px-3 rounded-full flex items-center gap-1.5 shrink-0 ts-12"
+                                            data-on={selected || undefined}
+                                            className="room-sheet-pick h-9 px-3 rounded-full flex items-center gap-1.5 shrink-0 ts-12"
                                             style={{
                                                 background: selected ? "color-mix(in srgb, var(--c-success) 18%, var(--c-input))" : "color-mix(in srgb, var(--c-input) 82%, transparent)",
                                                 color: selected ? "var(--c-success)" : "var(--c-text)",
@@ -100,7 +103,7 @@ export function GiftPickerModal({ gifts, isGroup, recipients = [], onSend, onClo
                     )}
 
                     <div
-                        className="h-11 rounded-2xl bg-[var(--c-input)] px-3 flex items-center gap-2"
+                        className="room-sheet-field h-11 rounded-2xl bg-[var(--c-input)] px-3 flex items-center gap-2"
                         style={{ boxShadow: "inset 0 1px 0 rgba(255,255,255,0.22)" }}
                     >
                         <Search size={15} className="text-[var(--c-icon)] shrink-0" />
@@ -112,9 +115,9 @@ export function GiftPickerModal({ gifts, isGroup, recipients = [], onSend, onClo
                         />
                     </div>
 
-                    <div className="overflow-y-auto hide-scrollbar flex flex-col gap-2 pr-0.5" style={{ maxHeight: "330px" }}>
+                    <div data-sheet-scroll="" className="overflow-y-auto hide-scrollbar flex flex-col gap-2 pr-0.5" style={{ maxHeight: "330px" }}>
                         {filteredGifts.length === 0 ? (
-                            <div className="rounded-2xl bg-[var(--c-input)]/70 px-4 py-8 text-center">
+                            <div className="room-sheet-empty rounded-2xl bg-[var(--c-input)]/70 px-4 py-8 text-center">
                                 <PackageCheck size={28} className="mx-auto mb-2 text-[var(--c-icon)]" />
                                 <div className="ts-13 font-medium">暫無可送禮物</div>
                                 <div className="ts-12 text-[var(--c-icon)] mt-1 leading-5">
@@ -128,7 +131,9 @@ export function GiftPickerModal({ gifts, isGroup, recipients = [], onSend, onClo
                                     key={gift.id}
                                     type="button"
                                     onClick={() => setSelectedGiftId(gift.id)}
-                                    className="w-full rounded-2xl p-3 text-left flex gap-3 transition-transform active:scale-[0.99]"
+                                    data-on={selected || undefined}
+                                    data-hg-split=""
+                                    className="room-sheet-gift w-full rounded-2xl p-3 text-left flex gap-3 transition-transform active:scale-[0.99]"
                                     style={{
                                         background: selected ? "color-mix(in srgb, var(--c-success) 16%, var(--c-input))" : "color-mix(in srgb, var(--c-input) 88%, var(--c-card))",
                                         boxShadow: selected
@@ -137,12 +142,12 @@ export function GiftPickerModal({ gifts, isGroup, recipients = [], onSend, onClo
                                     }}
                                 >
                                     <div
-                                        className="w-14 h-14 rounded-2xl bg-[var(--c-card)] flex items-center justify-center ts-24 shrink-0"
+                                        className="room-sheet-icon w-14 h-14 rounded-2xl bg-[var(--c-card)] flex items-center justify-center ts-24 shrink-0"
                                         style={{ boxShadow: "0 6px 16px rgba(0,0,0,0.05)" }}
                                     >
                                         {gift.previewIcon || <Gift size={22} />}
                                     </div>
-                                    <div className="min-w-0 flex-1">
+                                    <div data-hg-split="" className="min-w-0 flex-1">
                                         <div className="ts-14 font-semibold truncate">{gift.productName}</div>
                                         <div className="ts-12 text-[var(--c-icon)] mt-1 truncate">
                                             {gift.merchantLabel} · {gift.quantityLabel}
@@ -162,7 +167,7 @@ export function GiftPickerModal({ gifts, isGroup, recipients = [], onSend, onClo
                     <button
                         type="button"
                         onClick={onClose}
-                        className="h-11 rounded-2xl flex-1 ts-14 font-semibold text-[var(--c-text)]"
+                        className="room-sheet-back h-11 rounded-2xl flex-1 ts-14 font-semibold text-[var(--c-text)]"
                         style={{ background: "color-mix(in srgb, var(--c-input) 82%, transparent)" }}
                     >
                         取消
@@ -174,7 +179,7 @@ export function GiftPickerModal({ gifts, isGroup, recipients = [], onSend, onClo
                             if (!selectedGift) return;
                             onSend(selectedGift, selectedRecipient);
                         }}
-                        className="h-11 rounded-2xl flex-1 ts-14 font-semibold"
+                        className="room-sheet-go h-11 rounded-2xl flex-1 ts-14 font-semibold"
                         style={{ background: canSend ? "var(--c-success)" : "var(--c-icon)", color: canSend ? "#fff" : "var(--c-panel)" }}
                     >
                         送出
@@ -182,5 +187,6 @@ export function GiftPickerModal({ gifts, isGroup, recipients = [], onSend, onClo
                 </div>
             </div>
         </div>
+        </RoomSheet>
     );
 }

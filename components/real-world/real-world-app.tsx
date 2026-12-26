@@ -3,6 +3,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { PageShell } from "@/components/ui/page-shell";
+import { useHomeGlass } from "@/components/ui/use-home-glass";
 import { Toggle } from "@/components/ui/form";
 import { loadCharacters, saveCharacters } from "@/lib/character-storage";
 import { MEET_OPTIONS, RELATION_OPTIONS, defaultMeetModeForView } from "@/lib/real-world/relationship";
@@ -84,6 +85,8 @@ export function RealWorldApp({ onClose }: { onClose: () => void }) {
   const [quietMsg, setQuietMsg] = useState("");
   const [chars, setChars] = useState<CharLite[]>([]);
   const [openId, setOpenId] = useState<string | null>(null);
+  // 跟設定同一套；桌面也能直接打開這頁，所以自己掛
+  useHomeGlass(true, openId ?? "");
   const [busy, setBusy] = useState(false);
   const [refreshMsg, setRefreshMsg] = useState("");
   const [, setTick] = useState(0);
@@ -371,7 +374,7 @@ export function RealWorldApp({ onClose }: { onClose: () => void }) {
                 <span className="rw-label">氣象署授權碼（選填）</span>
                 <input className="rw-input" value={settings.cwaAuthCode ?? ""} placeholder="CWA-…" autoComplete="off" spellCheck={false}
                   onChange={e => update(s => ({ ...s, cwaAuthCode: e.target.value.trim() }))} />
-                <p className="rw-hint">填了之後，台灣縣市的天氣改用中央氣象署預報；到氣象資料開放平臺免費申請</p>
+                <p className="rw-hint">填了之後，台灣縣市的天氣改用中央氣象署預報；到氣象資料開放平台免費申請</p>
               </div>
             </>
           )}

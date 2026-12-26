@@ -17,7 +17,7 @@ export type HoldToTalkRecState = "idle" | "recording" | "transcribing";
 const MIN_RECORDING_MS = 400;
 
 export type HoldToTalkOptions = {
-    /** 用於按角色繫結解析識別配置 */
+    /** 用於按角色繫結解析辨識設定 */
     characterId?: string;
     /** 當前是否允許開始錄音（如通話狀態是否 IDLE） */
     canStart: () => boolean;
@@ -106,11 +106,11 @@ export function useHoldToTalk(options: HoldToTalkOptions): HoldToTalkHandle {
             const blob = await recording.stop();
             if (!blob) { fail("沒有錄到聲音"); return; }
             const config = resolveCloudSttConfig(optionsRef.current.characterId);
-            if (!config) { fail("未找到可用的語音識別配置"); return; }
+            if (!config) { fail("找不到可用的語音辨識設定"); return; }
             const text = await transcribeAudioBlob(blob, config);
             if (!mountedRef.current) return;
             setRecState("idle");
-            if (!text.trim()) { fail("沒有識別到內容"); return; }
+            if (!text.trim()) { fail("沒有辨識到內容"); return; }
             setError("");
             optionsRef.current.onTranscript(text.trim());
         } catch (e) {

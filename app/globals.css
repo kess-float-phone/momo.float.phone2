@@ -6,6 +6,8 @@
 @import "../styles/phone-shell.css";
 @import "../styles/widgets.css";
 @import "../styles/chat.css";
+@import "../styles/notice-bars.css";
+@import "../styles/chat-tabbar.css";
 @import "../styles/character.css";
 @import "../styles/animations.css";
 @import "../styles/music.css";
@@ -14,6 +16,15 @@
 @import "../styles/settings.css";
 @import "../styles/motion.css";
 @import "../styles/art-page.css";
+@import "../styles/moments-art.css";
+@import "../styles/chat-motion.css";
+@import "../styles/chat-list.css";
+@import "../styles/chat-input-row.css";
+@import "../styles/chat-room-motion.css";
+@import "../styles/chat-room-art.css";
+@import "../styles/chat-info-art.css";
+@import "../styles/chat-call-art.css";
+@import "../styles/chat-sheets-art.css";
 @import "../styles/package.css";
 @import "../styles/hot-news.css";
 @import "../styles/threads.css";
@@ -41,6 +52,7 @@
 @import "../styles/qa.css";
 @import "../styles/atelier-type.css";
 @import "../styles/atelier-tc-light.css";
+@import "../styles/home-glass.css";
 @import "../styles/handwriting-tc.css";
 @import "../styles/character-signature.css";
 @import "../styles/game-hall.css";

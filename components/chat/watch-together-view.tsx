@@ -4,9 +4,10 @@
 // 畫面開在私聊裡；下方小聊天條走同一個私聊（送出與回覆都交給 chat-room 的原路徑，這裡不另開引擎）。
 // 只在畫面開著時才把「片名、播到哪、字幕」交給提示詞（lib/watch-together.ts 的即時狀態）。
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ChevronLeft, ImagePlus, Pause, Play, Send } from "lucide-react";
 import type { ChatMessage } from "@/lib/chat-storage";
+import { CallPhoto, CallSky, useCallSides } from "./call-sky";
 import {
   buildWatchEmbedUrl,
   clearWatchSession,
@@ -81,6 +82,14 @@ export function WatchTogetherView({ chatSessionId, characterName, messages, isGe
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const logRef = useRef<HTMLDivElement>(null);
+  // 聊天室是天空就接同一片天空，放了自己的背景圖就用那張圖；使用者自己改過聊天外觀就照舊（styles/chat-call-art.css）
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [art, setArt] = useState<"sky" | "photo" | null>(null);
+  useLayoutEffect(() => {
+    const room = rootRef.current?.closest<HTMLElement>("[data-room-art]")?.dataset.roomArt;
+    setArt(room === "photo" ? "photo" : room === "" ? "sky" : null);
+  }, []);
+  useCallSides(rootRef, !!art);
   const posRef = useRef(0);
   const playingRef = useRef(false);
   const titleRef = useRef("");
@@ -263,7 +272,8 @@ export function WatchTogetherView({ chatSessionId, characterName, messages, isGe
   const resumeSession = session && !target && !resumed ? session : null;
 
   return (
-    <div className="watch-overlay" data-ui="watch-together" role="dialog" aria-label="一起看">
+    <div ref={rootRef} className="watch-overlay" data-ui="watch-together" role="dialog" aria-label="一起看" {...(art ? { "data-call-art": art } : {})}>
+      {art === "sky" ? <CallSky /> : art && <CallPhoto />}
       <header className="watch-header">
         <button type="button" className="page-back-btn" onClick={onClose} aria-label="先離開（片會記得播到哪）">
           <ChevronLeft size={24} strokeWidth={1.5} />
@@ -367,7 +377,8 @@ export function WatchTogetherView({ chatSessionId, characterName, messages, isGe
           </div>
           <p className="watch-hint">{SCREENSHOT_HINT}</p>
           {note && <p className="watch-error">{note}</p>}
-          <div className="watch-compose">
+          {/* 打字時按按鈕不搶走輸入框的焦點：一失焦底部留白會變回來，按鈕往上跳就按空了 */}
+          <div className="watch-compose" onMouseDown={(e) => { if ((e.target as Element).closest("button")) e.preventDefault(); }}>
             <button type="button" className="watch-icon-btn" onClick={() => fileRef.current?.click()} aria-label="傳一張截圖給他">
               <ImagePlus size={20} strokeWidth={1.6} />
             </button>

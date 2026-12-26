@@ -43,13 +43,13 @@ export function RegexList({ data }: RegexListProps) {
                         <div className="ui-collapsible-body">
                             <div className="mt-3 space-y-3">
                                 <div>
-                                    <div className="ts-12 mb-1" style={{ color: "var(--c-icon)" }}>Find Regex</div>
+                                    <div className="ts-12 mb-1" style={{ color: "var(--c-icon)" }}>尋找</div>
                                     <div className="p-2 rounded font-mono ts-12 break-all" style={{ background: "var(--c-card)", border: "1px solid var(--c-panel-border)", color: "var(--c-danger)" }}>
                                         {script.findRegex}
                                     </div>
                                 </div>
                                 <div>
-                                    <div className="ts-12 mb-1" style={{ color: "var(--c-icon)" }}>Replace String</div>
+                                    <div className="ts-12 mb-1" style={{ color: "var(--c-icon)" }}>替換成</div>
                                     <div className="p-2 rounded font-mono ts-12 break-all whitespace-pre-wrap" style={{ background: "var(--c-card)", border: "1px solid var(--c-panel-border)", color: "var(--c-success)" }}>
                                         {script.replaceString || "(empty)"}
                                     </div>

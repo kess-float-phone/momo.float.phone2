@@ -231,7 +231,7 @@ export function WeixinSettings({ onOpenCloudServices }: { onOpenCloudServices?: 
         try {
             const qr = await getLoginQrCode();
             if (!qr.qrcode || !qr.qrcode_img_content) {
-                throw new Error("獲取二維碼失敗");
+                throw new Error("取得 QR Code 失敗");
             }
             const imgUrl = await resolveQrImage(qr.qrcode_img_content);
             setQrImgUrl(imgUrl);
@@ -266,7 +266,7 @@ export function WeixinSettings({ onOpenCloudServices }: { onOpenCloudServices?: 
                     }
 
                     if (status.status === "expired") {
-                        setAddError("二維碼已過期，請重試");
+                        setAddError("QR Code 已過期，請重試");
                         setAddStep("select-character");
                         return;
                     }
@@ -292,7 +292,7 @@ export function WeixinSettings({ onOpenCloudServices }: { onOpenCloudServices?: 
     const statusLabel = (id: string) => {
         void statusTick;
         const bot = bots.find(item => item.id === id);
-        if (cloudSyncConfig.enabled && bot?.enabled) return "本地助手同步：小手機負責同步訊息，本地電腦負責自動回覆";
+        if (cloudSyncConfig.enabled && bot?.enabled) return "本機助手同步：小手機負責同步訊息，本機電腦負責自動回覆";
         const s = getWeixinBotStatus(id);
         if (s.status === "running") return "執行中";
         if (s.status === "error") return s.message ?? "錯誤";
@@ -307,11 +307,11 @@ export function WeixinSettings({ onOpenCloudServices }: { onOpenCloudServices?: 
     const weixinCloudDeployed = Boolean(getWeixinCloudDeployedAt()) || Boolean(cloudHeartbeat?.lastRunAt);
 
     const qrStatusText: Record<string, string> = {
-        loading: "正在獲取二維碼…",
-        wait: "請用微信掃描二維碼",
+        loading: "正在取得 QR Code…",
+        wait: "請用微信掃描 QR Code",
         scaned: "已掃描，請在微信上確認登入",
         confirmed: "登入成功！",
-        expired: "二維碼已過期",
+        expired: "QR Code 已過期",
     };
 
     return (
@@ -436,9 +436,9 @@ export function WeixinSettings({ onOpenCloudServices }: { onOpenCloudServices?: 
                     {showCloudAssistantNotes && (
                         <div className="flex flex-col gap-2 rounded-[18px] bg-black/[0.03] p-3">
                             <span className="menu-desc !mt-0">· 冷啟動：剛部署或停用較久後重新開啟時，微信側要幾分鐘才把 Bot 恢復為線上，期間回覆慢、可能顯示「暫無法連線」；停用期間收到的訊息不會補發。讓定時任務一直跑著就不會再遇到。</span>
-                            <span className="menu-desc !mt-0">· 與本地助手共用同一套邏輯和防重複鎖，可同時開啟互為備份。</span>
+                            <span className="menu-desc !mt-0">· 與本機助手共用同一套邏輯和防重複鎖，可同時開啟互為備份。</span>
                             <span className="menu-desc !mt-0">· 對方發來的圖片：在 API 設定開啟「影像識別」後角色可以看到並回應（遵循聊天資訊頁的傳入圖片數），圖片也會同步回小手機顯示；語音和檔案暫以文字佔位提示。</span>
-                            <span className="menu-desc !mt-0">· 角色發出的媒體：支援生圖照片（遵循小手機「影像生成」設定）、表情包與語音（遵循語音配置），與本地助手一致。</span>
+                            <span className="menu-desc !mt-0">· 角色發出的媒體：支援生圖照片（遵循小手機「影像生成」設定）、表情包與語音（遵循語音設定），與本機助手一致。</span>
                             <span className="menu-desc !mt-0">· 微信 token 過期後仍需回到小手機重新掃碼。</span>
                             <span className="menu-desc !mt-0">· 角色、API、預設等變更後，記得重新同步執行包。</span>
                             <span className="menu-desc !mt-0">· 停用：關掉上方「雲端輪詢」開關即可，停用後零配額消耗。</span>
@@ -470,7 +470,7 @@ export function WeixinSettings({ onOpenCloudServices }: { onOpenCloudServices?: 
                                         data-variant="muted"
                                         onClick={() => void handleSyncRuntime(bot.id)}
                                         disabled={!cloudSupabaseReady || Boolean(cloudSyncingId)}
-                                        title="同步本地助手執行包"
+                                        title="同步本機助手執行包"
                                     >
                                         {cloudSyncingId === bot.id ? <Loader2 size={14} className="animate-spin" /> : <CloudUpload size={14} />}
                                     </button>
@@ -490,7 +490,7 @@ export function WeixinSettings({ onOpenCloudServices }: { onOpenCloudServices?: 
                 <div className="ui-empty mt-2">
                     <div className="ui-icon-circle"><MessageSquare size={24} /></div>
                     <span className="menu-label font-semibold">還沒有微信 Bot</span>
-                    <span className="menu-desc max-w-[240px]">通過 iLink 協議讓 AI 角色以真實微訊號回覆訊息。</span>
+                    <span className="menu-desc max-w-[240px]">透過 iLink 協議讓 AI 角色以真實微訊號回覆訊息。</span>
                     <button className="ui-btn ui-btn-primary" onClick={() => { setAddStep("select-character"); setAddError(""); }}>
                         <Plus size={16} /> 新增 Bot
                     </button>
@@ -526,7 +526,7 @@ export function WeixinSettings({ onOpenCloudServices }: { onOpenCloudServices?: 
                             <span className="menu-label font-semibold">{characters.find(c => c.id === newCharacterId)?.name}</span>
                             <div className="w-48 h-48 rounded-lg bg-white flex items-center justify-center overflow-hidden">
                                 {qrImgUrl ? (
-                                    <img src={qrImgUrl} alt="微信登入二維碼" className="w-full h-full object-contain" />
+                                    <img src={qrImgUrl} alt="微信登入 QR Code" className="w-full h-full object-contain" />
                                 ) : (
                                     <Loader2 size={28} className="animate-spin opacity-30" />
                                 )}
@@ -536,7 +536,7 @@ export function WeixinSettings({ onOpenCloudServices }: { onOpenCloudServices?: 
                             </span>
                             {qrStatus === "expired" && (
                                 <button className="ui-btn flex items-center gap-1" onClick={startQrLogin}>
-                                    <RefreshCw size={12} /> 重新整理二維碼
+                                    <RefreshCw size={12} /> 重新整理 QR Code 
                                 </button>
                             )}
                         </div>
@@ -553,7 +553,7 @@ export function WeixinSettings({ onOpenCloudServices }: { onOpenCloudServices?: 
             {confirmDeleteId && (
                 <ConfirmDialog
                     title="確認刪除？"
-                    message="刪除此 Bot 配置？聊天記錄不會刪除。"
+                    message="刪除此 Bot 設定？聊天記錄不會刪除。"
                     confirmLabel="確認刪除"
                     icon={AlertCircle}
                     variant="danger"

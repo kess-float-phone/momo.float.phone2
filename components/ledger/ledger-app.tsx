@@ -6,8 +6,10 @@ import { ChevronLeft, ChevronRight, Ellipsis, Trash2, X } from "lucide-react";
 import { BagIcon, BowlIcon, BusIcon, CalendarIcon, HouseIcon, MoreIcon, PadIcon, PencilIcon, PlusIcon, WalletIcon } from "@/components/ledger/ledger-icons";
 import { LedgerRing, ledgerIntroPending } from "@/components/ledger/ledger-ring";
 import { ArtBackdrop } from "@/components/ui/art-backdrop";
+import { OwnCSS, type InkSpot } from "@/components/ui/own-css";
 import { PageShell } from "@/components/ui/page-shell";
 import { RollingNumber } from "@/components/ui/rolling-number";
+import { useOwnPage } from "@/components/ui/use-own-page";
 import { SKY_LINE_BELOW, trackSkySides } from "@/lib/home-glass-sides";
 import { loadCharacters } from "@/lib/character-storage";
 import { pickDefaultCharacterId } from "@/lib/recent-character";
@@ -34,6 +36,14 @@ const SKY_ROWS = [
   ".ledger-budget", ".ledger-kinds", ".ledger-amount", ".ledger-cats", ".ledger-cat-btn", ".ledger-extra",
   ".ledger-heading", ".ledger-cat", ".ledger-select", ".ledger-line-btn", ".ledger-panel > .ledger-hint", ".ledger-sums", ".ledger-recap", ".ledger-item",
 ].join(",");
+
+/** 使用者替這幾塊鋪了底、沒改字色時，要自己選深字或淺字（顏色怎麼用寫在 ledger.css 最後一段） */
+const INK_SPOTS: Record<string, InkSpot> = {
+  head: { at: [".page-header"] },
+  body: { at: [".ledger-body", ".page-body"] },
+  card: { at: [".ledger-panel"], paint: "card" },
+  pill: { at: [".ledger-submit > span"] },
+};
 
 function fmt(n: number): string {
   const cents = Math.round(n * 100) % 100 !== 0;
@@ -100,6 +110,7 @@ export function LedgerApp({ onClose }: { onClose: () => void }) {
   const [menuId, setMenuId] = useState<string | null>(null);
   const amountRef = useRef<HTMLInputElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
+  const own = useOwnPage(bodyRef, ".ledger-page", INK_SPOTS);
 
   // 背景固定，字照位置換色。第一次捲動才開始看；停在最上面時每一行本來就是對的顏色
   useEffect(() => {
@@ -240,6 +251,7 @@ export function LedgerApp({ onClose }: { onClose: () => void }) {
 
   return (
     <PageShell title="記帳" onBack={onClose} className="ledger-page">
+      <OwnCSS own={own} scope=".ledger-page" />
       <ArtBackdrop src="/art/ledger/sky.webp" darkSrc="/art/ledger/sky-dark.webp" tone="rgb(152 179 222)" className="ledger-backdrop" />
       <div ref={bodyRef} className="ledger-body motion-stack">
         <section className="ledger-hero" aria-label="這個月的收支">

@@ -84,7 +84,7 @@ export function SignatureField({ name, value, onChange, className = "" }: {
         </div>
       </div>
       <div className="signature-field-preview">
-        <CharacterSignature character={{ ...value, name: name.trim() || "名字" }} height={64} />
+        <CharacterSignature character={{ ...value, name: name.trim() || "名字" }} height={64} tone="text" />
       </div>
       {error
         ? <p className="signature-field-note" role="alert">{error}</p>

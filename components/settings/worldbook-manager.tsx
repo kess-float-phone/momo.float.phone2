@@ -386,7 +386,7 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
                     className="settings-pill is-primary"
                 >
                     <Plus size={15} strokeWidth={1.8} />
-                    <span>新建世界書</span>
+                    <span>新增世界書</span>
                 </button>
             </div>
         );
@@ -729,6 +729,7 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
                 key={book.id}
                 className="ui-config-card min-w-0 cursor-pointer"
                 data-wb-book={book.id}
+                data-off={book.enabled === false || groupOfBook(book, groups)?.enabled === false ? "" : undefined}
                 style={{ aspectRatio: "3 / 2", padding: "12px", justifyContent: "space-between", opacity: book.enabled === false || groupOfBook(book, groups)?.enabled === false ? 0.55 : 1 }}
                 role="button"
                 tabIndex={0}
@@ -834,7 +835,7 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
                                 世界書用於為 AI 提供長期記憶和背景知識，當觸發特定詞彙時自動插入設定。也支援匯入 SillyTavern 世界書。
                             </span>
                             <button onClick={addBook} className="ui-btn ui-btn-primary mt-2">
-                                <Plus size={16} /> 新建世界書
+                                <Plus size={16} /> 新增世界書
                             </button>
                         </div>
                     ) : (
@@ -922,7 +923,7 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
                                 <button
                                     type="button"
                                     onClick={() => handleExportSillyTavern(activeBook)}
-                                    className="ui-btn ui-btn-outline min-h-[44px] !px-3 !py-2"
+                                    className="settings-pill"
                                 >
                                     <Download size={15} strokeWidth={1.8} />
                                     <span>酒館格式</span>
@@ -945,7 +946,7 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
                                         type="text"
                                         value={activeBook.name}
                                         onChange={(e) => updateBook(activeBook.id, { name: e.target.value })}
-                                        placeholder="世界書名稱..."
+                                        placeholder="世界書名稱…"
                                         className="ui-input font-medium"
                                     />
                                 </div>
@@ -955,7 +956,7 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
                                     <textarea
                                         value={activeBook.description || ""}
                                         onChange={(e) => updateBook(activeBook.id, { description: e.target.value })}
-                                        placeholder="簡介描述..."
+                                        placeholder="簡介描述…"
                                         rows={2}
                                         className="ui-textarea resize-none"
                                     />
@@ -1003,7 +1004,7 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
 
                             {/* Entries Section */}
                             <div className="flex flex-col gap-4 mt-2">
-                            <h2 className="mx-2 mb-0 mt-2 ts-20 font-bold leading-none text-[var(--c-text-title)]">Worldbook Entries ({activeBook.entries?.length || 0})</h2>
+                            <h2 className="mx-2 mb-0 mt-2 ts-20 font-bold leading-none text-[var(--c-text-title)]">世界書條目（{activeBook.entries?.length || 0}）</h2>
 
                             {/* Entry Cards */}
                             <div className="flex flex-col gap-2">
@@ -1104,7 +1105,7 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
                                                                 </span>
                                                                 {entry.constant && <span className="ui-status-tag" data-variant="warning">常駐啟用</span>}
                                                                 {entry.use_regex && !entry.constant && <span className="ui-status-tag" data-variant="action">正則觸發</span>}
-                                                                {!entry.constant && !entry.use_regex && <span className="ui-status-tag" data-variant="success">關鍵詞觸發</span>}
+                                                                {!entry.constant && !entry.use_regex && <span className="ui-status-tag" data-variant="success">關鍵字觸發</span>}
                                                                 {entry.disable && <span className="ui-status-tag">已停用</span>}
                                                             </div>
                                                         </div>
@@ -1133,7 +1134,7 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
 
                                                         <div className="flex flex-col gap-1">
                                                             <div className="flex justify-between items-end">
-                                                                <label className="menu-desc">觸發關鍵字 (Key)</label>
+                                                                <label className="menu-desc">觸發關鍵字</label>
                                                                 <div className="flex items-center gap-3">
                                                                     <label className="ui-checkbox-label">
                                                                         <input type="checkbox" checked={entry.constant} onChange={(e) => updateEntry(entry.uid, { constant: e.target.checked })} />
@@ -1246,7 +1247,7 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
 
                                                         <div className="grid grid-cols-2 gap-3">
                                                             <div className="flex flex-col gap-1">
-                                                                <label className="menu-desc">注入位置 (Position)</label>
+                                                                <label className="menu-desc">注入位置</label>
                                                                 <select
                                                                     value={String(
                                                                         typeof entry.position === "string"
@@ -1265,7 +1266,7 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
                                                                 </select>
                                                             </div>
                                                             <div className="flex flex-col gap-1">
-                                                                <label className="menu-desc">注入深度 (Depth)</label>
+                                                                <label className="menu-desc">注入深度</label>
                                                                 <input
                                                                     type="number"
                                                                     value={entry.depth ?? 0}
@@ -1278,7 +1279,7 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
                                                             </div>
 
                                                             <div className="flex flex-col gap-1">
-                                                                <label className="menu-desc">權重優先順序 (Order)</label>
+                                                                <label className="menu-desc">權重優先順序</label>
                                                                 <input
                                                                     type="number"
                                                                     value={entry.insertion_order ?? 50}
@@ -1287,19 +1288,19 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
                                                                 />
                                                             </div>
                                                             <div className="flex flex-col gap-1">
-                                                                <label className="menu-desc">訊息角色 (Role)</label>
+                                                                <label className="menu-desc">訊息角色</label>
                                                                 <select
                                                                     value={entry.role ?? 0}
                                                                     onChange={(e) => updateEntry(entry.uid, { role: parseInt(e.target.value) || 0 })}
                                                                     className="ui-select ts-13"
                                                                 >
-                                                                    <option value={0}>System</option>
-                                                                    <option value={1}>User</option>
-                                                                    <option value={2}>Assistant</option>
+                                                                    <option value={0}>系統</option>
+                                                                    <option value={1}>使用者</option>
+                                                                    <option value={2}>助手</option>
                                                                 </select>
                                                             </div>
                                                             <div className="col-span-full flex items-center gap-3">
-                                                                <span className="menu-desc !mt-0 shrink-0">觸發機率 (Probability)</span>
+                                                                <span className="menu-desc !mt-0 shrink-0">觸發機率</span>
                                                                 <label className="ui-checkbox-label whitespace-nowrap">
                                                                     <input type="checkbox" checked={!!entry.useProbability} onChange={e => updateEntry(entry.uid, { useProbability: e.target.checked })} />
                                                                     啟用
@@ -1317,23 +1318,23 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
                                                         </div>
 
                                                         <div className="flex flex-col gap-1">
-                                                            <label className="menu-desc">備註 (Comment)</label>
+                                                            <label className="menu-desc">備註</label>
                                                             <input
                                                                 type="text"
                                                                 value={entry.comment}
                                                                 onChange={(e) => updateEntry(entry.uid, { comment: e.target.value })}
-                                                                placeholder="描述設定的作用..."
+                                                                placeholder="描述設定的作用…"
                                                                 className="ui-input ts-13"
                                                             />
                                                         </div>
 
                                                         <div className="flex flex-col gap-1">
-                                                            <label className="menu-desc">設定內容 (Content)</label>
+                                                            <label className="menu-desc">設定內容</label>
                                                             <div className="relative">
                                                                 <textarea
                                                                     value={entry.content}
                                                                     onChange={(e) => updateEntry(entry.uid, { content: e.target.value })}
-                                                                    placeholder="當觸發關鍵字時，會被作為背景資訊輸入給AI的內容..."
+                                                                    placeholder="當觸發關鍵字時，會被作為背景資訊輸入給 AI 的內容…"
                                                                     rows={6}
                                                                     className="ui-textarea ts-13"
                                                                 />
@@ -1502,7 +1503,7 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
                         title={entry.comment || "編輯設定內容"}
                         value={entry.content}
                         onChange={(v) => updateEntry(entry.uid, { content: v })}
-                        placeholder="當觸發關鍵字時，會被作為背景資訊輸入給AI的內容..."
+                        placeholder="當觸發關鍵字時，會被作為背景資訊輸入給 AI 的內容…"
                         className="ts-13"
                         onClose={() => setExpandUid(null)}
                     />

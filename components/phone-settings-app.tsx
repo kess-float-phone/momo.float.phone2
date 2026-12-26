@@ -25,6 +25,7 @@ import { ModerationCenter } from "./settings/moderation-center";
 import { AgentComputerSettings } from "./settings/agent-computer-settings";
 import { fetchIsAdmin } from "@/lib/moderation-client";
 import { PageShell } from "./ui/page-shell";
+import { useHomeGlass } from "./ui/use-home-glass";
 import { RealWorldApp } from "@/components/real-world/real-world-app";
 import { OfflinePushSettingsPage } from "@/components/chat/user-profile-panel";
 import { GlassIcon } from "./ui/glass-icon";
@@ -77,8 +78,8 @@ const SETTINGS_MENU = [
     { id: "regex", icon: Database, label: "正則規則", desc: "自動替換文字" },
     { id: "data", icon: Layers, label: "資料管理", desc: "備份、匯入與清理空間" },
     { id: "binding", icon: Link2, label: "API 套用規則", desc: "哪個角色、哪個 App 用哪組 API 與預設" },
-    { id: "notification", icon: Bell, label: "通知", desc: "提示音、離線推送、後台保活" },
-    { id: "cloud", icon: CloudUpload, label: "雲服務部署", desc: "備份 / 微信 / 推送一站配置" },
+    { id: "notification", icon: Bell, label: "通知", desc: "提示音、離線推送、背景保活" },
+    { id: "cloud", icon: CloudUpload, label: "雲服務部署", desc: "備份 / 微信 / 推送一站設定" },
     { id: "weixin", icon: MessageSquare, label: "微信接入", desc: "iLink Bot" },
     { id: "line", icon: MessageSquare, label: "LINE 接入", desc: "LINE Bot" },
     { id: "toolbox", icon: Wrench, label: "聊天工具箱", desc: "外部工具呼叫" },
@@ -133,6 +134,11 @@ export function PhoneSettingsApp({ onClose, onNotice }: SettingsPageProps) {
     const [promptViewerEnabled, setPromptViewerEnabled] = useState(false);
     const [quickActionEnabled, setQuickActionEnabled] = useState(false);
     const [floatingDockEnabled, setFloatingDockEnabled] = useState(false);
+    // 從內頁回來時首頁從左邊滑回；第一次打開不播
+    const leftHome = useRef(false);
+    if (currentPage !== "main") leftHome.current = true;
+    // 背景與玻璃；現實世界自己會掛（桌面也能直接打開），打開它時這裡先放手
+    useHomeGlass(currentPage !== "realworld", currentPage);
     // 角色電腦：施工中彈窗（返回 / 仍要看看）
     const pageBodyRef = useRef<HTMLDivElement | null>(null);
 
@@ -373,7 +379,7 @@ export function PhoneSettingsApp({ onClose, onNotice }: SettingsPageProps) {
         <SettingsContext.Provider value={{ setSubpageTitle, setOverrideBack, setSubpageRightAction }}>
             <PageShell className="settings-shell" title={title} onBack={handleBack} rightAction={currentPage !== "main" ? subpageRightActions[currentPage] : undefined} bodyRef={pageBodyRef}>
                 {currentPage === "main" && (
-                    <div className="page-menu settings-main-menu">
+                    <div className="page-menu settings-main-menu" data-back={leftHome.current ? "" : undefined}>
                         {!selfHostedMode && (
                             <button type="button" className="settings-account-card" onClick={() => setAccountSheetOpen(true)}>
                                 <span className="settings-account-avatar"><GlassIcon name="account" /></span>
@@ -431,7 +437,7 @@ export function PhoneSettingsApp({ onClose, onNotice }: SettingsPageProps) {
                                         <span className="settings-row-icon" aria-hidden="true"><Activity size={19} strokeWidth={1.75} /></span>
                                         <span className="settings-tools-menu-copy">
                                             <span className="menu-label">管理中心</span>
-                                            <span className="menu-desc settings-tools-menu-desc">舉報佇列、應用審核與使用者封禁</span>
+                                            <span className="menu-desc settings-tools-menu-desc">檢舉、App 審核與使用者停權</span>
                                         </span>
                                         <ChevronRight size={16} className="settings-account-chevron" aria-hidden="true" />
                                     </button>

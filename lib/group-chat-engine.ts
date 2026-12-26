@@ -112,8 +112,8 @@ function stripGroupFinancialActionsForMetadataRepair(text: string): string {
     return stripStateAndInnerForPrompt(text)
         .replace(/\[[^\]\n]+(?:領取|领取)了[^\]\n]+的(?:紅包|红包)\]/g, "")
         .replace(/\[[^\]\n]+退回了[^\]\n]+的(?:紅包|红包)\]/g, "")
-        .replace(/\[[^\]\n]+(?:接受|領取|领取)了[^\]\n]+的(?:轉賬|转账)\]/g, "")
-        .replace(/\[[^\]\n]+(?:拒收|退回)了[^\]\n]+的(?:轉賬|转账)\]/g, "")
+        .replace(/\[[^\]\n]+(?:接受|領取|领取)了[^\]\n]+的(?:轉賬|轉帳|转账)\]/g, "")
+        .replace(/\[[^\]\n]+(?:拒收|退回)了[^\]\n]+的(?:轉賬|轉帳|转账)\]/g, "")
         .replace(/\n{3,}/g, "\n\n")
         .trim();
 }

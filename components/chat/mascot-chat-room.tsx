@@ -9,7 +9,6 @@ import { ConfirmDialog } from "@/components/ui/modal";
 import { MediaPreviewOverlay } from "@/components/chat/media-preview-overlay";
 import { Input } from "@/components/ui/form";
 import CSSSchemeBar from "@/components/ui/css-scheme-picker";
-import { SessionCustomCSS } from "@/components/ui/session-custom-css";
 import { CHAT_SESSION_CSS_EXAMPLE } from "@/lib/css-examples";
 import {
     clearMascotToolHistoryMessages,
@@ -44,11 +43,18 @@ import { BilingualTextBlock } from "./message-bubble";
 import { ChatFallbackAvatar } from "./chat-fallback-avatar";
 import { CHAT_APP_SETTINGS_UPDATED_EVENT, loadChatAppSettings } from "@/lib/chat-storage";
 import { shouldSendChatInputOnEnter } from "@/lib/chat-input-keyboard";
+import { usePhotoTone } from "./use-photo-tone";
+import { useOwnInk } from "@/components/ui/own-css";
+import { ROOM_SPOTS, RoomStyleTags, useRoomBack, useRoomStyles } from "./room-own-css";
 import { useChatBottomReserve } from "./use-chat-bottom-reserve";
 import { CHAT_VIEWPORT_DEFAULT_MODE, resolveChatViewportMode, useChatPortalTarget, useChatViewport, type ChatViewportMode } from "./use-chat-viewport";
 import { useCallViewportBoxStyle } from "./use-call-keyboard-offset";
 import { ChatViewportBuildLabel } from "./chat-viewport-build-label";
 import { ErrorText } from "@/components/ui/error-text";
+import { muteBeautyPackChat, trackRoomClouds } from "@/lib/chat-room-art";
+import { trackRoomMotion } from "@/lib/chat-room-motion";
+import { ChatInfoSky } from "./chat-info-sky";
+import { RoomSheet } from "./room-sheet";
 
 type MascotChatRoomProps = {
     onBack: () => void;
@@ -132,10 +138,12 @@ function MascotInfoIcon({ children, color }: { children: ReactNode; color: strin
 }
 
 function MascotInfoPanel({
+    photo,
     avatarUrl,
     onClose,
     onDeleted,
 }: {
+    photo: string | null;
     avatarUrl: string;
     onClose: () => void;
     onDeleted?: () => void;
@@ -182,6 +190,7 @@ function MascotInfoPanel({
     };
 
     return (
+        <ChatInfoSky photo={photo}>
         <PageShell title="AI助手資訊" onBack={onClose} className="absolute inset-0 z-[100]">
             <div className="page-menu chat-info-menu">
                 <div className="menu-group">
@@ -265,7 +274,7 @@ function MascotInfoPanel({
                     </label>
                     <button className="menu-item" onClick={() => setEditingCSS(true)}>
                         <MascotInfoIcon color="var(--c-icon-active)"><Code size={22} strokeWidth={1.75} /></MascotInfoIcon>
-                        <div className="menu-label-group"><span className="menu-label">自定義 CSS 樣式</span></div>
+                        <div className="menu-label-group"><span className="menu-label">自訂 CSS 樣式</span></div>
                         <div className="menu-right">{settings.chatCustomCSS ? <span className="menu-desc mr-1">已設定</span> : null}</div>
                     </button>
                 </div>
@@ -375,7 +384,7 @@ function MascotInfoPanel({
             )}
 
             {editingPersona && (
-                <div style={{ position: "absolute", inset: 0, zIndex: 9999, background: "#ffffff" }}>
+                <div className="chat-info-sub" style={{ position: "absolute", inset: 0, zIndex: 9999, background: "#ffffff" }}>
                 <div style={{ position: "absolute", inset: 0, background: "var(--c-page-body-bg)" }}>
                     <PageShell title="主人格提示詞" onBack={() => setEditingPersona(false)}>
                         <div className="theme-section-page">
@@ -398,9 +407,9 @@ function MascotInfoPanel({
             )}
 
             {editingCSS && (
-                <div style={{ position: "absolute", inset: 0, zIndex: 9999, background: "#ffffff" }}>
+                <div className="chat-info-sub" style={{ position: "absolute", inset: 0, zIndex: 9999, background: "#ffffff" }}>
                 <div style={{ position: "absolute", inset: 0, background: "var(--c-page-body-bg)" }}>
-                    <PageShell title="自定義 CSS" onBack={() => setEditingCSS(false)}>
+                    <PageShell title="自訂 CSS" onBack={() => setEditingCSS(false)}>
                         <div className="theme-section-page">
                             <p className="ts-13 text-[var(--c-text)] mb-3 leading-relaxed">
                                 支援 :root 變數和選擇器，僅作用於 AI助手聊天室。CSS 方案與普通聊天室共用。
@@ -414,7 +423,7 @@ function MascotInfoPanel({
                                 spellCheck={false}
                             />
                             <div className="flex gap-2 mt-3 items-center">
-                                <CSSSchemeBar target="chat_session" currentCSS={cssDraft} onLoad={setCssDraft} />
+                                <CSSSchemeBar target="chat_session" overlayHost=".chat-info-sky, .chat-settings-layer" currentCSS={cssDraft} onLoad={setCssDraft} />
                                 <button type="button" className="ui-btn ui-btn-outline flex-1" onClick={() => setCssDraft(CHAT_SESSION_CSS_EXAMPLE)}>範例</button>
                                 <button type="button" className="ui-btn ui-btn-outline flex-1" onClick={() => setCssDraft("")}>清除</button>
                                 <button type="button" className="ui-btn ui-btn-soft-action flex-1" onClick={() => { updateMascotSettings({ chatCustomCSS: cssDraft }); setEditingCSS(false); }}>套用</button>
@@ -455,6 +464,7 @@ function MascotInfoPanel({
                 />
             )}
         </PageShell>
+        </ChatInfoSky>
     );
 }
 
@@ -463,7 +473,8 @@ export function MascotChatRoom({ onBack, onDeleted }: MascotChatRoomProps) {
     const settings = useSyncExternalStore(subscribeMascotSettings, getMascotSettingsSnapshot, getMascotSettingsSnapshot);
     const context = useSyncExternalStore(subscribeMascotContext, getMascotContext, getMascotContext);
     const [avatarUrl, setAvatarUrl] = useState(settings.avatarImage || DEFAULT_MASCOT_AVATAR);
-    const [backgroundUrl, setBackgroundUrl] = useState("");
+    // null：圖還在讀；空字串：沒放或找不到
+    const [backgroundUrl, setBackgroundUrl] = useState<string | null>(settings.chatBackgroundImage ? null : "");
     const [inputText, setInputText] = useState("");
     const [pendingImages, setPendingImages] = useState<string[]>([]);
     const [imagePreviewCache, setImagePreviewCache] = useState<Record<string, string>>({});
@@ -496,6 +507,23 @@ export function MascotChatRoom({ onBack, onDeleted }: MascotChatRoomProps) {
     const [chatViewportMode, setChatViewportMode] = useState<ChatViewportMode>(CHAT_VIEWPORT_DEFAULT_MODE);
     useEffect(() => { setChatViewportMode(resolveChatViewportMode()); }, []);
     const chatPortalTarget = useChatPortalTarget();
+    // 天空底；放了背景圖就用使用者的圖，其他照天空版。使用者自己的樣式加權蓋在上面。跟一般聊天室同一套
+    const roomStyles = useRoomStyles([settings.chatCustomCSS || ""]);
+    const ownPhoto = !!settings.chatBackgroundImage && backgroundUrl !== "";
+    const cssPhoto = useRoomBack(wrapperRef, roomStyles.text, ownPhoto, chatPortalTarget);
+    const roomPhoto = ownPhoto || !!cssPhoto;
+    const roomArt = !roomPhoto;
+    useOwnInk(wrapperRef, roomStyles.text, ROOM_SPOTS, `${Boolean(chatPortalTarget)}${chat.messages.length > 0}`);
+    useLayoutEffect(() => muteBeautyPackChat(), []);
+    usePhotoTone(wrapperRef, ownPhoto ? backgroundUrl : cssPhoto, ":scope > .chat-wallpaper", chatPortalTarget);
+    useEffect(() => {
+        if (!roomArt || !wrapperRef.current) return;
+        return trackRoomClouds(wrapperRef.current);
+    }, [roomArt, chatPortalTarget]);
+    useEffect(() => {
+        if (!wrapperRef.current) return;
+        return trackRoomMotion(wrapperRef.current);
+    }, [chatPortalTarget]);
     useChatViewport(wrapperRef, scrollRef, { mode: chatViewportMode, portalReady: chatPortalTarget });
     // 聊天資訊層跟通話 overlay 是同一個問題（#36）：absolute inset-0 經 portal
     // 掛到 document.body 時，高度取 initial containing block＝layout viewport；
@@ -907,7 +935,7 @@ export function MascotChatRoom({ onBack, onDeleted }: MascotChatRoomProps) {
 
     const chatRoomBackgroundStyle = backgroundUrl ? {
         backgroundColor: "#fff",
-        backgroundImage: `url(${backgroundUrl})`,
+        backgroundImage: roomPhoto ? `var(--photo-url, url(${backgroundUrl}))` : `url(${backgroundUrl})`,
         backgroundPosition: "center",
         backgroundSize: "cover",
         backgroundRepeat: "no-repeat",
@@ -940,6 +968,9 @@ export function MascotChatRoom({ onBack, onDeleted }: MascotChatRoomProps) {
             ref={wrapperRef}
             className="mascot-chat-session chat-room-wrapper chat-viewport page-shell inset-0 flex flex-col z-20"
             data-kbd-mode={chatViewportMode}
+            data-room-art={roomPhoto ? "photo" : ""}
+            {...(cssPhoto ? { "data-room-image": "" } : {})}
+            {...(roomStyles.text ? { "data-room-own": "" } : {})}
             {...(chatPortalTarget ? { "data-portal": "" } : {})}
             {...(backgroundUrl ? { "data-has-bg-image": "" } : {})}
             {...(showInfo ? { "data-settings-open": "" } : {})}
@@ -947,9 +978,7 @@ export function MascotChatRoom({ onBack, onDeleted }: MascotChatRoomProps) {
         >
             {/* Fix D：桌布與互動版面分離。桌布貼 baseline 高度（100lvh），鍵盤開合時位置不動。 */}
             <div className="chat-wallpaper" style={chatRoomBackgroundStyle} aria-hidden="true" />
-            {settings.chatCustomCSS && (
-                <SessionCustomCSS css={settings.chatCustomCSS} scope=".mascot-chat-session" />
-            )}
+            <RoomStyleTags styles={roomStyles} scope=".mascot-chat-session" />
             <style>{`
                 .mascot-chat-session > .page-body {
                     overflow-y: scroll;
@@ -1279,7 +1308,7 @@ export function MascotChatRoom({ onBack, onDeleted }: MascotChatRoomProps) {
             </div>
 
             {deleteMessageTarget && (
-                <ConfirmDialog
+                <RoomSheet><ConfirmDialog
                     title="刪除這則訊息？"
                     message="刪除後無法復原。"
                     icon={AlertCircle}
@@ -1288,12 +1317,13 @@ export function MascotChatRoom({ onBack, onDeleted }: MascotChatRoomProps) {
                     cancelLabel="取消"
                     onConfirm={handleDeleteMascotMessage}
                     onCancel={() => setDeleteMessageTarget(null)}
-                />
+                /></RoomSheet>
             )}
 
             {showInfo && wrapperRef.current?.parentElement && createPortal(
                 <div className="chat-settings-layer absolute inset-0 z-50" style={settingsViewportStyle}>
                     <MascotInfoPanel
+                        photo={ownPhoto ? backgroundUrl : null}
                         avatarUrl={avatarUrl}
                         onClose={() => setShowInfo(false)}
                         onDeleted={() => {

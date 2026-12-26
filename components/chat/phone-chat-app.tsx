@@ -1,17 +1,19 @@
 "use client";
 
-import { memo, useState, useEffect, useRef } from "react";
+import { memo, useCallback, useState, useEffect, useRef } from "react";
 import { ChatMessageList } from "./chat-message-list";
 import { ChatContactsList } from "./chat-contacts-list";
 import { MomentsFeed } from "./moments-feed";
 import { ChatRoom } from "./chat-room";
 import { MascotChatRoom } from "./mascot-chat-room";
 import { UserProfilePanel } from "./user-profile-panel";
-import { MessageCircle, Users, Aperture, UserRound } from "lucide-react";
-import { ChatSession, loadChatSessions, pushChatMessage, hydrateChatStorage, isChatStorageHydrated, markChatSessionRead, setActiveChatSessionId } from "@/lib/chat-storage";
+import { useChatSky, useModalSky } from "./use-chat-sky";
+import { ArtBackdrop } from "@/components/ui/art-backdrop";
+import { TabContactsIcon, TabHomeIcon, TabMessageIcon, TabMomentsIcon } from "./chat-art-icons";
+import { CHAT_MESSAGE_PUSHED_EVENT, ChatSession, loadChatContacts, loadChatSessions, pushChatMessage, hydrateChatStorage, isChatStorageHydrated, markChatSessionRead, setActiveChatSessionId } from "@/lib/chat-storage";
 import { notifyMascotPageContext } from "@/lib/mascot-events";
 import { loadCharacters } from "@/lib/character-storage";
-import { SessionCustomCSS } from "@/components/ui/session-custom-css";
+import { OwnCSS, useOwnCSS, useOwnInk, useOwnText, usePluginCSS, type InkSpot } from "@/components/ui/own-css";
 import { kvGet } from "@/lib/kv-db";
 import { formatXiaohongshuShareForPrompt, type ChatSharePayload } from "@/lib/chat-share";
 import { CHAT_OPEN_SESSION_EVENT, CHAT_OPEN_ADD_CONTACT_EVENT } from "@/lib/chat-notification-events";
@@ -19,6 +21,47 @@ import { CHAT_SESSIONS_MERGED_EVENT, type ChatSessionsMergedDetail } from "@/lib
 import { getMascotSettingsSnapshot } from "@/lib/mascot-settings";
 
 type TabKey = "messages" | "contacts" | "feeds" | "me";
+
+const TABS: { key: TabKey; label: string; Icon: () => React.JSX.Element }[] = [
+    { key: "messages", label: "訊息", Icon: TabMessageIcon },
+    { key: "contacts", label: "聯絡人", Icon: TabContactsIcon },
+    { key: "feeds", label: "朋友圈", Icon: TabMomentsIcon },
+    { key: "me", label: "主頁", Icon: TabHomeIcon },
+];
+
+// 使用者替這幾塊鋪了底、沒改字色時，要自己選深字或淺字（顏色怎麼用寫在各自的樣式檔）
+const INK_SPOTS: Record<string, InkSpot> = {
+    dock: { at: [".chat-tab-bar"] },
+    docktab: { at: [".chat-tab-active"], words: true },
+    list: { at: [".chat-list-page .page-shell", ".chat-list-page"] },
+    listbody: { at: [".chat-list-page .page-shell > .page-body"] },
+    listhead: { at: [".chat-list-page .page-shell > .page-header"] },
+    rows: { at: [".chat-inbox-rows .minimal-list-item", ".chat-inbox-rows"], paint: "card" },
+    profile: { at: [".user-profile-card"], paint: "card" },
+    card: { at: [".chat-list-page .menu-group"], paint: "card" },
+    panel: { at: [], paint: "panel" },
+    feed: { at: [".moments-feed-page > .page-body", ".moments-feed-page"] },
+    feedhead: { at: [".moments-feed-page > .page-header"] },
+    feedtitle: { at: [".moments-feed-page > .page-header .page-title"], words: true },
+    post: { at: [".moments-card > .feed-post", ".moments-card"], paint: "card" },
+    postwords: { at: [".feed-post-content"], words: true },
+};
+
+// 聊天清單最近一次讀到的會話。新訊息和已讀都是直接改同一批物件，所以只要重新加總，不必為了數字再讀一次全部訊息
+let listedSessions: ChatSession[] = [];
+
+function countUnread(): number {
+    if (!listedSessions.some(s => s.unreadCount > 0)) return 0;
+    const contacts = new Set(loadChatContacts().map(c => c.characterId));
+    return listedSessions.reduce((n, s) => n + (s.isGroup || contacts.has(s.contactId) ? Math.max(0, s.unreadCount || 0) : 0), 0);
+}
+
+/** 主頁和它的內頁共用的外層：天空固定在後面 */
+function SkyPage({ children }: { children: React.ReactNode }) {
+    const ref = useRef<HTMLDivElement>(null);
+    useChatSky(ref);
+    return <div ref={ref} className="chat-list-page chat-sky-inner relative flex-1 h-full">{children}</div>;
+}
 
 export type PhoneChatAppProps = {
     onClose: () => void;
@@ -43,7 +86,21 @@ export const PhoneChatApp = memo(function PhoneChatApp({ onClose, initialSession
     // Cache all visited sessions so their ChatRoom stays mounted (hidden)
     const [visitedSessions, setVisitedSessions] = useState<Map<string, ChatSession>>(new Map());
     const [dbReady, setDbReady] = useState(isChatStorageHydrated);
+    const mainRef = useRef<HTMLDivElement>(null);
+    useModalSky(mainRef, dbReady);
     const [hideTabBar, setHideTabBar] = useState(false);
+    const [unread, setUnread] = useState(countUnread);
+    const handleSessionsLoaded = useCallback((sessions: ChatSession[]) => {
+        listedSessions = sessions;
+        setUnread(countUnread());
+    }, []);
+    // 停在別的分頁時也跟著新訊息、已讀更新
+    useEffect(() => {
+        const events = [CHAT_MESSAGE_PUSHED_EVENT, "chat-messages-updated", "weixin-messages-updated", CHAT_SESSIONS_MERGED_EVENT];
+        const sync = () => setUnread(countUnread());
+        events.forEach(name => window.addEventListener(name, sync));
+        return () => events.forEach(name => window.removeEventListener(name, sync));
+    }, []);
 
     // Hydrate IndexedDB → in-memory caches on mount
     useEffect(() => {
@@ -252,20 +309,30 @@ export const PhoneChatApp = memo(function PhoneChatApp({ onClose, initialSession
         return () => window.removeEventListener("chat-hide-tabbar", onHide);
     }, []);
 
+    // 使用者自己的外觀：主題色、全域 CSS、外掛樣式、外觀 CSS 都加權蓋在新版上面，沒設的照新版
+    const appRef = useRef<HTMLDivElement>(null);
+    const own = useOwnCSS();
+    const plugins = usePluginCSS();
+    useOwnInk(appRef, useOwnText(own, chatAppCSS, plugins), INK_SPOTS, dbReady && activeTab);
+
     // Wait for IndexedDB hydration before rendering
     if (!dbReady) return null;
 
+    const tabBarHidden = Boolean(activeSession || activeMascot || hideTabBar);
+
     return (
         <div
+            ref={appRef}
             className="chat-app absolute inset-0 flex flex-col overflow-hidden z-10"
             {...(activeSession || activeMascot ? { "data-room-active": "" } : {})}
             {...(hideTabBar ? { "data-tabbar-hidden": "" } : {})}
+            data-dock=""
         >
             {/* Homepage appearance CSS is the lowest chat styling layer. */}
-            {chatAppCSS && <SessionCustomCSS css={chatAppCSS} scope=".chat-app" />}
+            <OwnCSS own={own} plugins={plugins} scope=".chat-app" css={chatAppCSS} />
             {/* The Main Content Area */}
-            <div className="chat-main-content relative flex-1 flex flex-col overflow-hidden" {...(activeSession || activeMascot ? { "data-covered-by-room": "" } : {})}>
-                {activeTab === "messages" && <ChatMessageList onCloseApp={onClose} activeSession={activeSession} onSelectSession={(session) => { setActiveMascot(false); setActiveSession(session); }} onSelectMascot={handleSelectMascot} />}
+            <div ref={mainRef} className="chat-main-content relative flex-1 flex flex-col overflow-hidden" {...(activeSession || activeMascot ? { "data-covered-by-room": "" } : {})}>
+                {activeTab === "messages" && <ChatMessageList onSessionsLoaded={handleSessionsLoaded} onCloseApp={onClose} activeSession={activeSession} onSelectSession={(session) => { setActiveMascot(false); setActiveSession(session); }} onSelectMascot={handleSelectMascot} />}
                 {activeTab === "contacts" && (
                     <ChatContactsList
                         onCloseApp={onClose}
@@ -285,39 +352,33 @@ export const PhoneChatApp = memo(function PhoneChatApp({ onClose, initialSession
                     />
                 )}
                 {activeTab === "feeds" && <MomentsFeed onCloseApp={onClose} />}
-                {activeTab === "me" && <UserProfilePanel onClose={() => setActiveTab("messages")} />}
+                {activeTab === "me" && (
+                    <SkyPage>
+                        <ArtBackdrop src="/art/chat/sky.webp" darkSrc="/art/chat/sky-room-dark.webp" tone="#92acd5" className="chat-list-sky" />
+                        <UserProfilePanel onClose={() => setActiveTab("messages")} />
+                    </SkyPage>
+                )}
             </div>
 
             {/* Bottom Navigation Bar — hide when inside a chat room */}
-            <nav className="chat-tab-bar chat-bottom-glass-bar" data-ui="nav" style={{ display: activeSession || activeMascot || hideTabBar ? "none" : undefined }}>
-                <button
-                    className={`chat-tab ${activeTab === "messages" ? "chat-tab-active" : ""}`}
-                    onClick={() => setActiveTab("messages")}
-                >
-                    <MessageCircleIcon active={activeTab === "messages"} />
-                    <span style={{ fontSize: "calc(10px*var(--app-text-scale,1))", color: activeTab === "messages" ? undefined : "var(--c-text)" }}>訊息</span>
-                </button>
-                <button
-                    className={`chat-tab ${activeTab === "contacts" ? "chat-tab-active" : ""}`}
-                    onClick={() => setActiveTab("contacts")}
-                >
-                    <UsersIcon active={activeTab === "contacts"} />
-                    <span style={{ fontSize: "calc(10px*var(--app-text-scale,1))", color: activeTab === "contacts" ? undefined : "var(--c-text)" }}>聯絡人</span>
-                </button>
-                <button
-                    className={`chat-tab ${activeTab === "feeds" ? "chat-tab-active" : ""}`}
-                    onClick={() => setActiveTab("feeds")}
-                >
-                    <CompassIcon active={activeTab === "feeds"} />
-                    <span style={{ fontSize: "calc(10px*var(--app-text-scale,1))", color: activeTab === "feeds" ? undefined : "var(--c-text)" }}>朋友圈</span>
-                </button>
-                <button
-                    className={`chat-tab ${activeTab === "me" ? "chat-tab-active" : ""}`}
-                    onClick={() => setActiveTab("me")}
-                >
-                    <MeIcon active={activeTab === "me"} />
-                    <span style={{ fontSize: "calc(10px*var(--app-text-scale,1))", color: activeTab === "me" ? undefined : "var(--c-text)" }}>主頁</span>
-                </button>
+            <nav className="chat-tab-bar chat-bottom-glass-bar" data-ui="nav" data-over-sky="" style={{ display: tabBarHidden ? "none" : undefined }}>
+                <span className="chat-tab-thumb" aria-hidden="true" style={{ transform: `translateX(${TABS.findIndex(({ key }) => key === activeTab) * 100}%)` }} />
+                {TABS.map(({ key, label, Icon }) => (
+                    <button
+                        key={key}
+                        type="button"
+                        className={`chat-tab ${activeTab === key ? "chat-tab-active" : ""}`}
+                        aria-current={activeTab === key ? "page" : undefined}
+                        aria-label={key === "messages" && unread > 0 ? `${label}，${unread} 則未讀` : undefined}
+                        onClick={() => setActiveTab(key)}
+                    >
+                        <span className="chat-tab-icon" data-tab={key}>
+                            <Icon />
+                            {key === "messages" && unread > 0 && <span className="chat-tab-badge" aria-hidden="true">{unread > 99 ? "99+" : unread}</span>}
+                        </span>
+                        <span className="chat-tab-label">{label}</span>
+                    </button>
+                ))}
             </nav>
 
             {/* Chat Rooms — all visited sessions stay mounted, only active one is visible */}
@@ -350,20 +411,3 @@ export const PhoneChatApp = memo(function PhoneChatApp({ onClose, initialSession
         </div>
     );
 });
-
-// Refined Icons
-function MessageCircleIcon({ active }: { active: boolean }) {
-    return <MessageCircle fill="none" stroke="currentColor" strokeWidth={active ? 1.8 : 1.7} size={20} style={{ transform: active ? "scale(1.1)" : "scale(1)", transition: "all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1)" }} />;
-}
-
-function UsersIcon({ active }: { active: boolean }) {
-    return <Users fill="none" stroke="currentColor" strokeWidth={active ? 1.8 : 1.7} size={20} style={{ transform: active ? "scale(1.1)" : "scale(1)", transition: "all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1)" }} />;
-}
-
-function CompassIcon({ active }: { active: boolean }) {
-    return <Aperture fill="none" stroke="currentColor" strokeWidth={active ? 1.8 : 1.7} size={20} style={{ transform: active ? "scale(1.1) rotate(25deg)" : "scale(1) rotate(0deg)", transition: "all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1)" }} />;
-}
-
-function MeIcon({ active }: { active: boolean }) {
-    return <UserRound fill="none" stroke="currentColor" strokeWidth={active ? 1.8 : 1.7} size={20} style={{ transform: active ? "scale(1.1)" : "scale(1)", transition: "all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1)" }} />;
-}

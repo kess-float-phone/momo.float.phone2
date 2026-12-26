@@ -1,0 +1,22 @@
+/* 聊天室的動效：只動 transform 和 opacity。記號由 lib/chat-room-motion.ts 標，
+   系統減少動態、App 內關掉動效、使用者自己改過外觀的聊天室都不會有這些記號。 */
+.chat-room-wrapper[data-motion] {
+  /* 對方：從頭像那側浮上來；自己：從輸入列往上送出 */
+  & [data-enter="received"] .chat-msg-wrapper { transform-origin: 40px 100%; animation: room-received 300ms var(--ease-out, ease-out) var(--enter-delay, 0ms) backwards; }
+  & [data-enter="sent"] .chat-msg-wrapper { transform-origin: 100% 100%; animation: room-sent 340ms var(--ease-out, ease-out) var(--enter-delay, 0ms) backwards; }
+
+  /* 送出鍵：紙飛機飛出去，再從左下回來 */
+  & [data-key="send"][data-sent] svg { animation: room-send 420ms ease-in-out; }
+  & .chat-input-actions > button svg { transition: scale 140ms var(--ease-out, ease-out); }
+  & .chat-input-actions > button:active svg { scale: .86; }
+
+  /* 引用、＋選單、表情、貼圖打開時淡入 */
+  & .chat-input-bar[data-one-row] > :not(.chat-input-textarea, .chat-input-actions) { animation: room-panel 200ms var(--ease-out, ease-out); }
+}
+@keyframes room-received { from { opacity: 0; transform: translateY(10px) scale(.97); } }
+@keyframes room-sent { from { opacity: 0; transform: translateY(22px) scale(.94); } }
+@keyframes room-send {
+  45% { opacity: 0; transform: translate(10px, -10px); }
+  46% { opacity: 0; transform: translate(-7px, 7px); }
+}
+@keyframes room-panel { from { opacity: 0; transform: translateY(6px); } }

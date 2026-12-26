@@ -276,48 +276,11 @@ export function UserProfilePanel({ onClose, className }: UserProfilePanelProps) 
 
     return (
         <>
-            <style>{`
-                .user-profile-page-root {
-                    background: var(--c-page-body-bg) !important;
-                }
-                .user-profile-page-root::before {
-                    content: "";
-                    position: absolute;
-                    top: 0;
-                    left: 0;
-                    right: 0;
-                    height: 300px;
-                    pointer-events: none;
-                    background: linear-gradient(135deg, color-mix(in srgb, var(--c-icon-active, #246bfd) 12%, transparent) 0%, color-mix(in srgb, var(--c-success) 8%, transparent) 100%);
-                    mask-image: linear-gradient(to bottom, black 50%, transparent 100%);
-                    -webkit-mask-image: linear-gradient(to bottom, black 50%, transparent 100%);
-                    z-index: 0;
-                }
-                .user-profile-page-root .page-header {
-                    background: transparent !important;
-                    backdrop-filter: none !important;
-                    -webkit-backdrop-filter: none !important;
-                    border-bottom: none !important;
-                    z-index: 30;
-                }
-                .user-profile-page-root > .page-body {
-                    position: absolute;
-                    top: calc(var(--page-header-safe-top, 48px) + var(--page-header-content-height, 54px));
-                    left: 0;
-                    right: 0;
-                    bottom: 0;
-                    padding-top: 0 !important;
-                    background: transparent !important;
-                }
-                .user-profile-page-root .page-title {
-                    display: none;
-                }
-            `}</style>
-            <PageShell title="" onBack={onClose} className={`user-profile-page-root ${className || ""}`}>
+            <PageShell title="主頁" onBack={onClose} className={`user-profile-page-root ${className || ""}`}>
                 <div className="relative z-[1] w-full max-w-2xl mx-auto flex flex-col pb-8">
                     
                     {/* User Info & Stats Block */}
-                    <div className="flex items-center gap-5 px-6 pt-2 pb-4">
+                    <div className="user-profile-head flex items-center gap-5 px-6 pt-2 pb-4">
                         {/* Avatar */}
                         <div className="relative shrink-0">
                             <button
@@ -377,16 +340,16 @@ export function UserProfilePanel({ onClose, className }: UserProfilePanelProps) 
 
                     <button
                         type="button"
-                        className="mx-4 mb-4 rounded-2xl overflow-hidden text-left relative min-h-[132px] p-5 flex flex-col justify-between"
+                        className="user-profile-card mx-4 mb-4 rounded-2xl overflow-hidden text-left relative min-h-[132px] p-5 flex flex-col justify-between"
                         onClick={() => { window.dispatchEvent(new CustomEvent("chat-hide-tabbar", { detail: true })); setShowWalletPanel(true); }}
-                        style={{ background: "linear-gradient(135deg, var(--c-panel), var(--c-input))", boxShadow: "0 8px 24px rgba(0,0,0,0.025)", border: "1px solid var(--c-panel-border)", color: "var(--c-text-title)" }}
+                        style={{ color: "var(--c-text-title)" }}
                     >
                         <div className="relative flex items-start justify-between gap-4">
                             <div>
                                 <div className="ts-11 font-semibold opacity-70 tracking-[0.18em] uppercase">實際餘額</div>
-                                <div className="ts-30 font-semibold mt-2" style={{ fontFamily: "Georgia, serif" }}>{walletSummary.totalLabel}</div>
+                                <div className="user-profile-balance ts-30 mt-2">{walletSummary.totalLabel}</div>
                             </div>
-                            <span className="ts-11 font-semibold opacity-70 tracking-[0.18em] shrink-0">{walletSummary.cardCount}張銀行卡</span>
+                            <span className="ts-11 font-semibold opacity-70 tracking-[0.18em] shrink-0">{walletSummary.cardCount} 張銀行卡</span>
                         </div>
                         <div className="relative flex items-center justify-between gap-3">
                             <span className="ts-12 opacity-75">餘額管理 · 銀行卡與明細</span>
@@ -398,31 +361,29 @@ export function UserProfilePanel({ onClose, className }: UserProfilePanelProps) 
                     </button>
 
                     {/* Quick Features Row */}
-                    <div className="mx-4 mb-4 bg-[var(--c-card)] rounded-2xl flex items-center justify-between p-4 px-6"
-                         style={{ boxShadow: "0 8px 24px rgba(0,0,0,0.025)" }}>
+                    <div className="user-profile-card mx-4 mb-4 bg-[var(--c-card)] rounded-2xl flex items-center justify-between p-4 px-6">
                         <button className="flex flex-col items-center gap-2 flex-1" onClick={() => { window.dispatchEvent(new CustomEvent("chat-hide-tabbar", { detail: true })); setShowMomentsSettings(true); }}>
-                            <div className="w-[42px] h-[42px] rounded-[14px] bg-[color-mix(in_srgb,var(--c-warning)_15%,transparent)] text-[var(--c-warning)] flex items-center justify-center">
-                                <Radio size={22} strokeWidth={2} />
+                            <div className="user-profile-tool w-[42px] h-[42px] flex items-center justify-center">
+                                <Radio size={22} strokeWidth={1.3} />
                             </div>
                             <span className="ts-12 font-semibold text-[var(--c-text-title)]">朋友圈互動</span>
                         </button>
                         <button className="flex flex-col items-center gap-2 flex-1" onClick={() => { window.dispatchEvent(new CustomEvent("chat-hide-tabbar", { detail: true })); setShowStickerManager(true); }}>
-                            <div className="w-[42px] h-[42px] rounded-[14px] bg-[#10b981]/15 text-[#10b981] flex items-center justify-center">
-                                <Sticker size={22} strokeWidth={2} />
+                            <div className="user-profile-tool w-[42px] h-[42px] flex items-center justify-center">
+                                <Sticker size={22} strokeWidth={1.3} />
                             </div>
                             <span className="ts-12 font-semibold text-[var(--c-text-title)]">表情包倉儲</span>
                         </button>
                         <button className="flex flex-col items-center gap-2 flex-1" onClick={() => { window.dispatchEvent(new CustomEvent("chat-hide-tabbar", { detail: true })); setShowCSSEditor(true); }}>
-                            <div className="w-[42px] h-[42px] rounded-[14px] bg-[color-mix(in_srgb,var(--c-danger)_15%,transparent)] text-[var(--c-danger)] flex items-center justify-center">
-                                <Palette size={22} strokeWidth={2} />
+                            <div className="user-profile-tool w-[42px] h-[42px] flex items-center justify-center">
+                                <Palette size={22} strokeWidth={1.3} />
                             </div>
-                            <span className="ts-12 font-semibold text-[var(--c-text-title)]">外觀CSS</span>
+                            <span className="ts-12 font-semibold text-[var(--c-text-title)]">外觀 CSS</span>
                         </button>
                     </div>
 
                     {/* 主動訊息 */}
-                    <div className="mx-4 mb-4 bg-[var(--c-card)] rounded-2xl px-4 py-1 flex flex-col"
-                         style={{ boxShadow: "0 8px 24px rgba(0,0,0,0.025)" }}>
+                    <div className="user-profile-card mx-4 mb-4 bg-[var(--c-card)] rounded-2xl px-4 py-1 flex flex-col">
                         <button className="flex items-center gap-3 py-3.5 w-full" onClick={() => { window.dispatchEvent(new CustomEvent("chat-hide-tabbar", { detail: true })); setShowFollowUpEditor(true); }}>
                             <Send size={18} className="text-[var(--c-icon)] opacity-70" strokeWidth={1.25}/>
                             <div className="flex flex-col flex-1 text-left gap-0.5">
@@ -431,11 +392,11 @@ export function UserProfilePanel({ onClose, className }: UserProfilePanelProps) 
                             </div>
                             <ChevronRight size={16} className="text-[var(--c-icon)] opacity-50" />
                         </button>
-                        <button className="flex items-center gap-3 py-3.5 w-full" onClick={() => { window.dispatchEvent(new CustomEvent("chat-hide-tabbar", { detail: true })); setShowPushSettings(true); }}>
+                        <button className="flex items-center gap-3 py-3.5 w-full border-t border-[color-mix(in_srgb,var(--c-card-border)_20%,transparent)]" onClick={() => { window.dispatchEvent(new CustomEvent("chat-hide-tabbar", { detail: true })); setShowPushSettings(true); }}>
                             <Satellite size={18} className="text-[var(--c-icon)] opacity-70" strokeWidth={1.25}/>
                             <div className="flex flex-col flex-1 text-left gap-0.5">
                                 <span className="ts-14 font-semibold text-[var(--c-text-title)]">離線推送與定時訊息</span>
-                                <span className="ts-11 text-[var(--c-text)] opacity-70">關掉後台也能收到推送、安靜時段、定時主動訊息</span>
+                                <span className="ts-11 text-[var(--c-text)] opacity-70">關掉 App 也能收到推送、安靜時段、定時主動訊息</span>
                             </div>
                             <ChevronRight size={16} className="text-[var(--c-icon)] opacity-50" />
                         </button>
@@ -450,8 +411,7 @@ export function UserProfilePanel({ onClose, className }: UserProfilePanelProps) 
                     </div>
 
                     {/* 輸入與提醒 */}
-                    <div className="mx-4 mb-4 bg-[var(--c-card)] rounded-2xl px-4 py-1 flex flex-col"
-                         style={{ boxShadow: "0 8px 24px rgba(0,0,0,0.025)" }}>
+                    <div className="user-profile-card mx-4 mb-4 bg-[var(--c-card)] rounded-2xl px-4 py-1 flex flex-col">
                         <div className="flex items-center gap-3 py-3 w-full border-b border-[color-mix(in_srgb,var(--c-card-border)_20%,transparent)]">
                             <Keyboard size={18} className="text-[var(--c-icon)] opacity-70" strokeWidth={1.25}/>
                             <div className="flex flex-col flex-1 text-left gap-0.5">
@@ -473,8 +433,7 @@ export function UserProfilePanel({ onClose, className }: UserProfilePanelProps) 
                     </div>
 
                     {/* 高階工具 */}
-                    <div className="mx-4 bg-[var(--c-card)] rounded-2xl px-4 py-1 flex flex-col"
-                         style={{ boxShadow: "0 8px 24px rgba(0,0,0,0.025)" }}>
+                    <div className="user-profile-card mx-4 bg-[var(--c-card)] rounded-2xl px-4 py-1 flex flex-col">
                         <button className="flex items-center gap-3 py-3.5 w-full border-b border-[color-mix(in_srgb,var(--c-card-border)_20%,transparent)]" onClick={() => { window.dispatchEvent(new CustomEvent("chat-hide-tabbar", { detail: true })); setShowPluginManager(true); }}>
                             <Puzzle size={18} className="text-[var(--c-icon)] opacity-70" strokeWidth={1.25}/>
                             <div className="flex flex-col flex-1 text-left gap-0.5">
@@ -520,15 +479,15 @@ function ChatCSSEditor({ onBack }: { onBack: () => void }) {
     };
 
     return (
-        <PageShell title="自定義 CSS" onBack={() => { window.dispatchEvent(new CustomEvent("chat-hide-tabbar", { detail: false })); onBack(); }}>
+        <PageShell title="自訂 CSS" onBack={() => { window.dispatchEvent(new CustomEvent("chat-hide-tabbar", { detail: false })); onBack(); }}>
             <div className="p-4 flex flex-col gap-3 flex-1">
                 <div className="ts-12 text-[var(--c-text)] opacity-70">
-                    在此輸入 CSS 自定義聊天頁面樣式（聯絡人列表、朋友圈、聊天室預設樣式等）。單獨聊天室的 CSS 優先順序更高。
+                    在此輸入 CSS 自訂聊天頁面樣式（聯絡人列表、朋友圈、聊天室預設樣式等）。單獨聊天室的 CSS 優先。
                 </div>
                 <textarea
                     value={css}
                     onChange={(e) => setCss(e.target.value)}
-                    placeholder="/* 輸入 CSS 自定義聊天頁面樣式... */"
+                    placeholder="/* 輸入 CSS 自訂聊天頁面樣式... */"
                     className="ui-textarea font-mono ts-13 leading-relaxed flex-1"
                     style={{ minHeight: 280, resize: "none", scrollbarWidth: "none" }}
                 />
@@ -703,7 +662,7 @@ function ApiLogViewer({ onBack }: { onBack: () => void }) {
 
     return (
         <PageShell
-            title="後台記錄"
+            title="背景紀錄"
             onBack={onBack}
             className="absolute inset-0 z-[100]"
             rightAction={logs.length > 0 ? (
@@ -1147,7 +1106,7 @@ function InlineMomentsSettings({ onBack }: { onBack: () => void }) {
                                 </div>
                                 <div className="menu-right">
                                     <span className="menu-desc mr-1">
-                                        {config.bilingualTranslationPrompt === DEFAULT_MOMENTS_CONFIG.bilingualTranslationPrompt ? "預設" : "已自定義"}
+                                        {config.bilingualTranslationPrompt === DEFAULT_MOMENTS_CONFIG.bilingualTranslationPrompt ? "預設" : "已自訂"}
                                     </span>
                                     <ChevronRight size={16} />
                                 </div>
@@ -1322,7 +1281,7 @@ export function OfflinePushSettingsPage({ onBack, paper = false }: { onBack: () 
     const handleOfflinePushTest = async () => {
         if (offlinePushBusy) return;
         setOfflinePushBusy(true);
-        setOfflinePushHint("已安排測試推送：現在就殺掉後台，約 6 秒後送達。");
+        setOfflinePushHint("已安排測試推送：現在就把 App 滑掉關閉，約 6 秒後送達。");
         try {
             const result = await sendTestOfflinePush();
             if (!result.ok) setOfflinePushHint(result.error || "傳送失敗。");
@@ -1359,12 +1318,12 @@ export function OfflinePushSettingsPage({ onBack, paper = false }: { onBack: () 
         };
         upsertIdleReconnectRule(rule);
         setTmBusy(true);
-        setTmHint("已儲存本地規則，正在預約離線推送...");
+        setTmHint("已儲存本機規則，正在預約離線推送...");
         const armResult = await armIdleReconnectBailout(rule);
         setTmBusy(false);
         setTmHint(armResult.ok
-            ? `已建立：超過 ${amount}${UNIT_LABEL[tmIdleUnit]}沒訊息時，TA 會主動來找你；服務端離線推送已預約。`
-            : `已建立本地規則，但離線推送未預約成功：${armResult.reason}`);
+            ? `已建立：超過 ${amount}${UNIT_LABEL[tmIdleUnit]}沒訊息時，角色會主動來找你；伺服器離線推送已預約。`
+            : `已建立本機規則，但離線推送未預約成功：${armResult.reason}`);
         refreshTimedSchedules();
     };
 
@@ -1397,12 +1356,12 @@ export function OfflinePushSettingsPage({ onBack, paper = false }: { onBack: () 
         };
         saveTimedWakeSchedule(schedule);
         setTmBusy(true);
-        setTmHint("已儲存本地定時，正在預約離線推送...");
+        setTmHint("已儲存本機定時，正在預約離線推送...");
         const armResult = await armTimedWakeBailout(schedule);
         setTmBusy(false);
         setTmHint(armResult.ok
-            ? `已建立：${amount}${UNIT_LABEL[tmUnit]}後 TA 會主動來找你；服務端離線推送已預約。`
-            : `已建立本地定時，但離線推送未預約成功：${armResult.reason}`);
+            ? `已建立：${amount}${UNIT_LABEL[tmUnit]}後角色會主動來找你；伺服器離線推送已預約。`
+            : `已建立本機定時，但離線推送未預約成功：${armResult.reason}`);
         refreshTimedSchedules();
     };
 
@@ -1419,7 +1378,7 @@ export function OfflinePushSettingsPage({ onBack, paper = false }: { onBack: () 
             : remainMinutes >= 60
                 ? `${Math.round(remainMinutes / 60 * 10) / 10} 小時後`
                 : `${remainMinutes} 分鐘後`;
-        const absolute = new Date(fireAt).toLocaleString("zh-CN", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
+        const absolute = new Date(fireAt).toLocaleString("zh-TW", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
         return `${remain}（${absolute}）`;
     };
 
@@ -1509,7 +1468,7 @@ export function OfflinePushSettingsPage({ onBack, paper = false }: { onBack: () 
                                 <ProfileSettingsIcon icon={Satellite} color={BINDING_ACCENTS.api} />
                                 <div className="menu-label-group">
                                     <span className="menu-label">離線推送</span>
-                                    <span className="menu-desc">關掉後台後仍由系統推送通知（本裝置）</span>
+                                    <span className="menu-desc">關掉 App 後仍由系統推送通知（這台裝置）</span>
                                 </div>
                                 <div className="menu-right flex items-center gap-2">
                                     {(offlinePushState === "on" || isShellApp) && (
@@ -1658,8 +1617,8 @@ export function OfflinePushSettingsPage({ onBack, paper = false }: { onBack: () 
                 </div>
                 <p className="menu-group-desc mx-2">
                     {tmHint || (tmMode === "idle"
-                        ? `你長時間不發訊息時 TA 會主動來找你；不回覆最多連發 ${IDLE_RECONNECT_MAX_CONSECUTIVE} 次，回覆後重新開始計。每個角色一條規則。`
-                        : "每個角色同時僅保留一條，新建會替換舊的。關掉後台由服務端接管生成並推送（需開啟離線推送）。")}
+                        ? `你長時間不發訊息時角色會主動來找你；不回覆最多連發 ${IDLE_RECONNECT_MAX_CONSECUTIVE} 次，回覆後重新開始計。每個角色一條規則。`
+                        : "每個角色同時僅保留一條，新建會替換舊的。關掉 App 後由伺服器接手生成並推送（需開啟離線推送）。")}
                 </p>
 
                 {(timedSchedules.length > 0 || idleRules.length > 0) && (

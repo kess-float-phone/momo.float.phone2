@@ -17,15 +17,26 @@ import { loadCharacters } from "@/lib/character-storage";
 import { resolveUserIdentity } from "@/lib/settings-storage";
 import { buildTwoLevelMomentThreads } from "@/lib/moments-comment-threading";
 import { getChatImageFromIndexedDB } from "@/lib/chat-asset-storage";
-import { splitBilingualText } from "@/lib/bilingual-text";
+import { normalizeBilingualTextInput, splitBilingualText } from "@/lib/bilingual-text";
 import { retryMomentGeneratedPhoto } from "@/lib/generated-image-retry";
 import { hasCharacterReferenceImage } from "@/lib/image-generation-service";
 import { GeneratedImageErrorDialog } from "./generated-image-error-dialog";
 import { Trash2, MoreHorizontal, MapPin, Heart, MessageCircle, Pencil } from "lucide-react";
 import { ConfirmDialog } from "@/components/ui";
+import { CommentLineIcon, HeartLineIcon, MoreDotsIcon } from "./chat-art-icons";
+
+/** 長文拆成一句一句，跨過地平線時每句各自換深淺字；短文、雙語照原本的方式 */
+function longSentences(text: string): string[] | null {
+    if (text.length < 70 || splitBilingualText(text)) return null;
+    return normalizeBilingualTextInput(text).trim().match(/[^。！？!?\n]*[。！？!?\n]+[」』）”’]*|[^。！？!?\n]+/g);
+}
 
 type Props = {
     post: MomentPost;
+    /** 剛冒出來的貼文，浮現一次 */
+    fresh?: boolean;
+    /** 掛在 body 的彈窗要一起套用的樣式 */
+    modalClassName?: string;
     onUpdate: () => void;
     onRequestDelete?: (postId: string) => void;
     onOpenCommentComposer?: (post: MomentPost) => void;
@@ -38,7 +49,7 @@ function MomentDefaultAvatar({ alt = "" }: { alt?: string }) {
     return <img src={DEFAULT_MOMENT_AVATAR_SRC} alt={alt} className="feed-default-avatar w-full h-full object-cover" />;
 }
 
-export function MomentPostCard({ post, onUpdate, onRequestDelete, onOpenCommentComposer, onOpenReplyComposer }: Props) {
+export function MomentPostCard({ post, fresh = false, modalClassName = "", onUpdate, onRequestDelete, onOpenCommentComposer, onOpenReplyComposer }: Props) {
     const [comments, setComments] = useState<MomentComment[]>(() => loadMomentComments(post.id));
     const [showPhotoPromptEditor, setShowPhotoPromptEditor] = useState(false);
     const [photoPromptDraft, setPhotoPromptDraft] = useState("");
@@ -122,19 +133,36 @@ export function MomentPostCard({ post, onUpdate, onRequestDelete, onOpenCommentC
 
     // Time formatting
     const timeAgo = formatTimeAgo(post.createdAt);
+    const sentences = longSentences(post.content);
 
     // Like handling
     const isLikedByUser = post.likes.some(l => l.authorType === "user");
     const momentsConfig = loadMomentsConfig();
     const defaultTranslationExpanded = momentsConfig.collapseBilingualTranslation === true ? false : true;
 
+    // 只有這次親手按的才彈一下，重進頁面不重播
+    const [justLiked, setJustLiked] = useState(false);
     const handleLike = () => {
+        setJustLiked(!isLikedByUser);
         toggleMomentLike(post.id, "user", "user");
         onUpdate();
     };
 
     const handleToggleComment = () => {
         onOpenCommentComposer?.(post);
+    };
+
+    // 讚和留言平常只給數字，點數字或留言圖示才展開；自己剛留言的那則直接展開看得到
+    const [showFeedback, setShowFeedback] = useState(false);
+    const ownCommentCount = comments.filter(c => c.authorType === "user").length;
+    const ownCommentCountRef = useRef(ownCommentCount);
+    useEffect(() => {
+        if (ownCommentCount > ownCommentCountRef.current) setShowFeedback(true);
+        ownCommentCountRef.current = ownCommentCount;
+    }, [ownCommentCount]);
+    const handleArtComment = () => {
+        if (comments.length > 0) setShowFeedback(open => !open);
+        else handleToggleComment();
     };
 
     const handleReply = (comment: MomentComment) => {
@@ -301,8 +329,30 @@ export function MomentPostCard({ post, onUpdate, onRequestDelete, onOpenCommentC
             });
     }, [characterId, onUpdate, photoPromptDraft, photoUseReferenceDraft, post]);
 
+    const postActionMenu = showPostActions && (
+        <div ref={postActionsRef} className="feed-post-action-menu" onClick={event => event.stopPropagation()}>
+            <button type="button" onClick={openPostEditor}>
+                <Pencil size={14} strokeWidth={1.75} />
+                <span>編輯貼文</span>
+            </button>
+            {onRequestDelete && (
+                <button
+                    type="button"
+                    data-danger="true"
+                    onClick={() => {
+                        setShowPostActions(false);
+                        handleDelete();
+                    }}
+                >
+                    <Trash2 size={14} strokeWidth={1.75} />
+                    <span>刪除貼文</span>
+                </button>
+            )}
+        </div>
+    );
+
     return (
-        <div data-moment-post-id={post.id} className="feed-post relative border-b border-[var(--c-card-border)] pb-3 mb-0 w-full bg-transparent px-4 pt-3 shadow-none">
+        <div data-moment-post-id={post.id} data-expanded={showFeedback ? "" : undefined} className={`feed-post moment-art-post${fresh ? " is-fresh" : ""}`}>
             {/* Header row: avatar + name */}
             <div className="feed-post-header flex items-center gap-3 mb-3">
                 <div
@@ -316,50 +366,17 @@ export function MomentPostCard({ post, onUpdate, onRequestDelete, onOpenCommentC
                 </div>
                 <div className="feed-post-author flex-1 flex items-center gap-1">
                     <span className="feed-post-author-name ts-15 font-bold text-[var(--c-text-title)]">{authorName}</span>
+                    <span className="feed-post-time">{timeAgo}</span>
                 </div>
-                <button
-                    ref={postActionsBtnRef}
-                    className="feed-post-more-btn p-1 text-[var(--c-icon)] opacity-70"
-                    type="button"
-                    aria-label="更多操作"
-                    title="更多操作"
-                    onClick={(event) => {
-                        event.stopPropagation();
-                        setShowPostActions(prev => !prev);
-                    }}
-                >
-                    <MoreHorizontal size={18} strokeWidth={1.75} />
-                </button>
-                {showPostActions && (
-                    <div ref={postActionsRef} className="feed-post-action-menu" onClick={event => event.stopPropagation()}>
-                        <button type="button" onClick={openPostEditor}>
-                            <Pencil size={14} strokeWidth={1.75} />
-                            <span>編輯貼文</span>
-                        </button>
-                        {onRequestDelete && (
-                            <button
-                                type="button"
-                                data-danger="true"
-                                onClick={() => {
-                                    setShowPostActions(false);
-                                    handleDelete();
-                                }}
-                            >
-                                <Trash2 size={14} strokeWidth={1.75} />
-                                <span>刪除貼文</span>
-                            </button>
-                        )}
-                    </div>
-                )}
             </div>
 
             {/* Text content */}
             <div className="feed-post-content ts-16 leading-[1.75] text-[var(--c-text-title)] whitespace-pre-wrap break-words mb-3 w-full">
-                <BilingualTextBlock
+                {sentences ? <div>{sentences.map((line, index) => <span key={index} className="moment-line">{line}</span>)}</div> : <BilingualTextBlock
                     text={post.content}
                     mode="plain"
                     defaultExpanded={defaultTranslationExpanded}
-                />
+                />}
             </div>
 
             {/* Location */}
@@ -385,6 +402,7 @@ export function MomentPostCard({ post, onUpdate, onRequestDelete, onOpenCommentC
                         }}
                         onRegenerate={canRegeneratePhoto ? openPhotoPromptEditor : undefined}
                         regenerating={photoRegenerating}
+                        expand
                     />
                 )}
                 {resolvedPhotoUrl && photoRegenerating && (
@@ -411,13 +429,14 @@ export function MomentPostCard({ post, onUpdate, onRequestDelete, onOpenCommentC
             {showFallbackPreview && fallbackPhotoDescription && (
                 <MediaPreviewOverlay
                     description={fallbackPhotoDescription}
+                    origin={null}
                     onRegenerate={canRetryPhoto ? () => { setShowFallbackPreview(false); openPhotoPromptEditor(); } : undefined}
                     regenerating={photoRegenerating}
                     onClose={() => setShowFallbackPreview(false)}
                 />
             )}
             {showPhotoPromptEditor && typeof document !== "undefined" && createPortal(
-                <div className="modal-overlay" data-ui="modal" onClick={() => setShowPhotoPromptEditor(false)}>
+                <div className={`modal-overlay ${modalClassName}`} data-ui="modal" onClick={() => setShowPhotoPromptEditor(false)}>
                     <div className="modal-dialog feed-post-photo-prompt-dialog" data-ui="modal-dialog" onClick={e => e.stopPropagation()}>
                         <div className="modal-header" data-ui="modal-header">
                             <h3 className="modal-title">重新生成圖片</h3>
@@ -441,7 +460,7 @@ export function MomentPostCard({ post, onUpdate, onRequestDelete, onOpenCommentC
                                     <span>使用角色參考圖（角色出鏡）</span>
                                 </label>
                             ) : (
-                                <div className="chat-generated-image-prompt-empty-hint">該角色未配置參考圖</div>
+                                <div className="chat-generated-image-prompt-empty-hint">這個角色還沒設定參考圖</div>
                             )}
                             {photoRetryError && <div className="feed-post-photo-retry-error">{photoRetryError}</div>}
                         </div>
@@ -463,12 +482,13 @@ export function MomentPostCard({ post, onUpdate, onRequestDelete, onOpenCommentC
             {photoFailureNotice && (
                 <GeneratedImageErrorDialog
                     message={photoFailureNotice}
+                    className={modalClassName}
                     onClose={() => setPhotoFailureNotice("")}
                 />
             )}
 
             {editingPostOpen && typeof document !== "undefined" && createPortal(
-                <div className="modal-overlay" data-ui="modal" onClick={() => setEditingPostOpen(false)}>
+                <div className={`modal-overlay ${modalClassName}`} data-ui="modal" onClick={() => setEditingPostOpen(false)}>
                     <div className="modal-dialog feed-post-edit-dialog" data-ui="modal-dialog" onClick={e => e.stopPropagation()}>
                         <div className="modal-header" data-ui="modal-header">
                             <h3 className="modal-title">編輯貼文</h3>
@@ -521,7 +541,7 @@ export function MomentPostCard({ post, onUpdate, onRequestDelete, onOpenCommentC
             )}
 
             {editingComment && typeof document !== "undefined" && createPortal(
-                <div className="modal-overlay" data-ui="modal" onClick={() => setEditingComment(null)}>
+                <div className={`modal-overlay ${modalClassName}`} data-ui="modal" onClick={() => setEditingComment(null)}>
                     <div className="modal-dialog feed-post-edit-dialog" data-ui="modal-dialog" onClick={e => e.stopPropagation()}>
                         <div className="modal-header" data-ui="modal-header">
                             <h3 className="modal-title">編輯留言</h3>
@@ -573,30 +593,32 @@ export function MomentPostCard({ post, onUpdate, onRequestDelete, onOpenCommentC
             )}
 
             {/* Timestamp + action buttons */}
-            <div className="feed-post-action-row flex items-center justify-between mt-4 mb-3">
-                <span className="feed-post-time ts-13 text-[var(--c-icon)]">{timeAgo}</span>
-                <div className="feed-post-actions flex gap-4">
-                    <button
-                        onClick={handleLike}
-                        className="feed-post-like-btn border-none p-0 w-[19px] h-[19px] cursor-pointer flex items-center justify-center transition-transform hover:scale-105 active:scale-95 bg-none shrink-0"
-                    >
-                        {isLikedByUser ? (
-                            <Heart size={17} strokeWidth={1.75} fill="currentColor" className="text-[var(--c-danger)]" />
-                        ) : (
-                            <Heart size={17} strokeWidth={1.75} className="text-[var(--c-icon)]" />
-                        )}
-                    </button>
-                    <button onClick={handleToggleComment} className="feed-post-comment-btn bg-none border-none p-0 cursor-pointer flex items-center transition-transform hover:scale-105 active:scale-95">
-                        <MessageCircle size={16} strokeWidth={1.75} className="text-[var(--c-icon)]" />
-                    </button>
-                    <button onClick={handleDelete} className="feed-post-delete-btn bg-none border-none p-0 cursor-pointer flex items-center transition-transform hover:scale-105 active:scale-95">
-                        <Trash2 size={16} strokeWidth={1.75} className="text-[var(--c-icon)]" />
-                    </button>
-                </div>
+            <div className="feed-post-action-row moment-art-actions">
+                <button type="button" onClick={handleLike} className="feed-post-like-btn" aria-label={isLikedByUser ? "收回讚" : "按讚"} aria-pressed={isLikedByUser}>
+                    <HeartLineIcon filled={isLikedByUser} className={justLiked ? "just-liked" : undefined} />
+                </button>
+                {likeNames.length > 0 && (
+                    <button type="button" className="moment-art-count" aria-label={`${likeNames.length} 個讚，看是誰`} aria-expanded={showFeedback} onClick={() => setShowFeedback(open => !open)}>{likeNames.length}</button>
+                )}
+                <button type="button" onClick={handleArtComment} className="feed-post-comment-btn" aria-label={comments.length > 0 ? `${comments.length} 則留言` : "留言"} aria-expanded={comments.length > 0 ? showFeedback : undefined}>
+                    <CommentLineIcon />
+                    {comments.length > 0 && <span className="moment-art-count">{comments.length}</span>}
+                </button>
+                <button
+                    ref={postActionsBtnRef}
+                    type="button"
+                    className="feed-post-more-btn"
+                    aria-label="更多操作"
+                    aria-expanded={showPostActions}
+                    onClick={(event) => { event.stopPropagation(); setShowPostActions(prev => !prev); }}
+                >
+                    <MoreDotsIcon />
+                </button>
+                {postActionMenu}
             </div>
 
             {/* Likes + Comments section */}
-            {(likeNames.length > 0 || comments.length > 0) && (
+            {(likeNames.length > 0 || comments.length > 0) && showFeedback && (
                 <div className="feed-feedback-section w-full flex flex-col gap-2 mb-3 mt-1">
                     {/* Likes row */}
                     {likeNames.length > 0 && (
@@ -791,6 +813,7 @@ export function MomentPostCard({ post, onUpdate, onRequestDelete, onOpenCommentC
                             })}
                         </div>
                     )}
+                    <button type="button" className="moment-art-write" onClick={handleToggleComment}>寫留言…</button>
                 </div>
             )}
 
@@ -853,10 +876,10 @@ function formatTimeAgo(isoStr: string): string {
     const diff = Math.floor((now - then) / 1000);
 
     if (diff < 60) return "剛剛";
-    if (diff < 3600) return `${Math.floor(diff / 60)}分鐘前`;
-    if (diff < 86400) return `${Math.floor(diff / 3600)}小時前`;
+    if (diff < 3600) return `${Math.floor(diff / 60)} 分鐘前`;
+    if (diff < 86400) return `${Math.floor(diff / 3600)} 小時前`;
     if (diff < 172800) return "昨天";
-    if (diff < 604800) return `${Math.floor(diff / 86400)}天前`;
+    if (diff < 604800) return `${Math.floor(diff / 86400)} 天前`;
 
     const d = new Date(isoStr);
     return `${d.getMonth() + 1}月${d.getDate()}日`;

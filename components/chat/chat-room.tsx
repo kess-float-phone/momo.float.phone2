@@ -65,6 +65,10 @@ import { GroupCallScreen } from "./group-call-screen";
 import { TransferTargetModal } from "./transfer-target-modal";
 import { GiftPickerModal } from "./gift-picker-modal";
 import { ConfirmDialog } from "@/components/ui/modal";
+import { usePhotoTone } from "./use-photo-tone";
+import { useOwnInk } from "@/components/ui/own-css";
+import { ROOM_SPOTS, RoomStyleTags, useRoomBack, useRoomStyles } from "./room-own-css";
+import { RoomSheet } from "./room-sheet";
 import { describeChatDelete, retryNeedsConfirm, type ChatDeleteKind } from "@/lib/chat-delete-confirm";
 import { deleteWeixinCloudMessagesFromCloud, emitWeixinSyncToast, syncAllWeixinBotRuntimesToCloud } from "@/lib/weixin-cloud-sync";
 import { loadBindingConfig, loadPresets, loadRegexes, resolveBinding, resolveUserIdentity, USER_IDENTITIES_UPDATED_EVENT } from "@/lib/settings-storage";
@@ -81,13 +85,14 @@ import { WatchTogetherView } from "./watch-together-view";
 import { NowMomentChip } from "./now-moment-chip";
 import { AlertCircle, Blocks, Check, Trash2, User, ChevronLeft, ChevronRight, Clapperboard, Clock, Gift, Languages, Loader2, MonitorPlay, MoreHorizontal, X } from "lucide-react";
 import { setDebugChatState } from "@/lib/debug-store";
-import { SessionCustomCSS } from "@/components/ui/session-custom-css";
 import { setChatActive } from "@/lib/music-action-queue";
 import { getMusicControlBridge } from "@/lib/music-control-bridge";
 import { findPlayableMatch, getNeteaseLyrics, getNeteaseSongDetail } from "@/lib/music-service";
 import { approveMemoryWriteRequest } from "@/lib/tool-executor";
 import type { MemoryWriteRequest, ToolResult } from "@/lib/tool-executor";
-import { formatChatUiTime } from "@/lib/chat-time";
+import { formatBubbleTime, formatChatUiTime, formatDayStamp } from "@/lib/chat-time";
+import { muteBeautyPackChat, trackRoomClouds } from "@/lib/chat-room-art";
+import { trackRoomMotion } from "@/lib/chat-room-motion";
 import { parseActionTags } from "@/lib/action-parser";
 import { kvGet, kvSet, kvRemove } from "@/lib/kv-db";
 import { creditWalletBalance, payWithWalletBalance } from "@/lib/wallet-storage";
@@ -873,7 +878,7 @@ const ChatTextInputBar = memo(forwardRef<ChatTextInputHandle, {
     ];
 
     return (
-        <div className="chat-input-bar chat-room-main-pane flex flex-col" data-ui="input">
+        <div className="chat-input-bar chat-room-main-pane flex flex-col" data-ui="input" data-one-row="">
             {theaterMode && (
                 <div className="chat-theater-mode-strip" role="status">
                     <span className="chat-theater-mode-icon" aria-hidden="true">
@@ -961,7 +966,7 @@ const ChatTextInputBar = memo(forwardRef<ChatTextInputHandle, {
             <div className="chat-input-actions">
                 <button
                     onClick={onToggleOfflineMode}
-                    className="ui-bare-btn text-[var(--c-text)] chat-offline-toggle"
+                    data-key="place" className="ui-bare-btn text-[var(--c-text)] chat-offline-toggle"
                     aria-label="線下模式"
                     title="線下模式"
                 >
@@ -970,16 +975,17 @@ const ChatTextInputBar = memo(forwardRef<ChatTextInputHandle, {
                         <circle cx="12" cy="10" r="3" />
                     </svg>
                 </button>
-                <button onClick={onToggleEmojiPanel} disabled={inputLocked} className="ui-bare-btn text-[var(--c-text)]" style={inputLocked ? { opacity: 0.35 } : undefined}>
+                <button data-key="emoji" onClick={onToggleEmojiPanel} disabled={inputLocked} className="ui-bare-btn text-[var(--c-text)]" style={inputLocked ? { opacity: 0.35 } : undefined}>
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><path d="M8 14s1.5 2 4 2 4-2 4-2" /><line x1="9" y1="9" x2="9.01" y2="9" /><line x1="15" y1="9" x2="15.01" y2="9" /></svg>
                 </button>
-                <button onClick={onToggleStickerPanel} disabled={inputLocked} className="ui-bare-btn text-[var(--c-text)]" style={inputLocked ? { opacity: 0.35 } : undefined}>
+                <button data-key="sticker" onClick={onToggleStickerPanel} disabled={inputLocked} className="ui-bare-btn text-[var(--c-text)]" style={inputLocked ? { opacity: 0.35 } : undefined}>
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M15.5 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8.5L15.5 3Z" /><polyline points="14 3 14 8 21 8" /><path d="M8 13h0" /><path d="M16 13h0" /><path d="M10 17c.5.3 1.2.5 2 .5s1.5-.2 2-.5" /></svg>
                 </button>
-                <button onClick={onTogglePlusMenu} disabled={inputLocked} className="ui-bare-btn text-[var(--c-text)]" style={inputLocked ? { opacity: 0.35 } : undefined}>
+                <button data-key="plus" onClick={onTogglePlusMenu} disabled={inputLocked} className="ui-bare-btn text-[var(--c-text)]" style={inputLocked ? { opacity: 0.35 } : undefined}>
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="16" /><line x1="8" y1="12" x2="16" y2="12" /></svg>
                 </button>
                 <button
+                    data-key="send"
                     onPointerDown={handleSendPointerDown}
                     onMouseDown={(event) => { if (keepFocusOnSendRef.current) event.preventDefault(); }}
                     onClick={handleSendClick}
@@ -1000,6 +1006,7 @@ const ChatTextInputBar = memo(forwardRef<ChatTextInputHandle, {
                 </button>
                 {!isGenerating && (
                     <button
+                        data-key="reply"
                         className="ui-bare-btn text-[var(--c-text)]"
                         title={!inputLocked && inputText.trim() ? "傳送輸入框內容並觸發回覆" : "觸發 AI 主動回覆"}
                         onClick={() => {
@@ -1168,7 +1175,7 @@ const OfflineTextInputBar = memo(forwardRef<OfflineTextInputHandle, {
     };
 
     return (
-        <div className="chat-input-bar chat-room-main-pane flex flex-col" data-ui="input">
+        <div className="chat-input-bar chat-room-main-pane flex flex-col" data-ui="input" data-one-row="">
             <textarea
                 ref={textareaRef}
                 rows={1}
@@ -1206,6 +1213,7 @@ const OfflineTextInputBar = memo(forwardRef<OfflineTextInputHandle, {
             />
             <div className="chat-input-actions">
                 <button
+                    data-key="online"
                     type="button"
                     onClick={onToggleOfflineMode}
                     disabled={isOfflineGenerating}
@@ -1232,6 +1240,7 @@ const OfflineTextInputBar = memo(forwardRef<OfflineTextInputHandle, {
                     </button>
                 )}
                 <button
+                    data-key="emoji"
                     onClick={onToggleEmojiPanel}
                     disabled={isSpectator}
                     className="ui-bare-btn text-[var(--c-text)]"
@@ -1242,6 +1251,7 @@ const OfflineTextInputBar = memo(forwardRef<OfflineTextInputHandle, {
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><path d="M8 14s1.5 2 4 2 4-2 4-2" /><line x1="9" y1="9" x2="9.01" y2="9" /><line x1="15" y1="9" x2="15.01" y2="9" /></svg>
                 </button>
                 <button
+                    data-key="send"
                     type="button"
                     onClick={() => { if (isOfflineGenerating) onStopGeneration(); else handleSubmit(); }}
                     disabled={!isOfflineGenerating && !isSpectator && !inputText.trim()}
@@ -1415,10 +1425,18 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
         () => loadChatAppSettings().globalChatCustomCSS || "",
         [chatAppSettingsRevision],
     );
+    // 使用者自己的樣式加權蓋在新版上，沒設的照新版（components/chat/room-own-css.tsx）
+    const roomStyles = useRoomStyles([globalChatCSS, liveCSS], active);
     const [bgImageResolved, setBgImageResolved] = useState<string | null>(null);
     const [bgLoading, setBgLoading] = useState(!!effectiveBackgroundImage);
-
     const wrapperRef = useRef<HTMLDivElement>(null);
+    const chatPortalTarget = useChatPortalTarget();
+    // 自己放了背景圖：背景用使用者的圖，其他照天空版（styles/chat-photo-art.css）；圖找不到就回到天空
+    const ownPhoto = !!effectiveBackgroundImage && (bgLoading || !!bgImageResolved);
+    const cssPhoto = useRoomBack(wrapperRef, roomStyles.text, ownPhoto, chatPortalTarget);
+    const roomPhoto = ownPhoto || !!cssPhoto;
+    const roomArt = !roomPhoto;
+    useOwnInk(wrapperRef, roomStyles.text, ROOM_SPOTS, `${Boolean(chatPortalTarget)}${messages.length > 0}`);
 
     // 全屏特效：命中觸發詞的新訊息播放表情雨/禮花（微信同款）
     const [activeScreenEffect, setActiveScreenEffect] = useState<ActiveScreenEffect | null>(null);
@@ -1575,7 +1593,21 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
     const isActive = active ?? true;
     const [chatViewportMode, setChatViewportMode] = useState<ChatViewportMode>(CHAT_VIEWPORT_DEFAULT_MODE);
     useEffect(() => { setChatViewportMode(resolveChatViewportMode()); }, []);
-    const chatPortalTarget = useChatPortalTarget();
+    // 美化包的聊天樣式全是 !important，聊天室開著時先讓它停手，離開再放回去
+    useLayoutEffect(() => {
+        if (active !== false) return muteBeautyPackChat();
+    }, [active]);
+    usePhotoTone(wrapperRef, ownPhoto ? bgImageResolved : cssPhoto, ":scope > .chat-wallpaper", chatPortalTarget);
+    // 訊息捲過地平線時換字色（天空上深藍、雲海上白）。先行內掛、再搬到 body 時節點會重建，跟著重掛
+    useEffect(() => {
+        if (!roomArt || active === false || !wrapperRef.current) return;
+        return trackRoomClouds(wrapperRef.current);
+    }, [roomArt, active, chatPortalTarget]);
+    // 新訊息進場、送出的動效
+    useEffect(() => {
+        if (active === false || !wrapperRef.current) return;
+        return trackRoomMotion(wrapperRef.current);
+    }, [active, chatPortalTarget]);
     useChatViewport(wrapperRef, scrollRef, { mode: chatViewportMode, enabled: isActive, portalReady: chatPortalTarget });
     // 聊天資訊層跟通話 overlay 是同一個問題（#36）：absolute inset-0 經 portal
     // 掛到 document.body 時，高度取 initial containing block＝layout viewport；
@@ -2468,7 +2500,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
             rawResponseText = `[${charN}退回了${userN}的紅包]`;
         } else if (actionType === "accept_transfer") {
             newStatus = "received";
-            sysText = `${charN}領取了${userN}的轉賬`;
+            sysText = `${charN}領取了${userN}的轉帳`;
             rawResponseText = `[${charN}領取了${userN}的轉賬]`;
         } else if (actionType === "accept_payment_request") {
             newStatus = "paid";
@@ -2494,7 +2526,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
             });
         } else {
             newStatus = "declined";
-            sysText = `${charN}拒收了${userN}的轉賬`;
+            sysText = `${charN}拒收了${userN}的轉帳`;
             rawResponseText = `[${charN}拒收了${userN}的轉賬]`;
         }
 
@@ -2626,8 +2658,8 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
         setMessages(prev => prev.map(m => m.id === targetMsg.id ? { ...m, mediaData: updatedData } : m));
         const isAccept = action === "accept";
         const sysText = isAccept
-            ? `${claimerName}領取了${ownerDisplay}的轉賬`
-            : `${claimerName}退回了${ownerDisplay}的轉賬`;
+            ? `${claimerName}領取了${ownerDisplay}的轉帳`
+            : `${claimerName}退回了${ownerDisplay}的轉帳`;
         const sysMsg = pushChatMessage({
             sessionId: session.id,
             role: "assistant",
@@ -4021,7 +4053,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
         setRichModal(null);
         const app = getInstalledCustomApp(action.appId);
         if (!app) {
-            showChatToast("這個自定義 APP 已不存在");
+            showChatToast("這個自訂 APP 已不存在");
             setCustomPlusActions(loadCustomAppChatPlusActions());
             return;
         }
@@ -6284,24 +6316,20 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
 
     const chatRoomBackgroundStyle = bgImageResolved ? {
         backgroundColor: "#fff",
-        backgroundImage: `url(${bgImageResolved})`,
+        // 讀好圖之後換成短網址，同一張
+        backgroundImage: roomPhoto ? `var(--photo-url, url(${bgImageResolved}))` : `url(${bgImageResolved})`,
         backgroundPosition: "center",
         backgroundSize: "cover",
         backgroundRepeat: "no-repeat",
     } : undefined;
 
     const viewportNode = (
-        <div ref={wrapperRef} className={`session-${session.id} chat-room-wrapper chat-viewport page-shell inset-0 flex flex-col z-20`} style={{ display: isActive ? undefined : "none" }} data-kbd-mode={chatViewportMode} {...(chatPortalTarget ? { "data-portal": "" } : {})} {...(bgLoading ? { "data-loading": "" } : {})} {...(bgImageResolved ? { "data-has-bg-image": "" } : {})} {...(showSettings ? { "data-settings-open": "" } : {})}>
+        <div ref={wrapperRef} className={`session-${session.id} chat-room-wrapper chat-viewport page-shell inset-0 flex flex-col z-20`} style={{ display: isActive ? undefined : "none" }} data-kbd-mode={chatViewportMode} {...(chatPortalTarget ? { "data-portal": "" } : {})} {...(bgLoading ? { "data-loading": "" } : {})} {...(bgImageResolved ? { "data-has-bg-image": "" } : {})} {...(showSettings ? { "data-settings-open": "" } : {})} data-room-art={roomPhoto ? "photo" : ""} {...(cssPhoto ? { "data-room-image": "" } : {})} {...(roomStyles.text ? { "data-room-own": "" } : {})}>
             {/* Fix D：桌布與互動版面分離。桌布貼 baseline 高度（100lvh），鍵盤開合時位置不動；
                 背景圖從 wrapper 的 style 搬到這裡，wrapper 只留主題底色。 */}
             <div className="chat-wallpaper" style={{ ...chatRoomBackgroundStyle }} aria-hidden="true" />
             {/* CSS priority: session > global chat info > homepage appearance CSS. */}
-            {globalChatCSS && (
-                <SessionCustomCSS css={globalChatCSS} scope={`.session-${session.id}`} />
-            )}
-            {liveCSS && (
-                <SessionCustomCSS css={liveCSS} scope={`.session-${session.id}`} />
-            )}
+            <RoomStyleTags styles={roomStyles} scope={`.session-${session.id}`} />
 
             {/* 全屏特效層（表情雨/禮花），不攔截任何觸控操作 */}
             <ChatScreenEffectOverlay active={activeScreenEffect} onDone={() => setActiveScreenEffect(null)} />
@@ -6748,7 +6776,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                             {showTime && (
                                 <div className="flex justify-center w-full">
                                     <span className="chat-sys-msg py-[2px] px-2 rounded select-none">
-                                        {formatChatUiTime(msg.createdAt)}
+                                        {formatDayStamp(msg.createdAt)}
                                     </span>
                                 </div>
                             )}
@@ -6994,7 +7022,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                                                         {!(replyHold && Date.parse(msg.createdAt) >= replyHold.sinceMs) && <span className="chat-msg-read">已讀</span>}
                                                     </span>
                                                 )}
-                                                <span>{(() => { const d = new Date(msg.createdAt); if (isNaN(d.getTime())) return ""; const h = d.getHours(); const label = h < 6 ? "凌晨" : h < 12 ? "上午" : h < 18 ? "下午" : "晚上"; const h12 = h % 12 === 0 ? 12 : h % 12; return `${label} ${h12}:${String(d.getMinutes()).padStart(2, "0")}`; })()}</span>
+                                                <span>{formatBubbleTime(msg.createdAt)}</span>
                                             </span>
                                         </div>}
                                         {msg.role !== "user" && !isSilentThought && !isEmptyBubble && hasFoldedPanel && (
@@ -7237,6 +7265,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
             ))}
 
             {showConfirmMultiDelete && (
+                <RoomSheet>
                 <ConfirmDialog
                     title="刪除選中訊息？"
                     message={
@@ -7251,9 +7280,11 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                     onConfirm={handleMultiDeleteConfirmed}
                     onCancel={() => setShowConfirmMultiDelete(false)}
                 />
+                </RoomSheet>
             )}
 
             {deleteRequest && deletePrompt && (
+                <RoomSheet>
                 <ConfirmDialog
                     title={deletePrompt.title}
                     message={deletePrompt.message}
@@ -7264,12 +7295,14 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                     onConfirm={handleDeleteConfirmed}
                     onCancel={() => setDeleteRequest(null)}
                 />
+                </RoomSheet>
             )}
 
             {/* Settings Panel — portaled outside session-scoped CSS, preserves chat room mount */}
             {showSettings && isActive && wrapperRef.current?.parentElement && createPortal(
                 <div className="chat-settings-layer absolute inset-0 z-50" style={settingsViewportStyle}>
                     <ChatSettingsPanel
+                        photo={bgImageResolved}
                         session={session}
                         onClose={() => {
                             setShowSettings(false);
@@ -7485,6 +7518,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
 
             {/* 思維鏈底部彈窗（Claude app 風格） */}
             {reasoningSheetText !== null && (
+                <RoomSheet>
                 <div
                     className="modal-overlay modal-overlay-bottom"
                     data-ui="modal"
@@ -7545,6 +7579,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                         </div>
                     </div>
                 </div>
+                </RoomSheet>
             )}
 
             {/* Red Packet / Transfer Detail Modal */}
@@ -7552,6 +7587,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                 <MemoryUsageSheet record={memoryUsageRecord} onClose={() => setMemoryUsageRecord(null)} />
             )}
             {mediaDetailMsg && (
+                <RoomSheet>
                 <MediaDetailModal
                     msg={mediaDetailMsg}
                     userName={userIdentity?.name || "你"}
@@ -7573,12 +7609,14 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                     }}
                     onClose={() => setMediaDetailMsg(null)}
                 />
+                </RoomSheet>
             )}
 
             {editingOfflineTarget && (
+                <RoomSheet>
                 <div className="chat-html-overlay" onClick={() => { setEditingOfflineTarget(null); setEditingOfflineContent(""); }}>
                     <div
-                        className="g-card w-[min(84vw,420px)] max-h-[78vh] p-4 flex flex-col gap-3"
+                        className="g-card room-sheet-panel room-sheet-edit w-[min(84vw,420px)] max-h-[78vh] p-4 flex flex-col gap-3"
                         onClick={(e) => e.stopPropagation()}
                     >
                         <div className="flex items-center justify-between gap-3">
@@ -7602,7 +7640,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                             autoFocus
                             value={editingOfflineContent}
                             onChange={(e) => setEditingOfflineContent(e.target.value)}
-                            className="w-full min-h-[220px] max-h-[52vh] resize-none rounded-2xl border border-[var(--c-input-border)] bg-[var(--c-input)] px-4 py-3 ts-14 text-[var(--c-text)] outline-none"
+                            className="w-full min-h-[220px] max-h-[52vh] resize-none rounded-2xl border border-[var(--c-input-border)] bg-[var(--c-input)] px-4 py-3 ts-14 text-[var(--c-text)] outline-none room-sheet-field"
                         />
                         <div className="flex justify-end gap-2">
                             <button
@@ -7619,12 +7657,14 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                         </div>
                     </div>
                 </div>
+                </RoomSheet>
             )}
 
             {editingMessageId && (
+                <RoomSheet>
                 <div className="chat-html-overlay" onClick={() => { setEditingMessageId(null); setEditingContent(""); }}>
                     <div
-                        className="g-card w-[min(84vw,420px)] max-h-[78vh] p-4 flex flex-col gap-3"
+                        className="g-card room-sheet-panel room-sheet-edit w-[min(84vw,420px)] max-h-[78vh] p-4 flex flex-col gap-3"
                         onClick={(e) => e.stopPropagation()}
                     >
                         <div className="flex items-center justify-between gap-3">
@@ -7642,7 +7682,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                             autoFocus
                             value={editingContent}
                             onChange={(e) => setEditingContent(e.target.value)}
-                            className="w-full min-h-[180px] max-h-[52vh] resize-none rounded-2xl border border-[var(--c-input-border)] bg-[var(--c-input)] px-4 py-3 ts-14 text-[var(--c-text)] outline-none"
+                            className="w-full min-h-[180px] max-h-[52vh] resize-none rounded-2xl border border-[var(--c-input-border)] bg-[var(--c-input)] px-4 py-3 ts-14 text-[var(--c-text)] outline-none room-sheet-field"
                         />
                         <div className="flex justify-end gap-2">
                             <button
@@ -7659,12 +7699,14 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                         </div>
                     </div>
                 </div>
+                </RoomSheet>
             )}
 
             {(editingResponseBatchId || editingResponseRoundId) && (
+                <RoomSheet>
                 <div className="chat-html-overlay" onClick={() => { setEditingResponseBatchId(null); setEditingResponseRoundId(null); setEditingResponseContent(""); }}>
                     <div
-                        className="g-card w-[min(84vw,420px)] max-h-[78vh] p-4 flex flex-col gap-3"
+                        className="g-card room-sheet-panel room-sheet-edit w-[min(84vw,420px)] max-h-[78vh] p-4 flex flex-col gap-3"
                         onClick={(e) => e.stopPropagation()}
                     >
                         <div className="flex items-center justify-between gap-3">
@@ -7682,7 +7724,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                             autoFocus
                             value={editingResponseContent}
                             onChange={(e) => setEditingResponseContent(e.target.value)}
-                            className="w-full min-h-[220px] max-h-[52vh] resize-none rounded-2xl border border-[var(--c-input-border)] bg-[var(--c-input)] px-4 py-3 ts-14 text-[var(--c-text)] outline-none"
+                            className="w-full min-h-[220px] max-h-[52vh] resize-none rounded-2xl border border-[var(--c-input-border)] bg-[var(--c-input)] px-4 py-3 ts-14 text-[var(--c-text)] outline-none room-sheet-field"
                         />
                         <div className="flex justify-end gap-2">
                             <button
@@ -7699,9 +7741,11 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                         </div>
                     </div>
                 </div>
+                </RoomSheet>
             )}
 
             {cloudDeletePending && (
+                <RoomSheet>
                 <div className="modal-overlay" data-ui="modal" role="alertdialog" aria-modal="true" aria-label="正在刪除雲端記錄">
                     <div className="modal-dialog" data-ui="modal-dialog" onClick={(e) => e.stopPropagation()}>
                         <Loader2 size={30} className="animate-spin text-[var(--c-icon-active)]" />
@@ -7716,6 +7760,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                         </div>
                     </div>
                 </div>
+                </RoomSheet>
             )}
 
             {imageGenerationFailure && (

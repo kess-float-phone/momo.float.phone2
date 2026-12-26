@@ -12,7 +12,7 @@ export function PresetList({ data }: PresetListProps) {
 
     if (!data) return (
         <div className="ui-empty">
-            <span className="menu-desc">還沒有預設配置</span>
+            <span className="menu-desc">還沒有預設</span>
         </div>
     );
 

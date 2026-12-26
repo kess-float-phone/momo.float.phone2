@@ -129,7 +129,7 @@ export function UserIdentitySettings() {
     return (
         <div className="flex flex-col gap-6">
             <div className="flex items-center">
-                <h2 className="m-0 mx-2 ts-28 font-bold italic leading-none text-[var(--c-text-title)]">使用者身分</h2>
+                <h2 className="m-0 mx-2 ts-28 font-bold italic leading-none text-[var(--c-text-title)]">使用者身份</h2>
             </div>
 
             {identities.length === 0 ? (
@@ -139,7 +139,7 @@ export function UserIdentitySettings() {
                     </div>
                     <span className="menu-label font-semibold">沒有身份卡片</span>
                     <span className="menu-desc max-w-[240px]">
-                        在此管理您的個人身份資訊，以便 AI 能夠更好地瞭解您。
+                        在這裡管理你的身份資訊，讓角色更了解你。
                     </span>
                     <button onClick={addIdentity} className="ui-btn ui-btn-primary rounded-[20px] mt-2">
                         <Plus size={16} /> 新增身份
@@ -260,7 +260,7 @@ export function UserIdentitySettings() {
                                                     type="text"
                                                     value={identity.avatarUrl?.startsWith("data:") ? "" : (identity.avatarUrl || "")}
                                                     onChange={(e) => updateIdentity(identity.id, { avatarUrl: e.target.value })}
-                                                    placeholder="或貼上圖片URL..."
+                                                    placeholder="或貼上圖片網址..."
                                                     className="flex-1 ts-12 px-[10px] py-[6px]"
                                                 />
                                             </div>
@@ -268,12 +268,12 @@ export function UserIdentitySettings() {
 
                                         <div className="flex gap-3">
                                             <div className="flex flex-col gap-1 flex-1 min-w-0">
-                                                <label className="menu-desc ml-1">名字 (Name)</label>
+                                                <label className="menu-desc ml-1">名字</label>
                                                 <Input
                                                     type="text"
                                                     value={identity.name}
                                                     onChange={(e) => updateIdentity(identity.id, { name: e.target.value })}
-                                                    placeholder="您希望AI怎麼稱呼您..."
+                                                    placeholder="你希望角色怎麼稱呼你…"
                                                     className="font-medium"
                                                 />
                                             </div>
@@ -294,44 +294,44 @@ export function UserIdentitySettings() {
 
                                         <div className="flex gap-3">
                                             <div className="flex flex-col gap-1 flex-1 min-w-0">
-                                                <label className="menu-desc ml-1">年齡 (Age)</label>
+                                                <label className="menu-desc ml-1">年齡</label>
                                                 <input
                                                     type="text"
                                                     value={identity.age}
                                                     onChange={(e) => updateIdentity(identity.id, { age: e.target.value })}
-                                                    placeholder="例如: 24, 未知"
+                                                    placeholder="例：24、未知"
                                                     className="ui-input"
                                                 />
                                             </div>
                                             <div className="flex flex-col gap-1 flex-1 min-w-0">
-                                                <label className="menu-desc ml-1">職業 (Occupation)</label>
+                                                <label className="menu-desc ml-1">職業</label>
                                                 <input
                                                     type="text"
                                                     value={identity.occupation}
                                                     onChange={(e) => updateIdentity(identity.id, { occupation: e.target.value })}
-                                                    placeholder="例如: 學生, 自由職業"
+                                                    placeholder="例：學生、自由工作者"
                                                     className="ui-input"
                                                 />
                                             </div>
                                         </div>
 
                                         <div className="flex flex-col gap-1">
-                                            <label className="menu-desc ml-1">簡介 (Bio)</label>
+                                            <label className="menu-desc ml-1">簡介</label>
                                             <textarea
                                                 value={identity.bio}
                                                 onChange={(e) => updateIdentity(identity.id, { bio: e.target.value })}
-                                                placeholder="簡單描述一下自己，這會作為AI瞭解您的基礎背景..."
+                                                placeholder="簡單描述一下自己，角色會用這段認識你…"
                                                 rows={3}
                                                 className="ui-textarea"
                                             />
                                         </div>
 
                                         <div className="flex flex-col gap-1">
-                                            <label className="menu-desc ml-1">自定義設定 (Custom Settings)</label>
+                                            <label className="menu-desc ml-1">自訂設定</label>
                                             <textarea
                                                 value={identity.customSettings}
                                                 onChange={(e) => updateIdentity(identity.id, { customSettings: e.target.value })}
-                                                placeholder="更深度的性格愛好描述，對話的特殊要求等..."
+                                                placeholder="性格、愛好，或對話的特別要求等…"
                                                 rows={4}
                                                 className="ui-textarea"
                                             />

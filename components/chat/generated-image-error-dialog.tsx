@@ -1,6 +1,6 @@
 "use client";
 
-import { createPortal } from "react-dom";
+import { RoomSheetPortal } from "./room-sheet";
 
 /**
  * 生圖失敗提示：只在失敗發生的那一刻彈一次，關掉即消失。
@@ -8,15 +8,18 @@ import { createPortal } from "react-dom";
  */
 export function GeneratedImageErrorDialog({
     message,
+    className = "",
     onClose,
 }: {
     message: string;
+    className?: string;
     onClose: () => void;
 }) {
     if (typeof document === "undefined") return null;
-    return createPortal(
+    return (
+        <RoomSheetPortal>
         <div
-            className="modal-overlay"
+            className={`modal-overlay ${className}`}
             data-ui="modal"
             onPointerDown={e => e.stopPropagation()}
             onPointerUp={e => e.stopPropagation()}
@@ -43,7 +46,7 @@ export function GeneratedImageErrorDialog({
                     <button className="ui-btn ui-btn-primary" onClick={onClose}>知道了</button>
                 </div>
             </div>
-        </div>,
-        document.body,
+        </div>
+        </RoomSheetPortal>
     );
 }

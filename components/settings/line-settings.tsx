@@ -307,7 +307,7 @@ export function LineSettings() {
             {bots.length === 0 ? (
                 <div className="settings-paper" style={{ marginBottom: 16 }}>
                     <span className="menu-label font-semibold">還沒有 LINE Bot</span>
-                    <span className="menu-desc max-w-[240px]">通過 LINE 官方 Messaging API，讓 AI 角色以 LINE Bot 身份回覆訊息。</span>
+                    <span className="menu-desc max-w-[240px]">透過 LINE 官方 Messaging API，讓 AI 角色以 LINE Bot 身份回覆訊息。</span>
                     <div style={{ marginTop: 10 }}>
                         <button type="button" className="ui-btn ui-btn-primary" onClick={openAdd}>
                             <Plus size={16} /> 新增 Bot
@@ -389,7 +389,7 @@ export function LineSettings() {
             {confirmDeleteId && (
                 <ConfirmDialog
                     title="確認刪除？"
-                    message="刪除此 Bot 配置？聊天記錄不會刪除。"
+                    message="刪除此 Bot 設定？聊天記錄不會刪除。"
                     confirmLabel="確認刪除"
                     icon={AlertCircle}
                     variant="danger"

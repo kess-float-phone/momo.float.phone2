@@ -4,7 +4,9 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { ChevronDown, Coffee, Pause, Play, UserRound } from "lucide-react";
 import { ArtBackdrop } from "@/components/ui/art-backdrop";
+import { OwnCSS, type InkSpot } from "@/components/ui/own-css";
 import { PageShell } from "@/components/ui/page-shell";
+import { useOwnPage } from "@/components/ui/use-own-page";
 import { loadCharacters } from "@/lib/character-storage";
 import { pickDefaultCharacterId } from "@/lib/recent-character";
 import { useVisibleInterval } from "@/lib/use-visible-timer";
@@ -29,6 +31,14 @@ import {
 } from "@/lib/focus";
 
 type CharLite = { id: string; name: string; avatar: string | null };
+
+/** 使用者替這幾塊鋪了底、沒改字色時，要自己選深字或淺字（顏色怎麼用寫在 focus.css 最後一段） */
+const INK_SPOTS: Record<string, InkSpot> = {
+  head: { at: [".page-header"] },
+  body: { at: [".fcs-sheet", ".page-body"] },
+  card: { at: [], paint: "card" },
+  btn: { at: [".fcs-btn"] },
+};
 
 const ARC_R = 148.4;
 const ARC_C = 2 * Math.PI * ARC_R;
@@ -168,6 +178,7 @@ export function FocusApp({ onClose }: { onClose: () => void }) {
   const [live, setLive] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const bodyRef = useRef<HTMLDivElement>(null);
+  const own = useOwnPage(bodyRef, ".fcs-page", INK_SPOTS);
   const weekRef = useRef<HTMLDivElement>(null);
   const mainBtnRef = useRef<HTMLButtonElement>(null);
   const statsRef = useRef<HTMLButtonElement>(null);
@@ -248,6 +259,7 @@ export function FocusApp({ onClose }: { onClose: () => void }) {
 
   return (
     <PageShell title="專注" onBack={onClose} className={`fcs-page${scrolled ? " is-scrolled" : ""}`} bodyRef={bodyRef}>
+      <OwnCSS own={own} scope=".fcs-page" />
       <div className="fcs-sheet">
         <ArtBackdrop src="/art/chat/sky-focus.webp" darkSrc="/art/focus/sky-dark.webp" tone="#9ab6e6" className="fcs-sky" />
         <FocusClock session={session} minutes={minutes} done={done !== null} onTick={tick} />

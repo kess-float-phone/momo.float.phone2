@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { createPortal } from "react-dom";
+import { RoomSheetPortal } from "@/components/chat/room-sheet";
 import { X } from "lucide-react";
 import { Textarea, Select } from "@/components/ui/form";
 import { deleteMemoryEntry, loadMemoryConfig, loadMemoryEntries, patchMemoryEntry } from "@/lib/memory-storage";
@@ -214,7 +214,8 @@ export function MemoryUsageSheet({ record, onClose }: { record: MemoryUsageRecor
 
   if (!mounted) return null;
 
-  return createPortal(
+  return (
+    <RoomSheetPortal>
     <div className="modal-overlay modal-overlay-bottom" data-ui="modal" onClick={onClose}>
       <div className="modal-sheet" data-ui="modal-sheet" onClick={e => e.stopPropagation()}>
         <div className="modal-header" data-ui="modal-header">
@@ -231,7 +232,7 @@ export function MemoryUsageSheet({ record, onClose }: { record: MemoryUsageRecor
             : record.items.map(renderItem)}
         </div>
       </div>
-    </div>,
-    document.body,
+    </div>
+    </RoomSheetPortal>
   );
 }

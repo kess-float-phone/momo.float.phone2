@@ -368,3 +368,79 @@ html:not([data-float-theme="dark"][data-float-dark="app"]) .ledger-body {
 @keyframes ledger-make-room { from { transform: translateY(-46px); } }
 @media (prefers-reduced-motion: reduce) { .ledger-cat-fill { transition: none; } }
 .phone-shell[data-ui-motion="off"] .ledger-cat-fill { transition: none; }
+
+/* ── 使用者自己的顏色 ──
+   data-own、--own-* 由 components/ui/use-own-page.ts 寫在 .ledger-page 上；完全沒自訂時沒有這個記號，下面都不生效。
+   天空、玻璃、排版照新版：卡片裡的字、卡片底、強調色用使用者的，直接壓在天空上的字不換。
+   權重借一個 id：蓋過照位置換色（data-hg-side），輸給使用者自己寫的 CSS。 */
+/* 使用者的 CSS 寫 var(--c-text-title) 時拿得到自己的顏色；標題本身壓在天空上，維持原本的 */
+.ledger-page[data-own~="var-text-title"]:not(#_) > .page-header { --c-text-title: var(--own-text-title); :is(.page-title, .page-back-btn) { color: var(--ledger-title-ink); } }
+/* 強調色：圓環、長條、記一筆 */
+.ledger-page[data-own~="var-icon-active"]:not(#_) {
+  --ledger-arc: var(--own-icon-active);
+  --ledger-pill: var(--own-icon-active);
+  --ledger-pill-ink: var(--own-on-accent);
+  &, [data-hg-side] { --ledger-bar: var(--own-icon-active); }
+}
+.ledger-page[data-own~="pill"]:not(#_) { --ledger-pill-ink: var(--own-ink-pill); }
+
+/* 使用者在 CSS 寫明整頁的底：天空換成使用者的底，字跟著選深淺 */
+.ledger-page[data-own~="body"]:not(#_) {
+  --ledger-sky-ink: var(--own-ink-body);
+  --ledger-title-ink: var(--own-ink-body);
+  --ledger-stat-ink: var(--own-ink-body);
+  --ledger-sky-big: currentColor;
+  --ledger-arc: var(--own-icon-active, var(--own-ink-body));
+  --ledger-track: color-mix(in srgb, var(--own-ink-body) 12%, transparent);
+  --ledger-track-edge: color-mix(in srgb, var(--own-ink-body) 18%, transparent);
+  .ledger-backdrop { display: none; }
+  .ledger-panel { --ink: var(--own-ink-body); --soft: var(--own-soft-body); --ledger-panel: color-mix(in srgb, var(--own-ink-body) 5%, transparent); }
+}
+.ledger-page[data-own~="body-dark"]:not(#_) { --ledger-arc-over: rgb(150 26 44); --ledger-over-text: rgb(150 26 44); }
+.ledger-page[data-own~="body-light"]:not(#_) { --ledger-arc-over: #e39d95; --ledger-over-text: #ffe0db; }
+.ledger-page[data-own~="head"]:not(#_) { --ledger-title-ink: var(--own-ink-head); }
+
+/* 卡片：底和字。只設字色時墊亮（深字）或墊暗（淺字） */
+.ledger-page[data-own~="veil-light"]:not(#_) .ledger-panel { --ledger-panel: rgb(248 249 252 / 74%); }
+.ledger-page[data-own~="veil-dark"]:not(#_) .ledger-panel { --ledger-panel: rgb(20 26 40 / 60%); }
+.ledger-page[data-own~="var-card"]:not(#_) .ledger-panel { --ledger-panel: var(--own-card); }
+.ledger-page[data-own~="var-text-title"]:not(#_) .ledger-panel { --ink: var(--own-text-title); --soft: var(--own-text, color-mix(in srgb, var(--own-text-title) 88%, transparent)); }
+.ledger-page[data-own~="card"]:not(#_) .ledger-panel { --ink: var(--own-ink-card); --soft: var(--own-soft-card); }
+/* 收支和刪除的顏色只看底是亮是暗；使用者設了「成功」「警示」才換 */
+.ledger-page:is([data-own~="body-dark"], [data-own~="veil-light"]):not(#_) .ledger-panel, .ledger-page[data-own~="card-dark"]:not(#_) .ledger-panel.ledger-panel {
+  --in: rgb(18 52 112);
+  --out: rgb(150 26 44);
+  --serif: var(--float-art-serif-regular);
+  .ledger-select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23101a34' stroke-width='1' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E"); }
+}
+.ledger-page:is([data-own~="body-light"], [data-own~="veil-dark"]):not(#_) .ledger-panel, .ledger-page[data-own~="card-light"]:not(#_) .ledger-panel.ledger-panel {
+  --in: rgb(178 210 255);
+  --out: rgb(255 180 186);
+  --serif: var(--ledger-serif);
+  .ledger-select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='white' stroke-width='1' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E"); }
+}
+.ledger-page:is([data-own~="body"], [data-own~="var-text-title"], [data-own~="card"]):not(#_) .ledger-panel {
+  --ledger-edge: var(--own-card-border, color-mix(in srgb, var(--ink) 22%, transparent));
+  color: var(--ink);
+  &, [data-hg-side] {
+    --float-art-serif: var(--serif, var(--ledger-serif));
+    --ledger-ink: var(--ink);
+    --ledger-soft: var(--soft);
+    --ledger-faint: var(--soft);
+    --ledger-line: var(--own-card-border, color-mix(in srgb, var(--ink) 18%, transparent));
+    --ledger-split: var(--ledger-line);
+    --ledger-rule: var(--own-input-border, color-mix(in srgb, var(--ink) 52%, transparent));
+    --ledger-rail: color-mix(in srgb, var(--ink) 12%, transparent);
+    --ledger-bar: var(--own-icon-active, color-mix(in srgb, var(--ink) 72%, transparent));
+    --ledger-income: var(--in, var(--ink));
+    --ledger-alert: var(--out, var(--ink));
+    text-shadow: none;
+  }
+  :is(.ledger-budget-label, .ledger-budget-value, .ledger-input) { text-shadow: none; }
+  .ledger-budget-value[data-unset="0"] { color: inherit; }
+  .ledger-kinds::after { background: var(--own-icon-active, var(--ink)); }
+  svg:not(.lucide-x, .lucide-ellipsis, .lucide-trash-2) { color: var(--own-icon, inherit); }
+  svg { filter: none; }
+}
+.ledger-page[data-own~="var-success"]:not(#_) .ledger-item-amt[data-type="income"] { color: var(--own-success); }
+.ledger-page[data-own~="var-danger"]:not(#_) { --ledger-arc-over: var(--own-danger); .ledger-remove[data-armed="1"] { color: var(--own-danger); } }

@@ -63,9 +63,11 @@ function PeekSheet({
   }, [shown, phase, finished, total]);
 
   const visible = state.steps.slice(0, Math.min(shown + 1, total));
+  // 聊天資訊有天空時放進同一頁，跟其他彈窗同一種淡玻璃（styles/chat-info-art.css）
+  const sky = document.querySelector(".chat-info-sky");
   return createPortal(
-    <div className="peek-sheet-overlay" role="dialog" aria-label="他查你的手機">
-      <div className="peek-sheet">
+    <div className={sky ? "peek-sheet-overlay modal-overlay" : "peek-sheet-overlay"} role="dialog" aria-label="他查你的手機">
+      <div className={sky ? "peek-sheet modal-dialog" : "peek-sheet"}>
         <div className="peek-sheet-bar">
           <span className="peek-sheet-title">他拿著你的手機</span>
           <button type="button" className="peek-sheet-lock" onClick={onLock} aria-label="上鎖，不再讓他看">
@@ -98,7 +100,7 @@ function PeekSheet({
         </div>
       </div>
     </div>,
-    document.body,
+    sky ?? document.body,
   );
 }
 

@@ -57,6 +57,7 @@
 .side { position: absolute; inset-block: 0; right: 100%; transform-origin: 100% 50%; transform: rotateY(-90deg); backface-visibility: hidden; -webkit-backface-visibility: hidden; }
 .face { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 .paper { position: absolute; inset: 0; background: linear-gradient(var(--page-veil), var(--page-veil)), #ece6db var(--open-book) 97.52% 46.51% / 205.35% 104.27%; transform: translateZ(-1px); }
+.tint { position: absolute; inset: 1.4% 2.4% 1.4% 0; border-radius: 0 6px 6px 0; opacity: 0; }
 .board { position: absolute; inset: 0; transform-origin: 0 50%; transform-style: preserve-3d; will-change: transform; }
 .board > * { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
 .lining { background: linear-gradient(var(--page-veil), var(--page-veil)), #ece6db var(--open-book) 2.61% 46.51% / 205.35% 104.27%; transform: rotateY(180deg); }

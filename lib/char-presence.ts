@@ -39,9 +39,9 @@ export type Presence = {
   nextId?: string;
 };
 
-export const PRESENCE_LABEL: Record<PresenceStatus, string> = { online: "在線", rest: "休息中", busy: "忙碌", dnd: "勿擾", sleep: "睡覺中" };
+export const PRESENCE_LABEL: Record<PresenceStatus, string> = { online: "線上", rest: "休息中", busy: "忙碌", dnd: "勿擾", sleep: "睡覺中" };
 
-/** 回 null：本體角色，或沒有作息也沒有今天日程（不顯示狀態，免得每個角色都掛「在線」）。 */
+/** 回 null：本體角色，或沒有作息也沒有今天日程（不顯示狀態，免得每個角色都掛「線上」）。 */
 export function getPresence(characterId: string, now: Date = new Date()): Presence | null {
   try {
     if (!characterId || isAiSelfCharacter(characterId)) return null;

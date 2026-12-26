@@ -11,6 +11,7 @@ import {
   Loader2,
   MessageCircle,
   Palette,
+  Check,
   RotateCcw,
   Share2,
   ShieldCheck,
@@ -108,16 +109,16 @@ const MODULE_ICONS: Record<DataModuleId, LucideIcon> = {
 };
 
 const MODULE_ACCENTS: Record<DataModuleId, string> = {
-  chat: "color-mix(in srgb,var(--c-icon-active) 100%,var(--c-panel))",
-  settings: "color-mix(in srgb,var(--c-icon-active) 28%,var(--c-panel))",
-  characters: "color-mix(in srgb,var(--c-icon-active) 82%,var(--c-panel))",
-  desktop: "color-mix(in srgb,var(--c-icon-active) 10%,var(--c-panel))",
-  memory: "color-mix(in srgb,var(--c-icon-active) 65%,var(--c-panel))",
-  social: "color-mix(in srgb,var(--c-icon-active) 38%,var(--c-panel))",
-  apps: "color-mix(in srgb,var(--c-icon-active) 90%,var(--c-panel))",
-  resource_hub: "color-mix(in srgb,var(--c-icon-active) 50%,var(--c-panel))",
-  creative: "color-mix(in srgb,var(--c-icon-active) 75%,var(--c-panel))",
-  cache: "color-mix(in srgb,var(--c-icon-active) 18%,var(--c-panel))",
+  chat: "#eda676",
+  settings: "#8fb4e8",
+  characters: "#d98ba0",
+  desktop: "#e6c66f",
+  memory: "#a99be0",
+  social: "#7cc4c0",
+  apps: "#9cc58f",
+  resource_hub: "#e57f73",
+  creative: "#7f8fd6",
+  cache: "#b9b4c4",
 };
 
 const iconStyle = (color: string): CSSProperties => ({
@@ -231,13 +232,15 @@ function ModulePieChart({ modules, totalBytes }: { modules: ModuleStats[]; total
       </div>
       <div className="data-pie-legend">
         {modules.map((module) => (
-          <div key={module.moduleId} className="data-pie-legend-item">
+          <div key={module.moduleId} className="data-pie-legend-item" data-hg-split="">
             <span className="data-pie-dot" style={{ background: MODULE_ACCENTS[module.moduleId] }} />
             <span className="data-pie-name">{module.label}</span>
             <span className="data-pie-value">{module.percent}% · {formatBytes(module.bytes)}</span>
             {module.details && module.details.length > 0 && (
-              <span className="data-pie-detail">
-                {module.details.slice(0, 3).map((detail) => `${detailLabels[detail.label] ?? detail.label} ${formatBytes(detail.bytes)}`).join(" / ")}
+              <span className="data-pie-detail" data-hg-split="">
+                {module.details.slice(0, 3).map((detail, index) => (
+                  <span key={`${detail.label}-${index}`}>{`${detailLabels[detail.label] ?? detail.label} ${formatBytes(detail.bytes)}`}</span>
+                ))}
               </span>
             )}
           </div>
@@ -281,9 +284,9 @@ type RestartNotice = {
 function buildRestartMessage(summary: string): string {
   const standalone = typeof window !== "undefined" && getRuntimePwaDisplayMode() !== "browser";
   const howTo = standalone
-    ? "請徹底關閉應用（從系統後台任務列表裡劃掉），然後重新開啟。"
-    : "請徹底重啟應用：點下方按鈕，或手動關掉頁面重新進入。";
-  return `${summary}\n\n資料已經寫進本機，但目前頁面還在用重啟前的舊快取執行。${howTo}\n\n在重啟之前繼續使用，可能讓舊快取把剛匯入的資料重新覆蓋掉。`;
+    ? "請把 App 完全關掉（在多工畫面往上滑掉），再重新打開。"
+    : "請把 App 完全關掉再重開：點下方按鈕，或自己關掉頁面再進來。";
+  return `${summary}\n\n資料已經寫進本機，但目前頁面還在用舊的暫存資料。${howTo}\n\n重開之前繼續用，舊的暫存資料可能會蓋掉剛匯入的內容。`;
 }
 
 export function DataManagement({ onNotice }: DataManagementProps) {
@@ -390,7 +393,7 @@ export function DataManagement({ onNotice }: DataManagementProps) {
       }
       const errorDetails = result.errors.length > 0 ? `\n${describeImportErrors(result.errors)}` : "";
       setRestartNotice({
-        title: result.errors.length > 0 ? "恢復部分完成，請徹底重啟應用" : "恢復完成，請徹底重啟應用",
+        title: result.errors.length > 0 ? "恢復部分完成，請把 App 完全關掉再重開" : "恢復完成，請把 App 完全關掉再重開",
         summary: `已從雲端恢復：新增 ${result.added}，覆蓋 ${result.overwritten}，跳過 ${result.skipped}。${errorDetails}`,
       });
     } finally {
@@ -481,7 +484,7 @@ export function DataManagement({ onNotice }: DataManagementProps) {
     const warnNote = warnings.length > 0 ? `⚠️ ${warnings.join("；")}` : "";
     if (isIOSBrowser() || isAndroidBrowser()) {
       setPendingExport({ blob, manifest });
-      return `備份檔案已生成：${manifest.modules.length} 個模組，${formatBytes(manifest.totalBytes)}${note}。請點“儲存備份檔案”。${warnNote}`;
+      return `備份檔案已生成：${manifest.modules.length} 個模組，${formatBytes(manifest.totalBytes)}${note}。請點「儲存備份檔案」。${warnNote}`;
     }
     await downloadBackupBlob(blob, manifest, { disableNativeShare: true });
     return `已匯出 ${manifest.modules.length} 個模組，${formatBytes(manifest.totalBytes)}${note}。${warnNote}`;
@@ -494,7 +497,7 @@ export function DataManagement({ onNotice }: DataManagementProps) {
       const useNativeShare = isIOSBrowser();
       await downloadBackupBlob(pendingExport.blob, pendingExport.manifest, useNativeShare ? { nativeShareOnly: true } : { disableNativeShare: true });
       setPendingExport(null);
-      onNotice?.(useNativeShare ? "已開啟系統分享，請選擇“儲存到檔案”。" : "已開始下載備份檔案。");
+      onNotice?.(useNativeShare ? "已開啟系統分享，請選擇「儲存到檔案」。" : "已開始下載備份檔案。");
     } catch (error) {
       onNotice?.(error instanceof Error ? error.message : "無法開啟系統分享，請稍後再試。");
     } finally {
@@ -538,7 +541,7 @@ export function DataManagement({ onNotice }: DataManagementProps) {
     if (result.errors.length > 0) console.warn("[DataManagement] import errors:", result.errors);
     const errorNote = result.errors.length > 0 ? `\n${describeImportErrors(result.errors)}` : "";
     setRestartNotice({
-      title: result.errors.length > 0 ? "匯入部分完成，請徹底重啟應用" : "匯入完成，請徹底重啟應用",
+      title: result.errors.length > 0 ? "匯入部分完成，請把 App 完全關掉再重開" : "匯入完成，請把 App 完全關掉再重開",
       summary: `${summary}。${errorNote}`,
     });
   });
@@ -571,7 +574,7 @@ export function DataManagement({ onNotice }: DataManagementProps) {
     const result = await clearModules(moduleIds);
     setSelectedClearModules([]);
     const errorNote = result.errors.length > 0 ? `，另有 ${result.errors.length} 個錯誤` : "";
-    setRestartNotice({ title: "清理完成，請徹底重啟應用", summary: `已清理 ${result.removed} 項${errorNote}。` });
+    setRestartNotice({ title: "清理完成，請把 App 完全關掉再重開", summary: `已清理 ${result.removed} 項${errorNote}。` });
   });
 
   const executeMediaMaintenance = () => runAction("媒體清理中", async () => {
@@ -650,8 +653,8 @@ export function DataManagement({ onNotice }: DataManagementProps) {
         <div className="menu-group">
           <div className="menu-item data-readonly-item">
             <div className="menu-label-group">
-              <span className="menu-label">本地匯出·不含圖片/多媒體</span>
-              <span className="menu-desc">僅【本地匯出備份檔案】生效：去掉桌布、聊天圖、朋友圈圖等大檔案（保留角色頭像），檔案更小、匯出不卡。雲端備份已支援分片上傳，會完整備份圖片，不受此開關影響。</span>
+              <span className="menu-label">本機匯出·不含圖片/多媒體</span>
+              <span className="menu-desc">只影響下面的「匯出備份」：去掉桌布、聊天圖、朋友圈圖等大檔案（保留角色頭像），檔案更小、匯出不卡。雲端備份已支援分片上傳，會完整備份圖片，不受此開關影響。</span>
             </div>
             <span className="menu-right">
               <Toggle checked={cloudConfig.excludeMedia} onChange={(checked) => updateCloud({ excludeMedia: checked })} />
@@ -810,7 +813,7 @@ export function DataManagement({ onNotice }: DataManagementProps) {
           <div className="menu-item data-readonly-item">
             <div className="menu-label-group">
               <span className="menu-label">自動備份</span>
-              <span className="menu-desc">開啟後按間隔在後台靜默備份。</span>
+              <span className="menu-desc">開啟後按間隔在背景自動備份。</span>
             </div>
             <span className="menu-right">
               <Toggle
@@ -878,7 +881,7 @@ export function DataManagement({ onNotice }: DataManagementProps) {
               <DataSettingsIcon icon={Database} color={BINDING_ACCENTS.api} />
               <div className="menu-label-group">
                 <span className="menu-label">正在統計</span>
-                <span className="menu-desc">讀取本地儲存中</span>
+                <span className="menu-desc">讀取本機儲存中</span>
               </div>
             </div>
           )}
@@ -944,7 +947,7 @@ export function DataManagement({ onNotice }: DataManagementProps) {
             <DataSettingsIcon icon={Archive} color={CONTENT_APP_ACCENTS.moments} />
             <div className="menu-label-group">
               <span className="menu-label">圖片/多媒體檔案自動壓縮及清理</span>
-              <span className="menu-desc">開啟後每天最多執行一次：4 天以上壓縮聊天、朋友圈、小紅書動態圖片；7 天以上清理聊天圖片、朋友圈/小紅書真實圖和本地音樂。桌布、圖示、dock、字型等常駐資源不納入自動清理。</span>
+              <span className="menu-desc">開啟後每天最多執行一次：4 天以上壓縮聊天、朋友圈、小紅書動態圖片；7 天以上清理聊天圖片、朋友圈/小紅書真實圖和本機音樂。桌布、圖示、dock、字型等常駐資源不納入自動清理。</span>
             </div>
             <span className="menu-right">
               <Toggle checked={mediaConfig.enabled} onChange={updateMediaMaintenance} disabled={Boolean(busy)} />
@@ -1019,7 +1022,7 @@ export function DataManagement({ onNotice }: DataManagementProps) {
                 目前佔用 {formatBytes(spaceClearPending.bytes)}（{spaceClearPending.count} 項）。{spaceClearPending.description}
               </p>
               {spaceClearPending.supportsKeepDays ? (
-                <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                <div style={{ display: "flex", flexDirection: "column", gap: 8, paddingBottom: 8 }}>
                   {[
                     { value: 30, label: "清理 30 天前的內容", note: "最近 30 天的保留" },
                     { value: 7, label: "清理 7 天前的內容", note: "最近 7 天的保留" },
@@ -1028,12 +1031,12 @@ export function DataManagement({ onNotice }: DataManagementProps) {
                     <button
                       key={option.value}
                       type="button"
-                      className={`ui-btn ${spaceClearRange === option.value ? "ui-btn-primary" : "ui-btn-outline"}`}
-                      style={{ width: "100%", justifyContent: "space-between", whiteSpace: "nowrap" }}
+                      className="ui-btn ui-btn-outline pick-one"
+                      aria-pressed={spaceClearRange === option.value}
                       onClick={() => setSpaceClearRange(option.value)}
                     >
-                      <span>{option.label}</span>
-                      <span className="ts-12" style={{ opacity: 0.7 }}>{option.note}</span>
+                      <Check size={16} strokeWidth={2} aria-hidden="true" />
+                      <span>{option.label}<small>{option.note}</small></span>
                     </button>
                   ))}
                 </div>
@@ -1075,7 +1078,7 @@ export function DataManagement({ onNotice }: DataManagementProps) {
               </p>
               <p className="menu-desc">
                 {isIOSBrowser()
-                  ? "iOS 需要從系統分享面板儲存備份檔案。請點選下方按鈕，然後選擇“儲存到檔案”。"
+                  ? "iOS 需要從系統分享面板儲存備份檔案。請點選下方按鈕，然後選擇「儲存到檔案」。"
                   : "備份檔案已準備好。請點選下方按鈕下載檔案。"}
               </p>
             </div>
@@ -1140,7 +1143,7 @@ export function DataManagement({ onNotice }: DataManagementProps) {
           </span>
           <div className="data-danger-copy">
             <span>危險操作</span>
-            <p>清理會刪除所選模組的本地資料。執行前請先匯出備份，誤刪後只能通過備份檔案恢復。</p>
+            <p>清理會刪除所選模組的本機資料。執行前請先匯出備份，誤刪後只能用備份檔案恢復。</p>
           </div>
         </div>
         <div className="menu-group">
@@ -1193,7 +1196,7 @@ export function DataManagement({ onNotice }: DataManagementProps) {
                   ? `覆蓋匯入會用備份中的資料覆蓋已選模組：${confirmRequest.labels}。${pendingImport?.manifest.mediaExcluded || pendingImport?.manifest.dynamicImageDays ? "這份備份沒有帶齊圖片，手機上原有的圖片會留著。" : ""}建議先匯出目前資料。是否繼續？`
                   : `將合併匯入以下模組：${confirmRequest.labels}。列表型資料同一筆以備份為準；長期記憶以手機上現在的為準，只補進缺少的。換新手機或重裝，想完全照備份還原請用「覆蓋匯入」。是否繼續？`
                 : confirmRequest.type === "media-maintenance"
-                  ? "將按規則壓縮/清理過期動態媒體：4 天以上壓縮圖片，7 天以上清理聊天圖片、朋友圈/小紅書真實圖和本地音樂，並清理確定無引用的舊主題素材。桌布、圖示、dock、字型等仍在引用的常駐資源不會刪除。是否繼續？"
+                  ? "將按規則壓縮/清理過期動態媒體：4 天以上壓縮圖片，7 天以上清理聊天圖片、朋友圈/小紅書真實圖和本機音樂，並清理確定無引用的舊主題素材。桌布、圖示、dock、字型等仍在引用的常駐資源不會刪除。是否繼續？"
                   : confirmRequest.type === "orphan-theme"
                     ? "將掃描目前仍被引用的主題素材，只刪除確定無引用的舊圖片、舊字型、舊 dock、舊圖示皮膚等素材。是否繼續？"
                     : `清理 ${confirmRequest.labels} 會刪除對應資料。建議先備份。是否繼續？`
@@ -1244,7 +1247,7 @@ export function DataManagement({ onNotice }: DataManagementProps) {
                 style={{ width: "100%", whiteSpace: "nowrap" }}
                 onClick={() => window.location.reload()}
               >
-                <RotateCcw size={16} /> 立即重啟
+                <RotateCcw size={16} /> 立即重新開啟
               </button>
             </div>
           </div>
