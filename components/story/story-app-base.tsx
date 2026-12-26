@@ -1180,20 +1180,21 @@ export function StoryApp({ onClose }: StoryAppProps) {
     setComposerAppendRequest({ id: composerAppendIdRef.current, text });
   }, []);
 
-  // Close context menu when clicking outside (delay to avoid the opening tap closing it)
+  // 點選單外面就關。打開選單的那次長按，放開手也會補一個點擊：要等下一次按下去才算
   useEffect(() => {
     if (!activeMessageId) return;
-    const handler = (e: MouseEvent | TouchEvent) => {
+    let pressedAgain = false;
+    const onPress = () => { pressedAgain = true; };
+    const handler = (e: MouseEvent) => {
       const target = e.target as HTMLElement;
-      if (!target.closest(".story-ctx-menu")) {
+      if (pressedAgain && !target.closest(".story-ctx-menu")) {
         setActiveMessageId(null);
       }
     };
-    const timer = setTimeout(() => {
-      document.addEventListener("click", handler, true);
-    }, 300);
+    document.addEventListener("pointerdown", onPress, true);
+    document.addEventListener("click", handler, true);
     return () => {
-      clearTimeout(timer);
+      document.removeEventListener("pointerdown", onPress, true);
       document.removeEventListener("click", handler, true);
     };
   }, [activeMessageId]);

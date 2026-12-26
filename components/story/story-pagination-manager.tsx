@@ -255,7 +255,7 @@ export function StoryPaginationManager(props: StoryPaginationManagerProps) {
                   ))}
                   <label><input value={tagDraft} maxLength={12} placeholder="新增標籤" onChange={(event) => setTagDraft(event.target.value)} onKeyDown={(event) => {
                     if (event.key === "Enter") { event.preventDefault(); addTag(); }
-                  }} /><PlusIcon width={16} /></label>
+                  }} /><PlusIcon width={16} role="button" aria-label="加入標籤" onClick={(event) => { if (tagDraft.trim()) { event.preventDefault(); addTag(); } }} /></label>
                 </div>
               </div>
             </section>
@@ -307,11 +307,12 @@ export function StoryPaginationManager(props: StoryPaginationManagerProps) {
                         <span>
                           {isMain ? <strong>主線劇情</strong> : (
                             <input
-                              value={session.branchName || "分線劇情"}
+                              defaultValue={session.branchName || "分線劇情"}
                               aria-label="分線名稱"
                               onClick={(event) => event.stopPropagation()}
                               onKeyDown={(event) => event.stopPropagation()}
-                              onChange={(event) => props.onSessionUpdate(session.id, { branchName: event.target.value })}
+                              onChange={(event) => { if (event.target.value.trim()) props.onSessionUpdate(session.id, { branchName: event.target.value }); }}
+                              onBlur={(event) => { if (!event.target.value.trim()) event.target.value = session.branchName || "分線劇情"; }}
                             />
                           )}
                           <small>
