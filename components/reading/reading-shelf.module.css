@@ -74,9 +74,6 @@
   background-image: var(--wall-layer) !important;
   color: var(--ink);
 }
-/* 使用者自己選的背景照用，不疊牆面 */
-.shelf[data-custom]:global(.reading-app-surface) { background-image: var(--reading-bg-image) !important; }
-
 .shelf .actions { display: flex; margin-inline-end: -9px; }
 .shelf .actions button {
   display: grid;
@@ -112,8 +109,8 @@
   --lamp-room: var(--night-lamp);
   z-index: 1;
 }
-:where([data-float-theme="dark"][data-float-dark="app"]) .shelf:not([data-custom]) .page::before,
-:where([data-float-theme="dark"][data-float-dark="app"]) .shelf:not([data-custom]) .page::after {
+:where([data-float-theme="dark"][data-float-dark="app"]) .shelf .page::before,
+:where([data-float-theme="dark"][data-float-dark="app"]) .shelf .page::after {
   --lamp: calc(var(--head) + 46px - 423 * var(--s));
   content: "";
   position: absolute;
@@ -122,13 +119,12 @@
   pointer-events: none;
   background: var(--reading-wall-art) 50% 56.03% / cover no-repeat;
 }
-:where([data-float-theme="dark"][data-float-dark="app"]) .shelf:not([data-custom]) .page::after {
+:where([data-float-theme="dark"][data-float-dark="app"]) .shelf .page::after {
   background-position: 50% var(--lamp);
   background-size: calc(1290 * var(--s)) calc(2795 * var(--s));
   mask-image: linear-gradient(#000 calc(var(--lamp) + 640 * var(--s)), transparent calc(var(--lamp) + 1150 * var(--s)));
   -webkit-mask-image: linear-gradient(#000 calc(var(--lamp) + 640 * var(--s)), transparent calc(var(--lamp) + 1150 * var(--s)));
 }
-.shelf[data-custom] .page { --night-lamp: 0px; }
 .ruler { position: absolute; top: 0; left: 0; width: 0; height: max(0px, var(--night-base) - var(--head) - 45px - var(--night-lamp)); visibility: hidden; pointer-events: none; }
 .shelf .page :global(.page-shell > .page-body) {
   padding-top: 0;
@@ -206,18 +202,6 @@
 .dots { position: absolute; inset: calc(100% + var(--plank-under) * var(--s) + 12px) 0 auto; display: flex; justify-content: center; gap: 7px; pointer-events: none; }
 .dots i { transition: opacity 200ms; width: 5px; height: 5px; border-radius: 50%; background: var(--ink-soft); opacity: .28; }
 .dots i[data-on] { opacity: .8; }
-/* 使用者換了自己的背景時，從底圖借那層木板來放書 */
-.plank { display: none; }
-.shelf[data-custom] .plank {
-  display: block;
-  position: absolute;
-  inset-inline: 0;
-  top: calc(100% - var(--plank-base) * var(--s));
-  height: calc((var(--plank-base) + var(--plank-under)) * var(--s));
-  background: var(--reading-wall-art) 50% calc(-1 * var(--plank-top) * var(--s)) / calc(1290 * var(--s)) calc(2795 * var(--s));
-  box-shadow: 0 8px 16px rgb(var(--cast) / 26%);
-}
-
 .shelf .book {
   position: relative;
   flex: none;
@@ -319,43 +303,6 @@
 .shelf .tools .manage[aria-pressed="true"] { color: var(--green); }
 .count { margin: auto 0 0; padding: 26px 0 calc(14px + var(--home-bar, 0px)); text-align: center; font-size: var(--art-small); color: var(--ink-soft); }
 
-/* 自訂背景：圖照原樣，只有字後面墊一層薄玻璃。深字或淺字、玻璃多厚由 reading-photo.ts 看圖決定；
-   彈窗在 .page 外面，還是原本的紙色 */
-.shelf[data-custom] .page {
-  --ink: #26221e;
-  --ink-soft: #2f2b27;
-  --green: #2b3a2f;
-  --pill: #4d6356;
-  --track: rgb(38 34 30 / 20%);
-  /* 標題列的字色吃這個變數 */
-  --reading-text-color: var(--ink);
-  --field: rgb(255 255 255 / 30%);
-  --field-edge: rgb(255 255 255 / 62%);
-}
-/* 標題和搜尋後面同一片玻璃，往下淡掉 */
-.shelf[data-custom] .page::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: 0 0 auto;
-  height: calc(var(--head) + 76px);
-  pointer-events: none;
-  background: linear-gradient(var(--glass) calc(100% - 34px), transparent);
-}
-.shelf[data-photo-tone="dark"] .page {
-  --ink: #fdfbf8;
-  --ink-soft: #ece7e0;
-  --green: #fdfbf8;
-  --pill: #b9d0be;
-  --track: rgb(255 250 243 / 26%);
-  --field: rgb(255 250 243 / 6%);
-  --field-edge: rgb(255 250 243 / 42%);
-}
-.shelf[data-custom] .below { background: var(--glass); }
-.shelf[data-custom] .page :is(:global(.page-header), .search, .below) { text-shadow: 0 0 5px var(--glass-halo); }
-.shelf[data-custom] .page .pill > span { background: #566b5d; box-shadow: none; color: #fffdf8; text-shadow: none; }
-.shelf[data-photo-tone="dark"] .page .pill > span { background: none; box-shadow: inset 0 0 0 1px rgb(255 250 243 / 62%); }
-
 .importing {
   position: absolute;
   z-index: 12;
@@ -400,7 +347,7 @@
     & .importing { animation: importing-in 220ms var(--ease-out); }
   }
   /* 夜晚進書架：壁燈亮起來 */
-  :where([data-float-theme="dark"][data-float-dark="app"]) :global(.phone-shell:not([data-ui-motion="off"])) .shelf:not([data-custom]) {
+  :where([data-float-theme="dark"][data-float-dark="app"]) :global(.phone-shell:not([data-ui-motion="off"])) .shelf {
     & .page::before, & .page::after, & .stage { animation: lamp-on 720ms ease-out; }
   }
 }

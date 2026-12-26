@@ -27,9 +27,8 @@ type Props = {
     onOpenBook: (book: Book) => void;
     onClose: () => void;
     appearance: ReadingAppearance;
+    /** 閱讀頁的背景圖，只給外觀設定預覽；書架不用它 */
     backgroundUrl: string | null;
-    /** 照自己的背景圖挑的：light 是白玻璃深字，dark 是暗玻璃淺字 */
-    photoTone?: "light" | "dark";
     onSaveAppearance: (
         appearance: ReadingAppearance,
         options: { backgroundFile: File | null; clearBackground: boolean; customFontFile: File | null; clearCustomFont: boolean }
@@ -125,7 +124,7 @@ function touchZones(widths: number[], room: number): Array<[number, number]> {
     return reach.map(([left, right]) => [Math.round(left), Math.round(right)]);
 }
 
-export function ReadingShelf({ active, takenId, onOpenBook: openBook, onClose, appearance, backgroundUrl, photoTone, onSaveAppearance }: Props) {
+export function ReadingShelf({ active, takenId, onOpenBook: openBook, onClose, appearance, backgroundUrl, onSaveAppearance }: Props) {
     const night = useNight();
     const [books, setBooks] = useState<Book[]>([]);
     const [progressMap, setProgressMap] = useState<Record<string, {
@@ -560,7 +559,7 @@ export function ReadingShelf({ active, takenId, onOpenBook: openBook, onClose, a
     const infoState = infoBook ? readState(infoBook) : null;
 
     return (
-        <div className={`reading-app-surface absolute inset-0 z-[100] ${styles.shelf}`} data-custom={backgroundUrl ? "" : undefined} data-photo-tone={backgroundUrl ? photoTone : undefined}>
+        <div className={`reading-app-surface absolute inset-0 z-[100] ${styles.shelf}`}>
             <div className={styles.page} data-shelf-wall=""><span ref={rulerRef} className={styles.ruler} aria-hidden="true" /><PageShell
                 title="書架"
                 onBack={onClose}
@@ -578,7 +577,6 @@ export function ReadingShelf({ active, takenId, onOpenBook: openBook, onClose, a
                 </label>
 
                 <section className={styles.stage} aria-label="書架">
-                    <span className={styles.plank} aria-hidden="true" />
                     <div ref={rowRef} className={styles.row} data-shelf-row="" onScroll={(e) => setShelfPage(Math.round(e.currentTarget.scrollLeft / Math.max(1, e.currentTarget.clientWidth)))}>
                         {progressReady && pages.map((page, index) => {
                             const withBookend = showBookend && index === pages.length - 1;

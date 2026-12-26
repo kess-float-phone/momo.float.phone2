@@ -171,13 +171,13 @@ export function ReadingAppearanceDialog({ appearance, backgroundUrl, onClose, on
                 <section className="reading-settings-group">
                     <div className="reading-settings-heading">
                         <Palette size={15} />
-                        <span>全螢幕背景</span>
+                        <span>閱讀頁背景</span>
                     </div>
                     <div
                         className="reading-bg-preview"
                         style={hasPreview ? { backgroundImage: `url("${previewUrl}")` } : undefined}
                     >
-                        {!hasPreview && <span>書架頁和閱讀頁共用背景</span>}
+                        {!hasPreview && <span>只用在閱讀頁，書架不變</span>}
                     </div>
                     <div className="reading-settings-actions">
                         <button

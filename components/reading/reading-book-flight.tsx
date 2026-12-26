@@ -19,11 +19,13 @@ export function prefersStill(element: Element | null): boolean {
 
 /** 書從架上抽出、轉正面、翻開，紙頁放大到滿版接內文；closing 就是倒著放。
  *  只動 transform／opacity。點一下直接到結尾；內文在底下照常載入，不等這裡。 */
-export function BookFlight({ book, from, closing, viewer, onDone }: {
+export function BookFlight({ book, from, closing, tint, viewer, onDone }: {
     book: Book;
     /** 書脊在這一層裡的位置 */
     from: FlightRect;
     closing: boolean;
+    /** 閱讀頁用自己的照片時，照片的平均顏色 */
+    tint?: string;
     /** 內文那一層，負責淡入淡出 */
     viewer: () => HTMLElement | null;
     onDone: () => void;
@@ -32,6 +34,7 @@ export function BookFlight({ book, from, closing, viewer, onDone }: {
     const cubeRef = useRef<HTMLDivElement>(null);
     const boardRef = useRef<HTMLDivElement>(null);
     const sideRef = useRef<HTMLDivElement>(null);
+    const tintRef = useRef<HTMLSpanElement>(null);
     const animations = useRef<Animation[]>([]);
     const doneRef = useRef(onDone);
     doneRef.current = onDone;
@@ -76,6 +79,9 @@ export function BookFlight({ book, from, closing, viewer, onDone }: {
         // 夜晚沒有窗影，書脊留一點暗，不會突然變亮
         const rest = isNight() ? 0.42 : 0;
         side.querySelectorAll("[data-light]").forEach(light => list.push(light.animate([{ opacity: getComputedStyle(light).opacity }, { offset: 0.36, opacity: rest }, { opacity: rest }], timing)));
+        // 紙頁放大時先轉成照片的顏色，深色照片前面才不會整面白一下
+        const shade = tintRef.current;
+        if (shade) list.push(shade.animate([{ opacity: 0 }, { offset: 0.58, opacity: 0 }, { offset: 0.84, opacity: 1 }, { opacity: 1 }], timing));
         const page = viewer();
         if (page) list.push(page.animate([{ opacity: 0 }, { offset: 0.84, opacity: 0 }, { opacity: 1 }], timing));
         animations.current = list;
@@ -96,7 +102,7 @@ export function BookFlight({ book, from, closing, viewer, onDone }: {
     return (
         <div ref={rootRef} className={styles.flight} style={{ "--open-book": `url("${OPEN_BOOK_ART}")` } as CSSProperties} aria-hidden="true" onClick={(event) => { event.stopPropagation(); animations.current.forEach(item => item.finish()); }}>
             <div ref={cubeRef} className={styles.cube}>
-                <div className={styles.paper} />
+                <div className={styles.paper}>{tint && <span ref={tintRef} className={styles.tint} style={{ background: tint }} />}</div>
                 <div ref={sideRef} className={styles.side}><div className={styles.face}><BookSpine book={book} spot={from.spot} /></div></div>
                 <div ref={boardRef} className={styles.board}>
                     <div><BookCover book={book} /></div>

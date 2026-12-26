@@ -63,7 +63,7 @@
 }
 
 /* 沒選自己的背景時，內頁底色跟書架同一張紙；選過背景或文字顏色的照用 */
-.chrome:not(:global(.reading-on-image)) :global(.reading-app-surface.reading-app-surface) {
+.chrome > :not(:global(.reading-on-image)) :global(.reading-app-surface.reading-app-surface) {
   --reading-warm-bg: var(--rd-paper);
   --reading-warm-ink: var(--rd-ink);
 }
@@ -75,7 +75,10 @@
 .chrome.chrome [data-photo-ink] :is(:global(.reading-header), :global(.reading-paragraph), :global(.reading-line)) { text-shadow: 0 0 6px var(--glass-halo); }
 .chrome.chrome [data-own-ink] :is(:global(.reading-header), :global(.reading-paragraph), :global(.reading-line)) { text-shadow: 0 0 2px var(--own-ink-halo), 0 0 5px var(--own-ink-halo), 0 0 9px var(--own-ink-halo); }
 .chrome.chrome :is([data-photo-ink], [data-own-ink]) :global(.reading-footnote-ref) { color: var(--photo-ink, var(--reading-text-color)); }
-.chrome.chrome [data-photo-ink] :global(.reading-loading-view:not(.reading-loading-view--overlay)) { --reading-warm-ink: var(--photo-ink); }
+.chrome.chrome [data-photo-ink] :global(.reading-loading-view) { --reading-warm-ink: var(--photo-ink); }
+.chrome.chrome [data-own-ink] :global(.reading-loading-view) { --reading-warm-ink: var(--reading-text-color); text-shadow: 0 0 5px var(--own-ink-halo); }
+/* 載入中也用同一張照片，不先蓋一層淺色紙再跳到照片 */
+.chrome.chrome :is([data-photo-ink], [data-own-ink]) :global(.reading-loading-view--overlay) { background: var(--reading-bg-image) center / cover no-repeat; }
 .chrome.chrome :is(:global(.reading-annotation), :global(.reading-ann-pin)) { text-shadow: none; }
 .chrome.chrome :global(.reading-ann-pin-tag) { --reading-text-color: #5f4520; }
 .chrome [data-photo-ink="light"] :global(.reading-app-surface .text-center) { --c-danger: #7d231b; }
