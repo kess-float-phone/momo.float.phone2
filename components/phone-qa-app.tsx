@@ -1114,7 +1114,11 @@ export function PhoneQaApp({ onClose, onNotice }: PhoneQaAppProps) {
       </div>
 
       <footer className="qa-composer-wrap">
-        <div className={`qa-composer ${snapshot.isGenerating ? "is-generating" : ""}`}>
+        <div
+          className={`qa-composer ${snapshot.isGenerating ? "is-generating" : ""}`}
+          // 打字時輸入列會往下貼；按鈕搶走焦點會讓整列彈回去，這一下就按空了
+          onMouseDown={(e) => { if ((e.target as Element).closest("button")) e.preventDefault(); }}
+        >
           {pendingImages.length > 0 && (
             <div className="qa-attach-strip">
               {pendingImages.map((url, i) => (
