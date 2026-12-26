@@ -67,9 +67,9 @@ const MAX_MANUAL_PDF_PREFETCH_PAGES = 30;
 /** 聊天懸浮球/懸浮條/懸浮窗的位置記憶鍵 */
 const CHAT_FLOAT_POS_KEY = "reading-chat-float-pos-v1";
 const CHAT_FLOAT_MARGIN = 12;
-// 懸浮球／條／窗離螢幕底多遠（樣式會讓開手機底部橫條）
 /** 斷行時代表「這裡有一個註釋小字」 */
 const NOTE_MARK = "\uE000";
+// 懸浮球／條／窗離螢幕底多遠（樣式會讓開手機底部橫條）
 const chatFloatBase = () => {
     const float = document.querySelector(".reading-chat-launch, .reading-chat-float");
     return (float && parseFloat(getComputedStyle(float).bottom)) || CHAT_FLOAT_MARGIN;
