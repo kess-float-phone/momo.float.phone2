@@ -3625,8 +3625,8 @@
     align-items: center;
     margin-top: 8px;
     border: none;
-    background: rgba(255, 255, 255, 0.05);
-    color: #9db4e8;
+    background: color-mix(in srgb, var(--c-music-text) 8%, transparent);
+    color: var(--c-music-text);
     font-size: calc(10.8px*var(--app-text-scale,1));
     font-family: inherit;
     padding: 5px 10px;
@@ -3652,7 +3652,7 @@
 }
 
 .mcmt-reply b {
-    color: #9db4e8;
+    color: color-mix(in srgb, var(--c-icon-active) 70%, var(--c-music-text));
     font-weight: 600;
 }
 
