@@ -127,7 +127,8 @@
   --adv-moss: rgb(41 44 27 / 90%);
   --adv-moss-line: rgb(214 201 158 / 46%);
 }
-.adventure-shell { display: flex; flex-direction: column; }
+/* clip：外殼自己不能被捲動，點輸入框時整頁才不會歪掉回不來 */
+.adventure-shell { display: flex; flex-direction: column; overflow: clip; }
 
 /* ── 標題列 ── */
 .adv-page .page-shell { position: absolute; inset: 0; z-index: 1; }

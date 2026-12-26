@@ -1956,7 +1956,7 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
                   <div className="adv-now">
                     <div>
                       <h2>{node.name}</h2>
-                      <p>{node.id === save.currentNodeId ? "你在這裡" : node.type === "l1" ? "主要地點" : node.type === "l2" ? "地點" : "小地點"}</p>
+                      <p>{node.id === save.currentNodeId ? "你在這裡" : node.type === "l1" ? "主要地點" : node.type === "l2" ? "地點" : "小地點"}{inEvent ? "・先結束眼前的事件，才能去別的地方" : ""}</p>
                     </div>
                     {canGo && (
                       <button type="button" className="adv-go" onClick={() => { handleMoveWithAgents(node.id); setShowToolPanel(false); }}>
