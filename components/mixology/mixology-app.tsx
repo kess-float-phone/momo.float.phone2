@@ -4,7 +4,7 @@
 // 酒櫃（十類材料 TAG + 瀑布與列表）/ 對局（酒局記錄）。
 // 視覺：晨光窗邊的一杯酒，底圖與杯子在 public/art/mixology，樣式見 styles/mixology.css。
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
     Archive, MoveRight, ChevronDown, ChevronLeft, Copy, Download, ImageDown, MoreHorizontal, Pencil, Play, Plug, Plus, RefreshCw, Share2, SlidersHorizontal, Trash2, Upload, X } from "lucide-react";
 import {
@@ -150,6 +150,8 @@ export function MixologyApp({ onClose, onBusyChange }: { onClose: () => void; on
     const [recipeName, setRecipeName] = useState("");
     const [openingPicker, setOpeningPicker] = useState<MixRecipe | null>(null);
     const [playing, setPlaying] = useState<string | null>(null);
+    const bodyRef = useRef<HTMLDivElement>(null);
+    const bodyTops = useRef<Record<string, number>>({});
     // 還在寫的對局：離開後先藏著收完，寫好的那段才不會不見
     const [busySessions, setBusySessions] = useState<string[]>([]);
     const anyBusy = busySessions.length > 0;
@@ -601,6 +603,12 @@ export function MixologyApp({ onClose, onBusyChange }: { onClose: () => void; on
         </div>
     ));
     // 後面的 null 要留著：跟下面那個 return 的位置對齊，切換時正在寫的對局才不會被重建
+    /** 五個分頁共用同一塊捲動區：各頁各自記住捲到哪，換頁不會停在半路，開完一局回來也在原處 */
+    const bodyKey = [tab, tab === "bar" ? barTab : tab === "cabinet" ? cabinetKind : tab === "menu" ? hallScope + hallKind : hallScope].join(":");
+    useLayoutEffect(() => {
+        if (bodyRef.current) bodyRef.current.scrollTop = bodyTops.current[bodyKey] ?? 0;
+    }, [bodyKey, playing]);
+
     if (playing) return <>{games}{null}</>;
 
     const ingredients = MIX_SLOT_ORDER.flatMap(kind => slotMaterials[kind] ?? []);
@@ -707,7 +715,7 @@ export function MixologyApp({ onClose, onBusyChange }: { onClose: () => void; on
                 </div>
             ) : null}
 
-            <div className="mix-body" data-fill={tab === "bar" && barTab === "create" ? "true" : undefined} data-empty={emptyScene ? "true" : undefined}>
+            <div className="mix-body" ref={bodyRef} onScroll={(e) => { bodyTops.current[bodyKey] = e.currentTarget.scrollTop; }} data-fill={tab === "bar" && barTab === "create" ? "true" : undefined} data-empty={emptyScene ? "true" : undefined}>
                 {tab === "menu" ? (
                     <MixologyHall mode="menu" kind={hallKind} scope={hallScope} onToast={showToast} onImported={refresh} reloadToken={hallReload} onLoadingChange={setHallLoading} onEditLocal={openLocalEditor} />
                 ) : null}
