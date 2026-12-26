@@ -448,6 +448,8 @@
 /* 標題列後面那一截內容會淡掉，補使用者的底，不要露出天空 */
 .chat-app[data-own~="feed"]:not(#_) .moments-feed-page.moments-art { background: var(--own-paint-feed) !important; }
 .chat-app[data-own~="feedhead"]:not(#_) .moments-art > .page-header :is(.page-title, .page-back-btn) { color: var(--own-ink-feedhead); }
+/* 標題寫成深色、標題列又是透明的：夜空上看不到，墊一層亮玻璃 */
+:is([data-float-theme="dark"][data-float-dark="app"]) .chat-app[data-own~="feedtitle-dark"]:not([data-own~="feed"], [data-own~="feedhead"], #_) .moments-feed-page.moments-art > .page-header { background: rgb(248 249 252 / 72%) !important; }
 /* 使用者替貼文鋪了底：頭尾兩則跟著外框的圓角 */
 .chat-app[data-own~="post"]:not(#_) .moments-card > .moment-art-post {
   &:first-child { border-start-start-radius: 23px !important; border-start-end-radius: 23px !important; }

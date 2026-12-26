@@ -13,7 +13,7 @@ import { TabContactsIcon, TabHomeIcon, TabMessageIcon, TabMomentsIcon } from "./
 import { CHAT_MESSAGE_PUSHED_EVENT, ChatSession, loadChatContacts, loadChatSessions, pushChatMessage, hydrateChatStorage, isChatStorageHydrated, markChatSessionRead, setActiveChatSessionId } from "@/lib/chat-storage";
 import { notifyMascotPageContext } from "@/lib/mascot-events";
 import { loadCharacters } from "@/lib/character-storage";
-import { OwnCSS, useOwnCSS, useOwnInk, useOwnText, type InkSpot } from "@/components/ui/own-css";
+import { OwnCSS, useOwnCSS, useOwnInk, useOwnText, usePluginCSS, type InkSpot } from "@/components/ui/own-css";
 import { kvGet } from "@/lib/kv-db";
 import { formatXiaohongshuShareForPrompt, type ChatSharePayload } from "@/lib/chat-share";
 import { CHAT_OPEN_SESSION_EVENT, CHAT_OPEN_ADD_CONTACT_EVENT } from "@/lib/chat-notification-events";
@@ -42,6 +42,7 @@ const INK_SPOTS: Record<string, InkSpot> = {
     panel: { at: [], paint: "panel" },
     feed: { at: [".moments-feed-page > .page-body", ".moments-feed-page"] },
     feedhead: { at: [".moments-feed-page > .page-header"] },
+    feedtitle: { at: [".moments-feed-page > .page-header .page-title"], words: true },
     post: { at: [".moments-card > .feed-post", ".moments-card"], paint: "card" },
     postwords: { at: [".feed-post-content"], words: true },
 };
@@ -308,10 +309,11 @@ export const PhoneChatApp = memo(function PhoneChatApp({ onClose, initialSession
         return () => window.removeEventListener("chat-hide-tabbar", onHide);
     }, []);
 
-    // 使用者自己的外觀：主題色、全域 CSS、外觀 CSS 都加權蓋在新版上面，沒設的照新版
+    // 使用者自己的外觀：主題色、全域 CSS、外掛樣式、外觀 CSS 都加權蓋在新版上面，沒設的照新版
     const appRef = useRef<HTMLDivElement>(null);
     const own = useOwnCSS();
-    useOwnInk(appRef, useOwnText(own, chatAppCSS), INK_SPOTS, dbReady && activeTab);
+    const plugins = usePluginCSS();
+    useOwnInk(appRef, useOwnText(own, chatAppCSS, plugins), INK_SPOTS, dbReady && activeTab);
 
     // Wait for IndexedDB hydration before rendering
     if (!dbReady) return null;
@@ -327,7 +329,7 @@ export const PhoneChatApp = memo(function PhoneChatApp({ onClose, initialSession
             data-dock=""
         >
             {/* Homepage appearance CSS is the lowest chat styling layer. */}
-            <OwnCSS own={own} scope=".chat-app" css={chatAppCSS} />
+            <OwnCSS own={own} plugins={plugins} scope=".chat-app" css={chatAppCSS} />
             {/* The Main Content Area */}
             <div ref={mainRef} className="chat-main-content relative flex-1 flex flex-col overflow-hidden" {...(activeSession || activeMascot ? { "data-covered-by-room": "" } : {})}>
                 {activeTab === "messages" && <ChatMessageList onSessionsLoaded={handleSessionsLoaded} onCloseApp={onClose} activeSession={activeSession} onSelectSession={(session) => { setActiveMascot(false); setActiveSession(session); }} onSelectMascot={handleSelectMascot} />}

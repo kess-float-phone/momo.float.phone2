@@ -6,7 +6,8 @@ import { SessionCustomCSS } from "./session-custom-css";
 
 /* 新版畫面照使用者自己的設定走：
    const own = useOwnCSS();                      主題色和全域 CSS 的文字，沒設就是空的
-   <OwnCSS own={own} scope=".xx-page" css={…}/>  加權放進這個範圍；css 是這一頁自己的自訂 CSS，沒有就不給
+   const plugins = usePluginCSS();              聊天外掛的樣式，只有聊天的畫面要
+   <OwnCSS own={own} plugins={plugins} scope=".xx-page" css={…}/>  加權放進這個範圍；css 是這一頁自己的自訂 CSS，沒有就不給
    useOwnInk(ref, own.theme + own.global + css, 區塊)  只鋪底沒改字色時選好字色
    使用者設過的主題變數在範圍裡叫 --own-*，樣式寫 var(--own-card, 原本的顏色)。 */
 
@@ -42,11 +43,29 @@ export function useOwnCSS(): OwnStyles {
     return useSyncExternalStore(subscribe, read, () => NONE);
 }
 
-/** 順序：主題色、全域 CSS、這一頁的自訂 CSS，後面的贏 */
-export function OwnCSS({ own, scope, css }: { own: OwnStyles; scope: string; css?: string }) {
+/** 外掛的樣式都直接放在 head，載入、關掉時整個 <style> 進出；只在那時候讀一次 */
+const PLUGIN = "style[data-chat-plugin]";
+let plugins = "";
+const readPlugins = () => { plugins = [...document.head.querySelectorAll(PLUGIN)].map((node) => node.textContent ?? "").join("\n").trim(); };
+function watchPlugins(onChange: () => void) {
+    readPlugins();
+    const observer = new MutationObserver((changes) => {
+        const mine = (node: Node) => node instanceof Element && node.matches(PLUGIN);
+        if (!changes.some(({ addedNodes, removedNodes }) => [...addedNodes, ...removedNodes].some(mine))) return;
+        readPlugins();
+        onChange();
+    });
+    observer.observe(document.head, { childList: true });
+    return () => observer.disconnect();
+}
+export const usePluginCSS = () => useSyncExternalStore(watchPlugins, () => plugins, () => "");
+
+/** 順序：主題色、全域 CSS、聊天外掛、這一頁的自訂 CSS，後面的贏 */
+export function OwnCSS({ own, scope, plugins, css }: { own: OwnStyles; scope: string; plugins?: string; css?: string }) {
     return <>
         {own.theme && <SessionCustomCSS css={own.theme} scope={scope} boost within />}
         {own.global && <SessionCustomCSS css={own.global} scope={scope} boost within />}
+        {plugins && <SessionCustomCSS css={plugins} scope={scope} boost within />}
         {css && <SessionCustomCSS css={css} scope={scope} boost />}
     </>;
 }
@@ -132,4 +151,4 @@ export function useOwnInk(rootRef: RefObject<HTMLElement | null>, css: string, s
 }
 
 /** 給 useOwnInk 的文字：內容沒變就是同一個字串 */
-export const useOwnText = (own: OwnStyles, css = "") => useMemo(() => [own.theme, own.global, css].filter(Boolean).join("\n"), [own, css]);
+export const useOwnText = (own: OwnStyles, css = "", plugins = "") => useMemo(() => [own.theme, own.global, plugins, css].filter(Boolean).join("\n"), [own, css, plugins]);

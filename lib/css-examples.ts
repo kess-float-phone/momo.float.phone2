@@ -2,19 +2,19 @@
 // Shared CSS examples — used by CSS editors AND 小卷's CSS skill.
 // Curated top 30-50 most impactful selectors per location, with clear comments.
 
-export const CHAT_SESSION_CSS_EXAMPLE = `/* ═══ 單獨聊天室 CSS 示例 ═══ */
-/* 作用範圍：隻影響當前聊天室，不影響其他頁面。 */
+export const CHAT_SESSION_CSS_EXAMPLE = `/* ═══ 單獨聊天室 CSS 範例 ═══ */
+/* 作用範圍：只影響目前的聊天室，不影響其他頁面。 */
 
 /* ── 顏色變數 ── */
 :root {
-  --c-header-bg: #FFFFFF;         /* 標題欄底色 */
+  --c-header-bg: #FFFFFF;         /* 標題列底色 */
   --c-page-body-bg: #FAFAFA;      /* 訊息區底色 */
 
-  --c-bubble-self: var(--c-action-blue, #246bfd); /* 我的氣泡 */
-  --c-bubble-other: #FFFFFF;      /* 對方氣泡 */
+  --c-bubble-self: var(--c-action-blue, #246bfd); /* 我的泡泡 */
+  --c-bubble-other: #FFFFFF;      /* 對方泡泡 */
   --c-text-title: #2C3440;        /* 主要文字 */
   --c-text: #797E85;              /* 次要文字 */
-  --c-icon: #A0A3A8;              /* 普通圖示 */
+  --c-icon: #A0A3A8;              /* 一般圖示 */
   --c-icon-active: #4A4A4A;       /* 強調色 */
 
   --c-input: #EBEBEB;
@@ -24,14 +24,15 @@ export const CHAT_SESSION_CSS_EXAMPLE = `/* ═══ 單獨聊天室 CSS 示例
 }
 
 /* ── 聊天室背景 ── */
+/* 預設是天空；想換成自己的底色或圖片，拿掉其中一行的註解 */
 .chat-room-wrapper {
-  background: var(--c-page-body-bg);
+  /* background: var(--c-page-body-bg); */
   /* background: url("圖片連結") center/cover no-repeat; */
 }
 
-/* ── 標題欄 ── */
-/* .page-header = 整個標題欄（含安全區），改背景/毛玻璃用這個 */
-/* .page-header-content = 按鈕+標題那一行，改 padding/佈局用這個 */
+/* ── 標題列 ── */
+/* .page-header = 整個標題列（含安全區），改背景/毛玻璃用這個 */
+/* .page-header-content = 按鈕+標題那一行，改 padding/版面用這個 */
 .page-header {
   background: color-mix(in srgb, var(--c-header-bg) 75%, transparent);
   backdrop-filter: blur(20px);
@@ -48,7 +49,7 @@ export const CHAT_SESSION_CSS_EXAMPLE = `/* ═══ 單獨聊天室 CSS 示例
   color: var(--c-text-title);
 }
 
-/* ── 訊息列表 ── */
+/* ── 訊息清單 ── */
 .chat-scroll-anchored {
   padding: 16px 16px 24px;
 }
@@ -79,13 +80,13 @@ export const CHAT_SESSION_CSS_EXAMPLE = `/* ═══ 單獨聊天室 CSS 示例
   text-indent: 2em;
 }
 
-/* 連續同一人發言：收緊間距（可選項） */
+/* 連續同一人發言：收緊間距（可選） */
 /*
 .chat-msg-wrapper[data-consecutive] {
   margin-top: -12px !important;
 }
 */
-/* 連續同一人發言：隱藏頭像（可選項） */
+/* 連續同一人發言：隱藏頭像（可選） */
 /*
 .chat-msg-wrapper[data-consecutive] .chat-msg-avatar {
   opacity: 0;
@@ -93,7 +94,7 @@ export const CHAT_SESSION_CSS_EXAMPLE = `/* ═══ 單獨聊天室 CSS 示例
 }
 */
 
-/* ── 氣泡 ── */
+/* ── 泡泡 ── */
 .chat-bubble-role-user {
   background: var(--c-bubble-self);
   color: #fff;
@@ -151,7 +152,7 @@ export const CHAT_SESSION_CSS_EXAMPLE = `/* ═══ 單獨聊天室 CSS 示例
   color: #ff6b6b;
 }
 
-/* ── 輸入欄 ── */
+/* ── 輸入列 ── */
 .chat-input-bar {
   background: color-mix(in srgb, var(--c-input) 55%, transparent);
   backdrop-filter: blur(20px) saturate(180%);
@@ -259,11 +260,11 @@ export const CHAT_SESSION_CSS_EXAMPLE = `/* ═══ 單獨聊天室 CSS 示例
 /* 
 .chat-plus-menu,
 .chat-emoji-panel-wrap {
-  內聯控制，如需調節高度可直接去調整。
+  高度由程式設定，要改可以直接在這裡寫。
 }
 */
 
-/* ── 語音條 ── */
+/* ── 語音訊息 ── */
 .voice-msg-bubble {
   border-radius: 12px;
 }
@@ -367,7 +368,7 @@ export const CHAT_SESSION_CSS_EXAMPLE = `/* ═══ 單獨聊天室 CSS 示例
   color: var(--c-text);
 }
 
-/* 表情包 */
+/* 貼圖 */
 .chat-sticker {
   border-radius: 12px;
 }
@@ -484,8 +485,8 @@ export const CHAT_SESSION_CSS_EXAMPLE = `/* ═══ 單獨聊天室 CSS 示例
   background: #ffffff;
 }
 
-/* 真實使用者上傳的圖片走 .chat-photo-card--image 修飾類，
-   容器自適應圖片大小，圖片保持原比例不裁切 */
+/* 真實使用者上傳的圖片走 .chat-photo-card--image 這個 class，
+   容器配合圖片大小，圖片保持原比例不裁切 */
 .chat-photo-card--image {
   background: transparent;
   box-shadow: none;
@@ -550,11 +551,11 @@ export const CHAT_SESSION_CSS_EXAMPLE = `/* ═══ 單獨聊天室 CSS 示例
   color: #ffffff;
 }
 
-/* 自定義 App 卡片（角色用富媒體指令生成的卡片，黑白檔案風） */
+/* 自訂 App 卡片（角色用富媒體指令生成的卡片，黑白檔案風） */
 /* 想整體換個墨色：只改 --cac-ink 一處，標題/數值/黑標籤/主按鈕會一起變 */
 .chat-app-card {
   --cac-ink: #141414;             /* 主墨色：標題 / 數值 / 黑標籤 / 主按鈕 */
-  --cac-ink-soft: #3b3b3b;        /* 正文、過程塊文字 */
+  --cac-ink-soft: #3b3b3b;        /* 正文、過程區塊文字 */
   --cac-ink-mute: #8c8c8c;        /* App名、副標題等弱化文字 */
   --cac-line: rgba(0,0,0,0.12);   /* 分隔線 / 小標籤邊框 */
   --cac-dash: rgba(0,0,0,0.30);   /* 區塊之間的虛線 */
@@ -562,11 +563,11 @@ export const CHAT_SESSION_CSS_EXAMPLE = `/* ═══ 單獨聊天室 CSS 示例
   border-color: rgba(0,0,0,0.06); /* 卡片描邊（想更清晰就把 0.06 調大） */
   /* 想要圓角：加 border-radius: 12px; */
 }
-/* 標題預設居中大寫；不想大寫就解開下面這行 */
+/* 標題預設置中大寫；不想大寫就解開下面這行 */
 .chat-app-card-title {
   /* text-transform: none; */
 }
-/* 只想給「黑標籤 + 主按鈕」單獨換個彩色（正文仍保持墨色）就改這兩處 */
+/* 只想給「黑標籤 + 主按鈕」單獨換個顏色（正文仍保持墨色）就改這兩處 */
 .chat-app-card-section-title {
   background: var(--cac-ink);
   color: #ffffff;
@@ -587,41 +588,41 @@ export const CHAT_SESSION_CSS_EXAMPLE = `/* ═══ 單獨聊天室 CSS 示例
   border-radius: 3px;
 }
 
-/* ── 高階：自定義字型 ── */
+/* ── 進階：自訂字型 ── */
 /* @import url("https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&display=swap"); */
 /* * { font-family: "ZCOOL KuaiLe", sans-serif; } */
 `;
 
-export const CHAT_APP_CSS_EXAMPLE = `/* ═══ 聊天應用 CSS 示例 ═══ */
+export const CHAT_APP_CSS_EXAMPLE = `/* ═══ 聊天應用 CSS 範例 ═══ */
 /* 作用範圍：聊天 app 所有頁面（訊息、聯絡人、朋友圈、個人主頁、聊天室）。 */
-/* 單獨聊天室 CSS 優先順序更高，可覆蓋這裡的樣式。 */
+/* 單獨聊天室 CSS 排在後面，可以蓋過這裡的樣式。 */
 
 
 /* ══════════════════════════
    1. 顏色變數
    ══════════════════════════ */
 .chat-app {
-  --c-header-bg: #FFFFFF;         /* 標題欄底色 */
+  --c-header-bg: #FFFFFF;         /* 標題列底色 */
   --c-page-body-bg: #FAFAFA;      /* 內容區底色 */
 
-  --c-bubble-self: var(--c-action-blue, #246bfd); /* 我的氣泡 */
-  --c-bubble-other: #FFFFFF;      /* 對方氣泡 */
+  --c-bubble-self: var(--c-action-blue, #246bfd); /* 我的泡泡 */
+  --c-bubble-other: #FFFFFF;      /* 對方泡泡 */
   --c-card: #FFFFFF;              /* 卡片底色 */
-  --c-card-border: #E0E0E0;       /* 卡片邊框/分割線 */
+  --c-card-border: #E0E0E0;       /* 卡片邊框/分隔線 */
   --c-input: #EBEBEB;             /* 輸入框底色 */
   --c-input-border: #DADBDF;      /* 輸入框邊框 */
   --c-text-title: #2C3440;        /* 主要文字 */
   --c-text: #797E85;              /* 次要文字 */
-  --c-icon: #A0A3A8;              /* 普通圖示 */
+  --c-icon: #A0A3A8;              /* 一般圖示 */
   --c-icon-active: #4A4A4A;       /* 強調色 */
 }
 
 
 /* ══════════════════════════
-   2. 標題欄（所有頁面共享，預設毛玻璃）
+   2. 標題列（所有頁面共享，預設毛玻璃）
    ══════════════════════════ */
-/* .page-header = 整個標題欄（含安全區），改背景/毛玻璃用這個 */
-/* .page-header-content = 按鈕+標題那一行，改 padding/佈局用這個 */
+/* .page-header = 整個標題列（含安全區），改背景/毛玻璃用這個 */
+/* .page-header-content = 按鈕+標題那一行，改 padding/版面用這個 */
 .page-header {
   background: color-mix(in srgb, var(--c-header-bg) 75%, transparent);
   backdrop-filter: blur(20px);
@@ -638,13 +639,14 @@ export const CHAT_APP_CSS_EXAMPLE = `/* ═══ 聊天應用 CSS 示例 ══
   color: var(--c-text-title);
 }
 
+/* 預設是天空；想整頁換成自己的底色，拿掉註解 */
 .page-body {
-  background: var(--c-page-body-bg);
+  /* background: var(--c-page-body-bg); */
 }
 
 
 /* ══════════════════════════
-   3. 訊息列表頁
+   3. 訊息清單頁
    ══════════════════════════ */
 .chat-search-bar {
   background: var(--c-input);
@@ -665,7 +667,7 @@ export const CHAT_APP_CSS_EXAMPLE = `/* ═══ 聊天應用 CSS 示例 ══
   font-weight: 600;
 }
 
-/* 訊息列表現已採用無邊界結構，可調整聯絡人/對話項 */
+/* 訊息清單現已採用無邊界結構，可調整聯絡人/對話項 */
 .contact-item {
   border-bottom: 0.5px solid var(--c-card-border);
 }
@@ -689,7 +691,7 @@ export const CHAT_APP_CSS_EXAMPLE = `/* ═══ 聊天應用 CSS 示例 ══
 
 
 /* ══════════════════════════
-   5. 全域互動元件 (按鈕、膠囊、卡片)
+   5. 全域元件 (按鈕、膠囊、卡片)
    ══════════════════════════ */
 .ui-btn {
   /* box-shadow: 0 4px 14px ...; */
@@ -701,7 +703,7 @@ export const CHAT_APP_CSS_EXAMPLE = `/* ═══ 聊天應用 CSS 示例 ══
   /* background: color-mix(in srgb, var(--c-icon) 15%, transparent); */
 }
 
-/* 底部標籤欄 */
+/* 底部分頁列 */
 .chat-tab-bar {
   background: color-mix(in srgb, var(--c-card) 55%, transparent);
   backdrop-filter: blur(20px) saturate(180%);
@@ -729,22 +731,22 @@ export const CHAT_APP_CSS_EXAMPLE = `/* ═══ 聊天應用 CSS 示例 ══
    6. 聊天室（預設樣式，可被單獨聊天室 CSS 覆蓋）
    ══════════════════════════ */
 .chat-room-wrapper {
-  background: var(--c-page-body-bg);
+  /* background: var(--c-page-body-bg); */
 }
 
-/* 只改聊天室的標題欄（不影響訊息列表、聯絡人等頁面） */
+/* 只改聊天室的標題列（不影響訊息清單、聯絡人等頁面） */
 .chat-room-wrapper .page-header {
   /* background: rgba(0,0,0,0.3); */
   /* backdrop-filter: blur(30px); */
 }
 
-/* 連續同一人發言：收緊間距（可選項） */
+/* 連續同一人發言：收緊間距（可選） */
 /*
 .chat-msg-wrapper[data-consecutive] {
   margin-top: -12px !important;
 }
 */
-/* 連續同一人發言：隱藏頭像（可選項） */
+/* 連續同一人發言：隱藏頭像（可選） */
 /*
 .chat-msg-wrapper[data-consecutive] .chat-msg-avatar {
   opacity: 0;
@@ -928,8 +930,8 @@ export const CHAT_APP_CSS_EXAMPLE = `/* ═══ 聊天應用 CSS 示例 ══
   background: #ffffff;
 }
 
-/* 真實使用者上傳的圖片走 .chat-photo-card--image 修飾類，
-   容器自適應圖片大小，圖片保持原比例不裁切 */
+/* 真實使用者上傳的圖片走 .chat-photo-card--image 這個 class，
+   容器配合圖片大小，圖片保持原比例不裁切 */
 .chat-photo-card--image {
   background: transparent;
   box-shadow: none;
@@ -994,11 +996,11 @@ export const CHAT_APP_CSS_EXAMPLE = `/* ═══ 聊天應用 CSS 示例 ══
   color: #ffffff;
 }
 
-/* 自定義 App 卡片（角色用富媒體指令生成的卡片，黑白檔案風） */
+/* 自訂 App 卡片（角色用富媒體指令生成的卡片，黑白檔案風） */
 /* 想整體換個墨色：只改 --cac-ink 一處，標題/數值/黑標籤/主按鈕會一起變 */
 .chat-app-card {
   --cac-ink: #141414;             /* 主墨色：標題 / 數值 / 黑標籤 / 主按鈕 */
-  --cac-ink-soft: #3b3b3b;        /* 正文、過程塊文字 */
+  --cac-ink-soft: #3b3b3b;        /* 正文、過程區塊文字 */
   --cac-ink-mute: #8c8c8c;        /* App名、副標題等弱化文字 */
   --cac-line: rgba(0,0,0,0.12);   /* 分隔線 / 小標籤邊框 */
   --cac-dash: rgba(0,0,0,0.30);   /* 區塊之間的虛線 */
@@ -1006,11 +1008,11 @@ export const CHAT_APP_CSS_EXAMPLE = `/* ═══ 聊天應用 CSS 示例 ══
   border-color: rgba(0,0,0,0.06); /* 卡片描邊（想更清晰就把 0.06 調大） */
   /* 想要圓角：加 border-radius: 12px; */
 }
-/* 標題預設居中大寫；不想大寫就解開下面這行 */
+/* 標題預設置中大寫；不想大寫就解開下面這行 */
 .chat-app-card-title {
   /* text-transform: none; */
 }
-/* 只想給「黑標籤 + 主按鈕」單獨換個彩色（正文仍保持墨色）就改這兩處 */
+/* 只想給「黑標籤 + 主按鈕」單獨換個顏色（正文仍保持墨色）就改這兩處 */
 .chat-app-card-section-title {
   background: var(--cac-ink);
   color: #ffffff;
@@ -1025,7 +1027,7 @@ export const CHAT_APP_CSS_EXAMPLE = `/* ═══ 聊天應用 CSS 示例 ══
    8. 朋友圈頁
    ══════════════════════════ */
 .chat-app .moments-feed-page > .page-body {
-  background: var(--c-page-body-bg);
+  /* background: var(--c-page-body-bg); */
 }
 
 .moments-feed-page:not(.is-scrolled) .page-header {
@@ -1047,7 +1049,7 @@ export const CHAT_APP_CSS_EXAMPLE = `/* ═══ 聊天應用 CSS 示例 ══
 }
 
 .feed-profile {
-  /* padding-top 控制頭像與封面頂部距離，通常需要保留標題欄安全區 */
+  /* padding-top 是頭像離封面頂端的距離，要留標題列的位置 */
 }
 
 .feed-profile-avatar {
@@ -1158,7 +1160,7 @@ export const CHAT_APP_CSS_EXAMPLE = `/* ═══ 聊天應用 CSS 示例 ══
 
 
 /* ══════════════════════════
-   9. 高階：自定義字型
+   9. 進階：自訂字型
    ══════════════════════════ */
 /* @import url("https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&display=swap"); */
 /* .chat-app { font-family: "ZCOOL KuaiLe", sans-serif; } */
