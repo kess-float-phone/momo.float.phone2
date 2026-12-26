@@ -185,6 +185,7 @@ html:root:root:root:root .mascot-chat-session.chat-room-wrapper[data-room-art] {
   & .mascot-pending-thumb { border: 1px solid var(--room-dock-line); background: rgb(255 255 255 / 14%); }
   /* 輸入列兩排、比一般聊天室高：量到實高之前先留夠，最後一句才不會被蓋住 */
   --chat-bottom-reserve: calc(66px + max(34px, env(safe-area-inset-bottom, 0px)));
+  &[data-keyboard="open"] { --chat-bottom-reserve: calc(66px + max(8px, env(safe-area-inset-bottom, 0px))); }
   /* 兩排的輸入列：下面那排按鈕讓開底部橫線；鍵盤打開時不多留 */
   &:not([data-keyboard="open"]) > .chat-input-bar { padding-bottom: calc(max(34px, env(safe-area-inset-bottom, 0px)) + 4px); }
 }
@@ -261,4 +262,19 @@ html:root:root:root:root .chat-room-wrapper[data-room-art] .room-sheet {
   & .mem-origin-badge { height: 20px; background: var(--sheet-go); color: var(--sheet-ink); font-size: calc(10.5px * var(--app-text-scale, 1)); font-weight: inherit; }
   & .ui-select { min-height: 44px; border-radius: 999px; & option { background: #3a4152; color: #fff; } }
 }
-html:root:root:root:root .chat-room-wrapper[data-room-art]:not([data-keyboard="open"]) .room-sheet :is(.room-sheet-edit, .chat-generated-image-prompt-dialog) { margin-top: 88px; --sheet-hz: calc(50% - max(8.4vh, 18.2vw) - 44px); }
+html:root:root:root:root .chat-room-wrapper[data-room-art]:not([data-keyboard="open"]) .room-sheet {
+  & .chat-generated-image-prompt-dialog { margin-top: 88px; --sheet-hz: calc(50% - max(8.4vh, 18.2vw) - 44px); }
+  /* 輸入框上緣對齊地平線：標題和說明在上面的亮處，不會有一行壓在紫色雲上。84px 是輸入框以下的間距和按鈕 */
+  & .room-sheet-edit {
+    --edit-below: calc(180px + 84px);
+    --sheet-hz: calc(100% - var(--edit-below));
+    align-self: flex-end;
+    margin-bottom: calc(50dvh + max(8.4vh, 18.2vw) - var(--edit-below));
+    &:has(.min-h-\[220px\]) { --edit-below: calc(220px + 84px); }
+  }
+}
+
+/* AI 助手：使用者自己設了背景、顏色或自訂 CSS 時不套天空，只把最下面那排按鈕讓開底部橫線；鍵盤打開時不多留 */
+.mascot-chat-session.chat-viewport:not([data-room-art], [data-keyboard="open"]) { --chat-bottom-reserve: calc(66px + max(34px, env(safe-area-inset-bottom, 0px))); }
+.mascot-chat-session.chat-viewport[data-keyboard="open"]:not([data-room-art]) { --chat-bottom-reserve: calc(66px + max(8px, env(safe-area-inset-bottom, 0px))); }
+.mascot-chat-session.chat-viewport:not([data-room-art], [data-keyboard="open"]) > .chat-input-bar { padding-bottom: calc(max(34px, env(safe-area-inset-bottom, 0px)) + 4px); }
