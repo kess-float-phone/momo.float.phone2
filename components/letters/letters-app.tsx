@@ -2,7 +2,7 @@
 // 資料與聊天資訊頁的「寫給未來的信」同一份（float_future_letters_v1），這裡只是換個集中的入口。
 "use client";
 
-import { useEffect, useMemo, useReducer, useState } from "react";
+import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { Trash2 } from "lucide-react";
 import { LetterReader, LetterSeal } from "./letter-envelope";
 import { EnvelopeDate, EnvelopeFrame, EnvelopePhoto, LetterCloth, LetterScene, preloadLetterScene } from "./letter-scene";
@@ -342,14 +342,18 @@ function CharTabs({ chars, value, onChange, label, badge }: {
   label: string;
   badge?: (id: string) => number;
 }) {
+  // 只在換人時把那一格捲進來；每次重畫都捲，整頁會被拉回最上面
+  const row = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    row.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [value]);
   return (
-    <div className="letters-chars" role="tablist" aria-label={label}>
+    <div ref={row} className="letters-chars" role="tablist" aria-label={label}>
       {chars.map(c => {
         const n = c.id && badge ? badge(c.id) : 0;
         return (
           <button
             key={c.id}
-            ref={el => { if (el && c.id === value) el.scrollIntoView({ block: "nearest", inline: "nearest" }); }}
             type="button"
             role="tab"
             aria-selected={c.id === value}
