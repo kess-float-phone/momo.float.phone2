@@ -3070,11 +3070,6 @@ export function XiaohongshuApp({ onClose, onNotice, visible = true, onIdle, onBu
                     <MoreHorizontal size={22} strokeWidth={1.5} />
                   </button>
                 </div>
-                <div className="cp-xhs-profile-tools">
-                  <div><strong>創作靈感</strong><span>學創作找靈感</span></div>
-                  <div><strong>RED 創作大賽</strong><span>為新生代好作品助力</span></div>
-                  <div><strong>瀏覽記錄</strong><span>看過的筆記</span></div>
-                </div>
               </div>
               <div className="cp-xhs-profile-content">
                 <div className="cp-xhs-profile-tabs">

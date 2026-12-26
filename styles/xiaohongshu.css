@@ -3131,10 +3131,6 @@ textarea.xhs-profile-edit-pill.xhs-profile-edit-bio {
 .xhs-app .cp-xhs-chat-time { color: var(--c-text); }
 .xhs-app .is-incoming .cp-xhs-chat-content p { color: var(--c-text-title); background: var(--c-panel); }
 .xhs-app .cp-xhs-profile-actions { flex-wrap: wrap; }
-/* 這三格沒有動作，不畫成按鈕 */
-.xhs-app .cp-xhs-profile-tools div { background: none; border: 0; padding: 0; min-height: 0; justify-content: flex-start; }
-.xhs-app .cp-xhs-profile-tools strong { white-space: normal; text-wrap: balance; }
-.xhs-app .cp-xhs-profile-tools span { display: block; color: rgb(255 255 255 / 78%); }
 @media (max-width: 360px) {
   .xhs-app .cp-xhs-profile-stats { width: 100%; justify-content: space-around; }
   .xhs-app .cp-xhs-profile-edit { flex: 1; }
@@ -3146,10 +3142,10 @@ textarea.xhs-profile-edit-pill.xhs-profile-edit-bio {
   background: var(--c-page-body-bg);
 }
 .xhs-app .cp-xhs-profile-hero:not([data-custom-cover]) :is(
-  .cp-xhs-profile-meta h3,.cp-xhs-profile-bio p,.cp-xhs-profile-stats strong,.cp-xhs-profile-tools strong
+  .cp-xhs-profile-meta h3,.cp-xhs-profile-bio p,.cp-xhs-profile-stats strong
 ) { color: var(--c-text-title); }
 .xhs-app .cp-xhs-profile-hero:not([data-custom-cover]) :is(
-  .cp-xhs-profile-meta,.cp-xhs-profile-stats,.cp-xhs-profile-tools
+  .cp-xhs-profile-meta,.cp-xhs-profile-stats
 ) span { color: var(--xhs-muted); }
 .xhs-app .cp-xhs-profile-hero:not([data-custom-cover]) :is(.cp-xhs-profile-edit,.cp-xhs-profile-settings) {
   color: var(--c-text);
