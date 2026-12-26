@@ -34,6 +34,8 @@ type Props = {
   currentCSS: string;
   btnStyle?: React.CSSProperties;
   modalVars?: ModalVars;
+  /** 選用：視窗改掛在這顆按鈕外面最近的、符合這個選擇器的元素裡；沒傳就照舊掛在 .phone-shell */
+  overlayHost?: string;
 };
 
 const defaultBtn: React.CSSProperties = {
@@ -45,19 +47,23 @@ const defaultBtn: React.CSSProperties = {
   cursor: "pointer", flexShrink: 0, padding: 0,
 };
 
-export default function CSSSchemeBar({ target, onLoad, currentCSS, btnStyle, modalVars }: Props) {
+export default function CSSSchemeBar({ target, onLoad, currentCSS, btnStyle, modalVars, overlayHost }: Props) {
   const v = { ...defaults, ...(modalVars?.accent ? { accentText: "#fff" } : null), ...modalVars };
   const [schemes, setSchemes] = useState<CSSScheme[]>([]);
   const [modal, setModal] = useState<"save" | "load" | null>(null);
   const [saveName, setSaveName] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
+  const saveBtnRef = useRef<HTMLButtonElement>(null);
   const [portalTarget, setPortalTarget] = useState<HTMLElement | null>(null);
 
   useEffect(() => { setSchemes(getSchemes(target)); }, [target]);
   useEffect(() => { if (modal === "save") setTimeout(() => inputRef.current?.focus(), 50); }, [modal]);
   useEffect(() => {
-    setPortalTarget(document.querySelector<HTMLElement>(".phone-shell"));
-  }, []);
+    const host = overlayHost ? saveBtnRef.current?.closest<HTMLElement>(overlayHost) : null;
+    setPortalTarget(host ?? document.querySelector<HTMLElement>(".phone-shell"));
+  }, [overlayHost]);
+  // 掛進聊天資訊的天空層時，跟那裡的彈窗共用樣式（styles/chat-info-art.css）
+  const inSky = !!overlayHost && !!portalTarget?.classList.contains("chat-info-sky");
 
   const btn = { ...defaultBtn, ...btnStyle };
 
@@ -85,6 +91,7 @@ export default function CSSSchemeBar({ target, onLoad, currentCSS, btnStyle, mod
   return (
     <>
       <button
+        ref={saveBtnRef}
         onClick={() => { setModal("save"); setSaveName(""); }}
         disabled={!currentCSS.trim()}
         title="儲存方案"
@@ -105,7 +112,7 @@ export default function CSSSchemeBar({ target, onLoad, currentCSS, btnStyle, mod
 
       {modal && portalTarget ? createPortal(
         <div
-          className="css-scheme-overlay" onClick={() => setModal(null)}
+          className={inSky ? "css-scheme-overlay modal-overlay" : "css-scheme-overlay"} onClick={() => setModal(null)}
           style={{
             position: "absolute", inset: 0, zIndex: 9999,
             background: "rgba(0,0,0,0.35)",
@@ -114,6 +121,7 @@ export default function CSSSchemeBar({ target, onLoad, currentCSS, btnStyle, mod
           }}
         >
           <div
+            className={inSky ? "modal-dialog" : undefined}
             onClick={e => e.stopPropagation()}
             style={{
               width: "100%", maxWidth: 300,
