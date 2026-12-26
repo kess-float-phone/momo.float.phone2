@@ -19,6 +19,8 @@ export type SkySidesOptions = {
 /** 比這矮的整塊當一列；比這高就往裡面找 */
 const ROW = 84;
 const SKIP = ".modal-overlay, .viewport-log-overlay, .multi-select-float-bar, .wb-select-bar, .mem-undo-bar, .fixed, [hidden], script, style";
+/** 標了這個的不管多矮都往裡面一行一行找（同一塊裡字很小、又會跨過交界的清單） */
+const SPLIT = "[data-hg-split]";
 const WHOLE = ".rw-now, p, textarea, input, select, img, svg, video, table, pre";
 
 function rowsOf(root: HTMLElement): Element[] {
@@ -28,7 +30,7 @@ function rowsOf(root: HTMLElement): Element[] {
         const { height } = element.getBoundingClientRect();
         if (!height && !element.childElementCount) return;
         const text = [...element.childNodes].some(node => node.nodeType === Node.TEXT_NODE && node.textContent?.trim());
-        if (height && (height <= ROW || !element.childElementCount || text || element.matches(WHOLE))) found.push(element);
+        if (height && !element.matches(SPLIT) && (height <= ROW || !element.childElementCount || text || element.matches(WHOLE))) found.push(element);
         else for (const child of element.children) walk(child);
     };
     for (const child of root.children) walk(child);
