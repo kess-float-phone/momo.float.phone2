@@ -1,6 +1,7 @@
 "use client";
 
-import { useLayoutEffect, useRef, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { trackSkySides } from "@/lib/home-glass-sides";
 import { skyLine } from "./use-chat-sky";
 
@@ -11,7 +12,7 @@ export function RoomSheet({ children }: { children: ReactNode }) {
     const ref = useRef<HTMLDivElement>(null);
     useLayoutEffect(() => {
         const root = ref.current;
-        const overlay = root?.querySelector<HTMLElement>(".modal-overlay");
+        const overlay = root?.querySelector<HTMLElement>(".modal-overlay, .chat-html-overlay");
         const sky = root?.closest(".chat-room-wrapper[data-room-art]")?.querySelector<HTMLElement>(":scope > .chat-wallpaper");
         if (!overlay || !sky || document.documentElement.dataset.floatTheme === "dark") return;
         // 彈窗正在滑進來，不能直接量，用版面上的位置算
@@ -30,4 +31,12 @@ export function RoomSheet({ children }: { children: ReactNode }) {
         return () => stops.forEach(stop => stop());
     }, []);
     return <div ref={ref} className="room-sheet contents">{children}</div>;
+}
+
+/** 從訊息泡泡或別的檔案打開的彈窗：人在有天空的聊天室裡就掛進聊天室，其他地方照舊掛在 body。 */
+export function RoomSheetPortal({ children }: { children: ReactNode }) {
+    const ref = useRef<HTMLSpanElement>(null);
+    const [target, setTarget] = useState<HTMLElement | null>(null);
+    useLayoutEffect(() => { setTarget(ref.current?.closest<HTMLElement>(".chat-room-wrapper[data-room-art]") ?? document.body); }, []);
+    return <><span ref={ref} hidden />{target && createPortal(<RoomSheet>{children}</RoomSheet>, target)}</>;
 }

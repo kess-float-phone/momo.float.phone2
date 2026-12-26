@@ -27,6 +27,7 @@ import { ArrowLeftRight, Gift, Blocks, CheckCircle2, ChevronRight, Clock, Maximi
 import { retryChatGeneratedImage } from "@/lib/generated-image-retry";
 import { hasCharacterReferenceImage } from "@/lib/image-generation-service";
 import { GeneratedImageErrorDialog } from "./generated-image-error-dialog";
+import { RoomSheetPortal } from "./room-sheet";
 import { ScanPayCard } from "@/components/chat/scan-pay-card";
 import { payWithWalletBalance } from "@/lib/wallet-storage";
 import { findChatSessionById } from "@/lib/chat-storage";
@@ -1251,8 +1252,8 @@ function ContactCardBubble({ msg, characterId }: { msg: ChatMessage; characterId
                 </div>
                 <div className="chat-contact-card-footer">個人名片</div>
             </div>
-            {showGenerateFlow && characterId && typeof document !== "undefined" && createPortal(
-                <ContactCardGenerateFlow
+            {showGenerateFlow && characterId && (
+                <RoomSheetPortal><ContactCardGenerateFlow
                     recommenderCharacterId={characterId}
                     recommenderName={recommenderName}
                     contactName={contactName}
@@ -1260,8 +1261,7 @@ function ContactCardBubble({ msg, characterId }: { msg: ChatMessage; characterId
                     messageId={msg.id}
                     onClose={() => setShowGenerateFlow(false)}
                     onCreated={() => setResolveTick(t => t + 1)}
-                />,
-                document.body,
+                /></RoomSheetPortal>
             )}
         </>
     );
@@ -1531,8 +1531,8 @@ function ImageBubble({
                     onClose={() => setShowPreview(false)}
                 />
             )}
-            {showPromptEditor && typeof document !== "undefined" && createPortal(
-                <GeneratedImagePromptDialog
+            {showPromptEditor && (
+                <RoomSheetPortal><GeneratedImagePromptDialog
                     value={promptDraft}
                     onChange={setPromptDraft}
                     useReferenceImage={useReferenceDraft}
@@ -1542,8 +1542,7 @@ function ImageBubble({
                     onCancel={() => setShowPromptEditor(false)}
                     busy={regenerating}
                     error={retryError}
-                />,
-                document.body,
+                /></RoomSheetPortal>
             )}
             {failureNotice && (
                 <GeneratedImageErrorDialog message={failureNotice} onClose={() => setFailureNotice("")} />
@@ -2309,8 +2308,8 @@ function MediaFileBubble({
                         </div>
                     )}
                 </div>
-                {showImagePromptEditor && typeof document !== "undefined" && createPortal(
-                    <GeneratedImagePromptDialog
+                {showImagePromptEditor && (
+                    <RoomSheetPortal><GeneratedImagePromptDialog
                         value={imagePromptDraft}
                         onChange={setImagePromptDraft}
                         useReferenceImage={imageUseReferenceDraft}
@@ -2320,8 +2319,7 @@ function MediaFileBubble({
                         onCancel={() => setShowImagePromptEditor(false)}
                         busy={imageRegenerating}
                         error={imageRetryError}
-                    />,
-                    document.body,
+                    /></RoomSheetPortal>
                 )}
                 {imageFailureNotice && (
                     <GeneratedImageErrorDialog

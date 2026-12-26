@@ -65,6 +65,7 @@ import { GroupCallScreen } from "./group-call-screen";
 import { TransferTargetModal } from "./transfer-target-modal";
 import { GiftPickerModal } from "./gift-picker-modal";
 import { ConfirmDialog } from "@/components/ui/modal";
+import { RoomSheet } from "./room-sheet";
 import { describeChatDelete, retryNeedsConfirm, type ChatDeleteKind } from "@/lib/chat-delete-confirm";
 import { deleteWeixinCloudMessagesFromCloud, emitWeixinSyncToast, syncAllWeixinBotRuntimesToCloud } from "@/lib/weixin-cloud-sync";
 import { loadBindingConfig, loadPresets, loadRegexes, resolveBinding, resolveUserIdentity, USER_IDENTITIES_UPDATED_EVENT } from "@/lib/settings-storage";
@@ -7265,6 +7266,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
             ))}
 
             {showConfirmMultiDelete && (
+                <RoomSheet>
                 <ConfirmDialog
                     title="刪除選中訊息？"
                     message={
@@ -7279,9 +7281,11 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                     onConfirm={handleMultiDeleteConfirmed}
                     onCancel={() => setShowConfirmMultiDelete(false)}
                 />
+                </RoomSheet>
             )}
 
             {deleteRequest && deletePrompt && (
+                <RoomSheet>
                 <ConfirmDialog
                     title={deletePrompt.title}
                     message={deletePrompt.message}
@@ -7292,6 +7296,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                     onConfirm={handleDeleteConfirmed}
                     onCancel={() => setDeleteRequest(null)}
                 />
+                </RoomSheet>
             )}
 
             {/* Settings Panel — portaled outside session-scoped CSS, preserves chat room mount */}
@@ -7514,6 +7519,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
 
             {/* 思維鏈底部彈窗（Claude app 風格） */}
             {reasoningSheetText !== null && (
+                <RoomSheet>
                 <div
                     className="modal-overlay modal-overlay-bottom"
                     data-ui="modal"
@@ -7574,6 +7580,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                         </div>
                     </div>
                 </div>
+                </RoomSheet>
             )}
 
             {/* Red Packet / Transfer Detail Modal */}
@@ -7581,6 +7588,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                 <MemoryUsageSheet record={memoryUsageRecord} onClose={() => setMemoryUsageRecord(null)} />
             )}
             {mediaDetailMsg && (
+                <RoomSheet>
                 <MediaDetailModal
                     msg={mediaDetailMsg}
                     userName={userIdentity?.name || "你"}
@@ -7602,12 +7610,14 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                     }}
                     onClose={() => setMediaDetailMsg(null)}
                 />
+                </RoomSheet>
             )}
 
             {editingOfflineTarget && (
+                <RoomSheet>
                 <div className="chat-html-overlay" onClick={() => { setEditingOfflineTarget(null); setEditingOfflineContent(""); }}>
                     <div
-                        className="g-card w-[min(84vw,420px)] max-h-[78vh] p-4 flex flex-col gap-3"
+                        className="g-card room-sheet-panel room-sheet-edit w-[min(84vw,420px)] max-h-[78vh] p-4 flex flex-col gap-3"
                         onClick={(e) => e.stopPropagation()}
                     >
                         <div className="flex items-center justify-between gap-3">
@@ -7631,7 +7641,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                             autoFocus
                             value={editingOfflineContent}
                             onChange={(e) => setEditingOfflineContent(e.target.value)}
-                            className="w-full min-h-[220px] max-h-[52vh] resize-none rounded-2xl border border-[var(--c-input-border)] bg-[var(--c-input)] px-4 py-3 ts-14 text-[var(--c-text)] outline-none"
+                            className="w-full min-h-[220px] max-h-[52vh] resize-none rounded-2xl border border-[var(--c-input-border)] bg-[var(--c-input)] px-4 py-3 ts-14 text-[var(--c-text)] outline-none room-sheet-field"
                         />
                         <div className="flex justify-end gap-2">
                             <button
@@ -7648,12 +7658,14 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                         </div>
                     </div>
                 </div>
+                </RoomSheet>
             )}
 
             {editingMessageId && (
+                <RoomSheet>
                 <div className="chat-html-overlay" onClick={() => { setEditingMessageId(null); setEditingContent(""); }}>
                     <div
-                        className="g-card w-[min(84vw,420px)] max-h-[78vh] p-4 flex flex-col gap-3"
+                        className="g-card room-sheet-panel room-sheet-edit w-[min(84vw,420px)] max-h-[78vh] p-4 flex flex-col gap-3"
                         onClick={(e) => e.stopPropagation()}
                     >
                         <div className="flex items-center justify-between gap-3">
@@ -7671,7 +7683,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                             autoFocus
                             value={editingContent}
                             onChange={(e) => setEditingContent(e.target.value)}
-                            className="w-full min-h-[180px] max-h-[52vh] resize-none rounded-2xl border border-[var(--c-input-border)] bg-[var(--c-input)] px-4 py-3 ts-14 text-[var(--c-text)] outline-none"
+                            className="w-full min-h-[180px] max-h-[52vh] resize-none rounded-2xl border border-[var(--c-input-border)] bg-[var(--c-input)] px-4 py-3 ts-14 text-[var(--c-text)] outline-none room-sheet-field"
                         />
                         <div className="flex justify-end gap-2">
                             <button
@@ -7688,12 +7700,14 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                         </div>
                     </div>
                 </div>
+                </RoomSheet>
             )}
 
             {(editingResponseBatchId || editingResponseRoundId) && (
+                <RoomSheet>
                 <div className="chat-html-overlay" onClick={() => { setEditingResponseBatchId(null); setEditingResponseRoundId(null); setEditingResponseContent(""); }}>
                     <div
-                        className="g-card w-[min(84vw,420px)] max-h-[78vh] p-4 flex flex-col gap-3"
+                        className="g-card room-sheet-panel room-sheet-edit w-[min(84vw,420px)] max-h-[78vh] p-4 flex flex-col gap-3"
                         onClick={(e) => e.stopPropagation()}
                     >
                         <div className="flex items-center justify-between gap-3">
@@ -7711,7 +7725,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                             autoFocus
                             value={editingResponseContent}
                             onChange={(e) => setEditingResponseContent(e.target.value)}
-                            className="w-full min-h-[220px] max-h-[52vh] resize-none rounded-2xl border border-[var(--c-input-border)] bg-[var(--c-input)] px-4 py-3 ts-14 text-[var(--c-text)] outline-none"
+                            className="w-full min-h-[220px] max-h-[52vh] resize-none rounded-2xl border border-[var(--c-input-border)] bg-[var(--c-input)] px-4 py-3 ts-14 text-[var(--c-text)] outline-none room-sheet-field"
                         />
                         <div className="flex justify-end gap-2">
                             <button
@@ -7728,9 +7742,11 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                         </div>
                     </div>
                 </div>
+                </RoomSheet>
             )}
 
             {cloudDeletePending && (
+                <RoomSheet>
                 <div className="modal-overlay" data-ui="modal" role="alertdialog" aria-modal="true" aria-label="正在刪除雲端記錄">
                     <div className="modal-dialog" data-ui="modal-dialog" onClick={(e) => e.stopPropagation()}>
                         <Loader2 size={30} className="animate-spin text-[var(--c-icon-active)]" />
@@ -7745,6 +7761,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                         </div>
                     </div>
                 </div>
+                </RoomSheet>
             )}
 
             {imageGenerationFailure && (
