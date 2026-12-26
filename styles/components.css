@@ -5927,8 +5927,8 @@
 }
 
 .mem-origin-badge.is-manual {
-  background: color-mix(in srgb, #5B4DDB 14%, transparent);
-  color: color-mix(in srgb, #5B4DDB 55%, var(--c-text-title));
+  background: color-mix(in srgb, var(--c-icon-active) 15%, transparent);
+  color: color-mix(in srgb, var(--c-icon-active) 62%, var(--c-text-title));
 }
 
 /* 常駐認知條目旁的小字（得知時間、印證次數）與側寫卡 */

@@ -1240,7 +1240,7 @@ export function MemoryBankPage({
                                         {selectedIds.has(entry.id) ? <CheckSquare size={18} strokeWidth={1.8} /> : <Square size={18} strokeWidth={1.8} />}
                                     </span>
                                 ) : null}
-                                <span className="ts-11 text-secondary" style={{ letterSpacing: "1px" }}>[ DATE: {relativeTime(entry.createdAt)} ]</span>
+                                <span className="ts-11 text-secondary" style={{ letterSpacing: "1px" }}>{relativeTime(entry.createdAt)}</span>
                                 <div className="mem-report-actions" style={selectMode ? { pointerEvents: "none", opacity: 0.4 } : undefined}>
                                     {entry.type === "core" && activeCoreIds?.has(entry.id) && (
                                         <span className="mem-origin-badge is-manual">使用中</span>
@@ -2158,7 +2158,7 @@ export function MemoryBankPage({
                                 <button className="modal-header-btn modal-header-btn-muted" onClick={() => setSourcePickerOpen(false)}><X size={18} /></button>
                             </div>
                             <div className="modal-body modal-body-tight" data-ui="modal-body">
-                                <div className="memory-source-chips" style={{ "--chip-accent": BINDING_ACCENTS.memory } as CSSProperties}>
+                                <div className="memory-source-chips" style={{ "--chip-accent": "var(--c-icon-active)" } as CSSProperties}>
                                     {MEMORY_SOURCE_OPTIONS.map(source => {
                                         const allowed = config.shortTermAllowedSources ?? {};
                                         const isChecked = isShortTermSourceAllowed(allowed, source.key);
