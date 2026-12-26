@@ -627,6 +627,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
   const [pendingDelete, setPendingDelete] = useState<{ kind: "one" | "from" | "retry"; id: string; count: number } | null>(null);
   const [editingContent, setEditingContent] = useState("");
   const [cssModalOpen, setCssModalOpen] = useState(false);
+  const [cssFromSettings, setCssFromSettings] = useState(false);
   const [quickStoryOpen, setQuickStoryOpen] = useState(false);
   const [quickStoryIndependent, setQuickStoryIndependent] = useState(false);
   const [playingVoiceSegmentId, setPlayingVoiceSegmentId] = useState<string | null>(null);
@@ -2208,6 +2209,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
           }}
           onOpenCss={() => {
             setSettingsOpen(false);
+            setCssFromSettings(true);
             setCssModalOpen(true);
           }}
           onRebuildCache={() => {
@@ -2268,7 +2270,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
               </div>
             </div>
             <div className="story-header-right">
-              <button className="story-top-btn story-aa-btn" onClick={() => setCssModalOpen(true)} aria-label="頁面樣式">Aa</button>
+              <button className="story-top-btn story-aa-btn" onClick={() => { setCssFromSettings(false); setCssModalOpen(true); }} aria-label="頁面樣式">Aa</button>
               <button className="story-top-btn" onClick={() => setMoreOpen((open) => !open)} aria-label="更多" aria-haspopup="menu" aria-expanded={moreOpen}><MoreIcon /></button>
             </div>
           </div>
@@ -2608,7 +2610,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
       {cssModalOpen && (
         <div className="story-settings-page story-css-page">
           <header className="story-settings-header">
-            <button type="button" onClick={() => setCssModalOpen(false)} aria-label="返回劇情"><LineIcon name="back" /></button>
+            <button type="button" onClick={() => { setCssModalOpen(false); if (cssFromSettings) openSettings("all"); }} aria-label={cssFromSettings ? "返回劇情設定" : "返回劇情"}><LineIcon name="back" /></button>
             <strong>頁面樣式</strong>
             <span />
           </header>
