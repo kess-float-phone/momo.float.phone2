@@ -826,6 +826,15 @@ export function PhoneQaApp({ onClose, onNotice }: PhoneQaAppProps) {
   const [pendingImages, setPendingImages] = useState<string[]>([]);
   const [pendingFiles, setPendingFiles] = useState<QaTextAttachment[]>([]);
   const [attachMenuOpen, setAttachMenuOpen] = useState(false);
+  // 點選單以外的地方就收起來
+  useEffect(() => {
+    if (!attachMenuOpen) return;
+    const close = (event: PointerEvent) => {
+      if (!(event.target as Element | null)?.closest(".qa-attach-menu-wrap")) setAttachMenuOpen(false);
+    };
+    document.addEventListener("pointerdown", close);
+    return () => document.removeEventListener("pointerdown", close);
+  }, [attachMenuOpen]);
   const [viewerImage, setViewerImage] = useState<string | null>(null);
   const [editingMsg, setEditingMsg] = useState<QaMsg | null>(null);
   const [editText, setEditText] = useState("");
