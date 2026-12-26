@@ -2530,23 +2530,23 @@
 .music-discovery::after,
 .music-list::after {
     content: "";
-    flex: 0 0 96px;
+    flex: 0 0 calc(var(--music-tabs, 74px) + 16px);
 }
 
 .music-playlist-detail::after {
     content: "";
     display: block;
-    height: 96px;
+    height: calc(var(--music-tabs, 74px) + 16px);
 }
 
 /* 正在播放膠囊條在場時（root 掛 data-nowbar），讓位加到底欄+膠囊條全量 */
 .music-app[data-nowbar] .music-discovery::after,
 .music-app[data-nowbar] .music-list::after {
-    flex-basis: 175px;
+    flex-basis: calc(var(--music-tabs, 74px) + 72px);
 }
 
 .music-app[data-nowbar] .music-playlist-detail::after {
-    height: 175px;
+    height: calc(var(--music-tabs, 74px) + 72px);
 }
 
 /* 巢狀複用的列表（歌單詳情內層、我的頁分割槽內）不佔位 */
@@ -4054,9 +4054,17 @@
     gap: 2px;
 }
 
-/* 右下角有兩顆浮動按鈕：最後幾首要能捲到按鈕上面，才點得到刪除 */
+/* 本地曲庫右下角有「＋」：最後一首要能捲到按鈕上面，才點得到刪除 */
 .music-list:not(.music-list-compact) {
-    padding-bottom: 150px;
+    padding-bottom: 0;
+}
+
+.music-list.music-local::after {
+    flex-basis: calc(var(--music-tabs, 74px) + 72px);
+}
+
+.music-app[data-nowbar] .music-list.music-local::after {
+    flex-basis: calc(var(--music-tabs, 74px) + 128px);
 }
 
 .music-list-compact {
@@ -4218,10 +4226,16 @@
    (借鑑網易雲：播放條通欄貼在底部欄正上方，同一種材質)
    ═══════════════════════════════════════════════════════ */
 
+/* 分頁列貼在 iPhone 橫條上方（橫條上緣離螢幕底約 13px，字再高 6px）；「＋」和清單留白都從 --music-tabs 算 */
+.music-app {
+    --music-tabs-gap: clamp(6px, var(--home-bar, 0px), 19px);
+    --music-tabs: calc(50px + var(--music-tabs-gap));
+}
+
 .music-tabbar {
-    height: calc(74px + var(--home-bar, 0px));
-    padding: 10px 8px 0;
-    align-items: flex-start;
+    min-height: var(--music-tabs);
+    padding: 6px 8px var(--music-tabs-gap);
+    align-items: stretch;
     box-sizing: border-box;
     background: rgba(20, 23, 36, 0.82);
     backdrop-filter: blur(20px) saturate(140%);
@@ -4230,14 +4244,16 @@
 }
 
 .music-tabbar-item {
+    justify-content: flex-end;
     padding: 0;
+    line-height: 1.25;
 }
 
 /* Mini player: full-width bar docked flush on top of the tab bar */
 .music-now-bar {
     left: 0;
     right: 0;
-    bottom: calc(74px + var(--home-bar, 0px));
+    bottom: var(--music-tabs);
     height: 56px;
     border-radius: 0;
     background: rgba(20, 23, 36, 0.82);
@@ -4267,15 +4283,15 @@
     right: 20px;
 }
 
-/* Content clearance for the docked stack (tabbar 74 + bar 56 + breathing room)
+/* Content clearance for the docked stack (tabbar + bar 56 + breathing room)
    滾動容器（list/discovery/playlist-detail）的讓位由 ::after 佔位塊承擔，
    這裡再疊 padding 會雙份留白 */
 .music-playlists {
-    padding-bottom: 96px;
+    padding-bottom: calc(var(--music-tabs, 74px) + 16px);
 }
 
 .music-app[data-nowbar] .music-playlists {
-    padding-bottom: 175px;
+    padding-bottom: calc(var(--music-tabs, 74px) + 72px);
 }
 
 /* Floating action buttons sit above the docked bottom stack */
