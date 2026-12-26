@@ -4163,6 +4163,22 @@
   margin-bottom: 20px;
   text-indent: 2em;
 }
+/* 批註：夾在書頁裡的一張薄紙條，紙的纖維用自己畫的雜訊，不用圖片 */
+.reading-app-surface {
+  --rd-slip: #f1eadd;
+  --rd-slip-edge: rgb(116 98 74 / 20%);
+  --rd-slip-shade: rgb(74 57 41 / 13%);
+  --rd-slip-tape: rgb(206 211 197 / 72%);
+  --rd-slip-own: #dfe6db;
+  --rd-fiber: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.72' numOctaves='2' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .44 0 0 0 0 .37 0 0 0 0 .28 0 0 0 .7 -.24'/%3E%3C/filter%3E%3Cfilter id='m'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.02 .026' numOctaves='2' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .42 0 0 0 0 .3 0 0 0 .8 -.3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23m)' opacity='.3'/%3E%3Crect width='100%25' height='100%25' filter='url(%23g)' opacity='.42'/%3E%3C/svg%3E");
+}
+:where(html[data-float-theme="dark"][data-float-dark]) .reading-app-surface {
+  --rd-slip: #413930;
+  --rd-slip-edge: rgb(232 214 188 / 13%);
+  --rd-slip-shade: rgb(8 6 4 / 34%);
+  --rd-slip-tape: rgb(122 138 122 / 36%);
+  --rd-slip-own: #465347;
+}
 .reading-annotation {
   position: relative;
   display: flex;
@@ -4170,12 +4186,13 @@
   gap: 6px;
   margin: 10px 0 14px 4px;
   padding: 12px 14px 12px 16px;
-  border-radius: 2px;
-  background: #fff1a8;
+  border-radius: 1px 2px 2px 1px;
+  background: var(--rd-fiber), linear-gradient(100deg, rgb(255 255 255 / 9%), transparent 34%), var(--rd-slip);
   border: none;
   box-shadow:
-    1px 2px 6px rgba(60, 45, 20, 0.08),
-    inset 0 -1px 0 rgba(180, 150, 60, 0.1);
+    inset 0 0 0 .6px var(--rd-slip-edge),
+    0 1px 1.5px var(--rd-slip-shade),
+    0 7px 9px -7px var(--rd-slip-shade);
   transform: rotate(-0.3deg);
 }
 .reading-annotation::before {
@@ -4183,19 +4200,11 @@
   position: absolute;
   top: -5px;
   left: 14px;
-  width: 36px;
-  height: 14px;
-  border-radius: 1px;
-  background: rgba(250, 227, 137, 0.55);
-  transform: rotate(1deg);
+  width: 38px;
+  height: 12px;
+  background: linear-gradient(90deg, rgb(255 255 255 / 14%), transparent 22% 78%, rgb(255 255 255 / 14%)), var(--rd-slip-tape);
+  transform: rotate(-1.4deg);
   pointer-events: none;
-}
-/* 深色：便利貼換成暗琥珀色紙，淺色字才讀得到。 */
-:where(html[data-float-theme="dark"][data-float-dark]) .reading-annotation {
-  background: color-mix(in srgb, var(--reading-warm-accent) 20%, var(--reading-warm-bg));
-}
-:where(html[data-float-theme="dark"][data-float-dark]) .reading-annotation::before {
-  background: color-mix(in srgb, var(--reading-warm-accent) 38%, var(--reading-warm-bg));
 }
 .reading-annotation-interactive {
   position: relative;
@@ -4214,12 +4223,9 @@
   font-size: calc(9.9px*var(--app-text-scale,1));
   font-weight: 600;
   letter-spacing: 0.04em;
-  color: #6f5a1f;
+  color: var(--rd-green, #4a5c4e);
   white-space: nowrap;
   flex-shrink: 0;
-}
-:where(html[data-float-theme="dark"][data-float-dark]) .reading-annotation-name {
-  color: color-mix(in srgb, var(--reading-warm-accent) 80%, var(--reading-warm-ink));
 }
 /* ── PDF annotation pin (collapsible) ── */
 .reading-ann-pin {
@@ -4233,9 +4239,9 @@
 .reading-ann-pin-tag {
   display: inline-block;
   padding: 2px 8px;
-  border-radius: 10px;
-  background: rgba(255, 252, 237, 0.92);
-  color: var(--reading-text-color, var(--reading-warm-brown, #8a5a2b));
+  border-radius: 3px;
+  background: var(--rd-slip);
+  color: var(--rd-ink, #302c28);
   font-size: calc(9.9px*var(--app-text-scale,1));
   font-weight: 500;
   white-space: nowrap;
@@ -4245,9 +4251,9 @@
   display: none;
   margin-top: 4px;
   padding: 8px 12px;
-  border-radius: 10px;
-  background: rgba(255, 252, 237, 0.95);
-  border: 1px solid rgba(45, 35, 28, 0.08);
+  border-radius: 3px;
+  background: var(--rd-fiber), var(--rd-slip);
+  border: .6px solid var(--rd-slip-edge);
   box-shadow: 0 4px 16px rgba(60, 45, 20, 0.08);
   max-width: 200px;
   position: relative;
@@ -4273,14 +4279,14 @@
   font-size: calc(11.7px*var(--app-text-scale,1));
   line-height: 1.72;
   white-space: pre-wrap;
-  color: #4a3d1a;
+  color: var(--rd-ink, #302c28);
 }
 .reading-annotation-bilingual-toggle {
   margin-top: 3px;
 }
 .reading-annotation-translation {
   margin-top: 4px;
-  color: rgba(74, 61, 26, 0.65);
+  color: var(--rd-ink-soft, #57544f);
 }
 .reading-chat-msg {
   padding: 6px 10px;
@@ -4430,8 +4436,8 @@
   height: 36px;
   border-radius: 50%;
   flex-shrink: 0;
-  border: 1px solid #e2d5be;
-  background: #f5edd8;
+  border: 1px solid var(--rd-line, #ebe4da);
+  background: var(--rd-slip);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -4449,9 +4455,9 @@
   width: 56px;
   height: 56px;
   border-radius: 28px;
-  border: 1px solid #e2d5be;
-  background: #fffef7;
-  box-shadow: 0 4px 16px rgba(80, 60, 30, 0.1), 0 1px 3px rgba(80, 60, 30, 0.06);
+  border: 1px solid var(--rd-line, #ebe4da);
+  background: var(--rd-paper-raised, #fffdf9);
+  box-shadow: 0 1px 2px rgb(var(--rd-drop, 74 57 41) / 10%), 0 5px 14px rgb(var(--rd-drop, 74 57 41) / 14%);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -4460,7 +4466,6 @@
   touch-action: none;
   user-select: none;
   cursor: grab;
-  rotate: -1deg;
   transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
 }
 .reading-chat-launch:active {
@@ -4473,12 +4478,11 @@
   /* 高於頂欄(46)/底欄(35)，拖到頂部時不被頂欄遮擋 */
   z-index: 48;
   width: min(280px, calc(100% - 24px));
-  border-radius: 14px;
-  border: 1px solid #e2d5be;
-  background: #fffef7;
-  box-shadow: 0 4px 20px rgba(80, 60, 30, 0.1), 0 1px 4px rgba(80, 60, 30, 0.06);
+  border-radius: 6px;
+  border: 1px solid var(--rd-line, #ebe4da);
+  background: var(--rd-paper-raised, #fffdf9);
+  box-shadow: 0 1px 2px rgb(var(--rd-drop, 74 57 41) / 10%), 0 10px 26px rgb(var(--rd-drop, 74 57 41) / 16%);
   overflow: hidden;
-  rotate: 0.8deg;
 }
 .reading-chat-float--closing {
   opacity: 0 !important;
@@ -4491,38 +4495,8 @@
 .reading-chat-float-expanded {
   width: min(300px, calc(100% - 24px));
   max-height: min(380px, 55%);
-  border-radius: 2px 2px 14px 14px;
   display: flex;
   flex-direction: column;
-  overflow: visible;
-  rotate: 0.5deg;
-}
-/* Envelope flap */
-.reading-chat-float-expanded::before {
-  content: '';
-  position: absolute;
-  bottom: 100%;
-  left: -1px;
-  right: -1px;
-  height: 30px;
-  background: linear-gradient(170deg, #ede3cf 0%, #f3ead8 100%);
-  clip-path: polygon(50% 0, 0 100%, 100% 100%);
-  pointer-events: none;
-}
-/* Pin */
-.reading-chat-float-expanded::after {
-  content: '';
-  position: absolute;
-  z-index: 2;
-  top: 0;
-  left: 50%;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  transform: translate(-50%, -22px);
-  background: radial-gradient(circle at 35% 30%, #e2c5a0, #b8875a 70%);
-  box-shadow: 0 1px 2px rgba(60, 40, 20, 0.35);
-  pointer-events: none;
 }
 .reading-chat-float-compact {
   display: grid;
@@ -4537,8 +4511,8 @@
 .reading-chat-float-trigger {
   min-width: 0;
   border: none;
-  border-radius: 999px;
-  background: rgba(237, 227, 207, 0.45);
+  border-radius: 3px;
+  background: var(--rd-slip);
   color: var(--reading-warm-ink-secondary, #555);
   text-align: left;
   padding: 8px 14px;
@@ -4548,7 +4522,7 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  box-shadow: inset 0 0 0 1px rgba(200, 180, 150, 0.2);
+  box-shadow: inset 0 0 0 .6px var(--rd-slip-edge);
 }
 .reading-bottom-avatar,
 .reading-chat-float-trigger,
@@ -4578,8 +4552,8 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 14px 14px 12px;
-  border-bottom: 1px dashed rgba(139, 109, 71, 0.15);
+  padding: 12px 14px 10px;
+  border-bottom: 1px solid var(--rd-line, #ebe4da);
   touch-action: none;
   user-select: none;
   cursor: grab;
@@ -4592,8 +4566,7 @@
   gap: 2px;
 }
 .reading-chat-float-title {
-  font-size: calc(11.7px*var(--app-text-scale,1));
-  font-weight: 600;
+  font: 400 calc(13.5px*var(--app-text-scale,1))/1.45 var(--rd-face, inherit);
   letter-spacing: 0.3px;
   color: var(--reading-text-color, var(--reading-warm-ink, #111));
   white-space: nowrap;
@@ -4602,12 +4575,24 @@
 }
 .reading-chat-float-subtitle {
   font-size: calc(9.9px*var(--app-text-scale,1));
-  color: var(--reading-warm-ink-tertiary, #999);
+  color: var(--rd-ink-soft, #57544f);
 }
 .reading-chat-float-body .chat-bubble-role-user,
 .reading-chat-float-body .chat-bubble-role-assistant {
+  --chat-bubble-shadow: inset 0 0 0 .6px var(--rd-slip-edge), 0 1px 1.5px var(--rd-slip-shade);
   font-family: var(--reading-font-family, var(--app-font-family));
+  border-radius: 2px;
 }
+/* 兩邊都是紙條：對方是書頁的米色，自己是淡墨綠 */
+.reading-chat-float-body .chat-bubble-role-assistant:not(.chat-bubble-media) {
+  background: var(--rd-fiber), var(--rd-slip);
+  color: var(--rd-ink, #302c28);
+}
+.reading-chat-float-body .chat-bubble-role-user:not(.chat-bubble-media) {
+  background: var(--rd-fiber), var(--rd-slip-own);
+  color: var(--rd-ink, #302c28);
+}
+.reading-chat-float-body :is(.chat-bubble-role-user, .chat-bubble-role-assistant):not(.chat-bubble-media) .chat-markdown-paragraph { color: inherit; }
 .reading-chat-float-body {
   flex: 1;
   min-height: 0;
@@ -4622,14 +4607,15 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 10px 14px 14px;
-  border-top: 1px dashed rgba(139, 109, 71, 0.15);
+  padding: 10px 14px 12px;
+  border-top: 1px solid var(--rd-line, #ebe4da);
 }
 .reading-chat-float-input .ui-input {
   min-width: 0;
-  background: rgba(255, 253, 240, 0.9) !important;
-  border: 1px solid rgba(200, 180, 150, 0.3) !important;
-  border-radius: 14px !important;
+  background: var(--rd-paper, #fbf7f1) !important;
+  color: var(--rd-ink, #302c28);
+  border: 1px solid var(--rd-line, #ebe4da) !important;
+  border-radius: 4px !important;
 }
 .reading-chat-send-btn {
   width: 36px;
@@ -4637,8 +4623,8 @@
   flex-shrink: 0;
   border: none;
   border-radius: 50%;
-  background: rgba(237, 227, 207, 0.6);
-  color: var(--reading-warm-ink, #111);
+  background: var(--rd-pill, #617a6c);
+  color: #fffdf8;
   display: grid;
   place-items: center;
   cursor: pointer;
@@ -8567,7 +8553,6 @@ html:root .chat-room-wrapper.chat-room-wrapper:has(> .chat-reply-hold-banner) > 
   --reading-warm-brown: var(--c-icon-active);
   --reading-warm-brown-light: var(--c-text);
 }
-.reading-app-surface .reading-chat-float { rotate: none; background: var(--c-panel); border-color: var(--c-card-border); }
 .phone-shell[data-app="chat"] .chat-inbox { --chat-accent: var(--c-icon-active); --chat-dusk: transparent; }
 .phone-shell[data-app="chat"] .chat-list-tabs { background: transparent; }
 .phone-shell[data-app="chat"] .chat-list-tab.active { background: var(--c-icon-active); color: var(--c-on-active); }
@@ -8621,11 +8606,7 @@ html:root .chat-room-wrapper.chat-room-wrapper:has(> .chat-reply-hold-banner) > 
 .phone-shell[data-app="chat"] .moments-feed-page :is(.feed-post-author-name,.feed-post-content,.feed-comment-author,.feed-comment-body,.feed-profile-name) { color: var(--c-text-title) !important; }
 .phone-shell[data-app="chat"] .moments-feed-page :is(.feed-post-location,.feed-like-summary,.feed-post-time) { color: var(--c-text) !important; }
 .reading-app-surface .reading-chat-launch {
-  background: var(--c-panel);
-  color: var(--c-text-title) !important;
-  border-color: var(--c-card-border);
-  box-shadow: var(--ui-shadow-card);
-  rotate: none;
+  color: var(--rd-ink, var(--c-text-title)) !important;
 }
 .reading-app-surface .reading-chat-launch span { font-size: calc(12px * var(--app-text-scale,1)); }
 .reading-app-surface .reading-header--immersive :is(.reading-header-back,.reading-header-title) { opacity: .85; }
