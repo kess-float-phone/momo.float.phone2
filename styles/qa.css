@@ -2140,6 +2140,12 @@
 .qa-app-shell .qa-sheet-btn.is-primary { color: var(--qa-ink); background: transparent; border-color: var(--qa-text-secondary); }
 .qa-app-shell:not([data-quiet]) .qa-composer-wrap { position: relative; padding-top: 0; padding-bottom: max(34px, calc(18px + var(--home-bar, 0px))); }
 .qa-app-shell:not([data-quiet]) .qa-body { padding-bottom: 20px; }
+/* 標題列是透明的：訊息滑到標題列下面就淡掉，不跟標題和按鈕疊在一起 */
+.qa-app-shell:not([data-quiet]) .qa-body {
+  --qa-header-end: calc(var(--qa-header-safe-top) + var(--page-header-content-height, 42px));
+  -webkit-mask-image: linear-gradient(transparent calc(var(--qa-header-end) - 10px), #000 calc(var(--qa-header-end) + 6px));
+  mask-image: linear-gradient(transparent calc(var(--qa-header-end) - 10px), #000 calc(var(--qa-header-end) + 6px));
+}
 @media (max-height: 580px) {
   .qa-app-shell .qa-composer-wrap { padding-bottom: max(34px, calc(14px + var(--home-bar, 0px))); }
 }

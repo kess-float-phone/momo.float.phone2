@@ -63,7 +63,7 @@
   }
   .panel h2{ margin:0 0 4px; font-size:15px; color:var(--gold); letter-spacing:2px; }
   .panel .hint{ font-size:12px; color:#a9c4ba; margin:0 0 12px; line-height:1.5; }
-  .char-list{ display:flex; flex-direction:column; gap:10px; max-height:42vh; overflow:auto; -webkit-overflow-scrolling:touch; }
+  .char-list{ display:flex; flex-direction:column; gap:10px; flex:1 1 0; min-height:42px; overflow:auto; -webkit-overflow-scrolling:touch; }
   .char-card{
     display:flex; align-items:center; gap:12px;
     padding:10px 12px; border-radius:14px; cursor:pointer;
@@ -234,6 +234,8 @@
     background:rgba(2,16,11,.55); backdrop-filter:blur(3px); padding:24px;
   }
   .overlay.show{ display:flex; }
+  /* 叫地主時要看得到自己的手牌 */
+  .overlay:has(.bid-row){ background:rgba(2,16,11,.12); backdrop-filter:none; }
   .ov-card{
     background:linear-gradient(180deg,rgba(20,50,38,.96),rgba(8,28,20,.97));
     border:1px solid rgba(241,196,90,.3); border-radius:22px; padding:24px 20px;

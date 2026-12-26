@@ -255,7 +255,7 @@ function relativeTime(isoStr: string): string {
     const days = Math.floor(hours / 24);
     if (days < 7) return `${days}天前`;
     const weeks = Math.floor(days / 7);
-    if (weeks < 4) return `${weeks}週前`;
+    if (days < 30) return `${weeks}週前`;
     return `${Math.floor(days / 30)}個月前`;
 }
 
@@ -1062,6 +1062,12 @@ export function MemoryBankPage({
         }
     };
 
+    // 只改畫面上的順序：最近存的排最上面，剛新增或剛整理的一眼看得到
+    const newestLongTermEntries = useMemo(
+        () => [...longTermEntries].sort((a, b) => (Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0)),
+        [longTermEntries],
+    );
+
     const renderMemoryEntries = (type: MemoryEntry["type"], entries: MemoryEntry[], emptyText: string) => {
         const label = type === "core" ? "核心記憶" : "長期記憶";
         const query = memorySearchQuery.trim().toLowerCase();
@@ -1074,7 +1080,7 @@ export function MemoryBankPage({
             ? byCategory.filter(entry => roomOf(entry) === roomFilter)
             : byCategory;
         const visibleEntries = query
-            ? [...longTermEntries, ...coreEntries].filter(entry => entry.content.toLowerCase().includes(query))
+            ? [...newestLongTermEntries, ...coreEntries].filter(entry => entry.content.toLowerCase().includes(query))
             : baseEntries;
         return (
             <>
@@ -1452,7 +1458,7 @@ export function MemoryBankPage({
                                 onRun={() => void handleManualSummarize("auto")}
                                 onPickRange={() => setSummarizeRangeOpen(true)}
                             />
-                            {renderMemoryEntries("long_term", longTermEntries, "還沒有長期記憶。點上方「立即整理」，或直接新增一條。")}
+                            {renderMemoryEntries("long_term", newestLongTermEntries, "還沒有長期記憶。點上方「立即整理」，或直接新增一條。")}
                         </>
                     )}
                     </MemoryDetailBoundary>

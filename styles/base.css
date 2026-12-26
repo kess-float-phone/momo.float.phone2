@@ -22,6 +22,9 @@ body {
   font-family: var(--app-font-family);
 }
 
+/* 手指落在橫向滑桿上往上下滑時，頁面照樣要能捲（桌面裝扮、記憶設定整頁都是滑桿） */
+input[type="range"] { touch-action: pan-y; }
+
 /* Disable rubber-band scroll utility */
 .hide-scrollbar {
   overscroll-behavior: none;

@@ -451,6 +451,15 @@ function QuickOptionsEditor({
   );
 }
 
+/** 從設定點進桌布、頁面樣式時記住捲到哪，退回來停在原處；用過一次就清掉 */
+let leftSettingsAt = 0;
+const leaveSettings = () => { leftSettingsAt = document.querySelector(".story-settings-scroll")?.scrollTop ?? 0; };
+const returnToSettings = (node: HTMLElement | null) => {
+  if (!node || !leftSettingsAt) return;
+  node.scrollTop = leftSettingsAt;
+  leftSettingsAt = 0;
+};
+
 export function StorySettingsPage(props: StorySettingsPageProps) {
   const normalized = useMemo(() => normalizeSettings(props.settings, props.schemeRepo), [props.settings, props.schemeRepo]);
   const repo = props.schemeRepo;
@@ -557,7 +566,7 @@ export function StorySettingsPage(props: StorySettingsPageProps) {
         <strong>{view === "cast" ? "選擇角色" : "劇情設定"}</strong>
         <span />
       </header>
-      <main className="story-settings-scroll">
+      <main className="story-settings-scroll" ref={returnToSettings}>
         <StoryPaginationManager
           view={view}
           onClose={props.onClose}
@@ -744,8 +753,8 @@ export function StorySettingsPage(props: StorySettingsPageProps) {
         <SettingCard title="標籤與進階設定">
           <label className="story-settings-field"><span>摺疊標籤</span><input value={props.foldTags} onChange={(event) => props.onTagsChange(event.target.value, props.contextExcludedTags)} placeholder="think,thinking,story_status,story_theater" /></label>
           <label className="story-settings-field"><span>不進上下文標籤</span><input value={props.contextExcludedTags} onChange={(event) => props.onTagsChange(props.foldTags, event.target.value)} placeholder="think,thinking,story_theater" /></label>
-          <button className="story-settings-row-button" type="button" onClick={() => setWallpaperOpen(true)}><span><strong>背景桌布</strong><small>{props.uiPrefs.wallpaper ? "已設定 · 僅目前角色" : "未設定"}</small></span><ChevronLeftIcon width={17} style={{ transform: "rotate(180deg)" }} /></button>
-          <button className="story-settings-row-button" type="button" onClick={props.onOpenCss}><span><strong>頁面 CSS 樣式</strong><small>進入完整樣式編輯頁面</small></span><ChevronLeftIcon width={17} style={{ transform: "rotate(180deg)" }} /></button>
+          <button className="story-settings-row-button" type="button" onClick={() => { leaveSettings(); setWallpaperOpen(true); }}><span><strong>背景桌布</strong><small>{props.uiPrefs.wallpaper ? "已設定 · 僅目前角色" : "未設定"}</small></span><ChevronLeftIcon width={17} style={{ transform: "rotate(180deg)" }} /></button>
+          <button className="story-settings-row-button" type="button" onClick={() => { leaveSettings(); props.onOpenCss(); }}><span><strong>頁面 CSS 樣式</strong><small>進入完整樣式編輯頁面</small></span><ChevronLeftIcon width={17} style={{ transform: "rotate(180deg)" }} /></button>
           <button className="story-settings-row-button" type="button" onClick={props.onRebuildCache}><span><strong>重新整理劇情顯示</strong><small>方案或標籤變化後使用</small></span><ChevronLeftIcon width={17} style={{ transform: "rotate(180deg)" }} /></button>
         </SettingCard>
         </> : null}

@@ -4,7 +4,7 @@
 // 酒櫃（十類材料 TAG + 瀑布與列表）/ 對局（酒局記錄）。
 // 視覺：晨光窗邊的一杯酒，底圖與杯子在 public/art/mixology，樣式見 styles/mixology.css。
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
     Archive, MoveRight, ChevronDown, ChevronLeft, Copy, Download, ImageDown, MoreHorizontal, Pencil, Play, Plug, Plus, RefreshCw, Share2, SlidersHorizontal, Trash2, Upload, X } from "lucide-react";
 import {
@@ -118,6 +118,13 @@ export function MixologyApp({ onClose, onBusyChange }: { onClose: () => void; on
     const avatarFileRef = useRef<HTMLInputElement | null>(null);
     const [detail, setDetail] = useState<MixMaterial | null>(null);
     const [editor, setEditor] = useState<{ kind: MixMaterialKind; initial?: MixMaterial } | null>(null);
+    /** 編輯器裡打過字沒有：打過就先問再關，填到一半的不會白寫 */
+    const editorTouchedRef = useRef(false);
+    useEffect(() => { editorTouchedRef.current = false; }, [editor]);
+    const closeEditor = () => {
+        if (!editorTouchedRef.current) { setEditor(null); return; }
+        setConfirm({ title: "還沒存，要離開嗎？", body: "剛才填的內容會不見。", confirmText: "不存了", tone: "danger", run: () => setEditor(null) });
+    };
     const [barTab, setBarTab] = useState<"create" | "mine">("create");
     const [recipeMenu, setRecipeMenu] = useState<MixRecipe | null>(null);
     const [confirm, setConfirm] = useState<{
@@ -143,6 +150,8 @@ export function MixologyApp({ onClose, onBusyChange }: { onClose: () => void; on
     const [recipeName, setRecipeName] = useState("");
     const [openingPicker, setOpeningPicker] = useState<MixRecipe | null>(null);
     const [playing, setPlaying] = useState<string | null>(null);
+    const bodyRef = useRef<HTMLDivElement>(null);
+    const bodyTops = useRef<Record<string, number>>({});
     // 還在寫的對局：離開後先藏著收完，寫好的那段才不會不見
     const [busySessions, setBusySessions] = useState<string[]>([]);
     const anyBusy = busySessions.length > 0;
@@ -594,6 +603,12 @@ export function MixologyApp({ onClose, onBusyChange }: { onClose: () => void; on
         </div>
     ));
     // 後面的 null 要留著：跟下面那個 return 的位置對齊，切換時正在寫的對局才不會被重建
+    /** 五個分頁共用同一塊捲動區：各頁各自記住捲到哪，換頁不會停在半路，開完一局回來也在原處 */
+    const bodyKey = [tab, tab === "bar" ? barTab : tab === "cabinet" ? cabinetKind : tab === "menu" ? hallScope + hallKind : hallScope].join(":");
+    useLayoutEffect(() => {
+        if (bodyRef.current) bodyRef.current.scrollTop = bodyTops.current[bodyKey] ?? 0;
+    }, [bodyKey, playing]);
+
     if (playing) return <>{games}{null}</>;
 
     const ingredients = MIX_SLOT_ORDER.flatMap(kind => slotMaterials[kind] ?? []);
@@ -700,7 +715,7 @@ export function MixologyApp({ onClose, onBusyChange }: { onClose: () => void; on
                 </div>
             ) : null}
 
-            <div className="mix-body" data-fill={tab === "bar" && barTab === "create" ? "true" : undefined} data-empty={emptyScene ? "true" : undefined}>
+            <div className="mix-body" ref={bodyRef} onScroll={(e) => { bodyTops.current[bodyKey] = e.currentTarget.scrollTop; }} data-fill={tab === "bar" && barTab === "create" ? "true" : undefined} data-empty={emptyScene ? "true" : undefined}>
                 {tab === "menu" ? (
                     <MixologyHall mode="menu" kind={hallKind} scope={hallScope} onToast={showToast} onImported={refresh} reloadToken={hallReload} onLoadingChange={setHallLoading} onEditLocal={openLocalEditor} />
                 ) : null}
@@ -1154,7 +1169,7 @@ export function MixologyApp({ onClose, onBusyChange }: { onClose: () => void; on
             {/* 編輯器 */}
             {editor ? (
                 <div className="mix-sheet-mask">
-                    <div className="mix-sheet" style={{ maxHeight: "92%" }}>
+                    <div className="mix-sheet" style={{ maxHeight: "92%" }} onInput={() => { editorTouchedRef.current = true; }}>
                         <div className="mix-sheet-head">
                             <div className="mix-sheet-title">{editor.initial ? "編輯" : "自建"}{MIX_KIND_LABELS[editor.kind]}</div>
                             {/* 上傳替換：改現成的件時先問一聲，表單裡已經有內容了 */}
@@ -1175,7 +1190,7 @@ export function MixologyApp({ onClose, onBusyChange }: { onClose: () => void; on
                             >
                                 <Upload size={17} />
                             </button>
-                            <button type="button" className="mix-icon-btn" onClick={() => setEditor(null)} aria-label="關閉"><X size={18} /></button>
+                            <button type="button" className="mix-icon-btn" onClick={closeEditor} aria-label="關閉"><X size={18} /></button>
                         </div>
                         <div className="mix-sheet-body">
                             <MixMaterialEditor
@@ -1194,7 +1209,7 @@ export function MixologyApp({ onClose, onBusyChange }: { onClose: () => void; on
                                     refresh();
                                     showToast(`「${material.name}」已入櫃。`);
                                 }}
-                                onCancel={() => setEditor(null)}
+                                onCancel={closeEditor}
                             />
                         </div>
                     </div>

@@ -950,7 +950,14 @@ export function MascotFloat() {
       closeMascotPanel();
     }
     if (dragState.current.moved) {
-      setFloatPos({ left: dragState.current.startLeft + dx, top: dragState.current.startTop + dy });
+      // 不讓球被拖出畫面，也不壓到狀態列和手機底部橫條
+      const shell = floatRef.current?.closest<HTMLElement>("[data-ui='phone-screen']");
+      const maxLeft = (shell?.clientWidth ?? 390) - MASCOT_FLOAT_WIDTH - 4;
+      const maxTop = (shell?.clientHeight ?? 844) - MASCOT_FLOAT_HEIGHT - 34;
+      setFloatPos({
+        left: Math.min(maxLeft, Math.max(4, dragState.current.startLeft + dx)),
+        top: Math.min(maxTop, Math.max(48, dragState.current.startTop + dy)),
+      });
     }
   }, []);
 
@@ -1192,7 +1199,14 @@ export function MascotFloat() {
           animation: mascot-panel-in 0.25s ease;
           transform-origin: right bottom;
           will-change: transform, opacity;
+          display: flex;
+          flex-direction: column;
         }
+        /* 高度不夠時縮訊息那一塊，輸入框一直看得到 */
+        .mascot-panel > * { flex: none; }
+        .mascot-panel > .mascot-chat { flex: 0 1 auto; min-height: 108px; display: flex; flex-direction: column; }
+        .mascot-panel > .mascot-chat > :not(.mascot-chat-messages) { flex: none; }
+        .mascot-panel > .mascot-chat > .mascot-chat-messages { min-height: 0; }
         @keyframes mascot-panel-in {
           from { opacity: 0; transform: translateY(12px) scale(0.95); }
           to { opacity: 1; transform: translateY(0) scale(1); }
@@ -2177,7 +2191,12 @@ export function MascotFloat() {
             const panelW = Math.min(280, shellW * 0.75);
             const onRight = ballLeft > shellW / 2;
             const pLeft = onRight ? Math.max(8, ballLeft + 56 - panelW) : Math.min(ballLeft, shellW - panelW - 8);
-            const pBottom = shellH - ballTop + 8;
+            // 面板開在球的上面；球在畫面上半時改開在下面。放不下就在面板裡捲，不會跑出畫面
+            const ballBottom = ballTop + (ballRect?.height ?? MASCOT_FLOAT_HEIGHT);
+            const openBelow = ballTop < shellH / 2;
+            const panelPlace: React.CSSProperties = openBelow
+              ? { top: ballBottom + 8, maxHeight: shellH - ballBottom - 8 - 34, transformOrigin: "right top" }
+              : { bottom: shellH - ballTop + 8, maxHeight: ballTop - 8 - 48 };
             const moduleDrawer = (
               <div className="mascot-module-drawer" data-open={moduleDrawerOpen ? "true" : undefined}>
                 <button
@@ -2233,7 +2252,7 @@ export function MascotFloat() {
             return (
             <div
               className="mascot-panel"
-              style={{ left: pLeft, bottom: pBottom }}
+              style={{ left: pLeft, overflowY: "auto", ...panelPlace }}
               onPointerDown={() => {
                 if (activeMascotMessageIndex !== null) closeMascotMessageMenu();
               }}

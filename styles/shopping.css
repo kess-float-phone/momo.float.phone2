@@ -188,7 +188,7 @@
 }
 .shop-nav svg { display: block; }
 .shop-nav button > span { position: relative; }
-.shop-nav small { top: 2px; }
+.shop-nav small { top: 2px; white-space: nowrap; }
 .shop-bar { flex: none; padding: 10px 16px 12px; background: var(--shop-paper); border-top: .67px solid var(--shop-edge); }
 .shop-product-price { display: flex; align-items: center; gap: 16px; padding-bottom: max(12px, calc(var(--shop-foot) + 4px)); }
 .shop-product-price .shop-total { flex: 1; min-width: 0; flex-direction: column; align-items: flex-start; gap: 1px; padding: 0; }

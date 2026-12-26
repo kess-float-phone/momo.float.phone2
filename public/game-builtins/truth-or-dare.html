@@ -200,10 +200,10 @@
       <h1 class="title">真心話大冒險</h1>
       <div class="sub">TRUTH&nbsp;·&nbsp;OR&nbsp;·&nbsp;DARE</div>
     </div>
-    <div class="pick-hint" id="pickHint">挑 3 個人，和你一起圍坐這一晚</div>
+    <div class="pick-hint" id="pickHint">挑 1～3 個人，和你一起圍坐這一晚</div>
     <div class="char-list" id="charList"></div>
     <div class="footer">
-      <button class="btn primary" id="startBtn" disabled>開始遊戲</button>
+      <button class="btn primary" id="startBtn" disabled>再選 1 位就能開始</button>
     </div>
   </section>
 
@@ -338,6 +338,7 @@
   function renderCharList(){
     const wrap = $("charList");
     wrap.innerHTML = "";
+    refreshPick();
     if(!S.all.length){
       wrap.innerHTML = '<div class="pick-hint">這臺小手機裡還沒有可邀請的角色～</div>';
       return;
@@ -367,16 +368,27 @@
       if(S.chosen.length>=3){ flashHint("最多選 3 個人哦"); return; }
       S.chosen.push(c); el.classList.add("sel");
     }
+    refreshPick();
+  }
+
+  // 選 1 位就能開始，最多 3 位；還不能開始時按鈕直接寫缺什麼
+  function pickText(){
     const n = S.chosen.length;
-    $("pickHint").textContent = n? `已選 ${n} 人 · ${"●".repeat(n)}${"○".repeat(3-n)}` : "挑 3 個人，和你一起圍坐這一晚";
+    if(n) return `已選 ${n} 人 · ${"●".repeat(n)}${"○".repeat(3-n)}`;
+    if(!S.all.length) return "還沒有人可以一起玩";
+    return S.all.length<3 ? `現在有 ${S.all.length} 位角色，選 1 位就能玩` : "挑 1～3 個人，和你一起圍坐這一晚";
+  }
+  function refreshPick(){
+    const n = S.chosen.length;
+    $("pickHint").textContent = pickText();
     $("startBtn").disabled = n<1;
-    $("startBtn").textContent = n? `開始遊戲（${n+1} 人入座）` : "開始遊戲";
+    $("startBtn").textContent = n? `開始遊戲（${n+1} 人入座）` : S.all.length? "再選 1 位就能開始" : "還缺 1 位角色，先去新增";
   }
 
   let hintTimer;
   function flashHint(t){
-    const h=$("pickHint"); const old=h.textContent; h.textContent=t;
-    clearTimeout(hintTimer); hintTimer=setTimeout(()=>{ const n=S.chosen.length; h.textContent = n? `已選 ${n} 人 · ${"●".repeat(n)}${"○".repeat(3-n)}`:old; },1400);
+    const h=$("pickHint"); h.textContent=t;
+    clearTimeout(hintTimer); hintTimer=setTimeout(()=>{ h.textContent = pickText(); },1400);
   }
 
   /* ============ 開始 ============ */

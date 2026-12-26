@@ -826,6 +826,15 @@ export function PhoneQaApp({ onClose, onNotice }: PhoneQaAppProps) {
   const [pendingImages, setPendingImages] = useState<string[]>([]);
   const [pendingFiles, setPendingFiles] = useState<QaTextAttachment[]>([]);
   const [attachMenuOpen, setAttachMenuOpen] = useState(false);
+  // 點選單以外的地方就收起來
+  useEffect(() => {
+    if (!attachMenuOpen) return;
+    const close = (event: PointerEvent) => {
+      if (!(event.target as Element | null)?.closest(".qa-attach-menu-wrap")) setAttachMenuOpen(false);
+    };
+    document.addEventListener("pointerdown", close);
+    return () => document.removeEventListener("pointerdown", close);
+  }, [attachMenuOpen]);
   const [viewerImage, setViewerImage] = useState<string | null>(null);
   const [editingMsg, setEditingMsg] = useState<QaMsg | null>(null);
   const [editText, setEditText] = useState("");
@@ -1114,7 +1123,11 @@ export function PhoneQaApp({ onClose, onNotice }: PhoneQaAppProps) {
       </div>
 
       <footer className="qa-composer-wrap">
-        <div className={`qa-composer ${snapshot.isGenerating ? "is-generating" : ""}`}>
+        <div
+          className={`qa-composer ${snapshot.isGenerating ? "is-generating" : ""}`}
+          // 打字時輸入列會往下貼；按鈕搶走焦點會讓整列彈回去，這一下就按空了
+          onMouseDown={(e) => { if ((e.target as Element).closest("button")) e.preventDefault(); }}
+        >
           {pendingImages.length > 0 && (
             <div className="qa-attach-strip">
               {pendingImages.map((url, i) => (

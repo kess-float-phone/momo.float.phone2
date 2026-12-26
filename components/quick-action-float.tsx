@@ -327,6 +327,8 @@ export function QuickActionFloat() {
         const button = event.currentTarget;
         const anchor = isDual ? dockState.anchorPosition : null;
         const bounds = getFloatingButtonBounds(button, (isDual && anchor) ? anchor : floatingPosition);
+        // 手指拖完不會補點擊，上一次拖曳留下的「忽略下一次點擊」要在新的一次按下時清掉
+        suppressFloatingClickRef.current = false;
         floatingDragRef.current = {
             pointerId: event.pointerId,
             startClientX: event.clientX,

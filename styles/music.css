@@ -5440,3 +5440,15 @@ html:not([data-float-dark]:where([data-float-theme="dark"])) .mp-lumen .mp-title
 }
 :where([data-float-theme="dark"][data-float-dark="app"]) .phone-shell .mini-app-window .mini-app-titlebar { background: var(--c-panel); border-bottom-color: rgb(255 255 255 / 10%); }
 :where([data-float-theme="dark"][data-float-dark="app"]) .phone-shell .mini-app-window .mini-app-resize::after { border-right-color: rgb(255 255 255 / 40%); border-bottom-color: rgb(255 255 255 / 40%); }
+/* 「儲存／載入方案」彈窗掛在音樂外面、讀不到裡面的色票，淺色時會拿到預設的黑底；這裡給它跟自訂樣式面板同一組 */
+:where(html:not([data-float-theme="dark"])) .phone-shell[data-app="music"] .css-scheme-overlay {
+  --c-music-bg: var(--c-panel);
+  --c-music-surface: var(--c-input);
+  --c-music-surface-solid: var(--c-panel-border);
+  --c-music-text: var(--c-text-title);
+  --c-music-accent: var(--c-icon-active);
+}
+/* 淺色：評論輸入列原本是黑色半透明，配深色字看不清楚；歌手頁封面下緣是黑的，數字要用淺字 */
+:where(html:not([data-float-theme="dark"])) .mcmt-input-bar { background: color-mix(in srgb, var(--c-panel) 88%, transparent); border-top-color: var(--c-panel-border); }
+:where(html:not([data-float-theme="dark"])) .mcmt-input { background: var(--c-input); }
+:where(html:not([data-float-theme="dark"])) .mart-stats { color: rgb(255 255 255 / 88%); text-shadow: 0 1px 8px rgb(0 0 0 / 50%); }
