@@ -18,6 +18,7 @@ import type { Character } from "@/lib/character-types";
 import { useCallKeyboardOffsetStyle } from "./use-call-keyboard-offset";
 import { isAndroidBrowser, isIOSDevice } from "./voice-input-platform";
 import { CallVolumeControl } from "./call-volume-control";
+import { CallSky, useCallArt, useCallSides } from "./call-sky";
 import { startIncomingCallVibration } from "@/lib/call-vibration";
 import { useCallScreenSounds } from "@/lib/chat-sound";
 
@@ -88,6 +89,10 @@ export function GroupCallScreen({ type, session, characters, onEnd, initiator = 
     const stateRef = useRef<string>("CONNECTING");
     const interimTextRef = useRef<string>("");
     const subtitleScrollRef = useRef<HTMLDivElement>(null);
+    // 天空和淡玻璃（styles/chat-call-art.css）；自己設了通話背景就用她的圖
+    const rootRef = useRef<HTMLDivElement>(null);
+    const callArt = useCallArt(session);
+    useCallSides(rootRef, callArt);
     const messagesRef = useRef<ChatMessage[]>([]);
     const userNameRef = useRef<string>("你");
     const userAvatarRef = useRef<string | null>(null);
@@ -211,7 +216,7 @@ export function GroupCallScreen({ type, session, characters, onEnd, initiator = 
             case "CONNECTING": return initiator === "character" ? "來電..." : "正在呼叫...";
             case "IDLE": return isMuted && !holdToTalk ? "已靜音" : (holdToTalk && inputMode === "voice" ? "按住麥克風說話" : "通話中");
             case "USER_SPEAKING": return holdToTalk ? "鬆開傳送" : "正在聆聽...";
-            case "PROCESSING": return holdToTalk && holdInput.recState === "transcribing" ? "識別中..." : "對方正在思考...";
+            case "PROCESSING": return holdToTalk && holdInput.recState === "transcribing" ? "辨識中..." : "對方正在思考...";
             case "AI_SPEAKING": return "對方正在說話...";
             case "ENDED": return "通話已結束";
         }
@@ -646,7 +651,7 @@ export function GroupCallScreen({ type, session, characters, onEnd, initiator = 
                 </button>
             );
         }
-        return <div className="ts-14 opacity-70">通話已結束</div>;
+        return <div className="call-ended ts-14 opacity-70">通話已結束</div>;
     };
 
     // ── VIDEO MODE RENDER ───────────────────────────
@@ -657,7 +662,8 @@ export function GroupCallScreen({ type, session, characters, onEnd, initiator = 
         const cols = totalSlots <= 2 ? 1 : totalSlots <= 6 ? 2 : 3;
 
         return (
-            <div className="gcall-video-root voicecall-controls call-keyboard-shift" style={keyboardOffsetStyle}>
+            <div ref={rootRef} className="gcall-video-root voicecall-controls call-keyboard-shift" {...(callArt ? { "data-call-art": "sky" } : {})} style={keyboardOffsetStyle}>
+                {callArt && <CallSky />}
                 <CallVolumeControl />
                 {/* Video grid */}
                 <div
@@ -680,7 +686,7 @@ export function GroupCallScreen({ type, session, characters, onEnd, initiator = 
                                     />
                                 ) : (
                                     <div className="gcall-video-tile-fallback">
-                                        <span className="ts-40 opacity-60">{char.name?.[0] || "?"}</span>
+                                        <span className="gcall-tile-initial ts-40 opacity-60">{char.name?.[0] || "?"}</span>
                                     </div>
                                 ))}
                                 <div className="gcall-video-tile-name videocall-name">{char.name}</div>
@@ -752,10 +758,12 @@ export function GroupCallScreen({ type, session, characters, onEnd, initiator = 
 
     // ── VOICE MODE RENDER ───────────────────────────
     return (
-        <div className="gcall-root call-bg-default call-keyboard-shift"
+        <div ref={rootRef} className="gcall-root call-bg-default call-keyboard-shift"
+            {...(callArt ? { "data-call-art": session.voiceBackground ? "own" : "sky" } : {})}
             {...(inputMode === "text" && callState !== "CONNECTING" && callState !== "ENDED" ? { "data-text-input": "" } : {})}
             style={voiceBgResolved ? { ...keyboardOffsetStyle, background: `url(${voiceBgResolved}) center/cover no-repeat` } : keyboardOffsetStyle}
         >
+            {callArt && !session.voiceBackground && <CallSky />}
             <div className="call-overlay" {...(voiceBgResolved ? { "data-has-image": "" } : {})} />
 
             <CallVolumeControl />

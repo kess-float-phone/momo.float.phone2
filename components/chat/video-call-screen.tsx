@@ -21,6 +21,7 @@ import { useCallViewportBoxStyle } from "./use-call-keyboard-offset";
 import { CallSttWarningDialog, hideCallSttWarningPermanently, isCallSttWarningHidden } from "./call-stt-warning-dialog";
 import { isAndroidBrowser, isIOSDevice } from "./voice-input-platform";
 import { CallVolumeControl } from "./call-volume-control";
+import { CallSky, useCallArt, useCallSides } from "./call-sky";
 import { startIncomingCallVibration } from "@/lib/call-vibration";
 import { useCallScreenSounds } from "@/lib/chat-sound";
 
@@ -96,6 +97,11 @@ export function VideoCallScreen({ session, character, onEnd, onConnect, initiato
     const audioAbortRef = useRef<(() => void) | null>(null);
     const timerRef = useRef<NodeJS.Timeout | null>(null);
     const subtitlesScrollRef = useRef<HTMLDivElement | null>(null);
+    // 天空和淡玻璃（styles/chat-call-art.css）；有通話背景或角色頭像就照樣鋪滿她的圖
+    const rootRef = useRef<HTMLDivElement>(null);
+    const callArt = useCallArt(session);
+    const callSky = callArt && !session.videoBackground && !character.avatar;
+    useCallSides(rootRef, callArt && !minimized);
     const callStartRef = useRef<number>(0);
     const pausedAtRef = useRef<number | null>(null);
     const minimizedRef = useRef(false);
@@ -159,7 +165,9 @@ export function VideoCallScreen({ session, character, onEnd, onConnect, initiato
         const el = subtitlesScrollRef.current;
         if (!el) return;
         const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
-        if (distanceFromBottom < 60) {
+        // 量的時候最新一句已經加進來，要把它的高度算進去，不然長一點的回覆會停在畫面外
+        const latest = (el.lastElementChild as HTMLElement | null)?.offsetHeight ?? 0;
+        if (distanceFromBottom < 60 + latest) {
             window.requestAnimationFrame(() => { el.scrollTop = el.scrollHeight; });
         }
     }, [subtitles.length, interimText]);
@@ -190,7 +198,7 @@ export function VideoCallScreen({ session, character, onEnd, onConnect, initiato
 
     const startCameraStream = useCallback(async (facingMode: "user" | "environment") => {
         if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
-            setCameraError("當前環境不支援攝像頭");
+            setCameraError("目前的環境不支援鏡頭");
             return false;
         }
         // 安卓必須先釋放舊流：攝像頭被舊 track 佔用時，請求另一顆攝像頭會失敗，
@@ -218,7 +226,7 @@ export function VideoCallScreen({ session, character, onEnd, onConnect, initiato
             return true;
         } catch (err) {
             console.warn("[VideoCall] getUserMedia failed:", err);
-            setCameraError("無法訪問攝像頭");
+            setCameraError("無法使用鏡頭");
             return false;
         }
     }, [stopCameraStream]);
@@ -235,14 +243,14 @@ export function VideoCallScreen({ session, character, onEnd, onConnect, initiato
 
     const handleSwitchFacing = useCallback(async () => {
         if (!cameraEnabled) {
-            setCameraError("請先開啟攝像頭");
+            setCameraError("請先開啟鏡頭");
             return;
         }
         const next: "user" | "environment" = cameraFacingMode === "user" ? "environment" : "user";
         const ok = await startCameraStream(next);
         if (ok) setCameraFacingMode(next);
         else {
-            setCameraError("無法切換攝像頭");
+            setCameraError("無法切換鏡頭");
             await startCameraStream(cameraFacingMode);
         }
     }, [cameraEnabled, cameraFacingMode, startCameraStream]);
@@ -629,11 +637,15 @@ export function VideoCallScreen({ session, character, onEnd, onConnect, initiato
 
     // ── Render ──────────────────────────────────────
 
+    // 主畫面是自己的鏡頭或頭像時，天空看不到，字和按鈕照照片上的樣子
+    const selfOnMain = pipSwapped && (cameraEnabled || !!userAvatarRef.current);
+
     if (minimized) {
         return (
             <button
                 type="button"
                 className="call-mini-window"
+                {...(callArt ? { "data-call-art": bgImageResolved || character.avatar ? "own" : "sky" } : {})}
                 style={{ backgroundImage: `url(${bgImageResolved || character.avatar || ""})` }}
                 onClick={onRestore}
                 aria-label={`返回與${character.name}的視訊通話`}
@@ -646,7 +658,13 @@ export function VideoCallScreen({ session, character, onEnd, onConnect, initiato
     }
 
     return (
-        <div className="absolute inset-0 z-[100] flex flex-col bg-black text-white overflow-hidden" style={viewportBoxStyle}>
+        <div
+            ref={rootRef}
+            className="absolute inset-0 z-[100] flex flex-col bg-black text-white overflow-hidden"
+            {...(callArt ? { "data-call-art": callSky && !selfOnMain ? "sky" : "own" } : {})}
+            style={viewportBoxStyle}
+        >
+            {callSky && <CallSky />}
             <CallVolumeControl />
 
             {onMinimize && callState !== "ENDED" && (
@@ -663,7 +681,7 @@ export function VideoCallScreen({ session, character, onEnd, onConnect, initiato
                 </button>
             )}
             {/* Full-screen blurred background (character avatar) */}
-            <div
+            {!callSky && <div
                 className="videocall-bg-blur"
                 style={{
                     backgroundImage: bgImageResolved
@@ -672,10 +690,10 @@ export function VideoCallScreen({ session, character, onEnd, onConnect, initiato
                             ? `url(${character.avatar})`
                             : "linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%)",
                 }}
-            />
+            />}
 
             {/* Main center view (character avatar by default, swaps with self when clicked) */}
-            <div className="absolute inset-0 flex items-center justify-center z-[1]">
+            <div className="call-initial-area absolute inset-0 flex items-center justify-center z-[1]">
                 {pipSwapped ? (
                     cameraEnabled ? (
                         <video
@@ -694,8 +712,8 @@ export function VideoCallScreen({ session, character, onEnd, onConnect, initiato
                     ) : userAvatarRef.current ? (
                         <img src={userAvatarRef.current} alt={userNameRef.current} className="w-full h-full object-cover" style={{ opacity: 0.85 }} />
                     ) : (
-                        <div className="w-[150px] h-[150px] rounded-full bg-[#333] flex items-center justify-center">
-                            <span className="ts-60 text-[var(--c-icon)]">{userNameRef.current?.[0] || "?"}</span>
+                        <div className="call-initial-disc w-[150px] h-[150px] rounded-full bg-[#333] flex items-center justify-center">
+                            <span className="call-initial ts-60 text-[var(--c-icon)]">{userNameRef.current?.[0] || "?"}</span>
                         </div>
                     )
                 ) : character.avatar ? (
@@ -708,8 +726,8 @@ export function VideoCallScreen({ session, character, onEnd, onConnect, initiato
                         }}
                     />
                 ) : (
-                    <div className="w-[150px] h-[150px] rounded-full bg-[#333] flex items-center justify-center">
-                        <span className="ts-60 text-[var(--c-icon)]">{character.name?.[0] || "?"}</span>
+                    <div className="call-initial-disc w-[150px] h-[150px] rounded-full bg-[#333] flex items-center justify-center">
+                        <span className="call-initial ts-60 text-[var(--c-icon)]">{character.name?.[0] || "?"}</span>
                     </div>
                 )}
             </div>
@@ -835,9 +853,9 @@ export function VideoCallScreen({ session, character, onEnd, onConnect, initiato
 
             {/* 按住說話提示/錯誤行 */}
             {holdToTalk && inputMode === "voice" && callState !== "CONNECTING" && callState !== "ENDED" && (
-                <div className="text-center ts-12 opacity-80 px-5 relative z-[1]">
+                <div className="call-hint text-center ts-12 opacity-80 px-5 relative z-[1]">
                     {holdInput.recState === "recording" ? "鬆開傳送"
-                        : holdInput.recState === "transcribing" ? "識別中…"
+                        : holdInput.recState === "transcribing" ? "辨識中…"
                         : holdInput.error || "按住麥克風說話"}
                 </div>
             )}
@@ -852,8 +870,8 @@ export function VideoCallScreen({ session, character, onEnd, onConnect, initiato
                             onClick={handleCameraToggle}
                             className="ui-call-btn ui-call-btn-sm ui-call-btn-muted"
                             {...(cameraEnabled ? { "data-checked": "" } : {})}
-                            aria-label={cameraEnabled ? "關閉攝像頭" : "開啟攝像頭"}
-                            title={cameraEnabled ? "攝像頭開啟" : "攝像頭關閉"}
+                            aria-label={cameraEnabled ? "關閉鏡頭" : "開啟鏡頭"}
+                            title={cameraEnabled ? "鏡頭開啟" : "鏡頭關閉"}
                         >
                             {cameraEnabled ? (
                                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -883,8 +901,8 @@ export function VideoCallScreen({ session, character, onEnd, onConnect, initiato
                             onClick={handleSwitchFacing}
                             className="ui-call-btn ui-call-btn-sm ui-call-btn-muted"
                             disabled={!cameraEnabled}
-                            aria-label="切換前後攝像頭"
-                            title={cameraEnabled ? "切換前後攝像頭" : "需先開啟攝像頭"}
+                            aria-label="切換前後鏡頭"
+                            title={cameraEnabled ? "切換前後鏡頭" : "需先開啟鏡頭"}
                         >
                             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                                 <path d="M23 4v6h-6" />
@@ -977,8 +995,8 @@ export function VideoCallScreen({ session, character, onEnd, onConnect, initiato
                             onClick={handleCameraToggle}
                             className="ui-call-btn ui-call-btn-sm ui-call-btn-muted"
                             {...(cameraEnabled ? { "data-checked": "" } : {})}
-                            aria-label={cameraEnabled ? "關閉攝像頭" : "開啟攝像頭"}
-                            title={cameraEnabled ? "攝像頭開啟" : "攝像頭關閉"}
+                            aria-label={cameraEnabled ? "關閉鏡頭" : "開啟鏡頭"}
+                            title={cameraEnabled ? "鏡頭開啟" : "鏡頭關閉"}
                         >
                             {cameraEnabled ? (
                                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -1032,8 +1050,8 @@ export function VideoCallScreen({ session, character, onEnd, onConnect, initiato
                             onClick={handleSwitchFacing}
                             className="ui-call-btn ui-call-btn-sm ui-call-btn-muted"
                             disabled={!cameraEnabled}
-                            aria-label="切換前後攝像頭"
-                            title={cameraEnabled ? "切換前後攝像頭" : "需先開啟攝像頭"}
+                            aria-label="切換前後鏡頭"
+                            title={cameraEnabled ? "切換前後鏡頭" : "需先開啟鏡頭"}
                         >
                             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                                 <path d="M23 4v6h-6" />
@@ -1081,12 +1099,14 @@ export function VideoCallScreen({ session, character, onEnd, onConnect, initiato
                         </svg>
                     </button>
                 ) : (
-                    <div className="ts-14 opacity-70">通話已結束</div>
+                    <div className="call-ended ts-14 opacity-70">通話已結束</div>
                 )}
             </div>
 
             {!androidTextInputOnly && showSttWarning && (
                 <CallSttWarningDialog
+                    title="語音辨識提示"
+                    message="沒有聽到可以辨識的語音。可能是目前的瀏覽器不支援語音辨識、麥克風權限沒有開啟，或麥克風沒有聲音。可以點中間的麥克風按鈕，改用文字輸入繼續通話。"
                     onClose={() => setShowSttWarning(false)}
                     onNeverShow={handleNeverShowSttWarning}
                 />

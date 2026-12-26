@@ -21,6 +21,7 @@ import { useCallViewportBoxStyle } from "./use-call-keyboard-offset";
 import { CallSttWarningDialog, hideCallSttWarningPermanently, isCallSttWarningHidden } from "./call-stt-warning-dialog";
 import { isAndroidBrowser, isIOSDevice } from "./voice-input-platform";
 import { CallVolumeControl } from "./call-volume-control";
+import { CallSky, useCallArt, useCallSides } from "./call-sky";
 import { startIncomingCallVibration } from "@/lib/call-vibration";
 import { useCallScreenSounds } from "@/lib/chat-sound";
 
@@ -107,6 +108,11 @@ export function VoiceCallScreen({ session, character, onEnd, onConnect, initiato
     const interimTextRef = useRef<string>("");  // ref 版本，閉包安全
     const sttWarningShownRef = useRef(false);
     const subtitleScrollRef = useRef<HTMLDivElement>(null);
+    // 天空和淡玻璃（styles/chat-call-art.css）；自己設了通話背景就用她的圖
+    const rootRef = useRef<HTMLDivElement>(null);
+    const callArt = useCallArt(session);
+    const callSky = callArt && !session.voiceBackground;
+    useCallSides(rootRef, callArt && !minimized);
     const messagesRef = useRef<ChatMessage[]>([]);
     const _initUi = resolveUserIdentity(session.contactId, "chat");
     const userNameRef = useRef<string>(_initUi?.name || "你");
@@ -706,6 +712,7 @@ export function VoiceCallScreen({ session, character, onEnd, onConnect, initiato
             <button
                 type="button"
                 className="call-mini-window"
+                {...(callArt ? { "data-call-art": bgImageResolved || character.avatar ? "own" : "sky" } : {})}
                 style={{ backgroundImage: `url(${bgImageResolved || character.avatar || ""})` }}
                 onClick={onRestore}
                 aria-label={`返回與${character.name}的語音通話`}
@@ -719,9 +726,12 @@ export function VoiceCallScreen({ session, character, onEnd, onConnect, initiato
 
     return (
         <div
+            ref={rootRef}
             className="absolute inset-0 z-[100] flex flex-col text-white overflow-hidden call-bg-default"
+            {...(callArt ? { "data-call-art": callSky ? "sky" : "own" } : {})}
             style={bgImageResolved ? { ...viewportBoxStyle, background: `url(${bgImageResolved}) center/cover no-repeat` } : viewportBoxStyle}
         >
+            {callSky && <CallSky />}
             {/* Dark overlay for readability */}
             <div
                 className="call-overlay absolute inset-0 z-0"
@@ -761,7 +771,7 @@ export function VoiceCallScreen({ session, character, onEnd, onConnect, initiato
                 </div>
 
                 {/* Center: Avatar + connecting ring */}
-                <div className="flex-none flex justify-center items-center pt-[30px] pb-5">
+                <div className="call-face flex-none flex justify-center items-center pt-[30px] pb-5">
                     <div className="relative flex items-center justify-center">
                         <div
                             className="voicecall-avatar"
@@ -774,7 +784,7 @@ export function VoiceCallScreen({ session, character, onEnd, onConnect, initiato
                                     className="w-full h-full object-cover"
                                 />
                             ) : (
-                                <span className="ts-48 text-[var(--c-icon)]">
+                                <span className="call-initial ts-48 text-[var(--c-icon)]">
                                     {character.name?.[0] || "?"}
                                 </span>
                             )}
@@ -782,14 +792,14 @@ export function VoiceCallScreen({ session, character, onEnd, onConnect, initiato
                         {callState === "CONNECTING" && (
                             <>
                                 <div
-                                    className="absolute w-[160px] h-[160px] rounded-full pointer-events-none"
+                                    className="call-ring absolute w-[160px] h-[160px] rounded-full pointer-events-none"
                                     style={{
                                         border: "2px solid rgba(255,255,255,0.2)",
                                         animation: "voicecall-ring 1.5s ease-out infinite",
                                     }}
                                 />
                                 <div
-                                    className="absolute w-[160px] h-[160px] rounded-full pointer-events-none"
+                                    className="call-ring absolute w-[160px] h-[160px] rounded-full pointer-events-none"
                                     style={{
                                         border: "2px solid rgba(255,255,255,0.2)",
                                         animation: "voicecall-ring 1.5s ease-out infinite 0.5s",
@@ -800,7 +810,7 @@ export function VoiceCallScreen({ session, character, onEnd, onConnect, initiato
                     </div>
                 </div>
 
-                <div className="text-center ts-18 font-semibold mb-2">
+                <div className="call-name text-center ts-18 font-semibold mb-2">
                     {character.name}
                 </div>
 
@@ -875,16 +885,16 @@ export function VoiceCallScreen({ session, character, onEnd, onConnect, initiato
 
                 {/* 按住說話提示/錯誤行 */}
                 {holdToTalk && inputMode === "voice" && callState !== "CONNECTING" && callState !== "ENDED" && (
-                    <div className="text-center ts-12 opacity-80 px-5">
+                    <div className="call-hint text-center ts-12 opacity-80 px-5">
                         {holdInput.recState === "recording" ? "鬆開傳送"
-                            : holdInput.recState === "transcribing" ? "識別中…"
+                            : holdInput.recState === "transcribing" ? "辨識中…"
                             : holdInput.error || "按住下方麥克風說話"}
                     </div>
                 )}
 
                 {/* Bottom controls */}
                 <div
-                    className="flex justify-center items-center gap-[40px] p-5"
+                    className="call-controls flex justify-center items-center gap-[40px] p-5"
                     style={{ paddingBottom: "max(30px, env(safe-area-inset-bottom))" }}
                 >
                     {callState !== "ENDED" && callState !== "CONNECTING" ? holdToTalk ? (
@@ -1066,13 +1076,15 @@ export function VoiceCallScreen({ session, character, onEnd, onConnect, initiato
                         </button>
                     ) : (
                         /* ENDED state: show nothing, will auto-close */
-                        <div className="ts-14 opacity-70">通話已結束</div>
+                        <div className="call-ended ts-14 opacity-70">通話已結束</div>
                     )}
                 </div>
             </div>
 
             {!androidTextInputOnly && showSttWarning && (
                 <CallSttWarningDialog
+                    title="語音辨識提示"
+                    message="沒有聽到可以辨識的語音。可能是目前的瀏覽器不支援語音辨識、麥克風權限沒有開啟，或麥克風沒有聲音。可以點中間的麥克風按鈕，改用文字輸入繼續通話。"
                     onClose={() => setShowSttWarning(false)}
                     onNeverShow={handleNeverShowSttWarning}
                 />
