@@ -2194,7 +2194,7 @@ export function MascotFloat() {
             // 面板開在球的上面；球在畫面上半時改開在下面。放不下就在面板裡捲，不會跑出畫面
             const ballBottom = ballTop + (ballRect?.height ?? MASCOT_FLOAT_HEIGHT);
             const openBelow = ballTop < shellH / 2;
-            const panelPlace: CSSProperties = openBelow
+            const panelPlace: React.CSSProperties = openBelow
               ? { top: ballBottom + 8, maxHeight: shellH - ballBottom - 8 - 34, transformOrigin: "right top" }
               : { bottom: shellH - ballTop + 8, maxHeight: ballTop - 8 - 48 };
             const moduleDrawer = (
