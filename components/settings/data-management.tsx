@@ -11,6 +11,7 @@ import {
   Loader2,
   MessageCircle,
   Palette,
+  Check,
   RotateCcw,
   Share2,
   ShieldCheck,
@@ -1021,7 +1022,7 @@ export function DataManagement({ onNotice }: DataManagementProps) {
                 目前佔用 {formatBytes(spaceClearPending.bytes)}（{spaceClearPending.count} 項）。{spaceClearPending.description}
               </p>
               {spaceClearPending.supportsKeepDays ? (
-                <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                <div style={{ display: "flex", flexDirection: "column", gap: 8, paddingBottom: 8 }}>
                   {[
                     { value: 30, label: "清理 30 天前的內容", note: "最近 30 天的保留" },
                     { value: 7, label: "清理 7 天前的內容", note: "最近 7 天的保留" },
@@ -1030,12 +1031,12 @@ export function DataManagement({ onNotice }: DataManagementProps) {
                     <button
                       key={option.value}
                       type="button"
-                      className={`ui-btn ${spaceClearRange === option.value ? "ui-btn-primary" : "ui-btn-outline"}`}
-                      style={{ width: "100%", justifyContent: "space-between", whiteSpace: "nowrap" }}
+                      className="ui-btn ui-btn-outline pick-one"
+                      aria-pressed={spaceClearRange === option.value}
                       onClick={() => setSpaceClearRange(option.value)}
                     >
-                      <span>{option.label}</span>
-                      <span className="ts-12" style={{ opacity: 0.7 }}>{option.note}</span>
+                      <Check size={16} strokeWidth={2} aria-hidden="true" />
+                      <span>{option.label}<small>{option.note}</small></span>
                     </button>
                   ))}
                 </div>

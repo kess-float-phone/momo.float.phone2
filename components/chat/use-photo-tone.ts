@@ -1,11 +1,11 @@
 "use client";
 
 import { useLayoutEffect, type RefObject } from "react";
-import { cachedPhoto, glassFor, mistFor, mistImage, readPhoto, safeGlass, visiblePixels, type PhotoInfo, type PhotoToneName } from "@/lib/photo-tone";
+import { BAR_SHARE, cachedPhoto, glassFor, mistFor, mistImage, readPhoto, safeGlass, visiblePixels, type PhotoInfo, type PhotoToneName } from "@/lib/photo-tone";
 
 /** 圖還沒讀完先不露出內容（樣式看有沒有 data-photo-tone），最多等這麼久；超過就用保守值先顯示 */
 const WAIT = 300;
-const NAMES = ["--photo-url", "--photo-soft-url", "--photo-width", "--photo-over", "--photo-veil", "--photo-halo", "--photo-rgb", "--photo-mist", "--photo-mist-mean", "--photo-mist-size"];
+const NAMES = ["--photo-url", "--photo-soft-url", "--photo-width", "--photo-over", "--photo-veil", "--photo-halo", "--photo-rgb", "--photo-top-veil", "--photo-bottom-veil", "--photo-bottom-more", "--photo-bar", "--photo-bar-url", "--photo-spot", "--photo-mist", "--photo-mist-mean", "--photo-mist-size"];
 
 /** 背景用使用者自己的圖時，把玻璃的種類和厚度寫在外層：data-photo-tone 和 --photo-*（樣式在 styles/chat-photo-art.css）。
  *  聊天室、聊天資訊、通話、一起看都能用。只在換圖、換深淺色、畫面尺寸改變時算。
@@ -47,6 +47,16 @@ export function usePhotoTone(rootRef: RefObject<HTMLElement | null>, url: string
             root.style.setProperty("--photo-halo", String(glass.halo));
             if (glass.color) root.style.setProperty("--photo-rgb", glass.color.join(" "));
             else root.style.removeProperty("--photo-rgb");
+            // 只有一小塊亮的暗圖：標題列、輸入列照自己後面那一段算，夠暗就直接看到原圖
+            if (glass.bars) {
+                root.style.setProperty("--photo-spot", "1");
+                root.style.setProperty("--photo-top-veil", String(glass.bars.top));
+                root.style.setProperty("--photo-bottom-veil", String(glass.bars.bottom));
+                root.style.setProperty("--photo-bottom-more", String(glass.bars.more));
+                root.style.setProperty("--photo-bar", `${Math.round(height * BAR_SHARE)}px`);
+                if (info && Math.max(glass.bars.top, glass.bars.bottom) < glass.veil) root.style.setProperty("--photo-bar-url", `url("${info.href}")`);
+                else root.style.removeProperty("--photo-bar-url");
+            } else for (const name of NAMES.filter((name) => /-(top|bottom|bar|spot)\b/.test(name))) root.style.removeProperty(name);
             root.toggleAttribute("data-photo-lift", glass.lift);
             root.toggleAttribute("data-photo-halo", glass.halo > 0);
             if (info) {

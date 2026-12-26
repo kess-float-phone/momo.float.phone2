@@ -7,15 +7,18 @@
 /* ── 兩種玻璃 ── */
 [data-photo-tone] {
   --photo-tint: rgb(var(--photo-rgb) / var(--photo-veil, .6));
-  /* 直接壓在圖上的小字：底比泡泡厚一點點 */
-  --photo-pill: rgb(var(--photo-rgb) / calc(var(--photo-veil, .6) + .04));
+  /* 直接壓在圖上的小字：底比泡泡厚一點點；只有一小塊亮的暗圖（--photo-spot: 1）再多一點 */
+  --photo-pill: rgb(var(--photo-rgb) / calc(var(--photo-veil, .6) + .04 + var(--photo-spot, 0) * .18));
   /* 標題列、輸入列的底：柔焦的同一張圖，鋪在這個位置就跟桌布對得起來（沒有圖時桌布是白的）。
      玻璃由外往內變淡，最後 --photo-fade 那一段連圖一起淡掉，靠訊息那側沒有硬邊 */
   --photo-fade: 30px;
   --photo-steps: #000 calc(100% - var(--photo-fade)), rgb(0 0 0 / 82%) calc(100% - var(--photo-fade) * .74), rgb(0 0 0 / 38%) calc(100% - var(--photo-fade) * .4), transparent;
-  --photo-glass-steps: var(--photo-tint) calc(100% - var(--photo-fade) * 1.1), rgb(var(--photo-rgb) / calc(var(--photo-veil, .6) * .45)) calc(100% - var(--photo-fade) * .4), rgb(var(--photo-rgb) / 0);
-  --photo-top: linear-gradient(var(--photo-glass-steps)), #fff var(--photo-soft-url, none) 50% calc(-1 * var(--photo-over, 0px)) / var(--photo-width, 100%) auto no-repeat;
-  --photo-bottom: linear-gradient(to top, var(--photo-glass-steps)), #fff var(--photo-soft-url, none) 50% calc(100% + var(--photo-over, 0px) + var(--photo-lift, 0px)) / var(--photo-width, 100%) auto no-repeat;
+  --photo-glass-steps: rgb(var(--photo-rgb) / var(--photo-top-veil, var(--photo-veil, .6))) calc(100% - var(--photo-fade) * 1.1), rgb(var(--photo-rgb) / calc(var(--photo-top-veil, var(--photo-veil, .6)) * .45)) calc(100% - var(--photo-fade) * .4), rgb(var(--photo-rgb) / 0);
+  --photo-under-steps: rgb(var(--photo-rgb) / var(--photo-bottom-veil, var(--photo-veil, .6))) calc(100% - var(--photo-fade) * 1.1), rgb(var(--photo-rgb) / calc(var(--photo-bottom-veil, var(--photo-veil, .6)) * .45)) calc(100% - var(--photo-fade) * .4), rgb(var(--photo-rgb) / 0);
+  /* 輸入列打開「＋」或被鍵盤抬高時會蓋到圖的中段：過了底部那一段再補到夠厚 */
+  --photo-under-more: linear-gradient(to top, rgb(var(--photo-rgb) / 0) calc(var(--photo-bar, 100%) - var(--photo-lift, 0px)), rgb(var(--photo-rgb) / var(--photo-bottom-more, 0)) calc(var(--photo-bar, 100%) - var(--photo-lift, 0px) + 70px));
+  --photo-top: linear-gradient(var(--photo-glass-steps)), #fff var(--photo-bar-url, var(--photo-soft-url, none)) 50% calc(-1 * var(--photo-over, 0px)) / var(--photo-width, 100%) auto no-repeat;
+  --photo-bottom: linear-gradient(to top, var(--photo-under-steps)), var(--photo-under-more), #fff var(--photo-bar-url, var(--photo-soft-url, none)) 50% calc(100% + var(--photo-over, 0px) + var(--photo-lift, 0px)) / var(--photo-width, 100%) auto no-repeat;
   --photo-shadow: none;
 }
 [data-photo-tone="light"] {
@@ -33,7 +36,7 @@
   --photo-solid: #eef1f7;
 }
 [data-photo-tone="dark"] {
-  --photo-rgb: 0 18 72;
+  --photo-rgb: 22 25 31;
   --photo-ink: #fff;
   --photo-soft: rgb(236 239 245);
   --photo-line: rgb(255 255 255 / 20%);
@@ -49,7 +52,7 @@
 /* 圖夠暗：泡泡是薄薄一層白，跟深色天空一樣 */
 [data-photo-lift] { --photo-solid: #2a303b; --photo-rgb: 255 255 255; --photo-pill: var(--photo-tint); --photo-inner: rgb(255 255 255 / 7%); --photo-go: rgb(255 255 255 / 12%); --photo-line: rgb(255 255 255 / 15%); }
 /* 玻璃到上限還不夠讀時：次要的字也用最亮（最深）的，後面加一圈柔的暈 */
-[data-photo-halo] { --photo-soft: var(--photo-ink); --photo-shadow: 0 0 2px rgb(var(--photo-rgb) / calc(var(--photo-halo) * .9)), 0 0 7px rgb(var(--photo-rgb) / calc(var(--photo-halo) * .8)); }
+[data-photo-halo] { --photo-soft: var(--photo-ink); --photo-shadow: 0 0 2px rgb(var(--photo-rgb) / calc(var(--photo-halo) * .9)), 0 0 7px rgb(var(--photo-rgb) / calc(var(--photo-halo) * .8)), 0 0 4px rgb(var(--photo-rgb) / var(--photo-spot, 0)), 0 1px 3px rgb(var(--photo-rgb) / var(--photo-spot, 0)); }
 
 /* 還沒算完先不露出來，免得顏色跳一下；最多等 .3 秒 */
 [data-room-art="photo"]:not([data-photo-tone]) { opacity: 0; }

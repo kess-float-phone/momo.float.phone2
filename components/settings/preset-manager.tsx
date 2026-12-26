@@ -2175,7 +2175,8 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                                                 type="button"
                                                 onClick={() => toggleFilterTag(tag)}
                                                 className={`inline-flex items-center justify-center gap-1 rounded-full border px-3 py-1.5 text-xs font-bold transition-all active:scale-95 ${selected ? "border-[var(--c-icon-active)] bg-(--c-icon-active) text-[var(--c-on-active,#fff)]" : "border-[color-mix(in_srgb,var(--c-text-title)_16%,transparent)] bg-[var(--c-panel)] text-[var(--c-text-title)] hover:bg-[var(--c-input)]"}`}
-                                                data-hg-chip={appFilterTags.size > 0 || appFilterMode !== "highlight" ? "on" : "off"}
+                                                data-hg-chip={selected ? "on" : "off"}
+                                                aria-pressed={selected}
                                             >
                                                 {g.label}
                                             </button>
@@ -2209,7 +2210,8 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                                                     }
                                                 }}
                                                 className={`flex items-center justify-between rounded-xl border px-4 py-3 text-left transition-all active:scale-[0.98] ${isActive ? "border-[var(--c-icon-active)] bg-[color-mix(in_srgb,var(--c-icon-active)_8%,transparent)]" : "border-[color-mix(in_srgb,var(--c-text-title)_16%,transparent)] bg-[var(--c-panel)] hover:bg-[var(--c-input)]"}`}
-                                                data-hg-chip={appFilterTags.size > 0 || appFilterMode !== "highlight" ? "on" : "off"}
+                                                data-hg-chip={isActive ? "on" : "off"}
+                                                aria-pressed={isActive}
                                             >
                                                 <div className="flex flex-col gap-0.5">
                                                     <span className="text-xs font-bold text-[var(--c-text-title)]">{opt.label}</span>

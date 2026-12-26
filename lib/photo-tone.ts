@@ -15,17 +15,19 @@ export type PhotoGlass = {
   color: Rgb | null;
   /** 玻璃多厚，0～MAX_VEIL */
   veil: number;
-  /** 到上限還不夠時，字後面的暗暈（亮暈）多濃，0～1 */
+  /** 到上限還不夠、或只有一小塊特別亮時，字後面的暗暈（亮暈）多濃，0～1 */
   halo: number;
+  /** 標題列、輸入列只看自己後面那一段圖要多厚。null：跟 veil 一樣厚，鋪柔焦 */
+  bars: { top: number; bottom: number; more: number } | null;
   /** 亮度的 5%、50%、95% 分位，0～1 */
   luma: [number, number, number];
 };
 
 type Rgb = readonly [number, number, number];
-/** 兩種玻璃和上面的字，跟 styles/chat-photo-art.css 同一組。暗玻璃是夜藍，圖有明顯色相時改用那個顏色（nightGlass）。字用次要文字那一級，最淡的過了主要文字一定過 */
+/** 兩種玻璃和上面的字，跟 styles/chat-photo-art.css 同一組。暗玻璃的顏色從圖來（nightGlass），讀不到圖才用這個中性深灰。字用次要文字那一級，最淡的過了主要文字一定過 */
 export const PHOTO_GLASS: Record<PhotoToneName, { glass: Rgb; ink: Rgb; min: number }> = {
   light: { glass: [248, 249, 252], ink: [30, 38, 56], min: 0.32 },
-  dark: { glass: [0, 18, 72], ink: [236, 239, 245], min: 0.22 },
+  dark: { glass: [22, 25, 31], ink: [236, 239, 245], min: 0.22 },
 };
 export const MAX_VEIL = 0.6;
 /** 夠暗的圖上那層白：讀得到就用最多，連最少都讀不到就回到暗玻璃 */
@@ -56,6 +58,13 @@ const STICKY = 0.06;
 /** 細碎的圖案跟柔焦後平均差多少算花，0～1 */
 const BUSY = 0.06;
 
+/** 只有一小塊亮的暗圖：泡泡、卡片的玻璃最少這麼厚 */
+const SPOT_MIN = 0.3;
+/** 同上，標題列和輸入列後面夠暗時只留這麼薄，看得到照片 */
+const BAR_MIN = 0.16;
+/** 標題列、輸入列（連淡掉的那一截）大約各佔畫面多高 */
+export const BAR_SHARE = 0.15;
+
 /** 照 cover、置中，只留畫面上看得到的那一塊，一格一個顏色 */
 export function visiblePixels(sample: PhotoSample, ratio: number): Rgb[] {
   const { width, height, data } = sample;
@@ -85,18 +94,21 @@ const mix = (pixel: Rgb, glass: Rgb, veil: number) => luminance(
   pixel[2] + (glass[2] - pixel[2]) * veil,
 );
 
-/** 顏色比這個還淡的圖（最濃和最淡的色版差，0～255）就用夜藍 */
-const PLAIN = 26;
+/** 圖的彩度（最濃和最淡的色版差，除以最濃的）：低於前者照圖原本那麼淡，高於後者用滿的顏色，中間慢慢過去 */
+const PALE = 0.3;
+const VIVID = 0.38;
 
-/** 暗玻璃跟著圖的平均色相壓暗；再亮的底蓋到上限，白字都還讀得到 */
+/** 暗玻璃是圖的平均色壓暗：灰青的圖就是灰青，沒有顏色的圖就是深灰。再亮的底蓋到上限，白字都還讀得到 */
 export function nightGlass(pixels: Rgb[]): Rgb {
   const mean = [0, 1, 2].map((i) => pixels.reduce((sum, pixel) => sum + pixel[i], 0) / (pixels.length || 1));
   const low = Math.min(...mean);
-  const range = Math.max(...mean) - low;
-  if (range < PLAIN) return PHOTO_GLASS.dark.glass;
-  const pure = mean.map((value) => (value - low) / range);
+  const high = Math.max(...mean);
+  const pure = mean.map((value) => high > low ? (value - low) / (high - low) : 1);
+  const chroma = high > 0 ? (high - low) / high : 0;
+  const vivid = Math.min(1, Math.max(0, (chroma - PALE) / (VIVID - PALE)));
+  const color = Math.min(0.88, chroma * 1.3) * (1 - vivid) + 0.88 * vivid;
   for (let peak = 76; peak > 16; peak -= 4) {
-    const glass = pure.map((value) => Math.round(peak * (0.12 + 0.88 * value))) as unknown as Rgb;
+    const glass = pure.map((value) => Math.round(peak * (1 - color + color * value))) as unknown as Rgb;
     if (contrast(1, mix([255, 255, 255], glass, MAX_VEIL)) >= TARGET) return glass;
   }
   return PHOTO_GLASS.dark.glass;
@@ -123,8 +135,32 @@ export function veilFor(pixel: Rgb, tone: PhotoToneName, target = TARGET, glass:
 
 /** 讀不到圖（跨網域、壞掉）時的保守值 */
 export function safeGlass(night: boolean): PhotoGlass {
-  return { tone: night ? "dark" : "light", lift: false, color: null, veil: MAX_VEIL, halo: 0.6, luma: [0, 0.5, 1] };
+  return { tone: night ? "dark" : "light", lift: false, color: null, veil: MAX_VEIL, halo: 0.6, bars: null, luma: [0, 0.5, 1] };
 }
+
+/** 一格跟旁邊的平均，做兩次 */
+function soften(pixels: Rgb[]): Rgb[] {
+  const rows = pixels.length / COLUMNS;
+  let soft = pixels;
+  for (let pass = 0; pass < 2; pass++) {
+    for (const [stepX, stepY] of [[1, 0], [0, 1]]) {
+      soft = soft.map((_, at) => {
+        const x = at % COLUMNS;
+        const y = (at - x) / COLUMNS;
+        const sum = [0, 0, 0];
+        for (let step = -1; step <= 1; step++) {
+          const near = soft[Math.max(0, Math.min(rows - 1, y + step * stepY)) * COLUMNS + Math.max(0, Math.min(COLUMNS - 1, x + step * stepX))];
+          for (let i = 0; i < 3; i++) sum[i] += near[i] / 3;
+        }
+        return sum as unknown as Rgb;
+      });
+    }
+  }
+  return soft;
+}
+
+/** 跟柔焦後差多少，0～1：細碎的圖案才會高 */
+const grain = (pixels: Rgb[], soft: Rgb[]) => pixels.reduce((sum, pixel, at) => sum + Math.abs(pixel[0] - soft[at][0]) + Math.abs(pixel[1] - soft[at][1]) + Math.abs(pixel[2] - soft[at][2]), 0) / pixels.length / 765;
 
 /** @param was 同一張圖、同一種深淺色上次選的 */
 export function glassFor(pixels: Rgb[], night: boolean, was?: PhotoToneName): PhotoGlass {
@@ -141,12 +177,31 @@ export function glassFor(pixels: Rgb[], night: boolean, was?: PhotoToneName): Ph
   const ink = luminance(...PHOTO_GLASS.dark.ink);
   const bright = [0, 1, 2].map((i) => quantile(pixels.map((pixel) => pixel[i]).sort((a, b) => a - b), WORST)) as unknown as Rgb;
   const lift = tone === "dark" ? LIFTS.find((veil) => contrast(ink, mix(bright, [255, 255, 255], veil)) >= TARGET) : undefined;
+  // 大半張都暗、只有一小塊特別亮（夜裡的雪山）：玻璃照大半張的厚度，壓到亮塊的字靠暗暈，不讓整片跟著變厚
+  const needs = tone === "dark" && lift === undefined ? pixels.map((pixel) => veilFor(pixel, "dark", TARGET, color)) : [];
+  const most = Math.max(SPOT_MIN, quantile([...needs].sort((a, b) => a - b), 0.9));
+  if (needs.length && most < needed - 0.06 && grain(pixels, soften(pixels)) < BUSY) {
+    const strip = Math.ceil((needs.length / COLUMNS) * BAR_SHARE) * COLUMNS;
+    const worst = (part: number[]) => Math.round(Math.min(MAX_VEIL, Math.max(BAR_MIN, quantile(part.sort((a, b) => a - b), 0.97))) * 100) / 100;
+    const thick = Math.min(MAX_VEIL, needed);
+    const bottom = worst(needs.slice(-strip));
+    return {
+      tone,
+      lift: false,
+      color,
+      veil: Math.round(most * 100) / 100,
+      halo: Math.round(Math.min(1, 0.4 + (needed - most) * 2) * 100) / 100,
+      bars: { top: worst(needs.slice(0, strip)), bottom, more: Math.round(Math.max(0, 1 - (1 - thick) / (1 - bottom)) * 100) / 100 },
+      luma: [quantile(luma, 0.05), quantile(luma, 0.5), quantile(luma, 0.95)],
+    };
+  }
   return {
     tone,
     lift: lift !== undefined,
     color: tone === "dark" && lift === undefined ? color : null,
     veil: lift ?? Math.round(Math.min(MAX_VEIL, Math.max(PHOTO_GLASS[tone].min, needed)) * 100) / 100,
     halo: Math.round(Math.min(1, Math.max(0, (needed - MAX_VEIL) * 8)) * 100) / 100,
+    bars: null,
     luma: [quantile(luma, 0.05), quantile(luma, 0.5), quantile(luma, 0.95)],
   };
 }
@@ -156,23 +211,8 @@ export function glassFor(pixels: Rgb[], night: boolean, was?: PhotoToneName): Ph
 export function mistFor(pixels: Rgb[], glass: PhotoGlass): PhotoMist | null {
   const rows = pixels.length / COLUMNS;
   if (rows < 2) return null;
-  let soft = pixels;
-  for (let pass = 0; pass < 2; pass++) {
-    for (const [stepX, stepY] of [[1, 0], [0, 1]]) {
-      soft = soft.map((_, at) => {
-        const x = at % COLUMNS;
-        const y = (at - x) / COLUMNS;
-        const sum = [0, 0, 0];
-        for (let step = -1; step <= 1; step++) {
-          const near = soft[Math.max(0, Math.min(rows - 1, y + step * stepY)) * COLUMNS + Math.max(0, Math.min(COLUMNS - 1, x + step * stepX))];
-          for (let i = 0; i < 3; i++) sum[i] += near[i] / 3;
-        }
-        return sum as unknown as Rgb;
-      });
-    }
-  }
-  const detail = pixels.reduce((sum, pixel, at) => sum + Math.abs(pixel[0] - soft[at][0]) + Math.abs(pixel[1] - soft[at][1]) + Math.abs(pixel[2] - soft[at][2]), 0) / pixels.length / 765;
-  if (detail < BUSY) return null;
+  let soft = soften(pixels);
+  if (grain(pixels, soft) < BUSY) return null;
   // 糊開後顏色會混灰，補一點鮮豔回來
   soft = soft.map((pixel) => {
     const gray = (pixel[0] + pixel[1] + pixel[2]) / 3;

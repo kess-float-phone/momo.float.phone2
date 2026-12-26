@@ -66,6 +66,7 @@
 /* 深字：亮天空上、偏亮的桌布 */
 .phone-shell[data-home-glass="sky"] [data-hg-side="sky"],
 html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:not(:has(> .phone-wallpaper[data-custom])) .page-header,
+html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:has(> .phone-wallpaper:not([data-custom])) :is(.multi-select-float-bar, .wb-select-bar, .mem-undo-bar),
 .phone-shell[data-home-glass="sky"][data-wallpaper-tone="light"] {
   --hg-inner: rgb(255 255 255 / 20%);
   --hg-line: rgb(32 42 70 / 16%);
@@ -98,7 +99,7 @@ html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:not(:has
 
 /* 深色：灰黑的夜空，跟聊天、角色同一組灰白 */
 :where([data-float-theme="dark"][data-float-dark="app"]) .phone-shell[data-home-glass="sky"]:not([data-wallpaper-tone="light"]),
-:where([data-float-theme="dark"][data-float-dark="app"]) .phone-shell[data-home-glass="sky"]:not([data-wallpaper-tone="light"]) :is(.modal-overlay, .viewport-log-overlay) {
+:where([data-float-theme="dark"][data-float-dark="app"]) .phone-shell[data-home-glass="sky"]:not([data-wallpaper-tone="light"]) :is(.modal-overlay, .viewport-log-overlay, .multi-select-float-bar, .wb-select-bar, .mem-undo-bar) {
   --hg-ink: #f1f2f4;
   --hg-edge: rgb(255 255 255 / 24%);
   --hg-line: rgb(255 255 255 / 13%);
@@ -212,8 +213,8 @@ html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:has(> .p
   --hg-pick-edge: rgb(255 255 255 / 86%);
 }
 
-/* 淺色的彈窗、面板、浮在底部的工具列：跟卡片同一種淡玻璃，只白一點點；天空和雲不變暗 */
-html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:has(> .phone-wallpaper:not([data-custom])) :is(.modal-overlay, .viewport-log-overlay, .multi-select-float-bar, .wb-select-bar) {
+/* 淺色的彈窗、面板：跟卡片同一種淡玻璃，只白一點點；天空和雲不變暗 */
+html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:has(> .phone-wallpaper:not([data-custom])) :is(.modal-overlay, .viewport-log-overlay) {
   --hg-sheet: rgb(255 255 255 / 11%);
   --hg-sheet-back: blur(14px);
   --hg-scrim: transparent;
@@ -483,13 +484,28 @@ html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:not(:has
   :is(.settings-pill.is-danger, .msfb-btn.msfb-danger, .mem-select-btn.is-danger) { border-color: color-mix(in srgb, var(--c-danger) 70%, transparent); color: var(--c-danger); }
   .settings-pill:focus-visible { outline-color: var(--c-text-title); }
   .page-header-right .settings-pill { padding-inline: 13px; }
+  /* 浮在清單上的多選列：條目會從後面捲過去，底要夠實，不能跟按鈕的字疊在一起。使用者改過配色就用使用者的卡片色 */
   .settings-inner :is(.multi-select-float-bar, .wb-select-bar, .mem-undo-bar) {
-    border: var(--hg-hair) solid var(--hg-edge);
-    background: var(--hg-sheet, var(--c-panel));
+    --bar: var(--hg-solid, var(--c-card));
+    border: var(--hg-hair) solid var(--hg-btn-edge, var(--hg-edge));
+    background: linear-gradient(var(--bar), var(--bar)), var(--c-page-body-bg);
     box-shadow: none;
-    -webkit-backdrop-filter: var(--hg-sheet-back, blur(16px));
-    backdrop-filter: var(--hg-sheet-back, blur(16px));
+    text-shadow: none;
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
   }
+  @supports (color: rgb(from red r g b / 96%)) {
+    .settings-inner :is(.multi-select-float-bar, .wb-select-bar, .mem-undo-bar) { background: rgb(from var(--bar) r g b / 96%); }
+  }
+
+  /* 幾個裡面選一個（清理範圍）：選中的整塊反過來，前面打勾；勾的位置一直留著，選哪個都不會跳 */
+  .ui-btn.pick-one { width: 100%; justify-content: flex-start; gap: 10px; padding-block: 7px; border-radius: 18px; text-align: left; }
+  .pick-one > span { display: grid; gap: 1px; }
+  .pick-one small { font-size: calc(12px * var(--app-text-scale, 1)); opacity: .82; }
+  .pick-one > svg { flex: none; visibility: hidden; }
+  .ui-btn.pick-one[aria-pressed="true"] { border-color: transparent; background: var(--hg-title, var(--c-icon-active)); color: var(--hg-solid, var(--c-on-active, #fff)); text-shadow: none !important; }
+  .ui-btn.pick-one[aria-pressed="true"] :is(span, small) { color: inherit !important; text-shadow: none !important; }
+  .pick-one[aria-pressed="true"] > svg { visibility: visible; }
 
   /* 小按鈕、選項、標籤 */
   .ui-icon-btn { border: var(--hg-hair) solid var(--hg-btn-edge, var(--hg-edge)); border-radius: 14px; background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; }

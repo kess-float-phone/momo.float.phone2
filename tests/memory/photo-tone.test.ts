@@ -108,17 +108,39 @@ test("整張塞在字串裡的圖用指紋認，不同圖不會撞在一起", ()
     assert.equal(photoKey("https://example.com/a.png"), "https://example.com/a.png");
 });
 
-test("暗玻璃有顏色：沒什麼彩度的圖用夜藍，有的跟著圖的色相；最亮的底蓋到上限白字都過 4.5", () => {
-    assert.deepEqual(nightGlass([[244, 240, 232]]), PHOTO_GLASS.dark.glass);
+test("暗玻璃有顏色：圖淡就跟著淡，沒有顏色就是深灰，濃的跟著圖的色相；最亮的底蓋到上限白字都過 4.5", () => {
+    const spread = (glass: readonly number[]) => Math.max(...glass) - Math.min(...glass);
+    assert.ok(spread(nightGlass([[128, 128, 128]])) === 0);
+    assert.ok(spread(nightGlass([[244, 240, 232]])) <= 4);
+    // 灰青的雪山：還是灰青，不會跳成飽和的藍
+    const slate = nightGlass([[60, 72, 83]]);
+    assert.ok(slate[2] > slate[1] && slate[1] > slate[0] && spread(slate) < slate[2] * 0.45);
+    assert.ok(spread(nightGlass([])) < 12);
     const warm = nightGlass([[220, 130, 70], [200, 110, 60]]);
     assert.ok(warm[0] > warm[1] && warm[1] > warm[2]);
     const pink = nightGlass([[240, 150, 200]]);
     assert.ok(pink[0] > pink[2] && pink[2] > pink[1]);
-    for (const glass of [PHOTO_GLASS.dark.glass, warm, pink, nightGlass([[90, 200, 120]]), nightGlass([[250, 230, 90]])]) {
+    for (const glass of [PHOTO_GLASS.dark.glass, warm, pink, slate, nightGlass([[90, 200, 120]]), nightGlass([[250, 230, 90]])]) {
         const under = glass.map(value => 255 + (value - 255) * MAX_VEIL) as Rgb;
         assert.ok(contrast(1, luminance(...under)) >= 4.5);
     }
     // 只有暗玻璃才帶顏色
     assert.equal(of(() => [244, 240, 232]).color, null);
-    assert.deepEqual(of(() => [150, 146, 140], true).color, PHOTO_GLASS.dark.glass);
+    assert.ok(of(() => [150, 146, 140], true).color);
+});
+
+test("大半張暗、只有一小塊雪：玻璃薄、字加暗暈，標題列和輸入列看自己後面那一段", () => {
+    const snow = (_: number, y: number): Rgb => y > 34 && y < 40 ? [205, 208, 215] : [24, 32, 42];
+    {
+        const glass = of(snow, true);
+        assert.equal(glass.tone, "dark");
+        assert.ok(glass.veil <= 0.35 && glass.halo > 0.4 && glass.bars);
+        assert.ok(glass.bars.top < 0.2 && glass.bars.bottom < 0.2 && glass.bars.more > 0.3);
+    }
+    // 雪在最上面：標題列照樣夠厚
+    const top = of((_, y) => y < 6 ? [205, 208, 215] : [24, 32, 42], true);
+    assert.ok(top.bars && top.bars.top > 0.45 && top.bars.bottom < 0.2);
+    // 整張一樣亮、很花的圖照舊
+    assert.equal(of(() => [120, 120, 130], true).bars, null);
+    assert.equal(of((x, y) => ((x >> 2) + (y >> 2)) % 2 ? [255, 255, 255] : [8, 8, 8], true).bars, null);
 });
