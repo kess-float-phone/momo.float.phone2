@@ -85,7 +85,7 @@ type BlackMarketDeleteTarget =
   | { kind: "draft"; draftId: string }
   | { kind: "record"; entry: BlackMarketTheaterProjectionEntry };
 type BlackMarketExternalCanvasRequest = "start" | "resume" | null;
-type BlackMarketSceneConfirmAction = "return" | "archive" | "restart" | "summary";
+type BlackMarketSceneConfirmAction = "return" | "archive" | "restart" | "summary" | "leaveDraft";
 type BlackMarketNotice = {
   id: number;
   tone: "success" | "error" | "info";
@@ -1258,6 +1258,16 @@ export function BlackMarketApp({ onClose, autoOpenLocalId }: BlackMarketAppProps
         danger: true,
       };
     }
+    if (action === "leaveDraft") {
+      return {
+        code: "DRAFT_NOT_SAVED",
+        title: "還沒存草稿，要離開嗎？",
+        body: "這次在「建立發布」改的內容會不見。",
+        hint: "想留著就先按「取消」，再到最下面按「存草稿」。",
+        confirmLabel: "不存，離開",
+        danger: true,
+      };
+    }
     return {
       code: "WRITE_MEMORY",
       title: "結束並寫入記憶？",
@@ -1282,6 +1292,10 @@ export function BlackMarketApp({ onClose, autoOpenLocalId }: BlackMarketAppProps
     const action = sceneConfirmAction;
     if (!action) return;
     setSceneConfirmAction(null);
+    if (action === "leaveDraft") {
+      onClose();
+      return;
+    }
     if (action === "return" || action === "archive") {
       closeSceneLayer();
       return;
@@ -1636,7 +1650,11 @@ export function BlackMarketApp({ onClose, autoOpenLocalId }: BlackMarketAppProps
     await handlePurchase(template);
   }
 
+  // 改了還沒存草稿；離開黑市前要先問
+  const draftTouchedRef = useRef(false);
+
   function updateDraft<K extends keyof TheaterDraft>(key: K, value: TheaterDraft[K]): void {
+    draftTouchedRef.current = true;
     setDraft(current => ({ ...current, [key]: value }));
   }
 
@@ -1664,6 +1682,7 @@ export function BlackMarketApp({ onClose, autoOpenLocalId }: BlackMarketAppProps
   }
 
   function resetDraft(): void {
+    draftTouchedRef.current = false;
     setEditingTemplateId(null);
     setEditingDraftId(null);
     setEditingImportedFrom(null);
@@ -1682,6 +1701,7 @@ export function BlackMarketApp({ onClose, autoOpenLocalId }: BlackMarketAppProps
     setEditingTemplateId(fullTemplate.id);
     setEditingDraftId(null);
     setEditingImportedFrom(null);
+    draftTouchedRef.current = false;
     setDraft(createDraftFromTemplate(fullTemplate));
     setStudioMode("create");
     setPreviewNonce(value => value + 1);
@@ -1691,12 +1711,14 @@ export function BlackMarketApp({ onClose, autoOpenLocalId }: BlackMarketAppProps
     setEditingTemplateId(null);
     setEditingDraftId(item.id);
     setEditingImportedFrom(item.importedFrom || null);
+    draftTouchedRef.current = false;
     setDraft(item.draft);
     setStudioMode("create");
     setPreviewNonce(value => value + 1);
   }
 
   function handleSaveStudioDraft(): void {
+    draftTouchedRef.current = false;
     const now = new Date().toISOString();
     const id = editingDraftId || createStudioDraftId();
     const title = draft.title.trim() || "未命名草稿";
@@ -1909,6 +1931,7 @@ export function BlackMarketApp({ onClose, autoOpenLocalId }: BlackMarketAppProps
         .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)));
       setSelectedTab("studio");
       setSelectedTemplateId(published.id);
+      draftTouchedRef.current = false;
       setEditingTemplateId(null);
       setStudioMode("published");
       showNotice(
@@ -2059,7 +2082,7 @@ export function BlackMarketApp({ onClose, autoOpenLocalId }: BlackMarketAppProps
       <div className="cp-black-market-scanlines" />
 
       <header className="cp-black-market-header">
-        <button type="button" aria-label="返回購物" onClick={onClose}>
+        <button type="button" aria-label="返回購物" onClick={() => draftTouchedRef.current ? setSceneConfirmAction("leaveDraft") : onClose()}>
           <ChevronLeft size={22} strokeWidth={2.5} />
         </button>
         <div>
