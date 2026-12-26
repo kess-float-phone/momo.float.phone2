@@ -16,6 +16,7 @@
 .page-shell,
 .chat-app,
 .modal-overlay,
+.css-scheme-overlay,
 .letter-overlay {
   --c-on-active: #fff;
 }
@@ -25,6 +26,7 @@
   .page-shell,
   .chat-app,
   .modal-overlay,
+  .css-scheme-overlay,
   .letter-overlay {
     --c-on-active: oklch(from var(--c-icon-active) clamp(0.16, (0.72 - l) * 1000, 1) 0 0);
   }

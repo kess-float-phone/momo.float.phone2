@@ -55,11 +55,14 @@ export default function CSSSchemeBar({ target, onLoad, currentCSS, btnStyle, mod
 
   useEffect(() => { setSchemes(getSchemes(target)); }, [target]);
   useEffect(() => { if (modal === "save") setTimeout(() => inputRef.current?.focus(), 50); }, [modal]);
-  useEffect(() => {
-    setPortalTarget(document.querySelector<HTMLElement>(".phone-shell"));
-  }, []);
 
   const btn = { ...defaultBtn, ...btnStyle };
+
+  /** 手機上聊天室和聊天設定整層疊在 .phone-shell 外面：按鈕在哪一層，視窗就開在那一層，不然會被蓋住 */
+  const open = (kind: "save" | "load", from: HTMLElement) => {
+    setPortalTarget(from.closest<HTMLElement>(".phone-shell") ?? from.closest<HTMLElement>(".chat-settings-layer, .chat-viewport") ?? document.querySelector<HTMLElement>(".phone-shell"));
+    setModal(kind);
+  };
 
   const handleSave = () => {
     if (!saveName.trim()) return;
@@ -85,7 +88,7 @@ export default function CSSSchemeBar({ target, onLoad, currentCSS, btnStyle, mod
   return (
     <>
       <button
-        onClick={() => { setModal("save"); setSaveName(""); }}
+        onClick={e => { open("save", e.currentTarget); setSaveName(""); }}
         disabled={!currentCSS.trim()}
         title="儲存方案"
         aria-label="儲存方案"
@@ -94,7 +97,7 @@ export default function CSSSchemeBar({ target, onLoad, currentCSS, btnStyle, mod
         <Save size={15} />
       </button>
       <button
-        onClick={() => { setSchemes(getSchemes(target)); setModal("load"); }}
+        onClick={e => { setSchemes(getSchemes(target)); open("load", e.currentTarget); }}
         title="載入方案"
         aria-label="載入方案"
         style={btn}
