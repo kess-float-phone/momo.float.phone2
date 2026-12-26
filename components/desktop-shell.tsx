@@ -2493,6 +2493,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
           }
           : null);
         setAppMarketLaunchContext(nextAppId === "appmarket" ? launchContextRecord : null);
+        if (nextAppId !== "music") musicOverlayControllerRef.current?.closeFullPlayer();
         if (detail.appId === "resources") {
           setResourcesInitialPage(detail.resourcePage === "vn_assets" || detail.resourcePage === "memory" ? detail.resourcePage : "main");
         }
@@ -2543,6 +2544,8 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
     }
     setChatMessageNotice(null);
     setShowMiniChat(false);
+    // 全螢幕播放頁蓋在 App 上面，不收起來會跟聊天室疊在一起
+    musicOverlayControllerRef.current?.closeFullPlayer();
     setActiveApp("chat" as IconId);
     setChatInitSessionId(sessionId);
     window.setTimeout(() => {
