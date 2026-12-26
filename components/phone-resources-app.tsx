@@ -74,7 +74,7 @@ function RecentMemories({ onOpen }: { onOpen: (id: string) => void }) {
     );
 }
 
-export function PhoneResourcesApp({ onClose, onNotice, initialPage }: { onClose: () => void; onNotice?: (msg: string) => void; initialPage?: ResourceSubPage }) {
+export function PhoneResourcesApp({ onClose, onNotice, initialPage, onBackFromVnAssets }: { onClose: () => void; onNotice?: (msg: string) => void; initialPage?: ResourceSubPage; onBackFromVnAssets?: () => void }) {
     const [currentPage, setCurrentPage] = useState<ResourceSubPage>(initialPage ?? "main");
     const [memoryView, setMemoryView] = useState<MemoryView>("list");
     const [prevMemoryView, setPrevMemoryView] = useState<MemoryView>("list");
@@ -109,7 +109,8 @@ export function PhoneResourcesApp({ onClose, onNotice, initialPage }: { onClose:
                 setMemoryCharName("");
             }
         } else if (currentPage === "vn_assets") {
-            setCurrentPage("main");
+            if (onBackFromVnAssets) onBackFromVnAssets();
+            else setCurrentPage("main");
         } else if (currentPage !== "main") {
             setCurrentPage("main");
         } else {

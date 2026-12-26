@@ -177,6 +177,7 @@ export function PackageApp({ onClose }: { onClose: () => void }) {
   const [arriving, setArriving] = useState(true);
   const sceneRef = useRef<HTMLDivElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
+  const listTopRef = useRef(0);
 
   useEffect(() => {
     const t = setTimeout(() => setArriving(false), ARRIVE_MS);
@@ -238,7 +239,8 @@ export function PackageApp({ onClose }: { onClose: () => void }) {
     const body = bodyRef.current;
     const scene = sceneRef.current;
     if (!body || !scene) return;
-    body.scrollTop = 0;
+    // 從別頁退回清單要停在剛才那一件，其他頁都從最上面開始
+    body.scrollTop = view === "all" ? listTopRef.current : 0;
     scene.style.transform = "";
     if (view !== "home") return;
     const follow = () => {
@@ -251,13 +253,20 @@ export function PackageApp({ onClose }: { onClose: () => void }) {
 
   const origin: Origin = view === "detail" || view === "all" ? view : "home";
 
+  /** 離開清單前記住捲到哪 */
+  function keepListTop() {
+    if (view === "all") listTopRef.current = bodyRef.current?.scrollTop ?? 0;
+  }
+
   function openKeys(from: Origin) {
+    keepListTop();
     setKeyDraft(keys);
     setKeysFrom(from);
     setView("keys");
   }
 
   function openDetail(id: string, from: "home" | "all") {
+    keepListTop();
     setSelectedId(id);
     setConfirmDeleteId(null);
     setDetailFrom(from);
@@ -366,6 +375,7 @@ export function PackageApp({ onClose }: { onClose: () => void }) {
   }
 
   function openAddForm() {
+    keepListTop();
     setEditingId(null);
     setDraft(EMPTY_DRAFT);
     setFormError(null);
@@ -556,7 +566,7 @@ export function PackageApp({ onClose }: { onClose: () => void }) {
     </button>
   );
   const allLink = (
-    <button type="button" className="pkg-link" onClick={() => { setFilter(activeParcels.length ? "all" : "archived"); setView("all"); }}>
+    <button type="button" className="pkg-link" onClick={() => { setFilter(activeParcels.length ? "all" : "archived"); listTopRef.current = 0; setView("all"); }}>
       查看全部 <ChevronRight size={16} />
     </button>
   );

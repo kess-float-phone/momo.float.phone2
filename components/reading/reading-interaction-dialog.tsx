@@ -45,6 +45,7 @@ type Props = {
 export function ReadingInteractionDialog({ onClose }: Props) {
     const [config, setConfig] = useState<ReadingInteractionConfig>(() => loadReadingInteractionConfig());
     const [saving, setSaving] = useState(false);
+    const [floatReset, setFloatReset] = useState(false);
 
     const handleSave = () => {
         setSaving(true);
@@ -248,13 +249,14 @@ export function ReadingInteractionDialog({ onClose }: Props) {
                         type="button"
                         className="reading-reset-float-btn"
                         onClick={() => {
-                            if (typeof window !== "undefined") {
-                                window.dispatchEvent(new CustomEvent("reading-chat-float-reset"));
-                            }
+                            // 還沒開過書時沒有懸浮球在聽，存的位置要自己清掉
+                            localStorage.removeItem("reading-chat-float-pos-v1");
+                            window.dispatchEvent(new CustomEvent("reading-chat-float-reset"));
+                            setFloatReset(true);
                         }}
                     >
                         <RotateCcw size={15} strokeWidth={2} />
-                        重置懸浮球位置
+                        {floatReset ? "已回到預設位置" : "重置懸浮球位置"}
                     </button>
                 </section>
 

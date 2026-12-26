@@ -47,7 +47,7 @@ export function VnApp({ onClose }: VnAppProps) {
   }, []);
 
   const handleOpenAssets = useCallback(() => {
-    window.dispatchEvent(new CustomEvent("open-app", { detail: { appId: "resources", resourcePage: "vn_assets" } }));
+    window.dispatchEvent(new CustomEvent("open-app", { detail: { appId: "resources", resourcePage: "vn_assets", returnTo: "vnmode" } }));
   }, []);
 
   if (view === "select") {
