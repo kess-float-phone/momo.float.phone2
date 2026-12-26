@@ -1195,7 +1195,7 @@ export function MascotFloat() {
           --msc-line: color-mix(in srgb, var(--msc-text) 24%, transparent);
           --msc-fill: color-mix(in srgb, var(--msc-text) 9%, transparent);
           --msc-fill-strong: color-mix(in srgb, var(--msc-text) 17%, transparent);
-          --msc-own: color-mix(in srgb, var(--msc-text) 17%, transparent);
+          --msc-own: color-mix(in srgb, var(--msc-text) 14%, transparent);
           --msc-accent: var(--msc-text);
           --msc-glass: linear-gradient(var(--c-home-glass), var(--c-home-glass)), rgb(46 56 84 / 70%);
           position: absolute;
