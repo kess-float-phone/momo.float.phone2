@@ -1247,22 +1247,6 @@ export function ImageGenerationSettings() {
                 />
             )}
 
-            {pendingDeleteOpenAiPresetId && (
-                <ConfirmDialog
-                    title="確認刪除 OpenAI 預設？"
-                    message={`預設「${openaiPresets.find(preset => preset.id === pendingDeleteOpenAiPresetId)?.name || "未命名預設"}」及其中的 API 設定刪除後無法恢復。`}
-                    icon={Trash2}
-                    variant="danger"
-                    confirmLabel="確認刪除"
-                    cancelLabel="取消"
-                    onConfirm={() => {
-                        deleteOpenAiPreset();
-                        setPendingDeleteOpenAiPresetId(null);
-                    }}
-                    onCancel={() => setPendingDeleteOpenAiPresetId(null)}
-                />
-            )}
-
         </div>
     );
 }

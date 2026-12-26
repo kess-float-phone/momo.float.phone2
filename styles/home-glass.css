@@ -98,7 +98,7 @@ html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:not(:has
 
 /* 深色：灰黑的夜空，跟聊天、角色同一組灰白 */
 :where([data-float-theme="dark"][data-float-dark="app"]) .phone-shell[data-home-glass="sky"]:not([data-wallpaper-tone="light"]),
-:where([data-float-theme="dark"][data-float-dark="app"]) .phone-shell[data-home-glass="sky"]:not([data-wallpaper-tone="light"]) .modal-overlay {
+:where([data-float-theme="dark"][data-float-dark="app"]) .phone-shell[data-home-glass="sky"]:not([data-wallpaper-tone="light"]) :is(.modal-overlay, .viewport-log-overlay) {
   --hg-ink: #f1f2f4;
   --hg-edge: rgb(255 255 255 / 24%);
   --hg-line: rgb(255 255 255 / 13%);
@@ -666,7 +666,8 @@ html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:not(:has
 /* 面板裡一列一列照自己的高度排，不被壓扁 */
 .phone-shell[data-home-glass] .modal-sheet .modal-body.flex-col > * { flex-shrink: 0; }
 /* 彈窗打開時，後面那頁的內容退淡，不和彈窗裡的字疊在一起 */
-.phone-shell[data-home-glass="sky"] .page-body :has(.modal-overlay) > :not(.modal-overlay, :has(.modal-overlay)) { opacity: .12; }
+.phone-shell[data-home-glass="sky"] .page-body :has(.modal-overlay) > :not(.modal-overlay, :has(.modal-overlay)) { opacity: .12 !important; }
+.phone-shell[data-home-glass="sky"] .page-body :has(.viewport-log-overlay) > :not(.viewport-log-overlay, :has(.viewport-log-overlay)) { opacity: .12 !important; }
 .phone-shell[data-home-glass="sky"] .page-body :has(> .modal-overlay):not(.rw-body, .settings-inner) { border-color: transparent; background: none; }
 .phone-shell[data-home-glass="sky"] .modal-overlay:has(~ .modal-overlay:not([data-hg-leaving])) :is(.modal-header, .modal-body) { opacity: .12; }
 
