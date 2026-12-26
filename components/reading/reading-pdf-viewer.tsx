@@ -48,7 +48,12 @@ function loadPdfjs(): Promise<any> {
                 resolve(lib);
             } else reject(new Error("pdfjsLib not found"));
         };
-        script.onerror = () => reject(new Error("Failed to load PDF.js"));
+        script.onerror = () => {
+            // 沒載到就忘掉這次，下次打開 PDF 才會重抓
+            _pdfjsPromise = null;
+            script.remove();
+            reject(new Error("閱讀元件沒下載到，請檢查網路後再試一次"));
+        };
         document.head.appendChild(script);
     });
     return _pdfjsPromise;
@@ -78,6 +83,7 @@ export function PdfPageRenderer({
     /** 正在光柵化的頁數（併發限流用） */
     const activeRendersRef = useRef(0);
     const [error, setError] = useState<string | null>(null);
+    const [attempt, setAttempt] = useState(0);
     const [loading, setLoading] = useState(true);
     const [docVersion, setDocVersion] = useState(0);
     /** 上一次完成渲染的 pdf 文件物件：換書（docVersion 變化）時舊 canvas 一律不復用，防止串書 */
@@ -284,7 +290,7 @@ export function PdfPageRenderer({
             observerRef.current?.disconnect();
         };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [bookId]);
+    }, [bookId, attempt]);
 
     // Re-render every page at the committed zoom level after the gesture ends.
     useEffect(() => {
@@ -650,7 +656,10 @@ export function PdfPageRenderer({
                     </div>
                 </div>
             )}
-            {error && <div className="text-center ts-13 text-[var(--c-danger)] py-4">{error}</div>}
+            {error && <div className="text-center ts-13 text-[var(--c-danger)] py-4">
+                {error}
+                <div className="pt-3"><button type="button" className="ui-btn ui-btn-outline" onClick={() => setAttempt((n) => n + 1)}>再試一次</button></div>
+            </div>}
             <div
                 ref={canvasContainerRef}
                 className="flex flex-col gap-1"

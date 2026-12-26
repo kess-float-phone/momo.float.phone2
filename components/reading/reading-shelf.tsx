@@ -123,6 +123,15 @@ function touchZones(widths: number[], room: number): Array<[number, number]> {
     return reach.map(([left, right]) => [Math.round(left), Math.round(right)]);
 }
 
+/** 長按開了書籍資料，手指放開那一下會落在彈窗的遮罩上，不擋掉就馬上又關掉 */
+function swallowReleaseClick() {
+    const stop = (e: Event) => { e.stopPropagation(); e.preventDefault(); };
+    const done = () => window.setTimeout(() => window.removeEventListener("click", stop, true), 80);
+    window.addEventListener("click", stop, true);
+    window.addEventListener("pointerup", done, { once: true, capture: true });
+    window.addEventListener("pointercancel", done, { once: true, capture: true });
+}
+
 export function ReadingShelf({ active, takenId, onOpenBook: openBook, onClose, appearance, backgroundUrl, onSaveAppearance }: Props) {
     const night = useNight();
     const [books, setBooks] = useState<Book[]>([]);
@@ -528,7 +537,7 @@ export function ReadingShelf({ active, takenId, onOpenBook: openBook, onClose, a
                 onPointerDown={(e) => {
                     releasePress();
                     const press = { timer: 0, x: e.clientX, y: e.clientY, held: false };
-                    press.timer = window.setTimeout(() => { press.held = true; setInfoId(book.id); }, 480);
+                    press.timer = window.setTimeout(() => { press.held = true; swallowReleaseClick(); setInfoId(book.id); }, 480);
                     pressRef.current = press;
                 }}
                 onPointerMove={(e) => { const press = pressRef.current; if (press && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 8) releasePress(); }}

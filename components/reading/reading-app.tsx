@@ -106,10 +106,7 @@ export default function ReadingApp({ onClose }: Props) {
         if (options.clearBackground) {
             await saveReadingBackground(null);
             updateBackgroundUrl(null);
-            return;
-        }
-
-        if (options.backgroundFile) {
+        } else if (options.backgroundFile) {
             await saveReadingBackground(options.backgroundFile);
             updateBackgroundUrl(URL.createObjectURL(options.backgroundFile));
         }
