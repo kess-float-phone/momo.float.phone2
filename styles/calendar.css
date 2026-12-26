@@ -1179,6 +1179,8 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* .hide-scrollbar 會把直向滑動也擋在這一層，時間軸就上下滑不動；直向要交給外面的 .calendar-tl-vscroll */
+.calendar-app-shell .calendar-tl-hscroll { overscroll-behavior-y: auto; }
 .calendar-tl-hscroll {
   flex: 1;
   min-width: 0;
