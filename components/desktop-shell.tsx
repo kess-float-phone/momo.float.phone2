@@ -1236,6 +1236,8 @@ export function DesktopShell({ initialThemeProfile, initialThemeAssets }: Deskto
   // 悄悄話元件：沒有曖昧／交往／伴侶關係時平常不顯示（整理桌面時照樣看得到，方便改設定或刪掉）
   const romanticRelationship = useAnyRomanticRelationship();
   const [showWidgetPicker, setShowWidgetPicker] = useState(false);
+  // 剛加的悄悄話平常不會顯示時，先說原因
+  const [hiddenCoupleWidgetId, setHiddenCoupleWidgetId] = useState<string | null>(null);
   const [diyTemplates, setDiyTemplates] = useState<DIYWidgetTemplate[]>([]);
 
   useEffect(() => {
@@ -3581,6 +3583,13 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
     }, 360);
   }
 
+  function noteHiddenCoupleWidget(next: WidgetInstance[]): void {
+    if (romanticRelationship) return;
+    const known = new Set(widgetsRef.current.map(w => w.id));
+    const added = next.find(w => w.type === "coupleChat" && !known.has(w.id));
+    if (added) setHiddenCoupleWidgetId(added.id);
+  }
+
   function handleWidgetsChange(next: WidgetInstance[]): void {
     suspendGlass();
     const currentLayout = layoutRef.current;
@@ -5039,6 +5048,21 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
               {/* 預覽彈窗宿主：獨立於桌寵的展開/收起狀態，否則桌寵收成小球時彈不出來 */}
               <CrashBoundary name="桌寵預覽" fallback={null}><MascotPreviewHost /></CrashBoundary>
 
+              {hiddenCoupleWidgetId && (
+                <ConfirmDialog
+                  title="悄悄話平常不會出現"
+                  message="現在沒有曖昧、交往或伴侶關係的角色，整理完桌面它就會先藏起來。到「現實世界」設好關係會自己出現，也可以讓它一直顯示。"
+                  confirmLabel="一直顯示"
+                  cancelLabel="知道了"
+                  onConfirm={() => {
+                    const target = widgetsRef.current.find(w => w.id === hiddenCoupleWidgetId);
+                    if (target) handleWidgetConfigChange(target.id, { alwaysShow: true });
+                    setHiddenCoupleWidgetId(null);
+                  }}
+                  onCancel={() => setHiddenCoupleWidgetId(null)}
+                />
+              )}
+
               {/* Widget Picker Bottom Sheet */}
               {showWidgetPicker && (
                 <div className="widget-picker-sheet" onClick={e => e.stopPropagation()}>
@@ -5087,6 +5111,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
                                 if (canPlaceWidget(grid, entry.size, r, c)) {
                                   const next = placeWidget(currentWidgets, { type: entry.type, size: entry.size, page, row: r, col: c });
                                   handleWidgetsChange(next);
+                                  noteHiddenCoupleWidget(next);
                                   placed = true;
                                 }
                               }
@@ -5126,6 +5151,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
                                 if (canPlaceWidget(grid, entry.size, r, c)) {
                                   const next = placeWidget(currentWidgets, { type: entry.type, size: entry.size, page, row: r, col: c });
                                   handleWidgetsChange(next);
+                                  noteHiddenCoupleWidget(next);
                                   placed = true;
                                 }
                               }
