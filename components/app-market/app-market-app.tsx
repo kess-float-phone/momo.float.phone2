@@ -1184,7 +1184,7 @@ export function AppMarketApp({ onClose, onOpenCustomApp, onInstallToDesktop, onN
                               type="button"
                               className={installed ? "am-pill am-pill-open" : "am-pill am-pill-get"}
                               disabled={marketBusy || (!!installed && updatingInstalledId === installed.id)}
-                              onClick={() => !installed ? void installMarketApp(item)
+                              onClick={() => !installed ? setSelectedMarketApp(item) // 先看它能用哪些能力，按「安裝」才裝
                                 : newerMarketItemFor(installed) ? void updateInstalledAppFromMarket(installed, true)
                                 : onOpenCustomApp(installed.id)}
                             >
