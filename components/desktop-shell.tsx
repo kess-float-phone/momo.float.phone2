@@ -3168,9 +3168,8 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
         for (const displaced of overlappingWidgets) {
           const [dRows, dCols] = WIDGET_SIZE_CELLS[displaced.size];
 
-          const attemptInsert = (pageNum: number) => {
+          const attemptInsert = (pageNum: number, startRow = 1) => {
             const occ = buildWidgetOccupancy(tentativeWidgets.filter(w => w.page === pageNum && w.id !== displaced.id));
-            const startRow = pageNum === targetPageNum ? displaced.row : 1;
             for (let r = startRow; r <= GRID_ROWS - dRows + 1; r++) {
               for (let c = 1; c <= GRID_COLS - dCols + 1; c++) {
                 let free = true;
@@ -3196,7 +3195,8 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
           );
           const fallbackPages = Array.from({ length: maxPage + 1 }, (_, index) => index + 1)
             .filter((page) => page !== targetPageNum);
-          let inserted = attemptInsert(targetPageNum);
+          // 先往下讓，下面沒位子就看同一頁上面，整頁都放不下才搬去別頁
+          let inserted = attemptInsert(targetPageNum, displaced.row) || attemptInsert(targetPageNum);
           for (const page of fallbackPages) {
             if (inserted) break;
             inserted = attemptInsert(page);
@@ -4685,6 +4685,13 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
                                   key={widget.id}
                                   className={wDragging ? "widget-drag-wrap dragging" : "widget-drag-wrap"}
                                   onPointerDownCapture={(e) => handleItemPointerDown(e, "widget", widget.id, pageKey)}
+                                  // 長按進編輯後放開手指會補一個點擊；編輯中點元件只能搬動或刪除，不觸發裡面的按鈕
+                                  onClickCapture={editMode ? (e) => {
+                                    const target = e.target as HTMLElement;
+                                    if (target.closest(".widget-delete-btn") || shouldBypassDesktopItemPointerCapture(target)) return;
+                                    e.stopPropagation();
+                                    e.preventDefault();
+                                  } : undefined}
                                 >
                                   <WidgetRenderer widget={widget} onConfigChange={handleWidgetConfigChange} />
                                   {editMode && !wDragging && (
