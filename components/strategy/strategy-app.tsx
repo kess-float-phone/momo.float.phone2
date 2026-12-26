@@ -62,7 +62,7 @@ const seenBeats = new Set<string>();
 const pad2 = (n: number) => String(n).padStart(2, "0");
 
 /** 整頁的外框：底圖、標題列、右上選單、捲動區、底部兩顆（圖上的「自己回答」「回顧」） */
-function StrategyPage({ title, onBack, menu, foot, status, dialog, scrollKey, quiet, children }: {
+function StrategyPage({ title, onBack, menu, foot, status, dialog, scrollKey, keepTop, quiet, children }: {
     title: string;
     /** 字會疊在玫瑰上的內頁：深色時把底圖調淡 */
     quiet?: boolean;
@@ -74,10 +74,12 @@ function StrategyPage({ title, onBack, menu, foot, status, dialog, scrollKey, qu
     dialog?: ReactNode;
     /** 換一段就從頭看起 */
     scrollKey?: string;
+    /** 記住捲到哪：點進去再退回來停在原處 */
+    keepTop?: { current: number };
     children: ReactNode;
 }) {
     const scrollRef = useRef<HTMLDivElement>(null);
-    useEffect(() => { scrollRef.current?.scrollTo({ top: 0 }); }, [scrollKey]);
+    useEffect(() => { scrollRef.current?.scrollTo({ top: keepTop?.current ?? 0 }); }, [scrollKey, keepTop]);
     return (
         <PageShell title={title} onBack={onBack} className="strategy-app" rightAction={menu && <PageMenu items={menu} />}>
             <ArtBackdrop className={quiet ? "strategy-quiet" : ""} src={SCENE} darkSrc="/art/strategy/mist-dark.webp" tone="#f8e8ec" />
@@ -85,6 +87,7 @@ function StrategyPage({ title, onBack, menu, foot, status, dialog, scrollKey, qu
                 ref={scrollRef}
                 className="strategy-scroll"
                 data-foot={!!foot || undefined}
+                onScroll={keepTop && (e => { keepTop.current = e.currentTarget.scrollTop; })}
             >
                 {children}
             </div>
@@ -238,6 +241,7 @@ export function StrategyApp({ onClose }: { onClose: () => void }) {
     const [games, setGames] = useState<StrategyGame[]>([]);
     // 開場還在寫就回到「開新的一局」等它
     const [view, setView] = useState<View>(() => isGenerationRunning(NEW_GAME_RUN_KEY) ? { kind: "new", from: { kind: "main" } } : { kind: "main" });
+    const listTop = useRef(0);
 
     useEffect(() => {
         // 離開時寫好的那局就是最近的一局，直接看得到，不用再跳一次
@@ -260,7 +264,8 @@ export function StrategyApp({ onClose }: { onClose: () => void }) {
             <GameList
                 games={games}
                 chars={chars}
-                onBack={() => setView({ kind: "main" })}
+                keepTop={listTop}
+                onBack={() => { listTop.current = 0; setView({ kind: "main" }); }}
                 onOpen={id => setView({ kind: "main", id, fromList: true })}
                 onNew={() => setView({ kind: "new", from: view })}
             />
@@ -309,9 +314,10 @@ function EmptyStage({ chars, onBack, onNew }: { chars: CharLite[]; onBack: () =>
     );
 }
 
-function GameList({ games, chars, onBack, onOpen, onNew }: {
+function GameList({ games, chars, keepTop, onBack, onOpen, onNew }: {
     games: StrategyGame[];
     chars: CharLite[];
+    keepTop: { current: number };
     onBack: () => void;
     onOpen: (id: string) => void;
     onNew: () => void;
@@ -345,6 +351,7 @@ function GameList({ games, chars, onBack, onOpen, onNew }: {
         <StrategyPage
             title="所有的局"
             quiet
+            keepTop={keepTop}
             onBack={onBack}
             foot={<FootButton icon={<Plus size={18} strokeWidth={1.2} aria-hidden="true" />} label="開新的一局" disabled={chars.length === 0} onClick={onNew} />}
             dialog={deleteTarget && (
