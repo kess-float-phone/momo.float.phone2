@@ -1,3 +1,4 @@
+@import "./chat-photo-art.css";
 /* 聊天室「＋」打開的彈窗、訊息的彈窗和底部面板、AI 助手的彈窗：跟聊天室同一片天空、同一種淡玻璃。
    外層是 components/chat/room-sheet.tsx 的 .room-sheet；字的深淺照 data-hg-side。
    使用者自己設了背景、顏色、自訂 CSS 時外層沒有 data-room-art，整份不生效，照舊樣子。

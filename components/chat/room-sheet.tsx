@@ -6,14 +6,14 @@ import { trackSkySides } from "@/lib/home-glass-sides";
 import { skyLine } from "./use-chat-sky";
 
 /** 聊天室裡的彈窗外層：字和按鈕照天空的位置換深淺（樣式在 styles/chat-sheets-art.css）。
- *  本身不佔版面；聊天室沒有套天空（使用者自己設了背景、顏色、自訂 CSS）或深色時什麼都不標。
+ *  本身不佔版面；聊天室不是天空（使用者自己設了背景、顏色、自訂 CSS）或深色時什麼都不標。
  *  會捲的清單標 data-sheet-scroll，自己算自己的位置。 */
 export function RoomSheet({ children }: { children: ReactNode }) {
     const ref = useRef<HTMLDivElement>(null);
     useLayoutEffect(() => {
         const root = ref.current;
         const overlay = root?.querySelector<HTMLElement>(".modal-overlay, .chat-html-overlay");
-        const sky = root?.closest(".chat-room-wrapper[data-room-art]")?.querySelector<HTMLElement>(":scope > .chat-wallpaper");
+        const sky = root?.closest('.chat-room-wrapper[data-room-art=""]')?.querySelector<HTMLElement>(":scope > .chat-wallpaper");
         if (!overlay || !sky || document.documentElement.dataset.floatTheme === "dark") return;
         // 彈窗正在滑進來，不能直接量，用版面上的位置算
         const topOf = (part: HTMLElement) => {

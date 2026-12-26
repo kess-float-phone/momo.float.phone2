@@ -1,0 +1,246 @@
+// 使用者自己放背景圖時：看圖的亮暗決定用白玻璃深字還是暗玻璃白字，玻璃只厚到字剛好讀得到。
+// 一張圖只讀一次；螢幕比例變了用留著的小樣本重算，捲動和回覆時都不會碰。
+// 畫面用的是 components/chat/use-photo-tone.ts，樣式在 styles/chat-photo-art.css。
+
+export type PhotoToneName = "light" | "dark";
+/** 縮小後整張圖的顏色，RGBA 一格四個數字 */
+export type PhotoSample = { width: number; height: number; data: ArrayLike<number> };
+export type PhotoGlass = {
+  tone: PhotoToneName;
+  /** 圖夠暗：暗玻璃改成薄薄一層白，跟深色天空的泡泡一樣，才看得出是玻璃 */
+  lift: boolean;
+  /** 暗玻璃的顏色，跟著圖的色相；白玻璃和那層白不用 */
+  color: Rgb | null;
+  /** 玻璃多厚，0～MAX_VEIL */
+  veil: number;
+  /** 到上限還不夠時，字後面的暗暈（亮暈）多濃，0～1 */
+  halo: number;
+  /** 亮度的 5%、50%、95% 分位，0～1 */
+  luma: [number, number, number];
+};
+
+type Rgb = readonly [number, number, number];
+/** 兩種玻璃和上面的字，跟 styles/chat-photo-art.css 同一組。暗玻璃是夜藍，圖有明顯色相時改用那個顏色（nightGlass）。字用次要文字那一級，最淡的過了主要文字一定過 */
+export const PHOTO_GLASS: Record<PhotoToneName, { glass: Rgb; ink: Rgb; min: number }> = {
+  light: { glass: [248, 249, 252], ink: [30, 38, 56], min: 0.32 },
+  dark: { glass: [0, 18, 72], ink: [236, 239, 245], min: 0.22 },
+};
+export const MAX_VEIL = 0.6;
+/** 夠暗的圖上那層白：讀得到就用最多，連最少都讀不到就回到暗玻璃 */
+const LIFTS = [0.12, 0.1, 0.08, 0.06];
+/** 量出來要剛好過 4.5，多留一點給縮小取樣抹掉的細節 */
+const TARGET = 4.7;
+/** 最不利的位置：100 格裡只放過 1 格 */
+const WORST = 0.99;
+/** 取樣格子：直的螢幕大約 24×52 */
+const COLUMNS = 24;
+
+const channel = (value: number) => {
+  const c = value / 255;
+  return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+};
+export const luminance = (r: number, g: number, b: number) => 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
+export const contrast = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+
+const quantile = (sorted: number[], at: number) => sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * at))] ?? 0;
+
+/** 照 cover、置中，只留畫面上看得到的那一塊，一格一個顏色 */
+export function visiblePixels(sample: PhotoSample, ratio: number): Rgb[] {
+  const { width, height, data } = sample;
+  if (!width || !height || !(ratio > 0)) return [];
+  const shownWidth = Math.min(width, height * ratio);
+  const shownHeight = Math.min(height, width / ratio);
+  const left = (width - shownWidth) / 2;
+  const top = (height - shownHeight) / 2;
+  const rows = Math.max(1, Math.min(80, Math.round(COLUMNS / ratio)));
+  const pixels: Rgb[] = [];
+  for (let row = 0; row < rows; row++) {
+    for (let column = 0; column < COLUMNS; column++) {
+      const x = Math.min(width - 1, Math.floor(left + ((column + 0.5) / COLUMNS) * shownWidth));
+      const y = Math.min(height - 1, Math.floor(top + ((row + 0.5) / rows) * shownHeight));
+      const at = (y * width + x) * 4;
+      // 透明的地方後面是白底
+      const alpha = data[at + 3] / 255;
+      pixels.push([0, 1, 2].map((i) => data[at + i] * alpha + 255 * (1 - alpha)) as unknown as Rgb);
+    }
+  }
+  return pixels;
+}
+
+const mix = (pixel: Rgb, glass: Rgb, veil: number) => luminance(
+  pixel[0] + (glass[0] - pixel[0]) * veil,
+  pixel[1] + (glass[1] - pixel[1]) * veil,
+  pixel[2] + (glass[2] - pixel[2]) * veil,
+);
+
+/** 顏色比這個還淡的圖（最濃和最淡的色版差，0～255）就用夜藍 */
+const PLAIN = 26;
+
+/** 暗玻璃跟著圖的平均色相壓暗；再亮的底蓋到上限，白字都還讀得到 */
+export function nightGlass(pixels: Rgb[]): Rgb {
+  const mean = [0, 1, 2].map((i) => pixels.reduce((sum, pixel) => sum + pixel[i], 0) / (pixels.length || 1));
+  const low = Math.min(...mean);
+  const range = Math.max(...mean) - low;
+  if (range < PLAIN) return PHOTO_GLASS.dark.glass;
+  const pure = mean.map((value) => (value - low) / range);
+  for (let peak = 76; peak > 16; peak -= 4) {
+    const glass = pure.map((value) => Math.round(peak * (0.12 + 0.88 * value))) as unknown as Rgb;
+    if (contrast(1, mix([255, 255, 255], glass, MAX_VEIL)) >= TARGET) return glass;
+  }
+  return PHOTO_GLASS.dark.glass;
+}
+
+/** 在這個顏色上，字要讀得到至少要多厚 */
+export function veilFor(pixel: Rgb, tone: PhotoToneName, target = TARGET, glass: Rgb = PHOTO_GLASS[tone].glass): number {
+  const { ink } = PHOTO_GLASS[tone];
+  const text = luminance(...ink);
+  const enough = (veil: number) => {
+    const under = mix(pixel, glass, veil);
+    return (tone === "light" ? under > text : under < text) && contrast(under, text) >= target;
+  };
+  if (enough(0)) return 0;
+  let low = 0;
+  let high = 1;
+  for (let step = 0; step < 12; step++) {
+    const middle = (low + high) / 2;
+    if (enough(middle)) high = middle;
+    else low = middle;
+  }
+  return high;
+}
+
+/** 讀不到圖（跨網域、壞掉）時的保守值 */
+export function safeGlass(night: boolean): PhotoGlass {
+  return { tone: night ? "dark" : "light", lift: false, color: null, veil: MAX_VEIL, halo: 0.6, luma: [0, 0.5, 1] };
+}
+
+export function glassFor(pixels: Rgb[], night: boolean): PhotoGlass {
+  if (!pixels.length) return safeGlass(night);
+  const luma = pixels.map((pixel) => luminance(...pixel)).sort((a, b) => a - b);
+  const color = nightGlass(pixels);
+  const need = (tone: PhotoToneName) => quantile(pixels.map((pixel) => veilFor(pixel, tone, TARGET, tone === "dark" ? color : undefined)).sort((a, b) => a - b), WORST);
+  const dark = need("dark");
+  const light = night ? 1 : need("light");
+  // 淺色模式：哪一種比較薄用哪一種，差不多就用白玻璃
+  const tone: PhotoToneName = night || dark + 0.06 < light ? "dark" : "light";
+  const needed = tone === "dark" ? dark : light;
+  const ink = luminance(...PHOTO_GLASS.dark.ink);
+  const bright = [0, 1, 2].map((i) => quantile(pixels.map((pixel) => pixel[i]).sort((a, b) => a - b), WORST)) as unknown as Rgb;
+  const lift = tone === "dark" ? LIFTS.find((veil) => contrast(ink, mix(bright, [255, 255, 255], veil)) >= TARGET) : undefined;
+  return {
+    tone,
+    lift: lift !== undefined,
+    color: tone === "dark" && lift === undefined ? color : null,
+    veil: lift ?? Math.round(Math.min(MAX_VEIL, Math.max(PHOTO_GLASS[tone].min, needed)) * 100) / 100,
+    halo: Math.round(Math.min(1, Math.max(0, (needed - MAX_VEIL) * 8)) * 100) / 100,
+    luma: [quantile(luma, 0.05), quantile(luma, 0.5), quantile(luma, 0.95)],
+  };
+}
+
+/* ── 讀圖 ── */
+
+export type PhotoInfo = {
+  /** 可以放進 CSS 的網址；data: 太長，換成 blob: */
+  href: string;
+  /** 同一張圖的柔焦小檔，墊在標題列、輸入列和聊天資訊後面；做不出來就用原圖 */
+  soft: string;
+  /** 寬除以高 */
+  ratio: number;
+  /** 讀不到像素就是 null */
+  sample: PhotoSample | null;
+};
+
+const SAMPLE_SIDE = 160;
+const KEEP = 6;
+const read = new Map<string, PhotoInfo>();
+const reading = new Map<string, Promise<PhotoInfo | null>>();
+
+/** 圖的指紋：網址很短直接用，整張塞在字串裡的取頭、中、尾 */
+export function photoKey(url: string): string {
+  if (url.length <= 512) return url;
+  const middle = url.length >> 1;
+  return `${url.length}:${url.slice(0, 96)}:${url.slice(middle, middle + 96)}:${url.slice(-96)}`;
+}
+
+export const cachedPhoto = (url: string): PhotoInfo | undefined => read.get(photoKey(url));
+
+async function load(url: string): Promise<PhotoInfo | null> {
+  const image = new Image();
+  if (/^https?:/i.test(url)) image.crossOrigin = "anonymous";
+  image.src = url;
+  try {
+    await image.decode();
+  } catch {
+    if (!image.crossOrigin) return null;
+    // 不給跨網域讀：圖照樣顯示，只是量不到亮度
+    const plain = new Image();
+    plain.src = url;
+    try { await plain.decode(); } catch { return null; }
+    return { href: url, soft: url, ratio: plain.naturalWidth / plain.naturalHeight, sample: null };
+  }
+  const { naturalWidth: width, naturalHeight: height } = image;
+  if (!width || !height) return null;
+  let sample: PhotoSample | null = null;
+  try {
+    const scale = Math.min(1, SAMPLE_SIDE / Math.max(width, height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(width * scale));
+    canvas.height = Math.max(1, Math.round(height * scale));
+    const context = canvas.getContext("2d", { willReadFrequently: true });
+    if (context) {
+      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+      sample = { width: canvas.width, height: canvas.height, data: context.getImageData(0, 0, canvas.width, canvas.height).data };
+    }
+  } catch { /* 讀不到像素就用保守值 */ }
+  let href = url;
+  if (url.startsWith("data:")) {
+    try { href = URL.createObjectURL(await (await fetch(url)).blob()); } catch { /* 原本的網址也能用 */ }
+  }
+  // 先解好碼，換上去時才不會白一下
+  if (href !== url) {
+    const ready = new Image();
+    ready.src = href;
+    await ready.decode().catch(() => { href = url; });
+  }
+  const soft = sample ? await softCopy(image, width / height).catch(() => null) : null;
+  return { href, soft: soft ?? href, ratio: width / height, sample };
+}
+
+/** 縮到很小再一倍一倍放大，自然就是柔焦；不用 filter，iPhone 也做得出來 */
+function softCopy(image: HTMLImageElement, ratio: number): Promise<string | null> {
+  let from: CanvasImageSource = image;
+  for (const side of [320, 80, 40, 80, 160, 320, 640]) {
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(ratio < 1 ? side * ratio : side));
+    canvas.height = Math.max(1, Math.round(ratio < 1 ? side : side / ratio));
+    const context = canvas.getContext("2d");
+    if (!context) return Promise.resolve(null);
+    context.fillStyle = "#fff";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.imageSmoothingQuality = "high";
+    context.drawImage(from, 0, 0, canvas.width, canvas.height);
+    from = canvas;
+  }
+  return new Promise((resolve) => (from as HTMLCanvasElement).toBlob((blob) => resolve(blob ? URL.createObjectURL(blob) : null), "image/jpeg", 0.8));
+}
+
+/** 同一張圖只讀一次 */
+export function readPhoto(url: string): Promise<PhotoInfo | null> {
+  const key = photoKey(url);
+  const ready = read.get(key);
+  if (ready) return Promise.resolve(ready);
+  let job = reading.get(key);
+  if (!job) {
+    job = load(url).catch(() => null).then((info) => {
+      reading.delete(key);
+      if (info) {
+        read.set(key, info);
+        // 只留最近幾張；blob 網址不收回，還開著的畫面可能正在用
+        if (read.size > KEEP) read.delete(read.keys().next().value as string);
+      }
+      return info;
+    });
+    reading.set(key, job);
+  }
+  return job;
+}

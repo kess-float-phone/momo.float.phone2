@@ -207,8 +207,10 @@ import { MessageBubble, isStandaloneHtmlPreviewContent } from "./message-bubble"
 import { ScreenEffectSettingsModal } from "./screen-effect-settings-modal";
 
 type ChatSettingsPanelProps = {
-    /** 跟聊天室同一片天空；使用者自己設了背景、顏色或自訂 CSS 時是 false */
+    /** 跟聊天室同一片天空；使用者自己設了顏色或自訂 CSS 時是 false */
     art?: boolean;
+    /** 使用者自己放的背景圖；有的話鋪這張，不鋪天空 */
+    photo?: string | null;
     session: ChatSession;
     onClose: () => void;
     onJumpToMessage?: (messageId: string) => void;
@@ -334,6 +336,7 @@ function fileToAvatarDataUrl(file: File, maxSize = 640, quality = 0.86): Promise
 
 export function ChatSettingsPanel({
     art,
+    photo,
     session,
     onClose,
     onJumpToMessage,
@@ -1076,7 +1079,7 @@ export function ChatSettingsPanel({
     const displayedSearchMessages = searchMode ? searchResults : searchHistoryMessages;
 
     return (
-        <ChatInfoSky art={art}>
+        <ChatInfoSky art={art} photo={photo}>
         <PageShell title="聊天資訊" onBack={onClose} className="absolute inset-0 z-[100]">
             <AfterPaint>
             <div className="page-menu chat-info-menu">

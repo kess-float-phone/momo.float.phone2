@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { chatRoomArtAllowed, cloudMarks, muteBeautyPackChat, ownLookCss } from "../../lib/chat-room-art";
+import { chatPhotoArtAllowed, chatRoomArtAllowed, cloudMarks, muteBeautyPackChat, ownLookCss } from "../../lib/chat-room-art";
 
 const PACK = `/* float 自動主題美化包 v1.2.8 */
 html[data-float-dark~="chat"] .chat-room-wrapper .chat-input-bar { background: #000 !important; }
@@ -92,4 +92,12 @@ test("夜空的淡玻璃：越靠近地平線補得越厚，離開就回到 12% 
   assert.deepEqual([120, 210, 230, 280, 310, 350, 382, 390, 490, 510].map((top) => level(top)), ["", "", "haze", "bright", "hot", "hot", "bright", "haze", "haze", ""]);
   // 底圖放大時，亮的那一段跟著變寬
   assert.equal(level(210, 1.2), "haze");
+});
+
+test("自己放了背景圖：沒寫別的樣式才套新版面，只改字級也照舊", () => {
+    assert.equal(chatPhotoArtAllowed(""), true);
+    assert.equal(chatPhotoArtAllowed("/* .chat-bubble-role-user { font-size: 18px } */"), true);
+    assert.equal(chatPhotoArtAllowed(".chat-bubble-role-user { font-size: 18px }"), false);
+    assert.equal(chatPhotoArtAllowed(".chat-bubble-role-user { background: #95ec69 }"), false);
+    assert.equal(chatPhotoArtAllowed(":root { --c-bubble-self: #95ec69 }"), false);
 });

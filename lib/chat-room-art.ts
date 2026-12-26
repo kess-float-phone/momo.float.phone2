@@ -34,6 +34,14 @@ export function chatRoomArtAllowed(chatCss: string): boolean {
   return true;
 }
 
+/** 自己放了背景圖時更保守：只要還寫了別的樣式（字級、間距也算）就照舊，因為新版面的字級、間距會蓋過使用者的
+ *  @param chatCss 這個聊天室生效的自訂 CSS（全域聊天＋這一間） */
+export function chatPhotoArtAllowed(chatCss: string): boolean {
+  if (!chatRoomArtAllowed(chatCss) || /\{[^{}]*:[^{}]*\}/.test(ownLookCss(chatCss))) return false;
+  if (typeof document === "undefined") return true;
+  return ![...document.querySelectorAll(INJECTED)].some((node) => TOUCHES_ROOM.test(ownLookCss(node.textContent || "")));
+}
+
 /** sky.webp 的地平線在圖高 41.5%；上面是亮天空，下面是深色雲海。交界處深字白字一樣清楚的位置再低一點 */
 const HORIZON = 0.425;
 const ART_RATIO = 1290 / 2795;
