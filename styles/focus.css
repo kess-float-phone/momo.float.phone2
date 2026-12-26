@@ -326,3 +326,79 @@
 }
 .phone-shell[data-ui-motion="off"] .fcs-page > .page-body { scroll-behavior: auto; }
 .phone-shell[data-ui-motion="off"] .fcs-page .fcs-sheet * { transition: none; animation: none !important; }
+
+/* ── 使用者自己的顏色 ──
+   data-own、--own-* 由 components/ui/use-own-page.ts 寫在 .fcs-page 上；完全沒自訂時沒有這個記號，下面都不生效。
+   天空、玻璃錶盤、排版照新版，直接壓在天空上的字不換。這頁沒有卡片，使用者的卡片色用在選中的時長、陪你的人、次要按鈕、每天的紀錄；
+   強調色用在指針、進度、開始鈕、長條。權重借一個 id，輸給使用者自己寫的 CSS。 */
+.fcs-page[data-own~="var-text-title"]:not(#_) > .page-header { --c-text-title: var(--own-text-title); .page-back-btn { color: var(--fcs-ink-soft); } }
+
+/* 使用者在 CSS 寫明整頁的底：天空換成使用者的底，字跟著選深淺 */
+.fcs-page[data-own~="body"]:not(#_) {
+  --fcs-ink: var(--own-ink-body);
+  --fcs-ink-soft: var(--own-ink-body);
+  --fcs-ink-title: var(--own-ink-body);
+  --fcs-on-cloud: var(--own-ink-body);
+  --fcs-on-cloud-soft: var(--own-ink-body);
+  --fcs-line: color-mix(in srgb, var(--own-ink-body) 58%, transparent);
+  --fcs-line-soft: color-mix(in srgb, var(--own-ink-body) 34%, transparent);
+  --fcs-hair: color-mix(in srgb, var(--own-ink-body) 20%, transparent);
+  --fcs-hand: var(--own-icon-active, var(--own-ink-body));
+  --fcs-hand-lit: var(--own-icon-active, var(--own-ink-body));
+  &.is-scrolled { --system-header: var(--own-paint-body); }
+  &::after { content: none; }
+  .fcs-sheet { background: none; }
+  .fcs-sky { display: none; }
+  .fcs-clock { --fcs-ink: var(--own-ink-body); --fcs-ink-title: var(--own-ink-body); }
+  /* 原本的玻璃片照地平線分兩段，沒有天空就整片一樣 */
+  .fcs-clock::before { background: color-mix(in srgb, var(--own-ink-body) 4%, transparent); }
+  .fcs-ticks { stroke: var(--fcs-line); }
+  .fcs-arc { stroke: var(--fcs-hand); }
+  .fcs-progress { text-shadow: none; }
+  .fcs-stats { border-top-color: var(--fcs-hair); > span { color: inherit; } }
+  .fcs-day > i { background: var(--fcs-hair); }
+  .fcs-day b { background: var(--fcs-hand); }
+}
+.fcs-page[data-own~="head"]:not(#_) { --fcs-ink-title: var(--own-ink-head); --fcs-ink-soft: var(--own-ink-head); .fcs-sheet { --fcs-ink-title: var(--fcs-ink); } }
+
+/* 強調色 */
+.fcs-page[data-own~="var-icon-active"]:not(#_) {
+  --fcs-hand: var(--own-icon-active);
+  --fcs-hand-lit: var(--own-icon-active);
+  .fcs-arc { stroke: var(--own-icon-active); }
+  .fcs-btn:not(.fcs-btn-quiet) { border-color: var(--own-icon-active); background: var(--own-icon-active); color: var(--own-on-accent); }
+  .fcs-day b { background: color-mix(in srgb, var(--own-icon-active) 62%, #fff); }
+  .fcs-day:last-child b { background: var(--own-icon-active); }
+}
+
+/* 卡片色；只設字色時墊亮（深字）或墊暗（淺字） */
+.fcs-page[data-own~="veil-light"]:not(#_) { --plate: rgb(248 249 252 / 78%); --plate-pop: #f8f9fc; }
+.fcs-page[data-own~="veil-dark"]:not(#_) { --plate: rgb(20 26 40 / 60%); --plate-pop: #141a28; }
+.fcs-page:is([data-own~="veil-light"], [data-own~="veil-dark"]):not(#_) { --plate-ink: var(--own-text-title); }
+.fcs-page[data-own~="card"]:not(#_) { --plate: var(--own-card); --plate-pop: var(--own-panel, var(--own-card)); --plate-ink: var(--own-ink-card); }
+.fcs-page:is([data-own~="veil-light"], [data-own~="veil-dark"], [data-own~="card"]):not(#_) {
+  :is(.fcs-pick, .fcs-week, .fcs-btn-quiet, .fcs-avatar) {
+    --fcs-pop: var(--plate-pop);
+    --fcs-on-cloud: var(--plate-ink);
+    --fcs-on-cloud-soft: var(--plate-ink);
+    --fcs-line: var(--own-card-border, color-mix(in srgb, var(--plate-ink) 26%, transparent));
+    color: var(--plate-ink);
+  }
+  :is(.fcs-btn-quiet, .fcs-avatar) { border-color: var(--fcs-line); background: var(--plate); }
+  /* 底往外多一點，裡面的位置不動 */
+  :is(.fcs-pick, .fcs-week) {
+    isolation: isolate;
+    border-bottom-color: transparent;
+    &::before { content: ""; position: absolute; inset: 0 -10px; z-index: -1; border: 1px solid var(--fcs-line); border-radius: 14px; background: var(--plate); }
+  }
+  .fcs-week::before { bottom: -8px; }
+  .fcs-pick > svg { color: var(--own-icon, inherit); }
+  .fcs-pill > i { border-color: var(--own-card-border, color-mix(in srgb, var(--plate-ink) 26%, transparent)); background: var(--plate); }
+  .fcs-chip { position: relative; &[aria-pressed="true"] { color: var(--plate-ink); } }
+  .fcs-day > i { background: color-mix(in srgb, var(--plate-ink) 12%, transparent); }
+  .fcs-day b { background: color-mix(in srgb, var(--own-icon-active, var(--plate-ink)) 58%, transparent); }
+  .fcs-day:last-child b { background: var(--own-icon-active, var(--plate-ink)); }
+}
+.fcs-page:is([data-own~="veil-light"], [data-own~="veil-dark"], [data-own~="card"]):not([data-own~="var-icon-active"], #_) .fcs-btn { border-color: var(--own-card-border, color-mix(in srgb, var(--plate-ink) 26%, transparent)); background: var(--plate); color: var(--plate-ink); }
+/* 使用者替按鈕鋪了底、沒寫字色 */
+.fcs-page[data-own~="btn"]:not(#_) .fcs-btn { color: var(--own-ink-btn); }
