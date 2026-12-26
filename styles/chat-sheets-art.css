@@ -183,6 +183,8 @@ body:has(.phone-shell[data-ui-motion="off"]) .chat-room-wrapper.chat-room-wrappe
 html:root:root:root:root .mascot-chat-session.chat-room-wrapper[data-room-art] {
   & .mascot-inline-images :is(img, .mascot-inline-image-loading), & .mascot-inline-image-loading { border-radius: 14px; background: rgb(255 255 255 / 10%); }
   & .mascot-pending-thumb { border: 1px solid var(--room-dock-line); background: rgb(255 255 255 / 14%); }
+  /* 輸入列兩排、比一般聊天室高：量到實高之前先留夠，最後一句才不會被蓋住 */
+  --chat-bottom-reserve: calc(66px + max(34px, env(safe-area-inset-bottom, 0px)));
   /* 兩排的輸入列：下面那排按鈕讓開底部橫線；鍵盤打開時不多留 */
   &:not([data-keyboard="open"]) > .chat-input-bar { padding-bottom: calc(max(34px, env(safe-area-inset-bottom, 0px)) + 4px); }
 }
@@ -191,11 +193,11 @@ html:root:root:root:root .mascot-chat-session.chat-room-wrapper[data-room-art] {
 html:root:root:root:root .mascot-chat-session.chat-room-wrapper[data-room-art] {
   & > .page-header .page-title { font-family: var(--float-art-serif); font-size: calc(20px * var(--app-text-scale, 1)); font-weight: 400; letter-spacing: .04em; }
   & [data-role="user"] > .chat-msg-avatar:not(:has(img)) { border: 1px solid rgb(255 255 255 / 40%); background: rgb(255 255 255 / 26%); & svg { stroke: var(--room-title); stroke-width: 1.5; } }
-  & [data-at~="glass"] > .chat-msg-avatar:not(:has(img)) svg, & [data-at~="glass"][data-role="user"] > .chat-msg-avatar:not(:has(img)) svg { stroke: #fff; }
+  & [data-role="user"] > .chat-msg-avatar[data-at~="glass"]:not(:has(img)) svg { stroke: #fff; }
   & .room-sheet .ui-icon-circle { border: .7px solid var(--sheet-line); background: var(--sheet-back); color: var(--sheet-ink); }
 }
 /* 主人格提示詞：上面沒有說明文字，輸入框一樣從雲海開始，整段都是白字 */
-.chat-info-root .chat-info-sky .chat-info-sub .theme-section-page > .ui-textarea:first-child { grid-row: 2; min-height: 180px !important; & + div { grid-row: 3; } }
+.chat-info-root .chat-info-sky .chat-info-sub .theme-section-page > .ui-textarea:first-child { grid-row: 2; height: 100%; min-height: 180px !important; & + div { grid-row: 3; } }
 
 /* 送禮面板：欄位不被清單擠扁；矮螢幕面板會碰到標題列，標題跟著退淡 */
 html:root:root:root:root .chat-room-wrapper[data-room-art] {
