@@ -319,13 +319,42 @@
 .shelf .tools .manage[aria-pressed="true"] { color: var(--green); }
 .count { margin: auto 0 0; padding: 26px 0 calc(14px + var(--home-bar, 0px)); text-align: center; font-size: var(--art-small); color: var(--ink-soft); }
 
-/* 自訂背景時，字底下墊一層紙才讀得到 */
-.shelf[data-custom] {
-  --system-header: color-mix(in srgb, var(--c-panel) 66%, transparent);
-  --c-header-bg: var(--system-header);
-  --field: color-mix(in srgb, var(--c-panel) 84%, transparent);
+/* 自訂背景：圖照原樣，只有字後面墊一層薄玻璃。深字或淺字、玻璃多厚由 reading-photo.ts 看圖決定；
+   彈窗在 .page 外面，還是原本的紙色 */
+.shelf[data-custom] .page {
+  --ink: #26221e;
+  --ink-soft: #2f2b27;
+  --green: #2b3a2f;
+  --pill: #4d6356;
+  --track: rgb(38 34 30 / 20%);
+  /* 標題列的字色吃這個變數 */
+  --reading-text-color: var(--ink);
+  --field: rgb(255 255 255 / 30%);
+  --field-edge: rgb(255 255 255 / 62%);
 }
-.shelf[data-custom] .below { background: color-mix(in srgb, var(--c-panel) 88%, transparent); }
+/* 標題和搜尋後面同一片玻璃，往下淡掉 */
+.shelf[data-custom] .page::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 auto;
+  height: calc(var(--head) + 76px);
+  pointer-events: none;
+  background: linear-gradient(var(--glass) calc(100% - 34px), transparent);
+}
+.shelf[data-photo-tone="dark"] .page {
+  --ink: #fdfbf8;
+  --ink-soft: #ece7e0;
+  --green: #fdfbf8;
+  --pill: #b9d0be;
+  --track: rgb(255 250 243 / 26%);
+  --field: rgb(255 250 243 / 6%);
+  --field-edge: rgb(255 250 243 / 42%);
+}
+.shelf[data-custom] .below { background: var(--glass); }
+.shelf[data-custom] .page :is(:global(.page-header), .search, .below) { text-shadow: 0 0 5px var(--glass-halo); }
+.shelf[data-custom] .page .pill > span { background: #566b5d; box-shadow: none; color: #fffdf8; text-shadow: none; }
+.shelf[data-photo-tone="dark"] .page .pill > span { background: none; box-shadow: inset 0 0 0 1px rgb(255 250 243 / 62%); }
 
 .importing {
   position: absolute;
@@ -401,5 +430,4 @@
 :where([data-float-theme="dark"][data-float-dark="app"]) .track { height: 3.6px; }
 :where([data-float-theme="dark"][data-float-dark="app"]) .recent + .tools { margin: 15.5px 22px 0; padding: 5px 0 0; border-top: 1px solid rgb(255 250 243 / 38%); }
 :where([data-float-theme="dark"][data-float-dark="app"]) .shelf .recent + .tools button { margin-inline: -11px; }
-:where([data-float-theme="dark"][data-float-dark="app"]) .shelf[data-custom] { --system-header: color-mix(in srgb, var(--c-panel) 84%, transparent); }
 .bookend :global([data-solid]) { filter: brightness(1.24); }

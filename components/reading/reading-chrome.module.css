@@ -68,6 +68,24 @@
   --reading-warm-ink: var(--rd-ink);
 }
 
+/* 用自己的圖又沒選過文字顏色：看圖挑深字或淺字，字後面有同色的暈。便利貼和共讀浮窗在自己的紙上，不跟著換 */
+.chrome [data-photo-ink] { --photo-ink: #211e1b; }
+.chrome [data-photo-ink="dark"] { --photo-ink: #f6f3ee; }
+.chrome.chrome [data-photo-ink] :is(:global(.reading-header), :global(.reading-immersive-page), :global(.reading-paragraph), :global(.reading-line)) { --reading-text-color: var(--photo-ink); }
+.chrome.chrome [data-photo-ink] :is(:global(.reading-header), :global(.reading-paragraph), :global(.reading-line)) { text-shadow: 0 0 6px var(--glass-halo); }
+.chrome.chrome [data-own-ink] :is(:global(.reading-header), :global(.reading-paragraph), :global(.reading-line)) { text-shadow: 0 0 2px var(--own-ink-halo), 0 0 5px var(--own-ink-halo), 0 0 9px var(--own-ink-halo); }
+.chrome.chrome :is([data-photo-ink], [data-own-ink]) :global(.reading-footnote-ref) { color: var(--photo-ink, var(--reading-text-color)); }
+.chrome.chrome [data-photo-ink] :global(.reading-loading-view:not(.reading-loading-view--overlay)) { --reading-warm-ink: var(--photo-ink); }
+.chrome.chrome :is(:global(.reading-annotation), :global(.reading-ann-pin)) { text-shadow: none; }
+.chrome.chrome :global(.reading-ann-pin-tag) { --reading-text-color: #5f4520; }
+.chrome [data-photo-ink="light"] :global(.reading-app-surface .text-center) { --c-danger: #7d231b; }
+.chrome [data-photo-ink="dark"] :global(.reading-app-surface .text-center) { --c-danger: #f7bfb3; }
+/* 頁碼原本在左下，被共讀按鈕蓋住一半 */
+.chrome :not([data-vertical]) > * > :global(.reading-immersive-page) { left: auto; right: 24px; }
+.chrome [data-photo-ink] :global(.reading-immersive-page.opacity-35) { opacity: .85; }
+/* 選了淺色字時，共讀按鈕的字不能跟著變白，它在自己的紙上 */
+.chrome.chrome :is(:global(.reading-bottom-avatar), :global(.reading-chat-launch), :global(.reading-chat-float-title), :global(.reading-chat-float-trigger), :global(.reading-chat-float-close)) { --reading-text-color: var(--rd-ink); }
+
 /* 夜晚：內頁自己的卡片、共讀浮窗、註釋記號也用同一套暖棕，不留全站的藍 */
 :where([data-float-theme="dark"][data-float-dark="app"]) .chrome :global(.reading-app-surface[data-immersive]) {
   --c-page-body-bg: var(--rd-paper);

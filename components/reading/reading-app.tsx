@@ -6,6 +6,8 @@ import { ReadingShelf } from "./reading-shelf";
 import { ReadingViewer } from "./reading-viewer";
 import { BookFlight, prefersStill, type FlightRect } from "./reading-book-flight";
 import { PanelExit } from "./reading-panel-exit";
+import { toneOf } from "@/lib/own-ink";
+import { useReadingPhoto } from "./reading-photo";
 import { wallSpot } from "./reading-book";
 import bookStyles from "./reading-book.module.css";
 import shelfStyles from "./reading-shelf.module.css";
@@ -127,6 +129,10 @@ export default function ReadingApp({ onClose }: Props) {
     };
 
     const defaultInk = isDefaultReadingTextColor(appearance.textColor);
+    const photo = useReadingPhoto(backgroundUrl, rootRef, ready);
+    // 選過文字顏色就照使用者的，圖也不加玻璃，只在字後面墊一圈暈
+    const pagePhoto = defaultInk ? photo : null;
+    const ownInkHalo = photo && !defaultInk ? { ["--own-ink-halo" as "--own-ink-halo"]: toneOf(appearance.textColor) === "light" ? "rgb(8 10 14 / .8)" : "rgb(255 255 255 / .8)" } as CSSProperties : undefined;
     const appearanceStyle = {
         ["--reading-font-family" as "--reading-font-family"]: resolveReadingFontFamily(appearance.fontFamily, customFontFamily),
         ["--reading-font-size" as "--reading-font-size"]: `${appearance.fontSize}px`,
@@ -173,7 +179,7 @@ export default function ReadingApp({ onClose }: Props) {
 
     return (
         <div ref={rootRef} className={`absolute inset-0 ${chromeStyles.chrome}${defaultInk ? " reading-default-ink" : ""}${backgroundUrl ? " reading-on-image" : ""}`} style={appearanceStyle}>
-            <div ref={shelfRef} className={bookStyles.layer} data-away={activeBook && !flight ? "" : undefined}>
+            <div ref={shelfRef} className={bookStyles.layer} style={photo?.shelf} data-away={activeBook && !flight ? "" : undefined}>
                 <ReadingShelf
                     active={!activeBook}
                     takenId={flight?.book.id ?? activeBook?.id}
@@ -181,10 +187,11 @@ export default function ReadingApp({ onClose }: Props) {
                     onClose={onClose}
                     appearance={appearance}
                     backgroundUrl={backgroundUrl}
+                    photoTone={photo?.tone}
                     onSaveAppearance={handleSaveAppearance}
                 />
             </div>
-            <div ref={viewerRef} className={bookStyles.layer} data-away={activeBook || flight ? undefined : ""} data-flight={flight ? "" : undefined} aria-hidden={!activeBook}>
+            <div ref={viewerRef} className={bookStyles.layer} data-away={activeBook || flight ? undefined : ""} data-flight={flight ? "" : undefined} data-photo-ink={pagePhoto?.tone} data-own-ink={ownInkHalo ? "" : undefined} data-vertical={appearance.writingMode === "vertical" ? "" : undefined} style={pagePhoto ? { ...pagePhoto.shelf, ...pagePhoto.page } : ownInkHalo} aria-hidden={!activeBook}>
                 {lastBookRef.current && (
                     <ReadingViewer book={lastBookRef.current} onBack={closeBook} writingMode={appearance.writingMode} />
                 )}
