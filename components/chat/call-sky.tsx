@@ -2,8 +2,12 @@
 
 import { useEffect, type RefObject } from "react";
 import { ArtBackdrop } from "@/components/ui/art-backdrop";
-import { trackSkySides } from "@/lib/home-glass-sides";
-import { skyLine } from "./use-chat-sky";
+import { SKY_LINE_BELOW, trackSkySides } from "@/lib/home-glass-sides";
+
+/** 天空底圖 1290×2795、置中鋪滿；地平線在圖高 41.6% 的地方 */
+function skyLine({ clientWidth: width, clientHeight: height }: HTMLElement): number {
+    return height / 2 - Math.max(height, width * 2795 / 1290) * 0.084 + SKY_LINE_BELOW;
+}
 
 /** 聊天室那片天空，固定不動；鍵盤打開、通話畫面變矮時也不跟著縮 */
 export function CallSky() {

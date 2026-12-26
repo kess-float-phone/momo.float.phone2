@@ -136,9 +136,9 @@
 .chat-room-wrapper:is([data-own~="veil-light"], [data-own~="veil-dark"]):not(#_) .room-sheet { --sheet-plate: var(--plate); --sheet-word: var(--ink); --sheet-word-soft: var(--soft); }
 .chat-room-wrapper[data-own~="panel"]:not(#_) .room-sheet { --sheet-plate: var(--own-panel); --sheet-word: var(--own-ink-panel); --sheet-word-soft: var(--own-soft-panel); }
 .chat-room-wrapper:is([data-own~="card"], [data-own~="veil-light"], [data-own~="veil-dark"], [data-own~="panel"]):not(#_) .room-sheet {
-  &, [data-hg-side], :is(.modal-dialog, .modal-sheet, .media-modal, .room-sheet-panel) {
+  &, :is(.modal-dialog, .modal-sheet, .media-modal, .room-sheet-panel) {
     --sheet-glass: var(--sheet-plate);
-    --sheet-band: transparent;
+    --sheet-lift: none;
     --sheet-ink: var(--sheet-word);
     --sheet-soft: var(--sheet-word-soft);
     --sheet-line: color-mix(in srgb, var(--sheet-word) 20%, transparent);
@@ -159,7 +159,7 @@
 .chat-info-root[data-own~="panel"]:not(#_) :is(.modal-dialog, .modal-sheet, .chat-info-sheet) { --plate: var(--own-panel); --ink: var(--own-ink-panel); --soft: var(--own-soft-panel); }
 .chat-info-root:is([data-own~="veil-light"], [data-own~="veil-dark"], [data-own~="card"]):not(#_) .chat-info-sky :is(.menu-group, .modal-dialog, .modal-sheet, .chat-info-sheet),
 .chat-info-root[data-own~="panel"]:not(#_) .chat-info-sky :is(.modal-dialog, .modal-sheet, .chat-info-sheet) {
-  &, [data-hg-side] {
+  & {
     --sky-glass: var(--plate);
     --sky-panel: var(--plate);
     --sky-ink: var(--ink);
@@ -169,6 +169,10 @@
     --sky-line: var(--own-card-border, color-mix(in srgb, var(--ink) 14%, transparent));
     --sky-rim: var(--own-card-border, color-mix(in srgb, var(--ink) 24%, transparent));
     --sky-btn-edge: var(--sky-rim);
+    --sky-lift: none;
+    --sky-field: color-mix(in srgb, var(--ink) 7%, transparent);
+    --sky-btn: color-mix(in srgb, var(--ink) 8%, transparent);
+    --sky-go: color-mix(in srgb, var(--ink) 15%, transparent);
     --photo-inner: color-mix(in srgb, var(--ink) 7%, transparent);
     --photo-go: color-mix(in srgb, var(--ink) 15%, transparent);
     --photo-ink: var(--ink);

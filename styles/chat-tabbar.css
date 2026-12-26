@@ -163,26 +163,9 @@
   --dock-line: rgb(255 255 255 / 20%);
   --dock-filter: blur(10px) contrast(.8) brightness(.79) saturate(1.3);
 }
-/* 淺色：卡片是霧白的，分頁列也用同一種霧白配深字，卡片捲到後面不會變成一塊灰。
-   使用者把卡片、頁面或選中的字改成淺字那一路時，照舊用上面的暗玻璃 */
-html:not([data-float-theme="dark"]) .phone-shell .chat-app[data-dock]:not([data-own~="rows-light"], [data-own~="card-light"], [data-own~="post-light"], [data-own~="veil-dark"], [data-own~="list-light"], [data-own~="listbody-light"], [data-own~="feed-light"], [data-own~="docktab-light"]) > .chat-tab-bar {
-  --tabbar-active: #a8431b;
-  --dock-tint: linear-gradient(rgb(250 252 255 / 76%), rgb(232 240 254 / 70%));
-  --dock-thumb: linear-gradient(rgb(255 255 255 / 86%), rgb(255 255 255 / 54%));
-  --dock-line: rgb(255 255 255 / 80%);
-  --dock-filter: blur(14px) saturate(1.5);
-  box-shadow: 0 1px 3px rgb(16 26 60 / 12%), 0 8px 24px rgb(16 26 60 / 22%);
-  .chat-tab { color: #2b3754 !important; }
-  .chat-tab-active { color: var(--tabbar-active) !important; }
-  .chat-tab-active .chat-tab-label { text-shadow: none; }
-  .chat-tab-active .chat-tab-icon svg { filter: none; }
-  .chat-tab-thumb { box-shadow: inset 0 0 0 .7px rgb(255 255 255 / 80%), 0 1px 5px rgb(30 48 96 / 14%); }
-  .chat-tab-badge.chat-tab-badge { box-shadow: 0 0 0 1.5px rgb(255 255 255 / 80%) !important; }
-}
 /* 不支援模糊時給實一點的底 */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .phone-shell .chat-app[data-dock] > .chat-tab-bar.chat-tab-bar { --dock-tint: rgb(236 242 253 / 97%) !important; }
-  .phone-shell .chat-app[data-dock]:is([data-own~="rows-light"], [data-own~="card-light"], [data-own~="post-light"], [data-own~="veil-dark"], [data-own~="list-light"], [data-own~="listbody-light"], [data-own~="feed-light"], [data-own~="docktab-light"]) > .chat-tab-bar.chat-tab-bar { --dock-tint: rgb(64 70 94 / 97%) !important; }
+  .phone-shell .chat-app[data-dock] > .chat-tab-bar.chat-tab-bar { --dock-tint: rgb(64 70 94 / 97%) !important; }
   :where([data-float-theme="dark"][data-float-dark="app"]) .phone-shell .chat-app[data-dock] > .chat-tab-bar.chat-tab-bar { --dock-tint: rgb(48 49 53 / 97%) !important; }
 }
 /* 沒有分頁列的內頁：捲到底時最後一個按鈕離底部橫條夠遠 */

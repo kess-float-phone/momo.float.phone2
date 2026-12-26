@@ -1,8 +1,8 @@
-/** 背景固定、內容捲動時，一列一列照位置換深字或淺字，背景就不用壓暗。
+/** 通話畫面用（components/chat/call-sky.tsx）：字直接壓在天空上，一列一列照位置選深字或淺字。會捲動的頁面不用這個，改用固定的霧面玻璃（styles/frost.css）。
  *  標記：data-hg-side="sky"｜"clouds"（中心過了交界再多走 slack 才換，停在交界不會來回閃）；data-hg-near＝在交界附近。
- *  捲動時不量，跨過交界那一刻才動一次。這裡只標記，顏色由各 App 自己的樣式決定（設定、現實世界在 styles/home-glass.css）。 */
+ *  捲動時不量，跨過交界那一刻才動一次。這裡只標記，顏色在 styles/chat-call-art.css。 */
 
-/** 交界放在地平線下面幾 px：一過地平線就換白字。設定、現實世界、聊天、角色、記帳都用這個 */
+/** 交界放在地平線下面幾 px：一過地平線就換白字 */
 export const SKY_LINE_BELOW = 6;
 
 export type SkySidesOptions = {
@@ -19,8 +19,6 @@ export type SkySidesOptions = {
 /** 比這矮的整塊當一列；比這高就往裡面找 */
 const ROW = 84;
 const SKIP = ".modal-overlay, .viewport-log-overlay, .multi-select-float-bar, .wb-select-bar, .mem-undo-bar, .fixed, [hidden], script, style";
-/** 標了這個的不管多矮都往裡面一行一行找（同一塊裡字很小、又會跨過交界的清單） */
-const SPLIT = "[data-hg-split]";
 const WHOLE = ".rw-now, .compose-photo-block, p, textarea, input, select, img, svg, video, table, pre";
 
 function rowsOf(root: HTMLElement): Element[] {
@@ -30,7 +28,7 @@ function rowsOf(root: HTMLElement): Element[] {
         const { height } = element.getBoundingClientRect();
         if (!height && !element.childElementCount) return;
         const text = [...element.childNodes].some(node => node.nodeType === Node.TEXT_NODE && node.textContent?.trim());
-        if (height && !element.matches(SPLIT) && (height <= ROW || !element.childElementCount || text || element.matches(WHOLE))) found.push(element);
+        if (height && (height <= ROW || !element.childElementCount || text || element.matches(WHOLE))) found.push(element);
         else for (const child of element.children) walk(child);
     };
     for (const child of root.children) walk(child);

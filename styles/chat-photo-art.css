@@ -217,6 +217,12 @@ html:root:root:root:root:root .chat-room-wrapper[data-room-art="photo"] {
   --sheet-go: var(--photo-go);
   --sheet-glass: var(--photo-tint);
   --sheet-shade: var(--photo-shadow);
+  --sheet-lift: none;
+  --sheet-blur: 6px;
+  --sheet-edge: var(--photo-line);
+  --sheet-danger: var(--photo-danger);
+  --sheet-danger-back: var(--photo-go);
+  --sheet-solid: var(--photo-solid);
   --sheet-dot: var(--photo-on);
   & .room-sheet :is(.modal-dialog, .modal-sheet, .media-modal, .room-sheet-panel) { border-color: var(--photo-line); background: var(--sheet-glass) !important; --c-danger: var(--photo-danger); }
   & .room-sheet :is(.ui-btn-danger, .ui-btn-soft-danger) { --sheet-ink: var(--photo-danger); background: var(--photo-go) !important; }
@@ -267,6 +273,13 @@ html:root:root:root .chat-info-root[data-photo] .chat-list-page.chat-info-sky {
   --sky-deep: #fff;
   --sky-under: none;
   --sky-press: var(--photo-inner);
+  --sky-lift: none;
+  --sky-chip: var(--photo-pill);
+  --sky-field: var(--photo-inner);
+  --sky-flat: var(--sky-glass);
+  --sky-btn: var(--photo-inner);
+  --sky-go: var(--photo-go);
+  --sky-danger: var(--photo-danger);
   --sky-dot: var(--photo-on);
   --sky-behind: .05;
   --info-on: var(--photo-on);

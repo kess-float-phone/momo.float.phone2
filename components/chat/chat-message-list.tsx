@@ -12,7 +12,6 @@ import { PENDING_REPLY_PREFIX } from "@/lib/friend-request-engine";
 import { clearRequestsForCharacter, dispatchFriendRequestUpdated } from "@/lib/friend-request-storage";
 import { UserProfilePanel } from "./user-profile-panel";
 import { useChatEntrance } from "./use-chat-entrance";
-import { useChatSky } from "./use-chat-sky";
 import { ArtBackdrop } from "@/components/ui/art-backdrop";
 import { PageShell } from "@/components/ui/page-shell";
 import { GroupCreateModal } from "./group-create-modal";
@@ -104,7 +103,6 @@ type ChatMessageListProps = {
 export function ChatMessageList({ onCloseApp, activeSession, onSelectSession, onSelectMascot, onSessionsLoaded }: ChatMessageListProps) {
     const pageRef = React.useRef<HTMLDivElement>(null);
     const enter = useChatEntrance("messages", pageRef);
-    useChatSky(pageRef);
     // 分頁籤黏到標題列下面時才補一片天空遮住捲過去的列
     const horizonRef = React.useRef<HTMLDivElement>(null);
     useEffect(() => {

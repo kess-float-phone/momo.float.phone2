@@ -135,7 +135,7 @@ export function RedPacketModal({ mode, isGroup, currencySymbol = "$", onSend, on
                     <div className="text-white ts-16 font-semibold">{title}</div>
                 </div>
                 <div className="p-5 flex flex-col gap-3.5">
-                    <div data-hg-split="">
+                    <div>
                         <div className="ts-12 text-[var(--c-icon)] mb-1.5">金額</div>
                         <div className="flex items-center gap-2">
                             <span

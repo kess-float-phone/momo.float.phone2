@@ -86,7 +86,7 @@ export function RealWorldApp({ onClose }: { onClose: () => void }) {
   const [chars, setChars] = useState<CharLite[]>([]);
   const [openId, setOpenId] = useState<string | null>(null);
   // 跟設定同一套；桌面也能直接打開這頁，所以自己掛
-  useHomeGlass(true, openId ?? "");
+  useHomeGlass();
   const [busy, setBusy] = useState(false);
   const [refreshMsg, setRefreshMsg] = useState("");
   const [, setTick] = useState(0);

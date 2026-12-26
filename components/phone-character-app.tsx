@@ -39,7 +39,7 @@ import {
 import { WorldTabStrip, WorldCaseSheet, NewWorldSheet } from "@/components/character/world-tabs";
 import { SignatureField, useSignatureDraft } from "@/components/character/signature-field";
 import { OwnCSS, useOwnCSS, useOwnInk, useOwnText, type InkSpot } from "@/components/ui/own-css";
-import { LongText, SkyFile, useSkyPanels } from "@/components/character/sky-file";
+import { useSkyPanels } from "@/components/character/sky-file";
 import { RelationLinkDialog, RelationPairSheet } from "@/components/character/relation-dialogs";
 import { loadMomentsConfig, saveMomentsConfig } from "@/lib/moments-storage";
 import type { CanvasBgItem } from "@/lib/character-types";
@@ -2395,7 +2395,7 @@ function CharArchiveView({
   );
 
   const archiveFrame = (
-    <SkyFile editing={isEditing}>
+    <div className="cs-file" data-editing={isEditing}>
       <section className="cs-hero">
         <button
           ref={heroPhotoRef}
@@ -2477,13 +2477,13 @@ function CharArchiveView({
         <h3>人設</h3>
         {isEditing
           ? <AutoResizingTextarea value={persona} onChange={setPersona} placeholder="背景、個性、說話方式…" label="人設" minHeight={140} />
-          : <LongText text={persona || "還沒寫人設"} />}
+          : <p>{persona || "還沒寫人設"}</p>}
         {(isEditing || personality.trim()) && (
           <>
             <h3>性格</h3>
             {isEditing
               ? <AutoResizingTextarea value={personality} onChange={setPersonality} placeholder="幾個字形容他的性格" label="性格" minHeight={72} />
-              : <LongText text={personality} />}
+              : <p>{personality}</p>}
           </>
         )}
         {/* 簡量人設 — 注入到同世界有關係角色的上下文，防對方 OOC */}
@@ -2504,7 +2504,7 @@ function CharArchiveView({
             {briefError && <small className="cs-error"><ErrorText text={briefError} /></small>}
             {isEditing
               ? <AutoResizingTextarea value={briefPersona} onChange={setBriefPersona} placeholder="按「AI 生成」濃縮人設，或自己寫 100～200 字" label="簡量人設" minHeight={72} />
-              : <LongText text={briefPersona} />}
+              : <p>{briefPersona}</p>}
           </>
         )}
       </section>
@@ -2594,7 +2594,7 @@ function CharArchiveView({
           <button type="button" className="cs-row cs-row-danger" onClick={() => setConfirmDelete(true)}><Trash2 size={17} /><span className="cs-row-label">刪除角色</span></button>
         </section>
       )}
-    </SkyFile>
+    </div>
   );
 
 

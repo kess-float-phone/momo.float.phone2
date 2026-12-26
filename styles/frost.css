@@ -3,41 +3,46 @@
    濃度是量過的：--frost-ink、--frost-soft 壓在整張天空最亮和最暗的地方都過 4.5。
    會捲的東西不用 backdrop-filter；光澤靠上緣一條亮邊、上濃下淡的底和一層柔影。 */
 :root,
-html[data-float-theme="dark"]:not([data-float-dark~="app"]) .phone-shell :is(.char-app, .ledger-page) {
+html[data-float-theme="dark"]:not([data-float-dark~="app"]) :is(.char-app, .ledger-page, .chat-list-page) {
   /* 卡片、對方的泡泡 */
-  --frost: linear-gradient(rgb(255 255 255 / 92%), rgb(238 244 255 / 86%));
+  --frost: linear-gradient(rgb(255 255 255 / 88%), rgb(232 241 255 / 82%));
+  /* 同一種玻璃的單色：只收顏色、不收漸層的地方用 */
+  --frost-flat: rgb(243 248 255 / 85%);
   /* 自己的泡泡：同一種玻璃，透一點天空藍 */
-  --frost-me: linear-gradient(rgb(206 224 255 / 95%), rgb(180 206 250 / 92%));
+  --frost-me: linear-gradient(rgb(206 224 255 / 90%), rgb(180 206 252 / 84%));
   /* 彈窗：後面有柔焦，可以再透一點 */
-  --frost-panel: linear-gradient(rgb(254 255 255 / 90%), rgb(238 244 255 / 84%));
+  --frost-panel: linear-gradient(rgb(255 255 255 / 87%), rgb(232 241 255 / 81%));
   /* 泡泡外的小字、日期、通知條 */
-  --frost-chip: rgb(222 234 255 / 84%);
+  --frost-chip: rgb(222 234 255 / 78%);
   /* 卡片裡的欄位、次要按鈕、主要按鈕 */
-  --frost-field: rgb(120 146 196 / 11%);
-  --frost-btn: rgb(120 146 196 / 15%);
+  --frost-field: rgb(104 148 236 / 11%);
+  --frost-btn: rgb(104 148 236 / 16%);
   --frost-go: linear-gradient(rgb(196 214 246 / 92%), rgb(174 198 240 / 92%));
   --frost-ink: #1b2540;
-  --frost-soft: #44506d;
+  --frost-soft: #38445f;
   --frost-accent: #2a4f8c;
   --frost-danger: #9c2433;
   --frost-hair: rgb(52 74 122 / 13%);
+  --frost-line: rgb(52 74 122 / 24%);
   --frost-edge: rgb(255 255 255 / 78%);
   --frost-lift: inset 0 1px 0 rgb(255 255 255 / 92%), inset 0 0 0 .6px rgb(255 255 255 / 60%), 0 1px 2px rgb(20 32 70 / 8%), 0 6px 18px rgb(20 32 70 / 14%);
 }
 html[data-float-theme="dark"][data-float-dark~="app"],
-html[data-float-theme="dark"] :is(.chat-app, .chat-room-wrapper, .chat-info-root, .moments-modal) {
-  --frost: linear-gradient(rgb(84 95 113 / 83%), rgb(64 74 90 / 82%));
+html[data-float-theme="dark"] :is(.chat-room-wrapper, .moments-art, .moments-modal) {
+  --frost: linear-gradient(rgb(74 86 105 / 76%), rgb(56 67 84 / 72%));
+  --frost-flat: rgb(66 77 95 / 75%);
   --frost-me: linear-gradient(rgb(217 228 246 / 88%), rgb(190 205 230 / 84%));
-  --frost-panel: linear-gradient(rgb(80 91 109 / 82%), rgb(58 67 82 / 84%));
+  --frost-panel: linear-gradient(rgb(72 84 103 / 78%), rgb(54 64 80 / 76%));
   --frost-chip: rgb(50 59 74 / 76%);
-  --frost-field: rgb(255 255 255 / 9%);
-  --frost-btn: rgb(255 255 255 / 12%);
-  --frost-go: linear-gradient(rgb(255 255 255 / 25%), rgb(255 255 255 / 17%));
+  --frost-field: rgb(255 255 255 / 6%);
+  --frost-btn: rgb(255 255 255 / 7%);
+  --frost-go: linear-gradient(rgb(98 128 186 / 54%), rgb(78 106 162 / 54%));
   --frost-ink: #f7f8fa;
-  --frost-soft: #dfe3ea;
+  --frost-soft: #e8ebf1;
   --frost-accent: #dbe6fb;
   --frost-danger: #ffcfca;
   --frost-hair: rgb(255 255 255 / 13%);
+  --frost-line: rgb(255 255 255 / 26%);
   --frost-edge: rgb(255 255 255 / 20%);
   --frost-lift: inset 0 1px 0 rgb(255 255 255 / 20%), inset 0 0 0 .6px rgb(255 255 255 / 10%), 0 1px 2px rgb(6 10 18 / 16%), 0 8px 20px rgb(6 10 18 / 24%);
 }

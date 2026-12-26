@@ -132,7 +132,6 @@ export function GiftPickerModal({ gifts, isGroup, recipients = [], onSend, onClo
                                     type="button"
                                     onClick={() => setSelectedGiftId(gift.id)}
                                     data-on={selected || undefined}
-                                    data-hg-split=""
                                     className="room-sheet-gift w-full rounded-2xl p-3 text-left flex gap-3 transition-transform active:scale-[0.99]"
                                     style={{
                                         background: selected ? "color-mix(in srgb, var(--c-success) 16%, var(--c-input))" : "color-mix(in srgb, var(--c-input) 88%, var(--c-card))",
@@ -147,7 +146,7 @@ export function GiftPickerModal({ gifts, isGroup, recipients = [], onSend, onClo
                                     >
                                         {gift.previewIcon || <Gift size={22} />}
                                     </div>
-                                    <div data-hg-split="" className="min-w-0 flex-1">
+                                    <div className="min-w-0 flex-1">
                                         <div className="ts-14 font-semibold truncate">{gift.productName}</div>
                                         <div className="ts-12 text-[var(--c-icon)] mt-1 truncate">
                                             {gift.merchantLabel} · {gift.quantityLabel}

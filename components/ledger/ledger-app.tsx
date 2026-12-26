@@ -10,7 +10,6 @@ import { OwnCSS, type InkSpot } from "@/components/ui/own-css";
 import { PageShell } from "@/components/ui/page-shell";
 import { RollingNumber } from "@/components/ui/rolling-number";
 import { useOwnPage } from "@/components/ui/use-own-page";
-import { SKY_LINE_BELOW, trackSkySides } from "@/lib/home-glass-sides";
 import { loadCharacters } from "@/lib/character-storage";
 import { pickDefaultCharacterId } from "@/lib/recent-character";
 import { localDateString } from "@/lib/future-letters";
@@ -28,14 +27,8 @@ import {
 
 type CharLite = { id: string; name: string };
 const LIST_PAGE = 60;
-/** 明細每幾筆包成一組：捲動換色時只重算那一組，不會動到整張清單 */
+/** 明細每幾筆包成一組：畫面外的不用重排，不會動到整張清單 */
 const LIST_BATCH = 20;
-
-/** 往下滑時一列一列換深字或白字的單位（圓環那一塊永遠在天空上，不用換）。只有已經畫出來的明細會被找到 */
-const SKY_ROWS = [
-  ".ledger-budget", ".ledger-kinds", ".ledger-amount", ".ledger-cats", ".ledger-cat-btn", ".ledger-extra",
-  ".ledger-heading", ".ledger-cat", ".ledger-select", ".ledger-line-btn", ".ledger-panel > .ledger-hint", ".ledger-sums", ".ledger-recap", ".ledger-item",
-].join(",");
 
 /** 使用者替這幾塊鋪了底、沒改字色時，要自己選深字或淺字（顏色怎麼用寫在 ledger.css 最後一段） */
 const INK_SPOTS: Record<string, InkSpot> = {
@@ -111,31 +104,6 @@ export function LedgerApp({ onClose }: { onClose: () => void }) {
   const amountRef = useRef<HTMLInputElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const own = useOwnPage(bodyRef, ".ledger-page", INK_SPOTS);
-
-  // 背景固定，字照位置換色。第一次捲動才開始看；停在最上面時每一行本來就是對的顏色
-  useEffect(() => {
-    const body = bodyRef.current;
-    if (!body) return;
-    let stop = () => {};
-    const start = () => {
-      stop = trackSkySides(body, {
-        // 地平線離捲動區上緣的距離，跟 ledger.css 的 .ledger-backdrop 同一組數字
-        horizon: () => body.clientWidth ? 277.6 - body.clientWidth * .005 + SKY_LINE_BELOW : null,
-        rows: scroller => scroller.querySelectorAll(SKY_ROWS),
-      });
-    };
-    // 只在離開、回到最上面那一刻動一次；回到最上面就跟沒滑過一樣，不留字影
-    let scrolled = false;
-    const onScroll = () => {
-      const next = body.scrollTop > 1;
-      if (next === scrolled) return;
-      scrolled = next;
-      body.toggleAttribute("data-scrolled", next);
-    };
-    body.addEventListener("scroll", start, { once: true, passive: true });
-    body.addEventListener("scroll", onScroll, { passive: true });
-    return () => { body.removeEventListener("scroll", start); body.removeEventListener("scroll", onScroll); stop(); };
-  }, []);
 
   useEffect(() => {
     const d = loadLedger();

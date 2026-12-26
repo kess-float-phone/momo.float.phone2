@@ -1,7 +1,6 @@
 "use client";
 
 import { useLayoutEffect } from "react";
-import { SKY_LINE_BELOW, trackSkySides } from "@/lib/home-glass-sides";
 import { splitBackgroundLayers } from "@/lib/ios-status-bar-edge";
 import { fitWallpaper, HOME_GLASS_VEIL_MAX, ownsPalette, readWallpaperTone, type WallpaperFit, type WallpaperTone } from "@/lib/home-glass";
 
@@ -80,54 +79,10 @@ function letModalsLeave(shell: HTMLElement): () => void {
   };
 }
 
-/** 桌面天空（置中鋪滿）的交界：地平線在圖高 36.97%，一過地平線就換白字 */
-const SKY_RATIO = 852 / 1846;
-function wallpaperHorizon({ clientWidth: width, clientHeight: height }: HTMLElement): number | null {
-  if (!width || !height) return null;
-  const drawn = Math.max(height, width / SKY_RATIO);
-  return (height - drawn) / 2 + drawn * 0.3697 + SKY_LINE_BELOW;
-}
-
-/** 彈窗、底部面板也照位置換字色：標題、按鈕各算一列，內容區自己會捲、自己找列。
- *  位置用排版座標（offsetTop），滑進來的動畫不影響。關掉時留著顏色讓它淡出，真的拿掉才停。 */
-const PANELS = ".modal-dialog, .modal-sheet, .modal-expand, .binding-picker-dialog, .viewport-log-panel";
-const PANEL_SCROLLERS = ".modal-body, .binding-picker-body";
-function trackPanels(shell: HTMLElement, wallpaper: HTMLElement): () => void {
-  const tracked = new Map<HTMLElement, () => void>();
-  const horizonIn = (element: HTMLElement) => () => {
-    const line = wallpaperHorizon(wallpaper);
-    if (line === null) return null;
-    let top = 0;
-    for (let at: HTMLElement | null = element; at && at !== shell; at = at.offsetParent as HTMLElement | null) {
-      top += at.offsetTop;
-      if (at.matches(".modal-overlay, .viewport-log-overlay")) break;
-    }
-    return line - top;
-  };
-  const sync = () => {
-    for (const [panel, stop] of tracked) if (!panel.isConnected) { stop(); tracked.delete(panel); }
-    for (const panel of shell.querySelectorAll<HTMLElement>(PANELS)) {
-      if (tracked.has(panel)) continue;
-      const stops = [trackSkySides(panel, { horizon: horizonIn(panel), rows: root => [...root.children].filter(child => !child.matches(PANEL_SCROLLERS)) })];
-      for (const body of panel.querySelectorAll<HTMLElement>(PANEL_SCROLLERS)) stops.push(trackSkySides(body, { horizon: horizonIn(body) }));
-      tracked.set(panel, () => stops.forEach(stop => stop()));
-    }
-  };
-  sync();
-  // 只有真的多了、少了彈窗才找
-  const isPanel = (node: Node) => node instanceof HTMLElement && (node.matches(".modal-overlay, .viewport-log-overlay") || !!node.querySelector(".modal-overlay, .viewport-log-overlay"));
-  const observer = new MutationObserver(records => {
-    if (records.some(record => [...record.addedNodes, ...record.removedNodes].some(isPanel))) sync();
-  });
-  observer.observe(shell, { childList: true, subtree: true });
-  return () => { observer.disconnect(); tracked.forEach(stop => stop()); };
-}
-
 /** 設定、現實世界的背景與玻璃：淺色就是桌面那張天空（含使用者自己換的桌布），深色是同一個構圖的夜空。
  *  畫面掛著時在 .phone-shell 標 data-home-glass，樣式都在 styles/home-glass.css。
- *  sky＝用這一套的顏色；own＝使用者改過配色，顏色照她的，只換線條和字。
- *  page：現在是哪一頁；換頁時重新看有哪些列（淺色的內建天空才需要一列一列換字色）。 */
-export function useHomeGlass(active = true, page = "") {
+ *  sky＝用這一套的顏色；own＝使用者改過配色，顏色照她的，只換線條和字。 */
+export function useHomeGlass(active = true) {
   useLayoutEffect(() => {
     const shell = document.querySelector<HTMLElement>(".phone-shell");
     const wallpaper = shell?.querySelector<HTMLElement>(".phone-wallpaper");
@@ -178,29 +133,4 @@ export function useHomeGlass(active = true, page = "") {
       for (const name of ["--hg-veil", ...FIT_VARS]) shell.style.removeProperty(name);
     };
   }, [active]);
-
-  useLayoutEffect(() => {
-    const shell = document.querySelector<HTMLElement>(".phone-shell");
-    const wallpaper = shell?.querySelector<HTMLElement>(".phone-wallpaper");
-    if (!active || !shell || !wallpaper) return;
-    let stop: (() => void) | null = null;
-    let now = "";
-    const apply = () => {
-      // 夜色、自己換的桌布、自己的配色都是整頁同一種字色
-      const { floatTheme } = document.documentElement.dataset;
-      const body = shell.querySelector<HTMLElement>(".phone-app-pane .page-shell > .page-body");
-      const next = shell.dataset.homeGlass === "sky" && floatTheme !== "dark" && !wallpaper.hasAttribute("data-custom") && body ? "on" : "off";
-      if (next === now) return;
-      now = next;
-      stop?.();
-      if (next !== "on" || !body) { stop = null; return; }
-      const stops = [trackSkySides(body, { horizon: () => wallpaperHorizon(wallpaper) }), trackPanels(shell, wallpaper)];
-      stop = () => stops.forEach(end => end());
-    };
-    apply();
-    const observer = new MutationObserver(apply);
-    observer.observe(wallpaper, { attributes: true, attributeFilter: ["data-custom"] });
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-float-theme"] });
-    return () => { observer.disconnect(); stop?.(); };
-  }, [active, page]);
 }

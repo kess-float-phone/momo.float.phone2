@@ -138,7 +138,7 @@ export function PhoneSettingsApp({ onClose, onNotice }: SettingsPageProps) {
     const leftHome = useRef(false);
     if (currentPage !== "main") leftHome.current = true;
     // 背景與玻璃；現實世界自己會掛（桌面也能直接打開），打開它時這裡先放手
-    useHomeGlass(currentPage !== "realworld", currentPage);
+    useHomeGlass(currentPage !== "realworld");
     // 角色電腦：施工中彈窗（返回 / 仍要看看）
     const pageBodyRef = useRef<HTMLDivElement | null>(null);
 
