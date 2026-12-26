@@ -1,0 +1,118 @@
+依序：拍別人、合照、只拍景物、沒寫名字
+共呼叫 4 次生圖 API
+
+── 第 1 次：POST https://image.novelai.net/ai/generate-image
+參考圖：沒有帶
+
+{
+  "input": "best quality, 黑色長髮，琥珀色眼睛, 周遠拍林澄",
+  "model": "nai-diffusion-4-5-full",
+  "action": "generate",
+  "parameters": {
+    "width": 832,
+    "height": 1216,
+    "scale": 5,
+    "sampler": "k_euler",
+    "steps": 28,
+    "n_samples": 1,
+    "ucPreset": 0,
+    "qualityToggle": true,
+    "sm": false,
+    "sm_dyn": false,
+    "dynamic_thresholding": false,
+    "controlnet_strength": 1,
+    "legacy": false,
+    "add_original_image": false,
+    "uncond_scale": 1,
+    "cfg_rescale": 0,
+    "noise_schedule": "karras",
+    "negative_prompt": ""
+  }
+}
+
+── 第 2 次：POST https://image.novelai.net/ai/generate-image
+參考圖：沒有帶
+
+{
+  "input": "best quality, 周遠: 銀色短髮，左眼下有痣, 林澄: 黑色長髮，琥珀色眼睛, 周遠和林澄合照",
+  "model": "nai-diffusion-4-5-full",
+  "action": "generate",
+  "parameters": {
+    "width": 832,
+    "height": 1216,
+    "scale": 5,
+    "sampler": "k_euler",
+    "steps": 28,
+    "n_samples": 1,
+    "ucPreset": 0,
+    "qualityToggle": true,
+    "sm": false,
+    "sm_dyn": false,
+    "dynamic_thresholding": false,
+    "controlnet_strength": 1,
+    "legacy": false,
+    "add_original_image": false,
+    "uncond_scale": 1,
+    "cfg_rescale": 0,
+    "noise_schedule": "karras",
+    "negative_prompt": ""
+  }
+}
+
+── 第 3 次：POST https://image.novelai.net/ai/generate-image
+參考圖：沒有帶
+
+{
+  "input": "best quality, 周遠拍晚霞，畫面裡沒有人",
+  "model": "nai-diffusion-4-5-full",
+  "action": "generate",
+  "parameters": {
+    "width": 832,
+    "height": 1216,
+    "scale": 5,
+    "sampler": "k_euler",
+    "steps": 28,
+    "n_samples": 1,
+    "ucPreset": 0,
+    "qualityToggle": true,
+    "sm": false,
+    "sm_dyn": false,
+    "dynamic_thresholding": false,
+    "controlnet_strength": 1,
+    "legacy": false,
+    "add_original_image": false,
+    "uncond_scale": 1,
+    "cfg_rescale": 0,
+    "noise_schedule": "karras",
+    "negative_prompt": ""
+  }
+}
+
+── 第 4 次：POST https://image.novelai.net/ai/generate-image
+參考圖：沒有帶
+
+{
+  "input": "best quality, 銀色短髮，左眼下有痣, 1boy, smile",
+  "model": "nai-diffusion-4-5-full",
+  "action": "generate",
+  "parameters": {
+    "width": 832,
+    "height": 1216,
+    "scale": 5,
+    "sampler": "k_euler",
+    "steps": 28,
+    "n_samples": 1,
+    "ucPreset": 0,
+    "qualityToggle": true,
+    "sm": false,
+    "sm_dyn": false,
+    "dynamic_thresholding": false,
+    "controlnet_strength": 1,
+    "legacy": false,
+    "add_original_image": false,
+    "uncond_scale": 1,
+    "cfg_rescale": 0,
+    "noise_schedule": "karras",
+    "negative_prompt": ""
+  }
+}

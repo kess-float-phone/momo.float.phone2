@@ -1,0 +1,13 @@
+周遠拍晚霞，描述寫明沒有人
+共呼叫 1 次生圖 API
+
+── 第 1 次：POST https://images.fake.local/v1/images/generations
+參考圖：沒有帶
+
+{
+  "model": "gpt-image-2",
+  "prompt": "周遠拍窗外的晚霞，畫面裡沒有人
+
+【拍攝者】周遠是拿著鏡頭的人，禁止出現在畫面裡。",
+  "size": "1024x1536"
+}
