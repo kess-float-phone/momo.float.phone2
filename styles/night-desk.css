@@ -43,7 +43,7 @@
   box-shadow: 0 6px 26px rgb(10 16 23 / 26%), inset 0 0 0 .6px rgb(255 255 255 / 14%);
 }
 /* 天氣卡墊的淡底原本偏紫，夜空上改中性灰 */
-[data-float-theme="dark"][data-float-dark="app"] .phone-shell:not([data-widget-effect="transparent"]) .icon-grid .wg-weather::before { background: linear-gradient(rgb(24 32 42 / 12%), rgb(24 32 42 / 34%)); }
+[data-float-theme="dark"][data-float-dark="app"] .phone-shell:not([data-widget-effect="transparent"]) .icon-grid :where(.widget-wrap:not([data-wallpaper-text="dark"])) .wg-weather::before { background: linear-gradient(rgb(24 32 42 / 12%), rgb(24 32 42 / 34%)); }
 [data-float-theme="dark"][data-float-dark="app"] .phone-shell[data-app="resources"] .ui-swipe-action[data-variant="delete"] { background: #a94f49; }
 /* 沒有封面的歌、音樂 App 的空畫面：白天用晨昏的天空，夜裡換成同一片夜空 */
 :where([data-float-theme="dark"][data-float-dark="app"]) img[src="/dusk-sky.webp"] { content: url("/art/home/sky-dark.webp"); }
