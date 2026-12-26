@@ -3400,3 +3400,18 @@ textarea.xhs-profile-edit-pill.xhs-profile-edit-bio {
 .xhs-app { --xhs-bottom: max(34px, var(--home-bar, env(safe-area-inset-bottom, 0px))); }
 .xhs-app:has(:read-write:focus) { --xhs-bottom: 0px; }
 .xhs-app .xhs-tabbar { padding-bottom: max(12px, var(--xhs-bottom)); }
+
+/* 性別符號置中，按鈕跟旁邊的欄位同高 */
+.xhs-app .xhs-profile-edit-gender button {
+  position: relative; padding: 0; height: auto; min-height: calc(var(--art-body) * 1.6 + 18px);
+}
+.xhs-app .xhs-profile-edit-gender button::after { content: ""; position: absolute; inset: -2px 0; }
+/* 個人頁分頁：底線在字的下面 */
+.xhs-app .cp-xhs-profile-tabs button { min-height: 44px; }
+.xhs-app .cp-xhs-profile-tabs button.is-active::after { bottom: 4px; height: 2px; }
+/* 發布新筆記的三個欄位：跟編輯資料同一種圓角底 */
+.xhs-app .xhs-publish-sheet :is(.xhs-publish-title-input, .xhs-publish-body-input, .xhs-publish-tag-input) {
+  box-sizing: border-box; padding: 9px 13px; border: 0; border-radius: 11px; background: var(--c-input);
+}
+.xhs-app .xhs-publish-sheet :is(.xhs-publish-title-input, .xhs-publish-tag-input) { min-height: 44px; }
+.xhs-app .xhs-publish-sheet .xhs-publish-tag-input input { min-width: 0; min-height: 26px; padding: 0; background: transparent; }

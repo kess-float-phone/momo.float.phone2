@@ -754,3 +754,8 @@
 [data-ui-motion="off"] :is(.gh-tabs, .gh-nav > div)::after,
 [data-ui-motion="off"] :is(.gh-case, .gh-pill > span, .gh-cover-own, .gh-dots i) { transition: none; }
 [data-ui-motion="off"] .gh-info-main, [data-ui-motion="off"] .gh-slide[aria-hidden="false"] .gh-case-shell::after { animation: none; }
+
+/* 舊版欄位跟上面的區塊一樣：不墊色塊，標題和輸入框對齊同一條邊 */
+.phone-shell .game-hub-root .game-hub-scroll--page .game-advanced-details { background: transparent; border-radius: 0; }
+.game-hub-root .game-hub-scroll--page .game-advanced-details summary { min-height: 44px; padding: 0; }
+.game-hub-root .game-hub-scroll--page .game-advanced-details[open] .game-studio-panel + .game-studio-panel { margin-top: 24px; }

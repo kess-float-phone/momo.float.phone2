@@ -1494,6 +1494,7 @@
 .story-directory-row[data-active="true"]::before { content: ""; position: absolute; left: -22px; top: 14px; bottom: 14px; width: 4px; border-radius: 0 3px 3px 0; background: var(--story-foil); }
 .story-app-shell :is(.story-directory-open strong, .story-directory-open input) { font: var(--float-weight, 400) var(--art-body)/1.45 var(--story-font); color: var(--story-ink); }
 .story-directory-open { padding: 6px 8px 6px 0; }
+.story-directory-open input:not(:focus) { text-overflow: ellipsis; }
 .story-directory-row:has(.story-branch-memory) .story-directory-open { grid-column: 2 / -1; }
 .story-directory-row:has(.story-branch-memory) .story-directory-actions { grid-column: 2 / -1; justify-content: space-between; }
 .story-app-shell .story-branch-export { width: 44px; height: 44px; background: transparent; color: var(--story-caption); }

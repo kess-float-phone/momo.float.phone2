@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { ArrowRight, Send, Archive, MapPin, ListOrdered, Plus, Trash2, ChevronRight, Loader2, AlertCircle, X } from "lucide-react";
 import { BackIcon, HideIcon, MoreIcon, PauseIcon, PlayIcon, ReplayIcon, ReviewIcon, ShowIcon, VnAvatar, VnFadeLayers, VoiceIcon, breakVnLine, readVnTones, type VnTones } from "./vn-ui";
@@ -988,7 +988,7 @@ export function VnPlayer({ characterId, chapterIndex, onClose, onChapterEnd, vnT
           <div className="vn-title">漫卷</div>
           <button type="button" className="vn-topbar-btn" onClick={() => setShowMenu((open) => !open)} aria-label="更多" aria-expanded={showMenu}><MoreIcon /></button>
         </div>
-        <p className="vn-place">{currentChapter?.title}{placeName && <><span aria-hidden="true">・</span>{placeName}</>}</p>
+        <p className="vn-place" style={{ "--vn-busy": tones?.mist ?? 0 } as CSSProperties}>{currentChapter?.title}{placeName && <><span aria-hidden="true">・</span>{placeName}</>}</p>
       </div>
       {showMenu && (
         <div className="vn-menu-layer" onClick={(e) => { e.stopPropagation(); setShowMenu(false); }}>

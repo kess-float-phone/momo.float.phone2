@@ -421,8 +421,8 @@ export function VnAssetPage({ onNotice }: VnAssetPageProps) {
               {nameUse === "taken" ? "已經有同名的場景"
                 : nameUse === "alias" ? `舊章節的「${pendingName.trim()}」會改用這張`
                 : tab === "scenes"
-                ? "AI 會通過這個名稱在創作中引用該場景"
-                : "AI 會通過這個名稱在創作中引用該立繪"}
+                ? "AI 會用這個名稱在創作中引用該場景"
+                : "AI 會用這個名稱在創作中引用該立繪"}
             </div>
             <input
               ref={nameInputRef}

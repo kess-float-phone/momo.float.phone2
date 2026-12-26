@@ -65,6 +65,7 @@
 .adv-lobby {
   --c-adv-mood-name: var(--parch-fg);
   --adv-debug-weight: 400;
+  --adv-debug-pad: 40px 22px 14px 26px; /* 讓開紙張上緣的摺痕和左邊的捲邊 */
   --c-adv-text: var(--parch-fg);
   --c-adv-text-dim: var(--parch-dim);
   --c-adv-text-muted: var(--parch-dim);
