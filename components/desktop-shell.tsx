@@ -2697,12 +2697,30 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
     editDragRef.current = null;
     editTapRef.current = null;
     if (ghostRef.current) ghostRef.current.style.display = "none";
-    // Save layout, dock, folders and widgets once on exit
+    saveDesktopArrangement();
+  }
+
+  function saveDesktopArrangement() {
     kvSet(ICON_LAYOUT_STORAGE_KEY, JSON.stringify(layoutRef.current));
     kvSet(DOCK_LAYOUT_STORAGE_KEY, JSON.stringify(dockRef.current));
     writeDesktopFolders(foldersRef.current);
     saveWidgets(widgetsRef.current);
   }
+
+  // 整理桌面時放下就存，沒按「完成」就關掉 App 也不會白排。
+  // 還拿在手上時不存：拖到一半是暫時的樣子，取消會整個還原。
+  useEffect(() => {
+    if (!editMode || dragItem) return;
+    const save = () => {
+      if (!editDragRef.current?.active) saveDesktopArrangement();
+    };
+    const timer = window.setTimeout(save, 250);
+    window.addEventListener("pagehide", save);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("pagehide", save);
+    };
+  }, [editMode, dragItem, layout, dock, folders, widgets]);
 
   /** 資料夾只剩 ≤1 個成員就地解散：剩下的圖示頂回 tile 的格子 */
   function dissolveFolderIfTiny(folderId: string) {
