@@ -1114,6 +1114,8 @@ export function DesktopShell({ initialThemeProfile, initialThemeAssets }: Deskto
   const backgroundRunSeqRef = useRef(0);
   const pendingCustomAppBackgroundToolsRef = useRef<Map<string, PendingCustomAppBackgroundTool>>(new Map());
   const [resourcesInitialPage, setResourcesInitialPage] = useState<ResourceSubPage>("main");
+  /** 從漫卷進漫卷資源的，按返回要回漫卷 */
+  const [resourcesFromVn, setResourcesFromVn] = useState(false);
   const [dwellingMounted, setDwellingMounted] = useState(false);
   const [xiaohongshuMounted, setXiaohongshuMounted] = useState(false);
   const [xiaohongshuBusy, setXiaohongshuBusy] = useState(false);
@@ -2424,7 +2426,10 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
       openWorldBuilder(meta.path);
       return;
     }
-    if (builtinIconId === "resources") setResourcesInitialPage("main");
+    if (builtinIconId === "resources") {
+      setResourcesInitialPage("main");
+      setResourcesFromVn(false);
+    }
     if (builtinIconId === "chat") setChatInitSessionId(null);
     setActiveApp(builtinIconId);
   }
@@ -2495,6 +2500,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
         setAppMarketLaunchContext(nextAppId === "appmarket" ? launchContextRecord : null);
         if (detail.appId === "resources") {
           setResourcesInitialPage(detail.resourcePage === "vn_assets" || detail.resourcePage === "memory" ? detail.resourcePage : "main");
+          setResourcesFromVn(detail.returnTo === "vnmode");
         }
         setActiveApp(nextAppId as DesktopIconId);
         if (detail.sessionId) setChatInitSessionId(detail.sessionId);
@@ -4130,6 +4136,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
           onClose={() => setActiveApp(null)}
           onNotice={setNotice}
           initialPage={resourcesInitialPage}
+          onBackFromVnAssets={resourcesFromVn ? () => setActiveApp("vnmode") : undefined}
         />
       );
     }
