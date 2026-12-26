@@ -1315,7 +1315,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                                                             <input className="ui-slider" type="range" min="0" max="2" step="any" value={preset.frequency_penalty} disabled={!enabledGenerationParameters.has("frequency_penalty")} onChange={(e) => updatePreset(preset.id, { frequency_penalty: Math.round(parseFloat(e.target.value) * 100) / 100 })} />
                                                             <div className="ui-slider-hints">
                                                                 <span className="ui-slider-hint">自然口癖</span>
-                                                                <span className="ui-slider-hint">杜絕車軲轆話</span>
+                                                                <span className="ui-slider-hint">避免重複囉嗦</span>
                                                             </div>
                                                         </div>
 
@@ -2190,7 +2190,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                                 <div className="flex flex-col gap-2">
                                     {([
                                         { id: "highlight", label: "標亮顯示", desc: "符合的條目變亮，其他變暗" },
-                                        { id: "only-show", label: "僅顯示", desc: "只顯示匹配條目，隱藏其它" },
+                                        { id: "only-show", label: "僅顯示", desc: "只顯示符合的條目，隱藏其他" },
                                         { id: "collapse", label: "僅摺疊", desc: "相鄰同類條目摺疊為摘要，可點選展開/收起；再次點選退出摺疊" },
                                         { id: "group-collapse", label: "同類摺疊", desc: "所有同類條目摺疊成一組（不管分散在哪）；再次點選退出摺疊" },
                                     ] as const).map(opt => {

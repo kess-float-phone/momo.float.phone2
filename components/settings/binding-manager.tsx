@@ -1113,7 +1113,7 @@ export function BindingManager() {
                                     }}
                                     className="g-card binding-app-card"
                                     style={bindingAccentStyle(app.color)}
-                                    aria-label={`${app.label}全域應用綁定`}
+                                    aria-label={`${app.label}全域 App 設定`}
                                 >
                                     <span className="binding-app-icon">
                                         {app.iconDataUrl ? (
@@ -1157,7 +1157,7 @@ export function BindingManager() {
                                         }}
                                         className="g-card binding-app-card"
                                         style={bindingAccentStyle(app.color)}
-                                        aria-label={`${app.label}應用綁定`}
+                                        aria-label={`${app.label} App 設定`}
                                     >
                                         <span className="binding-app-icon">
                                             {app.iconDataUrl ? (

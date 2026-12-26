@@ -673,6 +673,8 @@ html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:not(:has
 /* 彈窗打開時，後面那頁的內容退淡，不和彈窗裡的字疊在一起 */
 .phone-shell[data-home-glass="sky"] .page-body :has(.modal-overlay) > :not(.modal-overlay, :has(.modal-overlay)) { opacity: .12 !important; }
 .phone-shell[data-home-glass="sky"] .page-body :has(.viewport-log-overlay) > :not(.viewport-log-overlay, :has(.viewport-log-overlay)) { opacity: .12 !important; }
+/* 小螢幕上長彈窗會頂到標題：彈窗打開時標題列也退淡，不露半截字 */
+@media (max-height: 700px) { .phone-shell[data-home-glass="sky"] .page-shell:has(.page-body .modal-overlay) > .page-header :is(.page-title, .page-back-btn, .page-header-right) { opacity: .12 !important; } }
 /* 裝著彈窗的卡片，框和底也一起退掉，才不會像兩層錯位 */
 .phone-shell[data-home-glass="sky"] .page-body :has(.modal-overlay):not(.rw-body, .settings-inner, .modal-overlay, .modal-overlay *) { border-color: transparent; background: none; }
 /* 彈窗上面又開一個：下面那個整個收起來，上面那個關掉就回來 */

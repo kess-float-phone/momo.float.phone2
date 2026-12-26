@@ -1530,7 +1530,7 @@ export function ToolboxSettings() {
                 >
                     <div className="flex flex-col gap-3">
                         <div className="ui-group-card">
-                            <span className="menu-label">來源應用</span>
+                            <span className="menu-label">來源 App</span>
                             <span className="menu-desc !mt-0">{editCustomAppTool.appName}</span>
                         </div>
                         <div className="ui-group-card">
