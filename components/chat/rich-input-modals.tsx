@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { CallSttWarningDialog, hideCallSttWarningPermanently, isCallSttWarningHidden } from "./call-stt-warning-dialog";
 import { isAndroidBrowser } from "./voice-input-platform";
+import { RoomSheet } from "./room-sheet";
 
 // ── Photo Input Modal ─────────────────────────────
 
@@ -29,6 +30,7 @@ export function PhotoInputModal({ onSend, onClose }: PhotoInputModalProps) {
     const canSend = !!imageDataUrl;
 
     return (
+        <RoomSheet>
         <div className="modal-overlay" onClick={onClose}>
             <div
                 onClick={e => e.stopPropagation()}
@@ -77,6 +79,7 @@ export function PhotoInputModal({ onSend, onClose }: PhotoInputModalProps) {
                 </div>
             </div>
         </div>
+        </RoomSheet>
     );
 }
 
@@ -110,25 +113,26 @@ export function RedPacketModal({ mode, isGroup, currencySymbol = "$", onSend, on
     };
 
     return (
+        <RoomSheet>
         <div className="modal-overlay" onClick={onClose}>
             <div
                 onClick={e => e.stopPropagation()}
-                className="w-[300px] bg-[var(--c-panel)] rounded-2xl overflow-hidden"
+                className="room-sheet-panel room-sheet-money w-[300px] bg-[var(--c-panel)] rounded-2xl overflow-hidden"
             >
                 {/* Brand-colored header -- kept as inline style */}
                 <div
-                    className="p-5 flex flex-col items-center gap-2"
+                    className="room-sheet-money-head p-5 flex flex-col items-center gap-2"
                     style={{ background: color }}
                 >
                     <div className="ts-28">{isRedPacket ? "🧧" : "💰"}</div>
                     <div className="text-white ts-16 font-semibold">{title}</div>
                 </div>
                 <div className="p-5 flex flex-col gap-3.5">
-                    <div>
+                    <div data-hg-split="">
                         <div className="ts-12 text-[var(--c-icon)] mb-1.5">金額</div>
                         <div className="flex items-center gap-2">
                             <span
-                                className="ts-24 font-bold"
+                                className="room-sheet-money-sign ts-24 font-bold"
                                 style={{ color }}
                             >{currencySymbol}</span>
                             <input
@@ -137,7 +141,7 @@ export function RedPacketModal({ mode, isGroup, currencySymbol = "$", onSend, on
                                 placeholder="0.00"
                                 type="text"
                                 inputMode="decimal"
-                                className="flex-1 py-2 border-none ts-28 font-bold outline-none text-center bg-transparent"
+                                className="room-sheet-money-amount flex-1 py-2 border-none ts-28 font-bold outline-none text-center bg-transparent"
                                 style={{ borderBottom: `2px solid ${color}` }}
                                         />
                         </div>
@@ -174,7 +178,7 @@ export function RedPacketModal({ mode, isGroup, currencySymbol = "$", onSend, on
                         <button
                             onClick={handleSend}
                             disabled={!parseFloat(amount)}
-                            className="flex-1 py-2.5 rounded-lg border-none ts-14 font-semibold"
+                            className="room-sheet-go flex-1 py-2.5 rounded-lg border-none ts-14 font-semibold"
                             style={{
                                 background: parseFloat(amount) ? color : "var(--c-icon)",
                                 color: parseFloat(amount) ? "#fff" : "var(--c-panel)",
@@ -185,6 +189,7 @@ export function RedPacketModal({ mode, isGroup, currencySymbol = "$", onSend, on
                 </div>
             </div>
         </div>
+        </RoomSheet>
     );
 }
 
@@ -199,6 +204,7 @@ export function LocationInputModal({ onSend, onClose }: LocationInputModalProps)
     const [loc, setLoc] = useState("");
 
     return (
+        <RoomSheet>
         <div className="modal-overlay" onClick={onClose}>
             <div
                 onClick={e => e.stopPropagation()}
@@ -231,6 +237,7 @@ export function LocationInputModal({ onSend, onClose }: LocationInputModalProps)
                 </div>
             </div>
         </div>
+        </RoomSheet>
     );
 }
 
@@ -245,6 +252,7 @@ export function TextPhotoModal({ onSend, onClose }: TextPhotoModalProps) {
     const [text, setText] = useState("");
 
     return (
+        <RoomSheet>
         <div className="modal-overlay" onClick={onClose}>
             <div onClick={e => e.stopPropagation()} className="modal-dialog">
                 <div className="ts-16 font-semibold text-center text-[var(--c-text)]">文字圖片</div>
@@ -271,6 +279,7 @@ export function TextPhotoModal({ onSend, onClose }: TextPhotoModalProps) {
                 </div>
             </div>
         </div>
+        </RoomSheet>
     );
 }
 
@@ -291,6 +300,7 @@ export function SystemInstructionModal({ onSend, onClose }: SystemInstructionMod
     };
 
     return (
+        <RoomSheet>
         <div className="modal-overlay" onClick={onClose}>
             <div onClick={e => e.stopPropagation()} className="modal-dialog">
                 <div className="ts-16 font-semibold text-center text-[var(--c-text)]">系統指令注入</div>
@@ -321,6 +331,7 @@ export function SystemInstructionModal({ onSend, onClose }: SystemInstructionMod
                 </div>
             </div>
         </div>
+        </RoomSheet>
     );
 }
 
@@ -462,6 +473,8 @@ export function VoiceRecordModal({ characterId, onSend, onClose }: VoiceRecordMo
     const canSend = inputMode === "text" ? !!manualText.trim() : state === "done" && !!finalText.trim();
 
     return (
+        <>
+        <RoomSheet>
         <div className="modal-overlay" onClick={onClose}>
             <div onClick={e => e.stopPropagation()} className="modal-dialog relative">
                 {!androidTextInputOnly && (
@@ -527,15 +540,17 @@ export function VoiceRecordModal({ characterId, onSend, onClose }: VoiceRecordMo
                         className="ui-btn ui-btn-success flex-1"
                     >傳送</button>
                 </div>
-                {!androidTextInputOnly && showSttWarning && (
-                    <CallSttWarningDialog
-                        title="語音訊息提示"
-                        message="目前瀏覽器可能不支援語音識別、系統麥克風權限未開啟，或麥克風沒有輸入。你可以點選右上角 Aa，改用文字輸入來發送語音條內容。"
-                        onClose={() => setShowSttWarning(false)}
-                        onNeverShow={handleNeverShowSttWarning}
-                    />
-                )}
             </div>
         </div>
+        </RoomSheet>
+        {!androidTextInputOnly && showSttWarning && (
+            <RoomSheet><CallSttWarningDialog
+                title="語音訊息提示"
+                message="目前瀏覽器可能不支援語音識別、系統麥克風權限未開啟，或麥克風沒有輸入。你可以點選右上角 Aa，改用文字輸入來發送語音條內容。"
+                onClose={() => setShowSttWarning(false)}
+                onNeverShow={handleNeverShowSttWarning}
+            /></RoomSheet>
+        )}
+        </>
     );
 }

@@ -2,6 +2,7 @@
 
 import type { Character } from "@/lib/character-types";
 import { User } from "lucide-react";
+import { RoomSheet } from "./room-sheet";
 
 type TransferTargetModalProps = {
     participants: Character[];
@@ -11,6 +12,7 @@ type TransferTargetModalProps = {
 
 export function TransferTargetModal({ participants, onSelect, onClose }: TransferTargetModalProps) {
     return (
+        <RoomSheet>
         <div className="modal-overlay" onClick={onClose}>
             <div
                 className="modal-dialog"
@@ -19,7 +21,7 @@ export function TransferTargetModal({ participants, onSelect, onClose }: Transfe
                 <div className="text-center ts-15 font-medium text-[var(--c-text-title)] mb-1">
                     選擇收款人
                 </div>
-                <div className="flex flex-col gap-0.5 max-h-[40vh] overflow-y-auto -mx-2">
+                <div data-sheet-scroll="" className="flex flex-col gap-0.5 max-h-[40vh] overflow-y-auto -mx-2">
                     {participants.map(char => (
                         <button
                             key={char.id}
@@ -39,11 +41,12 @@ export function TransferTargetModal({ participants, onSelect, onClose }: Transfe
                 </div>
                 <button
                     onClick={onClose}
-                    className="w-full py-2 rounded-xl bg-[var(--c-input)] text-[var(--c-text)] ts-14 mt-1"
+                    className="room-sheet-back w-full py-2 rounded-xl bg-[var(--c-input)] text-[var(--c-text)] ts-14 mt-1"
                 >
                     取消
                 </button>
             </div>
         </div>
+        </RoomSheet>
     );
 }
