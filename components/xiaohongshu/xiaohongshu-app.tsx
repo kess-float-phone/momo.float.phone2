@@ -803,7 +803,9 @@ export function XiaohongshuApp({ onClose, onNotice, visible = true, onIdle, onBu
   const profileCoverFileRef = useRef<HTMLInputElement | null>(null);
   const mainScrollRef = useRef<HTMLDivElement | null>(null);
   const detailScrollRef = useRef<HTMLDivElement | null>(null);
-  const mainScrollTopRef = useRef(0);
+  // 各分頁共用同一個捲動容器：每一頁記自己捲到哪，換頁不會停在上一頁的位置
+  const mainScrollTopsRef = useRef<Record<string, number>>({});
+  const dmMessagesRef = useRef<HTMLDivElement | null>(null);
   // 筆記多時先畫看得到的，快捲到底再接著畫（每欄幾張）
   const [notesPerColumn, setNotesPerColumn] = useState(XHS_NOTES_STEP);
 
@@ -841,6 +843,7 @@ export function XiaohongshuApp({ onClose, onNotice, visible = true, onIdle, onBu
       })
       .sort((a, b) => Date.parse(b.latest.createdAt) - Date.parse(a.latest.createdAt));
   }, [dmNotifications]);
+  const mainViewKey = selectedTab === "home" ? `home:${homeFeedTab}` : selectedTab === "messages" ? `messages:${messagePanel ?? ""}` : selectedTab;
   const selectedDmThread = selectedDmThreadId ? dmThreads.find(thread => thread.id === selectedDmThreadId) ?? null : null;
   const selectedMessageNotifications = messagePanel
     ? state.notifications.filter(item => messagePanel === "engagement" ? item.type === "like" || item.type === "save" : item.type === messagePanel)
@@ -1058,6 +1061,7 @@ export function XiaohongshuApp({ onClose, onNotice, visible = true, onIdle, onBu
   }
 
   function handleOpenMessagePanel(panel: XiaohongshuMessagePanel) {
+    mainScrollTopsRef.current[`messages:${panel}`] = 0;
     setSelectedDmThreadId(null);
     setMessagePanel(panel);
     setState((current) => {
@@ -1323,8 +1327,15 @@ export function XiaohongshuApp({ onClose, onNotice, visible = true, onIdle, onBu
       detailScrollRef.current?.scrollTo({ top: 0, left: 0, behavior: "auto" });
       return;
     }
-    mainScrollRef.current?.scrollTo({ top: mainScrollTopRef.current, left: 0, behavior: "auto" });
-  }, [selectedNoteId]);
+    mainScrollRef.current?.scrollTo({ top: mainScrollTopsRef.current[mainViewKey] ?? 0, left: 0, behavior: "auto" });
+  }, [selectedNoteId, selectedDmThreadId, mainViewKey]);
+
+  // 私信打開和有新訊息時停在最新那一則
+  const dmMessageCount = selectedDmThread?.notifications.length ?? 0;
+  useLayoutEffect(() => {
+    const pane = dmMessagesRef.current;
+    if (pane) pane.scrollTop = pane.scrollHeight;
+  }, [selectedDmThreadId, dmMessageCount]);
 
   useEffect(() => {
     return () => {
@@ -2209,7 +2220,7 @@ export function XiaohongshuApp({ onClose, onNotice, visible = true, onIdle, onBu
 
   function handleMainScroll(event: UIEvent<HTMLDivElement>) {
     const pane = event.currentTarget;
-    mainScrollTopRef.current = pane.scrollTop;
+    mainScrollTopsRef.current[mainViewKey] = pane.scrollTop;
     if (pane.scrollHeight - pane.scrollTop - pane.clientHeight < 2400) {
       setNotesPerColumn(current => current < state.notes.length ? current + XHS_NOTES_STEP : current);
     }
@@ -2222,7 +2233,7 @@ export function XiaohongshuApp({ onClose, onNotice, visible = true, onIdle, onBu
   }
 
   function openNote(noteId: string) {
-    mainScrollTopRef.current = mainScrollRef.current?.scrollTop ?? mainScrollTopRef.current;
+    if (mainScrollRef.current) mainScrollTopsRef.current[mainViewKey] = mainScrollRef.current.scrollTop;
     setSelectedNoteId(noteId);
     setCommentEmojiOpen(false);
     setCommentMentionOpen(false);
@@ -2594,7 +2605,7 @@ export function XiaohongshuApp({ onClose, onNotice, visible = true, onIdle, onBu
               <span className="cp-xhs-thread-nav-button" aria-hidden="true" />
             </header>
 
-            <div className="cp-xhs-thread-messages">
+            <div ref={dmMessagesRef} className="cp-xhs-thread-messages">
               <div className="cp-xhs-chat-stack">
                 {selectedDmThread.notifications.map((notice, index) => {
                   const previous = selectedDmThread.notifications[index - 1];
