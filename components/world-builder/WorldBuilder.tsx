@@ -152,7 +152,7 @@ export default function WorldBuilder() {
       setSelectedId(obj.id);
       setPlacingModel(null);
     },
-    [placingModel]
+    [placingModel, pushHistory]
   );
 
   const handleTransformEnd = useCallback(
@@ -176,7 +176,7 @@ export default function WorldBuilder() {
       setObjects((prev) => prev.filter((o) => o.id !== id));
       if (selectedId === id) setSelectedId(null);
     },
-    [selectedId]
+    [selectedId, pushHistory]
   );
 
   const handleArray = useCallback(
@@ -208,7 +208,7 @@ export default function WorldBuilder() {
       }
       setObjects((prev) => [...prev, ...newObjs]);
     },
-    [objects]
+    [objects, pushHistory]
   );
 
   useEffect(() => {
