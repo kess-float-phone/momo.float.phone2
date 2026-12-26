@@ -21,7 +21,7 @@ const ROW = 84;
 const SKIP = ".modal-overlay, .viewport-log-overlay, .multi-select-float-bar, .wb-select-bar, .mem-undo-bar, .fixed, [hidden], script, style";
 /** 標了這個的不管多矮都往裡面一行一行找（同一塊裡字很小、又會跨過交界的清單） */
 const SPLIT = "[data-hg-split]";
-const WHOLE = ".rw-now, p, textarea, input, select, img, svg, video, table, pre";
+const WHOLE = ".rw-now, .compose-photo-block, p, textarea, input, select, img, svg, video, table, pre";
 
 function rowsOf(root: HTMLElement): Element[] {
     const found: Element[] = [];
