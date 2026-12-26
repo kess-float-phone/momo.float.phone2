@@ -8,8 +8,8 @@ import { stripTextToolDirectives } from "./text-tool-protocol";
 import { splitChatLines, splitParagraphs } from "./chat-bubble-split";
 
 const TOOL_DIRECTIVE_START_RE = /\[[^\]\r\n]*?(?:執行動作|獲取指令|獲取工具|工具呼叫)\s*[:：]/;
-const MEDIA_DIRECTIVE_RE = /\[(?:代付請求|音樂分享|語音條|表情包|照片|紅包|轉賬|位置|名片|音樂|禮物)\s*[:：][^\]\r\n]*\]/g;
-const INCOMPLETE_MEDIA_DIRECTIVE_RE = /\[(?:代付請求|音樂分享|語音條|表情包|照片|紅包|轉賬|位置|名片|音樂|禮物)\s*[:：][^\]\r\n]*$/g;
+const MEDIA_DIRECTIVE_RE = /\[(?:代付請求|音樂分享|語音條|表情包|照片|紅包|轉賬|轉帳|位置|名片|音樂|禮物)\s*[:：][^\]\r\n]*\]/g;
+const INCOMPLETE_MEDIA_DIRECTIVE_RE = /\[(?:代付請求|音樂分享|語音條|表情包|照片|紅包|轉賬|轉帳|位置|名片|音樂|禮物)\s*[:：][^\]\r\n]*$/g;
 
 /** 按標籤名剝掉 <tag>…</tag> 整塊（含未閉合的 <tag>…直到結尾），供思維鏈/摘要類
  *  配置型標籤在預覽階段隱藏。冪等：已剝淨的文本重複呼叫無變化。 */
@@ -70,7 +70,7 @@ export function cleanStreamText(raw: string, options?: { stripXmlTags?: readonly
     text = text.replace(/\[引用\s*[:：][^\]\r\n]*\]/g, "");
     text = text.replace(/\[引用\s*[:：][^\]\r\n]*$/g, "");
     // 動作標籤（朋友圈/發帖/靜默等）與拍一拍通知不進入正文預覽。
-    text = text.replace(/\[(?:發朋友圈|發微博|發帖|靜默|骰子|領取紅包|拒收紅包|接受轉賬|領取轉賬|拒收轉賬|接受代付|拒絕代付)[^\]\r\n]*\]/g, "");
+    text = text.replace(/\[(?:發朋友圈|發微博|發帖|靜默|骰子|領取紅包|拒收紅包|接受轉賬|領取轉賬|拒收轉賬|接受轉帳|領取轉帳|拒收轉帳|接受代付|拒絕代付)[^\]\r\n]*\]/g, "");
     text = text.replace(/\[[^\]\r\n]{0,32}拍了拍[^\]\r\n]*\]/g, "");
     // 行內狀態值支援中文欄位名，同時保留群聊的 [角色名]: 字首。
     text = text.replace(/\[[^\]\r\n：:]{1,24}\s*[:：]\s*-?\d+(?:\.\d+)?\s*\]/g, "");

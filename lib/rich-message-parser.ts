@@ -92,7 +92,7 @@ const RICH_PATTERNS: {
     },
     {
         // 相容兩種格式：[轉賬:金額:留言] (1:1) 和 [轉賬:金額:留言:轉賬人:收款人] (群聊)
-        regex: /\[(?:轉賬|转账)[：:](\d+(?:\.\d+)?)[：:]([^\]：:]*?)(?:[：:]([^\]：:]*?)[：:]([^\]]*?))?\]/,
+        regex: /\[(?:轉賬|轉帳|转账)[：:](\d+(?:\.\d+)?)[：:]([^\]：:]*?)(?:[：:]([^\]：:]*?)[：:]([^\]]*?))?\]/,
         build: (m) => ({
             content: "",
             mediaType: "transfer",
@@ -290,11 +290,11 @@ const RICH_PATTERNS: {
         build: (m) => ({ content: "", mediaType: "decline_red_packet" as const, mediaData: { claimer: m[1]?.trim(), owner: m[2]?.trim() } }),
     },
     {
-        regex: /\[([^\]]+)(?:接受|領取|领取)了([^\]]+)的(?:轉賬|转账)\]/,
+        regex: /\[([^\]]+)(?:接受|領取|领取)了([^\]]+)的(?:轉賬|轉帳|转账)\]/,
         build: (m) => ({ content: "", mediaType: "accept_transfer" as const, mediaData: { claimer: m[1]?.trim(), owner: m[2]?.trim() } }),
     },
     {
-        regex: /\[([^\]]+)(?:拒收|退回)了([^\]]+)的(?:轉賬|转账)\]/,
+        regex: /\[([^\]]+)(?:拒收|退回)了([^\]]+)的(?:轉賬|轉帳|转账)\]/,
         build: (m) => ({ content: "", mediaType: "decline_transfer" as const, mediaData: { claimer: m[1]?.trim(), owner: m[2]?.trim() } }),
     },
     {
@@ -368,11 +368,11 @@ const RICH_PATTERNS: {
         build: () => ({ content: "", mediaType: "decline_red_packet" as const }),
     },
     {
-        regex: /\[(?:接受|領取|领取)(?:轉賬|转账)\]/,
+        regex: /\[(?:接受|領取|领取)(?:轉賬|轉帳|转账)\]/,
         build: () => ({ content: "", mediaType: "accept_transfer" as const }),
     },
     {
-        regex: /\[(?:拒收轉賬|拒收转账)\]/,
+        regex: /\[(?:拒收轉賬|拒收轉帳|拒收转账)\]/,
         build: () => ({ content: "", mediaType: "decline_transfer" as const }),
     },
     {

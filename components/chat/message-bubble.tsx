@@ -1870,13 +1870,13 @@ export function MediaDetailModal({ msg, userName, groupSize, onAccept, onClose }
     const handleTransferAccept = () => {
         updateMessageMediaStatus(msg.id, "received");
         const updatedData = { ...d, status: "received" as const };
-        onAccept({ ...msg, mediaData: updatedData }, `${userName}領取了${senderDisplay}的轉賬`, "accept_transfer");
+        onAccept({ ...msg, mediaData: updatedData }, `${userName}領取了${senderDisplay}的轉帳`, "accept_transfer");
     };
 
     const handleTransferDecline = () => {
         updateMessageMediaStatus(msg.id, "declined");
         const updatedData = { ...d, status: "declined" as const };
-        onAccept({ ...msg, mediaData: updatedData }, `${userName}拒收了${senderDisplay}的轉賬`, "decline_transfer");
+        onAccept({ ...msg, mediaData: updatedData }, `${userName}拒收了${senderDisplay}的轉帳`, "decline_transfer");
     };
 
     const handlePaymentRequestAccept = () => {

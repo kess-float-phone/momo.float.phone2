@@ -2497,7 +2497,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
             rawResponseText = `[${charN}退回了${userN}的紅包]`;
         } else if (actionType === "accept_transfer") {
             newStatus = "received";
-            sysText = `${charN}領取了${userN}的轉賬`;
+            sysText = `${charN}領取了${userN}的轉帳`;
             rawResponseText = `[${charN}領取了${userN}的轉賬]`;
         } else if (actionType === "accept_payment_request") {
             newStatus = "paid";
@@ -2523,7 +2523,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
             });
         } else {
             newStatus = "declined";
-            sysText = `${charN}拒收了${userN}的轉賬`;
+            sysText = `${charN}拒收了${userN}的轉帳`;
             rawResponseText = `[${charN}拒收了${userN}的轉賬]`;
         }
 
@@ -2655,8 +2655,8 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
         setMessages(prev => prev.map(m => m.id === targetMsg.id ? { ...m, mediaData: updatedData } : m));
         const isAccept = action === "accept";
         const sysText = isAccept
-            ? `${claimerName}領取了${ownerDisplay}的轉賬`
-            : `${claimerName}退回了${ownerDisplay}的轉賬`;
+            ? `${claimerName}領取了${ownerDisplay}的轉帳`
+            : `${claimerName}退回了${ownerDisplay}的轉帳`;
         const sysMsg = pushChatMessage({
             sessionId: session.id,
             role: "assistant",

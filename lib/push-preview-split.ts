@@ -19,7 +19,7 @@ function humanizeSegment(segment: string): string {
     if (/圖片|照片|圖片描述/.test(kind)) return `發了一張照片: ${marker[2].slice(0, 40)}`;
     if (/語音/.test(kind)) return "[語音]";
     if (/紅包/.test(kind)) return "[紅包]";
-    if (/轉賬/.test(kind)) return "[轉賬]";
+    if (/轉賬|轉帳/.test(kind)) return "[轉賬]";
     if (/位置/.test(kind)) return "[位置]";
     if (/拍一拍|拍了拍/.test(kind)) return "拍了拍你";
     if (/語音通話/.test(kind)) return "發起了語音通話";

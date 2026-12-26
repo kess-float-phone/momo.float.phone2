@@ -9,7 +9,7 @@ export type ParseStateResult = {
 
 /** Rich media tag names that should NOT be treated as state values */
 const RICH_MEDIA_NAMES = new Set([
-    "紅包", "红包", "轉賬", "转账", "照片", "位置", "表情包", "引用", "語音", "语音", "音樂", "音乐",
+    "紅包", "红包", "轉賬", "轉帳", "转账", "照片", "位置", "表情包", "引用", "語音", "语音", "音樂", "音乐",
 ]);
 
 /**
