@@ -2552,3 +2552,30 @@ html:not([data-float-dark]:where([data-float-theme="dark"])) .calendar-app-shell
 :where([data-float-theme="dark"][data-float-dark="app"]) .calendar-app-shell .calendar-menstrual-modal-delete svg { color: var(--cal-muted); }
 /* 「霧紫」的紙色跟其他主題一樣透灰，只留一點自己的色調 */
 :where([data-float-theme="dark"][data-float-dark="app"]) .calendar-app-shell[data-calendar-theme="mist"] { --c-calendar-paper: color-mix(in srgb, var(--c-icon-lilac) 10%, var(--c-card)); }
+/* 全站淺色、日曆選「深色」時：標題列、卡片、彈窗用的是全站的白底，淺字就看不見；在日曆裡把這幾個顏色一起換成深的 */
+html:not([data-float-dark]:where([data-float-theme="dark"])) .phone-shell .calendar-app-shell[data-calendar-theme="dark"] {
+  --c-text-title: #f2f8ff;
+  --c-text: #c3d6ef;
+  --c-panel: #1f3049;
+  --c-card: #263a57;
+  --c-input: #2c4161;
+  --c-page-body-bg: #17253a;
+  --c-icon-active: #9cc9ff;
+  --c-on-active: #14233a;
+  --ui-press: rgb(255 255 255 / 10%);
+  --ui-hairline: rgb(255 255 255 / 14%);
+  --system-glass: rgb(46 68 100 / 62%);
+  --system-header: #17253a;
+  --cal-focus: var(--c-icon-active);
+  --cal-warm: var(--c-icon-active);
+  --cal-night-action: var(--c-icon-active);
+  --c-calendar-today: var(--c-icon-active);
+  --c-calendar-sel-bg: var(--c-icon-active);
+  --c-calendar-sel-fg: var(--c-on-active);
+  --c-calendar-bg: var(--c-page-body-bg);
+  --c-calendar-sheet: var(--c-panel);
+  --c-calendar-surface: var(--c-input);
+  --c-calendar-surface-2: #3a5277;
+  background: var(--c-page-body-bg);
+}
+html:not([data-float-dark]:where([data-float-theme="dark"])) .calendar-app-shell[data-calendar-theme="dark"] :is(.calendar-block-btn[data-variant="primary"], .calendar-color-swatch-auto[data-active], .calendar-fab-primary) { color: var(--c-on-active); }
