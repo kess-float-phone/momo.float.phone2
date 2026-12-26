@@ -3,6 +3,8 @@
 // 畫面用的是 components/chat/use-photo-tone.ts，樣式在 styles/chat-photo-art.css。
 
 export type PhotoToneName = "light" | "dark";
+/** 泡泡、卡片、小膠囊裡鋪的那張：圖的柔焦小樣加上玻璃，一格一個顏色 */
+export type PhotoMist = { rows: number; pixels: Rgb[]; mean: Rgb };
 /** 縮小後整張圖的顏色，RGBA 一格四個數字 */
 export type PhotoSample = { width: number; height: number; data: ArrayLike<number> };
 export type PhotoGlass = {
@@ -43,6 +45,13 @@ export const luminance = (r: number, g: number, b: number) => 0.2126 * channel(r
 export const contrast = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
 
 const quantile = (sorted: number[], at: number) => sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * at))] ?? 0;
+
+/** 深色模式：深字不用加什麼就讀得到、白字卻要蓋這麼厚的圖，才改用白玻璃（灰階大約 195 以上） */
+const NIGHT_BRIGHT = 0.5;
+/** 已經選好的那一種多留一點餘地，畫面尺寸變一點點不會換來換去 */
+const STICKY = 0.06;
+/** 細碎的圖案跟柔焦後平均差多少算花，0～1 */
+const BUSY = 0.06;
 
 /** 照 cover、置中，只留畫面上看得到的那一塊，一格一個顏色 */
 export function visiblePixels(sample: PhotoSample, ratio: number): Rgb[] {
@@ -114,15 +123,17 @@ export function safeGlass(night: boolean): PhotoGlass {
   return { tone: night ? "dark" : "light", lift: false, color: null, veil: MAX_VEIL, halo: 0.6, luma: [0, 0.5, 1] };
 }
 
-export function glassFor(pixels: Rgb[], night: boolean): PhotoGlass {
+/** @param was 同一張圖、同一種深淺色上次選的 */
+export function glassFor(pixels: Rgb[], night: boolean, was?: PhotoToneName): PhotoGlass {
   if (!pixels.length) return safeGlass(night);
   const luma = pixels.map((pixel) => luminance(...pixel)).sort((a, b) => a - b);
   const color = nightGlass(pixels);
   const need = (tone: PhotoToneName) => quantile(pixels.map((pixel) => veilFor(pixel, tone, TARGET, tone === "dark" ? color : undefined)).sort((a, b) => a - b), WORST);
   const dark = need("dark");
-  const light = night ? 1 : need("light");
-  // 淺色模式：哪一種比較薄用哪一種，差不多就用白玻璃
-  const tone: PhotoToneName = night || dark + 0.06 < light ? "dark" : "light";
+  const light = need("light");
+  // 淺色模式：哪一種比較薄用哪一種，差不多就用白玻璃。深色模式：圖本來就亮才用白玻璃，中間亮度還是暗玻璃
+  const lean = was === "light" ? STICKY : was === "dark" ? -STICKY : 0;
+  const tone: PhotoToneName = (night ? light <= PHOTO_GLASS.light.min && dark >= NIGHT_BRIGHT - lean : light <= dark + 0.06 + lean) ? "light" : "dark";
   const needed = tone === "dark" ? dark : light;
   const ink = luminance(...PHOTO_GLASS.dark.ink);
   const bright = [0, 1, 2].map((i) => quantile(pixels.map((pixel) => pixel[i]).sort((a, b) => a - b), WORST)) as unknown as Rgb;
@@ -135,6 +146,59 @@ export function glassFor(pixels: Rgb[], night: boolean): PhotoGlass {
     halo: Math.round(Math.min(1, Math.max(0, (needed - MAX_VEIL) * 8)) * 100) / 100,
     luma: [quantile(luma, 0.05), quantile(luma, 0.5), quantile(luma, 0.95)],
   };
+}
+
+/** 很花的圖：同一張圖糊開再蓋玻璃，鋪在泡泡裡就看不到銳利的圖案邊。乾淨的圖回傳 null，泡泡照舊是一層薄玻璃。
+ *  @param pixels visiblePixels 的結果 */
+export function mistFor(pixels: Rgb[], glass: PhotoGlass): PhotoMist | null {
+  const rows = pixels.length / COLUMNS;
+  if (rows < 2) return null;
+  let soft = pixels;
+  for (let pass = 0; pass < 2; pass++) {
+    for (const [stepX, stepY] of [[1, 0], [0, 1]]) {
+      soft = soft.map((_, at) => {
+        const x = at % COLUMNS;
+        const y = (at - x) / COLUMNS;
+        const sum = [0, 0, 0];
+        for (let step = -1; step <= 1; step++) {
+          const near = soft[Math.max(0, Math.min(rows - 1, y + step * stepY)) * COLUMNS + Math.max(0, Math.min(COLUMNS - 1, x + step * stepX))];
+          for (let i = 0; i < 3; i++) sum[i] += near[i] / 3;
+        }
+        return sum as unknown as Rgb;
+      });
+    }
+  }
+  const detail = pixels.reduce((sum, pixel, at) => sum + Math.abs(pixel[0] - soft[at][0]) + Math.abs(pixel[1] - soft[at][1]) + Math.abs(pixel[2] - soft[at][2]), 0) / pixels.length / 765;
+  if (detail < BUSY) return null;
+  // 糊開後顏色會混灰，補一點鮮豔回來
+  soft = soft.map((pixel) => {
+    const gray = (pixel[0] + pixel[1] + pixel[2]) / 3;
+    return pixel.map((value) => Math.max(0, Math.min(255, gray + (value - gray) * 1.3))) as unknown as Rgb;
+  });
+  const over: Rgb = glass.lift ? [255, 255, 255] : glass.color ?? PHOTO_GLASS[glass.tone].glass;
+  const needed = soft.map((pixel) => veilFor(pixel, glass.tone, TARGET, over)).sort((a, b) => a - b);
+  const veil = glass.lift ? glass.veil : Math.min(0.8, Math.max(PHOTO_GLASS[glass.tone].min, quantile(needed, WORST)) + (glass.tone === "light" ? 0.16 : 0.08));
+  const mixed = soft.map((pixel) => pixel.map((value, i) => Math.round(value + (over[i] - value) * veil)) as unknown as Rgb);
+  return { rows, pixels: mixed, mean: [0, 1, 2].map((i) => Math.round(mixed.reduce((sum, pixel) => sum + pixel[i], 0) / mixed.length)) as unknown as Rgb };
+}
+
+/** 柔焦小樣畫成一張小圖（幾 KB），所有泡泡共用 */
+export function mistImage(mist: PhotoMist): string | null {
+  const small = document.createElement("canvas");
+  small.width = COLUMNS;
+  small.height = mist.rows;
+  const context = small.getContext("2d");
+  const large = document.createElement("canvas");
+  large.width = COLUMNS * 5;
+  large.height = mist.rows * 5;
+  const out = large.getContext("2d");
+  if (!context || !out) return null;
+  const data = context.createImageData(COLUMNS, mist.rows);
+  mist.pixels.forEach((pixel, at) => data.data.set([...pixel, 255], at * 4));
+  context.putImageData(data, 0, 0);
+  out.imageSmoothingQuality = "high";
+  out.drawImage(small, 0, 0, large.width, large.height);
+  return large.toDataURL("image/jpeg", 0.85);
 }
 
 /* ── 讀圖 ── */

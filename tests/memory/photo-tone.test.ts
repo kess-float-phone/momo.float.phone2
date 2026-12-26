@@ -1,7 +1,7 @@
 // 自己放背景圖：看圖選玻璃、算厚度
 import test from "node:test";
 import assert from "node:assert/strict";
-import { contrast, glassFor, luminance, MAX_VEIL, nightGlass, PHOTO_GLASS, photoKey, safeGlass, veilFor, visiblePixels, type PhotoSample } from "../../lib/photo-tone";
+import { contrast, glassFor, luminance, MAX_VEIL, mistFor, nightGlass, PHOTO_GLASS, photoKey, safeGlass, veilFor, visiblePixels, type PhotoSample } from "../../lib/photo-tone";
 
 type Rgb = [number, number, number];
 const paint = (width: number, height: number, at: (x: number, y: number) => Rgb): PhotoSample => {
@@ -28,10 +28,37 @@ test("淺色模式：亮的圖用很薄的白玻璃，暗的圖用很薄的暗�
     assert.equal(of(() => [120, 120, 130], true).lift, false);
 });
 
-test("深色模式一律暗玻璃", () => {
-    assert.equal(of(() => [244, 240, 232], true).tone, "dark");
+test("深色模式：圖本來就亮才用白玻璃，中間亮度和暗的圖還是暗玻璃", () => {
+    const bright = of(() => [244, 240, 232], true);
+    assert.deepEqual([bright.tone, bright.veil, bright.halo, bright.color], ["light", PHOTO_GLASS.light.min, 0, null]);
+    for (const v of [20, 90, 130, 160, 180]) assert.equal(of(() => [v, v, v], true).tone, "dark");
+    // 很花的圖白字深字都要蓋很厚，照深色模式用暗玻璃
+    assert.equal(of((x, y) => ((x >> 2) + (y >> 2)) % 2 ? [250, 250, 250] : [8, 8, 8], true).tone, "dark");
     assert.equal(safeGlass(true).tone, "dark");
     assert.equal(safeGlass(false).tone, "light");
+});
+
+test("臨界值附近不會來回換：沿用上次選的", () => {
+    const edge = visiblePixels(paint(40, 87, () => [193, 193, 193]), SCREEN);
+    assert.equal(glassFor(edge, true, "light").tone, "light");
+    assert.equal(glassFor(edge, true, "dark").tone, "dark");
+});
+
+test("很花的圖才在泡泡裡鋪柔焦；糊開後字在哪裡都讀得到，還留著圖的顏色", () => {
+    const flat = visiblePixels(paint(40, 87, (_, y) => [240 - y, 200, 180 + y / 2]), SCREEN);
+    assert.equal(mistFor(flat, glassFor(flat, false)), null);
+    assert.equal(mistFor([], safeGlass(false)), null);
+    const busy = visiblePixels(paint(160, 348, (x, y) => ([[250, 210, 60], [20, 60, 90], [217, 59, 74], [255, 255, 255], [17, 17, 17]] as Rgb[])[((x >> 3) * 7 + (y >> 3) * 3) % 5]), SCREEN);
+    for (const night of [false, true]) {
+        const glass = glassFor(busy, night);
+        const mist = mistFor(busy, glass);
+        assert.ok(mist);
+        assert.equal(mist.pixels.length, busy.length);
+        const text = luminance(...PHOTO_GLASS[glass.tone].ink);
+        const poor = mist.pixels.filter(pixel => contrast(luminance(...pixel), text) < 4.5).length;
+        assert.ok(poor <= mist.pixels.length * 0.01);
+        assert.ok(mist.pixels.some(pixel => Math.max(...pixel) - Math.min(...pixel) > 20));
+    }
 });
 
 test("花的圖比乾淨的圖厚，但不超過上限；全黑全白之間最不利的地方也讀得到", () => {
@@ -41,8 +68,8 @@ test("花的圖比乾淨的圖厚，但不超過上限；全黑全白之間最�
     assert.ok(read([250, 250, 250], busy.tone, busy.veil) >= 4.5);
 });
 
-test("深色模式配很亮的圖：到上限還不夠就加暗暈", () => {
-    const glass = of(() => [255, 255, 255], true);
+test("深色模式配又亮又花的圖：到上限還不夠就加暗暈", () => {
+    const glass = of((x, y) => ((x >> 2) + (y >> 2)) % 2 ? [255, 255, 255] : [8, 8, 8], true);
     assert.equal(glass.veil, MAX_VEIL);
     assert.ok(glass.halo > 0);
 });
@@ -87,5 +114,5 @@ test("暗玻璃有顏色：沒什麼彩度的圖用夜藍，有的跟著圖的�
     }
     // 只有暗玻璃才帶顏色
     assert.equal(of(() => [244, 240, 232]).color, null);
-    assert.deepEqual(of(() => [244, 240, 232], true).color, PHOTO_GLASS.dark.glass);
+    assert.deepEqual(of(() => [150, 146, 140], true).color, PHOTO_GLASS.dark.glass);
 });

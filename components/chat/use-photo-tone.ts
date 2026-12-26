@@ -1,11 +1,11 @@
 "use client";
 
 import { useLayoutEffect, type RefObject } from "react";
-import { cachedPhoto, glassFor, readPhoto, safeGlass, visiblePixels, type PhotoInfo } from "@/lib/photo-tone";
+import { cachedPhoto, glassFor, mistFor, mistImage, readPhoto, safeGlass, visiblePixels, type PhotoInfo, type PhotoToneName } from "@/lib/photo-tone";
 
 /** 圖還沒讀完先不露出內容（樣式看有沒有 data-photo-tone），最多等這麼久；超過就用保守值先顯示 */
 const WAIT = 300;
-const NAMES = ["--photo-url", "--photo-soft-url", "--photo-width", "--photo-over", "--photo-veil", "--photo-halo", "--photo-rgb"];
+const NAMES = ["--photo-url", "--photo-soft-url", "--photo-width", "--photo-over", "--photo-veil", "--photo-halo", "--photo-rgb", "--photo-mist", "--photo-mist-mean", "--photo-mist-size"];
 
 /** 背景用使用者自己的圖時，把玻璃的種類和厚度寫在外層：data-photo-tone 和 --photo-*（樣式在 styles/chat-photo-art.css）。
  *  聊天室、聊天資訊、通話、一起看都能用。只在換圖、換深淺色、畫面尺寸改變時算。
@@ -21,6 +21,7 @@ export function usePhotoTone(rootRef: RefObject<HTMLElement | null>, url: string
         let info: PhotoInfo | null | undefined = cachedPhoto(url);
         let done = "";
         let stopped = false;
+        const was: { day?: PhotoToneName; night?: PhotoToneName } = {};
 
         const apply = () => {
             const { clientWidth: width, clientHeight: height } = box;
@@ -29,7 +30,18 @@ export function usePhotoTone(rootRef: RefObject<HTMLElement | null>, url: string
             const key = `${width}/${height}/${night}/${info?.href.length ?? 0}`;
             if (key === done) return;
             done = key;
-            const glass = info?.sample ? glassFor(visiblePixels(info.sample, width / height), night) : safeGlass(night);
+            const pixels = info?.sample ? visiblePixels(info.sample, width / height) : null;
+            const glass = pixels ? glassFor(pixels, night, was[night ? "night" : "day"]) : safeGlass(night);
+            if (pixels) was[night ? "night" : "day"] = glass.tone;
+            // 很花的圖：泡泡裡鋪柔焦的同一張圖
+            const mist = pixels ? mistFor(pixels, glass) : null;
+            const mistUrl = mist && mistImage(mist);
+            root.toggleAttribute("data-photo-mist", !!mistUrl);
+            if (mist && mistUrl) {
+                root.style.setProperty("--photo-mist", `url("${mistUrl}")`);
+                root.style.setProperty("--photo-mist-mean", `rgb(${mist.mean.join(" ")})`);
+                root.style.setProperty("--photo-mist-size", `${width}px ${height}px`);
+            } else for (const name of NAMES.slice(-3)) root.style.removeProperty(name);
             root.dataset.photoTone = glass.tone;
             root.style.setProperty("--photo-veil", String(glass.veil));
             root.style.setProperty("--photo-halo", String(glass.halo));
@@ -66,6 +78,7 @@ export function usePhotoTone(rootRef: RefObject<HTMLElement | null>, url: string
             delete root.dataset.photoTone;
             delete root.dataset.photoHalo;
             delete root.dataset.photoLift;
+            delete root.dataset.photoMist;
             for (const name of NAMES) root.style.removeProperty(name);
         };
     }, [rootRef, url, frame, mount]);

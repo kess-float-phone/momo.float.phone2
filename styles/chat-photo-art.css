@@ -177,6 +177,22 @@ html:root:root:root:root:root .chat-room-wrapper[data-room-art="photo"] {
     & .chat-msg-wrapper[data-multi-select][data-selected] { background: var(--photo-inner); box-shadow: inset 0 0 0 1px var(--photo-line); }
   }
 
+  /* ── 很花的圖：泡泡、卡片、小膠囊裡鋪柔焦的同一張圖（玻璃已經調在圖裡），看得到顏色、看不到圖案的邊。
+     所有泡泡共用一張幾 KB 的小圖，各取不同一塊；位置寫死，捲動時不用算 ── */
+  &[data-photo-mist] > .page-body {
+    & > * { --mist: var(--photo-mist) var(--mist-at) / var(--photo-mist-size) var(--photo-mist-mean); --room-received: var(--mist); --room-card: var(--mist); --chat-received: var(--mist); }
+    & > :nth-child(5n + 1) { --mist-at: 20% 22%; }
+    & > :nth-child(5n + 2) { --mist-at: 70% 46%; }
+    & > :nth-child(5n + 3) { --mist-at: 40% 72%; }
+    & > :nth-child(5n + 4) { --mist-at: 85% 30%; }
+    & > :nth-child(5n + 5) { --mist-at: 10% 58%; }
+    & :is(.chat-bubble-role-assistant, .chat-bubble-role-mascot, .chat-bubble-role-system):where(:not(.chat-bubble-media)),
+    & :is(.chat-system-instruction-card, .chat-sys-msg, .chat-offline-turn) { background: var(--mist); }
+    & .chat-bubble-role-user:where(:not(.chat-bubble-media)) { background: linear-gradient(var(--room-sent), var(--room-sent)), var(--mist); }
+    & :is(.chat-msg-time-line, .chat-group-sender-name, .chat-msg-rejected-note, .chat-msg-usage-note,
+      .chat-reasoning-trigger, .chat-status-bare, .chat-offline-time, .chat-offline-empty) { border-image: var(--photo-mist) 47% 42% fill / 0 / 2px 5px; }
+  }
+
   /* ── 彈窗：後面的訊息退掉，圖還在 ── */
   --sheet-ink: var(--photo-ink);
   --sheet-soft: var(--photo-soft);
@@ -214,6 +230,7 @@ html:root:root:root:root:root .mascot-chat-session.chat-room-wrapper[data-room-a
   /* 最後一句離輸入列遠一點，不落在淡掉的那一截裡（一般聊天室本來就夠遠） */
   & > .page-body::after { flex-basis: calc(var(--chat-bottom-reserve) + 20px); }
   & [data-role="user"] > .chat-msg-avatar:not(:has(img)) { border-color: var(--photo-line); background: var(--photo-tint); }
+  &[data-photo-mist] [data-role="user"] > .chat-msg-avatar:not(:has(img)) { background: var(--mist); }
   & .mascot-pending-thumb { background: var(--photo-inner); }
 }
 

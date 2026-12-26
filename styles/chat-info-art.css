@@ -174,9 +174,9 @@ body:has(.phone-shell[data-ui-motion="off"]) .chat-info-sky .chat-info-sheet { a
 /* 信紙上的字不跟天空換色 */
 :where(.chat-info-root .chat-info-sky .letter-overlay [data-hg-side]) { color: inherit; }
 
-/* ── 深色彈窗：後面那頁退到幾乎看不到（彈窗和雲不變）；地平線亮光上的小字用亮字加一圈貼字的暗暈 ── */
+/* ── 深色彈窗（深色模式配很亮的背景圖用白玻璃深字，這幾條都不套）：後面那頁退到幾乎看不到（彈窗和雲不變）；地平線亮光上的小字用亮字加一圈貼字的暗暈 ── */
 [data-float-theme="dark"][data-float-dark="app"] .chat-info-root .chat-list-page.chat-info-sky { --sky-behind: .025; }
-[data-float-theme="dark"][data-float-dark="app"] .chat-info-root .chat-info-sky .modal-overlay :is(.modal-body, p, .menu-desc, .menu-label, .ts-10, .ts-11, .ts-12, .screen-fx-subtitle, .screen-fx-note, .screen-fx-field > *, textarea, .ui-input, .chat-bilingual-prompt-title, .chat-bilingual-prompt-desc, .peek-step > *, .modal-title) {
+[data-float-theme="dark"][data-float-dark="app"] .chat-info-root:where(:not([data-photo-tone="light"])) .chat-info-sky .modal-overlay :is(.modal-body, p, .menu-desc, .menu-label, .ts-10, .ts-11, .ts-12, .screen-fx-subtitle, .screen-fx-note, .screen-fx-field > *, textarea, .ui-input, .chat-bilingual-prompt-title, .chat-bilingual-prompt-desc, .peek-step > *, .modal-title) {
   color: var(--sky-paper);
   text-shadow: 0 0 1.5px rgb(18 20 26 / 85%), 0 0 5px rgb(18 20 26 / 75%), 0 0 12px rgb(18 20 26 / 60%);
 }
@@ -192,18 +192,18 @@ body:has(.phone-shell[data-ui-motion="off"]) .chat-info-root :is(.modal-overlay,
 /* 彈窗上再開確認：底下那張先退 */
 .chat-info-root .chat-info-sky .modal-overlay:has(~ .modal-overlay) { opacity: min(.1, var(--sky-behind)); }
 /* 深色彈窗能按的字全白加暗暈；按鈕中間字後面柔柔收暗，壓在地平線亮光上也看得清楚，停用的才淡 */
-[data-float-theme="dark"][data-float-dark="app"] .chat-info-root .chat-info-sky .modal-overlay:not(.letter-overlay) button:not(:disabled) {
+[data-float-theme="dark"][data-float-dark="app"] .chat-info-root:where(:not([data-photo-tone="light"])) .chat-info-sky .modal-overlay:not(.letter-overlay) button:not(:disabled) {
   color: #fff;
   opacity: 1;
   text-shadow: 0 0 1.5px rgb(18 20 26 / 95%), 0 0 4px rgb(18 20 26 / 85%), 0 0 10px rgb(18 20 26 / 70%);
 }
-[data-float-theme="dark"][data-float-dark="app"] .chat-info-root .chat-info-sky .modal-overlay:not(.letter-overlay) .ui-btn:not(:disabled) { background-image: linear-gradient(90deg, rgb(18 20 26 / 12%), rgb(18 20 26 / 34%) 36% 64%, rgb(18 20 26 / 12%)); }
+[data-float-theme="dark"][data-float-dark="app"] .chat-info-root:where(:not([data-photo-tone="light"])) .chat-info-sky .modal-overlay:not(.letter-overlay) .ui-btn:not(:disabled) { background-image: linear-gradient(90deg, rgb(18 20 26 / 12%), rgb(18 20 26 / 34%) 36% 64%, rgb(18 20 26 / 12%)); }
 /* 小螢幕的長彈窗停在標題列下面，不蓋到標題 */
 .chat-info-root .chat-info-sky .modal-overlay :is(.modal-sheet, .chat-info-sheet, .screen-fx-sheet) { max-height: calc(100% - var(--sky-head) - 6px); }
 /* 雙語提示詞很高，小螢幕會疊到標題：標題先收起來 */
 @media (max-height: 740px) { .chat-info-root .chat-info-sky .page-shell:has(.chat-bilingual-prompt-title) > .page-header { visibility: hidden; } }
 /* 長文字框壓在地平線亮光上：框裡柔柔收暗、字全白，雲還是看得到 */
-[data-float-theme="dark"][data-float-dark="app"] .chat-info-root .chat-info-sky :is(.chat-bilingual-prompt-textarea, .chat-info-sheet textarea.ui-input) { background-image: linear-gradient(rgb(18 20 26 / 26%), rgb(18 20 26 / 26%)) !important; color: #fff; }
+[data-float-theme="dark"][data-float-dark="app"] .chat-info-root:where(:not([data-photo-tone="light"])) .chat-info-sky :is(.chat-bilingual-prompt-textarea, .chat-info-sheet textarea.ui-input) { background-image: linear-gradient(rgb(18 20 26 / 26%), rgb(18 20 26 / 26%)) !important; color: #fff; }
 
 /* ── 儲存方案、載入方案（共用元件用行內樣式，這裡蓋過去；AI 助手一樣） ── */
 .chat-info-root .chat-info-sky:has(> .css-scheme-overlay) > .page-shell .chat-info-sub .page-body > * { opacity: var(--sky-behind); }
@@ -219,7 +219,7 @@ body:has(.phone-shell[data-ui-motion="off"]) .chat-info-root :is(.modal-overlay,
 .chat-info-root .chat-info-sky .css-scheme-overlay input + button { height: 40px !important; border-radius: 999px !important; background: rgb(255 255 255 / 20%) !important; box-shadow: inset 0 0 0 .6px var(--sky-rim); }
 .chat-info-root .chat-info-sky .css-scheme-overlay button:last-child:not(input + button)[style*="font-weight"] { color: var(--c-danger) !important; }
 .chat-info-root .chat-info-sky .css-scheme-overlay svg { stroke-width: 1.4; }
-[data-float-theme="dark"][data-float-dark="app"] .chat-info-root .chat-info-sky .css-scheme-overlay :is(span, div, input) { text-shadow: 0 0 1.5px rgb(18 20 26 / 85%), 0 0 5px rgb(18 20 26 / 75%), 0 0 12px rgb(18 20 26 / 60%); }
+[data-float-theme="dark"][data-float-dark="app"] .chat-info-root:where(:not([data-photo-tone="light"])) .chat-info-sky .css-scheme-overlay :is(span, div, input) { text-shadow: 0 0 1.5px rgb(18 20 26 / 85%), 0 0 5px rgb(18 20 26 / 75%), 0 0 12px rgb(18 20 26 / 60%); }
 /* 視窗上緣停在地平線亮光下面，標題不壓在亮光上；方案多時清單自己捲（算法同 use-chat-sky.ts 的 skyLine） */
 .chat-info-root .chat-info-sky .css-scheme-overlay { container-type: size; align-items: flex-start !important; padding-block: 0 !important; }
 .chat-info-root .chat-info-sky .css-scheme-overlay > .modal-dialog { --scheme-top: calc(50cqh - max(100cqh, 216.7cqw) * .084 + 10px); margin-top: var(--scheme-top); max-height: calc(100cqh - var(--scheme-top) - 34px); }
