@@ -4,6 +4,7 @@
 
 import { saveThemeAssetFromBlob, deleteThemeAsset, getThemeAssetMap } from "./theme-storage";
 import { kvGet, kvSet, registerKvMigration } from "./kv-db";
+import { getVnBuiltinScene, getVnBuiltinUrl, isBuiltinAssetId } from "./vn-builtin-scenes";
 
 const SCENES_KEY = "ai_phone_vn_scenes_v1";
 const SPRITES_KEY = "ai_phone_vn_sprites_v1";
@@ -22,8 +23,11 @@ export interface VnSceneAsset {
   id: string;
   characterId: string;
   name: string;
+  /** IndexedDB 裡的圖；內建場景是代號 builtin:vn/<檔名> */
   assetId: string;
   layout?: VnAssetLayout;
+  /** 改名前用過的名稱：舊章節是用名稱找圖的 */
+  aliases?: string[];
 }
 
 export interface VnSpriteAsset {
@@ -90,7 +94,55 @@ export async function deleteVnScene(id: string): Promise<void> {
   if (idx === -1) return;
   const [removed] = scenes.splice(idx, 1);
   writeScenes(scenes);
-  await deleteThemeAsset(removed.assetId);
+  if (!isBuiltinAssetId(removed.assetId)) await deleteThemeAsset(removed.assetId);
+}
+
+/** 兩個歸屬會不會一起出現（空字串＝所有角色） */
+function scopesOverlap(a: string, b: string): boolean {
+  return a === "" || b === "" || a === b;
+}
+
+/** 這個內建場景在這個範圍是不是已經加過 */
+export function findAddedBuiltinScene(scenes: VnSceneAsset[], assetId: string, characterId: string): VnSceneAsset | undefined {
+  return scenes.find((s) => s.assetId === assetId && scopesOverlap(s.characterId, characterId));
+}
+
+/** 名稱在這個範圍的使用情形：taken＝同名（不能用）；alias＝別的場景改名前用過（可以用，舊章節會改用新的這張） */
+export function checkVnSceneName(characterId: string, name: string, excludeId?: string): "taken" | "alias" | null {
+  const others = readScenes().filter((s) => s.id !== excludeId && scopesOverlap(s.characterId, characterId));
+  if (others.some((s) => s.name === name)) return "taken";
+  return others.some((s) => s.aliases?.includes(name)) ? "alias" : null;
+}
+
+/** 加入內建場景：只記代號。已加過、同名或代號不認得時回 null，不動資料。 */
+export function addBuiltinVnScene(characterId: string, assetId: string, name?: string): VnSceneAsset | null {
+  const sceneName = (name ?? getVnBuiltinScene(assetId)?.name ?? "").trim();
+  const scenes = readScenes();
+  if (!sceneName || !getVnBuiltinScene(assetId) || findAddedBuiltinScene(scenes, assetId, characterId)
+    || checkVnSceneName(characterId, sceneName) === "taken") return null;
+  const scene: VnSceneAsset = {
+    id: `vn_scene_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+    characterId,
+    name: sceneName,
+    assetId,
+  };
+  writeScenes([...scenes, scene]);
+  return scene;
+}
+
+/** 改名：舊名稱記在 aliases，用舊名稱的章節照樣找得到圖。同名或空白回 false。 */
+export function renameVnScene(id: string, name: string): boolean {
+  const next = name.trim();
+  const scenes = readScenes();
+  const idx = scenes.findIndex((s) => s.id === id);
+  if (idx === -1 || !next) return false;
+  const scene = scenes[idx];
+  if (scene.name === next) return true;
+  if (checkVnSceneName(scene.characterId, next, id) === "taken") return false;
+  const aliases = [...new Set([...(scene.aliases ?? []), scene.name])].filter((alias) => alias !== next);
+  scenes[idx] = { ...scene, name: next, aliases };
+  writeScenes(scenes);
+  return true;
 }
 
 // ── Sprite CRUD ──
@@ -158,9 +210,13 @@ function findSpriteAsset(sprites: VnSpriteAsset[], key: string, characterId?: st
   );
 }
 
-export function getVnSceneLayout(name: string): VnAssetLayout {
-  const scene = readScenes().find((s) => s.name === name);
-  return scene?.layout ?? {};
+/** 用名稱找場景：現在的名稱優先，找不到再看改名前的 */
+export function findVnScene(scenes: VnSceneAsset[], name: string): VnSceneAsset | undefined {
+  return scenes.find((s) => s.name === name) ?? scenes.find((s) => s.aliases?.includes(name));
+}
+
+export function getVnSceneLayout(name: string, characterId?: string): VnAssetLayout {
+  return findVnScene(loadVnScenes(characterId), name)?.layout ?? {};
 }
 
 export function getVnSpriteLayout(key: string, characterId?: string): VnAssetLayout {
@@ -199,7 +255,7 @@ export async function resolveVnAssetMap(
   for (const name of names) {
     let item;
     if (type === "scene") {
-      item = (items as VnSceneAsset[]).find((i) => i.name === name);
+      item = findVnScene(items as VnSceneAsset[], name);
     } else {
       // Match exact key, or strip "角色名/" prefix from AI output
       item = findSpriteAsset(items as VnSpriteAsset[], name, characterId);
@@ -209,14 +265,14 @@ export async function resolveVnAssetMap(
 
   if (matched.length === 0) return {};
 
-  const assetIds = matched.map((m) => m.assetId);
-  const assetMap = await getThemeAssetMap(assetIds);
+  // 內建場景直接是檔案路徑；不認得的代號略過，不去 IndexedDB 找
+  const assetIds = matched.map((m) => m.assetId).filter((id) => !isBuiltinAssetId(id));
+  const assetMap = assetIds.length > 0 ? await getThemeAssetMap(assetIds) : {};
 
   const result: Record<string, string> = {};
   for (const m of matched) {
-    if (assetMap[m.assetId]) {
-      result[m.name] = assetMap[m.assetId];
-    }
+    const url = getVnBuiltinUrl(m.assetId) ?? assetMap[m.assetId];
+    if (url) result[m.name] = url;
   }
   return result;
 }

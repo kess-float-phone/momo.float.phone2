@@ -150,7 +150,7 @@ export function MatCard({
                     // 自動封面走文件流：卡片高度=縮樣實際高度，不墊佔位紋（透明縮樣底下不透圖示）
                     <div className="mix-poster-flow" aria-hidden="true">{preview}</div>
                 ) : (
-                    <div className="mix-poster-blank"><KindGlyph kind={kind} size={42} /></div>
+                    <div className="mix-poster-blank">{kind === "character" ? name.slice(0, 1) : <KindGlyph kind={kind} size={42} />}</div>
                 )}
                 {author && !authorInline ? <div className="mix-poster-author">@{author}</div> : null}
                 {badge ? <div className="mix-poster-badge">{badge}</div> : null}

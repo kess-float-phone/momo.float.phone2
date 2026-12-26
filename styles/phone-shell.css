@@ -1543,15 +1543,15 @@
   z-index: 3;
 }
 
-/* 只將內建天空轉為月色，使用者桌布不調色。 */
-:where(html[data-float-dark]:where([data-float-theme="dark"])) .phone-wallpaper:not([data-custom])::after {
+/* 美化包的深色：把內建天空轉為月色。Float 自己的深色直接換夜空圖（night-desk.css）；使用者桌布不調色。 */
+:where(html[data-float-dark]:not([data-float-dark="app"]):where([data-float-theme="dark"])) .phone-wallpaper:not([data-custom])::after {
   content: "";
   position: absolute;
   inset: 0;
   background: linear-gradient(160deg, #102947, #385469);
   mix-blend-mode: color;
 }
-:where(html[data-float-dark]:where([data-float-theme="dark"])) .phone-wallpaper:not([data-custom])::before {
+:where(html[data-float-dark]:not([data-float-dark="app"]):where([data-float-theme="dark"])) .phone-wallpaper:not([data-custom])::before {
   content: "";
   position: absolute;
   inset: 0;
