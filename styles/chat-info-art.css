@@ -1,6 +1,6 @@
 /* 聊天資訊（右上「⋯」整頁、子頁、彈窗）：跟聊天室同一片天空、同一種淡玻璃。
    外層是 .chat-list-page.chat-sky-inner（顏色、換色、彈窗玻璃沿用 styles/chat-list.css），再加 .chat-info-sky。
-   使用者自己設了背景、顏色、自訂 CSS 時不會有這層（chat-room.tsx 的 roomArt），整份不生效，照舊樣子。 */
+   使用者自己的顏色和自訂 CSS 在 chat-own-art.css。 */
 /* 手機上掛在 body，拿不到 .phone-shell 的字型變數，照 styles/art-fonts.css、chat-tabbar.css 補一份；使用者選了別的字體就照她的 */
 .chat-info-root {
   --page-header-content-height: 54px;
@@ -30,7 +30,7 @@ body:has(.phone-shell:is([data-custom-font], [data-font-weight="700"])) .chat-in
 
 /* ── 整頁：天空固定，內容從標題列下面開始捲 ── */
 .chat-info-root .chat-info-sky .page-shell { position: absolute; inset: 0; }
-.chat-info-root .chat-info-sky .page-shell > .page-header { background: transparent !important; border: 0; box-shadow: none; }
+.chat-info-root .chat-info-sky .page-shell > .page-header { background: var(--info-bar, transparent) !important; border: 0; box-shadow: none; }
 .chat-info-root .chat-info-sky .page-header .page-title.page-title { font-family: var(--float-art-serif); font-weight: 400; letter-spacing: .06em; }
 .chat-info-root .chat-info-sky .page-shell > .page-body {
   position: static;

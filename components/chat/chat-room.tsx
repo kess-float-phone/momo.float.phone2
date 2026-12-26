@@ -66,6 +66,8 @@ import { TransferTargetModal } from "./transfer-target-modal";
 import { GiftPickerModal } from "./gift-picker-modal";
 import { ConfirmDialog } from "@/components/ui/modal";
 import { usePhotoTone } from "./use-photo-tone";
+import { useOwnInk } from "@/components/ui/own-css";
+import { ROOM_SPOTS, RoomStyleTags, useRoomBack, useRoomStyles } from "./room-own-css";
 import { RoomSheet } from "./room-sheet";
 import { describeChatDelete, retryNeedsConfirm, type ChatDeleteKind } from "@/lib/chat-delete-confirm";
 import { deleteWeixinCloudMessagesFromCloud, emitWeixinSyncToast, syncAllWeixinBotRuntimesToCloud } from "@/lib/weixin-cloud-sync";
@@ -83,14 +85,13 @@ import { WatchTogetherView } from "./watch-together-view";
 import { NowMomentChip } from "./now-moment-chip";
 import { AlertCircle, Blocks, Check, Trash2, User, ChevronLeft, ChevronRight, Clapperboard, Clock, Gift, Languages, Loader2, MonitorPlay, MoreHorizontal, X } from "lucide-react";
 import { setDebugChatState } from "@/lib/debug-store";
-import { SessionCustomCSS } from "@/components/ui/session-custom-css";
 import { setChatActive } from "@/lib/music-action-queue";
 import { getMusicControlBridge } from "@/lib/music-control-bridge";
 import { findPlayableMatch, getNeteaseLyrics, getNeteaseSongDetail } from "@/lib/music-service";
 import { approveMemoryWriteRequest } from "@/lib/tool-executor";
 import type { MemoryWriteRequest, ToolResult } from "@/lib/tool-executor";
 import { formatBubbleTime, formatChatUiTime, formatDayStamp } from "@/lib/chat-time";
-import { chatPhotoArtAllowed, chatRoomArtAllowed, muteBeautyPackChat, trackRoomClouds } from "@/lib/chat-room-art";
+import { muteBeautyPackChat, trackRoomClouds } from "@/lib/chat-room-art";
 import { trackRoomMotion } from "@/lib/chat-room-motion";
 import { parseActionTags } from "@/lib/action-parser";
 import { kvGet, kvSet, kvRemove } from "@/lib/kv-db";
@@ -1424,20 +1425,18 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
         () => loadChatAppSettings().globalChatCustomCSS || "",
         [chatAppSettingsRevision],
     );
-    // 天空底：自己設了顏色或自訂 CSS 的聊天室不套用（樣式在 styles/chat-room-art.css）
-    const artAllowed = useMemo(
-        () => (effectiveBackgroundImage ? chatPhotoArtAllowed : chatRoomArtAllowed)(`${globalChatCSS}\n${liveCSS}`),
-        // active：回到聊天室時重看一次主題有沒有改過
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-        [effectiveBackgroundImage, globalChatCSS, liveCSS, active],
-    );
+    // 使用者自己的樣式加權蓋在新版上，沒設的照新版（components/chat/room-own-css.tsx）
+    const roomStyles = useRoomStyles([globalChatCSS, liveCSS], active);
     const [bgImageResolved, setBgImageResolved] = useState<string | null>(null);
     const [bgLoading, setBgLoading] = useState(!!effectiveBackgroundImage);
-    // 自己放了背景圖：背景用使用者的圖，其他照天空版（styles/chat-photo-art.css）；圖找不到就回到天空
-    const roomPhoto = artAllowed && !!effectiveBackgroundImage && (bgLoading || !!bgImageResolved);
-    const roomArt = artAllowed && !roomPhoto;
-
     const wrapperRef = useRef<HTMLDivElement>(null);
+    const chatPortalTarget = useChatPortalTarget();
+    // 自己放了背景圖：背景用使用者的圖，其他照天空版（styles/chat-photo-art.css）；圖找不到就回到天空
+    const ownPhoto = !!effectiveBackgroundImage && (bgLoading || !!bgImageResolved);
+    const cssPhoto = useRoomBack(wrapperRef, roomStyles.text, ownPhoto, chatPortalTarget);
+    const roomPhoto = ownPhoto || !!cssPhoto;
+    const roomArt = !roomPhoto;
+    useOwnInk(wrapperRef, roomStyles.text, ROOM_SPOTS, `${Boolean(chatPortalTarget)}${messages.length > 0}`);
 
     // 全屏特效：命中觸發詞的新訊息播放表情雨/禮花（微信同款）
     const [activeScreenEffect, setActiveScreenEffect] = useState<ActiveScreenEffect | null>(null);
@@ -1594,12 +1593,11 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
     const isActive = active ?? true;
     const [chatViewportMode, setChatViewportMode] = useState<ChatViewportMode>(CHAT_VIEWPORT_DEFAULT_MODE);
     useEffect(() => { setChatViewportMode(resolveChatViewportMode()); }, []);
-    const chatPortalTarget = useChatPortalTarget();
-    // 美化包的聊天樣式全是 !important，天空聊天室開著時先讓它停手，離開再放回去
+    // 美化包的聊天樣式全是 !important，聊天室開著時先讓它停手，離開再放回去
     useLayoutEffect(() => {
-        if (artAllowed && active !== false) return muteBeautyPackChat();
-    }, [artAllowed, active]);
-    usePhotoTone(wrapperRef, roomPhoto ? bgImageResolved : null, ":scope > .chat-wallpaper", chatPortalTarget);
+        if (active !== false) return muteBeautyPackChat();
+    }, [active]);
+    usePhotoTone(wrapperRef, ownPhoto ? bgImageResolved : cssPhoto, ":scope > .chat-wallpaper", chatPortalTarget);
     // 訊息捲過地平線時換字色（天空上深藍、雲海上白）。先行內掛、再搬到 body 時節點會重建，跟著重掛
     useEffect(() => {
         if (!roomArt || active === false || !wrapperRef.current) return;
@@ -1607,9 +1605,9 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
     }, [roomArt, active, chatPortalTarget]);
     // 新訊息進場、送出的動效
     useEffect(() => {
-        if (!artAllowed || active === false || !wrapperRef.current) return;
+        if (active === false || !wrapperRef.current) return;
         return trackRoomMotion(wrapperRef.current);
-    }, [artAllowed, active, chatPortalTarget]);
+    }, [active, chatPortalTarget]);
     useChatViewport(wrapperRef, scrollRef, { mode: chatViewportMode, enabled: isActive, portalReady: chatPortalTarget });
     // 聊天資訊層跟通話 overlay 是同一個問題（#36）：absolute inset-0 經 portal
     // 掛到 document.body 時，高度取 initial containing block＝layout viewport；
@@ -6326,17 +6324,12 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
     } : undefined;
 
     const viewportNode = (
-        <div ref={wrapperRef} className={`session-${session.id} chat-room-wrapper chat-viewport page-shell inset-0 flex flex-col z-20`} style={{ display: isActive ? undefined : "none" }} data-kbd-mode={chatViewportMode} {...(chatPortalTarget ? { "data-portal": "" } : {})} {...(bgLoading ? { "data-loading": "" } : {})} {...(bgImageResolved ? { "data-has-bg-image": "" } : {})} {...(showSettings ? { "data-settings-open": "" } : {})} {...(artAllowed ? { "data-room-art": roomPhoto ? "photo" : "" } : {})}>
+        <div ref={wrapperRef} className={`session-${session.id} chat-room-wrapper chat-viewport page-shell inset-0 flex flex-col z-20`} style={{ display: isActive ? undefined : "none" }} data-kbd-mode={chatViewportMode} {...(chatPortalTarget ? { "data-portal": "" } : {})} {...(bgLoading ? { "data-loading": "" } : {})} {...(bgImageResolved ? { "data-has-bg-image": "" } : {})} {...(showSettings ? { "data-settings-open": "" } : {})} data-room-art={roomPhoto ? "photo" : ""} {...(cssPhoto ? { "data-room-image": "" } : {})} {...(roomStyles.text ? { "data-room-own": "" } : {})}>
             {/* Fix D：桌布與互動版面分離。桌布貼 baseline 高度（100lvh），鍵盤開合時位置不動；
                 背景圖從 wrapper 的 style 搬到這裡，wrapper 只留主題底色。 */}
             <div className="chat-wallpaper" style={{ ...chatRoomBackgroundStyle }} aria-hidden="true" />
             {/* CSS priority: session > global chat info > homepage appearance CSS. */}
-            {globalChatCSS && (
-                <SessionCustomCSS css={globalChatCSS} scope={`.session-${session.id}`} />
-            )}
-            {liveCSS && (
-                <SessionCustomCSS css={liveCSS} scope={`.session-${session.id}`} />
-            )}
+            <RoomStyleTags styles={roomStyles} scope={`.session-${session.id}`} />
 
             {/* 全屏特效層（表情雨/禮花），不攔截任何觸控操作 */}
             <ChatScreenEffectOverlay active={activeScreenEffect} onDone={() => setActiveScreenEffect(null)} />
@@ -7309,8 +7302,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
             {showSettings && isActive && wrapperRef.current?.parentElement && createPortal(
                 <div className="chat-settings-layer absolute inset-0 z-50" style={settingsViewportStyle}>
                     <ChatSettingsPanel
-                        art={artAllowed}
-                        photo={roomPhoto ? bgImageResolved : null}
+                        photo={bgImageResolved}
                         session={session}
                         onClose={() => {
                             setShowSettings(false);

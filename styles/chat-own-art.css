@@ -1,0 +1,183 @@
+/* 聊天室、聊天資訊、AI 助手：使用者自己的顏色。
+   data-own、--own-* 由 components/ui/own-css.tsx 寫在外層，data-room-back 由 components/chat/room-own-css.tsx 寫；
+   完全沒自訂時沒有這兩個記號，整份不生效。
+   權重借一個 id：蓋過 chat-room-art.css、chat-photo-art.css 的位置換色，輸給使用者自己的 CSS（那邊有 !important）。
+   所以這裡的顏色不能寫 !important（卡片外層那條例外，原因寫在旁邊）。直接壓在天空或照片上的小字維持原本的顏色；泡泡、卡片裡用使用者的。 */
+
+/* ── 泡泡 ── */
+.chat-room-wrapper[data-own~="var-bubble-self"]:not(#_) > .page-body { &, [data-at] { --room-sent: var(--own-bubble-self); --chat-sent: var(--own-bubble-self); } }
+.chat-room-wrapper[data-own~="self"]:not(#_) .chat-bubble-role-user:not(.chat-bubble-media) {
+  --room-sent-ink: var(--own-ink-self);
+  --room-sent-sub: var(--own-soft-self);
+  --room-sent-line: transparent;
+  --c-icon-active: var(--own-ink-self);
+  --chat-accent: var(--own-ink-self);
+  --c-input: color-mix(in srgb, var(--own-ink-self) 9%, transparent);
+}
+
+/* 很花的背景圖：自己的泡泡底下本來墊了柔焦，設了泡泡色就只用使用者的 */
+.chat-room-wrapper[data-photo-mist][data-own~="var-bubble-self"]:not(#_) .chat-bubble-role-user:not(.chat-bubble-media) { background: var(--room-sent); }
+
+/* 紅包、貼圖、照片這些外層也掛著泡泡的 class，本來就是透明的，使用者替泡泡鋪的底不要跑到這裡；自己寫 !important 的照使用者的 */
+.chat-room-wrapper[data-own]:not(#_) > .page-body .chat-bubble-media.chat-bubble-media.chat-bubble-media { background: transparent !important; &:not(.chat-bubble-music-share) { box-shadow: none !important; } }
+
+/* 標題列浮在訊息上面：自訂 CSS 改了訊息區的留白（內建範例就有）時，最上面還是要讓出標題列，不然「載入更早」會被壓住按不到 */
+.chat-room-wrapper[data-room-own]:not(#_) > .page-body { padding-top: calc(var(--page-header-safe-top, 48px) + var(--page-header-content-height, 42px)) !important; }
+
+/* ── 卡片和對方的泡泡：設了卡片色、只設字色（墊亮或墊暗）、或整間換了底 ── */
+.chat-room-wrapper[data-room-back="dark"]:not(#_) { --ink: var(--back-ink); --plate: rgb(255 255 255 / 66%); }
+.chat-room-wrapper[data-room-back="light"]:not(#_) { --ink: var(--back-ink); --plate: rgb(255 255 255 / 13%); }
+.chat-room-wrapper[data-room-back]:not(#_) { --soft: color-mix(in srgb, var(--ink) 88%, transparent); }
+.chat-room-wrapper[data-own~="veil-light"]:not(#_) { --plate: rgb(248 249 252 / 80%); }
+.chat-room-wrapper[data-own~="veil-dark"]:not(#_) { --plate: rgb(20 26 40 / 66%); }
+.chat-room-wrapper:is([data-own~="veil-light"], [data-own~="veil-dark"]):not(#_) { --ink: var(--own-text-title); --soft: var(--own-text, color-mix(in srgb, var(--own-text-title) 88%, transparent)); }
+.chat-room-wrapper[data-own~="card"]:not(#_) { --plate: var(--own-card); --ink: var(--own-ink-card); --soft: var(--own-soft-card); }
+.chat-room-wrapper:is([data-room-back], [data-own~="veil-light"], [data-own~="veil-dark"], [data-own~="card"]):not(#_) > .page-body {
+  &, & > *, [data-at] {
+    --room-received: var(--plate);
+    --room-card: var(--plate);
+    --chat-received: var(--plate);
+    --room-flat: var(--plate);
+    --room-pill: var(--plate);
+    --room-pill-line: transparent;
+    --room-pill-ink: var(--soft);
+    --room-ink: var(--ink);
+    --room-sub: var(--soft);
+    --room-card-sub: var(--soft);
+    --room-accent: var(--own-icon-active, var(--ink));
+    --room-line: var(--own-card-border, color-mix(in srgb, var(--ink) 16%, transparent));
+    --room-foot: color-mix(in srgb, var(--ink) 5%, transparent);
+    --room-done: rgb(80 170 130 / 20%);
+    --room-done-ink: var(--ink);
+    --c-card: var(--plate);
+    --c-card-border: var(--room-line);
+    --c-text-title: var(--ink);
+    --c-text: var(--soft);
+    --c-icon: var(--own-icon, var(--soft));
+    --c-icon-active: var(--room-accent);
+    --c-input: var(--own-input, color-mix(in srgb, var(--ink) 7%, transparent));
+    --c-input-border: var(--own-input-border, var(--room-line));
+    --ui-hairline: var(--room-line);
+    --chat-accent: var(--room-accent);
+    --chat-muted: var(--soft);
+    --chat-sky: color-mix(in srgb, var(--ink) 7%, transparent);
+    --chat-iris: transparent;
+  }
+  .chat-bubble-role-assistant { text-shadow: none; }
+  .chat-transaction .ui-media-footer { color: var(--soft); }
+}
+.chat-room-wrapper[data-own~="var-bubble-other"]:not(#_) > .page-body .chat-bubble-role-assistant:not(.chat-bubble-media) { --room-received: var(--own-bubble-other); }
+.chat-room-wrapper[data-own~="other"]:not(#_) > .page-body .chat-bubble-role-assistant:not(.chat-bubble-media) {
+  --room-ink: var(--own-ink-other);
+  --room-line: var(--own-card-border, color-mix(in srgb, var(--own-ink-other) 12%, transparent));
+  --c-text-title: var(--own-ink-other);
+  --c-text: var(--own-soft-other);
+  --c-icon: var(--own-soft-other);
+  --c-icon-active: var(--own-icon-active, var(--own-ink-other));
+  --c-input: color-mix(in srgb, var(--own-ink-other) 7%, transparent);
+  --chat-accent: var(--c-icon-active);
+  --chat-muted: var(--own-soft-other);
+  text-shadow: none;
+}
+
+/* ── 使用者用 CSS 換掉整間的底：天空收起來，小字跟著底選深淺 ── */
+.chat-room-wrapper[data-room-back]:not(#_, [data-settings-open]) > .chat-wallpaper { background: none; }
+.chat-room-wrapper[data-room-back]:not(#_) > .page-body {
+  &, & > *, [data-at] {
+    --room-note: var(--soft);
+    --room-name: var(--soft);
+    --room-heart: color-mix(in srgb, #e0365c 70%, var(--back-ink));
+    --room-pill: color-mix(in srgb, var(--back-ink) 8%, transparent);
+    --room-pill-line: transparent;
+    --room-pill-ink: var(--soft);
+  }
+  .chat-sys-msg { background: var(--room-pill); box-shadow: none; color: var(--room-pill-ink); }
+}
+/* 用 CSS 放的背景圖：畫面上就用使用者寫的那張（大小、位置都照寫的），不再鋪一次 */
+.chat-room-wrapper[data-room-image]:not(#_, [data-settings-open]) > .chat-wallpaper { background: none; }
+
+/* ── 標題列、輸入列 ── */
+.chat-room-wrapper[data-own~="var-header-bg"]:not(#_) > .page-header { --room-bar: var(--own-header-bg); --c-header-bg: var(--own-header-bg); }
+.chat-room-wrapper[data-own~="head"]:not(#_) > .page-header {
+  --room-title: var(--own-ink-head);
+  --room-title-sub: var(--own-soft-head);
+  --room-title-accent: var(--own-icon-active, var(--own-ink-head));
+  --chat-sky: color-mix(in srgb, var(--own-ink-head) 9%, transparent);
+  box-shadow: none;
+  text-shadow: none;
+}
+.chat-room-wrapper[data-own~="dock"]:not(#_) > :is(.chat-input-bar, .chat-multi-select-bar) {
+  --room-dock-ink: var(--own-ink-dock);
+  --room-dock-sub: var(--own-soft-dock);
+  --room-dock-icon: var(--own-soft-dock);
+  --room-dock-accent: var(--own-icon-active, var(--own-ink-dock));
+  --room-dock-line: color-mix(in srgb, var(--own-ink-dock) 14%, transparent);
+  --room-field: color-mix(in srgb, var(--own-ink-dock) 7%, transparent);
+  --room-tile: color-mix(in srgb, var(--own-ink-dock) 8%, transparent);
+  --room-tile-line: color-mix(in srgb, var(--own-ink-dock) 18%, transparent);
+  text-shadow: none;
+}
+/* 半透明的底：後面是天空，跟舊版面的素底不一樣，再疊兩層同樣的底，字才讀得到（照片版的 ::before 本來就有） */
+.chat-room-wrapper[data-room-art=""][data-own~="head"]:not(#_) > .page-header::before,
+.chat-room-wrapper[data-room-art=""][data-own~="head"]:not(#_) > .page-header::after,
+.chat-room-wrapper[data-room-art=""][data-own~="dock"]:not(#_) > :is(.chat-input-bar, .chat-multi-select-bar)::before,
+.chat-room-wrapper[data-room-art=""][data-own~="dock"]:not(#_) > :is(.chat-input-bar, .chat-multi-select-bar)::after { content: "" !important; display: block !important; position: absolute; z-index: -1; inset: 0; background: inherit !important; pointer-events: none; }
+.chat-room-wrapper[data-own~="var-input"]:not(#_) > .chat-input-bar { --room-field: var(--own-input); }
+.chat-room-wrapper[data-own~="field"]:not(#_) > .chat-input-bar .chat-input-textarea { --room-dock-ink: var(--own-ink-field); --room-dock-sub: var(--own-soft-field); text-shadow: none; }
+
+/* ── 彈窗：設了面板色就用面板色，不然跟卡片同一個底 ── */
+.chat-room-wrapper[data-own~="card"]:not(#_) .room-sheet { --sheet-plate: var(--own-card); --sheet-word: var(--own-ink-card); --sheet-word-soft: var(--own-soft-card); }
+.chat-room-wrapper:is([data-own~="veil-light"], [data-own~="veil-dark"]):not(#_) .room-sheet { --sheet-plate: var(--plate); --sheet-word: var(--ink); --sheet-word-soft: var(--soft); }
+.chat-room-wrapper[data-own~="panel"]:not(#_) .room-sheet { --sheet-plate: var(--own-panel); --sheet-word: var(--own-ink-panel); --sheet-word-soft: var(--own-soft-panel); }
+.chat-room-wrapper:is([data-own~="card"], [data-own~="veil-light"], [data-own~="veil-dark"], [data-own~="panel"]):not(#_) .room-sheet {
+  &, [data-hg-side], :is(.modal-dialog, .modal-sheet, .media-modal, .room-sheet-panel) {
+    --sheet-glass: var(--sheet-plate);
+    --sheet-band: transparent;
+    --sheet-ink: var(--sheet-word);
+    --sheet-soft: var(--sheet-word-soft);
+    --sheet-line: color-mix(in srgb, var(--sheet-word) 20%, transparent);
+    --sheet-field: var(--own-input, color-mix(in srgb, var(--sheet-word) 6%, transparent));
+    --sheet-back: color-mix(in srgb, var(--sheet-word) 6%, transparent);
+    --sheet-go: color-mix(in srgb, var(--sheet-word) 16%, transparent);
+    --sheet-shade: none;
+    --sheet-dot: var(--own-icon-active, #b8602a);
+  }
+}
+
+/* ── 聊天資訊（天空和照片兩種底共用）。寫法跟 styles/chat-list.css 最後一段一樣 ── */
+.chat-info-root[data-own~="var-header-bg"]:not(#_) .page-header { --info-bar: var(--own-header-bg); }
+.chat-info-root[data-own~="head"]:not(#_) .page-header { text-shadow: none; &::before { background: none; } .page-title, .page-back-btn { color: var(--own-ink-head); } }
+.chat-info-root[data-own~="veil-light"]:not(#_) { --plate: rgb(248 249 252 / 72%); --ink: var(--own-text-title); --soft: var(--own-text, color-mix(in srgb, var(--own-text-title) 88%, transparent)); }
+.chat-info-root[data-own~="veil-dark"]:not(#_) { --plate: rgb(20 26 40 / 58%); --ink: var(--own-text-title); --soft: var(--own-text, color-mix(in srgb, var(--own-text-title) 88%, transparent)); }
+.chat-info-root[data-own~="card"]:not(#_) { --plate: var(--own-card); --ink: var(--own-ink-card); --soft: var(--own-soft-card); }
+.chat-info-root[data-own~="panel"]:not(#_) :is(.modal-dialog, .modal-sheet, .chat-info-sheet) { --plate: var(--own-panel); --ink: var(--own-ink-panel); --soft: var(--own-soft-panel); }
+.chat-info-root:is([data-own~="veil-light"], [data-own~="veil-dark"], [data-own~="card"]):not(#_) .chat-info-sky :is(.menu-group, .modal-dialog, .modal-sheet, .chat-info-sheet),
+.chat-info-root[data-own~="panel"]:not(#_) .chat-info-sky :is(.modal-dialog, .modal-sheet, .chat-info-sheet) {
+  &, [data-hg-side] {
+    --sky-glass: var(--plate);
+    --sky-panel: var(--plate);
+    --sky-ink: var(--ink);
+    --sky-paper: var(--ink);
+    --sky-muted: var(--soft);
+    --sky-soft: var(--soft);
+    --sky-line: var(--own-card-border, color-mix(in srgb, var(--ink) 14%, transparent));
+    --sky-rim: var(--own-card-border, color-mix(in srgb, var(--ink) 24%, transparent));
+    --sky-btn-edge: var(--sky-rim);
+    --photo-inner: color-mix(in srgb, var(--ink) 7%, transparent);
+    --photo-go: color-mix(in srgb, var(--ink) 15%, transparent);
+    --photo-ink: var(--ink);
+    --photo-line: var(--sky-rim);
+    --photo-hair: var(--sky-line);
+    --photo-tint: var(--plate);
+    --c-text-title: var(--ink);
+    --c-text: var(--soft);
+    --c-icon: var(--own-icon, var(--soft));
+    --c-icon-active: var(--own-icon-active, var(--ink));
+    --c-input: var(--own-input, color-mix(in srgb, var(--ink) 7%, transparent));
+    --c-input-border: var(--own-input-border, var(--sky-rim));
+    text-shadow: none;
+  }
+  .chat-info-icon { border-color: var(--sky-rim); }
+  .menu-item:not(:last-child)::after { background: var(--sky-line); }
+}
+.chat-info-root[data-own~="field"]:not(#_) .chat-info-sky :is(.ui-input, .ui-textarea, textarea, select) { color: var(--own-ink-field); }

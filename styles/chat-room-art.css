@@ -1,6 +1,6 @@
 /* 聊天室（私聊、群聊）的天空底，照設計圖「聊天室」。
    排列（頭像、泡泡、時間、輸入列的先後和左右）照原本的，字級、材質、間距照設計圖，集中在檔案最後一段。
-   使用者自己設了背景、顏色或自訂 CSS 時外層沒有 data-room-art，整份不生效（lib/chat-room-art.ts）。
+   使用者自己放的背景圖在 chat-photo-art.css，自己的顏色和自訂 CSS 在 chat-own-art.css。
    訊息會捲過整張天空：淺色時天空照原圖、不壓暗，直接壓在天空上的小字用深藍，到雲海換成白字；
    對方泡泡和卡片也跟著換。換色靠 data-at（lib/chat-room-art.ts）。
    小字底和泡泡都不用 backdrop-filter，長聊天捲動才不會變慢。
@@ -51,7 +51,7 @@ html:root:root:root:root .chat-room-wrapper[data-room-art] {
     --chat-muted: var(--room-title-sub);
     --chat-accent: var(--room-title-accent);
     --chat-sky: rgb(255 255 255 / 22%);
-    background: linear-gradient(var(--room-bar-top), var(--room-bar-end)) !important;
+    background: var(--room-bar, linear-gradient(var(--room-bar-top), var(--room-bar-end))) !important;
     box-shadow: 0 1px 4px var(--room-bar-end);
   }
 

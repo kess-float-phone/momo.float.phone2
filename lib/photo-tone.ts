@@ -46,8 +46,11 @@ export const contrast = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Mat
 
 const quantile = (sorted: number[], at: number) => sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * at))] ?? 0;
 
-/** 深色模式：深字不用加什麼就讀得到、白字卻要蓋這麼厚的圖，才改用白玻璃（灰階大約 195 以上） */
+/** 深色模式：暗玻璃要蓋到這麼厚（灰階大約 195 以上），而且白玻璃薄得多，才改用白玻璃 */
 const NIGHT_BRIGHT = 0.5;
+const NIGHT_THINNER = 0.12;
+/** 亮度中位數比這個低，算整張偏暗 */
+const DIM = 0.15;
 /** 已經選好的那一種多留一點餘地，畫面尺寸變一點點不會換來換去 */
 const STICKY = 0.06;
 /** 細碎的圖案跟柔焦後平均差多少算花，0～1 */
@@ -131,9 +134,9 @@ export function glassFor(pixels: Rgb[], night: boolean, was?: PhotoToneName): Ph
   const need = (tone: PhotoToneName) => quantile(pixels.map((pixel) => veilFor(pixel, tone, TARGET, tone === "dark" ? color : undefined)).sort((a, b) => a - b), WORST);
   const dark = need("dark");
   const light = need("light");
-  // 淺色模式：哪一種比較薄用哪一種，差不多就用白玻璃。深色模式：圖本來就亮才用白玻璃，中間亮度還是暗玻璃
+  // 淺色模式：哪一種比較薄用哪一種；差不多時一般用白玻璃，整張偏暗的圖用暗玻璃，才不會變灰塊。深色模式：圖本來就亮才用白玻璃，中間亮度還是暗玻璃
   const lean = was === "light" ? STICKY : was === "dark" ? -STICKY : 0;
-  const tone: PhotoToneName = (night ? light <= PHOTO_GLASS.light.min && dark >= NIGHT_BRIGHT - lean : light <= dark + 0.06 + lean) ? "light" : "dark";
+  const tone: PhotoToneName = (night ? dark >= NIGHT_BRIGHT - lean && dark - light >= NIGHT_THINNER - lean : light <= dark + (quantile(luma, 0.5) < DIM ? -0.03 : 0.06) + lean) ? "light" : "dark";
   const needed = tone === "dark" ? dark : light;
   const ink = luminance(...PHOTO_GLASS.dark.ink);
   const bright = [0, 1, 2].map((i) => quantile(pixels.map((pixel) => pixel[i]).sort((a, b) => a - b), WORST)) as unknown as Rgb;

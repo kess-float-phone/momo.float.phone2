@@ -28,10 +28,16 @@ test("淺色模式：亮的圖用很薄的白玻璃，暗的圖用很薄的暗�
     assert.equal(of(() => [120, 120, 130], true).lift, false);
 });
 
+test("淺色模式：整張偏暗、只有一小塊亮的圖用暗玻璃，不會變成灰塊", () => {
+    assert.equal(of((_, y) => y > 30 && y < 40 ? [200, 195, 200] : [12, 14, 16]).tone, "dark");
+});
+
 test("深色模式：圖本來就亮才用白玻璃，中間亮度和暗的圖還是暗玻璃", () => {
     const bright = of(() => [244, 240, 232], true);
     assert.deepEqual([bright.tone, bright.veil, bright.halo, bright.color], ["light", PHOTO_GLASS.light.min, 0, null]);
     for (const v of [20, 90, 130, 160, 180]) assert.equal(of(() => [v, v, v], true).tone, "dark");
+    // 海邊：下半是很亮的沙灘，上半的海中等亮，暗玻璃在沙灘上會變灰塊
+    assert.equal(of((_, y) => y < 40 ? [30, 140, 175] : [205, 210, 220], true).tone, "light");
     // 很花的圖白字深字都要蓋很厚，照深色模式用暗玻璃
     assert.equal(of((x, y) => ((x >> 2) + (y >> 2)) % 2 ? [250, 250, 250] : [8, 8, 8], true).tone, "dark");
     assert.equal(safeGlass(true).tone, "dark");

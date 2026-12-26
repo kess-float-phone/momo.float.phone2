@@ -1,19 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, type RefObject } from "react";
+import { useEffect, type RefObject } from "react";
 import { ArtBackdrop } from "@/components/ui/art-backdrop";
-import { resolveChatBackgroundImage, type ChatSession } from "@/lib/chat-storage";
 import { trackSkySides } from "@/lib/home-glass-sides";
 import { skyLine } from "./use-chat-sky";
-
-/** 通話一律用新版（樣式在 styles/chat-call-art.css）；使用者的聊天 CSS、主題色作用不到通話，不看。自己設了聊天背景時先照舊 */
-export function useCallArt(session: ChatSession): boolean {
-    return useMemo(
-        () => !resolveChatBackgroundImage(session),
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-        [session.id, session.backgroundImage],
-    );
-}
 
 /** 聊天室那片天空，固定不動；鍵盤打開、通話畫面變矮時也不跟著縮 */
 export function CallSky() {
@@ -21,6 +11,14 @@ export function CallSky() {
         <ArtBackdrop src="/art/chat/sky-room.webp" darkSrc="/art/chat/sky-room-dark.webp" tone="#6f7fa6" />
     </div>;
 }
+
+/** 使用者自己的背景圖：原圖鋪滿、不壓暗，跟天空一樣不跟著鍵盤縮。玻璃的深淺厚薄由 use-photo-tone.ts 看圖決定；
+ *  一起看不給 url，直接用聊天室已經讀好的那張 */
+export function CallPhoto({ url }: { url?: string }) {
+    return <div className="call-photo" aria-hidden="true" style={{ backgroundImage: `var(--photo-url, ${url ? `url("${url}")` : "none"})` }} />;
+}
+/** 給 usePhotoTone：鋪圖的那一塊 */
+export const CALL_PHOTO = ":scope > .call-photo";
 
 /** 哪些字要照位置換深淺：外層（觀察的範圍）→ 裡面的一列 */
 const SUBTITLES = ".voicecall-subtitle-mask, .gcall-subtitle-overlay, .call-subtitles-log";
@@ -36,7 +34,7 @@ const PARTS: [string, string][] = [
 ];
 
 /** 字在天空上用深色、到雲海換白字，字幕區變矮時停在最新一句。畫面裡沒有天空（自己的背景、角色圖片）就不標 */
-export function useCallSides(rootRef: RefObject<HTMLElement | null>, enabled: boolean) {
+export function useCallSides(rootRef: RefObject<HTMLElement | null>, enabled = true) {
     useEffect(() => {
         const root = rootRef.current;
         if (!root || !enabled) return;

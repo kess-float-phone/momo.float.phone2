@@ -7,7 +7,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ChevronLeft, ImagePlus, Pause, Play, Send } from "lucide-react";
 import type { ChatMessage } from "@/lib/chat-storage";
-import { CallSky, useCallSides } from "./call-sky";
+import { CallPhoto, CallSky, useCallSides } from "./call-sky";
 import {
   buildWatchEmbedUrl,
   clearWatchSession,
@@ -82,11 +82,14 @@ export function WatchTogetherView({ chatSessionId, characterName, messages, isGe
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const logRef = useRef<HTMLDivElement>(null);
-  // 聊天室是天空時這裡也接同一片天空；使用者自己改過聊天外觀就照舊（styles/chat-call-art.css）
+  // 聊天室是天空就接同一片天空，放了自己的背景圖就用那張圖；使用者自己改過聊天外觀就照舊（styles/chat-call-art.css）
   const rootRef = useRef<HTMLDivElement>(null);
-  const [art, setArt] = useState(false);
-  useLayoutEffect(() => { setArt(!!rootRef.current?.closest('[data-room-art=""]')); }, []);
-  useCallSides(rootRef, art);
+  const [art, setArt] = useState<"sky" | "photo" | null>(null);
+  useLayoutEffect(() => {
+    const room = rootRef.current?.closest<HTMLElement>("[data-room-art]")?.dataset.roomArt;
+    setArt(room === "photo" ? "photo" : room === "" ? "sky" : null);
+  }, []);
+  useCallSides(rootRef, !!art);
   const posRef = useRef(0);
   const playingRef = useRef(false);
   const titleRef = useRef("");
@@ -269,8 +272,8 @@ export function WatchTogetherView({ chatSessionId, characterName, messages, isGe
   const resumeSession = session && !target && !resumed ? session : null;
 
   return (
-    <div ref={rootRef} className="watch-overlay" data-ui="watch-together" role="dialog" aria-label="一起看" {...(art ? { "data-call-art": "sky" } : {})}>
-      {art && <CallSky />}
+    <div ref={rootRef} className="watch-overlay" data-ui="watch-together" role="dialog" aria-label="一起看" {...(art ? { "data-call-art": art } : {})}>
+      {art === "sky" ? <CallSky /> : art && <CallPhoto />}
       <header className="watch-header">
         <button type="button" className="page-back-btn" onClick={onClose} aria-label="先離開（片會記得播到哪）">
           <ChevronLeft size={24} strokeWidth={1.5} />

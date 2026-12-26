@@ -18,7 +18,8 @@ import type { Character } from "@/lib/character-types";
 import { useCallKeyboardOffsetStyle } from "./use-call-keyboard-offset";
 import { isAndroidBrowser, isIOSDevice } from "./voice-input-platform";
 import { CallVolumeControl } from "./call-volume-control";
-import { CallSky, useCallArt, useCallSides } from "./call-sky";
+import { CALL_PHOTO, CallPhoto, CallSky, useCallSides } from "./call-sky";
+import { usePhotoTone } from "./use-photo-tone";
 import { startIncomingCallVibration } from "@/lib/call-vibration";
 import { useCallScreenSounds } from "@/lib/chat-sound";
 
@@ -91,8 +92,7 @@ export function GroupCallScreen({ type, session, characters, onEnd, initiator = 
     const subtitleScrollRef = useRef<HTMLDivElement>(null);
     // 天空和淡玻璃（styles/chat-call-art.css）；自己設了通話背景就用那張圖
     const rootRef = useRef<HTMLDivElement>(null);
-    const callArt = useCallArt(session);
-    useCallSides(rootRef, callArt);
+    useCallSides(rootRef);
     const messagesRef = useRef<ChatMessage[]>([]);
     const userNameRef = useRef<string>("你");
     const userAvatarRef = useRef<string | null>(null);
@@ -128,6 +128,7 @@ export function GroupCallScreen({ type, session, characters, onEnd, initiator = 
 
     // ── Resolve single voice background ──
     const [voiceBgResolved, setVoiceBgResolved] = useState<string | null>(null);
+    usePhotoTone(rootRef, isVideo ? null : voiceBgResolved, CALL_PHOTO);
     useEffect(() => {
         if (!session.voiceBackground) { setVoiceBgResolved(null); return; }
         if (session.voiceBackground.startsWith("data:") || session.voiceBackground.startsWith("http")) {
@@ -662,8 +663,8 @@ export function GroupCallScreen({ type, session, characters, onEnd, initiator = 
         const cols = totalSlots <= 2 ? 1 : totalSlots <= 6 ? 2 : 3;
 
         return (
-            <div ref={rootRef} className="gcall-video-root voicecall-controls call-keyboard-shift" {...(callArt ? { "data-call-art": "sky" } : {})} style={keyboardOffsetStyle}>
-                {callArt && <CallSky />}
+            <div ref={rootRef} className="gcall-video-root voicecall-controls call-keyboard-shift" data-call-art="sky" style={keyboardOffsetStyle}>
+                <CallSky />
                 <CallVolumeControl />
                 {/* Video grid */}
                 <div
@@ -759,12 +760,12 @@ export function GroupCallScreen({ type, session, characters, onEnd, initiator = 
     // ── VOICE MODE RENDER ───────────────────────────
     return (
         <div ref={rootRef} className="gcall-root call-bg-default call-keyboard-shift"
-            {...(callArt ? { "data-call-art": session.voiceBackground ? "own" : "sky" } : {})}
+            data-call-art={voiceBgResolved ? "photo" : session.voiceBackground ? "own" : "sky"}
             {...(inputMode === "text" && callState !== "CONNECTING" && callState !== "ENDED" ? { "data-text-input": "" } : {})}
-            style={voiceBgResolved ? { ...keyboardOffsetStyle, background: `url(${voiceBgResolved}) center/cover no-repeat` } : keyboardOffsetStyle}
+            style={keyboardOffsetStyle}
         >
-            {callArt && !session.voiceBackground && <CallSky />}
-            <div className="call-overlay" {...(voiceBgResolved ? { "data-has-image": "" } : {})} />
+            {voiceBgResolved ? <CallPhoto url={voiceBgResolved} /> : !session.voiceBackground && <CallSky />}
+            <div className="call-overlay" />
 
             <CallVolumeControl />
 

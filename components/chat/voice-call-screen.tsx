@@ -21,7 +21,8 @@ import { useCallViewportBoxStyle } from "./use-call-keyboard-offset";
 import { CallSttWarningDialog, hideCallSttWarningPermanently, isCallSttWarningHidden } from "./call-stt-warning-dialog";
 import { isAndroidBrowser, isIOSDevice } from "./voice-input-platform";
 import { CallVolumeControl } from "./call-volume-control";
-import { CallSky, useCallArt, useCallSides } from "./call-sky";
+import { CALL_PHOTO, CallPhoto, CallSky, useCallSides } from "./call-sky";
+import { usePhotoTone } from "./use-photo-tone";
 import { startIncomingCallVibration } from "@/lib/call-vibration";
 import { useCallScreenSounds } from "@/lib/chat-sound";
 
@@ -110,9 +111,9 @@ export function VoiceCallScreen({ session, character, onEnd, onConnect, initiato
     const subtitleScrollRef = useRef<HTMLDivElement>(null);
     // 天空和淡玻璃（styles/chat-call-art.css）；自己設了通話背景就用那張圖
     const rootRef = useRef<HTMLDivElement>(null);
-    const callArt = useCallArt(session);
-    const callSky = callArt && !session.voiceBackground;
-    useCallSides(rootRef, callArt && !minimized);
+    const callSky = !session.voiceBackground;
+    useCallSides(rootRef, !minimized);
+    usePhotoTone(rootRef, minimized ? null : bgImageResolved, CALL_PHOTO);
     const messagesRef = useRef<ChatMessage[]>([]);
     const _initUi = resolveUserIdentity(session.contactId, "chat");
     const userNameRef = useRef<string>(_initUi?.name || "你");
@@ -712,7 +713,7 @@ export function VoiceCallScreen({ session, character, onEnd, onConnect, initiato
             <button
                 type="button"
                 className="call-mini-window"
-                {...(callArt ? { "data-call-art": bgImageResolved || character.avatar ? "own" : "sky" } : {})}
+                data-call-art={bgImageResolved || character.avatar ? "own" : "sky"}
                 style={{ backgroundImage: `url(${bgImageResolved || character.avatar || ""})` }}
                 onClick={onRestore}
                 aria-label={`返回與${character.name}的語音通話`}
@@ -728,15 +729,11 @@ export function VoiceCallScreen({ session, character, onEnd, onConnect, initiato
         <div
             ref={rootRef}
             className="absolute inset-0 z-[100] flex flex-col text-white overflow-hidden call-bg-default"
-            {...(callArt ? { "data-call-art": callSky ? "sky" : "own" } : {})}
-            style={bgImageResolved ? { ...viewportBoxStyle, background: `url(${bgImageResolved}) center/cover no-repeat` } : viewportBoxStyle}
+            data-call-art={bgImageResolved ? "photo" : callSky ? "sky" : "own"}
+            style={viewportBoxStyle}
         >
-            {callSky && <CallSky />}
-            {/* Dark overlay for readability */}
-            <div
-                className="call-overlay absolute inset-0 z-0"
-                {...(bgImageResolved ? { "data-has-image": "" } : {})}
-            />
+            {bgImageResolved ? <CallPhoto url={bgImageResolved} /> : callSky && <CallSky />}
+            <div className="call-overlay absolute inset-0 z-0" />
 
             <CallVolumeControl />
 

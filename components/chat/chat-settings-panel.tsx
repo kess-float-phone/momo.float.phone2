@@ -207,8 +207,6 @@ import { MessageBubble, isStandaloneHtmlPreviewContent } from "./message-bubble"
 import { ScreenEffectSettingsModal } from "./screen-effect-settings-modal";
 
 type ChatSettingsPanelProps = {
-    /** 跟聊天室同一片天空；使用者自己設了顏色或自訂 CSS 時是 false */
-    art?: boolean;
     /** 使用者自己放的背景圖；有的話鋪這張，不鋪天空 */
     photo?: string | null;
     session: ChatSession;
@@ -335,7 +333,6 @@ function fileToAvatarDataUrl(file: File, maxSize = 640, quality = 0.86): Promise
 }
 
 export function ChatSettingsPanel({
-    art,
     photo,
     session,
     onClose,
@@ -1079,7 +1076,7 @@ export function ChatSettingsPanel({
     const displayedSearchMessages = searchMode ? searchResults : searchHistoryMessages;
 
     return (
-        <ChatInfoSky art={art} photo={photo}>
+        <ChatInfoSky photo={photo}>
         <PageShell title="聊天資訊" onBack={onClose} className="absolute inset-0 z-[100]">
             <AfterPaint>
             <div className="page-menu chat-info-menu">
@@ -2178,7 +2175,7 @@ export function ChatSettingsPanel({
                 </div>
             )}
             {showAvatarDialog && !session.isGroup && (
-                <div className={`${art ? "modal-overlay modal-overlay-bottom" : "sm:items-center"} fixed inset-0 z-[10035] flex items-end justify-center bg-black/45`} role="dialog" aria-modal="true" aria-label="設定頭像" onClick={() => setShowAvatarDialog(false)}>
+                <div className="modal-overlay modal-overlay-bottom fixed inset-0 z-[10035] flex items-end justify-center bg-black/45" role="dialog" aria-modal="true" aria-label="設定頭像" onClick={() => setShowAvatarDialog(false)}>
                     <div className="chat-info-sheet w-full max-w-md overflow-hidden rounded-t-[24px] bg-[var(--c-page-body-bg)] px-4 pb-[max(20px,var(--home-bar,0px))] pt-4 text-[var(--c-text)] shadow-2xl sm:rounded-[24px]" onClick={event => event.stopPropagation()}>
                         <div className="mb-4 flex items-center justify-between px-1">
                             <div>
@@ -2222,7 +2219,7 @@ export function ChatSettingsPanel({
                 </div>
             )}
             {showStatusRegionDialog && (
-                <div className={`${art ? "modal-overlay modal-overlay-bottom" : "sm:items-center"} fixed inset-0 z-[10030] flex items-end justify-center bg-black/45`} role="dialog" aria-modal="true" aria-label="自訂狀態列">
+                <div className="modal-overlay modal-overlay-bottom fixed inset-0 z-[10030] flex items-end justify-center bg-black/45" role="dialog" aria-modal="true" aria-label="自訂狀態列">
                     <div className="chat-info-sheet flex max-h-[86vh] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl bg-[var(--c-page-body-bg)] text-[var(--c-text)] shadow-2xl sm:rounded-2xl">
                         <div className="flex items-center justify-between px-5 pb-2 pt-4">
                             <div className="font-bold text-[var(--c-text-title)]">自訂狀態列</div>

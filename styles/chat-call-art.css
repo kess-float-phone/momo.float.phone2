@@ -1,6 +1,6 @@
 /* 語音、視訊、群組通話與一起看：跟聊天室同一片天空、同一種淡玻璃。
-   只認 data-call-art（components/chat/call-sky.tsx）：sky＝天空；own＝使用者的通話背景或角色圖片，只換玻璃和字。
-   使用者自己設了聊天背景圖時沒有這個記號，整份不生效。
+   只認 data-call-art（components/chat/call-sky.tsx）：sky＝天空；photo＝使用者自己的背景圖（最後一段）；
+   own＝大畫面是角色圖片或自己的鏡頭，白字。
    手機上通話掛在 body 底下、不在 .phone-shell 裡，顏色都寫在這裡，不靠外層。
    字照位置換深淺：data-hg-side（天空上深藍、雲海上白）。 */
 [data-call-art] {
@@ -51,14 +51,15 @@
 }
 :where(html[data-float-theme="dark"]) [data-call-art="sky"] [data-hg-near][data-hg-side] { --ca-got: rgb(56 64 78 / 72%); --ca-halo: 0 0 2px rgb(22 27 35 / 86%), 0 0 6px rgb(22 27 35 / 74%), 0 0 14px rgb(22 27 35 / 60%); }
 /* 照片上：後面什麼顏色都有，字底要深一點 */
-[data-call-art="own"] { --ca-got: rgb(24 28 38 / 62%); --ca-got-line: rgb(255 255 255 / 16%); --ca-glass: rgb(40 44 54 / 40%); }
+[data-call-art="own"] { --ca-got: rgb(24 28 38 / 62%); --ca-got-line: rgb(255 255 255 / 16%); --ca-glass: rgb(40 44 54 / 56%); }
 
 /* ── 底 ── */
 [data-call-art="sky"]:not(.call-mini-window) { background: rgb(50 64 96) !important; }
 :where(html[data-float-theme="dark"]) [data-call-art="sky"]:not(.call-mini-window) { background: rgb(36 45 57) !important; }
-.call-sky { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+.call-sky, .call-photo { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+.call-photo { background: #fff center / cover no-repeat; }
 /* 鍵盤打開時通話畫面會變矮，天空照整個螢幕鋪，不跟著縮 */
-@media (max-width: 500px) and (hover: none) and (pointer: coarse) { .call-sky { bottom: auto; height: max(100%, 100lvh); } }
+@media (max-width: 500px) and (hover: none) and (pointer: coarse) { .call-sky, .call-photo { bottom: auto; height: max(100%, 100lvh); } }
 
 /* ── 字 ── */
 [data-call-art] :is(.gcall-topbar-title, .gcall-topbar-sub, .call-name, .call-hint, .call-initial, .call-ended, .gcall-tile-name, .gcall-tile-initial) {
@@ -161,15 +162,16 @@ body:has(.phone-shell:not([data-custom-font], [data-type-mode="sans"], [data-fon
 
 /* ── 視訊 ── */
 [data-call-art] .call-initial-disc { background: var(--ca-glass); box-shadow: 0 0 0 1.5px rgb(255 255 255 / 70%), 0 0 0 7px rgb(255 255 255 / 14%); }
-/* 使用者設了通話背景：原圖鋪滿、只壓暗一點讓白字看得清楚，不再糊掉 */
-.videocall-bg-blur[data-own] { transform: none; filter: brightness(.82); }
+/* 圖保持原本的顏色，不半透明、不壓暗 */
+[data-call-art] :is(.gcall-video-avatar-dim, .gcall-video-avatar-bright) { opacity: 1; }
 /* 沒有角色圖片時，名字的圓圈放在天空上，不被字幕蓋住 */
 [data-call-art] .call-initial-area:has(> .call-initial-disc) { align-items: flex-start; padding-top: max(21dvh, calc(env(safe-area-inset-top, 0px) + 132px)); }
 [data-call-art] .videocall-self-cam { background: var(--ca-glass); border: 1px solid rgb(255 255 255 / 66%); border-radius: 16px; box-shadow: 0 8px 22px rgb(24 30 48 / 18%); color: var(--ca-ink); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
 [data-call-art] .videocall-self-cam > svg { stroke: var(--ca-ink); }
 [data-call-art] .videocall-self-cam > span { color: var(--ca-ink); }
 [data-call-art] .videocall-controls-gradient { padding-bottom: max(38px, calc(env(safe-area-inset-bottom, 0px) + 4px)); background: none; }
-[data-call-art="own"] .videocall-controls-gradient { background: linear-gradient(to top, rgb(18 22 30 / 56%), transparent); }
+/* 照片不壓暗，靠按鈕自己的玻璃 */
+[data-call-art="own"] .ui-call-mic[data-state="idle"] { background: var(--ca-glass); }
 [data-call-art] .videocall-text-input-panel { bottom: calc(max(38px, env(safe-area-inset-bottom, 0px) + 4px) + 154px); }
 [data-call-art] :is(.gcall-video-text-input-panel, .videocall-text-input-panel-android) { bottom: calc(max(38px, env(safe-area-inset-bottom, 0px) + 4px) + 84px); }
 [data-call-art] .call-subtitles-log { bottom: calc(max(38px, env(safe-area-inset-bottom, 0px) + 4px) + 148px); padding-inline: 18px; }
@@ -179,19 +181,20 @@ body:has(.phone-shell:not([data-custom-font], [data-type-mode="sans"], [data-fon
 [data-call-art]:has(.videocall-text-input-panel) .call-subtitles-log { bottom: calc(max(38px, env(safe-area-inset-bottom, 0px) + 4px) + 198px); }
 [data-call-art]:has(.videocall-text-input-panel-android) .call-subtitles-log { bottom: calc(max(38px, env(safe-area-inset-bottom, 0px) + 4px) + 128px); }
 [data-call-art] .videocall-toast { background: rgb(246 247 250 / 94%); color: #1b2233; font-size: calc(13px * var(--app-text-scale, 1)); bottom: calc(max(38px, env(safe-area-inset-bottom, 0px) + 4px) + 160px); }
-/* 照片可能整片都很亮：從最上面一路淡到畫面中間，沒有看得出來的下緣 */
+/* 照片上緣只有很淡的一小段，字主要靠貼著筆畫的暈影；照片其他地方保持原本的顏色 */
 [data-call-art="own"] .gcall-topbar-video::before {
   content: "";
   position: absolute;
   inset: 0 0 auto;
   z-index: -1;
-  height: min(58cqh, 520px);
-  background: linear-gradient(rgb(18 22 30 / 64%), rgb(18 22 30 / 62%) 10%, rgb(18 22 30 / 56%) 20%, rgb(18 22 30 / 47%) 30%, rgb(18 22 30 / 36%) 40%, rgb(18 22 30 / 26%) 50%, rgb(18 22 30 / 17%) 60%, rgb(18 22 30 / 10%) 70%, rgb(18 22 30 / 5%) 80%, rgb(18 22 30 / 1.6%) 90%, transparent);
+  height: 220px;
+  background: linear-gradient(rgb(18 22 30 / 24%), rgb(18 22 30 / 23%) 20%, rgb(18 22 30 / 20%) 38%, rgb(18 22 30 / 15%) 52%, rgb(18 22 30 / 9%) 66%, rgb(18 22 30 / 4%) 80%, rgb(18 22 30 / 1%) 91%, transparent);
   pointer-events: none;
 }
 [data-call-art] .videocall-self-cam { z-index: 11; }
-/* 照片上的字：後面可能很亮，暗暈多一點 */
-[data-call-art="own"] :is(.gcall-topbar-title, .gcall-topbar-sub, .call-hint, .call-ended, .videocall-name) { --ca-halo: 0 0 2px rgb(18 22 32 / 86%), 0 0 6px rgb(18 22 32 / 76%), 0 0 14px rgb(18 22 32 / 62%); }
+/* 照片上的字：後面可能很亮，暗暈貼著筆畫 */
+[data-call-art="own"] :is(.gcall-topbar-title, .gcall-topbar-sub, .call-hint, .call-ended, .videocall-name) { --ca-halo: 0 0 1px rgb(18 22 32 / 95%), 0 0 2px rgb(18 22 32 / 95%), 0 0 3px rgb(18 22 32 / 90%), 0 0 6px rgb(18 22 32 / 74%), 0 0 12px rgb(18 22 32 / 48%), 0 0 22px rgb(18 22 32 / 32%); }
+[data-call-art="own"] .gcall-topbar-sub { --ca-soft: #fff; font-weight: 500; }
 
 /* ── 群組 ── */
 /* 沒有縮小鍵，音量往上放 */
@@ -285,7 +288,7 @@ body:has(.phone-shell:not([data-custom-font], [data-type-mode="sans"], [data-fon
 [data-float-theme="dark"] [data-call-art] .modal-dialog .ui-btn-primary { background: rgb(136 145 160 / 30%); }
 
 /* ── 一起看 ── */
-.watch-overlay[data-call-art] > :not(.call-sky) { position: relative; z-index: 1; }
+.watch-overlay[data-call-art] > :not(.call-sky, .call-photo) { position: relative; z-index: 1; }
 .watch-overlay[data-call-art] .watch-header { background: none; min-height: 52px; }
 .watch-overlay[data-call-art] :is(.watch-title, .page-back-btn) { color: var(--ca-ink); text-shadow: var(--ca-halo); }
 .watch-overlay[data-call-art] .watch-title { font-size: calc(17px * var(--app-text-scale, 1)); }
@@ -337,3 +340,91 @@ body:has(.phone-shell:not([data-custom-font], [data-type-mode="sans"], [data-fon
 @keyframes call-art-mini { from { opacity: 0; transform: translateY(-50%) scale(.9); } }
 @media (prefers-reduced-motion: reduce) { [data-call-art], [data-call-art] * { animation: none !important; transition: none !important; } }
 body:has(.phone-shell[data-ui-motion="off"]) :is([data-call-art], [data-call-art] *) { animation: none !important; transition: none !important; }
+
+/* ── 使用者自己的背景圖 ──
+   圖不壓暗；字都有一小塊玻璃，深淺厚薄看圖（data-photo-tone 和 --photo-*，見 chat-photo-art.css 第一段）。
+   一起看在聊天室裡面，直接用聊天室外層的那一組 */
+[data-call-art="photo"]:not(.watch-overlay, [data-photo-tone]) > :not(.call-photo) { opacity: 0; }
+:root [data-call-art="photo"] {
+  --ca-ink: var(--photo-ink);
+  --ca-soft: var(--photo-soft);
+  --ca-glass: var(--photo-tint);
+  --ca-line: var(--photo-line);
+  --ca-halo: var(--photo-shadow);
+  --ca-got: var(--photo-tint);
+  --ca-got-line: var(--photo-line);
+  --ca-sent: rgb(206 220 243 / 88%);
+  --ca-sent-ink: #10182b;
+  --ca-field: color-mix(in srgb, var(--photo-solid) 88%, transparent);
+  --ca-field-ink: var(--photo-ink);
+  --ca-field-hint: var(--photo-soft);
+  --ca-under: var(--photo-pill);
+  background: #fff;
+
+  & :is(.gcall-topbar, .call-name, .call-hint, .call-ended, .gcall-tile-name, .watch-title, .watch-lead, .watch-clock, .watch-history-label, .watch-log-empty, .watch-caption-line, .watch-hint, .watch-error) {
+    background: var(--ca-under);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    color: var(--ca-ink);
+    text-shadow: var(--ca-halo);
+  }
+  /* 名字和時間：一塊膠囊 */
+  & .gcall-topbar.gcall-topbar.gcall-topbar { align-self: center; width: fit-content; max-width: calc(100% - 210px); margin: 36px auto 2px; padding: 6px 18px 7px; border-radius: 22px; box-shadow: inset 0 0 0 1px var(--ca-line); }
+  & .gcall-topbar.gcall-topbar.gcall-topbar-video { margin-top: calc(max(20px, env(safe-area-inset-top, 0px)) + 48px); }
+  & .gcall-topbar-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  & .gcall-topbar-sub { margin-top: 1px; }
+  & .call-name { width: fit-content; max-width: calc(100% - 40px); margin-inline: auto; padding: 2px 18px; border-radius: 999px; }
+  & .call-hint { width: fit-content; margin-inline: auto; padding: 3px 14px; border-radius: 999px; }
+  & .call-ended { width: fit-content; min-height: 40px; margin: 8px auto; padding: 0 20px; border-radius: 999px; }
+  & .gcall-tile-name { padding: 1px 10px; border-radius: 999px; }
+
+  /* 字幕：跟聊天室的泡泡同一種；很花的圖改鋪柔焦的同一張圖 */
+  & :is(.call-subtitles-log .call-subtitle, .call-subtitle, .gcall-subtitle-bubble):is(.call-subtitle.call-subtitle.call-subtitle, .gcall-subtitle-bubble) { --ca-ink: var(--photo-ink); --ca-got: var(--photo-tint); --ca-got-line: var(--photo-line); }
+
+  /* 按鈕：白玻璃在亮圖上靠一圈淡影分得出邊 */
+  & :is(.ui-call-btn, .ui-call-mic, .call-back-btn, .call-volume) { box-shadow: inset 0 0 0 1px var(--ca-line), 0 2px 10px rgb(20 26 40 / 14%); }
+  & :is(.ui-call-btn-muted, .ui-call-mic):not([data-checked]) { color: var(--ca-ink); }
+  & :is(.ui-call-btn-muted, .ui-call-mic):not([data-checked]) svg { stroke: var(--ca-ink) !important; }
+  & .ui-call-btn-muted[data-checked] { background: var(--photo-ink); }
+  & .ui-call-btn-muted[data-checked] svg { stroke: var(--photo-solid) !important; }
+  & .ui-call-mic:is([data-state="idle"], [data-state="idle-muted"], [data-state="text"], [data-state="busy"]) { background: var(--ca-glass); animation: none; box-shadow: inset 0 0 0 1.5px var(--ca-line), 0 2px 10px rgb(20 26 40 / 14%); }
+  & .ui-call-input-text-icon { color: var(--ca-ink) !important; }
+  & .gcall-controls-bar :is(.ui-call-btn-muted, .ui-call-mic) { background: var(--photo-inner); box-shadow: inset 0 0 0 1px var(--ca-line); }
+  & .gcall-controls-bar .ui-call-btn-muted[data-checked] { background: var(--photo-ink); }
+  & .gcall-wave-bar { background: var(--ca-ink); }
+  & .call-regenerate-btn { color: var(--ca-ink); }
+  & .call-regenerate-btn svg { stroke: var(--ca-ink) !important; }
+  & .call-back-btn:active { background: var(--photo-go); }
+
+  /* 語音辨識提示 */
+  & > .modal-overlay { background: transparent; }
+  & .modal-dialog.modal-dialog { --ca-halo: var(--photo-shadow); background: var(--photo-tint); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+  & .modal-dialog.modal-dialog .ui-btn { background: var(--photo-inner); box-shadow: inset 0 0 0 .7px var(--ca-line); }
+  & .modal-dialog.modal-dialog .ui-btn-primary { background: var(--photo-go); }
+}
+:root [data-photo-mist][data-call-art="photo"], [data-photo-mist] [data-call-art="photo"].watch-overlay {
+  & .call-subtitle.call-subtitle.call-subtitle.call-subtitle[data-role="assistant"],
+  & .gcall-subtitle-bubble.gcall-subtitle-bubble[data-role="assistant"],
+  & .watch-msg.watch-msg.watch-msg:not(.watch-msg-user) { background: var(--photo-mist) 40% 62% / var(--photo-mist-size) var(--photo-mist-mean); }
+}
+
+/* 一起看 */
+:root .watch-overlay[data-call-art="photo"] {
+  background: #fff;
+  & .watch-title { flex: 0 1 auto; margin-right: auto; padding: 3px 14px; border-radius: 999px; }
+  & .watch-header .page-back-btn { width: 40px; height: 40px; border-radius: 50%; background: var(--ca-glass); box-shadow: inset 0 0 0 1px var(--ca-line); }
+  & .watch-start > :is(.watch-lead, .watch-hint) { padding: 6px 14px; border-radius: 14px; }
+  & :is(.watch-clock, .watch-history-label, .watch-log-empty) { width: fit-content; padding: 3px 12px; border-radius: 999px; }
+  & .watch-chat > :is(.watch-hint, .watch-error) { margin: 0 12px 8px; padding: 5px 12px; border-radius: 12px; }
+  & .watch-btn { -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+  & > :is(.watch-caption-line, .watch-hint) { background: var(--ca-under); color: var(--ca-ink); }
+  & .watch-btn-primary:not(:disabled) { background: var(--photo-ink); color: var(--photo-solid); }
+  & .watch-card { -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+  & .watch-icon-btn { border-radius: 50%; background: var(--ca-glass); box-shadow: inset 0 0 0 1px var(--ca-line); }
+}
+@media (max-width: 500px) and (hover: none) and (pointer: coarse) {
+  @container call (max-height: 430px) or (max-height: calc(100lvh - 160px)) {
+    :root [data-call-art="photo"] .gcall-topbar.gcall-topbar.gcall-topbar { margin-top: 0; padding-block: 4px 5px; }
+    :root [data-call-art="photo"] .gcall-topbar.gcall-topbar.gcall-topbar-video { margin-top: max(10px, env(safe-area-inset-top, 0px)); }
+  }
+}

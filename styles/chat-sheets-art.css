@@ -1,7 +1,7 @@
 @import "./chat-photo-art.css";
+@import "./chat-own-art.css";
 /* 聊天室「＋」打開的彈窗、訊息的彈窗和底部面板、AI 助手的彈窗：跟聊天室同一片天空、同一種淡玻璃。
    外層是 components/chat/room-sheet.tsx 的 .room-sheet；字的深淺照 data-hg-side。
-   使用者自己設了背景、顏色、自訂 CSS 時外層沒有 data-room-art，整份不生效，照舊樣子。
    手機上聊天室搬到 body 底下，選擇器不能靠 .phone-shell。 */
 html:root:root:root:root .chat-room-wrapper[data-room-art] {
   --sheet-ink: #fff;
@@ -162,7 +162,7 @@ html:root:root:root:root:where([data-float-theme="dark"]) .chat-room-wrapper[dat
   /* 只在地平線那條亮光上收暗一點，其他地方照樣是淡玻璃。面板在畫面正中，地平線在正中往上這麼多 */
   & .room-sheet :is(.modal-dialog, .media-modal, .room-sheet-panel) {
     --sheet-hz: calc(50% - max(8.4vh, 18.2vw));
-    background: linear-gradient(transparent calc(var(--sheet-hz) - 104px), rgb(24 29 37 / 46%) calc(var(--sheet-hz) - 44px), rgb(24 29 37 / 46%) calc(var(--sheet-hz) + 4px), transparent calc(var(--sheet-hz) + 58px)), var(--sheet-glass) !important;
+    background: linear-gradient(transparent calc(var(--sheet-hz) - 104px), var(--sheet-band, rgb(24 29 37 / 46%)) calc(var(--sheet-hz) - 44px), var(--sheet-band, rgb(24 29 37 / 46%)) calc(var(--sheet-hz) + 4px), transparent calc(var(--sheet-hz) + 58px)), var(--sheet-glass) !important;
   }
   & > .chat-custom-app-layer .chat-custom-app-shell { background: rgb(255 255 255 / 12%); color: var(--sheet-ink); text-shadow: var(--sheet-shade); }
   & > .chat-custom-app-layer :is(.chat-custom-app-icon, .chat-custom-app-close) { background: rgb(255 255 255 / 12%); }
@@ -274,8 +274,3 @@ html:root:root:root:root .chat-room-wrapper[data-room-art]:not([data-keyboard="o
     &:has(.min-h-\[220px\]) { --edit-below: calc(220px + 84px); }
   }
 }
-
-/* AI 助手：使用者自己設了背景、顏色或自訂 CSS 時不套天空，只把最下面那排按鈕讓開底部橫線；鍵盤打開時不多留 */
-.mascot-chat-session.chat-viewport:not([data-room-art], [data-keyboard="open"]) { --chat-bottom-reserve: calc(66px + max(34px, env(safe-area-inset-bottom, 0px))); }
-.mascot-chat-session.chat-viewport[data-keyboard="open"]:not([data-room-art]) { --chat-bottom-reserve: calc(66px + max(8px, env(safe-area-inset-bottom, 0px))); }
-.mascot-chat-session.chat-viewport:not([data-room-art], [data-keyboard="open"]) > .chat-input-bar { padding-bottom: calc(max(34px, env(safe-area-inset-bottom, 0px)) + 4px); }
