@@ -1557,6 +1557,26 @@ export function GameHubApp({ onClose, autoOpenLocalId, visible = true, onBusyCha
     setMainView("studio");
   }
 
+  // 打開編輯頁時的內容；離開時跟它不一樣，就是改了還沒存
+  const creatorBaseRef = useRef<GameTemplateDraft | null>(null);
+  useEffect(() => {
+    creatorBaseRef.current = creatorPageOpen ? draft : null;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 只記打開那一刻的內容
+  }, [creatorPageOpen]);
+
+  function leaveCreatorPage(): void {
+    if (creatorBaseRef.current && JSON.stringify(creatorBaseRef.current) !== JSON.stringify(draft)) {
+      setConfirmTask({
+        title: "還沒存草稿，要離開嗎？",
+        message: "這次改的內容會不見。想留著就先按「取消」，再按「存草稿」。",
+        confirmLabel: "不存，離開",
+        run: closeCreatorPage,
+      });
+      return;
+    }
+    closeCreatorPage();
+  }
+
   function closeCreatorPage(): void {
     setCreatorPageOpen(false);
     setCreatorGuideOpen(false);
@@ -1570,6 +1590,7 @@ export function GameHubApp({ onClose, autoOpenLocalId, visible = true, onBusyCha
     const tags = parseAllowedGameTags(draft.tagsText);
     const normalizedDraft = { ...draft, tagsText: (tags.length > 0 ? tags : ["互動"]).join(" ") };
     setDraft(normalizedDraft);
+    creatorBaseRef.current = normalizedDraft;
     setDrafts(current => {
       const existing = current.find(item => item.id === id);
       // 編輯已釋出遊戲時存草稿：寫入關聯，草稿標籤顯示「已釋出」，之後釋出即同步更新原條目
@@ -1834,6 +1855,7 @@ export function GameHubApp({ onClose, autoOpenLocalId, visible = true, onBusyCha
         draftId = createDraftId();
         const title = draft.title.trim() || "未命名遊戲";
         setEditingDraftId(draftId);
+        creatorBaseRef.current = draft;
         setDrafts(current => saveGameDrafts([{ id: draftId as string, title, draft, importedFrom: editingImportedFrom || undefined, createdAt: now, updatedAt: now }, ...current]));
       }
       const result = upsertLocalTestGame(draftId, template);
@@ -3020,7 +3042,7 @@ export function GameHubApp({ onClose, autoOpenLocalId, visible = true, onBusyCha
         <button
           type="button"
           aria-label={selectedTemplate ? "返回上一頁" : creatorPageOpen ? "返回創作工坊" : browseShowing ? "返回遊戲大廳" : "返回桌面"}
-          onClick={selectedTemplate ? closeTemplateDetails : creatorPageOpen ? closeCreatorPage : browseShowing ? closeHallBrowse : onClose}
+          onClick={selectedTemplate ? closeTemplateDetails : creatorPageOpen ? leaveCreatorPage : browseShowing ? closeHallBrowse : onClose}
         >
           <ChevronLeft size={22} strokeWidth={2.5} />
         </button>
