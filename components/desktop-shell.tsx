@@ -4,6 +4,7 @@ import { useMinuteClock, useVisibleInterval } from "@/lib/use-visible-timer";
 import { Component, memo, useCallback, useEffect, useInsertionEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ErrorInfo, type ReactNode } from "react";
 
 import { updateStatusBarTone } from "@/lib/bg-tone";
+import { useWallpaperInk } from "@/components/use-wallpaper-ink";
 import { startDiaryEntryTimerService, stopDiaryEntryTimerService } from "@/lib/diary-entry-timer-service";
 import { startFollowUpService, stopFollowUpService } from "@/lib/follow-up-service";
 import { startMomentsService, stopMomentsService } from "@/lib/moments-engine";
@@ -2172,6 +2173,10 @@ export function DesktopShell({ initialThemeProfile, initialThemeAssets }: Deskto
       window.clearTimeout(timer);
     };
   }, [desktopReady, iconEffect, widgetEffect, surfaces.effects.dock, surfaces.effects.folder, wallpaperDataUrl, dockSkinUrl]);
+
+  // 換成自己的照片後，名稱、線條圖示、時鐘日期看照片明暗選深字或淺字
+  useWallpaperInk(shellRef, wallpaperDataUrl, draftTheme, cssOverrides, dockSkinUrl,
+    [desktopReady, activeApp, showDesktopCustomizer, layout, dock, folders, openFolderId, widgets, themeAssets, activeIconSkins, editMode]);
 
 
 

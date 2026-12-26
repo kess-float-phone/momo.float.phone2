@@ -1,0 +1,21 @@
+/* 自己的照片當桌布時的深字和字影；哪個字要用由 use-wallpaper-ink.ts 決定。
+   全部零權重，主題和自訂 CSS 寫什麼都蓋得過。沒換桌布時不會有這些標記。 */
+:where([data-wallpaper-ink="dark"]) { --c-home-label: #1e2638; }
+:where([data-wallpaper-ink][data-wallpaper-halo]) { --home-label-shadow: var(--wallpaper-halo); }
+:where(.folder-name-input[data-wallpaper-halo]) { text-shadow: var(--wallpaper-halo); }
+
+:where([data-wallpaper-glyph="dark"]) {
+  --c-desktop-icon: #1e2638;
+  /* 藍、橘的小點綴在亮底上也壓深一點 */
+  --glyph-sky: var(--wallpaper-sky, color-mix(in srgb, var(--ui-sky) 78%, #1e2638));
+  --glyph-apricot: var(--wallpaper-apricot, color-mix(in srgb, var(--ui-apricot) 72%, #6b2f10));
+}
+:where([data-wallpaper-glyph-halo] :is(.icon-glyph, .folder-mini-glyph)) { filter: var(--wallpaper-glyph-halo); }
+
+:where([data-wallpaper-text="dark"]) {
+  --c-home-text: #1e2638;
+  --c-home-sub: var(--wallpaper-sub, #2f384c);
+}
+:where([data-wallpaper-text][data-wallpaper-halo], [data-wallpaper-text] [data-wallpaper-halo]) { text-shadow: var(--wallpaper-halo); }
+/* 日曆的今天有自己的底色，不用字影 */
+:where([data-wallpaper-text] .wg-cal-today) { text-shadow: none; }

@@ -170,7 +170,7 @@ export const DEFAULT_THEME_PROFILE: ThemeProfile = {
   name: "預設主題",
   wallpaperAssetId: null,
   wallpaperBlur: 0,
-  wallpaperOpacity: 0.9,
+  wallpaperOpacity: 1,
   wallpaperScale: 100,
   wallpaperX: 50,
   wallpaperY: 50,
@@ -290,7 +290,7 @@ export function normalizeThemeProfile(raw: unknown): ThemeProfile {
   base.wallpaperBlur = typeof source.wallpaperBlur === "number"
     ? Math.min(24, Math.max(0, source.wallpaperBlur as number)) : 0;
   base.wallpaperOpacity = typeof source.wallpaperOpacity === "number"
-    ? Math.min(1, Math.max(0, Number((source.wallpaperOpacity as number).toFixed(3)))) : 0.9;
+    ? Math.min(1, Math.max(0, Number((source.wallpaperOpacity as number).toFixed(3)))) : 1;
   base.wallpaperScale = typeof source.wallpaperScale === "number"
     ? Math.min(200, Math.max(10, source.wallpaperScale as number)) : 100;
   base.wallpaperX = typeof source.wallpaperX === "number"
