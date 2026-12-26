@@ -500,6 +500,11 @@ html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:not(:has
   :is(.ui-status-tag, .ui-badge, .ui-tag)[data-variant="danger"] { border-color: color-mix(in srgb, var(--c-danger) 60%, transparent); color: var(--c-danger); }
   .generation-parameter-chip, .worldbook-scene-chip { border: var(--hg-hair) solid var(--hg-btn-edge, var(--hg-edge)); background: transparent; color: var(--c-text); box-shadow: none; }
   :is(.generation-parameter-chip, .worldbook-scene-chip):is([data-selected], [data-selected="true"], [aria-pressed="true"], .is-on) { border-color: var(--hg-pick-edge); background: var(--hg-pick); color: var(--c-text-title); }
+  /* 世界書「用在哪些場合」：跟生成參數同一種分法，選了是橘色圓點、亮字；沒選的變淡、圓點空心 */
+  .worldbook-scene-chip { display: flex; align-items: center; justify-content: center; gap: 7px; }
+  .worldbook-scene-chip::before { content: ""; flex: none; box-sizing: border-box; width: 9px; height: 9px; border: 1px solid currentColor; border-radius: 50%; }
+  .worldbook-scene-chip.is-on::before { border-color: #fff; background: var(--hg-on); }
+  .worldbook-scene-chip.worldbook-scene-chip:not(.is-on) { opacity: .54; }
   .ui-mini-toggle-track { background: var(--hg-field); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c-text) 62%, transparent); transition: background .24s, box-shadow .24s; }
   .ui-mini-toggle-track:checked { background: var(--hg-on); box-shadow: inset 0 0 0 1px var(--hg-on-edge, transparent); }
   .ui-mini-toggle-thumb { top: 3px; left: 3px; width: 16px; height: 16px; background: color-mix(in srgb, var(--c-text) 92%, transparent); box-shadow: none; transition: transform .28s cubic-bezier(.3, .9, .3, 1), background .24s; }
@@ -673,6 +678,8 @@ html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:not(:has
 /* 彈窗打開時，後面那頁的內容退淡，不和彈窗裡的字疊在一起 */
 .phone-shell[data-home-glass="sky"] .page-body :has(.modal-overlay) > :not(.modal-overlay, :has(.modal-overlay)) { opacity: .12 !important; }
 .phone-shell[data-home-glass="sky"] .page-body :has(.viewport-log-overlay) > :not(.viewport-log-overlay, :has(.viewport-log-overlay)) { opacity: .12 !important; }
+/* 雲服務後面是一整排按鈕、輸入框的外框，線條多，退得更淡 */
+.phone-shell[data-home-glass="sky"] .page-body .cloud-setup:has(> .modal-overlay) > :not(.modal-overlay) { opacity: .04 !important; }
 /* 小螢幕上長彈窗會頂到標題：彈窗打開時標題列也退淡，不露半截字 */
 @media (max-height: 700px) { .phone-shell[data-home-glass="sky"] .page-shell:has(.page-body .modal-overlay) > .page-header :is(.page-title, .page-back-btn, .page-header-right) { opacity: .12 !important; } }
 /* 裝著彈窗的卡片，框和底也一起退掉，才不會像兩層錯位 */

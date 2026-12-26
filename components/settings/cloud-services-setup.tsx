@@ -461,7 +461,7 @@ export function CloudServicesSetup({ onConfigChanged }: { onConfigChanged?: () =
     );
 
     return (
-        <div className="flex flex-col gap-4">
+        <div className="cloud-setup flex flex-col gap-4">
             {/* 中央主按鈕：直達令牌頁 */}
             <div className="flex flex-col items-center justify-center gap-2 pt-1">
                 <button

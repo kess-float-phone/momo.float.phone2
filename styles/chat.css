@@ -8350,7 +8350,7 @@ html:root .chat-room-wrapper.chat-room-wrapper:has(> .chat-reply-hold-banner) > 
 .chat-room-wrapper .chat-reply-hold-text::after { content: ""; position: absolute; inset: -4px 0 -4px -14px; }
 
 .phone-shell[data-app="chat"] .chat-app { --chat-accent: var(--c-icon-active); background: transparent; }
-.phone-shell .chat-app .chat-tab-bar { background: var(--c-panel); color: var(--c-text); border-top: 1px solid var(--ui-hairline); }
+:where(.phone-shell) .chat-app .chat-tab-bar { background: var(--c-panel); color: var(--c-text); border-top: 1px solid var(--ui-hairline); }
 .chat-app .chat-tab-bar .chat-tab { color: var(--c-text); }
 .chat-app .chat-tab-bar .chat-tab-active { color: var(--c-icon-active); }
 .chat-app .chat-inbox .minimal-avatar-wrapper, .chat-app .feed-default-avatar { outline: 1px solid var(--ui-hairline); outline-offset: -1px; }
@@ -8387,7 +8387,8 @@ html:root .chat-room-wrapper.chat-room-wrapper:has(> .chat-reply-hold-banner) > 
 .phone-shell[data-app="chat"] .chat-list-tabs { background: transparent; }
 .phone-shell[data-app="chat"] .chat-list-tab.active { background: var(--c-icon-active); color: var(--c-on-active); }
 .phone-shell .chat-tab-bar .chat-tab span { font-size: calc(11px * var(--app-text-scale,1)) !important; }
-.phone-shell[data-app="chat"] .chat-app .chat-tab-bar { background: var(--ui-base-card) !important; }
+/* 只當預設：自訂 CSS 會包成 .chat-app .chat-tab-bar，權重一樣、排在後面，寫的底色才蓋得過 */
+:where(.phone-shell[data-app="chat"]) .chat-app .chat-tab-bar { background: var(--ui-base-card); }
 .phone-shell[data-app="chat"] .chat-main-content[data-covered-by-room] { visibility: hidden; }
 .phone-shell[data-app="chat"] .chat-room-layer { background: transparent; }
 .phone-shell[data-app="chat"] .chat-room-wrapper:not([data-has-bg-image]) > .chat-room-main-pane { background: transparent; }
