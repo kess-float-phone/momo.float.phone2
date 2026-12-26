@@ -7298,6 +7298,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
             {showSettings && isActive && wrapperRef.current?.parentElement && createPortal(
                 <div className="chat-settings-layer absolute inset-0 z-50" style={settingsViewportStyle}>
                     <ChatSettingsPanel
+                        art={roomArt}
                         session={session}
                         onClose={() => {
                             setShowSettings(false);

@@ -44,6 +44,7 @@ import { triggerDeleteFriendReaction } from "@/lib/friend-request-engine";
 import { loadCharacters, saveCharacters } from "@/lib/character-storage";
 import { isAgentComputerConfigured } from "@/lib/agent-computer";
 import { CharacterComputerPage } from "./character-computer-page";
+import { ChatInfoSky } from "./chat-info-sky";
 import { resolveUserIdentity, loadApiConfigs, loadBindingConfig, loadPresets, resolveBinding } from "@/lib/settings-storage";
 import { sendLLMRequest } from "@/lib/chat-engine";
 import { clearStatusRegionConfig, getStatusRegionConfig, hasOwnStatusRegionConfig, saveStatusRegionConfig, presetSupportsStatusRegion, isCustomStatusRegionActive, STATUS_REGION_SCHEME_TARGET, STATUS_REGION_UPDATED_EVENT, type StatusRegionConfig } from "@/lib/chat-status-region";
@@ -206,6 +207,8 @@ import { MessageBubble, isStandaloneHtmlPreviewContent } from "./message-bubble"
 import { ScreenEffectSettingsModal } from "./screen-effect-settings-modal";
 
 type ChatSettingsPanelProps = {
+    /** 跟聊天室同一片天空；使用者自己設了背景、顏色或自訂 CSS 時是 false */
+    art?: boolean;
     session: ChatSession;
     onClose: () => void;
     onJumpToMessage?: (messageId: string) => void;
@@ -330,6 +333,7 @@ function fileToAvatarDataUrl(file: File, maxSize = 640, quality = 0.86): Promise
 }
 
 export function ChatSettingsPanel({
+    art,
     session,
     onClose,
     onJumpToMessage,
@@ -1072,6 +1076,7 @@ export function ChatSettingsPanel({
     const displayedSearchMessages = searchMode ? searchResults : searchHistoryMessages;
 
     return (
+        <ChatInfoSky art={art}>
         <PageShell title="聊天資訊" onBack={onClose} className="absolute inset-0 z-[100]">
             <AfterPaint>
             <div className="page-menu chat-info-menu">
@@ -2066,7 +2071,7 @@ export function ChatSettingsPanel({
 
             {/* Sub-page: Custom CSS */}
             {editingCSS && (
-                <div style={{ position: "absolute", inset: 0, zIndex: 9999, background: "#ffffff" }}>
+                <div className="chat-info-sub" style={{ position: "absolute", inset: 0, zIndex: 9999, background: "#ffffff" }}>
                 <div style={{ position: "absolute", inset: 0, background: "var(--c-page-body-bg)" }}>
                     <PageShell title="自訂 CSS" onBack={() => setEditingCSS(false)}>
                         <div className="theme-section-page">
@@ -2104,7 +2109,7 @@ export function ChatSettingsPanel({
 
             {/* Sub-page: Search History */}
             {showSearch && (
-                <div style={{ position: "absolute", inset: 0, zIndex: 9999, background: "#ffffff" }}>
+                <div className="chat-info-sub" style={{ position: "absolute", inset: 0, zIndex: 9999, background: "#ffffff" }}>
                 <div style={{ position: "absolute", inset: 0, background: "var(--c-page-body-bg)" }}>
                     <PageShell title="查詢聊天記錄" onBack={closeSearchPanel}>
                         <div className="px-4 pt-2 pb-3 flex items-center gap-2">
@@ -2170,8 +2175,8 @@ export function ChatSettingsPanel({
                 </div>
             )}
             {showAvatarDialog && !session.isGroup && (
-                <div className="fixed inset-0 z-[10035] flex items-end justify-center bg-black/45 sm:items-center" role="dialog" aria-modal="true" aria-label="設定頭像" onClick={() => setShowAvatarDialog(false)}>
-                    <div className="w-full max-w-md overflow-hidden rounded-t-[24px] bg-[var(--c-page-body-bg)] px-4 pb-[max(20px,var(--home-bar,0px))] pt-4 text-[var(--c-text)] shadow-2xl sm:rounded-[24px]" onClick={event => event.stopPropagation()}>
+                <div className={`${art ? "modal-overlay modal-overlay-bottom" : "sm:items-center"} fixed inset-0 z-[10035] flex items-end justify-center bg-black/45`} role="dialog" aria-modal="true" aria-label="設定頭像" onClick={() => setShowAvatarDialog(false)}>
+                    <div className="chat-info-sheet w-full max-w-md overflow-hidden rounded-t-[24px] bg-[var(--c-page-body-bg)] px-4 pb-[max(20px,var(--home-bar,0px))] pt-4 text-[var(--c-text)] shadow-2xl sm:rounded-[24px]" onClick={event => event.stopPropagation()}>
                         <div className="mb-4 flex items-center justify-between px-1">
                             <div>
                                 <div className="ts-17 font-semibold text-[var(--c-text-title)]">設定頭像</div>
@@ -2214,8 +2219,8 @@ export function ChatSettingsPanel({
                 </div>
             )}
             {showStatusRegionDialog && (
-                <div className="fixed inset-0 z-[10030] flex items-end justify-center bg-black/45 sm:items-center" role="dialog" aria-modal="true" aria-label="自訂狀態列">
-                    <div className="flex max-h-[86vh] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl bg-[var(--c-page-body-bg)] text-[var(--c-text)] shadow-2xl sm:rounded-2xl">
+                <div className={`${art ? "modal-overlay modal-overlay-bottom" : "sm:items-center"} fixed inset-0 z-[10030] flex items-end justify-center bg-black/45`} role="dialog" aria-modal="true" aria-label="自訂狀態列">
+                    <div className="chat-info-sheet flex max-h-[86vh] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl bg-[var(--c-page-body-bg)] text-[var(--c-text)] shadow-2xl sm:rounded-2xl">
                         <div className="flex items-center justify-between px-5 pb-2 pt-4">
                             <div className="font-bold text-[var(--c-text-title)]">自訂狀態列</div>
                             <div className="flex items-center gap-1.5">
@@ -2327,6 +2332,7 @@ export function ChatSettingsPanel({
             )}
             </AfterPaint>
         </PageShell>
+        </ChatInfoSky>
     );
 }
 

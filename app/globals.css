@@ -22,6 +22,9 @@
 @import "../styles/chat-input-row.css";
 @import "../styles/chat-room-motion.css";
 @import "../styles/chat-room-art.css";
+@import "../styles/chat-info-art.css";
+@import "../styles/chat-call-art.css";
+@import "../styles/chat-sheets-art.css";
 @import "../styles/package.css";
 @import "../styles/hot-news.css";
 @import "../styles/threads.css";
