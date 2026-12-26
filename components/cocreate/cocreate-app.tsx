@@ -1,7 +1,7 @@
 "use client";
 
 import "@/styles/kai-tc.css";
-import { memo, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type PointerEvent as ReactPointerEvent } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type PointerEvent as ReactPointerEvent } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 // CommonMark 的 flanking 規則會讓 **「加粗」** 這類緊貼全形標點的寫法解析失敗
@@ -498,6 +498,14 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
   }, []);
   const [error, setError] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  /** 章節目錄捲到哪：看完一章退回來停在原處 */
+  const chapterListRef = useRef<HTMLElement | null>(null);
+  const chapterListTopRef = useRef(0);
+  useLayoutEffect(() => {
+    if (view !== "chapters" || !chapterListRef.current) return;
+    chapterListRef.current.scrollTop = chapterListTopRef.current;
+    chapterListTopRef.current = 0;
+  }, [view]);
   const composerRef = useRef<HTMLTextAreaElement | null>(null);
   const freshRef = useRef<{ key: string; ready: boolean; ids: Map<string, boolean> }>({ key: "", ready: false, ids: new Map() });
   // 生成中她自己滑過：不再自動捲動
@@ -1042,6 +1050,7 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
   }
 
   function openChapterReader(chapter: CoCreateChapter): void {
+    chapterListTopRef.current = chapterListRef.current?.scrollTop ?? 0;
     setEditingChapterId(chapter.id);
     setEditingChapterTitle(chapter.title);
     setEditingChapterTitleEn(chapter.titleEn);
@@ -2252,7 +2261,7 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
         )}
 
         {view === "chapters" && (
-          <section className="cocreate-scroll cocreate-index-panel">
+          <section ref={chapterListRef} className="cocreate-scroll cocreate-index-panel">
             <div className="cocreate-section-title">
               <strong>章節目錄</strong>
               <button type="button" className="cocreate-mini-action" onClick={createManualChapter}>
