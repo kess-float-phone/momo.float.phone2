@@ -457,7 +457,7 @@ function FreestyleFrame72Widget({ config, widgetId, onConfigChange, preview }: a
           className="wg-f72-slot wg-f72-s4" 
           style={img4 ? { backgroundImage: `url(${img4})` } : {}}
           onClick={preview ? undefined : () => up4.triggerUpload()}
-          title="點選馬上右下圖"
+          title="點選上傳右下圖"
         />
         
         <img 
