@@ -394,7 +394,7 @@ export function GlobalChatInfoSettings({ onBack }: { onBack: () => void }) {
                         }}
                     >
                         <BellRing size={20} className="text-[var(--c-icon)]" />
-                        <div className="menu-label-group"><span className="menu-label">已移到 設定 → 通知</span><span className="menu-desc">提示音、離線推送與後台保活都在那裡</span></div>
+                        <div className="menu-label-group"><span className="menu-label">已移到 設定 → 通知</span><span className="menu-desc">提示音、離線推送與背景保活都在那裡</span></div>
                         <div className="menu-right"><ChevronRight size={16} /></div>
                     </button>
                 </div>

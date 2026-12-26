@@ -364,7 +364,7 @@ export function MomentsFeed({ onCloseApp }: MomentsFeedProps) {
 
         const photoFailureHandler = (event: Event) => {
             const reason = (event as CustomEvent<{ message?: string }>).detail?.message;
-            setPhotoFailureNotice(prev => prev ?? (reason || "生圖配置未啟用或生成失敗"));
+            setPhotoFailureNotice(prev => prev ?? (reason || "生圖設定還沒啟用，或生成失敗"));
         };
         window.addEventListener(MOMENT_PHOTO_GENERATION_FAILED_EVENT, photoFailureHandler);
 

@@ -478,7 +478,7 @@ export function MomentPostCard({ post, art = false, fresh = false, modalClassNam
                                     <span>使用角色參考圖（角色出鏡）</span>
                                 </label>
                             ) : (
-                                <div className="chat-generated-image-prompt-empty-hint">該角色未配置參考圖</div>
+                                <div className="chat-generated-image-prompt-empty-hint">這個角色還沒設定參考圖</div>
                             )}
                             {photoRetryError && <div className="feed-post-photo-retry-error">{photoRetryError}</div>}
                         </div>

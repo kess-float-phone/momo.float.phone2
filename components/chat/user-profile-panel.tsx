@@ -396,7 +396,7 @@ export function UserProfilePanel({ onClose, className }: UserProfilePanelProps) 
                             <Satellite size={18} className="text-[var(--c-icon)] opacity-70" strokeWidth={1.25}/>
                             <div className="flex flex-col flex-1 text-left gap-0.5">
                                 <span className="ts-14 font-semibold text-[var(--c-text-title)]">離線推送與定時訊息</span>
-                                <span className="ts-11 text-[var(--c-text)] opacity-70">關掉後台也能收到推送、安靜時段、定時主動訊息</span>
+                                <span className="ts-11 text-[var(--c-text)] opacity-70">關掉 App 也能收到推送、安靜時段、定時主動訊息</span>
                             </div>
                             <ChevronRight size={16} className="text-[var(--c-icon)] opacity-50" />
                         </button>
@@ -662,7 +662,7 @@ function ApiLogViewer({ onBack }: { onBack: () => void }) {
 
     return (
         <PageShell
-            title="後台記錄"
+            title="背景紀錄"
             onBack={onBack}
             className="absolute inset-0 z-[100]"
             rightAction={logs.length > 0 ? (
@@ -1281,7 +1281,7 @@ export function OfflinePushSettingsPage({ onBack, paper = false }: { onBack: () 
     const handleOfflinePushTest = async () => {
         if (offlinePushBusy) return;
         setOfflinePushBusy(true);
-        setOfflinePushHint("已安排測試推送：現在就殺掉後台，約 6 秒後送達。");
+        setOfflinePushHint("已安排測試推送：現在就把 App 滑掉關閉，約 6 秒後送達。");
         try {
             const result = await sendTestOfflinePush();
             if (!result.ok) setOfflinePushHint(result.error || "傳送失敗。");
@@ -1322,7 +1322,7 @@ export function OfflinePushSettingsPage({ onBack, paper = false }: { onBack: () 
         const armResult = await armIdleReconnectBailout(rule);
         setTmBusy(false);
         setTmHint(armResult.ok
-            ? `已建立：超過 ${amount}${UNIT_LABEL[tmIdleUnit]}沒訊息時，TA 會主動來找你；伺服器離線推送已預約。`
+            ? `已建立：超過 ${amount}${UNIT_LABEL[tmIdleUnit]}沒訊息時，角色會主動來找你；伺服器離線推送已預約。`
             : `已建立本機規則，但離線推送未預約成功：${armResult.reason}`);
         refreshTimedSchedules();
     };
@@ -1360,7 +1360,7 @@ export function OfflinePushSettingsPage({ onBack, paper = false }: { onBack: () 
         const armResult = await armTimedWakeBailout(schedule);
         setTmBusy(false);
         setTmHint(armResult.ok
-            ? `已建立：${amount}${UNIT_LABEL[tmUnit]}後 TA 會主動來找你；伺服器離線推送已預約。`
+            ? `已建立：${amount}${UNIT_LABEL[tmUnit]}後角色會主動來找你；伺服器離線推送已預約。`
             : `已建立本機定時，但離線推送未預約成功：${armResult.reason}`);
         refreshTimedSchedules();
     };
@@ -1468,7 +1468,7 @@ export function OfflinePushSettingsPage({ onBack, paper = false }: { onBack: () 
                                 <ProfileSettingsIcon icon={Satellite} color={BINDING_ACCENTS.api} />
                                 <div className="menu-label-group">
                                     <span className="menu-label">離線推送</span>
-                                    <span className="menu-desc">關掉後台後仍由系統推送通知（本裝置）</span>
+                                    <span className="menu-desc">關掉 App 後仍由系統推送通知（這台裝置）</span>
                                 </div>
                                 <div className="menu-right flex items-center gap-2">
                                     {(offlinePushState === "on" || isShellApp) && (
@@ -1617,8 +1617,8 @@ export function OfflinePushSettingsPage({ onBack, paper = false }: { onBack: () 
                 </div>
                 <p className="menu-group-desc mx-2">
                     {tmHint || (tmMode === "idle"
-                        ? `你長時間不發訊息時 TA 會主動來找你；不回覆最多連發 ${IDLE_RECONNECT_MAX_CONSECUTIVE} 次，回覆後重新開始計。每個角色一條規則。`
-                        : "每個角色同時僅保留一條，新建會替換舊的。關掉後台由伺服器接管生成並推送（需開啟離線推送）。")}
+                        ? `你長時間不發訊息時角色會主動來找你；不回覆最多連發 ${IDLE_RECONNECT_MAX_CONSECUTIVE} 次，回覆後重新開始計。每個角色一條規則。`
+                        : "每個角色同時僅保留一條，新建會替換舊的。關掉 App 後由伺服器接手生成並推送（需開啟離線推送）。")}
                 </p>
 
                 {(timedSchedules.length > 0 || idleRules.length > 0) && (

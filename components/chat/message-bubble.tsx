@@ -1413,7 +1413,7 @@ function GeneratedImagePromptDialog({
                             <span>使用角色參考圖（角色出鏡）</span>
                         </label>
                     ) : (
-                        <div className="chat-generated-image-prompt-empty-hint">該角色未配置參考圖</div>
+                        <div className="chat-generated-image-prompt-empty-hint">這個角色還沒設定參考圖</div>
                     )}
                     {error && <div className="chat-generated-image-retry-error">{error}</div>}
                 </div>
@@ -2463,7 +2463,7 @@ function synthesizeVoiceForMessage(msgId: string, characterId: string, speechTex
     const task = (async () => {
         const { resolveVoiceConfig, synthesizeSpeech } = await import("@/lib/tts-service");
         const vc = resolveVoiceConfig(characterId);
-        if (!vc) throw new Error("未綁定語音配置");
+        if (!vc) throw new Error("還沒設定語音 API");
         // 按文字判斷情緒帶進合成：不傳 emotion 時 MiniMax 一律用 neutral，
         // 聽起來平板僵硬。情緒對應表見 lib/voice-emotion.ts。
         const emotion = detectSpeechEmotion(speechText);
