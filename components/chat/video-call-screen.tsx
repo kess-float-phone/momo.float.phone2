@@ -97,7 +97,7 @@ export function VideoCallScreen({ session, character, onEnd, onConnect, initiato
     const audioAbortRef = useRef<(() => void) | null>(null);
     const timerRef = useRef<NodeJS.Timeout | null>(null);
     const subtitlesScrollRef = useRef<HTMLDivElement | null>(null);
-    // 天空和淡玻璃（styles/chat-call-art.css）；有通話背景或角色頭像就照樣鋪滿她的圖
+    // 天空和淡玻璃（styles/chat-call-art.css）；有通話背景或角色頭像就照樣鋪滿那張圖
     const rootRef = useRef<HTMLDivElement>(null);
     const callArt = useCallArt(session);
     const callSky = callArt && !session.videoBackground && !character.avatar;
@@ -640,6 +640,9 @@ export function VideoCallScreen({ session, character, onEnd, onConnect, initiato
     // 主畫面是自己的鏡頭或頭像時，天空看不到，字和按鈕照照片上的樣子
     const selfOnMain = pipSwapped && (cameraEnabled || !!userAvatarRef.current);
 
+    // 使用者設了通話背景：放大的頭像縮成小圓，背景才看得到
+    const face = session.videoBackground ? "call-initial-disc w-[150px] h-[150px] rounded-full object-cover" : "";
+
     if (minimized) {
         return (
             <button
@@ -683,6 +686,7 @@ export function VideoCallScreen({ session, character, onEnd, onConnect, initiato
             {/* Full-screen blurred background (character avatar) */}
             {!callSky && <div
                 className="videocall-bg-blur"
+                data-own={bgImageResolved ? "" : undefined}
                 style={{
                     backgroundImage: bgImageResolved
                         ? `url(${bgImageResolved})`
@@ -710,7 +714,7 @@ export function VideoCallScreen({ session, character, onEnd, onConnect, initiato
                             className="w-full h-full object-cover"
                         />
                     ) : userAvatarRef.current ? (
-                        <img src={userAvatarRef.current} alt={userNameRef.current} className="w-full h-full object-cover" style={{ opacity: 0.85 }} />
+                        <img src={userAvatarRef.current} alt={userNameRef.current} className={face || "w-full h-full object-cover"} style={face ? undefined : { opacity: 0.85 }} />
                     ) : (
                         <div className="call-initial-disc w-[150px] h-[150px] rounded-full bg-[#333] flex items-center justify-center">
                             <span className="call-initial ts-60 text-[var(--c-icon)]">{userNameRef.current?.[0] || "?"}</span>
@@ -720,9 +724,9 @@ export function VideoCallScreen({ session, character, onEnd, onConnect, initiato
                     <img
                         src={character.avatar}
                         alt={character.name}
-                        className="w-full h-full object-cover transition-opacity duration-500 ease-in-out"
+                        className={`${face || "w-full h-full object-cover"} transition-opacity duration-500 ease-in-out`}
                         style={{
-                            opacity: callState === "CONNECTING" ? 0.5 : 0.85,
+                            opacity: callState === "CONNECTING" ? 0.5 : face ? 1 : 0.85,
                         }}
                     />
                 ) : (

@@ -9,7 +9,7 @@
 }
 /* 往上捲時天空收進標題列的比例：地平線要剛好落在標題列下緣，螢幕越矮就收少一點，不然亮線會穿過標題 */
 
-/* 使用者選了別的字體模式、粗字重或自己的字型：全部照她的 */
+/* 使用者選了別的字體模式、粗字重或自己的字型：全部照使用者的 */
 .phone-shell[data-type-mode="serif"] .chat-app { --sky-sans: var(--float-body); --sky-text: var(--sky-sans); --sky-text-stroke: 0; }
 .phone-shell:is([data-custom-font], [data-type-mode="sans"], [data-font-weight="700"]) .chat-app { --sky-sans: var(--float-body); --sky-num: var(--sky-sans); --sky-text: var(--sky-sans); --sky-text-stroke: 0; }
 
@@ -34,9 +34,8 @@
 .chat-app .chat-list-actions { position: relative; display: flex; justify-content: flex-end; gap: 3px; }
 .chat-app .chat-list-actions > .page-back-btn { width: 44px; height: 44px; }
 
-/* ── 底部分頁：飄在畫面上的膠囊（.chat-app[data-dock]）──
-   自訂 CSS 自己改過分頁列時沒有 data-dock；朋友圈沒有天空時（自訂 CSS 鋪了底色、美化包接管）也不套。
-   兩種情況都照舊是整條貼底。聊天室不吃這裡的變數。 */
+/* ── 底部分頁：飄在畫面上的膠囊 ──
+   使用者的外觀 CSS 只換顏色，不會變回整條貼底。聊天室不吃這裡的變數。 */
 .chat-app[data-dock] {
   --dock-foot: 21px;
   --dock-height: 62px;
@@ -57,7 +56,7 @@
   pointer-events: none;
 }
 
-.phone-shell .chat-app[data-dock] > .chat-tab-bar:where(:not(.chat-main-content:has(> .moments-feed-page:not(.moments-art)) ~ *)) {
+.phone-shell .chat-app[data-dock] > .chat-tab-bar {
   --tabbar-active: #ffd2ad;
   --dock-tint: rgb(255 255 255 / 12%);
   --dock-thumb: rgb(255 255 255 / 16%);
@@ -104,8 +103,10 @@
   }
 
   .chat-tab { position: relative; min-width: 0; min-height: 44px; justify-content: center; gap: .8px; padding: 0; border-radius: 999px; }
-  :is(.chat-tab, .chat-tab span) { color: #fff !important; }
-  :is(.chat-tab-active, .chat-tab-active span) { color: var(--tabbar-active) !important; }
+  /* 圖示和字都跟著那一格，使用者寫 .chat-tab、.chat-tab-active 的字色才會出來 */
+  .chat-tab { color: #fff !important; }
+  .chat-tab span { color: inherit !important; }
+  .chat-tab-active { color: var(--tabbar-active) !important; }
   /* 選中那塊是疊亮的：後面是亮照片時，靠字和圖示周圍一點點暗暈保住對比 */
   .chat-tab-active .chat-tab-label { text-shadow: 0 0 1.5px rgb(20 18 26 / 80%), 0 0 4px rgb(20 18 26 / 60%); }
   .chat-tab-active .chat-tab-icon svg { filter: drop-shadow(0 0 2px rgb(22 20 28 / 45%)); }
@@ -172,4 +173,28 @@
 /* 手機打字時收起來，不停在鍵盤上面 */
 @media (hover: none) and (pointer: coarse) {
   .chat-app[data-dock]:has(> .chat-main-content :is(textarea, [contenteditable="true"], input:not([type="checkbox"], [type="radio"], [type="range"], [type="button"], [type="submit"], [type="file"], [type="color"])):focus) > .chat-tab-bar { visibility: hidden; }
+}
+
+/* 使用者的 CSS 寫 var(--c-…) 時拿得到自己設的顏色 */
+.chat-app[data-own~="var-card"]:not(#_) > .chat-tab-bar { --c-card: var(--own-card); }
+.chat-app[data-own~="var-panel"]:not(#_) > .chat-tab-bar { --c-panel: var(--own-panel); }
+.chat-app[data-own~="var-page-body-bg"]:not(#_) > .chat-tab-bar { --c-page-body-bg: var(--own-page-body-bg); }
+.chat-app[data-own~="var-text-title"]:not(#_) > .chat-tab-bar { --c-text-title: var(--own-text-title); }
+.chat-app[data-own~="var-text"]:not(#_) > .chat-tab-bar { --c-text: var(--own-text); }
+.chat-app[data-own~="var-icon"]:not(#_) > .chat-tab-bar { --c-icon: var(--own-icon); }
+.chat-app[data-own~="var-icon-active"]:not(#_) > .chat-tab-bar { --c-icon-active: var(--own-icon-active); }
+.chat-app[data-own~="var-card-border"]:not(#_) > .chat-tab-bar { --c-card-border: var(--own-card-border); }
+/* 只把選中的字改成深色：玻璃還是暗的，那一格墊亮 */
+.chat-app[data-own~="docktab-dark"]:not([data-own~="dock"], #_) > .chat-tab-bar { --dock-thumb: rgb(248 249 252 / 82%); .chat-tab-active .chat-tab-label { text-shadow: none; } .chat-tab-active .chat-tab-icon svg { filter: none; } }
+
+/* 使用者替分頁列鋪了底：拿掉我們的玻璃，字用看得清楚的顏色（components/ui/own-css.tsx 算好） */
+.chat-app[data-own~="dock"]:not(#_) > .chat-tab-bar {
+  --tabbar-active: var(--own-icon-active, var(--own-ink-dock));
+  --dock-thumb: color-mix(in srgb, var(--own-ink-dock) 12%, transparent);
+  --dock-line: color-mix(in srgb, var(--own-ink-dock) 16%, transparent);
+  &::before { content: none; }
+  .chat-tab { color: var(--own-soft-dock) !important; }
+  .chat-tab-active { color: var(--tabbar-active) !important; }
+  .chat-tab-active .chat-tab-label { text-shadow: none; }
+  .chat-tab-active .chat-tab-icon svg { filter: none; }
 }

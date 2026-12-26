@@ -66,32 +66,28 @@ type MomentsFeedProps = {
     onCloseApp: () => void;
 };
 
-/** 自訂 CSS 有沒有替朋友圈鋪自己的底色（var() 只是沿用主題色，不算）。
- *  有的話維持原本的樣子，不蓋天空底圖，免得使用者配好的字色對不上。 */
-function hasCustomMomentsBackground(): boolean {
-    if (typeof document === "undefined") return false;
-    const css = [
-        kvGet("chat-app-custom-css") || "",
-        document.getElementById("ai-phone-global-custom-css")?.textContent || "",
-    ].join("\n").replace(/\/\*[\s\S]*?\*\//g, "");
-    return /\.(?:moments-feed-page|feed-post)(?![\w-])[^{}]*\{[^{}]*background(?:-color|-image)?\s*:\s*(?!var\(|transparent|none|inherit|initial|unset)[^;\s}]/.test(css);
-}
-
-function isMomentsManagedByPack(): boolean {
-    return typeof document !== "undefined"
-        && (document.documentElement.getAttribute("data-float-dark") ?? "").split(/\s+/).includes("moments");
+/** 朋友圈一律用新版：美化包的樣式都認 <html data-float-dark~="moments">，開著時先把這個字拿掉，離開放回去（跟聊天室同一個做法） */
+function muteMomentsPack(): () => void {
+    const root = document.documentElement;
+    let muted = false;
+    const mute = () => {
+        const parts = (root.getAttribute("data-float-dark") ?? "").split(/\s+/);
+        if (!parts.includes("moments")) return;
+        muted = true;
+        root.setAttribute("data-float-dark", parts.filter(part => part && part !== "moments").join(" "));
+    };
+    mute();
+    const observer = new MutationObserver(mute);
+    observer.observe(root, { attributes: true, attributeFilter: ["data-float-dark"] });
+    return () => {
+        observer.disconnect();
+        const now = root.getAttribute("data-float-dark");
+        if (muted && now !== null && now !== "app") root.setAttribute("data-float-dark", `${now} moments`.trim());
+    };
 }
 
 export function MomentsFeed({ onCloseApp }: MomentsFeedProps) {
-    const [customBackground] = useState(hasCustomMomentsBackground);
-    // 匯入的美化包接管朋友圈時，版面也維持原本的（封面＋個人資料＋貼文）
-    const [packManaged, setPackManaged] = useState(isMomentsManagedByPack);
-    useEffect(() => {
-        const observer = new MutationObserver(() => setPackManaged(isMomentsManagedByPack()));
-        observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-float-dark"] });
-        return () => observer.disconnect();
-    }, []);
-    const skyArt = !customBackground && !packManaged;
+    useLayoutEffect(muteMomentsPack, []);
     const [posts, setPosts] = useState<MomentPost[]>([]);
     const [showCompose, setShowCompose] = useState(false);
     const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
@@ -101,7 +97,7 @@ export function MomentsFeed({ onCloseApp }: MomentsFeedProps) {
     const coverInputRef = useRef<HTMLInputElement>(null);
     const scrollRef = useRef<HTMLDivElement>(null);
     const enter = useChatEntrance("feeds", scrollRef);
-    useMomentsSky(scrollRef, skyArt);
+    useMomentsSky(scrollRef);
     const [userIdentity, setUserIdentity] = useState(() => resolveUserIdentity());
     const [signature, setSignature] = useState(() => {
         if (typeof window !== "undefined") {
@@ -425,7 +421,7 @@ export function MomentsFeed({ onCloseApp }: MomentsFeedProps) {
     const handlePublished = () => {
         setShowCompose(false);
         refreshPosts();
-        if (skyArt) getScrollElement()?.scrollTo({ top: 0 });
+        getScrollElement()?.scrollTo({ top: 0 });
         window.dispatchEvent(new CustomEvent("moments-updated"));
     };
 
@@ -490,15 +486,15 @@ export function MomentsFeed({ onCloseApp }: MomentsFeedProps) {
         {photoFailureNotice && (
             <GeneratedImageErrorDialog
                 message={photoFailureNotice}
-                className={skyArt ? "moments-modal" : undefined}
+                className="moments-modal"
                 onClose={() => setPhotoFailureNotice(null)}
             />
         )}
-        {skyArt && <ArtBackdrop src="/art/chat/sky-moments.webp" darkSrc="/art/chat/sky-room-dark.webp" tone="#92acd5" className="moments-sky" />}
+        <ArtBackdrop src="/art/chat/sky-moments.webp" darkSrc="/art/chat/sky-room-dark.webp" tone="#92acd5" className="moments-sky" />
         <PageShell
             title="朋友圈"
             onBack={onCloseApp}
-            rightAction={skyArt ? (
+            rightAction={(
                 <span className="chat-list-actions" ref={menuRef}>
                     <button
                         type="button"
@@ -546,33 +542,8 @@ export function MomentsFeed({ onCloseApp }: MomentsFeedProps) {
                         </div>
                     )}
                 </span>
-            ) : <>
-                <button
-                    onClick={handleRefresh}
-                    className="page-back-btn"
-                    title="重新整理"
-                    type="button"
-                    aria-label="重新整理"
-                    aria-busy={refreshing}
-                    style={{ width: 44, height: 44 }}
-                >
-                    <RefreshCw size={20} strokeWidth={1.6} className={refreshing ? "animate-spin" : undefined} />
-                </button>
-                <button
-                    onClick={() => setShowCompose(true)}
-                    className="page-back-btn"
-                    title="發朋友圈"
-                    type="button"
-                    aria-label="發朋友圈"
-                >
-                    <svg width={22} height={22} viewBox="0 0 24 24" fill="none" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" stroke="currentColor">
-                        <rect x="2" y="6" width="20" height="14" rx="2" />
-                        <circle cx="12" cy="13" r="4" />
-                        <path d="M8 6l1-3h6l1 3" />
-                    </svg>
-                </button>
-            </>}
-            className={`moments-feed-page ${skyArt ? "moments-art" : ""} ${enter} ${coverUrl ? "has-cover" : ""} ${headerScrolled ? "is-scrolled" : ""} ${activeComposer ? "has-comment-modal" : ""}`}
+            )}
+            className={`moments-feed-page moments-art ${enter} ${coverUrl ? "has-cover" : ""} ${headerScrolled ? "is-scrolled" : ""} ${activeComposer ? "has-comment-modal" : ""}`}
             bodyRef={scrollRef}
             footer={showCompose ? (
                 <MomentsCompose
@@ -633,88 +604,13 @@ export function MomentsFeed({ onCloseApp }: MomentsFeedProps) {
                 </div>
             ) : undefined}
         >
-                {skyArt ? (
-                    <div className="moments-horizon">
-                        <div className="feed-cover-bg" role="button" aria-label="更換封面" onClick={() => coverInputRef.current?.click()}>
-                            {coverUrl && <img src={coverUrl} alt="" className="feed-cover-image" />}
-                        </div>
-                        <input ref={coverInputRef} type="file" accept="image/*" onChange={handleCoverUpload} className="hidden" />
-                        {notifBanner}
+                <div className="moments-horizon">
+                    <div className="feed-cover-bg" role="button" aria-label="更換封面" onClick={() => coverInputRef.current?.click()}>
+                        {coverUrl && <img src={coverUrl} alt="" className="feed-cover-image" />}
                     </div>
-                ) : (<>
-                {/* Cover card + avatar wrapper */}
-                <div className="feed-cover-shell w-full relative mb-4">
-                    
-                    {/* Background Absolute Cover */}
-                    <div
-                        onClick={() => coverInputRef.current?.click()}
-                        className="feed-cover-bg absolute inset-0 w-full h-full bg-[var(--c-input)] cursor-pointer z-0"
-                        style={{ 
-                            maskImage: "linear-gradient(to bottom, black 40%, transparent 100%)",
-                            WebkitMaskImage: "linear-gradient(to bottom, black 40%, transparent 100%)"
-                        }}
-                    >
-                        {coverUrl && (
-                            <img
-                                src={coverUrl}
-                                alt=""
-                                className="feed-cover-image w-full h-full object-cover"
-                            />
-                        )}
-                    </div>
-                    <input
-                        ref={coverInputRef}
-                        type="file"
-                        accept="image/*"
-                        onChange={handleCoverUpload}
-                        className="hidden"
-                    />
-
-                    {/* Content Container (Layered above absolute bg) */}
-                    <div
-                        className="feed-profile relative w-full px-5 pb-5 pointer-events-none"
-                        style={{ paddingTop: "calc(var(--page-header-safe-top, 48px) + var(--page-header-content-height, 54px) + 160px)" }}
-                    >
-                        {/* Avatar */}
-                        <div className="feed-profile-avatar w-[72px] h-[72px] rounded-full border-[3px] border-[var(--c-page-body-bg)] bg-[var(--c-input)] overflow-hidden flex items-center justify-center translate-x-[2px] pointer-events-auto">
-                            {userIdentity?.avatarUrl ? (
-                                <img src={userIdentity.avatarUrl} alt="" className="feed-profile-avatar-image w-full h-full object-cover" />
-                            ) : (
-                                <span className="feed-profile-avatar-fallback ts-24 text-[var(--c-icon)] font-bold">{(userIdentity?.name ?? "我")[0]}</span>
-                            )}
-                        </div>
-                        
-                        {/* Name and Flex Data */}
-                        <div className="feed-profile-info flex flex-col gap-1 mt-3 ml-[6px] pointer-events-auto">
-                            <span className="feed-profile-name ts-20 font-bold text-[var(--c-text-title)]">{userIdentity?.name ?? "我"}</span>
-                            <div className="feed-profile-stats flex gap-4 ts-13 text-[var(--c-icon)] font-medium mt-[2px]">
-                                <span className="feed-profile-stat"><strong className="feed-profile-stat-value text-[var(--c-text-title)]">128</strong> 追蹤中</span>
-                                <span className="feed-profile-stat"><strong className="feed-profile-stat-value text-[var(--c-text-title)]">12.4K</strong> 追蹤者</span>
-                                <span className="feed-profile-stat"><strong className="feed-profile-stat-value text-[var(--c-text-title)]">8.2M</strong> 獲讚與收藏</span>
-                            </div>
-                            
-                            {/* Signature */}
-                            <div className="feed-profile-signature mt-[2px] text-left text-[var(--c-text)]">
-                                {editingSignature ? (
-                                    <input
-                                        ref={sigInputRef}
-                                        defaultValue={signature}
-                                        autoFocus
-                                        className="feed-profile-signature-input bg-transparent outline-none ts-14 text-[var(--c-text)] w-full border-b border-[var(--c-icon-active)] pb-1"
-                                        onBlur={(e) => handleSignatureSubmit(e.target.value)}
-                                        onKeyDown={(e) => { if (e.key === "Enter") handleSignatureSubmit((e.target as HTMLInputElement).value); }}
-                                    />
-                                ) : (
-                                    <span className="feed-profile-signature-text cursor-pointer ts-14 opacity-90 leading-[1.6]" onClick={() => setEditingSignature(true)}>
-                                        {signature || "寫一句自我介紹…"}
-                                    </span>
-                                )}
-                            </div>
-                        </div>
-                    </div>
+                    <input ref={coverInputRef} type="file" accept="image/*" onChange={handleCoverUpload} className="hidden" />
+                    {notifBanner}
                 </div>
-                {notifBanner}
-                </>)}
 
                 {/* Posts list */}
                 {posts.length === 0 ? (
@@ -723,14 +619,13 @@ export function MomentsFeed({ onCloseApp }: MomentsFeedProps) {
                         <button type="button" className="system-primary" onClick={() => setShowCompose(true)}>發布朋友圈</button>
                     </div>
                 ) : (
-                    <div className={skyArt ? "moments-card" : "contents"}>
+                    <div className="moments-card">
                     {visiblePosts.map(post => (
                         <MomentPostCard
                             key={post.id}
                             post={post}
-                            art={skyArt}
                             fresh={post.id === freshPostId}
-                            modalClassName={skyArt ? "moments-modal" : undefined}
+                            modalClassName="moments-modal"
                             onUpdate={refreshPosts}
                             onRequestDelete={setConfirmDeleteId}
                             onOpenCommentComposer={openCommentComposer}

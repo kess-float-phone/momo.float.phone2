@@ -108,7 +108,7 @@ export function VoiceCallScreen({ session, character, onEnd, onConnect, initiato
     const interimTextRef = useRef<string>("");  // ref 版本，閉包安全
     const sttWarningShownRef = useRef(false);
     const subtitleScrollRef = useRef<HTMLDivElement>(null);
-    // 天空和淡玻璃（styles/chat-call-art.css）；自己設了通話背景就用她的圖
+    // 天空和淡玻璃（styles/chat-call-art.css）；自己設了通話背景就用那張圖
     const rootRef = useRef<HTMLDivElement>(null);
     const callArt = useCallArt(session);
     const callSky = callArt && !session.voiceBackground;

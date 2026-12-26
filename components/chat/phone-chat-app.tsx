@@ -13,7 +13,7 @@ import { TabContactsIcon, TabHomeIcon, TabMessageIcon, TabMomentsIcon } from "./
 import { CHAT_MESSAGE_PUSHED_EVENT, ChatSession, loadChatContacts, loadChatSessions, pushChatMessage, hydrateChatStorage, isChatStorageHydrated, markChatSessionRead, setActiveChatSessionId } from "@/lib/chat-storage";
 import { notifyMascotPageContext } from "@/lib/mascot-events";
 import { loadCharacters } from "@/lib/character-storage";
-import { SessionCustomCSS } from "@/components/ui/session-custom-css";
+import { OwnCSS, useOwnCSS, useOwnInk, useOwnText, type InkSpot } from "@/components/ui/own-css";
 import { kvGet } from "@/lib/kv-db";
 import { formatXiaohongshuShareForPrompt, type ChatSharePayload } from "@/lib/chat-share";
 import { CHAT_OPEN_SESSION_EVENT, CHAT_OPEN_ADD_CONTACT_EVENT } from "@/lib/chat-notification-events";
@@ -28,6 +28,23 @@ const TABS: { key: TabKey; label: string; Icon: () => React.JSX.Element }[] = [
     { key: "feeds", label: "朋友圈", Icon: TabMomentsIcon },
     { key: "me", label: "主頁", Icon: TabHomeIcon },
 ];
+
+// 使用者替這幾塊鋪了底、沒改字色時，要自己選深字或淺字（顏色怎麼用寫在各自的樣式檔）
+const INK_SPOTS: Record<string, InkSpot> = {
+    dock: { at: [".chat-tab-bar"] },
+    docktab: { at: [".chat-tab-active"], words: true },
+    list: { at: [".chat-list-page .page-shell", ".chat-list-page"] },
+    listbody: { at: [".chat-list-page .page-shell > .page-body"] },
+    listhead: { at: [".chat-list-page .page-shell > .page-header"] },
+    rows: { at: [".chat-inbox-rows .minimal-list-item", ".chat-inbox-rows"], paint: "card" },
+    profile: { at: [".user-profile-card"], paint: "card" },
+    card: { at: [".chat-list-page .menu-group"], paint: "card" },
+    panel: { at: [], paint: "panel" },
+    feed: { at: [".moments-feed-page > .page-body", ".moments-feed-page"] },
+    feedhead: { at: [".moments-feed-page > .page-header"] },
+    post: { at: [".moments-card > .feed-post", ".moments-card"], paint: "card" },
+    postwords: { at: [".feed-post-content"], words: true },
+};
 
 // 聊天清單最近一次讀到的會話。新訊息和已讀都是直接改同一批物件，所以只要重新加總，不必為了數字再讀一次全部訊息
 let listedSessions: ChatSession[] = [];
@@ -291,22 +308,26 @@ export const PhoneChatApp = memo(function PhoneChatApp({ onClose, initialSession
         return () => window.removeEventListener("chat-hide-tabbar", onHide);
     }, []);
 
+    // 使用者自己的外觀：主題色、全域 CSS、外觀 CSS 都加權蓋在新版上面，沒設的照新版
+    const appRef = useRef<HTMLDivElement>(null);
+    const own = useOwnCSS();
+    useOwnInk(appRef, useOwnText(own, chatAppCSS), INK_SPOTS, dbReady && activeTab);
+
     // Wait for IndexedDB hydration before rendering
     if (!dbReady) return null;
 
-    // 分頁列預設是懸浮膠囊；自訂 CSS 自己改過分頁列時不套，照舊是整條貼底的
-    const dock = !/\.chat-(tab|bottom-glass)/.test(chatAppCSS.replace(/\/\*[\s\S]*?\*\//g, ""));
     const tabBarHidden = Boolean(activeSession || activeMascot || hideTabBar);
 
     return (
         <div
+            ref={appRef}
             className="chat-app absolute inset-0 flex flex-col overflow-hidden z-10"
             {...(activeSession || activeMascot ? { "data-room-active": "" } : {})}
             {...(hideTabBar ? { "data-tabbar-hidden": "" } : {})}
-            {...(dock ? { "data-dock": "" } : {})}
+            data-dock=""
         >
             {/* Homepage appearance CSS is the lowest chat styling layer. */}
-            {chatAppCSS && <SessionCustomCSS css={chatAppCSS} scope=".chat-app" />}
+            <OwnCSS own={own} scope=".chat-app" css={chatAppCSS} />
             {/* The Main Content Area */}
             <div ref={mainRef} className="chat-main-content relative flex-1 flex flex-col overflow-hidden" {...(activeSession || activeMascot ? { "data-covered-by-room": "" } : {})}>
                 {activeTab === "messages" && <ChatMessageList onSessionsLoaded={handleSessionsLoaded} onCloseApp={onClose} activeSession={activeSession} onSelectSession={(session) => { setActiveMascot(false); setActiveSession(session); }} onSelectMascot={handleSelectMascot} />}
@@ -338,8 +359,8 @@ export const PhoneChatApp = memo(function PhoneChatApp({ onClose, initialSession
             </div>
 
             {/* Bottom Navigation Bar — hide when inside a chat room */}
-            <nav className="chat-tab-bar chat-bottom-glass-bar" data-ui="nav" {...(dock ? { "data-over-sky": "" } : {})} style={{ display: tabBarHidden ? "none" : undefined }}>
-                {dock && <span className="chat-tab-thumb" aria-hidden="true" style={{ transform: `translateX(${TABS.findIndex(({ key }) => key === activeTab) * 100}%)` }} />}
+            <nav className="chat-tab-bar chat-bottom-glass-bar" data-ui="nav" data-over-sky="" style={{ display: tabBarHidden ? "none" : undefined }}>
+                <span className="chat-tab-thumb" aria-hidden="true" style={{ transform: `translateX(${TABS.findIndex(({ key }) => key === activeTab) * 100}%)` }} />
                 {TABS.map(({ key, label, Icon }) => (
                     <button
                         key={key}

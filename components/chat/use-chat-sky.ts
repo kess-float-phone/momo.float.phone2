@@ -45,16 +45,16 @@ export function useChatSky(pageRef: RefObject<HTMLElement | null>) {
 /** 朋友圈的字；照片不換色 */
 const MOMENT_ROWS = ".feed-post-author-name, .feed-post-time, .feed-post-content:not(:has(.moment-line)), .moment-line, .feed-post-location, .feed-post-photo-description, .moment-art-actions, .feed-like-summary, .feed-comment-author, .feed-comment-body, .feed-comment-meta, .moment-art-write, .feed-empty-state, .chat-load-more-button";
 
-export function useMomentsSky(bodyRef: RefObject<HTMLElement | null>, enabled: boolean) {
+export function useMomentsSky(bodyRef: RefObject<HTMLElement | null>) {
     useEffect(() => {
         const body = bodyRef.current;
         const page = body?.parentElement;
-        if (!body || !page || !enabled) return;
+        if (!body || !page) return;
         return trackSkySides(body, {
             horizon: () => page.clientHeight ? skyLine(page) - (page.clientHeight - body.offsetHeight) : null,
             rows: scroller => scroller.querySelectorAll(MOMENT_ROWS),
         });
-    }, [bodyRef, enabled]);
+    }, [bodyRef]);
 }
 
 const MODALS = ".modal-overlay, .feed-comment-modal-layer";

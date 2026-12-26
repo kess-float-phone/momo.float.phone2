@@ -1,6 +1,6 @@
 /* 語音、視訊、群組通話與一起看：跟聊天室同一片天空、同一種淡玻璃。
    只認 data-call-art（components/chat/call-sky.tsx）：sky＝天空；own＝使用者的通話背景或角色圖片，只換玻璃和字。
-   使用者自己改過聊天外觀時沒有這個記號，整份不生效。
+   使用者自己設了聊天背景圖時沒有這個記號，整份不生效。
    手機上通話掛在 body 底下、不在 .phone-shell 裡，顏色都寫在這裡，不靠外層。
    字照位置換深淺：data-hg-side（天空上深藍、雲海上白）。 */
 [data-call-art] {
@@ -161,6 +161,8 @@ body:has(.phone-shell:not([data-custom-font], [data-type-mode="sans"], [data-fon
 
 /* ── 視訊 ── */
 [data-call-art] .call-initial-disc { background: var(--ca-glass); box-shadow: 0 0 0 1.5px rgb(255 255 255 / 70%), 0 0 0 7px rgb(255 255 255 / 14%); }
+/* 使用者設了通話背景：原圖鋪滿、只壓暗一點讓白字看得清楚，不再糊掉 */
+.videocall-bg-blur[data-own] { transform: none; filter: brightness(.82); }
 /* 沒有角色圖片時，名字的圓圈放在天空上，不被字幕蓋住 */
 [data-call-art] .call-initial-area:has(> .call-initial-disc) { align-items: flex-start; padding-top: max(21dvh, calc(env(safe-area-inset-top, 0px) + 132px)); }
 [data-call-art] .videocall-self-cam { background: var(--ca-glass); border: 1px solid rgb(255 255 255 / 66%); border-radius: 16px; box-shadow: 0 8px 22px rgb(24 30 48 / 18%); color: var(--ca-ink); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }

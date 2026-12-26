@@ -1,8 +1,7 @@
 /* 朋友圈：黃昏天空底、雲海上一張玻璃卡，貼文排在裡面用細線隔開。
    範圍只到 .moments-art（朋友圈這一頁）與 .moments-modal（它開出來的彈窗）。
-   匯入的美化包接管朋友圈、或自訂 CSS 自己鋪了底色時，元件不掛 .moments-art，版面也是原本那一套。 */
+   一律用這個版面：匯入的美化包開著時，元件會先拿掉它的 moments 記號；使用者自己的 CSS、主題色蓋在上面（檔案最後）。 */
 .moments-sky { z-index: 0; -webkit-mask-image: linear-gradient(#000 76%, transparent); mask-image: linear-gradient(#000 76%, transparent); }
-:where(html[data-float-dark~="moments"]) .moments-sky { display: none; }
 
 :where(html:not([data-float-dark~="moments"])) {
   .moments-art, .moments-modal {
@@ -261,9 +260,10 @@
 }
 
 /* Float 自己的深色：聊天室那張灰黑夜空（地平線、飛機和淺色這張同一個位置），字、線、框都是灰白 */
-:where(html[data-float-theme="dark"][data-float-dark="app"]) {
+:where(html[data-float-theme="dark"]) {
   .chat-main-content:has(> .moments-sky) { background: #19202b url("/art/chat/sky-room-dark.webp") 50% 100% / 100% 200% no-repeat !important; }
   .moments-sky.moments-sky.moments-sky {
+    background-image: var(--art-veil), var(--art-image-dark);
     --art-veil: linear-gradient(transparent 41.6%, rgb(28 34 43 / 34%) 44%, rgb(28 34 43 / 30%) 52%, rgb(28 34 43 / 12%) 62%, transparent 80%);
     background-color: #242d39;
   }
@@ -321,7 +321,7 @@
   .phone-shell .moments-art.moments-art .moment-line { color: var(--mo-paper); }
   .phone-shell .moments-art.moments-art .feed-post-action-menu { text-shadow: none; }
 }
-:where(html[data-float-theme="dark"][data-float-dark="app"]) .phone-shell .moments-art.moments-art [data-hg-side] { --mo-halo: 24 24 30; }
+:where(html[data-float-theme="dark"]) .phone-shell .moments-art.moments-art [data-hg-side] { --mo-halo: 24 24 30; }
 :where(html:not([data-float-theme="dark"])) :is(.phone-shell .moments-art.moments-art, body > .moments-modal) {
   [data-hg-side="clouds"] { --mo-muted: rgb(255 255 255 / 90%); --mo-text: rgb(255 255 255 / 95%); }
   &:not(.has-cover) [data-hg-side="sky"] {
@@ -390,6 +390,68 @@
 /* 不支援霧面的瀏覽器：深色面板改用實底 */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .phone-shell .moments-art, body > .moments-modal { --mo-panel: linear-gradient(#a9b4d4, #6b6c90); --mo-pop: rgb(236 242 252 / 96%); }
-  :where(html[data-float-theme="dark"][data-float-dark="app"]) .phone-shell .moments-art,
-  :where(html[data-float-theme="dark"][data-float-dark="app"]) body > .moments-modal { --mo-panel: rgb(52 58 67 / 94%); --mo-pop: rgb(52 58 67 / 94%); }
+  :where(html[data-float-theme="dark"]) .phone-shell .moments-art,
+  :where(html[data-float-theme="dark"]) body > .moments-modal { --mo-panel: rgb(52 58 67 / 94%); --mo-pop: rgb(52 58 67 / 94%); }
 }
+
+/* ── 使用者自己的顏色 ── 做法跟 styles/chat-list.css 最後一段一樣 */
+.chat-app[data-own~="var-page-body-bg"]:not(#_) .moments-art { --c-page-body-bg: var(--own-page-body-bg); }
+.chat-app[data-own~="var-header-bg"]:not(#_) :is(.moments-art, .moments-art > .page-header) { --c-header-bg: var(--own-header-bg); }
+.chat-app[data-own~="var-text-title"]:not(#_) .moments-art > .page-header { --c-text-title: var(--own-text-title); }
+.chat-app[data-own~="var-card"]:not(#_) .moments-art { --mo-glass: var(--own-card); --mo-panel: var(--own-panel, var(--own-card)); --mo-pop: var(--mo-panel); }
+.chat-app[data-own~="var-panel"]:not(#_) .moments-art { --mo-panel: var(--own-panel); --mo-pop: var(--own-panel); }
+.chat-app[data-own~="veil-light"]:not(#_) .moments-art { --mo-glass: rgb(248 249 252 / 66%); --mo-panel: var(--own-panel, rgb(248 249 252 / 78%)); --mo-pop: var(--own-panel, rgb(248 249 252 / 92%)); }
+.chat-app[data-own~="veil-dark"]:not(#_) .moments-art { --mo-glass: rgb(20 26 40 / 52%); --mo-panel: var(--own-panel, rgb(20 26 40 / 64%)); --mo-pop: var(--own-panel, rgb(20 26 40 / 88%)); }
+
+.chat-app[data-own~="feed"]:not(#_) .moments-art { --ink: var(--own-ink-feed); --soft: var(--own-soft-feed); }
+.chat-app[data-own~="var-text-title"]:not(#_) .moments-art :is(.moments-card, .feed-empty-state, .feed-comment-modal-dialog, .compose-modal, .modal-dialog, .moments-menu, .feed-post-action-menu) {
+  --ink: var(--own-text-title);
+  --soft: var(--own-text, color-mix(in srgb, var(--own-text-title) 88%, transparent));
+}
+.chat-app[data-own~="post"]:not(#_) .moments-art :is(.moments-card, .feed-empty-state) { --ink: var(--own-ink-post); --soft: var(--own-soft-post); }
+.chat-app[data-own~="card"]:not(#_) .moments-art :is(.feed-comment-modal-dialog, .compose-modal, .modal-dialog, .moments-menu, .feed-post-action-menu) { --ink: var(--own-ink-card); --soft: var(--own-soft-card); }
+.chat-app[data-own~="panel"]:not(#_) .moments-art :is(.feed-comment-modal-dialog, .compose-modal, .modal-dialog, .moments-menu, .feed-post-action-menu) { --ink: var(--own-ink-panel); --soft: var(--own-soft-panel); }
+
+:is(
+  .chat-app[data-own~="feed"]:not(#_) .moments-art,
+  .chat-app[data-own~="var-text-title"]:not(#_) .moments-art :is(.moments-card, .feed-empty-state, .feed-comment-modal-dialog, .compose-modal, .modal-dialog, .moments-menu, .feed-post-action-menu),
+  .chat-app[data-own~="post"]:not(#_) .moments-art :is(.moments-card, .feed-empty-state),
+  .chat-app[data-own~="card"]:not(#_) .moments-art :is(.feed-comment-modal-dialog, .compose-modal, .modal-dialog, .moments-menu, .feed-post-action-menu),
+  .chat-app[data-own~="panel"]:not(#_) .moments-art :is(.feed-comment-modal-dialog, .compose-modal, .modal-dialog, .moments-menu, .feed-post-action-menu)
+) {
+  &, [data-hg-side] {
+    --mo-paper: var(--ink);
+    --mo-text: var(--ink);
+    --mo-muted: var(--soft);
+    --mo-line: var(--own-card-border, color-mix(in srgb, var(--ink) 14%, transparent));
+    --mo-rim: var(--own-card-border, color-mix(in srgb, var(--ink) 24%, transparent));
+    --mo-chip: color-mix(in srgb, var(--ink) 8%, transparent);
+    --mo-peach: var(--own-icon-active, color-mix(in srgb, #dc5f24 78%, var(--ink)));
+    --c-text-title: var(--ink);
+    --c-text: var(--soft);
+    --c-icon: var(--own-icon, var(--soft));
+    --c-icon-active: var(--own-icon-active, var(--ink));
+    --c-input: var(--own-input, color-mix(in srgb, var(--ink) 7%, transparent));
+    --c-input-border: var(--own-input-border, var(--mo-rim));
+    text-shadow: none;
+  }
+  .ui-btn:not(.ui-btn-danger) { background: var(--mo-chip); }
+  :is(.moment-art-write, .feed-post-photo-description) { background: color-mix(in srgb, var(--ink) 7%, transparent) !important; }
+}
+.chat-app[data-own]:not(#_) .moments-art :is(.moments-menu, .feed-post-action-menu) { color: var(--ink, var(--mo-ink)); }
+.chat-app[data-own~="feed"]:not(#_) .moments-art {
+  --mo-ink: var(--ink);
+  --mo-glass: var(--own-card, color-mix(in srgb, var(--ink) 5%, transparent));
+  --mo-panel: var(--own-panel, var(--own-card, var(--own-paint-feed)));
+  --mo-header: var(--own-paint-feed);
+}
+/* 標題列後面那一截內容會淡掉，補使用者的底，不要露出天空 */
+.chat-app[data-own~="feed"]:not(#_) .moments-feed-page.moments-art { background: var(--own-paint-feed) !important; }
+.chat-app[data-own~="feedhead"]:not(#_) .moments-art > .page-header :is(.page-title, .page-back-btn) { color: var(--own-ink-feedhead); }
+/* 使用者替貼文鋪了底：頭尾兩則跟著外框的圓角 */
+.chat-app[data-own~="post"]:not(#_) .moments-card > .moment-art-post {
+  &:first-child { border-start-start-radius: 23px !important; border-start-end-radius: 23px !important; }
+  &:last-child { border-end-start-radius: 23px !important; border-end-end-radius: 23px !important; }
+}
+/* 使用者替內文寫了字色：一句一段的長文也跟著 */
+.chat-app[data-own~="postwords-color"]:not(#_) .moments-art .moment-line { color: inherit; }

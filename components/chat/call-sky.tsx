@@ -2,17 +2,16 @@
 
 import { useEffect, useMemo, type RefObject } from "react";
 import { ArtBackdrop } from "@/components/ui/art-backdrop";
-import { chatRoomArtAllowed } from "@/lib/chat-room-art";
-import { loadChatAppSettings, resolveChatBackgroundImage, type ChatSession } from "@/lib/chat-storage";
+import { resolveChatBackgroundImage, type ChatSession } from "@/lib/chat-storage";
 import { trackSkySides } from "@/lib/home-glass-sides";
 import { skyLine } from "./use-chat-sky";
 
-/** 跟聊天室同一個條件：使用者自己設了聊天背景、顏色或自訂 CSS 時，通話也照舊樣子（樣式在 styles/chat-call-art.css） */
+/** 通話一律用新版（樣式在 styles/chat-call-art.css）；使用者的聊天 CSS、主題色作用不到通話，不看。自己設了聊天背景時先照舊 */
 export function useCallArt(session: ChatSession): boolean {
     return useMemo(
-        () => !resolveChatBackgroundImage(session) && chatRoomArtAllowed(`${loadChatAppSettings().globalChatCustomCSS || ""}\n${session.customCSS || ""}`),
+        () => !resolveChatBackgroundImage(session),
         // eslint-disable-next-line react-hooks/exhaustive-deps
-        [session.id, session.backgroundImage, session.customCSS],
+        [session.id, session.backgroundImage],
     );
 }
 

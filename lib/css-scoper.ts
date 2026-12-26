@@ -1,3 +1,5 @@
+import { boostCSS } from "./css-boost";
+
 /**
  * 把 CSS 裡的 @import 抽出來單獨返回。
  *
@@ -21,14 +23,21 @@ export function extractCssImports(raw: string): { imports: string[]; css: string
   return { imports, css };
 }
 
+export type ScopeOptions = { boost?: boolean; within?: boolean };
+
 /**
  * Scope raw CSS so every rule selector is prefixed with a scope selector.
  * - `body` / `html` / `:root` selectors are replaced with the scope selector.
  * - `@keyframes` / `@font-face` blocks are passed through unchanged.
  * - Media queries are handled recursively.
+ *
+ * 沒帶 options 時輸出跟以前一字不差（tests/memory/css-scoper.test.ts 鎖住）。
+ * - boost：使用者寫的外觀（顏色、背景、邊框、陰影、圓角、字型）一定蓋過內建版面；位置、寬高、間距照原本權重。
+ * - within：全域 CSS 用。原本那份還在 head，這裡只多補一份對範圍內生效的外觀；要跟 boost 一起給。
  */
-export function scopeSessionCSS(raw: string, scopeSelector: string): string {
+export function scopeSessionCSS(raw: string, scopeSelector: string, options?: ScopeOptions): string {
   if (!raw.trim()) return "";
+  if (options?.boost) return boostCSS(raw, scopeSelector, options.within === true);
 
   const result: string[] = [];
   let i = 0;

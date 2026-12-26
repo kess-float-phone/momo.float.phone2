@@ -545,3 +545,66 @@
   font-weight: var(--float-weight, 400);
 }
 :is(.phone-shell, .chat-info-root) .chat-sky-inner .wallet-page-root .wallet-bank-action:last-child { color: var(--c-danger) !important; }
+
+/* ── 使用者自己的顏色 ──
+   data-own 和 --own-* 由 components/ui/own-css.tsx 寫在 .chat-app 上；完全沒自訂的人沒有這個記號，下面都不生效。
+   天空一直留著，除非使用者在 CSS 寫明頁面背景。直接壓在天空上的字維持天空色，卡片裡用使用者的顏色。
+   權重借一個 id：蓋過位置換深淺（data-hg-side），輸給使用者自己的 CSS。 */
+/* 使用者的 CSS 寫 var(--c-…) 時拿得到自己設的顏色；我們的標題列、頁面底不讀這幾個 */
+.chat-app[data-own~="var-page-body-bg"]:not(#_) .chat-list-page, .chat-app[data-own~="var-page-body-bg"]:not(#_) .chat-list-page .page-shell { --ui-base-page: var(--own-page-body-bg); --c-page-body-bg: var(--own-page-body-bg); }
+.chat-app[data-own~="var-header-bg"]:not(#_) .chat-list-page, .chat-app[data-own~="var-header-bg"]:not(#_) .chat-list-page .page-header { --c-header-bg: var(--own-header-bg); }
+.chat-app[data-own~="var-text-title"]:not(#_) .chat-list-page .page-header { --c-text-title: var(--own-text-title); }
+.chat-app[data-own~="var-card"]:not(#_) .chat-list-page { --sky-glass: var(--own-card); --sky-panel: var(--own-panel, var(--own-card)); --sky-menu: var(--sky-panel); }
+.chat-app[data-own~="var-panel"]:not(#_) .chat-list-page { --sky-panel: var(--own-panel); --sky-menu: var(--own-panel); }
+/* 只設了字色：卡片墊亮（深字）或墊暗（淺字）到讀得清楚 */
+.chat-app[data-own~="veil-light"]:not(#_) .chat-list-page { --sky-glass: rgb(248 249 252 / 66%); --sky-panel: var(--own-panel, rgb(248 249 252 / 78%)); --sky-menu: var(--sky-panel); }
+.chat-app[data-own~="veil-dark"]:not(#_) .chat-list-page { --sky-glass: rgb(20 26 40 / 52%); --sky-panel: var(--own-panel, rgb(20 26 40 / 64%)); --sky-menu: var(--sky-panel); }
+
+/* 哪一塊用哪個顏色。--ink 往裡面傳，卡片自己的蓋過整頁的 */
+.chat-app[data-own~="list"]:not(#_) .chat-list-page { --ink: var(--own-ink-list); --soft: var(--own-soft-list); --page: var(--own-paint-list); }
+.chat-app[data-own~="listbody"]:not(#_) .chat-list-page .page-shell > .page-body { --ink: var(--own-ink-listbody); --soft: var(--own-soft-listbody); --page: var(--own-paint-listbody); }
+.chat-app[data-own~="var-text-title"]:not(#_) .chat-list-page :is(.chat-inbox-rows, .user-profile-card, .menu-group, .ui-empty, .chat-inbox-results > .rounded-2xl, section.rounded-2xl, .modal-dialog, .modal-sheet, .chat-list-menu) {
+  --ink: var(--own-text-title);
+  --soft: var(--own-text, color-mix(in srgb, var(--own-text-title) 88%, transparent));
+}
+.chat-app[data-own~="rows"]:not(#_) .chat-list-page .chat-inbox-rows { --ink: var(--own-ink-rows); --soft: var(--own-soft-rows); }
+.chat-app[data-own~="profile"]:not(#_) .chat-list-page .user-profile-card { --ink: var(--own-ink-profile); --soft: var(--own-soft-profile); }
+.chat-app[data-own~="card"]:not(#_) .chat-list-page :is(.menu-group, .ui-empty, .chat-inbox-results > .rounded-2xl, section.rounded-2xl, .modal-dialog, .modal-sheet, .chat-list-menu) { --ink: var(--own-ink-card); --soft: var(--own-soft-card); }
+.chat-app[data-own~="panel"]:not(#_) .chat-list-page :is(.modal-dialog, .modal-sheet, .chat-list-menu) { --ink: var(--own-ink-panel); --soft: var(--own-soft-panel); }
+
+:is(
+  .chat-app[data-own~="list"]:not(#_) .chat-list-page,
+  .chat-app[data-own~="listbody"]:not(#_) .chat-list-page .page-shell > .page-body,
+  .chat-app[data-own~="var-text-title"]:not(#_) .chat-list-page :is(.chat-inbox-rows, .user-profile-card, .menu-group, .ui-empty, .chat-inbox-results > .rounded-2xl, section.rounded-2xl, .modal-dialog, .modal-sheet, .chat-list-menu),
+  .chat-app[data-own~="rows"]:not(#_) .chat-list-page .chat-inbox-rows,
+  .chat-app[data-own~="profile"]:not(#_) .chat-list-page .user-profile-card,
+  .chat-app[data-own~="card"]:not(#_) .chat-list-page :is(.menu-group, .ui-empty, .chat-inbox-results > .rounded-2xl, section.rounded-2xl, .modal-dialog, .modal-sheet, .chat-list-menu),
+  .chat-app[data-own~="panel"]:not(#_) .chat-list-page :is(.modal-dialog, .modal-sheet, .chat-list-menu)
+) {
+  &, [data-hg-side] {
+    --sky-ink: var(--ink);
+    --sky-paper: var(--ink);
+    --sky-muted: var(--soft);
+    --sky-soft: var(--soft);
+    --sky-line: var(--own-card-border, color-mix(in srgb, var(--ink) 14%, transparent));
+    --sky-rim: var(--own-card-border, color-mix(in srgb, var(--ink) 24%, transparent));
+    --sky-btn-edge: var(--sky-rim);
+    --sky-press: color-mix(in srgb, var(--ink) 8%, transparent);
+    --c-text-title: var(--ink);
+    --c-text: var(--soft);
+    --c-icon: var(--own-icon, var(--soft));
+    --c-icon-active: var(--own-icon-active, var(--ink));
+    --c-input: var(--own-input, color-mix(in srgb, var(--ink) 7%, transparent));
+    --c-input-border: var(--own-input-border, var(--sky-rim));
+    text-shadow: none;
+  }
+  .ui-btn:not(.ui-btn-danger) { background: var(--sky-press); }
+}
+/* 使用者鋪了整頁的底：卡片沒設顏色就是很淡的一層；分頁籤黏住時後面補使用者的底，不補天空 */
+.chat-app:is([data-own~="list"], [data-own~="listbody"]):not(#_) .chat-list-page {
+  --sky-glass: var(--own-card, color-mix(in srgb, var(--ink, #888) 5%, transparent));
+  .page-body { --sky-glass: var(--own-card, color-mix(in srgb, var(--ink) 5%, transparent)); --sky-panel: var(--own-panel, var(--own-card, var(--own-paint-listbody, var(--own-paint-list)))); }
+  .chat-list-tab.active { border-color: var(--sky-rim); background: var(--sky-press); }
+  .chat-list-tabs::before { background: var(--page); }
+}
+.chat-app[data-own~="listhead"]:not(#_) .chat-list-page .page-header :is(.page-title, .page-back-btn) { color: var(--own-ink-listhead); }
