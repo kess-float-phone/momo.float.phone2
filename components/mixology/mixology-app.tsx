@@ -118,6 +118,13 @@ export function MixologyApp({ onClose, onBusyChange }: { onClose: () => void; on
     const avatarFileRef = useRef<HTMLInputElement | null>(null);
     const [detail, setDetail] = useState<MixMaterial | null>(null);
     const [editor, setEditor] = useState<{ kind: MixMaterialKind; initial?: MixMaterial } | null>(null);
+    /** 編輯器裡打過字沒有：打過就先問再關，填到一半的不會白寫 */
+    const editorTouchedRef = useRef(false);
+    useEffect(() => { editorTouchedRef.current = false; }, [editor]);
+    const closeEditor = () => {
+        if (!editorTouchedRef.current) { setEditor(null); return; }
+        setConfirm({ title: "還沒存，要離開嗎？", body: "剛才填的內容會不見。", confirmText: "不存了", tone: "danger", run: () => setEditor(null) });
+    };
     const [barTab, setBarTab] = useState<"create" | "mine">("create");
     const [recipeMenu, setRecipeMenu] = useState<MixRecipe | null>(null);
     const [confirm, setConfirm] = useState<{
@@ -1154,7 +1161,7 @@ export function MixologyApp({ onClose, onBusyChange }: { onClose: () => void; on
             {/* 編輯器 */}
             {editor ? (
                 <div className="mix-sheet-mask">
-                    <div className="mix-sheet" style={{ maxHeight: "92%" }}>
+                    <div className="mix-sheet" style={{ maxHeight: "92%" }} onInput={() => { editorTouchedRef.current = true; }}>
                         <div className="mix-sheet-head">
                             <div className="mix-sheet-title">{editor.initial ? "編輯" : "自建"}{MIX_KIND_LABELS[editor.kind]}</div>
                             {/* 上傳替換：改現成的件時先問一聲，表單裡已經有內容了 */}
@@ -1175,7 +1182,7 @@ export function MixologyApp({ onClose, onBusyChange }: { onClose: () => void; on
                             >
                                 <Upload size={17} />
                             </button>
-                            <button type="button" className="mix-icon-btn" onClick={() => setEditor(null)} aria-label="關閉"><X size={18} /></button>
+                            <button type="button" className="mix-icon-btn" onClick={closeEditor} aria-label="關閉"><X size={18} /></button>
                         </div>
                         <div className="mix-sheet-body">
                             <MixMaterialEditor
@@ -1194,7 +1201,7 @@ export function MixologyApp({ onClose, onBusyChange }: { onClose: () => void; on
                                     refresh();
                                     showToast(`「${material.name}」已入櫃。`);
                                 }}
-                                onCancel={() => setEditor(null)}
+                                onCancel={closeEditor}
                             />
                         </div>
                     </div>

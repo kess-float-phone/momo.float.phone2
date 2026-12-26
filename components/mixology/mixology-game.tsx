@@ -139,6 +139,14 @@ function StateBar({ state }: { state: MixState }) {
 export function MixologyGame({ sessionId, onBack, onToast, onBusyChange }: GameProps) {
     const [session, setSession] = useState<MixSession | null>(() => getMixSession(sessionId));
     const [input, setInput] = useState("");
+    /** 字多就跟著長高，最高到樣式裡的上限，再多才在框裡捲 */
+    const inputRef = useRef<HTMLTextAreaElement>(null);
+    useLayoutEffect(() => {
+        const box = inputRef.current;
+        if (!box) return;
+        box.style.height = "auto";
+        box.style.height = `${box.scrollHeight + 2}px`;
+    }, [input]);
     const [busy, setBusy] = useState(false);
     /**
      * 正在寫的那一段。模型每吐一小段就回調一次，一個 token 重渲染一次太浪費，
@@ -183,7 +191,7 @@ export function MixologyGame({ sessionId, onBack, onToast, onBusyChange }: GameP
         };
         // eslint-disable-next-line react-hooks/exhaustive-deps -- 只關心開/關，別在每次敲字時重掛監聽
     }, [Boolean(editing)]);
-    const [confirm, setConfirm] = useState<{ type: "rewind" | "edit"; turnId: string } | { type: "refilter" } | null>(null);
+    const [confirm, setConfirm] = useState<{ type: "rewind" | "edit"; turnId: string } | { type: "refilter" } | { type: "leave-editor" } | null>(null);
     const [recipeOpen, setRecipeOpen] = useState(false);
     /** 局內的疊層編輯：排序 / 生效條件 / 移除，和吧檯同一套編輯器 */
     const [slotEdit, setSlotEdit] = useState<MixMaterialKind | null>(null);
@@ -193,6 +201,10 @@ export function MixologyGame({ sessionId, onBack, onToast, onBusyChange }: GameP
      * 不用退出對局回酒櫃改。slot 有值 = 從某格的「+」新建，儲存後順手放進那一格。
      */
     const [matEditor, setMatEditor] = useState<{ kind: MixMaterialKind; initial?: MixMaterial; slot?: MixMaterialKind } | null>(null);
+    /** 編輯器裡打過字沒有：打過就先問再關 */
+    const matTouchedRef = useRef(false);
+    useEffect(() => { matTouchedRef.current = false; }, [matEditor]);
+    const closeMatEditor = () => { if (matTouchedRef.current) setConfirm({ type: "leave-editor" }); else setMatEditor(null); };
     const [wheelIndex, setWheelIndex] = useState(0);
     /**
      * 酒櫃外部變更計數：小卷（吉祥物工具）改完材料會廣播這個事件，對局裡的
@@ -1400,6 +1412,7 @@ export function MixologyGame({ sessionId, onBack, onToast, onBusyChange }: GameP
                     <RotateCcw size={18} />
                 </button>
                 <textarea
+                    ref={inputRef}
                     className="mix-game-input"
                     rows={1}
                     value={input}
@@ -1410,7 +1423,7 @@ export function MixologyGame({ sessionId, onBack, onToast, onBusyChange }: GameP
                             handleSend();
                         }
                     }}
-                    placeholder={busy ? "調變中…" : "說點什麼…"}
+                    placeholder={busy ? "調製中…" : "說點什麼…"}
                     disabled={busy}
                 />
                 <button
@@ -1633,10 +1646,10 @@ export function MixologyGame({ sessionId, onBack, onToast, onBusyChange }: GameP
                 保留雲端釋出關聯、機括改完收掉舊沙盒；從「+」新建的順手放進那一格 */}
             {matEditor ? (
                 <div className="mix-sheet-mask">
-                    <div className="mix-sheet" style={{ maxHeight: "92%" }} onClick={(e) => e.stopPropagation()}>
+                    <div className="mix-sheet" style={{ maxHeight: "92%" }} onClick={(e) => e.stopPropagation()} onInput={() => { matTouchedRef.current = true; }}>
                         <div className="mix-sheet-head">
                             <div className="mix-sheet-title">{matEditor.initial ? "編輯" : "自建"}{MIX_KIND_LABELS[matEditor.kind]}</div>
-                            <button type="button" className="mix-icon-btn" onClick={() => setMatEditor(null)} aria-label="關閉"><X size={18} /></button>
+                            <button type="button" className="mix-icon-btn" onClick={closeMatEditor} aria-label="關閉"><X size={18} /></button>
                         </div>
                         <div className="mix-sheet-body">
                             <MixMaterialEditor
@@ -1669,7 +1682,7 @@ export function MixologyGame({ sessionId, onBack, onToast, onBusyChange }: GameP
                                     }
                                     setMatEditor(null);
                                 }}
-                                onCancel={() => setMatEditor(null)}
+                                onCancel={closeMatEditor}
                             />
                         </div>
                     </div>
@@ -1680,7 +1693,10 @@ export function MixologyGame({ sessionId, onBack, onToast, onBusyChange }: GameP
             {editing ? (() => {
                 const editingTurn = session.turns.find((t) => t.id === editing.id);
                 return (
-                    <div className="mix-sheet-mask" ref={editMaskRef} onClick={() => setEditing(null)}>
+                    <div className="mix-sheet-mask" ref={editMaskRef} onClick={() => {
+                        // 改過就不收，免得手滑點到旁邊整段白改；要放棄按「取消」
+                        if (!editingTurn || editing.draft === mixTurnRawText(editingTurn)) setEditing(null);
+                    }}>
                         <div className="mix-sheet" onClick={(e) => e.stopPropagation()}>
                             <div className="mix-sheet-head">
                                 <div className="mix-sheet-title">編輯訊息</div>
@@ -1717,7 +1733,16 @@ export function MixologyGame({ sessionId, onBack, onToast, onBusyChange }: GameP
                 );
             })() : null}
 
-            {confirm?.type === "refilter" ? (
+            {confirm?.type === "leave-editor" ? (
+                <MixConfirm
+                    title="還沒存，要離開嗎？"
+                    body="剛才填的內容會不見。"
+                    confirmText="不存了"
+                    tone="danger"
+                    onCancel={() => setConfirm(null)}
+                    onConfirm={() => { setConfirm(null); setMatEditor(null); }}
+                />
+            ) : confirm?.type === "refilter" ? (
                 <MixConfirm
                     title="對歷史重跑濾網？"
                     body={<>把本局每一條 AI 正文按目前生效的「進上下文」規則再洗一遍，存的和發回模型的歷史都會改。<br />「僅顯示」規則本來就對全部歷史即時生效，不在此列。原始輸出會保留，之後編輯看到的仍是模型原話。</>}
