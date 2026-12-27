@@ -122,8 +122,8 @@ test("兩封都沒提：一次只問一封，問了兩封都算問過；舊的�
 });
 
 test("認得出在說信、不把別的「信」算進去", () => {
-  for (const text of ["你寫信給我了", "信我收到了", "你的信我看完了", "那封信好長", "回信好快", "信紙好香"]) assert.ok(mentionsHisLetter(text, "user"), text);
+  for (const text of ["你寫信給我了", "信我收到了", "你的信我看完了", "那封信好長", "回信好快", "你寄來的我看完了", "信紙好香"]) assert.ok(mentionsHisLetter(text, "user"), text);
   for (const text of ["我相信你", "信用卡", "你要有信心", "傳個簡訊", "微信", "我寄信給你了", "我的信到了嗎", "這信任感"]) assert.ok(!mentionsHisLetter(text, "user"), text);
-  for (const text of ["我寫的信妳看了嗎", "信收到了嗎", "回信應該到了吧"]) assert.ok(mentionsHisLetter(text, "character"), text);
-  for (const text of ["你的信我看了好幾遍", "妳寄來的信我收著", "別迷信"]) assert.ok(!mentionsHisLetter(text, "character"), text);
+  for (const text of ["我寫的信妳看了嗎", "信收到了嗎", "回信應該到了吧", "信有收到嗎？", "欸，信有沒有到", "我前幾天寄給妳的那封，妳拿到了嗎？", "妳信箱看了嗎，我那封信"]) assert.ok(mentionsHisLetter(text, "character"), text);
+  for (const text of ["你的信我看了好幾遍", "妳寄來的信我收著", "別迷信", "信不信由妳", "我信妳", "不信妳問"]) assert.ok(!mentionsHisLetter(text, "character"), text);
 });

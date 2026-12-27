@@ -1,8 +1,10 @@
 // lib/round-summary.ts — 線下（私聊、群聊）和劇情每輪附的摘要：要寫什麼、進記憶最多取多少。
 // 摘要漏寫的，長期記憶就不會有，所以寫細一點；跟正文分開，不顯示在正文裡。
 
-/** 進記憶時最多取幾個字；超過停在句尾 */
+/** 進記憶時大約取幾個字；最後一句跨過去就寫完它 */
 export const ROUND_SUMMARY_MAX = 800;
+/** 為了寫完最後一句，最多放寬到這裡 */
+export const ROUND_SUMMARY_HARD_MAX = 1200;
 
 /** 群聊的摘要每個成員都會讀到：只寫看得出來的感受 */
 const GROUP_FEELING = "在場角色看得出來的感受";
@@ -33,10 +35,13 @@ export function missingSummaryRequest(summaryTag: string, charName: string | nul
   return `剛才的回覆裡沒有輸出 <${summaryTag}> 摘要。請只針對上面這段補一段第三人稱摘要。${roundSummaryDetail(feeling, user)}。嚴格按以下格式輸出，不要輸出任何其他內容：\n<${summaryTag}>摘要</${summaryTag}>`;
 }
 
-/** 超過上限時停在最後一個句尾；整段沒有句尾才照字數切 */
-export function clipAtSentence(text: string, max = ROUND_SUMMARY_MAX): string {
+/**
+ * 超過上限時把跨過去的那句寫完；那句長到放寬後還沒完，就退到前一個句尾。
+ * 半句話進記憶會變成別的意思（後半常是更正），整段都沒有句尾才照字數切。
+ */
+export function clipAtSentence(text: string, max = ROUND_SUMMARY_MAX, hard = Math.round(max * ROUND_SUMMARY_HARD_MAX / ROUND_SUMMARY_MAX)): string {
   if (text.length <= max) return text;
-  const cut = text.slice(0, max);
-  const end = Math.max(...["。", "！", "？", "」", "!", "?"].map(mark => cut.lastIndexOf(mark)));
-  return end >= max * 0.5 ? cut.slice(0, end + 1) : `${cut}…`;
+  const ends = [...text.slice(0, hard).matchAll(/[。！？!?]+[」』）)”"]*|」(?=\s|$)/g)].map(mark => mark.index + mark[0].length);
+  const end = ends.find(at => at >= max) ?? ends.at(-1);
+  return end ? text.slice(0, end) : `${text.slice(0, max)}…`;
 }

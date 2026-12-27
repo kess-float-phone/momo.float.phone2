@@ -112,6 +112,9 @@ export const SUMMARY_TIERS = [
 
 export type SummaryTierId = (typeof SUMMARY_TIERS)[number]["id"];
 
+/** 送出的內容裡沒有這次要整理的材料：不送，也不推進度 */
+export const NO_MATERIAL_MESSAGE = "提示詞裡沒有帶到這次要整理的內容，先沒有送出；請到「更多」把提示詞恢復預設，或加上 {{events}}";
+
 /** 沒設定時保留的原文則數 */
 export const DEFAULT_SUMMARIZED_RAW_TAIL = 30;
 

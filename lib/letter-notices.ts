@@ -61,15 +61,16 @@ export function writtenLetterNote(userName: string, letter: { title?: string; bo
 
 // ── 隔天起可以問一次 ─────────────────────────────
 
-const LETTER_WORD = /(?:[封回寄寫拆讀看慢來那這]|收到|時光)(?:了|過|到|給)?(?:你|妳|我|他|她)?的?信(?![任用心號仰念息義徒託賴奉貸]|不過)|(?:你|妳|我)的信(?![任用心號仰念息義徒託賴奉貸])|信(?:紙|封|裡|件|(?:我|妳|你|他|她|都|早就|已經)*(?:寄到|收到|到了|看|讀|拆|還沒))/;
 /** 帶「信」字但不是在說信的詞 */
-const NOT_A_LETTER = /相信|微信|簡訊|短信|電信|自信|迷信|誠信|守信|通信|確信|堅信|輕信|威信|信(?:任|用|心|號|仰|念|息|義|徒|託|賴|奉|貸)/g;
+const NOT_A_LETTER = /相信|微信|簡訊|短信|電信|自信|迷信|誠信|守信|通信|確信|堅信|輕信|威信|信(?:任|用|心|號|仰|念|息|義|徒|託|賴|奉|貸)|信不信|不信|[我你妳他她]信[我你妳他她]|信(?:了|得過)(?=[我你妳他她])/g;
 /** 她在說她自己寄的那封、他在說她寄來的那封，都不算提到他的信 */
 const HERS_FROM_HER = /(?:我|剛)(?:有|剛|又|也|才)?(?:寄|寫)(?:了|過|的)?(?:給你的|一封)?信(?:給你)?|(?:寄|寫)(?:了)?(?:一封)?信給你|我的(?:慢)?信|給你的信/g;
 const HERS_FROM_HIM = /(?:你|妳)(?:寄|寫)?(?:來|給我)?的(?:慢)?信/g;
 
 export function mentionsHisLetter(text: string, speaker: "user" | "character"): boolean {
-  return LETTER_WORD.test(text.replace(NOT_A_LETTER, "").replace(speaker === "user" ? HERS_FROM_HER : HERS_FROM_HIM, ""));
+  // 拿掉這些之後還有「信」字，說的就是他寄的那封：「信有收到嗎」「妳看了沒，那封信」都算
+  const rest = text.replace(NOT_A_LETTER, "").replace(speaker === "user" ? HERS_FROM_HER : HERS_FROM_HIM, "");
+  return rest.includes("信") || (speaker === "user" ? /那封|[你他]寄(?:來|給我)?的/ : /那封|寄(?:給|去給)[你妳]的/).test(rest);
 }
 
 /** 這個時刻之後，私聊、群聊、線下有沒有人提過他寄的信 */

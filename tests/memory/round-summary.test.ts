@@ -27,6 +27,15 @@ test("出廠三個地方都用同一套要求，正文篇幅不縮；存著的�
   assert.doesNotMatch(factory("group_chat_offline_format"), /只寫在這裡/, "群聊每個成員都會讀到，不寫別人看不出來的");
 });
 
+test("超過 800 字：最後一句寫完再停，放寬到 1200；那句太長就退前一個句尾；整段沒有句尾才照字數切", () => {
+  const a = `${"甲".repeat(358)}。`, b = `${"乙".repeat(482)}。`;
+  assert.equal(clipAtSentence(a + b), a + b, "842 字的那份整段都在");
+  assert.equal(clipAtSentence(a + b + "後來更正了。"), a + b);
+  assert.equal(clipAtSentence(`${a}${"丙".repeat(900)}。`), a, "跨過去的那句要到 1200 以後才完");
+  assert.equal(clipAtSentence(`${"丁".repeat(810)}。」她說。`), `${"丁".repeat(810)}。」`);
+  assert.equal(clipAtSentence("戊".repeat(2000)), `${"戊".repeat(800)}…`);
+});
+
 test("進記憶：800 字以內整段，超過停在句尾；沒有摘要不進記憶", async () => {
   const [c] = await setupLongStory();
   const { createOrGetSession } = await import("../../lib/chat-storage");

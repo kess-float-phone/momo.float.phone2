@@ -2,6 +2,7 @@
 // Auto-summarization engine: summarizes short-term events into long-term memories.
 // Trigger: every N events (configurable). Short-term events are NOT deleted after summarization.
 
+import { NO_MATERIAL_MESSAGE } from "./memory-types";
 import { MEMORY_WRITING_RULES } from "./plain-talk";
 import type { MemoryEntry } from "./memory-types";
 import { isAnotherTime, memoryEventDateKey, resolveItemDate } from "./memory-event-time";
@@ -225,13 +226,17 @@ async function summarizeChunk(
         rooms: () => MEMORY_ROOMS.map(room => `${room.id}（${room.label}：${room.hint}）`).join("、"),
         moods: () => MEMORY_MOODS.join("、"),
     };
+    // 自訂提示詞沒放 {{events}}：接在後面一起送，不然模型沒看到聊天也會編出一份，這批還會被當成整理過
+    const events = /\{\{events\}\}/i.test(promptTemplate) ? "" : `\n\n【這次要整理的事件記錄】\n${eventsText}`;
     const summaryPrompt = promptTemplate
         .replace(/\{\{(\w+)\}\}/g, (macro, name: string) => slots[name.toLowerCase()]?.() ?? macro)
+        + events
         + appendix
         // 相對時間換成實際日期（事件有帶時間才給）
         + (context.timeAware ? buildSummaryTimeGuide(chunk, context.timeZone) : "")
         + MEMORY_WRITING_RULES
         + revisionSection(revisions);
+    if (!eventsText.trim() || !summaryPrompt.includes(eventsText)) return { success: false, error: NO_MATERIAL_MESSAGE };
     // 一律要求拆成多條（自訂的舊式提示詞由補充要求補上格式）；舊式提示詞的結果解析不出來時，照舊存成一段。
     const legacyParagraph = !/json/i.test(promptTemplate);
 

@@ -1,4 +1,5 @@
 import type { MemoryEntry } from "./memory-types";
+import { NO_MATERIAL_MESSAGE } from "./memory-types";
 import { unwrapModelFence } from "./model-wrap";
 import { DEFAULT_CORE_MEMORY_PROMPT } from "./memory-types";
 import {
@@ -162,8 +163,12 @@ async function runCoreMemoryPipelineInner(
         .replace(/\{\{previousCore\}\}/gi, () => previousCore)
         .replace(/\{\{events\}\}/gi, () => eventsForPrompt)
         .replace(/\{\{longTermMemories\}\}/gi, () => eventsForPrompt)
+        // 自訂提示詞沒放記憶的位置：接在後面一起送，不然模型沒看到材料也會寫出一版核心
+        + (/\{\{(?:events|longTermMemories)\}\}/i.test(promptTemplate) ? "" : `\n\n${eventsForPrompt === datedText ? `【新增的長期記憶】\n${datedText}` : eventsForPrompt}`)
         + MEMORY_WRITING_RULES
         + coreRetractedSection(coreBefores, "目前的核心記憶");
+
+    if (!entries.length || !prompt.includes(datedText)) return { success: false, error: NO_MATERIAL_MESSAGE };
 
     const result = await simpleLLMCall(
         apiConfig,
