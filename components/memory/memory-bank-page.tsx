@@ -1,6 +1,6 @@
 "use client";
 
-import { Component, useState, useEffect, useCallback, useMemo, type CSSProperties, type ReactNode } from "react";
+import { Component, useState, useEffect, useCallback, useMemo, type CSSProperties, type MutableRefObject, type ReactNode } from "react";
 import { Trash2, Zap, Clock, Users, Archive, AlertCircle, Search, Brain, FileText, MoreHorizontal, Plus, Edit3, X, Check, ChevronRight, Filter, Sparkles, RotateCcw, PackageX, CheckSquare, Square, MessageSquareText, type LucideIcon } from "lucide-react";
 import { ConfirmDialog } from "@/components/ui/modal";
 import { getMemoryEventSourceTag, MEMORY_SOURCE_TAG_ORDER, MemoryTimeline } from "./memory-timeline";
@@ -22,7 +22,9 @@ import { DeletedCharacterMemories } from "./deleted-character-memories";
 import { CalibrateSheet } from "./calibrate-sheet";
 import { memoryDateLabel } from "@/lib/memory-injector";
 import { RescoreRow } from "./rescore-row";
-import { EmbeddingApiRow, EmbeddingSetupHint, useEmbeddingSetup } from "./embedding-api-row";
+import { EmbeddingSetupHint, useEmbeddingSetup } from "./embedding-api-row";
+import { MemoryApiPanel } from "./memory-api-panel";
+import { countByRoom, MemoryRoomGrid, MemoryRoomHead, MemoryShowAll } from "./memory-room-grid";
 import { embeddingSetupUsable } from "@/lib/embedding-setup";
 import { SummaryTierRow } from "./summary-tier-row";
 import { ContextRangeRow } from "./context-range-row";
@@ -115,7 +117,7 @@ const MEMORY_SOURCE_OPTIONS: Array<{ key: MemorySourceKey; label: string }> = [
     { key: "story", label: "劇情小劇場" },
     { key: "vn", label: "漫卷" },
     { key: "adventure", label: "地圖冒險" },
-    { key: "custom_app", label: "自定義應用" },
+    { key: "custom_app", label: "自訂應用" },
     { key: "threads", label: "脆" },
     { key: "dwelling", label: "棲所" },
     { key: "hotnews", label: "熱點日報" },
@@ -268,6 +270,8 @@ type CharacterMemoryInfo = {
 };
 
 type Props = {
+    /** 標題列按返回時先問這個：有值就只退回房間卡片 */
+    backRef?: MutableRefObject<(() => void) | null>;
     view: MemoryView;
     selectedCharId?: string;
     /** 打開某位角色時先停在哪一頁，沒給就是短期 */
@@ -288,6 +292,7 @@ export function MemoryBankPage({
     filterOpen = false,
     onFilterOpenChange,
     onFilterStateChange,
+    backRef,
 }: Props) {
     const [config, setConfig] = useState<MemoryConfig>(loadMemoryConfig);
     const embeddingSetup = useEmbeddingSetup();
@@ -311,7 +316,17 @@ export function MemoryBankPage({
     const [styleManual, setStyleManual] = useState(false);
     const [rumination, setRumination] = useState<{ value: number; manual: boolean }>({ value: DEFAULT_RUMINATION_TENDENCY, manual: false });
     const [ruminationPickerOpen, setRuminationPickerOpen] = useState(false);
-    const [roomFilter, setRoomFilter] = useState<MemoryRoom | "all">("all");
+    /** 「長期」頁：null＝七張房間卡片，其他＝進到那間（或全部）的清單 */
+    const [openRoom, setOpenRoom] = useState<MemoryRoom | "all" | null>(null);
+    const roomCounts = useMemo(() => countByRoom(longTermEntries), [longTermEntries]);
+    const enterRoom = (room: MemoryRoom | "all" | null) => { setOpenRoom(room); setCategoryFilter("all"); setMemorySearchQuery(""); setEntryMenuId(null); setSelectMode(false); };
+    // 標題列的返回：在房間裡先回到房間卡片
+    useEffect(() => {
+        if (!backRef) return;
+        backRef.current = view === "detail" && activeTab === "long" && (openRoom !== null || memorySearchQuery) ? () => enterRoom(null) : null;
+        return () => { backRef.current = null; };
+    });
+    useEffect(() => { setOpenRoom(null); }, [selectedCharId]);
     const [integratingBoxId, setIntegratingBoxId] = useState<string | null>(null);
     const [confirmUnboxId, setConfirmUnboxId] = useState<string | null>(null);
     const [recallDays, setRecallDays] = useState<Record<string, number>>({});
@@ -1083,15 +1098,30 @@ export function MemoryBankPage({
         const byCategory = type === "long_term" && categoryFilter !== "all"
             ? entries.filter(entry => categoryFilter === "none" ? !isMemoryCategory(entry.category) : entry.category === categoryFilter)
             : entries;
-        const baseEntries = type === "long_term" && roomFilter !== "all"
-            ? byCategory.filter(entry => roomOf(entry) === roomFilter)
+        const baseEntries = type === "long_term" && openRoom && openRoom !== "all"
+            ? byCategory.filter(entry => roomOf(entry) === openRoom)
             : byCategory;
         const visibleEntries = query
             ? [...newestLongTermEntries, ...coreEntries].filter(entry => entry.content.toLowerCase().includes(query))
             : baseEntries;
+        if (type === "long_term" && !query && !openRoom && entries.length > 0) return (
+            <>
+                <div className="mem-search-row">
+                    <MemorySearchInput value={memorySearchQuery} onCommit={setMemorySearchQuery} />
+                    <MemoryShowAll onClick={() => enterRoom("all")} />
+                </div>
+                <MemoryRoomGrid counts={roomCounts} onOpen={enterRoom} />
+            </>
+        );
         return (
             <>
-                <MemorySearchInput value={memorySearchQuery} onCommit={setMemorySearchQuery} />
+                {type === "long_term" ? (
+                    <div className="mem-search-row">
+                        <MemorySearchInput value={memorySearchQuery} onCommit={setMemorySearchQuery} />
+                        {openRoom !== "all" && !query && entries.length > 0 ? <MemoryShowAll onClick={() => enterRoom("all")} /> : null}
+                    </div>
+                ) : <MemorySearchInput value={memorySearchQuery} onCommit={setMemorySearchQuery} />}
+                {type === "long_term" && !query && openRoom && entries.length > 0 ? <MemoryRoomHead room={openRoom} count={openRoom === "all" ? entries.length : roomCounts[openRoom]} /> : null}
                 {query && (
                     <p className="ts-12 text-secondary" style={{ padding: "2px 4px" }}>
                         找到 {visibleEntries.length} 條含「{memorySearchQuery.trim()}」的記憶（長期＋核心）
@@ -1111,22 +1141,6 @@ export function MemoryBankPage({
                                 style={{ border: "none", flexShrink: 0, height: 26, padding: "0 12px", fontSize: 12, letterSpacing: 0 }}
                                 aria-pressed={categoryFilter === option.id}
                                 onClick={() => setCategoryFilter(option.id)}
-                            >
-                                {option.label}
-                            </button>
-                        ))}
-                    </div>
-                )}
-                {type === "long_term" && !query && entries.length > 0 && (
-                    <div className="mem-room-filter" style={{ display: "flex", gap: 6, overflowX: "auto", padding: "2px 0", flexShrink: 0 }}>
-                        {([{ id: "all" as const, label: "所有房間" }, ...MEMORY_ROOMS.map(room => ({ id: room.id as MemoryRoom, label: room.label }))]).map(option => (
-                            <button
-                                key={option.id}
-                                type="button"
-                                className={`mem-origin-badge${roomFilter === option.id ? " is-manual" : ""}`}
-                                style={{ border: "none", flexShrink: 0, height: 26, padding: "0 12px", fontSize: 12, letterSpacing: 0 }}
-                                aria-pressed={roomFilter === option.id}
-                                onClick={() => setRoomFilter(option.id)}
                             >
                                 {option.label}
                             </button>
@@ -1216,7 +1230,7 @@ export function MemoryBankPage({
                 )}
                 {visibleEntries.length === 0 ? (
                     <div className="mem-empty-card">
-                        <p>{query ? `找不到含「${memorySearchQuery.trim()}」的長期或核心記憶。` : emptyText}</p>
+                        <p>{query ? `找不到含「${memorySearchQuery.trim()}」的長期或核心記憶。` : entries.length > 0 ? "這裡還沒有記憶。" : emptyText}</p>
                         {!query && (<button className="mem-empty-add-btn" onClick={() => openCreateMemoryEditor(type)}>
                             <Plus size={14} />
                             <span>新增{label}</span>
@@ -2142,6 +2156,8 @@ export function MemoryBankPage({
                     />
                 ) : null}
 
+                <MemoryApiPanel onChanged={embeddingSetup.refresh} />
+
                 {/* Memory source filter — one entry row, full picker lives in a bottom sheet */}
                 <p className="menu-group-desc mx-2">記憶來源</p>
                 <div className="menu-group">
@@ -2152,7 +2168,7 @@ export function MemoryBankPage({
                             <span className="menu-desc">選擇哪些內容參與記憶</span>
                         </div>
                         <div className="menu-right">
-                            <span className="menu-desc mr-1">{disabledSourceCount === 0 ? "全部開啟" : `已關閉 ${disabledSourceCount} 項`}</span>
+                            <span className="menu-desc mr-1">{disabledSourceCount === 0 ? "全部開啟" : `開 ${MEMORY_SOURCE_OPTIONS.length - disabledSourceCount}・關 ${disabledSourceCount}`}</span>
                             <ChevronRight size={16} />
                         </div>
                     </button>
@@ -2167,28 +2183,23 @@ export function MemoryBankPage({
                                 <button className="modal-header-btn modal-header-btn-muted" onClick={() => setSourcePickerOpen(false)}><X size={18} /></button>
                             </div>
                             <div className="modal-body modal-body-tight" data-ui="modal-body">
-                                <div className="memory-source-chips" style={{ "--chip-accent": "var(--c-icon-active)" } as CSSProperties}>
+                                <div className="memory-source-list">
                                     {MEMORY_SOURCE_OPTIONS.map(source => {
                                         const allowed = config.shortTermAllowedSources ?? {};
                                         const isChecked = isShortTermSourceAllowed(allowed, source.key);
                                         return (
-                                            <button
-                                                key={source.key}
-                                                type="button"
-                                                className="memory-source-chip"
-                                                data-off={isChecked ? undefined : ""}
-                                                aria-pressed={isChecked}
-                                                onClick={() => {
-                                                    const next = {
-                                                        ...config,
-                                                        shortTermAllowedSources: { ...allowed, [source.key]: !isChecked },
-                                                    };
-                                                    setConfig(next);
-                                                    saveMemoryConfig(next);
-                                                }}
-                                            >
-                                                {source.label}
-                                            </button>
+                                            <div key={source.key} className="memory-source-item" data-off={isChecked ? undefined : ""}>
+                                                <span>{source.label}</span>
+                                                <Toggle
+                                                    label={source.label}
+                                                    checked={isChecked}
+                                                    onChange={checked => {
+                                                        const next = { ...config, shortTermAllowedSources: { ...allowed, [source.key]: checked } };
+                                                        setConfig(next);
+                                                        saveMemoryConfig(next);
+                                                    }}
+                                                />
+                                            </div>
                                         );
                                     })}
                                 </div>
@@ -2242,7 +2253,6 @@ export function MemoryBankPage({
                             }} />
                         </div>
                     </div>
-                    <EmbeddingApiRow setup={embeddingSetup.setup} apiConfigs={embeddingSetup.apiConfigs} onChanged={embeddingSetup.refresh} />
                     <div className="menu-item">
                         <MemorySettingsIcon icon={Search} color={BINDING_ACCENTS.embedding} />
                         <div className="menu-label-group">

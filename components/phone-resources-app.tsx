@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Brain, Filter, MoreHorizontal, Sparkles } from "lucide-react";
 import { MemoryBankPage, type MemoryTab } from "./memory/memory-bank-page";
 import { VnAssetPage } from "./vn/vn-asset-page";
@@ -98,7 +98,9 @@ export function PhoneResourcesApp({ onClose, onNotice, initialPage, onBackFromVn
         if (initialPage) setCurrentPage(initialPage);
     }, [initialPage]);
 
+    const memoryBackRef = useRef<(() => void) | null>(null);
     const handleBack = () => {
+        if (currentPage === "memory" && memoryView === "detail" && memoryBackRef.current) { memoryBackRef.current(); return; }
         setMemoryFilterOpen(false);
         if (currentPage === "memory") {
             if (memoryView === "settings") {
@@ -206,6 +208,7 @@ export function PhoneResourcesApp({ onClose, onNotice, initialPage, onBackFromVn
 
                 {currentPage === "memory" && (
                     <MemoryBankPage
+                        backRef={memoryBackRef}
                         view={memoryView}
                         selectedCharId={memoryCharId}
                         openTab={memoryOpenTab}
