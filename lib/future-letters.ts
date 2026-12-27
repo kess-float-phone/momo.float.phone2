@@ -1,4 +1,5 @@
 // lib/future-letters.ts — 寫給未來的信：角色自己挑寄達日，到那天以私聊訊息送到。
+import { lengthLimitText, lengthTokenCap } from "./length-limits";
 import { kvGet, kvSet, registerKvMigration } from "./kv-db";
 import { simpleLLMCall } from "./api-helpers";
 import { noticeLlmCut } from "./llm-cut";
@@ -205,7 +206,7 @@ export async function writeFutureLetter(characterId: string, userNote?: string):
       { role: "system", content: systemLines.filter(Boolean).join("\n") },
       { role: "user", content: userParts.join("\n\n") },
     ],
-    { temperature: 0.9, max_tokens: 1500, label: character.name },
+    { temperature: 0.9, max_tokens: lengthTokenCap("letters", 1500), label: character.name },
   );
   if (!result.content) return { ok: false, error: result.error || "這次沒寫成，晚點再試" };
   const parsed = parseLetterOutput(result.content);
@@ -293,6 +294,8 @@ export function letterReceivedLine(letter: Pick<FutureLetter, "deliveredAt" | "d
 
 /** 信的長短：使用者交代的優先，再來是角色平常說話的長短；範圍只是一般情況的參考，上限不變 */
 export function letterLengthRule(userName: string, min: number, max: number): string {
+  const own = lengthLimitText("letters");
+  if (own) return `長短：這封信寫${own}；禁止為了湊字數補感想或往事。`;
   return `長短先照${userName}交代的，沒交代就照你平常說話的長短：一般 ${min}～${max} 字，話少或${userName}說不用多時可以更短，最多 ${max} 字；禁止為了湊字數補感想或往事。`;
 }
 
@@ -341,7 +344,7 @@ async function writeReplyLetter(letter: FutureLetter, onSend: () => void): Promi
       { role: "system", content: systemLines.filter(Boolean).join("\n") },
       { role: "user", content: userParts.join("\n\n") },
     ],
-    { temperature: 0.9, max_tokens: 1200, label: character.name },
+    { temperature: 0.9, max_tokens: lengthTokenCap("letters", 1200), label: character.name },
   );
   const text = result.content?.replace(/^\s*```[a-z]*[ \t]*$/gim, "").trim();
   if (!text) throw new Error(result.error || "這次沒寫成，再試一次");

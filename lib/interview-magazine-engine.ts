@@ -1,3 +1,4 @@
+import { effectiveLengthLimit, LENGTH_MAX, lengthLimitText } from "./length-limits";
 import { unwrapModelFence } from "./model-wrap";
 import { llmCutReason } from "./llm-cut";
 import { looksLikeJson, parseLlmJson } from "./llm-json";
@@ -77,6 +78,9 @@ const HOST_INCOMPLETE = "主持人這次沒寫完整，再試一次。";
 /** 停在半路：JSON 有好好收尾的照收，沒收尾的當成沒寫完 */
 const stoppedMidway = (raw: string, finish: string | undefined): boolean => Boolean(llmCutReason(finish)) && !/\}\s*(?:`{3}\s*)?$/.test(raw.trim());
 
+/** 一段最多留多少字：原本 420；自己填了字數就跟著放寬，免得寫好的被切掉 */
+const articleParagraphCap = () => { const own = effectiveLengthLimit("interview"); return own ? Math.max(420, own.maxChars ?? LENGTH_MAX) : 420; };
+
 /** 專欄要幾段、幾題、能不能放大字引語：照這次實際錄到的，不逼模型補沒問過的題、沒說過的話 */
 function articleSizeLines(transcript: InterviewMessage[]): string[] {
   let answered = 0;
@@ -87,8 +91,11 @@ function articleSizeLines(transcript: InterviewMessage[]): string[] {
     if (asked) { answered += 1; asked = false; }
     if (message.role === "character") longest = Math.max(longest, message.content.trim().length);
   }
+  const own = lengthLimitText("interview");
   return [
-    answered >= 3
+    own
+      ? `- body：全部段落合計寫${own}，最多 5 段。允許場景描寫、作者觀察、自然引用原話；禁止為了湊字數寫實錄裡沒有的事。`
+      : answered >= 3
       ? "- body：3-5 段，每段 90-180 字。允許場景描寫、作者觀察、自然引用原話。"
       : "- body：1-3 段，每段 90-180 字。允許場景描寫、作者觀察、自然引用原話。這次錄得不多，寫到實錄有的為止。",
     longest >= 12
@@ -853,7 +860,7 @@ export async function composeInterviewArticle(params: {
   );
 
   // 解析不出內容就當失敗，讓使用者重試；不能拿罐頭文字當成文章或寫進記憶。
-  if (!result || cleanArray(result.body, 5, 420).length === 0) {
+  if (!result || cleanArray(result.body, 5, articleParagraphCap()).length === 0) {
     throw new ChatEngineError("文章沒有生成成功，請再試一次。");
   }
 
@@ -861,7 +868,7 @@ export async function composeInterviewArticle(params: {
   const article: InterviewArticle = {
     title: cleanText(result?.title, 40) || fallbackTitle,
     subtitle: cleanText(result?.subtitle, 90),
-    body: cleanArray(result?.body, 5, 420),
+    body: cleanArray(result?.body, 5, articleParagraphCap()),
     pullQuote: cleanText(result?.pullQuote, 80),
     qa: Array.isArray(result?.qa)
       ? result!.qa!.map((item) => ({

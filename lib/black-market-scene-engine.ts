@@ -1,3 +1,4 @@
+import { lengthLimitRule } from "./length-limits";
 import { loadCharacters } from "./character-storage";
 import { nextPaint } from "./next-paint";
 import { unwrapModelFence } from "./model-wrap";
@@ -185,9 +186,10 @@ async function buildScenePromptMessages(session: BlackMarketSceneSession, templa
     storyMeet: "theater",
   }));
 
+  const ownLength = lengthLimitRule("blackmarket", "這一輪的正文（不含膠片、畫布這類格式）");
   messages.push({
     role: "system",
-    content: buildSceneDirective(template, session.characterName, userName, isNearSceneEnd(session, template)),
+    content: buildSceneDirective(template, session.characterName, userName, isNearSceneEnd(session, template)) + (ownLength ? `\n${ownLength}` : ""),
     _debugMeta: { marker: "blackMarketSceneDirective", depth: 0, order: Number.MAX_SAFE_INTEGER },
   });
 

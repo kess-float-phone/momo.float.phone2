@@ -1,3 +1,4 @@
+import { lengthLimitRule } from "./length-limits";
 import { loadCharacters } from "./character-storage";
 import { nextPaint } from "./next-paint";
 import { recordAppRecall } from "./memory-usage-log";
@@ -98,6 +99,8 @@ async function resolveDiaryEntryGeneration(
   // 自己的目標與心情基調（私聊、朋友圈都有）：日記寫「最近狀態」時有依據
   const drive = [buildGoalsPromptLine(character.id), buildMoodPromptLine(character.id)].filter(Boolean).join("\n");
   if (drive) messages.push({ role: "system", content: `### 自己的近況\n${drive}` });
+  const ownLength = lengthLimitRule("diary", "這一篇日記的文字合計");
+  if (ownLength) messages.push({ role: "system", content: ownLength });
   return { character, apiConfig, preset, regexes, messages, userName };
 }
 

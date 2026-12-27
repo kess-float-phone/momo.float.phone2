@@ -1,3 +1,4 @@
+import { lengthLimitRule } from "./length-limits";
 import { userPronouns } from "./user-pronouns";
 export { userPronouns };
 // lib/chat-offline-bridge.ts — 線上聊天與線下場景互通：
@@ -272,6 +273,7 @@ export function buildOfflineTurnReminder(input: OfflineTurnReminderInput): strin
   const { third, second } = userPronouns(input.userGender);
   const who = group ? "每個角色" : charName;
   const absent = input.userAbsent === true;
+  const ownLength = lengthLimitRule("offline", "這一輪 <content> 裡的正文");
   const lines = [
     "### 這一輪的寫法（線下）",
     absent
@@ -280,7 +282,7 @@ export function buildOfflineTurnReminder(input: OfflineTurnReminderInput): strin
   ];
   if (novel) {
     lines.push(
-      input.factoryLength === false
+      ownLength ? "- 分成幾個段落；對白另起一段、用「」。" : input.factoryLength === false
         ? "- 篇幅照上面的規定，分成幾個段落；對白另起一段、用「」。"
         : `- 篇幅 ${OFFLINE_LENGTH_MARKER}：有東西寫就盡量往下寫，分成幾個段落，不用提早收尾${absent ? "" : `；寫到需要${userName}回應的地方就停`}。對白${DIALOGUE_BY_LENGTH}，另起一段、用「」。`,
       "- 輕輕、微微、故意這類詞一輪最多一次，句型和前幾輪錯開，多寫此刻場景裡的細節。",
@@ -289,6 +291,7 @@ export function buildOfflineTurnReminder(input: OfflineTurnReminderInput): strin
   lines.push(absent
     ? `- ${userName}不在場：禁止寫${userName}出現、說話或被誰察覺；鏡頭跟著在場的成員，寫他們彼此之間的事。`
     : `- ${userName}的言行只照${userName}實際寫的，不編${userName}沒說、沒做、沒遇到的事。`);
+  if (ownLength) lines.push(ownLength);
   if (novel) lines.push(`- 切入點（換個角度寫，不用硬套）：${offlineFocusHintText(group ? "角色們" : charName, userName, input.rand ?? Math.random, absent || input.noMeeting === true)}`);
   return lines.join("\n");
 }

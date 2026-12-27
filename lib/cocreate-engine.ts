@@ -1,3 +1,4 @@
+import { lengthLimitRule } from "./length-limits";
 import { loadCharacters } from "./character-storage";
 import { usedPhrasesNote } from "./story-continuity";
 import { nextPaint } from "./next-paint";
@@ -588,6 +589,8 @@ export async function generateCoCreateReply(
   });
   const usedNote = mode === "write" ? buildCoCreateUsedNote(workingSession, runtime.userName) : "";
   if (usedNote) llmMessages.push({ role: "system", content: usedNote });
+  const ownLength = mode === "write" ? lengthLimitRule("cocreate", "這一輪寫的故事正文") : "";
+  if (ownLength) llmMessages.push({ role: "system", content: ownLength });
 
   const toolNotices: string[] = [];
   const toolDebugs: string[] = [];
@@ -899,6 +902,8 @@ export async function previewCoCreatePromptPayload(
   });
   const usedNote = mode === "write" ? buildCoCreateUsedNote(workingSession, runtime.userName) : "";
   if (usedNote) llmMessages.push({ role: "system", content: usedNote });
+  const ownLength = mode === "write" ? lengthLimitRule("cocreate", "這一輪寫的故事正文") : "";
+  if (ownLength) llmMessages.push({ role: "system", content: ownLength });
   return {
     messages: previewMessagesForApi(runtime.apiConfig, runtime.preset, llmMessages),
     characterName: `共創:${runtime.character.name}`,

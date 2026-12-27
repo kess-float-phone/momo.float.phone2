@@ -1,5 +1,6 @@
 "use client";
 
+import { CharLimitInput } from "@/components/ui/char-limit-input";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronLeftIcon, PhotoIcon, PlusIcon, TrashIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import { Maximize2, Play, Download, Upload } from "lucide-react";
@@ -123,44 +124,6 @@ function ProseStyleEditor({
         />
       ) : null}
     </div>
-  );
-}
-
-// 劇情字數輸入：編輯期間允許清空、全選重輸，不做強制糾正；失焦或回車才落庫。
-// 存成 0 或超過 10000 時原樣保留使用者數字，由生成引擎在提示詞裡收斂到 50–10000。
-function CharLimitInput({ label, value, onCommit }: { label: string; value: number; onCommit: (value: number) => void }) {
-  const [draft, setDraft] = useState(String(value));
-  const [focused, setFocused] = useState(false);
-  useEffect(() => {
-    if (!focused) setDraft(String(value));
-  }, [value, focused]);
-  const commitDraft = () => {
-    const trimmed = draft.trim();
-    const parsed = trimmed === "" ? NaN : Number(trimmed);
-    if (!Number.isFinite(parsed)) {
-      setDraft(String(value));
-      return;
-    }
-    onCommit(Math.trunc(parsed));
-    setDraft(String(Math.trunc(parsed)));
-  };
-  const outOfRange = value < 50 || value > 10000;
-  return (
-    <label>
-      <span>{label}</span>
-      <input
-        type="number"
-        min={50}
-        max={10000}
-        inputMode="numeric"
-        value={draft}
-        onFocus={() => setFocused(true)}
-        onBlur={() => { setFocused(false); commitDraft(); }}
-        onChange={(event) => setDraft(event.target.value)}
-        onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }}
-      />
-      <small className="story-char-limit-hint" data-out={outOfRange ? "true" : undefined}>{outOfRange ? `已儲存 ${value}，生成時按 50–10000 生效` : "範圍 50–10000"}</small>
-    </label>
   );
 }
 

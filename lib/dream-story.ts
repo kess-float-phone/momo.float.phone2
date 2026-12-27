@@ -1,6 +1,7 @@
 // lib/dream-story.ts — 夢境劇場的「寫一場夢」：她給主題或開頭（也可以不給），角色接著寫，一輪一輪往下做夢。
 // 寫法照私聊線下模式的小說筆法（第三人稱、分段、約 1000 字、內心／動作），規則全從 chat-offline-bridge 取。
 // 素材（角色卡、世界書、核心記憶；私聊照抽到的決定）跟偷看一場夢同一套 loadDreamContext；沒給主題就抽一個方向（lib/dream-variety.ts）；夢只存在夢境劇場，不寫回聊天與記憶。
+import { lengthLimitText } from "./length-limits";
 import { kvGet, kvSet, registerKvMigration } from "./kv-db";
 import { simpleLLMCall } from "./api-helpers";
 import { LLM_CUT_MESSAGES, llmCutReason, llmResumeInstruction, type LlmCut } from "./llm-cut";
@@ -208,7 +209,9 @@ export function dreamProseReminder(names: { char: string; user: string }, awake 
 
 export function dreamStoryWritingRules(style: OfflineStyle, names: { char: string; user: string }): string[] {
   return [
-    "- **篇幅**：每輪以 1000 字左右為準，分成幾個段落，很重要的場面可以稍微超過一些；不重複前文、不硬湊字數。",
+    lengthLimitText("dream")
+      ? `- **篇幅**：每輪寫${lengthLimitText("dream")}，分成幾個段落；不重複前文、不硬湊字數。`
+      : "- **篇幅**：每輪以 1000 字左右為準，分成幾個段落，很重要的場面可以稍微超過一些；不重複前文、不硬湊字數。",
     ...OFFLINE_NOVEL_RULES,
     ...dreamStyleTokenText(style).split("\n"),
     ...OFFLINE_WRITING_RULES.slice(1),

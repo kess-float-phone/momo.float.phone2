@@ -149,6 +149,7 @@ const PRIMARY_DATA_MODULES: DataModuleDefinition[] = [
           "float_ai_self_models_v1",
           "float_ai_self_profile_v1",
           "float_tone_samples_v1",
+          "float_length_limits_v1",
           "float_onboarding_dismissed_v1",
           "ai_phone_media_maintenance_config_v1",
           "float_dynamic_image_range_v1",

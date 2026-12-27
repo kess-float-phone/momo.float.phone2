@@ -1,7 +1,9 @@
 "use client";
 
+import { LengthSettings } from "@/components/settings/length-settings";
+import { loadLengthLimits } from "@/lib/length-limits";
 import { useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef, createContext, type CSSProperties, type ReactNode } from "react";
-import { Activity, Bell, Check, ChevronRight, CloudUpload, Database, FileText, Fingerprint, Globe, HardDrive, Image, Info, KeyRound, Laptop, Layers, Link2, Loader2, LogOut, MapPin, MessageSquare, Mic, PanelRightClose, UserCircle, Wrench, X, Zap } from "lucide-react";
+import { Activity, Bell, Check, ChevronRight, CloudUpload, Database, FileText, Fingerprint, Globe, HardDrive, LetterText, Image, Info, KeyRound, Laptop, Layers, Link2, Loader2, LogOut, MapPin, MessageSquare, Mic, PanelRightClose, UserCircle, Wrench, X, Zap } from "lucide-react";
 import { ConfirmDialog } from "./ui/modal";
 import { useAccount } from "@/lib/account-context";
 import { isSelfHostedModeEnabled } from "@/lib/self-hosting";
@@ -59,6 +61,7 @@ type SubPage =
     | "binding"
     | "notification"
     | "realworld"
+    | "length"
     | "push"
     | "identity"
     | "cloud"
@@ -76,6 +79,7 @@ const SETTINGS_MENU = [
     { id: "presets", icon: Fingerprint, label: "預設", desc: "提示詞組合" },
     { id: "worldbook", icon: Globe, label: "世界書", desc: "世界觀設定" },
     { id: "regex", icon: Database, label: "正則規則", desc: "自動替換文字" },
+    { id: "length", icon: LetterText, label: "生成字數", desc: "線下、夢境、日記等一次寫多長" },
     { id: "data", icon: Layers, label: "資料管理", desc: "備份、匯入與清理空間" },
     { id: "binding", icon: Link2, label: "API 套用規則", desc: "哪個角色、哪個 App 用哪組 API 與預設" },
     { id: "notification", icon: Bell, label: "通知", desc: "提示音、離線推送、背景保活" },
@@ -90,7 +94,7 @@ const SETTINGS_MENU = [
 
 const REAL_WORLD_ITEM = { id: "realworld", icon: MapPin, label: "現實世界", desc: "時間、所在地、天氣、節假日、作息" };
 
-type SettingsStatus = Partial<Record<"api" | "voice" | "identity" | "presets" | "worldbook" | "regex" | "notification" | "cloud", string>>;
+type SettingsStatus = Partial<Record<"api" | "voice" | "identity" | "presets" | "worldbook" | "regex" | "notification" | "cloud" | "length", string>>;
 
 /** 首頁各列右側的目前狀態；只讀本機，讀不到就不顯示。 */
 function readSettingsStatus(): SettingsStatus {
@@ -104,6 +108,7 @@ function readSettingsStatus(): SettingsStatus {
         presets: read(() => total(loadPresets().length, "組")),
         worldbook: read(() => total(loadWorldBooks().length, "本")),
         regex: read(() => total(loadRegexes().length, "條")),
+        length: read(() => { const own = Object.keys(loadLengthLimits()).length; return own ? `${own} 個自訂` : undefined; }),
         notification: read(() => typeof Notification === "undefined" ? undefined : Notification.permission === "granted" ? "已允許" : Notification.permission === "denied" ? "被擋住" : "還沒開"),
         cloud: read(() => {
             const at = Date.parse(loadCloudBackupState().lastCreatedAt ?? "");
@@ -319,6 +324,8 @@ export function PhoneSettingsApp({ onClose, onNotice }: SettingsPageProps) {
                 return <WorldBookManager isActive />;
             case "regex":
                 return <RegexManager isActive />;
+            case "length":
+                return <LengthSettings />;
             case "data":
                 return <DataManagement onNotice={onNotice} />;
             case "binding":
@@ -432,6 +439,7 @@ export function PhoneSettingsApp({ onClose, onNotice }: SettingsPageProps) {
                                 {linkRow("presets", status.presets)}
                                 {linkRow("worldbook", status.worldbook)}
                                 {linkRow("regex", status.regex)}
+                                {linkRow("length", status.length)}
                                 {linkRow("realworld")}
                                 {linkRow("toolbox")}
                                 {linkRow("agentComputer")}
