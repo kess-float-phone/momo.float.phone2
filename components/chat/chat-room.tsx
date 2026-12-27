@@ -85,7 +85,8 @@ import type { UserIdentity } from "@/components/settings/user-identity";
 import { ListenTogetherChip } from "./listen-together-chip";
 import { WatchTogetherView } from "./watch-together-view";
 import { NowMomentChip } from "./now-moment-chip";
-import { AlertCircle, Blocks, Check, Trash2, User, ChevronLeft, ChevronRight, Clapperboard, Clock, Gift, Languages, Loader2, MonitorPlay, MoreHorizontal, X } from "lucide-react";
+import { AlertCircle, Blocks, Brain, Check, Copy, FileText, ListChecks, ListX, MessageSquareQuote, PencilLine, Quote, RotateCcw, Trash2, Undo2, User, ChevronLeft, ChevronRight, Clapperboard, Clock, Gift, Languages, Loader2, MonitorPlay, MoreHorizontal, X } from "lucide-react";
+import { MessageMenu, type MessageMenuItem } from "./message-menu";
 import { setDebugChatState } from "@/lib/debug-store";
 import { setChatActive } from "@/lib/music-action-queue";
 import { getMusicControlBridge } from "@/lib/music-control-bridge";
@@ -1542,7 +1543,6 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
 
     // Message Actions state
     const [activeMessageId, setActiveMessageId] = useState<string | null>(null);
-    const [contextMenuAnchor, setContextMenuAnchor] = useState<ContextMenuAnchor | null>(null);
     const [isMultiSelectMode, setIsMultiSelectMode] = useState(false);
     const [selectedMessageIds, setSelectedMessageIds] = useState<Set<string>>(new Set());
     const [showConfirmMultiDelete, setShowConfirmMultiDelete] = useState(false);
@@ -1728,63 +1728,16 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
     const closeContextMenu = () => {
         setActiveMessageId(null);
         setActiveOfflineTarget(null);
-        setContextMenuAnchor(null);
     };
 
-    const openMessageContextMenu = (msgId: string, anchor: ContextMenuAnchor) => {
+    const openMessageContextMenu = (msgId: string, _anchor?: ContextMenuAnchor) => {
         setActiveOfflineTarget(null);
-        setContextMenuAnchor(anchor);
         setActiveMessageId(msgId);
     };
 
-    const openOfflineContextMenu = (target: OfflineActionTarget, anchor: ContextMenuAnchor) => {
+    const openOfflineContextMenu = (target: OfflineActionTarget, _anchor?: ContextMenuAnchor) => {
         setActiveMessageId(null);
-        setContextMenuAnchor(anchor);
         setActiveOfflineTarget(target);
-    };
-
-    const getContextMenuInitialStyle = () => {
-        const anchor = contextMenuAnchor;
-        if (!anchor) return { left: 0, top: 0 };
-        return { left: anchor.x, top: Math.max(8, anchor.y - 90) };
-    };
-
-    const positionFloatingContextMenu = (el: HTMLDivElement | null) => {
-        if (!el || !contextMenuAnchor) return;
-        const margin = 8;
-        const gap = 12;
-        const anchor = contextMenuAnchor;
-        const menuW = el.offsetWidth;
-        const menuH = el.offsetHeight;
-        const viewportW = window.innerWidth;
-        const viewportH = window.innerHeight;
-        let left = anchor.x - menuW / 2;
-        left = Math.max(margin, Math.min(left, viewportW - menuW - margin));
-        const placeBelow = anchor.y - menuH - gap < margin;
-        let top = placeBelow ? anchor.y + gap : anchor.y - menuH - gap;
-        top = Math.max(margin, Math.min(top, viewportH - menuH - margin));
-        el.style.left = `${left}px`;
-        el.style.top = `${top}px`;
-        el.style.right = "auto";
-        el.style.bottom = "auto";
-        const tri = el.querySelector("[data-menu-triangle]") as HTMLElement | null;
-        if (tri) {
-            const triLeft = Math.max(14, Math.min(anchor.x - left, menuW - 14));
-            tri.style.left = `${triLeft}px`;
-            tri.style.right = "auto";
-            tri.style.transform = "translateX(-50%)";
-            if (placeBelow) {
-                tri.style.top = "-6px";
-                tri.style.bottom = "auto";
-                tri.style.borderTop = "none";
-                tri.style.borderBottom = "6px solid var(--ctx-menu-bg, #2c2c2c)";
-            } else {
-                tri.style.top = "auto";
-                tri.style.bottom = "-6px";
-                tri.style.borderBottom = "none";
-                tri.style.borderTop = "6px solid var(--ctx-menu-bg, #2c2c2c)";
-            }
-        }
     };
 
     // --- Music action queue: send music operations as system messages ---
@@ -2132,7 +2085,6 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
         setPendingOfflineUserText(offlineRunning?.input ?? "");
         setIsOfflineGenerating(Boolean(offlineRunning));
         setActiveOfflineTarget(null);
-        setContextMenuAnchor(null);
         setIsMultiSelectMode(false);
         setSelectedMessageIds(new Set());
         setShowConfirmMultiDelete(false);
@@ -5705,237 +5657,81 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
         }
     };
 
-    const renderOfflineContextMenu = (turn: ChatOfflineTurn, role: OfflineActionTarget["role"]) => {
-        const menu = (
-            <div
-                onPointerDown={e => e.stopPropagation()}
-                ref={positionFloatingContextMenu}
-                style={getContextMenuInitialStyle()}
-                className="ctx-menu chat-floating-ctx-menu flex flex-col items-center gap-[6px] py-[4px] px-0"
-                data-role={role}
-            >
-                <div className="flex">
-                    <button onClick={() => { copyTextToClipboard(getOfflineCopyText(turn, role)); setActiveOfflineTarget(null); }} className="ctx-menu-btn">複製</button>
-                    <button onClick={() => handleOfflineEditStart(turn, role)} className="ctx-menu-btn">編輯</button>
-                    <button onClick={() => void handleOfflineRetryFrom(turn.id)} className="ctx-menu-btn ctx-menu-btn-danger">重試以下</button>
-                </div>
-                <div className="flex">
-                    <button onClick={() => handleOfflineDeleteTurn(turn.id)} className="ctx-menu-btn ctx-menu-btn-danger">刪除</button>
-                    <button onClick={() => handleOfflineDeleteTurnsFrom(turn.id)} className="ctx-menu-btn ctx-menu-btn-danger">刪除以下</button>
-                </div>
-                <div data-menu-triangle className="ctx-menu-triangle absolute -top-[6px] w-0 h-0" />
-            </div>
-        );
-        return wrapperRef.current ? createPortal(menu, wrapperRef.current) : menu;
-    };
+    const renderOfflineContextMenu = (turn: ChatOfflineTurn, role: OfflineActionTarget["role"]) => (
+        <MessageMenu items={[
+            { key: "copy", label: "複製", icon: <Copy />, onSelect: () => { copyTextToClipboard(getOfflineCopyText(turn, role)); setActiveOfflineTarget(null); } },
+            { key: "edit", label: "編輯", icon: <PencilLine />, onSelect: () => handleOfflineEditStart(turn, role) },
+            { key: "retry", label: "重試以下", icon: <RotateCcw />, danger: true, onSelect: () => void handleOfflineRetryFrom(turn.id) },
+            { key: "delete", label: "刪除", icon: <Trash2 />, danger: true, onSelect: () => handleOfflineDeleteTurn(turn.id) },
+            { key: "delete-from", label: "刪除以下", icon: <ListX />, danger: true, onSelect: () => handleOfflineDeleteTurnsFrom(turn.id) },
+        ]} />
+    );
 
     const getStoredActionMessageId = (msg: ChatMessage | RenderChatMessage): string => {
         return "displaySourceId" in msg && msg.displaySourceId ? msg.displaySourceId : msg.id;
     };
 
-    /** Reusable context menu for user/assistant bubbles */
+    /** 一般泡泡的長按選單 */
     const renderBubbleContextMenu = (m: ChatMessage, options?: { allowMultiSelect?: boolean }) => {
         const storedMessageId = getStoredActionMessageId(m);
-        const menu = (
-            <div
-                onPointerDown={e => e.stopPropagation()}
-                ref={positionFloatingContextMenu}
-                style={getContextMenuInitialStyle()}
-                className="ctx-menu chat-floating-ctx-menu flex flex-col items-center gap-[6px] py-[4px] px-0"
-                data-role={m.role}>
-                <div className="flex">
-                    <button onClick={() => {
-                        const text = m.content;
-                        const fallbackCopy = () => {
-                            const ta = document.createElement("textarea");
-                            ta.value = text;
-                            ta.style.cssText = "position:fixed;left:-9999px;top:-9999px;opacity:0";
-                            document.body.appendChild(ta);
-                            ta.focus();
-                            ta.select();
-                            try { document.execCommand("copy"); } catch {}
-                            document.body.removeChild(ta);
-                        };
-                        if (navigator.clipboard?.writeText) {
-                            navigator.clipboard.writeText(text).catch(fallbackCopy);
-                        } else {
-                            fallbackCopy();
-                        }
-                        setActiveMessageId(null);
-                    }} className="ctx-menu-btn">複製</button>
-                    <button onClick={() => (m.role === "assistant" ? handleEditResponseStart(m) : handleEditMessageStart(m))} className="ctx-menu-btn">
-                        {m.role === "assistant" && (m.rawResponseText || m.editableResponseText) ? "編輯回覆" : "編輯"}
-                    </button>
-                    {m.mediaType === "audio" && m.mediaData?.label && (
-                        <button onClick={() => { setVoiceTextIds(prev => { const next = new Set(prev); if (next.has(m.id)) next.delete(m.id); else next.add(m.id); return next; }); setActiveMessageId(null); }} className="ctx-menu-btn">轉文字</button>
-                    )}
-                    {m.role === "user" && (
-                        <button onClick={() => handleRetractMessage(storedMessageId)} className="ctx-menu-btn">收回訊息</button>
-                    )}
-                    {m.role === "assistant" && (
-                        <button onClick={() => handleRetry(storedMessageId)} className="ctx-menu-btn ctx-menu-btn-danger">重試以下</button>
-                    )}
-                </div>
-                <div className="flex">
-                    <button onClick={() => { setQuotingMessage(m); setActiveMessageId(null); }} className="ctx-menu-btn">引用</button>
-                    {options?.allowMultiSelect !== false && (
-                        <button onClick={() => startMultiSelectFromMessage(m)} className="ctx-menu-btn">多選</button>
-                    )}
-                    <button onClick={() => handleDeleteMessage(storedMessageId)} className="ctx-menu-btn ctx-menu-btn-danger">刪除</button>
-                    <button onClick={() => handleDeleteMessagesFrom(storedMessageId)} className="ctx-menu-btn ctx-menu-btn-danger">刪除以下</button>
-                </div>
-                {m.role === "assistant" && !session.isGroup && character?.id && m.content?.trim() && (
-                    <div className="flex">
-                        <button onClick={() => {
-                            const added = addToneSample(character.id, m.content);
-                            window.dispatchEvent(new CustomEvent("global-notice", { detail: added ? "已設為語氣範本" : "已經在語氣範本裡了" }));
-                            setActiveMessageId(null);
-                        }} className="ctx-menu-btn">設為語氣範本</button>
-                    </div>
-                )}
-                {m.role === "assistant" && (() => {
-                    const usage = findMemoryUsageForMessage(session.id, m.createdAt, session.isGroup ? m.senderCharacterId : undefined);
-                    if (!usage) return null;
-                    return (
-                        <div className="flex">
-                            <button onClick={() => { setMemoryUsageRecord(usage); setActiveMessageId(null); }} className="ctx-menu-btn">用到的記憶（{usage.items.length}）</button>
-                        </div>
-                    );
-                })()}
-                {(() => {
-                    // 聊天外掛註冊的訊息操作選單項
-                    const pluginActions = getChatPluginRuntime().getMessageActions(m);
-                    if (pluginActions.length === 0) return null;
-                    return (
-                        <div className="flex">
-                            {pluginActions.map(action => (
-                                <button
-                                    key={`${action.pluginId}:${action.id}`}
-                                    className="ctx-menu-btn"
-                                    onClick={() => {
-                                        getChatPluginRuntime().runMessageAction(action, m);
-                                        setActiveMessageId(null);
-                                    }}
-                                >{action.label}</button>
-                            ))}
-                        </div>
-                    );
-                })()}
-                <div data-menu-triangle className="ctx-menu-triangle absolute -top-[6px] w-0 h-0" />
-            </div>
+        const close = () => setActiveMessageId(null);
+        const items: MessageMenuItem[] = [
+            { key: "copy", label: "複製", icon: <Copy />, onSelect: () => { copyTextToClipboard(m.content); close(); } },
+            {
+                key: "edit",
+                label: m.role === "assistant" && (m.rawResponseText || m.editableResponseText) ? "編輯回覆" : "編輯",
+                icon: <PencilLine />,
+                onSelect: () => (m.role === "assistant" ? handleEditResponseStart(m) : handleEditMessageStart(m)),
+            },
+            { key: "quote", label: "引用", icon: <Quote />, onSelect: () => { setQuotingMessage(m); close(); } },
+        ];
+        if (options?.allowMultiSelect !== false) items.push({ key: "select", label: "多選", icon: <ListChecks />, onSelect: () => startMultiSelectFromMessage(m) });
+        if (m.mediaType === "audio" && m.mediaData?.label) items.push({
+            key: "voice-text", label: "轉文字", icon: <FileText />,
+            onSelect: () => { setVoiceTextIds(prev => { const next = new Set(prev); if (next.has(m.id)) next.delete(m.id); else next.add(m.id); return next; }); close(); },
+        });
+        if (m.role === "user") items.push({ key: "retract", label: "收回訊息", icon: <Undo2 />, onSelect: () => handleRetractMessage(storedMessageId) });
+        if (m.role === "assistant" && !session.isGroup && character?.id && m.content?.trim()) items.push({
+            key: "tone", label: "語氣範本", title: "設為語氣範本", icon: <MessageSquareQuote />,
+            onSelect: () => {
+                const added = addToneSample(character.id, m.content);
+                window.dispatchEvent(new CustomEvent("global-notice", { detail: added ? "已設為語氣範本" : "已經在語氣範本裡了" }));
+                close();
+            },
+        });
+        const usage = m.role === "assistant" ? findMemoryUsageForMessage(session.id, m.createdAt, session.isGroup ? m.senderCharacterId : undefined) : null;
+        if (usage) items.push({ key: "memory", label: "用到的記憶", title: `用到的記憶（${usage.items.length}）`, count: usage.items.length, icon: <Brain />, onSelect: () => { setMemoryUsageRecord(usage); close(); } });
+        // 聊天外掛註冊的訊息操作
+        for (const action of getChatPluginRuntime().getMessageActions(m)) items.push({
+            key: `${action.pluginId}:${action.id}`, label: action.label, icon: <Blocks />,
+            onSelect: () => { getChatPluginRuntime().runMessageAction(action, m); close(); },
+        });
+        if (m.role === "assistant") items.push({ key: "retry", label: "重試以下", icon: <RotateCcw />, danger: true, onSelect: () => handleRetry(storedMessageId) });
+        items.push(
+            { key: "delete", label: "刪除", icon: <Trash2 />, danger: true, onSelect: () => handleDeleteMessage(storedMessageId) },
+            { key: "delete-from", label: "刪除以下", icon: <ListX />, danger: true, onSelect: () => handleDeleteMessagesFrom(storedMessageId) },
         );
-        return wrapperRef.current ? createPortal(menu, wrapperRef.current) : menu;
+        return <MessageMenu items={items} />;
     };
 
-    const renderDeleteOnlyContextMenu = (onDelete: () => void, onMultiSelect?: () => void) => {
-        const menu = (
-            <div
-                onPointerDown={e => e.stopPropagation()}
-                ref={positionFloatingContextMenu}
-                style={getContextMenuInitialStyle()}
-                className="ctx-menu chat-floating-ctx-menu flex py-[6px] px-0"
-            >
-                {onMultiSelect && (
-                    <button
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            onMultiSelect();
-                        }}
-                        className="ctx-menu-btn"
-                    >多選</button>
-                )}
-                <button
-                    onClick={(e) => {
-                        e.stopPropagation();
-                        onDelete();
-                        closeContextMenu();
-                    }}
-                    className="ctx-menu-btn ctx-menu-btn-danger"
-                >刪除</button>
-                <div data-menu-triangle className="ctx-menu-triangle absolute -top-[6px] w-0 h-0" />
-            </div>
-        );
-        return wrapperRef.current ? createPortal(menu, wrapperRef.current) : menu;
-    };
+    const renderDeleteOnlyContextMenu = (onDelete: () => void, onMultiSelect?: () => void) => (
+        <MessageMenu items={[
+            ...(onMultiSelect ? [{ key: "select", label: "多選", icon: <ListChecks />, onSelect: onMultiSelect }] : []),
+            { key: "delete", label: "刪除", icon: <Trash2 />, danger: true, onSelect: () => { onDelete(); closeContextMenu(); } },
+        ]} />
+    );
 
     const renderSystemContextMenu = (msg: ChatMessage) => {
-        const storedMessageId = getStoredActionMessageId(msg);
-        if (isSystemInstructionMessage(msg)) {
-            const instructionMenu = (
-                <div
-                    onPointerDown={e => e.stopPropagation()}
-                    ref={positionFloatingContextMenu}
-                    style={getContextMenuInitialStyle()}
-                    className="ctx-menu chat-floating-ctx-menu flex py-[6px] px-0"
-                >
-                    <button
-                        onClick={() => {
-                            copyTextToClipboard(msg.content);
-                            closeContextMenu();
-                        }}
-                        className="ctx-menu-btn"
-                    >複製</button>
-                    <button
-                        onClick={() => {
-                            handleEditMessageStart(msg);
-                        }}
-                        className="ctx-menu-btn"
-                    >編輯</button>
-                    <button
-                        onClick={() => {
-                            handleDeleteMessage(storedMessageId);
-                            closeContextMenu();
-                        }}
-                        className="ctx-menu-btn ctx-menu-btn-danger"
-                    >刪除</button>
-                    <div data-menu-triangle className="ctx-menu-triangle absolute -top-[6px] w-0 h-0" />
-                </div>
-            );
-            return wrapperRef.current ? createPortal(instructionMenu, wrapperRef.current) : instructionMenu;
-        }
-
-        const menu = (
-            <div
-                onPointerDown={e => e.stopPropagation()}
-                ref={positionFloatingContextMenu}
-                style={getContextMenuInitialStyle()}
-                className="ctx-menu chat-floating-ctx-menu flex py-[6px] px-0"
-            >
-                <button
-                    onClick={() => {
-                        const text = msg.mediaType === "memory_write_request"
-                            ? (msg.mediaData?.memoryContent || msg.content)
-                            : msg.content;
-                        copyTextToClipboard(text);
-                        closeContextMenu();
-                    }}
-                    className="ctx-menu-btn"
-                >複製</button>
-                {(msg.rawResponseText || msg.responseBatchId || msg.editableResponseText) && (
-                    <button
-                        onClick={() => {
-                            handleEditResponseStart(msg);
-                        }}
-                        className="ctx-menu-btn"
-                    >編輯</button>
-                )}
-                <button
-                    onClick={() => {
-                        startMultiSelectFromMessage(msg);
-                    }}
-                    className="ctx-menu-btn"
-                >多選</button>
-                <button
-                    onClick={() => {
-                        handleDeleteMessage(storedMessageId);
-                        closeContextMenu();
-                    }}
-                    className="ctx-menu-btn ctx-menu-btn-danger"
-                >刪除</button>
-                <div data-menu-triangle className="ctx-menu-triangle absolute -top-[6px] w-0 h-0" />
-            </div>
-        );
-        return wrapperRef.current ? createPortal(menu, wrapperRef.current) : menu;
+        const instruction = isSystemInstructionMessage(msg);
+        const items: MessageMenuItem[] = [{
+            key: "copy", label: "複製", icon: <Copy />,
+            onSelect: () => { copyTextToClipboard(msg.mediaType === "memory_write_request" ? (msg.mediaData?.memoryContent || msg.content) : msg.content); closeContextMenu(); },
+        }];
+        if (instruction) items.push({ key: "edit", label: "編輯", icon: <PencilLine />, onSelect: () => handleEditMessageStart(msg) });
+        else if (msg.rawResponseText || msg.responseBatchId || msg.editableResponseText) items.push({ key: "edit", label: "編輯", icon: <PencilLine />, onSelect: () => handleEditResponseStart(msg) });
+        if (!instruction) items.push({ key: "select", label: "多選", icon: <ListChecks />, onSelect: () => startMultiSelectFromMessage(msg) });
+        items.push({ key: "delete", label: "刪除", icon: <Trash2 />, danger: true, onSelect: () => { handleDeleteMessage(getStoredActionMessageId(msg)); closeContextMenu(); } });
+        return <MessageMenu items={items} />;
     };
 
     // ── Voice call message grouping ──────────────────
@@ -7379,7 +7175,6 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                             setPendingOfflineUserText("");
                             offlineGenerationInputRef.current = "";
                             setActiveOfflineTarget(null);
-                            setContextMenuAnchor(null);
                             setEditingOfflineTarget(null);
                             setEditingOfflineContent("");
                             showChatToast("已清空線下聊天記錄");

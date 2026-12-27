@@ -1,0 +1,89 @@
+/* 長按訊息的選單（components/chat/message-menu.tsx）：霧面、線條圖示、字色都用聊天室彈窗那一組（chat-sheets-art.css 的 --sheet-*、tokens.css 的 --mist-*）。
+   外層寫 :where()，使用者自己的 .ctx-menu 樣式照樣蓋得過去。 */
+:where(.chat-room-wrapper) .msg-menu {
+  --menu-ink: var(--sheet-ink, var(--c-text-title));
+  --menu-glass: var(--sheet-glass, var(--c-panel));
+  --menu-rim: var(--sheet-line, var(--c-panel-border));
+  --menu-danger: #ffcfc8;
+  position: fixed;
+  z-index: 80;
+  display: grid;
+  grid-template-columns: repeat(var(--msg-menu-columns, 4), calc(74px * var(--app-text-scale, 1)));
+  grid-auto-rows: 1fr;
+  max-width: calc(100vw - 24px);
+  padding: 6px;
+  border: 1px solid var(--menu-rim);
+  border-radius: 22px;
+  background: none;
+  box-shadow: none;
+  color: var(--menu-ink);
+  font-family: var(--float-art-sans-light);
+  white-space: normal;
+  &:not([data-ready]) { visibility: hidden; }
+  /* 霧面往外多取一圈再裁掉：不然靠邊的地方糊不開，後面的字會透出來 */
+  &::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: -41px;
+    clip-path: inset(41px round 21px);
+    background: var(--menu-glass);
+    -webkit-backdrop-filter: blur(18px) var(--photo-gray,);
+    backdrop-filter: blur(18px) var(--photo-gray,);
+    pointer-events: none;
+  }
+}
+:where(.chat-room-wrapper .msg-menu) .msg-menu-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 62px;
+  padding: 8px 2px;
+  border: 0 !important;
+  border-radius: 16px;
+  color: var(--menu-ink);
+  font-size: calc(12.5px * var(--app-text-scale, 1));
+  font-weight: var(--float-weight, 400);
+  line-height: 1.25;
+  touch-action: manipulation;
+  &:active { background: var(--sheet-back, transparent); }
+  &.ctx-menu-btn-danger { color: var(--menu-danger); }
+}
+.msg-menu-icon { position: relative; display: grid; place-items: center; height: 22px; & svg { width: 21px; height: 21px; stroke-width: 1.3; } & i { position: absolute; top: -5px; left: calc(100% - 3px); font-size: calc(10.5px * var(--app-text-scale, 1)); font-style: normal; line-height: 1; } }
+.msg-menu-label { max-width: 100%; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; text-align: center; }
+
+/* 淺色的天空：霧藍玻璃配深字 */
+:where(:root:not([data-float-theme="dark"]) .chat-room-wrapper[data-room-art=""]) .msg-menu {
+  --menu-ink: var(--mist-ink);
+  --menu-glass: var(--mist-sheet);
+  --menu-rim: var(--mist-rim);
+  --menu-danger: var(--mist-danger);
+}
+/* 使用者自己的背景圖：跟著照片量出來的明暗 */
+:where(.chat-room-wrapper[data-room-art="photo"]) .msg-menu {
+  --menu-ink: var(--photo-ink);
+  --menu-glass: var(--photo-panel, var(--photo-tint));
+  --menu-rim: var(--photo-line);
+  --menu-danger: var(--photo-danger);
+}
+
+/* 被按的泡泡：只變深一點，沒有外框 */
+.chat-room-wrapper[data-room-art] .chat-msg-content-wrap > [data-ui]:not([data-media="audio"]):is(:active, [data-active]) { outline: none; }
+.chat-room-wrapper[data-room-art] {
+  --menu-press: color-mix(in srgb, var(--mist-ink) 17%, transparent);
+  :root[data-float-theme="dark"] & { --menu-press: color-mix(in srgb, var(--mist-ink) 42%, transparent); }
+  & :is([data-ui^="bubble-"]:not(.chat-bubble-media), .chat-offline-text)[data-active] { background-image: linear-gradient(var(--menu-press), var(--menu-press)) !important; }
+  & .chat-bubble-media[data-active] { filter: brightness(.88); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  body:not(:has(.phone-shell[data-ui-motion="off"])) .msg-menu[data-ready] { animation: msg-menu-in .16s ease-out; }
+}
+@keyframes msg-menu-in { from { opacity: 0; transform: translateY(4px); } }
+/* 深色：玻璃裡多一點藍，壓在地平線那條亮光上字也清楚 */
+:where(:root[data-float-theme="dark"] .chat-room-wrapper[data-room-art=""]) .msg-menu {
+  --menu-glass: linear-gradient(color-mix(in srgb, var(--mist-ink) 40%, transparent) 0 0), var(--sheet-glass);
+}
