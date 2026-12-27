@@ -150,7 +150,7 @@ test("群聊隔離：他跟她約的事，共用段落只寫有私人安排；�
     mock.timers.setTime(NOW + 2 * 3_600_000);
     try {
         const later = all((await previewGroupPromptPayload(env.group as never, [] as never)).messages).replace(/<member name="夏以晝">[\s\S]*?<\/member>/g, "");
-        assert.ok(!later.includes("美術館") && !later.includes("看展") && later.includes("上一項：14:00-16:00 有私人安排（已經結束）"));
+        assert.ok(!later.includes("美術館") && !later.includes("看展") && !later.includes("上一項：") && later.includes("這個時段沒有排事"), "全群共用的只寫現在有沒有事，結束的、之後的留在他自己的區塊");
     } finally {
         mock.timers.setTime(NOW);
     }

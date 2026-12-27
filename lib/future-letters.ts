@@ -5,7 +5,7 @@ import { simpleLLMCall } from "./api-helpers";
 import { llmCutReason, llmResumeInstruction, noticeLlmCut } from "./llm-cut";
 import { joinResume, resumeAddition } from "./dream-story";
 import { loadCharacters } from "./character-storage";
-import { askAboutLetterLine, canAskFrom, hisLetterCameUp, pushLetterNotice, receivedLetterNote, writtenLetterNote } from "./letter-notices";
+import { askAboutLetterLine, canAskFrom, hisLetterCameUp, pushLetterNotice, receivedLetterNote, toldNotToAsk, writtenLetterNote } from "./letter-notices";
 import { houseProse } from "./house-prose";
 import { APP_NO_INVENTED_HISTORY_RULE, appWorldBooks, buildAppWorldSetting, formatUserIdentityLines, loadAppMemories, recentPrivateChatLines } from "./app-character-context";
 import { loadApiConfigs, loadBindingConfig, resolveAppBinding, resolveUserIdentity } from "./settings-storage";
@@ -369,7 +369,7 @@ export function askAboutLetter(characterId: string, userName: string, now = Date
   const waiting = loadFutureLetters().filter(l => l.characterId === characterId && l.unspoken);
   if (!waiting.length) return "";
   const arrivedAt = (l: FutureLetter) => (isUserLetter(l) ? l.replyAt : l.deliveredAt) ?? "";
-  const settled = new Set(waiting.filter(l => hisLetterCameUp(characterId, arrivedAt(l))
+  const settled = new Set(waiting.filter(l => hisLetterCameUp(characterId, arrivedAt(l)) || toldNotToAsk(characterId, arrivedAt(l))
     || loadFutureLetters().some(o => o.characterId === characterId && isUserLetter(o) && o.writtenAt > arrivedAt(l))).map(l => l.id));
   if (settled.size) saveFutureLetters(loadFutureLetters().map(l => { if (!settled.has(l.id)) return l; const { unspoken: _done, ...rest } = l; return rest; }));
   const today = zonedDay(new Date(now), userLetterZone());

@@ -47,6 +47,8 @@ import {
   describeImportErrors,
   downloadBackupBlob,
   formatBytes,
+  BackupIncompleteError,
+  describeBackupGaps,
   importBackupBlob,
   inspectData,
   readBackupManifest,
@@ -66,7 +68,8 @@ import { isRestorePending } from "@/lib/data-management/restore-pending";
 import { dynamicImageDaysFor, loadDynamicImageRange, saveDynamicImageRange, type DynamicImageRange } from "@/lib/dynamic-image-range";
 import { clearStorageCategory, scanStorageSpace, type StorageCategoryId, type StorageCategoryStat } from "@/lib/storage-space";
 import { isAndroidBrowser, isIOSBrowser } from "@/lib/download-utils";
-import type { BackupManifest, DataModuleId, DataSnapshot, ImportResult, ModuleStats } from "@/lib/data-management/types";
+import { waitForWrites } from "@/lib/durable-table";
+import type { BackupGap, BackupManifest, DataModuleId, DataSnapshot, ImportResult, ModuleStats } from "@/lib/data-management/types";
 
 type PendingImport = {
   file: File;
@@ -302,6 +305,7 @@ export function DataManagement({ onNotice }: DataManagementProps) {
   const [pendingExport, setPendingExport] = useState<PendingExport | null>(null);
   const [exportSaving, setExportSaving] = useState(false);
   const [confirmRequest, setConfirmRequest] = useState<ConfirmRequest | null>(null);
+  const [incompleteImport, setIncompleteImport] = useState<{ moduleIds: DataModuleId[]; overwrite: boolean; gaps: BackupGap[] } | null>(null);
   const [restartNotice, setRestartNotice] = useState<RestartNotice | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [persisted, setPersisted] = useState<boolean | null>(null);
@@ -537,9 +541,17 @@ export function DataManagement({ onNotice }: DataManagementProps) {
     setConfirmRequest({ type: "import", moduleIds: selectedImportModules, labels, overwrite });
   };
 
-  const executeImport = (moduleIds: DataModuleId[], overwrite = false) => runAction("匯入中", async () => {
+  const executeImport = (moduleIds: DataModuleId[], overwrite = false, allowGaps = false) => runAction("匯入中", async () => {
     if (!pendingImport) return "請先選擇備份檔案。";
-    const result: ImportResult = await importBackupBlob(pendingImport.file, moduleIds, { overwrite });
+    let result: ImportResult;
+    try {
+      result = await importBackupBlob(pendingImport.file, moduleIds, { overwrite, allowGaps });
+    } catch (error) {
+      // 備份少了東西：什麼都還沒寫，讓使用者看過再決定
+      if (!(error instanceof BackupIncompleteError)) throw error;
+      setIncompleteImport({ moduleIds, overwrite, gaps: error.gaps });
+      return;
+    }
     const importedCount = result.added + result.overwritten;
     if (importedCount === 0 && result.errors.length > 0) {
       throw new Error(`匯入失敗：${describeImportErrors(result.errors)}`);
@@ -1234,6 +1246,19 @@ export function DataManagement({ onNotice }: DataManagementProps) {
         />
       )}
 
+      {incompleteImport && (
+        <ConfirmDialog
+          title="這份備份少了內容"
+          message={`${describeBackupGaps(incompleteImport.gaps)}。手機上的資料還沒有變動，建議換一份完整的備份。`}
+          icon={AlertTriangle}
+          variant="danger"
+          cancelLabel="先不匯入"
+          confirmLabel="照樣匯入"
+          onConfirm={() => { const again = incompleteImport; setIncompleteImport(null); void executeImport(again.moduleIds, again.overwrite, true); }}
+          onCancel={() => setIncompleteImport(null)}
+        />
+      )}
+
       {restorePending && (
         <ConfirmDialog
           title="確認從雲端恢復？"
@@ -1262,7 +1287,7 @@ export function DataManagement({ onNotice }: DataManagementProps) {
                 type="button"
                 className="ui-btn ui-btn-primary"
                 style={{ width: "100%", whiteSpace: "nowrap" }}
-                onClick={() => window.location.reload()}
+                onClick={() => { void waitForWrites(15_000).finally(() => window.location.reload()); }}
               >
                 <RotateCcw size={16} /> 立即重新開啟
               </button>

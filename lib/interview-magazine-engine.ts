@@ -651,6 +651,41 @@ export async function generateCharacterInterviewAnswer(params: {
   return cleanText(answer, 1000) || "（沉默了一會兒）這個問題，我需要從一個很小的地方說起。";
 }
 
+/** 專欄成稿：實際送出和提示詞預覽用同一份 */
+function buildArticlePrompt(context: InterviewContext, params: { theme: string; transcript: InterviewMessage[]; issueNumber: number }): { system: string; user: string } {
+  const briefing = buildHostBriefing({
+    context,
+    theme: params.theme,
+    phase: "採訪結束，編輯部將實錄整理為雜誌專欄",
+    transcript: params.transcript,
+  });
+  const memoryPrompt = expandMemoryPromptMacros(loadInterviewMemoryPrompt(), context);
+  return {
+    system: buildHostSystemPrompt(context, [
+      "當前任務：以主編視角將採訪實錄整理成中文雜誌專欄。",
+      "你不新增使用者事實，不編造參考材料以外的背景。",
+      houseProse("interview", context.guests.flatMap((guest) => filterActiveWorldBooks(guest.worldBooks))),
+    ]),
+    user: [
+      briefing,
+      "",
+      `本期刊號：${params.issueNumber}`,
+      "請撰寫一篇雜誌專欄：",
+      "- title：4-10 字中文主標題，凝練有記憶點。",
+      "- subtitle：18-40 字副標題，像 deck，不要空泛。",
+      ...articleSizeLines(params.transcript),
+      "- memorySummary：根據下方“訪談記憶摘要提示詞”生成短期記憶摘要，只寫摘要正文。",
+      "- memorySummary 中凡是指代共同受訪者或使用者本人時，必須寫作 {{user}}，不要寫具體姓名。",
+      "",
+      "<memory_summary_instruction>",
+      memoryPrompt,
+      "</memory_summary_instruction>",
+      "",
+      '返回格式：{"title":"...","subtitle":"...","body":["..."],"pullQuote":"...","qa":[{"q":"...","a":"..."}],"memorySummary":"..."}',
+    ].join("\n"),
+  };
+}
+
 export async function previewInterviewMagazinePromptPayload(params: {
   theme: string;
   characterIds: string | string[];
@@ -738,42 +773,8 @@ export async function previewInterviewMagazinePromptPayload(params: {
     };
   }
   if (params.mode === "article") {
-    const briefing = buildHostBriefing({
-      context,
-      theme: params.theme,
-      phase: "採訪結束，編輯部將實錄整理為雜誌專欄",
-      transcript,
-    });
-    const memoryPrompt = expandMemoryPromptMacros(loadInterviewMemoryPrompt(), context);
-    const messages: LLMMessage[] = [
-      {
-        role: "system",
-        content: buildHostSystemPrompt(context, [
-          "當前任務：以主編視角將採訪實錄整理成中文雜誌專欄。",
-          "你不新增使用者事實，不編造參考材料以外的背景。",
-        ]),
-      },
-      {
-        role: "user",
-        content: [
-          briefing,
-          "",
-          `本期刊號：${params.issueNumber ?? 1}`,
-          "請撰寫一篇雜誌專欄：",
-          "- title：4-10 字中文主標題，凝練有記憶點。",
-          "- subtitle：18-40 字副標題，像 deck，不要空泛。",
-          ...articleSizeLines(transcript),
-          "- memorySummary：根據下方“訪談記憶摘要提示詞”生成短期記憶摘要，只寫摘要正文。",
-          "- memorySummary 中凡是指代共同受訪者或使用者本人時，必須寫作 {{user}}，不要寫具體姓名。",
-          "",
-          "<memory_summary_instruction>",
-          memoryPrompt,
-          "</memory_summary_instruction>",
-          "",
-          '返回格式：{"title":"...","subtitle":"...","body":["..."],"pullQuote":"...","qa":[{"q":"...","a":"..."}],"memorySummary":"..."}',
-        ].join("\n"),
-      },
-    ];
+    const { system, user } = buildArticlePrompt(context, { theme: params.theme, transcript, issueNumber: params.issueNumber ?? 1 });
+    const messages: LLMMessage[] = [{ role: "system", content: system }, { role: "user", content: user }];
     return {
       messages: previewMessagesForApi(context.apiConfig, null, messages),
       characterName: "在場主編·專欄",
@@ -823,38 +824,8 @@ export async function composeInterviewArticle(params: {
   issueNumber: number;
 }): Promise<{ context: InterviewContext; article: InterviewArticle }> {
   const context = loadInterviewContextForGuests(normalizeCharacterIds(params.characterIds), params.userIdentityId);
-  const briefing = buildHostBriefing({
-    context,
-    theme: params.theme,
-    phase: "採訪結束，編輯部將實錄整理為雜誌專欄",
-    transcript: params.transcript,
-  });
-  const memoryPrompt = expandMemoryPromptMacros(loadInterviewMemoryPrompt(), context);
-  const result = await callHostJson<Partial<InterviewArticle>>(
-    context,
-    buildHostSystemPrompt(context, [
-      "當前任務：以主編視角將採訪實錄整理成中文雜誌專欄。",
-      "你不新增使用者事實，不編造參考材料以外的背景。",
-      houseProse("interview", context.guests.flatMap((guest) => filterActiveWorldBooks(guest.worldBooks))),
-    ]),
-    [
-      briefing,
-      "",
-      `本期刊號：${params.issueNumber}`,
-      "請撰寫一篇雜誌專欄：",
-      "- title：4-10 字中文主標題，凝練有記憶點。",
-      "- subtitle：18-40 字副標題，像 deck，不要空泛。",
-      ...articleSizeLines(params.transcript),
-      "- memorySummary：根據下方“訪談記憶摘要提示詞”生成短期記憶摘要，只寫摘要正文。",
-      "- memorySummary 中凡是指代共同受訪者或使用者本人時，必須寫作 {{user}}，不要寫具體姓名。",
-      "",
-      "<memory_summary_instruction>",
-      memoryPrompt,
-      "</memory_summary_instruction>",
-      "",
-      '返回格式：{"title":"...","subtitle":"...","body":["..."],"pullQuote":"...","qa":[{"q":"...","a":"..."}],"memorySummary":"..."}',
-    ].join("\n"),
-  );
+  const { system, user } = buildArticlePrompt(context, params);
+  const result = await callHostJson<Partial<InterviewArticle>>(context, system, user);
 
   // 解析不出內容就當失敗，讓使用者重試；不能拿罐頭文字當成文章或寫進記憶。
   if (!result || cleanArray(result.body, 5, 420).length === 0) {

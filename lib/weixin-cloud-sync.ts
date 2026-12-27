@@ -1494,6 +1494,7 @@ export async function buildWeixinCloudPromptContext(params: {
         character: params.character,
         userIdentity: params.userIdentity,
         history: params.messages,
+        memories: promptContext.longTermMemories,
         now,
         aiSelf,
         characterEra,

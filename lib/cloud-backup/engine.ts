@@ -4,7 +4,7 @@ import { createMediaCollector, utf8Bytes, type MediaResolver } from "../data-man
 import type { DataModuleId, ModulePayload } from "../data-management/types";
 import { kvGet, kvSet, registerKvMigration } from "../kv-db";
 import { markRestorePending } from "../data-management/restore-pending";
-import { ensureNoPendingWrites } from "../durable-table";
+import { ensureNoPendingWrites, waitForWrites } from "../durable-table";
 import { resetAllLinkBackfill } from "../memory-links";
 import { sha256BlobHex, sha256TextHex } from "../sha256-stream";
 import type { CloudBackupConfig } from "./config";
@@ -396,6 +396,9 @@ async function runCloudBackupInternal(
   options: CloudBackupOptions,
 ): Promise<CloudBackupRunResult> {
   const onProgress = options.onProgress ?? (() => {});
+  // 還在寫的等它寫完；寫不進去的不在資料庫裡，傳上去會是一份少了東西的備份
+  const unsaved = await waitForWrites();
+  if (unsaved > 0) throw new Error(`還有 ${unsaved} 筆沒存進手機（多半是空間滿了），先清出空間再備份`);
   await ensureBucket(config);
 
   // Streaming build: handle ONE module at a time (read → stringify → hash →

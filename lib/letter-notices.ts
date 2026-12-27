@@ -86,6 +86,12 @@ export function hisLetterCameUp(characterId: string, since: string): boolean {
   return false;
 }
 
+/** 信到了之後她叫他別再問東問西：信也不問了 */
+export function toldNotToAsk(characterId: string, since: string): boolean {
+  return loadChatSessions().some(session => !session.isGroup && session.contactId === characterId
+    && loadChatMessages(session.id).some(m => m.role === "user" && m.createdAt > since && !m.isRetracted && /(?:別|不要|不想你)(?:再|又|一直|老是)*問(?:了|我|東|這|那|啦)?/.test(m.content)));
+}
+
 /** 她那邊的隔天起才可以問 */
 export const canAskFrom = (arrivedAt: string, userZone: string): string => nextDay(zonedDay(new Date(arrivedAt), userZone));
 

@@ -9,9 +9,12 @@ export const ROUND_SUMMARY_HARD_MAX = 1200;
 /** 群聊的摘要每個成員都會讀到：只寫看得出來的感受 */
 const GROUP_FEELING = "在場角色看得出來的感受";
 
+/** 她不要的也要記：漏了的話，之後只剩約定，他會一直提 */
+const REFUSALS = "、對方說過不要或不要再提的事";
+
 /** 三個地方和補提共用的要求。feeling：誰的感受、寫到哪裡 */
 export function roundSummaryDetail(feeling = "{{char}}當下的感受（正文照寫法不寫出來的感受，只寫在這裡）", user = "{{user}}"): string {
-  return `照這一輪的內容寫：平淡的短寫，有事的約 150～400 字。留下發生了什麼、在哪裡、約定和答應的事、關鍵的話是誰說的、${feeling}、關係或狀態的變化、還沒完的事。禁止編正文沒有的事，禁止替${user}補想法或感受，禁止把猜測寫成事實，禁止抄寫景和比喻。摘要是另外寫的，正文的篇幅不因此縮短`;
+  return `照這一輪的內容寫：平淡的短寫，有事的約 150～400 字。留下發生了什麼、在哪裡、約定和答應的事${REFUSALS}、關鍵的話是誰說的、${feeling}、關係或狀態的變化、還沒完的事。禁止編正文沒有的事，禁止替${user}補想法或感受，禁止把猜測寫成事實，禁止抄寫景和比喻。摘要是另外寫的，正文的篇幅不因此縮短`;
 }
 
 export const OFFLINE_SUMMARY_SCOPE_RULE = "- <{{offlineSummaryTag}}> 中只寫本輪互動發生的事，寫成一段，不要總結前文。";
@@ -27,6 +30,8 @@ export const LEGACY_ROUND_SUMMARY_RULES: ReadonlyArray<readonly [string, string]
   ["- <{{offlineSummaryTag}}> 中只寫本輪群體互動形成的一條共享事件總結，不要按角色分別總結，不要總結前文。", GROUP_OFFLINE_SUMMARY_SCOPE_RULE],
   ["- <{{offlineSummaryTag}}> 必須簡潔、事實化，系統會把這一條共享事件寫入每個群成員的短期記憶事件流。", GROUP_OFFLINE_SUMMARY_RULE],
   ["- <summary> 保持簡潔，概括關鍵事件、關係變化、情緒推進", STORY_SUMMARY_RULE],
+  // 上一版（還沒寫她不要的也要記）
+  ...[OFFLINE_SUMMARY_RULE, GROUP_OFFLINE_SUMMARY_RULE, STORY_SUMMARY_RULE].map(rule => [rule.split(REFUSALS).join(""), rule] as const),
 ];
 
 /** 模型漏寫摘要時補提的那句（原本就有的請求，不另外多打） */

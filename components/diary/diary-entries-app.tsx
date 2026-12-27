@@ -120,6 +120,20 @@ function getEntryMarkers(entry: DiaryEntry): string[] {
   ].map(item => item.trim()).filter(Boolean))).slice(0, 4);
 }
 
+const DIARY_PAGE = 60;
+/** 列表最下面的記號：快捲到時多列一頁 */
+function MoreEntries({ onReach }: { onReach: () => void }) {
+  const mark = useRef<HTMLDivElement | null>(null);
+  const reach = useRef(onReach);
+  reach.current = onReach;
+  useEffect(() => {
+    const watcher = new IntersectionObserver(items => { if (items.some(item => item.isIntersecting)) reach.current(); }, { rootMargin: "600px" });
+    if (mark.current) watcher.observe(mark.current);
+    return () => watcher.disconnect();
+  }, []);
+  return <div ref={mark} aria-hidden="true" style={{ height: 1 }} />;
+}
+
 function DiaryWritingStatus({ label = "寫入中" }: { label?: string }) {
   return (
     <span className="diary-writing-status" aria-label={label}>
@@ -147,6 +161,9 @@ export function DiaryEntriesApp({ onBack, onNotice, onOpenNotes }: DiaryEntriesA
   /** 首頁攤開的是哪一本；沒選過就是最新一篇那本 */
   const [homeBookId, setHomeBookId] = useState<string | null>(null);
   const [activeCharacterId, setActiveCharacterId] = useState<string | null>(null);
+  /** 一次先列幾篇；捲到底再多列一些，寫很多篇也不會卡 */
+  const [listed, setListed] = useState(DIARY_PAGE);
+  useEffect(() => { setListed(DIARY_PAGE); }, [activeCharacterId]);
   const [localGeneratingIds, setGeneratingCharacterIds] = useState<string[]>([]);
   const [diaryFontAssetId, setDiaryFontAssetId] = useState<string | null>(() => loadDiaryEntryFontAssetId());
   const [diaryFontDataUrl, setDiaryFontDataUrl] = useState<string | null>(null);
@@ -692,7 +709,7 @@ export function DiaryEntriesApp({ onBack, onNotice, onOpenNotes }: DiaryEntriesA
           <>
             <p className="diary-list-caption">共 {activeBook.entries.length} 篇手寫日常</p>
             <div className="diary-entry-list">
-              {activeBook.entries.map(entry => (
+              {activeBook.entries.slice(0, listed).map(entry => (
                 <DiaryEntryCard
                   key={entry.id}
                   entry={entry}
@@ -712,6 +729,7 @@ export function DiaryEntriesApp({ onBack, onNotice, onOpenNotes }: DiaryEntriesA
                   }}
                 />
               ))}
+              {activeBook.entries.length > listed && <MoreEntries key={listed} onReach={() => setListed(count => count + DIARY_PAGE)} />}
             </div>
           </>
         ) : (

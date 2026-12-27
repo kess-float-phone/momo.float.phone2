@@ -27,6 +27,8 @@ export type KvSource = {
   /** Keys/prefixes to exclude when includeAll is set (used by the KV catch-all). */
   excludeKeys?: string[];
   excludePrefixes?: string[];
+  /** 只跟這台裝置有關的狀態：不匯出、還原時略過，清理這個模組時照樣清掉 */
+  deviceKeys?: string[];
   label?: string;
 };
 
@@ -145,7 +147,11 @@ export type BackupManifest = {
     label: string;
     records: number;
     bytes: number;
+    /** 這個模組在壓縮檔裡的每一份檔案和筆數（舊備份沒有） */
+    files?: Array<{ name: string; records: number }>;
   }>;
+  /** 匯出當下還有這麼多筆沒存進手機，不在這份備份裡 */
+  unsaved?: { records: number; messages: number };
   totalBytes: number;
   totalRecords: number;
   /** True when images/multimedia were stripped to keep the backup small. */
@@ -159,8 +165,13 @@ export type BackupEnvelope = {
   modules: ModulePayload[];
 };
 
+/** 備份檔裡少掉的部分：清單上有、檔案裡沒有（或讀不出來） */
+export type BackupGap = { moduleId: DataModuleId; label: string; expected: number; found: number };
+
 export type ImportOptions = {
   overwrite?: boolean;
+  /** 使用者看過少了什麼，還是要匯入其他的 */
+  allowGaps?: boolean;
 };
 
 export type ImportResult = {

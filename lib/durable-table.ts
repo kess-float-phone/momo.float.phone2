@@ -49,9 +49,52 @@ function schedule(ms: number): void {
     (_timer as { unref?: () => void }).unref?.();
 }
 
+/** 正在寫的每一批；等它們寫完才算真的存好了 */
+const _active = new Map<Promise<unknown>, number>();
+/** 一次寫這麼多筆以上還沒完就先別走；平常傳一則訊息不會碰到 */
+const BUSY_ROWS = 20;
+/** 有沒有欠著的筆數變了（聊天室要標出哪幾則還沒存好） */
+export const UNSAVED_CHANGED_EVENT = "storage-unsaved-changed";
+const announce = () => { if (typeof window !== "undefined" && typeof CustomEvent !== "undefined") window.dispatchEvent?.(new CustomEvent(UNSAVED_CHANGED_EVENT)); };
+
+function track<R>(rows: number, work: Promise<R>): Promise<R> {
+    _active.set(work, rows);
+    const done = () => { _active.delete(work); };
+    work.then(done, done);
+    if (rows >= BUSY_ROWS) listenOnce();
+    return work;
+}
+
+/** 還有一大批在寫，或有沒寫進去的：這時離開會少資料 */
+export function hasUnfinishedWrites(): boolean {
+    let rows = 0;
+    for (const count of _active.values()) rows += count;
+    return rows >= BUSY_ROWS || _dirty.size > 0;
+}
+
+/** 等正在寫的都寫完、欠著的補一次。回還是寫不進去的筆數（0＝都存好了）。 */
+export async function waitForWrites(timeoutMs = 60_000): Promise<number> {
+    const until = Date.now() + timeoutMs;
+    while (_active.size > 0 && Date.now() < until) {
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        await Promise.race([Promise.allSettled([..._active.keys()]), new Promise(resolve => { timer = setTimeout(resolve, Math.max(0, until - Date.now())); })]);
+        clearTimeout(timer);
+    }
+    if (_dirty.size > 0) await retryPendingWrites();
+    let rows = 0;
+    for (const count of _active.values()) rows += count;
+    return pendingWriteCount() + rows;
+}
+
 function listenOnce(): void {
     if (_listening || typeof document === "undefined" || !document.addEventListener) return;
     _listening = true;
+    // 還沒寫完就要離開：電腦和 Android 的瀏覽器會先問一聲（iPhone 不給問）
+    if (typeof window !== "undefined") window.addEventListener?.("beforeunload", event => {
+        if (!hasUnfinishedWrites()) return;
+        event.preventDefault();
+        event.returnValue = "";
+    });
     // 切到背景前、回到前景後各補一次：iPhone 常在背景把連線關掉
     document.addEventListener("visibilitychange", () => { if (_dirty.size > 0) void retryPendingWrites(); });
 }
@@ -87,9 +130,8 @@ export function retryPendingWrites(): Promise<void> {
  * 不然還原好的資料會被晚到的舊寫入蓋回去，而且空間不夠時還原也只會寫到一半。
  */
 export async function ensureNoPendingWrites(): Promise<void> {
-    if (_dirty.size === 0) return;
-    await retryPendingWrites();
-    const left = pendingWriteCount();
+    if (_dirty.size === 0 && _active.size === 0) return;
+    const left = await waitForWrites();
     if (left > 0) throw new Error(`還有 ${left} 筆變更沒存進手機（多半是空間滿了），先清出空間再還原`);
 }
 
@@ -114,6 +156,11 @@ export class DurableTable<T> {
         return this.pending.size + (this.keep && this.pending.size === 0 ? 1 : 0);
     }
 
+    /** 這一筆還沒存進去 */
+    isPending(key: string): boolean {
+        return this.pending.has(key);
+    }
+
     put(value: T): Promise<void> {
         return this.write([[this.keyOf(value), { type: "put", value }]]);
     }
@@ -127,7 +174,11 @@ export class DurableTable<T> {
     }
 
     /** 整批換掉（清空再寫，同一筆交易）。 */
-    async replaceAll(values: T[]): Promise<void> {
+    replaceAll(values: T[]): Promise<void> {
+        return track(values.length, this.replace(values));
+    }
+
+    private async replace(values: T[]): Promise<void> {
         const seq = ++this.seq;
         this.lastReplaceSeq = seq;
         const ops = values.map(value => [this.keyOf(value), { type: "put", value }] as [string, Op<T>]);
@@ -153,8 +204,11 @@ export class DurableTable<T> {
         }
     }
 
-    private async write(ops: Array<[string, Op<T>]>): Promise<void> {
-        if (ops.length === 0) return;
+    private write(ops: Array<[string, Op<T>]>): Promise<void> {
+        return ops.length === 0 ? Promise.resolve() : track(ops.length, this.commit(ops));
+    }
+
+    private async commit(ops: Array<[string, Op<T>]>): Promise<void> {
         const seq = ++this.seq;
         for (const [key, op] of ops) {
             this.lastSeq.set(key, seq);
@@ -200,7 +254,7 @@ export class DurableTable<T> {
     private settle(): void {
         this.inFlight -= 1;
         if (this.inFlight === 0) this.lastSeq.clear();
-        if (this.pending.size === 0 && !this.keep) _dirty.delete(this as unknown as DurableTable<never>);
+        if (this.pending.size === 0 && !this.keep && _dirty.delete(this as unknown as DurableTable<never>)) announce();
     }
 
     private fail(err: unknown): void {
@@ -212,6 +266,7 @@ export class DurableTable<T> {
         this.settle();
         if (this.pending.size === 0 && !this.keep) return;
         _dirty.add(this as unknown as DurableTable<never>);
+        announce();
         listenOnce();
         const kind = classifyStorageError(err);
         if (kind !== "full") this.needsReopen = true;

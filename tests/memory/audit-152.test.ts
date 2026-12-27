@@ -55,7 +55,12 @@ test("在場主持：開場、串場、成刊都從同一處帶「感情不是�
   const src = readFileSync("lib/interview-magazine-engine.ts", "utf8");
   assert.equal(src.split("PLAIN_TALK_RULE").length - 1, 2, "引入一次、共用的主持提示詞帶一次");
   const calls = src.split("await callHostJson<").length - 1;
-  assert.equal((src.match(/await callHostJson<[^(]*\(\s*context,\s*buildHostSystemPrompt\(context, \[/g) ?? []).length, calls, "每個主持請求都走共用的那一份");
+  // 成刊和它的預覽共用 buildArticlePrompt，那裡面也是同一份主持提示詞
+  const direct = (src.match(/await callHostJson<[^(]*\(\s*context,\s*buildHostSystemPrompt\(context, \[/g) ?? []).length;
+  const article = (src.match(/await callHostJson<[^(]*\(context, system, user\)/g) ?? []).length;
+  assert.match(src, /function buildArticlePrompt[\s\S]*?system: buildHostSystemPrompt\(context, \[/);
+  assert.equal(src.split("buildArticlePrompt(context, ").length - 1, 2, "預覽和實際送出");
+  assert.equal(direct + article, calls, "每個主持請求都走共用的那一份");
 });
 
 test("建立群聊選人時補加好友：進通訊錄、留一則提示、不打 API；重複加不會多一位", async () => {

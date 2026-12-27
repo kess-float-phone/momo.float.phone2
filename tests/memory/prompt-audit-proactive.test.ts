@@ -192,7 +192,7 @@ test("雲端兜底（先組好、到點才送）：和本地只差登記過的�
     const cloud = await proactive("冷場重連", future, { noLiveLocation: true });
     const heads = (msgs: Msgs) => msgs.filter(m => m.role === "system").map(m => textOf(m).split("\n")[0].slice(0, 12));
     const cloudHeads = new Set(heads(cloud));
-    const missing = heads(local).filter(h => !cloudHeads.has(h));
+    const missing = heads(local).filter(h => !cloudHeads.has(h) && !h.startsWith("### 先不要提的"));
     assert.deepEqual(missing, [], `雲端少了：${missing.join("、")}`);
     const c = all(cloud);
     assert.ok(!c.includes("現在的定位"), "雲端不帶定位");

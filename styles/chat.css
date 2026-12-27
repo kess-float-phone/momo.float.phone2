@@ -1390,6 +1390,7 @@
   user-select: none;
   -webkit-user-select: none;
 }
+.chat-msg-rejected-note[data-side="self"] { text-align: end; padding-inline: 0 var(--room-trail, 8px); align-self: flex-end; }
 .chat-msg-usage-note {
   align-self: flex-start;
   margin-left: 46px; /* 對齊角色頭像右緣 */

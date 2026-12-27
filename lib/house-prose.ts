@@ -42,6 +42,7 @@ const FICTION = [
   "【貼著人寫】一段只跟著一個人的感受走，人稱照當下指定的。",
   "- 只寫他此刻看得到、聽得到、碰得到、想得到的。禁止寫他不可能知道的事。",
   "- 別人的心情只能從說的話、表情、動作看出來。他可以猜，也可以猜錯，禁止旁白替他確認答案。",
+  "- 場景需要換到別人的視角時，另起一段，讓人看得出是誰的感受；角色只知道他看到、聽到或合理推測的，禁止知道別人沒說出口的心思。",
   "- 禁止代寫使用者的想法、決定和沒說過的話。",
   "- 敘述帶著他的口氣和偏心，讓人認得出是他。他想岔了，也照他相信的寫。",
   "- 念頭混在動作和對話裡，可以跳、可以好笑，禁止每隔幾句插一段心理分析，禁止旁白解釋動機。",
@@ -71,6 +72,22 @@ const PEOPLE = [
   "- 誤會要有根據，使用者說清楚了就要聽進去，禁止故意聽不懂來拖戲。",
   "- 禁止用車禍、重病、綁架或突然出現的壞人硬推劇情，除非設定或使用者寫了。",
   "- 使用者明確說停或不要時，一律停下，禁止用「個性如此」當理由。",
+].join("\n");
+
+const SENSE_BASE = [
+  "【合常理】",
+  "- 說的話、給的理由、前因後果都要符合現實邏輯：東西的用途、身體的感覺、天氣、時間、距離，照真實生活的常理。禁止編不成立的因果，逗人、撩人時也一樣，要逗就用說得通的話逗。",
+  "- 設定裡明寫的特殊能力、科技和世界規則照設定；設定沒寫的，一律照現實。",
+].join("\n");
+const SENSE_TALK = [
+  "- 前面說錯了，被指出來就順著改口，禁止硬拗。",
+  "- 對方笑著照做、配合、吐槽，多半是在鬧著玩。先分清楚是玩笑還是認真，禁止拿對方的配合當成對方認同，或當成自己說對了的證明。",
+  "- 回話前先看清楚這句在回哪一句、剛剛是誰先說的、誰做了什麼，禁止把自己說過的話算到對方頭上。",
+].join("\n");
+// 夢境的提示詞不能點破這是夢：只說人的話和反應要說得通，場景怎麼變照那邊的規矩
+const SENSE_DREAM = [
+  "【合常理】",
+  "- 場景、地點和身分照這裡的規矩變。人說的話、給的理由和反應要說得通：東西的用途、身體的感覺照平常的道理，禁止編不成立的因果，逗人、撩人時也一樣。",
 ].join("\n");
 
 // 日記、信、專訪：不是當面一來一往，跟使用者互動的那幾條不放
@@ -119,7 +136,7 @@ export function houseProse(kind: HouseProseKind, books: readonly Book[] = [], { 
   const base = sendsHouseBase(books);
   const extra = kind === "first" ? FIRST : kind === "interview" ? INTERVIEW : kind === "cocreate" ? COCREATE : "";
   const fiction = kind === "story" || kind === "dream";
-  const people = fiction ? PEOPLE : kind === "first" || kind === "interview" ? PEOPLE_ALONE : "";
+  const people = fiction ? [PEOPLE, kind === "dream" ? SENSE_DREAM : SENSE_BASE, SENSE_TALK].join("\n") : kind === "first" || kind === "interview" ? `${PEOPLE_ALONE}\n${SENSE_BASE}` : "";
   const moments = kind === "story" ? ["【重要的時刻】", ONCE, ...(canReply ? [WAIT] : [])].join("\n") : "";
   const parts = [base ? COMMON : "", base && fiction ? FICTION : "", people, moments, base && fiction ? RHYTHM : "", extra].filter(Boolean);
   return parts.length ? [LEAD, ...parts].join("\n") : "";

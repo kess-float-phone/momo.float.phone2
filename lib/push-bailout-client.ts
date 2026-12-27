@@ -3,6 +3,7 @@
 // App 被殺則由服務端 cron 到點接管生成並推送。組裝用的就是前臺同一條
 // buildChatPromptMessages → buildProviderRequest 鏈路，零新邏輯。
 
+import { RESTED_TOPICS_CHANGED_EVENT } from "./rested-topics";
 import { bgSetInterval } from "./bg-timer";
 import { buildChatPromptMessages } from "./chat-engine";
 import { buildProviderRequest, stripPromptCacheControl, toLlmRequestMessages, type LlmRequestPayload } from "./llm-provider-adapter";
@@ -683,6 +684,8 @@ export function installScheduledBailoutRefresher(): void {
         if (document.hidden) void refreshScheduledBailouts();
     });
     window.setTimeout(() => { void refreshScheduledBailouts(); }, 20_000);
+    // 她喊停或又自己提起：雲端那份是照之前的聊天準備的，重新準備一次（不呼叫模型）
+    window.addEventListener(RESTED_TOPICS_CHANGED_EVENT, () => { void refreshScheduledBailouts(); });
 }
 
 /** 撤銷追問兜底預約：帶 count 只撤該輪的精確鍵，不帶則撤該會話全部。 */

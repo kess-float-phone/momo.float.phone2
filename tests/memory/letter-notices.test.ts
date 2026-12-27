@@ -106,6 +106,7 @@ test("可以問的時機：當天不問，隔天和三天後可以；問過、�
   const offline = arrived(2); appendChatOfflineTurn({ sessionId: createOrGetSession(offline.id).id, userContent: "你寫的信我帶來了", assistantContent: "嗯。", summary: "", summaryTag: "summary" }); assert.equal(offline.ask(), "");
   const group = arrived(2); saveChatSessions([...loadChatSessions(), { id: "gx", contactId: "group:gx", isGroup: true, groupName: "群", participantIds: [group.id], unreadCount: 0, isPinned: false, updatedAt: "" } as never]);
   pushChatMessage({ sessionId: "gx", role: "user", content: "他寄來的信好好笑" } as never); assert.equal(group.ask(), "");
+  const stop = arrived(2); stop.say("user", "我不想再聽了，別再問。車票呢？"); assert.equal(stop.ask(), "", "她叫他別再問");
   const quiet = arrived(2); quiet.say("assistant", "今天好冷"); assert.notEqual(quiet.ask(), "", "這次沒提到就留到下次");
   assert.equal(askAboutLetter(quiet.id, "小滿", quiet.now) !== "", true);
 });

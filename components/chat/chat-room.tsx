@@ -1,6 +1,6 @@
 "use client";
 
-import { forwardRef, Fragment, memo, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { useReducer, forwardRef, Fragment, memo, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { ChatSession, ChatMessage, CHAT_APP_SETTINGS_UPDATED_EVENT, CHAT_INITIAL_VISIBLE_MESSAGE_COUNT, CHAT_LOAD_MORE_MESSAGE_COUNT, CHAT_REQUEST_REPLY_EVENT, loadChatAppSettings, loadChatMessages, loadChatContacts, loadChatSessions, saveChatSessions, pushChatMessage, updateChatMessage, deleteChatMessage, deleteChatMessagesFrom, deleteChatMessagesByIds, listChatMessagesToDelete, retractChatMessage, editChatMessage, updateMessageMediaData, replaceResponseBatchWithParts, replaceGroupResponseRound, isReadingDiscussMessage, isSystemInstructionMessage, getSystemInstructionDisplayContent, createResponseBatchId, createResponseRoundId, getLatestStateValues, getLatestCharacterStateValues, compareChatMessages, isSessionStreamingEnabled, resolveChatBackgroundImage, resolveChatUserAvatar } from "@/lib/chat-storage";
 import { cleanStreamText, splitStreamPreviewSegments, stripLiteralTexts, stripXmlTagBlocks } from "@/lib/stream-preview";
 import { withHiddenBlocksFolded } from "@/lib/hidden-blocks";
@@ -20,6 +20,8 @@ import { callNoticeText, startsAfterBreak } from "@/lib/call-notice";
 import { loadFutureLetters, markEnvelopeOpened, type FutureLetter } from "@/lib/future-letters";
 import { LetterReader } from "@/components/letters/letter-envelope";
 import { settleChatMemory } from "@/lib/chat-memory-settle";
+import { isMessageUnsaved } from "@/lib/chat-db";
+import { UNSAVED_CHANGED_EVENT } from "@/lib/durable-table";
 import { isRepeatedInnerThought } from "@/lib/chat-alive";
 import { dropCrossWorldMoneyParts } from "@/lib/real-world/money";
 import { requestAutoScheduleSoon } from "@/lib/auto-schedule";
@@ -5962,6 +5964,12 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
     }), []);
     // 長按開選單的那一列每次都重畫（選單裡的處理函式要是最新的）
     const activeRowRenderToken = {};
+    // 有訊息沒存進手機、或後來補存好了：標出來的那幾列要跟著變
+    const [, noteUnsaved] = useReducer((count: number) => count + 1, 0);
+    useEffect(() => {
+        window.addEventListener(UNSAVED_CHANGED_EVENT, noteUnsaved);
+        return () => window.removeEventListener(UNSAVED_CHANGED_EVENT, noteUnsaved);
+    }, []);
     // 「昨天」這類日期標籤過了午夜要換字
     const chatTimeDayKey = useTodayKey();
     const dayStamps = useMemo(() => dayStampRows(projectedMessages.flatMap((msg, index) => {
@@ -6639,7 +6647,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                         msg.role === "user" && !!replyHold && Date.parse(msg.createdAt) >= replyHold.sinceMs,
                         session.isGroup ? session : null, session.isGroup, session.contactId, session.collapseBilingualTranslation,
                         character, userIdentity, effectiveUserAvatar, groupCharMap, renderDisplayText, showTokenUsage,
-                        statusRegionCfg.renderHtml, chatTimeDayKey,
+                        statusRegionCfg.renderHtml, chatTimeDayKey, isMessageUnsaved(getStoredActionMessageId(msg)),
                     ];
 
                     return (
@@ -6929,6 +6937,9 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                                 )}
                             </div>
                             {/* 模擬拉黑：拒收提示（仿微信灰字，靠角色一側） */}
+                            {isMessageUnsaved(getStoredActionMessageId(msg)) && (
+                                <div className="chat-msg-rejected-note" data-side={msg.role === "user" ? "self" : undefined}>還沒存進手機，先別關掉</div>
+                            )}
                             {msg.role === "assistant" && msg.status === "rejected" && (
                                 <div className="chat-msg-rejected-note">訊息已發出，但被對方拒收了</div>
                             )}

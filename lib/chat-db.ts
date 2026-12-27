@@ -27,6 +27,9 @@ export const chatDb = new ChatDatabase();
 
 // 寫不進去的留著重試（空間滿、連線被系統關掉），不再只印一行 console
 const messageWrites = new DurableTable<ChatMessage>(chatDb, chatDb.messages, item => item.id);
+/** 這則訊息還沒存進手機（多半是空間滿了） */
+export const isMessageUnsaved = (id: string): boolean => messageWrites.isPending(id);
+export const unsavedMessageCount = (): number => messageWrites.pendingCount;
 const sessionWrites = new DurableTable<ChatSession>(chatDb, chatDb.sessions, item => item.id);
 const contactWrites = new DurableTable<ChatContact>(chatDb, chatDb.contacts, item => item.id);
 

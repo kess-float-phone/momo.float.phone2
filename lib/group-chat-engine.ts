@@ -107,6 +107,7 @@ import { buildGroupNowBlock, buildMemberDriveLine, loadGroupNowMembers } from ".
 import { buildCareLines } from "./chat-alive";
 import { todayLines } from "./date-anchors";
 import { overusedTopics, restedTopicLines, updateRestedTopics } from "./rested-topics";
+import { coolingLines, coolingPlans, promisedPlans } from "./plan-cooldown";
 import { buildGroupContinuationPrompt, isGroupContinuation } from "./group-continue";
 import { loadRealWorldSettings } from "./real-world/types";
 import { buildAiSelfGroupBlock, buildRealWorldGroupBlock, isAiSelfCharacter } from "./real-world/prompt";
@@ -435,10 +436,11 @@ async function buildGroupChatPromptMessages(
         const driveLine = buildMemberDriveLine(charId, now.getTime());
         const calendar = aiSelf ? "" : buildCalendarScheduleMarker("character", charId, characterWeekStart(charId, now));
         const memberTimeZone = scheduleTimeZoneOf(charId);
-        const ownNow = aiSelf ? "無" : describeScheduleNow(charId, now, memberTimeZone);
+        // 本週日程已經列了完整的一份：這裡只說現在走到哪、下一項幾點
+        const ownNow = aiSelf ? "無" : describeScheduleNow(charId, now, memberTimeZone, undefined, calendar?.trim() ? "refer" : "full");
         const scheduleSummary = [calendar?.trim(), ownNow === "無" ? "" : `你此刻的日程：${ownNow}`, driveLine].filter(Boolean).join("\n\n");
         // 這句進全群共用的段落：跟使用者約的事只寫「有私人安排」，完整的在上面他自己的區塊
-        const currentSchedule = aiSelf ? "" : describeScheduleNow(charId, now, memberTimeZone, item => toGroupVisibleItem(item, charId, userName));
+        const currentSchedule = aiSelf ? "" : describeScheduleNow(charId, now, memberTimeZone, item => toGroupVisibleItem(item, charId, userName), "state");
         const charSlot = resolveBinding(bindings, charId, "group_chat");
         const worldBooks = promptProfile?.enableWorldBooks === false
             ? []
@@ -661,11 +663,19 @@ async function buildGroupChatPromptMessages(
     // 她說過不要再提的事、哪個成員最近一直重複同一件事：私聊、群聊、線下都帶
     if (!session.isSpectator && activeAppTags.includes("group_chat")) {
         try {
-            const lines = members.flatMap(({ character }) => restedTopicLines(
-                updateRestedTopics([character.id], history),
-                isOfflineMode ? [] : overusedTopics(history, [userName, ...members.flatMap(m => [m.character.name, m.character.persona ?? "", m.character.personality ?? ""])], character.id),
-                userName, character.name,
-            ));
+            const skip = [userName, ...members.flatMap(m => [m.character.name, m.character.persona ?? "", m.character.personality ?? ""])];
+            const lines = members.flatMap(({ character, coreMemories, longTermMemories }) => {
+                const rested = updateRestedTopics([character.id], history);
+                const known = `${coreMemories ?? ""}\n${longTermMemories ?? ""}`;
+                const cooling = coolingPlans({
+                    characterId: character.id,
+                    plans: [...(known.match(/【近期要記得】[^\n]*/g) ?? []).flatMap(line => line.replace("【近期要記得】", "").split("；")).map(text => ({ text, loose: true })), ...promisedPlans(known)],
+                    history, now: now.getTime(), skip, offline: isOfflineMode, speaker: character.id,
+                    timeZone: normalizeTimeZone(loadRealWorldSettings().user.timeZone) || getSystemTimeZone(),
+                }).filter(plan => !rested.some(item => plan.words.some(word => word.includes(item.word) || item.word.includes(word))));
+                const overused = isOfflineMode ? [] : overusedTopics(history, skip, character.id).filter(word => !cooling.some(plan => plan.words.some(item => item.includes(word) || word.includes(item))));
+                return [...restedTopicLines(rested, overused, userName, character.name), ...coolingLines(cooling, userName, character.name)];
+            });
             if (lines.length) llmMessages.push({ role: "system", content: `### 先不要提的事\n${lines.map(line => `- ${line}`).join("\n")}` });
         } catch { /* 讀不到不影響回覆 */ }
     }

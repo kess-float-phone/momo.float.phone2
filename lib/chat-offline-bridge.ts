@@ -84,7 +84,7 @@ export function offlineProseRules(style: OfflineStyle = DEFAULT_OFFLINE_STYLE, d
   const inner = normalizeOfflineStyle(style) === "inner";
   return [
     `- **分段與對白**：段落分明、標點正確；對白另起一段、用「」，${dialogue}，穿插在動作和場景之間。`,
-    `- **配角**：場上{{user}}以外的配角可以說話、行動${inner ? "，也可以寫出他們的心思" : "，心思點到為止"}。`,
+    `- **配角**：場上{{user}}以外的配角可以說話、行動${inner ? "，也可以寫出他們的心思（換到誰就另起一段、看得出是誰的感受；{{char}}禁止知道別人沒說出口的心思）" : "，心思點到為止"}。`,
     "- **換著寫**：輕輕、微微、故意這類形容詞一輪最多用一次，句型和前幾輪錯開，多寫這個場景才有的細節。",
     "- **只寫發生過的**：{{user}}的言行只照{{user}}實際寫的，不替{{user}}編台詞、動作、處境或沒發生過的事。",
     USER_SPEECH_RULE,
@@ -376,7 +376,7 @@ export function buildStoryTurnReminder(input: StoryTurnReminderInput): string {
     userRef,
     // 篇幅交給劇情設定的字數（以前緊貼生成寫「每輪約 4–7 句」，常被讀成整段只寫幾句）
     "- 段落分明、標點正確；對白另起一段、用「」，穿插在動作和場景之間；篇幅照劇情設定的字數。",
-    `- 場上${userName}以外的配角可以說話、行動${allowInner ? "，也可以寫出他們的心思" : "，同樣只寫看得見的"}。`,
+    `- 場上${userName}以外的配角可以說話、行動${allowInner ? "，也可以寫出他們的心思（換到誰就另起一段、看得出是誰的感受；角色禁止知道別人沒說出口的心思）" : "，同樣只寫看得見的"}。`,
     "- 輕輕、微微、故意這類詞一輪最多一次，句型和前幾輪錯開，多寫此刻場景裡的細節。",
     `- ${userName}的言行只照${userName}實際寫的，不編${userName}沒說、沒做、沒遇到的事。`,
     USER_SPEECH_RULE.split("{{user}}").join(userName),
