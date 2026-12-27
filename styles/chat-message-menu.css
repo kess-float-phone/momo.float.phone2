@@ -4,7 +4,7 @@
   --menu-ink: var(--sheet-ink, var(--c-text-title));
   --menu-glass: var(--sheet-glass, var(--c-panel));
   --menu-rim: var(--sheet-line, var(--c-panel-border));
-  --menu-danger: #ffcfc8;
+  --menu-danger: var(--mist-danger-dark);
   position: fixed;
   z-index: 80;
   display: grid;

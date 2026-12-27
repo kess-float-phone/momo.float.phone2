@@ -304,6 +304,7 @@
   --mist-sheet: rgb(214 226 246 / 88%);          /* 彈窗、面板：厚一點 */
   --mist-solid: rgb(208 220 242);                /* 浮在清單上的列 */
   --mist-danger: rgb(104 14 28);
+  --mist-danger-dark: #ffcfc8;                   /* 深色玻璃上的刪除類 */
   --mist-good: rgb(12 60 42);
   --mist-warn: rgb(82 42 2);
 }
