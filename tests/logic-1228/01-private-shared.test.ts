@@ -111,7 +111,7 @@ test("對照 助手空白拒絕，30 段上限，刪除目前與最後會話後�
 const digits=unit("lib/number-draft.ts",{});
 function wallet(){
   const data=new Map(),env={window:new EventTarget()};
-  const w=unit("lib/wallet-storage.ts",{"./kv-db":{registerKvMigration(){},kvSet:(k:any,v:any)=>data.set(k,v),kvGet:(k:any)=>data.get(k)??null},
+  const w=unit("lib/wallet-storage.ts",{"./number-draft":digits,"./kv-db":{registerKvMigration(){},kvSet:(k:any,v:any)=>data.set(k,v),kvGet:(k:any)=>data.get(k)??null},
     "./currency":{resolveUserCurrency:()=>({}),formatCurrencyAmount:String}},env);
   const v=mount("wallet-panel.tsx","WalletPanel",{"@/lib/wallet-storage":w,"@/lib/number-draft":digits},env);
   const render=()=>v.render({}),click=(label:string)=>render().find(x=>x.type==="button"&&[x.props.children].flat().includes(label)).props.onClick();

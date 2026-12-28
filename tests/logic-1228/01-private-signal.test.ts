@@ -19,7 +19,7 @@ function tracker(){
   const kv=memory(),calls:any[]=[],queries:string[]=[];
   const history=[{role:"assistant",id:"tool",content:"未公開指令",mediaType:"tool_call"},{role:"assistant",id:"end",content:"謝謝你"}];
   const flags={result:"基調：1\n冷淡：無",gate:Promise.resolve()};
-  const m=unit("lib/mood-tracker.ts",{
+  const m=unit("lib/mood-tracker.ts",{"./tool-flow-message":unit("lib/tool-flow-message.ts",{}),
     "./kv-db":kv,"./chat-storage":{loadChatMessages:()=>history},"./auto-api-pause":{isAutoApiPaused:()=>false},
     "./settings-storage":{resolveAuxiliaryApiConfig:()=>({}),resolveUserIdentity:()=>({})},
     "./character-storage":{loadCharacters:()=>[{id:"a",name:"A"}]},"./real-world/prompt":{isAiSelfCharacter:()=>false},
@@ -79,7 +79,7 @@ test("P342 虛擬曆標籤遇關閉時間應移除",()=>{
 });
 function shop(){
   const state={orders:["a","b"].map(id=>({id,paymentRequestId:"r"+id,paymentStatus:"payment_requested"})),settings:{}};
-  const a=unit("lib/shopping-payment-request.ts",{"./shopping-storage":{loadShoppingState:()=>state,saveShoppingState:(v:any)=>Object.assign(state,v)}});
+  const a=unit("lib/shopping-payment-request.ts",{"./number-draft":unit("lib/number-draft.ts",{}),"./shopping-storage":{loadShoppingState:()=>state,saveShoppingState:(v:any)=>Object.assign(state,v)}});
   return {state,a};
 }
 test("P343 訂單與代付編號矛盾不可同時改兩筆",()=>{

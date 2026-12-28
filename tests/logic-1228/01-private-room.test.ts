@@ -246,7 +246,7 @@ function foreground(){
   const {env,send,log}=thread();
   const calls:string[]=[];
   const {splitAndSaveAIMessages}=pick("CALL_SYS_RE canCarryFoldedPanel regenerateVoiceMessageLabel buildAssistantActionEditMeta handleAIMediaAction splitAndSaveAIMessages",
-    {...env,parseAIResponse,throwIfGenerationStopped:noop,requestAutoScheduleSoon:noop,isRepeatedInnerThought:()=>false,
+    {...env,messages:log(),parseAIResponse,throwIfGenerationStopped:noop,requestAutoScheduleSoon:noop,isRepeatedInnerThought:()=>false,
      stripInvalidStickerParts:same,customStatusActive:false,buildAssistantMessageDraft:(_:any,d:any)=>d,
      isPendingChatGeneratedImageMessage:()=>false,window:{setTimeout,clearTimeout},VOICE_REGEN_TIMEOUT_MS:10000,
      generateChatCompletion:async(_:any,h:any,o:any)=>{calls.push(JSON.stringify([h,o.appTags]));return "口語版"},

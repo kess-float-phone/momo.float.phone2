@@ -1,4 +1,4 @@
-import {newChar} from "../memory/helpers/memory-kit";
+import * as digits from "../../lib/number-draft"; import {newChar} from "../memory/helpers/memory-kit";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
@@ -118,7 +118,7 @@ test("P107 代付卡已取消，明細也應有一致標示",()=>{
 });
 test("P108 入帳被拒不能留下一張已收款的卡",()=>{
   const b=bill("[轉帳:0.001:茶]");
-  const credit=localFn("components/chat/chat-room.tsx","creditIncomingMoneyMessage",{userIdentity:{name:"安"},
+  const credit=localFn("components/chat/chat-room.tsx","creditIncomingMoneyMessage",{...digits,userIdentity:{name:"安"},
     creditWalletBalance:wallet.creditWalletBalance,updateMessageMediaData:chat.updateMessageMediaData,recordCharMoney:noop,
     session:{isGroup:false,contactId:"c"}});
   const modal=b.ui.render("MediaDetailModal",{msg:b.msg,userName:"安",onClose:noop,onAccept:(m:any,_s:string,action:string)=>credit(m,action)});

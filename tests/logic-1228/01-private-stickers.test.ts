@@ -60,7 +60,7 @@ function mount(file:string, name:string, imports:Record<string,any>, env:Record<
 import {localFn} from "./extract";
 function setup(storage={}) {
   const map=new Map(),kv={kvGet:(k:string)=>map.get(k),kvSet:(k:string,v:string)=>map.set(k,v),registerKvMigration(){}};
-  const db=unit("lib/custom-sticker-storage.ts",{"./kv-db":kv,"./theme-storage":{
+  const db=unit("lib/custom-sticker-storage.ts",{"./clip-text":unit("lib/clip-text.ts",{}),"./kv-db":kv,"./theme-storage":{
     isAnimatedImageBlob:()=>true,checkAnimatedAssetSize:()=>null,deleteThemeAsset:async()=>{},saveThemeAssetFromBlob:async()=>"x",...storage
   }});
   const fx=unit("lib/chat-screen-effects.ts",{"./kv-db":kv});

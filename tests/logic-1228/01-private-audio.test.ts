@@ -101,7 +101,7 @@ function hold(){
  const fake={stop:()=>{log.push("stop");return stop},cancel:()=>log.push("cancel")};
  const hook=localFn("components/chat/use-hold-to-talk.ts","useHoldToTalk",{
     Date:{now:()=>now},useEffect:(fn:any)=>{clean=fn()},useState:(s:string)=>[s,(n:string)=>log.push(n)],useRef:(current:any)=>({current}),useCallback:(fn:any)=>fn,
-    MIN_RECORDING_MS:400,startCallRecording:()=>start,resolveCloudSttConfig:()=>({}),transcribeAudioBlob:async()=>{log.push("upload");return "收到"}});
+    MIN_RECORDING_MS:400,TOO_SHORT_MESSAGE:"說話時間太短，請按住說完再鬆開",startCallRecording:()=>start,resolveCloudSttConfig:()=>({}),transcribeAudioBlob:async()=>{log.push("upload");return "收到"}});
  const p=hook({canStart:()=>allowed,onTranscript:(s:string)=>log.push(s)}).pressHandlers;
  const e={preventDefault:noop,target:{},pointerId:1};p.onPointerDown(e);
  return {log,begin:async()=>{resolve(fake);await tick()},release:(ms=400,id=1)=>{now+=ms;p.onPointerUp({...e,pointerId:id})},

@@ -62,7 +62,7 @@ const tick=()=>new Promise(resolve=>setImmediate(resolve));
 const now=new Date("2024-02-29T12:00:00Z"),c="c";
 function model(output:any) {
   const data=new Map();const env:any={items:[],calls:0,output};
-  const imports={
+  const imports={"./number-draft":digits,
     "./kv-db":{kvGet:(k:string)=>data.get(k)??null,kvSet:(k:string,v:string)=>data.set(k,v)},
     "./character-storage":{loadCharacters:()=>[{id:c,name:"甲"}]},
     "./gone":{isCharacterGone:()=>false},"./auto-api-pause":{isAutoApiPaused:()=>false},
