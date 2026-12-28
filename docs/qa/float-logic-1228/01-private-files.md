@@ -2,7 +2,7 @@
 
 基準 [main · 69a1f2f2](https://github.com/kess-float-phone/momo.float.phone2/tree/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee)。逐行看過全檔才列在第一區。抽看、用測試載入、上一輪程式掃描都不算讀完。從前輪聊天清單加回聊天目錄與交叉依賴，後續循呼叫補列。其餘 App 未開始這輪複查。
 
-## 已逐行讀完 99 檔，共 37,404 行
+## 已逐行讀完 110 檔，共 41,953 行
 
 |檔案|全檔行數|讀取內容|
 |---|---:|---|
@@ -105,17 +105,25 @@
 |[lib/char-presence.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/char-presence.ts)|102|狀態、地點及主動限制|
 |[components/chat/reply-hold-banner.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/reply-hold-banner.tsx)|87|延後橫幅、硬叫與到期喚醒|
 |[components/chat/char-routine-section.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/char-routine-section.tsx)|134|作息編輯、星期切換、產生與清除|
+|[lib/tone-rule-text.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/tone-rule-text.ts)|2|內建口氣規則|
+|[lib/tone-rule.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/tone-rule.ts)|14|台灣用語設定及重複注入檢查|
+|[lib/user-now-text.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/user-now-text.ts)|20|使用者時區、時間感知與非法日期|
+|[lib/character-types.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/character-types.ts)|38|角色卡、語氣、筆跡與時區欄位|
+|[lib/character-worldbook-transfer.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/character-worldbook-transfer.ts)|204|角色攜帶世界書、重用、上限與位置還原|
+|[lib/sillytavern-worldbook.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/sillytavern-worldbook.ts)|213|世界書形狀與關鍵字、旗標、次要條件轉換|
+|[lib/character-storage.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/character-storage.ts)|509|角色快取、清理、JSON 與 PNG 匯入匯出|
+|[lib/settings-types.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/settings-types.ts)|499|世界書、角色、預設、生成設定與工具欄位|
+|[lib/settings-storage.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/settings-storage.ts)|1386|綁定層級、角色與世界書匯入、預設、API 和追發|
+|[components/settings/worldbook-manager.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/settings/worldbook-manager.tsx)|1586|私聊依賴的世界書開關、條目匯入替換、覆蓋及刪除|
+|[lib/batch-import.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/batch-import.ts)|78|同名衝突決策、複製與統計|
 
 ## 部分讀取，尚未完成
 
 僅列可逐段核對的範圍，其他區段仍待讀。
 
 - [components/chat/chat-settings-panel.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-settings-panel.tsx)　230–291、390–431、504–590、955–1007、1264–1336、1980–2038（全檔 2342 行）
-- [lib/character-storage.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/character-storage.ts)　28–63（全檔 509 行）
-- [components/settings/worldbook-manager.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/settings/worldbook-manager.tsx)　1368–1391（僅核對機率選項）（全檔 1586 行）
-- [lib/settings-storage.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/settings-storage.ts)　1235–1307（追問設定與輸入取值）（全檔 1386 行）
 
-## 仍待逐檔通讀（含共用與同目錄子頁），117 檔
+## 仍待逐檔通讀（含共用與同目錄子頁），110 檔
 
 - `components/chat-plugin-bootstrap.tsx`（38 行）
 - `components/chat-reasoning-visibility-controller.tsx`（213 行）
@@ -198,8 +206,6 @@
 - `lib/bubble-fit.ts`（144 行）
 - `lib/call-vibration.ts`（33 行）
 - `lib/char-goals.ts`（171 行）
-- `lib/character-types.ts`（38 行）
-- `lib/character-worldbook-transfer.ts`（204 行）
 - `lib/chat-plugin-docs.ts`（171 行）
 - `lib/chat-plugin-loader.ts`（66 行）
 - `lib/chat-plugin-runtime.ts`（628 行）
@@ -224,13 +230,8 @@
 - `lib/npc-generator.ts`（329 行）
 - `lib/offline-prompt-builder.ts`（73 行）
 - `lib/offline-shortcut-capability.ts`（210 行）
-- `lib/settings-types.ts`（499 行）
-- `lib/sillytavern-worldbook.ts`（213 行）
 - `lib/sticker-data.ts`（119 行）
 - `lib/stream-preview.ts`（79 行）
-- `lib/tone-rule-text.ts`（2 行）
-- `lib/tone-rule.ts`（14 行）
-- `lib/user-now-text.ts`（20 行）
 - `lib/voice-models.ts`（49 行）
 - `lib/watch-captions.ts`（235 行）
 - `lib/watch-together.ts`（199 行）

@@ -2,7 +2,7 @@
 
 給 Evan　[閱讀紀錄（已讀、部分、未讀）](./01-private-files.md) · [前一輪報告](./01-chat.md) · [本輪 main](https://github.com/kess-float-phone/momo.float.phone2/tree/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee)
 
-目前逐行讀完 **99 檔、37,404 行**，以下有 **142 個可重現的失敗案例、29 個通過的對照**。按測例計數，有些共用原因。這是私聊的階段紀錄，還沒換到群聊。其他 App 與先前兩種耗電模式的結論不在這個數字裡。
+目前逐行讀完 **110 檔、41,953 行**，以下有 **159 個可重現的失敗案例、31 個通過的對照**。按測例計數，有些共用原因。這是私聊的階段紀錄，還沒換到群聊。其他 App 與先前兩種耗電模式的結論不在這個數字裡。
 
 優先看 **P01、P03、P04、P38、P39** 的可見範圍及 **P08、P10** 的資料去向。這些情況會讓角色讀到刪掉的話、採用收回的照片，或讓部分歷史從目前會話消失。
 
@@ -11,6 +11,8 @@
 訊息氣泡先看 **P103–P106** 的代付重扣、失效和顯示差異，以及 **P109** 的引用殘留。使用隔離的本機錢包、轉譯後的元件和模擬的媒體及語音來源，兩個舊視窗以兩份事件處理函式重現。
 
 角色反應建議先看 **P122、P125、P136、P138–P139**。把收回與可見性判斷套在情緒、長度、連傳計數和話題更新前。讓角色依實際可讀的對話調整語氣。P133–P134、P141 是提示詞選材，已驗證程式產生或漏掉哪些線索，未測遠端成文。
+
+角色卡先看 **P143–P144、P150–P152、P155、P157**。書籍開關在還原、重用與單條匯入時有不同結果，應在組裝前保留原本的可見範圍。這批測試查到資料讀回、綁定、啟動或過濾階段，沒有把測試內容送往模型。
 
 ## 在受測版本重跑
 
@@ -24,6 +26,7 @@ npm ci
 TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-alive.test.ts
 TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-background.test.ts
 TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-bubble.test.ts
+TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-cards.test.ts
 TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-context.test.ts
 TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-engine.test.ts
 TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-entry.test.ts
@@ -39,15 +42,15 @@ TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-storage.test.ts
 
 |項目|這次已驗證與待查|
 |---|---|
-|輸入|P15–P20，另驗證 BOM、CRLF、表情、0、負數、小數、千分位和全形數字作為聊天文字的保留。金額與組字見 P46、P47、P49。另見 P55、P67、P73–P76。 P81、P82、P97。 P111、P112、P120。 P140、P142。|
+|輸入|P15–P20，另驗證 BOM、CRLF、表情、0、負數、小數、千分位和全形數字作為聊天文字的保留。金額與組字見 P46、P47、P49。另見 P55、P67、P73–P76。 P81、P82、P97。 P111、P112、P120。 P140、P142。 P145–P148。|
 |日期|P06、P09、P17、P20，含隔日、月底、閏年、跨年、時區、界線。另測週日跨週一、P27–P32 的未來與跨時區場景，未測所有週首設定。P51 另測時區巨集。跨回合間隔見 P62。  P113。 P123、P126–P132、P137，另驗週日夜班跨週一元旦及尼泊爾時差。|
-|清單|P07、P08、P11、P12、P15、P16，含 0、1、重複、同分、12 和 13 人。另測 P45 的 10 筆界線。P52、P57、P63、P78 核對上限、分段與重複。 P91、P98。 P109、P110。 P122。|
-|時機|P04、P07、P10、P13、P14，控制資料何時回來，測切換、取消、刪除和重複提交。另見 P21–P23、P26、P35 記錄遲到與寫入衝突，另有 P48 選圖先後，未做雙實體分頁或裝置回收。P53、P70、P71、P77–P80。另測真實函式拒絕第二次啟動、599 與 600 毫秒界線。 P84、P85、P87、P93、P96。 P103–P105、P115–P117、P121。 P124、P125。|
-|條件|P05、P06、P11、P15，含接受拒絕同時成立、正好到上限和超過上限。P40–P43、P50 檢查世界書比對、正則和同名。P61、P67、P69、P76。 P94、P101。 P114。 P133–P137、P141。|
+|清單|P07、P08、P11、P12、P15、P16，含 0、1、重複、同分、12 和 13 人。另測 P45 的 10 筆界線。P52、P57、P63、P78 核對上限、分段與重複。 P91、P98。 P109、P110。 P122。 P149、P158。|
+|時機|P04、P07、P10、P13、P14，控制資料何時回來，測切換、取消、刪除和重複提交。另見 P21–P23、P26、P35 記錄遲到與寫入衝突，另有 P48 選圖先後，未做雙實體分頁或裝置回收。P53、P70、P71、P77–P80。另測真實函式拒絕第二次啟動、599 與 600 毫秒界線。 P84、P85、P87、P93、P96。 P103–P105、P115–P117、P121。 P124、P125。 P143–P144。|
+|條件|P05、P06、P11、P15，含接受拒絕同時成立、正好到上限和超過上限。P40–P43、P50 檢查世界書比對、正則和同名。P61、P67、P69、P76。 P94、P101。 P114。 P133–P137、P141。 P150–P154。|
 |算錢和次數|P07、P12、P16，已檢未讀、記憶和匯入數。P46、P47 已測轉帳視窗送出的金額，已驗重按收款與事後退回不再生效。實際餘額尚待核對。P60、P64、P71、P74、P75。 P88、P100、P101 止於訊息狀態、請求與標記。 P103–P108 已比對測試錢包的實際餘額、交易數和卡面，含餘額不足的對照。 P122 對照有效三則。|
-|一致|P03、P05、P09、P12，對照兩種刪除、解析和實存、列表活動時間及未讀數。另見 P33、P34、P36、P37 的設定覆蓋、草稿和記憶進度，P44、P45 的歷史摘要及補入。P54、P65、P68、P69。 P86、P92、P99。 P107、P118、P119。 P125、P129。|
-|誰看得到|P01–P04，含未送達信件、系統指令、引用及已收回照片，P38、P39 檢查未讀收回後的世界書與巨集。在測試資料中重現，未向任何真人或模型發送。P58、P59、P72 為角色內部內容誤進正文。 P89、P90 為收回後本機仍可見。 P109。 P122、P135、P138、P139。|
-|失敗時|P10、P16，檢查重試回填與空匯入。另以 Dexie 表替身讓第一塊寫入失敗再重試，見 P21–P23。未覆蓋所有故障、提示與草稿。P53、P56、P66、P77–P80。對照實際讀取器拋錯時保留文字且不重送。 P83、P94、P95、P102。 P117。|
+|一致|P03、P05、P09、P12，對照兩種刪除、解析和實存、列表活動時間及未讀數。另見 P33、P34、P36、P37 的設定覆蓋、草稿和記憶進度，P44、P45 的歷史摘要及補入。P54、P65、P68、P69。 P86、P92、P99。 P107、P118、P119。 P125、P129。 P155–P156、P159。|
+|誰看得到|P01–P04，含未送達信件、系統指令、引用及已收回照片，P38、P39 檢查未讀收回後的世界書與巨集。在測試資料中重現，未向任何真人或模型發送。P58、P59、P72 為角色內部內容誤進正文。 P89、P90 為收回後本機仍可見。 P109。 P122、P135、P138、P139。 P150、P152、P155、P157。|
+|失敗時|P10、P16，檢查重試回填與空匯入。另以 Dexie 表替身讓第一塊寫入失敗再重試，見 P21–P23。未覆蓋所有故障、提示與草稿。P53、P56、P66、P77–P80。對照實際讀取器拋錯時保留文字且不重送。 P83、P94、P95、P102。 P117。 P145、P149。|
 
 ## 已跑出來的案例
 
@@ -1186,6 +1189,142 @@ TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-storage.test.ts
 - **重現**　在原廠舊版長度規則同一行加「但只對會議生效」，執行規則相容處理。
 - **現在**　原文部分被新規則取代，註解殘留。
 - **應有**　只換完全沒改過的整行。影響生成時規則，沒有改本機設定。
+
+### [P143](../../../tests/logic-1228/01-private-cards.test.ts#L13)　高　剛刪掉的舊角色又回來
+
+[lib/character-storage.ts:58-61](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/character-storage.ts#L58-L61) · [lib/character-storage.ts:76-90](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/character-storage.ts#L76-L90)
+
+- **重現**　讀取缺 wechatID 的舊卡，當輪立即存空清單，等補欄位的計時器。
+- **現在**　再次讀取仍有一張卡。
+- **應有**　只補仍在的卡，不恢復刪除內容。
+
+### [P144](../../../tests/logic-1228/01-private-cards.test.ts#L17)　高　補舊資料覆蓋新的人設
+
+[lib/character-storage.ts:58-61](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/character-storage.ts#L58-L61) · [lib/character-storage.ts:76-90](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/character-storage.ts#L76-L90)
+
+- **重現**　同上，改為將艦長更新成副艦長。
+- **現在**　計時器跑完又是艦長。
+- **應有**　保留最後一次更新。
+
+### [P145](../../../tests/logic-1228/01-private-cards.test.ts#L21)　中　一張卡的壞頭像讓整份名單空白
+
+[lib/character-storage.ts:48-82](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/character-storage.ts#L48-L82) · [lib/character-storage.ts:127-134](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/character-storage.ts#L127-L134)
+
+- **重現**　舊儲存放一張正常卡及一張 avatar 為物件的卡。
+- **現在**　讀取結果連正常卡都消失，未驗到磁碟刪除。
+- **應有**　單獨捨棄壞頭像或壞卡。
+
+### [P146](../../../tests/logic-1228/01-private-cards.test.ts#L25)　中　空白描述吃掉有效人設
+
+[lib/character-storage.ts:223](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/character-storage.ts#L223) · [lib/character-storage.ts:241-243](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/character-storage.ts#L241-L243)
+
+- **重現**　卡上同時有空格換行的 description 及 persona 醫師。
+- **現在**　解析後人設只剩空白。
+- **應有**　優先採用非空白文字。
+
+### [P147](../../../tests/logic-1228/01-private-cards.test.ts#L28)　低　物件被當成角色名
+
+[lib/character-storage.ts:221-223](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/character-storage.ts#L221-L223) · [lib/character-storage.ts:241-243](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/character-storage.ts#L241-L243)
+
+- **重現**　只給 name 為空物件的 JSON。
+- **現在**　通過卡片檢查，取名 [object Object]。
+- **應有**　要求可用的名字或人設。
+
+### [P148](../../../tests/logic-1228/01-private-cards.test.ts#L31)　低　PNG 頭像首字表情被切半
+
+[lib/character-storage.ts:426-437](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/character-storage.ts#L426-L437) · [lib/character-storage.ts:470](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/character-storage.ts#L470)
+
+- **重現**　無頭像，用 🌻晴 匯出，記錄傳給畫布的字。
+- **現在**　只給半個代理對。
+- **應有**　畫完整的 🌻。
+
+### [P149](../../../tests/logic-1228/01-private-cards.test.ts#L47)　中　角色卡帶第 31 本書時靜默少一本
+
+[lib/character-worldbook-transfer.ts:27](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/character-worldbook-transfer.ts#L27) · [lib/character-worldbook-transfer.ts:52-64](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/character-worldbook-transfer.ts#L52-L64) · [lib/character-worldbook-transfer.ts:74-77](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/character-worldbook-transfer.ts#L74-L77)
+
+- **重現**　私聊專屬掛 31 本，收集後讀回同一份 JSON。
+- **現在**　匯出 31 本只讀回 30 本，0、1、30 正常。
+- **應有**　對齊上限，超出時明示哪些沒帶入。
+
+### [P150](../../../tests/logic-1228/01-private-cards.test.ts#L56)　高　停用的世界書隨卡還原後變成可讀
+
+[lib/character-worldbook-transfer.ts:142-155](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/character-worldbook-transfer.ts#L142-L155) · [lib/character-worldbook-transfer.ts:178-186](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/character-worldbook-transfer.ts#L178-L186) · [lib/worldbook-groups.ts:76-80](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/worldbook-groups.ts#L76-L80)
+
+- **重現**　卡內私聊書關閉，本機有同名同條目已開的書，還原再解析綁定及過濾。
+- **現在**　沿用既有書，通過 1 本。
+- **應有**　卡上關閉狀態應維持，勿影響舊書。
+
+### [P151](../../../tests/logic-1228/01-private-cards.test.ts#L57)　中　本機有停用本時新角色少讀內容
+
+[lib/character-worldbook-transfer.ts:142-155](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/character-worldbook-transfer.ts#L142-L155) · [lib/character-worldbook-transfer.ts:178-186](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/character-worldbook-transfer.ts#L178-L186)
+
+- **重現**　和 P150 相反，卡開、本機關。
+- **現在**　可讀 0 本。
+- **應有**　新角色應可讀 1 本，舊角色維持關閉。
+
+### [P152](../../../tests/logic-1228/01-private-cards.test.ts#L58)　高　酒館格式往返重開整本書
+
+[components/settings/worldbook-manager.tsx:594-599](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/settings/worldbook-manager.tsx#L594-L599) · [lib/sillytavern-worldbook.ts:145-152](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/sillytavern-worldbook.ts#L145-L152) · [lib/sillytavern-worldbook.ts:183-212](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/sillytavern-worldbook.ts#L183-L212)
+
+- **重現**　關整本，匯出酒館格式，再解析並過濾。
+- **現在**　沒有帶回停用狀態，整本通過。
+- **應有**　保留整本開關或在重新啟用前明示。
+
+### [P153](../../../tests/logic-1228/01-private-cards.test.ts#L62)　中　酒館單一含逗號的詞被拆成兩個條件
+
+[lib/sillytavern-worldbook.ts:40-54](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/sillytavern-worldbook.ts#L40-L54) · [lib/llm-prompt-assembler.ts:1527-1529](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/llm-prompt-assembler.ts#L1527-L1529)
+
+- **重現**　匯入鍵陣列只有「紅,藍」一項，聊天只說紅。
+- **現在**　條目啟動。
+- **應有**　保留原本單一詞的邊界。
+
+### [P154](../../../tests/logic-1228/01-private-cards.test.ts#L66)　中　酒館匯入會丟多行正則旗標
+
+[lib/sillytavern-worldbook.ts:46-55](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/sillytavern-worldbook.ts#L46-L55) · [lib/llm-prompt-assembler.ts:1537-1545](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/llm-prompt-assembler.ts#L1537-L1545)
+
+- **重現**　鍵設 /^ABC/m，聊天第二行開頭為 ABC。
+- **現在**　未命中。
+- **應有**　保留 m 讓每行開頭都能匹配。
+
+### [P155](../../../tests/logic-1228/01-private-cards.test.ts#L72)　高　酒館單條匯入把停用條目打開
+
+[components/settings/worldbook-manager.tsx:656-674](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/settings/worldbook-manager.tsx#L656-L674) · [lib/sillytavern-worldbook.ts:86-95](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/sillytavern-worldbook.ts#L86-L95)
+
+- **重現**　同一份 enabled=false 條目分別整本及單條匯入。
+- **現在**　整本判為停用，單條判為啟用。
+- **應有**　兩條路徑一致停用。
+
+### [P156](../../../tests/logic-1228/01-private-cards.test.ts#L76)　中　單條匯入忽略次要關鍵字
+
+[components/settings/worldbook-manager.tsx:656-691](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/settings/worldbook-manager.tsx#L656-L691) · [lib/sillytavern-worldbook.ts:105-111](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/sillytavern-worldbook.ts#L105-L111)
+
+- **重現**　酒館主鍵天還須含雨，只說天。
+- **現在**　整本不觸發，單條觸發。
+- **應有**　兩者都等雨出現。
+
+### [P157](../../../tests/logic-1228/01-private-cards.test.ts#L80)　高　單條還原遺失「他還不知道」
+
+[components/settings/worldbook-manager.tsx:656-691](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/settings/worldbook-manager.tsx#L656-L691) · [components/settings/worldbook-manager.tsx:1311-1316](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/settings/worldbook-manager.tsx#L1311-L1316) · [lib/sillytavern-worldbook.ts:125-126](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/sillytavern-worldbook.ts#L125-L126) · [lib/sillytavern-worldbook.ts:184-185](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/sillytavern-worldbook.ts#L184-L185)
+
+- **重現**　勾隱藏，匯出酒館格式，取出第一條由單條匯入，執行送出前過濾。
+- **現在**　隱藏標記丟失，書通過過濾。
+- **應有**　還原隱藏設定，未揭露前過濾掉。
+
+### [P158](../../../tests/logic-1228/01-private-cards.test.ts#L84)　高　匯入同編號條目後刪一筆連另一筆也消失
+
+[lib/settings-storage.ts:455-457](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/settings-storage.ts#L455-L457) · [components/settings/worldbook-manager.tsx:758-762](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/settings/worldbook-manager.tsx#L758-L762)
+
+- **重現**　同本書匯入 uid 相同的甲乙，刪第一條。
+- **現在**　兩條都消失。
+- **應有**　匯入時分配不同編號，留下乙。
+
+### [P159](../../../tests/logic-1228/01-private-cards.test.ts#L90)　中　刪除 API 後殘留重排序綁定
+
+[lib/settings-storage.ts:1047-1062](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/settings-storage.ts#L1047-L1062) · [lib/settings-types.ts:381](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/settings-types.ts#L381)
+
+- **重現**　向量及重排序綁同一配置，執行清理引用。
+- **現在**　向量欄清空，重排序仍存原編號。
+- **應有**　一併清空，避免留下失效參照。
 
 ## 懷疑（未列入失敗數）
 
