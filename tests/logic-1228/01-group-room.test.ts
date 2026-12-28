@@ -88,10 +88,10 @@ test("對照 一般群組可以停止生成",()=>assert.equal(stop({}),1));
 test("G01 圍觀時可按的停止鍵要有效",()=>assert.equal(stop({isSpectator:true}),1));
 test("G02 禁言時可按的停止鍵要有效",()=>assert.equal(stop({muteUntilMs:Date.now()+60000}),1));
 function pay(claimer:string,isRetracted:boolean){
- const session={id:"g",isGroup:true,participantIds:["a","b"]};
+ const session={id:newChar().sid,isGroup:true,participantIds:["a","b"]};
  const changes:any[]=[],orders:any[]=[];
- const item={id:"m",role:"user",isRetracted,mediaType:"payment_request",mediaData:{status:"pending",paymentRequesterName:"我",shoppingOrderId:"ord",paymentRequestId:"req"}};
- const {handleGroupPaymentRequestAction}=pick("getMsgSender handleGroupPaymentRequestAction",{session,groupExtrasOf,userIdentity:{name:"我"},loadChatMessages:()=>[item],
+ const item=storage.pushChatMessage({sessionId:session.id,content:"",role:"user",isRetracted,mediaType:"payment_request",mediaData:{status:"pending",paymentRequesterName:"我",shoppingOrderId:"ord",paymentRequestId:"req"}});
+ const {handleGroupPaymentRequestAction}=pick("getMsgSender handleGroupPaymentRequestAction",{...money,messages:[item],session,groupExtrasOf,userIdentity:{name:"我"},loadChatMessages:()=>[item],
   settleShoppingPaymentRequest:(o:any)=>orders.push(o),updateMessageMediaData:(_:any,x:any)=>changes.push(x.status),
   groupCharacters:[{id:"a",name:"甲"},{id:"b",name:"乙"}],pushChatMessage:same,buildAssistantActionEditMeta:()=>({}),setMessages:noop});
  handleGroupPaymentRequestAction("accept",claimer,"我");
@@ -101,9 +101,9 @@ test("對照 群內成員接受有效代付",()=>assert.deepEqual(pay("甲",fals
 test("G03 已收回的群代付不能再送去結算",()=>assert.deepEqual(pay("甲",true),[0,[]]));
 test("G04 非群成員不能成為代付人",()=>assert.deepEqual(pay("丙",false),[0,[]]));
 function packet(claimer:string){
- const session={id:"g",isGroup:true,participantIds:["a","b"]},log:any[]=[];
- const item={id:"m",role:"user",mediaType:"red_packet",mediaData:{status:"pending",amount:20}};
- const {handleGroupMoneyAction}=pick("getMsgSender moneySenderOf moneyEligibleCount handleGroupMoneyAction",{...money,session,groupExtrasOf,userIdentity:{name:"我"},loadChatMessages:()=>[item],
+ const session={id:newChar().sid,isGroup:true,participantIds:["a","b"]},log:any[]=[];
+ const item=storage.pushChatMessage({sessionId:session.id,content:"",role:"user",mediaType:"red_packet",mediaData:{status:"pending",amount:20}});
+ const {handleGroupMoneyAction}=pick("getMsgSender moneySenderOf moneyEligibleCount handleGroupMoneyAction",{...money,messages:[item],session,groupExtrasOf,userIdentity:{name:"我"},loadChatMessages:()=>[item],
   groupCharacters:[{id:"a",name:"甲"},{id:"b",name:"乙"}],claimRedPacket:(_:any,c:string)=>{log.push(c);return undefined},setMessages:noop});
  handleGroupMoneyAction("red_packet",true,claimer,"我");
  return log;
