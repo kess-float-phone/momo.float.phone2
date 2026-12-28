@@ -2,7 +2,7 @@
 
 給 Evan　[閱讀紀錄（已讀、部分、未讀）](./01-private-files.md) · [前一輪報告](./01-chat.md) · [本輪 main](https://github.com/kess-float-phone/momo.float.phone2/tree/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee)
 
-目前逐行讀完 **110 檔、41,953 行**，以下有 **159 個可重現的失敗案例、31 個通過的對照**。按測例計數，有些共用原因。這是私聊的階段紀錄，還沒換到群聊。其他 App 與先前兩種耗電模式的結論不在這個數字裡。
+目前逐行讀完 **124 檔、44,255 行**，以下有 **175 個可重現的失敗案例、33 個通過的對照**。按測例計數，有些共用原因。這是私聊的階段紀錄，還沒換到群聊。其他 App 與先前兩種耗電模式的結論不在這個數字裡。
 
 優先看 **P01、P03、P04、P38、P39** 的可見範圍及 **P08、P10** 的資料去向。這些情況會讓角色讀到刪掉的話、採用收回的照片，或讓部分歷史從目前會話消失。
 
@@ -13,6 +13,8 @@
 角色反應建議先看 **P122、P125、P136、P138–P139**。把收回與可見性判斷套在情緒、長度、連傳計數和話題更新前。讓角色依實際可讀的對話調整語氣。P133–P134、P141 是提示詞選材，已驗證程式產生或漏掉哪些線索，未測遠端成文。
 
 角色卡先看 **P143–P144、P150–P152、P155、P157**。書籍開關在還原、重用與單條匯入時有不同結果，應在組裝前保留原本的可見範圍。這批測試查到資料讀回、綁定、啟動或過濾階段，沒有把測試內容送往模型。
+
+名片和好友申請先看 **P160、P163、P170–P172**。其中 P171–P172 執行聯絡人的實際表單事件，讀取預填文字。P163–P164 驗的是申請解析器收到指定文字的結果，未證實遠端服務會回傳這些格式。
 
 ## 在受測版本重跑
 
@@ -30,6 +32,7 @@ TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-cards.test.ts
 TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-context.test.ts
 TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-engine.test.ts
 TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-entry.test.ts
+TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-friends.test.ts
 TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-prompt.test.ts
 TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-retry.test.ts
 TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-room.test.ts
@@ -42,15 +45,15 @@ TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-storage.test.ts
 
 |項目|這次已驗證與待查|
 |---|---|
-|輸入|P15–P20，另驗證 BOM、CRLF、表情、0、負數、小數、千分位和全形數字作為聊天文字的保留。金額與組字見 P46、P47、P49。另見 P55、P67、P73–P76。 P81、P82、P97。 P111、P112、P120。 P140、P142。 P145–P148。|
-|日期|P06、P09、P17、P20，含隔日、月底、閏年、跨年、時區、界線。另測週日跨週一、P27–P32 的未來與跨時區場景，未測所有週首設定。P51 另測時區巨集。跨回合間隔見 P62。  P113。 P123、P126–P132、P137，另驗週日夜班跨週一元旦及尼泊爾時差。|
-|清單|P07、P08、P11、P12、P15、P16，含 0、1、重複、同分、12 和 13 人。另測 P45 的 10 筆界線。P52、P57、P63、P78 核對上限、分段與重複。 P91、P98。 P109、P110。 P122。 P149、P158。|
-|時機|P04、P07、P10、P13、P14，控制資料何時回來，測切換、取消、刪除和重複提交。另見 P21–P23、P26、P35 記錄遲到與寫入衝突，另有 P48 選圖先後，未做雙實體分頁或裝置回收。P53、P70、P71、P77–P80。另測真實函式拒絕第二次啟動、599 與 600 毫秒界線。 P84、P85、P87、P93、P96。 P103–P105、P115–P117、P121。 P124、P125。 P143–P144。|
-|條件|P05、P06、P11、P15，含接受拒絕同時成立、正好到上限和超過上限。P40–P43、P50 檢查世界書比對、正則和同名。P61、P67、P69、P76。 P94、P101。 P114。 P133–P137、P141。 P150–P154。|
-|算錢和次數|P07、P12、P16，已檢未讀、記憶和匯入數。P46、P47 已測轉帳視窗送出的金額，已驗重按收款與事後退回不再生效。實際餘額尚待核對。P60、P64、P71、P74、P75。 P88、P100、P101 止於訊息狀態、請求與標記。 P103–P108 已比對測試錢包的實際餘額、交易數和卡面，含餘額不足的對照。 P122 對照有效三則。|
-|一致|P03、P05、P09、P12，對照兩種刪除、解析和實存、列表活動時間及未讀數。另見 P33、P34、P36、P37 的設定覆蓋、草稿和記憶進度，P44、P45 的歷史摘要及補入。P54、P65、P68、P69。 P86、P92、P99。 P107、P118、P119。 P125、P129。 P155–P156、P159。|
-|誰看得到|P01–P04，含未送達信件、系統指令、引用及已收回照片，P38、P39 檢查未讀收回後的世界書與巨集。在測試資料中重現，未向任何真人或模型發送。P58、P59、P72 為角色內部內容誤進正文。 P89、P90 為收回後本機仍可見。 P109。 P122、P135、P138、P139。 P150、P152、P155、P157。|
-|失敗時|P10、P16，檢查重試回填與空匯入。另以 Dexie 表替身讓第一塊寫入失敗再重試，見 P21–P23。未覆蓋所有故障、提示與草稿。P53、P56、P66、P77–P80。對照實際讀取器拋錯時保留文字且不重送。 P83、P94、P95、P102。 P117。 P145、P149。|
+|輸入|P15–P20，另驗證 BOM、CRLF、表情、0、負數、小數、千分位和全形數字作為聊天文字的保留。金額與組字見 P46、P47、P49。另見 P55、P67、P73–P76。 P81、P82、P97。 P111、P112、P120。 P140、P142。 P145–P148。 P171–P175。|
+|日期|P06、P09、P17、P20，含隔日、月底、閏年、跨年、時區、界線。另測週日跨週一、P27–P32 的未來與跨時區場景，未測所有週首設定。P51 另測時區巨集。跨回合間隔見 P62。  P113。 P123、P126–P132、P137，另驗週日夜班跨週一元旦及尼泊爾時差。 P173–P175 驗日期偏移量。|
+|清單|P07、P08、P11、P12、P15、P16，含 0、1、重複、同分、12 和 13 人。另測 P45 的 10 筆界線。P52、P57、P63、P78 核對上限、分段與重複。 P91、P98。 P109、P110。 P122。 P149、P158。 P165、P170。|
+|時機|P04、P07、P10、P13、P14，控制資料何時回來，測切換、取消、刪除和重複提交。另見 P21–P23、P26、P35 記錄遲到與寫入衝突，另有 P48 選圖先後，未做雙實體分頁或裝置回收。P53、P70、P71、P77–P80。另測真實函式拒絕第二次啟動、599 與 600 毫秒界線。 P84、P85、P87、P93、P96。 P103–P105、P115–P117、P121。 P124、P125。 P143–P144。 P161、P165–P168。|
+|條件|P05、P06、P11、P15，含接受拒絕同時成立、正好到上限和超過上限。P40–P43、P50 檢查世界書比對、正則和同名。P61、P67、P69、P76。 P94、P101。 P114。 P133–P137、P141。 P150–P154。 P163、P164。|
+|算錢和次數|P07、P12、P16，已檢未讀、記憶和匯入數。P46、P47 已測轉帳視窗送出的金額，已驗重按收款與事後退回不再生效。實際餘額尚待核對。P60、P64、P71、P74、P75。 P88、P100、P101 止於訊息狀態、請求與標記。 P103–P108 已比對測試錢包的實際餘額、交易數和卡面，含餘額不足的對照。 P122 對照有效三則。 P165、P167。|
+|一致|P03、P05、P09、P12，對照兩種刪除、解析和實存、列表活動時間及未讀數。另見 P33、P34、P36、P37 的設定覆蓋、草稿和記憶進度，P44、P45 的歷史摘要及補入。P54、P65、P68、P69。 P86、P92、P99。 P107、P118、P119。 P125、P129。 P155–P156、P159。 P169、P171。|
+|誰看得到|P01–P04，含未送達信件、系統指令、引用及已收回照片，P38、P39 檢查未讀收回後的世界書與巨集。在測試資料中重現，未向任何真人或模型發送。P58、P59、P72 為角色內部內容誤進正文。 P89、P90 為收回後本機仍可見。 P109。 P122、P135、P138、P139。 P150、P152、P155、P157。 P160–P164、P170–P172。|
+|失敗時|P10、P16，檢查重試回填與空匯入。另以 Dexie 表替身讓第一塊寫入失敗再重試，見 P21–P23。未覆蓋所有故障、提示與草稿。P53、P56、P66、P77–P80。對照實際讀取器拋錯時保留文字且不重送。 P83、P94、P95、P102。 P117。 P145、P149。 P161、P166。|
 
 ## 已跑出來的案例
 
@@ -1325,6 +1328,134 @@ TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-storage.test.ts
 - **重現**　向量及重排序綁同一配置，執行清理引用。
 - **現在**　向量欄清空，重排序仍存原編號。
 - **應有**　一併清空，避免留下失效參照。
+
+### [P160](../../../tests/logic-1228/01-private-friends.test.ts#L69)　高　建立名片時把未讀收回的文字用來生成人設
+
+[lib/contact-card.ts:40-46](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/contact-card.ts#L40-L46) · [lib/contact-card.ts:56-66](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/contact-card.ts#L56-L66) · [components/chat/contact-card-generate-flow.tsx:45-50](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/contact-card-generate-flow.tsx#L45-L50)
+
+- **重現**　送私人片段，未讀就收回，再發名片，讀建檔用的摘錄。
+- **現在**　仍有私人片段。
+- **應有**　摘錄前套用收回可見範圍。
+
+### [P161](../../../tests/logic-1228/01-private-friends.test.ts#L75)　高　名片已刪時誤拿後來的私聊
+
+[lib/contact-card.ts:56-66](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/contact-card.ts#L56-L66)
+
+- **重現**　刪除名片後繼續聊天，再以舊名片編號取摘錄。
+- **現在**　改讀目前最新的私人對話。
+- **應有**　缺來源就中止或不提供摘錄。
+
+### [P162](../../../tests/logic-1228/01-private-friends.test.ts#L80)　中　推薦摘要夾帶舊訊息內心
+
+[lib/contact-card.ts:40-46](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/contact-card.ts#L40-L46) · [lib/hidden-blocks.ts:231-246](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/hidden-blocks.ts#L231-L246)
+
+- **重現**　推薦原文內含隱藏區，對照折疊後的正文。
+- **現在**　正文只有推薦，建檔摘要還含內心。
+- **應有**　按可見的推薦內容建立配角。
+
+### [P163](../../../tests/logic-1228/01-private-friends.test.ts#L89)　高　只想過加好友也會發申請
+
+[lib/friend-request-engine.ts:191-200](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/friend-request-engine.ts#L191-L200)
+
+- **重現**　生成結果只有內心提到完整申請，外面寫放棄，呼叫解析。
+- **現在**　回傳 add。
+- **應有**　只從外面的明確選擇建立申請。
+
+### [P164](../../../tests/logic-1228/01-private-friends.test.ts#L92)　高　信件內容被誤認為好友申請
+
+[lib/friend-request-engine.ts:191-200](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/friend-request-engine.ts#L191-L200)
+
+- **重現**　申請標記只在五天後寄達的信裡，正文寫放棄。
+- **現在**　解析成當下要加好友。
+- **應有**　先移除信再辨識動作。
+
+### [P165](../../../tests/logic-1228/01-private-friends.test.ts#L95)　中　同一份申請被接受兩次
+
+[lib/friend-request-engine.ts:93-118](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/friend-request-engine.ts#L93-L118)
+
+- **重現**　對一份待辦並行呼叫兩次接受。
+- **現在**　有兩筆通過紀錄。
+- **應有**　只記一次。
+
+### [P166](../../../tests/logic-1228/01-private-friends.test.ts#L100)　中　接受已刪角色的舊申請仍會新增聯絡人
+
+[lib/friend-request-engine.ts:96-114](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/friend-request-engine.ts#L96-L114)
+
+- **重現**　取得申請後清掉角色卡，再送出接受。
+- **現在**　聯絡人儲存仍有該編號。
+- **應有**　確認角色、申請仍有效才寫入。
+
+### [P167](../../../tests/logic-1228/01-private-friends.test.ts#L105)　中　連加同一人時重複問候
+
+[lib/add-friend.ts:9-27](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/add-friend.ts#L9-L27) · [lib/chat-storage.ts:1446-1453](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-storage.ts#L1446-L1453)
+
+- **重現**　對同一人連續呼叫兩次加好友，問候都填嗨。
+- **現在**　已存在的回傳值被忽略，兩次問候都進入聊天。
+- **應有**　忽略重複要求。
+
+### [P168](../../../tests/logic-1228/01-private-friends.test.ts#L110)　中　已重新加回仍留下申請
+
+[lib/friend-request-engine.ts:153-184](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/friend-request-engine.ts#L153-L184)
+
+- **重現**　以生成替身控制回傳，等待期間先加回好友，再回申請。
+- **現在**　歷史留下過期申請內容。
+- **應有**　寫入前重驗好友狀態。
+
+### [P169](../../../tests/logic-1228/01-private-friends.test.ts#L117)　中　移往不存在的世界會離開原有世界
+
+[lib/character-world-storage.ts:128-133](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/character-world-storage.ts#L128-L133) · [lib/character-world-storage.ts:203-219](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/character-world-storage.ts#L203-L219)
+
+- **重現**　先加入自訂世界，再傳入已失效的目的編號。
+- **現在**　角色被挪到預設世界。
+- **應有**　目的地無效時保留原狀。
+
+### [P170](../../../tests/logic-1228/01-private-friends.test.ts#L121)　高　同名名片跟著角色列表順序改人
+
+[lib/contact-card.ts:22-37](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/contact-card.ts#L22-L37) · [components/chat/message-bubble.tsx:1234-1248](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/message-bubble.tsx#L1234-L1248)
+
+- **重現**　同世界有兩個小白，同一張名片只改兩人的儲存順序。
+- **現在**　先解析到 a，後解析到 b。
+- **應有**　保留唯一目標或要求消歧，不要直接挑第一個。
+
+### [P171](../../../tests/logic-1228/01-private-friends.test.ts#L149)　高　申請問候預填成另一個身份
+
+[components/chat/chat-contacts-list.tsx:70-72](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-contacts-list.tsx#L70-L72) · [components/chat/chat-contacts-list.tsx:245-252](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-contacts-list.tsx#L245-L252) · [components/chat/chat-contacts-list.tsx:584-597](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-contacts-list.tsx#L584-L597)
+
+- **重現**　全域名公開名，對方私聊另綁私聊身份。從聯絡人選他加好友。
+- **現在**　預填我是公開名，傳送系統紀錄則會按私聊綁定取名。
+- **應有**　應用對方實際綁定的身份。
+
+### [P172](../../../tests/logic-1228/01-private-friends.test.ts#L152)　高　換申請對象帶出上一人的私密問候
+
+[components/chat/chat-contacts-list.tsx:477-480](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-contacts-list.tsx#L477-L480) · [components/chat/chat-contacts-list.tsx:501-507](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-contacts-list.tsx#L501-L507) · [components/chat/chat-contacts-list.tsx:565-572](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-contacts-list.tsx#L565-L572) · [components/chat/chat-contacts-list.tsx:603-605](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-contacts-list.tsx#L603-L605)
+
+- **重現**　為甲輸入私人片段，取消後退回清單，再點乙加好友。
+- **現在**　乙的輸入框已是給甲的內容，未實際送出。
+- **應有**　切換對象時分開保存問候。
+
+### [P173](../../../tests/logic-1228/01-private-friends.test.ts#L158)　中　聊天夾信負天數變成未來三天
+
+[lib/letter-tag.ts:23-35](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/letter-tag.ts#L23-L35)
+
+- **重現**　解析帶標題、正文及 -3 的寄信欄位。
+- **現在**　解析成功，天數 3。
+- **應有**　拒絕負數，勿拿掉負號。
+
+### [P174](../../../tests/logic-1228/01-private-friends.test.ts#L159)　中　聊天夾信讀不懂全形天數
+
+[lib/letter-tag.ts:23-35](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/letter-tag.ts#L23-L35)
+
+- **重現**　天數寫 １２。
+- **現在**　整封回傳空值。
+- **應有**　按 12 天解析。
+
+### [P175](../../../tests/logic-1228/01-private-friends.test.ts#L160)　中　聊天夾信千分位被讀成一天
+
+[lib/letter-tag.ts:23-35](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/letter-tag.ts#L23-L35)
+
+- **重現**　天數填 1,000。
+- **現在**　只讀到開頭的 1。
+- **應有**　依既有上限取 365 或拒絕格式。
 
 ## 懷疑（未列入失敗數）
 

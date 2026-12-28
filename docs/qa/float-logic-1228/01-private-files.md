@@ -2,7 +2,7 @@
 
 基準 [main · 69a1f2f2](https://github.com/kess-float-phone/momo.float.phone2/tree/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee)。逐行看過全檔才列在第一區。抽看、用測試載入、上一輪程式掃描都不算讀完。從前輪聊天清單加回聊天目錄與交叉依賴，後續循呼叫補列。其餘 App 未開始這輪複查。
 
-## 已逐行讀完 110 檔，共 41,953 行
+## 已逐行讀完 124 檔，共 44,255 行
 
 |檔案|全檔行數|讀取內容|
 |---|---:|---|
@@ -116,6 +116,20 @@
 |[lib/settings-storage.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/settings-storage.ts)|1386|綁定層級、角色與世界書匯入、預設、API 和追發|
 |[components/settings/worldbook-manager.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/settings/worldbook-manager.tsx)|1586|私聊依賴的世界書開關、條目匯入替換、覆蓋及刪除|
 |[lib/batch-import.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/batch-import.ts)|78|同名衝突決策、複製與統計|
+|[lib/add-friend.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/add-friend.ts)|28|加回好友、問候與系統紀錄|
+|[lib/friend-search.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/friend-search.ts)|18|帳號與名稱精準、模糊和好友分流|
+|[lib/friend-request-storage.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/friend-request-storage.ts)|103|申請儲存、狀態與過期過濾|
+|[lib/friend-request-engine.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/friend-request-engine.ts)|201|刪除、拒絕、接受、申請次數及回覆解析|
+|[components/chat/add-friend-candidates.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/add-friend-candidates.tsx)|62|新增候選與已是好友的入口|
+|[lib/contact-card.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/contact-card.ts)|70|同世界名片比對與摘錄對話|
+|[components/chat/contact-card-generate-flow.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/contact-card-generate-flow.tsx)|151|建檔預覽、生成與寫入前查重|
+|[lib/npc-generator.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/npc-generator.ts)|329|推薦語境、世界、記憶與配角寫入|
+|[lib/hidden-blocks.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/hidden-blocks.ts)|247|完整、錯誤、未收尾與串流中的內心、狀態列|
+|[components/chat/name-initial.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/name-initial.tsx)|4|名字首字|
+|[components/chat/chat-fallback-avatar.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-fallback-avatar.tsx)|14|預設頭像|
+|[components/chat/chat-contacts-list.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-contacts-list.tsx)|614|拼音索引、延遲載入、申請及問候傳送|
+|[lib/character-world-storage.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/character-world-storage.ts)|383|同世界角色、雙向關係與提示詞可見範圍|
+|[lib/letter-tag.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/letter-tag.ts)|78|夾信解析、殘缺標記、標題與日期|
 
 ## 部分讀取，尚未完成
 
@@ -123,11 +137,10 @@
 
 - [components/chat/chat-settings-panel.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-settings-panel.tsx)　230–291、390–431、504–590、955–1007、1264–1336、1980–2038（全檔 2342 行）
 
-## 仍待逐檔通讀（含共用與同目錄子頁），110 檔
+## 仍待逐檔通讀（含共用與同目錄子頁），98 檔
 
 - `components/chat-plugin-bootstrap.tsx`（38 行）
 - `components/chat-reasoning-visibility-controller.tsx`（213 行）
-- `components/chat/add-friend-candidates.tsx`（62 行）
 - `components/chat/auto-schedule-section.tsx`（95 行）
 - `components/chat/call-sky.tsx`（69 行）
 - `components/chat/call-volume-control.tsx`（83 行）
@@ -135,8 +148,6 @@
 - `components/chat/char-wallet-section.tsx`（94 行）
 - `components/chat/character-computer-page.tsx`（225 行）
 - `components/chat/chat-art-icons.tsx`（63 行）
-- `components/chat/chat-contacts-list.tsx`（614 行）
-- `components/chat/chat-fallback-avatar.tsx`（14 行）
 - `components/chat/chat-history-room.tsx`（46 行）
 - `components/chat/chat-info-sky.tsx`（50 行）
 - `components/chat/chat-message-list.tsx`（763 行）
@@ -150,7 +161,6 @@
 - `components/chat/chat-sound-editor.tsx`（97 行）
 - `components/chat/chat-viewport-build-label.tsx`（83 行）
 - `components/chat/chat-viewport-diagnostics.ts`（176 行）
-- `components/chat/contact-card-generate-flow.tsx`（151 行）
 - `components/chat/custom-status-frame.tsx`（98 行）
 - `components/chat/emoji-panel.tsx`（217 行）
 - `components/chat/float-invite-card.tsx`（43 行）
@@ -168,7 +178,6 @@
 - `components/chat/moments-compose.tsx`（413 行）
 - `components/chat/moments-feed.tsx`（710 行）
 - `components/chat/mood-track-item.tsx`（36 行）
-- `components/chat/name-initial.tsx`（4 行）
 - `components/chat/now-moment-chip.tsx`（199 行）
 - `components/chat/offline-rules-update-item.tsx`（67 行）
 - `components/chat/onboarding-checklist.tsx`（98 行）
@@ -200,7 +209,6 @@
 - `components/chat/watch-together-view.tsx`（412 行）
 - `components/offline-push-revamp-announcement.tsx`（65 行）
 - `lib/action-parser.ts`（517 行）
-- `lib/add-friend.ts`（28 行）
 - `lib/app-character-context.ts`（121 行）
 - `lib/bilingual-prompt-defaults.ts`（135 行）
 - `lib/bubble-fit.ts`（144 行）
@@ -217,17 +225,11 @@
 - `lib/chat-tag-display.ts`（16 行）
 - `lib/companion-context.ts`（30 行）
 - `lib/companion-line.ts`（60 行）
-- `lib/contact-card.ts`（70 行）
 - `lib/custom-sticker-storage.ts`（372 行）
 - `lib/float-invites-scheduler.tsx`（16 行）
 - `lib/float-invites.ts`（397 行）
-- `lib/friend-request-engine.ts`（201 行）
-- `lib/friend-request-storage.ts`（103 行）
-- `lib/friend-search.ts`（18 行）
-- `lib/hidden-blocks.ts`（247 行）
 - `lib/idle-reconnect-storage.ts`（101 行）
 - `lib/now-moment.ts`（318 行）
-- `lib/npc-generator.ts`（329 行）
 - `lib/offline-prompt-builder.ts`（73 行）
 - `lib/offline-shortcut-capability.ts`（210 行）
 - `lib/sticker-data.ts`（119 行）
