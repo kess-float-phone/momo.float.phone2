@@ -5,7 +5,7 @@ import { kvGet, kvSet, registerKvMigration } from "./kv-db";
 import { normalizeForDedup, type ProofRef, type SummaryItem } from "./memory-scoring";
 import { spoken } from "./memory-revise";
 import { quotedText, withoutQuoteHead } from "./chat-line-notes";
-import { AGREED, answerOf, canon, changedLater, claimsToKnow, conflictWith, sharesMatter } from "./memory-stance";
+import { AGREED, answerBeforeQuestion, answerOf, canon, changedLater, claimsToKnow, conflictWith, sharesMatter } from "./memory-stance";
 import { DREAM } from "./memory-same-thing";
 import type { MemoryEntry } from "./memory-types";
 import type { NativeTimelineEntry } from "./short-term-assembler";
@@ -126,7 +126,9 @@ function checkRefs(refs: ProofRef[], events: readonly Entry[], user: string, con
       reason = piece && piece.length < SHORT && mine.some(text => normalizeForDedup(same(text)).includes(piece)) ? "附的話太短，看不出是在說這件事" : "附的那句話在聊天裡找不到";
       continue;
     }
-    const whole = mine.find(text => holds([text], quote, same)) ?? mine[0], short = normalizeForDedup(mine[0]);
+    const whole = mine.find(text => holds([text], quote, same)) ?? mine[0];
+    // 「行，那約幾點？」整句超過四個字，答的還是前面那個字；句子自己就講到這件事的，照一般的話比對
+    const short = normalizeForDedup((!related(same(whole), claim, same(user)) && answerBeforeQuestion(mine[0])) || mine[0]);
     let support: Support = { at, text: whole, speaker: "her" };
     if (isTalk(entry) && entry.sourceApp === "chat" && short.length <= SHORT && ANSWER.test(short)) {
       // 只回了「好」「不要」：要看得出在回哪一句。「我先去忙」這種不是在回答，照一般的話比對
@@ -182,7 +184,7 @@ function findOwn(content: string, events: readonly Entry[], user: string, same: 
     const mine = ownWords(entry, user), hit = mine.find(near);
     if (hit && (!AGREED.test(content) || sharesMatter(text, same(hit))) && stands({ at, text: hit, speaker: "her" })) return passed([{ id: entry.id, quote: hit.slice(0, 60) }], { at, text: hit, speaker: "her" });
     if (hit) continue;
-    if (entry.sourceApp === "chat" && entry.byUser && mine[0] && normalizeForDedup(mine[0]).length <= SHORT) {
+    if (entry.sourceApp === "chat" && entry.byUser && mine[0] && normalizeForDedup(answerBeforeQuestion(mine[0]) || mine[0]).length <= SHORT) {
       const answer = answerOf(mine[0]);
       if (!answer) continue;
       const quoted = quotedText(spoken(entry.content));

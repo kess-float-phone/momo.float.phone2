@@ -44,11 +44,15 @@ test("指到的記憶講的是別的事就不收；正常的約定、喜好換�
         return (await texts(id, block)).length === 1;
     };
     assert.equal(await add("promises", "對方答應帶我去冰島", "我在陽台澆花"), false);
-    assert.equal(await add("user_likes", "喜歡爬山", "今天下雨，她在家看書"), false);
+    assert.equal(await add("user_likes", "喜歡爬山", "我在陽台澆花"), false);
+    assert.equal(await add("user_now", "感冒了", "今天我把報告寫完了"), false);
     for (const [block, text, memory] of [
         ["promises", "週末一起去看海", "她說好久沒看到海了，我說這週六帶她去"], ["promises", "一起登山", "她問等天氣好要不要去爬山，我說好"],
         ["promises", "去她家吃飯", "她約我下週到她家"], ["promises", "不再熬夜", "她叫我別熬夜，我答應了"],
         ["user_likes", "不能喝冰的", "她喝冰的會胃痛"], ["user_now", "最近睡不好", "她這幾天都失眠到三點才睡著"], ["impression", "嘴硬心軟", "她一邊抱怨一邊幫同事收尾"],
+        // 一個字都不一樣，意思對得上的
+        ["user_now", "正在搬家", "她這兩天都在打包箱子"], ["user_now", "感冒了", "她喉嚨痛又發燒，整天躺著"], ["user_likes", "愛喝拿鐵", "她每天早上都要一杯咖啡加牛奶"],
+        ["promises", "戒菸", "她要我別再抽了，我點頭"], ["promises", "下個月去日本", "我訂好了東京的機票，十月一起出發"], ["user_now", "工作壓力大", "連續加班到半夜，她在電話裡哭了"], ["user_likes", "怕打雷", "外面轟隆一聲，她立刻鑽進被窩"], ["promises", "準時睡覺", "我跟她打勾勾，十二點前關燈"],
     ] as const) assert.equal(await add(block, text, memory), true, text);
 });
 

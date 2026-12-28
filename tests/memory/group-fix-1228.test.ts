@@ -182,7 +182,13 @@ test("群管理：同名不猜、沒有這個人不能邀；舊畫面操作不�
 
 test("解析：全形標頭寫了別人不黏到上一位；行首的小標題、開頭沒有標頭的照舊留著", () => {
   const parse = (text: string) => parseGroupChatResponse(text, new Map([["甲", "a"], ["乙", "b"]]), "小晴").map(item => `${item.characterName}：${item.responseText}`);
+  // 離群的：名字不像人名，但角色還在
+  const saved = loadCharacters();
+  saveCharacters([...saved, { ...saved[0], id: "left", name: "離群" }]);
   assert.deepEqual(parse("[甲]: 早\n【離群】：不同意\n[乙]: 安"), ["甲：早", "乙：安"]);
+  saveCharacters(saved);
+  for (const name of ["王小明", "沈星", "小美", "阿哲", "李醫生", "店員", "Leo"]) assert.deepEqual(parse(`[甲]: 早\n【${name}】：不同意\n[乙]: 安`), ["甲：早", "乙：安"], name);
+  for (const label of ["晚餐", "溫馨提示", "今晚菜色", "購物車", "小提醒", "小故事", "歐姆蛋", "周末", "黃金比例", "簡單說", "小吃", "集合點", "天氣", "Tips"]) assert.deepEqual(parse(`[甲]: 早\n【${label}】：內容\n[乙]: 安`), [`甲：早\n【${label}】：內容`, "乙：安"], label);
   assert.deepEqual(parse("[甲]: 早\n【重點】：先吃飯"), ["甲：早\n【重點】：先吃飯"]);
   assert.deepEqual(parse("【早安】：大家好"), ["甲：【早安】：大家好"]);
   assert.deepEqual(parse(" \n "), []);

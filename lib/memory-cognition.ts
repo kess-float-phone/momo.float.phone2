@@ -154,7 +154,17 @@ const opposed = (a: string, b: string, people: People = ANYONE): boolean =>
     conflictWith(canon(a), { text: canon(b), speaker: "him" }, { user: people.user || "對方", she: people.she }) !== "";
 /** 只有這些字一樣，不算在講同一件事 */
 const COMMON_CHARS = new Set("我你妳他她它您們自己的了是在有不沒會要想去來到說答應約好定一起個和跟與就都也很太還再又被把給讓對帶看做出上下這那哪時候天日月年週周星期禮拜今明昨早晚中最近現在常會能可以後前過得著嗎吧呢啊喔陪讓跟從大小多少".split(""));
-/** 有沒有講到同一件事：至少一個有意思的字（或英文字）一樣。只擋完全不相干的，換個說法不會被擋 */
+/** 記憶裡有在約、在打算、或跟別人有關的字 */
+const PLAN_WORDS = /約|一起|答應|同意|說好|保證|承諾|發誓|決定|打算|準備|計畫|預定|下次|以後|之後|到時|明天|後天|週末|周末|下[週周個]|訂|買票|不再|戒|記得|點頭|勾/;
+/**
+ * 這條記憶只在講他自己當下做的事（「我在陽台澆花」）：沒提到別人，也沒有約定或打算。
+ * 「她在打包箱子」→「正在搬家」一個字都不一樣，程式看不出對不對，這種照模型標的出處收。
+ */
+function onlyHimself(source: string, people: People): boolean {
+    if (!/^[^\p{Script=Han}]*(?:今天|昨天|早上|下午|晚上|剛才|剛剛)?我(?![們倆])/u.test(source)) return false;
+    return !/[她他它牠妳你您]|對方|使用者|我們|咱/.test(source) && !PLAN_WORDS.test(source) && !(people.user && source.includes(people.user));
+}
+/** 有沒有講到同一件事：至少一個有意思的字（或英文字）一樣；沒有的話，只擋一看就跟她無關的 */
 function touches(text: string, source: string, people: People): boolean {
     const words = (raw: string) => {
         let s = canon(raw).toLowerCase();
@@ -164,7 +174,7 @@ function touches(text: string, source: string, people: People): boolean {
     const mine = words(text);
     if (mine.size === 0) return true;
     const theirs = words(source);
-    return [...mine].some(word => theirs.has(word)) || coverage(text, source) >= FALLBACK_COVERAGE;
+    return [...mine].some(word => theirs.has(word)) || coverage(text, source) >= FALLBACK_COVERAGE || !onlyHimself(source, people);
 }
 /** 這幾塊寫的是具體的事，要跟指到的記憶講同一件事；印象、關係、側寫是歸納出來的，字面本來就不一樣 */
 const CONCRETE_BLOCKS: ReadonlySet<string> = new Set(["user_now", "user_likes", "promises"]);

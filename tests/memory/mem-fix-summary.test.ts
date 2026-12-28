@@ -96,6 +96,9 @@ test("略過的那段聊天都刪掉了：從清單拿掉；只是來源關著�
 
 test("短答：反問看不出來、應一聲再拒絕算拒絕、真的答應照算", () => {
   for (const text of ["可以嗎？", "可以嗎", "是不是？", "OK嗎？", "好？", "要不要", "好累", "對不起"]) assert.equal(answerOf(text), "", text);
+  for (const text of ["好啊，幾點？", "好啊你呢？", "要，幾點？", "行，那約幾點？", "好 幾點？", "嗯嗯，在哪？", "可以啊，要帶什麼嗎？", "沒問題！幾點？", "OK，哪裡見？"]) assert.equal(answerOf(text), "yes", text);
+  for (const text of ["不要，為什麼？", "不行，改天好嗎？"]) assert.equal(answerOf(text), "no", text);
+  for (const text of ["好不好", "好不好？", "可以...嗎？", "好啊？", "可以吧？", "要去哪？", "要幾點？", "好幾點？", "行不行？", "要我帶嗎？", "嗯？你說什麼", "好啊，算了吧？", "要去那邊，好嗎？"]) assert.equal(answerOf(text), "", text);
   for (const text of ["可以不要", "嗯不要", "好吧算了", "嗯不行", "不要", "好啊不要", "算了"]) assert.equal(answerOf(text), "no", text);
   for (const text of ["好", "好！", "好啊～", "嗯嗯", "可以", "OK", "沒問題", "嗯沒問題", "行", "要", "對啊", "當然", "好吧"]) assert.equal(answerOf(text), "yes", text);
 });

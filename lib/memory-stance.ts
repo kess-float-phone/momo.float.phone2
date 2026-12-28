@@ -92,10 +92,25 @@ export function conflictWith(claim: string, said: Said, names: Names): string {
 /** 「好累」「想睡」「有點煩」開頭的字像答應，說的是別的事 */
 const YES = /^(?:好+(?=$|[噠滴啊呀喔哦啦的吧呢嘛了耶欸唷喲噢呦哇就那我你妳您謝約週周明今去來]|沒問題)|嗯|恩|對(?![不面方付著])|可以|ok|yes|行(?![程李為])|要(?![死命睡不是])|沒問題|沒錯|當然|是(?![喔哦嗎誰啥])|會(?![累痛怕冷不])|想(?![睡吐哭死不])|有(?![點夠事病誰嗎])|可(?![惜憐怕惡是能]))/i;
 const NO = /^(?:不(?!錯|客氣)|沒(?!問題|關係|錯)|別|免|算了|才不|no)/i;
+const PARTICLE = "[啊呀喔哦啦的吧呢嘛了耶欸唷喲噢呦哇噠滴]*";
+/** 答完用標點或空白隔開，後面接著問別的：「好啊，幾點？」 */
+const ANSWERED = new RegExp(`^\\s*((?:好+|嗯+|恩+|對|可以|ok|yes|行|要|沒問題|沒錯|當然|是|會|想|有|可|不要|不行|不用|不了|算了|沒空|才不要|no)${PARTICLE})[^\\p{L}\\p{N}?？]+(?=[\\p{L}\\p{N}])(?!嗎|吧|呢)`, "iu");
+/** 沒隔開也看得出來：「好啊你呢？」 */
+const ANSWERED_THEN = new RegExp(`^\\s*((?:好|可以|行|要|沒問題|當然)[啊呀喔哦啦耶欸唷喲噢呦哇]+)(?=[那你妳我幾哪約什怎])`, "u");
+/** 先短短答了、後面只接一小句問話（「行，那約幾點？」）：拿出她答的那幾個字 */
+export function answerBeforeQuestion(text: string): string {
+  const head = /[?？]|嗎/.test(text) ? ANSWERED.exec(text) ?? ANSWERED_THEN.exec(text) : null;
+  return head && text.slice(head[0].length).replace(/[^\p{L}\p{N}]/gu, "").length <= 6 ? head[1] : "";
+}
 /** 她的短答是答應、拒絕，還是看不出來 */
 export function answerOf(text: string): "yes" | "no" | "" {
-  // 「可以嗎？」「是不是」是在反問，不是答應
-  if (/[?？]|嗎|(.)[不沒]\1/.test(text)) return "";
+  if (/[?？]|嗎|(.)[不沒]\1/.test(text)) {
+    // 「可以嗎？」「是不是」是在反問，不是答應；先答了才問別的，照她答的算
+    const head = ANSWERED.exec(text) ?? ANSWERED_THEN.exec(text);
+    if (!head) return "";
+    const answer = answerOf(head[1]);
+    return answer === "yes" && NO.test(text.slice(head[0].length)) ? "" : answer;
+  }
   const said = text.replace(/[\s\p{P}\p{S}]+/gu, "");
   if (NO.test(said)) return "no";
   if (!YES.test(said)) return "";
