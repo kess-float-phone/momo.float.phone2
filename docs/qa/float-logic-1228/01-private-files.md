@@ -2,7 +2,7 @@
 
 基準 [main · 69a1f2f2](https://github.com/kess-float-phone/momo.float.phone2/tree/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee)。逐行看過全檔才列在第一區。抽看、用測試載入、上一輪程式掃描都不算讀完。從前輪聊天清單加回聊天目錄與交叉依賴，後續循呼叫補列。其餘 App 未開始這輪複查。
 
-## 已逐行讀完 168 檔，共 51,856 行
+## 已逐行讀完 171 檔，共 54,199 行
 
 |檔案|全檔行數|讀取內容|
 |---|---:|---|
@@ -174,13 +174,16 @@
 |[lib/chat-tag-display.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-tag-display.ts)|16|轉帳及紅包易讀文字|
 |[lib/stt-cloud.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/stt-cloud.ts)|174|辨識設定、錄音釋放與秒數限制|
 |[lib/tts-service.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/tts-service.ts)|470|語音綁定、合成、音量、共用播放、逾時與取消|
+|[components/chat/voice-call-screen.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/voice-call-screen.tsx)|1096|私聊語音撥號、接聽、語音辨識、語音合成、暫停和掛斷|
+|[components/chat/video-call-screen.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/video-call-screen.tsx)|1125|視訊通話鏡頭、切換、識別、靜音、結束及事件|
+|[lib/stt-service.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/stt-service.ts)|122|瀏覽器語音辨識事件、終止與無聲重試|
 
 ## 部分讀取，尚未完成
 
 僅列可逐段核對的範圍，其他區段仍待讀。
 
 
-## 仍待逐檔通讀（含共用與同目錄子頁），58 檔
+## 仍待逐檔通讀（含共用與同目錄子頁），56 檔
 
 - `components/chat-plugin-bootstrap.tsx`（38 行）
 - `components/chat-reasoning-visibility-controller.tsx`（213 行）
@@ -214,8 +217,6 @@
 - `components/chat/sticker-search-suggest.tsx`（155 行）
 - `components/chat/transfer-target-modal.tsx`（52 行）
 - `components/chat/user-profile-panel.tsx`（1687 行）
-- `components/chat/video-call-screen.tsx`（1125 行）
-- `components/chat/voice-call-screen.tsx`（1096 行）
 - `components/chat/wallet-panel.tsx`（589 行）
 - `components/chat/watch-together-view.tsx`（412 行）
 - `components/offline-push-revamp-announcement.tsx`（65 行）

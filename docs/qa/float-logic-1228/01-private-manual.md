@@ -2,7 +2,7 @@
 
 給 Evan　[閱讀紀錄（已讀、部分、未讀）](./01-private-files.md) · [前一輪報告](./01-chat.md) · [本輪 main](https://github.com/kess-float-phone/momo.float.phone2/tree/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee)
 
-目前逐行讀完 **168 檔、51,856 行**，以下有 **203 個可重現的失敗案例、37 個通過的對照**。按測例計數，有些共用原因。這是私聊的階段紀錄，還沒換到群聊。其他 App 與先前兩種耗電模式的結論不在這個數字裡。
+目前逐行讀完 **171 檔、54,199 行**，以下有 **218 個可重現的失敗案例、40 個通過的對照**。按測例計數，有些共用原因。這是私聊的階段紀錄，還沒換到群聊。其他 App 與先前兩種耗電模式的結論不在這個數字裡。
 
 優先看 **P01、P03、P04、P38、P39** 的可見範圍及 **P08、P10** 的資料去向。這些情況會讓角色讀到刪掉的話、採用收回的照片，或讓部分歷史從目前會話消失。
 
@@ -20,6 +20,8 @@
 
 通話請先看 **P192–P198**。模擬點按事件與麥克風，追蹤有沒有停止音軌或呼叫轉寫，不錄音、不上傳。P200–P203 以合成回應和播放替身測試。鍵盤僅驗證座標函式，真機鍵盤仍待確認。
 
+語音與視訊優先看 **P204–P206、P209–P212、P216–P217**。執行通話元件的點按、計時器和卸載，辨識、轉寫、鏡頭、合成與生成使用替身。測得啟動或釋放呼叫次數，沒有檢測真機指示燈或對外傳輸。
+
 ## 在受測版本重跑
 
 QA 分支只放報告與測試。從已抓取兩個分支的儲存庫執行，避免直接跑到 QA 分支原有的舊產品碼。節點版本 Node 24，測試檔個別執行，預期失敗時回傳 1。編號連到測試，原始碼連到固定版本。
@@ -33,6 +35,7 @@ TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-alive.test.ts
 TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-audio.test.ts
 TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-background.test.ts
 TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-bubble.test.ts
+TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-calls.test.ts
 TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-cards.test.ts
 TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-context.test.ts
 TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-engine.test.ts
@@ -51,15 +54,15 @@ TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-storage.test.ts
 
 |項目|這次已驗證與待查|
 |---|---|
-|輸入|P15–P20，另驗證 BOM、CRLF、表情、0、負數、小數、千分位和全形數字作為聊天文字的保留。金額與組字見 P46、P47、P49。另見 P55、P67、P73–P76。 P81、P82、P97。 P111、P112、P120。 P140、P142。 P145–P148。 P171–P175。 P178–P179、P183、P186–P187。 P190–P191。|
+|輸入|P15–P20，另驗證 BOM、CRLF、表情、0、負數、小數、千分位和全形數字作為聊天文字的保留。金額與組字見 P46、P47、P49。另見 P55、P67、P73–P76。 P81、P82、P97。 P111、P112、P120。 P140、P142。 P145–P148。 P171–P175。 P178–P179、P183、P186–P187。 P190–P191。 通話空白、一般話語含標記字樣見 P214–P215。|
 |日期|P06、P09、P17、P20，含隔日、月底、閏年、跨年、時區、界線。另測週日跨週一、P27–P32 的未來與跨時區場景，未測所有週首設定。P51 另測時區巨集。跨回合間隔見 P62。  P113。 P123、P126–P132、P137，另驗週日夜班跨週一元旦及尼泊爾時差。 P173–P175 驗日期偏移量。|
-|清單|P07、P08、P11、P12、P15、P16，含 0、1、重複、同分、12 和 13 人。另測 P45 的 10 筆界線。P52、P57、P63、P78 核對上限、分段與重複。 P91、P98。 P109、P110。 P122。 P149、P158。 P165、P170。 P176、P187。 P188–P189。|
-|時機|P04、P07、P10、P13、P14，控制資料何時回來，測切換、取消、刪除和重複提交。另見 P21–P23、P26、P35 記錄遲到與寫入衝突，另有 P48 選圖先後，未做雙實體分頁或裝置回收。P53、P70、P71、P77–P80。另測真實函式拒絕第二次啟動、599 與 600 毫秒界線。 P84、P85、P87、P93、P96。 P103–P105、P115–P117、P121。 P124、P125。 P143–P144。 P161、P165–P168。 P180–P182。 P192–P199、P203。另驗 399／400 毫秒及鍵盤高度差 120／121。|
-|條件|P05、P06、P11、P15，含接受拒絕同時成立、正好到上限和超過上限。P40–P43、P50 檢查世界書比對、正則和同名。P61、P67、P69、P76。 P94、P101。 P114。 P133–P137、P141。 P150–P154。 P163、P164。 P183。 P196。|
-|算錢和次數|P07、P12、P16，已檢未讀、記憶和匯入數。P46、P47 已測轉帳視窗送出的金額，已驗重按收款與事後退回不再生效。實際餘額尚待核對。P60、P64、P71、P74、P75。 P88、P100、P101 止於訊息狀態、請求與標記。 P103–P108 已比對測試錢包的實際餘額、交易數和卡面，含餘額不足的對照。 P122 對照有效三則。 P165、P167。 P182。 P202。|
-|一致|P03、P05、P09、P12，對照兩種刪除、解析和實存、列表活動時間及未讀數。另見 P33、P34、P36、P37 的設定覆蓋、草稿和記憶進度，P44、P45 的歷史摘要及補入。P54、P65、P68、P69。 P86、P92、P99。 P107、P118、P119。 P125、P129。 P155–P156、P159。 P169、P171。 P183、P185–P186。 P188、P191。|
-|誰看得到|P01–P04，含未送達信件、系統指令、引用及已收回照片，P38、P39 檢查未讀收回後的世界書與巨集。在測試資料中重現，未向任何真人或模型發送。P58、P59、P72 為角色內部內容誤進正文。 P89、P90 為收回後本機仍可見。 P109。 P122、P135、P138、P139。 P150、P152、P155、P157。 P160–P164、P170–P172。 P176–P177。 P192–P198。|
-|失敗時|P10、P16，檢查重試回填與空匯入。另以 Dexie 表替身讓第一塊寫入失敗再重試，見 P21–P23。未覆蓋所有故障、提示與草稿。P53、P56、P66、P77–P80。對照實際讀取器拋錯時保留文字且不重送。 P83、P94、P95、P102。 P117。 P145、P149。 P161、P166。 P178、P184，另驗純空白備註提示。 P197–P203。|
+|清單|P07、P08、P11、P12、P15、P16，含 0、1、重複、同分、12 和 13 人。另測 P45 的 10 筆界線。P52、P57、P63、P78 核對上限、分段與重複。 P91、P98。 P109、P110。 P122。 P149、P158。 P165、P170。 P176、P187。 P188–P189。 P213–P215 檢查起訖成對。|
+|時機|P04、P07、P10、P13、P14，控制資料何時回來，測切換、取消、刪除和重複提交。另見 P21–P23、P26、P35 記錄遲到與寫入衝突，另有 P48 選圖先後，未做雙實體分頁或裝置回收。P53、P70、P71、P77–P80。另測真實函式拒絕第二次啟動、599 與 600 毫秒界線。 P84、P85、P87、P93、P96。 P103–P105、P115–P117、P121。 P124、P125。 P143–P144。 P161、P165–P168。 P180–P182。 P192–P199、P203。另驗 399／400 毫秒及鍵盤高度差 120／121。 P204–P212、P216–P217 控制重試、轉寫、合成和授權順序。|
+|條件|P05、P06、P11、P15，含接受拒絕同時成立、正好到上限和超過上限。P40–P43、P50 檢查世界書比對、正則和同名。P61、P67、P69、P76。 P94、P101。 P114。 P133–P137、P141。 P150–P154。 P163、P164。 P183。 P196。 P218 檢查精確要求失敗後的方向。|
+|算錢和次數|P07、P12、P16，已檢未讀、記憶和匯入數。P46、P47 已測轉帳視窗送出的金額，已驗重按收款與事後退回不再生效。實際餘額尚待核對。P60、P64、P71、P74、P75。 P88、P100、P101 止於訊息狀態、請求與標記。 P103–P108 已比對測試錢包的實際餘額、交易數和卡面，含餘額不足的對照。 P122 對照有效三則。 P165、P167。 P182。 P202。 P204–P208 核對實際辨識啟動數。|
+|一致|P03、P05、P09、P12，對照兩種刪除、解析和實存、列表活動時間及未讀數。另見 P33、P34、P36、P37 的設定覆蓋、草稿和記憶進度，P44、P45 的歷史摘要及補入。P54、P65、P68、P69。 P86、P92、P99。 P107、P118、P119。 P125、P129。 P155–P156、P159。 P169、P171。 P183、P185–P186。 P188、P191。 P213 對照語音和視訊卸載。|
+|誰看得到|P01–P04，含未送達信件、系統指令、引用及已收回照片，P38、P39 檢查未讀收回後的世界書與巨集。在測試資料中重現，未向任何真人或模型發送。P58、P59、P72 為角色內部內容誤進正文。 P89、P90 為收回後本機仍可見。 P109。 P122、P135、P138、P139。 P150、P152、P155、P157。 P160–P164、P170–P172。 P176–P177。 P192–P198。 P204–P206、P209–P212 追蹤關閉後的媒體呼叫與生成。|
+|失敗時|P10、P16，檢查重試回填與空匯入。另以 Dexie 表替身讓第一塊寫入失敗再重試，見 P21–P23。未覆蓋所有故障、提示與草稿。P53、P56、P66、P77–P80。對照實際讀取器拋錯時保留文字且不重送。 P83、P94、P95、P102。 P117。 P145、P149。 P161、P166。 P178、P184，另驗純空白備註提示。 P197–P203。 P218 只有前鏡頭的退路。|
 
 ## 已跑出來的案例
 
@@ -1686,6 +1689,126 @@ TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-storage.test.ts
 - **重現**　同一播放器先播 A 再播 B，停止 B，觀察 A。
 - **現在**　A 的回呼被覆蓋，B 結束後 A 仍在等，須另行停止。
 - **應有**　替換時讓被中止的工作結束。
+
+### [P204](../../../tests/logic-1228/01-private-calls.test.ts#L97)　高　無聲後靜音仍重開辨識
+
+[components/chat/voice-call-screen.tsx:552-564](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/voice-call-screen.tsx#L552-L564) · [components/chat/video-call-screen.tsx:527-533](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/video-call-screen.tsx#L527-L533)
+
+- **重現**　兩種通話以瀏覽器辨識，第一次報無聲，300ms 內靜音。
+- **現在**　兩者都第二次呼叫 start。
+- **應有**　靜音期間維持一次。
+
+### [P205](../../../tests/logic-1228/01-private-calls.test.ts#L98)　高　改打字仍重開辨識
+
+[components/chat/voice-call-screen.tsx:552-564](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/voice-call-screen.tsx#L552-L564) · [components/chat/voice-call-screen.tsx:625-632](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/voice-call-screen.tsx#L625-L632) · [components/chat/video-call-screen.tsx:527-533](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/video-call-screen.tsx#L527-L533) · [components/chat/video-call-screen.tsx:552-563](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/video-call-screen.tsx#L552-L563)
+
+- **重現**　第一次回報無聲後立刻切文字，觸發 300ms 重試。
+- **現在**　兩個畫面都啟動第二次辨識。
+- **應有**　停用語音直到重新切回。
+
+### [P206](../../../tests/logic-1228/01-private-calls.test.ts#L99)　高　縮小後仍重開辨識
+
+[components/chat/voice-call-screen.tsx:128-134](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/voice-call-screen.tsx#L128-L134) · [components/chat/voice-call-screen.tsx:552-564](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/voice-call-screen.tsx#L552-L564) · [components/chat/video-call-screen.tsx:128-135](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/video-call-screen.tsx#L128-L135) · [components/chat/video-call-screen.tsx:527-533](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/video-call-screen.tsx#L527-L533)
+
+- **重現**　無聲後立即縮小，觸發舊重試。
+- **現在**　兩種通話在縮小期間都再次啟動辨識。
+- **應有**　縮小期間保持暫停。
+
+### [P207](../../../tests/logic-1228/01-private-calls.test.ts#L105)　中　聆聽中靜音再解除無法續聽
+
+[components/chat/voice-call-screen.tsx:525-531](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/voice-call-screen.tsx#L525-L531) · [components/chat/voice-call-screen.tsx:598-612](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/voice-call-screen.tsx#L598-L612) · [components/chat/video-call-screen.tsx:513-516](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/video-call-screen.tsx#L513-L516) · [components/chat/video-call-screen.tsx:559-564](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/video-call-screen.tsx#L559-L564)
+
+- **重現**　辨識回傳中間文字，按靜音再解除，推進 500ms。
+- **現在**　兩者都已終止第一次，未啟動第二次。
+- **應有**　解除後恢復待命並續聽。
+
+### [P208](../../../tests/logic-1228/01-private-calls.test.ts#L106)　中　聆聽中縮小再回來無法續聽
+
+[components/chat/voice-call-screen.tsx:128-134](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/voice-call-screen.tsx#L128-L134) · [components/chat/voice-call-screen.tsx:598-605](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/voice-call-screen.tsx#L598-L605) · [components/chat/video-call-screen.tsx:128-135](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/video-call-screen.tsx#L128-L135) · [components/chat/video-call-screen.tsx:559-562](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/video-call-screen.tsx#L559-L562)
+
+- **重現**　辨識回傳中間文字後縮小再回來，推進 500ms。
+- **現在**　仍停在說話中，兩者都沒重開辨識。
+- **應有**　恢復待命並續聽。
+
+### [P209](../../../tests/logic-1228/01-private-calls.test.ts#L112)　高　縮小後仍播私聊語音
+
+[components/chat/voice-call-screen.tsx:446-463](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/voice-call-screen.tsx#L446-L463)
+
+- **重現**　已收到回覆，合成尚未完成時縮小，再交付語音。
+- **現在**　啟動一次播放。
+- **應有**　縮小期間不播。
+
+### [P210](../../../tests/logic-1228/01-private-calls.test.ts#L113)　高　縮小後仍播視訊回覆
+
+[components/chat/video-call-screen.tsx:470-486](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/video-call-screen.tsx#L470-L486)
+
+- **重現**　視訊通話收到回覆，縮小後才取得音檔。
+- **現在**　啟動一次播放。
+- **應有**　縮小期間不播。
+
+### [P211](../../../tests/logic-1228/01-private-calls.test.ts#L121)　高　語音掛斷後仍送出轉寫
+
+[components/chat/voice-call-screen.tsx:660-670](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/voice-call-screen.tsx#L660-L670) · [components/chat/voice-call-screen.tsx:680-710](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/voice-call-screen.tsx#L680-L710) · [components/chat/voice-call-screen.tsx:404-428](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/voice-call-screen.tsx#L404-L428) · [components/chat/use-hold-to-talk.ts:110-115](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/use-hold-to-talk.ts#L110-L115)
+
+- **重現**　按住說話後放開，轉寫期間掛斷，在 1.5 秒關窗前完成轉寫。
+- **現在**　結束記號後仍寫入私語並呼叫一次生成。
+- **應有**　不新增訊息或生成。
+
+### [P212](../../../tests/logic-1228/01-private-calls.test.ts#L122)　高　視訊掛斷後仍送出轉寫
+
+[components/chat/video-call-screen.tsx:600-610](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/video-call-screen.tsx#L600-L610) · [components/chat/video-call-screen.tsx:620-633](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/video-call-screen.tsx#L620-L633) · [components/chat/video-call-screen.tsx:440-455](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/video-call-screen.tsx#L440-L455)
+
+- **重現**　視訊轉寫中掛斷，關窗前交付辨識文字。
+- **現在**　結束記號後仍寫入私語並呼叫一次生成。
+- **應有**　保留結束記號為末筆，不生成。
+
+### [P213](../../../tests/logic-1228/01-private-calls.test.ts#L123)　中　已接視訊直接離開缺結束記號
+
+[components/chat/video-call-screen.tsx:357-361](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/video-call-screen.tsx#L357-L361) · [components/chat/video-call-screen.tsx:638-645](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/video-call-screen.tsx#L638-L645)
+
+- **重現**　接聽視訊，沒有按掛斷就卸載畫面。
+- **現在**　只有通話開始。
+- **應有**　同語音補一筆結束。
+
+### [P214](../../../tests/logic-1228/01-private-calls.test.ts#L126)　中　一般用語讓語音記錄中斷
+
+[components/chat/voice-call-screen.tsx:171-195](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/voice-call-screen.tsx#L171-L195)
+
+- **重現**　接聽後打「活動取消了」，回覆前卸載。
+- **現在**　末句被當成取消記號，沒有寫結束。
+- **應有**　只以真正的結束事件防重。
+
+### [P215](../../../tests/logic-1228/01-private-calls.test.ts#L129)　中　談到通話就漏寫下一通
+
+[components/chat/voice-call-screen.tsx:283-298](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/voice-call-screen.tsx#L283-L298) · [components/chat/video-call-screen.tsx:334-348](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/video-call-screen.tsx#L334-L348)
+
+- **重現**　上一句是「他昨天發起了語音通話的測試」，再接語音，視訊換對應字詞。
+- **現在**　兩種通話都未寫開始。
+- **應有**　一般描述不應阻擋新通話記號。
+
+### [P216](../../../tests/logic-1228/01-private-calls.test.ts#L141)　高　視訊離開後才拿到的鏡頭軌未釋放
+
+[components/chat/video-call-screen.tsx:204-231](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/video-call-screen.tsx#L204-L231) · [components/chat/video-call-screen.tsx:357-361](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/video-call-screen.tsx#L357-L361) · [components/chat/video-call-screen.tsx:619-625](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/video-call-screen.tsx#L619-L625)
+
+- **重現**　開鏡頭，掛斷卸載後才讓權限請求成功。
+- **現在**　新軌道未呼叫 stop。
+- **應有**　立即釋放晚到的軌道。
+
+### [P217](../../../tests/logic-1228/01-private-calls.test.ts#L146)　高　快速連點開鏡頭會漏釋放一條軌道
+
+[components/chat/video-call-screen.tsx:211-231](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/video-call-screen.tsx#L211-L231) · [components/chat/video-call-screen.tsx:239-247](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/video-call-screen.tsx#L239-L247) · [components/chat/video-call-screen.tsx:193-202](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/video-call-screen.tsx#L193-L202)
+
+- **重現**　第一次尚未完成又開一次，兩個請求都成功後掛斷卸載。
+- **現在**　仍有一條軌道未收到 stop。
+- **應有**　最多保留一條，離開時全部釋放。
+
+### [P218](../../../tests/logic-1228/01-private-calls.test.ts#L151)　中　前後鏡頭切換失敗卻更新方向
+
+[components/chat/video-call-screen.tsx:215-231](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/video-call-screen.tsx#L215-L231) · [components/chat/video-call-screen.tsx:249-260](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/video-call-screen.tsx#L249-L260)
+
+- **重現**　只有前鏡頭，要求後鏡頭失敗後寬鬆請求回傳前鏡頭，再按切換。
+- **現在**　再次精確請求前鏡頭 user。
+- **應有**　核實實際方向，重試應要求後鏡頭 environment。
 
 ## 懷疑（未列入失敗數）
 
