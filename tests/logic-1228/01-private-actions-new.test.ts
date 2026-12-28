@@ -96,9 +96,21 @@ function idle(){
   const add=(n:number)=>db.upsertIdleReconnectRule({id:String(n),sessionId:String(n),characterId:String(n),consecutiveCount:0,intent:"",createdAt:100,intervalMinutes:1});
   return {db,add};
 }
-test("P275 第 101 筆冷場規則不能成功返回卻找不到",()=>{
+test("P275 第 101 筆新增要先顯示上限，同角色更新仍可存",async()=>{
   const {db,add}=idle();for(let i=0;i<100;i++)add(i);
-  const result=add(100);assert.ok(result===false||db.loadIdleReconnectRules().some((r:any)=>r.id==="100"));
+  let hint="",requests=0;
+  const create=(id:string)=>localFn("components/chat/user-profile-panel.tsx","handleCreateIdleRule",{
+    ...db,tmBusy:false,tmCharId:id,tmIdleUnit:"minute",tmIdleValue:"2",
+    UNIT_MS:{minute:60000},UNIT_LABEL:{minute:"分鐘"},
+    setTmHint:(msg:string)=>hint=msg,setTmBusy:()=>{},refreshTimedSchedules:()=>{},
+    addChatContact:()=>{},createOrGetSession:()=>({id:"s"}),cancelBailoutPrefix:()=>{},
+    armIdleReconnectBailout:async()=>{requests++;return {ok:true}}
+  })();
+  await create("100");
+  assert.match(hint,/最多 100/);assert.equal(requests,0);assert.equal(db.loadIdleReconnectRules().length,100);
+  await create("99");
+  assert.equal(requests,1);assert.equal(db.loadIdleReconnectRules().length,100);
+  assert.equal(db.loadIdleReconnectRules().find((r:any)=>r.characterId==="99").intervalMinutes,2);
 });
 test("P276 同一零時戳重送不應重複計次",()=>{
   const {db,add}=idle();add(1);db.markIdleReconnectFired("1",0);db.markIdleReconnectFired("1",0);

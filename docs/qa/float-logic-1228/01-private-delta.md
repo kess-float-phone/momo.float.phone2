@@ -1,6 +1,6 @@
 # 私聊 · 版本補讀
 
-[main · 8e1ea491](https://github.com/kess-float-phone/momo.float.phone2/tree/8e1ea491e5f859907fabcd2d275e0f628eeffd28)　新增重現 4 例，另列懷疑 6 例，通過 4 例。原失敗案例中有 167 例本次通過。
+[main · 8e1ea491](https://github.com/kess-float-phone/momo.float.phone2/tree/8e1ea491e5f859907fabcd2d275e0f628eeffd28)　新增重現 4 例，另列懷疑 6 例，通過 4 例。原失敗案例中有 169 例本次通過。
 
 Evan，優先看 V01、V02、V04。記憶進度已轉成 UTC，換版本時仍以字串比對。重試失敗的還原把同角色所有少掉的信都放回來，包含等待時主動刪掉的別封信。這些可直接在本機儲存層重現。建議只復原這次撤下的信，同時讓中斷恢復和正常失敗走同一套處理。
 
@@ -9,6 +9,8 @@ Evan，優先看 V01、V02、V04。記憶進度已轉成 UTC，換版本時仍�
 V05、V06、V10、V11 用插入事件或中斷恢復函式重現，仍需確認同頁實際操作時機及程序重啟。V08、V09 是非標準文字的辨識結果，待確認實際通話紀錄來源。P351 早先已改正測試欄位 use_regex，本輪沿用。
 
 已在上方版本單獨重跑整組私聊。11 份舊測試因相依模組與事件引用變動，改用表中 -new 檔。保留原案例，補入現版依賴與狀態。P108 原先會產生 0.001 轉帳卡，現在解析即回空陣列，測試也接受這個拒絕結果。P306 額外核對普通句子有傳入，P335 核對記憶查詢只收到普通句，兩者都通過。P308 先確認有生成，等待回覆狀態切換為睡覺後仍拿到舊快取。請以此頁取代先前暫時排除測試的結論。
+
+P118 先前用孤立的 pending，和目前「只顯示本次開啟仍在跑的任務」不符。已改為執行實際重生函式，用延遲回應核對元件重掛前後、失敗後和舊狀態，均通過。P275 先前直接寫入第 101 條，忽略了 [個人面板的上限提示](https://github.com/kess-float-phone/momo.float.phone2/blob/8e1ea491e5f859907fabcd2d275e0f628eeffd28/components/chat/user-profile-panel.tsx#L1299-L1328)。這次呼叫畫面處理函式，新增會被擋，同角色更新仍可存。兩個舊結論都撤回。P70 仍依 #409 列懷疑。
 
 ## 新增重現
 
@@ -32,17 +34,17 @@ V05、V06、V10、V11 用插入事件或中斷恢復函式重現，仍需確認�
 
 ## 原測試回歸
 
-沿用[上次逐項報告](01-private-manual.md)的九項、判定範圍和對照，以下為重新執行舊測試的狀態，含原先列入懷疑的斷言。依前次各組受測版本比對，私聊至錢包以 #409 回歸為準。納入表格統計的舊測試本次共 428 個通過，37 個仍失敗。舊編號只指向原情境，行號以原文固定版本為準。通過只能代表該斷言的結果。請勿將不同版本、不同模式或相同原因的數量加總為缺陷數。
+沿用[上次逐項報告](01-private-manual.md)的九項、判定範圍和對照，以下為重新執行舊測試的狀態，含原先列入懷疑的斷言。依前次各組受測版本比對，私聊至錢包以 #409 回歸為準。納入表格統計的舊測試本次共 430 個通過，35 個仍失敗。舊編號只指向原情境，行號以原文固定版本為準。通過只能代表該斷言的結果。請勿將不同版本、不同模式或相同原因的數量加總為缺陷數。
 
 **暫不判讀的舊套件**　無。遇到載入、缺少依賴、對照未通過、測例數改變或無法核對等情況，整份排除，不把測試環境的錯誤算成產品問題。
 
 |原測試|失敗轉通過|仍失敗|含對照通過|
 |---|---|---|---:|
-|[01-private-actions-new](../../../tests/logic-1228/01-private-actions-new.test.ts)|P271、P272、P276|P261、P262、P273、P274、P275|14|
+|[01-private-actions-new](../../../tests/logic-1228/01-private-actions-new.test.ts)|P271、P272、P275、P276|P261、P262、P273、P274|15|
 |[01-private-alive](../../../tests/logic-1228/01-private-alive.test.ts)|P122、P123、P124、P125、P126、P127、P128、P129、P130、P131、P132、P133、P134、P135、P136、P137、P140|P141、P142|22|
 |[01-private-audio-new](../../../tests/logic-1228/01-private-audio-new.test.ts)|P188、P189、P190、P191、P200、P201、P202、P203|—|18|
 |[01-private-background](../../../tests/logic-1228/01-private-background.test.ts)|P67、P68、P69、P73、P74、P75、P76、P77、P78、P80|P70|16|
-|[01-private-bubble-new](../../../tests/logic-1228/01-private-bubble-new.test.ts)|P107、P108、P111、P112、P113、P114、P115、P116、P117、P119、P120、P121|P118|21|
+|[01-private-bubble-new](../../../tests/logic-1228/01-private-bubble-new.test.ts)|P107、P108、P111、P112、P113、P114、P115、P116、P117、P118、P119、P120、P121|—|22|
 |[01-private-calls](../../../tests/logic-1228/01-private-calls.test.ts)|—|—|18|
 |[01-private-cards](../../../tests/logic-1228/01-private-cards.test.ts)|—|—|19|
 |[01-private-context](../../../tests/logic-1228/01-private-context.test.ts)|P32、P37|P36|12|

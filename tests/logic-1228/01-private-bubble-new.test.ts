@@ -190,9 +190,27 @@ test("P117 已經讀取失敗不能一直顯示載入中",async()=>{
   ui.render("MediaFileBubble",props);await tick();
   assert.doesNotMatch(text(ui.render("MediaFileBubble",props)),/載入中/);
 });
-test("P118 圖片生成中離開再回來，必須依儲存的 pending 顯示進度",()=>{
-  const root=assetUI().render("MediaFileBubble",image("data:A"));
-  assert.match(text(root),/生成中/);
+test("P118 同次生圖離開並重掛仍顯示進度，沒有運轉的舊 pending 除外",async()=>{
+  const item={...image("data:A").msg,id:"reopen",sessionId:"one",mediaType:"media_file"};
+  const js=ts.transpileModule(readFileSync("lib/generated-image-retry.ts","utf8"),{
+    compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}
+  }).outputText;
+  const retry:any={};
+  let finish!:()=>void;
+  const wait=new Promise<void>(resolve=>{finish=resolve});
+  const modules:Env={
+    "./chat-storage":{updateChatMessage:()=>null},
+    "./settings-storage":{loadBindingConfig:()=>({})},
+    "./image-generation-service":{generateImageFromConfiguredApi:async()=>{await wait;throw Error("離線")}}
+  };
+  Function("exports","require",js)(retry,(id:string)=>modules[id]??{});
+  const render=()=>text(bubbles({"@/lib/generated-image-retry":retry,"@/lib/media-cache-storage":cache}).render("MediaFileBubble",{msg:item}));
+  assert.doesNotMatch(render(),/生成中/);
+  const pending=retry.generateAndApplyChatGeneratedImage(item);
+  const during=render(),remounted=render();
+  finish();await assert.rejects(pending,/離線/);
+  assert.match(during,/生成中/);assert.match(remounted,/生成中/);
+  assert.doesNotMatch(render(),/生成中/);
 });
 test("P119 已掛載貼圖改標籤，新文字不該搭舊圖",async()=>{
   const ui=bubbles({"@/lib/custom-sticker-storage":{findCustomStickerByName:(_:string,s:string)=>({externalUrl:"local:"+s})},
