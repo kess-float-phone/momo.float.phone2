@@ -2,7 +2,7 @@
 
 基準 [main · 69a1f2f2](https://github.com/kess-float-phone/momo.float.phone2/tree/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee)。逐行看過全檔才列在第一區。抽看、用測試載入、上一輪程式掃描都不算讀完。從前輪聊天清單加回聊天目錄與交叉依賴，後續循呼叫補列。其餘 App 未開始這輪複查。
 
-## 已逐行讀完 192 檔，共 59,583 行
+## 已逐行讀完 208 檔，共 61,331 行
 
 |檔案|全檔行數|讀取內容|
 |---|---:|---|
@@ -188,7 +188,7 @@
 |[lib/app-call-limiter.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/app-call-limiter.ts)|90|插件請求並行數、時間窗與歸還|
 |[lib/kv-db.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/kv-db.ts)|290|聊天與插件共用底層快取、寫入、恢復與舊資料搬移|
 |[lib/custom-sticker-storage.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/custom-sticker-storage.ts)|372|圖集、綁定、貼圖增刪與網址解析|
-|[lib/sticker-data.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/sticker-data.ts)|119|內建清單与角色貼圖可用性|
+|[lib/sticker-data.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/sticker-data.ts)|119|內建清單與角色貼圖可用性|
 |[lib/theme-storage.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/theme-storage.ts)|381|貼圖素材讀寫、動圖體積與錯誤分類|
 |[components/chat/sticker-image.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/sticker-image.tsx)|66|留白、尺寸與圖片快取|
 |[components/chat/sticker-search-suggest.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/sticker-search-suggest.tsx)|155|輸入聯想、同名去重與傳送|
@@ -198,24 +198,36 @@
 |[components/chat/chat-screen-effect.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-screen-effect.tsx)|223|表情雨、骰面、粒子和結束回呼|
 |[components/chat/chat-screen-fireworks.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-screen-fireworks.tsx)|303|煙火時間、上限、省電和卸載|
 |[lib/chat-screen-effects.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-screen-effects.ts)|205|觸發詞與提示詞開關|
+|[components/chat/gift-picker-modal.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/gift-picker-modal.tsx)|191|搜尋、篩選、預設選擇和送出條件|
+|[components/chat/transfer-target-modal.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/transfer-target-modal.tsx)|52|收款人的 ID、名單和取消|
+|[components/chat/scan-pay-card.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/scan-pay-card.tsx)|54|收款圖生成、換網址與複製|
+|[components/chat/auto-schedule-section.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/auto-schedule-section.tsx)|95|自動排程入口、切換與返回|
+|[components/chat/char-wallet-section.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/char-wallet-section.tsx)|94|聊天資訊頁角色餘額和 15 筆近期明細|
+|[components/chat/char-goals-section.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/char-goals-section.tsx)|152|長中短期輸入、生成及完成|
+|[lib/char-goals.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/char-goals.ts)|171|人設補目標、成就、提示詞與排程用途|
+|[lib/char-wallet.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/char-wallet.ts)|210|私聊角色餘額、聊天收款、行程結算與個人提示|
+|[lib/shopping-gift-utils.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/shopping-gift-utils.ts)|110|已送禮物、訂單到貨時間和逐件數量|
+|[lib/gone.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/gone.ts)|37|刪除中與已刪除的判定|
+|[lib/summary-api-first.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/summary-api-first.ts)|16|角色目標與錢包所用 API 決定方式|
+|[lib/auto-schedule.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/auto-schedule.ts)|137|自動生成篩選、日期、次數及暫停|
+|[lib/character-deeplink.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/character-deeplink.ts)|18|從聊天跳到特定角色|
+|[lib/auto-api-pause.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/auto-api-pause.ts)|30|自動請求暫停與掛單同步|
+|[lib/real-world/money.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/real-world/money.ts)|44|可否轉帳及卡片過濾|
+|[lib/real-world/prompt.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/real-world/prompt.ts)|337|私聊世界觀、時區、天氣、定位及本體角色資訊|
 
 ## 部分讀取，尚未完成
 
 僅列可逐段核對的範圍，其他區段仍待讀。
 
 
-## 仍待逐檔通讀（含共用與同目錄子頁），38 檔
+## 仍待逐檔通讀（含共用與同目錄子頁），31 檔
 
 - `components/chat-reasoning-visibility-controller.tsx`（213 行）
-- `components/chat/auto-schedule-section.tsx`（95 行）
-- `components/chat/char-goals-section.tsx`（152 行）
-- `components/chat/char-wallet-section.tsx`（94 行）
 - `components/chat/character-computer-page.tsx`（225 行）
 - `components/chat/float-invite-card.tsx`（43 行）
 - `components/chat/float-invite-section.tsx`（111 行）
 - `components/chat/forget-memories-option.tsx`（32 行）
 - `components/chat/generated-image-error-dialog.tsx`（59 行）
-- `components/chat/gift-picker-modal.tsx`（191 行）
 - `components/chat/listen-together-chip.tsx`（81 行）
 - `components/chat/mascot-chat-room.tsx`（1358 行）
 - `components/chat/moment-post-card.tsx`（890 行）
@@ -223,16 +235,13 @@
 - `components/chat/moments-feed.tsx`（710 行）
 - `components/chat/now-moment-chip.tsx`（199 行）
 - `components/chat/peek-phone-section.tsx`（256 行）
-- `components/chat/scan-pay-card.tsx`（54 行）
 - `components/chat/state-values-panel.tsx`（73 行）
-- `components/chat/transfer-target-modal.tsx`（52 行）
 - `components/chat/user-profile-panel.tsx`（1687 行）
 - `components/chat/wallet-panel.tsx`（589 行）
 - `components/chat/watch-together-view.tsx`（412 行）
 - `components/offline-push-revamp-announcement.tsx`（65 行）
 - `lib/action-parser.ts`（517 行）
 - `lib/app-character-context.ts`（121 行）
-- `lib/char-goals.ts`（171 行）
 - `lib/companion-context.ts`（30 行）
 - `lib/companion-line.ts`（60 行）
 - `lib/float-invites-scheduler.tsx`（16 行）

@@ -2,7 +2,7 @@
 
 給 Evan　[閱讀紀錄（已讀、部分、未讀）](./01-private-files.md) · [前一輪報告](./01-chat.md) · [本輪 main](https://github.com/kess-float-phone/momo.float.phone2/tree/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee)
 
-目前逐行讀完 **192 檔、59,583 行**，以下有 **243 個可重現的失敗案例、47 個通過的對照**。按測例計數，有些共用原因。這是私聊的階段紀錄，還沒換到群聊。其他 App 與先前兩種耗電模式的結論不在這個數字裡。
+目前逐行讀完 **208 檔、61,331 行**，以下有 **260 個可重現的失敗案例、50 個通過的對照**。按測例計數，有些共用原因。這是私聊的階段紀錄，還沒換到群聊。其他 App 與先前兩種耗電模式的結論不在這個數字裡。
 
 優先看 **P01、P03、P04、P38、P39** 的可見範圍及 **P08、P10** 的資料去向。這些情況會讓角色讀到刪掉的話、採用收回的照片，或讓部分歷史從目前會話消失。
 
@@ -26,6 +26,8 @@
 
 貼圖先看 **P230–P234、P236**。用本機替代素材儲存與實際圖集函式控制先後順序。**P240–P241** 比較真實的提示詞和特效開關，沒有請模型擲骰。
 
+聊天資訊的「他的每一天」請看 **P244、P250、P252–P255**。使用模擬行程、合成回覆和真實角色錢包函式。P256–P258 以同一個畫面換網址測試，未產生真實支付。P259–P260 在已到貨商品候選入口放入指定數量標籤，未驗商店能否下出這種訂單。
+
 ## 在受測版本重跑
 
 QA 分支只放報告與測試。從已抓取兩個分支的儲存庫執行，避免直接跑到 QA 分支原有的舊產品碼。節點版本 Node 24，測試檔個別執行，預期失敗時回傳 1。編號連到測試，原始碼連到固定版本。
@@ -42,6 +44,7 @@ TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-bubble.test.ts
 TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-calls.test.ts
 TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-cards.test.ts
 TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-context.test.ts
+TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-daily.test.ts
 TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-engine.test.ts
 TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-entry.test.ts
 TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-friends.test.ts
@@ -60,15 +63,15 @@ TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-storage.test.ts
 
 |項目|這次已驗證與待查|
 |---|---|
-|輸入|P15–P20，另驗證 BOM、CRLF、表情、0、負數、小數、千分位和全形數字作為聊天文字的保留。金額與組字見 P46、P47、P49。另見 P55、P67、P73–P76。 P81、P82、P97。 P111、P112、P120。 P140、P142。 P145–P148。 P171–P175。 P178–P179、P183、P186–P187。 P190–P191。 通話空白、一般話語含標記字樣見 P214–P215。 P219、P226–P227 檢查數字。 P235、P237–P238、P243 核對貼上換行、網址和表情。|
-|日期|P06、P09、P17、P20，含隔日、月底、閏年、跨年、時區、界線。另測週日跨週一、P27–P32 的未來與跨時區場景，未測所有週首設定。P51 另測時區巨集。跨回合間隔見 P62。  P113。 P123、P126–P132、P137，另驗週日夜班跨週一元旦及尼泊爾時差。 P173–P175 驗日期偏移量。 計數視窗在 599999ms 和 600000ms 通過對照。|
-|清單|P07、P08、P11、P12、P15、P16，含 0、1、重複、同分、12 和 13 人。另測 P45 的 10 筆界線。P52、P57、P63、P78 核對上限、分段與重複。 P91、P98。 P109、P110。 P122。 P149、P158。 P165、P170。 P176、P187。 P188–P189。 P213–P215 檢查起訖成對。 日誌在 100、101 筆保留最新百筆。 P230、P242 核對重名和 50 筆上限，貼圖搜尋 13 筆取前 12 筆通過。|
-|時機|P04、P07、P10、P13、P14，控制資料何時回來，測切換、取消、刪除和重複提交。另見 P21–P23、P26、P35 記錄遲到與寫入衝突，另有 P48 選圖先後，未做雙實體分頁或裝置回收。P53、P70、P71、P77–P80。另測真實函式拒絕第二次啟動、599 與 600 毫秒界線。 P84、P85、P87、P93、P96。 P103–P105、P115–P117、P121。 P124、P125。 P143–P144。 P161、P165–P168。 P180–P182。 P192–P199、P203。另驗 399／400 毫秒及鍵盤高度差 120／121。 P204–P212、P216–P217 控制重試、轉寫、合成和授權順序。 P221、P229 慢啟動與檔案讀取。 P231–P233 控制上傳和刪改順序。|
-|條件|P05、P06、P11、P15，含接受拒絕同時成立、正好到上限和超過上限。P40–P43、P50 檢查世界書比對、正則和同名。P61、P67、P69、P76。 P94、P101。 P114。 P133–P137、P141。 P150–P154。 P163、P164。 P183。 P196。 P218 檢查精確要求失敗後的方向。 P224、P228 比對註冊與外掛 ID。 P240–P241 比較單項及全關。|
-|算錢和次數|P07、P12、P16，已檢未讀、記憶和匯入數。P46、P47 已測轉帳視窗送出的金額，已驗重按收款與事後退回不再生效。實際餘額尚待核對。P60、P64、P71、P74、P75。 P88、P100、P101 止於訊息狀態、請求與標記。 P103–P108 已比對測試錢包的實際餘額、交易數和卡面，含餘額不足的對照。 P122 對照有效三則。 P165、P167。 P182。 P202。 P204–P208 核對實際辨識啟動數。 上限 20 次和同時一筆通過，輸出限制見 P226–P227。 P236 核對成功數。|
-|一致|P03、P05、P09、P12，對照兩種刪除、解析和實存、列表活動時間及未讀數。另見 P33、P34、P36、P37 的設定覆蓋、草稿和記憶進度，P44、P45 的歷史摘要及補入。P54、P65、P68、P69。 P86、P92、P99。 P107、P118、P119。 P125、P129。 P155–P156、P159。 P169、P171。 P183、P185–P186。 P188、P191。 P213 對照語音和視訊卸載。 P220、P221、P225 核對外掛狀態。 P230、P240、P242 核對各頁或提示。|
-|誰看得到|P01–P04，含未送達信件、系統指令、引用及已收回照片，P38、P39 檢查未讀收回後的世界書與巨集。在測試資料中重現，未向任何真人或模型發送。P58、P59、P72 為角色內部內容誤進正文。 P89、P90 為收回後本機仍可見。 P109。 P122、P135、P138、P139。 P150、P152、P155、P157。 P160–P164、P170–P172。 P176–P177。 P192–P198。 P204–P206、P209–P212 追蹤關閉後的媒體呼叫與生成。 P222 清空與重裝後殘留。 貼圖備註未出現在角色可用名稱中。|
-|失敗時|P10、P16，檢查重試回填與空匯入。另以 Dexie 表替身讓第一塊寫入失敗再重試，見 P21–P23。未覆蓋所有故障、提示與草稿。P53、P56、P66、P77–P80。對照實際讀取器拋錯時保留文字且不重送。 P83、P94、P95、P102。 P117。 P145、P149。 P161、P166。 P178、P184，另驗純空白備註提示。 P197–P203。 P218 只有前鏡頭的退路。 P223 複製失敗。 P234、P236、P239 檢查失敗後的輸入與狀態。|
+|輸入|P15–P20，另驗證 BOM、CRLF、表情、0、負數、小數、千分位和全形數字作為聊天文字的保留。金額與組字見 P46、P47、P49。另見 P55、P67、P73–P76。 P81、P82、P97。 P111、P112、P120。 P140、P142。 P145–P148。 P171–P175。 P178–P179、P183、P186–P187。 P190–P191。 通話空白、一般話語含標記字樣見 P214–P215。 P219、P226–P227 檢查數字。 P235、P237–P238、P243 核對貼上換行、網址和表情。 P248–P250、P259–P260 核對選字、極值與件數。|
+|日期|P06、P09、P17、P20，含隔日、月底、閏年、跨年、時區、界線。另測週日跨週一、P27–P32 的未來與跨時區場景，未測所有週首設定。P51 另測時區巨集。跨回合間隔見 P62。  P113。 P123、P126–P132、P137，另驗週日夜班跨週一元旦及尼泊爾時差。 P173–P175 驗日期偏移量。 計數視窗在 599999ms 和 600000ms 通過對照。 P252 閏日 30 分鐘邊界，另驗到貨前一毫秒。|
+|清單|P07、P08、P11、P12、P15、P16，含 0、1、重複、同分、12 和 13 人。另測 P45 的 10 筆界線。P52、P57、P63、P78 核對上限、分段與重複。 P91、P98。 P109、P110。 P122。 P149、P158。 P165、P170。 P176、P187。 P188–P189。 P213–P215 檢查起訖成對。 日誌在 100、101 筆保留最新百筆。 P230、P242 核對重名和 50 筆上限，貼圖搜尋 13 筆取前 12 筆通過。 P247、P253 另對照長中短 2、3、4 筆、成就 12 筆與提示 6 筆。|
+|時機|P04、P07、P10、P13、P14，控制資料何時回來，測切換、取消、刪除和重複提交。另見 P21–P23、P26、P35 記錄遲到與寫入衝突，另有 P48 選圖先後，未做雙實體分頁或裝置回收。P53、P70、P71、P77–P80。另測真實函式拒絕第二次啟動、599 與 600 毫秒界線。 P84、P85、P87、P93、P96。 P103–P105、P115–P117、P121。 P124、P125。 P143–P144。 P161、P165–P168。 P180–P182。 P192–P199、P203。另驗 399／400 毫秒及鍵盤高度差 120／121。 P204–P212、P216–P217 控制重試、轉寫、合成和授權順序。 P221、P229 慢啟動與檔案讀取。 P231–P233 控制上傳和刪改順序。 P246、P254–P258 交錯回覆與切換。|
+|條件|P05、P06、P11、P15，含接受拒絕同時成立、正好到上限和超過上限。P40–P43、P50 檢查世界書比對、正則和同名。P61、P67、P69、P76。 P94、P101。 P114。 P133–P137、P141。 P150–P154。 P163、P164。 P183。 P196。 P218 檢查精確要求失敗後的方向。 P224、P228 比對註冊與外掛 ID。 P240–P241 比較單項及全關。 P244–P246 區分已齊全與無法生成。|
+|算錢和次數|P07、P12、P16，已檢未讀、記憶和匯入數。P46、P47 已測轉帳視窗送出的金額，已驗重按收款與事後退回不再生效。實際餘額尚待核對。P60、P64、P71、P74、P75。 P88、P100、P101 止於訊息狀態、請求與標記。 P103–P108 已比對測試錢包的實際餘額、交易數和卡面，含餘額不足的對照。 P122 對照有效三則。 P165、P167。 P182。 P202。 P204–P208 核對實際辨識啟動數。 上限 20 次和同時一筆通過，輸出限制見 P226–P227。 P236 核對成功數。 P249–P255 核對明細、次數與結清。|
+|一致|P03、P05、P09、P12，對照兩種刪除、解析和實存、列表活動時間及未讀數。另見 P33、P34、P36、P37 的設定覆蓋、草稿和記憶進度，P44、P45 的歷史摘要及補入。P54、P65、P68、P69。 P86、P92、P99。 P107、P118、P119。 P125、P129。 P155–P156、P159。 P169、P171。 P183、P185–P186。 P188、P191。 P213 對照語音和視訊卸載。 P220、P221、P225 核對外掛狀態。 P230、P240、P242 核對各頁或提示。 P249、P253、P257 核對跨頁與同卡顯示。|
+|誰看得到|P01–P04，含未送達信件、系統指令、引用及已收回照片，P38、P39 檢查未讀收回後的世界書與巨集。在測試資料中重現，未向任何真人或模型發送。P58、P59、P72 為角色內部內容誤進正文。 P89、P90 為收回後本機仍可見。 P109。 P122、P135、P138、P139。 P150、P152、P155、P157。 P160–P164、P170–P172。 P176–P177。 P192–P198。 P204–P206、P209–P212 追蹤關閉後的媒體呼叫與生成。 P222 清空與重裝後殘留。 貼圖備註未出現在角色可用名稱中。 P253 檢查角色讀到的五筆資料。|
+|失敗時|P10、P16，檢查重試回填與空匯入。另以 Dexie 表替身讓第一塊寫入失敗再重試，見 P21–P23。未覆蓋所有故障、提示與草稿。P53、P56、P66、P77–P80。對照實際讀取器拋錯時保留文字且不重送。 P83、P94、P95、P102。 P117。 P145、P149。 P161、P166。 P178、P184，另驗純空白備註提示。 P197–P203。 P218 只有前鏡頭的退路。 P223 複製失敗。 P234、P236、P239 檢查失敗後的輸入與狀態。 P244、P245、P252、P256 驗證斷線與尚未回覆。|
 
 ## 已跑出來的案例
 
@@ -2015,6 +2018,142 @@ TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-storage.test.ts
 - **重現**　輸入 👍🏻❤️，檢視產生粒子前的字串陣列。
 - **現在**　分成四個碼點，膚色與變體選擇符單獨落下。
 - **應有**　按兩個完整表情分組。
+
+### [P244](../../../tests/logic-1228/01-private-daily.test.ts#L86)　中　目標生成斷線卻說每一期都有
+
+[lib/char-goals.ts:143-162](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/char-goals.ts#L143-L162) · [components/chat/char-goals-section.tsx:52-60](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/char-goals-section.tsx#L52-L60) · [lib/api-helpers.ts:261-262](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/api-helpers.ts#L261-L262)
+
+- **重現**　三期全空，點依人設補上，模擬請求失敗回傳空內容和錯誤。
+- **現在**　顯示「每一期都有目標了」，沒有新增。
+- **應有**　顯示產生失敗，允許重試。
+
+### [P245](../../../tests/logic-1228/01-private-daily.test.ts#L92)　中　沒有有效目標行時回傳已齊全的代號
+
+[lib/char-goals.ts:126-130](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/char-goals.ts#L126-L130) · [lib/char-goals.ts:149-160](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/char-goals.ts#L149-L160)
+
+- **重現**　缺目標時讓模型只回空白與表情。
+- **現在**　回傳 0，跟原本已有三期目標一樣。
+- **應有**　回傳失敗或明示沒有可匯入的結果。
+
+### [P246](../../../tests/logic-1228/01-private-daily.test.ts#L95)　中　等待補目標時自己先填仍被追加
+
+[lib/char-goals.ts:127-130](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/char-goals.ts#L127-L130) · [lib/char-goals.ts:152-159](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/char-goals.ts#L152-L159)
+
+- **重現**　請模型補齊，期間手動加長期作畫，再交付長期寫詩。
+- **現在**　長期同時有作畫及寫詩。
+- **應有**　提交時重查，只補還空著的期別。
+
+### [P247](../../../tests/logic-1228/01-private-daily.test.ts#L99)　中　重複回答占滿兩個長期目標
+
+[lib/char-goals.ts:58-65](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/char-goals.ts#L58-L65) · [lib/char-goals.ts:153-159](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/char-goals.ts#L153-L159)
+
+- **重現**　模型連回兩次長期學畫，末尾空白不同。
+- **現在**　寫入兩個完全相同的目標。
+- **應有**　同一期去重後只占一格。
+
+### [P248](../../../tests/logic-1228/01-private-daily.test.ts#L102)　中　選字時按 Enter 提前新增目標
+
+[components/chat/char-goals-section.tsx:99-108](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/char-goals-section.tsx#L99-L108)
+
+- **重現**　長期欄輸入注音，鍵盤事件仍在組字時按 Enter。
+- **現在**　把還沒選完的注音存進目標。
+- **應有**　選字完成後才接受加入操作。
+
+### [P249](../../../tests/logic-1228/01-private-daily.test.ts#L118)　中　角色餘額與其他金額進位不一致
+
+[components/chat/char-wallet-section.tsx:38-41](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/char-wallet-section.tsx#L38-L41) · [lib/char-wallet.ts:69-70](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/char-wallet.ts#L69-L70) · [lib/char-wallet.ts:87-95](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/char-wallet.ts#L87-L95) · [lib/number-draft.ts:46-53](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/number-draft.ts#L46-L53)
+
+- **重現**　以同一全形 １．００５ 分別走餘額和一般金額讀取。
+- **現在**　餘額 1，金額 1.01。
+- **應有**　以同一分值進位。
+
+### [P250](../../../tests/logic-1228/01-private-daily.test.ts#L122)　高　超長數字把既有角色餘額存成空
+
+[components/chat/char-wallet-section.tsx:38-41](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/char-wallet-section.tsx#L38-L41) · [lib/char-wallet.ts:69-70](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/char-wallet.ts#L69-L70) · [lib/char-wallet.ts:87-95](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/char-wallet.ts#L87-L95)
+
+- **重現**　原有 100，輸入 307 個 9，依欄位的讀值和寫入流程重讀。
+- **現在**　乘百溢位後變成 null。
+- **應有**　拒絕超限輸入並保留 100。
+
+### [P251](../../../tests/logic-1228/01-private-daily.test.ts#L125)　中　角色收款留下零元紀錄
+
+[lib/char-wallet.ts:98-108](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/char-wallet.ts#L98-L108) · [lib/char-wallet.ts:203-210](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/char-wallet.ts#L203-L210)
+
+- **重現**　交給收款處理一筆 0.001 元轉帳。
+- **現在**　餘額相同，明細多一筆 0。
+- **應有**　進位後為零就不入帳。
+
+### [P252](../../../tests/logic-1228/01-private-daily.test.ts#L128)　中　三次斷線將未估價行程當作已結清
+
+[lib/char-wallet.ts:158-166](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/char-wallet.ts#L158-L166) · [lib/char-wallet.ts:180-194](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/char-wallet.ts#L180-L194) · [lib/api-helpers.ts:261-262](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/api-helpers.ts#L261-L262)
+
+- **重現**　同日 20 點起每隔 30 分鐘結算同一項，模擬 API 三次傳回斷線錯誤。測試提供固定的待估清單。
+- **現在**　與模型漏答共用次數，第三次便寫入已結清 ID。
+- **應有**　分開記錄請求失敗和漏答，保留失敗狀態供恢復。
+
+### [P253](../../../tests/logic-1228/01-private-daily.test.ts#L133)　中　補登的舊行程擠走角色真正的近期收支
+
+[lib/char-wallet.ts:114-120](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/char-wallet.ts#L114-L120) · [lib/char-wallet.ts:186-194](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/char-wallet.ts#L186-L194)
+
+- **重現**　先記五筆較新聊天收入，之後補登一筆較早的行程支出。
+- **現在**　提示將舊行程放第一，漏掉一筆較新交易。
+- **應有**　合併後按實際時間取最近五筆。
+
+### [P254](../../../tests/logic-1228/01-private-daily.test.ts#L137)　高　重開錢包後舊估算仍扣款
+
+[lib/char-wallet.ts:76-83](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/char-wallet.ts#L76-L83) · [lib/char-wallet.ts:180-194](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/char-wallet.ts#L180-L194)
+
+- **重現**　餘額 100，行程估算中關掉再開，啟用時已略過該行程，舊結果晚到扣 10。
+- **現在**　餘額 90，同一 ID 在結清清單兩次。
+- **應有**　忽略已處理結果，餘額 100，ID 一次。
+
+### [P255](../../../tests/logic-1228/01-private-daily.test.ts#L142)　中　估算中刪除行程還是扣掉估價
+
+[lib/char-wallet.ts:139-149](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/char-wallet.ts#L139-L149) · [lib/char-wallet.ts:180-194](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/char-wallet.ts#L180-L194)
+
+- **重現**　請求後將當日清單清空，再交付支出 10。
+- **現在**　100 變 90。
+- **應有**　先確認原行程還有效或提供取消本筆的方式。
+
+### [P256](../../../tests/logic-1228/01-private-daily.test.ts#L156)　低　支付碼生成中先顯示失敗
+
+[components/chat/scan-pay-card.tsx:12-23](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/scan-pay-card.tsx#L12-L23) · [components/chat/scan-pay-card.tsx:39-44](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/scan-pay-card.tsx#L39-L44)
+
+- **重現**　未交付二維碼結果前檢視第一幀。
+- **現在**　直接寫二維碼生成失敗。
+- **應有**　等待中先顯示載入狀態。
+
+### [P257](../../../tests/logic-1228/01-private-daily.test.ts#L159)　高　換支付目標後仍顯示上筆二維碼
+
+[components/chat/message-bubble.tsx:642](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/message-bubble.tsx#L642) · [components/chat/message-bubble.tsx:668](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/message-bubble.tsx#L668) · [components/chat/scan-pay-card.tsx:12-23](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/scan-pay-card.tsx#L12-L23) · [components/chat/scan-pay-card.tsx:39-49](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/scan-pay-card.tsx#L39-L49)
+
+- **重現**　同一張卡先完成甲，再換乙網址，乙仍生成中。
+- **現在**　新連結旁仍有甲的圖片。
+- **應有**　換網址即隱藏舊圖。
+
+### [P258](../../../tests/logic-1228/01-private-daily.test.ts#L163)　中　換支付目標仍提示已複製
+
+[components/chat/scan-pay-card.tsx:15-31](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/scan-pay-card.tsx#L15-L31) · [components/chat/scan-pay-card.tsx:47-51](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/scan-pay-card.tsx#L47-L51)
+
+- **重現**　複製甲碼後 1.5 秒內切換乙。
+- **現在**　乙的按鈕顯示已複製，剪貼簿上次只寫甲。
+- **應有**　新目標重置狀態。
+
+### [P259](../../../tests/logic-1228/01-private-daily.test.ts#L172)　中　零件數訂單冒出一件可送禮物
+
+[lib/shopping-gift-utils.ts:29-35](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/shopping-gift-utils.ts#L29-L35) · [lib/shopping-gift-utils.ts:80-85](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/shopping-gift-utils.ts#L80-L85)
+
+- **重現**　給已到貨候選清單一筆數量 x 0。
+- **現在**　可送一件。
+- **應有**　零件數不列入或提示資料錯誤。
+
+### [P260](../../../tests/logic-1228/01-private-daily.test.ts#L173)　中　全形三件禮物只列一件
+
+[lib/shopping-gift-utils.ts:29-35](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/shopping-gift-utils.ts#L29-L35) · [lib/shopping-gift-utils.ts:80-85](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/shopping-gift-utils.ts#L80-L85)
+
+- **重現**　對照已到貨商品 ×３ 和 ×3。
+- **現在**　前者一件，後者三件。
+- **應有**　都列三件。
 
 ## 懷疑（未列入失敗數）
 
