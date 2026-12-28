@@ -23,7 +23,6 @@ import { buildDreamWakeReality, dreamWakeRules, dreamWakeLengthText } from "./dr
 import { fitStoryTurns, storyAdvanceNote, storyFollowNote, storyJoinNote, usedPhrasesNote } from "./story-continuity";
 import { DREAMS_UPDATED_EVENT, dreamMaterialLines, dreamKnownPeople, dreamNoQuoteRule, hasRecentPrivateChat, loadDreamContext, type DreamContext } from "./dream-theatre";
 import {
-  DREAM_ADULT_RULE,
   DREAM_STORIES_KEY,
   dreamChatUse,
   dreamDirectionLabel,
@@ -323,7 +322,6 @@ export function buildDreamStoryMessages(
     awake
       ? `- 人物、關係和身分照上面的設定；禁止編造${userName}以前做過或說過的事，也禁止把夢裡的情節當成你們有過的共同經歷。`
       : dreamIdentityRule(basis, names),
-    DREAM_ADULT_RULE,
     ...(material.length ? [] : [`- ${dreamNoQuoteRule(userName, dreamChatUse(story))}`]),
     ...DREAM_STORY_DREAMLIKE_RULES,
     "",

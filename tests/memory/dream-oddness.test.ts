@@ -221,7 +221,7 @@ test("夢寫到一半就停：半句不存，收尾、心情、醒來在同一�
   dump("入夢-斷掉後補寫", s.sent[1]);
   assert.match(text(s.sent[1]), /結尾還沒寫完[\s\S]*把夢收住/);
   assert.doesNotMatch(text(s.sent[1]), /另一隻手伸|夢的情緒：/);
-  assert.match(text(s.sent[1]), /一律成年/);
+  assert.doesNotMatch(text(s.sent[1]), /一律成年|一律是成年人/);
   assert.deepEqual(dream.fragments.at(-1)!.lines, ["他把手收回來，笑了。"]);
   assert.equal(dream.fragments.length, 6);
   assert.deepEqual(dream.wake, { label: "好笑", line: "嘴角還沒放下" });

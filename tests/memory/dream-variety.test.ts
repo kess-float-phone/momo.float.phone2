@@ -11,7 +11,7 @@ import { loadRealWorldSettings, saveRealWorldSettings } from "../../lib/real-wor
 import { kvSet } from "../../lib/kv-db";
 import { generateDream, loadDreams, type Dream } from "../../lib/dream-theatre";
 import { generateDreamStoryTurn, loadDreamStories, newDreamStory, saveDreamStory, type DreamStory } from "../../lib/dream-story";
-import { DREAM_ADULT_RULE, DREAM_DIRECTIONS, dreamDirectionLabel, dreamDirectionLines, drawDreamPlan, recentDreamLines, type DreamDirection, type DreamPlan } from "../../lib/dream-variety";
+import { DREAM_DIRECTIONS, dreamDirectionLabel, dreamDirectionLines, drawDreamPlan, recentDreamLines, type DreamDirection, type DreamPlan } from "../../lib/dream-variety";
 
 type Msg = { role: string; content: string };
 const CHAT = [
@@ -106,7 +106,7 @@ test("入夢：連開 20 場都換方向，整份提示詞照那個方向，私�
     const system = s.sent[0].content;
     const [beforeWake, wakePart] = system.split("【醒來後】那段的寫法");
     assert.ok(beforeWake.includes(directionBlock(dream.direction!)));
-    assert.ok(system.includes(DREAM_ADULT_RULE));
+    assert.doesNotMatch(system, /一律成年|一律是成年人/);
     assert.ok(s.sent[1].content.includes(`方向是「${dreamDirectionLabel(dream.direction!)}」`));
     // 每一種片段都不能把夢拉回聊過的事
     assert.match(beforeWake, memory ? /【記憶】[^\n]*出自這場夢圍著的那一件事[^\n]*禁止照抄原句/ : /【記憶】[^\n]*照這場夢的方向新編[^\n]*禁止從上面的記憶或你們聊過的事取材/);
@@ -195,7 +195,7 @@ for (const plan of [{ direction: "timeline" }, { direction: "future", shadow: tr
     checkChat(s.sent, plan);
     assert.doesNotMatch(all(s.sent), /後來才聊的/, "夢開始之後的私聊不會中途跑進來");
     assert.ok(s.sent[0].content.includes(directionBlock(direction)));
-    assert.ok(s.sent[0].content.includes(DREAM_ADULT_RULE));
+    assert.doesNotMatch(s.sent[0].content, /一律成年|一律是成年人/);
     assert.ok(s.sent[s.sent.length - 1].content.includes(`（這場夢的方向：${dreamDirectionLabel(direction)}。`));
     assert.doesNotMatch(all(s.sent), /心情基調|冷下來/);
   };
@@ -233,7 +233,7 @@ for (const plan of [{ direction: "timeline" }, { direction: "future", shadow: tr
   const text = all(s.sent);
   assert.doesNotMatch(text, /【這場夢的方向】|這場夢的方向：|夢裡的人/);
   assert.match(text, /醒來就不算數：阿澈是角色設定裡的自己/);
-  assert.ok(text.includes(DREAM_ADULT_RULE));
+  assert.doesNotMatch(text, /一律成年|一律是成年人/);
   dump(`寫一場-同一場-${planName(plan)}-醒來`, s.sent);
 });
 
@@ -249,7 +249,7 @@ test("有給主題：照她寫的，不抽方向；影子跟其他場同一個�
   }
   assert.match(all(s.sent), /這場夢的主題或開頭：我們在燈塔裡當守夜人/);
   assert.match(s.sent[0].content, /以使用者寫的主題或開頭為準/);
-  assert.ok(s.sent[0].content.includes(DREAM_ADULT_RULE));
+  assert.doesNotMatch(s.sent[0].content, /一律成年|一律是成年人/);
   for (const d of DREAM_DIRECTIONS) assert.ok(!all(s.sent).includes(`【這場夢的方向】${dreamDirectionLabel(d)}`));
 });
 
@@ -302,13 +302,14 @@ test("抽籤：影子約三場一場、有給主題也一樣；沒有私聊就�
   assert.ok(quiet.every(p => p.direction !== "memory" && !p.shadow));
 });
 
-test("所有方向都有內容、不放例子，成年那條每個方向都蓋得住", () => {
+test("所有方向都有內容、不放例子，夢到過去只指定年代和生活背景", () => {
   assert.equal(DREAM_DIRECTIONS.length, 8);
   for (const d of DREAM_DIRECTIONS) {
     const text = directionBlock(d);
     assert.doesNotMatch(text, /例如|比如|像是|[「『]/, d);
     assert.match(text, /禁止中途換掉/);
   }
-  assert.match(DREAM_ADULT_RULE, /一律是成年人；禁止寫任何一方未成年時期的戀愛或親密/);
-  assert.match(DREAM_ADULT_RULE, /優先於主題、方向和設定/);
+  const past = directionBlock("past");
+  assert.match(past, /生活、東西和規矩照那個年代/);
+  assert.doesNotMatch(past, /成年人/);
 });
