@@ -2,7 +2,7 @@
 
 給 Evan　[閱讀紀錄（已讀、部分、未讀）](./01-private-files.md) · [前一輪報告](./01-chat.md) · [本輪 main](https://github.com/kess-float-phone/momo.float.phone2/tree/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee)
 
-目前逐行讀完 **171 檔、54,199 行**，以下有 **218 個可重現的失敗案例、40 個通過的對照**。按測例計數，有些共用原因。這是私聊的階段紀錄，還沒換到群聊。其他 App 與先前兩種耗電模式的結論不在這個數字裡。
+目前逐行讀完 **181 檔、56,349 行**，以下有 **229 個可重現的失敗案例、44 個通過的對照**。按測例計數，有些共用原因。這是私聊的階段紀錄，還沒換到群聊。其他 App 與先前兩種耗電模式的結論不在這個數字裡。
 
 優先看 **P01、P03、P04、P38、P39** 的可見範圍及 **P08、P10** 的資料去向。這些情況會讓角色讀到刪掉的話、採用收回的照片，或讓部分歷史從目前會話消失。
 
@@ -21,6 +21,8 @@
 通話請先看 **P192–P198**。模擬點按事件與麥克風，追蹤有沒有停止音軌或呼叫轉寫，不錄音、不上傳。P200–P203 以合成回應和播放替身測試。鍵盤僅驗證座標函式，真機鍵盤仍待確認。
 
 語音與視訊優先看 **P204–P206、P209–P212、P216–P217**。執行通話元件的點按、計時器和卸載，辨識、轉寫、鏡頭、合成與生成使用替身。測得啟動或釋放呼叫次數，沒有檢測真機指示燈或對外傳輸。
+
+外掛的 **P220–P222** 涉及安全模式、啟動與清除，會影響使用者以為已停用的內容。以記憶體資料表、模擬外掛及本機請求替身驗證，沒有安裝第三方程式。
 
 ## 在受測版本重跑
 
@@ -42,6 +44,7 @@ TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-engine.test.ts
 TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-entry.test.ts
 TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-friends.test.ts
 TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-panel.test.ts
+TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-plugins.test.ts
 TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-prompt.test.ts
 TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-retry.test.ts
 TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-room.test.ts
@@ -54,15 +57,15 @@ TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-storage.test.ts
 
 |項目|這次已驗證與待查|
 |---|---|
-|輸入|P15–P20，另驗證 BOM、CRLF、表情、0、負數、小數、千分位和全形數字作為聊天文字的保留。金額與組字見 P46、P47、P49。另見 P55、P67、P73–P76。 P81、P82、P97。 P111、P112、P120。 P140、P142。 P145–P148。 P171–P175。 P178–P179、P183、P186–P187。 P190–P191。 通話空白、一般話語含標記字樣見 P214–P215。|
-|日期|P06、P09、P17、P20，含隔日、月底、閏年、跨年、時區、界線。另測週日跨週一、P27–P32 的未來與跨時區場景，未測所有週首設定。P51 另測時區巨集。跨回合間隔見 P62。  P113。 P123、P126–P132、P137，另驗週日夜班跨週一元旦及尼泊爾時差。 P173–P175 驗日期偏移量。|
-|清單|P07、P08、P11、P12、P15、P16，含 0、1、重複、同分、12 和 13 人。另測 P45 的 10 筆界線。P52、P57、P63、P78 核對上限、分段與重複。 P91、P98。 P109、P110。 P122。 P149、P158。 P165、P170。 P176、P187。 P188–P189。 P213–P215 檢查起訖成對。|
-|時機|P04、P07、P10、P13、P14，控制資料何時回來，測切換、取消、刪除和重複提交。另見 P21–P23、P26、P35 記錄遲到與寫入衝突，另有 P48 選圖先後，未做雙實體分頁或裝置回收。P53、P70、P71、P77–P80。另測真實函式拒絕第二次啟動、599 與 600 毫秒界線。 P84、P85、P87、P93、P96。 P103–P105、P115–P117、P121。 P124、P125。 P143–P144。 P161、P165–P168。 P180–P182。 P192–P199、P203。另驗 399／400 毫秒及鍵盤高度差 120／121。 P204–P212、P216–P217 控制重試、轉寫、合成和授權順序。|
-|條件|P05、P06、P11、P15，含接受拒絕同時成立、正好到上限和超過上限。P40–P43、P50 檢查世界書比對、正則和同名。P61、P67、P69、P76。 P94、P101。 P114。 P133–P137、P141。 P150–P154。 P163、P164。 P183。 P196。 P218 檢查精確要求失敗後的方向。|
-|算錢和次數|P07、P12、P16，已檢未讀、記憶和匯入數。P46、P47 已測轉帳視窗送出的金額，已驗重按收款與事後退回不再生效。實際餘額尚待核對。P60、P64、P71、P74、P75。 P88、P100、P101 止於訊息狀態、請求與標記。 P103–P108 已比對測試錢包的實際餘額、交易數和卡面，含餘額不足的對照。 P122 對照有效三則。 P165、P167。 P182。 P202。 P204–P208 核對實際辨識啟動數。|
-|一致|P03、P05、P09、P12，對照兩種刪除、解析和實存、列表活動時間及未讀數。另見 P33、P34、P36、P37 的設定覆蓋、草稿和記憶進度，P44、P45 的歷史摘要及補入。P54、P65、P68、P69。 P86、P92、P99。 P107、P118、P119。 P125、P129。 P155–P156、P159。 P169、P171。 P183、P185–P186。 P188、P191。 P213 對照語音和視訊卸載。|
-|誰看得到|P01–P04，含未送達信件、系統指令、引用及已收回照片，P38、P39 檢查未讀收回後的世界書與巨集。在測試資料中重現，未向任何真人或模型發送。P58、P59、P72 為角色內部內容誤進正文。 P89、P90 為收回後本機仍可見。 P109。 P122、P135、P138、P139。 P150、P152、P155、P157。 P160–P164、P170–P172。 P176–P177。 P192–P198。 P204–P206、P209–P212 追蹤關閉後的媒體呼叫與生成。|
-|失敗時|P10、P16，檢查重試回填與空匯入。另以 Dexie 表替身讓第一塊寫入失敗再重試，見 P21–P23。未覆蓋所有故障、提示與草稿。P53、P56、P66、P77–P80。對照實際讀取器拋錯時保留文字且不重送。 P83、P94、P95、P102。 P117。 P145、P149。 P161、P166。 P178、P184，另驗純空白備註提示。 P197–P203。 P218 只有前鏡頭的退路。|
+|輸入|P15–P20，另驗證 BOM、CRLF、表情、0、負數、小數、千分位和全形數字作為聊天文字的保留。金額與組字見 P46、P47、P49。另見 P55、P67、P73–P76。 P81、P82、P97。 P111、P112、P120。 P140、P142。 P145–P148。 P171–P175。 P178–P179、P183、P186–P187。 P190–P191。 通話空白、一般話語含標記字樣見 P214–P215。 P219、P226–P227 檢查數字。|
+|日期|P06、P09、P17、P20，含隔日、月底、閏年、跨年、時區、界線。另測週日跨週一、P27–P32 的未來與跨時區場景，未測所有週首設定。P51 另測時區巨集。跨回合間隔見 P62。  P113。 P123、P126–P132、P137，另驗週日夜班跨週一元旦及尼泊爾時差。 P173–P175 驗日期偏移量。 計數視窗在 599999ms 和 600000ms 通過對照。|
+|清單|P07、P08、P11、P12、P15、P16，含 0、1、重複、同分、12 和 13 人。另測 P45 的 10 筆界線。P52、P57、P63、P78 核對上限、分段與重複。 P91、P98。 P109、P110。 P122。 P149、P158。 P165、P170。 P176、P187。 P188–P189。 P213–P215 檢查起訖成對。 日誌在 100、101 筆保留最新百筆。|
+|時機|P04、P07、P10、P13、P14，控制資料何時回來，測切換、取消、刪除和重複提交。另見 P21–P23、P26、P35 記錄遲到與寫入衝突，另有 P48 選圖先後，未做雙實體分頁或裝置回收。P53、P70、P71、P77–P80。另測真實函式拒絕第二次啟動、599 與 600 毫秒界線。 P84、P85、P87、P93、P96。 P103–P105、P115–P117、P121。 P124、P125。 P143–P144。 P161、P165–P168。 P180–P182。 P192–P199、P203。另驗 399／400 毫秒及鍵盤高度差 120／121。 P204–P212、P216–P217 控制重試、轉寫、合成和授權順序。 P221、P229 慢啟動與檔案讀取。|
+|條件|P05、P06、P11、P15，含接受拒絕同時成立、正好到上限和超過上限。P40–P43、P50 檢查世界書比對、正則和同名。P61、P67、P69、P76。 P94、P101。 P114。 P133–P137、P141。 P150–P154。 P163、P164。 P183。 P196。 P218 檢查精確要求失敗後的方向。 P224、P228 比對註冊與外掛 ID。|
+|算錢和次數|P07、P12、P16，已檢未讀、記憶和匯入數。P46、P47 已測轉帳視窗送出的金額，已驗重按收款與事後退回不再生效。實際餘額尚待核對。P60、P64、P71、P74、P75。 P88、P100、P101 止於訊息狀態、請求與標記。 P103–P108 已比對測試錢包的實際餘額、交易數和卡面，含餘額不足的對照。 P122 對照有效三則。 P165、P167。 P182。 P202。 P204–P208 核對實際辨識啟動數。 上限 20 次和同時一筆通過，輸出限制見 P226–P227。|
+|一致|P03、P05、P09、P12，對照兩種刪除、解析和實存、列表活動時間及未讀數。另見 P33、P34、P36、P37 的設定覆蓋、草稿和記憶進度，P44、P45 的歷史摘要及補入。P54、P65、P68、P69。 P86、P92、P99。 P107、P118、P119。 P125、P129。 P155–P156、P159。 P169、P171。 P183、P185–P186。 P188、P191。 P213 對照語音和視訊卸載。 P220、P221、P225 核對外掛狀態。|
+|誰看得到|P01–P04，含未送達信件、系統指令、引用及已收回照片，P38、P39 檢查未讀收回後的世界書與巨集。在測試資料中重現，未向任何真人或模型發送。P58、P59、P72 為角色內部內容誤進正文。 P89、P90 為收回後本機仍可見。 P109。 P122、P135、P138、P139。 P150、P152、P155、P157。 P160–P164、P170–P172。 P176–P177。 P192–P198。 P204–P206、P209–P212 追蹤關閉後的媒體呼叫與生成。 P222 清空與重裝後殘留。|
+|失敗時|P10、P16，檢查重試回填與空匯入。另以 Dexie 表替身讓第一塊寫入失敗再重試，見 P21–P23。未覆蓋所有故障、提示與草稿。P53、P56、P66、P77–P80。對照實際讀取器拋錯時保留文字且不重送。 P83、P94、P95、P102。 P117。 P145、P149。 P161、P166。 P178、P184，另驗純空白備註提示。 P197–P203。 P218 只有前鏡頭的退路。 P223 複製失敗。|
 
 ## 已跑出來的案例
 
@@ -1809,6 +1812,94 @@ TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-storage.test.ts
 - **重現**　只有前鏡頭，要求後鏡頭失敗後寬鬆請求回傳前鏡頭，再按切換。
 - **現在**　再次精確請求前鏡頭 user。
 - **應有**　核實實際方向，重試應要求後鏡頭 environment。
+
+### [P219](../../../tests/logic-1228/01-private-plugins.test.ts#L45)　中　版本欄位放行無效版本
+
+[lib/chat-plugin-storage.ts:70-83](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-plugin-storage.ts#L70-L83) · [lib/chat-plugin-docs.ts:52-57](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-plugin-docs.ts#L52-L57)
+
+- **重現**　依次驗證 0、−1、0.5、NaN、1、2。
+- **現在**　只有 2 被拒。
+- **應有**　依目前契約只接受 1。
+
+### [P220](../../../tests/logic-1228/01-private-plugins.test.ts#L49)　中　安全模式仍套用舊外掛提示詞
+
+[lib/chat-plugin-runtime.ts:108-111](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-plugin-runtime.ts#L108-L111) · [lib/chat-plugin-storage.ts:210-221](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-plugin-storage.ts#L210-L221) · [lib/chat-engine.ts:2670-2676](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-engine.ts#L2670-L2676)
+
+- **重現**　儲存「改用古文」後開安全模式重新啟動並組裝外掛提示片段。
+- **現在**　執行中清單空，提示片段仍有「改用古文」。
+- **應有**　暫停外掛影響時一併略過片段，不必刪除設定。
+
+### [P221](../../../tests/logic-1228/01-private-plugins.test.ts#L54)　高　啟動中停用的外掛仍在執行
+
+[lib/chat-plugin-runtime.ts:131-146](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-plugin-runtime.ts#L131-L146) · [lib/chat-plugin-runtime.ts:208-216](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-plugin-runtime.ts#L208-L216)
+
+- **重現**　讓第一次 setup 暫停，中途關閉該外掛後完成 setup。
+- **現在**　安裝記錄已關閉，執行中仍列該 ID。
+- **應有**　完成啟動時依最新狀態解除註冊。
+
+### [P222](../../../tests/logic-1228/01-private-plugins.test.ts#L61)　高　出錯頁清空後重新帶回舊私有資料
+
+[components/chat/chat-plugin-page-boundary.tsx:61-68](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-plugin-page-boundary.tsx#L61-L68) · [lib/chat-plugin-storage.ts:125-130](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-plugin-storage.ts#L125-L130)
+
+- **重現**　存私有資料及提示詞，從錯誤頁連按兩次清空，重裝同 ID。
+- **現在**　清單確實變空，但重裝後兩項舊值又可讀。
+- **應有**　清空時依解除安裝邏輯移除外掛私有資料和片段。
+
+### [P223](../../../tests/logic-1228/01-private-plugins.test.ts#L67)　低　無剪貼簿時複製錯誤詳情無反應
+
+[components/chat/chat-plugin-page-boundary.tsx:49-54](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-plugin-page-boundary.tsx#L49-L54)
+
+- **重現**　在沒有 clipboard 介面的環境按複製錯誤詳情。
+- **現在**　沒有複製也沒有跳出手動複製。
+- **應有**　和寫入失敗一樣提供文字。
+
+### [P224](../../../tests/logic-1228/01-private-plugins.test.ts#L70)　中　取消舊的訊息卡註冊也撤掉新版
+
+[lib/chat-plugin-runtime.ts:432-443](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-plugin-runtime.ts#L432-L443)
+
+- **重現**　同外掛同類型先後註冊不同顯示函式，呼叫第一份的解除函式。
+- **現在**　查不到任何顯示函式。
+- **應有**　保留最後一次有效註冊。
+
+### [P225](../../../tests/logic-1228/01-private-plugins.test.ts#L75)　中　用網址啟動後退出安全模式無效
+
+[lib/chat-plugin-runtime.ts:68-78](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-plugin-runtime.ts#L68-L78) · [components/chat/chat-plugin-manager.tsx:185-192](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-plugin-manager.tsx#L185-L192)
+
+- **重現**　帶 plugin-safe-mode=1 開啟，執行退出按鈕的清除動作，再用同網址查狀態。
+- **現在**　畫面宣告已退出，實際仍為 true。
+- **應有**　同步更新網址或告知要先移除參數。
+
+### [P226](../../../tests/logic-1228/01-private-plugins.test.ts#L87)　中　沒指定長度時未套用外掛輸出上限
+
+[lib/chat-plugin-runtime.ts:375-388](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-plugin-runtime.ts#L375-L388) · [lib/api-helpers.ts:188-199](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/api-helpers.ts#L188-L199) · [lib/app-call-limiter.ts:80-81](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/app-call-limiter.ts#L80-L81)
+
+- **重現**　外掛只給 prompt，攔下 OpenAI 相容請求。
+- **現在**　請求未帶 max_tokens。
+- **應有**　在宿主送出前套用上限 4096。
+
+### [P227](../../../tests/logic-1228/01-private-plugins.test.ts#L90)　中　正小數截為 0 也漏掉上限
+
+[lib/chat-plugin-runtime.ts:385-388](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-plugin-runtime.ts#L385-L388) · [lib/api-helpers.ts:193-199](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/api-helpers.ts#L193-L199)
+
+- **重現**　設 maxTokens 為 0.5，讀請求本文。
+- **現在**　欄位消失。
+- **應有**　拒絕無效值或發送範圍內正整數。
+
+### [P228](../../../tests/logic-1228/01-private-plugins.test.ts#L167)　中　外掛 ID 碰到匯入按鈕代號
+
+[components/chat/chat-plugin-manager.tsx:46-47](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-plugin-manager.tsx#L46-L47) · [components/chat/chat-plugin-manager.tsx:128-139](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-plugin-manager.tsx#L128-L139) · [lib/chat-plugin-storage.ts:71-76](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-plugin-storage.ts#L71-L76)
+
+- **重現**　外掛 ID 為合法值 import，按更新後選檔。
+- **現在**　走新增路徑，未提供 expectedId。
+- **應有**　更新時仍傳入 import 核對身分。
+
+### [P229](../../../tests/logic-1228/01-private-plugins.test.ts#L168)　中　慢讀檔案套用別張卡的更新目標
+
+[components/chat/chat-plugin-manager.tsx:109-130](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-plugin-manager.tsx#L109-L130) · [components/chat/chat-plugin-manager.tsx:295-302](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-plugin-manager.tsx#L295-L302)
+
+- **重現**　更新 abc 的檔案尚未讀完時開啟 other 的選檔器，讓前一檔完成。
+- **現在**　用 other 核對第一檔。
+- **應有**　選檔後固定原本的 abc。
 
 ## 懷疑（未列入失敗數）
 

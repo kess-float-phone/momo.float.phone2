@@ -2,7 +2,7 @@
 
 基準 [main · 69a1f2f2](https://github.com/kess-float-phone/momo.float.phone2/tree/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee)。逐行看過全檔才列在第一區。抽看、用測試載入、上一輪程式掃描都不算讀完。從前輪聊天清單加回聊天目錄與交叉依賴，後續循呼叫補列。其餘 App 未開始這輪複查。
 
-## 已逐行讀完 171 檔，共 54,199 行
+## 已逐行讀完 181 檔，共 56,349 行
 
 |檔案|全檔行數|讀取內容|
 |---|---:|---|
@@ -177,23 +177,29 @@
 |[components/chat/voice-call-screen.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/voice-call-screen.tsx)|1096|私聊語音撥號、接聽、語音辨識、語音合成、暫停和掛斷|
 |[components/chat/video-call-screen.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/video-call-screen.tsx)|1125|視訊通話鏡頭、切換、識別、靜音、結束及事件|
 |[lib/stt-service.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/stt-service.ts)|122|瀏覽器語音辨識事件、終止與無聲重試|
+|[components/chat-plugin-bootstrap.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat-plugin-bootstrap.tsx)|38|啟動與問題外掛的停用條件|
+|[components/chat/chat-plugin-page-boundary.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-plugin-page-boundary.tsx)|97|複製錯誤、進安全模式與清空|
+|[components/chat/chat-plugin-slot.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-plugin-slot.tsx)|71|顯示區域註冊與卸載|
+|[components/chat/chat-plugin-manager.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-plugin-manager.tsx)|449|安裝、檔案選擇、覆寫、設定、日誌與退出安全模式|
+|[lib/chat-plugin-storage.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-plugin-storage.ts)|250|外掛檢查、資料、提示片段與版本覆寫|
+|[lib/chat-plugin-loader.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-plugin-loader.ts)|66|載入、校驗與同 ID 更新|
+|[lib/chat-plugin-docs.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-plugin-docs.ts)|171|外掛開發說明、範例與設定欄位約定|
+|[lib/chat-plugin-runtime.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-plugin-runtime.ts)|628|啟停、設定同步、顯示區域、事件及外掛模型請求|
+|[lib/app-call-limiter.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/app-call-limiter.ts)|90|插件請求並行數、時間窗與歸還|
+|[lib/kv-db.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/kv-db.ts)|290|聊天與插件共用底層快取、寫入、恢復與舊資料搬移|
 
 ## 部分讀取，尚未完成
 
 僅列可逐段核對的範圍，其他區段仍待讀。
 
 
-## 仍待逐檔通讀（含共用與同目錄子頁），56 檔
+## 仍待逐檔通讀（含共用與同目錄子頁），48 檔
 
-- `components/chat-plugin-bootstrap.tsx`（38 行）
 - `components/chat-reasoning-visibility-controller.tsx`（213 行）
 - `components/chat/auto-schedule-section.tsx`（95 行）
 - `components/chat/char-goals-section.tsx`（152 行）
 - `components/chat/char-wallet-section.tsx`（94 行）
 - `components/chat/character-computer-page.tsx`（225 行）
-- `components/chat/chat-plugin-manager.tsx`（449 行）
-- `components/chat/chat-plugin-page-boundary.tsx`（97 行）
-- `components/chat/chat-plugin-slot.tsx`（71 行）
 - `components/chat/chat-screen-effect.tsx`（223 行）
 - `components/chat/chat-screen-fireworks.tsx`（303 行）
 - `components/chat/emoji-panel.tsx`（217 行）
@@ -223,10 +229,6 @@
 - `lib/action-parser.ts`（517 行）
 - `lib/app-character-context.ts`（121 行）
 - `lib/char-goals.ts`（171 行）
-- `lib/chat-plugin-docs.ts`（171 行）
-- `lib/chat-plugin-loader.ts`（66 行）
-- `lib/chat-plugin-runtime.ts`（628 行）
-- `lib/chat-plugin-storage.ts`（250 行）
 - `lib/chat-screen-effects.ts`（205 行）
 - `lib/companion-context.ts`（30 行）
 - `lib/companion-line.ts`（60 行）
