@@ -80,7 +80,7 @@ test("P350 使用者貼的文章不能讓引擎誤開寬鬆節奏過濾",()=>{
 });
 test("P351 世界書字元集裡的左括號不應拆壞量詞",()=>{
  const key="^[(]a{1,3}$";if(!new RegExp(key).test("(aa"))throw Error("fixture");
- assert.equal(hit({key,content:"遇到括號",useRegex:true} as any,"(aa"),true);
+ assert.equal(hit({key,content:"遇到括號",use_regex:true} as any,"(aa"),true);
 });
 test("P352 聊天夾信的小數點開頭和補零寫法要一致",()=>{
  const days=(n:string)=>parseLetterInReply("標題：寄語\n幾天後寄到："+n+"\n晚安")?.days;
@@ -217,4 +217,7 @@ test("P374 小紅書裸網域分享連結要認得",()=>{
 });
 test("P375 成功但沒正文的工具不能被提示詞寫成未知錯誤",()=>{
  assert.doesNotMatch(tool.formatToolResults([{name:"測試",success:true,data:""}]),/未知錯誤/);
+});
+test("對照 正規式開關已生效，跳脫的左括號和量詞可以一起命中",()=>{
+ assert.equal(hit({key:"^\\(a{1,3}$",content:"遇到括號",use_regex:true} as any,"(aa"),true);
 });
