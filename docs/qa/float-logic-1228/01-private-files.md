@@ -2,7 +2,7 @@
 
 基準 [main · 69a1f2f2](https://github.com/kess-float-phone/momo.float.phone2/tree/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee)。逐行看過全檔才列在第一區。抽看、用測試載入、上一輪程式掃描都不算讀完。從前輪聊天清單加回聊天目錄與交叉依賴，後續循呼叫補列。其餘 App 未開始這輪複查。
 
-## 已逐行讀完 250 檔，共 69,828 行
+## 已逐行讀完 277 檔，共 77,115 行
 
 |檔案|全檔行數|讀取內容|
 |---|---:|---|
@@ -256,19 +256,42 @@
 |[components/chat/watch-together-view.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/watch-together-view.tsx)|412|播放、送出、字幕、校時與離開|
 |[lib/watch-together.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/watch-together.ts)|199|連結、歷史、快取與聊天提示詞|
 |[lib/watch-captions.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/watch-captions.ts)|235|資料源、編號、分頁與字幕軌|
+|[components/chat/mascot-chat-room.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/mascot-chat-room.tsx)|1358|助手傳送、停止、工具清除、切換與圖片|
+|[lib/mascot-chat-store.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/mascot-chat-store.ts)|767|助手工具結果、停止與會話上限|
+|[components/chat/wallet-panel.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/wallet-panel.tsx)|589|聊天內錢包面板操作、卡片鎖定與金額|
+|[components/chat/moments-compose.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/moments-compose.tsx)|413|同目錄發表頁、選圖與可見範圍|
+|[components/chat/moments-feed.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/moments-feed.tsx)|710|同目錄動態頁、讀寫、通知與留言|
+|[components/chat/moment-post-card.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/moment-post-card.tsx)|890|同目錄貼文卡、重試、雙語與回覆|
+|[lib/api-log-store.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/api-log-store.ts)|170|背景與對話日誌、截斷與容量|
+|[lib/content-tag-utils.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/content-tag-utils.ts)|296|聊天、追發與群聊標籤匹配|
+|[lib/date-anchors.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/date-anchors.ts)|83|相對與絕對日期、跨年換日|
+|[lib/forget-with-messages.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/forget-with-messages.ts)|30|依訊息刪除記憶的範圍和備份|
+|[lib/gemini-safety.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/gemini-safety.ts)|49|模型設定與失敗原因|
+|[lib/length-limits.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/length-limits.ts)|81|線下字數範圍及提示|
+|[lib/model-wrap.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/model-wrap.ts)|26|外層標記與回覆清理|
+|[lib/mood-tracker.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/mood-tracker.ts)|135|心情基調、冷淡判定與更新|
+|[lib/memory-mood-context.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/memory-mood-context.ts)|53|情緒用的長期記憶選材與上限|
+|[lib/plan-cooldown.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/plan-cooldown.ts)|114|主動提約定的次數與跨日|
+|[lib/prompt-now.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/prompt-now.ts)|16|組裝時間與未來判定|
+|[lib/prompt-sanitizer.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/prompt-sanitizer.ts)|11|狀態與內心清除|
+|[lib/prompt-time.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/prompt-time.ts)|109|事件標籤、時區與關閉時間|
+|[lib/prose-segments.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/prose-segments.ts)|36|線下正文分段|
+|[lib/round-summary.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/round-summary.ts)|67|線下摘要與私密分段|
+|[lib/shopping-payment-request.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/shopping-payment-request.ts)|195|代付歷史、結算與配送時間|
+|[lib/shortcut-continuation-client.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/shortcut-continuation-client.ts)|115|快捷接續、釋放與取消|
+|[lib/taiwan-phrasing.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/taiwan-phrasing.ts)|11|口吻開關與人設|
+|[lib/token-counter.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/token-counter.ts)|29|長度估計與保留量|
+|[lib/tool-prompt.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/tool-prompt.ts)|263|工具提示、群內角色與參數|
+|[lib/tool-storage.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/tool-storage.ts)|671|工具來源開關、分組與舊設定|
 
 ## 部分讀取，尚未完成
 
 僅列可逐段核對的範圍，其他區段仍待讀。
 
+- [lib/tool-executor.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/tool-executor.ts)　尚未開始逐行查核，列入私聊共用工具範圍（全檔 5363 行）
 
-## 仍待逐檔通讀（含共用與同目錄子頁），5 檔
+## 仍待逐檔通讀（含共用與同目錄子頁），0 檔
 
-- `components/chat/mascot-chat-room.tsx`（1358 行）
-- `components/chat/moment-post-card.tsx`（890 行）
-- `components/chat/moments-compose.tsx`（413 行）
-- `components/chat/moments-feed.tsx`（710 行）
-- `components/chat/wallet-panel.tsx`（589 行）
 
 ## 群聊專屬，排在私聊之後，15 檔
 
