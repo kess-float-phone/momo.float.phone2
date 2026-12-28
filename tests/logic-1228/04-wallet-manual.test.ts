@@ -64,10 +64,10 @@ const moneyInput={title:"試付",detail:"測試",amount:1};
 function wallet() {
   const map=new Map<string,string>(),window=new EventTarget(),geo={city:"台北"};
   const kv={registerKvMigration(){},kvGet:(k:string)=>map.get(k)??null,kvSet:(k:string,v:string)=>map.set(k,v)};
-  const currency=unit("lib/currency.ts",{
+  const currency=unit("lib/currency.ts",{"./number-draft":d,
     "@/lib/real-world/types":{loadRealWorldSettings:()=>({user:geo,characters:{a:{city:"Tokyo"},b:{city:"Tokyo",worldView:"parallel"}}})},
     "@/lib/real-world/weather":{readGeoCache:()=>null}});
-  const w=unit("lib/wallet-storage.ts",{"./kv-db":kv,"./currency":currency,
+  const w=unit("lib/wallet-storage.ts",{"./number-draft":d,"./kv-db":kv,"./currency":currency,
     "./keep-unreadable":unit("lib/keep-unreadable.ts",{"./kv-db":kv})},{window});
   const read=()=>w.loadWalletState(),balance=()=>read().balance;
   function tab(){
@@ -198,8 +198,8 @@ test("對照 舊 W01–03、部分領取後只退餘額、連按及刪除後不�
   const a=chat();a.l.settleTransfer(a.m,false);a.l.settleTransfer(a.m,false);a.erase();a.l.retractMessage(a.m);assert.equal(a.balance(),10005);
   const b=chat("red_packet",{count:2});const share=b.l.claimRedPacket(b.m,"甲",2,()=>.5).share;
   assert.equal(b.l.claimRedPacket(b.m,"甲",2),null);b.l.declineRedPacket(b.m,"乙",2);assert.equal(b.balance(),10005-share);
-  for(const v of ["","0","-1","0.001","1,000","１","1\n2","🍎","1"+"0".repeat(307)])assert.equal(a.l.parseMoneyInput(v).amount,0);
-  assert.equal(a.l.parseMoneyInput("  .02 ",2).amount,.02);assert.equal(a.w.creditWalletBalance(1e307,"大額","").ok,false);
+  for(const v of ["","0","-1","0.001","🍎","1"+"0".repeat(307)])assert.equal(a.l.parseMoneyInput(v).amount,0);
+  assert.equal(a.l.parseMoneyInput("1,000").amount,1000);assert.equal(a.l.parseMoneyInput("１").amount,1);assert.equal(a.l.parseMoneyInput("  .02 ",2).amount,.02);assert.equal(a.w.creditWalletBalance(1e307,"大額","").ok,false);
 });
 function full(b:any){b.w.saveWalletState({...b.read(),balance:1e20})}
 test("WA25 無法退款不可把退回轉帳結案",()=>{
@@ -255,7 +255,7 @@ function own(){
     result:async():Promise<any>=>({content:"1|-10|採買"})};
   const routine=unit("lib/char-routine.ts",{"./calendar-utils":cal,"./character-time":{getSystemTimeZone:()=>env.zone},
     "./calendar-storage":{zonedWallClock,loadCalendarWeekPlan:()=>({items:env.items})}});
-  const c=unit("lib/char-wallet.ts",{"./kv-db":b.kv,"./char-routine":{...routine,scheduleTimeZoneOf:()=>env.zone},
+  const c=unit("lib/char-wallet.ts",{"./number-draft":d,"./kv-db":b.kv,"./char-routine":{...routine,scheduleTimeZoneOf:()=>env.zone},
     "./gone":{isCharacterGone:()=>env.gone},"./auto-api-pause":{isAutoApiPaused:()=>env.paused},
     "./character-storage":{loadCharacters:()=>env.gone?[]:[{id:"a",name:"甲"}]},
     "./summary-api-first":{resolveSummaryFirstApiConfig:()=>({})},"./real-world/prompt":{isAiSelfCharacter:()=>false},
