@@ -2,7 +2,7 @@
 
 給 Evan　[閱讀紀錄（已讀、部分、未讀）](./01-private-files.md) · [前一輪報告](./01-chat.md) · [本輪 main](https://github.com/kess-float-phone/momo.float.phone2/tree/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee)
 
-目前逐行讀完 **181 檔、56,349 行**，以下有 **229 個可重現的失敗案例、44 個通過的對照**。按測例計數，有些共用原因。這是私聊的階段紀錄，還沒換到群聊。其他 App 與先前兩種耗電模式的結論不在這個數字裡。
+目前逐行讀完 **192 檔、59,583 行**，以下有 **243 個可重現的失敗案例、47 個通過的對照**。按測例計數，有些共用原因。這是私聊的階段紀錄，還沒換到群聊。其他 App 與先前兩種耗電模式的結論不在這個數字裡。
 
 優先看 **P01、P03、P04、P38、P39** 的可見範圍及 **P08、P10** 的資料去向。這些情況會讓角色讀到刪掉的話、採用收回的照片，或讓部分歷史從目前會話消失。
 
@@ -23,6 +23,8 @@
 語音與視訊優先看 **P204–P206、P209–P212、P216–P217**。執行通話元件的點按、計時器和卸載，辨識、轉寫、鏡頭、合成與生成使用替身。測得啟動或釋放呼叫次數，沒有檢測真機指示燈或對外傳輸。
 
 外掛的 **P220–P222** 涉及安全模式、啟動與清除，會影響使用者以為已停用的內容。以記憶體資料表、模擬外掛及本機請求替身驗證，沒有安裝第三方程式。
+
+貼圖先看 **P230–P234、P236**。用本機替代素材儲存與實際圖集函式控制先後順序。**P240–P241** 比較真實的提示詞和特效開關，沒有請模型擲骰。
 
 ## 在受測版本重跑
 
@@ -48,6 +50,7 @@ TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-plugins.test.ts
 TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-prompt.test.ts
 TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-retry.test.ts
 TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-room.test.ts
+TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-stickers.test.ts
 TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-storage.test.ts
 ~~~
 
@@ -57,15 +60,15 @@ TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-storage.test.ts
 
 |項目|這次已驗證與待查|
 |---|---|
-|輸入|P15–P20，另驗證 BOM、CRLF、表情、0、負數、小數、千分位和全形數字作為聊天文字的保留。金額與組字見 P46、P47、P49。另見 P55、P67、P73–P76。 P81、P82、P97。 P111、P112、P120。 P140、P142。 P145–P148。 P171–P175。 P178–P179、P183、P186–P187。 P190–P191。 通話空白、一般話語含標記字樣見 P214–P215。 P219、P226–P227 檢查數字。|
+|輸入|P15–P20，另驗證 BOM、CRLF、表情、0、負數、小數、千分位和全形數字作為聊天文字的保留。金額與組字見 P46、P47、P49。另見 P55、P67、P73–P76。 P81、P82、P97。 P111、P112、P120。 P140、P142。 P145–P148。 P171–P175。 P178–P179、P183、P186–P187。 P190–P191。 通話空白、一般話語含標記字樣見 P214–P215。 P219、P226–P227 檢查數字。 P235、P237–P238、P243 核對貼上換行、網址和表情。|
 |日期|P06、P09、P17、P20，含隔日、月底、閏年、跨年、時區、界線。另測週日跨週一、P27–P32 的未來與跨時區場景，未測所有週首設定。P51 另測時區巨集。跨回合間隔見 P62。  P113。 P123、P126–P132、P137，另驗週日夜班跨週一元旦及尼泊爾時差。 P173–P175 驗日期偏移量。 計數視窗在 599999ms 和 600000ms 通過對照。|
-|清單|P07、P08、P11、P12、P15、P16，含 0、1、重複、同分、12 和 13 人。另測 P45 的 10 筆界線。P52、P57、P63、P78 核對上限、分段與重複。 P91、P98。 P109、P110。 P122。 P149、P158。 P165、P170。 P176、P187。 P188–P189。 P213–P215 檢查起訖成對。 日誌在 100、101 筆保留最新百筆。|
-|時機|P04、P07、P10、P13、P14，控制資料何時回來，測切換、取消、刪除和重複提交。另見 P21–P23、P26、P35 記錄遲到與寫入衝突，另有 P48 選圖先後，未做雙實體分頁或裝置回收。P53、P70、P71、P77–P80。另測真實函式拒絕第二次啟動、599 與 600 毫秒界線。 P84、P85、P87、P93、P96。 P103–P105、P115–P117、P121。 P124、P125。 P143–P144。 P161、P165–P168。 P180–P182。 P192–P199、P203。另驗 399／400 毫秒及鍵盤高度差 120／121。 P204–P212、P216–P217 控制重試、轉寫、合成和授權順序。 P221、P229 慢啟動與檔案讀取。|
-|條件|P05、P06、P11、P15，含接受拒絕同時成立、正好到上限和超過上限。P40–P43、P50 檢查世界書比對、正則和同名。P61、P67、P69、P76。 P94、P101。 P114。 P133–P137、P141。 P150–P154。 P163、P164。 P183。 P196。 P218 檢查精確要求失敗後的方向。 P224、P228 比對註冊與外掛 ID。|
-|算錢和次數|P07、P12、P16，已檢未讀、記憶和匯入數。P46、P47 已測轉帳視窗送出的金額，已驗重按收款與事後退回不再生效。實際餘額尚待核對。P60、P64、P71、P74、P75。 P88、P100、P101 止於訊息狀態、請求與標記。 P103–P108 已比對測試錢包的實際餘額、交易數和卡面，含餘額不足的對照。 P122 對照有效三則。 P165、P167。 P182。 P202。 P204–P208 核對實際辨識啟動數。 上限 20 次和同時一筆通過，輸出限制見 P226–P227。|
-|一致|P03、P05、P09、P12，對照兩種刪除、解析和實存、列表活動時間及未讀數。另見 P33、P34、P36、P37 的設定覆蓋、草稿和記憶進度，P44、P45 的歷史摘要及補入。P54、P65、P68、P69。 P86、P92、P99。 P107、P118、P119。 P125、P129。 P155–P156、P159。 P169、P171。 P183、P185–P186。 P188、P191。 P213 對照語音和視訊卸載。 P220、P221、P225 核對外掛狀態。|
-|誰看得到|P01–P04，含未送達信件、系統指令、引用及已收回照片，P38、P39 檢查未讀收回後的世界書與巨集。在測試資料中重現，未向任何真人或模型發送。P58、P59、P72 為角色內部內容誤進正文。 P89、P90 為收回後本機仍可見。 P109。 P122、P135、P138、P139。 P150、P152、P155、P157。 P160–P164、P170–P172。 P176–P177。 P192–P198。 P204–P206、P209–P212 追蹤關閉後的媒體呼叫與生成。 P222 清空與重裝後殘留。|
-|失敗時|P10、P16，檢查重試回填與空匯入。另以 Dexie 表替身讓第一塊寫入失敗再重試，見 P21–P23。未覆蓋所有故障、提示與草稿。P53、P56、P66、P77–P80。對照實際讀取器拋錯時保留文字且不重送。 P83、P94、P95、P102。 P117。 P145、P149。 P161、P166。 P178、P184，另驗純空白備註提示。 P197–P203。 P218 只有前鏡頭的退路。 P223 複製失敗。|
+|清單|P07、P08、P11、P12、P15、P16，含 0、1、重複、同分、12 和 13 人。另測 P45 的 10 筆界線。P52、P57、P63、P78 核對上限、分段與重複。 P91、P98。 P109、P110。 P122。 P149、P158。 P165、P170。 P176、P187。 P188–P189。 P213–P215 檢查起訖成對。 日誌在 100、101 筆保留最新百筆。 P230、P242 核對重名和 50 筆上限，貼圖搜尋 13 筆取前 12 筆通過。|
+|時機|P04、P07、P10、P13、P14，控制資料何時回來，測切換、取消、刪除和重複提交。另見 P21–P23、P26、P35 記錄遲到與寫入衝突，另有 P48 選圖先後，未做雙實體分頁或裝置回收。P53、P70、P71、P77–P80。另測真實函式拒絕第二次啟動、599 與 600 毫秒界線。 P84、P85、P87、P93、P96。 P103–P105、P115–P117、P121。 P124、P125。 P143–P144。 P161、P165–P168。 P180–P182。 P192–P199、P203。另驗 399／400 毫秒及鍵盤高度差 120／121。 P204–P212、P216–P217 控制重試、轉寫、合成和授權順序。 P221、P229 慢啟動與檔案讀取。 P231–P233 控制上傳和刪改順序。|
+|條件|P05、P06、P11、P15，含接受拒絕同時成立、正好到上限和超過上限。P40–P43、P50 檢查世界書比對、正則和同名。P61、P67、P69、P76。 P94、P101。 P114。 P133–P137、P141。 P150–P154。 P163、P164。 P183。 P196。 P218 檢查精確要求失敗後的方向。 P224、P228 比對註冊與外掛 ID。 P240–P241 比較單項及全關。|
+|算錢和次數|P07、P12、P16，已檢未讀、記憶和匯入數。P46、P47 已測轉帳視窗送出的金額，已驗重按收款與事後退回不再生效。實際餘額尚待核對。P60、P64、P71、P74、P75。 P88、P100、P101 止於訊息狀態、請求與標記。 P103–P108 已比對測試錢包的實際餘額、交易數和卡面，含餘額不足的對照。 P122 對照有效三則。 P165、P167。 P182。 P202。 P204–P208 核對實際辨識啟動數。 上限 20 次和同時一筆通過，輸出限制見 P226–P227。 P236 核對成功數。|
+|一致|P03、P05、P09、P12，對照兩種刪除、解析和實存、列表活動時間及未讀數。另見 P33、P34、P36、P37 的設定覆蓋、草稿和記憶進度，P44、P45 的歷史摘要及補入。P54、P65、P68、P69。 P86、P92、P99。 P107、P118、P119。 P125、P129。 P155–P156、P159。 P169、P171。 P183、P185–P186。 P188、P191。 P213 對照語音和視訊卸載。 P220、P221、P225 核對外掛狀態。 P230、P240、P242 核對各頁或提示。|
+|誰看得到|P01–P04，含未送達信件、系統指令、引用及已收回照片，P38、P39 檢查未讀收回後的世界書與巨集。在測試資料中重現，未向任何真人或模型發送。P58、P59、P72 為角色內部內容誤進正文。 P89、P90 為收回後本機仍可見。 P109。 P122、P135、P138、P139。 P150、P152、P155、P157。 P160–P164、P170–P172。 P176–P177。 P192–P198。 P204–P206、P209–P212 追蹤關閉後的媒體呼叫與生成。 P222 清空與重裝後殘留。 貼圖備註未出現在角色可用名稱中。|
+|失敗時|P10、P16，檢查重試回填與空匯入。另以 Dexie 表替身讓第一塊寫入失敗再重試，見 P21–P23。未覆蓋所有故障、提示與草稿。P53、P56、P66、P77–P80。對照實際讀取器拋錯時保留文字且不重送。 P83、P94、P95、P102。 P117。 P145、P149。 P161、P166。 P178、P184，另驗純空白備註提示。 P197–P203。 P218 只有前鏡頭的退路。 P223 複製失敗。 P234、P236、P239 檢查失敗後的輸入與狀態。|
 
 ## 已跑出來的案例
 
@@ -1900,6 +1903,118 @@ TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-storage.test.ts
 - **重現**　更新 abc 的檔案尚未讀完時開啟 other 的選檔器，讓前一檔完成。
 - **現在**　用 other 核對第一檔。
 - **應有**　選檔後固定原本的 abc。
+
+### [P230](../../../tests/logic-1228/01-private-stickers.test.ts#L75)　中　點第一張也送出第二張同名圖
+
+[lib/custom-sticker-storage.ts:335-348](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/custom-sticker-storage.ts#L335-L348) · [components/chat/emoji-panel.tsx:191-199](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/emoji-panel.tsx#L191-L199)
+
+- **重現**　同一包兩次單張新增「喵」，網址不同，依序點兩張。
+- **現在**　兩次送出的都是第二個網址。
+- **應有**　各依貼圖 ID 取圖或先禁止重名。
+
+### [P231](../../../tests/logic-1228/01-private-stickers.test.ts#L82)　高　上傳完成讓已刪圖集重現
+
+[lib/custom-sticker-storage.ts:104-118](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/custom-sticker-storage.ts#L104-L118) · [lib/custom-sticker-storage.ts:145-159](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/custom-sticker-storage.ts#L145-L159)
+
+- **重現**　開始上傳一張，素材尚未完成時刪除圖集，再完成寫入。
+- **現在**　舊清單連同新圖一起回來。
+- **應有**　保持已刪，丟棄過期寫入。
+
+### [P232](../../../tests/logic-1228/01-private-stickers.test.ts#L86)　高　批次上傳蓋掉其他新圖集
+
+[lib/custom-sticker-storage.ts:167-194](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/custom-sticker-storage.ts#L167-L194)
+
+- **重現**　圖集甲批次儲存時新建乙。
+- **現在**　甲完成後只剩甲。
+- **應有**　保留兩個圖集。
+
+### [P233](../../../tests/logic-1228/01-private-stickers.test.ts#L90)　高　同時新增兩張只剩一張
+
+[lib/custom-sticker-storage.ts:145-159](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/custom-sticker-storage.ts#L145-L159)
+
+- **重現**　同包發出兩次單張新增，第一張寫完前啟動第二張。
+- **現在**　兩次均回傳成功，重讀只剩第二張。
+- **應有**　兩張都保留。
+
+### [P234](../../../tests/logic-1228/01-private-stickers.test.ts#L94)　中　刪圖失敗後角色仍綁著不存在的圖集
+
+[lib/custom-sticker-storage.ts:104-118](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/custom-sticker-storage.ts#L104-L118) · [lib/custom-sticker-storage.ts:258-266](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/custom-sticker-storage.ts#L258-L266)
+
+- **重現**　圖集綁定角色，刪除時讓素材刪除報錯，再重試。
+- **現在**　圖集不在，仍查到綁定且重試無效。
+- **應有**　完成解除綁定或保留可重試的原始記錄。
+
+### [P235](../../../tests/logic-1228/01-private-stickers.test.ts#L100)　低　新圖集名稱截斷表情
+
+[lib/custom-sticker-storage.ts:80-82](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/custom-sticker-storage.ts#L80-L82) · [components/chat/sticker-manager.tsx:176-181](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/sticker-manager.tsx#L176-L181) · [components/chat/sticker-manager.tsx:197-203](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/sticker-manager.tsx#L197-L203)
+
+- **重現**　新建時輸入 39 個甲再接一個笑臉。
+- **現在**　截成 40 個 UTF-16 單元，尾字不完整。
+- **應有**　留下有效字串。
+
+### [P236](../../../tests/logic-1228/01-private-stickers.test.ts#L112)　中　批次全部失敗仍關窗
+
+[components/chat/sticker-manager.tsx:914-932](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/sticker-manager.tsx#L914-L932) · [lib/custom-sticker-storage.ts:176-194](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/custom-sticker-storage.ts#L176-L194)
+
+- **重現**　批次選一張 GIF，模擬寫入失敗。
+- **現在**　新增零張，仍執行完成關窗。
+- **應有**　列出失敗項並保留可重試的輸入。
+
+### [P237](../../../tests/logic-1228/01-private-stickers.test.ts#L118)　中　貼上多行網址時丟掉無效行
+
+[components/chat/sticker-manager.tsx:802-818](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/sticker-manager.tsx#L802-L818) · [components/chat/sticker-manager.tsx:865-881](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/sticker-manager.tsx#L865-L881)
+
+- **重現**　貼入有效名稱和網址，另起一行打待修正再新增 URL。
+- **現在**　錯誤列未加入且整個文字框清空。
+- **應有**　保留無效行並標示原因。
+
+### [P238](../../../tests/logic-1228/01-private-stickers.test.ts#L122)　中　貼圖網址中間的分號截掉後半
+
+[components/chat/sticker-manager.tsx:776-787](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/sticker-manager.tsx#L776-L787) · [components/chat/sticker-manager.tsx:802-818](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/sticker-manager.tsx#L802-L818)
+
+- **重現**　批次貼入路徑結尾為 1.gif;v=4?q=5 的網址。
+- **現在**　預覽網址只到 1.gif。
+- **應有**　保留路徑和參數。
+
+### [P239](../../../tests/logic-1228/01-private-stickers.test.ts#L126)　中　圖集消失仍當新增成功
+
+[components/chat/sticker-manager.tsx:672-687](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/sticker-manager.tsx#L672-L687) · [lib/custom-sticker-storage.ts:202-215](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/custom-sticker-storage.ts#L202-L215)
+
+- **重現**　在失效圖集的新增畫面填好名稱與網址再按新增。
+- **現在**　底層回傳 null 仍跑完成關窗。
+- **應有**　提示圖集已不存在，保留輸入。
+
+### [P240](../../../tests/logic-1228/01-private-stickers.test.ts#L131)　中　關閉骰子卻仍教角色擲骰
+
+[lib/chat-screen-effects.ts:161-177](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-screen-effects.ts#L161-L177) · [lib/chat-engine.ts:2697](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-engine.ts#L2697)
+
+- **重現**　只關閉骰子再組裝私聊特效提示。
+- **現在**　實際擲骰判定為否，提示仍鼓勵角色用骰子。
+- **應有**　只提可用功能。
+
+### [P241](../../../tests/logic-1228/01-private-stickers.test.ts#L135)　中　只留表情雨時仍列五種關閉的特效
+
+[lib/chat-screen-effects.ts:167-177](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-screen-effects.ts#L167-L177)
+
+- **重現**　全部內建特效關閉，保留表情雨。
+- **現在**　提示逐一列出五種內建特效。
+- **應有**　省略停用項目。
+
+### [P242](../../../tests/logic-1228/01-private-stickers.test.ts#L139)　中　第 51 條規則畫面有，重開就沒了
+
+[components/chat/screen-effect-settings-modal.tsx:34-39](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/screen-effect-settings-modal.tsx#L34-L39) · [components/chat/screen-effect-settings-modal.tsx:105-109](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/screen-effect-settings-modal.tsx#L105-L109) · [lib/chat-screen-effects.ts:90-99](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-screen-effects.ts#L90-L99)
+
+- **重現**　載入 50 條，再新增第 51 條，填入新詞，重讀。
+- **現在**　畫面 51 條，儲存只有 50 條。
+- **應有**　達上限時說明並禁止新增，或完整保存。
+
+### [P243](../../../tests/logic-1228/01-private-stickers.test.ts#L147)　低　表情雨拆散膚色與愛心
+
+[components/chat/chat-screen-effect.tsx:56-69](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-screen-effect.tsx#L56-L69)
+
+- **重現**　輸入 👍🏻❤️，檢視產生粒子前的字串陣列。
+- **現在**　分成四個碼點，膚色與變體選擇符單獨落下。
+- **應有**　按兩個完整表情分組。
 
 ## 懷疑（未列入失敗數）
 
