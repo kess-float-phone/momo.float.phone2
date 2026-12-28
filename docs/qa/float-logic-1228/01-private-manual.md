@@ -2,13 +2,15 @@
 
 給 Evan　[閱讀紀錄（已讀、部分、未讀）](./01-private-files.md) · [前一輪報告](./01-chat.md) · [本輪 main](https://github.com/kess-float-phone/momo.float.phone2/tree/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee)
 
-目前逐行讀完 **87 檔、35,263 行**，以下有 **121 個可重現的失敗案例、26 個通過的對照**。按測例計數，有些共用原因。這是私聊的階段紀錄，還沒換到群聊。其他 App 與先前兩種耗電模式的結論不在這個數字裡。
+目前逐行讀完 **99 檔、37,404 行**，以下有 **142 個可重現的失敗案例、29 個通過的對照**。按測例計數，有些共用原因。這是私聊的階段紀錄，還沒換到群聊。其他 App 與先前兩種耗電模式的結論不在這個數字裡。
 
 優先看 **P01、P03、P04、P38、P39** 的可見範圍及 **P08、P10** 的資料去向。這些情況會讓角色讀到刪掉的話、採用收回的照片，或讓部分歷史從目前會話消失。
 
 另請優先看 **P71** 的收款目標、**P79** 的輸入恢復，及 **P56、P66** 的串流中途錯誤。聊天室主檔優先看 **P83、P88–P91、P98**，涉及草稿、款項、收回和刪除範圍。
 
 訊息氣泡先看 **P103–P106** 的代付重扣、失效和顯示差異，以及 **P109** 的引用殘留。使用隔離的本機錢包、轉譯後的元件和模擬的媒體及語音來源，兩個舊視窗以兩份事件處理函式重現。
+
+角色反應建議先看 **P122、P125、P136、P138–P139**。把收回與可見性判斷套在情緒、長度、連傳計數和話題更新前。讓角色依實際可讀的對話調整語氣。P133–P134、P141 是提示詞選材，已驗證程式產生或漏掉哪些線索，未測遠端成文。
 
 ## 在受測版本重跑
 
@@ -19,6 +21,7 @@ git worktree add --detach ../float-private-review 69a1f2f2bcfb40d42a8de920472d22
 git archive origin/qa/float-logic-1228 tests/logic-1228 | tar -x -C ../float-private-review
 cd ../float-private-review
 npm ci
+TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-alive.test.ts
 TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-background.test.ts
 TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-bubble.test.ts
 TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-context.test.ts
@@ -36,14 +39,14 @@ TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-storage.test.ts
 
 |項目|這次已驗證與待查|
 |---|---|
-|輸入|P15–P20，另驗證 BOM、CRLF、表情、0、負數、小數、千分位和全形數字作為聊天文字的保留。金額與組字見 P46、P47、P49。另見 P55、P67、P73–P76。 P81、P82、P97。 P111、P112、P120。|
-|日期|P06、P09、P17、P20，含隔日、月底、閏年、跨年、時區、界線。另測週日跨週一、P27–P32 的未來與跨時區場景，未測所有週首設定。P51 另測時區巨集。跨回合間隔見 P62。  P113。|
-|清單|P07、P08、P11、P12、P15、P16，含 0、1、重複、同分、12 和 13 人。另測 P45 的 10 筆界線。P52、P57、P63、P78 核對上限、分段與重複。 P91、P98。 P109、P110。|
-|時機|P04、P07、P10、P13、P14，控制資料何時回來，測切換、取消、刪除和重複提交。另見 P21–P23、P26、P35 記錄遲到與寫入衝突，另有 P48 選圖先後，未做雙實體分頁或裝置回收。P53、P70、P71、P77–P80。另測真實函式拒絕第二次啟動、599 與 600 毫秒界線。 P84、P85、P87、P93、P96。 P103–P105、P115–P117、P121。|
-|條件|P05、P06、P11、P15，含接受拒絕同時成立、正好到上限和超過上限。P40–P43、P50 檢查世界書比對、正則和同名。P61、P67、P69、P76。 P94、P101。 P114。|
-|算錢和次數|P07、P12、P16，已檢未讀、記憶和匯入數。P46、P47 已測轉帳視窗送出的金額，已驗重按收款與事後退回不再生效。實際餘額尚待核對。P60、P64、P71、P74、P75。 P88、P100、P101 止於訊息狀態、請求與標記。 P103–P108 已比對測試錢包的實際餘額、交易數和卡面，含餘額不足的對照。|
-|一致|P03、P05、P09、P12，對照兩種刪除、解析和實存、列表活動時間及未讀數。另見 P33、P34、P36、P37 的設定覆蓋、草稿和記憶進度，P44、P45 的歷史摘要及補入。P54、P65、P68、P69。 P86、P92、P99。 P107、P118、P119。|
-|誰看得到|P01–P04，含未送達信件、系統指令、引用及已收回照片，P38、P39 檢查未讀收回後的世界書與巨集。在測試資料中重現，未向任何真人或模型發送。P58、P59、P72 為角色內部內容誤進正文。 P89、P90 為收回後本機仍可見。 P109。|
+|輸入|P15–P20，另驗證 BOM、CRLF、表情、0、負數、小數、千分位和全形數字作為聊天文字的保留。金額與組字見 P46、P47、P49。另見 P55、P67、P73–P76。 P81、P82、P97。 P111、P112、P120。 P140、P142。|
+|日期|P06、P09、P17、P20，含隔日、月底、閏年、跨年、時區、界線。另測週日跨週一、P27–P32 的未來與跨時區場景，未測所有週首設定。P51 另測時區巨集。跨回合間隔見 P62。  P113。 P123、P126–P132、P137，另驗週日夜班跨週一元旦及尼泊爾時差。|
+|清單|P07、P08、P11、P12、P15、P16，含 0、1、重複、同分、12 和 13 人。另測 P45 的 10 筆界線。P52、P57、P63、P78 核對上限、分段與重複。 P91、P98。 P109、P110。 P122。|
+|時機|P04、P07、P10、P13、P14，控制資料何時回來，測切換、取消、刪除和重複提交。另見 P21–P23、P26、P35 記錄遲到與寫入衝突，另有 P48 選圖先後，未做雙實體分頁或裝置回收。P53、P70、P71、P77–P80。另測真實函式拒絕第二次啟動、599 與 600 毫秒界線。 P84、P85、P87、P93、P96。 P103–P105、P115–P117、P121。 P124、P125。|
+|條件|P05、P06、P11、P15，含接受拒絕同時成立、正好到上限和超過上限。P40–P43、P50 檢查世界書比對、正則和同名。P61、P67、P69、P76。 P94、P101。 P114。 P133–P137、P141。|
+|算錢和次數|P07、P12、P16，已檢未讀、記憶和匯入數。P46、P47 已測轉帳視窗送出的金額，已驗重按收款與事後退回不再生效。實際餘額尚待核對。P60、P64、P71、P74、P75。 P88、P100、P101 止於訊息狀態、請求與標記。 P103–P108 已比對測試錢包的實際餘額、交易數和卡面，含餘額不足的對照。 P122 對照有效三則。|
+|一致|P03、P05、P09、P12，對照兩種刪除、解析和實存、列表活動時間及未讀數。另見 P33、P34、P36、P37 的設定覆蓋、草稿和記憶進度，P44、P45 的歷史摘要及補入。P54、P65、P68、P69。 P86、P92、P99。 P107、P118、P119。 P125、P129。|
+|誰看得到|P01–P04，含未送達信件、系統指令、引用及已收回照片，P38、P39 檢查未讀收回後的世界書與巨集。在測試資料中重現，未向任何真人或模型發送。P58、P59、P72 為角色內部內容誤進正文。 P89、P90 為收回後本機仍可見。 P109。 P122、P135、P138、P139。|
 |失敗時|P10、P16，檢查重試回填與空匯入。另以 Dexie 表替身讓第一塊寫入失敗再重試，見 P21–P23。未覆蓋所有故障、提示與草稿。P53、P56、P66、P77–P80。對照實際讀取器拋錯時保留文字且不重送。 P83、P94、P95、P102。 P117。|
 
 ## 已跑出來的案例
@@ -1015,6 +1018,174 @@ TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-storage.test.ts
 - **重現**　合成「甲」期間卸載氣泡，修改同一筆為「乙」，再掛載點播，最後讓甲完成。
 - **現在**　測試替身記錄到乙的畫面回呼拿到甲的音訊，卻標成由乙合成。
 - **應有**　相同 ID 而文字不同時應分開，舊結果不能覆蓋新版。未呼叫實際語音服務。
+
+### [P122](../../../tests/logic-1228/01-private-alive.test.ts#L41)　中　未讀已收回仍算進三則叫醒門檻
+
+[lib/reply-hold.ts:123-136](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/reply-hold.ts#L123-L136) · [lib/reply-hold.ts:174-183](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/reply-hold.ts#L174-L183)
+
+- **重現**　設睡眠 23 至 7 點。凌晨一點，過去三分鐘有一則已收回未讀、兩則正常訊息。
+- **現在**　判定立即回覆，兩則正常訊息的對照有延後。
+- **應有**　只算可見的兩則。
+
+### [P123](../../../tests/logic-1228/01-private-alive.test.ts#L49)　中　未來的拍一拍現在就把角色叫醒
+
+[lib/reply-hold.ts:174-183](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/reply-hold.ts#L174-L183)
+
+- **重現**　凌晨睡眠中，提供時鐘快十分鐘的拍一拍。
+- **現在**　判定可以立刻回覆。
+- **應有**　只有已發生且五分鐘內的拍一拍可叫醒。
+
+### [P124](../../../tests/logic-1228/01-private-alive.test.ts#L52)　中　過了睡眠時間判定已回復，延後標記仍在
+
+[lib/reply-hold.ts:184-195](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/reply-hold.ts#L184-L195) · [components/chat/reply-hold-banner.tsx:44-55](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/reply-hold-banner.tsx#L44-L55)
+
+- **重現**　凌晨建立延後，到 07:05 同一房又有新話，直接重算是否延後。
+- **現在**　不再延後，但讀回仍有 07:00 的標記。
+- **應有**　不再延後時清理標記。是否導致額外一輪未確認。
+
+### [P125](../../../tests/logic-1228/01-private-alive.test.ts#L59)　中　改作息後可回覆，頁首卻還說在睡
+
+[lib/reply-hold.ts:184-195](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/reply-hold.ts#L184-L195) · [lib/char-presence.ts:59-66](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/char-presence.ts#L59-L66)
+
+- **重現**　凌晨一點已延後，把入睡改為三點，再算同房回覆與狀態。
+- **現在**　回覆已放行，狀態仍 sleep。
+- **應有**　清掉已失效標記，頁首與同一刻的決策一致。
+
+### [P126](../../../tests/logic-1228/01-private-alive.test.ts#L65)　中　時間往回調，角色以為被未來的訊息吵醒
+
+[lib/reply-hold.ts:99-115](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/reply-hold.ts#L99-L115)
+
+- **重現**　一點強制叫醒，改用零點讀叫醒提示。
+- **現在**　仍將一點那則當成剛發生。
+- **應有**　只取過去二十分鐘內的事件。
+
+### [P127](../../../tests/logic-1228/01-private-alive.test.ts#L69)　中　未來半小時的使用者訊息當成剛傳
+
+[lib/char-routine.ts:475-484](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/char-routine.ts#L475-L484)
+
+- **重現**　提供時間為現在加三十分鐘的尾端訊息。
+- **現在**　回傳 reply。
+- **應有**　未來訊息不能觸發「剛傳」判定。
+
+### [P128](../../../tests/logic-1228/01-private-alive.test.ts#L72)　低　不到十分鐘先顯示已睡十分鐘
+
+[lib/char-presence.ts:95-102](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/char-presence.ts#L95-L102)
+
+- **重現**　相差 599999 毫秒，呼叫睡眠顯示。
+- **現在**　睡了約 10 分鐘。
+- **應有**　按註解未滿十分鐘先不顯示。
+
+### [P129](../../../tests/logic-1228/01-private-alive.test.ts#L75)　中　作息的午休沒有阻止主動訊息
+
+[lib/char-presence.ts:72-84](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/char-presence.ts#L72-L84) · [lib/proactive-timing.ts:9-16](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/proactive-timing.ts#L9-L16)
+
+- **重現**　在作息加入 12 到 13 點午休，同時讀中午狀態與主動訊息休息判斷。
+- **現在**　狀態 rest，主動檢查卻回傳非休息。
+- **應有**　午休可回覆，但主動訊息應等到休息結束。
+
+### [P130](../../../tests/logic-1228/01-private-alive.test.ts#L82)　低　作息結束時間跟著查詢秒數漂移
+
+[lib/char-routine.ts:259-265](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/char-routine.ts#L259-L265)
+
+- **重現**　01:00:59.999 查原定 07:00 結束的睡眠。
+- **現在**　得到 07:00:59.999。
+- **應有**　應為 07:00:00，同一分鐘的查詢應得到相同結束時間。
+
+### [P131](../../../tests/logic-1228/01-private-alive.test.ts#L88)　中　日光節約時間切換日，角色的結束時刻差一小時
+
+[lib/char-routine.ts:224-235](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/char-routine.ts#L224-L235) · [lib/calendar-storage.ts:333-337](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/calendar-storage.ts#L333-L337)
+
+- **重現**　裝置台北，在紐約 2024-03-10 01:30 查紐約當日 07:00 的絕對時刻。
+- **現在**　得到 UTC 12:00，即當地 08:00。
+- **應有**　應為 UTC 11:00，即當地 07:00。
+
+### [P132](../../../tests/logic-1228/01-private-alive.test.ts#L93)　中　同一天相隔二十小時就提示角色已隔天
+
+[lib/chat-alive.ts:251-263](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-alive.ts#L251-L263) · [lib/chat-alive.ts:376-385](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-alive.ts#L376-L385)
+
+- **重現**　台北 2 月 29 日 01:00 到當晚 21:00，組此刻段。
+- **現在**　告訴角色「已經隔天了」。
+- **應有**　依當地日期比較，兩次都在 29 日。
+
+### [P133](../../../tests/logic-1228/01-private-alive.test.ts#L97)　中　取消晚餐使面試續問線索也被移除
+
+[lib/chat-alive.ts:417-430](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-alive.ts#L417-L430)
+
+- **重現**　先說去面試，再說晚餐取消，對方回好，四小時後回來打招呼。
+- **現在**　接續段回空。
+- **應有**　只結束對應的晚餐，保留未有下文的面試線索，是否問由角色自行決定。
+
+### [P134](../../../tests/logic-1228/01-private-alive.test.ts#L101)　中　只有「明天」相同就把兩件事合在一起
+
+[lib/chat-alive.ts:425-430](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-alive.ts#L425-L430)
+
+- **重現**　便利貼記明天買牛奶，聊天提明天面試，隔四小時回來打招呼。
+- **現在**　續問線索回空。
+- **應有**　單獨時間詞不能作為已記下同一件事的依據。
+
+### [P135](../../../tests/logic-1228/01-private-alive.test.ts#L105)　中　已寫進禁提清單的未讀撤回內容無法撤銷
+
+[lib/rested-topics.ts:66-87](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/rested-topics.ts#L66-L87)
+
+- **重現**　先跑一次禁提更新，再以同一筆已標為未讀撤回的「不要再提搬家」重跑。
+- **現在**　仍保留原話、詞及時間。
+- **應有**　若唯一來源已未讀收回，移除該來源的影響。確認的是先後兩次更新，正常操作是否剛好走此順序待查。
+
+### [P136](../../../tests/logic-1228/01-private-alive.test.ts#L111)　中　想聊別的事也會解除禁提
+
+[lib/rested-topics.ts:51-63](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/rested-topics.ts#L51-L63)
+
+- **重現**　已有禁提「工作」，輸入「工作先放著，想聊旅行」。
+- **現在**　判定同意再聊工作。
+- **應有**　開啟意圖只對旅行有效。
+
+### [P137](../../../tests/logic-1228/01-private-alive.test.ts#L114)　中　跨年及不同時區的主動重啟無效
+
+[lib/rested-topics.ts:75-83](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/rested-topics.ts#L75-L83)
+
+- **重現**　00:30 +08 禁提搬家，接著在前一日 23:00 UTC 說我們來聊搬家。
+- **現在**　晚六個半小時的主動重啟沒有清除禁提。
+- **應有**　比較絕對時間，解除舊限制。
+
+### [P138](../../../tests/logic-1228/01-private-alive.test.ts#L125)　高　已收回的怒氣把人設提示切到吵架
+
+[lib/char-routine.ts:322-337](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/char-routine.ts#L322-L337) · [lib/chat-engine.ts:2412-2421](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-engine.ts#L2412-L2421)
+
+- **重現**　近期僅有一則未讀撤回的「生氣！失望！分手！」，實際組裝人設提醒。
+- **現在**　出現「現在在吵架或對方在氣頭上」。
+- **應有**　排除未讀撤回內容，不能由此推斷正在衝突。
+
+### [P139](../../../tests/logic-1228/01-private-alive.test.ts#L129)　中　收回長文後一句招呼被判定突然說很多
+
+[lib/chat-rhythm.ts:31-54](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-rhythm.ts#L31-L54) · [lib/chat-rhythm.ts:60-75](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-rhythm.ts#L60-L75) · [lib/chat-engine.ts:2384-2388](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-engine.ts#L2384-L2388)
+
+- **重現**　兩輪簡短互動，接著未讀撤回長文，再發嗨。
+- **現在**　節奏提示說「說得比前面長很多」。
+- **應有**　只看實際能讀的文字，應無此提示。
+
+### [P140](../../../tests/logic-1228/01-private-alive.test.ts#L134)　低　使用者名稱含替換符號，角色卡巨集沒有展開
+
+[lib/persona-anchor.ts:23-25](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/persona-anchor.ts#L23-L25) · [lib/persona-anchor.ts:36-40](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/persona-anchor.ts#L36-L40)
+
+- **重現**　使用者名為 $&，角色卡寫一直記得使用者的約定，名字用雙大括號 user 巨集。
+- **現在**　提醒仍含原始巨集。
+- **應有**　將名稱當一般文字處理。
+
+### [P141](../../../tests/logic-1228/01-private-alive.test.ts#L139)　低　只在衝突時使用的口吻排在平常口吻前
+
+[lib/persona-anchor.ts:47-58](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/persona-anchor.ts#L47-L58)
+
+- **重現**　角色個性寫「只有吵架時才會對你說話很兇。平常說話溫柔。」取日常提醒。
+- **現在**　兩句都擷取，條件式的兇排在最前。
+- **應有**　依檔內規則排除限時情境。只確認擷取結果，沒有推定角色一定講得兇。
+
+### [P142](../../../tests/logic-1228/01-private-alive.test.ts#L144)　中　使用者在同一行補字，舊規則仍被改寫
+
+[lib/chat-alive.ts:11-16](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-alive.ts#L11-L16) · [lib/chat-alive.ts:119-125](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-alive.ts#L119-L125)
+
+- **重現**　在原廠舊版長度規則同一行加「但只對會議生效」，執行規則相容處理。
+- **現在**　原文部分被新規則取代，註解殘留。
+- **應有**　只換完全沒改過的整行。影響生成時規則，沒有改本機設定。
 
 ## 懷疑（未列入失敗數）
 

@@ -2,7 +2,7 @@
 
 基準 [main · 69a1f2f2](https://github.com/kess-float-phone/momo.float.phone2/tree/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee)。逐行看過全檔才列在第一區。抽看、用測試載入、上一輪程式掃描都不算讀完。從前輪聊天清單加回聊天目錄與交叉依賴，後續循呼叫補列。其餘 App 未開始這輪複查。
 
-## 已逐行讀完 87 檔，共 35,263 行
+## 已逐行讀完 99 檔，共 37,404 行
 
 |檔案|全檔行數|讀取內容|
 |---|---:|---|
@@ -93,6 +93,18 @@
 |[lib/generated-image-retry.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/generated-image-retry.ts)|199|生圖待處理、替換和失敗狀態|
 |[lib/voice-emotion.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/voice-emotion.ts)|81|合成情緒固定 neutral 的設計與舊音訊判定|
 |[lib/bilingual-text.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/bilingual-text.ts)|108|單行、多行、分段及翻譯切分|
+|[lib/chat-alive.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-alive.ts)|486|私聊提示規則、間隔、內心與計畫續問|
+|[lib/chat-rhythm.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-rhythm.ts)|123|對話輪次、情緒長度訊號、連續開頭判斷|
+|[lib/reply-hold.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/reply-hold.ts)|199|延後回覆、叫醒判定及時間記錄|
+|[lib/rested-topics.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/rested-topics.ts)|180|禁提、重啟、常用詞及重複話題|
+|[lib/persona-anchor.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/persona-anchor.ts)|123|人設口吻、關係和衝突摘要|
+|[lib/who-does-what.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/who-does-what.ts)|5|互動主客與第三人協助規則|
+|[lib/plain-talk.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/plain-talk.ts)|34|說話與整理記憶的事實邊界規則|
+|[lib/proactive-timing.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/proactive-timing.ts)|106|主動時段、連續安靜時段與跨時區|
+|[lib/char-routine.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/char-routine.ts)|562|作息、跨日、情緒、日程與回話時間|
+|[lib/char-presence.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/char-presence.ts)|102|狀態、地點及主動限制|
+|[components/chat/reply-hold-banner.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/reply-hold-banner.tsx)|87|延後橫幅、硬叫與到期喚醒|
+|[components/chat/char-routine-section.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/char-routine-section.tsx)|134|作息編輯、星期切換、產生與清除|
 
 ## 部分讀取，尚未完成
 
@@ -103,7 +115,7 @@
 - [components/settings/worldbook-manager.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/settings/worldbook-manager.tsx)　1368–1391（僅核對機率選項）（全檔 1586 行）
 - [lib/settings-storage.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/settings-storage.ts)　1235–1307（追問設定與輸入取值）（全檔 1386 行）
 
-## 仍待逐檔通讀（含共用與同目錄子頁），129 檔
+## 仍待逐檔通讀（含共用與同目錄子頁），117 檔
 
 - `components/chat-plugin-bootstrap.tsx`（38 行）
 - `components/chat-reasoning-visibility-controller.tsx`（213 行）
@@ -112,7 +124,6 @@
 - `components/chat/call-sky.tsx`（69 行）
 - `components/chat/call-volume-control.tsx`（83 行）
 - `components/chat/char-goals-section.tsx`（152 行）
-- `components/chat/char-routine-section.tsx`（134 行）
 - `components/chat/char-wallet-section.tsx`（94 行）
 - `components/chat/character-computer-page.tsx`（225 行）
 - `components/chat/chat-art-icons.tsx`（63 行）
@@ -154,7 +165,6 @@
 - `components/chat/offline-rules-update-item.tsx`（67 行）
 - `components/chat/onboarding-checklist.tsx`（98 行）
 - `components/chat/peek-phone-section.tsx`（256 行）
-- `components/chat/reply-hold-banner.tsx`（87 行）
 - `components/chat/room-own-css.tsx`（99 行）
 - `components/chat/scan-pay-card.tsx`（54 行）
 - `components/chat/screen-effect-settings-modal.tsx`（158 行）
@@ -188,16 +198,12 @@
 - `lib/bubble-fit.ts`（144 行）
 - `lib/call-vibration.ts`（33 行）
 - `lib/char-goals.ts`（171 行）
-- `lib/char-presence.ts`（102 行）
-- `lib/char-routine.ts`（562 行）
 - `lib/character-types.ts`（38 行）
 - `lib/character-worldbook-transfer.ts`（204 行）
-- `lib/chat-alive.ts`（486 行）
 - `lib/chat-plugin-docs.ts`（171 行）
 - `lib/chat-plugin-loader.ts`（66 行）
 - `lib/chat-plugin-runtime.ts`（628 行）
 - `lib/chat-plugin-storage.ts`（250 行）
-- `lib/chat-rhythm.ts`（123 行）
 - `lib/chat-room-art.ts`（39 行）
 - `lib/chat-room-motion.ts`（66 行）
 - `lib/chat-screen-effects.ts`（205 行）
@@ -218,11 +224,6 @@
 - `lib/npc-generator.ts`（329 行）
 - `lib/offline-prompt-builder.ts`（73 行）
 - `lib/offline-shortcut-capability.ts`（210 行）
-- `lib/persona-anchor.ts`（123 行）
-- `lib/plain-talk.ts`（34 行）
-- `lib/proactive-timing.ts`（106 行）
-- `lib/reply-hold.ts`（199 行）
-- `lib/rested-topics.ts`（180 行）
 - `lib/settings-types.ts`（499 行）
 - `lib/sillytavern-worldbook.ts`（213 行）
 - `lib/sticker-data.ts`（119 行）
@@ -233,7 +234,6 @@
 - `lib/voice-models.ts`（49 行）
 - `lib/watch-captions.ts`（235 行）
 - `lib/watch-together.ts`（199 行）
-- `lib/who-does-what.ts`（5 行）
 
 ## 群聊專屬，排在私聊之後，15 檔
 
