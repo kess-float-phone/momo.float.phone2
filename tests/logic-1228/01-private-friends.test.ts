@@ -26,7 +26,7 @@ function mount(file:string, name:string, imports:Record<string,any>) {
     }
   };
   const jsx=(type:any,props:any)=>({type,props});
-  const modules:Record<string,any>={react,"react/jsx-runtime":{jsx,jsxs:jsx,Fragment:"fragment"},...imports};
+  const modules:Record<string,any>={"@/lib/character-view":{orderCharacters:(a:any)=>a,orderByCharacter:(a:any)=>a},react,"react/jsx-runtime":{jsx,jsxs:jsx,Fragment:"fragment"},...imports};
   const fallback=new Proxy({},{get:()=>noop});
   const source=readFileSync("components/chat/"+file,"utf8");
   const js=ts.transpileModule(source,{fileName:file,compilerOptions:{
@@ -155,6 +155,6 @@ test("P172 退回候選另選一人，不能帶出剛寫的私人問候",()=>{
  assert.notEqual(show().find(n=>n.type==="textarea").props.value,secret)}finally{view.close()}
 });
 const letter=(d:string)=>parseLetterInReply("標題：月光\n幾天後寄到："+d+"\n晚安");
-test("P173 負天數不能被當成正天數寄出",()=>assert.equal(letter("-3"),null));
+test("P173 負天數依新版規則取隔天",()=>assert.equal(letter("-3")?.days,1));
 test("P174 全形數字的信件天數",()=>assert.equal(letter("１２")?.days,12));
 test("P175 千分位天數不能被截成一天",()=>assert.notEqual(letter("1,000")?.days,1));

@@ -32,7 +32,7 @@ function mount(file:string, name:string, imports:Record<string,any>, env:Record<
     }
   };
   const jsx=(type:any,props:any)=>({type,props});
-  const modules:Record<string,any>={react,"react/jsx-runtime":{jsx,jsxs:jsx,Fragment:"fragment"},...imports};
+  const modules:Record<string,any>={"@/lib/character-view":{orderCharacters:(a:any)=>a,orderByCharacter:(a:any)=>a},react,"react/jsx-runtime":{jsx,jsxs:jsx,Fragment:"fragment"},...imports};
   const fallback=new Proxy({},{get:()=>noop});
   const source=readFileSync("components/chat/"+file,"utf8");
   const js=ts.transpileModule(source,{fileName:file,compilerOptions:{

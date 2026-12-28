@@ -135,7 +135,7 @@ test("P87 正在閱讀舊訊息時新回覆不能強制捲到底",()=>assert.dee
 function thread(extra:Env={}) {
   const {id,sid}=newChar();
   const env={...storage,...money,session:{id:sid,contactId:id},character:{id,name:"小安"},userIdentity:{name:"安"},
-    isGenerating:false,setMessages:noop,showChatToast:noop,setActiveMessageId:noop,recordCharMoneyAction:noop,
+    isRevealing:()=>false,activeGenerationRuns:new Map(),isBackgroundReplyGenerating:()=>false,tellReopenedRoom:noop,startReveal:()=>({skip:new AbortController().signal,wait:noop,end:noop}),isGenerating:false,setMessages:noop,showChatToast:noop,setActiveMessageId:noop,recordCharMoneyAction:noop,
     ensureGroupSpeakPermission:()=>true,setPendingGenerate:noop,setQuotingMessage:noop,cancelFollowUp:noop,quotingMessage:null,
     getChatPluginHookBus:()=>({hasHandlers:()=>false}),isDiceOnlyMessage:()=>false,...extra};
   const send=(content:string,fields:Env={})=>storage.pushChatMessage({sessionId:sid,role:"user",content,...fields});

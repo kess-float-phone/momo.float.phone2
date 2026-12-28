@@ -32,7 +32,7 @@ function mount(file:string, name:string, imports:Record<string,any>, env:Record<
     }
   };
   Object.assign(react,{useLayoutEffect:react.useEffect});const jsx=(type:any,props:any)=>({type,props});
-  const modules:Record<string,any>={react,"react/jsx-runtime":{jsx,jsxs:jsx,Fragment:"fragment"},...imports};
+  const modules:Record<string,any>={"@/lib/character-view":{orderCharacters:(a:any)=>a,orderByCharacter:(a:any)=>a},react,"react/jsx-runtime":{jsx,jsxs:jsx,Fragment:"fragment"},...imports};
   const fallback=new Proxy({},{get:()=>noop});
   const source=readFileSync("components/chat/"+file,"utf8");
   const js=ts.transpileModule(source,{fileName:file,compilerOptions:{
@@ -59,6 +59,7 @@ function mount(file:string, name:string, imports:Record<string,any>, env:Record<
 function assistant(){
   const calls:string[]=[],run:any={};
   const m=unit("lib/mascot-chat-store.ts",{
+    "./clip-text":unit("lib/clip-text.ts",{}),
     "./mascot-prompts":{PAGE_GREETINGS:{}},"./mascot-tools":{clearExpandedPackages(){},loadExpandedPackages:()=>[],
       executeMascotToolCall:async(c:any)=>{calls.push(c.name);if(c.name==="first")m.stopMascotGeneration();return {success:true}}},
     "./mascot-state":{isMascotPanelOpen:()=>true},"./mascot-context":{getMascotContext:()=>({})},
