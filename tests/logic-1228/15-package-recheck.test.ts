@@ -194,7 +194,7 @@ test("PA25 運送中時間含不同偏移，首頁取到較舊的一筆",()=>{
 });
 const request=async(replies:any[],provider="ship24",trackingNumber=A,apiKey=keys.ship24)=>{
   const sent:any[]=[];
-  const route=unit("app/api/package-track/route.ts",{"next/server":{NextResponse:{json:(data:any)=>data}}},
+  const route=unit("app/api/package-track/route.ts",{"@/lib/package-tracking":tracking,"next/server":{NextResponse:{json:(data:any)=>data}}},
     {fetch:async(u:string,o:any)=>{sent.push(u);const item=replies.shift();if(item instanceof Error)throw item;
       return item instanceof Response?item:Response.json(item)}});
   const data=await route.POST({json:async()=>({provider,trackingNumber,apiKey})});
@@ -241,7 +241,7 @@ test("PA37 17TRACK 已知派送階段顯示未知",async()=>assert.equal((await 
 test("PA38 Ship24 外層狀態碼遮住詳細送達狀態",async()=>{
   const r=await ship({statusCode:200,shipment:{statusMilestone:"delivered"}});assert.equal(r.snapshot.status,"delivered");
 });
-test("PA39 查詢金鑰過長，提示成沒填",async()=>{
+test("PA39 201 字元金鑰應被拒絕並說明長度上限",async()=>{
   const r=await request([],"ship24",A,"q".repeat(201));assert.equal(r.sent.length,0);assert.match(r.error,/過長|長度|200/);
 });
 test("PA40 無法識別的存檔外層沒有留下原文",()=>{
