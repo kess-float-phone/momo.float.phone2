@@ -1,47 +1,48 @@
 # 私聊逐行複查 · 進行中
 
-給 Evan　[閱讀紀錄（已讀、部分、未讀）](./01-private-files.md) · [前一輪報告](./01-chat.md) · [本輪 main](https://github.com/kess-float-phone/momo.float.phone2/tree/01987122cd36a5d51eb8db8ca263f9fa0a4ef671)
+給 Evan　[閱讀紀錄（已讀、部分、未讀）](./01-private-files.md) · [前一輪報告](./01-chat.md) · [本輪 main](https://github.com/kess-float-phone/momo.float.phone2/tree/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee)
 
-目前逐行讀完 **37 檔、7,745 行**，以下有 **37 個可重現的失敗案例、11 個通過的對照**。按測例計數，有些共用原因。這是私聊的階段紀錄，還沒換到群聊。其他 App 與先前兩種耗電模式的結論不在這個數字裡。
+目前逐行讀完 **53 檔、14,256 行**，以下有 **51 個可重現的失敗案例、14 個通過的對照**。按測例計數，有些共用原因。這是私聊的階段紀錄，還沒換到群聊。其他 App 與先前兩種耗電模式的結論不在這個數字裡。
 
-優先看 **P01、P03、P04** 的可見範圍及 **P08、P10** 的資料去向。這些情況會讓角色讀到刪掉的話、採用收回的照片，或讓部分歷史從目前會話消失。
+優先看 **P01、P03、P04、P38、P39** 的可見範圍及 **P08、P10** 的資料去向。這些情況會讓角色讀到刪掉的話、採用收回的照片，或讓部分歷史從目前會話消失。
 
 ## 在受測版本重跑
 
 QA 分支只放報告與測試。從已抓取兩個分支的儲存庫執行，避免直接跑到 QA 分支原有的舊產品碼。節點版本 Node 24，測試檔個別執行，預期失敗時回傳 1。編號連到測試，原始碼連到固定版本。
 
 ~~~sh
-git worktree add --detach ../float-private-review 01987122cd36a5d51eb8db8ca263f9fa0a4ef671
+git worktree add --detach ../float-private-review 69a1f2f2bcfb40d42a8de920472d22a5edbb79ee
 git archive origin/qa/float-logic-1228 tests/logic-1228 | tar -x -C ../float-private-review
 cd ../float-private-review
 npm ci
 TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-context.test.ts
 TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-entry.test.ts
+TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-prompt.test.ts
 TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-retry.test.ts
 TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-storage.test.ts
 ~~~
 
-實際執行原始函式。儲存使用專案記憶測試環境，P10 替代 Node 缺少的 Dexie 索引刪除。搜尋使用原始過濾及文字函式。入口、匯入元件用 TypeScript 轉譯，替代 hooks、下層畫面及非同步資料來源，驅動事件並讀 JSX 結果。這些測試定位邏輯路徑，沒有在手機上點擊，也沒有連真實模型、雲端或用戶資料。高代表私密文字、錯誤對象或資料去向，中代表功能或狀態不一致，低代表時間或顯示邊界。
+實際執行原始函式。儲存使用專案記憶測試環境，P10 替代 Node 缺少的 Dexie 索引刪除。搜尋使用原始過濾及文字函式。入口、匯入和訊息視窗元件用 TypeScript 轉譯，替代 hooks、下層畫面及非同步資料來源，驅動事件並讀 JSX 結果。角色卡對照已驗到人設、性格和示例進入私聊提示詞，單在示例出現的詞沒有觸發世界書。P38–P45 檢查組裝結果或共用規則。這些測試定位邏輯路徑，沒有在手機上點擊，也沒有連真實模型、雲端或用戶資料。高代表私密文字、錯誤對象或資料去向，中代表功能或狀態不一致，低代表時間或顯示邊界。
 
 ## 九項檢查進度
 
 |項目|這次已驗證與待查|
 |---|---|
-|輸入|P15–P20，另驗證 BOM、CRLF、表情、0、負數、小數、千分位和全形數字作為聊天文字的保留。金額欄位待查。|
-|日期|P06、P09、P17、P20，含隔日、月底、閏年、跨年、時區、界線。另測週日跨週一、P27–P32 的未來與跨時區場景，未測所有週首設定。|
-|清單|P07、P08、P11、P12、P15、P16，含 0、1、重複、同分、12 和 13 人。|
-|時機|P04、P07、P10、P13、P14，控制資料何時回來，測切換、取消、刪除和重複提交。另見 P21–P23、P26、P35 記錄遲到與寫入衝突，未做雙實體分頁或裝置回收。|
-|條件|P05、P06、P11、P15，含接受拒絕同時成立、正好到上限和超過上限。|
-|算錢和次數|P07、P12、P16，已檢未讀、記憶和匯入數。私聊金流待查。|
-|一致|P03、P05、P09、P12，對照兩種刪除、解析和實存、列表活動時間及未讀數。另見 P33、P34、P36、P37 的設定覆蓋、草稿和記憶進度。|
-|誰看得到|P01–P04，含未送達信件、系統指令、引用及已收回照片。在測試資料中重現，未向任何真人或模型發送。|
+|輸入|P15–P20，另驗證 BOM、CRLF、表情、0、負數、小數、千分位和全形數字作為聊天文字的保留。金額與組字見 P46、P47、P49。|
+|日期|P06、P09、P17、P20，含隔日、月底、閏年、跨年、時區、界線。另測週日跨週一、P27–P32 的未來與跨時區場景，未測所有週首設定。P51 另測時區巨集。|
+|清單|P07、P08、P11、P12、P15、P16，含 0、1、重複、同分、12 和 13 人。另測 P45 的 10 筆界線。|
+|時機|P04、P07、P10、P13、P14，控制資料何時回來，測切換、取消、刪除和重複提交。另見 P21–P23、P26、P35 記錄遲到與寫入衝突，另有 P48 選圖先後，未做雙實體分頁或裝置回收。|
+|條件|P05、P06、P11、P15，含接受拒絕同時成立、正好到上限和超過上限。P40–P43、P50 檢查世界書比對、正則和同名。|
+|算錢和次數|P07、P12、P16，已檢未讀、記憶和匯入數。P46、P47 已測轉帳視窗送出的金額，後續扣款與退回待查。|
+|一致|P03、P05、P09、P12，對照兩種刪除、解析和實存、列表活動時間及未讀數。另見 P33、P34、P36、P37 的設定覆蓋、草稿和記憶進度，P44、P45 的歷史摘要及補入。|
+|誰看得到|P01–P04，含未送達信件、系統指令、引用及已收回照片，P38、P39 檢查未讀收回後的世界書與巨集。在測試資料中重現，未向任何真人或模型發送。|
 |失敗時|P10、P16，檢查重試回填與空匯入。另以 Dexie 表替身讓第一塊寫入失敗再重試，見 P21–P23。未覆蓋所有故障、提示與草稿。|
 
 ## 已跑出來的案例
 
 ### [P01](../../../tests/logic-1228/01-private-storage.test.ts#L27)　高　搜尋提前顯示還在路上的信
 
-[lib/letter-notices.ts:21-43](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/letter-notices.ts#L21-L43) · [components/chat/chat-room.tsx:369-371](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/components/chat/chat-room.tsx#L369-L371) · [components/chat/chat-settings-panel.tsx:276-290](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/components/chat/chat-settings-panel.tsx#L276-L290) · [components/chat/chat-settings-panel.tsx:1001-1003](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/components/chat/chat-settings-panel.tsx#L1001-L1003) · [lib/chat-search-text.ts:6-14](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-search-text.ts#L6-L14)
+[lib/letter-notices.ts:21-43](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/letter-notices.ts#L21-L43) · [components/chat/chat-room.tsx:369-371](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-room.tsx#L369-L371) · [components/chat/chat-settings-panel.tsx:276-290](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-settings-panel.tsx#L276-L290) · [components/chat/chat-settings-panel.tsx:1001-1003](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-settings-panel.tsx#L1001-L1003) · [lib/chat-search-text.ts:6-14](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-search-text.ts#L6-L14)
 
 - **重現**　用 pushLetterNotice 建立有正文的 wrote 事件，尚未送達時取聊天記錄搜尋候選、索引與顯示字。
 - **現在**　一般聊天隱藏它，搜尋卻會命中並輸出完整 hidden-system 正文。
@@ -49,7 +50,7 @@ TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-storage.test.ts
 
 ### [P02](../../../tests/logic-1228/01-private-storage.test.ts#L35)　中　搜尋會列出通知裡的隱藏指令
 
-[components/chat/chat-settings-panel.tsx:1867](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/components/chat/chat-settings-panel.tsx#L1867) · [components/chat/chat-settings-panel.tsx:566-570](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/components/chat/chat-settings-panel.tsx#L566-L570) · [lib/chat-search-text.ts:6-14](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-search-text.ts#L6-L14)
+[components/chat/chat-settings-panel.tsx:1867](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-settings-panel.tsx#L1867) · [components/chat/chat-settings-panel.tsx:566-570](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-settings-panel.tsx#L566-L570) · [lib/chat-search-text.ts:6-14](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-search-text.ts#L6-L14)
 
 - **重現**　送出帶公開文字與隱藏區塊的備註更新，搜尋隱藏區塊裡的舊暱稱。
 - **現在**　內部文字匹配成功，顯示包含標記與指令。
@@ -57,7 +58,7 @@ TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-storage.test.ts
 
 ### [P03](../../../tests/logic-1228/01-private-storage.test.ts#L60)　高　單刪後引用仍向角色提供原文
 
-[components/chat/chat-room.tsx:5500-5507](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/components/chat/chat-room.tsx#L5500-L5507) · [lib/chat-storage.ts:2039-2068](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-storage.ts#L2039-L2068) · [lib/chat-storage.ts:2169-2178](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-storage.ts#L2169-L2178) · [lib/chat-line-notes.ts:56-63](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-line-notes.ts#L56-L63) · [components/chat/message-bubble.tsx:1791-1798](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/components/chat/message-bubble.tsx#L1791-L1798)
+[components/chat/chat-room.tsx:5500-5507](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-room.tsx#L5500-L5507) · [lib/chat-storage.ts:2039-2068](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-storage.ts#L2039-L2068) · [lib/chat-storage.ts:2169-2178](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-storage.ts#L2169-L2178) · [lib/chat-line-notes.ts:56-63](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-line-notes.ts#L56-L63) · [components/chat/message-bubble.tsx:1791-1798](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/message-bubble.tsx#L1791-L1798)
 
 - **重現**　回覆並引用「門牌 543」，單獨刪掉被引用的訊息，檢查剩餘氣泡資料及 quoteHead。
 - **現在**　預覽還是門牌，組成的角色文字仍寫「回覆阿澈說的『門牌 543』」。多選刪除同一筆能清掉。
@@ -65,7 +66,7 @@ TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-storage.test.ts
 
 ### [P04](../../../tests/logic-1228/01-private-storage.test.ts#L74)　高　已收回的圖片仍可被設成頭像
 
-[lib/chat-avatar-intent.ts:27-39](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-avatar-intent.ts#L27-L39) · [lib/chat-avatar-intent.ts:81-111](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-avatar-intent.ts#L81-L111) · [lib/chat-storage.ts:521-566](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-storage.ts#L521-L566)
+[lib/chat-avatar-intent.ts:27-39](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-avatar-intent.ts#L27-L39) · [lib/chat-avatar-intent.ts:81-111](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-avatar-intent.ts#L81-L111) · [lib/chat-storage.ts:521-566](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-storage.ts#L521-L566)
 
 - **重現**　送圖後要求換頭像，收回該圖，再讓角色的接受標記抵達。
 - **現在**　讀回角色卡時頭像已變成該圖。
@@ -73,7 +74,7 @@ TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-storage.test.ts
 
 ### [P05](../../../tests/logic-1228/01-private-storage.test.ts#L77)　中　遇到矛盾的頭像指令時反向執行
 
-[lib/chat-avatar-intent.ts:130-135](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-avatar-intent.ts#L130-L135) · [lib/chat-storage.ts:540-565](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-storage.ts#L540-L565)
+[lib/chat-avatar-intent.ts:130-135](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-avatar-intent.ts#L130-L135) · [lib/chat-storage.ts:540-565](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-storage.ts#L540-L565)
 
 - **重現**　同一輪回覆先放接受再放拒絕標記。
 - **現在**　判定函式回拒絕，實際存檔卻換上照片。
@@ -81,7 +82,7 @@ TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-storage.test.ts
 
 ### [P06](../../../tests/logic-1228/01-private-storage.test.ts#L92)　中　同輪圖文超過半小時仍配對
 
-[lib/chat-avatar-intent.ts:42-46](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-avatar-intent.ts#L42-L46) · [lib/chat-avatar-intent.ts:49-55](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-avatar-intent.ts#L49-L55) · [lib/chat-avatar-intent.ts:97-107](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-avatar-intent.ts#L97-L107)
+[lib/chat-avatar-intent.ts:42-46](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-avatar-intent.ts#L42-L46) · [lib/chat-avatar-intent.ts:49-55](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-avatar-intent.ts#L49-L55) · [lib/chat-avatar-intent.ts:97-107](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-avatar-intent.ts#L97-L107)
 
 - **重現**　2 月 29 日先發圖，隔 31 分鐘要求換頭像，期間沒有角色回覆。
 - **現在**　找到逾時圖片。中間有角色回覆時正好 30 分鐘可用、31 分鐘不可用。
@@ -89,7 +90,7 @@ TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-storage.test.ts
 
 ### [P07](../../../tests/logic-1228/01-private-storage.test.ts#L93)　中　固定編號重送會多算未讀和記憶
 
-[lib/chat-storage.ts:1604-1627](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-storage.ts#L1604-L1627) · [lib/chat-storage.ts:1656-1685](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-storage.ts#L1656-L1685)
+[lib/chat-storage.ts:1604-1627](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-storage.ts#L1604-L1627) · [lib/chat-storage.ts:1656-1685](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-storage.ts#L1656-L1685)
 
 - **重現**　同一私聊以相同 id 連呼叫兩次 pushChatMessage。
 - **現在**　快取訊息、未讀、取得的記憶計數各為 2。測到寫入 API，未證明一般按兩次會產生同編號。
@@ -97,7 +98,7 @@ TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-storage.test.ts
 
 ### [P08](../../../tests/logic-1228/01-private-storage.test.ts#L99)　高　三份重複私聊整理後少了最早一份
 
-[lib/chat-storage.ts:1047-1075](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-storage.ts#L1047-L1075) · [lib/chat-storage.ts:1156-1174](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-storage.ts#L1156-L1174) · [lib/chat-storage.ts:1480-1484](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-storage.ts#L1480-L1484)
+[lib/chat-storage.ts:1047-1075](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-storage.ts#L1047-L1075) · [lib/chat-storage.ts:1156-1174](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-storage.ts#L1156-L1174) · [lib/chat-storage.ts:1480-1484](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-storage.ts#L1480-L1484)
 
 - **重現**　以相同角色的 A、B、C 三份資料各放一則 0、1、2，照活躍時間由舊到新送進會話整理。
 - **現在**　只保留 C。A 指到 B，B 指到 C，但訊息只移一層，C 只讀到 1 和 2。
@@ -105,7 +106,7 @@ TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-storage.test.ts
 
 ### [P09](../../../tests/logic-1228/01-private-storage.test.ts#L107)　低　補送跨月的舊信讓列表時間倒退
 
-[lib/chat-storage.ts:1676-1677](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-storage.ts#L1676-L1677) · [lib/chat-storage.ts:1337-1358](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-storage.ts#L1337-L1358) · [lib/chat-storage.ts:1469-1477](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-storage.ts#L1469-L1477)
+[lib/chat-storage.ts:1676-1677](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-storage.ts#L1676-L1677) · [lib/chat-storage.ts:1337-1358](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-storage.ts#L1337-L1358) · [lib/chat-storage.ts:1469-1477](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-storage.ts#L1469-L1477)
 
 - **重現**　3 月 1 日已有聊天，補送 2 月 29 日的回信通知後重載清單。
 - **現在**　寫入時有防倒退判斷，重算預覽後 updatedAt 從 3 月 1 日退回 2 月 29 日（UTC）。
@@ -113,7 +114,7 @@ TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-storage.test.ts
 
 ### [P10](../../../tests/logic-1228/01-private-storage.test.ts#L113)　高　重試失敗可回填已刪會話
 
-[components/chat/chat-room.tsx:5036-5042](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/components/chat/chat-room.tsx#L5036-L5042) · [lib/chat-storage.ts:1535-1555](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-storage.ts#L1535-L1555) · [lib/chat-storage.ts:2072-2098](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-storage.ts#L2072-L2098)
+[components/chat/chat-room.tsx:5036-5042](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-room.tsx#L5036-L5042) · [lib/chat-storage.ts:1535-1555](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-storage.ts#L1535-L1555) · [lib/chat-storage.ts:2072-2098](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-storage.ts#L2072-L2098)
 
 - **重現**　先取走重試範圍，在等待時刪會話，模擬新回覆沒存成，執行原本的還原函式。
 - **現在**　新回覆已被攔下，舊訊息卻又可由已刪會話 ID 讀到。
@@ -121,7 +122,7 @@ TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-storage.test.ts
 
 ### [P11](../../../tests/logic-1228/01-private-storage.test.ts#L125)　中　有序號與無序號的訊息混排形成循環
 
-[lib/chat-storage.ts:771-784](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-storage.ts#L771-L784) · [lib/chat-storage.ts:2031-2036](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-storage.ts#L2031-L2036)
+[lib/chat-storage.ts:771-784](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-storage.ts#L771-L784) · [lib/chat-storage.ts:2031-2036](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-storage.ts#L2031-L2036)
 
 - **重現**　A、B 序號 1、2，C 無序號。日期依次 29、27、28 日，兩兩比較。
 - **現在**　A 在 B 前，B 在 C 前，C 卻在 A 前。
@@ -129,7 +130,7 @@ TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-storage.test.ts
 
 ### [P12](../../../tests/logic-1228/01-private-storage.test.ts#L132)　中　清空訊息後仍顯示未讀數
 
-[lib/chat-storage.ts:2138-2172](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-storage.ts#L2138-L2172) · [lib/chat-storage.ts:2241-2244](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-storage.ts#L2241-L2244)
+[lib/chat-storage.ts:2138-2172](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-storage.ts#L2138-L2172) · [lib/chat-storage.ts:2241-2244](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-storage.ts#L2241-L2244)
 
 - **重現**　未開房時收到唯一一則角色訊息，以批次刪除路徑清空。
 - **現在**　內容 0 筆、會話未讀仍為 1。
@@ -137,7 +138,7 @@ TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-storage.test.ts
 
 ### [P13](../../../tests/logic-1228/01-private-entry.test.ts#L84)　高　延遲載入時切換角色卻開啟並已讀舊房
 
-[components/chat/phone-chat-app.tsx:113-142](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/components/chat/phone-chat-app.tsx#L113-L142) · [components/chat/phone-chat-app.tsx:227-232](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/components/chat/phone-chat-app.tsx#L227-L232)
+[components/chat/phone-chat-app.tsx:113-142](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/phone-chat-app.tsx#L113-L142) · [components/chat/phone-chat-app.tsx:227-232](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/phone-chat-app.tsx#L227-L232)
 
 - **重現**　以 A 啟動，延遲 hydrateChatStorage，在讀完前將 initialSessionId 改成 B，放行後取 active 房間及已讀事件。
 - **現在**　A 被打開並標已讀，B 沒開。
@@ -145,7 +146,7 @@ TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-storage.test.ts
 
 ### [P14](../../../tests/logic-1228/01-private-entry.test.ts#L85)　中　載入時取消進房仍打開 A
 
-[components/chat/phone-chat-app.tsx:113-142](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/components/chat/phone-chat-app.tsx#L113-L142) · [components/chat/phone-chat-app.tsx:227-232](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/components/chat/phone-chat-app.tsx#L227-L232)
+[components/chat/phone-chat-app.tsx:113-142](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/phone-chat-app.tsx#L113-L142) · [components/chat/phone-chat-app.tsx:227-232](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/phone-chat-app.tsx#L227-L232)
 
 - **重現**　重做 P13，第二次傳 null 代表返回列表。
 - **現在**　A 仍然開啟及已讀。
@@ -153,7 +154,7 @@ TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-storage.test.ts
 
 ### [P15](../../../tests/logic-1228/01-private-entry.test.ts#L106)　中　第 13 位發言者沒有選單卻被預選匯入
 
-[components/chat/chat-text-import-dialog.tsx:43-58](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/components/chat/chat-text-import-dialog.tsx#L43-L58) · [components/chat/chat-text-import-dialog.tsx:115-135](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/components/chat/chat-text-import-dialog.tsx#L115-L135)
+[components/chat/chat-text-import-dialog.tsx:43-58](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-text-import-dialog.tsx#L43-L58) · [components/chat/chat-text-import-dialog.tsx:115-135](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-text-import-dialog.tsx#L115-L135)
 
 - **重現**　貼入 13 位每人一則、前 12 位均陌生、第 13 位是角色甲。
 - **現在**　12 個可操作選單全是略過，匯入卻啟用，甲被自動納入，不能改成略過。
@@ -161,7 +162,7 @@ TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-storage.test.ts
 
 ### [P16](../../../tests/logic-1228/01-private-entry.test.ts#L110)　中　空白對話可點匯入，實際零筆
 
-[components/chat/chat-text-import-dialog.tsx:56-70](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/components/chat/chat-text-import-dialog.tsx#L56-L70) · [components/chat/chat-text-import-dialog.tsx:152-155](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/components/chat/chat-text-import-dialog.tsx#L152-L155) · [lib/chat-text-import.ts:91-95](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-text-import.ts#L91-L95)
+[components/chat/chat-text-import-dialog.tsx:56-70](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-text-import-dialog.tsx#L56-L70) · [components/chat/chat-text-import-dialog.tsx:152-155](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-text-import-dialog.tsx#L152-L155) · [lib/chat-text-import.ts:91-95](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-text-import.ts#L91-L95)
 
 - **重現**　貼入兩行「甲：」，一行另加全形與半形空白，甲為已配對角色。
 - **現在**　預覽有兩筆且按鈕可用，實際匯入函式回 0。成功分支會清空輸入。
@@ -169,7 +170,7 @@ TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-storage.test.ts
 
 ### [P17](../../../tests/logic-1228/01-private-entry.test.ts#L117)　低　文字匯入把不存在的閏日轉成三月
 
-[lib/chat-text-import.ts:37-48](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-text-import.ts#L37-L48)
+[lib/chat-text-import.ts:37-48](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-text-import.ts#L37-L48)
 
 - **重現**　貼入「[2023-02-29 11:12] 甲：今天」。
 - **現在**　台北時區解析成 2023-03-01 11:12。
@@ -177,7 +178,7 @@ TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-storage.test.ts
 
 ### [P18](../../../tests/logic-1228/01-private-entry.test.ts#L121)　高　行首空白造成私聊發言人對調
 
-[lib/chat-text-import.ts:33-53](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-text-import.ts#L33-L53) · [lib/chat-text-import.ts:65-72](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-text-import.ts#L65-L72)
+[lib/chat-text-import.ts:33-53](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-text-import.ts#L33-L53) · [lib/chat-text-import.ts:65-72](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-text-import.ts#L65-L72)
 
 - **重現**　貼上「我：回來了」換行接兩個空格和「甲：好 🥳」。
 - **現在**　只有一則，甲的內容接到我名下。
@@ -185,7 +186,7 @@ TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-storage.test.ts
 
 ### [P19](../../../tests/logic-1228/01-private-entry.test.ts#L125)　高　暱稱超過 20 字時併到上一人
 
-[lib/chat-text-import.ts:32-33](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-text-import.ts#L32-L33) · [lib/chat-text-import.ts:65-72](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-text-import.ts#L65-L72)
+[lib/chat-text-import.ts:32-33](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-text-import.ts#L32-L33) · [lib/chat-text-import.ts:65-72](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-text-import.ts#L65-L72)
 
 - **重現**　第一行是我，下一行說話者 21 字，冒號後寫「私事」。
 - **現在**　整行變成我的續句，即使想略過該說話者也無法選。
@@ -193,7 +194,7 @@ TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-storage.test.ts
 
 ### [P20](../../../tests/logic-1228/01-private-entry.test.ts#L129)　中　跨年帶時區的字串變成陌生說話者
 
-[lib/chat-text-import.ts:31-52](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-text-import.ts#L31-L52)
+[lib/chat-text-import.ts:31-52](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-text-import.ts#L31-L52)
 
 - **重現**　貼入「2025-01-01T00:30:00+08:00 甲：跨年」。
 - **現在**　說話者為 +08，內容變成「00 甲：跨年」。
@@ -201,7 +202,7 @@ TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-storage.test.ts
 
 ### [P21](../../../tests/logic-1228/01-private-retry.test.ts#L17)　高　首次遷移中斷，下一次啟動略過會話和好友
 
-[lib/chat-db.ts:69-76](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-db.ts#L69-L76) · [lib/chat-db.ts:91-102](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-db.ts#L91-L102) · [lib/chat-db.ts:104-139](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-db.ts#L104-L139)
+[lib/chat-db.ts:69-76](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-db.ts#L69-L76) · [lib/chat-db.ts:91-102](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-db.ts#L91-L102) · [lib/chat-db.ts:104-139](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-db.ts#L104-L139)
 
 - **重現**　舊儲存三張表各有一筆。替代 Dexie 表，讓訊息成功、會話因配額失敗。解除錯誤後再執行初始化。
 - **現在**　第一輪能從舊儲存取得會話。第二輪讀到 1 則訊息、0 會話、0 好友，還標記遷移完成。
@@ -209,7 +210,7 @@ TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-storage.test.ts
 
 ### [P22](../../../tests/logic-1228/01-private-retry.test.ts#L63)　高　第 2001 筆匯入重試後仍未寫入
 
-[lib/chat-storage.ts:1774-1807](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-storage.ts#L1774-L1807) · [lib/chat-db.ts:211-216](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-db.ts#L211-L216) · [lib/chat-record-transfer.ts:175-194](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-record-transfer.ts#L175-L194)
+[lib/chat-storage.ts:1774-1807](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-storage.ts#L1774-L1807) · [lib/chat-db.ts:211-216](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-db.ts#L211-L216) · [lib/chat-record-transfer.ts:175-194](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-record-transfer.ts#L175-L194)
 
 - **重現**　匯入 2001 則，讓首塊寫入拋出配額錯誤。恢復空間，重新匯入同一檔，等待補寫並比對快取與模擬資料表。
 - **現在**　未嘗試的尾段也在快取，重試全被判重。待寫為零，快取 2001、表內 2000。換成 2000 筆能全部補齊。
@@ -217,7 +218,7 @@ TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-storage.test.ts
 
 ### [P23](../../../tests/logic-1228/01-private-retry.test.ts#L83)　高　同名資料表的另一個寫入者可清掉待救援資料
 
-[lib/durable-table.ts:281-304](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/durable-table.ts#L281-L304) · [lib/durable-table.ts:307-316](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/durable-table.ts#L307-L316)
+[lib/durable-table.ts:281-304](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/durable-table.ts#L281-L304) · [lib/durable-table.ts:307-316](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/durable-table.ts#L307-L316)
 
 - **重現**　以兩個 DurableTable 實例共用同名庫、表和 localStorage。甲因配額失敗留下救援副本，乙成功寫 201 筆不同編號。
 - **現在**　甲的救援鍵消失。乙改寫 200 筆時鍵仍在。測到救援副本消失，未宣稱甲執行中的內容也消失。
@@ -225,7 +226,7 @@ TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-storage.test.ts
 
 ### [P24](../../../tests/logic-1228/01-private-retry.test.ts#L85)　中　跨房匯入連正文也被重新編號
 
-[lib/chat-record-transfer.ts:68-77](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-record-transfer.ts#L68-L77) · [lib/chat-record-transfer.ts:148-173](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-record-transfer.ts#L148-L173)
+[lib/chat-record-transfer.ts:68-77](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-record-transfer.ts#L68-L77) · [lib/chat-record-transfer.ts:148-173](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-record-transfer.ts#L148-L173)
 
 - **重現**　用一筆 id 和 content 都為 same 的紀錄匯入另一間編號 copy 的私聊。
 - **現在**　儲存的正文也變成 import_copy_same。
@@ -233,7 +234,7 @@ TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-storage.test.ts
 
 ### [P25](../../../tests/logic-1228/01-private-retry.test.ts#L92)　中　不同來源的相同訊息編號會互相覆蓋判重
 
-[lib/chat-record-transfer.ts:149-156](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-record-transfer.ts#L149-L156) · [lib/chat-storage.ts:1774-1783](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-storage.ts#L1774-L1783)
+[lib/chat-record-transfer.ts:149-156](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-record-transfer.ts#L149-L156) · [lib/chat-storage.ts:1774-1783](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-storage.ts#L1774-L1783)
 
 - **重現**　從兩個舊會話各取一份記錄，編號都為 0001、內容分別為 x、y，依序匯入同一個新會話。
 - **現在**　產生的目標編號完全相同，第二筆被當成重複，只留下 x。
@@ -241,101 +242,212 @@ TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-storage.test.ts
 
 ### [P26](../../../tests/logic-1228/01-private-retry.test.ts#L97)　中　較慢的啟動讀取覆蓋新會話快取
 
-[lib/chat-storage.ts:1393-1408](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-storage.ts#L1393-L1408) · [lib/chat-storage.ts:1480-1491](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-storage.ts#L1480-L1491)
+[lib/chat-storage.ts:1393-1408](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-storage.ts#L1393-L1408) · [lib/chat-storage.ts:1480-1491](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-storage.ts#L1480-L1491)
 
 - **重現**　讓初始化先取得舊快照但延遲回傳，期間儲存 fresh 並確認寫入成功，才回傳只有 old 的快照。
 - **現在**　載入後快取只有 old，剛寫的 fresh 消失。
 - **應有**　完成初始化時調和期間新增的資料。此處只驗到記憶體，未判定磁碟也遺失。
 
-### [P27](../../../tests/logic-1228/01-private-context.test.ts#L29)　中　明天才發生的線下場景被寫成剛見完面
+### [P27](../../../tests/logic-1228/01-private-context.test.ts#L30)　中　明天才發生的線下場景被寫成剛見完面
 
-[lib/chat-offline-bridge.ts:568-575](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-offline-bridge.ts#L568-L575) · [lib/chat-offline-bridge.ts:596-604](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-offline-bridge.ts#L596-L604) · [lib/chat-engine.ts:2371-2382](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-engine.ts#L2371-L2382)
+[lib/chat-offline-bridge.ts:568-575](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-offline-bridge.ts#L568-L575) · [lib/chat-offline-bridge.ts:596-604](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-offline-bridge.ts#L596-L604) · [lib/chat-engine.ts:2371-2382](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-engine.ts#L2371-L2382)
 
 - **重現**　用時鐘校正前留下的未來 24 小時場景，在當下組裝私聊銜接段。
 - **現在**　出現未來場景正文和「你記得剛剛見過面」。
 - **應有**　過濾尚未發生的場景，不把未來寫成記憶。
 
-### [P28](../../../tests/logic-1228/01-private-context.test.ts#L32)　中　第 40 則連發後角色又被告知剛見面
+### [P28](../../../tests/logic-1228/01-private-context.test.ts#L33)　中　第 40 則連發後角色又被告知剛見面
 
-[lib/chat-offline-bridge.ts:493-502](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-offline-bridge.ts#L493-L502) · [lib/chat-offline-bridge.ts:573-575](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-offline-bridge.ts#L573-L575) · [lib/chat-offline-bridge.ts:603](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-offline-bridge.ts#L603)
+[lib/chat-offline-bridge.ts:493-502](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-offline-bridge.ts#L493-L502) · [lib/chat-offline-bridge.ts:573-575](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-offline-bridge.ts#L573-L575) · [lib/chat-offline-bridge.ts:603](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-offline-bridge.ts#L603)
 
 - **重現**　線下已過 48 小時，45 小時前角色已回過。後接使用者連發 39 則，再加一則。
 - **現在**　39 則時沒有銜接。40 則後先前回覆超出掃描範圍，被當成從未回過，又加入見面提示。
 - **應有**　有回覆紀錄的場景依一般 24 小時上限處理。
 
-### [P29](../../../tests/logic-1228/01-private-context.test.ts#L37)　低　線下銜接超過 1200 字上限
+### [P29](../../../tests/logic-1228/01-private-context.test.ts#L38)　低　線下銜接超過 1200 字上限
 
-[lib/chat-offline-bridge.ts:463-465](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-offline-bridge.ts#L463-L465) · [lib/chat-offline-bridge.ts:577-595](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-offline-bridge.ts#L577-L595)
+[lib/chat-offline-bridge.ts:463-465](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-offline-bridge.ts#L463-L465) · [lib/chat-offline-bridge.ts:577-595](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-offline-bridge.ts#L577-L595)
 
 - **重現**　角色回覆 1190 字、使用者輸入 120 字，雙方為單字名。
 - **現在**　去掉標題與換行仍有 1314 字。使用者文字未套用剩餘額度。
 - **應有**　兩種角色都要遵守總長上限。
 
-### [P30](../../../tests/logic-1228/01-private-context.test.ts#L42)　低　銜接截短時表情符號只留一半
+### [P30](../../../tests/logic-1228/01-private-context.test.ts#L43)　低　銜接截短時表情符號只留一半
 
-[lib/chat-offline-bridge.ts:585-591](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-offline-bridge.ts#L585-L591)
+[lib/chat-offline-bridge.ts:585-591](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-offline-bridge.ts#L585-L591)
 
 - **重現**　使用者輸入 119 個中文字再加 🥳，讀取後續聊天會帶的線下片段。
 - **現在**　文字最後留下一個未配對的 UTF-16 高代理碼。
 - **應有**　依完整字元截短，不產生破損文字。
 
-### [P31](../../../tests/logic-1228/01-private-context.test.ts#L46)　中　線下最新一輪按日期字面排序
+### [P31](../../../tests/logic-1228/01-private-context.test.ts#L47)　中　線下最新一輪按日期字面排序
 
-[lib/chat-offline-storage.ts:73-92](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-offline-storage.ts#L73-L92) · [lib/chat-offline-storage.ts:264-276](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-offline-storage.ts#L264-L276)
+[lib/chat-offline-storage.ts:73-92](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-offline-storage.ts#L73-L92) · [lib/chat-offline-storage.ts:264-276](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-offline-storage.ts#L264-L276)
 
 - **重現**　同房有跨年 00:30 +08:00 和前一天 23:00 UTC 兩輪。
 - **現在**　選到 00:30，那是前日 16:30 UTC，實際較舊。
 - **應有**　選 23:00 UTC。觸發前提為資料混用兩種合法時區表示。
 
-### [P32](../../../tests/logic-1228/01-private-context.test.ts#L53)　中　線下記憶界線重複帶入較早資料
+### [P32](../../../tests/logic-1228/01-private-context.test.ts#L54)　中　線下記憶界線重複帶入較早資料
 
-[lib/chat-offline-storage.ts:174-203](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-offline-storage.ts#L174-L203)
+[lib/chat-offline-storage.ts:174-203](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-offline-storage.ts#L174-L203)
 
 - **重現**　用 P31 的 00:30 +08:00 建立摘要，讀取 23:00 UTC 之後的投影。
 - **現在**　早於界線六個半小時的事件仍回傳 1 筆。
 - **應有**　按絕對時間比較，應回 0 筆。
 
-### [P33](../../../tests/logic-1228/01-private-context.test.ts#L58)　中　全域關閉後單一私聊開不回原生狀態列
+### [P33](../../../tests/logic-1228/01-private-context.test.ts#L59)　中　全域關閉後單一私聊開不回原生狀態列
 
-[components/chat/chat-settings-panel.tsx:1275-1287](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/components/chat/chat-settings-panel.tsx#L1275-L1287) · [lib/chat-status-region.ts:133-141](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-status-region.ts#L133-L141) · [lib/chat-status-region.ts:155-164](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-status-region.ts#L155-L164)
+[components/chat/chat-settings-panel.tsx:1275-1287](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-settings-panel.tsx#L1275-L1287) · [lib/chat-status-region.ts:133-141](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-status-region.ts#L133-L141) · [lib/chat-status-region.ts:155-164](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-status-region.ts#L155-L164)
 
 - **重現**　全域設為關閉且沒有自訂契約。在一間私聊依開關的寫法另存 native，再重讀。
 - **現在**　儲存時刪掉該房設定，重讀仍是 off。
 - **應有**　明確設定 native 應覆蓋全域，選擇「恢復全域」才移除覆蓋。
 
-### [P34](../../../tests/logic-1228/01-private-context.test.ts#L67)　中　完整刪除私聊後草稿仍可讀
+### [P34](../../../tests/logic-1228/01-private-context.test.ts#L68)　中　完整刪除私聊後草稿仍可讀
 
-[components/chat/chat-settings-panel.tsx:895](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/components/chat/chat-settings-panel.tsx#L895) · [lib/chat-session-remove.ts:20-41](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-session-remove.ts#L20-L41) · [lib/chat-draft-keeper.ts:17-34](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-draft-keeper.ts#L17-L34)
+[components/chat/chat-settings-panel.tsx:895](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-settings-panel.tsx#L895) · [lib/chat-session-remove.ts:20-41](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-session-remove.ts#L20-L41) · [lib/chat-draft-keeper.ts:17-34](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-draft-keeper.ts#L17-L34)
 
 - **重現**　先存一則未送出的私聊草稿，執行完整刪除，以原會話編號讀草稿。
 - **現在**　會話已不在列表，私聊草稿仍讀得出原文。
 - **應有**　一併清除該會話的草稿，保留無關會話資料。
 
-### [P35](../../../tests/logic-1228/01-private-context.test.ts#L75)　高　空白頁回到前景會刪除同房另一頁的草稿
+### [P35](../../../tests/logic-1228/01-private-context.test.ts#L76)　高　空白頁回到前景會刪除同房另一頁的草稿
 
-[lib/chat-draft-keeper.ts:39-43](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-draft-keeper.ts#L39-L43) · [lib/chat-draft-keeper.ts:61-67](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-draft-keeper.ts#L61-L67)
+[lib/chat-draft-keeper.ts:39-43](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-draft-keeper.ts#L39-L43) · [lib/chat-draft-keeper.ts:61-67](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-draft-keeper.ts#L61-L67)
 
 - **重現**　先在無草稿的頁面安裝監聽，模擬另一頁存同房草稿，再向空白頁發送回到前景的事件。
 - **現在**　空白頁未恢復任何文字，卻把另一頁存的字也刪了。
 - **應有**　僅在該版本確實被恢復或明確清掉時刪除。以事件及共享儲存模擬兩頁。
 
-### [P36](../../../tests/logic-1228/01-private-context.test.ts#L87)　中　批次匯入較早內容沒進待整理清單
+### [P36](../../../tests/logic-1228/01-private-context.test.ts#L88)　中　批次匯入較早內容沒進待整理清單
 
-[lib/chat-text-import.ts:95-119](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-text-import.ts#L95-L119) · [lib/chat-storage.ts:1733-1738](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-storage.ts#L1733-L1738) · [lib/chat-storage.ts:1801-1811](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-storage.ts#L1801-L1811) · [lib/late-messages.ts:38-48](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/late-messages.ts#L38-L48)
+[lib/chat-text-import.ts:95-119](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-text-import.ts#L95-L119) · [lib/chat-storage.ts:1733-1738](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-storage.ts#L1733-L1738) · [lib/chat-storage.ts:1801-1811](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-storage.ts#L1801-L1811) · [lib/late-messages.ts:38-48](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/late-messages.ts#L38-L48) · [lib/short-term-assembler.ts:472-474](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/short-term-assembler.ts#L472-L474) · [lib/short-term-assembler.ts:1552-1559](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/short-term-assembler.ts#L1552-L1559)
 
-- **重現**　進度到一小時前，分別用單筆和文字批次功能匯入兩小時前的私聊，檢查 lateMessageIds。
-- **現在**　單筆有記，批次訊息已可讀卻沒列入。
-- **應有**　對未曾整理的早期內容使用一致的補入機制。測至待整理清單，沒有推論模型一定遺忘。
+- **重現**　進度到一小時前，分別用單筆和文字批次功能匯入兩小時前的私聊，再新增一句，開啟略過已整理原文、尾端留 1 則，檢查補入清單、長期整理的時間線和短期歷史。
+- **現在**　單筆三處都有，批次訊息在會話內可讀卻三處都缺。
+- **應有**　對未曾整理的早期內容使用一致的補入機制。測至組裝用歷史與整理來源，未推論模型必定遺忘。
 
-### [P37](../../../tests/logic-1228/01-private-context.test.ts#L98)　中　跨時區補來的舊訊息沒被認出
+### [P37](../../../tests/logic-1228/01-private-context.test.ts#L104)　中　跨時區補來的舊訊息沒被認出
 
-[lib/late-messages.ts:38-48](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/late-messages.ts#L38-L48)
+[lib/late-messages.ts:38-48](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/late-messages.ts#L38-L48)
 
 - **重現**　進度為 12 月 31 日 23:00 UTC，補入 1 月 1 日 00:30 +08:00。
 - **現在**　按字串比較後跳過，未列在遲到清單內。
 - **應有**　實際為 16:30 UTC，應列入。
 
+### [P38](../../../tests/logic-1228/01-private-prompt.test.ts#L36)　高　未讀就收回的字仍會觸發世界書
+
+[lib/llm-prompt-assembler.ts:741-746](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/llm-prompt-assembler.ts#L741-L746) · [lib/llm-prompt-assembler.ts:1504-1520](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/llm-prompt-assembler.ts#L1504-L1520) · [lib/llm-prompt-assembler.ts:575-578](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/llm-prompt-assembler.ts#L575-L578)
+
+- **重現**　綁定關鍵字「薄荷密語」，送這四個字後在角色讀到前收回，取實存歷史組私聊提示詞。
+- **現在**　一般歷史正文已隱去原文，該關鍵字獨有的世界書段落卻進了正文。
+- **應有**　掃描器與可見歷史用同一套收回規則，沒別的觸發來源時不應加入該段。
+
+### [P39](../../../tests/logic-1228/01-private-prompt.test.ts#L41)　高　巨集把未讀就收回的話放回正文
+
+[lib/llm-prompt-assembler.ts:763-765](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/llm-prompt-assembler.ts#L763-L765) · [lib/macro-engine.ts:150-153](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/macro-engine.ts#L150-L153)
+
+- **重現**　在預設加入 {{lastUserMessage}} 和 {{lastMessage}}，最後一則使用者訊息未讀就收回，組提示詞。
+- **現在**　一般歷史已隱去，使用巨集仍可在送出用的文字找到原文。
+- **應有**　改用可見歷史或收回提示，不能還原原句。
+
+### [P40](../../../tests/logic-1228/01-private-prompt.test.ts#L46)　中　世界書正規式範圍被拆開
+
+[lib/llm-prompt-assembler.ts:1523-1529](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/llm-prompt-assembler.ts#L1523-L1529) · [lib/llm-prompt-assembler.ts:1537-1544](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/llm-prompt-assembler.ts#L1537-L1544)
+
+- **重現**　以 ^a{1,3}$ 比對 aa，開啟正規式。
+- **現在**　原生正規式命中，啟用判斷回傳 false。
+- **應有**　保留量詞內逗號，該條目命中。
+
+### [P41](../../../tests/logic-1228/01-private-prompt.test.ts#L51)　中　常駐條目勾選觸發機率 0% 仍出現
+
+[components/settings/worldbook-manager.tsx:1374-1387](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/settings/worldbook-manager.tsx#L1374-L1387) · [lib/llm-prompt-assembler.ts:1567](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/llm-prompt-assembler.ts#L1567) · [lib/llm-prompt-assembler.ts:1593-1597](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/llm-prompt-assembler.ts#L1593-L1597)
+
+- **重現**　設定常駐並啟用機率 0%，與一般命中關鍵字但機率 0% 的條目對照。
+- **現在**　前者仍加入正文，後者不加入。
+- **應有**　若允許勾選就要尊重 0%，否則應明確停用此選項。
+
+### [P42](../../../tests/logic-1228/01-private-prompt.test.ts#L54)　中　正則替換誤取整段輸入
+
+[lib/llm-prompt-assembler.ts:1711-1729](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/llm-prompt-assembler.ts#L1711-L1729) · [lib/llm-prompt-assembler.ts:1830-1834](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/llm-prompt-assembler.ts#L1830-L1834)
+
+- **重現**　在共用正則預覽以 /x/g 匹配 axb，替換為不存在的 $2。
+- **現在**　得到 aaxbb，第二組實際取到整個輸入。
+- **應有**　沿用缺組時補空字串的規則得到 ab，不能讀到回呼的非群組參數。
+
+### [P43](../../../tests/logic-1228/01-private-prompt.test.ts#L60)　中　最新一句正則的深度差一
+
+[lib/llm-prompt-assembler.ts:560-574](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/llm-prompt-assembler.ts#L560-L574) · [lib/llm-prompt-assembler.ts:1220-1224](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/llm-prompt-assembler.ts#L1220-L1224) · [lib/llm-prompt-assembler.ts:1609](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/llm-prompt-assembler.ts#L1609) · [lib/llm-prompt-assembler.ts:1767-1771](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/llm-prompt-assembler.ts#L1767-L1771)
+
+- **重現**　私聊僅一則，提示詞正則限定歷史、位置 1，最大深度由 1 改 0。
+- **現在**　深度 1 能替換，0 不處理。
+- **應有**　依 RegexContext 最新為 0 的規則，應處理最後一則。
+
+### [P44](../../../tests/logic-1228/01-private-prompt.test.ts#L65)　中　卡片指定的歷史摘要和記憶時間線內容不同
+
+[lib/llm-prompt-assembler.ts:1354-1360](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/llm-prompt-assembler.ts#L1354-L1360) · [lib/short-term-assembler.ts:149-155](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/short-term-assembler.ts#L149-L155) · [lib/short-term-assembler.ts:520-535](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/short-term-assembler.ts#L520-L535)
+
+- **重現**　送一張正文為空的 app_card，分別設定顯示內容和角色歷史摘要。
+- **現在**　私聊提示詞使用指定摘要，時間線直接取完整顯示內容。
+- **應有**　同一則卡片需要用同一份給角色看的歷史文字。
+
+### [P45](../../../tests/logic-1228/01-private-prompt.test.ts#L73)　中　線下接續時提早停止讀取漏掉未整理的私聊
+
+[lib/chat-engine.ts:2618-2624](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-engine.ts#L2618-L2624) · [lib/short-term-assembler.ts:537-559](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/short-term-assembler.ts#L537-L559) · [lib/short-term-assembler.ts:1556-1559](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/short-term-assembler.ts#L1556-L1559)
+
+- **重現**　原文銜接留 1 則，在整理界線前補進一則，再寫 10 則新訊息，預算足夠，依線下參數帶入私聊。
+- **現在**　預設倒著讀的結果缺少補入那句，停用提前終止後同筆可見。
+- **應有**　完整讀與提早停止應相同，不能略過尚未整理的補入訊息。
+
+### [P46](../../../tests/logic-1228/01-private-entry.test.ts#L153)　高　負數被改成正數交給轉帳
+
+[components/chat/rich-input-modals.tsx:112-118](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/rich-input-modals.tsx#L112-L118) · [components/chat/rich-input-modals.tsx:148-151](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/rich-input-modals.tsx#L148-L151) · [lib/chat-money.ts:22-31](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-money.ts#L22-L31)
+
+- **重現**　在私聊轉帳貼入 -5 或 －５，若確認可點就按一次。
+- **現在**　兩次送出回呼都收到 5。
+- **應有**　負值應提示並阻止送出。測到回呼，未執行扣款。
+
+### [P47](../../../tests/logic-1228/01-private-entry.test.ts#L156)　高　轉帳自動串起錯誤格式的數字
+
+[components/chat/rich-input-modals.tsx:148-151](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/rich-input-modals.tsx#L148-L151) · [components/chat/rich-input-modals.tsx:189-192](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/rich-input-modals.tsx#L189-L192) · [lib/number-draft.ts:22-25](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/number-draft.ts#L22-L25)
+
+- **重現**　分別輸入 1,5、1e3、12🍵34，按可用的確認鍵。
+- **現在**　交給送出函式的金額為 15、13、1234。
+- **應有**　只接受有效分隔，無法辨識時提示。空白、0、三位小數與全形 １，２３４．５０ 對照均通過。
+
+### [P48](../../../tests/logic-1228/01-private-entry.test.ts#L159)　高　照片晚讀完會換掉最後選的那張
+
+[components/chat/rich-input-modals.tsx:24-32](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/rich-input-modals.tsx#L24-L32) · [components/chat/rich-input-modals.tsx:78-81](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/rich-input-modals.tsx#L78-L81)
+
+- **重現**　選 A 再選 B，控制 FileReader 讓 B 先完成，確認預覽 B，再讓 A 完成，按傳送。
+- **現在**　最後送出回呼拿到 A。
+- **應有**　最後一次選擇 B 優先，舊讀取不得更改預覽或送出內容。
+
+### [P49](../../../tests/logic-1228/01-private-entry.test.ts#L174)　中　組字確認鍵會提前分享位置
+
+[components/chat/rich-input-modals.tsx:231-237](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/rich-input-modals.tsx#L231-L237)
+
+- **重現**　地名打到台北ㄓ，送出組字中的 Enter 事件，isComposing 為真且 keyCode 為 229。
+- **現在**　位置傳送回呼已帶出未完成的地名。
+- **應有**　選候選字不觸發傳送。測至元件事件層。
+
+### [P50](../../../tests/logic-1228/01-private-prompt.test.ts#L90)　中　其他角色巨集漏掉同名不同編號的人
+
+[lib/macro-engine.ts:245-255](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/macro-engine.ts#L245-L255)
+
+- **重現**　儲存自己、同名的另一人和第三人，用目前角色展開 {{realCharacterList}}。
+- **現在**　只列第三人。
+- **應有**　只排除自己，同名的另一個編號仍要計入。測的是共用巨集，使用者預設需有用到才有影響。
+
+### [P51](../../../tests/logic-1228/01-private-prompt.test.ts#L99)　低　關掉時間感知仍留下角色時區
+
+[lib/macro-engine.ts:35-36](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/macro-engine.ts#L35-L36) · [lib/macro-engine.ts:172-177](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/macro-engine.ts#L172-L177) · [lib/llm-prompt-assembler.ts:339-345](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/llm-prompt-assembler.ts#L339-L345)
+
+- **重現**　裝置台北、角色紐約，預設同時寫角色時間和時區巨集，把時間感知關掉。
+- **現在**　角色時間清空，時區仍保留。
+- **應有**　依角色時間巨集關閉時一律清空的說明，兩處應一致。
+
 ## 懷疑（未列入失敗數）
 
 - P23、P35 以兩個本機寫入者或事件模擬共用儲存。瀏覽器兩個真實分頁在背景回收後會遺失哪些內容，仍待真機確認。
-- P36 已在待整理清單重現。後續角色是否還能從其他來源找回同一段，需要再沿著短期記憶與提示詞組裝檢查。

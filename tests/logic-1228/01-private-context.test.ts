@@ -10,6 +10,7 @@ import {chatDb} from "../../lib/chat-db";
 import {loadChatMessages,loadChatSessions,upsertImportedChatMessage,type ChatMessage} from "../../lib/chat-storage";
 import {importChatTextLines} from "../../lib/chat-text-import";
 import {setLastSummarizedTimestamp} from "../../lib/memory-storage";
+import {prepareShortTermContext,loadNativeTimeline} from "../../lib/short-term-assembler";
 import {lateMessageIds,noteLateMessage} from "../../lib/late-messages";
 import {formatDayStamp,parseLooseDate} from "../../lib/chat-time";
 import {dayStampRows} from "../../lib/chat-day-stamps";
@@ -85,7 +86,7 @@ test("P35 另一頁在背景存的草稿，空白頁回到前景不能刪掉",()
   }finally{stop();if(before)Object.defineProperty(globalThis,"document",before);else Reflect.deleteProperty(globalThis,"document")}
 });
 test("P36 匯入早於整理進度的文字未加入遲到訊息清單",async t=>{
-  const {sid,id}=newChar();
+  const {sid,id}=newChar({},{skipSummarizedRaw:true,summarizedRawTail:1});
   t.mock.method(chatDb.messages,"put",async(m:ChatMessage)=>m.id);
   setLastSummarizedTimestamp(id,ago(1));
   upsertImportedChatMessage({id:"one",sessionId:sid,role:"user",createdAt:ago(2),content:"舊句一",status:"sent"});
@@ -93,7 +94,12 @@ test("P36 匯入早於整理進度的文字未加入遲到訊息清單",async t=
   await importChatTextLines([{speaker:"甲",content:"舊句二",time:Date.parse(ago(2))}],{"甲":"me"},loadChatSessions()[0]);
   const m=loadChatMessages(sid).find(m=>m.content==="舊句二")!;
   assert.ok(m);
-  assert.equal(lateMessageIds(id).has(m.id),true);
+  upsertImportedChatMessage({id:"three",sessionId:sid,role:"user",createdAt:ago(0),content:"新句",status:"sent"});
+  const long=loadNativeTimeline(id,{afterTimestamp:ago(1),includeLateMessages:true});
+  const short=prepareShortTermContext(id,"chat",{history:loadChatMessages(sid)}).truncatedHistory;
+  const seen=(key:string)=>({queued:lateMessageIds(id).has(key),long:long.some(x=>x.id===key),short:short.some(x=>x.id===key)});
+  assert.deepEqual(seen("one"),{queued:true,long:true,short:true});
+  assert.deepEqual(seen(m.id),seen("one"));
 });
 test("P37 晚到私聊訊息用絕對時間與記憶進度比較",()=>{
   const {id}=newChar();

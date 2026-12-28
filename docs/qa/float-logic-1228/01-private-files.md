@@ -1,67 +1,83 @@
 # 私聊閱讀紀錄（進行中）
 
-基準 [main · 01987122](https://github.com/kess-float-phone/momo.float.phone2/tree/01987122cd36a5d51eb8db8ca263f9fa0a4ef671)。逐行看過全檔才列在第一區。抽看、用測試載入、上一輪程式掃描都不算讀完。從前輪聊天清單加回聊天目錄與交叉依賴，後續循呼叫補列。其餘 App 未開始這輪複查。
+基準 [main · 69a1f2f2](https://github.com/kess-float-phone/momo.float.phone2/tree/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee)。逐行看過全檔才列在第一區。抽看、用測試載入、上一輪程式掃描都不算讀完。從前輪聊天清單加回聊天目錄與交叉依賴，後續循呼叫補列。其餘 App 未開始這輪複查。
 
-## 已逐行讀完 37 檔，共 7,745 行
+## 已逐行讀完 53 檔，共 14,256 行
 
 |檔案|全檔行數|讀取內容|
 |---|---:|---|
-|[components/chat/phone-chat-app.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/components/chat/phone-chat-app.tsx)|425|啟動、切換、已讀、分享與房間掛載|
-|[lib/chat-share.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-share.ts)|38|分享型別與事件|
-|[lib/chat-notification-events.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-notification-events.ts)|36|通知事件|
-|[lib/chat-session-merge.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-session-merge.ts)|158|重複判定、來源移交、移除與置頂|
-|[lib/chat-storage.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-storage.ts)|2916|訊息與會話全檔，含匯入、刪除、重試、頭像、預覽及狀態排序|
-|[lib/chat-db.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-db.ts)|260|三表遷移、讀取重試與分塊寫入|
-|[lib/chat-avatar-intent.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-avatar-intent.ts)|145|意圖、圖文配對、時間窗與接受拒絕|
-|[lib/chat-line-notes.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-line-notes.ts)|78|角色、截斷、送達及引用標註|
-|[lib/chat-search-text.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-search-text.ts)|15|搜尋匹配、顯示及收回處理|
-|[lib/letter-notices.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/letter-notices.ts)|117|私聊信件通知與回應條件（交叉依賴）|
-|[lib/retracted-messages.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/retracted-messages.ts)|43|收回當時是否已讀與提示詞|
-|[lib/chat-record-transfer.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-record-transfer.ts)|195|記錄 JSON、媒體與 ID 取代、匯入重試|
-|[lib/chat-text-import.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-text-import.ts)|128|文字前綴、時間、說話者、匯入|
-|[components/chat/chat-text-import-dialog.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/components/chat/chat-text-import-dialog.tsx)|163|角色預設、預覽與成功清空|
-|[lib/durable-table.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/durable-table.ts)|614|待寫、超時、補寫、重開救援與分頁共用|
-|[lib/storage-health.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/storage-health.ts)|97|寫入錯誤分類、提示及恢復條件|
-|[lib/chat-session-remove.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-session-remove.ts)|41|刪除會話的附屬設定清理|
-|[lib/chat-asset-storage.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-asset-storage.ts)|24|聊天圖片及提示音的資產讀寫|
-|[lib/chat-delete-confirm.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-delete-confirm.ts)|61|刪除筆數、重試說明與確認條件|
-|[lib/chat-draft-keeper.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-draft-keeper.ts)|74|#405 草稿期效、恢復與放棄|
-|[lib/keyboard-auto-send-config.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/keyboard-auto-send-config.ts)|92|會話級觸發及毫秒數夾值|
-|[lib/timed-wake-storage.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/timed-wake-storage.ts)|73|排程依會話取代和刪除|
-|[lib/chat-status-region.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-status-region.ts)|224|狀態列契約、私聊繼承與宏|
-|[lib/chat-offline-storage.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-offline-storage.ts)|286|線下輪次排序、解析、投影、摘要|
-|[lib/chat-offline-bridge.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-offline-bridge.ts)|605|線下轉線上、寫作格式、場景時間窗及文字上限|
-|[lib/user-pronouns.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/user-pronouns.ts)|7|性別與代稱|
-|[components/chat/keyboard-auto-send-debounce-item.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/components/chat/keyboard-auto-send-debounce-item.tsx)|78|等待秒數輸入、儲存與顯示|
-|[components/chat/use-keyboard-dismiss-auto-send.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/components/chat/use-keyboard-dismiss-auto-send.ts)|282|失焦與視口事件、自動觸發前條件|
-|[lib/character-chat-cleanup.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/character-chat-cleanup.ts)|70|刪除角色時保留與清理範圍|
-|[lib/chat-day-stamps.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-day-stamps.ts)|15|日期膠囊跨日及倒序|
-|[lib/chat-time.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-time.ts)|72|#405 無年份日期、星期、昨天與氣泡時刻|
-|[lib/chat-input-keyboard.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-input-keyboard.ts)|19|輸入法組字與送出快捷鍵|
-|[lib/chat-info-return.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-info-return.ts)|40|回到設定頁及捲動位置|
-|[lib/chat-memory-settle.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-memory-settle.ts)|26|已存回覆與記憶整理計次|
-|[lib/changed-messages.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/changed-messages.ts)|91|改回原文、收回、重試和上限|
-|[lib/late-messages.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/late-messages.ts)|61|補入較早訊息、整理中與已結算|
-|[components/chat/chat-day.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/components/chat/chat-day.tsx)|76|過午夜刷新及浮動日期|
+|[components/chat/phone-chat-app.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/phone-chat-app.tsx)|425|啟動、切換、已讀、分享與房間掛載|
+|[lib/chat-share.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-share.ts)|38|分享型別與事件|
+|[lib/chat-notification-events.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-notification-events.ts)|36|通知事件|
+|[lib/chat-session-merge.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-session-merge.ts)|158|重複判定、來源移交、移除與置頂|
+|[lib/chat-storage.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-storage.ts)|2916|訊息與會話全檔，含匯入、刪除、重試、頭像、預覽及狀態排序|
+|[lib/chat-db.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-db.ts)|260|三表遷移、讀取重試與分塊寫入|
+|[lib/chat-avatar-intent.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-avatar-intent.ts)|145|意圖、圖文配對、時間窗與接受拒絕|
+|[lib/chat-line-notes.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-line-notes.ts)|78|角色、截斷、送達及引用標註|
+|[lib/chat-search-text.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-search-text.ts)|15|搜尋匹配、顯示及收回處理|
+|[lib/letter-notices.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/letter-notices.ts)|117|私聊信件通知與回應條件（交叉依賴）|
+|[lib/retracted-messages.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/retracted-messages.ts)|43|收回當時是否已讀與提示詞|
+|[lib/chat-record-transfer.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-record-transfer.ts)|195|記錄 JSON、媒體與 ID 取代、匯入重試|
+|[lib/chat-text-import.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-text-import.ts)|128|文字前綴、時間、說話者、匯入|
+|[components/chat/chat-text-import-dialog.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-text-import-dialog.tsx)|163|角色預設、預覽與成功清空|
+|[lib/durable-table.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/durable-table.ts)|614|待寫、超時、補寫、重開救援與分頁共用|
+|[lib/storage-health.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/storage-health.ts)|97|寫入錯誤分類、提示及恢復條件|
+|[lib/chat-session-remove.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-session-remove.ts)|41|刪除會話的附屬設定清理|
+|[lib/chat-asset-storage.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-asset-storage.ts)|24|聊天圖片及提示音的資產讀寫|
+|[lib/chat-delete-confirm.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-delete-confirm.ts)|61|刪除筆數、重試說明與確認條件|
+|[lib/chat-draft-keeper.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-draft-keeper.ts)|74|#405 草稿期效、恢復與放棄|
+|[lib/keyboard-auto-send-config.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/keyboard-auto-send-config.ts)|92|會話級觸發及毫秒數夾值|
+|[lib/timed-wake-storage.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/timed-wake-storage.ts)|73|排程依會話取代和刪除|
+|[lib/chat-status-region.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-status-region.ts)|224|狀態列契約、私聊繼承與宏|
+|[lib/chat-offline-storage.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-offline-storage.ts)|286|線下輪次排序、解析、投影、摘要|
+|[lib/chat-offline-bridge.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-offline-bridge.ts)|605|線下轉線上、寫作格式、場景時間窗及文字上限|
+|[lib/user-pronouns.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/user-pronouns.ts)|7|性別與代稱|
+|[components/chat/keyboard-auto-send-debounce-item.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/keyboard-auto-send-debounce-item.tsx)|78|等待秒數輸入、儲存與顯示|
+|[components/chat/use-keyboard-dismiss-auto-send.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/use-keyboard-dismiss-auto-send.ts)|282|失焦與視口事件、自動觸發前條件|
+|[lib/character-chat-cleanup.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/character-chat-cleanup.ts)|70|刪除角色時保留與清理範圍|
+|[lib/chat-day-stamps.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-day-stamps.ts)|15|日期膠囊跨日及倒序|
+|[lib/chat-time.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-time.ts)|72|#405 無年份日期、星期、昨天與氣泡時刻|
+|[lib/chat-input-keyboard.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-input-keyboard.ts)|19|輸入法組字與送出快捷鍵|
+|[lib/chat-info-return.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-info-return.ts)|40|回到設定頁及捲動位置|
+|[lib/chat-memory-settle.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-memory-settle.ts)|26|已存回覆與記憶整理計次|
+|[lib/changed-messages.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/changed-messages.ts)|91|改回原文、收回、重試和上限|
+|[lib/late-messages.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/late-messages.ts)|61|補入較早訊息、整理中與已結算|
+|[components/chat/chat-day.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-day.tsx)|76|過午夜刷新及浮動日期|
+|[lib/short-term-assembler.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/short-term-assembler.ts)|1990|短期時間軸、世界書、整理進度、截斷與共用條件|
+|[lib/context-range.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/context-range.ts)|81|手動、自動、遷移與硬上限|
+|[lib/chat-money.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-money.ts)|111|私聊紅包、轉帳、退款與有效金額|
+|[lib/example-dialogue.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/example-dialogue.ts)|24|角色卡示例來源與口吻段落|
+|[lib/worldbook-scenes.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/worldbook-scenes.ts)|58|世界書場合、預設與快取|
+|[lib/number-draft.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/number-draft.ts)|60|金額和一般數字整理規則|
+|[lib/user-macro.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/user-macro.ts)|27|名字代換與卡片文字|
+|[lib/worldbook-chain.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/worldbook-chain.ts)|82|連鎖觸發、隨機巨集與字數上限|
+|[lib/worldbook-groups.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/worldbook-groups.ts)|110|分組、整本、未知條目可見性|
+|[lib/llm-prompt-assembler.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/llm-prompt-assembler.ts)|2717|世界書、角色卡、歷史和提示詞組裝，含群聊共用段落|
+|[lib/macro-engine.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/macro-engine.ts)|375|巢狀巨集、最近對話、同名角色、時間與空值|
+|[lib/character-time.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/character-time.ts)|221|裝置與角色時區、星期與跨日提示|
+|[components/chat/rich-input-modals.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/rich-input-modals.tsx)|567|照片、紅包及轉帳、位置、文字圖片、指令與錄音|
+|[components/chat/voice-input-platform.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/voice-input-platform.ts)|13|Android 與 iOS 偵測|
+|[components/chat/call-stt-warning-dialog.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/call-stt-warning-dialog.tsx)|58|語音辨識失敗的提示與關閉|
+|[components/chat/room-sheet.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/room-sheet.tsx)|17|彈窗門戶與掛載位置|
 
 ## 部分讀取，尚未完成
 
 僅列可逐段核對的範圍，其他區段仍待讀。
 
-- [components/chat/chat-room.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/components/chat/chat-room.tsx)　369–385、1394–1412、5028–5048、5460–5570（全檔 7650 行）
-- [components/chat/chat-settings-panel.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/components/chat/chat-settings-panel.tsx)　230–291、390–431、504–590、955–1007、1264–1336、1980–2038（全檔 2342 行）
-- [components/chat/message-bubble.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/components/chat/message-bubble.tsx)　1778–1806（全檔 2584 行）
-- [lib/chat-engine.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-engine.ts)　2358–2394（全檔 4012 行）
-- [lib/character-storage.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/character-storage.ts)　28–63（全檔 509 行）
+- [components/chat/chat-room.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-room.tsx)　369–385、1394–1412、5028–5048、5460–5570（全檔 7650 行）
+- [components/chat/chat-settings-panel.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-settings-panel.tsx)　230–291、390–431、504–590、955–1007、1264–1336、1980–2038（全檔 2342 行）
+- [components/chat/message-bubble.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/message-bubble.tsx)　1778–1806（全檔 2584 行）
+- [lib/chat-engine.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-engine.ts)　2358–2394、2560–2750（全檔 4012 行）
+- [lib/character-storage.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/character-storage.ts)　28–63（全檔 509 行）
+- [components/settings/worldbook-manager.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/settings/worldbook-manager.tsx)　1368–1391（僅核對機率選項）（全檔 1586 行）
 
-## 仍待逐檔通讀（含共用與同目錄子頁），161 檔
+## 仍待逐檔通讀（含共用與同目錄子頁），153 檔
 
 - `components/chat-plugin-bootstrap.tsx`（38 行）
 - `components/chat-reasoning-visibility-controller.tsx`（213 行）
 - `components/chat/add-friend-candidates.tsx`（62 行）
 - `components/chat/auto-schedule-section.tsx`（95 行）
 - `components/chat/call-sky.tsx`（69 行）
-- `components/chat/call-stt-warning-dialog.tsx`（58 行）
 - `components/chat/call-volume-control.tsx`（83 行）
 - `components/chat/char-goals-section.tsx`（152 行）
 - `components/chat/char-routine-section.tsx`（134 行）
@@ -107,9 +123,7 @@
 - `components/chat/onboarding-checklist.tsx`（98 行）
 - `components/chat/peek-phone-section.tsx`（256 行）
 - `components/chat/reply-hold-banner.tsx`（87 行）
-- `components/chat/rich-input-modals.tsx`（567 行）
 - `components/chat/room-own-css.tsx`（99 行）
-- `components/chat/room-sheet.tsx`（17 行）
 - `components/chat/scan-pay-card.tsx`（54 行）
 - `components/chat/screen-effect-settings-modal.tsx`（158 行）
 - `components/chat/scroll-hold.ts`（75 行）
@@ -133,7 +147,6 @@
 - `components/chat/user-profile-panel.tsx`（1687 行）
 - `components/chat/video-call-screen.tsx`（1125 行）
 - `components/chat/voice-call-screen.tsx`（1096 行）
-- `components/chat/voice-input-platform.ts`（13 行）
 - `components/chat/wallet-panel.tsx`（589 行）
 - `components/chat/watch-together-view.tsx`（412 行）
 - `components/offline-push-revamp-announcement.tsx`（65 行）
@@ -152,7 +165,6 @@
 - `lib/character-worldbook-transfer.ts`（204 行）
 - `lib/chat-alive.ts`（486 行）
 - `lib/chat-bubble-split.ts`（81 行）
-- `lib/chat-money.ts`（111 行）
 - `lib/chat-plugin-docs.ts`（171 行）
 - `lib/chat-plugin-hooks.ts`（223 行）
 - `lib/chat-plugin-loader.ts`（66 行）
@@ -170,7 +182,6 @@
 - `lib/companion-line.ts`（60 行）
 - `lib/contact-card.ts`（70 行）
 - `lib/custom-sticker-storage.ts`（372 行）
-- `lib/example-dialogue.ts`（24 行）
 - `lib/float-invites-scheduler.tsx`（16 行）
 - `lib/float-invites.ts`（397 行）
 - `lib/follow-up-service.ts`（1317 行）
@@ -187,7 +198,6 @@
 - `lib/llm-cut.ts`（71 行）
 - `lib/llm-http.ts`（51 行）
 - `lib/llm-json.ts`（41 行）
-- `lib/llm-prompt-assembler.ts`（2717 行）
 - `lib/llm-provider-adapter.ts`（1024 行）
 - `lib/llm-stream-collect.ts`（202 行）
 - `lib/now-moment.ts`（318 行）
@@ -204,7 +214,6 @@
 - `lib/rich-message-parser.ts`（770 行）
 - `lib/settings-storage.ts`（1386 行）
 - `lib/settings-types.ts`（499 行）
-- `lib/short-term-assembler.ts`（1990 行）
 - `lib/sillytavern-worldbook.ts`（213 行）
 - `lib/state-value-parser.ts`（67 行）
 - `lib/sticker-data.ts`（119 行）

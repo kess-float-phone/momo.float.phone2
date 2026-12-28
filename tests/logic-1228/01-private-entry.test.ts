@@ -134,3 +134,48 @@ test("對照 閏日、換行、表情與數值文字原樣保留",async()=>{
   const {lines}=await parseChatText("\uFEFF[2024-02-29 23:59] 甲：0 -1 0.4 1,000 １２３😆\r\n續行\n");
   assert.deepEqual(lines,[{speaker:"甲",content:"0 -1 0.4 1,000 １２３😆\n續行",time:new Date(2024,1,29,23,59).getTime()}]);
 });
+import {plainDigits} from "../../lib/number-draft";
+import {parseMoneyInput} from "../../lib/chat-money";
+function transfer(text:string){
+  const c=mount("rich-input-modals.tsx","RedPacketModal",{"@/lib/number-draft":{plainDigits},"@/lib/chat-money":{parseMoneyInput},"@/lib/currency":{currencyIconFontRatio:()=>1}});
+  const sent:number[]=[];
+  const p={mode:"transfer",onSend:(n:number)=>sent.push(n)};
+  c.render(p).find(n=>n.props.placeholder==="0.00").props.onChange({target:{value:text}});
+  const b=c.render(p).filter(n=>n.type==="button").at(-1);
+  if(!b.props.disabled)b.props.onClick();
+  c.close();
+  return sent;
+}
+test("對照 轉帳空值、0、三位小數、全形千分位、前後空白",()=>{
+  for(const text of ["  ","0","0.00","1.234"])assert.deepEqual(transfer(text),[]);
+  assert.deepEqual(transfer("　１，２３４．５０ "),[1234.5]);
+});
+test("P46 不得把負數轉帳變成正數",()=>{
+  assert.deepEqual(["-5","－５"].map(transfer),[[],[]]);
+});
+test("P47 不合法的分隔和科學記號不能串成另一筆金額",()=>{
+  assert.deepEqual(["1,5","1e3","12🍵34"].map(transfer),[[],[],[]]);
+});
+test("P48 先選 A 再選 B，A 最晚讀完也只傳 B",()=>{
+  const old=Object.getOwnPropertyDescriptor(globalThis,"FileReader");
+  const q:(()=>void)[]=[];
+  class Reader{ result="";onload!:()=>void;readAsDataURL(file:string){q.push(()=>{this.result=file;this.onload()})} }
+  Object.defineProperty(globalThis,"FileReader",{value:Reader,configurable:true});
+  const c=mount("rich-input-modals.tsx","PhotoInputModal",{});
+  const sent:string[]=[];
+  const p={onSend:(_:string,url:string)=>sent.push(url)};
+  try{
+    for(const name of ["A","B"])c.render(p).find(n=>n.type==="input").props.onChange({target:{files:[name]}});
+    q[1]();assert.equal(c.render(p).find(n=>n.type==="img").props.src,"B");
+    q[0]();c.render(p).find(n=>n.props.children==="傳送").props.onClick();
+    assert.deepEqual(sent,["B"]);
+  }finally{c.close();if(old)Object.defineProperty(globalThis,"FileReader",old);else Reflect.deleteProperty(globalThis,"FileReader")}
+});
+test("P49 用輸入法確認地名候選字的 Enter 不應分享位置",()=>{
+  const c=mount("rich-input-modals.tsx","LocationInputModal",{});
+  const sent:string[]=[];
+  const p={onSend:(s:string)=>sent.push(s)};
+  c.render(p).find(n=>n.type==="input").props.onChange({target:{value:"台北ㄓ"}});
+  c.render(p).find(n=>n.type==="input").props.onKeyDown({key:"Enter",isComposing:true,nativeEvent:{isComposing:true,keyCode:229}});
+  c.close();assert.deepEqual(sent,[]);
+});
