@@ -137,8 +137,12 @@ export function roomOf(entry: MemoryEntry, now: number = Date.now()): MemoryRoom
  * 房間衰減係數（0～1）：從建立或最後一次被想起（取較晚的）算起，經過幾小時就乘幾次。
  * 不會淡的房間永遠是 1；有下限（近況八成，心裡、關於你、學的事九成）。
  */
-export function roomDecay(entry: MemoryEntry, lastRecall: number | undefined, now: number): number {
+export function scoringRoom(entry: MemoryEntry, now: number): MemoryRoom {
     const room = roomOf(entry, now);
+    return room === "recent" && !inBox(entry) && (isOvermovedDaily(entry) || (entry.importance >= 0.5 && now - memoryEventTime(entry) > DAY_MS)) ? "bond" : room;
+}
+export function roomDecay(entry: MemoryEntry, lastRecall: number | undefined, now: number): number {
+    const room = scoringRoom(entry, now);
     const rate = ROOM_DECAY_PER_HOUR[room];
     if (rate >= 1) return 1;
     const created = memoryEventTime(entry);

@@ -9,7 +9,7 @@ import { isMemoryCategory } from "./memory-types";
 import type { LinkMap } from "./memory-links";
 import { saysDifferentThing } from "./memory-same-thing";
 import type { EmotionPoint, MemoryMood, MemoryRoom } from "./memory-rooms";
-import { ROOM_WEIGHTS, isDormant, isMemoryMood, isMemoryRoom, isPinned, pickRumination, pinnedUntilOf, primingMultiplier, roomDecay, roomOf } from "./memory-rooms";
+import { ROOM_WEIGHTS, isDormant, isMemoryMood, isMemoryRoom, isPinned, pickRumination, pinnedUntilOf, primingMultiplier, roomDecay, roomOf, scoringRoom } from "./memory-rooms";
 
 export type ScoreWeights = { similarity: number; recency: number; importance: number };
 
@@ -282,7 +282,7 @@ export function rankLongTermMemories(entries: MemoryEntry[], options: RankOption
     // 每個房間看重的不一樣（見 memory-rooms 的 ROOM_WEIGHTS）；有向量時相關度＝向量 85%＋關鍵字 15%，沒有就只看關鍵字
     const scoreAll = (relevanceOf: (entry: MemoryEntry, i: number) => number) => entries
         .map((entry, i) => {
-            const base = boostOf(entry) + primed(entry, roomWeightedScore(roomOf(entry, now), relevanceOf(entry, i),
+            const base = boostOf(entry) + primed(entry, roomWeightedScore(scoringRoom(entry, now), relevanceOf(entry, i),
                 effectiveRecency(entry, recallOf(entry), now), effectiveImportance(entry, recallOf(entry), now)));
             return { entry, score: Math.max(base, floorOf(entry)) };
         })
