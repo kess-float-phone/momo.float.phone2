@@ -2,7 +2,7 @@
 
 基準 [main · 69a1f2f2](https://github.com/kess-float-phone/momo.float.phone2/tree/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee)。逐行看過全檔才列在第一區。抽看、用測試載入、上一輪程式掃描都不算讀完。從前輪聊天清單加回聊天目錄與交叉依賴，後續循呼叫補列。其餘 App 未開始這輪複查。
 
-## 已逐行讀完 53 檔，共 14,256 行
+## 已逐行讀完 74 檔，共 23,193 行
 
 |檔案|全檔行數|讀取內容|
 |---|---:|---|
@@ -59,19 +59,40 @@
 |[components/chat/voice-input-platform.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/voice-input-platform.ts)|13|Android 與 iOS 偵測|
 |[components/chat/call-stt-warning-dialog.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/call-stt-warning-dialog.tsx)|58|語音辨識失敗的提示與關閉|
 |[components/chat/room-sheet.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/room-sheet.tsx)|17|彈窗門戶與掛載位置|
+|[lib/chat-engine.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-engine.ts)|4012|完整生成、工具、串流與中斷、角色狀態、追問與預覽|
+|[lib/llm-http.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/llm-http.ts)|51|直連、代理、訊號與取樣重試|
+|[lib/llm-stream-collect.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/llm-stream-collect.ts)|202|串流轉整份、拒收與未收完的計次|
+|[lib/llm-cut.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/llm-cut.ts)|71|截斷分類、通知冷卻與續寫|
+|[lib/sse-json.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/sse-json.ts)|85|分段拼接、斷行與緩衝上限|
+|[lib/llm-activity.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/llm-activity.ts)|10|最近請求與重整間隔|
+|[lib/llm-json.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/llm-json.ts)|41|畸形回覆、包裹與 JSON 修復|
+|[lib/llm-provider-adapter.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/llm-provider-adapter.ts)|1024|模型轉換、圖片與工具、顯示文字和用量|
+|[lib/generation-parameters.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/generation-parameters.ts)|47|新舊預設取樣值的啟用條件|
+|[lib/anthropic-sampling.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/anthropic-sampling.ts)|79|參數相容與重送條件|
+|[lib/api-helpers.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/api-helpers.ts)|500|端點、背景請求、回應擷取與日期標記|
+|[lib/next-paint.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/next-paint.ts)|16|畫面更新與背景超時|
+|[lib/save-gate.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/save-gate.ts)|29|寫入失敗與重按條件|
+|[lib/follow-up-service.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/follow-up-service.ts)|1317|主動訊息、連發與取消、背景存檔及收款|
+|[lib/state-value-parser.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/state-value-parser.ts)|67|狀態擷取、合併與覆寫|
+|[lib/generation-journal.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/generation-journal.ts)|184|生成途中暫存、刷新及接回輸入|
+|[lib/generation-runs.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/generation-runs.ts)|176|同房並行、跨分頁鎖及連點界線|
+|[lib/generation-recovery.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/generation-recovery.ts)|163|未完成回覆、殘留內容回填與去重|
+|[lib/rich-message-parser.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/rich-message-parser.ts)|770|富媒體指令、內心、備註、數值與回覆分段|
+|[lib/chat-bubble-split.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-bubble-split.ts)|81|換行、段落、列表與成對標點|
+|[lib/plain-bubble-text.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/plain-bubble-text.ts)|12|氣泡純文字判別|
 
 ## 部分讀取，尚未完成
 
 僅列可逐段核對的範圍，其他區段仍待讀。
 
-- [components/chat/chat-room.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-room.tsx)　369–385、1394–1412、5028–5048、5460–5570（全檔 7650 行）
+- [components/chat/chat-room.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-room.tsx)　369–385、1394–1412、1777–1829、3161–3194、5028–5048、5460–5570（全檔 7650 行）
 - [components/chat/chat-settings-panel.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-settings-panel.tsx)　230–291、390–431、504–590、955–1007、1264–1336、1980–2038（全檔 2342 行）
 - [components/chat/message-bubble.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/message-bubble.tsx)　1778–1806（全檔 2584 行）
-- [lib/chat-engine.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-engine.ts)　2358–2394、2560–2750（全檔 4012 行）
 - [lib/character-storage.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/character-storage.ts)　28–63（全檔 509 行）
 - [components/settings/worldbook-manager.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/settings/worldbook-manager.tsx)　1368–1391（僅核對機率選項）（全檔 1586 行）
+- [lib/settings-storage.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/settings-storage.ts)　1235–1307（追問設定與輸入取值）（全檔 1386 行）
 
-## 仍待逐檔通讀（含共用與同目錄子頁），153 檔
+## 仍待逐檔通讀（含共用與同目錄子頁），137 檔
 
 - `components/chat-plugin-bootstrap.tsx`（38 行）
 - `components/chat-reasoning-visibility-controller.tsx`（213 行）
@@ -164,7 +185,6 @@
 - `lib/character-types.ts`（38 行）
 - `lib/character-worldbook-transfer.ts`（204 行）
 - `lib/chat-alive.ts`（486 行）
-- `lib/chat-bubble-split.ts`（81 行）
 - `lib/chat-plugin-docs.ts`（171 行）
 - `lib/chat-plugin-hooks.ts`（223 行）
 - `lib/chat-plugin-loader.ts`（66 行）
@@ -184,38 +204,23 @@
 - `lib/custom-sticker-storage.ts`（372 行）
 - `lib/float-invites-scheduler.tsx`（16 行）
 - `lib/float-invites.ts`（397 行）
-- `lib/follow-up-service.ts`（1317 行）
 - `lib/friend-request-engine.ts`（201 行）
 - `lib/friend-request-storage.ts`（103 行）
 - `lib/friend-search.ts`（18 行）
-- `lib/generation-journal.ts`（184 行）
-- `lib/generation-parameters.ts`（47 行）
-- `lib/generation-recovery.ts`（163 行）
-- `lib/generation-runs.ts`（176 行）
 - `lib/hidden-blocks.ts`（247 行）
 - `lib/idle-reconnect-storage.ts`（101 行）
-- `lib/llm-activity.ts`（10 行）
-- `lib/llm-cut.ts`（71 行）
-- `lib/llm-http.ts`（51 行）
-- `lib/llm-json.ts`（41 行）
-- `lib/llm-provider-adapter.ts`（1024 行）
-- `lib/llm-stream-collect.ts`（202 行）
 - `lib/now-moment.ts`（318 行）
 - `lib/npc-generator.ts`（329 行）
 - `lib/offline-prompt-builder.ts`（73 行）
 - `lib/offline-shortcut-capability.ts`（210 行）
 - `lib/persona-anchor.ts`（123 行）
-- `lib/plain-bubble-text.ts`（12 行）
 - `lib/plain-talk.ts`（34 行）
 - `lib/proactive-timing.ts`（106 行）
 - `lib/reasoning-translate.ts`（77 行）
 - `lib/reply-hold.ts`（199 行）
 - `lib/rested-topics.ts`（180 行）
-- `lib/rich-message-parser.ts`（770 行）
-- `lib/settings-storage.ts`（1386 行）
 - `lib/settings-types.ts`（499 行）
 - `lib/sillytavern-worldbook.ts`（213 行）
-- `lib/state-value-parser.ts`（67 行）
 - `lib/sticker-data.ts`（119 行）
 - `lib/stream-preview.ts`（79 行）
 - `lib/tone-rule-text.ts`（2 行）

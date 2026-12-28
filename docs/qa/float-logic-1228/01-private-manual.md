@@ -2,9 +2,11 @@
 
 給 Evan　[閱讀紀錄（已讀、部分、未讀）](./01-private-files.md) · [前一輪報告](./01-chat.md) · [本輪 main](https://github.com/kess-float-phone/momo.float.phone2/tree/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee)
 
-目前逐行讀完 **53 檔、14,256 行**，以下有 **51 個可重現的失敗案例、14 個通過的對照**。按測例計數，有些共用原因。這是私聊的階段紀錄，還沒換到群聊。其他 App 與先前兩種耗電模式的結論不在這個數字裡。
+目前逐行讀完 **74 檔、23,193 行**，以下有 **80 個可重現的失敗案例、20 個通過的對照**。按測例計數，有些共用原因。這是私聊的階段紀錄，還沒換到群聊。其他 App 與先前兩種耗電模式的結論不在這個數字裡。
 
 優先看 **P01、P03、P04、P38、P39** 的可見範圍及 **P08、P10** 的資料去向。這些情況會讓角色讀到刪掉的話、採用收回的照片，或讓部分歷史從目前會話消失。
+
+另請優先看 **P71** 的收款目標、**P79** 的輸入恢復，及 **P56、P66** 的串流中途錯誤。
 
 ## 在受測版本重跑
 
@@ -15,28 +17,30 @@ git worktree add --detach ../float-private-review 69a1f2f2bcfb40d42a8de920472d22
 git archive origin/qa/float-logic-1228 tests/logic-1228 | tar -x -C ../float-private-review
 cd ../float-private-review
 npm ci
+TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-background.test.ts
 TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-context.test.ts
+TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-engine.test.ts
 TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-entry.test.ts
 TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-prompt.test.ts
 TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-retry.test.ts
 TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-storage.test.ts
 ~~~
 
-實際執行原始函式。儲存使用專案記憶測試環境，P10 替代 Node 缺少的 Dexie 索引刪除。搜尋使用原始過濾及文字函式。入口、匯入和訊息視窗元件用 TypeScript 轉譯，替代 hooks、下層畫面及非同步資料來源，驅動事件並讀 JSX 結果。角色卡對照已驗到人設、性格和示例進入私聊提示詞，單在示例出現的詞沒有觸發世界書。P38–P45 檢查組裝結果或共用規則。這些測試定位邏輯路徑，沒有在手機上點擊，也沒有連真實模型、雲端或用戶資料。高代表私密文字、錯誤對象或資料去向，中代表功能或狀態不一致，低代表時間或顯示邊界。
+實際執行原始函式。儲存使用專案記憶測試環境，P10 替代 Node 缺少的 Dexie 索引刪除。搜尋使用原始過濾及文字函式。入口、匯入和訊息視窗元件用 TypeScript 轉譯，替代 hooks、下層畫面及非同步資料來源，驅動事件並讀 JSX 結果。角色卡對照已驗到人設、性格和示例進入私聊提示詞，單在示例出現的詞沒有觸發世界書。P38–P45 檢查組裝結果或共用規則。這些測試定位邏輯路徑，沒有在手機上點擊，也沒有連真實模型、雲端或用戶資料。P52 起另以本機 fetch 替身、合成串流及生成底稿覆蓋請求與恢復。測到的是程式在指定資料下的行為，沒有推論特定服務一定回傳這些格式。高代表私密文字、錯誤對象或資料去向，中代表功能或狀態不一致，低代表時間或顯示邊界。
 
 ## 九項檢查進度
 
 |項目|這次已驗證與待查|
 |---|---|
-|輸入|P15–P20，另驗證 BOM、CRLF、表情、0、負數、小數、千分位和全形數字作為聊天文字的保留。金額與組字見 P46、P47、P49。|
-|日期|P06、P09、P17、P20，含隔日、月底、閏年、跨年、時區、界線。另測週日跨週一、P27–P32 的未來與跨時區場景，未測所有週首設定。P51 另測時區巨集。|
-|清單|P07、P08、P11、P12、P15、P16，含 0、1、重複、同分、12 和 13 人。另測 P45 的 10 筆界線。|
-|時機|P04、P07、P10、P13、P14，控制資料何時回來，測切換、取消、刪除和重複提交。另見 P21–P23、P26、P35 記錄遲到與寫入衝突，另有 P48 選圖先後，未做雙實體分頁或裝置回收。|
-|條件|P05、P06、P11、P15，含接受拒絕同時成立、正好到上限和超過上限。P40–P43、P50 檢查世界書比對、正則和同名。|
-|算錢和次數|P07、P12、P16，已檢未讀、記憶和匯入數。P46、P47 已測轉帳視窗送出的金額，後續扣款與退回待查。|
-|一致|P03、P05、P09、P12，對照兩種刪除、解析和實存、列表活動時間及未讀數。另見 P33、P34、P36、P37 的設定覆蓋、草稿和記憶進度，P44、P45 的歷史摘要及補入。|
-|誰看得到|P01–P04，含未送達信件、系統指令、引用及已收回照片，P38、P39 檢查未讀收回後的世界書與巨集。在測試資料中重現，未向任何真人或模型發送。|
-|失敗時|P10、P16，檢查重試回填與空匯入。另以 Dexie 表替身讓第一塊寫入失敗再重試，見 P21–P23。未覆蓋所有故障、提示與草稿。|
+|輸入|P15–P20，另驗證 BOM、CRLF、表情、0、負數、小數、千分位和全形數字作為聊天文字的保留。金額與組字見 P46、P47、P49。另見 P55、P67、P73–P76。|
+|日期|P06、P09、P17、P20，含隔日、月底、閏年、跨年、時區、界線。另測週日跨週一、P27–P32 的未來與跨時區場景，未測所有週首設定。P51 另測時區巨集。跨回合間隔見 P62。|
+|清單|P07、P08、P11、P12、P15、P16，含 0、1、重複、同分、12 和 13 人。另測 P45 的 10 筆界線。P52、P57、P63、P78 核對上限、分段與重複。|
+|時機|P04、P07、P10、P13、P14，控制資料何時回來，測切換、取消、刪除和重複提交。另見 P21–P23、P26、P35 記錄遲到與寫入衝突，另有 P48 選圖先後，未做雙實體分頁或裝置回收。P53、P70、P71、P77–P80。另測真實函式拒絕第二次啟動、599 與 600 毫秒界線。|
+|條件|P05、P06、P11、P15，含接受拒絕同時成立、正好到上限和超過上限。P40–P43、P50 檢查世界書比對、正則和同名。P61、P67、P69、P76。|
+|算錢和次數|P07、P12、P16，已檢未讀、記憶和匯入數。P46、P47 已測轉帳視窗送出的金額，已驗重按收款與事後退回不再生效。實際餘額尚待核對。P60、P64、P71、P74、P75。|
+|一致|P03、P05、P09、P12，對照兩種刪除、解析和實存、列表活動時間及未讀數。另見 P33、P34、P36、P37 的設定覆蓋、草稿和記憶進度，P44、P45 的歷史摘要及補入。P54、P65、P68、P69。|
+|誰看得到|P01–P04，含未送達信件、系統指令、引用及已收回照片，P38、P39 檢查未讀收回後的世界書與巨集。在測試資料中重現，未向任何真人或模型發送。P58、P59、P72 為角色內部內容誤進正文。|
+|失敗時|P10、P16，檢查重試回填與空匯入。另以 Dexie 表替身讓第一塊寫入失敗再重試，見 P21–P23。未覆蓋所有故障、提示與草稿。P53、P56、P66、P77–P80。對照實際讀取器拋錯時保留文字且不重送。|
 
 ## 已跑出來的案例
 
@@ -448,6 +452,240 @@ TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-storage.test.ts
 - **現在**　角色時間清空，時區仍保留。
 - **應有**　依角色時間巨集關閉時一律清空的說明，兩處應一致。
 
+### [P52](../../../tests/logic-1228/01-private-engine.test.ts#L29)　中　未讀收回的圖佔用唯一圖片名額
+
+[lib/chat-engine.ts:383-397](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-engine.ts#L383-L397) · [lib/chat-engine.ts:2642-2650](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-engine.ts#L2642-L2650) · [lib/llm-prompt-assembler.ts:573-578](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/llm-prompt-assembler.ts#L573-L578)
+
+- **重現**　先傳圖 A、B，未讀就收回 B，再按上限 1 組影像歷史。
+- **現在**　A 的圖片資料被清掉，唯一名額給了不顯示的 B。
+- **應有**　先排除不可見圖，保留 A。無收回時上限 0、1、2 均符合。
+
+### [P53](../../../tests/logic-1228/01-private-engine.test.ts#L37)　中　主動取消被翻成 500 秒超時
+
+[lib/chat-engine.ts:1107-1115](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-engine.ts#L1107-L1115) · [lib/chat-engine.ts:1186-1192](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-engine.ts#L1186-L1192)
+
+- **重現**　一般請求進入替代的 fetch 後立即觸發外部取消，讓讀取拋出 AbortError。
+- **現在**　得到 ChatEngineError，原始錯誤文字為 AI 回覆超時（500秒）。
+- **應有**　與串流分支一致傳遞主動取消，避免上層誤判成網路失敗。
+
+### [P54](../../../tests/logic-1228/01-private-engine.test.ts#L42)　中　原生工具串流漏套輸出正則
+
+[lib/chat-engine.ts:1289-1295](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-engine.ts#L1289-L1295) · [lib/chat-engine.ts:1419-1455](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-engine.ts#L1419-L1455) · [lib/chat-engine.ts:1553-1565](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-engine.ts#L1553-L1565) · [lib/chat-engine.ts:3120-3144](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-engine.ts#L3120-L3144)
+
+- **重現**　輸出規則把「草稿」換成「晚安」，啟用原生工具，回傳相同內容，分別用整份與串流函式。
+- **現在**　整份是晚安，串流仍是草稿。
+- **應有**　同一套規則對兩個最終文字結果都生效。測至引擎回傳值。
+
+### [P55](../../../tests/logic-1228/01-private-engine.test.ts#L155)　中　分段文字串流顯示物件字樣
+
+[lib/llm-provider-adapter.ts:896-925](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/llm-provider-adapter.ts#L896-L925)
+
+- **重現**　相容服務的 delta.content 是兩個文字物件，內容為早和安。
+- **現在**　結果為 [object Object],[object Object]。
+- **應有**　對提供分段陣列的中轉格式讀出早安，或明確拒絕無法處理的格式。
+
+### [P56](../../../tests/logic-1228/01-private-engine.test.ts#L58)　高　上游回報錯誤後仍被視為正常收尾
+
+[lib/chat-engine.ts:843-865](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-engine.ts#L843-L865) · [lib/chat-engine.ts:900-917](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-engine.ts#L900-L917) · [lib/llm-stream-collect.ts:173-180](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/llm-stream-collect.ts#L173-L180)
+
+- **重現**　串流先有文字，再有 error 事件，最後 DONE，允許保留前半段。
+- **現在**　整份讀取會報中斷，逐字讀取卻回傳前半段且沒有 interrupted。
+- **應有**　明確的失敗事件應標示未完成並保留已收文字，不自動重送。
+
+### [P57](../../../tests/logic-1228/01-private-engine.test.ts#L66)　中　兩次分段傳來的動作只留最後一個
+
+[lib/llm-provider-adapter.ts:970-984](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/llm-provider-adapter.ts#L970-L984) · [lib/chat-engine.ts:1226-1235](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-engine.ts#L1226-L1235) · [lib/chat-engine.ts:1341-1356](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-engine.ts#L1341-L1356)
+
+- **重現**　模擬 Gemini 兩個事件各含一個不同的完整動作。
+- **現在**　每個事件都從編號 0 開始，最後只回傳第二個。
+- **應有**　依序保留兩個獨立動作。只讀取解析結果，沒有執行動作。
+
+### [P58](../../../tests/logic-1228/01-private-engine.test.ts#L72)　高　Gemini 相容格式的內部片段混進正文
+
+[lib/llm-provider-adapter.ts:868-882](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/llm-provider-adapter.ts#L868-L882) · [lib/llm-provider-adapter.ts:980-985](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/llm-provider-adapter.ts#L980-L985) · [lib/api-helpers.ts:412-427](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/api-helpers.ts#L412-L427)
+
+- **重現**　第一段只標 type=thinking，第二段是一般文字晚安。對照三個解析入口。
+- **現在**　串流與共用擷取只給晚安，主聊天整份解析卻帶前一段。
+- **應有**　支援的內部標記應在各入口一致排除。使用合成字串。
+
+### [P59](../../../tests/logic-1228/01-private-engine.test.ts#L78)　高　相容模型的分段回覆把內部片段接進對話
+
+[lib/llm-provider-adapter.ts:360-368](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/llm-provider-adapter.ts#L360-L368) · [lib/llm-provider-adapter.ts:802-811](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/llm-provider-adapter.ts#L802-L811) · [lib/api-helpers.ts:430-447](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/api-helpers.ts#L430-L447)
+
+- **重現**　message.content 陣列先放 type=reasoning 的合成字串，再放 type=text 的晚安。
+- **現在**　私聊正文包含兩段，另一個共用讀取函式只回晚安。
+- **應有**　一般聊天只應輸出可見段落。
+
+### [P60](../../../tests/logic-1228/01-private-engine.test.ts#L83)　低　同一份 Gemini 用量在共用日誌擷取時消失
+
+[lib/api-helpers.ts:268-278](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/api-helpers.ts#L268-L278) · [lib/llm-provider-adapter.ts:883-892](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/llm-provider-adapter.ts#L883-L892)
+
+- **重現**　輸入頂層 usageMetadata，輸入 7、輸出 3、總數 10。
+- **現在**　模型轉接器讀到 10，共用 extractUsage 卻沒有數字。
+- **應有**　同一份回應應記相同數字。未驗帳單。
+
+### [P61](../../../tests/logic-1228/01-private-engine.test.ts#L88)　中　收回最後一句使上一句有效問題被當續寫
+
+[lib/chat-engine.ts:538-549](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-engine.ts#L538-L549) · [lib/chat-engine.ts:584-605](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-engine.ts#L584-L605)
+
+- **重現**　開啟空生成防護，先傳「明天幾點？」再傳一句，未讀收回第二句後請求回覆。
+- **現在**　仍有未回答的新問題，卻附上使用者沒有輸入新訊息的限制。
+- **應有**　判斷仍未答覆的可見訊息，避免錯加續寫規則。
+
+### [P62](../../../tests/logic-1228/01-private-engine.test.ts#L105)　中　跨輪追問得到負秒數
+
+[lib/chat-engine.ts:3872-3888](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-engine.ts#L3872-L3888) · [lib/follow-up-service.ts:546-569](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/follow-up-service.ts#L546-L569)
+
+- **重現**　相隔各一分鐘依次存使用者、追問、使用者、追問，產生下一次追問預覽。
+- **現在**　舊追問用最新那句話回推，出現距上次回覆已過約 -60 秒。
+- **應有**　按當輪之前最後一則有效使用者訊息計算，應為 60 秒。已跑預覽，背景程式也有相同算法。
+
+### [P63](../../../tests/logic-1228/01-private-engine.test.ts#L113)　中　再次回話後第一輪追問沒有自己的間隔標記
+
+[lib/chat-engine.ts:3934-3966](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-engine.ts#L3934-L3966) · [lib/follow-up-service.ts:551-570](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/follow-up-service.ts#L551-L570)
+
+- **重現**　兩輪使用者回話，兩次第一次追問的 followUpIndex 都是 1，檢查請求預覽。
+- **現在**　兩筆過去的追問加本次只得到 2 個時間提示。
+- **應有**　使用者重新開口後重新計輪，兩筆追問與本次各一個。
+
+### [P64](../../../tests/logic-1228/01-private-engine.test.ts#L121)　中　空正文被當作內容又花一次摘要請求
+
+[lib/chat-offline-storage.ts:242-255](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-offline-storage.ts#L242-L255) · [lib/chat-engine.ts:2978-2998](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-engine.ts#L2978-L2998)
+
+- **重現**　開啟線下摘要補提，模擬只回空的 content 起訖標籤，計算請求數。
+- **現在**　空標籤成為正文，發了兩次請求。
+- **應有**　沒有可用正文就提示失敗，保留原輸入，避免多一次無意義的請求。
+
+### [P65](../../../tests/logic-1228/01-private-engine.test.ts#L127)　中　共用 Anthropic 請求只保留第一段系統文字
+
+[lib/api-helpers.ts:142-152](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/api-helpers.ts#L142-L152) · [lib/llm-provider-adapter.ts:218-232](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/llm-provider-adapter.ts#L218-L232)
+
+- **重現**　經共用 simpleLLMCall 依序放角色規則、另一段世界觀兩個系統段落，再放使用者訊息，攔下請求。
+- **現在**　請求只剩第一段規則。
+- **應有**　保留兩段。這是共用簡易入口，完整私聊組裝器另有合併邏輯，不推論所有世界書都漏掉。
+
+### [P66](../../../tests/logic-1228/01-private-engine.test.ts#L134)　高　串流明確報錯後仍交回可執行的動作
+
+[lib/chat-engine.ts:1324-1344](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-engine.ts#L1324-L1344) · [lib/chat-engine.ts:1425-1429](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-engine.ts#L1425-L1429) · [lib/chat-engine.ts:3161-3182](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-engine.ts#L3161-L3182)
+
+- **重現**　模擬原生工具串流先交回文字和一個動作，再發送錯誤與 DONE。
+- **現在**　回傳內容仍含該動作，未進中斷時丟棄的分支。
+- **應有**　按中斷規則只保留文字，不交付動作。僅檢查返回陣列。
+
+### [P67](../../../tests/logic-1228/01-private-background.test.ts#L19)　中　只含數字的語音條被當成角色狀態
+
+[lib/state-value-parser.ts:10-33](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/state-value-parser.ts#L10-L33) · [lib/rich-message-parser.ts:258-267](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/rich-message-parser.ts#L258-L267) · [lib/rich-message-parser.ts:692-693](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/rich-message-parser.ts#L692-L693)
+
+- **重現**　分別解析 [語音條:你好] 和 [語音條:123]。
+- **現在**　第一個有語音，第二個在狀態擷取時被吃掉。
+- **應有**　數字語音也要保留為語音條，不要改變角色狀態。
+
+### [P68](../../../tests/logic-1228/01-private-background.test.ts#L23)　中　背景改備註有成功台詞但實際沒改
+
+[lib/follow-up-service.ts:1083-1090](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/follow-up-service.ts#L1083-L1090) · [lib/rich-message-parser.ts:696-710](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/rich-message-parser.ts#L696-L710) · [components/chat/chat-room.tsx:3171-3192](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-room.tsx#L3171-L3192)
+
+- **重現**　背景回覆只有 [給使用者備註:小月]，等存檔後讀會話。
+- **現在**　訊息說備註已是小月，會話欄位仍未設定。
+- **應有**　依前景相同規則更新，未寫入就不要顯示成功。
+
+### [P69](../../../tests/logic-1228/01-private-background.test.ts#L31)　中　靜默追問只給數字時狀態沒有存回
+
+[lib/follow-up-service.ts:1161-1179](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/follow-up-service.ts#L1161-L1179) · [lib/chat-storage.ts:2895-2916](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-storage.ts#L2895-L2916)
+
+- **重現**　背景追問只回 [焦慮值:0]，再讀角色最新狀態。
+- **現在**　這輪可解析到 0，但下一次讀取為空。
+- **應有**　不需要可見氣泡，仍應保留下次用的狀態。
+
+### [P70](../../../tests/logic-1228/01-private-background.test.ts#L38)　高　會話刪除後背景結果仍寫入孤立訊息
+
+[lib/follow-up-service.ts:1083-1090](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/follow-up-service.ts#L1083-L1090) · [lib/follow-up-service.ts:1240-1265](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/follow-up-service.ts#L1240-L1265)
+
+- **重現**　用空會話清單模擬等待期間已刪除，再把原會話的回覆交給背景存檔。
+- **現在**　會話清單是空的，舊編號卻有一則新訊息。
+- **應有**　存檔前核對會話仍存在，已刪除就丟棄。未模擬所有上層取消流程。
+
+### [P71](../../../tests/logic-1228/01-private-background.test.ts#L55)　高　等回覆時收回新轉帳會改收舊的
+
+[lib/follow-up-service.ts:947-956](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/follow-up-service.ts#L947-L956) · [lib/follow-up-service.ts:1009-1017](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/follow-up-service.ts#L1009-L1017) · [lib/chat-money.ts:79-86](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-money.ts#L79-L86)
+
+- **重現**　同房有 300 和 1 兩筆待收款，保留生成時的快照，收回 1，再處理背景 [接受轉帳]。
+- **現在**　300 的狀態變成 received。
+- **應有**　先在快照固定原目標再核對現況，原目標失效時不應換成另一筆。僅測本機訊息狀態。
+
+### [P72](../../../tests/logic-1228/01-private-background.test.ts#L64)　高　隱藏內心裡的邀請被取出成見面卡
+
+[lib/rich-message-parser.ts:585-592](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/rich-message-parser.ts#L585-L592) · [lib/rich-message-parser.ts:692-711](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/rich-message-parser.ts#L692-L711) · [lib/rich-message-parser.ts:731-745](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/rich-message-parser.ts#L731-L745)
+
+- **重現**　正文只有晚安，僅在內心段落中提到一個完整的邀請見面標記。
+- **現在**　正文外又產生待同意的見面邀請。
+- **應有**　只對可見回覆辨識邀請，避免把角色沒說出口的念頭真的發出。
+
+### [P73](../../../tests/logic-1228/01-private-background.test.ts#L69)　中　引用回覆漏出 HTML 佔位符
+
+[lib/rich-message-parser.ts:224-230](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/rich-message-parser.ts#L224-L230) · [lib/rich-message-parser.ts:660-668](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/rich-message-parser.ts#L660-L668) · [lib/rich-message-parser.ts:752-760](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/rich-message-parser.ts#L752-L760)
+
+- **重現**　將完整 HTML 程式碼區塊緊接在引用標記後。
+- **現在**　單獨解析可還原，加引用後正文只剩 HTML_BLOCK_0 和控制字元。
+- **應有**　引用也應還原原始區塊。
+
+### [P74](../../../tests/logic-1228/01-private-background.test.ts#L74)　中　生成的無效小額轉帳直接成為待領卡
+
+[lib/rich-message-parser.ts:95-107](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/rich-message-parser.ts#L95-L107) · [lib/follow-up-service.ts:1240-1261](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/follow-up-service.ts#L1240-L1261) · [lib/chat-money.ts:22-31](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-money.ts#L22-L31)
+
+- **重現**　把金額為 0 與 0.001 的轉帳標記交給背景存檔。
+- **現在**　兩筆都變成待領轉帳。
+- **應有**　套用與手動轉帳相同的最小金額和小數位規則。
+
+### [P75](../../../tests/logic-1228/01-private-background.test.ts#L79)　中　生成的超長轉帳成為無限大
+
+[lib/rich-message-parser.ts:95-107](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/rich-message-parser.ts#L95-L107)
+
+- **重現**　在轉帳標記金額給 400 個 9。
+- **現在**　解析產生金額 Infinity 的待收卡片。
+- **應有**　拒絕非有限或超出可安全表示範圍的金額。
+
+### [P76](../../../tests/logic-1228/01-private-background.test.ts#L83)　中　狀態值前後空白使焦慮沒有歸零
+
+[lib/state-value-parser.ts:20-40](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/state-value-parser.ts#L20-L40) · [lib/rich-message-parser.ts:692-694](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/rich-message-parser.ts#L692-L694)
+
+- **重現**　歷史焦慮為 99，這次輸出「晚安[焦慮值： 0 ]」。
+- **現在**　回傳仍是 99。
+- **應有**　欄位周圍空白應正規化，明確指定的 0 應覆蓋舊值。
+
+### [P77](../../../tests/logic-1228/01-private-background.test.ts#L99)　低　生成底稿換輪後仍標為斷線
+
+[lib/generation-journal.ts:107-119](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/generation-journal.ts#L107-L119) · [lib/generation-recovery.ts:65-74](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/generation-recovery.ts#L65-L74)
+
+- **重現**　同一底稿標記中斷、重設、寫入第二輪完整回覆，再讀本機暫存。
+- **現在**　partial 仍為真。
+- **應有**　重設新一輪時清除上一輪狀態。測至底稿 API，未確定一般畫面是否會連續走此順序。
+
+### [P78](../../../tests/logic-1228/01-private-background.test.ts#L108)　中　恢復把別輪同一句話當成已存內容
+
+[lib/generation-recovery.ts:29-47](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/generation-recovery.ts#L29-L47) · [lib/generation-recovery.ts:69-84](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/generation-recovery.ts#L69-L84)
+
+- **重現**　上輪完整收到「收到」但未存，之後已有新問題和另一批「收到」，執行恢復。
+- **現在**　只剩一筆「收到」。
+- **應有**　不能只憑下限時間和同一句文字就跨回合去重。
+
+### [P79](../../../tests/logic-1228/01-private-background.test.ts#L117)　高　線下只收到起始標籤，重開拿不回輸入
+
+[lib/generation-recovery.ts:101-116](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/generation-recovery.ts#L101-L116) · [lib/chat-engine.ts:2888-2892](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-engine.ts#L2888-L2892) · [lib/chat-offline-storage.ts:242-255](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-offline-storage.ts#L242-L255)
+
+- **重現**　底稿含使用者未存的話，回覆只收到 content 起始標籤，模擬重開。
+- **現在**　恢復輸入取到空字串。
+- **應有**　沒有正文時要把她的話交還輸入框，不能將空標籤當作收到回覆。
+
+### [P80](../../../tests/logic-1228/01-private-background.test.ts#L123)　中　取消背景生成沒有發送結束事件
+
+[lib/follow-up-service.ts:266-304](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/follow-up-service.ts#L266-L304) · [components/chat/chat-room.tsx:1780-1819](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-room.tsx#L1780-L1819)
+
+- **重現**　啟動背景回覆，模擬請求進行中取消，監聽同房開始和結束事件。
+- **現在**　函式明確回覆已取消，只發出開始事件。
+- **應有**　取消也應通知訂閱者結束，讓輸入中狀態與排隊請求收尾。畫面是否另有解除途徑列在懷疑。
+
 ## 懷疑（未列入失敗數）
 
 - P23、P35 以兩個本機寫入者或事件模擬共用儲存。瀏覽器兩個真實分頁在背景回收後會遺失哪些內容，仍待真機確認。
+- P80 只確認缺少結束事件。是否會一直顯示輸入中，還要核對聊天室其他復原機制，以及背景切回前景的實機行為。
+- P56、P66 已驗到收到錯誤事件後仍被當成完整結果。沒有讓工具真正執行，也未證實特定服務會產生這個事件順序。
