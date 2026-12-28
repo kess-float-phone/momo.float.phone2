@@ -2,7 +2,7 @@
 
 基準 [main · 69a1f2f2](https://github.com/kess-float-phone/momo.float.phone2/tree/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee)。逐行看過全檔才列在第一區。抽看、用測試載入、上一輪程式掃描都不算讀完。從前輪聊天清單加回聊天目錄與交叉依賴，後續循呼叫補列。其餘 App 未開始這輪複查。
 
-## 已逐行讀完 124 檔，共 44,255 行
+## 已逐行讀完 135 檔，共 47,589 行
 
 |檔案|全檔行數|讀取內容|
 |---|---:|---|
@@ -130,14 +130,24 @@
 |[components/chat/chat-contacts-list.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-contacts-list.tsx)|614|拼音索引、延遲載入、申請及問候傳送|
 |[lib/character-world-storage.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/character-world-storage.ts)|383|同世界角色、雙向關係與提示詞可見範圍|
 |[lib/letter-tag.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/letter-tag.ts)|78|夾信解析、殘缺標記、標題與日期|
+|[components/chat/chat-settings-panel.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-settings-panel.tsx)|2342|完整補讀私聊資訊、搜尋、角色備註、封鎖、頭像、提示詞、狀態列與清理|
+|[lib/bilingual-prompt-defaults.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/bilingual-prompt-defaults.ts)|135|雙語作用範圍、舊版替換與禁用|
+|[lib/char-language.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/char-language.ts)|52|語言選取與提示詞|
+|[components/chat/chat-info-sky.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-info-sky.tsx)|50|私聊設定背景套用|
+|[components/chat/chat-history-room.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-history-room.tsx)|46|搜尋樣式繼承與觀察器|
+|[components/chat/use-discard-guard.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/use-discard-guard.tsx)|23|未存返回與確認|
+|[components/chat/chat-rules-update-item.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-rules-update-item.tsx)|64|補聊天規則|
+|[components/chat/offline-rules-update-item.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/offline-rules-update-item.tsx)|67|線下寫法補入與復原|
+|[components/chat/mood-track-item.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/mood-track-item.tsx)|36|心情狀態更新與開關|
+|[components/chat/custom-status-frame.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/custom-status-frame.tsx)|98|狀態文字、預覽、量高與回傳動作|
+|[components/chat/global-chat-info-settings.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/global-chat-info-settings.tsx)|421|全域設定、聲音、頭像、背景、狀態列與見面卡|
 
 ## 部分讀取，尚未完成
 
 僅列可逐段核對的範圍，其他區段仍待讀。
 
-- [components/chat/chat-settings-panel.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-settings-panel.tsx)　230–291、390–431、504–590、955–1007、1264–1336、1980–2038（全檔 2342 行）
 
-## 仍待逐檔通讀（含共用與同目錄子頁），98 檔
+## 仍待逐檔通讀（含共用與同目錄子頁），89 檔
 
 - `components/chat-plugin-bootstrap.tsx`（38 行）
 - `components/chat-reasoning-visibility-controller.tsx`（213 行）
@@ -148,27 +158,22 @@
 - `components/chat/char-wallet-section.tsx`（94 行）
 - `components/chat/character-computer-page.tsx`（225 行）
 - `components/chat/chat-art-icons.tsx`（63 行）
-- `components/chat/chat-history-room.tsx`（46 行）
-- `components/chat/chat-info-sky.tsx`（50 行）
 - `components/chat/chat-message-list.tsx`（763 行）
 - `components/chat/chat-page-header.tsx`（25 行）
 - `components/chat/chat-plugin-manager.tsx`（449 行）
 - `components/chat/chat-plugin-page-boundary.tsx`（97 行）
 - `components/chat/chat-plugin-slot.tsx`（71 行）
-- `components/chat/chat-rules-update-item.tsx`（64 行）
 - `components/chat/chat-screen-effect.tsx`（223 行）
 - `components/chat/chat-screen-fireworks.tsx`（303 行）
 - `components/chat/chat-sound-editor.tsx`（97 行）
 - `components/chat/chat-viewport-build-label.tsx`（83 行）
 - `components/chat/chat-viewport-diagnostics.ts`（176 行）
-- `components/chat/custom-status-frame.tsx`（98 行）
 - `components/chat/emoji-panel.tsx`（217 行）
 - `components/chat/float-invite-card.tsx`（43 行）
 - `components/chat/float-invite-section.tsx`（111 行）
 - `components/chat/forget-memories-option.tsx`（32 行）
 - `components/chat/generated-image-error-dialog.tsx`（59 行）
 - `components/chat/gift-picker-modal.tsx`（191 行）
-- `components/chat/global-chat-info-settings.tsx`（421 行）
 - `components/chat/listen-together-chip.tsx`（81 行）
 - `components/chat/mascot-chat-room.tsx`（1358 行）
 - `components/chat/media-preview-motion.ts`（34 行）
@@ -177,9 +182,7 @@
 - `components/chat/moment-post-card.tsx`（890 行）
 - `components/chat/moments-compose.tsx`（413 行）
 - `components/chat/moments-feed.tsx`（710 行）
-- `components/chat/mood-track-item.tsx`（36 行）
 - `components/chat/now-moment-chip.tsx`（199 行）
-- `components/chat/offline-rules-update-item.tsx`（67 行）
 - `components/chat/onboarding-checklist.tsx`（98 行）
 - `components/chat/peek-phone-section.tsx`（256 行）
 - `components/chat/room-own-css.tsx`（99 行）
@@ -197,7 +200,6 @@
 - `components/chat/use-chat-sky.ts`（86 行）
 - `components/chat/use-chat-viewport.ts`（394 行）
 - `components/chat/use-cover-tone.ts`（55 行）
-- `components/chat/use-discard-guard.tsx`（23 行）
 - `components/chat/use-hold-to-talk.ts`（141 行）
 - `components/chat/use-ios-keyboard-dock.ts`（4 行）
 - `components/chat/use-ios-visual-viewport-track.ts`（4 行）
@@ -210,7 +212,6 @@
 - `components/offline-push-revamp-announcement.tsx`（65 行）
 - `lib/action-parser.ts`（517 行）
 - `lib/app-character-context.ts`（121 行）
-- `lib/bilingual-prompt-defaults.ts`（135 行）
 - `lib/bubble-fit.ts`（144 行）
 - `lib/call-vibration.ts`（33 行）
 - `lib/char-goals.ts`（171 行）
