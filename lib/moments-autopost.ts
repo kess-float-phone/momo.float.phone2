@@ -178,7 +178,9 @@ const OVERDUE_SPREAD_MS = 6 * 3_600_000;
  */
 export function pickNextPostAt(days: MomentsPostDays, lastPostTime: number, now: number, random: () => number = Math.random): number {
     const from = lastPostTime > 0 && lastPostTime <= now ? lastPostTime : now;
-    const earliest = Math.max(now, from + days.min * DAY_MS), latest = Math.max(now + OVERDUE_SPREAD_MS, from + days.max * DAY_MS);
+    const due = from + days.max * DAY_MS;
+    // 還沒過期就不超過她設的最多天數；過期了才排在接下來幾小時
+    const earliest = Math.max(now, from + days.min * DAY_MS), latest = due > now ? due : now + OVERDUE_SPREAD_MS;
     return Math.round(earliest + random() * Math.max(0, latest - earliest));
 }
 

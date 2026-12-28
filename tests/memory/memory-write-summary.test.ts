@@ -150,7 +150,7 @@ test("晚到的訊息：整理前原文照送，整理過就不再特別送", as
     upsertImportedChatMessage({ id: "late1", sessionId: sid, role: "user", content: "微信晚到", status: "sent", createdAt: new Date(T - 3600000).toISOString() } as never);
     upsertImportedChatMessage({ id: "onTime", sessionId: sid, role: "user", content: "剛到", status: "sent", createdAt: new Date(T + 1000).toISOString() } as never);
     assert.deepEqual([...lateMessageIds(id)], ["late1"]);
-    const history = Array.from({ length: 60 }, (_, i) => ({ id: i === 0 ? "late1" : i === 1 ? "old" : `h${i}`, sessionId: sid, role: "user", content: `句${i}`, status: "sent", createdAt: new Date(i < 2 ? T - 3600000 + i : T - 1000 + i).toISOString() }));
+    const history = Array.from({ length: 260 }, (_, i) => ({ id: i === 0 ? "late1" : i === 1 ? "old" : `h${i}`, sessionId: sid, role: "user", content: `句${i}`, status: "sent", createdAt: new Date(i < 2 ? T - 3600000 + i : T - 1000 + i).toISOString() }));
     const sent = prepareShortTermContext(id, "chat", { history: history as never }).truncatedHistory.map(m => m.id);
     assert.ok(sent.includes("late1"), "還沒整理過的原文要送");
     assert.ok(!sent.includes("old"), "真的整理過的照舊不送");

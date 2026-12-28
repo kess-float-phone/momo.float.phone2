@@ -4,7 +4,8 @@
 // （StorySession.worldEdits），帶著時間。現在的樣子是把還在的段落和她的修改照時間從頭疊一次，
 // 所以重寫、刪除、往回退不用另外撤銷。只給劇情續寫用，不進角色記憶，也不帶到聊天。
 
-import { sameStoryThing } from "./story-file";
+import { sameStoryThing, storyLineNumber } from "./story-file";
+import { compareTime } from "./time-order";
 
 export type StoryWorldKind = "scene" | "person" | "item" | "relation" | "secret" | "open";
 export type StoryWorldValue = {
@@ -76,9 +77,9 @@ export function buildStoryWorld(turns: readonly WorldTurn[], edits: readonly Sto
   const items = new Map<string, StoryWorldItem>();
   let checks: StoryWorldCheck[] = [];
   const gone: StoryWorldEdit[] = [];
-  const waiting = [...edits].sort((a, b) => a.at.localeCompare(b.at));
+  const waiting = [...edits].sort((a, b) => compareTime(a.at, b.at));
   const editsUntil = (at: string | undefined, turn: number) => {
-    while (waiting.length && (at === undefined || waiting[0].at < at)) {
+    while (waiting.length && (at === undefined || compareTime(waiting[0].at, at) < 0)) {
       const { at: _at, deleted, from, ...edit } = waiting.shift()!;
       if (deleted) {
         items.delete(edit.id);
@@ -101,6 +102,8 @@ export function buildStoryWorld(turns: readonly WorldTurn[], edits: readonly Sto
       if (op.t === "check") { checks.push({ id: op.id, raw: op.raw, from: message.id ?? "", ...(op.guess ? { guess: op.guess } : {}) }); continue; }
       const { t: _t, id, ...value } = op;
       let old = items.get(id);
+      // 等的時候她刪掉了那一項：不讓更新把它放回來，留著給她核對
+      if (!old && gone.some(edit => edit.id === id)) { checks.push({ id: `${id}-${turn}`, raw: storyWorldLine(value), from: message.id ?? "", guess: value }); continue; }
       if (!old) {
         if (labelled(value.kind)) {
           const who = resolveName(value.who, namesIn(items.values(), value.kind));
@@ -165,7 +168,7 @@ function readLine(raw: string, shown: readonly StoryWorldItem[], newId: () => st
   const [head, a = "", b = "", ...rest] = line.split(/[｜|]/).map(part => part.trim());
   if (line.length > VALUE_MAX + 60) return check();
   if (head === "更新" || head === "結束") {
-    const target = /^\D{0,3}\d+\D{0,3}$/.test(a) ? shown[Number(a.replace(/\D/g, "")) - 1] : undefined;
+    const target = /^\D{0,3}\d+\D{0,3}$/.test(a.normalize("NFKC")) ? shown[storyLineNumber(a) - 1] : undefined;
     if (!target || (head === "更新" && (!b || rest.some(Boolean)))) return check(target && valueOf(target));
     if (target.locked) return null;
     if (head === "結束") return { t: "end", id: target.id };

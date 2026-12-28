@@ -16,7 +16,7 @@ import { NoOneHere } from "@/components/ui/no-one-here";
 import { pickDefaultCharacterId } from "@/lib/recent-character";
 import {
     STRATEGY_MODES, STRATEGY_UPDATED_EVENT, STRATEGY_WORLDS,
-    answerStrategyQuiz, answerStrategyScene, answeredRounds, deleteStrategyGame, draftStrategyQuiz,
+    answerStrategyQuiz, answerStrategyScene, answeredRounds, deleteStrategyGame, draftStrategyQuiz, dropAgreedGames,
     MAX_STRATEGY_GAMES, finishStrategyGame, gamesToDropForNew, loadStrategyGames, quizTallyText, rerollStrategyScene, retryStrategyOptions, sceneCutMidway, sceneUnfinished, startStrategyGame,
     type QuizOption, type StrategyGame, type StrategyMode, type StrategyRound, continueStrategyGame, currentBelief, restStrategyGame,
 } from "@/lib/strategy-book";
@@ -53,6 +53,8 @@ const patchWork = (gameId: string, patch: Partial<Work>): Work => {
     workByGame.set(gameId, next);
     return next;
 };
+
+const sameQuiz = (a: Work, b: Work): boolean => a.quizQ === b.quizQ && a.quizOpts.every((o, i) => o.text === b.quizOpts[i]?.text && o.delta === b.quizOpts[i]?.delta);
 
 function modeLabel(game: StrategyGame): string {
     const base = STRATEGY_MODES.find(m => m.id === game.mode)?.label ?? "";
@@ -417,6 +419,8 @@ function NewGame({ chars, pickable, onBack, onList, onStarted }: { chars: CharLi
     const [charId, setCharId] = useState(() => pickDefaultCharacterId(pickable));
     const [mode, setMode] = useState<StrategyMode>("novel");
     const [world, setWorld] = useState(STRATEGY_WORLDS[0]);
+    /** 自己寫的那一格：打到一半剛好跟現成的同名也不清空 */
+    const [ownWorld, setOwnWorld] = useState("");
     const [rounds, setRounds] = useState(8);
     // 每位角色記得上次選的
     const [picked, setPicked] = useState<Record<string, string>>({});
@@ -452,7 +456,7 @@ function NewGame({ chars, pickable, onBack, onList, onStarted }: { chars: CharLi
             await runGenerationOnce(NEW_GAME_RUN_KEY, async () => {
                 lastStartedId = (await startStrategyGame({ characterId: charId, mode, world, totalRounds: rounds, style })).id;
                 // 新的一局開成了才刪，沒寫成就什麼都不動
-                agreed.forEach(deleteStrategyGame);
+                dropAgreedGames(agreedToDrop);
             });
         } catch (e) {
             setError(e instanceof Error ? e.message : String(e));
@@ -512,10 +516,10 @@ function NewGame({ chars, pickable, onBack, onList, onStarted }: { chars: CharLi
                         <h2 className="strategy-label">世界觀</h2>
                         <div className="strategy-chips" role="radiogroup" aria-label="世界觀">
                             {STRATEGY_WORLDS.map(w => (
-                                <button key={w} type="button" role="radio" aria-checked={w === world} className="strategy-chip" onClick={() => setWorld(w)}>{w}</button>
+                                <button key={w} type="button" role="radio" aria-checked={w === world} className="strategy-chip" onClick={() => { setWorld(w); setOwnWorld(""); }}>{w}</button>
                             ))}
                         </div>
-                        <input className="strategy-input" value={STRATEGY_WORLDS.includes(world) ? "" : world} placeholder="或自己寫，例如：海邊小鎮的咖啡店" onChange={e => setWorld(e.target.value || STRATEGY_WORLDS[0])} />
+                        <input className="strategy-input" value={ownWorld} placeholder="或自己寫，例如：海邊小鎮的咖啡店" onChange={e => { setOwnWorld(e.target.value); setWorld(e.target.value.trim() ? e.target.value : STRATEGY_WORLDS[0]); }} />
                     </section>
                 )}
                 {mode !== "quiz" && (
@@ -549,6 +553,8 @@ function GameView({ game, char, onBack, onNew, onList }: {
     const runKey = `strategy:${game.id}`;
     const running = useGenerationRunning(runKey);
     const busy = running ? getGenerationNote(runKey) || "answer" : "";
+    /** 角色刪掉了：寫過的看得到，但接不下去 */
+    const locked = !!busy || !char;
     const [error, setError] = useState("");
     useGenerationFailure(runKey, setError);
     const [work, setWork] = useState<Work>(() => workByGame.get(game.id) ?? EMPTY_WORK);
@@ -594,9 +600,9 @@ function GameView({ game, char, onBack, onNew, onList }: {
     const menu: MenuItem[] = [
         { label: "開新的一局", onSelect: onNew },
         { label: "所有的局", onSelect: onList },
-        ...(awaitingChoice ? [{ label: "重寫這段", disabled: !!busy, onSelect: () => void run("reroll", () => rerollStrategyScene(game)) }] : []),
-        ...(after ? [{ label: "先寫到這裡", disabled: !!busy, onSelect: () => { restStrategyGame(game); } }] : []),
-        ...(!after && (awaitingChoice || quizOpen) ? [{ label: "提前結束", disabled: !!busy || total === 0, onSelect: () => void run("finish", () => finishStrategyGame(game)) }] : []),
+        ...(awaitingChoice ? [{ label: "重寫這段", disabled: locked, onSelect: () => void run("reroll", () => rerollStrategyScene(game)) }] : []),
+        ...(after ? [{ label: "先寫到這裡", disabled: locked, onSelect: () => { restStrategyGame(game); } }] : []),
+        ...(!after && (awaitingChoice || quizOpen) ? [{ label: "提前結束", disabled: locked || total === 0, onSelect: () => void run("finish", () => finishStrategyGame(game)) }] : []),
     ];
 
     // 剛結算的那一回，心動變了多少
@@ -622,18 +628,21 @@ function GameView({ game, char, onBack, onNew, onList }: {
                 <>
                     {/* 在寫的時候說一聲，放在左下原本那顆的位置，畫面不會跳 */}
                     {busy && <p className="strategy-busy" role="status">{busyText}</p>}
-                    {!busy && awaitingChoice && (writing
+                    {!locked && awaitingChoice && (writing
                         ? <FootButton icon={<Undo2 size={19} strokeWidth={1.2} aria-hidden="true" />} label="看選項" onClick={() => setWriting(false)} />
                         : <FootButton icon={<Pencil size={19} strokeWidth={1.2} aria-hidden="true" />} label="自己回答" onClick={() => setWriting(true)} />)}
-                    {!busy && awaitingChoice && belief && (
+                    {!locked && awaitingChoice && belief && (
                         <button type="button" className="strategy-foot-btn" aria-expanded={beliefAt === beat} onClick={() => setBeliefAt(at => at === beat ? null : beat)}>
                             <Cloud size={19} strokeWidth={1.2} aria-hidden="true" />他以為的
                         </button>
                     )}
-                    {!busy && quizOpen && (
+                    {!locked && quizOpen && (
                         <FootButton icon={<Pencil size={19} strokeWidth={1.2} aria-hidden="true" />} label="幫我出題" onClick={() => void run("draft", async () => {
+                            const before = workByGame.get(game.id) ?? EMPTY_WORK;
                             const d = await draftStrategyQuiz(game.characterId);
                             const now = workByGame.get(game.id) ?? EMPTY_WORK;
+                            // 等的時候她自己改了：留她的
+                            if (!sameQuiz(now, before)) throw new Error("你剛才改過題目，出好的這題就沒有蓋上去");
                             patchWork(game.id, { quizQ: d.question, quizOpts: now.quizOpts.map((p, i) => ({ ...p, text: d.options[i] ?? p.text })) });
                         })} />
                     )}
@@ -677,20 +686,24 @@ function GameView({ game, char, onBack, onNew, onList }: {
                     </p>
                 )}
 
+                {!char && !ended && <p className="strategy-note" role="status" style={{ marginBottom: 8 }}>這位角色已經刪掉了，只能看回顧。</p>}
+
                 {awaitingChoice && !writing && (
                     <div className="strategy-options">
                         {(cur?.options ?? []).map((o, k) => (
-                            <OptionRow key={`${beat}|${k}`} index={k + 1} disabled={!!busy} onClick={() => void run("answer", () => answerStrategyScene(game, o))}>{o}</OptionRow>
+                            <OptionRow key={`${beat}|${k}`} index={k + 1} disabled={locked} onClick={() => void run("answer", () => answerStrategyScene(game, o))}>{o}</OptionRow>
                         ))}
-                        {unfinished && <OptionRow index={(cur?.options?.length ?? 0) + 1} disabled={!!busy} onClick={() => void run("options", () => retryStrategyOptions(game))}>重試</OptionRow>}
+                        {unfinished && <OptionRow index={(cur?.options?.length ?? 0) + 1} disabled={locked} onClick={() => void run("options", () => retryStrategyOptions(game))}>重試</OptionRow>}
                     </div>
                 )}
 
                 {awaitingChoice && writing && (
                     <div className="strategy-write">
                         <textarea autoFocus={!draft} className="strategy-input strategy-textarea" rows={3} value={draft} placeholder="寫下你的反應" aria-label="你的反應" onChange={e => edit({ draft: e.target.value })} />
-                        <button type="button" className="strategy-primary" disabled={!!busy || !draft.trim()} onClick={() => void run("answer", async () => {
+                        <button type="button" className="strategy-primary" disabled={locked || !draft.trim()} onClick={() => void run("answer", async () => {
                             await answerStrategyScene(game, draft);
+                            // 只清送出的那份；等的時候又寫了別的就留著
+                            if ((workByGame.get(game.id) ?? EMPTY_WORK).draft !== draft) return;
                             patchWork(game.id, { draft: "" });
                             setWriting(false);
                         })}>送出</button>
@@ -699,13 +712,13 @@ function GameView({ game, char, onBack, onNew, onList }: {
 
                 {ended && !quiz && game.ending && (
                     <div className="strategy-options strategy-after">
-                        <OptionRow index={1} disabled={!!busy} onClick={() => void run("after", () => continueStrategyGame(game))}>接著寫之後的日子</OptionRow>
+                        <OptionRow index={1} disabled={locked} onClick={() => void run("after", () => continueStrategyGame(game))}>接著寫之後的日子</OptionRow>
                     </div>
                 )}
 
                 {!ended && !after && total >= game.totalRounds && (
                     <div className="strategy-options">
-                        <OptionRow index={1} disabled={!!busy} onClick={() => void run("finish", () => finishStrategyGame(game))}>寫結局</OptionRow>
+                        <OptionRow index={1} disabled={locked} onClick={() => void run("finish", () => finishStrategyGame(game))}>寫結局</OptionRow>
                     </div>
                 )}
 
@@ -730,8 +743,9 @@ function GameView({ game, char, onBack, onNew, onList }: {
                             ))}
                             <button type="button" role="radio" aria-checked={guess === undefined} className="strategy-chip" onClick={() => edit({ guess: undefined })}>不猜</button>
                         </div>
-                        <button type="button" className="strategy-primary" disabled={!!busy || !quizQ.trim() || quizOpts.some(o => !o.text.trim())} onClick={() => void run("quiz", async () => {
+                        <button type="button" className="strategy-primary" disabled={locked || !quizQ.trim() || quizOpts.some(o => !o.text.trim())} onClick={() => void run("quiz", async () => {
                             await answerStrategyQuiz(game, { question: quizQ, options: quizOpts, guess });
+                            if (!sameQuiz(workByGame.get(game.id) ?? EMPTY_WORK, work)) return;
                             patchWork(game.id, { quizQ: "", quizOpts: DEFAULT_QUIZ, guess: undefined });
                         })}>讓他選</button>
                     </div>

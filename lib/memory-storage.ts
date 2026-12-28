@@ -43,6 +43,11 @@ export function migrateRecallLimit(stored: Partial<MemoryConfig>): Partial<Memor
 /** 照實際時刻，早的在前；缺建立時間的照舊丟錯（不默默排錯） */
 const byCreatedAt = (a: MemoryEntry, b: MemoryEntry) => a.createdAt.localeCompare(b.createdAt) && compareTime(a.createdAt, b.createdAt);
 
+/** 舊的整理節奏檔位（200/100、100/50、50/20）會順手把保留則數一起存下來，畫面上一直沒有自己填的地方：拿掉一次，照預設 */
+export function migrateRawTail(stored: Partial<MemoryConfig>): Partial<MemoryConfig> | null {
+    return stored.rawTailMigrated === true ? null : { rawTailMigrated: true, summarizedRawTail: undefined };
+}
+
 function hasBrowserApi(): boolean {
     return typeof window !== "undefined" && typeof indexedDB !== "undefined";
 }
@@ -517,9 +522,9 @@ export function loadMemoryConfig(): MemoryConfig {
         if (!raw) return { ...DEFAULT_MEMORY_CONFIG };
         const stored = JSON.parse(raw) as Partial<MemoryConfig>;
         // 上下文範圍改版：預算還是舊預設才換新的，改過的不動；做過就記旗標存回去（只寫一次）
-        const contextPatch = migrateContextRange(stored), recallPatch = migrateRecallLimit(stored);
-        if (contextPatch || recallPatch) {
-            Object.assign(stored, contextPatch, recallPatch);
+        const contextPatch = migrateContextRange(stored), recallPatch = migrateRecallLimit(stored), tailPatch = migrateRawTail(stored);
+        if (contextPatch || recallPatch || tailPatch) {
+            Object.assign(stored, contextPatch, recallPatch, tailPatch);
             if ((stored.configVersion ?? 1) >= 2) kvSet(CONFIG_KEY, JSON.stringify(stored));
         }
         if ((stored.configVersion ?? 1) >= 2) {

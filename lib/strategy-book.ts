@@ -4,6 +4,10 @@
 // 每一步都是「模型回來、解析成功」才寫進存檔，失敗不改心動值也不推進回合。
 
 import { halfWidthDigits } from "./number-draft";
+import { assertCharacterHere } from "./gone";
+import { clipText } from "./clip-text";
+import { compareTime } from "./time-order";
+import { keepUnreadableSave, unreadableRows } from "./keep-unreadable";
 import { toneRule } from "./tone-rule";
 import { recentPrivateChatLines } from "./app-character-context";
 import { PLAIN_TALK_RULE } from "./plain-talk";
@@ -95,17 +99,22 @@ export type StrategyGame = {
 
 // ── 存檔 ──
 
+const isGame = (g: unknown): g is StrategyGame => { const row = g as StrategyGame | null; return !!row && !!row.id && !!row.characterId && Array.isArray(row.rounds); };
+
 export function loadStrategyGames(): StrategyGame[] {
     try {
         const parsed = JSON.parse(kvGet(STRATEGY_KEY) || "[]");
-        return Array.isArray(parsed) ? parsed.filter(g => g && g.id && g.characterId && Array.isArray(g.rounds)) : [];
+        if (!Array.isArray(parsed)) keepUnreadableSave(STRATEGY_KEY);
+        return Array.isArray(parsed) ? parsed.filter(isGame) : [];
     } catch {
+        keepUnreadableSave(STRATEGY_KEY);
         return [];
     }
 }
 
 function saveStrategyGames(games: StrategyGame[]): void {
-    kvSet(STRATEGY_KEY, JSON.stringify(games));
+    // 讀不懂的那幾筆原樣留著，不因為存新的就不見
+    kvSet(STRATEGY_KEY, JSON.stringify([...games, ...unreadableRows(kvGet(STRATEGY_KEY), parsed => parsed, isGame)]));
     if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(STRATEGY_UPDATED_EVENT));
 }
 
@@ -128,7 +137,18 @@ export function deleteStrategyGame(id: string): void {
 export function gamesToDropForNew(games: StrategyGame[]): StrategyGame[] {
     const extra = games.length - (MAX_STRATEGY_GAMES - 1);
     if (extra <= 0) return [];
-    return [...games].sort((a, b) => (a.updatedAt || "").localeCompare(b.updatedAt || "")).slice(0, extra);
+    // 清單是最近動過的在前：時間一樣就先挑排在後面的
+    const order = new Map(games.map((game, index) => [game, index]));
+    return [...games].sort((a, b) => compareTime(a.updatedAt || "", b.updatedAt || "") || order.get(b)! - order.get(a)!).slice(0, extra);
+}
+
+/** 新的一局開成之後才刪她答應的那幾局：這段時間已經有空位、或她又去玩了那一局，就不刪 */
+export function dropAgreedGames(agreed: readonly StrategyGame[]): void {
+    for (const game of agreed) {
+        const games = loadStrategyGames();
+        if (games.length <= MAX_STRATEGY_GAMES) return;
+        if (games.find(g => g.id === game.id)?.updatedAt === game.updatedAt) deleteStrategyGame(game.id);
+    }
 }
 
 export function clampAffection(n: number): number {
@@ -144,13 +164,6 @@ export function answeredRounds(game: StrategyGame): number {
 
 function stripFences(text: string): string {
     return text.replace(/```[a-z]*\n?/gi, "").replace(/```/g, "").trim();
-}
-
-/** 取【標籤】後面的內容，到下一個【標籤】為止 */
-function section(text: string, tag: string): string | null {
-    const re = new RegExp(`【${tag}】([\\s\\S]*?)(?=\\n?【[^】]{1,6}】|$)`);
-    const m = text.match(re);
-    return m ? m[1].trim() : null;
 }
 
 /** 模型會把標籤寫成簡體、半形、粗體、標題或「選項：」，先統一成【標籤】 */
@@ -189,10 +202,10 @@ function taggedSection(text: string, tag: string, tags: string[]): string | null
 function parseDelta(raw: string | null, min: number, max: number): number | undefined {
     if (!raw) return undefined;
     // 連字號放最前面：放中間會被當成字元範圍，半形負號就讀不到
-    const m = halfWidthDigits(raw).match(/[-+−]?\s*\d+/);
+    const m = halfWidthDigits(raw).match(/[-+−]?\s*(?:\d{1,3}(?:,\d{3})+(?!\d)|\d+(?:\.\d+)?|\.\d+)/);
     if (!m) return undefined;
-    const n = Number(m[0].replace(/\s/g, "").replace(/−/g, "-"));
-    return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : undefined;
+    const n = Math.round(Number(m[0].replace(/[\s,]/g, "").replace(/−/g, "-")));
+    return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) + 0 : undefined;
 }
 
 /** 每個選項各寫一個【選項A】【A】的，先換成一般編號 */
@@ -203,9 +216,9 @@ const plainOptionTags = (text: string): string => text.replace(
 
 function cleanOption(raw: string): string {
     const text = raw.replace(/\*\*|__/g, "").replace(/\s*\n\s*/g, "")
-        .replace(/^[\s:：.．、)）\]】>-]+/, "").replace(/[\s；;|｜/／]+$/, "").trim();
-    // 一個字都沒有（只剩標點）就當沒寫
-    return /[\p{L}\p{N}]/u.test(text) ? text : "";
+        .replace(/^(?:[\s:：.．、)）\]】>]|-(?!\d))+/, "").replace(/[\s；;|｜/／]+$/, "").trim(); // 「-10 度」的負號留著
+    // 一個字都沒有（只剩標點）就當沒寫；只有表情的算
+    return /[\p{L}\p{N}\p{Extended_Pictographic}]/u.test(text) ? text : "";
 }
 
 const OPTION_MARKS = [
@@ -230,6 +243,8 @@ function markedOptions(raw: string, lineStartOnly = false): { start: number; opt
             const re = new RegExp(lineStartOnly || !bare ? line : `${line}|${inline}`, "gu");
             re.lastIndex = found.length ? found[found.length - 1].end : 0;
             const m = re.exec(raw);
+            // 中間漏了一個編號（A 後面直接 C）：後面的照樣分開，不黏在前一個裡
+            if (!m && found.length) continue;
             if (!m) break;
             // 前面那個字（換行、」、。）是上一個選項的，不算進標號
             found.push({ at: m.index + (m[1] ?? m[2] ?? "").length, end: m.index + m[0].length });
@@ -270,6 +285,11 @@ export type ParsedScene = { delta?: number; move?: string; scene: string; option
 const EXTRA_BRACKET = /(?:^[ \t]*#+[ \t]*)?(?:\*\*|__)?[【［\[〔][ \t　]*(?:([^】］\]〕\n]{0,8}以[為为](?:的)?(?:事)?)|[^】］\]〕\n]{1,8}[那這这][邊边])[ \t　]*(?:[:：]([^】］\]〕\n]*))?[】］\]〕](?:\*\*|__)?[ \t　]*[:：]?/gm;
 const EXTRA_BARE = /^[ \t　]*(?:\*\*|__)?(?:(他?以[為为](?:的)?)|他那[邊边])(?:\*\*|__)?[ \t]*[:：]/gm;
 const KNOWN_TAG = /[【［\[〔][ \t　]*(?:心[動动]|[^】］\]〕\n]{0,3}招|[劇剧]情|正文|[^】］\]〕\n]{0,3}[選选](?:[項项]|[擇择])|[A-CＡ-Ｃ][ \t　]*[】］\]〕])/;
+/** 沒寫括號、寫在行首的「選項：」這類 */
+const BARE_TAG = (tags: string[]) => new RegExp(`^[ \\t　]*(?:#+[ \\t]*)?${BOLD}(?:${tags.map(tag => TAG_FORMS[tag]).join("|")})(?:${BOLD}[ \\t]*[:：]|${BOLD}[ \\t]*$)`, "m");
+const BARE_OPTIONS = BARE_TAG(["選項"]);
+/** 先出現的那個位置；都沒有就 -1 */
+const firstOf = (...at: number[]): number => at.filter(n => n >= 0).sort((a, b) => a - b)[0] ?? -1;
 const extraText = (raw: string): string => {
     const text = raw.replace(/\*\*|__/g, "").split("\n").map(line => line.trim()).filter(line => line && !/^[-=—*]{3,}$/.test(line)).join("\n").trim();
     return /^[（(「]?(?:無|无|沒有|没有|略|none)[）)」。.]*$/i.test(text) || !/[\p{L}\p{N}]/u.test(text) ? "" : text;
@@ -278,7 +298,7 @@ const extraText = (raw: string): string => {
 /** 先把【以為】【他那邊】拿走，剩下的照原本的規則讀：漏寫、寫錯都不影響正文和選項 */
 export function takeStrategyExtras(text: string): { rest: string; belief?: string; hisSide?: string } {
     const src = text.replace(/\r\n?/g, "\n");
-    const optionsAt = src.search(/[【［\[〔][ \t　]*[^】］\]〕\n]{0,3}[選选](?:[項项]|[擇择])/);
+    const optionsAt = firstOf(src.search(/[【［\[〔][ \t　]*[^】］\]〕\n]{0,3}[選选](?:[項项]|[擇择])/), src.search(BARE_OPTIONS));
     const marks = [...src.matchAll(EXTRA_BRACKET),
         // 沒寫括號的只認選項後面的，劇情裡的「他那邊：」不算
         ...[...src.matchAll(EXTRA_BARE)].filter(m => optionsAt >= 0 && m.index > optionsAt)]
@@ -291,7 +311,8 @@ export function takeStrategyExtras(text: string): { rest: string; belief?: strin
         rest += src.slice(at, m.index);
         const from = m.index + m[0].length;
         const next = marks[i + 1]?.index ?? src.length;
-        const known = src.slice(from, next).search(KNOWN_TAG);
+        const after = src.slice(from, next), bare = after.indexOf("\n");
+        const known = firstOf(after.search(KNOWN_TAG), bare < 0 ? -1 : (at => at < 0 ? -1 : bare + at)(after.slice(bare).search(BARE_OPTIONS)));
         at = known >= 0 ? from + known : next;
         const body = extraText(`${m[2] ?? ""}${src.slice(from, at)}`);
         if (body) out[m[1] ? "belief" : "hisSide"] ??= body;
@@ -299,6 +320,9 @@ export function takeStrategyExtras(text: string): { rest: string; belief?: strin
     });
     return { rest: rest + src.slice(at), ...out };
 }
+
+/** 模型沒寫故事，只回一句不能寫：不當成劇情存 */
+const saysNo = (text: string): boolean => text.length <= 200 && /(?:無法|不能|沒辦法|没办法|无法)[^。！？\n]{0,10}(?:完成|協助|协助|提供|生成|滿足|满足|處理|处理|回應|回应|創作|创作)[^。！？\n]{0,12}(?:請求|请求|內容|内容|要求|題材|题材|問題|问题)/.test(text);
 
 /** 斷在這裡的：留到最後一個完整的句子 */
 const wholeSentences = (text: string): string => text.match(/^[\s\S]*[。！？!?…」]/)?.[0].trim() ?? "";
@@ -312,7 +336,7 @@ export function parseSceneOutput(text: string, maxGain = 15): ParsedScene | null
     if (!scene) {
         // 模型沒寫標籤：整段去掉心動、招、選項後當劇情
         const body = clean.replace(/【(?:心動|招)】[^\n]*\n?/g, "").split("【選項】")[0].trim();
-        scene = body.length >= 20 ? body : null;
+        scene = body.length >= 20 && !(options.length === 0 && saysNo(body)) ? body : null;
     }
     if (!scene) return null;
     if (!options.length) {
@@ -327,7 +351,7 @@ export function parseSceneOutput(text: string, maxGain = 15): ParsedScene | null
     // 標籤寫到一半就斷：不要把「【選」留在正文
     scene = scene.replace(/\s*(?:\*\*)?[【［][^】］\n]{0,4}$/, "").trim();
     if (!scene) return null;
-    const move = cleanOption((taggedSection(clean, "招", SCENE_TAGS) ?? "").split("\n")[0]).slice(0, 40);
+    const move = clipText(cleanOption((taggedSection(clean, "招", SCENE_TAGS) ?? "").split("\n")[0]), 40);
     return { delta: parseDelta(taggedSection(clean, "心動", SCENE_TAGS), -10, maxGain), ...(move ? { move } : {}), scene, options, ...extras };
 }
 
@@ -353,21 +377,32 @@ export function parseEndingOutput(text: string, maxGain = 15): (StrategyEnding &
 }
 
 export function parseQuizPick(raw: string): { picked: number; reason: string } | null {
-    const clean = stripFences(raw);
-    const text = section(clean, "選擇") ?? section(clean, "选择") ?? "";
+    const clean = stripFences(raw), tags = ["選擇", "选择", "理由"];
+    const text = (taggedSection(clean, "選擇", tags) ?? taggedSection(clean, "选择", tags) ?? "")
+        // 全形字母當半形看：ＣＡＮＮＯＴ 是一個單字
+        .replace(/[Ａ-Ｚａ-ｚ]/g, char => String.fromCharCode(char.charCodeAt(0) - 0xFEE0));
+    const letter = pickedLetter(text);
+    return letter ? { picked: "ABC".indexOf(letter), reason: (taggedSection(clean, "理由", tags) ?? "").trim() } : null;
+}
+
+/** 他到底選了哪個：「不是 A，我選 B」是 B；「A、B 或 C」「A 或」還沒決定，不替他挑 */
+function pickedLetter(raw: string): string | null {
     // 要是單獨的一個字母，英文單字裡的不算；大寫的先看（a 可能是冠詞）
-    const pick = text.match(/(?:^|[^A-Za-z])([A-CＡ-Ｃ])(?![A-Za-z])/) ?? text.match(/(?:^|[^A-Za-z])([a-c])(?![A-Za-z])/);
-    if (!pick) return null;
-    const letter = pick[1].toUpperCase().replace("Ａ", "A").replace("Ｂ", "B").replace("Ｃ", "C");
-    const picked = "ABC".indexOf(letter);
-    if (picked < 0) return null;
-    return { picked, reason: (section(clean, "理由") ?? "").trim() };
+    const text = /(?:^|[^A-Za-z])[A-C](?![A-Za-z])/.test(raw) ? raw : raw.replace(/(?<![A-Za-z])[a-c](?![A-Za-z])/g, char => char.toUpperCase());
+    const rest = text.replace(/(?:不是|不選|不选|不會選|不会选|沒選|没选|不想選|不要|排除|而非)\s*[A-C](?![A-Za-z])/g, "");
+    const or = "\\s*(?:、|或|還是|还是|/|／)\\s*";
+    const said = rest.match(new RegExp(`(?:選|选|挑|答案是|答案：)\\s*(?:了|的是|擇|择)?\\s*([A-C])(?![A-Za-z])(?!${or}(?:[A-C]|$))`));
+    if (said) return said[1];
+    if (new RegExp(`(?<![A-Za-z])[A-C]${or}(?:[A-C](?![A-Za-z])|$)`).test(rest.trim())) return null;
+    return rest.match(/(?:^|[^A-Za-z])([A-C])(?![A-Za-z])/)?.[1] ?? null;
 }
 
 export function parseQuizDraft(text: string): { question: string; options: string[] } | null {
     const clean = stripFences(text);
-    const question = section(clean, "題目") ?? section(clean, "题目");
-    const options = ["A", "B", "C"].map(k => (section(clean, k) ?? "").split("\n")[0].trim());
+    // 只有自己的標籤才算分段：題目裡的【台南】不會把題目切斷
+    const tags = ["題目", "题目", "A", "B", "C"];
+    const question = taggedSection(clean, "題目", tags) ?? taggedSection(clean, "题目", tags);
+    const options = ["A", "B", "C"].map(k => (taggedSection(clean, k, tags) ?? "").split("\n")[0].trim());
     if (!question || options.some(o => !o)) return null;
     return { question: question.trim(), options };
 }
@@ -434,6 +469,8 @@ async function buildBrief(characterId: string, query: string): Promise<Brief> {
         coreText = formatCoreMemories(core);
         longTermText = formatLongTermMemories(longTerm);
     } catch { /* 記憶讀不到不擋遊戲 */ }
+    // 找記憶的時候她可能收回了訊息、關掉私聊分享：送出前再讀一次現在的
+    const recentNow = recentPrivateChatLines(character.id, { char: character.name, user: userName }, 16, 160);
 
     const lines = [
         `你是「${character.name}」。`,
@@ -452,7 +489,7 @@ async function buildBrief(characterId: string, query: string): Promise<Brief> {
         bio ? `【${userName}的資料】\n${bio}` : "",
         coreText ? `【你對${userName}的核心記憶】\n${coreText}` : "",
         longTermText ? `【可能相關的記憶】\n${longTermText}` : "",
-        recent ? `【你們最近的私聊】\n${recent}` : "",
+        recentNow ? `【你們最近的私聊】\n${recentNow}` : "",
         inPersonRule(character.name, userName, true),
     ];
     return { ...base, background: lines.filter(Boolean).join("\n\n") };
@@ -717,7 +754,7 @@ const SHORT_SCENE = 200;
 /** 只留結尾幾句完整的 */
 function sceneTail(scene: string): string {
     if (scene.length <= SHORT_SCENE) return scene;
-    const tail = scene.slice(-SHORT_SCENE);
+    const tail = scene.slice(-SHORT_SCENE).replace(/^[\uDC00-\uDFFF]/, ""); // 開頭不留半個字
     const at = tail.search(/[。！？\n]/);
     return `（前面略）${(at >= 0 ? tail.slice(at + 1).replace(/^[」』\s]+/, "") : "") || tail}`;
 }
@@ -729,13 +766,21 @@ export function strategyTranscript(userName: string, rounds: StrategyRound[], li
         r.choice !== undefined ? `${userName}的回應：${r.choice}` : "",
     ].filter(Boolean).join("\n");
     const parts = rounds.map((r, i) => line(r, i, false));
-    let size = parts.reduce((n, p) => n + p.length, 0);
+    // 段和段之間空一行也算
+    let size = parts.reduce((n, p) => n + p.length, 2 * Math.max(0, parts.length - 1));
     for (let i = 0; i < parts.length - 1 && size > limit; i++) {
         const short = line(rounds[i], i, true);
         size -= parts[i].length - short.length;
         parts[i] = short;
     }
-    return parts.join("\n\n");
+    // 結尾都只留幾句了還是太長：最舊的幾段整段略過，並寫明
+    const skipped = (n: number) => n ? `（前面 ${n} 段太長，略過）\n\n` : "";
+    let from = 0;
+    while (from < parts.length - 1 && size + skipped(from).length > limit) {
+        size -= parts[from].length + 2;
+        from += 1;
+    }
+    return skipped(from) + parts.slice(from).join("\n\n");
 }
 
 /** 整局的前情；有「之後的日子」時結局放在中間，後面從第 1 段重新數 */
@@ -833,6 +878,7 @@ export async function startStrategyGame(input: { characterId: string; mode: Stra
     const game: StrategyGame = { ...base, fromZero: true, meet: pickMeet(input.mode, recent) };
     const brief = buildZeroBrief(input.characterId);
     const { round } = await writeScene(brief, game, openingPrompt(brief, game, recent));
+    assertCharacterHere(input.characterId); // 等的時候他被刪掉了：不留一局沒有主人的
     return putGame({ ...game, rounds: [{ ...round, affectionAfter: game.affection }] });
 }
 
@@ -906,6 +952,8 @@ export async function retryStrategyOptions(game: StrategyGame): Promise<Strategy
             : "最後一段的正文已經寫好，只差選項。這次只輸出【選項】和 A、B、C 三個選項，接在那段的最後一刻，禁止重寫或接著寫劇情。選項照上面三個反應的規則寫。",
     ].join("\n\n"));
     const more = resume ? parseSceneOutput(reply.content) : null;
+    // 正文停在半句、這次卻只給了選項：不當成寫完了，不然那半句就一直斷在那裡
+    if (resume && !more) throw new Error("正文還沒接上，再試一次");
     const nextScene = !more ? scene : more.scene.startsWith(scene) ? more.scene : `${scene}${more.scene}`;
     const settled = settleCut(more?.options ?? parseOptionsOnly(reply.content), reply.cut);
     if (nextScene === scene && settled.options.length <= (cur.options?.length ?? 0)) throw new Error("選項這次沒寫出來，再試一次");
@@ -916,7 +964,7 @@ export async function retryStrategyOptions(game: StrategyGame): Promise<Strategy
 
 export async function draftStrategyQuiz(characterId: string): Promise<{ question: string; options: string[] }> {
     const brief = await buildBrief(characterId, "情境題 選擇");
-    const { content: raw } = await call(
+    const { content: raw, cut } = await call(
         brief,
         [
             `幫${brief.userName}出一道情境題，用來考你在某個情況下會怎麼做（跟你們的關係或日常有關，有點小心機更好）。三個選項要都說得通、方向不同。`,
@@ -931,7 +979,8 @@ export async function draftStrategyQuiz(characterId: string): Promise<{ question
         "none",
     );
     const out = parseQuizDraft(raw);
-    if (!out) throw new Error("這次沒出好，再試一次");
+    // 停在最後一個選項的半路：不拿半句來用
+    if (!out || (cut && !endsClean(raw))) throw new Error("這次沒出好，再試一次");
     return out;
 }
 
@@ -994,9 +1043,11 @@ function quizStory(u: string, rounds: StrategyRound[]): string {
 const refusalEnding = ({ character: { name: c }, userName: u }: People): string =>
     `先看${u}最後的回應：明確拒絕交往時，不管幾分都沒有在一起，標題、正文、評語都禁止寫成在一起；分數只影響${c}的心情和怎麼道別。`;
 
+/** 「拒絕跟你正式交往」中間夾的字 */
+const HOW = "(?:正式|真的|認真|繼續|再|現在|就這樣|這樣|開始|馬上)*";
 const TIES = "(?:在一起(?![的工吃住走待做玩看聊])|交往|談戀愛|談感情|當(?:情侶|男女朋友|戀人)|當你的(?:女朋友|男朋友|戀人|另一半))";
 const REFUSALS = [
-    new RegExp(`(?:不想|不要|不會|不能|不願意|不可能|沒辦法|無法|沒打算|拒絕)(?:再)?(?:跟|和|與)?(?:你|他|她|\u0001)?${TIES}`),
+    new RegExp(`(?:不想|不要|不會|不能|不願意|不可能|沒辦法|無法|沒打算|拒絕)(?:再)?(?:跟|和|與)?(?:你|他|她|\u0001)?${HOW}${TIES}`),
     /(?:不要|別|停止|不准)(?:再(?:繼續)?追|(?:再)?(?:繼續)?(?:追求|糾纏|纏著?))(?:我|\u0002)/,
     /拒絕(?:了)?(?:你|他|她|\u0001)?(?:的)?(?:告白|追求|心意|感情|表白)/,
 ];
@@ -1009,11 +1060,14 @@ const TEASING_END = /[呢咧啦嘛喔哦齁][~～]*$|[~～]$/;
 /** 「別再追了」後面接的是已經動心：是答應，不是拒絕 */
 const ALREADY_WON = /(?:也|已經|早就)(?:很|好)?喜歡(?:上)?(?:你|他|她|\u0001)|追到(?:我|\u0002)?了|已經是(?:你|他|她|\u0001)的/;
 const TURNED_ROUND = /(?:怎麼會|怎麼可能|誰說|哪有|以為|不是|沒說|沒有說|難道|如果|要是|假如|萬一)[^，。！？]*$/;
-const SAYS_YES = /(?<!不|不能|不會|不想|不可能|沒|沒有|沒辦法|無法)答應你|(?<!不)願意(?:跟|和)你|(?<!不要|不想|不能|不會|不|別)(?:在一起|交往)吧|(?<!不會|不可能|不想|別|沒有)改變主意/;
+const SAYS_YES = /(?<!不|不能|不會|不想|不可能|沒|沒有|沒辦法|無法)答應你(?=的(?:告白|追求|交往|心意|感情)|[了吧啊呀]?\s*(?:[。！!，,～~…]|$)|[^。！？!?，,\n]{0,6}(?:在一起|交往|當))|(?<!不)願意(?:跟|和)你|(?<!不要|不想|不能|不會|不|別)(?:在一起|交往)吧|(?<!不會|不可能|不想|別|沒有)改變主意/;
 
 /** 使用者這個回應是不是明確拒絕交往。拿不準的當作不是，交給提示詞判斷 */
 export function isClearRefusal(raw: string, charName = "", userName = ""): boolean {
-    const text = raw.replace(/[妳您]/g, "你");
+    // 一句話中間換行：接回來再看（前後都沒有標點的才接）
+    const text = raw.replace(/[妳您]/g, "你").replace(/([^\s。！？!?，,、；;…～~」』])[ \t]*\n[ \t]*(?=[^\s\n])/g, "$1");
+    /** 「我不想跟他交往，我喜歡的是你」拒絕的是別人 */
+    const someoneElse = /喜歡的(?:人)?(?:一直)?(?:都)?是你/.test(text);
     if (NOT_SERIOUS.test(text.replace(MEANS_IT, "")) || SAYS_YES.test(text)) return false;
     let plain = text;
     if (charName) plain = plain.split(charName).join("\u0001");
@@ -1022,16 +1076,28 @@ export function isClearRefusal(raw: string, charName = "", userName = ""): boole
         if (/[？?]$|嗎$/.test(sentence)) return false;
         const body = sentence.replace(/[。！!，、…\s]+$/, "").replace(/^[\s，、]+/, "");
         if (TEASING_END.test(body)) return false;
-        return REFUSALS.some((rx, i) => { const hit = rx.exec(body); return !!hit && !TURNED_ROUND.test(body.slice(0, hit.index)) && !(i === 1 && ALREADY_WON.test(plain)); });
+        return REFUSALS.some((rx, i) => { const hit = rx.exec(body); return !!hit && !(someoneElse && /[他她]/.test(hit[0]) && !/你/.test(hit[0])) && !TURNED_ROUND.test(body.slice(0, hit.index)) && !(i === 1 && ALREADY_WON.test(plain)); });
     });
 }
 
-const TOGETHER = /(?<![收放擺疊綁堆靠擠站坐黏])在一起了|(?:開始|正式)交往|交往了|(?:確定|確認)(?:了)?(?:關係|交往)|(?:他們|兩人|兩個人|彼此)(?:就|已經|終於)?是(?:情侶|戀人|男女朋友|一對)|成(?:為|了)(?:情侶|戀人|男女朋友|一對)|追到(?:你|妳|他|她)了/;
+/** 拒絕之後說的話有一點鬆動：不替她判斷，交給提示詞 */
+const SOFTENED = /喜歡|愛你|在一起|交往|答應|願意|心動|改變主意|想你|捨不得|留下|別走|不要走|追我|情侶|抱|親|吻|牽/;
+
+/** 走到最後，她的拒絕還算不算數：拒絕之後只有道別這類話，仍然是拒絕 */
+export function refusalStands(choices: readonly string[], charName = "", userName = ""): boolean {
+    for (let i = choices.length - 1; i >= 0; i -= 1) {
+        if (isClearRefusal(choices[i], charName, userName)) return true;
+        if (SOFTENED.test(choices[i])) return false;
+    }
+    return false;
+}
+
+const TOGETHER = /(?<![收放擺疊綁堆靠擠站坐黏裝捆包塞混夾縫丟釘串])在一起了|(?:開始|正式)交往|交往了|(?:確定|確認)(?:了)?(?:關係|交往)|(?:他們|她們|兩人|兩個人|彼此)(?:就|已經|終於|從此|從今以後|現在|從今天起){0,2}是(?:情侶|戀人|男女朋友|一對)|成(?:為|了)(?:情侶|戀人|男女朋友|一對)|追到(?:你|妳|他|她)了/;
 const NOT_TOGETHER = /沒|不|未|無法|別|如果|要是|假如|以為|想像|希望|原本|本來|差點|曾經|夢|若|差一點/;
 /** 整句都不算數的：如果、希望、夢見這類 */
-const NOT_REAL = /如果|要是|假如|以為|想像|希望|原本|本來|差點|曾經|夢|若|差一點/;
+const NOT_REAL = /如果|要是|假如|以為|想像|希望|差點|曾經|夢|若|差一點/;
 /** 句子裡說死在一起了。「沒」「不」只看同一個逗號內的：「不再猶豫，開始交往了」是在一起 */
-const claimsTogether = (sentence: string): boolean => !NOT_REAL.test(sentence) && sentence.split(/[，,、；;]/).some(clause => TOGETHER.test(clause) && !NOT_TOGETHER.test(clause.replace(/不再(?!在一起|交往)|忍不住/g, "")));
+const claimsTogether = (sentence: string): boolean => !NOT_REAL.test(sentence) && sentence.split(/[，,、；;]/).some(clause => TOGETHER.test(clause) && !NOT_TOGETHER.test(clause.replace(/不再(?!在一起|交往)|忍不住|毫不|毫無|不禁|不由得|不知不覺|不約而同/g, "")));
 /** 結局有沒有寫成在一起：只認說死的句子，沒有、如果、希望這類不算 */
 export function saysTogether(ending: Pick<StrategyEnding, "title" | "text" | "comment">): boolean {
     if (!NOT_TOGETHER.test(ending.title) && /^.{0,6}(?:在一起|交往|追到)(?:了|吧)?[。！!]?$/.test(ending.title.trim())) return true;
@@ -1106,8 +1172,8 @@ export async function finishStrategyGame(game: StrategyGame): Promise<StrategyGa
     // 停在半路的不當成結局：這一局照樣留著，可以再寫一次
     if (cut && !endsClean(out.comment)) throw new Error("結局沒收完整，這一局先留著，可以再寫一次");
     // 明確拒絕了還寫成在一起：不存，這一局留著（不自動重打）
-    const answer = [...game.rounds].reverse().find(r => r.choice !== undefined)?.choice ?? "";
-    if (game.mode !== "quiz" && isClearRefusal(answer, brief.character.name, u) && saysTogether(out)) throw new Error("你已經拒絕了，結局卻寫成在一起，所以沒有存。這一局先留著，可以再寫一次");
+    const answers = game.rounds.flatMap(r => r.choice === undefined ? [] : [r.choice]);
+    if (game.mode !== "quiz" && refusalStands(answers, brief.character.name, u) && saysTogether(out)) throw new Error("你已經拒絕了，結局卻寫成在一起，所以沒有存。這一局先留著，可以再寫一次");
     let affection = game.affection;
     const rounds = [...game.rounds];
     if (pendingStory) {

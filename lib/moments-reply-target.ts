@@ -17,7 +17,7 @@ const unwrap = (s: string) => {
 /** 快照裡的編號：照時間排序的 c1、c2…（和 buildMomentUiSnapshot 一樣） */
 export function commentLabels(comments: ScopedComment[]): Map<string, string> {
     const map = new Map<string, string>();
-    [...comments].sort((a, b) => a.createdAt.localeCompare(b.createdAt)).forEach((c, i) => map.set(`c${i + 1}`, c.id));
+    [...comments].sort((a, b) => compareTime(a.createdAt, b.createdAt)).forEach((c, i) => map.set(`c${i + 1}`, c.id));
     return map;
 }
 

@@ -4,6 +4,7 @@
 // 使用者改過、補過、刪過的另外存在這條劇情上（StorySession.fileEdits）。畫面和提示詞看到的檔案，是把還在的段落從頭疊一次。
 // 所以刪掉、重寫、還原某一段時檔案自動跟著對，舊存檔沒有這些欄位就是空的，不用轉檔。
 
+import { halfWidthDigits } from "./number-draft";
 import { storyPace, storyScriptPrompt, type StoryScriptState } from "./story-scripts";
 
 export type StoryFileKind = "person" | "date" | "said" | "open" | "belief";
@@ -42,7 +43,15 @@ const OPS_MAX = 12;
 /** 送進提示詞的條數上限（她改過的一定留，其餘留最近的）；聊再長也不會一直變大 */
 const PROMPT_MAX: Record<StoryFileKind, number> = { person: 12, date: 14, said: 12, open: 8, belief: 8 };
 
-const bare = (text: string) => text.replace(/[\s\p{P}\p{S}]/gu, "").toLowerCase();
+/** 回覆裡寫的編號：「3」「第 3 條」「３」；負的、小數、寫了兩個數字的都不算，不去動別條 */
+export function storyLineNumber(text: string): number {
+  const plain = halfWidthDigits(text).trim();
+  const digits = plain.match(/\d+/g) ?? [];
+  return digits.length === 1 && !/[-−]\s*\d/.test(plain) ? Number(digits[0]) : Number.NaN;
+}
+
+// 1.20 和 120 是不同的數字：數字中間的點留著
+const bare = (text: string) => text.replace(/(\d)[.．](?=\d)/g, "$1點").replace(/[\s\p{P}\p{S}]/gu, "").toLowerCase();
 /** 同一句會跟檔案裡每一條比，拆好的留著用；滿了就整批丟掉重來 */
 const cached = <T,>(make: (text: string) => T) => {
   const kept = new Map<string, T>();
@@ -59,6 +68,12 @@ const bareOf = cached(bare);
 const pairsOf = cached((s: string) => new Set(Array.from({ length: Math.max(0, s.length - 1) }, (_, i) => s.slice(i, i + 2))));
 const coreOf = cached((text: string) => bare(text.replace(/星期|禮拜|周/g, "週").replace(/說好|答應|約好|一起|[會要想將再也了著過的就把他她你我您妳]/g, "")));
 
+/** 一句說會、一句說不會：是相反的兩件事 */
+const denies = cached((text: string) => (text.replace(/還沒|有沒有|是不是|會不會|能不能|要不要|不知道|不曉得|不過|不但|不只|不久|沒想到|不小心|忍不住|差別|特別|別人|分別/g, "").match(/[不沒未無別]/g) ?? []).length % 2);
+const numbersOf = cached((text: string) => text.normalize("NFKC").match(/\d+(?:\.\d+)?/g) ?? []);
+/** 都寫了數字、個數一樣、數目不同（1.20 元和 120 元）：也是兩件事 */
+const otherNumbers = (a: string, b: string): boolean => { const x = numbersOf(a), y = numbersOf(b); return x.length > 0 && x.length === y.length && x.some((n, i) => Number(n) !== Number(y[i])); };
+const opposite = (a: string, b: string): boolean => denies(a) !== denies(b) || otherNumbers(a, b);
 /** 只差在一個詞、而且兩邊寫的不一樣（看海／看山、六點／七點）：是兩件事，不是換個說法 */
 function otherThing(a: string, b: string): boolean {
   const x = coreOf(a), y = coreOf(b);
@@ -81,10 +96,15 @@ function alike(a: string, b: string): boolean {
   return p.size + q.size > 0 && (2 * same) / (p.size + q.size) >= 0.6;
 }
 /** 人物的年齡、工作會變，還是同一個人；其他的差一個詞就是另一件事 */
-const same = (kind: StoryFileKind, a: string, b: string) => alike(a, b) && (kind === "person" || !otherThing(a, b));
+const same = (kind: StoryFileKind, a: string, b: string) => alike(a, b) && (kind === "person" ? !otherPerson(a, b) : !otherThing(a, b) && !opposite(a, b));
 /** 給世界狀態用：換個說法還是同一件事 */
-export const sameStoryThing = (a: string, b: string): boolean => bareOf(a) === bareOf(b) || (alike(a, b) && !otherThing(a, b));
+export const sameStoryThing = (a: string, b: string): boolean => bareOf(a) === bareOf(b) || (alike(a, b) && !otherThing(a, b) && !opposite(a, b));
 const headName = (text: string) => bare(text.split(/[，,：:、。（(\s]/)[0] || "");
+/** 年齡、工作寫得一樣，名字不同就是兩個人；「林小雨」和「小雨」還是同一位 */
+function otherPerson(a: string, b: string): boolean {
+  const x = headName(a), y = headName(b);
+  return x.length > 0 && y.length > 0 && x.length <= 6 && y.length <= 6 && !x.includes(y) && !y.includes(x);
+}
 
 /** 牽手、告白、親吻：同一件事的不同說法算同一個 */
 export function firstKey(name: string): string {
@@ -96,8 +116,8 @@ export function firstKey(name: string): string {
   return text.slice(0, 10);
 }
 // 「父親」「相親」「親手」「抱怨」「抱貓」這些只是同一個字，不是親吻和擁抱
-const KISS = /吻(?!合)|(?<![父母雙單至相成訂定提迎結娶娘鄉探省血近宗姻])親(?!自|眼|身|耳|筆|口|近|密|切|暱|昵|人|戚|友|朋|屬|生|子|情|愛|兄|弟|姊|姐|妹|哥|爹|爸|媽|娘|臨|手(?!背|心|指|腕))/;
-const HUG = /抱(?!怨|歉|負|憾|恨|病|佛|不平|枕|養|走|(?:[起著了住到過]*(?:一?[隻個束本箱盒把])?小?(?:貓|狗|兔|鳥|孩|嬰|寶寶|花|書|箱|盒|娃|玩偶|行李|東西|棉被|吉他)))|(?<![簇蜂])擁(?!有|擠|護|戴|堵|塞)/;
+const KISS = /吻(?!合)|(?<![父母雙單至相成訂定提迎結娶娘鄉探省血近宗姻])親(?!家|自|眼|身|耳|筆|口|近|密|切|暱|昵|人|戚|友|朋|屬|生|子|情|愛|兄|弟|姊|姐|妹|哥|爹|爸|媽|娘|臨|手(?!背|心|指|腕))/;
+const HUG = /抱(?!怨|歉|負|憾|恨|病|佛|不平|枕|養|走|(?:[起著了住到過]*(?:一?[隻個束本箱盒把])?小?(?:貓|狗|兔|鳥|孩|嬰|寶寶|花|書|箱|盒|娃|玩偶|行李|旅行|背包|包包|紙|衣|枕|電腦|文件|資料|東西|棉被|吉他)))|(?<![簇蜂])擁(?!有|擠|護|戴|堵|塞)/;
 
 /** 還沒解開的事只收問題；寫出答案的不收 */
 export function asOpenQuestion(text: string): string {
@@ -119,11 +139,14 @@ function reallyAsks(body: string): boolean {
 export function buildStoryFile(turns: readonly FileTurn[], edits: readonly StoryFileEdit[] = []): StoryFileItem[] {
   const mine = new Map(edits.map(edit => [edit.id, edit]));
   const items = new Map<string, StoryFileItem>();
+  /** 解開過的：原本那段刪掉、或她改過這條，也還是解開 */
+  const solved = new Set<string>();
   for (const turn of turns) {
     if (turn.role !== "assistant" || !turn.fileOps?.length) continue;
     for (const op of turn.fileOps) {
       if (op.t === "done") {
         const item = items.get(op.target);
+        solved.add(op.target);
         if (item?.kind === "open") item.done = true;
         continue;
       }
@@ -157,7 +180,7 @@ export function buildStoryFile(turns: readonly FileTurn[], edits: readonly Story
   }
   for (const edit of edits) {
     if (edit.deleted) { items.delete(edit.id); continue; }
-    items.set(edit.id, { ...items.get(edit.id), id: edit.id, kind: edit.kind, text: edit.text, ...(edit.first ? { first: edit.first } : {}), mine: true });
+    items.set(edit.id, { ...items.get(edit.id), id: edit.id, kind: edit.kind, text: edit.text, ...(edit.first ? { first: edit.first } : {}), mine: true, ...(edit.kind === "open" && solved.has(edit.id) ? { done: true } : {}) });
   }
   return [...items.values()];
 }
@@ -205,7 +228,7 @@ export function parseStoryFileOps(block: string, shown: readonly StoryFileItem[]
       continue;
     }
     if (head === "更新" || head === "解開") {
-      const target = shown[Number(rest[0].replace(/\D/g, "")) - 1];
+      const target = shown[storyLineNumber(rest[0]) - 1];
       if (!target) continue;
       if (head === "解開") { if (target.kind === "open") ops.push({ t: "done", target: target.id }); continue; }
       const text = target.kind === "open" ? asOpenQuestion(rest[1] ?? "") : rest[1];

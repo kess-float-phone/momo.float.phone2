@@ -15,7 +15,7 @@ import { presenceIn, wasEverIn } from "./group-membership";
 import { loadCharacters } from "./character-storage";
 import { resolveUserIdentity } from "./settings-storage";
 import { getLastSummarizedTimestamp, loadMemoryConfig } from "./memory-storage";
-import { isShortTermSourceAllowed, type MemoryConfig } from "./memory-types";
+import { DEFAULT_SUMMARIZED_RAW_TAIL, isShortTermSourceAllowed, type MemoryConfig } from "./memory-types";
 import { loadCrossAppItems, loadListenTogetherRecords, type CrossAppSource } from "./cross-app-timeline";
 import { estimateTokens } from "./token-counter";
 import { rememberActivationItems } from "./worldbook-scenes";
@@ -292,7 +292,7 @@ function resolveDirectChatBudgetStop(
         if (isPromptHiddenChatMessage(msg, { includeNativeToolHistory })) continue;
         if (notAfter === undefined || at > notAfter) notAfter = at;
     }
-    const rawTail = Math.max(1, Math.round(memConfig.summarizedRawTail ?? SUMMARIZED_RAW_TAIL));
+    const rawTail = Math.max(1, Math.round(memConfig.summarizedRawTail ?? DEFAULT_SUMMARIZED_RAW_TAIL));
     if (!Number.isFinite(rawTail)) return undefined;
     const countAfter = memConfig.skipSummarizedRaw === false ? null : summarizedMark([characterId]);
     if (tokens === Infinity && countAfter === null) return undefined;
@@ -1301,9 +1301,6 @@ export function buildWbCrossAppContext(timeline: NativeTimelineEntry[], appId: s
         .join("\n");
 }
 
-/** 整理過的原文保留最近幾則，讓對話接得上。 */
-export const SUMMARIZED_RAW_TAIL = 30;
-
 /**
  * 幾個角色都整理到的時間點（取最早的）。群聊時同一則訊息要每個成員都整理過才能不送；
  * 有任何一個成員還沒整理過就回傳 null（全部照送）。
@@ -1321,7 +1318,7 @@ export function summarizedMark(characterIds: string[]): string | null {
 /**
  * 依時間排好的短期素材中，哪些不用再送（已整理進長期記憶）。
  * 只跳過「總結真的讀得到」的素材（isSummarizable）：來源被關掉、跨 App 動態、不在時間線裡的對話都照送。
- * 保留最近 SUMMARIZED_RAW_TAIL 則對話（沒有對話時保留最近幾筆可整理素材）銜接。
+ * 保留最近 DEFAULT_SUMMARIZED_RAW_TAIL 則對話（沒有對話時保留最近幾筆可整理素材）銜接。
  */
 export function summarizedRawSkip<T extends { timestamp: string; kind?: string }>(
     pool: T[],
@@ -1336,7 +1333,7 @@ export function summarizedRawSkip<T extends { timestamp: string; kind?: string }
     const eligible = pool.map((item, i) => ({ item, i })).filter(({ item }) => isSummarizable(item));
     const conversation = eligible.filter(({ item }) => item.kind === "history");
     const tailFrom = conversation.length > 0 ? conversation : eligible;
-    const tail = Math.max(1, Math.round(memConfig.summarizedRawTail ?? SUMMARIZED_RAW_TAIL));
+    const tail = Math.max(1, Math.round(memConfig.summarizedRawTail ?? DEFAULT_SUMMARIZED_RAW_TAIL));
     const keep = new Set(tailFrom.slice(-tail).map(({ i }) => i));
     for (const { item, i } of eligible) {
         if (compareTime(item.timestamp, mark) <= 0 && !keep.has(i)) skip.add(i);

@@ -1,5 +1,6 @@
 "use client";
 
+import { clipText } from "@/lib/clip-text";
 import { CharLimitInput } from "@/components/ui/char-limit-input";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronLeftIcon, PhotoIcon, PlusIcon, TrashIcon, XMarkIcon } from "@heroicons/react/24/outline";
@@ -239,7 +240,7 @@ function SchemeEditor({
       const sanitize = (raw: unknown): StoryTailScheme | null => {
         if (!raw || typeof raw !== "object") return null;
         const item = raw as Record<string, unknown>;
-        const name = typeof item.name === "string" ? item.name.trim().slice(0, 40) : "";
+        const name = typeof item.name === "string" ? clipText(item.name.trim(), 40) : "";
         const prompt = typeof item.prompt === "string" ? item.prompt : "";
         const renderHtml = typeof item.renderHtml === "string" ? item.renderHtml : "";
         const preview = typeof item.preview === "string" ? item.preview : "";
@@ -249,8 +250,8 @@ function SchemeEditor({
       const imported = incoming.map(sanitize).filter((item): item is StoryTailScheme => item !== null);
       if (!imported.length) throw new Error("沒有找到有效的方案（方案需要包含名稱、輸出契約或渲染 HTML）");
 
-      const existing = new Set(draftSchemes.map((item) => item.name));
-      const renamed = imported.map((item) => {
+      // 名字照加進去那一刻的清單比：前一份還在讀就又匯入一份，也不會撞名
+      const rename = (existing: Set<string>) => imported.map((item) => {
         if (!existing.has(item.name)) { existing.add(item.name); return item; }
         let n = 2;
         while (existing.has(`${item.name} ${n}`)) n += 1;
@@ -258,9 +259,9 @@ function SchemeEditor({
         existing.add(name);
         return { ...item, name };
       });
-      setDraftSchemes((items) => [...items, ...renamed]);
-      setDraftId(renamed[0].id);
-      setPreviewHtml(renamed[0].renderHtml || "");
+      setDraftSchemes((items) => [...items, ...rename(new Set(items.map((item) => item.name)))]);
+      setDraftId(imported[0].id);
+      setPreviewHtml(imported[0].renderHtml || "");
     } catch (err) {
       alert(err instanceof Error ? err.message : "匯入失敗，請重試");
     }
@@ -440,10 +441,11 @@ export function StorySettingsPage(props: StorySettingsPageProps) {
   const readWallpaper = (file?: File) => {
     if (!file || !file.type.startsWith("image/")) return;
     const reader = new FileReader();
-    reader.onload = () => props.onUiPrefsChange({ ...props.uiPrefs, wallpaper: typeof reader.result === "string" ? reader.result : undefined });
+    reader.onload = () => props.onUiPrefsChange({ wallpaper: typeof reader.result === "string" ? reader.result : undefined });
     reader.readAsDataURL(file);
   };
 
+  const fontPickRef = useRef(0);
   const readCustomFont = (file?: File) => {
     if (!file) return;
     const supported = /\.(?:ttf|otf|woff2?)$/i.test(file.name) || file.type.startsWith("font/") || file.type === "application/font-woff";
@@ -455,12 +457,14 @@ export function StorySettingsPage(props: StorySettingsPageProps) {
       window.alert("字型檔案不能超過 8MB，建議使用精簡後的 WOFF2 字型");
       return;
     }
+    const pick = ++fontPickRef.current;
     const reader = new FileReader();
+    reader.onerror = () => { if (pick === fontPickRef.current) window.alert("這個字型檔案讀不出來，換一個或再選一次"); };
     reader.onload = () => {
-      if (typeof reader.result !== "string") return;
+      // 只認最後選的那個；只改字型這幾格，讀的時候改過的其他設定不蓋回去
+      if (typeof reader.result !== "string" || pick !== fontPickRef.current) return;
       setFontUrlDraft("");
       props.onUiPrefsChange({
-        ...props.uiPrefs,
         customFontDataUrl: reader.result,
         customFontUrl: undefined,
         customFontName: file.name,

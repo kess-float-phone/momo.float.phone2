@@ -2,6 +2,7 @@
 // 從上一段的結尾接、只按繼續時自己往前推進、列出前文用過的描述不再寫。全部是純函式，不打 API。
 // 夢自己管前文長度；劇情、線下、漫卷照她在記憶設定裡的短期範圍，這裡只把塞不下的換成摘要、不多送。
 import { estimateTokens } from "./token-counter";
+import { isStoryAside } from "./story-file";
 
 /** 前文最多帶多少（估算 token）：約九萬個中文字，一般的夢、劇情到不了；常見模型的上限都裝得下 */
 export const STORY_HISTORY_TOKEN_BUDGET = 60_000;
@@ -12,7 +13,7 @@ export const STORY_TAIL_CHARS = 200;
 export function storyTail(text: string, max = STORY_TAIL_CHARS): string {
   const full = text.trim();
   if (full.length <= max) return full;
-  const cut = full.slice(-max);
+  const cut = full.slice(-max).replace(/^[\uDC00-\uDFFF]/, ""); // 開頭不留半個字
   const start = /[。！？\n]+[」』）]*\s*/.exec(cut);
   const from = start && start.index + start[0].length < max * 0.6 ? start.index + start[0].length : 0;
   return `…${cut.slice(from).trimStart()}`;
@@ -232,7 +233,7 @@ export function collectUsedPhrases({ texts, names, others = [], persona = "", la
   const fixedText = fixed.map(line => line.replace(nameRx, "\u0001"));
   const allowed = (text: string) => !latest.includes(text) && !fixedText.some(line => line.includes(text));
 
-  const metaphor = pick(similes(plain).filter(hit => allowed(hit.text)), 6);
+  const metaphor = pick(similes(plain).filter(hit => !hit.text.includes("\u0001") && allowed(hit.text)), 6);
   const using = plain.slice(-2);
   const held = (text: string) => using.some(last => inUse(text, last));
   const personaRuns = runsOf(clean(persona).replace(nameRx, "\u0001"));
@@ -290,8 +291,10 @@ export function usedPhrasesNote(input: UsedPhraseInput): string {
 
 /** 模型回的原文裡只留正文：去掉思考、摘要、狀態列、小劇場、選項和標籤，段落保留 */
 export function storyProseOf(raw: string): string {
-  const inner = /<content>([\s\S]*?)(?:<\/content>|$)/i.exec(raw);
-  return (inner ? inner[1] : raw)
+  // 思考先拿掉（沒收尾的收到正文為止）：裡面舉例寫的 <content> 不是正文
+  const said = raw.replace(/<(think|thinking)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, "\n").replace(/<think(?:ing)?\b[^>]*>[\s\S]*?(?=<content\b|$)/gi, "\n");
+  const inner = /<content>([\s\S]*?)(?:<\/content>|$)/i.exec(said);
+  return (inner ? inner[1] : said)
     .replace(/<(think|thinking|summary|story_status|story_theater|status|theater|options|style|script)\b[^>]*>[\s\S]*?<\/\1>/gi, "\n")
     .replace(/<[^>]+>/g, "\n")
     .replace(/[ \t]+\n/g, "\n")
@@ -356,12 +359,23 @@ const FOLD_QUOTE_SHARE = 0.4;
 
 /** 改口、作廢、約定、交代以後怎麼做：摘要漏了這種，之後就會照舊的走 */
 const LASTING = /更正|作廢|取消|不算數|改成|改為|改到|改在|改約|換成|不要再|別再|以後|從現在起|記住|記好|約好|說好|答應|一言為定|不准|禁止|暗號|密碼/;
+/** 太長時留頭尾，中間改口、作廢、約定的那一句也留著 */
+function keepLasting(text: string): string {
+  if (text.length <= 160) return text;
+  const cut = (from: number, to: number) => text.slice(from, to).replace(/^[\uDC00-\uDFFF]|[\uD800-\uDBFF]$/g, "");
+  const at = text.search(LASTING);
+  if (at < 80 || at >= text.length - 78) return `${cut(0, 80)}…${cut(text.length - 78, text.length)}`;
+  const from = Math.max(50, at - 20), to = Math.min(text.length - 48, at + 38);
+  return `${cut(0, 50)}…${cut(from, to)}…${cut(text.length - 48, text.length)}`;
+}
 /** 前文塞不下時要留原話的那幾句。all：她說的每一句都留（漫卷：選了哪個選項） */
 export function keptWords(message: { role?: string; content: string }, userName: string, all = false): string | undefined {
   if (message.role !== "user") return undefined;
   const text = message.content.replace(/\s+/g, " ").trim();
   if (!text || isStoryContinueOnly(text) || (!all && !LASTING.test(text))) return undefined;
-  return `${userName}說：「${text.length > 160 ? `${text.slice(0, 80)}…${text.slice(-78)}` : text}」`;
+  const words = keepLasting(text);
+  // 整句寫在括號裡的是給模型的場外指示，不是她在故事裡說的話
+  return isStoryAside(message.content.trim()) ? `${userName}的場外指示：${words}` : `${userName}說：「${words}」`;
 }
 
 /**

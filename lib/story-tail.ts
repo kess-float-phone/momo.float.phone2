@@ -15,12 +15,11 @@ export function isBlankStoryTail(content: string): boolean {
     .replace(/<[^>]*>/g, " ")
     .replace(/&nbsp;/gi, " ");
   return text.split(/\n+/).every((line) => {
-    const value = line
+    // 一格一格看：同一行兩格都寫「無」也是空的
+    return line
       .split(/\s{2,}|\t/)
-      .map((cell) => cell.replace(/^[^｜|:：\n]{0,12}[｜|:：]/, ""))
-      .join("")
-      .replace(/[\s\p{P}\p{S}]/gu, "");
-    return !value || PLACEHOLDER.test(value);
+      .map((cell) => cell.replace(/^[^｜|:：\n]{0,12}[｜|:：]/, "").replace(/[\s\p{P}\p{S}]/gu, ""))
+      .every((value) => !value || PLACEHOLDER.test(value));
   });
 }
 

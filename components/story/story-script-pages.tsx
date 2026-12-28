@@ -142,6 +142,8 @@ function WorldPage({ messages, session, hideSpoilers, onWorld }: { messages: Sto
     const clean = (text = "") => text.replace(/\s+/g, " ").trim();
     const next: StoryWorldValue = { kind: value.kind, who: clean(value.who), ...(value.to ? { to: clean(value.to) } : {}), text: clean(value.text) };
     const ready = Boolean(next.who && (next.text || value.kind === "open") && (next.to || (value.kind !== "person" && value.kind !== "relation")));
+    /** 改了字還沒按「改好了」就鎖：連改的一起鎖 */
+    const edited = item && ready && (next.who !== item.who || (next.to ?? "") !== (item.to ?? "") || next.text !== item.text) ? { ...item, ...next, mine: true } : item;
     const from = item?.from && !item.mine ? pages.get(item.from)?.message : check ? pages.get(check.from)?.message : undefined;
     return (
       <div className="story-sheet-edit story-world-edit" key="editor">
@@ -162,7 +164,7 @@ function WorldPage({ messages, session, hideSpoilers, onWorld }: { messages: Sto
         {from ? <p className="story-world-from">第 {pages.get(from.id)?.page} 段：{(from.renderedContent || from.rawContent).replace(/<[^>]*>/g, "").replace(/[*_#]/g, "").replace(/\s+/g, " ").trim().replace(/^([\s\S]{60})[\s\S]+$/, "$1…")}</p> : null}
         <div onMouseDown={(event) => event.preventDefault()}>
           {item ? <button type="button" onClick={() => save(removeStoryWorldItem(edits, item))}>刪掉</button> : null}
-          {item ? <button type="button" aria-pressed={Boolean(item.locked)} onClick={() => save(lockStoryWorldItem(edits, item, !item.locked))}>{item.locked ? "解開鎖" : "鎖住"}</button> : null}
+          {item ? <button type="button" aria-pressed={Boolean(item.locked)} onClick={() => save(lockStoryWorldItem(edits, edited!, !item.locked))}>{item.locked ? "解開鎖" : "鎖住"}</button> : null}
           {check ? <button type="button" onClick={() => save(removeStoryWorldItem(edits, check))}>不用記</button> : null}
           <button type="button" onClick={() => setDraft(null)}>取消</button>
           <button type="button" data-on="" disabled={!ready} onClick={() => save(saveStoryWorldItem(check ? removeStoryWorldItem(edits, check) : edits, items, next, item?.id))}>{item ? "改好了" : "記下來"}</button>
@@ -177,7 +179,7 @@ function WorldPage({ messages, session, hideSpoilers, onWorld }: { messages: Sto
     </label>
   );
   if (!session.worldOn && !items.length && !checks.length) return <><p className="story-sheet-none">這一局還沒開始記。</p>{toggle}</>;
-  const visibleChecks = hideSpoilers ? checks.filter((check) => check.guess?.kind !== "secret" && check.guess?.kind !== "open" && !/^(?:秘密|祕密|未了)/.test(check.raw)) : checks;
+  const visibleChecks = hideSpoilers ? checks.filter((check) => check.guess?.kind !== "secret" && check.guess?.kind !== "open" && !/^[\s\p{P}\p{S}]*(?:秘密|祕密|未了)/u.test(check.raw)) : checks;
   return (
     <>
       {visibleChecks.length ? (

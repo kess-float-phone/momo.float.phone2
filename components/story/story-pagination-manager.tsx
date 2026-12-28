@@ -145,10 +145,13 @@ export function StoryPaginationManager(props: StoryPaginationManagerProps) {
     setTagDraft("");
   };
 
+  const avatarPickRef = useRef(0);
   const changeStoryAvatar = async (file?: File) => {
     if (!file || !mainSession) return;
+    const pick = ++avatarPickRef.current;
     try {
       const avatar = await fileToUserAvatarDataUrl(file);
+      if (pick !== avatarPickRef.current) return; // 等的時候又換了一張、或按了恢復預設
       props.onSessionUpdate(mainSession.id, { storyAvatar: avatar });
     } catch {
       window.alert("劇情頭像處理失敗，請換一張圖片重試");
@@ -219,7 +222,7 @@ export function StoryPaginationManager(props: StoryPaginationManagerProps) {
           <span><strong>為目前{activeGroup ? "多人組" : "角色"}設定單獨頭像</strong><small>從相簿選取，只用在目前的劇情</small></span>
           <ChevronRightIcon width={17} />
         </button>
-        {mainSession?.storyAvatar ? <button type="button" className="story-owner-avatar-reset" onClick={() => props.onSessionUpdate(mainSession.id, { storyAvatar: undefined })}>恢復預設</button> : null}
+        {mainSession?.storyAvatar ? <button type="button" className="story-owner-avatar-reset" onClick={() => { avatarPickRef.current += 1; props.onSessionUpdate(mainSession.id, { storyAvatar: undefined }); }}>恢復預設</button> : null}
         <input ref={storyAvatarInputRef} type="file" accept="image/*" className="hidden" onChange={(event) => {
           void changeStoryAvatar(event.target.files?.[0]);
           event.target.value = "";
@@ -268,7 +271,7 @@ export function StoryPaginationManager(props: StoryPaginationManagerProps) {
                     </button>
                   ))}
                   <label><input value={tagDraft} maxLength={12} placeholder="新增標籤" onChange={(event) => setTagDraft(event.target.value)} onKeyDown={(event) => {
-                    if (event.key === "Enter") { event.preventDefault(); addTag(); }
+                    if (event.key === "Enter" && !event.nativeEvent.isComposing) { event.preventDefault(); addTag(); }
                   }} /><PlusIcon width={16} role="button" aria-label="加入標籤" onClick={(event) => { if (tagDraft.trim()) { event.preventDefault(); addTag(); } }} /></label>
                 </div>
               </div>
