@@ -1,0 +1,86 @@
+import "fake-indexeddb/auto";
+import "../memory/helpers/env";
+import "../../lib/chat-storage";
+import test from "node:test";
+import assert from "node:assert/strict";
+import * as t from "../../lib/threads-client";
+import {kvGet,kvSet,kvRemove} from "../../lib/kv-db";
+const A="float_threads_auth_v1",P="float_threads_posts_v1",O="float_threads_posts_owner_v1",R="float_threads_replies_v1";
+const write=(key:string,obj:any)=>kvSet(key,JSON.stringify(obj));
+const auth=(token="A",savedAt=Date.now(),extra:any={})=>write(A,{token,username:token,savedAt,...extra});
+const single=(text="舊文章",id="p")=>({id,text,timestamp:new Date().toISOString()});
+const saved=(name="A")=>{auth(name);kvSet(O,name);write(P,[single()])};
+const reply=(text="答案",extra:any={}):t.ThreadsReply=>({id:"r",text,postId:"p",createdAt:Date.now(),characterId:"c",characterName:"晴",...extra});
+const proxy=(fn:(x:any)=>any)=>globalThis.fetch=async(_,init)=>{const result=await fn(JSON.parse(String(init?.body)));return result instanceof Response?result:Response.json(result)};
+const wait=()=>{let finish!:(value?:any)=>void;const pending=new Promise<any>(r=>finish=r);return {pending,finish}};
+const week=7*86400000;
+const get=t.fetchThreadsPosts,cache=t.loadCachedThreadsPosts,load=t.loadThreadsAuth,connect=t.connectThreads,unlink=t.clearThreadsAuth;
+test.beforeEach(()=>{for(const key of [A,P,O,R])kvRemove(key);proxy(({action,token})=>action==="profile"?{profile:{username:token}}:action==="posts"?{posts:[single(token,token)]}:{accessToken:null})});
+
+import {POST} from "../../app/api/threads/route";
+import {loadCrossAppItems} from "../../lib/cross-app-timeline";
+import {collectPeekSummaries} from "../../lib/peek-phone";
+const cross=(nowMs=Date.now(),afterTimestamp?:string)=>loadCrossAppItems("c",{enabled:{threads:true},userName:"小滿",nowMs,afterTimestamp});
+const peek=()=>collectPeekSummaries(["threads"]).threads;
+const post=(action:string,token="mock",limit?:any)=>POST(new Request("http://local.test/api/threads",{method:"POST",body:JSON.stringify({action,token,limit})}));
+function local(up:(url:URL)=>any){
+ globalThis.fetch=async(url,init)=>{
+ if(String(url)==="/api/threads")return POST(new Request("http://local.test/api/threads",init));
+ const r=await up(new URL(String(url)));return r instanceof Response?r:Response.json(r)
+ };
+}
+test("對照 TH1 清除不同帳號快取",async()=>{await connect(" A ");await get();unlink();await connect("B");assert.equal(load()?.username,"B");assert.deepEqual(cache(),[])});
+test("對照 TH2 慢回資料",async()=>{saved();proxy(async()=>{unlink();auth("B");write(P,[single("B","b")]);kvSet(O,"B");return {posts:[single("A")]}});assert.equal((await get())[0].id,"b");assert.equal(cache()[0].id,"b")});
+test("TR01 上游沒有貼文欄位",async()=>{saved();local(()=>({}));await assert.rejects(get)});
+test("TR02 上游非陣列",async()=>{saved();local(()=>({data:{}}));await get().catch(()=>{});assert.equal(cache()[0]?.text,"舊文章")});
+test("TR03 全部缺編號",async()=>{saved();local(()=>({data:[null,{text:"花"}]}));await get().catch(()=>{});assert.equal(cache()[0]?.text,"舊文章")});
+test("對照 正常空陣列應更新",async()=>{saved();local(()=>({data:[]}));assert.deepEqual(await get(),[]);assert.deepEqual(cache(),[])});
+test("TR04 不完整個人資料",async()=>{local(()=>({}));await assert.rejects(()=>connect("dummy"))});
+test("TR05 新帳戶缺名稱仍沿用",async()=>{saved();unlink();local(()=>({id:"new"}));await connect("dummy").catch(()=>{});assert.ok(!load()||!cache().length)});
+test("TR06 帳戶更名交接",async()=>{saved();unlink();local(()=>({id:"different-account",username:"A"}));await connect("mockB");assert.deepEqual(cache(),[])});
+test("TR07 舊無主快取",async()=>{write(P,[single()]);await connect("B");assert.deepEqual(cache(),[])});
+test("TR08 備份恢復後快取與連結帳號不同",()=>{saved();auth("B");assert.deepEqual(cache(),[])});
+test("TR09 跨 App 讀他人快取",()=>{saved();auth("B");assert.deepEqual(cross(),[])});
+test("TR10 查手機讀他人快取",()=>{saved();auth("B");assert.equal(peek(),undefined)});
+test("TR11 切換帳號後仍記得前人的回覆",async()=>{saved();t.addThreadsReply(reply("回覆給甲的門牌"));unlink();await connect("B");assert.deepEqual(cross(),[])});
+test("TR12 中斷後查手機",()=>{saved();unlink();assert.equal(peek(),undefined)});
+test("TR13 中斷後時間軸",()=>{saved();unlink();assert.deepEqual(cross(),[])});
+test("TR14 同帳號慢資料蓋新資料",async()=>{saved();const gate=wait();let n=0;proxy(()=>++n===1?gate.pending:{posts:[single("新")]});const p=get();await Promise.resolve();await get();gate.finish({posts:[single("舊")]});await p;assert.equal(cache()[0].text,"新")});
+test("TR15 更新期間解除連結還拿貼文",async()=>{auth("A",Date.now()-week);const calls:string[]=[];proxy(({action})=>{calls.push(action);if(action==="refresh"){unlink();return {accessToken:"new"}}return {posts:[]}});await get().catch(()=>{});assert.deepEqual(calls,["refresh"])});
+test("TR16 解除後仍把貼文還給舊畫面",async()=>{saved();proxy(()=>{unlink();return {posts:[single()]}});assert.deepEqual(await get().catch(()=>[]),[])});
+test("TR17 延長期間斷開但連結仍報成功",async()=>{proxy(({action})=>{if(action==="profile")return {profile:{username:"A"}};unlink();return {accessToken:"new"}});await assert.rejects(()=>connect("A"))});
+test("TR18 早點連結晚到",async()=>{const g=wait();proxy(({action,token})=>action==="profile"?token==="A"?g.pending:{profile:{username:"B"}}:{});const first=connect("A");await connect("B");g.finish({profile:{username:"A"}});await first.catch(()=>{});assert.equal(load()?.username,"B")});
+test("TR19 已到期仍跳過更新",async()=>{auth("A",Date.now(),{expiresAt:Date.now()-1});const seen:string[]=[];proxy(({action})=>{seen.push(action);return {accessToken:"B",posts:[]}});await get();assert.equal(seen[0],"refresh")});
+test("TR20 延長丟回全空白",async()=>{saved();local(()=>({access_token:"   ",expires_in:3600}));await t.refreshThreadsTokenIfDue(load()!,true);assert.equal(load()?.token,"A")});
+test("TR21 續期命中失敗就每次刷新都重試",async()=>{auth("A",Date.now()-week);let calls=0;proxy(({action})=>{if(action==="refresh")calls++;return {posts:[]}});await get();await get();assert.equal(calls,1)});
+test("對照 7 天整、差 1ms 與超過",async()=>{const now=Date.now,at=now();try{Date.now=()=>at;let n=0;proxy(()=>{n++;return {accessToken:"ok"}});for(const offset of [-1,0,1]){auth("A",at-week-offset);await t.refreshThreadsTokenIfDue(load()!);assert.equal(n,offset+1)}}finally{Date.now=now}});
+test("對照 輸入空白、貼上換行與長度",async()=>{local(()=>({username:"T"}));for(const tok of ["","   ","\n","a\nb","a".repeat(1025)])assert.equal((await post("profile",tok)).status,400);assert.equal((await post("profile"," "+"a".repeat(1024)+"\n")).status,200)});
+test("對照 代理上限",async()=>{const seen:number[]=[];local(u=>{seen.push(Number(u.searchParams.get("limit")));return {data:[]}});for(const v of [undefined,0,-2,1.5,50,51,1000])await post("posts","mock",v);assert.deepEqual(seen,[25,1,1,2,50,50,50])});
+for(const [k,v,w] of [["TR22","",25],["TR23","1,000",50],["TR24","１０",10]] as const)test(k+" limit "+v,async()=>{let got="";local(u=>{got=u.searchParams.get("limit")!;return {data:[]}});await post("posts","mock",v);assert.equal(Number(got),w)});
+test("TR25 未帶錯誤碼的 401",async()=>{local(()=>Response.json({error:{message:"無效"}},{status:401}));assert.equal((await post("posts")).status,401)});
+test("對照 伺服器過期代碼、網路和空回應",async()=>{local(()=>({error:{code:190}}));assert.equal((await post("profile")).status,401);local(()=>{throw new Error("斷線")});assert.equal((await post("posts")).status,504);local(()=>new Response(""));assert.equal((await post("posts")).status,502)});
+const normalize=(...ids:any[])=>t.normalizeThreadsPosts(ids.map(id=>({id}))).map(p=>p.id);
+test("TR26 清單重號",()=>assert.deepEqual(normalize(0,"0"),["0"]));
+test("TR27 空白編號",()=>assert.deepEqual(normalize(" \n "," p "),["p"]));
+test("TR28 不安全數字",()=>assert.deepEqual(normalize(Number("9007199254740993")),[]));
+test("TR29 壞回覆讀入",()=>{write(R,[null,{},reply()]);assert.equal(t.loadThreadsReplies().length,1)});
+test("TR30 存成空字",()=>{t.addThreadsReply(reply(" \n "));assert.deepEqual(t.loadThreadsReplies(),[])});
+test("TR31 重覆寫入",()=>{const r=reply();t.addThreadsReply(r);t.addThreadsReply(r);assert.equal(t.loadThreadsReplies().length,1)});
+test("TR32 上限撞號",()=>{for(let i=0;i<20;i++)t.addThreadsReply(reply(String(i),{id:String(i)}));assert.equal(t.addThreadsReply(reply("新",{id:"0"})).length,20)});
+test("對照 20/21 另一文不受影響",()=>{t.addThreadsReply(reply("後天",{postId:"別篇"}));for(let i=0;i<20;i++)t.addThreadsReply(reply(String(i),{id:String(i)}));assert.equal(t.loadThreadsReplies().length,21);const result=t.addThreadsReply(reply("21",{id:"21"}));assert.equal(result.length,21);assert.equal(result[0].postId,"別篇");assert.equal(result[1].id,"1")});
+test("TR33 刪除事件",()=>{let n=0;const changed=()=>n++;t.addThreadsReply(reply());window.addEventListener(t.THREADS_REPLIES_CHANGED_EVENT,changed);t.deleteThreadsReply("r");window.removeEventListener(t.THREADS_REPLIES_CHANGED_EVENT,changed);assert.equal(n,1)});
+for(const [k,a,b] of [["TR34","-5 度","5 度"],["TR35","1.5 公里","15 公里"],["TR36","我支持👍","我支持👎"],["TR37","星期五？","星期五！"],["TR38","3+4","3×4"]])
+ test(k+" 回覆意思不同 "+a+" vs "+b,()=>assert.equal(t.isRepeatedReply([reply(a)],reply(b)),false));
+test("對照 同一人同篇和別篇",()=>{assert.ok(t.isRepeatedReply([reply("好呀。")],reply(" 好呀！")));assert.ok(!t.isRepeatedReply([reply()],reply("答案",{characterId:"b"})));assert.ok(!t.isRepeatedReply([reply()],reply("答案",{postId:"b"})))});
+const now=Date.parse("2028-03-01T00:00:00+08:00");
+const ago=(seconds:number)=>t.threadsTimeAgo(new Date(now-seconds*1000).toISOString(),now);
+for(const [k,sec,want] of [["TR39",-3600,"1 小時後"],["TR40",30,"剛剛"],["TR41",3570,"59 分鐘前"],["TR42",84570,"23 小時前"],["TR43",127800,"1 天前"]] as const)
+ test(k+" "+sec+" 秒",()=>assert.equal(ago(sec),want));
+test("對照 時間空、跨月、跨週與年",()=>{assert.deepEqual([t.threadsTimeAgo("bad"),ago(0),ago(60),ago(3600),ago(86400),t.threadsTimeAgo("2026-12-27T15:59:00+0000",Date.parse("2026-12-28T00:00:00+08:00")),t.threadsTimeAgo("2026-12-31T15:59:00Z",Date.parse("2027-01-01T00:00:00+08:00"))],["","剛剛","1 分鐘前","1 小時前","1 天前","1 分鐘前","1 分鐘前"])});
+test("TR44 29 天半前過早顯示絕對日期",()=>assert.equal(ago(29*86400+12*3600),"29 天前"));
+test("TR45 同分留最新五則",()=>{write(R,Array.from({length:6},(_,i)=>reply(String(i),{id:String(i),createdAt:now})));assert.equal(cross(now).at(-1)?.id,"threads_reply_5")});
+test("TR46 未來資料擠掉最近一筆",()=>{write(R,[reply("現在",{createdAt:now}),...Array.from({length:60},(_,i)=>reply(String(i),{postId:String(i),id:String(i),createdAt:now+1}))]);assert.equal(cross(now).length,1)});
+test("TR47 異常日期使同來源全丟",()=>{saved();write(P,[single(),{id:"b",timestamp:123}]);assert.equal(cross().length,1)});
+test("TR48 查手機表情",()=>{saved();write(P,[single("甲".repeat(22)+"😂尾")]);assert.ok(peek()!.isWellFormed())});
+test("TR49 短期表情",()=>{saved();write(P,[single("甲".repeat(78-"小滿在脆發文：「".length)+"😂")]);assert.ok(cross()[0].summary.isWellFormed())});
+test("對照 三日邊界和上次整理",()=>{const at=now-3*86400000;write(R,[-1,0,1].map(d=>reply("a",{createdAt:at+d,id:String(d)})));assert.equal(cross(now).length,2);assert.equal(cross(now,new Date(at).toISOString()).length,1)});
