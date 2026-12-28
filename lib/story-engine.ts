@@ -1,3 +1,4 @@
+import { isStoryFailureNotice } from "./story-failure";
 import { llmCutReason, type LlmCut } from "./llm-cut";
 import { nextPaint } from "./next-paint";
 import { loadCharacters } from "./character-storage";
@@ -22,7 +23,7 @@ import { describeScheduleNow } from "./schedule-now";
 import { characterWeekStart, scheduleTimeZoneOf } from "./char-routine";
 import { parseStoryResponse } from "./story-parser";
 import { STORY_PARSER_VERSION } from "./story-parser";
-import { STORY_TAIL_TAGS } from "./story-tail";
+import { STORY_TAIL_TAGS, stripStorySummary } from "./story-tail";
 import { loadStoryMessages, loadStorySessions, replaceStoryMessages, resolveActiveStorySchemes,
   effectiveStorySettings, upgradeStoryProsePrompt, upgradeStoryTailPrompt, type StoryCharacterSettings, type StoryMessage } from "./story-storage";
 import type { ChatMessage } from "./chat-storage";
@@ -34,7 +35,7 @@ import { currentSummary, foldDroppedTurns, keptWords, storyTurnNotes } from "./s
 import { buildStoryFilePrompt, extractStoryExtras, type StoryExtras, type StoryFileEdit, type StoryFileItem } from "./story-file";
 import { buildStoryWorldPrompt, extractStoryWorld, type StoryWorldEdit, type StoryWorldItem, type StoryWorldOp } from "./story-world";
 import type { StoryScriptState } from "./story-scripts";
-import { resolveContextRangeMode } from "./context-range";
+import { resolveContextHistoryLimit, resolveContextRangeMode } from "./context-range";
 import { fillCardNames } from "./user-macro";
 import { BOUND_API_GONE_MESSAGE, NO_API_MESSAGE } from "./provider-error-text";
 
@@ -177,16 +178,20 @@ function stripContextExcludedTags(text: string, excludedTags?: string): string {
   if (tags.length === 0) return text;
 
   const tagAlternation = tags.map(escapeTagName).join("|");
-  const rx = new RegExp(`<(${tagAlternation})>[\\s\\S]*?<\\/\\1>`, "gi");
-  return text.replace(rx, "").replace(/\n{3,}/g, "\n\n").trim();
+  // 開頭標籤帶屬性的也算；寫到一半沒收尾的，拿掉到下一個欄位為止
+  const rx = new RegExp(`<(${tagAlternation})(?=[\\s>/])[^>]*>[\\s\\S]*?<\\/\\1\\s*>`, "gi");
+  const open = new RegExp(`<(?:${tagAlternation})(?=[\\s>/])[^>]*>[\\s\\S]*?(?=<(?:content|summary|story_status|story_theater|his_side|story_file|story_ending|story_world)\\b|</content>|$)`, "gi");
+  return text.replace(rx, "").replace(open, "").replace(/\n{3,}/g, "\n\n").trim();
 }
 
-function toHistoryMessage(message: StoryMessage, contextExcludedTags?: string): ChatMessage {
+function toHistoryMessage(message: StoryMessage, contextExcludedTags?: string, summaryTag?: string): ChatMessage {
+  // 她改過正文、摘要還是舊版的事：那段摘要不跟著送，不然新舊兩種說法一起進去
+  const raw = message.summaryStale ? stripStorySummary(message.rawContent, summaryTag) : message.rawContent;
   return {
     id: message.id,
     sessionId: message.sessionId,
     role: message.role,
-    content: stripContextExcludedTags(message.rawContent, contextExcludedTags),
+    content: stripContextExcludedTags(raw, contextExcludedTags),
     status: "sent",
     createdAt: message.createdAt,
   };
@@ -346,9 +351,12 @@ async function buildStoryPromptMessages(
   }
 
   const userIdentity = resolveUserIdentity(characterId, "story");
-  const historyMessages = keepLatestStoryStatus(history.map((message) => toHistoryMessage(message, contextExcludedTags)));
+  // 「生成失敗」那幾行是畫面上的提示，不是故事
+  const told = keepLatestStoryStatus(history.filter((message) => !isStoryFailureNotice(message)).map((message) => toHistoryMessage(message, contextExcludedTags, preset?.story_summary_tag)));
   const memConfig = loadMemoryConfig();
   const independent = Boolean(storyMemory?.independent);
+  // 獨立分線不走短期記憶那一套，她自訂的「最近幾則」在這裡照樣算
+  const historyMessages = independent && resolveContextRangeMode(memConfig) === "manual" ? told.slice(-resolveContextHistoryLimit(memConfig)) : told;
   const context = independent
     ? {
       recentBlocks: [],

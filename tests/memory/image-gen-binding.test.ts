@@ -201,3 +201,20 @@ test("數字欄位離開時才整理：空白保留原值，超出範圍才收�
     assert.equal(settleNumberDraft("500", 900, { min: 64, max: 32768, integer: true }), 500);
     assert.equal(settleNumberDraft("6.5", 6, { min: 1, max: 30 }), 6.5);
 });
+
+test("圖做好了但網址下載不到：不自動再送一次生圖；她再按一次才改走伺服器", async () => {
+    page({ openaiPresets: [openai("blocked", { requestMode: "server" })], activeOpenAiPresetId: "blocked" });
+    const real = globalThis.fetch, sent: string[] = [];
+    globalThis.fetch = (async (url: string, init?: RequestInit) => {
+        if (init?.method !== "POST") throw new TypeError("Failed to fetch");
+        sent.push(String(url));
+        return Response.json({ data: [{ url: "https://cdn.fake.local/a.png" }] });
+    }) as typeof fetch;
+    try {
+        const press = () => generateImageFromConfiguredApi({ description: "貓" }).then(() => "", (error: Error) => error.message);
+        assert.match(await press(), /圖已經做好.*再按一次/);
+        assert.equal(sent.length, 1);
+        await press();
+        assert.deepEqual([sent.length, sent[1].includes("/api/image-generation")], [2, true]);
+    } finally { globalThis.fetch = real; }
+});

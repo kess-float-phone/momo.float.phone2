@@ -54,7 +54,9 @@ function StoryFoldBlock({ label, content, scopeClass, children }: {
     children: ReactNode;
 }) {
     const canTranslate = /^(think|thinking)$/i.test(label.trim());
-    const [translation, setTranslation] = useState<string | null>(null);
+    // 記得是哪一段的翻譯：內容換掉就不算數
+    const [translated, setTranslated] = useState<{ of: string; text: string } | null>(null);
+    const translation = translated?.of === content ? translated.text : null;
     const [translating, setTranslating] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [viewMode, setViewMode] = useState<"both" | "zh" | "orig">("both");
@@ -69,7 +71,7 @@ function StoryFoldBlock({ label, content, scopeClass, children }: {
         setError(null);
         try {
             const result = await translateReasoningText(content);
-            if (result.content) { setTranslation(result.content); setViewMode("both"); }
+            if (result.content) { setTranslated({ of: content, text: result.content }); setViewMode("both"); }
             else setError(result.error || "翻譯失敗，請重試");
         } catch {
             setError("翻譯失敗，請重試");
@@ -129,6 +131,9 @@ function StoryFoldBlock({ label, content, scopeClass, children }: {
         </details>
     );
 }
+
+/** 截壞的半個表情會讓編碼整段出錯：先拿掉 */
+const encodeSpoken = (text: string): string => encodeURIComponent(text.replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, ""));
 
 function splitContent(text: string): Segment[] {
     if (!text) return [];
@@ -235,7 +240,9 @@ function MarkdownSegment({
     playingVoiceSegmentId?: string | null;
 }) {
     const html = useMemo(() => {
-        const voicePlaceholders: Array<{ token: string; html: string }> = [];
+        const voicePlaceholders: Array<{ token: string; html: string; raw: string }> = [];
+        /** 場景名、標籤屬性裡的引號：照原字，不做成對白 */
+        const unquoted = (text: string) => text.replace(/STORYVOICEPLACEHOLDER(\d+)END/g, (_whole, index: string) => voicePlaceholders[Number(index)]?.raw ?? "");
         const semanticPlaceholders: Array<{ token: string; html: string }> = [];
         let voiceIndex = 0;
         const customTagPlaceholders: Array<{ token: string; html: string }> = [];
@@ -258,13 +265,14 @@ function MarkdownSegment({
                 const id = `${voiceIdPrefix}:${voiceIndex++}`;
                 const token = `STORYVOICEPLACEHOLDER${voicePlaceholders.length}END`;
                 const speakerAttr = parsed.speaker
-                    ? ` data-story-voice-speaker="${escapeHtmlAttribute(encodeURIComponent(parsed.speaker))}"`
+                    ? ` data-story-voice-speaker="${escapeHtmlAttribute(encodeSpoken(parsed.speaker))}"`
                     : "";
                 // 播放態不參與 HTML 生成（高亮與按鈕狀態由下方 DOM effect 切換）：
                 // 朗讀逐句切換時不再重跑整條 markdown/regex 管線，萬字正文也不會卡死
                 voicePlaceholders.push({
                     token,
-                    html: `<span class="story-voice-segment story-dialogue" data-story-voice-segment="${escapeHtmlAttribute(id)}" data-story-voice-text="${escapeHtmlAttribute(encodeURIComponent(parsed.text))}"${speakerAttr}>「${escapeHtmlAttribute(parsed.text)}」<button type="button" class="story-voice-play" data-story-voice-play="${escapeHtmlAttribute(id)}" aria-label="朗讀這句對白" title="播放"><span aria-hidden="true">▶</span></button></span>`,
+                    raw: _whole,
+                    html: `<span class="story-voice-segment story-dialogue" data-story-voice-segment="${escapeHtmlAttribute(id)}" data-story-voice-text="${escapeHtmlAttribute(encodeSpoken(parsed.text))}"${speakerAttr}>「${escapeHtmlAttribute(parsed.text)}」<button type="button" class="story-voice-play" data-story-voice-play="${escapeHtmlAttribute(id)}" aria-label="朗讀這句對白" title="播放"><span aria-hidden="true">▶</span></button></span>`,
                 });
                 return token;
             })
@@ -272,7 +280,7 @@ function MarkdownSegment({
             // 裡面帶 Markdown 或 HTML 的不包，照原本的管線處理
             : source.replace(/「([^」\n*_~<>`]+)」/g, (_whole, inner: string) => {
                 const token = `STORYVOICEPLACEHOLDER${voicePlaceholders.length}END`;
-                voicePlaceholders.push({ token, html: `<span class="story-dialogue">「${escapeHtmlAttribute(inner)}」</span>` });
+                voicePlaceholders.push({ token, raw: _whole, html: `<span class="story-dialogue">「${escapeHtmlAttribute(inner)}」</span>` });
                 return token;
             });
 
@@ -280,7 +288,7 @@ function MarkdownSegment({
             const token = `STORYSCENEPLACEHOLDER${semanticPlaceholders.length}END`;
             semanticPlaceholders.push({
                 token,
-                html: `<div class="story-scene"><span aria-hidden="true">— </span>${escapeHtmlAttribute(label.trim())}<span aria-hidden="true"> —</span></div>`,
+                html: `<div class="story-scene"><span aria-hidden="true">— </span>${escapeHtmlAttribute(unquoted(label).trim())}<span aria-hidden="true"> —</span></div>`,
             });
             return token;
         });
@@ -295,7 +303,7 @@ function MarkdownSegment({
             // 不轉義 innerHTML，允許使用者在方案裡直接寫 <div class="..."> 等 HTML
             customTagPlaceholders.push({
                 token,
-                html: `<${tagName}${attrs}>${innerHTML}</${tagName}>`,
+                html: `<${tagName}${attrs}>${innerHTML}</${tagName}>`.replace(/<[^<>]*>/g, unquoted),
             });
             return token;
         });
@@ -343,15 +351,10 @@ function MarkdownSegment({
             .replace(/<p>\s*<\/p>/gi, "")
             .replace(/<p>\s*(<br\s*\/?>)\s*<\/p>/gi, "");
 
-        for (const placeholder of voicePlaceholders) {
-            trimmed = trimmed.replace(placeholder.token, placeholder.html);
-        }
-        for (const placeholder of semanticPlaceholders) {
-            trimmed = trimmed.replace(placeholder.token, placeholder.html);
-        }
+        // 外面的先放回來，包在裡面的對白、強調才換得到；用函式換，字裡的 $ 才不會被改掉
         trimmed = trimmed.replace(/<p>\s*(STORYCUSTOMTAGPLACEHOLDER\d+END)\s*<\/p>/g, "$1");
-        for (const placeholder of customTagPlaceholders) {
-            trimmed = trimmed.replace(placeholder.token, placeholder.html);
+        for (const placeholder of [...customTagPlaceholders].reverse().concat(semanticPlaceholders, voicePlaceholders)) {
+            trimmed = trimmed.replace(placeholder.token, () => placeholder.html);
         }
         trimmed = trimmed.replace(/<em>/g, '<em class="story-thought">');
 

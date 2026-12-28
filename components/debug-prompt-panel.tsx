@@ -508,7 +508,7 @@ export function DebugPromptPanel() {
             setExpandedIdx(new Set()); setBadgesShownIdx(new Set());
             requestAnimationFrame(() => { scrollRef.current?.scrollTo(0, 0); });
         } catch (e) {
-            setError(String(e));
+            setError(e instanceof Error ? e.message : String(e));
             setMomentsResult(null);
         } finally {
             setLoading(false);

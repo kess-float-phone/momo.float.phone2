@@ -123,13 +123,14 @@ export function MomentsCompose({ onClose, onPublished }: Props) {
             canvas.width = w;
             canvas.height = h;
             const ctx = canvas.getContext("2d");
-            if (!ctx) { setPicking(false); return; }
+            const failed = () => { setPicking(false); window.dispatchEvent(new CustomEvent("global-notice", { detail: "這張圖片讀不出來，請換一張" })); };
+            if (!ctx) { URL.revokeObjectURL(objectUrl); failed(); return; }
             ctx.drawImage(img, 0, 0, w, h);
             canvas.toBlob(blob => {
                 URL.revokeObjectURL(objectUrl);
                 if (stale()) return;
+                if (!blob) { failed(); return; }
                 setPicking(false);
-                if (!blob) return;
                 // Preview from blob URL (no localStorage cost)
                 setPhotoPreview(URL.createObjectURL(blob));
                 setPhotoAssetId(null);
@@ -217,7 +218,7 @@ export function MomentsCompose({ onClose, onPublished }: Props) {
     const canPublish = text.trim().length > 0 && !picking && !(photoPreview && !photoAssetId);
     const [confirmDiscard, setConfirmDiscard] = useState(false);
     const requestClose = () => {
-        if (text.trim() || photoPreview || location || (showLocation && locationDraft.trim())) setConfirmDiscard(true);
+        if (text.trim() || photoPreview || picking || location || (showLocation && locationDraft.trim())) setConfirmDiscard(true);
         else onClose();
     };
 

@@ -3,6 +3,7 @@
 
 import type { MomentPost, MomentComment, AIMomentSchedule, PendingReaction } from "./moments-types";
 import { loadCharacters } from "./character-storage";
+import { compareTime } from "./time-order";
 import { kvGet, kvSet, registerKvMigration } from "./kv-db";
 import { DEFAULT_MOMENTS_BILINGUAL_PROMPT } from "./bilingual-prompt-defaults";
 import {
@@ -105,10 +106,11 @@ export function findRecentDuplicateMomentPost(
     const content = normalizeMomentText(candidate.content);
     const photoDescription = normalizeMomentText(candidate.photoDescription);
     if (!content && !photoDescription) return null;
-    const cutoff = Date.now() - DUPLICATE_POST_WINDOW_MS;
-    for (const existing of loadMomentPosts()) { // newest first
+    const now = Date.now();
+    for (const existing of loadMomentPosts()) {
         const createdAt = Date.parse(existing.createdAt);
-        if (Number.isFinite(createdAt) && createdAt < cutoff) break;
+        // 只比過去 24 小時的；手機時間調過、日期在未來的那則不擋今天發文
+        if (Number.isFinite(createdAt) && (createdAt < now - DUPLICATE_POST_WINDOW_MS || createdAt > now + 60_000)) continue;
         if (existing.authorType !== "character" || existing.authorId !== candidate.authorId) continue;
         if (normalizeMomentText(existing.content) === content
             && normalizeMomentText(existing.photoDescription) === photoDescription) {
@@ -165,7 +167,7 @@ export function loadAllMomentComments(): MomentComment[] {
 export function loadMomentComments(postId: string): MomentComment[] {
     return loadAllMomentComments()
         .filter(c => c.postId === postId)
-        .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+        .sort((a, b) => compareTime(a.createdAt, b.createdAt));
 }
 
 export function addMomentComment(comment: Omit<MomentComment, "id" | "createdAt"> & { createdAt?: string }): MomentComment {
@@ -204,7 +206,9 @@ export function deleteMomentComment(commentId: string): void {
 }
 
 export function deleteMomentCommentThread(commentId: string): string[] {
-    const comments = loadAllMomentComments();
+    const all = loadAllMomentComments(), postId = all.find(c => c.id === commentId)?.postId;
+    // 只在同一則貼文裡找，別篇的留言不跟著刪
+    const comments = all.filter(c => c.postId === postId);
     const deleteIds = new Set<string>([commentId]);
     let changed = true;
     while (changed) {
@@ -217,7 +221,7 @@ export function deleteMomentCommentThread(commentId: string): string[] {
         }
     }
 
-    _commentsCache = comments.filter(c => !deleteIds.has(c.id));
+    _commentsCache = all.filter(c => !deleteIds.has(c.id));
     deleteIds.forEach(id => dbDeleteComment(id));
     return Array.from(deleteIds);
 }
@@ -313,13 +317,22 @@ export function getOrCreateSchedule(characterId: string): AIMomentSchedule {
     return entry;
 }
 
+/** 真的發出去了才記發文時間 */
+export function noteScheduledPostDone(characterId: string): void {
+    const schedules = loadAIMomentSchedule();
+    const entry = schedules.find(s => s.characterId === characterId);
+    if (!entry) return;
+    entry.lastPostTime = Date.now();
+    saveAIMomentSchedule(schedules);
+}
+
+/** 開始發文前先把下一次往後排，失敗也不會一直重試；發文時間等成功才記 */
 export function updateScheduleAfterPost(characterId: string): void {
     const schedules = loadAIMomentSchedule();
     const entry = schedules.find(s => s.characterId === characterId);
     if (entry) {
         const cfg = loadMomentsConfig();
-        entry.lastPostTime = Date.now();
-        entry.nextPostAfter = pickNextPostAt(getAutoPostDays(cfg, characterId), entry.lastPostTime, entry.lastPostTime);
+        entry.nextPostAfter = pickNextPostAt(getAutoPostDays(cfg, characterId), Date.now(), Date.now());
         saveAIMomentSchedule(schedules);
     }
 }
@@ -363,6 +376,13 @@ export function addPendingReaction(task: Omit<PendingReaction, "id">): void {
     const tasks = loadPendingReactions();
     tasks.push({ ...task, id: generateId("pr") });
     savePendingReactions(tasks);
+}
+
+/** 他自己按的讚：已經按過就不動，不會按第二次變成收回 */
+export function addMomentLike(postId: string, characterId: string): boolean {
+    const post = loadMomentPosts().find(p => p.id === postId);
+    if (!post || post.likes.some(like => like.authorType === "character" && like.authorId === characterId)) return false;
+    return toggleMomentLike(postId, "character", characterId);
 }
 
 export function removePendingReaction(taskId: string): void {
@@ -470,11 +490,14 @@ export function saveMomentsLastSeen(): void {
 }
 
 /** Get all comments/replies targeting the user that are newer than lastSeen. */
-export function getUnreadMomentsNotifications(): { authorName: string; content: string; type: "comment" | "reply" | "like"; createdAt: string }[] {
-    const lastSeen = loadMomentsLastSeen();
+export type MomentsNotification = { authorName: string; authorId?: string; content: string; type: "comment" | "reply" | "like"; createdAt: string };
+export function getUnreadMomentsNotifications(): MomentsNotification[] {
+    const lastSeen = loadMomentsLastSeen(), now = Date.now();
+    // 時間在未來或讀不出來的先不通知，不然看過也一直算新的
+    const isNew = (createdAt: string) => { const ts = Date.parse(createdAt); return ts > lastSeen && ts <= now; };
     const posts = loadMomentPosts();
     const userPostIds = new Set(posts.filter(p => p.authorType === "user").map(p => p.id));
-    const results: { authorName: string; content: string; type: "comment" | "reply" | "like"; createdAt: string }[] = [];
+    const results: MomentsNotification[] = [];
 
     const chars = loadCharacters();
     const resolveAuthorName = (c: { authorType: string; authorId: string; authorName?: string }) => {
@@ -488,9 +511,8 @@ export function getUnreadMomentsNotifications(): { authorName: string; content: 
         if (userPostIds.has(post.id)) {
             for (const like of post.likes) {
                 if (like.authorType === "user") continue;
-                const ts = new Date(like.createdAt).getTime();
-                if (ts <= lastSeen) continue;
-                results.push({ authorName: resolveAuthorName(like), content: "", type: "like", createdAt: like.createdAt });
+                if (!isNew(like.createdAt)) continue;
+                results.push({ authorName: resolveAuthorName(like), authorId: like.authorId, content: "", type: "like", createdAt: like.createdAt });
             }
         }
 
@@ -498,18 +520,17 @@ export function getUnreadMomentsNotifications(): { authorName: string; content: 
         const comments = loadMomentComments(post.id);
         for (const c of comments) {
             if (c.authorType === "user") continue;
-            const ts = new Date(c.createdAt).getTime();
-            if (ts <= lastSeen) continue;
+            if (!isNew(c.createdAt)) continue;
 
             const name = resolveAuthorName(c);
 
             // Comment on user's post
             if (userPostIds.has(post.id) && !c.replyToAuthorId) {
-                results.push({ authorName: name, content: c.content, type: "comment", createdAt: c.createdAt });
+                results.push({ authorName: name, authorId: c.authorId, content: c.content, type: "comment", createdAt: c.createdAt });
             }
             // Reply to user's comment
             if (c.replyToAuthorType === "user") {
-                results.push({ authorName: name, content: c.content, type: "reply", createdAt: c.createdAt });
+                results.push({ authorName: name, authorId: c.authorId, content: c.content, type: "reply", createdAt: c.createdAt });
             }
         }
     }

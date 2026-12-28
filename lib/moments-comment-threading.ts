@@ -1,3 +1,5 @@
+import { compareTime } from "./time-order";
+
 type ThreadableComment = {
   id: string;
   createdAt: string;
@@ -29,23 +31,17 @@ function findThreadRootId<T extends ThreadableComment>(
   return current.id;
 }
 
-function isAncestorComment<T extends ThreadableComment>(
-  ancestor: T,
-  comment: T,
-  commentMap: Map<string, T>,
-): boolean {
-  let current = comment;
+/** 從最上面那則算下來是第幾層；接不上或繞圈就停在那裡 */
+function depthOf<T extends ThreadableComment>(comment: T, commentMap: Map<string, T>): number {
   const seen = new Set<string>([comment.id]);
-
+  let current = comment;
   while (current.replyToCommentId) {
     const parent = commentMap.get(current.replyToCommentId);
-    if (!parent || seen.has(parent.id)) return false;
-    if (parent.id === ancestor.id) return true;
+    if (!parent || seen.has(parent.id)) break;
     seen.add(parent.id);
     current = parent;
   }
-
-  return false;
+  return seen.size;
 }
 
 export function buildTwoLevelMomentThreads<T extends ThreadableComment>(
@@ -53,13 +49,11 @@ export function buildTwoLevelMomentThreads<T extends ThreadableComment>(
 ): TwoLevelMomentThread<T>[] {
   const commentMap = new Map(comments.map((comment) => [comment.id, comment]));
   const originalIndex = new Map(comments.map((comment, index) => [comment.id, index]));
-  const sorted = [...comments].sort((a, b) => {
-    const timeOrder = a.createdAt.localeCompare(b.createdAt);
-    if (timeOrder !== 0) return timeOrder;
-    if (isAncestorComment(a, b, commentMap)) return -1;
-    if (isAncestorComment(b, a, commentMap)) return 1;
-    return (originalIndex.get(a.id) ?? 0) - (originalIndex.get(b.id) ?? 0);
-  });
+  const depth = new Map(comments.map((comment) => [comment.id, depthOf(comment, commentMap)]));
+  // 同一刻的：被回覆的先，再照原本的順序
+  const sorted = [...comments].sort((a, b) => compareTime(a.createdAt, b.createdAt)
+    || depth.get(a.id)! - depth.get(b.id)!
+    || originalIndex.get(a.id)! - originalIndex.get(b.id)!);
   const roots: T[] = [];
   const repliesByRoot = new Map<string, T[]>();
 

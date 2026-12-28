@@ -75,6 +75,7 @@ import {
   deleteStorySessions,
   getStorySessionOwnerKey,
   hydrateStoryStorage,
+  isStoryHydrated,
   loadStoryGroups,
   storyJustLaunched,
   loadStoryHideSpoilers,
@@ -175,6 +176,12 @@ function loadStoryActiveTarget(): StoryActiveTarget | null {
   }
 }
 
+/** 成對符號的正中間；一個字、一個表情就放在它後面，不切進表情裡 */
+function storyMiddleOf(option: string): number {
+  const chars = typeof Intl !== "undefined" && "Segmenter" in Intl ? Array.from(new Intl.Segmenter("zh-Hant", { granularity: "grapheme" }).segment(option), (part) => part.segment) : Array.from(option);
+  return chars.slice(0, Math.ceil(chars.length / 2)).join("").length;
+}
+
 function cacheStoryVoice(key: string, blob: Blob) {
   if (storyVoiceCache.has(key)) storyVoiceCache.delete(key);
   storyVoiceCache.set(key, blob);
@@ -184,6 +191,9 @@ function cacheStoryVoice(key: string, blob: Blob) {
     storyVoiceCache.delete(oldest);
   }
 }
+
+/** 等的時候這條分線可能已經刪掉：刪掉的不再寫東西進去 */
+const storySessionExists = (sessionId: string): boolean => loadStorySessions().some((session) => session.id === sessionId);
 
 function createStoryGenerationRun(sessionId: string): StoryGenerationRun {
   activeStoryGenerationRuns.get(sessionId)?.controller.abort();
@@ -229,6 +239,9 @@ function cancelStoryGenerationRun(sessionId: string): boolean {
   activeStoryGenerationRuns.delete(sessionId);
   return true;
 }
+
+/** 他這次只在心裡想、沒說出口：想的留在內心欄，不當成傳出來的訊息 */
+const onlyInner = (parsed: ReturnType<typeof parseAIResponse>): boolean => Boolean(parsed.innerMonologue || parsed.statusPanel);
 
 function isAbortLikeError(error: unknown): boolean {
   if (!error) return false;
@@ -379,7 +392,7 @@ const StoryComposer = memo(function StoryComposer({
   voiceEnabled: boolean;
   voicePlaying: boolean;
   voiceProgress: { current: number; total: number };
-  onSend: (text: string) => void;
+  onSend: (text: string) => boolean;
   onContinue: () => void;
   autoReadingEnabled: boolean;
   autoReading: boolean;
@@ -418,7 +431,7 @@ const StoryComposer = memo(function StoryComposer({
       ? 0
       : quickInputCursor === "right"
         ? option.length
-        : Math.ceil(option.length / 2);
+        : storyMiddleOf(option);
     const caret = start + caretOffset;
     setDraft(nextDraft);
     lastSelectionRef.current = { start: caret, end: caret };
@@ -478,12 +491,13 @@ const StoryComposer = memo(function StoryComposer({
     }
     const text = draft.trim();
     if (!text) return;
+    // 沒收下（還在寫上一段）：字留在框裡
+    if (onSend(text) === false) return;
     setDraft("");
     requestAnimationFrame(() => {
       const textarea = textareaRef.current;
       if (textarea) resizeStoryComposerTextarea(textarea);
     });
-    onSend(text);
   };
 
   return (
@@ -607,6 +621,8 @@ const StoryComposer = memo(function StoryComposer({
 
 export function StoryApp({ onClose }: StoryAppProps) {
   const [ready, setReady] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [loadTry, setLoadTry] = useState(0);
   const openedAtRef = useRef(Date.now());
   const [bookOpening, setBookOpening] = useState(() => !storyBookOpened);
   // 關掉動效時不會有 animationend，用計時收掉翻頁那一層
@@ -624,7 +640,11 @@ export function StoryApp({ onClose }: StoryAppProps) {
   const [moreOpen, setMoreOpen] = useState(false);
   const [floatingPhoneOpen, setFloatingPhoneOpen] = useState(false);
   const [floatingGroupPick, setFloatingGroupPick] = useState<StoryPhonePick | null>(null);
-  const [floatingChatDraft, setFloatingChatDraft] = useState("");
+  /** 小手機裡沒送出的字：跟著對象走，換人、換群不會帶過去 */
+  const [floatingDrafts, setFloatingDrafts] = useState<Record<string, string>>({});
+  const floatingSendingRef = useRef(false);
+  const floatingPhoneOpenRef = useRef(false);
+  floatingPhoneOpenRef.current = floatingPhoneOpen;
   const [floatingChatGenerating, setFloatingChatGenerating] = useState(false);
   const [floatingChatVersion, setFloatingChatVersion] = useState(0);
   const [activeCharacterId, setActiveCharacterId] = useState<string>("");
@@ -637,7 +657,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
   const [foldTagsDraft, setFoldTagsDraft] = useState("");
   const [contextExcludedTagsDraft, setContextExcludedTagsDraft] = useState("");
   // 生成狀態按會話記錄：避免在 A 會話生成時切到 B 會話也顯示"正在生成"
-  const [generatingSessionIds, setGeneratingSessionIds] = useState<ReadonlySet<string>>(() => new Set());
+  const [generatingSessionIds, setGeneratingSessionIds] = useState<ReadonlySet<string>>(() => new Set(activeStoryGenerationRuns.keys())); // 離開再回來，還在寫的照樣顯示
   // 抽屜滑動手勢用 ref 而不是 state：手指按住時 touchmove 每幀都在觸發，
   // 逐幀 setState 會讓整個劇情頁以事件頻率重渲染（iOS 上拉到頂/底按住不動時
   // 表現為持續的重排/閃爍）
@@ -748,9 +768,12 @@ export function StoryApp({ onClose }: StoryAppProps) {
     if (activeGroup) return storyPhoneGroup(activeGroup, floatingGroupChatCandidates, floatingGroupPick);
     return loadChatSessions().find((item) => item.contactId === activeCharacterId && !item.isGroup) || null;
   }, [activeCharacterId, activeGroup, floatingChatVersion, floatingGroupChatCandidates, floatingGroupPick]);
+  const floatingDraftKey = activeGroup ? `g:${floatingChatSession?.id ?? ""}` : `c:${activeCharacterId}`;
+  const floatingChatDraft = floatingDrafts[floatingDraftKey] ?? "";
+  const setFloatingChatDraft = (text: string, key = floatingDraftKey) => setFloatingDrafts((all) => ({ ...all, [key]: text }));
   const floatingPhoneHint = floatingGroupChatCandidates.length ? "先在上面選一個群聊" : "若沒有群聊建議先建一個群聊";
   const floatingChatMessages = useMemo(() => floatingChatSession
-    ? loadChatMessages(floatingChatSession.id).filter((item) => (item.role === "user" || item.role === "assistant") && !item.isRetracted && !isPromptHiddenChatMessage(item) && !isReadingDiscussMessage(item)).slice(-30)
+    ? loadChatMessages(floatingChatSession.id).filter((item) => (item.role === "user" || item.role === "assistant") && !item.isRetracted && !isPromptHiddenChatMessage(item) && !isReadingDiscussMessage(item) && Boolean(item.content?.trim() || item.mediaType || item.mediaData?.label)).slice(-30)
     : [], [floatingChatSession, floatingChatVersion]);
   const floatingChatContext = useMemo(() => floatingChatMessages.map((message) => {
     // 群聊照每一則是誰說的標名；語音帶文字稿
@@ -840,7 +863,9 @@ export function StoryApp({ onClose }: StoryAppProps) {
   }
 
   useEffect(() => {
-    hydrateStoryStorage().then(() => {
+    void hydrateStoryStorage().then(() => {
+      // 沒讀出來就停在這裡，不開新主線（會把原本那條擠掉）
+      if (!isStoryHydrated()) { setLoadFailed(true); return; }
       const availableCharacters = loadCharacters();
       const groups = loadStoryGroups();
       const rememberedTarget = loadStoryActiveTarget();
@@ -869,7 +894,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
       }
       setReady(true);
     });
-  }, []);
+  }, [loadTry]);
 
   useEffect(() => {
     setAutoReading(false);
@@ -1301,10 +1326,15 @@ export function StoryApp({ onClose }: StoryAppProps) {
     if (!currentSession) return;
     const next = updateStorySession(currentSession.id, updates);
     if (!next) return;
-    setCustomCssDraft(next.customCSS || "");
-    setFoldTagsDraft(next.foldTags ?? "think,thinking,story_status,story_theater");
-    setContextExcludedTagsDraft(next.contextExcludedTags ?? "think,thinking,story_theater");
+    syncSessionDrafts(next, updates);
     setStorageVersion((value) => value + 1);
+  }
+
+  /** 有改到的那一格才換掉畫面上打到一半的字 */
+  function syncSessionDrafts(next: StorySession, updates: Partial<StorySession>) {
+    if ("customCSS" in updates) setCustomCssDraft(next.customCSS || "");
+    if ("foldTags" in updates) setFoldTagsDraft(next.foldTags ?? "think,thinking,story_status,story_theater");
+    if ("contextExcludedTags" in updates) setContextExcludedTagsDraft(next.contextExcludedTags ?? "think,thinking,story_theater");
   }
 
   function handleStoryCharacterChange(characterId: string) {
@@ -1391,17 +1421,16 @@ export function StoryApp({ onClose }: StoryAppProps) {
   function handleStorySessionUpdate(sessionId: string, updates: Partial<StorySession>) {
     const next = updateStorySession(sessionId, updates);
     if (!next) return;
-    if (next.id === activeSessionId) {
-      setCustomCssDraft(next.customCSS || "");
-      setFoldTagsDraft(next.foldTags ?? "think,thinking,story_status,story_theater");
-      setContextExcludedTagsDraft(next.contextExcludedTags ?? "think,thinking,story_theater");
-    }
+    if (next.id === activeSessionId) syncSessionDrafts(next, updates);
     setStorageVersion((value) => value + 1);
   }
 
   function cleanStoryTextForExport(text: string): string {
     return text
+      .replace(/<!--RHR-FOLD:(?:think|thinking|story_status|story_theater|summary)-->[\s\S]*?<!--\/RHR-FOLD-->/gi, "")
       .replace(/<(?:think|thinking|story_status|story_theater|summary)[^>]*>[\s\S]*?<\/(?:think|thinking|story_status|story_theater|summary)>/gi, "")
+      // 思考寫到一半沒收尾的，收到正文為止
+      .replace(/<think(?:ing)?\b[^>]*>[\s\S]*?(?=<content\b|$)/gi, "")
       .replace(/<[^>]+>/g, "")
       .replace(/\n{3,}/g, "\n\n")
       .trim();
@@ -1471,14 +1500,16 @@ export function StoryApp({ onClose }: StoryAppProps) {
     const now = new Date().toISOString();
     const title = script.bookId === "custom" ? "我的劇本" : storyScriptBook(script.bookId)?.title ?? "劇本";
     // 同一本再玩一次：書名後面加次數，目錄才分得出來
-    const times = loadStorySessionsForOwner(activeOwnerType, activeOwnerId).filter((item) => item.script?.bookId === script.bookId).length;
+    const taken = new Set(loadStorySessionsForOwner(activeOwnerType, activeOwnerId).map((item) => item.branchName));
+    let branchName = title;
+    for (let n = 2; taken.has(branchName); n += 1) branchName = `${title}・${n}`;
     if (currentSession) updateStorySession(currentSession.id, { endedAt: now });
     const session = createOrGetStorySession(activeCharacterId, {
       ownerType: activeOwnerType,
       ownerId: activeOwnerId,
       participantIds: activeGroup?.characterIds || [activeCharacterId],
       branchId: `script_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
-      branchName: times ? `${title}・${times + 1}` : title,
+      branchName,
       inheritRecentMemory: false,
       // 劇本裡的過去是另外寫的：不帶、也不寫進角色記憶
       independentStory: true,
@@ -1673,7 +1704,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
         },
         signal: generationRun.controller.signal,
       });
-      if (!isCurrentGeneration()) return;
+      if (!isCurrentGeneration() || !storySessionExists(sessionId)) return;
       const assistantMessage = pushStoryMessage({
         sessionId,
         role: "assistant",
@@ -1712,7 +1743,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
         })();
       }
     } catch (error) {
-      if (!isCurrentGeneration() || isAbortLikeError(error)) return;
+      if (!isCurrentGeneration() || isAbortLikeError(error) || !storySessionExists(sessionId)) return;
       if (error instanceof GenerationBusyError) { showVoiceNotice(error.message); return; }
       const errText = error instanceof Error ? error.message : "劇情生成失敗，請稍後再試。";
       const systemMessage = pushStoryMessage({
@@ -1739,8 +1770,14 @@ export function StoryApp({ onClose }: StoryAppProps) {
     if (!ready || !session || !prompt || !activeCharacterId || isGenerating) return;
     if (autoStartedSessionIdsRef.current.has(session.id)) return;
     autoStartedSessionIdsRef.current.add(session.id);
-    updateStorySession(session.id, { autoStartPrompt: undefined, autoStartRequestedAt: undefined });
+    runAutoStart(session, prompt);
+  }, [activeCharacterId, activeSessionId, currentSession?.autoStartPrompt, ready]);
 
+  function runAutoStart(session: StorySession, prompt: string) {
+    if (!activeCharacterId || activeStoryGenerationRuns.has(session.id)) return;
+    // 先收走，重開不會自己再送一次；沒寫成時她按「續寫」才照這份再開
+    updateStorySession(session.id, { autoStartPrompt: undefined, autoStartRequestedAt: undefined, autoStartRetry: prompt });
+    setStorageVersion((value) => value + 1);
     const sessionId = session.id;
     const characterId = activeCharacterId;
     const virtualMessage: StoryMessage = {
@@ -1774,7 +1811,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
       },
       signal: generationRun.controller.signal,
     }).then((result) => {
-      if (!isCurrentGeneration()) return;
+      if (!isCurrentGeneration() || !storySessionExists(sessionId)) return;
       const assistantMessage = pushStoryMessage({
         sessionId,
         role: "assistant",
@@ -1789,6 +1826,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
         ...(result.ending ? { ending: result.ending } : {}),
         ...(result.worldOps ? { worldOps: result.worldOps } : {}),
       });
+      updateStorySession(sessionId, { autoStartRetry: undefined, updatedAt: assistantMessage.createdAt });
       if (activeSessionIdRef.current === sessionId) setMessages(loadStoryMessages(sessionId));
       openEndingIfAny(sessionId, assistantMessage);
       setStorageVersion((value) => value + 1);
@@ -1802,7 +1840,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
         }
       }
     }).catch((error) => {
-      if (!isCurrentGeneration() || isAbortLikeError(error)) return;
+      if (!isCurrentGeneration() || isAbortLikeError(error) || !storySessionExists(sessionId)) return;
       if (error instanceof GenerationBusyError) { showVoiceNotice(error.message); return; }
       const text = error instanceof Error ? error.message : "劇情自動開場失敗，請點選續寫重試。";
       pushStoryMessage({ sessionId, role: "system", rawContent: text, renderedContent: text });
@@ -1811,11 +1849,14 @@ export function StoryApp({ onClose }: StoryAppProps) {
     }).finally(() => {
       if (finishStoryGenerationRun(sessionId, generationRunId)) markGenerating(sessionId, false);
     });
-  }, [activeCharacterId, activeSessionId, currentSession?.autoStartPrompt, ready]);
+  }
 
   async function handleFloatingChatSend() {
     const text = floatingChatDraft.trim();
-    if (!text || !activeCharacterId || floatingChatGenerating) return;
+    if (!text || !activeCharacterId || floatingChatGenerating || floatingSendingRef.current) return;
+    floatingSendingRef.current = true;
+    const draftKey = floatingDraftKey;
+    let written = false;
     const storySessionId = activeSessionId;
     const characterId = activeCharacterId;
     const characterName = currentCharacter?.name || "角色";
@@ -1828,8 +1869,9 @@ export function StoryApp({ onClose }: StoryAppProps) {
       if (!chatSession) throw new Error("若沒有群聊建議先建一個群聊");
       // 圍觀群、被禁言：跟聊天室一樣不能說話，寫好的字留著
       const blocked = groupSpeakBlock(chatSession).replace("，只能點生成", ""); // 小手機裡沒有生成鈕
-      if (blocked) { setFloatingChatDraft(text); throw new Error(blocked); }
+      if (blocked) throw new Error(blocked);
       pushChatMessage({ sessionId: chatSession.id, role: "user", content: text, origin: "story_floating_phone" });
+      written = true;
       setFloatingChatVersion((value) => value + 1);
 
       const history = loadChatMessages(chatSession.id);
@@ -1839,7 +1881,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
         if (!results.length) throw new Error("群聊沒有返回可顯示的聊天內容");
         results.forEach((result) => {
           const parsed = parseAIResponse(result.responseText, []);
-          const parts = parsed.parts.length ? parsed.parts : [{ content: result.responseText }];
+          const parts = parsed.parts.length ? parsed.parts : [{ content: onlyInner(parsed) ? "" : result.responseText }];
           parts.forEach((part, index) => {
             pushChatMessage({
               sessionId: chatSession.id, role: "assistant", content: part.content,
@@ -1861,7 +1903,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
         if (!rawReply) throw new Error("角色沒有返回可顯示的聊天內容");
         const previousState = [...history].reverse().find((item) => item.stateValues?.length)?.stateValues || [];
         const parsed = parseAIResponse(rawReply, previousState);
-        const parts = parsed.parts.length ? parsed.parts : [{ content: rawReply }];
+        const parts = parsed.parts.length ? parsed.parts : [{ content: onlyInner(parsed) ? "" : rawReply }];
         parts.forEach((part, index) => {
           pushChatMessage({
             sessionId: chatSession.id, role: "assistant", content: part.content,
@@ -1890,16 +1932,19 @@ export function StoryApp({ onClose }: StoryAppProps) {
         pushStoryMessage({ sessionId: storySessionId, role: "system", rawContent: transcript, renderedContent: transcriptWith(userIdentity?.name || "我") });
         if (activeSessionIdRef.current === storySessionId) setMessages(loadStoryMessages(storySessionId));
       }
-      // 這輪聊天就在懸浮小手機裡完成，使用者已經看過，不在劇情 APP 外保留未讀紅點。
-      markChatSessionRead(chatSession.id);
+      // 這輪聊天就在懸浮小手機裡完成，使用者已經看過，不在劇情 APP 外保留未讀紅點；先關掉的還沒看到，紅點留著
+      if (floatingPhoneOpenRef.current && mountedRef.current) markChatSessionRead(chatSession.id);
       setFloatingChatVersion((value) => value + 1);
     } catch (error) {
       const message = error instanceof Error ? error.message : "懸浮聊天傳送失敗";
+      // 還沒寫進聊天就失敗：字放回去
+      if (!written) setFloatingDrafts((all) => all[draftKey] ? all : { ...all, [draftKey]: text });
       const chatSession = floatingChatSession || loadChatSessions().find((item) => item.contactId === characterId && !item.isGroup);
       if (chatSession) pushChatMessage({ sessionId: chatSession.id, role: "system", content: `⚠️ ${message}` });
       setFloatingChatVersion((value) => value + 1);
       showVoiceNotice(message);
     } finally {
+      floatingSendingRef.current = false;
       setFloatingChatGenerating(false);
     }
   }
@@ -2027,7 +2072,8 @@ export function StoryApp({ onClose }: StoryAppProps) {
   }
   function handleStoryEditSave() {
     const draft = editingDraftRef.current;
-    if (!editingMessageId || !draft.trim()) { setEditingMessageId(null); setEditingContent(""); return; }
+    if (!editingMessageId) return;
+    if (!draft.trim()) { showVoiceNotice("內容不能是空的；不要這一段的話，長按它選刪除"); return; }
     let newRawContent = draft.trim();
     // Apply runOnEdit regex rules (placement=2, isEdit=true) to the edited content.
     try {
@@ -2089,7 +2135,8 @@ export function StoryApp({ onClose }: StoryAppProps) {
     if (msgIndex === -1) return;
     if (activeStoryGenerationRuns.has(activeSessionId)) return;
     const retryMessage = messages[msgIndex];
-    if (retryMessage.role !== "assistant" && retryMessage.role !== "user") return;
+    // 小手機聊完接回來的那段也是內容，可以從它接著寫
+    if (retryMessage.role === "system" && (isStoryFailureNotice(retryMessage) || !keepSelf)) return;
     const sessionId = activeSessionId;
     const characterId = activeCharacterId;
     const contextMessages = retryMessage.role === "user" || keepSelf
@@ -2105,7 +2152,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
     setFailedRewrite(null);
     // 沒重寫成（失敗或按了停止）：原本那幾段放回來，不會兩頭空
     const restoreDiscarded = () => {
-      if (savedRetry || discarded.length === 0) return;
+      if (savedRetry || discarded.length === 0 || !storySessionExists(sessionId)) return;
       const rest = loadStoryMessages(sessionId);
       // 這段時間又寫了新的，就不把舊的塞回去
       if (rest.some((message) => !keptIds.has(message.id))) return;
@@ -2153,7 +2200,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
         },
         signal: generationRun.controller.signal,
       });
-      if (!isCurrentGeneration()) return;
+      if (!isCurrentGeneration() || !storySessionExists(sessionId)) return;
       savedRetry = true;
       const assistantMessage = pushStoryMessage({
         sessionId, role: "assistant",
@@ -2169,7 +2216,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
       openEndingIfAny(sessionId, assistantMessage);
       setStorageVersion(v => v + 1);
     } catch (error) {
-      if (!isCurrentGeneration() || isAbortLikeError(error)) return;
+      if (!isCurrentGeneration() || isAbortLikeError(error) || !storySessionExists(sessionId)) return;
       if (error instanceof GenerationBusyError) { showVoiceNotice(error.message); return; }
       const errText = error instanceof Error ? error.message : "重試失敗，請稍後再試。";
       restoreDiscarded();
@@ -2206,9 +2253,17 @@ export function StoryApp({ onClose }: StoryAppProps) {
 
   if (!ready) {
     return (
-      <div className="story-app-shell" data-story-theme="paper" data-art="on" aria-busy="true">
+      <div className="story-app-shell" data-story-theme="paper" data-art="on" aria-busy={!loadFailed}>
         <StoryBookArt theme="paper" />
-        <div className="story-shell-inner">{bareHeader}</div>
+        <div className="story-shell-inner">
+          {bareHeader}
+          {loadFailed ? (
+            <p className="story-settings-empty" role="alert">
+              劇情沒讀出來，寫過的都還在。
+              <button type="button" className="story-inline-edit-btn" onClick={() => { setLoadFailed(false); setLoadTry((n) => n + 1); }}>再試一次</button>
+            </p>
+          ) : null}
+        </div>
       </div>
     );
   }
@@ -2606,11 +2661,16 @@ export function StoryApp({ onClose }: StoryAppProps) {
         voiceEnabled={Boolean(uiPrefs.voiceEnabled)}
         voicePlaying={Boolean(playingVoiceSegmentId)}
         voiceProgress={voiceSequenceProgress}
-        onSend={(text) => { void handleSend(text); }}
+        onSend={(text) => {
+          if (!activeSessionId || isGenerating || activeStoryGenerationRuns.has(activeSessionId)) return false;
+          void handleSend(text);
+          return true;
+        }}
         onContinue={() => {
           // 接在最後一段後面寫，不在故事裡留下一則「繼續」（跟「從這段接著寫」同一條路）
-          const last = [...messages].reverse().find((message) => message.role !== "system");
-          if (last?.role === "assistant" && !isGenerating) void handleStoryRetry(last.id, true);
+          const last = [...messages].reverse().find((message) => !isStoryFailureNotice(message));
+          if (!last && currentSession?.autoStartRetry && !isGenerating) runAutoStart(currentSession, currentSession.autoStartRetry);
+          else if (last && last.role !== "user" && !isGenerating) void handleStoryRetry(last.id, true);
           else void handleSend("繼續");
         }}
         autoReadingEnabled={Boolean(uiPrefs.autoReadingEnabled)}
@@ -2660,7 +2720,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
                 value={floatingChatDraft}
                 onChange={(event) => setFloatingChatDraft(event.target.value)}
                 onKeyDown={(event) => {
-                  if (event.key === "Enter" && !event.shiftKey) {
+                  if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
                     event.preventDefault();
                     void handleFloatingChatSend();
                   }

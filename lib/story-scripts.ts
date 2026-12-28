@@ -1,3 +1,4 @@
+import { clipText } from "./clip-text";
 // lib/story-scripts.ts — 劇情 App 的十二本劇本：書名、開場欄位、步調，和寫給模型的開場設定。純資料與純函式。
 // 欄位的「例如」只顯示在畫面上，不進提示詞（角色會照抄）。
 
@@ -156,7 +157,8 @@ const DICE = [["春天", "夏天", "秋天", "冬天"], ["清晨", "中午", "�
 export const rollStoryDice = (rand: () => number = Math.random): string[] => DICE.map(list => list[Math.floor(rand() * list.length) % list.length]);
 
 /** 使用者填的一格：收成一行、限長 */
-export const cleanScriptAnswer = (value: string): string => value.replace(/\s+/g, " ").trim().slice(0, 120);
+export const cleanScriptAnswer = (value: string): string => clipText(oneLine(value), 120);
+const oneLine = (value: string): string => value.replace(/\s+/g, " ").trim();
 
 export function storyScriptPrompt(script: StoryScriptState, names: { char: string; user: string }): string {
   const book = storyScriptBook(script.bookId);
@@ -165,7 +167,7 @@ export function storyScriptPrompt(script: StoryScriptState, names: { char: strin
   const filled = book.fields.map(field => ({ field, value: cleanScriptAnswer(script.answers?.[field.id] ?? "") }));
   // 欄位名在畫面上用「我／他」，給模型要寫清楚是誰
   const label = (field: StoryScriptField) => field.id === "feel" ? `${user}現在對${char}的感覺（${user}自己寫的，${char}不知道）`
-    : field.secret ? `${char}還不知道的事（只有${user}知道）` : field.label.replace(/我們/g, "兩人").replace(/他/g, char).replace(/我/g, user);
+    : field.secret ? `${char}還不知道的事（只有${user}知道）` : field.label.replace(/我們|我|他/g, word => word === "我們" ? "兩人" : word === "他" ? char : user); // 一次換完，名字裡的「我」「他」不會再被換掉
   const empty = filled.filter(item => !item.value && item.field.id !== "feel" && !item.field.secret).map(item => label(item.field));
   return [
     `# 劇本《${book.title}》`,

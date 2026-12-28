@@ -77,6 +77,9 @@ function closeStoryMarkup(text: string, summaryTag: string): string {
   return head + body;
 }
 
+/** 沒收尾的思考：收到正文或摘要之外的下一段為止 */
+const dropOpenThink = (text: string): string => /<think(?:ing)?\b[^>]*>(?![\s\S]*<\/think)/i.test(text) ? text.replace(/<think(?:ing)?\b[^>]*>[\s\S]*?(?=<content\b|<\/content>|$)/i, "") : text;
+
 export function parseStoryResponse(
   rawText: string,
   regexes: RegexConfig[],
@@ -97,7 +100,8 @@ export function parseStoryResponse(
       textForSummary = textForSummary.replace(new RegExp(`<${escaped}>[\\s\\S]*?</${escaped}>`, "gi"), "");
     }
   }
-  const summaryText = extractXmlField(textForSummary, options?.summaryTag);
+  // 思考寫到一半沒收尾：裡面提到的摘要不算
+  const summaryText = extractXmlField(dropOpenThink(textForSummary), options?.summaryTag);
 
   // Temporarily replace fold-tag blocks with placeholders before output regex,
   // so that <content>/<summary> mentioned inside thinking aren't matched by regex rules
@@ -135,7 +139,7 @@ export function parseStoryResponse(
         restored = `<${tagName}>${regexed}</${tagName}>`;
       }
     }
-    reasoningProcessed = reasoningProcessed.replace(placeholder, restored);
+    reasoningProcessed = reasoningProcessed.replace(placeholder, () => restored);
   }
 
   // 摘要只存給記憶與 recent_story（summaryText），不出現在正文：新會話的摺疊標籤沒有 summary，以前會原樣印在正文最後

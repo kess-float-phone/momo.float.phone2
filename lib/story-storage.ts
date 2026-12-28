@@ -1,3 +1,4 @@
+import { clipText } from "./clip-text";
 import { compareTime } from "./time-order";
 import { ROUND_SUMMARY_MAX, clipAtSentence } from "./round-summary";
 import Dexie from "dexie";
@@ -155,7 +156,10 @@ export function upgradeStoryProsePrompt(prompt: string): string {
   // 整段仍是舊出廠的才換
   const factory = LEGACY_FACTORY_PROSE[prompt.trim()];
   if (factory) return STORY_DEFAULT_PROSE_STYLE_SCHEMES.find(scheme => scheme.id === factory)?.prompt ?? prompt;
-  return prompt.split(LEGACY_STORY_ACTION).join(STORY_ACTION_EMPHASIS).split(LEGACY_STORY_INNER).join(STORY_INNER_EMPHASIS);
+  // 舊出廠的那段一定在最後；她在自己的提示詞中間引用（例如當反例）的不動
+  const text = prompt.trimEnd();
+  for (const [old, now] of [[LEGACY_STORY_ACTION, STORY_ACTION_EMPHASIS], [LEGACY_STORY_INNER, STORY_INNER_EMPHASIS]]) if (text.endsWith(old)) return text.slice(0, -old.length) + now;
+  return prompt;
 }
 /** 狀態列、小劇場方案的提示詞：舊出廠寫「在正文末尾」，跟輸出格式說的位置打架；整段仍是舊出廠的才換，改過的不動 */
 export function upgradeStoryTailPrompt(prompt: string): string {
@@ -457,6 +461,8 @@ export type StorySession = {
   storyAvatar?: string;
   /** 邀請或快捷新建後，首次進入時由角色自動開啟劇情。 */
   autoStartPrompt?: string;
+  /** 自動開場沒寫成：留著那次的開場提示，她按「續寫」時照原本的再開一次 */
+  autoStartRetry?: string;
   autoStartRequestedAt?: string;
   /** 獨立劇情結束後可顯式併入角色記憶。 */
   endedAt?: string;
@@ -540,6 +546,9 @@ export const loadStoryHideSpoilers = (): boolean => kvGet(STORY_HIDE_SPOILERS_KE
 export const saveStoryHideSpoilers = (hide: boolean): void => kvSet(STORY_HIDE_SPOILERS_KEY, hide ? "1" : "");
 
 let _hydrated = false;
+/** 上一次沒讀出來：先不開新主線，免得把原本的擠掉 */
+let _loadFailed = false;
+export const STORY_LOAD_FAILED_MESSAGE = "劇情沒讀出來，再試一次";
 let _sessionsCache: StorySession[] = [];
 let _messagesCache: StoryMessage[] = [];
 
@@ -561,6 +570,10 @@ function getStorySessionActivityTime(session: StorySession): number {
 }
 
 function isPreferredStorySession(candidate: StorySession, current: StorySession): boolean {
+  // 有寫過內容的優先：剛新開的空主線不能把原本那條擠掉
+  const written = (session: StorySession) => _messagesCache.some((message) => message.sessionId === session.id);
+  const mine = written(candidate);
+  if (mine !== written(current)) return mine;
   const candidateTime = getStorySessionActivityTime(candidate);
   const currentTime = getStorySessionActivityTime(current);
   if (candidateTime !== currentTime) return candidateTime > currentTime;
@@ -781,9 +794,11 @@ export async function hydrateStoryStorage(): Promise<void> {
     ]));
   } catch (error) {
     console.warn("[StoryStorage] hydration failed, will retry on next call:", error);
+    _loadFailed = true;
     return;
   }
   if (_hydrated) return;
+  _loadFailed = false;
   _messagesCache = messages;
   const normalized = normalizeStorySessions(sessions);
   _sessionsCache = normalized.items;
@@ -801,13 +816,13 @@ export function loadStorySessions(): StorySession[] {
   const normalized = normalizeStorySessions(_sessionsCache);
   if (normalized.changed) _sessionsCache = normalized.items;
   // 空值安全：舊版本/異常匯入的資料可能缺 updatedAt，排序不能讓頁面崩潰
-  return [..._sessionsCache].sort((a, b) => (b.updatedAt || "").localeCompare(a.updatedAt || ""));
+  return [..._sessionsCache].sort((a, b) => compareTime(b.updatedAt || "", a.updatedAt || ""));
 }
 
 export function loadStoryMessages(sessionId: string): StoryMessage[] {
   return _messagesCache
     .filter((message) => message.sessionId === sessionId)
-    .sort((a, b) => (a.createdAt || "").localeCompare(b.createdAt || ""));
+    .sort((a, b) => compareTime(a.createdAt || "", b.createdAt || ""));
 }
 
 /** 線上私聊銜接用：該角色最近一次「使用者有參與」的見面劇情的尾段訊息（只讀記憶體快取，不連網）。
@@ -880,6 +895,7 @@ export function createOrGetStorySession(characterId: string, options: CreateStor
     && (session.branchId || "main") === branchId
   ));
   if (existing) return existing;
+  if (_loadFailed) throw new Error(STORY_LOAD_FAILED_MESSAGE);
 
   const now = new Date().toISOString();
   const base = options.baseSession;
@@ -962,7 +978,7 @@ export function saveStoryGroups(groups: StoryGroup[]): void {
 }
 
 export function createStoryGroup(characterIds: string[], name?: string): StoryGroup {
-  const ids = Array.from(new Set(characterIds.filter(Boolean)));
+  const ids = Array.from(new Set(characterIds.map((id) => id.trim()).filter(Boolean)));
   if (ids.length < 2) throw new Error("多人劇情至少需要選擇兩個角色");
   const now = new Date().toISOString();
   const group: StoryGroup = {
@@ -1024,7 +1040,8 @@ export function updateStorySession(sessionId: string, updates: Partial<StorySess
   return next;
 }
 
-const storyPreview = (message: StoryMessage) => (message.renderedContent || message.rawContent).replace(/\s+/g, " ").trim().slice(0, 64);
+const storyPreview = (message: StoryMessage) => clipText(storyPreviewText(message), 64);
+const storyPreviewText = (message: StoryMessage) => (message.renderedContent || message.rawContent).replace(/\s+/g, " ").trim();
 
 /** 刪掉、改掉最後一則以後，會話記的「最後一則」跟著換；不動更新時間，清單的先後不變 */
 function syncLastStoryMessage(sessionId: string): void {
@@ -1141,6 +1158,7 @@ export function replaceStoryMessages(sessionId: string, messages: StoryMessage[]
     .map((message) => message.id);
   _messagesCache = _messagesCache.filter((message) => message.sessionId !== sessionId);
   _messagesCache.push(...messages);
+  syncLastStoryMessage(sessionId);
   // 先寫新的、寫成了才刪多的：以前先整段刪掉再寫，寫不進去時整段劇情就沒了
   messageWrites.putMany(messages)
     .then(() => messageWrites.deleteMany(removedIds))

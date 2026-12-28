@@ -2,7 +2,8 @@ import { saveChatImageToIndexedDB } from "./chat-asset-storage";
 import { loadChatSessions, syncChatGeneratedImagePromptText, updateChatMessage, type ChatMessage } from "./chat-storage";
 import { describeEmptyImageResult, generatedImageFilename, generateImageFromConfiguredApi } from "./image-generation-service";
 import { getCharacterBinding, loadBindingConfig } from "./settings-storage";
-import { updateMomentPost } from "./moments-storage";
+import { beginMomentPhotoRun } from "./moment-photo-runs";
+import { loadMomentPosts, updateMomentPost } from "./moments-storage";
 import type { MomentPost } from "./moments-types";
 
 function errorToMessage(error: unknown): string {
@@ -162,6 +163,7 @@ export async function retryMomentGeneratedPhoto(
         ? useReferenceImage
         : (post.photoUseReferenceImage === true);
 
+    const stillMine = beginMomentPhotoRun(post.id);
     // 同聊天：重試先置 pending 並廣播，卡片立刻顯示"圖片生成中…"；成功/失敗都會再寫狀態。
     updateMomentPost(post.id, {
         photoDescription: description,
@@ -182,6 +184,7 @@ export async function retryMomentGeneratedPhoto(
         if (!generated) throw new Error(describeEmptyImageResult(characterId, "moments"));
 
         const assetId = await saveChatImageToIndexedDB(generated.blob);
+        if (!stillMine()) return loadMomentPosts().find(item => item.id === post.id) ?? post; // 又重畫了一次：用後面那張
         const updated = updateMomentPost(post.id, {
             photoUrl: `asset://${assetId}`,
             photoDescription: description,
@@ -194,6 +197,7 @@ export async function retryMomentGeneratedPhoto(
         dispatchMomentsUpdated();
         return updated;
     } catch (error) {
+        if (!stillMine()) throw error;
         updateMomentPost(post.id, {
             photoDescription: description,
             photoUseReferenceImage: effectiveUseReference,

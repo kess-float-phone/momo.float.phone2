@@ -60,8 +60,10 @@ export type MemoryConfig = {
     digestEnabled?: boolean;
     /** 長期記憶整理過的原文不再整段送，只留最近幾則銜接（沒設定＝開） */
     skipSummarizedRaw?: boolean;
-    /** 整理過的原文保留最近幾則（沒設定＝30）；整理節奏檔位會一起設定 */
+    /** 整理過的原文保留最近幾則（沒設定＝DEFAULT_SUMMARIZED_RAW_TAIL）。畫面上沒有地方改，舊的整理節奏檔位存過的已經換掉 */
     summarizedRawTail?: number;
+    /** 舊檔位順手存下的保留則數已經換成新預設（只換一次） */
+    rawTailMigrated?: boolean;
     /** 自訂範圍（skipSummarizedRaw=false）時，私聊／群聊最多讀取幾則（10–5000，沒設定＝500） */
     contextMessageLimit?: number;
     /** 上下文範圍改版的一次性遷移已做過（預算還是舊預設才換新預設，改過的不動） */
@@ -117,8 +119,8 @@ export type SummaryTierId = (typeof SUMMARY_TIERS)[number]["id"];
 /** 送出的內容裡沒有這次要整理的材料：不送，也不推進度 */
 export const NO_MATERIAL_MESSAGE = "提示詞裡沒有帶到這次要整理的內容，先沒有送出；請到「更多」把提示詞恢復預設，或加上 {{events}}";
 
-/** 沒設定時保留的原文則數 */
-export const DEFAULT_SUMMARIZED_RAW_TAIL = 30;
+/** 整理過之後，最近幾則原文照樣直接給他讀，讓對話接得上（沒設定時） */
+export const DEFAULT_SUMMARIZED_RAW_TAIL = 200;
 
 /** 目前是哪一檔，只看則數；不是 100／50／20 就是自訂（回傳 null）。 */
 export function matchSummaryTier(config: Pick<MemoryConfig, "summarizationEventInterval">): SummaryTierId | null {
@@ -394,6 +396,7 @@ export const DEFAULT_MEMORY_CONFIG: MemoryConfig = {
     configVersion: 2,
     contextRangeMigrated: true,
     recallLimitMigrated: true,
+    rawTailMigrated: true,
     summarizationPrompt: DEFAULT_SUMMARIZATION_PROMPT,
     coreMemoryPrompt: DEFAULT_CORE_MEMORY_PROMPT,
     vnSummaryPrompt: "",

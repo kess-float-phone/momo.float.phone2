@@ -1,5 +1,6 @@
 "use client";
 
+import { clipText } from "@/lib/clip-text";
 import { noticeSaveError } from "@/lib/storage-health";
 import { useState, useEffect, useCallback, useLayoutEffect, useMemo, useRef } from "react";
 import { getAllPosts, deleteMomentPost, getUnreadMomentsNotifications, loadMomentComments, saveMomentsLastSeen, addMomentComment } from "@/lib/moments-storage";
@@ -49,17 +50,18 @@ type MomentNotif = ReturnType<typeof getUnreadMomentsNotifications>[number] & { 
 /** 新訊息清單要的頭像。只在打開清單時找一次 */
 function describeNotifs(notifs: ReturnType<typeof getUnreadMomentsNotifications>): MomentNotif[] {
     const chars = new Map(loadCharacters().map(c => [c.id, c]));
-    const key = (name: string, createdAt: string, content: string) => `${name}|${createdAt}|${content}`;
-    const wanted = new Set(notifs.map(n => key(n.authorName, n.createdAt, n.content)));
+    // 照誰寫的認，同名的兩位不會共用頭像
+    const key = (authorId: string | undefined, createdAt: string, content: string) => `${authorId}|${createdAt}|${content}`;
+    const wanted = new Set(notifs.map(n => key(n.authorId, n.createdAt, n.content)));
     const found = new Map<string, string>();
     for (const post of getAllPosts()) {
         for (const x of [...post.likes.map(l => ({ ...l, content: "" })), ...loadMomentComments(post.id)]) {
             const char = x.authorType === "character" ? chars.get(x.authorId) : undefined;
-            const k = char?.avatar ? key(x.authorName || char.name, x.createdAt, x.content) : "";
+            const k = char?.avatar ? key(x.authorId, x.createdAt, x.content) : "";
             if (char?.avatar && wanted.has(k)) found.set(k, char.avatar);
         }
     }
-    return notifs.map(n => ({ ...n, avatar: found.get(key(n.authorName, n.createdAt, n.content)) }));
+    return notifs.map(n => ({ ...n, avatar: found.get(key(n.authorId, n.createdAt, n.content)) }));
 }
 
 type MomentsFeedProps = {
@@ -95,6 +97,8 @@ export function MomentsFeed({ onCloseApp }: MomentsFeedProps) {
     const [photoFailureNotice, setPhotoFailureNotice] = useState<string | null>(null);
     const [coverUrl, setCoverUrl] = useState<string | null>(null);
     const coverInputRef = useRef<HTMLInputElement>(null);
+    /** 第幾次選封面：只認最後選的那張 */
+    const coverPickRef = useRef(0);
     const scrollRef = useRef<HTMLDivElement>(null);
     const enter = useChatEntrance("feeds", scrollRef);
     useCoverTone(scrollRef, coverUrl);
@@ -297,8 +301,13 @@ export function MomentsFeed({ onCloseApp }: MomentsFeedProps) {
         const text = composerText.trim();
         const target = activeComposer;
         if (!text || !target) return;
+        // 寫的時候那則留言被刪了：不寫成接不上的回覆，字先留著
+        if (target.replyTo && !loadMomentComments(target.postId).some(comment => comment.id === target.replyTo!.commentId)) {
+            window.dispatchEvent(new CustomEvent("global-notice", { detail: "這則留言已經刪掉了，回覆沒有送出" }));
+            return;
+        }
 
-        addMomentComment({
+        const added = addMomentComment({
             postId: target.postId,
             authorType: "user",
             authorId: "user",
@@ -306,12 +315,14 @@ export function MomentsFeed({ onCloseApp }: MomentsFeedProps) {
             replyToCommentId: target.replyTo?.commentId,
             replyToAuthorId: target.replyTo?.authorId,
             replyToAuthorType: target.replyTo?.authorType,
+            // 路人沒有編號可以查名字，跟著記下來
+            ...(target.replyTo?.authorType === "npc" ? { replyToAuthorName: target.replyTo.name } : {}),
         });
 
         closeComposer();
         refreshPosts();
         window.dispatchEvent(new CustomEvent("moments-updated"));
-        onUserComment(target.postId);
+        onUserComment(target.postId, added.id);
     }, [activeComposer, closeComposer, composerText, refreshPosts]);
 
     useEffect(() => {
@@ -365,10 +376,10 @@ export function MomentsFeed({ onCloseApp }: MomentsFeedProps) {
         window.addEventListener(MOMENT_PHOTO_GENERATION_FAILED_EVENT, photoFailureHandler);
 
         // Load saved cover image
-        const savedId = kvGet(COVER_ASSET_KEY);
+        const savedId = kvGet(COVER_ASSET_KEY), pick = coverPickRef.current;
         if (savedId) {
             getChatImageFromIndexedDB(savedId).then(url => {
-                if (url) setCoverUrl(url);
+                if (url && pick === coverPickRef.current) setCoverUrl(url); // 讀的時候已經換新的就不蓋回去
             });
         }
 
@@ -447,6 +458,8 @@ export function MomentsFeed({ onCloseApp }: MomentsFeedProps) {
     const handleCoverUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
         if (!file) return;
+        const pick = ++coverPickRef.current;
+        const stale = () => pick !== coverPickRef.current;
 
         const img = new Image();
         const objectUrl = URL.createObjectURL(file);
@@ -464,11 +477,13 @@ export function MomentsFeed({ onCloseApp }: MomentsFeedProps) {
             ctx.drawImage(img, 0, 0, w, h);
             canvas.toBlob(blob => {
                 URL.revokeObjectURL(objectUrl);
-                if (!blob) return;
+                if (stale()) return;
+                if (!blob) { window.dispatchEvent(new CustomEvent("global-notice", { detail: "這張圖片讀不出來，請換一張" })); return; }
                 saveChatImageToIndexedDB(blob).then(assetId => {
+                    if (stale()) return;
                     kvSet(COVER_ASSET_KEY, assetId);
                     getChatImageFromIndexedDB(assetId).then(url => {
-                        if (url) setCoverUrl(url);
+                        if (url && !stale()) setCoverUrl(url);
                     });
                 }).catch(err => noticeSaveError(err, "封面"));
             }, "image/jpeg", 0.8);
@@ -583,7 +598,7 @@ export function MomentsFeed({ onCloseApp }: MomentsFeedProps) {
                             value={composerText}
                             onChange={e => setComposerText(e.target.value)}
                             onKeyDown={e => {
-                                if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+                                if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && !e.nativeEvent.isComposing) {
                                     e.preventDefault();
                                     submitComposer();
                                 } else if (e.key === "Escape") {
@@ -693,7 +708,7 @@ export function MomentsFeed({ onCloseApp }: MomentsFeedProps) {
                                                 <span className="moments-notif-name truncate min-w-0">{n.authorName}</span>
                                                 <span className="shrink-0 whitespace-pre">{n.type === "comment" ? " 留言給你：" : n.type === "reply" ? " 回覆了你：" : " 按了你的貼文讚"}</span>
                                             </span>
-                                            {n.content && <span className="ts-13 text-[var(--c-icon)] leading-relaxed [overflow-wrap:anywhere]">{n.content.slice(0, 100)}{n.content.length > 100 ? "…" : ""}</span>}
+                                            {n.content && <span className="ts-13 text-[var(--c-icon)] leading-relaxed [overflow-wrap:anywhere]">{clipText(n.content, 100)}{n.content.length > 100 ? "…" : ""}</span>}
                                         </span>
                                     </div>
                                 ))}
