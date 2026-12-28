@@ -2,7 +2,7 @@
 
 基準 [main · 69a1f2f2](https://github.com/kess-float-phone/momo.float.phone2/tree/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee)。逐行看過全檔才列在第一區。抽看、用測試載入、上一輪程式掃描都不算讀完。從前輪聊天清單加回聊天目錄與交叉依賴，後續循呼叫補列。其餘 App 未開始這輪複查。
 
-## 已逐行讀完 221 檔，共 63,263 行
+## 已逐行讀完 234 檔，共 67,016 行
 
 |檔案|全檔行數|讀取內容|
 |---|---:|---|
@@ -227,28 +227,35 @@
 |[lib/text-tool-protocol.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/text-tool-protocol.ts)|91|工具標頭、括號、巢狀引號與範圍|
 |[lib/simplified-normalizer.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/simplified-normalizer.ts)|303|結構詞、簡繁字表與比對邏輯|
 |[lib/abort-utils.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/abort-utils.ts)|69|取消、氣泡延時與離開|
+|[components/chat/user-profile-panel.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/user-profile-panel.tsx)|1687|身分及頭像、顯示數字、設定、推送與規則|
+|[lib/push-bailout-client.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/push-bailout-client.ts)|747|推送重掛、撤銷與提示詞快照|
+|[lib/push-client.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/push-client.ts)|339|訂閱與安靜時段|
+|[lib/push-cloud-cap.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/push-cloud-cap.ts)|84|雲端上限、時區和跨日提示|
+|[lib/push-idle-chain.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/push-idle-chain.ts)|121|後續喚醒、時區和作息判定|
+|[lib/user-avatar-image.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/user-avatar-image.ts)|25|頭像縮放與錯誤處理|
+|[lib/real-world/chat-hint.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/real-world/chat-hint.ts)|63|現實世界與此刻段落去重|
+|[lib/custom-app-chat-directives.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/custom-app-chat-directives.ts)|217|自訂動作、語法辨識和去重|
+|[components/chat/character-computer-page.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/character-computer-page.tsx)|225|資料夾、預覽與下載路徑|
+|[components/chat/forget-memories-option.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/forget-memories-option.tsx)|32|刪除時的記憶計數和取消|
+|[components/chat/generated-image-error-dialog.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/generated-image-error-dialog.tsx)|59|失敗提示與設定入口|
+|[components/chat/listen-together-chip.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/listen-together-chip.tsx)|81|顯隱、播放和定時更新|
+|[components/chat/state-values-panel.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/state-values-panel.tsx)|73|狀態值排序、顏色與高值閾值|
 
 ## 部分讀取，尚未完成
 
 僅列可逐段核對的範圍，其他區段仍待讀。
 
 
-## 仍待逐檔通讀（含共用與同目錄子頁），21 檔
+## 仍待逐檔通讀（含共用與同目錄子頁），15 檔
 
-- `components/chat/character-computer-page.tsx`（225 行）
 - `components/chat/float-invite-card.tsx`（43 行）
 - `components/chat/float-invite-section.tsx`（111 行）
-- `components/chat/forget-memories-option.tsx`（32 行）
-- `components/chat/generated-image-error-dialog.tsx`（59 行）
-- `components/chat/listen-together-chip.tsx`（81 行）
 - `components/chat/mascot-chat-room.tsx`（1358 行）
 - `components/chat/moment-post-card.tsx`（890 行）
 - `components/chat/moments-compose.tsx`（413 行）
 - `components/chat/moments-feed.tsx`（710 行）
 - `components/chat/now-moment-chip.tsx`（199 行）
 - `components/chat/peek-phone-section.tsx`（256 行）
-- `components/chat/state-values-panel.tsx`（73 行）
-- `components/chat/user-profile-panel.tsx`（1687 行）
 - `components/chat/wallet-panel.tsx`（589 行）
 - `components/chat/watch-together-view.tsx`（412 行）
 - `lib/float-invites-scheduler.tsx`（16 行）
