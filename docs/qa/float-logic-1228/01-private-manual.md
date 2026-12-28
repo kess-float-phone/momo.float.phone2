@@ -2,7 +2,7 @@
 
 給 Evan　[閱讀紀錄（已讀、部分、未讀）](./01-private-files.md) · [前一輪報告](./01-chat.md) · [本輪 main](https://github.com/kess-float-phone/momo.float.phone2/tree/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee)
 
-目前逐行讀完 **208 檔、61,331 行**，以下有 **260 個可重現的失敗案例、50 個通過的對照**。按測例計數，有些共用原因。這是私聊的階段紀錄，還沒換到群聊。其他 App 與先前兩種耗電模式的結論不在這個數字裡。
+目前逐行讀完 **221 檔、63,263 行**，以下有 **276 個可重現的失敗案例、53 個通過的對照**。按測例計數，有些共用原因。這是私聊的階段紀錄，還沒換到群聊。其他 App 與先前兩種耗電模式的結論不在這個數字裡。
 
 優先看 **P01、P03、P04、P38、P39** 的可見範圍及 **P08、P10** 的資料去向。這些情況會讓角色讀到刪掉的話、採用收回的照片，或讓部分歷史從目前會話消失。
 
@@ -28,6 +28,8 @@
 
 聊天資訊的「他的每一天」請看 **P244、P250、P252–P255**。使用模擬行程、合成回覆和真實角色錢包函式。P256–P258 以同一個畫面換網址測試，未產生真實支付。P259–P260 在已到貨商品候選入口放入指定數量標籤，未驗商店能否下出這種訂單。
 
+世界書請看 **P261–P262**，確實執行啟動判斷。**P263–P267** 使用合成文字執行解析與派送，用替身記錄寫入目的地，不發真實訊息。**P274** 用選單原始碼取出的標籤與 DOM 替身測插入次數。
+
 ## 在受測版本重跑
 
 QA 分支只放報告與測試。從已抓取兩個分支的儲存庫執行，避免直接跑到 QA 分支原有的舊產品碼。節點版本 Node 24，測試檔個別執行，預期失敗時回傳 1。編號連到測試，原始碼連到固定版本。
@@ -37,6 +39,7 @@ git worktree add --detach ../float-private-review 69a1f2f2bcfb40d42a8de920472d22
 git archive origin/qa/float-logic-1228 tests/logic-1228 | tar -x -C ../float-private-review
 cd ../float-private-review
 npm ci
+TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-actions.test.ts
 TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-alive.test.ts
 TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-audio.test.ts
 TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-background.test.ts
@@ -63,15 +66,15 @@ TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-storage.test.ts
 
 |項目|這次已驗證與待查|
 |---|---|
-|輸入|P15–P20，另驗證 BOM、CRLF、表情、0、負數、小數、千分位和全形數字作為聊天文字的保留。金額與組字見 P46、P47、P49。另見 P55、P67、P73–P76。 P81、P82、P97。 P111、P112、P120。 P140、P142。 P145–P148。 P171–P175。 P178–P179、P183、P186–P187。 P190–P191。 通話空白、一般話語含標記字樣見 P214–P215。 P219、P226–P227 檢查數字。 P235、P237–P238、P243 核對貼上換行、網址和表情。 P248–P250、P259–P260 核對選字、極值與件數。|
-|日期|P06、P09、P17、P20，含隔日、月底、閏年、跨年、時區、界線。另測週日跨週一、P27–P32 的未來與跨時區場景，未測所有週首設定。P51 另測時區巨集。跨回合間隔見 P62。  P113。 P123、P126–P132、P137，另驗週日夜班跨週一元旦及尼泊爾時差。 P173–P175 驗日期偏移量。 計數視窗在 599999ms 和 600000ms 通過對照。 P252 閏日 30 分鐘邊界，另驗到貨前一毫秒。|
-|清單|P07、P08、P11、P12、P15、P16，含 0、1、重複、同分、12 和 13 人。另測 P45 的 10 筆界線。P52、P57、P63、P78 核對上限、分段與重複。 P91、P98。 P109、P110。 P122。 P149、P158。 P165、P170。 P176、P187。 P188–P189。 P213–P215 檢查起訖成對。 日誌在 100、101 筆保留最新百筆。 P230、P242 核對重名和 50 筆上限，貼圖搜尋 13 筆取前 12 筆通過。 P247、P253 另對照長中短 2、3、4 筆、成就 12 筆與提示 6 筆。|
-|時機|P04、P07、P10、P13、P14，控制資料何時回來，測切換、取消、刪除和重複提交。另見 P21–P23、P26、P35 記錄遲到與寫入衝突，另有 P48 選圖先後，未做雙實體分頁或裝置回收。P53、P70、P71、P77–P80。另測真實函式拒絕第二次啟動、599 與 600 毫秒界線。 P84、P85、P87、P93、P96。 P103–P105、P115–P117、P121。 P124、P125。 P143–P144。 P161、P165–P168。 P180–P182。 P192–P199、P203。另驗 399／400 毫秒及鍵盤高度差 120／121。 P204–P212、P216–P217 控制重試、轉寫、合成和授權順序。 P221、P229 慢啟動與檔案讀取。 P231–P233 控制上傳和刪改順序。 P246、P254–P258 交錯回覆與切換。|
-|條件|P05、P06、P11、P15，含接受拒絕同時成立、正好到上限和超過上限。P40–P43、P50 檢查世界書比對、正則和同名。P61、P67、P69、P76。 P94、P101。 P114。 P133–P137、P141。 P150–P154。 P163、P164。 P183。 P196。 P218 檢查精確要求失敗後的方向。 P224、P228 比對註冊與外掛 ID。 P240–P241 比較單項及全關。 P244–P246 區分已齊全與無法生成。|
-|算錢和次數|P07、P12、P16，已檢未讀、記憶和匯入數。P46、P47 已測轉帳視窗送出的金額，已驗重按收款與事後退回不再生效。實際餘額尚待核對。P60、P64、P71、P74、P75。 P88、P100、P101 止於訊息狀態、請求與標記。 P103–P108 已比對測試錢包的實際餘額、交易數和卡面，含餘額不足的對照。 P122 對照有效三則。 P165、P167。 P182。 P202。 P204–P208 核對實際辨識啟動數。 上限 20 次和同時一筆通過，輸出限制見 P226–P227。 P236 核對成功數。 P249–P255 核對明細、次數與結清。|
-|一致|P03、P05、P09、P12，對照兩種刪除、解析和實存、列表活動時間及未讀數。另見 P33、P34、P36、P37 的設定覆蓋、草稿和記憶進度，P44、P45 的歷史摘要及補入。P54、P65、P68、P69。 P86、P92、P99。 P107、P118、P119。 P125、P129。 P155–P156、P159。 P169、P171。 P183、P185–P186。 P188、P191。 P213 對照語音和視訊卸載。 P220、P221、P225 核對外掛狀態。 P230、P240、P242 核對各頁或提示。 P249、P253、P257 核對跨頁與同卡顯示。|
-|誰看得到|P01–P04，含未送達信件、系統指令、引用及已收回照片，P38、P39 檢查未讀收回後的世界書與巨集。在測試資料中重現，未向任何真人或模型發送。P58、P59、P72 為角色內部內容誤進正文。 P89、P90 為收回後本機仍可見。 P109。 P122、P135、P138、P139。 P150、P152、P155、P157。 P160–P164、P170–P172。 P176–P177。 P192–P198。 P204–P206、P209–P212 追蹤關閉後的媒體呼叫與生成。 P222 清空與重裝後殘留。 貼圖備註未出現在角色可用名稱中。 P253 檢查角色讀到的五筆資料。|
-|失敗時|P10、P16，檢查重試回填與空匯入。另以 Dexie 表替身讓第一塊寫入失敗再重試，見 P21–P23。未覆蓋所有故障、提示與草稿。P53、P56、P66、P77–P80。對照實際讀取器拋錯時保留文字且不重送。 P83、P94、P95、P102。 P117。 P145、P149。 P161、P166。 P178、P184，另驗純空白備註提示。 P197–P203。 P218 只有前鏡頭的退路。 P223 複製失敗。 P234、P236、P239 檢查失敗後的輸入與狀態。 P244、P245、P252、P256 驗證斷線與尚未回覆。|
+|輸入|P15–P20，另驗證 BOM、CRLF、表情、0、負數、小數、千分位和全形數字作為聊天文字的保留。金額與組字見 P46、P47、P49。另見 P55、P67、P73–P76。 P81、P82、P97。 P111、P112、P120。 P140、P142。 P145–P148。 P171–P175。 P178–P179、P183、P186–P187。 P190–P191。 通話空白、一般話語含標記字樣見 P214–P215。 P219、P226–P227 檢查數字。 P235、P237–P238、P243 核對貼上換行、網址和表情。 P248–P250、P259–P260 核對選字、極值與件數。 P266–P270、P272 標記、空白與引號。|
+|日期|P06、P09、P17、P20，含隔日、月底、閏年、跨年、時區、界線。另測週日跨週一、P27–P32 的未來與跨時區場景，未測所有週首設定。P51 另測時區巨集。跨回合間隔見 P62。  P113。 P123、P126–P132、P137，另驗週日夜班跨週一元旦及尼泊爾時差。 P173–P175 驗日期偏移量。 計數視窗在 599999ms 和 600000ms 通過對照。 P252 閏日 30 分鐘邊界，另驗到貨前一毫秒。 P276 零時戳。|
+|清單|P07、P08、P11、P12、P15、P16，含 0、1、重複、同分、12 和 13 人。另測 P45 的 10 筆界線。P52、P57、P63、P78 核對上限、分段與重複。 P91、P98。 P109、P110。 P122。 P149、P158。 P165、P170。 P176、P187。 P188–P189。 P213–P215 檢查起訖成對。 日誌在 100、101 筆保留最新百筆。 P230、P242 核對重名和 50 筆上限，貼圖搜尋 13 筆取前 12 筆通過。 P247、P253 另對照長中短 2、3、4 筆、成就 12 筆與提示 6 筆。 P268–P269、P275 順序和上限。|
+|時機|P04、P07、P10、P13、P14，控制資料何時回來，測切換、取消、刪除和重複提交。另見 P21–P23、P26、P35 記錄遲到與寫入衝突，另有 P48 選圖先後，未做雙實體分頁或裝置回收。P53、P70、P71、P77–P80。另測真實函式拒絕第二次啟動、599 與 600 毫秒界線。 P84、P85、P87、P93、P96。 P103–P105、P115–P117、P121。 P124、P125。 P143–P144。 P161、P165–P168。 P180–P182。 P192–P199、P203。另驗 399／400 毫秒及鍵盤高度差 120／121。 P204–P212、P216–P217 控制重試、轉寫、合成和授權順序。 P221、P229 慢啟動與檔案讀取。 P231–P233 控制上傳和刪改順序。 P246、P254–P258 交錯回覆與切換。 P265 刪除後的動作。|
+|條件|P05、P06、P11、P15，含接受拒絕同時成立、正好到上限和超過上限。P40–P43、P50 檢查世界書比對、正則和同名。P61、P67、P69、P76。 P94、P101。 P114。 P133–P137、P141。 P150–P154。 P163、P164。 P183。 P196。 P218 檢查精確要求失敗後的方向。 P224、P228 比對註冊與外掛 ID。 P240–P241 比較單項及全關。 P244–P246 區分已齊全與無法生成。 P261–P262 世界書誤判。|
+|算錢和次數|P07、P12、P16，已檢未讀、記憶和匯入數。P46、P47 已測轉帳視窗送出的金額，已驗重按收款與事後退回不再生效。實際餘額尚待核對。P60、P64、P71、P74、P75。 P88、P100、P101 止於訊息狀態、請求與標記。 P103–P108 已比對測試錢包的實際餘額、交易數和卡面，含餘額不足的對照。 P122 對照有效三則。 P165、P167。 P182。 P202。 P204–P208 核對實際辨識啟動數。 上限 20 次和同時一筆通過，輸出限制見 P226–P227。 P236 核對成功數。 P249–P255 核對明細、次數與結清。 P276 另驗證一般時間去重、三次上限與重置。|
+|一致|P03、P05、P09、P12，對照兩種刪除、解析和實存、列表活動時間及未讀數。另見 P33、P34、P36、P37 的設定覆蓋、草稿和記憶進度，P44、P45 的歷史摘要及補入。P54、P65、P68、P69。 P86、P92、P99。 P107、P118、P119。 P125、P129。 P155–P156、P159。 P169、P171。 P183、P185–P186。 P188、P191。 P213 對照語音和視訊卸載。 P220、P221、P225 核對外掛狀態。 P230、P240、P242 核對各頁或提示。 P249、P253、P257 核對跨頁與同卡顯示。 P271–P274 預覽、摘要與入口。|
+|誰看得到|P01–P04，含未送達信件、系統指令、引用及已收回照片，P38、P39 檢查未讀收回後的世界書與巨集。在測試資料中重現，未向任何真人或模型發送。P58、P59、P72 為角色內部內容誤進正文。 P89、P90 為收回後本機仍可見。 P109。 P122、P135、P138、P139。 P150、P152、P155、P157。 P160–P164、P170–P172。 P176–P177。 P192–P198。 P204–P206、P209–P212 追蹤關閉後的媒體呼叫與生成。 P222 清空與重裝後殘留。 貼圖備註未出現在角色可用名稱中。 P253 檢查角色讀到的五筆資料。 P263–P265 私聊作者與派送目標。|
+|失敗時|P10、P16，檢查重試回填與空匯入。另以 Dexie 表替身讓第一塊寫入失敗再重試，見 P21–P23。未覆蓋所有故障、提示與草稿。P53、P56、P66、P77–P80。對照實際讀取器拋錯時保留文字且不重送。 P83、P94、P95、P102。 P117。 P145、P149。 P161、P166。 P178、P184，另驗純空白備註提示。 P197–P203。 P218 只有前鏡頭的退路。 P223 複製失敗。 P234、P236、P239 檢查失敗後的輸入與狀態。 P244、P245、P252、P256 驗證斷線與尚未回覆。 P273 無內容的摘要。|
 
 ## 已跑出來的案例
 
@@ -2154,6 +2157,134 @@ TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-storage.test.ts
 - **重現**　對照已到貨商品 ×３ 和 ×3。
 - **現在**　前者一件，後者三件。
 - **應有**　都列三件。
+
+### [P261](../../../tests/logic-1228/01-private-actions.test.ts#L21)　中　世界書漏認常見簡繁詞
+
+[lib/simplified-normalizer.ts:273-289](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/simplified-normalizer.ts#L273-L289) · [lib/llm-prompt-assembler.ts:1532-1539](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/llm-prompt-assembler.ts#L1532-L1539) · [lib/llm-prompt-assembler.ts:1572-1580](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/llm-prompt-assembler.ts#L1572-L1580)
+
+- **重現**　分別用夢境、櫻花、树對照梦境、樱花、樹。
+- **現在**　三項都沒啟動。字表以 UTF-16 單元兩兩配對，夢被換成梼。
+- **應有**　三項都應啟動，字表按完整字元配對。
+
+### [P262](../../../tests/logic-1228/01-private-actions.test.ts#L24)　中　無關用字誤開世界書
+
+[lib/simplified-normalizer.ts:273-289](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/simplified-normalizer.ts#L273-L289) · [lib/llm-prompt-assembler.ts:1572-1580](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/llm-prompt-assembler.ts#L1572-L1580)
+
+- **重現**　世界書鍵設機，歷史只給杀。
+- **現在**　機被對應成杀，判斷為命中。
+- **應有**　無關字不應啟動。
+
+### [P263](../../../tests/logic-1228/01-private-actions.test.ts#L41)　高　私聊可指定另一人代發私信
+
+[lib/chat-engine.ts:3553](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-engine.ts#L3553) · [lib/chat-engine.ts:3620-3624](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-engine.ts#L3620-L3624) · [lib/action-parser.ts:288-297](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/action-parser.ts#L288-L297) · [lib/action-parser.ts:443-450](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/action-parser.ts#L443-L450)
+
+- **重現**　甲的私聊生成含指定乙的私信動作，記錄交給存檔函式的會話。
+- **現在**　內容送到乙的私聊存檔入口。
+- **應有**　私聊發言身分鎖定當前角色，忽略越界動作。
+
+### [P264](../../../tests/logic-1228/01-private-actions.test.ts#L44)　高　同名把私聊交給另一人
+
+[lib/action-parser.ts:288-297](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/action-parser.ts#L288-L297) · [lib/action-parser.ts:443-450](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/action-parser.ts#L443-L450)
+
+- **重現**　兩人都叫甲，當前 ID 是 a，名單第一人 b，動作指名甲。
+- **現在**　存檔目標為 b。
+- **應有**　使用已知 ID 或拒絕歧義。
+
+### [P265](../../../tests/logic-1228/01-private-actions.test.ts#L48)　高　角色不存在仍要求建立私聊
+
+[lib/action-parser.ts:302-310](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/action-parser.ts#L302-L310) · [lib/action-parser.ts:443-450](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/action-parser.ts#L443-L450) · [lib/chat-storage.ts:1494-1510](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-storage.ts#L1494-L1510)
+
+- **重現**　只剩乙，讓甲之前的私信動作進入派送。
+- **現在**　跳過加好友，卻仍要求建會話並呼叫寫入。
+- **應有**　找不到角色即停止。
+
+### [P266](../../../tests/logic-1228/01-private-actions.test.ts#L51)　中　普通標題被當成私聊動作
+
+[lib/action-parser.ts:71-77](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/action-parser.ts#L71-L77) · [lib/action-parser.ts:107-129](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/action-parser.ts#L107-L129) · [lib/action-parser.ts:430-437](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/action-parser.ts#L430-L437)
+
+- **重現**　回覆含「[訊息通知]還在忙」。
+- **現在**　標題當作訊息動作，還在忙被另送存檔。
+- **應有**　只匹配完整動作名稱。
+
+### [P267](../../../tests/logic-1228/01-private-actions.test.ts#L54)　中　空白評論交給儲存
+
+[lib/action-parser.ts:132-137](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/action-parser.ts#L132-L137) · [lib/action-parser.ts:372-390](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/action-parser.ts#L372-L390)
+
+- **重現**　指定可見貼文「早安」，評論標籤中只有空格。
+- **現在**　寫入入口收到空字串。
+- **應有**　跳過空評論。
+
+### [P268](../../../tests/logic-1228/01-private-actions.test.ts#L57)　中　混合閉合與缺尾動作順序顛倒
+
+[lib/action-parser.ts:169-185](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/action-parser.ts#L169-L185)
+
+- **重現**　先私信甲不收尾，再給有收尾的訊息乙。
+- **現在**　動作清單乙、甲。
+- **應有**　依原文順序甲、乙。
+
+### [P269](../../../tests/logic-1228/01-private-actions.test.ts#L60)　中　漏掉第一個結束標記吞掉下一則私信
+
+[lib/action-parser.ts:106-137](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/action-parser.ts#L106-L137)
+
+- **重現**　第一個私信甲沒有收尾，接完整的私信乙。
+- **現在**　只解析成一則，內含第二個起始標記。
+- **應有**　按下一個動作分開解析，或略過不完整的一則。
+
+### [P270](../../../tests/logic-1228/01-private-actions.test.ts#L63)　低　有動作就改寫正文引號
+
+[lib/action-parser.ts:46-49](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/action-parser.ts#L46-L49) · [lib/action-parser.ts:169-175](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/action-parser.ts#L169-L175)
+
+- **重現**　正文為她說「好」，後面加私信動作。
+- **現在**　正文變成她說"好"。
+- **應有**　只處理標頭的引號，保留正文。
+
+### [P271](../../../tests/logic-1228/01-private-actions.test.ts#L66)　中　串流先顯示送往別處的內容
+
+[lib/stream-preview.ts:51-79](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/stream-preview.ts#L51-L79) · [components/chat/chat-room.tsx:4235](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-room.tsx#L4235) · [lib/action-parser.ts:169-185](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/action-parser.ts#L169-L185)
+
+- **重現**　串流輸入你好，後接給社團的群訊息區塊。
+- **現在**　預覽保留整段指令和內容，最終正文只剩你好。
+- **應有**　預覽也隱藏動作區塊。
+
+### [P272](../../../tests/logic-1228/01-private-actions.test.ts#L69)　中　簡體工具參數留在串流預覽
+
+[lib/stream-preview.ts:56-63](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/stream-preview.ts#L56-L63) · [lib/text-tool-protocol.ts:7-11](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/text-tool-protocol.ts#L7-L11) · [lib/simplified-normalizer.ts:17-22](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/simplified-normalizer.ts#L17-L22)
+
+- **重現**　送入簡體「执行动作」查詢和參數。
+- **現在**　預覽原樣保留，繁體對照正確移除。
+- **應有**　兩種寫法都省略工具內容。
+
+### [P273](../../../tests/logic-1228/01-private-actions.test.ts#L77)　中　空標籤擋掉線下補提摘要
+
+[lib/offline-prompt-builder.ts:9-14](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/offline-prompt-builder.ts#L9-L14) · [lib/chat-engine.ts:2978-2998](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-engine.ts#L2978-L2998)
+
+- **重現**　原文含空的 summary 標籤，回合另有已補提的摘要。
+- **現在**　輸出的歷史仍只有空標籤。
+- **應有**　歷史應包含補提內容。
+
+### [P274](../../../tests/logic-1228/01-private-actions.test.ts#L81)　中　聊天資訊缺少隱藏思維鏈開關
+
+[components/chat-reasoning-visibility-controller.tsx:102-115](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat-reasoning-visibility-controller.tsx#L102-L115) · [components/chat/chat-settings-panel.tsx:1685](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-settings-panel.tsx#L1685)
+
+- **重現**　用當前私聊選單的實際文字執行開關插入函式。
+- **現在**　找「自定義 CSS 樣式」，實際是「自訂 CSS 樣式」，插入 0 列。
+- **應有**　插入一個可操作開關，定位避免依賴容易變動的文字。
+
+### [P275](../../../tests/logic-1228/01-private-actions.test.ts#L97)　中　冷場規則滿百後新增靜默遺失
+
+[lib/idle-reconnect-storage.ts:53-62](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/idle-reconnect-storage.ts#L53-L62) · [components/chat/user-profile-panel.tsx:1312-1319](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/user-profile-panel.tsx#L1312-L1319)
+
+- **重現**　連續儲存 101 個不同角色的規則。
+- **現在**　最後一條沒有留在本機且無失敗訊號，呼叫端繼續預約。
+- **應有**　提示已滿並停止預約，或保存新增規則。
+
+### [P276](../../../tests/logic-1228/01-private-actions.test.ts#L101)　低　冷場重複零時戳連算兩次
+
+[lib/idle-reconnect-storage.ts:69-77](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/idle-reconnect-storage.ts#L69-L77)
+
+- **重現**　同一規則兩次提供時間戳 0。
+- **現在**　計數變成 2。
+- **應有**　拒絕或依時間去重。
 
 ## 懷疑（未列入失敗數）
 

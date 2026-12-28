@@ -2,7 +2,7 @@
 
 基準 [main · 69a1f2f2](https://github.com/kess-float-phone/momo.float.phone2/tree/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee)。逐行看過全檔才列在第一區。抽看、用測試載入、上一輪程式掃描都不算讀完。從前輪聊天清單加回聊天目錄與交叉依賴，後續循呼叫補列。其餘 App 未開始這輪複查。
 
-## 已逐行讀完 208 檔，共 61,331 行
+## 已逐行讀完 221 檔，共 63,263 行
 
 |檔案|全檔行數|讀取內容|
 |---|---:|---|
@@ -214,15 +214,27 @@
 |[lib/auto-api-pause.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/auto-api-pause.ts)|30|自動請求暫停與掛單同步|
 |[lib/real-world/money.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/real-world/money.ts)|44|可否轉帳及卡片過濾|
 |[lib/real-world/prompt.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/real-world/prompt.ts)|337|私聊世界觀、時區、天氣、定位及本體角色資訊|
+|[components/chat-reasoning-visibility-controller.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat-reasoning-visibility-controller.tsx)|213|隱藏推理設定的插入、事件與回復|
+|[components/offline-push-revamp-announcement.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/offline-push-revamp-announcement.tsx)|65|舊使用者判定、延遲和已讀|
+|[lib/offline-shortcut-capability.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/offline-shortcut-capability.ts)|210|離線選單、通道、續跑及可用條件|
+|[lib/offline-prompt-builder.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/offline-prompt-builder.ts)|73|線下回合、歷史摘要與時間|
+|[lib/stream-preview.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/stream-preview.ts)|79|串流預覽文字清理和分段|
+|[lib/idle-reconnect-storage.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/idle-reconnect-storage.ts)|101|冷場規則及重試、停止、連發計數|
+|[lib/action-parser.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/action-parser.ts)|517|私聊動作格式、派送、作者與可見內容比對|
+|[lib/app-character-context.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/app-character-context.ts)|121|跨 App 的私聊、世界書與回憶資料來源|
+|[lib/companion-line.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/companion-line.ts)|60|角色短句長度、示例、身分與中斷|
+|[lib/companion-context.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/companion-context.ts)|30|陪伴短句的時間、關係和使用者資料|
+|[lib/text-tool-protocol.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/text-tool-protocol.ts)|91|工具標頭、括號、巢狀引號與範圍|
+|[lib/simplified-normalizer.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/simplified-normalizer.ts)|303|結構詞、簡繁字表與比對邏輯|
+|[lib/abort-utils.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/abort-utils.ts)|69|取消、氣泡延時與離開|
 
 ## 部分讀取，尚未完成
 
 僅列可逐段核對的範圍，其他區段仍待讀。
 
 
-## 仍待逐檔通讀（含共用與同目錄子頁），31 檔
+## 仍待逐檔通讀（含共用與同目錄子頁），21 檔
 
-- `components/chat-reasoning-visibility-controller.tsx`（213 行）
 - `components/chat/character-computer-page.tsx`（225 行）
 - `components/chat/float-invite-card.tsx`（43 行）
 - `components/chat/float-invite-section.tsx`（111 行）
@@ -239,18 +251,9 @@
 - `components/chat/user-profile-panel.tsx`（1687 行）
 - `components/chat/wallet-panel.tsx`（589 行）
 - `components/chat/watch-together-view.tsx`（412 行）
-- `components/offline-push-revamp-announcement.tsx`（65 行）
-- `lib/action-parser.ts`（517 行）
-- `lib/app-character-context.ts`（121 行）
-- `lib/companion-context.ts`（30 行）
-- `lib/companion-line.ts`（60 行）
 - `lib/float-invites-scheduler.tsx`（16 行）
 - `lib/float-invites.ts`（397 行）
-- `lib/idle-reconnect-storage.ts`（101 行）
 - `lib/now-moment.ts`（318 行）
-- `lib/offline-prompt-builder.ts`（73 行）
-- `lib/offline-shortcut-capability.ts`（210 行）
-- `lib/stream-preview.ts`（79 行）
 - `lib/watch-captions.ts`（235 行）
 - `lib/watch-together.ts`（199 行）
 
