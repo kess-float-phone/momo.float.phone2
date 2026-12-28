@@ -1,0 +1,25 @@
+import "../memory/helpers/env";
+import test from "node:test";
+import assert from "node:assert/strict";
+import "../memory/checkphone-once.test";
+import "../memory/checkphone-money.test";
+import {parseMoneyLabel as amount} from "../../lib/checkphone-money";
+import {lastVisibleChatMessages as visible} from "../../lib/checkphone-engine";
+import {localFn} from "./extract";
+const rank=localFn("components/checkphone/checkphone-chat-page.tsx","parseCheckPhoneTimeRank");
+test("CP1 全形幣值應保有負號及數量",()=>assert.equal(amount("－＄１２３"),-123));
+test("CP2 週一與星期一排序相同",()=>assert.equal(rank("週一 12:30"),rank("星期一 12:30")));
+import {newChar} from "../memory/helpers/memory-kit";
+import {loadChatMessages,pushChatMessage,retractChatMessage,getChatMessagePreview} from "../../lib/chat-storage";
+import {formatChatUiTime} from "../../lib/chat-time";
+test("CP3 查手機不能揭露已收回貼圖的原標籤",()=>{
+ const {sid,id}=newChar();
+ const m=pushChatMessage({sessionId:sid,role:"user",content:"[表情包:秘密]",mediaType:"sticker",mediaData:{label:"秘密"}});
+ retractChatMessage(m.id);
+ const msg=loadChatMessages(sid).find(x=>x.id===m.id)!;
+ assert.ok(msg.isRetracted);assert.doesNotMatch(getChatMessagePreview(msg),/秘密/);
+ const file="lib/checkphone-engine.ts";
+ const getCheckPhoneRealChatText=localFn(file,"getCheckPhoneRealChatText",{getChatMessagePreview});
+ const extract=localFn(file,"extractDirectConversation",{getCheckPhoneRealChatText,lastVisibleChatMessages:visible,loadChatMessages,formatChatUiTime,REAL_CHAT_PREVIEW_LIMIT:10});
+ assert.doesNotMatch(JSON.stringify(extract({id:sid},id,"甲")),/秘密/);
+});
