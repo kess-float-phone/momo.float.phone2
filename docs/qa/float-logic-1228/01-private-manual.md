@@ -2,7 +2,7 @@
 
 給 Evan　[閱讀紀錄（已讀、部分、未讀）](./01-private-files.md) · [前一輪報告](./01-chat.md) · [本輪 main](https://github.com/kess-float-phone/momo.float.phone2/tree/01987122cd36a5d51eb8db8ca263f9fa0a4ef671)
 
-目前逐行讀完 **14 檔、4,717 行**，以下有 **20 個可重現的失敗案例、7 個通過的對照**。按測例計數，有些共用原因。這是私聊的階段紀錄，還沒換到群聊。其他 App 與先前兩種耗電模式的結論不在這個數字裡。
+目前逐行讀完 **37 檔、7,745 行**，以下有 **37 個可重現的失敗案例、11 個通過的對照**。按測例計數，有些共用原因。這是私聊的階段紀錄，還沒換到群聊。其他 App 與先前兩種耗電模式的結論不在這個數字裡。
 
 優先看 **P01、P03、P04** 的可見範圍及 **P08、P10** 的資料去向。這些情況會讓角色讀到刪掉的話、採用收回的照片，或讓部分歷史從目前會話消失。
 
@@ -15,7 +15,9 @@ git worktree add --detach ../float-private-review 01987122cd36a5d51eb8db8ca263f9
 git archive origin/qa/float-logic-1228 tests/logic-1228 | tar -x -C ../float-private-review
 cd ../float-private-review
 npm ci
+TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-context.test.ts
 TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-entry.test.ts
+TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-retry.test.ts
 TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-storage.test.ts
 ~~~
 
@@ -26,14 +28,14 @@ TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-storage.test.ts
 |項目|這次已驗證與待查|
 |---|---|
 |輸入|P15–P20，另驗證 BOM、CRLF、表情、0、負數、小數、千分位和全形數字作為聊天文字的保留。金額欄位待查。|
-|日期|P06、P09、P17、P20，含隔日、月底、閏年、跨年、時區、界線。未逐區測週首及未來排程。|
+|日期|P06、P09、P17、P20，含隔日、月底、閏年、跨年、時區、界線。另測週日跨週一、P27–P32 的未來與跨時區場景，未測所有週首設定。|
 |清單|P07、P08、P11、P12、P15、P16，含 0、1、重複、同分、12 和 13 人。|
-|時機|P04、P07、P10、P13、P14，控制資料何時回來，測切換、取消、刪除和重複提交。未做雙實體分頁或裝置回收。|
+|時機|P04、P07、P10、P13、P14，控制資料何時回來，測切換、取消、刪除和重複提交。另見 P21–P23、P26、P35 記錄遲到與寫入衝突，未做雙實體分頁或裝置回收。|
 |條件|P05、P06、P11、P15，含接受拒絕同時成立、正好到上限和超過上限。|
 |算錢和次數|P07、P12、P16，已檢未讀、記憶和匯入數。私聊金流待查。|
-|一致|P03、P05、P09、P12，對照兩種刪除、解析和實存、列表活動時間及未讀數。|
+|一致|P03、P05、P09、P12，對照兩種刪除、解析和實存、列表活動時間及未讀數。另見 P33、P34、P36、P37 的設定覆蓋、草稿和記憶進度。|
 |誰看得到|P01–P04，含未送達信件、系統指令、引用及已收回照片。在測試資料中重現，未向任何真人或模型發送。|
-|失敗時|P10、P16，檢查重試回填與空匯入。未覆蓋所有故障、提示與草稿。|
+|失敗時|P10、P16，檢查重試回填與空匯入。另以 Dexie 表替身讓第一塊寫入失敗再重試，見 P21–P23。未覆蓋所有故障、提示與草稿。|
 
 ## 已跑出來的案例
 
@@ -197,7 +199,143 @@ TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-storage.test.ts
 - **現在**　說話者為 +08，內容變成「00 甲：跨年」。
 - **應有**　解析完整時區並保留甲和正文，或明確提示格式不支援。
 
+### [P21](../../../tests/logic-1228/01-private-retry.test.ts#L17)　高　首次遷移中斷，下一次啟動略過會話和好友
+
+[lib/chat-db.ts:69-76](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-db.ts#L69-L76) · [lib/chat-db.ts:91-102](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-db.ts#L91-L102) · [lib/chat-db.ts:104-139](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-db.ts#L104-L139)
+
+- **重現**　舊儲存三張表各有一筆。替代 Dexie 表，讓訊息成功、會話因配額失敗。解除錯誤後再執行初始化。
+- **現在**　第一輪能從舊儲存取得會話。第二輪讀到 1 則訊息、0 會話、0 好友，還標記遷移完成。
+- **應有**　部分寫入不能代表已完整遷移。續傳或回到完整資料，三表都應有 1 筆。
+
+### [P22](../../../tests/logic-1228/01-private-retry.test.ts#L63)　高　第 2001 筆匯入重試後仍未寫入
+
+[lib/chat-storage.ts:1774-1807](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-storage.ts#L1774-L1807) · [lib/chat-db.ts:211-216](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-db.ts#L211-L216) · [lib/chat-record-transfer.ts:175-194](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-record-transfer.ts#L175-L194)
+
+- **重現**　匯入 2001 則，讓首塊寫入拋出配額錯誤。恢復空間，重新匯入同一檔，等待補寫並比對快取與模擬資料表。
+- **現在**　未嘗試的尾段也在快取，重試全被判重。待寫為零，快取 2001、表內 2000。換成 2000 筆能全部補齊。
+- **應有**　只跳過已寫入或確認能補寫的資料，完整寫進 2001 則才算完成。
+
+### [P23](../../../tests/logic-1228/01-private-retry.test.ts#L83)　高　同名資料表的另一個寫入者可清掉待救援資料
+
+[lib/durable-table.ts:281-304](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/durable-table.ts#L281-L304) · [lib/durable-table.ts:307-316](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/durable-table.ts#L307-L316)
+
+- **重現**　以兩個 DurableTable 實例共用同名庫、表和 localStorage。甲因配額失敗留下救援副本，乙成功寫 201 筆不同編號。
+- **現在**　甲的救援鍵消失。乙改寫 200 筆時鍵仍在。測到救援副本消失，未宣稱甲執行中的內容也消失。
+- **應有**　乙只能解除自己已確認完成的備份，不影響無關編號。
+
+### [P24](../../../tests/logic-1228/01-private-retry.test.ts#L85)　中　跨房匯入連正文也被重新編號
+
+[lib/chat-record-transfer.ts:68-77](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-record-transfer.ts#L68-L77) · [lib/chat-record-transfer.ts:148-173](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-record-transfer.ts#L148-L173)
+
+- **重現**　用一筆 id 和 content 都為 same 的紀錄匯入另一間編號 copy 的私聊。
+- **現在**　儲存的正文也變成 import_copy_same。
+- **應有**　只有編號和實際引用欄位能改寫，正文仍為 same。
+
+### [P25](../../../tests/logic-1228/01-private-retry.test.ts#L92)　中　不同來源的相同訊息編號會互相覆蓋判重
+
+[lib/chat-record-transfer.ts:149-156](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-record-transfer.ts#L149-L156) · [lib/chat-storage.ts:1774-1783](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-storage.ts#L1774-L1783)
+
+- **重現**　從兩個舊會話各取一份記錄，編號都為 0001、內容分別為 x、y，依序匯入同一個新會話。
+- **現在**　產生的目標編號完全相同，第二筆被當成重複，只留下 x。
+- **應有**　保留不同來源的兩則資料。重匯同一來源才去重，或提示編號衝突。
+
+### [P26](../../../tests/logic-1228/01-private-retry.test.ts#L97)　中　較慢的啟動讀取覆蓋新會話快取
+
+[lib/chat-storage.ts:1393-1408](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-storage.ts#L1393-L1408) · [lib/chat-storage.ts:1480-1491](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-storage.ts#L1480-L1491)
+
+- **重現**　讓初始化先取得舊快照但延遲回傳，期間儲存 fresh 並確認寫入成功，才回傳只有 old 的快照。
+- **現在**　載入後快取只有 old，剛寫的 fresh 消失。
+- **應有**　完成初始化時調和期間新增的資料。此處只驗到記憶體，未判定磁碟也遺失。
+
+### [P27](../../../tests/logic-1228/01-private-context.test.ts#L29)　中　明天才發生的線下場景被寫成剛見完面
+
+[lib/chat-offline-bridge.ts:568-575](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-offline-bridge.ts#L568-L575) · [lib/chat-offline-bridge.ts:596-604](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-offline-bridge.ts#L596-L604) · [lib/chat-engine.ts:2371-2382](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-engine.ts#L2371-L2382)
+
+- **重現**　用時鐘校正前留下的未來 24 小時場景，在當下組裝私聊銜接段。
+- **現在**　出現未來場景正文和「你記得剛剛見過面」。
+- **應有**　過濾尚未發生的場景，不把未來寫成記憶。
+
+### [P28](../../../tests/logic-1228/01-private-context.test.ts#L32)　中　第 40 則連發後角色又被告知剛見面
+
+[lib/chat-offline-bridge.ts:493-502](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-offline-bridge.ts#L493-L502) · [lib/chat-offline-bridge.ts:573-575](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-offline-bridge.ts#L573-L575) · [lib/chat-offline-bridge.ts:603](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-offline-bridge.ts#L603)
+
+- **重現**　線下已過 48 小時，45 小時前角色已回過。後接使用者連發 39 則，再加一則。
+- **現在**　39 則時沒有銜接。40 則後先前回覆超出掃描範圍，被當成從未回過，又加入見面提示。
+- **應有**　有回覆紀錄的場景依一般 24 小時上限處理。
+
+### [P29](../../../tests/logic-1228/01-private-context.test.ts#L37)　低　線下銜接超過 1200 字上限
+
+[lib/chat-offline-bridge.ts:463-465](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-offline-bridge.ts#L463-L465) · [lib/chat-offline-bridge.ts:577-595](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-offline-bridge.ts#L577-L595)
+
+- **重現**　角色回覆 1190 字、使用者輸入 120 字，雙方為單字名。
+- **現在**　去掉標題與換行仍有 1314 字。使用者文字未套用剩餘額度。
+- **應有**　兩種角色都要遵守總長上限。
+
+### [P30](../../../tests/logic-1228/01-private-context.test.ts#L42)　低　銜接截短時表情符號只留一半
+
+[lib/chat-offline-bridge.ts:585-591](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-offline-bridge.ts#L585-L591)
+
+- **重現**　使用者輸入 119 個中文字再加 🥳，讀取後續聊天會帶的線下片段。
+- **現在**　文字最後留下一個未配對的 UTF-16 高代理碼。
+- **應有**　依完整字元截短，不產生破損文字。
+
+### [P31](../../../tests/logic-1228/01-private-context.test.ts#L46)　中　線下最新一輪按日期字面排序
+
+[lib/chat-offline-storage.ts:73-92](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-offline-storage.ts#L73-L92) · [lib/chat-offline-storage.ts:264-276](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-offline-storage.ts#L264-L276)
+
+- **重現**　同房有跨年 00:30 +08:00 和前一天 23:00 UTC 兩輪。
+- **現在**　選到 00:30，那是前日 16:30 UTC，實際較舊。
+- **應有**　選 23:00 UTC。觸發前提為資料混用兩種合法時區表示。
+
+### [P32](../../../tests/logic-1228/01-private-context.test.ts#L53)　中　線下記憶界線重複帶入較早資料
+
+[lib/chat-offline-storage.ts:174-203](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-offline-storage.ts#L174-L203)
+
+- **重現**　用 P31 的 00:30 +08:00 建立摘要，讀取 23:00 UTC 之後的投影。
+- **現在**　早於界線六個半小時的事件仍回傳 1 筆。
+- **應有**　按絕對時間比較，應回 0 筆。
+
+### [P33](../../../tests/logic-1228/01-private-context.test.ts#L58)　中　全域關閉後單一私聊開不回原生狀態列
+
+[components/chat/chat-settings-panel.tsx:1275-1287](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/components/chat/chat-settings-panel.tsx#L1275-L1287) · [lib/chat-status-region.ts:133-141](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-status-region.ts#L133-L141) · [lib/chat-status-region.ts:155-164](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-status-region.ts#L155-L164)
+
+- **重現**　全域設為關閉且沒有自訂契約。在一間私聊依開關的寫法另存 native，再重讀。
+- **現在**　儲存時刪掉該房設定，重讀仍是 off。
+- **應有**　明確設定 native 應覆蓋全域，選擇「恢復全域」才移除覆蓋。
+
+### [P34](../../../tests/logic-1228/01-private-context.test.ts#L67)　中　完整刪除私聊後草稿仍可讀
+
+[components/chat/chat-settings-panel.tsx:895](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/components/chat/chat-settings-panel.tsx#L895) · [lib/chat-session-remove.ts:20-41](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-session-remove.ts#L20-L41) · [lib/chat-draft-keeper.ts:17-34](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-draft-keeper.ts#L17-L34)
+
+- **重現**　先存一則未送出的私聊草稿，執行完整刪除，以原會話編號讀草稿。
+- **現在**　會話已不在列表，私聊草稿仍讀得出原文。
+- **應有**　一併清除該會話的草稿，保留無關會話資料。
+
+### [P35](../../../tests/logic-1228/01-private-context.test.ts#L75)　高　空白頁回到前景會刪除同房另一頁的草稿
+
+[lib/chat-draft-keeper.ts:39-43](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-draft-keeper.ts#L39-L43) · [lib/chat-draft-keeper.ts:61-67](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-draft-keeper.ts#L61-L67)
+
+- **重現**　先在無草稿的頁面安裝監聽，模擬另一頁存同房草稿，再向空白頁發送回到前景的事件。
+- **現在**　空白頁未恢復任何文字，卻把另一頁存的字也刪了。
+- **應有**　僅在該版本確實被恢復或明確清掉時刪除。以事件及共享儲存模擬兩頁。
+
+### [P36](../../../tests/logic-1228/01-private-context.test.ts#L87)　中　批次匯入較早內容沒進待整理清單
+
+[lib/chat-text-import.ts:95-119](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-text-import.ts#L95-L119) · [lib/chat-storage.ts:1733-1738](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-storage.ts#L1733-L1738) · [lib/chat-storage.ts:1801-1811](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/chat-storage.ts#L1801-L1811) · [lib/late-messages.ts:38-48](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/late-messages.ts#L38-L48)
+
+- **重現**　進度到一小時前，分別用單筆和文字批次功能匯入兩小時前的私聊，檢查 lateMessageIds。
+- **現在**　單筆有記，批次訊息已可讀卻沒列入。
+- **應有**　對未曾整理的早期內容使用一致的補入機制。測至待整理清單，沒有推論模型一定遺忘。
+
+### [P37](../../../tests/logic-1228/01-private-context.test.ts#L98)　中　跨時區補來的舊訊息沒被認出
+
+[lib/late-messages.ts:38-48](https://github.com/kess-float-phone/momo.float.phone2/blob/01987122cd36a5d51eb8db8ca263f9fa0a4ef671/lib/late-messages.ts#L38-L48)
+
+- **重現**　進度為 12 月 31 日 23:00 UTC，補入 1 月 1 日 00:30 +08:00。
+- **現在**　按字串比較後跳過，未列在遲到清單內。
+- **應有**　實際為 16:30 UTC，應列入。
+
 ## 懷疑（未列入失敗數）
 
-- 啟動遷移若第一張表寫入而第二張表失敗，重開會不會直接採用不完整的資料庫？見 `lib/chat-db.ts:91–139`，待注入資料庫錯誤。
-- 快取先放入整批訊息，才逐塊寫入，若前段失敗，重試可能把後段也當成重複。見 `lib/chat-storage.ts:1774–1807`，待驗證未開始寫入的尾段。
+- P23、P35 以兩個本機寫入者或事件模擬共用儲存。瀏覽器兩個真實分頁在背景回收後會遺失哪些內容，仍待真機確認。
+- P36 已在待整理清單重現。後續角色是否還能從其他來源找回同一段，需要再沿著短期記憶與提示詞組裝檢查。
