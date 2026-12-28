@@ -1,0 +1,82 @@
+import "fake-indexeddb/auto";
+import "../memory/helpers/env";
+import * as chat from "../../lib/chat-storage";
+import assert from "node:assert/strict";
+import test from "node:test";
+import * as e from "../../lib/map-rpg-engine";
+import {createCharacter,saveCharacters} from "../../lib/character-storage";
+import {cleanupDeletedCharacter} from "../../lib/character-delete";
+import * as s from "../../lib/settings-storage";
+import {saveMemoryConfig,loadMemoryConfig,saveMemoryEntry} from "../../lib/memory-storage";
+import {kvSet,kvGet} from "../../lib/kv-db";
+import * as db from "../../lib/map-storage";
+
+import {loadNativeTimeline,prepareGroupShortTermContext} from "../../lib/short-term-assembler";
+
+const lang="在家時，我會先把信收進抽屜。";
+const secret="這是我寄給你的藍色圍巾";
+const charter="把船票夾在字典裡";
+const wait=()=>{let finish!:(x?:any)=>void;const pending=new Promise<any>(r=>finish=r);return {finish,pending}};
+function rig(raw=lang){
+ const c=createCharacter({name:"甲",persona:charter+"{{char}}習慣喝水。",personality:"慢熟但健談",tags:[],avatar:null} as any),b=createCharacter({name:"乙",persona:"種紫色茄子",tags:[],avatar:null} as any);
+ saveCharacters([c,b]);const id=c.id;
+ s.saveApiConfigs([{id:"a",name:"a",baseUrl:"https://example.invalid/v1",apiKey:"stub",defaultModel:"m",provider:"openai"} as any]);
+ s.saveUserIdentities([{id:"u",name:"小滿",persona:""} as any]);
+ const base={uid:"w1",key:"",keysecondary:"",content:"藍莓格子襯衫",comment:"",use_regex:false,disable:false,constant:true,position:1,depth:4,probability:100,useProbability:true,role:0,insertion_order:100,preventRecursion:false};
+ const entries=[base,{...base,uid:"hid",hiddenFromChar:true,content:"背後的小島"},{...base,uid:"priv",scenes:["private"],content:"只給私聊的白玫瑰"},{...base,uid:"only",scenes:["memory"],content:"只給記憶的褐色背包"},{...base,uid:"macro",content:"{{char}}送給{{user}}的麵包"},{...base,uid:"w2",disable:true,content:"禁用番茄"},{...base,uid:"w3",key:"檸檬茶",constant:false,content:"黃茶杯在窗邊",scanDepth:1},{...base,uid:"w4",key:"格子襯衫",constant:false,content:"鐵線蓮開了"}];
+ s.saveWorldBooks([{id:"map-test",name:"設定集",entries}] as any);
+ const cfg=s.loadBindingConfig();cfg.globalDefaults={...cfg.globalDefaults,userIdentityId:"u",apiConfigId:"a",worldBookIds:["map-test"]};s.saveBindingConfig(cfg);
+ const config=loadMemoryConfig();
+ saveMemoryConfig({...config,autoBuildCoreEnabled:false,digestEnabled:false,shortTermAllowedSources:{...config.shortTermAllowedSources,chat:true}});
+ const calls:any[]=[],mock={reply:async()=>raw,finish:"stop"};
+ globalThis.fetch=async(url,init)=>{calls.push(JSON.parse(String(init?.body)).messages);const content=await mock.reply();return new Response(JSON.stringify({choices:[{message:{content},finish_reason:mock.finish}]}),{status:200,headers:{"content-type":"application/json"}})};
+ const say=(content=secret,more:any={})=>chat.pushChatMessage({sessionId:chat.createOrGetSession(id).id,role:"user",content,...more} as any);
+ const drop=async()=>{await cleanupDeletedCharacter(c,true);saveCharacters([b])};
+ const core=async(content:string,at=Date.now()-86400000)=>{const createdAt=new Date(at).toISOString();return await saveMemoryEntry({id:"k"+id,characterId:id,sourceApp:"chat",type:"core",content,importance:1,createdAt,updatedAt:createdAt} as any)};
+
+
+
+ const api=s.loadApiConfigs()[0];
+ const canvas=db.generateWorldId();db.saveMapWorld({id:canvas,updatedAt:new Date().toISOString(),skeleton:{world:{name:"山城"}}} as any);
+ const save=db.addAgentToSave(db.createInitialSave(canvas,"a"),id,"");db.saveGame(save);
+ const history=(text="檸檬茶",type="player")=>[{id:"m",type,speaker:type==="player"?"小滿":"",text}] as any;
+ const preview=(log=history())=>e.previewAdventureCompanionPromptPayload(id,log);
+ const talk=(log=history())=>e.companionDeclare(id,api,log);
+ const sum=(v=save)=>e.generateAdventureSummary(v,"山城",api);
+ const ctx:any={playerName:"小滿",companionNames:["甲"],director:save.director,worldLore:"老村",currentLocation:"城",eventType:"main_quest",eventBrief:"開門",gameTime:"清晨",recentJournal:[],keyChoices:[],mainQuestSynopsis:"尋人",mainQuestStages:[{brief:"去小屋"}],mainQuestNodeMap:{0:"小屋"},richRegions:[{l1_name_cn:"城",l2_nodes:[],l3_nodes:[{name:"小屋"}]}]};
+ return {id,c,b,say,mock,calls,core,drop,api,save,canvas,history,preview,talk,sum,ctx,sent:(i=-1)=>calls.at(i).map((x:any)=>x.content).join("\n")};
+}
+test.before(async()=>{await s.ensureSettingsStorageHydrated();await db.hydrateMapStorage()});
+const ok='{"speech":"好","action":"轉身","affinity":2}';
+const open='{"narration":"屋裡透出燈光。","choices":["推門"]}';
+test("對照 角色卡、核心、常駐、代稱、預覽及私聊限定",async()=>{const r=rig(ok);await r.core("星星投影機");const p=await r.preview();assert.equal((await r.talk()).speech,"好");for(const val of [r.sent(),JSON.stringify(p.messages)]){for(const text of [charter,"星星投影機","藍莓格子襯衫","甲送給小滿的麵包"])assert.ok(val.includes(text),text);assert.doesNotMatch(val,/背後的小島|只給私聊的白玫瑰|只給記憶的褐色背包|禁用番茄/)}});
+test("AV60 最新玩家發言的世界書",async()=>{const r=rig(ok);await r.talk();assert.match(r.sent(),/黃茶杯在窗邊/)});
+test("AV61 玩家動作歸到助理",async()=>{const r=rig(ok);await r.talk(r.history("小滿：推開窗戶","narration"));assert.equal(r.calls[0].find((m:any)=>String(m.content).includes("推開窗戶"))?.role,"user")});
+test("AV62 同名簡介",async()=>{const r=rig(open);saveCharacters([{...r.b,name:"甲"},r.c]);await e.dmScene(r.ctx,r.api);assert.doesNotMatch(r.sent(),/種紫色茄子/)});
+test("AV63 合法手機設定清空",async()=>{const r=rig(open);saveCharacters([{...r.c,briefPersona:"手機維修技師，專修老式翻蓋機。"}]);await e.dmScene(r.ctx,r.api);assert.match(r.sent(),/維修技師/)});
+test("AV64 小屋主線沒標上",async()=>{const r=rig(open);await e.dmScene(r.ctx,r.api);assert.match(r.sent(),/L3\]小屋.*主線第1階段/)});
+test("AV65 結局進度越界",async()=>{const r=rig('{"paragraphs":["見到你了"]}');r.ctx.director.mainArc.currentStage=1;await e.generateEnding(r.ctx,r.api);assert.ok(!r.sent().includes("主線第2階段（共1階段）"))});
+for(const [k,raw] of [["AV66","{}"],["AV67",'{"speech":"   ","affinity":2}'],["AV68",'{"speech":{"text":"別去"}}']])test(k+" 無台詞卻成功",async()=>{const r=rig(raw);const x=await r.talk();assert.ok(x.failed||x.speech==="別去",JSON.stringify(x))});
+test("AV69 數字零",async()=>{const r=rig('{"speech":0}');assert.equal((await r.talk()).speech,"0")});
+test("AV70 非 JSON 長台詞切斷表情",async()=>{const r=rig("哈".repeat(1499)+"🌸");const d=await r.talk();assert.ok(d.speech.isWellFormed())});
+test("AV71 刪除角色仍當成功",async()=>{const r=rig(ok);saveCharacters([r.b]);assert.equal((await r.talk()).failed,true)});
+const build=async(value="0",stage="1")=>{const r=rig("[世界名]石城\n[世界觀]石頭\n#區域1\n[id]a\n[中文名]城\n[河流數]"+value+"\n##L2節點1\n[名稱]塔\n#區域2\n[id]a\n[中文名]港\n##L2節點1\n[名稱] \n#主線\n[標題]救人\n[階段"+stage+"地點]塔\n[階段"+stage+"簡介]問路");return e.generateWorldSkeleton("霧鎮",["甲"],r.api)};
+for(const [k,x,n] of [["AV72","1.5",1],["AV73","２",2],["AV74","-2",0]] as const)test(k+" 河流 "+x,async()=>assert.equal((await build(x)).mapInput.regions[0].river_count,n));
+test("AV75 區域重號",async()=>{const ids=(await build()).mapInput.regions.map(t=>t.id);assert.equal(new Set(ids).size,ids.length)});
+test("AV76 空地點",async()=>assert.deepEqual((await build()).mapInput.regions[1].l2_nodes,[]));
+test("AV77 前導零階段",async()=>assert.equal((await build("0","01")).mainQuest.stages[0]?.locationHint,"塔"));
+test("AV78 摘要回溯同筆數",async()=>{const r=rig("甲上船了");r.save.journal[0].text="上船";await r.sum();const edited={...r.save,journal:[{...r.save.journal[0],text:"拒絕上船"}]};db.saveGame(edited);assert.equal(e.hasUnsummarizedJournal(edited),true)});
+test("AV79 改路線後舊結論仍進時間軸",async()=>{const r=rig("甲上船了");r.save.journal[0].text="上船";await r.sum();db.saveGame({...r.save,journal:[{...r.save.journal[0],text:"拒絕上船"}]});assert.ok(!JSON.stringify(loadNativeTimeline(r.id)).includes("甲上船了"))});
+test("AV80 生成時刪除世界",async()=>{const r=rig();const started=wait(),d=wait();r.mock.reply=async()=>{started.finish();return await d.pending};const p=r.sum();await started.pending;db.deleteMapWorld(r.canvas);d.finish("消失的村莊");await p.catch(()=>{});assert.equal(db.loadAdventureSummary(r.canvas),null)});
+test("AV81 刪除世界未清掉摘要",async()=>{const r=rig("雨天相遇");await r.sum();db.deleteMapWorld(r.canvas);assert.equal(db.loadAdventureSummary(r.canvas),null)});
+test("AV82 刪除世界未清掉字型",()=>{const r=rig();db.saveWorldTheme(r.canvas,{customFont:"字型",customFontName:"a.ttf"});db.deleteMapWorld(r.canvas);assert.equal(db.loadWorldTheme(r.canvas).customFont,undefined)});
+test("AV83 刪除角色仍在隊伍",async()=>{const r=rig();await r.drop();assert.equal(db.getLatestSave(r.canvas)?.agents.some(a=>a.characterId===r.id),false)});
+test("AV84 摘要僅空框",async()=>{const r=rig("空框");db.saveAdventureSummary(r.canvas,{text:"舊摘要",journalCount:0,timestamp:new Date().toISOString()});r.mock.reply=async()=>"~~~".replaceAll("~",String.fromCharCode(96))+"\n \n"+String.fromCharCode(96).repeat(3);await r.sum().catch(()=>{});assert.equal(db.loadAdventureSummary(r.canvas)?.text,"舊摘要")});
+test("對照 同伴與旁人時間軸、摘要門檻 0/4/5/6、截斷保護",async()=>{const r=rig("有人按門鈴");db.saveAdventureSummaryConfig({interval:0,prompt:""});const n=(i:number)=>e.shouldAutoSummarize({...r.save,journal:Array(i).fill(r.save.journal[0])});assert.equal(n(6),false);db.saveAdventureSummaryConfig({interval:5,prompt:""});assert.deepEqual([4,5,6].map(n),[false,true,true]);await r.sum();assert.match(JSON.stringify(loadNativeTimeline(r.id)),/有人按門鈴/);assert.doesNotMatch(JSON.stringify(loadNativeTimeline(r.b.id)),/有人按門鈴/);r.mock.finish="length";await assert.rejects(r.sum());assert.equal(db.loadAdventureSummary(r.canvas)?.text,"有人按門鈴")});
+test("對照 事前收回與群共用隔離",async()=>{const r=rig(ok);const m=r.say();chat.retractChatMessage(m.id);await r.talk();assert.ok(!r.sent().includes(secret));db.saveAdventureSummary(r.canvas,{text:"甲在藍鯨港",timestamp:new Date().toISOString(),journalCount:1});assert.ok(!JSON.stringify(prepareGroupShortTermContext([r.id,r.b.id],[],{userName:"小滿"}).unifiedRecentItems).includes("藍鯨港"))});
+test("對照 掃描深度 2 包含最近發言",async()=>{const r=rig(ok);const books=s.loadWorldBooks();const w=books.find(b=>b.id==="map-test")!;w.entries.find((t:any)=>t.uid==="w3")!.scanDepth=2;s.saveWorldBooks(books);await r.talk();assert.ok(r.sent().includes("黃茶杯在窗邊"))});
+test("AV85 送出前收回",async()=>{const r=rig(ok);const m=r.say();const p=r.talk();for(let i=0;i<6;i++)await Promise.resolve();assert.equal(r.calls.length,0);chat.retractChatMessage(m.id);await p;assert.ok(!r.sent().includes(secret))});
+test("AV86 刪隊友後角色仍有台詞",async()=>{const r=rig(ok),d=wait(),sent=wait();r.mock.reply=async()=>{sent.finish();return await d.pending};const p=r.talk();await sent.pending;await r.drop();d.finish(ok);const result=await p;assert.ok(result.failed||result.speech!=="好")});
+test("AV87 角色把拒絕當答應存入記憶",async()=>{const r=rig("小滿答應了加入傭兵團");r.save.journal[0].text="小滿拒絕加入傭兵團";await r.sum();assert.ok(r.sent().includes("小滿拒絕加入傭兵團"));assert.ok(!JSON.stringify(loadNativeTimeline(r.id)).includes("答應了加入傭兵團"))});
+test("AV88 自訂風格字面值",async()=>{const r=rig("[世界名]城\n#區域1\n[id]a\n[中文名]城");await e.generateWorldSkeleton("城",[],r.api,{tone:"$&"});assert.ok(r.sent().includes("世界風格基調：$&"))});
+test("AV89 依照大廳的 JSON 說明會被拒絕",async()=>{const r=rig(JSON.stringify({world:{name:"城",lore:"霧"},regions:[{id:"a",l1_name_cn:"城",l2_nodes:[],l3_nodes:[]}],main_quest:{title:"通關",stages:[]},dm_dossier:{}}));await assert.doesNotReject(e.generateWorldSkeleton("城",[],r.api))});
