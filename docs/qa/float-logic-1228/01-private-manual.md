@@ -2,11 +2,13 @@
 
 給 Evan　[閱讀紀錄（已讀、部分、未讀）](./01-private-files.md) · [前一輪報告](./01-chat.md) · [本輪 main](https://github.com/kess-float-phone/momo.float.phone2/tree/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee)
 
-目前逐行讀完 **81 檔、31,614 行**，以下有 **102 個可重現的失敗案例、23 個通過的對照**。按測例計數，有些共用原因。這是私聊的階段紀錄，還沒換到群聊。其他 App 與先前兩種耗電模式的結論不在這個數字裡。
+目前逐行讀完 **87 檔、35,263 行**，以下有 **121 個可重現的失敗案例、26 個通過的對照**。按測例計數，有些共用原因。這是私聊的階段紀錄，還沒換到群聊。其他 App 與先前兩種耗電模式的結論不在這個數字裡。
 
 優先看 **P01、P03、P04、P38、P39** 的可見範圍及 **P08、P10** 的資料去向。這些情況會讓角色讀到刪掉的話、採用收回的照片，或讓部分歷史從目前會話消失。
 
 另請優先看 **P71** 的收款目標、**P79** 的輸入恢復，及 **P56、P66** 的串流中途錯誤。聊天室主檔優先看 **P83、P88–P91、P98**，涉及草稿、款項、收回和刪除範圍。
+
+訊息氣泡先看 **P103–P106** 的代付重扣、失效和顯示差異，以及 **P109** 的引用殘留。使用隔離的本機錢包、轉譯後的元件和模擬的媒體及語音來源，兩個舊視窗以兩份事件處理函式重現。
 
 ## 在受測版本重跑
 
@@ -18,6 +20,7 @@ git archive origin/qa/float-logic-1228 tests/logic-1228 | tar -x -C ../float-pri
 cd ../float-private-review
 npm ci
 TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-background.test.ts
+TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-bubble.test.ts
 TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-context.test.ts
 TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-engine.test.ts
 TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-entry.test.ts
@@ -33,15 +36,15 @@ TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-storage.test.ts
 
 |項目|這次已驗證與待查|
 |---|---|
-|輸入|P15–P20，另驗證 BOM、CRLF、表情、0、負數、小數、千分位和全形數字作為聊天文字的保留。金額與組字見 P46、P47、P49。另見 P55、P67、P73–P76。 P81、P82、P97。|
-|日期|P06、P09、P17、P20，含隔日、月底、閏年、跨年、時區、界線。另測週日跨週一、P27–P32 的未來與跨時區場景，未測所有週首設定。P51 另測時區巨集。跨回合間隔見 P62。 |
-|清單|P07、P08、P11、P12、P15、P16，含 0、1、重複、同分、12 和 13 人。另測 P45 的 10 筆界線。P52、P57、P63、P78 核對上限、分段與重複。 P91、P98。|
-|時機|P04、P07、P10、P13、P14，控制資料何時回來，測切換、取消、刪除和重複提交。另見 P21–P23、P26、P35 記錄遲到與寫入衝突，另有 P48 選圖先後，未做雙實體分頁或裝置回收。P53、P70、P71、P77–P80。另測真實函式拒絕第二次啟動、599 與 600 毫秒界線。 P84、P85、P87、P93、P96。|
-|條件|P05、P06、P11、P15，含接受拒絕同時成立、正好到上限和超過上限。P40–P43、P50 檢查世界書比對、正則和同名。P61、P67、P69、P76。 P94、P101。|
-|算錢和次數|P07、P12、P16，已檢未讀、記憶和匯入數。P46、P47 已測轉帳視窗送出的金額，已驗重按收款與事後退回不再生效。實際餘額尚待核對。P60、P64、P71、P74、P75。 P88、P100、P101 止於訊息狀態、請求與標記。|
-|一致|P03、P05、P09、P12，對照兩種刪除、解析和實存、列表活動時間及未讀數。另見 P33、P34、P36、P37 的設定覆蓋、草稿和記憶進度，P44、P45 的歷史摘要及補入。P54、P65、P68、P69。 P86、P92、P99。|
-|誰看得到|P01–P04，含未送達信件、系統指令、引用及已收回照片，P38、P39 檢查未讀收回後的世界書與巨集。在測試資料中重現，未向任何真人或模型發送。P58、P59、P72 為角色內部內容誤進正文。 P89、P90 為收回後本機仍可見。|
-|失敗時|P10、P16，檢查重試回填與空匯入。另以 Dexie 表替身讓第一塊寫入失敗再重試，見 P21–P23。未覆蓋所有故障、提示與草稿。P53、P56、P66、P77–P80。對照實際讀取器拋錯時保留文字且不重送。 P83、P94、P95、P102。|
+|輸入|P15–P20，另驗證 BOM、CRLF、表情、0、負數、小數、千分位和全形數字作為聊天文字的保留。金額與組字見 P46、P47、P49。另見 P55、P67、P73–P76。 P81、P82、P97。 P111、P112、P120。|
+|日期|P06、P09、P17、P20，含隔日、月底、閏年、跨年、時區、界線。另測週日跨週一、P27–P32 的未來與跨時區場景，未測所有週首設定。P51 另測時區巨集。跨回合間隔見 P62。  P113。|
+|清單|P07、P08、P11、P12、P15、P16，含 0、1、重複、同分、12 和 13 人。另測 P45 的 10 筆界線。P52、P57、P63、P78 核對上限、分段與重複。 P91、P98。 P109、P110。|
+|時機|P04、P07、P10、P13、P14，控制資料何時回來，測切換、取消、刪除和重複提交。另見 P21–P23、P26、P35 記錄遲到與寫入衝突，另有 P48 選圖先後，未做雙實體分頁或裝置回收。P53、P70、P71、P77–P80。另測真實函式拒絕第二次啟動、599 與 600 毫秒界線。 P84、P85、P87、P93、P96。 P103–P105、P115–P117、P121。|
+|條件|P05、P06、P11、P15，含接受拒絕同時成立、正好到上限和超過上限。P40–P43、P50 檢查世界書比對、正則和同名。P61、P67、P69、P76。 P94、P101。 P114。|
+|算錢和次數|P07、P12、P16，已檢未讀、記憶和匯入數。P46、P47 已測轉帳視窗送出的金額，已驗重按收款與事後退回不再生效。實際餘額尚待核對。P60、P64、P71、P74、P75。 P88、P100、P101 止於訊息狀態、請求與標記。 P103–P108 已比對測試錢包的實際餘額、交易數和卡面，含餘額不足的對照。|
+|一致|P03、P05、P09、P12，對照兩種刪除、解析和實存、列表活動時間及未讀數。另見 P33、P34、P36、P37 的設定覆蓋、草稿和記憶進度，P44、P45 的歷史摘要及補入。P54、P65、P68、P69。 P86、P92、P99。 P107、P118、P119。|
+|誰看得到|P01–P04，含未送達信件、系統指令、引用及已收回照片，P38、P39 檢查未讀收回後的世界書與巨集。在測試資料中重現，未向任何真人或模型發送。P58、P59、P72 為角色內部內容誤進正文。 P89、P90 為收回後本機仍可見。 P109。|
+|失敗時|P10、P16，檢查重試回填與空匯入。另以 Dexie 表替身讓第一塊寫入失敗再重試，見 P21–P23。未覆蓋所有故障、提示與草稿。P53、P56、P66、P77–P80。對照實際讀取器拋錯時保留文字且不重送。 P83、P94、P95、P102。 P117。|
 
 ## 已跑出來的案例
 
@@ -860,6 +863,158 @@ TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-storage.test.ts
 - **重現**　生成期間輸入晚安，觸發貼圖聯想選取。
 - **現在**　傳送遭擋，訊息數為零，輸入框清空。
 - **應有**　確認送成後才清草稿。
+
+### [P103](../../../tests/logic-1228/01-private-bubble.test.ts#L91)　高　舊代付按鈕重複扣款
+
+[components/chat/message-bubble.tsx:1840-1849](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/message-bubble.tsx#L1840-L1849) · [components/chat/message-bubble.tsx:1872-1903](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/message-bubble.tsx#L1872-L1903) · [lib/wallet-storage.ts:438-466](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/wallet-storage.ts#L438-L466)
+
+- **重現**　在測試錢包放 100 元，代付 25 元，同一待付訊息分別建立兩個尚未刷新的詳情，各按一次代付。
+- **現在**　餘額 50、交易兩筆、成功回呼兩次。
+- **應有**　依原訊息或請求 ID 核對最新狀態，餘額 75，只扣一次。這裡模擬兩份舊畫面，沒有對外支付。
+
+### [P104](../../../tests/logic-1228/01-private-bubble.test.ts#L96)　高　代付訊息已刪除，舊明細還能扣款
+
+[components/chat/message-bubble.tsx:1872-1903](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/message-bubble.tsx#L1872-L1903) · [lib/chat-storage.ts:2430-2443](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-storage.ts#L2430-L2443)
+
+- **重現**　打開 25 元代付明細，在儲存層刪除訊息，再按舊明細的代付。
+- **現在**　餘額從 100 降至 75，成功回呼一次，已無原訊息。
+- **應有**　找不到原單應取消操作且不扣款。
+
+### [P105](../../../tests/logic-1228/01-private-bubble.test.ts#L101)　高　已扣款的代付又被標成拒絕
+
+[components/chat/message-bubble.tsx:1895-1914](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/message-bubble.tsx#L1895-L1914)
+
+- **重現**　用同一待付訊息開兩份舊明細，一份付款，另一份按拒絕。
+- **現在**　扣了一次 25 元，狀態變 declined，成功處理回呼兩次。
+- **應有**　應保留 paid，第二次不可改寫。
+
+### [P106](../../../tests/logic-1228/01-private-bubble.test.ts#L106)　高　代付顯示金額比實扣少一分
+
+[lib/rich-message-parser.ts:111-124](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/rich-message-parser.ts#L111-L124) · [components/chat/message-bubble.tsx:1872-1881](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/message-bubble.tsx#L1872-L1881) · [components/chat/message-bubble.tsx:1943-1956](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/message-bubble.tsx#L1943-L1956)
+
+- **重現**　讓回覆帶 2.675 元代付請求，檢視明細並付款。
+- **現在**　顯示 2.67，實際記帳為 -2.68。
+- **應有**　先拒絕超過兩位小數，或統一以同一個分值顯示和結帳。
+
+### [P107](../../../tests/logic-1228/01-private-bubble.test.ts#L113)　低　卡面已取消，詳情沒說原因
+
+[components/chat/message-bubble.tsx:938-946](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/message-bubble.tsx#L938-L946) · [components/chat/message-bubble.tsx:1934-1940](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/message-bubble.tsx#L1934-L1940) · [components/chat/message-bubble.tsx:2001-2009](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/message-bubble.tsx#L2001-L2009)
+
+- **重現**　把代付狀態更新為 canceled，重開角色發出的卡。
+- **現在**　卡面顯示已取消，詳情無按鈕也無狀態。
+- **應有**　詳情顯示相同的取消結果。
+
+### [P108](../../../tests/logic-1228/01-private-bubble.test.ts#L119)　中　小額轉帳零入帳卻已收款
+
+[components/chat/message-bubble.tsx:1863-1870](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/message-bubble.tsx#L1863-L1870) · [components/chat/chat-room.tsx:3831-3842](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-room.tsx#L3831-L3842) · [components/chat/chat-room.tsx:7405-7414](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-room.tsx#L7405-L7414) · [lib/chat-money.ts:78-85](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-money.ts#L78-L85)
+
+- **重現**　生成 0.001 元轉帳並按收款，比對交易、訊息及餘額。
+- **現在**　狀態 received，餘額不變且無入帳交易。
+- **應有**　無效金額應直接拒絕，成功入帳才能標記已收。接續 P74。
+
+### [P109](../../../tests/logic-1228/01-private-bubble.test.ts#L139)　高　收回後引用框仍可沿用原文
+
+[lib/chat-storage.ts:2181-2193](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-storage.ts#L2181-L2193) · [lib/chat-storage.ts:2217-2228](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-storage.ts#L2217-L2228) · [components/chat/message-bubble.tsx:154-181](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/message-bubble.tsx#L154-L181) · [components/chat/message-bubble.tsx:1790-1801](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/message-bubble.tsx#L1790-L1801)
+
+- **重現**　引用一則文字，收回原訊息，用更新前後的資料呼叫元件實際比較器並按其結果渲染。
+- **現在**　儲存已改「已撤回的訊息」，比較器判定可跳過更新，畫面沿用原句。
+- **應有**　預覽變化必須重畫。指元件未卸載且其他屬性不變時。
+
+### [P110](../../../tests/logic-1228/01-private-bubble.test.ts#L140)　中　編輯原句後引用框保留舊版本
+
+[lib/chat-storage.ts:2194-2204](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-storage.ts#L2194-L2204) · [components/chat/message-bubble.tsx:154-181](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/message-bubble.tsx#L154-L181) · [components/chat/message-bubble.tsx:1790-1801](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/message-bubble.tsx#L1790-L1801)
+
+- **重現**　引用後修改原句，其他屬性不變，檢查比較結果與引用框。
+- **現在**　儲存已更新，元件仍判定可以沿用舊畫面。
+- **應有**　引用顯示也要同步修改。
+
+### [P111](../../../tests/logic-1228/01-private-bubble.test.ts#L141)　低　名片顯示半個表情
+
+[components/chat/message-bubble.tsx:1287-1294](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/message-bubble.tsx#L1287-L1294)
+
+- **重現**　無頭像、姓名為「😀安」，渲染名片替代頭像。
+- **現在**　只拿到代理對前半。
+- **應有**　顯示完整首字 😀。
+
+### [P112](../../../tests/logic-1228/01-private-bubble.test.ts#L145)　中　小數骰子資料使元件拋出例外
+
+[components/chat/message-bubble.tsx:1665-1680](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/message-bubble.tsx#L1665-L1680)
+
+- **重現**　直接載入 diceFace 為 1.5 的異常訊息。
+- **現在**　解構未定義的旋轉值，拋出 TypeError。
+- **應有**　遇到非整數應降級處理。測試僅確認壞資料進元件後的結果，未發現一般擲骰會產生小數。
+
+### [P113](../../../tests/logic-1228/01-private-bubble.test.ts#L149)　低　未來紀錄當成剛發出的骰子
+
+[components/chat/message-bubble.tsx:1674-1686](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/message-bubble.tsx#L1674-L1686)
+
+- **重現**　載入建立時間為明天的骰子訊息。
+- **現在**　帶有播放翻滾動畫的標記。
+- **應有**　只有已發出且相隔不到六秒才播放。
+
+### [P114](../../../tests/logic-1228/01-private-bubble.test.ts#L153)　中　卡片禁止開啟，內層按鈕看似仍可操作
+
+[components/chat/message-bubble.tsx:994-1001](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/message-bubble.tsx#L994-L1001) · [components/chat/message-bubble.tsx:1080-1094](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/message-bubble.tsx#L1080-L1094) · [components/chat/message-bubble.tsx:1200-1209](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/message-bubble.tsx#L1200-L1209)
+
+- **重現**　設定 openDisabled 為真，放一個未另行禁用的開啟操作。
+- **現在**　按鈕 disabled 為 false，但共用開啟函式立即返回。
+- **應有**　子按鈕同步顯示停用或隱藏。
+
+### [P115](../../../tests/logic-1228/01-private-bubble.test.ts#L167)　中　圖片換成找不到的本機引用仍顯示舊圖
+
+[components/chat/message-bubble.tsx:1481-1496](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/message-bubble.tsx#L1481-L1496) · [components/chat/message-bubble.tsx:1570-1590](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/message-bubble.tsx#L1570-L1590)
+
+- **重現**　同一個圖片氣泡先傳 A，再改成查無資料的媒體引用，等待完成。
+- **現在**　仍出現來源為 A 的圖片。
+- **應有**　清掉舊圖，顯示缺檔狀態。
+
+### [P116](../../../tests/logic-1228/01-private-bubble.test.ts#L174)　中　已過期的檔案換成可讀的仍顯示過期
+
+[components/chat/message-bubble.tsx:2113-2133](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/message-bubble.tsx#L2113-L2133) · [components/chat/message-bubble.tsx:2200-2206](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/message-bubble.tsx#L2200-L2206)
+
+- **重現**　第一次讀回 null，保持元件掛載，換成可成功讀回的媒體引用。
+- **現在**　讀回成功，仍顯示檔案已過期。
+- **應有**　新檔成功後重設失效狀態。
+
+### [P117](../../../tests/logic-1228/01-private-bubble.test.ts#L181)　中　讀取丟出錯誤後檔案一直顯示載入中
+
+[components/chat/message-bubble.tsx:2125-2132](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/message-bubble.tsx#L2125-L2132) · [components/chat/message-bubble.tsx:2215-2223](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/message-bubble.tsx#L2215-L2223) · [lib/media-cache-storage.ts:129-133](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/media-cache-storage.ts#L129-L133)
+
+- **重現**　在媒體引用讀取時模擬 Promise 拒絕，再重畫。
+- **現在**　只寫入警告，畫面繼續顯示載入中。
+- **應有**　轉成失敗或可重試狀態。
+
+### [P118](../../../tests/logic-1228/01-private-bubble.test.ts#L186)　中　重開後漏掉圖片重新生成中標示
+
+[lib/generated-image-retry.ts:70-83](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/generated-image-retry.ts#L70-L83) · [components/chat/message-bubble.tsx:2280-2302](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/message-bubble.tsx#L2280-L2302)
+
+- **重現**　已經有圖，重試狀態存為 pending，重新掛載檔案氣泡。
+- **現在**　即使仍待處理，也不顯示生成中。
+- **應有**　依保存在訊息的進度顯示狀態。
+
+### [P119](../../../tests/logic-1228/01-private-bubble.test.ts#L190)　中　換貼圖標籤仍顯示舊圖
+
+[components/chat/message-bubble.tsx:1734-1769](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/message-bubble.tsx#L1734-L1769)
+
+- **重現**　同一氣泡先顯示笑，然後變成哭，兩個標籤均對應可用的自訂圖。
+- **現在**　哭的標籤配上笑的網址。
+- **應有**　按新標籤和角色重新解析。
+
+### [P120](../../../tests/logic-1228/01-private-bubble.test.ts#L201)　中　單組雙語後的另行原文被併進翻譯
+
+[lib/bilingual-text.ts:51-65](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/bilingual-text.ts#L51-L65) · [lib/bilingual-text.ts:87-101](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/bilingual-text.ts#L87-L101) · [components/chat/message-bubble.tsx:699-738](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/message-bubble.tsx#L699-L738)
+
+- **重現**　輸入 Hi、半形直線、嗨，換行後另寫 Bye。
+- **現在**　原文欄只剩 Hi，折疊中文時看不見 Bye。
+- **應有**　與多組雙語時一致，未配對的行保留在原文。
+
+### [P121](../../../tests/logic-1228/01-private-bubble.test.ts#L204)　中　語音文字改了，新氣泡拿到上一版合成結果
+
+[components/chat/message-bubble.tsx:2446-2475](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/message-bubble.tsx#L2446-L2475) · [components/chat/message-bubble.tsx:2533-2540](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/message-bubble.tsx#L2533-L2540)
+
+- **重現**　合成「甲」期間卸載氣泡，修改同一筆為「乙」，再掛載點播，最後讓甲完成。
+- **現在**　測試替身記錄到乙的畫面回呼拿到甲的音訊，卻標成由乙合成。
+- **應有**　相同 ID 而文字不同時應分開，舊結果不能覆蓋新版。未呼叫實際語音服務。
 
 ## 懷疑（未列入失敗數）
 

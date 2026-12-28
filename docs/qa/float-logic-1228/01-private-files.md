@@ -2,7 +2,7 @@
 
 基準 [main · 69a1f2f2](https://github.com/kess-float-phone/momo.float.phone2/tree/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee)。逐行看過全檔才列在第一區。抽看、用測試載入、上一輪程式掃描都不算讀完。從前輪聊天清單加回聊天目錄與交叉依賴，後續循呼叫補列。其餘 App 未開始這輪複查。
 
-## 已逐行讀完 81 檔，共 31,614 行
+## 已逐行讀完 87 檔，共 35,263 行
 
 |檔案|全檔行數|讀取內容|
 |---|---:|---|
@@ -87,18 +87,23 @@
 |[lib/reasoning-translate.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/reasoning-translate.ts)|77|翻譯、取消、快取上限及未完判定|
 |[lib/chat-plugin-hooks.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-plugin-hooks.ts)|223|插件優先度、回傳、逾時、連續失敗與事件廣播|
 |[lib/chat-plugin-types.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-plugin-types.ts)|359|取消、設定、變數作用域及介面契約|
+|[components/chat/message-bubble.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/message-bubble.tsx)|2584|聊天文字、邀請、名片、紅包轉帳代付、分享卡、圖片、語音與合成|
+|[lib/wallet-storage.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/wallet-storage.ts)|500|私聊扣款、領取與退回的依賴，整檔已讀，錢包 App 仍待另查|
+|[lib/media-cache-storage.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/media-cache-storage.ts)|177|檔案偵測、儲存、讀回與清理|
+|[lib/generated-image-retry.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/generated-image-retry.ts)|199|生圖待處理、替換和失敗狀態|
+|[lib/voice-emotion.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/voice-emotion.ts)|81|合成情緒固定 neutral 的設計與舊音訊判定|
+|[lib/bilingual-text.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/bilingual-text.ts)|108|單行、多行、分段及翻譯切分|
 
 ## 部分讀取，尚未完成
 
 僅列可逐段核對的範圍，其他區段仍待讀。
 
 - [components/chat/chat-settings-panel.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-settings-panel.tsx)　230–291、390–431、504–590、955–1007、1264–1336、1980–2038（全檔 2342 行）
-- [components/chat/message-bubble.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/message-bubble.tsx)　190–261、1778–1806（全檔 2584 行）
 - [lib/character-storage.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/character-storage.ts)　28–63（全檔 509 行）
 - [components/settings/worldbook-manager.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/settings/worldbook-manager.tsx)　1368–1391（僅核對機率選項）（全檔 1586 行）
 - [lib/settings-storage.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/settings-storage.ts)　1235–1307（追問設定與輸入取值）（全檔 1386 行）
 
-## 仍待逐檔通讀（含共用與同目錄子頁），131 檔
+## 仍待逐檔通讀（含共用與同目錄子頁），129 檔
 
 - `components/chat-plugin-bootstrap.tsx`（38 行）
 - `components/chat-reasoning-visibility-controller.tsx`（213 行）
@@ -180,7 +185,6 @@
 - `lib/add-friend.ts`（28 行）
 - `lib/app-character-context.ts`（121 行）
 - `lib/bilingual-prompt-defaults.ts`（135 行）
-- `lib/bilingual-text.ts`（108 行）
 - `lib/bubble-fit.ts`（144 行）
 - `lib/call-vibration.ts`（33 行）
 - `lib/char-goals.ts`（171 行）
@@ -226,7 +230,6 @@
 - `lib/tone-rule-text.ts`（2 行）
 - `lib/tone-rule.ts`（14 行）
 - `lib/user-now-text.ts`（20 行）
-- `lib/voice-emotion.ts`（81 行）
 - `lib/voice-models.ts`（49 行）
 - `lib/watch-captions.ts`（235 行）
 - `lib/watch-together.ts`（199 行）
