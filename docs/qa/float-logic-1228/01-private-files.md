@@ -2,7 +2,7 @@
 
 基準 [main · 69a1f2f2](https://github.com/kess-float-phone/momo.float.phone2/tree/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee)。逐行看過全檔才列在第一區。抽看、用測試載入、上一輪程式掃描都不算讀完。從前輪聊天清單加回聊天目錄與交叉依賴，後續循呼叫補列。其餘 App 未開始這輪複查。
 
-## 已逐行讀完 135 檔，共 47,589 行
+## 已逐行讀完 168 檔，共 51,856 行
 
 |檔案|全檔行數|讀取內容|
 |---|---:|---|
@@ -141,33 +141,58 @@
 |[components/chat/mood-track-item.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/mood-track-item.tsx)|36|心情狀態更新與開關|
 |[components/chat/custom-status-frame.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/custom-status-frame.tsx)|98|狀態文字、預覽、量高與回傳動作|
 |[components/chat/global-chat-info-settings.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/global-chat-info-settings.tsx)|421|全域設定、聲音、頭像、背景、狀態列與見面卡|
+|[components/chat/chat-message-list.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-message-list.tsx)|763|私聊列表、標籤、未讀、問候、重複會話與排序|
+|[components/chat/onboarding-checklist.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/onboarding-checklist.tsx)|98|新手進度、第一則回覆與新增|
+|[components/chat/chat-art-icons.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-art-icons.tsx)|63|各列表圖示|
+|[components/chat/chat-page-header.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-page-header.tsx)|25|工具列插槽|
+|[components/chat/use-chat-entrance.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/use-chat-entrance.ts)|19|進場與重開標記|
+|[components/chat/use-chat-viewport.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/use-chat-viewport.ts)|394|鍵盤、平移、座標、監聽和自動捲動|
+|[components/chat/use-ios-keyboard-dock.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/use-ios-keyboard-dock.ts)|4|舊停用檔|
+|[components/chat/use-ios-visual-viewport-track.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/use-ios-visual-viewport-track.ts)|4|舊停用檔|
+|[components/chat/use-chat-bottom-reserve.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/use-chat-bottom-reserve.ts)|88|底欄高度、距底門檻及觀察|
+|[components/chat/use-call-keyboard-offset.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/use-call-keyboard-offset.ts)|140|通話鍵盤、方向、可見高度和焦點|
+|[components/chat/chat-viewport-diagnostics.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-viewport-diagnostics.ts)|176|座標快照與誤差|
+|[components/chat/chat-viewport-build-label.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-viewport-build-label.tsx)|83|診斷複製、提示和特定模式|
+|[lib/bubble-fit.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/bubble-fit.ts)|144|換行寬度、長字、監聽與清除|
+|[lib/chat-room-art.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-room-art.ts)|39|寬度、樣式暫停與回復|
+|[lib/chat-room-motion.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-room-motion.ts)|66|新訊息、批次及低動態|
+|[components/chat/room-own-css.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/room-own-css.tsx)|99|房間階層、樣式更新與背景|
+|[components/chat/use-chat-sky.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/use-chat-sky.ts)|86|彈窗與捲動區域|
+|[components/chat/use-photo-tone.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/use-photo-tone.ts)|95|圖片等待、暗色與清理|
+|[components/chat/use-cover-tone.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/use-cover-tone.ts)|55|同目錄封面色調與視窗|
+|[components/chat/media-preview-motion.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/media-preview-motion.ts)|34|縮圖、放大、收起與計時|
+|[components/chat/media-preview-overlay.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/media-preview-overlay.tsx)|111|預覽、下載與重生按鈕|
+|[components/chat/message-menu.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/message-menu.tsx)|113|長按選單、位置、欄數與點擊|
+|[lib/chat-sound.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-sound.ts)|236|試聽、來電、連續通知、事件與消音|
+|[components/chat/chat-sound-editor.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-sound-editor.tsx)|97|音訊網址、上傳、清除與試聽|
+|[components/chat/session-chat-sounds.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/session-chat-sounds.tsx)|200|全域或專屬模式及通知設定|
+|[components/chat/call-volume-control.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/call-volume-control.tsx)|83|通話音量、靜音提示及計時|
+|[lib/call-vibration.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/call-vibration.ts)|33|振動支援、重複與停止|
+|[components/chat/use-hold-to-talk.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/use-hold-to-talk.ts)|141|按下、鬆開、取消、轉寫和卸載|
+|[components/chat/call-sky.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/call-sky.tsx)|69|通話字幕捲動、位置與背景|
+|[lib/voice-models.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/voice-models.ts)|49|語音模型篩選、排序與更新|
+|[lib/chat-tag-display.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-tag-display.ts)|16|轉帳及紅包易讀文字|
+|[lib/stt-cloud.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/stt-cloud.ts)|174|辨識設定、錄音釋放與秒數限制|
+|[lib/tts-service.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/tts-service.ts)|470|語音綁定、合成、音量、共用播放、逾時與取消|
 
 ## 部分讀取，尚未完成
 
 僅列可逐段核對的範圍，其他區段仍待讀。
 
 
-## 仍待逐檔通讀（含共用與同目錄子頁），89 檔
+## 仍待逐檔通讀（含共用與同目錄子頁），58 檔
 
 - `components/chat-plugin-bootstrap.tsx`（38 行）
 - `components/chat-reasoning-visibility-controller.tsx`（213 行）
 - `components/chat/auto-schedule-section.tsx`（95 行）
-- `components/chat/call-sky.tsx`（69 行）
-- `components/chat/call-volume-control.tsx`（83 行）
 - `components/chat/char-goals-section.tsx`（152 行）
 - `components/chat/char-wallet-section.tsx`（94 行）
 - `components/chat/character-computer-page.tsx`（225 行）
-- `components/chat/chat-art-icons.tsx`（63 行）
-- `components/chat/chat-message-list.tsx`（763 行）
-- `components/chat/chat-page-header.tsx`（25 行）
 - `components/chat/chat-plugin-manager.tsx`（449 行）
 - `components/chat/chat-plugin-page-boundary.tsx`（97 行）
 - `components/chat/chat-plugin-slot.tsx`（71 行）
 - `components/chat/chat-screen-effect.tsx`（223 行）
 - `components/chat/chat-screen-fireworks.tsx`（303 行）
-- `components/chat/chat-sound-editor.tsx`（97 行）
-- `components/chat/chat-viewport-build-label.tsx`（83 行）
-- `components/chat/chat-viewport-diagnostics.ts`（176 行）
 - `components/chat/emoji-panel.tsx`（217 行）
 - `components/chat/float-invite-card.tsx`（43 行）
 - `components/chat/float-invite-section.tsx`（111 行）
@@ -176,34 +201,18 @@
 - `components/chat/gift-picker-modal.tsx`（191 行）
 - `components/chat/listen-together-chip.tsx`（81 行）
 - `components/chat/mascot-chat-room.tsx`（1358 行）
-- `components/chat/media-preview-motion.ts`（34 行）
-- `components/chat/media-preview-overlay.tsx`（111 行）
-- `components/chat/message-menu.tsx`（113 行）
 - `components/chat/moment-post-card.tsx`（890 行）
 - `components/chat/moments-compose.tsx`（413 行）
 - `components/chat/moments-feed.tsx`（710 行）
 - `components/chat/now-moment-chip.tsx`（199 行）
-- `components/chat/onboarding-checklist.tsx`（98 行）
 - `components/chat/peek-phone-section.tsx`（256 行）
-- `components/chat/room-own-css.tsx`（99 行）
 - `components/chat/scan-pay-card.tsx`（54 行）
 - `components/chat/screen-effect-settings-modal.tsx`（158 行）
-- `components/chat/session-chat-sounds.tsx`（200 行）
 - `components/chat/state-values-panel.tsx`（73 行）
 - `components/chat/sticker-image.tsx`（66 行）
 - `components/chat/sticker-manager.tsx`（1035 行）
 - `components/chat/sticker-search-suggest.tsx`（155 行）
 - `components/chat/transfer-target-modal.tsx`（52 行）
-- `components/chat/use-call-keyboard-offset.ts`（140 行）
-- `components/chat/use-chat-bottom-reserve.ts`（88 行）
-- `components/chat/use-chat-entrance.ts`（19 行）
-- `components/chat/use-chat-sky.ts`（86 行）
-- `components/chat/use-chat-viewport.ts`（394 行）
-- `components/chat/use-cover-tone.ts`（55 行）
-- `components/chat/use-hold-to-talk.ts`（141 行）
-- `components/chat/use-ios-keyboard-dock.ts`（4 行）
-- `components/chat/use-ios-visual-viewport-track.ts`（4 行）
-- `components/chat/use-photo-tone.ts`（95 行）
 - `components/chat/user-profile-panel.tsx`（1687 行）
 - `components/chat/video-call-screen.tsx`（1125 行）
 - `components/chat/voice-call-screen.tsx`（1096 行）
@@ -212,18 +221,12 @@
 - `components/offline-push-revamp-announcement.tsx`（65 行）
 - `lib/action-parser.ts`（517 行）
 - `lib/app-character-context.ts`（121 行）
-- `lib/bubble-fit.ts`（144 行）
-- `lib/call-vibration.ts`（33 行）
 - `lib/char-goals.ts`（171 行）
 - `lib/chat-plugin-docs.ts`（171 行）
 - `lib/chat-plugin-loader.ts`（66 行）
 - `lib/chat-plugin-runtime.ts`（628 行）
 - `lib/chat-plugin-storage.ts`（250 行）
-- `lib/chat-room-art.ts`（39 行）
-- `lib/chat-room-motion.ts`（66 行）
 - `lib/chat-screen-effects.ts`（205 行）
-- `lib/chat-sound.ts`（236 行）
-- `lib/chat-tag-display.ts`（16 行）
 - `lib/companion-context.ts`（30 行）
 - `lib/companion-line.ts`（60 行）
 - `lib/custom-sticker-storage.ts`（372 行）
@@ -235,7 +238,6 @@
 - `lib/offline-shortcut-capability.ts`（210 行）
 - `lib/sticker-data.ts`（119 行）
 - `lib/stream-preview.ts`（79 行）
-- `lib/voice-models.ts`（49 行）
 - `lib/watch-captions.ts`（235 行）
 - `lib/watch-together.ts`（199 行）
 

@@ -2,7 +2,7 @@
 
 給 Evan　[閱讀紀錄（已讀、部分、未讀）](./01-private-files.md) · [前一輪報告](./01-chat.md) · [本輪 main](https://github.com/kess-float-phone/momo.float.phone2/tree/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee)
 
-目前逐行讀完 **135 檔、47,589 行**，以下有 **187 個可重現的失敗案例、35 個通過的對照**。按測例計數，有些共用原因。這是私聊的階段紀錄，還沒換到群聊。其他 App 與先前兩種耗電模式的結論不在這個數字裡。
+目前逐行讀完 **168 檔、51,856 行**，以下有 **203 個可重現的失敗案例、37 個通過的對照**。按測例計數，有些共用原因。這是私聊的階段紀錄，還沒換到群聊。其他 App 與先前兩種耗電模式的結論不在這個數字裡。
 
 優先看 **P01、P03、P04、P38、P39** 的可見範圍及 **P08、P10** 的資料去向。這些情況會讓角色讀到刪掉的話、採用收回的照片，或讓部分歷史從目前會話消失。
 
@@ -18,6 +18,8 @@
 
 聊天資訊的 **P176–P179** 記錄送進備註請求的歷史及處理合成回答後準備寫入的值。P180–P182 用圖片與下載替身控制完成順序。
 
+通話請先看 **P192–P198**。模擬點按事件與麥克風，追蹤有沒有停止音軌或呼叫轉寫，不錄音、不上傳。P200–P203 以合成回應和播放替身測試。鍵盤僅驗證座標函式，真機鍵盤仍待確認。
+
 ## 在受測版本重跑
 
 QA 分支只放報告與測試。從已抓取兩個分支的儲存庫執行，避免直接跑到 QA 分支原有的舊產品碼。節點版本 Node 24，測試檔個別執行，預期失敗時回傳 1。編號連到測試，原始碼連到固定版本。
@@ -28,6 +30,7 @@ git archive origin/qa/float-logic-1228 tests/logic-1228 | tar -x -C ../float-pri
 cd ../float-private-review
 npm ci
 TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-alive.test.ts
+TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-audio.test.ts
 TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-background.test.ts
 TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-bubble.test.ts
 TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-cards.test.ts
@@ -48,15 +51,15 @@ TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-storage.test.ts
 
 |項目|這次已驗證與待查|
 |---|---|
-|輸入|P15–P20，另驗證 BOM、CRLF、表情、0、負數、小數、千分位和全形數字作為聊天文字的保留。金額與組字見 P46、P47、P49。另見 P55、P67、P73–P76。 P81、P82、P97。 P111、P112、P120。 P140、P142。 P145–P148。 P171–P175。 P178–P179、P183、P186–P187。|
+|輸入|P15–P20，另驗證 BOM、CRLF、表情、0、負數、小數、千分位和全形數字作為聊天文字的保留。金額與組字見 P46、P47、P49。另見 P55、P67、P73–P76。 P81、P82、P97。 P111、P112、P120。 P140、P142。 P145–P148。 P171–P175。 P178–P179、P183、P186–P187。 P190–P191。|
 |日期|P06、P09、P17、P20，含隔日、月底、閏年、跨年、時區、界線。另測週日跨週一、P27–P32 的未來與跨時區場景，未測所有週首設定。P51 另測時區巨集。跨回合間隔見 P62。  P113。 P123、P126–P132、P137，另驗週日夜班跨週一元旦及尼泊爾時差。 P173–P175 驗日期偏移量。|
-|清單|P07、P08、P11、P12、P15、P16，含 0、1、重複、同分、12 和 13 人。另測 P45 的 10 筆界線。P52、P57、P63、P78 核對上限、分段與重複。 P91、P98。 P109、P110。 P122。 P149、P158。 P165、P170。 P176、P187。|
-|時機|P04、P07、P10、P13、P14，控制資料何時回來，測切換、取消、刪除和重複提交。另見 P21–P23、P26、P35 記錄遲到與寫入衝突，另有 P48 選圖先後，未做雙實體分頁或裝置回收。P53、P70、P71、P77–P80。另測真實函式拒絕第二次啟動、599 與 600 毫秒界線。 P84、P85、P87、P93、P96。 P103–P105、P115–P117、P121。 P124、P125。 P143–P144。 P161、P165–P168。 P180–P182。|
-|條件|P05、P06、P11、P15，含接受拒絕同時成立、正好到上限和超過上限。P40–P43、P50 檢查世界書比對、正則和同名。P61、P67、P69、P76。 P94、P101。 P114。 P133–P137、P141。 P150–P154。 P163、P164。 P183。|
-|算錢和次數|P07、P12、P16，已檢未讀、記憶和匯入數。P46、P47 已測轉帳視窗送出的金額，已驗重按收款與事後退回不再生效。實際餘額尚待核對。P60、P64、P71、P74、P75。 P88、P100、P101 止於訊息狀態、請求與標記。 P103–P108 已比對測試錢包的實際餘額、交易數和卡面，含餘額不足的對照。 P122 對照有效三則。 P165、P167。 P182。|
-|一致|P03、P05、P09、P12，對照兩種刪除、解析和實存、列表活動時間及未讀數。另見 P33、P34、P36、P37 的設定覆蓋、草稿和記憶進度，P44、P45 的歷史摘要及補入。P54、P65、P68、P69。 P86、P92、P99。 P107、P118、P119。 P125、P129。 P155–P156、P159。 P169、P171。 P183、P185–P186。|
-|誰看得到|P01–P04，含未送達信件、系統指令、引用及已收回照片，P38、P39 檢查未讀收回後的世界書與巨集。在測試資料中重現，未向任何真人或模型發送。P58、P59、P72 為角色內部內容誤進正文。 P89、P90 為收回後本機仍可見。 P109。 P122、P135、P138、P139。 P150、P152、P155、P157。 P160–P164、P170–P172。 P176–P177。|
-|失敗時|P10、P16，檢查重試回填與空匯入。另以 Dexie 表替身讓第一塊寫入失敗再重試，見 P21–P23。未覆蓋所有故障、提示與草稿。P53、P56、P66、P77–P80。對照實際讀取器拋錯時保留文字且不重送。 P83、P94、P95、P102。 P117。 P145、P149。 P161、P166。 P178、P184，另驗純空白備註提示。|
+|清單|P07、P08、P11、P12、P15、P16，含 0、1、重複、同分、12 和 13 人。另測 P45 的 10 筆界線。P52、P57、P63、P78 核對上限、分段與重複。 P91、P98。 P109、P110。 P122。 P149、P158。 P165、P170。 P176、P187。 P188–P189。|
+|時機|P04、P07、P10、P13、P14，控制資料何時回來，測切換、取消、刪除和重複提交。另見 P21–P23、P26、P35 記錄遲到與寫入衝突，另有 P48 選圖先後，未做雙實體分頁或裝置回收。P53、P70、P71、P77–P80。另測真實函式拒絕第二次啟動、599 與 600 毫秒界線。 P84、P85、P87、P93、P96。 P103–P105、P115–P117、P121。 P124、P125。 P143–P144。 P161、P165–P168。 P180–P182。 P192–P199、P203。另驗 399／400 毫秒及鍵盤高度差 120／121。|
+|條件|P05、P06、P11、P15，含接受拒絕同時成立、正好到上限和超過上限。P40–P43、P50 檢查世界書比對、正則和同名。P61、P67、P69、P76。 P94、P101。 P114。 P133–P137、P141。 P150–P154。 P163、P164。 P183。 P196。|
+|算錢和次數|P07、P12、P16，已檢未讀、記憶和匯入數。P46、P47 已測轉帳視窗送出的金額，已驗重按收款與事後退回不再生效。實際餘額尚待核對。P60、P64、P71、P74、P75。 P88、P100、P101 止於訊息狀態、請求與標記。 P103–P108 已比對測試錢包的實際餘額、交易數和卡面，含餘額不足的對照。 P122 對照有效三則。 P165、P167。 P182。 P202。|
+|一致|P03、P05、P09、P12，對照兩種刪除、解析和實存、列表活動時間及未讀數。另見 P33、P34、P36、P37 的設定覆蓋、草稿和記憶進度，P44、P45 的歷史摘要及補入。P54、P65、P68、P69。 P86、P92、P99。 P107、P118、P119。 P125、P129。 P155–P156、P159。 P169、P171。 P183、P185–P186。 P188、P191。|
+|誰看得到|P01–P04，含未送達信件、系統指令、引用及已收回照片，P38、P39 檢查未讀收回後的世界書與巨集。在測試資料中重現，未向任何真人或模型發送。P58、P59、P72 為角色內部內容誤進正文。 P89、P90 為收回後本機仍可見。 P109。 P122、P135、P138、P139。 P150、P152、P155、P157。 P160–P164、P170–P172。 P176–P177。 P192–P198。|
+|失敗時|P10、P16，檢查重試回填與空匯入。另以 Dexie 表替身讓第一塊寫入失敗再重試，見 P21–P23。未覆蓋所有故障、提示與草稿。P53、P56、P66、P77–P80。對照實際讀取器拋錯時保留文字且不重送。 P83、P94、P95、P102。 P117。 P145、P149。 P161、P166。 P178、P184，另驗純空白備註提示。 P197–P203。|
 
 ## 已跑出來的案例
 
@@ -1555,6 +1558,134 @@ TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-storage.test.ts
 - **重現**　前 20,000 字相同，關鍵字放在其後搜尋。
 - **現在**　關鍵字未納入搜尋。
 - **應有**　分段查完整內容或明示只查開頭。
+
+### [P188](../../../tests/logic-1228/01-private-audio.test.ts#L64)　低　新手開始聊天的勾會消失
+
+[components/chat/onboarding-checklist.tsx:15-21](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/onboarding-checklist.tsx#L15-L21) · [lib/chat-storage.ts:1577-1580](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-storage.ts#L1577-L1580)
+
+- **重現**　已有一則回覆，後面只傳使用者訊息，分別在 49、50 則時重算。
+- **現在**　從已完成變成未完成。
+- **應有**　保留達成紀錄，或按全歷史核對。
+
+### [P189](../../../tests/logic-1228/01-private-audio.test.ts#L70)　低　沒有可見回覆也算完成新手第一聊
+
+[components/chat/onboarding-checklist.tsx:15-21](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/onboarding-checklist.tsx#L15-L21)
+
+- **重現**　私聊只有一則角色工具指令。
+- **現在**　開始聊天標成完成。
+- **應有**　等收到可見的角色回覆。
+
+### [P190](../../../tests/logic-1228/01-private-audio.test.ts#L87)　低　音訊網址全刪後立刻復原
+
+[components/chat/chat-sound-editor.tsx:83-90](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-sound-editor.tsx#L83-L90)
+
+- **重現**　已存網址，全選刪光，再讀輸入框。
+- **現在**　原網址立即回來。
+- **應有**　區分未編輯和刻意清空。
+
+### [P191](../../../tests/logic-1228/01-private-audio.test.ts#L90)　低　清除提示音仍顯示原網址
+
+[components/chat/chat-sound-editor.tsx:50-55](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-sound-editor.tsx#L50-L55) · [components/chat/chat-sound-editor.tsx:75-88](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-sound-editor.tsx#L75-L88)
+
+- **重現**　填新網址，點使用再清除音訊。
+- **現在**　設定已空，網址框仍顯示剛才的來源。
+- **應有**　同步清空草稿。
+
+### [P192](../../../tests/logic-1228/01-private-audio.test.ts#L114)　高　已鬆手卻開始錄音
+
+[components/chat/use-hold-to-talk.ts:73-85](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/use-hold-to-talk.ts#L73-L85) · [components/chat/use-hold-to-talk.ts:92-97](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/use-hold-to-talk.ts#L92-L97)
+
+- **重現**　按下後立刻鬆開，再讓麥克風授權與啟動完成。
+- **現在**　進 recording，沒有取消，錄音器另有 60 秒上限。
+- **應有**　晚到的錄音器應立刻釋放。
+
+### [P193](../../../tests/logic-1228/01-private-audio.test.ts#L117)　高　觸控被取消仍送轉寫
+
+[components/chat/use-hold-to-talk.ts:98-115](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/use-hold-to-talk.ts#L98-L115) · [components/chat/use-hold-to-talk.ts:131-138](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/use-hold-to-talk.ts#L131-L138)
+
+- **重現**　錄滿 400 毫秒後發 pointercancel。
+- **現在**　呼叫轉寫並交回文字。
+- **應有**　取消時丟棄錄音。
+
+### [P194](../../../tests/logic-1228/01-private-audio.test.ts#L120)　高　離開通話後才發起錄音轉寫
+
+[components/chat/use-hold-to-talk.ts:56-63](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/use-hold-to-talk.ts#L56-L63) · [components/chat/use-hold-to-talk.ts:94-111](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/use-hold-to-talk.ts#L94-L111)
+
+- **重現**　按住再放開，停止錄音結果交回前卸載，然後交回資料。
+- **現在**　仍呼叫轉寫，僅擋住收到文字後的回傳。
+- **應有**　卸載後不再啟動新請求。
+
+### [P195](../../../tests/logic-1228/01-private-audio.test.ts#L123)　中　第二根手指能提前送出錄音
+
+[components/chat/use-hold-to-talk.ts:121-138](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/use-hold-to-talk.ts#L121-L138)
+
+- **重現**　指標 1 開始，500 毫秒後指標 2 在同按鈕放開。
+- **現在**　第一段被停止並轉寫。
+- **應有**　只理會正在錄音的指標。
+
+### [P196](../../../tests/logic-1228/01-private-audio.test.ts#L126)　中　等待開麥時已不允許錄音，仍轉為錄音中
+
+[components/chat/use-hold-to-talk.ts:73-86](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/use-hold-to-talk.ts#L73-L86)
+
+- **重現**　開始時可錄，等權限時把 canStart 改為否，再交回錄音器。
+- **現在**　仍進入 recording。
+- **應有**　重新檢查狀態並釋放已失效的錄音器。
+
+### [P197](../../../tests/logic-1228/01-private-audio.test.ts#L141)　高　錄音器建構失敗未關麥
+
+[lib/stt-cloud.ts:69-90](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/stt-cloud.ts#L69-L90)
+
+- **重現**　取得麥克風後讓錄音器建構拋錯。
+- **現在**　拋錯後沒有停止音軌。
+- **應有**　任何初始化失敗都立即釋放。
+
+### [P198](../../../tests/logic-1228/01-private-audio.test.ts#L144)　高　錄音器啟動失敗未關麥
+
+[lib/stt-cloud.ts:85-90](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/stt-cloud.ts#L85-L90) · [lib/stt-cloud.ts:112-117](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/stt-cloud.ts#L112-L117)
+
+- **重現**　錄音器建立成功，start 拋錯。
+- **現在**　函式拒絕時音軌仍未停止。
+- **應有**　清計時器並停止音軌。
+
+### [P199](../../../tests/logic-1228/01-private-audio.test.ts#L147)　中　按住達上限鬆手後錄音消失
+
+[lib/stt-cloud.ts:93-122](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/stt-cloud.ts#L93-L122) · [components/chat/use-hold-to-talk.ts:102-106](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/use-hold-to-talk.ts#L102-L106)
+
+- **重現**　模擬到 60 秒自停、已收到非空資料，再放開按鈕。
+- **現在**　讀回空值，會走沒有錄到聲音。
+- **應有**　保存已有片段供鬆手處理或明示超時。
+
+### [P200](../../../tests/logic-1228/01-private-audio.test.ts#L155)　中　空內容也當成合成成功
+
+[lib/tts-service.ts:170-177](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/tts-service.ts#L170-L177)
+
+- **重現**　合成回應 HTTP 200、零位元組。
+- **現在**　回傳空 mp3 物件。
+- **應有**　報失敗或回空值。
+
+### [P201](../../../tests/logic-1228/01-private-audio.test.ts#L158)　中　損壞的語音資料被當成檔案
+
+[lib/tts-service.ts:134-143](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/tts-service.ts#L134-L143)
+
+- **重現**　語音欄填 ZZZZ，模擬成功回應。
+- **現在**　產生兩個零位元組的 mp3 物件。
+- **應有**　拒絕無效編碼。
+
+### [P202](../../../tests/logic-1228/01-private-audio.test.ts#L166)　中　通知音播放失敗也算已通知
+
+[lib/chat-sound.ts:188-201](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-sound.ts#L188-L201) · [lib/chat-sound.ts:223-231](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-sound.ts#L223-L231)
+
+- **重現**　打開多則只通知一次，兩則新訊息連續到達，播放器拒絕第一次播放。
+- **現在**　只嘗試 1 次。
+- **應有**　失敗時釋回通知機會。
+
+### [P203](../../../tests/logic-1228/01-private-audio.test.ts#L174)　中　共用播放換段，原播放的等待沒有結束
+
+[lib/tts-service.ts:355-384](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/tts-service.ts#L355-L384)
+
+- **重現**　同一播放器先播 A 再播 B，停止 B，觀察 A。
+- **現在**　A 的回呼被覆蓋，B 結束後 A 仍在等，須另行停止。
+- **應有**　替換時讓被中止的工作結束。
 
 ## 懷疑（未列入失敗數）
 
