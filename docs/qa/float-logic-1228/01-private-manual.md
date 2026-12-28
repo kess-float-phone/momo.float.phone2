@@ -2,11 +2,11 @@
 
 給 Evan　[閱讀紀錄（已讀、部分、未讀）](./01-private-files.md) · [前一輪報告](./01-chat.md) · [本輪 main](https://github.com/kess-float-phone/momo.float.phone2/tree/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee)
 
-目前逐行讀完 **74 檔、23,193 行**，以下有 **80 個可重現的失敗案例、20 個通過的對照**。按測例計數，有些共用原因。這是私聊的階段紀錄，還沒換到群聊。其他 App 與先前兩種耗電模式的結論不在這個數字裡。
+目前逐行讀完 **81 檔、31,614 行**，以下有 **102 個可重現的失敗案例、23 個通過的對照**。按測例計數，有些共用原因。這是私聊的階段紀錄，還沒換到群聊。其他 App 與先前兩種耗電模式的結論不在這個數字裡。
 
 優先看 **P01、P03、P04、P38、P39** 的可見範圍及 **P08、P10** 的資料去向。這些情況會讓角色讀到刪掉的話、採用收回的照片，或讓部分歷史從目前會話消失。
 
-另請優先看 **P71** 的收款目標、**P79** 的輸入恢復，及 **P56、P66** 的串流中途錯誤。
+另請優先看 **P71** 的收款目標、**P79** 的輸入恢復，及 **P56、P66** 的串流中途錯誤。聊天室主檔優先看 **P83、P88–P91、P98**，涉及草稿、款項、收回和刪除範圍。
 
 ## 在受測版本重跑
 
@@ -23,24 +23,25 @@ TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-engine.test.ts
 TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-entry.test.ts
 TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-prompt.test.ts
 TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-retry.test.ts
+TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-room.test.ts
 TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-storage.test.ts
 ~~~
 
-實際執行原始函式。儲存使用專案記憶測試環境，P10 替代 Node 缺少的 Dexie 索引刪除。搜尋使用原始過濾及文字函式。入口、匯入和訊息視窗元件用 TypeScript 轉譯，替代 hooks、下層畫面及非同步資料來源，驅動事件並讀 JSX 結果。角色卡對照已驗到人設、性格和示例進入私聊提示詞，單在示例出現的詞沒有觸發世界書。P38–P45 檢查組裝結果或共用規則。這些測試定位邏輯路徑，沒有在手機上點擊，也沒有連真實模型、雲端或用戶資料。P52 起另以本機 fetch 替身、合成串流及生成底稿覆蓋請求與恢復。測到的是程式在指定資料下的行為，沒有推論特定服務一定回傳這些格式。高代表私密文字、錯誤對象或資料去向，中代表功能或狀態不一致，低代表時間或顯示邊界。
+實際執行原始函式。儲存使用專案記憶測試環境，P10 替代 Node 缺少的 Dexie 索引刪除。搜尋使用原始過濾及文字函式。入口、匯入和訊息視窗元件用 TypeScript 轉譯，替代 hooks、下層畫面及非同步資料來源，驅動事件並讀 JSX 結果。角色卡對照已驗到人設、性格和示例進入私聊提示詞，單在示例出現的詞沒有觸發世界書。P38–P45 檢查組裝結果或共用規則。這些測試定位邏輯路徑，沒有在手機上點擊，也沒有連真實模型、雲端或用戶資料。P52 起另以本機 fetch 替身、合成串流及生成底稿覆蓋請求與恢復。測到的是程式在指定資料下的行為，沒有推論特定服務一定回傳這些格式。P81 起也從原始聊天室抽取元件、事件、JSX 和 effect 逐項執行。外掛取消與延時使用專案 hook，雲端、分線建立、口語重寫和圖片讀取使用替身。高代表私密文字、錯誤對象或資料去向，中代表功能或狀態不一致，低代表時間或顯示邊界。
 
 ## 九項檢查進度
 
 |項目|這次已驗證與待查|
 |---|---|
-|輸入|P15–P20，另驗證 BOM、CRLF、表情、0、負數、小數、千分位和全形數字作為聊天文字的保留。金額與組字見 P46、P47、P49。另見 P55、P67、P73–P76。|
-|日期|P06、P09、P17、P20，含隔日、月底、閏年、跨年、時區、界線。另測週日跨週一、P27–P32 的未來與跨時區場景，未測所有週首設定。P51 另測時區巨集。跨回合間隔見 P62。|
-|清單|P07、P08、P11、P12、P15、P16，含 0、1、重複、同分、12 和 13 人。另測 P45 的 10 筆界線。P52、P57、P63、P78 核對上限、分段與重複。|
-|時機|P04、P07、P10、P13、P14，控制資料何時回來，測切換、取消、刪除和重複提交。另見 P21–P23、P26、P35 記錄遲到與寫入衝突，另有 P48 選圖先後，未做雙實體分頁或裝置回收。P53、P70、P71、P77–P80。另測真實函式拒絕第二次啟動、599 與 600 毫秒界線。|
-|條件|P05、P06、P11、P15，含接受拒絕同時成立、正好到上限和超過上限。P40–P43、P50 檢查世界書比對、正則和同名。P61、P67、P69、P76。|
-|算錢和次數|P07、P12、P16，已檢未讀、記憶和匯入數。P46、P47 已測轉帳視窗送出的金額，已驗重按收款與事後退回不再生效。實際餘額尚待核對。P60、P64、P71、P74、P75。|
-|一致|P03、P05、P09、P12，對照兩種刪除、解析和實存、列表活動時間及未讀數。另見 P33、P34、P36、P37 的設定覆蓋、草稿和記憶進度，P44、P45 的歷史摘要及補入。P54、P65、P68、P69。|
-|誰看得到|P01–P04，含未送達信件、系統指令、引用及已收回照片，P38、P39 檢查未讀收回後的世界書與巨集。在測試資料中重現，未向任何真人或模型發送。P58、P59、P72 為角色內部內容誤進正文。|
-|失敗時|P10、P16，檢查重試回填與空匯入。另以 Dexie 表替身讓第一塊寫入失敗再重試，見 P21–P23。未覆蓋所有故障、提示與草稿。P53、P56、P66、P77–P80。對照實際讀取器拋錯時保留文字且不重送。|
+|輸入|P15–P20，另驗證 BOM、CRLF、表情、0、負數、小數、千分位和全形數字作為聊天文字的保留。金額與組字見 P46、P47、P49。另見 P55、P67、P73–P76。 P81、P82、P97。|
+|日期|P06、P09、P17、P20，含隔日、月底、閏年、跨年、時區、界線。另測週日跨週一、P27–P32 的未來與跨時區場景，未測所有週首設定。P51 另測時區巨集。跨回合間隔見 P62。 |
+|清單|P07、P08、P11、P12、P15、P16，含 0、1、重複、同分、12 和 13 人。另測 P45 的 10 筆界線。P52、P57、P63、P78 核對上限、分段與重複。 P91、P98。|
+|時機|P04、P07、P10、P13、P14，控制資料何時回來，測切換、取消、刪除和重複提交。另見 P21–P23、P26、P35 記錄遲到與寫入衝突，另有 P48 選圖先後，未做雙實體分頁或裝置回收。P53、P70、P71、P77–P80。另測真實函式拒絕第二次啟動、599 與 600 毫秒界線。 P84、P85、P87、P93、P96。|
+|條件|P05、P06、P11、P15，含接受拒絕同時成立、正好到上限和超過上限。P40–P43、P50 檢查世界書比對、正則和同名。P61、P67、P69、P76。 P94、P101。|
+|算錢和次數|P07、P12、P16，已檢未讀、記憶和匯入數。P46、P47 已測轉帳視窗送出的金額，已驗重按收款與事後退回不再生效。實際餘額尚待核對。P60、P64、P71、P74、P75。 P88、P100、P101 止於訊息狀態、請求與標記。|
+|一致|P03、P05、P09、P12，對照兩種刪除、解析和實存、列表活動時間及未讀數。另見 P33、P34、P36、P37 的設定覆蓋、草稿和記憶進度，P44、P45 的歷史摘要及補入。P54、P65、P68、P69。 P86、P92、P99。|
+|誰看得到|P01–P04，含未送達信件、系統指令、引用及已收回照片，P38、P39 檢查未讀收回後的世界書與巨集。在測試資料中重現，未向任何真人或模型發送。P58、P59、P72 為角色內部內容誤進正文。 P89、P90 為收回後本機仍可見。|
+|失敗時|P10、P16，檢查重試回填與空匯入。另以 Dexie 表替身讓第一塊寫入失敗再重試，見 P21–P23。未覆蓋所有故障、提示與草稿。P53、P56、P66、P77–P80。對照實際讀取器拋錯時保留文字且不重送。 P83、P94、P95、P102。|
 
 ## 已跑出來的案例
 
@@ -684,8 +685,184 @@ TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-private-storage.test.ts
 - **現在**　函式明確回覆已取消，只發出開始事件。
 - **應有**　取消也應通知訂閱者結束，讓輸入中狀態與排隊請求收尾。畫面是否另有解除途徑列在懷疑。
 
+### [P81](../../../tests/logic-1228/01-private-room.test.ts#L88)　中　組字還沒結束，星號鍵把半個字送出
+
+[components/chat/chat-room.tsx:864-875](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-room.tsx#L864-L875) · [components/chat/chat-room.tsx:976-980](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-room.tsx#L976-L980) · [components/chat/chat-room.tsx:1054-1070](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-room.tsx#L1054-L1070)
+
+- **重現**　在 compositionstart 與 compositionend 中間，讓輸入為「台ㄅ」，按傳送並請對方回覆。
+- **現在**　按鍵交出「台ㄅ」並清空，普通傳送鍵對照會擋下來。
+- **應有**　兩鍵都應等組字完成。測試指定事件順序，實機鍵盤是否先結束組字有差別。
+
+### [P82](../../../tests/logic-1228/01-private-room.test.ts#L89)　中　線下送出鍵漏擋組字
+
+[components/chat/chat-room.tsx:1213-1225](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-room.tsx#L1213-L1225) · [components/chat/chat-room.tsx:1233-1257](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-room.tsx#L1233-L1257) · [components/chat/chat-room.tsx:1303-1309](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-room.tsx#L1303-L1309)
+
+- **重現**　線下輸入「台ㄅ」，在組字完成前觸發傳送按鍵。
+- **現在**　交出未完成文字，輸入框清空。
+- **應有**　按鍵與線下 Enter 都要擋下組字中的送出。
+
+### [P83](../../../tests/logic-1228/01-private-room.test.ts#L101)　高　有新稿時消耗了待恢復的舊稿，還說放回去了
+
+[components/chat/chat-room.tsx:1205-1208](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-room.tsx#L1205-L1208) · [components/chat/chat-room.tsx:1891-1900](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-room.tsx#L1891-L1900) · [lib/generation-journal.ts:162-170](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/generation-journal.ts#L162-L170)
+
+- **重現**　模擬線下中斷已有「上一段」待恢復，進入時輸入框已有「新草稿」。
+- **現在**　新稿還在，取回舊稿回傳空，提示卻稱已還原。
+- **應有**　保留兩份內容，讓她選擇，成功填入才報還原。
+
+### [P84](../../../tests/logic-1228/01-private-room.test.ts#L102)　中　翻譯慢一拍，甲的譯文跑到乙
+
+[components/chat/chat-room.tsx:1602-1625](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-room.tsx#L1602-L1625) · [components/chat/chat-room.tsx:7379-7388](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-room.tsx#L7379-L7388)
+
+- **重現**　翻譯第一則，切到另一則讓彈窗重設，再讓第一個請求完成。
+- **現在**　新彈窗的譯文狀態變成甲。
+- **應有**　換內容應取消舊請求或忽略過期結果。
+
+### [P85](../../../tests/logic-1228/01-private-room.test.ts#L123)　中　先選的桌布較晚讀到，蓋過新桌布
+
+[components/chat/chat-room.tsx:1546-1567](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-room.tsx#L1546-L1567)
+
+- **重現**　讓舊資產讀取等待，換成 B，才返回舊圖。
+- **現在**　最後顯示舊圖。
+- **應有**　以最後選定的 B 為準。
+
+### [P86](../../../tests/logic-1228/01-private-room.test.ts#L124)　低　換到找不到的桌布仍顯示前一張
+
+[components/chat/chat-room.tsx:1546-1567](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-room.tsx#L1546-L1567) · [lib/chat-asset-storage.ts:12-14](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-asset-storage.ts#L12-L14)
+
+- **重現**　已顯示 A，再換成讀取回傳 null 的資產。
+- **現在**　載入狀態結束但解析後的圖仍是 A。
+- **應有**　清掉過期圖，回到預設或提示檔案遺失。
+
+### [P87](../../../tests/logic-1228/01-private-room.test.ts#L134)　中　往上看舊訊息時收到回覆，捲動位置被重設
+
+[components/chat/chat-room.tsx:2314-2360](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-room.tsx#L2314-L2360) · [components/chat/scroll-hold.ts:7-15](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/scroll-hold.ts#L7-L15)
+
+- **重現**　非初次顯示，捲離底部至 200，訊息從兩筆增至三筆。
+- **現在**　離底判定為真，更新事件仍把 scrollTop 指向 scrollHeight。
+- **應有**　閱讀舊訊息時保留位置，停在底部才跟隨新回覆。
+
+### [P88](../../../tests/logic-1228/01-private-room.test.ts#L144)　高　前景收款選到模型尚未看過的轉帳
+
+[components/chat/chat-room.tsx:2453-2463](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-room.tsx#L2453-L2463) · [components/chat/chat-room.tsx:2519-2538](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-room.tsx#L2519-L2538) · [components/chat/chat-room.tsx:3227-3235](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-room.tsx#L3227-L3235)
+
+- **重現**　生成時只有 1 元，另一寫入者新增 300 元，再讓回覆處理接受轉帳。
+- **現在**　300 元那筆變成 received。
+- **應有**　限制在送出請求當下可見、至今仍有效的原目標。測的是本機狀態，未驗真實付款。
+
+### [P89](../../../tests/logic-1228/01-private-room.test.ts#L153)　高　收回語音後展開的逐字稿仍在
+
+[components/chat/chat-room.tsx:5045-5051](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-room.tsx#L5045-L5051) · [components/chat/chat-room.tsx:6694-6712](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-room.tsx#L6694-L6712) · [components/chat/chat-room.tsx:6872-6884](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-room.tsx#L6872-L6884)
+
+- **重現**　發語音，轉文字，維持展開，再收回。
+- **現在**　訊息已標收回，文字元件依舊拿到原語音文字。
+- **應有**　收回要同時隱藏附屬文字。
+
+### [P90](../../../tests/logic-1228/01-private-room.test.ts#L179)　高　通話紀錄展開又能讀到已收回內容
+
+[components/chat/chat-room.tsx:5797-5839](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-room.tsx#L5797-L5839) · [components/chat/chat-room.tsx:6436-6486](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-room.tsx#L6436-L6486)
+
+- **重現**　在通話開始和結束間放入一則使用者訊息，收回，再展開紀錄。
+- **現在**　展開後的文字元件拿到原句。
+- **應有**　與一般訊息列同樣只顯示收回提示。只驗本機畫面。
+
+### [P91](../../../tests/logic-1228/01-private-room.test.ts#L185)　高　多選通話前後兩則會把整段通話列為刪除目標
+
+[components/chat/chat-room.tsx:5901-5937](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-room.tsx#L5901-L5937) · [components/chat/chat-room.tsx:5995-6008](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-room.tsx#L5995-L6008) · [components/chat/chat-room.tsx:7074-7080](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-room.tsx#L7074-L7080)
+
+- **重現**　兩則普通訊息中間有一段含三筆紀錄、可展開的通話。只選前後兩則。
+- **現在**　刪除清單有五筆，確認框將多出的統稱為看不到的紀錄。
+- **應有**　通話不能視為隱藏工具紀錄，應保留或明示並單獨確認。
+
+### [P92](../../../tests/logic-1228/01-private-room.test.ts#L189)　低　姓名有重疊，通話通知改掉角色名
+
+[components/chat/chat-room.tsx:3605-3612](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-room.tsx#L3605-L3612) · [lib/call-notice.ts:7-14](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/call-notice.ts#L7-L14)
+
+- **重現**　使用者「安」向「小安」打語音電話。
+- **現在**　顯示「你向小你發起了語音通話」。
+- **應有**　角色名仍應是小安，僅替換使用者欄位。
+
+### [P93](../../../tests/logic-1228/01-private-room.test.ts#L203)　中　同一張邀請連按同意，會要求建立兩次分線
+
+[components/chat/message-bubble.tsx:228-236](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/message-bubble.tsx#L228-L236) · [components/chat/chat-room.tsx:4507-4509](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-room.tsx#L4507-L4509) · [components/chat/chat-room.tsx:4522-4566](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-room.tsx#L4522-L4566)
+
+- **重現**　讓劇情資料非同步載入，未回來前按兩次同意。
+- **現在**　建立函式收到兩個分線請求。
+- **應有**　第一下進行中時鎖住同一邀請，完成只啟動一次。測到建立呼叫，未寫真實劇情。
+
+### [P94](../../../tests/logic-1228/01-private-room.test.ts#L208)　中　忙碌時拒絕見面，沒有送達卻已鎖掉按鈕
+
+[components/chat/chat-room.tsx:4437-4444](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-room.tsx#L4437-L4444) · [components/chat/chat-room.tsx:4507-4520](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-room.tsx#L4507-L4520) · [components/chat/message-bubble.tsx:228-238](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/message-bubble.tsx#L228-L238)
+
+- **重現**　生成其他回覆時按不同意。
+- **現在**　提示請先等待，沒有拒絕訊息，但狀態已成 declined。
+- **應有**　送出失敗時保留可選狀態，或確保排隊送達。
+
+### [P95](../../../tests/logic-1228/01-private-room.test.ts#L212)　中　外掛取消傳送，整段草稿清空
+
+[components/chat/chat-room.tsx:870-876](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-room.tsx#L870-L876) · [components/chat/chat-room.tsx:4489-4505](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-room.tsx#L4489-L4505) · [lib/chat-plugin-types.ts:80-86](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-plugin-types.ts#L80-L86)
+
+- **重現**　登記 beforeSend 回傳 cancelled，輸入後按送出。
+- **現在**　無新訊息且輸入框變空。
+- **應有**　未送成時應可找回原文，不覆蓋新稿。
+
+### [P96](../../../tests/logic-1228/01-private-room.test.ts#L219)　中　外掛回傳順序改變聊天先後
+
+[components/chat/chat-room.tsx:4456-4486](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-room.tsx#L4456-L4486) · [components/chat/chat-room.tsx:4489-4505](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-room.tsx#L4489-L4505) · [lib/chat-plugin-hooks.ts:101-123](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-plugin-hooks.ts#L101-L123)
+
+- **重現**　先送甲再送乙，讓 beforeSend 只延遲甲。
+- **現在**　歷史依序為乙、甲。
+- **應有**　依操作順序存入，避免改變後續角色接到的語境。
+
+### [P97](../../../tests/logic-1228/01-private-room.test.ts#L227)　低　引用在表情中間截斷
+
+[components/chat/chat-room.tsx:4451-4456](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-room.tsx#L4451-L4456)
+
+- **重現**　引用 49 個 a 後接一個 😀 的訊息。
+- **現在**　儲存的預覽結尾只有一半代理對，isWellFormed 回傳 false。
+- **應有**　以完整字元截斷。
+
+### [P98](../../../tests/logic-1228/01-private-room.test.ts#L233)　高　雲端刪除進行中，新到的訊息也被本機刪掉
+
+[components/chat/chat-room.tsx:5446-5459](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-room.tsx#L5446-L5459) · [components/chat/chat-room.tsx:5526-5539](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-room.tsx#L5526-L5539) · [lib/chat-storage.ts:2102-2115](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/lib/chat-storage.ts#L2102-L2115)
+
+- **重現**　只有一筆，選刪除以下，讓雲端回呼延遲，期間新增第二筆，再放行。
+- **現在**　送往雲端的清單只有第一筆，本機兩筆都消失。
+- **應有**　以已確認的 ID 集合刪除，新增資料不受影響。
+
+### [P99](../../../tests/logic-1228/01-private-room.test.ts#L256)　中　前景只更新狀態值的回覆沒有留下紀錄
+
+[components/chat/chat-room.tsx:3162-3166](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-room.tsx#L3162-L3166) · [components/chat/chat-room.tsx:3261-3281](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-room.tsx#L3261-L3281)
+
+- **重現**　前景只回「[焦慮值:0]」。
+- **現在**　解析到 0，重新讀角色快照卻是空陣列。
+- **應有**　即使不顯示氣泡，仍要保存本輪狀態。與 P69 為兩條路徑。
+
+### [P100](../../../tests/logic-1228/01-private-room.test.ts#L262)　中　兩段語音口語重寫都沒帶入各自要講的句子
+
+[components/chat/chat-room.tsx:3102-3122](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-room.tsx#L3102-L3122) · [components/chat/chat-room.tsx:3293-3304](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-room.tsx#L3293-L3304) · [components/chat/chat-room.tsx:3392-3409](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-room.tsx#L3392-L3409)
+
+- **重現**　同輪回早上買花、晚上看海兩條語音，在生成函式邊界記錄參數。
+- **現在**　呼叫兩次，兩份歷史與標籤都不含各自原句。
+- **應有**　如要保留原意，重寫應帶入各句內容或保留原文，避免重新回答同一題。未呼叫遠端，未推定兩段最後一定重複。
+
+### [P101](../../../tests/logic-1228/01-private-room.test.ts#L268)　中　沒有可退轉帳也把這輪當成已拒收
+
+[components/chat/chat-room.tsx:2460-2464](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-room.tsx#L2460-L2464) · [components/chat/chat-room.tsx:3227-3235](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-room.tsx#L3227-L3235) · [components/chat/chat-room.tsx:4324-4329](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-room.tsx#L4324-L4329) · [components/chat/chat-room.tsx:4375-4378](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-room.tsx#L4375-L4378)
+
+- **重現**　沒有待收款項，解析「[拒收轉帳]」。
+- **現在**　無任何處理紀錄，hasDecline 卻為真，符合補回覆條件。
+- **應有**　實際變更狀態才排後續回合。未驗計費。
+
+### [P102](../../../tests/logic-1228/01-private-room.test.ts#L273)　中　生成中貼圖送不出去，原本輸入卻消失
+
+[components/chat/chat-room.tsx:953-963](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-room.tsx#L953-L963) · [components/chat/chat-room.tsx:3860-3867](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-room.tsx#L3860-L3867) · [components/chat/chat-room.tsx:7068](https://github.com/kess-float-phone/momo.float.phone2/blob/69a1f2f2bcfb40d42a8de920472d22a5edbb79ee/components/chat/chat-room.tsx#L7068)
+
+- **重現**　生成期間輸入晚安，觸發貼圖聯想選取。
+- **現在**　傳送遭擋，訊息數為零，輸入框清空。
+- **應有**　確認送成後才清草稿。
+
 ## 懷疑（未列入失敗數）
 
 - P23、P35 以兩個本機寫入者或事件模擬共用儲存。瀏覽器兩個真實分頁在背景回收後會遺失哪些內容，仍待真機確認。
-- P80 只確認缺少結束事件。是否會一直顯示輸入中，還要核對聊天室其他復原機制，以及背景切回前景的實機行為。
+- P80 只確認缺少結束事件。手動停止另有直接復位（chat-room.tsx 2943–2968），不能據此推論一定卡住。其他取消途徑與背景切回前景仍待實機確認。
 - P56、P66 已驗到收到錯誤事件後仍被當成完整結果。沒有讓工具真正執行，也未證實特定服務會產生這個事件順序。
