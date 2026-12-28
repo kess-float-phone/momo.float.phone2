@@ -1,8 +1,8 @@
-# 私聊閱讀紀錄（進行中）
+# 私聊閱讀紀錄
 
-基準 [main · 97d4c39d](https://github.com/kess-float-phone/momo.float.phone2/tree/97d4c39d5ff9a70a2a88d350e26416382d652927)。逐行看過全檔才列在第一區。抽看、用測試載入、上一輪程式掃描都不算讀完。從前輪聊天清單加回聊天目錄與交叉依賴，後續循呼叫補列。其餘 App 未開始這輪複查。
+基準 [main · 97d4c39d](https://github.com/kess-float-phone/momo.float.phone2/tree/97d4c39d5ff9a70a2a88d350e26416382d652927)。逐行看過全檔才列在第一區。抽看、用測試載入、上一輪程式掃描都不算讀完。從前輪聊天清單加回聊天目錄與交叉依賴，後續循呼叫補列。以本次私聊交付時為準。
 
-## 已逐行讀完 287 檔，共 78,105 行
+## 已逐行讀完 290 檔，共 83,509 行
 
 |檔案|全檔行數|讀取內容|
 |---|---:|---|
@@ -293,12 +293,14 @@
 |[lib/worldbook-keys.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/97d4c39d5ff9a70a2a88d350e26416382d652927/lib/worldbook-keys.ts)|18|括號、跳脫、正則旗標|
 |[components/ui/use-character-view.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/97d4c39d5ff9a70a2a88d350e26416382d652927/components/ui/use-character-view.ts)|14|顯示訂閱與清單重算|
 |[components/ui/no-one-here.tsx](https://github.com/kess-float-phone/momo.float.phone2/blob/97d4c39d5ff9a70a2a88d350e26416382d652927/components/ui/no-one-here.tsx)|10|空名單和全部隱藏的區分|
+|[lib/tool-executor.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/97d4c39d5ff9a70a2a88d350e26416382d652927/lib/tool-executor.ts)|5363|1–5363 文字動作、組合、內建能力、確認、排程、回傳與錯誤|
+|[lib/memory-request-cards.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/97d4c39d5ff9a70a2a88d350e26416382d652927/lib/memory-request-cards.ts)|6|待確認記憶卡提取|
+|[lib/music-control-bridge.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/97d4c39d5ff9a70a2a88d350e26416382d652927/lib/music-control-bridge.ts)|35|播放器結果與佇列合約|
 
 ## 部分讀取，尚未完成
 
-僅列可逐段核對的範圍，其他區段仍待讀。
+私聊清單沒有部分讀取檔。
 
-- [lib/tool-executor.ts](https://github.com/kess-float-phone/momo.float.phone2/blob/97d4c39d5ff9a70a2a88d350e26416382d652927/lib/tool-executor.ts)　尚未開始逐行查核，列入私聊共用工具範圍（全檔 5363 行）
 
 ## 仍待逐檔通讀（含共用與同目錄子頁），0 檔
 
@@ -321,3 +323,92 @@
 - `lib/group-topic-boxes.ts`（350 行）
 - `lib/group-topic-share-runner.ts`（65 行）
 - `lib/group-topic-share.ts`（123 行）
+
+## 跨 App 與通用依賴，這輪未列入私聊已讀
+
+下列為聊天元件、chat- 系列及提示組裝直接引用的其他模組。非遞迴清單。各 App 的完整清單還要補查新增檔案。
+
+- components/app-market/custom-app-failure.tsx　34-market
+- components/app-market/custom-app-runner.tsx　34-market
+- components/crash-boundary.tsx　40-shell
+- components/letters/his-letters-toggle.tsx　07-letters
+- components/letters/letter-envelope.tsx　07-letters
+- components/memory/memory-usage-sheet.tsx　02-memory
+- components/settings/day-range.tsx　11-settings
+- components/settings/user-identity.tsx　11-settings
+- components/ui/after-paint.tsx　40-shell
+- components/ui/art-backdrop.tsx　40-shell
+- components/ui/css-scheme-picker.tsx　40-shell
+- components/ui/error-text.tsx　40-shell
+- components/ui/form.tsx　40-shell
+- components/ui/index.ts　40-shell
+- components/ui/modal.tsx　40-shell
+- components/ui/own-css.tsx　40-shell
+- components/ui/page-shell.tsx　40-shell
+- components/ui/session-custom-css.tsx　40-shell
+- lib/agent-computer.ts　40-shell
+- lib/browser-notification.ts　40-shell
+- lib/calendar-storage.ts　05-calendar
+- lib/calendar-types.ts　05-calendar
+- lib/canvas-encode.ts　40-shell
+- lib/cloud-deploy-status.ts　11-settings
+- lib/connection-error-text.ts　40-shell
+- lib/cross-app-timeline.ts　02-memory
+- lib/css-examples.ts　39-theme
+- lib/css-scheme-storage.ts　39-theme
+- lib/currency.ts　04-wallet
+- lib/custom-app-storage.ts　34-market
+- lib/custom-app-types.ts　34-market
+- lib/debug-store.ts　11-settings
+- lib/dom-scroll.ts　40-shell
+- lib/download-utils.ts　40-shell
+- lib/dwelling-engine.ts　20-dwelling
+- lib/dwelling-storage.ts　20-dwelling
+- lib/future-letters.ts　07-letters
+- lib/his-letters.ts　07-letters
+- lib/home-glass-sides.ts　39-theme
+- lib/house-prose.ts　10-story
+- lib/image-generation-service.ts　11-settings
+- lib/internal-capability-storage.ts　40-shell
+- lib/mascot-context.ts　38-mascot
+- lib/mascot-engine.ts　38-mascot
+- lib/mascot-events.ts　38-mascot
+- lib/mascot-settings.ts　38-mascot
+- lib/memory-injector.ts　02-memory
+- lib/memory-service.ts　02-memory
+- lib/memory-storage.ts　02-memory
+- lib/memory-summarizer.ts　02-memory
+- lib/memory-types.ts　02-memory
+- lib/memory-usage-log.ts　02-memory
+- lib/moments-autopost.ts　08-moments
+- lib/moments-comment-threading.ts　08-moments
+- lib/moments-engine.ts　08-moments
+- lib/moments-storage.ts　08-moments
+- lib/moments-types.ts　08-moments
+- lib/music-action-queue.ts　17-music
+- lib/music-context.tsx　17-music
+- lib/music-lyrics.ts　17-music
+- lib/music-service.ts　17-music
+- lib/music-storage.ts　17-music
+- lib/own-ink.ts　40-shell
+- lib/personal-push-cloud.ts　40-shell
+- lib/photo-tone.ts　40-shell
+- lib/plain-error.ts　40-shell
+- lib/power-save.ts　11-settings
+- lib/preset-factory-compat.ts　11-settings
+- lib/provider-error-text.ts　11-settings
+- lib/real-world/ai-self-model.ts　31-realworld
+- lib/real-world/era.ts　31-realworld
+- lib/real-world/location.ts　31-realworld
+- lib/real-world/tone-samples.ts　31-realworld
+- lib/real-world/types.ts　31-realworld
+- lib/story-continuity.ts　10-story
+- lib/story-meet.ts　10-story
+- lib/story-storage.ts　10-story
+- lib/theme-types.ts　39-theme
+- lib/ui-accent-colors.ts　39-theme
+- lib/usage-log.ts　11-settings
+- lib/use-visible-timer.ts　40-shell
+- lib/use-weixin-bridge.ts　40-shell
+- lib/wallet-types.ts　04-wallet
+- lib/weixin-cloud-sync.ts　40-shell

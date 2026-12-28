@@ -1,6 +1,6 @@
 # Float 小邏輯查核｜12 月 28 日
 
-> **[私聊逐行複查（進行中）](./01-private-manual.md)**　[逐檔進度](./01-private-files.md)　下方為前一輪的版本和統計，分開計算。
+> **[私聊逐行複查](./01-private-manual.md)**　[逐檔進度](./01-private-files.md)　下方為前一輪的版本和統計，分開計算。
 
 **[main · 87ee127e](https://github.com/kess-float-phone/momo.float.phone2/tree/87ee127ec87335b0fc0df05f1b47517c3eef3102)　40 組　105 個失敗案例　149 個通過　2 項懷疑**
 
