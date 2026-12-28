@@ -116,7 +116,7 @@ export function applyRescore(
         if (movedForImportance) {
             // 當作還在近況，用整理房間的規則看看新分數還夠不夠格待在心裡
             const asRecent: MemoryEntry = { ...next, metadata: { ...(next.metadata ?? {}), room: "recent" } };
-            const { moves } = planRoomConsolidation([asRecent], id => recall[id]?.days ?? 0, id => recall[id]?.last, now, Number.MAX_SAFE_INTEGER);
+            const { moves } = planRoomConsolidation([asRecent], id => recall[id]?.last, now, Number.MAX_SAFE_INTEGER);
             if (moves.length === 0) next = applyRoomMove(next, "recent", now);
         }
         const roomChanged = next.metadata?.room !== entry.metadata?.room;

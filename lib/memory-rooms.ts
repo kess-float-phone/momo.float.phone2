@@ -1,6 +1,6 @@
 // lib/memory-rooms.ts
 // 記憶分房間：每條長期記憶住在一個房間，房間決定它淡得多快、檢索時看重什麼。
-// - 近況：剛發生的日常，淡得最快；夠重要、放過一天或常被想起，就搬進「心裡」。
+// - 近況：剛發生的日常，淡得最快；重要的才搬進「心裡」，平常的小事留著。
 // - 心裡／關於你／學的事：慢慢淡。
 // - 我自己、放不下、盼著：不會淡。放不下和盼著由認知消化推動狀態（見 memory-digest）。
 // 房間存在 metadata.room；舊記憶沒有房間，依分類推一個（只在讀取時推，不改寫）。
@@ -106,9 +106,24 @@ export function isMisanchoredLegacyPromise(entry: MemoryEntry): boolean {
         && anchoredAt - created > LEGACY_PROMISE_HOPE_DAYS * DAY_MS;
 }
 
+/** 重要度夠搬進心裡嗎（不看放了多久）：4 以上都搬；3 的只有平常的小事（日常）不搬 */
+const touchedByUser = (entry: MemoryEntry): boolean => ["user_manual", "user_edited"].includes(String(entry.metadata?.origin ?? "")) || entry.id.includes("_manual_") || entry.metadata?.editedByUser === true;
+const belongsInBond = (entry: MemoryEntry): boolean => entry.importance >= 0.75 || (entry.importance >= 0.5 && entry.category !== "daily");
+
+/**
+ * 以前的規則把平常的小事也搬進「心裡」（被想起三天、重要度 3 放過一天）。
+ * 從近況自動搬來、照現在的規則不會搬的，只在讀取時當成近況，存的資料不改。
+ * 使用者改過的分不出房間是不是她選的，一律當她選的；消化寫的、事件盒和盒裡的都不動。
+ */
+export function isOvermovedDaily(entry: MemoryEntry): boolean {
+    const meta = entry.metadata ?? {};
+    return meta.room === "bond" && meta.roomFrom === "recent" && meta.roomMovedAt !== undefined && meta.origin !== "digest"
+        && !belongsInBond(entry) && !touchedByUser(entry) && !inBox(entry);
+}
+
 export function roomOf(entry: MemoryEntry, now: number = Date.now()): MemoryRoom {
     const stored = entry.metadata?.room;
-    if (isMemoryRoom(stored)) return stored === "hopes" && isMisanchoredLegacyPromise(entry) ? "bond" : stored;
+    if (isMemoryRoom(stored)) return stored === "hopes" && isMisanchoredLegacyPromise(entry) ? "bond" : isOvermovedDaily(entry) ? "recent" : stored;
     if (entry.metadata?.origin === "digest") return "bond";
     const room = CATEGORY_ROOM[entry.category ?? ""] ?? "recent";
     if (room === "hopes") {
@@ -148,18 +163,16 @@ function inBox(entry: MemoryEntry): boolean {
     return entry.metadata?.origin === "box" || (Array.isArray(entry.metadata?.memberIds) && entry.metadata?.integratedCount !== undefined) || Boolean(entry.metadata?.boxId);
 }
 
-export type RoomMove = { id: string; from: MemoryRoom; to: MemoryRoom; reason: "important" | "matured" | "recalled" };
+export type RoomMove = { id: string; from: MemoryRoom; to: MemoryRoom; reason: "important" | "matured" };
 
 /**
  * 整理房間（短期 → 長期）：
  * - 近況裡重要度 4 以上 → 立刻搬進心裡
- * - 近況裡重要度 3 以上、放超過一天 → 搬進心裡
- * - 近況裡在 3 個不同的日子被想起 → 搬進心裡
+ * - 近況裡重要度 3 以上、放超過一天 → 搬進心裡；平常的小事（日常）留在近況
  * 另外回傳近況超過上限時要沉下去的記憶 id（依衰減後重要度由低到高）。
  */
 export function planRoomConsolidation(
     entries: MemoryEntry[],
-    recallDays: (id: string) => number,
     lastRecall: (id: string) => number | undefined,
     now: number,
     cap: number = RECENT_ROOM_CAP,
@@ -171,8 +184,7 @@ export function planRoomConsolidation(
         const age = now - memoryEventTime(entry);
         let reason: RoomMove["reason"] | null = null;
         if (entry.importance >= 0.75) reason = "important";
-        else if (entry.importance >= 0.5 && age > DAY_MS) reason = "matured";
-        else if (recallDays(entry.id) >= 3) reason = "recalled";
+        else if (belongsInBond(entry) && age > DAY_MS) reason = "matured";
         if (reason) moves.push({ id: entry.id, from: "recent", to: "bond", reason });
         else if (!isDormant(entry) && !inBox(entry)) stayRecent.push(entry);
     }

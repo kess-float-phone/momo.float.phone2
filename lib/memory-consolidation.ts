@@ -31,7 +31,6 @@ export function planConsolidation(
     const longTerm = entries.filter(entry => entry.type === "long_term");
     const { moves, dormant } = planRoomConsolidation(
         longTerm,
-        id => recall[id]?.days ?? 0,
         id => recall[id]?.last,
         now,
         recentCap,

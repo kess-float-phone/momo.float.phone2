@@ -62,7 +62,7 @@ import { runSummarizationPipeline } from "@/lib/memory-summarizer";
 import { runCoreMemoryPipeline } from "@/lib/core-memory-builder";
 import { CORE_VERSIONS_TO_KEEP } from "@/lib/core-memory-versions";
 import { runDigest, undoLastDigest, lastDigestRun, describeDigestRun, isDigestEntry, loadDigestReports, type DigestRun, type DigestReport } from "@/lib/memory-digest";
-import { MEMORY_ROOMS, HOPE_STATE_LABEL, UNRESOLVED_STATE_LABEL, hopeStateOf, isDormant, isMemoryRoom, isMisanchoredLegacyPromise, isPinned, memoryRoomLabel, pinnedUntilOf, roomOf, unresolvedStateOf, type MemoryRoom } from "@/lib/memory-rooms";
+import { MEMORY_ROOMS, HOPE_STATE_LABEL, UNRESOLVED_STATE_LABEL, hopeStateOf, isDormant, isMemoryRoom, isMisanchoredLegacyPromise, isOvermovedDaily, isPinned, memoryRoomLabel, pinnedUntilOf, roomOf, unresolvedStateOf, type MemoryRoom } from "@/lib/memory-rooms";
 import { boxMemberIds, isBox } from "@/lib/memory-boxes";
 import { userEditMeta } from "@/lib/memory-patch";
 import { compareByMemoryTime, isDateKey, memoryDateKey, memoryShortDateRange, refreshBoxTimeSpan, withMemoryDate } from "@/lib/memory-date-edit";
@@ -1002,7 +1002,8 @@ export function MemoryBankPage({
             content: entry.content,
             importanceLevel: importanceToLevel(entry.importance),
             category: isMemoryCategory(entry.category) ? entry.category : "",
-            room: isMemoryRoom(entry.metadata?.room) ? entry.metadata.room as MemoryRoom : "",
+            // 顯示成近況的（以前自動搬錯的）選單也是近況，沒動它就存不會變回心裡
+            room: isMemoryRoom(entry.metadata?.room) ? isOvermovedDaily(entry) ? "recent" : entry.metadata.room as MemoryRoom : "",
             pinDays,
             originalPinDays: pinDays,
             howKnown: howKnownOf(entry) ?? "",

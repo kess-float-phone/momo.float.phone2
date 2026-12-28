@@ -5,19 +5,20 @@ import { ANCHOR_VERSION, LEGACY_ANCHOR_CUTOFF, hopeStateOf, planRoomConsolidatio
 import { filterStaleUpdates, isMisanchoredLegacyPromise, planConsolidation } from "../../lib/memory-consolidation";
 import { DAY, NOW, mem } from "./helpers/factory";
 
-const noRecall = () => 0;
 const noLast = () => undefined;
 
-test("晉升：重要度 4 以上立刻、3 以上放過一天、3 天被想起", () => {
+test("晉升：重要度 4 以上立刻、3 放過一天；日常和不重要的留在近況", () => {
     const important = mem({ importance: 0.75, meta: { room: "recent" } });
     const matured = mem({ importance: 0.5, ageDays: 2, meta: { room: "recent" } });
     const young = mem({ importance: 0.5, ageDays: 0.5, meta: { room: "recent" } });
-    const recalled = mem({ importance: 0.25, meta: { room: "recent" } });
-    const { moves } = planRoomConsolidation([important, matured, young, recalled], id => (id === recalled.id ? 3 : 0), noLast, NOW);
+    const daily = mem({ importance: 0.5, ageDays: 9, category: "daily", meta: { room: "recent" } });
+    const small = mem({ importance: 0.25, ageDays: 9, category: "relationship", meta: { room: "recent" } });
+    const { moves } = planRoomConsolidation([important, matured, young, daily, small], noLast, NOW);
     const reasons = Object.fromEntries(moves.map(move => [move.id, move.reason]));
     assert.equal(reasons[important.id], "important");
     assert.equal(reasons[matured.id], "matured");
-    assert.equal(reasons[recalled.id], "recalled");
+    assert.equal(reasons[daily.id], undefined);
+    assert.equal(reasons[small.id], undefined);
     assert.equal(reasons[young.id], undefined);
     assert.ok(moves.every(move => move.to === "bond"));
 });
@@ -25,7 +26,7 @@ test("晉升：重要度 4 以上立刻、3 以上放過一天、3 天被想起"
 test("上限只算近況：超過的最淡的沉下去，不刪", () => {
     const recent = Array.from({ length: 6 }, (_, i) => mem({ importance: 0.25, ageDays: i, meta: { room: "recent" } }));
     const others = Array.from({ length: 10 }, () => mem({ importance: 0.1, meta: { room: "self" } }));
-    const { dormant } = planRoomConsolidation([...recent, ...others], noRecall, noLast, NOW, 4);
+    const { dormant } = planRoomConsolidation([...recent, ...others], noLast, NOW, 4);
     assert.equal(dormant.length, 2);
     // 最舊的兩條先沉
     assert.deepEqual(new Set(dormant), new Set([recent[5].id, recent[4].id]));
@@ -35,7 +36,7 @@ test("上限只算近況：超過的最淡的沉下去，不刪", () => {
 test("事件盒裡的記憶不算上限也不會沉", () => {
     const boxed = Array.from({ length: 5 }, () => mem({ importance: 0.1, ageDays: 3, meta: { room: "recent", boxId: "box1" } }));
     const plain = Array.from({ length: 3 }, () => mem({ importance: 0.25, meta: { room: "recent" } }));
-    const { dormant } = planRoomConsolidation([...boxed, ...plain], noRecall, noLast, NOW, 3);
+    const { dormant } = planRoomConsolidation([...boxed, ...plain], noLast, NOW, 3);
     assert.deepEqual(dormant, []);
 });
 
