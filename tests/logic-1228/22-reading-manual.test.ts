@@ -94,9 +94,9 @@ test("對照 PDF 五頁邊界，最後一頁和正常釋放",async()=>{
 });
 test("RE24 PDF 短句五字消失",async()=>assert.deepEqual((await pdf({strings:["別再來找我","我不會答應你"],rows:[170,100]}).read()).chunks[0].paragraphs,["別再來找我","我不會答應你"]));
 test("RE25 PDF 英文中間空格被吃掉",async()=>assert.equal((await pdf({strings:["the"," ","window"]}).read()).chunks[0].paragraphs[0],"the window"));
-test("RE26 PDF 斷線重試永遠沿用失敗的載入",async()=>{
- let calls=0;const reader=unit(pdfFile,{},{window:{},document:{createElement:()=>({}),head:{appendChild:(script:any)=>{calls++;script.onerror()}}}});
- for(let i=0;i<2;i++)await assert.rejects(reader.inspectPdfFile(new ArrayBuffer(1)),/沒有載入/);assert.equal(calls,2);
+test("RE26 PDF 斷線後重試會重新載入",async()=>{
+ let calls=0,removed=0;const reader=unit(pdfFile,{},{window:{},document:{createElement:()=>({remove(){removed++}}),head:{appendChild:(script:any)=>{calls++;script.onerror()}}}});
+ for(let i=0;i<2;i++)await assert.rejects(reader.inspectPdfFile(new ArrayBuffer(1)),/沒有載入/);assert.equal(calls,2);assert.equal(removed,2);
 });
 test("RE27 PDF 單頁失敗沒有銷毀文件",async()=>{
  const x=pdf({error:true});await assert.rejects(x.read(),/斷線/);assert.ok(x.status.destroyed);
