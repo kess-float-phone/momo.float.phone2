@@ -79,7 +79,7 @@ function model(output:any) {
   return {g,w,env,balance};
 }
 function goalView(g:any) {
-  const v=mount("char-goals-section.tsx","CharGoalsSection",{"@/lib/char-goals":g},{});
+  const v=mount("char-goals-section.tsx","CharGoalsSection",{"@/lib/char-goals":g,"@/lib/char-life":{lifeForDisplay:()=>[]}},{});
   const draw=()=>v.render({characterId:c});draw().find(n=>n.props.role==="button").props.onClick();
   return {v,draw};
 }
