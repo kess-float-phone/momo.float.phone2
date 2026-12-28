@@ -44,3 +44,10 @@ test("control 排除收回、跨年、週一及查詢上限",()=>{
  assert.equal(parseDateRanges("上個月",+new Date(2026,0,1))[0].start,+new Date(2025,11,1));
  assert.equal(parseDateRanges("這週",+new Date(2026,11,28))[0].start,+new Date(2026,11,28));
 });
+
+import {existsSync} from "node:fs";
+test("control 同批兩位角色待確認，忽略已完成的請求",{skip:!existsSync("lib/memory-request-cards.ts")},async()=>{
+ const {pendingMemoryRequests}=await import("../../lib/memory-request-cards");
+ const rows=["甲","乙","丙"].map((id,i)=>({pendingRequest:{id},pendingApproval:i<2}));
+ assert.deepEqual(pendingMemoryRequests(rows as any),[{id:"甲"},{id:"乙"}]);
+});

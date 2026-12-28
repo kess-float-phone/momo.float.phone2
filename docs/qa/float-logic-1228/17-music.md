@@ -1,40 +1,48 @@
 # 17　音樂｜小邏輯檢查
 
-基準為 [main · a3640ffb](https://github.com/kess-float-phone/momo.float.phone2/tree/a3640ffbb0f104678a0b5ee19d5116c9de5d722f)。**3 項有失敗斷言，0 項懷疑。** 本檔另有 5 個通過的對照測試。
+基準為 [main · 87ee127e](https://github.com/kess-float-phone/momo.float.phone2/tree/87ee127ec87335b0fc0df05f1b47517c3eef3102)。**3 項有失敗斷言，0 項懷疑。** 本檔另有 5 個通過的對照測試。
 
 [看測試原始碼](../../../tests/logic-1228/17-music.test.ts) · [回到總表](./README.md)
 
-在受測版本安裝專案依賴，將本分支的 `tests/logic-1228` 放在相同相對位置。以 Node 24 和 tsx 4.23 執行，每個測試檔獨立啟動。
+在受測版本安裝專案依賴，將本分支的 `tests/logic-1228` 放在相同相對位置。以 Node 24.22.3 和 tsx 4.23.16 執行，每個測試檔獨立啟動。
 
 ```sh
-TZ=Asia/Taipei npx tsx tests/logic-1228/17-music.test.ts
+TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/17-music.test.ts
 ```
+
+本輪指向 #404 的 main。QA 分支沿用初次檢查的提交歷史。請在上方指定版本使用測試檔，避免直接在較舊的分支原始碼上比對。
 
 含 music-queue.test.ts。時間對齊用合成字母，無音檔。
 
 ## 可重現
 
+<a id="case-MU1"></a>
+
 ### MU1　只差 20ms 卻對不到對照行（低）
 
-[lib/music-lyrics.ts:34-43](https://github.com/kess-float-phone/momo.float.phone2/blob/a3640ffbb0f104678a0b5ee19d5116c9de5d722f/lib/music-lyrics.ts#L34-L43)
+[lib/music-lyrics.ts:34-43](https://github.com/kess-float-phone/momo.float.phone2/blob/87ee127ec87335b0fc0df05f1b47517c3eef3102/lib/music-lyrics.ts#L34-L43)
 
 - **重現**　原行 1.24 秒，對照 1.26 秒。
 - **目前**　無結果。
 - **預期**　差距小於註解的 0.5 秒且僅一筆，應配對。
 - **失敗測試**　[MU1 · 第 10 行](../../../tests/logic-1228/17-music.test.ts#L10)
 
+<a id="case-MU2"></a>
+
 ### MU2　同半秒第二筆覆寫準確對應（低）
 
-[lib/music-lyrics.ts:38-42](https://github.com/kess-float-phone/momo.float.phone2/blob/a3640ffbb0f104678a0b5ee19d5116c9de5d722f/lib/music-lyrics.ts#L38-L42)
+[lib/music-lyrics.ts:38-42](https://github.com/kess-float-phone/momo.float.phone2/blob/87ee127ec87335b0fc0df05f1b47517c3eef3102/lib/music-lyrics.ts#L38-L42)
 
 - **重現**　兩側時間均為 1.01 及 1.10 秒。
 - **目前**　兩行均配到 Y。
 - **預期**　精確命中應分別配 X 與 Y。
 - **失敗測試**　[MU2 · 第 11 行](../../../tests/logic-1228/17-music.test.ts#L11)
 
+<a id="case-MU3"></a>
+
 ### MU3　正偏移有加號就被忽略（低）
 
-[lib/music-lyrics.ts:15-28](https://github.com/kess-float-phone/momo.float.phone2/blob/a3640ffbb0f104678a0b5ee19d5116c9de5d722f/lib/music-lyrics.ts#L15-L28)
+[lib/music-lyrics.ts:15-28](https://github.com/kess-float-phone/momo.float.phone2/blob/87ee127ec87335b0fc0df05f1b47517c3eef3102/lib/music-lyrics.ts#L15-L28)
 
 - **重現**　比較 +200 和 200 毫秒。
 - **目前**　同一行為 1 秒與 1.2 秒。
@@ -59,11 +67,28 @@ TZ=Asia/Taipei npx tsx tests/logic-1228/17-music.test.ts
 | 可見範圍 | 關閉一起聽只影響該場次 |
 | 失敗處理 | 未測外部播放故障 |
 
+## 本次測試紀錄
+
+逐一列出實際執行的斷言組。✔ 通過，✖ 未通過。包含引用的原有測試。
+
+~~~text
+✔ 播放佇列：照畫面清單的順序，點的那首用新資料
+✔ 播放佇列：重複只留一筆；清單裡沒有的歌放最前面
+✔ 播放佇列：超過上限時仍包含點的那首，後面接得下去
+✔ 懸浮播放器：預設位置展開後整張卡片留在畫面內，收合位置不變
+✔ control 空、多時標、精確邊界和場次隔離
+✖ MU1 相隔 20ms 的文字也要配對
+✖ MU2 同半秒內精確對上的第一筆不能被第二筆蓋掉
+✖ MU3 明寫正號和省略正號的偏移量相同
+~~~
+
 ## 讀檔紀錄
 
 本組 16 個檔案、5,659 行，皆逐檔完整讀取並核對 Git 物件。TS／TSX 全文以 TypeScript 語法樹走訪，CSS 僅作文字檢查。逐檔表列出行數及條件、等待點和例外捕捉的數目。這些是靜態分析規模，不能當成已執行的測試。
 
-人工追讀的相關實作包含 `lib/music-lyrics.ts`、`lib/music-queue.ts`。其餘檔案完成整檔程式分析，未逐行人工驗證。本組分配清單內沒有漏讀的檔案。
+另外追讀的相關實作包含 `lib/music-lyrics.ts`、`lib/music-queue.ts`。其他檔案完成整檔程式分析，未逐行人工驗證。本組分配清單內未讀檔案為 0。
+
+九類靜態檢索分別命中的程式行數（同一行可同時命中多類）為 輸入 79、日期與時區 43、清單 143、時機與競態 342、條件 762、金額與次數 127、一致性 245、可見範圍 17、失敗處理 236。不代表測例數或覆蓋率。
 
 <details>
 <summary>已完整讀取的檔案</summary>
@@ -107,4 +132,4 @@ TZ=Asia/Taipei npx tsx tests/logic-1228/17-music.test.ts
 
 </details>
 
-沒有將外部套件、正式帳號、遠端服務或其他組的內部實作算成本組實測。
+沒有把其他組未被測試叫到的程式、外部套件、正式帳號或遠端服務列入本組實測。

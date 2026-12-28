@@ -1,56 +1,81 @@
 # 01　聊天（私聊、群聊）｜小邏輯檢查
 
-基準為 [main · a3640ffb](https://github.com/kess-float-phone/momo.float.phone2/tree/a3640ffbb0f104678a0b5ee19d5116c9de5d722f)。**5 項有失敗斷言，0 項懷疑。** 本檔另有 1 個通過的對照測試。
+基準為 [main · 87ee127e](https://github.com/kess-float-phone/momo.float.phone2/tree/87ee127ec87335b0fc0df05f1b47517c3eef3102)。**6 項有失敗斷言，0 項懷疑。** 本檔另有 2 個通過的對照測試。
 
 [看測試原始碼](../../../tests/logic-1228/01-chat.test.ts) · [回到總表](./README.md)
 
-在受測版本安裝專案依賴，將本分支的 `tests/logic-1228` 放在相同相對位置。以 Node 24 和 tsx 4.23 執行，每個測試檔獨立啟動。
+在受測版本安裝專案依賴，將本分支的 `tests/logic-1228` 放在相同相對位置。以 Node 24.22.3 和 tsx 4.23.16 執行，每個測試檔獨立啟動。
 
 ```sh
-TZ=Asia/Taipei npx tsx tests/logic-1228/01-chat.test.ts
+TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/01-chat.test.ts
 ```
+
+本輪指向 #404 的 main。QA 分支沿用初次檢查的提交歷史。請在上方指定版本使用測試檔，避免直接在較舊的分支原始碼上比對。
+
+同步複測 #404 新增的收回搜尋處理，正文與標籤均隱藏。另檢查一起加入的語音模型選單，C06 影響設定頁。
 
 ## 可重現
 
+<a id="case-C06"></a>
+
+### C06　語音清單把語音轉文字模型也列為可朗讀（低）
+
+[lib/voice-models.ts:19-25](https://github.com/kess-float-phone/momo.float.phone2/blob/87ee127ec87335b0fc0df05f1b47517c3eef3102/lib/voice-models.ts#L19-L25)
+
+- **重現**　服務商清單含 tts-1、speech-to-text 與 speech_to_text。
+- **目前**　移除連字號版本，底線版本卻仍在清單。
+- **預期**　同類型名稱應排除，不要把辨識模型當成朗讀選項。
+- **失敗測試**　[C06 · 第 77 行](../../../tests/logic-1228/01-chat.test.ts#L77)
+
+<a id="case-C01"></a>
+
 ### C01　群聊中途離群仍被判定看過整段話題（高）
 
-[lib/group-membership.ts:30-32](https://github.com/kess-float-phone/momo.float.phone2/blob/a3640ffbb0f104678a0b5ee19d5116c9de5d722f/lib/group-membership.ts#L30-L32)、[lib/group-topic-share-runner.ts:44](https://github.com/kess-float-phone/momo.float.phone2/blob/a3640ffbb0f104678a0b5ee19d5116c9de5d722f/lib/group-topic-share-runner.ts#L44)、[lib/chat-engine.ts:2062](https://github.com/kess-float-phone/momo.float.phone2/blob/a3640ffbb0f104678a0b5ee19d5116c9de5d722f/lib/chat-engine.ts#L2062)
+[lib/group-membership.ts:30-32](https://github.com/kess-float-phone/momo.float.phone2/blob/87ee127ec87335b0fc0df05f1b47517c3eef3102/lib/group-membership.ts#L30-L32)、[lib/group-topic-share-runner.ts:44](https://github.com/kess-float-phone/momo.float.phone2/blob/87ee127ec87335b0fc0df05f1b47517c3eef3102/lib/group-topic-share-runner.ts#L44)、[lib/chat-engine.ts:2062](https://github.com/kess-float-phone/momo.float.phone2/blob/87ee127ec87335b0fc0df05f1b47517c3eef3102/lib/chat-engine.ts#L2062)
 
 - **重現**　讓話題涵蓋 00:01 到 00:05，甲在 00:02 離群、00:04 回群。核對 00:03 的在場狀態和整盒可見性。
 - **目前**　中途在場為 false，整盒判斷卻為 true。這會放行不連續在場的話題。未測到模型真的說出內容。
 - **預期**　若區間內曾缺席，排除整盒或僅提供在場片段。
 - **失敗測試**　[C01 · 第 15 行](../../../tests/logic-1228/01-chat.test.ts#L15)
 
+<a id="case-C02"></a>
+
 ### C02　群名撞名時發送目標隨清單順序改變（高）
 
-[lib/group-action-target.ts:21-25](https://github.com/kess-float-phone/momo.float.phone2/blob/a3640ffbb0f104678a0b5ee19d5116c9de5d722f/lib/group-action-target.ts#L21-L25)、[lib/action-parser.ts:462-470](https://github.com/kess-float-phone/momo.float.phone2/blob/a3640ffbb0f104678a0b5ee19d5116c9de5d722f/lib/action-parser.ts#L462-L470)、[lib/chat-storage.ts:1512-1526](https://github.com/kess-float-phone/momo.float.phone2/blob/a3640ffbb0f104678a0b5ee19d5116c9de5d722f/lib/chat-storage.ts#L1512-L1526)
+[lib/group-action-target.ts:21-25](https://github.com/kess-float-phone/momo.float.phone2/blob/87ee127ec87335b0fc0df05f1b47517c3eef3102/lib/group-action-target.ts#L21-L25)、[lib/action-parser.ts:462-470](https://github.com/kess-float-phone/momo.float.phone2/blob/87ee127ec87335b0fc0df05f1b47517c3eef3102/lib/action-parser.ts#L462-L470)、[lib/chat-storage.ts:1512-1526](https://github.com/kess-float-phone/momo.float.phone2/blob/87ee127ec87335b0fc0df05f1b47517c3eef3102/lib/chat-storage.ts#L1512-L1526)
 
 - **重現**　同一角色加入「小組１」及「小組1」兩個不同編號的群。用群名「小組1」解析收件群，再反轉清單。
 - **目前**　第一次決定送往 a，反轉後為 b。測至收件目標決策，沒有實際外送。
 - **預期**　先以唯一群編號識別。只有群名且正規化後不唯一時不要自動挑第一個，需消除歧義。
 - **失敗測試**　[C02 · 第 20 行](../../../tests/logic-1228/01-chat.test.ts#L20)
 
+<a id="case-C03"></a>
+
 ### C03　主動清空的草稿在 200 毫秒後再度出現（中）
 
-[lib/chat-draft-keeper.ts:39-48](https://github.com/kess-float-phone/momo.float.phone2/blob/a3640ffbb0f104678a0b5ee19d5116c9de5d722f/lib/chat-draft-keeper.ts#L39-L48)、[components/chat/chat-room.tsx:1397-1401](https://github.com/kess-float-phone/momo.float.phone2/blob/a3640ffbb0f104678a0b5ee19d5116c9de5d722f/components/chat/chat-room.tsx#L1397-L1401)
+[lib/chat-draft-keeper.ts:39-48](https://github.com/kess-float-phone/momo.float.phone2/blob/87ee127ec87335b0fc0df05f1b47517c3eef3102/lib/chat-draft-keeper.ts#L39-L48)、[components/chat/chat-room.tsx:1401-1405](https://github.com/kess-float-phone/momo.float.phone2/blob/87ee127ec87335b0fc0df05f1b47517c3eef3102/components/chat/chat-room.tsx#L1401-L1405)
 
 - **重現**　暫存「試寫」後重進聊天室。在同一個輸入框恢復內容後立刻清空，等 260 毫秒。
 - **目前**　輸入框又出現「試寫」。測試用同一輸入物件及真實計時器。
 - **預期**　只在輸入元件重新掛載且使用者未編輯時重試恢復。主動清空要保留。
 - **失敗測試**　[C03 · 第 28 行](../../../tests/logic-1228/01-chat.test.ts#L28)
 
+<a id="case-C04"></a>
+
 ### C04　紐約夏令時間結束後昨天凌晨顯示星期日（低）
 
-[lib/chat-time.ts:23-35](https://github.com/kess-float-phone/momo.float.phone2/blob/a3640ffbb0f104678a0b5ee19d5116c9de5d722f/lib/chat-time.ts#L23-L35)、[components/chat/chat-message-list.tsx:89](https://github.com/kess-float-phone/momo.float.phone2/blob/a3640ffbb0f104678a0b5ee19d5116c9de5d722f/components/chat/chat-message-list.tsx#L89)
+[lib/chat-time.ts:23-35](https://github.com/kess-float-phone/momo.float.phone2/blob/87ee127ec87335b0fc0df05f1b47517c3eef3102/lib/chat-time.ts#L23-L35)、[components/chat/chat-message-list.tsx:89](https://github.com/kess-float-phone/momo.float.phone2/blob/87ee127ec87335b0fc0df05f1b47517c3eef3102/components/chat/chat-message-list.tsx#L89)
 
 - **重現**　切到紐約，現在為 2026/11/02 中午，讀前一日 00:30 的訊息。
 - **目前**　日期膠囊是「昨天」，時間函式為「星期日 00:30」。前一天有 25 小時。
 - **預期**　兩者依當地日曆日一致辨識為昨天。
 - **失敗測試**　[C04 · 第 40 行](../../../tests/logic-1228/01-chat.test.ts#L40)
 
+<a id="case-C05"></a>
+
 ### C05　無年份的閏日被改成 3 月 1 日（低）
 
-[lib/chat-time.ts:8-13](https://github.com/kess-float-phone/momo.float.phone2/blob/a3640ffbb0f104678a0b5ee19d5116c9de5d722f/lib/chat-time.ts#L8-L13)
+[lib/chat-time.ts:8-13](https://github.com/kess-float-phone/momo.float.phone2/blob/87ee127ec87335b0fc0df05f1b47517c3eef3102/lib/chat-time.ts#L8-L13)
 
 - **重現**　固定現在為 2025/03/02，交給短日期解析器「2/29 18:00」。
 - **目前**　得到 2025/03/01 18:00，月份和日都變了。
@@ -75,11 +100,28 @@ TZ=Asia/Taipei npx tsx tests/logic-1228/01-chat.test.ts
 | 可見範圍 | 離群的區間缺口見 C01，未證實實際模型洩漏私聊。 |
 | 失敗處理 | 主動清掉的字會被重新填入。未測真機背景回收和網路故障。 |
 
+## 本次測試紀錄
+
+逐一列出實際執行的斷言組。✔ 通過，✖ 未通過。包含引用的原有測試。
+
+~~~text
+✖ C01 離群期間有缺口，不能取得整個話題
+✖ C02 兩個群名正規化後相同，不能任取第一個當收件人
+✖ C03 同一輸入框主動清空後，舊草稿不能再填回來
+✖ C04 跨夏令時間，列表和日期膠囊對昨天的判定應一致
+✖ C05 沒有年份的 2 月 29 日不能默默改成 3 月 1 日
+✔ control 草稿、換行、群聊上限、工具訊息、跨年
+✔ control 搜尋隱藏收回訊息的正文與標籤
+✖ C06 語音模型清單不可把底線拼寫的語音轉文字模型當合成模型
+~~~
+
 ## 讀檔紀錄
 
-本組 195 個檔案、59,768 行，皆逐檔完整讀取並核對 Git 物件。TS／TSX 全文以 TypeScript 語法樹走訪，CSS 僅作文字檢查。逐檔表列出行數及條件、等待點和例外捕捉的數目。這些是靜態分析規模，不能當成已執行的測試。
+本組 197 個檔案、59,836 行，皆逐檔完整讀取並核對 Git 物件。TS／TSX 全文以 TypeScript 語法樹走訪，CSS 僅作文字檢查。逐檔表列出行數及條件、等待點和例外捕捉的數目。這些是靜態分析規模，不能當成已執行的測試。
 
-人工追讀的相關實作包含 `lib/group-membership.ts`、`lib/action-parser.ts`、`lib/group-action-target.ts`、`lib/chat-draft-keeper.ts`、`components/chat/chat-room.tsx`、`components/chat/chat-message-list.tsx`、`lib/chat-time.ts`、`lib/chat-storage.ts`、`lib/group-continue.ts`、`lib/chat-day-stamps.ts`、`lib/chat-bubble-split.ts`。其餘檔案完成整檔程式分析，未逐行人工驗證。本組分配清單內沒有漏讀的檔案。
+另外追讀的相關實作包含 `lib/group-membership.ts`、`lib/action-parser.ts`、`lib/group-action-target.ts`、`lib/chat-draft-keeper.ts`、`components/chat/chat-room.tsx`、`components/chat/chat-message-list.tsx`、`lib/chat-time.ts`、`lib/chat-storage.ts`、`lib/group-continue.ts`、`lib/chat-day-stamps.ts`、`lib/chat-bubble-split.ts`、`lib/chat-search-text.ts`、`lib/voice-models.ts`、`lib/group-admin.ts`。其他檔案完成整檔程式分析，未逐行人工驗證。本組分配清單內未讀檔案為 0。
+
+九類靜態檢索分別命中的程式行數（同一行可同時命中多類）為 輸入 1430、日期與時區 375、清單 1611、時機與競態 1481、條件 9133、金額與次數 848、一致性 3085、可見範圍 2082、失敗處理 1561。不代表測例數或覆蓋率。
 
 <details>
 <summary>已完整讀取的檔案</summary>
@@ -101,16 +143,16 @@ TZ=Asia/Taipei npx tsx tests/logic-1228/01-chat.test.ts
 | `components/chat/chat-fallback-avatar.tsx` | 14 | 0 | 0 | 0 |
 | `components/chat/chat-history-room.tsx` | 46 | 8 | 0 | 0 |
 | `components/chat/chat-info-sky.tsx` | 50 | 1 | 0 | 0 |
-| `components/chat/chat-message-list.tsx` | 762 | 127 | 0 | 1 |
+| `components/chat/chat-message-list.tsx` | 763 | 127 | 0 | 1 |
 | `components/chat/chat-page-header.tsx` | 25 | 3 | 0 | 0 |
 | `components/chat/chat-plugin-manager.tsx` | 449 | 79 | 6 | 1 |
 | `components/chat/chat-plugin-page-boundary.tsx` | 97 | 9 | 0 | 1 |
 | `components/chat/chat-plugin-slot.tsx` | 71 | 7 | 0 | 0 |
-| `components/chat/chat-room.tsx` | 7644 | 1811 | 54 | 14 |
+| `components/chat/chat-room.tsx` | 7650 | 1808 | 54 | 14 |
 | `components/chat/chat-rules-update-item.tsx` | 64 | 17 | 0 | 2 |
 | `components/chat/chat-screen-effect.tsx` | 223 | 14 | 0 | 0 |
 | `components/chat/chat-screen-fireworks.tsx` | 303 | 43 | 0 | 0 |
-| `components/chat/chat-settings-panel.tsx` | 2360 | 363 | 12 | 9 |
+| `components/chat/chat-settings-panel.tsx` | 2342 | 363 | 12 | 9 |
 | `components/chat/chat-sound-editor.tsx` | 97 | 12 | 1 | 1 |
 | `components/chat/chat-text-import-dialog.tsx` | 163 | 24 | 3 | 1 |
 | `components/chat/chat-viewport-build-label.tsx` | 83 | 6 | 1 | 2 |
@@ -119,7 +161,7 @@ TZ=Asia/Taipei npx tsx tests/logic-1228/01-chat.test.ts
 | `components/chat/custom-status-frame.tsx` | 98 | 20 | 0 | 0 |
 | `components/chat/emoji-panel.tsx` | 217 | 20 | 1 | 0 |
 | `components/chat/float-invite-card.tsx` | 43 | 5 | 0 | 0 |
-| `components/chat/float-invite-section.tsx` | 111 | 9 | 0 | 0 |
+| `components/chat/float-invite-section.tsx` | 111 | 10 | 0 | 0 |
 | `components/chat/forget-memories-option.tsx` | 32 | 4 | 0 | 0 |
 | `components/chat/generated-image-error-dialog.tsx` | 59 | 4 | 0 | 0 |
 | `components/chat/gift-picker-modal.tsx` | 191 | 21 | 0 | 0 |
@@ -140,9 +182,9 @@ TZ=Asia/Taipei npx tsx tests/logic-1228/01-chat.test.ts
 | `components/chat/offline-rules-update-item.tsx` | 67 | 15 | 0 | 2 |
 | `components/chat/onboarding-checklist.tsx` | 98 | 19 | 0 | 0 |
 | `components/chat/peek-phone-section.tsx` | 256 | 56 | 1 | 0 |
-| `components/chat/phone-chat-app.tsx` | 423 | 66 | 0 | 0 |
+| `components/chat/phone-chat-app.tsx` | 425 | 66 | 0 | 0 |
 | `components/chat/reply-hold-banner.tsx` | 87 | 13 | 0 | 0 |
-| `components/chat/rich-input-modals.tsx` | 566 | 65 | 2 | 1 |
+| `components/chat/rich-input-modals.tsx` | 567 | 65 | 2 | 1 |
 | `components/chat/room-own-css.tsx` | 99 | 11 | 0 | 0 |
 | `components/chat/room-sheet.tsx` | 17 | 2 | 0 | 0 |
 | `components/chat/screen-effect-settings-modal.tsx` | 158 | 13 | 0 | 0 |
@@ -210,6 +252,7 @@ TZ=Asia/Taipei npx tsx tests/logic-1228/01-chat.test.ts
 | `lib/chat-room-motion.ts` | 66 | 16 | 0 | 0 |
 | `lib/chat-row-deps.ts` | 11 | 2 | 0 | 0 |
 | `lib/chat-screen-effects.ts` | 205 | 28 | 0 | 3 |
+| `lib/chat-search-text.ts` | 15 | 4 | 0 | 0 |
 | `lib/chat-session-merge.ts` | 158 | 25 | 0 | 1 |
 | `lib/chat-session-remove.ts` | 41 | 0 | 0 | 0 |
 | `lib/chat-share.ts` | 38 | 3 | 0 | 0 |
@@ -234,7 +277,7 @@ TZ=Asia/Taipei npx tsx tests/logic-1228/01-chat.test.ts
 | `lib/generation-recovery.ts` | 163 | 43 | 5 | 2 |
 | `lib/generation-runs.ts` | 176 | 22 | 6 | 2 |
 | `lib/group-action-target.ts` | 30 | 7 | 0 | 0 |
-| `lib/group-admin.ts` | 350 | 93 | 0 | 0 |
+| `lib/group-admin.ts` | 358 | 96 | 0 | 0 |
 | `lib/group-chat-engine.ts` | 1609 | 318 | 32 | 12 |
 | `lib/group-continue.ts` | 52 | 16 | 0 | 0 |
 | `lib/group-extras.ts` | 118 | 40 | 1 | 0 |
@@ -265,7 +308,7 @@ TZ=Asia/Taipei npx tsx tests/logic-1228/01-chat.test.ts
 | `lib/proactive-timing.ts` | 106 | 16 | 0 | 3 |
 | `lib/reasoning-translate.ts` | 77 | 17 | 1 | 1 |
 | `lib/reply-hold.ts` | 199 | 82 | 0 | 4 |
-| `lib/rested-topics.ts` | 176 | 69 | 0 | 2 |
+| `lib/rested-topics.ts` | 180 | 73 | 0 | 2 |
 | `lib/retracted-messages.ts` | 43 | 10 | 0 | 0 |
 | `lib/rich-message-parser.ts` | 770 | 75 | 0 | 0 |
 | `lib/short-term-assembler.ts` | 1990 | 546 | 0 | 0 |
@@ -278,6 +321,7 @@ TZ=Asia/Taipei npx tsx tests/logic-1228/01-chat.test.ts
 | `lib/user-now-text.ts` | 20 | 7 | 0 | 0 |
 | `lib/user-pronouns.ts` | 7 | 5 | 0 | 0 |
 | `lib/voice-emotion.ts` | 81 | 0 | 0 | 0 |
+| `lib/voice-models.ts` | 49 | 13 | 3 | 1 |
 | `lib/watch-captions.ts` | 235 | 55 | 13 | 8 |
 | `lib/watch-together.ts` | 199 | 52 | 0 | 3 |
 | `lib/who-does-what.ts` | 5 | 0 | 0 | 0 |
@@ -285,7 +329,7 @@ TZ=Asia/Taipei npx tsx tests/logic-1228/01-chat.test.ts
 </details>
 
 <details>
-<summary>本組未納入全文檢查的跨組直接依賴（193 個，另按所屬組別查核）</summary>
+<summary>本組未納入全文檢查的跨組直接依賴（194 個，另按所屬組別查核）</summary>
 
 - `components/app-market/custom-app-failure.tsx`
 - `components/app-market/custom-app-runner.tsx`
@@ -384,6 +428,7 @@ TZ=Asia/Taipei npx tsx tests/logic-1228/01-chat.test.ts
 - `lib/memory-embedding.ts`
 - `lib/memory-injector.ts`
 - `lib/memory-links.ts`
+- `lib/memory-request-cards.ts`
 - `lib/memory-same-thing.ts`
 - `lib/memory-scoring.ts`
 - `lib/memory-service.ts`
@@ -483,4 +528,4 @@ TZ=Asia/Taipei npx tsx tests/logic-1228/01-chat.test.ts
 
 </details>
 
-沒有將外部套件、正式帳號、遠端服務或其他組的內部實作算成本組實測。
+沒有把其他組未被測試叫到的程式、外部套件、正式帳號或遠端服務列入本組實測。

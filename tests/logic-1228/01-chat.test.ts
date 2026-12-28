@@ -66,3 +66,15 @@ test("control 草稿、換行、群聊上限、工具訊息、跨年",()=>{
  }
  assert.equal(formatDayStamp("2025-12-31T23:59:59",new Date("2026-01-01T00:00:00")),"昨天");
 });
+
+// #404 新增的模組，首輪基準尚無此檔。
+import {existsSync} from "node:fs";
+test("control 搜尋隱藏收回訊息的正文與標籤",{skip:!existsSync("lib/chat-search-text.ts")},async()=>{
+ const {searchTextOf,searchHaystackOf}=await import("../../lib/chat-search-text");
+ const m:any={role:"user",mediaType:"sticker",content:"原文",mediaData:{label:"原標籤"},isRetracted:true};
+ for(const get of [searchTextOf,searchHaystackOf])assert.doesNotMatch(get(m),/原文|原標籤/);
+});
+test("C06 語音模型清單不可把底線拼寫的語音轉文字模型當合成模型",{skip:!existsSync("lib/voice-models.ts")},async()=>{
+ const {pickVoiceModels}=await import("../../lib/voice-models");
+ assert.deepEqual(pickVoiceModels({data:["tts-1","speech-to-text","speech_to_text"].map(id=>({id}))}),["tts-1"]);
+});

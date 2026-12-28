@@ -3,6 +3,7 @@ import "../../lib/chat-storage";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {localFn} from "./extract";
+import * as numberDraft from "../../lib/number-draft";
 import {summarizeMonth,loadLedger,saveLedger,shiftMonth,LEDGER_ENTRY_CAP,INCOME_CATEGORY} from "../../lib/ledger";
 const f="components/ledger/ledger-app.tsx";
 const item=(amount:number,i=0)=>({amount,date:"2024-02-29",id:String(i),type:"expense" as const,category:"餐飲",note:""});
@@ -10,7 +11,7 @@ function edit(amount:string,op="add",entries:any[]=[]){
  let data={budget:1500,entries},focus=false;
  const nop=()=>{};
  const commit=localFn(f,"commit",{setData:(v:any)=>{data=v},saveLedger});
- const doIt=localFn(f,op,{data,amount,amountRef:{current:{focus:()=>focus=true}},budgetText:amount,kind:"expense",note:" 前\n🙂 ",category:"餐飲",date:"2024-02-29",commit,INCOME_CATEGORY,setEditingBudget:nop,setNote:nop,setAmount:nop,setAddedId:nop,setMonth:nop});
+ const doIt=localFn(f,op,{...numberDraft,setAmountNote:nop,setBudgetNote:nop,setBudgetText:nop,data,amount,amountRef:{current:{focus:()=>focus=true}},budgetText:amount,kind:"expense",note:" 前\n🙂 ",category:"餐飲",date:"2024-02-29",commit,INCOME_CATEGORY,setEditingBudget:nop,setNote:nop,setAmount:nop,setAddedId:nop,setMonth:nop});
  doIt();return {...data,focus};
 }
 test("L01 千分位預算不可清空舊值",()=>{
@@ -39,3 +40,8 @@ test("control 正常小數、無效輸入、跨年、閏日、空月",()=>{
  for(const s of [""," ","0","-1","🙂","字".repeat(20000)])assert.equal(edit(s).entries.length,0);
  assert.equal(shiftMonth("2025-01",-1),"2024-12");assert.equal(summarizeMonth([item(1)],"2024-03").list.length,0);
 });
+test("L08 純數字極大金額不能轉成無限大",()=>{
+ const result=edit("1"+"0".repeat(307));
+ assert.ok(result.entries.every(x=>Number.isFinite(x.amount)),String(result.entries[0]?.amount));
+});
+test("L09 1.005 元應四捨五入為 1.01",()=>assert.equal(edit("1.005").entries[0]?.amount,1.01));

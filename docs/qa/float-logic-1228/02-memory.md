@@ -1,47 +1,59 @@
 # 02　記憶｜小邏輯檢查
 
-基準為 [main · a3640ffb](https://github.com/kess-float-phone/momo.float.phone2/tree/a3640ffbb0f104678a0b5ee19d5116c9de5d722f)。**4 項有失敗斷言，0 項懷疑。** 本檔另有 2 個通過的對照測試。
+基準為 [main · 87ee127e](https://github.com/kess-float-phone/momo.float.phone2/tree/87ee127ec87335b0fc0df05f1b47517c3eef3102)。**4 項有失敗斷言，0 項懷疑。** 本檔另有 3 個通過的對照測試。
 
 [看測試原始碼](../../../tests/logic-1228/02-memory.test.ts) · [回到總表](./README.md)
 
-在受測版本安裝專案依賴，將本分支的 `tests/logic-1228` 放在相同相對位置。以 Node 24 和 tsx 4.23 執行，每個測試檔獨立啟動。
+在受測版本安裝專案依賴，將本分支的 `tests/logic-1228` 放在相同相對位置。以 Node 24.22.3 和 tsx 4.23.16 執行，每個測試檔獨立啟動。
 
 ```sh
-TZ=Asia/Taipei npx tsx tests/logic-1228/02-memory.test.ts
+TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/02-memory.test.ts
 ```
+
+本輪指向 #404 的 main。QA 分支沿用初次檢查的提交歷史。請在上方指定版本使用測試檔，避免直接在較舊的分支原始碼上比對。
+
+新版增測同一批有兩位角色要求確認記憶，兩筆都有保留。已完成的請求未列入。
 
 ## 可重現
 
+<a id="case-M01"></a>
+
 ### M01　「好累」被當成同意接送的依據（高）
 
-[lib/memory-stance.ts:88-91](https://github.com/kess-float-phone/momo.float.phone2/blob/a3640ffbb0f104678a0b5ee19d5116c9de5d722f/lib/memory-stance.ts#L88-L91)、[lib/memory-proof.ts:130-149](https://github.com/kess-float-phone/momo.float.phone2/blob/a3640ffbb0f104678a0b5ee19d5116c9de5d722f/lib/memory-proof.ts#L130-L149)
+[lib/memory-stance.ts:88-91](https://github.com/kess-float-phone/momo.float.phone2/blob/87ee127ec87335b0fc0df05f1b47517c3eef3102/lib/memory-stance.ts#L88-L91)、[lib/memory-proof.ts:130-149](https://github.com/kess-float-phone/momo.float.phone2/blob/87ee127ec87335b0fc0df05f1b47517c3eef3102/lib/memory-proof.ts#L130-L149)
 
 - **重現**　先互道早安，角色說「週五下班我去接你」，使用者答「好累」。用假摘要器附上這兩句，產生「小滿答應週五下班讓我去接」。執行真正的長期記憶整理流程。
 - **目前**　長期庫存入了這句答應接送的推測。「好」也存入，「不要」則被擋住。
 - **預期**　描述疲累沒有允諾，不能只憑第一個字當成同意。這條應留待核對。
 - **失敗測試**　[M01 · 第 20 行](../../../tests/logic-1228/02-memory.test.ts#L20)
 
+<a id="case-M02"></a>
+
 ### M02　查昨天的記憶漏掉第一小時（中）
 
-[lib/memory-recall-query.ts:247-250](https://github.com/kess-float-phone/momo.float.phone2/blob/a3640ffbb0f104678a0b5ee19d5116c9de5d722f/lib/memory-recall-query.ts#L247-L250)
+[lib/memory-recall-query.ts:247-250](https://github.com/kess-float-phone/momo.float.phone2/blob/87ee127ec87335b0fc0df05f1b47517c3eef3102/lib/memory-recall-query.ts#L247-L250)
 
 - **重現**　紐約 2026/11/02 中午解析「昨天」，前一天為 25 小時。
 - **目前**　範圍從 UTC 05:00 開始，漏掉當地 00:00 到 00:59。
 - **預期**　從當地 11/01 零時即 UTC 04:00 開始。
 - **失敗測試**　[M02 · 第 21 行](../../../tests/logic-1228/02-memory.test.ts#L21)
 
+<a id="case-M03"></a>
+
 ### M03　三位數的天數只讀最後兩位（中）
 
-[lib/memory-recall-query.ts:133](https://github.com/kess-float-phone/momo.float.phone2/blob/a3640ffbb0f104678a0b5ee19d5116c9de5d722f/lib/memory-recall-query.ts#L133)、[lib/memory-recall-query.ts:209-212](https://github.com/kess-float-phone/momo.float.phone2/blob/a3640ffbb0f104678a0b5ee19d5116c9de5d722f/lib/memory-recall-query.ts#L209-L212)
+[lib/memory-recall-query.ts:133](https://github.com/kess-float-phone/momo.float.phone2/blob/87ee127ec87335b0fc0df05f1b47517c3eef3102/lib/memory-recall-query.ts#L133)、[lib/memory-recall-query.ts:209-212](https://github.com/kess-float-phone/momo.float.phone2/blob/87ee127ec87335b0fc0df05f1b47517c3eef3102/lib/memory-recall-query.ts#L209-L212)
 
 - **重現**　台北 2026/12/28 查「123天前」。
 - **目前**　查到 23 天前附近，整段範圍沒有包含 123 天前。
 - **預期**　識別完整數字。若不支援該長度，至少不要用尾數匹配錯誤日期。
 - **失敗測試**　[M03 · 第 27 行](../../../tests/logic-1228/02-memory.test.ts#L27)
 
+<a id="case-M04"></a>
+
 ### M04　非閏年的 2 月 29 日仍觸發三月附近的記憶（低）
 
-[lib/memory-recall-query.ts:176-180](https://github.com/kess-float-phone/momo.float.phone2/blob/a3640ffbb0f104678a0b5ee19d5116c9de5d722f/lib/memory-recall-query.ts#L176-L180)、[lib/memory-date-edit.ts:15-20](https://github.com/kess-float-phone/momo.float.phone2/blob/a3640ffbb0f104678a0b5ee19d5116c9de5d722f/lib/memory-date-edit.ts#L15-L20)
+[lib/memory-recall-query.ts:176-180](https://github.com/kess-float-phone/momo.float.phone2/blob/87ee127ec87335b0fc0df05f1b47517c3eef3102/lib/memory-recall-query.ts#L176-L180)、[lib/memory-date-edit.ts:15-20](https://github.com/kess-float-phone/momo.float.phone2/blob/87ee127ec87335b0fc0df05f1b47517c3eef3102/lib/memory-date-edit.ts#L15-L20)
 
 - **重現**　固定現在為 2026/01/01。對日期編輯器與召回器各輸入 2025-02-29。
 - **目前**　編輯器認定無效，召回仍替 3 月 1 日附近建日期範圍。
@@ -66,11 +78,27 @@ TZ=Asia/Taipei npx tsx tests/logic-1228/02-memory.test.ts
 | 可見範圍 | 查詢排除了已收回的文字。未用真實模型驗群聊。 |
 | 失敗處理 | 模擬摘要器給出錯誤推測，驗證實際寫入的長期記憶。未模擬裝置滿載。 |
 
+## 本次測試紀錄
+
+逐一列出實際執行的斷言組。✔ 通過，✖ 未通過。包含引用的原有測試。
+
+~~~text
+✖ M01 好累不能作為答應接送的證據
+✖ M02 跨夏令時的昨天，不能丟掉第一小時
+✖ M03 123 天前不能當成 23 天前
+✖ M04 非閏年的 2 月 29 日不能滑到三月替其他記憶加分
+✔ control 允許和拒絕分開
+✔ control 排除收回、跨年、週一及查詢上限
+✔ control 同批兩位角色待確認，忽略已完成的請求
+~~~
+
 ## 讀檔紀錄
 
-本組 91 個檔案、18,257 行，皆逐檔完整讀取並核對 Git 物件。TS／TSX 全文以 TypeScript 語法樹走訪，CSS 僅作文字檢查。逐檔表列出行數及條件、等待點和例外捕捉的數目。這些是靜態分析規模，不能當成已執行的測試。
+本組 92 個檔案、18,263 行，皆逐檔完整讀取並核對 Git 物件。TS／TSX 全文以 TypeScript 語法樹走訪，CSS 僅作文字檢查。逐檔表列出行數及條件、等待點和例外捕捉的數目。這些是靜態分析規模，不能當成已執行的測試。
 
-人工追讀的相關實作包含 `lib/memory-recall-query.ts`、`lib/memory-date-edit.ts`、`lib/memory-stance.ts`、`lib/memory-proof.ts`、`lib/memory-revise.ts`、`lib/memory-same-thing.ts`。其餘檔案完成整檔程式分析，未逐行人工驗證。本組分配清單內沒有漏讀的檔案。
+另外追讀的相關實作包含 `lib/memory-recall-query.ts`、`lib/memory-date-edit.ts`、`lib/memory-stance.ts`、`lib/memory-proof.ts`、`lib/memory-revise.ts`、`lib/memory-same-thing.ts`、`lib/memory-request-cards.ts`。其他檔案完成整檔程式分析，未逐行人工驗證。本組分配清單內未讀檔案為 0。
+
+九類靜態檢索分別命中的程式行數（同一行可同時命中多類）為 輸入 560、日期與時區 297、清單 954、時機與競態 538、條件 2907、金額與次數 347、一致性 1262、可見範圍 372、失敗處理 558。不代表測例數或覆蓋率。
 
 <details>
 <summary>已完整讀取的檔案</summary>
@@ -142,6 +170,7 @@ TZ=Asia/Taipei npx tsx tests/logic-1228/02-memory.test.ts
 | `lib/memory-proof.ts` | 274 | 146 | 1 | 2 |
 | `lib/memory-recall-query.ts` | 315 | 97 | 0 | 0 |
 | `lib/memory-recall-trace.ts` | 96 | 24 | 0 | 1 |
+| `lib/memory-request-cards.ts` | 6 | 2 | 0 | 0 |
 | `lib/memory-rerank.ts` | 145 | 40 | 2 | 1 |
 | `lib/memory-rescore-runner.ts` | 48 | 4 | 4 | 0 |
 | `lib/memory-rescore.ts` | 197 | 52 | 6 | 2 |
@@ -172,7 +201,7 @@ TZ=Asia/Taipei npx tsx tests/logic-1228/02-memory.test.ts
 </details>
 
 <details>
-<summary>本組未納入全文檢查的跨組直接依賴（49 個，另按所屬組別查核）</summary>
+<summary>本組未納入全文檢查的跨組直接依賴（50 個，另按所屬組別查核）</summary>
 
 - `components/chat/room-sheet.tsx`
 - `components/settings/aux-api-picker-dialog.tsx`
@@ -218,6 +247,7 @@ TZ=Asia/Taipei npx tsx tests/logic-1228/02-memory.test.ts
 - `lib/sticker-data.ts`
 - `lib/storage-health.ts`
 - `lib/token-counter.ts`
+- `lib/tool-executor.ts`
 - `lib/ui-accent-colors.ts`
 - `lib/user-macro.ts`
 - `lib/user-pronouns.ts`
@@ -226,4 +256,4 @@ TZ=Asia/Taipei npx tsx tests/logic-1228/02-memory.test.ts
 
 </details>
 
-沒有將外部套件、正式帳號、遠端服務或其他組的內部實作算成本組實測。
+沒有把其他組未被測試叫到的程式、外部套件、正式帳號或遠端服務列入本組實測。

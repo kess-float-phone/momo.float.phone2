@@ -1,40 +1,48 @@
 # 11　設定｜小邏輯檢查
 
-基準為 [main · a3640ffb](https://github.com/kess-float-phone/momo.float.phone2/tree/a3640ffbb0f104678a0b5ee19d5116c9de5d722f)。**3 項有失敗斷言，0 項懷疑。** 本檔另有 2 個通過的對照測試。
+基準為 [main · 87ee127e](https://github.com/kess-float-phone/momo.float.phone2/tree/87ee127ec87335b0fc0df05f1b47517c3eef3102)。**3 項有失敗斷言，0 項懷疑。** 本檔另有 2 個通過的對照測試。
 
 [看測試原始碼](../../../tests/logic-1228/11-settings.test.ts) · [回到總表](./README.md)
 
-在受測版本安裝專案依賴，將本分支的 `tests/logic-1228` 放在相同相對位置。以 Node 24 和 tsx 4.23 執行，每個測試檔獨立啟動。
+在受測版本安裝專案依賴，將本分支的 `tests/logic-1228` 放在相同相對位置。以 Node 24.22.3 和 tsx 4.23.16 執行，每個測試檔獨立啟動。
 
 ```sh
-TZ=Asia/Taipei npx tsx tests/logic-1228/11-settings.test.ts
+TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/11-settings.test.ts
 ```
+
+本輪指向 #404 的 main。QA 分支沿用初次檢查的提交歷史。請在上方指定版本使用測試檔，避免直接在較舊的分支原始碼上比對。
 
 以本機 DOM 與儲存替身測開關。F01–F03 測一般 JSON 世界書匯入時尚未儲存的解析結果。
 
 ## 可重現
 
+<a id="case-F01"></a>
+
 ### F01　uid 數字 0 被當成缺值（中）
 
-[lib/settings-storage.ts:453](https://github.com/kess-float-phone/momo.float.phone2/blob/a3640ffbb0f104678a0b5ee19d5116c9de5d722f/lib/settings-storage.ts#L453)、[lib/settings-storage.ts:479-500](https://github.com/kess-float-phone/momo.float.phone2/blob/a3640ffbb0f104678a0b5ee19d5116c9de5d722f/lib/settings-storage.ts#L479-L500)
+[lib/settings-storage.ts:453](https://github.com/kess-float-phone/momo.float.phone2/blob/87ee127ec87335b0fc0df05f1b47517c3eef3102/lib/settings-storage.ts#L453)、[lib/settings-storage.ts:479-500](https://github.com/kess-float-phone/momo.float.phone2/blob/87ee127ec87335b0fc0df05f1b47517c3eef3102/lib/settings-storage.ts#L479-L500)
 
 - **重現**　一般 entries 陣列放 uid 為數值 0 的條目。
 - **目前**　重配 wb-entry 隨機編號。
 - **預期**　應和字串 0 一樣保留原編號。
 - **失敗測試**　[F01 · 第 19 行](../../../tests/logic-1228/11-settings.test.ts#L19)
 
+<a id="case-F02"></a>
+
 ### F02　純空白機率變 0（中）
 
-[lib/settings-storage.ts:462](https://github.com/kess-float-phone/momo.float.phone2/blob/a3640ffbb0f104678a0b5ee19d5116c9de5d722f/lib/settings-storage.ts#L462)
+[lib/settings-storage.ts:462](https://github.com/kess-float-phone/momo.float.phone2/blob/87ee127ec87335b0fc0df05f1b47517c3eef3102/lib/settings-storage.ts#L462)
 
 - **重現**　probability 填兩個空格。
 - **目前**　解析為 0，若啟用機率判定會影響命中。
 - **預期**　如同空字串用 100，明確數字 0 才保留 0。
 - **失敗測試**　[F02 · 第 20 行](../../../tests/logic-1228/11-settings.test.ts#L20)
 
+<a id="case-F03"></a>
+
 ### F03　全形排序值產生 NaN（低）
 
-[lib/settings-storage.ts:465](https://github.com/kess-float-phone/momo.float.phone2/blob/a3640ffbb0f104678a0b5ee19d5116c9de5d722f/lib/settings-storage.ts#L465)
+[lib/settings-storage.ts:465](https://github.com/kess-float-phone/momo.float.phone2/blob/87ee127ec87335b0fc0df05f1b47517c3eef3102/lib/settings-storage.ts#L465)
 
 - **重現**　insertion_order 填「１」。
 - **目前**　解析結果不是有限數值。
@@ -59,11 +67,25 @@ TZ=Asia/Taipei npx tsx tests/logic-1228/11-settings.test.ts
 | 可見範圍 | 未跑跨帳號還原 |
 | 失敗處理 | 模擬配額用盡，回傳失敗且不誤開 |
 
+## 本次測試紀錄
+
+逐一列出實際執行的斷言組。✔ 通過，✖ 未通過。包含引用的原有測試。
+
+~~~text
+✔ control 正常與省電來回、寫入失敗
+✔ control 0 機率、關閉條目與數字上下限
+✖ F01 世界書保留數值零編號
+✖ F02 空白機率使用缺省值
+✖ F03 排序欄不能寫入 NaN
+~~~
+
 ## 讀檔紀錄
 
-本組 92 個檔案、40,743 行，皆逐檔完整讀取並核對 Git 物件。TS／TSX 全文以 TypeScript 語法樹走訪，CSS 僅作文字檢查。逐檔表列出行數及條件、等待點和例外捕捉的數目。這些是靜態分析規模，不能當成已執行的測試。
+本組 92 個檔案、40,782 行，皆逐檔完整讀取並核對 Git 物件。TS／TSX 全文以 TypeScript 語法樹走訪，CSS 僅作文字檢查。逐檔表列出行數及條件、等待點和例外捕捉的數目。這些是靜態分析規模，不能當成已執行的測試。
 
-人工追讀的相關實作包含 `lib/settings-storage.ts`、`lib/power-save.ts`、`lib/number-draft.ts`、`lib/length-limits.ts`。其餘檔案完成整檔程式分析，未逐行人工驗證。本組分配清單內沒有漏讀的檔案。
+另外追讀的相關實作包含 `lib/settings-storage.ts`、`lib/power-save.ts`、`lib/number-draft.ts`、`lib/length-limits.ts`。其他檔案完成整檔程式分析，未逐行人工驗證。本組分配清單內未讀檔案為 0。
+
+九類靜態檢索分別命中的程式行數（同一行可同時命中多類）為 輸入 695、日期與時區 72、清單 844、時機與競態 1131、條件 5151、金額與次數 380、一致性 2149、可見範圍 266、失敗處理 1762。不代表測例數或覆蓋率。
 
 <details>
 <summary>已完整讀取的檔案</summary>
@@ -103,13 +125,13 @@ TZ=Asia/Taipei npx tsx tests/logic-1228/11-settings.test.ts
 | `components/settings/usage-log-panel.tsx` | 109 | 14 | 0 | 0 |
 | `components/settings/use-list-scroll.ts` | 32 | 7 | 0 | 0 |
 | `components/settings/user-identity.tsx` | 343 | 19 | 1 | 1 |
-| `components/settings/voice-settings.tsx` | 1089 | 153 | 8 | 4 |
+| `components/settings/voice-settings.tsx` | 1086 | 157 | 9 | 5 |
 | `components/settings/weixin-settings.tsx` | 573 | 90 | 11 | 6 |
 | `components/settings/worldbook-docx-preview.tsx` | 157 | 11 | 1 | 1 |
 | `components/settings/worldbook-list.tsx` | 70 | 7 | 0 | 0 |
 | `components/settings/worldbook-manager.tsx` | 1570 | 295 | 13 | 5 |
 | `lib/anthropic-sampling.ts` | 79 | 15 | 2 | 0 |
-| `lib/api-helpers.ts` | 490 | 134 | 5 | 2 |
+| `lib/api-helpers.ts` | 500 | 144 | 5 | 2 |
 | `lib/api-log-store.ts` | 170 | 24 | 0 | 4 |
 | `lib/auto-api-pause.ts` | 30 | 6 | 2 | 0 |
 | `lib/auto-api.ts` | 127 | 35 | 0 | 0 |
@@ -134,7 +156,7 @@ TZ=Asia/Taipei npx tsx tests/logic-1228/11-settings.test.ts
 | `lib/image-generation-service.ts` | 1010 | 245 | 41 | 12 |
 | `lib/length-limits.ts` | 81 | 23 | 0 | 1 |
 | `lib/novelai-image-config.ts` | 107 | 14 | 0 | 0 |
-| `lib/number-draft.ts` | 15 | 9 | 0 | 0 |
+| `lib/number-draft.ts` | 45 | 18 | 0 | 0 |
 | `lib/power-save-boot.ts` | 5 | 0 | 0 | 0 |
 | `lib/power-save.ts` | 53 | 4 | 0 | 2 |
 | `lib/preset-drag.ts` | 38 | 9 | 0 | 0 |
@@ -148,7 +170,7 @@ TZ=Asia/Taipei npx tsx tests/logic-1228/11-settings.test.ts
 | `lib/settings-delete-notice.ts` | 54 | 21 | 0 | 0 |
 | `lib/settings-drafts.ts` | 15 | 4 | 0 | 0 |
 | `lib/settings-storage.ts` | 1381 | 373 | 2 | 13 |
-| `lib/settings-types.ts` | 493 | 0 | 0 | 0 |
+| `lib/settings-types.ts` | 495 | 0 | 0 | 0 |
 | `lib/storage-health.ts` | 97 | 29 | 0 | 0 |
 | `lib/storage-space.ts` | 530 | 75 | 39 | 2 |
 | `lib/stt-cloud.ts` | 174 | 32 | 5 | 6 |
@@ -166,7 +188,7 @@ TZ=Asia/Taipei npx tsx tests/logic-1228/11-settings.test.ts
 </details>
 
 <details>
-<summary>本組未納入全文檢查的跨組直接依賴（161 個，另按所屬組別查核）</summary>
+<summary>本組未納入全文檢查的跨組直接依賴（162 個，另按所屬組別查核）</summary>
 
 - `components/chat/global-chat-info-settings.tsx`
 - `components/chat/user-profile-panel.tsx`
@@ -319,6 +341,7 @@ TZ=Asia/Taipei npx tsx tests/logic-1228/11-settings.test.ts
 - `lib/user-macro.ts`
 - `lib/vn-engine.ts`
 - `lib/vn-storage.ts`
+- `lib/voice-models.ts`
 - `lib/weixin-bridge.ts`
 - `lib/weixin-cloud-sync.ts`
 - `lib/weixin-reply-hint.ts`
@@ -332,4 +355,4 @@ TZ=Asia/Taipei npx tsx tests/logic-1228/11-settings.test.ts
 
 </details>
 
-沒有將外部套件、正式帳號、遠端服務或其他組的內部實作算成本組實測。
+沒有把其他組未被測試叫到的程式、外部套件、正式帳號或遠端服務列入本組實測。

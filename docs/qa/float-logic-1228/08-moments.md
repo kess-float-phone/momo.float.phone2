@@ -1,29 +1,26 @@
 # 08　朋友圈｜小邏輯檢查
 
-基準為 [main · a3640ffb](https://github.com/kess-float-phone/momo.float.phone2/tree/a3640ffbb0f104678a0b5ee19d5116c9de5d722f)。**2 項有失敗斷言，0 項懷疑。** 本檔另有 1 個通過的對照測試。
+基準為 [main · 87ee127e](https://github.com/kess-float-phone/momo.float.phone2/tree/87ee127ec87335b0fc0df05f1b47517c3eef3102)。**1 項有失敗斷言，0 項懷疑。** 本檔另有 2 個通過的對照測試。
 
 [看測試原始碼](../../../tests/logic-1228/08-moments.test.ts) · [回到總表](./README.md)
 
-在受測版本安裝專案依賴，將本分支的 `tests/logic-1228` 放在相同相對位置。以 Node 24 和 tsx 4.23 執行，每個測試檔獨立啟動。
+在受測版本安裝專案依賴，將本分支的 `tests/logic-1228` 放在相同相對位置。以 Node 24.22.3 和 tsx 4.23.16 執行，每個測試檔獨立啟動。
 
 ```sh
-TZ=Asia/Taipei npx tsx tests/logic-1228/08-moments.test.ts
+TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/08-moments.test.ts
 ```
+
+本輪指向 #404 的 main。QA 分支沿用初次檢查的提交歷史。請在上方指定版本使用測試檔，避免直接在較舊的分支原始碼上比對。
+
+首輪 P01 的雙層直角引號已可解析。本版保留原測試作對照。
 
 ## 可重現
 
-### P01　『』包住的正確引用被丟棄（中）
-
-[lib/moments-reply-target.ts:8-13](https://github.com/kess-float-phone/momo.float.phone2/blob/a3640ffbb0f104678a0b5ee19d5116c9de5d722f/lib/moments-reply-target.ts#L8-L13)、[lib/moments-reply-target.ts:49-56](https://github.com/kess-float-phone/momo.float.phone2/blob/a3640ffbb0f104678a0b5ee19d5116c9de5d722f/lib/moments-reply-target.ts#L49-L56)
-
-- **重現**　僅有「好」這則留言，解析 `[回覆 『好』]🙂[/回覆]`。
-- **目前**　外層接受符號，內層沒有去除，結果零則，回覆也從原文消失。
-- **預期**　同「」一樣回到該則。
-- **失敗測試**　[P01 · 第 14 行](../../../tests/logic-1228/08-moments.test.ts#L14)
+<a id="case-P02"></a>
 
 ### P02　相同文字、不同時區時回到舊留言（中）
 
-[lib/moments-reply-target.ts:22-35](https://github.com/kess-float-phone/momo.float.phone2/blob/a3640ffbb0f104678a0b5ee19d5116c9de5d722f/lib/moments-reply-target.ts#L22-L35)
+[lib/moments-reply-target.ts:22-36](https://github.com/kess-float-phone/momo.float.phone2/blob/87ee127ec87335b0fc0df05f1b47517c3eef3102/lib/moments-reply-target.ts#L22-L36)
 
 - **重現**　兩則好，a 在 1/1 00:01 +08，b 在前一天 23:30 UTC，不指定優先。
 - **目前**　選 a。
@@ -48,11 +45,23 @@ TZ=Asia/Taipei npx tsx tests/logic-1228/08-moments.test.ts
 | 可見範圍 | 使用者貼文白名單內外通過，未測完整轉貼 |
 | 失敗處理 | 找不到目標時 dropped 加一 |
 
+## 本次測試紀錄
+
+逐一列出實際執行的斷言組。✔ 通過，✖ 未通過。包含引用的原有測試。
+
+~~~text
+✔ control 可見名單、空白、刪除目標及優先編號
+✔ P01 雙層直角引號也能找到留言
+✖ P02 同字留言選絕對時間最新一筆
+~~~
+
 ## 讀檔紀錄
 
-本組 12 個檔案、4,984 行，皆逐檔完整讀取並核對 Git 物件。TS／TSX 全文以 TypeScript 語法樹走訪，CSS 僅作文字檢查。逐檔表列出行數及條件、等待點和例外捕捉的數目。這些是靜態分析規模，不能當成已執行的測試。
+本組 12 個檔案、4,985 行，皆逐檔完整讀取並核對 Git 物件。TS／TSX 全文以 TypeScript 語法樹走訪，CSS 僅作文字檢查。逐檔表列出行數及條件、等待點和例外捕捉的數目。這些是靜態分析規模，不能當成已執行的測試。
 
-人工追讀的相關實作包含 `lib/moments-reply-target.ts`、`lib/moments-storage.ts`、`components/chat/moments-compose.tsx`、`lib/character-world-storage.ts`。其餘檔案完成整檔程式分析，未逐行人工驗證。本組分配清單內沒有漏讀的檔案。
+另外追讀的相關實作包含 `lib/moments-reply-target.ts`、`lib/moments-storage.ts`、`components/chat/moments-compose.tsx`、`lib/character-world-storage.ts`。其他檔案完成整檔程式分析，未逐行人工驗證。本組分配清單內未讀檔案為 0。
+
+九類靜態檢索分別命中的程式行數（同一行可同時命中多類）為 輸入 118、日期與時區 33、清單 135、時機與競態 108、條件 582、金額與次數 45、一致性 461、可見範圍 78、失敗處理 155。不代表測例數或覆蓋率。
 
 <details>
 <summary>已完整讀取的檔案</summary>
@@ -68,7 +77,7 @@ TZ=Asia/Taipei npx tsx tests/logic-1228/08-moments.test.ts
 | `lib/moments-db.ts` | 72 | 1 | 1 | 0 |
 | `lib/moments-engine.ts` | 1841 | 297 | 34 | 9 |
 | `lib/moments-now.ts` | 53 | 19 | 0 | 2 |
-| `lib/moments-reply-target.ts` | 58 | 9 | 0 | 0 |
+| `lib/moments-reply-target.ts` | 59 | 10 | 0 | 0 |
 | `lib/moments-storage.ts` | 518 | 61 | 0 | 3 |
 | `lib/moments-types.ts` | 58 | 0 | 0 | 0 |
 
@@ -137,4 +146,4 @@ TZ=Asia/Taipei npx tsx tests/logic-1228/08-moments.test.ts
 
 </details>
 
-沒有將外部套件、正式帳號、遠端服務或其他組的內部實作算成本組實測。
+沒有把其他組未被測試叫到的程式、外部套件、正式帳號或遠端服務列入本組實測。

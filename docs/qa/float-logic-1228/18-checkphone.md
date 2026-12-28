@@ -1,40 +1,48 @@
 # 18　查手機｜小邏輯檢查
 
-基準為 [main · a3640ffb](https://github.com/kess-float-phone/momo.float.phone2/tree/a3640ffbb0f104678a0b5ee19d5116c9de5d722f)。**3 項有失敗斷言，0 項懷疑。** 本檔另有 7 個通過的對照測試。
+基準為 [main · 87ee127e](https://github.com/kess-float-phone/momo.float.phone2/tree/87ee127ec87335b0fc0df05f1b47517c3eef3102)。**3 項有失敗斷言，0 項懷疑。** 本檔另有 7 個通過的對照測試。
 
 [看測試原始碼](../../../tests/logic-1228/18-checkphone.test.ts) · [回到總表](./README.md)
 
-在受測版本安裝專案依賴，將本分支的 `tests/logic-1228` 放在相同相對位置。以 Node 24 和 tsx 4.23 執行，每個測試檔獨立啟動。
+在受測版本安裝專案依賴，將本分支的 `tests/logic-1228` 放在相同相對位置。以 Node 24.22.3 和 tsx 4.23.16 執行，每個測試檔獨立啟動。
 
 ```sh
-TZ=Asia/Taipei npx tsx tests/logic-1228/18-checkphone.test.ts
+TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/18-checkphone.test.ts
 ```
+
+本輪指向 #404 的 main。QA 分支沿用初次檢查的提交歷史。請在上方指定版本使用測試檔，避免直接在較舊的分支原始碼上比對。
 
 含 checkphone-once 和 checkphone-money 原測試。CP3 用本機真實訊息操作與擷取函式，證據到查手機的真實會話資料，沒有證明另一位群員或外部模型收到。
 
 ## 可重現
 
+<a id="case-CP3"></a>
+
 ### CP3　撤回的貼圖原標籤在查手機再次出現（高）
 
-[lib/chat-storage.ts:2217-2227](https://github.com/kess-float-phone/momo.float.phone2/blob/a3640ffbb0f104678a0b5ee19d5116c9de5d722f/lib/chat-storage.ts#L2217-L2227)、[lib/checkphone-engine.ts:1063-1088](https://github.com/kess-float-phone/momo.float.phone2/blob/a3640ffbb0f104678a0b5ee19d5116c9de5d722f/lib/checkphone-engine.ts#L1063-L1088)、[lib/checkphone-engine.ts:1096-1114](https://github.com/kess-float-phone/momo.float.phone2/blob/a3640ffbb0f104678a0b5ee19d5116c9de5d722f/lib/checkphone-engine.ts#L1096-L1114)
+[lib/chat-storage.ts:2217-2227](https://github.com/kess-float-phone/momo.float.phone2/blob/87ee127ec87335b0fc0df05f1b47517c3eef3102/lib/chat-storage.ts#L2217-L2227)、[lib/checkphone-engine.ts:1063-1088](https://github.com/kess-float-phone/momo.float.phone2/blob/87ee127ec87335b0fc0df05f1b47517c3eef3102/lib/checkphone-engine.ts#L1063-L1088)、[lib/checkphone-engine.ts:1096-1114](https://github.com/kess-float-phone/momo.float.phone2/blob/87ee127ec87335b0fc0df05f1b47517c3eef3102/lib/checkphone-engine.ts#L1096-L1114)
 
 - **重現**　建立私聊送標籤「秘密」的貼圖，立刻撤回。比對聊天預覽與查手機真實會話。
 - **目前**　一般聊天正確隱藏，查手機 preview 及 messages.text 都含原標籤。
 - **預期**　撤回先於貼圖特判，兩處都不能復原標籤。
 - **失敗測試**　[CP3 · 第 15 行](../../../tests/logic-1228/18-checkphone.test.ts#L15)
 
+<a id="case-CP1"></a>
+
 ### CP1　全形負值讀成零（低）
 
-[lib/checkphone-money.ts:14-21](https://github.com/kess-float-phone/momo.float.phone2/blob/a3640ffbb0f104678a0b5ee19d5116c9de5d722f/lib/checkphone-money.ts#L14-L21)
+[lib/checkphone-money.ts:14-21](https://github.com/kess-float-phone/momo.float.phone2/blob/87ee127ec87335b0fc0df05f1b47517c3eef3102/lib/checkphone-money.ts#L14-L21)
 
 - **重現**　解析 －＄１２３。
 - **目前**　得到 0。
 - **預期**　應為 -123。
 - **失敗測試**　[CP1 · 第 10 行](../../../tests/logic-1228/18-checkphone.test.ts#L10)
 
+<a id="case-CP2"></a>
+
 ### CP2　星期簡寫「週」排序失效（低）
 
-[components/checkphone/checkphone-chat-page.tsx:234-247](https://github.com/kess-float-phone/momo.float.phone2/blob/a3640ffbb0f104678a0b5ee19d5116c9de5d722f/components/checkphone/checkphone-chat-page.tsx#L234-L247)、[components/checkphone/checkphone-chat-page.tsx:282-283](https://github.com/kess-float-phone/momo.float.phone2/blob/a3640ffbb0f104678a0b5ee19d5116c9de5d722f/components/checkphone/checkphone-chat-page.tsx#L282-L283)
+[components/checkphone/checkphone-chat-page.tsx:234-247](https://github.com/kess-float-phone/momo.float.phone2/blob/87ee127ec87335b0fc0df05f1b47517c3eef3102/components/checkphone/checkphone-chat-page.tsx#L234-L247)、[components/checkphone/checkphone-chat-page.tsx:282-283](https://github.com/kess-float-phone/momo.float.phone2/blob/87ee127ec87335b0fc0df05f1b47517c3eef3102/components/checkphone/checkphone-chat-page.tsx#L282-L283)
 
 - **重現**　比較週一 12:30 與星期一 12:30。
 - **目前**　第一筆權重 0。
@@ -59,11 +67,30 @@ TZ=Asia/Taipei npx tsx tests/logic-1228/18-checkphone.test.ts
 | 可見範圍 | 真的發出本機貼圖再收回 |
 | 失敗處理 | 空白、壞回覆、批次截斷 |
 
+## 本次測試紀錄
+
+逐一列出實際執行的斷言組。✔ 通過，✖ 未通過。包含引用的原有測試。
+
+~~~text
+✔ 批次被截斷：只送一次，寫完的留著，沒寫完的說得出是哪個
+✔ 23 個應用餵壞資料：不丟例外、不自己重送
+✔ 一個應用壞掉不連累同一批的別的；錯誤、空白各只送一次
+✔ 更新中的狀態與失敗原因放在畫面外面，也擋得住自動重新整理
+✔ 查手機金額：台幣、美元、人民幣、正負號與「萬」都讀得懂
+✔ 查手機金額：幣別照內容，台幣只顯示 $，沒寫才用角色的幣別
+✔ 查手機資產：合計不再是 0，不同幣別不混著加
+✖ CP1 全形幣值應保有負號及數量
+✖ CP2 週一與星期一排序相同
+✖ CP3 查手機不能揭露已收回貼圖的原標籤
+~~~
+
 ## 讀檔紀錄
 
 本組 40 個檔案、29,412 行，皆逐檔完整讀取並核對 Git 物件。TS／TSX 全文以 TypeScript 語法樹走訪，CSS 僅作文字檢查。逐檔表列出行數及條件、等待點和例外捕捉的數目。這些是靜態分析規模，不能當成已執行的測試。
 
-人工追讀的相關實作包含 `lib/checkphone-money.ts`、`lib/checkphone-engine.ts`、`components/checkphone/checkphone-chat-page.tsx`、`lib/chat-storage.ts`。其餘檔案完成整檔程式分析，未逐行人工驗證。本組分配清單內沒有漏讀的檔案。
+另外追讀的相關實作包含 `lib/checkphone-money.ts`、`lib/checkphone-engine.ts`、`components/checkphone/checkphone-chat-page.tsx`、`lib/chat-storage.ts`。其他檔案完成整檔程式分析，未逐行人工驗證。本組分配清單內未讀檔案為 0。
+
+九類靜態檢索分別命中的程式行數（同一行可同時命中多類）為 輸入 1337、日期與時區 276、清單 772、時機與競態 529、條件 4205、金額與次數 804、一致性 708、可見範圍 322、失敗處理 942。不代表測例數或覆蓋率。
 
 <details>
 <summary>已完整讀取的檔案</summary>
@@ -172,4 +199,4 @@ TZ=Asia/Taipei npx tsx tests/logic-1228/18-checkphone.test.ts
 
 </details>
 
-沒有將外部套件、正式帳號、遠端服務或其他組的內部實作算成本組實測。
+沒有把其他組未被測試叫到的程式、外部套件、正式帳號或遠端服務列入本組實測。

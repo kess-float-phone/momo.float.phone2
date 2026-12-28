@@ -13,3 +13,8 @@ test("control 合法邊界、空白、換行、跨年閏日與夏令時間",()=>
 test("T01 負數不能當作同值正數",()=>assert.notEqual(p("-30")?.days,30));
 test("T02 千分位不能只讀第一位",()=>assert.notEqual(p("1,000")?.days,1));
 test("T03 小數天不能只取第一段當整天寄出",()=>assert.equal(p("2.9"),null));
+
+test("T04 明確問的是轉帳，不能當成已問過時光信",async()=>{
+ const {mentionsHisLetter}=await import("../../lib/letter-notices");
+ assert.equal(mentionsHisLetter("上週的轉帳收到了嗎？","character"),false);
+});

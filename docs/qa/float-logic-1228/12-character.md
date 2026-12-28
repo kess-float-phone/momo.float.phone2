@@ -1,40 +1,48 @@
 # 12　角色與世界書｜小邏輯檢查
 
-基準為 [main · a3640ffb](https://github.com/kess-float-phone/momo.float.phone2/tree/a3640ffbb0f104678a0b5ee19d5116c9de5d722f)。**3 項有失敗斷言，0 項懷疑。** 本檔另有 1 個通過的對照測試。
+基準為 [main · 87ee127e](https://github.com/kess-float-phone/momo.float.phone2/tree/87ee127ec87335b0fc0df05f1b47517c3eef3102)。**3 項有失敗斷言，0 項懷疑。** 本檔另有 1 個通過的對照測試。
 
 [看測試原始碼](../../../tests/logic-1228/12-character.test.ts) · [回到總表](./README.md)
 
-在受測版本安裝專案依賴，將本分支的 `tests/logic-1228` 放在相同相對位置。以 Node 24 和 tsx 4.23 執行，每個測試檔獨立啟動。
+在受測版本安裝專案依賴，將本分支的 `tests/logic-1228` 放在相同相對位置。以 Node 24.22.3 和 tsx 4.23.16 執行，每個測試檔獨立啟動。
 
 ```sh
-TZ=Asia/Taipei npx tsx tests/logic-1228/12-character.test.ts
+TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/12-character.test.ts
 ```
+
+本輪指向 #404 的 main。QA 分支沿用初次檢查的提交歷史。請在上方指定版本使用測試檔，避免直接在較舊的分支原始碼上比對。
 
 採用正式讀卡及觸發函式，未計為實際送給模型的命中率。
 
 ## 可重現
 
+<a id="case-B01"></a>
+
 ### B01　角色卡世界書正規式的次數範圍被拆壞（中）
 
-[lib/character-worldbook-transfer.ts:68-90](https://github.com/kess-float-phone/momo.float.phone2/blob/a3640ffbb0f104678a0b5ee19d5116c9de5d722f/lib/character-worldbook-transfer.ts#L68-L90)、[lib/llm-prompt-assembler.ts:1524-1530](https://github.com/kess-float-phone/momo.float.phone2/blob/a3640ffbb0f104678a0b5ee19d5116c9de5d722f/lib/llm-prompt-assembler.ts#L1524-L1530)、[lib/llm-prompt-assembler.ts:1570-1581](https://github.com/kess-float-phone/momo.float.phone2/blob/a3640ffbb0f104678a0b5ee19d5116c9de5d722f/lib/llm-prompt-assembler.ts#L1570-L1581)
+[lib/character-worldbook-transfer.ts:68-90](https://github.com/kess-float-phone/momo.float.phone2/blob/87ee127ec87335b0fc0df05f1b47517c3eef3102/lib/character-worldbook-transfer.ts#L68-L90)、[lib/llm-prompt-assembler.ts:1524-1530](https://github.com/kess-float-phone/momo.float.phone2/blob/87ee127ec87335b0fc0df05f1b47517c3eef3102/lib/llm-prompt-assembler.ts#L1524-L1530)、[lib/llm-prompt-assembler.ts:1570-1581](https://github.com/kess-float-phone/momo.float.phone2/blob/87ee127ec87335b0fc0df05f1b47517c3eef3102/lib/llm-prompt-assembler.ts#L1570-L1581)
 
 - **重現**　卡內 use_regex 開啟，鍵設 ^雨{1,3}$，比對雨雨。
 - **目前**　未命中。
 - **預期**　量詞內的半形逗號須保留，應命中。
 - **失敗測試**　[B01 · 第 14 行](../../../tests/logic-1228/12-character.test.ts#L14)
 
+<a id="case-B02"></a>
+
 ### B02　勾選常駐又啟用 0% 觸發仍回傳真（中）
 
-[components/settings/worldbook-manager.tsx:1358-1369](https://github.com/kess-float-phone/momo.float.phone2/blob/a3640ffbb0f104678a0b5ee19d5116c9de5d722f/components/settings/worldbook-manager.tsx#L1358-L1369)、[lib/llm-prompt-assembler.ts:1568](https://github.com/kess-float-phone/momo.float.phone2/blob/a3640ffbb0f104678a0b5ee19d5116c9de5d722f/lib/llm-prompt-assembler.ts#L1568)、[lib/llm-prompt-assembler.ts:1594-1598](https://github.com/kess-float-phone/momo.float.phone2/blob/a3640ffbb0f104678a0b5ee19d5116c9de5d722f/lib/llm-prompt-assembler.ts#L1594-L1598)
+[components/settings/worldbook-manager.tsx:1358-1369](https://github.com/kess-float-phone/momo.float.phone2/blob/87ee127ec87335b0fc0df05f1b47517c3eef3102/components/settings/worldbook-manager.tsx#L1358-L1369)、[lib/llm-prompt-assembler.ts:1568](https://github.com/kess-float-phone/momo.float.phone2/blob/87ee127ec87335b0fc0df05f1b47517c3eef3102/lib/llm-prompt-assembler.ts#L1568)、[lib/llm-prompt-assembler.ts:1594-1598](https://github.com/kess-float-phone/momo.float.phone2/blob/87ee127ec87335b0fc0df05f1b47517c3eef3102/lib/llm-prompt-assembler.ts#L1594-L1598)
 
 - **重現**　常駐條目啟用機率 0，空上下文測試。
 - **目前**　直接回 true，跳過機率。
 - **預期**　依目前可操作欄位，0% 應攔下。如果常駐規格是無條件，應停用該選項並說明。測試採機率有效。
 - **失敗測試**　[B02 · 第 15 行](../../../tests/logic-1228/12-character.test.ts#L15)
 
+<a id="case-B03"></a>
+
 ### B03　酒館多行比對旗標消失（中）
 
-[lib/sillytavern-worldbook.ts:45-55](https://github.com/kess-float-phone/momo.float.phone2/blob/a3640ffbb0f104678a0b5ee19d5116c9de5d722f/lib/sillytavern-worldbook.ts#L45-L55)、[lib/llm-prompt-assembler.ts:1538-1546](https://github.com/kess-float-phone/momo.float.phone2/blob/a3640ffbb0f104678a0b5ee19d5116c9de5d722f/lib/llm-prompt-assembler.ts#L1538-L1546)
+[lib/sillytavern-worldbook.ts:45-55](https://github.com/kess-float-phone/momo.float.phone2/blob/87ee127ec87335b0fc0df05f1b47517c3eef3102/lib/sillytavern-worldbook.ts#L45-L55)、[lib/llm-prompt-assembler.ts:1538-1546](https://github.com/kess-float-phone/momo.float.phone2/blob/87ee127ec87335b0fc0df05f1b47517c3eef3102/lib/llm-prompt-assembler.ts#L1538-L1546)
 
 - **重現**　匯入 /^雨$/m，在三行文字中第二行單獨寫雨。
 - **目前**　匯入後沒有 m，判定不符。
@@ -59,11 +67,24 @@ TZ=Asia/Taipei npx tsx tests/logic-1228/12-character.test.ts
 | 可見範圍 | 測縮短掃描範圍，未查真實跨人匯出 |
 | 失敗處理 | 壞 JSON 得空清單 |
 
+## 本次測試紀錄
+
+逐一列出實際執行的斷言組。✔ 通過，✖ 未通過。包含引用的原有測試。
+
+~~~text
+✔ control 壞卡、深度、全半形、四種布林條件、0%
+✖ B01 角色卡量詞內逗號不應拆成兩把鍵
+✖ B02 常駐條目開機率 0 也不應觸發
+✖ B03 酒館多行規則匯入後保留 m 旗標效果
+~~~
+
 ## 讀檔紀錄
 
 本組 29 個檔案、7,084 行，皆逐檔完整讀取並核對 Git 物件。TS／TSX 全文以 TypeScript 語法樹走訪，CSS 僅作文字檢查。逐檔表列出行數及條件、等待點和例外捕捉的數目。這些是靜態分析規模，不能當成已執行的測試。
 
-人工追讀的相關實作包含 `lib/character-worldbook-transfer.ts`、`lib/sillytavern-worldbook.ts`、`lib/llm-prompt-assembler.ts`、`lib/worldbook-chain.ts`、`lib/worldbook-scenes.ts`、`components/settings/worldbook-manager.tsx`。其餘檔案完成整檔程式分析，未逐行人工驗證。本組分配清單內沒有漏讀的檔案。
+另外追讀的相關實作包含 `lib/character-worldbook-transfer.ts`、`lib/sillytavern-worldbook.ts`、`lib/llm-prompt-assembler.ts`、`lib/worldbook-chain.ts`、`lib/worldbook-scenes.ts`、`components/settings/worldbook-manager.tsx`。其他檔案完成整檔程式分析，未逐行人工驗證。本組分配清單內未讀檔案為 0。
+
+九類靜態檢索分別命中的程式行數（同一行可同時命中多類）為 輸入 178、日期與時區 124、清單 205、時機與競態 188、條件 1130、金額與次數 72、一致性 466、可見範圍 123、失敗處理 166。不代表測例數或覆蓋率。
 
 <details>
 <summary>已完整讀取的檔案</summary>
@@ -145,4 +166,4 @@ TZ=Asia/Taipei npx tsx tests/logic-1228/12-character.test.ts
 
 </details>
 
-沒有將外部套件、正式帳號、遠端服務或其他組的內部實作算成本組實測。
+沒有把其他組未被測試叫到的程式、外部套件、正式帳號或遠端服務列入本組實測。

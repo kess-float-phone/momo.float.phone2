@@ -1,31 +1,37 @@
 # 36　資源庫｜小邏輯檢查
 
-基準為 [main · a3640ffb](https://github.com/kess-float-phone/momo.float.phone2/tree/a3640ffbb0f104678a0b5ee19d5116c9de5d722f)。**2 項有失敗斷言，0 項懷疑。** 本檔另有 2 個通過的對照測試。
+基準為 [main · 87ee127e](https://github.com/kess-float-phone/momo.float.phone2/tree/87ee127ec87335b0fc0df05f1b47517c3eef3102)。**2 項有失敗斷言，0 項懷疑。** 本檔另有 2 個通過的對照測試。
 
 [看測試原始碼](../../../tests/logic-1228/36-resources.test.ts) · [回到總表](./README.md)
 
-在受測版本安裝專案依賴，將本分支的 `tests/logic-1228` 放在相同相對位置。以 Node 24 和 tsx 4.23 執行，每個測試檔獨立啟動。
+在受測版本安裝專案依賴，將本分支的 `tests/logic-1228` 放在相同相對位置。以 Node 24.22.3 和 tsx 4.23.16 執行，每個測試檔獨立啟動。
 
 ```sh
-TZ=Asia/Taipei npx tsx tests/logic-1228/36-resources.test.ts
+TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/36-resources.test.ts
 ```
+
+本輪指向 #404 的 main。QA 分支沿用初次檢查的提交歷史。請在上方指定版本使用測試檔，避免直接在較舊的分支原始碼上比對。
 
 含 black-market-record-text.test.ts。只測本地暗櫃與虛擬點數函式，並未確認目前頁面會走本地購買。沒有呼叫雲端購買或使用實際額度。
 
 ## 可重現
 
+<a id="case-RS1"></a>
+
 ### RS1　本機暗櫃加入第 201 件靜默丟掉舊檔（高）
 
-[lib/black-market-storage.ts:337-350](https://github.com/kess-float-phone/momo.float.phone2/blob/a3640ffbb0f104678a0b5ee19d5116c9de5d722f/lib/black-market-storage.ts#L337-L350)、[lib/black-market-storage.ts:766-775](https://github.com/kess-float-phone/momo.float.phone2/blob/a3640ffbb0f104678a0b5ee19d5116c9de5d722f/lib/black-market-storage.ts#L766-L775)
+[lib/black-market-storage.ts:337-350](https://github.com/kess-float-phone/momo.float.phone2/blob/87ee127ec87335b0fc0df05f1b47517c3eef3102/lib/black-market-storage.ts#L337-L350)、[lib/black-market-storage.ts:766-775](https://github.com/kess-float-phone/momo.float.phone2/blob/87ee127ec87335b0fc0df05f1b47517c3eef3102/lib/black-market-storage.ts#L766-L775)
 
 - **重現**　放滿 200 件，再購一件，重讀最末項 r199。
 - **目前**　r199 不見。
 - **預期**　保留持有關係或在收點前提示已滿。
 - **失敗測試**　[RS1 · 第 15 行](../../../tests/logic-1228/36-resources.test.ts#L15)
 
+<a id="case-RS2"></a>
+
 ### RS2　同一份本機檔案能在超額後再次扣點（高）
 
-[lib/black-market-storage.ts:731-748](https://github.com/kess-float-phone/momo.float.phone2/blob/a3640ffbb0f104678a0b5ee19d5116c9de5d722f/lib/black-market-storage.ts#L731-L748)、[lib/black-market-storage.ts:766-775](https://github.com/kess-float-phone/momo.float.phone2/blob/a3640ffbb0f104678a0b5ee19d5116c9de5d722f/lib/black-market-storage.ts#L766-L775)
+[lib/black-market-storage.ts:731-748](https://github.com/kess-float-phone/momo.float.phone2/blob/87ee127ec87335b0fc0df05f1b47517c3eef3102/lib/black-market-storage.ts#L731-L748)、[lib/black-market-storage.ts:766-775](https://github.com/kess-float-phone/momo.float.phone2/blob/87ee127ec87335b0fc0df05f1b47517c3eef3102/lib/black-market-storage.ts#L766-L775)
 
 - **重現**　同前，接著再購 r199。
 - **目前**　餘額又少 1。
@@ -50,11 +56,24 @@ TZ=Asia/Taipei npx tsx tests/logic-1228/36-resources.test.ts
 | 可見範圍 | 本機帳號，未測雲端 |
 | 失敗處理 | 重買拒絕不扣點 |
 
+## 本次測試紀錄
+
+逐一列出實際執行的斷言組。✔ 通過，✖ 未通過。包含引用的原有測試。
+
+~~~text
+✔ 最近記錄只顯示內容，存的文字保留標記
+✔ control 同日重簽和已擁有的檔案不重扣
+✖ RS1 第 201 件不能讓原先已擁有的消失
+✖ RS2 被擠掉的檔案不能再次扣點
+~~~
+
 ## 讀檔紀錄
 
 本組 12 個檔案、3,605 行，皆逐檔完整讀取並核對 Git 物件。TS／TSX 全文以 TypeScript 語法樹走訪，CSS 僅作文字檢查。逐檔表列出行數及條件、等待點和例外捕捉的數目。這些是靜態分析規模，不能當成已執行的測試。
 
-人工追讀的相關實作包含 `lib/black-market-storage.ts`、`components/phone-resources-app.tsx`、`lib/black-market-scene-engine.ts`。其餘檔案完成整檔程式分析，未逐行人工驗證。本組分配清單內沒有漏讀的檔案。
+另外追讀的相關實作包含 `lib/black-market-storage.ts`、`components/phone-resources-app.tsx`、`lib/black-market-scene-engine.ts`。其他檔案完成整檔程式分析，未逐行人工驗證。本組分配清單內未讀檔案為 0。
+
+九類靜態檢索分別命中的程式行數（同一行可同時命中多類）為 輸入 91、日期與時區 44、清單 90、時機與競態 50、條件 542、金額與次數 100、一致性 255、可見範圍 54、失敗處理 93。不代表測例數或覆蓋率。
 
 <details>
 <summary>已完整讀取的檔案</summary>
@@ -109,4 +128,4 @@ TZ=Asia/Taipei npx tsx tests/logic-1228/36-resources.test.ts
 
 </details>
 
-沒有將外部套件、正式帳號、遠端服務或其他組的內部實作算成本組實測。
+沒有把其他組未被測試叫到的程式、外部套件、正式帳號或遠端服務列入本組實測。

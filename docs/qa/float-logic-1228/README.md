@@ -1,157 +1,202 @@
-# Float 小邏輯檢查 · 12/28
+# Float 小邏輯查核｜12 月 28 日
 
-固定基準為 [main · a3640ffb](https://github.com/kess-float-phone/momo.float.phone2/tree/a3640ffbb0f104678a0b5ee19d5116c9de5d722f)。只放查核報告與測試，不合併。**40 組、1043 個檔案，106 項有失敗測試，2 項懷疑。**
+**[main · 87ee127e](https://github.com/kess-float-phone/momo.float.phone2/tree/87ee127ec87335b0fc0df05f1b47517c3eef3102)　40 組　105 個失敗案例　149 個通過　2 項懷疑**
 
-每個連結都有重現條件、實際和預期、位置、嚴重度、測試與完整檔名清單。機器逐檔全文分析涵蓋分配的元件與 lib，人工追讀列出的分支。共用檔依主責歸一組，不重複計數。測試使用合成資料及本機替身。沒有實跑的多分頁、斷線、實機或外部服務情境不計入通過。
+供 Evan 依風險分批查修。高 17、中 51、低 37。每個失敗案例都有同編號的測試。部分案例來自同一原因，例如主題色的不同格式、同一筆本機交易的兩次狀態變化。數量按測例統計，沒有把多個症狀當成不同根因。
 
-| 查核順序 | 整檔分析 | 失敗 | 對照通過 | 懷疑 |
-|---|---:|---:|---:|---:|
-| [01 聊天（私聊、群聊）](./01-chat.md) | 195 | 5 | 1 | 0 |
-| [02 記憶](./02-memory.md) | 91 | 4 | 2 | 0 |
-| [03 記帳](./03-ledger.md) | 4 | 7 | 1 | 0 |
-| [04 錢包](./04-wallet.md) | 8 | 3 | 2 | 0 |
-| [05 日曆與行程](./05-calendar.md) | 30 | 2 | 1 | 1 |
-| [06 日記](./06-diary.md) | 14 | 2 | 1 | 0 |
-| [07 時光信](./07-letters.md) | 12 | 3 | 1 | 0 |
-| [08 朋友圈](./08-moments.md) | 12 | 2 | 1 | 0 |
-| [09 攻略本](./09-strategy.md) | 2 | 2 | 1 | 0 |
-| [10 劇情](./10-story.md) | 20 | 4 | 1 | 0 |
-| [11 設定](./11-settings.md) | 92 | 3 | 2 | 0 |
-| [12 角色與世界書](./12-character.md) | 29 | 3 | 1 | 0 |
-| [13 專注](./13-focus.md) | 2 | 1 | 1 | 0 |
-| [14 背單字](./14-vocab.md) | 3 | 2 | 8 | 0 |
-| [15 包裹](./15-package.md) | 3 | 2 | 5 | 0 |
-| [16 購物](./16-shopping.md) | 10 | 4 | 4 | 0 |
-| [17 音樂](./17-music.md) | 16 | 3 | 5 | 0 |
-| [18 查手機](./18-checkphone.md) | 40 | 3 | 7 | 0 |
-| [19 夢境劇場](./19-dreams.md) | 8 | 3 | 3 | 0 |
-| [20 棲所](./20-dwelling.md) | 7 | 2 | 1 | 0 |
-| [21 在場](./21-interview.md) | 7 | 2 | 1 | 0 |
-| [22 閱讀](./22-reading.md) | 22 | 2 | 2 | 0 |
-| [23 漫卷](./23-vn.md) | 14 | 3 | 5 | 0 |
-| [24 冒險](./24-map.md) | 19 | 3 | 6 | 0 |
-| [25 共創](./25-cocreate.md) | 6 | 2 | 1 | 0 |
-| [26 遊戲](./26-game.md) | 13 | 2 | 6 | 0 |
-| [27 獨家特調](./27-mixology.md) | 38 | 2 | 4 | 0 |
-| [28 小紅書](./28-xiaohongshu.md) | 8 | 2 | 4 | 0 |
-| [29 脆](./29-threads.md) | 3 | 2 | 3 | 0 |
-| [30 熱點](./30-hotnews.md) | 3 | 2 | 7 | 0 |
-| [31 現實世界](./31-realworld.md) | 19 | 2 | 12 | 0 |
-| [32 現實橋](./32-bridge.md) | 10 | 2 | 11 | 0 |
-| [33 築境](./33-world.md) | 16 | 2 | 3 | 0 |
-| [34 應用市場與匯入應用](./34-market.md) | 23 | 3 | 1 | 0 |
-| [35 資源集市](./35-hub.md) | 13 | 2 | 3 | 0 |
-| [36 資源庫](./36-resources.md) | 12 | 2 | 2 | 0 |
-| [37 工坊](./37-qa.md) | 15 | 2 | 4 | 1 |
-| [38 桌面小助手](./38-mascot.md) | 12 | 3 | 1 | 0 |
-| [39 主題](./39-theme.md) | 26 | 3 | 7 | 0 |
-| [40 桌面與共用模組](./40-shell.md) | 166 | 3 | 10 | 0 |
+## 建議先查
 
-## 失敗案例
+1. **收回與可見範圍**　[CP3](./18-checkphone.md#case-CP3) 實際收回本機貼圖，普通預覽已隱藏，查手機仍還原標籤。[TH1](./29-threads.md#case-TH1)、[TH2](./29-threads.md#case-TH2) 假帳號切換後出現舊貼文，晚回應能覆蓋新帳號。[C01](./01-chat.md#case-C01)、[C02](./01-chat.md#case-C02) 是群組可見性與收件人決策的最小重現，未確認有對外傳送。
 
-- [C01 · 高 · 群聊中途離群仍被判定看過整段話題](./01-chat.md)
-- [C02 · 高 · 群名撞名時發送目標隨清單順序改變](./01-chat.md)
-- [C03 · 中 · 主動清空的草稿在 200 毫秒後再度出現](./01-chat.md)
-- [C04 · 低 · 紐約夏令時間結束後昨天凌晨顯示星期日](./01-chat.md)
-- [C05 · 低 · 無年份的閏日被改成 3 月 1 日](./01-chat.md)
-- [M01 · 高 · 「好累」被當成同意接送的依據](./02-memory.md)
-- [M02 · 中 · 查昨天的記憶漏掉第一小時](./02-memory.md)
-- [M03 · 中 · 三位數的天數只讀最後兩位](./02-memory.md)
-- [M04 · 低 · 非閏年的 2 月 29 日仍觸發三月附近的記憶](./02-memory.md)
-- [L01 · 高 · 預算輸入帶逗號的新值，原預算被清空](./03-ledger.md)
-- [L02 · 中 · 千分位支出按記一筆沒有入帳](./03-ledger.md)
-- [L03 · 中 · 支出取整後變成零仍增加筆數](./03-ledger.md)
-- [L04 · 中 · 剛好花完卻顯示 101%](./03-ledger.md)
-- [L05 · 低 · 同日新增的流水在較舊紀錄下方](./03-ledger.md)
-- [L06 · 中 · 超過上限後重開少一筆](./03-ledger.md)
-- [L07 · 中 · 有限的超大數換算成分後變成無限大](./03-ledger.md)
-- [W01 · 高 · 刪除已退回的轉帳後，舊訊息能再次退款](./04-wallet.md)
-- [W02 · 低 · 超長金額轉成分後變無限大](./04-wallet.md)
-- [W03 · 中 · 極大入帳回報成功，原餘額歸零](./04-wallet.md)
-- [D01 · 低 · 行程表情遺失膚色及職業](./05-calendar.md)
-- [D02 · 低 · 詳情上限切壞表情](./05-calendar.md)
-- [J01 · 中 · 帶不同時區的日記順序顛倒](./06-diary.md)
-- [J02 · 低 · 自動標題切壞第 20 位表情](./06-diary.md)
-- [T01 · 中 · 負天數變正數](./07-letters.md)
-- [T02 · 中 · 千分位 1,000 變隔天](./07-letters.md)
-- [T03 · 低 · 小數被悄悄截斷](./07-letters.md)
-- [P01 · 中 · 『』包住的正確引用被丟棄](./08-moments.md)
-- [P02 · 中 · 相同文字、不同時區時回到舊留言](./08-moments.md)
-- [S01 · 中 · 無法決定被記為 C](./09-strategy.md)
-- [S02 · 低 · 全形負分消失](./09-strategy.md)
-- [R01 · 高 · 同毫秒刪第二則會誤刪第一則](./10-story.md)
-- [R02 · 高 · 混用會話與另一則訊息 ID 可刪掉不相關對話](./10-story.md)
-- [R03 · 中 · 二次微調使失效摘要復活](./10-story.md)
-- [R04 · 中 · 刪掉最後訊息後會話仍留舊預覽](./10-story.md)
-- [F01 · 中 · uid 數字 0 被當成缺值](./11-settings.md)
-- [F02 · 中 · 純空白機率變 0](./11-settings.md)
-- [F03 · 低 · 全形排序值產生 NaN](./11-settings.md)
-- [B01 · 中 · 角色卡世界書正規式的次數範圍被拆壞](./12-character.md)
-- [B02 · 中 · 勾選常駐又啟用 0% 觸發仍回傳真](./12-character.md)
-- [B03 · 中 · 酒館多行比對旗標消失](./12-character.md)
-- [Z01 · 低 · 沒發出模型請求也占用次數](./13-focus.md)
-- [V01 · 中 · 無效日期讓單字永遠排不到](./14-vocab.md)
-- [V02 · 低 · 補配單字 ID 能產生重複](./14-vocab.md)
-- [PK1 · 高 · 一筆末端單號型別錯讓整份包裹讀成空](./15-package.md)
-- [PK2 · 中 · 沒有相符單號還會顯示其他單號快照](./15-package.md)
-- [SH1 · 中 · 全形標價算成零](./16-shopping.md)
-- [SH2 · 高 · 省略整數 0 的金額放大百倍](./16-shopping.md)
-- [SH3 · 低 · 代付歷史與畫面差一分](./16-shopping.md)
-- [SH4 · 中 · 負數商品數量變成正的](./16-shopping.md)
-- [MU1 · 低 · 只差 20ms 卻對不到對照行](./17-music.md)
-- [MU2 · 低 · 同半秒第二筆覆寫準確對應](./17-music.md)
-- [MU3 · 低 · 正偏移有加號就被忽略](./17-music.md)
-- [CP3 · 高 · 撤回的貼圖原標籤在查手機再次出現](./18-checkphone.md)
-- [CP1 · 低 · 全形負值讀成零](./18-checkphone.md)
-- [CP2 · 低 · 星期簡寫「週」排序失效](./18-checkphone.md)
-- [DR1 · 中 · 刪掉的夢被舊編輯復活](./19-dreams.md)
-- [DR2 · 中 · 不同段落互蓋](./19-dreams.md)
-- [DR3 · 低 · 同時間的第 61 個閱讀位置直接丟失](./19-dreams.md)
-- [DW1 · 中 · 同名兩桌只更新一桌，另一桌物品也被取代](./20-dwelling.md)
-- [DW2 · 中 · 補上的物品 ID 與同桌現有編號相撞](./20-dwelling.md)
-- [I01 · 中 · 時間篩選誤收較早的訪談](./21-interview.md)
-- [I02 · 中 · 重寫同一期受訪名單後舊角色仍有記憶](./21-interview.md)
-- [RD1 · 低 · 膚色修飾符被獨立分行](./22-reading.md)
-- [RD2 · 低 · 標點帶字換行後超出欄寬](./22-reading.md)
-- [VN1 · 高 · 同毫秒刪除以下會多刪前一筆](./23-vn.md)
-- [VN2 · 高 · 另一會話的起點能刪掉本會話訊息](./23-vn.md)
-- [VN3 · 低 · 同一批次重複還原留下雙份](./23-vn.md)
-- [MP1 · 中 · 支線推進讓主線兩個進度不同](./24-map.md)
-- [MP2 · 中 · 同名夥伴一次損血兩人都扣](./24-map.md)
-- [MP3 · 中 · 不存在的人移動也會開圖](./24-map.md)
-- [CO1 · 中 · 共創同時戳超過 40 筆先丟最新寫入](./25-cocreate.md)
-- [CO2 · 中 · 作品和章節 ID 組合碰撞](./25-cocreate.md)
-- [GA1 · 中 · 中文角色槽 ID 變成同一個底線](./26-game.md)
-- [GA2 · 中 · 遊戲事件相同編號可跨角色覆蓋](./26-game.md)
-- [MX1 · 低 · 名稱中的 $& 變成原始佔位符](./27-mixology.md)
-- [MX2 · 低 · 角色名含使用者標記會被換成另一人](./27-mixology.md)
-- [XH1 · 低 · 全形通知人數縮成 1](./28-xiaohongshu.md)
-- [XH2 · 高 · 舊評論尾碼到 2 的 53 次方時配號沒有進展](./28-xiaohongshu.md)
-- [TH1 · 高 · 切換帳號後仍能讀到舊貼文快取](./29-threads.md)
-- [TH2 · 高 · 舊回應能覆蓋新帳號已完成的貼文清單](./29-threads.md)
-- [HN1 · 中 · 整批新聞失效時仍存成空日報](./30-hotnews.md)
-- [HN2 · 中 · 較舊的回應會覆寫新版日報](./30-hotnews.md)
-- [RW1 · 中 · 空白座標變成零度地點](./31-realworld.md)
-- [RW2 · 中 · 空白隱藏半徑比缺省小 400 公尺](./31-realworld.md)
-- [BR1 · 中 · 長物件被靜默截成不完整 JSON](./32-bridge.md)
-- [BR2 · 低 · 8000 字元邊界切壞表情](./32-bridge.md)
-- [WB1 · 中 · 清空陣列間距仍用舊值生成](./33-world.md)
-- [WB2 · 低 · 零間距按下無效果卻關閉面板](./33-world.md)
-- [AP1 · 中 · 非閏年 2/29 通過行程驗證](./34-market.md)
-- [AP2 · 中 · 結束早於開始仍通過](./34-market.md)
-- [AP3 · 低 · 不存在的週起始日直接作索引](./34-market.md)
-- [HU1 · 中 · 收到一般文字也顯示送花成功並占用當日名額](./35-hub.md)
-- [HU2 · 低 · 不同來源相同路徑共用本機送花額度](./35-hub.md)
-- [RS1 · 高 · 本機暗櫃加入第 201 件靜默丟掉舊檔](./36-resources.md)
-- [RS2 · 高 · 同一份本機檔案能在超額後再次扣點](./36-resources.md)
-- [QA1 · 低 · 工坊自動命名切壞表情](./37-qa.md)
-- [QA2 · 低 · 手動命名第 80 位也會切字](./37-qa.md)
-- [MA1 · 中 · 新對話先手動命名，第一句又強制改名](./38-mascot.md)
-- [MA2 · 低 · 純圖片訊息顯示上一筆預覽](./38-mascot.md)
-- [MA3 · 中 · 等候初始化時切換對話，訊息跑到另一串](./38-mascot.md)
-- [TC1 · 低 · 合法四位色碼變不透明黑](./39-theme.md)
-- [TC2 · 低 · 新版 CSS 色彩語法預覽錯誤](./39-theme.md)
-- [TC3 · 低 · 完全透明主題色被當成沒設定](./39-theme.md)
-- [DS1 · 高 · 未知尺寸的舊小工具讓格線建立失敗](./40-shell.md)
-- [DS2 · 中 · 小數列號讓格線建立失敗](./40-shell.md)
-- [DS3 · 中 · 輸入全形週期 ２８ 變 21](./40-shell.md)
+2. **誤刪與記錯**　[R01](./10-story.md#case-R01)、[VN1](./23-vn.md#case-VN1) 同毫秒會多刪前一筆。[R02](./10-story.md#case-R02)、[VN2](./23-vn.md#case-VN2) 起點與對話不符也能刪，需確認介面觸發條件。[M01](./02-memory.md#case-M01)、[R03](./10-story.md#case-R03) 一項把「好累」寫成同意接送，一項讓已修正的舊事再次進入摘要。
+
+3. **金額與重複入帳**　[W01](./04-wallet.md#case-W01) 退回、刪除、再處理舊轉帳會多退 5。[SH2](./16-shopping.md#case-SH2) 把 .50 解析成 50。[RS1](./36-resources.md#case-RS1)、[RS2](./36-resources.md#case-RS2) 是本機暗櫃 200 件容量邊界，尚未驗證雲端購買路徑。
+
+4. **無法操作或讀回空白**　[PK1](./15-package.md#case-PK1)、[DS1](./40-shell.md#case-DS1)、[XH2](./28-xiaohongshu.md#case-XH2) 分別以異常舊資料重現清單消失、建立格線例外和配號無法前進。XH2 設有測試停止條件。
+
+高代表誤刪、錯誤對象、隱私、金額或失去操作能力等影響。中代表功能或資料明顯不一致。低多為格式、顯示與窄邊界。這是依影響分級，觸發頻率與介面可達性以每項的前提為準。
+
+## 版本和重現方式
+
+首輪依序推送 [40 組原始報告](https://github.com/kess-float-phone/momo.float.phone2/blob/7055c7c5ef5235a8934273288aaa272d5cd86239/docs/qa/float-logic-1228/README.md)，期間 main 合入 [#404](https://github.com/kess-float-phone/momo.float.phone2/pull/404)。這一版已重新分析全部分組並逐檔重跑。L01、L02、L03、L07、P01 已通過，保留為對照。另測得 [C06](./01-chat.md#case-C06)、[L08](./03-ledger.md#case-L08)、[L09](./03-ledger.md#case-L09)、[T04](./07-letters.md#case-T04)。跨版差異請以本頁為準。
+
+QA 分支只增加文件與測試，沒有合入新版產品碼。在已抓取兩個遠端分支的本機儲存庫，以獨立工作目錄執行。以下用查手機示範。其餘各組的檔名見下表。
+
+~~~sh
+git worktree add --detach ../float-logic-check 87ee127ec87335b0fc0df05f1b47517c3eef3102
+git archive origin/qa/float-logic-1228 tests/logic-1228 | tar -x -C ../float-logic-check
+cd ../float-logic-check
+npm ci
+TZ=Asia/Taipei npx tsx@4.23.16 tests/logic-1228/18-checkphone.test.ts
+~~~
+
+Node 24.22.3，每個測試檔分開啟動。看到對應 ID 的 AssertionError 才是報告記錄的失敗。執行環境用專案內的瀏覽器、模型、資料庫替身或純函式。部分元件以 extract.ts 擷取受測版本函式，注入必要狀態。沒有完整瀏覽器儲存環境時的 Dexie MissingAPIError 警告不算產品故障。沒有將本機快取測試當作實際持久化、實際扣款或外部洩漏。
+
+## 逐 App 紀錄
+
+涵蓋受測提交的 `components/` 和 `lib/` 全部 1,046 個檔案，共 363,404 行。逐檔完整讀取與 Git 比對，程式自動走訪 TypeScript 語法樹、檢索九類條件，再針對個案追讀分支。**未逐行人工審完全部檔案，也未實跑每一種輸入、網路與雙分頁組合。** 各頁列出逐檔清單、追讀的檔案、分組外未讀依賴、九類檢查與限制。共用檔只計一次。外部套件、其他目錄、正式帳號及實機雙模式操作不列入這次全文查核。
+
+| 分組與報告 | 檔案 | 失敗 | 通過 | 懷疑 | 測試 |
+|---|---:|---:|---:|---:|---|
+| [01 聊天（私聊、群聊）](./01-chat.md) | 197 | 6 | 2 | 0 | [原始碼](../../../tests/logic-1228/01-chat.test.ts) |
+| [02 記憶](./02-memory.md) | 92 | 4 | 3 | 0 | [原始碼](../../../tests/logic-1228/02-memory.test.ts) |
+| [03 記帳](./03-ledger.md) | 4 | 5 | 5 | 0 | [原始碼](../../../tests/logic-1228/03-ledger.test.ts) |
+| [04 錢包](./04-wallet.md) | 8 | 3 | 2 | 0 | [原始碼](../../../tests/logic-1228/04-wallet.test.ts) |
+| [05 日曆與行程](./05-calendar.md) | 30 | 2 | 1 | 1 | [原始碼](../../../tests/logic-1228/05-calendar.test.ts) |
+| [06 日記](./06-diary.md) | 14 | 2 | 1 | 0 | [原始碼](../../../tests/logic-1228/06-diary.test.ts) |
+| [07 時光信](./07-letters.md) | 12 | 4 | 1 | 0 | [原始碼](../../../tests/logic-1228/07-letters.test.ts) |
+| [08 朋友圈](./08-moments.md) | 12 | 1 | 2 | 0 | [原始碼](../../../tests/logic-1228/08-moments.test.ts) |
+| [09 攻略本](./09-strategy.md) | 2 | 2 | 1 | 0 | [原始碼](../../../tests/logic-1228/09-strategy.test.ts) |
+| [10 劇情](./10-story.md) | 20 | 4 | 1 | 0 | [原始碼](../../../tests/logic-1228/10-story.test.ts) |
+| [11 設定](./11-settings.md) | 92 | 3 | 2 | 0 | [原始碼](../../../tests/logic-1228/11-settings.test.ts) |
+| [12 角色與世界書](./12-character.md) | 29 | 3 | 1 | 0 | [原始碼](../../../tests/logic-1228/12-character.test.ts) |
+| [13 專注](./13-focus.md) | 2 | 1 | 1 | 0 | [原始碼](../../../tests/logic-1228/13-focus.test.ts) |
+| [14 背單字](./14-vocab.md) | 3 | 2 | 8 | 0 | [原始碼](../../../tests/logic-1228/14-vocab.test.ts) |
+| [15 包裹](./15-package.md) | 3 | 2 | 5 | 0 | [原始碼](../../../tests/logic-1228/15-package.test.ts) |
+| [16 購物](./16-shopping.md) | 10 | 4 | 4 | 0 | [原始碼](../../../tests/logic-1228/16-shopping.test.ts) |
+| [17 音樂](./17-music.md) | 16 | 3 | 5 | 0 | [原始碼](../../../tests/logic-1228/17-music.test.ts) |
+| [18 查手機](./18-checkphone.md) | 40 | 3 | 7 | 0 | [原始碼](../../../tests/logic-1228/18-checkphone.test.ts) |
+| [19 夢境劇場](./19-dreams.md) | 8 | 3 | 3 | 0 | [原始碼](../../../tests/logic-1228/19-dreams.test.ts) |
+| [20 棲所](./20-dwelling.md) | 7 | 2 | 1 | 0 | [原始碼](../../../tests/logic-1228/20-dwelling.test.ts) |
+| [21 在場](./21-interview.md) | 7 | 2 | 1 | 0 | [原始碼](../../../tests/logic-1228/21-interview.test.ts) |
+| [22 閱讀](./22-reading.md) | 22 | 2 | 2 | 0 | [原始碼](../../../tests/logic-1228/22-reading.test.ts) |
+| [23 漫卷](./23-vn.md) | 14 | 3 | 5 | 0 | [原始碼](../../../tests/logic-1228/23-vn.test.ts) |
+| [24 冒險](./24-map.md) | 19 | 3 | 6 | 0 | [原始碼](../../../tests/logic-1228/24-map.test.ts) |
+| [25 共創](./25-cocreate.md) | 6 | 2 | 1 | 0 | [原始碼](../../../tests/logic-1228/25-cocreate.test.ts) |
+| [26 遊戲](./26-game.md) | 13 | 2 | 6 | 0 | [原始碼](../../../tests/logic-1228/26-game.test.ts) |
+| [27 獨家特調](./27-mixology.md) | 38 | 2 | 4 | 0 | [原始碼](../../../tests/logic-1228/27-mixology.test.ts) |
+| [28 小紅書](./28-xiaohongshu.md) | 8 | 2 | 4 | 0 | [原始碼](../../../tests/logic-1228/28-xiaohongshu.test.ts) |
+| [29 脆](./29-threads.md) | 3 | 2 | 3 | 0 | [原始碼](../../../tests/logic-1228/29-threads.test.ts) |
+| [30 熱點](./30-hotnews.md) | 3 | 2 | 7 | 0 | [原始碼](../../../tests/logic-1228/30-hotnews.test.ts) |
+| [31 現實世界](./31-realworld.md) | 19 | 2 | 12 | 0 | [原始碼](../../../tests/logic-1228/31-realworld.test.ts) |
+| [32 現實橋](./32-bridge.md) | 10 | 2 | 11 | 0 | [原始碼](../../../tests/logic-1228/32-bridge.test.ts) |
+| [33 築境](./33-world.md) | 16 | 2 | 3 | 0 | [原始碼](../../../tests/logic-1228/33-world.test.ts) |
+| [34 應用市場與匯入應用](./34-market.md) | 23 | 3 | 1 | 0 | [原始碼](../../../tests/logic-1228/34-market.test.ts) |
+| [35 資源集市](./35-hub.md) | 13 | 2 | 3 | 0 | [原始碼](../../../tests/logic-1228/35-hub.test.ts) |
+| [36 資源庫](./36-resources.md) | 12 | 2 | 2 | 0 | [原始碼](../../../tests/logic-1228/36-resources.test.ts) |
+| [37 工坊](./37-qa.md) | 15 | 2 | 4 | 1 | [原始碼](../../../tests/logic-1228/37-qa.test.ts) |
+| [38 桌面小助手](./38-mascot.md) | 12 | 3 | 1 | 0 | [原始碼](../../../tests/logic-1228/38-mascot.test.ts) |
+| [39 主題](./39-theme.md) | 26 | 3 | 7 | 0 | [原始碼](../../../tests/logic-1228/39-theme.test.ts) |
+| [40 桌面與共用模組](./40-shell.md) | 166 | 3 | 10 | 0 | [原始碼](../../../tests/logic-1228/40-shell.test.ts) |
+
+## 懷疑
+
+- [日曆與行程](./05-calendar.md)　lib/calendar-storage.ts:200-210、234-237 在標題與地點相同時，清空 detail 可能被舊值補回。未確定產品是否提供清除入口。
+
+- [工坊](./37-qa.md)　lib/qa-chat-store.ts:408 新對話超過 30 筆時未特別保留置頂，若置頂也代表保留，可能令人誤以為資料不會被清。未驗證此產品語意。
+
+## 失敗測例索引
+
+### 高（17）
+
+- [C01](./01-chat.md#case-C01)　聊天（私聊、群聊）　群聊中途離群仍被判定看過整段話題
+- [C02](./01-chat.md#case-C02)　聊天（私聊、群聊）　群名撞名時發送目標隨清單順序改變
+- [M01](./02-memory.md#case-M01)　記憶　「好累」被當成同意接送的依據
+- [W01](./04-wallet.md#case-W01)　錢包　刪除已退回的轉帳後，舊訊息能再次退款
+- [R01](./10-story.md#case-R01)　劇情　同毫秒刪第二則會誤刪第一則
+- [R02](./10-story.md#case-R02)　劇情　混用會話與另一則訊息 ID 可刪掉不相關對話
+- [PK1](./15-package.md#case-PK1)　包裹　一筆末端單號型別錯讓整份包裹讀成空
+- [SH2](./16-shopping.md#case-SH2)　購物　省略整數 0 的金額放大百倍
+- [CP3](./18-checkphone.md#case-CP3)　查手機　撤回的貼圖原標籤在查手機再次出現
+- [VN1](./23-vn.md#case-VN1)　漫卷　同毫秒刪除以下會多刪前一筆
+- [VN2](./23-vn.md#case-VN2)　漫卷　另一會話的起點能刪掉本會話訊息
+- [XH2](./28-xiaohongshu.md#case-XH2)　小紅書　舊評論尾碼到 2 的 53 次方時配號沒有進展
+- [TH1](./29-threads.md#case-TH1)　脆　切換帳號後仍能讀到舊貼文快取
+- [TH2](./29-threads.md#case-TH2)　脆　舊回應能覆蓋新帳號已完成的貼文清單
+- [RS1](./36-resources.md#case-RS1)　資源庫　本機暗櫃加入第 201 件靜默丟掉舊檔
+- [RS2](./36-resources.md#case-RS2)　資源庫　同一份本機檔案能在超額後再次扣點
+- [DS1](./40-shell.md#case-DS1)　桌面與共用模組　未知尺寸的舊小工具讓格線建立失敗
+
+### 中（51）
+
+- [C03](./01-chat.md#case-C03)　聊天（私聊、群聊）　主動清空的草稿在 200 毫秒後再度出現
+- [M02](./02-memory.md#case-M02)　記憶　查昨天的記憶漏掉第一小時
+- [M03](./02-memory.md#case-M03)　記憶　三位數的天數只讀最後兩位
+- [L08](./03-ledger.md#case-L08)　記帳　極長純數字金額換算成分仍溢位
+- [L09](./03-ledger.md#case-L09)　記帳　金額 1.005 捨入少一分
+- [L04](./03-ledger.md#case-L04)　記帳　剛好花完卻顯示 101%
+- [L06](./03-ledger.md#case-L06)　記帳　超過上限後重開少一筆
+- [W03](./04-wallet.md#case-W03)　錢包　極大入帳回報成功，原餘額歸零
+- [J01](./06-diary.md#case-J01)　日記　帶不同時區的日記順序顛倒
+- [T04](./07-letters.md#case-T04)　時光信　問轉帳是否收到，被當成問過時光信
+- [T01](./07-letters.md#case-T01)　時光信　負天數變正數
+- [T02](./07-letters.md#case-T02)　時光信　千分位 1,000 變隔天
+- [P02](./08-moments.md#case-P02)　朋友圈　相同文字、不同時區時回到舊留言
+- [S01](./09-strategy.md#case-S01)　攻略本　無法決定被記為 C
+- [R03](./10-story.md#case-R03)　劇情　二次微調使失效摘要復活
+- [R04](./10-story.md#case-R04)　劇情　刪掉最後訊息後會話仍留舊預覽
+- [F01](./11-settings.md#case-F01)　設定　uid 數字 0 被當成缺值
+- [F02](./11-settings.md#case-F02)　設定　純空白機率變 0
+- [B01](./12-character.md#case-B01)　角色與世界書　角色卡世界書正規式的次數範圍被拆壞
+- [B02](./12-character.md#case-B02)　角色與世界書　勾選常駐又啟用 0% 觸發仍回傳真
+- [B03](./12-character.md#case-B03)　角色與世界書　酒館多行比對旗標消失
+- [V01](./14-vocab.md#case-V01)　背單字　無效日期讓單字永遠排不到
+- [PK2](./15-package.md#case-PK2)　包裹　沒有相符單號還會顯示其他單號快照
+- [SH1](./16-shopping.md#case-SH1)　購物　全形標價算成零
+- [SH4](./16-shopping.md#case-SH4)　購物　負數商品數量變成正的
+- [DR1](./19-dreams.md#case-DR1)　夢境劇場　刪掉的夢被舊編輯復活
+- [DR2](./19-dreams.md#case-DR2)　夢境劇場　不同段落互蓋
+- [DW1](./20-dwelling.md#case-DW1)　棲所　同名兩桌只更新一桌，另一桌物品也被取代
+- [DW2](./20-dwelling.md#case-DW2)　棲所　補上的物品 ID 與同桌現有編號相撞
+- [I01](./21-interview.md#case-I01)　在場　時間篩選誤收較早的訪談
+- [I02](./21-interview.md#case-I02)　在場　重寫同一期受訪名單後舊角色仍有記憶
+- [MP1](./24-map.md#case-MP1)　冒險　支線推進讓主線兩個進度不同
+- [MP2](./24-map.md#case-MP2)　冒險　同名夥伴一次損血兩人都扣
+- [MP3](./24-map.md#case-MP3)　冒險　不存在的人移動也會開圖
+- [CO1](./25-cocreate.md#case-CO1)　共創　共創同時戳超過 40 筆先丟最新寫入
+- [CO2](./25-cocreate.md#case-CO2)　共創　作品和章節 ID 組合碰撞
+- [GA1](./26-game.md#case-GA1)　遊戲　中文角色槽 ID 變成同一個底線
+- [GA2](./26-game.md#case-GA2)　遊戲　遊戲事件相同編號可跨角色覆蓋
+- [HN1](./30-hotnews.md#case-HN1)　熱點　整批新聞失效時仍存成空日報
+- [HN2](./30-hotnews.md#case-HN2)　熱點　較舊的回應會覆寫新版日報
+- [RW1](./31-realworld.md#case-RW1)　現實世界　空白座標變成零度地點
+- [RW2](./31-realworld.md#case-RW2)　現實世界　空白隱藏半徑比缺省小 400 公尺
+- [BR1](./32-bridge.md#case-BR1)　現實橋　長物件被靜默截成不完整 JSON
+- [WB1](./33-world.md#case-WB1)　築境　清空陣列間距仍用舊值生成
+- [AP1](./34-market.md#case-AP1)　應用市場與匯入應用　非閏年 2/29 通過行程驗證
+- [AP2](./34-market.md#case-AP2)　應用市場與匯入應用　結束早於開始仍通過
+- [HU1](./35-hub.md#case-HU1)　資源集市　收到一般文字也顯示送花成功並占用當日名額
+- [MA1](./38-mascot.md#case-MA1)　桌面小助手　新對話先手動命名，第一句又強制改名
+- [MA3](./38-mascot.md#case-MA3)　桌面小助手　等候初始化時切換對話，訊息跑到另一串
+- [DS2](./40-shell.md#case-DS2)　桌面與共用模組　小數列號讓格線建立失敗
+- [DS3](./40-shell.md#case-DS3)　桌面與共用模組　輸入全形週期 ２８ 變 21
+
+### 低（37）
+
+- [C06](./01-chat.md#case-C06)　聊天（私聊、群聊）　語音清單把語音轉文字模型也列為可朗讀
+- [C04](./01-chat.md#case-C04)　聊天（私聊、群聊）　紐約夏令時間結束後昨天凌晨顯示星期日
+- [C05](./01-chat.md#case-C05)　聊天（私聊、群聊）　無年份的閏日被改成 3 月 1 日
+- [M04](./02-memory.md#case-M04)　記憶　非閏年的 2 月 29 日仍觸發三月附近的記憶
+- [L05](./03-ledger.md#case-L05)　記帳　同日新增的流水在較舊紀錄下方
+- [W02](./04-wallet.md#case-W02)　錢包　超長金額轉成分後變無限大
+- [D01](./05-calendar.md#case-D01)　日曆與行程　行程表情遺失膚色及職業
+- [D02](./05-calendar.md#case-D02)　日曆與行程　詳情上限切壞表情
+- [J02](./06-diary.md#case-J02)　日記　自動標題切壞第 20 位表情
+- [T03](./07-letters.md#case-T03)　時光信　小數被悄悄截斷
+- [S02](./09-strategy.md#case-S02)　攻略本　全形負分消失
+- [F03](./11-settings.md#case-F03)　設定　全形排序值產生 NaN
+- [Z01](./13-focus.md#case-Z01)　專注　沒發出模型請求也占用次數
+- [V02](./14-vocab.md#case-V02)　背單字　補配單字 ID 能產生重複
+- [SH3](./16-shopping.md#case-SH3)　購物　代付歷史與畫面差一分
+- [MU1](./17-music.md#case-MU1)　音樂　只差 20ms 卻對不到對照行
+- [MU2](./17-music.md#case-MU2)　音樂　同半秒第二筆覆寫準確對應
+- [MU3](./17-music.md#case-MU3)　音樂　正偏移有加號就被忽略
+- [CP1](./18-checkphone.md#case-CP1)　查手機　全形負值讀成零
+- [CP2](./18-checkphone.md#case-CP2)　查手機　星期簡寫「週」排序失效
+- [DR3](./19-dreams.md#case-DR3)　夢境劇場　同時間的第 61 個閱讀位置直接丟失
+- [RD1](./22-reading.md#case-RD1)　閱讀　膚色修飾符被獨立分行
+- [RD2](./22-reading.md#case-RD2)　閱讀　標點帶字換行後超出欄寬
+- [VN3](./23-vn.md#case-VN3)　漫卷　同一批次重複還原留下雙份
+- [MX1](./27-mixology.md#case-MX1)　獨家特調　名稱中的 $& 變成原始佔位符
+- [MX2](./27-mixology.md#case-MX2)　獨家特調　角色名含使用者標記會被換成另一人
+- [XH1](./28-xiaohongshu.md#case-XH1)　小紅書　全形通知人數縮成 1
+- [BR2](./32-bridge.md#case-BR2)　現實橋　8000 字元邊界切壞表情
+- [WB2](./33-world.md#case-WB2)　築境　零間距按下無效果卻關閉面板
+- [AP3](./34-market.md#case-AP3)　應用市場與匯入應用　不存在的週起始日直接作索引
+- [HU2](./35-hub.md#case-HU2)　資源集市　不同來源相同路徑共用本機送花額度
+- [QA1](./37-qa.md#case-QA1)　工坊　工坊自動命名切壞表情
+- [QA2](./37-qa.md#case-QA2)　工坊　手動命名第 80 位也會切字
+- [MA2](./38-mascot.md#case-MA2)　桌面小助手　純圖片訊息顯示上一筆預覽
+- [TC1](./39-theme.md#case-TC1)　主題　合法四位色碼變不透明黑
+- [TC2](./39-theme.md#case-TC2)　主題　新版 CSS 色彩語法預覽錯誤
+- [TC3](./39-theme.md#case-TC3)　主題　完全透明主題色被當成沒設定
