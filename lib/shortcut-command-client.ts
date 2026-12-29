@@ -48,6 +48,8 @@ async function parseApiResponse<T>(response: Response): Promise<T> {
   return data;
 }
 
+const INCOMPLETE_REPLY = "捷徑服務回傳的資料不完整，請稍後再試。";
+
 // 個人雲部署後，推送類快捷命令整條鏈路（建立/通知/認領/結果回傳）都走使用者
 // 自己的 Supabase；郵件模式仍需站點的郵件服務。本表記錄本次會話裡建在個人
 // 雲上的命令 ID，後續投遞與輪詢按此分流。
@@ -91,6 +93,7 @@ export async function createShortcutCommand(
         deferred?: boolean;
         push?: ShortcutCommandCreateResult["push"];
       }>(response);
+      if (!data.command?.id) throw new Error(INCOMPLETE_REPLY);
       personalCommandIds.add(data.command.id);
       // 閘道器返回的 run 地址是跨域的：PWA 裡直接跳會掉進應用內瀏覽器且不跟進
       // shortcuts:// 重定向。包一層站點的同源轉發路由，與通知的 navigate 同構。
@@ -128,6 +131,7 @@ export async function createShortcutCommand(
     push?: ShortcutCommandCreateResult["push"];
     email?: ShortcutCommandCreateResult["email"];
   }>(response);
+  if (!data.command?.id) throw new Error(INCOMPLETE_REPLY);
   return { command: data.command, runUrl: data.runUrl, line: "site", delivered: data.delivered, deferred: data.deferred, push: data.push, email: data.email };
 }
 
@@ -167,7 +171,11 @@ export async function waitForShortcutCommand(
 ): Promise<ShortcutCommand> {
   const expiresMs = Date.parse(expiresAt);
   let last: ShortcutCommand | null = null;
-  while (!Number.isFinite(expiresMs) || Date.now() <= expiresMs + 5_000) {
+  // 截止時間讀不懂：最多等動作能設的上限（900 秒），而且連續失敗幾次就停
+  const badExpiry = !Number.isFinite(expiresMs);
+  const deadline = badExpiry ? Date.now() + 900_000 : expiresMs + 5_000;
+  let failures = 0;
+  while (Date.now() <= deadline && !(badExpiry && failures >= 5)) {
     let response: Response;
     try {
       response = personalCommandIds.has(commandId)
@@ -179,19 +187,23 @@ export async function waitForShortcutCommand(
           });
     } catch (err) {
       if (signal?.aborted || (err instanceof DOMException && err.name === "AbortError")) throw err;
+      failures += 1;
       await bgDelay(1500, signal);
       continue;
     }
     if ([408, 425, 429, 500, 502, 503, 504].includes(response.status)) {
+      failures += 1;
       await bgDelay(1500, signal);
       continue;
     }
     const data = await parseApiResponse<{ ok: true; command: ShortcutCommand }>(response);
+    failures = 0;
     last = data.command;
     if (["succeeded", "failed", "expired", "cancelled"].includes(last.status)) return last;
     await bgDelay(1500, signal);
   }
-  return last || {
+  // 走到這裡就是等過頭了：手機沒回最後結果，照超時算
+  return last ? { ...last, status: "expired" } : {
     id: commandId,
     actionId: "",
     actionName: "",
@@ -214,6 +226,7 @@ export async function loadRecentShortcutCommands(limit = 12): Promise<ShortcutCo
       cache: "no-store",
     });
     const data = await parseApiResponse<{ ok: true; commands: ShortcutCommand[] }>(response);
+    if (!Array.isArray(data.commands)) throw new Error(INCOMPLETE_REPLY);
     return data.commands;
   };
   if (!isPersonalPushCloudActive()) return fromSite();
@@ -222,10 +235,14 @@ export async function loadRecentShortcutCommands(limit = 12): Promise<ShortcutCo
     personalPushFetch("shortcut-commands", {}, { limit: String(capped) })
       .then(response => parseApiResponse<{ ok: true; commands: ShortcutCommand[] }>(response))
       .then(data => data.commands)
-      .catch(() => [] as ShortcutCommand[]),
-    fromSite().catch(() => [] as ShortcutCommand[]),
+      .catch(() => null),
+    fromSite().catch(() => null),
   ]);
-  return [...personal, ...site]
+  // 兩邊都讀不到不能當成「沒有記錄」
+  if (!personal && !site) throw new Error("讀取捷徑記錄失敗，請檢查網路後再試。");
+  const seen = new Set<string>();
+  return [...(personal ?? []), ...(site ?? [])]
+    .filter(command => !command.id || (!seen.has(command.id) && Boolean(seen.add(command.id))))
     .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
     .slice(0, capped);
 }

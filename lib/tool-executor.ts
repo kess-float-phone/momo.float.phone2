@@ -942,7 +942,10 @@ async function executeRealityBridgeTool(call: ToolCall, context?: ToolExecutionC
     }
 
     const shortcutAction = loadBridgeShortcutActions().find(item => item.enabled && item.name === call.name);
-    if (shortcutAction) {
+    // 舊資料裡可能有同名的資料項：分不出要哪個時只做讀取，不動手機
+    const sameNameAsData = Boolean(shortcutAction)
+        && (call.name === "檢視全部手機資料" || loadBridgeDataItems().some(item => item.name === call.name));
+    if (shortcutAction && !sameNameAsData) {
         try {
             const created = await createShortcutCommand(
                 shortcutAction,
@@ -1018,6 +1021,10 @@ async function executeRealityBridgeTool(call: ToolCall, context?: ToolExecutionC
         }
     }
 
+    const clashNote = sameNameAsData
+        ? `（「${call.name}」同時是快捷動作和手機資料的名稱，這次只讀資料，快捷動作沒有執行；要到現實橋改掉其中一個名稱。）\n`
+        : "";
+
     const { config, ready } = bridgeConnection();
     if (!ready) {
         return { name: call.name, success: false, error: "現實橋未連線（需要先在資料管理裡設定雲端備份的 Supabase）" };
@@ -1027,14 +1034,14 @@ async function executeRealityBridgeTool(call: ToolCall, context?: ToolExecutionC
         try {
             const snapshots = await readAllBridgeStateSnapshots(config);
             if (snapshots.length === 0) {
-                return { name: call.name, success: true, data: "手機還沒有上傳過任何狀態快照（需要先配置上傳快捷指令）" };
+                return { name: call.name, success: true, data: `${clashNote}手機還沒有上傳過任何狀態快照（需要先配置上傳快捷指令）` };
             }
             const items = loadBridgeDataItems();
             const lines = snapshots.map(snapshot => {
                 const item = items.find(entry => entry.key === snapshot.key);
                 return `【${item?.name || snapshot.key}】${snapshot.text}${formatSnapshotAge(snapshot.updatedAt)}`;
             });
-            return { name: call.name, success: true, data: lines.join("\n") };
+            return { name: call.name, success: true, data: clashNote + lines.join("\n") };
         } catch (err) {
             return { name: call.name, success: false, error: err instanceof Error ? err.message : String(err) };
         }
@@ -1051,10 +1058,10 @@ async function executeRealityBridgeTool(call: ToolCall, context?: ToolExecutionC
             return {
                 name: call.name,
                 success: true,
-                data: `「${item.name}」還沒有資料：手機尚未上傳過 ${item.key}.json（請檢查對應的上傳快捷指令是否已配置並執行過）`,
+                data: `${clashNote}「${item.name}」還沒有資料：手機尚未上傳過 ${item.key}.json（請檢查對應的上傳快捷指令是否已配置並執行過）`,
             };
         }
-        return { name: call.name, success: true, data: `${snapshot.text}${formatSnapshotAge(snapshot.updatedAt)}` };
+        return { name: call.name, success: true, data: `${clashNote}${snapshot.text}${formatSnapshotAge(snapshot.updatedAt)}` };
     } catch (err) {
         return { name: call.name, success: false, error: err instanceof Error ? err.message : String(err) };
     }

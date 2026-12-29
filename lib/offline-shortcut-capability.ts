@@ -160,9 +160,10 @@ function describeActionParameters(action: BridgeShortcutAction): string {
   const properties = schema && typeof schema.properties === "object" && schema.properties !== null
     ? schema.properties as Record<string, unknown>
     : null;
-  const names = properties ? Object.keys(properties).slice(0, 8) : [];
-  if (names.length === 0) return "";
   const required = new Set(Array.isArray(schema?.required) ? schema.required.map(item => String(item)) : []);
+  // 選填的最多列到第 8 個；必填的一個都不能漏
+  const names = properties ? Object.keys(properties).filter((name, index) => index < 8 || required.has(name)) : [];
+  if (names.length === 0) return "";
   return `［參數：${names.map(name => required.has(name) ? `${name}（必填）` : name).join("、")}］`;
 }
 

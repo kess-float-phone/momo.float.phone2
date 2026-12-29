@@ -1,6 +1,6 @@
 import { createHmac, randomInt, timingSafeEqual } from "node:crypto";
 
-import { normalizeShortcutEmailAddress, isValidShortcutEmailAddress } from "../shortcut-email";
+import { normalizeShortcutEmailAddress, isValidShortcutEmailAddress, SHORTCUT_EMAIL_MAX_LENGTH } from "../shortcut-email";
 import { encodeSupabaseFilter, supabaseRestFetch } from "./supabase-rest";
 
 type ShortcutEmailProviderConfig = {
@@ -123,6 +123,7 @@ export async function beginShortcutEmailVerification(userId: string, rawRecipien
   const provider = getShortcutEmailProviderConfig();
   if (!provider || !verificationSecret()) throw new Error("郵件服務還沒設定。");
   const recipient = normalizeShortcutEmailAddress(rawRecipient);
+  if (recipient.length > SHORTCUT_EMAIL_MAX_LENGTH) throw new Error(`郵箱地址太長（最多 ${SHORTCUT_EMAIL_MAX_LENGTH} 個字元），請檢查後再輸入。`);
   if (!isValidShortcutEmailAddress(recipient)) throw new Error("請輸入有效的郵箱地址。");
 
   const existing = await loadShortcutEmailRow(userId);

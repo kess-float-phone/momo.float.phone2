@@ -65,6 +65,28 @@ function newRule(): BridgeRule {
   };
 }
 
+/* 上限與 storage 的裁切一致：超過就擋下並保留草稿，不讓舊的被擠掉 */
+const RULE_LIMIT = 100;
+const DATA_ITEM_LIMIT = 30;
+const SHORTCUT_LIMIT = 30;
+
+function autoRuleName(matchType: string): string {
+  return `當收到「${matchType.trim()}」`.slice(0, 30);
+}
+
+/** 加工方式選了卻沒填內容時的提示；沒問題回空字串 */
+function processMissing(rule: BridgeRule): string {
+  if (rule.process.mode === "template" && !rule.process.template?.trim()) return "請先填寫句式";
+  if (rule.process.mode === "ai" && !rule.process.prompt?.trim()) return "請先填寫要 AI 怎麼處理";
+  return "";
+}
+
+/** 畫面上只顯示看得懂的中文原因；瀏覽器丟出的英文換成通用說法 */
+function readableError(err: unknown): string {
+  const text = err instanceof Error ? err.message : String(err);
+  return /[\u4e00-\u9fff]/.test(text) ? text : "請檢查網路後再試一次";
+}
+
 function fmtTime(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
@@ -90,7 +112,14 @@ const SHORTCUT_PARAMETER_SCHEMAS = {
 } as const;
 
 /* 引數清單 ↔ JSON Schema 互轉：使用者只填引數行，Schema 自動生成 */
-type ShortcutParamRow = { key: string; type: "string" | "number"; description: string };
+type ShortcutParamRow = {
+  key: string;
+  type: "string" | "number";
+  description: string;
+  /** 原本的定義與是否必填：清單上看不到的條件（整數、上限、可不填）要原樣留著；新增的列沒有 */
+  def?: Record<string, unknown>;
+  required?: boolean;
+};
 
 function parseShortcutParamRows(schemaText: string): ShortcutParamRow[] | null {
   try {
@@ -99,6 +128,8 @@ function parseShortcutParamRows(schemaText: string): ShortcutParamRow[] | null {
     const props = (parsed as { properties?: unknown }).properties;
     if (props === undefined) return [];
     if (!props || typeof props !== "object" || Array.isArray(props)) return null;
+    const list = (parsed as { required?: unknown }).required;
+    const required = new Set(Array.isArray(list) ? list : []);
     const rows: ShortcutParamRow[] = [];
     for (const [key, def] of Object.entries(props as Record<string, unknown>)) {
       if (!def || typeof def !== "object" || Array.isArray(def)) return null;
@@ -108,6 +139,8 @@ function parseShortcutParamRows(schemaText: string): ShortcutParamRow[] | null {
         key,
         type: type === "integer" ? "number" : type as ShortcutParamRow["type"],
         description: String((def as { description?: unknown }).description ?? ""),
+        def: def as Record<string, unknown>,
+        required: required.has(key),
       });
     }
     return rows;
@@ -116,17 +149,24 @@ function parseShortcutParamRows(schemaText: string): ShortcutParamRow[] | null {
   }
 }
 
-function buildShortcutParamSchema(rows: ShortcutParamRow[]): string {
+function buildShortcutParamSchema(rows: ShortcutParamRow[], previous: string): string {
   const clean = rows.filter(row => row.key.trim());
   if (clean.length === 0) return "{}";
   const properties: Record<string, unknown> = {};
   for (const row of clean) {
-    properties[row.key.trim()] = {
-      type: row.type,
-      ...(row.description.trim() ? { description: row.description.trim() } : {}),
-    };
+    const oldType = row.def?.type === "integer" ? "number" : String(row.def?.type ?? "string");
+    // 改了型別，舊的範圍和選項就不適用了
+    const def: Record<string, unknown> = oldType === row.type ? { ...row.def } : {};
+    def.type = def.type === "integer" ? "integer" : row.type;
+    const description = row.description.trim();
+    if (description) def.description = description;
+    else delete def.description;
+    properties[row.key.trim()] = def;
   }
-  return JSON.stringify({ type: "object", properties, required: clean.map(row => row.key.trim()) }, null, 2);
+  const required = [...new Set(clean.filter(row => row.required !== false).map(row => row.key.trim()))];
+  const base = parseBridgeActionParameterSchema(previous) ?? {};
+  delete base.required;
+  return JSON.stringify({ ...base, type: "object", properties, ...(required.length ? { required } : {}) }, null, 2);
 }
 
 function newDataItem(): BridgeDataItem {
@@ -236,11 +276,19 @@ export function RealityBridgeApp({ onClose, onNotice }: {
   const [shortcutActions, setShortcutActions] = useState<BridgeShortcutAction[]>(() => loadBridgeShortcutActions());
   const [editingShortcut, setEditingShortcut] = useState<BridgeShortcutAction | null>(null);
   const [recentCommands, setRecentCommands] = useState<ShortcutCommand[]>([]);
+  const [commandsError, setCommandsError] = useState("");
+  const commandsSeqRef = useRef(0);
   const [testingShortcut, setTestingShortcut] = useState(false);
   const [testResult, setTestResult] = useState<{ ok: boolean; text: string } | null>(null);
 
-  // 換一個動作/重新打開向導時清掉上次的測試結果
-  useEffect(() => { setTestResult(null); }, [editingShortcut?.id]);
+  // 換動作、重開精靈或改了送出的內容：上次的測試結果不算數，晚回來的也不再顯示
+  const testSeqRef = useRef(0);
+  useEffect(() => {
+    testSeqRef.current += 1;
+    setTestResult(null);
+    setTestingShortcut(false);
+  }, [editingShortcut?.id, editingShortcut?.shortcutName, editingShortcut?.deliveryMode,
+    editingShortcut?.parameterSchema, editingShortcut?.resultMode]);
   const [shortcutEmailStatus, setShortcutEmailStatus] = useState<ShortcutEmailStatus | null>(null);
   const [shortcutEmailInput, setShortcutEmailInput] = useState("");
   const [shortcutEmailCode, setShortcutEmailCode] = useState("");
@@ -290,14 +338,22 @@ export function RealityBridgeApp({ onClose, onNotice }: {
   }, []);
 
 
+  const loadCommands = useCallback(async () => {
+    const seq = ++commandsSeqRef.current;
+    try {
+      const commands = await loadRecentShortcutCommands(8);
+      if (seq !== commandsSeqRef.current) return;
+      setRecentCommands(commands);
+      setCommandsError("");
+    } catch (err) {
+      if (seq !== commandsSeqRef.current) return;
+      setCommandsError(readableError(err));
+    }
+  }, []);
+
   useEffect(() => {
-    if (tab !== "history") return;
-    let cancelled = false;
-    void loadRecentShortcutCommands(8)
-      .then(commands => { if (!cancelled) setRecentCommands(commands); })
-      .catch(() => undefined);
-    return () => { cancelled = true; };
-  }, [tab]);
+    if (tab === "history") void loadCommands();
+  }, [tab, loadCommands]);
 
   const refreshShortcutEmailStatus = useCallback(async () => {
     const response = await fetch("/api/push/shortcut-email", { credentials: "include", cache: "no-store" });
@@ -391,6 +447,7 @@ export function RealityBridgeApp({ onClose, onNotice }: {
       setShortcutEmailStatus(previous => previous ? { ...previous, recipient: "", verified: false } : null);
       setShortcutEmailInput("");
       setShortcutEmailCode("");
+      saveShortcutEmailReady(false);
       onNotice?.("接收郵箱已解綁");
     } catch (err) {
       onNotice?.(err instanceof Error ? err.message : String(err));
@@ -424,13 +481,21 @@ export function RealityBridgeApp({ onClose, onNotice }: {
     if (syncing) return;
     setSyncing(true);
     try {
+      // 「最近捷徑」頁的重新整理讀的是呼叫記錄，不是收件箱
+      if (tab === "history" && histSec === "commands") {
+        await loadCommands();
+        return;
+      }
       const count = await pollRealityBridgeNow();
       setFeed(loadBridgeFeed());
       onNotice?.(count > 0 ? `收到 ${count} 條新訊息` : "暫時沒有新訊息");
+    } catch (err) {
+      setFeed(loadBridgeFeed());
+      onNotice?.(`同步失敗：${readableError(err)}`);
     } finally {
       setSyncing(false);
     }
-  }, [syncing, onNotice]);
+  }, [syncing, tab, histSec, loadCommands, onNotice]);
 
   const saveEditing = useCallback(() => {
     if (!editing) return;
@@ -438,9 +503,21 @@ export function RealityBridgeApp({ onClose, onNotice }: {
       onNotice?.("請填寫要接收的訊號名");
       return;
     }
-    const name = editing.name.trim() || `當收到「${editing.matchType.trim()}」`;
+    const missing = processMissing(editing);
+    if (missing) {
+      onNotice?.(missing);
+      return;
+    }
+    const before = rules.find(rule => rule.id === editing.id);
+    // 自動取的名稱跟著訊號走；自己取的名稱不動
+    const stale = before && editing.name === autoRuleName(before.matchType);
+    const name = (stale ? "" : editing.name.trim()) || autoRuleName(editing.matchType);
     const cleaned: BridgeRule = { ...editing, name: name.slice(0, 30), matchType: editing.matchType.trim().slice(0, 60) };
-    const exists = rules.some(rule => rule.id === cleaned.id);
+    const exists = Boolean(before);
+    if (!exists && rules.length >= RULE_LIMIT) {
+      onNotice?.(`聯動最多 ${RULE_LIMIT} 條，請先刪掉不用的再新增`);
+      return;
+    }
     persistRules(exists ? rules.map(rule => rule.id === cleaned.id ? cleaned : rule) : [cleaned, ...rules]);
     setEditing(null);
     onNotice?.("聯動已儲存");
@@ -531,12 +608,20 @@ export function RealityBridgeApp({ onClose, onNotice }: {
       onNotice?.("名稱或標識與已有資料項重複");
       return;
     }
+    if (name === "檢視全部手機資料" || shortcutActions.some(action => action.name === name)) {
+      onNotice?.("名稱與現實橋已有動作重複");
+      return;
+    }
     const cleaned: BridgeDataItem = { ...editingItem, name, key, description: editingItem.description.trim().slice(0, 200) };
     const exists = dataItems.some(item => item.id === cleaned.id);
+    if (!exists && dataItems.length >= DATA_ITEM_LIMIT) {
+      onNotice?.(`資料項最多 ${DATA_ITEM_LIMIT} 個，請先刪掉不用的再新增`);
+      return;
+    }
     persistDataItems(exists ? dataItems.map(item => item.id === cleaned.id ? cleaned : item) : [...dataItems, cleaned]);
     setEditingItem(null);
     onNotice?.("資料項已儲存");
-  }, [editingItem, dataItems, persistDataItems, onNotice]);
+  }, [editingItem, dataItems, shortcutActions, persistDataItems, onNotice]);
 
   const saveEditingShortcut = useCallback(() => {
     if (!editingShortcut) return;
@@ -546,6 +631,11 @@ export function RealityBridgeApp({ onClose, onNotice }: {
     const parameterSchema = editingShortcut.parameterSchema.trim() || "{}";
     if (!name || !shortcutName || !description) {
       onNotice?.("工具名稱、捷徑名稱和用途說明都需要填寫");
+      return;
+    }
+    const paramKeys = paramRows.map(row => row.key.trim()).filter(Boolean);
+    if (!paramAdvanced && new Set(paramKeys).size < paramKeys.length) {
+      onNotice?.("參數名重複了，請改成不同的名字");
       return;
     }
     if (!parseBridgeActionParameterSchema(parameterSchema)) {
@@ -574,23 +664,29 @@ export function RealityBridgeApp({ onClose, onNotice }: {
       expiresInSeconds: Math.max(30, Math.min(900, Number(editingShortcut.expiresInSeconds) || 120)),
     };
     const exists = shortcutActions.some(item => item.id === cleaned.id);
+    if (!exists && shortcutActions.length >= SHORTCUT_LIMIT) {
+      onNotice?.(`快捷動作最多 ${SHORTCUT_LIMIT} 個，請先刪掉不用的再新增`);
+      return;
+    }
     persistShortcutActions(exists
       ? shortcutActions.map(item => item.id === cleaned.id ? cleaned : item)
       : [...shortcutActions, cleaned]);
     setEditingShortcut(null);
     onNotice?.("快捷動作已加入現實橋工具箱");
-  }, [editingShortcut, shortcutActions, dataItems, persistShortcutActions, onNotice]);
+  }, [editingShortcut, shortcutActions, dataItems, paramRows, paramAdvanced, persistShortcutActions, onNotice]);
 
   const testEditingShortcut = useCallback(async () => {
     if (!editingShortcut || testingShortcut) return;
     setTestingShortcut(true);
+    const seq = testSeqRef.current;
+    const report = (result: { ok: boolean; text: string }) => { if (seq === testSeqRef.current) setTestResult(result); };
     try {
       // "已傳送"只代表推送服務接收，舊裝置的殭屍訂閱也會計入——先把本裝置
       // 的訂閱強制重新整理一遍，保證測試通知一定包含當前手機。
       if (editingShortcut.deliveryMode !== "email" && !isShellEnvironment()) {
         const enabled = await enableOfflinePush();
         if (!enabled.ok) {
-          setTestResult({ ok: false, text: `本裝置推送訂閱未就緒：${enabled.error || "未知原因"}` });
+          report({ ok: false, text: `本裝置推送訂閱未就緒：${enabled.error || "未知原因"}` });
           return;
         }
       }
@@ -606,7 +702,7 @@ export function RealityBridgeApp({ onClose, onNotice }: {
       }
       const created = await createShortcutCommand(editingShortcut, args);
       if (created.delivered) {
-        setTestResult({
+        report({
           ok: true,
           text: editingShortcut.deliveryMode === "email"
             ? "測試郵件已傳送"
@@ -618,12 +714,12 @@ export function RealityBridgeApp({ onClose, onNotice }: {
         });
       } else {
         const detail = created.push?.error || created.email?.error || "";
-        setTestResult({ ok: false, text: `測試命令未能送達${detail ? `：${detail}` : "，請確認本裝置已開啟離線推送"}` });
+        report({ ok: false, text: `測試命令未能送達${detail ? `：${detail}` : "，請確認本裝置已開啟離線推送"}` });
       }
     } catch (err) {
-      setTestResult({ ok: false, text: err instanceof Error ? err.message : String(err) });
+      report({ ok: false, text: err instanceof Error ? err.message : String(err) });
     } finally {
-      setTestingShortcut(false);
+      if (seq === testSeqRef.current) setTestingShortcut(false);
     }
   }, [editingShortcut, testingShortcut]);
 
@@ -653,6 +749,10 @@ export function RealityBridgeApp({ onClose, onNotice }: {
     if (!editing) return;
     if (wizStep === 3 && !editing.matchType.trim()) {
       onNotice?.("請先填寫或點選一個訊號名");
+      return;
+    }
+    if (wizStep === 4 && processMissing(editing)) {
+      onNotice?.(processMissing(editing));
       return;
     }
     if (wizStep >= 6) {
@@ -720,10 +820,12 @@ export function RealityBridgeApp({ onClose, onNotice }: {
 
   /* 螢幕速聊嚮導：單例配置也沿用其他能力的「卡片 → 分步編輯」互動。 */
   const openScreenChatEditor = useCallback((existing: boolean) => {
-    setEditingScreenChat({
+    const draft = {
       enabled: existing ? screenChat.enabled : true,
       characterId: screenChat.characterId || pickDefaultCharacterId(characters),
-    });
+    };
+    wizardBaseRef.current = JSON.stringify(draft);
+    setEditingScreenChat(draft);
     setScreenWizStep(1);
     setScreenWizMax(existing ? 4 : 1);
   }, [screenChat, characters]);
@@ -750,6 +852,14 @@ export function RealityBridgeApp({ onClose, onNotice }: {
     setScreenWizMax(max => Math.max(max, next));
   }, [editingScreenChat, screenWizStep, personalScreenChatReady, personalPushActive, onNotice]);
 
+  // 換資料項、改標識或關掉精靈：讀到的內容作廢，晚回來的也不再顯示
+  const snapshotSeqRef = useRef(0);
+  useEffect(() => {
+    snapshotSeqRef.current += 1;
+    setDataSnapshot(null);
+    setDataSnapshotBusy(false);
+  }, [editingItem?.id, editingItem?.key]);
+
   /* 讀取雲端最新快照，驗證上傳鏈路是否打通 */
   const checkDataSnapshot = useCallback(async () => {
     if (!editingItem || dataSnapshotBusy) return;
@@ -759,13 +869,14 @@ export function RealityBridgeApp({ onClose, onNotice }: {
       return;
     }
     setDataSnapshotBusy(true);
+    const seq = snapshotSeqRef.current;
     try {
       const snapshot = await readBridgeStateSnapshot(config, key);
-      setDataSnapshot(snapshot ?? "none");
+      if (seq === snapshotSeqRef.current) setDataSnapshot(snapshot ?? "none");
     } catch (err) {
-      onNotice?.(err instanceof Error ? err.message : String(err));
+      if (seq === snapshotSeqRef.current) onNotice?.(err instanceof Error ? err.message : String(err));
     } finally {
-      setDataSnapshotBusy(false);
+      if (seq === snapshotSeqRef.current) setDataSnapshotBusy(false);
     }
   }, [editingItem, dataSnapshotBusy, config, onNotice]);
 
@@ -909,7 +1020,7 @@ export function RealityBridgeApp({ onClose, onNotice }: {
                 type="button"
                 className="rb-iconbtn"
                 onClick={() => void syncNow()}
-                disabled={syncing || !ready}
+                disabled={syncing || (histSec === "feed" && !ready)}
                 aria-label="重新整理"
               ><span className="rb-refresh" style={{ transform: `rotate(${spinTurns * 360}deg)` }}>{RB_ICON_REFRESH}</span></button>
             </div>
@@ -980,11 +1091,12 @@ export function RealityBridgeApp({ onClose, onNotice }: {
               ) : (
                 recentCommands.length === 0 ? (
                   <div className="rb-empty">
-                    <b>還沒有呼叫記錄</b>
-                    <p>角色呼叫快捷動作後，這裡會顯示每條命令的執行狀態。</p>
+                    <b>{commandsError ? "讀不到呼叫記錄" : "還沒有呼叫記錄"}</b>
+                    <p>{commandsError || "角色呼叫快捷動作後，這裡會顯示每條命令的執行狀態。"}</p>
                   </div>
-                ) : (
-                  recentCommands.map(command => (
+                ) : (<>
+                  {commandsError ? <p className="rb-hint">{commandsError}</p> : null}
+                  {recentCommands.map(command => (
                     <div className="rb-card rb-feed-item" key={command.id}>
                       <div className="rb-feed-head">
                         <span className="rb-type">{command.deliveryMode === "email" ? "郵件" : "推送"}</span>
@@ -999,8 +1111,8 @@ export function RealityBridgeApp({ onClose, onNotice }: {
                         </span>
                       </p>
                     </div>
-                  ))
-                )
+                  ))}
+                </>)
               )}
             </section>
           ) : null}
@@ -1570,7 +1682,7 @@ export function RealityBridgeApp({ onClose, onNotice }: {
             {wizStep === 6 ? (
               <div className="rb-wiz-page">
                 <div className="rb-wiz-summary">
-                  <b>{editing.name.trim() || `當收到「${editing.matchType.trim() || "……"}」`}</b>
+                  <b>{(editing.name !== autoRuleName(rules.find(rule => rule.id === editing.id)?.matchType ?? "") && editing.name.trim()) || `當收到「${editing.matchType.trim() || "……"}」`}</b>
                   <p>{summarize(editing)}</p>
                 </div>
                 <p className="rb-help">儲存後，在 iPhone 上執行一次對應的捷徑，再到「歷史」頁點右上角重新整理；看到這條資料出現，說明聯動已經生效。</p>
@@ -1722,14 +1834,14 @@ export function RealityBridgeApp({ onClose, onNotice }: {
                                 const value = event.target.value.replace(/[^a-zA-Z0-9_]/g, "");
                                 const rows = paramRows.map((r, i) => i === index ? { ...r, key: value } : r);
                                 setParamRows(rows);
-                                setEditingShortcut({ ...editingShortcut, parameterSchema: buildShortcutParamSchema(rows) });
+                                setEditingShortcut({ ...editingShortcut, parameterSchema: buildShortcutParamSchema(rows, editingShortcut.parameterSchema) });
                               }} />
                             <select value={row.type}
                               onChange={event => {
                                 const value = (event.target.value === "number" ? "number" : "string") as ShortcutParamRow["type"];
                                 const rows = paramRows.map((r, i) => i === index ? { ...r, type: value } : r);
                                 setParamRows(rows);
-                                setEditingShortcut({ ...editingShortcut, parameterSchema: buildShortcutParamSchema(rows) });
+                                setEditingShortcut({ ...editingShortcut, parameterSchema: buildShortcutParamSchema(rows, editingShortcut.parameterSchema) });
                               }}>
                               <option value="string">文本</option>
                               <option value="number">數字</option>
@@ -1738,13 +1850,13 @@ export function RealityBridgeApp({ onClose, onNotice }: {
                               onChange={event => {
                                 const rows = paramRows.map((r, i) => i === index ? { ...r, description: event.target.value } : r);
                                 setParamRows(rows);
-                                setEditingShortcut({ ...editingShortcut, parameterSchema: buildShortcutParamSchema(rows) });
+                                setEditingShortcut({ ...editingShortcut, parameterSchema: buildShortcutParamSchema(rows, editingShortcut.parameterSchema) });
                               }} />
                             <button type="button" className="rb-param-remove" aria-label="刪除參數"
                               onClick={() => {
                                 const rows = paramRows.filter((_, i) => i !== index);
                                 setParamRows(rows);
-                                setEditingShortcut({ ...editingShortcut, parameterSchema: buildShortcutParamSchema(rows) });
+                                setEditingShortcut({ ...editingShortcut, parameterSchema: buildShortcutParamSchema(rows, editingShortcut.parameterSchema) });
                               }}>−</button>
                           </div>
                         ))}
@@ -2022,7 +2134,7 @@ export function RealityBridgeApp({ onClose, onNotice }: {
         ) : null}
 
         {editingScreenChat ? (
-          <div className="rb-modal-mask" onClick={() => setEditingScreenChat(null)}>
+          <div className="rb-modal-mask" onClick={() => leaveWizard(editingScreenChat, () => setEditingScreenChat(null))}>
             <div className="rb-modal rb-editor" onClick={event => event.stopPropagation()}>
               <b className="rb-modal-title">設定螢幕速聊</b>
 

@@ -14,6 +14,7 @@ import {
   type BridgeOutboxEntry,
   type BridgeRule,
 } from "./types";
+import { bridgeTargets } from "./text";
 
 const BRIDGE_RULES_KEY = "ai_phone_reality_bridge_rules_v1";
 const BRIDGE_FEED_KEY = "ai_phone_reality_bridge_feed_v1";
@@ -62,7 +63,12 @@ export function loadBridgeSettings(): BridgeSettings {
 }
 
 export function saveBridgeSettings(settings: BridgeSettings): void {
+  const wasEnabled = loadBridgeSettings().enabled;
   kvSet(BRIDGE_SETTINGS_KEY, JSON.stringify(settings));
+  // 接收開關一變就通知同步器，關掉時雲端那份才清得掉
+  if (wasEnabled !== settings.enabled && typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent("reality-bridge-rules-updated"));
+  }
 }
 
 export function bridgeConnection(): { config: CloudBackupConfig; ready: boolean } {
@@ -83,7 +89,18 @@ export function loadBridgeRules(): BridgeRule[] {
 }
 
 export function saveBridgeRules(rules: BridgeRule[]): void {
-  kvSet(BRIDGE_RULES_KEY, JSON.stringify(rules.slice(0, 100)));
+  const stored = new Map(loadBridgeRules().map(rule => [rule.id, rule]));
+  const until = new Date().toISOString();
+  const next = rules.slice(0, 100).map(rule => {
+    const old = stored.get(rule.id);
+    if (!old) return rule;
+    const targets = bridgeTargets(old.actions);
+    const history = targets === bridgeTargets(rule.actions)
+      ? old.targetHistory
+      : [...(old.targetHistory ?? []), { until, targets }].slice(-10);
+    return history ? { ...rule, targetHistory: history } : rule;
+  });
+  kvSet(BRIDGE_RULES_KEY, JSON.stringify(next));
   // 離線聯動：規則變了通知同步器重新整理服務端快照
   if (typeof window !== "undefined") {
     window.dispatchEvent(new CustomEvent("reality-bridge-rules-updated"));
@@ -258,6 +275,8 @@ function readShortcutEmailReadyCache(): ShortcutEmailReadyCache | null {
     if (typeof parsed?.ready !== "boolean" || typeof parsed?.at !== "number") return null;
     // 換賬號後不復用上一個賬號的結論（快取無賬號維度會導致跨賬號誤判）
     if ((parsed.accountId || "") !== loadActiveAccountId()) return null;
+    // 時間比現在晚很多（手機時間調過）：當成過期，重新查一次
+    if (parsed.at - Date.now() > 5 * 60 * 1000) return null;
     return { ready: parsed.ready, at: parsed.at, accountId: parsed.accountId || "" };
   } catch {
     return null;
@@ -307,37 +326,45 @@ export async function readBridgeStateSnapshot(
   config: CloudBackupConfig,
   key: string,
 ): Promise<{ text: string; updatedAt?: string } | null> {
-  const blob = await getObject(config, `${BRIDGE_STATE_PREFIX}${key}.json`);
-  if (!blob) return null;
-  const text = (await blob.text()).slice(0, 4000);
+  // 先拿時間再讀內容：中間又上傳的話，內容只會比標的時間新，不會把舊內容說成剛更新
   let updatedAt: string | undefined;
   try {
     const objects = await listObjects(config, BRIDGE_STATE_PREFIX, 100);
     updatedAt = objects.find(obj => obj.name === `${key}.json`)?.updatedAt;
   } catch { /* 拿不到更新時間就不帶 */ }
-  return { text, updatedAt };
+  const blob = await getObject(config, `${BRIDGE_STATE_PREFIX}${key}.json`);
+  if (!blob) return null;
+  return { text: clipText(await blob.text(), 4000), updatedAt };
 }
 
-/** 讀取全部狀態快照（「檢視全部手機資料」用） */
+/**
+ * 讀取全部狀態快照。
+ * 不給 limit＝「檢視全部手機資料」給角色看的：只給資料項清單裡還在的。
+ * 給 limit＝自定義 APP 讀取：照雲端上有的給。
+ */
 export async function readAllBridgeStateSnapshots(
   config: CloudBackupConfig,
-  limit = 12,
+  limit?: number,
 ): Promise<Array<{ key: string; text: string; updatedAt?: string }>> {
+  const listed = limit === undefined ? new Set(loadBridgeDataItems().map(item => `${item.key}.json`)) : null;
   const objects = (await listObjects(config, BRIDGE_STATE_PREFIX, 100))
-    .filter(obj => obj.name.endsWith(".json"))
-    .slice(0, limit);
+    .filter(obj => obj.name.endsWith(".json") && (!listed || listed.has(obj.name)))
+    .slice(0, limit ?? 30);
   const out: Array<{ key: string; text: string; updatedAt?: string }> = [];
+  let failed = 0;
   for (const obj of objects) {
     try {
       const blob = await getObject(config, BRIDGE_STATE_PREFIX + obj.name);
       if (!blob) continue;
       out.push({
         key: obj.name.replace(/\.json$/, ""),
-        text: (await blob.text()).slice(0, 800),
+        text: clipText(await blob.text(), 800),
         updatedAt: obj.updatedAt,
       });
-    } catch { /* 單個快照讀失敗不影響其餘 */ }
+    } catch { failed += 1; /* 單個快照讀失敗不影響其餘 */ }
   }
+  // 一份都沒讀到不能當成「手機沒有上傳過」
+  if (failed > 0 && out.length === 0) throw new Error("手機資料讀取失敗，請稍後再試");
   return out;
 }
 
@@ -413,6 +440,26 @@ export function appendBridgeFeed(entry: BridgeFeedEntry): void {
   kvSet(BRIDGE_FEED_KEY, JSON.stringify(next));
 }
 
+export const BRIDGE_PAUSED_NOTE = "暫停中，恢復後再處理";
+
+/** 暫停時收下的那一筆補跑完：併回原本那一筆，一次接收只算一筆 */
+export function completeBridgeFeed(entry: BridgeFeedEntry, ruleNames: string[]): void {
+  const feed = loadBridgeFeed();
+  const done = new Set(ruleNames.map(name => `「${name}」${BRIDGE_PAUSED_NOTE}`));
+  const at = feed.findIndex(old => old.id === entry.id && old.type === entry.type && old.payload === entry.payload
+    && old.actions.some(action => done.has(action)));
+  if (at < 0) return appendBridgeFeed(entry);
+  const old = feed[at];
+  feed[at] = {
+    ...old,
+    rules: [...new Set([...old.rules, ...entry.rules])],
+    actions: [...old.actions.filter(action => !done.has(action)), ...entry.actions],
+    processed: entry.processed ?? old.processed,
+    error: entry.error ?? old.error,
+  };
+  kvSet(BRIDGE_FEED_KEY, JSON.stringify(feed));
+}
+
 export function clearBridgeFeed(): void {
   kvSet(BRIDGE_FEED_KEY, "[]");
 }
@@ -421,19 +468,37 @@ export function clearBridgeFeed(): void {
 
 const PAYLOAD_MAX = 8000;
 
-/** 太長時先把裡面的長文字截短，整份還是讀得懂的 JSON；真的塞不下才從尾巴截 */
+/** 清單和欄位只留前面幾個，並寫明少了多少 */
+function trimPayload(value: unknown, keep: number): unknown {
+  if (typeof value === "string") return value.length > 80 ? `${clipText(value, 80)}…` : value;
+  if (!value || typeof value !== "object") return value;
+  if (Array.isArray(value)) {
+    const head = value.slice(0, keep).map(item => trimPayload(item, keep));
+    return value.length > keep ? [...head, `…另有 ${value.length - keep} 項沒有放進來`] : head;
+  }
+  const entries = Object.entries(value);
+  const head = entries.slice(0, keep).map(([key, item]) => [key, trimPayload(item, keep)]);
+  if (entries.length > keep) head.push(["…", `另有 ${entries.length - keep} 欄沒有放進來`]);
+  return Object.fromEntries(head);
+}
+
+/** 太長時先把裡面的長文字截短，再少放幾項，整份一直是讀得懂的 JSON */
 function packPayload(payload: unknown): string {
   for (const max of [Infinity, 2000, 400, 80]) {
     const text = JSON.stringify(payload, (_key, value) => typeof value === "string" && value.length > max ? `${clipText(value, max)}…` : value);
     if (text.length <= PAYLOAD_MAX) return text;
   }
-  return clipText(JSON.stringify(payload), PAYLOAD_MAX);
+  for (const keep of [1000, 300, 100, 30, 10, 3, 1]) {
+    const text = JSON.stringify(trimPayload(payload, keep));
+    if (text.length <= PAYLOAD_MAX) return text;
+  }
+  return JSON.stringify("內容太長，沒有放進來");
 }
 
 export function parseBridgeItem(name: string, text: string): BridgeItem | null {
   try {
     const parsed = JSON.parse(text) as Record<string, unknown>;
-    const type = String(parsed.type ?? "").trim().slice(0, 60);
+    const type = clipText(String(parsed.type ?? "").trim(), 60);
     if (!type) return null;
     const rawPayload = parsed.payload;
     const payload = typeof rawPayload === "string"
@@ -460,7 +525,10 @@ export function loadBridgeWaiting(): BridgeWaiting[] {
   try { const list: unknown = JSON.parse(kvGet(BRIDGE_WAITING_KEY) || "[]"); return Array.isArray(list) ? list.filter(entry => entry?.item?.id && Array.isArray(entry.ruleIds)) as BridgeWaiting[] : []; } catch { return []; }
 }
 export function addBridgeWaiting(entry: BridgeWaiting): void {
-  kvSet(BRIDGE_WAITING_KEY, JSON.stringify([...loadBridgeWaiting().filter(old => old.item.id !== entry.item.id), entry]));
+  // 同一秒的兩個檔案可能同名：內容也一樣才算同一筆
+  const same = ({ item }: BridgeWaiting) => item.id === entry.item.id && item.type === entry.item.type
+    && item.payload === entry.item.payload && item.createdAt === entry.item.createdAt;
+  kvSet(BRIDGE_WAITING_KEY, JSON.stringify([...loadBridgeWaiting().filter(old => !same(old)), entry]));
 }
 /** 先拿掉再處理：處理到一半關掉也不會同一筆再送一次 */
 export function takeBridgeWaiting(): BridgeWaiting | null {
@@ -470,19 +538,28 @@ export function takeBridgeWaiting(): BridgeWaiting | null {
   return first;
 }
 
+/** 讀不懂的收件檔留在雲端給使用者查；這次開著 App 期間記住，不重複下載 */
+const unreadableInbox = new Set<string>();
+
 export async function pullBridgeInbox(config: CloudBackupConfig, limit = 30): Promise<BridgeItem[]> {
-  const objects = await listObjects(config, BRIDGE_INBOX_PREFIX, limit);
+  // 多列幾筆，留著的壞檔才不會把後面的擋住
+  const objects = await listObjects(config, BRIDGE_INBOX_PREFIX, limit + unreadableInbox.size);
   const items: BridgeItem[] = [];
   for (const obj of objects) {
     if (!obj.name || obj.name.endsWith("/")) continue;
     const path = BRIDGE_INBOX_PREFIX + obj.name;
+    const version = `${path}@${obj.updatedAt ?? ""}`;
+    if (unreadableInbox.has(version)) continue;
     try {
       const blob = await getObject(config, path);
       if (!blob) continue;
-      const text = await blob.text();
-      if (!(await claimObject(config, path))) continue;
-      const item = parseBridgeItem(obj.name, text);
-      if (item) items.push(item);
+      const item = parseBridgeItem(obj.name, await blob.text());
+      if (!item) {
+        unreadableInbox.add(version);
+        console.warn("[現實橋] 收件箱有一筆讀不懂，先留在雲端", path);
+        continue;
+      }
+      if (await claimObject(config, path)) items.push(item);
     } catch (err) {
       console.warn("[現實橋] 收件箱條目認領失敗，留待下次", path, err);
     }
@@ -508,12 +585,13 @@ async function serializeBridgeOutboxMutation<T>(mutation: () => Promise<T>): Pro
 async function loadBridgeOutboxQueue(config: CloudBackupConfig): Promise<BridgeOutboxEntry[]> {
   const blob = await getObject(config, BRIDGE_OUTBOX_QUEUE_PATH);
   if (!blob) return [];
-  try {
-    const parsed = JSON.parse(await blob.text()) as unknown;
-    return Array.isArray(parsed) ? parsed as BridgeOutboxEntry[] : [];
-  } catch {
-    return [];
-  }
+  const text = await blob.text();
+  if (!text.trim()) return [];
+  let parsed: unknown;
+  try { parsed = JSON.parse(text); } catch { parsed = null; }
+  // 讀不懂不能當成空的：接著寫入會把原本排著的蓋掉
+  if (!Array.isArray(parsed)) throw new Error("現實橋發件箱的內容讀不懂，沒有覆寫；清空發件箱後可以再試");
+  return parsed as BridgeOutboxEntry[];
 }
 
 export async function appendBridgeOutbox(
@@ -541,11 +619,7 @@ export async function appendBridgeOutbox(
 }
 
 export async function readBridgeOutbox(config: CloudBackupConfig): Promise<BridgeOutboxEntry[]> {
-  try {
-    return await loadBridgeOutboxQueue(config);
-  } catch {
-    return [];
-  }
+  return loadBridgeOutboxQueue(config);
 }
 
 export async function clearBridgeOutbox(config: CloudBackupConfig): Promise<void> {
