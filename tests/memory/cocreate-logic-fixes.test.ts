@@ -147,7 +147,7 @@ test("等搭檔寫的時候刪掉前面的章，搭檔追加的字留著，章�
     const { mergeCoCreateInBackground: merge } = await import("../../lib/cocreate-keep");
     const sent = three();
     const written = go(sent, "追加", "章節/02/正文", { content: "新" }).session;
-    assert.match(written.chapters[1].content, /新/);
+    assert.match(written.chapters[1].content ?? "", /新/);
     assert.deepEqual(seen(merge(drop(sent, 0), sent, written)), [`01 ${written.chapters[1].content}`, "02 丙"]);
     // 兩邊各刪一章，剩下的照順序接
     assert.deepEqual(seen(merge(drop(sent, 1), sent, go(sent, "刪除", "章節/01").session)), ["01 丙"]);
