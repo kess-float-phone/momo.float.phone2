@@ -57,7 +57,7 @@ export function breakVnLine(shown: string, full: string): string {
   const length = Array.from(full).length;
   if (length < 14 || length > 40) return shown;
   const first = full.match(/^[^。！？]{3,18}[。！？]+[」』]?/)?.[0].length ?? 0;
-  return first && first < full.length && shown.length > first ? `${shown.slice(0, first)}\n${shown.slice(first)}` : shown;
+  return first && first < full.length && !/^\s*\n/.test(full.slice(first)) && shown.length > first ? `${shown.slice(0, first)}\n${shown.slice(first)}` : shown;
 }
 
 export type VnTone = "light" | "dark";

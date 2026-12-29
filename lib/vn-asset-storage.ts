@@ -227,16 +227,19 @@ export function getVnSpriteLayout(key: string, characterId?: string): VnAssetLay
 
 // ── Prompt injection helpers ──
 
+/** 「暫無」代表清單是空的；真的只有一個叫「暫無」的素材時尾端多一個空格，免得被當成沒有 */
+function assetNameList(names: string[]): string {
+  if (names.length === 0) return "暫無";
+  const list = names.join("，");
+  return list === "暫無" ? `${list} ` : list;
+}
+
 export function getVnSceneNames(characterId: string): string {
-  const scenes = loadVnScenes(characterId);
-  if (scenes.length === 0) return "暫無";
-  return scenes.map((s) => s.name).join("，");
+  return assetNameList(loadVnScenes(characterId).map((s) => s.name));
 }
 
 export function getVnSpriteNames(characterId: string): string {
-  const sprites = loadVnSprites(characterId);
-  if (sprites.length === 0) return "暫無";
-  return sprites.map((s) => s.key).join("，");
+  return assetNameList(loadVnSprites(characterId).map((s) => s.key));
 }
 
 // ── Rendering helpers ──

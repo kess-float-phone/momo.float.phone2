@@ -57,7 +57,7 @@ export function VnDeleteDialog({ characterId, characterName, chapterId, onClose 
   const heading = `第 ${scope.position} 章`;
   const title = scope.title?.trim() ?? "";
   // 自動取的章名就是「第幾章」，不用寫兩次
-  const chapterName = title && !/^第[零一二三四五六七八九十]+章$/.test(title) ? `${heading}「${title}」` : heading;
+  const chapterName = title && !/^第[零一二三四五六七八九十百]+章$/.test(title) ? `${heading}「${title}」` : heading;
   return (
     <ConfirmDialog
       title={chapterId ? "刪除這一章？" : "刪除這篇漫卷？"}

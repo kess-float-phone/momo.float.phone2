@@ -1,25 +1,35 @@
 // 漫卷回顧的編輯：只把每一幕的字拿出來改，<scene> 標籤、場景、立繪、選項原樣留著。
-import { decodeXmlEntities, escapeXmlText } from "./vn-parser";
+import { decodeXmlEntities, escapeXmlText, maskVnHidden, splitVnTalkLine } from "./vn-parser";
 
 export type VnEditPart = { speaker?: string; text: string };
 
 type Slot = { start: number; end: number; lead: string; trail: string; part: VnEditPart };
 
+// 一行一格，跟播放時的分法一樣
 function findSlots(raw: string): Slot[] {
   const slots: Slot[] = [];
-  for (const match of raw.matchAll(/(<scene(?:\s+[^>]*)?>)([\s\S]*?)<\/scene>/gi)) {
-    const inner = match[2].trim();
-    if (!inner) continue;
-    const start = match.index + match[1].length + match[2].indexOf(inner);
-    const text = decodeXmlEntities(inner);
-    const line = text.match(/^([^\n]+?)(\|["“「])([^\n]+)(["”」])$/);
-    slots.push({
-      start,
-      end: start + inner.length,
-      lead: line ? line[1] + line[2] : "",
-      trail: line ? line[4] : "",
-      part: line ? { speaker: line[1].trim(), text: line[3] } : { text },
-    });
+  // 想法和數值不會播出來，也不列出來改；位置和原文一樣長
+  for (const match of maskVnHidden(raw).matchAll(/(<scene(?:\s+[^>]*)?>)([\s\S]*?)<\/scene>/gi)) {
+    const literal = /\stype\s*=\s*"narration"/.test(match[1]);
+    for (const row of match[2].matchAll(/[^\r\n]+/g)) {
+      let from = 0;
+      for (const piece of literal ? [row[0]] : splitVnTalkLine(row[0])) {
+        const at = row[0].indexOf(piece, from);
+        from = at + piece.length;
+        const inner = piece.trim();
+        if (!inner) continue;
+        const start = match.index + match[1].length + row.index + at + piece.indexOf(inner);
+        const text = decodeXmlEntities(inner);
+        const line = literal ? null : text.match(/^((?:[^|｜]|[|｜](?!\s*["“「]))+)([|｜]\s*["“「])(.+)(["”」])$/);
+        slots.push({
+          start,
+          end: start + inner.length,
+          lead: line ? line[1] + line[2] : "",
+          trail: line ? line[4] : "",
+          part: line ? { speaker: line[1].trim(), text: line[3] } : { text },
+        });
+      }
+    }
   }
   return slots;
 }

@@ -397,6 +397,8 @@
   background: var(--vn-ui-panel); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px);
   box-shadow: 0 8px 26px rgb(22 36 44 / 9%); transform-origin: 90% 0; animation: vn-menu-in 180ms ease both;
 }
+/* 視窗很矮時選單自己捲，最後一項才按得到 */
+.vn-menu { box-sizing: border-box; max-height: calc(100% - var(--page-header-safe-top, 48px) - var(--page-header-content-height, 42px) - 8px); overflow-y: auto; }
 .vn-menu button { display: flex; align-items: center; gap: 11px; width: 100%; min-height: 46px; padding: 0 16px; border: 0; background: none; color: var(--vn-ink); font: inherit; font-size: calc(14px * var(--app-text-scale, 1)); letter-spacing: .05em; text-align: left; cursor: pointer; }
 .vn-menu button + button { border-top: 1px solid var(--vn-ui-border); }
 .vn-menu button:active { opacity: .55; }
@@ -406,6 +408,9 @@
 
 .vn-dialogue { position: absolute; left: 13px; right: 13px; bottom: calc(var(--vn-safe) + 62px); z-index: 10; transition: opacity 300ms ease, transform 300ms ease; }
 .vn-dialogue[data-input] { bottom: calc(var(--vn-safe) + 10px); }
+/* 選項很多時：框最高只到標題列下面，裡面自己捲（沒超過時跟原本一樣） */
+.vn-dialogue[data-input] { display: flex; flex-direction: column; max-height: calc(100% - var(--vn-safe) - 10px - var(--page-header-safe-top, 48px) - var(--page-header-content-height, 42px) - 24px); }
+.vn-dialogue[data-input] .vn-dialogue-inner { min-height: min(116px, 100%); overflow-y: auto; }
 .vn-dialogue-hidden { opacity: 0; transform: translateY(16px); pointer-events: none; }
 .vn-dialogue-inner { position: relative; box-sizing: border-box; min-height: 116px; padding: 9px 20px 26px; background: var(--vn-box-bg); border: 1px solid var(--vn-box-border); border-radius: var(--vn-box-radius); box-shadow: var(--vn-box-glow); }
 .vn-name { display: flex; align-items: center; gap: 10px; min-height: 29px; margin: 0 34px 0 -5px; font-size: calc(14.4px * var(--app-text-scale, 1)); letter-spacing: .04em; color: var(--vn-name-color); }

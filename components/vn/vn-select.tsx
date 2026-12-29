@@ -9,6 +9,7 @@ import { visibleCharacters } from "@/lib/character-view";
 import { NoOneHere } from "@/components/ui/no-one-here";
 import { DEFAULT_VN_SUMMARY_PROMPT } from "@/lib/vn-engine";
 import { DEFAULT_VN_BILINGUAL_PROMPT } from "@/lib/bilingual-prompt-defaults";
+import { usePageDraft } from "@/lib/use-page-draft";
 import { loadMemoryConfig, saveMemoryConfig } from "@/lib/memory-storage";
 import { getVnStorageVersion, loadVnConfig, loadVnSessions, saveVnConfig, subscribeVnStorage } from "@/lib/vn-storage";
 import { Toggle } from "@/components/ui/form";
@@ -26,6 +27,17 @@ interface VnSelectProps {
 
 type VnPromptPanel = "summary" | "bilingual";
 
+/** 提示詞改到一半的內容：空陣列＝沒改過（改成空白也算改過） */
+const NO_DRAFT: string[] = [];
+
+const loadPickable = () => visibleCharacters("vnmode", loadCharacters()).map((c) => ({
+  id: c.id,
+  name: c.name,
+  // 照整個字截，表情不會切成一半
+  subtitle: Array.from(c.personality ?? "").slice(0, 20).join("") || undefined,
+  avatar: c.avatar || undefined,
+}));
+
 /** 主題：代號不變（舊設定照用），名稱和小圓點照現在的玻璃色 */
 const VN_THEMES = [
   { id: "default", name: "原色", color: "linear-gradient(135deg, #f3f6f7 50%, #37434d 50%)" },
@@ -41,27 +53,27 @@ export function VnSelect({ onClose, onSelect, vnTheme, onThemeChange, onOpenAsse
   const scrollRef = useRef<HTMLDivElement>(null);
   const [showSettings, setShowSettings] = useState(false);
   const [, refreshStyle] = useState(0);
-  const [editingPrompt, setEditingPrompt] = useState("");
+  const [savedSummary, setSavedSummary] = useState("");
+  const [summaryDraft, setSummaryDraft] = usePageDraft("vn-summary-prompt", NO_DRAFT);
   const [expandedPromptPanel, setExpandedPromptPanel] = useState<VnPromptPanel | null>(null);
   const [bilingualTranslationEnabled, setBilingualTranslationEnabled] = useState(() => loadVnConfig("bilingualTranslationEnabled") !== "0");
   const [collapseBilingualTranslation, setCollapseBilingualTranslation] = useState(() => loadVnConfig("collapseBilingualTranslation") !== "0");
-  const [bilingualTranslationPrompt, setBilingualTranslationPrompt] = useState(() => loadVnConfig("bilingualTranslationPrompt") || DEFAULT_VN_BILINGUAL_PROMPT);
+  const [savedBilingual, setSavedBilingual] = useState("");
+  const [bilingualDraft, setBilingualDraft] = usePageDraft("vn-bilingual-prompt", NO_DRAFT);
+  const editingPrompt = summaryDraft[0] ?? savedSummary;
+  const bilingualTranslationPrompt = bilingualDraft[0] ?? savedBilingual;
+  const editSummary = (value: string) => setSummaryDraft(value === savedSummary ? NO_DRAFT : [value]);
+  const editBilingual = (value: string) => setBilingualDraft(value === savedBilingual ? NO_DRAFT : [value]);
 
   const currentTheme = vnTheme || "default";
-  const characters = useMemo(() => {
-    return visibleCharacters("vnmode", loadCharacters()).map((c) => ({
-      id: c.id,
-      name: c.name,
-      subtitle: c.personality?.slice(0, 20) || undefined,
-      avatar: c.avatar || undefined,
-    }));
-  }, []);
+  const [characters, setCharacters] = useState(loadPickable);
 
   const storageVersion = useSyncExternalStore(subscribeVnStorage, getVnStorageVersion, getVnStorageVersion);
   const chaptersByCharacter = useMemo(() => new Map(
     loadVnSessions().map(session => [session.characterId, session.chapters])
+  // 展開卡片時也重讀：別處新開的章不會改版本號
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  ), [storageVersion]);
+  ), [storageVersion, activeId]);
   const [deleting, setDeleting] = useState<{ id: string; name: string } | null>(null);
 
   useLayoutEffect(() => {
@@ -75,27 +87,42 @@ export function VnSelect({ onClose, onSelect, vnTheme, onThemeChange, onOpenAsse
     list.scrollLeft += cardRect.left + cardRect.width / 2 - (listRect.left + listRect.width / 2);
   }, [activeId]);
 
+  /** 進去之前再看一次：畫面開著的期間角色可能已經刪掉或隱藏 */
+  const enter = (id: string) => {
+    const now = loadPickable();
+    if (now.some((c) => c.id === id)) onSelect(id);
+    else setCharacters(now);
+  };
+
   const handleSelect = (id: string) => {
     if (activeId === id) {
-      onSelect(id);
+      enter(id);
     } else {
       setActiveId(id);
     }
   };
 
   const openSettings = () => {
-    setEditingPrompt(loadMemoryConfig().vnSummaryPrompt?.trim() || DEFAULT_VN_SUMMARY_PROMPT);
+    setSavedSummary(loadMemoryConfig().vnSummaryPrompt?.trim() || DEFAULT_VN_SUMMARY_PROMPT);
+    setSavedBilingual(loadVnConfig("bilingualTranslationPrompt") || DEFAULT_VN_BILINGUAL_PROMPT);
     setExpandedPromptPanel(null);
     setShowSettings(true);
   };
 
   const resetCurrentPrompt = () => {
-    if (expandedPromptPanel === "bilingual" && bilingualTranslationEnabled) {
-      setBilingualTranslationPrompt(DEFAULT_VN_BILINGUAL_PROMPT);
-      saveVnConfig("bilingualTranslationPrompt", DEFAULT_VN_BILINGUAL_PROMPT);
-      return;
-    }
-    setEditingPrompt(DEFAULT_VN_SUMMARY_PROMPT);
+    if (expandedPromptPanel === "bilingual" && bilingualTranslationEnabled) editBilingual(DEFAULT_VN_BILINGUAL_PROMPT);
+    else if (expandedPromptPanel === "summary") editSummary(DEFAULT_VN_SUMMARY_PROMPT);
+    // 兩個都收著：先打開讓她看到會改哪一個，不直接動
+    else setExpandedPromptPanel("summary");
+  };
+
+  // 只寫這次改過的，不把別處剛改的蓋回去
+  const savePrompts = () => {
+    if (summaryDraft.length) saveMemoryConfig({ ...loadMemoryConfig(), vnSummaryPrompt: summaryDraft[0].trim() });
+    if (bilingualDraft.length) saveVnConfig("bilingualTranslationPrompt", bilingualDraft[0].trim());
+    setSummaryDraft(NO_DRAFT);
+    setBilingualDraft(NO_DRAFT);
+    setShowSettings(false);
   };
 
   const openAssetsPage = () => {
@@ -147,7 +174,7 @@ export function VnSelect({ onClose, onSelect, vnTheme, onThemeChange, onOpenAsse
                   </span>
                 </button>
                 {active && <StyleChoice app="vn" className="vns-styles" value={savedAppStyle("vn", char.id).id} onChange={id => { saveAppStyle("vn", char.id, id); refreshStyle(n => n + 1); }} />}
-                {active && <button className="vns-enter" onClick={() => onSelect(char.id)}>開始</button>}
+                {active && <button className="vns-enter" onClick={() => enter(char.id)}>開始</button>}
                 {active && latest && <button type="button" className="vns-delete" onClick={() => setDeleting({ id: char.id, name: char.name })}>刪除這篇</button>}
               </div>
             );
@@ -212,7 +239,7 @@ export function VnSelect({ onClose, onSelect, vnTheme, onThemeChange, onOpenAsse
                     aria-expanded={expandedPromptPanel === "summary"}
                     onClick={() => setExpandedPromptPanel(prev => prev === "summary" ? null : "summary")}
                   >
-                    <span className="vns-prompt-title">歸檔總結提示詞</span>
+                    <span className="vns-prompt-title">歸檔總結提示詞{summaryDraft.length ? "（未儲存）" : ""}</span>
                     <ChevronDown className="vns-prompt-chevron" size={17} strokeWidth={1.2} />
                   </button>
                   {expandedPromptPanel === "summary" && (
@@ -220,7 +247,7 @@ export function VnSelect({ onClose, onSelect, vnTheme, onThemeChange, onOpenAsse
                       <div className="vns-prompt-helper">
                         漫卷章節歸檔時使用。可用變數：{"{{char}}"} 角色名、{"{{user}}"} 使用者名稱。
                       </div>
-                      <textarea aria-label="歸檔總結提示詞" value={editingPrompt} onChange={(e) => setEditingPrompt(e.target.value)} />
+                      <textarea aria-label="歸檔總結提示詞" value={editingPrompt} onChange={(e) => editSummary(e.target.value)} />
                     </div>
                   )}
                 </div>
@@ -233,7 +260,7 @@ export function VnSelect({ onClose, onSelect, vnTheme, onThemeChange, onOpenAsse
                       aria-expanded={expandedPromptPanel === "bilingual"}
                       onClick={() => setExpandedPromptPanel(prev => prev === "bilingual" ? null : "bilingual")}
                     >
-                      <span className="vns-prompt-title">雙語提示詞</span>
+                      <span className="vns-prompt-title">雙語提示詞{bilingualDraft.length ? "（未儲存）" : ""}</span>
                       <ChevronDown className="vns-prompt-chevron" size={17} strokeWidth={1.2} />
                     </button>
                     {expandedPromptPanel === "bilingual" && (
@@ -245,10 +272,7 @@ export function VnSelect({ onClose, onSelect, vnTheme, onThemeChange, onOpenAsse
                           rows={7}
                           aria-label="雙語提示詞"
                           value={bilingualTranslationPrompt}
-                          onChange={(e) => {
-                            setBilingualTranslationPrompt(e.target.value);
-                            saveVnConfig("bilingualTranslationPrompt", e.target.value);
-                          }}
+                          onChange={(e) => editBilingual(e.target.value)}
                         />
                       </div>
                     )}
@@ -265,12 +289,7 @@ export function VnSelect({ onClose, onSelect, vnTheme, onThemeChange, onOpenAsse
               >
                 恢復預設提示詞
               </button>
-              <button type="button" className="vns-settings-action vns-settings-action-primary" onClick={() => {
-                const config = loadMemoryConfig();
-                saveMemoryConfig({ ...config, vnSummaryPrompt: editingPrompt.trim() });
-                saveVnConfig("bilingualTranslationPrompt", bilingualTranslationPrompt.trim());
-                setShowSettings(false);
-              }}>儲存</button>
+              <button type="button" className="vns-settings-action vns-settings-action-primary" onClick={savePrompts}>儲存</button>
             </div>
           </div>
         </div>

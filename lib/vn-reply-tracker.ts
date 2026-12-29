@@ -24,6 +24,20 @@ export function endVnReply(key: string): void {
   emit();
 }
 
+/** 這個分頁正在等別的分頁那把鎖：畫面重新建立也不能再送 */
+const claiming = new Set<string>();
+
+/**
+ * 寫使用者那句之前先佔位：同一章一次只送一份（含別的分頁，遇到會先問）。
+ * null＝這裡已經在送。沒有瀏覽器鎖時直接回放開的函式，不必等。
+ */
+export function claimVnReply(key: string): (() => void) | Promise<(() => void) | null> | null {
+  if (running.has(key) || claiming.has(key)) return null;
+  if (typeof navigator === "undefined" || !(navigator as { locks?: unknown }).locks) return () => undefined;
+  claiming.add(key);
+  return claimAcrossTabs(`vn-reply:${key}`, { ask: true }).finally(() => claiming.delete(key));
+}
+
 const writeLock = (sessionId: string) => `vn-write:${sessionId}`;
 
 /** 寫回應的時候拿著：別的分頁要刪這一篇時看得到。拿不到也照常寫 */

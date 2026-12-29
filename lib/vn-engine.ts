@@ -25,16 +25,18 @@ import { buildCalendarScheduleMarker } from "./calendar-storage";
 import { characterWeekStart } from "./char-routine";
 import { createBuiltinPreset } from "./builtin-preset";
 import { unwrapModelFence } from "./model-wrap";
-import { closeVnMarkup, parseVnResponse } from "./vn-parser";
+import { closeVnMarkup, decodeXmlEntities, parseVnResponse, stripVnThinking } from "./vn-parser";
+import { clipTail, clipText } from "./clip-text";
+import { assertCharacterHere } from "./gone";
 import type { VnMessage } from "./vn-storage";
 import { findVnChapter } from "./vn-chapter";
-import { createOrGetVnSession, formatBeatsForPrompt, loadVnConfig } from "./vn-storage";
+import { createOrGetVnSession, formatBeatsForPrompt, loadVnConfig, loadVnMessages, loadVnSessions } from "./vn-storage";
 import { DEFAULT_VN_BILINGUAL_PROMPT, resolveBilingualPrompt } from "./bilingual-prompt-defaults";
 
 export const DEFAULT_VN_SUMMARY_PROMPT = "以下是{{char}}與{{user}}在漫卷模式中的一章對話。請用200字以內的台灣繁體中文總結這一章的關鍵劇情、關係變化和情感走向。";
 /** 設定頁存過沒改的舊出廠原文：當成沒自訂 */
 const LEGACY_VN_SUMMARY_PROMPT = DEFAULT_VN_SUMMARY_PROMPT.replace("台灣繁體中文", "中文");
-import { getVnSceneNames, getVnSpriteNames } from "./vn-asset-storage";
+import { getVnSceneNames, getVnSpriteNames, loadVnScenes, loadVnSprites } from "./vn-asset-storage";
 import type { ChatMessage } from "./chat-storage";
 import type { VnFrame, VnOptions } from "./vn-types";
 import { simpleLLMCall } from "./api-helpers";
@@ -118,8 +120,24 @@ export async function generateVnCompletion(
     throw new ChatEngineError(`Character not found: ${characterId}`);
   }
 
-  const { apiConfig, preset, regexes, worldBooks } = resolveVnConfigs(characterId);
-  const llmMessages = await buildVnPromptMessages(characterId, history, preset, regexes, worldBooks);
+  assertOwnHistory(characterId, history);
+
+  // 組裝要等一下：等完設定或原文變了就照新的重組，送出的不能是已經解除、刪掉的東西
+  const atStart = storedContents(history);
+  let configs = resolveVnConfigs(characterId);
+  let llmMessages: LLMMessage[] = [];
+  const recalled: VnRecalled = {};
+  for (let attempt = 0; ; attempt += 1) {
+    if (attempt === 3) throw new ChatEngineError("送出前內容一直在變，這次沒有送出，請再試一次");
+    const live = liveHistory(history, atStart);
+    const stamp = sendStamp(characterId, configs, live);
+    // 重寫舊章時送進來的前文停在那一章，節拍跟著那一章
+    llmMessages = await buildVnPromptMessages(characterId, live, configs.preset, configs.regexes, configs.worldBooks, live.at(-1)?.chapterIndex, recalled);
+    assertCharacterHere(characterId);
+    configs = resolveVnConfigs(characterId);
+    if (sendStamp(characterId, configs, liveHistory(history, atStart)) === stamp) break;
+  }
+  const { apiConfig, preset, regexes } = configs;
 
   const rawOutput = await sendLLMRequest(apiConfig, preset, llmMessages, regexes, {
     characterName: character.name,
@@ -143,12 +161,22 @@ export async function generateVnCompletion(
   };
 }
 
+/** 這次查到的記憶：送出前重組時沿用，不再查一次（查詢也會用到 API） */
+type VnRecalled = {
+  memories?: Promise<[
+    Awaited<ReturnType<typeof retrieveMemoriesForPrompt>> | null,
+    Awaited<ReturnType<typeof retrieveCoreMemoriesForPrompt>> | null,
+  ]>;
+};
+
 async function buildVnPromptMessages(
   characterId: string,
   history: VnMessage[],
   preset: PresetConfig | null,
   regexes: RegexConfig[],
-  worldBooks: WorldBookConfig[]
+  worldBooks: WorldBookConfig[],
+  chapterIndex?: number,
+  recalled: VnRecalled = {},
 ): Promise<LLMMessage[]> {
   await nextPaint(); // 先讓「生成中」畫出來
   const character = loadCharacters().find((c) => c.id === characterId);
@@ -157,7 +185,12 @@ async function buildVnPromptMessages(
   }
 
   const userIdentity = resolveUserIdentity(characterId, "vn");
-  const historyMessages = history.map(toHistoryMessage);
+  // 沒選的選項先收起來，世界書和記憶查詢看不到；組好再放回去，送給模型的內容不變
+  const hiddenOptions: string[] = [];
+  const historyMessages = history.map(toHistoryMessage).map(message => message.role !== "assistant" ? message : {
+    ...message,
+    content: message.content.replace(/(<options\b[^>]*>)([\s\S]*?)(<\/options>)/gi, (_, open: string, inner: string, close: string) => `${open}⟦vn-opt-${hiddenOptions.push(inner) - 1}⟧${close}`),
+  });
   const memConfig = loadMemoryConfig();
   const shortTerm = prepareShortTermContext(
     characterId,
@@ -182,7 +215,7 @@ async function buildVnPromptMessages(
       return prose.length > 130 ? `${prose.slice(0, 70)}${storyTail(prose.slice(70), 60)}` : prose;
     },
     // 選項要選了才算數：她選過、說過的都留
-    quoteOf: message => findVnChapter({ chapters }, chapterOf.get(message.id) ?? -1)?.archived ? undefined : keptWords(message, userIdentity?.name ?? "使用者", true),
+    quoteOf: message => findVnChapter({ chapters }, chapterOf.get(message.id) ?? -1)?.archived ? undefined : vnKeptWords(message, userIdentity?.name ?? "使用者"),
     lineMax: 600,
     title: "【前面幾章發生過的事（章節總結，還在寫的這章留前段），舊到新】",
   });
@@ -193,14 +226,15 @@ async function buildVnPromptMessages(
     loadVnConfig("bilingualTranslationEnabled") !== "0",
     loadVnConfig("bilingualTranslationPrompt"),
   );
-  const [memories, coreMemories] = await Promise.all([
+  recalled.memories ??= Promise.all([
     retrieveMemoriesForPrompt(characterId, wbActivationContext, memConfig, // 敘事為主：最近幾段各自查（她常只說「繼續」，只看她那句會查不到）
     historyMessages.length ? { events: historyMessages.slice(-6).map(message => message.content) } : undefined).catch(() => null),
     retrieveCoreMemoriesForPrompt(characterId, memConfig).catch(() => null),
   ]);
+  const [memories, coreMemories] = await recalled.memories;
 
   const vnSession = createOrGetVnSession(characterId);
-  const activeChapter = findVnChapter(vnSession, vnSession.activeChapterIndex);
+  const activeChapter = findVnChapter(vnSession, chapterIndex ?? vnSession.activeChapterIndex) ?? findVnChapter(vnSession, vnSession.activeChapterIndex);
   const beats = activeChapter ? formatBeatsForPrompt(activeChapter) : { beatsList: "", currentBeat: "" };
   const messages = assemblePromptPayload({
     // 想像類 App：本體角色不套本體規則，改說明這是一起想像的故事
@@ -220,8 +254,8 @@ async function buildVnPromptMessages(
     recentBlocks,
     unifiedRecentItems,
     chatBilingualInstruction,
-    vnScenes: vnAssetList(getVnSceneNames(characterId), "場景", "bg"),
-    vnSprites: vnAssetList(getVnSpriteNames(characterId), "立繪", "sprite"),
+    vnScenes: vnAssetList(loadVnScenes(characterId).length ? getVnSceneNames(characterId) : "", "場景", "bg"),
+    vnSprites: vnAssetList(loadVnSprites(characterId).length ? getVnSpriteNames(characterId) : "", "立繪", "sprite"),
     vnBeats: beats.beatsList,
     vnCurrentBeat: beats.currentBeat,
   });
@@ -239,7 +273,10 @@ async function buildVnPromptMessages(
   messages.push({ role: "system", content: appStyleRule("vn", savedAppStyle("vn", characterId)) });
   const ownLength = lengthLimitRule("vn", "這一輪的旁白加臺詞（不含格式標籤）", userName);
   if (ownLength) messages.push({ role: "system", content: ownLength });
-  return messages;
+  return messages.map(message => typeof message.content !== "string" || !message.content.includes("⟦vn-opt-") ? message : {
+    ...message,
+    content: message.content.replace(/⟦vn-opt-(\d+)⟧/g, (found, index: string) => hiddenOptions[Number(index)] ?? found),
+  });
 }
 
 export type VnPreviewResult = {
@@ -257,8 +294,11 @@ export async function previewVnPromptPayload(
   if (!character) {
     throw new ChatEngineError(`Character not found: ${characterId}`);
   }
+  assertOwnHistory(characterId, history);
   const { apiConfig, preset, regexes, worldBooks } = resolveVnConfigs(characterId);
-  const llmMessages = await buildVnPromptMessages(characterId, history, preset, regexes, worldBooks);
+  // 預覽的是下一次送出：新開的空章用那一章的節拍；前文停在還沒歸檔的章就跟著它
+  const lastChapter = findVnChapter(createOrGetVnSession(characterId), history.at(-1)?.chapterIndex ?? -1);
+  const llmMessages = await buildVnPromptMessages(characterId, history, preset, regexes, worldBooks, lastChapter && !lastChapter.archived ? lastChapter.index : undefined);
   return {
     messages: previewMessagesForApi(apiConfig, preset, llmMessages),
     characterName: character.name,
@@ -267,9 +307,64 @@ export async function previewVnPromptPayload(
   };
 }
 
+/** 別的角色的漫卷不能混進這個角色的請求 */
+function assertOwnHistory(characterId: string, history: VnMessage[]): void {
+  const others = new Set(loadVnSessions().filter(session => session.characterId !== characterId).map(session => session.id));
+  if (history.some(message => others.has(message.sessionId))) throw new ChatEngineError("這段內容不是這個角色的，沒有送出");
+}
+
+/** 這些訊息現在存著的內容 */
+function storedContents(history: VnMessage[]): Map<string, string> {
+  const wanted = new Set(history.map(message => message.id));
+  return new Map([...new Set(history.map(message => message.sessionId))]
+    .flatMap(sessionId => loadVnMessages(sessionId))
+    .filter(message => wanted.has(message.id))
+    .map(message => [message.id, message.rawContent]));
+}
+
+/** 開始組裝後刪掉的拿掉、改過的換新的；本來就沒存的照呼叫端給的 */
+function liveHistory(history: VnMessage[], atStart: Map<string, string>): VnMessage[] {
+  const now = storedContents(history);
+  return history.filter(message => !atStart.has(message.id) || now.has(message.id)).map(message => {
+    const content = now.get(message.id);
+    return content !== undefined && content !== atStart.get(message.id) ? { ...message, rawContent: content } : message;
+  });
+}
+
+function sendStamp(characterId: string, configs: ReturnType<typeof resolveVnConfigs>, history: VnMessage[]): string {
+  const character = loadCharacters().find((c) => c.id === characterId);
+  // 時間欄位每次讀出來可能不同，不算改過
+  return JSON.stringify(
+    [configs, character?.name, character?.persona, character?.personality, resolveUserIdentity(characterId, "vn"), history.map(message => [message.id, message.rawContent])],
+    (key, value) => key === "updatedAt" || key === "createdAt" ? undefined : value,
+  );
+}
+
+const CORRECTION = /更正|作廢|取消|不算數|改成|改為|改到|改在|改約|換成|不要再|別再/g;
+
+/** 前文塞不下時留的原話：說出口的和做的分開寫，純切景不算；太長被截掉的最後一次更正補回來 */
+function vnKeptWords(message: { role?: string; content: string }, userName: string): string | undefined {
+  if (message.role !== "user") return undefined;
+  const tagged = /<scene\b/i.test(message.content);
+  const frames = tagged ? parseVnResponse(message.content).frames : [];
+  const quote = (text: string): string | undefined => {
+    const words = keptWords({ role: "user", content: text }, userName, true);
+    const at = [...text.matchAll(CORRECTION)].at(-1)?.index;
+    if (!words || at === undefined || words.includes(text.slice(at, at + 12))) return words;
+    const from = Math.max(0, at - 20), to = Math.min(text.length, at + 40);
+    return `${words}（後來又說：…${clipTail(clipText(text, to), to - from)}…）`;
+  };
+  if (!tagged) return quote(message.content);
+  const said = frames.filter(frame => frame.speaker).map(frame => frame.text).join(" ");
+  const did = frames.filter(frame => !frame.speaker && frame.text).map(frame => frame.text).join(" ");
+  const parts = [said && quote(said), did && quote(did)?.replace(`${userName}說：`, `${userName}的舉動（不是說出口的話）：`)].filter(Boolean);
+  return parts.length ? parts.join("；") : undefined;
+}
+
 /** 總結只看旁白和對白：<scene> 這類標籤與沒選的選項拿掉，免得抄進摘要 */
 function plainVnText(raw: string): string {
-  return raw.replace(/<options>[\s\S]*?(?:<\/options>|$)/gi, "").replace(/<\/?(?:content|scene)\b[^>]*>/gi, "").replace(/\n{3,}/g, "\n\n").trim();
+  // 標籤換成換行，前後兩幕的字才不會黏成一句
+  return decodeXmlEntities(raw.replace(/<options\b[^>]*>[\s\S]*?(?:<\/options>|$)/gi, "").replace(/<\/?(?:content|scene)\b[^>]*>/gi, "\n")).replace(/\n\s*\n/g, "\n").trim();
 }
 
 /** 清單是空的：直接說不用寫，免得照「一定要從清單挑」自己編名字 */
@@ -288,6 +383,8 @@ export async function summarizeVnChapter(
   characterId: string,
   messages: VnMessage[]
 ): Promise<string> {
+  assertCharacterHere(characterId);
+  assertOwnHistory(characterId, messages);
   const apiConfig = resolveAuxiliaryApiConfig("memorySummaryApiConfigId");
   if (!apiConfig) {
     throw new ChatEngineError(NO_API_MESSAGE);
@@ -328,5 +425,11 @@ export async function summarizeVnChapter(
   if (result.wasTruncated) throw new ChatEngineError("總結沒收完整，這次沒有存，可以再按一次");
 
   // 存成記憶的只要文字：外層的 ``` 和 <content> 不要
-  return unwrapModelFence(result.content).replace(/<\/?(?:content|scene|summary)\b[^>]*>/gi, "").trim();
+  // 有 <summary> 就只收裡面的字，標籤外的選項之類不能寫進記憶
+  const reply = stripVnThinking(unwrapModelFence(result.content));
+  const tagged = [...reply.matchAll(/<summary\b[^>]*>([\s\S]*?)<\/summary>/gi)].map(match => match[1]);
+  const summary = (tagged.length ? tagged.join("\n") : reply.replace(/<options\b[^>]*>[\s\S]*?(?:<\/options>|$)/gi, ""))
+    .replace(/<\/?(?:content|scene|summary)\b[^>]*>/gi, "").trim();
+  if (!summary) throw new ChatEngineError("總結是空白的，這次沒有存，可以再按一次");
+  return summary;
 }

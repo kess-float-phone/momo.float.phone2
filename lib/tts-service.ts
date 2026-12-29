@@ -71,11 +71,15 @@ export async function synthesizeSpeech(
 // toggled the mic. Abort after a ceiling so the caller can recover.
 const TTS_TIMEOUT_MS = 120_000;
 
-async function fetchWithTimeout(url: string, init: RequestInit, timeoutMs = TTS_TIMEOUT_MS): Promise<Response> {
+/** read：讀回應本文。標頭到了就重新計時：下載慢的長語音不會被切掉，本文卡住也不會一直等 */
+async function fetchWithTimeout<T>(url: string, init: RequestInit, read: (response: Response) => Promise<T>, timeoutMs = TTS_TIMEOUT_MS): Promise<T> {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    let timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
-        return await fetch(url, { ...init, signal: controller.signal });
+        const response = await fetch(url, { ...init, signal: controller.signal });
+        clearTimeout(timer);
+        timer = setTimeout(() => controller.abort(), timeoutMs);
+        return await read(response);
     } catch (e) {
         if (e instanceof DOMException && e.name === "AbortError") {
             throw new Error(`語音合成超時（超過 ${Math.round(timeoutMs / 1000)} 秒無響應）`);
@@ -124,7 +128,7 @@ async function synthesizeMinimax(text: string, config: VoiceApiConfig, emotion?:
         voiceSetting.emotion = normalizedEmotion;
     }
 
-    const response = await fetchWithTimeout(`${baseUrl}/t2a_v2`, {
+    return fetchWithTimeout(`${baseUrl}/t2a_v2`, {
         method: "POST",
         headers: {
             Authorization: `Bearer ${config.apiKey}`,
@@ -145,25 +149,25 @@ async function synthesizeMinimax(text: string, config: VoiceApiConfig, emotion?:
                 channel: 1,
             },
         }),
-    });
-
-    if (!response.ok) {
-        const err = await response.json().catch(() => ({}));
-        throw new Error(err.base_resp?.status_msg || `Minimax API 請求失敗 (${response.status})`);
-    }
-
-    const data = await response.json();
-    if (data.data?.audio) {
-        const hexString: string = data.data.audio;
-        if (typeof hexString !== "string" || hexString.length % 2 !== 0 || !/^[0-9a-f]+$/i.test(hexString)) throw new Error("Minimax 回傳的音訊壞掉了");
-        const bytes = new Uint8Array(hexString.length / 2);
-        for (let i = 0; i < hexString.length; i += 2) {
-            bytes[i / 2] = parseInt(hexString.substring(i, i + 2), 16);
+    }, async (response) => {
+        if (!response.ok) {
+            const err = await response.json().catch(() => ({}));
+            throw new Error(err.base_resp?.status_msg || `Minimax API 請求失敗 (${response.status})`);
         }
-        return new Blob([bytes], { type: "audio/mpeg" });
-    }
 
-    throw new Error(data.base_resp?.status_msg || "Minimax 未返回音訊資料");
+        const data = await response.json();
+        if (data.data?.audio) {
+            const hexString: string = data.data.audio;
+            if (typeof hexString !== "string" || hexString.length % 2 !== 0 || !/^[0-9a-f]+$/i.test(hexString)) throw new Error("Minimax 回傳的音訊壞掉了");
+            const bytes = new Uint8Array(hexString.length / 2);
+            for (let i = 0; i < hexString.length; i += 2) {
+                bytes[i / 2] = parseInt(hexString.substring(i, i + 2), 16);
+            }
+            return new Blob([bytes], { type: "audio/mpeg" });
+        }
+
+        throw new Error(data.base_resp?.status_msg || "Minimax 未返回音訊資料");
+    });
 }
 
 // ── OpenAI TTS ──────────────────────────────────────
@@ -172,7 +176,7 @@ async function synthesizeOpenAI(text: string, config: VoiceApiConfig): Promise<B
     if (!config.apiKey) throw new Error("OpenAI API Key 還沒設定");
 
     const baseUrl = config.baseUrl || "https://api.openai.com/v1";
-    const response = await fetchWithTimeout(`${baseUrl.replace(/\/$/, "")}/audio/speech`, {
+    return fetchWithTimeout(`${baseUrl.replace(/\/$/, "")}/audio/speech`, {
         method: "POST",
         headers: {
             Authorization: `Bearer ${config.apiKey}`,
@@ -187,16 +191,16 @@ async function synthesizeOpenAI(text: string, config: VoiceApiConfig): Promise<B
                 ? { speed: Math.min(2, Math.max(0.5, config.speechSpeed)) }
                 : {}),
         }),
+    }, async (response) => {
+        if (!response.ok) {
+            const errText = await response.text().catch(() => "");
+            throw new Error(`OpenAI TTS 請求失敗 (${response.status}): ${errText}`);
+        }
+
+        const blob = await response.blob();
+        if (blob.size === 0) throw new Error("語音服務回了空白的音訊");
+        return new Blob([await blob.arrayBuffer()], { type: "audio/mpeg" });
     });
-
-    if (!response.ok) {
-        const errText = await response.text().catch(() => "");
-        throw new Error(`OpenAI TTS 請求失敗 (${response.status}): ${errText}`);
-    }
-
-    const blob = await response.blob();
-    if (blob.size === 0) throw new Error("語音服務回了空白的音訊");
-    return new Blob([await blob.arrayBuffer()], { type: "audio/mpeg" });
 }
 
 // ── iOS audio playback that coexists with speech recognition ──────────
@@ -373,14 +377,14 @@ function decodeAudio(ctx: AudioContext, data: ArrayBuffer): Promise<AudioBuffer>
  * keep-alive on" bug — the keep-alive's looping silent <audio> was what kept the
  * context alive). Bonus: media-element playback also obeys hardware volume keys.
  */
-export function playAudioBlobViaMediaElement(blob: Blob): { promise: Promise<void>; abort: () => void } {
-    return playAudioBlobElement(blob);
+export function playAudioBlobViaMediaElement(blob: Blob, onBlocked?: () => void): { promise: Promise<void>; abort: () => void } {
+    return playAudioBlobElement(blob, onBlocked);
 }
 
 /** 共用播放器現在這一段怎麼收尾；換下一段之前先叫它，等著的人才不會一直等 */
 let finishCurrentElement: (() => void) | null = null;
 
-function playAudioBlobElement(blob: Blob): { promise: Promise<void>; abort: () => void } {
+function playAudioBlobElement(blob: Blob, onBlocked?: () => void): { promise: Promise<void>; abort: () => void } {
     finishCurrentElement?.();
     const url = URL.createObjectURL(blob);
     const audio = getSharedAudio();
@@ -406,6 +410,8 @@ function playAudioBlobElement(blob: Blob): { promise: Promise<void>; abort: () =
         audio.onended = finalize;
         audio.onerror = finalize;
         audio.play().catch(() => {
+            // 已經收尾的是自己按停或換下一段，不算被擋
+            if (!settled) onBlocked?.();
             finalize();
         });
     });

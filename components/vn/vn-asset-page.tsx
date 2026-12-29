@@ -24,7 +24,7 @@ import {
   type VnAssetLayout,
 } from "@/lib/vn-asset-storage";
 import { VN_BUILTIN_SCENES, getVnBuiltinScene, getVnBuiltinUrl, isBuiltinAssetId } from "@/lib/vn-builtin-scenes";
-import { getThemeAssetDataUrl, saveThemeAssetFromBlob } from "@/lib/theme-storage";
+import { deleteThemeAsset, getThemeAssetDataUrl, saveThemeAssetFromBlob } from "@/lib/theme-storage";
 import { removeConnectedEdgeBackgroundFromDataUrl } from "@/lib/image-background-removal";
 import { ConfirmDialog } from "@/components/ui/modal";
 
@@ -50,12 +50,29 @@ export function VnAssetPage({ onNotice }: VnAssetPageProps) {
   /** 去底／重置前的確認（兩個都會直接蓋掉原本的） */
   const [confirmLayout, setConfirmLayout] = useState<"removeBg" | "reset" | null>(null);
   const [removingBackgroundAssetId, setRemovingBackgroundAssetId] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
+  /** 命名框現在是哪一個檔案：晚到的結果只能關掉自己那一個 */
+  const namingFileRef = useRef<File | null>(null);
+  /** 正在存的名稱 → 檔案 */
+  const savingRef = useRef(new Map<string, File>());
   const nameInputRef = useRef<HTMLInputElement>(null);
   const builtinRef = useRef<HTMLDivElement>(null);
 
   const characters = loadCharacters();
   const pickable = useVisibleCharacters("vnmode", characters);
+
+  // 隱藏的角色的素材不列（所有角色共用的、角色已刪掉的照列）
+  const hiddenIds = new Set(characters.filter((c) => !pickable.some((p) => p.id === c.id)).map((c) => c.id));
+  const inView = (item: { characterId: string }) => !hiddenIds.has(item.characterId)
+    && (!selectedCharId || item.characterId === selectedCharId || item.characterId === "");
+  const filteredScenes = scenes.filter(inView);
+  const filteredSprites = sprites.filter(inView);
+  // 只讀看得到的圖；讀過但沒有的記成空字串，不再重讀
+  const missingThumbs = (tab === "scenes" ? filteredScenes : filteredSprites)
+    .map((i) => i.assetId)
+    .filter((id) => !isBuiltinAssetId(id) && thumbs[id] === undefined)
+    .join("\n");
 
   // Load data
   const reload = useCallback(() => {
@@ -67,21 +84,19 @@ export function VnAssetPage({ onNotice }: VnAssetPageProps) {
 
   // Load thumbnails for visible assets
   useEffect(() => {
-    const items = tab === "scenes" ? scenes : sprites;
-    const missing = items.filter((i) => !isBuiltinAssetId(i.assetId) && !thumbs[i.assetId]).map((i) => i.assetId);
-    if (missing.length === 0) return;
+    if (!missingThumbs) return;
+    const missing = missingThumbs.split("\n");
     let cancelled = false;
     (async () => {
       const newThumbs: Record<string, string> = {};
       for (const id of missing) {
         if (cancelled) break;
-        const url = await getThemeAssetDataUrl(id);
-        if (url) newThumbs[id] = url;
+        newThumbs[id] = await getThemeAssetDataUrl(id).catch(() => null) ?? "";
       }
-      if (!cancelled && Object.keys(newThumbs).length > 0) setThumbs((prev) => ({ ...prev, ...newThumbs }));
+      if (!cancelled) setThumbs((prev) => ({ ...prev, ...newThumbs }));
     })();
     return () => { cancelled = true; };
-  }, [tab, scenes, sprites, thumbs]);
+  }, [missingThumbs]);
 
   // Step 1: file selected → show naming dialog
   const handleFileChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
@@ -92,7 +107,9 @@ export function VnAssetPage({ onNotice }: VnAssetPageProps) {
       e.target.value = "";
       return;
     }
-    const defaultName = file.name.replace(/\.[^.]+$/, "").slice(0, 30);
+    const defaultName = Array.from(file.name.replace(/\.[^.]+$/, "")).slice(0, 30).join("");
+    namingFileRef.current = file;
+    setSaveError("");
     setPendingFile(file);
     setPendingName(defaultName);
     e.target.value = "";
@@ -101,11 +118,15 @@ export function VnAssetPage({ onNotice }: VnAssetPageProps) {
 
   // Step 2: confirm name → save
   const isNaming = Boolean(pendingFile || pendingBuiltin || renamingScene);
-  const nameUse = isNaming && tab === "scenes" && pendingName.trim()
-    ? checkVnSceneName(renamingScene ? renamingScene.characterId : selectedCharId, pendingName.trim(), renamingScene?.id)
-    : null;
+  const nameUse = !isNaming || !pendingName.trim() ? null
+    : tab === "scenes"
+      ? checkVnSceneName(renamingScene ? renamingScene.characterId : selectedCharId, pendingName.trim(), renamingScene?.id)
+      // 立繪是用名稱找圖的，同名的第二張永遠用不到
+      : loadVnSprites(selectedCharId).some((s) => s.key === pendingName.trim()) ? "taken" : null;
 
   const handleCancelAdd = useCallback(() => {
+    namingFileRef.current = null;
+    setSaveError("");
     setPendingFile(null);
     setPendingBuiltin(null);
     setRenamingScene(null);
@@ -131,15 +152,33 @@ export function VnAssetPage({ onNotice }: VnAssetPageProps) {
       return;
     }
     if (!pendingFile) return;
-    if (tab === "scenes") {
-      await addVnScene(charId, name, pendingFile);
-      onNotice?.(`已新增場景「${name}」${charId ? "" : "（所有角色）"}`);
-    } else {
-      if (!charId) return; // sprites require a character
-      await addVnSprite(charId, name, pendingFile);
-      onNotice?.(`已新增立繪「${name}」`);
+    if (tab === "sprites" && !charId) return; // sprites require a character
+    const key = JSON.stringify([tab, charId, name]);
+    const saving = savingRef.current.get(key);
+    if (saving) {
+      if (saving !== pendingFile) setSaveError("同名的還在存，等一下再按");
+      return;
     }
-    handleCancelAdd();
+    savingRef.current.set(key, pendingFile);
+    setSaveError("");
+    try {
+      if (tab === "scenes") {
+        await addVnScene(charId, name, pendingFile);
+        onNotice?.(`已新增場景「${name}」${charId ? "" : "（所有角色）"}`);
+      } else {
+        await addVnSprite(charId, name, pendingFile);
+        onNotice?.(`已新增立繪「${name}」`);
+      }
+    } catch (error) {
+      console.error("[VN] save asset failed", error);
+      const message = `「${name}」沒有存起來，請再試一次`;
+      onNotice?.(message);
+      if (namingFileRef.current === pendingFile) setSaveError(message);
+      return;
+    } finally {
+      savingRef.current.delete(key);
+    }
+    if (namingFileRef.current === pendingFile) handleCancelAdd();
     reload();
   }, [pendingFile, pendingBuiltin, renamingScene, pendingName, nameUse, selectedCharId, tab, reload, onNotice, handleCancelAdd]);
 
@@ -148,6 +187,7 @@ export function VnAssetPage({ onNotice }: VnAssetPageProps) {
     if (added) {
       const owner = added.characterId === selectedCharId ? ""
         : added.characterId === "" ? "（所有角色）"
+        : hiddenIds.has(added.characterId) ? "（已隱藏的角色）"
         : `（${characters.find((c) => c.id === added.characterId)?.name ?? "其他角色"}）`;
       onNotice?.(`「${added.name}」已經加過了${owner}`);
       return;
@@ -176,10 +216,17 @@ export function VnAssetPage({ onNotice }: VnAssetPageProps) {
 
   const handleRemoveSpriteBackground = useCallback(async (assetId: string, imageDataUrl: string) => {
     if (!assetId || !imageDataUrl || removingBackgroundAssetId) return;
+    const stillThere = () => loadVnSprites().some((s) => s.assetId === assetId);
     setRemovingBackgroundAssetId(assetId);
     try {
       const result = await removeConnectedEdgeBackgroundFromDataUrl(imageDataUrl, { tolerance: 42, feather: 2 });
+      // 去底期間立繪可能被刪掉：不能把圖存回去
+      if (!stillThere()) return;
       await saveThemeAssetFromBlob(result.blob, "vn_sprite", assetId);
+      if (!stillThere()) {
+        await deleteThemeAsset(assetId);
+        return;
+      }
       const refreshed = await getThemeAssetDataUrl(assetId);
       if (refreshed) {
         setThumbs((prev) => ({ ...prev, [assetId]: refreshed }));
@@ -193,13 +240,6 @@ export function VnAssetPage({ onNotice }: VnAssetPageProps) {
     }
   }, [onNotice, removingBackgroundAssetId]);
 
-  const filteredScenes = selectedCharId
-    ? scenes.filter((s) => s.characterId === selectedCharId)
-    : scenes;
-
-  const filteredSprites = selectedCharId
-    ? sprites.filter((s) => s.characterId === selectedCharId)
-    : sprites;
   const visibleCount = tab === "scenes" ? filteredScenes.length : filteredSprites.length;
   const phoneScreen = typeof document !== "undefined"
     ? document.querySelector("[data-ui='phone-screen']") as HTMLElement | null
@@ -218,6 +258,8 @@ export function VnAssetPage({ onNotice }: VnAssetPageProps) {
 
   const thumbUrl = (assetId: string) => getVnBuiltinScene(assetId)?.thumb ?? thumbs[assetId];
   const deletingBuiltin = tab === "scenes" && isBuiltinAssetId(scenes.find((s) => s.id === confirmDeleteId)?.assetId ?? "");
+  // 只看某個角色時也列著共用的，刪之前講清楚
+  const deletingShared = Boolean(selectedCharId) && (tab === "scenes" ? scenes : sprites).find((s) => s.id === confirmDeleteId)?.characterId === "";
 
   return (
     <div className="vna-page vna-skin">
@@ -400,7 +442,8 @@ export function VnAssetPage({ onNotice }: VnAssetPageProps) {
       {confirmDeleteId && (
         <ConfirmDialog
           title={deletingBuiltin ? "移除這個場景？" : "確認刪除？"}
-          message={deletingBuiltin ? "之後可以從內建場景再加回來。" : "刪除後無法恢復。是否繼續？"}
+          message={(deletingShared ? "這是所有角色共用的，每個角色都會沒有。" : "")
+            + (deletingBuiltin ? "之後可以從內建場景再加回來。" : "刪除後無法恢復。是否繼續？")}
           icon={AlertCircle}
           variant="danger"
           confirmLabel={deletingBuiltin ? "移除" : "確認刪除"}
@@ -421,8 +464,9 @@ export function VnAssetPage({ onNotice }: VnAssetPageProps) {
             <div className="vna-naming-title">
               {renamingScene ? "場景改名" : tab === "scenes" ? "命名場景" : "命名立繪"}
             </div>
-            <div className="vna-naming-hint" role={nameUse ? "alert" : undefined}>
-              {nameUse === "taken" ? "已經有同名的場景"
+            <div className="vna-naming-hint" role={saveError || nameUse ? "alert" : undefined}>
+              {saveError ? saveError
+                : nameUse === "taken" ? `已經有同名的${tab === "scenes" ? "場景" : "立繪"}`
                 : nameUse === "alias" ? `舊章節的「${pendingName.trim()}」會改用這張`
                 : tab === "scenes"
                 ? "AI 會用這個名稱在創作中引用該場景"
@@ -432,8 +476,8 @@ export function VnAssetPage({ onNotice }: VnAssetPageProps) {
               ref={nameInputRef}
               className="vna-naming-input"
               value={pendingName}
-              onChange={(e) => setPendingName(e.target.value)}
-              onKeyDown={(e) => { if (e.key === "Enter") handleConfirmAdd(); }}
+              onChange={(e) => { setPendingName(e.target.value); setSaveError(""); }}
+              onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing) handleConfirmAdd(); }}
               placeholder={tab === "scenes" ? "如：雨夜街道、教室走廊" : "如：微笑、生氣、害羞"}
             />
             <div className="vna-naming-btns">
@@ -459,6 +503,7 @@ export function VnAssetPage({ onNotice }: VnAssetPageProps) {
         const items = la.type === "scene" ? scenes : sprites;
         const assetId = items.find((i) => i.id === la.id)?.assetId ?? "";
         const imgUrl = assetId ? getVnBuiltinUrl(assetId) ?? thumbs[assetId] : undefined;
+        const imgGone = thumbs[assetId] === "" || (isBuiltinAssetId(assetId) && !imgUrl);
         // 內建場景的大圖還在下載時先墊縮圖
         const builtinThumb = getVnBuiltinScene(assetId)?.thumb;
         const scale = la.layout.scale ?? 100;
@@ -489,9 +534,9 @@ export function VnAssetPage({ onNotice }: VnAssetPageProps) {
                         e.stopPropagation();
                         setConfirmLayout("removeBg");
                       }}
-                      disabled={isRemovingBackground}
+                      disabled={Boolean(removingBackgroundAssetId)}
                       aria-label="自動去底"
-                      title="自動去底"
+                      title={removingBackgroundAssetId && !isRemovingBackground ? "上一張還在去底" : "自動去底"}
                     >
                       {isRemovingBackground ? <Loader2 className="vna-remove-bg-spinner" size={17} /> : <Eraser size={18} strokeWidth={1.2} />}
                     </button>
@@ -520,7 +565,7 @@ export function VnAssetPage({ onNotice }: VnAssetPageProps) {
                   )}
                   {!imgUrl && (
                     <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--c-icon)" }}>
-                      載入中…
+                      {imgGone ? "讀不到這張圖，請重新開啟；還是沒有就重新上傳" : "載入中…"}
                     </div>
                   )}
                 </div>

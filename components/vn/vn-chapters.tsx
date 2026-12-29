@@ -12,6 +12,7 @@ import {
   startNewChapter,
   updateChapterSummary,
   loadVnMessagesForChapter,
+  isVnChapterGone,
 } from "@/lib/vn-storage";
 import { autoVnChapterTitle } from "@/lib/vn-chapter";
 import { summarizeVnChapter } from "@/lib/vn-engine";
@@ -19,6 +20,8 @@ import { getGenerationNote, isGenerationRunning, runGenerationOnce } from "@/lib
 import { useGenerationFailure, useGenerationRunning } from "@/lib/use-generation-running";
 import { explainRequestFailure } from "@/lib/usage-log";
 import { ErrorText } from "@/components/ui/error-text";
+
+const chapterText = (messages: { id: string; rawContent: string }[]) => JSON.stringify(messages.map((m) => [m.id, m.rawContent]));
 
 interface VnChaptersProps {
   characterId: string;
@@ -58,11 +61,14 @@ export function VnChapters({ characterId, onClose, onSelect, vnTheme }: VnChapte
   const canCreateNewChapter = !lastChapter || lastChapter.archived;
 
   const handleNewChapter = useCallback(() => {
-    if (!canCreateNewChapter) return;
-    const chapter = startNewChapter(session.id, autoVnChapterTitle(chapters.length));
+    // 看存著的現況：連按時畫面還沒重畫
+    const current = createOrGetVnSession(characterId).chapters;
+    const last = current.at(-1);
+    if (last && !last.archived) return;
+    const chapter = startNewChapter(session.id, autoVnChapterTitle(current.length));
     forceUpdate((n) => n + 1);
     if (chapter) onSelect(chapter.index);
-  }, [canCreateNewChapter, chapters.length, session.id, onSelect]);
+  }, [characterId, session.id, onSelect]);
 
   const handleSummarize = useCallback(async (chapterIndex: number) => {
     if (isGenerationRunning(summaryKey)) return;
@@ -71,11 +77,18 @@ export function VnChapters({ characterId, onClose, onSelect, vnTheme }: VnChapte
       await runGenerationOnce(summaryKey, async () => {
         const messages = loadVnMessagesForChapter(session.id, chapterIndex);
         if (messages.length === 0) throw new Error("這一章還沒有內容可以整理");
+        const before = chapterText(messages);
+        let summary: string;
         try {
-          updateChapterSummary(session.id, chapterIndex, await summarizeVnChapter(characterId, messages));
+          summary = await summarizeVnChapter(characterId, messages);
         } catch (err) {
           throw new Error(explainRequestFailure(err));
         }
+        // 等的時候原文可能被刪、被改、又多了一則：舊的整理不存，也不自己再送一次
+        if (isVnChapterGone(session.id, chapterIndex) || chapterText(loadVnMessagesForChapter(session.id, chapterIndex)) !== before) {
+          throw new Error("整理的時候內容變了，沒有存。要的話請再按一次。");
+        }
+        updateChapterSummary(session.id, chapterIndex, summary);
       }, String(chapterIndex));
       forceUpdate((n) => n + 1);
     } catch (err) {

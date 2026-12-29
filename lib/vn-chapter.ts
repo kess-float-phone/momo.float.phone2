@@ -1,5 +1,12 @@
 // 漫卷的章：index 是這一章固定的編號（訊息用它認章），刪掉別的章也不變、不重複用；畫面上的「第幾章」看它排在第幾個。
+import { compareTime } from "./time-order";
 import type { VnChapterMeta, VnMessage, VnSession } from "./vn-types";
+export { clipText } from "./clip-text";
+export { compareTime };
+
+/** 訊息的先後：照實際時刻；同一毫秒的照寫下的順序（舊資料沒記順序，維持讀出來的樣子） */
+export const byVnOrder = (a: VnMessage, b: VnMessage): number =>
+  compareTime(a.createdAt ?? "", b.createdAt ?? "") || (a.seq ?? 0) - (b.seq ?? 0);
 
 export function findVnChapter(session: Pick<VnSession, "chapters">, index: number): VnChapterMeta | undefined {
   return session.chapters.find((chapter) => chapter.index === index);
@@ -9,6 +16,11 @@ function numberToChinese(n: number): string {
   const digits = ["零", "一", "二", "三", "四", "五", "六", "七", "八", "九", "十"];
   if (n <= 10) return digits[n];
   if (n < 20) return `十${digits[n - 10]}`;
+  if (n >= 100) {
+    const rest = n % 100;
+    const tail = !rest ? "" : rest < 10 ? `零${digits[rest]}` : rest < 20 ? `一${numberToChinese(rest)}` : numberToChinese(rest);
+    return `${numberToChinese(Math.floor(n / 100))}百${tail}`;
+  }
   const tens = Math.floor(n / 10);
   const ones = n % 10;
   return `${digits[tens]}十${ones ? digits[ones] : ""}`;

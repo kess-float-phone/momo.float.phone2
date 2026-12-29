@@ -1,7 +1,7 @@
 import Dexie from "dexie";
 import { DurableTable, readWithReopen, waitForWrites } from "./durable-table";
 import { formatChatTimestamp } from "./llm-prompt-assembler";
-import { findVnChapter, nextVnChapterIndex, withoutVnChapters } from "./vn-chapter";
+import { byVnOrder, clipText, compareTime, findVnChapter, nextVnChapterIndex, withoutVnChapters } from "./vn-chapter";
 import { markVnDeleted, readVnDeleted, VN_DELETED_KEY, type VnDeleted } from "./vn-deleted";
 import type { VnSession, VnMessage, VnChapterMeta, VnLayoutPrefs, VnBeat, VnFrameAudio } from "./vn-types";
 export type { VnSession, VnMessage, VnChapterMeta, VnLayoutPrefs, VnBeat };
@@ -26,8 +26,129 @@ class VnDatabase extends Dexie {
 }
 
 const vnDb = new VnDatabase();
-const sessionWrites = new DurableTable<VnSession>(vnDb, vnDb.sessions, item => item.id);
-const messageWrites = new DurableTable<VnMessage>(vnDb, vnDb.messages, item => item.id);
+
+// ── 兩個分頁不互相蓋掉 ──
+// 寫入前在同一筆交易裡重讀那一筆，只套上這一頁改過的欄位。base 是這一頁上次知道存著的樣子。
+
+const _sessionBase = new Map<string, VnSession>();
+const _messageBase = new Map<string, VnMessage>();
+
+const same = (a: unknown, b: unknown): boolean => a === b || JSON.stringify(a) === JSON.stringify(b);
+
+function applyChanges<T extends object>(fresh: T, base: T, mine: T): T {
+  const out = { ...fresh } as Record<string, unknown>;
+  const was = base as Record<string, unknown>, now = mine as Record<string, unknown>;
+  for (const key of new Set([...Object.keys(was), ...Object.keys(now)])) {
+    if (same(was[key], now[key])) continue;
+    if (now[key] === undefined) delete out[key];
+    else out[key] = now[key];
+  }
+  return out as T;
+}
+
+function mergeChapters(fresh: VnChapterMeta[], base: VnChapterMeta[], mine: VnChapterMeta[]): VnChapterMeta[] {
+  // 這一頁拿掉的章
+  const out = fresh.filter((chapter) => mine.some((item) => item.id === chapter.id) || !base.some((item) => item.id === chapter.id));
+  for (const chapter of mine) {
+    const known = base.find((item) => item.id === chapter.id);
+    let at = out.findIndex((item) => item.id === chapter.id);
+    // 兩個分頁各自開了同一個編號的章：訊息靠編號認章，併成一章
+    if (at < 0) at = out.findIndex((item) => item.index === chapter.index);
+    if (at < 0) {
+      if (!known) out.push(chapter);
+      continue;
+    }
+    const there = out[at];
+    const filled = Object.fromEntries(Object.entries(there).filter(([, value]) => value !== "" && value !== false && value !== undefined));
+    out[at] = known ? applyChanges(there, known, chapter)
+      : there.id === chapter.id ? { ...there, ...chapter }
+      : { ...chapter, ...filled } as VnChapterMeta;
+  }
+  return out.sort((a, b) => a.index - b.index);
+}
+
+function mergeSession(fresh: VnSession | undefined, known: VnSession | undefined, mine: VnSession): VnSession | null {
+  const gone = readVnDeleted();
+  if (gone.sessions.includes(mine.id)) return null;
+  let next = mine;
+  if (fresh) {
+    // 這一頁第一次寫、別的分頁已經有了：當成從空白改起，兩邊的章都留
+    const base = known ?? { id: mine.id, characterId: mine.characterId, updatedAt: "", chapters: [], activeChapterIndex: -1 };
+    next = {
+      ...applyChanges(fresh, base, mine),
+      chapters: mergeChapters(fresh.chapters ?? [], base.chapters ?? [], mine.chapters ?? []),
+      updatedAt: compareTime(fresh.updatedAt ?? "", mine.updatedAt) > 0 ? fresh.updatedAt : mine.updatedAt,
+    };
+    const used = Math.max(fresh.nextChapterIndex ?? 0, mine.nextChapterIndex ?? 0);
+    if (used) next.nextChapterIndex = used;
+  }
+  return withoutVnChapters(next, new Set(gone.chapters.map((chapter) => chapter.id)), []);
+}
+
+function mergeMessage(fresh: VnMessage | undefined, known: VnMessage | undefined, mine: VnMessage): VnMessage | null {
+  if (isGone(readVnDeleted(), mine.sessionId, mine.chapterIndex)) return null;
+  // 以前存著、現在沒有了：別的分頁刪掉的，不寫回去
+  if (!fresh) return known ? null : mine;
+  if (!known) return mine;
+  const next = applyChanges(fresh, known, mine);
+  const audio = applyChanges(fresh.frameAudio ?? {}, known.frameAudio ?? {}, mine.frameAudio ?? {});
+  if (Object.keys(audio).length) next.frameAudio = audio;
+  else delete next.frameAudio;
+  return next;
+}
+
+/** 讓 DurableTable 的寫入先合併再存；重試、暫存照舊 */
+function mergingTable<T extends { id: string }>(
+  table: Dexie.Table<T, string>,
+  base: Map<string, T>,
+  merge: (fresh: T | undefined, known: T | undefined, mine: T) => T | null,
+  adopt: (mine: T, saved: T | null) => void,
+): Dexie.Table<T, string> {
+  const save = async (values: T[]) => {
+    const before = values.map((value) => [value.id, base.get(value.id)] as const);
+    const done: Array<[T, T | null]> = [];
+    try {
+      await vnDb.transaction("rw", table, async () => {
+        for (const mine of values) {
+          const [fresh] = await table.where("id").equals(mine.id).toArray();
+          const next = merge(fresh, base.get(mine.id), mine);
+          if (next) {
+            await table.put(next);
+            base.set(mine.id, mine);
+          }
+          done.push([mine, next]);
+        }
+      });
+    } catch (error) {
+      for (const [id, value] of before) { if (value) base.set(id, value); else base.delete(id); }
+      throw error;
+    }
+    for (const [mine, next] of done) adopt(mine, next);
+  };
+  return Object.assign(Object.create(table) as Dexie.Table<T, string>, {
+    put: (value: T) => save([value]),
+    bulkPut: save,
+    // 刪除也走同一種交易，才不會搶在前一筆寫入之前
+    bulkDelete: async (ids: string[]) => {
+      await vnDb.transaction("rw", table, async () => { await table.bulkDelete(ids); });
+      for (const id of ids) base.delete(id);
+    },
+  });
+}
+
+/** 合併後跟手上的不一樣：手上這份沒再改過就換成合併後的 */
+function adoptInto<T extends { id: string }>(cache: T[], base: Map<string, T>, mine: T, saved: T | null): boolean {
+  const at = cache.indexOf(mine);
+  if (at < 0 || (saved && same(saved, mine))) return false;
+  if (saved) { cache[at] = saved; base.set(mine.id, saved); }
+  else { cache.splice(at, 1); base.delete(mine.id); }
+  return true;
+}
+
+const sessionWrites = new DurableTable<VnSession>(vnDb, mergingTable(vnDb.sessions, _sessionBase, mergeSession,
+  (mine, saved) => { if (adoptInto(_sessionsCache, _sessionBase, mine, saved)) emitVnChange(); }), item => item.id);
+const messageWrites = new DurableTable<VnMessage>(vnDb, mergingTable(vnDb.messages, _messageBase, mergeMessage,
+  (mine, saved) => { if (adoptInto(_messagesCache, _messageBase, mine, saved)) emitVnChange(); }), item => item.id);
 const configWrites = new DurableTable<{ key: string; value: string }>(vnDb, vnDb.config, item => item.key);
 
 let _hydrated = false;
@@ -65,10 +186,10 @@ export function isVnChapterGone(sessionId: string, chapterIndex: number): boolea
 }
 
 const lastMessageOf = (sessionId: string): Pick<VnSession, "lastMessageId" | "lastMessagePreview"> => {
-  const last = _messagesCache.filter((m) => m.sessionId === sessionId).sort((a, b) => a.createdAt.localeCompare(b.createdAt)).at(-1);
+  const last = _messagesCache.filter((m) => m.sessionId === sessionId).sort(byVnOrder).at(-1);
   return { lastMessageId: last?.id, lastMessagePreview: last && previewOf(last) };
 };
-const previewOf = (message: VnMessage): string => message.rawContent.replace(/\s+/g, " ").trim().slice(0, 64);
+const previewOf = (message: VnMessage): string => clipText(message.rawContent.replace(/\s+/g, " ").trim(), 64);
 
 let _dropped: VnDeleted | null = null;
 /**
@@ -109,6 +230,10 @@ function generateId(prefix: string): string {
   return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
 }
 
+let _seq = 0;
+/** 只增不減，重開後也接得下去 */
+const nextSeq = (): number => (_seq = Math.max(_seq + 1, Date.now() * 1000));
+
 function parseTime(value: string | undefined): number {
   if (!value) return 0;
   const parsed = new Date(value).getTime();
@@ -132,40 +257,24 @@ function isPreferredVnSession(candidate: VnSession, current: VnSession): boolean
   return candidate.id.localeCompare(current.id) > 0;
 }
 
-function normalizeVnSessions(sessions: VnSession[]): { items: VnSession[]; changed: boolean } {
-  const normalized: VnSession[] = [];
-  const indexByCharacter = new Map<string, number>();
-  let changed = false;
-
-  for (const session of sessions) {
-    const id = session.id?.trim();
-    const characterId = session.characterId?.trim();
-    if (!id || !characterId) {
-      changed = true;
-      continue;
-    }
-    const item = id === session.id && characterId === session.characterId
-      ? session
-      : { ...session, id, characterId };
-    const existingIndex = indexByCharacter.get(characterId);
-    if (existingIndex === undefined) {
-      indexByCharacter.set(characterId, normalized.length);
-      normalized.push(item);
-      if (item !== session) changed = true;
-      continue;
-    }
-
-    changed = true;
-    if (isPreferredVnSession(item, normalized[existingIndex])) {
-      normalized[existingIndex] = item;
-    }
+/** 同一個角色有好幾份（舊資料）時挑最近用的那份來顯示；其他的照樣留著 */
+function visibleSessions(): VnSession[] {
+  const byCharacter = new Map<string, VnSession>();
+  for (const session of _sessionsCache) {
+    const current = byCharacter.get(session.characterId);
+    if (!current || isPreferredVnSession(session, current)) byCharacter.set(session.characterId, session);
   }
-
-  return { items: normalized, changed };
+  return [...byCharacter.values()];
 }
 
-function persistVnSessionsSnapshot(sessions: VnSession[]): void {
-  sessionWrites.replaceAll(sessions).catch(() => undefined);
+/** 前後多了空白的舊編號，在手上修好 */
+function trimVnSessions(sessions: VnSession[]): VnSession[] {
+  return sessions.flatMap((session) => {
+    const id = session.id?.trim();
+    const characterId = session.characterId?.trim();
+    if (!id || !characterId) return [];
+    return [id === session.id && characterId === session.characterId ? session : { ...session, id, characterId }];
+  });
 }
 
 export function isVnHydrated(): boolean {
@@ -188,35 +297,31 @@ export async function hydrateVnStorage(): Promise<void> {
   }
   if (_hydrated) return;
   _messagesCache = messages;
+  _sessionsCache = trimVnSessions(sessions);
+  for (const message of messages) _messageBase.set(message.id, message);
+  for (const session of _sessionsCache) _sessionBase.set(session.id, session);
   // 上次刪到一半就關掉：接著刪完
-  _sessionsCache = sessions;
   dropDeleted(true);
-  const normalized = normalizeVnSessions(_sessionsCache);
-  _sessionsCache = normalized.items;
-  if (normalized.changed) persistVnSessionsSnapshot(normalized.items);
   _hydrated = true;
 }
 
 export function loadVnSessions(): VnSession[] {
   dropDeleted();
-  const normalized = normalizeVnSessions(_sessionsCache);
-  if (normalized.changed) _sessionsCache = normalized.items;
-  return [..._sessionsCache].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  return visibleSessions().sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 }
 
 export function createOrGetVnSession(characterId: string): VnSession {
-  dropDeleted();
-  const normalized = normalizeVnSessions(_sessionsCache);
-  if (normalized.changed) {
-    _sessionsCache = normalized.items;
-    persistVnSessionsSnapshot(normalized.items);
-  }
-  const existing = _sessionsCache.find((s) => s.characterId === characterId);
+  const gone = dropDeleted();
+  const owner = characterId.trim();
+  const existing = visibleSessions().find((s) => s.characterId === owner);
   if (existing) return existing;
 
+  // 編號由角色決定：兩個分頁同時開第一章才會落在同一份。刪過整篇就換下一號
+  let id = `vn_sess_${owner}`;
+  for (let n = 2; gone.sessions.includes(id) || _sessionsCache.some((s) => s.id === id); n++) id = `vn_sess_${owner}_${n}`;
   const session: VnSession = {
-    id: generateId("vn_sess"),
-    characterId,
+    id,
+    characterId: owner,
     updatedAt: new Date().toISOString(),
     chapters: [],
     activeChapterIndex: -1,
@@ -230,14 +335,14 @@ export function loadVnMessages(sessionId: string): VnMessage[] {
   dropDeleted();
   return _messagesCache
     .filter((m) => m.sessionId === sessionId)
-    .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    .sort(byVnOrder);
 }
 
 export function loadVnMessagesForChapter(sessionId: string, chapterIndex: number): VnMessage[] {
   dropDeleted();
   return _messagesCache
     .filter((m) => m.sessionId === sessionId && m.chapterIndex === chapterIndex)
-    .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    .sort(byVnOrder);
 }
 
 export function pushVnMessage(
@@ -247,6 +352,7 @@ export function pushVnMessage(
     ...input,
     id: generateId("vn_msg"),
     createdAt: new Date().toISOString(),
+    seq: nextSeq(),
   };
   if (isVnChapterGone(message.sessionId, message.chapterIndex)) return message;
   _messagesCache.push(message);
@@ -262,9 +368,38 @@ export function pushVnMessage(
   return message;
 }
 
+/** 章的起訖和會話預覽不能停在已經刪掉的訊息上 */
+function removeVnMessages(ids: string[]): void {
+  const lost = new Set(ids);
+  const removed = _messagesCache.filter((m) => lost.has(m.id));
+  _messagesCache = _messagesCache.filter((m) => !lost.has(m.id));
+  for (const id of ids) _messageBase.delete(id);
+  messageWrites.deleteMany(ids).catch(() => undefined);
+  for (const sessionId of new Set(removed.map((m) => m.sessionId))) {
+    const session = _sessionsCache.find((s) => s.id === sessionId);
+    if (!session) continue;
+    const left = _messagesCache.filter((m) => m.sessionId === sessionId).sort(byVnOrder);
+    let changed = false;
+    const chapters = session.chapters.map((chapter) => {
+      const startGone = lost.has(chapter.startMessageId);
+      const endGone = chapter.endMessageId !== undefined && lost.has(chapter.endMessageId);
+      if (!startGone && !endGone) return chapter;
+      changed = true;
+      const own = left.filter((m) => m.chapterIndex === chapter.index);
+      return {
+        ...chapter,
+        ...(startGone ? { startMessageId: own[0]?.id ?? "" } : {}),
+        ...(endGone ? { endMessageId: own.at(-1)?.id } : {}),
+      };
+    });
+    const lastGone = session.lastMessageId !== undefined && lost.has(session.lastMessageId);
+    if (!changed && !lastGone) continue;
+    updateVnSession(sessionId, { chapters, ...(lastGone ? lastMessageOf(sessionId) : {}), updatedAt: session.updatedAt });
+  }
+}
+
 export function deleteVnMessage(messageId: string): void {
-  _messagesCache = _messagesCache.filter((m) => m.id !== messageId);
-  messageWrites.deleteMany([messageId]).catch(() => undefined);
+  removeVnMessages([messageId]);
 }
 
 /** 「刪除以下」會刪掉的訊息：照畫面的先後，這則和它後面的（後面章節的也算）；這個會話沒有這則就是空的 */
@@ -278,26 +413,33 @@ export function loadVnMessagesFrom(sessionId: string, messageId: string): VnMess
 export function restoreVnMessages(messages: VnMessage[]): void {
   const gone = dropDeleted();
   const missing = messages.filter((message, i) => !isGone(gone, message.sessionId, message.chapterIndex) && !_messagesCache.some((m) => m.id === message.id) && messages.findIndex((m) => m.id === message.id) === i);
-  _messagesCache.push(...missing);
-  messageWrites.putMany(missing).catch(() => undefined);
+  const back = missing.map((message) => (message.seq === undefined ? { ...message, seq: nextSeq() } : message));
+  _messagesCache.push(...back);
+  messageWrites.putMany(back).catch(() => undefined);
 }
 
 export function deleteVnMessagesFrom(sessionId: string, messageId: string): void {
   const idsToDelete = loadVnMessagesFrom(sessionId, messageId).map((m) => m.id);
-  if (idsToDelete.length === 0) return;
-  _messagesCache = _messagesCache.filter((m) => !idsToDelete.includes(m.id));
-  messageWrites.deleteMany(idsToDelete).catch(() => undefined);
+  if (idsToDelete.length > 0) removeVnMessages(idsToDelete);
 }
 
 export function editVnMessage(messageId: string, newRawContent: string): void {
   dropDeleted();
   const idx = _messagesCache.findIndex((m) => m.id === messageId);
   if (idx === -1) return;
-  _messagesCache[idx] = {
-    ..._messagesCache[idx],
-    rawContent: newRawContent,
-  };
-  messageWrites.put(_messagesCache[idx]).catch(() => undefined);
+  const before = _messagesCache[idx];
+  const next: VnMessage = { ...before, rawContent: newRawContent };
+  if (before.frameAudio) {
+    // 唸的那句改掉了才拿掉語音；對不上原文的（翻譯等）留著，免得白白重做
+    const kept = Object.entries(before.frameAudio).filter(([, audio]) =>
+      newRawContent.includes(audio.synthesizedFromText) || !before.rawContent.includes(audio.synthesizedFromText));
+    if (kept.length) next.frameAudio = Object.fromEntries(kept);
+    else delete next.frameAudio;
+  }
+  _messagesCache[idx] = next;
+  messageWrites.put(next).catch(() => undefined);
+  const session = _sessionsCache.find((s) => s.id === next.sessionId);
+  if (session?.lastMessageId === messageId) updateVnSession(session.id, { lastMessagePreview: previewOf(next), updatedAt: session.updatedAt });
 }
 
 export function updateVnMessageFrameAudio(
@@ -352,13 +494,14 @@ export function updateChapterBeats(sessionId: string, chapterIndex: number, beat
 }
 
 export function setActiveBeatIndex(sessionId: string, chapterIndex: number, beatIndex: number): void {
-  updateVnChapter(sessionId, chapterIndex, () => ({ activeBeatIndex: beatIndex }));
+  updateVnChapter(sessionId, chapterIndex, (chapter) =>
+    (chapter.beats?.length ? { activeBeatIndex: Math.max(0, Math.min(beatIndex, chapter.beats.length - 1)) } : null));
 }
 
 export function formatBeatsForPrompt(chapter: VnChapterMeta): { beatsList: string; currentBeat: string } {
   const beats = chapter.beats;
   if (!beats || beats.length === 0) return { beatsList: "", currentBeat: "" };
-  const activeIdx = chapter.activeBeatIndex ?? 0;
+  const activeIdx = Math.max(0, Math.min(chapter.activeBeatIndex ?? 0, beats.length - 1));
   const lines = beats.map((b, i) => {
     const marker = i < activeIdx ? "✓" : i === activeIdx ? "→" : " ";
     return `${marker} ${i + 1}. ${b.title}`;
@@ -377,7 +520,7 @@ export function startNewChapter(
 ): VnChapterMeta | null {
   dropDeleted();
   const session = _sessionsCache.find((s) => s.id === sessionId);
-  if (!session) return null;
+  if (!session || !title.trim()) return null;
 
   const index = nextVnChapterIndex(session, _messagesCache.filter((m) => m.sessionId === sessionId));
   const chapter: VnChapterMeta = {
@@ -470,6 +613,8 @@ export async function readVnDeleteScope(characterId: string, chapterId?: string)
     for (const [id, row] of unsaved) { if (row && mine(row)) byId.set(id, row); else byId.delete(id); }
     return [...byId.values()];
   };
+  for (const row of sessions) if (!sessionWrites.isPending(row.id)) _sessionBase.set(row.id, row);
+  for (const row of messages) if (!messageWrites.isPending(row.id)) _messageBase.set(row.id, row);
   const mySessions = latest(sessions, sessionWrites.unsaved(), (row) => row.characterId === characterId);
   const ids = new Set([...mySessions, ..._sessionsCache.filter((row) => row.characterId === characterId)].map((row) => row.id));
   _sessionsCache = [..._sessionsCache.filter((row) => row.characterId !== characterId), ...mySessions];
@@ -496,12 +641,13 @@ export type VnProjectionEntry = {
 };
 
 function compactText(text: string, maxLen = 160): string {
+  // 只拿掉長得像標籤的；「< 0」「> 10」這種是內文
   const plain = text
-    .replace(/<[^>]+>/g, " ")
+    .replace(/<!--[\s\S]*?-->|<\/?[A-Za-z][\w:.-]*(?:\s+[\w:.-]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'<>]+))?)*\s*\/?>/g, " ")
     .replace(/\s+/g, " ")
     .trim();
   if (!plain) return "";
-  return plain.length > maxLen ? `${plain.slice(0, maxLen)}...` : plain;
+  return plain.length > maxLen ? `${clipText(plain, maxLen)}...` : plain;
 }
 
 export function loadVnProjectionEntries(
@@ -509,7 +655,7 @@ export function loadVnProjectionEntries(
   options?: { afterTimestamp?: string }
 ): VnProjectionEntry[] {
   dropDeleted();
-  const session = _sessionsCache.find((s) => s.characterId === characterId);
+  const session = visibleSessions().find((s) => s.characterId === characterId);
   if (!session) return [];
 
   const projections: VnProjectionEntry[] = [];
@@ -517,7 +663,7 @@ export function loadVnProjectionEntries(
   for (const chapter of session.chapters) {
     if (!chapter.archived || !chapter.summaryContent) continue;
     const ts = chapter.summaryTimestamp || session.updatedAt;
-    if (options?.afterTimestamp && ts <= options.afterTimestamp) continue;
+    if (options?.afterTimestamp && compareTime(ts, options.afterTimestamp) <= 0) continue;
 
     const snippet = compactText(chapter.summaryContent, 500);
     if (!snippet) continue;
@@ -538,12 +684,14 @@ export function loadVnProjectionEntries(
 
 let _configCache: Record<string, string> = {};
 let _configHydrated = false;
+/** 讀完之前就改過的：慢到的舊值不能蓋掉 */
+const _configTouched = new Set<string>();
 
 async function hydrateConfig(): Promise<void> {
   if (_configHydrated) return;
   try {
     const rows = await readWithReopen(vnDb, () => vnDb.config.toArray());
-    for (const r of rows) _configCache[r.key] = r.value;
+    for (const r of rows) if (!_configTouched.has(r.key)) _configCache[r.key] = r.value;
   } catch { return; }
   _configHydrated = true;
 }
@@ -556,6 +704,7 @@ export function loadVnConfig(key: string): string {
 }
 
 export function saveVnConfig(key: string, value: string): void {
+  if (!_configHydrated) _configTouched.add(key);
   if (value) {
     _configCache[key] = value;
     configWrites.put({ key, value }).catch(() => undefined);

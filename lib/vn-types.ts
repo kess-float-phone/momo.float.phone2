@@ -64,6 +64,8 @@ export type VnMessage = {
   rawContent: string;
   chapterIndex: number;
   createdAt: string;
+  /** 同一毫秒寫下的幾則靠它分先後 */
+  seq?: number;
   frameAudio?: Record<number, VnFrameAudio>;
 };
 
