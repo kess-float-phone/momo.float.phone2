@@ -472,7 +472,11 @@ export function generateMap(
     }
   }
   if (landPts.length === 0) {
-    for (let i = 0; i < N; i++) landPts.push([W >> 1, H >> 1]);
+    // 底圖沒有任何陸地：大地點圍一圈分開放，不要疊在同一點
+    for (let i = 0; i < N; i++) {
+      const angle = (2 * Math.PI * i) / N;
+      landPts.push([Math.round(W / 2 + Math.cos(angle) * W / 4), Math.round(H / 2 + Math.sin(angle) * H / 4)]);
+    }
   }
 
   const idToIdx: Record<string, number> = {};
@@ -1442,7 +1446,6 @@ export function generateMap(
     if (path.length === 0) path = [[cx1, cy1], [cx2, cy2]];
     const d = drawRoute(path, [cx1 * SCALE, cy1 * SCALE], [cx2 * SCALE, cy2 * SCALE]);
     if (d) {
-      trunkRoutes.push({ path: d });
       trunkRoutes.push({ path: d });
     }
     // Record L1 ↔ L1 edge (use actual region ID)

@@ -9,7 +9,7 @@ export type MapNodeRef = { id: string; name: string; type: "l1" | "l2" | "l3"; r
 
 /** 「說：「…」／做：…」拆成兩份；只有一種就只有那一種。沒有這個格式的（點選項）是動作 */
 export function splitPlayerAction(text: string): { speech: string; action: string } {
-  const both = text.match(/^說：「([\s\S]+)」\n做：([\s\S]+)$/);
+  const both = text.match(/^說：「([\s\S]+?)」\n做：([\s\S]+)$/);
   if (both) return { speech: both[1].trim(), action: both[2].trim() };
   const said = text.match(/^說：「([\s\S]+)」$/);
   if (said) return { speech: said[1].trim(), action: "" };
@@ -24,7 +24,8 @@ export const FREE_MODE_STARTED_TEXT = "—— 自由交流模式 ——";
 
 /** 自由交流：每個人最後連著說的、做的。只看這次自由交流裡的，前一個事件的話不算 */
 export function freeModeDeclarations(stream: StreamMessage[], playerName: string, companions: string[]): Declaration[] {
-  const from = stream.map(m => m.text).lastIndexOf(FREE_MODE_STARTED_TEXT);
+  // 只認系統那一行；有人照著念出同樣的字不算起點
+  const from = stream.map(m => m.type === "system" ? m.text : "").lastIndexOf(FREE_MODE_STARTED_TEXT);
   const talk = stream.slice(from + 1).filter(m => m.type !== "system");
   const lastRun = (name: string, said: StreamMessage["type"]) => {
     const kind = (m: StreamMessage) => m.type === said && m.speaker === name ? "speech"
@@ -57,6 +58,7 @@ export function refreshRoundContext(ctx: DMContext, save: GameSave, names: { nam
     currentLocation: names.locationOf(save.currentNodeId) || ctx.currentLocation,
     gameTime: formatGameTime(save.gameDay, save.gameTime),
     companionNames: here.map(agent => names.nameOf(agent.characterId)),
+    companionIds: here.map(agent => agent.characterId),
     recentJournal: save.journal.map(entry => entry.text),
     keyChoices: save.keyChoices,
     director: save.director,
@@ -95,7 +97,8 @@ export function settleRound(save: GameSave, ev: RoundResult, opts: {
     if (id) agents = agents.map(agent => agent.characterId === id ? change(agent) : agent);
   };
 
-  if (ev.advanceMainQuest && opts.mainQuestEvent) {
+  // 已經到最後一階段就不再往前，兩邊的進度才會一致
+  if (ev.advanceMainQuest && opts.mainQuestEvent && director.mainArc.currentStage < opts.mainQuestStageCount) {
     director.mainArc = {
       ...director.mainArc,
       currentStage: director.mainArc.currentStage + 1,
@@ -108,36 +111,50 @@ export function settleRound(save: GameSave, ev: RoundResult, opts: {
     };
   }
 
-  if (ev.gained?.length) director.keyItems = [...new Set([...director.keyItems, ...ev.gained])];
+  const gained = [...new Set(ev.gained || [])];
+  if (gained.length) director.keyItems = [...new Set([...director.keyItems, ...gained])];
 
   // 失去：HP-15／小雪:HP-10、體質-5／小雪:力量-3，其餘是道具
   const playerStats = { ...save.playerStats };
-  const lostItems: string[] = [];
+  const lostNames = new Set<string>();
+  // 同一筆傷害模型寫了兩次只算一次
+  const counted = new Set<string>();
   let hpChange = 0;
   for (const item of ev.lost || []) {
-    const m = item.match(LOSS_RE);
-    const target = m?.[1] || "";
+    const m = item.replace(/[０-９－−]/g, ch => ch === "−" ? "-" : ch.normalize("NFKC")).match(LOSS_RE);
+    const who = m?.[1] || "";
+    // 寫了玩家自己名字的算玩家；同名的同伴優先
+    const self = !who || (!idOf(who) && (who === "你" || who === opts.playerName));
     const delta = parseInt(m?.[3] || "0");
+    const hpLoss = !!m && m[2].toLowerCase() === "hp";
     const stat = m ? STAT_KEYS[m[2]] : undefined;
-    if (m && m[2].toLowerCase() === "hp") {
-      if (target) updateAgent(idOf(target), agent => ({ ...agent, hp: Math.max(0, agent.hp + delta) }));
+    if (!m || (!hpLoss && !stat)) {
+      lostNames.add(item.trim());
+      continue;
+    }
+    const key = `${self ? "" : who}|${stat ?? "hp"}|${delta}`;
+    if (counted.has(key)) continue;
+    counted.add(key);
+    if (hpLoss) {
+      if (!self) updateAgent(idOf(who), agent => ({ ...agent, hp: Math.max(0, agent.hp + delta) }));
       else hpChange += delta;
     } else if (stat) {
-      if (target) {
-        updateAgent(idOf(target), agent => ({ ...agent, stats: { ...agent.stats, [stat]: Math.max(1, (agent.stats[stat] || 50) + delta) } }));
+      if (!self) {
+        updateAgent(idOf(who), agent => ({ ...agent, stats: { ...agent.stats, [stat]: Math.max(1, (agent.stats[stat] || 50) + delta) } }));
       } else {
-        playerStats[stat] = Math.max(1, (playerStats[stat] || 50) + delta);
-        notes.push({ type: "system", text: `${STAT_LABELS[stat]} ${delta}` });
+        const before = playerStats[stat] || 50;
+        playerStats[stat] = Math.max(1, before + delta);
+        if (playerStats[stat] !== before) notes.push({ type: "system", text: `${STAT_LABELS[stat]} ${playerStats[stat] - before}` });
       }
-    } else {
-      lostItems.push(item);
     }
   }
   const hp = hpChange ? Math.max(0, save.hp + hpChange) : save.hp;
   if (hpChange) notes.push({ type: "system", text: `HP ${hpChange}（${save.hp}→${hp}）` });
+  // 只報身上真的有、這次拿掉的
+  const lostItems = director.keyItems.filter(item => lostNames.has(item.trim()));
   if (lostItems.length) director.keyItems = director.keyItems.filter(item => !lostItems.includes(item));
   if (ev.npcsInvolved?.length) director.keyNpcsMet = [...new Set([...director.keyNpcsMet, ...ev.npcsInvolved])];
-  if (ev.gained?.length) notes.push({ type: "system", text: `獲得：${ev.gained.join("、")}` });
+  if (gained.length) notes.push({ type: "system", text: `獲得：${gained.join("、")}` });
   if (lostItems.length) notes.push({ type: "system", text: `失去：${lostItems.join("、")}` });
 
   const journal = ev.journalEntry ? [...save.journal, {

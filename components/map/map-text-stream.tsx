@@ -36,6 +36,9 @@ type Props = {
   loadingText?: string;
 };
 
+/** avatarMap 裡玩家自己的那一格；同伴可能跟玩家同名 */
+export const PLAYER_AVATAR = "player:";
+
 export default function MapTextStream({
   messages,
   avatarMap,
@@ -61,7 +64,8 @@ export default function MapTextStream({
     if (!node) return;
     const prev = prevCount.current;
     const grew = messages.length > prev;
-    if (!(grew || prev === 0 || loading)) return;
+    // 回溯後變短也要記下，不然要超過原本的筆數才會再捲
+    if (!(grew || prev === 0 || loading)) { prevCount.current = messages.length; return; }
     prevCount.current = messages.length;
     // 生成完多出來的段落：捲到第一段新內容的開頭（對齊上方），不追到最底
     if (grew && prev > 0 && !loading) {
@@ -142,7 +146,7 @@ function MessageItem({
   bilingualTranslationEnabled: boolean;
   defaultTranslationExpanded: boolean;
 }) {
-  const avatar = msg.speaker ? avatarMap?.[msg.speaker] : undefined;
+  const avatar = msg.type === "player" ? avatarMap?.[PLAYER_AVATAR] : msg.speaker ? avatarMap?.[msg.speaker] : undefined;
 
   switch (msg.type) {
     case "narration":
@@ -164,7 +168,7 @@ function MessageItem({
           <div style={{
             display: "flex", alignItems: "center", gap: 6, marginBottom: 3,
           }}>
-            <SpeakerAvatar src={avatar} fallback={msg.speaker?.[0]} size={24} />
+            <SpeakerAvatar src={avatar} fallback={Array.from(msg.speaker ?? "")[0]} size={24} />
             <span style={{
               fontSize: "calc(13px*var(--app-text-scale,1))", letterSpacing: "0.05em",
               color: "var(--c-adv-npc-name)",
@@ -215,7 +219,7 @@ function MessageItem({
           <div style={{
             display: "flex", alignItems: "center", gap: 6, marginBottom: 3,
           }}>
-            <SpeakerAvatar src={avatar} fallback={msg.speaker?.[0]} size={24} />
+            <SpeakerAvatar src={avatar} fallback={Array.from(msg.speaker ?? "")[0]} size={24} />
             <span style={{
               fontSize: "calc(13px*var(--app-text-scale,1))", letterSpacing: "0.05em",
               // 表情色混進主題字色，淺底深底都讀得到

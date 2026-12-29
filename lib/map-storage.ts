@@ -3,7 +3,8 @@
 
 import { upgradeDMPrompt } from "./map-prompt-compat";
 import Dexie from "dexie";
-import { DurableTable, readWithReopen } from "./durable-table";
+import { DurableTable, readWithReopen, RESCUE_PREFIX } from "./durable-table";
+import { compareTime } from "./time-order";
 import type { MapWorld, GameSave, CharacterAgent, StoryDirector, CharStats } from "./map-types";
 import { formatChatTimestamp } from "./llm-prompt-assembler";
 import { kvGet, kvSet, kvRemove, registerKvMigration, registerDynamicPrefix } from "./kv-db";
@@ -53,17 +54,169 @@ class MapDatabase extends Dexie {
 }
 
 const mapDb = new MapDatabase();
-const worldWrites = new DurableTable<MapWorld>(mapDb, mapDb.worlds, item => item.id);
-const saveWrites = new DurableTable<GameSave>(mapDb, mapDb.saves, item => item.id);
+
+// ── 兩個分頁不互相蓋掉 ──
+// 每次寫入換一個版本號。寫入前在同一筆交易裡重讀那一筆，版本不是這一頁上次知道的＝別的分頁寫過，
+// 之後只套上這一頁改過的欄位。沒人動過就整筆寫。
+
+type Row = { id: string; rev?: string };
+type Known<T> = { rev?: string; value: T; stale?: boolean };
+
+function applyChanges<T extends object>(fresh: T, base: T, mine: T): T {
+  const next = { ...fresh } as Record<string, unknown>;
+  const before = base as Record<string, unknown>, after = mine as Record<string, unknown>;
+  for (const key of new Set([...Object.keys(before), ...Object.keys(after)])) {
+    if (key === "rev" || JSON.stringify(after[key]) === JSON.stringify(before[key])) continue;
+    if (after[key] === undefined) delete next[key];
+    else next[key] = after[key];
+  }
+  return next as T;
+}
+
+/** 讓 DurableTable 的寫入先合併再存；重試、暫存照舊 */
+function mergingTable<T extends Row>(
+  table: Dexie.Table<T, string>,
+  known: Map<string, Known<T>>,
+  merge: (fresh: T, base: T, mine: T) => T,
+  adopt: (mine: T, saved: T) => void,
+): Dexie.Table<T, string> {
+  const save = async (values: T[]) => {
+    const before = values.map(value => [value.id, known.get(value.id)] as const);
+    const merged: Array<[T, T]> = [];
+    try {
+      await mapDb.transaction("rw", table, async () => {
+        for (const mine of values) {
+          const fresh = await table.get(mine.id);
+          const last = known.get(mine.id);
+          const stale = !!fresh && !!last && (!!last.stale || fresh.rev !== last.rev);
+          const rev = Math.random().toString(36).slice(2, 10);
+          const next: T = { ...(stale ? merge(fresh, last.value, mine) : mine), rev };
+          await table.put(next);
+          known.set(mine.id, { rev, value: { ...mine }, stale });
+          if (stale) merged.push([mine, next]);
+        }
+      });
+    } catch (error) {
+      for (const [id, value] of before) { if (value) known.set(id, value); else known.delete(id); }
+      throw error;
+    }
+    for (const [mine, next] of merged) adopt(mine, next);
+  };
+  return Object.assign(Object.create(table) as Dexie.Table<T, string>, {
+    put: (value: T) => save([value]),
+    bulkPut: save,
+    // 刪除也走同一種交易，才不會搶在前一筆寫入之前
+    bulkDelete: async (ids: string[]) => {
+      await mapDb.transaction("rw", table, async () => { await table.bulkDelete(ids); });
+      for (const id of ids) known.delete(id);
+    },
+  });
+}
+
+/** 快取裡還是剛寫的那一份才換成合併後的 */
+function adoptInto<T>(cache: T[], mine: T, saved: T): void {
+  const at = cache.indexOf(mine);
+  if (at >= 0) cache[at] = saved;
+}
+
+const _knownWorlds = new Map<string, Known<MapWorld & Row>>();
+const _knownSaves = new Map<string, Known<GameSave & Row>>();
+const worldWrites = new DurableTable<MapWorld>(mapDb, mergingTable<MapWorld & Row>(mapDb.worlds, _knownWorlds,
+  // 生成好的世界不會再變回生成中／失敗：手上是舊的那一頁不能把它標壞
+  (fresh, base, mine) => !fresh.status && mine.status ? fresh : applyChanges(fresh, base, mine),
+  (mine, saved) => adoptInto(_worldsCache, mine, saved)), item => item.id);
+const saveWrites = new DurableTable<GameSave>(mapDb, mergingTable<GameSave & Row>(mapDb.saves, _knownSaves, applyChanges,
+  (mine, saved) => adoptInto(_savesCache, mine, saved)), item => item.id);
 
 let _worldsCache: MapWorld[] = [];
 let _savesCache: GameSave[] = [];
 let _hydrated = false;
 
-export async function hydrateMapStorage(): Promise<void> {
-  if (_hydrated || typeof window === "undefined") return;
+// ── 刪掉的不再出現 ──
+// 記在 localStorage，別的分頁馬上看得到。用暫存的前綴：匯入、還原備份前會一起清掉，還原回來的不會被擋。
+
+type Deleted = { worlds: string[]; saves: string[] };
+const DELETED_KEEP = 500;
+const deletedKey = () => `${RESCUE_PREFIX}${mapDb.name}-deleted`;
+let _deletedRaw: string | null = null;
+let _deleted: Deleted = { worlds: [], saves: [] };
+/** 存不進 localStorage 時，至少這一頁記得 */
+let _deletedUnsaved = false;
+
+function box(): Storage | null {
+  try { return typeof window === "undefined" ? null : window.localStorage ?? null; } catch { return null; }
+}
+
+/** 沒有變的話每次都是同一個物件 */
+function readDeleted(): Deleted {
+  if (_deletedUnsaved) return _deleted;
   try {
-    [_worldsCache, _savesCache] = await readWithReopen(mapDb, () => Promise.all([mapDb.worlds.toArray(), mapDb.saves.toArray()]));
+    const raw = box()?.getItem(deletedKey()) ?? null;
+    if (raw !== _deletedRaw) {
+      _deletedRaw = raw;
+      const value = raw ? JSON.parse(raw) as Partial<Deleted> : {};
+      _deleted = { worlds: Array.isArray(value.worlds) ? value.worlds : [], saves: Array.isArray(value.saves) ? value.saves : [] };
+    }
+  } catch { /* 讀不出來：照上次的 */ }
+  return _deleted;
+}
+
+function markDeleted(worlds: string[], saves: string[]): void {
+  const now = readDeleted();
+  _deleted = {
+    worlds: [...new Set([...now.worlds, ...worlds])].slice(-DELETED_KEEP),
+    saves: [...new Set([...now.saves, ...saves])].slice(-DELETED_KEEP),
+  };
+  try {
+    const store = box();
+    if (!store) { _deletedUnsaved = true; return; }
+    const raw = JSON.stringify(_deleted);
+    store.setItem(deletedKey(), raw);
+    _deletedRaw = raw;
+    _deletedUnsaved = false;
+  } catch { _deletedUnsaved = true; }
+}
+
+let _dropped: Deleted | null = null;
+/** 讀寫前先把刪掉的從手上拿掉 */
+function dropDeleted(): Deleted {
+  const gone = readDeleted();
+  if (gone !== _dropped) {
+    _dropped = gone;
+    _worldsCache = _worldsCache.filter(w => !gone.worlds.includes(w.id));
+    _savesCache = _savesCache.filter(s => !gone.saves.includes(s.id) && !gone.worlds.includes(s.worldId));
+  }
+  return gone;
+}
+
+/** 讀的期間這一頁寫過的，以這一頁的為準 */
+function takeRows<T extends Row>(rows: T[], written: T[], known: Map<string, Known<T>>): T[] {
+  for (const row of rows) if (!known.has(row.id)) known.set(row.id, { rev: row.rev, value: { ...row } });
+  const newer = new Set(written.map(item => item.id));
+  return [...rows.filter(row => !newer.has(row.id)), ...written];
+}
+
+let _hydrating: Promise<void> | null = null;
+
+export async function hydrateMapStorage(): Promise<void> {
+  if (typeof window === "undefined") return;
+  // 讀過了就不整庫重讀，只拿掉別的分頁刪掉的
+  if (_hydrated) { dropDeleted(); return; }
+  // 正在讀：一起等同一次
+  _hydrating ??= hydrate().finally(() => { _hydrating = null; });
+  return _hydrating;
+}
+
+async function hydrate(): Promise<void> {
+  try {
+    const [worlds, saves] = await readWithReopen(mapDb, () => Promise.all([mapDb.worlds.toArray(), mapDb.saves.toArray()]));
+    _worldsCache = takeRows<MapWorld & Row>(worlds, _worldsCache, _knownWorlds);
+    _savesCache = takeRows<GameSave & Row>(saves, _savesCache, _knownSaves);
+    _dropped = null;
+    const gone = dropDeleted();
+    // 上次刪到一半就關掉的，接著刪完
+    worldWrites.deleteMany(worlds.filter(w => gone.worlds.includes(w.id)).map(w => w.id)).catch(() => undefined);
+    saveWrites.deleteMany(saves.filter(s => gone.saves.includes(s.id) || gone.worlds.includes(s.worldId)).map(s => s.id)).catch(() => undefined);
   } catch (error) {
     // 讀不出來：保持未讀好，下次進來再讀
     console.warn("[MapStorage] hydration failed, will retry on next call:", error);
@@ -80,14 +233,17 @@ if (typeof window !== "undefined") hydrateMapStorage();
 // ── World CRUD ──
 
 export function loadMapWorlds(): MapWorld[] {
-  return [..._worldsCache].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  dropDeleted();
+  return [..._worldsCache].sort((a, b) => compareTime(b.updatedAt, a.updatedAt));
 }
 
 export function getMapWorld(id: string): MapWorld | null {
+  dropDeleted();
   return _worldsCache.find(w => w.id === id) ?? null;
 }
 
 export function saveMapWorld(world: MapWorld): void {
+  if (dropDeleted().worlds.includes(world.id)) return;
   const idx = _worldsCache.findIndex(w => w.id === world.id);
   if (idx >= 0) _worldsCache[idx] = world;
   else _worldsCache.push(world);
@@ -95,20 +251,24 @@ export function saveMapWorld(world: MapWorld): void {
 }
 
 export function deleteMapWorld(id: string): void {
-  _worldsCache = _worldsCache.filter(w => w.id !== id);
   const saveIds = _savesCache.filter(s => s.worldId === id).map(s => s.id);
-  _savesCache = _savesCache.filter(s => s.worldId !== id);
+  markDeleted([id], []);
+  dropDeleted();
   worldWrites.deleteMany([id]).catch(() => undefined);
   saveWrites.deleteMany(saveIds).catch(() => undefined);
   mapDb.saves.where("worldId").equals(id).delete().catch(() => undefined);
+  deleteWorldTheme(id);
 }
 
 // ── Save CRUD ──
 
 export function loadSavesForWorld(worldId: string): GameSave[] {
+  dropDeleted();
+  // 時間一樣時，後加的排前面
   return _savesCache
     .filter(s => s.worldId === worldId)
-    .sort((a, b) => b.timestamp.localeCompare(a.timestamp));
+    .reverse()
+    .sort((a, b) => compareTime(b.timestamp, a.timestamp));
 }
 
 export function getLatestSave(worldId: string): GameSave | null {
@@ -123,6 +283,8 @@ export function getLatestSave(worldId: string): GameSave | null {
 }
 
 export function saveGame(save: GameSave): void {
+  const gone = dropDeleted();
+  if (gone.saves.includes(save.id) || gone.worlds.includes(save.worldId)) return;
   const idx = _savesCache.findIndex(s => s.id === save.id);
   if (idx >= 0) _savesCache[idx] = save;
   else _savesCache.push(save);
@@ -130,7 +292,8 @@ export function saveGame(save: GameSave): void {
 }
 
 export function deleteSave(id: string): void {
-  _savesCache = _savesCache.filter(s => s.id !== id);
+  markDeleted([], [id]);
+  dropDeleted();
   saveWrites.deleteMany([id]).catch(() => undefined);
 }
 
@@ -208,13 +371,14 @@ export function loadMapProjectionEntries(
   options?: { afterTimestamp?: string },
 ): MapProjectionEntry[] {
   const projections: MapProjectionEntry[] = [];
+  dropDeleted();
   for (const save of _savesCache) {
     // Only include if this character is in the world AND it's a single-character world
     if (save.agents.length !== 1) continue;
     if (save.agents[0]?.characterId !== characterId) continue;
     const summary = loadAdventureSummary(save.worldId);
     if (!summary) continue;
-    if (options?.afterTimestamp && summary.timestamp <= options.afterTimestamp) continue;
+    if (options?.afterTimestamp && compareTime(summary.timestamp, options.afterTimestamp) <= 0) continue;
     projections.push({
       id: `map_summary_${save.worldId}`,
       timestamp: summary.timestamp,
@@ -231,13 +395,14 @@ export function loadMapSharedProjectionEntries(
 ): MapProjectionEntry[] {
   const projections: MapProjectionEntry[] = [];
   const charSet = new Set(characterIds);
+  dropDeleted();
   for (const save of _savesCache) {
     // Only include multi-character worlds where at least one of the characters participated
     if (save.agents.length <= 1) continue;
     if (!save.agents.some(a => charSet.has(a.characterId))) continue;
     const summary = loadAdventureSummary(save.worldId);
     if (!summary) continue;
-    if (options?.afterTimestamp && summary.timestamp <= options.afterTimestamp) continue;
+    if (options?.afterTimestamp && compareTime(summary.timestamp, options.afterTimestamp) <= 0) continue;
     projections.push({
       id: `map_shared_${save.worldId}`,
       timestamp: summary.timestamp,
@@ -380,8 +545,16 @@ export function loadWorldTheme(worldId: string): WorldTheme {
   return {};
 }
 
-export function saveWorldTheme(worldId: string, theme: WorldTheme): void {
+function deleteWorldTheme(worldId: string): void {
   if (typeof window === "undefined") return;
+  kvRemove(WORLD_THEME_PREFIX + worldId);
+  delete _themeBlobCache[worldId];
+  // 同步丟的錯（沒有 IndexedDB）也不能讓刪世界中斷
+  Promise.resolve().then(() => mapDb.table("themeBlobs").where("worldId").equals(worldId).delete()).catch(() => undefined);
+}
+
+export function saveWorldTheme(worldId: string, theme: WorldTheme): void {
+  if (typeof window === "undefined" || readDeleted().worlds.includes(worldId)) return;
   // Save small config to localStorage (without blobs)
   const { customFont, ...config } = theme;
   kvSet(WORLD_THEME_PREFIX + worldId, JSON.stringify(config));
@@ -398,6 +571,8 @@ async function _saveThemeBlobs(worldId: string, customFont?: string): Promise<vo
   try {
     const key = `theme_blob_${worldId}`;
     const data = { id: key, worldId, bgImage: null, customFont: customFont || null };
+    // 排隊的這段時間世界可能剛刪掉
+    if (readDeleted().worlds.includes(worldId)) return;
     await mapDb.table("themeBlobs").put(data);
   } catch { /* ignore */ }
 }
@@ -406,7 +581,9 @@ export async function hydrateThemeBlobs(): Promise<void> {
   if (typeof window === "undefined") return;
   try {
     const blobs = await mapDb.table("themeBlobs").toArray();
+    const gone = readDeleted().worlds;
     for (const b of blobs) {
+      if (gone.includes(b.worldId)) continue;
       _themeBlobCache[b.worldId] = { customFont: b.customFont || undefined };
     }
   } catch { /* first run — table may not exist */ }

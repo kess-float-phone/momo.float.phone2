@@ -274,6 +274,8 @@ export type StreamMessage = {
   speaker?: string;
   text: string;
   emotion?: string;
+  /** 玩家做的動作（畫面上是一般敘事） */
+  by?: "player";
 };
 
 // Collect-Resolve-Narrate: a player or companion's declared action+speech per round
@@ -285,4 +287,5 @@ export type Declaration = {
   affinityDelta?: number;  // -3 to +3, how the character's affinity toward user changed
   failed?: boolean;        // true if LLM call failed (not a deliberate silence)
   failReason?: string;     // 沒回成的原因
+  gone?: boolean;          // 角色卡已經刪掉（不是呼叫失敗，重試也回不來）
 };

@@ -17,6 +17,8 @@ import { runGenerationOnce } from "./generation-runs";
 import { previewMessagesForApi, sendLLMRequest } from "./chat-engine";
 import type { ApiConfig } from "./settings-types";
 import { loadCharacters } from "./character-storage";
+import { isCharacterGone, assertCharacterHere, isCharacterGoneError, CHARACTER_GONE_MESSAGE } from "./gone";
+import { clipText } from "./clip-text";
 import { resolveBinding, loadBindingConfig, loadPresets, loadWorldBooks, loadRegexes, resolveUserIdentity, loadApiConfigs } from "./settings-storage";
 import { assemblePromptPayload, type LLMMessage } from "./llm-prompt-assembler";
 import { ADVENTURE_DM_MEET_LINE, STORY_HABIT_LINE } from "./story-meet";
@@ -34,7 +36,8 @@ import { fillCardNames, normalizeUserNameToMacro, renderUserNameMacro } from "./
 // ── Debug log (set by map-view to capture prompts/responses) ──
 let _debugCallback: ((type: string, content: string) => void) | null = null;
 export function setDMDebugCallback(cb: ((type: string, content: string) => void) | null) { _debugCallback = cb; }
-function dmLog(type: string, content: string) { _debugCallback?.(type, content); }
+/** 送出時就記住是誰在看；等回覆的期間換成別局，也還記回原本那一局 */
+function dmLogger() { const sink = _debugCallback; return (type: string, content: string) => sink?.(type, content); }
 function formatDebugApiConfig(apiConfig: ApiConfig): string {
   return [
     `模型: ${apiConfig.defaultModel}`,
@@ -194,8 +197,9 @@ function parseWorldTaggedFields(block: string): Record<string, string> {
 }
 
 function worldIntField(value: string | undefined): number {
-  const n = parseInt(String(value ?? "").replace(/[^\d-]/g, ""), 10);
-  return Number.isFinite(n) ? n : 0;
+  // 認全形數字；小數只取整數部分，不把小數點拿掉接成大數
+  const n = Math.trunc(Number(String(value ?? "").normalize("NFKC").match(/-?\d+(?:\.\d+)?/)?.[0]));
+  return Number.isFinite(n) ? Math.max(0, n) : 0;
 }
 
 function worldSplitList(value: string | undefined): string[] {
@@ -209,6 +213,13 @@ function parseWorldNodeBlock(body: string): Record<string, unknown> {
   if ((f["任務標題"] || "").trim()) node.quest = { id: f["任務id"] || f["任務ID"] || "", title: f["任務標題"], brief: f["任務簡介"] || "" };
   if ((f["偶遇簡介"] || "").trim()) node.encounter = { id: f["偶遇id"] || f["偶遇ID"] || "", brief: f["偶遇簡介"], mood: f["偶遇情緒"] || "mysterious" };
   return node;
+}
+
+/** 沒寫名字的地點放不上地圖：什麼都沒有的拿掉，已經寫了人物或事件的補一個名字，內容不丟 */
+function namedNodes(nodes: Record<string, unknown>[], place: string): Record<string, unknown>[] {
+  let unnamed = 0;
+  return nodes.flatMap(node => node.name ? [node]
+    : node.npc || node.quest || node.encounter ? [{ ...node, name: `${place}角落${++unnamed}` }] : []);
 }
 
 function parseWorldRegionBlock(body: string): Record<string, unknown> {
@@ -238,7 +249,28 @@ function parseWorldRegionBlock(body: string): Record<string, unknown> {
     if (/L3/i.test(header)) (region.l3_nodes as unknown[]).push(node);
     else (region.l2_nodes as unknown[]).push(node);
   }
+  const place = String(region.l1_name_cn);
+  region.l2_nodes = namedNodes(region.l2_nodes as Record<string, unknown>[], place);
+  region.l3_nodes = namedNodes(region.l3_nodes as Record<string, unknown>[], `${place}野外`);
   return region;
+}
+
+/** 區域編號空白或重複時換一個沒人用的，地圖上的路和任務才分得清是哪一區 */
+function uniqueRegionIds(regions: Record<string, unknown>[]): void {
+  const taken = new Set(regions.map(r => String(r.id)));
+  const seen = new Set<string>();
+  for (const region of regions) {
+    const old = String(region.id);
+    if (old && !seen.has(old)) { seen.add(old); continue; }
+    let n = 2;
+    while (taken.has(`${old || "region"}_${n}`)) n++;
+    const id = `${old || "region"}_${n}`;
+    taken.add(id);
+    seen.add(id);
+    region.id = id;
+    const quest = region.l1_quest as { id: string } | undefined;
+    if (quest?.id === `q_${old}`) quest.id = `q_${id}`;
+  }
 }
 
 function parseWorldTagged(text: string): Record<string, unknown> {
@@ -264,7 +296,8 @@ function parseWorldTagged(text: string): Record<string, unknown> {
     if (/^區域|^地區/.test(header)) {
       regions.push(parseWorldRegionBlock(body));
     } else if (/^主線/.test(header)) {
-      const f = parseWorldTaggedFields(body);
+      // 階段01 和階段1 是同一段
+      const f = Object.fromEntries(Object.entries(parseWorldTaggedFields(body)).map(([k, v]) => [k.replace(/^階段0+(?=\d)/, "階段"), v]));
       const stageIdx = [...new Set(Object.keys(f).map(k => k.match(/^階段(\d+)/)?.[1] ?? "").filter(Boolean))].map(Number).sort((a, b) => a - b);
       const stages = stageIdx.map(n => ({
         location_hint: f[`階段${n}地點`] || "",
@@ -291,6 +324,8 @@ function parseWorldTagged(text: string): Record<string, unknown> {
     }
   }
 
+  uniqueRegionIds(regions);
+
   return {
     world: { name: top["世界名"] || "", lore: top["世界觀"] || top["世界觀設定"] || "" },
     regions,
@@ -311,7 +346,7 @@ export async function generateWorldSkeleton(
   let prompt = getActivePrompt("worldGen", DEFAULT_WORLD_GEN_PROMPT);
   if (vars) {
     for (const [key, val] of Object.entries(vars)) {
-      prompt = prompt.replace(new RegExp(`\\{\\{${key}\\}\\}`, "g"), val);
+      prompt = prompt.replace(new RegExp(`\\{\\{${key}\\}\\}`, "g"), () => val);
     }
   }
 
@@ -530,6 +565,8 @@ export type DMContext = {
   npcPersonality?: string;
   npcSecret?: string;
   companionNames: string[];
+  /** 和 companionNames 同順序；同名的角色卡靠編號分 */
+  companionIds?: string[];
   playerName?: string;
   recentJournal: string[];
   keyChoices: string[];
@@ -572,6 +609,7 @@ export function rebuildEndingContext(
     eventType: "main_quest",
     eventBrief: stages[stages.length - 1]?.brief ?? synopsis,
     companionNames: here.map(agent => names.nameOf(agent.characterId)),
+    companionIds: here.map(agent => agent.characterId),
     playerName: names.playerName,
     recentJournal: save.journal.map(entry => entry.text),
     keyChoices: save.keyChoices,
@@ -651,14 +689,19 @@ function endingChoices(ctx: DMContext): string {
 
 /** 主持人看不到角色卡：每個同伴帶一小段（優先用簡介），不然會叫他去認自己身上的東西。能不能見面那類句子不帶，冒險裡一律見得到。 */
 const COMPANION_BRIEF_MAX = 120;
+/** 只認「能不能見面」的說法；光是提到手機、訊息（例如職業）照帶 */
+const MEETING_LIMIT_RE = /見面|見不到|見得到|碰不到|跨世界|另一個世界|不同世界|時空|隔著|(?:只能|僅能|只有|只會|只靠|僅靠|僅限|透過|通過|藉由).{0,8}(?:手機|訊息)|(?:手機|訊息).{0,8}(?:聯絡|聯繫|交流|相處|認識|往來|對話)|手機(?:裡|裏|內|中(?!心)|那頭|另一端)/;
 function companionBriefs(ctx: DMContext): string {
   if (!ctx.companionNames.length) return "";
   const characters = loadCharacters();
-  return ctx.companionNames.flatMap(name => {
-    const card = characters.find(c => c.name === name);
+  return ctx.companionNames.flatMap((name, i) => {
+    const id = ctx.companionIds?.[i];
+    // 沒帶編號又有同名的卡：認不出是哪一張，寧可不寫簡介
+    const same = id ? characters.filter(c => c.id === id) : characters.filter(c => c.name === name);
+    const card = same.length === 1 ? same[0] : undefined;
     const full = card ? fillCardNames(card.briefPersona?.trim() || [card.persona, card.personality].filter(Boolean).join("\n"), name, ctx.playerName) : "";
     const parts = (full.match(/[^。！？\n]+[。！？]?/g) ?? []).map(part => part.replace(/【[^】]*】/g, "").trim())
-      .filter(part => part && !/見面|見不到|見得到|碰不到|跨世界|另一個世界|不同世界|時空|隔著|手機|訊息/.test(part));
+      .filter(part => part && !MEETING_LIMIT_RE.test(part));
     let brief = "";
     for (const part of parts) {
       if ((brief + part).length > COMPANION_BRIEF_MAX) break;
@@ -709,6 +752,9 @@ function buildDMUserMsg(ctx: DMContext, ending = false): string {
         if (n.npc) parts.push(`NPC:${n.npc.name}(${n.npc.personality})`);
         if (n.quest) parts.push(`支線「${n.quest.title}」[${sqStatus[n.quest.id] || "未觸發"}]`);
         if (n.encounter) parts.push(`偶遇:${n.encounter.brief}(${n.encounter.mood})`);
+        for (const [stageIdx, nodeName] of Object.entries(mqNodeMap)) {
+          if (nodeName === n.name) parts.push(`主線第${Number(stageIdx) + 1}階段`);
+        }
         if (parts.length) lines.push(`- [L3]${n.name}: ${parts.join(" | ")}`);
       }
     }
@@ -726,7 +772,8 @@ NPC秘密：${Object.entries(dm.npcSecrets).map(([k, v]) => `${k}→${v}`).join(
 
   // Story progress + narrative phase
   const totalStages = (ctx.mainQuestStages || []).length || 5;
-  const currentStageNum = dir ? dir.mainArc.currentStage + 1 : 1;
+  // 全部完成後進度會停在最後一階段之後
+  const currentStageNum = dir ? Math.min(dir.mainArc.currentStage + 1, totalStages) : 1;
   const narrativePhase = currentStageNum >= totalStages ? "最後一個主線階段（反轉+走向結局）" : currentStageNum <= Math.ceil(totalStages * 0.4) ? "前期（鋪墊）" : currentStageNum <= Math.ceil(totalStages * 0.7) ? "中期（衝突升級）" : "後期（收束）";
   const journalCount = ctx.recentJournal.length;
   const completedStages = dir ? dir.mainArc.stageResults.length : 0;
@@ -781,6 +828,7 @@ export function emptyReason(error?: string): string {
 }
 
 export async function dmScene(ctx: DMContext, apiConfig: ApiConfig): Promise<DMSceneResult> {
+  const dmLog = dmLogger();
   const userMsg = buildDMUserMsg(ctx);
   const scenePrompt = getActivePrompt("scene", DEFAULT_DM_SCENE_PROMPT);
   const playerName = dmPlayerName(ctx);
@@ -965,9 +1013,11 @@ export async function companionDeclare(
   overrideAffinity?: number,
   options?: { instruction?: string },
 ): Promise<Declaration> {
+  const dmLog = dmLogger();
   const allChars = loadCharacters();
   const character = allChars.find(c => c.id === characterId);
-  if (!character) return { speaker: characterId, speech: "……", action: "沉默不動", emotion: "neutral" };
+  // 不標 failed：刪掉的角色重試也回不來，標了這一輪會一直過不去
+  if (!character) return goneDeclaration(characterId);
 
   try {
     const { apiConfig, preset, regexes, llmMessages } = await buildCompanionDeclarePromptPayload(
@@ -988,16 +1038,22 @@ export async function companionDeclare(
     });
 
     dmLog(`角色·${character.name}·返回`, rawOutput || "(空)");
+    // 等回覆的時候角色被刪了：遲到的台詞和好感都不要
+    if (isCharacterGone(characterId)) return goneDeclaration(character.name);
 
     if (!rawOutput) return { speaker: character.name, speech: "……", action: "沉默不動", emotion: "neutral", failed: true, failReason: "模型回了空白" };
 
     try {
       const p = parseCompanionReply(rawOutput);
       if (!p) throw new Error("不是 JSON");
+      const speech = spokenText(p.speech) || spokenText(p.text);
+      const action = typeof p.action === "string" && p.action.trim() ? p.action : "";
       return {
+        // 沒台詞也沒動作不算回成（呼叫端看到 failed 就不會採用其他欄位）
+        ...(speech || action ? {} : EMPTY_REPLY),
         speaker: character.name,
-        speech: String(p.speech || p.text || "……"),
-        action: typeof p.action === "string" && p.action ? p.action : "跟隨隊伍",
+        speech: speech || "……",
+        action: action || "跟隨隊伍",
         emotion: typeof p.emotion === "string" && p.emotion ? p.emotion : "neutral",
         affinityDelta: Number.isFinite(Number(p.affinity)) ? Math.max(-3, Math.min(3, Math.round(Number(p.affinity)))) : 0,
       };
@@ -1005,9 +1061,10 @@ export async function companionDeclare(
       // Fallback: parse RP-style "(動作)臺詞" or "*動作*臺詞" format
       // 太長時停在句尾，不切在半句
       const plain = unwrapModelFence(rawOutput);
-      const head = plain.slice(0, 1500);
+      const head = clipText(plain, 1500);
       const end = Math.max(...["。", "！", "？", "」", "\n"].map(mark => head.lastIndexOf(mark)));
       const text = (plain.length > 1500 && end > 600 ? head.slice(0, end + 1) : head).trim();
+      if (!text) return { speaker: character.name, speech: "……", action: "沉默不動", emotion: "neutral", ...EMPTY_REPLY };
       const rpMatch = text.match(/^[（(](.+?)[）)](.+)/s) || text.match(/^\*(.+?)\*(.+)/s);
       if (rpMatch) {
         return { speaker: character.name, speech: rpMatch[2].trim(), action: rpMatch[1].trim(), emotion: "neutral" };
@@ -1016,9 +1073,25 @@ export async function companionDeclare(
       return { speaker: character.name, speech: text, action: "跟隨隊伍", emotion: "neutral" };
     }
   } catch (e) {
+    if (isCharacterGoneError(e)) return goneDeclaration(character.name);
     console.warn("[companionDeclare] Error:", e);
     return { speaker: character.name, speech: "……", action: "沉默不動", emotion: "neutral", failed: true, failReason: e instanceof Error ? e.message : String(e) };
   }
+}
+
+function goneDeclaration(speaker: string): Declaration {
+  return { speaker, speech: "……", action: "沉默不動", emotion: "neutral", gone: true, failReason: CHARACTER_GONE_MESSAGE };
+}
+
+/** 模型回了東西但沒有台詞也沒有動作：讓她自己按重試 */
+const EMPTY_REPLY = { failed: true, failReason: "模型沒有寫出台詞或動作" };
+
+/** 模型偶爾把台詞寫成物件或數字 */
+function spokenText(value: unknown): string {
+  if (typeof value === "string") return value.trim() ? value : "";
+  if (typeof value === "number") return String(value);
+  if (Array.isArray(value)) return value.map(spokenText).filter(Boolean).join("\n");
+  return value && typeof value === "object" ? spokenText((value as { text?: unknown }).text) : "";
 }
 
 async function buildCompanionDeclarePromptPayload(
@@ -1052,10 +1125,12 @@ async function buildCompanionDeclarePromptPayload(
   const adventureConfig = loadAdventureInteractionConfig();
 
   const filteredLog = (streamLog || []).filter(m => m.type !== "system");
+  // 玩家做的動作在紀錄裡是「名字：動作」的旁白，一樣算他說的
+  const playerPrefix = `${userIdentity?.name || "你"}：`;
   const pastHistory: import("./chat-storage").ChatMessage[] = filteredLog.map((m, i) => ({
     id: m.id || `sl_${i}`,
     sessionId: "",
-    role: (m.type === "player" ? "user" : "assistant") as "user" | "assistant",
+    role: (m.type === "player" || m.by === "player" || (m.type === "narration" && m.text.startsWith(playerPrefix)) ? "user" : "assistant") as "user" | "assistant",
     content: m.speaker ? `${m.speaker}: ${m.text}` : m.text,
     status: "sent" as const,
     createdAt: new Date(Date.now() - (filteredLog.length - i) * 1000).toISOString(),
@@ -1070,28 +1145,35 @@ async function buildCompanionDeclarePromptPayload(
     { id: "adv_declare", sessionId: "", role: "user" as const, content: historyContent, status: "sent" as const, createdAt: new Date().toISOString() },
   ];
 
-  const { recentBlocks, truncatedHistory, wbActivationContext, unifiedRecentItems } = prepareShortTermContext(
-    characterId, "adventure", { history, userName: userIdentity?.name }
+  // 這裡只拿想起記憶用的那段；送出用的內容等查完記憶再組，期間收回的訊息才不會照送
+  const { wbActivationContext: recallContext } = prepareShortTermContext(
+    characterId, "adventure", { history, userName: userIdentity?.name, activationOnly: true }
   );
 
   const memConfig = loadMemoryConfig();
   // 用劇情裡真的說過、發生過的內容去想起，不是「現在輪到你了」這句固定的話
-  const recallSource = pastHistory.some(m => m.role === "user")
+  const recallSource = filteredLog.some(m => m.type === "player")
     ? { history: pastHistory }
     : pastHistory.length ? { events: pastHistory.slice(-10).map(m => m.content) } : undefined;
   const [memResults, coreResults] = await Promise.all([
-    retrieveMemoriesForPrompt(characterId, wbActivationContext, memConfig, recallSource).catch(() => null),
+    retrieveMemoriesForPrompt(characterId, recallContext, memConfig, recallSource).catch(() => null),
     retrieveCoreMemoriesForPrompt(characterId, memConfig).catch(() => null),
   ]);
   const longTermMemories = memResults ? formatLongTermMemories(memResults) : "";
   const coreMemories = coreResults ? formatCoreMemories(coreResults) : "";
   const scheduleSummary = buildCalendarScheduleMarker("character", characterId, characterWeekStart(characterId));
+  assertCharacterHere(characterId);
+  const { recentBlocks, truncatedHistory, wbActivationContext, unifiedRecentItems } = prepareShortTermContext(
+    characterId, "adventure", { history, userName: userIdentity?.name }
+  );
+  // 最後一則是「輪到你了」這句提示：有掃描深度的條目多看一則，深度才數得到真正說過的話
+  const scanBooks = worldBooks.map(book => ({ ...book, entries: book.entries?.map(entry => entry.scanDepth ? { ...entry, scanDepth: entry.scanDepth + 1 } : entry) }));
 
   const llmMessages = assemblePromptPayload({
     // 一起玩的故事：本體角色也照故事寫，不套「不寫動作、不能見面」那幾句
     imaginative: true,
     storyMeet: "adventure",
-    character, history: truncatedHistory, preset, worldBooks, regexes, userIdentity, appId: "adventure",
+    character, history: truncatedHistory, preset, worldBooks: scanBooks, regexes, userIdentity, appId: "adventure",
     longTermMemories, coreMemories, scheduleSummary,
     recentBlocks, unifiedRecentItems, worldBookActivationContext: wbActivationContext,
     affinity: overrideAffinity !== undefined ? String(overrideAffinity) : undefined,
@@ -1175,6 +1257,7 @@ export const DEFAULT_DM_RESOLVE_PROMPT = `你是RPG世界的DM。這是裁定階
 {"narration":"火光在牆上跳了兩下，照得每個人的神情都忽明忽暗。\\n\\n隊伍各自的行動在同一刻撞在一起，讓原本僵持的局勢突然鬆動。\\n\\n門外傳來的腳步聲，說明新的變化已經逼近。","npc_lines":[{"speaker":"NPC名","text":"臺詞"}],"situation":"新局勢描述","choices":[{"label":"保持警惕前進","stat_check":{"stat":"per"}},{"label":"{{user}}優雅地周旋","stat_check":{"stat":"cha","who":"{{user}}"}},{"label":"直接離開"}],"journal":"日誌","gained":["獲得物品"],"lost":["失去物品"],"advance":false,"ending":false,"move_to":"","world_events":["世界各處事件"]}`;
 
 async function dmResolve(ctx: DMContext, apiConfig: ApiConfig): Promise<DMSceneResult> {
+  const dmLog = dmLogger();
   const userMsg = buildDMUserMsg(ctx);
   const resolvePrompt = getActivePrompt("resolve", DEFAULT_DM_RESOLVE_PROMPT);
   const playerName = dmPlayerName(ctx);
@@ -1263,17 +1346,20 @@ export function getAdjacentNodeIds(
   ];
   // For now, adjacent = trunk + branch connections
   // This will be refined when we connect map data properly
-  return allNodes.filter(id => id !== currentNodeId);
+  const edges = renderedMap.edges;
+  if (!edges) return allNodes.filter(id => id !== currentNodeId);
+  const linked = new Set(edges.flatMap(([a, b]) => a === currentNodeId ? [b] : b === currentNodeId ? [a] : []));
+  return allNodes.filter(id => id !== currentNodeId && linked.has(id));
 }
 
 /** Determine what time period advances to after an action */
 export function advanceTime(current: GameSave["gameTime"], steps: number = 1): { time: GameSave["gameTime"]; newDay: boolean } {
   const order: GameSave["gameTime"][] = ["morning", "afternoon", "evening", "night"];
   const idx = order.indexOf(current);
-  const newIdx = idx + steps;
+  const newIdx = idx + Math.trunc(steps);
   const newDay = newIdx >= order.length;
   return {
-    time: order[newIdx % order.length],
+    time: order[((newIdx % order.length) + order.length) % order.length],
     newDay,
   };
 }
@@ -1296,9 +1382,12 @@ export function pickEncounter(
   pool: EncounterSeed[],
   usedIds: string[],
   geography?: string,
+  /** 走到的地點名；給了就只抽沒指定地點、或指定在這裡的 */
+  nodeName?: string,
 ): EncounterSeed | null {
   const available = pool.filter(e =>
     !usedIds.includes(e.id) &&
+    (!nodeName || !e.locationNode || e.locationNode === nodeName) &&
     (e.locationTypes.includes("any") || !geography || e.locationTypes.includes(geography))
   );
   if (available.length === 0) return null;
@@ -1500,6 +1589,7 @@ export type EndingResult = {
 };
 
 export async function generateEnding(ctx: DMContext, apiConfig: ApiConfig): Promise<EndingResult> {
+  const dmLog = dmLogger();
   const userMsg = buildDMUserMsg(ctx, true);
   const endingPrompt = getActivePrompt("ending", DEFAULT_DM_ENDING_PROMPT);
   const playerName = dmPlayerName(ctx);
@@ -1546,7 +1636,8 @@ export const DEFAULT_ADVENTURE_SUMMARY_PROMPT = `你是一個故事總結助手�
 - 語氣自然，像在講述一個冒險故事
 - 輸出純文本，不要標題或列表`;
 
-import { loadAdventureSummaryConfig, saveAdventureSummary, loadAdventureSummary as loadSummaryFromStorage } from "./map-storage";
+import { loadAdventureSummaryConfig, saveAdventureSummary, loadAdventureSummary as loadSummaryFromStorage, getMapWorld, type AdventureSummary } from "./map-storage";
+import { compareTime } from "./time-order";
 
 /** 上次總結沒收完整時的日誌條數：自動總結要再多走一輪間隔才試，不會每一步都多送一次 */
 const summaryCutAt = new Map<string, number>();
@@ -1571,28 +1662,38 @@ async function writeAdventureSummary(
 
   const journalText = save.journal.map(j => `[${j.timestamp}] ${j.locationName}: ${j.text}`).join("\n");
   const summaryUserName = resolveAdventureSummaryUserName(save);
+  const hadWorld = !!getMapWorld(save.worldId);
 
   const result = await simpleLLMCall(apiConfig, [
     { role: "system", content: prompt },
     { role: "user", content: `世界：${worldName}\n玩家天數：第${save.gameDay}天\n\n日誌：\n${journalText}` },
   ], { temperature: 0.5 });
 
+  // 寫到一半世界被刪掉：不能再把總結寫回來
+  if (hadWorld && !getMapWorld(save.worldId)) throw new Error("這個冒險世界已經刪掉了，總結沒有存");
   if (!result.content) throw new Error(emptyReason(result.error));
   if (result.wasTruncated) {
     summaryCutAt.set(save.worldId, save.journal.length);
     throw new Error("總結沒收完整，留著原本的，可以再按一次");
   }
-  summaryCutAt.delete(save.worldId);
 
   const summary = normalizeUserNameToMacro(unwrapModelFence(result.content).trim(), summaryUserName);
+  if (!summary) {
+    // 和沒收完整一樣：自動總結隔一輪再試
+    summaryCutAt.set(save.worldId, save.journal.length);
+    throw new Error("總結寫出來是空的，留著原本的，可以再按一次");
+  }
+  summaryCutAt.delete(save.worldId);
 
   // Save (overwrite previous)
-  saveAdventureSummary(save.worldId, {
+  const record: StoredSummary = {
     text: summary,
     timestamp: new Date().toISOString(),
     journalCount: save.journal.length,
     userName: summaryUserName,
-  });
+    lastEntry: journalMark(save, save.journal.length),
+  };
+  saveAdventureSummary(save.worldId, record);
 
   return summary;
 }
@@ -1604,9 +1705,22 @@ function resolveAdventureSummaryUserName(save: GameSave): string {
   return identity?.name?.trim() || "玩家";
 }
 
+/** 總結涵蓋到的最後一則：回到存檔點改走別的路，條數一樣也認得出來 */
+type StoredSummary = AdventureSummary & { lastEntry?: string };
+function journalMark(save: GameSave, count: number): string {
+  const entry = save.journal[count - 1];
+  return entry ? `${entry.id}|${entry.text}` : "";
+}
+
 /** 上次總結之後有沒有新的日誌；沒有就不用再總結一次（每次離開都會問到） */
 export function hasUnsummarizedJournal(save: GameSave): boolean {
-  return save.journal.length > (loadSummaryFromStorage(save.worldId)?.journalCount || 0);
+  const summary: StoredSummary | null = loadSummaryFromStorage(save.worldId);
+  const count = summary?.journalCount || 0;
+  if (save.journal.length > count) return true;
+  if (!summary || save.journal.length === 0) return false;
+  if (summary.lastEntry && save.journal.length === count && summary.lastEntry !== journalMark(save, count)) return true;
+  // 條數沒變多，但最後一則是總結之後才寫的（舊的總結沒有記號也認得出來）
+  return compareTime(save.journal[save.journal.length - 1].realTime, summary.timestamp) > 0;
 }
 
 /** Check if auto-summary should trigger (called after each DM resolve) */

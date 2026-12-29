@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useLayoutEffect, useMemo, useState, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useMemo, useState, type MouseEvent, type RefObject } from "react";
 import type { MapWorld } from "@/lib/map-types";
 import { drawInkScene, handDrawnRoute, house, parsePolylines, travelledRoutes } from "@/lib/map-ink";
 import { paintInkScene } from "@/lib/map-ink-paint";
@@ -100,12 +100,16 @@ export function useInkFrame(ref: RefObject<HTMLElement | null>): InkFrame | null
     const read = () => {
       if (!el.clientWidth || !el.clientHeight) return;
       const text = parseFloat(getComputedStyle(el).getPropertyValue("--app-text-scale")) || 1;
-      setFrame({ w: el.clientWidth, h: el.clientHeight, text });
+      const w = el.clientWidth, h = el.clientHeight;
+      setFrame(prev => prev && prev.w === w && prev.h === h && prev.text === text ? prev : { w, h, text });
     };
     read();
     const observer = new ResizeObserver(read);
     observer.observe(el);
-    return () => observer.disconnect();
+    // 只改字級時容器大小不變：字級是設在外層的樣式上
+    const styles = new MutationObserver(read);
+    for (let node: HTMLElement | null = el.parentElement; node; node = node.parentElement) styles.observe(node, { attributes: true, attributeFilter: ["style"] });
+    return () => { observer.disconnect(); styles.disconnect(); };
   }, [ref]);
   return frame;
 }
@@ -214,6 +218,19 @@ export function InkMap({ world, view, frame, currentNodeId, goalId, visited = []
   const walked = useMemo(() => travelledRoutes(map, visited).map(handDrawnRoute), [map, visited]);
 
   const { k } = view;
+  const ox = frame.w / 2 - view.cx * k, oy = frame.h / 2 - view.cy * k;
+  /** 點擊範圍會互相蓋住：以離手指最近的地點為準 */
+  const nearest = (e: MouseEvent<SVGGElement>, fallback: string): string => {
+    const box = e?.currentTarget?.ownerSVGElement?.getBoundingClientRect();
+    if (!box?.width) return fallback;
+    const x = (e.clientX - box.left) * frame.w / box.width - ox, y = (e.clientY - box.top) * frame.h / box.height - oy;
+    let best = fallback, least = 22;
+    for (const s of shown) {
+      const far = Math.hypot(s.x * k - x, s.y * k - y);
+      if (far < least) { least = far; best = s.id; }
+    }
+    return best;
+  };
   const groups = useMemo(() => {
     const byNode = new Map<string, InkPerson[]>();
     for (const p of people) byNode.set(p.nodeId, [...(byNode.get(p.nodeId) ?? []), p]);
@@ -246,7 +263,6 @@ export function InkMap({ world, view, frame, currentNodeId, goalId, visited = []
     return { labels, crowd };
   }, [shown, groups, k, full, depth, frame.text, currentNodeId, goalId, selectedNodeId]);
 
-  const ox = frame.w / 2 - view.cx * k, oy = frame.h / 2 - view.cy * k;
   const been = new Set(visited);
   // 被紙邊切到的名字不寫
   const inPaper = names.labels.filter(l => l.box.left + ox > 2 && l.box.right + ox < frame.w - 8 && l.box.top + oy > frame.h * 0.03 && l.box.bottom + oy < frame.h * 0.98);
@@ -281,7 +297,7 @@ export function InkMap({ world, view, frame, currentNodeId, goalId, visited = []
         {shown.map((s, order) => {
           const x = s.x * k, y = s.y * k, here = s.id === currentNodeId;
           return (
-            <g key={s.id} className="ink-spot" onClick={onNodeClick && (() => onNodeClick(s.id))} style={{ animationDelay: `${Math.min(1100, 300 + order * 70)}ms`, cursor: onNodeClick && "pointer" }}>
+            <g key={s.id} className="ink-spot" onClick={onNodeClick && (e => onNodeClick(nearest(e, s.id)))} style={{ animationDelay: `${Math.min(1100, 300 + order * 70)}ms`, cursor: onNodeClick && "pointer" }}>
               {here && <circle className="ink-breath" cx={x} cy={y} r={9} />}
               {onNodeClick && <circle cx={x} cy={y} r={s.rank === 3 ? 18 : 22} fill="transparent" />}
               {s.id === selectedNodeId && <circle className="ink-pick" cx={x} cy={y} r={10.5} />}
@@ -304,7 +320,7 @@ export function InkMap({ world, view, frame, currentNodeId, goalId, visited = []
                     {m.avatar ? (<>
                       <clipPath id={id}><circle cx={cx} cy={y} r={11} /></clipPath>
                       <image href={m.avatar} x={cx - 11} y={y - 11} width={22} height={22} clipPath={`url(#${id})`} preserveAspectRatio="xMidYMid slice" />
-                    </>) : <text className="ink-initial" x={cx} y={y + 4.2} textAnchor="middle" fontSize={12}>{m.name.slice(0, 1)}</text>}
+                    </>) : <text className="ink-initial" x={cx} y={y + 4.2} textAnchor="middle" fontSize={12}>{Array.from(m.name)[0]}</text>}
                   </g>
                 );
               })}

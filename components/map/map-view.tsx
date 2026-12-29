@@ -9,6 +9,7 @@ import "./map.css";
 import type { MapWorld, GameSave, NodeInteraction, EventScene, EventChoice, StreamMessage, Declaration } from "@/lib/map-types";
 import {
   saveGame,
+  getMapWorld,
   loadWorldTheme,
   saveWorldTheme,
   type WorldTheme,
@@ -20,7 +21,7 @@ import { loadApiConfigs, loadBindingConfig, resolveBinding, resolveUserIdentity,
 import { type DMContext, expandEvent, companionDeclare, resolveRound, rollD100, ROLL_LABELS, formatGameTime, pickEncounter, shouldTriggerEncounter, setDMDebugCallback, shouldAutoSummarize, hasUnsummarizedJournal, generateAdventureSummary, generateEnding, rebuildEndingContext, type EndingResult, DEFAULT_DM_ENDING_PROMPT } from "@/lib/map-rpg-engine";
 import { STAT_LABELS, ALL_STATS } from "@/lib/map-types";
 import MapRenderer, { goalOf, MapStrip } from "./map-renderer";
-import MapTextStream from "./map-text-stream";
+import MapTextStream, { PLAYER_AVATAR } from "./map-text-stream";
 import { FREE_MODE_STARTED_TEXT, freeModeDeclarations, joinPlayerAction, refreshRoundContext, settleRound, splitPlayerAction, type RoundResult } from "@/lib/map-round";
 import { usePageDraft } from "@/lib/use-page-draft";
 import { steadyTap } from "@/lib/steady-tap";
@@ -46,6 +47,11 @@ const ENDING_STARTED_TEXT = "—— 主線完成，正在寫結局 ——";
 const INTERACTION_ICONS: Record<NodeInteraction["type"], LucideIcon> = {
   quest: ScrollText, sidequest: Scroll, encounter: Zap, search: Search, rest: Tent, shop: Store, talk: MessageCircle,
 };
+/** 存檔裡多記的：這一輪已經回過的同伴說了什麼、事件外沒生成成功的那一次（舊存檔沒有） */
+type FailedEvent = { type: string; brief: string; meta?: { questId?: string; npcName?: string; npcPersonality?: string; encounterId?: string } };
+type RoundDecl = { id: string; decl: Declaration };
+type PendingExtra = NonNullable<GameSave["pendingEvent"]> & { roundDecls?: RoundDecl[]; failedEvent?: FailedEvent };
+
 const MOOD_LABELS: Record<string, string> = { tense: "緊張", warm: "溫暖", mysterious: "神秘", humorous: "幽默", romantic: "浪漫" };
 
 export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChange }: Props) {
@@ -67,7 +73,8 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
   const [debugFilter, setDebugFilter] = useState<"current" | "dm" | "char" | "all">("current");
   const [worldEvents, setWorldEvents] = useState<string[]>([]);
   const [showWorldEvents, setShowWorldEvents] = useState(false);
-  const [showDeathDialog, setShowDeathDialog] = useState(false);
+  // 倒下了還沒處理就離開，回來要接著問
+  const [showDeathDialog, setShowDeathDialog] = useState(() => save.hp <= 0 && !save.completed);
   const [endingData, setEndingData] = useState<EndingResult | null>(null);
   const [endingStep, setEndingStep] = useState(0);  // 0..paragraphs.length = paragraphs, +1 = closing, +2 = fireworks
   const [showFireworks, setShowFireworks] = useState(false);
@@ -87,11 +94,14 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
   const [diceWaitingClick, setDiceWaitingClick] = useState(false);
   const diceResolveRef = useRef<((r: { roll: number; level: string }) => void) | null>(null);
   const [pickerOverlay, setPickerOverlay] = useState<{ candidates: string[]; current: string; chosen: string; settled: boolean } | null>(null);
-  const [lastFailedEvent, setLastFailedEvent] = useState<{ type: string; brief: string; meta?: { questId?: string; npcName?: string; npcPersonality?: string } } | null>(null);
+  const [lastFailedEvent, setLastFailedEvent] = useState<FailedEvent | null>((save.pendingEvent as PendingExtra | undefined)?.failedEvent || null);
   const [lastFailedAction, setLastFailedAction] = useState<string | null>(save.pendingEvent?.lastAction || null);
   const [completedCompanions, setCompletedCompanions] = useState<string[]>(save.pendingEvent?.completedCompanions || []);
   const completedCompanionsRef = useRef(completedCompanions);
   completedCompanionsRef.current = completedCompanions;
+  const roundDeclsRef = useRef<RoundDecl[]>((save.pendingEvent as PendingExtra | undefined)?.roundDecls || []);
+  /** 已回覆名單是針對哪一句話的：改口就要重新回 */
+  const roundActionRef = useRef(save.pendingEvent?.lastAction || null);
   const [freeMode, setFreeMode] = useState(false);
   const [showSaveConfirm, setShowSaveConfirm] = useState(false);
   const [worldTheme, setWorldTheme] = useState<WorldTheme>(() => loadWorldTheme(world.id));
@@ -116,6 +126,8 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
   const streamRef = useRef(streamMessages);
   streamRef.current = streamMessages;
   const pushMessages = useCallback((...msgs: StreamMessage[]) => {
+    // 同伴和主持人馬上要讀到，不等畫面重畫
+    streamRef.current = [...streamRef.current, ...msgs];
     setStreamMessages(prev => [...prev, ...msgs]);
   }, []);
 
@@ -150,25 +162,51 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
     saveRef.current = save;
   }, [save]);
 
+  const lastFailedEventRef = useRef(lastFailedEvent);
+  lastFailedEventRef.current = lastFailedEvent;
+  /** 回到存檔點就加一：之前送出去的，回來也不寫 */
+  const epochRef = useRef(0);
+  const isStale = useCallback((epoch: number) => epoch !== epochRef.current || getMapWorld(world.id) === null, [world.id]);
+
+  const pendingSnapshot = useCallback((): PendingExtra | undefined => inEventRef.current ? {
+    inEvent: true,
+    choices: currentChoicesRef.current || undefined,
+    eventContext: eventContextRef.current || undefined,
+    eventMeta: activeEventMetaRef.current || undefined,
+    lastAction: lastFailedActionRef.current || undefined,
+    interruptedPhase: loadingPhaseRef.current || undefined,
+    completedCompanions: completedCompanionsRef.current.length > 0 ? completedCompanionsRef.current : undefined,
+    roundDecls: roundDeclsRef.current.length > 0 ? roundDeclsRef.current : undefined,
+  } : lastFailedEventRef.current ? { inEvent: false, failedEvent: lastFailedEventRef.current } : undefined, []);
+
   // Unified save: always injects streamLog + pendingEvent from refs
   const persistSave = useCallback((newSave: GameSave) => {
+    // 世界已經刪掉：晚到的結果不能把存檔寫回來
+    if (getMapWorld(world.id) === null) return;
     const withExtra: GameSave = {
       ...newSave,
       streamLog: streamRef.current.slice(-200),
-      pendingEvent: inEventRef.current ? {
-        inEvent: true,
-        choices: currentChoicesRef.current || undefined,
-        eventContext: eventContextRef.current || undefined,
-        eventMeta: activeEventMetaRef.current || undefined,
-        lastAction: lastFailedActionRef.current || undefined,
-        interruptedPhase: loadingPhaseRef.current || undefined,
-        completedCompanions: completedCompanionsRef.current.length > 0 ? completedCompanionsRef.current : undefined,
-      } : undefined,
+      pendingEvent: pendingSnapshot(),
     };
     saveRef.current = withExtra;
     saveGame(withExtra);
     onSaveUpdate(withExtra);
-  }, [onSaveUpdate]);
+  }, [onSaveUpdate, world.id, pendingSnapshot]);
+
+  const setFailedEvent = useCallback((failed: FailedEvent | null) => {
+    lastFailedEventRef.current = failed;
+    setLastFailedEvent(failed);
+  }, []);
+
+  // 讀字型要一點時間，存的時候要接在最新的設定上
+  const themeRef = useRef(worldTheme);
+  themeRef.current = worldTheme;
+  const fontPickRef = useRef(0);
+  const updateTheme = (patch: Partial<WorldTheme>) => {
+    themeRef.current = { ...themeRef.current, ...patch };
+    setWorldTheme(themeRef.current);
+    saveWorldTheme(world.id, themeRef.current);
+  };
 
   // Inject custom font via FontFace API (avoids CSS string length / quoting issues with data URLs)
   React.useEffect(() => {
@@ -194,14 +232,20 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [streamMessages]);
 
-  // Connect debug callback
-  React.useEffect(() => {
-    setDMDebugCallback((type, content) => {
-      const time = new Date().toLocaleTimeString();
-      setDebugLog(prev => [...prev.slice(-50), { time, type, content }]);
-    });
-    return () => setDMDebugCallback(null);
+  // 可能同時開著兩局：送出前先說「這次記在這一局」，記錄才不會跑到別局
+  const debugAliveRef = useRef(true);
+  const debugSink = useCallback((type: string, content: string) => {
+    if (!debugAliveRef.current) return;
+    const time = new Date().toLocaleTimeString();
+    setDebugLog(prev => [...prev.slice(-50), { time, type, content }]);
   }, []);
+  const logHere = useCallback(() => setDMDebugCallback(debugSink), [debugSink]);
+  React.useEffect(() => {
+    debugAliveRef.current = true;
+    logHere();
+    // 不清成空的：收掉別一局時，不能連現在這一局的記錄一起關掉
+    return () => { debugAliveRef.current = false; };
+  }, [logHere]);
 
   const { renderedMap, skeleton } = world;
   const characters = useMemo(() => loadCharacters(), []);
@@ -218,8 +262,7 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
   const avatarMap = useMemo(() => {
     const map: Record<string, string> = {};
     // Player avatar
-    const playerName = userIdentity?.name || "你";
-    if (userIdentity?.avatarUrl) map[playerName] = userIdentity.avatarUrl;
+    if (userIdentity?.avatarUrl) map[PLAYER_AVATAR] = userIdentity.avatarUrl;
     // Companion avatars
     for (const a of save.agents) {
       const ch = characters.find(c => c.id === a.characterId);
@@ -278,9 +321,22 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
       if (b === save.currentNodeId) connectedIds.add(a);
     }
     return allNodes
-      .filter(n => connectedIds.has(n.id) && isVisible(n.id))
-      .slice(0, 10);
+      .filter(n => connectedIds.has(n.id) && isVisible(n.id));
   }, [allNodes, save.currentNodeId, currentNode, isVisible, renderedMap.edges]);
+
+  const npcsAt = useCallback((nodeId: string) => {
+    const node = nodeMap.get(nodeId);
+    if (!node) return [];
+    const regions = skeleton.mapInput.regions;
+    const regionId = regions[node.regionIdx]?.id;
+    return skeleton.npcs.filter(n => {
+      // 別區同名的地點不算
+      if (n.locationRegion !== regionId && regions.some(r => r.id === n.locationRegion)) return false;
+      if (n.locationNode === node.name) return true;
+      // L1 NPC: show at the L1 node of that region
+      return !n.locationNode && n.locationRegion === regionId && node.type === "l1";
+    });
+  }, [nodeMap, skeleton]);
 
   // Get interactions available at current node
   const getInteractions = useCallback((nodeId: string): NodeInteraction[] => {
@@ -295,7 +351,9 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
     // Main quest: match by node name
     const stage = skeleton.mainQuest.stages[save.mainQuestStage];
     if (stage) {
-      if (stage.locationHint === nodeName || stage.locationHint.includes(nodeName) || nodeName.includes(stage.locationHint)) {
+      // 地圖上有同名地點就只認它；沒有才用部分相符
+      const exact = allNodes.some(n => n.name === stage.locationHint);
+      if (stage.locationHint === nodeName || (!exact && (stage.locationHint.includes(nodeName) || nodeName.includes(stage.locationHint)))) {
         interactions.push({ type: "quest", label: `主線：${skeleton.mainQuest.title}`, questId: skeleton.mainQuest.id, available: true, icon: "📋" });
       }
     }
@@ -305,18 +363,16 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
     const allActive = save.agents.flatMap(a => a.activeSideQuests);
     for (const sq of skeleton.sideQuests) {
       if (allCompleted.includes(sq.id)) continue;
-      if (allActive.includes(sq.id) || regionId === sq.triggerRegion) {
+      // 有寫明在哪個地點、地圖上也有，就到了那裡才開始
+      const spot = sq.stages[0]?.locationHint;
+      const here = regionId === sq.triggerRegion && (!spot || spot === nodeName || !allNodes.some(n => n.name === spot && n.regionIdx === node.regionIdx));
+      if (allActive.includes(sq.id) || here) {
         interactions.push({ type: "sidequest", label: `支線：${sq.title}`, questId: sq.id, available: true, icon: "📋" });
       }
     }
 
     // NPCs: match by specific node name, fallback to region L1 name for L1 NPCs
-    const nodeNpcs = skeleton.npcs.filter(n => {
-      if (n.locationNode === nodeName) return true;
-      // L1 NPC: show at the L1 node of that region
-      if (!n.locationNode && n.locationRegion === regionId && node.type === "l1") return true;
-      return false;
-    });
+    const nodeNpcs = npcsAt(nodeId);
     for (const npc of nodeNpcs) {
       interactions.push({ type: "talk", label: `和${npc.name}交談`, available: true, icon: "💬" });
     }
@@ -333,7 +389,7 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
     }
 
     return interactions;
-  }, [save, skeleton, nodeMap]);
+  }, [save, skeleton, nodeMap, allNodes, npcsAt]);
 
   // Push scene dialogues to stream
   const pushSceneToStream = useCallback((scene: EventScene) => {
@@ -391,6 +447,10 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
       timestamp: new Date().toISOString(),
     };
 
+    // 搜尋、交談、主線這些重試是綁在原地的；事件外打的話還留著
+    const failed = lastFailedEventRef.current;
+    if (failed && (failed.type !== "talk" || failed.meta?.npcName)) setFailedEvent(null);
+
     persistSave(newSave);
     setSelectedNodeId(null);
 
@@ -399,7 +459,7 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
       id: mkId(), type: "location",
       text: `你來到了 ${target.name}`,
     });
-  }, [save, nodeMap, allNodes, persistSave, pushMessages]);
+  }, [save, nodeMap, allNodes, persistSave, pushMessages, setFailedEvent]);
 
   // Handle rest
   const handleRest = useCallback(() => {
@@ -426,13 +486,22 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
     pushMessages({ id: mkId(), type: "system", text: restText });
   }, [save, currentNode, persistSave, pushMessages]);
 
+  const finishRoundRef = useRef<(continuation: RoundResult, declarations: Declaration[], actionText: string, dmCtx: DMContext, apiConfig: ApiConfig) => void>(() => undefined);
+  /** 開場正在寫（或偶遇就要開始）：不再另外開一份 */
+  const openingRef = useRef(false);
+
   // ── Trigger an event (calls LLM → pushes to stream) ──
   const triggerEvent = useCallback(async (
     eventType: "main_quest" | "side_quest" | "encounter" | "search" | "talk",
     brief: string,
-    meta?: { questId?: string; npcName?: string; npcPersonality?: string },
+    meta?: FailedEvent["meta"],
   ) => {
-    if (inEvent || eventLoading) return;
+    if (inEventRef.current || openingRef.current) return;
+    openingRef.current = true;
+    const epoch = epochRef.current;
+    // 移動後才開場：位置照最新存檔
+    const save = saveRef.current;
+    const currentNode = nodeMap.get(save.currentNodeId);
     setEventLoading(true);
     setActiveEventMeta({ type: eventType, questId: meta?.questId });
     try {
@@ -456,7 +525,7 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
       }));
 
       const npcSecret = meta?.npcName
-        ? skeleton.dmDossier?.npcSecrets[skeleton.npcs.find(n => n.name === meta.npcName)?.id || ""] || undefined
+        ? skeleton.dmDossier?.npcSecrets[skeleton.npcs.find(n => n.name === meta.npcName)?.id || ""] || skeleton.dmDossier?.npcSecrets[meta.npcName] || undefined
         : undefined;
 
       const allCompleted = save.agents.flatMap(a => a.completedSideQuests);
@@ -476,6 +545,7 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
         npcPersonality: meta?.npcPersonality,
         npcSecret,
         companionNames,
+        companionIds,
         playerName: userIdentity?.name || "玩家",
         recentJournal: save.journal.map(j => j.text),
         keyChoices: save.keyChoices,
@@ -508,62 +578,50 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
         .filter(m => m.type !== "system")
         .map(m => m.speaker ? `${m.speaker}: ${m.text}` : m.text)
         .join("\n");
+      logHere();
       const scene = await expandEvent({ ...dmCtx, previousDialogue }, companionIds, apiConfig);
-      const dmScene = scene as EventScene & { dmSituation?: string; worldEvents?: string[] };
-      if (dmScene.worldEvents?.length) setWorldEvents(dmScene.worldEvents);
+      if (isStale(epoch)) return;
 
-      const sceneJournal = scene.journalEntry?.trim();
-      if (sceneJournal) {
-        persistSave({
-          ...save,
-          journal: [...save.journal, {
-            id: `j_${Date.now()}`,
-            timestamp: formatGameTime(save.gameDay, save.gameTime),
-            realTime: new Date().toISOString(),
-            locationName: currentNode?.name || "",
-            text: sceneJournal,
-            type: eventType === "main_quest" ? "main" : "side",
-          }],
-          timestamp: new Date().toISOString(),
-        });
+      setFailedEvent(null); // success — clear any previous failure
+      // 搜尋次數、偶遇用過：寫成了才算
+      const latest = saveRef.current;
+      const nodeId = save.currentNodeId;
+      if (eventType === "search") {
+        persistSave({ ...latest, searchedNodes: { ...latest.searchedNodes, [nodeId]: (latest.searchedNodes[nodeId] || 0) + 1 } });
+      } else if (meta?.encounterId) {
+        persistSave({ ...latest, usedEncounterIds: [...latest.usedEncounterIds, meta.encounterId] });
       }
 
-      // Push dialogues to text stream
-      pushSceneToStream(scene);
-
-      // Set event state for continuation
-      setActiveEvent(scene);
-      setAccumulatedEvent(scene);
-      setEventContext(JSON.stringify(dmCtx));
+      // 開場和裁決走同一份結算
+      inEventRef.current = true;
+      activeEventMetaRef.current = { type: eventType, questId: meta?.questId };
+      eventContextRef.current = JSON.stringify(dmCtx);
+      setEventContext(eventContextRef.current);
       setInEvent(true);
-
-      // Set choices if available
-      if (scene.choices && scene.choices.length > 0) {
-        setCurrentChoices(scene.choices);
-        setTimeout(() => inputRef.current?.focus(), 200);
-      } else {
-        // No choices — event done immediately
-        setCurrentChoices(null);
-        setInEvent(false);
-        setActiveEvent(null);
-        setActiveEventMeta(null);
-        pushMessages({ id: mkId(), type: "system", text: "—— 事件結束 ——" });
-      }
-      setLastFailedEvent(null); // success — clear any previous failure
+      setAccumulatedEvent(null);
+      finishRoundRef.current(scene as RoundResult, [], "", dmCtx, apiConfig);
     } catch (e) {
+      if (isStale(epoch)) return;
       console.warn("[MapView] Event trigger error:", e);
+      setFailedEvent({ type: eventType, brief, meta });
       pushMessages({ id: mkId(), type: "system", text: `事件觸發失敗：${e instanceof Error ? e.message : String(e)}` });
-      setLastFailedEvent({ type: eventType, brief, meta });
       setActiveEvent(null);
       setActiveEventMeta(null);
       setInEvent(false);
     } finally {
-      setEventLoading(false);
+      if (epoch === epochRef.current) {
+        openingRef.current = false;
+        setEventLoading(false);
+      }
     }
-  }, [save, skeleton, currentNode, characters, inEvent, eventLoading, pushSceneToStream, pushMessages]);
+  }, [skeleton, nodeMap, characters, userIdentity, pushMessages, persistSave, isStale, setFailedEvent]);
+  const triggerEventRef = useRef(triggerEvent);
+  triggerEventRef.current = triggerEvent;
 
   /** 這一輪結束：下一輪、下一個事件每個人都要重新回應 */
   const clearPendingRound = useCallback(() => {
+    roundDeclsRef.current = [];
+    roundActionRef.current = null;
     completedCompanionsRef.current = [];
     setCompletedCompanions([]);
     lastFailedActionRef.current = null;
@@ -572,6 +630,7 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
 
   // ── 結局 ──
   const writeEnding = useCallback(async (endedSave: GameSave, apiConfig: ApiConfig) => {
+    const epoch = epochRef.current;
     setEndingLoading(true);
     try {
       let ctx: import("@/lib/map-rpg-engine").DMContext | null = null;
@@ -580,13 +639,17 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
         nameOf: charName,
         playerName: userIdentity?.name || "玩家",
         currentLocation: currentNode?.name || "",
-        previousDialogue: streamRef.current
-          .filter(m => m.type !== "system" && !m.id.startsWith(ENDING_ID_PREFIX))
-          .map(m => m.speaker ? `${m.speaker}: ${m.text}` : m.text)
-          .join("\n"),
       });
+      // 事件裡記的是上一輪送出前的對話，剛演完的最後一幕要另外帶
+      const previousDialogue = streamRef.current
+        .filter(m => m.type !== "system" && !m.id.startsWith(ENDING_ID_PREFIX))
+        .map(m => m.speaker ? `${m.speaker}: ${m.text}` : m.text)
+        .join("\n");
+      ctx = { ...ctx, previousDialogue };
       ctx = refreshRoundContext(ctx, endedSave, { nameOf: charName, locationOf: id => allNodes.find(n => n.id === id)?.name });
+      logHere();
       const ending = await generateEnding(ctx, apiConfig);
+      if (isStale(epoch)) return;
       // 先存進紀錄：動畫看到一半離開，結局也還在
       pushMessages(...[...ending.paragraphs, ending.closing].map((text, i): StreamMessage => ({ id: `${ENDING_ID_PREFIX}${Date.now()}_${i}`, type: "narration", text })));
       setEndingData(ending);
@@ -595,11 +658,12 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
       const endSummaryApi = resolveAuxiliaryApiConfig("memorySummaryApiConfigId") || apiConfig;
       generateAdventureSummary(endedSave, skeleton.world.name, endSummaryApi).catch(() => undefined);
     } catch (e) {
+      if (isStale(epoch)) return;
       pushMessages({ id: mkId(), type: "system", text: e instanceof Error ? e.message : `結局沒寫成：${String(e)}` });
     } finally {
-      setEndingLoading(false);
+      if (epoch === epochRef.current) setEndingLoading(false);
     }
-  }, [skeleton, currentNode, pushMessages, charName, userIdentity, allNodes]);
+  }, [skeleton, currentNode, pushMessages, charName, userIdentity, allNodes, isStale]);
 
   const handleRetryEnding = useCallback(() => {
     const apiConfigs = loadApiConfigs();
@@ -620,7 +684,8 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
   const roundContext = useCallback((previousDialogue: string): DMContext => {
     let ctx: DMContext;
     try { ctx = JSON.parse(eventContextRef.current); } catch { ctx = { worldLore: "", currentLocation: "", eventType: "", eventBrief: "", companionNames: [], recentJournal: [], keyChoices: [], gameTime: "" }; }
-    return { ...refreshRoundContext(ctx, saveRef.current, { nameOf: charName, locationOf: id => allNodes.find(n => n.id === id)?.name }), previousDialogue };
+    const latest = saveRef.current;
+    return { ...refreshRoundContext(ctx, latest, { nameOf: charName, locationOf: id => allNodes.find(n => n.id === id)?.name }), pacing: latest.pacing, style: latest.style, previousDialogue };
   }, [charName, allNodes]);
 
   /** 裁決回來：先寫進存檔，再顯示敘事和下一步的選項 */
@@ -640,6 +705,8 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
 
     const closeEvent = () => {
       clearPendingRound();
+      inEventRef.current = false;
+      currentChoicesRef.current = null;
       setInEvent(false);
       setCurrentChoices(null);
       setActiveEvent(null);
@@ -665,7 +732,7 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
       return;
     }
 
-    if (continuation.dialogues.length > 0) {
+    if (continuation.dialogues.length > 0 || continuation.choices?.length) {
       pushSceneToStream(continuation);
       setActiveEvent(continuation);
       const declared = declarations.map(d => ({ speaker: d.speaker, text: d.speech && d.action ? `${d.speech}（${d.action}）` : d.speech || d.action, emotion: d.emotion || "neutral" }));
@@ -688,13 +755,34 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
     if (grownSave !== newSave) persistSave(grownSave);
     closeEvent();
   }, [allNodes, charName, userIdentity, skeleton, pushMessages, persistSave, clearPendingRound, pushSceneToStream, writeEnding]);
+  finishRoundRef.current = finishRound;
+
+  const applyAffinity = useCallback((characterId: string, delta?: number) => {
+    if (!delta) return;
+    const latest = saveRef.current;
+    persistSave({ ...latest, agents: latest.agents.map(a => a.characterId === characterId ? { ...a, affinity: Math.max(0, Math.min(100, a.affinity + delta)) } : a) });
+  }, [persistSave]);
+
+  /** 裁決成功之後才看要不要自動總結 */
+  const autoSummarize = useCallback(() => {
+    const latestSave = saveRef.current;
+    if (!shouldAutoSummarize(latestSave)) return;
+    const summaryApi = resolveAuxiliaryApiConfig("memorySummaryApiConfigId") || loadApiConfigs().find(c => c.apiKey);
+    if (summaryApi?.apiKey) generateAdventureSummary(latestSave, skeleton.world.name, summaryApi).catch(() => undefined);
+  }, [skeleton]);
+
+  const freeReplyRef = useRef(false);
 
   // ── Handle player action — Collect-Resolve-Narrate loop ──
   const actionRunningRef = useRef(false);
   const handlePlayerAction = useCallback(async (actionText: string, skipDisplay?: boolean) => {
     // 畫面還沒換掉選項前連點兩下，不會多送一次
-    if (actionRunningRef.current) return;
+    if (actionRunningRef.current || freeReplyRef.current) return;
     actionRunningRef.current = true;
+    const epoch = epochRef.current;
+    const save = saveRef.current;
+    if (roundActionRef.current !== actionText) clearPendingRound();
+    roundActionRef.current = actionText;
     // ── Phase 2: Player declares ──
     const playerName = userIdentity?.name || "你";
     if (!skipDisplay) {
@@ -704,16 +792,15 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
       if (said.speech) {
         const msg: StreamMessage = { id: mkId(), type: "player", speaker: playerName, text: said.speech };
         pushMessages(msg);
-        streamRef.current = [...streamRef.current, msg];
       }
       if (said.action) {
-        const msg: StreamMessage = { id: mkId(), type: "narration", text: structured ? `${playerName}${said.action}` : `${playerName}：${said.action}` };
+        const msg: StreamMessage = { id: mkId(), type: "narration", by: "player", text: structured ? `${playerName}${said.action}` : `${playerName}：${said.action}` };
         pushMessages(msg);
-        streamRef.current = [...streamRef.current, msg];
       }
     }
     setCurrentChoices(null);
     setEventContinueLoading(true);
+    lastFailedActionRef.current = actionText;
     setLastFailedAction(actionText);  // save immediately so it persists if interrupted
 
     try {
@@ -727,7 +814,8 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
       if (!apiConfig?.apiKey) throw new Error(NO_API_MESSAGE);
 
       // ── Phase 3: Companions declare — detect already-replied from stream ──
-      const companionIds = save.agents.map(a => a.characterId);
+      // 只有在場的同伴聽得到這裡的話
+      const companionIds = save.agents.filter(a => a.currentNodeId === save.currentNodeId).map(a => a.characterId);
 
       // Include full stream log (narration + NPC + player + character + rolls) so DM sees free-chat context too
       const prevDialogue = streamRef.current
@@ -736,59 +824,41 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
         .join("\n");
 
 
-      const companionDecls: Declaration[] = [];
-      if (companionIds.length > 0) {
-        // Check which companions already completed (persisted in pendingEvent.completedCompanions)
-        const alreadyDone = new Set(completedCompanionsRef.current);
+      // Check which companions already completed (persisted in pendingEvent.completedCompanions)
+      const alreadyDone = new Set(completedCompanionsRef.current);
+      const pendingIds = companionIds.filter(cid => !alreadyDone.has(cid));
 
-        const pendingIds = companionIds.filter(cid => !alreadyDone.has(cid));
+      if (pendingIds.length > 0) {
+        setLoadingPhase("companions");
+        for (const cid of pendingIds) {
+          logHere();
+          const decl = await companionDeclare(cid, apiConfig, streamRef.current, save.agents.length > 1 ? userIdentity : undefined, save.agents.find(a => a.characterId === cid)?.affinity);
+          if (isStale(epoch)) return;
 
-        if (pendingIds.length > 0) {
-          setLoadingPhase("companions");
-          for (const cid of pendingIds) {
-            const decl = await companionDeclare(cid, apiConfig, streamRef.current, save.agents.length > 1 ? userIdentity : undefined, save.agents.find(a => a.characterId === cid)?.affinity);
+          // 角色卡已經刪掉：這個人不算在這一輪裡
+          if (decl.gone) continue;
 
-            if (decl.failed) {
-              throw new Error(`${decl.speaker}沒回成：${decl.failReason || "請再試一次"}（已經回過的不會重算）`);
-            }
-
-            // Mark as completed and persist immediately
-            completedCompanionsRef.current = [...completedCompanionsRef.current, cid];
-            setCompletedCompanions(completedCompanionsRef.current);
-
-            companionDecls.push(decl);
-            if (decl.speech && decl.speech !== "……") {
-              const msg: StreamMessage = { id: mkId(), type: "character", speaker: decl.speaker, text: decl.speech, emotion: decl.emotion };
-              pushMessages(msg);
-              streamRef.current = [...streamRef.current, msg];
-            }
-            if (decl.action && decl.action !== "跟隨隊伍" && decl.action !== "沉默不動") {
-              const msg: StreamMessage = { id: mkId(), type: "narration", text: `${decl.speaker}：${decl.action}` };
-              pushMessages(msg);
-              streamRef.current = [...streamRef.current, msg];
-            }
+          if (decl.failed) {
+            throw new Error(`${decl.speaker}沒回成：${decl.failReason || "請再試一次"}（已經回過的不會重算）`);
           }
+
+          // Mark as completed and persist immediately
+          completedCompanionsRef.current = [...completedCompanionsRef.current, cid];
+          setCompletedCompanions(completedCompanionsRef.current);
+          roundDeclsRef.current = [...roundDeclsRef.current, { id: cid, decl }];
+
+          if (decl.speech && decl.speech !== "……") {
+            pushMessages({ id: mkId(), type: "character", speaker: decl.speaker, text: decl.speech, emotion: decl.emotion });
+          }
+          if (decl.action && decl.action !== "跟隨隊伍" && decl.action !== "沉默不動") {
+            pushMessages({ id: mkId(), type: "narration", text: `${decl.speaker}：${decl.action}` });
+          }
+          // 好感跟著回覆一起記，之後裁決失敗也不漏
+          applyAffinity(cid, decl.affinityDelta);
         }
       }
-
-      // ── Phase 3.5: Apply affinity changes from companion declarations ──
-      for (const decl of companionDecls) {
-        if (decl.affinityDelta && decl.affinityDelta !== 0) {
-          const agentIdx = save.agents.findIndex(a => {
-            const ch = characters.find(c => c.id === a.characterId);
-            return ch?.name === decl.speaker;
-          });
-          if (agentIdx >= 0) {
-            save = {
-              ...save,
-              agents: save.agents.map((a, i) =>
-                i === agentIdx ? { ...a, affinity: Math.max(0, Math.min(100, a.affinity + decl.affinityDelta!)) } : a
-              ),
-            };
-            persistSave(save);
-          }
-        }
-      }
+      // 上一次試的時候就回過的，這次裁決一樣要帶
+      const companionDecls = companionIds.flatMap(cid => roundDeclsRef.current.filter(r => r.id === cid).map(r => r.decl));
 
       // ── Phase 4: DM resolves all declarations ──
       setLoadingPhase("dm");
@@ -798,26 +868,24 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
       ];
 
       const dmCtx = roundContext(prevDialogue);
+      logHere();
       const continuation = await resolveRound(dmCtx, allDeclarations, apiConfig);
+      if (isStale(epoch)) return;
       finishRound(continuation, allDeclarations, actionText, dmCtx, apiConfig);
+      autoSummarize();
     } catch (e) {
+      if (isStale(epoch)) return;
       console.warn("[MapView] Event action error:", e);
       pushMessages({ id: mkId(), type: "system", text: `發生錯誤：${e instanceof Error ? e.message : String(e)}` });
       setLastFailedAction(actionText);
     } finally {
-      actionRunningRef.current = false;
-      setEventContinueLoading(false);
-      setLoadingPhase("");
-      // Auto-summary check (fire-and-forget)
-      const latestSave = saveRef.current;
-      if (shouldAutoSummarize(latestSave)) {
-        const summaryApi = resolveAuxiliaryApiConfig("memorySummaryApiConfigId") || loadApiConfigs().find(c => c.apiKey);
-        if (summaryApi?.apiKey) {
-          generateAdventureSummary(latestSave, skeleton.world.name, summaryApi).catch(() => undefined);
-        }
+      if (epoch === epochRef.current) {
+        actionRunningRef.current = false;
+        setEventContinueLoading(false);
+        setLoadingPhase("");
       }
     }
-  }, [save, persistSave, characters, pushMessages, userIdentity, skeleton, roundContext, finishRound]);
+  }, [characters, pushMessages, userIdentity, roundContext, finishRound, clearPendingRound, applyAffinity, autoSummarize, isStale]);
 
   // ── Growth roll — called when event ends, for each checked stat ──
   const runGrowthRoll = useCallback((currentSave: GameSave): GameSave => {
@@ -858,9 +926,8 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
   // ── Handle event exit — send as player action so DM knows ──
   const handleEventExit = useCallback(async () => {
     const playerName = userIdentity?.name || "你";
-    const exitMsg: StreamMessage = { id: mkId(), type: "narration", text: `${playerName}：決定離開，不再繼續目前事件。` };
-    pushMessages(exitMsg);
-    streamRef.current = [...streamRef.current, exitMsg];
+    const epoch = epochRef.current;
+    pushMessages({ id: mkId(), type: "narration", text: `${playerName}：決定離開，不再繼續目前事件。` });
     setCurrentChoices(null);
 
     // Let companions react to the exit decision
@@ -872,13 +939,13 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
       const apiConfig = (slot?.apiConfigId ? apiConfigs.find(c => c.id === slot.apiConfigId) : null) || apiConfigs.find(c => c.apiKey) || apiConfigs[0];
 
       if (apiConfig?.apiKey) {
-        const companionIds = save.agents.map(a => a.characterId);
+        const companionIds = save.agents.filter(a => a.currentNodeId === save.currentNodeId).map(a => a.characterId);
         if (companionIds.length > 0) {
           setEventContinueLoading(true);
           setLoadingPhase("companions");
           const exitReactionInstruction = "{{user}}剛才決定離開當前事件，不再繼續。請以你的身份回應{{user}}的離開：你會說什麼、有什麼反應、接下來是否跟隨/挽留/沉默旁觀。";
           const decls = await Promise.all(
-            companionIds.map(cid => companionDeclare(
+            companionIds.map(cid => (logHere(), companionDeclare)(
               cid,
               apiConfig,
               streamRef.current,
@@ -887,8 +954,9 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
               { instruction: exitReactionInstruction },
             ))
           );
+          if (isStale(epoch)) return;
           for (const decl of decls) {
-            if (decl.speech && decl.speech !== "……") {
+            if (!decl.gone && decl.speech && decl.speech !== "……") {
               pushMessages({ id: mkId(), type: "character", speaker: decl.speaker, text: decl.speech, emotion: decl.emotion });
             }
           }
@@ -897,6 +965,7 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
         }
       }
     } catch { /* ignore errors on exit */ }
+    if (isStale(epoch)) return;
 
     // Exit event
     pushMessages({ id: mkId(), type: "system", text: "—— 事件結束 ——" });
@@ -905,7 +974,7 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
     setActiveEventMeta(null);
     setAccumulatedEvent(null);
     clearPendingRound();
-  }, [save, characters, userIdentity, pushMessages, clearPendingRound]);
+  }, [save, characters, userIdentity, pushMessages, clearPendingRound, isStale]);
 
   // ── Handle choice click — if statCheck, everyone rolls, then proceed ──
   const handleChoiceClick = useCallback(async (choice: EventChoice) => {
@@ -966,7 +1035,6 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
       ) || candidates[0];
       const pickerMsg: StreamMessage = { id: mkId(), type: "system", text: `🎲 ${chosen.name} 擲骰` };
       pushMessages(pickerMsg);
-      streamRef.current = [...streamRef.current, pickerMsg];
     } else if (candidates.length === 1) {
       // Only one person, no need to pick
       chosen = candidates[0];
@@ -986,7 +1054,6 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
           setPickerOverlay(prev => prev ? { ...prev, current: chosen.name, settled: true } : null);
           const rpMsg: StreamMessage = { id: mkId(), type: "system", text: `🎲 本輪由 ${chosen.name} 擲骰` };
           pushMessages(rpMsg);
-          streamRef.current = [...streamRef.current, rpMsg];
           setTimeout(() => { setPickerOverlay(null); resolve(); }, 1000);
         }, 1200);
       });
@@ -998,17 +1065,20 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
     const levelLabel = result.level === "crit" ? "大成功！" : result.level === "hard" ? "困難成功" : result.level === "success" ? "成功" : result.level === "fumble" ? "大失敗！" : "失敗";
     const rollMsg: StreamMessage = { id: mkId(), type: "roll", speaker: `${chosen.name} · ${choice.label}（${label} ${chosen.statValue}）`, text: `D100 = ${result.roll} → ${levelLabel}`, emotion: success ? "success" : "fail" };
     pushMessages(rollMsg);
-    // Manually sync ref so companionDeclare sees the roll result (pushMessages is async setState)
-    streamRef.current = [...streamRef.current, rollMsg];
+    // 玩家檢定成功的屬性，事件結束時擲成長
+    if (chosen.isPlayer && success) {
+      const latest = saveRef.current;
+      persistSave({ ...latest, checkedStats: [...new Set([...(latest.checkedStats || []), statKey])] });
+    }
     rollResults.push(`${chosen.name}擲骰：D100=${result.roll}（${label}${chosen.statValue}）→${levelLabel}`);
 
     // Proceed — skip display since roll messages already shown
     handlePlayerAction(choice.label, true);
-  }, [handlePlayerAction, save, characters, userIdentity, pushMessages]);
+  }, [handlePlayerAction, save, characters, userIdentity, pushMessages, persistSave]);
 
   // ── Handle free text input ──
   const handleFreeInput = useCallback(() => {
-    if ((!freeText.trim() && !freeAction.trim()) || eventContinueLoading || eventLoading) return;
+    if ((!freeText.trim() && !freeAction.trim()) || eventContinueLoading || eventLoading || openingRef.current || freeReplyRef.current) return;
     const speech = freeText.trim();
     const action = freeAction.trim();
     setFreeText("");
@@ -1050,7 +1120,9 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
 
   // ── Free mode: send message to a specific companion ──
   const handleFreeModeChat = useCallback(async (characterId: string) => {
-    if (freeModeReplying) return;
+    if (freeReplyRef.current || actionRunningRef.current) return;
+    freeReplyRef.current = true;
+    const epoch = epochRef.current;
 
     setFreeModeReplying(true);
     try {
@@ -1060,31 +1132,42 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
       const apiConfig = (slot?.apiConfigId ? apiConfigs.find(c => c.id === slot.apiConfigId) : null) || apiConfigs.find(c => c.apiKey) || apiConfigs[0];
       if (!apiConfig?.apiKey) throw new Error(NO_API_MESSAGE);
 
+      logHere();
       const decl = await companionDeclare(characterId, apiConfig, streamRef.current, save.agents.length > 1 ? userIdentity : undefined, save.agents.find(a => a.characterId === characterId)?.affinity);
 
-      if (decl.failed) throw new Error(decl.failReason || "請再試一次");
+      if (isStale(epoch)) return;
+      if (decl.failed || decl.gone) throw new Error(decl.failReason || "請再試一次");
       if (decl.speech && decl.speech !== "……") {
         pushMessages({ id: mkId(), type: "character", speaker: decl.speaker, text: decl.speech, emotion: decl.emotion });
       }
       if (decl.action && decl.action !== "跟隨隊伍" && decl.action !== "沉默不動") {
         pushMessages({ id: mkId(), type: "narration", text: `${decl.speaker}：${decl.action}` });
       }
+      applyAffinity(characterId, decl.affinityDelta);
     } catch (e) {
+      if (isStale(epoch)) return;
       pushMessages({ id: mkId(), type: "system", text: `回覆失敗：${e instanceof Error ? e.message : String(e)}` });
     } finally {
-      setFreeModeReplying(false);
+      if (epoch === epochRef.current) {
+        freeReplyRef.current = false;
+        setFreeModeReplying(false);
+      }
     }
-  }, [freeModeReplying, pushMessages]);
+  }, [save, userIdentity, pushMessages, applyAffinity, isStale]);
 
   // ── Direct DM resolve (skip companion LLM, use free-mode chat as declarations) ──
   const handleDirectResolve = useCallback(async () => {
-    if (!inEvent || eventContinueLoading || actionRunningRef.current) return;
+    // 同伴還在回的時候裁決，那句話會漏掉
+    if (!inEvent || eventContinueLoading || actionRunningRef.current || freeReplyRef.current) return;
     actionRunningRef.current = true;
+    const epoch = epochRef.current;
     setEventContinueLoading(true);
     setFreeMode(false);
     // 上次裁決沒成再按一次：沿用那一輪，失敗那行收掉，不再多一行「裁決中」
-    if (isResolveFailure(streamRef.current[streamRef.current.length - 1])) setStreamMessages(prev => isResolveFailure(prev[prev.length - 1]) ? prev.slice(0, -1) : prev);
-    else pushMessages({ id: mkId(), type: "system", text: "—— DM 裁決中 ——" });
+    if (isResolveFailure(streamRef.current[streamRef.current.length - 1])) {
+      streamRef.current = streamRef.current.slice(0, -1);
+      setStreamMessages(prev => isResolveFailure(prev[prev.length - 1]) ? prev.slice(0, -1) : prev);
+    } else pushMessages({ id: mkId(), type: "system", text: "—— DM 裁決中 ——" });
 
     try {
       const apiConfigs = loadApiConfigs();
@@ -1098,7 +1181,7 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
       const playerName = userIdentity?.name || "你";
 
       const recentStream = streamRef.current;
-      const allDeclarations = freeModeDeclarations(recentStream, playerName, save.agents.map(a => charName(a.characterId)));
+      const allDeclarations = freeModeDeclarations(recentStream, playerName, save.agents.filter(a => a.currentNodeId === save.currentNodeId).map(a => charName(a.characterId)));
 
       // Build DM context
       const prevDialogue = recentStream
@@ -1108,17 +1191,24 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
 
       const dmCtx = roundContext(prevDialogue);
       setLoadingPhase("dm");
+      logHere();
       const continuation = await resolveRound(dmCtx, allDeclarations, apiConfig);
+      if (isStale(epoch)) return;
       finishRound(continuation, allDeclarations, joinPlayerAction(allDeclarations[0].speech, allDeclarations[0].action), dmCtx, apiConfig);
-
+      autoSummarize();
     } catch (e) {
+      if (isStale(epoch)) return;
+      // 留在自由交流，原本那些話還在，可以再按一次裁決
+      setFreeMode(true);
       pushMessages({ id: mkId(), type: "system", text: `${RESOLVE_FAILED}${explainRequestFailure(e)}` });
     } finally {
-      actionRunningRef.current = false;
-      setEventContinueLoading(false);
-      setLoadingPhase("");
+      if (epoch === epochRef.current) {
+        actionRunningRef.current = false;
+        setEventContinueLoading(false);
+        setLoadingPhase("");
+      }
     }
-  }, [inEvent, eventContinueLoading, save, charName, userIdentity, pushMessages, roundContext, finishRound]);
+  }, [inEvent, eventContinueLoading, save, charName, userIdentity, pushMessages, roundContext, finishRound, autoSummarize, isStale]);
 
   // ── Handle interaction button click ──
   const handleInteraction = useCallback((ia: NodeInteraction) => {
@@ -1137,19 +1227,15 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
       return;
     }
     if (ia.type === "talk") {
-      const npcName = ia.label.replace("和", "").replace("交談", "");
-      const npc = skeleton.npcs.find(n => ia.label.includes(n.name));
-      triggerEvent("talk", `和${npc?.name || npcName}交談`, { npcName: npc?.name, npcPersonality: npc?.personality });
+      const npc = npcsAt(save.currentNodeId).find(n => ia.label === `和${n.name}交談`);
+      if (npc) triggerEvent("talk", `和${npc.name}交談`, { npcName: npc.name, npcPersonality: npc.personality });
       return;
     }
     if (ia.type === "search") {
-      const newSearched = { ...save.searchedNodes, [save.currentNodeId]: (save.searchedNodes[save.currentNodeId] || 0) + 1 };
-      const newSave = { ...save, searchedNodes: newSearched };
-      persistSave(newSave);
       triggerEvent("search", `在${currentNode?.name}搜尋周圍`);
       return;
     }
-  }, [save, skeleton, currentNode, handleRest, triggerEvent, persistSave]);
+  }, [save, skeleton, currentNode, handleRest, triggerEvent, npcsAt]);
 
   // Handle save
 
@@ -1165,23 +1251,94 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
     onBack();
   }, [save, skeleton, onBack]);
 
+  const encounterTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const cancelEncounter = useCallback(() => {
+    if (encounterTimerRef.current === null) return;
+    clearTimeout(encounterTimerRef.current);
+    encounterTimerRef.current = null;
+    openingRef.current = false;
+  }, []);
+  React.useEffect(() => cancelEncounter, [cancelEncounter]);
+
   // Trigger encounters after user moves
   const handleMoveWithAgents = useCallback((targetNodeId: string) => {
-    if (inEvent || eventLoading) return;
+    if (inEvent || eventLoading || openingRef.current || save.completed) return;
     handleMove(targetNodeId);
 
     if (shouldTriggerEncounter(true)) {
       const node = nodeMap.get(targetNodeId);
       const regionIdx = node?.regionIdx ?? 0;
       const geography = skeleton.mapInput.regions[regionIdx]?.geography;
-      const encounter = pickEncounter(skeleton.encounterPool, save.usedEncounterIds, geography);
+      const encounter = pickEncounter(skeleton.encounterPool, save.usedEncounterIds, geography, node?.name);
       if (encounter) {
-        const newSave = { ...save, usedEncounterIds: [...save.usedEncounterIds, encounter.id] };
-        persistSave(newSave);
-        setTimeout(() => triggerEvent("encounter", encounter.brief), 300);
+        openingRef.current = true;
+        encounterTimerRef.current = setTimeout(() => {
+          encounterTimerRef.current = null;
+          openingRef.current = false;
+          triggerEventRef.current("encounter", encounter.brief, { encounterId: encounter.id });
+        }, 300);
       }
     }
-  }, [handleMove, save, nodeMap, skeleton, triggerEvent, persistSave, inEvent, eventLoading]);
+  }, [handleMove, save, nodeMap, skeleton, inEvent, eventLoading]);
+
+  // ── 回到存檔點 ──
+  const restoreCheckpoint = (afterDeath: boolean): boolean => {
+    let cp: GameSave;
+    try {
+      cp = JSON.parse(save.checkpoint!) as GameSave;
+    } catch {
+      pushMessages({ id: mkId(), type: "system", text: "存檔點損壞" });
+      return false;
+    }
+    // 還在路上的結果都作廢
+    epochRef.current++;
+    cancelEncounter();
+    actionRunningRef.current = false;
+    freeReplyRef.current = false;
+    openingRef.current = false;
+    setEventLoading(false);
+    setEventContinueLoading(false);
+    setFreeModeReplying(false);
+    setEndingLoading(false);
+    setEndingData(null);
+    setLoadingPhase("");
+
+    const pending = cp.pendingEvent as PendingExtra | undefined;
+    const stream = afterDeath
+      ? [...(cp.streamLog || []), { id: mkId(), type: "system" as const, text: "—— 回到存檔點 ——" }]
+      : cp.streamLog || [];
+    streamRef.current = stream;
+    setStreamMessages(stream);
+    inEventRef.current = pending?.inEvent || false;
+    setInEvent(inEventRef.current);
+    currentChoicesRef.current = pending?.choices || null;
+    setCurrentChoices(currentChoicesRef.current);
+    eventContextRef.current = pending?.eventContext || "";
+    setEventContext(eventContextRef.current);
+    activeEventMetaRef.current = pending?.eventMeta || null;
+    setActiveEventMeta(activeEventMetaRef.current);
+    setActiveEvent(null);
+    setAccumulatedEvent(null);
+    lastFailedActionRef.current = pending?.lastAction || null;
+    setLastFailedAction(lastFailedActionRef.current);
+    roundActionRef.current = lastFailedActionRef.current;
+    roundDeclsRef.current = pending?.roundDecls || [];
+    completedCompanionsRef.current = pending?.completedCompanions || [];
+    setCompletedCompanions(completedCompanionsRef.current);
+    setFailedEvent(pending?.failedEvent || null);
+    // Clear transient UI state
+    setFreeMode(false);
+    setWorldEvents([]);
+    setFreeText("");
+    setFreeAction("");
+
+    // Save directly (bypass persistSave which would inject current refs)
+    const restored: GameSave = { ...cp, ...(afterDeath ? { streamLog: stream.slice(-200) } : {}), checkpoint: save.checkpoint };
+    saveRef.current = restored;
+    saveGame(restored);
+    onSaveUpdate(restored);
+    return true;
+  };
 
   // ── Current interactions ──
   const currentInteractions = useMemo(() => getInteractions(save.currentNodeId), [getInteractions, save.currentNodeId]);
@@ -1295,7 +1452,7 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
               </span>
               {/* Direct resolve button (free mode + in event) */}
               {save.agents.length > 0 && freeMode && inEvent && (
-                <button type="button" onClick={handleDirectResolve}>裁決</button>
+                <button type="button" onClick={handleDirectResolve} disabled={freeModeReplying}>裁決</button>
               )}
               {showEventActionHandle && (
                 <button type="button" aria-label="開啟事件操作" aria-expanded={showEventActionDrawer} onClick={() => setShowEventActionDrawer(prev => !prev)}>
@@ -1315,8 +1472,8 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
               <RotateCcw aria-hidden="true" size={16} strokeWidth={1.3} />重新生成（原操作）
             </button>
           )}
-          {/* 裁決沒成：照同一輪的討論再要一次 */}
-          {inEvent && !freeMode && !eventLoading && !eventContinueLoading && isResolveFailure(lastMessage) && (
+          {/* 裁決沒成：照同一輪的討論再要一次（沒成時人還留在自由交流） */}
+          {inEvent && !eventLoading && !eventContinueLoading && !freeModeReplying && isResolveFailure(lastMessage) && (
             <button type="button" className="adv-retry" onClick={handleDirectResolve}>
               <RotateCcw aria-hidden="true" size={16} strokeWidth={1.3} />重新生成
             </button>
@@ -1331,12 +1488,11 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
                     onClick={() => {
                       if (missingItem) {
                         pushMessages({ id: mkId(), type: "system", text: `缺少物品「${choice.requires}」，無法執行該行動` });
-                        handlePlayerAction(`${choice.label}（缺少${choice.requires}，失敗）`);
                         return;
                       }
                       handleChoiceClick(choice);
                     }}
-                    disabled={eventContinueLoading}>
+                    disabled={eventContinueLoading || freeModeReplying}>
                     <span>{choice.label}</span>
                     {(choice.statCheck || choice.requires) && (
                       <small>
@@ -1368,7 +1524,7 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
           {lastFailedEvent && !eventLoading && !inEvent && (
             <button type="button" className="adv-retry" onClick={() => {
               const { type, brief, meta } = lastFailedEvent;
-              setLastFailedEvent(null);
+              setFailedEvent(null);
               triggerEvent(type as "main_quest" | "side_quest" | "encounter" | "search" | "talk", brief, meta);
             }}>
               <RotateCcw aria-hidden="true" size={16} strokeWidth={1.3} />重新生成
@@ -1406,7 +1562,7 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
             <div className="adv-crew">
               {save.agents.map(a => {
                 const ch = characters.find(c => c.id === a.characterId);
-                if (!ch) return null;
+                if (!ch || a.currentNodeId !== save.currentNodeId) return null;
                 return (
                   <button key={a.characterId} type="button" onClick={() => handleFreeModeChat(a.characterId)} disabled={freeModeReplying}>
                     <span className="adv-face" style={ch.avatar ? { backgroundImage: `url(${ch.avatar})` } : undefined}>{ch.avatar ? null : ch.name.slice(0, 1)}</span>
@@ -1427,7 +1583,7 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
                 value={freeText}
                 onChange={e => setFreeText(e.target.value)}
                 onKeyDown={e => {
-                  if (e.key === "Enter" && !freeMode) handleFreeInput();
+                  if (e.key === "Enter" && !freeMode && !e.nativeEvent.isComposing) handleFreeInput();
                 }}
                 placeholder="說..."
                 aria-label="說"
@@ -1438,7 +1594,7 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
                 value={freeAction}
                 onChange={e => setFreeAction(e.target.value)}
                 onKeyDown={e => {
-                  if (e.key === "Enter" && !freeMode) handleFreeInput();
+                  if (e.key === "Enter" && !freeMode && !e.nativeEvent.isComposing) handleFreeInput();
                 }}
                 placeholder="做..."
                 aria-label="做"
@@ -1624,7 +1780,7 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
             <div className="adv-tags">
               {ADVENTURE_THEMES.map((s, i) => (
                 <button key={i} type="button" aria-pressed={(worldTheme.colorScheme ?? 0) === i}
-                  onClick={() => { const t = { ...worldTheme, colorScheme: i }; setWorldTheme(t); saveWorldTheme(world.id, t); }}>
+                  onClick={() => updateTheme({ colorScheme: i })}>
                   <i style={{ background: s.preview }} />{s.name}
                 </button>
               ))}
@@ -1639,13 +1795,14 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
                 <input type="file" accept=".ttf,.otf,.woff,.woff2" hidden onChange={e => {
                   const file = e.target.files?.[0];
                   if (!file) return;
+                  const pick = ++fontPickRef.current;
                   const reader = new FileReader();
-                  reader.onload = () => { const t = { ...worldTheme, customFont: reader.result as string, customFontName: file.name }; setWorldTheme(t); saveWorldTheme(world.id, t); };
+                  reader.onload = () => { if (pick === fontPickRef.current) updateTheme({ customFont: reader.result as string, customFontName: file.name }); };
                   reader.readAsDataURL(file);
                 }} />
               </label>
               {worldTheme.customFont && (
-                <button type="button" onClick={() => { const t = { ...worldTheme, customFont: undefined, customFontName: undefined }; setWorldTheme(t); saveWorldTheme(world.id, t); }}>清除</button>
+                <button type="button" onClick={() => { fontPickRef.current++; updateTheme({ customFont: undefined, customFontName: undefined }); }}>清除</button>
               )}
             </div>
           </div>
@@ -1653,12 +1810,12 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
           <div className="adv-field">
             <span>文字大小<b>{Math.round((worldTheme.fontScale || 1) * 100)}%</b></span>
             <input type="range" className="adv-slider" aria-label="文字大小" min="0.7" max="1.5" step="any" value={worldTheme.fontScale || 1}
-              onChange={e => { const t = { ...worldTheme, fontScale: parseFloat(e.target.value) }; setWorldTheme(t); saveWorldTheme(world.id, t); }} />
+              onChange={e => updateTheme({ fontScale: parseFloat(e.target.value) })} />
           </div>
           <div className="adv-field">
             <span>行間距<b>{Math.round((worldTheme.lineHeightScale || 1) * 100)}%</b></span>
             <input type="range" className="adv-slider" aria-label="行間距" min="0.8" max="2.0" step="any" value={worldTheme.lineHeightScale || 1}
-              onChange={e => { const t = { ...worldTheme, lineHeightScale: parseFloat(e.target.value) }; setWorldTheme(t); saveWorldTheme(world.id, t); }} />
+              onChange={e => updateTheme({ lineHeightScale: parseFloat(e.target.value) })} />
           </div>
         </div>
       </>)}
@@ -1738,7 +1895,7 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
               const npc = nodeContent?.npc || (node.type === "l1" ? region?.l1_npc : undefined);
               const quest = nodeContent?.quest || (node.type === "l1" ? region?.l1_quest : undefined);
               const encounter = nodeContent?.encounter;
-              const canGo = picked && picked.id !== save.currentNodeId && isVisible(picked.id) && nearbyNodes.some(n => n.id === picked.id);
+              const canGo = !save.completed && picked && picked.id !== save.currentNodeId && isVisible(picked.id) && nearbyNodes.some(n => n.id === picked.id);
               return (
                 <div className="adv-hall adv-place">
                   <div className="adv-now">
@@ -2328,38 +2485,14 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
             <div className="adv-foot" data-stack="true">
               {save.checkpoint && (
                 <button onClick={() => {
-                  try {
-                    const cp = JSON.parse(save.checkpoint!) as GameSave;
-                    // Restore UI state from checkpoint
-                    const restoredStream = [...(cp.streamLog || []), { id: mkId(), type: "system" as const, text: "—— 回到存檔點 ——" }];
-                    setStreamMessages(restoredStream);
-                    setInEvent(cp.pendingEvent?.inEvent || false);
-                    setCurrentChoices(cp.pendingEvent?.choices || null);
-                    setEventContext(cp.pendingEvent?.eventContext || "");
-                    setActiveEventMeta(cp.pendingEvent?.eventMeta || null);
-                    setActiveEvent(null);
-                    setAccumulatedEvent(null);
-                    setLastFailedAction(cp.pendingEvent?.lastAction || null);
-                    setCompletedCompanions(cp.pendingEvent?.completedCompanions || []);
-                    // Clear transient UI state
-                    setLoadingPhase("");
-                    setFreeText("");
-                    setFreeAction("");
-                    setLastFailedEvent(null);
-                    // Save directly (bypass persistSave which would inject current refs)
-                    const restored: GameSave = { ...cp, streamLog: restoredStream.slice(-200), checkpoint: save.checkpoint };
-                    saveGame(restored);
-                    onSaveUpdate(restored);
-                  } catch {
-                    pushMessages({ id: mkId(), type: "system", text: "存檔點損壞" });
-                  }
-                  setShowDeathDialog(false);
+                  // 存檔點讀不出來就留在這個視窗
+                  if (restoreCheckpoint(true)) setShowDeathDialog(false);
                 }} className="adv-pill">
                   回到存檔點
                 </button>
               )}
               <button onClick={() => {
-                setShowDeathDialog(false);
+                cancelEncounter();
                 onBack();
               }} className="adv-pill">
                 放棄冒險
@@ -2398,15 +2531,7 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
                   const cpData = {
                     ...saveWithoutCheckpoint,
                     streamLog: streamRef.current.slice(-200),
-                    pendingEvent: inEventRef.current ? {
-                      inEvent: true,
-                      choices: currentChoicesRef.current || undefined,
-                      eventContext: eventContextRef.current || undefined,
-                      eventMeta: activeEventMetaRef.current || undefined,
-                      lastAction: lastFailedActionRef.current || undefined,
-                      interruptedPhase: loadingPhaseRef.current || undefined,
-                      completedCompanions: completedCompanionsRef.current.length > 0 ? completedCompanionsRef.current : undefined,
-                    } : undefined,
+                    pendingEvent: pendingSnapshot(),
                   };
                   const cp = JSON.stringify(cpData);
                   persistSave({ ...save, checkpoint: cp });
@@ -2418,30 +2543,7 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
               </div>
               {save.checkpoint && (
                 <button onClick={() => {
-                  try {
-                    const cp = JSON.parse(save.checkpoint!) as GameSave;
-                    // Restore UI state from checkpoint
-                    setStreamMessages(cp.streamLog || []);
-                    setInEvent(cp.pendingEvent?.inEvent || false);
-                    setCurrentChoices(cp.pendingEvent?.choices || null);
-                    setEventContext(cp.pendingEvent?.eventContext || "");
-                    setActiveEventMeta(cp.pendingEvent?.eventMeta || null);
-                    setActiveEvent(null);
-                    setAccumulatedEvent(null);
-                    setLastFailedAction(cp.pendingEvent?.lastAction || null);
-                    setCompletedCompanions(cp.pendingEvent?.completedCompanions || []);
-                    // Clear transient UI state
-                    setLoadingPhase("");
-                    setFreeText("");
-                    setFreeAction("");
-                    setLastFailedEvent(null);
-                    // Save directly (bypass persistSave which would inject current refs)
-                    const restored: GameSave = { ...cp, checkpoint: save.checkpoint };
-                    saveGame(restored);
-                    onSaveUpdate(restored);
-                  } catch {
-                    pushMessages({ id: mkId(), type: "system", text: "存檔點損壞" });
-                  }
+                  restoreCheckpoint(false);
                   setShowSaveConfirm(false);
                 }} className="adv-pill">
                   回到存檔點
@@ -2462,6 +2564,7 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
 
             <div className="adv-foot" data-stack="true">
               <button onClick={() => {
+                cancelEncounter();
                 persistSave({ ...save, timestamp: new Date().toISOString() });
                 // 還在寫的話這個畫面會先留著，回來時不要停在這個視窗
                 setShowArchiveConfirm(false);

@@ -4,6 +4,9 @@ const STRUCTURAL: Record<string, string> = { "，": ",", "：": ":", "；": ";" 
 
 // ── Extract JSON from LLM response (handles code blocks, quotes, truncation, etc.) ──
 export function extractJSON(text: string): string {
+  // 本來就讀得懂的原樣交出去：下面的修補會動到內文的引號、角分角秒和反引號
+  const whole = text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1);
+  if (whole.startsWith("{")) try { JSON.parse(whole); return whole; } catch { /* 要修 */ }
   let s = text.replace(/```(?:json)?\s*/gi, "").replace(/```/g, "").trim();
   const start = s.indexOf("{");
   const end = s.lastIndexOf("}");

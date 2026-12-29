@@ -40,6 +40,8 @@ import { PageShell } from "@/components/ui/page-shell";
 import { goalOf, MapStill } from "./map-renderer";
 import { NO_API_MESSAGE } from "@/lib/provider-error-text";
 import { claimAcrossTabs, isGenerationRunning, runGenerationOnce } from "@/lib/generation-runs";
+import { isCharacterGone } from "@/lib/gone";
+import { clipText } from "@/lib/clip-text";
 
 type Props = {
   onClose: () => void;
@@ -59,6 +61,28 @@ function placeName(world: MapWorld, nodeId: string): string {
 }
 
 const worldRunKey = (id: string) => `map-world:${id}`;
+
+/** 還在名單上的同行角色（照最新名單） */
+function stillHere(ids: string[]) {
+  const all = loadCharacters();
+  return ids.filter(id => !isCharacterGone(id)).map(id => all.find(c => c.id === id)).filter(c => !!c);
+}
+
+/** 跟進入冒險同一套：只帶一位用他的冒險綁定，其他用全域冒險設定 */
+function worldApi(companionIds: string[]) {
+  const apiConfigs = loadApiConfigs();
+  const slot = resolveBinding(loadBindingConfig(), companionIds.length === 1 ? companionIds[0] : undefined, "adventure");
+  return (slot?.apiConfigId ? apiConfigs.find(c => c.id === slot.apiConfigId) : null) || apiConfigs.find(c => c.apiKey) || apiConfigs[0];
+}
+
+/** 拼地圖要有夠細的陸地輪廓（跟 generateMap 挑的條件一樣） */
+function hasTerrain(geo: GeoJSONData): boolean {
+  return !!geo?.features?.some(({ geometry }) => geometry?.type === "Polygon" ? (geometry.coordinates as number[][][])[0]?.length > 20
+    : geometry?.type === "MultiPolygon" && (geometry.coordinates as number[][][][]).some(poly => poly[0]?.length > 20));
+}
+
+/** 大廳清單看得出有沒有變 */
+const worldsStamp = (list: MapWorld[]) => JSON.stringify(list.map(w => [w.id, w.status, w.updatedAt, !w.status && loadSavesForWorld(w.id)[0]?.timestamp]));
 
 export default function MapLobby({ onClose, onStartGame }: Props) {
   const [mode, setMode] = useState<Mode>("list");
@@ -85,12 +109,11 @@ export default function MapLobby({ onClose, onStartGame }: Props) {
   // Refresh worlds list when switching back to list mode (picks up background generation results)
   useEffect(() => {
     if (mode !== "list" && mode !== "all") return;
+    const shown = worldsStamp(worlds);
     const interval = setInterval(() => {
       const current = loadMapWorlds();
-      // Only update if any world's status changed
-      if (current.some((w, i) => w.status !== worlds[i]?.status || w.updatedAt !== worlds[i]?.updatedAt)) {
-        setWorlds(current);
-      }
+      // 世界增減、狀態、更新時間或最近遊玩有變才重畫
+      if (worldsStamp(current) !== shown) setWorlds(current);
     }, 2000);
     return () => clearInterval(interval);
   }, [mode, worlds]);
@@ -114,11 +137,12 @@ export default function MapLobby({ onClose, onStartGame }: Props) {
       ending: saved.ending || DEFAULT_DM_ENDING_PROMPT,
     };
   });
-  const [editingPromptTab, setEditingPromptTab] = useState<PromptEditorKey>("scene");
   const [expandedPromptTab, setExpandedPromptTab] = useState<PromptEditorKey | null>(null);
   const [dmTokenConfig, setDmTokenConfig] = useState<DMTokenConfig>(() => loadDMTokenConfig());
   const [summaryConfig, setSummaryConfig] = useState<AdventureSummaryConfig>(() => loadAdventureSummaryConfig());
   const [adventureConfig, setAdventureConfig] = useState<AdventureInteractionConfig>(() => loadAdventureInteractionConfig());
+  // 動過總結提示詞之後，清空就讓它空著（存空的＝用預設）
+  const [summaryEdited, setSummaryEdited] = useState(false);
 
   // Character selection (used during world creation)
   const [selectedCharIds, setSelectedCharIds] = useState<string[]>([]);
@@ -145,7 +169,7 @@ export default function MapLobby({ onClose, onStartGame }: Props) {
     {
       key: "worldGen",
       label: "世界生成",
-      helper: "世界生成 System Prompt — 使用者描述世界觀後，AI 根據此指令生成完整世界骨架。輸出為 world + regions + main_quest + dm_dossier 的 JSON。",
+      helper: "世界生成 System Prompt — 使用者描述世界觀後，AI 根據此指令生成完整世界骨架。輸出是用「# 標題」分段、「[欄位]值」填寫的文字格式（世界、區域、主線、密檔），不是 JSON。",
       placeholder: DEFAULT_WORLD_GEN_PROMPT,
       value: dmPrompts.worldGen,
       onChange: value => setDmPrompts(prev => ({ ...prev, worldGen: value })),
@@ -163,8 +187,8 @@ export default function MapLobby({ onClose, onStartGame }: Props) {
       label: "總結提示詞",
       helper: "冒險自動總結 Prompt — 達到自動總結間隔後，DM 根據此指令壓縮近期日誌，生成可長期保留的冒險摘要。",
       placeholder: DEFAULT_ADVENTURE_SUMMARY_PROMPT,
-      value: summaryConfig.prompt || DEFAULT_ADVENTURE_SUMMARY_PROMPT,
-      onChange: value => setSummaryConfig(prev => ({ ...prev, prompt: value })),
+      value: summaryEdited ? summaryConfig.prompt : summaryConfig.prompt || DEFAULT_ADVENTURE_SUMMARY_PROMPT,
+      onChange: value => { setSummaryEdited(true); setSummaryConfig(prev => ({ ...prev, prompt: value })); },
       minHeight: 180,
     },
     {
@@ -178,12 +202,14 @@ export default function MapLobby({ onClose, onStartGame }: Props) {
     },
   ];
 
+  // 只重置展開看得到的那一個
   const resetCurrentPrompt = () => {
-    if (editingPromptTab === "summary") {
+    if (!expandedPromptTab) return;
+    if (expandedPromptTab === "summary") {
       setSummaryConfig(prev => ({ ...prev, prompt: DEFAULT_ADVENTURE_SUMMARY_PROMPT }));
       return;
     }
-    if (editingPromptTab === "bilingual") {
+    if (expandedPromptTab === "bilingual") {
       setAdventureConfig(prev => ({
         ...prev,
         bilingualTranslationPrompt: DEFAULT_ADVENTURE_INTERACTION_CONFIG.bilingualTranslationPrompt,
@@ -196,7 +222,7 @@ export default function MapLobby({ onClose, onStartGame }: Props) {
       worldGen: DEFAULT_WORLD_GEN_PROMPT,
       ending: DEFAULT_DM_ENDING_PROMPT,
     };
-    setDmPrompts(prev => ({ ...prev, [editingPromptTab]: defaults[editingPromptTab] }));
+    setDmPrompts(prev => ({ ...prev, [expandedPromptTab]: defaults[expandedPromptTab] }));
   };
 
   // ── Create World (background generation) ──
@@ -205,12 +231,9 @@ export default function MapLobby({ onClose, onStartGame }: Props) {
     setIsGenerating(true);
     setError(null);
 
-    const apiConfigs = loadApiConfigs();
-    const bindings = loadBindingConfig();
-    const firstChar = characters[0];
-    const slot = firstChar ? resolveBinding(bindings, firstChar.id, "chat") : null;
-    const apiConfig = (slot?.apiConfigId ? apiConfigs.find(c => c.id === slot.apiConfigId) : null) || apiConfigs.find(c => c.apiKey) || apiConfigs[0];
-    if (!apiConfig?.apiKey) { setError(NO_API_MESSAGE); setIsGenerating(false); return; }
+    // 選單上已經看不到的（隱藏、刪除）不帶
+    const chosen = stillHere(selectedCharIds.filter(id => pickable.some(c => c.id === id))).map(c => c.id);
+    if (!worldApi(chosen)?.apiKey) { setError(NO_API_MESSAGE); setIsGenerating(false); return; }
 
     // 1. Create placeholder world immediately
     const now = new Date().toISOString();
@@ -218,7 +241,7 @@ export default function MapLobby({ onClose, onStartGame }: Props) {
     const placeholder: MapWorld = {
       id: worldId,
       // 描述整段留著：沒生成出來時可以直接拿來再試
-      skeleton: { world: { name: description.slice(0, 20) + "...", lore: description }, mapInput: { map_settings: { header: "", title: "" }, regions: [] }, richRegions: [], mainQuest: { id: "", title: "", type: "main", synopsis: "", triggerRegion: "", stages: [] }, sideQuests: [], npcs: [], encounterPool: [], partyStats: {} },
+      skeleton: { world: { name: clipText(description, 20) + "...", lore: description }, mapInput: { map_settings: { header: "", title: "" }, regions: [] }, richRegions: [], mainQuest: { id: "", title: "", type: "main", synopsis: "", triggerRegion: "", stages: [] }, sideQuests: [], npcs: [], encounterPool: [], partyStats: {} },
       renderedMap: { l1Nodes: [], l2Nodes: [], l3Nodes: [], rivers: [], regionBoundaries: [], mapSettings: { header: "", title: "" } } as unknown as import("@/lib/map-engine").MapGenerationOutput,
       createdAt: now,
       updatedAt: now,
@@ -229,8 +252,12 @@ export default function MapLobby({ onClose, onStartGame }: Props) {
     setMode("list");
     setIsGenerating(false);
 
-    // 2. Capture selected chars for save creation later
-    const charIdsSnapshot = [...selectedCharIds];
+    // 2. 下次建立是空白表單；沒生成出來再放回去（期間已經另外填了就不蓋）
+    setDescription("");
+    setTone("");
+    setMainQuestType("");
+    setDifficulty("");
+    setSelectedCharIds([]);
 
     // 3. Generate in background
     let receivedRaw = "";
@@ -241,6 +268,12 @@ export default function MapLobby({ onClose, onStartGame }: Props) {
         const resp = await fetch("/countries.geo.json");
         if (!resp.ok) throw new Error("地圖資料下載失敗，還沒請模型寫（沒有算次數），連上網路後再試");
         const geoData: GeoJSONData = await resp.json();
+        if (!hasTerrain(geoData)) throw new Error("地圖資料裡沒有可用的地形，還沒請模型寫（沒有算次數），重新整理後再試");
+        // 等下載的時候世界可能刪了、同行角色可能不在了
+        if (!getMapWorld(worldId)) return;
+        const companions = stillHere(chosen);
+        const apiConfig = worldApi(companions.map(c => c.id));
+        if (!apiConfig?.apiKey) throw new Error(NO_API_MESSAGE);
         const vars = {
           world_desc: description,
           tone: tone || "自由發揮",
@@ -249,7 +282,7 @@ export default function MapLobby({ onClose, onStartGame }: Props) {
           npc_count: String(npcCount),
           difficulty: difficulty || "適中",
         };
-        const skeleton = await generateWorldSkeleton(description, charIdsSnapshot.map(id => characters.find(c => c.id === id)?.name ?? ""), apiConfig, vars, (raw, wasCut) => { receivedRaw = raw; cut = wasCut; });
+        const skeleton = await generateWorldSkeleton(description, companions.map(c => c.name), apiConfig, vars, (raw, wasCut) => { receivedRaw = raw; cut = wasCut; });
         const renderedMap = generateMap(skeleton.mapInput, geoData);
         if (!getMapWorld(worldId)) return; // 等的時候已經刪掉了
 
@@ -267,10 +300,7 @@ export default function MapLobby({ onClose, onStartGame }: Props) {
         // 5. Create initial save with selected characters
         const startNode = renderedMap.l1Nodes[0]?.id || "l1_0";
         let save = createInitialSave(world.id, startNode);
-        for (const cid of charIdsSnapshot) {
-          const ch = characters.find(c => c.id === cid);
-          save = addAgentToSave(save, cid, ch?.personality || "");
-        }
+        for (const ch of stillHere(chosen)) save = addAgentToSave(save, ch.id, ch.personality || "");
         const startRegionIdx = 0;
         const discovered: string[] = [startNode];
         renderedMap.l2Nodes.forEach((n, i) => { if (n.regionIdx === startRegionIdx) discovered.push(`l2_${i}`); });
@@ -284,6 +314,11 @@ export default function MapLobby({ onClose, onStartGame }: Props) {
       setWorlds(loadMapWorlds());
     } catch (e) {
       if (!getMapWorld(worldId)) return;
+      setDescription(now => now || description);
+      setTone(now => now || tone);
+      setMainQuestType(now => now || mainQuestType);
+      setDifficulty(now => now || difficulty);
+      setSelectedCharIds(now => now.length ? now : chosen);
       // Mark as failed + surface reason and raw LLM output in a dialog.
       const reason = e instanceof Error ? e.message : String(e);
       const raw = (e as { rawOutput?: string })?.rawOutput || receivedRaw;
@@ -314,6 +349,11 @@ export default function MapLobby({ onClose, onStartGame }: Props) {
   const openSettings = () => {
     const s = loadDMPrompts();
     setDmPrompts({ scene: s.scene || DEFAULT_DM_SCENE_PROMPT, resolve: s.resolve || DEFAULT_DM_RESOLVE_PROMPT, worldGen: s.worldGen || DEFAULT_WORLD_GEN_PROMPT, ending: s.ending || DEFAULT_DM_ENDING_PROMPT });
+    // 每次打開都讀存著的：上次沒按儲存的改動丟掉
+    setDmTokenConfig(loadDMTokenConfig());
+    setSummaryConfig(loadAdventureSummaryConfig());
+    setSummaryEdited(false);
+    setAdventureConfig(loadAdventureInteractionConfig());
     setMode("prompts");
   };
 
@@ -472,7 +512,7 @@ export default function MapLobby({ onClose, onStartGame }: Props) {
                     return (
                       <button key={ch.id} type="button" aria-pressed={active} onClick={() => toggleChar(ch.id)}>
                         <span className="adv-face" style={ch.avatar ? { backgroundImage: `url(${ch.avatar})` } : undefined}>
-                          {ch.avatar ? null : ch.name.slice(0, 1)}
+                          {ch.avatar ? null : Array.from(ch.name)[0]}
                           {active && <Check aria-hidden="true" size={12} strokeWidth={2.4} />}
                         </span>
                         <small>{ch.name}</small>
@@ -532,10 +572,7 @@ export default function MapLobby({ onClose, onStartGame }: Props) {
               const isOpen = expandedPromptTab === section.key;
               return (
                 <div key={section.key} className="adv-fold" data-open={isOpen}>
-                  <button type="button" aria-expanded={isOpen} onClick={() => {
-                    setEditingPromptTab(section.key);
-                    setExpandedPromptTab(prev => prev === section.key ? null : section.key);
-                  }}>
+                  <button type="button" aria-expanded={isOpen} onClick={() => setExpandedPromptTab(prev => prev === section.key ? null : section.key)}>
                     <span>{section.label}</span>
                     <ChevronDown aria-hidden="true" size={18} strokeWidth={1.3} />
                   </button>
@@ -552,7 +589,7 @@ export default function MapLobby({ onClose, onStartGame }: Props) {
             })}
 
             <div className="adv-foot">
-              <button type="button" className="adv-pill" onClick={resetCurrentPrompt}>重置目前提示詞</button>
+              <button type="button" className="adv-pill" onClick={resetCurrentPrompt} disabled={!expandedPromptTab}>重置目前提示詞</button>
               <button type="button" className="adv-pill" data-tone="main" onClick={() => {
                 saveDMPrompts(dmPrompts);
                 saveDMTokenConfig(dmTokenConfig);

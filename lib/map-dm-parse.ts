@@ -36,10 +36,12 @@ function text(value: unknown): string {
   return "";
 }
 
+const NOTHING = /^(?:無|沒有|none|null)$/i;
 function list(value: unknown): string[] {
-  if (Array.isArray(value)) return value.map(text).filter(Boolean);
+  if (Array.isArray(value)) return value.map(text).filter(item => item && !NOTHING.test(item));
   const one = text(value);
-  return one && !/^(?:無|沒有|none|null)$/i.test(one) ? one.split(/[、,，]\s*/).filter(Boolean) : [];
+  // 數字中間的千分位逗號不是分隔
+  return one && !NOTHING.test(one) ? one.split(/[、，]|,(?!(?<=\d,)\d{3}(?!\d))/).map(item => item.trim()).filter(Boolean) : [];
 }
 
 /** 陣列、單一物件、{0:…,1:…} 都當成一串 */
@@ -73,6 +75,19 @@ export function parseCompanionReply(raw: string): Raw | null {
   try { return parseModelObject(body); } catch { return null; }
 }
 
+/** 字串外還有幾層大括號沒收：結尾剛好是裡層的 } 也看得出來 */
+function openBraces(raw: string): number {
+  let depth = 0, inString = false;
+  for (let i = raw.indexOf("{"); i < raw.length; i++) {
+    const ch = raw[i];
+    if (inString && ch === "\\") i++;
+    else if (ch === '"') inString = !inString;
+    else if (!inString && ch === "{") depth++;
+    else if (!inString && ch === "}") depth--;
+  }
+  return depth;
+}
+
 /** cut＝寫到長度上限就停了：選項還沒寫到時補一個接著走的，事件才不會被當成結束 */
 export function parseDmScene(raw: string, cut = false): DMSceneResult {
   const p = parseModelObject(raw);
@@ -104,7 +119,7 @@ export function parseDmScene(raw: string, cut = false): DMSceneResult {
   };
   if (!scene.narration && scene.npcLines.length === 0 && scene.choices.length === 0) throw new Error("沒有寫出劇情");
   // 有些服務商不說「寫到上限了」：整份沒有收尾大括號也算寫到一半
-  const unfinished = cut || (raw.includes("{") && !/\}[^{}"]*$/.test(raw));
+  const unfinished = cut || (raw.includes("{") && (!/\}[^{}"]*$/.test(raw) || openBraces(raw) > 0));
   if (unfinished && scene.choices.length === 0 && !scene.ending) scene.choices.push({ label: "繼續" });
   return scene;
 }

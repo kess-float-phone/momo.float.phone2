@@ -118,10 +118,11 @@ test("小紅書：筆記生好了只差角色那段，重新生成不再要一�
 
 test("冒險：裁決沒成再按一次，失敗那行收掉、「裁決中」不多一行", async () => {
     const file = "components/map/map-view.tsx"; let stream: Any[] = [], asked = 0, down = true, n = 0;
-    const streamRef = { get current() { return stream; } };
+    const streamRef = { get current() { return stream; }, set current(next: Any[]) { stream = next; } };
     const isResolveFailure = (m: Any) => m?.type === "system" && m.text.startsWith("裁決失敗：");
     const run = () => localFn(file, { has: "—— DM 裁決中 ——", inner: true }, { inEvent: true, eventContinueLoading: false, actionRunningRef: { current: false }, setEventContinueLoading() {}, setFreeMode() {}, setLoadingPhase() {}, streamRef, isResolveFailure, RESOLVE_FAILED: "裁決失敗：", mkId: () => `m${n++}`,
         setStreamMessages: (f: Any) => { stream = f(stream); }, pushMessages: (...m: Any[]) => { stream = [...stream, ...m]; }, loadApiConfigs: () => [{ id: "a", apiKey: "k" }], loadBindingConfig: () => ({}), resolveBinding: () => ({ apiConfigId: "a" }), save: { agents: [] }, NO_API_MESSAGE: "", userIdentity: null,
+        epochRef: { current: 0 }, freeReplyRef: { current: false }, isStale: () => false, logHere() {}, autoSummarize() {},
         freeModeDeclarations: () => [{ speech: "走吧", action: "" }], charName: () => "", roundContext: () => ({}), joinPlayerAction: () => "", resolveRound: async () => { asked += 1; if (down) DOWN(); return {}; }, finishRound: () => { stream = [...stream, { type: "narration", text: "門開了" }]; }, explainRequestFailure: () => "請求過多" })();
     await run(); await run();
     assert.deepEqual(stream.map(m => m.text), ["—— DM 裁決中 ——", "裁決失敗：請求過多"]);
