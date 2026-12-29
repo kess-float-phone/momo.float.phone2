@@ -248,6 +248,9 @@ function getVnSessionActivityTime(session: VnSession): number {
 }
 
 function isPreferredVnSession(candidate: VnSession, current: VnSession): boolean {
+  // 只打開看過、什麼都沒寫的那份比較新，也不能擋住寫過的（換手機先打開才還原備份）
+  const written = (session: VnSession) => session.chapters?.length > 0 || _messagesCache.some((message) => message.sessionId === session.id);
+  if (written(candidate) !== written(current)) return written(candidate);
   const candidateTime = getVnSessionActivityTime(candidate);
   const currentTime = getVnSessionActivityTime(current);
   if (candidateTime !== currentTime) return candidateTime > currentTime;

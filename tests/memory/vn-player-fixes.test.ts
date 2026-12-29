@@ -289,3 +289,12 @@ test("矮視窗、選項很多時對話框和選單自己捲", () => {
     assert.match(css, /\.vn-dialogue\[data-input\] \.vn-dialogue-inner \{[^}]*overflow-y: auto/);
     assert.match(css, /\.vn-menu \{[^}]*max-height:[^}]*overflow-y: auto/);
 });
+
+test("舊訊息分幕變了：以前合成的聲音照台詞對回去，不必再合成一次", () => {
+    const tag = mountFile("components/vn/vn-player.tsx", "tagFramesWithMessage", { "@/lib/bilingual-text": bilingual }).out.tagFramesWithMessage as Any;
+    const audio = (text: string) => ({ audioDataUrl: `data:${text}`, synthesizedFromText: text, updatedAt: "" });
+    // 以前幕外的「他推開門。」不算一幕，「走吧。」記在 0
+    const message = { id: "m", role: "assistant", createdAt: "", rawContent: '<content>他推開門。<scene>甲|"走吧。"</scene><scene>甲|"Hi.|嗨。"</scene></content>', frameAudio: { 0: audio("走吧。"), 1: audio("Hi.") } };
+    const frames = tag(parser.parseVnResponse(message.rawContent).frames, message);
+    assert.deepEqual(frames.map((f: Any) => f.voiceAudio?.synthesizedFromText), [undefined, "走吧。", "Hi."]);
+});

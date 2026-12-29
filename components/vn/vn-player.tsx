@@ -52,6 +52,15 @@ interface VnPlayerProps {
 
 type AssetLoadStatus = "ready" | "failed";
 
+/** 聲音記在第幾幕；舊訊息的分幕可能跟當時不同，先照唸的那句對，免得再合成一次 */
+function frameVoiceAudio(frame: VnFrame, message: VnMessage, index: number): VnFrameAudio | undefined {
+  if (!frame.speaker || !message.frameAudio) return undefined;
+  const lines = [frame.text.trim(), splitBilingualText(frame.text)?.original.trim()];
+  const fits = (audio?: VnFrameAudio) => Boolean(audio && lines.includes(audio.synthesizedFromText));
+  const own = message.frameAudio[index];
+  return fits(own) ? own : Object.values(message.frameAudio).find(fits);
+}
+
 function tagFramesWithMessage(frames: VnFrame[], message: VnMessage): VnFrame[] {
   return frames.map((frame, index) => ({
     ...frame,
@@ -59,7 +68,7 @@ function tagFramesWithMessage(frames: VnFrame[], message: VnMessage): VnFrame[] 
     sourceFrameIndex: index,
     sourceRole: message.role,
     sourceCreatedAt: message.createdAt,
-    voiceAudio: message.frameAudio?.[index],
+    voiceAudio: frameVoiceAudio(frame, message, index),
   }));
 }
 
