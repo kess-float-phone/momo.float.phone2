@@ -5,8 +5,8 @@ import { useEffect, useState, type ReactNode } from "react";
 import { AlertCircle, ChevronRight } from "lucide-react";
 import { Toggle } from "@/components/ui/form";
 import { ConfirmDialog } from "@/components/ui/modal";
-import { captureZoneCenter, fillZoneCities, formatPlace, getLocationHistory, getLocationResult, locationShare, LOCATION_UPDATED_EVENT, refreshUserLocation, type LocationResult } from "@/lib/real-world/location";
-import { LOCATION_SHARE_ALL, LOCATION_SHARE_WEATHER, MAX_PRIVACY_ZONES, saveRealWorldSettings, ZONE_RADIUS_OPTIONS, type LocationShare, type RealWorldSettings, type UserLocationSettings } from "@/lib/real-world/types";
+import { captureZoneCenter, fillZoneCities, formatPlace, getLocationHistory, getLocationResult, locationShare, LOCATION_UPDATED_EVENT, refreshUserLocation, zoneOf, type LocationResult } from "@/lib/real-world/location";
+import { clipText, loadRealWorldSettings, LOCATION_SHARE_ALL, LOCATION_SHARE_WEATHER, MAX_PRIVACY_ZONES, saveRealWorldSettings, ZONE_RADIUS_OPTIONS, type LocationShare, type RealWorldSettings, type UserLocationSettings } from "@/lib/real-world/types";
 
 type CharLite = { id: string; name: string };
 export type RealWorldEdit = { settings: RealWorldSettings; update: (fn: (s: RealWorldSettings) => RealWorldSettings) => void; flush: () => void };
@@ -28,7 +28,7 @@ const clock = (at: number) => new Date(at).toLocaleTimeString("zh-TW", { hour: "
 export function describeHere(r: LocationResult | null, loc: UserLocationSettings): string {
   if (!r) return "還沒定位";
   if (r.kind === "fail") return r.reason;
-  if (r.kind === "zone") { const city = loc.zones.find(zone => zone.name === r.zoneName)?.city; return `${r.maybe ? "可能" : ""}在${r.zoneName}附近${city ? `・${city}` : ""}`; }
+  if (r.kind === "zone") { const city = zoneOf(loc.zones, r)?.city; return `${r.maybe ? "可能" : ""}在${r.zoneName}附近${city ? `・${city}` : ""}`; }
   return formatPlace(r, "district");
 }
 
@@ -47,11 +47,13 @@ export function useHereText(settings: RealWorldSettings): string {
   return settings.user.virtualName || settings.user.city || "還沒設定";
 }
 
-/** 馬上存（接著要定位時用，免得定位讀到舊設定） */
-function saveLocationNow({ settings, update, flush }: RealWorldEdit, patch: Partial<UserLocationSettings>) {
+/** 馬上存（接著要定位時用，免得定位讀到舊設定）。先把還沒存的存掉，再照最新存檔改。
+ *  change 可能再套一次在更新的存檔上，重套不能蓋掉別處剛寫的東西。 */
+function saveLocationNow({ update, flush }: RealWorldEdit, change: (loc: UserLocationSettings) => UserLocationSettings) {
   flush();
-  saveRealWorldSettings({ ...settings, location: { ...settings.location, ...patch } });
-  update(s => ({ ...s, location: { ...s.location, ...patch } }));
+  const latest = loadRealWorldSettings();
+  saveRealWorldSettings({ ...latest, location: change(latest.location) });
+  update(s => ({ ...s, location: change(s.location) }));
 }
 
 export const SHARE_ITEMS: Array<{ id: keyof LocationShare; label: string; desc: string }> = [
@@ -77,12 +79,12 @@ export function MyLocationCard(props: RealWorldEdit & { cityHint: ReactNode; vir
   };
   const start = (share?: LocationShare) => {
     setAsking(false);
-    saveLocationNow(props, { enabled: true, ...(share ? { share, weatherFollow: share.weather } : {}) });
+    saveLocationNow(props, l => ({ ...l, enabled: true, ...(share ? { share, weatherFollow: share.weather } : {}) }));
     // 打開時才向手機要定位
     void relocate();
   };
   const toggle = (on: boolean) => {
-    if (!on) { setAsking(false); if (loc.enabled) saveLocationNow(props, { enabled: false }); }
+    if (!on) { setAsking(false); if (loc.enabled) saveLocationNow(props, l => ({ ...l, enabled: false })); }
     else if (loc.share) start();
     else setAsking(true);
   };
@@ -204,17 +206,23 @@ export function ZonesPage(props: RealWorldEdit) {
   const [radius, setRadius] = useState(500);
   const [message, setMessage] = useState("");
   const [deleting, setDeleting] = useState<{ id: string; name: string } | null>(null);
-  const setLoc = (patch: Partial<UserLocationSettings>) => update(s => ({ ...s, location: { ...s.location, ...patch } }));
+  /** 只改指定的那個圈，別的圈（和背景剛補的城市）照最新的 */
+  const setZones = (change: (zones: UserLocationSettings["zones"]) => UserLocationSettings["zones"]) => update(s => ({ ...s, location: { ...s.location, zones: change(s.location.zones) } }));
 
   const addHere = async () => {
     setBusy(true);
     setMessage("");
     try {
       const { lat, lng } = await captureZoneCenter();
-      const label = name.trim().slice(0, 12) || "隱藏地點";
-      saveLocationNow(props, { zones: [...loc.zones, { id: `zone-${Date.now()}`, name: label, lat, lng, radiusM: radius }] });
+      const label = clipText(name.trim(), 12) || "隱藏地點";
+      // 等定位的期間可能改過範圍、刪過圈或關掉定位：照最新的加，關掉了就不加
+      props.flush();
+      const latest = loadRealWorldSettings().location;
+      if (!latest.enabled) return;
+      const added = { id: `zone-${Date.now()}`, name: label, lat, lng, radiusM: radius };
+      saveLocationNow(props, l => (l.zones.some(z => z.id === added.id) ? l : { ...l, zones: [...l.zones, added] }));
       setMessage(`已把現在的位置設為「${label}」`);
-      setName("");
+      setName(typed => (typed === name ? "" : typed)); // 等的時候又打了字就留著
       await fillZoneCities();
       void refreshUserLocation({ fresh: true });
     } catch (err) {
@@ -230,7 +238,7 @@ export function ZonesPage(props: RealWorldEdit) {
       {loc.zones.map(zone => (
         <div key={zone.id} className="rw-row rw-zone">
           <span className="rw-zone-name">{zone.name}{zone.city ? <span className="rw-char-sub">・{zone.city}</span> : null}</span>
-          <select className="rw-input rw-zone-radius" value={zone.radiusM} aria-label={`${zone.name}的範圍`} onChange={e => setLoc({ zones: loc.zones.map(item => (item.id === zone.id ? { ...item, radiusM: Number(e.target.value) } : item)) })}>
+          <select className="rw-input rw-zone-radius" value={zone.radiusM} aria-label={`${zone.name}的範圍`} onChange={e => { const radiusM = Number(e.target.value); setZones(zones => zones.map(item => (item.id === zone.id ? { ...item, radiusM } : item))); }}>
             {[...new Set([...ZONE_RADIUS_OPTIONS, zone.radiusM])].sort((a, b) => a - b).map(m => <option key={m} value={m}>{radiusLabel(m)}</option>)}
           </select>
           <button type="button" className="rw-btn rw-btn-ghost" onClick={() => setDeleting({ id: zone.id, name: zone.name })}>刪除</button>
@@ -256,7 +264,7 @@ export function ZonesPage(props: RealWorldEdit) {
           icon={AlertCircle}
           variant="danger"
           confirmLabel="刪除"
-          onConfirm={() => { setLoc({ zones: loc.zones.filter(zone => zone.id !== deleting.id) }); setDeleting(null); }}
+          onConfirm={() => { const { id } = deleting; setZones(zones => zones.filter(zone => zone.id !== id)); setDeleting(null); }}
           onCancel={() => setDeleting(null)}
         />
       ) : null}

@@ -38,7 +38,7 @@ function formatDay(at: number, timeZone: string): string {
   return new Intl.DateTimeFormat("zh-TW", { timeZone, month: "long", day: "numeric" }).format(at);
 }
 
-function formatWhen(at: number, now: number, timeZone: string): string {
+export function formatWhen(at: number, now: number, timeZone: string): string {
   const time = new Intl.DateTimeFormat("zh-TW", { timeZone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(at);
   return dayKey(at, timeZone) === dayKey(now, timeZone) ? time : `${formatDay(at, timeZone)} ${time}`;
 }

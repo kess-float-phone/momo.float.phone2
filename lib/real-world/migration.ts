@@ -73,11 +73,11 @@ export function autoImportWeatherAppOnce(): boolean {
   }
 }
 
-/** 使用者按「帶入」：城市只在我這邊為空時填入，授權碼另存。 */
+/** 使用者按「帶入」：城市和授權碼都只在我這邊為空時填入。 */
 export function importWeatherAppData(info: ImportedWeatherInfo): void {
   const s = loadRealWorldSettings();
   if (!s.user.city && info.cities[0]) s.user.city = info.cities[0];
-  if (info.authCode) s.cwaAuthCode = info.authCode;
+  if (info.authCode && !s.cwaAuthCode) s.cwaAuthCode = info.authCode;
   s.migratedFromImported = true;
   saveRealWorldSettings(s);
 }

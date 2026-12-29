@@ -67,6 +67,13 @@ export function defaultUserLocationSettings(): UserLocationSettings {
 /** 空白、沒填是缺值，不是 0 */
 const numberOf = (value: unknown) => value === null || String(value).trim() === "" ? Number.NaN : Number(value);
 
+/** 照字數上限裁掉，不把表情符號切成一半 */
+export function clipText(text: string, max: number): string {
+  if (text.length <= max) return text;
+  const cut = text.slice(0, max);
+  return /[\uD800-\uDBFF]$/.test(cut) ? cut.slice(0, -1) : cut;
+}
+
 function normalizeLocation(input: unknown): UserLocationSettings {
   const out = defaultUserLocationSettings();
   if (!input || typeof input !== "object") return out;
@@ -80,7 +87,8 @@ function normalizeLocation(input: unknown): UserLocationSettings {
     out.weatherFollow = out.share.weather;
   } else if (out.enabled) out.share = { ...LOCATION_SHARE_ALL, weather: out.weatherFollow }; // 以前就開著的：四項照舊都給
   if (Array.isArray(r.zones)) {
-    for (const z of r.zones.slice(0, MAX_PRIVACY_ZONES)) {
+    for (const z of r.zones) {
+      if (out.zones.length >= MAX_PRIVACY_ZONES) break; // 壞掉的不佔名額
       if (!z || typeof z !== "object") continue;
       const zz = z as Record<string, unknown>;
       const lat = numberOf(zz.lat);
@@ -89,11 +97,11 @@ function normalizeLocation(input: unknown): UserLocationSettings {
       if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) continue;
       out.zones.push({
         id: typeof zz.id === "string" && zz.id ? zz.id : `zone-${out.zones.length}`,
-        name: (typeof zz.name === "string" ? zz.name.trim().slice(0, 12) : "") || "隱藏地點",
+        name: (typeof zz.name === "string" ? clipText(zz.name.trim(), 12) : "") || "隱藏地點",
         lat, lng,
         radiusM: Number.isFinite(radiusM) ? Math.min(Math.max(Math.round(radiusM), 100), 20000) : 500,
-        ...(typeof zz.city === "string" && zz.city.trim() ? { city: zz.city.trim().slice(0, 40) } : {}),
-        ...(typeof zz.country === "string" && zz.country.trim() ? { country: zz.country.trim().slice(0, 40) } : {}),
+        ...(typeof zz.city === "string" && zz.city.trim() ? { city: clipText(zz.city.trim(), 40) } : {}),
+        ...(typeof zz.country === "string" && zz.country.trim() ? { country: clipText(zz.country.trim(), 40) } : {}),
       });
     }
   }
@@ -139,7 +147,7 @@ const RELATION_LABELS = new Set<string>(["朋友", "曖昧", "交往", "伴侶",
 const VIEW_IDS = new Set<string>(WORLD_VIEWS.map(v => v.id));
 
 function str(v: unknown, max = 80): string {
-  return typeof v === "string" ? v.trim().slice(0, max) : "";
+  return typeof v === "string" ? clipText(v.trim(), max) : "";
 }
 
 export function defaultRealWorldCharacter(): RealWorldCharacter {

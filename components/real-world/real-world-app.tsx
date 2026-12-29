@@ -16,6 +16,7 @@ import {
   defaultRealWorldCharacter,
   loadRealWorldSettings,
   saveRealWorldSettings,
+  REAL_WORLD_UPDATED_EVENT,
   WORLD_VIEWS,
   type RealWorldCharacter,
   type RealWorldSettings,
@@ -101,7 +102,9 @@ export function RealWorldApp({ onClose }: { onClose: () => void }) {
   const [imported, setImported] = useState<ImportedWeatherInfo>({ found: false, cities: [], hasAuthCode: false });
   const [companion, setCompanion] = useState(false);
   const saveTimer = useRef<number | undefined>(undefined);
-  const pending = useRef<RealWorldSettings | null>(null);
+  /** 還沒存的修改。存的時候套在最新的設定上，只蓋掉自己改的欄位 */
+  const edits = useRef<Array<(s: RealWorldSettings) => RealWorldSettings>>([]);
+  const saving = useRef(false);
   const bodyRef = useRef<HTMLDivElement>(null);
   /** 從聊天資訊點進來的：返回直接回那間聊天 */
   const chatOrigin = useRef<ReturnType<typeof takeChatInfoOrigin>>(null);
@@ -124,29 +127,41 @@ export function RealWorldApp({ onClose }: { onClose: () => void }) {
     setCompanion(isWeatherCompanionPluginActive());
   }, []);
 
+  const latest = useCallback(() => edits.current.reduce((s, fn) => fn(s), loadRealWorldSettings()), []);
+
   const flush = useCallback(() => {
     if (saveTimer.current !== undefined) {
       window.clearTimeout(saveTimer.current);
       saveTimer.current = undefined;
     }
-    if (pending.current) {
-      saveRealWorldSettings(pending.current);
-      pending.current = null;
+    if (edits.current.length) {
+      const next = latest();
+      edits.current = [];
+      saving.current = true;
+      try {
+        saveRealWorldSettings(next);
+      } finally {
+        saving.current = false;
+      }
       void refreshRealWorldWeather().then(() => setTick(t => t + 1)).catch(() => { /* 靜默 */ });
     }
-  }, []);
+  }, [latest]);
 
   useEffect(() => () => flush(), [flush]);
 
+  // 別處存了設定（背景補城市、另一個畫面）就跟著換新的；自己存的不重讀，打到一半的空白才不會被吃掉
+  useEffect(() => {
+    const sync = () => { if (!saving.current) setSettings(latest()); };
+    window.addEventListener(REAL_WORLD_UPDATED_EVENT, sync);
+    return () => window.removeEventListener(REAL_WORLD_UPDATED_EVENT, sync);
+  }, [latest]);
+
   const update = useCallback((fn: (s: RealWorldSettings) => RealWorldSettings) => {
-    setSettings(prev => {
-      const next = fn(prev);
-      pending.current = next;
-      if (saveTimer.current !== undefined) window.clearTimeout(saveTimer.current);
-      saveTimer.current = window.setTimeout(flush, 400);
-      return next;
-    });
-  }, [flush]);
+    edits.current.push(fn);
+    setSettings(latest());
+    if (saveTimer.current !== undefined) window.clearTimeout(saveTimer.current);
+    saveTimer.current = window.setTimeout(flush, 400);
+  }, [flush, latest]);
 
   const updateChar = (id: string, patch: Partial<RealWorldCharacter>) =>
     update(s => ({ ...s, characters: { ...s.characters, [id]: { ...(s.characters[id] ?? defaultRealWorldCharacter()), ...patch } } }));
@@ -411,7 +426,7 @@ export function RealWorldApp({ onClose }: { onClose: () => void }) {
         <div className="rw-card rw-links">
           <RwLink label="我們在哪裡" status={hereText} onClick={() => open("where")} />
           <RwLink label="天氣" status={weather.short} onClick={() => open("weather")} />
-          <RwLink label="時間與節日" status={[timeAware ? "" : "時間感知關", settings.holidaysEnabled ? "節假日開" : ""].filter(Boolean).join("・") || "照手機時間"} onClick={() => open("time")} />
+          <RwLink label="時間與節日" status={[timeAware ? "" : "時間感知關", settings.holidaysEnabled ? "節假日開" : "", settings.user.timeZone ? `時區 ${settings.user.timeZone}` : ""].filter(Boolean).join("・") || "照手機時間"} onClick={() => open("time")} />
         </div>
         <div className="rw-card rw-links">
           <RwLink label="進階" status="隱私說明、現實橋" onClick={() => open("more")} />

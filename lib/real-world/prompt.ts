@@ -1,7 +1,7 @@
 // lib/real-world/prompt.ts — 私聊提示詞的「現實世界」段落。同步、只讀快取，不連網。
 import { loadChatPlugins } from "@/lib/chat-plugin-storage";
 import { loadApiConfigs, loadBindingConfig, resolveBinding } from "@/lib/settings-storage";
-import { normalizeTimeZone } from "@/lib/character-time";
+import { getSystemTimeZone, normalizeTimeZone } from "@/lib/character-time";
 import { resolvePromptTimeAware } from "@/lib/prompt-time";
 import { describeHolidayToday } from "./holidays";
 import { getAiSelfModelState } from "./ai-self-model";
@@ -14,6 +14,20 @@ import { awayFromHome, buildUserLocationLine, homeWeatherCity, locatedWeatherCit
 import { isFuturePromptNow, resolvePromptNow } from "@/lib/prompt-now";
 
 const STALE_MS = 3 * 60 * 60 * 1000;
+/** 手機時間可能小幅調整；資料時間比現在晚更多就當作不可信（跟桌面天氣一樣） */
+const CLOCK_SLACK_MS = 10 * 60 * 1000;
+const isCurrent = (fetchedAt: number, now: number) => now - fetchedAt <= STALE_MS && fetchedAt - now <= CLOCK_SLACK_MS;
+
+/** 高低溫和整天的降雨是當地那一天的，過了午夜就拿掉（氣象署的降雨是 12 小時時段，留著） */
+function forToday(w: WeatherEntry, fallbackZone: string | undefined, now: number): WeatherEntry {
+  const timeZone = normalizeTimeZone(w.timezone) ?? normalizeTimeZone(fallbackZone) ?? getSystemTimeZone();
+  const day = new Intl.DateTimeFormat("en-CA", { timeZone });
+  if (day.format(w.fetchedAt) === day.format(now)) return w;
+  return { ...w, minC: Number.NaN, maxC: Number.NaN, rainChance: w.source === "cwa" ? w.rainChance : Number.NaN };
+}
+
+/** 群聊那一句天氣：沒有氣溫就只寫天氣 */
+const groupWeather = (w: WeatherEntry) => `天氣 ${w.text}${Number.isFinite(w.tempC) ? ` ${w.tempC}°C` : ""}`;
 
 export type RealWorldPromptInput = {
   characterId: string;
@@ -72,8 +86,9 @@ function weatherTip(w: WeatherEntry): string {
   return "";
 }
 
-function weatherText(label: string, who: string, w: WeatherEntry | null): string {
-  if (!w || Date.now() - w.fetchedAt > STALE_MS) return "";
+function weatherText(label: string, who: string, entry: WeatherEntry | null, timeZone: string | undefined): string {
+  if (!entry || !isCurrent(entry.fetchedAt, Date.now())) return "";
+  const w = forToday(entry, timeZone, Date.now());
   const tip = weatherTip(w);
   return `${who}${label ? `（${label}）` : "的天氣"}：${describeWeather(w)}${tip ? `。提示：${tip}` : ""}`;
 }
@@ -158,7 +173,7 @@ export function buildRealWorldPromptParts(input: RealWorldPromptInput): { stable
     lines.push(...buildAiSelfIdentityLines(modelState?.model || input.modelName, userName));
     if (modelState?.pendingNotice && modelState.previous) {
       lines.push(`提醒：你剛換了模型，原本是 ${modelState.previous}，現在是 ${modelState.model}。可以自然地提一下，不用每次都講。`);
-      lines.push(AI_SELF_HANDOFF_LINE);
+      if (buildAiSelfProfileLine(input.characterId)) lines.push(AI_SELF_HANDOFF_LINE);
     }
     const profileLine = buildAiSelfProfileLine(input.characterId);
     if (profileLine) lines.push(profileLine);
@@ -186,8 +201,10 @@ export function buildRealWorldPromptParts(input: RealWorldPromptInput): { stable
   // 天氣照查，不能寫的城市就不寫是哪裡
   const weatherLabel = showLocated ? located : s.user.virtualName || (userCity === s.user.city ? userPlaceLabel(s) : "");
   const locLine = canSeeLocation ? buildUserLocationLine(s, input.characterId, userName, turnLocation, now.getTime()) : "";
+  // 這一輪寫得出她在別的城市時，填的那個是平常住的地方，不是現在所在地
+  const userElsewhere = !showLocated && turnLocation?.kind === "place" && locationShare(s).where && awayFromHome(s, turnLocation).away;
   // 定位已經寫了「在○○一帶」（同一個地方）就不再另寫一行所在地
-  if (userLabel && !(locLine && locLine.startsWith(`${userName}現在的定位：在${userLabel}`))) live.push(`${userName}所在地：${userLabel}`);
+  if (userLabel && !(locLine && locLine.startsWith(`${userName}現在的定位：在${userLabel}`))) live.push(`${userName}${userElsewhere ? "平常住在" : "所在地"}：${userLabel}`);
   if (locLine) live.push(locLine);
   const timeAware = resolvePromptTimeAware(input.timeAware);
   const userLocal = s.user.timeZone && timeAware && !input.hasNowBlock ? localTime(s.user.timeZone, now) : "";
@@ -201,10 +218,10 @@ export function buildRealWorldPromptParts(input: RealWorldPromptInput): { stable
 
   const beforeWeather = live.length;
   if (s.weatherEnabled && !future && !weatherCompanionActive()) {
-    const uw = userCity ? weatherText(weatherLabel, `${userName}那邊`, readWeatherCache(userCity)) : "";
+    const uw = userCity ? weatherText(weatherLabel, `${userName}那邊`, readWeatherCache(userCity), s.user.timeZone) : "";
     if (uw) live.push(uw);
     if (!aiSelf && ch?.city && charLabel) {
-      const cw = weatherText(charLabel, "你這邊", readWeatherCache(ch.city));
+      const cw = weatherText(charLabel, "你這邊", readWeatherCache(ch.city), input.characterTimeZone);
       if (cw) live.push(cw);
     }
     if (live.length > beforeWeather) live.push(WEATHER_MENTION_GUIDE);
@@ -237,7 +254,7 @@ export function buildAiSelfStableBlock(input: { characterId: string; userName?: 
     // 剛換模型的提醒跟完整現實世界段同一句（只在換模型後的下一輪帶）
     if (modelState?.pendingNotice && modelState.previous) {
       lines.push(`提醒：你剛換了模型，原本是 ${modelState.previous}，現在是 ${modelState.model}。可以自然地提一下，不用每次都講。`);
-      lines.push(AI_SELF_HANDOFF_LINE);
+      if (buildAiSelfProfileLine(input.characterId)) lines.push(AI_SELF_HANDOFF_LINE);
     }
     const profileLine = buildAiSelfProfileLine(input.characterId);
     if (profileLine) lines.push(profileLine);
@@ -299,7 +316,7 @@ export function buildRealWorldGroupBlock(members: Array<{ id: string; name: stri
     else if (view === "parallel") parts.push("所在地 他的世界（不說真實城市）");
     if (s.weatherEnabled && !future && !weatherCompanionActive() && ch.city && place) {
       const w = readWeather(ch.city);
-      if (w && realNow - w.fetchedAt <= STALE_MS) parts.push(`天氣 ${w.text} ${w.tempC}°C`);
+      if (w && isCurrent(w.fetchedAt, realNow)) parts.push(groupWeather(w));
     }
     const viewText = groupViewText(view, who);
     if (viewText) parts.push(`世界觀 ${viewText}`);
@@ -313,7 +330,7 @@ export function buildRealWorldGroupBlock(members: Array<{ id: string; name: stri
     if (userPlace) userParts.push(`所在地 ${userPlace}`);
     if (s.weatherEnabled && !future && !weatherCompanionActive() && s.user?.city && userPlace) {
       const w = readWeather(s.user.city);
-      if (w && realNow - w.fetchedAt <= STALE_MS) userParts.push(`天氣 ${w.text} ${w.tempC}°C`);
+      if (w && isCurrent(w.fetchedAt, realNow)) userParts.push(groupWeather(w));
     }
     if (userParts.length) lines.push(`${who}（使用者）：${userParts.join("；")}`);
   }

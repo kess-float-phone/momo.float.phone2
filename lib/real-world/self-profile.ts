@@ -21,21 +21,28 @@ export function getAiSelfProfile(characterId: string): AiSelfProfile | undefined
   return p && typeof p.text === "string" && p.text.trim() ? p : undefined;
 }
 
-export function saveAiSelfProfile(characterId: string, text: string, model?: string): void {
-  if (!characterId) return;
+/** 截到上限，不把表情切一半 */
+export const clipAiSelfProfile = (text: string) => text.trim().slice(0, AI_SELF_PROFILE_MAX).replace(/[\uD800-\uDBFF]$/, "");
+
+/** 回傳有沒有存成功 */
+export function saveAiSelfProfile(characterId: string, text: string, model?: string): boolean {
+  if (!characterId) return false;
   try {
     const all = loadAll();
-    const trimmed = text.trim().slice(0, AI_SELF_PROFILE_MAX);
+    const trimmed = clipAiSelfProfile(text);
     if (!trimmed) delete all[characterId];
     else all[characterId] = { text: trimmed, updatedAt: Date.now(), ...(model ? { model } : {}) };
     kvSet(AI_SELF_PROFILE_KEY, JSON.stringify(all));
-  } catch { /* 存檔失敗不影響其他功能 */ }
+    return true;
+  } catch {
+    return false; // 存檔失敗不影響其他功能
+  }
 }
 
 /** 提示詞用的一行（快取讀取、沒有就回空）。 */
 export function buildAiSelfProfileLine(characterId: string): string {
   const p = getAiSelfProfile(characterId);
-  return p ? `你的自我檔案（你自己寫的）：${p.text.trim().slice(0, AI_SELF_PROFILE_MAX)}` : "";
+  return p ? `你的自我檔案（你自己寫的）：${clipAiSelfProfile(p.text)}` : "";
 }
 
 export const AI_SELF_HANDOFF_LINE = "換模型交接：先讀你的自我檔案，接著用你自己的方式延續";

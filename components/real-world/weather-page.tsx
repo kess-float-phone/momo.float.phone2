@@ -1,11 +1,13 @@
 // components/real-world/weather-page.tsx — 現實世界 › 天氣：開關、現在的天氣、來源三選一。
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Toggle } from "@/components/ui/form";
+import { getSystemTimeZone, normalizeTimeZone } from "@/lib/character-time";
 import { getLocationResult, homeWeatherCity, locatedWeatherCity, locationShare } from "@/lib/real-world/location";
 import { weatherSourceOf, type RealWorldSettings, type WeatherSource } from "@/lib/real-world/types";
 import { describeWeather, readWeatherCache, refreshRealWorldWeather, testWeatherSource, usedWeatherSource, weatherSourceName } from "@/lib/real-world/weather";
+import { formatWhen, WIDGET_EXPIRED_MS, WIDGET_STALE_MS } from "@/lib/real-world/weather-widget";
 import type { RealWorldEdit } from "./where-pages";
 
 const SOURCES: Array<{ id: WeatherSource; label: string; desc: string }> = [
@@ -29,7 +31,12 @@ export function myWeather(s: RealWorldSettings): { short: string; line: string; 
   }
   const w = readWeatherCache(city);
   if (!w) return { short: "沒有資料", line: "", problem: `還沒查到「${city}」，按「立即更新」；一直沒有就換個來源，或把城市加「市」、改英文` };
-  return { short: `${w.text}${Number.isFinite(w.tempC) ? ` ${w.tempC}°C` : ""}`, line: `${city}：${describeWeather(w)}`, problem: "" };
+  // 跟桌面天氣元件同一套時效：超過一天或時間不對就不列數字，超過 3 小時標成舊資料
+  const now = Date.now(), age = now - w.fetchedAt;
+  const when = () => formatWhen(w.fetchedAt, now, normalizeTimeZone(s.user.timeZone) ?? getSystemTimeZone());
+  if (age > WIDGET_EXPIRED_MS || age < -10 * 60 * 1000) return { short: "資料太舊", line: "", problem: `天氣資料太舊了（上次更新 ${when()}），按「立即更新」` };
+  const stale = age > WIDGET_STALE_MS;
+  return { short: `${w.text}${Number.isFinite(w.tempC) ? ` ${w.tempC}°C` : ""}${stale ? "（舊）" : ""}`, line: `${city}：${describeWeather(w)}${stale ? `（${when()} 的舊資料）` : ""}`, problem: "" };
 }
 
 export function WeatherPage({ settings, update, flush }: RealWorldEdit) {
@@ -38,6 +45,13 @@ export function WeatherPage({ settings, update, flush }: RealWorldEdit) {
   const [tests, setTests] = useState<Partial<Record<WeatherSource, { ok: boolean; text: string }>>>({});
   const source = weatherSourceOf(settings), city = myWeatherCity(settings), now = myWeather(settings), w = city ? readWeatherCache(city) : null;
   const used = w ? usedWeatherSource(w) : null;
+  // 授權碼改過幾次：改了之後，舊碼的測試結果就不算數
+  const codeVersion = useRef(0);
+  const changeCode = (value: string) => {
+    codeVersion.current++;
+    setTests(prev => ({ ...prev, cwa: undefined }));
+    update(s => ({ ...s, cwaAuthCode: value }));
+  };
 
   const refresh = async () => {
     flush();
@@ -52,8 +66,9 @@ export function WeatherPage({ settings, update, flush }: RealWorldEdit) {
   const pick = (id: WeatherSource) => { update(s => ({ ...s, weatherSource: id })); void refresh(); };
   const test = async (id: WeatherSource) => {
     setBusy(id);
+    const version = codeVersion.current;
     const result = await testWeatherSource(id, city, settings.cwaAuthCode);
-    setTests(prev => ({ ...prev, [id]: result }));
+    if (id !== "cwa" || version === codeVersion.current) setTests(prev => ({ ...prev, [id]: result }));
     setBusy("");
   };
 
@@ -90,7 +105,7 @@ export function WeatherPage({ settings, update, flush }: RealWorldEdit) {
               </div>
               {item.id === "cwa" && source === "cwa" ? (
                 <div className="rw-field">
-                  <input className="rw-input" type="password" aria-label="氣象署授權碼" value={settings.cwaAuthCode ?? ""} placeholder="授權碼，CWA-…" autoComplete="off" spellCheck={false} onChange={e => update(s => ({ ...s, cwaAuthCode: e.target.value.trim() }))} />
+                  <input className="rw-input" type="password" aria-label="氣象署授權碼" value={settings.cwaAuthCode ?? ""} placeholder="授權碼，CWA-…" autoComplete="off" spellCheck={false} onChange={e => changeCode(e.target.value.trim())} />
                   <p className="rw-hint">到氣象資料開放平台免費申請。查不到、連不上或在國外時，自動用全球天氣。</p>
                 </div>
               ) : null}

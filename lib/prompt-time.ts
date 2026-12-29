@@ -5,7 +5,9 @@ import { ancientHourLabel } from "./real-world/era";
 const PROMPT_TIMESTAMP_PATTERN = "\\d{4}-\\d{2}-\\d{2}\\s+\\d{2}:\\d{2}";
 const PROMPT_TIMESTAMP_WITH_ZONE_PATTERN = `${PROMPT_TIMESTAMP_PATTERN}(?:\\s+[^)）\\]]+)?`;
 /** 虛擬曆印的時間：有紀年或沒有，時分或時辰 */
-const PROMPT_ERA_TIMESTAMP_PATTERN = "[^()（）\\[\\]\\n]{0,40}\\d{1,2}月\\d{1,2}日 (?:\\d{2}:\\d{2}|[子丑寅卯辰巳午未申酉戌亥]時[初正])";
+// 紀年名稱可以帶成對的括號，例：星(東)
+const PROMPT_ERA_NAME_PATTERN = "(?:[^()（）\\[\\]\\n]|[(（][^()（）\\n]{0,10}[)）]|\\[[^\\[\\]\\n]{0,10}\\]){0,40}";
+const PROMPT_ERA_TIMESTAMP_PATTERN = PROMPT_ERA_NAME_PATTERN + "\\d{1,2}月\\d{1,2}日 (?:\\d{2}:\\d{2}|[子丑寅卯辰巳午未申酉戌亥]時[初正])";
 const PROMPT_ANY_TIMESTAMP_PATTERN = `(?:${PROMPT_TIMESTAMP_WITH_ZONE_PATTERN}|${PROMPT_ERA_TIMESTAMP_PATTERN})`;
 const PROMPT_EVENT_LABEL_PATTERN = [
   "私聊",

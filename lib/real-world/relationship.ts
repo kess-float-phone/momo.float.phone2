@@ -4,10 +4,21 @@ import { loadRealWorldSettings, type MeetMode, type RealWorldCharacter, type Wor
 
 export const RELATION_OPTIONS = ["朋友", "曖昧", "交往", "伴侶", "家人", "兄妹", "姊弟", "青梅竹馬", "同事", "師生"] as const;
 const ROMANTIC_LABELS = new Set<string>(["曖昧", "交往", "伴侶"]);
-const ROMANTIC_WORDS = /戀人|情侶|情人|男友|女友|男朋友|女朋友|老公|老婆|丈夫|妻子|愛人|戀愛|交往|曖昧|暗戀|告白|夫妻/;
+const ROMANTIC_WORDS = /戀人|情侶|情人|男女朋友|男友|女友|男朋友|女朋友|老公|老婆|丈夫|妻子|愛人|戀愛|交往|曖昧|暗戀|告白|夫妻/;
 
-/** 「沒有交往」「不是情侶」：寫明不是的先拿掉，不能看到字眼就當成戀人 */
-const NOT_ROMANTIC = new RegExp(`(?:沒有?|不是|並不是|並非|從未|尚未|未曾|不算|無|非)(?:在|過|任何|談|談過|真的|正式|什麼|一般的)?(?:${ROMANTIC_WORDS.source})(?:過|中)?`, "g");
+/** 「沒有交往」「不是情侶」：寫明不是的先拿掉，不能看到字眼就當成戀人。「不過」是「但是」，不算否定 */
+const NOT_ROMANTIC = new RegExp(`(?:沒有?|不是|並不是|並非|從未|尚未|未曾|不算|不會|不可能|不想|不打算|不再是?|不(?!過)|無|非)(?:在|過|任何|談|真的|正式|什麼|一般的|再)*(?:${ROMANTIC_WORDS.source})(?:過|中)?`, "g");
+/** 分開了的（寫了復合就不算）、拒絕掉的告白、他另外有對象：也都不是跟使用者的戀愛 */
+const PARTNER_WORDS = "男女朋友|男朋友|女朋友|男友|女友|老公|老婆|丈夫|妻子|情人|戀人";
+const EX_PARTNER = new RegExp(`(?<![以之目眼面婚])前任?(?:${PARTNER_WORDS})`, "g");
+const REJECTED = /(?:拒絕|回絕|婉拒)(?:了|過)?(?:他|她|你|我|對方|別人)?的?(?:告白|交往)/g;
+const SOMEONE_ELSE = new RegExp(`[他她](?:已經|早就)?另?有了?(?:${PARTNER_WORDS})(?![，,]?就是)`, "g");
+
+function mentionsRomance(note: string): boolean {
+  let rest = note.replace(NOT_ROMANTIC, "").replace(REJECTED, "").replace(SOMEONE_ELSE, "");
+  if (!note.includes("復合")) rest = rest.replace(EX_PARTNER, "");
+  return ROMANTIC_WORDS.test(rest);
+}
 
 export const MEET_OPTIONS: Array<{ id: Exclude<MeetMode, "">; label: string; desc: string }> = [
   { id: "yes", label: "可以見面", desc: "能實際見面、出門" },
@@ -59,7 +70,7 @@ export function isRomanticRelationship(characterId: string): boolean {
   const cfg = charCfg(characterId);
   if (!cfg) return false;
   if (labelsOf(cfg).some(l => ROMANTIC_LABELS.has(l))) return true;
-  return ROMANTIC_WORDS.test((cfg.relationNote ?? "").replace(NOT_ROMANTIC, ""));
+  return mentionsRomance(cfg.relationNote ?? "");
 }
 
 export function hasRelationship(characterId: string): boolean {
