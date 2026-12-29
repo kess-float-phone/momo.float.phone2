@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { saveScene, loadScene, getAllScenes, deleteScene, type SavedScene } from "./scene-db";
 import type { SceneObject } from "./scene-store";
 import WbConfirm from "./WbConfirm";
@@ -10,8 +10,8 @@ interface Props {
   mode: "save" | "load";
   currentObjects: SceneObject[];
   onLoad: (objects: SceneObject[]) => void;
-  /** 真的寫進去了才呼叫 */
-  onSaved?: () => void;
+  /** 真的寫進去了才呼叫；stillOpen=false 表示使用者寫入中途已經關掉視窗 */
+  onSaved?: (stillOpen: boolean) => void;
   onClose: () => void;
 }
 
@@ -20,41 +20,99 @@ export default function SceneSaveLoadModal({ open, mode, currentObjects, onLoad,
   const [saveName, setSaveName] = useState("");
   const [pending, setPending] = useState<{ kind: "delete" | "overwrite"; scene: SavedScene } | null>(null);
 
+  const [error, setError] = useState("");
+  const [listFailed, setListFailed] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
+  // 每次開、關視窗換一個編號，上一輪晚到的結果一律不套用
+  const session = useRef(0);
+  const loadSeq = useRef(0);
+
+  function refresh() {
+    const mine = session.current;
+    setListFailed(false);
+    getAllScenes()
+      .then((s) => {
+        if (session.current === mine) setScenes(s.sort((a, b) => b.updatedAt - a.updatedAt));
+      })
+      .catch((err) => {
+        console.warn("Failed to load world builder scenes", err);
+        if (session.current !== mine) return;
+        setScenes([]);
+        setListFailed(true);
+      });
+  }
+
   useEffect(() => {
-    if (open) {
-      getAllScenes()
-        .then((s) => setScenes(s.sort((a, b) => b.updatedAt - a.updatedAt)))
-        .catch((error) => {
-          console.warn("Failed to load world builder scenes", error);
-          setScenes([]);
-        });
-    }
+    if (!open) return;
+    session.current += 1;
+    setError("");
+    refresh();
+    return () => { session.current += 1; };
   }, [open]);
+
+  async function save(name: string, existingId?: string) {
+    if (savingRef.current) return;
+    savingRef.current = true;
+    setSaving(true);
+    setError("");
+    const mine = session.current;
+    try {
+      await saveScene(name, currentObjects, existingId);
+      const stillOpen = session.current === mine;
+      onSaved?.(stillOpen);
+      if (stillOpen) onClose();
+    } catch (err) {
+      console.warn("Failed to save world builder scene", err);
+      const message = (err as Error)?.name === "SceneSaveError" ? (err as Error).message : "儲存失敗，請確認裝置空間後重試";
+      // 視窗已經關掉就另外跳提示，免得以為存好了
+      if (session.current === mine) setError(message);
+      else alert(message);
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
+    }
+  }
 
   async function handleSave() {
     if (!saveName.trim()) return;
-    await saveScene(saveName.trim(), currentObjects);
-    onClose();
-    onSaved?.();
+    await save(saveName.trim());
   }
 
   async function handleOverwrite(scene: SavedScene) {
-    await saveScene(scene.name, currentObjects, scene.id);
-    onClose();
-    onSaved?.();
+    await save(scene.name, scene.id);
   }
 
   async function handleLoad(scene: SavedScene) {
-    const result = await loadScene(scene.id);
-    if (result) {
+    const mine = session.current;
+    const seq = ++loadSeq.current;
+    const stale = () => session.current !== mine || loadSeq.current !== seq;
+    setError("");
+    try {
+      const result = await loadScene(scene.id);
+      if (stale()) return;
+      if (!result) {
+        setScenes((prev) => prev.filter((s) => s.id !== scene.id));
+        setError("載入失敗：這個存檔已經被刪掉了");
+        return;
+      }
       onLoad(result.objects);
+      onClose();
+    } catch (err) {
+      console.warn("Failed to load world builder scene", err);
+      if (!stale()) setError("載入失敗，請重試");
     }
-    onClose();
   }
 
   async function handleDelete(id: string) {
-    await deleteScene(id);
-    setScenes((prev) => prev.filter((s) => s.id !== id));
+    setError("");
+    try {
+      await deleteScene(id);
+      setScenes((prev) => prev.filter((s) => s.id !== id));
+    } catch (err) {
+      console.warn("Failed to delete world builder scene", err);
+      setError("刪除失敗，請重試");
+    }
   }
 
   if (!open) return null;
@@ -83,11 +141,22 @@ export default function SceneSaveLoadModal({ open, mode, currentObjects, onLoad,
                 className="wb-modal-btn wb-modal-primary"
                 style={{ width: "auto", padding: "8px 16px" }}
                 onClick={handleSave}
-                disabled={!saveName.trim()}
+                disabled={saving || !saveName.trim()}
               >
                 儲存
               </button>
             </div>
+          </div>
+        )}
+
+        {error && (
+          <div className="wb-modal-hint wb-confirm-text" role="alert">{error}</div>
+        )}
+
+        {listFailed && (
+          <div className="wb-modal-hint" style={{ textAlign: "center", padding: 20 }} role="alert">
+            <div>讀不到存檔清單</div>
+            <button className="wb-scene-btn" onClick={refresh}>重試</button>
           </div>
         )}
 
@@ -107,7 +176,7 @@ export default function SceneSaveLoadModal({ open, mode, currentObjects, onLoad,
                   </div>
                   <div className="wb-scene-actions">
                     {mode === "save" ? (
-                      <button className="wb-scene-btn" onClick={() => setPending({ kind: "overwrite", scene: s })}>覆蓋</button>
+                      <button className="wb-scene-btn" disabled={saving} onClick={() => setPending({ kind: "overwrite", scene: s })}>覆蓋</button>
                     ) : (
                       <button className="wb-scene-btn wb-scene-btn-primary" onClick={() => handleLoad(s)}>載入</button>
                     )}
@@ -119,7 +188,7 @@ export default function SceneSaveLoadModal({ open, mode, currentObjects, onLoad,
           </div>
         )}
 
-        {scenes.length === 0 && mode === "load" && (
+        {scenes.length === 0 && !listFailed && mode === "load" && (
           <div className="wb-modal-hint" style={{ textAlign: "center", padding: 20 }}>
             暫無存檔
           </div>

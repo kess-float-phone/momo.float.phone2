@@ -5,7 +5,8 @@ const BASE = "https://api.tripo3d.ai/v2/openapi";
 
 export async function POST(req: NextRequest) {
   try {
-    const { apiKey } = await req.json();
+    const { apiKey: rawKey } = await req.json();
+    const apiKey = typeof rawKey === "string" ? rawKey.trim() : "";
     if (!apiKey) return NextResponse.json({ ok: false, error: "缺少 API Key" });
 
     const res = await tripoFetch(`${BASE}/user/balance`, {

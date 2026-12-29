@@ -56,21 +56,23 @@ export async function saveModel(model: Omit<UserModel, "id" | "createdAt">): Pro
   });
 }
 
-export async function getAllModels(): Promise<UserModel[]> {
+async function readModels(): Promise<UserModel[]> {
   const db = await openDB();
   return new Promise((resolve, reject) => {
     const tx = db.transaction(STORE_NAME, "readonly");
     const req = tx.objectStore(STORE_NAME).getAll();
-    req.onsuccess = () => {
-      const models = req.result as UserModel[];
-      // 生成 blobUrl
-      for (const m of models) {
-        m.blobUrl = URL.createObjectURL(m.blob);
-      }
-      resolve(models);
-    };
+    req.onsuccess = () => resolve(req.result as UserModel[]);
     req.onerror = () => reject(req.error);
   });
+}
+
+export async function getAllModels(): Promise<UserModel[]> {
+  const models = await readModels();
+  // 生成 blobUrl
+  for (const m of models) {
+    m.blobUrl = URL.createObjectURL(m.blob);
+  }
+  return models;
 }
 
 export async function deleteModel(id: string): Promise<void> {
@@ -96,7 +98,7 @@ export async function getModelBlob(id: string): Promise<Blob | null> {
 
 /** 獲取所有使用者自定義分類 */
 export async function getUserCategories(): Promise<string[]> {
-  const models = await getAllModels();
+  const models = await readModels();
   const cats = new Set(models.map((m) => m.category));
   return [...cats];
 }

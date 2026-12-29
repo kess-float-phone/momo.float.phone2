@@ -31,6 +31,10 @@ export async function POST(
     const task = data.data;
 
     if (!task) {
+      // 金鑰不對和任務不見了要分開講
+      if (res.status === 401 || res.status === 403 || [401, 403, 1002].includes(data.code)) {
+        return NextResponse.json({ error: "API Key 驗證失敗，請檢查 Key" }, { status: 401 });
+      }
       return NextResponse.json({ error: "任務不存在", detail: data }, { status: 404 });
     }
 

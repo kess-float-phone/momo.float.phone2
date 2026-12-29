@@ -3,6 +3,15 @@ import { tripoFetch } from "../proxy-fetch";
 
 const BASE = "https://api.tripo3d.ai/v2/openapi";
 
+const trimmed = (value: unknown) => (typeof value === "string" ? value.trim() : "");
+
+/** 依實際圖種標型別（先看 MIME，再看副檔名），認不出來才當 jpg */
+function imageType(file: File): string {
+  const kind = file.type.match(/^image\/(png|jpeg|webp)$/)?.[1]
+    ?? file.name.toLowerCase().match(/\.(png|jpe?g|webp)$/)?.[1];
+  return !kind || kind === "jpeg" ? "jpg" : kind;
+}
+
 export async function POST(req: NextRequest) {
   try {
     const contentType = req.headers.get("content-type") || "";
@@ -11,11 +20,15 @@ export async function POST(req: NextRequest) {
     if (contentType.includes("multipart/form-data")) {
       const formData = await req.formData();
       const files = formData.getAll("files") as File[];
-      const apiKey = formData.get("apiKey") as string || "";
-      const faceLimit = parseInt(formData.get("faceLimit") as string || "0");
+      const apiKey = trimmed(formData.get("apiKey"));
+      const faceLimitText = trimmed(formData.get("faceLimit")) || "0";
+      const faceLimit = Number(faceLimitText);
 
       if (!files.length) return NextResponse.json({ error: "缺少圖片檔案" }, { status: 400 });
       if (!apiKey) return NextResponse.json({ error: "缺少 API Key" }, { status: 400 });
+
+      // 「1,000」這類寫法寧可擋下，不要送出錯的面數白花額度
+      if (!/^\d+$/.test(faceLimitText)) return NextResponse.json({ error: "面數格式不正確" }, { status: 400 });
 
       // 上傳所有圖片獲取 tokens
       const imageTokens: string[] = [];
@@ -42,12 +55,12 @@ export async function POST(req: NextRequest) {
       if (imageTokens.length === 1) {
         taskBody = {
           type: "image_to_model",
-          file: { type: "jpg", file_token: imageTokens[0] },
+          file: { type: imageType(files[0]), file_token: imageTokens[0] },
         };
       } else {
         taskBody = {
           type: "multiview_to_model",
-          files: imageTokens.map((token) => ({ type: "jpg", file_token: token })),
+          files: imageTokens.map((token, i) => ({ type: imageType(files[i]), file_token: token })),
         };
       }
       if (faceLimit > 0) taskBody.face_limit = faceLimit;
@@ -66,7 +79,9 @@ export async function POST(req: NextRequest) {
 
     // 文生3D：JSON body
     const body = await req.json();
-    const { prompt, apiKey, faceLimit } = body;
+    const { faceLimit } = body;
+    const prompt = trimmed(body.prompt);
+    const apiKey = trimmed(body.apiKey);
     if (!prompt) return NextResponse.json({ error: "缺少 prompt" }, { status: 400 });
     if (!apiKey) return NextResponse.json({ error: "缺少 API Key" }, { status: 400 });
 

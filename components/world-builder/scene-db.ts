@@ -18,6 +18,17 @@ export interface SavedScene {
   blobs: Record<string, Blob>;
   createdAt: number;
   updatedAt: number;
+  /** 這份內容是哪一次儲存寫的（按下儲存的先後）；舊存檔沒有 */
+  rev?: number;
+}
+
+let lastRev = 0;
+
+/** 給使用者看的儲存失敗原因；畫面用 name 認 */
+function saveError(message: string): Error {
+  const error = new Error(message);
+  error.name = "SceneSaveError";
+  return error;
 }
 
 function ensureStore(db: IDBDatabase): void {
@@ -48,34 +59,43 @@ async function openDB(): Promise<IDBDatabase> {
 }
 
 export async function saveScene(name: string, objects: SceneObject[], existingId?: string): Promise<string> {
+  const rev = (lastRev = Math.max(Date.now(), lastRev + 1));
   const db = await openDB();
-  const id = existingId || `scene_${Date.now()}`;
-  const now = Date.now();
+  const id = existingId || `scene_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+  // 覆蓋前先記下目前的版本，寫入時比對
+  const base = existingId ? await getScene(id) : null;
+  if (existingId && !base) throw saveError("儲存失敗：這個存檔已經被刪掉了");
 
-  // 收集使用者模型的 blob 資料
+  // 收集使用者模型的 blob 資料（同一個網址只讀一次）；有任何一個讀不到就整次不寫
   const blobs: Record<string, Blob> = {};
   for (const obj of objects) {
-    if (obj.modelUrl.startsWith("blob:")) {
-      try {
-        const res = await fetch(obj.modelUrl);
-        blobs[obj.modelUrl] = await res.blob();
-      } catch {}
+    if (!obj.modelUrl.startsWith("blob:") || blobs[obj.modelUrl]) continue;
+    try {
+      const res = await fetch(obj.modelUrl);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      blobs[obj.modelUrl] = await res.blob();
+    } catch {
+      throw saveError(`儲存失敗：「${obj.name}」的模型檔讀不到，原本的存檔沒有變動。刪掉這個物件就能存`);
     }
   }
 
-  const existing = existingId ? await getScene(id) : null;
-  const record: SavedScene = {
-    id,
-    name,
-    objects,
-    blobs,
-    createdAt: existing?.createdAt || now,
-    updatedAt: now,
-  };
+  const now = Date.now();
   return new Promise((resolve, reject) => {
     const tx = db.transaction(STORE_NAME, "readwrite");
-    tx.objectStore(STORE_NAME).put(record);
-    tx.oncomplete = () => resolve(id);
+    const store = tx.objectStore(STORE_NAME);
+    let conflict: Error | null = null;
+    const req = store.get(id);
+    req.onsuccess = () => {
+      const current = req.result as SavedScene | undefined;
+      // 讀附件的期間被刪掉，或比我晚按的儲存已經寫進去：舊的晚到不准蓋
+      if (base && (!current || (current.rev !== base.rev && !(Number(current.rev) < rev)))) {
+        conflict = saveError(current ? "儲存失敗：這個存檔剛剛已經更新過，請再試一次" : "儲存失敗：這個存檔已經被刪掉了");
+        return;
+      }
+      const record: SavedScene = { id, name, objects, blobs, createdAt: current?.createdAt || now, updatedAt: now, rev };
+      store.put(record);
+    };
+    tx.oncomplete = () => (conflict ? reject(conflict) : resolve(id));
     tx.onerror = () => reject(tx.error);
     tx.onabort = () => reject(tx.error ?? new Error("寫入中止"));
   });

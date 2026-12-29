@@ -19,7 +19,7 @@ import { APP_PLAIN_DESCRIPTIONS } from "@/lib/desktop-config";
 import { isIOSStandaloneWebApp, readSafeAreaInsets } from "@/lib/ios-standalone";
 
 /** 場景內容的指紋：移過去又復原回來，不算有改 */
-const sceneMark = (objects: SceneObject[]) => JSON.stringify(objects.map(({ modelUrl, position, rotation, scale, characterId }) => [modelUrl, position, rotation, scale, characterId ?? ""]));
+const sceneMark = (objects: SceneObject[]) => JSON.stringify(objects.map(({ modelUrl, position, rotation, scale, characterId, light }) => [modelUrl, position, rotation, scale, characterId ?? "", light ?? null]));
 
 /** 回到 Float。主畫面 App 裡 window.close() 常常沒反應，關不掉就直接開首頁。 */
 function returnToFloat(): void {
@@ -28,6 +28,14 @@ function returnToFloat(): void {
   } catch { /* 原本的視窗已經不在 */ }
   window.close();
   window.setTimeout(() => { if (!window.closed) window.location.replace("/"); }, 250);
+}
+
+/** 游標在打字的欄位裡：按鍵是編輯文字用的，不當場景快捷鍵（滑桿、勾選框不算） */
+function isTypingTarget(target: EventTarget | null): boolean {
+  const el = target as HTMLInputElement | null;
+  if (!el?.tagName) return false;
+  if (el.isContentEditable || el.tagName === "TEXTAREA" || el.tagName === "SELECT") return true;
+  return el.tagName === "INPUT" && !["range", "checkbox", "radio", "button", "color", "file", "submit"].includes(el.type);
 }
 
 const SceneViewport = dynamic(() => import("./SceneViewport"), { ssr: false });
@@ -41,7 +49,7 @@ export default function WorldBuilder() {
   const [showSettings, setShowSettings] = useState(false);
   const [showSave, setShowSave] = useState(false);
   const [showLoad, setShowLoad] = useState(false);
-  const { settings, update: updateSettings } = useSceneSettings();
+  const { settings, update: updateSettings, reload: reloadSettings } = useSceneSettings();
   const [userModels, setUserModels] = useState<UserModel[]>([]);
   // 角色庫（獨立視窗頁面需先水合 kv 才能讀到）
   const [characters, setCharacters] = useState<Character[]>([]);
@@ -51,6 +59,8 @@ export default function WorldBuilder() {
   const [showInitialBoot, setShowInitialBoot] = useState(true);
   const [confirmLeave, setConfirmLeave] = useState(false);
   const leaveAfterSave = useRef(false);
+  /** 已經放下去的那次選擇：同一次只放一個 */
+  const placedChoice = useRef<object | null>(null);
   const savedMark = useRef(sceneMark([]));
   const history = useRef<SceneObject[][]>([]);
   const future = useRef<SceneObject[][]>([]);
@@ -78,9 +88,13 @@ export default function WorldBuilder() {
     let cancelled = false;
     hydrateKvDb()
       .catch(() => undefined)
-      .then(() => { if (!cancelled) setCharacters(loadCharacters()); });
+      .then(() => {
+        if (cancelled) return;
+        reloadSettings?.(); // 偏好也要等 kv 讀完才拿得到
+        setCharacters(loadCharacters());
+      });
     return () => { cancelled = true; };
-  }, []);
+  }, [reloadSettings]);
 
   const hideInitialBoot = useCallback(() => {
     window.requestAnimationFrame(() => {
@@ -147,7 +161,8 @@ export default function WorldBuilder() {
 
   const handlePlace = useCallback(
     (position: [number, number, number]) => {
-      if (!placingModel) return;
+      if (!placingModel || placedChoice.current === placingModel) return;
+      placedChoice.current = placingModel;
       const obj = createSceneObject(placingModel.url, placingModel.name, position, placingModel.characterId);
       pushHistory();
       setObjects((prev) => [...prev, obj]);
@@ -206,6 +221,7 @@ export default function WorldBuilder() {
         const obj = createSceneObject(source.modelUrl, source.name, pos, source.characterId);
         obj.rotation = [...source.rotation];
         obj.scale = [...source.scale];
+        if (source.light) obj.light = { ...source.light };
         newObjs.push(obj);
       }
       setObjects((prev) => [...prev, ...newObjs]);
@@ -215,6 +231,7 @@ export default function WorldBuilder() {
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
+      if (isTypingTarget(e.target)) return;
       if (e.key === "Escape") setPlacingModel(null);
       if (e.key === "Delete" && selectedId) handleDelete(selectedId);
       if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key === "z") { e.preventDefault(); handleRedo(); return; }
@@ -353,11 +370,11 @@ export default function WorldBuilder() {
         mode="save"
         currentObjects={objects}
         onLoad={() => {}}
-        onSaved={() => {
+        onSaved={(stillOpen) => {
           savedMark.current = sceneMark(objects);
-          if (leaveAfterSave.current) returnToFloat();
+          if (stillOpen !== false && leaveAfterSave.current) returnToFloat();
         }}
-        onClose={() => setShowSave(false)}
+        onClose={() => { leaveAfterSave.current = false; setShowSave(false); }}
       />
 
       {confirmLeave && (
@@ -382,7 +399,7 @@ export default function WorldBuilder() {
               <div className="wb-avatar-card-photo">
                 {card?.avatar
                   ? <img src={card.avatar} alt="" />
-                  : <span>{(card?.name || "?").slice(0, 1)}</span>}
+                  : <span>{Array.from(card?.name || "?")[0]}</span>}
               </div>
               <div className="wb-avatar-card-name">{card?.name || "未知角色"}</div>
               <p className="wb-avatar-card-brief">
@@ -403,6 +420,7 @@ export default function WorldBuilder() {
           setObjects(objs);
           savedMark.current = sceneMark(objs);
           setSelectedId(null);
+          setPlacingModel(null);
         }}
         onClose={() => setShowLoad(false)}
       />

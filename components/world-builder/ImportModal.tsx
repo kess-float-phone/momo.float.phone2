@@ -16,17 +16,40 @@ export default function ImportModal({ open, categories, onClose, onModelAdded }:
   const [category, setCategory] = useState("匯入");
   const [customCat, setCustomCat] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
+  const sessionRef = useRef(0);
 
   async function handleImport() {
-    if (!file) return;
-    const cat = customCat.trim() || category;
-    const blob = new Blob([await file.arrayBuffer()], { type: "model/gltf-binary" });
-    await saveModel({ name: modelName || file.name.replace(/\.\w+$/, ""), category: cat, blob });
+    if (!file || busyRef.current) return;
+    const custom = customCat.trim();
+    if (!file.size) { setError("這個檔案是空的，請重新選擇"); return; }
+    if (category === "自定義" && !custom) { setError("請輸入新分類名"); return; }
+    if (custom === "全部") { setError("「全部」是保留字，請換一個分類名"); return; }
+    busyRef.current = true;
+    setBusy(true);
+    setError("");
+    const session = sessionRef.current;
+    try {
+      const blob = new Blob([await file.arrayBuffer()], { type: "model/gltf-binary" });
+      const name = modelName.trim() || file.name.replace(/\.\w+$/, "").trim() || "未命名";
+      await saveModel({ name, category: custom || category, blob });
+    } catch {
+      setError("匯入失敗，可能是儲存空間不足或檔案讀不到，請再試一次");
+      return;
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+    }
     onModelAdded();
-    reset();
+    // 途中已經關掉視窗的話，不清掉後來重新填的內容
+    if (session === sessionRef.current) reset();
   }
 
   function reset() {
+    sessionRef.current++;
+    setError("");
     setFile(null);
     setModelName("");
     setCategory("匯入");
@@ -54,6 +77,7 @@ export default function ImportModal({ open, categories, onClose, onModelAdded }:
               const f = e.target.files?.[0];
               if (f) {
                 setFile(f);
+                setError("");
                 setModelName(f.name.replace(/\.\w+$/, ""));
               }
             }}
@@ -96,8 +120,10 @@ export default function ImportModal({ open, categories, onClose, onModelAdded }:
               )}
             </div>
 
+            {error && <div className="wb-modal-progress">{error}</div>}
+
             <div className="wb-modal-actions">
-              <button className="wb-modal-btn wb-modal-primary" onClick={handleImport}>新增到庫</button>
+              <button className="wb-modal-btn wb-modal-primary" onClick={handleImport} disabled={busy}>新增到庫</button>
               <button className="wb-modal-btn" onClick={reset}>取消</button>
             </div>
           </>

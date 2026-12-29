@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { kvGet, kvSet } from "@/lib/kv-db";
 
 export interface SceneSettings {
@@ -44,14 +44,20 @@ const DEFAULT_SETTINGS: SceneSettings = {
 export function useSceneSettings() {
   const [settings, setSettings] = useState<SceneSettings>(DEFAULT_SETTINGS);
 
-  useEffect(() => {
+  // 這次開啟後改過的項目：晚到的讀取不蓋掉它們
+  const changed = useRef<Partial<SceneSettings>>({});
+
+  const reload = useCallback(() => {
     try {
       const stored = kvGet(STORAGE_KEY);
-      if (stored) setSettings({ ...DEFAULT_SETTINGS, ...JSON.parse(stored) });
+      if (stored) setSettings({ ...DEFAULT_SETTINGS, ...JSON.parse(stored), ...changed.current });
     } catch {}
   }, []);
 
+  useEffect(() => { reload(); }, [reload]);
+
   function update(changes: Partial<SceneSettings>) {
+    changed.current = { ...changed.current, ...changes };
     setSettings((prev) => {
       const next = { ...prev, ...changes };
       kvSet(STORAGE_KEY, JSON.stringify(next));
@@ -59,7 +65,7 @@ export function useSceneSettings() {
     });
   }
 
-  return { settings, update };
+  return { settings, update, reload };
 }
 
 interface Props {

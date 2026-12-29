@@ -22,6 +22,9 @@ export default function PropertyPanel({ selected, onUpdate, onDelete, onArray }:
   const [arraySpacing, setArraySpacing] = useState(1.0);
   const [spacingInput, setSpacingInput] = useState("1.00");
   const spacingEditedRef = useRef(false);
+  // 尺寸晚到時要用當下選的軸
+  const axisRef = useRef(arrayAxis);
+  axisRef.current = arrayAxis;
   const [scaleLocked, setScaleLocked] = useState(true);
   const [showArray, setShowArray] = useState(false);
   const [modelSize, setModelSize] = useState<[number, number, number] | null>(null);
@@ -42,8 +45,8 @@ export default function PropertyPanel({ selected, onUpdate, onDelete, onArray }:
       ];
       setModelSize(local);
       if (!spacingEditedRef.current) {
-        setArraySpacing(local[arrayAxis]);
-        setSpacingInput(local[arrayAxis].toFixed(2));
+        setArraySpacing(local[axisRef.current]);
+        setSpacingInput(local[axisRef.current].toFixed(2));
       }
     });
     return () => { cancelled = true; };
@@ -51,8 +54,8 @@ export default function PropertyPanel({ selected, onUpdate, onDelete, onArray }:
 
   // 切軸時更新預設間距（僅使用者沒手動改過時）
   useEffect(() => {
+    spacingEditedRef.current = false;
     if (modelSize) {
-      spacingEditedRef.current = false;
       setArraySpacing(modelSize[arrayAxis]);
       setSpacingInput(modelSize[arrayAxis].toFixed(2));
     }
@@ -92,6 +95,8 @@ export default function PropertyPanel({ selected, onUpdate, onDelete, onArray }:
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
+        onPointerCancel={onPointerUp}
+        onLostPointerCapture={onPointerUp}
         style={{ cursor: "grab", touchAction: "none" }}
       >
         <span>{name}</span>
@@ -163,7 +168,7 @@ export default function PropertyPanel({ selected, onUpdate, onDelete, onArray }:
             <input
               className="wb-scale-slider"
               type="range"
-              min={0.1}
+              min={0.05}
               max={5}
               step="any"
               value={scale[0]}
@@ -172,7 +177,7 @@ export default function PropertyPanel({ selected, onUpdate, onDelete, onArray }:
                 onUpdate(id, { scale: [v, v, v] });
               }}
             />
-            <span className="wb-scale-value">{scale[0].toFixed(1)}</span>
+            <span className="wb-scale-value">{scale[0].toFixed(scale[0] < 0.1 ? 2 : 1)}</span>
           </div>
         ) : (
           <>
@@ -335,9 +340,10 @@ export default function PropertyPanel({ selected, onUpdate, onDelete, onArray }:
             <button
               className="wb-array-apply"
               onClick={(e) => {
-                // 間距空白或 0 生不出東西：面板留著，回到那一格
-                if (!parseFloat(spacingInput)) {
-                  e.currentTarget.parentElement?.querySelector<HTMLInputElement>(".wb-spacing-input")?.focus();
+                // 間距空白、0、不是一個完整數字，或大到算不出座標：面板留著，回到那一格
+                const typed = Number(spacingInput);
+                if (!typed || !Number.isFinite(typed * (arrayCount - 1))) {
+                  e.currentTarget?.parentElement?.querySelector<HTMLInputElement>(".wb-spacing-input")?.focus();
                   return;
                 }
                 onArray(id, arrayAxis, arrayCount, arraySpacing);

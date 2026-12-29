@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useMemo } from "react";
 import { saveModel } from "./model-db";
 import { optimizeModelBlob } from "./model-optimize";
 import { canStartGenerate, closeActionOf, type GenerateStatus } from "./generate-flow";
@@ -21,10 +21,18 @@ interface Props {
 
 const API_KEY_STORAGE = "wb-tripo-api-key";
 
+type GenerateMode = "text" | "image" | "avatar";
+/** 送出當下就定下來的任務資料：之後換頁籤、換角色都不會改到成品 */
+type Job = { id: number; mode: GenerateMode; name: string; characterId?: string };
+/** 已經花了額度、自動下載沒成功的成品 */
+type Retrieval = { url: string; job: Job };
+
+const MODE_LABEL: Record<GenerateMode, string> = { text: "文字生成", image: "圖片生成", avatar: "角色化身" };
+
 export default function GenerateModal({ open, categories, characters = [], onShowCharacters, onClose, onModelAdded }: Props) {
   const [apiKey, setApiKey] = useState("");
   const [keyStatus, setKeyStatus] = useState<"" | "checking" | "ok" | "fail">("");
-  const [mode, setMode] = useState<"text" | "image" | "avatar">("text");
+  const [mode, setMode] = useState<GenerateMode>("text");
   // 角色化身模式：選中的角色 + 圖片來源（角色頭像 / 上傳立繪）
   const [avatarCharacterId, setAvatarCharacterId] = useState("");
   const [avatarSource, setAvatarSource] = useState<"avatar" | "upload">("upload");
@@ -38,28 +46,45 @@ export default function GenerateModal({ open, categories, characters = [], onSho
   const startingRef = useRef(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [progress, setProgress] = useState("");
-  const [resultUrl, setResultUrl] = useState<string | null>(null);
+  const [retrievals, setRetrievals] = useState<Retrieval[]>([]);
+  const [job, setJob] = useState<Job | null>(null);
+  const jobIdRef = useRef(0);
+  const savingRef = useRef(false);
+  const [saving, setSaving] = useState(false);
   const [resultBlob, setResultBlob] = useState<Blob | null>(null);
   const [modelName, setModelName] = useState("");
   const [category, setCategory] = useState("匯入");
   const [customCat, setCustomCat] = useState("");
   const [imageFiles, setImageFiles] = useState<File[]>([]);
   const fileRef = useRef<HTMLInputElement>(null);
+  const portraitOwnerRef = useRef("");
+  const keyRef = useRef("");
+  const keyEditedRef = useRef(false);
+  const previews = useMemo(() => imageFiles.map((f) => URL.createObjectURL(f)), [imageFiles]);
+  useEffect(() => () => previews.forEach((url) => URL.revokeObjectURL(url)), [previews]);
 
+  // 打開時才讀：剛進頁面時儲存的資料可能還沒讀完
   useEffect(() => {
+    if (!open || keyEditedRef.current) return;
     const stored = kvGet(API_KEY_STORAGE);
-    if (stored) setApiKey(stored);
-  }, []);
+    if (stored) { keyRef.current = stored; setApiKey(stored); }
+  }, [open]);
 
   function saveApiKey(key: string) {
+    keyEditedRef.current = true;
+    keyRef.current = key;
     setApiKey(key);
     setKeyStatus("");
+    // 舊金鑰查到的餘額不能留給新金鑰
+    setProgress((p) => (p.startsWith("餘額") ? "" : p));
     kvSet(API_KEY_STORAGE, key);
   }
 
   async function verifyApiKey() {
     if (!apiKey.trim()) return;
     setKeyStatus("checking");
+    const sentKey = apiKey;
+    keyRef.current = sentKey;
     try {
       const res = await fetch("/api/tripo/verify", {
         method: "POST",
@@ -67,12 +92,13 @@ export default function GenerateModal({ open, categories, characters = [], onSho
         body: JSON.stringify({ apiKey }),
       });
       const data = await res.json();
+      if (keyRef.current !== sentKey) return; // 驗證途中改過 Key，這個結果不算數
       setKeyStatus(data.ok ? "ok" : "fail");
       if (data.ok && data.balance != null) {
         setProgress(`餘額: ${data.balance}`);
       }
     } catch {
-      setKeyStatus("fail");
+      if (keyRef.current === sentKey) setKeyStatus("fail");
     }
   }
 
@@ -80,9 +106,15 @@ export default function GenerateModal({ open, categories, characters = [], onSho
     queued: "排隊中", running: "生成中", success: "完成", failed: "失敗", pending: "等待中",
   };
 
+  const END_TEXT: Record<string, string> = {
+    failed: "失敗", cancelled: "任務已取消", banned: "任務被 Tripo 禁止，請換個內容", expired: "任務已過期",
+  };
+
   /** 輪詢任務狀態（8s 間隔省函式呼叫；頁面切後臺時暫停）。成功返回結果（含 Tripo 模型直鏈），失敗拋錯。 */
   async function pollTaskStatus(taskId: string, stageLabel: string): Promise<{ modelUrl?: string }> {
     let consecutiveErrors = 0;
+    const head = stageLabel ? `${stageLabel}·` : "";
+    const stage = stageLabel || "生成";
     for (let i = 0; i < 90; i++) {
       await new Promise((r) => setTimeout(r, 8000));
       if (typeof document !== "undefined" && document.hidden) { i--; continue; }
@@ -94,24 +126,25 @@ export default function GenerateModal({ open, categories, characters = [], onSho
       const data = await res.json();
       if (data.status === "success") return data;
       if (data.status === "failed" || data.status === "cancelled" || data.status === "banned" || data.status === "expired") {
-        throw new Error(data.error || `${stageLabel}失敗（${data.status}）`);
+        throw new Error(`${stage}${END_TEXT[data.status]}`);
       }
       // 狀態缺失/查詢報錯：不再偽裝成「等待中」死等——連續 3 次就報真實原因
       //（剛建立的任務可能有幾秒查詢延遲，給一點寬限）
       if (!data.status) {
         consecutiveErrors++;
-        if (consecutiveErrors >= 3) {
-          throw new Error(`${stageLabel}狀態查詢失敗：${data.error || `HTTP ${res.status}`}`);
+        // 服務端暫時故障多等一下（約 2 分鐘）：這件已經扣過額度，太早放棄就拿不回來
+        if (consecutiveErrors >= (res.status >= 500 ? 15 : 3)) {
+          throw new Error(`${stage}狀態查詢失敗：${data.error || `HTTP ${res.status}`}`);
         }
-        setProgress(`${stageLabel}·狀態查詢重試中…`);
+        setProgress(`${head}狀態查詢重試中…`);
         continue;
       }
       consecutiveErrors = 0;
       const label = STATUS_TEXT[data.status] || data.status;
       const elapsed = Math.round(((i + 1) * 8) / 60 * 10) / 10;
-      setProgress(data.progress > 0 ? `${stageLabel}·${label} ${data.progress}%` : `${stageLabel}·${label}（已等待 ${elapsed} 分鐘）`);
+      setProgress(data.progress > 0 ? `${head}${label} ${data.progress}%` : `${head}${label}（已等待 ${elapsed} 分鐘）`);
     }
-    throw new Error(`${stageLabel}超時`);
+    throw new Error(`${stage}超時`);
   }
 
   /** 瀏覽器直連 Tripo 下載模型 + 客戶端減面/縮貼圖（不經過伺服器，不耗 Netlify 額度）。 */
@@ -128,50 +161,27 @@ export default function GenerateModal({ open, categories, characters = [], onSho
     });
   }
 
-  async function pollAndDownload(taskId: string) {
-    for (let i = 0; i < 90; i++) {
-      await new Promise((r) => setTimeout(r, 8000));
-      if (typeof document !== "undefined" && document.hidden) { i--; continue; }
-      const res = await fetch(`/api/tripo/status/${taskId}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ apiKey }),
-      });
-      const data = await res.json();
-      const s = data.status || "等待中";
-      const statusText: Record<string, string> = {
-        queued: "排隊中",
-        running: "生成中",
-        success: "完成",
-        failed: "失敗",
-        pending: "等待中",
-      };
-      const label = statusText[s] || s;
-      const pct = data.progress;
-      setProgress(pct != null && pct > 0 ? `${label} ${pct}%` : label);
+  function keepLink(url: string, from: Job) {
+    setRetrievals((prev) => [...prev, { url, job: from }]);
+  }
 
-      if (data.status === "success" && data.modelUrl) {
-        // 瀏覽器直連 Tripo 下載 + 客戶端最佳化；跨域被拒時給手動下載兜底
-        try {
-          const blob = await downloadAndOptimize(data.modelUrl, false);
-          setResultBlob(blob);
-          setStatus("done");
-          return;
-        } catch {
-          setResultUrl(data.modelUrl);
-          setStatus("failed");
-          setProgress("自動下載失敗，請手動下載後用「匯入模型」新增");
-          return;
-        }
-      }
-      if (data.status === "failed" || data.status === "cancelled") {
-        setStatus("failed");
-        setProgress(data.error || "生成失敗");
-        return;
-      }
+  /** 瀏覽器直連 Tripo 下載 + 客戶端最佳化；下載失敗（例如跨域被拒）時留手動下載連結 */
+  async function takeResult(modelUrl: string, hasAnimation: boolean, from: Job) {
+    try {
+      setResultBlob(await downloadAndOptimize(modelUrl, hasAnimation));
+      setStatus("done");
+      setProgress("生成完成");
+    } catch {
+      keepLink(modelUrl, from);
+      setStatus("failed");
+      setProgress("自動下載失敗，請手動下載後用「匯入模型」新增");
     }
-    setStatus("failed");
-    setProgress("超時");
+  }
+
+  async function pollAndDownload(taskId: string, from: Job) {
+    const data = await pollTaskStatus(taskId, "");
+    if (!data.modelUrl) throw new Error("生成完成，但沒有拿到下載位址。請到 Tripo 後台下載後用「匯入模型」新增");
+    await takeResult(data.modelUrl, false, from);
   }
 
   // 每次提交都會花額度：連點只算一次
@@ -189,6 +199,12 @@ export default function GenerateModal({ open, categories, characters = [], onSho
     if (!apiKey.trim()) { setProgress("請先填寫 API Key"); return; }
     setStatus("generating");
     setProgress("提交中...");
+    const startJob = (name: string, characterId?: string): Job => {
+      const next: Job = { id: ++jobIdRef.current, mode, name, characterId };
+      setJob(next);
+      setModelName(name);
+      return next;
+    };
 
     try {
       if (mode === "avatar") {
@@ -202,7 +218,7 @@ export default function GenerateModal({ open, categories, characters = [], onSho
           files = [new File([blob], "avatar.png", { type: blob.type || "image/png" })];
         }
         if (files.length === 0) { setProgress("請上傳該角色的全身立繪"); setStatus("idle"); return; }
-        setModelName(`${avatarCharacter.name || "角色"}·化身`);
+        const current = startJob(`${avatarCharacter.name || "角色"}·化身`, avatarCharacter.id);
         const form = new FormData();
         files.forEach((f) => form.append("files", f));
         form.append("apiKey", apiKey);
@@ -212,36 +228,44 @@ export default function GenerateModal({ open, categories, characters = [], onSho
         if (!data.taskId) throw new Error(data.error || "提交失敗");
         if (animateAvatar) {
           // 動畫鏈：基礎模型（不落盤）→ 自動綁骨 → 套走路動畫（跳過減面，保護骨骼）
-          await pollTaskStatus(data.taskId, "基礎模型");
-          setProgress("提交自動綁骨…");
-          const rigRes = await fetch("/api/tripo/animate", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ mode: "rig", taskId: data.taskId, apiKey }),
-          });
-          const rigData = await rigRes.json();
-          if (!rigData.taskId) throw new Error(rigData.error || "綁骨提交失敗");
-          await pollTaskStatus(rigData.taskId, "自動綁骨");
-          setProgress("提交走路動畫…");
-          const retRes = await fetch("/api/tripo/animate", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ mode: "retarget", taskId: rigData.taskId, apiKey, animation: "preset:walk" }),
-          });
-          const retData = await retRes.json();
-          if (!retData.taskId) throw new Error(retData.error || "動畫提交失敗");
-          const finalData = await pollTaskStatus(retData.taskId, "走路動畫");
-          if (!finalData.modelUrl) throw new Error("動畫模型下載失敗");
+          const base = await pollTaskStatus(data.taskId, "基礎模型");
+          let walkUrl: string;
+          try {
+            setProgress("提交自動綁骨…");
+            const rigRes = await fetch("/api/tripo/animate", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ mode: "rig", taskId: data.taskId, apiKey }),
+            });
+            const rigData = await rigRes.json();
+            if (!rigData.taskId) throw new Error(rigData.error || "綁骨提交失敗");
+            await pollTaskStatus(rigData.taskId, "自動綁骨");
+            setProgress("提交走路動畫…");
+            const retRes = await fetch("/api/tripo/animate", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ mode: "retarget", taskId: rigData.taskId, apiKey, animation: "preset:walk" }),
+            });
+            const retData = await retRes.json();
+            if (!retData.taskId) throw new Error(retData.error || "動畫提交失敗");
+            const finalData = await pollTaskStatus(retData.taskId, "走路動畫");
+            if (!finalData.modelUrl) throw new Error("動畫模型下載失敗");
+            walkUrl = finalData.modelUrl;
+          } catch (e: any) {
+            // 基礎模型已經做好也扣過額度了，後面步驟失敗仍要拿得回來
+            if (!base.modelUrl) throw e;
+            keepLink(base.modelUrl, { ...current, name: `${current.name}（沒有動畫）` });
+            throw new Error(`${e.message}。沒有動畫的基礎模型可以手動下載`);
+          }
           // 動畫模型跳過幾何操作（保護骨骼蒙皮），只縮貼圖
-          setResultBlob(await downloadAndOptimize(finalData.modelUrl, true));
-          setStatus("done");
+          await takeResult(walkUrl, true, current);
         } else {
           setProgress("生成中...");
-          await pollAndDownload(data.taskId);
+          await pollAndDownload(data.taskId, current);
         }
       } else if (mode === "text") {
         if (!prompt.trim()) { setProgress("請輸入描述"); setStatus("idle"); return; }
-        setModelName(prompt.trim());
+        const current = startJob(prompt.trim());
         const res = await fetch("/api/tripo/generate", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -250,10 +274,10 @@ export default function GenerateModal({ open, categories, characters = [], onSho
         const data = await res.json();
         if (!data.taskId) throw new Error(data.error || "提交失敗");
         setProgress("生成中...");
-        await pollAndDownload(data.taskId);
+        await pollAndDownload(data.taskId, current);
       } else {
         if (imageFiles.length === 0) { setProgress("請選擇圖片"); setStatus("idle"); return; }
-        setModelName(imageFiles[0].name.replace(/\.\w+$/, ""));
+        const current = startJob(imageFiles[0].name.replace(/\.\w+$/, ""));
         const form = new FormData();
         imageFiles.forEach((f) => form.append("files", f));
         form.append("apiKey", apiKey);
@@ -262,7 +286,7 @@ export default function GenerateModal({ open, categories, characters = [], onSho
         const data = await res.json();
         if (!data.taskId) throw new Error(data.error || "提交失敗");
         setProgress("生成中...");
-        await pollAndDownload(data.taskId);
+        await pollAndDownload(data.taskId, current);
       }
     } catch (e: any) {
       setStatus("failed");
@@ -270,18 +294,36 @@ export default function GenerateModal({ open, categories, characters = [], onSho
     }
   }
 
+  // 化身成品固定放在「角色」分類並綁定送出時選的角色
+  const boundCharacterId = job?.characterId;
+
   async function handleAddToLibrary() {
-    if (!resultBlob) return;
-    const isAvatar = mode === "avatar" && !!avatarCharacter;
-    const cat = isAvatar ? "角色" : (customCat.trim() || category);
-    await saveModel({
-      name: modelName || "未命名",
-      category: cat,
-      blob: resultBlob,
-      ...(isAvatar ? { characterId: avatarCharacter.id } : {}),
-    });
+    if (!resultBlob || savingRef.current) return;
+    const custom = customCat.trim();
+    if (!boundCharacterId && category === "自訂" && (!custom || custom === "全部")) {
+      setProgress(custom ? "「全部」是保留字，請換一個分類名" : "請輸入新分類名");
+      return;
+    }
+    savingRef.current = true;
+    setSaving(true);
+    try {
+      await saveModel({
+        name: modelName.trim() || "未命名",
+        category: boundCharacterId ? "角色" : (custom || category),
+        blob: resultBlob,
+        ...(boundCharacterId ? { characterId: boundCharacterId } : {}),
+      });
+    } catch {
+      setProgress("新增到庫失敗，成品還在，可能是儲存空間不足，請再試一次");
+      return;
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
+    }
     onModelAdded();
-    resetAndClose();
+    // 先前還沒下載的成品連結留著
+    clearResult();
+    onClose();
   }
 
   function switchMode(next: typeof mode) {
@@ -291,18 +333,25 @@ export default function GenerateModal({ open, categories, characters = [], onSho
   }
 
   function requestClose() {
-    const action = closeActionOf(status, !!resultBlob || !!resultUrl);
+    const action = closeActionOf(status, !!resultBlob || retrievals.length > 0);
     if (action === "hide") onClose();
     else if (action === "ask") setConfirmDiscard(true);
     else resetAndClose();
   }
 
   function resetAndClose() {
+    setRetrievals([]);
+    clearResult();
+    onClose();
+  }
+
+  function clearResult() {
     setConfirmDiscard(false);
     setStatus("idle");
     setProgress("");
-    setResultUrl(null);
+    setJob(null);
     setResultBlob(null);
+    portraitOwnerRef.current = "";
     setPrompt("");
     setImageFiles([]);
     setModelName("");
@@ -310,10 +359,11 @@ export default function GenerateModal({ open, categories, characters = [], onSho
     setAvatarCharacterId("");
     setAvatarSource("upload");
     setAnimateAvatar(true);
-    onClose();
   }
 
   if (!open) return null;
+
+  const isCurrent = (r: Retrieval) => r.job.id === job?.id && r.job.mode === mode;
 
   return (
     <>
@@ -408,7 +458,14 @@ export default function GenerateModal({ open, categories, characters = [], onSho
               <select
                 className="wb-modal-input"
                 value={avatarCharacterId}
-                onChange={(e) => setAvatarCharacterId(e.target.value)}
+                onChange={(e) => {
+                  const next = e.target.value;
+                  setAvatarCharacterId(next);
+                  if (!next) return;
+                  // 換了角色就不沿用前一位的立繪
+                  if (portraitOwnerRef.current && portraitOwnerRef.current !== next) setImageFiles([]);
+                  portraitOwnerRef.current = next;
+                }}
                 disabled={status === "generating"}
               >
                 <option value="">請選擇…</option>
@@ -440,6 +497,7 @@ export default function GenerateModal({ open, categories, characters = [], onSho
                     onChange={(e) => {
                       const files = Array.from(e.target.files || []);
                       if (files.length) setImageFiles((prev) => [...prev, ...files]);
+                      e.target.value = ""; // 清掉之後同一個檔案還能再選
                     }}
                   />
                   <button
@@ -454,7 +512,7 @@ export default function GenerateModal({ open, categories, characters = [], onSho
                     <div className="wb-modal-images">
                       {imageFiles.map((f, i) => (
                         <div key={i} className="wb-modal-img-item">
-                          <img src={URL.createObjectURL(f)} alt={f.name} />
+                          <img src={previews[i]} alt={f.name} />
                           <button onClick={() => setImageFiles((prev) => prev.filter((_, j) => j !== i))}>✕</button>
                         </div>
                       ))}
@@ -485,7 +543,8 @@ export default function GenerateModal({ open, categories, characters = [], onSho
               placeholder="描述你想要的物體..."
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && handleGenerate()}
+              // 輸入法組字中的 Enter 是在選字，不能當成送出
+              onKeyDown={(e) => e.key === "Enter" && !e.nativeEvent?.isComposing && e.keyCode !== 229 && handleGenerate()}
               disabled={status === "generating"}
             />
           ) : (
@@ -499,6 +558,7 @@ export default function GenerateModal({ open, categories, characters = [], onSho
                 onChange={(e) => {
                   const files = Array.from(e.target.files || []);
                   if (files.length) setImageFiles((prev) => [...prev, ...files]);
+                  e.target.value = ""; // 清掉之後同一個檔案還能再選
                 }}
               />
               <button
@@ -512,7 +572,7 @@ export default function GenerateModal({ open, categories, characters = [], onSho
                 <div className="wb-modal-images">
                   {imageFiles.map((f, i) => (
                     <div key={i} className="wb-modal-img-item">
-                      <img src={URL.createObjectURL(f)} alt={f.name} />
+                      <img src={previews[i]} alt={f.name} />
                       <button onClick={() => setImageFiles((prev) => prev.filter((_, j) => j !== i))}>✕</button>
                     </div>
                   ))}
@@ -528,7 +588,7 @@ export default function GenerateModal({ open, categories, characters = [], onSho
         {/* 生成按鈕 */}
         {canStartGenerate(status) && (
           <button className="wb-modal-btn wb-modal-primary" onClick={handleGenerate}>
-            {status !== "failed" ? "開始生成" : resultUrl ? "重新生成" : "再試一次"}
+            {status !== "failed" ? "開始生成" : retrievals.some(isCurrent) ? "重新生成" : "再試一次"}
           </button>
         )}
 
@@ -536,11 +596,11 @@ export default function GenerateModal({ open, categories, characters = [], onSho
         {progress && <div className="wb-modal-progress">{progress}</div>}
 
         {/* 下載失敗提示 */}
-        {canStartGenerate(status) && resultUrl && (
-          <a href={resultUrl} target="_blank" rel="noreferrer" className="wb-modal-link">
-            手動下載模型
+        {status !== "generating" && retrievals.map((r) => (
+          <a key={r.url} href={r.url} target="_blank" rel="noreferrer" className={isCurrent(r) ? "wb-modal-link" : "wb-modal-link wb-modal-link-earlier"}>
+            {isCurrent(r) ? "手動下載模型" : `手動下載先前的「${r.job.name}」（${MODE_LABEL[r.job.mode]}）`}
           </a>
-        )}
+        ))}
 
         {/* 生成完成：新增到庫 */}
         {status === "done" && resultBlob && (
@@ -556,15 +616,15 @@ export default function GenerateModal({ open, categories, characters = [], onSho
             <div className="wb-modal-section">
               <label className="wb-modal-label">分類</label>
               <div className="wb-modal-cat-list">
-                {[...categories, "自訂"].map((c) => (
+                {(boundCharacterId ? ["角色"] : [...categories, "自訂"]).map((c) => (
                   <button
                     key={c}
-                    className={`wb-modal-cat ${category === c ? "active" : ""}`}
+                    className={`wb-modal-cat ${boundCharacterId || category === c ? "active" : ""}`}
                     onClick={() => { setCategory(c); if (c !== "自訂") setCustomCat(""); }}
                   >{c}</button>
                 ))}
               </div>
-              {category === "自訂" && (
+              {!boundCharacterId && category === "自訂" && (
                 <input
                   className="wb-modal-input"
                   placeholder="輸入新分類名"
@@ -575,8 +635,8 @@ export default function GenerateModal({ open, categories, characters = [], onSho
               )}
             </div>
             <div className="wb-modal-actions">
-              <button className="wb-modal-btn wb-modal-primary" onClick={handleAddToLibrary}>新增到庫</button>
-              <button className="wb-modal-btn" onClick={requestClose}>丟棄</button>
+              <button className="wb-modal-btn wb-modal-primary" onClick={handleAddToLibrary} disabled={saving}>新增到庫</button>
+              <button className="wb-modal-btn" onClick={requestClose} disabled={saving}>丟棄</button>
             </div>
           </div>
         )}
@@ -585,7 +645,7 @@ export default function GenerateModal({ open, categories, characters = [], onSho
     {confirmDiscard && (
       <WbConfirm
         title="丟棄這個模型？"
-        message={resultBlob ? `「${modelName || "未命名"}」還沒新增到庫，丟棄後無法復原，要再用只能重新生成、再花一次額度。` : "模型還沒下載。關掉後下載連結會消失、無法復原，要再用只能重新生成、再花一次額度。"}
+        message={resultBlob ? `「${modelName || "未命名"}」還沒新增到庫，丟棄後無法復原，要再用只能重新生成、再花一次額度。${retrievals.length ? "還沒下載的模型連結也會一起消失。" : ""}` : "模型還沒下載。關掉後下載連結會消失、無法復原，要再用只能重新生成、再花一次額度。"}
         confirmLabel="丟棄"
         onConfirm={resetAndClose}
         onCancel={() => setConfirmDiscard(false)}

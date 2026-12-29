@@ -12,7 +12,8 @@ const BASE = "https://api.tripo3d.ai/v2/openapi";
  */
 export async function POST(req: NextRequest) {
   try {
-    const { mode, taskId, apiKey, animation } = await req.json();
+    const { mode, taskId, apiKey: rawKey, animation } = await req.json();
+    const apiKey = typeof rawKey === "string" ? rawKey.trim() : "";
     if (!taskId) return NextResponse.json({ error: "缺少 taskId" }, { status: 400 });
     if (!apiKey) return NextResponse.json({ error: "缺少 API Key" }, { status: 400 });
 

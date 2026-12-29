@@ -26,7 +26,8 @@ interface Props {
 }
 
 export default function ModelPalette({ userModels, onPlace }: Props) {
-  const [category, setCategory] = useState<string>("全部");
+  // null = 全部；不用字串代表，免得和同名的自訂分類混在一起
+  const [category, setCategory] = useState<string | null>(null);
   const [thumbs, setThumbs] = useState<Map<string, string>>(new Map());
 
   // 僅為燈光/基礎塊這類無 .glb 的預設動態生成縮圖（程式生成的小球小方塊，不走網路）；
@@ -61,20 +62,20 @@ export default function ModelPalette({ userModels, onPlace }: Props) {
   // 收集所有分類
   const allCategories = [...new Set(allModels.map((m) => m.category))];
 
-  const filtered = category === "全部"
+  const filtered = category === null
     ? allModels
     : allModels.filter((m) => m.category === category);
 
   return (
     <div className="wb-palette">
       <div className="wb-categories">
-        {["全部", ...allCategories].map((c) => (
+        {[null, ...allCategories].map((c) => (
           <button
-            key={c}
+            key={c === null ? "all" : `c:${c}`}
             className={category === c ? "active" : ""}
             onClick={() => setCategory(c)}
           >
-            {c}
+            {c ?? "全部"}
           </button>
         ))}
       </div>
