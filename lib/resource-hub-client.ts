@@ -701,7 +701,7 @@ export async function importResourceHubFile(
             throw new Error("預設條目需要先選擇目標預設與位置");
         case "mixology": {
             const { importMixRecipePack, mixTrustedMechanismNames, parseMixMaterialsFromJson, parseMixMaterialsFromPng, parseMixRecipeFile } = await import("./mixology/transfer");
-            const { loadMixCabinet, saveMixMaterial, MIX_CABINET_UPDATED_EVENT } = await import("./mixology/storage");
+            const { loadMixCabinet, loadMixRecipes, saveMixMaterial, MIX_CABINET_UPDATED_EVENT } = await import("./mixology/storage");
             const { MIX_KIND_LABELS } = await import("./mixology/types");
             // 信任模式機括與聊天外掛同許可權：集市來的必然是陌生人寫的程式碼，落庫前必須問過
             const gateTrusted = async (list: MixMaterial[]): Promise<void> => {
@@ -719,7 +719,10 @@ export async function importResourceHubFile(
                 const pack = parseMixRecipeFile(text);
                 if (pack) {
                     await gateTrusted(pack.materials);
-                    return importMixRecipePack(pack, options?.authorName);
+                    const message = importMixRecipePack(pack, options?.authorName);
+                    // 缺角色卡時什麼都沒寫：不能當成匯入成功
+                    if (!loadMixRecipes().some(r => r.id === pack.recipe.id)) throw new Error(message);
+                    return message;
                 }
                 materials = parseMixMaterialsFromJson(text);
             }

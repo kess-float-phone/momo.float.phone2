@@ -8,7 +8,7 @@ import {
   uploadMixologyCoverToStorage,
 } from "@/lib/server/mixology-supabase";
 
-type CoverRow = { cover?: unknown };
+type CoverRow = { cover?: unknown; updated_at?: unknown };
 type HallType = "material" | "recipe";
 
 function cleanText(value: unknown, maxLength: number): string {
@@ -53,7 +53,7 @@ export async function GET(request: Request) {
     if (!type || !id) return new Response(null, { status: 400 });
     const table = type === "material" ? "mixology_items" : "mixology_recipes";
     const result = await mixologyRestFetch<CoverRow[]>(
-      `${table}?id=eq.${encodeMixologyFilter(id)}&deleted_at=is.null&select=cover&limit=1`,
+      `${table}?id=eq.${encodeMixologyFilter(id)}&deleted_at=is.null&select=cover,updated_at&limit=1`,
     );
     if (!result.ok) return NextResponse.json({ ok: false, error: result.error }, { status: result.status });
     const cover = cleanText(result.data[0]?.cover, 3_000_000);
@@ -70,8 +70,11 @@ export async function GET(request: Request) {
     // 之後（含本次）都 302 到桶的公共 URL；轉存失敗則照舊從函式下發位元組。
     const migratedUrl = await uploadMixologyCoverToStorage(type, id, cover);
     if (migratedUrl) {
+      // 只改仍是舊內容的列：轉存途中換了新封面的話，不能把舊圖蓋回去
+      const stamp = cleanText(result.data[0]?.updated_at, 80);
+      const unchanged = stamp ? `&updated_at=eq.${encodeMixologyFilter(stamp)}` : "";
       await mixologyRestFetch(
-        `${table}?id=eq.${encodeMixologyFilter(id)}&deleted_at=is.null`,
+        `${table}?id=eq.${encodeMixologyFilter(id)}&deleted_at=is.null&cover=like.data%3A*${unchanged}`,
         { method: "PATCH", body: JSON.stringify({ cover: migratedUrl }) },
       ).catch(() => null);
       return new Response(null, {

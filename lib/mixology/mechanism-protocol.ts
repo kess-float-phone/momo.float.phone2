@@ -9,6 +9,7 @@
 // 都是純函式，可以脫離瀏覽器單測——這段錯了不會報錯，只會讓機括默默改壞別人的對局。
 
 import type { MixSectionTitleKey, MixState, MixStateValue } from "./types";
+import { clipText } from "../clip-text";
 
 /** 鉤子點：流水線上開的四個口子（第五個「上桌時」屬於常駐介面，不走這條通道） */
 export type MixHook = "sessionStart" | "beforeSend" | "rawReply" | "afterReply" | "sessionEnd";
@@ -109,7 +110,7 @@ const MAX_STATE_VALUE = 200;
 
 function cleanText(value: unknown, max?: number): string {
     const text = String(value ?? "").replace(/\u0000/g, "");
-    return max ? text.slice(0, max) : text;
+    return max ? clipText(text, max) : text;
 }
 
 /** 記住的值只收數字與短文本，其餘（物件、陣列、函式殘留）一律丟掉 */

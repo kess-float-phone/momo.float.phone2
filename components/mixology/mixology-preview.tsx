@@ -678,7 +678,7 @@ export function mixMatHasAutoCover(material: MixMaterial): boolean {
         if (!mixEncoreRenderHtml(material).trim()) return false;
         return !(material.contract?.trim() && !material.previewRaw?.trim());
     }
-    if (material.kind === "garnish") return Boolean(material.css.trim());
+    if (material.kind === "garnish") return Boolean(material.css?.trim());
     return false;
 }
 
@@ -698,7 +698,7 @@ export function MixMatAutoCover({ material }: { material: MixMaterial }) {
         return <HalfScale><MixTicketFrame html={html} raw={raw} /></HalfScale>;
     }
     if (material.kind === "garnish") {
-        if (!material.css.trim()) return null;
+        if (!material.css?.trim()) return null;
         return (
             <HalfScale>
                 <div className="mix-garnish-stage mix-garnish-scope" style={{ margin: 0, border: "none", borderRadius: 0 }}>

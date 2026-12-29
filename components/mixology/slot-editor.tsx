@@ -15,6 +15,7 @@ import { isMixBuiltinId } from "@/lib/mixology/storage";
 import {
     MIX_KIND_LABELS,
     MIX_SLOT_STACK,
+    mixKindAllowsCondition,
     type MixCompareOp,
     type MixCondition,
     type MixMaterial,
@@ -63,31 +64,46 @@ function ConditionSheet({
     const [within, setWithin] = useState(() => (when?.type === "keyword" ? String(when.within ?? 1) : "1"));
     const [percent, setPercent] = useState(() => (when?.type === "chance" ? String(when.percent) : "30"));
 
+    const keywords = words.split(/[、,，\s]+/).map((w) => w.trim()).filter(Boolean);
+    /** 填得不能用時說哪裡不對；上限照上架和判定實際收的量 */
+    const problem = (() => {
+        if (form === "turn") {
+            const after = readNumber(turnAfter);
+            return after === null || after < 0 || after > 9999 ? "輪數請填 0～9999" : "";
+        }
+        if (form === "var") {
+            if (!varNames.includes(varName)) return "原本的項目已經不在，請重新選";
+            if (!varValue.trim()) return "請填要比較的值";
+            return varValue.trim().length > 80 ? "值最多 80 個字" : "";
+        }
+        if (form === "keyword") {
+            if (!keywords.length) return "請填至少一個詞";
+            if (keywords.length > 12 || keywords.some((w) => w.length > 40)) return "最多 12 個詞，每個 40 字以內";
+            return (readNumber(within) ?? 1) > 10 ? "最多回看 10 輪" : "";
+        }
+        if (form === "chance") return readNumber(percent) === null ? "請填 0～100 的數字" : "";
+        return "";
+    })();
+
     const commit = () => {
+        if (problem) return;
         if (form === "always") { onSave(undefined); return; }
         if (form === "turn") {
-            const after = Math.max(0, Math.floor((readNumber(turnAfter) ?? 0) || 0));
-            onSave({ type: "turn", after });
+            onSave({ type: "turn", after: Math.floor(readNumber(turnAfter) ?? 0) });
             return;
         }
         if (form === "var") {
-            const name = varName.trim();
-            if (!name || !varValue.trim()) return;
-            onSave({ type: "var", name, op: varOp, value: varValue.trim() });
+            onSave({ type: "var", name: varName.trim(), op: varOp, value: varValue.trim() });
             return;
         }
         if (form === "keyword") {
-            const list = words.split(/[、,，\s]+/).map((w) => w.trim()).filter(Boolean);
-            if (!list.length) return;
             const scope = Math.max(1, Math.floor((readNumber(within) ?? 1) || 1));
-            onSave({ type: "keyword", words: list, within: scope > 1 ? scope : undefined });
+            onSave({ type: "keyword", words: keywords, within: scope > 1 ? scope : undefined });
             return;
         }
-        const p = Math.max(0, Math.min(100, Math.floor((readNumber(percent) ?? 0) || 0)));
+        const p = Math.max(0, Math.min(100, Math.floor(readNumber(percent) ?? 0)));
         onSave({ type: "chance", percent: p });
     };
-
-    const canSave = form !== "var" || Boolean(varName.trim() && varValue.trim());
 
     return (
         <div className="mix-sheet-mask" onClick={onClose}>
@@ -130,6 +146,7 @@ function ConditionSheet({
                                     onFocus={() => setForm("var")}
                                     onChange={(e) => { setForm("var"); setVarName(e.target.value); }}
                                 >
+                                    {varName && !varNames.includes(varName) ? <option value={varName}>{varName}（已移除）</option> : null}
                                     {varNames.map((name) => <option value={name} key={name}>{name}</option>)}
                                 </select>
                             ) : (
@@ -195,9 +212,11 @@ function ConditionSheet({
                         </span>
                     </label>
 
+                    {problem ? <em className="mix-cond-hint">{problem}</em> : null}
+
                     <div className="mix-form-footer">
                         <button type="button" className="mix-ghost-btn" onClick={onClose}>取消</button>
-                        <button type="button" className="mix-brew-btn" onClick={commit} disabled={!canSave}>確定</button>
+                        <button type="button" className="mix-brew-btn" onClick={commit} disabled={Boolean(problem)}>確定</button>
                     </div>
                 </div>
             </div>
@@ -408,13 +427,18 @@ export function MixSlotEditor({
                                             <div className="mix-stack-name" data-gone={material ? undefined : "true"}>
                                                 {material?.name ?? "這件材料已不在酒櫃裡"}
                                             </div>
-                                            <button
-                                                type="button"
-                                                className="mix-stack-when"
-                                                onClick={() => setEditingIndex(index)}
-                                            >
-                                                {describeMixCondition(entry.when)}
-                                            </button>
+                                            {/* 角色卡、面具、序言一定上場，不給設條件 */}
+                                            {mixKindAllowsCondition(kind) ? (
+                                                <button
+                                                    type="button"
+                                                    className="mix-stack-when"
+                                                    onClick={() => setEditingIndex(index)}
+                                                >
+                                                    {describeMixCondition(entry.when)}
+                                                </button>
+                                            ) : (
+                                                <span className="mix-stack-when">{describeMixCondition(undefined)}</span>
+                                            )}
                                         </div>
                                         <div className="mix-stack-ops">
                                             {onEdit && material && !isMixBuiltinId(material.id) && !material.imported ? (

@@ -82,7 +82,8 @@ export function audioToBlob(audio: unknown, type: unknown): Blob | null {
                 for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i);
                 return new Blob([bytes], { type: dataMime });
             }
-            return new Blob([decodeURIComponent(body)], { type: dataMime });
+            const blob = new Blob([decodeURIComponent(body)], { type: dataMime });
+            return blob.size <= MAX_AUDIO_BYTES ? blob : null;
         } catch {
             return null;
         }
@@ -100,18 +101,21 @@ function handlePlay(
     materialId: string,
     onMark: ((materialId: string, id: string, state: MixDialogueState) => void) | undefined,
     onToast: ((text: string) => void) | undefined,
+    post: (payload: Record<string, unknown>) => void,
 ): void {
     const id = String(command.id ?? "").trim();
+    // 放完、失敗或被停掉都告訴介面，它才知道再點一次是重放
+    const done = () => { if (id) { onMark?.(materialId, id, ""); post({ type: "play-end", id }); } };
     const blob = audioToBlob(command.audio, command.type);
     if (!blob) {
         onToast?.("機括遞上來的音訊格式不對（要 data: URL、ArrayBuffer 或 Blob，24MB 以內）。");
-        if (id) onMark?.(materialId, id, "");
+        done();
         return;
     }
     playMixAudio(blob, {
         onStart: () => { if (id) onMark?.(materialId, id, "playing"); },
-        onEnd: () => { if (id) onMark?.(materialId, id, ""); },
-        onError: (message) => { if (id) onMark?.(materialId, id, ""); onToast?.(message); },
+        onEnd: done,
+        onError: (message) => { done(); onToast?.(message); },
     });
 }
 
@@ -132,16 +136,20 @@ const dialogueListeners = new Map<string, (event: MixDialogueEvent) => void>();
 const dialoguePending = new Map<string, MixDialogueEvent[]>();
 const DIALOGUE_PENDING_MAX = 5;
 
-export function sendMixDialogue(materialId: string, event: MixDialogueEvent): void {
-    const listener = dialogueListeners.get(materialId);
+/** 藏在背景寫字的別局可能裝著同一件機括，通道要連對局一起認 */
+const dialogueKeyOf = (materialId: string, sessionId = "") => `${sessionId}::${materialId}`;
+
+export function sendMixDialogue(materialId: string, event: MixDialogueEvent, sessionId?: string): void {
+    const key = dialogueKeyOf(materialId, sessionId);
+    const listener = dialogueListeners.get(key);
     if (listener) { listener(event); return; }
-    const queue = dialoguePending.get(materialId) ?? [];
+    const queue = dialoguePending.get(key) ?? [];
     queue.push(event);
-    dialoguePending.set(materialId, queue.slice(-DIALOGUE_PENDING_MAX));
+    dialoguePending.set(key, queue.slice(-DIALOGUE_PENDING_MAX));
 }
 
 /** 面板側：登記監聽，boot 之前的事件先攢著，boot 後一併遞進 iframe */
-function useDialogueFeed(materialId: string, post: (payload: Record<string, unknown>) => void) {
+function useDialogueFeed(key: string, post: (payload: Record<string, unknown>) => void) {
     const bootedRef = useRef(false);
     const queueRef = useRef<MixDialogueEvent[]>([]);
     const flush = useCallback(() => {
@@ -153,13 +161,13 @@ function useDialogueFeed(materialId: string, post: (payload: Record<string, unkn
             if (bootedRef.current) post({ type: "dialogue", event });
             else queueRef.current = [...queueRef.current, event].slice(-DIALOGUE_PENDING_MAX);
         };
-        dialogueListeners.set(materialId, listener);
-        for (const event of dialoguePending.get(materialId) ?? []) listener(event);
-        dialoguePending.delete(materialId);
+        dialogueListeners.set(key, listener);
+        for (const event of dialoguePending.get(key) ?? []) listener(event);
+        dialoguePending.delete(key);
         return () => {
-            if (dialogueListeners.get(materialId) === listener) dialogueListeners.delete(materialId);
+            if (dialogueListeners.get(key) === listener) dialogueListeners.delete(key);
         };
-    }, [materialId, post]);
+    }, [key, post]);
     const onBoot = useCallback(() => { bootedRef.current = true; flush(); }, [flush]);
     return onBoot;
 }
@@ -350,6 +358,12 @@ export function buildPanelDoc(html: string, state: MixState, store: MixMechanism
       }
       return;
     }
+    if (data.type === "play-end") {
+      if (typeof window.onMixPlayEnd === "function") {
+        try { window.onMixPlayEnd(data.id); } catch (e) {}
+      }
+      return;
+    }
     window.MIX_STATE = data.state || {};
     window.MIX_STORE = data.store || {};
     if (typeof window.onMixSync === "function") {
@@ -393,12 +407,13 @@ export function buildPanelDoc(html: string, state: MixState, store: MixMechanism
     // 橋接必須排在作者程式碼之前：放到 body 末尾的話，面板首屏讀不到 MIX_STATE，
     // 要等第一次推送才顯示出值來。
     return /<head[\s>]/i.test(body)
-        ? body.replace(/<head([^>]*)>/i, `<head$1>${bridge}`)
+        ? body.replace(/<head([^>]*)>/i, (_match, attrs: string) => `<head${attrs}>${bridge}`)
         : bridge + body;
 }
 
 export function MixMechanismPanel({
     materialId,
+    sessionId,
     name,
     layout,
     html,
@@ -414,6 +429,8 @@ export function MixMechanismPanel({
     onToast,
 }: {
     materialId: string;
+    /** 所在對局；試跑預覽不傳 */
+    sessionId?: string;
     name: string;
     layout: MixPanelLayout;
     html: string;
@@ -483,7 +500,8 @@ export function MixMechanismPanel({
         const observer = new ResizeObserver(read);
         observer.observe(node);
         return () => observer.disconnect();
-    }, []);
+        // 收起時沒有舞台，展開後要重新盯
+    }, [open, chrome]);
 
     /**
      * 介面按多寬排版。作者填了設計寬度就按那個寬度排，再整體縮放到面板實際大小——
@@ -520,7 +538,7 @@ export function MixMechanismPanel({
     /** 最新的 state/store：boot 補推發生在訊息回撥裡，閉包裡的是舊引用，得走 ref */
     const latestSyncRef = useRef({ state, store });
     latestSyncRef.current = { state, store };
-    const onDialogueBoot = useDialogueFeed(materialId, post);
+    const onDialogueBoot = useDialogueFeed(dialogueKeyOf(materialId, sessionId), post);
 
     /** 把一次幾何變化落到面板上；拖完（commit）才寫進對局 */
     const applyBox = useCallback((next: Box, commit: boolean) => {
@@ -724,7 +742,7 @@ export function MixMechanismPanel({
                     onDialogueButton?.(materialId, normalizeMixDialogueButton({ icon: command.icon, title: command.title }) ?? null);
                     break;
                 case "play":
-                    handlePlay(command, materialId, onMark, onToast);
+                    handlePlay(command, materialId, onMark, onToast, post);
                     break;
                 case "stop":
                     stopMixAudio();
@@ -848,6 +866,7 @@ export function MixMechanismPanel({
  */
 export function MixMechanismInline({
     materialId,
+    sessionId,
     name,
     html,
     state,
@@ -862,6 +881,8 @@ export function MixMechanismInline({
     onToast,
 }: {
     materialId: string;
+    /** 所在對局；試跑預覽不傳 */
+    sessionId?: string;
     name: string;
     html: string;
     state: MixState;
@@ -922,7 +943,7 @@ export function MixMechanismInline({
     /** 最新的 state/store：boot 補推發生在訊息回撥裡，閉包裡的是舊引用，得走 ref */
     const latestSyncRef = useRef({ state, store });
     latestSyncRef.current = { state, store };
-    const onDialogueBoot = useDialogueFeed(materialId, post);
+    const onDialogueBoot = useDialogueFeed(dialogueKeyOf(materialId, sessionId), post);
 
     useEffect(() => {
         const onMessage = (event: MessageEvent) => {
@@ -989,7 +1010,7 @@ export function MixMechanismInline({
                     onDialogueButton?.(materialId, normalizeMixDialogueButton({ icon: command.icon, title: command.title }) ?? null);
                     break;
                 case "play":
-                    handlePlay(command, materialId, onMark, onToast);
+                    handlePlay(command, materialId, onMark, onToast, post);
                     break;
                 case "stop":
                     stopMixAudio();

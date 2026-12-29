@@ -29,6 +29,12 @@ type MixTransferFile = {
     material: MixMaterial;
 };
 
+/** 雲端關聯是匯出者自己的，不隨檔案走 */
+function withoutCloudLink(material: MixMaterial): MixMaterial {
+    const { publishedId: _p, publishedAt: _a, ...rest } = material;
+    return rest as MixMaterial;
+}
+
 function safeFileName(name: string): string {
     // 檔名裡不能出現的字元統一換成下劃線；中文保留
     const cleaned = name.replace(/[\\/:*?"<>|]/g, "_").trim();
@@ -190,7 +196,7 @@ async function buildCardImage(card: MixMaterial): Promise<Uint8Array> {
  * 與應用市場、主題包、正則組這些匯出保持同一種行為。
  */
 export async function exportMixMaterialPng(material: MixMaterial): Promise<void> {
-    const payload: MixTransferFile = { mark: FILE_MARK, version: FILE_VERSION, material };
+    const payload: MixTransferFile = { mark: FILE_MARK, version: FILE_VERSION, material: withoutCloudLink(material) };
     const base64 = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
     const png = insertPngTextChunk(await buildCardImage(material), PNG_KEYWORD, base64);
     const blob = new Blob([png.buffer as ArrayBuffer], { type: "image/png" });
@@ -199,7 +205,7 @@ export async function exportMixMaterialPng(material: MixMaterial): Promise<void>
 
 /** 匯出一件材料為 .json 檔案（同上：iOS 走系統分享） */
 export async function exportMixMaterial(material: MixMaterial): Promise<void> {
-    const payload: MixTransferFile = { mark: FILE_MARK, version: FILE_VERSION, material };
+    const payload: MixTransferFile = { mark: FILE_MARK, version: FILE_VERSION, material: withoutCloudLink(material) };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
     await downloadFile(blob, `${safeFileName(material.name)}.json`);
 }
@@ -240,6 +246,34 @@ function repairJsonText(text: string): string | null {
         out += ch;
     }
     return out;
+}
+
+/**
+ * 手寫或代寫的檔案常缺正文欄位，畫面與裝配器都直接拿它們做字串/陣列操作：
+ * 落庫前補成空值，使用者打開編輯器時會照常被要求填寫。
+ */
+function withRequiredFields(record: Record<string, unknown>): Record<string, unknown> {
+    const next = { ...record };
+    const need = (...keys: string[]) => {
+        for (const key of keys) if (typeof next[key] !== "string") next[key] = "";
+    };
+    switch (next.kind) {
+        case "persona": case "preface": case "base": case "flavor": case "glass": case "strength": case "checklist":
+            need("content");
+            break;
+        case "ticket":
+            need("contract", "renderHtml");
+            break;
+        case "garnish":
+            need("css");
+            break;
+        case "filter":
+            next.rules = (Array.isArray(next.rules) ? next.rules : [])
+                .filter((r): r is Record<string, unknown> => Boolean(r) && typeof r === "object" && typeof (r as Record<string, unknown>).find === "string")
+                .map((r) => (typeof r.replace === "string" ? r : { ...r, replace: "" }));
+            break;
+    }
+    return next;
 }
 
 /**
@@ -307,7 +341,7 @@ export function parseMixMaterialsFromJson(text: string): MixMaterial[] {
             continue;
         }
         materials.push({
-            ...(record as unknown as MixMaterial),
+            ...(withRequiredFields(record) as unknown as MixMaterial),
             id: createMixId("mixmat"),
             publishedId: undefined,
             publishedAt: undefined,
@@ -353,11 +387,19 @@ type MixRecipeTransferFile = {
 /** 匯出一杯配方為 .json 檔案：配方 + 引用的全部非官方材料打包 */
 export async function exportMixRecipeFile(recipe: MixRecipe): Promise<void> {
     const ids = [...new Set(Object.values(recipe.slots).flatMap((entries) => (entries ?? []).map((e) => e.materialId)))];
-    const materials = ids
+    const owned = ids
         .map((id) => getMixMaterial(id))
-        .filter((m): m is MixMaterial => Boolean(m) && !isMixBuiltinId(m!.id))
-        // 雲端關聯是匯出者自己的，不隨檔案走；imported 由匯入端按來源重新打
-        .map(({ publishedId: _p, publishedAt: _a, imported: _i, ...rest }) => rest as MixMaterial);
+        .filter((m): m is MixMaterial => Boolean(m) && !isMixBuiltinId(m!.id));
+    // 別人的角色卡正文是封存的：整杯打包會把正文一起帶出去
+    const others = owned.filter((m) => m.imported && m.kind === "character");
+    if (others.length) {
+        throw new Error(`這杯用了別人的角色卡（${others.map((m) => `「${m.name}」`).join("、")}），不能匯出。換成自己的角色卡再匯出。`);
+    }
+    // imported 由匯入端按來源重新打
+    const materials = owned.map((m) => {
+        const { imported: _i, ...rest } = withoutCloudLink(m);
+        return rest as MixMaterial;
+    });
     const { publishedId: _p, publishedAt: _a, imported: _i, ...cleanRecipe } = recipe;
     const payload: MixRecipeTransferFile = { mark: RECIPE_FILE_MARK, version: FILE_VERSION, recipe: cleanRecipe as MixRecipe, materials };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
@@ -403,7 +445,7 @@ export function parseMixRecipeFile(text: string): { recipe: MixRecipe; materials
         if (!isMixKind(m.kind)) continue;
         if (typeof m.id !== "string" || !m.id.trim()) continue;
         if (typeof m.name !== "string" || !m.name.trim()) continue;
-        materials.push(m as unknown as MixMaterial);
+        materials.push(withRequiredFields(m) as unknown as MixMaterial);
     }
     const id = typeof rawRecipe.id === "string" && rawRecipe.id.trim() ? rawRecipe.id : createMixId("mixrec");
     const now = Date.now();
@@ -439,6 +481,15 @@ export function mixTrustedMechanismNames(materials: MixMaterial[]): string[] {
 
 export function importMixRecipePack(pack: { recipe: MixRecipe; materials: MixMaterial[] }, author?: string): string {
     const signed = author?.trim() || undefined;
+    // 角色卡檔案裡沒附、本機也沒有：存進去也開不了局，什麼都不寫
+    const inPack = new Set(pack.materials.map((m) => m.id));
+    const missing = (entry: MixSlotEntry) => !inPack.has(entry.materialId) && !getMixMaterial(entry.materialId);
+    const characters = pack.recipe.slots.character ?? [];
+    if (characters.every(missing)) {
+        return `配方「${pack.recipe.name}」缺少角色卡：檔案裡沒附，本機也沒有，沒有匯入。請向對方要完整的配方檔案。`;
+    }
+    const lost = Object.values(pack.recipe.slots).flatMap((entries) => entries ?? []).filter(missing).length;
+    const lostNote = lost > 0 ? `；另有 ${lost} 味材料檔案裡沒附、本機也沒有` : "";
     let kept = 0;
     for (const material of pack.materials) {
         const existing = getMixMaterial(material.id);
@@ -448,11 +499,15 @@ export function importMixRecipePack(pack: { recipe: MixRecipe; materials: MixMat
         }
         saveMixMaterial({ ...material, imported: true, author: signed || material.author });
     }
-    if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(MIX_CABINET_UPDATED_EVENT));
+    // 配方寫完才廣播，收到通知的畫面才讀得到這一杯
+    const notify = () => {
+        if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(MIX_CABINET_UPDATED_EVENT));
+    };
     const keptNote = kept > 0 ? `（其中 ${kept} 味櫃裡已有你自己的原件，直接沿用）` : "";
     const prior = loadMixRecipes().find((r) => r.id === pack.recipe.id);
     if (prior && !prior.imported) {
-        return `配方「${prior.name}」已是吧檯裡你自己的原杯，未覆蓋；${pack.materials.length} 味材料已處理${keptNote}`;
+        notify();
+        return `配方「${prior.name}」已是吧檯裡你自己的原杯，未覆蓋；${pack.materials.length} 味材料已處理${keptNote}${lostNote}`;
     }
     saveMixRecipe({
         ...pack.recipe,
@@ -460,5 +515,6 @@ export function importMixRecipePack(pack: { recipe: MixRecipe; materials: MixMat
         author: signed || pack.recipe.author,
         createdAt: prior?.createdAt ?? pack.recipe.createdAt,
     });
-    return `配方「${pack.recipe.name}」已入吧檯，${pack.materials.length} 味材料入櫃${keptNote}——匯入的作品不能發布，材料內容不可改，搭配可以自己換`;
+    notify();
+    return `配方「${pack.recipe.name}」已入吧檯，${pack.materials.length} 味材料入櫃${keptNote}——匯入的作品不能發布，材料內容不可改，搭配可以自己換${lostNote}`;
 }

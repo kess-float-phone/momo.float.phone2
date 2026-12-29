@@ -10,6 +10,7 @@
 import type { ToolResult } from "../tool-executor";
 import {
     MIX_KIND_LABELS,
+    MIX_SECTION_TITLE_DEFAULTS,
     MIX_SLOT_ORDER,
     createMixId,
     mixPanelLayoutSummary,
@@ -40,10 +41,10 @@ import {
     saveMixConnector,
     deleteMixConnector,
 } from "./storage";
-import { MIX_CONNECTOR_KEY_PLACEHOLDER, MIX_CONNECTOR_PRESETS, parseMixConnectorHeaders } from "./connectors";
+import { maskMixUrlSecrets, MIX_CONNECTOR_KEY_PLACEHOLDER, MIX_CONNECTOR_PRESETS, parseMixConnectorHeaders } from "./connectors";
 
 import { buildMixCraftSpec } from "./crafting-guides";
-import { isMixCardFreeform, MIX_CARD_FIELD_KEYS, normalizeMixCardProfile } from "./card-freeform";
+import { isMixCardFreeform, MIX_CARD_FIELD_KEYS, MIX_CARD_PROFILE_FIELDS, MIX_CARD_WORLD_FIELDS, normalizeMixCardProfile } from "./card-freeform";
 import { normalizePartCondition } from "./hall-parts";
 
 /** 寫庫成功後通知已開啟的特調 App 重讀列表，否則介面要等使用者自己操作才重新整理 */
@@ -127,6 +128,7 @@ function describeMaterial(material: MixMaterial): string {
     switch (material.kind) {
         case "character": {
             const c = material as MixCharacterCard;
+            if (c.charName?.trim() && c.charName.trim() !== c.name) lines.push(`角色名（{{char}}）：${c.charName.trim()}`);
             if (isMixCardFreeform(c)) {
                 // 一框式：兩段正文原樣給出（## 小節是作者自己排的），改它要用 profileText / worldText
                 lines.push("資料寫法：一框式（profileMode = freeform；改資料請傳 profileText / worldText 整段正文）");
@@ -267,7 +269,8 @@ function normalizeVars(value: unknown): MixTicketVar[] | { err: string } {
     for (const item of value) {
         const name = text((item as Record<string, unknown>)?.name).trim();
         if (!name) return { err: "vars 裡有缺 name 的元素。" };
-        const initial = text((item as Record<string, unknown>)?.initial).trim();
+        const rawInitial = (item as Record<string, unknown>)?.initial;
+        const initial = (typeof rawInitial === "number" ? String(rawInitial) : text(rawInitial)).trim();
         out.push(initial ? { name, initial } : { name });
     }
     return out;
@@ -292,8 +295,21 @@ function normalizeRules(value: unknown): MixFilterRule[] | { err: string } {
     return out;
 }
 
+/** 用歸一後的資料欄位整組換掉 target 上的（歸一時清掉的欄位不能留在原物件上） */
+function replaceCardProfile(target: Record<string, unknown>, source: Record<string, unknown>): void {
+    const next = normalizeMixCardProfile(source as unknown as MixCharacterCard) as unknown as Record<string, unknown>;
+    for (const key of [...MIX_CARD_FIELD_KEYS, "profileMode", "profileText", "worldText"] as const) {
+        if (next[key] === undefined) delete target[key];
+        else target[key] = next[key];
+    }
+}
+
 /** 把工具引數裡的正文欄位並進材料物件；返回錯誤資訊或 null */
 function applyContentFields(target: Record<string, unknown>, kind: MixMaterialKind, args: Record<string, unknown>): string | null {
+    // 一框式切回分框：先把既有正文換算成分框，再套這次要改的欄位，沒改到的段落才不會不見
+    if (kind === "character" && args.profileMode === "form" && target.profileMode === "freeform") {
+        replaceCardProfile(target, { ...target, profileMode: "form" });
+    }
     for (const spec of CONTENT_FIELDS) {
         if (args[spec.key] === undefined) continue;
         if (!spec.kinds.includes(kind)) {
@@ -345,12 +361,26 @@ function applyContentFields(target: Record<string, unknown>, kind: MixMaterialKi
                 break;
             }
             case "connectors": {
-                const names = normalizeMixConnectorNames(args[spec.key]);
-                if (Array.isArray(args[spec.key]) && (args[spec.key] as unknown[]).length && !names.length) {
+                const raw = args[spec.key];
+                const names = normalizeMixConnectorNames(raw);
+                // 只有空陣列、空字串、null 是「清掉」；給了東西卻認不出任何名字就原樣保留
+                const clearing = raw === null || (Array.isArray(raw) ? !raw.length : typeof raw === "string" && !raw.trim());
+                if (!clearing && !names.length) {
                     return "connectors 必須是名字陣列，名字只能用小寫字母、數字、-、_（如 [\"tts\"]）。";
                 }
                 if (names.length) target.connectors = names;
                 else delete target.connectors;
+                break;
+            }
+            case "sectionTitles": {
+                const raw = args[spec.key];
+                const keys = Object.keys(MIX_SECTION_TITLE_DEFAULTS);
+                const usage = `sectionTitles 必須是物件，如 {"base":"扮演總綱"}；可用的鍵：${keys.join(" / ")}。`;
+                if (!raw || typeof raw !== "object" || Array.isArray(raw)) return usage;
+                const entries = Object.entries(raw as Record<string, unknown>);
+                if (entries.some(([key, value]) => !keys.includes(key) || typeof value !== "string")) return usage;
+                if (entries.length) target.sectionTitles = Object.fromEntries(entries);
+                else delete target.sectionTitles;
                 break;
             }
             case "historyFeed": {
@@ -377,15 +407,18 @@ function applyContentFields(target: Record<string, unknown>, kind: MixMaterialKi
         // 資料模式歸一：傳了整段正文而沒說模式，就視為改用一框式；
         // 一框式的卡再傳分框欄位會被靜默忽略，所以直接拒絕並指路。
         const gaveText = args.profileText !== undefined || args.worldText !== undefined;
+        // 分框的卡：那一段已經有分框內容時，整段正文會被丟掉（還沒有的話歸一時會拆進分框）
+        const ignored = (key: string, fields: { key: string }[]) =>
+            Boolean(text(args[key]).trim()) && fields.some((f) => text(target[f.key]).trim());
+        if (args.profileMode === "form" && (ignored("profileText", MIX_CARD_PROFILE_FIELDS) || ignored("worldText", MIX_CARD_WORLD_FIELDS))) {
+            return `profileText / worldText 只在一框式生效。分框的卡請傳 ${MIX_CARD_FIELD_KEYS.join("/")}，或改傳 profileMode:"freeform"。`;
+        }
         if (gaveText && args.profileMode === undefined && target.profileMode !== "freeform") target.profileMode = "freeform";
         const gaveFields = MIX_CARD_FIELD_KEYS.filter((key) => args[key] !== undefined);
         if (target.profileMode === "freeform" && gaveFields.length) {
             return `這張卡的資料是一框式的，${gaveFields.join("/")} 這些分框欄位不會生效。請改傳 profileText（角色資料整段）/ worldText（世界與劇情整段），或先傳 profileMode:"form" 切回分框再改。`;
         }
-        Object.assign(target, normalizeMixCardProfile(target as unknown as MixCharacterCard));
-        for (const key of [...MIX_CARD_FIELD_KEYS, "profileMode", "profileText", "worldText"] as const) {
-            if (target[key] === undefined) delete target[key];
-        }
+        replaceCardProfile(target, target);
     }
     return null;
 }
@@ -527,7 +560,11 @@ export function mixToolUpdateMaterial(args: Record<string, unknown>): ToolResult
     const newName = text(args.name).trim();
     if (newName && newName !== existing.name) {
         next.name = newName;
-        if (existing.kind === "character") next.charName = text(args.charName).trim() || newName;
+        if (existing.kind === "character") {
+            // 角色名原本跟卡名不同的（另取過本名），改卡名不動它
+            const current = (existing as MixCharacterCard).charName?.trim();
+            next.charName = text(args.charName).trim() || (current && current !== existing.name ? current : newName);
+        }
         changed.push("name");
     } else if (existing.kind === "character" && text(args.charName).trim()) {
         next.charName = text(args.charName).trim();
@@ -582,8 +619,10 @@ export function mixToolSaveRecipe(args: Record<string, unknown>): ToolResult {
         const ref = text(record?.material).trim();
         if (!ref) return { name: NAME, success: false, error: `第 ${i + 1} 個槽位缺 material（材料名或 id）。` };
         const found = findMaterial({ id: ref, name: ref });
-        const material = found.ok ?? findMaterial({ name: ref }).ok;
-        if (!material) return { name: NAME, success: false, error: `第 ${i + 1} 個槽位：${found.err ?? `找不到「${ref}」`}` };
+        // 不是編號就當名字找；重名時回報的是按名字找到的候選
+        const resolved = found.ok ? found : findMaterial({ name: ref });
+        const material = resolved.ok;
+        if (!material) return { name: NAME, success: false, error: `第 ${i + 1} 個槽位：${resolved.err ?? `找不到「${ref}」`}` };
         if (material.kind !== kind) {
             return { name: NAME, success: false, error: `第 ${i + 1} 個槽位：「${material.name}」是${MIX_KIND_LABELS[material.kind]}，不是${MIX_KIND_LABELS[kind]}。` };
         }
@@ -604,7 +643,11 @@ export function mixToolSaveRecipe(args: Record<string, unknown>): ToolResult {
     }
     if (!slots.character?.length) return { name: NAME, success: false, error: "配方必須有一張角色卡，否則開不了局。" };
 
-    const existing = loadMixRecipes().find((r) => r.name === name && !r.imported);
+    const sameName = loadMixRecipes().filter((r) => r.name === name && !r.imported);
+    if (sameName.length > 1) {
+        return { name: NAME, success: false, error: `吧檯裡有 ${sameName.length} 杯自建特調都叫「${name}」，分不出要改哪一杯，沒有儲存。請使用者先到獨家特調刪掉多的那杯，或換一個名字另存。` };
+    }
+    const existing = sameName[0];
     const now = Date.now();
     saveMixRecipe({
         ...(existing ?? { id: createMixId("mixrec"), createdAt: now, updatedAt: now }),
@@ -628,7 +671,7 @@ export function mixToolSaveRecipe(args: Record<string, unknown>): ToolResult {
 function describeConnectorHeaders(headers: Record<string, string>): string {
     return Object.entries(headers)
         .map(([key, value]) => {
-            const secret = /authorization|key|token|secret/i.test(key);
+            const secret = /authorization|cookie|key|token|secret/i.test(key);
             if (!secret) return `${key}: ${value}`;
             return `${key}: ${value.includes(MIX_CONNECTOR_KEY_PLACEHOLDER) ? "（金鑰還是佔位，待使用者填寫）" : "（已填，不顯示）"}`;
         })
@@ -641,7 +684,7 @@ export function mixToolListConnectors(): ToolResult {
     const lines: string[] = [];
     lines.push(`本機聯結器 ${list.length} 個。`);
     for (const c of list) {
-        lines.push(`· ${c.name}${c.note ? `（${c.note}）` : ""} — ${c.method} ${c.url}，響應 ${c.response}${c.preset ? `，預設 ${c.preset}` : ""}`);
+        lines.push(`· ${c.name}${c.note ? `（${c.note}）` : ""} — ${c.method} ${maskMixUrlSecrets(c.url)}，響應 ${c.response}${c.preset ? `，預設 ${c.preset}` : ""}`);
         if (Object.keys(c.headers).length) lines.push(`　請求頭：${describeConnectorHeaders(c.headers)}`);
     }
     lines.push(`可用預設：${MIX_CONNECTOR_PRESETS.map((p) => `${p.id}（${p.label}）`).join("、")}。`);
@@ -718,7 +761,7 @@ export function mixToolSaveConnector(args: Record<string, unknown>): ToolResult 
     const placeholder = Object.values(headers).some((v) => v.includes(MIX_CONNECTOR_KEY_PLACEHOLDER));
     return {
         name: NAME, success: true,
-        data: `聯結器「${name}」已${existing ? "更新" : "建立"}（${method} ${url}）。`
+        data: `聯結器「${name}」已${existing ? "更新" : "建立"}（${method} ${maskMixUrlSecrets(url)}）。`
             + (placeholder
                 ? "\n金鑰還是佔位：請提醒使用者到 獨家特調 → 酒櫃 → 右上角「聯結器」→ 點開這一條，把請求頭裡的「你的金鑰」換成自己的 API Key 並儲存（可點「發一次試試」驗證）。不要向用戶索要金鑰，金鑰不經過對話。"
                 : "\n使用者可到 獨家特調 → 酒櫃 → 「聯結器」裡檢視或試呼叫。"),

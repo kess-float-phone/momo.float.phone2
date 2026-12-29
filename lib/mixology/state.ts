@@ -19,6 +19,7 @@ import type {
     MixTicketMaterial,
     MixTurn,
 } from "./types";
+import { readNumber } from "../number-draft";
 import { MIX_SLOT_ORDER, MIX_SLOT_STACK, mixKindAllowsCondition } from "./types";
 
 /**
@@ -30,7 +31,7 @@ const VAR_SEPARATORS = "\\n\\r;；|｜";
 
 function buildVarPattern(name: string): RegExp {
     const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    return new RegExp(`(?:^|[${VAR_SEPARATORS}])\\s*${escaped}\\s*[：:=]\\s*([^${VAR_SEPARATORS}]*)`, "i");
+    return new RegExp(`(?:^|[${VAR_SEPARATORS}])\\s*${escaped}\\s*[：:=][^\\S\\r\\n]*([^${VAR_SEPARATORS}]*)`, "i");
 }
 
 /** 從小票原文裡抽一個值；抽不到返回 undefined（呼叫方保留上一輪） */
@@ -52,7 +53,7 @@ export function initialMixState(ticket: MixTicketMaterial | MixTicketMaterial[] 
     for (const one of tickets) {
         for (const item of one.vars ?? []) {
             const name = item.name.trim();
-            if (!name || state[name] !== undefined) continue;
+            if (!name || Object.hasOwn(state, name)) continue;
             const initial = (item.initial ?? "").trim();
             if (!initial) continue;
             state[name] = /^[+-]?\d+(?:\.\d+)?$/.test(initial) ? Number(initial) : initial;
@@ -90,16 +91,18 @@ export function rollbackMixState(turns: MixTurn[], fallback: MixState): MixState
 
 function compare(left: MixStateValue | undefined, op: MixCompareOp, right: string): boolean {
     if (left === undefined) return false;
-    const rightNum = Number(right);
-    const bothNumeric = typeof left === "number" && right.trim() !== "" && Number.isFinite(rightNum);
-    if (bothNumeric) {
+    // 全形數字、千分位寫法照樣比大小
+    const asNumber = (value: MixStateValue) => (typeof value === "number" ? value : /\s/.test(value.trim()) ? null : readNumber(value));
+    const leftNum = asNumber(left);
+    const rightNum = asNumber(right);
+    if (leftNum !== null && rightNum !== null) {
         switch (op) {
-            case ">": return left > rightNum;
-            case ">=": return left >= rightNum;
-            case "<": return left < rightNum;
-            case "<=": return left <= rightNum;
-            case "=": return left === rightNum;
-            case "!=": return left !== rightNum;
+            case ">": return leftNum > rightNum;
+            case ">=": return leftNum >= rightNum;
+            case "<": return leftNum < rightNum;
+            case "<=": return leftNum <= rightNum;
+            case "=": return leftNum === rightNum;
+            case "!=": return leftNum !== rightNum;
         }
     }
     // 非數字：只有相等/不等有意義，大小比較一律不成立
@@ -129,7 +132,7 @@ export function matchMixCondition(when: MixCondition | undefined, ctx: MixCondit
         case "turn":
             return ctx.turnCount >= Math.max(0, Math.floor(when.after));
         case "var":
-            return compare(ctx.state[when.name], when.op, when.value);
+            return compare(Object.hasOwn(ctx.state, when.name) ? ctx.state[when.name] : undefined, when.op, when.value);
         case "keyword": {
             const words = when.words.map((w) => w.trim().toLowerCase()).filter(Boolean);
             if (!words.length) return false;
@@ -148,8 +151,8 @@ export function matchMixCondition(when: MixCondition | undefined, ctx: MixCondit
     }
 }
 
-/** 關鍵詞條件最多回看多少輪：長局裡別每輪都拼一大串正文 */
-const MIX_KEYWORD_MAX_LOOKBACK = 10;
+/** 關鍵詞條件最多回看多少輪（與上架的上限一致）：長局裡別每輪都拼一大串正文 */
+const MIX_KEYWORD_MAX_LOOKBACK = 50;
 
 /** 從對局取出判定現場（下標 0 是最近的一輪） */
 export function buildMixConditionContext(session: MixSession): MixConditionContext {

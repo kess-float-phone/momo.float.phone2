@@ -8,7 +8,7 @@ const NAMED: [RegExp, CupKind][] = [
     [/淺碟|浅碟|黛[綺绮]莉|daiquiri|\bcoupe\b/i, "coupe"],
     [/香[檳槟]|champagne|prosecco/i, "champagne"],
     [/威士忌|古典杯|波本|whisk(?:e)?y|bourbon|old[\s-]?fashioned/i, "old-fashioned"],
-    [/咖啡|拿[鐵铁]|卡布奇[諾诺]|摩卡|可可|[熱热]巧克力|奶茶|[熱热]茶|[熱热][紅红]酒|coffee|latte|cappuccino|mocha|cocoa|espresso/i, "hot-drink"],
+    [/咖啡|拿[鐵铁]|卡布奇[諾诺]|摩卡|可可|[熱热]巧克力|奶茶|[熱热]茶|[熱热][紅红]酒|\b(?:coffee|latte|cappuccino|mocha|cocoa|espresso)/i, "hot-drink"],
     [/高球|琴通[寧宁]|highball|gin\s*(?:and|&)?\s*tonic/i, "highball"],
 ];
 

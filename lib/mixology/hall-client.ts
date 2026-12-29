@@ -41,7 +41,7 @@ export type MixHallEntryBase = {
 export type MixHallMaterial = MixHallEntryBase & { kind: MixMaterialKind; hook: string; tags: string[]; payload?: MixMaterial | null };
 export type MixHallRecipePart = {
     id: string; kind: MixMaterialKind; name: string; builtin?: boolean; gone?: boolean; material?: MixMaterial | null;
-    authorName?: string; authorAvatar?: string; when?: MixCondition;
+    authorId?: string; authorName?: string; authorAvatar?: string; when?: MixCondition;
 };
 export type MixHallRecipe = MixHallEntryBase & { intro: string; charName: string; partNames: string[]; parts?: MixHallRecipePart[] };
 export type MixHallComment = {
@@ -53,13 +53,17 @@ type HallEntryResponse = { ok: boolean; entry?: unknown; error?: string };
 type HallReactionResponse = { ok: boolean; liked?: boolean; saved?: boolean; likeCount?: number; saveCount?: number; error?: string };
 type HallCommentsResponse = { ok: boolean; comments?: MixHallComment[]; comment?: MixHallComment; deletedIds?: string[]; error?: string };
 
+// 狀態碼成功但內容不是約定的格式（例如被中途換成網頁）：不能當成做好了
+const BAD_REPLY_TEXT = "線上酒材回傳的內容看不懂，請稍後再試。";
+
 async function fetchJson<T>(input: RequestInfo | URL, init?: RequestInit): Promise<T> {
     const controller = new AbortController();
     const timeout = window.setTimeout(() => controller.abort(), 15000);
     try {
         const response = await fetch(input, { ...init, credentials: "include", signal: controller.signal });
-        const data = await response.json().catch(() => ({}));
+        const data = await response.json().catch(() => null);
         if (!response.ok || data?.ok === false) throw new Error(serverErrorText(data?.error, response.status));
+        if (data?.ok !== true) throw new Error(BAD_REPLY_TEXT);
         return data as T;
     } catch (err) {
         if (err instanceof DOMException && err.name === "AbortError") throw new Error("請求超時，請稍後再試。");
@@ -111,7 +115,7 @@ export async function shareHallMaterial(material: MixMaterial): Promise<MixHallM
 
 export type MixHallRecipeShareInput = {
     name: string; intro?: string; cover?: string; charName?: string; partNames: string[];
-    parts: Array<Pick<MixHallRecipePart, "id" | "kind" | "name" | "builtin">>;
+    parts: Array<Pick<MixHallRecipePart, "id" | "kind" | "name" | "builtin" | "when">>;
 };
 
 export async function shareHallRecipe(input: MixHallRecipeShareInput): Promise<MixHallRecipe> {
@@ -131,11 +135,12 @@ async function putHall(body: Record<string, unknown>): Promise<unknown> {
         const response = await fetch("/api/mixology/hall", {
             method: "PUT", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: controller.signal,
         });
-        const data = await response.json().catch(() => ({}));
+        const data = await response.json().catch(() => null);
         if (!response.ok || data?.ok === false) {
             if (data?.gone) throw new MixHallGoneError(data?.error || "內容已下架");
             throw new Error(serverErrorText(data?.error, response.status));
         }
+        if (data?.ok !== true) throw new Error(BAD_REPLY_TEXT);
         return (data as { entry?: unknown }).entry;
     } catch (err) {
         if (err instanceof DOMException && err.name === "AbortError") throw new Error("請求超時，請稍後再試。");

@@ -441,13 +441,14 @@ export function MixologyApp({ onClose, onBusyChange }: { onClose: () => void; on
         try {
             if (material.publishedId) {
                 await updateHallMaterial(material.publishedId, material);
-                markMixMaterialSynced(material.id, material.publishedId);
+                // 記的是送出去那一版的時間：上傳中又改過的，要留在「有未上架修改」
+                markMixMaterialSynced(material.id, material.publishedId, material.updatedAt);
                 refresh();
                 showToast(`酒材頁上的「${material.name}」已更新。`);
             } else {
                 const entry = await shareHallMaterial(material);
                 // 記住線上身份，之後改了本地就能推更新，也不會重複釋出出一堆同名卡
-                markMixMaterialSynced(material.id, entry.id);
+                markMixMaterialSynced(material.id, entry.id, material.updatedAt);
                 refresh();
                 showToast(`「${material.name}」已分享到酒材頁。`);
             }
@@ -511,15 +512,15 @@ export function MixologyApp({ onClose, onBusyChange }: { onClose: () => void; on
                 }
                 if (!material.publishedId) {
                     const entry = await shareHallMaterial(material);
-                    markMixMaterialSynced(material.id, entry.id);
+                    markMixMaterialSynced(material.id, entry.id, material.updatedAt);
                 } else if (mixCloudState(material) === "dirty") {
                     try {
                         await updateHallMaterial(material.publishedId, material);
-                        markMixMaterialSynced(material.id, material.publishedId);
+                        markMixMaterialSynced(material.id, material.publishedId, material.updatedAt);
                     } catch (error) {
                         if (!(error instanceof MixHallGoneError)) throw error;
                         const entry = await shareHallMaterial(material);
-                        markMixMaterialSynced(material.id, entry.id);
+                        markMixMaterialSynced(material.id, entry.id, material.updatedAt);
                     }
                 }
             }
@@ -546,12 +547,12 @@ export function MixologyApp({ onClose, onBusyChange }: { onClose: () => void; on
             };
             if (recipe.publishedId) {
                 await updateHallRecipe(recipe.publishedId, input);
-                markMixRecipeSynced(recipe.id, recipe.publishedId);
+                markMixRecipeSynced(recipe.id, recipe.publishedId, recipe.updatedAt);
                 refresh();
                 showToast(`配方頁上的「${recipe.name}」已更新，材料已同步。`);
             } else {
                 const entry = await shareHallRecipe(input);
-                markMixRecipeSynced(recipe.id, entry.id);
+                markMixRecipeSynced(recipe.id, entry.id, recipe.updatedAt);
                 refresh();
                 showToast(`「${recipe.name}」已分享到配方頁。`);
             }

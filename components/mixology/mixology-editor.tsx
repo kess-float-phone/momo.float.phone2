@@ -208,8 +208,8 @@ export function MixMaterialEditor({ kind, initial, onSave, onCancel }: EditorPro
         initial?.kind === "preface" ? { ...(initial as MixTextMaterial).sectionTitles } : {},
     );
     const [personaUserName, setPersonaUserName] = useState(initial?.kind === "persona" ? initial.userName ?? "" : "");
-    const [contract, setContract] = useState(initial?.kind === "ticket" ? initial.contract : "");
-    const [renderHtml, setRenderHtml] = useState(initial?.kind === "ticket" ? initial.renderHtml : "");
+    const [contract, setContract] = useState(initial?.kind === "ticket" ? initial.contract ?? "" : "");
+    const [renderHtml, setRenderHtml] = useState(initial?.kind === "ticket" ? initial.renderHtml ?? "" : "");
     const [previewRaw, setPreviewRaw] = useState(initial?.kind === "ticket" ? initial.previewRaw ?? "" : "");
     const [vars, setVars] = useState<MixTicketVar[]>(initial?.kind === "ticket" ? initial.vars ?? [] : []);
     // 歷史回傳（小票/尾調共用）：往期輪次的殼內原文要不要回傳給模型
@@ -246,13 +246,13 @@ export function MixMaterialEditor({ kind, initial, onSave, onCancel }: EditorPro
         }
         return names.slice(0, 12);
     }, [contract]);
-    const [css, setCss] = useState(initial?.kind === "garnish" ? initial.css : "");
+    const [css, setCss] = useState(initial?.kind === "garnish" ? initial.css ?? "" : "");
     const [html, setHtml] = useState(initial?.kind === "encore" ? (initial.renderHtml ?? initial.html ?? "") : "");
     const [encoreContract, setEncoreContract] = useState(initial?.kind === "encore" ? initial.contract ?? "" : "");
     const [encorePreviewRaw, setEncorePreviewRaw] = useState(initial?.kind === "encore" ? initial.previewRaw ?? "" : "");
     // 濾網
     const [rules, setRules] = useState<MixFilterRule[]>(
-        initial?.kind === "filter" ? initial.rules.map((r) => ({ ...r })) : [],
+        initial?.kind === "filter" ? (initial.rules ?? []).map((r) => ({ ...r })) : [],
     );
     const [filterSample, setFilterSample] = useState("");
     // 試跑：所有規則按順序全部跑一遍（不分模式），看替換效果；正則寫錯的條目單獨標出來
@@ -357,10 +357,13 @@ export function MixMaterialEditor({ kind, initial, onSave, onCancel }: EditorPro
             updatedAt: Date.now(),
         };
         if (isCharacter) {
-            const openings = openingsText
-                .split(/\n\s*---\s*(?:\n|$)/)
-                .map((o) => o.trim())
-                .filter(Boolean);
+            // 開場白框沒動過就用原本那幾段：某一段裡的水平線才不會被當成分隔
+            const openings = initialCard && openingsText === initialCard.openings.join(OPENING_SEPARATOR)
+                ? initialCard.openings
+                : openingsText
+                    .split(/\n\s*---\s*(?:\n|$)/)
+                    .map((o) => o.trim())
+                    .filter(Boolean);
             if (!openings.length) {
                 setError("至少寫一段開場白，開局才有酒可端。");
                 return;
@@ -368,7 +371,8 @@ export function MixMaterialEditor({ kind, initial, onSave, onCancel }: EditorPro
             const card: MixCharacterCard = {
                 ...meta,
                 kind: "character",
-                charName: trimmedName,
+                // 名字框沒改就保留原本的角色名（小卷建的卡，卡名和角色名可能不同）
+                charName: initialCard?.charName && trimmedName === initialCard.name ? initialCard.charName : trimmedName,
                 baseInfo: baseInfo.trim() || undefined,
                 personality: personality.trim() || undefined,
                 appearance: appearance.trim() || undefined,
@@ -408,6 +412,10 @@ export function MixMaterialEditor({ kind, initial, onSave, onCancel }: EditorPro
             return;
         }
         if (kind === "mechanism") {
+            if (trusted ? !script.trim() : !script.trim() && !panelHtml.trim()) {
+                setError(trusted ? "信任模式只跑邏輯程式碼，請先寫上。" : "機括是空的：邏輯和介面至少要寫一樣。");
+                return;
+            }
             onSave({
                 ...meta,
                 kind: "mechanism",
@@ -454,13 +462,14 @@ export function MixMaterialEditor({ kind, initial, onSave, onCancel }: EditorPro
         }
         if (kind === "filter") {
             const cleaned = rules
-                .map((r) => ({ find: r.find.trim(), replace: r.replace, mode: r.mode }))
+                .map((r) => ({ find: r.find, replace: r.replace, mode: r.mode }))
                 .filter((r) => r.find);
             if (!cleaned.length) {
                 setError("濾網至少要有一條查詢不為空的規則。");
                 return;
             }
-            const bad = cleaned.findIndex((r) => { try { new RegExp(r.find, "g"); return false; } catch { return true; } });
+            // 序號照畫面上的算（含沒填的空條）
+            const bad = rules.findIndex((r) => { try { new RegExp(r.find, "g"); return false; } catch { return true; } });
             if (bad >= 0) {
                 setError(`第 ${bad + 1} 條規則的正則寫法有誤，先在下面試跑區改對再儲存。`);
                 return;

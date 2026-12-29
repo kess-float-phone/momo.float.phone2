@@ -42,6 +42,8 @@ export function primeMixAudio(): void {
     audio.muted = true;
     audio.src = url;
     const done = () => {
+        // 靜音還沒播完正式音訊就上場了：別暫停人家
+        if (currentUrl) { URL.revokeObjectURL(url); unlocked = true; return; }
         try { audio.pause(); audio.currentTime = 0; } catch { /* ignore */ }
         audio.muted = false;
         URL.revokeObjectURL(url);

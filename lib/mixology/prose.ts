@@ -135,7 +135,7 @@ function ticketBodyEnd(rest: string): number {
         const lines = part.split("\n").filter((line) => line.trim());
         // <state> 這種只有標籤的行不算數，不然包了標籤的狀態列會把正文一起收走
         const fields = lines.filter((line) => !/^\s*<[^>]*>\s*$/.test(line));
-        const isFields = fields.length > 0 && fields.filter((line) => /^\s*(?:[-•·*#]|[^\s：:=，。！？「」]{1,12}\s*[：:=|｜])/.test(line)).length * 2 >= fields.length;
+        const isFields = fields.length > 0 && fields.filter((line) => /^\s*(?:[-•·#]|\*(?=\s)|[^\s：:=，。！？「」]{1,12}\s*[：:=|｜])/.test(line)).length * 2 >= fields.length;
         if (isFields) end = at + part.length;
         at += part.length;
     }

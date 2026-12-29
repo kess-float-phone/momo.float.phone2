@@ -47,7 +47,7 @@ function isMissingTableError(message: string): boolean {
 async function supabaseFetch<T>(
   path: string,
   init?: RequestInit,
-): Promise<{ ok: true; data: T; status: number } | { ok: false; error: string; status: number }> {
+): Promise<{ ok: true; data: T; status: number; total?: number } | { ok: false; error: string; status: number }> {
   // 特調只走特調庫：mixologyRestFetch 裡沒有主庫 fallback
   const result = await mixologyRestFetch<T>(path, init);
   if (!result.ok && isMissingTableError(result.error)) {
@@ -93,23 +93,26 @@ function normalizeComment(value: unknown): HallComment | null {
   };
 }
 
-async function syncCommentCount(type: HallType, targetId: string, delta: number): Promise<void> {
-  const table = COUNT_TABLES[type];
-  const current = await supabaseFetch<unknown[]>(
-    `${table}?id=eq.${encodeFilter(targetId)}&deleted_at=is.null&select=comment_count`,
-  );
-  const count = current.ok
-    ? Number((current.data[0] as Record<string, unknown> | undefined)?.comment_count ?? 0)
-    : 0;
-  const next = Math.max(0, Math.round(Number.isFinite(count) ? count : 0) + delta);
-  await supabaseFetch<unknown[]>(
-    `${table}?id=eq.${encodeFilter(targetId)}&deleted_at=is.null&select=id`,
-    {
-      method: "PATCH",
-      headers: { Prefer: "return=minimal" },
-      body: JSON.stringify({ comment_count: next }),
-    },
-  );
+/**
+ * 重新數這篇的留言並寫回總數。留言本身已經寫好（或刪好）了，
+ * 所以這裡失敗不能回錯誤（重試會多一則）；數不到就保留原本的總數，下次再數。
+ */
+async function syncCommentCount(type: HallType, targetId: string): Promise<void> {
+  try {
+    const rows = await supabaseFetch<unknown[]>(
+      `mixology_comments?target_type=eq.${type}&target_id=eq.${encodeFilter(targetId)}&deleted_at=is.null&select=id`,
+      { headers: { Prefer: "count=exact" } },
+    );
+    if (!rows.ok || !Array.isArray(rows.data)) return;
+    await supabaseFetch<unknown[]>(
+      `${COUNT_TABLES[type]}?id=eq.${encodeFilter(targetId)}&deleted_at=is.null&select=id`,
+      {
+        method: "PATCH",
+        headers: { Prefer: "return=minimal" },
+        body: JSON.stringify({ comment_count: rows.total ?? rows.data.length }),
+      },
+    );
+  } catch { /* 下次有人留言或刪除會重新數 */ }
 }
 
 export async function GET(request: Request) {
@@ -121,10 +124,11 @@ export async function GET(request: Request) {
       return NextResponse.json({ ok: false, error: "missing_target", comments: [] }, { status: 400 });
     }
     const result = await supabaseFetch<unknown[]>(
-      `mixology_comments?target_type=eq.${type}&target_id=eq.${encodeFilter(targetId)}&deleted_at=is.null&select=${COMMENT_COLUMNS}&order=created_at.asc&limit=120`,
+      `mixology_comments?target_type=eq.${type}&target_id=eq.${encodeFilter(targetId)}&deleted_at=is.null&select=${COMMENT_COLUMNS}&order=created_at.desc&limit=500`,
     );
     if (!result.ok) return NextResponse.json({ ok: false, error: result.error, comments: [] }, { status: result.status });
-    return NextResponse.json({ ok: true, comments: result.data.map(normalizeComment).filter(Boolean) });
+    // 取最新的一批，再排回由舊到新
+    return NextResponse.json({ ok: true, comments: result.data.map(normalizeComment).filter(Boolean).reverse() });
   } catch (err) {
     return NextResponse.json({ ok: false, error: formatSupabaseError(err), comments: [] }, { status: getMixologySupabaseConfig() ? 500 : 503 });
   }
@@ -139,9 +143,13 @@ export async function POST(request: Request) {
     const type = parseType(record.type ?? record.targetType);
     const targetId = cleanText(record.targetId ?? record.target_id, 160);
     const parentId = cleanText(record.parentId ?? record.parent_id, 160);
-    const content = cleanText(record.content, 600);
+    const content = cleanText(record.content, Infinity);
     if (!type || !targetId || !content) {
       return NextResponse.json({ ok: false, error: "missing_required_comment_fields" }, { status: 400 });
+    }
+    // 超過就整則退回，不偷偷裁掉尾巴（也不會切出半個表情）
+    if (content.length > 600) {
+      return NextResponse.json({ ok: false, error: "評論最多 600 字，刪短一點再送。" }, { status: 400 });
     }
     const targetResult = await supabaseFetch<unknown[]>(
       `${COUNT_TABLES[type]}?id=eq.${encodeFilter(targetId)}&deleted_at=is.null&select=id&limit=1`,
@@ -174,7 +182,7 @@ export async function POST(request: Request) {
     if (!insertResult.ok) return NextResponse.json({ ok: false, error: insertResult.error }, { status: insertResult.status });
     const comment = normalizeComment(insertResult.data[0]);
     if (!comment) return NextResponse.json({ ok: false, error: "評論寫入失敗。" }, { status: 500 });
-    await syncCommentCount(type, targetId, 1);
+    await syncCommentCount(type, targetId);
     return NextResponse.json({ ok: true, comment });
   } catch (err) {
     return NextResponse.json({ ok: false, error: formatSupabaseError(err) }, { status: getMixologySupabaseConfig() ? 400 : 503 });
@@ -253,7 +261,7 @@ export async function DELETE(request: Request) {
     );
     if (!deleteResult.ok) return NextResponse.json({ ok: false, error: deleteResult.error }, { status: deleteResult.status });
     const deletedIds = deleteResult.data.map(item => cleanText(item.id, 160)).filter(Boolean);
-    await syncCommentCount(type, targetId, -deletedIds.length);
+    await syncCommentCount(type, targetId);
     return NextResponse.json({ ok: true, targetId, deletedIds });
   } catch (err) {
     return NextResponse.json({ ok: false, error: formatSupabaseError(err) }, { status: getMixologySupabaseConfig() ? 400 : 503 });

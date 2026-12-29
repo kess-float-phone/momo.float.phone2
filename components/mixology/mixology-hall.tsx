@@ -46,6 +46,7 @@ import {
     type MixMaterial,
     type MixMaterialKind,
     type MixRecipe,
+    mixCloudState,
     mixKindRunsActiveCode,
     type MixCondition,
     type MixSlotEntry,
@@ -106,26 +107,44 @@ export function CommentThread({
     const [replyTo, setReplyTo] = useState<MixHallComment | null>(null);
     const [busy, setBusy] = useState(false);
     const [deletingIds, setDeletingIds] = useState<string[]>([]);
+    const [loadError, setLoadError] = useState(false);
+    const [retry, setRetry] = useState(0);
+    const shownTargetRef = useRef(`${type}:${targetId}`);
 
     useEffect(() => {
         let cancelled = false;
+        // 同一個元件換了一篇：上一篇的留言、草稿、回覆對象都不能帶過去
+        const target = `${type}:${targetId}`;
+        if (shownTargetRef.current !== target) {
+            shownTargetRef.current = target;
+            setComments([]);
+            setInput("");
+            setReplyTo(null);
+        }
         setLoading(true);
+        setLoadError(false);
         fetchHallComments(type, targetId)
-            .then((list) => { if (!cancelled) setComments(list); })
-            .catch(() => { /* 評論載入失敗不打斷詳情 */ })
+            .then((list) => {
+                if (cancelled) return;
+                // 清單還在路上時送出的留言，不能被較早讀到的清單沖掉
+                setComments((prev) => [...list, ...prev.filter((c) => !list.some((x) => x.id === c.id))]);
+            })
+            .catch(() => { if (!cancelled) setLoadError(true); })
             .finally(() => { if (!cancelled) setLoading(false); });
         return () => { cancelled = true; };
-    }, [type, targetId]);
+    }, [type, targetId, retry]);
 
     const handlePost = async () => {
         const content = input.trim();
         if (!content || busy) return;
         setBusy(true);
         try {
-            const comment = await postHallComment(type, targetId, content, replyTo?.id);
+            const sentReplyId = replyTo?.id;
+            const comment = await postHallComment(type, targetId, content, sentReplyId);
             setComments((prev) => [...prev, comment]);
             setInput("");
-            setReplyTo(null);
+            // 傳送途中又點了別則的回覆：留著新選的對象
+            setReplyTo((prev) => (prev && prev.id !== sentReplyId ? prev : null));
             onCountChange(1);
         } catch (error) {
             onToast(error instanceof Error ? error.message : "評論失敗");
@@ -139,6 +158,7 @@ export function CommentThread({
         try {
             const deletedIds = await deleteHallComment(comment.id);
             setComments((prev) => prev.filter((c) => !deletedIds.includes(c.id)));
+            setReplyTo((prev) => (prev && deletedIds.includes(prev.id) ? null : prev));
             onCountChange(-deletedIds.length);
         } catch (error) {
             onToast(error instanceof Error ? error.message : "刪除失敗");
@@ -158,7 +178,9 @@ export function CommentThread({
         });
     };
 
-    const topLevel = comments.filter((c) => !c.parentId);
+    // 太舊而沒帶回來的上層留言：它的回覆改排在第一層，不能跟著消失
+    const shownIds = new Set(comments.map((c) => c.id));
+    const topLevel = comments.filter((c) => !c.parentId || !shownIds.has(c.parentId));
     const childrenOf = (id: string) => comments.filter((c) => c.parentId === id);
     const nameOf = (id?: string) => comments.find((c) => c.id === id)?.authorName;
 
@@ -188,10 +210,16 @@ export function CommentThread({
     return (
         <div className="mix-comments">
             <div className="mix-detail-label" style={{ marginTop: 16 }}>評論{comments.length ? ` · ${comments.length}` : ""}</div>
+            {loadError ? (
+                <div className="mix-comment-replying">
+                    評論沒有載入成功
+                    <button type="button" className="mix-comment-op" onClick={() => setRetry((n) => n + 1)}>重試</button>
+                </div>
+            ) : null}
             {loading ? (
                 <div className="mix-comment-empty mix-loading-inline"><Loader2 size={14} className="mix-spin" />評論載入中…</div>
             ) : topLevel.length === 0 ? (
-                <div className="mix-comment-empty">還沒有人評論，坐下聊兩句？</div>
+                loadError ? null : <div className="mix-comment-empty">還沒有人評論，坐下聊兩句？</div>
             ) : (
                 topLevel.map((comment) => renderComment(comment, 0))
             )}
@@ -206,7 +234,7 @@ export function CommentThread({
                     className="mix-input"
                     value={input}
                     onChange={(e) => setInput(e.target.value)}
-                    onKeyDown={(e) => { if (e.key === "Enter") void handlePost(); }}
+                    onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent?.isComposing) void handlePost(); }}
                     placeholder={replyTo ? `回覆 ${replyTo.authorName}…` : "說點什麼…"}
                     disabled={busy}
                 />
@@ -272,13 +300,20 @@ export function MixologyHall({
     // 點頭部重新整理（reloadToken 變化）或下架後整體作廢
     const listCacheRef = useRef(new Map<string, { materials: MixHallMaterial[]; recipes: MixHallRecipe[]; notReady: string | null }>());
     const lastReloadRef = useRef(reloadToken);
-    // 最新一次 load 的快取鍵：快速切 TAG 時幾個請求同時在飛，晚到的過期響應
+    // 最新一次 load 的序號：快速切 TAG 時幾個請求同時在飛，晚到的過期響應
     // 不許上屏（否則小票頁會被後到的文風列表蓋掉），只寫進會話快取留著切回去用
-    const activeKeyRef = useRef("");
+    const loadSeqRef = useRef(0);
+    // 每個快取鍵最後發出的序號：同一頁讀了兩次時，先發的晚到也不能蓋掉後發的快取
+    const keySeqRef = useRef(new Map<string, number>());
+    const detailSeqRef = useRef(0);
+    // 詳情還在讀的時候被按讚/入櫃/評論改過的欄位
+    const touchedRef = useRef(new Set<string>());
+    const accountRef = useRef<ReturnType<typeof fetchCurrentAccount> | null>(null);
 
     useEffect(() => {
         mountedRef.current = true;
-        void fetchCurrentAccount()
+        accountRef.current = fetchCurrentAccount();
+        void accountRef.current
             .then((res) => { if (mountedRef.current && res.account) setMyId(res.account.id); })
             .catch(() => { /* 未登入/自己架設：匿名瀏覽態 */ });
         return () => { mountedRef.current = false; };
@@ -301,7 +336,8 @@ export function MixologyHall({
         let redoneChanged = false;
         for (const entry of pending) {
             const local = findMixMaterialByPublishedId(entry.id);
-            if (!local) continue;
+            // 本機改過還沒更新上架的不拍：拍出來的圖會把沒公開的內容帶上大廳
+            if (!local || mixCloudState(local) !== "synced") continue;
             try {
                 const cover = await backfillHallThumb(entry.id, local);
                 if (cover) {
@@ -329,11 +365,10 @@ export function MixologyHall({
             lastReloadRef.current = reloadToken;
         }
         const cacheKey = `${mode}:${kind}:${scope}`;
-        // 鍵裡帶上重新整理令牌：點過頭部重新整理後，重新整理前發出的同名請求也算過期
-        const loadKey = `${reloadToken}:${cacheKey}`;
-        activeKeyRef.current = loadKey;
+        const seq = ++loadSeqRef.current;
         // 這次請求回來時還是不是當前畫面：解除安裝了不算，使用者已切走/重新整理過也不算
-        const fresh = () => mountedRef.current && activeKeyRef.current === loadKey;
+        const fresh = () => mountedRef.current && loadSeqRef.current === seq;
+        const latestForKey = () => lastReloadRef.current === reloadToken && keySeqRef.current.get(cacheKey) === seq;
         const cached = listCacheRef.current.get(cacheKey);
         if (cached) {
             setMaterials(cached.materials);
@@ -342,6 +377,7 @@ export function MixologyHall({
             setLoading(false);
             return;
         }
+        keySeqRef.current.set(cacheKey, seq);
         setLoading(true);
         setNotReady(null);
         try {
@@ -349,7 +385,7 @@ export function MixologyHall({
                 const { entries, setupRequired } = await fetchHallMaterials(kind, scope === "mine");
                 const notReadyText = setupRequired ? "酒材頁的後廚還沒開張（共享表未建立）。" : null;
                 // 過期響應也進會話快取（切回那個 TAG 能秒開）；頭部重新整理清過快取的話不回填舊資料
-                if (lastReloadRef.current === reloadToken) {
+                if (latestForKey()) {
                     listCacheRef.current.set(cacheKey, { materials: entries, recipes: [], notReady: notReadyText });
                     if (scope === "mine") void backfillThumbs(entries, cacheKey);
                 }
@@ -359,7 +395,7 @@ export function MixologyHall({
             } else {
                 const { entries, setupRequired } = await fetchHallRecipes(scope === "mine");
                 const notReadyText = setupRequired ? "配方頁還沒開張（共享表未建立）。" : null;
-                if (lastReloadRef.current === reloadToken) {
+                if (latestForKey()) {
                     listCacheRef.current.set(cacheKey, { materials: [], recipes: entries, notReady: notReadyText });
                 }
                 if (!fresh()) return;
@@ -372,7 +408,7 @@ export function MixologyHall({
             const text = permanent ? "酒材頁和配方頁只在官網營業——本機部署沒有聯網後端。" : message;
             // 未配後端是會話內永久狀態：快取住，自部署環境切 TAG 不反覆空打；
             // 瞬時網路錯誤不快取，下次切換自動重試
-            if (permanent && lastReloadRef.current === reloadToken) {
+            if (permanent && latestForKey()) {
                 listCacheRef.current.set(cacheKey, { materials: [], recipes: [], notReady: text });
             }
             if (!fresh()) return;
@@ -389,6 +425,7 @@ export function MixologyHall({
     useEffect(() => { onLoadingChange?.(loading); }, [loading, onLoadingChange]);
 
     const patchEntry = (type: MixHallType, id: string, patch: Record<string, unknown>) => {
+        for (const field of Object.keys(patch)) touchedRef.current.add(`${type}:${id}:${field}`);
         if (type === "material") {
             setMaterials((prev) => prev.map((e) => (e.id === id ? { ...e, ...patch } : e)));
             setDetailMaterial((prev) => (prev?.id === id ? { ...prev, ...patch } as MixHallMaterial : prev));
@@ -401,6 +438,33 @@ export function MixologyHall({
             if (type === "material") cached.materials = cached.materials.map((e) => (e.id === id ? { ...e, ...patch } as MixHallMaterial : e));
             else cached.recipes = cached.recipes.map((e) => (e.id === id ? { ...e, ...patch } as MixHallRecipe : e));
         }
+    };
+
+    /** 評論數按「目前的數字」加減：兩則增減前後腳回來時，不能都從同一個舊數字算起 */
+    const bumpComments = (type: MixHallType, id: string, delta: number) => {
+        touchedRef.current.add(`${type}:${id}:commentCount`);
+        const bump = <T extends { id: string; commentCount: number }>(e: T): T =>
+            (e.id === id ? { ...e, commentCount: Math.max(0, e.commentCount + delta) } : e);
+        if (type === "material") {
+            setMaterials((prev) => prev.map(bump));
+            setDetailMaterial((prev) => (prev ? bump(prev) : prev));
+        } else {
+            setRecipes((prev) => prev.map(bump));
+            setDetailRecipe((prev) => (prev ? bump(prev) : prev));
+        }
+        for (const cached of listCacheRef.current.values()) {
+            if (type === "material") cached.materials = cached.materials.map(bump);
+            else cached.recipes = cached.recipes.map(bump);
+        }
+    };
+
+    /** 詳情讀回來時，保留讀取途中已經改成功的欄位（讚、入櫃、評論數） */
+    const keepTouched = <T extends object>(type: MixHallType, id: string, full: T, shown: T): T => {
+        const merged = { ...full } as Record<string, unknown>;
+        for (const field of ["likedByMe", "likeCount", "savedByMe", "saveCount", "commentCount"]) {
+            if (touchedRef.current.has(`${type}:${id}:${field}`)) merged[field] = (shown as Record<string, unknown>)[field];
+        }
+        return merged as T;
     };
 
     const handleLike = async (type: MixHallType, id: string) => {
@@ -419,10 +483,15 @@ export function MixologyHall({
 
     const openMaterial = async (entry: MixHallMaterial) => {
         setDetailMaterial({ ...entry, payload: undefined });
+        const seq = ++detailSeqRef.current;
+        touchedRef.current.clear();
         try {
             const full = await fetchHallMaterial(entry.id);
-            setDetailMaterial((prev) => (prev?.id === entry.id ? full : prev));
+            if (seq !== detailSeqRef.current) return;
+            setDetailMaterial((prev) => (prev?.id === entry.id ? keepTouched("material", entry.id, full, prev) : prev));
         } catch (error) {
+            // 已經改看別篇：舊的這次失敗不能把新開的關掉
+            if (seq !== detailSeqRef.current) return;
             setDetailMaterial(null);
             onToast(error instanceof Error ? error.message : "詳情載入失敗");
         }
@@ -430,13 +499,32 @@ export function MixologyHall({
 
     const openRecipe = async (entry: MixHallRecipe) => {
         setDetailRecipe({ ...entry, parts: undefined });
+        const seq = ++detailSeqRef.current;
+        touchedRef.current.clear();
         try {
             const full = await fetchHallRecipe(entry.id);
-            setDetailRecipe((prev) => (prev?.id === entry.id ? full : prev));
+            if (seq !== detailSeqRef.current) return;
+            setDetailRecipe((prev) => (prev?.id === entry.id ? keepTouched("recipe", entry.id, full, prev) : prev));
         } catch (error) {
+            // 已經改看別篇：舊的這次失敗不能把新開的關掉
+            if (seq !== detailSeqRef.current) return;
             setDetailRecipe(null);
             onToast(error instanceof Error ? error.message : "詳情載入失敗");
         }
+    };
+
+    /**
+     * 入櫃前一定要知道自己是誰：帳號還沒讀回來就先入櫃的話，自己的作品會被封成別人的。
+     * 讀不到就回空字串，呼叫端不入櫃。
+     */
+    const resolveMyId = async (): Promise<string> => {
+        if (myId) return myId;
+        let res = await accountRef.current?.catch(() => null);
+        if (!res?.account) res = await fetchCurrentAccount().catch(() => null);
+        const id = res?.account?.id ?? "";
+        if (id) setMyId(id);
+        else onToast("還沒確認你的帳號，請稍後再試一次。");
+        return id;
     };
 
     /**
@@ -465,16 +553,18 @@ export function MixologyHall({
 
     const importMaterial = async (entry: MixHallMaterial) => {
         if (!entry.payload || busy) return;
-        // 自己釋出的：走拉回，不走入櫃——入櫃會把它變成別人的作品，從此不能編輯
-        if (myId && entry.authorId === myId) {
-            const localId = pullBackMaterial(entry);
-            if (!localId) return;
-            onImported();
-            onToast(`「${entry.name}」已回到酒櫃，可以直接編輯。`);
-            return;
-        }
         setBusy(true);
         try {
+            const me = await resolveMyId();
+            if (!me) return;
+            // 自己釋出的：走拉回，不走入櫃——入櫃會把它變成別人的作品，從此不能編輯
+            if (entry.authorId === me) {
+                const localId = pullBackMaterial(entry);
+                if (!localId) return;
+                onImported();
+                onToast(`「${entry.name}」已回到酒櫃，可以直接編輯。`);
+                return;
+            }
             const { saveCount } = await markHallSaved("material", entry.id);
             const { publishedId: _p, publishedAt: _a, ...rest } = entry.payload as MixMaterial;
             const material = { ...rest, id: entry.id, author: entry.authorName, authorAvatar: entry.authorAvatar || undefined, imported: true } as MixMaterial;
@@ -516,10 +606,18 @@ export function MixologyHall({
             onToast("角色卡已從酒材頁下架，這杯配方沒法入櫃。");
             return;
         }
-        // 自己釋出的配方拉回來，同樣要還原成「自己的作品」，否則刪了本地就再也改不了
-        const mine = Boolean(myId) && entry.authorId === myId;
         setBusy(true);
         try {
+            const me = await resolveMyId();
+            if (!me) return;
+            // 自己釋出的配方拉回來，同樣要還原成「自己的作品」，否則刪了本地就再也改不了
+            const mine = entry.authorId === me;
+            const unsynced = mine ? findMixRecipeByPublishedId(entry.id) : null;
+            if (unsynced && mixCloudState(unsynced) === "dirty") {
+                onImported();
+                onToast(`本機的「${unsynced.name}」還有沒上架的修改，先保留本機版本。`);
+                return;
+            }
             const { saveCount } = mine ? { saveCount: entry.saveCount } : await markHallSaved("recipe", entry.id);
             const slots: Partial<Record<MixMaterialKind, MixSlotEntry[]>> = {};
             // 一格可能疊了多件，按線上順序依次落格；作者設的生效條件跟著一起帶過來
@@ -548,6 +646,14 @@ export function MixologyHall({
                     continue;
                 }
                 const { publishedId: _p, publishedAt: _a, ...clean } = part.material;
+                // 配方裡自己上架的材料：拉回成自己的作品，不打 imported
+                if (part.authorId === me) {
+                    const { author: _au, authorAvatar: _av, imported: _i, ...own } = clean;
+                    saveMixMaterial({ ...own, id: part.id, kind: part.kind } as MixMaterial);
+                    markMixMaterialSynced(part.id, part.id);
+                    pushSlot(part.kind, part.id, part.when);
+                    continue;
+                }
                 saveMixMaterial({ ...clean, id: part.id, kind: part.kind, author: part.authorName || entry.authorName, authorAvatar: part.authorAvatar || undefined, imported: true } as MixMaterial);
                 pushSlot(part.kind, part.id, part.when);
                 // 給這味酒材也記一次入櫃（材料作者拿到資料）；失敗不打斷整杯匯入
@@ -588,10 +694,10 @@ export function MixologyHall({
             await removeHallEntry(type, id);
             if (type === "material") {
                 setMaterials((prev) => prev.filter((e) => e.id !== id));
-                setDetailMaterial(null);
+                setDetailMaterial((prev) => (prev?.id === id ? null : prev));
             } else {
                 setRecipes((prev) => prev.filter((e) => e.id !== id));
-                setDetailRecipe(null);
+                setDetailRecipe((prev) => (prev?.id === id ? null : prev));
             }
             // 同步本地記賬：清掉對應本地件的釋出關聯，「已上架」徽章立刻消失
             clearMixPublishedByCloudId(type, id);
@@ -850,7 +956,7 @@ export function MixologyHall({
                                 targetId={detailMaterial.id}
                                 myId={myId}
                                 onToast={onToast}
-                                onCountChange={(delta) => patchEntry("material", detailMaterial.id, { commentCount: Math.max(0, detailMaterial.commentCount + delta) })}
+                                onCountChange={(delta) => bumpComments("material", detailMaterial.id, delta)}
                                 requestConfirm={setConfirm}
                             />
                         </div>
@@ -944,7 +1050,7 @@ export function MixologyHall({
                                 targetId={detailRecipe.id}
                                 myId={myId}
                                 onToast={onToast}
-                                onCountChange={(delta) => patchEntry("recipe", detailRecipe.id, { commentCount: Math.max(0, detailRecipe.commentCount + delta) })}
+                                onCountChange={(delta) => bumpComments("recipe", detailRecipe.id, delta)}
                                 requestConfirm={setConfirm}
                             />
                         </div>

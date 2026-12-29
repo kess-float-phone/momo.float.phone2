@@ -23,9 +23,9 @@ import type {
     MixTicketMaterial,
 } from "./types";
 import { MIX_SECTION_TITLE_DEFAULTS, mixEncoreRenderHtml } from "./types";
-import { upgradeMixFactoryText } from "./builtin";
+import { createBuiltinChecklist, upgradeMixFactoryText } from "./builtin";
 import type { MixHookSection } from "./mechanism-protocol";
-import { MIX_CARD_NAME_LABEL, isMixCardFreeform, mixCardProfileText, mixCardTextHasNameHeading, mixCardWorldText } from "./card-freeform";
+import { MIX_CARD_NAME_LABEL, fillMixCardNameHeading, isMixCardFreeform, mixCardProfileText, mixCardTextHasNameHeading, mixCardWorldText } from "./card-freeform";
 
 export const MIX_DEFAULT_USER_NAME = "你";
 
@@ -89,14 +89,16 @@ export function applyMixMacros(
     options?: { escapeHtml?: boolean },
 ): string {
     const esc = options?.escapeHtml ? escapeForHtml : (v: string) => v;
-    const replaced = text
-        // 一次換完：名字照原樣放進去，名字裡的 $& 或 {{user}} 不會再被換一次
-        .replace(/\{\{\s*(char|user)\s*\}\}/gi, (_all, who: string) => esc(who.toLowerCase() === "char" ? charName : userName));
+    // 名字先記位置、最後才放進去：名字裡的 $&、{{user}}、{{狀態.X}} 都照原樣，不會再被換一次
+    const marked = text.replace(/\{\{\s*(char|user)\s*\}\}/gi, (_all, who: string) => (who.toLowerCase() === "char" ? "\u0001" : "\u0002"));
+    const names = (value: string, escape: (v: string) => string) =>
+        value.replace(/[\u0001\u0002]/g, (mark) => escape(mark === "\u0001" ? charName : userName));
     // {{狀態.好感度}}：取小票裡勾了「記住」的值；沒有這個值時整個宏留空，不留佔位符
-    return replaced.replace(/\{\{\s*狀態\s*[.．。]\s*([^}]+?)\s*\}\}/g, (_all, name: string) => {
-        const value = state?.[String(name).trim()];
+    const filled = marked.replace(/\{\{\s*狀態\s*[.．。]\s*([^}]+?)\s*\}\}/g, (_all, name: string) => {
+        const value = state?.[names(String(name), (v) => v).trim()];
         return value === undefined ? "" : esc(String(value));
     });
+    return names(filled, esc);
 }
 
 /** 一疊材料的正文按順序拼起來（累加型的格用） */
@@ -154,7 +156,7 @@ const MIX_TICKET_VALUE_RULE = "有數值的項目沿用上一輪，沒有明確�
  * 多張 = 每張一塊，開標籤帶小票名，回覆開頭按順序依次輸出。
  */
 function ticketSection(tickets: MixTicketMaterial[], charName: string, userName: string, state: MixState | undefined, title: string): string | null {
-    const withContract = tickets.filter((t) => t.contract.trim());
+    const withContract = tickets.filter((t) => t.contract?.trim());
     if (!withContract.length) return null;
     if (withContract.length === 1) {
         return [
@@ -171,7 +173,7 @@ function ticketSection(tickets: MixTicketMaterial[], charName: string, userName:
     for (const ticket of withContract) {
         lines.push(
             `## ${mixNamedOpen(MIX_TICKET_OPEN, ticket.name)} 的輸出契約`,
-            applyMixMacros(ticket.contract.trim(), charName, userName, state),
+            applyMixMacros(ticket.contract?.trim(), charName, userName, state),
         );
     }
     return lines.join("\n");
@@ -254,7 +256,17 @@ export function assembleMixPrompt(input: MixAssembleInput): MixAssembledPrompt {
     const glassText = stackBody(m.glass, apply);
     const strengthText = stackBody(m.strength, apply);
     // 核對：輸出格式檢查，疊多件按順序拼；與序言同規則——槽裡沒裝就沒有這一段（官方出廠件可選）
-    const checklistText = stackBody(m.checklist, apply);
+    // 官方核對裡點名的段落要跟著序言改的標題走；使用者自己寫的核對不動
+    const factoryChecklist = createBuiltinChecklist().content;
+    const checklist = (m.checklist ?? []).map((item) => {
+        if ((item as MixTextMaterial).content !== factoryChecklist) return item;
+        const content = factoryChecklist.replace(/「(正文輸出要求|狀態列|小劇場)」/g, (all, name: string) => {
+            const key = (["glass", "ticket", "encore"] as const).find((k) => MIX_SECTION_TITLE_DEFAULTS[k] === name);
+            return key && sectionTitle(key) !== name ? `「${sectionTitle(key)}」` : all;
+        });
+        return { ...(item as MixTextMaterial), content };
+    });
+    const checklistText = stackBody(checklist, apply);
 
     // 機括掛段：某一段本身為空（沒裝面具、沒有文風）時掛在它上面的內容照樣出現，
     // 位置就是那一段本來該在的位置。宏照常替換，多件機括按鉤子跑的順序依次接。
@@ -272,10 +284,10 @@ export function assembleMixPrompt(input: MixAssembleInput): MixAssembledPrompt {
         withHung("base", baseText ? `# ${sectionTitle("base")}\n${baseText}` : null),
         // 角色資料：分框表單時每框一個 ##；一框式時作者寫的正文（含自己的 ## 小節）原樣進來。
         // 角色名兩種模式都由卡名提供——一框式正文裡作者自己寫了 ## 角色名 才不重複補。
-        withHung("character", sectionBlock(sectionTitle("character"), [
-            isMixCardFreeform(card) && mixCardTextHasNameHeading(profileText) ? null : `## ${MIX_CARD_NAME_LABEL}\n${charName}`,
-            profileText || null,
-        ].map((l) => (l ? apply(l) : l)))),
+        // 卡名是資料，不再套宏；只有作者寫的正文要換
+        withHung("character", sectionBlock(sectionTitle("character"), isMixCardFreeform(card) && mixCardTextHasNameHeading(profileText)
+            ? [fillMixCardNameHeading(apply(profileText), charName)]
+            : [`## ${MIX_CARD_NAME_LABEL}\n${charName}`, profileText ? apply(profileText) : null])),
         // 使用者資料：{{user}} 是誰。由面具材料提供，幫模型稱呼與理解對面的人
         withHung("persona", persona && persona.content.trim()
             ? [
@@ -301,7 +313,7 @@ export function assembleMixPrompt(input: MixAssembleInput): MixAssembledPrompt {
     ];
 
     const openings = card.openings.filter((o) => o.trim());
-    const idx = input.openingIndex ?? 0;
+    const idx = Number.isInteger(input.openingIndex) ? input.openingIndex! : 0;
     const opening = openings.length
         ? apply(openings[idx >= 0 && idx < openings.length ? idx : 0].trim())
         : "";
@@ -312,7 +324,7 @@ export function assembleMixPrompt(input: MixAssembleInput): MixAssembledPrompt {
             ? `【最高優先順序要求】\n${strengthText}`
             : "",
         opening,
-        hasTicket: tickets.some((t) => t.contract.trim() && t.renderHtml.trim()),
+        hasTicket: tickets.some((t) => t.contract?.trim() && t.renderHtml?.trim()),
         hasEncore: encores.some((e) => e.contract?.trim() && mixEncoreRenderHtml(e).trim()),
     };
 }

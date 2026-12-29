@@ -23,6 +23,6 @@ export function buildMixTicketDoc(html: string, raw: string, state?: MixState): 
         : `<!doctype html><html><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>${/background/i.test(html) ? "" : LIGHT_TEXT}</head><body>${withRaw}</body></html>`;
     const inject = `<script>window.TICKET_RAW=${JSON.stringify(raw)};window.ENCORE_RAW=window.TICKET_RAW;window.MIX_STATE=${JSON.stringify(state ?? {})};</` + `script>`;
     return /<head[\s>]/i.test(base)
-        ? base.replace(/<head([^>]*)>/i, `<head$1>${inject}`)
+        ? base.replace(/<head([^>]*)>/i, (_, attrs: string) => `<head${attrs}>${inject}`)
         : inject + base;
 }

@@ -85,6 +85,11 @@ function writeJson(key: string, value: unknown): void {
     kvSet(key, JSON.stringify(value));
 }
 
+/** 材料與配方的修改時間只增不減：裝置時鐘調回去，改過的東西也不會被當成已同步 */
+function nextStamp(previous: { updatedAt?: number } | undefined, publishedAt: number | undefined): number {
+    return Math.max(Date.now(), (previous?.updatedAt || 0) + 1, (publishedAt || 0) + 1);
+}
+
 // ---------- 創作者資料 ----------
 
 /** 釋出到酒材/配方頁時用的署名與頭像（都選填；名字留空時線上回退到賬號暱稱） */
@@ -187,7 +192,7 @@ export function getMixMaterial(id: string): MixMaterial | null {
 export function saveMixMaterial(material: MixMaterial): void {
     const list = loadMixCabinet();
     const idx = list.findIndex((m) => m.id === material.id);
-    const stamped = { ...material, updatedAt: Date.now() };
+    const stamped = { ...material, updatedAt: nextStamp(list[idx], material.publishedAt) };
     // 只有角色卡收封面：其餘種類的列表海報由渲染縮樣自動生成，
     // 老材料/匯入檔案殘留的 cover 在落庫這道總閘口洗掉，不再跟著材料到處走
     if (stamped.kind !== "character") delete (stamped as { cover?: string }).cover;
@@ -197,14 +202,15 @@ export function saveMixMaterial(material: MixMaterial): void {
 }
 
 /**
- * 雲端同步成功後的記賬：寫 publishedId 並把 publishedAt 對齊當前 updatedAt。
+ * 雲端同步成功後的記賬：寫 publishedId 與 publishedAt。
+ * sentUpdatedAt = 實際送出那一版的 updatedAt；上傳期間又改過的話，仍算有未上架修改。
  * 不能走 saveMixMaterial（它會重打 updatedAt，材料就永遠顯示"有未上架修改"）。
  */
-export function markMixMaterialSynced(id: string, publishedId: string): void {
+export function markMixMaterialSynced(id: string, publishedId: string, sentUpdatedAt?: number): void {
     const list = loadMixCabinet();
     const idx = list.findIndex((m) => m.id === id);
     if (idx < 0) return;
-    list[idx] = { ...list[idx], publishedId, publishedAt: list[idx].updatedAt };
+    list[idx] = { ...list[idx], publishedId, publishedAt: sentUpdatedAt ?? list[idx].updatedAt };
     writeJson(CABINET_KEY, list);
 }
 
@@ -258,7 +264,7 @@ export function getMixRecipe(id: string): MixRecipe | null {
 export function saveMixRecipe(recipe: MixRecipe): void {
     const list = readJson<MixRecipe[]>(RECIPES_KEY, []);
     const idx = list.findIndex((r) => r.id === recipe.id);
-    const stamped = { ...recipe, updatedAt: Date.now() };
+    const stamped = { ...recipe, updatedAt: nextStamp(list[idx], recipe.publishedAt) };
     if (idx >= 0) list[idx] = stamped;
     else list.push(stamped);
     writeJson(RECIPES_KEY, list);
@@ -270,11 +276,11 @@ export function deleteMixRecipe(id: string): void {
 }
 
 /** 同 markMixMaterialSynced：配方雲端同步成功後的記賬 */
-export function markMixRecipeSynced(id: string, publishedId: string): void {
+export function markMixRecipeSynced(id: string, publishedId: string, sentUpdatedAt?: number): void {
     const list = readJson<MixRecipe[]>(RECIPES_KEY, []);
     const idx = list.findIndex((r) => r.id === id);
     if (idx < 0) return;
-    list[idx] = { ...list[idx], publishedId, publishedAt: list[idx].updatedAt };
+    list[idx] = { ...list[idx], publishedId, publishedAt: sentUpdatedAt ?? list[idx].updatedAt };
     writeJson(RECIPES_KEY, list);
 }
 

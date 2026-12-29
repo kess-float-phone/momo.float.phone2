@@ -21,7 +21,7 @@ type MixologySupabaseConfig = {
 };
 
 export type MixologyRestResult<T> =
-  | { ok: true; data: T; status: number }
+  | { ok: true; data: T; status: number; total?: number }
   | { ok: false; error: string; status: number };
 
 export function getMixologySupabaseConfig(): MixologySupabaseConfig | null {
@@ -73,7 +73,9 @@ export async function mixologyRestFetch<T>(
     return { ok: false, error: message, status: response.status };
   }
 
-  return { ok: true, data: data as T, status: response.status };
+  // 帶 Prefer: count=exact 時，總筆數在 Content-Range 的斜線後面
+  const total = /\/(\d+)$/.exec(response.headers?.get("content-range") ?? "")?.[1];
+  return { ok: true, data: data as T, status: response.status, ...(total ? { total: Number(total) } : {}) };
 }
 
 // ── 封面資產桶 ──

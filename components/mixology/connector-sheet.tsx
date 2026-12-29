@@ -5,19 +5,22 @@
 // 機括材料只宣告名字，介面裡 mix.call(名字, 引數) 由宿主代調（見 lib/mixology/connectors）。
 // 不是材料：不進酒櫃列表、不匯出、不上大廳，永遠只留在本機。
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Plug, Trash2, X } from "lucide-react";
 import type { MixConnector, MixConnectorResponse } from "@/lib/mixology/types";
 import { createMixId, MIX_CONNECTOR_NAME_RE } from "@/lib/mixology/types";
 import { deleteMixConnector, loadMixConnectors, MIX_CONNECTORS_UPDATED_EVENT, saveMixConnector } from "@/lib/mixology/storage";
 import {
+    findBadMixConnectorHeaderLine,
     formatMixConnectorHeaders,
+    maskMixUrlSecrets,
     MIX_CONNECTOR_PRESETS,
     normalizeMixConnectorParams,
     parseMixConnectorHeaders,
     runMixConnector,
 } from "@/lib/mixology/connectors";
 import { MixConfirm } from "./mixology-shared";
+import { clipText } from "@/lib/clip-text";
 
 type Draft = {
     id: string;
@@ -47,6 +50,8 @@ function draftOf(connector?: MixConnector): Draft {
     };
 }
 
+const DEFAULT_TEST_PARAMS = '{ "text": "你好，這是一次聯結器測試。" }';
+
 /** 請求頭裡像金鑰的值打碼顯示：列表頁別把金鑰亮出來 */
 function maskSecrets(headers: Record<string, string>): string {
     return Object.entries(headers)
@@ -61,9 +66,14 @@ export function MixConnectorSheet({ onClose, onToast }: { onClose: () => void; o
     const [error, setError] = useState("");
     const [removing, setRemoving] = useState<MixConnector | null>(null);
     // 試呼叫：引數 JSON + 結果摘要
-    const [testParams, setTestParams] = useState('{ "text": "你好，這是一次聯結器測試。" }');
+    const [testParams, setTestParams] = useState(DEFAULT_TEST_PARAMS);
     const [testing, setTesting] = useState(false);
     const [testResult, setTestResult] = useState("");
+    // 換了正在編輯的內容後，之前那次試呼叫晚到的結果不能再顯示
+    const testSeq = useRef(0);
+    const testOwner = useRef("");
+    // 同名要覆蓋掉別件時，先停下來問
+    const [overwriting, setOverwriting] = useState<MixConnector | null>(null);
 
     useEffect(() => {
         const refresh = () => setList(loadMixConnectors());
@@ -71,10 +81,20 @@ export function MixConnectorSheet({ onClose, onToast }: { onClose: () => void; o
         return () => window.removeEventListener(MIX_CONNECTORS_UPDATED_EVENT, refresh);
     }, []);
 
+    const clearTest = () => {
+        testSeq.current += 1;
+        setTesting(false);
+        setTestResult("");
+    };
+
     const openEditor = (connector?: MixConnector) => {
         setDraft(draftOf(connector));
         setError("");
-        setTestResult("");
+        clearTest();
+        // 試呼叫的參數不帶到別件聯結器上；重開同一件保留
+        const owner = connector?.id ?? "";
+        if (testOwner.current !== owner) setTestParams(DEFAULT_TEST_PARAMS);
+        testOwner.current = owner;
     };
 
     const applyPreset = (presetId: string) => {
@@ -93,6 +113,7 @@ export function MixConnectorSheet({ onClose, onToast }: { onClose: () => void; o
             preset: preset.id,
         });
         setError("");
+        clearTest();
     };
 
     const toConnector = (): MixConnector | { err: string } => {
@@ -106,6 +127,8 @@ export function MixConnectorSheet({ onClose, onToast }: { onClose: () => void; o
         } catch {
             return { err: "地址要是完整的 http(s) 連結。" };
         }
+        const badLine = findBadMixConnectorHeaderLine(draft.headersText);
+        if (badLine) return { err: `請求標頭第 ${badLine} 行格式不對，要寫成「名字: 值」。` };
         return {
             id: draft.id,
             name,
@@ -125,6 +148,12 @@ export function MixConnectorSheet({ onClose, onToast }: { onClose: () => void; o
         const connector = toConnector();
         if ("err" in connector) { setError(connector.err); return; }
         const clash = list.find((c) => c.name === connector.name && c.id !== connector.id);
+        if (clash) { setOverwriting(connector); return; }
+        commit(connector);
+    };
+
+    const commit = (connector: MixConnector) => {
+        const clash = list.find((c) => c.name === connector.name && c.id !== connector.id);
         saveMixConnector(connector);
         setList(loadMixConnectors());
         setDraft(null);
@@ -136,7 +165,7 @@ export function MixConnectorSheet({ onClose, onToast }: { onClose: () => void; o
         if ("err" in connector) { setError(connector.err); return; }
         let params: unknown;
         try {
-            params = JSON.parse(testParams || "{}");
+            params = JSON.parse(testParams.trim() || "{}");
         } catch {
             setError("試呼叫的參數不是合法 JSON。");
             return;
@@ -146,15 +175,15 @@ export function MixConnectorSheet({ onClose, onToast }: { onClose: () => void; o
         setError("");
         setTesting(true);
         setTestResult("請求中…");
+        const seq = ++testSeq.current;
         try {
             const result = await runMixConnector(connector, normalized.params);
+            if (seq !== testSeq.current) return;
             if (!result.ok) { setTestResult(`失敗：${result.error}`); return; }
-            const preview = typeof result.data === "string"
-                ? result.data.slice(0, 300)
-                : JSON.stringify(result.data).slice(0, 300);
-            setTestResult(`HTTP ${result.status} · ${preview}${preview.length >= 300 ? "…" : ""}`);
+            const full = typeof result.data === "string" ? result.data : JSON.stringify(result.data) ?? "";
+            setTestResult(`HTTP ${result.status} · ${clipText(full, 300)}${full.length > 300 ? "…" : ""}`);
         } finally {
-            setTesting(false);
+            if (seq === testSeq.current) setTesting(false);
         }
     };
 
@@ -179,7 +208,7 @@ export function MixConnectorSheet({ onClose, onToast }: { onClose: () => void; o
                                             <span className="mix-conn-icon"><Plug size={15} /></span>
                                             <span className="mix-conn-main">
                                                 <span className="mix-conn-name">{connector.name}</span>
-                                                <span className="mix-conn-sub">{connector.note || connector.url}</span>
+                                                <span className="mix-conn-sub">{connector.note || maskMixUrlSecrets(connector.url)}</span>
                                                 {maskSecrets(connector.headers) ? <span className="mix-conn-sub">{maskSecrets(connector.headers)}</span> : null}
                                             </span>
                                             <span
@@ -208,9 +237,8 @@ export function MixConnectorSheet({ onClose, onToast }: { onClose: () => void; o
                                         key={preset.id}
                                         onClick={() => {
                                             const built = preset.build();
+                                            openEditor();
                                             setDraft({ ...draftOf(), name: built.name, note: built.note ?? "", url: built.url, method: built.method, headersText: formatMixConnectorHeaders(built.headers), body: built.body, response: built.response, preset: preset.id });
-                                            setError("");
-                                            setTestResult("");
                                         }}
                                     >
                                         {preset.label}
@@ -304,6 +332,16 @@ export function MixConnectorSheet({ onClose, onToast }: { onClose: () => void; o
                     )}
                 </div>
             </div>
+            {overwriting ? (
+                <MixConfirm
+                    title={`已經有叫「${overwriting.name}」的聯結器`}
+                    body="儲存後原來那一件會被換掉，裡面填的地址和金鑰也一起不見。"
+                    confirmText="覆蓋"
+                    tone="danger"
+                    onConfirm={() => { setOverwriting(null); commit(overwriting); }}
+                    onCancel={() => setOverwriting(null)}
+                />
+            ) : null}
             {removing ? (
                 <MixConfirm
                     title={`刪除聯結器「${removing.name}」？`}

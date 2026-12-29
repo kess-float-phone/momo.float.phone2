@@ -5,6 +5,8 @@
 // 各挑一件調成「特調」，特調可命名儲存/分享。對局 = 角色卡 + 特調的一次執行。
 // 本檔案只定義資料形狀，裝配見 assembler.ts，存取見 storage.ts。
 
+import { clipText } from "../clip-text";
+
 /** 材料種類（槽位一一對應） */
 export type MixMaterialKind =
     | "character" // 角色卡
@@ -127,7 +129,7 @@ export function normalizeMixTags(value: unknown): string[] {
     const out: string[] = [];
     for (const item of value) {
         if (typeof item !== "string") continue;
-        const tag = item.trim().replace(/\s+/g, " ").slice(0, MIX_TAG_LEN);
+        const tag = clipText(item.trim().replace(/\s+/g, " "), MIX_TAG_LEN);
         if (!tag || out.includes(tag)) continue;
         out.push(tag);
         if (out.length >= MIX_TAG_MAX) break;
@@ -449,22 +451,23 @@ export function normalizeMixPanelLayout(value: unknown): MixPanelLayout | undefi
     const h = clampNum(record.h, MIX_PANEL_MIN_H, 100, 30);
     // 允許負數與超過 100：面板可以有一部分在畫面外，只要留得下 KEEP_IN 那一塊
     const x = clampNum(record.x, MIX_PANEL_KEEP_IN - w, 100 - MIX_PANEL_KEEP_IN, 4);
-    const y = clampNum(record.y, MIX_PANEL_KEEP_IN - h, 100 - MIX_PANEL_KEEP_IN, 12);
+    // 比 KEEP_IN 還矮的面板仍可貼著頂端
+    const y = clampNum(record.y, Math.min(0, MIX_PANEL_KEEP_IN - h), 100 - MIX_PANEL_KEEP_IN, 12);
     const layout: MixPanelLayout = { x, y, w, h };
     if (record.autoHeight === true) layout.autoHeight = true;
-    if (record.drag !== false) layout.drag = true;
+    layout.drag = record.drag !== false;
     if (record.resize === true) layout.resize = true;
     layout.chrome = record.chrome === "none" ? "none" : "bar";
     layout.plate = record.plate !== false;
     const design = clampNum(record.designWidth, 120, 1600, 0);
     if (design) layout.designWidth = Math.round(design);
     const z = clampNum(record.z, 0, MIX_PANEL_MAX_Z, 0);
-    if (z) layout.z = z;
+    if (Math.round(z)) layout.z = Math.round(z);
     if (record.collapsed === true) layout.collapsed = true;
     if (typeof record.slot === "string" && record.slot !== "float" && (MIX_PANEL_SLOTS as readonly string[]).includes(record.slot)) {
         layout.slot = record.slot as MixPanelSlot;
     }
-    if (typeof record.icon === "string" && record.icon.trim()) layout.icon = record.icon.trim().slice(0, 4);
+    if (typeof record.icon === "string" && record.icon.trim()) layout.icon = clipText(record.icon.trim(), 4);
     return layout;
 }
 
@@ -582,9 +585,9 @@ export function normalizeMixDialogueButton(value: unknown): MixDialogueButton | 
     const record = value as Record<string, unknown>;
     const rawIcon = typeof record.icon === "string" ? record.icon.trim() : "";
     // 內建名字整個留下（"speaker" 截成 "spea" 就畫不出圖示了）；emoji / 單字最多四個字元
-    const icon = (MIX_DIALOGUE_ICON_NAMES as readonly string[]).includes(rawIcon.toLowerCase()) ? rawIcon.toLowerCase() : rawIcon.slice(0, 4);
+    const icon = (MIX_DIALOGUE_ICON_NAMES as readonly string[]).includes(rawIcon.toLowerCase()) ? rawIcon.toLowerCase() : clipText(rawIcon, 4);
     if (!icon) return undefined;
-    const title = typeof record.title === "string" ? record.title.trim().slice(0, 24) : "";
+    const title = typeof record.title === "string" ? clipText(record.title.trim(), 24) : "";
     return title ? { icon, title } : { icon };
 }
 

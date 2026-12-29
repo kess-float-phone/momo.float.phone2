@@ -41,7 +41,12 @@ const MIX_FACTORY_FIXES = new Map([
     ["以小說正文的形式輸出，第三人稱敘述，每輪 2~4 個自然段，段落之間空一行。", MIX_GLASS_LEAD],
 ]);
 export function upgradeMixFactoryText(text: string): string {
-    return text.split("\n").map(line => MIX_FACTORY_FIXES.get(line) ?? line).join("\n");
+    // CRLF 的行尾先拿掉再比對，換完照原樣接回去
+    return text.split("\n").map(line => {
+        const bare = line.endsWith("\r") ? line.slice(0, -1) : line;
+        const fixed = MIX_FACTORY_FIXES.get(bare);
+        return fixed === undefined ? line : fixed + line.slice(bare.length);
+    }).join("\n");
 }
 
 /** 官方基底：扮演總綱 */
@@ -132,25 +137,43 @@ export function createBuiltinReader(): MixMechanismMaterial {
             "(function(){",
             "  // 對白按鈕由程式碼登記：每句對白後一顆喇叭",
             "  window.mix.dialogueButton({ icon: 'speaker', title: '朗讀這句' });",
-            "  var playingId='', cache={}, cacheKeys=[];",
+            "  var playingId='', playingText='', wantId='', wantText='';",
+            "  var cache=Object.create(null), cacheKeys=[], pending=Object.create(null);",
             "  function hexToBytes(hex){",
             "    var n=hex.length>>1, bytes=new Uint8Array(n);",
             "    for(var i=0;i<n;i++) bytes[i]=parseInt(hex.substr(i*2,2),16);",
             "    return bytes;",
             "  }",
             "  function remember(text,bytes){ cache[text]=bytes; cacheKeys.push(text); if(cacheKeys.length>30) delete cache[cacheKeys.shift()]; }",
-            "  function play(id,bytes){ playingId=id; window.mix.play(id, bytes, 'audio/mpeg'); }",
+            "  function play(id,text,bytes){ wantId=''; wantText=''; playingId=id; playingText=text; window.mix.play(id, bytes, 'audio/mpeg'); }",
+            "  // 放完了：下次再點同一句要重放，不是停止",
+            "  window.onMixPlayEnd=function(id){ if(playingId===id) playingId=''; };",
+            "  // 合成沒成：只有還在等這句時才收掉等待",
+            "  function failed(text,message){",
+            "    delete pending[text];",
+            "    if(wantText===text){ window.mix.mark(wantId,''); wantId=''; wantText=''; }",
+            "    window.mix.toast(message);",
+            "  }",
             "  window.onMixDialogue=function(e){",
             "    var id=e.id, text=String(e.text||'').trim();",
             "    if(!text) return;",
-            "    if(playingId===id){ playingId=''; window.mix.stop(); window.mix.mark(id,''); return; }",
-            "    if(cache[text]){ play(id,cache[text]); return; }",
+            "    if(wantId&&wantId!==id) window.mix.mark(wantId,'');",
+            "    if(playingId===id&&playingText===text){ playingId=''; wantId=''; wantText=''; window.mix.stop(); window.mix.mark(id,''); return; }",
+            "    wantId=id; wantText=text;",
+            "    if(cache[text]){ play(id,text,cache[text]); return; }",
             "    window.mix.mark(id,'busy');",
-            "    window.mix.call('tts',{ text:text.slice(0,2000) }).then(function(r){",
+            "    if(pending[text]) return;",
+            "    pending[text]=true;",
+            "    // 切在表情中間時整顆不要",
+            "    window.mix.call('tts',{ text:text.slice(0,2000).replace(/[\\uD800-\\uDBFF]$/,'') }).then(function(r){",
             "      var d=r.data||{}; var hex=d.data&&d.data.audio;",
-            "      if(!hex){ var m=(d.base_resp&&d.base_resp.status_msg)||('介面返回 '+r.status); window.mix.mark(id,''); window.mix.toast('合成失敗：'+m); return; }",
-            "      var bytes=hexToBytes(hex); remember(text,bytes); play(id,bytes);",
-            "    }).catch(function(err){ window.mix.mark(id,''); window.mix.toast(err.missing?'先到酒櫃「聯結器」裡建一個叫 tts 的聯結器':('朗讀失敗：'+err.message)); });",
+            "      if(!hex){ failed(text,'合成失敗：'+((d.base_resp&&d.base_resp.status_msg)||('介面返回 '+r.status))); return; }",
+            "      if(hex.length%2||/[^0-9a-fA-F]/.test(hex)){ failed(text,'合成失敗：介面回傳的音訊無效'); return; }",
+            "      delete pending[text];",
+            "      var bytes=hexToBytes(hex); remember(text,bytes);",
+            "      // 期間改點了別句就只存起來，不搶著播",
+            "      if(wantText===text) play(wantId,text,bytes);",
+            "    }).catch(function(err){ failed(text,err.missing?'先到酒櫃「聯結器」裡建一個叫 tts 的聯結器':('朗讀失敗：'+err.message)); });",
             "  };",
             "})();",
             "</script>",

@@ -127,7 +127,15 @@ export function parseMixCardFreeformText<K extends MixCardFieldKey>(
             continue;
         }
         const normalized = normalizeHeading(section.heading);
-        if (normalized === nameHeading) continue;
+        if (normalized === nameHeading) {
+            // 第一行是角色名（卡名另外提供，丟掉）；同一節裡接著寫的其他內容要留下
+            const more = body.split("\n").slice(1).join("\n").trim();
+            if (more) {
+                unmatched += 1;
+                rest.push(more);
+            }
+            continue;
+        }
         const key = lookup.get(normalized);
         if (key) {
             push(key, body);
@@ -158,6 +166,19 @@ export function mixCardTextHasNameHeading(text: string): boolean {
     });
 }
 
+/** 寫了 ## 角色名 卻沒填內文的，把卡名補在標題底下；有內文的原樣 */
+export function fillMixCardNameHeading(text: string, charName: string): string {
+    const lines = text.split("\n");
+    const nameHeading = normalizeHeading(MIX_CARD_NAME_LABEL);
+    for (let i = 0; i < lines.length; i++) {
+        const m = /^##\s+(.+?)\s*$/.exec(lines[i]);
+        if (!m || normalizeHeading(m[1]) !== nameHeading) continue;
+        const next = lines.slice(i + 1).find((line) => line.trim());
+        if (next === undefined || /^##\s/.test(next)) lines.splice(i + 1, 0, charName);
+    }
+    return lines.join("\n");
+}
+
 /**
  * 把卡歸一到它宣告的模式：一框式清空九個欄位（正文只認 profileText/worldText），
  * 表單式清掉兩段正文。給儲存/匯入/工具寫入統一用，避免兩套資料並存後各讀各的。
@@ -173,11 +194,12 @@ export function normalizeMixCardProfile<T extends MixCharacterCard>(card: T): T 
         if (!next.profileText) delete next.profileText;
         if (!next.worldText) delete next.worldText;
     } else {
-        const hasFields = MIX_CARD_FIELD_KEYS.some((key) => card[key]?.trim());
-        if (!hasFields) {
-            const profile = parseMixCardFreeformText(card.profileText ?? "", MIX_CARD_PROFILE_FIELDS, MIX_CARD_PROFILE_FALLBACK).values;
-            const world = parseMixCardFreeformText(card.worldText ?? "", MIX_CARD_WORLD_FIELDS, MIX_CARD_WORLD_FALLBACK).values;
-            Object.assign(next, profile, world);
+        // 兩段各看各的：角色資料已有分框、世界觀卻只在整段正文裡時，世界觀也要換算過來
+        if (!MIX_CARD_PROFILE_FIELDS.some((f) => card[f.key]?.trim())) {
+            Object.assign(next, parseMixCardFreeformText(card.profileText ?? "", MIX_CARD_PROFILE_FIELDS, MIX_CARD_PROFILE_FALLBACK).values);
+        }
+        if (!MIX_CARD_WORLD_FIELDS.some((f) => card[f.key]?.trim())) {
+            Object.assign(next, parseMixCardFreeformText(card.worldText ?? "", MIX_CARD_WORLD_FIELDS, MIX_CARD_WORLD_FALLBACK).values);
         }
         delete next.profileMode;
         delete next.profileText;

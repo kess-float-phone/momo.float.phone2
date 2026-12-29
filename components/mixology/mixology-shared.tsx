@@ -57,7 +57,7 @@ export function AuthorAvatar({ name, avatar, size = 32 }: { name?: string; avata
         // eslint-disable-next-line @next/next/no-img-element
         return <img className="mix-avatar" src={avatar} alt={display} style={{ width: size, height: size }} />;
     }
-    return <span className="mix-avatar-fallback" style={{ width: size, height: size, fontSize: Math.round(size * 0.48) }}>{display.slice(0, 1)}</span>;
+    return <span className="mix-avatar-fallback" style={{ width: size, height: size, fontSize: Math.round(size * 0.48) }}>{Array.from(display)[0]}</span>;
 }
 
 export function formatMixTime(ts: number): string {
@@ -337,12 +337,12 @@ export function MaterialDetail({ material }: { material: MixMaterial }) {
                 <MixPreviewInline
                     label="試跑規則"
                     guide={false}
-                    target={{ kind: "filter", rules: material.rules }}
-                    disabled={!material.rules.length}
+                    target={{ kind: "filter", rules: material.rules ?? [] }}
+                    disabled={!material.rules?.length}
                 />
                 <DetailField
-                    label={`清洗規則 · ${material.rules.length} 條`}
-                    value={material.rules
+                    label={`清洗規則 · ${material.rules?.length ?? 0} 條`}
+                    value={(material.rules ?? [])
                         .map((r, i) => `${i + 1}.（${r.mode === "display" ? "僅顯示" : "進上下文"}）/${r.find}/ → ${r.replace || "（刪除）"}`)
                         .join("\n")}
                     code

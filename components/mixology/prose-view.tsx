@@ -89,7 +89,9 @@ function renderParagraph(paragraph: MixProseParagraph, key: number, dialogue?: M
                 if (!quoted || !dialogue?.actions.length) return body;
                 // 對白後面跟機括的按鈕：文字去掉「」遞給機括
                 const segmentId = `${dialogue.idPrefix}${key}-${i}`;
-                const said = segment.text.replace(/^「/, "").replace(/」$/, "");
+                // 照畫面上看到的字遞出去，強調用的波浪號不要念出來
+                const shown = segment.inner ? segment.inner.map((run) => run.text).join("") : segment.text;
+                const said = shown.replace(/^「/, "").replace(/」$/, "");
                 return (
                     <span key={i}>
                         {body}

@@ -59,6 +59,8 @@ class TrustedInstance {
     readonly hooks = new Map<HookName, (payload: unknown) => unknown>();
     /** 坑位登記有變化 / 程式碼要求重掛時 +1，坑位元件據此重新掛載 */
     version = 0;
+    /** 被對局頁認領的次數：收攤期間又進場的例項靠它認出來 */
+    claims = 0;
     readonly listeners = new Set<() => void>();
     readonly api: Record<string, unknown>;
 
@@ -119,12 +121,46 @@ const keyOf = (sessionId: string, materialId: string) => `${sessionId}::${materi
 export function ensureMixTrusted(sessionId: string, material: MixMechanismMaterial, host: MixTrustedHost): TrustedInstance {
     const key = keyOf(sessionId, material.id);
     const existing = instances.get(key);
-    if (existing && existing.material.updatedAt === material.updatedAt && existing.material.script === material.script) return existing;
+    if (existing && existing.material.updatedAt === material.updatedAt && existing.material.script === material.script) {
+        existing.claims += 1;
+        return existing;
+    }
     if (existing) disposeInstance(existing);
     const instance = new TrustedInstance(sessionId, material, host);
     instances.set(key, instance);
     instance.boot();
+    for (const ready of [...(waiting.get(key) ?? [])]) ready();
     return instance;
+}
+
+const waiting = new Map<string, Set<() => void>>();
+
+/** 等對局頁把這件機括的例項建起來；一直沒建（頁面沒掛上）就放行 */
+export function whenMixTrustedReady(sessionId: string, materialId: string, timeoutMs = 5_000): Promise<void> {
+    const key = keyOf(sessionId, materialId);
+    if (instances.has(key)) return Promise.resolve();
+    return new Promise((resolve) => {
+        const set = waiting.get(key) ?? new Set<() => void>();
+        waiting.set(key, set);
+        const done = () => {
+            clearTimeout(timer);
+            set.delete(done);
+            if (!set.size) waiting.delete(key);
+            resolve();
+        };
+        const timer = setTimeout(done, timeoutMs);
+        set.add(done);
+    });
+}
+
+/** 記下現在在場的例項；回傳的函式只收掉之後沒被重新認領的那些 */
+export function holdMixTrusted(sessionId: string): () => void {
+    const held = [...instances.values()].filter((i) => i.sessionId === sessionId).map((i) => [i, i.claims] as const);
+    return () => {
+        for (const [instance, claims] of held) {
+            if (instances.get(keyOf(sessionId, instance.material.id)) === instance && instance.claims === claims) disposeInstance(instance);
+        }
+    };
 }
 
 function disposeInstance(instance: TrustedInstance): void {

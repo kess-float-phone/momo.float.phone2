@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 
 import { getCurrentAccount } from "@/lib/server/account-auth";
 import { getMixologySupabaseConfig, mixologyRestFetch, uploadMixologyCoverToStorage } from "@/lib/server/mixology-supabase";
-import { normalizeRecipeParts as normalizeParts, validateMechanismPayload, type RecipePartRef } from "@/lib/mixology/hall-parts";
+import { normalizePartCondition, normalizeRecipeParts as normalizeParts, SINGLE_PART_KINDS, validateMechanismPayload, type RecipePartRef } from "@/lib/mixology/hall-parts";
 
 // 獨家特調 · 酒材/配方 API：材料（mixology_items）與配方（mixology_recipes）共用一套路由，
 // type=material|recipe 區分。全部經 service key 直連 Supabase REST，anon 無直讀。
@@ -93,7 +93,7 @@ function isMissingTableError(message: string): boolean {
 async function supabaseFetch<T>(
   path: string,
   init?: RequestInit,
-): Promise<{ ok: true; data: T; status: number } | { ok: false; error: string; status: number }> {
+): Promise<{ ok: true; data: T; status: number; total?: number } | { ok: false; error: string; status: number }> {
   // 特調只走特調庫：mixologyRestFetch 裡沒有主庫 fallback
   const result = await mixologyRestFetch<T>(path, init);
   if (!result.ok && isMissingTableError(result.error)) {
@@ -163,12 +163,17 @@ function normalizeEntry(type: HallType, value: unknown, options: { withPayload?:
   }
   const rawParts = options.withPayload && Array.isArray(record.materials)
     ? record.materials.filter((item): item is Record<string, unknown> => Boolean(item) && typeof item === "object")
-      .map(item => ({
-        id: cleanText(item.id, 160),
-        kind: cleanText(item.kind, 20),
-        name: cleanText(item.name, 80),
-        ...(item.builtin === true ? { builtin: true } : {}),
-      }))
+      .map(item => {
+        const kind = cleanText(item.kind, 20);
+        const when = SINGLE_PART_KINDS.includes(kind) ? undefined : normalizePartCondition(item.when);
+        return {
+          id: cleanText(item.id, 160),
+          kind,
+          name: cleanText(item.name, 80),
+          ...(item.builtin === true ? { builtin: true } : {}),
+          ...(when ? { when } : {}),
+        };
+      })
       .filter(part => part.id && part.name && (MATERIAL_KINDS as readonly string[]).includes(part.kind))
     : undefined;
   return {
@@ -181,19 +186,19 @@ function normalizeEntry(type: HallType, value: unknown, options: { withPayload?:
 }
 
 /** 配方詳情聯表：把雲端引用換成酒材條目的完整內容，下架的標 gone */
-async function hydrateRecipeParts(entry: Record<string, unknown>): Promise<void> {
+async function hydrateRecipeParts(entry: Record<string, unknown>): Promise<{ error: string; status: number } | null> {
   const parts = Array.isArray(entry.parts) ? entry.parts as Array<Record<string, unknown>> : [];
   const cloudIds = [...new Set(parts.filter(p => p.builtin !== true).map(p => String(p.id)))];
-  if (cloudIds.length === 0) return;
+  if (cloudIds.length === 0) return null;
   const result = await supabaseFetch<unknown[]>(
     `mixology_items?id=in.(${cloudIds.map(encodeFilter).join(",")})&deleted_at=is.null&select=${ITEM_COLUMNS}`,
   );
+  // 查不到不等於下架：整份回錯誤讓她重試，別把每一味都標成 gone
+  if (!result.ok) return { error: "材料暫時載入不了，請稍後再試。", status: result.status };
   const found = new Map<string, Record<string, unknown>>();
-  if (result.ok) {
-    for (const item of result.data) {
-      const normalized = normalizeEntry("material", item, { withPayload: true });
-      if (normalized) found.set(normalized.id as string, normalized);
-    }
+  for (const item of result.data) {
+    const normalized = normalizeEntry("material", item, { withPayload: true });
+    if (normalized) found.set(normalized.id as string, normalized);
   }
   entry.parts = parts.map(part => {
     if (part.builtin === true) return part;
@@ -204,11 +209,14 @@ async function hydrateRecipeParts(entry: Record<string, unknown>): Promise<void>
       id: item.id,
       kind: item.kind,
       name: item.name,
+      ...(part.when ? { when: part.when } : {}),
+      authorId: item.authorId,
       authorName: item.authorName,
       authorAvatar: item.authorAvatar,
       material: { ...(payload as Record<string, unknown>), id: item.id, kind: item.kind, name: item.name },
     };
   });
+  return null;
 }
 
 async function annotateMine(type: HallType, entries: Record<string, unknown>[], userId: string): Promise<void> {
@@ -224,8 +232,22 @@ async function annotateMine(type: HallType, entries: Record<string, unknown>[], 
   const likedIds = new Set(likes.ok ? likes.data.map(item => item.target_id).filter(Boolean) : []);
   const savedIds = new Set(saves.ok ? saves.data.map(item => item.target_id).filter(Boolean) : []);
   for (const entry of entries) {
-    entry.likedByMe = likedIds.has(entry.id as string);
-    entry.savedByMe = savedIds.has(entry.id as string);
+    // 讀不到就留空，不能當成「沒按過」回給她
+    if (likes.ok) entry.likedByMe = likedIds.has(entry.id as string);
+    if (saves.ok) entry.savedByMe = savedIds.has(entry.id as string);
+  }
+}
+
+/** 重新數筆數；清單一次最多回 1000 筆，所以請資料庫另外給總數。讀不到回 null。 */
+async function countReactions(table: string, type: HallType, id: string): Promise<number | null> {
+  try {
+    const result = await supabaseFetch<unknown[]>(
+      `${table}?target_type=eq.${type}&target_id=eq.${encodeFilter(id)}&select=user_id`,
+      { headers: { Prefer: "count=exact" } },
+    );
+    return result.ok && Array.isArray(result.data) ? result.total ?? result.data.length : null;
+  } catch {
+    return null;
   }
 }
 
@@ -249,7 +271,10 @@ export async function GET(request: Request) {
       if (!result.ok) return NextResponse.json({ ok: false, error: result.error }, { status: result.status });
       const entry = normalizeEntry(type, result.data[0], { withPayload: true });
       if (!entry) return NextResponse.json({ ok: false, error: "沒有找到這份內容。" }, { status: 404 });
-      if (type === "recipe") await hydrateRecipeParts(entry);
+      if (type === "recipe") {
+        const failed = await hydrateRecipeParts(entry);
+        if (failed) return NextResponse.json({ ok: false, error: failed.error }, { status: failed.status });
+      }
       await annotateMine(type, [entry], userId);
       // 瀏覽量 +1（盡力而為，不阻塞返回）
       void supabaseFetch<unknown[]>(
@@ -568,15 +593,22 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ ok: false, error: "unknown_action" }, { status: 400 });
     }
 
-    const update = await supabaseFetch<unknown[]>(
-      `${table}?id=eq.${encodeFilter(id)}&deleted_at=is.null&select=id`,
-      {
-        method: "PATCH",
-        headers: { Prefer: "return=minimal" },
-        body: JSON.stringify({ like_count: likeCount, save_count: saveCount }),
-      },
-    );
-    if (!update.ok) return NextResponse.json({ ok: false, error: update.error }, { status: update.status });
+    // 讚或收藏已經存好了：總數重新數、只寫這次動到的那一欄；寫不回去也要回成功，
+    // 不然她再按一次會變成取消
+    const isLike = action === "toggle_like";
+    const counted = await countReactions(isLike ? "mixology_likes" : "mixology_saves", type, id);
+    if (counted !== null) {
+      if (isLike) likeCount = counted;
+      else saveCount = counted;
+      await supabaseFetch<unknown[]>(
+        `${table}?id=eq.${encodeFilter(id)}&deleted_at=is.null&select=id`,
+        {
+          method: "PATCH",
+          headers: { Prefer: "return=minimal" },
+          body: JSON.stringify(isLike ? { like_count: likeCount } : { save_count: saveCount }),
+        },
+      ).catch(() => null);
+    }
     return NextResponse.json({ ok: true, liked, saved, likeCount, saveCount });
   } catch (err) {
     return NextResponse.json({ ok: false, error: formatSupabaseError(err) }, { status: getMixologySupabaseConfig() ? 400 : 503 });

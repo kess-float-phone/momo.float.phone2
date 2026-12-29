@@ -113,6 +113,19 @@ export function validateMechanismPayload(payload: unknown): string | null {
     return null;
 }
 
+/** 條件超過上限時，裁掉或丟掉都會讓別人拿到不一樣的出現時機，所以要擋下來講清楚 */
+function partConditionOverflows(value: unknown): boolean {
+    if (!value || typeof value !== "object") return false;
+    const record = value as Record<string, unknown>;
+    const longer = (text: unknown, max: number) => cleanText(text, Infinity).length > max;
+    if (record.type === "turn") return Number(record.after) >= 10000;
+    if (record.type === "var") return longer(record.name, 40) || longer(record.value, 80);
+    if (record.type === "keyword" && Array.isArray(record.words)) {
+        return record.words.filter((word) => cleanText(word, 1)).length > 12 || record.words.some((word) => longer(word, 40));
+    }
+    return false;
+}
+
 /** 校驗並清洗配方槽位引用；不合法返回錯誤碼 */
 export function normalizeRecipeParts(
     value: unknown,
@@ -135,6 +148,9 @@ export function normalizeRecipeParts(
         const used = kindCount.get(kind) ?? 0;
         if (SINGLE_PART_KINDS.includes(kind) && used >= 1) return { error: "too_many_parts_in_kind" };
         kindCount.set(kind, used + 1);
+        if (!SINGLE_PART_KINDS.includes(kind) && partConditionOverflows(record.when)) {
+            return { error: `「${name}」的出現條件超過上限（輪數最多 9999、關鍵詞最多 12 個且每個 40 字、變數名 40 字、比較值 80 字），改短後再分享。` };
+        }
         // 角色卡與面具不設條件；其餘按白名單重建，非法就當沒條件
         const when = SINGLE_PART_KINDS.includes(kind) ? undefined : normalizePartCondition(record.when);
         const base: RecipePartRef = builtin ? { id, kind, name, builtin: true } : { id, kind, name };

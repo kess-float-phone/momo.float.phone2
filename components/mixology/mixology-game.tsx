@@ -23,7 +23,7 @@ import { KindGlyph, MixConfirm } from "./mixology-shared";
 import { MixTicketFrame } from "./ticket-frame";
 import { audioToBlob, MixMechanismInline, MixMechanismPanel, sendMixDialogue } from "./mechanism-panel";
 import { MixTrustedSlot } from "./trusted-slot";
-import { disposeMixTrusted, disposeMixTrustedForMaterial, ensureMixTrusted, sendMixTrustedDialogue, type MixTrustedHost } from "@/lib/mixology/trusted-runtime";
+import { disposeMixTrustedForMaterial, ensureMixTrusted, sendMixTrustedDialogue, type MixTrustedHost } from "@/lib/mixology/trusted-runtime";
 import { normalizeMixConnectorParams, runMixConnector, takeMixConnectorQuota } from "@/lib/mixology/connectors";
 import { playMixAudio, primeMixAudio, stopMixAudio } from "@/lib/mixology/audio-player";
 
@@ -282,10 +282,10 @@ export function MixologyGame({ sessionId, onBack, onToast, onBusyChange }: GameP
         }
         // 裝飾與濾網是累加型：條件命中的幾件按順序疊加 / 串聯
         const garnishCss = (active.garnish ?? [])
-            .map((m) => (m.kind === "garnish" ? m.css.trim() : ""))
+            .map((m) => (m.kind === "garnish" ? m.css?.trim() ?? "" : ""))
             .filter(Boolean)
             .join("\n\n");
-        const filterRules = (active.filter ?? []).flatMap((m) => (m.kind === "filter" ? m.rules : []));
+        const filterRules = (active.filter ?? []).flatMap((m) => (m.kind === "filter" ? m.rules ?? [] : []));
         return {
             cover: character?.cover ?? "",
             tickets,
@@ -444,7 +444,7 @@ export function MixologyGame({ sessionId, onBack, onToast, onBusyChange }: GameP
         if ((slot === "header" || slot === "inputbar-left" || slot === "inputbar-right") && !(getMixSession(sessionId)?.panelOpen?.[materialId])) {
             toggleDock(materialId);
         }
-        sendMixDialogue(materialId, { id: segmentId, text, turnId });
+        sendMixDialogue(materialId, { id: segmentId, text, turnId }, sessionId);
     }, [panels, trustedMechanisms, sessionId, toggleDock]);
     const dialogueFor = useCallback((turnId: string): MixProseDialogue | undefined => {
         if (!dialogueActions.length) return undefined;
@@ -736,7 +736,6 @@ export function MixologyGame({ sessionId, onBack, onToast, onBusyChange }: GameP
     useEffect(() => {
         for (const material of trustedMechanisms) ensureMixTrusted(sessionId, material, trustedHost);
     }, [sessionId, trustedMechanisms, trustedHost]);
-    useEffect(() => () => disposeMixTrusted(sessionId), [sessionId]);
 
     /** 給坑位元件的公共引數 */
     const trustedBase = session
@@ -861,7 +860,7 @@ export function MixologyGame({ sessionId, onBack, onToast, onBusyChange }: GameP
         ta.value = turn.text;
         document.body.appendChild(ta);
         ta.select();
-        try { document.execCommand("copy"); done(); } catch { onToast("複製失敗"); }
+        try { if (document.execCommand("copy")) done(); else onToast("複製失敗"); } catch { onToast("複製失敗"); }
         document.body.removeChild(ta);
     };
 
@@ -926,14 +925,16 @@ export function MixologyGame({ sessionId, onBack, onToast, onBusyChange }: GameP
     const saveEdit = () => {
         if (!editing) return;
         const target = session.turns.find((t) => t.id === editing.id);
-        setEditing(null);
         try {
             editMixTurn(sessionId, editing.id, editing.draft);
             setSession(getMixSession(sessionId));
         } catch (error) {
+            // 存不進去（空白、那一條剛被收回）就把編輯框連同打好的字留著
+            setSession(getMixSession(sessionId));
             onToast(error instanceof Error ? error.message : "儲存失敗");
             return;
         }
+        setEditing(null);
         // 編輯的是玩家發言：直接續生成新回覆；編輯角色回覆則到此為止
         if (target?.role === "user") {
             void run((signal, _commit, onDelta) => regenerateMixTail(sessionId, signal, onDelta));
@@ -1012,7 +1013,9 @@ export function MixologyGame({ sessionId, onBack, onToast, onBusyChange }: GameP
 
     /** 寫回槽位；next 為空就把這一格清掉 */
     const writeSlot = (kind: MixMaterialKind, next: MixSlotEntry[]) => {
-        const base = kind === "ticket" || kind === "encore" ? stampRetiringSkin(session, kind) : session;
+        // 寫回前重讀：畫面上的 session 可能落後於引擎剛寫進去的回覆
+        const stored = getMixSession(sessionId) ?? session;
+        const base = kind === "ticket" || kind === "encore" ? stampRetiringSkin(stored, kind) : stored;
         const slots = { ...base.recipe.slots };
         if (next.length) slots[kind] = next;
         else delete slots[kind];
@@ -1097,7 +1100,7 @@ export function MixologyGame({ sessionId, onBack, onToast, onBusyChange }: GameP
     const [bgTuneOpen, setBgTuneOpen] = useState(false);
     const bgTune = session.bgTune ?? { mask: 0, blur: 0 };
     const setBgTune = (next: { mask: number; blur: number }) => {
-        const updated: MixSession = { ...session, bgTune: next };
+        const updated: MixSession = { ...(getMixSession(sessionId) ?? session), bgTune: next };
         saveMixSession(updated);
         setSession(updated);
     };
@@ -1175,6 +1178,7 @@ export function MixologyGame({ sessionId, onBack, onToast, onBusyChange }: GameP
                     {slotGroups.header.filter(({ material }) => dockOpen[material.id]).map(({ material, layout }) => (
                         <MixMechanismInline
                             key={material.id}
+                            sessionId={sessionId}
                             materialId={material.id}
                             name={material.name}
                             html={material.panelHtml ?? ""}
@@ -1210,6 +1214,7 @@ export function MixologyGame({ sessionId, onBack, onToast, onBusyChange }: GameP
                 {slotGroups["flow-top"].map(({ material, layout }) => (
                     <div className="mix-flow-panel" data-at="top" key={material.id}>
                         <MixMechanismInline
+                            sessionId={sessionId}
                             materialId={material.id}
                             name={material.name}
                             html={material.panelHtml ?? ""}
@@ -1294,6 +1299,7 @@ export function MixologyGame({ sessionId, onBack, onToast, onBusyChange }: GameP
                 {slotGroups["flow-bottom"].map(({ material, layout }) => (
                     <div className="mix-flow-panel" data-at="bottom" key={material.id}>
                         <MixMechanismInline
+                            sessionId={sessionId}
                             materialId={material.id}
                             name={material.name}
                             html={material.panelHtml ?? ""}
@@ -1322,6 +1328,7 @@ export function MixologyGame({ sessionId, onBack, onToast, onBusyChange }: GameP
                     {slotGroups.hidden.map(({ material }) => (
                         <MixMechanismInline
                             key={material.id}
+                            sessionId={sessionId}
                             materialId={material.id}
                             name={material.name}
                             html={material.panelHtml ?? ""}
@@ -1350,6 +1357,7 @@ export function MixologyGame({ sessionId, onBack, onToast, onBusyChange }: GameP
                     {slotGroups.float.map(({ material, layout }) => (
                         <MixMechanismPanel
                             key={material.id}
+                            sessionId={sessionId}
                             materialId={material.id}
                             name={material.name}
                             layout={layout}
@@ -1373,6 +1381,7 @@ export function MixologyGame({ sessionId, onBack, onToast, onBusyChange }: GameP
                     {[...slotGroups["inputbar-left"], ...slotGroups["inputbar-right"]].filter(({ material }) => dockOpen[material.id]).map(({ material, layout }) => (
                         <MixMechanismInline
                             key={material.id}
+                            sessionId={sessionId}
                             materialId={material.id}
                             name={material.name}
                             html={material.panelHtml ?? ""}
@@ -1421,7 +1430,8 @@ export function MixologyGame({ sessionId, onBack, onToast, onBusyChange }: GameP
                     value={input}
                     onChange={(e) => setInput(e.target.value)}
                     onKeyDown={(e) => {
-                        if (e.key === "Enter" && !e.shiftKey) {
+                        // 組字中的 Enter 是選字，不是送出
+                        if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && e.keyCode !== 229) {
                             e.preventDefault();
                             handleSend();
                         }
@@ -1698,7 +1708,7 @@ export function MixologyGame({ sessionId, onBack, onToast, onBusyChange }: GameP
                 return (
                     <div className="mix-sheet-mask" ref={editMaskRef} onClick={() => {
                         // 改過就不收，免得手滑點到旁邊整段白改；要放棄按「取消」
-                        if (!editingTurn || editing.draft === mixTurnRawText(editingTurn)) setEditing(null);
+                        if (editingTurn && editing.draft === mixTurnRawText(editingTurn)) setEditing(null);
                     }}>
                         <div className="mix-sheet" onClick={(e) => e.stopPropagation()}>
                             <div className="mix-sheet-head">

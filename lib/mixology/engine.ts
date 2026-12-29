@@ -48,11 +48,100 @@ import {
 } from "./state";
 import { mergeHookState, type MixHook, type MixHookPayload } from "./mechanism-protocol";
 import { disposeMixSandboxes, runMixHook } from "./mechanism-runtime";
-import { disposeMixTrusted, runMixTrustedHook } from "./trusted-runtime";
+import { holdMixTrusted, runMixTrustedHook, whenMixTrustedReady } from "./trusted-runtime";
 import { isStreamingUnsupportedError } from "../provider-error-text";
 
 export const MIX_PROMPT_APP_ID = "mixology";
 const MIX_PROMPT_TAGS = ["mixology"];
+
+type MixStore = Record<string, Record<string, string>>;
+/** 落杯前機括改動了哪幾格（null = 刪掉），重畫那一輪時要照樣套回去 */
+type MixStoreDelta = Record<string, Record<string, string | null>>;
+/** 回覆輪上另外記的兩樣，只有重畫用得到 */
+type MixEngineTurn = MixTurn & { mechanismIds?: string[]; mechanismBefore?: MixStoreDelta };
+
+const differs = (a: unknown, b: unknown) => JSON.stringify(a) !== JSON.stringify(b);
+
+/** 把 base → latest 之間別人改過的格子疊到 target 上：同一格以別人（玩家手改、面板寫入）為準 */
+function overlayMixChanges<T>(target: Record<string, T> | undefined, base: Record<string, T> | undefined, latest: Record<string, T> | undefined): Record<string, T> {
+    const out: Record<string, T> = { ...(target ?? {}) };
+    for (const key of new Set([...Object.keys(base ?? {}), ...Object.keys(latest ?? {})])) {
+        if (!differs(base?.[key], latest?.[key])) continue;
+        const value = latest?.[key];
+        if (value === undefined) delete out[key];
+        else out[key] = value;
+    }
+    return out;
+}
+
+function overlayMixStore(target: MixStore | undefined, base: MixStore | undefined, latest: MixStore | undefined): MixStore {
+    const out: MixStore = { ...(target ?? {}) };
+    for (const id of new Set([...Object.keys(base ?? {}), ...Object.keys(latest ?? {})])) {
+        if (!differs(base?.[id], latest?.[id])) continue;
+        if (latest?.[id]) out[id] = overlayMixChanges(out[id], base?.[id], latest[id]);
+        else delete out[id];
+    }
+    return out;
+}
+
+function mixStoreDelta(before: MixStore | undefined, after: MixStore | undefined): MixStoreDelta | undefined {
+    const delta: MixStoreDelta = {};
+    for (const [id, bucket] of Object.entries(after ?? {})) {
+        const old = before?.[id] ?? {};
+        const changes: Record<string, string | null> = {};
+        for (const key of new Set([...Object.keys(old), ...Object.keys(bucket)])) {
+            if (old[key] !== bucket[key]) changes[key] = bucket[key] ?? null;
+        }
+        if (Object.keys(changes).length) delta[id] = changes;
+    }
+    return Object.keys(delta).length ? delta : undefined;
+}
+
+function applyMixStoreDelta(store: MixStore, delta: MixStoreDelta | undefined): MixStore {
+    if (!delta) return store;
+    const out = { ...store };
+    for (const [id, changes] of Object.entries(delta)) {
+        const bucket = { ...(out[id] ?? {}) };
+        for (const [key, value] of Object.entries(changes)) {
+            if (value === null) delete bucket[key];
+            else bucket[key] = value;
+        }
+        out[id] = bucket;
+    }
+    return out;
+}
+
+/** 歷史有沒有被動過（撤回、回溯、手改、又發了一句）。面板寫入、換裝蓋戳、濾網重洗不算 */
+function sameMixHistory(a: MixTurn[], b: MixTurn[]): boolean {
+    return a.length === b.length && a.every((t, i) => t.id === b[i].id && (t.rawText ?? t.text) === (b[i].rawText ?? b[i].text));
+}
+
+/** 等過機括或模型之後、寫回之前重讀那一局：刪掉了或歷史變了就不寫 */
+function readUnchangedMix(base: MixSession): MixSession {
+    const latest = getMixSession(base.id);
+    if (!latest) throw new ChatEngineError("這一局已經刪掉了。");
+    if (!sameMixHistory(base.turns, latest.turns)) throw new ChatEngineError("等待時對局改過了，這一次的結果沒有存入。");
+    return latest;
+}
+
+/** base 是動工時讀到的存檔，next 是算完的結果：只把算出來的部分併回現在的存檔 */
+function mergeMixWork(base: MixSession, next: MixSession, latest: MixSession): MixSession {
+    return {
+        ...latest,
+        charName: latest.charName !== base.charName ? latest.charName : next.charName,
+        state: overlayMixChanges(next.state, base.state, latest.state),
+        mechanismStore: overlayMixStore(next.mechanismStore, base.mechanismStore, latest.mechanismStore),
+    };
+}
+
+/** 酒櫃裡改過角色本名的舊局，下一次生成起跟著卡走；卡被刪了照舊用快照 */
+function withCardCharName(session: MixSession): MixSession {
+    const id = mixSlotFirstId(session.recipe.slots, "character");
+    const card = id ? getMixMaterial(id) : null;
+    if (card?.kind !== "character") return session;
+    const charName = card.charName?.trim() || card.name;
+    return charName && charName !== session.charName ? { ...session, charName } : session;
+}
 
 /** 對局用的 API：「各 App 的 API › 獨家特調」；沒設時用全域預設（與原本相同）。 */
 export function resolveMixApiConfig(): ApiConfig | null {
@@ -266,20 +355,31 @@ export function startMixSession(
  * 鉤子是非同步的，讓它在後臺補一筆，跑完再落庫。跑失敗也不影響開局。
  */
 export async function runMixSessionStart(sessionId: string): Promise<void> {
+    // 信任模式的鉤子要等對局頁把例項建起來才登記得到
+    const opening = getMixSession(sessionId);
+    if (!opening) return;
+    const trusted = (pickActiveMixMaterials(resolveMixRecipeMaterials(opening.recipe).entries, buildMixConditionContext(opening)).mechanism ?? [])
+        .filter((m) => m.kind === "mechanism" && m.trusted && m.script?.trim());
+    if (trusted.length) await Promise.all(trusted.map((m) => whenMixTrustedReady(sessionId, m.id)));
     const session = getMixSession(sessionId);
     if (!session) return;
     const result = await runMechanismHooks(session, "sessionStart", {});
     const latest = getMixSession(sessionId);
     if (!latest) return;
-    const nextState = mergeHookState(latest.state ?? {}, result.state);
-    const changed = JSON.stringify(nextState) !== JSON.stringify(latest.state ?? {})
-        || JSON.stringify(result.store) !== JSON.stringify(latest.mechanismStore ?? {});
-    if (!changed) return;
+    const merged = mergeMixWork(session, { ...session, state: mergeHookState(session.state ?? {}, result.state), mechanismStore: result.store }, latest);
+    if (!differs(merged.state, latest.state ?? {}) && !differs(merged.mechanismStore, latest.mechanismStore ?? {})) return;
     // 開場白那一輪也蓋一份快照：一路回溯到開局時，取到的就是開局鉤子跑完的樣子
+    const only = latest.turns.length === 1;
     const turns = latest.turns.map((t, i) => (
-        i === 0 && t.role === "assistant" ? { ...t, mechanismStore: result.store } : t
+        i === 0 && t.role === "assistant"
+            ? {
+                ...t,
+                mechanismStore: only ? merged.mechanismStore : { ...result.store, ...(t.mechanismStoreEdits ?? {}) },
+                ...(Object.keys(result.state).length ? { state: only ? merged.state : mergeHookState(session.state ?? {}, result.state) } : {}),
+            }
+            : t
     ));
-    saveMixSession({ ...latest, turns, state: nextState, mechanismStore: result.store });
+    saveMixSession({ ...merged, turns });
 }
 
 /**
@@ -287,24 +387,22 @@ export async function runMixSessionStart(sessionId: string): Promise<void> {
  * 收攤的返回值只認儲存與記住的值——這時候改正文已經沒有意義了。
  */
 export async function runMixSessionEnd(sessionId: string): Promise<void> {
+    // 只收這一刻在場的信任例項：鉤子跑完前又進場的那一批要留著
+    const releaseTrusted = holdMixTrusted(sessionId);
     const session = getMixSession(sessionId);
     if (session) {
         try {
             const result = await runMechanismHooks(session, "sessionEnd", {});
             const latest = getMixSession(sessionId);
             if (latest) {
-                saveMixSession({
-                    ...latest,
-                    state: mergeHookState(latest.state ?? {}, result.state),
-                    mechanismStore: result.store,
-                });
+                saveMixSession(mergeMixWork(session, { ...session, state: mergeHookState(session.state ?? {}, result.state), mechanismStore: result.store }, latest));
             }
         } catch {
             // 收攤失敗無所謂，沙盒該收還是要收
         }
     }
     disposeMixSandboxes(sessionId);
-    disposeMixTrusted(sessionId);
+    releaseTrusted();
 }
 
 export type MixReplyResult = {
@@ -324,6 +422,8 @@ async function runMechanismHooks(
     hook: MixHook,
     input: { text?: string; raw?: string; ticketRaws?: string[]; encoreRaws?: string[]; edited?: boolean; lastReply?: string },
     roster?: MixMechanismMaterial[],
+    /** 玩家正要發的這一句：還沒落庫，但關鍵詞條件要看得到 */
+    spoken?: string,
 ): Promise<{ text?: string; raw?: string; lastReply?: string; notes: string[]; sections: MixHookSection[]; state: MixState; store: Record<string, Record<string, string>>; roster: MixMechanismMaterial[]; wrote: string[] }> {
     // roster：這一輪的機括名單。生效條件一輪只判一次（落杯前那次），之後
     // 由呼叫方原封傳回來——否則小票一更新記住的值，條件在同一輪裡翻臉，
@@ -331,7 +431,8 @@ async function runMechanismHooks(
     let mechanisms = roster;
     if (!mechanisms) {
         const { entries } = resolveMixRecipeMaterials(session.recipe);
-        const active = pickActiveMixMaterials(entries, buildMixConditionContext(session));
+        const ctx = buildMixConditionContext(session);
+        const active = pickActiveMixMaterials(entries, spoken ? { ...ctx, recentTexts: [spoken, ...ctx.recentTexts] } : ctx);
         mechanisms = (active.mechanism ?? []).filter((m): m is MixMechanismMaterial => m.kind === "mechanism");
     }
     const store = { ...(session.mechanismStore ?? {}) };
@@ -383,9 +484,9 @@ async function runMechanismHooks(
 async function runBeforeSendHooks(session: MixSession, text?: string): Promise<{ session: MixSession; text?: string; note?: string; sections: MixHookSection[]; roster: MixMechanismMaterial[]; lastReply?: string }> {
     // 最近一條 assistant 將要發給模型的樣子：與 buildMixMessages 同一口徑（回傳裁決也一樣）
     const lastAssistant = [...session.turns].reverse().find((t) => t.role === "assistant");
-    const feedOf = buildFeedResolver(session, sessionTickets(session).filter((t) => t.contract.trim()), sessionEncores(session).filter((e) => e.contract?.trim()));
+    const feedOf = buildFeedResolver(sessionTickets(session).filter((t) => t.contract?.trim()), sessionEncores(session).filter((e) => e.contract?.trim()));
     const lastReply = lastAssistant ? turnToHistoryContent(lastAssistant, true, feedOf) : undefined;
-    const result = await runMechanismHooks(session, "beforeSend", { text, lastReply });
+    const result = await runMechanismHooks(session, "beforeSend", { text, lastReply }, undefined, text);
     const next: MixSession = {
         ...session,
         state: mergeHookState(session.state ?? {}, result.state),
@@ -470,22 +571,25 @@ function advanceMixStateWithBlocks(
 
 /**
  * 歷史回傳裁決器：按塊的供稿材料查它的 historyFeed 設定。
- * 材料從方案槽位全量收（不只本輪生效的）——往期塊的供稿材料這一輪可能條件不滿足，
- * 它的設定照樣要認。沒歸屬的塊跟第一件生效材料走（老格式單塊的老行為）。
+ * 直接按塊的材料 id 查酒櫃——這一輪沒生效、甚至已經換下來的件，它的設定照樣要認。
+ * 沒歸屬的塊跟第一件生效材料走（老格式單塊的老行為）。
  */
-function buildFeedResolver(session: MixSession, tickets: MixTicketMaterial[], encores: MixEncoreMaterial[]): MixFeedResolver {
+function buildFeedResolver(tickets: MixTicketMaterial[], encores: MixEncoreMaterial[]): MixFeedResolver {
     const byId = new Map<string, "latest" | "all" | "none">();
-    for (const kind of ["ticket", "encore"] as const) {
-        for (const entry of mixSlotEntries(session.recipe.slots, kind)) {
-            const mat = getMixMaterial(entry.materialId);
-            if (mat?.kind === kind && mat.historyFeed && mat.historyFeed !== "latest") byId.set(mat.id, mat.historyFeed);
-        }
-    }
     const fallback: Record<"ticket" | "encore", "latest" | "all" | "none"> = {
         ticket: tickets[0]?.historyFeed ?? "latest",
         encore: encores.find((e) => e.contract?.trim())?.historyFeed ?? "latest",
     };
-    return (kind, materialId) => (materialId ? byId.get(materialId) ?? "latest" : fallback[kind]);
+    return (kind, materialId) => {
+        if (!materialId) return fallback[kind];
+        let feed = byId.get(materialId);
+        if (!feed) {
+            const mat = getMixMaterial(materialId);
+            feed = (mat?.kind === kind ? mat.historyFeed : undefined) ?? "latest";
+            byId.set(materialId, feed);
+        }
+        return feed;
+    };
 }
 
 /**
@@ -502,8 +606,10 @@ async function runMixGeneration(
     roster?: MixMechanismMaterial[],
     sections?: MixHookSection[],
     lastReply?: string,
-    /** 重說：寫成之前不動存檔，失敗、關掉時原本那條還在 */
-    deferSave = false,
+    /** 重說：傳入原本的存檔。寫成之前不動它，失敗、關掉時原本那條還在 */
+    rerollFrom?: MixSession,
+    /** 呼叫方已經跑過落杯前時，那一次機括改了哪幾格 */
+    spokenBefore?: MixStoreDelta,
 ): Promise<MixReplyResult> {
     const apiConfig = resolveMixApiConfig();
     if (!apiConfig) {
@@ -512,6 +618,9 @@ async function runMixGeneration(
     // 落杯前：這裡覆蓋繼續/重說/編輯後重生成三條路徑（玩家發言那條在 generateMixReply 裡，
     // 因為改寫要發生在發言落庫之前）；這些路徑沒有新發言，機括只能追加臨時提示
     let working = session;
+    // 寫回時拿來核對的存檔
+    let stored = rerollFrom ?? session;
+    let mechanismBefore = spokenBefore;
     let extraNote: string | undefined;
     // 機括掛進系統提示詞的段：與 note 一樣只活這一輪，不落庫
     let hookSections = sections;
@@ -521,17 +630,23 @@ async function runMixGeneration(
     // 中途小票改了記住的值也不換人，注入過格式要求的機括必須自己收尾
     let turnRoster = roster;
     if (!skipBeforeSend) {
-        const before = await runBeforeSendHooks(session);
+        const before = await runBeforeSendHooks(withCardCharName(session));
         working = before.session;
+        mechanismBefore = mixStoreDelta(session.mechanismStore, working.mechanismStore);
         extraNote = before.note;
         hookSections = before.sections;
         hookLastReply = before.lastReply;
         turnRoster = before.roster;
-        if (working !== session && !deferSave) saveMixSession(working);
+        const latest = readUnchangedMix(stored);
+        if (!rerollFrom) {
+            working = mergeMixWork(stored, working, latest);
+            stored = working;
+            saveMixSession(working);
+        }
     }
     const combinedNudge = [nudge, extraNote].filter(Boolean).join("\n\n") || undefined;
     const { prompt: assembled, tickets, encores, active } = assembleFromSession(working, hookSections);
-    const messages = buildMixMessages(working, assembled, combinedNudge, buildFeedResolver(working, tickets, encores), hookLastReply);
+    const messages = buildMixMessages(working, assembled, combinedNudge, buildFeedResolver(tickets, encores), hookLastReply);
     const meta = { characterName: working.charName, userName: working.userName || "你" };
     // skipTimestampStrip：特調是"所見即模型所寫"，不走聊天那套幻覺時間戳剝離——
     // 那個剝離器在流式時會扣住尾部 64 字等括號閉合，機括的末尾標記行會整行壓在裡面不出來
@@ -555,7 +670,7 @@ async function runMixGeneration(
         raw = await sendLLMRequest(apiConfig, null, messages, [], meta, llmOptions);
     }
     // 塊對號入座：有契約的小票/尾調才是塊的候選歸屬（純靜態小品不收塊）
-    const contractTickets = tickets.filter((t) => t.contract.trim());
+    const contractTickets = tickets.filter((t) => t.contract?.trim());
     const contractEncores = encores.filter((e) => e.contract?.trim());
     // 濾網「進上下文」模式：拆完塊後清洗正文再入庫，歷史發回模型的就是洗過的。
     // 這一格是累加型，條件命中的幾張濾網按順序串聯清洗。
@@ -572,7 +687,8 @@ async function runMixGeneration(
     let ticketBlocks = stripped.ticketBlocks;
     const encoreBlocks = stripped.encoreBlocks;
     const text = stripped.text;
-    if (!text && !ticketBlocks.length) {
+    // 沒裝小票時剝下來的狀態列不會上屏，只剩它就等於空回覆
+    if (!text && !(assembled.hasTicket && ticketBlocks.length)) {
         throw new ChatEngineError("模型沒有給出內容，請再試一次。");
     }
     ticketBlocks = orderMixBlocks(ticketBlocks, contractTickets);
@@ -595,7 +711,14 @@ async function runMixGeneration(
     const nextState = mergeHookState(stateFromTicket, afterHook.state);
     const keptTickets = assembled.hasTicket ? ticketBlocks : [];
     const keptEncores = assembled.hasEncore ? encoreBlocks : [];
-    const turn: MixTurn = {
+    // 等的時候局被刪、被撤回或改過：不寫。面板寫入、手改的值併進這一輪
+    const latest = readUnchangedMix(stored);
+    const merged = mergeMixWork(stored, { ...working, state: nextState, mechanismStore: afterHook.store }, latest);
+    // 重說換掉的那一條上，等待期間手改過的桶要跟到新的這一條
+    const panelEdits = rerollFrom
+        ? overlayMixStore({}, rerollFrom.turns[rerollFrom.turns.length - 1].mechanismStoreEdits, latest.turns[latest.turns.length - 1].mechanismStoreEdits)
+        : {};
+    const turn: MixEngineTurn = {
         id: createMixId("mixturn"),
         role: "assistant",
         text: finalText,
@@ -606,20 +729,21 @@ async function runMixGeneration(
         encoreRaw: keptEncores[0]?.raw,
         ticketRaws: keptTickets.length ? keptTickets : undefined,
         encoreRaws: keptEncores.length ? keptEncores : undefined,
-        state: nextState,
+        state: merged.state,
         // 這一輪結束時的機括儲存：回溯/重說/撤回回到這裡，不必讓機括自己復位
-        mechanismStore: afterHook.store,
+        mechanismStore: merged.mechanismStore,
+        ...(Object.keys(panelEdits).length ? { mechanismStoreEdits: panelEdits } : {}),
+        // 這一輪的機括名單與落杯前改動：重畫時照這份來
+        ...(mixSlotEntries(working.recipe.slots, "mechanism").length ? { mechanismIds: rawHook.roster.map((m) => m.id) } : {}),
+        ...(mechanismBefore ? { mechanismBefore } : {}),
         createdAt: Date.now(),
     };
-    // 等的時候這一局已經被刪掉：不要讓它跑回來
-    if (!getMixSession(session.id)) throw new ChatEngineError("這一局已經刪掉了。");
+    const kept = rerollFrom ? latest.turns.slice(0, working.turns.length) : latest.turns;
     const updated: MixSession = {
-        ...working,
-        turns: trimMixStoreSnapshots([...working.turns, turn]),
-        state: nextState,
-        mechanismStore: afterHook.store,
+        ...merged,
+        turns: trimMixStoreSnapshots([...kept, turn]),
         // 記賬前底稿：編輯這一輪原文後自動回滾重跑的基準
-        mechanismStorePrev: storeBeforeReply,
+        mechanismStorePrev: overlayMixStore(storeBeforeReply, stored.mechanismStore, latest.mechanismStore),
         mechanismStorePrevTurn: turn.id,
     };
     saveMixSession(updated);
@@ -640,7 +764,7 @@ export async function generateMixReply(
     if (!trimmed) throw new ChatEngineError("先說點什麼吧。");
     // 落杯前鉤子放在發言落庫之前跑：機括改寫的是玩家這一句本身
     //（比如把「/擲骰」換成一段帶隨機數的指令），落庫的就是改寫後的版本
-    const before = await runBeforeSendHooks(current, trimmed);
+    const before = await runBeforeSendHooks(withCardCharName(current), trimmed);
     const spoken = (before.text ?? trimmed).trim() || trimmed;
     const userTurn: MixTurn = {
         id: createMixId("mixturn"),
@@ -648,14 +772,15 @@ export async function generateMixReply(
         text: spoken,
         createdAt: Date.now(),
     };
-    const withUser: MixSession = { ...before.session, turns: [...before.session.turns, userTurn] };
+    const merged = mergeMixWork(current, before.session, readUnchangedMix(current));
+    const withUser: MixSession = { ...merged, turns: [...merged.turns, userTurn] };
     saveMixSession(withUser);
     // 落杯前鉤子是 await 的，這句落庫比呼叫方那次「同步回讀」晚一拍，
     // 所以得主動喊一聲：使用者氣泡要在模型回來之前就上屏
     onUserTurn?.();
     // 這條路徑的落杯前已經跑過了，別在 runMixGeneration 裡重複觸發；
     // 名單原封帶過去，出杯後照單回收
-    return runMixGeneration(withUser, before.note, signal, true, onDelta, before.roster, before.sections, before.lastReply);
+    return runMixGeneration(withUser, before.note, signal, true, onDelta, before.roster, before.sections, before.lastReply, undefined, mixStoreDelta(current.mechanismStore, before.session.mechanismStore));
 }
 
 /** 本局全部小票材料（記住的值的宣告來源），按槽位順序 */
@@ -689,7 +814,7 @@ function trimMixStoreSnapshots(turns: MixTurn[]): MixTurn[] {
         if (kept > MIX_STORE_SNAPSHOT_TURNS) { cutAt = i; break; }
     }
     if (cutAt < 0) return turns;
-    return turns.map((t, i) => (i <= cutAt && t.mechanismStore ? { ...t, mechanismStore: undefined } : t));
+    return turns.map((t, i) => (i <= cutAt && t.mechanismStore ? { ...t, mechanismStore: undefined, mechanismBefore: undefined } : t));
 }
 
 /**
@@ -752,7 +877,7 @@ export async function rerollMixReply(sessionId: string, signal?: AbortSignal, on
     const nudge = beforeLast?.role === "assistant"
         ? "（請接著上文繼續推進劇情，換一個寫法，不要重複。）"
         : undefined;
-    return runMixGeneration(trimmedSession, nudge, signal, false, onDelta, undefined, undefined, undefined, true);
+    return runMixGeneration(trimmedSession, nudge, signal, false, onDelta, undefined, undefined, undefined, current);
 }
 
 /** 繼續：不發言，讓角色接著寫（推進指令不落庫） */
@@ -775,7 +900,8 @@ export function refreshMixOpening(sessionId: string): { session: MixSession; cha
     const current = getMixSession(sessionId);
     if (!current) return null;
     const onlyOpening = current.turns.length === 1 && current.turns[0].role === "assistant";
-    if (!onlyOpening) return { session: current, changed: false };
+    // 有原文 = 玩家手改過或濾網洗過這句，不拿卡上的蓋掉
+    if (!onlyOpening || current.turns[0].rawText !== undefined) return { session: current, changed: false };
     let fresh: string;
     try {
         fresh = assembleFromSession(current).prompt.opening;
@@ -834,7 +960,8 @@ export function rerunMixFilters(sessionId: string): { changed: number; total: nu
         const next = applyMixFilterRules(turn.text, filterRules.length ? filterRules : undefined, "context");
         if (next === turn.text) return turn;
         changed += 1;
-        return { ...turn, text: next };
+        // 開場白本來沒存原文，洗之前留一份
+        return { ...turn, text: next, ...(idx === 0 && turn.rawText === undefined ? { rawText: turn.text } : {}) };
     });
     if (changed > 0) saveMixSession({ ...session, turns });
     return { changed, total, rules };
@@ -852,7 +979,7 @@ export function editMixTurn(sessionId: string, turnId: string, newText: string):
     if (current.turns[idx].role === "assistant") {
         // 塊歸屬候選：這一輪原本的供稿材料在前（換過裝的舊輪編輯後皮不跑偏），
         // 再補當前槽位裡的材料（編輯時條件現場已不可考，名字對得上就認）
-        const tickets = sessionTickets(current).filter((t) => t.contract.trim());
+        const tickets = sessionTickets(current).filter((t) => t.contract?.trim());
         const encores = sessionEncores(current).filter((e) => e.contract?.trim());
         const withPrior = (prior: { id?: string }[], mats: { id: string; name: string }[]) => {
             const pool: { id: string; name: string }[] = [];
@@ -880,6 +1007,7 @@ export function editMixTurn(sessionId: string, turnId: string, newText: string):
             withPrior(mixTurnEncoreBlocks(current.turns[idx]), encores),
             filterRules,
         );
+        if (!stripped.text && !stripped.ticketBlocks.length && !stripped.encoreBlocks.length) throw new ChatEngineError("訊息不能為空。");
         edited = {
             ...current.turns[idx],
             text: stripped.text,
@@ -973,7 +1101,7 @@ export async function runMixEditSync(sessionId: string, turnId: string): Promise
 
     const replay = canReplayMixFrom(session, idx);
     const allTickets = sessionTickets(session);
-    const tickets = allTickets.filter((t) => t.contract.trim());
+    const tickets = allTickets.filter((t) => t.contract?.trim());
     const encores = sessionEncores(session).filter((e) => e.contract?.trim());
     // 塊歸屬候選：那一輪原本的供稿材料在前，再補當前槽位裡的（同 editMixTurn）
     const poolOf = (prior: { id?: string }[], mats: { id: string; name: string }[]) => {
@@ -988,10 +1116,7 @@ export async function runMixEditSync(sessionId: string, turnId: string): Promise
         return pool;
     };
     const before = session.turns.slice(0, idx);
-    const filterRules = (pickActiveMixMaterials(
-        resolveMixRecipeMaterials(session.recipe).entries,
-        buildMixConditionContext(withRolledBackState(session, before)),
-    ).filter ?? []).flatMap((m) => (m.kind === "filter" ? m.rules : []));
+    const entries = resolveMixRecipeMaterials(session.recipe).entries;
 
     // 起跑點：重畫從這一輪之前那份快照起；快照沒留就試記賬前底稿；都沒有就在當前儲存上補記
     let store = (replay ? lastMixStoreSnapshot(before) : null)
@@ -1002,14 +1127,20 @@ export async function runMixEditSync(sessionId: string, turnId: string): Promise
     const last = replay ? turns.length - 1 : idx;
 
     for (let i = idx; i <= last; i += 1) {
-        const turn = turns[i];
+        const turn: MixEngineTurn = turns[i];
         if (turn.role !== "assistant") continue;
+        // 濾網條件逐輪判：看的是那一輪之前的歷史
+        const filterRules = (pickActiveMixMaterials(entries, buildMixConditionContext({ ...session, turns: turns.slice(0, i), state })).filter ?? [])
+            .flatMap((m) => (m.kind === "filter" ? m.rules : []));
+        // 當時的名單有記下來就照它；舊資料沒記，全員過一遍
+        const turnRoster = turn.mechanismIds ? roster.filter((m) => turn.mechanismIds?.includes(m.id)) : roster;
+        store = applyMixStoreDelta(store, turn.mechanismBefore);
         // 每一輪都從真原文出發重來一遍：先跑剝塊前鉤子（機括剪走自己的偽裝塊），再剝塊。
         // 被編輯的這一輪 editMixTurn 儲存時已同步剝過一次（那一刻跑不了非同步鉤子），這裡照樣重來，
         // 沒留真原文的老輪次才退回用它已剝好的結果。
         const here = { ...session, turns: turns.slice(0, i), state, mechanismStore: store };
         const rawHook = turn.rawText !== undefined
-            ? await runMechanismHooks(here, "rawReply", { raw: turn.rawText, edited: true }, roster)
+            ? await runMechanismHooks(here, "rawReply", { raw: turn.rawText, edited: true }, turnRoster)
             : null;
         if (rawHook) { state = mergeHookState(state, rawHook.state); store = rawHook.store; }
         const stripped = turn.rawText !== undefined
@@ -1024,8 +1155,10 @@ export async function runMixEditSync(sessionId: string, turnId: string): Promise
                 : stripMixReply(turn.text, poolOf(mixTurnTicketBlocks(turn), tickets), poolOf(mixTurnEncoreBlocks(turn), encores), filterRules);
         const ticketRaws = stripped.ticketBlocks.map((b) => b.raw);
         const encoreRaws = stripped.encoreBlocks.map((b) => b.raw);
+        // 與出杯同一順序：小票先記值，出杯後的機括讀到的是這一輪的數字
+        const stateFromTicket = advanceMixStateWithBlocks(state, tickets, stripped.ticketBlocks);
         const result = await runMechanismHooks(
-            { ...here, state, mechanismStore: store },
+            { ...here, state: stateFromTicket, mechanismStore: store },
             "afterReply",
             {
                 text: stripped.text,
@@ -1033,7 +1166,7 @@ export async function runMixEditSync(sessionId: string, turnId: string): Promise
                 encoreRaws: encoreRaws.length ? encoreRaws : undefined,
                 edited: true,
             },
-            roster,
+            turnRoster,
         );
         // 這一趟沒重新記賬的機括保留它原來的賬，不跟著起跑點一起退回去——鉤子出錯、
         // 超時、或者自己決定這一輪不記，都不該讓面板上已有的內容憑空消失。
@@ -1044,7 +1177,7 @@ export async function runMixEditSync(sessionId: string, turnId: string): Promise
         }
         // 面板手改過的桶：走到它發生的那一輪就再蓋一次，手改永遠是權威
         Object.assign(next, turn.mechanismStoreEdits ?? {});
-        state = mergeHookState(advanceMixStateWithBlocks(state, tickets, stripped.ticketBlocks), result.state);
+        state = mergeHookState(stateFromTicket, result.state);
         store = next;
         turns[i] = {
             ...turn,
@@ -1061,15 +1194,17 @@ export async function runMixEditSync(sessionId: string, turnId: string): Promise
     // 鉤子是非同步的，落庫前重讀一遍：這期間玩家動過歷史（回溯、又編輯一條）就整趟作廢，
     // 別把算了一半的舊賬蓋上去
     const latest = getMixSession(sessionId);
-    if (!latest || latest.turns.length !== turns.length) return false;
-    if (latest.turns.some((t, i) => t.id !== turns[i].id)) return false;
+    if (!latest || !sameMixHistory(session.turns, latest.turns)) return false;
     const tail = turns[turns.length - 1];
-    saveMixSession({
-        ...latest,
-        turns: trimMixStoreSnapshots(turns),
-        state: tail?.state ?? latest.state,
-        mechanismStore: tail?.mechanismStore ?? latest.mechanismStore,
+    const merged = mergeMixWork(session, { ...session, state: tail?.state ?? session.state, mechanismStore: tail?.mechanismStore ?? session.mechanismStore }, latest);
+    // 只蓋重畫算出來的欄位；等待期間面板手改、換裝蓋的戳留著
+    const repainted = latest.turns.map((t, i) => {
+        if (i < idx || i > last || t.role !== "assistant") return t;
+        const { text, ticketRaw, encoreRaw, ticketRaws, encoreRaws, state: turnState, mechanismStore } = turns[i];
+        const next = { ...t, text, ticketRaw, encoreRaw, ticketRaws, encoreRaws, state: turnState, mechanismStore };
+        return i === turns.length - 1 ? { ...next, state: merged.state, mechanismStore: merged.mechanismStore } : next;
     });
+    saveMixSession({ ...merged, turns: trimMixStoreSnapshots(repainted) });
     return replay ? "replayed" : "appended";
 }
 
