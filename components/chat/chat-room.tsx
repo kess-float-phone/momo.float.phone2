@@ -26,6 +26,7 @@ import { sameRowDeps } from "@/lib/chat-row-deps";
 import { CrashBoundary } from "@/components/crash-boundary";
 import { installChatDraftKeeper } from "@/lib/chat-draft-keeper";
 import { callNoticeText, startsAfterBreak } from "@/lib/call-notice";
+import { isCallCancelMarker } from "@/lib/call-marker";
 import { loadFutureLetters, markEnvelopeOpened, type FutureLetter } from "@/lib/future-letters";
 import { forgetWithMessages } from "@/lib/forget-with-messages";
 import { ForgetMemoriesOption } from "./forget-memories-option";
@@ -6333,7 +6334,8 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
         needsInitialScrollRef.current = true;
         prevMsgCountRef.current = 0;
         syncMessagesFromStorage();
-        if (!declined) triggerReply(); // 群聊來電拒接：不回話
+        // 群聊來電拒接、還沒接通就取消：不回話，也不用 API
+        if (!declined && !isCallCancelMarker(loadChatMessages(session.id, 1)[0]?.content)) triggerReply();
     };
 
     const editingMessage = editingMessageId ? messages.find(m => m.id === editingMessageId) : null;

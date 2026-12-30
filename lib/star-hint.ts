@@ -1,5 +1,6 @@
 // 新手提示「按星星才會有回覆」：看現有的聊天紀錄判斷是不是新手，收過幾次回覆就記一筆，以後都不再出現。
 import { kvGet, kvSet } from "./kv-db";
+import { isCallCancelMarker } from "./call-marker";
 import { loadChatMessages, loadChatSessions, type ChatMessage } from "./chat-storage";
 
 const STAR_HINT_DONE_KEY = "float_star_hint_done_v1";
@@ -34,6 +35,10 @@ export function starHintLearned(): boolean {
 export function waitsForStar(messages: readonly ChatMessage[]): ChatMessage | null {
   for (let i = messages.length - 1; i >= 0; i -= 1) {
     if (messages[i].role === "system") continue; // 擲骰子的結果是系統旁白，跳過
+    if (isCallCancelMarker(messages[i].content)) { // 沒接通就取消的那通：連同「發起了」一起跳過，看打之前
+      if (/^\[.*發起了群?(?:語音|視訊|影片)通話\]$/.test(messages[i - 1]?.content ?? "")) i -= 1;
+      continue;
+    }
     return messages[i].role === "user" && !messages[i].isRetracted ? messages[i] : null;
   }
   return null;

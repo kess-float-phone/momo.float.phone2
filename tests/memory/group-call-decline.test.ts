@@ -5,6 +5,7 @@ import { mountFile } from "./helpers/mount-file";
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as chat from "../../lib/chat-storage";
+import { isCallCancelMarker } from "../../lib/call-marker";
 import { replyToDeclinedCall } from "../../lib/declined-call-reply";
 
 const DOWN = { status: 429 };
@@ -55,13 +56,16 @@ test("群通話畫面按拒接：紀錄照寫，告訴聊天室這通是拒接�
     }
 });
 
-test("聊天室收通話畫面：拒接不送回覆，掛斷和取消照舊送一次", () => {
-    let replies = 0, synced = 0, hidden = 0;
+test("聊天室收通話畫面：拒接、沒接通就取消不送回覆，掛斷照舊送一次", () => {
+    let replies = 0, synced = 0, hidden = 0, last = "[我結束通話了群語音通話](時長 00:03)";
     const back = localFn("components/chat/chat-room.tsx", "returnFromCall", {
         setCallMinimized() {}, needsInitialScrollRef: {}, prevMsgCountRef: {}, syncMessagesFromStorage: () => { synced += 1; }, triggerReply: () => { replies += 1; },
+        session: { id: "s" }, isCallCancelMarker, loadChatMessages: () => [{ content: last }],
     });
     back(() => { hidden += 1; }, true);
     assert.deepEqual([replies, synced, hidden], [0, 1, 1]);
     back(() => {}); back(() => {}, false);
+    assert.equal(replies, 2);
+    last = "[我取消了群語音通話]"; back(() => {});
     assert.equal(replies, 2);
 });

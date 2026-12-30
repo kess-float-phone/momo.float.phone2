@@ -11,6 +11,7 @@ import * as letters from "../../lib/future-letters";
 import * as lyrics from "../../lib/music-lyrics";
 import * as calendar from "../../lib/calendar-engine";
 import * as failures from "../../lib/calendar-failures";
+import { isCallCancelMarker } from "../../lib/call-marker";
 import { DATA_MODULES } from "../../lib/data-management/modules";
 import type { CalendarScheduleItem } from "../../lib/calendar-types";
 
@@ -124,6 +125,33 @@ test("22 沒接通就取消的通話紀錄寫「已取消」", () => {
     const room = read("components/chat/chat-room.tsx");
     assert.match(room, /cancelled = c\.includes\(`取消了\$\{kw\}`\) \|\| c\.includes\(`取消了群\$\{kw\}`\)/);
     assert.match(room, /vcGroup\.cancelled \? " 已取消"/);
+});
+
+test("21 沒接通就取消：他不自動回；接通後掛斷、私聊來電沒接照舊；群聊拒接照舊不回", () => {
+    const room = read("components/chat/chat-room.tsx");
+    const body = room.match(/const returnFromCall = (\(hide[\s\S]*?\n    \});/)![1].replace("hide: () => void, declined?: boolean", "hide, declined");
+    const replies = (content: string, declined?: boolean) => {
+        let count = 0, hidden = 0;
+        const stored = [{ content: "[我取消了語音通話]" }, { content: "嗯" }, { content }];
+        new Function("setCallMinimized", "needsInitialScrollRef", "prevMsgCountRef", "syncMessagesFromStorage", "loadChatMessages", "session", "isCallCancelMarker", "triggerReply", `return ${body}`)(
+            () => { }, {}, {}, () => { }, (_: string, limit: number) => stored.slice(-limit), { id: "s" }, isCallCancelMarker, () => { count += 1; })(() => { hidden += 1; }, declined);
+        assert.equal(hidden, 1);
+        return count;
+    };
+    for (const kind of ["語音通話", "視訊通話", "群語音通話", "群視訊通話"]) {
+        assert.equal(replies(`[我取消了${kind}]`), 0, kind);
+        assert.equal(replies(`[我結束通話了${kind}]`), 1, kind);
+        assert.equal(replies(`[我結束通話了${kind}](時長 00:03)`), 1, kind);
+        assert.equal(replies(`[我拒絕了${kind}]`), 1, kind);
+    }
+    assert.equal(replies("[我拒絕了群語音通話]", true), 0);
+    assert.equal(replies("我取消了語音通話"), 1, "聊天裡提到的不算");
+    assert.equal(room.match(/onEnd=\{(?:declined|\(\)) => returnFromCall\(/g)!.length, 4);
+    // 取消鍵：先寫那則，下一步就結束，中間沒有別的
+    for (const [file, text] of [["voice", "語音通話"], ["video", "視訊通話"], ["group", "群${callTypeLabel}"]]) {
+        const source = read(`components/chat/${file}-call-screen.tsx`);
+        assert.ok(new RegExp(`\\[我取消了${text.replace(/[${}]/g, "\\$&")}\\]\`,?\\s*\\}\\);\\s*onEnd\\(\\);`).test(source), file);
+    }
 });
 
 test("26 公告：全新的不跳；用過沒看過的照跳；看過的不跳，只清快取之後也不跳", () => {

@@ -40,6 +40,8 @@ test("什麼時候出現：停在她傳的那一則才出現；他回了、收�
   assert.equal(waitsForStar([]), null); assert.equal(waitsForStar([say("assistant")]), null);
   assert.equal(waitsForStar([say("assistant"), mine]), mine); assert.equal(waitsForStar([mine, say("system")]), mine, "骰子的旁白跳過");
   assert.equal(waitsForStar([mine, say("assistant")]), null); assert.equal(waitsForStar([say("user", { isRetracted: true })]), null);
+  const rang = [say("user", { content: "[我向小安發起了語音通話]" }), say("user", { content: "[我取消了語音通話]" })];
+  assert.equal(waitsForStar([say("assistant"), ...rang]), null, "打了又取消：沒傳訊息就不說"); assert.equal(waitsForStar([mine, ...rang, ...rang]), mine, "打之前傳的還在等");
 });
 
 test("聊天室把每一種不該出現的情況都算進去", () => {
