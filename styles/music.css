@@ -5213,6 +5213,7 @@
     height: 44px;
     color: var(--c-music-accent);
 }
+.music-song-liked { display: inline-block; margin-inline-end: 4px; vertical-align: -1px; color: var(--c-music-liked); }
 .music-local .music-song-cover { border-radius: 50%; }
 .music-local .music-song-cover-placeholder { color: var(--c-music-text); }
 .music-local .music-song[data-playing] .music-song-title { color: var(--c-music-text); }

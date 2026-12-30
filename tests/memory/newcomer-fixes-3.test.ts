@@ -127,6 +127,15 @@ test("22 沒接通就取消的通話紀錄寫「已取消」", () => {
     assert.match(room, /vcGroup\.cancelled \? " 已取消"/);
 });
 
+test("17 裝置歌曲按過喜歡的有一顆愛心，沒按過的照舊；愛心只是記號；播放頁按完清單會重讀", () => {
+    const app = read("components/music/music-app.tsx"), list = app.slice(app.indexOf("function SongList("), app.indexOf("// ── Online Search Tab"));
+    const heart = list.match(/\{track\.liked && \(\s*<svg className="music-song-liked" role="img" aria-label="已喜歡"[\s\S]*?<path d="([^"]+)"/)!;
+    assert.ok(read("components/music/music-player.tsx").includes(heart[1]), "跟播放頁同一顆");
+    assert.match(read("styles/music.css"), /\.music-song-liked \{[^}]*color: var\(--c-music-liked\)/);
+    assert.match(read("components/music/music-player.tsx"), /if \(saved\) window\.dispatchEvent\(new Event\("music-library-updated"\)\)/);
+    assert.match(app, /addEventListener\("music-library-updated"/);
+});
+
 test("21 沒接通就取消：他不自動回；接通後掛斷、私聊來電沒接照舊；群聊拒接照舊不回", () => {
     const room = read("components/chat/chat-room.tsx");
     const body = room.match(/const returnFromCall = (\(hide[\s\S]*?\n    \});/)![1].replace("hide: () => void, declined?: boolean", "hide, declined");
