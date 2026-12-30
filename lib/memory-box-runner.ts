@@ -6,6 +6,7 @@ import { CHARACTER_GONE_MESSAGE, isCharacterGone } from "./gone";
 import { MEMORY_WRITING_RULES } from "./plain-talk";
 import { memoryPeopleSection, memoryUserName } from "./memory-people";
 import type { MemoryEntry } from "./memory-types";
+import { dropWrong, sourceOf } from "./memory-gate";
 import { loadMemoryConfig, loadMemoryEntriesByType, patchMemoryEntry, saveMemoryBatch } from "./memory-storage";
 import { markMemoryBusy, unmarkMemoryBusy } from "./memory-busy";
 import { loadCharacters } from "./character-storage";
@@ -70,9 +71,13 @@ async function integrateBoxInner(characterId: string, characterName: string, box
         { temperature: 0.3, label: `事件盒整合·${characterName}` },
     );
     if (isCharacterGone(characterId)) return { success: false, error: CHARACTER_GONE_MESSAGE };
-    const text = result.content?.trim().replace(/^```[a-z]*\s*|```$/g, "").trim();
-    if (!text) return { success: false, error: result.error || "整合失敗" };
+    const written = result.content?.trim().replace(/^```[a-z]*\s*|```$/g, "").trim();
+    if (!written) return { success: false, error: result.error || "整合失敗" };
     if (result.wasTruncated) return { success: false, error: "整合結果疑似被截斷，盒子沒有變動" };
+    // 跟盒裡的記憶一句一句比，寫反的那句不收
+    const sources = members.map(entry => sourceOf(entry, timeZone));
+    const text = dropWrong(written, () => sources, { user: memoryUserName(characterId), she: "她" }, previous).text;
+    if (!text) return { success: false, error: "整合出來的經過跟盒裡的記憶對不上，盒子沒有變動" };
 
     let embedding = box.embedding;
     const config = loadMemoryConfig();

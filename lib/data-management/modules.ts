@@ -313,7 +313,7 @@ const PRIMARY_DATA_MODULES: DataModuleDefinition[] = [
       {
         type: "kv",
         label: "記憶設定與計數",
-        keys: ["ai_phone_memory_config_v1", "ai_phone_memory_config_v1_pre_v2", "float_memory_sources_start_v1", "float_memory_recall_stats_v1", "float_memory_talk_v1", "float_memory_digest_backup_v1", "float_memory_links_v1", "float_memory_style_v1", "float_memory_temperament_v1", "float_group_topics_v1", "float_listen_together_v1", "float_dreams_v1", "float_dream_stories_v1", "float_char_mood_v1", "float_memory_usage_log_v1", "float_late_messages_v1", "float_changed_messages_v1", "float_core_retracted_v1", "float_memory_maintenance_v1", "float_memory_stuck_v1", "float_memory_skipped_v1", "float_memory_unproven_v1", "float_hotnews_reads_v1", "float_music_recent_v1"],
+        keys: ["ai_phone_memory_config_v1", "ai_phone_memory_config_v1_pre_v2", "float_memory_sources_start_v1", "float_memory_recall_stats_v1", "float_memory_talk_v1", "float_memory_digest_backup_v1", "float_memory_links_v1", "float_memory_style_v1", "float_memory_temperament_v1", "float_group_topics_v1", "float_listen_together_v1", "float_dreams_v1", "float_dream_stories_v1", "float_char_mood_v1", "float_memory_usage_log_v1", "float_late_messages_v1", "float_changed_messages_v1", "float_core_retracted_v1", "float_memory_maintenance_v1", "float_memory_stuck_v1", "float_memory_skipped_v1", "float_memory_unproven_v1", "float_cognition_pending_v1", "float_hotnews_reads_v1", "float_music_recent_v1"],
         // 整理失敗的次數和下次重試時間：換了手機就不算數
         deviceKeys: MEMORY_DEVICE_KEYS,
         prefixes: [

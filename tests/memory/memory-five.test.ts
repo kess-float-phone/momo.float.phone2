@@ -19,7 +19,7 @@ test("消化時她刪掉一條、改掉一條：從那兩條想出來的都不�
     const { id } = newChar();
     await put(id, `${id}a`, "她說對芒果過敏", { createdAt: new Date(Date.now() - 4000).toISOString() });
     await put(id, `${id}b`, "她要搬去台中", { createdAt: new Date(Date.now() - 3000).toISOString() });
-    await put(id, `${id}c`, "我們去河堤散步", { createdAt: new Date(Date.now() - 2000).toISOString() });
+    await put(id, `${id}c`, "她說她很喜歡來河堤散步", { createdAt: new Date(Date.now() - 2000).toISOString() });
     setModel(async p => {
         if (kind(p) !== "digest") return "[]";
         await deleteMemoryEntries([`${id}a`]);

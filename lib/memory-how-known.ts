@@ -28,10 +28,18 @@ export function howKnownNote(entry: MemoryEntry): string {
 /** 這次帶到有標示的才附 */
 export const HOW_KNOWN_RULE = "（標了自己猜的，禁止講成確定的事；標了聽別人說的，禁止說成親眼看到或對方親口說的；標了玩笑或假設的，禁止當成對方真的那樣想。）";
 
+/** 以前糾正過的舊寫法：錯的那句還留在前面，後面接「日期 糾正：…」。只拿正確的 */
+const OLD_CORRECTION = /\n\d{4}-\d{2}-\d{2} 糾正：/;
+export function currentContent(entry: Pick<MemoryEntry, "content" | "metadata">): string {
+  if (!Array.isArray(entry.metadata?.corrections) && entry.metadata?.correctedFrom === undefined) return entry.content;
+  const parts = entry.content.split(OLD_CORRECTION);
+  return parts.length > 1 ? parts[parts.length - 1].trim() || entry.content : entry.content;
+}
+
 /** 整理用的內容（核心、常駐認知、心得、事件盒、相關舊記憶）：帶上怎麼知道的、後來改了沒有；都沒有就是原文 */
 export function contentWithNotes(entry: MemoryEntry): string {
     const mark = pastMarkOf(entry);
-    return `${entry.content}${howKnownNote(entry)}${mark ? pastNote(mark, correctionNames(entry.characterId).user) : ""}`;
+    return `${currentContent(entry)}${howKnownNote(entry)}${mark ? pastNote(mark, correctionNames(entry.characterId).user) : ""}`;
 }
 
 /** 附在整理提示詞的欄位說明 */

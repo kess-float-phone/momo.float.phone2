@@ -144,7 +144,7 @@ export function SummarizeRangeSheet({ status, onClose, onPick, onPickMessages }:
                 <div className="modal-header" data-ui="modal-header">
                     <button className="modal-header-btn modal-header-btn-muted" aria-label="關閉" onClick={onClose}><X size={18} /></button>
                     <h3 className="modal-title">選擇整理範圍</h3>
-                    <span style={{ width: 44 }} />
+                    <span style={{ width: 28 }} />
                 </div>
                 <div className="modal-body modal-body-tight" data-ui="modal-body">
                     <p className="mem-sum-sheet-note">
@@ -251,7 +251,7 @@ export function SummarizePickSheet({ entries, busy, onClose, onRun }: PickSheetP
                 <div className="modal-header" data-ui="modal-header">
                     <button className="modal-header-btn modal-header-btn-muted" aria-label="關閉" onClick={onClose}><X size={18} /></button>
                     <h3 className="modal-title">從聊天挑起訖</h3>
-                    <span style={{ width: 44 }} />
+                    <span style={{ width: 28 }} />
                 </div>
                 <div className="modal-body modal-body-tight mem-pick-body" data-ui="modal-body">
                     {entries.length === 0 ? <p className="mem-sum-sheet-note">還沒有可以整理的內容</p> : null}

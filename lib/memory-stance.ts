@@ -17,16 +17,16 @@ const SYNONYMS: Array<[RegExp, string]> = [
 export const canon = (text: string): string => SYNONYMS.reduce((out, [from, to]) => out.replace(from, to), text);
 
 /** 長得像否定、其實不是；「要不要」是在問 */
-const NOT_NEGATION = /(.)[不沒]\1|不錯|不過|不只|不但|不僅|不管|不論|不小心|忍不住|差不多|不好意思|對不起|不客氣|沒問題|沒關係|沒錯|沒想到|不得不|不是不|沒有不/g;
+const NOT_NEGATION = /(.)[不沒]\1|不(?:利|公平|合理|合適|好|當|實|必要|舒服|安|滿|便)的|沒(?:動靜|反應|消息|聲音|回音|道理)|不錯|不過|不只|不但|不僅|不管|不論|不小心|忍不住|差不多|不好意思|對不起|不客氣|沒問題|沒關係|沒錯|沒想到|不得不|不是不|沒有不/g;
 const NEGATION = /不|沒|未|別|無法/;
 /** 「要不要去」當成「要去」：是在問，不是否定 */
-const clausesOf = (text: string) => text.replace(/(.)[不沒]\1/g, "$1").split(/[，,。.；;！!？?、\n～~…]|但是|可是|不過|而且|所以|因為|但/).map(part => part.replace(/\s+/g, "")).filter(Boolean);
+export const clausesOf = (text: string) => text.replace(/(?<=\p{Script=Han})\s+(?=\p{Script=Han})/gu, "，").replace(/(.)[不沒]\1/g, "$1").split(/[，,。.；;！!？?、\n～~…]|但是|可是|不過|而且|所以|因為|但/).map(part => part.replace(/\s+/g, "")).filter(Boolean);
 /** 只有這些字一樣，不算在講同一件事 */
 const EVERYDAY = /^(?:今天|明天|昨天|後天|現在|剛剛|剛才|時候|我們|你們|他們|自己|一起|一個|這個|那個|什麼|怎麼|沒有|可以|知道|覺得|還是|已經|真的|對方|要去|想要|要不|不要|[上下這]?(?:週|周|星期|禮拜)[一二三四五六日天末]?|\d+[月日號點]?)$/;
 
 type Run = { text: string; a: number; b: number };
 /** 兩句最長的一段一樣的字 */
-function longestRun(a: string, b: string): Run | null {
+export function longestRun(a: string, b: string): Run | null {
   let best: Run | null = null;
   for (let i = 0; i < a.length; i += 1) for (let j = 0; j < b.length; j += 1) {
     let n = 0;
@@ -36,9 +36,11 @@ function longestRun(a: string, b: string): Run | null {
   return best;
 }
 /** 那一段前後有沒有否定（段裡面的兩邊一樣，不用看） */
-const negatedAround = (clause: string, at: number, size: number): boolean => {
+export const negatedAround = (clause: string, at: number, size: number): boolean => {
   const marked = clause.replace(NOT_NEGATION, whole => "\u0001".repeat(whole.length));
-  return NEGATION.test(marked.slice(Math.max(0, at - 4), at)) !== NEGATION.test(marked.slice(at + size, at + size + 3));
+  // 「不X的規定」是在形容那個東西，不是說沒做；後面隔了一件別的事的也不算
+  const before = marked.slice(Math.max(0, at - 4), at).replace(/^.*的/, "");
+  return NEGATION.test(before) !== NEGATION.test(marked.slice(at + size, at + size + 3));
 };
 
 const PERSON = /朋友|同事|同學|媽|爸|哥|弟|姊|姐|妹|老師|老闆|主管|室友|鄰居|奶奶|爺爺|外婆|外公|阿姨|叔叔|舅舅|男友|女友|老公|老婆|客戶|家人|大家|別人|人家|他們|她們|他|她|(?:小|阿|老)[\u4e00-\u9fff](?=喜歡|不|很|愛|怕|要|想|說|會|有|在|去|也|最)/g;
@@ -54,18 +56,30 @@ function aboutSomeoneElse(clause: string, at: number, claim: string): boolean {
 }
 
 const TOWARD = /接|載|送|陪|等|帶|教|借|還|請|找|幫|給|約|餵|照顧/g;
-/** 誰對誰做：U 是她、C 是他 */
-function directions(text: string, speaker: Speaker, { user, she }: Names): Array<{ verb: string; by?: string; to: string }> {
+/** 誰跟誰說 */
+export const SPOKE = /問|告訴|提醒|答應|拜託|安慰|邀請?|勸/g;
+/** 把兩個人換成一樣的記號：U 是她、C 是他；我們、自己不算 */
+export function asPeople(raw: string, speaker: Speaker, { user, she }: Names): string {
+  const clause = raw.replace(/[我你妳]們|自己/g, "\u0001").split(user || "\u0000").join("U").replace(/使用者|對方/g, "U").replace(/我/g, speaker === "her" ? "U" : "C").replace(/[你妳您]/g, speaker === "her" ? "C" : "U");
+  return speaker === "him" && she ? clause.split(she).join("U") : clause;
+}
+type Act = { verb: string; by?: string; to: string };
+/** 誰對誰做 */
+export function directions(text: string, speaker: Speaker, names: Names, verbs: RegExp = TOWARD): Act[] {
   return clausesOf(text).flatMap(raw => {
-    if (/[被把]/.test(raw)) return [];
-    let clause = raw.replace(/[我你妳]們|自己/g, "\u0001").split(user).join("U").replace(/對方/g, "U").replace(/我/g, speaker === "her" ? "U" : "C").replace(/[你妳您]/g, speaker === "her" ? "C" : "U");
-    if (speaker === "him" && she) clause = clause.split(she).join("U");
-    return [...clause.matchAll(TOWARD)].flatMap(hit => {
-      const to = clause[hit.index + hit[0].length];
+    const clause = asPeople(raw, speaker, names);
+    const acts = (part: string): Act[] => [...part.matchAll(verbs)].flatMap(hit => {
+      const to = part[hit.index + hit[0].length];
       if (to !== "U" && to !== "C") return [];
-      const by = [...clause.slice(0, hit.index)].reverse().find(char => char === "U" || char === "C");
-      return [{ verb: hit[0], by, to }];
+      const by = [...part.slice(0, hit.index)].reverse().find(char => char === "U" || char === "C");
+      return [{ verb: hit[0], ...(by && by !== to ? { by } : {}), to }];
     });
+    const verb = new RegExp(verbs.source);
+    // 「我被你送回家」「我把她送回家」：前後對調過，照意思看
+    const passive = /([UC])?[^UC]*被([UC])(.*)/.exec(clause), moved = passive ? null : /([UC])?[^UC]*把([UC])(.*)/.exec(clause);
+    const hit = passive ?? moved, did = hit && verb.exec(hit[3])?.[0];
+    if (hit && did) return [passive ? { verb: did, by: hit[2], to: hit[1] ?? (hit[2] === "U" ? "C" : "U") } : { verb: did, ...(hit[1] ? { by: hit[1] } : {}), to: hit[2] }];
+    return acts(clause);
   });
 }
 

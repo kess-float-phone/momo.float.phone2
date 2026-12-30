@@ -353,8 +353,12 @@ export async function runAnswerKey(options: { vectors: boolean; tag: string; fau
 
     for (const fact of ANSWER_KEY) {
         for (const who of MEMBERS[fact.where]) {
+            // 糾正過的：內容只留正確的，原本的說法在糾正紀錄裡，一件都不能少
+            const was = (entry: MemoryEntry) => (Array.isArray(entry.metadata?.corrections) ? entry.metadata.corrections as Array<{ was?: string }> : []).map(item => item.was ?? "");
+            const replaced = ANSWER_KEY.some(other => other.replaces === fact.id) && store.get(who)!.some(entry => was(entry).some(text => text.includes(tokenOf(fact)) && related(text, fact)));
             const found = store.get(who)!.filter(entry => entry.content.split("\n").some(line => line.includes(tokenOf(fact)) && related(line, fact)));
             const label = `${fact.id}@${who}`;
+            if (replaced) continue;
             if (found.length === 0) { result.missing.push(label); continue; }
             const zone = ZONES[who] ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
             const said = Date.parse(`${zonedDateKey(new Date(saidAt.get(fact.id)!).toISOString(), zone)}T12:00:00Z`);

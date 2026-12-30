@@ -69,7 +69,12 @@ export function dayNote(text: string, saidAt: Date, now: Date, timeZone: string)
   const saidOn = zonedDay(saidAt, timeZone), today = zonedDay(now, timeZone);
   const days = futureDaysIn(text, saidOn);
   if (!days.length) return "";
-  return `（${days.map(({ word, day }) => `說的「${word}」是 ${full(day, today)}，${countdown(day, today)}`).join("；")}）`;
+  return `（${days.map(({ word, day }) => `說的「${word}」是 ${full(day, today)}，${countdown(day, today)}`).join("；")}${lateNight(days.map(item => item.word), saidAt, timeZone)}）`;
+}
+/** 凌晨說的「明天」常常是指睡醒後的同一天：不替她決定，寫明是凌晨說的 */
+function lateNight(words: readonly string[], saidAt: Date, timeZone: string): string {
+  const midnight = saidAt.getUTCMinutes() === 0 && saidAt.getUTCSeconds() === 0 && hourIn(saidAt, timeZone) === 0;
+  return !midnight && hourIn(saidAt, timeZone) < 6 && words.some(word => /^明/.test(word)) ? "；是凌晨說的，也可能是指睡醒後的那一天，看前後文" : "";
 }
 
 const dayText = (day: string) => `${Number(day.slice(5, 7))} 月 ${Number(day.slice(8, 10))} 日（${weekdayOf(day)}）`;

@@ -10,7 +10,7 @@ import { boxMemberIds, boxTitle, isBox } from "./memory-boxes";
 import { getSystemTimeZone } from "./character-time";
 import { talkedNote } from "./memory-talked";
 import { dayNote } from "./date-anchors";
-import { HOW_KNOWN_RULE, howKnownNote } from "./memory-how-known";
+import { HOW_KNOWN_RULE, currentContent, howKnownNote } from "./memory-how-known";
 import { sentNoteOf } from "./memory-sent-notes";
 import { FADED_NOTE, FADED_RULE, gistOf, isFaded, roughAge } from "./memory-lifelike";
 import { quietFor } from "./rested-text";
@@ -93,7 +93,7 @@ export function formatLongTermMemories(memories: MemoryEntry[], options: { now?:
     const quiet = quietFor(memories[0].characterId);
 
     const line = (entry: MemoryEntry) => {
-        const content = quiet(entry.content);
+        const content = quiet(currentContent(entry));
         if (!content && entry.content) return "";
         // 事件盒帶標題；每條帶日期（相對＋絕對），讓角色知道是多久以前的事
         const label = isBox(entry) ? `事件：${boxTitle(entry)}` : memoryCategoryLabel(entry.category);
@@ -102,7 +102,7 @@ export function formatLongTermMemories(memories: MemoryEntry[], options: { now?:
         const date = memoryDateLabel(entry, now, timeZone);
         const head = [label ? `[${label}]` : "", date].filter(Boolean).join(" ");
         // 記憶裡的「明天」是記下那天的明天：附上真正的日期，免得每天都當成明天。盒是好幾天整合的，不附
-        const days = isBox(entry) || entry.metadata?.origin === "import" ? "" : dayNote(entry.content, new Date(memoryEventIso(entry)), new Date(now), timeZone || getSystemTimeZone());
+        const days = isBox(entry) || entry.metadata?.origin === "import" ? "" : dayNote(currentContent(entry), new Date(memoryEventIso(entry)), new Date(now), timeZone || getSystemTimeZone());
         return `${head ? `${head} ` : ""}${content}${howKnownNote(entry)}${days}${options.talked === false || isBox(entry) ? "" : talkedNote(entry, timeZone || getSystemTimeZone(), iso => dayLabel(zonedYmd(Date.parse(iso), timeZone), zonedYmd(now, timeZone)))}${sentNoteOf(entry)?.text ?? ""}`;
     };
     const lines: string[] = [];
@@ -243,7 +243,7 @@ export function formatCoreMemories(memories: MemoryEntry[], now = Date.now()): s
     const quiet = quietFor(memories[0].characterId);
     const lines: string[] = [];
     for (const entry of memories) {
-        const content = quiet(entry.content);
+        const content = quiet(currentContent(entry));
         if (content || !entry.content) lines.push(`- ${content}${coreDayNote(entry, now)}`);
     }
     return [...lines, ...renamedNote(lines, memories[0].characterId)].join("\n");

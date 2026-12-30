@@ -1606,6 +1606,14 @@ export function chatMessageTexts(ids: Iterable<string>): Map<string, string | nu
     return new Map(_messagesCache.filter(message => wanted.has(message.id)).map(message => [message.id, message.isRetracted ? null : message.content ?? ""]));
 }
 
+/** 這幾則是誰說的、說了什麼（收回的、系統的不列）；群聊裡別的成員算 other */
+export function chatMessageLines(ids: Iterable<string>): Map<string, { by: "user" | "me"; text: string }> {
+    const wanted = new Set(ids);
+    if (wanted.size === 0) return new Map();
+    return new Map(_messagesCache.filter(message => wanted.has(message.id) && !message.isRetracted && !message.senderCharacterId && (message.role === "user" || message.role === "assistant"))
+        .map(message => [message.id, { by: message.role === "user" ? "user" as const : "me" as const, text: message.content ?? "" }]));
+}
+
 export function deleteChatSession(sessionId: string) {
     _deletedSessionIds.add(sessionId);
     const sessions = loadChatSessions();

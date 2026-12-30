@@ -70,7 +70,7 @@ export function TextMergeRow({
                         <div className="modal-header" data-ui="modal-header">
                             <button className="modal-header-btn modal-header-btn-muted" aria-label="關閉" onClick={() => setOpen(false)}><X size={18} /></button>
                             <h3 className="modal-title">合併紀錄</h3>
-                            <span style={{ width: 44 }} />
+                            <span style={{ width: 28 }} />
                         </div>
                         <div className="modal-body modal-body-tight" data-ui="modal-body">
                             {records.length === 0 ? <p className="mem-sum-sheet-note">沒有合併紀錄</p> : null}

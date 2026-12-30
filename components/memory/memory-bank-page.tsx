@@ -2213,7 +2213,7 @@ export function MemoryBankPage({
                                     <div className="modal-header" data-ui="modal-header">
                                         <button className="modal-header-btn modal-header-btn-muted" aria-label="關閉" onClick={() => setStylePickerOpen(false)}><X size={18} /></button>
                                         <h3 className="modal-title">聯想方式</h3>
-                                        <span style={{ width: 44 }} />
+                                        <span style={{ width: 28 }} />
                                     </div>
                                     <div className="menu-group" style={{ margin: "8px 16px 20px" }}>
                                         <button
@@ -2266,7 +2266,7 @@ export function MemoryBankPage({
                                     <div className="modal-header" data-ui="modal-header">
                                         <button className="modal-header-btn modal-header-btn-muted" aria-label="關閉" onClick={() => setRuminationPickerOpen(false)}><X size={18} /></button>
                                         <h3 className="modal-title">反芻傾向</h3>
-                                        <span style={{ width: 44 }} />
+                                        <span style={{ width: 28 }} />
                                     </div>
                                     <div className="menu-group" style={{ margin: "8px 16px 20px" }}>
                                         {[{ value: null, label: "跟著個性", hint: "消化記憶時照人設判斷" }, ...RUMINATION_LEVELS].map(level => {
@@ -2307,7 +2307,7 @@ export function MemoryBankPage({
                                     <div className="modal-header" data-ui="modal-header">
                                         <button className="modal-header-btn modal-header-btn-muted" aria-label="關閉" onClick={() => setDigestReportsOpen(false)}><X size={18} /></button>
                                         <h3 className="modal-title">消化紀錄</h3>
-                                        <span style={{ width: 44 }} />
+                                        <span style={{ width: 28 }} />
                                     </div>
                                     <div style={{ padding: "4px 16px 24px", maxHeight: "65vh", overflowY: "auto", display: "flex", flexDirection: "column", gap: 10 }}>
                                         {digestReports.map(report => {

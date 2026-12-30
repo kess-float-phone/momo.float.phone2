@@ -466,6 +466,10 @@ export type SummaryItem = {
     withoutUser?: string;
     /** 怎麼知道的（見 memory-how-known） */
     howKnown?: string;
+    /** 模型標的：事實、提問、猜測、願望、約定（見 memory-gate） */
+    saidAs?: string;
+    /** 上次沒存進去、這次照原話重寫的是哪一條（R1、R2…） */
+    retry?: string;
 };
 
 export type ProofRef = { code: string; quote: string };
@@ -587,6 +591,7 @@ export function parseSummaryItems(text: string): SummaryItem[] | null {
             ...((repeatOf || repeatOfNew) && "new_fact" in record && (record.new_fact === null || typeof record.new_fact === "string") ? { newFact: blankFact(record.new_fact) } : {}),
             ...((repeatOf || repeatOfNew) && typeof record.rewrite === "string" && record.rewrite.trim() ? { rewrite: record.rewrite.trim() } : {}),
             ...(date ? { date } : {}), ...(entities.length ? { entities } : {}),
+            ...(typeof record.said_as === "string" && record.said_as.trim() ? { saidAs: record.said_as.trim() } : {}), ...(typeof record.retry === "string" && /^R\d+$/i.test(record.retry.trim()) ? { retry: record.retry.trim().toUpperCase() } : {}),
             ...(about === undefined ? {} : { aboutUser: about }), ...(proof.length ? { proof } : {}), ...(typeof record.without_user === "string" ? { withoutUser: record.without_user.trim() } : {}), ...(isHowKnown(typeof record.source === "string" ? record.source.trim() : "") ? { howKnown: (record.source as string).trim() } : {}) });
         itemNo.set(rawIndex + 1, items.length);
     }

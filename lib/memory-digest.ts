@@ -11,6 +11,8 @@
 // 沒推斷過個性（或超過 30 天）時，順便請模型照人設判斷聯想方式與反芻傾向（存在 memory-links 的 temperament；手動設定優先）。
 
 import { contentWithNotes } from "./memory-how-known";
+import { judge, sourceOf } from "./memory-gate";
+import { withSaid } from "./memory-said";
 import { CHARACTER_GONE_MESSAGE, isCharacterGone } from "./gone";
 import { MEMORY_WRITING_RULES } from "./plain-talk";
 import { memoryPeopleSection, memoryUserName } from "./memory-people";
@@ -29,7 +31,7 @@ import { addLinks, buildAutoLinks, linkKey, loadLinks, loadTemperament, restoreC
 import { parseTemperament, temperamentSection, type InferredTemperament } from "./memory-temperament";
 import { loadCharacters } from "./character-storage";
 import { markMemoryBusy, unmarkMemoryBusy, withTabLock } from "./memory-busy";
-import { USER_BLOCKS, isHers, loadCognitionState, oldestEdited, revertsEdit, saveCognitionBlock, stripMark, type CognitionItem } from "./memory-cognition";
+import { acceptsInsight, correctionsOf, isHers, loadCognitionState, oldestEdited, revertsEdit, saveCognitionBlock, stripMark, type CognitionItem, type CognitionState } from "./memory-cognition";
 import { buildCognitionRecord, saveReviseRecords, type ReviseRecord } from "./memory-revise";
 import { consolidateRooms } from "./memory-consolidation";
 import { isBox } from "./memory-boxes";
@@ -242,12 +244,12 @@ ${pins ? `\n貼在便利貼上、近期要記得的事：\n${pins}\n` : ""}${ask
 - aspire：最近的事裡讓我開始期待的，最多 ${MAX_ASPIRE} 條，沒有就空陣列
 - distill：好幾件事合起來，讓我穩定地明白了什麼（不是一次性的情緒），最多 ${MAX_DISTILL} 條；block 選要收進哪一塊：${blocks}
 - causes：最近的事裡有明確前因後果的兩件，例如 ["E1","E3"]，最多 ${MAX_CAUSES} 組
-- insight：如果這次對自己有新的認識，用一句話寫下；沒有就空字串
+- insight：如果這次對自己有新的認識，用一句話寫下，寫成 {"text":"…","from":["E1"]}；沒有就空字串
 - 都用第一人稱「我」寫，「我」就是${characterName}；每條 20-80 字；不要編造上面沒有的事
 - from 寫依據的經歷代號
 
 只輸出 JSON 物件，不要其他文字或程式碼框：
-{"unresolved":[{"id":"A1","action":"keep","note":"…"}],"hopes":[{"id":"H1","action":"keep","note":"…"}],"pins":[{"id":"P1","action":"keep"}],"worry":[{"content":"…","importance":3,"tags":["…"],"from":["E2"]}],"aspire":[{"content":"…","importance":3,"tags":["…"],"from":["E4"]}],"distill":[{"text":"…","block":"impression","from":["E1","E5"]}],"causes":[["E1","E3"]],"insight":""${askTemperament ? ',"temperament":{"style":"story","rumination":0.3,"reason":"…"}' : ""}}`;
+{"unresolved":[{"id":"A1","action":"keep","note":"…"}],"hopes":[{"id":"H1","action":"keep","note":"…"}],"pins":[{"id":"P1","action":"keep"}],"worry":[{"content":"…","importance":3,"tags":["…"],"from":["E2"]}],"aspire":[{"content":"…","importance":3,"tags":["…"],"from":["E4"]}],"distill":[{"text":"…","block":"impression","from":["E1","E5"]}],"causes":[["E1","E3"]],"insight":{"text":"…","from":["E1"]}${askTemperament ? ',"temperament":{"style":"story","rumination":0.3,"reason":"…"}' : ""}}`;
 }
 
 type Action<T extends string> = { id: string; action: T; note: string };
@@ -261,6 +263,8 @@ export type DigestOutput = {
     distill: Array<{ text: string; block: CognitionBlockId; from: string[] }>;
     causes: Array<[string, string]>;
     insight: string;
+    /** 從哪幾件事看出來的 */
+    insightFrom?: string[];
     /** 照人設推斷的個性（有問才有） */
     temperament?: InferredTemperament;
 };
@@ -339,7 +343,8 @@ export function parseDigestOutput(text: string): DigestOutput | null {
         aspire: parseNewItems(record.aspire, MAX_ASPIRE),
         distill,
         causes,
-        insight: typeof record.insight === "string" ? record.insight.trim().slice(0, 160) : "",
+        insight: plain(record.insight && typeof record.insight === "object" ? (record.insight as Record<string, unknown>).text : record.insight).slice(0, 160),
+        insightFrom: record.insight && typeof record.insight === "object" ? strings((record.insight as Record<string, unknown>).from).map(id => id.toUpperCase()) : [],
         ...(parseTemperament(record.temperament) ? { temperament: parseTemperament(record.temperament) } : {}),
     };
 }
@@ -470,12 +475,13 @@ export function planDigest(
 
     const cognition: DigestPlan["cognition"] = [];
     for (const item of output.distill) {
-        // 關於使用者的，要指得出是從哪件事來的
-        if (sourceIds(item.from).length === 0 && USER_BLOCKS.has(item.block)) continue;
+        // 每一塊都要指得出是從哪件事來的
+        if (sourceIds(item.from).length === 0) continue;
         cognition.push({ block: item.block, text: item.text, from: item.from.map(id => pick(material.episodes, "E", id)?.id ?? "").filter(Boolean) });
     }
-    if (output.insight && !cognition.some(item => normalizeForDedup(item.text) === normalizeForDedup(output.insight))) {
-        cognition.push({ block: "self_view", text: output.insight, from: [] });
+    const insightFrom = output.insight ? sourceIds(output.insightFrom ?? []) : [];
+    if (insightFrom.length && !cognition.some(item => normalizeForDedup(item.text) === normalizeForDedup(output.insight))) {
+        cognition.push({ block: "self_view", text: output.insight, from: insightFrom });
     }
 
     for (const id of consumed) {
@@ -495,7 +501,7 @@ export function planDigest(
 }
 
 /** 把領悟加進一塊常駐認知：重複的、她改掉的錯誤說法不加；滿了先擠掉最早得知、她沒改過的（沒記時間的算最早），再擠最早改過的；她自己加的不動。 */
-export function addToCognitionBlock(items: CognitionItem[], raw: string, limit: number): CognitionItem[] | null {
+export function addToCognitionBlock(items: CognitionItem[], raw: string, limit: number, /** 從哪幾條記憶來、是哪一天的事 */ origin: Pick<CognitionItem, "from" | "at"> = {}): CognitionItem[] | null {
     const text = stripMark(raw), key = normalizeForDedup(text);
     if (!key || items.some(item => normalizeForDedup(item.text) === key || revertsEdit(text, item))) return null;
     const next = [...items];
@@ -508,7 +514,7 @@ export function addToCognitionBlock(items: CognitionItem[], raw: string, limit: 
         if (index < 0) return null;
         next.splice(index, 1);
     }
-    next.push({ text, since: new Date().toISOString(), seen: 1 });
+    next.push({ text, since: new Date().toISOString(), seen: 1, ...origin });
     return next;
 }
 
@@ -585,6 +591,15 @@ async function runDigestInner(
 
         const runId = `digest_${now}_${Math.random().toString(36).slice(2, 8)}`;
         const plan = planDigest(characterId, material, output, runId, now);
+        // 存之前跟聊天整理同一套檢查：寫反的、猜的、沒約成的不收
+        const known = new Map(entries.map(entry => [entry.id, entry])), user = memoryUserName(characterId);
+        const from = (ids: unknown) => (Array.isArray(ids) ? ids : []).map(id => known.get(String(id))).filter((entry): entry is MemoryEntry => Boolean(entry));
+        const refused = new Set(plan.created.filter(entry => judge(entry.content, withSaid(from(entry.metadata?.digestedFrom)).map(source => sourceOf(source, timeZone)), { user, she: "她" }).kind === "wrong").map(entry => entry.id));
+        if (refused.size) {
+            plan.created = plan.created.filter(entry => !refused.has(entry.id));
+            plan.changes = plan.changes.filter((_, i) => !refused.has(plan.changeIds[i]));
+            plan.changeIds = plan.changeIds.filter(id => !refused.has(id));
+        }
 
         // 新記憶的向量
         const config = loadMemoryConfig();
@@ -616,10 +631,13 @@ async function runDigestInner(
         const cognitionWrites = new Map<CognitionBlockId, CognitionItem[]>();
         const cognitionAdded: string[] = [];
         if (cognitionState) {
+            const longTerm = entries.filter(entry => entry.type === "long_term"), fixes = correctionsOf(longTerm);
             for (const item of plan.cognition) {
+                const sources = from(item.from);
+                if (!acceptsInsight(item.block, item.text, sources, { ...cognitionState, ...Object.fromEntries(cognitionWrites) } as CognitionState, fixes, user, () => longTerm)) { if (item.text === output.insight) output.insight = ""; continue; }
                 const block = COGNITION_BLOCKS.find(b => b.id === item.block)!;
                 const base = cognitionWrites.get(item.block) ?? cognitionState[item.block];
-                const next = addToCognitionBlock(base, item.text, block.limit);
+                const next = addToCognitionBlock(base, item.text, block.limit, { from: item.from, at: sources.map(entry => day(entry, timeZone)).sort().at(-1) });
                 if (next) {
                     cognitionWrites.set(item.block, next);
                     cognitionAdded.push(`【${block.label}】${item.text}`);

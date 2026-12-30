@@ -1,4 +1,5 @@
 import { contentWithNotes } from "./memory-how-known";
+import { dropWrong, sourceFinder, sourceOf } from "./memory-gate";
 import { CHARACTER_GONE_MESSAGE, isCharacterGone } from "./gone";
 import type { MemoryEntry } from "./memory-types";
 import { NO_MATERIAL_MESSAGE } from "./memory-types";
@@ -20,7 +21,7 @@ import {
 import { resolveAuxiliaryApiConfig } from "./settings-storage";
 import { simpleLLMCall } from "./api-helpers";
 import { coreVersionsToPrune, nextCoreVersion, previousCoreText, versionedAutoCores } from "./core-memory-versions";
-import { rewriteCognition } from "./memory-cognition";
+import { correctionsOf, flushPendingCognition, oldSaying, rewriteCognition } from "./memory-cognition";
 import { selectForCoreRun } from "./memory-import";
 import { isBox } from "./memory-boxes";
 import { withTabLock } from "./memory-busy";
@@ -168,7 +169,9 @@ async function runCoreMemoryPipelineInner(
     const dayOf = (id: string) => dayOfEntry(byId.get(id)!);
     const days = entries.map(entry => dayOf(entry.id)).filter(Boolean).sort();
     const datedText = `${CORE_DATE_NOTE}\n${entries.map(entry => `- ${dayOf(entry.id) || "以前（沒寫日期）"}：${entry.shown}`).join("\n")}`;
-    const previousText = previousCoreText(coreEntries);
+    // 後來糾正過的：舊的說法不再拿給模型看，寫出來也不收
+    const fixes = correctionsOf(allLongTermEntries), outdatedSaying = (text: string) => oldSaying(text, fixes);
+    const previousText = dropWrong(previousCoreText(coreEntries), () => [], { user: "", she: "" }, previousCoreText(coreEntries), outdatedSaying).text;
     const previousCore = previousText || "（尚無）";
     // 收回的訊息：附在這次一起處理，不另外呼叫。別的記憶也提到的照留
     const retracted = coreRetracted(characterId).slice(0, MAX_CORE_RETRACTED);
@@ -230,7 +233,10 @@ async function runCoreMemoryPipelineInner(
         return { success: false, error: "核心記憶總結結果為空" };
     }
     // 模型沒拿乾淨的在這裡拿掉；整份都是收回的內容就只留這次新增的記憶
-    const summary = scrubRetracted(written, coreBefores, support).text || eventsText;
+    // 照長期記憶一句一句比，誰對誰做寫反的、沒約成寫成約好的拿掉；上一版就有的句子不動
+    const checked = dropWrong(scrubRetracted(written, coreBefores, support).text, sourceFinder(allLongTermEntries.map(entry => sourceOf(entry, timeZone))), { user: memoryUserName(characterId), she: "她", char: characterName }, previousText, outdatedSaying);
+    if (checked.removed.length) console.info("[CoreMemory] 跟長期記憶對不上，沒有收：", checked.removed.length);
+    const summary = checked.text || eventsText;
 
     const now = new Date().toISOString();
     const dropped = scrubRetracted(previousText, coreBefores, support).removed;
@@ -286,10 +292,8 @@ async function runCoreMemoryPipelineInner(
     const behind = options?.force ? null : getCognitionBehind(characterId);
     const progress = allLongTermEntries.filter(entry => processed.has(entry.id)).reduce((max, entry) => { const at = coreOrder(entry); return at > max ? at : max; }, latest);
     const catchUp = behind === null ? [] : selectForCoreRun(allLongTermEntries.filter(entry => changedSince(entry, behind || undefined) && coreOrder(entry) <= progress));
-    const cognitionText = behind === null ? eventsText : [...catchUp]
-        .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
-        .map(entry => `- ${contentWithNotes(entry)}`)
-        .join("\n");
+    const cognitionBatch = behind === null ? entries.map(entry => byId.get(entry.id)!) : [...catchUp].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    const cognitionText = cognitionBatch.map(entry => `- ${contentWithNotes(entry).replace(/\n- /g, "\n・")}`).join("\n");
 
     // 進度：這批最晚的那條（被糾正的用糾正的時間）。放不下的都比它晚，下一次接著讀
     const caughtUp = catchUp.length ? coreOrder(catchUp[catchUp.length - 1]) : progress;
@@ -299,7 +303,7 @@ async function runCoreMemoryPipelineInner(
     if (!options?.force) {
         resetCoreMemoryCounter(characterId);
     }
-    const cognition = await rewriteCognition(characterId, characterName, cognitionText, reconfirmedText, { befores: retracted.map(item => item.before), support }, outdated);
+    const cognition = await rewriteCognition(characterId, characterName, cognitionText, reconfirmedText, { befores: retracted.map(item => item.before), support }, outdated, { batch: cognitionBatch, all: allLongTermEntries });
     if (cognition.success) {
         // 補的那份也放不下的，下次再補
         setCognitionBehind(characterId, caughtUp < progress ? caughtUp : null);
@@ -316,6 +320,8 @@ export async function maybeRunCoreMemoryPipeline(
 ): Promise<void> {
     const config = loadMemoryConfig();
     if (!config.autoBuildCoreEnabled) return;
+    // 上次有幾塊常駐認知沒存到：直接補寫，不打 API
+    await flushPendingCognition(characterId);
 
     if (coreBuildingSet.has(characterId)) return;
     if (inBackoff(loadBackoff(CORE_BACKOFF_KEY, characterId), Date.now())) return;

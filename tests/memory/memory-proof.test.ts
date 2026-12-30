@@ -144,14 +144,14 @@ test("五條寫記憶的路都寫明「我」是誰、她叫什麼；改過提�
   assert.match(MEMORY_USE_NOTE, /裡面的「我」就是你自己/); assert.match(GROUP_MEMORY_USE_NOTE, /「我」是那位成員自己/);
 });
 
-test("常駐認知和側寫：關於她的新句子指不出來源就不收，舊的留著；他自己的照收", async () => {
+test("常駐認知和側寫：關於她的新句子指不出來源就不收，舊的留著；他自己的也一樣", async () => {
   const { id } = named();
   await saveCognitionBlock(id, "user_likes", [{ text: "喜歡熱可可" }] as never); await saveProfile(id, { habits: "睡前看書" });
   const out = { user_likes: ["喜歡熱可可", "喜歡聽我唸星雲圖冊", { text: "不吃香菜", from: ["N1"] }, { text: "愛看海", from: ["N9"] }], self_view: ["我最近比較有耐心"], profile: { habits: "睡前會打電動", personality: { text: "挑食", from: ["N1"] } } };
   setModel(() => JSON.stringify(out)); await rewriteCognition(id, "阿澈", "- 小滿說她不吃香菜\n第二行\n- 我學會煮麵");
   const state = await loadCognitionState(id);
   assert.deepEqual(state.user_likes.map(item => item.text), ["喜歡熱可可", "不吃香菜"]);
-  assert.deepEqual(state.self_view.map(item => item.text), ["我最近比較有耐心"]);
+  assert.deepEqual(state.self_view.map(item => item.text), [], "他自己的也要對得上來源");
   assert.deepEqual((await loadProfile(id)).profile, { habits: "睡前看書", personality: "挑食" });
   assert.match(calls[0], /- \[N1\] 小滿說她不吃香菜\n第二行\n- \[N2\] 我學會煮麵/);
   setModel(() => JSON.stringify({ user_likes: ["喜歡熱可可", "不吃香菜", "會煮麵給小滿吃的約定", "喜歡爬山"] })); await rewriteCognition(id, "阿澈", "- 小滿說喜歡去爬山");
