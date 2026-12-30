@@ -1,0 +1,18 @@
+const {measure:M,contrast:C}=require("./meas.cjs");
+module.exports=async({open,step,btn,txt,p,t,st,dump,home})=>{const png=Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==","base64");
+st.reply=b=>/<content>/.test(b)?"<content>他把窗邊那排書放回去，回頭看了你一眼。\n\n「今天沒什麼人。」他說，手還停在書脊上。</content><summary>兩人在書店見面，他整理窗邊的書，說今天沒什麼人，留她坐到打烊。</summary>":"今天書店人少，我把窗邊那排書重新排過。";
+const D=()=>p.locator(".modal-dialog").count();const hold=async(l)=>{const r=await l.boundingBox();await p.mouse.move(r.x+20,r.y+10);await p.mouse.down();await t(900);await p.mouse.up();await t(600)};
+await step("friend",async()=>{await open("chat");await btn("新增");await btn("新增好友").catch(()=>btn("加好友"));await t(700);await p.locator("button.menu-item:visible").filter({hasText:"林澄"}).click();await t(600);await btn("加為好友");await btn("傳送",4500)});
+await step("重試",async()=>{await hold(p.locator(".chat-room-wrapper").getByText("今天書店人少").last());await M(p,"長按選單",".chat-ctx-menu,.context-menu,[role=menu]");await btn("說哪裡不對",900);await M(p,"說哪裡不對",".modal-dialog");await C(p,"  內文對比",p.locator(".modal-dialog .modal-body p"));await C(p,"  快選對比",p.locator(".rewrite-reason-picks .ui-chip"));await btn("取消",600)});
+await step("線下",async()=>{await btn("線下模式",1500);await p.locator(".chat-offline-style-toggle").click();await t(500);await M(p,"線下寫法選單",".chat-offline-style-menu");await C(p,"  選單對比",p.locator(".chat-offline-style-menu button"));await p.locator(".chat-offline-style-menu button").last().click();await t(400);await M(p,"線下輸入列",".chat-input-bar");
+ await p.locator(".chat-input-bar textarea").last().fill("我走進書店。");await btn("傳送",300).catch(()=>{});await t(800);await btn("續寫").catch(()=>btn("請對方回覆")).catch(()=>{});await t(5000);
+ await p.locator(".chat-offline-summary-fold summary").last().click();await t(700);await p.locator(".chat-offline-summary-fold").last().scrollIntoViewIfNeeded();await M(p,"記憶摘要",".chat-offline-summary-fold");await C(p,"  標題對比",p.locator(".chat-offline-summary-fold summary").last());await C(p,"  內文對比",p.locator(".chat-offline-summary-content").last());await C(p,"  正文對比",p.locator(".chat-offline-text").last());
+ await hold(p.locator(".chat-offline-text").last());await btn("說哪裡不對",900);await M(p,"線下重試",".modal-dialog");await btn("取消",600)});
+await step("相簿",async()=>{await btn("線下模式").catch(()=>btn("按回到傳訊息")).catch(()=>{});await btn("更多",1500);await txt("照片和影片",1200);await M(p,"照片和影片（空）",".chat-album")});
+await step("主動",async()=>{await home();await open("settings");await txt("主動功能",1500);await M(p,"主動功能",".page-body");await txt("自動排行程",900);await M(p,"展開排行程",".all-days").catch(()=>{});for(const n of ["定時寫日記","自動發朋友圈"]){await txt(n,900);const c=await p.locator(".all-days-btn").count();console.log(n,"天數列",c)}
+ if(await p.locator(".all-days-btn").count()){await p.locator(".all-days-btn").last().click();await t(500);await M(p,"一次改全部",".all-days");const i=p.locator(".all-days input").last();await i.fill("9");await i.blur();await t(400);const a=p.locator(".all-days-btn").filter({hasText:"套用"}).last();if(await a.isEnabled()){await a.click();await t(600);await M(p,"套用確認",".modal-dialog");await btn("取消",500)}else console.log("套用停用")}
+ await btn("全部暫停",700);if(await D()){await M(p,"全部暫停確認",".modal-dialog");await btn("取消",400)}});
+await step("夢",async()=>{await home();await open("dreams");await M(p,"夢境選文風",".dream-night");for(const x of ["內心","動作","迷離"]){await btn(x,400);await M(p,"夢境 "+x,".dream-style-seg + .style-note").catch(()=>{})}await btn("寫一場夢",1200);await M(p,"自己寫夢",".dream-night")});
+await step("劇情",async()=>{await home();await open("story");await btn("破鏡重圓",1500);await dump("劇本")});
+await step("漫卷",async()=>{await home();await open("vn");await dump("vn")});
+}

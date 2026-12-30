@@ -1,0 +1,20 @@
+const {measure:M,contrast:C}=require("./meas.cjs"),fs=require("fs");
+const PNG=fs.readFileSync("public/art/presence/wordmark.png");
+module.exports=async({open,step,btn,txt,p,t,st,dump,home})=>{
+st.reply=b=>/<content>|劇情|章/.test(b)?"<content>他把窗邊那排書放回去，回頭看了你一眼。\n\n「今天沒什麼人。」他說，手還停在書脊上。</content><summary>兩人在書店見面。</summary>":"今天書店人少，我把窗邊那排書重新排過。";
+const hold=async(l)=>{await l.scrollIntoViewIfNeeded();const r=await l.boundingBox();await p.mouse.move(r.x+20,r.y+10);await p.mouse.down();await t(900);await p.mouse.up();await t(600)};
+const names=()=>p.evaluate(()=>document.body.innerText.replace(/\n+/g," ¦ ").slice(-500));
+await step("friends",async()=>{for(const n of ["林澄","小安"]){await home();await open("chat");await btn("新增");await btn("新增好友").catch(()=>btn("加好友"));await t(700);await p.locator("button.menu-item:visible").filter({hasText:n}).click();await t(600);await btn("加為好友");await btn("傳送",4500)}});
+await step("相簿",async()=>{for(let i=0;i<2;i++){await btn("更多功能",900);const [fc]=await Promise.all([p.waitForEvent("filechooser",{timeout:8000}),p.getByText("照片牆",{exact:true}).last().click()]);await fc.setFiles({name:"a.png",mimeType:"image/png",buffer:PNG});await t(2500);const s=p.locator("button:visible").filter({hasText:/^(傳送|確定|送出)$/});if(await s.count())await s.last().click();await t(1500)}
+ await btn("更多",1500);await txt("照片和影片",1500);await M(p,"照片和影片",".chat-album");await btn("選取",500).catch(()=>console.log("沒有選取鈕"));const c=p.locator(".chat-album-cell");console.log("格數",await c.count());if(await c.count())await c.first().click();await t(500);await M(p,"選取中",".chat-album");await p.locator(".chat-album [data-danger]").last().click().catch(()=>{});await t(700);if(await p.locator(".modal-dialog").count())await M(p,"刪照片確認",".modal-dialog")});
+await step("天數",async()=>{await home();await open("settings");await txt("主動功能",1500);for(const n of ["定時寫日記","自動發朋友圈","隨機找你","主動約你"]){await p.locator(".page-body button").filter({hasText:n}).first().click();await t(800);const sw=p.locator('[aria-label="全部角色'+n+'"]');if(await sw.count()){await sw.click();await t(700);if(await p.locator(".modal-dialog").count()){await M(p,n+" 打開確認",".modal-dialog");await p.locator(".modal-dialog .modal-footer button").last().click();await t(700)}}
+  if(await p.locator(".all-days").count()){await M(p,n+" 天數",".all-days");await p.locator(".all-days-btn").last().click();await t(500);await M(p,n+" 一次改全部",".all-days");await p.locator(".all-days input").last().fill("9");await p.keyboard.press("Tab");await t(500);const a=p.locator(".all-days-btn").filter({hasText:"套用"}).last();if(await a.isEnabled()){await a.click();await t(700);await M(p,n+" 套用確認",".modal-dialog");await p.locator(".modal-dialog .modal-footer button").first().click();await t(500)}}
+  await p.locator(".page-body button").filter({hasText:n}).first().click();await t(500)}
+  await p.locator('[aria-label="全部暫停"]').click();await t(700);if(await p.locator(".modal-dialog").count())await M(p,"全部暫停確認",".modal-dialog")});
+await step("劇情",async()=>{await home();await open("story");await p.getByText("自己開一個").last().click();await t(1500);await p.locator("button:visible").filter({hasText:"林澄"}).last().click();await t(500);console.log(await names());await p.locator("button:visible").filter({hasText:/開始|翻開/}).last().click();await t(3000);console.log(await names());
+ await btn("更多",600);await p.getByRole("menuitem",{name:"劇情設定"}).click();await t(900);await M(p,"劇情設定",".story-app-shell");for(const x of ["文風","進階"]){await p.locator(".story-app-shell button:visible").filter({hasText:x}).first().click();await t(900);await M(p,"劇情 "+x,".story-app-shell");await p.locator('.story-app-shell [aria-label^="返回"]:visible').last().click();await t(700)}});
+await step("漫卷",async()=>{await home();await open("vnmode");await M(p,"漫卷",".vns-styles");console.log(await names())});
+await step("冒險",async()=>{await home();await open("mapmode");console.log(await names())});
+await step("日記",async()=>{await home();await open("diary");console.log(await names())});
+await step("攻略",async()=>{await home();await open("strategy");console.log(await names())});
+}

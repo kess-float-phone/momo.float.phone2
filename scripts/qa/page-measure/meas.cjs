@@ -1,0 +1,24 @@
+// 在頁面裡量：root 選擇器範圍內
+exports.measure=(p,name,sel)=>p.evaluate(({name,sel})=>{
+ const roots=[...document.querySelectorAll(sel)].filter(e=>e.getBoundingClientRect().width);const R=roots.at(-1);if(!R)return name+" ✗ 找不到 "+sel;
+ const W=innerWidth,bad=[],cv=document.createElement("canvas").getContext("2d");
+ const vis=e=>{const r=e.getBoundingClientRect(),c=getComputedStyle(e);return r.width>1&&r.height>1&&c.visibility!=="hidden"&&c.opacity!=="0"};
+ const lab=e=>(e.getAttribute("aria-label")||e.textContent.trim()||e.className).slice(0,12);
+ const line=(t)=>{const g=document.createRange();const o=[];for(let i=0;i<t.data.length;i++){if(/\s/.test(t.data[i]))continue;g.setStart(t,i);g.setEnd(t,i+1);const r=g.getBoundingClientRect();if(!r.width)continue;const l=o.at(-1);if(l&&Math.abs(l.top-r.top)<4){l.r=r.right;l.n++;l.s+=t.data[i]}else o.push({top:r.top,bot:r.bottom,l:r.left,r:r.right,n:1,s:t.data[i]})}return o};
+ const w=document.createTreeWalker(R,4);let n,texts=0;
+ while(n=w.nextNode()){const e=n.parentElement;if(!n.data.trim()||!vis(e)||e.closest("[aria-hidden=true],svg,style,script"))continue;texts++;const L=line(n);
+  for(const l of L)if(l.l<-.5||l.r>W+.5){let q=e,scr=false;while(q&&q!==document.body){const o=getComputedStyle(q).overflowX;if((o==="auto"||o==="scroll")&&q.scrollWidth>q.clientWidth+2)scr=true;q=q.parentElement}if(!scr)bad.push("出畫面「"+l.s.slice(0,10)+"」"+l.l.toFixed(1)+"~"+l.r.toFixed(1))}
+  if(L.length>1&&L.at(-1).n===1&&L.at(-1).s.match(/[\u4e00-\u9fff。]/)&&e.lastChild===n)bad.push("剩一個字「"+n.data.trim().slice(0,16)+"」");
+  const c=getComputedStyle(e);if(e.scrollWidth>e.clientWidth+1&&c.overflowX==="hidden"&&e.clientWidth)bad.push("被切「"+n.data.trim().slice(0,14)+"」");}
+ const bs=[...R.querySelectorAll("button,[role=button]")].filter(vis),out=[];
+ for(const b of bs){const r=b.getBoundingClientRect(),c=getComputedStyle(b);const tn=[...b.childNodes].filter(x=>x.nodeType===3&&x.data.trim());const only=tn.length===1&&b.children.length===0;let o="";
+  if(only){const L=line(tn[0]);if(L.length>1)bad.push("按鈕換行「"+lab(b)+"」");else{cv.font=`${c.fontStyle} ${c.fontWeight} ${c.fontSize} ${c.fontFamily}`;cv.letterSpacing=c.letterSpacing==="normal"?"0px":c.letterSpacing;const m=cv.measureText(L[0].s),l=L[0];const ls=parseFloat(c.letterSpacing)||0;
+   const f=cv.measureText(L[0].s[0]),z=cv.measureText(L[0].s.at(-1));const il=l.l-f.actualBoundingBoxLeft,ir=l.r-ls-(z.width-ls-z.actualBoundingBoxRight);const base=l.top+(l.bot-l.top-(m.fontBoundingBoxAscent+m.fontBoundingBoxDescent))/2+m.fontBoundingBoxAscent;const cy=base-(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2;
+   const dx=(il+ir)/2-(r.left+r.right)/2,dy=cy-(r.top+r.bottom)/2;const boxed=c.backgroundColor!=="rgba(0, 0, 0, 0)"||c.borderTopWidth!=="0px"||c.boxShadow!=="none"||c.backgroundImage!=="none";o=` 偏${dx.toFixed(1)},${dy.toFixed(1)}`;if(boxed&&c.textAlign==="center"&&(Math.abs(dx)>.5||Math.abs(dy)>.5))bad.push(`偏心「${lab(b)}」${dx.toFixed(1)},${dy.toFixed(1)}`)}}
+  if(r.left<-.5||r.right>W+.5)bad.push("按鈕出畫面「"+lab(b)+"」");
+  out.push(`${lab(b)} ${r.width.toFixed(0)}×${r.height.toFixed(1)}@${r.left.toFixed(1)}~${r.right.toFixed(1)}${o}`)}
+ for(let i=0;i<bs.length;i++)for(let j=i+1;j<bs.length;j++){if(bs[i].contains(bs[j])||bs[j].contains(bs[i]))continue;const a=bs[i].getBoundingClientRect(),b=bs[j].getBoundingClientRect();if(Math.min(a.right,b.right)-Math.max(a.left,b.left)>1&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1)bad.push("重疊「"+lab(bs[i])+"／"+lab(bs[j])+"」")}
+ const rr=R.getBoundingClientRect();return `[${name}] 框 ${rr.left.toFixed(1)}~${rr.right.toFixed(1)} 高${rr.height.toFixed(0)} 字${texts} 鈕${bs.length}\n   ${out.slice(0,14).join(" | ")}\n   ${bad.length?"⚠ "+[...new Set(bad)].join("；"):"沒問題"}`},{name,sel}).then(x=>console.log(x));
+// 字和實際背景的對比：截一小塊在記憶體裡算，不存檔
+exports.contrast=async(p,name,loc)=>{const e=loc.first();const bb=await e.boundingBox();if(!bb)return console.log(name,"沒有");const b64=(await p.screenshot({clip:{x:Math.max(0,bb.x),y:bb.y,width:Math.min(bb.width,300),height:Math.min(bb.height,60)}})).toString("base64");
+ console.log(name,await p.evaluate(async({b64})=>{const i=new Image;i.src="data:image/png;base64,"+b64;await i.decode();const c=document.createElement("canvas");c.width=i.width;c.height=i.height;const x=c.getContext("2d");x.drawImage(i,0,0);const d=x.getImageData(0,0,i.width,i.height).data,L=[];for(let k=0;k<d.length;k+=4){const f=v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4};L.push([.2126*f(d[k])+.7152*f(d[k+1])+.0722*f(d[k+2]),d[k],d[k+1],d[k+2]])}L.sort((a,b)=>a[0]-b[0]);const med=L[L.length>>1],lo=L[Math.floor(L.length*.004)],hi=L[Math.floor(L.length*.996)];const r=(a,b)=>(Math.max(a,b)+.05)/(Math.min(a,b)+.05);const t=r(lo[0],med[0])>r(hi[0],med[0])?lo:hi;return `底 rgb(${med.slice(1)}) 字 rgb(${t.slice(1)}) 對比 ${r(t[0],med[0]).toFixed(2)}`},{b64}))};
