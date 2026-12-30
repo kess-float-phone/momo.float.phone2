@@ -14,7 +14,7 @@ import { getPresence } from "../../lib/char-presence";
 import { NOW_CACHE_KEY, readNowCache } from "../../lib/now-moment";
 import { kvSet } from "../../lib/kv-db";
 
-const HER = { names: ["葉安冉"], others: [], canMeet: true };
+const HER = { names: ["許知微"], others: [], canMeet: true };
 const TZ = "Asia/Tokyo";
 const at = (iso: string) => new Date(`${iso}+09:00`);
 let n = 0;
@@ -81,28 +81,28 @@ test("此刻快取：走到下一項、或日程重排過就失效", () => {
 
 test("跟她一起的事：約好的標記收得到，沒約的讀出來標成打算", () => {
     const rows = parseScheduleLines([
-        "2026-12-27|週日|18:30|20:30|家裡|🎮|【約好】跟葉安冉連線打遊戲|空閒|說好八點半前收",
-        "2026-12-27|週日|21:00|22:00|家裡|📞|跟葉安冉通報戰況|空閒|",
-        "2026-12-27|週日|22:00|22:30|家裡|💬|傳照片給葉安冉|空閒|",
+        "2026-12-27|週日|18:30|20:30|家裡|🎮|【約好】跟許知微連線打遊戲|空閒|說好八點半前收",
+        "2026-12-27|週日|21:00|22:00|家裡|📞|跟許知微通報戰況|空閒|",
+        "2026-12-27|週日|22:00|22:30|家裡|💬|傳照片給許知微|空閒|",
     ].join("\n"), ["2026-12-27"]);
     assert.deepEqual(rows.map(row => isUnagreedUserPlan(row, HER)), [false, true, false]);
-    assert.equal(rows[0].title, "跟葉安冉連線打遊戲");
+    assert.equal(rows[0].title, "跟許知微連線打遊戲");
     assert.ok(!isUnagreedUserPlan({ ...rows[1], source: "manual" }, HER), "手動新增算約好");
 });
 
 test("每個讀整週日程的地方都看得到「還沒約好」，此刻也是", () => {
-    saveUserIdentities([{ id: "u", name: "葉安冉" } as never]);
-    const id = seed([["2026-12-27", "18:30", "20:30", "家裡", "跟葉安冉跨世界連線打遊戲"], ["2026-12-27", "21:00", "22:00", "家裡", "買禮物給葉安冉"]]);
+    saveUserIdentities([{ id: "u", name: "許知微" } as never]);
+    const id = seed([["2026-12-27", "18:30", "20:30", "家裡", "跟許知微跨世界連線打遊戲"], ["2026-12-27", "21:00", "22:00", "家裡", "買禮物給許知微"]]);
     const week = formatCalendarScheduleForPrompt("character", id, "2026-12-21");
     assert.equal(week.split("打遊戲【").length, 2);
-    assert.ok(!week.includes(`買禮物給葉安冉${USER_PLAN_TAG}`));
+    assert.ok(!week.includes(`買禮物給許知微${USER_PLAN_TAG}`));
     assert.match(week, /不能說成已經約好/);
     assert.ok(describeScheduleNow(id, at("2026-12-27T19:00:00")).includes(USER_PLAN_TAG));
 });
 
 test("排日程的提示詞：約好才排、只寫計畫不寫結果", () => {
-    const text = buildCalendarTriggerInstruction("夏以晝", ["2026-12-26", "2026-12-27"], { recentLines: [], threads: [], routine: "", lateFact: "", userName: "葉安冉" });
-    assert.match(text, /使用者（葉安冉/);
+    const text = buildCalendarTriggerInstruction("夏以晝", ["2026-12-26", "2026-12-27"], { recentLines: [], threads: [], routine: "", lateFact: "", userName: "許知微" });
+    assert.match(text, /使用者（許知微/);
     assert.match(text, /禁止替使用者安排沒約好的時間/);
     assert.match(text, /傳訊息給對方，照樣可以排/);
     assert.match(text, /禁止先寫好還沒發生的結果/);

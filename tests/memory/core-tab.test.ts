@@ -12,6 +12,8 @@ import { restoreCoreVersion } from "../../lib/core-memory-restore";
 import { runCoreMemoryPipeline } from "../../lib/core-memory-builder";
 import { getLastCoreSummarizedTimestamp, loadMemoryEntries, saveMemoryEntry, setLastCoreSummarizedTimestamp } from "../../lib/memory-storage";
 import { saveCognitionBlock } from "../../lib/memory-cognition";
+import { CORE_RETRACTED_KEY } from "../../lib/changed-messages";
+import { kvSet } from "../../lib/kv-db";
 import { currentVersionFirst } from "../../lib/character-version-storage";
 import { saveApiConfigs, saveBindingConfig } from "../../lib/settings-storage";
 import type { MemoryEntry } from "../../lib/memory-types";
@@ -94,6 +96,39 @@ test("換回：存成新的一版，原本的都留著，只送換回那版，�
     assert.equal(calls.length, 0);
     assert.deepEqual((await all(id)).filter(entry => entry.type === "cognition"), cognition);
     assert.equal(getLastCoreSummarizedTimestamp(id), at(3));
+});
+
+const takenBack = (id: string, ...befores: string[]) => kvSet(CORE_RETRACTED_KEY, JSON.stringify({ [id]: befores.map((before, i) => ({ id: `r${i}`, before, ...(i === 0 ? { coreDone: true } : {}) })) }));
+const SECRET = "我其實偷偷辭掉了書店的工作", STAY = "四月十二日是兩人的紀念日。", OTHER = "第二件也不要記得養過鸚鵡";
+async function seedRetracted(content: string) {
+    const { id, list } = await seed();
+    const old = { ...list[0], content };
+    await saveMemoryEntry(old);
+    const fresh = async () => (await cores(id)).find(entry => entry.metadata?.restoredFrom === old.id);
+    return { id, old, fresh };
+}
+test("換回：收回過的不跟著回來（整理過的也算），其他一字不差，舊版不動，不叫模型", async () => {
+    const { id, old, fresh } = await seedRetracted(`${STAY}小滿其實偷偷辭掉了書店的工作。兩人約好每年一起看海。`);
+    takenBack(id, SECRET, OTHER);
+    assert.equal((await restoreCoreVersion(id, old.id)).success, true);
+    const entry = (await fresh())!;
+    assert.equal(entry.content, `${STAY}兩人約好每年一起看海。`);
+    assert.equal(entry.embedding, undefined, "字變了，舊向量不能沿用");
+    assert.deepEqual((await cores(id)).find(item => item.id === old.id), old);
+    assert.equal(calls.length, 0);
+});
+test("換回：沒有收回過的一字不差，向量照帶", async () => {
+    const text = `## 關係\n- ${STAY}\n\n- 兩人約好每年一起看海 `;
+    const { id, old, fresh } = await seedRetracted(text);
+    takenBack(id, SECRET);
+    assert.equal((await restoreCoreVersion(id, old.id)).success, true);
+    assert.deepEqual([(await fresh())!.content, (await fresh())!.embedding], [text, old.embedding]);
+});
+test("換回：整份都是收回過的就不換，說明原因", async () => {
+    const { id, old, fresh } = await seedRetracted("小滿其實偷偷辭掉了書店的工作。");
+    takenBack(id, SECRET);
+    const result = await restoreCoreVersion(id, old.id);
+    assert.equal(result.success, false); assert.match(result.error ?? "", /收回/); assert.equal(await fresh(), undefined);
 });
 
 test("換回：選到使用中的就什麼都不做；不在了回報失敗", async () => {
