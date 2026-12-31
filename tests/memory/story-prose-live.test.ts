@@ -15,12 +15,8 @@ import * as chat from "../../lib/chat-storage";
 import { buildChatPromptMessages } from "../../lib/chat-engine";
 import { houseProse, mergeTurnProse, PROSE_DEFAULTS, saveProse, type HouseProseKind } from "../../lib/house-prose";
 import { previewStoryPromptPayload } from "../../lib/story-engine";
-<<<<<<< HEAD
 import { BODY_NUMBERS_RULE } from "../../lib/plain-talk";
-import { LONG_TURN_LINES } from "../../lib/writing-habits";
-=======
 import { LONG_TURN_LINES, notYetRule } from "../../lib/writing-habits";
->>>>>>> claude/same-topic
 
 const FILE = new URL("./fixtures/story-prose-live.json", import.meta.url);
 const textOf = (messages: ReadonlyArray<{ role?: unknown; content: unknown }>) => messages.map(m => `${String(m.role)}\n${String(m.content)}`).join("\n\n");
@@ -41,11 +37,7 @@ test("劇情、線下和其他長文組出來的文風，跟線上 c2df1102 一�
   const talk = ["我走過去", "他收起傘。", "我看著他"].map((content, i) => ({ id: `t${i}`, sessionId: sid, role: i % 2 ? "assistant" : "user", content, status: "sent", createdAt: new Date(now - (9 - i) * 60_000).toISOString() }));
   const names = { charName: "周遠", userName: "小滿", rand: () => 0 };
   const out: Record<string, string> = {};
-<<<<<<< HEAD
-  const put = (key: string, raw: string) => { const text = raw.split(`${BODY_NUMBERS_RULE}\n`).join(""); assert.ok(text.length > 0 || /清空|關掉/.test(key), key); out[key] = `${text.length} ${createHash("sha256").update(text.split(id).join("ID").split(sid).join("SID")).digest("hex").slice(0, 24)}`; };
-=======
-  const put = (key: string, raw: string) => { const text = raw.replaceAll(notYetRule("使用者"), ""); assert.ok(text.length > 0 || /清空|關掉/.test(key), key); out[key] = `${text.length} ${createHash("sha256").update(text.split(id).join("ID").split(sid).join("SID")).digest("hex").slice(0, 24)}`; };
->>>>>>> claude/same-topic
+  const put = (key: string, raw: string) => { const text = raw.split(`${BODY_NUMBERS_RULE}\n`).join("").replaceAll(notYetRule("使用者"), ""); assert.ok(text.length > 0 || /清空|關掉/.test(key), key); out[key] = `${text.length} ${createHash("sha256").update(text.split(id).join("ID").split(sid).join("SID")).digest("hex").slice(0, 24)}`; };
   const states: Array<[string, () => void]> = [
     ["出廠", () => {}], ["關掉", () => chat.saveChatAppSettings({ ...chat.loadChatAppSettings(), houseProse: false })], ["清空", () => { saveProse("common", ""); saveProse("fiction", ""); }],
     ["改過共用", () => saveProse("common", `${PROSE_DEFAULTS.common}\n- 我自己加的。`)], ["改過線下", () => saveProse("fiction", `${PROSE_DEFAULTS.fiction}\n- 我自己加的。`)],

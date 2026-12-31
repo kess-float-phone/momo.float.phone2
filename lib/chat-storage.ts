@@ -1,11 +1,7 @@
 // lib/chat-storage.ts
 
-<<<<<<< HEAD
 import { clipText } from "./clip-text";
-import { DELETED_PREVIEW } from "./chat-line-notes";
-=======
 import { DELETED_PREVIEW, isTechnicalNotice } from "./chat-line-notes";
->>>>>>> claude/chat-notice
 import { noteLateMessage } from "./late-messages";
 import { noteChangedMessage } from "./changed-messages";
 import { moveReplaced } from "./replaced-replies";

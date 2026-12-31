@@ -5,12 +5,8 @@ import { swapWholeLines } from "./whole-line";
 import type { WorldBookEntry, WorldBookScene } from "./settings-types";
 import { entryInScenes } from "./worldbook-scenes";
 import { withoutToneLines } from "./tone-rule-text";
-<<<<<<< HEAD
 import { BODY_NUMBERS_RULE } from "./plain-talk";
-import { PLAIN_PERSON_LINES } from "./writing-habits";
-=======
 import { notYetRule, PLAIN_PERSON_LINES } from "./writing-habits";
->>>>>>> claude/same-topic
 import { HELPER_RULE, WHO_DOES_WHAT_RULE } from "./who-does-what";
 import { loadChatAppSettings, saveChatAppSettings } from "./chat-storage";
 import { OFFLINE_CONCRETE_RULE, OFFLINE_NOVEL_RULES, offlineProseRules, OFFLINE_WRITING_RULES, TURN_SMALL_WORDS_RULE } from "./chat-offline-bridge";
