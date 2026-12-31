@@ -1,7 +1,8 @@
 "use client";
 
+import { callLineKind, heartsBesideCalls } from "@/lib/call-rows";
 import { clipText } from "@/lib/clip-text";
-import { loadFollowUpSchedule } from "@/lib/chat-storage";
+import { getChatMessagePreview, loadFollowUpSchedule } from "@/lib/chat-storage";
 import { beginRegenerate, finishRegenerate, replyVersionFor, switchReplyVersion, type ReplyVersionView } from "@/lib/reply-versions";
 import { VERSION_LOCK_TEXT } from "@/lib/reply-versions-store";
 import { noteReplaced } from "@/lib/replaced-replies";
@@ -5951,6 +5952,19 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
         }
         return { groups, memberSet };
     }, [projectedMessages]);
+    const callLineOf = (msg: RenderChatMessage) => {
+        const shown = getMessageDisplayContent(msg);
+        return callLineKind(msg, isHiddenChatFlowMessage(msg, shown), getChatFlowVisibleContent(msg, shown));
+    };
+    // 那一輪只有打電話、沒有文字：愛心放在那通的膠囊旁邊，原位不再留一行
+    const callHearts = useMemo(() => {
+        const beside = heartsBesideCalls(projectedMessages, voiceCallGroups.groups,
+            msg => uiRole(msg) === "assistant" && !msg.mediaType && !!(msg.innerMonologue || msg.statusPanel) && !getChatFlowVisibleContent(msg, getMessageDisplayContent(msg)),
+            msg => isHiddenChatFlowMessage(msg, getMessageDisplayContent(msg)));
+        return { beside, ids: new Set([...beside.values()].flat().map(msg => msg.id)) };
+    }, [getMessageDisplayContent, projectedMessages, voiceCallGroups]);
+    const isRowHidden = useCallback((msg: RenderChatMessage) => (callHearts.ids.has(msg.id) && !msg.reasoningText)
+        || isHiddenChatFlowMessage(msg, getMessageDisplayContent(msg)), [callHearts, getMessageDisplayContent]);
 
     // 信的小字點一下就打開那封信
     const [openedLetter, setOpenedLetter] = useState<{ letter: FutureLetter; kind: "letter" | "reply" | "sent"; opening: boolean } | null>(null);
@@ -6025,9 +6039,72 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
     const chatTimeDayKey = useTodayKey();
     const dayStamps = useMemo(() => dayStampRows(projectedMessages.flatMap((msg, index) => {
         const inCall = voiceCallGroups.memberSet.has(index);
-        if (inCall ? !voiceCallGroups.groups.some(g => g.startIdx === index) : isHiddenChatFlowMessage(msg, getMessageDisplayContent(msg))) return [];
+        if (inCall ? !voiceCallGroups.groups.some(g => g.startIdx === index) : isRowHidden(msg)) return [];
         return [{ index, createdAt: msg.createdAt }];
-    })), [getMessageDisplayContent, projectedMessages, voiceCallGroups]);
+    })), [isRowHidden, projectedMessages, voiceCallGroups]);
+    // 點愛心展開的狀態列和內心獨白：訊息旁邊、通話膠囊旁邊、通話裡的都用這一支
+    const renderFoldedPanel = (msg: RenderChatMessage) => {
+        // 內心卡片只展示本輪實際輸出的狀態值；舊資料沒有 freshStateValues 時回退到合併快照
+        const cardStateValues = msg.freshStateValues ?? msg.stateValues;
+        return (
+            <>
+                {(msg.statusPanel || (!msg.innerMonologue && cardStateValues && cardStateValues.length > 0)) && (
+                    <div className="chat-status-bare">
+                        {!msg.innerMonologue && cardStateValues && cardStateValues.length > 0 && (
+                            <StateValuesPanel stateValues={cardStateValues} />
+                        )}
+                        {msg.statusPanel && (
+                            msg.statusRegionMode === "custom" && statusRegionCfg.renderHtml.trim() ? (
+                                <CustomStatusFrame html={statusRegionCfg.renderHtml} raw={msg.statusPanel} />
+                            ) : (
+                                <BilingualTextBlock text={msg.displayProjected ? msg.statusPanel : renderDisplayText(msg.statusPanel, 6, false)} mode="markdown" defaultExpanded={session.collapseBilingualTranslation !== false ? false : true} />
+                            )
+                        )}
+                    </div>
+                )}
+                {/* Inner monologue card (sticky note / journal style) */}
+                {msg.innerMonologue && (
+                    <div className="chat-thought-card">
+                        {/* Decorative washi tape */}
+                        <div className="chat-thought-tape-left" />
+                        <div className="chat-thought-tape-right" />
+                        {/* Title */}
+                        <div className="chat-thought-title">
+                            💭 內心獨白
+                        </div>
+                        {/* State values panel */}
+                        {cardStateValues && cardStateValues.length > 0 && (
+                            <StateValuesPanel stateValues={cardStateValues} />
+                        )}
+                        <div className="chat-thought-body">
+                            <BilingualTextBlock text={msg.displayProjected ? msg.innerMonologue : renderDisplayText(msg.innerMonologue, 6, false)} mode="markdown" defaultExpanded={session.collapseBilingualTranslation !== false ? false : true} />
+                        </div>
+                        {/* Signature */}
+                        <div className="chat-thought-sig">
+                            — {session.isGroup ? (senderNameNow(msg) || "群成員") : (character?.name || "TA")}
+                        </div>
+                    </div>
+                )}
+            </>
+        );
+    };
+    const renderCallHeart = (msg: RenderChatMessage) => (
+        <span key={msg.id} className="chat-call-heart-spot"
+            onPointerDown={(e) => { e.stopPropagation(); handleMessagePointerDown(e, msg.id); }}
+            onPointerUp={handleMessagePointerUp}
+            onPointerCancel={handleMessagePointerCancel}
+            onPointerLeave={handleMessagePointerCancel}
+            onContextMenu={(e) => { e.preventDefault(); openMessageContextMenu(msg.id, { x: e.clientX, y: e.clientY }); }}>
+            <button type="button" className="chat-monologue-heart chat-call-heart" {...(expandedMonologueId === msg.id ? { "data-active": "" } : {})}
+                onClick={(e) => { e.stopPropagation(); if (activeMessageId !== msg.id) setExpandedThinkingId(prev => prev === msg.id ? null : msg.id); }}
+                title="檢視摺疊狀態" aria-label={session.isGroup ? `${senderNameNow(msg) || "群成員"}的摺疊狀態` : "檢視摺疊狀態"}>
+                <svg viewBox="0 0 16 16" aria-hidden="true">
+                    <path d="M8 14s-6-4-6-8c0-2.5 1.5-4 3.5-4 1 0 2 .5 2.5 1.5C8.5 2.5 9.5 2 10.5 2 12.5 2 14 3.5 14 6c0 4-6 8-6 8z" fill="currentColor"/>
+                </svg>
+            </button>
+            {activeMessageId === msg.id && renderDeleteOnlyContextMenu(() => handleDeleteMessage(getStoredActionMessageId(msg)))}
+        </span>
+    );
     const renderDayStamp = (createdAt: string) => (
         <div className="chat-day-row flex justify-center w-full">
             <span className="chat-sys-msg chat-day-stamp select-none" data-day-stamp="">{formatDayStamp(createdAt)}</span>
@@ -6047,13 +6124,12 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
             if (voiceCallGroups.memberSet.has(idx)) return;
             const storedId = getSelectableStoredMessageId(msg);
             if (!storedId || seen.has(storedId)) return;
-            const displayContent = getMessageDisplayContent(msg);
-            if (isHiddenChatFlowMessage(msg, displayContent)) return;
+            if (isRowHidden(msg)) return;
             seen.add(storedId);
             ids.push(storedId);
         });
         return ids;
-    }, [getMessageDisplayContent, getSelectableStoredMessageId, projectedMessages, voiceCallGroups.memberSet]);
+    }, [isRowHidden, getSelectableStoredMessageId, projectedMessages, voiceCallGroups.memberSet]);
 
     const multiDeleteTargetIds = useMemo(() => {
         if (selectedMessageIds.size === 0) return [];
@@ -6066,6 +6142,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
         });
         // 夾在中間的通話點開就看得到，不算「看不到的紀錄」，不跟著刪
         const callIds = new Set([...voiceCallGroups.memberSet].map(index => projectedMessages[index].displaySourceId || projectedMessages[index].id));
+        for (const msg of [...callHearts.beside.values()].flat()) callIds.add(msg.displaySourceId || msg.id);
 
         for (let i = 0; i < visibleSelectableMessageIds.length - 1; i += 1) {
             const leftId = visibleSelectableMessageIds[i];
@@ -6082,7 +6159,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
         }
 
         return [...targets];
-    }, [projectedMessages, selectedMessageIds, session.id, visibleSelectableMessageIds, voiceCallGroups.memberSet]);
+    }, [callHearts, projectedMessages, selectedMessageIds, session.id, visibleSelectableMessageIds, voiceCallGroups.memberSet]);
 
     // 每次重畫都重數一次：確認視窗開著時又來了新訊息，則數要跟著對
     const deletePrompt = (() => {
@@ -6100,6 +6177,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
         // 通話裡的訊息收在通話列，不在可選清單裡，但畫面上展開看得到
         const visibleIds = new Set(visibleSelectableMessageIds);
         voiceCallGroups.memberSet.forEach(index => visibleIds.add(getStoredActionMessageId(projectedMessages[index])));
+        for (const msg of [...callHearts.beside.values()].flat()) visibleIds.add(getStoredActionMessageId(msg));
         const hidden = targets.filter(msg => msg.id !== id && !visibleIds.has(msg.id)).length;
         return describeChatDelete(kind, targets.length, hidden);
     })();
@@ -6543,10 +6621,12 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                     if (vcGroup) {
                         const isExpanded = expandedVoiceCallIds.has(vcGroup.startId);
                         const groupMessages = projectedMessages.slice(vcGroup.startIdx, vcGroup.endIdx + 1);
-                        const chatCount = groupMessages.filter(m => uiRole(m) !== "system").length;
+                        const besideHearts = callHearts.beside.get(vcGroup.startId) ?? [];
+                        const chatCount = groupMessages.filter(m => uiRole(m) !== "system" && callLineOf(m) === "bubble").length;
                         return (
                             <div key={`vc-${vcGroup.startId}`} className="chat-call-row flex flex-col gap-4">
                                 {dayStamps.has(idx) && renderDayStamp(msg.createdAt)}
+                                <div className="chat-call-line">
                                 <div
                                     onPointerDown={(e) => { e.stopPropagation(); handleMessagePointerDown(e, `vc-${vcGroup.startId}`); }}
                                     onPointerUp={(e) => handleMessagePointerUp(e)}
@@ -6590,6 +6670,9 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                                         setDeleteRequest({ kind: "call", id: vcGroup.startId, callMessages: groupMessages });
                                     })}
                                 </div>
+                                {besideHearts.length > 0 && <span className="chat-call-hearts">{besideHearts.map(renderCallHeart)}</span>}
+                                </div>
+                                {besideHearts.filter(heart => heart.id === expandedMonologueId).map(heart => <div key={heart.id}>{renderFoldedPanel(heart)}</div>)}
                                 {isExpanded && (
                                     <div className="chat-vc-group-border">
                                         {groupMessages.map((gMsg) => (
@@ -6617,6 +6700,11 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                                                         {activeMessageId === gMsg.id && renderDeleteOnlyContextMenu(() => handleDeleteMessage(getStoredActionMessageId(gMsg)))}
                                                     </div>
                                                 </div>
+                                            ) : callLineOf(gMsg) === "none" ? null : callLineOf(gMsg) === "heart" ? (
+                                                <div key={gMsg.id} className="chat-call-quiet">
+                                                    {renderCallHeart(gMsg)}
+                                                    {expandedMonologueId === gMsg.id && renderFoldedPanel(gMsg)}
+                                                </div>
                                             ) : (
                                                 <div key={gMsg.id} className={`flex ${gMsg.role === "user" ? "justify-end" : "justify-start"}`} data-call-line={gMsg.role}>
                                                     <div className="flex flex-col min-w-0">
@@ -6640,7 +6728,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                                                             {...(activeMessageId === gMsg.id ? { "data-active": "" } : {})}
                                                         >
                                                             <BilingualTextBlock
-                                                                text={gMsg.displayProjected ? gMsg.content : renderDisplayText(gMsg.content, gMsg.role === "user" ? 1 : 2, false)}
+                                                                text={gMsg.mediaType && !gMsg.content.trim() ? getChatMessagePreview(gMsg) : gMsg.displayProjected ? gMsg.content : renderDisplayText(gMsg.content, gMsg.role === "user" ? 1 : 2, false)}
                                                                 mode="markdown"
                                                                 defaultExpanded={session.collapseBilingualTranslation !== false ? false : true}
                                                             />
@@ -6668,8 +6756,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                     for (let prevIdx = idx - 1; prevIdx >= 0; prevIdx -= 1) {
                         if (voiceCallGroups.memberSet.has(prevIdx)) continue;
                         const candidate = projectedMessages[prevIdx];
-                        const candidateDisplayContent = getMessageDisplayContent(candidate);
-                        if (isHiddenChatFlowMessage(candidate, candidateDisplayContent)) continue;
+                        if (isRowHidden(candidate)) continue;
                         prevVisibleMsg = candidate;
                         prevVisibleIdx = prevIdx;
                         break;
@@ -6693,10 +6780,9 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                     // Hide bubbles with no visible content (empty text, stripped music tags, etc.)
                     const visibleContent = getChatFlowVisibleContent(renderMsg, bubbleDisplayContent);
                     const isVisualMedia = isChatVisualMedia(renderMsg);
-                    const hiddenEmpty = isHiddenChatFlowMessage(renderMsg, bubbleDisplayContent);
-                    const hasFoldedPanel = !!(renderMsg.statusPanel || renderMsg.innerMonologue);
-                    // 內心卡片只展示本輪實際輸出的狀態值；舊資料沒有 freshStateValues 時回退到合併快照
-                    const cardStateValues = msg.freshStateValues ?? msg.stateValues;
+                    const hiddenEmpty = isRowHidden(renderMsg);
+                    const heartMoved = callHearts.ids.has(msg.id);
+                    const hasFoldedPanel = !heartMoved && !!(renderMsg.statusPanel || renderMsg.innerMonologue);
                     const isSilentThought = !visibleContent && !renderMsg.mediaType && hasFoldedPanel && msg.role !== "user";
                     const isStandaloneHtmlPreview = !renderMsg.mediaType && isStandaloneHtmlPreviewContent(bubbleDisplayContent);
                     const isMediaBubble = (renderMsg.mediaType && CHAT_MEDIA_BUBBLE_TYPES.has(renderMsg.mediaType)) || isStandaloneHtmlPreview;
@@ -6724,7 +6810,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                     const notice = isTechnicalNotice(msg) ? noticeView(msg) : null;
                     const canRegenerate = !!notice && !isGenerating && !revealState;
                     const rowDeps = [
-                        canRegenerate,
+                        canRegenerate, heartMoved,
                         renderMsg, bubbleDisplayContent, showDay, isConsecutive, followsSender, afterNote,
                         rowIsActive ? activeRowRenderToken : false,
                         editingMessageId === msg.id, highlightMessageId === msg.id, expandedMonologueId === msg.id,
@@ -7056,44 +7142,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                                 否則 [狀態列] 原文直接走 markdown/內聯 HTML，讓 AI 直出的卡片自己當外框）。
                                 狀態值跟內心獨白走（留在便利貼裡）；這輪沒有內心獨白時便利貼不出現，
                                 數值裸放在狀態列上方。 */}
-                            {hasFoldedPanel && expandedMonologueId === msg.id
-                                && (renderMsg.statusPanel || (!renderMsg.innerMonologue && cardStateValues && cardStateValues.length > 0)) && (
-                                <div className="chat-status-bare">
-                                    {!renderMsg.innerMonologue && cardStateValues && cardStateValues.length > 0 && (
-                                        <StateValuesPanel stateValues={cardStateValues} />
-                                    )}
-                                    {renderMsg.statusPanel && (
-                                        msg.statusRegionMode === "custom" && statusRegionCfg.renderHtml.trim() ? (
-                                            <CustomStatusFrame html={statusRegionCfg.renderHtml} raw={renderMsg.statusPanel} />
-                                        ) : (
-                                            <BilingualTextBlock text={msg.displayProjected ? renderMsg.statusPanel : renderDisplayText(renderMsg.statusPanel, 6, false)} mode="markdown" defaultExpanded={session.collapseBilingualTranslation !== false ? false : true} />
-                                        )
-                                    )}
-                                </div>
-                            )}
-                            {/* Inner monologue card (sticky note / journal style) */}
-                            {hasFoldedPanel && expandedMonologueId === msg.id && renderMsg.innerMonologue && (
-                                <div className="chat-thought-card">
-                                    {/* Decorative washi tape */}
-                                    <div className="chat-thought-tape-left" />
-                                    <div className="chat-thought-tape-right" />
-                                    {/* Title */}
-                                    <div className="chat-thought-title">
-                                        💭 內心獨白
-                                    </div>
-                                    {/* State values panel */}
-                                    {cardStateValues && cardStateValues.length > 0 && (
-                                        <StateValuesPanel stateValues={cardStateValues} />
-                                    )}
-                                    <div className="chat-thought-body">
-                                        <BilingualTextBlock text={msg.displayProjected ? renderMsg.innerMonologue : renderDisplayText(renderMsg.innerMonologue, 6, false)} mode="markdown" defaultExpanded={session.collapseBilingualTranslation !== false ? false : true} />
-                                    </div>
-                                    {/* Signature */}
-                                    <div className="chat-thought-sig">
-                                        — {session.isGroup ? (senderNameNow(msg) || "群成員") : (character?.name || "TA")}
-                                    </div>
-                                </div>
-                            )}
+                            {hasFoldedPanel && expandedMonologueId === msg.id && renderFoldedPanel(msg)}
                         </div>
                         )} />
                     );

@@ -37,7 +37,7 @@ test("通話紀錄展開：收回的只寫收回了，其他照舊", () => {
     const gone = say(sid, "不想再看到"), kept = say(sid, "這句還在");
     retractMessage(gone);
     const row = localFn(ROOM, { has: "data-call-line={gMsg.role}", inner: true }, {
-        ...jsxEnv, uiRole: (m: storage.ChatMessage) => m.role, session: {}, character: { name: "阿澈" }, activeMessageId: null, handleMessagePointerCancel() {},
+        ...jsxEnv, uiRole: (m: storage.ChatMessage) => m.role, callLineOf: () => "bubble", session: {}, character: { name: "阿澈" }, activeMessageId: null, handleMessagePointerCancel() {},
         BilingualTextBlock: "text", renderDisplayText: (text: string) => text, formatSysMsgForUI: (text: string) => text,
     });
     const [first, second] = storage.loadChatMessages(sid).map(m => shown(row(m)));
