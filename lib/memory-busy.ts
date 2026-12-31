@@ -24,6 +24,19 @@ export async function withTabLock<T>(kind: "summary" | "core" | "digest", charac
     return locks.request(`float_memory_${kind}_${characterId}`, { ifAvailable: true }, async lock => lock ? run() : busyResult) as Promise<T>;
 }
 
+const waiting = new Map<string, Promise<unknown>>();
+/**
+ * 動同一個角色的常駐認知前先排隊：核心整理、消化、補寫都走這裡，讀最新的、合併、寫入一次做完，不會互相蓋掉。
+ * 裡面只讀寫資料庫，不等模型。
+ */
+export async function withCognitionLock<T>(characterId: string, run: () => Promise<T>): Promise<T> {
+    const locks = typeof navigator !== "undefined" ? navigator.locks : undefined;
+    if (locks) return locks.request(`float_memory_cognition_${characterId}`, run) as Promise<T>;
+    const mine = (waiting.get(characterId) ?? Promise.resolve()).then(run, run);
+    waiting.set(characterId, mine.catch(() => undefined));
+    return mine;
+}
+
 export function isMemoryBusy(characterId: string): boolean {
     return (busy.get(characterId) ?? 0) > 0;
 }

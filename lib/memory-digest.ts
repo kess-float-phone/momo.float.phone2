@@ -11,8 +11,11 @@
 // 沒推斷過個性（或超過 30 天）時，順便請模型照人設判斷聯想方式與反芻傾向（存在 memory-links 的 temperament；手動設定優先）。
 
 import { contentWithNotes } from "./memory-how-known";
+import { judge, sourceOf } from "./memory-gate";
+import { withSaid } from "./memory-said";
 import { CHARACTER_GONE_MESSAGE, isCharacterGone } from "./gone";
 import { MEMORY_WRITING_RULES } from "./plain-talk";
+import { callsFor } from "./memory-calls";
 import { memoryPeopleSection, memoryUserName } from "./memory-people";
 import type { CognitionBlockId, MemoryEntry } from "./memory-types";
 import { localDateKey, memoryEventDateKey, memoryEventTime } from "./memory-event-time";
@@ -28,8 +31,8 @@ import { hopeStateOf, isPinned, roomOf, unresolvedStateOf, memoryRoomLabel } fro
 import { addLinks, buildAutoLinks, linkKey, loadLinks, loadTemperament, restoreCauseLinks, saveInferredTemperament, saveTemperamentAttempt, type LinkMap } from "./memory-links";
 import { parseTemperament, temperamentSection, type InferredTemperament } from "./memory-temperament";
 import { loadCharacters } from "./character-storage";
-import { markMemoryBusy, unmarkMemoryBusy, withTabLock } from "./memory-busy";
-import { USER_BLOCKS, isHers, loadCognitionState, oldestEdited, revertsEdit, saveCognitionBlock, stripMark, type CognitionItem } from "./memory-cognition";
+import { markMemoryBusy, unmarkMemoryBusy, withCognitionLock, withTabLock } from "./memory-busy";
+import { acceptsInsight, correctionsOf, oldSaying, isHers, loadCognitionState, oldestEdited, revertsEdit, saveCognitionBlock, stripMark, type CognitionItem, type CognitionState } from "./memory-cognition";
 import { buildCognitionRecord, saveReviseRecords, type ReviseRecord } from "./memory-revise";
 import { consolidateRooms } from "./memory-consolidation";
 import { isBox } from "./memory-boxes";
@@ -92,6 +95,8 @@ export type DigestRun = {
     since?: number | null;
     /** 這次看出前因後果的那幾條連結，原本的樣子（null＝原本沒有） */
     linksBefore?: Record<string, LinkMap[string] | null>;
+    /** 寫到一半失敗、也還沒退回去：下次消化前先退 */
+    unfinished?: true;
 };
 
 type DigestStore = {
@@ -242,12 +247,12 @@ ${pins ? `\n貼在便利貼上、近期要記得的事：\n${pins}\n` : ""}${ask
 - aspire：最近的事裡讓我開始期待的，最多 ${MAX_ASPIRE} 條，沒有就空陣列
 - distill：好幾件事合起來，讓我穩定地明白了什麼（不是一次性的情緒），最多 ${MAX_DISTILL} 條；block 選要收進哪一塊：${blocks}
 - causes：最近的事裡有明確前因後果的兩件，例如 ["E1","E3"]，最多 ${MAX_CAUSES} 組
-- insight：如果這次對自己有新的認識，用一句話寫下；沒有就空字串
+- insight：如果這次對自己有新的認識，用一句話寫下，寫成 {"text":"…","from":["E1"]}；沒有就空字串
 - 都用第一人稱「我」寫，「我」就是${characterName}；每條 20-80 字；不要編造上面沒有的事
 - from 寫依據的經歷代號
 
 只輸出 JSON 物件，不要其他文字或程式碼框：
-{"unresolved":[{"id":"A1","action":"keep","note":"…"}],"hopes":[{"id":"H1","action":"keep","note":"…"}],"pins":[{"id":"P1","action":"keep"}],"worry":[{"content":"…","importance":3,"tags":["…"],"from":["E2"]}],"aspire":[{"content":"…","importance":3,"tags":["…"],"from":["E4"]}],"distill":[{"text":"…","block":"impression","from":["E1","E5"]}],"causes":[["E1","E3"]],"insight":""${askTemperament ? ',"temperament":{"style":"story","rumination":0.3,"reason":"…"}' : ""}}`;
+{"unresolved":[{"id":"A1","action":"keep","note":"…"}],"hopes":[{"id":"H1","action":"keep","note":"…"}],"pins":[{"id":"P1","action":"keep"}],"worry":[{"content":"…","importance":3,"tags":["…"],"from":["E2"]}],"aspire":[{"content":"…","importance":3,"tags":["…"],"from":["E4"]}],"distill":[{"text":"…","block":"impression","from":["E1","E5"]}],"causes":[["E1","E3"]],"insight":{"text":"…","from":["E1"]}${askTemperament ? ',"temperament":{"style":"story","rumination":0.3,"reason":"…"}' : ""}}`;
 }
 
 type Action<T extends string> = { id: string; action: T; note: string };
@@ -261,6 +266,8 @@ export type DigestOutput = {
     distill: Array<{ text: string; block: CognitionBlockId; from: string[] }>;
     causes: Array<[string, string]>;
     insight: string;
+    /** 從哪幾件事看出來的 */
+    insightFrom?: string[];
     /** 照人設推斷的個性（有問才有） */
     temperament?: InferredTemperament;
 };
@@ -339,7 +346,8 @@ export function parseDigestOutput(text: string): DigestOutput | null {
         aspire: parseNewItems(record.aspire, MAX_ASPIRE),
         distill,
         causes,
-        insight: typeof record.insight === "string" ? record.insight.trim().slice(0, 160) : "",
+        insight: plain(record.insight && typeof record.insight === "object" ? (record.insight as Record<string, unknown>).text : record.insight).slice(0, 160),
+        insightFrom: record.insight && typeof record.insight === "object" ? strings((record.insight as Record<string, unknown>).from).map(id => id.toUpperCase()) : [],
         ...(parseTemperament(record.temperament) ? { temperament: parseTemperament(record.temperament) } : {}),
     };
 }
@@ -363,6 +371,9 @@ function preview(text: string): string {
     const clean = text.replace(/\s+/g, " ").trim();
     return clean.length > 24 ? `${clean.slice(0, 24)}…` : clean;
 }
+
+/** 他自己的擔心、期待，沒有替她說定什麼 */
+const ownMood = (text: string) => /擔心|怕|想|希望|期待|盼|捨不得|放不下|在意|心疼|好奇/.test(text) && !/決定|約好|說好|答應|打算|已經/.test(text);
 
 export function planDigest(
     characterId: string,
@@ -427,13 +438,12 @@ export function planDigest(
     }
 
     const consumed = new Set<string>();
-    const sourceIds = (from: string[]) => from
-        .map(id => pick(material.episodes, "E", id))
-        .filter((entry): entry is MemoryEntry => Boolean(entry))
-        .map(entry => { consumed.add(entry.id); return entry.id; });
-
-    /** 指得出是從哪件給它看過的事來的（經歷、放不下的、盼著的、便利貼） */
-    const hasSource = (from: string[]) => from.some(id => pick(material.episodes, "E", id) ?? pick(material.unresolved, "A", id) ?? pick(material.hopes, "H", id) ?? pick(material.pins ?? [], "P", id));
+    /** 是從哪幾件給它看過的事來的（經歷、放不下的、盼著的、便利貼）；只有經歷算看過了 */
+    const sourceIds = (from: string[]) => Array.from(new Set(from.flatMap(id => {
+        const episode = pick(material.episodes, "E", id);
+        if (episode) consumed.add(episode.id);
+        return (episode ?? pick(material.unresolved, "A", id) ?? pick(material.hopes, "H", id) ?? pick(material.pins ?? [], "P", id))?.id ?? [];
+    })));
 
     const created: MemoryEntry[] = [];
     const sourceApp = material.episodes[material.episodes.length - 1]?.sourceApp ?? "chat";
@@ -460,7 +470,7 @@ export function planDigest(
     });
     const add = (kind: "worry" | "aspire", label: string) => (item: NewItem, i: number) => {
         // 指不出來從哪件事來的不寫，不然會多出沒發生過的事
-        if (!hasSource(item.from)) return;
+        if (!sourceIds(item.from).length) return;
         const entry = make(item, kind, i);
         created.push(entry);
         note(entry.id, `${label}：${preview(item.content)}`);
@@ -470,12 +480,13 @@ export function planDigest(
 
     const cognition: DigestPlan["cognition"] = [];
     for (const item of output.distill) {
-        // 關於使用者的，要指得出是從哪件事來的
-        if (sourceIds(item.from).length === 0 && USER_BLOCKS.has(item.block)) continue;
-        cognition.push({ block: item.block, text: item.text, from: item.from.map(id => pick(material.episodes, "E", id)?.id ?? "").filter(Boolean) });
+        // 每一塊都要指得出是從哪件事來的
+        const from = sourceIds(item.from);
+        if (from.length) cognition.push({ block: item.block, text: item.text, from });
     }
-    if (output.insight && !cognition.some(item => normalizeForDedup(item.text) === normalizeForDedup(output.insight))) {
-        cognition.push({ block: "self_view", text: output.insight, from: [] });
+    const insightFrom = output.insight ? sourceIds(output.insightFrom ?? []) : [];
+    if (insightFrom.length && !cognition.some(item => normalizeForDedup(item.text) === normalizeForDedup(output.insight))) {
+        cognition.push({ block: "self_view", text: output.insight, from: insightFrom });
     }
 
     for (const id of consumed) {
@@ -495,7 +506,7 @@ export function planDigest(
 }
 
 /** 把領悟加進一塊常駐認知：重複的、她改掉的錯誤說法不加；滿了先擠掉最早得知、她沒改過的（沒記時間的算最早），再擠最早改過的；她自己加的不動。 */
-export function addToCognitionBlock(items: CognitionItem[], raw: string, limit: number): CognitionItem[] | null {
+export function addToCognitionBlock(items: CognitionItem[], raw: string, limit: number, /** 從哪幾條記憶來、是哪一天的事 */ origin: Pick<CognitionItem, "from" | "at"> = {}): CognitionItem[] | null {
     const text = stripMark(raw), key = normalizeForDedup(text);
     if (!key || items.some(item => normalizeForDedup(item.text) === key || revertsEdit(text, item))) return null;
     const next = [...items];
@@ -508,7 +519,7 @@ export function addToCognitionBlock(items: CognitionItem[], raw: string, limit: 
         if (index < 0) return null;
         next.splice(index, 1);
     }
-    next.push({ text, since: new Date().toISOString(), seen: 1 });
+    next.push({ text, since: new Date().toISOString(), seen: 1, ...origin });
     return next;
 }
 
@@ -545,6 +556,13 @@ async function runDigestInner(
     digestingSet.add(characterId);
     markMemoryBusy(characterId);
     try {
+        // 上次寫到一半、還沒退回去的：先退完才做這次；還是退不了就先不做，也不打 API
+        const stuck = lastDigestRun(characterId);
+        if (stuck?.unfinished) try {
+            await undoDigestRun(characterId, stuck.id);
+        } catch (error) {
+            return { success: false, error: `上次的消化還沒退回，備份留著，下次會再退（${error instanceof Error ? error.message : String(error)}）` };
+        }
         const now = Date.now();
         const storedLastAt = readStore().lastAt[characterId];
         // 上次的時間比現在還晚（手機時間被調回來過）：當成沒消化過，不然要等到那個時間才會再看
@@ -585,6 +603,21 @@ async function runDigestInner(
 
         const runId = `digest_${now}_${Math.random().toString(36).slice(2, 8)}`;
         const plan = planDigest(characterId, material, output, runId, now);
+        // 存之前跟聊天整理同一套檢查：寫反的、猜的、沒約成的不收
+        const known = new Map(entries.map(entry => [entry.id, entry])), user = memoryUserName(characterId), calls = callsFor(characterId);
+        const from = (ids: unknown) => (Array.isArray(ids) ? ids : []).map(id => known.get(String(id))).filter((entry): entry is MemoryEntry => Boolean(entry));
+        // 糾正過的舊說法不收；看不出對不對的，只收他自己的心情，不收她的事
+        const oldFixes = correctionsOf(entries.filter(entry => entry.type === "long_term"));
+        const refused = new Set(plan.created.filter(entry => {
+            if (oldSaying(entry.content, oldFixes)) return true;
+            const { kind } = judge(entry.content, withSaid(from(entry.metadata?.digestedFrom)).map(source => sourceOf(source, timeZone)), { user, she: "她", calls });
+            return kind === "wrong" || (kind === "unsure" && !ownMood(entry.content));
+        }).map(entry => entry.id));
+        if (refused.size) {
+            plan.created = plan.created.filter(entry => !refused.has(entry.id));
+            plan.changes = plan.changes.filter((_, i) => !refused.has(plan.changeIds[i]));
+            plan.changeIds = plan.changeIds.filter(id => !refused.has(id));
+        }
 
         // 新記憶的向量
         const config = loadMemoryConfig();
@@ -611,15 +644,20 @@ async function runDigestInner(
             output.insight = "";
         }
 
+        // 從這裡到寫完排隊做：核心整理、補寫也會動同一塊認知
+        return await withCognitionLock(characterId, async () => {
         // 常駐認知：算出要寫的區塊
         const cognitionState = plan.cognition.length ? await loadCognitionState(characterId) : null;
         const cognitionWrites = new Map<CognitionBlockId, CognitionItem[]>();
         const cognitionAdded: string[] = [];
         if (cognitionState) {
+            const longTerm = entries.filter(entry => entry.type === "long_term"), fixes = correctionsOf(longTerm);
             for (const item of plan.cognition) {
+                const sources = from(item.from);
+                if (!acceptsInsight(item.block, item.text, sources, { ...cognitionState, ...Object.fromEntries(cognitionWrites) } as CognitionState, fixes, user, () => longTerm)) { if (item.text === output.insight) output.insight = ""; continue; }
                 const block = COGNITION_BLOCKS.find(b => b.id === item.block)!;
                 const base = cognitionWrites.get(item.block) ?? cognitionState[item.block];
-                const next = addToCognitionBlock(base, item.text, block.limit);
+                const next = addToCognitionBlock(base, item.text, block.limit, { from: item.from, at: sources.map(entry => day(entry, timeZone)).sort().at(-1) });
                 if (next) {
                     cognitionWrites.set(item.block, next);
                     cognitionAdded.push(`【${block.label}】${item.text}`);
@@ -704,8 +742,19 @@ async function runDigestInner(
             for (const [block, items] of cognitionWrites) await saveCognitionBlock(characterId, block, items);
         } catch (error) {
             // 寫到一半：用剛寫好的備份退回去
-            await undoDigestRun(characterId, runId).catch(() => undefined);
-            return { success: false, error: `記憶寫入失敗，已退回（${error instanceof Error ? error.message : String(error)}）` };
+            const why = error instanceof Error ? error.message : String(error);
+            try {
+                await undoDigestRun(characterId, runId);
+            } catch {
+                // 退不回去：備份留著、記下來，下次消化前先退完
+                try {
+                    const latest = readStore();
+                    latest.runs[characterId] = (latest.runs[characterId] ?? []).map(item => item.id === runId ? { ...item, unfinished: true } : item);
+                    writeStore(latest);
+                } catch { /* 備份本身還在，可以按復原 */ }
+                return { success: false, error: `記憶寫入失敗，還沒全部退回，備份留著，下次會再退（${why}）` };
+            }
+            return { success: false, error: `記憶寫入失敗，已退回（${why}）` };
         }
         // 前因後果（消化時看出來的）＋新寫的心得跟舊記憶的時間／心情／人事連結（不呼叫模型）
         try {
@@ -722,6 +771,7 @@ async function runDigestInner(
             await consolidateRooms(characterId);
         } catch { /* 房間下次再整理 */ }
         return { success: true, report };
+        });
     } finally {
         digestingSet.delete(characterId);
         unmarkMemoryBusy(characterId);
@@ -773,12 +823,12 @@ function undoCognitionItems(before: CognitionItem[], after: CognitionItem[] | un
 }
 
 async function undoDigestRun(characterId: string, runId: string): Promise<void> {
-    const store = readStore();
-    const runs = store.runs[characterId] ?? [];
-    const run = runs.find(item => item.id === runId);
+    const run = (readStore().runs[characterId] ?? []).find(item => item.id === runId);
     if (!run) throw new Error("找不到這次消化的備份");
-    const current = new Map((await loadMemoryEntries(characterId)).map(entry => [entry.id, entry]));
+    const current = new Map((await loadMemoryEntries(characterId, { strict: true })).map(entry => [entry.id, entry]));
     await deleteMemoryEntries(run.digestIds);
+    // 有一條沒寫進去就停下來：備份留著，下次從頭再退一遍，結果一樣
+    const put = async (entry: MemoryEntry) => { if (!(await saveMemoryEntry(entry))) throw new Error("記憶資料庫打不開"); };
     for (const original of run.originals) {
         const now = current.get(original.id);
         if (run.kind === "state") {
@@ -789,23 +839,25 @@ async function undoDigestRun(characterId: string, runId: string): Promise<void> 
             const after = run.importanceAfter?.[original.id];
             const importance = after === undefined || now.importance === after ? original.importance : now.importance;
             const base: MemoryEntry = { ...now, importance, metadata: restoreDigestMeta(now.metadata, original.metadata) };
-            await saveMemoryEntry(base);
+            await put(base);
             continue;
         }
         // 舊版：還在的沿用現在的內容（可能後來被改過），只拿掉消化標記；被清掉的照備份放回（沒有向量）
         const base: MemoryEntry = now ?? { ...original };
         const metadata = { ...(base.metadata ?? {}) };
         delete metadata.digestedInto;
-        await saveMemoryEntry({ ...base, metadata });
+        await put({ ...base, metadata });
     }
     const cognitionNow = Object.keys(run.cognitionBefore ?? {}).length ? await loadCognitionState(characterId) : null;
     for (const [key, items] of Object.entries(run.cognitionBefore ?? {})) {
         const block = key as CognitionBlockId;
         await saveCognitionBlock(characterId, block, undoCognitionItems(run.cognitionMarks ? items ?? [] : (items ?? []).map(({ manual, ...item }) => manual ? { ...item, edited: true } : item), run.cognitionAfter?.[block], cognitionNow![block]));
     }
-    if (run.linksBefore) restoreCauseLinks(characterId, run.linksBefore);
+    if (run.linksBefore && !restoreCauseLinks(characterId, run.linksBefore)) throw new Error("前因後果的連結寫不進去");
+    // 全部寫成功才拿掉備份；寫的時候別的角色可能動過同一份紀錄，重讀最新的
+    const store = readStore();
     if (run.since !== undefined) store.redoFrom = { ...(store.redoFrom ?? {}), [characterId]: run.since };
-    store.runs[characterId] = runs.filter(item => item.id !== runId);
+    store.runs[characterId] = (store.runs[characterId] ?? []).filter(item => item.id !== runId);
     if (store.reports?.[characterId]) store.reports[characterId] = store.reports[characterId].filter(report => report.runId !== runId);
     writeStore(store);
 }

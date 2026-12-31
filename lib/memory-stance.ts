@@ -4,29 +4,30 @@
 export type Speaker = "her" | "him";
 /** him＝他的話或記憶裡的句子（「我」是他）；her＝她的話（「我」是她） */
 type Said = { text: string; speaker: Speaker; /** 她回了「不要」這種：那句的意思要反過來 */ flip?: boolean };
-type Names = { user: string; she: string };
+type Names = { user: string; she: string; /** 兩個人平常互相的稱呼 */ calls?: Calls };
 
 import { factsConflict } from "./memory-same-thing";
+import { UNKNOWN_CALL, couldBe, otherName, othersIn, withCalls, type Calls } from "./memory-calls";
 
 /** 同一件事的常見說法：先換成一樣的字再比 */
 const SYNONYMS: Array<[RegExp, string]> = [
   [/地鐵|地下鐵|MRT/gi, "捷運"], [/(?:搭乘|乘坐|乘|坐|搭)(?=捷運|公車|火車|高鐵|計程車|飛機|船)/g, "搭"], [/上下班|上班/g, "通勤"],
   [/單車|自行車/g, "腳踏車"], [/摩托車/g, "機車"], [/小黃|的士/g, "計程車"], [/叫做|名字是|名叫/g, "叫"],
-  [/討厭|厭惡|受不了|不愛/g, "不喜歡"], [/婉拒|拒絕/g, "不要"], [/取消|不算數/g, "不要"],
+  [/(?:星期|禮拜|周)(?=[一二三四五六日天末])/g, "週"], [/討厭|厭惡|受不了|不愛/g, "不喜歡"], [/婉拒|拒絕/g, "不要"], [/取消|不算數/g, "不要"],
 ];
 export const canon = (text: string): string => SYNONYMS.reduce((out, [from, to]) => out.replace(from, to), text);
 
 /** 長得像否定、其實不是；「要不要」是在問 */
-const NOT_NEGATION = /(.)[不沒]\1|不錯|不過|不只|不但|不僅|不管|不論|不小心|忍不住|差不多|不好意思|對不起|不客氣|沒問題|沒關係|沒錯|沒想到|不得不|不是不|沒有不/g;
+const NOT_NEGATION = /(.)[不沒]\1|不(?:利|公平|合理|合適|好|當|實|必要|舒服|安|滿|便)的|沒(?:動靜|反應|消息|聲音|回音|道理)|不錯|不過|不只|不但|不僅|不管|不論|不小心|忍不住|差不多|不好意思|對不起|不客氣|沒問題|沒關係|沒錯|沒想到|不得不|不是不|沒有不/g;
 const NEGATION = /不|沒|未|別|無法/;
 /** 「要不要去」當成「要去」：是在問，不是否定 */
-const clausesOf = (text: string) => text.replace(/(.)[不沒]\1/g, "$1").split(/[，,。.；;！!？?、\n～~…]|但是|可是|不過|而且|所以|因為|但/).map(part => part.replace(/\s+/g, "")).filter(Boolean);
+export const clausesOf = (text: string) => text.replace(/(?<=\p{Script=Han})\s+(?=\p{Script=Han})/gu, "，").replace(/(.)[不沒]\1/g, "$1").split(/[，,。.；;！!？?、\n～~…]|但是|可是|不過|而且|所以|因為|但/).map(part => part.replace(/\s+/g, "")).filter(Boolean);
 /** 只有這些字一樣，不算在講同一件事 */
 const EVERYDAY = /^(?:今天|明天|昨天|後天|現在|剛剛|剛才|時候|我們|你們|他們|自己|一起|一個|這個|那個|什麼|怎麼|沒有|可以|知道|覺得|還是|已經|真的|對方|要去|想要|要不|不要|[上下這]?(?:週|周|星期|禮拜)[一二三四五六日天末]?|\d+[月日號點]?)$/;
 
 type Run = { text: string; a: number; b: number };
 /** 兩句最長的一段一樣的字 */
-function longestRun(a: string, b: string): Run | null {
+export function longestRun(a: string, b: string): Run | null {
   let best: Run | null = null;
   for (let i = 0; i < a.length; i += 1) for (let j = 0; j < b.length; j += 1) {
     let n = 0;
@@ -35,16 +36,31 @@ function longestRun(a: string, b: string): Run | null {
   }
   return best;
 }
+/** 她明講「是 A 不是 B」「不是 B 是 A」：說的是什麼、對的是什麼、錯的是什麼 */
+export function flatNot(line: string): { about: string; right: string; wrong: string } | null {
+  const text = canon(line).replace(/[啦喔哦呀啊耶呢]|才對/g, ""), WORD = "[^，。；！？、,.;!?\\s是不]";
+  const a = new RegExp(`(?:^|[，。；！？,.;!?\\s])(${WORD}*)是(${WORD}{1,8})[，,\\s]*不是(${WORD}{1,8})(?=$|[，。；！,.;!\\s])`).exec(text);
+  if (a) return { about: a[1], right: a[2], wrong: a[3] };
+  const b = new RegExp(`(?:^|[，。；！？,.;!?\\s])(${WORD}*)不是(${WORD}{1,8})[，,、\\s]*(?:而|應該|其實)?是(${WORD}{1,8})(?=$|[，。；！,.;!\\s])`).exec(text);
+  return b ? { about: b[1], right: b[3], wrong: b[2] } : null;
+}
 /** 那一段前後有沒有否定（段裡面的兩邊一樣，不用看） */
-const negatedAround = (clause: string, at: number, size: number): boolean => {
+export const negatedAround = (clause: string, at: number, size: number): boolean => {
   const marked = clause.replace(NOT_NEGATION, whole => "\u0001".repeat(whole.length));
-  return NEGATION.test(marked.slice(Math.max(0, at - 4), at)) !== NEGATION.test(marked.slice(at + size, at + size + 3));
+  // 「不X的規定」是在形容那個東西，不是說沒做；後面隔了一件別的事的也不算
+  const before = marked.slice(Math.max(0, at - 4), at).replace(/^.*的/, "");
+  return NEGATION.test(before) !== NEGATION.test(marked.slice(at + size, at + size + 3));
 };
 
 const PERSON = /朋友|同事|同學|媽|爸|哥|弟|姊|姐|妹|老師|老闆|主管|室友|鄰居|奶奶|爺爺|外婆|外公|阿姨|叔叔|舅舅|男友|女友|老公|老婆|客戶|家人|大家|別人|人家|他們|她們|他|她|(?:小|阿|老)[\u4e00-\u9fff](?=喜歡|不|很|愛|怕|要|想|說|會|有|在|去|也|最)/g;
 /** 她的話裡，那件事是別人的：「我朋友喜歡抹茶」 */
-function aboutSomeoneElse(clause: string, at: number, claim: string): boolean {
+function aboutSomeoneElse(clause: string, at: number, claim: string, names: Names): boolean {
   const before = clause.slice(0, at + 1);
+  // 看不出是在叫誰的稱呼：不可能是這條寫的那個人才算別人
+  // 「小滿說我煮的湯好好喝」講的是我，不是小滿
+  const plain = asPeople(claim, "him", names);
+  const who = (/^U[^UC，]{0,3}(?:說|講|覺得|誇|稱讚)(?=[^，]*?([UC]))/.exec(plain)?.[1] ?? /[UC]/.exec(plain)?.[0]) as "U" | "C" | undefined;
+  for (const hit of before.matchAll(UNKNOWN_CALL)) if (hit.index < at && !claim.includes(hit[0]) && !before.slice(hit.index).includes("我") && !/[跟和陪幫替與找約送給]$/.test(before.slice(0, hit.index)) && !couldBe(hit[0], who)) return true;
   for (const hit of before.matchAll(PERSON)) {
     if (hit.index >= at) continue;
     if (/[跟和陪幫替與找約送給]$/.test(before.slice(0, hit.index)) || before.indexOf("我", hit.index + hit[0].length) >= 0 || claim.includes(hit[0])) continue;
@@ -53,37 +69,63 @@ function aboutSomeoneElse(clause: string, at: number, claim: string): boolean {
   return false;
 }
 
+const AGAIN = "(?:都|又|老是|一直|還)?", TO_OTHERS = "(?:跟|和|對)(?![我你妳])[^，。我]{1,6}", SAYS_ME = "(?:說|講|以為|猜)我";
+const TOLD = new RegExp(`(?<![跟和對給向])(?:朋友|同事|同學|鄰居|親戚|別人|人家|大家|[他她]們|有人|室友|客戶|[他她])${AGAIN}(?:${TO_OTHERS})?${SAYS_ME}|^我?(?:媽媽?|爸爸?|[哥弟姊姐妹]{1,2}|奶奶|爺爺|外[婆公]|阿姨|叔叔|舅舅|老師|老闆|主管|老公|老婆|男友|女友|家人)${AGAIN}${TO_OTHERS}${SAYS_ME}`);
+/** 別人說她怎樣：「我媽跟親戚說我在醫院上班」「同事都以為我單身」。不是她自己說的 */
+export const toldByOthers = (clause: string): boolean => { const name = otherName(clause); return TOLD.test(clause) || (Boolean(name) && new RegExp(`${name}${AGAIN}(?:${TO_OTHERS})?${SAYS_ME}`).test(clause)); };
+/** 搬的是書、行李，不是她搬家 */
+export const movesThings = (clause: string): boolean => /把(?!我|家)[^，。]{1,8}搬|(?:書|行李|東西|家具|箱子|衣服|電腦|鋼琴|貨|雜物|包裹|車|床|桌|櫃)[^，。我]{0,4}搬/.test(clause);
+
 const TOWARD = /接|載|送|陪|等|帶|教|借|還|請|找|幫|給|約|餵|照顧/g;
-/** 誰對誰做：U 是她、C 是他 */
-function directions(text: string, speaker: Speaker, { user, she }: Names): Array<{ verb: string; by?: string; to: string }> {
+/** 誰跟誰說 */
+export const SPOKE = /問|告訴|提醒|答應|拜託|安慰|邀請?|勸/g;
+/** 把兩個人換成一樣的記號：U 是她、C 是他；我們、自己不算 */
+export function asPeople(raw: string, speaker: Speaker, { user, she }: Names): string {
+  const clause = raw.replace(/[我你妳]們|自己/g, "\u0001").split(user || "\u0000").join("U").replace(/使用者|對方/g, "U").replace(/我/g, speaker === "her" ? "U" : "C").replace(/[你妳您]/g, speaker === "her" ? "C" : "U");
+  return speaker === "him" && she ? clause.split(she).join("U") : clause;
+}
+type Act = { verb: string; by?: string; to: string };
+/** 誰對誰做 */
+export function directions(text: string, speaker: Speaker, names: Names, verbs: RegExp = TOWARD): Act[] {
   return clausesOf(text).flatMap(raw => {
-    if (/[被把]/.test(raw)) return [];
-    let clause = raw.replace(/[我你妳]們|自己/g, "\u0001").split(user).join("U").replace(/對方/g, "U").replace(/我/g, speaker === "her" ? "U" : "C").replace(/[你妳您]/g, speaker === "her" ? "C" : "U");
-    if (speaker === "him" && she) clause = clause.split(she).join("U");
-    return [...clause.matchAll(TOWARD)].flatMap(hit => {
-      const to = clause[hit.index + hit[0].length];
+    const clause = asPeople(raw, speaker, names);
+    const acts = (part: string): Act[] => [...part.matchAll(verbs)].flatMap(hit => {
+      const to = part[hit.index + hit[0].length];
       if (to !== "U" && to !== "C") return [];
-      const by = [...clause.slice(0, hit.index)].reverse().find(char => char === "U" || char === "C");
-      return [{ verb: hit[0], by, to }];
+      const by = [...part.slice(0, hit.index)].reverse().find(char => char === "U" || char === "C");
+      return [{ verb: hit[0], ...(by && by !== to ? { by } : {}), to }];
     });
+    const verb = new RegExp(verbs.source);
+    // 「我被你送回家」「我把她送回家」：前後對調過，照意思看
+    const passive = /([UC])?[^UC]*被([UC])(.*)/.exec(clause), moved = passive ? null : /([UC])?[^UC]*把([UC])(.*)/.exec(clause);
+    const hit = passive ?? moved, did = hit && verb.exec(hit[3])?.[0];
+    if (hit && did) return [passive ? { verb: did, by: hit[2], to: hit[1] ?? (hit[2] === "U" ? "C" : "U") } : { verb: did, ...(hit[1] ? { by: hit[1] } : {}), to: hit[2] }];
+    return acts(clause);
   });
 }
 
 /** 那句話跟這條記憶衝突的原因；沒有衝突回空的 */
-export function conflictWith(claim: string, said: Said, names: Names): string {
+export function conflictWith(raw: string, heard: Said, names: Names): string {
+  const claim = withCalls(raw, "him", names.calls, true), said = names.calls ? { ...heard, text: withCalls(heard.text, heard.speaker, names.calls) } : heard;
   const mine = directions(claim, "him", names), theirs = directions(said.text, said.speaker, names);
   for (const one of mine) {
     const same = theirs.filter(other => other.verb === one.verb);
     if (same.length && !same.some(other => other.to === one.to && (!one.by || !other.by || one.by === other.by))) return "誰對誰做跟你說的相反";
   }
+  const own = [names.user, ...names.calls?.her ?? []], heardClauses = clausesOf(said.text), others = said.speaker === "her" ? othersIn(heardClauses, own, names.calls?.others) : [], fixed = flatNot(said.text);
+  /** 「不是週五 是週六」：核對日期、數量時看對的那個 */
+  const meant = (other: string) => fixed ? canon(other).replace(fixed.wrong, fixed.right) : other;
   for (const clause of clausesOf(claim)) {
-    const runs = clausesOf(said.text).flatMap(other => { const run = longestRun(clause, other); return run ? [{ run, other }] : []; });
+    const runs = heardClauses.flatMap(other => { const run = longestRun(clause, other); return run ? [{ run, other }] : []; });
     const size = Math.max(0, ...runs.map(({ run }) => run.text.length));
     const best = runs.filter(({ run }) => run.text.length === size);
     if (!best.length) continue;
-    if (said.speaker === "her" && best.every(({ run, other }) => aboutSomeoneElse(other, run.b, clause))) return "那句說的是別人";
+    const notHers = (other: string) => { const name = others[heardClauses.indexOf(other)]; return Boolean(name && !raw.includes(name)) || (toldByOthers(other) && !/說|講|以為/.test(raw)) || (/搬/.test(clause) && movesThings(other) && !movesThings(clause)); };
+    if (said.speaker === "her" && best.every(({ run, other }) => notHers(other) || aboutSomeoneElse(other, run.b, clause, names))) return "那句說的是別人";
     // 講的是同一件事，星期、日期、時間或數量卻不一樣：「買了一件」撐不起「買了十件」
-    if (!said.flip && best.every(({ other }) => factsConflict(clause, other))) return "日期或數量跟你說的不一樣";
+    if (!said.flip && best.every(({ other }) => factsConflict(clause, meant(other)))) return "日期或數量跟你說的不一樣";
+    // 「豆豆不是狗，是貓」寫成「養了一隻貓叫豆豆」：對的那個寫對了
+    if (fixed && canon(raw).includes(fixed.right) && !canon(raw).includes(fixed.wrong)) continue;
     if (best.every(({ run, other }) => negatedAround(clause, run.a, size) !== (negatedAround(other, run.b, size) !== Boolean(said.flip)))) return "跟你說的意思相反";
   }
   return "";

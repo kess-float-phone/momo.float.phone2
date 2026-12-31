@@ -8,7 +8,8 @@ import { zonedDay } from "./letter-post";
 import { sentNoteOf, setSentNote } from "./memory-sent-notes";
 import type { MemoryEntry } from "./memory-types";
 import { isPinned } from "./memory-rooms";
-import { canon, sharedLength, sharesMatter, withoutDates } from "./memory-stance";
+import { canon, flatNot, sharedLength, sharesMatter, toldByOthers, withoutDates } from "./memory-stance";
+import { callsFor, othersIn } from "./memory-calls";
 import { planWords } from "./plan-cooldown";
 import { getSystemTimeZone } from "./character-time";
 import { loadCharacters } from "./character-storage";
@@ -31,6 +32,8 @@ export type HerCorrection = {
   matter: string[];
   /** 以前的說法是哪一句（「不是 A，是 B」的 A、「以前 A，現在 B」的 A、「A 的是我妹」的 A） */
   former?: string;
+  /** 「豆豆是貓啦 不是狗」：說的是哪個、錯的是什麼 */
+  flat?: { about: string; wrong: string };
 };
 
 type Line = Pick<ChatMessage, "role" | "content" | "createdAt"> & Partial<Pick<ChatMessage, "id" | "mediaType" | "mediaData" | "isRetracted">>;
@@ -74,7 +77,8 @@ const NOT_NEGATIVE = /(.)[不沒]\1|不錯|不過|不只|不但|不管|不小心
 /** 引號、括號、標籤裡的不是她現在要說的 */
 const outside = (text: string) => text.replace(/「[^」]*」|『[^』]*』|“[^”]*”|"[^"]*"|（[^）]*）|\([^)]*\)|\*[^*]*\*|\[[^\]\n]*\]/g, " ");
 const sentences = (text: string) => outside(text).split(/(?<=[。！？!?\n～~；;])/).map(part => part.trim()).filter(Boolean);
-const clauses = (text: string) => text.split(/[，,。！？!?\n～~；;、\s]+/).filter(Boolean);
+/** 「Kevin 很喜歡」的空格不是斷句 */
+const clauses = (text: string) => text.replace(/(?<=[A-Za-z])\s+(?=\p{Script=Han})/gu, "").split(/[，,。！？!?\n～~；;、\s]+/).filter(Boolean);
 const letters = (text: string) => text.replace(/[^\p{L}\p{N}]/gu, "");
 const negative = (text: string) => NEGATIVE.test(text.replace(NOT_NEGATIVE, ""));
 /** 只剩在講哪件事的字：日期、語助詞、代詞不算 */
@@ -87,6 +91,68 @@ function someoneElses(clause: string): boolean {
   if (!hit) return false;
   if (hit[1] !== "說" && hit[1] !== "講") return true;
   return !/取消|停辦|延期|改期|泡湯/.test(clause) || new RegExp(PERSON).test(clause.slice(hit.index + hit[0].length)) || /我/.test(clause.slice(hit.index + hit[0].length));
+}
+
+// ── 整理記憶時：她這句是不是認真說的 ─────────────────────────────
+
+const LAUGH = /哈{2,}|嘻嘻|呵呵|笑死/;
+/** 她強調自己是認真的 */
+export const saysSerious = (text: string): boolean => /認真/.test(text) || new RegExp(SERIOUS.source).test(text);
+/** 「騙你的啦」是在說前面那句不是真的；「我不會騙你」「是不是騙你」「他騙你的」不是 */
+const NOT_CONFESSING = /(?:(?<!跟)[你妳][^，。]{0,4}|[少別愛]|不要)開玩笑|開玩笑(?![的啦。！～~，,\s]|而已|$)/g;
+const takesBack = (text: string): boolean => saysJoking(text.replace(NOT_CONFESSING, " ")) && !UNSURE.test(text) && !/[會敢想別]騙|被/.test(text) && !someoneElses(text);
+
+/** 一則話分成說笑的和不是說笑的：說笑的那句和它前面的都不算真的，後面在笑的也不算 */
+export function splitJoke(text: string): Array<{ text: string; joke: boolean }> {
+  if (!saysJoking(text)) return [{ text, joke: false }];
+  const parts = text.split(/(?<=[，,。！？!?\n～~；;、\s])/), at = parts.findIndex(part => saysJoking(part));
+  const own = at < 0 ? text : parts.slice(0, at + 1).join(""), rest = text.slice(own.length);
+  return !rest.trim() || LAUGH.test(rest) ? [{ text, joke: true }] : [{ text: own, joke: true }, { text: rest, joke: false }];
+}
+
+type Said = { id: string; by: "user" | "me" | "other"; text: string };
+/** 她後來說是騙人的那幾則 → 是哪一則說破的。只往回看剛剛那一段：最近的那句，加上他接話時講到的那幾句 */
+export function jokedLines(lines: readonly Said[]): Map<string, Said> {
+  const out = new Map<string, Said>();
+  lines.forEach((line, at) => {
+    if (line.by !== "user" || !takesBack(line.text)) return;
+    // 同一則裡前面已經有話：說的就是那幾句
+    const own = splitJoke(line.text)[0].text.split(/[，,。！？!?\n～~；;、\s]+/).filter(part => part && !saysJoking(part));
+    if (own.some(part => letters(part.replace(LAUGH, "")).length >= 4)) return;
+    let end = at - 1;
+    while (end >= 0 && at - end <= 12 && lines[end].by !== "user") end -= 1;
+    if (end < 0 || lines[end].by !== "user") return;
+    const burst: Said[] = [];
+    for (let i = end; i >= 0 && burst.length < 6 && lines[i].by === "user"; i -= 1) if (letters(lines[i].text.replace(LAUGH, "")).length >= 2) burst.push(lines[i]);
+    const told = burst.filter(one => !UNSURE.test(one.text)), last = told[0];
+    if (!last) return;
+    const heard = lines.slice(end + 1, at).map(one => canon(one.text));
+    const hit = told.filter((one, i) => i === 0 || heard.some(text => sharesMatter(text, canon(one.text))));
+    // 「下禮拜的飛機」接在「我搬去日本了」後面：沒說是誰，跟前面那句是同一件
+    if (!last.text.includes("我") && told[1] && !hit.includes(told[1])) hit.push(told[1]);
+    for (const one of hit) out.set(one.id, line);
+  });
+  return out;
+}
+
+/** 她認真講出來的那幾小句：在鬧、在問、在假設、說故事、說別人的都不算。content 寫的就是那個人的，照算 */
+export function plainlySaid(text: string, content: string): string {
+  // 「電影改週六」是真的約，content 自己也寫看電影
+  if (saysJoking(text) || (tellsStory(text) && !tellsStory(content))) return "";
+  const person = new RegExp(PERSON), parts = sentences(text).filter(sentence => !UNSURE.test(sentence)).flatMap(clauses), others = othersIn(parts);
+  return parts.filter((clause, i) => !toldByOthers(clause) && (!others[i] || content.includes(others[i])))
+    .filter(clause => !someoneElses(clause) || content.includes((person.exec(clause)?.[0] ?? "").replace(/^我/, "")[0] ?? "\0")).join("，");
+}
+
+/** 「X 是 A 不是 B」裡的 X 和 B；X 只寫「我」「牠」的對不上是哪個，不算 */
+function flatOf(sentence: string): HerCorrection["flat"] | undefined {
+  const hit = flatNot(sentence), about = hit?.about.replace(/其實|應該|明明|才$/g, "") ?? "";
+  return hit && hit.right !== hit.wrong && letters(about).length >= 2 && !/[我你妳他她牠它]|^[這那]/.test(about) ? { about, wrong: hit.wrong } : undefined;
+}
+/** 這條記憶還在說 X 是 B：「豆豆是小滿的狗」「一隻狗叫豆豆」。「豆豆不是狗」「豆豆會跟狗打架」不算 */
+function saysFlat(text: string, { about, wrong }: NonNullable<HerCorrection["flat"]>): boolean {
+  const plain = canon(text), esc = (word: string) => word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), a = esc(about), b = esc(wrong);
+  return new RegExp(`${a}(?:就|其實|也|還)?是(?![^，。；！]*(?:不|沒|怕|像|跟|和))[^，。；！]{0,10}(?<!熱|像)${b}(?=$|[，。；！]|了|啦|喔)|(?:隻|條|的|養了?)${b}[，]?(?:名字)?(?:叫做?|名叫|是)?${a}`).test(plain);
 }
 
 /** 她這則在更正或取消什麼；看不出來回 null */
@@ -109,7 +175,9 @@ export function readCorrection(line: Line, before: readonly string[] = []): HerC
     if (past) return { ...base, kind: "change", scope: "now", sure: false, matter: [past[1]], former: past[1] };
     const wrong = WRONG.test(sentence) || /更正/.test(sentence);
     const notThis = /(?<!是)不是([^，,。！!～~]{1,12}?)(?:[，,]\s*(?:而)?是|而是|啦|喔|[。！!～~，,]|$)/.exec(sentence);
-    if (notThis && letters(notThis[1]).length >= 2 && !/^(?:這樣|故意|不|我|[你妳]|因為|只)/.test(notThis[1])) return { ...base, kind: "change", scope: "now", sure: wrong, matter: [notThis[1]], former: notThis[1] };
+    const flat = flatOf(sentence);
+    if (notThis && letters(notThis[1]).length >= 2 && !/^(?:這樣|故意|不|我|[你妳]|因為|只)/.test(notThis[1])) return { ...base, kind: "change", scope: "now", sure: wrong, matter: [notThis[1]], former: notThis[1], ...(flat ? { flat } : {}) };
+    if (flat) return { ...base, kind: "change", scope: "now", sure: wrong, matter: [flat.about], flat };
     if (wrong) return { ...base, kind: "change", scope: "now", sure: true, matter: matterFrom(matterOf(sentence.replace(WRONG, " "))) };
     if (MOVED.test(sentence)) return { ...base, kind: "change", scope: "now", sure: false, matter: matterFrom(matterOf(sentence.replace(MOVED, " "))) };
     if (FROM_NOW.test(sentence) || parts.some(part => TASTE.test(part))) {
@@ -170,11 +238,11 @@ export function recentCorrections(characterId: string, now = Date.now()): HerCor
 
 // ── 對上是哪一條 ─────────────────────────────
 
-export type CorrectionNames = { user: string; she: string; timeZone: string };
+export type CorrectionNames = { user: string; she: string; timeZone: string; /** 看她平常怎麼叫自己 */ characterId?: string };
 export function correctionNames(characterId: string): CorrectionNames {
   try {
     const identity = resolveUserIdentity(characterId, "chat");
-    return { user: identity?.name?.trim() || "對方", she: userPronouns(identity?.gender).third, timeZone: loadCharacters().find(item => item.id === characterId)?.timeZone || getSystemTimeZone() };
+    return { characterId, user: identity?.name?.trim() || "對方", she: userPronouns(identity?.gender).third, timeZone: loadCharacters().find(item => item.id === characterId)?.timeZone || getSystemTimeZone() };
   } catch { return { user: "對方", she: "", timeZone: getSystemTimeZone() }; }
 }
 
@@ -191,7 +259,7 @@ function aboutHer(clause: string, whole: string, { user, she }: CorrectionNames)
   return who.some(word => whole.includes(word));
 }
 
-const EATEN = /(吃|喝|加|要|怕|碰|養|抽|愛|喜歡|討厭|過敏)(?:了|過)?([\u4e00-\u9fff])(?=$|[^\u4e00-\u9fff]|了|啦|喔|的|啊|耶|過敏)/;
+const EATEN = /(吃|喝|加|要|怕|碰|養|抽|愛|喜歡|討厭|過敏)(?:了|過)?((?![了過的完])[\u4e00-\u9fff])(?=$|[^\u4e00-\u9fff]|了|啦|喔|的|啊|耶|過敏)/;
 /** 她現在說的跟這一段記憶意思相反 */
 function contradicts(claim: string, said: string, names: CorrectionNames): boolean {
   if (EPISODE.test(claim)) return false;
@@ -204,20 +272,34 @@ function contradicts(claim: string, said: string, names: CorrectionNames): boole
   }));
 }
 
+/** 她那句裡，跟這條記憶有關的部分：說別人的（「佩佩超愛吃香菜」）、別人說的拿掉，除非這條記憶本來就寫了那個人 */
+function saidAbout(item: HerCorrection, names: CorrectionNames): (claim: Claim) => string {
+  const parts = clauses(item.said);
+  let others = othersIn(parts, [names.user]);
+  if (others.some(Boolean) && names.characterId) others = othersIn(parts, [names.user, ...callsFor(names.characterId).her]);
+  const told = parts.map(toldByOthers);
+  return claim => parts.filter((_, i) => !told[i] && (!others[i] || claim.text.includes(others[i]))).join("，");
+}
+
 /** 這次更正說的是哪幾條；有兩件不一樣的事都像，就當作對不上 */
 export function matchCorrection<T extends Claim>(item: HerCorrection, claims: readonly T[], names: CorrectionNames): T[] {
+  const about = saidAbout(item, names), whole = clauses(item.said).join("，"), relayed = item.kind === "cancel" && /說|講|通知/.test(item.said);
   const known = claims.filter(claim => claim.at < item.at && !ALREADY_PAST.test(claim.text));
   const moved = item.kind === "change" && item.former === undefined && MOVED.test(item.said);
+  if (item.kind === "change" && !moved && item.flat) {
+    const still = known.filter(claim => saysFlat(claim.text, item.flat!));
+    return item.former === undefined ? still : [...new Set([...still, ...matchCorrection({ ...item, flat: undefined }, claims, names)])];
+  }
   if (item.kind === "change" && !moved) {
     if (item.former !== undefined) {
       const former = letters(item.former);
-      return known.filter(claim => clauses(claim.text).some(one => aboutHer(one, claim.text, names) && (letters(one).includes(former) || (sharesMatter(canon(one).replace(FEEL, "，"), canon(item.former!).replace(FEEL, "，")) || singleThing(one, item.former!)) && negative(one) === negative(item.former!))));
+      return known.filter(claim => about(claim) === whole && clauses(claim.text).some(one => aboutHer(one, claim.text, names) && (letters(one).includes(former) || (sharesMatter(canon(one).replace(FEEL, "，"), canon(item.former!).replace(FEEL, "，")) || singleThing(one, item.former!)) && negative(one) === negative(item.former!))));
     }
-    return known.filter(claim => contradicts(claim.text, item.said, names));
+    return known.filter(claim => contradicts(claim.text, about(claim), names));
   }
   const today = zonedDay(new Date(item.at), names.timeZone), days = daysOf(item.said, item.at, names.timeZone), own = nothingLeft(matterOf(item.said.replace(CANCEL, " ").replace(MOVED, " ")));
   const fits = known.filter(claim => {
-    if (!claim.plan) return false;
+    if (!claim.plan || (!relayed && about(claim) !== whole)) return false;
     const when = claim.days ?? daysOf(claim.text, claim.at, names.timeZone);
     if (when.length && when.every(day => day < today)) return false;
     // 改期說的是新的日子，跟舊的本來就不一樣
@@ -255,7 +337,12 @@ export function pastNote(item: Pick<HerCorrection, "kind" | "scope" | "said">, u
 export const isPlanEntry = (entry: MemoryEntry, now: number): boolean => isPinned(entry, now) || entry.metadata?.block === "promises" || entry.category === "promise" || entry.metadata?.room === "hopes"
   || (PLAN.test(entry.content) && now - Date.parse(entry.createdAt) < 45 * 86_400_000 && !EPISODE.test(entry.content) && futureDaysIn(entry.content, zonedDay(new Date(entry.createdAt), getSystemTimeZone())).length > 0);
 
-const claimOf = (entry: MemoryEntry, now: number): Claim & { entry: MemoryEntry } => ({ text: entry.content, at: entry.createdAt, plan: isPlanEntry(entry, now), entry });
+/** 這條是什麼時候知道的：照她的更正改過的，從她那句算起，那句和更早的就不會再對上改好的內容 */
+const knownAt = (entry: MemoryEntry): string => {
+  const last = (Array.isArray(entry.metadata?.corrections) ? entry.metadata.corrections as Array<{ at?: string; saidAt?: string }> : []).at(-1), at = last?.saidAt ?? last?.at ?? "";
+  return at > entry.createdAt ? at : entry.createdAt;
+};
+const claimOf = (entry: MemoryEntry, now: number): Claim & { entry: MemoryEntry } => ({ text: entry.content, at: knownAt(entry), plan: isPlanEntry(entry, now), entry });
 
 /** 每一條對上了哪個更正（id → 最新的那個）；只說這一次的不算改口 */
 export function correctedEntries(characterId: string, entries: readonly MemoryEntry[], now = Date.now()): Map<string, HerCorrection> {
@@ -384,13 +471,13 @@ export function markPastMemories(characterId: string, entries: readonly MemoryEn
   // 她後來說沒取消、收回那句：那則還在，但已經不算更正
   for (const entry of entries) {
     const mark = entry.metadata?.past as PastMark | undefined;
-    if (!mark || live.has(mark.id) || out.has(entry.id) || !cancellationUndone(characterId, mark)) continue;
+    if (!mark || mark.joke || live.has(mark.id) || out.has(entry.id) || !cancellationUndone(characterId, mark)) continue;
     out.set(entry.id, current => { const { past, ...metadata } = (current.metadata ?? {}) as Record<string, unknown> & { past?: PastMark }; if (past?.unpinned) delete metadata.pinDone; return { ...current, metadata }; });
   }
   return out;
 }
 
-export type PastMark = { id: string; at: string; kind: HerCorrection["kind"]; scope: HerCorrection["scope"]; said: string; /** 便利貼是因為這次取消才拿下來的 */ unpinned?: true };
+export type PastMark = { id: string; at: string; kind: HerCorrection["kind"]; scope: HerCorrection["scope"]; said: string; /** 便利貼是因為這次取消才拿下來的 */ unpinned?: true; /** 她說那句是騙人的、開玩笑的 */ joke?: true };
 export const pastMarkOf = (entry: MemoryEntry): PastMark | undefined => {
   const mark = entry.metadata?.past as PastMark | undefined;
   return mark && typeof mark === "object" && typeof mark.said === "string" ? mark : undefined;

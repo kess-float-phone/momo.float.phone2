@@ -1,5 +1,6 @@
 // lib/date-anchors.ts — 把「明天、下週三、12/29」算成真正的日期和還有幾天，免得他自己推錯。
 // 全部是純函式；照記下那天、照那個人的時區算。只改送出的文字，不改存檔。
+import { beforeSleep } from "./memory-time-anchor";
 import { getZonedWeekday } from "./character-time";
 import { nextDay, zonedDay } from "./letter-post";
 
@@ -67,9 +68,16 @@ export function futureDaysIn(text: string, saidOn: string): Array<{ word: string
 export function dayNote(text: string, saidAt: Date, now: Date, timeZone: string): string {
   if (!Number.isFinite(saidAt.getTime())) return "";
   const saidOn = zonedDay(saidAt, timeZone), today = zonedDay(now, timeZone);
-  const days = futureDaysIn(text, saidOn);
-  if (!days.length) return "";
-  return `（${days.map(({ word, day }) => `說的「${word}」是 ${full(day, today)}，${countdown(day, today)}`).join("；")}）`;
+  const all = futureDaysIn(text, saidOn);
+  if (!all.length) return "";
+  // 凌晨說的「明天」常常是指睡醒後的同一天：分不出來就不給日期，寫明是哪天凌晨說的。後面已經寫了日期的照寫的
+  const midnight = saidAt.getUTCMinutes() === 0 && saidAt.getUTCSeconds() === 0 && hourIn(saidAt, timeZone) === 0;
+  const late = /凌晨說的/.test(text) || (!midnight && beforeSleep(saidAt.toISOString(), [], timeZone));
+  const unsure = late ? all.filter(({ word }) => /^明/.test(word) && !new RegExp(`${word}\\s*[（(]?\\s*\\d{1,2}(?:\\/|月)\\d{1,2}(?!\\s*凌晨)`).test(text)) : [];
+  const days = all.filter(item => !unsure.includes(item) && !(unsure.length && item.day === saidOn));
+  const vague = unsure.length ? `「${unsure[0].word}」是 ${short(saidOn)} 凌晨說的，可能是睡醒後的當天，也可能是隔天，看前後文` : "";
+  if (!days.length) return `（${vague}）`;
+  return `（${days.map(({ word, day }) => `說的「${word}」是 ${full(day, today)}，${countdown(day, today)}`).join("；")}${vague ? `；${vague}` : ""}）`;
 }
 
 const dayText = (day: string) => `${Number(day.slice(5, 7))} 月 ${Number(day.slice(8, 10))} 日（${weekdayOf(day)}）`;

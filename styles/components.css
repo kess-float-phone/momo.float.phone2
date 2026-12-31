@@ -6768,8 +6768,19 @@ button.quick-action-select-shell > span {
   line-height: 1.6;
 }
 
-.mem-merge-split {
+/* 跟共用視窗的按鈕一樣矮（32），按得到的範圍往外補到 44 */
+.mem-sum-range.mem-merge-split {
+  position: relative;
   align-self: flex-end;
+  min-height: 32px;
+  padding: 0 12px;
+  font-size: calc(var(--type-note) * var(--app-text-scale, 1));
+}
+
+.mem-merge-split::after {
+  content: "";
+  position: absolute;
+  inset: -6px 0;
 }
 
 /* 記憶庫：多選刪除與復原刪除 */

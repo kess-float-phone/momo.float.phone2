@@ -106,7 +106,7 @@ export function MemoryImportRow({
                         <div className="modal-header" data-ui="modal-header">
                             <button className="modal-header-btn modal-header-btn-muted" aria-label="關閉" onClick={() => setOpen(false)}><X size={18} /></button>
                             <h3 className="modal-title">搬家</h3>
-                            <span style={{ width: 44 }} />
+                            <span style={{ width: 28 }} />
                         </div>
                         <div className="modal-body modal-body-tight" data-ui="modal-body">
                             <textarea

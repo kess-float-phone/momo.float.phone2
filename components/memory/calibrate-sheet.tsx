@@ -83,7 +83,7 @@ export function CalibrateSheet({ entry, characterName, dateLabel, buildEmbedding
                 <div className="modal-header" data-ui="modal-header">
                     <button className="modal-header-btn modal-header-btn-muted" aria-label="關閉" disabled={busy !== null} onClick={onClose}><X size={18} /></button>
                     <h3 className="modal-title">校準這條記憶</h3>
-                    <span style={{ width: 44 }} />
+                    <span style={{ width: 28 }} />
                 </div>
                 <div className="modal-body mem-cal-body" data-ui="modal-body">
                     <span className="mem-merge-label">{proposal ? "原本" : `原本${dateLabel ? `・${dateLabel}` : ""}`}</span>

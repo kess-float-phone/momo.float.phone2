@@ -2,7 +2,7 @@
 // 整理那一次順便標（不另外呼叫），程式再照出處核一次。以前的記憶沒有標，照原本的樣子，不補猜。
 // 送給模型時，親身經歷和她說的不加字；其他的加短短一句，免得猜的被當成真的。
 import type { MemoryEntry } from "./memory-types";
-import { DREAM } from "./memory-same-thing";
+import { inStory } from "./memory-same-thing";
 import { correctionNames, pastMarkOf, pastNote, saysJoking } from "./her-corrections";
 
 /** label：給她看的；note：送給模型時接在後面的 */
@@ -19,19 +19,26 @@ export const isHowKnown = (value: unknown): value is HowKnown => HOW_KNOWN.some(
 export const howKnownOf = (entry: Pick<MemoryEntry, "metadata">): HowKnown | undefined => isHowKnown(entry.metadata?.howKnown) ? entry.metadata.howKnown : undefined;
 export const howKnownLabel = (value: unknown): string => HOW_KNOWN.find(item => item.id === value)?.label ?? "";
 
-const TOLD_AS_STORY = new RegExp(`故事|劇情|${DREAM}|小劇場|漫卷|扮演`);
 export function howKnownNote(entry: MemoryEntry): string {
     const known = howKnownOf(entry);
-    if (known === "story" && TOLD_AS_STORY.test(entry.content)) return "";
+    if (known === "story" && inStory(entry.content)) return "";
     return HOW_KNOWN.find(item => item.id === known)?.note ?? "";
 }
 /** 這次帶到有標示的才附 */
 export const HOW_KNOWN_RULE = "（標了自己猜的，禁止講成確定的事；標了聽別人說的，禁止說成親眼看到或對方親口說的；標了玩笑或假設的，禁止當成對方真的那樣想。）";
 
+/** 以前糾正過的舊寫法：錯的那句還留在前面，後面接「日期 糾正：…」。只拿正確的 */
+const OLD_CORRECTION = /\n\d{4}-\d{2}-\d{2} 糾正：/;
+export function currentContent(entry: Pick<MemoryEntry, "content" | "metadata">): string {
+  if (!Array.isArray(entry.metadata?.corrections) && entry.metadata?.correctedFrom === undefined) return entry.content;
+  const parts = entry.content.split(OLD_CORRECTION);
+  return parts.length > 1 ? parts[parts.length - 1].trim() || entry.content : entry.content;
+}
+
 /** 整理用的內容（核心、常駐認知、心得、事件盒、相關舊記憶）：帶上怎麼知道的、後來改了沒有；都沒有就是原文 */
 export function contentWithNotes(entry: MemoryEntry): string {
     const mark = pastMarkOf(entry);
-    return `${entry.content}${howKnownNote(entry)}${mark ? pastNote(mark, correctionNames(entry.characterId).user) : ""}`;
+    return `${currentContent(entry)}${howKnownNote(entry)}${mark ? pastNote(mark, correctionNames(entry.characterId).user) : ""}`;
 }
 
 /** 附在整理提示詞的欄位說明 */

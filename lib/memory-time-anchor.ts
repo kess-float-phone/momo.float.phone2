@@ -45,6 +45,39 @@ const GUIDE_MAX_DAYS = 14;
  * 給模型的時間換算說明：這批事件是哪幾天、星期幾，相對說法要照那則事件的日期換成實際日期。
  * 事件沒帶時間（關掉時間感知）時不用給，回傳空字串。
  */
+/** 這個時刻在那個時區是幾點（0～23） */
+const hoursIn = (iso: string, timeZone: string) => { const [hour, minute] = new Intl.DateTimeFormat("en-GB", { timeZone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(iso)).split(":").map(Number); return hour + minute / 60; };
+/** 睡一覺至少這麼久沒說話 */
+const SLEPT_HOURS = 5;
+const WOKE = /起床|睡醒|剛醒|醒了|早安/, AWAKE = /還沒睡|沒睡|睡不著|要睡了|去睡|準備睡|熬夜|通宵/;
+/**
+ * 她說這句的時候，前一天算過完了沒有：過了半夜、還沒睡過，「明天」分不出是睡醒後的當天還是隔天，回 true。
+ * 看前面的對話有沒有睡一覺的空檔、有沒有說起床；都沒有前文時，半夜到現在睡不滿一覺的算分不出來。before 只給她說的。
+ */
+export function beforeSleep(at: string, before: ReadonlyArray<{ at: string; text: string }>, timeZone: string): boolean {
+    const now = Date.parse(at);
+    if (!Number.isFinite(now)) return false;
+    const past = hoursIn(at, timeZone), midnight = now - past * 3_600_000;
+    if (past >= 12) return false;
+    const lines = before.filter(line => { const time = Date.parse(line.at); return time <= now && now - time < 36 * 3_600_000; }).sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+    if (!lines.length) return past < 8;
+    let slept = false;
+    const times = [...lines.map(line => Date.parse(line.at)), now];
+    times.forEach((time, i) => {
+        // 空檔要有一大段在半夜之後：晚上八點到十二點半沒說話不算睡過
+        if (i > 0 && time - times[i - 1] >= SLEPT_HOURS * 3_600_000 && time - midnight >= 4 * 3_600_000) slept = true;
+        const text = lines[i]?.text ?? "";
+        if (time >= midnight && AWAKE.test(text)) slept = false;
+        else if (time >= midnight && WOKE.test(text)) slept = true;
+    });
+    return !slept;
+}
+
+export function zonedHour(iso: string, timeZone: string): number {
+    const at = new Date(iso);
+    return Number.isFinite(at.getTime()) ? Number(new Intl.DateTimeFormat("en-GB", { timeZone, hour: "2-digit", hourCycle: "h23" }).format(at)) : NaN;
+}
+
 export function buildSummaryTimeGuide(entries: Array<{ timestamp: string }>, timeZone: string): string {
     const keys = summaryDateKeys(entries, timeZone);
     if (keys.length === 0) return "";
@@ -62,6 +95,7 @@ export function buildSummaryTimeGuide(entries: Array<{ timestamp: string }>, tim
         `每則事件前面的時間是我這邊的時間（${timeZone}）。這批事件的日子：${days}。`,
         "事件裡的「今天、昨天、前天、明天、剛才、今天早上、昨晚、上週、上個月」這類說法，要照說這句話那則事件的日期換成實際日期寫進記憶。"
         + "例如 12/21 那則說「昨天去看電影」，就寫「12/20 去看電影」；「上週」這種說不準哪一天的，寫成大約的日期（例如「12/14 那週」）。不要照抄相對說法。",
+        "凌晨說的「明天」可能是指睡醒後的同一天：照前後文判斷；分不出來就寫成「12/31 凌晨說的明天」。",
         "上面我之前記得的事裡，同樣的經歷如果又發生了一次（不是重提以前那次），照樣寫一條，並寫明是哪一天。",
     ].join("\n");
 }
@@ -83,7 +117,7 @@ const DATE_RIGHT_AFTER = /^\s*[（(]?\s*(\d{1,2}\/\d{1,2}|\d{1,2}月\d{1,2}[日�
  * - 同一個日期只補第一次出現的地方；內容裡已經寫了那個日期就不補
  * - 後面已經緊接著日期的不補
  */
-export function annotateRelativeDays(content: string, dayKeys: string[]): string {
+export function annotateRelativeDays(content: string, dayKeys: string[], /** 還沒睡過的凌晨說的：「明天」不替她訂是哪一天 */ lateNight = false): string {
     if (dayKeys.length !== 1 || !content) return content;
     const base = dayKeys[0];
     const targets: Array<{ index: number; length: number; label: string }> = [];
@@ -97,6 +131,10 @@ export function annotateRelativeDays(content: string, dayKeys: string[]): string
         const label = shiftDateKey(base, match.offset);
         if (!label || usedLabels.has(label)) continue;
         usedLabels.add(label);
+        if (lateNight && match.offset === 1) {
+            if (!/\d{1,2}\/\d{1,2}|凌晨/.test(content)) targets.push({ index: match.index, length: match.length, label: `${shiftDateKey(base, 0)} 凌晨說的` });
+            continue;
+        }
         if (new RegExp(`(^|[^\\d])${label.replace("/", "\\/")}(?!\\d)`).test(content)) continue;
         if (DATE_RIGHT_AFTER.test(content.slice(match.index + match.length))) continue;
         targets.push({ index: match.index, length: match.length, label });

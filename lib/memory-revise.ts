@@ -234,8 +234,8 @@ export function scrubRetracted(text: string, befores: readonly string[], support
 
 type CognitionFrom = {
     kind: "cognition"; block: string; since?: string; seen?: number;
-    /** 整理時動到的（不是因為收回）：doubled 重複、updated 照新的記憶更新、done 約定已經結束、crowded 位置不夠 */
-    why?: "doubled" | "updated" | "done" | "crowded";
+    /** 整理時動到的（不是因為收回）：doubled 重複、updated 照新的記憶更新、done 約定已經結束、crowded 位置不夠、wrong 跟原本的記憶對不上、past 已經是以前的事 */
+    why?: "doubled" | "updated" | "done" | "crowded" | "wrong" | "past";
     edited?: boolean; was?: string[];
 };
 
@@ -295,6 +295,12 @@ export async function saveReviseRecords(characterId: string, records: ReviseReco
 
 export async function removeReviseRecord(characterId: string, id: string, write = kvSetAsync): Promise<void> {
     await write(reviseBackupKey(characterId), JSON.stringify(loadReviseRecords(characterId).filter(record => record.id !== id)));
+}
+
+/** 糾正、重試時換掉的整條：原本那條完整留著，記憶庫可以改回去 */
+export function buildCorrectedRecord(entry: MemoryEntry, content: string, now: string, seq: number): ReviseRecord {
+    const { embedding: _embedding, ...rest } = entry;
+    return { id: `revise_${Date.parse(now)}_corrected_${seq}_${Math.random().toString(36).slice(2, 7)}`, at: now, reasons: [], entry: rest, content, afterUpdatedAt: now };
 }
 
 export function buildReviseRecord(entry: MemoryEntry, edit: RevisionEdit, now: string, seq: number): ReviseRecord {

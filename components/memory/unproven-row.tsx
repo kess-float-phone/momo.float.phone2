@@ -51,7 +51,7 @@ export function UnprovenRow({ characterId, onNotice, onChanged, refreshKey }: { 
                         <div className="modal-header" data-ui="modal-header">
                             <button className="modal-header-btn modal-header-btn-muted" aria-label="關閉" onClick={() => setOpen(false)}><X size={18} /></button>
                             <h3 className="modal-title">沒存進去的</h3>
-                            <span style={{ width: 44 }} />
+                            <span style={{ width: 28 }} />
                         </div>
                         <div className="modal-body modal-body-tight" data-ui="modal-body">
                             <p className="mem-sum-sheet-note">{items.length ? "如果真的是這樣，可以加回去。只留最近 30 條。" : "都加回去了"}</p>

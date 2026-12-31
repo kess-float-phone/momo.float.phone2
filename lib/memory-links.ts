@@ -398,8 +398,9 @@ export function addLinks(characterId: string, added: LinkMap, aliveIds?: Readonl
 }
 
 /** 復原消化：那次看出的前因後果退回原本的連結（null＝原本沒有）；不是因果的不動。 */
-export function restoreCauseLinks(characterId: string, before: Record<string, LinkMap[string] | null>): void {
-    if (typeof window === "undefined") return;
+/** 寫不進去回 false */
+export function restoreCauseLinks(characterId: string, before: Record<string, LinkMap[string] | null>): boolean {
+    if (typeof window === "undefined") return true;
     try {
         const store = readStore(characterId);
         const links = { ...store.links };
@@ -410,7 +411,8 @@ export function restoreCauseLinks(characterId: string, before: Record<string, Li
             changed = true;
         }
         if (changed) writeStore(characterId, { ...store, links });
-    } catch { /* 連結寫不進去就算了 */ }
+        return true;
+    } catch { return false; }
 }
 
 /** 刪掉連到已不存在記憶的連結（刪記憶後用）；失敗不影響記憶本身。 */

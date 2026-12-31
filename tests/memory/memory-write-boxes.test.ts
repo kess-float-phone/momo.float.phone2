@@ -160,7 +160,10 @@ test("糾正的日期照角色那邊的時區，用聊天發生的那天", async
     chat(sid, ["搬到高雄", "嗯", "三", "四"], Date.parse("2026-12-31T17:00:00.000Z")); // 台北 2027-01-01 01:00
     setModel(p => JSON.stringify([{ content: "現在住高雄", importance: 3, correct: code(p, "小美住台北") }]));
     await runSummarizationPipeline(id, "阿澈");
-    assert.match((await loadMemoryEntries(id)).find(e => e.id === "a")!.content, /2027-01-01 糾正/);
+    const fixed = (await loadMemoryEntries(id)).find(e => e.id === "a")!;
+    assert.equal(fixed.content, "現在住高雄");
+    const [note] = fixed.metadata!.corrections as Array<{ day: string; was: string }>;
+    assert.deepEqual([note.day, note.was], ["2027-01-01", "小美住台北"]);
 });
 
 test("盒裡有記憶被刪掉：舊的經過不再拿出來講，重新整合也不把它帶回來", async () => {
