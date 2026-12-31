@@ -192,11 +192,14 @@ export function MixConfirm({
     body,
     confirmText = "確定",
     tone,
+    children,
     onConfirm,
     onCancel,
 }: {
     title: string;
     body?: ReactNode;
+    /** 說明下面要填的東西 */
+    children?: ReactNode;
     confirmText?: string;
     tone?: "danger";
     onConfirm: () => void;
@@ -204,9 +207,10 @@ export function MixConfirm({
 }) {
     return (
         <div className="mix-confirm-mask" onClick={onCancel}>
-            <div className="mix-confirm" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label={title}>
+            <div className={children ? "mix-confirm rewrite-host" : "mix-confirm"} onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label={title}>
                 <div className="mix-confirm-title">{title}</div>
                 {body ? <div className="mix-confirm-body">{body}</div> : null}
+                {children}
                 <div className="mix-confirm-actions">
                     <button type="button" className="mix-confirm-btn" onClick={onCancel}>取消</button>
                     <button type="button" className="mix-confirm-btn" data-tone={tone ?? "primary"} onClick={onConfirm}>{confirmText}</button>

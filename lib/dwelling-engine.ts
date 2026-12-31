@@ -1,6 +1,7 @@
 import { chatApiConfigs } from "./chat-api-configs";
 import type { DwellingFurniture, DwellingLayout, DwellingMarker, DwellingPosition } from "./dwelling-storage";
 import { clipText } from "./clip-text";
+import { buildRoomsRewriteNote } from "./rewrite-note";
 import { recordAppRecall } from "./memory-usage-log";
 import { loadDwellingLayout, readItemHtmlCache } from "./dwelling-storage";
 import { fillLayoutIds, mergeDwellingItems, realRooms } from "./dwelling-regenerate";
@@ -270,7 +271,8 @@ export type DwellingRefreshMode = "full" | "items";
 export async function generateDwellingLayout(
     characterId: string,
     mode: DwellingRefreshMode = "full",
-    signal?: AbortSignal,
+    /** 重新整理時她寫的「哪裡不對」：只用這一次 */
+    reason = "",
 ): Promise<{ layout: DwellingLayout | null; error?: string }> {
     const { apiConfig, preset, worldBooks, regexes } = resolveDwellingConfigs(characterId);
     if (!apiConfig) return { layout: null, error: "未找到可用的 API 設定" };
@@ -286,6 +288,8 @@ export async function generateDwellingLayout(
 
     try {
         const llmMessages = await buildDwellingMessages(characterId, preset, worldBooks, regexes, appTags, dwellingContext, undefined, true);
+        const rewriteNote = oldCached ? buildRoomsRewriteNote({ reason, user: resolveUserIdentity(characterId, "dwelling")?.name ?? "使用者", items: mode === "items" }) : "";
+        if (rewriteNote) llmMessages.push({ role: "system", content: rewriteNote });
 
         let cut = false;
         const rawOutput = await sendLLMRequest(apiConfig, preset, llmMessages, regexes, {

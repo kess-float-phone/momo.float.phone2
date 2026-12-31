@@ -12,6 +12,7 @@ import {
   Copy,
   Eye,
   FileText,
+  MessageSquareWarning,
   Pencil,
   Plus,
   MoreHorizontal,
@@ -24,6 +25,7 @@ import {
   Send,
   Trash2,
 } from "lucide-react";
+import { RewriteReason } from "@/components/ui/rewrite-reason";
 import { downloadFile } from "@/lib/download-utils";
 import { kvGet, kvSet, registerKvMigration } from "@/lib/kv-db";
 
@@ -998,6 +1000,10 @@ export function BlackMarketApp({ onClose, autoOpenLocalId }: BlackMarketAppProps
   const [externalCanvasAllowed, setExternalCanvasAllowed] = useState(false);
   const [externalCanvasRequest, setExternalCanvasRequest] = useState<BlackMarketExternalCanvasRequest>(null);
   const [sceneConfirmAction, setSceneConfirmAction] = useState<BlackMarketSceneConfirmAction | null>(null);
+  /** 重試時寫的「哪裡不對」：照那則記著，沒重寫成時還在；只放記憶體，不存 */
+  const rewriteDraftsRef = useRef(new Map<string, string>());
+  const [rewriteReason, setRewriteReason] = useState("");
+  const [rewriteTargetId, setRewriteTargetId] = useState<string | null>(null);
   const [sceneInput, setSceneInput] = useState("");
   const [editingSceneMessageId, setEditingSceneMessageId] = useState<string | null>(null);
   const [sceneBusy, setSceneBusy] = useState<BlackMarketSceneBusy>(null);
@@ -1307,6 +1313,7 @@ export function BlackMarketApp({ onClose, autoOpenLocalId }: BlackMarketAppProps
     setExternalCanvasAllowed(false);
     setExternalCanvasRequest(null);
     setSceneConfirmAction(null);
+    setRewriteTargetId(null);
     setSceneInput("");
     setSceneBusy(null);
   }
@@ -1475,7 +1482,7 @@ export function BlackMarketApp({ onClose, autoOpenLocalId }: BlackMarketAppProps
     showNotice("info", "編輯後傳送，將重寫這條後面的劇情。");
   }
 
-  async function requestSceneReply(submittedSessionId: string, content: string, replaceFrom?: string): Promise<void> {
+  async function requestSceneReply(submittedSessionId: string, content: string, replaceFrom?: string, reason = ""): Promise<void> {
     if (sceneJobs.has(submittedSessionId)) return;
     const run = ++sceneRunRef.current;
     const endJob = beginSceneJob(submittedSessionId, "reply");
@@ -1483,7 +1490,8 @@ export function BlackMarketApp({ onClose, autoOpenLocalId }: BlackMarketAppProps
     setSceneFailure(null);
     setSceneInput("");
     try {
-      const result = await generateBlackMarketSceneReply(submittedSessionId, content, { replaceFrom });
+      const result = await generateBlackMarketSceneReply(submittedSessionId, content, { replaceFrom, reason });
+      if (replaceFrom) rewriteDraftsRef.current.delete(replaceFrom);
       showSceneIfSame(result.session);
     } catch (err) {
       // 原因留在最後那句下面，按得到重新生成
@@ -1540,7 +1548,7 @@ export function BlackMarketApp({ onClose, autoOpenLocalId }: BlackMarketAppProps
     await requestSceneReply(submittedSessionId, content);
   }
 
-  async function retrySceneFromAssistantMessage(message: BlackMarketSceneSession["messages"][number]): Promise<void> {
+  async function retrySceneFromAssistantMessage(message: BlackMarketSceneSession["messages"][number], reason = ""): Promise<void> {
     if (!activeScene || activeScene.status !== "active" || message.role !== "assistant" || sceneBusy) return;
     const targetIndex = activeScene.messages.findIndex(item => item.id === message.id);
     if (targetIndex < 0) return;
@@ -1552,7 +1560,8 @@ export function BlackMarketApp({ onClose, autoOpenLocalId }: BlackMarketAppProps
     // 只有畫面先收起來；存檔等新的回覆寫得進去才換，失敗時後面的劇情都還在
     setActiveScene({ ...activeScene, messages: activeScene.messages.slice(0, targetIndex) });
     setEditingSceneMessageId(null);
-    await requestSceneReply(activeScene.id, previousUser.content, message.id);
+    if (reason) rewriteDraftsRef.current.set(message.id, reason); else rewriteDraftsRef.current.delete(message.id);
+    await requestSceneReply(activeScene.id, previousUser.content, message.id, reason);
   }
 
   async function retrySceneFromUserMessage(message: BlackMarketSceneSession["messages"][number]): Promise<void> {
@@ -2243,6 +2252,7 @@ export function BlackMarketApp({ onClose, autoOpenLocalId }: BlackMarketAppProps
   const pendingDeleteBusy = deleteTarget?.kind === "published" && pendingDeletePublished
     ? deletingTemplateId === pendingDeletePublished.id
     : false;
+  const rewriteTarget = rewriteTargetId ? activeScene?.messages.find(message => message.id === rewriteTargetId) : undefined;
   const sceneConfirmMeta = sceneConfirmAction ? getSceneConfirmMeta(sceneConfirmAction) : null;
 
   return (
@@ -2796,6 +2806,28 @@ export function BlackMarketApp({ onClose, autoOpenLocalId }: BlackMarketAppProps
         </div>
       ) : null}
 
+      {rewriteTarget ? (
+        <div className="cp-black-market-modal cp-black-market-confirm-modal" role="presentation" onClick={() => setRewriteTargetId(null)}>
+          <section className="cp-black-market-modal-card cp-black-market-confirm-card rewrite-host" role="dialog" aria-modal="true" aria-label="重寫這裡？" onClick={event => event.stopPropagation()}>
+            <div className="cp-black-market-modal-head">
+              <div>
+                <span>SCENE ACTION</span>
+                <strong>重寫這裡？</strong>
+              </div>
+              <button type="button" onClick={() => setRewriteTargetId(null)}>關閉</button>
+            </div>
+            <div className="cp-black-market-confirm-body">
+              <p>這則和後面的會重新生成，沒寫成就放回原本的。</p>
+              <RewriteReason value={rewriteReason} onChange={setRewriteReason} persona={characters.find(item => item.id === activeScene?.characterId)?.persona} />
+            </div>
+            <div className="cp-black-market-modal-actions cp-black-market-confirm-actions">
+              <button type="button" onClick={() => setRewriteTargetId(null)}>取消</button>
+              <button type="button" className="is-primary" onClick={() => { setRewriteTargetId(null); void retrySceneFromAssistantMessage(rewriteTarget, rewriteReason.trim()); }}>重寫</button>
+            </div>
+          </section>
+        </div>
+      ) : null}
+
       {deleteTarget ? (
         <div className="cp-black-market-modal cp-black-market-confirm-modal" role="presentation" onClick={closeDeleteConfirm}>
           <section className="cp-black-market-modal-card cp-black-market-confirm-card" role="dialog" aria-modal="true" aria-label="刪除確認" onClick={event => event.stopPropagation()}>
@@ -3041,6 +3073,16 @@ export function BlackMarketApp({ onClose, autoOpenLocalId }: BlackMarketAppProps
                                   <RotateCcw size={12} />
                                 </button>
                               ) : null}
+                              {canRetryAssistant ? (
+                                <button
+                                  type="button"
+                                  onClick={() => { setRewriteReason(rewriteDraftsRef.current.get(message.id) ?? ""); setRewriteTargetId(message.id); }}
+                                  aria-label="說哪裡不對"
+                                  title="說哪裡不對"
+                                >
+                                  <MessageSquareWarning size={12} />
+                                </button>
+                              ) : null}
                               {canRetryUser ? (
                                 <button
                                   type="button"
@@ -3078,7 +3120,7 @@ export function BlackMarketApp({ onClose, autoOpenLocalId }: BlackMarketAppProps
                     {unwrittenScene ? (
                       <p className="cp-black-market-scene-empty" role="status">
                         {unwrittenScene.reason ? <>沒寫成：<ErrorText text={unwrittenScene.reason} comeBack /></> : "這句還沒有回應。"}
-                        <RegenerateButton onClick={() => void (unwrittenScene.message.role === "user" ? retrySceneFromUserMessage : retrySceneFromAssistantMessage)(unwrittenScene.message)} />
+                        <RegenerateButton onClick={() => void (unwrittenScene.message.role === "user" ? retrySceneFromUserMessage(unwrittenScene.message) : retrySceneFromAssistantMessage(unwrittenScene.message, rewriteDraftsRef.current.get(unwrittenScene.message.id)))} />
                       </p>
                     ) : null}
                   </div>

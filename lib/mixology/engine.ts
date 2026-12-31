@@ -9,6 +9,7 @@ import { withToneLast } from "../tone-rule";
 import { PLAIN_TALK_RULE, withBodyNumbers } from "../plain-talk";
 import { tidyMixSystem } from "../prompt-once-apps";
 import { houseProse } from "../house-prose";
+import { buildRewriteNote } from "../rewrite-note";
 import { ChatEngineError, previewMessagesForApi, sendLLMRequest, sendLLMStreamRequest } from "../chat-engine";
 import type { LLMMessage } from "../llm-prompt-assembler";
 import type { PromptPreview } from "../prompt-preview-recall";
@@ -639,6 +640,8 @@ async function runMixGeneration(
     rerollFrom?: MixSession,
     /** 呼叫方已經跑過落杯前時，那一次機括改了哪幾格 */
     spokenBefore?: MixStoreDelta,
+    /** 重說時她寫的「哪裡不對」：只用這一次 */
+    reason = "",
 ): Promise<MixReplyResult> {
     const apiConfig = resolveMixApiConfig();
     if (!apiConfig) {
@@ -675,6 +678,8 @@ async function runMixGeneration(
     }
     const combinedNudge = [nudge, extraNote].filter(Boolean).join("\n\n") || undefined;
     const { prompt: assembled, tickets, encores, active, messages } = buildMixRequest(working, combinedNudge, hookSections, hookLastReply);
+    const rewriteNote = rerollFrom ? buildRewriteNote({ reason, rejected: rerollFrom.turns.at(-1)?.text ?? "", user: working.userName || "使用者", kind: "prose" }) : "";
+    if (rewriteNote) messages.push({ role: "system", content: rewriteNote, _debugMeta: { marker: "mixology_rewrite" } });
     const meta = { characterName: working.charName, userName: working.userName || "你" };
     // skipTimestampStrip：特調是"所見即模型所寫"，不走聊天那套幻覺時間戳剝離——
     // 那個剝離器在流式時會扣住尾部 64 字等括號閉合，機括的末尾標記行會整行壓在裡面不出來
@@ -892,7 +897,7 @@ function withRolledBackState(session: MixSession, turns: MixTurn[]): MixSession 
 }
 
 /** 重說：重新生成最後一條 assistant 回覆（開場白除外）；寫成了才換掉原本那條 */
-export async function rerollMixReply(sessionId: string, signal?: AbortSignal, onDelta?: (text: string) => void): Promise<MixReplyResult> {
+export async function rerollMixReply(sessionId: string, signal?: AbortSignal, onDelta?: (text: string) => void, reason = ""): Promise<MixReplyResult> {
     const current = getMixSession(sessionId);
     if (!current) throw new ChatEngineError("對局不存在。");
     const last = current.turns[current.turns.length - 1];
@@ -905,7 +910,7 @@ export async function rerollMixReply(sessionId: string, signal?: AbortSignal, on
     const nudge = beforeLast?.role === "assistant"
         ? "（請接著上文繼續推進劇情，換一個寫法，不要重複。）"
         : undefined;
-    return runMixGeneration(trimmedSession, nudge, signal, false, onDelta, undefined, undefined, undefined, current);
+    return runMixGeneration(trimmedSession, nudge, signal, false, onDelta, undefined, undefined, undefined, current, undefined, reason);
 }
 
 /** 繼續：不發言，讓角色接著寫（推進指令不落庫） */

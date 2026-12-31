@@ -1,4 +1,5 @@
 import { lengthLimitRule } from "./length-limits";
+import { buildRewriteNote } from "./rewrite-note";
 import { loadCharacters } from "./character-storage";
 import { CHARACTER_GONE_MESSAGE, isCharacterGone } from "./gone";
 import { nextPaint } from "./next-paint";
@@ -232,8 +233,8 @@ export async function previewBlackMarketScenePrompt(sessionId: string, userText 
   return { messages: previewMessagesForApi(configs.apiConfig, configs.preset, messages), characterName: withCurrentNames(withUser).characterName, model: configs.apiConfig.defaultModel, presetName: configs.preset?.name || "內建預設" };
 }
 
-/** replaceFrom：重試某一則回覆。從那一則起的先不動，新的回覆寫得進去時才一起換掉 */
-export async function generateBlackMarketSceneReply(sessionId: string, userText: string, { replaceFrom }: { replaceFrom?: string } = {}): Promise<BlackMarketSceneGenerationResult> {
+/** reason：重試時她寫的「哪裡不對」，只用這一次。replaceFrom：重試某一則回覆。從那一則起的先不動，新的回覆寫得進去時才一起換掉 */
+export async function generateBlackMarketSceneReply(sessionId: string, userText: string, { replaceFrom, reason = "" }: { replaceFrom?: string; reason?: string } = {}): Promise<BlackMarketSceneGenerationResult> {
   const current = getBlackMarketSceneSession(sessionId);
   if (!current) throw new ChatEngineError("小劇場對話不存在。");
   if (current.status !== "active") throw new ChatEngineError("小劇場已經結束。");
@@ -254,6 +255,8 @@ export async function generateBlackMarketSceneReply(sessionId: string, userText:
   const { messages, configs } = await buildScenePromptMessages(withUser, owned.templateSnapshot);
   assertSceneUnchanged(stored);
   const { characterName, userName } = withCurrentNames(withUser);
+  const rewriteNote = cut < 0 ? "" : buildRewriteNote({ reason, rejected: withoutCanvas(current.messages[cut].content), user: userName || "使用者", kind: "prose" });
+  if (rewriteNote) messages.push({ role: "system", content: rewriteNote });
   const reply = await sendLLMRequest(configs.apiConfig, configs.preset, messages, configs.regexes, {
     characterName,
     userName: userName || "使用者",
@@ -276,13 +279,14 @@ export async function generateBlackMarketSceneReply(sessionId: string, userText:
   };
 }
 
+/** 拿掉畫布的 html 程式碼（含沒寫完的） */
+const withoutCanvas = (content: string) => content.replace(/```html[\s\S]*?(?:```|$)/gi, "").replace(/\n{3,}/g, "\n\n").trim();
+
 /** 寫記憶用的劇情記錄：畫布的 html 程式碼（含沒寫完的）不送，只有畫布的那一則略過 */
 function formatSceneTranscript(session: BlackMarketSceneSession): string {
   return session.messages.flatMap(message => {
     const speaker = message.role === "assistant" ? session.characterName : session.userName;
-    const content = message.role === "assistant"
-      ? message.content.replace(/```html[\s\S]*?(?:```|$)/gi, "").replace(/\n{3,}/g, "\n\n").trim()
-      : message.content;
+    const content = message.role === "assistant" ? withoutCanvas(message.content) : message.content;
     return content ? [`${speaker}: ${content}`] : [];
   }).join("\n\n");
 }

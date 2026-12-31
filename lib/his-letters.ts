@@ -11,6 +11,7 @@ import { daysBetween, futureDaysIn } from "./date-anchors";
 import { FUTURE_LETTERS_UPDATED_EVENT, OWN_LETTER_DAYS_MAX, letterClaimedAt, letterLengthRule, claimLetter, loadFutureLetters, addOwnLetter, isUserLetter, releaseLetterClaim, removeLetters, userLetterZone, type FutureLetter } from "./future-letters";
 import { nextDay, readLaterRule, zonedDay } from "./letter-post";
 import type { LetterInReply } from "./letter-tag";
+import { SPEAK_FOR_USER_BAN } from "./not-for-user";
 import { halfWidthDigits } from "./number-draft";
 import { compareTime } from "./time-order";
 
@@ -151,7 +152,7 @@ export function hisLetterOffer(characterId: string, userName: string, texts: { h
     "（信的正文）",
     "[/寄信]",
     `- 信寄到以前${userName}不會知道。禁止在聊天和[內心]裡先說或暗示你寫了信、想寫信。`,
-    `- 信用你自己的口吻寫。${letterLengthRule(userName, 150, 500)}${APP_NO_INVENTED_HISTORY_RULE}信會在那天的早上或中午送到，信裡的「今天」「明天」從你寫信的這天算起。${readLaterRule(userName, "先決定幾天後寄到再寫正文，")}`,
+    `- 信用你自己的口吻寫，${SPEAK_FOR_USER_BAN.slice(2).split("{{user}}").join(userName)}${letterLengthRule(userName, 150, 500)}${APP_NO_INVENTED_HISTORY_RULE}信會在那天的早上或中午送到，信裡的「今天」「明天」從你寫信的這天算起。${readLaterRule(userName, "先決定幾天後寄到再寫正文，")}`,
     titles ? `- 你寫過的信：${titles}。這封禁止重複一樣的內容和標題。` : "",
     days.length ? `- 快到的日子：${days.join("；")}。要不要為它寫、哪天寄到，由你決定。` : "",
   ].filter(Boolean).join("\n");

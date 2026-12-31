@@ -1,4 +1,5 @@
 import { banSpeakingForUser } from "./not-for-user";
+import { buildRewriteNote } from "./rewrite-note";
 import { dropStoryDraft } from "./story-tail";
 import { lengthLimitRule } from "./length-limits";
 import { loadCharacters } from "./character-storage";
@@ -116,7 +117,9 @@ export function resolveVnConfigs(characterId: string): {
 
 export async function generateVnCompletion(
   characterId: string,
-  history: VnMessage[]
+  history: VnMessage[],
+  /** 重試時她寫的「哪裡不對」和被退回的那段：只用這一次 */
+  rewrite?: { reason: string; rejected: string },
 ): Promise<VnGenerationResult> {
   const character = loadCharacters().find((c) => c.id === characterId);
   if (!character) {
@@ -141,6 +144,8 @@ export async function generateVnCompletion(
     if (sendStamp(characterId, configs, liveHistory(history, atStart)) === stamp) break;
   }
   const { apiConfig, preset, regexes } = configs;
+  const rewriteNote = rewrite && buildRewriteNote({ reason: rewrite.reason, rejected: storyProseOf(rewrite.rejected), user: resolveUserIdentity(characterId, "vn")?.name ?? "使用者", kind: "prose" });
+  if (rewriteNote) llmMessages.push({ role: "system", content: rewriteNote });
 
   const rawOutput = await sendLLMRequest(apiConfig, preset, llmMessages, regexes, {
     characterName: character.name,

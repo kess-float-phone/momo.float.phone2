@@ -6,6 +6,7 @@ import { ArrowRight, Send, Archive, MapPin, ListOrdered, Plus, Trash2, ChevronRi
 import { BackIcon, HideIcon, MoreIcon, PauseIcon, PlayIcon, ReplayIcon, ReviewIcon, ShowIcon, VnAvatar, VnFadeLayers, VoiceIcon, breakVnLine, readVnTones, type VnTones } from "./vn-ui";
 import { BilingualTextBlock } from "@/components/chat/message-bubble";
 import { ConfirmDialog } from "@/components/ui/modal";
+import { RewriteReason } from "@/components/ui/rewrite-reason";
 import { beginVnReply, claimVnReply, endVnReply, holdVnWriting, isAwaitingVnReply, useVnReplyRunning } from "@/lib/vn-reply-tracker";
 import { explainRequestFailure } from "@/lib/usage-log";
 import { usePageDraft } from "@/lib/use-page-draft";
@@ -142,6 +143,9 @@ export function VnPlayer({ characterId, chapterIndex, onClose, onChapterEnd, vnT
   const [pendingActions, setPendingActions] = usePageDraft(`${draftKey}:pending`, NO_PENDING_ACTIONS);
   const [replyFailure, setReplyFailure] = useState<{ reason: string; retryMsgId?: string } | null>(null);
   const [pendingDelete, setPendingDelete] = useState<{ kind: "message" | "from" | "retry" | "beat"; id: string; count: number; ids?: string[]; changed?: boolean } | null>(null);
+  /** 重試時寫的「哪裡不對」：照那段記著，沒重寫成時還在；只放記憶體，不存 */
+  const rewriteDraftsRef = useRef(new Map<string, string>());
+  const [rewriteReason, setRewriteReason] = useState("");
   /** 重寫好了，但等的時候原本那段被改過：問過才換掉 */
   const [pendingReplace, setPendingReplace] = useState<{ result: VnParsedResponse; removed: VnMessage[] } | null>(null);
   const [showArchiveConfirm, setShowArchiveConfirm] = useState(false);
@@ -676,7 +680,7 @@ export function VnPlayer({ characterId, chapterIndex, onClose, onChapterEnd, vnT
   }, [sceneAssets, spriteAssets, characterId, chapterIndex, session.id, startTyping, getTypingSourceText]);
 
   /** 使用者那句已經存好才呼叫；失敗只留訊息和「再試一次」，再試不會重存那句，也不會自動重送 */
-  const requestReply = useCallback(async (baseFrames: VnFrame[], release: () => void, retry?: { msgId: string; removed: VnMessage[] }) => {
+  const requestReply = useCallback(async (baseFrames: VnFrame[], release: () => void, retry?: { msgId: string; removed: VnMessage[]; reason: string }) => {
     if (!beginVnReply(replyKey)) { release(); return; }
     ownReplyRef.current = true;
     setReplyFailure(null);
@@ -696,7 +700,8 @@ export function VnPlayer({ characterId, chapterIndex, onClose, onChapterEnd, vnT
       // 還沒送出就刪掉了：不用呼叫
       if (dropped()) { rebuildFrames(); return; }
       // Get all messages in session (cross-chapter context)
-      const result = await generateVnCompletion(characterId, history());
+      const result = await generateVnCompletion(characterId, history(), retry?.reason ? { reason: retry.reason, rejected: retry.removed[0]?.rawContent ?? "" } : undefined);
+      if (retry) rewriteDraftsRef.current.delete(retry.msgId);
       if (isVnChapterGone(session.id, chapterIndex)) return;
       if (dropped()) { rebuildFrames(); return; }
       const now = new Map(loadVnMessages(session.id).map((m) => [m.id, m.rawContent]));
@@ -910,7 +915,7 @@ export function VnPlayer({ characterId, chapterIndex, onClose, onChapterEnd, vnT
     closeMsgEdit();
   };
 
-  const handleMsgRetry = useCallback((msgId: string) => {
+  const handleMsgRetry = useCallback((msgId: string, reason = "") => {
     const msgs = loadVnMessagesForChapter(session.id, chapterIndex);
     const msgIdx = msgs.findIndex((m) => m.id === msgId);
     if (isGenerating || msgIdx === -1 || msgs[msgIdx].role !== "assistant") return;
@@ -918,7 +923,7 @@ export function VnPlayer({ characterId, chapterIndex, onClose, onChapterEnd, vnT
     setHistoryOpen(false);
     void withReplyTurn((release) => {
       const removed = loadVnMessagesFrom(session.id, msgId);
-      return requestReply(rebuildFrames(new Set(removed.map((m) => m.id))).frames, release, { msgId, removed });
+      return requestReply(rebuildFrames(new Set(removed.map((m) => m.id))).frames, release, { msgId, removed, reason });
     });
   }, [session.id, chapterIndex, isGenerating, rebuildFrames, withReplyTurn, requestReply]);
 
@@ -931,16 +936,17 @@ export function VnPlayer({ characterId, chapterIndex, onClose, onChapterEnd, vnT
   };
 
   /** 會刪掉東西的先問；重試最後一段不會動到別段，直接重寫 */
-  const askMsgAction = (kind: "message" | "from" | "retry", msgId: string) => {
+  const askMsgAction = (kind: "message" | "from" | "retry", msgId: string, /** 選了「說哪裡不對」：只重寫最後一段也開視窗 */ why = false) => {
     setCtxMenuMsgId(null);
     const ids = kind === "message" ? [msgId] : loadVnMessagesFrom(session.id, msgId).map((m) => m.id);
-    if (kind === "retry" && ids.length <= 1) handleMsgRetry(msgId);
-    else setPendingDelete({ kind, id: msgId, count: ids.length, ids });
+    if (kind === "retry" && ids.length <= 1 && !why) { handleMsgRetry(msgId); return; }
+    setRewriteReason(kind === "retry" ? rewriteDraftsRef.current.get(msgId) ?? "" : "");
+    setPendingDelete({ kind, id: msgId, count: ids.length, ids });
   };
 
   const confirmPendingDelete = () => {
     if (!pendingDelete) return;
-    const { kind, id, ids } = pendingDelete;
+    const { kind, id, ids } = pendingDelete, reason = rewriteReason.trim();
     // 視窗開著時又多了內容：不跟著刪，照新的則數再問一次
     if (kind === "from" || kind === "retry") {
       const now = loadVnMessagesFrom(session.id, id).map((m) => m.id);
@@ -952,7 +958,10 @@ export function VnPlayer({ characterId, chapterIndex, onClose, onChapterEnd, vnT
     setPendingDelete(null);
     if (kind === "message") handleMsgDelete(id);
     else if (kind === "from") handleMsgDeleteFrom(id);
-    else if (kind === "retry") handleMsgRetry(id);
+    else if (kind === "retry") {
+      if (reason) rewriteDraftsRef.current.set(id, reason); else rewriteDraftsRef.current.delete(id);
+      handleMsgRetry(id, reason);
+    }
     else handleDeleteBeat(id);
   };
 
@@ -1013,7 +1022,9 @@ export function VnPlayer({ characterId, chapterIndex, onClose, onChapterEnd, vnT
       <p>{replyFailure ? `這次沒寫出來：${replyFailure.reason}` : "這句還沒有回應。"}</p>
       <p>{replyFailure?.retryMsgId ? "原本那段還在。" : "你寫的已經留著，再試不會重複送出。"}</p>
       <button type="button" className="vn-option-btn" onClick={() => {
-        if (replyFailure?.retryMsgId) askMsgAction("retry", replyFailure.retryMsgId);
+        const failedId = replyFailure?.retryMsgId, reason = failedId && rewriteDraftsRef.current.get(failedId);
+        if (failedId && reason) handleMsgRetry(failedId, reason);
+        else if (failedId) askMsgAction("retry", failedId);
         else void withReplyTurn((release) => requestReply(allFrames, release));
       }}>再試一次</button>
     </div>
@@ -1357,10 +1368,13 @@ export function VnPlayer({ characterId, chapterIndex, onClose, onChapterEnd, vnT
                   )}
                   {ctxMenuMsgId === msg.id && editingMsgId !== msg.id && (() => {
                     const menu = (
-                      <div className="vn-ctx-menu" style={{ left: `clamp(132px, ${ctxMenuX}px, calc(100vw - 132px))`, top: `min(${ctxMenuY}px, calc(100dvh - 96px))`, transform: "translateX(-50%)" }} onClick={(e) => e.stopPropagation()}>
+                      <div className="vn-ctx-menu" style={{ left: `clamp(var(--vn-menu-half), ${ctxMenuX}px, calc(100vw - var(--vn-menu-half)))`, top: `min(${ctxMenuY}px, calc(100dvh - 140px))`, transform: "translateX(-50%)" }} onClick={(e) => e.stopPropagation()}>
                         <button className="vn-ctx-btn" onClick={() => handleMsgEditStart(msg)}>編輯</button>
                         {msg.role === "assistant" && (
                           <button className="vn-ctx-btn vn-ctx-btn-danger" onClick={() => askMsgAction("retry", msg.id)}>重試</button>
+                        )}
+                        {msg.role === "assistant" && (
+                          <button className="vn-ctx-btn vn-ctx-btn-danger" onClick={() => askMsgAction("retry", msg.id, true)}>說哪裡不對</button>
                         )}
                         <button className="vn-ctx-btn vn-ctx-btn-danger" onClick={() => askMsgAction("message", msg.id)}>刪除</button>
                         <button className="vn-ctx-btn vn-ctx-btn-danger" onClick={() => askMsgAction("from", msg.id)}>刪除以下</button>
@@ -1466,19 +1480,22 @@ export function VnPlayer({ characterId, chapterIndex, onClose, onChapterEnd, vnT
       {pendingDelete && (
         <div onClick={(e) => e.stopPropagation()}>
           <ConfirmDialog
+            dialogClassName={pendingDelete.kind === "retry" ? "rewrite-dialog" : undefined}
             title={{ message: "刪除這則？", from: "刪除這則和之後的內容？", retry: "重寫這段？", beat: "刪除這個節點？" }[pendingDelete.kind]}
             message={{
               message: "這則內容會被刪除，無法復原。",
               from: `${pendingDelete.changed ? "內容剛有變動。" : ""}共 ${pendingDelete.count} 則會被刪除，無法復原。`,
-              retry: `${pendingDelete.changed ? "內容剛有變動。" : ""}這段和之後的內容共 ${pendingDelete.count} 則會被刪除再重寫，寫成後無法復原。`,
+              retry: pendingDelete.count <= 1 ? "沒寫成就放回原本的。" : `${pendingDelete.changed ? "內容剛有變動。" : ""}這段和之後的內容共 ${pendingDelete.count} 則會被刪除再重寫，寫成後無法復原。`,
               beat: "節點的名稱和描述會被刪除，無法復原。",
             }[pendingDelete.kind]}
-            icon={AlertCircle}
-            variant="danger"
-            confirmLabel={pendingDelete.kind === "retry" ? "刪除並重寫" : "刪除"}
+            icon={pendingDelete.kind === "retry" && pendingDelete.count <= 1 ? undefined : AlertCircle}
+            variant={pendingDelete.kind === "retry" && pendingDelete.count <= 1 ? "default" : "danger"}
+            confirmLabel={pendingDelete.kind !== "retry" ? "刪除" : pendingDelete.count <= 1 ? "重寫" : "刪除並重寫"}
             onConfirm={confirmPendingDelete}
             onCancel={() => setPendingDelete(null)}
-          />
+          >
+            {pendingDelete.kind === "retry" && <RewriteReason value={rewriteReason} onChange={setRewriteReason} persona={character?.persona} />}
+          </ConfirmDialog>
         </div>
       )}
 

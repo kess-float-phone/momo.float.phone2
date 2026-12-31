@@ -1,4 +1,5 @@
 import { lengthLimitRule } from "./length-limits";
+import { buildRewriteNote, rejectedReply } from "./rewrite-note";
 import { toneAfter } from "./tone-rule";
 import { loadCharacters } from "./character-storage";
 import { usedPhrasesNote } from "./story-continuity";
@@ -565,7 +566,7 @@ export async function generateCoCreateReply(
   session: CoCreateSession,
   mode: CoCreateMode,
   callbacks?: CoCreateGenerationCallbacks,
-  options?: { signal?: AbortSignal; /** 重寫：這次要換掉的那幾段（原本的字） */ replaced?: readonly CoCreateMessage[] },
+  options?: { signal?: AbortSignal; /** 重寫：這次要換掉的那幾段（原本的字） */ replaced?: readonly CoCreateMessage[]; /** 重試時她寫的「哪裡不對」：只用這一次 */ reason?: string },
 ): Promise<CoCreateGenerationResult> {
   await nextPaint(); // 先讓「生成中」畫出來
   const runtime = resolveRuntime(session.partnerCharacterId);
@@ -644,6 +645,13 @@ export async function generateCoCreateReply(
   if (usedNote) llmMessages.push({ role: "system", content: usedNote });
   const ownLength = mode === "write" ? lengthLimitRule("cocreate", "這一輪寫的故事正文", runtime.userName) : "";
   if (ownLength) llmMessages.push({ role: "system", content: ownLength });
+  const rewriteNote = options?.reason && buildRewriteNote({
+    reason: options.reason,
+    rejected: rejectedReply((options.replaced ?? []).filter((message) => !message.promptHidden)),
+    user: runtime.userName,
+    kind: mode === "write" ? "cocreate" : "chat",
+  });
+  if (rewriteNote) llmMessages.push({ role: "system", content: rewriteNote });
 
   const toolNotices: string[] = [];
   const toolDebugs: string[] = [];

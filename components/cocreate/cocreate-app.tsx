@@ -21,6 +21,7 @@ import {
   FilePlus,
   Loader2,
   Lock,
+  MessageSquareWarning,
   MoreHorizontal,
   Pencil,
   Plus,
@@ -31,6 +32,7 @@ import {
   Wrench,
   X,
 } from "lucide-react";
+import { RewriteReason } from "@/components/ui/rewrite-reason";
 import { ArtBackdrop } from "@/components/ui/art-backdrop";
 import { resolveChatUserAvatar } from "@/lib/chat-storage";
 import type { Character } from "@/lib/character-types";
@@ -526,6 +528,10 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
   const [error, setError] = useState<string | null>(null);
   /** 上一次沒寫成的那次：寫在稿紙最後，「重新生成」照同樣的方式再要一次 */
   const [failedReply, setFailedReply] = useState<{ sessionId: string; reason: string; from: { user: string } | { assistant: string } | { edit: string; content: string } | "edit" } | null>(null);
+  /** 重試時寫的「哪裡不對」：照那段記著，沒重寫成時還在；只放記憶體，不存 */
+  const rewriteDraftsRef = useRef(new Map<string, string>());
+  const [rewriteReason, setRewriteReason] = useState("");
+  const [rewriteTargetId, setRewriteTargetId] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
   /** 章節目錄捲到哪：看完一章退回來停在原處 */
   const chapterListRef = useRef<HTMLElement | null>(null);
@@ -1376,6 +1382,8 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
     replacing?: ReadonlySet<string>,
     /** 改字重送的那一句 */
     editedId?: string,
+    /** 重試時她寫的「哪裡不對」 */
+    reason?: string,
   ): Promise<{ written: boolean; failure: string | null }> {
     if (!partner) return { written: false, failure: "請先選擇一個共創搭檔角色。" };
     const logChapter = draft.chapters.find((chapter) => chapter.id === chapterId)
@@ -1605,7 +1613,7 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
         async onStreamFallback(reason) {
           setStatus(`串流輸出不可用，已切換普通生成：${reason}`);
         },
-      }, { signal: abortController.signal, replaced });
+      }, { signal: abortController.signal, replaced, reason });
       const workingSession = result.updatedSession || latestWorkingSession;
       if (reasoningMessageId) {
         updateLiveMessagePatch(reasoningMessageId, { authorName: "創作過程" });
@@ -1784,9 +1792,10 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
     });
   }
 
-  async function retryFromAssistantMessage(message: CoCreateSession["messages"][number]): Promise<void> {
+  async function retryFromAssistantMessage(message: CoCreateSession["messages"][number], reason = ""): Promise<void> {
     if (message.role !== "assistant") return;
-    await regenerateFrom(session.messages.findIndex((item) => item.id === message.id), getMessageChapterId(message), { assistant: message.id });
+    if (reason) rewriteDraftsRef.current.set(message.id, reason); else rewriteDraftsRef.current.delete(message.id);
+    await regenerateFrom(session.messages.findIndex((item) => item.id === message.id), getMessageChapterId(message), { assistant: message.id }, reason);
   }
 
   /** 稿紙最後的「重新生成」：照那次原本的做法再要一次，不會多存一段 */
@@ -1797,7 +1806,7 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
     if ("edit" in from) { void handleSend(from); return; }
     if ("assistant" in from) {
       const target = session.messages.find((item) => item.id === from.assistant);
-      if (target) void retryFromAssistantMessage(target);
+      if (target) void retryFromAssistantMessage(target, rewriteDraftsRef.current.get(target.id));
       return;
     }
     const at = session.messages.findIndex((item) => item.id === from.user);
@@ -1805,7 +1814,7 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
   }
 
   /** 從第幾段開始重寫：前面照留，寫成才換掉後面的 */
-  async function regenerateFrom(targetIndex: number, chapterId: string, from: { user: string } | { assistant: string }): Promise<void> {
+  async function regenerateFrom(targetIndex: number, chapterId: string, from: { user: string } | { assistant: string }, reason = ""): Promise<void> {
     if (targetIndex < 0 || isGenerating || isArchiving || sendingRef.current) return;
     if (!partner) {
       setError("請先選擇一個共創搭檔角色。");
@@ -1835,8 +1844,9 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
       });
       const generationMode = previousUser.mode === "discuss" ? "discuss" : "write";
       setMode(generationMode);
-      const { failure } = await runCoCreateGeneration(draft, generationMode, chapterId || draft.activeChapterId, previousUser.content,
-        dropping);
+      const { written, failure } = await runCoCreateGeneration(draft, generationMode, chapterId || draft.activeChapterId, previousUser.content,
+        dropping, undefined, reason);
+      if (written && "assistant" in from) rewriteDraftsRef.current.delete(from.assistant);
       if (failure) setFailedReply({ sessionId: draft.id, reason: failure, from });
     } finally {
       sendingRef.current = false;
@@ -2009,6 +2019,7 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
   const lastTold = [...visibleMessages].reverse().find((message) => !isCoCreateSystemStep(message));
   const waitingUserId = lastTold?.role === "user" ? lastTold.id : null;
   const failedHere = failedReply?.sessionId === session.id ? failedReply : null;
+  const rewriteTarget = rewriteTargetId ? visibleMessages.find((message) => message.id === rewriteTargetId) || null : null;
   const menuMessage = messageMenuId ? visibleMessages.find((message) => message.id === messageMenuId) || null : null;
   const isBusy = isGenerating || isArchiving;
 
@@ -2710,7 +2721,26 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
               <span>重試以下<small>這段和以下內容會重新生成</small></span>
             </button>
           ) : null}
+          {menuMessage.role === "assistant" && firstAssistantMessageIds.has(menuMessage.id) ? (
+            <button type="button" disabled={isBusy} onClick={() => { setMessageMenuId(null); setRewriteReason(rewriteDraftsRef.current.get(menuMessage.id) ?? ""); setRewriteTargetId(menuMessage.id); }}>
+              <MessageSquareWarning size={18} />
+              <span>說哪裡不對<small>寫了原因再重試這段和以下內容</small></span>
+            </button>
+          ) : null}
         </CoCreateSheet>
+      )}
+      {rewriteTarget && (
+        <div className="cocreate-modal-backdrop" role="presentation">
+          <section className="cocreate-archive-dialog rewrite-host" role="dialog" aria-modal="true" aria-labelledby="cocreate-rewrite-title">
+            <h2 id="cocreate-rewrite-title">重寫這裡？</h2>
+            <p>這段和以下內容會重新生成，沒寫成就放回原本的。</p>
+            <RewriteReason value={rewriteReason} onChange={setRewriteReason} persona={partner?.persona} />
+            <div className="cocreate-archive-actions">
+              <button type="button" onClick={() => setRewriteTargetId(null)}>取消</button>
+              <button type="button" disabled={isBusy} onClick={() => { setRewriteTargetId(null); void retryFromAssistantMessage(rewriteTarget, rewriteReason.trim()); }}>重寫</button>
+            </div>
+          </section>
+        </div>
       )}
 
       {view !== "library" && pendingMutations.length > 0 && (

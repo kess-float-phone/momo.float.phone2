@@ -492,7 +492,7 @@
 .vn-history-msg-edit label { display: block; margin-bottom: 9px; }
 .vn-history-msg-edit textarea { display: block; box-sizing: border-box; width: 100%; min-height: 66px; margin-top: 4px; padding: 9px 11px; resize: vertical; outline: none; border: 1px solid var(--vn-ui-input-border); border-radius: 10px; background: var(--vn-ui-input); color: var(--vn-ui-input-text); font: var(--float-weight, 400) 16px/1.6 var(--vn-font); }
 .vn-history-msg-edit-actions { display: flex; justify-content: flex-end; gap: 9px; }
-.vn-ctx-menu { position: fixed; z-index: 50; display: flex; border: 1px solid var(--vn-box-border); border-radius: 12px; background: var(--vn-ui-panel); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); box-shadow: 0 8px 26px rgb(22 36 44 / 10%); animation: vn-fade-in 160ms ease; }
+.vn-ctx-menu { --vn-menu-half: min(50vw, 172px * var(--app-text-scale, 1)); /* 五個放不下一排就折行，左右都留在畫面裡 */ position: fixed; z-index: 50; display: flex; flex-wrap: wrap; justify-content: center; width: max-content; max-width: calc(100vw - 24px); border: 1px solid var(--vn-box-border); border-radius: 12px; background: var(--vn-ui-panel); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); box-shadow: 0 8px 26px rgb(22 36 44 / 10%); animation: vn-fade-in 160ms ease; }
 .vn-ctx-btn { min-height: 44px; padding: 0 13px; border: 0; background: none; color: var(--vn-ink); font: inherit; font-size: calc(var(--type-help) * var(--app-text-scale, 1)); white-space: nowrap; cursor: pointer; }
 .vn-ctx-btn:active { opacity: .5; }
 .vn-ctx-btn-danger { color: var(--vn-ui-danger); }

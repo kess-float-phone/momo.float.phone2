@@ -6,7 +6,7 @@
 
 import { firstChar } from "@/lib/first-char";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { ChevronLeft, Copy, History, MoreHorizontal, Pencil, Plus, RotateCcw, Send, Sun, WandSparkles, X } from "lucide-react";
+import { ChevronLeft, Copy, History, MessageSquareWarning, MoreHorizontal, Pencil, Plus, RotateCcw, Send, Sun, WandSparkles, X } from "lucide-react";
 import { continueMix, editMixTurn, generateMixReply, canReplayMixFrom, MIX_STORE_SNAPSHOT_TURNS, mixTurnRawText, recordMixPanelStore, refreshMixOpening, regenerateMixTail, rerollMixReply, rerunMixFilters, runMixEditSync, runMixSessionEnd, truncateMixAfterTurn, type MixReplyResult } from "@/lib/mixology/engine";
 import { usePageDraft } from "@/lib/use-page-draft";
 import { steadyTap } from "@/lib/steady-tap";
@@ -21,6 +21,7 @@ import { applyMixFilterRules, mixStreamText } from "@/lib/mixology/prose";
 import { MixProseView } from "./prose-view";
 import { MixRichText } from "./rich-text";
 import { KindGlyph, MixConfirm } from "./mixology-shared";
+import { RewriteReason } from "@/components/ui/rewrite-reason";
 import { MixTicketFrame } from "./ticket-frame";
 import { audioToBlob, MixMechanismInline, MixMechanismPanel, sendMixDialogue } from "./mechanism-panel";
 import { MixTrustedSlot } from "./trusted-slot";
@@ -87,6 +88,7 @@ function TurnActions({
     onCopy,
     onRewind,
     onEdit,
+    onWhy,
 }: {
     align: "left" | "right";
     disabled: boolean;
@@ -94,6 +96,8 @@ function TurnActions({
     onCopy: () => void;
     onRewind: () => void;
     onEdit: () => void;
+    /** 說哪裡不對再重說：只有最後一條回覆有 */
+    onWhy?: () => void;
 }) {
     return (
         <div className="mix-turn-actions" data-align={align}>
@@ -102,6 +106,9 @@ function TurnActions({
                 <button type="button" className="mix-turn-act" onClick={onRewind} disabled={disabled} aria-label="回溯到這裡"><History size={13} /></button>
             ) : null}
             <button type="button" className="mix-turn-act" onClick={onEdit} disabled={disabled} aria-label="編輯"><Pencil size={13} /></button>
+            {onWhy ? (
+                <button type="button" className="mix-turn-act" onClick={onWhy} disabled={disabled} aria-label="說哪裡不對" title="說哪裡不對"><MessageSquareWarning size={13} /></button>
+            ) : null}
         </div>
     );
 }
@@ -195,7 +202,10 @@ export function MixologyGame({ sessionId, onBack, onToast, onBusyChange }: GameP
         };
         // eslint-disable-next-line react-hooks/exhaustive-deps -- 只關心開/關，別在每次敲字時重掛監聽
     }, [Boolean(editing)]);
-    const [confirm, setConfirm] = useState<{ type: "rewind" | "edit"; turnId: string } | { type: "refilter" } | { type: "leave-editor" } | null>(null);
+    const [confirm, setConfirm] = useState<{ type: "rewind" | "edit"; turnId: string } | { type: "refilter" } | { type: "leave-editor" } | { type: "why"; turnId: string } | null>(null);
+    /** 重說時寫的「哪裡不對」：照那條記著，沒寫成時還在；只放記憶體，不存 */
+    const rewriteDraftRef = useRef<{ turnId: string; reason: string } | null>(null);
+    const [rewriteReason, setRewriteReason] = useState("");
     const [recipeOpen, setRecipeOpen] = useState(false);
     /** 局內的疊層編輯：排序 / 生效條件 / 移除，和吧檯同一套編輯器 */
     const [slotEdit, setSlotEdit] = useState<MixMaterialKind | null>(null);
@@ -824,12 +834,16 @@ export function MixologyGame({ sessionId, onBack, onToast, onBusyChange }: GameP
         });
     };
 
+    const rerollLast = (reason = "") => {
+        void run((signal, _commit, onDelta) => rerollMixReply(sessionId, signal, onDelta, reason), { replaceLast: true });
+    };
+
     /** 使用者自己按才送；她那句已經在對局裡，不會多一句 */
     const retryReply = () => {
         stickRef.current = "bottom";
         const last = getMixSession(sessionId)?.turns.at(-1);
         if (lastWasRerollRef.current && last?.role === "assistant") {
-            void run((signal, _commit, onDelta) => rerollMixReply(sessionId, signal, onDelta), { replaceLast: true });
+            rerollLast(rewriteDraftRef.current?.turnId === last.id ? rewriteDraftRef.current.reason : "");
             return;
         }
         void run((signal, _commit, onDelta) => last?.role === "user"
@@ -1095,6 +1109,7 @@ export function MixologyGame({ sessionId, onBack, onToast, onBusyChange }: GameP
             .filter((f) => f.html && f.raw);
 
     const lastTurn = session.turns[session.turns.length - 1];
+    const rewriteCard = confirm?.type === "why" ? getMixMaterial(mixSlotEntries(session.recipe.slots, "character")[0]?.materialId ?? "") : null;
     const canReroll = !busy && lastTurn?.role === "assistant" && session.turns.length > 1;
 
     /** 背景觀感微調：蒙版提亮（0=原樣，100=無蒙版）與封面模糊，按局儲存 */
@@ -1248,6 +1263,10 @@ export function MixologyGame({ sessionId, onBack, onToast, onBusyChange }: GameP
                             onCopy={() => copyTurn(turn)}
                             onRewind={() => setConfirm({ type: "rewind", turnId: turn.id })}
                             onEdit={() => setEditing({ id: turn.id, draft: mixTurnRawText(turn) })}
+                            onWhy={isLast && turn.role === "assistant" && session.turns.length > 1 ? () => {
+                                setRewriteReason(rewriteDraftRef.current?.turnId === turn.id ? rewriteDraftRef.current.reason : "");
+                                setConfirm({ type: "why", turnId: turn.id });
+                            } : undefined}
                             key={`act-${turn.id}`}
                         />
                     );
@@ -1417,7 +1436,7 @@ export function MixologyGame({ sessionId, onBack, onToast, onBusyChange }: GameP
                 <button
                     type="button"
                     className="mix-icon-btn"
-                    onClick={() => void run((signal, _commit, onDelta) => rerollMixReply(sessionId, signal, onDelta), { replaceLast: true })}
+                    onClick={() => { rewriteDraftRef.current = null; rerollLast(); }}
                     disabled={!canReroll}
                     aria-label="重說"
                     title="重說"
@@ -1775,6 +1794,21 @@ export function MixologyGame({ sessionId, onBack, onToast, onBusyChange }: GameP
                         }
                     }}
                 />
+            ) : confirm?.type === "why" ? (
+                <MixConfirm
+                    title="重說這一條？"
+                    body="沒寫成就放回原本的。"
+                    confirmText="重說"
+                    onCancel={() => setConfirm(null)}
+                    onConfirm={() => {
+                        const reason = rewriteReason.trim();
+                        rewriteDraftRef.current = reason ? { turnId: confirm.turnId, reason } : null;
+                        setConfirm(null);
+                        rerollLast(reason);
+                    }}
+                >
+                    <RewriteReason value={rewriteReason} onChange={setRewriteReason} persona={rewriteCard?.kind === "character" ? rewriteCard.baseInfo : undefined} />
+                </MixConfirm>
             ) : confirm ? (
                 <MixConfirm
                     title={confirm.type === "rewind" ? "回溯到這條訊息？" : "儲存修改？"}

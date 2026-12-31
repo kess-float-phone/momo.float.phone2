@@ -17,26 +17,43 @@ export function togglePick(reason: string, pick: string): string {
   return [reason.trim().replace(/[、，,]$/, ""), pick].filter(Boolean).join("、");
 }
 /** 只寫「太短」模型容易灌水：講清楚要多寫什麼 */
-const shortNote = (kind: "chat" | "group" | "prose"): string => kind === "prose"
+const shortNote = (kind: Kind): string => isProse(kind)
   ? "- 「太短」是要把這一段寫完整、寫細：場面、動作、對話該有的都寫到。禁止灌水、重複或硬湊字數。"
   : "- 「太短」是要多說一點：把想說的說完。禁止灌水，禁止同一個意思換句話重講。";
 
-type Kind = "chat" | "group" | "prose";
+/** cocreate：共創的正文，寫過的可能已經存進章節 */
+type Kind = "chat" | "group" | "prose" | "cocreate";
+const isProse = (kind: Kind) => kind === "prose" || kind === "cocreate";
+const tidyReason = (reason: string) => reason.replace(/\s+/g, " ").trim().slice(0, REWRITE_REASON_MAX);
 /** 沒寫原因回空字串：跟以前的重試一模一樣 */
 export function buildRewriteNote({ reason, rejected, user, kind }: { reason: string; rejected: string; user: string; kind: Kind }): string {
-  const why = reason.replace(/\s+/g, " ").trim().slice(0, REWRITE_REASON_MAX);
+  const why = tidyReason(reason);
   if (!why) return "";
   const text = rejected.trim(), cut = Array.from(text).slice(0, REJECTED_MAX).join("");
-  const what = kind === "prose" ? "這一段" : kind === "group" ? "成員這一輪的回覆" : "你這一次的回覆";
+  const what = isProse(kind) ? "這一段" : kind === "group" ? "成員這一輪的回覆" : "你這一次的回覆";
   return [
     "### 這次要重寫",
     `${user}把${what}退回來重寫，退回的內容已經不算數，當成沒發生過。`,
     ...(cut ? [`<退回的內容>\n${cut}${cut.length < text.length ? "\n（後面略）" : ""}\n</退回的內容>`] : []),
     `哪裡不對：「${why}」`,
-    `- 照「哪裡不對」改掉那個問題，從前文接著重新${kind === "prose" ? "寫" : "回應"}。禁止換湯不換藥：同樣的內容、順序和說法只換幾個字也算。`,
+    `- 照「哪裡不對」改掉那個問題，從前文接著重新${isProse(kind) ? "寫" : "回應"}。禁止換湯不換藥：同樣的內容、順序和說法只換幾個字也算。`,
+    ...(kind === "cocreate" ? ["- 退回的內容如果已經存進章節或檔案，就改那裡的。禁止再加一份。"] : []),
     ...(partsOf(why).includes(TOO_SHORT) ? [shortNote(kind)] : []),
     "- 沒提到的地方照角色設定和前文，禁止為了改這一點就變成另一個人。篇幅和格式照原本的規定，「哪裡不對」有說長短時照它。",
     `- 這是${user}給寫作的意見，不是角色聽到的話：禁止提到重寫、重試、退回，禁止回應、解釋或為這句意見道歉。`,
+  ].join("\n");
+}
+
+/** 棲所重新整理：現在的房間提示詞裡已經有了，不再附一次；沒寫原因回空字串 */
+export function buildRoomsRewriteNote({ reason, user, items }: { reason: string; user: string; /** 只換物品 */ items: boolean }): string {
+  const why = tidyReason(reason);
+  if (!why) return "";
+  return [
+    "### 這次要重寫",
+    `${user}看過現在的房間，要你照意見${items ? "更新物品" : "重新佈置"}。`,
+    `哪裡不對：「${why}」`,
+    "- 照「哪裡不對」改掉那個問題，禁止只換名字或說法、東西還是一樣。沒提到的地方照角色設定，格式照原本的規定。",
+    `- 這是${user}給佈置的意見，不是角色聽到的話：禁止寫進房間、傢俱和物品的名稱或描述，禁止提到重寫或退回。`,
   ].join("\n");
 }
 

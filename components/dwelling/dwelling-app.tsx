@@ -8,6 +8,7 @@ import { visibleIdIn } from "@/lib/character-view";
 import { assertCharacterHere, isCharacterGone } from "@/lib/gone";
 import { useVisibleCharacters } from "@/components/ui/use-character-view";
 import { NoOneHere } from "@/components/ui/no-one-here";
+import { RewriteReason } from "@/components/ui/rewrite-reason";
 import type { DwellingLayout, DwellingRoom, DwellingFurniture, DwellingFurnitureItem } from "@/lib/dwelling-storage";
 import {
     loadDwellingLayout,
@@ -59,6 +60,8 @@ type CharState = {
     itemHtmlCache: Record<string, string>;
     loadingItemKeys: Set<string>;
     lastItemError: string | null;
+    /** 重新整理時寫的「哪裡不對」：沒寫成時還在；只放記憶體，不存 */
+    rewriteReason: string;
     /** roomId → 生圖失敗原因（存在時不再自動重試，需手動重試） */
     imageErrors: Record<string, string>;
     /** 正在生圖的 roomId 集合 */
@@ -83,7 +86,7 @@ const redraws = new Set<() => void>();
 
 function getCharState(charId: string): CharState {
     let s = charStates.get(charId);
-    if (!s) { s = { layout: null, isGenerating: false, error: null, loaded: false, version: 0, swapping: null, itemHtmlCache: {}, loadingItemKeys: new Set(), lastItemError: null, imageErrors: {}, generatingImageRooms: new Set() }; charStates.set(charId, s); }
+    if (!s) { s = { layout: null, isGenerating: false, error: null, loaded: false, version: 0, swapping: null, itemHtmlCache: {}, loadingItemKeys: new Set(), lastItemError: null, rewriteReason: "", imageErrors: {}, generatingImageRooms: new Set() }; charStates.set(charId, s); }
     return s;
 }
 
@@ -240,7 +243,7 @@ export function DwellingApp({ onClose, visible, onIdle }: DwellingAppProps) {
 
         // 先叫模型產生新佈局；存好新的才清掉舊的房子（含房間圖與物品詳情），失敗時舊資料原封不動。
         const result = await regenerateDwellingSafely({
-            generate: () => generateDwellingLayout(charId, mode),
+            generate: () => generateDwellingLayout(charId, mode, cs.rewriteReason),
             commit: async (layout) => {
                 assertCharacterHere(charId); // 等的時候角色刪掉了：不再替他長出一間房
                 if (mode !== "full") { await saveDwellingLayout(charId, layout); return; }
@@ -261,6 +264,7 @@ export function DwellingApp({ onClose, visible, onIdle }: DwellingAppProps) {
             return;
         }
         const newLayout = result.layout;
+        cs.rewriteReason = "";
         cs.layout = newLayout;
         cs.loaded = true;
         // Items mode: clear HTML cache for items with new IDs (changed items)
@@ -585,12 +589,13 @@ export function DwellingApp({ onClose, visible, onIdle }: DwellingAppProps) {
                 </div>
             )}
             {/* Refresh confirm dialog */}
-            {showRefreshConfirm && (
+            {showRefreshConfirm && cs && (
                 <div className="dw-confirm-overlay">
                     <div className="dw-confirm-shade" onClick={() => setShowRefreshConfirm(false)} />
-                    <div className="dw-confirm-card">
+                    <div className="dw-confirm-card rewrite-host">
                         <div className="dw-confirm-title">重新整理房間</div>
                         <div className="dw-confirm-msg">選擇重新整理方式</div>
+                        <RewriteReason value={cs.rewriteReason} onChange={reason => { cs.rewriteReason = reason; rerender(); }} persona={characters.find(c => c.id === activeCharId)?.persona} lengths={false} />
                         <div className="dw-confirm-actions-col">
                             <button className="dw-confirm-option" onClick={() => { setShowRefreshConfirm(false); handleRefresh("items"); }}>
                                 <span className="dw-confirm-option-text">
