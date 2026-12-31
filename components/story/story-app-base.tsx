@@ -2,7 +2,8 @@
 import { groupSpeakBlock } from "@/lib/group-admin";
 import { storyPhoneGroup, type StoryPhonePick } from "@/lib/story-phone-group";
 import { isReadingDiscussMessage } from "@/lib/chat-storage";
-import { withActorName, withDeliveryNote } from "@/lib/chat-line-notes";
+import { noticeView, withActorName, withDeliveryNote } from "@/lib/chat-line-notes";
+import { ChatNoticeLine } from "@/components/chat/chat-notice-line";
 import { directMessageBody, isPromptHiddenChatMessage } from "@/lib/short-term-assembler";
 import { settleSessionMemory } from "@/lib/chat-memory-settle";
 import { LLM_CUT_MESSAGES, llmResumeInstruction } from "@/lib/llm-cut";
@@ -14,8 +15,6 @@ import { ConfirmDialog } from "@/components/ui/modal";
 import { RewriteReason } from "@/components/ui/rewrite-reason";
 import { failureToRetry, openReplyFailures, pushReplyFailure } from "@/lib/reply-failure";
 import { formatFailureLine } from "@/lib/usage-log";
-import { ErrorText } from "@/components/ui/error-text";
-import { RegenerateButton } from "@/components/ui/regenerate-button";
 import { STORY_PHONE_TRANSCRIPT_PREFIX, isStoryFailureNotice, storyRetryPlan, withoutTrailingFailures } from "@/lib/story-failure";
 import {
   BookOpenIcon,
@@ -812,7 +811,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
     const all = floatingChatSession ? loadChatMessages(floatingChatSession.id) : [];
     const failed = failureToRetry(all);
     const asked = failed && [...all.slice(0, all.indexOf(failed))].reverse().find((item) => item.role !== "system");
-    return failed && asked?.role === "user" && asked.origin === "story_floating_phone" ? { asked: asked.content, reason: failed.content.replace(/^\s*⚠️\s*/, "") } : null;
+    return failed && asked?.role === "user" && asked.origin === "story_floating_phone" ? { asked: asked.content, view: noticeView(failed) } : null;
   }, [floatingChatSession, floatingChatVersion]);
   /** 送出那一刻才讀：剛在聊天室收回、改過的不會帶到舊的 */
   const readFloatingChatContext = () => readFloatingChat().map((message) => {
@@ -2002,8 +2001,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
       if (!written && !again) setFloatingDrafts((all) => all[draftKey] ? all : { ...all, [draftKey]: text });
       const chatSession = floatingChatSession || loadChatSessions().find((item) => item.contactId === characterId && !item.isGroup);
       // 沒回成：聊天裡留一行（前一次的換掉），小手機裡那句下面說原因、按得到重新生成
-      if (chatSession && written) pushReplyFailure(chatSession.id, `⚠️ ${formatFailureLine(error)}`);
-      else if (chatSession) pushChatMessage({ sessionId: chatSession.id, role: "system", content: `⚠️ ${message}` });
+      if (chatSession) pushReplyFailure(chatSession.id, `⚠️ ${written ? formatFailureLine(error) : `傳送失敗：${message}`}`, undefined, error);
       setFloatingChatVersion((value) => value + 1);
       if (!written || !floatingPhoneOpenRef.current) showVoiceNotice(message);
     } finally {
@@ -2777,7 +2775,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
                   <p>{message.content || message.mediaData?.label || (message.mediaType ? `[${message.mediaType}]` : "")}</p>
                 </div>
               )) : <p className="story-mini-phone-empty">{activeGroup && !floatingChatSession ? floatingPhoneHint : "還沒有線上聊天記錄"}</p>}
-              {floatingFailure && !floatingChatGenerating ? <div data-role="system" role="status"><p><ErrorText text={floatingFailure.reason} comeBack /><RegenerateButton onClick={() => void handleFloatingChatSend(true)} /></p></div> : null}
+              {floatingFailure && !floatingChatGenerating ? <div data-role="system"><p><ChatNoticeLine view={floatingFailure.view} onRedo={() => void handleFloatingChatSend(true)} /></p></div> : null}
               {floatingChatGenerating ? <div className="story-mini-phone-typing"><i /><i /><i /></div> : null}
             </div>
             <div className="story-mini-phone-composer">

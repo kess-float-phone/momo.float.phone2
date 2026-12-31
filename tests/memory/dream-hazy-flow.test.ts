@@ -30,3 +30,13 @@ test("迷離：寫法文字不動，接著寫時照樣禁止沒有交代就跳�
     assert.ok(next("hazy", "wild").includes(BAN));
     assert.ok(next("hazy", "plain").includes(DREAM_STYLE_FOCUS.hazy.split("{{")[0].slice(0, 30)));
 });
+
+test("迷離最後補的那句：只有選迷離、只在最後一則、只送一次；醒來不送", () => {
+    const LINE = "每一段的寫法和長短不要一樣，感想混在動作裡，不要每段停下來講。", count = (text: string) => text.split(LINE).length - 1;
+    for (const style of ["inner", "action", "hazy", undefined] as const) for (const step of [{ kind: "user", text: "我走上岸。" }, { kind: "continue" }, { kind: "wake" }] as const) {
+        const story = { ...newDreamStory(newChar().id, "", style), turns: [{ id: "t", role: "char", text: "船靠了岸。", at: 1 }] } as unknown as DreamStory;
+        const sent = buildDreamStoryMessages({ name: "阿澈", userName: "小滿", realWorld: "" } as never, story, step as never).map(m => String(m.content)), want = style === "hazy" && step.kind !== "wake" ? 1 : 0;
+        assert.equal(count(sent.at(-1)!), want, `${style} ${step.kind}`);
+        assert.equal(count(sent.join("\n")), want, `${style} ${step.kind}`);
+    }
+});

@@ -50,17 +50,51 @@ export function settingsPageForMessage(text: string): "api" | "binding" | "data"
     return text.includes("「API 設定」") ? "api" : null;
 }
 
-/** 廠商錯誤內容裡的說明文字（JSON 取 message，網頁不取）。 */
+const MESSAGE_FIELD = /"(?:message|error|detail|msg)"\s*:\s*"((?:[^"\\]|\\.)*)/;
+/** JSON 裡的說明欄位；被截斷、少了結尾引號的也拿得到 */
+function messageIn(text: string): string | null {
+    const start = text.indexOf("{");
+    const found = start < 0 ? null : MESSAGE_FIELD.exec(text.slice(start));
+    if (!found) return null;
+    try { return String(JSON.parse(`"${found[1]}"`)); } catch { return found[1].replace(/\\(["\\])/g, "$1"); }
+}
+
+/** 廠商錯誤內容裡的說明文字（JSON 取 message，網頁不取）。中轉站把上游的錯整包塞進 message，一路取到最裡面，最多三層 */
 function providerDetail(raw: string): string {
-    const start = raw.indexOf("{");
-    if (start >= 0) {
-        const found = /"(?:message|error|detail|msg)"\s*:\s*"((?:[^"\\]|\\.)*)"/.exec(raw.slice(start));
-        if (found) {
-            try { return String(JSON.parse(`"${found[1]}"`)).trim(); } catch { return found[1].trim(); }
+    let out = raw.replace(/^[^:：{<]*(?:錯誤|Error|status)\D{0,3}\d{3}\s*[:：]?\s*/i, "");
+    if (raw.includes("{")) {
+        out = messageIn(raw) ?? "";
+        for (let depth = 1; depth < 3; depth += 1) {
+            const inner = messageIn(out);
+            if (!inner) break;
+            out = inner;
         }
-        return "";
     }
-    return /<[a-z!/]/i.test(raw) ? "" : raw.replace(/^[^:：]*(?:錯誤|Error|status)\D{0,3}\d{3}\s*[:：]?\s*/i, "").trim();
+    return /<[a-z!/]/i.test(out) ? "" : out.trim();
+}
+
+/** 認得的代碼翻成白話；不認得回 null */
+function explainStatus(status: number, text: string): string | null {
+    const tail = `（${status}）`;
+    if (isThinkingRejection(status, text)) return `${THINKING_REJECTED_TEXT}${tail}`;
+    if (/insufficient[_ ]?(?:quota|balance|user[_ ]quota|credit)|exceeded your current quota|credit balance|billing|餘額|餘额|余额|欠費|欠费|額度不足|额度不足/i.test(text) || status === 402) {
+        return `帳號額度用完了，到服務商那邊儲值，或到「API 設定」換一組${tail}`;
+    }
+    if (/model[_ ]not[_ ]found|model\b.{0,80}(?:does not exist|not exist|not found|not supported|invalid)|models\/\S+ is not found|(?:invalid|unknown|no such) model|(?:找不到|不存在|無效).{0,12}模型|模型.{0,40}(?:不存在|無效|未找到|找不到)|no available channel|無可用渠道/i.test(text) && status !== 401) {
+        return `找不到這個模型，到「API 設定」檢查模型名稱${tail}`;
+    }
+    if (/context[_ ]length|maximum context|too many tokens|prompt is too long|上下文.{0,8}(?:過長|超)/i.test(text) || status === 413) {
+        return `這次內容太長，超過模型能讀的上限，換能讀更長的模型再試${tail}`;
+    }
+    if (status === 401 || /invalid[_ ]api[_ ]key|incorrect api key|api key not valid/i.test(text)) {
+        return `API Key 不對或已失效，到「API 設定」重貼一次${tail}`;
+    }
+    if (status === 403) return `服務商不讓用：API Key 沒有權限，或所在地區沒開放；到「API 設定」換一組試試${tail}`;
+    if (status === 404 || status === 405) return `Base URL 不對，到「API 設定」檢查，通常結尾是 /v1${tail}`;
+    if (status === 429) return `請求太密或額度用完了，等一分鐘再試；還是不行就去服務商看額度${tail}`;
+    if (status === 408 || status === 504 || status === 524) return `服務商太久沒回應，等一下再試${tail}`;
+    if (status >= 500) return `服務商那邊暫時出錯，等一下再試${tail}`;
+    return null;
 }
 
 /** 串流請求是不是被「這個服務不收串流」擋下（還沒開始寫、不算錢）。其他錯誤都不能自動改用一般請求再送，會多扣一次。 */
@@ -95,27 +129,12 @@ export function explainProviderError(error: unknown, full = false): string | nul
 
     const status = Number(/(?:Error|錯誤|HTTP|status)[^\d\n]{0,3}([1-5]\d{2})\b/i.exec(text)?.[1] ?? 0);
     if (status >= 400) {
-        const tail = `（${status}）`;
-        if (isThinkingRejection(status, text)) return `${THINKING_REJECTED_TEXT}${tail}`;
-        if (/insufficient[_ ]?(?:quota|balance|user[_ ]quota|credit)|exceeded your current quota|credit balance|billing|餘額|餘额|余额|欠費|欠费|額度不足|额度不足/i.test(text) || status === 402) {
-            return `帳號額度用完了，到服務商那邊儲值，或到「API 設定」換一組${tail}`;
-        }
-        if (/model[_ ]not[_ ]found|model\b.{0,80}(?:does not exist|not exist|not found|not supported|invalid)|models\/\S+ is not found|(?:invalid|unknown|no such) model|(?:找不到|不存在|無效).{0,12}模型|模型.{0,40}(?:不存在|無效|未找到|找不到)|no available channel|無可用渠道/i.test(text) && status !== 401) {
-            return `找不到這個模型，到「API 設定」檢查模型名稱${tail}`;
-        }
-        if (/context[_ ]length|maximum context|too many tokens|prompt is too long|上下文.{0,8}(?:過長|超)/i.test(text) || status === 413) {
-            return `這次內容太長，超過模型能讀的上限，換能讀更長的模型再試${tail}`;
-        }
-        if (status === 401 || /invalid[_ ]api[_ ]key|incorrect api key|api key not valid/i.test(text)) {
-            return `API Key 不對或已失效，到「API 設定」重貼一次${tail}`;
-        }
-        if (status === 403) return `服務商不讓用：API Key 沒有權限，或所在地區沒開放；到「API 設定」換一組試試${tail}`;
-        if (status === 404 || status === 405) return `Base URL 不對，到「API 設定」檢查，通常結尾是 /v1${tail}`;
-        if (status === 429) return `請求太密或額度用完了，等一分鐘再試；還是不行就去服務商看額度${tail}`;
-        if (status === 408 || status === 504 || status === 524) return `服務商太久沒回應，等一下再試${tail}`;
-        if (status >= 500) return `服務商那邊暫時出錯，等一下再試${tail}`;
+        // 外層認不得：看中轉站寫的上游代碼
+        const upstream = Number([...text.matchAll(/upstream\D{0,8}([45]\d{2})\b/gi)].at(-1)?.[1] ?? 0);
+        const known = explainStatus(status, text) ?? (upstream && upstream !== status ? explainStatus(upstream, text) : null);
+        if (known) return known;
         const detail = providerDetail(raw).replace(/\s+/g, " ");
-        return `服務商拒絕了這次請求${tail}${detail ? `：${!full && detail.length > 80 ? `${detail.slice(0, 80)}…` : detail}` : ""}`;
+        return `服務商拒絕了這次請求（${status}）${detail ? `：${!full && detail.length > 80 ? `${detail.slice(0, 80)}…` : detail}` : ""}`;
     }
 
     if (/blockReason:|finishReason[:=]\s*(?:content_filter|safety|prohibited|blocklist)|內容.{0,6}過濾/i.test(text)) return null;

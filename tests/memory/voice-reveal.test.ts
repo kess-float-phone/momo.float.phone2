@@ -158,7 +158,7 @@ test("聊天室三個存回覆的地方和主動傳訊都報了自己是哪一�
 
 test("外觀：間距跟文字泡泡同一條、寬度由內容撐開、高度照文字泡泡算、失敗的字不換行", () => {
     const css = readFileSync("styles/chat.css", "utf8"), bubble = readFileSync("components/chat/message-bubble.tsx", "utf8");
-    assert.ok(css.includes('.chat-msg-wrapper[id^="message-"]:has([data-msg-id]) {')); assert.match(css, /var\(--voice-line\) \+ var\(--voice-edge\)\) \* 1\.2\)/);
+    assert.ok(css.includes('.chat-msg-wrapper[id^="message-"]:not([data-role="system"]) {')); assert.match(css, /var\(--voice-line\) \+ var\(--voice-edge\)\) \* 1\.2\)/);
     const part = (name: string) => css.slice(css.indexOf(`\n.${name} {`), css.indexOf("}", css.indexOf(`\n.${name} {`)));
     assert.doesNotMatch(part("voice-msg-dur"), /margin-left/); assert.match(part("voice-msg-dur"), /white-space: nowrap/);
     assert.doesNotMatch(bubble.slice(bubble.indexOf("function VoiceMessageBubble")), /minWidth/);

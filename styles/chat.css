@@ -1336,12 +1336,15 @@
   text-overflow: ellipsis;
   cursor: pointer;
 }
-/* 失敗說明要看得清楚：比一般旁白深，斷行不拆開字詞 */
-.chat-error-text {
-  color: var(--c-text);
-  word-break: normal;
-  overflow-wrap: anywhere;
-}
+/* 沒回成的那一行（components/chat/chat-notice-line.tsx）：底色和字跟日期那顆一樣，永遠一行 */
+.chat-notice-line { display: flex; width: max-content; margin-inline: auto; align-items: center; gap: 5px; overflow: visible; white-space: nowrap; }
+.chat-notice-line > button { position: relative; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+/* 按得到的範圍往外多一點，不超過上下的間距，才不會蓋到訊息 */
+.chat-notice-line > button::after { content: ""; position: absolute; inset: -11px -2px; }
+.chat-notice-line > button.chat-notice-action { text-decoration: underline; text-underline-offset: 3px; }
+.chat-notice-raw { width: 100%; text-align: left; font-size: calc(var(--type-note) * var(--app-text-scale, 1)); color: var(--c-text); }
+.chat-notice-raw > summary { text-align: center; cursor: pointer; padding: 4px 0; }
+.chat-notice-raw > pre { max-height: 30vh; overflow: auto; margin: 6px 0; font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
 .chat-sys-msg[data-active] {
   overflow: visible;
 }
@@ -7590,13 +7593,23 @@
   padding-inline: 8px;
 }
 .chat-room-wrapper .chat-msg-wrapper { gap: 8px; }
-/* Only tighten adjacent message rows. Leave the scroll anchor and bottom reserve alone. */
-.chat-room-wrapper .chat-msg-wrapper[id^="message-"]:has([data-msg-id]) {
+/* 泡泡上下間距照 LINE（量外框到外框）：列表本身隔 16px，這裡往回收。
+   同一人連著 6、換人或重新一組 7（--chat-row-offset 預設在 chat-room-art.css）；日期、回信了、失敗那行這些小字上下各 12。
+   Only tighten adjacent message rows. Leave the scroll anchor and bottom reserve alone. */
+.chat-room-wrapper .chat-msg-wrapper[id^="message-"]:not([data-role="system"]) {
   margin-top: var(--chat-row-offset, -4px);
 }
+:where(.chat-room-wrapper) .chat-msg-wrapper:where([data-role="system"][id^="message-"]) { margin-top: -4px; }
+:where(.chat-room-wrapper .chat-day-row, .chat-room-wrapper .chat-call-row > .chat-sys-msg) { margin-top: -4px; }
+:where(.chat-room-wrapper) .chat-call-row > .chat-vc-group-border { margin-top: -8px; }
 .chat-room-wrapper .chat-msg-wrapper:where([data-follow-up], [data-role="user"][data-consecutive]) {
-  --chat-row-offset: -8px;
+  --chat-row-offset: -10px;
 }
+.chat-room-wrapper .chat-msg-wrapper:where([data-after-note]) { --chat-row-offset: -4px; }
+/* 思考那一條跟下面的泡泡是一組：上面照一般的間距，跟泡泡隔 6（那一條自己收了 8） */
+.chat-room-wrapper .chat-msg-wrapper[data-reasoning-row] { margin-top: var(--chat-row-offset, -4px); }
+.chat-room-wrapper [data-reasoning-row] + .chat-msg-wrapper { --chat-row-offset: -2px; }
+.chat-room-wrapper .chat-stream-preview { margin-top: -9px; gap: 6px; }
 /* The external LINE skin already supplies an 8px row gap and offsets incoming bubbles. */
 :where([data-float-dark~="chat"]) .chat-room-wrapper .chat-msg-wrapper[id^="message-"] { --chat-row-offset: 0px; }
 :where([data-float-dark~="chat"]) .chat-room-wrapper > .page-body > div:has(> [data-role="assistant"])
@@ -7674,45 +7687,41 @@
 .chat-msg-time-assistant { align-self: flex-start; }
 .chat-msg-receipt { display: flex; align-items: center; gap: 3px; font-size: calc(11px * var(--app-text-scale, 1)); }
 /* Let the timestamp take its own column instead of positioning it beyond
-   the bubble. Cards and narrow phones keep the full width for content. */
-@media (min-width: 360px) {
-  .chat-msg-content-wrap:has(> [data-msg-id]:not(.chat-bubble-media, [data-media="meeting_invite"])) {
-    display: grid;
-    grid-template-columns: minmax(0, auto) max-content;
-    max-width: calc(100% - 40px);
-    column-gap: 6px;
-    align-items: end;
-  }
-  .chat-msg-content-wrap:has(> [data-msg-id]) > .chat-group-sender-name { grid-column: 1 / -1; }
-  .chat-msg-content-wrap:has(> [data-msg-id]) .chat-msg-time-assistant { align-self: end; }
-  .chat-msg-content-wrap:has(> [data-ui="bubble-user"]:not(.chat-bubble-media, [data-media="meeting_invite"])) {
-    grid-template-columns: max-content minmax(0, auto);
-    max-width: 84%;
-  }
-  .chat-msg-content-wrap:has(> [data-ui="bubble-user"]:not(.chat-bubble-media, [data-media="meeting_invite"])) .chat-msg-time-user {
-    order: -1;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 1px;
-  }
+   the bubble. 窄手機也一樣：放到泡泡下面會把上下間距撐開。Cards keep the full width. */
+.chat-msg-content-wrap:has(> [data-msg-id]:not(.chat-bubble-media, [data-media="meeting_invite"])) {
+  display: grid;
+  grid-template-columns: minmax(0, auto) max-content;
+  max-width: calc(100% - 40px);
+  column-gap: 6px;
+  align-items: end;
 }
-/* 時間在泡泡旁邊時：愛心和時間放同一格 */
-@media (min-width: 360px) {
-  .chat-msg-content-wrap:has(> [data-msg-id]:not([data-media="meeting_invite"])):has(> .chat-heart-above-time) {
-    --time-row: 1;
-    --time-line: calc(13px * var(--app-text-scale, 1));
-    &:has(> .chat-group-sender-name) { --time-row: 2; }
-    & > .chat-msg-time-line { grid-column: 2; grid-row: var(--time-row); }
-    & > button.chat-heart-above-time {
-      grid-column: 2;
-      grid-row: var(--time-row);
-      align-self: end;
-      justify-self: start;
-      margin: calc(-1 * var(--hit) - var(--time-line)) calc(-1 * var(--hit)) var(--time-line) 0;
-    }
-    /* 圖形四周有八分之一的空白，扣掉才會跟時間的字對齊；離時間的字約 7px */
-    & > button.chat-heart-above-time > svg { right: auto; left: -1.44px; bottom: 5px; }
+.chat-msg-content-wrap:has(> [data-msg-id]) > .chat-group-sender-name { grid-column: 1 / -1; }
+.chat-msg-content-wrap:has(> [data-msg-id]) .chat-msg-time-assistant { align-self: end; }
+.chat-msg-content-wrap:has(> [data-ui="bubble-user"]:not(.chat-bubble-media, [data-media="meeting_invite"])) {
+  grid-template-columns: max-content minmax(0, auto);
+  max-width: 84%;
+}
+.chat-msg-content-wrap:has(> [data-ui="bubble-user"]:not(.chat-bubble-media, [data-media="meeting_invite"])) .chat-msg-time-user {
+  order: -1;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+}
+/* 愛心和時間放同一格 */
+.chat-msg-content-wrap:has(> [data-msg-id]:not([data-media="meeting_invite"])):has(> .chat-heart-above-time) {
+  --time-row: 1;
+  --time-line: calc(13px * var(--app-text-scale, 1));
+  &:has(> .chat-group-sender-name) { --time-row: 2; }
+  & > .chat-msg-time-line { grid-column: 2; grid-row: var(--time-row); }
+  & > button.chat-heart-above-time {
+    grid-column: 2;
+    grid-row: var(--time-row);
+    align-self: end;
+    justify-self: start;
+    margin: calc(-1 * var(--hit) - var(--time-line)) calc(-1 * var(--hit)) var(--time-line) 0;
   }
+  /* 圖形四周有八分之一的空白，扣掉才會跟時間的字對齊；離時間的字約 7px */
+  & > button.chat-heart-above-time > svg { right: auto; left: -1.44px; bottom: 5px; }
 }
 .chat-room-wrapper .chat-sys-msg { color: var(--chat-muted); background: var(--chat-sheet); }
 .chat-room-wrapper span.chat-sys-msg { background: var(--c-input); border-radius: 8px; }

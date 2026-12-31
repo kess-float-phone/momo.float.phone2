@@ -1020,7 +1020,7 @@ async function runNativeGroupToolLoop(params: {
         } catch (err) {
             if (finalRawOutput) {
                 throwIfAborted(signal);
-                callbacks?.onToolNotice?.(`⚠️ ${formatFailureLine(err)}`);
+                callbacks?.onToolNotice?.(`⚠️ ${formatFailureLine(err)}`, err);
                 break;
             }
             throw err;
@@ -1091,7 +1091,7 @@ async function runNativeGroupToolLoop(params: {
             }));
         } catch (err) {
             throwIfAborted(signal);
-            callbacks?.onToolNotice?.(toolCrashNotice(err));
+            callbacks?.onToolNotice?.(toolCrashNotice(err), err);
             break;
         }
 
@@ -1283,7 +1283,7 @@ export async function generateGroupChatCompletion(
         } catch (err) {
             if (finalRawOutput) {
                 throwIfAborted(options?.signal);
-                callbacks?.onToolNotice?.(`⚠️ ${formatFailureLine(err)}`);
+                callbacks?.onToolNotice?.(`⚠️ ${formatFailureLine(err)}`, err);
                 break;
             }
             throw err;
@@ -1408,7 +1408,7 @@ export async function generateGroupChatCompletion(
                 if (notices) callbacks?.onToolNotice?.(notices);
             } catch (err) {
                 throwIfAborted(options?.signal);
-                callbacks?.onToolNotice?.(toolCrashNotice(err));
+                callbacks?.onToolNotice?.(toolCrashNotice(err), err);
                 break;
             }
 

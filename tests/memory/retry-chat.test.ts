@@ -117,7 +117,8 @@ test("重新生成送出去的跟第一次一樣：失敗那行不會被當成�
 test("聊天室：失敗那行的鈕等於「請對方回覆」，生成中不放", () => {
     const room = readFileSync("components/chat/chat-room.tsx", "utf8").replace(/\r\n/g, "\n");
     assert.match(room, /const failedLine = isGenerating \|\| revealState \? null : failureToRetry\(projectedMessages\)/);
-    assert.match(room, /canRegenerate && <RegenerateButton onClick=\{\(\) => rowEvents\.regenerateFailed\(msg\.id\)\}/);
+    assert.match(room, /const canRegenerate = !!notice && !isGenerating && !revealState;/);
+    assert.match(room, /onRedo=\{canRegenerate \? \(\) => rowEvents\.regenerateFailed\(msg\.id\) : undefined\}/);
     assert.match(room, /bypassReplyHoldOnce\(session\.id\);\n        void triggerAIResponse\(\);\n    \};/);
     assert.equal(room.match(/clearReplyFailures\(failedBefore\)/g)?.length, 2);
     assert.doesNotMatch(room, /content: `⚠️ \$\{(?:errorPrefix|formatFailureLine)/);

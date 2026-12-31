@@ -3,7 +3,8 @@
 // 有做過實際動作、已經整理進記憶的，換了會跟外面對不起來，那一輪就不給切。
 
 import { claimAcrossTabs } from "./generation-runs";
-import { deleteChatMessagesFrom, findChatSessionById, loadChatMessages, restoreChatMessages, swapChatMessages, type ChatMessage } from "./chat-storage";
+import { isTechnicalNotice, noticeKind } from "./chat-line-notes";
+import { deleteChatMessagesByIds, deleteChatMessagesFrom, findChatSessionById, loadChatMessages, restoreChatMessages, swapChatMessages, type ChatMessage } from "./chat-storage";
 import { isBeingSummarized, lateMessageIds, noteLateMessage } from "./late-messages";
 import { noteChangedMessage } from "./changed-messages";
 import { getLastSummarizedTimestamp } from "./memory-storage";
@@ -148,6 +149,12 @@ function settlePending(sessionId: string): "new" | "restored" | "gone" {
     const anchor = all.findIndex(item => item.id === group.anchorId);
     const start = anchor >= 0 || !group.anchorId ? anchor + 1 : all.findIndex(item => old.has(item.id) || item.createdAt >= at);
     if (start >= 0 && all.slice(start, endOfRound(all, start)).some(item => saysSomething(item) && !old.has(item.id))) {
+        // 原本那版上面那行「收到一半／動作沒做完」跟著收掉：說的不是新的這版
+        const notices: string[] = [];
+        for (let i = start - 1; i >= 0 && all[i].role === "system"; i -= 1) {
+            if (isTechnicalNotice(all[i]) && noticeKind(all[i].content) !== "fail") notices.push(all[i].id);
+        }
+        if (notices.length) deleteChatMessagesByIds(sessionId, notices);
         // 沒選中的不能留在記憶裡：原本那版已經整理過的，照「收回」處理，下次整理時拿掉
         const owners = memoryOwners(sessionId);
         const kept = new Set(all.map(item => item.id));

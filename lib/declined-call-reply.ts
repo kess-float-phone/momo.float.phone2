@@ -30,7 +30,7 @@ export async function replyToDeclinedCall(sessionId: string): Promise<void> {
     } catch (error) {
         console.warn("[declined-call] reply failed:", error);
         // 跟在聊天室裡沒回成一樣留一行；等的時候聊天已經刪掉就不留
-        if (findChatSessionById(sessionId)) pushReplyFailure(sessionId, `⚠️ ${formatFailureLine(error)}`);
+        if (findChatSessionById(sessionId)) pushReplyFailure(sessionId, `⚠️ ${formatFailureLine(error)}`, undefined, error);
     } finally {
         kvRemove("chat-generating:" + sessionId);
         window.dispatchEvent(new CustomEvent("chat-bg-complete", { detail: { sessionId } }));

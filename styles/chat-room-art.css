@@ -381,9 +381,8 @@ html:root:root .chat-room-wrapper[data-room-art] {
     --room-face: 30px;
     --room-face-gap: 9px;
     & > div:has(> .chat-msg-wrapper), & > .chat-msg-wrapper { padding-inline: var(--room-lead) var(--room-trail); }
-    /* 換人說話隔開一點，同一個人連著說的照舊緊密 */
-    --chat-row-offset: 6.5px;
-    & .chat-msg-wrapper[data-role="user"]:not([data-consecutive]) { --chat-row-offset: 2px; }
+    /* 換人說話隔 7，同一個人連著說的 6（chat.css） */
+    --chat-row-offset: -9px;
     & .chat-msg-wrapper { gap: var(--room-face-gap); }
     & .chat-msg-wrapper[data-role="assistant"] > .chat-msg-avatar,
     & .chat-msg-wrapper[data-role="assistant"] > .chat-msg-avatar > div { width: var(--room-face); height: var(--room-face); }
@@ -410,7 +409,7 @@ html:root:root .chat-room-wrapper[data-room-art] {
     & .chat-bubble-role-assistant:not(.chat-bubble-media, [data-media="audio"]) { max-width: calc(var(--room-width, 100vw) * .76 - var(--room-lead) - var(--room-face) - var(--room-face-gap)); }
     & .chat-bubble-role-user:not(.chat-bubble-media, [data-media="audio"]) { max-width: calc(var(--room-width, 100vw) * .7 - var(--room-trail)); }
     & .chat-msg-content-wrap:has(> [data-ui="bubble-user"]:not(.chat-bubble-media, [data-media="audio"], [data-media="meeting_invite"])) { max-width: 100%; }
-    & :is(span.chat-sys-msg, .chat-letter-note) { margin-bottom: -2.3px; padding: 2.6px 10px; border-radius: 999px; font-size: calc(11px * var(--app-text-scale, 1)); }
+    & :is(span.chat-sys-msg, .chat-letter-note) { padding: 2.6px 10px; border-radius: 999px; font-size: calc(11px * var(--app-text-scale, 1)); }
   }
   & > .chat-input-bar .chat-input-actions svg { stroke-width: 1.5; }
 }
