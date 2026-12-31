@@ -2,6 +2,7 @@
 // 只讀自己的貼文；角色回覆只存在本機，不會發到 Threads。
 "use client";
 
+import { firstChar } from "@/lib/first-char";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AtSign, ChevronDown, CircleAlert, ExternalLink, Link2, LockKeyhole, MessageCircle, RefreshCw, RotateCw, Trash2 } from "lucide-react";
 import { PageShell } from "@/components/ui/page-shell";
@@ -45,7 +46,7 @@ function Avatar({ name, avatar }: { name: string; avatar?: string | null }) {
     // eslint-disable-next-line @next/next/no-img-element
     return <img className="threads-avatar" src={avatar} alt="" loading="lazy" onError={() => setBroken(true)} />;
   }
-  return <span className="threads-avatar threads-avatar-fallback">{Array.from(name || "?")[0]}</span>;
+  return <span className="threads-avatar threads-avatar-fallback">{firstChar(name || "?")}</span>;
 }
 
 /** round：重新整理成功的次數。換了網址或重新整理過，載入失敗的圖就再試一次 */

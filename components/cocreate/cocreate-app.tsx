@@ -1,5 +1,6 @@
 "use client";
 
+import { firstChar } from "@/lib/first-char";
 import "@/styles/kai-tc.css";
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type PointerEvent as ReactPointerEvent } from "react";
 import ReactMarkdown from "react-markdown";
@@ -2326,7 +2327,7 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
                   aria-pressed={character.id === session.partnerCharacterId}
                   onClick={() => choosePartner(character.id)}
                 >
-                  <span className="cocreate-face">{character.avatar ? <img src={character.avatar} alt="" /> : character.name.slice(0, 1)}</span>
+                  <span className="cocreate-face">{character.avatar ? <img src={character.avatar} alt="" /> : firstChar(character.name)}</span>
                   <strong>{character.name}</strong>
                   <small>{character.tags?.slice(0, 3).join("、") || "未標記"}</small>
                 </button>

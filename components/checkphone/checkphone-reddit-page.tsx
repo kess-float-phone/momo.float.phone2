@@ -1,5 +1,6 @@
 "use client";
 
+import { firstChar } from "@/lib/first-char";
 import { CHECKPHONE_EMPTY_HINT } from "@/lib/checkphone-config";
 import { MessagesSquare as EmptyMark } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type UIEvent } from "react";
@@ -94,13 +95,6 @@ function normalizeRedditHandle(handle: string, fallbackName: string): string {
   if (value.startsWith("u/")) return value;
   if (value.startsWith("@")) return `u/${value.slice(1)}`;
   return `u/${value}`;
-}
-
-const segmenter = typeof Intl !== "undefined" && "Segmenter" in Intl ? new Intl.Segmenter() : null;
-
-/** 第一個完整的字；表情不切成半個 */
-function firstChar(text: string): string {
-  return (segmenter ? segmenter.segment(text)[Symbol.iterator]().next().value?.segment : Array.from(text)[0]) ?? "";
 }
 
 function getProfileInitial(name: string, handle: string): string {

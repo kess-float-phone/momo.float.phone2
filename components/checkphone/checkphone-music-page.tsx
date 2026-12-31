@@ -1,5 +1,6 @@
 "use client";
 
+import { firstChar } from "@/lib/first-char";
 import { CHECKPHONE_EMPTY_HINT } from "@/lib/checkphone-config";
 import { Music2 as EmptyMark } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
@@ -594,7 +595,7 @@ export function CheckPhoneMusicPage({ character, onBack }: CheckPhoneMusicPagePr
                 <section className="cp-music-profile">
                   <div className="cp-music-profile-card">
                     <div className="cp-music-profile-avatar" aria-hidden="true">
-                      {character.name.trim().slice(0, 1) || "M"}
+                      {firstChar(character.name.trim()) || "M"}
                     </div>
                     {payload.profile.nickname ? <strong className="cp-music-profile-name">{payload.profile.nickname}</strong> : null}
                     <p><CheckPhoneBilingualText text={payload.profile.listeningMood} tone="music" /></p>

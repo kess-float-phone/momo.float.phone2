@@ -1,5 +1,6 @@
 "use client";
 
+import { firstChar } from "@/lib/first-char";
 import { CHECKPHONE_EMPTY_HINT } from "@/lib/checkphone-config";
 import { AtSign as EmptyMark } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -45,13 +46,6 @@ const WEIBO_TABS = [
   { id: "messages", label: "動態", icon: Heart },
   { id: "profile", label: "個人檔案", icon: UserRound },
 ] as const satisfies readonly { id: WeiboTabId; label: string; icon: unknown }[];
-
-const segmenter = typeof Intl !== "undefined" && "Segmenter" in Intl ? new Intl.Segmenter() : null;
-
-/** 第一個完整的字；表情不切成半個 */
-function firstChar(text: string): string {
-  return (segmenter ? segmenter.segment(text)[Symbol.iterator]().next().value?.segment : Array.from(text)[0]) ?? "";
-}
 
 /** 一萬以上寫「1.2萬」，其餘照數字 */
 function formatCount(count: number): string {

@@ -3,6 +3,7 @@
 // 角色首頁：黃昏天空上的一張大頭像＋下面一排角色，左右滑切換。
 // 只負責看和選；新增、匯入、世界、搬移的實際動作都由 phone-character-app 傳進來。
 
+import { firstChar } from "@/lib/first-char";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Check, ChevronRight } from "lucide-react";
 import type { Character } from "@/lib/character-types";
@@ -47,13 +48,8 @@ export function SearchGlass() {
   );
 }
 
-// 表情可能佔好幾個字元（膚色、國旗、組合表情），要整個一起取
-const segmenter = typeof Intl !== "undefined" && "Segmenter" in Intl ? new Intl.Segmenter() : null;
-
 function initialOf(name: string): string {
-  const text = name.trim();
-  const first = segmenter ? segmenter.segment(text)[Symbol.iterator]().next().value?.segment : Array.from(text)[0];
-  return first?.toUpperCase() ?? "?";
+  return firstChar(name.trim()).toUpperCase() || "?";
 }
 
 /** 頭像；沒有圖（或圖壞了）就用名字的一個字排成一張小海報。 */

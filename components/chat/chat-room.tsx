@@ -1,6 +1,7 @@
 "use client";
 
 import { callLineKind, heartsBesideCalls } from "@/lib/call-rows";
+import { ChatThreadName } from "./chat-thread-name";
 import { clipText } from "@/lib/clip-text";
 import { getChatMessagePreview, loadFollowUpSchedule } from "@/lib/chat-storage";
 import { beginRegenerate, finishRegenerate, replyVersionFor, switchReplyVersion, type ReplyVersionView } from "@/lib/reply-versions";
@@ -6359,12 +6360,12 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                         <ChevronLeft size={24} strokeWidth={1.5} />
                     </button>
                     <span className="page-title chat-thread-title">
-                        <span className="chat-thread-name">
+                        <ChatThreadName>
                             {offlineMode ? "線下 · " : ""}
                             {session.isGroup
                                 ? `${session.groupName || "群聊"}(${(session.participantIds?.length || 0) + (session.isSpectator ? 0 : 1)})`
                                 : (session.alias || character?.name || `使用者 ${session.contactId.slice(-4)}`)}
-                        </span>
+                        </ChatThreadName>
                         {!(typingShown || isOfflineGenerating) && headerPresence && (
                             <span className="chat-typing-indicator chat-presence" data-status={headerPresence.status}>
                                 <i className="chat-presence-dot" aria-hidden="true" />

@@ -1,5 +1,6 @@
 "use client";
 
+import { firstChar } from "@/lib/first-char";
 import { readNumber } from "@/lib/number-draft";
 import { splitDreamReading } from "@/lib/black-market-builtins";
 import { useVisibleInterval } from "@/lib/use-visible-timer";
@@ -2933,7 +2934,7 @@ export function BlackMarketApp({ onClose, autoOpenLocalId }: BlackMarketAppProps
                         className={launchCharacterId === char.id ? "is-active" : ""}
                         onClick={() => setLaunchCharacterId(char.id)}
                       >
-                        <span>{char.avatar ? <img src={char.avatar} alt="" /> : char.name.slice(0, 1)}</span>
+                        <span>{char.avatar ? <img src={char.avatar} alt="" /> : firstChar(char.name)}</span>
                         <strong>{char.name}</strong>
                         <em>{resolveSceneUserName(char)}{canResume ? " · 可繼續" : " · 新開"}</em>
                       </button>

@@ -48,7 +48,8 @@ html:root:root:root:root:root .chat-room-wrapper[data-room-art="photo"] .room-sh
 .phone-shell .qa-header:where([data-power-save] *) {
   background-color: rgb(from var(--qa-bg-canvas) r g b / max(alpha, min(0.975, (alpha - 0.3) * 1000))) !important;
 }
-:is(.quick-action-popover, .pv-panel):where([data-power-save] *) {
+.quick-action-popover:where([data-power-save] *),
+.pv-panel:where([data-power-save] *) {
   background-color: rgb(from color-mix(in srgb, var(--c-panel) 84%, transparent) r g b / max(alpha, min(0.975, (alpha - 0.3) * 1000)));
 }
 .ui-icon-btn:where([data-power-save] *) {
@@ -692,7 +693,7 @@ html:root:root:root:root .chat-room-wrapper[data-room-art]:where([data-power-sav
 }
 
 /* styles/vn.css */
-:is(.vn-shell, .vna-skin) .modal-dialog:where([data-power-save] *),
+:is(.vn-shell, .vna-skin, .vns-shell, .vnc-shell) .modal-dialog:where([data-power-save] *),
 .vns-settings:where([data-power-save] *),
 .vn-end-card:where([data-power-save] *),
 .vna-naming-dialog:where([data-power-save] *) {
@@ -763,10 +764,12 @@ html:root:root:root:root .chat-room-wrapper[data-room-art]:where([data-power-sav
 .cp-messages-module .cp-float-clear:where([data-power-save] *) {
   background-color: rgb(from rgba(40, 40, 44, 0.3) r g b / max(alpha, min(0.975, (alpha - 0.3) * 1000)));
 }
+@media (hover: hover) and (pointer: fine) {
 .cp-messages-module .cp-float-back:hover:where([data-power-save] *),
 .cp-messages-module .cp-float-refresh:hover:where([data-power-save] *),
 .cp-messages-module .cp-float-clear:hover:where([data-power-save] *) {
   background-color: rgb(from rgba(50, 50, 56, 0.45) r g b / max(alpha, min(0.975, (alpha - 0.3) * 1000)));
+}
 }
 .cp-messages-module .cp-float-back:active:where([data-power-save] *),
 .cp-messages-module .cp-float-refresh:active:where([data-power-save] *),
@@ -875,10 +878,12 @@ html:root:root:root:root .chat-room-wrapper[data-room-art]:where([data-power-sav
 .cp-messages-module .cp-float-clear:where([data-power-save] *) {
   background-color: rgb(from #ffffff r g b / max(alpha, min(0.975, (alpha - 0.3) * 1000)));
 }
+@media (hover: hover) and (pointer: fine) {
 .cp-messages-module .cp-float-back:hover:where([data-power-save] *),
 .cp-messages-module .cp-float-refresh:hover:where([data-power-save] *),
 .cp-messages-module .cp-float-clear:hover:where([data-power-save] *) {
   background-color: rgb(from #fafafa r g b / max(alpha, min(0.975, (alpha - 0.3) * 1000)));
+}
 }
 .cp-messages-module .cp-float-back:active:where([data-power-save] *),
 .cp-messages-module .cp-float-refresh:active:where([data-power-save] *),
@@ -935,8 +940,10 @@ html:root:root:root:root .chat-room-wrapper[data-room-art]:where([data-power-sav
 .game-runtime-floating-back:where([data-power-save] *) {
   background-color: rgb(from rgba(255, 255, 255, 0.72) r g b / max(alpha, min(0.975, (alpha - 0.3) * 1000)));
 }
+@media (hover: hover) and (pointer: fine) {
 .game-runtime-floating-back:hover:where([data-power-save] *) {
   background-color: rgb(from rgba(255, 255, 255, 0.88) r g b / max(alpha, min(0.975, (alpha - 0.3) * 1000)));
+}
 }
 .game-toast:where([data-power-save] *) {
   background-color: rgb(from var(--gm-card-solid) r g b / max(alpha, min(0.975, (alpha - 0.3) * 1000)));
@@ -980,8 +987,10 @@ html:root:root:root:root .chat-room-wrapper[data-room-art]:where([data-power-sav
 .wb-topbar-btn:where([data-power-save] *) {
   background-color: rgb(from rgba(255, 255, 255, 0.08) r g b / max(alpha, min(0.975, (alpha - 0.3) * 1000)));
 }
+@media (hover: hover) and (pointer: fine) {
 .wb-topbar-btn:hover:not(:disabled):where([data-power-save] *) {
   background-color: rgb(from rgba(255, 255, 255, 0.15) r g b / max(alpha, min(0.975, (alpha - 0.3) * 1000)));
+}
 }
 .wb-placing-hint:where([data-power-save] *) {
   background-color: rgb(from rgba(18, 17, 16, 0.72) r g b / max(alpha, min(0.975, (alpha - 0.3) * 1000)));
@@ -1004,8 +1013,10 @@ html:root:root:root:root .chat-room-wrapper[data-room-art]:where([data-power-sav
 .wb-light .wb-topbar-btn:where([data-power-save] *) {
   background-color: rgb(from rgba(0, 0, 0, 0.06) r g b / max(alpha, min(0.975, (alpha - 0.3) * 1000)));
 }
+@media (hover: hover) and (pointer: fine) {
 .wb-light .wb-topbar-btn:hover:not(:disabled):where([data-power-save] *) {
   background-color: rgb(from rgba(0, 0, 0, 0.12) r g b / max(alpha, min(0.975, (alpha - 0.3) * 1000)));
+}
 }
 .wb-light .wb-bottom-bar:where([data-power-save] *) {
   background-color: rgb(from rgba(255, 255, 255, 0.6) r g b / max(alpha, min(0.975, (alpha - 0.3) * 1000)));
@@ -1091,4 +1102,12 @@ html[data-float-theme="dark"][data-float-dark="app"] .phone-shell-wrap:has(.phon
 }
 [data-float-theme="dark"][data-float-dark="app"] .phone-shell[data-app="theme"] .ac-sheet:where([data-power-save] *) {
   background-color: rgb(from color-mix(in srgb, var(--c-panel) 80%, transparent) r g b / max(alpha, min(0.975, (alpha - 0.3) * 1000)));
+}
+
+/* styles/system-dialog.css */
+:root:is(:not([data-float-theme="dark"]), [data-float-dark="app"]) .phone-shell[data-system-glass]:not([data-home-glass="own"]) .modal-dialog.modal-dialog:where([data-power-save] *):where([data-power-save] *) {
+  background-color: rgb(from rgb(214 226 246 / 96%) r g b / max(alpha, min(0.975, (alpha - 0.3) * 1000))) !important;
+}
+:root[data-float-theme="dark"][data-float-dark="app"] .phone-shell[data-system-glass]:not([data-home-glass="own"]) .modal-dialog.modal-dialog:where([data-power-save] *):where([data-power-save] *) {
+  background-color: rgb(from rgb(52 54 72 / 94%) r g b / max(alpha, min(0.975, (alpha - 0.3) * 1000))) !important;
 }

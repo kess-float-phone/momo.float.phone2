@@ -1,6 +1,7 @@
 // components/focus/focus-app.tsx — 專注：番茄鐘陪伴。以結束時間為準，切換 App 或重新整理都不會走掉。
 "use client";
 
+import { firstChar } from "@/lib/first-char";
 import { goAndComeBack } from "@/lib/mascot-events";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { ChevronDown, ChevronRight, Coffee, Pause, Play, UserRound } from "lucide-react";
@@ -162,7 +163,7 @@ function Companion({ char, line }: { char: CharLite | undefined; line: string })
     <div className="fcs-with">
       {char && (
         <span className="fcs-avatar" aria-hidden="true">
-          {char.avatar ? <img src={char.avatar} alt="" /> : Array.from(char.name)[0]}
+          {char.avatar ? <img src={char.avatar} alt="" /> : firstChar(char.name)}
         </span>
       )}
       {char && <span className="fcs-with-name">{char.name}</span>}

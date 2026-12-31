@@ -1,6 +1,7 @@
 // components/music/music-app.tsx — Music App main page (immersive, no PageShell)
 "use client";
 
+import { firstChar } from "@/lib/first-char";
 import { DEFAULT_NETEASE_API_BASE } from "@/lib/music-api-defaults";
 import { CoverImage } from "./cover-image";
 
@@ -904,7 +905,7 @@ function MineTab({ player, formatTime, onPlayNetease, onPlayAll, activePlaylist,
             <div className="music-mine-hero">
                 <div className="music-mine-hero-body">
                     <div className="music-mine-ava">
-                        {userDetail?.avatarUrl ? <img src={userDetail.avatarUrl} alt="" /> : <span>{Array.from(userDetail?.nickname || "我")[0]}</span>}
+                        {userDetail?.avatarUrl ? <img src={userDetail.avatarUrl} alt="" /> : <span>{firstChar(userDetail?.nickname || "我")}</span>}
                     </div>
                     <div className="music-mine-name">{userDetail?.nickname || "未登入"}</div>
                     {userDetail?.signature && <div className="music-mine-sig">{userDetail.signature}</div>}

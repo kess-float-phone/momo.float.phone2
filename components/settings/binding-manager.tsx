@@ -1,5 +1,6 @@
 "use client";
 
+import { firstChar } from "@/lib/first-char";
 import { chatApiConfigs, nonChatNote } from "@/lib/chat-api-configs";
 import { goAndComeBack } from "@/lib/mascot-events";
 import { useState, useEffect, useContext, useRef, type CSSProperties } from "react";
@@ -1060,7 +1061,7 @@ export function BindingManager() {
                                                 <img src={char.avatar} alt="" />
                                             ) : (
                                                 <span className="chat-contact-avatar-fallback">
-                                                    {Array.from(name)[0]}
+                                                    {firstChar(name)}
                                                 </span>
                                             )}
                                         </span>

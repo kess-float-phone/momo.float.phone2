@@ -1,6 +1,7 @@
 "use client";
 
 // Instagram 頁和 Reels 頁共用：數字、時間、頭像字，和留言視窗。
+import { firstChar } from "@/lib/first-char";
 import type { ReactNode } from "react";
 import { Heart, Send } from "lucide-react";
 import { parseLooseDate } from "@/lib/chat-time";
@@ -30,13 +31,6 @@ export function formatCount(value: number): string {
   if (value >= 1000000) return `${(value / 1000000).toFixed(value >= 10000000 ? 0 : 1).replace(/\.0$/, "")}M`;
   if (value >= 1000) return `${(value / 1000).toFixed(value >= 10000 ? 0 : 1).replace(/\.0$/, "")}K`;
   return String(Math.max(0, Math.round(value)));
-}
-
-const segmenter = typeof Intl !== "undefined" && "Segmenter" in Intl ? new Intl.Segmenter() : null;
-
-/** 第一個完整的字；表情不切成半個 */
-export function firstChar(text: string): string {
-  return (segmenter ? segmenter.segment(text)[Symbol.iterator]().next().value?.segment : Array.from(text)[0]) ?? "";
 }
 
 export function getInstagramInitial(name: string): string {

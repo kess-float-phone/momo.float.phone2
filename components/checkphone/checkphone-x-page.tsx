@@ -1,5 +1,6 @@
 "use client";
 
+import { firstChar } from "@/lib/first-char";
 import { CHECKPHONE_EMPTY_HINT } from "@/lib/checkphone-config";
 import { AtSign as EmptyMark } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -137,13 +138,6 @@ function formatXMetric(value: number | undefined): string {
   if (!Number.isFinite(value)) return "0";
   const safeValue = Math.max(0, Math.round(value ?? 0));
   return formatCount(safeValue);
-}
-
-const segmenter = typeof Intl !== "undefined" && "Segmenter" in Intl ? new Intl.Segmenter() : null;
-
-/** 第一個完整的字；表情不切成半個 */
-function firstChar(text: string): string {
-  return (segmenter ? segmenter.segment(text)[Symbol.iterator]().next().value?.segment : Array.from(text)[0]) ?? "";
 }
 
 function getInitial(name: string): string {

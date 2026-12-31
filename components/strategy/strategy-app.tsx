@@ -495,7 +495,7 @@ function NewGame({ chars, pickable, onBack, onList, onStarted }: { chars: CharLi
                     <div className="strategy-chips" role="radiogroup" aria-label="角色">
                         {pickable.length === 0 && <NoOneHere hidden={chars.length > 0}>還沒有角色，先到「角色」建一個</NoOneHere>}
                         {pickable.map(c => (
-                            <button key={c.id} type="button" role="radio" aria-checked={c.id === charId} className="strategy-chip" onClick={() => setCharId(c.id)}>{c.name}</button>
+                            <button key={c.id} type="button" role="radio" aria-checked={c.id === charId} className="strategy-chip strategy-chip-name" onClick={() => setCharId(c.id)}>{c.name}</button>
                         ))}
                     </div>
                 </section>

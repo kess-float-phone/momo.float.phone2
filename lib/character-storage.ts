@@ -2,6 +2,7 @@ import type { Character, CanvasBgItem } from "./character-types";
 import { normalizeTimeZone } from "./character-time";
 import type { DownloadResult } from "./download-utils";
 import { exampleDialogueField } from "./example-dialogue";
+import { firstChar } from "./first-char";
 import { isOwnHandFontId } from "./hand-fonts";
 import { noteRenames } from "./former-names";
 import { kvGet, kvReload, kvSet, registerKvMigration } from "./kv-db";
@@ -447,11 +448,7 @@ function drawInitialsAvatar(ctx: CanvasRenderingContext2D, name: string): void {
   ctx.font = "bold 160px sans-serif";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  // 表情可能佔好幾個字元（膚色、國旗、組合表情），要整個一起取
-  const first = typeof Intl !== "undefined" && "Segmenter" in Intl
-    ? new Intl.Segmenter().segment(name ?? "")[Symbol.iterator]().next().value?.segment
-    : [...(name ?? "")][0];
-  ctx.fillText(first || "?", 200, 210);
+  ctx.fillText(firstChar(name) || "?", 200, 210);
 }
 
 async function avatarToPngBytes(avatar: string | null, name: string): Promise<Uint8Array> {

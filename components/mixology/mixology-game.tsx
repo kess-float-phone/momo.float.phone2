@@ -4,6 +4,7 @@
 // 玩家右側氣泡、小票全寬卡；全程無任何標籤徽章，保沉浸。
 // 裝飾材料的 CSS 以 <style> 注入本畫面容器（認 .mix-* 官方語義類）。
 
+import { firstChar } from "@/lib/first-char";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { ChevronLeft, Copy, History, MoreHorizontal, Pencil, Plus, RotateCcw, Send, Sun, WandSparkles, X } from "lucide-react";
 import { continueMix, editMixTurn, generateMixReply, canReplayMixFrom, MIX_STORE_SNAPSHOT_TURNS, mixTurnRawText, recordMixPanelStore, refreshMixOpening, regenerateMixTail, rerollMixReply, rerunMixFilters, runMixEditSync, runMixSessionEnd, truncateMixAfterTurn, type MixReplyResult } from "@/lib/mixology/engine";
@@ -1551,14 +1552,14 @@ export function MixologyGame({ sessionId, onBack, onToast, onBusyChange }: GameP
                                                             // eslint-disable-next-line @next/next/no-img-element
                                                             <img className="mix-slot-cover" src={mat.cover} alt={mat.name} />
                                                         ) : (
-                                                            <div className="mix-slot-glyph">{kind === "character" ? session.charName.slice(0, 1) : <KindGlyph kind={kind} size={34} />}</div>
+                                                            <div className="mix-slot-glyph">{kind === "character" ? firstChar(session.charName) : <KindGlyph kind={kind} size={34} />}</div>
                                                         )}
                                                         <div className="mix-slot-name">{mat.name}{extra > 0 ? ` +${extra}` : ""}</div>
                                                         {mat.hook ? <div className="mix-slot-hook">{mat.hook}</div> : null}
                                                     </>
                                                 ) : locked ? (
                                                     <>
-                                                        <div className="mix-slot-glyph">{kind === "character" ? session.charName.slice(0, 1) : <KindGlyph kind={kind} size={34} />}</div>
+                                                        <div className="mix-slot-glyph">{kind === "character" ? firstChar(session.charName) : <KindGlyph kind={kind} size={34} />}</div>
                                                         <div className="mix-slot-name">{session.charName}</div>
                                                     </>
                                                 ) : (

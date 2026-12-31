@@ -167,10 +167,12 @@
   justify-content: center;
 }
 
-.game-hub-header button:hover {
-  background: var(--gm-card-solid);
-  transform: scale(1.05);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+@media (hover: hover) and (pointer: fine) {
+  .game-hub-header button:hover {
+    background: var(--gm-card-solid);
+    transform: scale(1.05);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+  }
 }
 
 .game-hub-header button:active {
@@ -281,10 +283,15 @@
   overflow: hidden;
 }
 
-.game-post:hover, .game-card:hover, .game-library-card:hover, .game-published-card:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--gm-shadow-glass-hover);
-  background: var(--gm-card-solid);
+@media (hover: hover) and (pointer: fine) {
+  .game-post:hover,
+  .game-card:hover,
+  .game-library-card:hover,
+  .game-published-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--gm-shadow-glass-hover);
+    background: var(--gm-card-solid);
+  }
 }
 
 /* Subtle inner glow for premium feel */
@@ -373,9 +380,11 @@
   margin-bottom: 24px;
   transition: all 0.3s ease;
 }
-.game-attachment-card:hover {
-  background: var(--gm-card-solid);
-  border-color: rgba(220, 195, 205, 0.5);
+@media (hover: hover) and (pointer: fine) {
+  .game-attachment-card:hover {
+    background: var(--gm-card-solid);
+    border-color: rgba(220, 195, 205, 0.5);
+  }
 }
 .game-attachment-card:active {
   transform: scale(0.98);
@@ -446,15 +455,17 @@
 
 }
 
-.game-post-actions button:hover,
-.game-card-actions button:hover,
-.game-library-actions button:hover,
-.game-studio-actions button:hover,
-.game-modal-actions button:hover,
-.game-published-actions button:hover {
-  background: var(--gm-card-solid);
-  box-shadow: var(--gm-shadow-btn-hover);
-  border-color: var(--gm-border-dark);
+@media (hover: hover) and (pointer: fine) {
+  .game-post-actions button:hover,
+  .game-card-actions button:hover,
+  .game-library-actions button:hover,
+  .game-studio-actions button:hover,
+  .game-modal-actions button:hover,
+  .game-published-actions button:hover {
+    background: var(--gm-card-solid);
+    box-shadow: var(--gm-shadow-btn-hover);
+    border-color: var(--gm-border-dark);
+  }
 }
 
 .game-post-actions button.is-active {
@@ -485,14 +496,16 @@
   font-weight: var(--float-weight, 400);
 }
 
-.game-post-actions button.is-primary:hover,
-.game-card-actions button.is-primary:hover,
-.game-library-actions button.is-primary:hover,
-.game-studio-actions button.is-primary:hover,
-.game-modal-actions button.is-primary:hover {
-  background: linear-gradient(135deg, #d97591 0%, #c24d6a 100%);
-  box-shadow: var(--gm-shadow-primary);
-  transform: translateY(-1px);
+@media (hover: hover) and (pointer: fine) {
+  .game-post-actions button.is-primary:hover,
+  .game-card-actions button.is-primary:hover,
+  .game-library-actions button.is-primary:hover,
+  .game-studio-actions button.is-primary:hover,
+  .game-modal-actions button.is-primary:hover {
+    background: linear-gradient(135deg, #d97591 0%, #c24d6a 100%);
+    box-shadow: var(--gm-shadow-primary);
+    transform: translateY(-1px);
+  }
 }
 
 /* Danger Button */
@@ -502,9 +515,11 @@
   color: var(--c-icon);
   border-color: var(--gm-border-dark);
 }
-.game-library-actions button.is-danger:hover,
-.game-published-actions button.is-danger:hover {
-  background: var(--ui-press);
+@media (hover: hover) and (pointer: fine) {
+  .game-library-actions button.is-danger:hover,
+  .game-published-actions button.is-danger:hover {
+    background: var(--ui-press);
+  }
 }
 
 /* ===== Comments ===== */
@@ -706,9 +721,11 @@
   border: none;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
 }
-.game-comment-form button:hover {
-  background: #1a1416;
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.15);
+@media (hover: hover) and (pointer: fine) {
+  .game-comment-form button:hover {
+    background: #1a1416;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.15);
+  }
 }
 
 /* ===== Game Catalog Card (Discover) ===== */
@@ -861,9 +878,11 @@
   cursor: pointer;
   transition: all 0.3s ease;
 }
-.game-profile-panel button:hover {
-  background: var(--gm-card-solid);
-  border-color: rgba(255,255,255,0.8);
+@media (hover: hover) and (pointer: fine) {
+  .game-profile-panel button:hover {
+    background: var(--gm-card-solid);
+    border-color: rgba(255,255,255,0.8);
+  }
 }
 
 .game-studio-tabs {
@@ -1111,8 +1130,10 @@
   cursor: pointer;
   transition: all 0.3s;
 }
-.game-studio-check:hover {
-  background: var(--gm-card-solid);
+@media (hover: hover) and (pointer: fine) {
+  .game-studio-check:hover {
+    background: var(--gm-card-solid);
+  }
 }
 .game-studio-check input {
   width: 20px;
@@ -1215,8 +1236,10 @@
   cursor: pointer;
   transition: all 0.3s ease;
 }
-.game-editing-banner button:hover {
-  background: var(--gm-card-solid);
+@media (hover: hover) and (pointer: fine) {
+  .game-editing-banner button:hover {
+    background: var(--gm-card-solid);
+  }
 }
 
 .game-drafting-title {
@@ -1279,8 +1302,10 @@
   align-items: center;
   gap: 8px;
 }
-.game-html-import button:hover {
-  background: var(--gm-card-solid);
+@media (hover: hover) and (pointer: fine) {
+  .game-html-import button:hover {
+    background: var(--gm-card-solid);
+  }
 }
 .game-html-import span {
   font-size: calc(var(--type-help) * var(--app-text-scale, 1));
@@ -1390,10 +1415,12 @@
   cursor: pointer;
   transition: all 0.3s ease;
 }
-.game-modal-head button:hover {
-  background: var(--gm-card-solid);
-  color: var(--gm-text-main);
-  transform: scale(1.05);
+@media (hover: hover) and (pointer: fine) {
+  .game-modal-head button:hover {
+    background: var(--gm-card-solid);
+    color: var(--gm-text-main);
+    transform: scale(1.05);
+  }
 }
 
 .game-modal-cover {
@@ -1526,9 +1553,11 @@
   cursor: pointer;
   transition: all 0.3s ease;
 }
-.game-runtime-head button:hover {
-  background: var(--gm-card-solid);
-  transform: scale(1.05);
+@media (hover: hover) and (pointer: fine) {
+  .game-runtime-head button:hover {
+    background: var(--gm-card-solid);
+    transform: scale(1.05);
+  }
 }
 
 .game-runtime-permission-top {
@@ -1579,9 +1608,11 @@
   display: block;
 }
 
-.game-runtime-floating-back:hover {
-  background: rgba(255, 255, 255, 0.88);
-  transform: scale(1.04);
+@media (hover: hover) and (pointer: fine) {
+  .game-runtime-floating-back:hover {
+    background: rgba(255, 255, 255, 0.88);
+    transform: scale(1.04);
+  }
 }
 
 .game-runtime-floating-back:active {
@@ -2378,8 +2409,10 @@
   border-color: rgba(220, 53, 69, 0.18);
 }
 
-.game-modal-actions button.is-danger:hover {
-  background: rgba(220, 53, 69, 0.13);
+@media (hover: hover) and (pointer: fine) {
+  .game-modal-actions button.is-danger:hover {
+    background: rgba(220, 53, 69, 0.13);
+  }
 }
 
 .game-modal-actions button:disabled {
@@ -2541,10 +2574,15 @@
   transform: translateY(4px);
 }
 
-.game-profile-editor-avatar.has-image:hover em,
 .game-profile-editor-avatar.has-image:focus-visible em {
   opacity: 1;
   transform: translateY(0);
+}
+@media (hover: hover) and (pointer: fine) {
+  .game-profile-editor-avatar.has-image:hover em {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .game-profile-editor label {
@@ -3593,10 +3631,12 @@
   font-weight: var(--float-weight, 400);
 }
 
-.game-hub-scroll--page button.game-soft-wide-button:hover {
-  border-color: rgba(127, 102, 199, 0.24);
-  background: var(--gm-card-solid);
-  box-shadow: var(--gm-shadow-glass);
+@media (hover: hover) and (pointer: fine) {
+  .game-hub-scroll--page button.game-soft-wide-button:hover {
+    border-color: rgba(127, 102, 199, 0.24);
+    background: var(--gm-card-solid);
+    box-shadow: var(--gm-shadow-glass);
+  }
 }
 
 .game-hub-scroll--page .game-publish-actions-panel {
@@ -4009,10 +4049,12 @@
   transition: transform 160ms ease, box-shadow 160ms ease;
 }
 
-.game-modal-card--detail .game-modal-title-action:hover {
-  background: var(--gm-card-solid);
-  color: var(--gm-violet);
-  box-shadow: var(--gm-shadow-glass);
+@media (hover: hover) and (pointer: fine) {
+  .game-modal-card--detail .game-modal-title-action:hover {
+    background: var(--gm-card-solid);
+    color: var(--gm-violet);
+    box-shadow: var(--gm-shadow-glass);
+  }
 }
 
 .game-modal-card--detail .game-modal-title-action.is-primary {
@@ -4021,10 +4063,12 @@
   box-shadow: var(--gm-shadow-primary);
 }
 
-.game-modal-card--detail .game-modal-title-action.is-primary:hover {
-  background: var(--gm-action-fill);
-  color: #fff;
-  box-shadow: var(--gm-shadow-primary);
+@media (hover: hover) and (pointer: fine) {
+  .game-modal-card--detail .game-modal-title-action.is-primary:hover {
+    background: var(--gm-action-fill);
+    color: #fff;
+    box-shadow: var(--gm-shadow-primary);
+  }
 }
 
 .game-modal-card--detail .game-modal-title-action:active {

@@ -1412,7 +1412,7 @@ export function MascotFloat() {
           line-height: 1;
           transition: background 0.15s;
         }
-        .mascot-nine-close:hover { background: rgba(255,255,255,0.14); }
+        @media (hover: hover) and (pointer: fine) { .mascot-nine-close:hover { background: rgba(255,255,255,0.14); } }
 
         .mascot-nine-progress {
           display: grid;
@@ -1440,10 +1440,10 @@ export function MascotFloat() {
           cursor: pointer;
           transition: background 0.15s, color 0.15s;
         }
-        .mascot-nine-chip:hover {
+        @media (hover: hover) and (pointer: fine) { .mascot-nine-chip:hover {
           background: rgba(255,255,255,0.08);
           color: rgba(255,255,255,0.75);
-        }
+        } }
         .mascot-nine-chip.is-active {
           background: rgba(173,204,238,0.22);
           color: rgba(255,255,255,0.95);
@@ -1723,13 +1723,13 @@ export function MascotFloat() {
           cursor: pointer;
           transition: filter 0.15s, background 0.15s;
         }
-        .mascot-nine-btn:hover { background: rgba(255,255,255,0.14); }
+        @media (hover: hover) and (pointer: fine) { .mascot-nine-btn:hover { background: rgba(255,255,255,0.14); } }
         .mascot-nine-btn-primary {
           background: linear-gradient(180deg, #5d7ea6, #4a6a92);
           color: #fff;
           box-shadow: 0 5px 16px rgba(20,32,50,0.3);
         }
-        .mascot-nine-btn-primary:hover { filter: brightness(1.06); background: linear-gradient(180deg, #5d7ea6, #4a6a92); }
+        @media (hover: hover) and (pointer: fine) { .mascot-nine-btn-primary:hover { filter: brightness(1.06); background: linear-gradient(180deg, #5d7ea6, #4a6a92); } }
         @media (max-width: 380px) {
           .mascot-nine-dialog {
             padding: 14px;
@@ -1867,9 +1867,9 @@ export function MascotFloat() {
           justify-content: center;
           overflow: hidden;
         }
-        .mascot-chat-attach:hover:not([aria-disabled="true"]) {
+        @media (hover: hover) and (pointer: fine) { .mascot-chat-attach:hover:not([aria-disabled="true"]) {
           background: var(--mascot-btn-active, var(--msc-fill-strong));
-        }
+        } }
         .mascot-chat-attach[aria-disabled="true"] {
           opacity: 0.3;
           cursor: not-allowed;
@@ -1974,9 +1974,9 @@ export function MascotFloat() {
           opacity: 0.4;
           transition: opacity 0.15s;
         }
-        .mascot-drawer-handle:hover {
+        @media (hover: hover) and (pointer: fine) { .mascot-drawer-handle:hover {
           opacity: 0.8;
-        }
+        } }
         .mascot-drawer-handle-bar {
           width: 36px;
           height: 4px;

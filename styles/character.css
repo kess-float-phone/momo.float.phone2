@@ -627,8 +627,8 @@ section:has(.phone-shell[data-app="characters"]) + .phone-shell-notice {
     .cs-sheet, .wt-paper { animation: cs-up .26s cubic-bezier(.22, .8, .24, 1); }
     .cs-scrim[data-top] .cs-sheet { animation-name: cs-down; }
     .cs-scrim[data-closing] { pointer-events: none; }
-    .cs-scrim[data-closing]::before { opacity: 0; transition: opacity .17s ease-in; }
-    .cs-scrim[data-closing] .cs-sheet { opacity: 0; transform: translateY(18px); transition: transform .17s ease-in, opacity .17s ease-in; }
+    .cs-scrim[data-closing]::before { opacity: 0; transition: opacity .17s ease-out; }
+    .cs-scrim[data-closing] .cs-sheet { opacity: 0; transform: translateY(18px); transition: transform .17s ease-out, opacity .17s ease-out; }
     .cs-scrim[data-top][data-closing] .cs-sheet { transform: translateY(-10px); }
     /* 進檔案：照片從首頁的位置移過來（usePortraitFly），卡片跟著依序浮現 */
     .cs-file > :not(.cs-hero), .cs-hero > :not(.cs-portrait) { animation: cs-rise .34s cubic-bezier(.22, .8, .24, 1) backwards; }

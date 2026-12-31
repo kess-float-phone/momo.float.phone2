@@ -1,5 +1,6 @@
 "use client";
 
+import { firstChar } from "@/lib/first-char";
 import { settleChatMemory } from "@/lib/chat-memory-settle";
 import { isCallEndMarker, isCallStartMarker } from "@/lib/call-marker";
 import { useState, useRef, useEffect, useCallback, useMemo } from "react";
@@ -811,7 +812,7 @@ export function VoiceCallScreen({ session, character, onEnd, onConnect, initiato
                                 />
                             ) : (
                                 <span className="call-initial ts-48 text-[var(--c-icon)]">
-                                    {character.name?.[0] || "?"}
+                                    {firstChar(character.name) || "?"}
                                 </span>
                             )}
                         </div>

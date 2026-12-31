@@ -1,5 +1,6 @@
 "use client";
 
+import { firstChar } from "@/lib/first-char";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import { AlertCircle, Camera, ChevronDown, Image, Info, Plus, Power, RefreshCw, ScanFace, Sparkles, Trash2, Upload } from "lucide-react";
 import type { ImageGenerationSettings as ImageGenerationSettingsType, NovelAiPreset, OpenAiImagePreset } from "@/lib/settings-types";
@@ -1171,7 +1172,7 @@ export function ImageGenerationSettings() {
                                             <img src={character.avatar} alt="" className="h-full w-full object-cover" />
                                         ) : (
                                             <span className="flex h-full w-full items-center justify-center ts-13 text-[var(--c-icon)]">
-                                                {character.name.slice(0, 1)}
+                                                {firstChar(character.name)}
                                             </span>
                                         )}
                                     </span>

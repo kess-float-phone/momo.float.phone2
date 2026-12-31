@@ -221,6 +221,7 @@
 .strategy-label span { color: var(--strategy-soft); font-size: var(--art-small); letter-spacing: 0; }
 .strategy-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .strategy-chip { min-height: 44px; min-width: 52px; max-width: 100%; padding: 6px 17px; border: 1px solid var(--strategy-line); border-radius: 22px; background: var(--strategy-fill); color: var(--strategy-ink); font-size: calc(14px * var(--app-text-scale, 1)); cursor: pointer; overflow-wrap: anywhere; }
+.strategy-chip-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .strategy-chip[aria-checked="true"] { border-color: var(--strategy-blush); background: var(--strategy-press); color: var(--strategy-rose); }
 .strategy-empty { margin: 34vh 25px 0; text-align: center; font-size: var(--art-body); line-height: 1.8; }
 

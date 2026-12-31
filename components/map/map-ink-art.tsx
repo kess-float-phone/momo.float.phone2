@@ -1,4 +1,5 @@
 "use client";
+import { firstChar } from "@/lib/first-char";
 import { useEffect, useLayoutEffect, useMemo, useState, type MouseEvent, type RefObject } from "react";
 import type { MapWorld } from "@/lib/map-types";
 import { drawInkScene, handDrawnRoute, house, parsePolylines, travelledRoutes } from "@/lib/map-ink";
@@ -320,7 +321,7 @@ export function InkMap({ world, view, frame, currentNodeId, goalId, visited = []
                     {m.avatar ? (<>
                       <clipPath id={id}><circle cx={cx} cy={y} r={11} /></clipPath>
                       <image href={m.avatar} x={cx - 11} y={y - 11} width={22} height={22} clipPath={`url(#${id})`} preserveAspectRatio="xMidYMid slice" />
-                    </>) : <text className="ink-initial" x={cx} y={y + 4.2} textAnchor="middle" fontSize={12}>{Array.from(m.name)[0]}</text>}
+                    </>) : <text className="ink-initial" x={cx} y={y + 4.2} textAnchor="middle" fontSize={12}>{firstChar(m.name)}</text>}
                   </g>
                 );
               })}

@@ -2,6 +2,7 @@
 // Hot / latest sorting, floor replies, pagination, posting (requires login).
 "use client";
 
+import { firstChar } from "@/lib/first-char";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
     getSongCommentPage, getFloorComments, postSongComment,
@@ -231,7 +232,7 @@ function CommentItem({ comment, songId, resType = 0 }: { comment: NeteaseComment
     return (
         <div className="mcmt-item">
             <div className="mcmt-ava">
-                {comment.avatarUrl ? <img src={comment.avatarUrl} alt="" /> : <span>{Array.from(comment.userName)[0]}</span>}
+                {comment.avatarUrl ? <img src={comment.avatarUrl} alt="" /> : <span>{firstChar(comment.userName)}</span>}
             </div>
             <div className="mcmt-body">
                 <div className="mcmt-name">{comment.userName}</div>

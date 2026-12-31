@@ -4,6 +4,7 @@
 // 酒櫃（十類材料 TAG + 瀑布與列表）/ 對局（酒局記錄）。
 // 視覺：晨光窗邊的一杯酒，底圖與杯子在 public/art/mixology，樣式見 styles/mixology.css。
 
+import { firstChar } from "@/lib/first-char";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
     Archive, MoveRight, ChevronDown, ChevronLeft, Copy, Download, ImageDown, MoreHorizontal, Pencil, Play, Plug, Plus, RefreshCw, Share2, SlidersHorizontal, Trash2, Upload, X } from "lucide-react";
@@ -884,7 +885,7 @@ export function MixologyApp({ onClose, onBusyChange }: { onClose: () => void; on
                                             // eslint-disable-next-line @next/next/no-img-element
                                             <img className="mix-session-ava" src={card.cover} alt={session.charName} />
                                         ) : (
-                                            <div className="mix-session-ava-fallback">{session.charName.slice(0, 1)}</div>
+                                            <div className="mix-session-ava-fallback">{firstChar(session.charName)}</div>
                                         )}
                                         <div className="mix-session-info">
                                             <div className="mix-session-name">{session.charName} · {session.recipe.name}</div>

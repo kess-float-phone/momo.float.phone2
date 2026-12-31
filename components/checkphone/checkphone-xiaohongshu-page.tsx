@@ -1,5 +1,6 @@
 "use client";
 
+import { firstChar } from "@/lib/first-char";
 import { CHECKPHONE_EMPTY_HINT } from "@/lib/checkphone-config";
 import { Bookmark as EmptyMark } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type TouchEvent, type UIEvent, type WheelEvent } from "react";
@@ -56,13 +57,6 @@ function loadReadThreadIds(characterId: string, snapshotUpdatedAt: string): Set<
 function saveReadThreadIds(characterId: string, snapshotUpdatedAt: string, ids: Set<string>): void {
   if (typeof window === "undefined" || !snapshotUpdatedAt) return;
   kvSet(getReadThreadsStorageKey(characterId, snapshotUpdatedAt), JSON.stringify([...ids]));
-}
-
-const segmenter = typeof Intl !== "undefined" && "Segmenter" in Intl ? new Intl.Segmenter() : null;
-
-/** 第一個完整的字；表情不切成半個 */
-function firstChar(text: string): string {
-  return (segmenter ? segmenter.segment(text)[Symbol.iterator]().next().value?.segment : Array.from(text)[0]) ?? "";
 }
 
 function formatCount(count: number): string {

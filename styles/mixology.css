@@ -1397,8 +1397,10 @@
     transition: opacity 0.15s;
 }
 
-.mix-turn-actions:hover {
-    opacity: 0.8;
+@media (hover: hover) and (pointer: fine) {
+  .mix-turn-actions:hover {
+      opacity: 0.8;
+  }
 }
 
 .mix-turn-actions[data-align="right"] {

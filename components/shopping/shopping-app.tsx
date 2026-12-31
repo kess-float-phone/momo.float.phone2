@@ -1,5 +1,6 @@
 "use client";
 
+import { firstChar } from "@/lib/first-char";
 import type { CSSProperties } from "react";
 import "@/styles/shopping.css";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
@@ -1968,7 +1969,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
                     }}
                   >
                     <span className="shop-choice-icon">
-                      {target.avatar ? <img src={target.avatar} alt="" /> : target.name.slice(0, 1)}
+                      {target.avatar ? <img src={target.avatar} alt="" /> : firstChar(target.name)}
                     </span>
                     <span className="shop-choice-copy">
                       <strong>{target.name}</strong>

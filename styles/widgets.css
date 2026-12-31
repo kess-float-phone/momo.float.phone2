@@ -1050,9 +1050,11 @@
   height: 134px;
 }
 
-.wm-preview-widget:hover {
-  outline: 2px solid rgba(255, 255, 255, 0.4);
-  outline-offset: 1px;
+@media (hover: hover) and (pointer: fine) {
+  .wm-preview-widget:hover {
+    outline: 2px solid rgba(255, 255, 255, 0.4);
+    outline-offset: 1px;
+  }
 }
 
 .wm-preview-widget-delete {
@@ -1503,8 +1505,10 @@
   background: var(--c-input);
 }
 
-.wp-card:hover {
-  border-color: var(--c-panel-border);
+@media (hover: hover) and (pointer: fine) {
+  .wp-card:hover {
+    border-color: var(--c-panel-border);
+  }
 }
 
 .wp-card-active {
@@ -1603,8 +1607,10 @@
   transition: border-color 120ms ease, box-shadow 120ms ease;
 }
 
-.is-frame:hover {
-  border-color: var(--c-icon-active);
+@media (hover: hover) and (pointer: fine) {
+  .is-frame:hover {
+    border-color: var(--c-icon-active);
+  }
 }
 
 .is-frame[data-skinned] {
@@ -1655,9 +1661,13 @@
   transition: border-color 120ms ease;
 }
 
-.is-dock-preview:hover { border-color: var(--c-icon-active); }
+@media (hover: hover) and (pointer: fine) {
+  .is-dock-preview:hover { border-color: var(--c-icon-active); }
+}
 .is-dock-preview[data-skinned] { border: none; }
-.is-dock-preview:hover .ui-card-delete { opacity: 1; }
+@media (hover: hover) and (pointer: fine) {
+  .is-dock-preview:hover .ui-card-delete { opacity: 1; }
+}
 
 .is-dock-preview-img {
   width: 100%;
@@ -2351,9 +2361,11 @@
   opacity: .8;
 }
 
-.wg-mood-bubble:hover {
-  transform: translateY(-1px);
-  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+@media (hover: hover) and (pointer: fine) {
+  .wg-mood-bubble:hover {
+    transform: translateY(-1px);
+    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
 }
 
 /* ══════════════════════════════════════════

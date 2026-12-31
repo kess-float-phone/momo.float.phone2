@@ -1,5 +1,6 @@
 "use client";
 
+import { firstChar } from "@/lib/first-char";
 import { useState, useCallback, useEffect, useRef } from "react";
 import dynamic from "next/dynamic";
 import ModelPalette from "./ModelPalette";
@@ -404,7 +405,7 @@ export default function WorldBuilder() {
               <div className="wb-avatar-card-photo">
                 {card?.avatar
                   ? <img src={card.avatar} alt="" />
-                  : <span>{Array.from(card?.name || "?")[0]}</span>}
+                  : <span>{firstChar(card?.name || "?")}</span>}
               </div>
               <div className="wb-avatar-card-name">{card?.name || "未知角色"}</div>
               <p className="wb-avatar-card-brief">

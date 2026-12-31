@@ -1,5 +1,6 @@
 "use client";
 
+import { firstChar } from "@/lib/first-char";
 import { contentForApps } from "@/lib/retracted-messages";
 import { useKeyboardFit } from "@/components/ui/use-keyboard-fit";
 import { answerCall } from "@/lib/char-calls";
@@ -4609,7 +4610,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
                       <img src={incomingCall.charAvatar} alt="" className="incoming-call-bar-avatar" />
                     ) : (
                       <span className="incoming-call-bar-avatar incoming-call-bar-avatar-fallback">
-                        {incomingCall.charName[0] || "?"}
+                        {firstChar(incomingCall.charName) || "?"}
                       </span>
                     )}
                     <div className="incoming-call-bar-text">
@@ -4692,7 +4693,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
                       <img src={chatMessageNotice.avatar} alt="" className="chat-message-notice-avatar" />
                     ) : (
                       <span className="chat-message-notice-avatar chat-message-notice-avatar-fallback">
-                        {Array.from(chatMessageNotice.title)[0] || "消"}
+                        {firstChar(chatMessageNotice.title) || "消"}
                       </span>
                     )}
                     <div className="chat-message-notice-text">

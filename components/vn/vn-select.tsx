@@ -1,5 +1,6 @@
 "use client";
 
+import { firstChar } from "@/lib/first-char";
 import { useMemo, useState, useRef, useLayoutEffect, useSyncExternalStore } from "react";
 import { ChevronDown, ImagePlus } from "lucide-react";
 import { BackIcon, MoreIcon } from "./vn-ui";
@@ -161,7 +162,7 @@ export function VnSelect({ onClose, onSelect, vnTheme, onThemeChange, onOpenAsse
                   onClick={() => handleSelect(char.id)}>
                   <span className="vns-strip-bg" data-sky={!char.avatar || undefined}
                     style={char.avatar ? { backgroundImage: `url("${char.avatar}")` } : undefined}>
-                    {!char.avatar && <span className="vns-monogram" aria-hidden="true">{Array.from(char.name)[0]}</span>}
+                    {!char.avatar && <span className="vns-monogram" aria-hidden="true">{firstChar(char.name)}</span>}
                   </span>
                   <span className="vns-strip-info">
                     <span className="vns-strip-name"><span>{char.name}</span><span className="vns-index" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span></span>

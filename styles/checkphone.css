@@ -1961,8 +1961,10 @@
   height: 60%;
 }
 
-.cp-icon-btn:hover {
-  background: rgba(0, 0, 0, 0.05);
+@media (hover: hover) and (pointer: fine) {
+  .cp-icon-btn:hover {
+    background: rgba(0, 0, 0, 0.05);
+  }
 }
 
 .cp-notes-body-scroll {
@@ -2129,11 +2131,13 @@
   box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.05), 0 2px 8px rgba(0, 0, 0, 0.2);
 }
 
-.cp-messages-module .cp-float-back:hover,
-.cp-messages-module .cp-float-refresh:hover,
-.cp-messages-module .cp-float-clear:hover {
-  background: rgba(50, 50, 56, 0.45);
-  border-color: rgba(255, 255, 255, 0.2);
+@media (hover: hover) and (pointer: fine) {
+  .cp-messages-module .cp-float-back:hover,
+  .cp-messages-module .cp-float-refresh:hover,
+  .cp-messages-module .cp-float-clear:hover {
+    background: rgba(50, 50, 56, 0.45);
+    border-color: rgba(255, 255, 255, 0.2);
+  }
 }
 
 .cp-messages-module .cp-float-back:active,
@@ -2638,7 +2642,9 @@
   display: flex; align-items: center; justify-content: center;
   cursor: pointer; box-shadow: 0 2px 4px rgba(0,0,0,0.02);
 }
-.cp-unified-btn:hover { background: #fafafa; }
+@media (hover: hover) and (pointer: fine) {
+  .cp-unified-btn:hover { background: #fafafa; }
+}
 .cp-unified-btn--danger { color: #ef4444; }
 
 .cp-unified-title-stack { display: flex; flex-direction: column; align-items: center; gap: 4px; flex: 1; min-width: 0; padding: 0 8px; }
@@ -2694,7 +2700,9 @@
   border-radius: 2px; position: relative; z-index: 1; transition: all 0.2s;
   box-shadow: 1px 2px 4px rgba(0,0,0,0.06);
 }
-.cp-folder-tab:hover { background: #dfdfe4; color: #444; }
+@media (hover: hover) and (pointer: fine) {
+  .cp-folder-tab:hover { background: #dfdfe4; color: #444; }
+}
 .cp-folder-tab.active { 
   background: #ffffff; color: #111; font-weight: var(--float-weight, 400); font-size: calc(var(--type-help) * var(--app-text-scale, 1));
   z-index: 2; box-shadow: 2px 4px 8px rgba(0,0,0,0.12); 
@@ -3026,9 +3034,11 @@
   box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.05), 0 2px 8px rgba(0, 0, 0, 0.2);
 }
 
-.cp-cyber-btn:hover {
-  background: rgba(50, 50, 56, 0.45);
-  border-color: rgba(255, 255, 255, 0.2);
+@media (hover: hover) and (pointer: fine) {
+  .cp-cyber-btn:hover {
+    background: rgba(50, 50, 56, 0.45);
+    border-color: rgba(255, 255, 255, 0.2);
+  }
 }
 
 .cp-cyber-btn:active {
@@ -3073,10 +3083,12 @@
   margin-right: 22px;
 }
 
-.cp-app-searchbar:hover {
-  background: rgba(255, 255, 255, 0.28);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-  color: #ffffff;
+@media (hover: hover) and (pointer: fine) {
+  .cp-app-searchbar:hover {
+    background: rgba(255, 255, 255, 0.28);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    color: #ffffff;
+  }
 }
 
 .cp-app-searchbar:active {
@@ -3605,8 +3617,10 @@
   text-transform: uppercase;
 }
 
-.cp-phone-tab:hover {
-  color: rgba(255, 255, 255, 0.85);
+@media (hover: hover) and (pointer: fine) {
+  .cp-phone-tab:hover {
+    color: rgba(255, 255, 255, 0.85);
+  }
 }
 
 .cp-phone-tab.is-active {
@@ -3765,8 +3779,10 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   transition: background-color 180ms ease;
 }
 
-.cp-shopping-settings-prompt-head:hover {
-  background: #e6e8eb;
+@media (hover: hover) and (pointer: fine) {
+  .cp-shopping-settings-prompt-head:hover {
+    background: #e6e8eb;
+  }
 }
 
 .cp-shopping-settings-prompt-head > span {
@@ -6133,9 +6149,6 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   -webkit-tap-highlight-color: transparent;
 }
 
-.cp-xhs-appbar .cp-float-back:hover,
-.cp-xhs-appbar .cp-float-refresh:hover,
-.cp-xhs-appbar .cp-float-clear:hover,
 .cp-xhs-appbar .cp-float-back:active,
 .cp-xhs-appbar .cp-float-refresh:active,
 .cp-xhs-appbar .cp-float-clear:active,
@@ -6150,6 +6163,17 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   box-shadow: none !important;
+}
+@media (hover: hover) and (pointer: fine) {
+  .cp-xhs-appbar .cp-float-back:hover,
+  .cp-xhs-appbar .cp-float-refresh:hover,
+  .cp-xhs-appbar .cp-float-clear:hover {
+    background: transparent !important;
+    background-color: transparent !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    box-shadow: none !important;
+  }
 }
 
 .cp-xhs-status {
@@ -9928,8 +9952,10 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   transform: scale(0.985);
 }
 
-.cp-music-playlist-card:hover {
-  border-color: hsl(var(--cp-music-purple) / 0.25);
+@media (hover: hover) and (pointer: fine) {
+  .cp-music-playlist-card:hover {
+    border-color: hsl(var(--cp-music-purple) / 0.25);
+  }
 }
 
 .cp-music-playlist-grid--stacked .cp-music-playlist-card {
@@ -13210,8 +13236,10 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   transition: all 0.2s;
 }
 
-.cp-ledger-btn:hover {
-  color: #d4af37;
+@media (hover: hover) and (pointer: fine) {
+  .cp-ledger-btn:hover {
+    color: #d4af37;
+  }
 }
 
 .cp-ledger-icon {
@@ -13285,8 +13313,10 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   transition: opacity 0.2s;
 }
 
-.cp-premium-activity-card:hover {
-  opacity: 0.7;
+@media (hover: hover) and (pointer: fine) {
+  .cp-premium-activity-card:hover {
+    opacity: 0.7;
+  }
 }
 
 .cp-activity-icon {
@@ -15663,9 +15693,13 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   background: transparent;
 }
 
-.cp-x-icon-button:hover,
 .cp-x-icon-button:focus {
   background: rgba(15, 20, 25, 0.08);
+}
+@media (hover: hover) and (pointer: fine) {
+  .cp-x-icon-button:hover {
+    background: rgba(15, 20, 25, 0.08);
+  }
 }
 
 .cp-x-icon-button:disabled,
@@ -15926,9 +15960,13 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   transition: background 160ms ease;
 }
 
-.cp-x-tweet:hover,
 .cp-x-tweet:focus {
   background: #f7f9f9;
+}
+@media (hover: hover) and (pointer: fine) {
+  .cp-x-tweet:hover {
+    background: #f7f9f9;
+  }
 }
 
 .cp-x-tweet-avatar {
@@ -16250,9 +16288,13 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   transition: transform 160ms ease, background 160ms ease, opacity 160ms ease;
 }
 
-.cp-reddit-empty-icon:hover,
 .cp-reddit-empty-icon:focus {
   background: rgba(15, 20, 25, 0.08);
+}
+@media (hover: hover) and (pointer: fine) {
+  .cp-reddit-empty-icon:hover {
+    background: rgba(15, 20, 25, 0.08);
+  }
 }
 
 .cp-reddit-empty-icon:active {
@@ -17956,12 +17998,14 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.02);
 }
 
-.cp-cyber-btn:hover,
-.cp-messages-module .cp-float-back:hover,
-.cp-messages-module .cp-float-refresh:hover,
-.cp-messages-module .cp-float-clear:hover {
-  background: #fafafa;
-  border-color: #e0e0e0;
+@media (hover: hover) and (pointer: fine) {
+  .cp-cyber-btn:hover,
+  .cp-messages-module .cp-float-back:hover,
+  .cp-messages-module .cp-float-refresh:hover,
+  .cp-messages-module .cp-float-clear:hover {
+    background: #fafafa;
+    border-color: #e0e0e0;
+  }
 }
 
 .cp-cyber-btn:active,
@@ -17990,11 +18034,17 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   box-shadow: 1px 2px 4px rgba(0, 0, 0, 0.3), inset 0 1px 1px rgba(255, 255, 255, 0.15);
 }
 
-.cp-app-searchbar:hover,
 .cp-app-searchbar:active {
   background: #111111;
   color: #fdfdfd;
   box-shadow: 1px 2px 4px rgba(0, 0, 0, 0.3), inset 0 1px 1px rgba(255, 255, 255, 0.15);
+}
+@media (hover: hover) and (pointer: fine) {
+  .cp-app-searchbar:hover {
+    background: #111111;
+    color: #fdfdfd;
+    box-shadow: 1px 2px 4px rgba(0, 0, 0, 0.3), inset 0 1px 1px rgba(255, 255, 255, 0.15);
+  }
 }
 
 .cp-app-searchbar-input::placeholder {
@@ -18289,8 +18339,10 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   color: #8b8b87;
 }
 
-.cp-phone-tab:hover {
-  color: #444441;
+@media (hover: hover) and (pointer: fine) {
+  .cp-phone-tab:hover {
+    color: #444441;
+  }
 }
 
 .cp-phone-tab.is-active {

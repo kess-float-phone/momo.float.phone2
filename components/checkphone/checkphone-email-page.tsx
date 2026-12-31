@@ -1,5 +1,6 @@
 "use client";
 
+import { firstChar } from "@/lib/first-char";
 import { CHECKPHONE_EMPTY_HINT } from "@/lib/checkphone-config";
 import { Mail as EmptyMark } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -246,7 +247,7 @@ export function CheckPhoneEmailPage({ character, onBack }: CheckPhoneEmailPagePr
                       style={{ animationDelay: `${index * 0.03}s` }}
                     >
                       <div className="cp-email-item-avatar" style={avatarStyle}>
-                        {[...email.senderName][0]?.toUpperCase()}
+                        {firstChar(email.senderName).toUpperCase()}
                       </div>
                       <div className="cp-email-item-content">
                         <div className="cp-email-item-header">
@@ -322,7 +323,7 @@ export function CheckPhoneEmailPage({ character, onBack }: CheckPhoneEmailPagePr
 
             <div className="cp-email-detail-sender-row">
               <div className="cp-email-item-avatar" style={{ background: getAvatarColor(activeEmail.senderName), color: "#fff" }}>
-                {[...activeEmail.senderName][0]?.toUpperCase()}
+                {firstChar(activeEmail.senderName).toUpperCase()}
               </div>
               <div className="cp-email-detail-sender-info">
                 <div className="cp-email-sender-name-line">

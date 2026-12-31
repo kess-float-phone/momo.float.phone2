@@ -1,4 +1,5 @@
 "use client";
+import { firstChar } from "@/lib/first-char";
 import { firstChatApi } from "@/lib/chat-api-configs";
 import { useState, useMemo, useEffect } from "react";
 import "./map.css";
@@ -519,7 +520,7 @@ export default function MapLobby({ onClose, onStartGame }: Props) {
                     return (
                       <button key={ch.id} type="button" aria-pressed={active} onClick={() => toggleChar(ch.id)}>
                         <span className="adv-face" style={ch.avatar ? { backgroundImage: `url(${ch.avatar})` } : undefined}>
-                          {ch.avatar ? null : Array.from(ch.name)[0]}
+                          {ch.avatar ? null : firstChar(ch.name)}
                           {active && <Check aria-hidden="true" size={12} strokeWidth={2.4} />}
                         </span>
                         <small>{ch.name}</small>

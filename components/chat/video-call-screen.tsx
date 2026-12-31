@@ -1,5 +1,6 @@
 "use client";
 
+import { firstChar } from "@/lib/first-char";
 import { settleChatMemory } from "@/lib/chat-memory-settle";
 import { isCallEndMarker, isCallStartMarker } from "@/lib/call-marker";
 import { useState, useRef, useEffect, useCallback, useMemo } from "react";
@@ -792,7 +793,7 @@ export function VideoCallScreen({ session, character, onEnd, onConnect, initiato
                     />
                 ) : (
                     <div className="call-initial-disc w-[150px] h-[150px] rounded-full bg-[#333] flex items-center justify-center">
-                        <span className="call-initial ts-60 text-[var(--c-icon)]">{character.name?.[0] || "?"}</span>
+                        <span className="call-initial ts-60 text-[var(--c-icon)]">{firstChar(character.name) || "?"}</span>
                     </div>
                 )}
             </div>
@@ -809,7 +810,7 @@ export function VideoCallScreen({ session, character, onEnd, onConnect, initiato
                     character.avatar ? (
                         <img src={character.avatar} alt={character.name} className="w-full h-full object-cover" />
                     ) : (
-                        <span className="ts-18 text-[var(--c-icon)]">{character.name?.[0] || "?"}</span>
+                        <span className="ts-18 text-[var(--c-icon)]">{firstChar(character.name) || "?"}</span>
                     )
                 ) : cameraEnabled ? (
                     <video

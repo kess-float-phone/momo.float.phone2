@@ -46,9 +46,11 @@
   transition: all 0.25s;
 }
 
-.wb-topbar-btn:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.15);
-  color: rgba(255, 255, 255, 0.9);
+@media (hover: hover) and (pointer: fine) {
+  .wb-topbar-btn:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.15);
+    color: rgba(255, 255, 255, 0.9);
+  }
 }
 
 .wb-topbar-btn:disabled {
@@ -413,11 +415,13 @@
   flex-shrink: 0;
 }
 
-.wb-model-item:hover {
-  background: rgba(255, 255, 255, 0.1);
-  border-color: rgba(255, 255, 255, 0.15);
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+@media (hover: hover) and (pointer: fine) {
+  .wb-model-item:hover {
+    background: rgba(255, 255, 255, 0.1);
+    border-color: rgba(255, 255, 255, 0.15);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  }
 }
 
 .wb-model-thumb {
@@ -521,9 +525,11 @@
   transition: all 0.2s;
 }
 
-.wb-gen-input button:hover,
-.wb-upload-btn:hover {
-  background: rgba(255, 255, 255, 0.18);
+@media (hover: hover) and (pointer: fine) {
+  .wb-gen-input button:hover,
+  .wb-upload-btn:hover {
+    background: rgba(255, 255, 255, 0.18);
+  }
 }
 
 .wb-gen-input button:disabled,
@@ -586,8 +592,10 @@
   justify-content: center;
 }
 
-.wb-float-close:hover {
-  color: rgba(255, 120, 100, 1);
+@media (hover: hover) and (pointer: fine) {
+  .wb-float-close:hover {
+    color: rgba(255, 120, 100, 1);
+  }
 }
 
 .wb-float-section {
@@ -665,9 +673,11 @@
   transition: all 0.2s;
 }
 
-.wb-rotate-btn:hover {
-  background: rgba(255, 255, 255, 0.12);
-  color: rgba(255, 255, 255, 0.85);
+@media (hover: hover) and (pointer: fine) {
+  .wb-rotate-btn:hover {
+    background: rgba(255, 255, 255, 0.12);
+    color: rgba(255, 255, 255, 0.85);
+  }
 }
 
 .wb-scale-lock {
@@ -709,8 +719,10 @@
   transition: all 0.2s;
 }
 
-.wb-array-toggle:hover {
-  background: rgba(255, 255, 255, 0.1);
+@media (hover: hover) and (pointer: fine) {
+  .wb-array-toggle:hover {
+    background: rgba(255, 255, 255, 0.1);
+  }
 }
 
 .wb-array-panel {
@@ -767,8 +779,10 @@
   transition: all 0.2s;
 }
 
-.wb-array-apply:hover {
-  background: rgba(255, 255, 255, 0.18);
+@media (hover: hover) and (pointer: fine) {
+  .wb-array-apply:hover {
+    background: rgba(255, 255, 255, 0.18);
+  }
 }
 
 .wb-delete-btn {
@@ -784,9 +798,11 @@
   transition: all 0.2s;
 }
 
-.wb-delete-btn:hover {
-  background: rgba(255, 100, 80, 0.15);
-  color: rgba(255, 120, 100, 1);
+@media (hover: hover) and (pointer: fine) {
+  .wb-delete-btn:hover {
+    background: rgba(255, 100, 80, 0.15);
+    color: rgba(255, 120, 100, 1);
+  }
 }
 
 /* ── 彈窗（毛玻璃） ── */
@@ -888,8 +904,10 @@
   transition: all 0.2s;
 }
 
-.wb-modal-btn:hover {
-  background: rgba(255, 255, 255, 0.15);
+@media (hover: hover) and (pointer: fine) {
+  .wb-modal-btn:hover {
+    background: rgba(255, 255, 255, 0.15);
+  }
 }
 
 .wb-modal-btn:disabled {
@@ -903,8 +921,10 @@
   border-color: rgba(100, 180, 255, 0.25);
 }
 
-.wb-modal-primary:hover {
-  background: rgba(100, 180, 255, 0.3);
+@media (hover: hover) and (pointer: fine) {
+  .wb-modal-primary:hover {
+    background: rgba(100, 180, 255, 0.3);
+  }
 }
 
 .wb-modal-progress {
@@ -1081,8 +1101,10 @@
   box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.3);
 }
 
-.wb-theme-btn:hover {
-  border-color: rgba(255, 255, 255, 0.4);
+@media (hover: hover) and (pointer: fine) {
+  .wb-theme-btn:hover {
+    border-color: rgba(255, 255, 255, 0.4);
+  }
 }
 
 /* ── 淺色主題覆蓋 ── */
@@ -1093,9 +1115,11 @@
   backdrop-filter: blur(30px);
 }
 
-.wb-light .wb-topbar-btn:hover:not(:disabled) {
-  background: rgba(0, 0, 0, 0.12);
-  color: rgba(62, 50, 42, 0.95);
+@media (hover: hover) and (pointer: fine) {
+  .wb-light .wb-topbar-btn:hover:not(:disabled) {
+    background: rgba(0, 0, 0, 0.12);
+    color: rgba(62, 50, 42, 0.95);
+  }
 }
 
 .wb-light .wb-bottom-bar {
@@ -1137,9 +1161,11 @@
   border-color: rgba(0, 0, 0, 0.08);
 }
 
-.wb-light .wb-model-item:hover {
-  background: rgba(255, 255, 255, 0.8);
-  border-color: rgba(0, 0, 0, 0.15);
+@media (hover: hover) and (pointer: fine) {
+  .wb-light .wb-model-item:hover {
+    background: rgba(255, 255, 255, 0.8);
+    border-color: rgba(0, 0, 0, 0.15);
+  }
 }
 
 .wb-light .wb-model-thumb {
@@ -1170,9 +1196,11 @@
   border-color: rgba(0, 0, 0, 0.08);
 }
 
-.wb-light .wb-rotate-btn:hover {
-  background: rgba(0, 0, 0, 0.08);
-  color: rgba(82, 68, 58, 0.9);
+@media (hover: hover) and (pointer: fine) {
+  .wb-light .wb-rotate-btn:hover {
+    background: rgba(0, 0, 0, 0.08);
+    color: rgba(82, 68, 58, 0.9);
+  }
 }
 
 .wb-light .wb-scale-value {
@@ -1311,7 +1339,9 @@
     border-color: rgba(0, 0, 0, 0.1);
   }
   & .wb-modal-input::placeholder { color: rgba(82, 68, 58, 0.7); }
-  & .wb-modal-btn:hover { background: rgba(0, 0, 0, 0.08); }
+  @media (hover: hover) and (pointer: fine) {
+    & .wb-modal-btn:hover { background: rgba(0, 0, 0, 0.08); }
+  }
   & :is(.wb-modal-primary, .wb-scene-btn-primary) {
     background: rgba(0, 0, 0, 0.1);
     color: rgba(62, 50, 42, 0.95);

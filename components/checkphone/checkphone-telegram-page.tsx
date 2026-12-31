@@ -1,5 +1,6 @@
 "use client";
 
+import { firstChar } from "@/lib/first-char";
 import { CHECKPHONE_EMPTY_HINT } from "@/lib/checkphone-config";
 import { Send as EmptyMark } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -139,7 +140,7 @@ function sortThreads(threads: CheckPhoneTelegramThread[]): CheckPhoneTelegramThr
 
 function getInitial(value: string): string {
   const trimmed = value.trim();
-  return trimmed ? Array.from(trimmed)[0].toUpperCase() : "T";
+  return firstChar(trimmed).toUpperCase() || "T";
 }
 
 function getThreadKindLabel(thread: CheckPhoneTelegramThread): string {

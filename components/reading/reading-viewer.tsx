@@ -1,5 +1,6 @@
 "use client";
 
+import { firstChar } from "@/lib/first-char";
 import { ErrorText } from "@/components/ui/error-text";
 import { RegenerateButton } from "@/components/ui/regenerate-button";
 import { explainRequestFailure } from "@/lib/usage-log";
@@ -2845,7 +2846,7 @@ export function ReadingViewer({ book, onBack, appearance, fontFamily, previewing
                                 <div className="chat-contact-avatar"
                                     style={companionId === c.characterId ? { outline: "3px solid var(--c-success)", outlineOffset: "2px" } : undefined}
                                 >
-                                    {c.char.avatar ? <img src={c.char.avatar} alt="" /> : <span className="chat-contact-avatar-fallback">{c.char.name[0]}</span>}
+                                    {c.char.avatar ? <img src={c.char.avatar} alt="" /> : <span className="chat-contact-avatar-fallback">{firstChar(c.char.name)}</span>}
                                 </div>
                                 <span className="chat-contact-name">{c.char.name}</span>
                             </div>
@@ -3141,7 +3142,7 @@ export function ReadingViewer({ book, onBack, appearance, fontFamily, previewing
                     {companion?.avatar ? (
                         <img src={companion.avatar} alt="" className="w-full h-full object-cover rounded-full" />
                     ) : (
-                        <span className="ts-13">{Array.from(companion?.name ?? "")[0] || "?"}</span>
+                        <span className="ts-13">{firstChar(companion?.name) || "?"}</span>
                     )}
                 </button>
             )}
@@ -3172,7 +3173,7 @@ export function ReadingViewer({ book, onBack, appearance, fontFamily, previewing
                                 {companion?.avatar ? (
                                     <img src={companion.avatar} alt="" className="w-full h-full object-cover rounded-full" />
                                 ) : (
-                                    <span className="ts-12">{Array.from(companion?.name ?? "")[0] || "?"}</span>
+                                    <span className="ts-12">{firstChar(companion?.name) || "?"}</span>
                                 )}
                             </button>
                             <button
@@ -3201,7 +3202,7 @@ export function ReadingViewer({ book, onBack, appearance, fontFamily, previewing
                                     {companion?.avatar ? (
                                         <img src={companion.avatar} alt="" className="w-full h-full object-cover rounded-full" />
                                     ) : (
-                                        <span className="ts-12">{Array.from(companion?.name ?? "")[0] || "?"}</span>
+                                        <span className="ts-12">{firstChar(companion?.name) || "?"}</span>
                                     )}
                                 </div>
                                 <div className="reading-chat-float-header-copy">

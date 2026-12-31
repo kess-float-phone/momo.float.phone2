@@ -1,5 +1,6 @@
 "use client";
 
+import { firstChar } from "@/lib/first-char";
 import { useState, useRef, useEffect, useCallback, useMemo } from "react";
 import { ChatSession, ChatMessage, loadChatMessages, pushChatMessage, getLatestCharacterStateValues, resolveChatUserAvatar } from "@/lib/chat-storage";
 import { getStatusRegionConfig, isCustomStatusRegionActive } from "@/lib/chat-status-region";
@@ -733,7 +734,7 @@ export function GroupCallScreen({ type, session, characters, onEnd, initiator = 
                                     />
                                 ) : (
                                     <div className="gcall-video-tile-fallback">
-                                        <span className="gcall-tile-initial ts-40 opacity-60">{char.name?.[0] || "?"}</span>
+                                        <span className="gcall-tile-initial ts-40 opacity-60">{firstChar(char.name) || "?"}</span>
                                     </div>
                                 ))}
                                 <div className="gcall-video-tile-name videocall-name">{char.name}</div>
@@ -839,7 +840,7 @@ export function GroupCallScreen({ type, session, characters, onEnd, initiator = 
                                     {char.avatar ? (
                                         <img src={char.avatar} alt={char.name} />
                                     ) : (
-                                        <span className="gcall-tile-initial">{char.name?.[0] || "?"}</span>
+                                        <span className="gcall-tile-initial">{firstChar(char.name) || "?"}</span>
                                     )}
                                 </div>
                                 <div className="gcall-tile-name">{char.name}</div>

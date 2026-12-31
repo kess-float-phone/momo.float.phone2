@@ -1,5 +1,6 @@
 "use client";
 // 漫卷共用的小零件：照設計圖畫的細線圖示、頭像、淡接圖層、量場景明暗。
+import { firstChar } from "@/lib/first-char";
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { VnAssetLayout } from "@/lib/vn-asset-storage";
 
@@ -24,7 +25,7 @@ export const VoiceIcon = () => <Line w={14.8} h={11.8}><path d="M.6 4.1c0-.4.2-.
 export function VnAvatar({ src, name }: { src?: string; name: string }) {
   return (
     <span className="vn-avatar" aria-hidden="true" style={src ? { backgroundImage: `url("${src}")` } : undefined}>
-      {!src && Array.from(name)[0]}
+      {!src && firstChar(name)}
     </span>
   );
 }

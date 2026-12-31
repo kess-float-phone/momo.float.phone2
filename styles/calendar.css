@@ -1516,8 +1516,10 @@
   transition: transform 0.15s ease, background 0.15s ease;
 }
 
-.calendar-fab:hover {
-  transform: translateY(-1px);
+@media (hover: hover) and (pointer: fine) {
+  .calendar-fab:hover {
+    transform: translateY(-1px);
+  }
 }
 
 .calendar-fab-primary {
@@ -1598,8 +1600,10 @@
   white-space: nowrap;
 }
 
-.calendar-fab-menu-item:hover {
-  background: var(--c-calendar-surface);
+@media (hover: hover) and (pointer: fine) {
+  .calendar-fab-menu-item:hover {
+    background: var(--c-calendar-surface);
+  }
 }
 
 .calendar-fab-menu-item:disabled {
@@ -1657,9 +1661,11 @@
   color: var(--cal-muted);
 }
 
-.calendar-block-btn[data-variant="ghost"]:hover {
-  background: var(--c-calendar-surface-2);
-  color: var(--c-calendar-ink);
+@media (hover: hover) and (pointer: fine) {
+  .calendar-block-btn[data-variant="ghost"]:hover {
+    background: var(--c-calendar-surface-2);
+    color: var(--c-calendar-ink);
+  }
 }
 
 .calendar-block-btn:disabled {
@@ -1785,8 +1791,10 @@
   cursor: pointer;
 }
 
-.calendar-emoji-preset:hover {
-  background: var(--c-calendar-surface-2);
+@media (hover: hover) and (pointer: fine) {
+  .calendar-emoji-preset:hover {
+    background: var(--c-calendar-surface-2);
+  }
 }
 
 .calendar-emoji-preset[data-active="true"] {
@@ -2362,9 +2370,11 @@
   display: inline-flex;
 }
 
-.calendar-menstrual-modal-delete:hover {
-  color: var(--cal-muted);
-  background: var(--c-calendar-surface-2);
+@media (hover: hover) and (pointer: fine) {
+  .calendar-menstrual-modal-delete:hover {
+    color: var(--cal-muted);
+    background: var(--c-calendar-surface-2);
+  }
 }
 
 @media (max-width: 360px) {

@@ -2392,7 +2392,9 @@
     padding: 0;
 }
 
-.mini-app-btn:hover { background: var(--c-music-accent-dim); color: var(--c-music-text); }
+@media (hover: hover) and (pointer: fine) {
+  .mini-app-btn:hover { background: var(--c-music-accent-dim); color: var(--c-music-text); }
+}
 
 .mini-app-content {
     flex: 1;

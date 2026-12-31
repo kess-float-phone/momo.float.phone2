@@ -831,9 +831,9 @@ html[data-float-theme="dark"][data-float-dark="app"] .phone-shell-wrap:has(.phon
     .page-header-right .absolute.shadow-xl { transform-origin: 90% 0; animation: hg-menu .16s ease-out; }
     .page-body :has(.modal-overlay) > :not(.modal-overlay, :has(.modal-overlay)) { transition: opacity .18s ease-out; }
     /* 關掉的彈窗：已經不能點了，只是淡出去（use-home-glass.ts） */
-    .modal-overlay[data-hg-leaving] { opacity: 0; transition: opacity .16s ease-in; animation: none; pointer-events: none; }
-    .modal-overlay[data-hg-leaving] .modal-sheet { transform: translateY(28px); transition: transform .16s ease-in; animation: none; }
-    .modal-overlay[data-hg-leaving] :is(.modal-dialog, .modal-expand, .binding-picker-dialog) { transform: scale(.975); transition: transform .16s ease-in; animation: none; }
+    .modal-overlay[data-hg-leaving] { opacity: 0; transition: opacity .16s ease-out; animation: none; pointer-events: none; }
+    .modal-overlay[data-hg-leaving] .modal-sheet { transform: translateY(28px); transition: transform .16s ease-out; animation: none; }
+    .modal-overlay[data-hg-leaving] :is(.modal-dialog, .modal-expand, .binding-picker-dialog) { transform: scale(.975); transition: transform .16s ease-out; animation: none; }
     /* 按下去 */
     :is(.settings-pill, .msfb-btn, .ui-icon-btn, .binding-app-card, .binding-choice-card, .data-module-chip, .generation-parameter-chip, .worldbook-scene-chip) { transition: scale .16s ease-out, background-color .2s, border-color .2s, color .2s, opacity .16s; }
     :is(.settings-pill, .msfb-btn, .ui-icon-btn, .binding-app-card, .data-module-chip, .generation-parameter-chip, .worldbook-scene-chip):active:not(:disabled) { scale: .96; transform: none; }

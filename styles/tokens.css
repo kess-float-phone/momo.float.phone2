@@ -1343,8 +1343,10 @@ html[data-float-theme="dark"][data-float-dark] [data-story-theme="paper"] {
   cursor: pointer;
   transition: transform 0.15s;
 }
-.adv-slider::-webkit-slider-thumb:hover {
-  transform: scale(1.15);
+@media (hover: hover) and (pointer: fine) {
+  .adv-slider::-webkit-slider-thumb:hover {
+    transform: scale(1.15);
+  }
 }
 .adv-slider::-webkit-slider-thumb:active {
   transform: scale(0.95);

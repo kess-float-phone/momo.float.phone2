@@ -1,4 +1,5 @@
 "use client";
+import { firstChar } from "@/lib/first-char";
 import { explainRequestFailure } from "@/lib/usage-log";
 import { appStyle } from "@/lib/app-styles";
 import { StyleChoice } from "@/components/ui/style-choice";
@@ -1555,7 +1556,7 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
                 if (!ch || a.currentNodeId !== save.currentNodeId) return null;
                 return (
                   <button key={a.characterId} type="button" onClick={() => handleFreeModeChat(a.characterId)} disabled={freeModeReplying}>
-                    <span className="adv-face" style={ch.avatar ? { backgroundImage: `url(${ch.avatar})` } : undefined}>{ch.avatar ? null : ch.name.slice(0, 1)}</span>
+                    <span className="adv-face" style={ch.avatar ? { backgroundImage: `url(${ch.avatar})` } : undefined}>{ch.avatar ? null : firstChar(ch.name)}</span>
                     <small>{ch.name}</small>
                   </button>
                 );
@@ -1675,7 +1676,7 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
               @keyframes result-pop { 0% { transform: scale(0.8) translateY(15px); opacity: 0; } 50% { transform: scale(1.1) translateY(-5px); } 100% { transform: scale(1) translateY(0); opacity: 1; } }
               @keyframes text-glow { 0%, 100% { opacity: 0.85; } 50% { opacity: 1; } }
               .roll-btn { min-height: 46px; padding: 8px 40px; border-radius: 100px; background: var(--adv-moss); border: 1px solid var(--adv-moss-line); color: var(--adv-roll-fg, var(--c-adv-text)); font-size: calc(15px*var(--app-text-scale,1)); font-weight: 400; letter-spacing: 0.2em; cursor: pointer; font-family: inherit; transition: all 0.2s; position: relative; overflow: hidden; width: 100%; box-sizing: border-box; }
-              .roll-btn:hover { transform: translateY(-2px); opacity: 0.9; }
+              @media (hover: hover) and (pointer: fine) { .roll-btn:hover { transform: translateY(-2px); opacity: 0.9; } }
               .roll-btn:active { transform: translateY(1px); opacity: 0.8; }
             `}</style>
 
@@ -1971,7 +1972,7 @@ export default function MapView({ world, save, onSaveUpdate, onBack, onBusyChang
                 const nodeName = allNodes.find(n => n.id === a.currentNodeId)?.name || "未知";
                 return (
                   <article key={a.characterId} className="adv-mate">
-                    <span className="adv-face" style={avatar ? { backgroundImage: `url(${avatar})` } : undefined}>{avatar ? null : name.slice(0, 1)}</span>
+                    <span className="adv-face" style={avatar ? { backgroundImage: `url(${avatar})` } : undefined}>{avatar ? null : firstChar(name)}</span>
                     <div>
                       <h3>{name}</h3>
                       <p>{nodeName} · HP {a.hp}/{a.maxHp} · 好感 {a.affinity}</p>

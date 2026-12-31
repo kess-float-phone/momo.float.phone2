@@ -1843,9 +1843,11 @@ input[type="checkbox"].float-check.float-check:checked {
   color: var(--c-icon-active);
   transition: all 0.2s ease;
 }
-.settings-tools-info-btn:hover .settings-tools-info-circle {
-  background: color-mix(in srgb, var(--c-icon) 38%, transparent);
-  transform: scale(1.08);
+@media (hover: hover) and (pointer: fine) {
+  .settings-tools-info-btn:hover .settings-tools-info-circle {
+    background: color-mix(in srgb, var(--c-icon) 38%, transparent);
+    transform: scale(1.08);
+  }
 }
 /* 圖示與摘要共用同一起點，分隔線由文字開始。 */
 .settings-main-menu {
@@ -2007,7 +2009,9 @@ input[type="checkbox"].float-check.float-check:checked {
     transition: none;
   }
   .settings-tools-info-circle, .settings-main-menu .settings-row-link { transition: none; }
-  .settings-tools-info-btn:hover .settings-tools-info-circle { transform: none; }
+  @media (hover: hover) and (pointer: fine) {
+    .settings-tools-info-btn:hover .settings-tools-info-circle { transform: none; }
+  }
   .settings-main-menu .settings-row-link:active { transform: none; opacity: 0.7; }
 }
 
@@ -2066,12 +2070,14 @@ input[type="checkbox"].float-check.float-check:checked {
   height: 22px;
 }
 
-.prompt-viewer-float-button:hover {
-  transform: scale(1);
-  animation: none;
-  box-shadow:
-    0 0 28px 6px rgba(120,175,255,0.2),
-    0 4px 14px rgba(100,160,255,0.15);
+@media (hover: hover) and (pointer: fine) {
+  .prompt-viewer-float-button:hover {
+    transform: scale(1);
+    animation: none;
+    box-shadow:
+      0 0 28px 6px rgba(120,175,255,0.2),
+      0 4px 14px rgba(100,160,255,0.15);
+  }
 }
 
 .prompt-viewer-float-button:active {
@@ -2135,10 +2141,12 @@ input[type="checkbox"].float-check.float-check:checked {
   background: radial-gradient(circle at 45% 40%, rgba(100, 230, 206, 0.13) 0%, transparent 66%);
 }
 
-.prompt-viewer-float-button.quick-action-float-button:hover {
-  box-shadow:
-    0 0 28px 6px rgba(96, 218, 195, 0.22),
-    0 5px 16px rgba(70, 154, 195, 0.16);
+@media (hover: hover) and (pointer: fine) {
+  .prompt-viewer-float-button.quick-action-float-button:hover {
+    box-shadow:
+      0 0 28px 6px rgba(96, 218, 195, 0.22),
+      0 5px 16px rgba(70, 154, 195, 0.16);
+  }
 }
 
 .prompt-viewer-float-button.quick-action-float-button[data-dragging] {
@@ -2159,13 +2167,14 @@ input[type="checkbox"].float-check.float-check:checked {
   transform: translateX(-36px) scale(0.75);
 }
 
-.prompt-viewer-float-button.is-docked:hover {
-  opacity: 0.9;
-  transform: translateX(24px) scale(0.78);
-}
-
-.prompt-viewer-float-button.is-docked[data-dock-side="left"]:hover {
-  transform: translateX(-24px) scale(0.78);
+@media (hover: hover) and (pointer: fine) {
+  .prompt-viewer-float-button.is-docked:hover {
+    opacity: 0.9;
+    transform: translateX(24px) scale(0.78);
+  }
+  .prompt-viewer-float-button.is-docked[data-dock-side="left"]:hover {
+    transform: translateX(-24px) scale(0.78);
+  }
 }
 
 /* 彈窗開啟態與展開挑選狀態：恢復完全可見，停止原浮動動畫保證貼邊過渡絲滑無跳幀 */
@@ -2241,7 +2250,6 @@ input[type="checkbox"].float-check.float-check:checked {
   user-select: none;
 }
 
-.prompt-viewer-float-button.quick-action-float-button.float-ball:hover,
 .prompt-viewer-float-button.quick-action-float-button.float-ball:active,
 .prompt-viewer-float-button.quick-action-float-button.float-ball[data-dragging],
 .prompt-viewer-float-button.quick-action-float-button.float-ball.is-open,
@@ -2249,6 +2257,13 @@ input[type="checkbox"].float-check.float-check:checked {
   opacity: 1;
   animation: none;
   box-shadow: 0 6px 18px color-mix(in srgb, var(--c-text-title) 28%, transparent);
+}
+@media (hover: hover) and (pointer: fine) {
+  .prompt-viewer-float-button.quick-action-float-button.float-ball:hover {
+    opacity: 1;
+    animation: none;
+    box-shadow: 0 6px 18px color-mix(in srgb, var(--c-text-title) 28%, transparent);
+  }
 }
 
 .prompt-viewer-float-button.quick-action-float-button.float-ball:active {
@@ -2274,13 +2289,14 @@ input[type="checkbox"].float-check.float-check:checked {
   transform: translateX(calc(var(--float-ball-size, 44px) / -2 - 16px));
 }
 
-.prompt-viewer-float-button.quick-action-float-button.float-ball.is-docked:hover {
-  opacity: 1;
-  transform: translateX(calc(var(--float-ball-size, 44px) * 0.2));
-}
-
-.prompt-viewer-float-button.quick-action-float-button.float-ball.is-docked[data-dock-side="left"]:hover {
-  transform: translateX(calc(var(--float-ball-size, 44px) * -0.2));
+@media (hover: hover) and (pointer: fine) {
+  .prompt-viewer-float-button.quick-action-float-button.float-ball.is-docked:hover {
+    opacity: 1;
+    transform: translateX(calc(var(--float-ball-size, 44px) * 0.2));
+  }
+  .prompt-viewer-float-button.quick-action-float-button.float-ball.is-docked[data-dock-side="left"]:hover {
+    transform: translateX(calc(var(--float-ball-size, 44px) * -0.2));
+  }
 }
 
 .prompt-viewer-float-button.quick-action-float-button.float-ball.is-expanded.is-paired {
@@ -4813,10 +4829,14 @@ button.quick-action-select-shell > span {
 }
 .multi-select-float-bar .msfb-btn:active { transform: scale(0.92); }
 .multi-select-float-bar .msfb-btn:disabled { opacity: 0.55; pointer-events: none; }
-.multi-select-float-bar .msfb-btn:hover { background: var(--c-input); }
+@media (hover: hover) and (pointer: fine) {
+  .multi-select-float-bar .msfb-btn:hover { background: var(--c-input); }
+}
 .multi-select-float-bar .msfb-danger { color: var(--c-danger, #e5484d); border-color: color-mix(in srgb, var(--c-danger, #e5484d) 30%, transparent); }
 .multi-select-float-bar .msfb-done { background: var(--c-icon-active, #111); color: var(--c-on-active, #fff); border-color: transparent; }
-.multi-select-float-bar .msfb-done:hover { background: color-mix(in srgb, var(--c-icon-active, #111) 88%, white); }
+@media (hover: hover) and (pointer: fine) {
+  .multi-select-float-bar .msfb-done:hover { background: color-mix(in srgb, var(--c-icon-active, #111) 88%, white); }
+}
 
 /* ── Entry card 左滑操作（新增/刪除） ── */
 .ui-swipe-wrap {
@@ -4960,10 +4980,15 @@ button.quick-action-select-shell > span {
   -webkit-tap-highlight-color: transparent;
 }
 
-.generation-parameter-picker-btn:hover,
 .generation-parameter-picker-btn:focus-visible {
   background: color-mix(in srgb, var(--c-icon-active) 10%, transparent);
   color: var(--c-icon-active);
+}
+@media (hover: hover) and (pointer: fine) {
+  .generation-parameter-picker-btn:hover {
+    background: color-mix(in srgb, var(--c-icon-active) 10%, transparent);
+    color: var(--c-icon-active);
+  }
 }
 
 .generation-parameter-picker-btn:active {
@@ -5065,7 +5090,9 @@ button.quick-action-select-shell > span {
   opacity: 0;
   transition: opacity 0.15s;
 }
-.ui-avatar-upload:hover .ui-avatar-upload-overlay { opacity: 1; }
+@media (hover: hover) and (pointer: fine) {
+  .ui-avatar-upload:hover .ui-avatar-upload-overlay { opacity: 1; }
+}
 
 /* ── Color Input ── */
 .ui-color-input {
@@ -5231,12 +5258,16 @@ button.quick-action-select-shell > span {
   opacity: 0;
   transition: opacity 120ms ease;
 }
-:hover > .ui-card-delete { opacity: 1; }
+@media (hover: hover) and (pointer: fine) {
+  :hover > .ui-card-delete { opacity: 1; }
+}
 @media (hover: none) and (pointer: coarse) {
   .ui-card-delete { opacity: 1; }
 }
-.ui-card-delete:hover {
-  background: var(--c-danger);
+@media (hover: hover) and (pointer: fine) {
+  .ui-card-delete:hover {
+    background: var(--c-danger);
+  }
 }
 
 /* ── Call circular button (56px default) ── */
@@ -6709,15 +6740,19 @@ button.quick-action-select-shell > span {
   background-color: var(--c-text-title);
   color: var(--c-panel);
 }
-.rounded-\[20px\].font-bold.bg-black.text-white:hover {
-  background-color: color-mix(in srgb, var(--c-text-title) 86%, var(--c-panel));
+@media (hover: hover) and (pointer: fine) {
+  .rounded-\[20px\].font-bold.bg-black.text-white:hover {
+    background-color: color-mix(in srgb, var(--c-text-title) 86%, var(--c-panel));
+  }
 }
 .rounded-\[20px\].font-bold.bg-white.border {
   background-color: var(--c-panel);
   border-color: var(--c-panel-border);
 }
-.rounded-\[20px\].font-bold.bg-white.border:hover {
-  background-color: var(--c-input);
+@media (hover: hover) and (pointer: fine) {
+  .rounded-\[20px\].font-bold.bg-white.border:hover {
+    background-color: var(--c-input);
+  }
 }
 .rounded-\[20px\].font-bold.bg-white.text-gray-800 {
   color: var(--c-text-title);

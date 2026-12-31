@@ -113,7 +113,10 @@ html:root:root:root:root .chat-room-wrapper[data-room-art] {
   & .room-sheet .room-sheet-gift .ts-14 { padding-right: 16px; }
   & .room-sheet .room-sheet-gift .ts-12 { color: var(--sheet-soft); }
   & .room-sheet .room-sheet-gift .ts-12 > * { color: inherit; }
-  & .room-sheet [data-sheet-scroll] > button:is(:hover, :active):not(.room-sheet-gift) { background: var(--sheet-back); }
+  & .room-sheet [data-sheet-scroll] > button:active:not(.room-sheet-gift) { background: var(--sheet-back); }
+  @media (hover: hover) and (pointer: fine) {
+    & .room-sheet [data-sheet-scroll] > button:hover:not(.room-sheet-gift) { background: var(--sheet-back); }
+  }
 
   & .room-sheet [data-sheet-scroll]:not(.-mx-2) { padding-bottom: 14px; -webkit-mask-image: linear-gradient(#000 calc(100% - 22px), transparent); mask-image: linear-gradient(#000 calc(100% - 22px), transparent); }
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { firstChar } from "@/lib/first-char";
 import { goAndComeBack } from "@/lib/mascot-events";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type TouchEvent } from "react";
 import { Check, ChevronLeft, ChevronRight, Clock3 } from "lucide-react";
@@ -87,7 +88,7 @@ export function CharacterFace({ character, className = "" }: { character: Charac
     <span className={`cph-face ${className}`}>
       {character.avatar
         ? <img src={character.avatar} alt="" />
-        : <span aria-hidden="true">{Array.from(character.name || "？")[0]}</span>}
+        : <span aria-hidden="true">{firstChar(character.name || "？")}</span>}
     </span>
   );
 }

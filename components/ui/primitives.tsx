@@ -1,5 +1,6 @@
 "use client";
 
+import { firstChar } from "@/lib/first-char";
 import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 
@@ -84,7 +85,7 @@ export function Avatar({
       {src ? (
         <img src={src} alt={name} style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "inherit" }} />
       ) : (
-        <span>{name.charAt(0).toUpperCase()}</span>
+        <span>{firstChar(name).toUpperCase()}</span>
       )}
     </div>
   );

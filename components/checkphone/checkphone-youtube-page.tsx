@@ -1,5 +1,6 @@
 "use client";
 
+import { firstChar } from "@/lib/first-char";
 import { CHECKPHONE_EMPTY_HINT } from "@/lib/checkphone-config";
 import { Clapperboard as EmptyMark } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -166,7 +167,7 @@ function getViewTitle(view: YoutubeView): string {
 }
 
 function getYoutubeAvatarInitial(name: string): string {
-  const first = name.trim().charAt(0);
+  const first = firstChar(name.trim());
   if (!first) return "Y";
   if (/[a-zA-Z]/.test(first)) return first.toUpperCase();
   const py = pinyin(first, { toneType: "none", type: "array" });

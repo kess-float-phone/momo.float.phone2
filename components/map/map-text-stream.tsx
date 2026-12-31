@@ -1,4 +1,5 @@
 "use client";
+import { firstChar } from "@/lib/first-char";
 import { useRef, useEffect } from "react";
 import { Feather, ScrollText, Sparkles } from "lucide-react";
 import type { StreamMessage } from "@/lib/map-types";
@@ -168,7 +169,7 @@ function MessageItem({
           <div style={{
             display: "flex", alignItems: "center", gap: 6, marginBottom: 3,
           }}>
-            <SpeakerAvatar src={avatar} fallback={Array.from(msg.speaker ?? "")[0]} size={24} />
+            <SpeakerAvatar src={avatar} fallback={firstChar(msg.speaker)} size={24} />
             <span style={{
               fontSize: "calc(var(--type-help) * var(--app-text-scale, 1))", letterSpacing: "0.05em",
               color: "var(--c-adv-npc-name)",
@@ -219,7 +220,7 @@ function MessageItem({
           <div style={{
             display: "flex", alignItems: "center", gap: 6, marginBottom: 3,
           }}>
-            <SpeakerAvatar src={avatar} fallback={Array.from(msg.speaker ?? "")[0]} size={24} />
+            <SpeakerAvatar src={avatar} fallback={firstChar(msg.speaker)} size={24} />
             <span style={{
               fontSize: "calc(var(--type-help) * var(--app-text-scale, 1))", letterSpacing: "0.05em",
               // 表情色混進主題字色，淺底深底都讀得到

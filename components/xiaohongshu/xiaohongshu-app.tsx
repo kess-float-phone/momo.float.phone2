@@ -1,5 +1,6 @@
 "use client";
 
+import { firstChar } from "@/lib/first-char";
 import { halfWidthDigits } from "@/lib/number-draft";
 import { clipText } from "@/lib/clip-text";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ChangeEvent, type TouchEvent, type UIEvent, type WheelEvent } from "react";
@@ -283,7 +284,7 @@ function XhsAvatar({ className, src, name }: { className: string; src?: string |
   const isDefaultAvatar = Boolean(src?.startsWith("/xiaohongshu/avatars/"));
   return (
     <div className={`${className}${isDefaultAvatar ? " xhs-default-avatar" : ""}`}>
-      {src ? <img src={src} alt="" /> : <span>{(name || "?").slice(0, 1)}</span>}
+      {src ? <img src={src} alt="" /> : <span>{firstChar(name || "?")}</span>}
     </div>
   );
 }
@@ -2325,7 +2326,7 @@ export function XiaohongshuApp({ onClose, onNotice, visible = true, onIdle, onBu
                 onClick={() => handleMentionCharacter(displayName, account.id)}
                 disabled={busy !== "idle"}
               >
-                <span>{avatar ? <img src={avatar} alt="" /> : displayName.slice(0, 1)}</span>
+                <span>{avatar ? <img src={avatar} alt="" /> : firstChar(displayName)}</span>
                 <em>{displayName}</em>
               </button>
             ))
@@ -3497,7 +3498,7 @@ export function XiaohongshuApp({ onClose, onNotice, visible = true, onIdle, onBu
                               : [...prev.participantCharacterIds, character.id],
                           }))}
                         >
-                          <span>{character.avatar ? <img src={character.avatar} alt="" /> : character.name.slice(0, 1)}</span>
+                          <span>{character.avatar ? <img src={character.avatar} alt="" /> : firstChar(character.name)}</span>
                           <em>{character.name}</em>
                         </button>
                       );

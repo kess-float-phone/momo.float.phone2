@@ -1,5 +1,6 @@
 "use client";
 
+import { firstChar } from "@/lib/first-char";
 import { CHECKPHONE_EMPTY_HINT } from "@/lib/checkphone-config";
 import { Library as EmptyMark } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -76,7 +77,7 @@ function formatJoinedAt(iso?: string): string {
 }
 
 function getInitial(name: string): string {
-  return name.trim().slice(0, 1).toUpperCase() || "豆";
+  return firstChar(name.trim()).toUpperCase() || "豆";
 }
 
 function getActivityVisual(item: CheckPhoneDoubanActivityItem) {
@@ -130,7 +131,7 @@ function ActivityCard({ item }: { item: CheckPhoneDoubanActivityItem }) {
 
         {hasSubject ? (
           <div className="cp-douban-subject-row">
-            <div className="cp-douban-subject-cover">{item.coverIcon || item.title.slice(0, 1)}</div>
+            <div className="cp-douban-subject-cover">{item.coverIcon || firstChar(item.title)}</div>
             <div className="cp-douban-subject-main">
               <h3><CheckPhoneBilingualText text={item.subjectName || item.title} tone="douban" variant="inline" /></h3>
               {item.subjectMeta ? <p><CheckPhoneBilingualText text={item.subjectMeta} tone="douban" variant="inline" /></p> : null}

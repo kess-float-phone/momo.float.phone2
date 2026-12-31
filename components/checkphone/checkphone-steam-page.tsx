@@ -1,5 +1,6 @@
 "use client";
 
+import { firstChar } from "@/lib/first-char";
 import { CHECKPHONE_EMPTY_HINT } from "@/lib/checkphone-config";
 import { Gamepad2 as EmptyMark } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
@@ -76,9 +77,7 @@ function formatSteamDaysAgo(iso: string): string {
 
 /** 名稱的第一個字，表情整顆取 */
 function getProfileInitial(name: string): string {
-  if (typeof Intl.Segmenter !== "function") return Array.from(name)[0] ?? "";
-  for (const part of new Intl.Segmenter().segment(name)) return part.segment;
-  return "";
+  return firstChar(name);
 }
 
 function formatHours(value: number): string {

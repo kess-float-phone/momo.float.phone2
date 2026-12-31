@@ -3473,8 +3473,10 @@ button.chat-call-heart > svg { right: auto; left: 6px; bottom: 8px; }
   text-decoration-color: rgba(127, 144, 164, 0.28);
   text-underline-offset: 2px;
 }
-.chat-bilingual-toggle:hover {
-  opacity: 1;
+@media (hover: hover) and (pointer: fine) {
+  .chat-bilingual-toggle:hover {
+    opacity: 1;
+  }
 }
 .chat-bilingual-divider {
   height: 1px;
@@ -7577,6 +7579,15 @@ button.chat-call-heart > svg { right: auto; left: 6px; bottom: 8px; }
   animation: none;
 }
 .chat-thread-name { min-width: 0; }
+.chat-thread-name-text { display: inline-block; }
+/* 名字放不下：還有字的那一側淡出，看得出來可以滑（chat-thread-name.tsx） */
+.chat-thread-name:is([data-more-start], [data-more-end]) {
+  --fade: linear-gradient(to right, transparent, #000 var(--fade-start, 0px), #000 calc(100% - var(--fade-end, 0px)), transparent);
+  -webkit-mask-image: var(--fade);
+  mask-image: var(--fade);
+}
+.chat-thread-name[data-more-start] { --fade-start: 22px; }
+.chat-thread-name[data-more-end] { --fade-end: 22px; }
 .chat-thread-title .chat-presence-dot { display: inline-block; vertical-align: middle; }
 .chat-thread-title + .page-header-right .page-back-btn { width: 44px; }
 .chat-thread-title + .page-header-right .chat-listen-chip { min-height: 36px; color: var(--chat-accent); }

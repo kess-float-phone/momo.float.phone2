@@ -266,21 +266,33 @@ html:not([data-float-theme="dark"][data-float-dark]) .xhs-app {
 }
 
 .xhs-app .cp-xhs-appbar .xhs-icon-action--refresh,
-.xhs-app .cp-xhs-appbar .xhs-icon-action--refresh:hover,
 .xhs-app .cp-xhs-appbar .xhs-icon-action--refresh:focus,
 .xhs-app .cp-xhs-appbar .xhs-icon-action--refresh:active {
   background: transparent !important;
   color: var(--c-icon-active) !important;
   box-shadow: none !important;
 }
+@media (hover: hover) and (pointer: fine) {
+  .xhs-app .cp-xhs-appbar .xhs-icon-action--refresh:hover {
+    background: transparent !important;
+    color: var(--c-icon-active) !important;
+    box-shadow: none !important;
+  }
+}
 
 .xhs-app .cp-xhs-appbar .xhs-icon-action--clear,
-.xhs-app .cp-xhs-appbar .xhs-icon-action--clear:hover,
 .xhs-app .cp-xhs-appbar .xhs-icon-action--clear:focus,
 .xhs-app .cp-xhs-appbar .xhs-icon-action--clear:active {
   background: transparent !important;
   color: var(--xhs-muted) !important;
   box-shadow: none !important;
+}
+@media (hover: hover) and (pointer: fine) {
+  .xhs-app .cp-xhs-appbar .xhs-icon-action--clear:hover {
+    background: transparent !important;
+    color: var(--xhs-muted) !important;
+    box-shadow: none !important;
+  }
 }
 
 .xhs-icon-action--refresh:disabled,
@@ -1332,10 +1344,12 @@ html:not([data-float-theme="dark"][data-float-dark]) .xhs-app {
   transition: all 0.2s;
 }
 
-.xhs-detail-sheet > header button:hover,
-.xhs-form-sheet > header button:hover {
-  background: rgba(0, 0, 0, 0.05);
-  color: #17181c;
+@media (hover: hover) and (pointer: fine) {
+  .xhs-detail-sheet > header button:hover,
+  .xhs-form-sheet > header button:hover {
+    background: rgba(0, 0, 0, 0.05);
+    color: #17181c;
+  }
 }
 
 .xhs-detail-sheet .cp-xhs-cover {
@@ -1847,9 +1861,11 @@ html:not([data-float-theme="dark"][data-float-dark]) .xhs-app {
   transition: all 0.2s ease;
 }
 
-.xhs-image-row button:hover,
-.xhs-setting-actions button:hover:not(.xhs-primary-btn) {
-  background: #e8eaed;
+@media (hover: hover) and (pointer: fine) {
+  .xhs-image-row button:hover,
+  .xhs-setting-actions button:hover:not(.xhs-primary-btn) {
+    background: #e8eaed;
+  }
 }
 
 .xhs-image-row img {
@@ -1872,10 +1888,12 @@ button.xhs-primary-btn {
   box-shadow: 0 6px 16px rgba(255, 36, 66, 0.25);
 }
 
-button.xhs-primary-btn:hover {
-  background: #e61f3a;
-  box-shadow: 0 8px 20px rgba(255, 36, 66, 0.35);
-  transform: translateY(-1px);
+@media (hover: hover) and (pointer: fine) {
+  button.xhs-primary-btn:hover {
+    background: #e61f3a;
+    box-shadow: 0 8px 20px rgba(255, 36, 66, 0.35);
+    transform: translateY(-1px);
+  }
 }
 
 button.xhs-primary-btn:active {
@@ -1895,9 +1913,11 @@ button.xhs-secondary-btn {
   border: 1px solid rgba(28, 32, 40, 0.08);
 }
 
-button.xhs-secondary-btn:hover {
-  background: #eef0f3;
-  color: #303640;
+@media (hover: hover) and (pointer: fine) {
+  button.xhs-secondary-btn:hover {
+    background: #eef0f3;
+    color: #303640;
+  }
 }
 
 .xhs-character-pick {
@@ -2026,11 +2046,13 @@ button.xhs-secondary-btn:hover {
   transition: background-color 160ms ease, color 160ms ease, transform 160ms ease, opacity 160ms ease;
 }
 
-.xhs-publish-sheet > header .xhs-sheet-close-btn:hover,
-.xhs-confirm-sheet > header .xhs-sheet-close-btn:hover,
-.xhs-profile-edit-header .xhs-sheet-close-btn:hover {
-  color: #24272d;
-  background: #e9ebef;
+@media (hover: hover) and (pointer: fine) {
+  .xhs-publish-sheet > header .xhs-sheet-close-btn:hover,
+  .xhs-confirm-sheet > header .xhs-sheet-close-btn:hover,
+  .xhs-profile-edit-header .xhs-sheet-close-btn:hover {
+    color: #24272d;
+    background: #e9ebef;
+  }
 }
 
 .xhs-publish-sheet > header .xhs-sheet-close-btn:active,
@@ -2073,8 +2095,10 @@ button.xhs-secondary-btn:hover {
   transition: background-color 180ms ease;
 }
 
-.xhs-image-upload-area:hover {
-  background: var(--ui-press);
+@media (hover: hover) and (pointer: fine) {
+  .xhs-image-upload-area:hover {
+    background: var(--ui-press);
+  }
 }
 
 .xhs-image-upload-area.is-image-preview {
@@ -2123,9 +2147,11 @@ button.xhs-secondary-btn:hover {
   cursor: pointer;
   transition: color 160ms ease, opacity 160ms ease;
 }
-.xhs-upload-change-btn:hover {
-  color: var(--c-text-title);
-  background: transparent;
+@media (hover: hover) and (pointer: fine) {
+  .xhs-upload-change-btn:hover {
+    color: var(--c-text-title);
+    background: transparent;
+  }
 }
 .xhs-upload-change-btn:active {
   opacity: 0.55;
@@ -2285,9 +2311,11 @@ button.xhs-secondary-btn:hover {
   height: 15px;
 }
 
-.xhs-publish-submit-btn:hover:not(:disabled) {
-  background: #e6132f;
-  box-shadow: 0 8px 18px rgba(255, 36, 66, 0.28);
+@media (hover: hover) and (pointer: fine) {
+  .xhs-publish-submit-btn:hover:not(:disabled) {
+    background: #e6132f;
+    box-shadow: 0 8px 18px rgba(255, 36, 66, 0.28);
+  }
 }
 
 .xhs-publish-submit-btn:active:not(:disabled) {
@@ -2335,11 +2363,13 @@ button.xhs-secondary-btn:hover {
   box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
 }
 
-.xhs-placeholder-actions button:hover {
-  background: #e6132f;
-}
-.xhs-placeholder-actions button:last-child:hover {
-  background: var(--ui-press);
+@media (hover: hover) and (pointer: fine) {
+  .xhs-placeholder-actions button:hover {
+    background: #e6132f;
+  }
+  .xhs-placeholder-actions button:last-child:hover {
+    background: var(--ui-press);
+  }
 }
 
 .xhs-placeholder-actions button:active {
@@ -2458,8 +2488,10 @@ button.xhs-secondary-btn:hover {
   background: var(--c-input);
   color: var(--c-text-title);
 }
-.xhs-profile-edit-footer-cancel:hover {
-  background: var(--ui-press);
+@media (hover: hover) and (pointer: fine) {
+  .xhs-profile-edit-footer-cancel:hover {
+    background: var(--ui-press);
+  }
 }
 .xhs-profile-edit-footer-cancel:active {
   transform: scale(0.97);
@@ -2470,9 +2502,11 @@ button.xhs-secondary-btn:hover {
   color: #ffffff;
   box-shadow: 0 6px 14px rgba(255, 36, 66, 0.22);
 }
-.xhs-profile-edit-footer-save:hover {
-  background: #e6132f;
-  box-shadow: 0 8px 18px rgba(255, 36, 66, 0.28);
+@media (hover: hover) and (pointer: fine) {
+  .xhs-profile-edit-footer-save:hover {
+    background: #e6132f;
+    box-shadow: 0 8px 18px rgba(255, 36, 66, 0.28);
+  }
 }
 .xhs-profile-edit-footer-save:active {
   transform: scale(0.97);
@@ -2647,9 +2681,11 @@ textarea.xhs-profile-edit-pill.xhs-profile-edit-bio {
     transform 160ms ease;
 }
 
-.xhs-profile-edit-gender button:hover {
-  background: var(--ui-press);
-  color: var(--c-text-title);
+@media (hover: hover) and (pointer: fine) {
+  .xhs-profile-edit-gender button:hover {
+    background: var(--ui-press);
+    color: var(--c-text-title);
+  }
 }
 
 .xhs-profile-edit-gender button:active {
@@ -2662,10 +2698,12 @@ textarea.xhs-profile-edit-pill.xhs-profile-edit-bio {
   box-shadow: inset 0 0 0 1.5px #ff2442;
 }
 
-.xhs-profile-edit-gender button.is-active:hover {
-  background: var(--c-input);
-  color: #ff2442;
-  box-shadow: inset 0 0 0 1.5px #e6132f;
+@media (hover: hover) and (pointer: fine) {
+  .xhs-profile-edit-gender button.is-active:hover {
+    background: var(--c-input);
+    color: #ff2442;
+    box-shadow: inset 0 0 0 1.5px #e6132f;
+  }
 }
 
 /* Stats — three pill chips inline */
@@ -2805,8 +2843,10 @@ textarea.xhs-profile-edit-pill.xhs-profile-edit-bio {
   transition: color 180ms ease;
 }
 
-.xhs-settings-edit-participants button:hover > span {
-  transform: translateY(-1px);
+@media (hover: hover) and (pointer: fine) {
+  .xhs-settings-edit-participants button:hover > span {
+    transform: translateY(-1px);
+  }
 }
 
 .xhs-settings-edit-participants button:active > span {
@@ -2891,8 +2931,10 @@ textarea.xhs-profile-edit-pill.xhs-profile-edit-bio {
   cursor: pointer;
   transition: background-color 180ms ease;
 }
-.xhs-settings-edit-prompt-head:hover {
-  background: var(--ui-press);
+@media (hover: hover) and (pointer: fine) {
+  .xhs-settings-edit-prompt-head:hover {
+    background: var(--ui-press);
+  }
 }
 
 .xhs-settings-edit-prompt-head > span {
