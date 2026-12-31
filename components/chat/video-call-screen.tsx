@@ -693,7 +693,7 @@ export function VideoCallScreen({ session, character, onEnd, onConnect, initiato
             const now = Date.now();
             const elapsed = callStartRef.current ? now - callStartRef.current - (pausedAtRef.current === null ? 0 : now - pausedAtRef.current) : 0;
             const seconds = Math.max(0, Math.floor(elapsed / 1000));
-            const mediaData = { callDuration: `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}` };
+            const mediaData = { callDuration: `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`, callDropped: true };
             pushChatMessage({
                 sessionId: session.id, role: "user",
                 content: connecting ? "[我取消了視訊通話]" : "[我結束通話了視訊通話]",

@@ -1,5 +1,6 @@
 // lib/chat-line-notes.ts — 一則訊息在提示詞、短期紀錄和記憶整理裡要一致的幾件事：
 // 誰說的、在回哪一句、有沒有送達、是不是只給使用者看的錯誤提示。純函式。
+import { neutralCallEnd } from "./call-marker";
 import type { ChatMessage, ChatMessageRole } from "./chat-storage";
 import { withoutSecrets } from "./plain-error";
 import { explainProviderError, settingsPageForMessage } from "./provider-error-text";
@@ -103,9 +104,9 @@ export function withMediaDeletedNote(msg: MediaFields, body: string): string {
   return body.trim() ? `${body}\n${note}` : note;
 }
 
-/** 封鎖期間被拒收的那句：每次出現都要看得出沒送達；照片影片刪掉的也在這裡註明 */
-export function withDeliveryNote(msg: Pick<ChatMessage, "role" | "status"> & MediaFields, text: string): string {
-  const body = withMediaDeletedNote(msg, text);
+/** 封鎖期間被拒收的那句：每次出現都要看得出沒送達；照片影片刪掉的也在這裡註明；通話結束寫成中性的 */
+export function withDeliveryNote(msg: Pick<ChatMessage, "role" | "status"> & Partial<Pick<ChatMessage, "content">> & MediaFields, text: string): string {
+  const body = withMediaDeletedNote(msg, neutralCallEnd(msg, text));
   if (msg.role !== "assistant" || msg.status !== "rejected") return body;
   return body.trim() ? `${body}\n${REJECTED}` : REJECTED;
 }

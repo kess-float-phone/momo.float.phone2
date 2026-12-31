@@ -1,6 +1,7 @@
 // lib/group-aftertalk.ts — 群聊告一段落後，群裡某個角色私下來找使用者，講剛才群裡的事。
 // 這裡只管設定、用了幾次、要不要傳、傳給模型的那段話；真的送出在 follow-up-service（跟其他背景回覆同一條路）。
 // 要不要傳全在本機判斷，不花 API；決定要傳才用 1 次。
+import { neutralCallEnd } from "./call-marker";
 import { isAutoApiPaused } from "./auto-api-pause";
 import { getPresence } from "./char-presence";
 import { loadCharacters } from "./character-storage";
@@ -218,7 +219,7 @@ export async function aftertalkPromptFor(plan: AftertalkPlan, now = Date.now()):
   const userName = resolveUserIdentity(plan.characterId, "chat")?.name?.trim() || "對方";
   const groupUserName = resolveUserIdentity(undefined, "group_chat")?.name?.trim() || userName;
   // 內心和狀態只有本人知道，不能給別人看
-  const open = seen.slice(-PROMPT_LINES).map(msg => ({ ...msg, content: stripStateAndInnerForPrompt(msg.content || "") }))
+  const open = seen.slice(-PROMPT_LINES).map(msg => ({ ...msg, content: neutralCallEnd(msg, stripStateAndInnerForPrompt(msg.content || "")) }))
     .filter(msg => msg.content.trim() || (msg.mediaType && !isGroupExtraId(msg.senderCharacterId)));
   return buildAftertalkPrompt({ groupName: group.groupName || "群聊", userName, groupUserName, lines: groupTopicLines(open, group.participantIds, groupUserName).map(line => line.text) });
 }

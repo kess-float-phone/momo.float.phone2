@@ -63,6 +63,8 @@ import { buildCalendarScheduleMarker } from "./calendar-storage";
 import { describeScheduleNow } from "./schedule-now";
 import { settleCancelledPlans } from "./cancelled-plans";
 import { lookupLine } from "./asked-lookup";
+import { callEndLines } from "./call-drops";
+import { neutralCallEnd } from "./call-marker";
 import { callLines, dropCallFormats } from "./char-calls";
 import { sharpLine, sharpStreak } from "./sharp-turns";
 import { CORRECTION_TITLE, correctionLines, hitsIn } from "./her-corrections";
@@ -182,7 +184,7 @@ export function annotateGroupHistory(
 
         // For rich-media messages, resolve content from mediaType/mediaData
         // charName = the "other party": for user msgs use recipient or "群聊", for AI msgs use the character's own name
-        let content = msg.content;
+        let content = neutralCallEnd(msg, msg.content);
         if (msg.mediaType) {
             const charName = msg.role === "user"
                 ? (msg.mediaData?.recipientName || "群聊")
@@ -796,9 +798,10 @@ async function buildGroupChatPromptMessages(
                 const states = isOfflineMode ? [] : repeatedStates(history, { speaker: character.id, now: now.getTime() });
                 const overused = isOfflineMode ? [] : overusedTopics(history, skip, character.id).filter(word => !isStateTalk(word, states) && !cooling.some(plan => plan.words.some(item => item.includes(word) || word.includes(item))));
                 const tired = isOfflineMode ? [] : tiredWords(history, [...skip, ...overused, ...rested.map(item => item.word)], character.id).filter(word => !isStateTalk(word, states) && !cooling.some(plan => plan.words.some(item => item.includes(word) || word.includes(item))));
-                return [...restedTopicLines(rested, overused, userName, character.name), ...repeatedStateLines(states, userName, character.name),
+                return [...restedTopicLines(rested, overused, userName, character.name), ...repeatedStateLines(states, userName, character.name), ...(isOfflineMode ? [] : callEndLines(history, userName, { now: now.getTime(), speaker: character.id, who: character.name, connection: false })),
                     ...((states.length || overused.length) && !needsAnswer(history) ? otherTopicsLine(otherTopics(character.id, { now, remembers: Boolean(known.trim()), userName, held: text => overused.some(word => text.includes(word)) || rested.some(item => text.includes(item.word)) }), character.name) : []), ...tiredWordLine(tired, character.name), ...coolingLines(cooling, userName, character.name)];
             });
+            if (!isOfflineMode) lines.push(...callEndLines(history, userName, { now: now.getTime(), speaker: " " }));
             if (!isOfflineMode) lines.push(...staleStateLines(staleStates(history, now.getTime()), userName));
             if (anyRested) lines.push(GROUP_REST_SILENCE);
             if (lines.length) llmMessages.push({ role: "system", content: `### 先不要提的事\n${lines.map(line => `- ${line}`).join("\n")}` });

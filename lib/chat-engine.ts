@@ -109,6 +109,7 @@ import { buildCalendarScheduleMarker } from "./calendar-storage";
 import { describeScheduleNow } from "./schedule-now";
 import { settleCancelledPlans } from "./cancelled-plans";
 import { lookupLine } from "./asked-lookup";
+import { callEndLines } from "./call-drops";
 import { callLines, dropCallFormats } from "./char-calls";
 import { sharpLine, sharpStreak } from "./sharp-turns";
 import { CORRECTION_TITLE, correctionLines, hitsIn, urgesCancelled } from "./her-corrections";
@@ -2501,6 +2502,7 @@ export function renderPrivateChatTailSection(
             const lines = [
                 ...restedTopicLines(rested, overused, userName),
                 ...repeatedStateLines(states, userName),
+                ...(ctx.isOfflineMode ? [] : callEndLines(historyForPrompt, userName, { now: now.getTime() })),
                 ...((states.length || overused.length) && !needsAnswer(historyForPrompt) ? otherTopicsLine(otherTopics(character.id, { now, messages: historyForPrompt, remembers: Boolean(ctx.memories?.trim()), userName, held: text => !quiet(text).length || overused.some(word => text.includes(word)) })) : []),
                 ...(ctx.isOfflineMode ? [] : staleStateLines(staleStates(historyForPrompt, now.getTime()), userName)),
                 ...(ctx.isOfflineMode ? [] : tiredWordLine(tiredWords(historyForPrompt, [...skip, ...overused, ...rested.map(item => item.word)]).filter(word => !covered(word) && !isStateTalk(word, states)))),

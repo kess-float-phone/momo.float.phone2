@@ -258,6 +258,7 @@ export type ChatMessage = {
         xiaohongshuCoverIcon?: string;
         xiaohongshuTone?: string;
         callDuration?: string;    // 通話時長（如 05:23）
+        callDropped?: boolean;    // 沒按掛斷鍵通話就結束了（離開畫面、被切掉）；舊紀錄沒有
         voiceDuration?: number;   // 語音條時長（秒）
         synthesizedFromText?: string; // 語音條當前音訊對應的合成文本
         rescuedVoices?: Record<string, string>; // 從原文補救出來的語音條：要唸的字 → 合成好的音訊（rescued-voice.ts）

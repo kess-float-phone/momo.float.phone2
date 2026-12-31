@@ -456,12 +456,13 @@ export function GroupCallScreen({ type, session, characters, onEnd, initiator = 
 
     // ── Hangup ──────────────────────────────────────
     /** 結束紀錄一通只寫一次 */
-    const noteEnd = (seconds: number) => {
+    const noteEnd = (seconds: number, dropped = false) => {
         if (endedRef.current) return;
         endedRef.current = true;
         pushChatMessage({
             sessionId: session.id, role: "user",
             content: `[我結束通話了群${callTypeLabel}](時長 ${formatTime(seconds)})`,
+            ...(dropped ? { mediaData: { callDropped: true } } : {}),
         });
     };
 
@@ -489,7 +490,7 @@ export function GroupCallScreen({ type, session, characters, onEnd, initiator = 
             if (audioAbortRef.current) { audioAbortRef.current(); audioAbortRef.current = null; }
             setCallAudioSessionActive(false);
             // 接通後沒按掛斷就離開（返回、切走）：補上結束紀錄
-            if (hasConnectedRef.current) noteEnd(callStartRef.current ? Math.floor((Date.now() - callStartRef.current) / 1000) : 0);
+            if (hasConnectedRef.current) noteEnd(callStartRef.current ? Math.floor((Date.now() - callStartRef.current) / 1000) : 0, true);
         };
     // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);

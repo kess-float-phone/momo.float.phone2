@@ -198,7 +198,7 @@ export function VoiceCallScreen({ session, character, onEnd, onConnect, initiato
                             sessionId: session.id,
                             role: "user",
                             content: `[我結束通話了語音通話]`,
-                            mediaData: { callDuration: `${mm}:${ss}` },
+                            mediaData: { callDuration: `${mm}:${ss}`, callDropped: true },
                         });
                     }
                 }

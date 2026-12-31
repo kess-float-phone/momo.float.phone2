@@ -3,6 +3,7 @@
 // 內心和好感度、焦慮值等狀態值由回覆本身的狀態列產生（內心獨白卡片），這裡只讀不另寫一份。
 // 只是狀態，不是台詞；不寫進聊天紀錄或記憶。裝置狀態，不進備份。
 // 評估時會帶幾條相關的舊記憶（見 memory-mood-context，最多 240 字），只讀不寫。
+import { neutralCallEnd } from "./call-marker";
 import { halfWidthDigits } from "./number-draft";
 import { isToolFlowMessage } from "./tool-flow-message";
 import { isAutoApiPaused } from "./auto-api-pause";
@@ -93,7 +94,7 @@ export async function assessMood(characterId: string, sessionId: string): Promis
     const persona = cardPersonaText(character, resolveUserIdentity(characterId, "chat")?.name?.trim() || "對方");
     const inner = buildInnerThoughtCarryLine(history);
     const stateNow = formatStateValues(getLatestStateValues(characterId));
-    const lines = history.map(m => `${m.role === "user" ? "對方" : character.name}：${m.content.replace(/\s+/g, " ").trim().slice(0, 120)}`);
+    const lines = history.map(m => `${m.role === "user" ? "對方" : character.name}：${neutralCallEnd(m, m.content).replace(/\s+/g, " ").trim().slice(0, 120)}`);
     // 相關的舊記憶（最多 4 條、240 字）：會想起舊帳或甜的時候
     let memories: string[] = [];
     try {

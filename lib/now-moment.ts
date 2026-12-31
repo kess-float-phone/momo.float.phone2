@@ -5,6 +5,7 @@
 //   2. 沒在聊 → 照日曆裡他這時段的日程和作息（睡覺、忙、上班就寫那個）；
 //   3. 只有最後一次互動是線下／劇情、而且你們能見面時，才寫見面之後的樣子。
 // 不引用或改寫他說過的話；寫完整一兩句，不硬切成半句。快取以最後一則訊息為準。
+import { neutralCallEnd } from "./call-marker";
 import { isToolFlowMessage } from "./tool-flow-message";
 import { toneAfter } from "./tone-rule";
 import { clipText } from "./clip-text";
@@ -275,7 +276,7 @@ async function generateMoodOnly(
   if (!character || !apiConfig) return { line: "", timeLabel, source: "none" };
   const inner = buildInnerThoughtCarryLine(chat.msgs);
   const stateNow = formatStateValues(getLatestStateValues(characterId));
-  const recent = chat.msgs.slice(-6).map(m => `${m.role === "user" ? "對方" : "他"}：${m.content.replace(/\s+/g, " ").trim().slice(0, 40)}`);
+  const recent = chat.msgs.slice(-6).map(m => `${m.role === "user" ? "對方" : "他"}：${neutralCallEnd(m, m.content).replace(/\s+/g, " ").trim().slice(0, 40)}`);
   const rested = restedBlock(characterId, resolveUserIdentity(characterId, "chat")?.name?.trim() || "對方");
   if (!inner && !stateNow && recent.length === 0) return { line: "", timeLabel, source: "none" };
   try {
@@ -342,7 +343,7 @@ export async function getNowMoment(characterId: string, force = false): Promise<
   // 氣氛只給「他這一輪的內心」；沒有內心時才給最近幾句當參考，而且不准引用
   // 正在聊的時候一律給：他剛說過自己在哪，比日程新
   const moodLines = texting
-    ? chat.msgs.slice(-4).map(m => `${m.role === "user" ? "對方" : "他"}：${m.content.replace(/\s+/g, " ").trim().slice(0, 30)}`)
+    ? chat.msgs.slice(-4).map(m => `${m.role === "user" ? "對方" : "他"}：${neutralCallEnd(m, m.content).replace(/\s+/g, " ").trim().slice(0, 30)}`)
     : [];
   const mode = holding
     ? (hold?.kind === "sleep" ? "他現在在睡覺，還沒看到對方的訊息。寫他睡著的樣子和環境。" : "他現在正在忙，還沒空看手機。寫他在做那件事的樣子。")

@@ -183,7 +183,7 @@ export function repeatedInnerTopics(history: ReadonlyArray<Pick<ChatMessage, "ro
 
 type SaidLine = { role: string; content?: string; mediaType?: string; mediaData?: { label?: string }; senderCharacterId?: string; responseBatchId?: string; isRetracted?: boolean; createdAt?: string };
 /** 一則裡真的說出口的字，語音條看語音的字；照片、卡片回空 */
-function saidIn(m: SaidLine): string {
+export function saidIn(m: SaidLine): string {
   if (m.isRetracted) return "";
   const text = m.mediaType === "audio" ? m.mediaData?.label : !m.mediaType || m.mediaType === "text" || m.mediaType === "quote" ? m.content : "";
   return typeof text === "string" ? spokenText(text).trim() : "";
