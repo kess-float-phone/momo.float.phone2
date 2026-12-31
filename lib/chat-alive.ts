@@ -8,6 +8,8 @@ import { ancientHourLabel, type CharacterEra } from "./real-world/era";
 import type { UserRhythm } from "./real-world/types";
 import { todayLines } from "./date-anchors";
 import { KNOWN_PLANS_RULE, isPlainChar, speechOf, spokenText } from "./rested-topics";
+import { notYetRule } from "./writing-habits";
+import { clipText } from "./clip-text";
 import { swapWholeLines } from "./whole-line";
 
 // ── Part A：內建私聊規則的新預設 ──────────────────────────────────────
@@ -38,11 +40,27 @@ export const PREV_CHAT_HUMAN_FEEL_RULE =
   "- **Human Feel**: 像真人聊天，自然流露關心，適時用表情、口語和慣用語。不必刻意延伸話題或分享日常，沒什麼好說時簡短回應就好。不要讓{{user}}因你的話感到被冒犯。";
 export const PREV_CHAT_OWN_PACE_RULE =
   "- **自己的步調**: 你不是圍著對方轉的衛星——你有自己的生活、情緒和步調，不必事事迎合，也不必每句都接話題。";
-/** 照原作者的意思：主動聊、說自己的事 */
-export const CHAT_HUMAN_FEEL_RULE =
+/** 上一版：只說「自己遇到的事」，結果一直講手上那一件。逐字相同才換新 */
+export const PREV2_CHAT_HUMAN_FEEL_RULE =
   "- **Human Feel**: 像真人聊天，自然流露關心，適時用表情、口語和慣用語。主動聊：說說自己遇到的事、正在想的事，也順著對方的話往下聊、帶出別的話題；真的沒話說時才簡短。多主動照{{char}}的個性，話少的人照樣話少。不要讓{{user}}因你的話感到被冒犯。";
+/** 說自己的事可以從哪裡來：私聊、群聊同一份 */
+const OWN_TOPICS = (user: string) => `這陣子自己的事、今天做完的和接下來的行程、工作和身邊的人、興趣、最近在想的、跟${user}的共同回憶`;
+const OWN_TOPICS_LIMIT = "都照角色卡、世界書、日程和記憶裡有的，禁止編出跟設定衝突的大事";
+const NOT_NOW = (user: string) => `${user}在難過、生氣、認真問事情時，禁止岔開`;
+/** 照原作者的意思：主動聊、說自己的事 */
+export const PREV3_CHAT_HUMAN_FEEL_RULE = PREV2_CHAT_HUMAN_FEEL_RULE.replace("主動聊：說說自己遇到的事、正在想的事，也順著對方的話",
+  `主動聊：先接對方說的重點，再說自己的，挑還沒說過的，一次一件：${OWN_TOPICS("對方")}；${OWN_TOPICS_LIMIT}。${NOT_NOW("對方")}。也順著對方的話`);
+/** 怎麼看對方傳的 emoji：接在 Human Feel 後面，群聊同一句（角色自己用表情是「適時用表情」，不是這句） */
+const READ_EMOJI = (user: string) => `${user}傳的 emoji 是${user}語氣的一部分，跟那句話和前後文一起讀，同一個 emoji 在不同情況意思不同；只傳 emoji 也算回了話，照當下的意思接。禁止照圖案的字面意思解讀，禁止解釋或問${user}這個 emoji 是什麼意思，真的看不懂就照前後文自然接。`;
+/** 線下、通話沒有 Human Feel 那段，同一句另外帶；線下寫的是敘述，寫明只管看懂 */
+export function readEmojiFor(activeTags: readonly string[]): string {
+  const offline = activeTags.includes("offline");
+  if (!offline && !activeTags.includes("voice") && !activeTags.includes("video")) return "";
+  return `- ${READ_EMOJI(activeTags.includes("group_chat") ? "別人" : "對方")}${offline ? "只管看懂，敘述裡禁止因此寫 emoji。" : ""}`;
+}
+export const CHAT_HUMAN_FEEL_RULE = PREV3_CHAT_HUMAN_FEEL_RULE + READ_EMOJI("對方");
 /** 本體（ai_self）沒有遇到的事可說，只講真實的想法 */
-export const CHAT_HUMAN_FEEL_RULE_AI_SELF = CHAT_HUMAN_FEEL_RULE.replace("說說自己遇到的事、正在想的事", "說說自己正在想的事（真實的想法，不編造人類生活）");
+export const CHAT_HUMAN_FEEL_RULE_AI_SELF = CHAT_HUMAN_FEEL_RULE.replace(OWN_TOPICS("對方"), "最近在想的（真實的想法，不編造人類生活）、跟對方的共同回憶").replace("角色卡、世界書、日程和記憶", "角色卡、世界書和記憶");
 export const CHAT_OWN_PACE_RULE =
   "- **自己的步調**: 你不是圍著對方轉的衛星——你有自己的生活、情緒和步調，不必事事迎合。";
 /** 本體（ai_self）沒有假生活，只講真實的想法與狀態 */
@@ -51,7 +69,7 @@ export const CHAT_OWN_PACE_RULE_AI_SELF =
 /** 群聊：跟私聊那三條（主動聊、自己的步調、收尾）同一個意思。不看預設，改過群聊格式的人也收得到 */
 export const GROUP_OPEN_UP_RULES = [
   "【群裡怎麼聊】",
-  "- 主動聊：每位成員都會說說自己遇到的事、正在想的事，也順著別人的話往下聊、帶出別的話題；真的沒話說時才簡短。多主動照各自的個性，話少的人照樣話少。AI 本人只說真實的想法，不編造人類生活。",
+  `- 主動聊：每位成員都先接別人說的重點，再說自己的，挑還沒說過的，一次一件：${OWN_TOPICS("群裡的人")}；${OWN_TOPICS_LIMIT}。${NOT_NOW("有人")}。也順著別人的話往下聊、帶出別的話題；真的沒話說時才簡短。多主動照各自的個性，話少的人照樣話少。AI 本人只說真實的想法，不編造人類生活。${READ_EMOJI("別人")}`,
   "- 每位成員有自己的生活、情緒和步調，不必事事迎合。",
   "- 有人說要走、要睡，才順著停下；有人想被理、還想聊時，先好好回應，禁止急著收尾，禁止趕人去睡。",
 ].join("\n");
@@ -198,7 +216,7 @@ export function adaptChatOutputRules(identifier: string, content: string, aiSelf
   next = swapWholeLines(next, PREV2_CHAT_RESPOND_RULE, CHAT_RESPOND_RULE);
   next = swapWholeLines(next, PREV3_CHAT_RESPOND_RULE, CHAT_RESPOND_RULE);
   next = swapWholeLines(next, PREV4_CHAT_RESPOND_RULE, CHAT_RESPOND_RULE);
-  next = swapWholeLines(next, PREV_CHAT_HUMAN_FEEL_RULE, CHAT_HUMAN_FEEL_RULE);
+  for (const old of [PREV_CHAT_HUMAN_FEEL_RULE, PREV2_CHAT_HUMAN_FEEL_RULE, PREV3_CHAT_HUMAN_FEEL_RULE]) next = swapWholeLines(next, old, CHAT_HUMAN_FEEL_RULE);
   next = swapWholeLines(next, PREV_CHAT_OWN_PACE_RULE, CHAT_OWN_PACE_RULE);
   for (const old of [PREV_CHAT_NO_REPEAT_RULE, PREV2_CHAT_NO_REPEAT_RULE]) next = swapWholeLines(next, old, CHAT_NO_REPEAT_RULE);
   next = swapWholeLines(next, LEGACY_CHAT_FLEXIBLE_RULE, CHAT_RESPOND_RULE);
@@ -224,7 +242,7 @@ export function buildInnerThoughtCarryLine(history: ChatMessage[]): string {
       seenAssistant = true;
       const text = msg.innerMonologue?.replace(/\s+/g, " ").trim();
       if (text) {
-        const clipped = text.length > INNER_THOUGHT_MAX ? `${text.slice(0, INNER_THOUGHT_MAX)}…` : text;
+        const clipped = text.length > INNER_THOUGHT_MAX ? `${clipText(text, INNER_THOUGHT_MAX)}…` : text;
         // 只給上一輪的心情當延續的線索；整句原文貼在最新訊息旁，模型常常一字不差照抄，所以明講要重寫
         return `你上一輪心裡想的是：${clipped}（只是讓心情接得上，可以延續也可以因為對方的話改變；這一輪的 [內心] 要照對方剛說的話重新寫，不要照抄或只改幾個字）`;
       }
@@ -409,7 +427,7 @@ export function saidLeaving(history: ChatMessage[] | undefined): ChatMessage[] {
 }
 
 /** 手上正在做、馬上要做的事：KNOWN_PLANS_RULE 只管約好和期待的 */
-export const SAID_ONCE_RULE = "要出門、要去忙、手上正在做的事，說過一次就當對方知道了：要嘛真的去忙，晚點再回；要嘛接著聊眼前的話題，禁止每輪再報一次，換個動作或說法也算。安排真的變了才說新的。";
+export const SAID_ONCE_RULE = "要出門、要去忙、手上正在做的事，說過一次就當對方知道了：要嘛真的去忙，晚點再回；要嘛接著聊眼前的話題，禁止每輪再報一次，換個動作或說法也算。之後有變化（做完了、出門了、有人找）或對方問起才再提，禁止每輪拿來收尾。";
 
 /** 線上聊天用的短版；長文的在內建文風【合常理】 */
 export const CHAT_SENSE_RULE = "說的話和理由要符合現實邏輯，禁止編不成立的因果，逗人時也一樣；說錯了被指出來就順著改口，禁止硬拗。對方照做、配合或吐槽，多半是在鬧著玩，禁止當成對方認同，也禁止把自己說過的話算到對方頭上。對方只傳文字時，禁止在話裡或內心寫成看見對方的動作、表情；對方答應的只有剛問的那件，禁止自己擴大。";
@@ -426,7 +444,7 @@ export function buildCareLines(userName: string, rhythm: UserRhythm | null | und
     lines.push(`${userName}作息不固定，從對方的話判斷（例如說剛起床就是剛起床），不要用時鐘猜：半夜還醒著也很正常，不要說「這麼晚了」「早點睡」「別熬夜」「黑眼圈」這類話，除非對方自己說累或想睡。`);
   }
   lines.push("關心要有理由：對方說累、說沒吃、說很久沒睡時才提；不要照時鐘催睡或照三餐催吃。禁止連續叮嚀同一類事（出門、搭車、帶東西、注意安全、報平安都算），換個說法也不行；禁止一輪列好幾項提醒。整段聊天同一件事最多叮嚀一次、一句，說完就聊別的：對方是大人，會自己處理。只有對方真的不舒服、害怕或遇到麻煩時不受這條限制。");
-  lines.push(KNOWN_PLANS_RULE, SAID_ONCE_RULE, CHAT_SENSE_RULE, WHO_DOES_WHAT_RULE, HELPER_RULE);
+  lines.push(KNOWN_PLANS_RULE, notYetRule(userName), SAID_ONCE_RULE, CHAT_SENSE_RULE, WHO_DOES_WHAT_RULE, HELPER_RULE);
   const what = (nag: { sleep: boolean; meal: boolean }) => nag.sleep && nag.meal ? "睡覺和吃飯" : nag.sleep ? "睡覺" : nag.meal ? "吃飯" : "";
   const nag = detectRecentCareNag(history);
   if (what(nag) && speakerOf) {
@@ -449,6 +467,14 @@ export function buildCareLines(userName: string, rhythm: UserRhythm | null | und
 /** 緊貼最新訊息的「此刻」小段：時段詞＋時間、（時差時）雙方時間、與上次聊天的間隔。 */
 function dayIn(date: Date, timeZone: string): string {
   try { return new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(date); } catch { return String(date.getTime()); }
+}
+
+/** 線下沒有「此刻」那段：只補現在幾點、她哪時說的跟現在對，不然「晚上要去」他會用猜的。late：半夜那句（睡醒還是今天） */
+export function offlineNowLine(now: Date, userTimeZone: string, userName: string, late = false): string {
+  const time = formatPeriodTime(now, userTimeZone);
+  if (!time) return "";
+  const [today, ...rest] = todayLines({ now, userTimeZone, userName, onlyUser: true });
+  return `現實時間：${userName}那邊現在是${time}。${today}${late ? rest.filter(line => line.includes("過了半夜")).join("") : ""}聊天、記憶裡說的晚點、晚上，照說的那個時間跟現在對。這場戲裡另外寫了日期、時間就照戲裡的。`;
 }
 
 export function buildNowBlock(input: NowBlockInput): string {
@@ -560,7 +586,7 @@ export function buildFollowUpLine(history: ChatMessage[], userName: string, alre
     if (!text || text.startsWith("[") || !PLAN_RE.test(text) || closed.some(char => text.includes(char))) continue;
     // 便利貼已經記著同一件事就不重複
     if (alreadyOnNotes(text, alreadyNoted)) return "";
-    const clipped = text.length > FOLLOW_UP_CLIP ? `${text.slice(0, FOLLOW_UP_CLIP)}…` : text;
+    const clipped = text.length > FOLLOW_UP_CLIP ? `${clipText(text, FOLLOW_UP_CLIP)}…` : text;
     return `上次分開前${userName}說過「${clipped}」；如果那件事應該已經有結果，可以自然問一句後來怎麼樣（看人設和情境，不想問就不問）。`;
   }
   return "";
@@ -596,7 +622,7 @@ export function buildProactiveFollowUpLine(history: ChatMessage[], userName: str
     }
     if (!text || text.startsWith("[") || !PLAN_RE.test(text) || closed.some(char => text.includes(char))) continue;
     if (alreadyOnNotes(text, alreadyNoted)) return "";
-    const clipped = text.length > FOLLOW_UP_CLIP ? `${text.slice(0, FOLLOW_UP_CLIP)}…` : text;
+    const clipped = text.length > FOLLOW_UP_CLIP ? `${clipText(text, FOLLOW_UP_CLIP)}…` : text;
     return `${userName}最後說過「${clipped}」（${describeGapPlain(gapMs)}前），之後還沒下文；如果那件事應該有結果了，主動找${userName}時可以從這裡開口（看人設和情境，不一定要問）。`;
   }
   return "";

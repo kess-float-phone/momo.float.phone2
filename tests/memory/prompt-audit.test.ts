@@ -131,7 +131,7 @@ test("私聊線上：最後幾則的順序（現實世界 → 此刻 → … →
     const lastUser = msgs.map(m => m.role).lastIndexOf("user");
     assert.ok(lastUser < real && real < now && now < anchor, `${lastUser} < ${real} < ${now} < ${anchor}`);
     assert.equal(anchor, msgs.length - 1, "提醒緊貼生成");
-    assert.ok(textOf(msgs[anchor]).split("\n\n說中文時用台灣")[0].length < 1130, "提醒加上這一輪照做的幾條（後面接著用詞和口氣那條）");
+    assert.ok(textOf(msgs[anchor]).split("\n\n說中文時用台灣")[0].length < 1160, "提醒加上這一輪照做的幾條（後面接著用詞和口氣那條）");
 });
 
 test("私聊線上：聊天紀錄很長超過 24k 時從最舊的截，最新一則與記憶、設定都不受影響", async () => {

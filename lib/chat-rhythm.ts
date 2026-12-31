@@ -2,7 +2,7 @@
 // 有明顯變化才給一小段提示（最多兩點）。只看已載入歷史的尾端，不連網、不呼叫模型。
 
 import { HEAVY } from "./memory-quiet-turn";
-import { COMMON_WORDS, isPlainChar, spokenText } from "./rested-topics";
+import { bothSides, COMMON_WORDS, isPlainChar, isStateTalk } from "./rested-topics";
 import { wordStarts } from "./short-repeats";
 
 type RhythmMessage = { role: string; content?: string; mediaType?: string };
@@ -95,37 +95,11 @@ export function buildRhythmHint(history: RhythmMessage[], charName = "你"): str
 }
 
 // ── 別一直用同一個說法：他最近幾輪的字，語音條和引用一起看 ──
-type SayingMessage = RhythmMessage & { mediaData?: { label?: string }; senderCharacterId?: string; responseBatchId?: string; isRetracted?: boolean };
+type SayingMessage = RhythmMessage & { mediaData?: { label?: string }; senderCharacterId?: string; responseBatchId?: string; isRetracted?: boolean; createdAt?: string };
 /** skip：名字、角色卡（卡上寫好的口頭禪不算）、她說過先不提的事。speaker：群聊只看這個人的。who：提醒裡寫誰 */
-type SayingOptions = { speaker?: string; who?: string; skip?: readonly string[]; /** 線下長文另外有「前文用過的不再寫」管：只看開頭 */ openerOnly?: boolean };
+type SayingOptions = { speaker?: string; who?: string; skip?: readonly string[]; /** 線下長文另外有「前文用過的不再寫」管：只看開頭 */ openerOnly?: boolean; /** 群聊寫她的名字 */ user?: string; /** 同一件事已經提醒過的說法，不再講一次 */ covered?: (word: string) => boolean };
 const OPENER_TURNS = 3, OPENER_MAX = 4;
 const SAYING_TURNS = 5, SAYING_TIMES = 3, SAYING_MIN = 3, SAYING_MAX = 8, SAYING_LIMIT = 2;
-
-/** 一則裡他真的說出口的字；照片、卡片回空 */
-function saidIn(m: SayingMessage): string {
-  if (m.isRetracted) return "";
-  const text = m.mediaType === "audio" ? m.mediaData?.label : !m.mediaType || m.mediaType === "text" || m.mediaType === "quote" ? m.content : "";
-  return typeof text === "string" ? spokenText(text).trim() : "";
-}
-
-/** 他最近幾輪說的（舊到新），同一輪的幾則放一起；她最近幾輪說的；live：最後是她在說話 */
-function bothSides(history: readonly SayingMessage[], speaker?: string): { his: string[][]; hers: string[][]; live: boolean } {
-  const his: string[][] = [], hers: string[][] = [];
-  let batch: string | undefined, last = "";
-  for (const m of history.slice(-SCAN_LIMIT)) {
-    const text = saidIn(m);
-    if (m.role === "user") {
-      if (last !== "user") hers.push([]);
-      last = "user";
-      if (text) hers[hers.length - 1].push(text);
-    } else if (m.role === "assistant" && text && (!speaker || m.senderCharacterId === speaker)) {
-      if (last !== "assistant" || (m.responseBatchId && m.responseBatchId !== batch)) his.push([]);
-      last = "assistant"; batch = m.responseBatchId;
-      his[his.length - 1].push(text);
-    } else if (m.role === "assistant" && last === "user") last = "other"; // 群聊別人接話：她的下一句是新的一輪
-  }
-  return { his, hers, live: last === "user" };
-}
 
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 /** 叫人的方式：不是要換掉的說法 */
@@ -133,21 +107,25 @@ const CALLING = /寶貝|寶寶|大小姐|小姐|少爺|殿下|主人|丫頭|親�
 /** 到處都會說的整句 */
 const EVERYDAY_SAYING = /沒關係|對不起|不好意思|謝謝|沒問題|差不多|一下子|這樣子|辛苦|早安|午安|晚安/;
 /** 是一種說法，不是一個東西的名字：至少要有一個這種字 */
-const WORDING = /[我你妳您他她它就都也又再還才剛已把被讓給了在不沒別要會能可想說講看聽來去到過著是有真很太更最等先吃睡喝走坐站得懶拿算]/;
+const WORDING = /[我你妳您他她它就都也又再還才剛已把被讓給了在不沒別要會能可想說講看聽來去到過著是有真很太更最等先吃睡喝走坐站得懶拿算耍]/;
 /** 「妳們主管」：只有你我他的是在講那個人，不是說法 */
 const WHOSE = /^(?:[我你妳您他她它咱][們的]?|這個|那個)+/;
-const BAD_START = /^[的了嗎呢吧啊啦喔哦嘛得地著過們]/, BAD_END = /[的把被讓給跟和與或在是就都也又很太更最再還才]$/;
+const BAD_START = /^[的了嗎呢吧啊啦喔哦嘛得地著們]|^過(?!來)/, BAD_END = /[的把被讓給跟和與或在是就都也又很太更最再還才]$/;
 const pairs = (text: string) => Array.from({ length: Math.max(0, text.length - 1) }, (_, i) => text.slice(i, i + 2)).filter(pair => /^[\u4e00-\u9fff]{2}$/.test(pair));
+/** 幾點、多少：是在答話，不是一種說法 */
+const NUMBER = /[\d一二兩三四五六七八九十半百][點分號天塊元樓歲度]|[點分]半/;
 /** 掛在嘴邊、不算真的難過的話。真的難過、不舒服時，他一直說陪著是應該的 */
 const LIGHT = /笑死|累死|好累|累|煩|隨便|沒事|沒關係|算了/g;
 
 /** 這個說法帶著的是不是正在聊的事：她這一輪說到、最近說了兩輪，或她提過的特別的詞 */
 function topicOf(hers: readonly string[][], live: boolean): (word: string) => boolean {
   const recent = hers.slice(-SAYING_TURNS - 1).map(lines => new Set(pairs(lines.join("\n"))));
+  // 她提過一次也算她起的話題；她說「剛醒」他就一直講的那種另外算
+  const once = (pair: string, word: string) => !isStateTalk(word) && recent.some(set => set.has(pair));
   const now = live ? recent.at(-1) : undefined, ever = new Set(pairs(hers.flat().join("\n")));
   return word => pairs(word).some(pair => {
     const plain = [...pair].filter(isPlainChar).length;
-    return plain < 2 && (now?.has(pair) || recent.filter(set => set.has(pair)).length >= 2 || (plain === 0 && ever.has(pair)));
+    return plain < 2 && (now?.has(pair) || recent.filter(set => set.has(pair)).length >= 2 || once(pair, word) || (plain === 0 && ever.has(pair)));
   });
 }
 
@@ -192,7 +170,7 @@ export function repeatedSayings(history: readonly SayingMessage[], { speaker, sk
   const ordinary = (word: string) => EVERYDAY_SAYING.test(word) || ![...pairs(word).reduce((rest, pair) => COMMON_WORDS.has(pair) ? rest.split(pair).join("") : rest, word)].some(char => !isPlainChar(char));
   const free = (sides: Set<string>, end: string) => sides.size > 1 || sides.has(end);
   const found = [...seen].filter(([word, hit]) => hit.turns.size >= SAYING_TIMES && hit.whole && free(hit.before, "^") && free(hit.after, "$")
-    && WORDING.test(word.replace(WHOSE, "")) && !BAD_START.test(word) && !BAD_END.test(word) && !ordinary(word) && !topical(word) && !skip.some(item => item.includes(word)))
+    && WORDING.test(word.replace(WHOSE, "")) && !BAD_START.test(word) && !BAD_END.test(word) && !NUMBER.test(word) && !ordinary(word) && !topical(word) && !skip.some(item => item.includes(word)))
     .sort((a, b) => b[1].turns.size - a[1].turns.size || b[0].length - a[0].length);
   const picked: string[] = [];
   for (const [word] of found) if (picked.length < SAYING_LIMIT && !picked.some(item => pairs(item).some(pair => word.includes(pair)))) picked.push(word);
@@ -202,10 +180,26 @@ export function repeatedSayings(history: readonly SayingMessage[], { speaker, sk
 /** 一則訊息的開頭：第一個標點或空白前的字，最多 4 個字。 */
 const openerOf = (text: string) => Array.from(text.split(/[\s，,。.！!？?…~～、：:；;「」"']/u)[0] ?? "").slice(0, OPENER_MAX).join("");
 
+// 「某人」「有人」拿來代稱她：不是稱呼。真的在說別人的（有人敲門、公司有人離職）不算，拿不準就不算
+const SOMEONE_TIMES = 3, SOMEONE_SPAN = 2 * 3_600_000;
+const SOMEONE = /^(?:看來|原來|怎麼|果然|結果|就說|是不是|不知道|跟|被)?(某人|某個人|有人)(.*)$/;
+const TEASING = /嘴硬|嘴巴|[兇凶]|裝(?:沒|傻|睡|作)|承認|認帳|害羞|臉紅|吃醋|撒嬌|賴床|賴皮|剛(?:睡)?醒|不乖|不聽話|想我|口是心非|捨不得|逞強/;
+function someoneWords(history: readonly SayingMessage[], speaker?: string): string[] {
+  const { his, hers, hisAt, live } = bothSides(history, speaker);
+  if (live && /某人|某個人|有人/.test(hers.at(-1)!.join("\n"))) return [];
+  const newest = hisAt.at(-1) ?? 0, turns = his.filter((_, i) => !(newest - hisAt[i] > SOMEONE_SPAN)).map(lines => lines.flatMap(line => line.split(/[\s，,。.！!？?…~～、：:；;「」]+/)).flatMap(part => {
+    const hit = SOMEONE.exec(part);
+    return !hit || (hit[1] === "有人" && !TEASING.test(hit[2])) || /公司|同事|客戶|新聞|路上|門口/.test(part) ? [] : [hit[1]];
+  }));
+  return turns.filter(words => words.length).length >= SOMEONE_TIMES ? [...new Set(turns.flat())] : [];
+}
+
 /** 他最近一直用同一個說法、或最近 3 輪的第一則都用同一個開頭時，點出來請他別再用；沒有就回空。 */
 export function buildOpenerHint(history: readonly SayingMessage[], options: SayingOptions = {}): string {
-  const who = options.who ?? "你", words = options.openerOnly ? [] : repeatedSayings(history, options), lines: string[] = [];
+  const who = options.who ?? "你", words = options.openerOnly ? [] : repeatedSayings(history, options).filter(word => !options.covered?.(word)), lines: string[] = [];
   if (words.length) lines.push(`${who}最近幾輪一直說到${words.map(word => `「${word}」`).join("和")}：這次禁止再用，換個字講同一件事也不行。說過的就當作彼此都知道，不用再提，直接接對方現在說的話。`);
+  const someone = options.openerOnly ? [] : someoneWords(history, options.speaker), user = options.user ?? "對方";
+  if (someone.length) lines.push(`${who}最近好幾次用${someone.map(word => `「${word}」`).join("")}代稱${user}：這次禁止再這樣叫，直接說「你」，或照平常的稱呼。`);
   const { his, hers, live } = bothSides(history, options.speaker), firsts = his.slice(-OPENER_TURNS).map(turn => openerOf(turn[0]));
   const same = firsts.length === OPENER_TURNS && firsts[0] && firsts.every(item => item === firsts[0]) ? firsts[0] : "";
   const calling = same && (new RegExp(CALLING.source, "u").test(same) || [...namesOf(options.skip ?? []), ...callsOf(firsts)].some(name => same.includes(name)));
@@ -221,6 +215,12 @@ const LONG_BUBBLE = 12;
 const LONG_AVERAGE = 16;
 /** 她認真問、要他說清楚：長一點本來就對 */
 const EARNEST = /為什麼|為何|怎麼辦|怎麼做|認真|解釋|說清楚|講清楚|詳細|教我|建議|分析|步驟|完整|原因/;
+
+/** 她這一輪在難過、不舒服、認真問事情：不是岔開聊自己的時候 */
+export function needsAnswer(history: readonly SayingMessage[]): boolean {
+  const { hers, live } = bothSides(history), said = live ? hers.at(-1)!.join("\n") : "";
+  return HEAVY.test(said.replace(LIGHT, "")) || EARNEST.test(said);
+}
 
 const words = (text: string) => Array.from(text.replace(/\[[^\]\n]*\]/g, "").replace(/<[^>]+>/g, "").replace(/[^\p{L}\p{N}]/gu, "")).length;
 const isSticker = (m: PaceMessage) => m.mediaType === "sticker" || /^\s*\[表情包[:：]/.test(m.content ?? "");

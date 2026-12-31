@@ -87,6 +87,7 @@ test("真的送出的提示詞：只放一次、在最新訊息旁，不多打 A
     const session = loadChatSessions().find(item => item.id === sid)!;
     const built = await buildChatPromptMessages(session, loadChatMessages(sid), { appTags: ["chat", "text"] } as never);
     const texts = JSON.stringify(built);
-    assert.equal(texts.split("最近幾輪一直說到「剛睡醒」").length, 2);
+    // 剛醒是她的狀態：走「同一件事」那句，說法這句就不再講一次
+    assert.equal(texts.split("最近幾輪一直講到剛醒、賴床").length, 2); assert.doesNotMatch(texts, /一直說到「剛睡醒」/);
     assert.equal(calls.length, 0); void id;
 });

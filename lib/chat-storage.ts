@@ -1,5 +1,6 @@
 // lib/chat-storage.ts
 
+import { clipText } from "./clip-text";
 import { DELETED_PREVIEW } from "./chat-line-notes";
 import { noteLateMessage } from "./late-messages";
 import { noteChangedMessage } from "./changed-messages";
@@ -2332,7 +2333,7 @@ export function editChatMessage(messageId: string, newContent: string) {
         _messagesCache[msgIdx] = { ..._messagesCache[msgIdx], content: newContent };
         markMessagesChanged();
         dbPutMessage(_messagesCache[msgIdx]);
-        syncQuotesOf(_messagesCache[msgIdx].sessionId, messageId, newContent.slice(0, 50));
+        syncQuotesOf(_messagesCache[msgIdx].sessionId, messageId, clipText(newContent, 50));
 
         const sessionId = _messagesCache[msgIdx].sessionId;
         const lastMsg = getLastVisibleSessionMessage(sessionId);

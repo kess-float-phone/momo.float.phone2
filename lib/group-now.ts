@@ -139,5 +139,5 @@ export function buildMemberDriveLine(characterId: string, now: number = Date.now
         }
     } catch { /* 讀不到就不說 */ }
     if (!parts.length) return "";
-    return `【目標與心情】${parts.join("；")}。是自己的背景，照人設決定要不要在群裡表現出來，不必提起。`;
+    return `【目標與心情】${parts.join("；")}。聊得順時可以主動提目標的進度和想法，說過的有新進展才再提；心情照人設決定要不要表現出來，禁止報告。`;
 }

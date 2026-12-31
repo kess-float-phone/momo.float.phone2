@@ -3,6 +3,7 @@
 // a unified timeline. Replaces the old ShortTermEvent IndexedDB approach.
 // Used by: memory-bank-page (UI display), memory-summarizer (summarization input).
 
+import { clipText } from "./clip-text";
 import { isSentVideo, sentVideoMemoryText } from "./video-clip";
 import { compareTime } from "./time-order";
 import { extraSpeaker } from "./group-extras";
@@ -218,7 +219,7 @@ function herLetterWords(msg: ChatMessage): string[] {
 
 function clipTimelineText(value: string, maxLength: number): string {
     const normalized = value.replace(/\s+/g, " ").trim();
-    return normalized.length > maxLength ? `${normalized.slice(0, maxLength)}...` : normalized;
+    return normalized.length > maxLength ? `${clipText(normalized, maxLength)}...` : normalized;
 }
 
 function formatDiaryBlockForTimeline(block: DiaryEntryBlock): string {

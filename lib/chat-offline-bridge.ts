@@ -1,3 +1,4 @@
+import { clipTail, clipText } from "./clip-text";
 import { lengthLimitRule, storyLengthRule } from "./length-limits";
 import { dropStoryDraft } from "./story-tail";
 import { userPronouns } from "./user-pronouns";
@@ -564,10 +565,6 @@ function plain(text: string): string {
     .trim();
 }
 
-// 截短時不把一個表情符號切成兩半
-const headOf = (text: string, max: number) => text.slice(0, max).replace(/[\uD800-\uDBFF]$/, "");
-const tailOf = (text: string, max: number) => text.slice(-max).replace(/^[\uDC00-\uDFFF]/, "");
-
 /** 他最近一次說話的時間；從最新往回找到就停 */
 function lastAssistantTime(history: ChatMessage[]): number {
   for (let i = history.length - 1; i >= 0; i -= 1) {
@@ -667,14 +664,14 @@ export function buildOfflineBridgeMessages(input: OfflineBridgeInput): string[] 
     const room = PROSE_MAX_CHARS - used;
     if (role === "user") {
       const prefix = `${input.userName}：`;
-      line = prefix + (text.length > USER_LINE_MAX ? `${headOf(text, USER_LINE_MAX)}…` : text);
+      line = prefix + (text.length > USER_LINE_MAX ? `${clipText(text, USER_LINE_MAX)}…` : text);
       if (line.length > room) {
         if (room <= prefix.length + 20) break;
-        line = `${prefix}${headOf(text, room - prefix.length - 1)}…`;
+        line = `${prefix}${clipText(text, room - prefix.length - 1)}…`;
       }
     } else {
       if (charPrefix.length + text.length <= room) line = charPrefix + text;
-      else if (room > charPrefix.length + 20) line = `${charPrefix}…${tailOf(text, room - charPrefix.length - 1)}`;
+      else if (room > charPrefix.length + 20) line = `${charPrefix}…${clipTail(text, room - charPrefix.length - 1)}`;
       else break;
     }
     chunks.unshift(line);

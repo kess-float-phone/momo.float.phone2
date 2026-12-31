@@ -1,5 +1,6 @@
 // 2026-12-31：線下、劇情的寫法選項換成 Amber 定稿（tests/memory/style-options.test.ts 逐字鎖住），這裡不再鎖那幾句；五段內建文風和 LONG_TURN_LINES 照舊一字不變，
 // 只有選「動作」時念頭那一條少了正面那半句：下面把它換回去，要跟 c2df1102 一字不差。
+// 2026-12-31 Even 在「只發生一次」那條後面加了「她的安排還沒到」一句：比的時候拿掉那一句，其他照舊一字不差。
 // 劇情、線下送出去的文風維持線上 c2df1102 的原樣（Amber 比過三段劇情選定的）：整理夢境不能動到，一字都不能變。
 // 整包只鎖文風的段落（五段內建文風、每輪那段 LONG_TURN_LINES、劇情選的文風方案）；其他重複的規則可以整理，見 lib/prompt-once.ts 和 docs/qa/prompt-tidy/story-offline.md。
 // fixtures/story-prose-live.json 是在 c2df1102 上跑出來的。真的要改劇情或線下的文風，先問過她，再用 UPDATE_STORY_PROSE=1 重寫。
@@ -14,8 +15,12 @@ import * as chat from "../../lib/chat-storage";
 import { buildChatPromptMessages } from "../../lib/chat-engine";
 import { houseProse, mergeTurnProse, PROSE_DEFAULTS, saveProse, type HouseProseKind } from "../../lib/house-prose";
 import { previewStoryPromptPayload } from "../../lib/story-engine";
+<<<<<<< HEAD
 import { BODY_NUMBERS_RULE } from "../../lib/plain-talk";
 import { LONG_TURN_LINES } from "../../lib/writing-habits";
+=======
+import { LONG_TURN_LINES, notYetRule } from "../../lib/writing-habits";
+>>>>>>> claude/same-topic
 
 const FILE = new URL("./fixtures/story-prose-live.json", import.meta.url);
 const textOf = (messages: ReadonlyArray<{ role?: unknown; content: unknown }>) => messages.map(m => `${String(m.role)}\n${String(m.content)}`).join("\n\n");
@@ -36,7 +41,11 @@ test("劇情、線下和其他長文組出來的文風，跟線上 c2df1102 一�
   const talk = ["我走過去", "他收起傘。", "我看著他"].map((content, i) => ({ id: `t${i}`, sessionId: sid, role: i % 2 ? "assistant" : "user", content, status: "sent", createdAt: new Date(now - (9 - i) * 60_000).toISOString() }));
   const names = { charName: "周遠", userName: "小滿", rand: () => 0 };
   const out: Record<string, string> = {};
+<<<<<<< HEAD
   const put = (key: string, raw: string) => { const text = raw.split(`${BODY_NUMBERS_RULE}\n`).join(""); assert.ok(text.length > 0 || /清空|關掉/.test(key), key); out[key] = `${text.length} ${createHash("sha256").update(text.split(id).join("ID").split(sid).join("SID")).digest("hex").slice(0, 24)}`; };
+=======
+  const put = (key: string, raw: string) => { const text = raw.replaceAll(notYetRule("使用者"), ""); assert.ok(text.length > 0 || /清空|關掉/.test(key), key); out[key] = `${text.length} ${createHash("sha256").update(text.split(id).join("ID").split(sid).join("SID")).digest("hex").slice(0, 24)}`; };
+>>>>>>> claude/same-topic
   const states: Array<[string, () => void]> = [
     ["出廠", () => {}], ["關掉", () => chat.saveChatAppSettings({ ...chat.loadChatAppSettings(), houseProse: false })], ["清空", () => { saveProse("common", ""); saveProse("fiction", ""); }],
     ["改過共用", () => saveProse("common", `${PROSE_DEFAULTS.common}\n- 我自己加的。`)], ["改過線下", () => saveProse("fiction", `${PROSE_DEFAULTS.fiction}\n- 我自己加的。`)],

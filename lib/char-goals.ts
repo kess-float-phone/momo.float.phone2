@@ -127,7 +127,7 @@ export function buildGoalsPromptLine(characterId: string): string {
   const { goals, achieved } = loadCharGoals(characterId);
   if (!goals.length && !achieved.length) return "";
   const lines: string[] = [];
-  if (goals.length) lines.push(`【你自己的目標】${goalsByTerm(goals)}。這是你自己的生活和追求，聊天時想到進度、卡關或小成就可以自然提起，不必每次都講，也不要變成在報告。`);
+  if (goals.length) lines.push(`【你自己的目標】${goalsByTerm(goals)}。這是你自己的生活和追求，聊得順時可以主動提進度、卡關、小成就和自己的想法；說過的有新進展才再提，禁止每次都講，禁止變成在報告。`);
   if (achieved.length) lines.push(`【你做到過的事】${achieved.slice(0, 6).map(a => `${a.text}（${fmtDate(a.doneAt)}）`).join("、")}。這些已經是你經歷的一部分。`);
   return lines.join("\n");
 }

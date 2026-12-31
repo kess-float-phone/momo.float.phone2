@@ -1,6 +1,7 @@
 // lib/story-continuity.ts — 長篇一來一往的故事共用：帶上整段前文（真的太長才從最舊的縮、結尾一定完整）、
 // 從上一段的結尾接、只按繼續時自己往前推進、列出前文用過的描述不再寫。全部是純函式，不打 API。
 // 夢自己管前文長度；劇情、線下、漫卷照她在記憶設定裡的短期範圍，這裡只把塞不下的換成摘要、不多送。
+import { clipTail } from "./clip-text";
 import { estimateTokens } from "./token-counter";
 import { repeatedShortWords } from "./short-repeats";
 import { isStoryAside } from "./story-file";
@@ -15,7 +16,7 @@ export const STORY_TAIL_CHARS = 200;
 export function storyTail(text: string, max = STORY_TAIL_CHARS): string {
   const full = text.trim();
   if (full.length <= max) return full;
-  const cut = full.slice(-max).replace(/^[\uDC00-\uDFFF]/, ""); // 開頭不留半個字
+  const cut = clipTail(full, max); // 開頭不留半個字
   const start = /[。！？\n]+[」』）]*\s*/.exec(cut);
   const from = start && start.index + start[0].length < max * 0.6 ? start.index + start[0].length : 0;
   return `…${cut.slice(from).trimStart()}`;

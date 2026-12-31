@@ -2,6 +2,7 @@
 // Auto-summarization engine: summarizes short-term events into long-term memories.
 // Trigger: every N events (configurable). Short-term events are NOT deleted after summarization.
 
+import { clipTail } from "./clip-text";
 import { compareTime } from "./time-order";
 import { NO_MATERIAL_MESSAGE } from "./memory-types";
 import { contentWithNotes, currentContent, howKnownField, isHowKnown, mergeHowKnown, settleHowKnown } from "./memory-how-known";
@@ -141,7 +142,7 @@ async function pickRelatedMemories(
     let queryEmbedding: number[] | null = null;
     if (embeddingApiConfig && resolveEmbeddingModel(embeddingApiConfig)) {
         try {
-            queryEmbedding = await generateEmbedding(eventsText.slice(-1500), embeddingApiConfig, { timeoutMs: 15000 });
+            queryEmbedding = await generateEmbedding(clipTail(eventsText, 1500), embeddingApiConfig, { timeoutMs: 15000 });
         } catch { /* 只用關鍵字 */ }
     }
     const recall = loadRecallStats(characterId);

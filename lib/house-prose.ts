@@ -5,8 +5,12 @@ import { swapWholeLines } from "./whole-line";
 import type { WorldBookEntry, WorldBookScene } from "./settings-types";
 import { entryInScenes } from "./worldbook-scenes";
 import { withoutToneLines } from "./tone-rule-text";
+<<<<<<< HEAD
 import { BODY_NUMBERS_RULE } from "./plain-talk";
 import { PLAIN_PERSON_LINES } from "./writing-habits";
+=======
+import { notYetRule, PLAIN_PERSON_LINES } from "./writing-habits";
+>>>>>>> claude/same-topic
 import { HELPER_RULE, WHO_DOES_WHAT_RULE } from "./who-does-what";
 import { loadChatAppSettings, saveChatAppSettings } from "./chat-storage";
 import { OFFLINE_CONCRETE_RULE, OFFLINE_NOVEL_RULES, offlineProseRules, OFFLINE_WRITING_RULES, TURN_SMALL_WORDS_RULE } from "./chat-offline-bridge";
@@ -233,7 +237,8 @@ const PEOPLE_ALONE = [
   "- 他有自己的工作、朋友和計畫，會忙、會有別的打算。",
 ].join("\n");
 
-const ONCE = "- 第一次見面、第一次知道某件事、第一次做某件事，只發生一次。前面發生過的，禁止再寫成第一次。約好的時間還沒到，禁止自己跳過去；使用者要求跳，或這一場真的結束了才跳。";
+const PREV_ONCE = "- 第一次見面、第一次知道某件事、第一次做某件事，只發生一次。前面發生過的，禁止再寫成第一次。約好的時間還沒到，禁止自己跳過去；使用者要求跳，或這一場真的結束了才跳。";
+const ONCE = `${PREV_ONCE}${notYetRule("使用者")}`;
 /** 一次寫完、沒有輸入回覆的（攻略本結局、圍觀群）不放這條 */
 const WAIT = "- 告白、質問、攤牌、和好這類需要使用者回應的時刻，寫到那裡就停，禁止替使用者回答，也禁止跳過或一句話帶過。";
 
@@ -333,6 +338,8 @@ const LINE_UPGRADES: Partial<Record<ProseSection, ReadonlyArray<readonly [string
     ["- 場上其他人有自己的事，會插話、走開、打斷他。", FICTION_LINES.others],
     ["- 場上其他人有自己的事要辦，會插話、走開、打斷他；禁止為了回到兩人世界，就讓他們莫名離開。", FICTION_LINES.others],
     ["- 第一次見面、第一次知道某件事、第一次做某件事，只發生一次。前面發生過的，禁止再寫成第一次。", ONCE],
+    // 上一版：還沒寫「她說過要做的事，她沒說就是還沒發生」
+    [PREV_ONCE, ONCE],
     ["- 同一個動作可以延續好幾段。禁止每一段都換新動作；要換，得是他想換，也要寫出怎麼換過去。", FICTION_LINES.pose],
   ],
 };

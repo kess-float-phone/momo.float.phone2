@@ -98,7 +98,7 @@ test("群聊：每位成員自己的區塊多一行目標與心情，別的成�
   const msgs = (await previewGroupPromptPayload(env.group as never, herHistory(env.group.id, NOW).slice(-20) as never)).messages;
   const text = all(msgs);
   const line = buildMemberDriveLine(XIA);
-  assert.equal(line, "【目標與心情】自己的目標（長期：讓艦隊平安回到母港；短期：這週把新兵訓練報告寫完）；這陣子的心情基調：有點悶，覺得對方最近有點冷淡。是自己的背景，照人設決定要不要在群裡表現出來，不必提起。");
+  assert.equal(line, "【目標與心情】自己的目標（長期：讓艦隊平安回到母港；短期：這週把新兵訓練報告寫完）；這陣子的心情基調：有點悶，覺得對方最近有點冷淡。聊得順時可以主動提目標的進度和想法，說過的有新進展才再提；心情照人設決定要不要表現出來，禁止報告。");
   assert.equal(text.split(line).length - 1, 1, "只出現一次");
   const block = msgs.map(textOf).find(t => t.includes(line))!;
   const own = block.slice(block.lastIndexOf('<member name="', block.indexOf(line)), block.indexOf("</member>", block.indexOf(line)));

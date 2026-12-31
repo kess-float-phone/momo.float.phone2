@@ -1,5 +1,6 @@
 // lib/said-wake.ts — 他說了「晚點再找你」就真的會來：在本機記一筆，走稍後主動聯絡那一套（到點、雲端兜底、已排程清單）。
 // 記、取消、算時間都不呼叫模型；到點那次才用 1 次。
+import { clipText } from "./clip-text";
 import { itemEndsAt, loadCharRoutine, loadTodayItems, scheduleTimeZoneOf } from "./char-routine";
 import { getPresence } from "./char-presence";
 import { zonedWallClock } from "./calendar-storage";
@@ -182,7 +183,7 @@ export function noteSaidWake(sessionId: string, now = Date.now()): TimedWakeSche
   if (used.some(item => item.came && item.sessionId === sessionId && item.at > since)) return null;
   const mine = loadTimedWakeSchedules().filter(item => item.sessionId === sessionId && !item.cancelled && item.source !== "random");
   if (mine.some(item => item.source !== "said" || item.said?.messageId === message.id)) return null;
-  const said: SaidWakeSource = { messageId: message.id, quote: hit.quote.slice(0, 80), at, when: hit.when, jitter: Math.random() };
+  const said: SaidWakeSource = { messageId: message.id, quote: clipText(hit.quote, 80), at, when: hit.when, jitter: Math.random() };
   const due = saidWakeTime(session.contactId, said);
   if (now - due > LATE_MS) return null;
   const fireAt = due > now ? due : settle(session.contactId, now + MIN, said.jitter);

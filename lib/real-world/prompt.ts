@@ -109,7 +109,7 @@ export function weatherText(label: string, who: string, entry: WeatherEntry | nu
   return `${who}${label ? `（${label}）` : "的天氣"}：${describeWeather(w)}${next ? `；${next}` : ""}${tip ? `。提示：${tip}` : ""}`;
 }
 
-const WEATHER_MENTION_GUIDE = "天氣怎麼提：只在對方要出門、話題聊到天氣，或天氣明顯特別（下雨、驟冷、酷熱）時才自然帶一句；其他時候不要主動提天氣。";
+const WEATHER_MENTION_GUIDE = "天氣怎麼提：天氣是給你判斷用的。只在對方要出門、話題聊到天氣，或天氣明顯特別（下雨、驟冷、酷熱）時才自然帶一句，特別的天氣提過一次就好；沒什麼變化時禁止提，也禁止寫成特地打開天氣來看。要提就用平常說話的方式講感覺或該帶什麼，禁止照念城市名加度數、降雨機率；對方問幾度才講數字。";
 
 function weatherCompanionActive(): boolean {
   try {
@@ -383,6 +383,7 @@ export function buildRealWorldGroupBlock(members: Array<{ id: string; name: stri
       if (w && isCurrent(w.fetchedAt, realNow)) userParts.push(groupWeather(w));
     }
     if (userParts.length) lines.push(`${who}（使用者）：${userParts.join("；")}`);
+    if (lines.some(line => line.includes("天氣 "))) lines.push(WEATHER_MENTION_GUIDE.replaceAll("對方", who));
   }
   return lines.length ? `### 現實世界（成員）\n${lines.map(l => `- ${l}`).join("\n")}` : "";
 }

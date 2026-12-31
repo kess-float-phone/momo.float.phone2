@@ -14,6 +14,7 @@ import { compareTime } from "./time-order";
 import { halfWidthDigits } from "./number-draft";
 import { withBodyNumbers } from "./plain-talk";
 import { houseProse } from "./house-prose";
+import { notYetRule } from "./writing-habits";
 import { speakForUserBanFor } from "./not-for-user";
 import { APP_NO_INVENTED_HISTORY_RULE, appWorldBooks, buildAppWorldSetting, formatUserIdentityLines, loadAppMemories, recentPrivateChatLines } from "./app-character-context";
 import { loadApiConfigs, loadBindingConfig, resolveAppBinding, resolveUserIdentity } from "./settings-storage";
@@ -512,6 +513,7 @@ async function buildReplyLetterRequest(letter: FutureLetter, written = "", recal
     replyMomentRule({ receivedAt, writtenAt, arrival, writerZone: characterLetterZone(letter.characterId), userZone: userLetterZone(), userName }),
     letterLengthRule(userName, 100, 400),
     APP_NO_INVENTED_HISTORY_RULE,
+    notYetRule(userName),
     plainTalkAndRested(letter.characterId, userName, [letter.body]),
     ...proseWithBan(withBodyNumbers(houseProse("first", appWorldBooks(letter.characterId, "letters"), { scenes: ["other_apps"] })), userName),
     "只輸出回信正文，不要標題、不要說明、不要程式碼框。",

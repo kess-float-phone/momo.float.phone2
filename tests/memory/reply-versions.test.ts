@@ -247,7 +247,7 @@ test("狀態值、情緒餘波：每一版各自帶著，沒選中的進不了�
     for (const to of [0, 1, 2, 0]) { switchReplyVersion(sid, to); shown.push(currentFeeling(id, null)?.feeling); }
     assert.deepEqual(shown, ["心疼", undefined, "生氣", "心疼"]);
     const sent = await prompt(sid);
-    assert.match(sent, /心疼/); assert.doesNotMatch(sent, /生氣|又熬夜/);
+    assert.match(sent, /心疼/); assert.doesNotMatch(sent.replaceAll("在難過、生氣、認真問事情時", ""), /生氣|又熬夜/);
     assert.deepEqual(getLatestCharacterStateValues(id), states);
 });
 
