@@ -352,7 +352,9 @@ export function ApiSettings() {
 
     // 全域預設誤選到向量的那組也留在聊天這邊，寫清楚它不能聊天
     const chatList = chatApiConfigs(configs, binding, binding.globalDefaults.apiConfigId);
-    const otherList = configs.filter(config => nonChatApiKind(config, binding));
+    // 使用中的向量模型排最上面（只排畫面，存的清單不動）
+    const otherList = configs.filter(config => nonChatApiKind(config, binding))
+        .sort((a, b) => Number(b.id === binding.embeddingApiConfigId) - Number(a.id === binding.embeddingApiConfigId));
     const summaryOf = (config: ApiConfig) => {
         const kind = nonChatApiKind(config, binding);
         return !config.apiKey ? "還沒填 API Key" : kind ? NON_CHAT_API_NOTES[kind] : config.defaultModel || "還沒選模型";

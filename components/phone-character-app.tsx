@@ -72,6 +72,7 @@ import {
   getCharacterCurrentVersion,
   getCharacterNextVersion,
   loadCharacterVersions,
+  currentVersionFirst,
   overwriteCharacterVersion,
   switchCharacterVersion,
   type CharacterVersion,
@@ -2981,7 +2982,7 @@ function CharArchiveView({
       {showVersions && !deleteVersionTarget && (
         <SkySheet title="歷史版本" note={`目前是 V${getCharacterCurrentVersion(char.id)}`} onClose={() => setShowVersions(false)}>
           {versions.length === 0 && <p className="cs-none">還沒有歷史版本。編輯儲存或由小卷修改後會自動留一份。</p>}
-          {versions.map((version) => {
+          {currentVersionFirst(versions, getCharacterCurrentVersion(char.id)).map((version) => {
             const active = getCharacterCurrentVersion(char.id) === version.version;
             return (
               <article key={version.id} className="cs-version">

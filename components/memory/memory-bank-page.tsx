@@ -2,7 +2,7 @@
 
 import { HOW_KNOWN, howKnownLabel, howKnownOf, type HowKnown } from "@/lib/memory-how-known";
 import { Component, useState, useEffect, useCallback, useMemo, useRef, type CSSProperties, type MutableRefObject, type ReactNode } from "react";
-import { Trash2, Zap, Clock, Users, Archive, AlertCircle, Search, Brain, FileText, MoreHorizontal, Plus, Edit3, X, Check, ChevronRight, Filter, Link2, Sparkles, RotateCcw, PackageX, CheckSquare, Square, MessageSquareText, type LucideIcon } from "lucide-react";
+import { Trash2, Zap, Clock, Users, Archive, AlertCircle, Search, Brain, FileText, MoreHorizontal, Plus, Edit3, X, Check, ChevronRight, ChevronDown, Filter, Link2, Sparkles, RotateCcw, PackageX, CheckSquare, Square, MessageSquareText, type LucideIcon } from "lucide-react";
 import { ConfirmDialog } from "@/components/ui/modal";
 import { getMemoryEventSourceTag, MEMORY_SOURCE_TAG_ORDER, MemoryTimeline } from "./memory-timeline";
 import { Toggle } from "@/components/ui/form";
@@ -14,7 +14,8 @@ import { NoOneHere } from "@/components/ui/no-one-here";
 import type { Character } from "@/lib/character-types";
 import type { MemoryEntry, MemoryConfig } from "@/lib/memory-types";
 import { DEFAULT_CORE_MEMORY_PROMPT, DEFAULT_MEMORY_CONFIG, DEFAULT_SUMMARIZATION_PROMPT, MEMORY_CATEGORIES, memoryCategoryLabel, isMemoryCategory, isShortTermSourceAllowed, type MemoryCategory } from "@/lib/memory-types";
-import { selectActiveCoreEntries, coreVersionOf } from "@/lib/core-memory-versions";
+import { splitCoreEntries, coreVersionOf } from "@/lib/core-memory-versions";
+import { restoreCoreVersion } from "@/lib/core-memory-restore";
 import { countByRoom, MemoryRoomGrid, MemoryRoomHead, MemoryShowAll } from "./memory-room-grid";
 import { MemoryCognitionPanel } from "./memory-cognition-panel";
 import { MemoryImportRow } from "./memory-import-row";
@@ -85,6 +86,7 @@ export type MemoryTab = "short" | "shared" | "core" | "long" | "cognition";
 type MemoryBudgetKey = "shortTermTokenBudget" | "coreMemoryTokenBudget" | "longTermTokenBudget";
 
 const MEMORY_RENDER_BATCH = 60;
+const NO_CORE_SPLIT: { active: MemoryEntry[]; previous: MemoryEntry[] } = { active: [], previous: [] };
 const MEMORY_TOKEN_BUDGET_MAX = 100000;
 const MEMORY_TOKEN_BUDGET_MIN: Record<MemoryBudgetKey, number> = {
     shortTermTokenBudget: 1000,
@@ -334,6 +336,10 @@ export function MemoryBankPage({
     const [characters, setCharacters] = useState<CharacterMemoryInfo[]>([]);
     const [activeTab, setActiveTab] = useState<MemoryTab>("short");
     const [coreEntries, setCoreEntries] = useState<MemoryEntry[]>([]);
+    // 只排畫面上的順序：使用中的在前，舊版本收在最下面
+    const coreSplit = useMemo(() => coreEntries.length ? splitCoreEntries(coreEntries) : NO_CORE_SPLIT, [coreEntries]);
+    const [previousCoreOpen, setPreviousCoreOpen] = useState(false);
+    const [restoringCoreId, setRestoringCoreId] = useState<string | null>(null);
     const [allLongTerm, setLongTermEntries] = useState<MemoryEntry[]>([]);
     const longTermEntries = useMemo(() => withoutEmptyBoxes(allLongTerm), [allLongTerm]);
     const [shortTermEvents, setShortTermEvents] = useState<NativeTimelineEntry[]>([]);
@@ -603,6 +609,7 @@ export function MemoryBankPage({
     useEffect(() => {
         setSelectMode(false);
         setSelectedIds(new Set());
+        setPreviousCoreOpen(false);
     }, [activeTab, selectedCharId, view]);
 
     // Reset editing prompt when leaving settings
@@ -643,6 +650,32 @@ export function MemoryBankPage({
     const exitSelectMode = () => {
         setSelectMode(false);
         setSelectedIds(new Set());
+    };
+
+    // 舊版本收起來（或清掉搜尋）就取消它們的選取：批次刪除只動看得到的
+    useEffect(() => {
+        if (activeTab !== "core" || previousCoreOpen || memorySearchQuery.trim()) return;
+        const hidden = new Set(coreSplit.previous.map(entry => entry.id));
+        setSelectedIds(prev => [...prev].some(id => hidden.has(id)) ? new Set([...prev].filter(id => !hidden.has(id))) : prev);
+    }, [activeTab, previousCoreOpen, memorySearchQuery, coreSplit]);
+
+    const handleRestoreCore = async (entryId: string) => {
+        if (!selectedCharId || restoringCoreId) return;
+        setRestoringCoreId(entryId);
+        try {
+            const result = await restoreCoreVersion(selectedCharId, entryId);
+            if (!result.success) {
+                showNotice(result.error ?? "沒有換回成功，請再試一次");
+                return;
+            }
+            setEntryMenuId(null);
+            const core = await loadMemoryEntriesByType(selectedCharId, "core");
+            if (shownCharRef.current === selectedCharId) setCoreEntries(core);
+            loadCharacterList();
+            showNotice("已換回這版");
+        } finally {
+            setRestoringCoreId(null);
+        }
     };
 
     const handleBatchDelete = async () => {
@@ -1196,20 +1229,209 @@ export function MemoryBankPage({
         const label = type === "core" ? "核心記憶" : "長期記憶";
         const query = memorySearchQuery.trim().toLowerCase();
         // 搜尋時長期＋核心一起找，避免錯誤記憶藏在另一頁沒刪乾淨
-        const activeCoreIds = type === "core" ? new Set(selectActiveCoreEntries(coreEntries).map(entry => entry.id)) : null;
+        const activeCoreIds = type === "core" ? new Set(coreSplit.active.map(entry => entry.id)) : null;
+        const previousCoreIds = new Set(coreSplit.previous.map(entry => entry.id));
         const byCategory = type === "long_term" && categoryFilter !== "all"
             ? entries.filter(entry => categoryFilter === "none" ? !isMemoryCategory(entry.category) : entry.category === categoryFilter)
             : entries;
         const baseEntries = type === "long_term" && openRoom && openRoom !== "all"
             ? byCategory.filter(entry => roomOf(entry) === openRoom)
             : byCategory;
+        // 核心分頁平常只列使用中的；之前的版本展開才接在那一行下面
+        const listed = type === "core" ? [...coreSplit.active, ...(previousCoreOpen ? coreSplit.previous : [])] : baseEntries;
         const visibleEntries = query
-            ? [...newestLongTermEntries, ...coreEntries].filter(entry => entry.content.toLowerCase().includes(query))
-            : baseEntries;
+            ? [...newestLongTermEntries, ...coreSplit.active, ...coreSplit.previous].filter(entry => entry.content.toLowerCase().includes(query))
+            : listed;
+        /** 「之前的版本」那一行放在使用中的後面；搜尋時不分收合 */
+        const previousRowAt = type === "core" && !query && coreSplit.previous.length > 0 ? coreSplit.active.length : -1;
         /** 還沒選房間：先放七張卡片，清單、分類和工具列進到房間才出現 */
         const showRooms = type === "long_term" && !query && !openRoom && entries.length > 0;
         /** 只看一間時不放「清除」：它清的是全部房間 */
         const oneRoom = type === "long_term" && !query && openRoom !== null && openRoom !== "all";
+        const renderCard = (entry: MemoryEntry) => (
+            <div
+                key={entry.id}
+                className={`g-card memory-report-card${entryMenuId === entry.id ? " is-menu-open" : ""}${selectMode && selectedIds.has(entry.id) ? " is-selected" : ""}`}
+                aria-pressed={selectMode ? selectedIds.has(entry.id) : undefined}
+                onClick={() => {
+                    if (selectMode) {
+                        toggleSelected(entry.id);
+                        return;
+                    }
+                    if (entryMenuId) {
+                        setEntryMenuId(null);
+                        return;
+                    }
+                    setExpandedId(expandedId === entry.id ? null : entry.id);
+                }}
+            >
+                <div className="mem-report-head">
+                    {selectMode ? (
+                        <span className="mem-select-mark" aria-hidden>
+                            {selectedIds.has(entry.id) ? <CheckSquare size={18} strokeWidth={1.8} /> : <Square size={18} strokeWidth={1.8} />}
+                        </span>
+                    ) : null}
+                    <span className="ts-11 text-secondary" style={{ letterSpacing: "1px" }}>{relativeTime(entry.createdAt)}</span>
+                    <div className="mem-report-actions" style={selectMode ? { pointerEvents: "none", opacity: 0.4 } : undefined}>
+                        {entry.type === "core" && activeCoreIds?.has(entry.id) && (
+                            <span className="mem-origin-badge is-manual">使用中</span>
+                        )}
+                        {entry.type === "core" && coreVersionOf(entry) !== null && (
+                            <span className="mem-origin-badge">第 {coreVersionOf(entry)} 版</span>
+                        )}
+                        {query && (
+                            <span className="mem-origin-badge">
+                                {entry.type === "core" ? "核心" : "長期"}
+                            </span>
+                        )}
+                        <span className={`mem-origin-badge ${isManualMemoryEntry(entry) ? "is-manual" : ""}`}>
+                            {isManualMemoryEntry(entry) ? "手動" : "自動"}
+                        </span>
+                        <button
+                            aria-label="編輯這條記憶"
+                            title="編輯"
+                            onClick={(event) => { event.stopPropagation(); openEditMemoryEditor(entry); }}
+                            style={{ border: "none", background: "transparent", color: "inherit", display: "flex", padding: 4 }}
+                        >
+                            <Edit3 size={15} />
+                        </button>
+                        <button
+                            aria-label="刪除這條記憶"
+                            title="刪除"
+                            onClick={(event) => { event.stopPropagation(); setEntryMenuId(null); setConfirmDeleteEntryId(entry.id); }}
+                            style={{ border: "none", background: "transparent", color: "#e5484d", display: "flex", padding: 4 }}
+                        >
+                            <Trash2 size={15} />
+                        </button>
+                        <div className="mem-entry-menu-wrap">
+                            <button
+                                className="mem-entry-menu-btn"
+                                onClick={(event) => {
+                                    event.stopPropagation();
+                                    setEntryMenuId(prev => prev === entry.id ? null : entry.id);
+                                }}
+                                title="更多"
+                            >
+                                <MoreHorizontal size={18} />
+                            </button>
+                            {entryMenuId === entry.id && (
+                                <div className="mem-entry-menu" onClick={event => event.stopPropagation()}>
+                                    <button onClick={() => openEditMemoryEditor(entry)}>
+                                        <Edit3 size={13} />
+                                        <span>編輯</span>
+                                    </button>
+                                    {entry.type === "long_term" && !isBox(entry) && (
+                                        <button onClick={() => { setEntryMenuId(null); setCalibrating(entry); }}>
+                                            <MessageSquareText size={13} />
+                                            <span>校準</span>
+                                        </button>
+                                    )}
+                                    <button
+                                        className="is-danger"
+                                        onClick={() => {
+                                            setEntryMenuId(null);
+                                            setConfirmDeleteEntryId(entry.id);
+                                        }}
+                                    >
+                                        <Trash2 size={13} />
+                                        <span>刪除</span>
+                                    </button>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                </div>
+                <div className="ts-11 text-secondary" style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center", marginBottom: 4 }}>
+                    {memoryDateRange(entry) && <span>{memoryDateRange(entry)}</span>}
+                    {memorySourceLabel(entry) && <span>{memorySourceLabel(entry)}</span>}
+                    {entry.type === "long_term" && (
+                        <>
+                            <span>重要度 {importanceToLevel(entry.importance)}</span>
+                            <span className="mem-origin-badge mem-room-badge">{memoryRoomLabel(roomOf(entry))}</span>
+                            {roomOf(entry) === "unresolved" || entry.metadata?.unresolvedState
+                                ? (roomOf(entry) === "unresolved" || unresolvedStateOf(entry) !== "open"
+                                    ? <span className="mem-origin-badge">{UNRESOLVED_STATE_LABEL[unresolvedStateOf(entry)]}</span>
+                                    : null)
+                                : null}
+                            {roomOf(entry) === "hopes" || (entry.metadata?.hopeState && !isMisanchoredLegacyPromise(entry))
+                                // 房間已經寫「盼著」，還在盼就不再寫一次
+                                ? (roomOf(entry) === "hopes" && hopeStateOf(entry) === "active" ? null : <span className="mem-origin-badge">{HOPE_STATE_LABEL[hopeStateOf(entry)]}</span>)
+                                : null}
+                            {isDormant(entry) && <span className="mem-origin-badge">沉下去了</span>}
+                            {isPinned(entry, Date.now()) && (() => {
+                                const until = new Date(pinnedUntilOf(entry)!);
+                                return <span className="mem-origin-badge is-manual">便利貼 到 {until.getMonth() + 1}/{until.getDate()}</span>;
+                            })()}
+                            {howKnownOf(entry) && <span className="mem-origin-badge">{howKnownLabel(howKnownOf(entry))}</span>}
+                            {isMemoryCategory(entry.category) && <span className="mem-origin-badge">{memoryCategoryLabel(entry.category)}</span>}
+                            {isBox(entry) && (() => {
+                                const count = boxMemberIds(entry).filter(id => longTermEntries.some(item => item.id === id)).length;
+                                return <span className="mem-origin-badge is-manual">事件盒 · {count ? `${count} 條` : "只剩這段經過"}{entry.metadata?.sealed ? "（已封盒）" : ""}</span>;
+                            })()}
+                            {!isBox(entry) && entry.metadata?.boxId && longTermEntries.some(item => item.id === entry.metadata?.boxId) ? <span className="mem-origin-badge">在事件盒裡</span> : null}
+                            {isDigestEntry(entry) && <span className="mem-origin-badge is-manual">心得</span>}
+                            {entry.metadata?.digestedInto || entry.metadata?.digestedAt ? <span className="mem-origin-badge">已消化</span> : null}
+                            {(recallDays[entry.id] ?? 0) >= FREQUENT_RECALL_DAYS && <span className="mem-origin-badge">常想起</span>}
+                            {(entry.tags ?? []).map(tag => (
+                                <span key={tag} className="mem-origin-badge">{tag}</span>
+                            ))}
+                        </>
+                    )}
+                </div>
+                <div className="ts-12 leading-[1.7]">
+                    {isBox(entry) && !entry.content.trim()
+                        ? <span className="text-secondary">還沒整合成一段經過，盒裡滿 4 條時會自動整合</span>
+                        : expandedId === entry.id
+                        ? entry.content
+                        : entry.content.length > 100
+                            ? entry.content.slice(0, 100) + "..."
+                            : entry.content
+                    }
+                </div>
+                {previousCoreIds.has(entry.id) && !selectMode && (
+                <button
+                    type="button"
+                    className="mem-select-btn"
+                    style={{ marginTop: 8 }}
+                    disabled={restoringCoreId !== null}
+                    onClick={(event) => { event.stopPropagation(); void handleRestoreCore(entry.id); }}
+                >
+                    <RotateCcw size={14} strokeWidth={1.8} />
+                    <span>{restoringCoreId === entry.id ? "換回中…" : "換回這版"}</span>
+                </button>
+            )}
+            {isBox(entry) && expandedId === entry.id && (
+                    <div className="mem-box-members" onClick={event => event.stopPropagation()}>
+                        {boxMemberIds(entry)
+                            .map(id => longTermEntries.find(item => item.id === id))
+                            .filter((item): item is MemoryEntry => Boolean(item))
+                            .sort(compareByMemoryTime)
+                            .map(member => (
+                                <div key={member.id} className="mem-box-member ts-12">
+                                    <span className="ts-11 text-secondary">{memoryShortDateRange(member)}</span>
+                                    <span>{member.content}</span>
+                                </div>
+                            ))}
+                        <div className="mem-box-actions">
+                        <button
+                            className="mem-box-integrate-btn ts-13"
+                            disabled={integratingBoxId !== null}
+                            onClick={() => handleIntegrateBox(entry.id)}
+                        >
+                            {integratingBoxId === entry.id ? "整合中…" : "重新整合"}
+                        </button>
+                        <button
+                            className="mem-box-integrate-btn mem-box-unbox-btn ts-13"
+                            disabled={integratingBoxId !== null}
+                            onClick={() => setConfirmUnboxId(entry.id)}
+                        >
+                            拆盒
+                        </button>
+                        </div>
+                    </div>
+                )}
+            </div>
+        );
         return (
             <>
                 {type === "long_term" ? (
@@ -1335,178 +1557,20 @@ export function MemoryBankPage({
                     </div>
                 ) : (
                     <>
-                    {visibleEntries.slice(0, entryRenderLimit).map(entry => (
-                        <div
-                            key={entry.id}
-                            className={`g-card memory-report-card${entryMenuId === entry.id ? " is-menu-open" : ""}${selectMode && selectedIds.has(entry.id) ? " is-selected" : ""}`}
-                            aria-pressed={selectMode ? selectedIds.has(entry.id) : undefined}
-                            onClick={() => {
-                                if (selectMode) {
-                                    toggleSelected(entry.id);
-                                    return;
-                                }
-                                if (entryMenuId) {
-                                    setEntryMenuId(null);
-                                    return;
-                                }
-                                setExpandedId(expandedId === entry.id ? null : entry.id);
-                            }}
+                    {visibleEntries.slice(0, previousRowAt < 0 ? entryRenderLimit : Math.min(previousRowAt, entryRenderLimit)).map(renderCard)}
+                    {previousRowAt >= 0 && (
+                        <button
+                            type="button"
+                            className="ts-12 text-secondary"
+                            style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 4, minHeight: 44, border: "none", background: "transparent", cursor: "pointer" }}
+                            aria-expanded={previousCoreOpen}
+                            onClick={() => setPreviousCoreOpen(open => !open)}
                         >
-                            <div className="mem-report-head">
-                                {selectMode ? (
-                                    <span className="mem-select-mark" aria-hidden>
-                                        {selectedIds.has(entry.id) ? <CheckSquare size={18} strokeWidth={1.8} /> : <Square size={18} strokeWidth={1.8} />}
-                                    </span>
-                                ) : null}
-                                <span className="ts-11 text-secondary" style={{ letterSpacing: "1px" }}>{relativeTime(entry.createdAt)}</span>
-                                <div className="mem-report-actions" style={selectMode ? { pointerEvents: "none", opacity: 0.4 } : undefined}>
-                                    {entry.type === "core" && activeCoreIds?.has(entry.id) && (
-                                        <span className="mem-origin-badge is-manual">使用中</span>
-                                    )}
-                                    {entry.type === "core" && coreVersionOf(entry) !== null && (
-                                        <span className="mem-origin-badge">第 {coreVersionOf(entry)} 版</span>
-                                    )}
-                                    {query && (
-                                        <span className="mem-origin-badge">
-                                            {entry.type === "core" ? "核心" : "長期"}
-                                        </span>
-                                    )}
-                                    <span className={`mem-origin-badge ${isManualMemoryEntry(entry) ? "is-manual" : ""}`}>
-                                        {isManualMemoryEntry(entry) ? "手動" : "自動"}
-                                    </span>
-                                    <button
-                                        aria-label="編輯這條記憶"
-                                        title="編輯"
-                                        onClick={(event) => { event.stopPropagation(); openEditMemoryEditor(entry); }}
-                                        style={{ border: "none", background: "transparent", color: "inherit", display: "flex", padding: 4 }}
-                                    >
-                                        <Edit3 size={15} />
-                                    </button>
-                                    <button
-                                        aria-label="刪除這條記憶"
-                                        title="刪除"
-                                        onClick={(event) => { event.stopPropagation(); setEntryMenuId(null); setConfirmDeleteEntryId(entry.id); }}
-                                        style={{ border: "none", background: "transparent", color: "#e5484d", display: "flex", padding: 4 }}
-                                    >
-                                        <Trash2 size={15} />
-                                    </button>
-                                    <div className="mem-entry-menu-wrap">
-                                        <button
-                                            className="mem-entry-menu-btn"
-                                            onClick={(event) => {
-                                                event.stopPropagation();
-                                                setEntryMenuId(prev => prev === entry.id ? null : entry.id);
-                                            }}
-                                            title="更多"
-                                        >
-                                            <MoreHorizontal size={18} />
-                                        </button>
-                                        {entryMenuId === entry.id && (
-                                            <div className="mem-entry-menu" onClick={event => event.stopPropagation()}>
-                                                <button onClick={() => openEditMemoryEditor(entry)}>
-                                                    <Edit3 size={13} />
-                                                    <span>編輯</span>
-                                                </button>
-                                                {entry.type === "long_term" && !isBox(entry) && (
-                                                    <button onClick={() => { setEntryMenuId(null); setCalibrating(entry); }}>
-                                                        <MessageSquareText size={13} />
-                                                        <span>校準</span>
-                                                    </button>
-                                                )}
-                                                <button
-                                                    className="is-danger"
-                                                    onClick={() => {
-                                                        setEntryMenuId(null);
-                                                        setConfirmDeleteEntryId(entry.id);
-                                                    }}
-                                                >
-                                                    <Trash2 size={13} />
-                                                    <span>刪除</span>
-                                                </button>
-                                            </div>
-                                        )}
-                                    </div>
-                                </div>
-                            </div>
-                            <div className="ts-11 text-secondary" style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center", marginBottom: 4 }}>
-                                {memoryDateRange(entry) && <span>{memoryDateRange(entry)}</span>}
-                                {memorySourceLabel(entry) && <span>{memorySourceLabel(entry)}</span>}
-                                {entry.type === "long_term" && (
-                                    <>
-                                        <span>重要度 {importanceToLevel(entry.importance)}</span>
-                                        <span className="mem-origin-badge mem-room-badge">{memoryRoomLabel(roomOf(entry))}</span>
-                                        {roomOf(entry) === "unresolved" || entry.metadata?.unresolvedState
-                                            ? (roomOf(entry) === "unresolved" || unresolvedStateOf(entry) !== "open"
-                                                ? <span className="mem-origin-badge">{UNRESOLVED_STATE_LABEL[unresolvedStateOf(entry)]}</span>
-                                                : null)
-                                            : null}
-                                        {roomOf(entry) === "hopes" || (entry.metadata?.hopeState && !isMisanchoredLegacyPromise(entry))
-                                            // 房間已經寫「盼著」，還在盼就不再寫一次
-                                            ? (roomOf(entry) === "hopes" && hopeStateOf(entry) === "active" ? null : <span className="mem-origin-badge">{HOPE_STATE_LABEL[hopeStateOf(entry)]}</span>)
-                                            : null}
-                                        {isDormant(entry) && <span className="mem-origin-badge">沉下去了</span>}
-                                        {isPinned(entry, Date.now()) && (() => {
-                                            const until = new Date(pinnedUntilOf(entry)!);
-                                            return <span className="mem-origin-badge is-manual">便利貼 到 {until.getMonth() + 1}/{until.getDate()}</span>;
-                                        })()}
-                                        {howKnownOf(entry) && <span className="mem-origin-badge">{howKnownLabel(howKnownOf(entry))}</span>}
-                                        {isMemoryCategory(entry.category) && <span className="mem-origin-badge">{memoryCategoryLabel(entry.category)}</span>}
-                                        {isBox(entry) && (() => {
-                                            const count = boxMemberIds(entry).filter(id => longTermEntries.some(item => item.id === id)).length;
-                                            return <span className="mem-origin-badge is-manual">事件盒 · {count ? `${count} 條` : "只剩這段經過"}{entry.metadata?.sealed ? "（已封盒）" : ""}</span>;
-                                        })()}
-                                        {!isBox(entry) && entry.metadata?.boxId && longTermEntries.some(item => item.id === entry.metadata?.boxId) ? <span className="mem-origin-badge">在事件盒裡</span> : null}
-                                        {isDigestEntry(entry) && <span className="mem-origin-badge is-manual">心得</span>}
-                                        {entry.metadata?.digestedInto || entry.metadata?.digestedAt ? <span className="mem-origin-badge">已消化</span> : null}
-                                        {(recallDays[entry.id] ?? 0) >= FREQUENT_RECALL_DAYS && <span className="mem-origin-badge">常想起</span>}
-                                        {(entry.tags ?? []).map(tag => (
-                                            <span key={tag} className="mem-origin-badge">{tag}</span>
-                                        ))}
-                                    </>
-                                )}
-                            </div>
-                            <div className="ts-12 leading-[1.7]">
-                                {isBox(entry) && !entry.content.trim()
-                                    ? <span className="text-secondary">還沒整合成一段經過，盒裡滿 4 條時會自動整合</span>
-                                    : expandedId === entry.id
-                                    ? entry.content
-                                    : entry.content.length > 100
-                                        ? entry.content.slice(0, 100) + "..."
-                                        : entry.content
-                                }
-                            </div>
-                            {isBox(entry) && expandedId === entry.id && (
-                                <div className="mem-box-members" onClick={event => event.stopPropagation()}>
-                                    {boxMemberIds(entry)
-                                        .map(id => longTermEntries.find(item => item.id === id))
-                                        .filter((item): item is MemoryEntry => Boolean(item))
-                                        .sort(compareByMemoryTime)
-                                        .map(member => (
-                                            <div key={member.id} className="mem-box-member ts-12">
-                                                <span className="ts-11 text-secondary">{memoryShortDateRange(member)}</span>
-                                                <span>{member.content}</span>
-                                            </div>
-                                        ))}
-                                    <div className="mem-box-actions">
-                                    <button
-                                        className="mem-box-integrate-btn ts-13"
-                                        disabled={integratingBoxId !== null}
-                                        onClick={() => handleIntegrateBox(entry.id)}
-                                    >
-                                        {integratingBoxId === entry.id ? "整合中…" : "重新整合"}
-                                    </button>
-                                    <button
-                                        className="mem-box-integrate-btn mem-box-unbox-btn ts-13"
-                                        disabled={integratingBoxId !== null}
-                                        onClick={() => setConfirmUnboxId(entry.id)}
-                                    >
-                                        拆盒
-                                    </button>
-                                    </div>
-                                </div>
-                            )}
-                        </div>
-                    ))}
+                            {previousCoreOpen ? <ChevronDown size={14} aria-hidden="true" /> : <ChevronRight size={14} aria-hidden="true" />}
+                            <span>之前的版本（{coreSplit.previous.length}）</span>
+                        </button>
+                    )}
+                    {previousRowAt >= 0 && visibleEntries.slice(previousRowAt, entryRenderLimit).map(renderCard)}
                     {visibleEntries.length > entryRenderLimit && (
                         <button className="mem-empty-add-btn" style={{ alignSelf: "center" }} onClick={() => setEntryRenderLimit(limit => limit + MEMORY_RENDER_BATCH)}>
                             <span>顯示更多（還有 {visibleEntries.length - entryRenderLimit} 則）</span>

@@ -342,7 +342,7 @@ export async function retrieveCoreMemoriesForPrompt(
     attachPastNotes(characterId, entries.filter(entry => entry.type === "long_term" && isPinned(entry, now)), entries, now);
     for (const list of [coreEntries, cognition]) list.forEach((entry, i) => {
         const cog = entry.type === "cognition";
-        const { text, found } = noteInside(characterId, entry.content, cog ? entry.updatedAt : entry.createdAt, entry.metadata?.block === "promises", cog ? /(?<=；)/ : /(?<=[。；\n])/, now);
+        const { text, found } = noteInside(characterId, entry.content, cog ? entry.updatedAt : typeof entry.metadata?.writtenAt === "string" ? entry.metadata.writtenAt : entry.createdAt, entry.metadata?.block === "promises", cog ? /(?<=；)/ : /(?<=[。；\n])/, now);
         if (!found.length) return;
         list[i] = { ...entry, content: text };
         setSentNote(list[i], { text: "", from: found.map(item => item.id) });

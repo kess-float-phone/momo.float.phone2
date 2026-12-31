@@ -43,6 +43,15 @@ const coreBuildingSet = new Set<string>();
 
 const CORE_DATE_NOTE = "（每條前面是那件事的日期，只用來分先後、判斷哪個才是最新狀態。禁止照抄日期或逐條列時間；只有在一起、紀念日這類重要的日子才寫進核心記憶。）";
 
+/** 不管用哪份提示詞都附上：核心記憶放什麼 */
+const CORE_SCOPE_RULES = `
+
+【核心記憶放什麼】
+- 核心記憶只放關係、紀念日、重要里程碑。
+- 遊戲卡池、節日活動、短期約定這類會過期的，禁止寫進核心記憶。
+- 目前的核心記憶裡已經有這類的，這次拿掉。
+- 每年會再來的紀念日要留著。`;
+
 type CoreTimelineItem = {
     id: string;
     timestamp: string;
@@ -65,18 +74,27 @@ function formatCoreTimelineForSummarization(
     };
 }
 
+export const CORE_BUSY_MESSAGE = "正在提煉這個角色的核心記憶，請稍後再試";
+
+/** 會寫核心版本的動作（提煉、換回）同一個角色一次只跑一個，跨分頁也是；正在跑就回傳 busy，不等。 */
+export async function withCoreBuildLock<T>(characterId: string, run: () => Promise<T>, busy: T): Promise<T> {
+    // 自動和手動同時提煉同一個角色會各寫一版：同一時間只跑一個
+    if (coreBuildingSet.has(characterId)) return busy;
+    coreBuildingSet.add(characterId);
+    try {
+        return await withTabLock("core", characterId, run, busy);
+    } finally {
+        coreBuildingSet.delete(characterId);
+    }
+}
+
 export async function runCoreMemoryPipeline(
     characterId: string,
     characterName: string,
     options?: { force?: boolean },
 ): Promise<{ success: boolean; error?: string; rebuiltCount?: number }> {
-    // 自動和手動同時提煉同一個角色會各寫一版：同一時間只跑一個
-    if (coreBuildingSet.has(characterId)) {
-        return { success: false, error: "正在提煉這個角色的核心記憶，請稍後再試" };
-    }
-    coreBuildingSet.add(characterId);
     try {
-        return await withTabLock("core", characterId, async () => {
+        return await withCoreBuildLock(characterId, async () => {
             const result = await runCoreMemoryPipelineInner(characterId, characterName, options);
             if (result.success) {
                 clearBackoff(CORE_BACKOFF_KEY, characterId);
@@ -84,12 +102,10 @@ export async function runCoreMemoryPipeline(
             } else if (result.error === NO_API_MESSAGE) noteBackoffReason(CORE_BACKOFF_KEY, characterId, NO_API_MESSAGE);
             else if (!result.nothing) recordBackoffFailure(CORE_BACKOFF_KEY, characterId, Date.now(), result.error);
             return result;
-        }, { success: false, error: "正在提煉這個角色的核心記憶，請稍後再試" });
+        }, { success: false, error: CORE_BUSY_MESSAGE });
     } catch (error) {
         recordBackoffFailure(CORE_BACKOFF_KEY, characterId, Date.now(), error instanceof Error ? error.message : String(error));
         throw error;
-    } finally {
-        coreBuildingSet.delete(characterId);
     }
 }
 
@@ -178,6 +194,7 @@ async function runCoreMemoryPipelineInner(
         // 自訂提示詞沒放記憶的位置：接在後面一起送，不然模型沒看到材料也會寫出一版核心
         + (/\{\{(?:events|longTermMemories)\}\}/i.test(promptTemplate) ? "" : `\n\n${eventsForPrompt === datedText ? `【新增的長期記憶】\n${datedText}` : eventsForPrompt}`)
         + memoryPeopleSection(characterName, memoryUserName(characterId), "core")
+        + CORE_SCOPE_RULES
         + "\n- 只能用上面已經有的內容，禁止新增關於使用者的事實。"
         + MEMORY_WRITING_RULES
         + coreRetractedSection(coreBefores, "目前的核心記憶");

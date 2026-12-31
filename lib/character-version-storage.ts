@@ -82,6 +82,11 @@ export function loadCharacterVersions(characterId: string): CharacterVersion[] {
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.version - a.version);
 }
 
+/** 歷史版本清單的顯示順序：目前這版排最上面，其他順序照舊。 */
+export function currentVersionFirst<T extends { version: number }>(versions: T[], current: number): T[] {
+  return [...versions].sort((a, b) => Number(b.version === current) - Number(a.version === current));
+}
+
 /** 超過上限丟最舊的；這次剛存的那份一定留著（時鐘調回過，它可能排在最前面） */
 function trimVersions(versions: CharacterVersion[], keep: CharacterVersion): CharacterVersion[] {
   const sorted = [...versions].sort((a, b) => a.createdAt.localeCompare(b.createdAt));

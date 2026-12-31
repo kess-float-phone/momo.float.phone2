@@ -47,6 +47,21 @@ export function selectActiveCoreEntries(cores: MemoryEntry[]): MemoryEntry[] {
     return [...pinned, ...auto];
 }
 
+/**
+ * 記憶庫畫面的順序（只用來顯示，送給模型的照 selectActiveCoreEntries）。
+ * active：使用中的，自動版本（沒有版本號時是舊自動核心，新到舊）在前、手動加的新到舊。
+ * previous：收起來的舊版本，有版本號的新到舊，再來是沒有版本號的舊自動核心新到舊。
+ */
+export function splitCoreEntries(cores: MemoryEntry[]): { active: MemoryEntry[]; previous: MemoryEntry[] } {
+    const inUse = new Set(selectActiveCoreEntries(cores));
+    const newest = (a: MemoryEntry, b: MemoryEntry) => b.createdAt.localeCompare(a.createdAt);
+    const isAuto = (entry: MemoryEntry) => isAutoCoreEntry(entry) || coreVersionOf(entry) !== null;
+    const active = cores.filter(entry => inUse.has(entry))
+        .sort((a, b) => Number(isAuto(b)) - Number(isAuto(a)) || newest(a, b));
+    const previous = [...versionedAutoCores(cores), ...legacyAutoCores(cores).reverse()].filter(entry => !inUse.has(entry));
+    return { active, previous };
+}
+
 /** 整理新版本時當作「目前核心記憶」的文字。 */
 export function previousCoreText(cores: MemoryEntry[]): string {
     const versioned = versionedAutoCores(cores);
