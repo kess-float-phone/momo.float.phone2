@@ -1,7 +1,7 @@
 // lib/memory-gate.ts — 記憶存進去之前的共用檢查：長期、核心、常駐認知、側寫、事件盒、消化都走這裡。
 // 拿要存的那句跟來源比：誰對誰做、是說定了還是在問、是不是她的喜好、有沒有約成、是不是真的發生過。
 // 三種結果：對得上（ok）、確定反了（wrong）、看不出來（unsure）。只看字，不打 API，不改任何存著的東西。
-import { SPOKE, answerOf, asPeople, canon, clausesOf, directions, flatNot, longestRun, negatedAround } from "./memory-stance";
+import { SPOKE, answerOf, asPeople, canon, clausesOf, directions, longestRun } from "./memory-stance";
 import { currentContent, howKnownOf, type HowKnown } from "./memory-how-known";
 import { inStory } from "./memory-same-thing";
 import { UNKNOWN_CALL, couldBe, withCalls, type Calls } from "./memory-calls";
@@ -14,7 +14,7 @@ import type { MemoryEntry } from "./memory-types";
 export type SaidLine = { by: "user" | "me" | "other"; text: string; /** 哪一則訊息：用之前查現在的內容（見 withSaid） */ id?: string; /** 說笑的，或她後來說是騙人的 */ joke?: true };
 export type GateSource = { id: string; text: string; said: SaidLine[]; day: string; known?: HowKnown; fiction?: boolean; saidAs?: SaidAs; event?: string; entities?: string[] };
 export type GateNames = { user: string; she: string; /** 第三人稱寫的（核心記憶）：角色的名字 */ char?: string; /** 兩個人平常互相的稱呼 */ calls?: Calls };
-export type Verdict = { kind: "ok" | "wrong" | "unsure"; reason: string; source?: GateSource };
+export type Verdict = { kind: "ok" | "wrong" | "unsure"; reason: string; source?: GateSource; /** 寫反了、又沒有別件對的事的那幾整句（原字）：只拿掉這幾句，其他照存 */ bad?: string[]; /** 有人問了、看不出對方答應了沒有：可以記下來，不能當成約定，也不能蓋掉已經確定的 */ unsettled?: true };
 
 /** 模型在同一次整理裡標的：事實、提問、猜測、願望、約定、鬧著玩 */
 export const SAID_AS = ["fact", "ask", "guess", "wish", "promise", "joke"] as const;
@@ -46,7 +46,7 @@ const OWN_SUBJECT = /(?<![接載送陪等帶教借還請找幫給約問跟和對
 const CANT_TELL = "?";
 const HEDGED = /再看看|看看再|看情況|再說|不一定|到時|考慮|還不|不確定|再想/;
 
-type Unit = { text: string; plain: string; whole: string; by: "her" | "him" | "other"; raw: boolean; joke?: boolean; /** 前面那一小句說的是誰 */ before?: "U" | "C"; /** 整則一小句一小句；earlier：同一段話的上一則，東西常常在那裡 */ parts?: string[]; earlier?: string[]; asked: boolean; open: boolean; source: GateSource };
+type Unit = { text: string; plain: string; whole: string; by: "her" | "him" | "other"; raw: boolean; joke?: boolean; /** 整則一小句一小句；earlier：同一段話的上一則，東西常常在那裡 */ parts?: string[]; earlier?: string[]; asked: boolean; /** 只是在猜，或問了、對方沒答應 */ open: boolean; /** 問了，看不出對方答應了沒有 */ waiting?: boolean; source: GateSource };
 
 const people = (text: string, by: Unit["by"], names: GateNames) => by === "other" ? text : asPeople(names.char ? text.split(names.char).join("我") : text, by, names);
 const agreed = (text: string) => !HEDGED.test(text) && (answerOf(text) === "yes" || (answerOf(text) !== "no" && !/[不沒別?？]|嗎/.test(text) && /可以|沒問題|好[啊呀喔的耶]|答應|一言為定/.test(text)));
@@ -55,21 +55,20 @@ function unitsOf(source: GateSource, names: GateNames): Unit[] {
   const out: Unit[] = [];
   source.said.forEach((line, i) => {
     const by = line.by === "user" ? "her" as const : line.by === "me" ? "him" as const : "other" as const;
-    const reply = source.said.slice(i + 1).find(next => next.by !== line.by && next.by !== "other");
-    const answered = Boolean(reply && agreed(reply.text)), heard = by === "other" ? line.text : withCalls(line.text, by, names.calls), whole = people(canon(heard), by, names);
+    // 對方接著回的那幾句：有一句答應了就算說定；明白說不要、還在考慮的才算沒說定；其他的看不出來
+    const after = source.said.slice(i + 1), from = after.findIndex(next => next.by !== line.by && next.by !== "other"), until = after.findIndex((next, at) => at > from && next.by === line.by);
+    const replies = from < 0 ? [] : after.slice(from, until < 0 ? undefined : until).filter(next => next.by !== "other");
+    const answered = replies.some(reply => agreed(reply.text)), refused = !answered && replies.some(reply => answerOf(reply.text) === "no" || HEDGED.test(reply.text)), heard = by === "other" ? line.text : withCalls(line.text, by, names.calls), whole = people(canon(heard), by, names);
     // 標點留著看是不是在問；「好不好」「可以嗎」問的是前面那一小句
     const pieces = heard.split(/(?<=[，。？！；,?!;\n\s])/).filter(piece => piece.trim());
     const last = source.said[i - 1], split = (text: string, who: "her" | "him") => clausesOf(canon(withCalls(text, who, names.calls))).map(part => people(part, who, names));
     const clauses = by === "other" ? [] : split(line.text, by), earlier = last && last.by !== "other" ? split(last.text, last.by === "user" ? "her" : "him") : [];
-    let subject: "U" | "C" | undefined;
     pieces.forEach((piece, at) => {
       const tag = pieces[at + 1]?.trim() ?? "";
       const asked = ASKING.test(people(piece, by, names)) || /要不要|一起.*[吧嗎]$/.test(piece) || (tag.length <= 6 && ASKING.test(tag));
       for (const part of clausesOf(piece)) {
         const plain = people(canon(part), by, names);
-        const last = /[UC](?!.*[UC])/.exec(plain)?.[0] as "U" | "C" | undefined;
-        out.push({ text: canon(part), plain, whole, by, raw: true, joke: Boolean(line.joke) || source.saidAs === "joke", asked, open: (asked && !answered) || UNSURE_WORDS.test(part), before: subject, parts: clauses, earlier, source });
-        subject = last ?? subject;
+        out.push({ text: canon(part), plain, whole, by, raw: true, joke: Boolean(line.joke) || source.saidAs === "joke", asked, open: (asked && refused) || UNSURE_WORDS.test(part), waiting: asked && !answered && !refused, parts: clauses, earlier, source });
       }
     });
   });
@@ -106,8 +105,7 @@ function doer(plain: string, words: string, fallback?: "U" | "C"): "U" | "C" | u
   for (let i = before.length - 1; i >= 0; i -= 1) if ((before[i] === "U" || before[i] === "C") && !HELPING.test(before.slice(0, i))) return before[i] as "U" | "C";
   return /[UC]/.test(before) ? undefined : fallback;
 }
-const COMMAND = /^(?:再|先|快|來)?(?:說|唸|念|講|唱|幫|陪|教|給|傳|拍|記得|去|過來|等)|一下|就好$|[吧嘛]$/;
-
+const WAITING = "看不出對方答應了沒有";
 /** 要存的這小句，來源的那小句撐不撐得起；撐得起回空的 */
 function against(claim: string, claimPlain: string, unit: Unit, names: GateNames): string {
   const shared = overlap(claimPlain, unit.plain).words;
@@ -132,20 +130,12 @@ function against(claim: string, claimPlain: string, unit: Unit, names: GateNames
   // 她問、她提議的，寫成「她問、她想」可以；寫成說定了不行
   const said = directions(first(claim), "him", names, new RegExp(SPOKE.source, "g")).find(act => act.verb === "問");
   if (unit.raw && said && ASKING.test(unit.whole) && said.to === (unit.by === "her" ? "U" : "C")) return "問的人跟原話相反";
-  if ((unit.source.saidAs === "ask" || unit.source.saidAs === "guess") && !SOFT.test(claimPlain) && /想|要|打算|決定|準備|喜歡|約好|答應/.test(claim) && !/想|要|打算|決定|準備|喜歡|約好|答應/.test(unit.text)) return "原話只是在問或在猜，沒有說定";
-  if (unit.open && !SOFT.test(claimPlain) && !(unit.raw && asks && !/打算|決定/.test(claim) && (/[UC]/.exec(claimPlain)?.[0] ?? (unit.by === "her" ? "U" : "C")) === (unit.by === "her" ? "U" : "C"))) return "原話只是在問或在猜，沒有說定";
-  const who = doer(claimPlain, shared);
-  if (who && !mine.length) {
-    const other = doer(unit.plain, shared, unit.raw && !unit.open && !unit.asked && !COMMAND.test(unit.text) ? unit.before ?? (unit.by === "her" ? "U" : "C") : undefined);
-    if (other && other !== who && !directions(unit.text, unit.by, names, verbs).length) return "做的人跟原話不一樣";
-  }
-  const a = claim.indexOf(shared), b = unit.text.indexOf(shared);
-  // 「豆豆不是狗，是貓」寫成「養了一隻貓叫豆豆」：對的那個寫對了，不是相反
-  const not = unit.raw ? flatNot(unit.whole) : null;
-  if (not && claim.includes(not.right) && !claim.includes(not.wrong)) return "";
-  if (shared.length >= 2 && a >= 0 && b >= 0 && !(/不能|不可以|不宜/.test(claim) && !/能|可以/.test(unit.text)) && negatedAround(claim, a, shared.length) !== negatedAround(unit.text, b, shared.length)) return "意思跟原話相反";
+  const beyond = (unit.source.saidAs === "ask" || unit.source.saidAs === "guess") && !SOFT.test(claimPlain) && /想|要|打算|決定|準備|喜歡|約好|答應/.test(claim) && !/想|要|打算|決定|準備|喜歡|約好|答應/.test(unit.text);
+  // 她問、她提議的，寫成「她問、她想」可以；她沒答應，寫成「她不想」也可以
+  const asHeard = SOFT.test(claimPlain) || (unit.asked && /[不沒別]/.test(claim)) || (unit.raw && asks && !/打算|決定/.test(claim) && (/[UC]/.exec(claimPlain)?.[0] ?? (unit.by === "her" ? "U" : "C")) === (unit.by === "her" ? "U" : "C"));
+  if ((beyond && unit.source.saidAs === "guess") || (unit.open && !asHeard)) return "原話只是在問或在猜，沒有說定";
   if (/[了過]/.test(claim) && !/想|要|打算|希望|準備/.test(claim) && new RegExp(`(?:想要?|希望|打算|如果)[^了過]{0,4}${shared.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`).test(unit.text) && !/[了過]/.test(unit.text)) return "原話只是想，還沒做";
-  return "";
+  return beyond || (unit.waiting && !asHeard) ? WAITING : "";
 }
 
 // ── 喜好 ──
@@ -231,33 +221,37 @@ const PLANNED = /約|一起|答應|同意|說好|保證|承諾|發誓|決定|打
 
 export type JudgeOptions = { block?: string; /** 喜好要數次數時，一起看以前記下的 */ history?: () => readonly GateSource[] };
 
-/** 要存的這句，跟指到的來源比 */
+const sentencesOf = (text: string) => text.split(/(?<=[。！？!?；;\n])/).filter(part => /[\p{L}\p{N}]/u.test(part));
+/** 要存的這條，跟指到的來源比。一整句一整句看：寫反了、同一句裡又沒有別件對的事，才算那句錯 */
 export function judge(claim: string, sources: readonly GateSource[], names: GateNames, { block, history = () => [] }: JudgeOptions = {}): Verdict {
   if (!sources.length) return { kind: "unsure", reason: "沒有來源" };
   const units = sources.flatMap(source => unitsOf(source, names));
   const first = (text: string) => names.char ? text.split(names.char).join("我") : text;
-  let ok = false, best: { size: number; source: GateSource } | undefined, wrong = "";
-  for (const raw of withCalls(claim, "him", names.calls, true).split(/[，,。；;！!？?\n]/).map(part => part.trim()).filter(Boolean)) {
+  let ok = false, best: { size: number; source: GateSource } | undefined, reason = "", unsettled = false;
+  const bad: string[] = [];
+  for (const sentence of sentencesOf(claim)) {
+  let wrong = "", right = false, holds = false;
+  for (const raw of withCalls(sentence, "him", names.calls, true).split(/[，,。；;！!？?\n]/).map(part => part.trim()).filter(Boolean)) {
     const text = canon(first(raw)), plain = people(text, "him", { ...names, char: undefined });
     const scored = units.map(unit => ({ unit, size: overlap(plain, unit.plain).size })).filter(item => item.size >= 2).sort((a, b) => b.size - a.size);
     if (scored[0] && scored[0].size > (best?.size ?? 0)) best = { size: scored[0].size, source: scored[0].unit.source };
     // 寫明是她在逗我：那句真的是在鬧就對得上
     // 只寫「她說…」的，存的時候會另外標成玩笑
-    if (scored.some(({ unit }) => unit.joke) && (TEASING.test(claim) || /^[^，]{1,8}說(?!好)/.test(raw))) { ok = true; continue; }
+    if (scored.some(({ unit }) => unit.joke) && (TEASING.test(claim) || /^[^，]{1,8}說(?!好)/.test(raw))) { holds = true; continue; }
     const taste = SOFT.test(plain) ? null : tasteOf(plain, block === "user_likes" ? "U" : undefined);
     if (taste) {
       const real = units.filter(unit => isReal(unit.source));
       // 整段都是鬧著說的（「我最討厭你了」）：只能寫成她鬧著說
-      if (!real.length && units.some(unit => unit.joke)) { if (TEASING.test(claim) || /^[^，]{1,8}說(?!好)/.test(raw)) ok = true; else wrong ||= JOKED; continue; }
+      if (!real.length && units.some(unit => unit.joke)) { if (TEASING.test(claim) || /^[^，]{1,8}說(?!好)/.test(raw)) holds = true; else wrong ||= JOKED; continue; }
       // 後來說的算數
       const answers = real.map(unit => declared(taste, unit)).filter(Boolean), last = answers.at(-1);
       if (last === "?") continue;
-      if (last === "yes") { ok = true; continue; }
-      if (last === "no") return { kind: "wrong", reason: "跟你說的喜好相反", source: best?.source };
+      if (last === "yes") { holds = true; continue; }
+      if (last === "no") { wrong ||= "跟你說的喜好相反"; continue; }
       // 每天、常常這樣的，或怕、過敏這種一個字都對不上的：程式看不出對不對，不當成錯
       if (real.some(unit => OFTEN.test(unit.whole)) || (taste.kind !== "yes" && !scored.length)) continue;
-      if (taste.kind === "yes" && timesDone(taste.object, [...new Map([...history(), ...sources].map(source => [source.id, source])).values()], names) >= 2) { ok = true; continue; }
-      return { kind: "wrong", reason: "你沒有說過喜歡或討厭，也還沒在不同天出現過", source: best?.source };
+      if (taste.kind === "yes" && timesDone(taste.object, [...new Map([...history(), ...sources].map(source => [source.id, source])).values()], names) >= 2) { holds = true; continue; }
+      wrong ||= "你沒有說過喜歡或討厭，也還沒在不同天出現過"; continue;
     }
     if (!scored.length) continue;
     const top = scored.filter(item => item.size >= scored[0].size * 0.7);
@@ -265,14 +259,25 @@ export function judge(claim: string, sources: readonly GateSource[], names: Gate
     // 鬧完又認真說了一次的，照認真的
     const kidding = units.reduce((found, unit, i) => unit.joke && unit.by === "her" && top.some(item => item.unit === unit) ? i : found, -1);
     if (kidding >= 0 && !units.some((unit, i) => i > kidding && unit.raw && !unit.joke && unit.by === "her" && top.some(item => item.unit === unit))) { wrong ||= JOKED; continue; }
-    const fine = checked.find(item => !item.reason);
-    if (!fine) { if (!checked.some(item => item.reason === CANT_TELL)) wrong ||= checked[0].reason; continue; }
-    if (PROMISED.test(raw) && !SOFT.test(plain) && top.every(({ unit }) => unit.open || HEDGED.test(unit.whole))) { wrong ||= "還沒有說好"; continue; }
-    ok = true;
+    const fine = checked.find(item => !item.reason), asked = checked.some(item => item.reason === WAITING);
+    if (!fine) { if (asked) unsettled = true; else if (!checked.some(item => item.reason === CANT_TELL)) wrong ||= checked[0].reason; continue; }
+    if (PROMISED.test(raw) && !SOFT.test(plain) && top.every(({ unit }) => unit.open || unit.waiting || HEDGED.test(unit.whole))) {
+      if (top.some(({ unit }) => unit.waiting)) unsettled = true; else wrong ||= "還沒有說好";
+      continue;
+    }
+    holds = true;
+    // 寫明是誰、對得上的一件事；「今天下班」這種只是在說什麼時候
+    right ||= /[UC]/.test(plain);
   }
-  if (wrong) return { kind: "wrong", reason: wrong, source: best?.source };
-  if (block === "promises" && best && !PLANNED.test(claim) && !PLANNED.test(best.source.text)) return { kind: "wrong", reason: "不是約定", source: best.source };
-  return { kind: ok ? "ok" : "unsure", reason: ok ? "" : "看不出跟來源說的是同一件事", source: best?.source };
+  ok ||= holds;
+  // 同一句裡還有別件對的事：拆不乾淨，整句留著
+  if (wrong && !right) { reason ||= wrong; bad.push(sentence); }
+  }
+  const wait = unsettled ? { unsettled: true as const } : {};
+  if (bad.length) return { kind: "wrong", reason, source: best?.source, bad, ...wait };
+  if (block === "promises" && unsettled) return { kind: "wrong", reason: "還沒有說好", source: best?.source, bad: [claim] };
+  if (block === "promises" && best && !PLANNED.test(claim) && !PLANNED.test(best.source.text)) return { kind: "wrong", reason: "不是約定", source: best.source, bad: [claim] };
+  return { kind: ok ? "ok" : "unsure", reason: ok ? "" : "看不出跟來源說的是同一件事", source: best?.source, ...wait };
 }
 
 const pairsOf = (text: string) => { const plain = canon(text).replace(/[^\p{L}\p{N}]/gu, ""); return Array.from({ length: Math.max(0, plain.length - 1) }, (_, i) => plain.slice(i, i + 2)); };
@@ -287,23 +292,16 @@ export function sourceFinder(sources: readonly GateSource[]): (text: string, max
   };
 }
 
-/** 一段文字（核心、事件盒）：一句一句看，確定反了的拿掉，其他照留。keep 裡已經有的那句不看 */
-export function dropWrong(text: string, find: (text: string) => readonly GateSource[], names: GateNames, keep = "", old: (text: string) => boolean = () => false): { text: string; removed: string[] } {
+/** 一段文字（核心、事件盒）：一整句一整句看，確定反了的整句拿掉，其他照留；不切半句，承諾和它說的那件事才會在一起。keep 裡已經有的那句不看 */
+export function dropWrong(text: string, find: (text: string) => readonly GateSource[], names: GateNames, keep = ""): { text: string; removed: string[] } {
   const removed: string[] = [];
-  const bad = (raw: string) => {
-    const plain = raw.trim().replace(/^[-・•*\d.、\s]+/, "").replace(/[，。！？!?；;\s]+$/, "");
-    if (plain.length < 4 || /^[【#]/.test(plain)) return false;
-    return old(plain) || (!keep.includes(plain) && judge(plain, find(plain), names).kind === "wrong");
-  };
-  const left = text.split(/(?<=[。！？!?\n])/).flatMap(sentence => {
-    const parts = sentence.split(/(?<=[，；])/);
-    if (!parts.some(bad) && !bad(sentence)) return [sentence];
-    const kept = parts.filter(part => !bad(part));
-    // 拿掉的是開頭那一小句，後面又沒寫是誰：整句都不留，免得變成別人的事
-    const headless = kept[0] !== parts[0] && !/[UC]/.test(people(canon(kept[0] ?? ""), "him", names));
-    if (parts.length === 1 || !kept.length || headless || kept.length === parts.length) { removed.push(sentence.trim()); return []; }
-    removed.push(parts.filter(part => !kept.includes(part)).join("").trim());
-    return [kept.join("").replace(/[，；]$/, "") + (kept[kept.length - 1] === parts[parts.length - 1] ? "" : /[。！？!?]?\n?$/.exec(sentence)![0])];
+  const left = text.split(/(?<=[。！？!?\n])/).filter(sentence => {
+    const plain = sentence.trim().replace(/^[-・•*\d.、\s]+/, "").replace(/[，。！？!?；;\s]+$/, "");
+    if (plain.length < 4 || /^[【#]/.test(plain) || keep.includes(plain)) return true;
+    const verdict = judge(plain, find(plain), names);
+    if (verdict.kind !== "wrong" && !(verdict.unsettled && verdict.kind === "unsure")) return true;
+    removed.push(sentence.trim());
+    return false;
   }).join("");
   return { text: left.trim(), removed };
 }

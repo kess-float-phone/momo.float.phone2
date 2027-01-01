@@ -45,7 +45,7 @@ export function flatNot(line: string): { about: string; right: string; wrong: st
   return b ? { about: b[1], right: b[3], wrong: b[2] } : null;
 }
 /** 那一段前後有沒有否定（段裡面的兩邊一樣，不用看） */
-export const negatedAround = (clause: string, at: number, size: number): boolean => {
+const negatedAround = (clause: string, at: number, size: number): boolean => {
   const marked = clause.replace(NOT_NEGATION, whole => "\u0001".repeat(whole.length));
   // 「不X的規定」是在形容那個東西，不是說沒做；後面隔了一件別的事的也不算
   const before = marked.slice(Math.max(0, at - 4), at).replace(/^.*的/, "");
@@ -104,7 +104,7 @@ export function directions(text: string, speaker: Speaker, names: Names, verbs: 
   });
 }
 
-/** 那句話跟這條記憶衝突的原因；沒有衝突回空的 */
+/** 那句話跟這條記憶衝突的原因；沒有衝突回空的。只看誰對誰、是不是別人的事、日期和數量，不猜意思是不是相反 */
 export function conflictWith(raw: string, heard: Said, names: Names): string {
   const claim = withCalls(raw, "him", names.calls, true), said = names.calls ? { ...heard, text: withCalls(heard.text, heard.speaker, names.calls) } : heard;
   const mine = directions(claim, "him", names), theirs = directions(said.text, said.speaker, names);
@@ -124,9 +124,22 @@ export function conflictWith(raw: string, heard: Said, names: Names): string {
     if (said.speaker === "her" && best.every(({ run, other }) => notHers(other) || aboutSomeoneElse(other, run.b, clause, names))) return "那句說的是別人";
     // 講的是同一件事，星期、日期、時間或數量卻不一樣：「買了一件」撐不起「買了十件」
     if (!said.flip && best.every(({ other }) => factsConflict(clause, meant(other)))) return "日期或數量跟你說的不一樣";
-    // 「豆豆不是狗，是貓」寫成「養了一隻貓叫豆豆」：對的那個寫對了
-    if (fixed && canon(raw).includes(fixed.right) && !canon(raw).includes(fixed.wrong)) continue;
-    if (best.every(({ run, other }) => negatedAround(clause, run.a, size) !== (negatedAround(other, run.b, size) !== Boolean(said.flip)))) return "跟你說的意思相反";
+  }
+  return "";
+}
+
+/**
+ * 兩條都已經寫好的句子，一條肯定、一條否定：「喜歡香菜」和「不喜歡香菜」。
+ * 只給去重、更正、她手動改過的那條用（不能併、不能蓋掉）；拿原話核對時不用，數否定詞猜不準原話的意思。
+ */
+export function contradicts(raw: string, heard: Said, names: Names): string {
+  const clash = conflictWith(raw, heard, names);
+  if (clash) return clash;
+  const claim = withCalls(raw, "him", names.calls, true), said = names.calls ? withCalls(heard.text, heard.speaker, names.calls) : heard.text, fixed = flatNot(said), others = clausesOf(said);
+  for (const clause of clausesOf(claim)) {
+    const runs = others.flatMap(other => { const run = longestRun(clause, other); return run ? [{ run, other }] : []; }), size = Math.max(0, ...runs.map(({ run }) => run.text.length));
+    if (!runs.length || (fixed && canon(raw).includes(fixed.right) && !canon(raw).includes(fixed.wrong))) continue;
+    if (runs.filter(({ run }) => run.text.length === size).every(({ run, other }) => negatedAround(clause, run.a, size) !== negatedAround(other, run.b, size))) return "意思相反";
   }
   return "";
 }

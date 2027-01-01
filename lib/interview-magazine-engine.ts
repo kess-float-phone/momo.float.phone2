@@ -12,7 +12,7 @@ import { clipText } from "./clip-text";
 import { restedBlock } from "./rested-topics";
 import { assertCharacterHere, isCharacterGone } from "./gone";
 import { parseGroupChatResponse } from "./group-chat-engine";
-import { AGREED, answerOf, conflictWith, sharedLength, sharesMatter, withoutDates } from "./memory-stance";
+import { AGREED, answerOf, contradicts, sharedLength, sharesMatter, withoutDates } from "./memory-stance";
 import { entryInScenes, rememberActivationItems, scenesForTags } from "./worldbook-scenes";
 
 import { loadCharacters } from "./character-storage";
@@ -1031,7 +1031,7 @@ function dropReversedPromises(summary: string, transcript: InterviewMessage[], c
     if (last < 0 || !REFUSED.test(lines[last])) return false;
     // 後來鬆口了：摘要沒寫錯
     if (lines.slice(last + 1).some((line) => answerOf(line) === "yes" || AGREED.test(line) || (sharesMatter(matter, line) && !REFUSED.test(line)))) return false;
-    return conflictWith(matter, { text: lines[last], speaker: "him" }, { user: context.userName, she: "" }) === "跟你說的意思相反";
+    return contradicts(matter, { text: lines[last], speaker: "him" }, { user: context.userName, she: "" }) === "意思相反";
   };
   return (summary.match(/[^。！？!?；;\n]+[。！？!?；;\n]*/g) ?? []).filter((sentence) => {
     const verb = /答應|同意|願意/.exec(sentence);

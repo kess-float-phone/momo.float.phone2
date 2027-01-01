@@ -412,6 +412,21 @@ export function importanceScaleOf(values: unknown[]): ImportanceScale {
 /** 拿掉結尾多的逗號；引號裡的正文（可能剛好寫著「[蘋果,]」）不動 */
 const dropTrailingCommas = (json: string) => json.replace(/"[^"\\]*(?:\\[\s\S][^"\\]*)*"|,\s*(?=[\]}])/g, match => match[0] === '"' ? match : "");
 
+/** 最外層陣列裡的物件都寫完整，只有最後一個物件跟結尾的 ] 之間多了雜字（}}銷]）：去掉雜字。別種壞法、沒寫完的回 null */
+function withoutTailJunk(list: string): string | null {
+    const stack: string[] = [];
+    let last = -1;
+    for (const hit of list.matchAll(/"[^"\\]*(?:\\[\s\S][^"\\]*)*(?:"|$)|[[\]{}]/g)) {
+        const mark = hit[0];
+        if (mark === "[" || mark === "{") { stack.push(mark); continue; }
+        if (mark !== "]" && mark !== "}") { if (stack.length === 1) last = -1; continue; }
+        if (stack.pop() !== (mark === "]" ? "[" : "{")) return null;
+        if (stack.length === 1) last = mark === "}" ? hit.index + 1 : -1;
+        if (!stack.length) return last > 0 && hit.index === list.length - 1 ? `${list.slice(0, last)}]` : null;
+    }
+    return null;
+}
+
 /** 從模型輸出裡挖出 JSON（容忍程式碼框、前後多餘文字、結尾多一個逗號）。 */
 export function extractJson(text: string, open: "[" | "{"): unknown {
     const close = open === "[" ? "]" : "}";
@@ -428,6 +443,10 @@ export function extractJson(text: string, open: "[" | "{"): unknown {
         try {
             return JSON.parse(candidate);
         } catch { /* try next */ }
+    }
+    for (const candidate of open === "[" ? candidates : []) {
+        const fixed = withoutTailJunk(candidate);
+        if (fixed) try { return JSON.parse(fixed); } catch { /* 裡面還有別的壞掉：照舊當成讀不懂 */ }
     }
     return undefined;
 }

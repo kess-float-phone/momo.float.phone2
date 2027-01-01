@@ -2,7 +2,7 @@
 // 日期、金額、人、否定、取消對不上的不算同一件事，照原本另外存。分不清就當成不同：多一條看得到也刪得掉。純函式，不呼叫模型。
 
 import { factsConflict, hasNewFacts, meaningMarks, readNumber, sameFactSet, weekdaysOf } from "./memory-same-thing";
-import { canon, conflictWith } from "./memory-stance";
+import { canon, contradicts } from "./memory-stance";
 
 export type RepeatSide = {
     content: string;
@@ -90,7 +90,7 @@ export function repeatClash(fresh: RepeatSide, old: RepeatSide, names: RepeatNam
     // 在回想時，多說一句「不後悔」不算；取消、改期、作夢這些還是要分開
     const strong = (list: string[]) => (retold ? list.filter(mark => STRONG_MARKS.includes(mark)) : list).join();
     if (strong(marks[0]) !== strong(marks[1])) return true;
-    const why = conflictWith(canon(a.content), { text: canon(b.content), speaker: "him" }, { user: names.user, she: names.she });
+    const why = contradicts(canon(a.content), { text: canon(b.content), speaker: "him" }, { user: names.user, she: names.she });
     if (why.startsWith("誰對誰") || (!retold && marks[0].length > 0 && why.includes("意思相反"))) return true;
     const known = [...new Set([...(a.entities ?? []), ...(b.entities ?? [])])];
     const mine = peopleIn(a.content, known, names), theirs = peopleIn(b.content, known, names);

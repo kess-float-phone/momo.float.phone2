@@ -28,7 +28,7 @@ import { loadMemoryEntriesByType, saveMemoryEntry } from "./memory-storage";
 import { resolveAuxiliaryApiConfig, resolveUserIdentity } from "./settings-storage";
 import { simpleLLMCall } from "./api-helpers";
 import { extractJson, normalizeForDedup, parseCognitionBlocks, parseCognitionSources } from "./memory-scoring";
-import { canon, conflictWith, sharedLength, sharesMatter } from "./memory-stance";
+import { canon, contradicts, sharedLength, sharesMatter } from "./memory-stance";
 import { callsFor, type Calls } from "./memory-calls";
 import { newDetails, repeatClash } from "./memory-repeat";
 import { buildCognitionRecord, buildScrubRecord, coreRetractedSection, saveReviseRecords, scrubRetracted, type ReviseRecord } from "./memory-revise";
@@ -248,7 +248,7 @@ type People = { user: string; she: string; calls?: Calls };
 const ANYONE: People = { user: "對方", she: "她" };
 /** 兩句的意思相反：一邊喜歡一邊不喜歡、誰對誰做反過來 */
 const opposed = (a: string, b: string, people: People = ANYONE): boolean =>
-    conflictWith(canon(a), { text: canon(b), speaker: "him" }, { user: people.user || "對方", she: people.she }) !== "";
+    contradicts(canon(a), { text: canon(b), speaker: "him" }, { user: people.user || "對方", she: people.she }) !== "";
 /** 只有這些字一樣，不算在講同一件事 */
 const COMMON_CHARS = new Set("我你妳他她它您們自己的了是在有不沒會要想去來到說答應約好定一起個和跟與就都也很太還再又被把給讓對帶看做出上下這那哪時候天日月年週周星期禮拜今明昨早晚中最近現在常會能可以後前過得著嗎吧呢啊喔陪讓跟從大小多少".split(""));
 /** 記憶裡有在約、在打算、或跟別人有關的字 */
