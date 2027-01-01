@@ -4514,7 +4514,7 @@ button.quick-action-select-shell > span {
   align-items: center;
   justify-content: center;
   background: color-mix(in srgb, var(--c-icon-active) 10%, transparent);
-  color: var(--c-icon-active);
+  color: color-mix(in srgb, var(--c-icon-active) 65%, var(--c-text-title));
   font-weight: var(--float-weight, 400);
   flex-shrink: 0;
 }
