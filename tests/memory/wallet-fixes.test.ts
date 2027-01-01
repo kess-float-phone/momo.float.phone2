@@ -156,7 +156,7 @@ test("他的錢包欄位：換人不帶走打到一半的、進帳不蓋掉、�
   field(); type("300"); own.recordCharMoney(a, 1, "收到"); for (const tell of listeners) tell(); assert.equal(field().value, "300"); field().onBlur(); assert.deepEqual([has(a), field().value], [300, "300"]);
   type(""); field().onBlur(); assert.deepEqual([has(a), field().value], [300, "300"]);
   type("300.001"); field().onBlur(); assert.equal(field().value, "300");
-  type("糟"); field().onBlur(); assert.equal(field().value, "糟"); assert.ok(ui.render({ characterId: a }).some(n => n.props.children === numbers.MONEY_HINT));
+  type("糟"); field().onBlur(); assert.equal(field().value, "糟"); assert.ok(ui.render({ characterId: a }).some(n => n.props.desc === numbers.MONEY_HINT));
   type("３"); let blurred = 0; const key = (isComposing: boolean) => field().onKeyDown({ key: "Enter", nativeEvent: { isComposing }, target: { blur: () => { blurred += 1; } } });
   key(true); assert.equal(blurred, 0); key(false); assert.equal(blurred, 1);
 });
