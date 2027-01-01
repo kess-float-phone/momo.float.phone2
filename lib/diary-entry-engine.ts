@@ -26,6 +26,7 @@ import { zonedWallClock } from "./calendar-storage";
 import { buildRecentDaysSchedule } from "./group-schedule";
 import { scheduleTimeZoneOf } from "./char-routine";
 import { describeScheduleNow } from "./schedule-now";
+import { withRecentTogether } from "./schedule-together";
 import { isAiSelfCharacter } from "./real-world/prompt";
 import { buildGoalsPromptLine } from "./char-goals";
 import { buildLifePromptLine } from "./char-life";
@@ -118,7 +119,7 @@ async function resolveDiaryEntryGeneration(
     unifiedRecentItems: recent.unifiedRecentItems,
     diaryEntryContext: formatDiaryEntryContext(past),
     // 昨天和今天的日程：日記寫「今天做了什麼」時對得上他真的排了的事；整週都帶會把還沒到的寫成做完
-    scheduleSummary: buildRecentDaysSchedule(character.id, now),
+    scheduleSummary: withRecentTogether(character.id, buildRecentDaysSchedule(character.id, now), now, { post: true }),
     // 現實世界段由組裝器放（本體模式的身分說明也在裡面：日記是 AI 本人寫的，不編實體生活）
     includeRealWorld: true,
     aiSelfModelName: resolveAiSelfModelName(character.id) || apiConfig.defaultModel,
