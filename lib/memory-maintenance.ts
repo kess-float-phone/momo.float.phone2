@@ -7,6 +7,7 @@ import { kvGet, kvSet, registerKvMigration } from "./kv-db";
 import { loadCharacters } from "./character-storage";
 import { consolidateRooms } from "./memory-consolidation";
 import { isMemoryBusy } from "./memory-busy";
+import { isExamRunning } from "./memory-exam/active";
 
 export const MEMORY_MAINTENANCE_KEY = "float_memory_maintenance_v1";
 registerKvMigration(MEMORY_MAINTENANCE_KEY);
@@ -30,7 +31,7 @@ const yieldToMain = () => new Promise<void>(resolve => setTimeout(resolve, 0));
 
 /** 到時間就整理一輪；回傳這輪整理了幾個角色（沒到時間或正在跑回傳 0）。 */
 export async function runMemoryMaintenanceIfDue(now = Date.now()): Promise<number> {
-    if (typeof window === "undefined" || running || !maintenanceDue(readLastAt(), now)) return 0;
+    if (typeof window === "undefined" || running || isExamRunning() || !maintenanceDue(readLastAt(), now)) return 0;
     running = true;
     // 先記時間：中途關掉也不會一直重跑
     kvSet(MEMORY_MAINTENANCE_KEY, String(now));

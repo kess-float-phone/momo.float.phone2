@@ -31,7 +31,7 @@ function start(): void {
   window.addEventListener("message", (event: MessageEvent<{ setup: ExamSetup; allowed: string[] }>) => {
     if (event.source !== window.parent || event.origin !== location.origin || !event.data?.setup) return;
     void (async () => {
-      const guard = guardedFetch(window.fetch.bind(window), event.data.allowed, record => { calls = record.n; });
+      const guard = guardedFetch(window.fetch.bind(window), event.data.allowed, record => { calls = record.n; tell({ type: "calls", calls }); });
       window.fetch = guard.fetch;
       const { openExamStores, runExam } = await import("@/lib/memory-exam/run");
       await openExamStores();

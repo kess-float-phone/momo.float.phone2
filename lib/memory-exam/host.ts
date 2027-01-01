@@ -94,6 +94,9 @@ export async function startExam(): Promise<void> {
     try {
         const ran = await withExamLock(async () => {
             if (!(await clearExamData())) { clean = false; return; }
+            // 離線或登入過期時，這個網址會變成 App 本身；那樣不能打開，會碰到真的資料
+            const page = await fetch(EXAM_PATH, { cache: "no-store" }).catch(() => null);
+            if (!page?.ok || new URL(page.url).pathname !== EXAM_PATH) throw new Error("測驗打不開，確認有網路、還登入著再試一次。");
             localStorage.setItem(OPEN_KEY, "1");
             const frame = document.createElement("iframe");
             frame.src = EXAM_PATH; frame.title = "記憶測驗"; frame.setAttribute("aria-hidden", "true"); frame.tabIndex = -1;
@@ -107,6 +110,7 @@ export async function startExam(): Promise<void> {
                         const message = event.data;
                         if (message.type === "ready") { clearTimeout(slow); frame.contentWindow!.postMessage({ setup, allowed: allowedUrls(setup, location.href) }, location.origin); }
                         else if (message.type === "progress") update({ name: message.name, done: message.done, total: message.total, calls: message.calls });
+                        else if (message.type === "calls") update({ calls: message.calls });
                         else if (message.type === "done") resolve(message.report);
                         else if (message.type === "error") { update({ calls: message.calls }); reject(new Error(message.message)); }
                     };

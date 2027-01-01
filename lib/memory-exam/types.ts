@@ -10,6 +10,6 @@ export type Proof = { talk: string[]; before: string[]; raw: string[]; saved: st
 export type Question = { id: string; title: string; verdict: Verdict; why: string; proof?: Proof };
 export type Answer = { question: string; reply: string; sent: number; short: boolean };
 export type ExamReport = { at: string; model: string; chatModel: string; customPrompt: boolean; questions: Question[]; answers: Answer[]; stages: Array<{ name: string; ok: boolean; error?: string }>; calls: CallRecord[] };
-export type ExamMessage = { type: "ready" } | { type: "progress"; name: string; done: number; total: number; calls: number } | { type: "done"; report: ExamReport } | { type: "error"; message: string; calls: number };
+export type ExamMessage = { type: "ready" } | { type: "progress"; name: string; done: number; total: number; calls: number } | { type: "calls"; calls: number } | { type: "done"; report: ExamReport } | { type: "error"; message: string; calls: number };
 /** 最後答題那幾次不到這個字數就不算數 */
 export const MIN_ANSWER_CHARS = 30_000;

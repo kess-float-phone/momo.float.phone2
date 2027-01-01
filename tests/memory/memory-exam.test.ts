@@ -113,5 +113,5 @@ test("測驗開著的時候，平常的自動整理都不跑；關掉就恢復",
     await maybeRunSummarization("exam_char", "chat").catch(() => undefined);
     assert.equal(called, 0);
     setExamRunning(false); assert.equal(isExamRunning(), false);
-    for (const file of ["memory-summarizer", "core-memory-builder", "memory-digest", "group-chat-engine"]) assert.match(readFileSync(`lib/${file}.ts`, "utf8"), /if \([^\n]*isExamRunning\(\)/, file);
+    for (const file of ["memory-summarizer", "core-memory-builder", "memory-digest", "group-chat-engine", "memory-maintenance"]) assert.match(readFileSync(`lib/${file}.ts`, "utf8"), /if \([^\n]*isExamRunning\(\)/, file);
 });

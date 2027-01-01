@@ -27,14 +27,14 @@ import { SECOND_TALK } from "./talk-second";
 import { MIN_ANSWER_CHARS, type Answer, type ExamMessage, type ExamReport, type ExamSetup, type ExamStage, type Kept, type StageLog } from "./types";
 
 export const EDITED_ID = "exam_her_edit", WAITING_ID = "exam_friend_waiting";
-export type Line = { at: string; who: "滿" | "遠" | "岳"; text: string };
+export type Line = { at: string; who: "滿" | "遠" | "皓"; text: string };
 
 /** 一行一則的寫法拆開；時間照這台裝置的時區 */
 export function readTalk(talk: string): Line[] {
     let day = "";
     return talk.split("\n").flatMap(line => {
         if (line.startsWith("@")) { day = line.slice(1).trim(); return []; }
-        const hit = /^(\d\d:\d\d) ([滿遠岳]) (.+)$/.exec(line);
+        const hit = /^(\d\d:\d\d) ([滿遠皓]) (.+)$/.exec(line);
         return hit ? [{ at: new Date(`${day}T${hit[1]}:00`).toISOString(), who: hit[2] as Line["who"], text: hit[3] }] : [];
     });
 }

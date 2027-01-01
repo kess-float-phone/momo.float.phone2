@@ -13,7 +13,7 @@ registerKvMigration(UPDATE_KEY_KEY);
 registerKvMigration(UPDATE_STATE_KEY);
 
 /** 來源倉庫。它自己也是別人的 fork，所以不能只看「是不是 fork」，要看上一層是不是它 */
-const SOURCE = { id: 1493101377, owner: "kess-float-phone", repo: "momo.float.phone2", branch: "main" } as const;
+export const SOURCE = { id: 1493101377, owner: "kess-float-phone", repo: "momo.float.phone2", branch: "main" } as const;
 const NEWS_PATH = "data/whats-new.json";
 const DAY = 24 * 60 * 60_000;
 const READ_TIMEOUT = 20_000;
