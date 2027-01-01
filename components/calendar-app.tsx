@@ -60,7 +60,7 @@ import { scheduleTimeZoneOf } from "@/lib/char-routine";
 import { clearScheduleFailures, noteScheduleFailure, scheduleFailureOn } from "@/lib/calendar-failures";
 import { settleCancelledPlans } from "@/lib/cancelled-plans";
 import { isUserPromise, loadUserPlanContext, NO_USER_PLAN_CONTEXT } from "@/lib/schedule-user-plan";
-import { syncSharedSchedule } from "@/lib/schedule-relations";
+import { findUnsureCompanions, syncSharedSchedule } from "@/lib/schedule-relations";
 import { CalendarMonthPage } from "./calendar/month-page";
 import { CalendarDetailPage } from "./calendar/detail-page";
 import { CalendarEventEditModal, type CalendarEventDraft } from "./calendar/event-edit-modal";
@@ -482,9 +482,11 @@ export function PhoneCalendarApp({
     const together = original && selectedOwner.ownerType === "character"
       ? syncSharedSchedule(selectedOwner.ownerId, original, { date: startDate, startTime: editingItem.startTime, endTime: editingItem.endTime, location: editingItem.location.trim() })
       : [];
+    const moved = original && (original.date !== startDate || original.startTime !== editingItem.startTime || original.endTime !== editingItem.endTime || original.location !== editingItem.location.trim());
+    const unsure = moved && selectedOwner.ownerType === "character" ? findUnsureCompanions(selectedOwner.ownerId, original) : [];
     setEditingItem(null);
     refreshPlans();
-    onNotice?.(together.length > 0 ? `行程已儲存，${together.join("、")}那邊也一起改了` : dayCount > 1 ? `已建立 ${dayCount} 天的行程` : "行程已儲存");
+    onNotice?.(together.length > 0 ? `行程已儲存，${together.join("、")}那邊也一起改了` : unsure.length > 0 ? `行程已儲存。${unsure.join("、")}那邊可能是同一件事，沒有跟著改` : dayCount > 1 ? `已建立 ${dayCount} 天的行程` : "行程已儲存");
   };
 
   const handleDeleteItem = () => {
@@ -496,9 +498,10 @@ export function PhoneCalendarApp({
     const saved = findEditing(), original = saved?.item;
     if (saved) deleteCalendarScheduleItem(selectedOwner.ownerType, selectedOwner.ownerId, saved.weekStart, editingItem.id);
     const together = original && selectedOwner.ownerType === "character" ? syncSharedSchedule(selectedOwner.ownerId, original, null) : [];
+    const unsure = original && selectedOwner.ownerType === "character" ? findUnsureCompanions(selectedOwner.ownerId, original) : [];
     setEditingItem(null);
     refreshPlans();
-    onNotice?.(together.length > 0 ? `行程已刪除，${together.join("、")}那邊也一起取消了` : "行程已刪除");
+    onNotice?.(together.length > 0 ? `行程已刪除，${together.join("、")}那邊也一起取消了` : unsure.length > 0 ? `行程已刪除。${unsure.join("、")}那邊可能是同一件事，沒有跟著刪` : "行程已刪除");
   };
 
   const handleGenerate = async () => {

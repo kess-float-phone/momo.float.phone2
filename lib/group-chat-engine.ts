@@ -66,6 +66,7 @@ import { buildGroupMemberSchedule, SCENE_NOW, sceneCurrentSchedule } from "./gro
 import { capGroupRecall } from "./group-memory-cap";
 import { onlineBeforeGroup } from "./online-before";
 import { describeScheduleNow } from "./schedule-now";
+import { TOGETHER_CHAT_NOTE, TOGETHER_TITLE, withRecentTogether } from "./schedule-together";
 import { settleCancelledPlans } from "./cancelled-plans";
 import { lookupLine } from "./asked-lookup";
 import { callEndLines } from "./call-drops";
@@ -538,7 +539,7 @@ async function buildGroupChatPromptMessages(
         if (!options?.preview) settleCancelledPlans(charId);
         const memberTimeZone = scheduleTimeZoneOf(charId);
         // 群聊一次帶好幾個人：每位只帶此刻、今天剩下的、明天的重點，約好的不管哪天都留
-        const scheduleSummary = [aiSelf ? "" : buildGroupMemberSchedule(charId, now, { scene: isOfflineMode }), driveLine].filter(Boolean).join("\n\n");
+        const scheduleSummary = [aiSelf ? "" : withRecentTogether(charId, buildGroupMemberSchedule(charId, now, { scene: isOfflineMode }), now, { group: { userName } }), driveLine].filter(Boolean).join("\n\n");
         // 這句進全群共用的段落：跟使用者約的事只寫「有私人安排」，完整的在上面他自己的區塊
         const scheduled = aiSelf ? "" : describeScheduleNow(charId, now, memberTimeZone, item => toGroupVisibleItem(item, charId, userName), "state");
         const currentSchedule = isOfflineMode ? sceneCurrentSchedule(charId, now, scheduled, history.some(msg => msg.role === "assistant" && !msg.isRetracted)) : scheduled;
@@ -787,6 +788,7 @@ async function buildGroupChatPromptMessages(
         nativeToolHistory: usesNativeActions,
         groupTopics: [
             members.some(m => m.longTermMemories?.trim()) ? GROUP_MEMORY_USE_NOTE : "",
+            members.some(m => m.scheduleSummary?.includes(TOGETHER_TITLE)) ? `每位成員只知道自己區塊裡的「${TOGETHER_TITLE}」。${TOGETHER_CHAT_NOTE}` : "",
             quietFor(participantIds)(formatGroupTopics(pickTopicBoxes(
                 loadGroupTopics(session.id).boxes,
                 history.slice(-8).filter(msg => !msg.isRetracted).map(msg => msg.content ?? "").join("\n"),

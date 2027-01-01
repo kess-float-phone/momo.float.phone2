@@ -26,7 +26,9 @@ test("群聊：約定、過敏、不要提的、他發過的貼文、信裡的�
 
 test("群聊日程：此刻、今天剩下的、明天的重點；約好的不管哪天都留，其他天的不帶", async () => {
     const h = await heavyChat();
-    const own = section(textOf(await h.groupPack("text")), "周遠");
+    const whole = section(textOf(await h.groupPack("text")), "周遠"), own = whole.replace(/最近跟誰一起做過[^\n]*(?:\n- [^\n]*)+/, "");
+    // 過去的只留跟別的角色一起做過的
+    has(whole, ["- 2026-12-21 週一，跟林澄、許河、方野，在碼頭工作室：擦工具收尾"]);
     has(own, ["你此刻的日程：", "今天剩下的（2026-12-22 週二）：22:00-22:40", "明天的重點（2026-12-23 週三）：", "船東來驗收", "陪小滿看燈會", "和林澄一起試菜", "陪小滿去看牙醫"]);
     for (const gone of ["2026-12-21", "2026-12-24", "2026-12-27", "午餐吃麵"]) assert.ok(!own.includes(gone), `還帶著 ${gone}`);
     assert.ok(own.length < buildCalendarScheduleMarker("character", h.id, "2026-12-21").length / 3);

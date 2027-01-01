@@ -79,6 +79,7 @@ import { getEnabledTools } from "./tool-storage";
 import { getCustomStickerExample, getCustomStickerNames, resolveCustomStickerMap } from "./custom-sticker-storage";
 import { getChatImageFromIndexedDB } from "./chat-asset-storage";
 import { buildCalendarScheduleMarker } from "./calendar-storage";
+import { withRecentTogether } from "./schedule-together";
 import { characterWeekStart } from "./char-routine";
 import { buildCharacterTimeContext } from "./character-time";
 import { isNeteaseConfigured } from "./music-service";
@@ -1416,7 +1417,7 @@ export async function buildWeixinCloudPromptContext(params: {
     initialStateValues: getLatestCharacterStateValues(params.character.id),
     longTermMemories: [memResults ? formatLongTermMemories(memResults) : "", quietFor(params.character.id)(buildCharacterGroupTopicText(params.character.id, params.messages, now.getTime())), memResults?.length ? MEMORY_USE_NOTE : ""].filter(Boolean).join("\n"),
     coreMemories: coreResults ? formatCoreMemories(pinsEntry ? coreResults.filter(entry => entry !== pinsEntry) : coreResults) : "",
-    scheduleSummary: aiSelf ? "" : buildCalendarScheduleMarker("character", params.character.id, characterWeekStart(params.character.id, now)),
+    scheduleSummary: aiSelf ? "" : withRecentTogether(params.character.id, buildCalendarScheduleMarker("character", params.character.id, characterWeekStart(params.character.id, now)), now),
     currentSchedule,
     customStickerNames: getCustomStickerNames(params.character.id),
     customStickerExample: getCustomStickerExample(params.character.id),
