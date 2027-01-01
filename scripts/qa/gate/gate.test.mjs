@@ -7,6 +7,7 @@ import path from "node:path";
 import { JOBS, verdict } from "./final.mjs";
 import { gaps, problemsOf, runPart, share, testFiles } from "./tests.mjs";
 import { compare as compareArch } from "./arch.mjs";
+import { changes, check as checkPrivacy, kinds } from "./privacy.mjs";
 import { agreed, bansIn, clashes, compare, leaks, senders, siteGaps } from "./prompts.mjs";
 import { FORM, LINES, WHY, approval, changedFiles, fingerprint, git, judge, missingLines, needsReview, onlyShrinks, readReview } from "./review.mjs";
 
@@ -166,4 +167,24 @@ test("真的 git：看得出改答案；覆核後只併 main、只改說明不�
   put("docs/進度.md", "x\n"); assert.equal(print(asked), print(save("只改說明")));
   put("lib/b.ts", "x\n"); assert.notEqual(print(asked), print(save("改程式"))); g("rm", "-q", "lib/b.ts"); save("拿掉");
   put("tests/a.test.ts", "0\n1\n貳\n3\n"); assert.notEqual(print(asked), print(save("又改")));
+});
+
+test("隱私：每一種都擋，只寫位置和種類、不印內容；假的和舊的不擋", () => {
+  const j = (...parts) => parts.join(""), key = j("sk-", "ant-api03-", "Ab3dEf6hIj9kLmN0pQr5tUv");
+  const bad = [[key, "像金鑰或密碼"], [j("AI", "za", "SyA1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q"), "像金鑰或密碼"], [j("-----BEGIN RSA ", "PRIVATE KEY-----"), "像金鑰或密碼"], [j("postgres://me:", "p4ss@db/x"), "像金鑰或密碼"],
+    [j("someone", "@", "mail.com"), "信箱"], [j("0912", "-345-", "678"), "手機號碼"], [j("A1234", "56789"), "身分證字號"], [j("lat: 23.", "97565, lng: 120.", "97388"), "精確座標"]];
+  for (const [text, kind] of bad) assert.deepEqual(kinds(`前面 ${text} 後面`), [kind], kind);
+  for (const text of [j("sk-", "x".repeat(40)), "a@example.com", "noreply@anthropic.com", "0912000111", "A123456788", "25.03396, 121.56447", "1.2345 版", "npm i tsx@4.19.2"]) assert.deepEqual(kinds(text), [], text);
+  const out = checkPrivacy({ added: bad.map(([text], i) => ({ file: "lib/a.ts", line: i + 1, text })), files: ["docs/shot.png", "public/icon.png"], pr: { title: "好", body: `第一行\n${key}`, branch: "ok" } });
+  assert.equal(out.length, bad.length + 2);
+  assert.ok(out.includes("PR 說明第 2 行：像金鑰或密碼") && out.some(one => one.startsWith("docs/shot.png：")));
+  for (const [text] of bad) assert.ok(!out.join("\n").includes(text), "不印內容");
+});
+
+test("隱私：只看這次新增的行，行號對得上", () => {
+  const dir = temp("privacy"), put = (name, text) => fs.writeFileSync(path.join(dir, name), text), mail = ["old", "mail.com"].join("@");
+  git(["init", "-q"], dir); git(["config", "user.email", "a@example.com"], dir); git(["config", "user.name", "a"], dir);
+  put("甲.md", `一\n${mail}\n三\n`); git(["add", "-A"], dir); git(["commit", "-qm", "1"], dir);
+  put("甲.md", `一\n${mail}\n三\n++ 四\n${mail}\n`); git(["add", "-A"], dir); git(["commit", "-qm", "2"], dir);
+  assert.deepEqual(checkPrivacy(changes("HEAD^1", dir)), ["甲.md 第 5 行：信箱"]);
 });

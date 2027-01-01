@@ -15,7 +15,7 @@ env:
   ZONES: Asia/Taipei,UTC,America/New_York,Asia/Tokyo
 
 jobs:
-  # 幾秒就看得出來的：驗收程式先考自己、不重複造共用的東西、簡體字、SDK、微信、推播
+  # 幾秒就看得出來的：驗收程式先考自己、不重複造共用的東西、隱私、簡體字、SDK、微信、推播
   rules:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -26,6 +26,8 @@ jobs:
       - run: node --test scripts/qa/gate/gate.test.mjs
       - if: always()
         run: git worktree add -q "$RUNNER_TEMP/main" HEAD^1 && node scripts/qa/gate/arch.mjs --base "$RUNNER_TEMP/main"
+      - if: always()
+        run: node scripts/qa/gate/privacy.mjs --base HEAD^1
       - if: always()
         run: npm run check:tw && npm run check:sdk && npm run check:weixin && npm run check:push
 
