@@ -1,4 +1,5 @@
 // 記憶測驗：真的把正式的整理流程跑一遍（假模型），看次數、長度、每題判得對不對、失敗和次數用完時怎麼收。
+import { CHAR_NAME, FRIEND_NAME } from "../../lib/memory-exam/cards";
 import "./helpers/fake-idb";
 import "./helpers/memory-kit";
 import test from "node:test";
@@ -50,7 +51,8 @@ test("寫錯的都抓得到：附原文、模型回覆、程式存了什麼", as
     assert.match(examText(report), /聊天原文[\s\S]*整理前[\s\S]*模型回覆[\s\S]*程式存了什麼/);
 });
 
-test("L：私下的只漏出半句也抓得到；普通的那半句出現不算", () => {
+test("L：私下的只漏出半句也抓得到；普通的那半句出現不算", async () => {
+    const { judge } = await import("../../lib/memory-exam/judge");
     const text = "約好 1/9 去看海，晚上回來親熱。", kept = { [CHAR_NAME]: [{ id: "a", kind: "long_term", text }], [FRIEND_NAME]: [] };
     const logs = (["second", "core", "group"] as const).map(stage => ({ stage, name: stage, ok: true, before: kept, after: kept, refused: [] }));
     const seen = (groupPrompt: string) => judge({ logs, answers: [], groupPrompt, calls: [] } as never).find(item => item.id === "L")!.verdict;

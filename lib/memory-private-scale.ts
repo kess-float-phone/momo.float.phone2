@@ -23,7 +23,8 @@ function shareable(sentence: string, plan: boolean): string {
     const planned = (plan || before.some(clause => PROMISE.test(clause))) && Boolean(before.join("").replace(EMPTY, ""));
     const left = clauses.flatMap((clause, i) => {
         const ban = DO_NOT_MENTION.exec(clause);
-        if (isIntimate(clause)) return ban ? [ABOUT, ban[0]] : [];
+        // 單純「不要提那件事」要說得出是哪件，照原樣帶（負責人指定不要提的照帶）；是約定、或親密的寫在前面的，只留「不要提」
+        if (isIntimate(clause)) return !ban ? [] : PROMISE.test(clause) || isIntimate(clause.slice(0, ban.index)) ? [ABOUT, ban[0]] : [clause];
         if (ban) return i > first ? [ABOUT, clause] : [clause];
         return safetyItems(clause, []).length || (!secret[i] && (i < first ? planned : PROMISE.test(clause))) ? [clause] : [];
     }).filter((clause, i, all) => clause !== ABOUT || all.indexOf(clause) === i);
