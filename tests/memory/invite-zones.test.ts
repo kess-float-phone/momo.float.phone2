@@ -9,6 +9,7 @@ import { createOrGetSession, loadChatMessages, loadChatSessions, saveChatSession
 import { acceptFloatInvite, getLiveFloatInvite, inviteBubbleText, loadFloatInvites, maybeSendFloatInvite } from "../../lib/float-invites";
 import { kvRemove } from "../../lib/kv-db";
 
+process.env.TZ = "Asia/Taipei"; // 這裡的她在台北，不跟著跑測試的電腦
 const day = (offset: number) => new Date(Date.now() + 8 * 3_600_000 + offset * 86_400_000).toISOString().slice(0, 10);
 /** 她在台北（測試時區）；他那邊由 zone 給。現在是台北晚上 8 點 */
 async function ask(zone: string | undefined, time: string) {
