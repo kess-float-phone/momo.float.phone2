@@ -538,7 +538,6 @@
 .dw2-en {
   position: absolute;
   top: 13px;
-  z-index: 1;
   color: var(--dw-over);
   font-family: var(--dw-latin);
   font-size: 14px;
