@@ -54,6 +54,8 @@ test("掃描器看不懂的寫入只有核對過的這些", () => {
         "lib/memory-links.ts kvSetAsync(key)",
         "lib/mixology/storage.ts kvSet(key)",
         "lib/notewall-memory.ts kvSet(key)",
+        "lib/proactive-defaults.ts kvSet(key)",
+        "lib/proactive-settle.ts kvSet(key)",
         "lib/tool-executor.ts window.localStorage.setItem(key)",
         "lib/xiaohongshu-memory.ts kvSet(key)",
     ]);

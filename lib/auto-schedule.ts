@@ -14,7 +14,7 @@ import { generateWeeklyCalendarSchedule, isScheduleDayRefined, remainingWeekDate
 import { scheduleTimeZoneOf } from "./char-routine";
 import { loadInstalledCustomApps } from "./custom-app-storage";
 
-/** 每角色的開關（預設開，備份） */
+/** 每角色的開關（新角色預設關，備份）；沒有紀錄的只剩舊備份還原的，照舊當作開 */
 export const AUTO_SCHEDULE_PREFS_KEY = "float_auto_schedule_prefs_v1";
 /** 每角色最近一次嘗試的日期（快取性質，不進備份） */
 export const AUTO_SCHEDULE_STATE_KEY = "float_auto_schedule_state_v1";
@@ -65,7 +65,7 @@ let running = false;
 let rerun = false;
 let soonTimer: ReturnType<typeof setTimeout> | null = null;
 
-/** 聊完一輪後呼叫：幾秒後檢查一次（今天已排過的角色會略過），新匯入的角色第一次聊天就排上當週。 */
+/** 聊完一輪後呼叫：幾秒後檢查一次（今天已排過的角色會略過），剛打開自動排行程的角色聊天後就排上當週。 */
 export function requestAutoScheduleSoon(delayMs = 5000): void {
   if (typeof window === "undefined") return;
   if (soonTimer) clearTimeout(soonTimer);

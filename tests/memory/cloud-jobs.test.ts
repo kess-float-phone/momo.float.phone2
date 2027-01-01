@@ -11,10 +11,12 @@ import { createOrGetSession, hydrateChatStorage, loadChatMessages, loadChatSessi
 import { mergeDuplicateSessionGroup } from "../../lib/chat-session-merge";
 import { removeChatSessionCompletely } from "../../lib/chat-session-remove";
 import { DEFAULT_CLOUD_BACKUP_CONFIG, saveCloudBackupConfig } from "../../lib/cloud-backup/config";
-import { cloudDeviceId, flushCloudUndo, sweepCloudJobs } from "../../lib/cloud-jobs";
+import { cloudDeviceId, flushCloudUndo, noteCloudJob, sweepCloudJobs } from "../../lib/cloud-jobs";
 import { cancelFollowUp } from "../../lib/follow-up-service";
 import { IDLE_RECONNECT_RULES_KEY, loadIdleReconnectRules, upsertIdleReconnectRule } from "../../lib/idle-reconnect-storage";
 import { kvSet } from "../../lib/kv-db";
+import { loadMenstrualConfig, saveMenstrualConfig } from "../../lib/menstrual-storage";
+import { setSaidWakeOn } from "../../lib/said-wake-store";
 import { loadProactiveLog, proactiveLines } from "../../lib/proactive-log";
 import { armIdleReconnectBailout, armTimedWakeBailout } from "../../lib/push-bailout-client";
 import { consumeServerOutbox } from "../../lib/push-outbox-client";
@@ -121,6 +123,28 @@ test("打開時對一次：這台掛的、聊天已經沒有的才撤；別台�
     jobs.get(`timedwake:${shared.wake.id}`)!.created_at = new Date(Date.now() + HOUR).toISOString();
     await sweepCloudJobs(); assert.ok(jobs.has(`timedwake:${shared.wake.id}`));
 });
+
+test("關掉的功能，雲端不留排程：經期關心、說了晚點就會來、隨機找你；她自己排的照舊", async () => {
+    const x = await armed(), other = await armed(), config = { ...loadMenstrualConfig(), enabled: true, periodCareEnabled: true, periodCareCharacterIds: [x.id, other.id] };
+    saveMenstrualConfig(config);
+    saveMenstrualConfig({ ...config, periodCareCharacterIds: [other.id] });
+    await until(() => !jobs.has(`periodcare:${x.id}:2026-12`));
+    assert.ok(!jobs.has(`periodcare:${x.id}:2026-12`) && jobs.has(`periodcare:${other.id}:2026-12`) && jobs.has(`timedwake:${x.wake.id}`));
+    // 關掉時沒撤到的，打開 Float 再對一次也會撤
+    const said = { messageId: "m", quote: "晚點找妳", at: Date.now(), jitter: 0, when: { kind: "later" } };
+    for (const [id, source] of [["said_1", "said"], ["random_1", "random"]] as const) {
+        const wake = { ...x.wake, id, source, ...(source === "said" ? { said } : {}) } as never;
+        saveTimedWakeSchedule(wake); await postOwn(id, x);
+    }
+    setSaidWakeOn(x.id, false);
+    await sweepCloudJobs();
+    assert.deepEqual([...jobs.keys()].filter(key => ["timedwake:said_1", "timedwake:random_1", `timedwake:${other.wake.id}`].includes(key)), [`timedwake:${other.wake.id}`]);
+});
+/** 這台掛過的一筆 */
+async function postOwn(id: string, x: { sid: string }) {
+    const at = Date.now(); jobs.set(`timedwake:${id}`, { created_at: new Date(at).toISOString(), body: "", merge: {} });
+    noteCloudJob(`timedwake:${id}`, { sessionId: x.sid, due: at + HOUR } as never);
+}
 
 const entry = (id: string, x: { id: string; sid: string }, at: number, meta: Record<string, unknown> = {}): Entry => ({ id, session_id: x.sid, trigger_key: `timedwake:${id}`, raw_text: id, created_at: new Date(at).toISOString(), meta: { sessionId: x.sid, characterId: x.id, device: cloudDeviceId(), appTags: ["chat", "text", "user_timed_wake"], armAt: new Date(at - 1000).toISOString(), ...meta } });
 const pull = () => consumeServerOutbox({ force: true, rearmIdle: false });

@@ -35,7 +35,8 @@ function start() {
     const { id: main } = newChar();
     const make = (id: string, name: string, tags: string[] = []): Character => ({ ...store.createCharacter({ name, persona: `${name}的設定`, avatar: null, tags }), id, canvasX: 1, canvasY: 1 });
     const he = `${main}h`, far = `${main}f`;
-    store.saveCharacters([make(main, "小滿"), make(he, "小禾", ["朋友"]), make(far, "阿澈")]);
+    const people = [make(main, "小滿"), make(he, "小禾", ["朋友"]), make(far, "阿澈")];
+    kv.kvSet("ai_phone_characters_v1", JSON.stringify(people)); store.saveCharacters(people); // 早就在的人
     worlds.saveCharacterWorldGroups([
         { id: "w", name: "港口", description: "靠海的小鎮", memberIds: [main, he], relations: [{ id: "r", fromCharacterId: he, toCharacterId: main, label: "鄰居" }], createdAt: "", updatedAt: "" },
         { id: "far", name: "外地", description: "", memberIds: [far], relations: [], createdAt: "", updatedAt: "" },
@@ -196,15 +197,15 @@ test("新匯入的先不主動寫信、不定時寫日記；原本全部參加�
     await page.actions().confirm(main, picked, [], false);
     const zhou = byName("周遠").id;
     assert.equal(letters.isHisLettersOn(zhou), false); assert.ok(letters.isHisLettersOn(main)); assert.deepEqual(writing().sort(), [main, he, far].sort());
-    // 之後新增的一般角色照舊算在全部裡
-    const later = store.createCharacter({ name: "許和", persona: "", avatar: null }); store.saveCharacters([...store.loadCharacters(), later]); assert.ok(writing().includes(later.id));
+    // 之後新增的一般角色也不算在全部裡
+    const later = store.createCharacter({ name: "許和", persona: "", avatar: null }); store.saveCharacters([...store.loadCharacters(), later]); assert.ok(!writing().includes(later.id)); assert.equal(letters.isHisLettersOn(later.id), false);
     // 已有的角色當配角：兩樣都不動
     await page.actions().confirm(main, { plan: null, notes: [], members: [{ ...byName("小禾"), fresh: false }] }, [], false);
     assert.ok(letters.isHisLettersOn(he)); assert.ok(writing().includes(he));
     // 她在主動功能打開
     const list = (await import("../../lib/auto-api")).listAutoApiFeatures() as Rec[];
     list.find(item => item.id === "diary")!.setPerson(zhou, 1); list.find(item => item.id === "letter")!.setPerson(zhou, 7);
-    assert.ok(letters.isHisLettersOn(zhou)); assert.deepEqual(writing().sort(), [main, he, far, later.id, zhou].sort());
+    assert.ok(letters.isHisLettersOn(zhou)); assert.deepEqual(writing().sort(), [main, he, far, zhou].sort());
     // 失敗整批退回
     const before = [kv.kvGet(letters.HIS_LETTERS_KEY), JSON.stringify(diary.loadDiaryEntryTimerSettings())], bad = app("copy", { failLink: true });
     await assert.rejects(bad.actions().confirm(main, await bad.actions().pickCards([json("林澄")], main), [], true), /壞了/);
