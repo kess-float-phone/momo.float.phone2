@@ -1896,6 +1896,9 @@ export function DesktopShell({ initialThemeProfile, initialThemeAssets }: Deskto
       // (if the user closed the browser while AI was generating, the flag would be stuck forever)
       kvKeysWithPrefix("chat-generating:").forEach(k => kvRemove(k));
 
+      // 記憶測驗測到一半被關掉的，清掉臨時資料（沒有記號就不載入）
+      if (localStorage.getItem("float_memory_exam_open")) void import("@/lib/memory-exam/host").then(exam => exam.clearLeftoverExam()).catch(() => undefined);
+
       // 全域繫結「所見即所得」歸一化：API/預設/身份未設定或懸空時落位為實際兜底值，
       // 繫結介面顯示的即實際生效的，消滅靜默兜底
       ensureGlobalBindingDefaults();

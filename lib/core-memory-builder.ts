@@ -1,3 +1,4 @@
+import { isExamRunning } from "./memory-exam/active";
 import { pastMarkOf } from "./her-corrections";
 import { isClosed } from "./memory-closure";
 import { withPlainTaiwan } from "./tone-rule";
@@ -357,7 +358,7 @@ export async function maybeRunCoreMemoryPipeline(
     characterName: string,
 ): Promise<void> {
     const config = loadMemoryConfig();
-    if (!config.autoBuildCoreEnabled) return;
+    if (!config.autoBuildCoreEnabled || isExamRunning()) return;
     // 上次有幾塊常駐認知沒存到：直接補寫，不打 API
     if (coreBuildingSet.has(characterId)) return;
     // 跟整理核心同一把鎖：別的分頁正在整理時，這次不補

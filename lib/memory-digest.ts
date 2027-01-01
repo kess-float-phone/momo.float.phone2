@@ -10,6 +10,7 @@
 // 模型失敗、截斷或解析不出來時什麼都不動。每次消化留一份紀錄（最近 30 次），記憶庫看得到。
 // 沒推斷過個性（或超過 30 天）時，順便請模型照人設判斷聯想方式與反芻傾向（存在 memory-links 的 temperament；手動設定優先）。
 
+import { isExamRunning } from "./memory-exam/active";
 import { daysPassed, isClosed } from "./memory-closure";
 import { withPlainTaiwan } from "./tone-rule";
 import { contentWithNotes } from "./memory-how-known";
@@ -846,7 +847,7 @@ async function runDigestInner(
 /** 長期總結後順便檢查：開著、而且有夠多新經歷（或過了幾天且有放不下／盼著的事）才做。 */
 export async function maybeRunDigest(characterId: string, characterName: string): Promise<void> {
     const config = loadMemoryConfig();
-    if (config.digestEnabled === false) return;
+    if (config.digestEnabled === false || isExamRunning()) return;
     const result = await runDigest(characterId, characterName);
     if (!result.success) console.info("[MemoryDigest] skipped:", result.error);
 }
