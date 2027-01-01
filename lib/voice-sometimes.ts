@@ -47,16 +47,16 @@ export function buildVoiceSometimesRule(history: readonly Message[], aiSelf = fa
   ].join("\n");
 }
 /** 預設裡教他傳語音條的那一行，私聊、群聊都認；她改過後面的字也認 */
-const VOICE_FORMAT = /^([ \t]*【格式】[^\n]*?\[語音條[:：][^\]\n]*\])(（?)/gm;
-/** 關著的人：在現有那行寫明要開口才傳。全部開著就一個字都不動。group：群聊裡只有幾位關著就點名 */
+const VOICE_FORMAT = /^[ \t]*【格式】[^\n]*?\[語音條[:：][^\]\n]*\][^\n]*/gm;
+/** 關著的人：在現有那行最後寫明要開口才傳，原本的字不動。全部開著就一個字都不動。group：群聊裡只有幾位關著就點名 */
 export function voiceOnlyWhenAsked(messages: { role: string; content: unknown }[], people: readonly { id: string; name: string }[], group = false): void {
   const quiet = people.filter(person => !mayVoiceOnHisOwn(person.id));
   if (!quiet.length) return;
   const who = !group || quiet.length === people.length ? "" : `${quiet.map(person => person.name).join("、")}：`;
-  const line = `${who}只有對方開口要${group ? "他" : "你"}傳語音才用，沒開口要就禁止自己傳`;
+  const line = `${who}只有對方開口要${group ? "他" : "你"}傳語音才用，沒開口要就禁止自己傳。`;
   for (const message of messages) {
     if (message.role !== "system" || typeof message.content !== "string" || !message.content.includes("【格式】")) continue;
-    message.content = message.content.replace(VOICE_FORMAT, (_, mark: string, open: string) => open ? `${mark}（${line}；` : `${mark}（${line}）`);
+    message.content = message.content.replace(VOICE_FORMAT, row => `${row.trimEnd()}${/[。！？）)]\s*$/.test(row) ? "" : "。"}${line}`);
   }
 }
 

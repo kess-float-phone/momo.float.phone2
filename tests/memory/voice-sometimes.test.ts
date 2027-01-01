@@ -71,21 +71,21 @@ test("主動功能那一列：排在主動打電話旁邊，寫明每條多用 1
 
 test("關著：現有那行改成對方開口才傳，不多一段；開著一個字都不變；主動、LINE、微信都一樣", async () => {
   saveVoiceConfigs([{ id: "v", name: "v", provider: "Minimax", apiKey: "k", enableTTS: true }] as never);
-  const [one] = loadCharacters(), session = createOrGetSession(one.id), ASK = "只有對方開口要你傳語音才用，沒開口要就禁止自己傳";
+  const [one] = loadCharacters(), session = createOrGetSession(one.id), ASK = "只有對方開口要你傳語音才用，沒開口要就禁止自己傳。";
   const history = [{ id: "ask", sessionId: session.id, role: "user", content: "在嗎", status: "sent", createdAt: new Date().toISOString() }];
   const lines = async (options: object) => (await buildChatPromptMessages(session, history as never, options as never)).llmMessages.flatMap(message => typeof message.content === "string" && !isVoiceSometimesRule(message) ? message.content.split("\n") : []);
   for (const options of [{ appTags: ["chat", "text"], paceMarks: true }, { appTags: ["chat", "text"], noCalls: true }, { appTags: ["chat", "text", "followup"], followUpAuto: true, followUpCount: 1 }]) {
     setVoiceSometimesOn(one.id, true); const on = await lines(options); setVoiceSometimesOn(one.id, false); const off = await lines(options);
     assert.equal(on.join("\n").includes(ASK), false); assert.equal(off.length, on.length, "沒有多一段");
-    const changed = off.filter((line, i) => line !== on[i]); assert.equal(changed.length, 1); assert.match(changed[0], /^【格式】\[語音條:/); assert.equal(changed[0].replace(`${ASK}；`, ""), on[off.indexOf(changed[0])]);
+    const changed = off.filter((line, i) => line !== on[i]); assert.equal(changed.length, 1); assert.match(changed[0], /^【格式】\[語音條:/); assert.equal(changed[0], on[off.indexOf(changed[0])] + ASK, "原本的字不動");
   }
 });
 
 test("那一行她改過也認得；群聊只點名關著的；別的格式不動", () => {
   const people = [{ id: "on", name: "甲" }, { id: "off", name: "乙" }], run = (content: string, list = people, group = true) => { const messages = [{ role: "system", content }, { role: "assistant", content: "【格式】[語音條:x]" }]; voiceOnlyWhenAsked(messages, list, group); assert.equal(messages[1].content, "【格式】[語音條:x]"); return messages[0].content; };
   setVoiceSometimesOn("on", true); setVoiceSometimesOn("off", false);
-  assert.equal(run("【格式】[角色名]: [語音條:字]（只寫話）"), "【格式】[角色名]: [語音條:字]（乙：只有對方開口要他傳語音才用，沒開口要就禁止自己傳；只寫話）");
-  assert.equal(run("【格式】[語音條:字] 講短一點", [people[1]], false), "【格式】[語音條:字]（只有對方開口要你傳語音才用，沒開口要就禁止自己傳） 講短一點");
+  assert.equal(run("【格式】[角色名]: [語音條:字]（只寫話）"), "【格式】[角色名]: [語音條:字]（只寫話）乙：只有對方開口要他傳語音才用，沒開口要就禁止自己傳。");
+  assert.equal(run("【格式】[語音條:字] 講短一點", [people[1]], false), "【格式】[語音條:字] 講短一點。只有對方開口要你傳語音才用，沒開口要就禁止自己傳。");
   for (const same of ["【格式】[表情包:名]", "訊息、[語音條:...]中的字"]) assert.equal(run(same), same);
   assert.equal(run("【格式】[語音條:字]（只寫話）", [people[0]]), "【格式】[語音條:字]（只寫話）", "都開著不動");
 });
@@ -94,7 +94,7 @@ test("真的群聊：關著的那位點名，都開著不變", async () => {
   const [one, two] = loadCharacters(), group = createGroupSession("三人群", [one.id, two.id]);
   const text = async () => (await previewGroupPromptPayload(group, [{ id: "g1", sessionId: group.id, role: "user", content: "在嗎", status: "sent", createdAt: new Date().toISOString() }] as never)).messages.map(message => typeof message.content === "string" ? message.content : "").join("\n");
   setVoiceSometimesOn(one.id, true); setVoiceSometimesOn(two.id, true); const on = await text(); assert.ok(on.includes("[語音條:") && !on.includes("沒開口要就禁止自己傳"));
-  setVoiceSometimesOn(two.id, false); assert.ok((await text()).includes(`（${two.name}：只有對方開口要他傳語音才用`));
+  setVoiceSometimesOn(two.id, false); assert.ok((await text()).includes(`${two.name}：只有對方開口要他傳語音才用`));
   const watch = { ...group, isSpectator: true }; const { messages } = await previewGroupPromptPayload(watch, [{ id: "g2", sessionId: group.id, role: "assistant", content: "早", senderCharacterId: one.id, senderName: one.name, status: "sent", createdAt: new Date().toISOString() }] as never);
-  assert.ok(messages.some(message => typeof message.content === "string" && message.content.includes(`（${two.name}：只有對方開口要他傳語音才用`)), "旁觀的群也一樣");
+  assert.ok(messages.some(message => typeof message.content === "string" && message.content.includes(`${two.name}：只有對方開口要他傳語音才用`)), "旁觀的群也一樣");
 });
