@@ -4,9 +4,12 @@ import { useState } from "react";
 import { Info, ShieldAlert, Ruler } from "lucide-react";
 import { LineIcon } from "@/components/ui/feedback";
 import { ViewportLogViewer } from "../viewport-diagnostic";
+import { SettingRow } from "@/components/ui/setting-row";
+import { CrashNotesSheet } from "./crash-notes-sheet";
 
 export function AboutDeclaration() {
     const [showViewportLog, setShowViewportLog] = useState(false);
+    const [showCrashes, setShowCrashes] = useState(false);
     return (
         <div className="flex flex-col gap-[14px] h-full">
             <section className="settings-section">
@@ -42,6 +45,10 @@ export function AboutDeclaration() {
                     <span className="menu-label flex-1">查看畫面量測紀錄</span>
                     <span className="menu-desc !mt-0">底部白條時看這裡</span>
                 </button>
+                <div className="menu-group">
+                    <SettingRow className="settings-row" label="上次當掉前停在哪" desc="Float 突然整頁重開時看這裡" onClick={() => setShowCrashes(true)} />
+                </div>
+                {showCrashes && <CrashNotesSheet onClose={() => setShowCrashes(false)} />}
                 {showViewportLog && <ViewportLogViewer onClose={() => setShowViewportLog(false)} />}
             </section>
 
