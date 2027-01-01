@@ -1,23 +1,89 @@
 import { useEffect, type RefObject } from "react";
 import { noteStep } from "@/lib/last-stop";
 
-/** 手記的動效：翻頁、面板離場。資料和按鈕不等它們。 */
+/** 手記的動效：翻頁、面板離場。都是蓋在畫面上的影子，資料和按鈕不等它們。 */
 
 export function motionOff(): boolean {
   if (typeof window === "undefined") return true;
   return matchMedia("(prefers-reduced-motion: reduce)").matches || Boolean(document.querySelector('.phone-shell[data-ui-motion="off"]'));
 }
 
-const turning = new WeakMap<HTMLElement, Animation>();
+/** 攤開的本子現在的樣子；換內容之前先留一份，翻頁時當舊的那頁 */
+export type SpreadShot = { node: HTMLElement; left: number };
 
-/** 攤開的本子換內容：新的一頁從右邊輕輕淡入。不疊舊頁、不做 3D（整本的影子加圓角裁切一起翻，iPhone 上太吃記憶體）；連點只留最後一次 */
-export function turnSpread(wrap: HTMLElement | null): void {
-  noteStep("翻頁");
+const VIEW = ".diary-spread-view";
+
+export function shootSpread(wrap: HTMLElement | null): SpreadShot | null {
   const spread = wrap?.querySelector<HTMLElement>(":scope > .diary-spread");
-  if (!wrap || !spread || motionOff()) return;
-  turning.get(wrap)?.cancel();
-  turning.set(wrap, spread.animate([{ opacity: 0, transform: "translateX(8px)" }, { opacity: 1, transform: "none" }], { duration: 220, easing: "ease-out" }));
-  wrap.toggleAttribute("data-turned-in", true);
+  if (!spread || motionOff()) return null;
+  const node = spread.cloneNode(true) as HTMLElement;
+  node.setAttribute("inert", "");
+  return { node, left: spread.querySelector(VIEW)?.scrollLeft ?? 0 };
+}
+
+function copyShot(shot: SpreadShot): SpreadShot {
+  return { node: shot.node.cloneNode(true) as HTMLElement, left: shot.left };
+}
+
+/** 半邊書頁：外框只露出紙面，裡面放整本的影子 */
+function half(side: "left" | "right", shot: SpreadShot, className: string): HTMLElement {
+  const box = document.createElement("div");
+  box.className = `diary-flip-half ${className}`;
+  box.dataset.side = side;
+  box.append(shot.node);
+  return box;
+}
+
+const running = new WeakMap<HTMLElement, () => void>();
+
+/** 右頁掀起來翻到左邊。畫面已經是新內容，舊的左頁先蓋著，等這張紙落下 */
+export function playFlip(wrap: HTMLElement | null, before: SpreadShot | null, delay = 0): void {
+  if (!wrap) return;
+  noteStep("翻頁");
+  running.get(wrap)?.();
+  const after = before && shootSpread(wrap);
+  if (!before || !after) return;
+
+  const layer = document.createElement("div");
+  layer.className = "diary-flip";
+  layer.setAttribute("aria-hidden", "true");
+  const resting = half("left", copyShot(before), "diary-flip-rest");
+  const front = half("right", before, "diary-flip-front");
+  const back = half("left", after, "diary-flip-back");
+  const shade = document.createElement("div");
+  shade.className = "diary-flip-shade";
+  // 照片和迴紋針比紙面高一點，不能被半頁的框切掉：單獨一層跟著右頁一起掀
+  const photo = half("right", copyShot(before), "diary-flip-front diary-flip-photo");
+  layer.append(resting, shade, front, photo, back);
+  wrap.append(layer);
+  // 捲動位置要放進畫面後才設得上
+  for (const [box, left] of [[resting, before.left], [front, before.left], [back, after.left]] as const) {
+    const view = box.querySelector(VIEW);
+    if (view) view.scrollLeft = left;
+  }
+
+  // 正反面分開轉，在立起來的那一刻交接：不靠 3D 圖層，每種瀏覽器都一樣
+  const pose = (deg: number) => ({ transform: `perspective(1500px) rotateY(${deg}deg)` });
+  const up = 300;
+  const down = 380;
+  for (const box of [front, photo]) box.animate([pose(0), pose(-90)], { duration: up, delay, easing: "cubic-bezier(.45, .05, .8, .6)", fill: "both" });
+  // 立起來的一瞬間另一面完全看不到，有些瀏覽器會漏出一條邊，直接收掉
+  back.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 1, delay: delay + up, fill: "both" });
+  for (const box of [front, photo]) box.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 1, delay: delay + up, fill: "both" });
+  const turn = back.animate([pose(90), pose(0)], { duration: down, delay: delay + up, easing: "cubic-bezier(.2, .4, .25, 1)", fill: "both" });
+  shade.animate([{ opacity: 0.5 }, { opacity: 0 }], { duration: up + down, delay, easing: "ease-out", fill: "both" });
+  wrap.toggleAttribute("data-flipped", true);
+
+  const finish = () => {
+    if (running.get(wrap) !== finish) return;
+    running.delete(wrap);
+    turn.cancel();
+    layer.remove();
+  };
+  running.set(wrap, finish);
+  turn.finished.then(finish, () => undefined);
+  // 切到背景時動畫可能停住，回來不留影子
+  window.setTimeout(finish, 1600);
 }
 
 const LEAVING = ".nw-modal-backdrop, .modal-overlay, .diary-reader";

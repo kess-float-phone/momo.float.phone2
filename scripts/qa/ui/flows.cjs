@@ -51,18 +51,20 @@ const topFits = room => ({ app: "chat", name: `捲到最頂第一則看得到：
 const turnsMonth = { app: "calendar", name: "連翻四個月，翻完只剩一張月曆", async run(u) {
   await u.motion(true);
   try {
-    await u.open("calendar", ""); const title = () => u.text(".calendar-month-title strong"), start = await title(); must(start, "沒有開到月曆");
+    await u.open("calendar", ""); const title = () => u.text(".calendar-month-title strong"), start = await title(); let flew = 0; must(start, "沒有開到月曆");
     for (const label of ["下個月", "上個月"]) {
       for (let i = 0; i < 4; i++) {
         must(await u.touch(label), `點不到「${label}」`);
         const sheets = await u.count(".calendar-month-grid"), flying = await u.count(".calendar-paper-flip");
         must(sheets <= 2 && flying <= 1, `翻到一半有 ${sheets} 張月曆、${flying} 張在飛`);
+        flew += flying;
         must(!await u.count(".calendar-paper-flip button"), "正在飛的那張還帶著按鈕");
       }
       await u.wait(900); must(await u.count(".calendar-month-grid") === 1 && !await u.count(".calendar-paper-flip, [data-turning]"), "翻完沒有收乾淨");
       const [y, m] = start.match(/\d+/g).map(Number), at = new Date(y, m - 1 + (label === "下個月" ? 4 : 0), 1), now = await title();
       must(now === `${at.getFullYear()} 年 ${at.getMonth() + 1} 月`, `按「${label}」四次後停在 ${now}`);
     }
+    must(flew, "看不到往上掀的翻頁：動畫是負責人選過的，不能拿掉");
   } finally { await u.motion(false); }
 } };
 const FLOWS = [
