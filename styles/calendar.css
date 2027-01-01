@@ -458,6 +458,11 @@
   100% { transform: rotateX(94deg); opacity: 0; }
 }
 
+@keyframes calendar-page-fade {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
 .calendar-month-title {
   display: flex;
   align-items: baseline;
@@ -2414,6 +2419,11 @@
   .calendar-block-btn[data-loading="true"] {
     animation: none !important;
     opacity: 0.7;
+  }
+
+  .calendar-paper-flip {
+    animation-name: calendar-page-fade !important;
+    animation-duration: 0.2s !important;
   }
 
   .calendar-fab-menu,

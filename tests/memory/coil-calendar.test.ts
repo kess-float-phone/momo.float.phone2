@@ -95,4 +95,6 @@ test("換月是立體翻頁，重的東西只在翻的時候拿掉：外框圓�
     assert.match(page, /<MonthSheet \{\.\.\.sheet\} offset=\{flip\.dir === 1 \? flip\.from : offset\} \/>/);
     assert.match(page, /const Cell = onPickDay \? "button" : "div"/);
     assert.match(page, /setFlip\(calmMotion\(\) \? null :/);
+    // 手機系統開「減少動態」時是淡出，不是直接跳
+    assert.match(css, /prefers-reduced-motion: reduce\)[\s\S]*\.calendar-paper-flip \{\s*animation-name: calendar-page-fade !important/);
 });
