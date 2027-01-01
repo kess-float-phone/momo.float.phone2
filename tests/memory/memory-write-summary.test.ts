@@ -129,7 +129,7 @@ test("A9 重要度夾一個 null 或 3.5：整批變最重要", () => {
 
 test("A10 中間一條空白被略過：#序號指到別件事", () => {
     const r = parseSummaryItems(JSON.stringify([{ content: "", importance: 2 }, { content: "海邊扭到腳", importance: 2 }, { content: "公司聚餐", importance: 2 }, { content: "腳看了醫生", importance: 2, same_event: "#2", event: "扭到腳" }]))!;
-    const target = r[r[2].sameEventNew! - 1].content;
+    const target = r[r[2].oldNew! - 1].content;
     assert.equal(target, "海邊扭到腳");
 });
 

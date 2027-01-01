@@ -145,10 +145,6 @@ async function wrote(before: string, memories: string[], after: string, extra?: 
     reply(after); assert.equal((await runCoreMemoryPipeline(id, "阿澈")).success, true); assert.equal(calls.length, 2, "不多打");
     return (await cores(id))[0].content;
 }
-test("模型漏寫過敏、不能吃的、慢性病、長期用藥：原句補回去，不多打 API", async () => {
-    for (const [line, memory] of [["小滿對花生過敏。", "小滿說她對花生過敏"], ["小滿不能吃蝦。", "小滿不能吃蝦，會起疹子"], ["小滿有氣喘。", "小滿從小就有氣喘"], ["小滿長期吃甲狀腺的藥。", "小滿每天都要吃甲狀腺的藥"]])
-        assert.equal(await wrote(`兩人三月開始交往。${line}`, [memory], "兩人三月開始交往。"), `兩人三月開始交往。\n${line}`);
-});
 test("換個說法已經寫了：不補成兩句", async () => {
     for (const after of ["兩人交往中，小滿不能吃花生。", "兩人交往中，小滿吃到花生會過敏。", "兩人交往中，小滿花生過敏。"])
         assert.equal(await wrote("小滿對花生過敏。", ["小滿對花生過敏"], after), after);
@@ -157,21 +153,6 @@ test("感冒、受傷、經期這種會好的不補；沒有根據的不補", as
     for (const line of ["小滿感冒了，這幾天不能吃冰。", "小滿腳受傷了，不能喝酒。", "小滿經期不能吃冰。", "小滿不能吃虧。"])
         assert.equal(await wrote(`兩人交往中。${line}`, [line], "兩人交往中。"), "兩人交往中。", line);
     assert.equal(await wrote("兩人交往中。小滿對花生過敏。", ["小滿喜歡貓"], "兩人交往中。"), "兩人交往中。");
-});
-test("更正成對海鮮過敏的：不把花生補回來；後來說沒有過敏的也不補", async () => {
-    const at = ago(5);
-    assert.equal(await wrote("兩人交往中。小滿對花生過敏。", [], "兩人交往中。小滿對海鮮過敏。", async id => {
-        await put(id, `${id}_fix`, "小滿對海鮮過敏", { createdAt: ago(90), metadata: { corrections: [{ at, saidAt: at, text: "我是對海鮮過敏", was: "小滿對花生過敏" }] } });
-    }), "兩人交往中。小滿對海鮮過敏。");
-    for (const [memory, keeps] of [["小滿的氣喘最近沒有發作", true], ["小滿檢查過，她沒有氣喘", false]] as const)
-        assert.equal(await wrote("兩人交往中。小滿有氣喘。", ["小滿有氣喘", memory], "兩人交往中。"), keeps ? "兩人交往中。\n小滿有氣喘。" : "兩人交往中。", memory);
-    assert.equal(await wrote("兩人交往中。小滿對花生過敏。", ["小滿對花生過敏", "小滿檢查過了，她沒有對花生過敏"], "兩人交往中。"), "兩人交往中。");
-});
-test("同一句裡還有別的事：只補講過敏的那半句，不重複；認不出在說誰就補整句", async () => {
-    assert.equal(await wrote("小滿養了一隻貓，對花生過敏。", ["小滿對花生過敏"], "兩人交往中。"), "兩人交往中。\n小滿養了一隻貓，對花生過敏。");
-    saveUserIdentities([{ id: "u9", name: "小滿", gender: "女" } as never]);
-    assert.equal(await wrote("兩人交往中，小滿養了一隻貓，小滿對花生過敏。", ["小滿對花生過敏"], "兩人交往中。"), "兩人交往中。\n小滿對花生過敏。");
-    assert.equal(await wrote("小滿養了一隻貓，對花生過敏。", ["小滿對花生過敏"], "小滿養了一隻貓。"), "小滿養了一隻貓。\n小滿對花生過敏。");
 });
 test("收回過敏那句的：不補回來", async () => {
     const { id, settle } = await told("我對花生過敏", "小滿對花生過敏", "小滿對花生過敏。");

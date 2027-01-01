@@ -1,19 +1,12 @@
 // lib/memory-storage.ts
 // IndexedDB persistence for long-term memory entries + short-term events + localStorage config.
 
+import { refreshPrompts } from "./memory-prompts";
+import { withReopened } from "./memory-state";
 import type { MemoryEntry, MemoryConfig } from "./memory-types";
 import {
-    DEFAULT_CORE_MEMORY_PROMPT,
     DEFAULT_MEMORY_CONFIG,
-    DEFAULT_SUMMARIZATION_PROMPT,
     FICTION_SOURCES,
-    LEGACY_DEFAULT_CORE_MEMORY_PROMPT,
-    PREVIOUS_DEFAULT_CORE_MEMORY_PROMPT,
-    LEGACY_DEFAULT_SUMMARIZATION_PROMPT,
-    LEGACY_SPLIT_SUMMARIZATION_PROMPT,
-    LEGACY_FIRST_PERSON_SUMMARIZATION_PROMPT,
-    LEGACY_ROOM_SUMMARIZATION_PROMPT,
-    LEGACY_SHORT_SUMMARIZATION_PROMPT,
 } from "./memory-types";
 import { kvGet, kvRemove, kvSet, registerKvMigration, registerDynamicPrefix } from "./kv-db";
 import { openIndexedDbAtLeast } from "./idb-open";
@@ -359,7 +352,7 @@ export async function loadMemoryEntries(characterId: string, options?: { strict?
             entries = allEntries.filter(entry => entry.characterId === characterId);
         }
         entries.sort(byCreatedAt);
-        return entries;
+        return withReopened(entries);
     } finally {
         db.close();
     }
@@ -513,21 +506,13 @@ export async function getMemoryCountByType(
 /**
  * 舊設定遷移到第 2 版：
  * - 長期記憶注入預算還是舊預設 100,000 token 時改成新預設（使用者自己改過的數字不動）
- * - 總結與核心記憶提示詞還是舊版預設時換成新版預設（自訂過的不動）
+ * - 總結與核心記憶提示詞是舊版內建的換成現在內建的，原本那份留底（見 memory-prompts）
  */
 export function migrateMemoryConfig(stored: Partial<MemoryConfig>): MemoryConfig {
-    const merged: MemoryConfig = { ...DEFAULT_MEMORY_CONFIG, ...stored };
-    if (stored.coreMemoryPrompt?.trim() === PREVIOUS_DEFAULT_CORE_MEMORY_PROMPT.trim()) merged.coreMemoryPrompt = DEFAULT_CORE_MEMORY_PROMPT;
-    if (stored.coreMemoryPrompt?.trim() === LEGACY_DEFAULT_CORE_MEMORY_PROMPT.trim()) merged.coreMemoryPrompt = DEFAULT_CORE_MEMORY_PROMPT;
+    const merged: MemoryConfig = { ...DEFAULT_MEMORY_CONFIG, ...stored, ...refreshPrompts(stored) };
     if ((stored.configVersion ?? 1) >= 2) return merged;
     if (stored.longTermTokenBudget === undefined || stored.longTermTokenBudget === OLD_DEFAULT_LONG_TERM_BUDGET) {
         merged.longTermTokenBudget = DEFAULT_MEMORY_CONFIG.longTermTokenBudget;
-    }
-    if (!stored.summarizationPrompt?.trim() || stored.summarizationPrompt.trim() === LEGACY_DEFAULT_SUMMARIZATION_PROMPT.trim()) {
-        merged.summarizationPrompt = DEFAULT_SUMMARIZATION_PROMPT;
-    }
-    if (!stored.coreMemoryPrompt?.trim() || stored.coreMemoryPrompt.trim() === LEGACY_DEFAULT_CORE_MEMORY_PROMPT.trim()) {
-        merged.coreMemoryPrompt = DEFAULT_CORE_MEMORY_PROMPT;
     }
     merged.configVersion = 2;
     return merged;
@@ -552,21 +537,12 @@ export function loadMemoryConfig(): MemoryConfig {
             : { ...DEFAULT_MEMORY_CONFIG };
         const stored = JSON.parse(raw) as Partial<MemoryConfig>;
         // 上下文範圍改版：預算還是舊預設才換新的，改過的不動；做過就記旗標存回去（只寫一次）
-        const contextPatch = migrateContextRange(stored), recallPatch = migrateRecallLimit(stored), tailPatch = migrateRawTail(stored);
-        if (contextPatch || recallPatch || tailPatch) {
-            Object.assign(stored, contextPatch, recallPatch, tailPatch);
+        const contextPatch = migrateContextRange(stored), recallPatch = migrateRecallLimit(stored), tailPatch = migrateRawTail(stored), promptPatch = (stored.configVersion ?? 1) >= 2 ? refreshPrompts(stored) : null;
+        if (contextPatch || recallPatch || tailPatch || promptPatch) {
+            Object.assign(stored, contextPatch, recallPatch, tailPatch, promptPatch);
             if ((stored.configVersion ?? 1) >= 2) kvSet(CONFIG_KEY, JSON.stringify(stored));
         }
-        if ((stored.configVersion ?? 1) >= 2) {
-            const merged = { ...DEFAULT_MEMORY_CONFIG, ...stored };
-            // 還是上一版預設（第三人稱拆條）就改用新版預設；只在讀取時換，不改寫已存設定
-            const storedPrompt = merged.summarizationPrompt?.trim();
-            if (storedPrompt === LEGACY_SPLIT_SUMMARIZATION_PROMPT.trim() || storedPrompt === LEGACY_FIRST_PERSON_SUMMARIZATION_PROMPT.trim()
-                || storedPrompt === LEGACY_ROOM_SUMMARIZATION_PROMPT.trim() || storedPrompt === LEGACY_SHORT_SUMMARIZATION_PROMPT.trim()) {
-                merged.summarizationPrompt = DEFAULT_SUMMARIZATION_PROMPT;
-            }
-            return merged;
-        }
+        if ((stored.configVersion ?? 1) >= 2) return { ...DEFAULT_MEMORY_CONFIG, ...stored };
         if (!kvGet(CONFIG_PRE_V2_BACKUP_KEY)) kvSet(CONFIG_PRE_V2_BACKUP_KEY, raw);
         const migrated = migrateMemoryConfig(stored);
         kvSet(CONFIG_KEY, JSON.stringify(migrated));

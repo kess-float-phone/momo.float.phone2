@@ -51,17 +51,30 @@ async function round(reply: (code: (text: string) => string) => Reply[], old: Pa
     return { ...x, plan: id, result, asked: calls.length, texts: await x.texts() };
 }
 
-test("標了已經記過：新的細節補進那條，不另外存；只打一次；分開後兩條逐字相同", async () => {
+test("標了已經記過：那條的字不動、不另外存；只打一次；分開後兩條逐字相同", async () => {
     const x = await round(code => [{ content: AGAIN, repeat_of: code("燈會") }]);
     assert.equal(x.asked, 1);
-    assert.match(calls[0], /repeat_of/);
-    assert.deepEqual(x.texts, [`${PLAN}\n補充：她要帶相機`]);
+    assert.match(calls[0], /- act：/);
+    assert.deepEqual(x.texts, [PLAN]);
     const [record] = loadTextMergeRecords(x.id);
     assert.deepEqual(await undoTextMerge(x.id, record.id), { success: true, restoredTarget: true });
     const back = await x.all();
     assert.deepEqual(back.map(entry => entry.content).sort(), [AGAIN, PLAN].sort());
     const { embedding: _embedding, ...plan } = back.find(entry => entry.id === x.plan)!;
     assert.deepEqual(JSON.parse(JSON.stringify(plan)), JSON.parse(JSON.stringify(record.targetBefore)));
+});
+
+test("有新的細節：模型寫成完整一句換掉舊的，舊的留底", async () => {
+    const x = await round(code => [{ content: AGAIN, old: code("燈會"), act: "update", was: "說好一起去看燈會", rest: [], open: true }]);
+    assert.deepEqual(x.texts, [AGAIN]); assert.equal(x.asked, 1);
+    assert.equal((await x.all())[0].metadata?.correctedFrom, PLAN);
+});
+
+test("代號寫錯、抄的那段是真的：改到抄的那條；兩個都不對就不動舊的", async () => {
+    for (const [old, was, left] of [["M99", "說好一起去看燈會", [AGAIN]], ["M1", "她把鑰匙弄丟了", [AGAIN, PLAN]]] as const) {
+        const x = await round(() => [{ content: AGAIN, old, act: "update", was, rest: [], open: true }]);
+        assert.deepEqual(x.texts.sort(), [...left].sort(), was);
+    }
 });
 
 test("只是在期待記過的那件事：不多一條，那條的字也不動", async () => {
@@ -81,31 +94,24 @@ test("沒標、標錯、標成別種編號、標到別的角色：照原本另�
     assert.deepEqual((await loadMemoryEntriesByType("someone_else", "long_term")).map(entry => entry.content), [PLAN]);
 });
 
-test("標了但日期、時刻、金額、人、否定、取消、改期、誰找誰對不上：分開存", async () => {
-    const old = `${md(5)}晚上七點小滿來找我看燈會，門票300元`;
-    for (const content of [
-        `${md(6)}晚上七點小滿來找我看燈會`, `${md(5)}晚上八點小滿來找我看燈會`, `${md(5)}小滿來找我看燈會，門票500塊`,
-        `${md(5)}小晴來找我看燈會`, `${md(5)}小滿不來找我看燈會了`, `${md(5)}小滿來找我看燈會取消了`, `${md(5)}小滿來找我看燈會改期了`, `${md(5)}我去找小滿看燈會`,
-    ]) assert.equal((await round(code => [{ content, repeat_of: code("燈會") }], { content: old })).texts.length, 2, content);
-});
 
 test("同一批裡兩條同一件事：併成一條，可以分開；一起指到舊的那條也只留一條，先分開哪筆都逐字還原", async () => {
     const x = setup();
     x.talk("一", said(PLAN), "三", "我吃了牛肉麵", "五", said(AGAIN));
     setModel(() => proven([{ content: PLAN }, { content: "她吃了牛肉麵", category: "daily", proof: [["T4", "我吃了牛肉麵"]] }, { content: AGAIN, repeat_of: "#1" }]));
     await runSummarizationPipeline(x.id, "阿澈");
-    assert.deepEqual((await x.texts()).sort(), [`${PLAN}\n補充：她要帶相機`, "她吃了牛肉麵"].sort());
+    assert.deepEqual((await x.texts()).sort(), [PLAN, "她吃了牛肉麵"].sort());
     await undoTextMerge(x.id, loadTextMergeRecords(x.id)[0].id);
     assert.deepEqual((await x.texts()).sort(), [PLAN, "她吃了牛肉麵", AGAIN].sort());
 
     const third = `${md(5)}小滿來找我看燈會，想吃糖葫蘆`;
     for (const order of [[0, 1], [1, 0]]) {
         const y = await round(code => [{ content: AGAIN, repeat_of: code("燈會") }, { content: third, repeat_of: "#1" }]);
-        assert.deepEqual(y.texts, [`${PLAN}\n補充：她要帶相機\n補充：想吃糖葫蘆`]);
+        assert.deepEqual(y.texts, [PLAN]);
         const records = loadTextMergeRecords(y.id);
         assert.equal((await undoTextMerge(y.id, records[order[0]].id)).success, true);
-        const [taken, left] = order[0] ? [third, "她要帶相機"] : [AGAIN, "想吃糖葫蘆"];
-        assert.deepEqual((await y.all()).map(entry => entry.content).sort(), [`${PLAN}\n補充：${left}`, taken].sort(), "只拿掉分開的那筆，另一筆的細節還在");
+        const taken = order[0] ? third : AGAIN;
+        assert.deepEqual((await y.all()).map(entry => entry.content).sort(), [PLAN, taken].sort(), "只拿掉分開的那筆");
         assert.equal((await undoTextMerge(y.id, records[order[1]].id)).success, true);
         assert.deepEqual((await y.all()).map(entry => entry.content).sort(), [AGAIN, PLAN, third].sort(), String(order));
     }
@@ -127,7 +133,7 @@ test("同一段手動再整理：自動記過的那條會列給模型，標了�
     assert.match(listed, /\[M\d+\] [^\n]*小滿要來找我，我們說好/);
     assert.equal(calls.length, 1);
     assert.equal((await x.all()).length, 15);
-    assert.ok((await x.texts()).includes(`${PLAN}\n補充：她要帶相機`));
+    assert.ok((await x.texts()).includes(PLAN));
 });
 
 test("留底寫不進去、記憶寫不進去：都不併，原本那條一字不動，下次再整理", async () => {
@@ -147,12 +153,11 @@ test("留底寫不進去、記憶寫不進去：都不併，原本那條一字�
     }
 });
 
-test("她親手寫的不改字；等模型的時候改過、刪掉的，新的那條另外存", async () => {
+test("她親手寫的、等模型的時候她改過的：說已經記過，字都不動", async () => {
     const mark = (code: (text: string) => string) => [{ content: AGAIN, repeat_of: code("燈會") }];
-    assert.deepEqual((await round(mark, { metadata: { origin: "user_manual" } })).texts.sort(), [AGAIN, PLAN].sort());
+    assert.deepEqual((await round(mark, { metadata: { origin: "user_manual" } })).texts, [PLAN]);
     const edited = await round(mark, {}, id => patchMemoryEntry(id, entry => ({ ...entry, content: "她剛改過" })));
-    assert.deepEqual(edited.texts.sort(), ["她剛改過", AGAIN].sort());
-    assert.equal(loadTextMergeRecords(edited.id).length, 0, "沒併成的不留紀錄");
+    assert.deepEqual(edited.texts, ["她剛改過"], "她改的字不動");
 });
 
 test("算得出是同一天的不擋；隔一週的同一個星期幾、做過的事隔幾天又做分開", () => {
@@ -169,7 +174,7 @@ test("算得出是同一天的不擋；隔一週的同一個星期幾、做過�
     assert.equal(newDetails("小滿會帶那把紅色的傘來找我", "小滿會帶那把藍色的傘來找我", names), "小滿會帶那把紅色的傘來找我");
 });
 
-test("三天裡換四種說法講同一件事（自動兩次、手動兩次）：剩一條，細節都在；整理和向量的請求次數不因為有標而變多", async () => {
+test("三天裡換四種說法講同一件事（自動兩次、手動兩次）：剩一條；整理和向量的請求次數不因為有標而變多", async () => {
     const llm = globalThis.fetch;
     const bindings = loadBindingConfig() as unknown as Record<string, unknown>;
     const seen: Array<{ texts: string[]; asked: number; vectors: number }> = [];
@@ -197,7 +202,7 @@ test("三天裡換四種說法講同一件事（自動兩次、手動兩次）�
         seen.push({ texts: await x.texts(), asked, vectors });
     }
     assert.equal(seen[0].texts.length, 4, "沒標：照原本四條");
-    assert.deepEqual(seen[1].texts, [`${PLAN}\n補充：她要帶相機\n補充：看完燈會她想吃糖葫蘆`]);
+    assert.deepEqual(seen[1].texts, [PLAN]);
     assert.equal(seen[0].asked, 4); assert.equal(seen[1].asked, 4);
     assert.ok(seen[1].vectors <= seen[0].vectors, `${seen[1].vectors} / ${seen[0].vectors}`);
 });
@@ -221,6 +226,6 @@ test("群聊、線下整理出來的也走同一套", async () => {
         const result = await runSummarizationPipeline(x.id, "阿澈");
         assert.equal(result.success, true, `${where} ${result.error}`);
         assert.match(seen, /相機/, where);
-        assert.deepEqual(await x.texts(), [`${PLAN}\n補充：她要帶相機`], where);
+        assert.deepEqual(await x.texts(), [PLAN], where);
     }
 });

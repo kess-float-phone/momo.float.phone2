@@ -55,6 +55,12 @@ export type MemoryConfig = {
     configVersion?: number;                 // stored-config migration marker
     summarizationPrompt: string;            // user-editable prompt template for memory summarization
     coreMemoryPrompt: string;               // user-editable prompt template for core-memory extraction
+    /** 存著的提示詞跟歷代內建版比過第幾輪（見 memory-prompts） */
+    promptsRound?: number;
+    /** 自動換成新內建版之前的那份：什麼時候換的、是哪一版、哪幾句不一樣 */
+    promptBackup?: Partial<Record<"summary" | "core", { text: string; at: string; from: string; diff: string[] }>>;
+    /** 她按過還原的：不再自動換 */
+    promptKept?: Partial<Record<"summary" | "core", true>>;
     vnSummaryPrompt: string;                // user-editable prompt for VN chapter summarization
     /** 認知消化：每週把一個月前的零碎記憶消化成幾條心得（沒設定＝開） */
     digestEnabled?: boolean;
@@ -143,156 +149,17 @@ export type MemorySearchResult = {
  * Default summarization prompt template.
  * Placeholders: {{char}}, {{earliest}}, {{latest}}, {{events}}
  */
-/** 舊版預設（整段式）。設定裡還是這段時視為沒改過，改用新版預設。 */
-export const LEGACY_DEFAULT_SUMMARIZATION_PROMPT = `你是一個記憶整理助手。根據以下事件記錄，建立一段簡潔的事實性總結。
-
-角色：{{char}}
-時間跨度：{{earliest}} 至 {{latest}}
-
-事件記錄：
-{{events}}
-
-要求：
-- 用第三人稱描述{{char}}和使用者之間的互動
-- 保留關鍵事實：提到的名字、做出的承諾、情感變化、關係里程碑
-- 保留使用者分享的具體資訊（生日、偏好、習慣）
-- 保留朋友圈等非聊天事件中的關鍵資訊
-- 100-200字
-- 不要包含格式標記
-
-總結：`;
-
 /**
  * Default core-memory summarization prompt template.
  * Placeholders: {{char}}, {{earliest}}, {{latest}}, {{events}}
  */
-/** 舊版預設核心記憶提示詞。設定裡還是這段時改用新版預設。 */
-export const LEGACY_DEFAULT_CORE_MEMORY_PROMPT = `你是一個核心記憶整理助手。請根據以下長期記憶記錄，為{{char}}整理一段“核心記憶”總結。
-
-角色：{{char}}
-時間跨度：{{earliest}} 至 {{latest}}
-
-長期記憶記錄：
-{{events}}
-
-要求：
-- 突出最關鍵、最穩定、最影響關係判斷的事實
-- 確認在一起 / 確認分手 / 複合
-- 訂婚 / 結婚 / 離婚
-- 戀愛週年、結婚紀念日、在一起多久
-- 明確的長期關係身份（如戀人、前任、配偶）
-- 共同生活的重要里程碑（如同居、見家長、共同養寵物）
-- 普通日常聊天
-- 一般情緒波動
-- 暫時性的矛盾或曖昧
-- 普通偏好資訊
-- 任何不確定、推測性的內容
-- 用第三人稱，事實性描述
-- 80-180字
-- 不要使用 JSON、列表符號、標題或格式標記
-
-核心記憶總結：`;
-
 /**
  * 預設記憶總結提示詞：輸出 JSON 陣列，一件事一條。
  * Placeholders: {{char}}, {{earliest}}, {{latest}}, {{events}}, {{categories}}
  */
-/** 上一版預設（第三人稱拆條）。設定裡還是這段時，讀取時改用新版預設。 */
-export const LEGACY_SPLIT_SUMMARIZATION_PROMPT = `你是一個記憶整理助手。把以下事件記錄整理成多條獨立的記憶，一件事一條。
-
-角色：{{char}}
-時間跨度：{{earliest}} 至 {{latest}}
-
-事件記錄：
-{{events}}
-
-要求：
-- 用第三人稱描述{{char}}和使用者之間發生的事，每條 20-80 字，能單獨看懂
-- 保留關鍵事實：名字、承諾與約定、情感變化、關係里程碑、使用者分享的具體資訊（生日、喜好、習慣）
-- 不要寫空泛的日常寒暄，同一件事只寫一條
-- importance：1（瑣碎）到 5（非常重要、長期影響關係）的整數
-- category 只能從這些分類代號選一個：{{categories}}
-- tags：1-3 個簡短關鍵詞
-
-只輸出 JSON 陣列，不要其他文字或程式碼框：
-[{"content":"…","importance":3,"category":"daily","tags":["…"]}]`;
-
-/** 上一版預設（第一人稱、沒有房間與心情）。設定裡還是這段時，讀取時改用新版預設。 */
-export const LEGACY_FIRST_PERSON_SUMMARIZATION_PROMPT = `你是{{char}}。把以下事件記錄整理成你自己會記住的事，一件事一條，像在寫自己的日記。
-
-時間跨度：{{earliest}} 至 {{latest}}
-
-事件記錄：
-{{events}}
-
-要求：
-- 用第一人稱「我」寫，「我」就是{{char}}；對方用名字或「他／她」稱呼，照記錄裡的稱呼
-- 寫下發生了什麼，也可以帶一句我當時的感受；每條 20-80 字，能單獨看懂
-- 保留關鍵事實：名字、承諾與約定、情感變化、關係里程碑、對方分享的具體資訊（生日、喜好、習慣）
-- 不要寫空泛的日常寒暄，同一件事只寫一條，不要編造記錄裡沒有的事
-- importance：1（瑣碎）到 5（非常重要、長期影響關係）的整數
-- category 只能從這些分類代號選一個：{{categories}}
-- tags：1-3 個簡短關鍵詞（人名、地名、物品優先）
-
-只輸出 JSON 陣列，不要其他文字或程式碼框：
-[{"content":"…","importance":3,"category":"daily","tags":["…"]}]`;
-
-/** 上一版預設（有房間與心情、沒有人設與糾正）。設定裡還是這段時，讀取時改用新版預設。 */
-export const LEGACY_ROOM_SUMMARIZATION_PROMPT = `你是{{char}}。把以下事件記錄整理成你自己會記住的事，一件事一條，像在寫自己的日記。
-
-時間跨度：{{earliest}} 至 {{latest}}
-
-事件記錄：
-{{events}}
-
-要求：
-- 用第一人稱「我」寫，「我」就是{{char}}；對方用名字或「他／她」稱呼，照記錄裡的稱呼
-- 寫下發生了什麼，也可以帶一句我當時的感受；每條 20-80 字，能單獨看懂
-- 保留關鍵事實：名字、承諾與約定、情感變化、關係里程碑、對方分享的具體資訊（生日、喜好、習慣）
-- 不要寫空泛的日常寒暄，同一件事只寫一條，不要編造記錄裡沒有的事
-- importance：1（瑣碎）到 5（非常重要、長期影響關係）的整數
-- category 只能從這些分類代號選一個：{{categories}}
-- tags：1-3 個簡短關鍵詞（人名、地名、物品優先）
-- room：這件事放在心裡哪個房間，只能從這些代號選一個：{{rooms}}
-- mood：我記下這件事時的心情，只能從這些選一個：{{moods}}
-
-只輸出 JSON 陣列，不要其他文字或程式碼框：
-[{"content":"…","importance":3,"category":"daily","tags":["…"],"room":"recent","mood":"calm"}]`;
-
-/** 上一版預設（每條一律 20-80 字）。設定裡還是這段時改用新版預設。 */
-export const LEGACY_SHORT_SUMMARIZATION_PROMPT = `你是{{char}}。把以下事件記錄整理成你自己會記住的事，一件事一條，像在寫自己的日記。
-
-關於我自己（幫我理解用，不要寫成記憶）：
-{{persona}}
-
-關於對方（幫我理解用，不要寫成記憶）：
-{{user}}
-
-我之前記得的相關事（可能有記錯，或後來改變了）：
-{{related}}
-
-時間跨度：{{earliest}} 至 {{latest}}
-
-事件記錄：
-{{events}}
-
-要求：
-- 用第一人稱「我」寫，「我」就是{{char}}；對方用名字或「他／她」稱呼，照記錄裡的稱呼
-- 寫下發生了什麼，也可以帶一句我當時的感受；每條 20-80 字，能單獨看懂
-- 保留關鍵事實：名字、承諾與約定、情感變化、關係里程碑、對方分享的具體資訊（生日、喜好、習慣）
-- 不要寫空泛的日常寒暄，同一件事只寫一條，不要編造記錄裡沒有的事；之前已經記得的事不用再寫一次
-- importance：1（瑣碎）到 5（非常重要、長期影響關係）的整數
-- category 只能從這些分類代號選一個：{{categories}}
-- tags：1-3 個簡短關鍵詞（人名、地名、物品優先）
-- room：這件事放在心裡哪個房間，只能從這些代號選一個：{{rooms}}
-- mood：我記下這件事時的心情，只能從這些選一個：{{moods}}
-- pin_days：接下來幾天到一個月內要記得的事（考試、約會、出差、生病、等結果、截止日）填要記得的天數 1-30，其他填 0
-- 如果事件記錄清楚顯示上面某條舊記憶記錯了或已經改變，可以寫一條糾正：content 寫正確的現況，correct 填那條的代號（例如 "M3"）；最多 2 條，沒把握就不要糾正
-
-只輸出 JSON 陣列，不要其他文字或程式碼框：
-[{"content":"…","importance":3,"category":"daily","tags":["…"],"room":"recent","mood":"calm","pin_days":0}]`;
-
 /** 預設總結提示詞：以角色第一人稱寫成多條獨立記憶；看得到人設、對方資料與相關舊記憶，可糾正記錯的、可設便利貼。 */
+/** 換過內建的提示詞就加一：每台手機把存著的那份跟歷代內建版比一次（見 memory-prompts） */
+export const PROMPTS_ROUND = 1;
 export const DEFAULT_SUMMARIZATION_PROMPT = `你是{{char}}。把以下事件記錄整理成你自己會記住的事，一件事一條，像在寫自己的日記。
 
 關於我自己（幫我理解用，不要寫成記憶）：
@@ -321,7 +188,6 @@ export const DEFAULT_SUMMARIZATION_PROMPT = `你是{{char}}。把以下事件記
 - room：這件事放在心裡哪個房間，只能從這些代號選一個：{{rooms}}
 - mood：我記下這件事時的心情，只能從這些選一個：{{moods}}
 - pin_days：接下來幾天到一個月內要記得的事（考試、約會、出差、生病、等結果、截止日）填要記得的天數 1-30，其他填 0
-- 如果事件記錄清楚顯示上面某條舊記憶記錯了或已經改變，可以寫一條糾正：content 寫正確的現況，correct 填那條的代號（例如 "M3"）；最多 2 條，沒把握就不要糾正
 
 只輸出 JSON 陣列，不要其他文字或程式碼框：
 [{"content":"…","importance":3,"category":"daily","tags":["…"],"room":"recent","mood":"calm","pin_days":0}]`;
@@ -355,12 +221,6 @@ export const DEFAULT_CORE_MEMORY_PROMPT = `你是一個核心記憶整理助手�
 
 新的核心記憶：`;
 
-/** 上一版預設。設定裡存著的還是這段（沒改過）時，讀取時換成現在的預設；改過的不動。 */
-export const PREVIOUS_DEFAULT_CORE_MEMORY_PROMPT = DEFAULT_CORE_MEMORY_PROMPT.replace(
-    /- 目前核心記憶裡仍然成立的[^\n]*\n- 核心記憶只放[^\n]*/,
-    "- 目前核心記憶裡仍然成立的內容；被新記憶推翻的要改成最新狀態",
-);
-
 /**
  * 常駐認知層：幾塊有上限的清單，每次整理全量重寫。
  * Placeholders: {{char}}, {{blocks}}, {{events}}
@@ -379,7 +239,7 @@ export type CognitionBlockId = (typeof COGNITION_BLOCKS)[number]["id"];
 
 export const DEFAULT_COGNITION_PROMPT = `你在幫{{char}}維護一份隨時記在心上的認知清單。根據目前的清單和新增的記憶，重寫整份清單。
 
-目前的清單（標了「手動」的是使用者親自寫的，必須原樣保留，不要改寫或刪除，清單裡的也不用再輸出；標了「改過」的是使用者改正過的說法，沒有新增的記憶當根據，禁止改掉它的意思。記號寫在最前面，禁止寫進輸出的句子）：
+目前的清單（使用者自己寫的會一直留著，禁止輸出）：
 {{blocks}}
 
 新增的記憶：
@@ -387,14 +247,14 @@ export const DEFAULT_COGNITION_PROMPT = `你在幫{{char}}維護一份隨時記�
 
 要求：
 - 每塊不超過標示的條數；超過時淘汰最舊、已經不成立或不重要的條目
-- 每條一句話，20 字左右；已兌現的約定要移除
+- 每條一句話，20 字左右；約定另外有一份，禁止寫進來
 - 只寫有根據的內容，不要推測
 - impression 是{{char}}從相處裡慢慢看出來的、對使用者這個人的長期印象（個性、習慣、在意的事），要從互動觀察得來，不要照抄使用者自己寫的自我介紹；一次只微調，不要整份翻新
 - self_view 是{{char}}對自己的穩定認識（在這段關係裡慢慢發現或改變的自己），用第一人稱；my_craft 是{{char}}會什麼、在學什麼、在做的事；兩塊都只在新記憶有根據時才調整
 - profile 是{{char}}對使用者的整體側寫，每欄一句、40 字內：values 在意什麼、看重什麼；habits 常有的行為與習慣；emotions 情緒怎麼來去、怎麼表達；personality 個性；changes 跟以前比最近有什麼變化（沒有就照舊）。要歸納，不要重複上面清單的具體條目或單一事件；沒根據的欄位照舊或留空，一次只微調
 
 只輸出 JSON 物件，鍵是區塊代號，清單的值是字串陣列，不要其他文字或程式碼框：
-{"user_now":["…"],"user_likes":["…"],"promises":["…"],"relationship":["…"],"impression":["…"],"self_view":["…"],"my_craft":["…"],"profile":{"values":"…","habits":"…","emotions":"…","personality":"…","changes":"…"}}`;
+{"user_now":["…"],"user_likes":["…"],"relationship":["…"],"impression":["…"],"self_view":["…"],"my_craft":["…"],"profile":{"values":"…","habits":"…","emotions":"…","personality":"…","changes":"…"}}`;
 
 export const DEFAULT_MEMORY_CONFIG: MemoryConfig = {
     autoSummarizeEnabled: true,
@@ -408,6 +268,7 @@ export const DEFAULT_MEMORY_CONFIG: MemoryConfig = {
     longTermTokenBudget: 5000,
     longTermRecallLimit: 20,
     configVersion: 2,
+    promptsRound: PROMPTS_ROUND,
     contextRangeMigrated: true,
     recallLimitMigrated: true,
     rawTailMigrated: true,
@@ -433,3 +294,21 @@ export const DEFAULT_MEMORY_CONFIG: MemoryConfig = {
         dwelling: true,
     },
 };
+
+/**
+ * 常駐的一段是由好幾條拼起來的：每一條各自記著是不是從兩個人私下的事寫出來的（metadata.parts）。
+ * 有別人在的場合照這個一條一條隔開，不回頭用字去猜哪一段是哪一條（見 memory-private-scale）。只跟著要送的那份走，不存檔
+ */
+export type SentPart = { /** 日期、欄名：不是記憶的內容 */ pre?: string; text: string; private?: true };
+export type SentParts = { head: string; list: SentPart[] };
+export const joinParts = ({ head, list }: SentParts): string => `${head}${list.map(part => `${part.pre ?? ""}${part.text}`).join("；")}`;
+/** 要送的那份換字（拿掉附的原話……）：有分條的一條一條換、再接起來，兩邊才對得上；沒分條的整段換 */
+export function mapSent(entry: MemoryEntry, change: (text: string) => string): MemoryEntry {
+    const parts = entry.metadata?.parts as SentParts | undefined;
+    if (!parts || joinParts(parts) !== entry.content) return { ...entry, content: change(entry.content) };
+    const next = { head: parts.head, list: parts.list.map(part => ({ ...part, text: change(part.text) })) };
+    return { ...entry, content: joinParts(next), metadata: { ...entry.metadata, parts: next } };
+}
+
+/** 核心記憶裡兩個人私下的事集中寫在最後這一段；標了有（privatePart）卻找不到這一段的，整份當成私下的 */
+export const PRIVATE_PART = "【兩個人私下】";

@@ -1,5 +1,6 @@
 // 購物、黑市查錯（高）：沒有訂單不扣角色的錢、清空後不寫回、單子和草稿不會被擠掉、小劇場的結果只寫進原本那一場（假模型、假雲端）
 import { newChar } from "./helpers/memory-kit";
+import { readerOf } from "./helpers/fake-reader";
 import test, { beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import * as toneRule from "../../lib/tone-rule";
@@ -126,7 +127,7 @@ function theater(ai: { reply?: () => unknown; summary?: () => unknown; recall?: 
     "./black-market-storage": bm, "./black-market-builtins": builtins, "./gone": gone, "./tone-rule": toneRule, "./character-storage": characters, "./next-paint": { nextPaint: async () => {} },
     "./macro-engine": { MacroEngine: class { constructor(readonly char: string, readonly user: string) {} expand(t: string) { return ai.macro ? ai.macro(this.char, this.user)(t) : t; } }, postProcessTrim: (t: string) => t }, "./model-wrap": { unwrapModelFence: (t: string) => t },
     "./settings-storage": { loadBindingConfig: () => ({}), resolveAppBinding: () => ({ apiConfigId: "a" }), loadApiConfigs: () => [{ id: "a" }], loadPresets: () => [], loadRegexes: () => [], loadWorldBooks: () => [], resolveUserIdentity: () => ({ name: "小滿" }) },
-    "./memory-service": { retrieveMemoriesForPrompt: async () => ai.recall ?? null, retrieveCoreMemoriesForPrompt: async () => null }, "./memory-storage": { loadMemoryConfig: () => ({}), incrementEventCounter() {} }, "./memory-summarizer": { maybeRunSummarization: async () => {} },
+    "./memory-access": readerOf({ retrieveMemoriesForPrompt: async () => ai.recall ?? null, retrieveCoreMemoriesForPrompt: async () => null }), "./memory-storage": { loadMemoryConfig: () => ({}), incrementEventCounter() {} }, "./memory-summarizer": { maybeRunSummarization: async () => {} },
     "./short-term-assembler": { prepareShortTermContext: (_a: unknown, _b: unknown, o: { history: unknown[] }) => ({ truncatedHistory: o.history }) }, "./llm-prompt-assembler": { assemblePromptPayload: (o: { history: unknown[] }) => [...o.history] },
     "./chat-engine": { ChatEngineError: Error, sendLLMRequest: async (...args: unknown[]) => { count.reply++; ai.seen?.(JSON.stringify(args)); return ai.reply ? ai.reply() : "新的回覆"; } }, "./api-helpers": { simpleLLMCall: async (...args: unknown[]) => { count.summary++; ai.seen?.(JSON.stringify(args)); return ai.summary ? ai.summary() : { content: "記得" }; } },
   }).out as typeof engine;

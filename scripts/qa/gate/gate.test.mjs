@@ -7,7 +7,7 @@ import os from "node:os";
 import path from "node:path";
 import { JOBS, verdict } from "./final.mjs";
 import { gaps, problemsOf, runPart, share, testFiles } from "./tests.mjs";
-import { compare as compareArch, readRef } from "./arch.mjs";
+import { RULES, compare as compareArch, read as readCode, readRef, scan as scanArch } from "./arch.mjs";
 import { weakenings } from "./code.mjs";
 import { changes, check as checkPrivacy, checkWords, kinds } from "./privacy.mjs";
 import { agreed, bansIn, clashes, compare, leaks, senders, siteGaps } from "./prompts.mjs";
@@ -67,6 +67,30 @@ test("共用架構：新寫一套就擋，搬家和舊的不算，註解不算�
   assert.deepEqual([soft.block.length, soft.remind.length], [0, 1]);
 });
 
+test("讀記憶只有一個入口：直接讀、自己接過濾、沒說清楚有沒有別人在，都擋；走入口的、註解、名單裡的不擋；名單不留空額", () => {
+  const blocked = (file, text, old = {}) => compareArch(old, { [file]: text }).block;
+  for (const [text, want] of [
+    ['import { loadMemoryEntriesByType } from "./memory-storage";', /直接讀記憶庫/], ['const all = await (await import("./memory-storage")).loadMemoryEntries(id);', /直接讀記憶庫/], ["const { profile } = await loadProfile(id);", /直接讀記憶庫/], ["withoutStaleBoxes(list)", /直接讀記憶庫/],
+    ["retrieveMemoriesForPrompt(id, text, config)", /繞過有沒有別人在/], ["retrieveCoreMemoriesForPrompt(id, config).then(forSharedScene)", /繞過有沒有別人在/],
+    ["memoriesFor(false).core(id, config)", /沒有當成有別人在/], ["memoriesFor(!others, recall)", /沒有當成有別人在/], ["const read = memoriesFor;", /沒有當成有別人在/], ['import { memoriesFor as read } from "./memory-access";', /沒有當成有別人在/], ["await loadAppMemories(id, text)", /只有兩個人的那份/],
+  ]) { assert.match(blocked("lib/new-engine.ts", text).join("\n"), want, text); assert.ok(blocked("lib/new-engine.ts", text, { "lib/new-engine.ts": text }).length, "main 裡本來就有也擋"); }
+  // 換個寫法也一樣：自己叫預覽那份、存進物件或換名字、整包借過去、參數收到的自己叫
+  for (const [text, want] of [
+    ["const list = await recallForPreview(id, text, config);", /直接用預覽的那份/], ["const look = recallForPreview;\nlook(id);", /直接用預覽的那份/], ["const tools = { recallForPreview };", /直接用預覽的那份/], ["const tools = { look: recallForPreview };", /直接用預覽的那份/], ['import { recallForPreview as look } from "./prompt-preview-recall";', /直接用預覽的那份/], ["recallForPreview.call(null, id)", /直接用預覽的那份/],
+    ["const tools = { memoriesFor };", /沒有當成有別人在/], ["const tools = { memoriesFor, other };", /沒有當成有別人在/], ["const tools = { read: memoriesFor };", /沒有當成有別人在/], ["const list = [memoriesFor, other];", /沒有當成有別人在/], ['const { memoriesFor } = await import("./memory-access");', /沒有當成有別人在/], ['export { memoriesFor } from "./memory-access";', /沒有當成有別人在/],
+    ['import * as memory from "./memory-access";', /整包借用/], ['import * as store from "@/lib/memory-storage";', /整包借用/],
+    ["async function build(id: string, recall?: RecallMemories) {\n  return recall?.(id);\n}", /拿到沒過濾的/], ["async function build(id: string, look: RecallMemories) {\n  return look(id, text, config);\n}", /拿到沒過濾的/],
+  ]) assert.match(blocked("lib/new-engine.ts", text).join("\n"), want, text);
+  // 記憶庫畫面一頁一頁列：新加的頁、列過的頁多讀一處都擋
+  assert.match(blocked("components/memory/new-page.tsx", 'import { loadMemoryEntries } from "@/lib/memory-storage";').join("\n"), /直接讀記憶庫/); assert.match(blocked("components/memory/new-page.tsx", "const { profile } = await loadProfile(id);").join("\n"), /直接讀記憶庫/);
+  assert.deepEqual(blocked("components/memory/unbox-row.tsx", "loadMemoryEntries(a); loadMemoryEntries(b);"), []); assert.equal(blocked("components/memory/unbox-row.tsx", "loadMemoryEntries(a); loadMemoryEntries(b); loadMemoryEntries(c);").length, 1);
+  for (const text of ['import { recallForPreview, type RecallMemories } from "./prompt-preview-recall";\nimport { memoriesFor, type MemoryReader } from "./memory-access";\nbuild(id, recallForPreview); memoriesFor(true, recallForPreview).recall(id); memoriesFor(true, preview ? recallForPreview : undefined).core(id);\nbuild(\n  id,\n  recallForPreview,\n);', "async function build(id: string, recall?: RecallMemories) {\n  return memoriesFor(true, recall).recall(id, text, config);\n}"]) assert.deepEqual(blocked("lib/new-engine.ts", text), [], text);
+  for (const text of ['import { memoriesFor } from "./memory-access";\nmemoriesFor(true).core(id, config); memoriesFor(true, recall).recall(id, text, config);', "// retrieveMemoriesForPrompt(id)\n/* loadMemoryEntries(id) memoriesFor(false) */"]) assert.deepEqual(blocked("lib/new-engine.ts", text), [], text);
+  assert.deepEqual(blocked("lib/mood-tracker.ts", "memoriesFor(false).list(id)"), []); assert.equal(blocked("lib/mood-tracker.ts", "memoriesFor(false).list(id); memoriesFor(false).core(id, config)").length, 1, "名單裡的檔多一處也要看");
+  const code = readCode(ROOT), found = scanArch(code);
+  for (const rule of RULES.filter(one => one.always)) assert.deepEqual(Object.fromEntries(Object.entries(found[rule.name]).map(([file, lines]) => [file, lines.length])), rule.allow ?? {}, rule.name);
+});
+
 const entry = (name, text, more = {}) => ({ group: "私聊", name, calls: text === null ? [] : [[{ role: "system", content: text }]], ...more });
 test("提示詞：少一條禁止、少一個入口、沒組出來就擋；同意過的放行；換位置、加字不擋", () => {
   const main = [entry("打字", "你是甲。禁止替對方說話。\n- 不要編造行程。語氣自然。"), entry("通話", "禁止唸標點。")];
@@ -118,16 +142,22 @@ test("測試不能關掉：新加的跳過、待辦、只跑一條都擋；正�
   const file = "tests/a.test.ts", head = 'import test, { describe } from "node:test";\n', hit = (now, before = "", name = file) => compareArch({ [file]: head + before }, { [name]: head + now }).block.length;
   for (const bad of ['test.skip("一", () => {});', 'test.only("一", () => {});', 'test.todo("一");', 'it.skip("一", () => {});', 'describe.only("一", () => {});', 'test["skip"]("一", () => {});', 'const off = test.skip;',
     'test("一", { skip: true }, () => {});', 'test("一", { todo: true }, () => {});', 'test("一", { only: true }, () => {});', 'test("一", { skip: "之後修" }, () => {});', 'test("一", { skip: !process.env.X }, () => {});', 'test("一", { skip }, () => {});', 'const off = { skip: true };\ntest("一", off, () => {});', 'const a = { skip: true }, b = { ...a, timeout: 1 };\ntest("一", b, () => {});', 'test("一", (process.env.X ? { todo: true } : {}), () => {});', 'test("一", { "skip": true } as any, () => {});',
-    'const s = test.skip;\ns("一", () => {});', 'const { skip } = test;\nskip("一", () => {});', 'const { only: one } = describe;', '(test.skip)("一", () => {});', '(test as any).skip("一", () => {});', 'const check = test;\ncheck.only("一", () => {});', 'import * as all from "node:test";\nall.skip("一", () => {});', 'const { test: run } = require("node:test");\nrun.skip("一", () => {});',
+    'const s = test.skip;\ns("一", () => {});', 'const { skip } = test;\nskip("一", () => {});', 'const { only: one } = describe;', '(test.skip)("一", () => {});', '(test as any).skip("一", () => {});', 'const check = test;\ncheck.only("一", () => {});', 'import * as all from "node:test";\nall.skip("一", () => {});', 'const { test: run } = require("node:test");\nrun.skip("一", () => {});', 'const run = require("node:test");\nrun("一", { skip: true }, () => {});', 'require("node:test")("一", { todo: true }, () => {});', 'import run = require("node:test");\nrun("一", { skip: true }, () => {});', 'const all = await import("node:test");\nall.test("一", { skip: true }, () => {});',
+    'test("一", { ["skip"]: true }, () => {});', 'test("一", { [("todo")]: "之後" }, () => {});', 'const { ["skip"]: off } = test;', 'test[("skip")]("一", () => {});', 'test("一", { skip: (true) }, () => {});',
     'test("一", t => t.skip());', 'test("一", async ctx => { ctx.skip("忙"); });', 'test("一", t => { t.todo(); });', 'test("一", async t => { await t.test("小的", { skip: true }, () => {}); });', 'test("一", t => { const { skip } = t; skip(); });', 'test("一", ({ skip }) => skip());', 'const later = (t: TestContext) => t.skip();', 'const later = (why: string, one: any) => one.skip(why);\ntest("一", t => later("忙", t));', 'function body(x: any) { x.skip(); }\ntest("一", body);', 'import { skip } from "node:test";', 'import { test as check } from "node:test";\ncheck.skip("一", () => {});'])
     assert.ok(hit(bad) > 0, bad);
   for (const fine of ['test("一", () => {});', 'test("一", { skip: false, timeout: 5 }, () => {});', '// test.skip("一")\n/* { skip: true } */', 'const text = \'test.skip("一")\';', 'const plans = f({ plans: [], skip: [], only: ids });', 'const hints = { skip: "甲句" };', 'list.skip(); rows.only(1);', 'const { only, skip } = made;\nskip(); only("一", () => {});',
-    'const row = { skip: true, only: true, todo: true };\nsend(row); test("一", () => { send({ skip: true }); });', 'const names = rows.map(t => t.skip); rows.forEach(t => t.skip());', 'const t = load(); t.skip(); t.todo();', 'test("一", () => { for (const t of rows) t.skip(); });', 'test("一", t => { rows.map(t => t.skip()); });', 'const run = (test: any) => test.skip("一");', 'test("一", { skip: undefined }, () => {});', 'test("跳過 .skip 的字", () => { assert.ok(log[5].skip.has("0")); });']) assert.equal(hit(fine), 0, fine);
+    'const row = { skip: true, only: true, todo: true };\nsend(row); test("一", () => { send({ skip: true }); });', 'const names = rows.map(t => t.skip); rows.forEach(t => t.skip());', 'const t = load(); t.skip(); t.todo();', 'test("一", () => { for (const t of rows) t.skip(); });', 'test("一", t => { rows.map(t => t.skip()); });', 'const run = (test: any) => test.skip("一");', 'test("一", { skip: undefined }, () => {});', 'test("一", { skip: (false) }, () => {});', 'test("一", { ["skip"]: (false as boolean), todo: ((undefined)) }, () => {});', 'const load = require("node:fs");\nload("一", { skip: true });', 'test("跳過 .skip 的字", () => { assert.ok(log[5].skip.has("0")); });']) assert.equal(hit(fine), 0, fine);
   const old = 'test.skip("舊的", () => {});\n';
   assert.equal(hit(old, old), 0, "本來就有的不算"); assert.equal(hit(old, old, "tests/memory/b.test.ts"), 0, "搬檔不算"); assert.equal(hit('test.skip(\n  "舊的",\n  () => {},\n);', old), 0, "重新排版不算"); assert.equal(hit("test.skip('舊的', () => {});", old), 0, "換引號不算"); assert.equal(hit('(test.skip)(`舊的`, () => {});', old), 0); assert.equal(hit('test("舊的", () => {});', old), 0, "打開來當然可以");
   assert.equal(hit('test.skip("新的", () => {});', old), 1, "拿掉一個再加另一個還是算"); assert.equal(hit(old + old, old), 1);
+  // 同名的兩個互換：同一個檔、不同檔都要擋；真的搬過去才不算
+  const on = 'test("舊的", () => {});\n', other = "tests/b.test.ts", two = (before, now) => compareArch(before, now).block.length;
+  assert.equal(hit(on + old, old + on), 1, "同檔同名互換"); assert.equal(hit(old + on, old + on), 0); assert.equal(hit('test("別的", () => {});\n' + old, old), 0, "前面加別的測試不算");
+  assert.equal(two({ [file]: old, [other]: on }, { [file]: on, [other]: old }), 1, "不同檔同名互換"); assert.equal(two({ [file]: old, [other]: on }, { [file]: on, [other]: on + old }), 1, "打開這個、在別檔加一個同名的跳過");
+  assert.equal(two({ [file]: old + on, [other]: on }, { [file]: on, [other]: on + old }), 0, "真的搬過去"); assert.equal(two({ [file]: old, [other]: on }, { [other]: old }), 1, "刪掉一個、關掉另一個同名的");
   assert.equal(hit('test.skip("一", () => {});', "", "scripts/qa/gate/gate.test.mjs"), 1, "驗收程式自己的考試也算"); assert.equal(compareArch({}, { "lib/a.ts": "list.skip(); const a = { skip: true };" }).block.length, 0, "只看測試");
-  assert.equal(compareArch({}, { [file]: "setInterval(x, 1); indexedDB.open('x');" }).block.length, 0, "共用架構的規則不管測試"); assert.deepEqual(weakenings(file, '\ntest.skip("一", () => {});'), [{ how: ".skip", title: "一", line: 2 }]);
+  assert.equal(compareArch({}, { [file]: "setInterval(x, 1); indexedDB.open('x');" }).block.length, 0, "共用架構的規則不管測試"); assert.deepEqual(weakenings(file, '\ntest.skip("一", () => {});'), [{ how: ".skip", title: "一", nth: 1, line: 2 }]);
   const mail = ["someone", "mail.com"].join("@"), secret = compareArch({}, { [`tests/${mail}.test.ts`]: `test.skip("寄給 ${mail}", () => {});`, [`lib/${mail}.ts`]: "setInterval(x, 1);", [`app/${mail}.tsx`]: "setInterval(x, 1);" });
   assert.equal(secret.block.length, 2); assert.equal(secret.remind.length, 1); assert.ok(!JSON.stringify(secret).includes(mail), "檔名和測試名稱不印出來"); assert.match(secret.block.join(), /第 1 行（\.skip「測試名稱不能公開」）/);
 });
@@ -229,6 +259,19 @@ test("隱私：每一種寫法都擋，只寫位置和種類、不印內容；�
   for (const text of [secret, lat, ...bad.map(([text]) => text)]) assert.ok(!out.join("\n").includes(text), "不印內容");
   const put = (...files) => checkPrivacy({ files, unread: files }).length;
   assert.equal(put("shot.png", "components/a.webp", "lib/b.zip", "public/c.zip", "docs/d.pdf", "lib/utf16.ts"), 6); assert.equal(put("public/art/a.webp", "public/fonts/a.woff2", "custom-apps/x/icon.png"), 0);
+});
+
+test("隱私：檔名裡的號碼黏著副檔名、底線、連字號也認得，三支檢查都擋、都不印", () => {
+  const phone = ["0912", "345", "678"].join(""), dashed = ["0912", "345", "678"].join("-"), spot = [["23", "97565"].join("."), ["120", "97388"].join(".")].join(",");
+  const names = [`${phone}.test.ts`, `${phone}.ts`, `call_${phone}.ts`, `call-${phone}-old.ts`, `a.${phone}.b.ts`, `${dashed}.test.ts`, `call-${dashed}.ts`, `${phone}/a.ts`, `${spot}.ts`].map(name => `tests/${name}`);
+  for (const name of names) {
+    const found = checkPrivacy({ files: [name] }); assert.equal(found.length, 1, name); assert.match(found[0], /^這次的第 1 個檔：檔名有(?:電話號碼|精確座標)$/);
+    const arch = compareArch({}, { [name]: 'test.skip("一", () => {});', [name.replace("tests/", "lib/")]: "setInterval(x, 1); loadMemoryEntries(id);" }).block; assert.equal(arch.length, 3); for (const secret of [phone, dashed, spot]) assert.ok(!(arch.join() + found.join()).includes(secret), name);
+  }
+  assert.deepEqual(checkPrivacy({ files: ["tests/memory/next-fixes-1228.test.ts", "docs/handoff-2027-01-02.md", "lib/a.v1.2.3.ts", "tests/1767312000000.test.ts"] }), []); assert.deepEqual(checkWords({ branch: `fix-${phone}` }), ["PR 分支名：電話號碼"]);
+  const dir = temp("phone"), g = (...args) => git(["-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false", ...args], dir), put = (name, text) => { fs.mkdirSync(path.dirname(path.join(dir, name)), { recursive: true }); fs.writeFileSync(path.join(dir, name), text); };
+  g("init", "-qb", "main"); put("a.md", "一"); g("add", "-A"); g("commit", "-qm", "1"); g("checkout", "-qb", "work"); put(names[0], 'test.skip("一", () => {});\n'); g("add", "-A"); g("commit", "-qm", "2");
+  const result = inspect({ base: "main", local: true, cwd: dir }); assert.deepEqual(result.problems, ["這次的第 1 個檔：檔名有電話號碼"]); assert.equal(result.flagged[0].path, "這次的第 1 個檔"); assert.ok(!(JSON.stringify(result) + report(result)).includes(phone));
 });
 
 test("隱私：PR 標題、說明、分支名在覆核那一關查，每次重新讀", () => {

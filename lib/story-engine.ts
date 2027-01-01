@@ -17,9 +17,10 @@ import { assemblePromptPayload, latestOwnWords, type LLMMessage } from "./llm-pr
 import { restedBlock } from "./rested-topics";
 import { previewMessagesForApi, sendLLMRequest, ChatEngineError } from "./chat-engine";
 import { loadMemoryConfig } from "./memory-storage";
-import { embedContextQuery, retrieveCoreMemoriesForPrompt, retrieveMemoriesForPrompt } from "./memory-service";
-import { recallForPreview } from "./prompt-preview-recall";
-import { forSharedScene } from "./memory-private-scale";
+import { memoriesFor } from "./memory-access";
+import type { MemoryEntry } from "./memory-types";
+import { embedContextQuery } from "./memory-service";
+import { recallForPreview, type RecallMemories } from "./prompt-preview-recall";
 import { OTHER_MEMORY_MAX_CHARACTERS, OTHER_PROMISE_BUDGET, formatCoreMemories, formatLongTermMemories, formatOtherCharacterMemories, otherMemoryConfig } from "./memory-injector";
 import { prepareShortTermContext } from "./short-term-assembler";
 import { buildGroupMemberSchedule, sceneCurrentSchedule } from "./group-schedule";
@@ -357,7 +358,7 @@ async function buildStoryPromptMessages(
   participantIds?: string[],
   storyMemory?: StoryGenerationOptions["storyMemory"],
   file: StoryFileContext = { shown: [], canEnd: false },
-  /** 提示詞檢視用不連線的那份 */ recall = retrieveMemoriesForPrompt,
+  /** 提示詞檢視用不連線的那份 */ recall?: RecallMemories,
 ): Promise<LLMMessage[]> {
   await nextPaint(); // 先讓「生成中」畫出來
   // 小手機接回來的那幾段要對照聊天室現在的樣子；下面每個送出前文的地方都用這一份
@@ -414,8 +415,8 @@ async function buildStoryPromptMessages(
     ? context.wbActivationContext
     : [context.wbActivationContext, storyScan].filter(Boolean).join("\n");
 
-  let memories: Awaited<ReturnType<typeof retrieveMemoriesForPrompt>> | null = null;
-  let coreMemories: Awaited<ReturnType<typeof retrieveCoreMemoriesForPrompt>> | null = null;
+  let memories: MemoryEntry[] | null = null;
+  let coreMemories: MemoryEntry[] | null = null;
   // 多人劇情：其他在場角色也各自想起自己的事（條數照記憶設定、最多 15；預算合計不超過主角色，平分）
   // 角色只查一次；其他在場角色最多 4 位
   const characterById = new Map(loadCharacters().map((item) => [item.id, item]));
@@ -423,24 +424,24 @@ async function buildStoryPromptMessages(
     .map((id) => characterById.get(id))
     .filter((item): item is NonNullable<typeof item> => Boolean(item));
   const others = participantCharacters.filter((item) => item.id !== characterId).slice(0, OTHER_MEMORY_MAX_CHARACTERS);
-  let otherMemories: Array<{ name: string; memories: Awaited<ReturnType<typeof retrieveMemoriesForPrompt>>; timeZone?: string; promises?: Awaited<ReturnType<typeof retrieveCoreMemoriesForPrompt>> }> = [];
+  let otherMemories: Array<{ name: string; memories: MemoryEntry[]; timeZone?: string; promises?: MemoryEntry[] }> = [];
   if (!independent) {
     const otherConfig = otherMemoryConfig(memConfig, others.length);
     // 大家查的是同一段原文：查詢向量算一次共用
-    const sharedQueryEmbedding = others.length ? recall === retrieveMemoriesForPrompt ? await embedContextQuery(wbActivationContext, memConfig) : null : undefined;
+    const sharedQueryEmbedding = others.length ? recall ? null : await embedContextQuery(wbActivationContext, memConfig) : undefined;
+    // 有其他角色在場：跟群聊同一套，私下親密的不帶
+    const memory = memoriesFor(others.length > 0, recall);
     const [main, core, ...rest] = await Promise.all([
       // 主角照最近幾段各自查（她常只說「繼續」，只看她那句會查不到）；其他角色共用同一個查詢向量
-      recall(characterId, wbActivationContext, memConfig, historyMessages.length ? { events: historyMessages.slice(-6).map((message) => message.content) } : { sharedQueryEmbedding }).catch(() => null),
-      retrieveCoreMemoriesForPrompt(characterId, memConfig).catch(() => null),
-      ...others.map((other) => recall(other.id, wbActivationContext, otherConfig, { sharedQueryEmbedding }).catch(() => [])),
+      memory.recall(characterId, wbActivationContext, memConfig, historyMessages.length ? { events: historyMessages.slice(-6).map((message) => message.content) } : { sharedQueryEmbedding }).catch(() => null),
+      memory.core(characterId, memConfig).catch(() => null),
+      ...others.map((other) => memory.recall(other.id, wbActivationContext, otherConfig, { sharedQueryEmbedding }).catch(() => [])),
     ]);
     // 其他人自己的便利貼和約定也要帶：排第二的角色不能忘記他明天要做的事（只讀本機）
-    const promises = await Promise.all(others.map((other) => retrieveCoreMemoriesForPrompt(other.id, { ...memConfig, coreMemoryTokenBudget: Math.min(memConfig.coreMemoryTokenBudget, OTHER_PROMISE_BUDGET) }, undefined, true).catch(() => [])));
-    // 有其他角色在場：跟群聊同一套，私下親密的不帶
-    const shared = (list: NonNullable<typeof memories>) => others.length ? forSharedScene(list) : list;
-    memories = main && shared(main);
-    coreMemories = core && shared(core);
-    otherMemories = others.map((other, i) => ({ name: other.name, memories: shared(rest[i] ?? []), timeZone: other.timeZone, promises: shared(promises[i]) }));
+    const promises = await Promise.all(others.map((other) => memory.core(other.id, { ...memConfig, coreMemoryTokenBudget: Math.min(memConfig.coreMemoryTokenBudget, OTHER_PROMISE_BUDGET) }, undefined, true).catch(() => [])));
+    memories = main;
+    coreMemories = core;
+    otherMemories = others.map((other, i) => ({ name: other.name, memories: rest[i] ?? [], timeZone: other.timeZone, promises: promises[i] }));
   }
 
   const now = new Date();

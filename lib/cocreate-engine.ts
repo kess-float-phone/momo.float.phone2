@@ -7,7 +7,7 @@ import { nextPaint } from "./next-paint";
 import { previewMessagesForApi, sendLLMRequest, sendLLMStreamRequest, sendLLMToolRequest, sendLLMToolStreamRequest, ChatEngineError } from "./chat-engine";
 import type { ChatMessage } from "./chat-storage";
 import { assemblePromptPayload } from "./llm-prompt-assembler";
-import { retrieveCoreMemoriesForPrompt, retrieveMemoriesForPrompt } from "./memory-service";
+import { memoriesFor } from "./memory-access";
 import { recallForPreview } from "./prompt-preview-recall";
 import { formatCoreMemories, formatLongTermMemories } from "./memory-injector";
 import { loadMemoryConfig } from "./memory-storage";
@@ -604,8 +604,8 @@ export async function generateCoCreateReply(
   const beforeWait = activationOf(readRecent());
 
   const [memories, coreMemories] = await Promise.all([
-    retrieveMemoriesForPrompt(runtime.character.id, beforeWait, memConfig, history.length ? { events: history.slice(-6).map(message => message.content) } : undefined).catch(() => null),
-    retrieveCoreMemoriesForPrompt(runtime.character.id, memConfig).catch(() => null),
+    memoriesFor(false).recall(runtime.character.id, beforeWait, memConfig, history.length ? { events: history.slice(-6).map(message => message.content) } : undefined).catch(() => null),
+    memoriesFor(false).core(runtime.character.id, memConfig).catch(() => null),
   ]);
   // 想起記憶要等一下：這段時間收回、刪掉的話不能照舊送出去
   const recent = readRecent();
@@ -939,8 +939,8 @@ export async function previewCoCreatePromptPayload(
     history.map((message) => message.content).join("\n"),
   ].filter(Boolean).join("\n");
   const [memories, coreMemories] = await Promise.all([
-    recallForPreview(runtime.character.id, cocreateActivationContext, memConfig, history.length ? { events: history.slice(-6).map(message => message.content) } : undefined).catch(() => null),
-    retrieveCoreMemoriesForPrompt(runtime.character.id, memConfig).catch(() => null),
+    memoriesFor(false, recallForPreview).recall(runtime.character.id, cocreateActivationContext, memConfig, history.length ? { events: history.slice(-6).map(message => message.content) } : undefined).catch(() => null),
+    memoriesFor(false).core(runtime.character.id, memConfig).catch(() => null),
   ]);
   const llmMessages = assemblePromptPayload({
     // 想像類 App：本體角色不套本體規則，改說明這是一起想像的故事

@@ -158,7 +158,7 @@ test("糾正的日期照角色那邊的時區，用聊天發生的那天", async
     const { id, sid } = newChar({ timeZone: "Asia/Taipei" });
     await put(id, "a", "小美住台北", { createdAt: "2026-12-01T00:00:00.000Z" });
     chat(sid, ["搬到高雄", "嗯", "三", "四"], Date.parse("2026-12-31T17:00:00.000Z")); // 台北 2027-01-01 01:00
-    setModel(p => JSON.stringify([{ content: "現在住高雄", importance: 3, correct: code(p, "小美住台北") }]));
+    setModel(p => JSON.stringify([{ content: "現在住高雄", importance: 3, old: code(p, "小美住台北"), act: "update", was: "小美住台北", rest: [], proof: [["T1", "搬到高雄"]] }]));
     await runSummarizationPipeline(id, "阿澈");
     const fixed = (await loadMemoryEntries(id)).find(e => e.id === "a")!;
     assert.equal(fixed.content, "現在住高雄");

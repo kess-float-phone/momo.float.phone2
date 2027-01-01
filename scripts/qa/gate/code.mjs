@@ -55,19 +55,24 @@ export function onlyAddsTests(file, before, after) {
 const LESS = /^(?:skip|only|todo)$/, CALLS = /^(?:test|it|describe|suite)$/, NODE_TEST = /^(?:node:)?test$/;
 /** 括號、型別、await 拿掉之後真正的那一段 */
 const bare = node => { while (ts.isParenthesizedExpression(node) || ts.isAsExpression(node) || ts.isSatisfiesExpression(node) || ts.isNonNullExpression(node) || ts.isAwaitExpression(node)) node = node.expression; return node; };
-const nameOf = node => ts.isPropertyAccessExpression(node) ? node.name.text : ts.isElementAccessExpression(node) && ts.isStringLiteralLike(node.argumentExpression) ? node.argumentExpression.text : "";
+const textIn = raw => { const node = bare(raw); return ts.isStringLiteralLike(node) ? node.text : ""; };
+const nameOf = node => ts.isPropertyAccessExpression(node) ? node.name.text : ts.isElementAccessExpression(node) ? textIn(node.argumentExpression) : "";
+/** 欄位名稱：skip、"skip"、["skip"] 都一樣 */
+const keyOf = name => !name ? "" : ts.isComputedPropertyName(name) ? textIn(name.expression) : name.text ?? "";
 /** 從某一種東西拿某個名字，拿到的是什麼：測試函式、測試給的 t，或「.skip」「t.skip」這種關掉測試的 */
 const member = (kind, name) => {
-  if (kind === "module" && name === "default" || ["module", "test"].includes(kind) && CALLS.test(name) || kind === "context" && name === "test") return "test";
+  if (["module", "test"].includes(kind) && (name === "default" || CALLS.test(name)) || kind === "context" && name === "test") return "test";
   return !LESS.test(name) ? null : ["module", "test"].includes(kind) ? `.${name}` : kind === "context" && name !== "only" ? `t.${name}` : null;
 };
 /**
- * 測試裡會讓它不跑、或只跑它自己的寫法：{ how, title, line }。
+ * 測試裡會讓它不跑、或只跑它自己的寫法：{ how, title, nth, line }，nth 是同一個檔裡同名測試的第幾個。
  * 不看字，看這個名字是從哪裡來的：改名、解構、包括號、選項先存成變數都認得；資料剛好叫 skip、別的東西叫 t 都不算。
  * 跨檔案傳來的看不到，整套測試跑的時候有被跳過的也會擋（tests.mjs）。
  */
-export function weakenings(file, text) {
-  if (!/\b(?:skip|only|todo)\b/.test(text)) return [];
+export const weakenings = (file, text) => /\b(?:skip|only|todo)\b/.test(text) ? examine(file, text).found : [];
+/** 這個檔有幾個叫這個名字的測試 */
+export const testsNamed = (file, text, title) => examine(file, text).titles.filter(one => one === title).length;
+function examine(file, text) {
   const name = `/${file.split("/").at(-1)}`, source = parse(name, text), host = { getSourceFile: one => one === name ? source : undefined, getDefaultLibFileName: () => "", writeFile() {}, getCurrentDirectory: () => "/", getCanonicalFileName: one => one, useCaseSensitiveFileNames: () => true, getNewLine: () => "\n", fileExists: one => one === name, readFile: () => undefined };
   const checker = ts.createProgram([name], { noLib: true, noResolve: true, allowJs: true, types: [] }, host).getTypeChecker();
   const all = [], out = [], known = new Map(), gather = node => { all.push(node); ts.forEachChild(node, gather); };
@@ -85,7 +90,8 @@ export function weakenings(file, text) {
     if (ts.isImportClause(decl)) return NODE_TEST.test(decl.parent.moduleSpecifier.text) || CALLS.test(decl.name.text) ? "test" : null;
     if (ts.isNamespaceImport(decl)) return NODE_TEST.test(decl.parent.parent.moduleSpecifier.text) ? "module" : null;
     if (ts.isImportSpecifier(decl)) { const from = (decl.propertyName ?? decl.name).text; return member(NODE_TEST.test(decl.parent.parent.parent.moduleSpecifier.text) ? "module" : CALLS.test(from) ? "test" : null, from); }
-    if (ts.isBindingElement(decl)) return member(kindOfDeclared(decl.parent.parent), (decl.propertyName ?? decl.name).text);
+    if (ts.isBindingElement(decl)) return member(kindOfDeclared(decl.parent.parent), keyOf(decl.propertyName ?? decl.name));
+    if (ts.isImportEqualsDeclaration(decl)) return ts.isExternalModuleReference(decl.moduleReference) && NODE_TEST.test(textIn(decl.moduleReference.expression)) ? "test" : null;
     if (ts.isVariableDeclaration(decl)) return decl.initializer ? kindOf(decl.initializer) : null;
     return ts.isParameter(decl) && isContext(decl) ? "context" : null;
   });
@@ -93,12 +99,15 @@ export function weakenings(file, text) {
     const node = bare(raw);
     if (ts.isIdentifier(node)) { const decl = declared(node); return decl ? kindOfDeclared(decl) : CALLS.test(node.text) ? "test" : null; }
     if (ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) return member(kindOf(node.expression), nameOf(node));
-    return ts.isCallExpression(node) && /^(?:require|import)$/.test(node.expression.getText(source)) && node.arguments[0] && ts.isStringLiteralLike(node.arguments[0]) && NODE_TEST.test(node.arguments[0].text) ? "module" : null;
+    // require 拿到的就是測試函式本身，import() 拿到的是整包
+    const how = ts.isCallExpression(node) && node.arguments[0] && NODE_TEST.test(textIn(node.arguments[0])) && node.expression.getText(source);
+    return how === "require" ? "test" : how === "import" ? "module" : null;
   };
+  const tests = calls.filter(call => /^(?:test$|\.)/.test(kindOf(call.expression) ?? "")), titles = tests.map(({ arguments: [first] }) => (!first || functionOf(first) ? "" : textIn(first) || first.getText(source)).replace(/\s+/g, " "));
   const note = (how, node) => {
-    let up = node; while (up && !(ts.isCallExpression(up) && /^(?:test$|\.)/.test(kindOf(up.expression) ?? ""))) up = up.parent;
-    const first = up?.arguments[0], title = !first || functionOf(first) ? "" : ts.isStringLiteralLike(first) ? first.text : first.getText(source);
-    out.push({ how, title: title.replace(/\s+/g, " "), line: source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1 });
+    let up = node; while (up && !tests.includes(up)) up = up.parent;
+    const at = tests.indexOf(up), title = titles[at] ?? "";
+    out.push({ how, title, nth: titles.slice(0, at + 1).filter(one => one === title).length, line: source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1 });
   };
   /** 傳給測試的選項：直接寫的、先存成變數的、展開進來的、二選一的 */
   const options = (raw, call, seen = new Set()) => {
@@ -108,7 +117,7 @@ export function weakenings(file, text) {
     else if (ts.isConditionalExpression(node)) { options(node.whenTrue, call, seen); options(node.whenFalse, call, seen); }
     else if (ts.isObjectLiteralExpression(node)) for (const one of node.properties) {
       if (ts.isSpreadAssignment(one)) options(one.expression, call, seen);
-      else if (one.name && LESS.test(one.name.text ?? "") && !/^(?:false|undefined)$/.test(one.initializer?.getText(source) ?? "")) note(`{ ${one.name.text} }`, call);
+      else if (LESS.test(keyOf(one.name)) && !(one.initializer && /^(?:false|undefined)$/.test(bare(one.initializer).getText(source)))) note(`{ ${keyOf(one.name)} }`, call);
     }
   };
   for (const node of all) {
@@ -118,8 +127,8 @@ export function weakenings(file, text) {
     else if (ts.isCallExpression(node)) {
       const kind = kindOf(node.expression);
       if (less(kind) && ts.isIdentifier(bare(node.expression))) note(kind, node);
-      if (/^(?:test$|\.)/.test(kind ?? "")) for (const arg of node.arguments) options(arg, node);
+      if (tests.includes(node)) for (const arg of node.arguments) options(arg, node);
     }
   }
-  return out;
+  return { found: out, titles };
 }

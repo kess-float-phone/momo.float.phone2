@@ -13,8 +13,8 @@ import { banSpeakingForUser } from "./not-for-user";
 import { loadBindingConfig, loadApiConfigs, loadPresets, loadWorldBooks, loadRegexes, resolveBinding, resolveUserIdentity } from "./settings-storage";
 import type { ApiConfig, PresetConfig, RegexConfig, WorldBookConfig } from "./settings-types";
 import { loadMemoryConfig } from "./memory-storage";
-import { retrieveCoreMemoriesForPrompt, retrieveMemoriesForPrompt } from "./memory-service";
-import { recallForPreview } from "./prompt-preview-recall";
+import { memoriesFor } from "./memory-access";
+import { recallForPreview, type RecallMemories } from "./prompt-preview-recall";
 import { formatCoreMemories, formatLongTermMemories } from "./memory-injector";
 import { prepareShortTermContext } from "./short-term-assembler";
 import { appStyleRule, savedAppStyle } from "./app-styles";
@@ -55,7 +55,7 @@ async function resolveDiaryEntryGeneration(
   entries: DiaryEntry[],
   /** 真的要生成才算「被想起」；預覽提示詞不算 */
   countRecall = false,
-  /** 提示詞檢視用不連線的那份 */ recall = retrieveMemoriesForPrompt,
+  /** 提示詞檢視用不連線的那份 */ recall?: RecallMemories,
 ): Promise<ResolvedDiaryEntryGeneration> {
   const stored = new Set(loadDiaryEntries().map(entry => entry.id));
   await nextPaint(); // 先讓「生成中」畫出來
@@ -91,8 +91,8 @@ async function resolveDiaryEntryGeneration(
   const prepared = prepareShortTermContext(character.id, "diary", { history: [] });
 
   const [memories, coreMemories] = await Promise.all([
-    recall(character.id, prepared.wbActivationContext, memConfig, { events: prepared.recallEvents }).catch(() => []),
-    retrieveCoreMemoriesForPrompt(character.id, memConfig).catch(() => []),
+    memoriesFor(false, recall).recall(character.id, prepared.wbActivationContext, memConfig, { events: prepared.recallEvents }).catch(() => []),
+    memoriesFor(false).core(character.id, memConfig).catch(() => []),
   ]);
   if (countRecall) recordAppRecall(character.id, memories);
   // 等的時候收回的話、刪掉的日記：近況照現在的重讀一次

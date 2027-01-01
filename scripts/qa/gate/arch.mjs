@@ -6,11 +6,20 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { uncomment, weakenings } from "./code.mjs";
+import { testsNamed, uncomment, weakenings } from "./code.mjs";
 import { mask } from "./privacy.mjs";
 import { git } from "./review.mjs";
 
-/** only：只看哪裡；not：共用的那一份自己 */
+/** 記憶引擎自己的檔案：存、整理、合併、復原、考題。只列真的要碰原始資料的，新檔要加進來得先說明為什麼不能走 memory-access */
+const MEMORY_INSIDE = /^lib\/(?:memory-(?:access|storage|service|boxes|box-runner|cognition|consolidation|digest|duplicates-runner|import-runner|rescore-runner|revise-runner|summarizer|text-merge-runner|unbox-runner|vector-backfill|exam\/run)|core-memory-(?:builder|restore)|core-retract-marks|forget-with-messages|outside-memory)\.ts$/;
+/** 記憶庫畫面：她自己看、自己改的那幾頁，一頁一頁列。components/memory 裡新加的頁一樣要走入口 */
+const MEMORY_PAGES = { "components/memory/memory-bank-page.tsx": 6, "components/memory/memory-cognition-panel.tsx": 7, "components/memory/memory-import-row.tsx": 2, "components/memory/memory-usage-sheet.tsx": 3, "components/memory/rescore-row.tsx": 2, "components/memory/unbox-row.tsx": 2 };
+/** 整份內容只有他和她看得到的功能，和自己會判斷有沒有別人的（傳變數進去）：檔案 → 最多幾處 */
+const ONLY_TWO = { "lib/app-character-context.ts": 2, "lib/black-market-scene-engine.ts": 2, "lib/calendar-engine.ts": 2, "lib/chat-engine.ts": 3, "lib/checkphone-engine.ts": 4, "lib/cocreate-engine.ts": 4, "lib/custom-app-host-api.ts": 1, "lib/diary-entry-engine.ts": 2, "lib/dream-theatre.ts": 2, "lib/dwelling-engine.ts": 2, "lib/float-invites.ts": 1, "lib/game-engine.ts": 1, "lib/map-rpg-engine.ts": 1, "lib/mood-tracker.ts": 1, "lib/reading-engine.ts": 1, "lib/story-engine.ts": 1, "lib/strategy-book.ts": 2, "lib/vn-engine.ts": 2, "lib/weixin-cloud-sync.ts": 3 };
+/**
+ * only：只看哪裡；not：共用的那一份自己。
+ * always：不跟 main 比，現在有就擋；allow：檔案 → 最多幾處（含 import 那一行），多一處也擋
+ */
 export const RULES = [
   { name: "另外開一個資料庫", block: true, use: "存設定和小資料用 lib/kv-db.ts；要開新資料庫先走 lib/idb-open.ts，並登記進備份", re: /\bindexedDB\.open\(|\bnew Dexie\(|\bextends Dexie\b/g, not: /^lib\/(?:kv-db|idb-open)\.ts$/ },
   { name: "自己送模型請求", block: true, use: "用 lib/llm-http.ts 的 fetchLlmPayload，或 simpleLLMCall", re: /["'`}][^"'`\n]*(?:\/chat\/completions|\/v1\/messages|:generateContent|\/api\/llm-proxy)/g, not: /^lib\/(?:llm-http|llm-provider-adapter|google-image-api)\.ts$/ },
@@ -20,6 +29,13 @@ export const RULES = [
   { name: "重試迴圈", use: "先看 lib/background-retry.ts 合不合用", re: /\bfor \(let (?:attempt|retry|tries)\b/g },
   { name: "直接寫 localStorage", use: "用 lib/kv-db.ts 的 kvSet，才會進備份", re: /\blocalStorage\.setItem\(/g },
   { name: "自己做彈窗", use: "用 components/ui/modal.tsx", re: /\brole="(?:dialog|alertdialog)"/g, only: /^(?:components|app)\//, not: /^components\/ui\// },
+  { name: "直接讀記憶庫", block: true, always: true, use: "用 lib/memory-access.ts 的 memoriesFor(有沒有別人看得到)：收回的、過期的事件盒、私下的都在那裡處理", re: /\b(?:loadMemoryEntries(?:ByType)?|loadProfile|loadCognitionState|cognitionEntriesForPrompt|usableMemories|recallPool|withoutStaleBoxes)\b/g, not: MEMORY_INSIDE, allow: { "lib/memory-mood-context.ts": 2, "lib/character-delete.ts": 2, "lib/cocreate-memory.ts": 2, "lib/group-topic-share-runner.ts": 2, "lib/tool-executor.ts": 2, "components/phone-resources-app.tsx": 3, ...MEMORY_PAGES } },
+  { name: "整包借用記憶的檔案", block: true, always: true, use: "寫明要用的是哪個函式（import { memoriesFor }），整包借過去就看不出讀了什麼", re: /\*\s*as\s+\w+\s+from\s*["'][^"'\n]*\/(?:memory-(?:access|storage|service|cognition|boxes|private-scale)|prompt-preview-recall)["']/g },
+  { name: "直接用預覽的那份想起記憶", block: true, always: true, use: "recallForPreview 沒有過濾：只能交給 memoriesFor(有沒有別人看得到, recallForPreview)，禁止自己呼叫、改名、存起來", re: /\brecallForPreview\b(?=\s*(?:\(|\?\.|\.|\bas\b|[;}\]]))(?!\s*\}\s*from\b)|(?<=(?:[=:[{]|\breturn|\.\.\.)\s*)\brecallForPreview\b(?!(?:\s*,[^}]*)?\s*\}\s*from\b)/g, not: /^lib\/prompt-preview-recall\.ts$/ },
+  { name: "拿到沒過濾的想起記憶自己叫", block: true, always: true, use: "參數收到的 recall 要交給 memoriesFor(有沒有別人看得到, recall)，禁止自己呼叫", re: /\b(\w+)\??:\s*(?:RecallMemories|typeof\s+recallForPreview)\b(?=[\s\S]*?(?<![.\w])\1\s*(?:\?\.)?\()/g, not: /^lib\/memory-access\.ts$/ },
+  { name: "繞過有沒有別人在的判斷", block: true, always: true, use: "用 lib/memory-access.ts 的 memoriesFor(有沒有別人看得到)，不要自己查、自己接過濾", re: /\b(?:retrieve(?:Core)?MemoriesForPrompt|forSharedScene)\b/g, not: /^lib\/(?:memory-(?:access|service|private-scale)|prompt-preview-recall)\.ts$/ },
+  { name: "沒有當成有別人在", block: true, always: true, use: "別人也看得到就寫 memoriesFor(true)；確定整份只有他和她看得到，才把檔案加進 arch.mjs 的 ONLY_TWO", re: /\bmemoriesFor\b(?!\s*\(\s*true\s*[,)])(?:(?=\s+as\b)|(?<!\bimport\s*\{[^}]*))/g, not: /^lib\/memory-access\.ts$/, allow: ONLY_TWO },
+  { name: "借用只有兩個人的那份記憶", block: true, always: true, use: "loadAppMemories 沒有拿掉私下的，只給時光信用；其他用 memoriesFor", re: /\bloadAppMemories\b/g, not: /^lib\/app-character-context\.ts$/, allow: { "lib/future-letters.ts": 2 } },
 ];
 const isTest = file => /^tests\//.test(file) || /^scripts\/qa\/.*\.test\.\w+$/.test(file);
 /** 檢查結果誰都看得到；是哪一個檔，隱私檢查會寫第幾個 */
@@ -35,15 +51,26 @@ export function scan(files) {
 export function compare(before, now) {
   const old = scan(before), fresh = scan(now), block = [], remind = [], sum = all => Object.values(all).reduce((n, lines) => n + lines.length, 0);
   for (const rule of RULES) {
+    if (rule.always) {
+      for (const [file, lines] of Object.entries(fresh[rule.name])) if (lines.length > (rule.allow?.[file] ?? 0)) block.push(`${rule.name}：${called(file)}（第 ${lines.join("、")} 行）。${rule.use}`);
+      continue;
+    }
     if (sum(fresh[rule.name]) <= sum(old[rule.name])) continue;
     for (const [file, lines] of Object.entries(fresh[rule.name])) if (lines.length > (old[rule.name][file]?.length ?? 0)) (rule.block ? block : remind).push(`${rule.name}：${called(file)}（第 ${lines.join("、")} 行）。${rule.use}`);
   }
   return { block: [...block, ...weakened(before, now)], remind };
 }
-/** 用「寫法＋測試名稱」認，所以搬檔、重新排版、換引號不算，拿掉一個再加另一個還是算 */
+/**
+ * 同一個檔認「寫法、測試名稱、同名的第幾個」，所以重新排版、換引號不算，同名的兩個互換要算。
+ * 換了檔，要那個測試真的從舊檔搬到新檔（舊檔少一個、新檔多一個同名的）才不算。
+ */
 export function weakened(before, now) {
-  const list = files => Object.entries(files).filter(([file]) => isTest(file)).flatMap(([file, text]) => weakenings(file, text).map(one => ({ ...one, file, key: `${one.how} ${one.title}` }))), old = list(before).map(one => one.key);
-  return list(now).filter(({ key }) => { const at = old.indexOf(key); if (at >= 0) old.splice(at, 1); return at < 0; }).map(({ file, how, title, line }) => `測試不能跳過、待辦或只跑一條：${called(file)} 第 ${line} 行（${how}${title && `「${mask(title, "測試名稱不能公開")}」`}）。把測試修好，不要關掉它`);
+  const list = files => Object.entries(files).filter(([file]) => isTest(file)).flatMap(([file, text]) => weakenings(file, text).map(one => ({ ...one, file })));
+  const old = list(before), take = same => { const at = old.findIndex(same); if (at >= 0) old.splice(at, 1); return at >= 0; };
+  const count = (files, file, title) => files[file] === undefined ? 0 : testsNamed(file, files[file], title), grew = (file, title) => count(now, file, title) - count(before, file, title);
+  return list(now).filter(one => !take(was => ["file", "how", "title", "nth"].every(key => was[key] === one[key])))
+    .filter(one => !take(was => was.file !== one.file && was.how === one.how && was.title === one.title && (!one.title || grew(was.file, one.title) < 0 && grew(one.file, one.title) > 0)))
+    .map(({ file, how, title, line }) => `測試不能跳過、待辦或只跑一條：${called(file)} 第 ${line} 行（${how}${title && `「${mask(title, "測試名稱不能公開")}」`}）。把測試修好，不要關掉它`);
 }
 /** 從 git 讀一個版本，不用另外拉一份資料夾 */
 export function readRef(ref, dirs = DIRS, cwd) {

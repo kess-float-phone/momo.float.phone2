@@ -21,7 +21,7 @@ import { getMostRecentCharacterId } from "./recent-character";
 import { localDateString } from "./future-letters";
 import { buildCalendarScheduleMarker, loadOwnerCalendarPlans, upsertCalendarScheduleItem, zonedWallClock } from "./calendar-storage";
 import { formatIsoDate, getWeekStartIso } from "./calendar-utils";
-import { retrieveCoreMemoriesForPrompt } from "./memory-service";
+import { memoriesFor } from "./memory-access";
 import { loadMemoryConfig } from "./memory-storage";
 import { characterRestingAt } from "./proactive-timing";
 import { fillCardNames } from "./user-macro";
@@ -324,7 +324,7 @@ export async function inviteContextLines(characterId: string, now: Date, userNam
     if (schedule.trim()) lines.push(`你這兩週的日程（挑你有空的時段，不要和已排的事撞期）：\n${schedule}`);
   } catch { /* 日程讀不到就不帶 */ }
   try {
-    const core = await retrieveCoreMemoriesForPrompt(characterId, loadMemoryConfig());
+    const core = await memoriesFor(false).core(characterId, loadMemoryConfig());
     const pins = quietFor(characterId)(core.find(entry => entry.id.startsWith("mem_pins_"))?.content?.trim() ?? "");
     if (pins) lines.push(`${userName}最近要記得的事（例如考試、要忙的日子，挑日子時避開，也可以約在那之後）：\n${pins}`);
   } catch { /* 記憶讀不到就不帶 */ }
