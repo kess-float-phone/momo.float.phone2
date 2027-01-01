@@ -128,7 +128,7 @@ test("取大概時不會斷在意思相反的地方", () => {
 test("偶爾自己想起一件：剛開始不馬上來、兩次至少隔 10 天、挑往年這幾天的、講過就收起來", async () => {
     const who = newChar(), start = Date.parse("2026-12-30T12:00:00Z");
     const old = (id: string, content: string, at: string, over: Partial<MemoryEntry> = {}) => mem(who, id, content, { createdAt: at, updatedAt: at, metadata: { mood: "happy" }, ...over });
-    const year = old("y", "在河堤放天燈，許了一樣的願", "2025-12-29T12:00:00Z"), other = old("o", "半夜去看流星雨", "2026-08-12T12:00:00Z");
+    const year = old("y", "在河堤猜燈謎，許了一樣的願", "2025-12-29T12:00:00Z"), other = old("o", "半夜去看流星雨", "2026-08-12T12:00:00Z");
     const load = async () => [year, other];
     const at = (now: number, rng = () => 0) => pickSpark({ characterId: who, history: [line("user", "晚餐吃什麼", now)], now, load, rng });
     assert.equal(await at(start), null);
@@ -137,7 +137,7 @@ test("偶爾自己想起一件：剛開始不馬上來、兩次至少隔 10 天�
     const later = start + 1.1 * DAY + 3_600_000;
     assert.equal((await at(later))?.id, year.id);
     settleTalk({ characterId: who, sessionId: "s", history: [], memories: [year], now: later });
-    settleTalk({ characterId: who, sessionId: "s", history: [line("assistant", "想起那次河堤放天燈", later + 1000), line("user", "我想吃拉麵", later + 2000)], memories: [], now: later + 3000 });
+    settleTalk({ characterId: who, sessionId: "s", history: [line("assistant", "想起那次河堤猜燈謎", later + 1000), line("user", "我想吃拉麵", later + 2000)], memories: [], now: later + 3000 });
     const seen: number[] = [];
     for (let d = 0; d < 40; d += 1) { const now = later + 4000 + d * DAY; if (await at(now)) seen.push(d); }
     assert.ok(seen.length >= 2 && seen[0] >= SPARK_EVERY_DAYS - 1);
@@ -148,7 +148,7 @@ test("偶爾自己想起一件：剛開始不馬上來、兩次至少隔 10 天�
 
 test("想起的只挑真的發生過的好事；她難過時不提", async () => {
     const who = newChar(), now = Date.now(), one = (id: string, content: string, over: Partial<MemoryEntry> = {}, ago = 120) => mem(who, id, content, over, ago);
-    const good = one("good", "在河堤放天燈，許了一樣的願", { metadata: { mood: "happy", howKnown: "self" } });
+    const good = one("good", "在河堤猜燈謎，許了一樣的願", { metadata: { mood: "happy", howKnown: "self" } });
     const bad = [one("1", "吵架之後冷戰兩天"), one("2", "在故事裡一起逃出城堡"), one("3", "夢見一起搬到海邊", { metadata: { howKnown: "story" } }), one("4", "去看煙火", { metadata: { mood: "sad" } }), one("5", "約好去看煙火", { category: "promise" }), one("6", "買了新拖鞋", { importance: 0.25 }), one("7", "上週去看煙火", {}, 7), one("8", "可能去過那間店", { metadata: { howKnown: "guess" } }), one("9", "以前去過的海邊", { metadata: { origin: "import" } })];
     assert.deepEqual(sparkCandidates(who, [good, ...bad], now).map(entry => entry.id), [good.id]);
     kvSet(MEMORY_TALK_KEY, JSON.stringify({ [who]: { spark: { next: now - DAY } } }));

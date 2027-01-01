@@ -76,7 +76,7 @@ export async function runMemorySimulation(options: { days: number; seed?: number
     const ids = NAMES.map((_, i) => `${tag}_c${i}`);
     installClock(RealDate.parse(options.startAt ?? "2026-11-20T01:00:00Z"));
 
-    saveCharacters(ids.map((id, i) => ({ ...createCharacter({ name: NAMES[i], persona: "艦長", avatar: null, tags: [] } as never), id, ...(ZONES[i] ? { timeZone: ZONES[i] } : {}) })) as never);
+    saveCharacters(ids.map((id, i) => ({ ...createCharacter({ name: NAMES[i], persona: "站長", avatar: null, tags: [] } as never), id, ...(ZONES[i] ? { timeZone: ZONES[i] } : {}) })) as never);
     saveUserIdentities([{ id: "u1", name: USER } as never]);
     saveApiConfigs([{ id: "api1", name: "a", baseUrl: "http://llm.test/v1", apiKey: "k", defaultModel: "m" }, { id: "vec", name: "v", baseUrl: "http://vec.test/v1", apiKey: "k", defaultModel: "text-embedding-3-small" }] as never);
     const binding = loadBindingConfig();

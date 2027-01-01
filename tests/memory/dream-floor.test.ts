@@ -61,7 +61,7 @@ test("他不去想是不是夢：以為是真的和知道的各一句；醒來�
 
 test("兩個人住哪裡都送得到；靠地名觸發的世界書夢裡不帶，寫到醒來才帶；換一個角色一樣", async () => {
     const entry = (key: string, content: string) => ({ uid: key, key, content, constant: false, position: 1, depth: 4, probability: 100, useProbability: true, role: 0, insertion_order: 100, keysecondary: "", comment: "", use_regex: false, disable: false, preventRecursion: false });
-    for (const [name, his, hers] of [["周遠", "天行市", "臨空市"], ["林澄", "北港", "南城"]]) {
+    for (const [name, his, hers] of [["周遠", "天行市", "望海市"], ["林澄", "北港", "南城"]]) {
         const { id } = newChar({ name, persona: "話少。" });
         saveWorldBooks([{ id: "w", name: "設定", entries: [entry(his, `${name}的宿舍在${his}。`), entry(hers, `小滿的家在${hers}。`)] }] as never);
         saveUserIdentities([{ id: "u", name: "小滿", persona: "" }] as never);

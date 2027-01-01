@@ -32,8 +32,8 @@ const textOf = (messages: Array<{ content: unknown }>) => messages.map(m => type
 test("私聊線下（出廠）：組好的提示詞兩種寫法都有第三人稱、稱呼、篇幅與共同寫法", () => {
   for (const style of STYLES) {
     const out = textOf(assemblePromptPayload({
-      character: { id: "c1", name: "夏以晝", persona: "人設" } as never,
-      history: [{ id: "u1", sessionId: "s", role: "user", content: "哥哥 我要去上班了", status: "sent", createdAt: new Date(2026, 0, 1).toISOString() }] as never,
+      character: { id: "c1", name: "陸聞川", persona: "人設" } as never,
+      history: [{ id: "u1", sessionId: "s", role: "user", content: "我先去圖書館了", status: "sent", createdAt: new Date(2026, 0, 1).toISOString() }] as never,
       preset: createBuiltinPreset(),
       regexes: [],
       userName: "小美",
@@ -42,7 +42,7 @@ test("私聊線下（出廠）：組好的提示詞兩種寫法都有第三人�
     } as unknown as Parameters<typeof assemblePromptPayload>[0]));
     assert.match(out, THIRD, style);
     assert.match(out, LENGTH, style);
-    assert.match(out, /夏以晝用名字或他／她，不寫成「我」/);
+    assert.match(out, /陸聞川用名字或他／她，不寫成「我」/);
     assert.match(out, /不用「你」「妳」/);
     assert.match(out, /每一千字約 4–7 句/);
     assert.match(out, /只寫發生過的/);
@@ -97,16 +97,16 @@ test("本體：線下格式照原本（不換人稱行、不套小說筆法）",
 });
 
 test("每輪提醒：人稱與只寫發生過的永遠帶；小說筆法在時才帶篇幅與切入點；稱呼照性別", () => {
-  const novel = buildOfflineTurnReminder({ charName: "夏以晝", userName: "小美", userGender: "女", novel: true, rand: () => 0 });
+  const novel = buildOfflineTurnReminder({ charName: "陸聞川", userName: "小美", userGender: "女", novel: true, rand: () => 0 });
   assert.match(novel, /第三人稱敘事/);
-  assert.match(novel, /夏以晝用名字或他／她，不寫成「我」/);
+  assert.match(novel, /陸聞川用名字或他／她，不寫成「我」/);
   assert.match(novel, /小美用名字或「她」/);
   assert.match(novel, /一律寫「妳」/);
   assert.match(novel, LENGTH);
   assert.match(novel, /4–7 句/);
   assert.match(novel, /切入點/);
   assert.match(novel, /禁止編小美沒說、沒做、沒遇到的事/);
-  const plain = buildOfflineTurnReminder({ charName: "夏以晝", userName: "阿哲", userGender: "男", novel: false });
+  const plain = buildOfflineTurnReminder({ charName: "陸聞川", userName: "阿哲", userGender: "男", novel: false });
   assert.match(plain, /第三人稱敘事/);
   assert.match(plain, /一律寫「你」/);
   assert.ok(!LENGTH.test(plain) && !/切入點/.test(plain));
@@ -119,14 +119,14 @@ test("每輪提醒：人稱與只寫發生過的永遠帶；小說筆法在時�
 });
 
 test("劇情 App 每輪提醒：第三人稱、照視角稱呼、配角心思跟著文風", () => {
-  const second = buildStoryTurnReminder({ length: { minChars: 800, maxChars: 1500 }, charName: "夏以晝", userName: "小美", userGender: "女", perspective: "second", allowInner: true });
-  assert.match(second, /第三人稱寫夏以晝/);
+  const second = buildStoryTurnReminder({ length: { minChars: 800, maxChars: 1500 }, charName: "陸聞川", userName: "小美", userGender: "女", perspective: "second", allowInner: true });
+  assert.match(second, /第三人稱寫陸聞川/);
   assert.match(second, /一律寫「妳」/);
   assert.match(second, /也可以寫出他們的心思/);
   assert.match(second, /不編小美沒說、沒做、沒遇到的事/);
   assert.match(second, /<content> 裡的正文禁止少於 800 字，最多 1500 字[^\n]*$/);
   assert.ok(!/4–7 句/.test(second), "劇情篇幅照設定字數，不再寫死句數");
-  const named = buildStoryTurnReminder({ length: { minChars: 800, maxChars: 1500 }, charName: "夏以晝", userName: "小美", userGender: "女", perspective: "username", allowInner: false });
+  const named = buildStoryTurnReminder({ length: { minChars: 800, maxChars: 1500 }, charName: "陸聞川", userName: "小美", userGender: "女", perspective: "username", allowInner: false });
   assert.match(named, /小美用名字或「她」稱呼/);
   assert.match(named, /同樣只寫看得見的/);
   assert.match(named, /禁止用「你」「妳」.*前文如果用「你」「妳」寫小美，這一段直接改過來，禁止跟著前文寫/);
@@ -134,11 +134,11 @@ test("劇情 App 每輪提醒：第三人稱、照視角稱呼、配角心思跟
 });
 
 test("攻略本：每個世界與小說玩法都要第三人稱、篇幅變長、選項寫具體", () => {
-  const brief = { character: { name: "夏以晝" } as never, userName: "小美", userGender: "女" };
+  const brief = { character: { name: "陸聞川" } as never, userName: "小美", userGender: "女" };
   for (const game of [{ mode: "novel" as const }, ...["校園", "都市", "奇幻", "古風", "末日"].map(world => ({ mode: "world" as const, world }))]) {
     const rules = storyRules(brief, game);
     assert.match(rules, /第三人稱敘事/);
-    assert.match(rules, /夏以晝用名字或他／她，不寫成「我」/);
+    assert.match(rules, /陸聞川用名字或他／她，不寫成「我」/);
     assert.match(rules, /一律寫「妳」/);
     assert.match(rules, /500～800 字/);
     assert.match(rules, /4–7 句/);
@@ -148,9 +148,9 @@ test("攻略本：每個世界與小說玩法都要第三人稱、篇幅變長�
 });
 
 test("劇情正文：摘要不印在正文（沒摺疊 summary 的新會話也一樣），摘要照常取出", () => {
-  const raw = "<content>夏以晝把終端扣在桌上。「早點回來。」</content>\n<summary>夏以晝在休息區調侃了她。</summary>";
+  const raw = "<content>陸聞川把茶杯擱在桌上。「早點回來。」</content>\n<summary>陸聞川在走廊上叮嚀了她。</summary>";
   const parsed = parseStoryResponse(raw, [], { summaryTag: "summary", foldTags: "think,thinking,story_status,story_theater" });
-  assert.equal(parsed.summaryText, "夏以晝在休息區調侃了她。");
+  assert.equal(parsed.summaryText, "陸聞川在走廊上叮嚀了她。");
   assert.ok(!parsed.renderedText.includes("調侃"));
   assert.ok(parsed.renderedText.includes("早點回來"));
   const custom = parseStoryResponse("正文。<recap>回顧</recap>", [], { summaryTag: "recap" });

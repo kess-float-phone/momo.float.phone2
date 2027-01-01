@@ -16,7 +16,7 @@ const failed = (name: string, error: string, userNotice?: string) => ({ name, su
 const LEAK = /HTTP|DuckDuckGo|Brave|請誠實|不要編造|禁止|使用者|https?:|query|JSON/i;
 
 test("灰字：不帶代碼、搜尋引擎和給模型的話；她要處理的寫明", () => {
-    assert.equal(toolNotice(failed("網頁搜尋", "搜尋「臨空市 天氣」失敗或查無結果（DuckDuckGo Lite HTTP 403）。請誠實告訴使用者你查不到，請對方貼連結或截圖；不要編造沒看過的內容。")), "沒查到");
+    assert.equal(toolNotice(failed("網頁搜尋", "搜尋「望海市 天氣」失敗或查無結果（DuckDuckGo Lite HTTP 403）。請誠實告訴使用者你查不到，請對方貼連結或截圖；不要編造沒看過的內容。")), "沒查到");
     assert.equal(toolNotice(failed("檢視網頁", "打開 https://a.test 失敗（HTTP 500），你沒有看到這個頁面。必須誠實告訴使用者")), "打不開那個網頁");
     for (const [error, want] of [["Brave 還沒填金鑰", "還沒填金鑰，到設定填好再試"], ["HTTP 401 Unauthorized", "金鑰不對或過期了，到設定檢查"], ["insufficient_quota", "額度用完了"], ["HTTP 429", "太頻繁了，晚點再試"], ["TypeError: Failed to fetch", "連不上，晚點再試"], ["缺少 query 參數", "沒有成功"], ["HTTP 503 <html>", "沒有成功"], ["找不到這首歌", "找不到這首歌"], ["", "沒有成功"]]) {
         const text = toolNotice(failed("查匯率", error)); assert.equal(text, `✗ 查匯率：${want}`); assert.doesNotMatch(text, LEAK);
@@ -36,9 +36,9 @@ test("私聊、群聊都走同一份；給模型的 error 沒改", () => {
 const at = Date.now();
 const entry = (city: string, over: Partial<WeatherEntry> = {}): WeatherEntry => ({ city, resolvedName: city, fetchedAt: at, tempC: 18, feelsC: 17, humidity: 70, text: "多雲", maxC: 21, minC: 15, rainChance: 20, timezone: "Asia/Taipei", tomorrow: { minC: 14, maxC: 19, rainChance: 60 }, ...over });
 function world(on: boolean, cached = true) {
-    saveCharacters([{ ...createCharacter({ name: "阿澈", persona: "艦長", avatar: null, tags: [] } as never), id: "w1", timeZone: "Asia/Tokyo" } as never]);
+    saveCharacters([{ ...createCharacter({ name: "阿澈", persona: "站長", avatar: null, tags: [] } as never), id: "w1", timeZone: "Asia/Tokyo" } as never]);
     const base = defaultRealWorldSettings();
-    saveRealWorldSettings({ ...base, weatherEnabled: on, user: { ...base.user, city: "臺中市" }, characters: { w1: { ...defaultRealWorldCharacter(), city: "東京", virtualName: "臨空市", worldView: "parallel" } } });
+    saveRealWorldSettings({ ...base, weatherEnabled: on, user: { ...base.user, city: "臺中市" }, characters: { w1: { ...defaultRealWorldCharacter(), city: "東京", virtualName: "望海市", worldView: "parallel" } } });
     kvSet("float_real_world_weather_cache_v1", JSON.stringify(cached ? { 東京: entry("東京", { tempC: 9 }), 臺中市: entry("臺中市") } : {}));
 }
 let hits: string[] = [];
@@ -47,9 +47,9 @@ const search = async (query: string) => (await executeToolCalls([{ name: "網頁
 
 test("天氣手上有：直接給、不連網、不出灰字；虛擬地名用真實城市的數字，不說出真實城市", async () => {
     world(true);
-    for (const query of ["臨空市 天氣", "臨空市明天會下雨嗎", "臨空市 weather"]) {
+    for (const query of ["望海市 天氣", "望海市明天會下雨嗎", "望海市 weather"]) {
         const result = await search(query); assert.ok(result.success, query); assert.equal(hits.length, 0); assert.equal(toolNotice(result), "");
-        assert.match(result.data!, /你這邊（臨空市）：多雲 9°C.*明天 14–19°C，最高降雨機率 60%/); assert.ok(!result.data!.includes("東京"));
+        assert.match(result.data!, /你這邊（望海市）：多雲 9°C.*明天 14–19°C，最高降雨機率 60%/); assert.ok(!result.data!.includes("東京"));
     }
     assert.match((await search("台中天氣")).data!, /對方那邊（臺中市）/); assert.match((await search("明天天氣如何")).data!, /對方那邊/); assert.equal(hits.length, 0);
 });
@@ -57,11 +57,11 @@ test("天氣手上有：直接給、不連網、不出灰字；虛擬地名用�
 test("沒開天氣或還沒資料：虛擬地名不搜；真的城市、不是問天氣的照常搜", async () => {
     for (const [on, cached] of [[false, true], [true, false]] as const) {
         world(on, cached); hits = [];
-        const result = await search("臨空市 天氣"); assert.match(result.data!, /^「臨空市」是你那邊的地方，網路上查不到。.*禁止寫氣溫、降雨機率這些數字/); assert.equal(hits.length, 0);
+        const result = await search("望海市 天氣"); assert.match(result.data!, /^「望海市」是你那邊的地方，網路上查不到。.*禁止寫氣溫、降雨機率這些數字/); assert.equal(hits.length, 0);
         assert.equal(weatherInsteadOfSearch("臺中市 天氣", "w1"), null);
     }
     world(true);
-    for (const query of ["倫敦 天氣", "臨空市 拉麵推薦", "小紅書 某帳號"]) assert.equal(weatherInsteadOfSearch(query, "w1"), null, query);
+    for (const query of ["倫敦 天氣", "望海市 拉麵推薦", "小紅書 某帳號"]) assert.equal(weatherInsteadOfSearch(query, "w1"), null, query);
     const real = await search("倫敦 天氣"); assert.ok(hits.length > 0); assert.equal(real.success, false); assert.equal(toolNotice(real), "沒查到"); assert.match(real.error!, /請誠實告訴使用者/);
 });
 

@@ -12,9 +12,9 @@ const longText = (head: string, size: number) => {
     for (let i = 1; s.length < size; i++) s += `第${i}段：這裡寫世界的規則、地名與人物關係，內容很長但每個字都要原樣送到模型。`;
     return s.slice(0, size) + "【完】";
 };
-const CONST_A = longText("【世界觀】這裡是遠空艦隊所在的平行世界，與使用者的世界不同。", 2400);
-const CONST_B = longText("【時間線】故事從艦隊成立第三年開始，夏以晝現在是艦長。", 2400);
-const LONG_KEYWORD = longText("【遠空艦隊】艦隊編制、艦名、指揮系統的詳細設定。", 2900);
+const CONST_A = longText("【世界觀】這裡是北岸燈塔所在的平行世界，與使用者的世界不同。", 2400);
+const CONST_B = longText("【時間線】故事從燈塔成立第三年開始，陸聞川現在是站長。", 2400);
+const LONG_KEYWORD = longText("【北岸燈塔】燈塔編制、塔名、指揮系統的詳細設定。", 2900);
 
 const entry = (over: Record<string, unknown>) => ({
     uid: 0, key: "", content: "", comment: "", use_regex: false, disable: false, constant: false,
@@ -28,13 +28,13 @@ function herWorldBookJson(): string {
             entry({ uid: 1, comment: "常駐世界觀", constant: true, position: 1, insertion_order: 10, content: CONST_A }),
             entry({ uid: 2, comment: "常駐時間線（按深度）", constant: true, position: 4, insertion_order: 20, content: CONST_B }),
             // 簡體關鍵字，聊天打繁體
-            entry({ uid: 3, comment: "醫院", key: "医院,医生", insertion_order: 40, content: "【醫院】艦上醫務室設定。" }),
+            entry({ uid: 3, comment: "醫院", key: "医院,医生", insertion_order: 40, content: "【醫院】塔上醫務室設定。" }),
             // 繁體關鍵字混全形逗號，聊天打簡體；內容約 2,900 字
-            entry({ uid: 4, comment: "艦隊", key: "遠空艦隊，艦橋", position: 4, insertion_order: 30, content: LONG_KEYWORD }),
+            entry({ uid: 4, comment: "燈塔", key: "北岸燈塔，燈室", position: 4, insertion_order: 30, content: LONG_KEYWORD }),
             // 全形逗號後面那把
             entry({ uid: 5, comment: "夜班", key: "值夜，夜班", insertion_order: 50, content: "【夜班】夜班輪值表。" }),
             // 只出現在說話者名字裡（角色名的簡體寫法）
-            entry({ uid: 6, comment: "名字", key: "夏以昼", insertion_order: 60, content: "【名字觸發】角色名條目。" }),
+            entry({ uid: 6, comment: "名字", key: "陆闻川", insertion_order: 60, content: "【名字觸發】角色名條目。" }),
             // 停用：關鍵字有打到、甚至是常駐也不讀
             entry({ uid: 7, comment: "停用", key: "醫院", disable: true, content: "【停用】不該出現A。" }),
             entry({ uid: 8, comment: "停用常駐", constant: true, disable: true, content: "【停用】不該出現B。" }),
@@ -45,8 +45,8 @@ function herWorldBookJson(): string {
             // 只在很早的訊息出現（超出預設掃描的最近 6 則）
             entry({ uid: 12, comment: "太舊", key: "古董", content: "【太舊】不該出現。" }),
             // 按深度、排序值很大（酒館常見 100～1000+）也要在第 4 則之前
-            entry({ uid: 13, comment: "大排序", key: "艦橋", position: 4, insertion_order: 1500, content: "【大排序】深度4。" }),
-            entry({ uid: 14, comment: "小排序", key: "艦橋", position: 1, insertion_order: 5, content: "【小排序】排最前。" }),
+            entry({ uid: 13, comment: "大排序", key: "燈室", position: 4, insertion_order: 1500, content: "【大排序】深度4。" }),
+            entry({ uid: 14, comment: "小排序", key: "燈室", position: 1, insertion_order: 5, content: "【小排序】排最前。" }),
         ],
     });
 }
@@ -58,7 +58,7 @@ async function setup(opts: { persona?: string; name?: string; globalBooks: strin
     const { saveChatSessions } = await import("../../lib/chat-storage");
     let character = opts.characterId ? loadCharacters().find(c => c.id === opts.characterId)! : null;
     if (!character) {
-        character = createCharacter({ name: opts.name ?? "夏以晝", persona: opts.persona ?? "艦長。", avatar: null, tags: [] } as never);
+        character = createCharacter({ name: opts.name ?? "陸聞川", persona: opts.persona ?? "站長。", avatar: null, tags: [] } as never);
         saveCharacters([...loadCharacters(), character]);
     }
     saveApiConfigs([{ id: "api1", name: "a", baseUrl: "http://localhost", apiKey: "k", defaultModel: "m" } as never]);
@@ -78,7 +78,7 @@ function history(sessionId: string, lines: string[]) {
 }
 const CHAT = [
     "你家有古董嗎", "沒有。", "隨便聊聊", "嗯。", "今天喝了咖啡", "對。",
-    "我今天去了醫院", "怎麼了？", "听说远空舰队今晚要值夜", "嗯，我在艦橋。",
+    "我今天去了醫院", "怎麼了？", "听说远空舰队今晚要值夜", "嗯，我在燈室。",
 ];
 const textOf = (m: LLMMessage) => typeof m.content === "string" ? m.content : m.content.map(p => p.type === "text" ? p.text : "").join("");
 
@@ -103,10 +103,10 @@ test("匯入：她的 JSON 欄位全部原樣讀進來（不轉成酒館、不�
     assert.equal(book.description, "測試用");
     assert.equal(book.entries.length, 14);
     const byComment = Object.fromEntries(book.entries.map(e => [e.comment, e]));
-    assert.equal(byComment["艦隊"].key, "遠空艦隊，艦橋", "key 字串原樣保留，全形逗號在觸發時才拆");
-    assert.equal(byComment["艦隊"].content, LONG_KEYWORD);
-    assert.equal(byComment["艦隊"].position, 4);
-    assert.equal(byComment["艦隊"].depth, 4);
+    assert.equal(byComment["燈塔"].key, "北岸燈塔，燈室", "key 字串原樣保留，全形逗號在觸發時才拆");
+    assert.equal(byComment["燈塔"].content, LONG_KEYWORD);
+    assert.equal(byComment["燈塔"].position, 4);
+    assert.equal(byComment["燈塔"].depth, 4);
     assert.equal(byComment["常駐世界觀"].position, 1);
     assert.equal(byComment["常駐世界觀"].constant, true);
     assert.equal(byComment["停用"].disable, true);
@@ -154,7 +154,7 @@ test("私聊組裝：常駐、關鍵字（簡繁、全形逗號、說話者名�
     const order = ["【小排序】", "【世界觀】", "【醫院】", "【夜班】", "【名字觸發】", "【機率關】", "【機率50】"].map(s => after.indexOf(s));
     assert.ok(order.every(i => i >= 0), "位置 1 的條目都在 worldInfoAfter 裡");
     assert.deepEqual([...order].sort((a, b) => a - b), order, "依 insertion_order 由小到大");
-    assert.ok(!after.includes(CONST_B) && !after.includes("【遠空艦隊】"), "位置 4 的不在這裡");
+    assert.ok(!after.includes(CONST_B) && !after.includes("【北岸燈塔】"), "位置 4 的不在這裡");
 
     // 4. 位置 4、深度 4 → 插在聊天紀錄裡，後面剛好還有 4 則訊息（酒館 @D4 的意思）
     const chatEnd = msgs.findIndex(m => textOf(m).startsWith("</shortTermMemory>"));
@@ -166,10 +166,10 @@ test("私聊組裝：常駐、關鍵字（簡繁、全形逗號、說話者名�
         return msgs.slice(idx + 1, chatEnd).filter(m => m.role === "user" || m.role === "assistant").length;
     };
     assert.equal(historyAfter("【時間線】"), 4, "常駐深度 4");
-    assert.equal(historyAfter("【遠空艦隊】"), 4, "關鍵字深度 4");
+    assert.equal(historyAfter("【北岸燈塔】"), 4, "關鍵字深度 4");
     assert.equal(historyAfter("【大排序】"), 4, "insertion_order 1500 也還是深度 4，不會被擠到聊天訊息後面");
-    // 同深度依 insertion_order：時間線(20) → 艦隊(30) → 大排序(1500)
-    const pos = ["【時間線】", "【遠空艦隊】", "【大排序】"].map(s => msgs.findIndex(m => textOf(m).includes(s)));
+    // 同深度依 insertion_order：時間線(20) → 燈塔(30) → 大排序(1500)
+    const pos = ["【時間線】", "【北岸燈塔】", "【大排序】"].map(s => msgs.findIndex(m => textOf(m).includes(s)));
     assert.deepEqual([...pos].sort((a, b) => a - b), pos);
 });
 

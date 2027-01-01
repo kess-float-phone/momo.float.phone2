@@ -8,7 +8,7 @@ export type CurrencyInfo = { code: string; symbol: string; name: string };
 
 const C = (code: string, symbol: string, name: string): CurrencyInfo => ({ code, symbol, name });
 
-// Amber 決定（2026-12）：預設只顯示 $，不加 NT；真實國家（日本、中國…）才顯示當地符號
+// 負責人決定（2026-12）：預設只顯示 $，不加 NT；真實國家（日本、中國…）才顯示當地符號
 export const DEFAULT_CURRENCY: CurrencyInfo = C("TWD", "$", "新台幣");
 
 const EUR = C("EUR", "€", "歐元");

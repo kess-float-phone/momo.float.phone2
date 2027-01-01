@@ -30,7 +30,7 @@ function setup(opts: { routine?: CharRoutine | null; tz?: string; items?: Array<
     serial += 1; // 每次換一個角色和聊天室，不留上一段的紀錄
     C = `awake-c${serial}`;
     S = `awake-s${serial}`;
-    saveCharacters([{ id: C, name: "夏以晝", timeZone: zone } as never]);
+    saveCharacters([{ id: C, name: "陸聞川", timeZone: zone } as never]);
     saveChatSessions([{ id: S, contactId: C, isGroup: false, createdAt: "", updatedAt: "" } as never]);
     kvSet(REPLY_HOLD_KEY, "{}");
     saveCharRoutine(C, opts.routine === undefined ? NIGHT_OWL : opts.routine);
@@ -65,7 +65,7 @@ test("日程午休 13:02：休息中、照常回、不出現提示條；各處�
         assert.equal(getReplyHold(S), null, "沒有「他在睡覺」提示條");
         assert.equal(nowLine(now), "狀態：休息中（午休，到約 14:00）");
         const hints = loadScheduleHints(C, now);
-        assert.equal(describeMemberNow({ id: C, name: "夏以晝", timeZone: TP, routine: NIGHT_OWL, hints }, now), "休息中（午休，到約 14:00）");
+        assert.equal(describeMemberNow({ id: C, name: "陸聞川", timeZone: TP, routine: NIGHT_OWL, hints }, now), "休息中（午休，到約 14:00）");
         assert.equal(describeMomentsRoutineNow(NIGHT_OWL, now, TP, hints), "你在休息（午休，到約 14:00）");
         assert.equal(characterRestingAt(C, now.getTime()), true, "主動訊息照舊等午休過後");
         assert.equal(nextAwakeAt(C, now.getTime()), at("14:02").getTime());
