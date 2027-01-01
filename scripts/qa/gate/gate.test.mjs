@@ -7,7 +7,8 @@ import path from "node:path";
 import { JOBS, verdict } from "./final.mjs";
 import { gaps, problemsOf, runPart, share, testFiles } from "./tests.mjs";
 import { compare as compareArch } from "./arch.mjs";
-import { verdict as verdictNews } from "./news.mjs";
+import { VERSION, excused, verdict as verdictNews, visible } from "./news.mjs";
+import { spawnSync } from "node:child_process";
 import { agreed, bansIn, clashes, compare, leaks, senders, siteGaps } from "./prompts.mjs";
 import { FORM, LINES, WHY, approval, changedFiles, fingerprint, git, judge, missingLines, needsReview, onlyShrinks, readReview } from "./review.mjs";
 
@@ -191,4 +192,96 @@ test("更新內容：改到看得到的卻沒寫就擋；寫了新的一版、�
   for (const body of ["", "- 使用者看得到的改變：", "- 使用者看得到的改變：無", "- 使用者看得到的改變：無（）", "- 使用者看得到的改變：按鈕變大", "<!-- 使用者看得到的改變：無（範例文字） -->"]) assert.equal(await run([page], old, body), false, body);
   const flow = fs.readFileSync(path.join(ROOT, ".github/workflows/check-all.yml"), "utf8");
   assert.match(flow, /node scripts\/qa\/gate\/news\.mjs/, "check-all 真的有跑");
+});
+
+const OLD_NEWS = [{ version: "2027.01.02.9", lines: ["舊的"] }, { version: "2027.01.02.8", lines: ["更舊"] }];
+const news = list => JSON.stringify(list), added = (more = {}) => news([{ version: "2027.01.03.1", date: "2027-01-03", lines: ["新的"], ...more }, ...OLD_NEWS]);
+
+test("更新內容：要實際新增一版；版本、日期不合格的擋，只改更新內容檔也要驗", async () => {
+  assert.ok(fs.readFileSync(path.join(ROOT, "lib/float-update.ts"), "utf8").includes(`${VERSION}.test(item.version)`), "版本格式跟 App 讀的一樣");
+  const page = { path: "components/a.tsx", before: "const a = 1;", after: "const a = 2;" };
+  const run = (after, files = [page]) => verdictNews({ files, before: news(OLD_NEWS), after, readBody: async () => "" }).then(result => result.ok);
+  const bumped = { version: "2027.01.03.1", date: "2027-01-03", lines: ["舊的"] };
+  assert.equal(await run(added()), true, "合法新增首筆");
+  for (const [why, after] of [
+    ["舊首筆升版補日期", news([bumped, OLD_NEWS[1]])], ["舊首筆升版改字", news([{ ...bumped, lines: ["改過"] }, OLD_NEWS[1]])],
+    ["舊首筆升版、底下墊一版湊數", news([{ ...bumped, lines: ["改過"] }, OLD_NEWS[1], { version: "1", date: "2027-01-01", lines: ["墊"] }])],
+    ["照抄舊內容", added({ lines: ["舊的"] })],
+  ]) assert.equal(await run(after), false, why);
+  const only = [{ path: "data/whats-new.json", before: news(OLD_NEWS), after: "" }];
+  for (const [why, after] of [["版本帶字", added({ version: "2027.01.03.bad" })], ["版本是數字", added({ version: 2028 })], ["版本太長", added({ version: "2027".repeat(6) })],
+    ["月日不存在", added({ date: "2027-99-99" })], ["二月三十", added({ date: "2027-02-30" })], ["不是閏年", added({ date: "2027-02-29" })],
+    ["新版沒日期", added({ date: undefined })], ["版本沒比較新", added({ version: "2027.01.02.1" })], ["版本重複", added({ version: "2027.01.02.9" })],
+    ["內容不是陣列", added({ lines: "新的" })], ["內容不是文字", added({ lines: [1] })], ["壞掉的 JSON", "[{"], ["不是陣列", "{}"], ["檔案刪掉", ""]]) {
+    assert.equal(await run(after), false, why); assert.equal(await run(after, only), false, `只改更新內容檔：${why}`);
+  }
+  assert.equal(await run(news([{ ...OLD_NEWS[0], lines: ["修錯字"] }, OLD_NEWS[1]]), only), true, "只修舊版錯字，舊版不必補日期");
+  assert.equal(await run(added({ date: "2028-02-29" }), only), true);
+});
+
+test("更新內容豁免：同一行、括號要閉合、要有實際原因，程式碼區塊和註解裡的不算", () => {
+  const line = value => `- 使用者看得到的改變：${value}`;
+  for (const value of ["無（修 UI）", "無(修 UI)。", "無（只搬檔案 (lib)，畫面一樣）", "無：改型別"]) assert.equal(excused(line(value)), true, value);
+  assert.equal(excused("**使用者看得到的改變：無（修 UI）**"), true);
+  assert.equal(excused(`\`\`\`\n範例\n\`\`\`\n${line("無（修 UI）")}`), true, "程式碼區塊之後照常讀");
+  for (const value of ["無（原因）", "無（**）", "無（……）", "無（修 UI", "無（修 (UI）"]) assert.equal(excused(line(value)), false, value);
+  const good = line("無（修 UI）");
+  for (const body of [`\`\`\`\n${good}\n\`\`\``, `~~~md\n${good}\n~~~`, `\`\`\`\`\n\`\`\`\n${good}\n\`\`\`\``, `\`\`\`\n${good}`, `    ${good}`, `<!--\n${good}\n-->`, `<!--\n${good}`,
+    "使用者看得到的改變：\n無（修 UI）", line("無（\n修 UI）")]) assert.equal(excused(body), false, body);
+  assert.equal(excused(fs.readFileSync(path.join(ROOT, ".github/pull_request_template.md"), "utf8")), false, "範本原樣");
+  const flow = fs.readFileSync(path.join(ROOT, ".github/workflows/check-all.yml"), "utf8");
+  assert.match(flow, /pull_request:\r?\n(?: *#.*\r?\n)* *types: \[opened, synchronize, reopened, edited\]/, "改 PR 說明要重驗");
+});
+
+test("更新內容偵測：斷句換行、字串內容、入口檔算改變；排版和註解不算", () => {
+  const seen = (path, before, after) => visible([{ path, before, after }]).length === 1;
+  for (const [path, before, after] of [
+    ["components/a.tsx", "const A = () => { return <b/>; };", "const A = () => { return\n<b/>; };"],
+    ["lib/a.ts", "function f() { return x; }", "function f() { return\nx; }"],
+    ["components/a.tsx", "const A = <p>甲 {b}</p>;", "const A = <p>甲{b}</p>;"],
+    ["lib/a.ts", "const t = 'a  b';", "const t = 'a b';"], ["lib/a.ts", "const t = `a\nb`;", "const t = `a b`;"],
+    ["styles/a.css", 'a::after { content: "/*A*/"; }', 'a::after { content: "/*B*/"; }'],
+    ["styles/a.css", 'a { content: "x  y"; }', 'a { content: "x y"; }'], ["styles/a.css", "a :hover {}", "a:hover {}"], ["styles/a.css", "a b {}", "ab {}"],
+    ["middleware.ts", 'const e = "請先登入帳號。";', 'const e = "請登入。";'], ["next.config.mjs", "export default { a: 1 };", "export default { a: 2 };"],
+    ["lib/empty.ts", "", "// 新檔"],
+  ]) assert.equal(seen(path, before, after), true, `${path} ${after}`);
+  for (const [path, before, after] of [
+    ["lib/a.ts", "let x=1", "let x = 1"], ["lib/a.ts", "f(a,b);", "f(\n  a, // 甲\n  b\n);"],
+    ["components/a.tsx", "const A = <div><p>甲</p></div>;", "const A = <div>\n  {/* 說明 */}\n  <p>\n    甲\n  </p>\n</div>;"],
+    ["styles/a.css", "a{color:red}", "/* 說明 */\na {\n  color: red;\n}\n"],
+  ]) assert.equal(seen(path, before, after), false, `${path} ${after}`);
+});
+
+test("更新內容：實際跑指令，擋下回 1、放行回 0", () => {
+  const dir = temp("news"), base = temp("news-base");
+  const put = (root, file, text) => { fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true }); fs.writeFileSync(path.join(root, file), text); };
+  const g = (...args) => git(["-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false", "-c", "core.autocrlf=false", ...args], dir);
+  const start = { "data/whats-new.json": news(OLD_NEWS), "lib/a.ts": "let x=1\n", "lib/b.ts": "function f() { return 1; }\n", "styles/a.css": 'a { content: "/*A*/"; }\n', "middleware.ts": 'export const e = "甲";\n' };
+  g("init", "-qb", "main");
+  for (const [file, text] of Object.entries(start)) { put(dir, file, text); put(base, file, text); }
+  g("add", "-A"); g("commit", "-qm", "起點"); const first = g("rev-parse", "HEAD").trim();
+  // 不連網路：把讀 PR 說明換成環境變數
+  const stub = "data:text/javascript,globalThis.fetch=async()=>({ok:true,json:async()=>({body:process.env.BODY})})";
+  const run = (changes, body = "") => {
+    g("reset", "-q", "--hard", first);
+    for (const [file, text] of Object.entries(changes)) put(dir, file, text);
+    g("add", "-A"); g("commit", "-qm", "改");
+    const out = spawnSync(process.execPath, ["--import", stub, path.join(import.meta.dirname, "news.mjs"), "--base", base], { cwd: dir, encoding: "utf8", env: { ...process.env, BODY: body, GITHUB_STEP_SUMMARY: "" } });
+    assert.match(out.stdout, /### 更新內容/, out.stderr);
+    assert.equal(out.status, out.stdout.includes("**擋下**") ? 1 : 0, out.stderr || out.stdout);
+    return out.status;
+  };
+  const page = { "middleware.ts": 'export const e = "乙";\n' }, file = text => ({ "data/whats-new.json": text });
+  assert.equal(run(page), 1, "middleware.ts");
+  assert.equal(run({ ...page, ...file(added()) }), 0, "合法新增首筆");
+  assert.equal(run({ ...page, ...file(news([{ version: "2027.01.03.1", date: "2027-01-03", lines: ["舊的"] }, OLD_NEWS[1]])) }), 1, "舊首筆升版");
+  for (const more of [{ version: "2027.01.03.bad" }, { version: 2028 }, { date: "2027-99-99" }]) assert.equal(run(file(added(more))), 1, JSON.stringify(more));
+  assert.equal(run(file("[{")), 1, "只改更新內容檔但格式錯");
+  assert.equal(run(file(added())), 0);
+  for (const value of ["無（原因）", "無（**）", "無（修 UI"]) assert.equal(run(page, `- 使用者看得到的改變：${value}`), 1, value);
+  assert.equal(run(page, "```\n- 使用者看得到的改變：無（修 UI）\n```"), 1, "程式碼區塊");
+  assert.equal(run(page, "- 使用者看得到的改變：無（修 UI）"), 0);
+  assert.equal(run({ "lib/b.ts": "function f() { return\n1; }\n" }), 1, "return 換行");
+  assert.equal(run({ "styles/a.css": 'a { content: "/*B*/"; }\n' }), 1, "content 字串");
+  assert.equal(run({ "lib/a.ts": "let x = 1\n" }), 0, "純排版");
 });

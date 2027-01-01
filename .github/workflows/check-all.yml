@@ -3,6 +3,8 @@ name: 完整檢查
 # 合併前在「併好最新 main 的樣子」跑一次完整的；main 的必要檢查只認最後的 check-all。
 on:
   pull_request:
+    # edited：改了 PR 說明要重驗，免得通過後把說明拿掉還是綠的
+    types: [opened, synchronize, reopened, edited]
 
 permissions:
   contents: read
@@ -27,7 +29,7 @@ jobs:
       - run: node --test scripts/qa/gate/gate.test.mjs
       - if: always()
         run: git worktree add -q "$RUNNER_TEMP/main" HEAD^1 && node scripts/qa/gate/arch.mjs --base "$RUNNER_TEMP/main"
-      # 改到使用者看得到的東西就要寫更新內容；補了 PR 說明後重跑這一項就會過
+      # 改到使用者看得到的東西就要寫更新內容；改了 PR 說明會自動重跑
       - if: always()
         run: node scripts/qa/gate/news.mjs --base "$RUNNER_TEMP/main"
         env: { GH_TOKEN: "${{ github.token }}", PR: "${{ github.event.pull_request.number }}" }

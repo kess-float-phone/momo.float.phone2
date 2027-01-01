@@ -17,6 +17,40 @@ export function uncomment(file, text) {
   return out + text.slice(at);
 }
 
+/** JSX 的文字照 React 的收法：跨行的縮排和空行不算，同一行裡的空格算 */
+const jsxText = raw => {
+  const lines = raw.split(/\r\n|\n|\r/);
+  return lines.map((line, i) => { const head = i ? line.replace(/^[ \t]+/, "") : line; return i < lines.length - 1 ? head.replace(/[ \t]+$/, "") : head; }).filter(Boolean).join(" ");
+};
+/** 程式的意思：語法樹的形狀加每個字詞。註解和排版不算；字串內容、會改變斷句的換行（return 後換行）算 */
+export function meaning(file, text) {
+  const source = parse(file, text);
+  if (source.parseDiagnostics.length) return text; // 讀不懂就照原文比
+  const walk = node => {
+    if (node.kind >= ts.SyntaxKind.FirstJSDocNode && node.kind <= ts.SyntaxKind.LastJSDocNode) return "";
+    if (node.kind === ts.SyntaxKind.JsxExpression && !node.expression) return ""; // {/* 註解 */}
+    if (node.kind === ts.SyntaxKind.JsxText) { const shown = jsxText(text.slice(node.pos, node.end)); return shown && JSON.stringify(shown); }
+    const inside = node.getChildren(source);
+    if (!inside.length && node.kind !== ts.SyntaxKind.SyntaxList) return `${node.kind}:${JSON.stringify(text.slice(node.getStart(source), node.end))}`;
+    return `${node.kind}(${inside.map(walk).filter(Boolean).join(",")})`;
+  };
+  return walk(source);
+}
+/** 樣式的意思：拿掉註解和排版用的空白；引號和 url() 裡的內容原樣保留 */
+export function cssMeaning(text) {
+  const tokens = text.match(/\/\*[\s\S]*?(?:\*\/|$)|"(?:\\[\s\S]|[^"\\\n])*"?|'(?:\\[\s\S]|[^'\\\n])*'?|url\(\s*[^"'\s)](?:\\[\s\S]|[^\\)])*\)|\\[\s\S]|\s+|[\s\S]/gi) ?? [];
+  const out = [];
+  let gap = false;
+  for (const token of tokens) {
+    if (/^(?:\/\*|\s)/.test(token)) { gap = true; continue; }
+    if (token === "}" && out.at(-1) === ";") out.pop();
+    // 冒號前的空白在選擇器裡有意思（a :hover），只收冒號後面的
+    if (gap && out.length && !/^[{};,:]$/.test(out.at(-1)) && !/^[{};,]$/.test(token)) out.push(" ");
+    out.push(token); gap = false;
+  }
+  return out.join("");
+}
+
 const printer = ts.createPrinter({ removeComments: true });
 const say = (node, source) => printer.printNode(ts.EmitHint.Unspecified, node, source);
 /** 加進去會讓測試少跑、或改掉整個檔怎麼跑的寫法 */

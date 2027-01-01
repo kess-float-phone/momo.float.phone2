@@ -2,6 +2,14 @@
 
 每完成一個功能切片記一段：做了什麼、PR 號、怎麼實測。
 
+## 2027-01-02 更新內容檢查補三個漏洞（分支 Kess/fix-news-gate，基底 d47ae413；未推、未開 PR、未覆核）
+
+- 要實際多一版才算寫了更新內容；版本號、日期不合格的擋，只改 `data/whats-new.json` 也驗。
+- 豁免限同一行、括號閉合、要有實際原因；程式碼區塊不算。改 PR 說明會自動重跑。
+- 偵測改看語法結構（斷句換行、字串內容算改變，排版不算），加上 `middleware.ts`、`next.config.mjs`。
+- 本機 `gate.test.mjs` 18 條過 16 條；另 2 條是這台 Windows 的限制（換行格式、symlink 權限）。型別、繁體檢查過。GitHub 上的實跑未驗。
+- 使用者看得到的改變：無（只改合併前的檢查）。
+
 ## 2027-01-02 小遊戲、陪讀、生配角也不帶私下的事（分支 claude/private-tables-0102；退回點 main 6582f865）
 
 - 沿用同一份過濾 `memory-private-scale.ts`，沒有另寫。送模型的入口（`scripts/qa/prompt-sites.txt`）逐個對過，有兩位以上角色的清單在 PR。
