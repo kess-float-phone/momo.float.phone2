@@ -78,7 +78,7 @@ function history(sessionId: string, lines: string[]) {
 }
 const CHAT = [
     "你家有古董嗎", "沒有。", "隨便聊聊", "嗯。", "今天喝了咖啡", "對。",
-    "我今天去了醫院", "怎麼了？", "听说远空舰队今晚要值夜", "嗯，我在燈室。",
+    "我今天去了醫院", "怎麼了？", "听说北岸灯塔今晚要值夜", "嗯，我在燈室。",
 ];
 const textOf = (m: LLMMessage) => typeof m.content === "string" ? m.content : m.content.map(p => p.type === "text" ? p.text : "").join("");
 

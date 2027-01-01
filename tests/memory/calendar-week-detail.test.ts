@@ -70,17 +70,17 @@ test("自動排：從今天到週日一次排完；已排細、或今天有她�
 
 test("對行程：有關係的人已排的共同事項會帶；跟使用者的約定、細節、沒關係的人不帶", () => {
   saveCharacters([
-    { id: "xia", name: "陸聞川", persona: "站長，副手是許野。" }, { id: "lin", name: "許野", persona: "陸聞川的副手" }, { id: "other", name: "路人甲", persona: "麵包店老闆" },
+    { id: "keeper", name: "陸聞川", persona: "站長，副手是許野。" }, { id: "mate", name: "許野", persona: "陸聞川的副手" }, { id: "other", name: "路人甲", persona: "麵包店老闆" },
   ] as never);
   const plan = (ownerId: string, items: CalendarScheduleItem[]) => saveCalendarWeekPlan({ id: ownerId, ownerType: "character", ownerId, weekStart: "2026-12-21", updatedAt: "", items });
-  plan("lin", [
+  plan("mate", [
     item({ startTime: "08:00", endTime: "08:30", title: "和陸聞川核對補給", location: "燈室", detail: "昨晚聊到的私事" }),
     item({ startTime: "15:00", endTime: "16:00", title: "打籃球", location: "體育館" }),
     item({ startTime: "17:00", endTime: "18:00", title: "寫陸聞川的考績", location: "辦公室" }),
     item({ startTime: "20:00", endTime: "21:00", title: "看電影", kind: "meetup" }),
   ]);
   plan("other", [item({ title: "烤麵包" })]);
-  const text = buildRelatedScheduleLines("xia", "2026-12-21", DATES, "小妹").join("\n");
+  const text = buildRelatedScheduleLines("keeper", "2026-12-21", DATES, "小妹").join("\n");
   assert.match(text, /2026-12-24 08:00-08:30 許野：和陸聞川核對補給 @燈室/);
   // 沒有明確寫一起的只給時段
   assert.match(text, /15:00-16:00 許野：忙/);

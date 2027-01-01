@@ -8,8 +8,8 @@ const msg = (id: string, role: "user" | "assistant", content: string, innerMonol
   id, sessionId: "s1", role, content, createdAt: `2026-12-23T15:${id.padStart(2, "0")}:00.000Z`, innerMonologue,
 } as ChatMessage);
 
-const prev = "聽到她連隔壁店長都搬出來催了，嘴角壓都壓不下去。隔著一整條河的距離，還有人惦記著替我留靠窗的位子，我還能抱怨什麼。";
-const history = [msg("1", "user", "快點開店啦"), msg("2", "assistant", "好好好", prev), msg("3", "user", "靠窗的位子只留給你")];
+const prev = "外套才穿到一半就被問熱水壺在哪，明明就放在流理臺上。等一下先去買檸檬，再把上次提過的攝影集一起帶回去，下午應該來得及。";
+const history = [msg("1", "user", "熱水壺不見了"), msg("2", "assistant", "好好好", prev), msg("3", "user", "找到了，被鍋蓋擋住")];
 
 test("內心跟上一輪一字不差（含空白、標點差異）視為照抄", () => {
   assert.equal(isRepeatedInnerThought(prev, history), true);
@@ -17,7 +17,7 @@ test("內心跟上一輪一字不差（含空白、標點差異）視為照抄",
 });
 
 test("內心有重寫就不算照抄；沒有舊內心也不算", () => {
-  assert.equal(isRepeatedInnerThought("她說位子只留給我，這下……再遠也得趕過去。", history), false);
+  assert.equal(isRepeatedInnerThought("原來是鍋蓋擋住的。檸檬還是要買，晚一點再出門。", history), false);
   assert.equal(isRepeatedInnerThought(prev, [msg("1", "user", "嗨")]), false);
   assert.equal(isRepeatedInnerThought("", history), false);
 });

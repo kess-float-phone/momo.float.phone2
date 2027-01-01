@@ -18,7 +18,7 @@ SOURCE = Path("/usr/share/fonts/opentype/noto")
 LIMIT = 150_000
 # Visible labels on the home screen and in the appearance editor, including
 # punctuation, date characters and less frequent characters used in names.
-CORE = """丁凱、張鵬許野周廷南程思建換權頻齊日月年週一二三四五六聊天手記音樂曆查機購物閱讀在場共創遊戲應用市小紅書
+CORE = """、林書周文齊程建南張思換權頻齊日月年週一二三四五六聊天手記音樂曆查機購物閱讀在場共創遊戲應用市小紅書
 棲所劇情漫卷冒險築境工坊資源集現實橋獨家特調包裹熱點脆世界專注帳背單字時光信攻略本夢設定主題庫角色☁°｡
 選圖外觀桌面裝扮布示元件狀態列文與介預變數匯入出恢復細線·無底板盤景儲存切管理自義全域樣式備份遷移重置案
 風格原始霧彩墨純材質透明玻璃磨砂大粗片標沿訂，其他套。可「」上傳或貼網址描邊陰影輪廓寬度不強暮動效型體黑
