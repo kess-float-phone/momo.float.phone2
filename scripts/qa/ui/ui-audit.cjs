@@ -6,6 +6,7 @@
 //   npm run check:ui -- --changed        只量這次改到的（改共用元件會帶到所有用到它的 App）
 //   npm run check:ui -- --app story,game 只量這幾個
 //   npm run check:ui -- --app settings --only 通知   路徑裡有這幾個字的才量
+//   npm run check:ui -- --shard 1/4         分四台跑，這是第一台（PR 自動檢查用）
 //   npm run check:ui -- --url http://localhost:3418  用已經開著的網站（要有 /qa-preview），不打包
 //
 // 量什麼、多少算錯寫在 in-page.js 和這裡的 LIMIT。失敗的印在最後；程式判斷不了的列在「要人看」，不算通過。
@@ -44,7 +45,11 @@ function plan() {
   for (const id of ids) { if (!APPS[id]) throw new Error(`沒有這個 App：${id}`);
     for (const p of APPS[id].paths) jobs.push({ app: id, path: p, set: "" });
     if (id !== "chat" && id !== "gallery") for (const set of Object.keys(SETS)) for (const p of [...SETS[set], ...(EXTRA[set]?.[id] ?? [])]) jobs.push({ app: id, path: p, set }); }
-  return value("only") ? jobs.filter(job => `${job.set} ${job.path}`.includes(value("only"))) : jobs;
+  const picked = value("only") ? jobs.filter(job => `${job.set} ${job.path}`.includes(value("only"))) : jobs, [part, parts] = (value("shard") ?? "1/1").split("/").map(Number);
+  if (parts < 2) return picked;
+  // 分幾台機器跑：同一個 App、同一份資料每 8 頁一包，輪流發
+  const packs = []; for (const job of picked) { const last = packs.at(-1), key = `${job.set}|${job.app}`; if (last?.key === key && last.list.length < 8) last.list.push(job); else packs.push({ key, list: [job] }); }
+  return packs.filter((_, i) => i % parts === part - 1).flatMap(pack => pack.list);
 }
 
 // ── 一個工人：開瀏覽器量分到的那幾頁 ──

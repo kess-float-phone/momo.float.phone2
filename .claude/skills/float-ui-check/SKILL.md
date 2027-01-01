@@ -26,6 +26,38 @@ description: 改 Float 任何畫面、檢查介面、或專案負責人指出哪
 - 標題後面不墊底板。同類的設定放在一起。動態照每頁內容決定，不要全部翻頁。
 - 新畫面也要能被美化包改到。不拿別的 App 或糯米的程式碼、文字、圖來用。
 
+## 2.5 新增或修改介面：只用現成的
+標準只有一份，在 `styles/tokens.css`（字級、字重、行高、按鈕高度、標題列、彈窗、間距）和 `styles/components.css`。元件在 `components/ui/`。禁止另寫近似的數值、複製一份元件、用行內樣式或更高的權重蓋過去；真的缺一種變體，就加在共用元件裡，並補到展示頁。
+
+| 要做什麼 | 用什麼 |
+| --- | --- |
+| 一列設定（開關、進下一頁、一筆資料） | `SettingRow`，只給文字、資料和要做的事 |
+| 按鈕 | `Button`；自己一排是大的，列裡、彈窗底部自動是小的，或加 `ui-btn-small` |
+| 一筆資料的編輯、刪除 | `RowMenu`（「⋯」），或 `SettingRow` 的 `menu` |
+| 標題列、返回、右上角 | `PageShell`、`BackIcon`、`HeaderAction`（最多一顆） |
+| 確認、表單、底部面板 | `ConfirmDialog`、`ContentDialog`、`BottomSheet` |
+| 空白、提示、標籤 | `EmptyState`、`Alert`、`Tag`、`StatusTag` |
+
+固定位置：
+- 返回在左上。右上最多一顆，兩件事以上收進選單。
+- 一列右邊的順序：目前的值、按鈕、「⋯」、開關。開關一定最右，最多三個。刪除收進「⋯」，要先問；會一起刪掉別的就說清楚幾個。
+- 彈窗底部：取消在左，主要動作在右。底部面板：關閉在左上，完成在右上。
+- 開關、選項按了馬上生效；要打字的按儲存才生效；刪除、清空、覆蓋先問。
+
+字的用途固定：頁面標題 `--text-page`、彈窗標題 `--text-dialog`、區塊標題 `--text-section`、清單主文字 `--text-row`、說明 `--text-hint`、按鈕 `--text-button`，其他照 `tokens.css` 的註解。大小合法但用錯用途，一樣算錯。
+
+各 App（劇情、日記、信、遊戲…）可以有自己的紙張、字體、顏色、圓角；字級、按鈕高度、留白、位置照共用的。
+
+改共用樣式先看展示頁：`npm run dev` 後開 `/ui-gallery`，所有元件、狀態、長短文字都在同一頁。
+
+## 2.6 自動檢查
+- 改完先跑 `node scripts/qa/ui-rules.cjs --check` 和 `node scripts/qa/type-scale.cjs --check`（幾秒）。
+- 再跑 `npm run check:ui -- --changed`：打包後用假資料，真的開、真的點、真的量這次影響到的 App；改到共用樣式會自動量全部。平時只想看幾頁用 `--app settings --only 通知`。
+- 報告在 `output/ui-audit.md`，只列異常、數字、位置、沒走到的頁。「要人看」要自己開起來看過，不算通過。
+- 新頁面、新彈窗要在 `scripts/qa/ui/pages.cjs` 補一條路徑；新資料在 `scripts/qa/seed-page.tsx` 補。
+- 每修一種問題，就在 `ui-rules.cjs`（看得出來的寫法）或 `in-page.js`（畫出來才知道的）加一條判斷，並在 `tests/memory/ui-rules.test.ts` 留一條修正前會失敗的測試。禁止放寬標準、加長例外清單或跳過測試來過關。
+- PR 會自動跑「介面檢查」，`check-ui` 沒過就不能合併。
+
 ## 3. 用程式量
 320 和 390 寬、淺色和深色，內頁和彈出視窗都要。寫下數字，沒過就先修。
 
