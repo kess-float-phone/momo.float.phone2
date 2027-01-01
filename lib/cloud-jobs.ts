@@ -6,8 +6,11 @@ import { hydrateChatStorage, isChatStorageHydrated, loadChatSessions, type ChatS
 import { isCharacterGone } from "./gone";
 import { loadIdleReconnectRules } from "./idle-reconnect-storage";
 import { kvGet, kvSet, registerKvMigration } from "./kv-db";
+import { loadMenstrualConfig, periodCareIds } from "./menstrual-storage";
 import { isPersonalPushCloudActive, pushJobsFetch, readPersonalPushTable } from "./personal-push-cloud";
 import { isOnlyPushDevice, peekAccountPushSubscribed } from "./push-client";
+import { isRandomVisitOn } from "./random-visits-store";
+import { isSaidWakeOn } from "./said-wake-store";
 import { loadTimedWakeSchedules, removeTimedWakeSchedule } from "./timed-wake-storage";
 
 /** 只跟這台裝置有關，不進備份：還原到另一台時不能把那台當成這台 */
@@ -142,8 +145,8 @@ export function currentRoomOf(characterId: string): ChatSession | undefined {
 function stillWanted(key: string): boolean {
   const [kind, id] = key.split(":"), room = (sessionId: string) => loadChatSessions().some(item => item.id === sessionId);
   if (kind === "idle") { const rule = loadIdleReconnectRules().find(item => item.id === id); return Boolean(rule && !isCharacterGone(rule.characterId) && room(rule.sessionId)); }
-  if (kind === "timedwake") { const wake = loadTimedWakeSchedules().find(item => item.id === id); return Boolean(wake && !wake.cancelled && !isCharacterGone(wake.characterId) && room(wake.sessionId)); }
-  if (kind === "periodcare") return !isCharacterGone(id) && Boolean(currentRoomOf(id));
+  if (kind === "timedwake") { const wake = loadTimedWakeSchedules().find(item => item.id === id); if (wake?.source === "said" && !isSaidWakeOn(wake.characterId) || wake?.source === "random" && !isRandomVisitOn(wake.characterId)) return false; return Boolean(wake && !wake.cancelled && !isCharacterGone(wake.characterId) && room(wake.sessionId)); }
+  if (kind === "periodcare") return !isCharacterGone(id) && Boolean(currentRoomOf(id)) && periodCareIds(loadMenstrualConfig()).includes(id);
   if (kind === "followup" || kind === "reply") return room(id);
   return true;
 }

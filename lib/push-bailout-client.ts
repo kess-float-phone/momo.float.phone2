@@ -26,6 +26,7 @@ import {
     hasMenstrualPeriodCareTriggered,
     loadMenstrualConfig,
     loadMenstrualRecords,
+    periodCareIds,
 } from "./menstrual-storage";
 import { wakeIntentText } from "./plan-wakes";
 import { loadTimedWakeSchedules, type TimedWakeSchedule } from "./timed-wake-storage";
@@ -714,7 +715,7 @@ export async function armPeriodCareBailouts(onlyCharacterId?: string): Promise<v
                     triggerKey: `periodcare:${session.contactId}:${event.cycleKey}`,
                     kind: "timed_task",
                     characterId: session.contactId,
-                    stillFresh: fresh,
+                    stillFresh: () => fresh() && periodCareIds(loadMenstrualConfig()).includes(session.contactId),
                     executeAtMs,
                     request,
                     notifyTitle: characterName,

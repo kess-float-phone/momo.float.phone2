@@ -7,7 +7,7 @@ const KEEP_DONE = 200;
 
 /** 來過、或她在清單刪掉的那一句：不再記一次。came＝真的來了 */
 export type SaidWakeDone = { messageId: string; sessionId: string; at: number; came?: true };
-type Store = { off?: string[]; done?: SaidWakeDone[] };
+type Store = { off?: string[]; on?: string[]; done?: SaidWakeDone[] };
 
 function read(): Store {
   try {
@@ -16,13 +16,13 @@ function read(): Store {
   } catch { return {}; }
 }
 const write = (change: Partial<Store>): void => kvSet(SAID_WAKE_KEY, JSON.stringify({ ...read(), ...change }));
-const offIds = (): string[] => { const { off } = read(); return Array.isArray(off) ? off.filter((id): id is string => typeof id === "string") : []; };
+const list = (name: "off" | "on"): string[] => { const saved = read()[name]; return Array.isArray(saved) ? saved.filter((id): id is string => typeof id === "string") : []; };
 
-/** 沒關過就是開 */
-export const isSaidWakeOn = (characterId: string): boolean => !offIds().includes(characterId);
+/** 新角色和現有角色都有明確的值（proactive-defaults）；沒有的只剩舊備份還原的，照舊當作開 */
+export const isSaidWakeOn = (characterId: string): boolean => !list("off").includes(characterId);
 export function setSaidWakeOn(characterId: string, on: boolean): void {
-  const rest = offIds().filter(id => id !== characterId);
-  write({ off: on ? rest : [...rest, characterId] });
+  const without = (name: "off" | "on") => list(name).filter(id => id !== characterId);
+  write(on ? { off: without("off"), on: [...without("on"), characterId] } : { off: [...without("off"), characterId], on: without("on") });
 }
 export function saidWakeDone(): SaidWakeDone[] {
   const { done } = read();

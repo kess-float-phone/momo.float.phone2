@@ -2,6 +2,16 @@
 
 每完成一個功能切片記一段：做了什麼、PR 號、怎麼實測。
 
+## 2027-01-01 「主動功能」新角色預設全關（分支 claude/project-thread-fiaxaq；退回點 main 6f9e1b9e）
+
+- 主責：Claude。不多打 API。只有「自動整理記憶」和「沒回時追著傳」維持預設開。
+- 認新角色只有一處：`saveCharacters` 存的時候出現新編號，就把每一項寫成關（`lib/proactive-defaults.ts`）。手動、AI 生成、匯入單張、整包、配角、助手、資源集市都經過這裡。生成或匯入配角時她自己勾「自動發朋友圈」的照她的。
+- 舊設定是「全部」的（朋友圈 `autoPostDefaultOn`、日記名單空白）也不把新角色算進去。
+- 現有角色：打開 Float 時把現在的樣子寫成明確的開或關（`lib/proactive-settle.ts`），寫入前後各讀一次，不一樣就整份放回去。寫過就不再做。覆蓋匯入沿用原本的編號，開關不動。
+- 從舊備份還原、沒有紀錄的角色照舊當作開，下次打開時寫明。
+- 關掉經期關心會撤掉雲端排好的；打開 Float 對一次時，關著的「說了晚點就會來」「隨機找你」「經期關心」也撤。
+- 測試 `proactive-defaults`、`cast-package`、`cloud-jobs`、`npc-import`。測試用的 `newChar` 改成早就在的角色。真機、真的雲端未測。
+
 ## 2027-01-01 通知跳了，聊天室沒有（分支 claude/project-thread-fiaxaq；退回點 main ced0171d）
 
 - 主責：Claude。不多呼叫模型；重排序同一題剛問過就用那次的結果。
