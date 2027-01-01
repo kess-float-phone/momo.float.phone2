@@ -312,7 +312,7 @@ export function UserProfilePanel({ onClose, className }: UserProfilePanelProps) 
                         <div className="flex flex-col flex-1 justify-center gap-2">
                             {/* Top Row: Name and Identity Badge */}
                             <div className="flex items-center justify-between w-full mb-0.5">
-                                <div className="ts-22 text-[var(--c-text-title)] leading-none truncate">{identity?.name || "未設定身份"}</div>
+                                <div className="ts-20 text-[var(--c-text-title)] leading-none truncate">{identity?.name || "未設定身份"}</div>
                                 <div className="flex items-center gap-1.5 ts-11 bg-black/5 dark:bg-white/10 px-2 py-0.5 rounded-full shrink-0 text-[var(--c-text)] opacity-80">
                                     <span className="w-1.5 h-1.5 rounded-full bg-blue-400 inline-block" />
                                     手機線上
@@ -341,7 +341,7 @@ export function UserProfilePanel({ onClose, className }: UserProfilePanelProps) 
                         <div className="relative flex items-start justify-between gap-4">
                             <div>
                                 <div className="ts-11 opacity-70 tracking-[0.18em] uppercase">實際餘額</div>
-                                <div className="user-profile-balance ts-30 mt-2">{walletSummary.totalLabel}</div>
+                                <div className="user-profile-balance ts-20 mt-2">{walletSummary.totalLabel}</div>
                             </div>
                             <span className="ts-11 opacity-70 tracking-[0.18em] shrink-0">{walletSummary.cardCount} 張銀行卡</span>
                         </div>

@@ -859,7 +859,7 @@
   color: rgba(255, 255, 255, 0.85);
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 10px;
-  font-size: calc(14px*var(--app-text-scale,1));
+  font-size: calc(var(--type-body)*var(--app-text-scale,1));
   outline: none;
   box-sizing: border-box;
 }

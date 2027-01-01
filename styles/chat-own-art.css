@@ -21,9 +21,6 @@
 /* 紅包、貼圖、照片這些外層也掛著泡泡的 class，本來就是透明的，使用者替泡泡鋪的底不要跑到這裡；自己寫 !important 的照使用者的 */
 .chat-room-wrapper[data-own]:not(#_) > .page-body .chat-bubble-media.chat-bubble-media.chat-bubble-media { background: transparent !important; &:not(.chat-bubble-music-share) { box-shadow: none !important; } }
 
-/* 標題列浮在訊息上面：自訂 CSS 改了訊息區的留白（內建範例就有）時，最上面還是要讓出標題列，不然「載入更早」會被壓住按不到 */
-.chat-room-wrapper[data-room-own]:not(#_) > .page-body { padding-top: calc(var(--page-header-safe-top, 48px) + var(--page-header-content-height, 42px)) !important; }
-
 /* ── 卡片和對方的泡泡：設了卡片色、只設字色（墊亮或墊暗）、或整間換了底 ── */
 .chat-room-wrapper[data-room-back="dark"]:not(#_) { --ink: var(--back-ink); --plate: rgb(255 255 255 / 66%); }
 .chat-room-wrapper[data-room-back="light"]:not(#_) { --ink: var(--back-ink); --plate: rgb(255 255 255 / 13%); }
@@ -86,6 +83,7 @@
   &, & > * {
     --room-note: var(--soft);
     --room-name: var(--soft);
+    --role-glass: initial;
     --room-note-shadow: none;
     --room-heart: color-mix(in srgb, #e0365c 70%, var(--back-ink));
     --room-pill: color-mix(in srgb, var(--back-ink) 8%, transparent);

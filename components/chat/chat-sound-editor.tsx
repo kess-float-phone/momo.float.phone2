@@ -82,7 +82,7 @@ export function ChatSoundSourceEditor({ config, emptyHint, canPreview, onPatch, 
             <div className="chat-sound-editor-row">
                 <span className="chat-sound-or">或</span>
                 <input
-                    className="ui-input flex-1 h-8 ts-12"
+                    className="ui-input flex-1"
                     placeholder="音訊網址（mp3、wav）"
                     value={urlDraft ?? (config.sourceType === "url" ? config.value || "" : "")}
                     onChange={event => setUrlDraft(event.target.value)}

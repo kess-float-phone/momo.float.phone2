@@ -5,7 +5,9 @@
 import { useEffect, useState } from "react";
 import { hydrateKvDb, kvSet } from "@/lib/kv-db";
 import { createCharacter, loadCharacters, saveCharacters } from "@/lib/character-storage";
-import { loadApiConfigs, saveApiConfigs, loadBindingConfig, saveBindingConfig } from "@/lib/settings-storage";
+import { loadApiConfigs, saveApiConfigs, loadBindingConfig, saveBindingConfig, createWorldBook, saveWorldBooks, createRegexGroup, loadRegexes, saveRegexes, saveVoiceConfigs, saveUserIdentities } from "@/lib/settings-storage";
+import { saveWorldBookGroups } from "@/lib/worldbook-groups";
+import { saveMemoryEntry } from "@/lib/memory-storage";
 import { loadChatSessions, saveChatSessions, pushChatMessage } from "@/lib/chat-storage";
 import * as cc from "@/lib/cocreate-storage";
 import * as xhs from "@/lib/xiaohongshu-storage";
@@ -48,9 +50,22 @@ export default function QaPreview() {
     saveApiConfigs([...loadApiConfigs(), { id: "qa_api", name: "QA", provider: "openai", apiKey: "x", baseUrl: "http://127.0.0.1:9/v1", defaultModel: "x" } as never]);
     const bc = loadBindingConfig();
     saveBindingConfig({ ...bc, globalDefaults: { ...bc.globalDefaults, apiConfigId: "qa_api" } });
-    saveChatSessions([...loadChatSessions(), { id: "qa_a", contactId: a.id, unreadCount: 0, updatedAt: iso, isPinned: false }, { id: "qa_b", contactId: b.id, unreadCount: 2, updatedAt: iso, isPinned: false }] as never);
+    saveChatSessions([...loadChatSessions(), { id: "qa_a", contactId: a.id, unreadCount: 0, updatedAt: iso, isPinned: false }, { id: "qa_b", contactId: b.id, unreadCount: 2, updatedAt: iso, isPinned: false },
+      { id: "qa_g", contactId: "qa_g", isGroup: true, groupName: "三人群", participantIds: [a.id, b.id, c.id], groupOwnerId: a.id, groupAdminIds: [b.id], unreadCount: 0, updatedAt: iso, isPinned: false },
+      { id: "qa_h", contactId: "qa_h", isGroup: true, groupName: "桌布群", participantIds: [a.id, b.id], groupOwnerId: a.id, groupAdminIds: [b.id], unreadCount: 0, updatedAt: iso, isPinned: false, backgroundImage: `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="390" height="844"><linearGradient id="g"><stop stop-color="#fff"/><stop offset="1" stop-color="#123"/></linearGradient><rect width="390" height="844" fill="url(#g)"/></svg>')}` }] as never);
+    for (const [id, list] of [["qa_g", [a, b, c]], ["qa_h", [a, b]]] as const) for (const who of list) pushChatMessage({ sessionId: id, role: "assistant", senderCharacterId: who.id, senderName: who.name, content: "早點睡。" } as never);
     pushChatMessage({ sessionId: "qa_a", role: "assistant", content: "早點睡。" } as never);
     pushChatMessage({ sessionId: "qa_a", role: "user", content: "你睡了嗎" } as never);
+    // 世界書：三種分組列（有書、沒有書、未分組兩本以上）；收起來，列才會排在一起
+    await step("settings", () => {
+      saveWorldBookGroups(["自己放的", "空的分組", "路人"].map((name, i) => ({ id: `wg${i}`, name, enabled: i !== 2, createdAt: now, collapsed: i !== 2 })));
+      const entry = (k: string) => ({ uid: k, key: k, content: T, comment: k, use_regex: false, disable: false, constant: false, position: "before_char", insertion_order: 100 });
+      saveWorldBooks(lots([["城市", "wg0"], ["學校", "wg0"], ["鄰居", "wg2"], ["雨季", ""], ["很長很長的世界書名字長到一定會被切掉", ""]].map(([name, groupId], i) => ({ ...createWorldBook(name), id: `wb${i}`, groupId: groupId || undefined, enabled: i !== 3, entries: [entry("咖啡"), entry("雨")] }))) as never);
+      saveRegexes([...loadRegexes(), { ...createRegexGroup("去掉括號"), rules: [{ id: "rx1", scriptName: "括號", findRegex: "a", replaceString: "b", disabled: false, placement: [2] }] }, { ...createRegexGroup("空的正則組"), id: "rx_b" }] as never);
+      saveVoiceConfigs(["語音甲", "很長名字的語音方案備用"].map((name, i) => ({ id: `v${i}`, name, provider: "minimax", apiKey: "x", defaultVoice: "a", enableSTT: false, enableTTS: true })) as never);
+      saveUserIdentities(["平常的我", "工作的我"].map((name, i) => ({ id: `id${i}`, name, bio: i ? "" : T, gender: "保密", age: "", occupation: "", customSettings: "" })) as never);
+    });
+    await step("memory", async () => { for (let i = 0; i < (many ? 60 : 6); i++) await saveMemoryEntry({ id: `mem${i}`, characterId: a.id, sourceApp: "chat", type: i ? "long_term" : "core", content: T.slice(0, 20 + i * 5), importance: .5, createdAt: new Date(now - i * 864e5).toISOString(), updatedAt: iso } as never); });
     await step("cocreate", () => {
       const s = cc.createCoCreateSession("雨季的信", a.id);
       const ch = (i: number) => ({ id: `ch${i}`, num: String(i), title: `第${i}章的名字`, titleEn: "Chapter", words: 1200 * i, content: T.repeat(8), summary: T, createdAt: iso, updatedAt: iso, ...(i === 1 ? { archivedAt: iso } : {}) });
@@ -112,6 +127,11 @@ export default function QaPreview() {
       tools.saveMcpServers([...tools.loadMcpServers(), tools.createMcpServer("筆記伺服器", "https://example.com/mcp")]);
     });
     await step("bots", () => { addLineBot({ characterId: a.id, channelAccessToken: "x", enabled: true }); addLineBot({ characterId: b.id, channelAccessToken: "y", enabled: false }); addWeixinBot({ characterId: a.id, botToken: "x", enabled: true }); addWeixinBot({ characterId: b.id, botToken: "y", enabled: false }); });
+    await step("proactive", () => kvSet("float_proactive_log_v1", JSON.stringify(lots([
+      { id: "p1", at: new Date(now - 36e5).toISOString(), kind: "random_visit", characterId: a.id, placed: true },
+      { id: "p2", at: new Date(now - 72e5).toISOString(), kind: "idle_wake", characterId: b.id, placed: true, note: "原本的聊天刪掉了，放進現在的" },
+      { id: "p3", at: new Date(now - 864e5).toISOString(), kind: "user_timed_wake", characterId: "gone", placed: false, note: "角色已經刪掉，收掉了" },
+    ]))));
     // 擁有者自己的 Float 才有「記憶測驗」，也放一份上次的結果
     if (many) await step("exam", () => {
       kvSet("float_update_state_v1", JSON.stringify({ repo: `${SOURCE.owner}/${SOURCE.repo}` }));

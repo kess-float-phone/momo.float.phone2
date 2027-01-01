@@ -306,7 +306,7 @@
 
 .cocreate-people strong {
   font-family: var(--cc-serif);
-  font-size: calc(12.6px * var(--cc-k) * var(--app-text-scale, 1));
+  font-size: calc(var(--type-help) * var(--app-text-scale, 1));
   font-weight: 400;
   letter-spacing: .09em;
   line-height: 1.4;
@@ -325,7 +325,7 @@
   gap: 7px;
   flex: 0 0 auto;
   color: var(--cc-muted);
-  font-size: calc(11.6px * var(--cc-k) * var(--app-text-scale, 1));
+  font-size: calc(var(--type-note) * var(--app-text-scale, 1));
   font-style: normal;
   letter-spacing: .04em;
 }
@@ -415,7 +415,7 @@
   background: transparent;
   color: var(--cc-muted);
   font-family: var(--cc-serif);
-  font-size: calc(14.9px * var(--cc-k) * var(--app-text-scale, 1));
+  font-size: calc(var(--type-body) * var(--app-text-scale, 1));
   letter-spacing: .04em;
 }
 
@@ -451,7 +451,7 @@
   min-width: 0;
   overflow: hidden;
   color: var(--cc-muted);
-  font: var(--float-weight, 400) calc(11.6px * var(--cc-k) * var(--app-text-scale, 1))/1.6 var(--cc-serif);
+  font: var(--float-weight, 400) calc(var(--type-help) * var(--app-text-scale, 1))/1.6 var(--cc-serif);
   letter-spacing: .04em;
   text-align: right;
   text-overflow: ellipsis;
@@ -550,7 +550,7 @@
   display: block;
   color: var(--cc-title);
   font-family: var(--cc-serif);
-  font-size: calc(12.6px * var(--cc-k) * var(--app-text-scale, 1));
+  font-size: calc(var(--type-help) * var(--app-text-scale, 1));
   letter-spacing: .04em;
   line-height: 1.7;
   -webkit-text-stroke-width: 0;
@@ -562,7 +562,7 @@
   margin: 0;
   color: var(--cc-title);
   font-family: var(--cc-serif);
-  font-size: calc(24.3px * var(--cc-k) * var(--app-text-scale, 1));
+  font-size: calc(var(--type-number) * var(--app-text-scale, 1));
   font-weight: 400;
   letter-spacing: .1em;
   line-height: 1.5;
@@ -657,7 +657,7 @@
   min-width: 0;
   overflow: hidden;
   font-family: var(--cc-serif);
-  font-size: calc(13.2px * var(--cc-k) * var(--app-text-scale, 1));
+  font-size: calc(var(--type-help) * var(--app-text-scale, 1));
   font-weight: 400;
   letter-spacing: .08em;
   text-overflow: ellipsis;
@@ -758,7 +758,7 @@
 .cocreate-markdown {
   color: var(--cc-ink);
   font-family: var(--cc-serif);
-  font-size: calc(17.3px * var(--cc-k) * var(--app-text-scale, 1));
+  font-size: calc(var(--type-title) * var(--app-text-scale, 1));
   line-height: var(--cc-line);
   letter-spacing: .135em;
   overflow-wrap: anywhere;
@@ -767,7 +767,7 @@
 .cocreate-block-ai .cocreate-markdown {
   color: var(--cc-ai);
   font-family: var(--cc-hand);
-  font-size: calc(19.5px * var(--cc-k) * var(--app-text-scale, 1));
+  font-size: calc(var(--type-large) * var(--app-text-scale, 1));
   letter-spacing: .0125em;
   top: var(--cc-hand-shift);
   position: relative;
@@ -776,7 +776,7 @@
 
 .cocreate-block[data-mode="discuss"] .cocreate-markdown {
   font-family: var(--cc-serif);
-  font-size: calc(15.4px * var(--cc-k) * var(--app-text-scale, 1));
+  font-size: calc(var(--type-body) * var(--app-text-scale, 1));
   letter-spacing: .04em;
   top: 0;
   -webkit-text-stroke-width: 0;
@@ -1054,7 +1054,7 @@
   -webkit-line-clamp: 8;
   overflow: hidden;
   font-family: var(--cc-serif);
-  font-size: calc(17.3px * var(--cc-k) * var(--app-text-scale, 1));
+  font-size: calc(var(--type-title) * var(--app-text-scale, 1));
   letter-spacing: .135em;
   line-height: var(--cc-line);
   overflow-wrap: anywhere;
@@ -1100,7 +1100,7 @@
 .cocreate-blank strong {
   display: block;
   font-family: var(--cc-serif);
-  font-size: calc(18px * var(--cc-k) * var(--app-text-scale, 1));
+  font-size: calc(var(--type-title) * var(--app-text-scale, 1));
   font-weight: 400;
   letter-spacing: .06em;
   line-height: var(--cc-row);
@@ -1111,7 +1111,7 @@
   text-wrap: balance;
   padding: 0 10px;
   color: var(--cc-muted);
-  font-size: calc(14px * var(--cc-k) * var(--app-text-scale, 1));
+  font-size: calc(var(--type-body) * var(--app-text-scale, 1));
   line-height: var(--cc-row);
 }
 
@@ -1156,7 +1156,7 @@
 .cocreate-mode-toggle button {
   min-width: max(calc(37.4px * var(--cc-k)), calc(45px - 11px * var(--cc-k)));
   padding: 0 calc(6px * var(--cc-k));
-  font-size: calc(12.2px * var(--cc-k) * var(--app-text-scale, 1));
+  font-size: calc(var(--type-help) * var(--app-text-scale, 1));
 }
 
 .cocreate-mode-toggle button::after {
@@ -1189,7 +1189,7 @@
   background: transparent;
   color: var(--cc-accent-ink);
   font-family: var(--cc-serif);
-  font-size: calc(12.2px * var(--cc-k) * var(--app-text-scale, 1));
+  font-size: calc(var(--type-help) * var(--app-text-scale, 1));
   letter-spacing: .05em;
 }
 
@@ -1220,7 +1220,7 @@
 
 .cocreate-input-row {
   display: grid;
-  grid-template-columns: calc(43px * var(--cc-k)) minmax(0, 1fr) calc(48px * var(--cc-k));
+  grid-template-columns: var(--tap) minmax(0, 1fr) calc(var(--tap) + 4px);
   align-items: end;
   border: 1px solid var(--cc-field-edge);
   border-radius: calc(12px * var(--cc-k));
@@ -1245,7 +1245,7 @@
 
 /* 字放大輸入，提示字照設計圖的大小（輸入框小於 16px 時 iPhone 會把整頁放大） */
 .cocreate-app .cocreate-input-row textarea::placeholder {
-  font-size: calc(13.7px * var(--cc-k) * var(--app-text-scale, 1));
+  font-size: calc(var(--type-help) * var(--app-text-scale, 1));
   letter-spacing: .08em;
 }
 
@@ -1258,18 +1258,12 @@
   display: grid;
   place-items: center;
   width: 100%;
-  height: calc(37px * var(--cc-k));
+  height: var(--tap);
   padding: 0;
   border: 0;
   background: transparent;
   color: var(--cc-ink);
   position: relative;
-}
-
-.cocreate-input-row button::after {
-  content: "";
-  position: absolute;
-  inset: -5px -3px;
 }
 
 .cocreate-app .cocreate-send {
@@ -1323,7 +1317,7 @@
 
 .cocreate-work-text > strong {
   font-family: var(--cc-serif);
-  font-size: calc(18px * var(--cc-k) * var(--app-text-scale, 1));
+  font-size: calc(var(--type-title) * var(--app-text-scale, 1));
   font-weight: 400;
   letter-spacing: .07em;
   line-height: 1.5;
@@ -1333,7 +1327,7 @@
 .cocreate-work-text > span {
   color: var(--cc-muted);
   font-family: var(--cc-serif);
-  font-size: calc(14.4px * var(--cc-k) * var(--app-text-scale, 1));
+  font-size: calc(var(--type-body) * var(--app-text-scale, 1));
   line-height: 1.6;
   overflow-wrap: anywhere;
   letter-spacing: .03em;
@@ -1551,7 +1545,7 @@
 
 .cocreate-cast-head strong {
   font-family: var(--cc-serif);
-  font-size: calc(18px * var(--cc-k) * var(--app-text-scale, 1));
+  font-size: calc(var(--type-title) * var(--app-text-scale, 1));
   font-weight: 400;
   letter-spacing: .05em;
 }
@@ -1586,7 +1580,7 @@
 .cocreate-cast-card p,
 .cocreate-dossier {
   margin: 6px 0 0;
-  font-size: calc(15.6px * var(--cc-k) * var(--app-text-scale, 1));
+  font-size: calc(var(--type-body) * var(--app-text-scale, 1));
   line-height: 1.75;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
@@ -1678,7 +1672,7 @@
 .cocreate-chapter-main strong {
   display: block;
   font-family: var(--cc-serif);
-  font-size: calc(17.3px * var(--cc-k) * var(--app-text-scale, 1));
+  font-size: calc(var(--type-title) * var(--app-text-scale, 1));
   font-weight: 400;
   letter-spacing: .07em;
   line-height: 1.55;
@@ -1753,7 +1747,7 @@
   margin: 0 var(--cc-rule-right) 18px calc(var(--cc-text-left) - 8.2px);
   outline: none;
   color: var(--cc-muted);
-  font-size: calc(14px * var(--cc-k) * var(--app-text-scale, 1));
+  font-size: calc(var(--type-body) * var(--app-text-scale, 1));
   line-height: 1.75;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
@@ -1817,7 +1811,7 @@
   color: var(--cc-ink);
   caret-color: var(--cc-ai);
   font-family: var(--cc-serif);
-  font-size: calc(17.3px * var(--cc-k) * var(--app-text-scale, 1));
+  font-size: calc(var(--type-title) * var(--app-text-scale, 1));
   letter-spacing: .135em;
   line-height: var(--cc-row);
   overflow-wrap: anywhere;

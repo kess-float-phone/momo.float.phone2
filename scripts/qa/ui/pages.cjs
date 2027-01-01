@@ -5,11 +5,11 @@ const APPS = {
   settings: { entry: "components/phone-settings-app.tsx", css: ["settings", "length-settings", "auto-api", "account", "memory-api", "memory-exam", "float-update", "num-field"], paths: [
     "", "API 設定", "API 設定/新增 API 方案", "API 設定/另外選一組", "語音 API", "語音 API/新增語音方案", "影像生成 API",
     "API 套用規則", "API 套用規則/為角色單獨設定", "API 套用規則/文字 API", "API 套用規則/生圖 API", "API 套用規則/世界書", "API 套用規則/使用者身份", "API 套用規則/各 App 的 API", "API 套用規則/記憶總結 API",
-    "預設", "預設/內建文風", "預設/編輯 內建預設", "世界書", "世界書/新增世界書", "正則規則", "正則規則/新增正則組", "生成字數", "主動功能", "主動功能/隨機找你", "主動功能/定時寫日記", "主動功能/冷場和定時訊息",
+    "預設", "預設/內建文風", "預設/編輯 內建預設", "世界書", "世界書/自己放的 的選單", "世界書/多選", "世界書/新增或匯入", "世界書/雨季", "正則規則", "正則規則/去掉括號", "正則規則/新增或匯入", "正則規則/新增或匯入/新增正則", "生成字數", "主動功能", "主動功能/最近的主動訊息", "主動功能/隨機找你", "主動功能/定時寫日記", "主動功能/冷場和定時訊息",
     "角色顯示", "角色顯示/日曆", "角色電腦", "資料管理", "通知", "通知/離線推送與定時訊息", "通知/LINE 接入", "通知/LINE 接入/新增 Bot", "通知/LINE 接入/阿晴 的選單", "通知/LINE 接入/阿晴 的選單/刪除 Bot", "通知/微信接入", "通知/微信接入/新增微信 Bot", "通知/微信接入/阿晴 的選單",
     "雲服務部署", "使用者身份", "使用者身份/新增身份", "關於與宣告", "更新 Float", "聊天工具箱", "聊天工具箱/新增單件", "聊天工具箱/新增套件", "聊天工具箱/新增 MCP 工具", "聊天工具箱/天氣工具 的選單", "聊天工具箱/天氣工具 的選單/編輯", "聊天工具箱/天氣工具 的選單/刪除", "聊天工具箱/筆記伺服器 的選單/編輯",
   ] },
-  chat: { entry: "components/chat/screen-effect-settings-modal.tsx", css: ["chat-info-art"], paths: ["", "聯絡人", "主頁", "阿晴/更多", "阿晴/更多/全螢幕特效", "阿晴/更多/全螢幕特效/生日快樂、恭喜 的選單", "阿晴/更多/全螢幕特效/生日快樂、恭喜 的選單/刪除規則"] },
+  chat: { entry: "components/chat/screen-effect-settings-modal.tsx", css: ["chat-info-art"], paths: ["", "三人群", "三人群/更多", "桌布群", "聯絡人", "主頁", "阿晴/更多", "阿晴/更多/全螢幕特效", "阿晴/更多/全螢幕特效/生日快樂、恭喜 的選單", "阿晴/更多/全螢幕特效/生日快樂、恭喜 的選單/刪除規則"] },
   characters: { entry: "components/phone-character-app.tsx", css: ["character", "character-view", "character-signature"], paths: ["", "新增角色", "新增角色/建立角色", "打開阿晴的角色檔案", "編輯阿晴"] },
   cocreate: { entry: "components/cocreate/cocreate-app.tsx", css: ["cocreate"], paths: ["", "新增作品", "共創設定", "雨季的信 的選單", "雨季的信 的選單/改名", "雨季的信 的選單/刪除作品", "第 03 章", "第 03 章/取消?/檔案", "第 03 章/取消?/章節", "第 03 章/取消?/作品選單", "第 03 章/取消?/寫作工具", "第 03 章/取消?/討論", "第 03 章/取消?/作品選單/背景執行記錄"] },
   game: { entry: "components/game/game-hub-app.tsx", css: ["game", "game-hall"], paths: ["", "搜尋遊戲", "遊戲詳情", "遊戲詳情/加入小櫃", "遊戲詳情/舉報該遊戲", "創作工坊", "我的"] },
@@ -38,9 +38,17 @@ const APPS = {
 const SETS = { empty: [""], many: [""] };
 const EXTRA = { many: { settings: ["記憶測驗", "角色顯示", "API 套用規則/為角色單獨設定"], letters: ["信箱", "寫一封信"], strategy: ["更多/所有的局", "更多/開新的一局"], xiaohongshu: ["我的", "訊息"], realworld: ["我們在哪裡"], story: ["自己開一個"] } };
 /** 負責人指定不改的地方：量到只列出來，不算失敗 */
-const KEEP_OUT = [/chat-input|cocreate-input-row|composer-input|voice-bubble|call-screen|keyboard/, /\bdw-/];
+const KEEP_OUT = [/chat-input|composer-input|voice-bubble|call-screen|keyboard/, /\bdw-/];
 /** 系統介面：同一種東西要長得一樣（跟 lib/home-glass.ts 的 SYSTEM_GLASS_APPS 一致，日曆有自己的版面不比） */
 const SYSTEM = ["settings", "realworld", "characters", "theme", "resources"];
-/** 這幾個 App 的淡色字負責人看過：照檢查規範第 8 條只列出來，她決定要加深就改顏色、把名字從這裡拿掉。只管「字太淡」，其他照樣算失敗 */
-const SEEN = ["xiaohongshu", "letters", "resource_hub"];
-module.exports = { SYSTEM, APPS, SETS, EXTRA, KEEP_OUT, SEEN };
+/** 負責人決定維持原色的淡色字（2027-01-01）：只有這幾個元件、不能比當時更淡。同一個 App 別的地方、別的元件太淡照樣算失敗；禁止再加 */
+const SEEN = [
+  ["letters", "button. < div.letters-tabs", 4.3], ["letters", "button. < div.letters-chars", 4.2], ["letters", "button. < div.letters-days", 4.4],
+  ["resource_hub", "span.rh-folder-count < button.rh-folder", 4.3],
+  ["xiaohongshu", "em.xhs-profile-gender.xhs-profile-gender--female < div.cp-xhs-profile-bio", 2.2], ["xiaohongshu", "button.cp-xhs-tab.is-active < nav.cp-xhs-tabbar.xhs-tabbar", 2.4],
+  ["xiaohongshu", "button.xhs-empty-generate-btn < div.cp-xhs-status.cp-empty-copy", 2.9], ["xiaohongshu", "button.xhs-confirm-delete-btn < div.xhs-confirm-actions", 2.9],
+  ["xiaohongshu", "button.xhs-load-comments-btn < div.cp-xhs-comment-list", 4.4], ["xiaohongshu", "button. < div.xhs-reply-target.xhs-detail-reply-target", 3.8],
+  ["xiaohongshu", "button. < div.xhs-placeholder-actions", 2.6], ["xiaohongshu", "span.cp-xhs-thread-unread-badge < div.cp-xhs-thread-status", 3.8],
+];
+const seen = (app, hit) => hit.rule === "字太淡" && SEEN.some(([id, at, lowest]) => id === app && at === hit.at && parseFloat(hit.value) >= lowest - .1);
+module.exports = { SYSTEM, APPS, SETS, EXTRA, KEEP_OUT, SEEN, seen };

@@ -881,6 +881,11 @@ Deno.serve(async (req: Request) => {
       return;
     }
 
+    // 生成的這段時間她又說了話、或這個聊天刪掉了：手機會把這一筆撤掉，寫好的這份就不送，也不跳通知
+    const stillResponse = await rest(`push_jobs?id=eq.${encodeURIComponent(job.id)}&select=status`);
+    const still = stillResponse.ok ? await stillResponse.json().catch(() => null) as { status?: string }[] | null : null;
+    if (still && still[0]?.status !== "running") return;
+
     // ── 离线来电：复用小手机既有的通话协议，并兼容已经预约的旧任务 ──
     // 仅在回复开头 200 字内识别严格的「我（向某人）发起了语音通话」标签，
     // 普通叙述中的“某人发起了通话”不会误触发。标签从正文剥离，不进聊天记录。

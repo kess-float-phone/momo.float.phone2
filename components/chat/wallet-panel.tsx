@@ -337,8 +337,8 @@ export function WalletPanel({ onBack }: WalletPanelProps) {
           .wallet-card-stack .cp-premium-bank-card { padding: 14px 18px; }
           .wallet-card-stack .cp-card-logo-mark svg { width: 16px; height: 16px; }
           .wallet-card-stack .cp-card-bank-name { font-size: calc(11px * var(--app-text-scale, 1)); letter-spacing: .04em; }
-          .wallet-card-stack .cp-card-custom-label { flex: none; font-size: calc(9.5px * var(--app-text-scale, 1)); letter-spacing: .1em; white-space: nowrap; }
-          .wallet-card-stack .cp-card-number { font-size: calc(12.5px * var(--app-text-scale, 1)); letter-spacing: .03em; }
+          .wallet-card-stack .cp-card-custom-label { flex: none; font-size: calc(var(--type-note) * var(--app-text-scale, 1)); letter-spacing: .1em; white-space: nowrap; }
+          .wallet-card-stack .cp-card-number { font-size: calc(var(--type-help) * var(--app-text-scale, 1)); letter-spacing: .03em; }
         }
         .wallet-card-stack .cp-premium-bank-card:active {
           cursor: grabbing;
@@ -358,7 +358,7 @@ export function WalletPanel({ onBack }: WalletPanelProps) {
           display: inline-flex;
           align-items: center;
           gap: 5px;
-          font-size: calc(12px*var(--app-text-scale,1));
+          font-size: calc(var(--type-help)*var(--app-text-scale,1));
           font-weight: var(--float-weight, 400);
         }
         .wallet-balance-action::after {
@@ -373,7 +373,7 @@ export function WalletPanel({ onBack }: WalletPanelProps) {
           align-items: center;
           justify-content: center;
           gap: 6px;
-          font-size: calc(12px*var(--app-text-scale,1));
+          font-size: calc(var(--type-help)*var(--app-text-scale,1));
           font-weight: var(--float-weight, 400);
         }
       `}</style>
@@ -383,7 +383,7 @@ export function WalletPanel({ onBack }: WalletPanelProps) {
           <div className="relative flex items-start justify-between gap-4">
             <div>
               <div className="ts-11 opacity-70 tracking-[0.18em] uppercase">實際餘額</div>
-              <div className="ts-34 mt-2" style={{ fontFamily: "Georgia, serif" }}>{formatWalletAmount(walletBalance)}</div>
+              <div className="wallet-amount ts-20 mt-2" style={{ fontFamily: "Georgia, serif" }}>{formatWalletAmount(walletBalance)}</div>
               <div className="ts-12 opacity-70 mt-1">紅包、轉帳與餘額付款預設用這裡</div>
             </div>
             <span className="ts-11 opacity-70 tracking-[0.18em] shrink-0">{wallet.cards.length}張銀行卡</span>
@@ -427,7 +427,7 @@ export function WalletPanel({ onBack }: WalletPanelProps) {
           <section className="rounded-2xl bg-[var(--c-card)] p-4 flex flex-col gap-4" style={{ boxShadow: "0 8px 24px rgba(0,0,0,0.025)" }}>
             <div className="min-w-0">
               <div className="ts-11 text-[var(--c-text)] opacity-60">目前銀行卡餘額</div>
-              <div className="ts-26 text-[var(--c-text-title)] mt-1">{formatWalletAmount(activeCard.balance)}</div>
+              <div className="wallet-amount ts-20 text-[var(--c-text-title)] mt-1">{formatWalletAmount(activeCard.balance)}</div>
               <div className="ts-12 text-[var(--c-text)] opacity-65 mt-1">{activeCard.title} · {getDisplayCardNumber(activeCard.maskedNumber)}</div>
             </div>
 

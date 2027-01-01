@@ -1631,7 +1631,7 @@
 .story-app-shell .story-cut-btn { height: 38px; min-height: 38px; font-size: calc(var(--type-help) * var(--app-text-scale, 1)); border-color: var(--story-line); position: relative; }
 .story-app-shell .story-cut-btn::after { content: ""; position: absolute; inset: -3px 0; }
 .story-app-shell.story-app-shell.story-app-shell :is(.story-settings-field, .story-scheme-editor, .story-settings-inline, .story-tail-editor-modal) select {
-  appearance: none; -webkit-appearance: none; padding-right: 24px; font-size: calc(14px * var(--app-text-scale, 1));
+  appearance: none; -webkit-appearance: none; padding-right: 24px; font-size: calc(var(--type-body) * var(--app-text-scale, 1));
   background: var(--story-select-arrow, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23898c91' stroke-width='1.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6.2 4 4 4-4'/%3E%3C/svg%3E")) right 2px center / 16px no-repeat;
 }
 /* 放大編輯（共用元件） */
@@ -1640,7 +1640,7 @@
 .story-app-shell .modal-expand .modal-header-title { font: var(--float-weight, 400) calc(var(--type-body) * var(--app-text-scale, 1))/1.4 var(--story-font); letter-spacing: .05em; color: var(--story-ink); }
 .story-app-shell .modal-expand .modal-header-btn { color: var(--story-ink); }
 .story-app-shell .modal-expand .modal-header-btn svg { stroke-width: 1.25; }
-.story-app-shell.story-app-shell.story-app-shell .modal-expand textarea { padding: 10px 6px; border: 0; background: transparent; box-shadow: none; color: var(--c-story-text); font: var(--float-weight, 400) calc(14px * var(--app-text-scale, 1))/1.8 var(--story-font); }
+.story-app-shell.story-app-shell.story-app-shell .modal-expand textarea { padding: 10px 6px; border: 0; background: transparent; box-shadow: none; color: var(--c-story-text); font: var(--float-weight, 400) calc(var(--type-body) * var(--app-text-scale, 1))/1.8 var(--story-font); }
 /* 樣式方案的小視窗掛在手機外殼上（共用元件，顏色寫在行內）：從這一頁打開時換成同一張紙 */
 .phone-shell:has(.story-css-page) .css-scheme-overlay { --story-font: var(--float-art-serif-regular); --c-story-drawer-top: rgb(251 250 248 / 74%); background: rgb(70 68 66 / 14%) !important; font-family: var(--story-font); }
 .phone-shell:has(.story-css-page) .css-scheme-overlay > div { border-radius: 20px !important; box-shadow: 0 10px 32px rgb(60 56 52 / 8%) !important; }

@@ -13,6 +13,7 @@ import { buildProviderRequest, stripPromptCacheControl, toLlmRequestMessages, ty
 import { loadChatMessages, loadChatSessions, loadFollowUpSchedule, type ChatMessage, type ChatSession } from "./chat-storage";
 import { hasAccountPushSubscription, isWithinPushQuietHours, loadPushQuietHours, peekAccountPushSubscribed } from "./push-client";
 import { isPersonalPushCloudActive, pushJobsFetch } from "./personal-push-cloud";
+import { cloudDeviceId, flushCloudUndo, inCloudOrder, noteCloudJob, revokeCloudJobs, revokeStaleJobs, sweepCloudJobs } from "./cloud-jobs";
 import { cloudGenerationLimits } from "./push-cloud-cap";
 import {
     buildOfflineShortcutContinuation,
@@ -333,58 +334,67 @@ export async function armFollowUpBailout(
         const latestSchedule = loadFollowUpSchedule(sessionId);
         if (!latestSchedule || latestSchedule.count !== prevCount || Math.abs(latestSchedule.fireAt - fireAt) > 1000 || isAutoApiPaused()) return;
 
-        await pushJobsFetch({
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-                triggerKey: `followup:${sessionId}:${count}`,
-                kind: "followup",
-                executeAt: new Date(fireAt + FOLLOWUP_BAILOUT_GRACE_MS).toISOString(),
-                payload: {
-                    request: {
-                        url: request.url,
-                        headers: request.headers,
-                        body: stripPromptCacheControl(request.body),
-                        providerKind: request.providerKind,
-                    },
-                    // 雲端代發每天最多呼叫模型幾次（設定 → 離線推送）
-                    limits: cloudGenerationLimits(),
-                    notify: { title: character.name, url: "/" },
-                    ...(shortcutContinuation ? { shortcutContinuation } : {}),
-                    merge: {
-                        sessionId,
-                        followUpIndex: count,
-                        // 收件時用它分辨是哪一輪的第幾次追問
-                        roundUserMessageId: [...latestMessages].reverse().find(m => m.role === "user")?.id,
-                        prevCount,
-                        regexes,
-                        characterName: character.name,
-                        userName: userIdentity?.name ?? "使用者",
-                        appId: "chat",
-                        appTags: ["chat", "text", "followup"],
-                        followUpCount: count,
-                    },
-                },
-            }),
+        await postBailoutJob({
+            triggerKey: `followup:${sessionId}:${count}`,
+            kind: "followup",
+            executeAtMs: fireAt + FOLLOWUP_BAILOUT_GRACE_MS,
+            characterId: session.contactId,
+            request,
+            notifyTitle: character.name,
+            shortcutContinuation,
+            stillFresh: () => loadFollowUpSchedule(sessionId)?.fireAt === fireAt,
+            merge: {
+                sessionId,
+                followUpIndex: count,
+                // 收件時用它分辨是哪一輪的第幾次追問
+                roundUserMessageId: [...latestMessages].reverse().find(m => m.role === "user")?.id,
+                prevCount,
+                regexes,
+                characterName: character.name,
+                userName: userIdentity?.name ?? "使用者",
+                appId: "chat",
+                appTags: ["chat", "text", "followup"],
+                followUpCount: count,
+            },
         });
     } catch (err) {
         console.warn("[PushBailout] arm failed:", err);
     }
 }
 
+/** 她最後說到哪裡：組快照的這段時間她又說了話，就不掛舊的那份（排好的重掛會用新的） */
+function herLastLine(sessionId: string): string {
+    const last = [...loadChatMessages(sessionId)].reverse().find(message => message.role === "user");
+    return last ? last.id ?? last.createdAt : "";
+}
+function sameTalk(sessionId: string): () => boolean {
+    const before = herLastLine(sessionId);
+    return () => herLastLine(sessionId) === before;
+}
+const MOVED_REASON = "剛剛又聊了，等一下用新的重新準備";
+
 /** 通用預約上傳：組裝快照 → POST 服務端任務。返回是否成功。 */
 async function postBailoutJob(input: {
     triggerKey: string;
     kind: "followup" | "reply_bailout" | "timed_task";
     executeAtMs: number;
+    characterId: string;
     request: Pick<LlmRequestPayload, "url" | "headers" | "body" | "providerKind">;
     notifyTitle: string;
-    merge: Record<string, unknown>;
+    merge: Record<string, unknown> & { sessionId: string };
+    /** 輪到要送的時候再看一次：這份還是不是最新的 */
+    stillFresh: () => boolean;
     weixinBotId?: string;
     shortcutContinuation?: OfflineShortcutContinuation | null;
 }): Promise<boolean> {
     if (isAutoApiPaused() && input.kind !== "reply_bailout") return false;
-    const response = await pushJobsFetch({
+    let outdated = false;
+    const response = await inCloudOrder(input.triggerKey, async () => {
+      // 之前要撤、還沒撤成的先撤掉，不然晚點會連這一筆一起撤
+      if (!input.stillFresh()) { outdated = true; return null; }
+      if (!await flushCloudUndo(input.triggerKey)) return null;
+      noteCloudJob(input.triggerKey, { characterId: input.characterId, sessionId: input.merge.sessionId, due: input.executeAtMs });
+      return pushJobsFetch({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -403,10 +413,13 @@ async function postBailoutJob(input: {
                 notify: { title: input.notifyTitle, url: "/" },
                 ...(input.weixinBotId ? { weixin: { botId: input.weixinBotId } } : {}),
                 ...(input.shortcutContinuation ? { shortcutContinuation: input.shortcutContinuation } : {}),
-                merge: input.merge,
+                // 收回來時原本的聊天可能已經刪掉：靠這兩個認得是誰的、哪一台掛的
+                merge: { ...input.merge, characterId: input.characterId, device: cloudDeviceId() },
             },
         }),
+      });
     }).catch(() => null);
+    if (!response?.ok && !outdated) rearmOnline = true;
     if (isAutoApiPaused() && input.kind !== "reply_bailout") {
         cancelBailoutKey(input.triggerKey);
         return false;
@@ -416,6 +429,8 @@ async function postBailoutJob(input: {
 
 /** 撤銷任意兜底預約（精確鍵）。 */
 export function cancelBailoutKey(triggerKey: string): void {
+    // 會自己發生的：沒撤成就記著再撤
+    if (AUTO_JOB_PREFIXES.some(prefix => triggerKey.startsWith(prefix))) { void revokeCloudJobs([triggerKey]); return; }
     if (!bailoutEnabled()) return;
     if (peekAccountPushSubscribed() === false) return;
     void pushJobsFetch({
@@ -428,6 +443,8 @@ export function cancelBailoutKey(triggerKey: string): void {
 /** 撤銷一批兜底預約（字首）。excludeKey 可保留一個剛掛上的新鍵（先掛後清模式）。
  *  返回 Promise 以便呼叫方在重掛前先等撤銷落地；雲端沒確認撤掉時是 false。 */
 export async function cancelBailoutPrefix(triggerPrefix: string, excludeKey?: string): Promise<boolean> {
+    // 指定是哪一條的才記著再撤；整類一起撤的（全部暫停）有自己的重試
+    if (!excludeKey && /^[a-z]+:[^:]+:/.test(triggerPrefix)) return revokeCloudJobs([`${triggerPrefix}*`]);
     if (!bailoutEnabled()) return true;
     if (peekAccountPushSubscribed() === false) return true;
     const response = await pushJobsFetch({
@@ -472,7 +489,7 @@ export async function armIdleReconnectBailout(rule: IdleReconnectRule): Promise<
         if (!(await hasAccountPushSubscription())) return { ok: false, reason: "目前帳號沒有可用的離線推送訂閱" };
         const session = loadChatSessions().find(s => s.id === rule.sessionId);
         if (!session || session.isGroup || session.contactId !== rule.characterId) return { ok: false, reason: "找不到對應的單聊對話" };
-        const history = loadChatMessages(session.id);
+        const history = loadChatMessages(session.id), fresh = sameTalk(session.id);
         const lastUser = [...history].reverse().find(m => m.role === "user");
         if (!lastUser) return { ok: false, reason: "這個對話還沒有你的訊息，無法計算沉默時間" };
         const lastUserAt = new Date(lastUser.createdAt).getTime();
@@ -528,9 +545,12 @@ export async function armIdleReconnectBailout(rule: IdleReconnectRule): Promise<
             : null;
         const ruleStays = () => loadIdleReconnectRules().some(item => item.id === rule.id);
         if (!ruleStays()) return { ok: false, reason: GONE_REASON };
+        if (!fresh()) return { ok: false, reason: MOVED_REASON };
         const posted = await postBailoutJob({
             triggerKey,
             kind: "timed_task",
+            characterId: rule.characterId,
+            stillFresh: () => fresh() && ruleStays(),
             executeAtMs: fireAt + 15_000,
             request,
             notifyTitle: character.name,
@@ -586,7 +606,7 @@ export async function armTimedWakeBailout(schedule: TimedWakeSchedule): Promise<
         }
         const session = loadChatSessions().find(s => s.id === schedule.sessionId);
         if (!session || session.isGroup || session.contactId !== schedule.characterId) return { ok: false, reason: "找不到對應的單聊對話" };
-        const history = loadChatMessages(session.id);
+        const history = loadChatMessages(session.id), fresh = sameTalk(session.id);
         const elapsedMinutes = resolveTimedWakeElapsedMinutes(schedule, history);
 
         const said = schedule.source === "said", random = schedule.source === "random";
@@ -608,9 +628,12 @@ export async function armTimedWakeBailout(schedule: TimedWakeSchedule): Promise<
         // 組內容要一段時間：這中間刪掉、改掉或換成新的，就不掛了
         const stillThere = () => loadTimedWakeSchedules().some(item => item.id === schedule.id && item.fireAt === schedule.fireAt);
         if (!stillThere()) return { ok: false, reason: GONE_REASON };
+        if (!fresh()) return { ok: false, reason: MOVED_REASON };
         const posted = await postBailoutJob({
             triggerKey: `timedwake:${schedule.id}`,
             kind: "timed_task",
+            characterId: schedule.characterId,
+            stillFresh: () => fresh() && stillThere(),
             executeAtMs: schedule.fireAt + 15_000,
             request,
             notifyTitle: character.name,
@@ -642,7 +665,7 @@ export async function armTimedWakeBailout(schedule: TimedWakeSchedule): Promise<
 }
 
 /** 經期關懷兜底：預測未來 7 天內的關懷日，為選中的角色各掛一單（每週期冪等）。 */
-export async function armPeriodCareBailouts(): Promise<void> {
+export async function armPeriodCareBailouts(onlyCharacterId?: string): Promise<void> {
     if (!bailoutEnabled() || isAutoApiPaused()) return;
     try {
         const config = loadMenstrualConfig();
@@ -668,13 +691,14 @@ export async function armPeriodCareBailouts(): Promise<void> {
                 .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
             const seen = new Set<string>();
             for (const session of sessions) {
+                if (onlyCharacterId && session.contactId !== onlyCharacterId) continue;
                 if (seen.has(session.contactId)) continue;
                 seen.add(session.contactId);
                 if (hasMenstrualPeriodCareTriggered(session.contactId, event.cycleKey)) continue;
                 // 他那時還在睡或在繁忙行程：等他醒著再送（和本地經期關心同一套判斷）
                 const executeAtMs = rollPastPushQuietHours(nextAwakeAt(session.contactId, baseExecuteAtMs));
                 const characterName = loadCharacters().find(c => c.id === session.contactId)?.name ?? "小手機";
-                const history = loadChatMessages(session.id);
+                const history = loadChatMessages(session.id), fresh = sameTalk(session.id);
                 const { llmMessages, config: apiConfig, preset, regexes, userIdentity } = await buildChatPromptMessages(
                     session,
                     history,
@@ -689,6 +713,8 @@ export async function armPeriodCareBailouts(): Promise<void> {
                 await postBailoutJob({
                     triggerKey: `periodcare:${session.contactId}:${event.cycleKey}`,
                     kind: "timed_task",
+                    characterId: session.contactId,
+                    stillFresh: fresh,
                     executeAtMs,
                     request,
                     notifyTitle: characterName,
@@ -723,6 +749,10 @@ export async function refreshScheduledBailouts(): Promise<void> {
     if (isAutoApiPaused()) { await cancelAutoBailouts(); return; }
     if (refreshingScheduled) return;
     refreshingScheduled = true;
+    rearmOnline = false;
+    // 這一趟全部都會重新準備
+    for (const timer of movedTimers.values()) clearTimeout(timer);
+    movedTimers.clear();
     try {
         // 先把服務端已經送出、還沒拉回的訊息併進來：不然冷場規則的 lastFiredAt 還是舊的，
         // 會把已經送過的第 0 發再掛一次，變成重複發。切後臺時頁面隨時可能被凍結，
@@ -751,12 +781,51 @@ export async function refreshScheduledBailouts(): Promise<void> {
     }
 }
 
+/** 沒掛成的（沒網路、雲端回錯）：連上再掛 */
+let rearmOnline = false;
+/** 她停下來這麼久才重新準備：連傳好幾則只做一次 */
+const AFTER_HER_MS = 3_000;
+/** 他的話一則則出現，等他說完 */
+const AFTER_HIM_MS = 10_000;
+const movedTimers = new Map<string, ReturnType<typeof setTimeout>>();
+
+/**
+ * 聊天往前走了：這個聊天還沒觸發的定時、隨機找你、冷場、經期關心，雲端那份用最新的聊天重新準備（不呼叫模型）。
+ * 她說話時先把舊的撤掉再等，這樣就算接著關掉 App，雲端也不會拿舊的那份去送。
+ */
+export function rearmAfterTalk(sessionId: string, hers: boolean): void {
+    if (!bailoutEnabled() || isAutoApiPaused() || peekAccountPushSubscribed() === false) return;
+    if (hers) void revokeStaleJobs(sessionId);
+    // 分開計時：他一則則回的時候，不能把她那次一直往後推
+    const slot = `${hers ? "her" : "him"}:${sessionId}`;
+    clearTimeout(movedTimers.get(slot));
+    movedTimers.set(slot, setTimeout(() => { movedTimers.delete(slot); void rearmSession(sessionId); }, hers ? AFTER_HER_MS : AFTER_HIM_MS));
+}
+async function rearmSession(sessionId: string): Promise<void> {
+    const session = loadChatSessions().find(item => item.id === sessionId);
+    if (!session || session.isGroup) return;
+    for (const schedule of loadTimedWakeSchedules()) if (schedule.sessionId === sessionId && schedule.fireAt > Date.now()) await armTimedWakeBailout(schedule);
+    for (const rule of loadIdleReconnectRules()) if (rule.sessionId === sessionId) await armIdleReconnectBailout(rule);
+    if (loadMenstrualConfig().periodCareCharacterIds.includes(session.contactId)) await armPeriodCareBailouts(session.contactId);
+}
+
+const SWEEP_EVERY_MS = 10 * 60_000;
+let lastSweepAt = 0;
+/** 打開、切回 Float 時跟雲端對一次 */
+function sweepOnOpen(): void {
+    if (Date.now() - lastSweepAt < SWEEP_EVERY_MS) return;
+    lastSweepAt = Date.now();
+    void sweepCloudJobs();
+}
+
 /** 安裝重新整理鉤子：切後臺時 + 啟動後一次。 */
 export function installScheduledBailoutRefresher(): void {
     if (typeof window === "undefined") return;
     document.addEventListener("visibilitychange", () => {
-        if (document.hidden) void refreshScheduledBailouts();
+        if (document.hidden) void refreshScheduledBailouts(); else sweepOnOpen();
     });
+    window.setTimeout(sweepOnOpen, 2_000);
+    window.addEventListener("online", () => { void flushCloudUndo().then(() => { if (rearmOnline) void refreshScheduledBailouts(); }); });
     window.setTimeout(() => { void refreshScheduledBailouts(); }, 20_000);
     // 她喊停或又自己提起：雲端那份是照之前的聊天準備的，重新準備一次（不呼叫模型）
     window.addEventListener(RESTED_TOPICS_CHANGED_EVENT, () => { void refreshScheduledBailouts(); });
@@ -771,14 +840,5 @@ export function installScheduledBailoutRefresher(): void {
 /** 撤銷追問兜底預約：帶 count 只撤該輪的精確鍵，不帶則撤該會話全部。 */
 export function cancelFollowUpBailout(sessionId: string, count?: number): void {
     if (!bailoutEnabled()) return;
-    if (peekAccountPushSubscribed() === false) return; // 賬號沒訂閱→從沒掛過單，別浪費請求
-    void pushJobsFetch({
-        method: "DELETE",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(
-            typeof count === "number"
-                ? { triggerKey: `followup:${sessionId}:${count}` }
-                : { triggerPrefix: `followup:${sessionId}:` },
-        ),
-    }).catch(() => undefined);
+    void revokeCloudJobs([typeof count === "number" ? `followup:${sessionId}:${count}` : `followup:${sessionId}:*`]);
 }

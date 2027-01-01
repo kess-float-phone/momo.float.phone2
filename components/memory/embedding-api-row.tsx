@@ -73,7 +73,7 @@ export function EmbeddingSetupHint({ setup, apiConfigs, vectorRecallEnabled, onC
         <div className="mem-embed-hint" role="note">
             <span className="mem-embed-hint-text">{EMBEDDING_UNSET_EXPLAINER}</span>
             <div className="mem-embed-hint-actions">
-                <button type="button" className="ui-btn mem-embed-cta mem-embed-hint-btn" aria-haspopup="dialog" onClick={() => setPickerOpen(true)}>
+                <button type="button" className="ui-btn mem-embed-cta" aria-haspopup="dialog" onClick={() => setPickerOpen(true)}>
                     去設定
                 </button>
                 <button

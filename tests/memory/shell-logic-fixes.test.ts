@@ -29,7 +29,12 @@ function world(rows: Row[], options: { messages?: Message[]; noAck?: boolean; no
         "./durable-table": { waitForWrites: async () => 0 },
         "./personal-push-cloud": {
             isPersonalPushCloudActive: () => true,
-            loadPersonalPushCloudState: () => ({ url: "https://cloud.fake.local" }),
+            readPersonalPushTable: async (path: string) => {
+                if (options.noRest) return null;
+                const offset = Number(new URLSearchParams(path.split("?")[1]).get("offset"));
+                reads.push(`offset ${offset}`);
+                return pending().slice(offset, offset + 20);
+            },
             personalPushFetch: async (_: string, init?: { body: string }) => {
                 if (init) {
                     if (options.noAck) return { ok: false };
@@ -42,7 +47,7 @@ function world(rows: Row[], options: { messages?: Message[]; noAck?: boolean; no
                 return Response.json({ ok: true, entries });
             },
         },
-        "./cloud-backup/config": { loadCloudBackupConfig: () => ({ key: "fake-key-0000" }) },
+        "./proactive-log": { noteProactive() {}, proactiveKind: () => "reply" }, "./character-storage": { loadCharacters: () => [] },
         "./push-client": { hasAccountPushSubscription: async () => true },
         "./reality-bridge/storage": { loadScreenChatSettings: () => ({}) },
         "./chat-storage": { loadChatSessions: () => [{ id: "A" }], loadChatMessages: () => messages.slice() },
@@ -62,12 +67,6 @@ function world(rows: Row[], options: { messages?: Message[]; noAck?: boolean; no
         console: { warn() {} },
         setTimeout: options.setTimeout ?? setTimeout,
         navigator: { locks: options.locks },
-        fetch: async (url: string) => {
-            if (options.noRest) return new Response("", { status: 401 });
-            const offset = Number(new URL(url).searchParams.get("offset"));
-            reads.push(`offset ${offset}`);
-            return Response.json(pending().slice(offset, offset + 20));
-        },
     }) as { consumeServerOutbox: (o: { force: boolean }) => Promise<void> };
     return { parsed, acked, reads, messages, consume: () => api.consumeServerOutbox({ force: true }) };
 }

@@ -2620,8 +2620,7 @@ export function MemoryBankPage({
 
                     <div className="mem-picker-action">
                         <button
-                            className="ui-chip ui-chip-lg"
-                            {...(pickedCharId ? { "data-selected": "" } : {})}
+                            className={`ui-btn ${pickedCharId ? "ui-btn-primary" : "ui-btn-outline"}`}
                             disabled={!pickedCharId}
                             onClick={() => {
                                 const picked = loadCharacters().find(c => c.id === pickedCharId);

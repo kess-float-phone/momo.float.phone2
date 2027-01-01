@@ -102,10 +102,10 @@
   padding-bottom: 9px;
   border-bottom: 1px solid var(--news-rule);
   line-height: 1.4;
-  flex-wrap: wrap;
+  white-space: nowrap;
 }
 .hotnews-masthead-name { -webkit-text-stroke: .25px; font-size: calc(var(--type-body) * var(--app-text-scale, 1)); letter-spacing: .03em; }
-.hotnews-masthead i { flex: 1; min-width: 12px; height: 1px; background: var(--news-red); }
+.hotnews-masthead i { flex: 1; min-width: 0; height: 1px; background: var(--news-red); }
 .hotnews-masthead-date { font-size: calc(var(--type-note) * var(--app-text-scale, 1)); letter-spacing: .01em; }
 
 .phone-shell .hotnews-page .hotnews-paper .hotnews-print h1.hotnews-headline {

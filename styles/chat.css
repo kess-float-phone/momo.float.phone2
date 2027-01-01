@@ -59,17 +59,27 @@
   z-index: 10;
 }
 
-/* 聊天外掛 chat.header 坑位：頭部與訊息區都是 absolute 浮層，坑位必須自己定位，
-   貼在固定頭部正下方。訊息區 padding-top 額外加了外掛條高度變數，避免遮住首條訊息。 */
-.chat-app .chat-room-wrapper .chat-plugin-header {
+/* 聊天室頂部的高度只在這裡算。手機上聊天室搬到 body 底下、不在 .chat-app 裡，所以一律從聊天室自己寫起，手機和電腦同一份。
+   --room-head：標題列底（按鈕 44，比 --page-header-content-height 高時照按鈕）；--room-fade：標題列往下淡出那一截（chat-photo-art.css 寫）；
+   --room-top：訊息區最上面要讓的高度，外掛條、「先收著」橫幅都算進去。訊息列自己會往上收 4～10，所以淡出後面留 20，第一則離淡出結束至少 10。 */
+.chat-room-wrapper.chat-viewport {
+  --room-head: calc(var(--page-header-safe-top, 48px) + max(44px, var(--page-header-content-height, 42px)));
+  --room-bars: calc(var(--chat-plugin-header-height, 0px) + var(--chat-reply-hold-height, 0px));
+  --room-top: calc(var(--room-head) + max(32px, var(--room-fade, 0px) + 20px, var(--room-bars) + 26px));
+}
+/* 使用者和美化包的 CSS 會重設訊息區的留白，最上面還是要讓出標題列，所以借一個 id 的權重 */
+.chat-room-wrapper.chat-viewport:not(#_) > .page-body { padding-top: var(--room-top) !important; }
+
+/* 聊天外掛 chat.header 坑位：浮在標題列正下方，高度由元件量好寫進 --chat-plugin-header-height。 */
+.chat-room-wrapper .chat-plugin-header {
   position: absolute;
-  top: calc(var(--safe-area-top, 48px) + var(--page-header-content-height, 42px));
+  top: var(--room-head);
   left: 0;
   right: 0;
   z-index: 9;
   pointer-events: auto;
 }
-.chat-app .chat-room-wrapper .chat-plugin-header:empty {
+.chat-room-wrapper .chat-plugin-header:empty {
   display: none;
 }
 
@@ -98,7 +108,6 @@
   flex: none;
   min-height: 0;
   overflow-y: auto;
-  padding-top: calc(var(--safe-area-top, 48px) + var(--page-header-content-height, 42px) + 36px + var(--chat-plugin-header-height, 0px));
   padding-left: 16px;
   padding-right: 16px;
   padding-bottom: 18px;
@@ -1576,19 +1585,25 @@
 }
 
 /* ── QQ-style group role badges (群主/管理員) ── */
+/* 群主、管理員：跟泡泡同一種玻璃和亮邊；底是調薄的泡泡色，淺色天空上名字是白的，改用深的那一種（chat-room-art.css 的 --role-glass）。跟名字同色同粗細，靠文字分辨。
+   高度就是名字那一行，不會把它撐高 */
 .chat-role-badge {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  height: 1lh;
   margin-left: 4px;
-  padding: 0 4px;
+  padding: 1px 6px 0;
+  border-radius: 999px;
+  background: var(--role-glass, color-mix(in srgb, var(--bubble-other) 22%, transparent));
+  text-shadow: none; /* 自己有底，不用再靠陰影襯字 */
+  box-shadow: inset 0 0 0 .5px var(--bubble-other-line);
+  color: inherit;
+  font: inherit;
   font-size: calc(var(--type-note) * var(--app-text-scale, 1));
-  line-height: 1.55;
-  border-radius: 3px;
-  color: #fff;
-  font-weight: var(--float-weight, 400);
-  vertical-align: 1px;
+  vertical-align: top;
 }
-.chat-role-badge-owner { background: #f0a020; }
-.chat-role-badge-admin { background: #4f9cf0; }
 
 /* ── Media message bubble (transparent bg) ── */
 .chat-bubble-media {
@@ -2044,7 +2059,7 @@
   border-radius: 4px;
   color: var(--cac-ink);
   background: transparent;
-  font-size: calc(9.5px*var(--app-text-scale,1));
+  font-size: calc(var(--type-note)*var(--app-text-scale,1));
   font-weight: 800;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -2389,7 +2404,7 @@
   padding: 6px 12px;
   border-top: 1px solid var(--c-music-surface, rgba(255,255,255,0.08));
   color: var(--c-music-accent, #7c9a92);
-  font-size: calc(9px*var(--app-text-scale,1));
+  font-size: calc(var(--type-note)*var(--app-text-scale,1));
   opacity: 0.7;
 }
 
@@ -2570,7 +2585,7 @@
   gap: 7px;
   padding: 9px 11px 0;
   color: #6b4a50;
-  font-size: calc(9px*var(--app-text-scale,1));
+  font-size: calc(var(--type-note)*var(--app-text-scale,1));
   font-weight: var(--float-weight, 400);
 }
 
@@ -2667,7 +2682,7 @@
   background: #fff0f3;
   border-radius: 999px;
   padding: 3px 7px;
-  font-size: calc(9px*var(--app-text-scale,1));
+  font-size: calc(var(--type-note)*var(--app-text-scale,1));
   line-height: 1.3;
 }
 
@@ -5175,7 +5190,7 @@ button.chat-call-heart > svg { right: auto; left: 6px; bottom: 8px; }
   min-height: 120px;
   resize: vertical;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: calc(10.8px*var(--app-text-scale,1));
+  font-size: calc(var(--type-help)*var(--app-text-scale,1));
   line-height: 1.5;
 }
 .reading-discuss-edit {
@@ -5348,7 +5363,7 @@ button.chat-call-heart > svg { right: auto; left: 6px; bottom: 8px; }
   min-height: 260px;
   resize: vertical;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: calc(10.8px*var(--app-text-scale,1));
+  font-size: calc(var(--type-help)*var(--app-text-scale,1));
   line-height: 1.5;
 }
 
@@ -6082,7 +6097,7 @@ button.chat-call-heart > svg { right: auto; left: 6px; bottom: 8px; }
   background: var(--c-input);
   color: var(--c-text-title);
   font: inherit;
-  font-size: calc(14px * var(--app-text-scale, 1));
+  font-size: calc(var(--type-body) * var(--app-text-scale, 1));
   line-height: 1.65;
   padding: 11px 13px;
   resize: none;
@@ -6272,7 +6287,7 @@ button.chat-call-heart > svg { right: auto; left: 6px; bottom: 8px; }
   min-height: 100px;
   border: none;
   outline: none;
-  font-size: calc(14.4px*var(--app-text-scale,1));
+  font-size: calc(var(--type-body)*var(--app-text-scale,1));
   line-height: 1.6;
   resize: none;
   color: var(--c-text-title);
@@ -6441,7 +6456,7 @@ button.chat-call-heart > svg { right: auto; left: 6px; bottom: 8px; }
   min-width: 0;
   border: none;
   outline: none;
-  font-size: calc(13.5px*var(--app-text-scale,1));
+  font-size: calc(var(--type-help)*var(--app-text-scale,1));
   color: var(--c-text-title);
   background: transparent;
   font-family: inherit;
@@ -6956,7 +6971,7 @@ button.chat-call-heart > svg { right: auto; left: 6px; bottom: 8px; }
 
 .chat-contact-card-badge {
   flex-shrink: 0;
-  font-size: calc(9.5px * var(--app-text-scale, 1));
+  font-size: calc(var(--type-note) * var(--app-text-scale, 1));
   padding: 2px 7px;
   border-radius: 8px;
   color: var(--c-success, #2aa053);
@@ -6966,7 +6981,7 @@ button.chat-call-heart > svg { right: auto; left: 6px; bottom: 8px; }
 .chat-contact-card-footer {
   padding: 5px 12px;
   border-top: 1px solid color-mix(in srgb, var(--c-card-border, #e5e5e5) 45%, transparent);
-  font-size: calc(9.5px * var(--app-text-scale, 1));
+  font-size: calc(var(--type-note) * var(--app-text-scale, 1));
   color: var(--c-icon, #aaa);
 }
 
@@ -6994,7 +7009,7 @@ button.chat-call-heart > svg { right: auto; left: 6px; bottom: 8px; }
 .contact-card-flow-textarea {
   resize: vertical;
   line-height: 1.55;
-  font-size: calc(12.5px * var(--app-text-scale, 1));
+  font-size: calc(var(--type-help) * var(--app-text-scale, 1));
 }
 
 /* ── 思維鏈（Claude app 風格：觸發條 + 底部彈窗） ── */
@@ -7247,7 +7262,7 @@ button.chat-call-heart > svg { right: auto; left: 6px; bottom: 8px; }
   background: transparent;
   color: var(--c-text-title);
   padding: 9px 0;
-  font-size: 13.5px;
+  font-size: var(--type-help);
   font-weight: var(--float-weight, 400);
 }
 
@@ -8395,7 +8410,7 @@ html.chat-active {
 /* 他在睡或在忙的提示條：頭部和訊息區都是 absolute 浮層，提示條要自己貼在頭部正下方，否則會被蓋住看不到 */
 .chat-room-wrapper .chat-reply-hold-banner {
   position: absolute;
-  top: calc(var(--safe-area-top, 48px) + var(--page-header-content-height, 42px));
+  top: calc(var(--room-head) + var(--chat-plugin-header-height, 0px));
   left: 12px;
   right: 12px;
   z-index: 9;
@@ -8461,10 +8476,6 @@ html:root .chat-room-wrapper .page-header .chat-typing-indicator.chat-presence.c
 .chat-now-calendar-btn { all: unset; box-sizing: border-box; width: 100%; min-height: 44px; margin-top: 8px; display: flex; align-items: center; justify-content: center; gap: 6px; border-radius: var(--ui-radius, 12px); border: 1px solid var(--c-input-border); color: var(--c-text-title); font-size: calc(var(--type-help) * var(--app-text-scale, 1)); font-weight: var(--float-weight, 400); cursor: pointer; }
 .chat-reply-hold-text { all: unset; flex: 1 1 auto; min-width: 0; cursor: pointer; display: flex; flex-direction: column; gap: 1px; }
 .chat-reply-hold-more { font-size: calc(var(--type-note) * var(--app-text-scale, 1)); color: var(--c-icon); }
-
-/* 提示條出現時，訊息區往下讓出提示條的實際高度（元件量好寫進 --chat-reply-hold-height），最上面的日期才不會被蓋住。
-   選擇器刻意加重：美化包會用 html[data-float-dark]:where([data-float-theme="dark"]) 加 !important 重設訊息區的上邊距。 */
-html:root .chat-room-wrapper.chat-room-wrapper:has(> .chat-reply-hold-banner) > .page-body { padding-top: calc(var(--safe-area-top, 48px) + var(--page-header-content-height, 42px) + 6px + var(--chat-reply-hold-height, 46px) + 12px) !important; }
 
 /* 聊天資訊 → 他的目標 */
 .char-goals-body { display: flex; flex-direction: column; gap: 14px; padding: 4px 16px 14px; color: var(--c-text-title); }

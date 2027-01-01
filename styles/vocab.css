@@ -33,12 +33,12 @@
   /* 底部按得到的地方離螢幕最底至少 34px，不會碰到 iPhone 橫條；鍵盤打開時 --home-bar 是 0，不多留 */
   --vb-foot: max(var(--home-bar, 0px), min(34px, var(--home-bar, 0px) * 2));
   --vb-card: 211px;
-  --vb-size-title: 17.5px;
-  --vb-size-head: 16px;
-  --vb-size-count: 13px;
-  --vb-size-pill: 15px;
-  --vb-size-tab: 13.5px;
-  --vb-size-turn: 12px;
+  --vb-size-title: var(--type-title);
+  --vb-size-head: var(--type-title);
+  --vb-size-count: var(--type-help);
+  --vb-size-pill: var(--type-body);
+  --vb-size-tab: var(--type-help);
+  --vb-size-turn: var(--type-help);
   --vb-gap-top: 49px;
   --vb-gap-low: 60.5px;
   --c-text-title: var(--vb-ink);
@@ -67,13 +67,13 @@
   --vb-danger: #f3b0a8;
   --vb-overlay: rgb(5 16 11 / 20%);
   --vb-shadow: 0 1px 1px rgb(4 14 9 / 40%), 3px 12px 26px -6px rgb(3 12 8 / 55%);
-  --vb-size-title: 19px;
+  --vb-size-title: var(--type-large);
   --vb-track-title: .11em;
-  --vb-size-head: 17px;
-  --vb-size-count: 16px;
-  --vb-size-pill: 16px;
-  --vb-size-tab: 15.4px;
-  --vb-size-turn: 13.4px;
+  --vb-size-head: var(--type-title);
+  --vb-size-count: var(--type-body);
+  --vb-size-pill: var(--type-body);
+  --vb-size-tab: var(--type-body);
+  --vb-size-turn: var(--type-help);
   --vb-bar-on: #e4ebdf;
   --vb-card: 226.5px;
   --vb-gap-top: 51.7px;

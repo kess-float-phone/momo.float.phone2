@@ -269,8 +269,8 @@ test("切換角色：晚到的舊資料不放上來；切走再切回照樣看�
 
     const list = bank({ props: { view: "list" } });
     list.show(); await tick(); list.find("className", "ui-chip").onClick();
-    list.find("className", "ui-chip ui-chip-lg").onClick(); assert.deepEqual(list.page.picked, ["a"]);
-    list.page.characters.shift(); list.find("className", "ui-chip ui-chip-lg").onClick();
+    list.find("className", "ui-btn ui-btn-primary").onClick(); assert.deepEqual(list.page.picked, ["a"]);
+    list.page.characters.shift(); list.find("className", "ui-btn ui-btn-primary").onClick();
     assert.equal(list.page.picked.length, 1); assert.match(list.page.notices[0], /重新選/);
 });
 test("提示詞空白不存，改過的照存", async () => {

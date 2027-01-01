@@ -442,12 +442,10 @@ export function WeixinSettings({ onOpenCloudServices }: { onOpenCloudServices?: 
                         aria-expanded={showCloudAssistantNotes}
                     >
                         <span>{showCloudAssistantNotes ? "收起使用說明" : "展開使用說明"}</span>
-                        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white/80 shadow-sm">
-                            <ChevronDown
+                        <ChevronDown
                                 size={17}
                                 className={`transition-transform ${showCloudAssistantNotes ? "rotate-180" : ""}`}
                             />
-                        </span>
                     </button>
                     {showCloudAssistantNotes && (
                         <div className="flex flex-col gap-2 rounded-[18px] bg-black/[0.03] p-3">

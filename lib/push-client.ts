@@ -6,6 +6,7 @@ import { kvGet, kvRemove, kvSet } from "./kv-db";
 import {
     isPersonalPushCloudActive,
     personalPushFetch,
+    readPersonalPushTable,
     PERSONAL_PUSH_SW_SCOPE,
 } from "./personal-push-cloud";
 
@@ -225,6 +226,21 @@ export async function getOfflinePushState(): Promise<OfflinePushState> {
     } catch {
         return "off";
     }
+}
+
+let onlyDevice: { at: number; value: Promise<boolean> } | null = null;
+/** 整個個人雲只有這一台在收推送。查不到就當作還有別台 */
+export function isOnlyPushDevice(): Promise<boolean> {
+    if (onlyDevice && Date.now() - onlyDevice.at < 60_000) return onlyDevice.value;
+    const value = (async () => {
+        const rows = await readPersonalPushTable<{ endpoint?: string }>("push_subscriptions?user_id=eq.owner&select=endpoint&limit=2");
+        if (rows?.length !== 1 || !isPushSupported()) return false;
+        const registration = await getPersonalPushRegistration(false);
+        const mine = await registration?.pushManager.getSubscription().catch(() => null);
+        return Boolean(mine && mine.endpoint === rows[0].endpoint);
+    })().catch(() => false);
+    onlyDevice = { at: Date.now(), value };
+    return value;
 }
 
 export async function enableOfflinePush(): Promise<{ ok: boolean; error?: string }> {
