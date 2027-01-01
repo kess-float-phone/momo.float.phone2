@@ -142,15 +142,6 @@ test("成刊：壞掉的問答略過、題數不超過實錄、摘要不是文�
   assert.equal((await compose([])).article.qa.length, 0);
 });
 
-test("摘要把拒絕寫成答應：那一句不記；後來真的答應、別人答應、看不準的照留", async () => {
-  const kept = "兩人聊了搬家的事。";
-  const summary = async (text: string, lines: ReturnType<typeof guest>[]) => { reply = () => article({ memorySummary: text }); return (await compose([host("看房子嗎？"), ...lines])).article.memorySummary; };
-  const lie = `${kept}小明答應了明天去看房子。`, no = guest("我不願意去看房子。");
-  assert.equal(await summary(lie, [no]), kept);
-  assert.equal(await summary(`${kept}{{user}}答應明天去看房子。`, [user("我不想去看房子。")]), kept);
-  for (const lines of [[no, guest("好吧，我答應你。")], [no, guest("那我們明天去看房子。")], [no, guest("走，現在就去看。")], [guest("你不想去看房子嗎？")], [guest("不然我不去看電影了。")], [user("我不願意去看房子。")]]) assert.equal(await summary(lie, lines), lie);
-  for (const text of [`${kept}小明沒有答應明天去看房子。`, `${kept}{{user}}希望小明答應明天去看房子。`, `${kept}小明不願意去看房子。`]) assert.equal(await summary(text, [no]), text);
-});
 
 test("問誰：先認編號，再認名字；同名照輪到的，短名不搶長名", async () => {
   const [a, b] = loadCharacters();

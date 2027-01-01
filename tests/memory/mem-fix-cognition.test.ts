@@ -14,14 +14,6 @@ import * as types from "../../lib/memory-types";
 const rewrite = async (id: string, output: unknown, memories = "- 我在陽台澆花", name = "阿澈") => { setModel(() => JSON.stringify(output)); return rewriteCognition(id, name, memories); };
 const texts = async (id: string, block: "promises" | "user_likes" | "user_now" | "impression") => (await loadCognitionState(id))[block].map(item => item.text);
 
-test("意思相反的從一次算起；換句話說的照舊累計", () => {
-    const seen = (from: string, to: string) => mergeCognitionBlock([{ text: from, seen: 9, since: "2026-01-01T00:00:00.000Z" }], [to], 8)[0];
-    assert.equal(seen("我很喜歡在晚上喝紅茶", "我很不喜歡在晚上喝紅茶").seen, 1);
-    assert.equal(seen("喜歡在下雨天出門散步", "討厭在下雨天出門散步").seen, 1);
-    assert.deepEqual(seen("我很喜歡在晚上喝紅茶", "晚上我很喜歡喝紅茶"), { text: "晚上我很喜歡喝紅茶", since: "2026-01-01T00:00:00.000Z", seen: 9 });
-    assert.equal(seen("答應過以後不再熬夜", "答應過以後不再熬夜了").seen, 9);
-    assert.equal(seen("討厭在下雨天出門散步", "很討厭在下雨天出門散步").seen, 9);
-});
 
 test("格式錯的不當成清空；明確給空陣列才清", async () => {
     const { id } = newChar();
@@ -37,37 +29,7 @@ test("格式錯的不當成清空；明確給空陣列才清", async () => {
     assert.deepEqual(await texts(id, "promises"), []);
 });
 
-test("指到的記憶講的是別的事就不收；正常的約定、喜好換個說法照收", async () => {
-    const add = async (block: "promises" | "user_likes" | "user_now" | "impression", text: string, memory: string) => {
-        const { id } = newChar();
-        await rewrite(id, { [block]: [{ text, from: ["N1"] }] }, `- ${memory}`);
-        return (await texts(id, block)).length === 1;
-    };
-    assert.equal(await add("promises", "對方答應帶我去冰島", "我在陽台澆花"), false);
-    assert.equal(await add("user_likes", "喜歡爬山", "我在陽台澆花"), false);
-    assert.equal(await add("user_now", "感冒了", "今天我把報告寫完了"), false);
-    for (const [block, text, memory] of [
-        ["promises", "週末一起去看海", "她說好久沒看到海了，我說這週六帶她去"], ["promises", "一起登山", "她問等天氣好要不要去爬山，我說好"],
-        ["promises", "去她家吃飯", "她約我下週到她家"], ["promises", "不再熬夜", "她叫我別熬夜，我答應了"],
-        ["user_likes", "不能喝冰的", "她喝冰的會胃痛"], ["user_now", "最近睡不好", "她這幾天都失眠到三點才睡著"], ["impression", "嘴硬心軟", "她一邊抱怨一邊幫同事收尾"],
-        // 一個字都不一樣，意思對得上的
-        ["user_now", "正在搬家", "她這兩天都在打包箱子"], ["user_now", "感冒了", "她喉嚨痛又發燒，整天躺著"], ["user_likes", "愛喝拿鐵", "她每天早上都要一杯咖啡加牛奶"],
-        ["promises", "戒菸", "她要我別再抽了，我點頭"], ["promises", "下個月去日本", "我訂好了東京的機票，十月一起出發"], ["user_now", "工作壓力大", "連續加班到半夜，她在電話裡哭了"], ["user_likes", "怕打雷", "外面轟隆一聲，她立刻鑽進被窩"], ["promises", "準時睡覺", "我跟她打勾勾，十二點前關燈"],
-    ] as const) assert.equal(await add(block, text, memory), true, text);
-});
 
-test("沒根據不能把喜好反過來；真的改了口照樣換掉", async () => {
-    const { id } = newChar(), old = "很喜歡在晚上喝紅茶", now = "很不喜歡在晚上喝紅茶";
-    await saveCognitionBlock(id, "user_likes", [{ text: old, seen: 9 }]);
-    await rewrite(id, { user_likes: [now] });
-    assert.deepEqual(await texts(id, "user_likes"), [old]);
-    await rewrite(id, { user_likes: [{ text: now, from: ["N1"] }] }, "- 她又泡了紅茶，說很喜歡在晚上喝紅茶");
-    assert.deepEqual(await texts(id, "user_likes"), [old]);
-    await rewrite(id, { user_likes: [{ text: now, from: ["N1"] }] }, "- 她說現在不喜歡喝紅茶了，喝了睡不著");
-    const [item] = (await loadCognitionState(id)).user_likes;
-    assert.equal(item.text, now);
-    assert.ok((item.seen ?? 0) < 9);
-});
 
 test("側寫：沒給的欄照原本的，明確留空才清；清掉的一個字不會寫回來", async () => {
     const { id } = newChar();

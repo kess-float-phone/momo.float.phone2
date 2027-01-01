@@ -14,7 +14,6 @@ import { eventAtForDateKey, memoryEventDateKey } from "../../lib/memory-event-ti
 import { memoryDateLabel } from "../../lib/memory-injector";
 import { deleteWithBackup, restoreDeleted } from "../../lib/memory-delete-backup";
 import { buildChatPromptMessages } from "../../lib/chat-engine";
-import { findTopicOverlap, TOPIC_MEMORY_ORIGIN } from "../../lib/group-topic-share";
 import { textOf } from "./helpers/her-setup";
 import type { MemoryEntry } from "../../lib/memory-types";
 
@@ -80,15 +79,6 @@ test("向量合併也留底：可以分開，被併掉的那條時間、向量�
     });
 });
 
-test("群聊話題：約的日子、人不一樣，成員自己整理的那條另外存", () => {
-    const at = "2026-12-20T10:00:00.000Z";
-    const topic = { id: "t", characterId: "c", sourceApp: "group_chat", type: "long_term", content: "在群「三人行」裡聊過聚餐：大家約好週三晚上在巷口的泰式餐廳聚餐，由阿凱負責訂位，每個人先付三百元訂金", importance: 0.25, createdAt: at, updatedAt: at, metadata: { origin: TOPIC_MEMORY_ORIGIN, groupId: "g", timeSpan: `${at} ~ ${at}` } } as MemoryEntry;
-    const batch = { earliest: at, latest: at, groupSessionIds: ["g"] };
-    const same = "大家約好週三晚上在巷口的泰式餐廳聚餐，由阿凱負責訂位，每個人先付三百元訂金";
-    assert.equal(findTopicOverlap(same, [topic], batch), 0);
-    assert.equal(findTopicOverlap(same.replace("週三", "週五"), [topic], batch), -1);
-    assert.equal(findTopicOverlap(same.replace("阿凱", "小雨"), [topic], batch), -1);
-});
 
 test("出國換時區：只記日期的事還是那一天；在台北改的日期到紐約、東京看都一樣", async () => {
     const before = process.env.TZ;

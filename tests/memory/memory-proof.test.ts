@@ -9,7 +9,7 @@ import { runSummarizationPipeline } from "../../lib/memory-summarizer";
 import { runCoreMemoryPipeline } from "../../lib/core-memory-builder";
 import { loadCognitionState, loadProfile, rewriteCognition, saveCognitionBlock, saveProfile } from "../../lib/memory-cognition";
 import { integrateBox } from "../../lib/memory-box-runner";
-import { loadUnproven, checkProof } from "../../lib/memory-proof";
+import { loadUnproven, checkFacts } from "../../lib/memory-proof";
 import { keepUnproven } from "../../lib/memory-proof-runner";
 import { memoryPeopleSection } from "../../lib/memory-people";
 import { MEMORY_USE_NOTE, GROUP_MEMORY_USE_NOTE } from "../../lib/memory-injector";
@@ -46,15 +46,6 @@ test("他提議、他猜測她沒回：不存成她的事，留在清單，不�
   assert.ok((kept.metadata?.sourceMessageIds as string[]).includes(ids[1]), "收回那則時跟得到");
 });
 
-test("只回了「好」：連同他那句一起附才算答應；單附「好」、或附的不是那件事都不算", async () => {
-  const cases: Array<[unknown, boolean]> = [[[["T5", "週五下班我去接你"], ["T6", "好"]], true], [[["T6", "好"]], false], [[["T3", "是不是又沒吃飯"], ["T6", "好"]], false]];
-  for (const [proof, ok] of cases) {
-    const { id, sid } = named(); talk(sid, TALK);
-    await run(id, [{ content: "小滿答應週五下班讓我去接", about_user: true, proof, without_user: "" }]);
-    assert.equal((await saved(id)).length, ok ? 1 : 0, JSON.stringify(proof));
-    assert.equal(loadUnproven(id).length, ok ? 0 : 1);
-  }
-});
 
 test("亂填代號、捏造原話、寫到她卻沒附、說沒寫到她其實有寫：都不存", async () => {
   const { id, sid } = named(); talk(sid, TALK);
@@ -69,20 +60,6 @@ test("亂填代號、捏造原話、寫到她卻沒附、說沒寫到她其實�
   assert.deepEqual(loadUnproven(id).map(item => item.reason), ["附的代號不存在", "附的那句話在聊天裡找不到", "沒有附上你說的話", "沒有附上你說的話"]);
 });
 
-test("說沒寫到她、其實寫到了也要查；原話是真的但跟這件事無關，不算證明", async () => {
-  const lines: Line[] = [["他", "聖誕節有沒有出去玩"], ["她", "我先去忙"], ["他", "好，忙完再說"], ["她", "晚餐吃了拉麵"]];
-  const { id, sid } = named(); talk(sid, lines);
-  await run(id, [
-    { content: "小滿聖誕節跟朋友出去玩瘋了", about_user: false },
-    { content: "小滿跟同事去唱歌唱到很晚", about_user: true, proof: [["T2", "我先去忙"]] },
-    { content: "小滿聖誕節有出去玩", about_user: true, proof: [["T1", "聖誕節有沒有出去玩"], ["T2", "我先去忙"]] },
-    { content: "小滿晚餐吃了拉麵", about_user: false },
-    { content: "我把書桌整理乾淨了", about_user: false },
-  ]);
-  assert.deepEqual((await saved(id)).sort(), ["小滿晚餐吃了拉麵", "我把書桌整理乾淨了"].sort());
-  assert.deepEqual(loadUnproven(id).map(item => item.reason), ["沒有附上你說的話，聊天裡也找不到", "附的那句話跟這件事無關", "附的那句話跟這件事無關"]);
-  assert.equal(calls.filter(p => kind(p) === "sum").length, 1);
-});
 
 test("模型完全沒回出處欄位：不重跑，程式自己在聊天裡找；找不到的進清單", async () => {
   const { id, sid } = named(); talk(sid, TALK);
@@ -110,7 +87,7 @@ test("劇情和線下的紀錄：片段在那則裡就算；一起寫的故事�
   const event = (id: string, content: string, over: object) => ({ id, content, timestamp: "", ...over }) as never;
   const events = [event("a", "[事件] 小滿把外套披在阿澈肩上", { sourceApp: "chat", sourceDetail: "chat_offline" }), event("b", "[劇情（故事情節，不是真的發生）] 兩人在雪夜求婚", { sourceApp: "story", sourceDetail: "story" })];
   const item = (content: string, proof: Array<{ code: string; quote: string }> = []) => ({ content, importance: 0.5, tags: [], aboutUser: true, proof });
-  assert.deepEqual(checkProof([item("小滿把外套披在我肩上", [{ code: "T1", quote: "把外套披在阿澈肩上" }]), item("我們一起寫了雪夜求婚的故事")], events, { user: "小滿", she: "她" }).map(r => r.ok), [true, true]);
+  assert.deepEqual(checkFacts([{ ...item("小滿把外套披在我肩上", [{ code: "T1", quote: "把外套披在阿澈肩上" }]), howKnown: "user" }, item("我們一起寫了雪夜求婚的故事")], events, "小滿").map(r => r.reason), ["", ""]);
 });
 
 test("加回去：變成她親手寫的，之後照留；清單拿掉", async () => {

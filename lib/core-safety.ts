@@ -8,8 +8,6 @@ const ILLNESS: ReadonlyArray<readonly [name: string, said: RegExp]> = [
 /** 會好的：感冒、受傷、經期，和只說這陣子的（「對感冒藥過敏」是一直的） */
 const PASSING = /感冒(?!藥)|發燒|受傷|扭傷|骨折|燙傷|傷口|經期|生理期|月經|拉肚子|腸胃炎|拔牙|智齒|手術|開刀|術後|宿醉|嘴破|喉嚨痛|咳嗽|暫時|這幾天|這陣子|這週|今天|昨天|明天|剛剛/;
 const NOT_FOOD = /^(?:虧|醋|苦|驚|力|香|豆腐|完|飽|太|到|下|了|的|不)/;
-/** 一樣東西跟這些字寫在同一小句：講的就是這件事 */
-const ABOUT_SAFE = /過敏|(?<!不)不能(?!不)|不可以?|不行|不吃|不喝|不碰|避開|忌|禁|疹|休克|發作|不適|會癢|腫|會喘|喘不過|呼吸困難/;
 const DENIES = /(?:沒有?|不是|不會|不再|並非|其實不)(?:在)?(?:對|會)?[^，。；！？\n]{0,10}過敏|不(?:會|再)[^，。；！？\n]{0,6}(?:腫|疹|癢|(?<![氣哮])喘)|(?:可以|能|敢)(?:再)?[吃喝碰]|(?:已經|都)?(?:好了|痊癒|康復)|停藥|不用(?:再)?吃藥/;
 /** 「沒有氣喘」；「氣喘最近沒有發作」不是說沒有 */
 const noIll = (clause: string, said: RegExp) => new RegExp(`(?:沒有?|不是)(?:得過?|罹患|什麼)?(?:${said.source})`, said.flags).test(clause);
@@ -61,8 +59,6 @@ function factsIn(clause: string, sentence: string, people: readonly string[]): F
     const drug = ill.length || things.length ? null : /(?:長期|每天|天天|固定|一直|定期)[^，。；！？\n]{0,4}(?:吃|服用?|用|打)([^，。；！？\n]{0,8}(?:藥|胰島素|針))/.exec(clause);
     return [...things, ...ill, ...(drug ? [{ item: "長期用藥", said: /(?:長期|每天|天天|固定|一直|定期)[^，。；！？\n]{0,4}(?:吃|服用?|用|打)[^，。；！？\n]{0,8}(?:藥|胰島素|針)/ }] : [])];
 }
-
-const clausesOf = (text: string) => text.split(/[，。；！？\n]/).map(part => part.trim()).filter(Boolean);
 /** 一整段裡寫到的那幾樣，一小句一小句認 */
 export const safetyThings = (text: string): string[] => [...new Set(text.split(/[，。；！？\n]/).flatMap(clause => factsIn(clause, clause, []).map(fact => fact.item)))];
 /** 這一小句記到了哪些東西的名稱 */

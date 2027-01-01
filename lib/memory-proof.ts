@@ -87,7 +87,8 @@ export function checkFacts(items: ReadonlyArray<Pick<SummaryItem, "proof" | "how
       for (let i = at - 1; i >= 0 && at - i <= ANSWER_WITHIN; i -= 1) if (isTalk(events[i]) && !events[i].byUser) { proof.unshift({ id: events[i].id, quote: spoken(events[i].content).slice(0, 60), hers: false }); break; }
     }
     const wrong = refs.find((found): found is string => typeof found === "string");
-    const reason = item.howKnown !== "user" || proof.some(found => found.hers) ? "" : proof.length ? "那句不是你說的" : wrong ?? "沒有附上你說的話";
+    // 附了原話、卻一句都找不到的，不管是誰的事都不算
+    const reason = refs.length && !proof.length ? wrong! : item.howKnown !== "user" || proof.some(found => found.hers) ? "" : proof.length ? "那句不是你說的" : "沒有附上你說的話";
     return { proof: proof.slice(0, 4), reason };
   });
 }

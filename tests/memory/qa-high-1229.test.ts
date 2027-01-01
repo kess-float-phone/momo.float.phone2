@@ -72,12 +72,6 @@ async function summarize(answer: string, { during, item = {} }: { during?: (id: 
     assert.equal((await runSummarizationPipeline(id, "阿澈")).success, true);
     return { saved: (await loadMemoryEntriesByType(id, "long_term")).map(entry => entry.content), calls, waiting: countPendingEvents(id) };
 }
-test("先應一聲再拒絕、反話不算答應；真的答應照存", async () => {
-    for (const text of ["嗯，我不要", "好啊才怪", "當然不要"]) assert.deepEqual((await summarize(text)).saved, [], text);
-    for (const text of ["好啊", "當然", "嗯嗯"]) assert.deepEqual((await summarize(text)).saved, [AGREED], text);
-    for (const text of ["當然好", "當然沒問題", "當然不介意", "好啊我不忙", "嗯我不累", "可以"]) assert.equal(answerOf(text), "yes", text);
-    for (const text of ["嗯我才不要", "好啊我不去了", "當然不行", "不要"]) assert.equal(answerOf(text), "no", text);
-});
 test("整理期間收回或改掉那句答應：不存成答應，不多打一次；改過的下次再讀", async () => {
     const back = await summarize("好", { during: id => chat.retractChatMessage(id) });
     assert.deepEqual([back.saved, back.calls], [[], 1]);

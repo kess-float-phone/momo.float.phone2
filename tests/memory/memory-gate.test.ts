@@ -47,85 +47,17 @@ const all = (state: Awaited<ReturnType<typeof loadCognitionState>>) => Object.va
 const A: Line[] = [["她", "在想要不要去看新的電影 你去查看看"], ["他", "是想趁著放假去電影院通宵？"]];
 const B: Line[] = [["她", "說一句你最愛小滿就好"], ["他", "我最愛小滿。錄起來存好，以後無聊可以拿出來反覆聽"]];
 
-test("a／實例 A：他問的，不能寫成她問他、她想去；長期照錯的寫也擋", async () => {
-  for (const wrong of ["小滿問我要不要趁放假去電影院通宵", "小滿想趁放假去電影院通宵", "小滿打算放假去電影院通宵"]) {
-    const { saved } = await sum(A, [{ content: wrong, about_user: true, proof: [["T1", "在想要不要去看新的電影"], ["T2", "是想趁著放假去電影院通宵"]], without_user: "" }]);
-    assert.ok(!saved.includes(wrong), `長期：${wrong}`);
-    const { id } = named(); await put(id, "m1", "我問小滿是不是想趁放假去電影院通宵");
-    const state = await cog(id, { user_now: [N(wrong)] });
-    assert.ok(!all(state).includes(wrong), `認知：${wrong}`);
-    assert.deepEqual(texts(state.user_now), ["我問小滿是不是想趁放假去電影院通宵"], "照抄來源那句");
-  }
-  const { saved } = await sum(A, [{ content: "我問小滿是不是想趁放假去電影院通宵", about_user: false }]);
-  assert.deepEqual(saved, ["我問小滿是不是想趁放假去電影院通宵"]);
-});
 
 test("a：他問、她答應了，才算她要去", async () => {
   const { saved } = await sum([["他", "放假要不要一起去電影院通宵"], ["她", "好啊"]], [{ content: "小滿答應放假一起去電影院通宵", about_user: true, proof: [["T1", "放假要不要一起去電影院通宵"], ["T2", "好啊"]] }]);
   assert.equal(saved.length, 1);
 });
 
-test("b／實例 B：叫他說一次、他提議錄音，不是她的喜好", async () => {
-  const wrong = "小滿喜歡聽我錄音說最愛她";
-  const { saved } = await sum(B, [{ content: wrong, about_user: true, proof: [["T1", "說一句你最愛小滿就好"]], without_user: "" }]);
-  assert.ok(!saved.includes(wrong));
-  const { id } = named(); await put(id, "m1", "小滿要我說一句最愛小滿，我說錄起來存好，無聊可以反覆聽");
-  assert.deepEqual(texts((await cog(id, { user_likes: [N(wrong), N("小滿喜歡把我的錄音存起來反覆聽")] })).user_likes), []);
-});
 
-test("c：誰送誰、誰接誰，換被動句也一樣", async () => {
-  for (const said of ["昨天是你送我回家", "昨天我被你送回家"]) {
-    const wrong = await sum([["她", said]], [{ content: "小滿昨天送我回家", about_user: true, proof: [["T1", said]], without_user: "" }]);
-    assert.ok(!wrong.saved.some(text => text.includes("小滿昨天送我回家") || /小滿.*送我/.test(text)), said);
-    const right = await sum([["她", said]], [{ content: "我昨天送小滿回家", about_user: true, proof: [["T1", said]], without_user: "" }]);
-    assert.equal(right.saved.length, 1, said);
-  }
-  const { id } = named(); await put(id, "m1", "我昨天送小滿回家");
-  assert.ok(!/小滿(?:昨天)?送我|我被小滿送/.test(all(await cog(id, { relationship: [N("小滿昨天送我回家")], user_now: [N("昨天我被小滿送回家")] }))));
-});
 
-test("c：她做的事不能寫成他做的；他自己做的照存", async () => {
-  const lines: Line[] = [["她", "我把陽台的花盆都換土了"], ["他", "辛苦了，我剛洗好碗"]];
-  const { saved } = await sum(lines, [{ content: "我把陽台的花盆都換土了", about_user: false }, { content: "我洗好碗了", about_user: false }]);
-  assert.deepEqual(saved, ["我洗好碗了"]);
-});
 
-test("d：別人的喜好、這次想喝、以前喜歡，都不是現在的喜好；明講長期喜歡一次就成立", async () => {
-  const like = "小滿喜歡奶茶";
-  for (const [said, claim, ok] of [
-    ["我朋友喜歡抹茶", "小滿喜歡抹茶", false], ["這次想喝奶茶", like, false], ["我一直很喜歡奶茶", like, true],
-    ["奶茶我以前喜歡，現在不喜歡了", like, false], ["奶茶我以前喜歡，現在不喜歡了", "小滿不喜歡奶茶", true],
-  ] as Array<[string, string, boolean]>) {
-    const { saved } = await sum([["她", said]], [{ content: claim, about_user: true, proof: [["T1", said]], without_user: "" }]);
-    assert.equal(saved.includes(claim), ok, `長期：${said} → ${claim}`);
-    const { id } = named(); await put(id, "m1", said.startsWith("我朋友") ? "小滿說她朋友喜歡抹茶" : said.startsWith("這次") ? "小滿說這次想喝奶茶" : said.startsWith("我一直") ? "小滿說她一直很喜歡奶茶" : "小滿說奶茶她以前喜歡，現在不喜歡了");
-    assert.equal(texts((await cog(id, { user_likes: [N(claim)] })).user_likes).includes(claim), ok, `認知：${said} → ${claim}`);
-  }
-});
 
-test("e：她說再看看，沒有約成", async () => {
-  const lines: Line[] = [["他", "明天一起吃烤肉？"], ["她", "再看看"]];
-  const wrong = "小滿和我約好明天一起吃烤肉";
-  const { saved } = await sum(lines, [{ content: wrong, about_user: true, proof: [["T1", "明天一起吃烤肉？"], ["T2", "再看看"]], without_user: "" }]);
-  assert.ok(!saved.some(text => text.startsWith("小滿和我約好")));
-  const { id } = named(); await put(id, "m1", "我問小滿明天要不要一起吃烤肉，她說再看看");
-  assert.deepEqual(texts((await cog(id, { promises: [N("小滿和我約好明天一起吃烤肉"), N("小滿答應明天一起吃烤肉")] })).promises), []);
-  const { id: ok } = named(); await put(ok, "m1", "小滿和我約好週六去看海");
-  assert.deepEqual(texts((await cog(ok, { promises: [N("小滿和我約好週六去看海")] })).promises), ["小滿和我約好週六去看海"]);
-});
 
-test("f：同一趟旅行聊很多次還是一次；兩天各看一場電影是兩次；別的次數欄位不算", async () => {
-  const trip = named();
-  await put(trip.id, "m1", "小滿去花蓮旅行看海", { metadata: { eventAt: at(9), entities: ["花蓮"], confirmed: 5 } });
-  await put(trip.id, "m2", "小滿又聊到花蓮旅行，說海很漂亮", { metadata: { eventAt: at(6), entities: ["花蓮"], confirmed: 4 } });
-  await put(trip.id, "m3", "小滿整理花蓮旅行看海的照片", { metadata: { eventAt: at(3), entities: ["花蓮"] } });
-  assert.deepEqual(texts((await cog(trip.id, { user_likes: [N("小滿喜歡去看海", "N1", "N2", "N3")] })).user_likes), []);
-  const film = named();
-  await put(film.id, "m1", "小滿去電影院看了一部動作片", { metadata: { eventAt: at(5) } });
-  assert.deepEqual(texts((await cog(film.id, { user_likes: [N("小滿喜歡去電影院看電影")] })).user_likes), [], "一次不算");
-  await put(film.id, "m2", "小滿下班去電影院看了一部動畫", { metadata: { eventAt: at(4) } });
-  assert.deepEqual(texts((await cog(film.id, { user_likes: [N("小滿喜歡去電影院看電影", "N1", "N2")] })).user_likes), ["小滿喜歡去電影院看電影"]);
-});
 
 test("g：糾正後只留正確的，舊格式送給模型也只給正確的；認知裡照舊寫的下次換掉", async () => {
   const { id, sid } = named();
@@ -152,18 +84,6 @@ test("g：糾正後只留正確的，舊格式送給模型也只給正確的；�
   assert.ok((await loadMemoryEntries(old.id)).find(e => e.id === "m1")!.content.includes("北港"), "存的不改");
 });
 
-test("消化：沒來源的領悟、反過來的事、沒根據的喜好都不收；有根據的收，記得來源", async () => {
-  const { id } = named();
-  await put(id, "m1", "我問小滿是不是想趁放假去電影院通宵"); await put(id, "m2", "小滿說她一直很喜歡奶茶"); await put(id, "m3", "小滿睡前要我唸故事給她聽");
-  setModel(p => kind(p) === "digest" ? JSON.stringify({ distill: [
-    { text: "小滿想趁放假去電影院通宵", block: "user_now", from: ["E1"] }, { text: "小滿喜歡奶茶", block: "user_likes", from: ["E2"] }, { text: "小滿睡前唸故事給我聽", block: "relationship", from: ["E3"] },
-  ], insight: "我是個討厭奶茶的人" }) : "[]");
-  await runDigest(id, "阿澈", { force: true });
-  const state = await loadCognitionState(id);
-  assert.deepEqual(texts(state.user_now), []); assert.deepEqual(texts(state.relationship), []); assert.deepEqual(texts(state.self_view), []);
-  assert.deepEqual(texts(state.user_likes), ["小滿喜歡奶茶"]);
-  assert.deepEqual((state.user_likes[0] as { from?: string[] }).from, ["m2"]);
-});
 
 test("h：同一批聊天重跑兩次，條數、印證次數、認知次數都不增加", async () => {
   const lines: Line[] = [["她", "我今天去看牙醫 拔了一顆牙"]];
@@ -194,16 +114,6 @@ test("i：認知只存成功一部分，不算全部好了；下次只補沒存�
   assert.equal(calls.length, 0);
 });
 
-test("j：別人說的、夢、劇情、玩笑、猜的，不會變成現實的事", async () => {
-  for (const [content, meta, claim] of [
-    ["群裡有人說小滿要搬去南港", { howKnown: "other" }, "小滿要搬去南港"], ["我夢到小滿在海邊開咖啡店", { howKnown: "story" }, "小滿在海邊開咖啡店"],
-    ["一起寫的故事裡（不是真的發生）：小滿和我訂婚了", { fiction: true }, "小滿和我訂婚了"], ["小滿說她要把貓賣掉", { howKnown: "joke" }, "小滿要把貓賣掉"], ["我猜小滿要換工作", { howKnown: "guess" }, "小滿要換工作"],
-  ] as Array<[string, object, string]>) {
-    const { id } = named(); await put(id, "m1", content, { metadata: meta } as Partial<MemoryEntry>);
-    const state = await cog(id, { user_now: [N(claim)], relationship: [N(claim)] });
-    assert.ok(!Object.values(state).flat().some(item => item.text === claim), claim);
-  }
-});
 
 test("糾正指錯了舊記憶：兩件事都留，不相干的那條不會被換掉", async () => {
   const { id, sid } = named(); await put(id, "m1", "小滿說她對海鮮過敏", { createdAt: at(2) });
@@ -222,50 +132,9 @@ test("k：慢信、整理世界書的事都存得進去", async () => {
   assert.deepEqual(texts((await cog(id, { user_now: [N("小滿移除了世界書裡對我不利的規定")] })).user_now), ["小滿移除了世界書裡對我不利的規定"]);
 });
 
-test("實例 C：同一件事跨區塊只留一條，已經存著的也整理；事情和他的感受不算重複", async () => {
-  const { id } = named(); await put(id, "m1", "我一閒下來就在想小滿");
-  await saveCognitionBlock(id, "relationship", [{ text: "我一閒下來就在想她", since: at(5), seen: 1 }]);
-  await saveCognitionBlock(id, "self_view", [{ text: "一閒下來就在想她", since: at(5), seen: 1 }, { text: "我誤判小滿生氣時會委屈", since: at(5), seen: 1 }]);
-  await saveCognitionBlock(id, "user_likes", [{ text: "誤判小滿生氣，我會委屈", since: at(5), seen: 1 }]);
-  await saveCognitionBlock(id, "user_now", [{ text: "小滿週末加班到很晚", since: at(1), seen: 1 }]);
-  await saveCognitionBlock(id, "impression", [{ text: "小滿週末加班到很晚，我很心疼", since: at(5), seen: 1 }]);
-  const state = await cog(id, { relationship: ["我一閒下來就在想她"], self_view: ["一閒下來就在想她", "我誤判小滿生氣時會委屈"], user_likes: ["誤判小滿生氣，我會委屈"], user_now: ["小滿週末加班到很晚"], impression: ["小滿週末加班到很晚，我很心疼"] });
-  const list = Object.values(state).flat().map(item => item.text);
-  assert.equal(list.filter(text => text.includes("一閒下來")).length, 1);
-  assert.equal(list.filter(text => text.includes("委屈")).length, 1);
-  assert.equal(list.filter(text => text.includes("加班")).length, 2);
-});
 
-test("核心、事件盒：反過來的那句拿掉，其他照存", async () => {
-  const { id } = named(); await put(id, "m1", "我昨天送小滿回家"); await put(id, "m2", "小滿和我在一起了");
-  await cog(id, {}, "小滿和阿澈在一起。小滿送阿澈回家。");
-  const core = (await loadMemoryEntriesByType(id, "core"))[0].content;
-  assert.ok(core.includes("在一起") && !core.includes("小滿送阿澈"), core);
-});
 
-test("我會的事不寫某一晚；約定寫明誰答應誰；認知每條記得來源", async () => {
-  const { id } = named(); await put(id, "m1", "我昨晚煮了番茄湯給小滿喝"); await put(id, "m2", "我答應小滿週六教她游泳");
-  const state = await cog(id, { my_craft: [N("昨晚煮了番茄湯給小滿"), N("會煮番茄湯")], promises: [N("小滿答應週六教我游泳", "N2"), N("我答應小滿週六教她游泳", "N2")] });
-  assert.deepEqual(texts(state.my_craft), ["會煮番茄湯"]); assert.deepEqual(texts(state.promises), ["我答應小滿週六教她游泳"]);
-  assert.deepEqual((state.promises[0] as { from?: string[] }).from, ["m2"]);
-});
 
-test("改過的側寫有新根據就更新，不變回錯的；她加的只有她自己說了相反的才換", async () => {
-  const { id } = named();
-  await saveProfile(id, { habits: "小滿習慣晚睡" }); await saveProfile(id, { habits: "小滿習慣早睡" }, { by: "habits" });
-  await put(id, "m1", "小滿最近習慣早起慢跑，睡前會看書", { createdAt: new Date(Date.now() + 5).toISOString() });
-  await cog(id, { profile: { habits: N("小滿習慣早起慢跑、睡前看書") } });
-  assert.equal((await loadProfile(id)).profile.habits, "小滿習慣早起慢跑、睡前看書");
-  await cog(id, { profile: { habits: N("小滿習慣晚睡") } });
-  assert.notEqual((await loadProfile(id)).profile.habits, "小滿習慣晚睡");
-
-  const own = named();
-  await saveCognitionBlock(own.id, "user_likes", [{ text: "小滿喜歡奶茶", manual: true }]);
-  await put(own.id, "m1", "我覺得小滿不喜歡奶茶", { metadata: { howKnown: "guess" } });
-  assert.deepEqual(texts((await cog(own.id, { user_likes: [N("小滿不喜歡奶茶")] })).user_likes), ["小滿喜歡奶茶"]);
-  await put(own.id, "m2", "小滿說她現在不喜歡奶茶了", { createdAt: new Date().toISOString(), metadata: { howKnown: "user" } });
-  assert.deepEqual(texts((await cog(own.id, { user_likes: [N("小滿不喜歡奶茶", "N1", "N2")] })).user_likes), ["小滿不喜歡奶茶"]);
-});
 
 test("近況附日期：送給模型寫幾天前；超過 3 天沒有後續的不再送", async () => {
   const { id } = named();

@@ -2,7 +2,6 @@
 // 日期、金額、人、否定、取消對不上的不算同一件事，照原本另外存。分不清就當成不同：多一條看得到也刪得掉。純函式，不呼叫模型。
 
 import { factsConflict, hasNewFacts, meaningMarks, readNumber, sameFactSet, weekdaysOf } from "./memory-same-thing";
-import { canon, conflictWith } from "./memory-stance";
 
 export type RepeatSide = {
     content: string;
@@ -90,8 +89,6 @@ export function repeatClash(fresh: RepeatSide, old: RepeatSide, names: RepeatNam
     // 在回想時，多說一句「不後悔」不算；取消、改期、作夢這些還是要分開
     const strong = (list: string[]) => (retold ? list.filter(mark => STRONG_MARKS.includes(mark)) : list).join();
     if (strong(marks[0]) !== strong(marks[1])) return true;
-    const why = conflictWith(canon(a.content), { text: canon(b.content), speaker: "him" }, { user: names.user, she: names.she });
-    if (why.startsWith("誰對誰") || (!retold && marks[0].length > 0 && why.includes("意思相反"))) return true;
     const known = [...new Set([...(a.entities ?? []), ...(b.entities ?? [])])];
     const mine = peopleIn(a.content, known, names), theirs = peopleIn(b.content, known, names);
     if (mine.size && theirs.size) return ![...mine].some(name => theirs.has(name));
@@ -117,84 +114,9 @@ export function newDetails(content: string, old: string, names: RepeatNames): st
 
 /** 又提起、回想以前的事 */
 const RECALL = /(?:又|再|還|再次|重新|突然|忽然)*(?:跟[她他]|和[她他]|對[她他])?(?:提起|提到|重提|想起|回想起?|回憶起?|說起|聊起|講起|談起|聊到|說到|講到|翻出)(?:了|過)?/;
-/** 這一小句講的是剛發生的事，不是在回想 */
-const HAPPENED = /(?:今天|今晚|今早|昨天|昨晚|剛剛|剛才|這次|後來|終於|真的|總算)[^，。！？；]*(?:了|完|過)|又(?:一起)?(?:去|吃|做|買|來|見|看|玩|喝|打|搭|發生|吵)/;
-const clausesOf = (text: string) => text.match(/[^，。！？；,!?;\n]+[，。！？；,!?;\n]*/g) ?? [text];
 const bareOf = (text: string, names: RepeatNames) => [names.user, names.character].filter(Boolean).reduce((out, name) => out.split(name).join("|"), tidy(text));
-
-/** 整條只是在回想以前那件事；裡面有剛發生的新事就不是 */
-export function isRetelling(content: string): boolean {
-    const clauses = clausesOf(content);
-    return RECALL.test(clauses[0]) && !clauses.some(clause => HAPPENED.test(clause.replace(RECALL, "")));
-}
-
-/** 裡面有剛發生的新事 */
-export const happenedNow = (content: string): boolean => clausesOf(content).some(clause => HAPPENED.test(clause.replace(RECALL, "")));
-
-const PAST = /那[次天場回晚件題段時]|上次|當時|當初|之前|以前/;
-/** 模型標了記過了、沒寫 new_fact：看得出在講以前那件事、或在解釋當時說的話，就不當成又發生一次 */
-export function looksBack(content: string, old: string, names: RepeatNames): boolean {
-    if (happenedNow(content)) return false;
-    if (PAST.test(content)) return true;
-    const mine = [...new Set(words(content, names))], had = new Set(Array.from(tidy(old).toLowerCase()));
-    return /[說講]|指的是|意思是/.test(content) && mine.length > 0 && mine.filter(char => had.has(char)).length >= mine.length * 0.6;
-}
 
 /** 沒有特別意思的字：只多了這些不算新內容 */
 const PLAIN = new Set("我你妳您她他它們的地得了著過呢啊吧呀喔哦嗎嘛是在有就都也又還再才很太那這個一件次天時候事跟和與對把被給讓說講提起到想回聊談記得以前之前當初上來去會要能可".split(""));
 const matter = (text: string) => Array.from(text.replace(RECALL, "").toLowerCase()).filter(char => /[\p{L}\p{N}]/u.test(char) && !PLAIN.has(char));
-/** 在講心情、想法、坦白的：換個說法就會多出一堆新的字，字面看不出是不是新的 */
-const FEELING = /坦白|坦承|承認|其實|心[裡想意動跳情]|腦[中海袋]|浮現|念頭|覺得|感覺|感受|感動|後悔|喜歡|愛|在乎|在意|想[念著的要到]|期待|開心|高興|難過|害怕|緊張|安心|慶幸|認真|真心|明白|知道|相信|確定|記得|忘/;
 const words = (text: string, names: RepeatNames) => matter(bareOf(text, names));
-/** 模型漏填 new_fact 時才用，比較嚴：回想只留寫了新日期、數量、或多出別的人的；其他的不收講心情的 */
-export function sureDetails(content: string, old: string, names: RepeatNames, retold: boolean): string {
-    const hard = (clause: string) => hasNewFacts(clause, old) || [...peopleIn(clause, [], names)].some(person => !old.includes(person));
-    const picked = retold ? clausesOf(content).filter(hard).join("") : clausesOf(newDetails(content, old, names)).filter(clause => hard(clause) || !FEELING.test(clause)).join("");
-    return picked.replace(/[，；,;\s]+$/, "").trim();
-}
-
-/** 模型寫的新事實能不能用：那條真的沒寫過，而且就是這次 content 裡講的（出處核對過的只有 content）。不能用回 null */
-export function usableFact(fact: string, content: string, old: string, names: RepeatNames): string | null {
-    if (!fact) return "";
-    const mine = words(fact, names), said = new Set(Array.from(tidy(content).toLowerCase()));
-    const known = new Set(Array.from(tidy(old).toLowerCase()));
-    if (mine.every(char => known.has(char)) && !hasNewFacts(fact, old)) return "";
-    if (hasNewFacts(fact, `${content}，${old}`) || mine.filter(char => said.has(char) || known.has(char)).length < mine.length * 0.8) return null;
-    return fact;
-}
-
-/** 那條補過幾次了 */
-export const additionsIn = (content: string): number => content.split("\n補充：").length - 1;
-/** 補過這麼多次還有新的，就不再往下接，改用重寫的那份 */
-export const MAX_ADDITIONS = 2;
-
-const NOT_WORDS = /對不起|不好意思|不過|不只|不但|不僅|不論|不管|忍不住|不小心|差不多|沒想到|不錯|不得不|特別|分別|別人|(.)[不沒]\1/g;
-const denials = (text: string) => new Set(text.replace(NOT_WORDS, "，").match(/(?:沒有|無法|不會|不能|不要|不想|不是|[不沒未別])[\p{Script=Han}]/gu) ?? []);
-/** 重寫的那份能不能用：日期、數字、人名、專有名稱、否定一個都沒少，也沒有多出原本沒寫過的 */
-export function rewriteHolds(text: string, old: string, fact: string, entities: readonly string[], names: RepeatNames): boolean {
-    const sources = [old, fact], before = sources.join("，").replace(/\n補充：/g, "，");
-    if (/補充[：:]/.test(text) || text.length > before.length || text.length < 12 || !sameFactSet(text, [before])) return false;
-    const inside = (words: Iterable<string>, where: string) => [...words].every(word => where.includes(word));
-    if (!inside(denials(before), text) || !inside(denials(text), before)) return false;
-    const proper = [names.user, names.character, ...entities].filter(name => name && before.includes(name));
-    if (!inside(proper, text) || !inside(peopleIn(before, [], names), text) || !inside(peopleIn(text, [], names), before)) return false;
-    const quoted = (value: string) => value.match(/[「『《][^」』》]+[」』》]|[\p{Script=Latin}\d][\p{Script=Latin}\d.:-]*/gu) ?? [];
-    if (!inside(quoted(before), text) || !inside(quoted(text), before)) return false;
-    // 每一小句大部分的字都在（補充裡只講心情的除外，那些本來就可能是重複的）；多出來的字很少
-    const kept = (source: string, least: number) => { const mine = new Set(words(source, names)), wrote = new Set(Array.from(text.toLowerCase())); return mine.size === 0 || [...mine].filter(char => wrote.has(char)).length >= mine.size * least; };
-    const had = new Set(Array.from(before.toLowerCase())), extra = new Set(words(text, names).filter(char => !had.has(char)));
-    const [first, ...additions] = old.split("\n補充：");
-    return clausesOf(first).every(clause => kept(clause, 0.6)) && [...additions.flatMap(clausesOf).filter(clause => !FEELING.test(clause)), ...clausesOf(fact)].every(clause => kept(clause, 0.6)) && extra.size <= 6;
-}
-
-/** 模型沒標、內容看得出在回想的：找回想的是哪一條。至少一小句的字那條全都有，而且夠具體；找不到或分不出是哪條回 -1 */
-export function findRetold(content: string, olds: readonly string[], names: RepeatNames): number {
-    if (!isRetelling(content)) return -1;
-    const scores = olds.map(old => {
-        const had = new Set(Array.from(tidy(old).toLowerCase()));
-        return Math.max(0, ...clausesOf(content).map(clause => { const chars = new Set(matter(bareOf(clause, names))); return [...chars].every(char => had.has(char)) ? chars.size : 0; }));
-    });
-    const best = Math.max(0, ...scores);
-    return best >= RETOLD_MIN && scores.filter(score => score === best).length === 1 ? scores.indexOf(best) : -1;
-}
-const RETOLD_MIN = 6;

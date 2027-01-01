@@ -412,9 +412,6 @@ export function profileEntryId(characterId: string): string {
     return `mem_cog_${characterId}_${PROFILE_BLOCK}`;
 }
 
-/** 寫的是使用者的事的那幾塊：新寫的要指得出來自哪條記憶 */
-export const USER_BLOCKS: ReadonlySet<string> = new Set(["user_now", "user_likes", "promises", "relationship", "impression"]);
-
 /** 情話和玩笑不是個性：寫進去每天帶著，他會變成只圍著她轉 */
 export const SELF_VIEW_RULE = "只寫{{char}}自己的性格、原則、處事方式、在意的事和生活重心。聊天裡的撒嬌、情話、一時的玩笑和誇張說法，禁止當成他是怎樣的人寫進去；配合對方玩笑說的話、別人之間的關係，也禁止寫進去。";
 

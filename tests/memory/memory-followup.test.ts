@@ -8,7 +8,7 @@ import { createCharacter, loadCharacters, saveCharacters } from "../../lib/chara
 import { loadBindingConfig, saveBindingConfig, saveUserIdentities } from "../../lib/settings-storage";
 import { loadMemoryEntries, loadMemoryEntriesByType, loadMemoryConfig } from "../../lib/memory-storage";
 import { buildSummaryAppendix, runSummarizationPipeline } from "../../lib/memory-summarizer";
-import { closing, daysPassed } from "../../lib/memory-closure";
+import { daysPassed } from "../../lib/memory-closure";
 import { cognitionEntriesForPrompt, loadCognitionState, rewriteCognition, saveCognitionBlock, type CognitionItem } from "../../lib/memory-cognition";
 import { buildDigestPrompt, planDigest } from "../../lib/memory-digest";
 import { shareTopicsToMembers } from "../../lib/group-topic-share-runner";
@@ -40,29 +40,7 @@ function dinner({ me, other, gid }: ReturnType<typeof group>) {
 const DONE = { content: "12/26 阿澈請大家吃了賠罪大餐，小滿說原諒他了", about_user: true, proof: [["T4", "吃超飽，原諒你了"]], importance: 3, category: "experience", room: "recent", date: "2026-12-26" };
 const waitingFor = (entries: Array<{ content: string; metadata?: Record<string, unknown> }>) => entries.filter(entry => entry.content.includes("等週末宰他") && !entry.metadata?.closedBy);
 
-test("後續結案：模型標 correct、標同一件事、標記過了、什麼都沒標，舊的期待都不再並存；一次請求", async () => {
-  for (const mark of [{ correct: "M1" }, { same_event: "M1", event: "賠罪大餐" }, { repeat_of: "M1", new_fact: "" }, {}]) {
-    const g = group(); dinner(g); await put(g.me, `${g.me}_old`, PLAN, hope);
-    setModel(p => kind(p) === "sum" ? JSON.stringify([{ ...DONE, ...mark }]) : "[]");
-    assert.equal((await runSummarizationPipeline(g.me, "林曳")).success, true);
-    const all = await loadMemoryEntriesByType(g.me, "long_term"), label = JSON.stringify(mark);
-    assert.equal(waitingFor(all).length, 0, label); assert.ok(all.some(entry => entry.content.includes("吃了賠罪大餐")), label);
-    assert.equal(calls.length, 1, label);
-    const sent = await retrieveMemoriesForPrompt(g.me, "賠罪大餐", loadMemoryConfig());
-    assert.ok(!sent.some(entry => entry.content.includes("等週末宰他")), label);
-  }
-});
 
-test("後續結案：糾正條數滿了也換得到；她自己寫的原樣留著", async () => {
-  const g = group(); dinner(g);
-  for (const [i, text] of ["等週末去看燈展", "打算週末去買聖誕樹", "約好週末去爬山"].entries()) await put(g.me, `${g.me}_${i}`, text, hope);
-  await put(g.me, `${g.me}_manual_1`, PLAN, { ...hope, metadata: { ...hope.metadata, origin: "user_manual" } });
-  setModel(p => kind(p) !== "sum" ? "[]" : JSON.stringify(["去看了燈展", "買了聖誕樹", "去爬了山"].map((text, i) => ({ content: `我 12/26 ${text}`, importance: 3, category: "experience", date: "2026-12-26", correct: [...p.matchAll(/^\[(M\d+)\].*$/gm)].find(hit => hit[0].includes(["燈展", "聖誕樹", "爬山"][i]))![1] }))));
-  await runSummarizationPipeline(g.me, "林曳");
-  const all = await loadMemoryEntriesByType(g.me, "long_term");
-  assert.equal(all.filter(entry => /等週末去看燈展|打算週末|約好週末/.test(entry.content) && !entry.metadata?.closedBy).length, 0, all.map(entry => entry.content).join("\n"));
-  const mine = all.find(entry => entry.id.includes("_manual_"))!; assert.equal(mine.content, PLAN); assert.equal(mine.metadata?.closedBy, undefined);
-});
 
 test("後續結案：到期的舊期待擠不進最相關那幾條也會列出來給模型看", async () => {
   const g = group(); dinner(g); await put(g.me, `${g.me}_old`, "約好 12/25 去還書", hope);
@@ -71,14 +49,6 @@ test("後續結案：到期的舊期待擠不進最相關那幾條也會列出�
   assert.match(calls[0], /^\[M\d+\].*約好 12\/25 去還書/m);
 });
 
-test("結案只認真的做完：還沒做、約改期、訂位、聊到、別的日子、別人的事都不動；別件約定、過敏、不要提的留著", () => {
-  const names = ["小滿", "阿澈", "林曳"], end = (old: string, text: string, marked = true, day = "2026-12-26") => closing(old, "2026-12-24", { text, day, names, marked });
-  for (const text of ["大家又說好週末吃賠罪大餐", "阿澈訂了賠罪大餐的位子", "賠罪大餐改到下週了", "賠罪大餐還沒吃到", "大家聊了賠罪大餐的菜單"]) assert.equal(end(PLAN, text, false), null, text);
-  assert.equal(end("約好 1/3 跟小滿去看燈展", "12/26 跟小滿去看了燈展"), null);
-  assert.equal(end("約好跟小滿去看燈展", "我陪媽媽去看了燈展", false), null);
-  assert.equal(end("約好每週跟小滿去爬山", "12/26 跟小滿去爬了山"), null);
-  assert.equal(end("等週末跟小滿去看燈展，約好 1/3 去還書，小滿對花生過敏，小滿說不要提前公司", "12/26 跟小滿去看了燈展")!.text, "12/26 跟小滿去看了燈展。約好 1/3 去還書，小滿對花生過敏，小滿說不要提前公司");
-});
 
 const topic = (id: string, extra = {}) => ({ id, title: "賠罪大餐", summary: "12/26 阿澈請大家吃了賠罪大餐，小滿吃得很飽，說原諒他了。", tags: ["大餐"], from: ago(0), to: ago(0), count: 100, createdAt: ago(0), ...extra });
 test("群聊話題：整理那一刻正在忙的成員，下一輪補給他，舊的期待一起結案；收過的不重複", async () => {

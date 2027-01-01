@@ -607,7 +607,8 @@ export function parseSummaryItems(text: string): SummaryItem[] | null {
         const entities = textList(record.entities).filter(name => name.length <= 20).slice(0, 12);
         const proof = parseProof(record.proof), source = typeof record.source === "string" ? record.source.trim() : "", said = typeof record.said_as === "string" ? record.said_as.trim() : "";
         // 舊寫法把玩笑、猜的寫在 said_as
-        const howKnown = said === "joke" || said === "guess" ? said : isHowKnown(source) ? source : record.about_user === true ? "user" : undefined;
+        // 標成她說的、又說沒寫到她：自己對不上，怎麼知道的交給出處判斷
+        const howKnown = said === "joke" || said === "guess" ? said : isHowKnown(source) ? (source === "user" && record.about_user === false ? undefined : source) : record.about_user === true ? "user" : undefined;
         const eventTitle = relation.act && typeof record.event === "string" ? record.event.replace(/\s+/g, " ").trim().slice(0, 16) : "";
         items.push({ content, importance, category, tags, ...(room ? { room } : {}), ...(mood ? { mood } : {}), ...(pinDays ? { pinDays } : {}), ...relation, ...(eventTitle ? { eventTitle } : {}),
             ...(Array.isArray(record.rest) ? { rest: record.rest.flatMap((one): NonNullable<SummaryItem["rest"]> => { const text = itemText(one, false); return text ? [{ content: text, open: Boolean(one && typeof one === "object" && (one as Record<string, unknown>).open === true) }] : []; }).slice(0, 6) } : {}),

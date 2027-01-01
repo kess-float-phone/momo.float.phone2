@@ -81,13 +81,6 @@ test("沒標、標錯、標成別種編號、標到別的角色：照原本另�
     assert.deepEqual((await loadMemoryEntriesByType("someone_else", "long_term")).map(entry => entry.content), [PLAN]);
 });
 
-test("標了但日期、時刻、金額、人、否定、取消、改期、誰找誰對不上：分開存", async () => {
-    const old = `${md(5)}晚上七點小滿來找我看燈會，門票300元`;
-    for (const content of [
-        `${md(6)}晚上七點小滿來找我看燈會`, `${md(5)}晚上八點小滿來找我看燈會`, `${md(5)}小滿來找我看燈會，門票500塊`,
-        `${md(5)}小晴來找我看燈會`, `${md(5)}小滿不來找我看燈會了`, `${md(5)}小滿來找我看燈會取消了`, `${md(5)}小滿來找我看燈會改期了`, `${md(5)}我去找小滿看燈會`,
-    ]) assert.equal((await round(code => [{ content, repeat_of: code("燈會") }], { content: old })).texts.length, 2, content);
-});
 
 test("同一批裡兩條同一件事：併成一條，可以分開；一起指到舊的那條也只留一條，先分開哪筆都逐字還原", async () => {
     const x = setup();

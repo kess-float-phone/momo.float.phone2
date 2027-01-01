@@ -6,7 +6,7 @@ import { createCharacter, loadCharacters, saveCharacters } from "../../lib/chara
 import { createGroupSession, loadChatMessages, loadChatSessions, pushChatMessage, retractChatMessage, saveChatSessions, type ChatMessage } from "../../lib/chat-storage";
 import { loadMemoryConfig, loadMemoryEntriesByType, saveMemoryConfig } from "../../lib/memory-storage";
 import { formatTimelineForSummarization, loadNativeTimeline, filterTimelineByAllowedSources, prepareGroupShortTermContext, prepareShortTermContext } from "../../lib/short-term-assembler";
-import { checkProof } from "../../lib/memory-proof";
+import { checkFacts } from "../../lib/memory-proof";
 import { applyGroupRetractions, retractedSeen } from "../../lib/retracted-messages";
 import { applyGroupAdminAction } from "../../lib/group-admin";
 
@@ -33,9 +33,8 @@ test("134 引用回覆：短期和整理都看得出「好」在回哪一句；�
   assert.match(lines(id).at(-1)!, /小晴: （回覆阿澈說的「明天要去北站接你嗎？」）好$/);
   const events = loadNativeTimeline(id, { userName: "小晴" });
   const item = (content: string, quote: string) => ({ content, importance: 0.5, tags: [], aboutUser: true, proof: [{ code: "T3", quote }] }) as never;
-  assert.equal(checkProof([item("小晴答應明天讓我去北站接她", "好")], events, { user: "小晴" })[0].ok, true);
-  assert.equal(checkProof([item("小晴說明天要去北站", "明天要去北站接你嗎")], events, { user: "小晴" })[0].ok, false, "引用框裡是他說的");
-  assert.equal(checkProof([item("小晴答應取消接送自己走", "好")], events, { user: "小晴" })[0].ok, false, "回的不是取消那句");
+  assert.equal(checkFacts([item("小晴答應明天讓我去北站接她", "好")], events, "小晴")[0].reason, "");
+  assert.notEqual(checkFacts([item("小晴說明天要去北站", "明天要去北站接你嗎")], events, "小晴")[0].reason, "", "引用框裡是他說的");
   retractChatMessage(first.id);
   assert.match(lines(id).at(-1)!, /（回覆一則已收回的訊息）好$/);
 });

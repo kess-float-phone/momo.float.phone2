@@ -18,9 +18,10 @@ import type { MemoryEntry } from "./memory-types";
 import { isClosed, isDue, isWaiting } from "./memory-closure";
 import { closeEntry, isPlan, markHers, markOpen, markPartly, reopen, type MemoryState } from "./memory-state";
 import { safetyThings } from "./core-safety";
+import { canon, sharesMatter } from "./memory-stance";
 import { herDirectLines, reworded } from "./memory-said";
 import { pickRetries, retryLinesOf, retrySection } from "./memory-retry";
-import { isAnotherTime, memoryEventDateKey, resolveItemDate } from "./memory-event-time";
+import { isAnotherTime, memoryEventDateKey, memoryEventIso, resolveItemDate } from "./memory-event-time";
 import { isUserMemory } from "./memory-patch";
 import { withTalk } from "./memory-talked";
 import { filterActiveWorldBooks } from "./worldbook-groups";
@@ -131,6 +132,8 @@ function memoryWorldBookText(characterId: string, eventsText: string, chunk: rea
  * 跟這批事件最相關的舊記憶（最多 12 條）：向量＋關鍵字一起算，便利貼與最近 3 天真的想起過的一定帶上（見 pickRelatedForSummary）。
  * 向量只在有設向量 API 時查一次（背景整理，不在回覆路徑上），查不到就只用關鍵字。
  */
+/** 前後這段時間內記下的，各最多列幾條 */
+const NEAR_MS = 12 * 3_600_000, MAX_NEAR = 4;
 async function pickRelatedMemories(
     characterId: string,
     existing: MemoryEntry[],
@@ -139,7 +142,7 @@ async function pickRelatedMemories(
     /** 這批的訊息：同一段再整理一次時，上次從這段記下的也要列出來，模型才知道記過了 */
     chunkIds: ReadonlySet<string>,
     /** 這批是哪一天的、照哪個時區 */
-    { today, timeZone }: { today: string; timeZone: string },
+    { today, timeZone, earliest, latest, groups }: { today: string; timeZone: string; earliest: string; latest: string; groups: ReadonlySet<string> },
 ): Promise<MemoryEntry[]> {
     let queryEmbedding: number[] | null = null;
     if (embeddingApiConfig && resolveEmbeddingModel(embeddingApiConfig)) {
@@ -153,7 +156,12 @@ async function pickRelatedMemories(
     const listed = new Set([...picked, ...again.slice(-MAX_FROM_SAME_CHUNK)]);
     const due = existing.filter(entry => !listed.has(entry) && isWaiting(entry, Date.now()) && isDue(entry, memoryEventDateKey(entry, timeZone), today))
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, MAX_DUE);
-    return [...listed, ...due];
+    for (const entry of due) listed.add(entry);
+    // 同一件事被切在兩批：剛剛那一段記下的，和同一個群那段時間收進來的話題，也列出來，模型才不會再記一條
+    const near = (entry: MemoryEntry, before: number) => { const at = Date.parse(memoryEventIso(entry)); return at >= Date.parse(earliest) - before && at <= Date.parse(latest) + NEAR_MS; };
+    const topics = existing.filter(entry => !listed.has(entry) && groups.has(String(entry.metadata?.groupId ?? "")) && near(entry, NEAR_MS)).slice(-MAX_NEAR);
+    const justNow = existing.filter(entry => !listed.has(entry) && !topics.includes(entry) && near(entry, NEAR_MS)).sort((a, b) => a.createdAt.localeCompare(b.createdAt)).slice(-MAX_NEAR);
+    return [...listed, ...topics, ...justNow];
 }
 
 /**
@@ -223,6 +231,12 @@ function wouldLose(old: MemoryEntry, next: string): boolean {
     return items.some(item => !loose(next).includes(loose(item))) || (saysNotToMention(said) && !/提|聊|講到|說到/.test(next));
 }
 
+/** 兩條有沒有講到同一樣東西（人名不算）。一樣都沒有：代號可能指錯，舊的那條不蓋掉、不收起來，只在後面接新的說法 */
+function aboutSame(old: string, next: string, people: readonly string[]): boolean {
+    const bare = (text: string) => canon(people.reduce((out, name) => out.split(name).join("，"), text).replace(/[我你妳您她他它]們?|[說把]/g, "，"));
+    return sharesMatter(bare(old), bare(next));
+}
+
 /** 這些狀態碼多半是這段內容的問題（太長、不收），不是連線或金鑰 */
 const CONTENT_STATUSES = new Set([200, 400, 413, 422]);
 
@@ -259,7 +273,7 @@ async function summarizeChunk(
     const selfNames = context.userName === "使用者" ? [] : [context.userName];
     const embeddingApiConfig = config.vectorRecallEnabled ? resolveAuxiliaryApiConfig("embeddingApiConfigId") : null;
     const canEmbed = Boolean(embeddingApiConfig && resolveEmbeddingModel(embeddingApiConfig));
-    const related = await pickRelatedMemories(characterId, existingLongTerm.filter(entry => !isClosed(entry)), eventsText, embeddingApiConfig, new Set(chunk.map(entry => entry.id)), { today: zonedDateKey(latest, context.timeZone), timeZone: context.timeZone });
+    const related = await pickRelatedMemories(characterId, existingLongTerm.filter(entry => !isClosed(entry)), eventsText, embeddingApiConfig, new Set(chunk.map(entry => entry.id)), { today: zonedDateKey(latest, context.timeZone), timeZone: context.timeZone, earliest, latest, groups: new Set(chunk.flatMap(entry => entry.groupSessionId ?? [])) });
     // 她自己加的約定也列出來：後來做完、取消了，模型才指得到
     const herPromises = (await loadCognitionState(characterId)).promises.filter(item => isHers(item) && !item.from?.length && (!item.state || item.state.is === "open"));
     related.push(...herPromises.map(item => promiseEntry(characterId, item)));
@@ -368,6 +382,8 @@ async function summarizeChunk(
     const written = (parsedItems && splitLongItems(parsedItems.filter(item => !item.retry)))
         ?? (legacyParagraph && !looksLikeJson && !Array.isArray(extractJson(result.content, "[")) ? [{ content: result.content.trim(), importance: 0.8, category: undefined, tags: [] as string[] }] : null);
     const items = written;
+    /** 舊式提示詞存成一整段的，沒有出處可以查 */
+    const legacyText = written !== null && !(parsedItems && written.length && parsedItems.length) && legacyParagraph;
     if (!items) {
         return { success: false, error: "記憶總結結果無法解析，已取消入庫，請稍後重試", unusable: true };
     }
@@ -378,6 +394,8 @@ async function summarizeChunk(
     // 只查事實：引用的話在不在、是不是她說的。意思由模型判斷，程式不比字也不改寫
     let facts = checkFacts(items, chunk, context.userName);
     if (facts.some(one => one.reason)) facts = checkFacts(items, chunk, context.userName, await sameScript());
+    // 寫到她、一句原話都沒附，聊天裡也找不到是從哪幾則來的：一樣算沒有根據
+    facts = facts.map((one, index) => one.reason || one.proof.length || legacyText || !items[index].content.includes(context.userName) || sourceMessagesOf(items[index].content, chunk).length ? one : { ...one, reason: "沒有附上你說的話" });
     const proofOf = (index: number) => facts[index].proof;
     const fromOf = (item: SummaryItem, index: number) => proofOf(index).length ? proofOf(index).map(ref => ref.id) : sourceMessagesOf(item.content, chunk);
     /** 對不上的：先放著，下次照原話重寫。過敏、身體狀況、不要提的一律先存，標「不太確定」 */
@@ -609,7 +627,7 @@ async function summarizeChunk(
         // 玩笑、猜的、故事裡的改不動舊記憶；要改一定要有原話
         const firm = proofOf(index).length > 0 && !inStory.has(index) && !["joke", "guess", "story", "other", "unsure"].includes(item.howKnown ?? "");
         if (firm && (item.act === "update" || item.act === "done" || item.act === "cancelled")) {
-            const others = item.rest ?? [], lossy = (entry: MemoryEntry) => !item.rest && wouldLose(entry, item.content);
+            const others = item.rest ?? [], lossy = (entry: MemoryEntry) => (!item.rest && wouldLose(entry, item.content)) || !aboutSame(currentContent(entry), item.content, people);
             // 整條都是這件事的才換成新的；還寫了別件事的，下面分開處理
             const target = others.length ? undefined : olds.find(entry => !isUserMemory(entry) && !replaced.has(entry.id) && !lossy(entry));
             const content = item.content;
@@ -677,7 +695,8 @@ async function summarizeChunk(
             } };
             if (target) { settle(target.id); continue; }
             if (rest.length) {
-                const entry = buildNew(index, item, await vectorOf(item.content));
+                // 指到的那條跟這件事沒有一樣的東西：不收進同一個事件
+                const entry = buildNew(index, rest.some(old => aboutSame(currentContent(old), content, people)) ? item : { ...item, act: undefined }, await vectorOf(content));
                 batchIds.set(index, entry.id);
                 toSave.push(entry);
                 settle(entry.id);
@@ -709,7 +728,11 @@ async function summarizeChunk(
         const itemDay = dayOf(item), again = (entry: MemoryEntry) => isAnotherTime(item, itemDay, entry, context.timeZone);
         const pool = [...toSave, ...existingLongTerm.filter(entry => !replaced.has(entry.id))].filter(entry => !again(entry) && Boolean(entry.metadata?.fiction) === inStory.has(index));
         const key = normalizeForDedup(item.content), exact = pool.findIndex(entry => normalizeForDedup(entry.content) === key);
-        const near = exact >= 0 ? exact : findTextNearDuplicate(item.content, pool, Date.parse(latest), selfNames);
+        // 同一段聊天又整理一次：引用的是同一則的同一句，就是同一條
+        const refs = proofOf(index), sameQuote = (entry: MemoryEntry) => refs.length > 0 && existingLongTerm.includes(entry) && Array.isArray(entry.metadata?.proof)
+            && refs.every(ref => (entry.metadata!.proof as Array<{ id: string; quote: string }>).some(old => old.id === ref.id && (old.quote.includes(ref.quote) || ref.quote.includes(old.quote))));
+        const quoted = exact >= 0 ? exact : pool.findIndex(sameQuote);
+        const near = quoted >= 0 ? quoted : findTextNearDuplicate(item.content, pool, Date.parse(latest), selfNames);
         if (near >= 0) { join(pool[near]); continue; }
         const entry = buildNew(index, item, await vectorOf(item.content));
         batchIds.set(index, entry.id);

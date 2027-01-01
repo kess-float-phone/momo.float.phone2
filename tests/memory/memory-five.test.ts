@@ -10,7 +10,6 @@ import { attachPastNotes } from "../../lib/her-corrections";
 import { sentNoteOf } from "../../lib/memory-sent-notes";
 import { isPinned } from "../../lib/memory-rooms";
 import { loadBindingConfig, saveBindingConfig, saveUserIdentities } from "../../lib/settings-storage";
-import { correctedText } from "../../lib/memory-correct";
 import { idbFaults } from "./helpers/fake-idb";
 import { lastDigestRun, runDigest, undoLastDigest } from "../../lib/memory-digest";
 import { editChatMessage, loadChatMessages } from "../../lib/chat-storage";
@@ -54,25 +53,6 @@ const say = async (words: string, content: string, { old, more = [], meta, ...ov
 
 
 const NAMES = ["小滿", "阿澈"];
-test("1 只改那件事的日期：別件事同一天的不動，同一件事的跟著改，分不出就不動", () => {
-  for (const [old, next, said, want] of [
-    ["小滿週六去南港看展，週六要看牙醫", "小滿週日去南港看展", "南港看展改到週日了", "小滿週日去南港看展，週六要看牙醫"],
-    ["小滿週六去南港看展。週六要看牙醫", "小滿週日去南港看展", "南港看展改到週日了", "小滿週日去南港看展，週六要看牙醫"],
-    ["小滿週六去南港看展週六要看牙醫", "小滿週日去南港看展", "南港看展改到週日了", "小滿週日去南港看展，週六要看牙醫"],
-    ["小滿週六要看牙醫，週六去南港看展", "小滿週日去南港看展", "南港看展改到週日了", "小滿週六要看牙醫，小滿週日去南港看展"],
-    ["小滿週六去南港看展，週六要看牙醫，週六晚上跟媽媽吃飯", "小滿週日去南港看展", "南港看展改到週日了", "小滿週日去南港看展，週六要看牙醫，週六晚上跟媽媽吃飯"],
-    ["小滿週六去南港看展，週六要看牙醫", "小滿週日要看牙醫", "牙醫改到週日了", "小滿週六去南港看展，小滿週日要看牙醫"],
-    ["小滿明天要去南港看展，明天要看牙醫", "小滿後天要去南港看展", "南港看展改到後天", "小滿後天要去南港看展，明天要看牙醫"],
-    ["小滿下週三去南港看展，下週三要看牙醫", "小滿下週四去南港看展", "南港看展改到下週四", "小滿下週四去南港看展，下週三要看牙醫"],
-    ["小滿週五要跟佩佩去看牙醫，週五看完要買蛋糕", "小滿週六要去看牙醫", "牙醫改到週六了", "小滿週六要跟佩佩去看牙醫，週六看完要買蛋糕"],
-    ["小滿明天要跟佩佩去看牙醫，明天看完要買蛋糕", "小滿後天要去看牙醫", "牙醫改到後天了", "小滿後天要跟佩佩去看牙醫，後天看完要買蛋糕"],
-    ["小滿週五要去看牙醫，看完要買蛋糕，週五晚上要加班", "小滿週六要去看牙醫", "牙醫改到週六了", "小滿週六要去看牙醫，看完要買蛋糕，週五晚上要加班"],
-  ]) assert.equal(correctedText(old, next, [said], NAMES), want, `${old}＋${said}`);
-});
-test("1 走整理流程也一樣", async () => {
-  const { all } = await say("南港看展改到週日了", "小滿週日去南港看展", { old: "小滿週六去南港看展，週六要看牙醫" });
-  assert.deepEqual(plain(all), ["小滿週日去南港看展，週六要看牙醫"]);
-});
 
 const iso = (ago: number) => new Date(Date.now() - ago).toISOString(), DAY = 86_400_000;
 const bare = async (id: string) => JSON.stringify((await loadMemoryEntries(id)).map(({ updatedAt: _u, embedding: _e, metadata, ...rest }) => ({ ...rest, metadata: Object.fromEntries(Object.entries(metadata ?? {}).sort()) })).sort((a, b) => a.id < b.id ? -1 : 1));

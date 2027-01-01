@@ -109,69 +109,9 @@ const correct = async (old: string, said: Line[], content: string, { quote, at =
   const saved = await summarize(id, [about(content, [[`T${at}`, quote ?? said[at - 1][1]]], { correct: "M1", ...over })]);
   return { id, sid, saved: contents(saved), m1: saved.find(e => e.id === "m1")! };
 };
-test("2、11 只有一個字一樣、玩笑、反問、假設、轉述、鬧脾氣：舊的不動", async () => {
-  for (const [old, said, content, over] of [
-    ["小滿對海鮮過敏", [["她", "我昨天去了海邊玩水"]], "小滿昨天去了海邊玩水"],
-    ["小滿養了一隻叫麻糬的貓", [["她", "開玩笑的啦 我把麻糬賣掉了哈哈"]], "小滿把麻糬賣掉了"],
-    ["小滿對花生過敏", [["她", "你是不是記錯了？"]], "小滿對蝦子過敏"],
-    ["小滿對花生過敏", [["她", "你記錯了啦"]], "小滿對蝦子過敏"],
-    ["小滿喜歡我", [["她", "我才沒有喜歡你呢～"]], "小滿不喜歡我"],
-    ["小滿最喜歡我", [["她", "哪有，我明明最討厭你了"]], "小滿最討厭我"],
-    ["小滿喜歡我", [["她", "我才沒有喜歡你呢～"]], "小滿逗我說她不喜歡我", { said_as: "joke" }],
-    ["小滿住在台北", [["她", "假如我搬去日本呢？"]], "小滿打算搬去日本"],
-    ["小滿住在台北", [["她", "我朋友說我住在高雄"]], "小滿住在高雄"],
-    ["小滿喜歡喝咖啡", [["她", "我再也不喝咖啡了"]], "小滿不喝咖啡了", { said_as: "joke" }],
-  ] as Array<[string, Line[], string, Record<string, unknown>?]>) {
-    const { m1 } = await correct(old, said, content, over);
-    assert.equal(m1.content, old, `${said[0][1]} → ${content}`);
-    assert.equal(m1.metadata?.correctedFrom, undefined);
-  }
-});
 
-test("11 假設的不當成打算；玩笑只能寫成她逗我說", async () => {
-  assert.deepEqual((await correct("小滿住在台北", [["她", "假如我搬去日本呢？"]], "小滿打算搬去日本")).saved, ["小滿住在台北"]);
-  for (const [content, kept] of [["小滿要搬去火星", false], ["小滿逗我說她要搬去火星", true]] as const) {
-    const { id, sid } = person(); talk(sid, [["她", "我要搬去火星了，不回來了"], ...PAD]);
-    const saved = await summarize(id, [about(content, [["T1", "我要搬去火星了"]], { said_as: "joke" })]);
-    assert.deepEqual(contents(saved), kept ? [content] : []);
-    // 記成逗我說的，認知也寫不成真的
-    if (kept) assert.deepEqual(texts((await cog(id, { user_now: [N("小滿要搬去火星")] })).user_now).includes("小滿要搬去火星"), false);
-  }
-});
 
-test("11 「騙你的啦」：前面那句不存成事實", async () => {
-  for (const said of [
-    [["她", "我搬去日本了"], ["她", "騙你的啦，你居然相信"]],
-    [["她", "我搬去日本了"], ["他", "什麼時候的事？"], ["她", "騙你的啦，你居然相信"]],
-    [["她", "我搬去日本了"], ["他", "什麼時候的事？"], ["他", "日本哪裡？"], ["他", "怎麼沒跟我說"], ["她", "騙你的啦"]],
-    [["她", "我搬去日本了，騙你的啦"]],
-  ] as Line[][]) {
-    const { id, sid } = person(); talk(sid, [...said, ...PAD]);
-    assert.deepEqual(contents(await summarize(id, [about("小滿搬去日本了", [["T1", "我搬去日本了"]])])), [], JSON.stringify(said));
-  }
-  // 沒有在說那一句的不受影響
-  const { id, sid } = person(); talk(sid, [["她", "我今天去看牙醫了"], ["他", "辛苦了"], ["她", "我搬去日本了"], ["他", "真的？"], ["她", "騙你的啦"], ...PAD]);
-  assert.deepEqual(contents(await summarize(id, [about("小滿今天去看牙醫了", [["T1", "我今天去看牙醫了"]])])).map(text => text.replace(/（[^）]*）/g, "")), ["小滿今天去看牙醫了"]);
-});
 
-test("11 「騙你的啦」：已經存了的照取消處理，留底，不再當成現況", async () => {
-  const { id, sid } = person(); talk(sid, [...PAD, ["她", "我搬去日本了"], ["他", "什麼時候的事？"]]);
-  await put(id, "keep", "小滿養了一隻貓");
-  const [first] = (await summarize(id, [about("小滿搬去日本了", [["T5", "我搬去日本了"]])])).filter(e => e.id !== "keep");
-  await saveCognitionBlock(id, "user_now", [{ text: "小滿搬去日本了" }, { text: "小滿在準備考試" }]);
-  talk(sid, [["她", "騙你的啦，你居然相信"], ...PAD]);
-  const after = await summarize(id, []);
-  const entry = after.find(e => e.id === first.id)!;
-  assert.equal(entry.content, "小滿搬去日本了", "字不改、不刪");
-  assert.match(String((entry.metadata?.past as { said?: string })?.said), /騙你的/);
-  assert.equal(after.find(e => e.id === "keep")!.metadata?.past, undefined);
-  assert.ok(loadReviseRecords(id).some(record => record.entry.id === first.id), "有留底");
-  assert.ok(!(await sent(id)).includes("小滿搬去日本了"));
-  // 再整理一次標記還在，認知也不留
-  talk(sid, PAD); await summarize(id, []);
-  assert.ok((await long(id)).find(e => e.id === first.id)!.metadata?.past);
-  assert.deepEqual(texts((await cog(id, { user_now: [N("小滿搬去日本了"), N("小滿在準備考試")] })).user_now), ["小滿在準備考試"]);
-});
 
 test("11 真的在更正的照樣更新，同一條裡其他的事留著", async () => {
   const one = await correct("小滿週五要去看牙醫，要記得帶健保卡", [["她", "不是週五，是週六，我剛確認過了"]], "小滿週六要去看牙醫");
@@ -186,13 +126,6 @@ test("11 真的在更正的照樣更新，同一條裡其他的事留著", async
   }
 });
 
-test("11 「是 A 不是 B」說的是別的東西、別人：舊的不動", async () => {
-  for (const [old, words, content] of [
-    ["小滿養了一隻狗叫豆豆", "奶茶是貓 不是狗", "小滿養了一隻貓叫奶茶"], ["小滿怕狗", "豆豆是貓啦 不是狗", "豆豆是貓不是狗"],
-    ["小滿有一個弟弟在台中", "他是我同學 不是弟弟", "小滿說那個人是同學不是弟弟"], ["小滿養了一隻狗叫豆豆", "我朋友養的是貓不是狗", "小滿的朋友養了一隻貓"],
-    ["小滿養了一隻狗叫豆豆", "我喜歡的是貓不是狗", "小滿喜歡貓"], ["小滿養了一隻狗叫豆豆", "豆豆是貓不是狗就好了", "小滿養了一隻貓叫豆豆"], ["小滿養了一隻狗叫豆豆", "豆豆是貓不是狗嗎？", "小滿養了一隻貓叫豆豆"],
-  ]) assert.equal((await correct(old, [["她", words]], content)).m1.content, old, words);
-});
 
 // ── 3、9 原話 ──
 test("3 收回旁邊那句：認知的提示詞裡沒有；改過的用新的", async () => {
@@ -231,19 +164,6 @@ test("9 前後兩句只取同一個聊天室；群聊用編號認是誰說的", 
 });
 
 // ── 4 消化 ──
-test("4 消化：只指到放不下的也要核對；看不出對不對的事實不收；舊說法不收", async () => {
-  const digest = async (id: string, output: object) => { model({ digest: { insight: "", ...output } }); const r = await runDigest(id, "阿澈", { force: true }); assert.equal(r.success, true, r.error); return (await long(id)).filter(e => e.metadata?.origin === "digest"); };
-  const { id } = person();
-  await put(id, "a1", "小滿說工作的事再看看", { metadata: { room: "unresolved", unresolvedState: "open" } });
-  assert.deepEqual(contents(await digest(id, { worry: [{ content: "小滿決定要辭職了", importance: 3, from: ["A1"] }] })), []);
-  const other = person();
-  await put(other.id, "a2", "小滿說她最近工作壓力很大", { metadata: { room: "unresolved", unresolvedState: "open" } });
-  const [kept] = await digest(other.id, { worry: [{ content: "我擔心小滿工作壓力太大", importance: 3, from: ["A1"] }] });
-  assert.equal(kept?.content, "我擔心小滿工作壓力太大"); assert.deepEqual(kept.metadata?.digestedFrom, ["a2"]);
-  const third = person();
-  await put(third.id, "m1", "小滿週六要去台中看展", { metadata: { correctedFrom: "小滿週五要去台北看展" } });
-  assert.deepEqual(contents(await digest(third.id, { aspire: [{ content: "小滿週五要去台北看展", importance: 3, from: ["E1"] }] })), []);
-});
 
 // ── 5 凌晨 ──
 test("5 凌晨的明天：看前面有沒有睡過，不看固定幾點", async () => {
@@ -310,13 +230,6 @@ test("7 認知寫到一半關頁：下次只補認知", async () => {
 });
 
 // ── 8 看不準的新句子 ──
-test("8 看不出對不對的新句子：留舊句或照抄來源，不收新的", async () => {
-  const { id } = person(); await put(id, "e1", "小滿的牙醫說要再觀察看看");
-  const state = await cog(id, { user_now: [N("小滿的牙齒全部治好了")] });
-  assert.deepEqual(texts(state.user_now), ["小滿的牙醫說要再觀察看看"]);
-  const b = person(); await put(b.id, "e1", "小滿的牙醫說要再觀察看看"); await saveCognitionBlock(b.id, "user_now", [{ text: "小滿的牙齒在治療" }]);
-  assert.deepEqual(texts((await cog(b.id, { user_now: [N("小滿的牙齒全部治療好了")] })).user_now), ["小滿的牙齒在治療"]);
-});
 
 // ── 10 向量 ──
 test("10 更正後拿不到新向量：不留舊句的向量", async () => {

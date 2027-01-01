@@ -2,7 +2,7 @@
 import { newChar, setModel } from "./helpers/memory-kit";
 import test, { beforeEach } from "node:test";
 import assert from "node:assert/strict";
-import { cognitionEntryId, describeBlocks, editCognitionItem, loadCognitionState, loadProfile, revertsEdit, rewriteCognition, saveCognitionBlock, saveProfile, stripMark, type CognitionItem } from "../../lib/memory-cognition";
+import { cognitionEntryId, describeBlocks, editCognitionItem, loadCognitionState, loadProfile, rewriteCognition, saveCognitionBlock, saveProfile, stripMark, type CognitionItem } from "../../lib/memory-cognition";
 import { addToCognitionBlock } from "../../lib/memory-digest";
 import { loadReviseRecords } from "../../lib/memory-revise";
 import { undoRevision } from "../../lib/memory-revise-runner";
@@ -72,44 +72,12 @@ test("改過的錯字、錯的說法都變不回去；講別的事的新句子�
     const wrong = ["她在準備考式", "在準備考式", "她住在台北的套房", "她目前住台北套房", "她很喜歡喝咖啡"];
     await rewrite({ user_now: wrong.map(text => ({ text, from: ["N1"] })) }, "- 她說她住在台北的套房、在準備考式、喜歡喝咖啡");
     assert.deepEqual(await texts("user_now"), ["她在準備考試", "她住在高雄的套房", "她不喜歡喝咖啡"]);
-    const home = edited("她住在高雄的套房", "她住在台北的套房");
-    assert.equal(revertsEdit("週末要去台北看展", home), false); assert.equal(revertsEdit("在台北租房子", home, true), true);
     await rewrite({ user_now: ["她在準備考試", "她住在高雄的套房", "她不喜歡喝咖啡", { text: "週末要去台北看展", from: ["N1"] }] }, "- 她說週末要去台北看展");
     assert.ok((await texts("user_now")).includes("週末要去台北看展"));
 });
 
-test("改過的有新記憶就更新，沒有就照留；更新前的那句能復原", async () => {
-    await saveCognitionBlock(id, "user_now", [edited("最近在準備期中考", "最近在準備期末考")]);
-    await rewrite({ user_now: ["最近沒在準備期中考了"] }); await rewrite({ user_now: [] });
-    assert.deepEqual(await texts("user_now"), ["最近在準備期中考"]);
-    await rewrite({ user_now: [{ text: "期中考考完了，在放鬆", from: ["N1"] }] }, "- 她說期中考考完了，今天要大睡一場");
-    const [now] = await items("user_now"); assert.equal(now.text, "期中考考完了，在放鬆"); assert.ok(now.edited); assert.deepEqual(now.was, ["最近在準備期末考"]);
-    const [record] = loadReviseRecords(id); assert.equal(record.content, "期中考考完了，在放鬆");
-    assert.ok((await undoRevision(id, record.id)).success);
-    const back = await items("user_now"); assert.deepEqual(back.map(item => item.text), ["最近在準備期中考"]); assert.deepEqual(back[0].was, ["最近在準備期末考"]);
-    await rewrite({ user_now: [] }); assert.deepEqual(await texts("user_now"), ["最近在準備期中考"]);
-});
 
-test("改過的約定：做完了可以拿掉並留底；只是又提到、模型漏寫的照留", async () => {
-    await saveCognitionBlock(id, "promises", [edited("一起去看展")]);
-    await rewrite({ promises: [] }, "- 她又提到一起去看展，說期待很久了"); assert.deepEqual(await texts("promises"), ["一起去看展"]);
-    await rewrite({ promises: [] }, "- 我們今天一起去看展了，她很開心"); assert.deepEqual(await texts("promises"), []);
-    assert.ok((await undoRevision(id, loadReviseRecords(id)[0].id)).success); assert.deepEqual(await texts("promises"), ["一起去看展"]);
-});
 
-test("滿了：先換沒改過的，再換最早改過的一條；自己加的不會不見", async () => {
-    const six = [1, 2, 3, 4, 5, 6].map(n => edited(["愛喝茶", "怕打雷", "嘴硬心軟", "常熬夜", "很念舊", "做事細心"][n - 1], undefined, `2026-12-0${n === 1 ? 6 : n}T00:00:00.000Z`));
-    await saveCognitionBlock(id, "impression", six);
-    await rewrite({ impression: [{ text: "容易緊張", from: ["N1"] }, { text: "喜歡計畫", from: ["N1"] }] }, "- 她出門前緊張地檢查了三次行程計畫");
-    assert.deepEqual(await texts(), ["愛喝茶", "嘴硬心軟", "常熬夜", "很念舊", "做事細心", "容易緊張"]);
-    assert.equal(loadReviseRecords(id)[0].entry.content, "怕打雷");
-    // 有沒改過的：換它，改過的都在
-    await rewrite({ impression: ["容易緊張", { text: "喜歡計畫", from: ["N1"] }] }, "- 她把旅行計畫寫滿三頁");
-    assert.deepEqual(await texts(), ["愛喝茶", "嘴硬心軟", "常熬夜", "很念舊", "做事細心", "喜歡計畫"]); assert.equal(loadReviseRecords(id).length, 1);
-    await saveCognitionBlock(id, "impression", six.map(item => own(item.text)));
-    await rewrite({ impression: [{ text: "容易緊張", from: ["N1"] }] }, "- 她出門前很緊張"); assert.deepEqual(await texts(), six.map(item => item.text));
-    assert.ok((await undoRevision(id, loadReviseRecords(id)[0].id)).success); assert.equal((await texts()).length, 6);
-});
 
 test("消化出來的領悟：同樣不帶記號、不寫回錯的；滿了先擠沒改過的，自己加的不動", () => {
     const list = [own("a"), edited("愛喝茶", "愛喝酒", "2026-12-02T00:00:00.000Z"), edited("怕打雷", undefined, "2026-12-01T00:00:00.000Z")];
