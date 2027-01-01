@@ -51,3 +51,34 @@ export function onlyAddsTests(file, before, after) {
   const A = parse(file, before), B = parse(file, after);
   return !A.parseDiagnostics.length && !B.parseDiagnostics.length && within(A.statements, A, B.statements, B, newOutside);
 }
+
+const LESS = /^(?:skip|only|todo)$/, CALLS = /^(?:test|it|describe|suite)$/;
+/** 測試裡會讓它不跑、或只跑它自己的寫法，每一個回「寫法 測試名稱」。看語法不看字：字串、註解、資料裡剛好叫 skip 的欄位不算 */
+export function weakenings(file, text) {
+  if (!/\b(?:skip|only|todo)\b/.test(text)) return [];
+  const source = parse(file, text), roots = new Set(["test", "it", "describe", "suite"]), out = [];
+  const isTest = node => ts.isIdentifier(node) ? roots.has(node.text) : ts.isPropertyAccessExpression(node) && (CALLS.test(node.name.text) ? isContext(node.expression) || isTest(node.expression) : LESS.test(node.name.text) && isTest(node.expression));
+  /** t：測試函式的第一個參數，叫什麼名字都算；傳進別的函式的，慣例叫 t */
+  const isContext = node => {
+    if (!ts.isIdentifier(node)) return false;
+    if (node.text === "t") return true;
+    for (let up = node.parent; up; up = up.parent) if (ts.isFunctionLike(up) && up.parameters[0]?.name.getText(source) === node.text) return ts.isCallExpression(up.parent) && isTest(up.parent.expression);
+    return false;
+  };
+  const title = node => { for (let up = node; up; up = up.parent) if (ts.isCallExpression(up) && isTest(up.expression) && up.arguments[0] && !ts.isFunctionLike(up.arguments[0])) return up.arguments[0].getText(source); return ""; };
+  const visit = node => {
+    if (ts.isImportDeclaration(node) && /^(?:node:)?test$/.test(node.moduleSpecifier.text)) {
+      if (node.importClause?.name) roots.add(node.importClause.name.text);
+      for (const one of node.importClause?.namedBindings?.elements ?? []) { const name = (one.propertyName ?? one.name).text; if (LESS.test(name)) out.push(`匯入 ${name}`); else if (CALLS.test(name)) roots.add(one.name.text); }
+    }
+    const name = ts.isPropertyAccessExpression(node) ? node.name.text : ts.isElementAccessExpression(node) && ts.isStringLiteralLike(node.argumentExpression) ? node.argumentExpression.text : "";
+    if (LESS.test(name) && (isTest(node.expression) || isContext(node.expression) && ts.isCallExpression(node.parent) && node.parent.expression === node)) out.push(`.${name} ${title(node)}`);
+    if ((ts.isPropertyAssignment(node) || ts.isShorthandPropertyAssignment(node)) && LESS.test(node.name.text ?? "")) {
+      const value = node.initializer?.kind, given = ts.isCallExpression(node.parent.parent) && isTest(node.parent.parent.expression);
+      if (given ? value !== ts.SyntaxKind.FalseKeyword : value === ts.SyntaxKind.TrueKeyword) out.push(`${node.name.text}: ${title(node)}`);
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(source);
+  return out;
+}

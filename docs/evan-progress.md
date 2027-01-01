@@ -2,14 +2,24 @@
 
 每完成一個功能切片記一段：做了什麼、PR 號、怎麼實測。
 
-## 2027-01-02 管理規則定案、check-review 改看 GitHub 帳號（分支 orca/governance-isolation，還沒推、沒開 PR；退回點 main 2c0590ca）
+## 2027-01-02 管理規則定案、驗收補關卡（分支 orca/governance-isolation，還沒推、沒開 PR；退回點 main f6622d5b）
 
-- 現在的分工：Gemini 總指揮。Claude Code #2 主力開發，#1 等週額度恢復再輪替。Codex 用審查帳號覆核。規則在 `CLAUDE.md`，決定在 `docs/decisions.md`。
-- `check-review`：每個 PR 都要另一個授權帳號覆核。開 PR 的、寫提交的、推過改動的都不能覆核；正式的 Approve、Request changes、撤掉都會重新判斷。留言照舊可用，但被改過的不算。App 行為沒變，不打 API。
-- `gate.test.mjs` 在 Windows 也跑得起來了（暫存資料夾、連結和路徑的寫法）。
-- **合併和部署先停**：要等負責人在 GitHub 設好 `main` 保護，並實測「開發帳號過不了自己的、審查帳號按一次就過」。這一版要合進 main 才會生效，合併它的那個 PR 仍由舊版判斷。
-- 進行中的 PR 和建議順序，在交接分支 `claude/project-thread-7ez397` 的 `docs/handoff-orca-0102/README.md`（PR #522）；其中 §6 第 1 條「check-all 過就上」已作廢。
-- #518、`claude/news-gate-0102` 也改了 `review.mjs`，#520 改了同一行排隊設定，併 main 時會衝突，以這一版為底。
+- 主責：Claude Code。App 行為沒變，不打 API。規則在 `CLAUDE.md`，決定和作廢的舊規則在 `docs/decisions.md`；下面各段寫的覆核方式、`check-review` 流程都是當時的，已作廢。
+- 移除 `check-review.yml`、`review-start.yml`：`check-review` 改由 Kess Engineering App 簽，舊流程會發同名的狀態。PR 說明和私人資料的檢查移到 `check-all` 的 rules；只改說明不會自動重跑，要重跑那一項。
+- `arch.mjs` 多一條硬擋：測試新加跳過、待辦、只跑一條就不過，`--base` 也可以直接給 `origin/main`。`review.mjs` 只剩只讀的檢查，`--verify-local` 輸出 JSON。`gate.test.mjs` 在 Windows 也跑得起來。
+- 還沒驗證：新的 `check-all` 沒在 GitHub 上跑過。
+- 下一步：推分支、開 PR、獨立審查。其他進行中的 PR：#510、#513、#516、#507、#506（草稿）；要併最新 main，`claude/news-gate-0102` 也改了 `review.mjs`。
+
+## 2027-01-01 五個小項和「更新 Float」的鑰匙（分支 claude/project-thread-hdslxe；退回點見 PR）
+
+- 主責：Claude。不多打 API、不動記憶、不批次改已存的資料。
+- 黑市：按下購買時帶著畫面上的價格，伺服器成交前先對一次；不一樣就不扣點，問過「原本多少、現在多少」才照新的買。收進暗櫃的是成交那一版。沒動資料庫的函式，所以「對完價到扣點」之間的一瞬間還是可能被改。
+- 等他寫的時候刪掉起因（`lib/generation-runs.ts` 的 `isCauseDeleted`）：要他回的那幾句全刪了，還沒寫完的就取消，不寫回來、不說失敗；留一句就照樣回。已經寫好、正在一則則出現的留著。用在私聊和群聊、劇情、劇情的小手機、共讀。朋友圈、小紅書、信件本來就有。
+- 異地邀約（`lib/float-invites.ts`）：兩邊時區不同才寫明「誰那邊幾點」，提示詞、訊息、卡片都一樣；他的日曆記他那邊的時間。以前存的邀約和同時區的照舊。
+- 聊天裡被省空間清掉的照片、影片、檔案：寫「已清掉」和原因，說明聊天文字還在；她自己刪的照舊寫「已刪除」。
+- 世界書：「劇情的大預設條目」勾選在 7e3550fe 已經拿掉，現在能勾的只剩整本。自己關著或整組關著的不給勾，下面寫原因；以前勾的可以取消。
+- 更新鑰匙：建立時就帶 Workflows。以前存的鑰匙、或更新時 GitHub 說沒開的，多一顆「去加開權限」，鑰匙不用換。
+- 測試：`delete-cause`、`invite-zones`，和 `shopping-fixes`、`story-fixes-screen`、`reading-bugs-viewer`、`settings-bindings`、`float-update` 新增的幾條。真模型、真機、真的黑市雲端、真的 GitHub 鑰匙未測。
 
 ## 2027-01-02 小遊戲、陪讀、生配角也不帶私下的事（分支 claude/private-tables-0102；退回點 main 6582f865）
 
@@ -24,6 +34,8 @@
 - 主責：Claude。#509 合併後（正式站部署成功），check-review 在第一個 PR 上就啟動失敗：GitHub 從 2026-12-02 起，公開倉庫預設不讓 `pull_request_target` 跑。
 - 改成兩段：`review-start.yml` 只負責叫醒，`check-review.yml` 在 main 上跑，結果寫成 PR 最新提交的 `check-review` 狀態。覆核留言也直接觸發，不用再重跑，`check-review-again.yml` 移除。中途壞掉會停在「還在看」，不算通過。
 - 要合併後才能第一次真的跑；合併後拿一個開著的 PR 確認。
+- 草稿 PR 只跑 rules、types（check-all、check-ui 會是紅的，不能合併），標成 Ready for review 才跑完整的：六個 PR 同時跑會把 20 台機器排滿。開發中請用草稿。
+- `cloud-jobs.test.ts` 偶爾紅：測試用「有沒有包含編號」認排程，定時編號的亂碼尾巴剛好含有別人的編號就多算一筆。改成一段一段對，答案沒改。
 
 ## 2027-01-02 私下的約定不帶進有別人在的場合（分支 claude/private-first-0102；退回點見 PR）
 
@@ -43,6 +55,7 @@
 - 型別舊錯 10 個修完，打包也會檢查型別。修好跑不起來的 `check:weixin`（假資料庫少一張表）。移除 `apply-tc.yml`：只有出現 `float-tc.zip` 才會跑，最後一次是 2026-12-14，會直接覆蓋整個倉庫。`tw-check.yml` 併進 check-all。
 - 雲端本來就紅的時區測試逐條查過：17 個檔的答案寫的是「裝置在台北」的日期鐘點，點名的那幾條用 `tests/memory/helpers/taipei.ts` 固定在台北，其他照跑四個時區；提示詞體檢的主動邀約用的是裝置的中午，改成角色那邊的中午；排日程兩條只在晚上 11 點、11 點 50 分之後會紅，時鐘固定在中午。答案都沒改。
 - 打包時也檢查型別，Node 預設記憶體不夠會中斷，`npm run build` 改給 4 GB。正式站要合併後才確認得到。
+
 ## 2027-01-01 日曆、手記的立體翻頁還原（分支 claude/project-thread-k2hxsc；退回點見 PR）
 
 - 主責：Claude（急件）。下面兩段寫的「改成淡入」是交辦寫錯，負責人沒有同意，已改回。禁止再把這兩處的動畫拿掉；還會當就看「上次當掉前停在哪」找原因。
