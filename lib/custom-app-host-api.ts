@@ -469,7 +469,10 @@ function hasPermission(app: InstalledCustomApp, permission: CustomAppPermission)
   return app.permissions.includes(permission);
 }
 
-function serializeMemoryEntry(entry: MemoryEntry): Record<string, unknown> {
+/** 附帶資料裡有原話、清單原文、改之前的字。沒說 alone 的只給這幾項，都不是記憶的內文 */
+const PLAIN_META = ["origin", "appId", "appName", "room", "mood", "eventAt", "timeSpan", "pinnedUntil", "block", "coreVersion"];
+function serializeMemoryEntry(entry: MemoryEntry, alone: boolean): Record<string, unknown> {
+  const metadata = entry.metadata ?? {};
   return {
     id: entry.id,
     type: entry.type,
@@ -477,7 +480,7 @@ function serializeMemoryEntry(entry: MemoryEntry): Record<string, unknown> {
     importance: entry.importance,
     createdAt: entry.createdAt,
     updatedAt: entry.updatedAt,
-    metadata: entry.metadata ?? {},
+    metadata: alone ? metadata : Object.fromEntries(Object.entries(metadata).filter(([key]) => PLAIN_META.includes(key))),
   };
 }
 
@@ -2334,7 +2337,7 @@ export async function readCustomAppCoreMemory(record: Record<string, unknown>): 
   const entries = forApp(record, await retrieveCoreMemoriesForPrompt(characterId, loadMemoryConfig()));
   return {
     text: formatCoreMemories(entries),
-    entries: entries.map(serializeMemoryEntry),
+    entries: entries.map(entry => serializeMemoryEntry(entry, record.alone === true)),
   };
 }
 
@@ -2354,7 +2357,7 @@ export async function readCustomAppLongTermMemory(record: Record<string, unknown
       .slice(0, limit));
   return {
     text: formatLongTermMemories(entries),
-    entries: entries.map(serializeMemoryEntry),
+    entries: entries.map(entry => serializeMemoryEntry(entry, record.alone === true)),
   };
 }
 
@@ -2399,7 +2402,7 @@ export async function searchCustomAppMemory(record: Record<string, unknown>): Pr
     .filter(entry => entry.content.toLowerCase().includes(lower))
     .sort((a, b) => String(b.updatedAt ?? b.createdAt).localeCompare(String(a.updatedAt ?? a.createdAt)))
     .slice(0, limit);
-  return { entries: entries.map(serializeMemoryEntry) };
+  return { entries: entries.map(entry => serializeMemoryEntry(entry, record.alone === true)) };
 }
 
 export async function addCustomAppMemory(app: InstalledCustomApp, record: Record<string, unknown>): Promise<boolean> {

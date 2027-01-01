@@ -820,7 +820,7 @@ async function runDigestInner(
             const pushed: ReviseRecord[] = [];
             for (const [block, items] of cognitionWrites) for (const item of cognitionState![block]) {
                 const source = item.edited && !items.includes(item) ? entries.find(entry => entry.type === "cognition" && entry.metadata?.block === block) : undefined;
-                if (source) pushed.push(buildCognitionRecord(source, block, item, "crowded", null, new Date(now).toISOString(), pushed.length));
+                if (source) pushed.push(buildCognitionRecord(source, block, { ...item, ...(item.private || fromPrivate(item.from, holders(entries)) ? { private: true as const } : {}) }, "crowded", null, new Date(now).toISOString(), pushed.length));
             }
             await saveReviseRecords(characterId, pushed);
             for (const [block, items] of cognitionWrites) await saveCognitionBlock(characterId, block, items);

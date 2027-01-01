@@ -78,8 +78,7 @@ export function forSharedScene(entries: MemoryEntry[]): MemoryEntry[] {
         const sent = sentNoteOf(entry), note = sent && { text: sent.text, from: sent.from }, mine = entry.metadata?.private === true || (entry.metadata?.privatePart === true && !currentContent(entry).includes(PRIVATE_PART));
         const now = withoutCorePart(withoutLaterPrivate(withoutQuotes(currentContent(entry)), entry), entry), plain = now === currentContent(entry) && !sent?.quote;
         const plan = entry.category === "promise" || entry.metadata?.block === "promises";
-        // 模型標了一定要留、字認不出是哪一句的：不能漏，只拿掉字面上親密的
-        const content = withoutPrivateItems(withoutIntimate(now, mine, plan) || (mine && entry.metadata?.keep === true ? withoutIntimate(now, false, plan) : ""), entry);
+        const content = withoutPrivateItems(withoutIntimate(now, mine, plan), entry);
         // 事件盒的標題、後來改口的那句也會送出去
         const title = mine || isIntimate(`${String(entry.metadata?.title ?? "")} ${(entry.tags ?? []).join(" ")}`);
         if (!content || (note && isIntimate(note.text))) return [];

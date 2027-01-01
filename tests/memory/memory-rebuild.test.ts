@@ -19,7 +19,8 @@ import { groupPlans } from "../../lib/group-topic-share-runner";
 import { userEditMeta } from "../../lib/memory-patch";
 import { deleteMemoryEntry, saveMemoryEntry } from "../../lib/memory-storage";
 import { loadUnproven } from "../../lib/memory-proof";
-import { withoutRetracted } from "../../lib/memory-revise";
+import { buildCognitionRecord, buildScrubRecord, saveReviseRecords, withoutRetracted } from "../../lib/memory-revise";
+import { undoRevision } from "../../lib/memory-revise-runner";
 import { closeEntry, stateOf } from "../../lib/memory-state";
 import { runCoreMemoryPipeline } from "../../lib/core-memory-builder";
 import { maybeRunDigest } from "../../lib/memory-digest";
@@ -423,10 +424,42 @@ for (const [name, extra, left] of [["沒寫 open、分類寫成日程", { catego
     });
 
 test("自製 App 讀記憶：沒說 alone 就當作有別的角色，私下的不給；說了才給", async () => {
-    const x = room("小滿"); await put(x.id, `${x.id}p`, `燈塔那晚${SECRET}`, { metadata: { private: true } }); await put(x.id, `${x.id}q`, "約好去燈塔看海", { category: "promise" });
+    const x = room("小滿"); await put(x.id, `${x.id}p`, `燈塔那晚${SECRET}`, { metadata: { private: true, proof: [{ id: "m", quote: "先把門鈴拔掉" }] } }); await put(x.id, `${x.id}q`, "約好去燈塔看海", { category: "promise" });
     await put(x.id, `${x.id}c`, "上次在燈塔親熱。我們在一起半年。", { type: "core" });
+    await saveCognitionBlock(x.id, "user_likes", [{ text: "喜歡見面先拔門鈴", private: true }, { text: "喜歡喝無糖茶" }]);
+    await saveProfile(x.id, { emotions: "見面就想先拔門鈴", habits: "每天早起" }, { secret: new Set(["emotions"]) });
     for (const alone of [undefined, true]) {
         const ask = { characterId: x.id, alone }, text = JSON.stringify([await readCustomAppCoreMemory(ask), await readCustomAppLongTermMemory({ ...ask, query: "燈塔" }), await readCustomAppLongTermMemory(ask), await searchCustomAppMemory({ ...ask, query: "燈塔" })]);
         assert.ok(text.includes("去燈塔看海")); assert.ok(text.includes("在一起半年")); assert.equal(/門鈴|親熱/.test(text), alone === true);
     }
+});
+
+test("復原拿掉的那幾句：原本是私下的，加回去還是私下的（清單、側寫、核心），普通的照樣看得到", async () => {
+    const x = room("小滿"), now = new Date().toISOString();
+    const shown = async () => forSharedScene(await retrieveCoreMemoriesForPrompt(x.id, loadMemoryConfig())).map(entry => entry.content).join("\n");
+    await saveCognitionBlock(x.id, "user_likes", [{ text: "喜歡見面先拔門鈴", private: true }, { text: "喜歡喝無糖茶" }]);
+    await saveProfile(x.id, { emotions: "見面就想先拔門鈴", habits: "每天早起" }, { secret: new Set(["emotions"]) });
+    await put(x.id, `${x.id}core`, "我們在一起半年。她養過倉鼠。\n【兩個人私下】\n見面先拔門鈴再說話。", { type: "core", metadata: { privatePart: true, coreVersion: 1 } });
+    const cores = await loadMemoryEntriesByType(x.id, "core"), blocks = await loadMemoryEntriesByType(x.id, "cognition"), at = (block: string) => blocks.find(entry => entry.metadata?.block === block)!;
+    const records = [
+        buildScrubRecord(at("user_likes"), "喜歡見面先拔門鈴", { kind: "cognition", block: "user_likes" }, [], now, 0),
+        buildCognitionRecord(at("user_likes"), "user_likes", { text: "喜歡喝無糖茶" }, "past", null, now, 1),
+        buildScrubRecord(at("profile"), "見面就想先拔門鈴", { kind: "profile", field: "emotions" }, [], now, 2),
+        buildScrubRecord(cores[0], "見面先拔門鈴再說話", { kind: "core" }, [], now, 3), buildScrubRecord(cores[0], "她養過倉鼠", { kind: "core" }, [], now, 4),
+    ];
+    assert.deepEqual(records.map(record => record.from?.private === true), [true, false, true, true, false]);
+    await saveReviseRecords(x.id, records); await saveCognitionBlock(x.id, "user_likes", []); await saveProfile(x.id, { habits: "每天早起" });
+    await saveMemoryEntry({ ...cores[0], content: "我們在一起半年。", metadata: { coreVersion: 1 } });
+    for (const record of records) assert.equal((await undoRevision(x.id, record.id)).success, true);
+    const mine = (await retrieveCoreMemoriesForPrompt(x.id, loadMemoryConfig())).map(entry => entry.content).join("\n"), others = await shown();
+    for (const word of ["喜歡見面先拔門鈴", "見面就想先拔門鈴", "見面先拔門鈴再說話", "養過倉鼠", "無糖茶"]) assert.ok(mine.includes(word), word);
+    assert.doesNotMatch(others, /門鈴/); assert.match(others, /養過倉鼠/); assert.match(others, /無糖茶/);
+});
+
+test("側寫換回舊版：那一版是私下寫的那一欄，換回來還是私下的", async () => {
+    const x = room("小滿"); await saveProfile(x.id, { emotions: "見面就想先拔門鈴", habits: "每天早起" }, { secret: new Set(["emotions"]) });
+    await saveProfile(x.id, { emotions: "工作忙的時候容易焦慮", habits: "每天早起" });
+    await saveProfile(x.id, (await loadProfile(x.id)).history.at(-1)!.profile, { restore: true });
+    const entries = await retrieveCoreMemoriesForPrompt(x.id, loadMemoryConfig()), text = (list: typeof entries) => list.map(entry => entry.content).join("\n");
+    assert.match(text(entries), /門鈴/); assert.doesNotMatch(text(forSharedScene(entries)), /門鈴/); assert.match(text(forSharedScene(entries)), /每天早起/);
 });

@@ -572,6 +572,8 @@ function sameProfile(a: ImpressionProfile, b: ImpressionProfile): boolean {
 }
 
 /** 從兩個人私下的事寫出來的那幾欄 */
+/** 換回舊版：那一版的這一欄是私下的，換回來也是 */
+const wasSecret = (old: unknown, id: ProfileFieldId, text: string) => { const { profile, privateFields } = (old ?? {}) as { profile?: ImpressionProfile; privateFields?: unknown }; return Array.isArray(privateFields) && privateFields.includes(id) && profile?.[id] === text; };
 const privateFieldsOf = (entry: MemoryEntry | undefined): ProfileFieldId[] => { const list = entry?.metadata?.privateFields; return PROFILE_FIELDS.map(field => field.id).filter(id => Array.isArray(list) && list.includes(id)); };
 
 /** 寫入新的側寫；舊的那版放進 history（最多留 3 版），看得出變化。by＝她自己改的那一欄（清空就是 profile 裡沒有）；restore＝她按復原，照給的寫 */
@@ -597,9 +599,9 @@ export async function saveProfile(characterId: string, profile: ImpressionProfil
     const profileAt = { ...(existing?.metadata?.profileAt as Partial<Record<ProfileFieldId, string>> | undefined) };
     for (const { id } of PROFILE_FIELDS) if ((previous[id] ?? "") !== (clean[id] ?? "")) { if (dates?.[id] && !by && !restore) profileAt[id] = dates[id]; else if (!(by && clean[id] && previous[id] && alike(clean[id]!, previous[id]!))) delete profileAt[id]; }
     // 照私下的事寫的；沒換成別的意思的照舊算
-    const hadSecret = privateFieldsOf(existing), privateFields = PROFILE_FIELDS.map(field => field.id).filter(id => clean[id] && (secret?.has(id) || (hadSecret.includes(id) && (!previous[id] || restore || by === id || sameLine(clean[id]!, previous[id]!) || alike(clean[id]!, previous[id]!)))));
+    const hadSecret = privateFieldsOf(existing), privateFields = PROFILE_FIELDS.map(field => field.id).filter(id => clean[id] && (secret?.has(id) || (restore && oldHistory.some(old => wasSecret(old, id, clean[id]!))) || (hadSecret.includes(id) && (!previous[id] || restore || by === id || sameLine(clean[id]!, previous[id]!) || alike(clean[id]!, previous[id]!)))));
     const history = Object.keys(previous).length && !sameProfile(previous, clean)
-        ? [...oldHistory, { at: existing!.updatedAt, profile: previous }].slice(-PROFILE_HISTORY_KEEP)
+        ? [...oldHistory, { at: existing!.updatedAt, profile: previous, ...(hadSecret.length ? { privateFields: hadSecret } : {}) }].slice(-PROFILE_HISTORY_KEEP)
         : oldHistory;
     if (!(await saveMemoryEntry({
         id: profileEntryId(characterId),
@@ -776,10 +778,12 @@ export async function rewriteCognition(
     // 以前沒記日期的近況：來源還在就補上是哪一天的事（最早那條）；找不到的空著，不猜
     latest.user_now = latest.user_now.map(item => { const at = item.at || item.manual ? "" : (item.from ?? []).flatMap(id => { const entry = known.get(id); return entry ? dayOf(entry) : []; }).filter(Boolean).sort()[0]; return at ? { ...item, at } : item; });
     const blockEntries = await loadMemoryEntriesByType(characterId, "cognition", { strict: true });
-    const records: ReviseRecord[] = [];
+    const records: ReviseRecord[] = [], heldNow = holders(materials?.all ?? []);
+    /** 這條本身、或它的來源標了私下的：留底也要記 */
+    const secretOf = (item: CognitionItem) => item.private || fromPrivate(item.from, heldNow) ? { private: true as const } : {};
     const keep = (block: CognitionBlockId, item: CognitionItem, why: "past" | "doubled", left: string | null = null) => {
         const source = blockEntries.find(entry => entry.metadata?.block === block);
-        if (source) records.push(buildCognitionRecord(source, block, item, why, left, now, records.length));
+        if (source) records.push(buildCognitionRecord(source, block, { ...item, ...secretOf(item) }, why, left, now, records.length));
     };
     // 過了的近況：先留底再拿掉，模型照抄回來也不收
     const past = latest.user_now.filter(item => !isHers(item) && (isStale(item.text, latestDay(item.at, item.since, zone), today) || isOver("user_now", item, zone, today)));
@@ -825,7 +829,7 @@ export async function rewriteCognition(
         if (doubled.length) latest[id] = latest[id].filter(item => !doubled.includes(item));
         if (source) for (const item of latest[id]) {
             const removed = isHers(item) ? [] : scrubRetracted(item.text, befores, support).removed;
-            if (removed.length) records.push(buildScrubRecord(source, removed.join("，"), { kind: "cognition", block: id, ...(item.since ? { since: item.since } : {}), ...(item.seen ? { seen: item.seen } : {}) }, befores, now, records.length));
+            if (removed.length) records.push(buildScrubRecord(source, removed.join("，"), { kind: "cognition", block: id, ...secretOf(item), ...(item.since ? { since: item.since } : {}), ...(item.seen ? { seen: item.seen } : {}) }, befores, now, records.length));
         }
         const given = id === "promises" ? undefined : parsed[id]?.filter(text => !wrongNow.has(normalizeForDedup(text)) && !isUndone(text, latest[id]) && !past.some(item => sameLine(item.text, text, user)));
         // 約定不在這裡寫；模型沒給這一塊、給的全都讀不出來：維持原樣，不當成清空

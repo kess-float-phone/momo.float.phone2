@@ -8,7 +8,7 @@
 // 純函式＋備份讀寫。
 
 import { reopen, undoChange } from "./memory-state";
-import type { MemoryEntry } from "./memory-types";
+import { PRIVATE_PART, type MemoryEntry } from "./memory-types";
 import type { ChangedMessage } from "./changed-messages";
 import { kvGet, kvSetAsync, registerDynamicPrefix } from "./kv-db";
 import { extractJson, normalizeForDedup } from "./memory-scoring";
@@ -259,8 +259,18 @@ export type ReviseRecord = {
     /** 從核心記憶或常駐認知拿掉的那幾句（entry.content 就是拿掉的字）；沒有就是一般記憶 */
     /** 舊版核心的記號已經存好了，不用再補（core-retract-marks） */
     coreMarked?: boolean;
-    from?: { kind: "core" } | CognitionFrom | { kind: "profile"; field: string };
+    from?: ({ kind: "core" } | CognitionFrom | { kind: "profile"; field: string }) & { /** 拿掉的是兩個人私下的：加回去也要帶著這個記號 */ private?: true };
 };
+
+/** 拿掉的這幾句，原本是不是兩個人私下的 */
+function wasPrivate(source: MemoryEntry, removed: string, from: NonNullable<ReviseRecord["from"]>): boolean {
+    const meta = source.metadata ?? {}, pieces = removed.split("，").filter(Boolean), inside = (text: string) => pieces.some(piece => text.includes(piece));
+    if (from.private) return true;
+    if (from.kind === "profile") return Array.isArray(meta.privateFields) && meta.privateFields.includes(from.field);
+    if (from.kind === "cognition") return Array.isArray(meta.items) && (meta.items as Array<{ text?: unknown; private?: unknown }>).some(item => item.private === true && typeof item.text === "string" && inside(item.text));
+    const at = source.content.indexOf(PRIVATE_PART);
+    return at >= 0 ? inside(source.content.slice(at)) : meta.privatePart === true;
+}
 
 export function buildScrubRecord(source: MemoryEntry, removed: string, from: NonNullable<ReviseRecord["from"]>, befores: readonly string[], now: string, seq: number): ReviseRecord {
     const { embedding: _embedding, metadata: _metadata, ...rest } = source;
@@ -272,13 +282,13 @@ export function buildScrubRecord(source: MemoryEntry, removed: string, from: Non
         entry: { ...rest, content: removed },
         content: null,
         afterUpdatedAt: now,
-        from,
+        from: wasPrivate(source, removed, from) ? { ...from, private: true } : from,
     };
 }
 
 /** 常駐認知整理時拿掉或更新的一條：entry.content 是原本那句，content 是換成什麼（null＝拿掉） */
-export function buildCognitionRecord(source: MemoryEntry, block: string, item: { text: string; since?: string; seen?: number; edited?: boolean; was?: string[] }, why: NonNullable<CognitionFrom["why"]>, content: string | null, now: string, seq: number): ReviseRecord {
-    const from: CognitionFrom = { kind: "cognition", block, why, ...(item.since ? { since: item.since } : {}), ...(item.seen ? { seen: item.seen } : {}), ...(item.edited ? { edited: true } : {}), ...(item.was?.length ? { was: item.was } : {}) };
+export function buildCognitionRecord(source: MemoryEntry, block: string, item: { text: string; since?: string; seen?: number; edited?: boolean; was?: string[]; private?: true }, why: NonNullable<CognitionFrom["why"]>, content: string | null, now: string, seq: number): ReviseRecord {
+    const from: NonNullable<ReviseRecord["from"]> = { kind: "cognition", block, why, ...(item.private ? { private: true } : {}), ...(item.since ? { since: item.since } : {}), ...(item.seen ? { seen: item.seen } : {}), ...(item.edited ? { edited: true } : {}), ...(item.was?.length ? { was: item.was } : {}) };
     return { ...buildScrubRecord(source, item.text, from, [], now, seq), content };
 }
 
