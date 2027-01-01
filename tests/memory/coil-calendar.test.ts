@@ -6,6 +6,7 @@ import { agendaStateOf, CALENDAR_MONTH_ROWS, dayForMonth, monthAt, monthDays, mo
 import { dropFalsePromises, isUnagreedUserPlan, isUserPromise } from "../../lib/schedule-user-plan";
 import { buildUserPlanRules } from "../../lib/calendar-engine";
 import { CALENDAR_HOUR_HEIGHT, eventTitleLines, layoutDayEvents } from "../../lib/calendar-layout";
+import { readFileSync } from "node:fs";
 import type { CalendarScheduleItem } from "../../lib/calendar-types";
 
 const item = (over: Partial<CalendarScheduleItem>): CalendarScheduleItem => ({ id: "x", date: "2026-12-24", weekday: "", startTime: "10:00", endTime: "11:00", location: "", title: "事", colorKey: "blue", source: "generated", createdAt: "", updatedAt: "", ...over });
@@ -75,4 +76,12 @@ test("30 分鐘的行程只放一行標題；長的留得下時間那行", () =>
     assert.deepEqual(out.map(pos => pos.compact), [true, false]);
     const height = CALENDAR_HOUR_HEIGHT - 1;
     assert.ok(eventTitleLines(height) * 15 + 13 + 6 <= height);
+});
+
+test("換月只有一張紙、不用 3D：iPhone 翻月不再多疊一整張月曆", () => {
+    const read = (file: string) => readFileSync(new URL(`../../${file}`, import.meta.url), "utf8");
+    const css = read("styles/calendar.css"), page = read("components/calendar/month-page.tsx");
+    assert.doesNotMatch(css, /perspective|rotateX|rotateY|preserve-3d/);
+    assert.equal(page.match(/<MonthSheet /g)?.length, 1);
+    assert.match(css, /data-ui-motion="off"\] \.calendar-month-turn \{ animation: none; \}/);
 });
