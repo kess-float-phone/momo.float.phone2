@@ -78,10 +78,21 @@ test("30 分鐘的行程只放一行標題；長的留得下時間那行", () =>
     assert.ok(eventTitleLines(height) * 15 + 13 + 6 <= height);
 });
 
-test("換月只有一張紙、不用 3D：iPhone 翻月不再多疊一整張月曆", () => {
+test("換月是立體翻頁，重的東西只在翻的時候拿掉：外框圓角裁切、大陰影、飛走那張的按鈕", () => {
     const read = (file: string) => readFileSync(new URL(`../../${file}`, import.meta.url), "utf8");
     const css = read("styles/calendar.css"), page = read("components/calendar/month-page.tsx");
-    assert.doesNotMatch(css, /perspective|rotateX|rotateY|preserve-3d/);
-    assert.equal(page.match(/<MonthSheet /g)?.length, 1);
-    assert.match(css, /data-ui-motion="off"\] \.calendar-month-turn \{ animation: none; \}/);
+    // 負責人選的動畫，禁止拿掉
+    assert.match(css, /@keyframes calendar-page-lift[^@]*rotateX\(94deg\)/);
+    assert.match(css, /\.calendar-paper-flip\[data-dir="prev"\] \{\s*animation-direction: reverse/);
+    // 圓角裁切和 3D 不同時存在；will-change 只在飛走那張上
+    assert.match(css, /\.calendar-desk:not\(\[data-turning\]\) \{ clip-path:/);
+    assert.match(css, /\.calendar-desk\[data-turning\] \{\s*perspective:/);
+    assert.equal(css.match(/clip-path: inset\(-16px/g)?.length, 1);
+    assert.equal(css.match(/perspective:/g)?.length, 1);
+    assert.doesNotMatch(css.match(/\.calendar-desk \.calendar-paper-flip \{[^}]*\}/)![0], /--ui-shadow/);
+    // 同時最多一張在翻，沒有日期按鈕；關掉動態時不掛
+    assert.equal(page.match(/calendar-paper-flip"/g)?.length, 1);
+    assert.match(page, /<MonthSheet \{\.\.\.sheet\} offset=\{flip\.dir === 1 \? flip\.from : offset\} \/>/);
+    assert.match(page, /const Cell = onPickDay \? "button" : "div"/);
+    assert.match(page, /setFlip\(calmMotion\(\) \? null :/);
 });
