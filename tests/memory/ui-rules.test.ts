@@ -4,10 +4,10 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 
-type Rule = "偏心" | "玻璃" | "被吃掉" | "擠排" | "按鈕大小" | "返回鍵" | "彈窗";
+type Rule = "偏心" | "玻璃" | "被吃掉" | "擠排" | "按鈕大小" | "返回鍵" | "彈窗" | "粗細" | "重做元件";
 type Found = Record<Rule, { line: number; selector: string }[]>;
 const rules = createRequire(import.meta.url)("../../scripts/qa/ui-rules.cjs") as {
-  crowdedRows(text: string): unknown[]; resizedButtonClass(text: string): unknown[]; ownBackIcon(text: string): unknown[]; scanText(text: string, file?: string): Found; scanAll(): Record<Rule, Record<string, unknown[]>>;
+  crowdedRows(text: string): unknown[]; resizedButtonClass(text: string): unknown[]; ownBackIcon(text: string): unknown[]; remade(text: string): unknown[]; scanText(text: string, file?: string): Found; scanAll(): Record<Rule, Record<string, unknown[]>>;
   compare(now: Record<string, Record<string, unknown[]>>, allowed: Record<string, Record<string, number>>): { more: string[]; less: string[] }; LIST_FILE: string;
 };
 const off = (css: string) => rules.scanText(css).偏心.length;
@@ -111,6 +111,19 @@ test("彈窗的留白和標題大小只有一份：頁面再改要抓到，換�
   assert.equal(css(".x .modal-dialog { border-radius: 6px; padding: var(--dialog-pad); }"), 0);
   assert.equal(css(":is(.modal-dialog, .y) .chip { padding: 2px 10px; }"), 0);
   assert.deepEqual(rules.scanAll().彈窗, {});
+});
+
+test("已經有的開關和設定列不能自己再做一個，系統畫面的粗細跟著使用者調的", () => {
+  assert.equal(rules.remade('<button\n  role="switch"\n/>').length, 1);
+  const row = (open: string) => rules.remade(`${open}\n  <span>名稱</span>\n  <Toggle checked={on} onChange={set} />\n</div>\n<p />`).length;
+  assert.equal(row('<div className="menu-item">'), 1);
+  assert.equal(row('<div className="menu-item" style={{ flexDirection: "column" }}>'), 0);
+  assert.equal(rules.remade('<SettingRow label="名稱" checked={on} onChange={set} />').length, 0);
+  assert.equal(rules.remade('<div className="menu-item">\n  <span>名稱</span>\n</div>\n<Toggle />').length, 0);
+  const weight = (text: string) => rules.scanText(text, "styles/settings.css").粗細.length;
+  assert.equal(weight(".x { font-weight: 600; }"), 1);
+  assert.equal(weight(".x { font-weight: var(--float-weight, 400); }"), 0);
+  assert.deepEqual(rules.scanAll().粗細, {});
 });
 
 test("刪工具套件前說清楚會一起刪掉幾個子工具", () => {

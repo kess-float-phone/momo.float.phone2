@@ -1,11 +1,14 @@
 #!/usr/bin/env node
 /* eslint-disable */
-// 介面自動檢查，四條：
+// 介面自動檢查：
 //   偏心  字有字距又置中時，最後一個字後面會多出一格，看起來偏左。多出來的一半超過 0.5px 就要補 text-indent（同寬）；
 //        會折行的補 padding-inline-start，每一行都算到。
 //   玻璃  系統介面（設定、聊天、角色、資源庫、外觀、現實世界）的毛玻璃只能用共用變數，不能自己寫 blur()。
 //   被吃掉  同一條規則裡 translate／scale／rotate 寫在 transform 前面，打包時會被整個刪掉（正式站才看得到：短線偏掉、按下去沒反應）。
 //          transform 放前面，或改用別的寫法。
+//   按鈕大小、返回鍵、彈窗  大小和留白只寫在 tokens.css 和 components.css，頁面不能再改。
+//   粗細  系統介面的字重跟著使用者調的 --float-weight，不能自己寫數字。
+//   重做元件  開關用 <Toggle>，有開關的一列用 <SettingRow>，不能自己再做一個。
 //   擠排  有開關的那一列：連開關最多三顆，多的收進「⋯」；刪除不跟開關擺在一起（2027-01-01 世界書分組那排）。
 //
 //   node scripts/qa/ui-rules.cjs            印出每條還剩幾處
@@ -110,14 +113,30 @@ function resizedDialog({ selector, body }) {
   return last && (space.some(v => !/^0$|var\(--dialog-/.test(v)) || size.some(v => !/--text-dialog\)|^inherit$/.test(v)));
 }
 
+// 已經有的元件不准重做：開關用 <Toggle>，有開關的一列用 <SettingRow>（components/ui/setting-row.tsx）
+function remade(text) {
+  const lines = text.split("\n"), indent = line => line.length - line.trimStart().length, out = [];
+  lines.forEach((line, i) => {
+    if (/\brole="switch"/.test(line)) out.push({ line: i + 1, selector: "自己做的開關，要用 Toggle" });
+    if (!/<(?:div|label|button)\b[^>]*className=(?:"|\{`)menu-item\b/.test(line) || /flexDirection: "column"/.test(line)) return; // 直排的是一張卡，不是一列
+    const end = lines.findIndex((next, j) => j > i && next.trim() && indent(next) <= indent(line));
+    if (/<(?:Toggle|HitToggle)\b/.test(lines.slice(i, end < 0 ? undefined : end).join("\n"))) out.push({ line: i + 1, selector: "自己排的開關列，要用 SettingRow" });
+  });
+  return out;
+}
+
+// 粗細跟著使用者調的 --float-weight；系統畫面自己寫數字（400 以外）就不會跟著變
+const ownWeight = ({ body }) => { const v = value(body, "font-weight") ?? value(body, "font")?.match(/^(\d{3})\s/)?.[1]; return /^\d/.test(v ?? "") && !/^400\b/.test(v); };
+
 function scanText(text, file = "", sizes = typeSizes()) {
-  const found = { 偏心: [], 玻璃: [], 被吃掉: [], 按鈕大小: [], 返回鍵: [], 彈窗: [] };
+  const found = { 偏心: [], 玻璃: [], 被吃掉: [], 按鈕大小: [], 返回鍵: [], 彈窗: [], 粗細: [] };
   for (const rule of readRules(text)) {
     if (offCenter(rule, sizes)) found.偏心.push(rule);
     if (swallowed(rule)) found.被吃掉.push(rule);
     if (resizedButton(rule)) found.按鈕大小.push(rule);
     if (file !== "styles/components.css" && resizedDialog(rule)) found.彈窗.push(rule);
     if (file !== "styles/components.css" && resizedBack(rule)) found.返回鍵.push(rule);
+    if (GLASS_FILES.has(file) && ownWeight(rule)) found.粗細.push(rule);
     if (GLASS_FILES.has(file) && ownGlass(rule)) found.玻璃.push(rule);
   }
   return found;
@@ -127,8 +146,8 @@ function files(dir, end = ".css") {
     entry.isDirectory() ? files(`${dir}/${entry.name}`, end) : entry.name.endsWith(end) ? [`${dir}/${entry.name}`] : []);
 }
 function scanAll() {
-  const out = { 偏心: {}, 玻璃: {}, 被吃掉: {}, 擠排: {}, 按鈕大小: {}, 返回鍵: {}, 彈窗: {} }, sizes = typeSizes();
-  for (const file of files("components", ".tsx").sort()) { const text = fs.readFileSync(path.join(ROOT, file), "utf8"), hits = crowdedRows(text), resized = resizedButtonClass(text); if (hits.length) out.擠排[file] = hits; if (resized.length) out.按鈕大小[file] = resized; const back = /checkphone|dwelling|components\/ui\/back-icon/.test(file) ? [] : ownBackIcon(text); if (back.length) out.返回鍵[file] = back; }
+  const out = { 偏心: {}, 玻璃: {}, 被吃掉: {}, 擠排: {}, 按鈕大小: {}, 返回鍵: {}, 彈窗: {}, 粗細: {}, 重做元件: {} }, sizes = typeSizes();
+  for (const file of files("components", ".tsx").sort()) { const text = fs.readFileSync(path.join(ROOT, file), "utf8"), hits = crowdedRows(text), resized = resizedButtonClass(text); if (hits.length) out.擠排[file] = hits; if (resized.length) out.按鈕大小[file] = resized; const back = /checkphone|dwelling|components\/ui\/back-icon/.test(file) ? [] : ownBackIcon(text); if (back.length) out.返回鍵[file] = back; const again = file.startsWith("components/ui/") ? [] : remade(text); if (again.length) out.重做元件[file] = again; }
   for (const file of ["styles", "components", "app"].flatMap(dir => files(dir)).sort())
     for (const [rule, hits] of Object.entries(scanText(fs.readFileSync(path.join(ROOT, file), "utf8"), file, sizes))) if (hits.length) out[rule][file] = hits;
   return out;
@@ -143,7 +162,7 @@ function compare(now, allowed) {
   }
   return { more, less };
 }
-module.exports = { crowdedRows, resizedButtonClass, ownBackIcon, scanText, scanAll, compare, LIST_FILE };
+module.exports = { crowdedRows, resizedButtonClass, ownBackIcon, remade, scanText, scanAll, compare, LIST_FILE };
 
 if (require.main === module) {
   const mode = process.argv[2] ?? "", now = scanAll();

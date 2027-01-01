@@ -6,7 +6,7 @@ import { isToolFlowMessage } from "@/lib/tool-flow-message";
 import { BODY_NUMBERS_RULE } from "@/lib/plain-talk";
 import { plainTalkAndRested } from "@/lib/rested-topics";
 import { toneAfter } from "@/lib/tone-rule";
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { canvasToSmallDataUrl } from "@/lib/canvas-encode";
 import { searchHaystackOf, searchTextOf } from "@/lib/chat-search-text";
 import {
@@ -1095,17 +1095,10 @@ export function ChatSettingsPanel({
                         </div>
                     </button>
                     {!session.isGroup && (
-                        <div className="menu-item">
-                            <SettingIcon kind="chat" icon={MessageSquare} color={CONTENT_APP_ACCENTS.chat} />
-                            <div className="menu-label-group">
-                                <span className="menu-label">更換備註後希望TA做出反應</span>
-                                <span className="menu-desc">預設關閉；開啟後寫入短期上下文並立即調角色 API</span>
-                            </div>
-                            <Toggle checked={notifyAliasChange} onChange={checked => {
+                        <SettingRow icon={<SettingIcon kind="chat" icon={MessageSquare} color={CONTENT_APP_ACCENTS.chat} />} label="更換備註後希望TA做出反應" desc="預設關閉；開啟後寫入短期上下文並立即調角色 API" checked={notifyAliasChange} onChange={checked => {
                                 setNotifyAliasChange(checked);
                                 updateSession({ notifyCharacterOnAliasChange: checked });
                             }} />
-                        </div>
                     )}
                     {!session.isGroup && (
                         <button className="menu-item" onClick={requestCharacterRemark} disabled={refreshingCharacterRemark}>
@@ -1257,19 +1250,11 @@ export function ChatSettingsPanel({
 {statusUsesGlobal && <span className="menu-desc mr-2">跟隨全域</span>}
 </SettingRow>
                         {statusPresetSupported && statusRegion.mode !== "native" && (
-                            <div className="menu-item cursor-pointer" onClick={openStatusRegionDialog}>
-                                <SettingIcon kind="chat" icon={Sparkles} color={BINDING_ACCENTS.preset} />
-                                <div className="menu-label-group">
-                                    <span className="menu-label">自訂狀態列</span>
-                                    <span className="menu-desc">{isCustomStatusRegionActive(statusRegion)
+                            <SettingRow onClick={openStatusRegionDialog} icon={<SettingIcon kind="chat" icon={Sparkles} color={BINDING_ACCENTS.preset} />} label="自訂狀態列" desc={isCustomStatusRegionActive(statusRegion)
                                         ? "已啟用——點此編輯契約與渲染"
                                         : statusRegion.contract.trim() && statusRegion.renderHtml.trim()
                                             ? "已停用——設定保留，撥開關重新啟用"
-                                            : "還沒設定——點此填寫契約與渲染"}</span>
-                                </div>
-                                <div className="menu-right" onClick={e => e.stopPropagation()}>
-                                    <Toggle
-                                        checked={isCustomStatusRegionActive(statusRegion)}
+                                            : "還沒設定——點此填寫契約與渲染"} checked={isCustomStatusRegionActive(statusRegion)}
                                         onChange={c => {
                                             if (!c) { saveStatusRegion({ ...statusRegion, mode: "off" }); return; }
                                             if (statusRegion.contract.trim() && statusRegion.renderHtml.trim()) {
@@ -1277,10 +1262,7 @@ export function ChatSettingsPanel({
                                             } else {
                                                 openStatusRegionDialog(); // 還沒配置：先進彈窗填，儲存即啟用
                                             }
-                                        }}
-                                    />
-                                </div>
-                            </div>
+                                        }} />
                         )}
                         {statusPresetSupported && !session.isGroup && !statusUsesGlobal && (
                             <SettingRow onClick={() => setShowConfirmStatusGlobal(true)} icon={<SettingIcon kind="chat" icon={Sparkles} color={BINDING_ACCENTS.preset} />} label="狀態列恢復全域" desc="刪除目前對話覆蓋設定" />

@@ -24,7 +24,7 @@ import {
     redactImageSecrets,
 } from "@/lib/image-generation-service";
 import { Alert } from "@/components/ui/feedback";
-import { Input, Select, Textarea, Toggle } from "@/components/ui/form";
+import { Input, Select, Textarea } from "@/components/ui/form";
 import { ConfirmDialog, ContentDialog } from "@/components/ui/modal";
 import { NumberField } from "@/components/settings/number-field";
 import {
@@ -34,6 +34,7 @@ import {
     NOVELAI_SAMPLER_OPTIONS,
     isValidNovelAiModel,
 } from "@/lib/novelai-image-config";
+import { SettingRow } from "@/components/ui/setting-row";
 
 const SIZE_OPTIONS = ["auto", "1024x1024", "1024x1536", "1536x1024"];
 const QUALITY_OPTIONS = ["auto", "low", "medium", "high"];
@@ -603,18 +604,9 @@ export function ImageGenerationSettings() {
     return (
         <div className="flex flex-col gap-6 pb-8">
             <div className="menu-group">
-                <div className="menu-item">
-                    <span className="card-icon" style={imageGenerationIconStyle}>
+                <SettingRow icon={<span className="card-icon" style={imageGenerationIconStyle}>
                         <Sparkles size={22} strokeWidth={1.75} />
-                    </span>
-                    <span className="settings-tools-menu-copy">
-                        <span className="menu-label appearance-menu-item-label">啟用自動生圖</span>
-                        <span className="menu-desc settings-tools-menu-desc">角色輸出照片標籤時自動呼叫影像生成 API。</span>
-                    </span>
-                    <span className="menu-right settings-tools-menu-toggle">
-                        <Toggle checked={settings.enabled} onChange={(enabled) => updateSettings({ enabled })} className="settings-toggle-control" />
-                    </span>
-                </div>
+                    </span>} label="啟用自動生圖" desc="角色輸出照片標籤時自動呼叫影像生成 API。" checked={settings.enabled} onChange={(enabled) => updateSettings({ enabled })} />
             </div>
 
             <div className="menu-group p-4 flex flex-col gap-4">
@@ -1047,22 +1039,10 @@ export function ImageGenerationSettings() {
             <div className="settings-section">
                 <p className="settings-menu-section-title">圖床</p>
                 <div className="menu-group">
-                    <div className="menu-item">
-                        <span className="card-icon" style={imageGenerationIconStyle}>
+                    <SettingRow icon={<span className="card-icon" style={imageGenerationIconStyle}>
                             <Upload size={22} strokeWidth={1.75} />
-                        </span>
-                        <span className="settings-tools-menu-copy">
-                            <span className="menu-label appearance-menu-item-label">允許小卷上傳圖床</span>
-                            <span className="menu-desc settings-tools-menu-desc">開啟後，小卷的影像處理套件可以把本機素材上傳到公開圖床並拿 URL 寫 CSS。</span>
-                        </span>
-                        <span className="menu-right settings-tools-menu-toggle">
-                            <Toggle
-                                checked={settings.imageHosting.allowMascotUpload}
-                                onChange={(allowMascotUpload) => updateImageHosting({ allowMascotUpload })}
-                                className="settings-toggle-control"
-                            />
-                        </span>
-                    </div>
+                        </span>} label="允許小卷上傳圖床" desc="開啟後，小卷的影像處理套件可以把本機素材上傳到公開圖床並拿 URL 寫 CSS。" checked={settings.imageHosting.allowMascotUpload}
+                                onChange={(allowMascotUpload) => updateImageHosting({ allowMascotUpload })} />
                 </div>
 
                 <div className="menu-group p-4 flex flex-col gap-4">
@@ -1119,20 +1099,9 @@ export function ImageGenerationSettings() {
                         </div>
                     </div>
 
-                    <div className="menu-item !px-0 !py-0">
-                        <span className="settings-tools-menu-copy">
-                            <span className="menu-label appearance-menu-item-label">上傳前自動轉 WebP</span>
-                            <span className="menu-desc settings-tools-menu-desc">減小 PNG/JPEG 體積；GIF 會保留原格式。</span>
-                        </span>
-                        <span className="menu-right settings-tools-menu-toggle">
-                            <Toggle
-                                checked={settings.imageHosting.autoConvertToWebp}
+                    <SettingRow className="!px-0 !py-0" label="上傳前自動轉 WebP" desc="減小 PNG/JPEG 體積；GIF 會保留原格式。" checked={settings.imageHosting.autoConvertToWebp}
                                 onChange={(autoConvertToWebp) => updateImageHosting({ autoConvertToWebp })}
-                                className="settings-toggle-control"
-                                disabled={settings.imageHosting.provider !== "imgbb"}
-                            />
-                        </span>
-                    </div>
+                                disabled={settings.imageHosting.provider !== "imgbb"} />
                 </div>
             </div>
 
@@ -1238,19 +1207,8 @@ export function ImageGenerationSettings() {
                         </div>
 
                         {settings.provider === "novelai" && (
-                            <div className="menu-item !px-0 !py-0">
-                                <span className="settings-tools-menu-copy">
-                                    <span className="menu-label appearance-menu-item-label">NovelAI 使用人物專屬提示詞</span>
-                                    <span className="menu-desc settings-tools-menu-desc">關閉後 NAI 只使用目前畫面描述與預設，不追加上方人物特徵。</span>
-                                </span>
-                                <span className="menu-right settings-tools-menu-toggle">
-                                    <Toggle
-                                        checked={selectedReference?.novelAiFeaturePromptEnabled !== false}
-                                        onChange={(novelAiFeaturePromptEnabled) => updateCharacterReference(selectedCharacter.id, { novelAiFeaturePromptEnabled })}
-                                        className="settings-toggle-control"
-                                    />
-                                </span>
-                            </div>
+                            <SettingRow className="!px-0 !py-0" label="NovelAI 使用人物專屬提示詞" desc="關閉後 NAI 只使用目前畫面描述與預設，不追加上方人物特徵。" checked={selectedReference?.novelAiFeaturePromptEnabled !== false}
+                                        onChange={(novelAiFeaturePromptEnabled) => updateCharacterReference(selectedCharacter.id, { novelAiFeaturePromptEnabled })} />
                         )}
 
                         {settings.provider !== "novelai" && (

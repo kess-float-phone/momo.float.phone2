@@ -5,9 +5,9 @@
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { ListOrdered, MessagesSquare } from "lucide-react";
 import { DayRange } from "@/components/settings/day-range";
-import { Toggle } from "@/components/ui/form";
 import { loadChatAppSettings, saveChatAppSettings, type ChatSession } from "@/lib/chat-storage";
 import { REPLY_COUNT_LIMIT, normalizeReplyCount, type ReplyCountSettings } from "@/lib/reply-count";
+import { SettingRow } from "@/components/ui/setting-row";
 
 function ReplyCountFields({ value, onChange, icon }: { value: ReplyCountSettings | undefined; onChange: (next: ReplyCountSettings) => void; icon: ReactNode }) {
     const [draft, setDraft] = useState(() => normalizeReplyCount(value));
@@ -18,14 +18,7 @@ function ReplyCountFields({ value, onChange, icon }: { value: ReplyCountSettings
     };
     return (
         <>
-            <div className="menu-item">
-                {icon}
-                <div className="menu-label-group">
-                    <span className="menu-label">限制則數</span>
-                    <span className="menu-desc">{draft.limited ? "想說的少，就往最少靠" : "關著就不限"}</span>
-                </div>
-                <div className="menu-right"><Toggle checked={draft.limited} onChange={limited => change({ limited })} /></div>
-            </div>
+            <SettingRow icon={icon} label="限制則數" desc={draft.limited ? "想說的少，就往最少靠" : "關著就不限"} checked={draft.limited} onChange={limited => change({ limited })} />
             {draft.limited && <div className="menu-item">
                 <DayRange value={draft} limit={REPLY_COUNT_LIMIT} unit="則" onCommit={({ min, max }) => change({ min, max })} />
             </div>}

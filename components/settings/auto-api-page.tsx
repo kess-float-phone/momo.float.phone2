@@ -15,6 +15,7 @@ import { commonValue, isAutoApiPaused, listAutoApiFeatures, loadAutoMemory, save
 import { whoList } from "@/lib/all-days";
 import { orderCharacters } from "@/lib/character-view";
 import { AUTO_API_CLOUD_EVENT, autoApiCloudPending } from "@/lib/auto-api-pause";
+import { SettingRow } from "@/components/ui/setting-row";
 
 const ICONS: Record<string, LucideIcon> = {
     invite: MapPin, letter: MailOpen, followup: MessageCircleMore, calls: PhoneIncoming, reminder: Bell, said: Hourglass, random: Dices, aftertalk: MessagesSquare, care: HeartHandshake, cloud: Cloud,
@@ -140,15 +141,7 @@ export function AutoApiPage({ opened = null, onOpened, onOpenPush, onOpenVoice }
         <div className="auto-api-page">
             <section className="settings-section auto-api-pause">
                 <div className="menu-group settings-paper">
-                    <div className="menu-item settings-row">
-                        <span className="settings-row-icon" aria-hidden="true"><PauseCircle size={19} strokeWidth={1.75} /></span>
-                        <span className="settings-tools-menu-copy">
-                            <span className="menu-label">全部暫停</span>
-                            <span className="menu-desc settings-tools-menu-desc">{paused ? "設定都還在，關掉就照原本的" : "先都停下來，原本的設定會留著"}</span>
-                            {paused && cloudPending && <span className="menu-desc settings-tools-menu-desc auto-api-cost" role="status">雲端先排好的還沒撤掉，連上後會自動再撤</span>}
-                        </span>
-                        <span className="menu-right settings-tools-menu-toggle"><Toggle checked={paused} label="全部暫停" onChange={next => { setAutoApiPaused(next); setPaused(next); }} /></span>
-                    </div>
+                    <SettingRow className="settings-row" icon={<span className="settings-row-icon" aria-hidden="true"><PauseCircle size={19} strokeWidth={1.75} /></span>} label="全部暫停" desc={paused ? "設定都還在，關掉就照原本的" : "先都停下來，原本的設定會留著"} note={<>{paused && cloudPending && <span className="menu-desc settings-tools-menu-desc auto-api-cost" role="status">雲端先排好的還沒撤掉，連上後會自動再撤</span>}</>} checked={paused} onChange={next => { setAutoApiPaused(next); setPaused(next); }} />
                 </div>
             </section>
             {GROUPS.map(group => (
@@ -160,15 +153,7 @@ export function AutoApiPage({ opened = null, onOpened, onOpenPush, onOpenVoice }
             <section className="settings-section">
                 <h3 className="settings-menu-section-title">記憶</h3>
                 <div className="menu-group settings-paper">
-                    <div className="menu-item settings-row">
-                        <span className="settings-row-icon" aria-hidden="true"><Brain size={19} strokeWidth={1.75} /></span>
-                        <span className="settings-tools-menu-copy">
-                            <span className="menu-label">自動整理記憶</span>
-                            <span className="menu-desc settings-tools-menu-desc">關了記不住新的事，不隨暫停停</span>
-                            <span className="menu-desc settings-tools-menu-desc auto-api-cost">{memory.on ? `每滿 ${memory.every} 則用 1 次，偶爾多幾次` : "目前不會用"}</span>
-                        </span>
-                        <span className="menu-right settings-tools-menu-toggle"><Toggle checked={memory.on} label="自動整理記憶" onChange={next => { saveAutoMemory(next); setMemory(loadAutoMemory()); }} /></span>
-                    </div>
+                    <SettingRow className="settings-row" icon={<span className="settings-row-icon" aria-hidden="true"><Brain size={19} strokeWidth={1.75} /></span>} label="自動整理記憶" desc="關了記不住新的事，不隨暫停停" note={<span className="menu-desc settings-tools-menu-desc auto-api-cost">{memory.on ? `每滿 ${memory.every} 則用 1 次，偶爾多幾次` : "目前不會用"}</span>} checked={memory.on} onChange={next => { saveAutoMemory(next); setMemory(loadAutoMemory()); }} />
                 </div>
             </section>
             {ask && (

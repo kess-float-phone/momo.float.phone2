@@ -4,10 +4,10 @@
 
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Gauge, Keyboard, MessageSquare, Timer } from "lucide-react";
-import { Toggle } from "@/components/ui/form";
 import { isSessionStreamingEnabled, loadChatAppSettings, saveChatAppSettings, type ChatSession } from "@/lib/chat-storage";
 import { flushReveal } from "@/lib/reveal-queue";
 import { TYPING_RANGES, estimateSeconds, normalizeTypingSpeed, planTyping, type TypingPace, type TypingSpeedName, type TypingSpeedSettings } from "@/lib/typing-speed";
+import { SettingRow } from "@/components/ui/setting-row";
 
 const SPEEDS: [TypingSpeedName, string][] = [["fast", "快"], ["natural", "自然"], ["slow", "慢"], ["custom", "自己調"]];
 const SLIDERS: [keyof TypingPace, string][] = [["perChar", "每個字"], ["gap", "兩則之間停多久"], ["max", "一則最多等多久"]];
@@ -72,16 +72,8 @@ function TypingSpeedFields({ value, onChange, toggleIcon, speedIcon, paceIcon }:
     };
     return (
         <>
-            <div className="menu-item">
-                {speedIcon}
-                <div className="menu-label-group"><span className="menu-label">模擬真實打字速度</span><span className="menu-desc">打開後，他打幾個字就等多久</span></div>
-                <div className="menu-right"><Toggle checked={draft.simulate} label="模擬真實打字速度" onChange={checked => change({ simulate: checked })} /></div>
-            </div>
-            {!draft.simulate && <div className="menu-item">
-                {toggleIcon}
-                <div className="menu-label-group"><span className="menu-label">一次全部出來</span><span className="menu-desc">關著就一則一則來</span></div>
-                <div className="menu-right"><Toggle checked={draft.allAtOnce} label="一次全部出來" onChange={checked => change({ allAtOnce: checked })} /></div>
-            </div>}
+            <SettingRow icon={speedIcon} label="模擬真實打字速度" desc="打開後，他打幾個字就等多久" checked={draft.simulate} onChange={checked => change({ simulate: checked })} />
+            {!draft.simulate && <SettingRow icon={toggleIcon} label="一次全部出來" desc="關著就一則一則來" checked={draft.allAtOnce} onChange={checked => change({ allAtOnce: checked })} />}
             {draft.simulate && <>
                 <div className="menu-item menu-item-stacked">
                     {paceIcon}
