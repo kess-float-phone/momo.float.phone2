@@ -2,7 +2,7 @@
 // 一條路徑是一串按鈕上的字（或讀屏名稱），用 / 分開；空字串就是剛打開。加新頁面、新彈窗時在這裡補一條。
 // 找不到按鈕會直接失敗，不會當成通過。
 const APPS = {
-  settings: { entry: "components/phone-settings-app.tsx", css: ["settings", "length-settings", "auto-api", "account", "memory-api", "float-update", "num-field"], paths: [
+  settings: { entry: "components/phone-settings-app.tsx", css: ["settings", "length-settings", "auto-api", "account", "memory-api", "memory-exam", "float-update", "num-field"], paths: [
     "", "API 設定", "API 設定/新增 API 方案", "API 設定/另外選一組", "語音 API", "語音 API/新增語音方案", "影像生成 API",
     "API 套用規則", "API 套用規則/為角色單獨設定", "API 套用規則/文字 API", "API 套用規則/生圖 API", "API 套用規則/世界書", "API 套用規則/使用者身份", "API 套用規則/各 App 的 API", "API 套用規則/記憶總結 API",
     "預設", "預設/內建文風", "預設/編輯 內建預設", "世界書", "世界書/自己放的 的選單", "世界書/多選", "世界書/新增或匯入", "世界書/雨季", "正則規則", "正則規則/去掉括號", "正則規則/新增或匯入", "正則規則/新增或匯入/新增正則", "生成字數", "主動功能", "主動功能/隨機找你", "主動功能/定時寫日記", "主動功能/冷場和定時訊息",
@@ -36,7 +36,7 @@ const APPS = {
 };
 /** 空資料、大量資料時看哪些：剛打開的那一頁最容易壞 */
 const SETS = { empty: [""], many: [""] };
-const EXTRA = { many: { settings: ["角色顯示", "API 套用規則/為角色單獨設定"], letters: ["信箱", "寫一封信"], strategy: ["更多/所有的局", "更多/開新的一局"], xiaohongshu: ["我的", "訊息"], realworld: ["我們在哪裡"], story: ["自己開一個"] } };
+const EXTRA = { many: { settings: ["記憶測驗", "角色顯示", "API 套用規則/為角色單獨設定"], letters: ["信箱", "寫一封信"], strategy: ["更多/所有的局", "更多/開新的一局"], xiaohongshu: ["我的", "訊息"], realworld: ["我們在哪裡"], story: ["自己開一個"] } };
 /** 負責人指定不改的地方：量到只列出來，不算失敗 */
 const KEEP_OUT = [/chat-input|composer-input|voice-bubble|call-screen|keyboard/, /\bdw-/];
 /** 系統介面：同一種東西要長得一樣（跟 lib/home-glass.ts 的 SYSTEM_GLASS_APPS 一致，日曆有自己的版面不比） */

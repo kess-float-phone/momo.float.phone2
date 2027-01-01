@@ -7,6 +7,8 @@ import { RESTORE_PENDING_LS_KEY } from "./restore-pending";
 // volatile localStorage while the real data lives in IndexedDB; deleting a flag
 // while the DB still has data would shadow real data with empty caches on reload.
 const RESERVED_LOCAL_STORAGE_KEYS = [
+  // 記憶測驗測到一半的記號和臨時資料庫的名字：清快取不能清掉，不然臨時資料沒人收
+  "float_memory_exam_open", "float_memory_exam_dbs",
   "ai_phone_idb_migrated_v1",
   "ai_phone_settings_idb_migrated_v1", "float_settings_idb_rechecked_v1",
   // 「匯入到一半」的記號，只對這台裝置有意義
@@ -57,6 +59,8 @@ const KV_BACKUP_EXCLUDED_KEYS = [
   "float_embedding_hint_dismissed_v1",
   // 「復原刪除」那一列收起的是哪一次：這台裝置的偏好
   "float_undo_dismissed_v1",
+  // 記憶測驗上次的結果：測的是假資料，只留在這台
+  "float_memory_exam_last_v1",
 ];
 
 // ⚠️ CONTRACT: this list is the single source of truth for BOTH the data

@@ -2,6 +2,7 @@
 // Auto-summarization engine: summarizes short-term events into long-term memories.
 // Trigger: every N events (configurable). Short-term events are NOT deleted after summarization.
 
+import { isExamRunning } from "./memory-exam/active";
 import { withPlainTaiwan } from "./tone-rule";
 import { clipTail } from "./clip-text";
 import { compareTime } from "./time-order";
@@ -1015,7 +1016,7 @@ export async function maybeRunSummarization(
     characterName: string
 ): Promise<void> {
     const config = loadMemoryConfig();
-    if (!config.autoSummarizeEnabled || isCharacterGone(characterId)) return;
+    if (!config.autoSummarizeEnabled || isCharacterGone(characterId) || isExamRunning()) return;
 
     if (summarizingSet.has(characterId)) return;
     // 上次真的失敗了：冷卻中先不自動重跑
