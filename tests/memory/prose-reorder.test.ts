@@ -17,11 +17,13 @@ const heads = (text: string) => [...text.matchAll(/^(?:### )?【([^】]+)】/gm)
 const times = (text: string, part: string) => text.split(part).length - 1;
 afterEach(() => { const { houseProse: _off, houseProseText: _text, ...rest } = chat.loadChatAppSettings(); chat.saveChatAppSettings(rest); });
 
+/** 2027-01-01 選「動作」少送的那兩個半句放回去，其他才跟重排前一字不差 */
+const withThoughts = (text: string, noThoughts: boolean) => (noThoughts ? text.replace("確認答案。角色只知道", "確認答案。要寫到別人的心思，就換到那個人的視角、另起一段，讓人看得出是誰的感受；角色只知道").replace("新的東西：變化、對白", "新的東西：變化、念頭、對白") : text);
 test("每種長文逐行對：換回原本的順序，跟重排前（main 3e26018a）一字不差", () => {
   newChar();
   const was = JSON.parse(readFileSync(new URL("./fixtures/prose-before-reorder.json", import.meta.url), "utf8")) as Record<string, string>;
   for (const kind of KINDS) for (const canReply of [true, false]) for (const noThoughts of [false, true]) {
-    const now = houseProse(kind, [], { canReply, noThoughts }), text = beforeReorder(titledProse(now)), key = `${kind}・${canReply}・${noThoughts}`;
+    const now = houseProse(kind, [], { canReply, noThoughts }), text = withThoughts(beforeReorder(titledProse(now)), noThoughts), key = `${kind}・${canReply}・${noThoughts}`;
     assert.equal(`${text.length} ${createHash("sha256").update(text).digest("hex").slice(0, 24)}`, was[key], key);
     assert.deepEqual(heads(now), ORDER.filter(head => heads(now).includes(head)), key);
   }

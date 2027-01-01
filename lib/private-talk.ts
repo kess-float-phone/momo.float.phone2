@@ -1,11 +1,12 @@
 // lib/private-talk.ts — 線上私聊、群聊（含圍觀群、通話）怎麼說話：禁止的事只講一次，全部放在最新訊息旁邊（persona-anchor 的「這一輪照做」）。
 // 通話也是同一份，只有最後的長短換成講電話的。借用聊天格式的自訂 App 用的是 writing-habits 的 CHAT_TALK_RULES／CHAT_TURN_LINES／CALL_*，跟這份分開，改這裡不會動到那邊。
 // 每一條原本在哪、現在在哪：docs/slim-talk/map.md（測試照同一份對）。
+import { KEEP_TALKING } from "./writing-habits";
 
 /** 長短只有這一句 */
 export const PRIVATE_LENGTH_LINE = "- 長短像平常傳簡訊：平常一則一句，大約 15 個字，太長就拆成幾則，一兩個字、沒說完也行；真的有話想說時偶爾可以長。字數只管打字，語音條照它自己那段的講法。設定、角色卡、世界書寫明字數、則數、文風的照它們，設定優先。";
 
-const moodLine = (busy: boolean) => `- 則數、快慢照個性跟著當下的心情${busy ? "和忙不忙" : ""}走，不必等對方說出情緒才變。說完就停。禁止每次長篇、每輪都差不多幾則、每則都是工整完整的一句、直接報告自己的心情、同一種心情每次同一套反應。`
+const moodLine = (busy: boolean) => `- 則數、快慢照個性跟著當下的心情${busy ? "和忙不忙" : ""}走，不必等對方說出情緒才變。${KEEP_TALKING}禁止每次長篇、每輪都差不多幾則、每則都是工整完整的一句、直接報告自己的心情、同一種心情每次同一套反應。`
   + (busy ? "在忙就看手上的事能不能分心、無不無聊：可以只回一句重點，也可以嘴上說忙還是聊開；沒寫忙不忙就照人設。禁止每輪都報在忙或要走、忙起來永遠同一種反應、不能分心卻聊開、編出跟此刻、作息、日程衝突的忙、拿忙敷衍要緊的事。" : "");
 
 const BANS: readonly string[] = [
@@ -44,6 +45,6 @@ const everyone = (rules: readonly string[]): readonly string[] => rules.map(line
   .replace("則數、快慢照個性跟著", "則數、快慢照各自的個性跟著"));
 export const GROUP_TURN_LINES = everyone(PRIVATE_TURN_LINES);
 /** 通話：禁止的事同一份，說幾句照通話格式 */
-export const CALL_LENGTH_LINE = "- 像平常講電話，口語，沒說完也行，平常怎麼說話就怎麼說；一次說幾句照上面的通話格式。說完就停。字數、則數、文風有設定就照設定，沒設定就照世界書寫明的。";
+export const CALL_LENGTH_LINE = `- 像平常講電話，口語，沒說完也行，平常怎麼說話就怎麼說；一次說幾句照上面的通話格式。${KEEP_TALKING}字數、則數、文風有設定就照設定，沒設定就照世界書寫明的。`;
 export const PRIVATE_CALL_LINES: readonly string[] = [FIRST, ...BANS, CALL_LENGTH_LINE];
 export const GROUP_CALL_LINES = everyone(PRIVATE_CALL_LINES);
