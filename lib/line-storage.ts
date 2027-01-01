@@ -9,7 +9,7 @@ const STORAGE_KEY = "line_bots_v1";
 
 export type LineBotConfig = {
     id: string;           // 唯一ID
-    characterId: string;  // 繫結的角色ID（預設夏以晝）
+    characterId: string;  // 繫結的角色ID（沒設是空的）
     channelAccessToken: string; // LINE channel access token（long-lived，console 簽發）
     enabled: boolean;     // 是否啟用
     nickname?: string;    // 顯示名（預設用角色名）

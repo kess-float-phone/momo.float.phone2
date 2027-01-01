@@ -80,9 +80,9 @@ test("自訂 App 借用群聊通話：照舊送完整的", async () => {
   assert.equal(times(text, CALL_TALK_RULES), 1); for (const line of CALL_TURN_LINES) assert.equal(times(text, line), 1);
 });
 
-const AGAIN: Turn[] = [["我回來了", "等著迎親"], ["買了豆漿", "迎親的車"], ["今天好多事", "說好迎親"], ["好累", "迎親那天"]];
+const AGAIN: Turn[] = [["我回來了", "等著划船"], ["買了豆漿", "划船的車"], ["今天好多事", "說好划船"], ["好累", "划船那天"]];
 /** 一直講到同一件事的提醒 */
-const HELD = /「迎親」[^\n]*最近已經講過好幾次了/;
+const HELD = /「划船」[^\n]*最近已經講過好幾次了/;
 test("有犯才提醒：上一輪沒再講就不送", async () => {
   for (const where of ["private", "group"] as const) {
     assert.match(await sent(where, [...AGAIN, ["嗯嗯"]]), HELD, where);

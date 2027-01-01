@@ -1,4 +1,4 @@
-// 線上私聊、群聊、攻略本送給模型的規則整理：每條都還在、同一件事只講一次、剛上線和 Amber 定案的字一個都沒動、她改過的不動。
+// 線上私聊、群聊、攻略本送給模型的規則整理：每條都還在、同一件事只講一次、剛上線和負責人定案的字一個都沒動、她改過的不動。
 // 對照表 fixtures/chat-tidy-map.json 跟 docs/qa/prompt-tidy/chat.md、strategy.md 是同一份。真的組出整包來看，不打真的 API。
 import { newChar, put, setModel } from "./helpers/memory-kit";
 import test, { afterEach, before } from "node:test";

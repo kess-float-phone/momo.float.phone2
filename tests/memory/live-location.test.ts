@@ -33,7 +33,7 @@ Object.defineProperty(globalThis, "navigator", {
 });
 (globalThis as { fetch: unknown }).fetch = async () => {
   fetchCalls += 1;
-  return { ok: true, json: async () => ({ city: "臺南市", locality: "東區", countryName: "臺灣" }) };
+  return { ok: true, json: async () => ({ city: "海港市", locality: "港區", countryName: "臺灣" }) };
 };
 
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
@@ -152,7 +152,7 @@ test("離開與回到隱藏地點：2 小時內補一句參考，之後只說位
   assert.equal(out?.kind, "place");
   offsetMs = 30 * 60 * 1000;
   const leftLine = buildUserLocationLine(s, "c1", "小美", out, Date.now());
-  assert.match(leftLine, /在臺南市一帶，約 2\d 分鐘前離開家附近（只是參考，以小美說的為準）$/);
+  assert.match(leftLine, /在海港市一帶，約 2\d 分鐘前離開家附近（只是參考，以小美說的為準）$/);
   assert.ok(!/為什麼|問/.test(leftLine), "不加追問的規則");
   // 提示詞裡也是用這一輪的結果
   const parts = buildRealWorldPromptParts({ characterId: "c1", characterName: "某某", userName: "小美", includeLocation: true, location: out, timeAware: false });

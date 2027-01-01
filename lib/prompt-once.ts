@@ -138,7 +138,7 @@ export function tidyOfflineMessages(messages: Message[], names: Names, { group =
   }
 
   if (group) {
-    // 「內心」「動作」那一行是 Amber 定稿，跟別處重複也原樣送
+    // 「內心」「動作」那一行是負責人定稿，跟別處重複也原樣送
     const knows = p.has(PROSE_LINES.knows);
     if (knows) p.line("- 每個角色的語氣、行為和資訊邊界必須符合各自人設。不要讓角色知道自己不應知道的資訊。", "- 每個角色的語氣、行為和資訊邊界必須符合各自人設。");
     const [from, to] = absent ? [spectator(GROUP_SCENE_OLD), spectator(GROUP_SCENE)] : [GROUP_SCENE_OLD, GROUP_SCENE];
