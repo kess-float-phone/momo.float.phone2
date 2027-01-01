@@ -2,6 +2,12 @@
 
 每完成一個功能切片記一段：做了什麼、PR 號、怎麼實測。
 
+## 2027-01-01 設計規範第 4 類：清單（分支 claude/project-thread-2wocub；退回點見 PR）
+
+- 主責：Claude。
+- 設定列只有一個元件 `components/ui/setting-row.tsx`（`SettingRow`：名稱、說明、圖示、右邊的開關或按鈕、「⋯」），設定、聊天資訊、記憶庫改用它。新增一項設定只要給文字、資料和動作，不用另外排版。
+- 下一步：PR 自動檢查和元件展示頁 `/ui-gallery`。
+
 ## 2027-01-01 設計規範第 3 類：彈窗（分支 claude/project-thread-2wocub；退回點見 PR）
 
 - 主責：Claude。
