@@ -3001,7 +3001,7 @@ button.quick-action-select-shell > span {
   width: 100%;
   max-width: 420px;
   margin-top: 12px;
-  padding: 10px 8px 10px 14px;
+  padding: 10px 0 10px 14px;
   border-radius: 16px;
   border: 1px solid color-mix(in srgb, var(--c-card-border) 60%, transparent);
   background: var(--c-card);
@@ -3023,6 +3023,7 @@ button.quick-action-select-shell > span {
   padding: 0 14px;
 }
 .mem-embed-hint-close {
+  margin-right: -3px; /* 圖示離邊跟左邊的字一樣遠 */
   display: grid;
   place-items: center;
   width: 44px;
@@ -6908,6 +6909,7 @@ button.quick-action-select-shell > span {
 .wb-select-actions .mem-select-btn { flex: 1; }
 /* 世界書分組那一列：左邊箭頭和右邊開關（或最後一顆圖示）離邊一樣遠；「⋯」固定在開關左邊，少一顆多選也不會跑位 */
 .wb-group-head { display: flex; align-items: center; min-height: 44px; padding-inline: 10px 14px; }
+.wb-group-head > button:first-child { padding-bottom: 2px; } /* 字身偏低，補回正中間 */
 .wb-group-count { flex: none; color: var(--c-text); font-size: calc(var(--text-hint) * var(--app-text-scale, 1)); line-height: var(--text-hint-line); letter-spacing: var(--text-hint-track); }
 /* 右邊的小圖示：每顆 44px，一顆接一顆，按得到的範圍不疊也不漏 */
 .wb-group-tool { display: inline-flex; flex: none; align-items: center; justify-content: center; width: var(--tap); min-height: var(--tap); padding: 0; border: 0; background: none; color: var(--c-icon); cursor: pointer; }

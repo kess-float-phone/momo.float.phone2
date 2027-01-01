@@ -75,7 +75,7 @@ async function work(jobs, base, file) {
         [data-hide-ink] *,[data-hide-ink] *::before,[data-hide-ink] *::after{caret-color:transparent!important;color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important;text-decoration-color:transparent!important}[data-hide-ink] :is(svg,img[data-ink]){opacity:0!important}`; document.head.append(s); }); });
     // 要使用者在系統視窗按「允許」的兩件事（通知、持久保存），這裡當作她按了允許，開關才測得到
     await context.addInitScript(() => { try { Object.defineProperty(Notification, "permission", { get: () => localStorage.qa_notify ?? "default" }); Notification.requestPermission = async () => (localStorage.qa_notify = "granted"); } catch {}
-      try { navigator.storage.persist = async () => { localStorage.qa_persist = "1"; return true; }; navigator.storage.persisted = async () => localStorage.qa_persist === "1"; } catch {} });
+      try { navigator.storage.persist = async () => { if (!navigator.userActivation.isActive) return false; localStorage.qa_persist = "1"; return true; }; navigator.storage.persisted = async () => localStorage.qa_persist === "1"; } catch {} });
     await context.addInitScript(inPage);
     await context.route(url => url.hostname !== "localhost" || url.pathname.startsWith("/api/"), route => { const body = reply(new URL(route.request().url())); if (body === null) return route.abort(); return route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" }, body: typeof body === "string" ? body : JSON.stringify(body) }); });
     page = await context.newPage(); page.on("dialog", d => d.dismiss().catch(() => {})); cdp = await context.newCDPSession(page);

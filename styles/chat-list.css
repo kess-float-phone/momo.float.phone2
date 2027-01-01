@@ -230,6 +230,8 @@
 }
 .chat-list-group-avatar:not([data-count="0"], [data-count="1"]) .chat-list-initial,
 .chat-list-me-avatar .chat-list-initial { font-size: var(--type-help); }
+/* 四格小頭像的字小：底深一點才讀得到；字身偏低，下面多留 1px */
+.chat-list-group-avatar:not([data-count="0"], [data-count="1"]) .chat-list-initial { padding-bottom: 1px; background-blend-mode: multiply; background-color: #c4cbd9; }
 
 :is(.phone-shell, .chat-info-root) .chat-list-page .chat-inbox-copy { position: relative; top: -.6px; min-height: 48px; gap: 3.6px; }
 :is(.phone-shell, .chat-info-root) .chat-list-page .chat-inbox-copy .ts-16 {

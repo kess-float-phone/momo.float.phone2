@@ -1576,7 +1576,7 @@
 }
 
 /* ── QQ-style group role badges (群主/管理員) ── */
-/* 群主、管理員：跟泡泡同一種玻璃，調薄了讓名字的顏色直接讀得到；跟名字同色同粗細，靠文字分辨。
+/* 群主、管理員：跟泡泡同一種玻璃和亮邊；底用泡泡字色調薄，淺色天空上的白字才清楚。跟名字同色同粗細，靠文字分辨。
    高度就是名字那一行，不會把它撐高 */
 .chat-role-badge {
   display: inline-flex;
@@ -1587,7 +1587,7 @@
   margin-left: 4px;
   padding: 1px 6px 0;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--bubble-other) 22%, transparent);
+  background: color-mix(in srgb, var(--bubble-other-ink) 24%, transparent);
   box-shadow: inset 0 0 0 .5px var(--bubble-other-line);
   color: inherit;
   font: inherit;

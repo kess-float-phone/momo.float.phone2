@@ -548,8 +548,8 @@ html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:has(> .p
   /* 小按鈕、選項、標籤 */
   .ui-icon-btn { border: var(--hg-hair) solid var(--hg-btn-edge, var(--hg-edge)); border-radius: 14px; background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; }
   .ui-icon-btn[data-active="true"] { border-color: var(--hg-pick-edge); background: var(--hg-pick); color: var(--c-text-title); }
-  /* 這套黑體的字身偏低，下面多留 2px 字才在正中間 */
-  :is(.ui-status-tag, .ui-badge, .ui-tag) { padding: 0 8px 2px; border: var(--hg-hair) solid var(--hg-line); border-radius: 99px; background: transparent !important; color: var(--c-text); font-size: calc(var(--text-tag) * var(--app-text-scale, 1)); }
+  /* 這套黑體的字身偏低，下面多留 1px 字才在正中間 */
+  :is(.ui-status-tag, .ui-badge, .ui-tag) { padding: 0 8px 1px; border: var(--hg-hair) solid var(--hg-line); border-radius: 99px; background: transparent !important; color: var(--c-text); font-size: calc(var(--text-tag) * var(--app-text-scale, 1)); }
   :is(.ui-status-tag, .ui-badge, .ui-tag)[data-variant="warning"] { border-color: color-mix(in srgb, var(--c-warning) 50%, transparent); color: var(--c-warning); }
   :is(.ui-status-tag, .ui-badge, .ui-tag)[data-variant="success"] { border-color: color-mix(in srgb, var(--c-success) 50%, transparent); color: var(--c-success); }
   :is(.ui-status-tag, .ui-badge, .ui-tag)[data-variant="danger"] { border-color: color-mix(in srgb, var(--c-danger) 60%, transparent); color: var(--c-danger); }

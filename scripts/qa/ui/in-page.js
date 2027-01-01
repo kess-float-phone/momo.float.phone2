@@ -190,11 +190,13 @@
       }
       // 有底或有框、跨整個畫面的一列：最左、最右的東西離邊要差不多遠，也不能貼邊
       if (r.width < innerWidth * .7 || r.width > innerWidth - 4 || r.height < 36 || r.height > 80 || !framed(s) || el.querySelector("input,textarea,select") || !onTop(el) && !el.querySelector(CTL)) continue;
+      const kids = [...el.children].filter(inView); // 整列都是分頁或選項：看外框離邊的距離，不看裡面的字
+      if (kids.length > 1 && kids.every(k => k.matches(CTL))) { if (kids.some(k => el.contains(scrollParent(k, "X")))) continue; const gl = Math.min(...kids.map(k => rect(k).left)) - r.left, gr = r.right - Math.max(...kids.map(k => rect(k).right)); if (Math.abs(gl - gr) > 6 && gr < 40) add("左右留白不一", el, `左 ${gl.toFixed(1)} 右 ${gr.toFixed(1)}`); continue; }
       let left = 1e9, right = -1e9, last; const put = (q, node) => { if (q.right - q.left < .5) return; left = Math.min(left, q.left); if (q.right > right) { right = q.right; last = node; } };
       for (const svg of el.querySelectorAll("svg")) if (inView(svg)) put(drawn(svg), svg);
       for (const e of el.querySelectorAll("*")) if (!e.ownerSVGElement && e.tagName !== "svg" && inView(e) && !/absolute/.test(getComputedStyle(e).position) && framed(getComputedStyle(e)) && !e.parentElement.closest("[role=switch]")) put(rect(e), e);
       const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let node; while ((node = walk.nextNode())) if (node.data.trim() && inView(node.parentElement)) { const range = document.createRange(); range.selectNodeContents(node); for (const q of range.getClientRects()) put({ left: Math.max(q.left, rect(node.parentElement).left), right: Math.min(q.right, rect(node.parentElement).right) }, node.parentElement); }
-      const gl = left - r.left, gr = r.right - right; if (right < 0 || gl > 40 || gr > 40 || !last?.closest(`${CTL},[role=switch]`) && gr > 8) continue;
+      const gl = left - r.left, gr = r.right - right; if (right < 0 || last && el.contains(scrollParent(last, "X")) /* 橫著捲的，右邊本來就會被切 */ || gl > 40 || gr > 40 || !last?.closest(`${CTL},[role=switch]`) && gr > 8) continue;
       if (Math.min(gl, gr) < 6 || Math.abs(gl - gr) > 6) add("左右留白不一", el, `左 ${gl.toFixed(1)} 右 ${gr.toFixed(1)}`);
     }
     // 彈窗底部：取消在左，主要或危險的那顆在最右
