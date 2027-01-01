@@ -69,8 +69,8 @@
 
 /* ── 頁面骨架 ── */
 .cp-shopping-module.shop-store > .shop-page > .page-header { height: auto !important; margin: 0 !important; padding: 0 !important; }
-.shop-store .page-header-content { grid-template-columns: 84px minmax(0, 1fr) 84px; padding-inline: var(--head-pad); }
-.shop-store .page-header .page-back-btn { width: 42px; height: 42px; flex: none; color: var(--shop-ink); }
+.shop-store .page-header-content { grid-template-columns: 88px minmax(0, 1fr) 88px; padding-inline: var(--head-pad); }
+.shop-store .page-header .page-back-btn { width: 44px; height: 44px; flex: none; color: var(--shop-ink); }
 .shop-store .page-header .page-back-btn:disabled { color: var(--shop-muted); }
 .shop-store .page-title { min-width: 0; }
 .shop-title .shop-name { font-size: calc(var(--type-body) * var(--app-text-scale, 1)); }

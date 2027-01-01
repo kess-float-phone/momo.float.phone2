@@ -2,6 +2,13 @@
 
 每完成一個功能切片記一段：做了什麼、PR 號、怎麼實測。
 
+## 2027-01-01 設計規範第 2 類：標題列（分支 claude/project-thread-2wocub；退回點 main fc1752fc）
+
+- 主責：Claude。第 1 類按鈕已上線（#489，main fc1752fc）。
+- 返回鍵只有一個元件 `components/ui/back-icon.tsx`（`<BackIcon />`），大小、粗細、標題列左右邊距在 `tokens.css` 的 `--back-icon`、`--back-stroke`、`--head-pad`；各頁自己寫的刪掉。
+- `ui-rules.cjs` 加「返回鍵」：頁面自己放箭頭或自己改大小就不過，沒有例外清單。
+- 下一類：彈窗，接著清單，最後是 PR 自動檢查和元件展示頁（程式都寫好，照順序上）。
+
 ## 2027-01-01 設計規範第 1 類：按鈕（分支 claude/project-thread-2wocub；退回點 main 11e9a3af）
 
 - 主責：Claude。第 2 批已上線（#488，main 11e9a3af）。
