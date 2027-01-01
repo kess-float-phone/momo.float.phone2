@@ -685,6 +685,15 @@ Deno.serve(async (request: Request) => {
           `push_jobs?user_id=eq.${OWNER_ID}&status=eq.pending&${keyFilter}`,
           { method: "DELETE", headers: { Prefer: "return=representation" } },
         ));
+        // 已經在生成的也攔下來：push-generate 送出前會再看一次
+        await readJson(await rest(
+          `push_jobs?user_id=eq.${OWNER_ID}&status=eq.running&${keyFilter}`,
+          {
+            method: "PATCH",
+            headers: { Prefer: "return=representation" },
+            body: JSON.stringify({ status: "cancelled", result_note: "cancelled by app while running", updated_at: new Date().toISOString() }),
+          },
+        ));
         return json({ ok: true });
       }
     }

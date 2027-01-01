@@ -36,7 +36,7 @@ import { GENERATION_OTHER_TAB_MESSAGE, GenerationBusyError, claimAcrossTabs, isG
 import { beginGenerationJournal, keepReceivedReply, type GenerationJournal } from "./generation-journal";
 import { isAbortError } from "./abort-utils";
 import { beginReveal } from "./reveal-queue";
-import { armFollowUpBailout, armIdleReconnectBailout, cancelBailoutKey, cancelBailoutPrefix, cancelFollowUpBailout, startBailoutHeartbeat } from "./push-bailout-client";
+import { armFollowUpBailout, armIdleReconnectBailout, cancelBailoutKey, cancelBailoutPrefix, cancelFollowUpBailout, rearmAfterTalk, startBailoutHeartbeat } from "./push-bailout-client";
 import { isWithinPushQuietHours } from "./push-client";
 import {
     IDLE_RECONNECT_MAX_CONSECUTIVE,
@@ -60,6 +60,7 @@ import { characterRestingAt } from "./proactive-timing";
 import { bypassReplyHoldOnce, clearReplyHold, holdReplyIfNeeded, listReplyHolds } from "./reply-hold";
 import { recordCharMoneyAction } from "./char-wallet";
 import { bgSetInterval } from "./bg-timer";
+import { noteLocalProactive } from "./proactive-log";
 import { isBackgroundRetryBlocked, recordBackgroundFailure, recordBackgroundSuccess } from "./background-retry";
 import { dispatchChatMessageNotice, noticeText } from "./chat-notification-events";
 import { settleShoppingPaymentRequest } from "./shopping-payment-request";
@@ -176,6 +177,8 @@ function followChatForSaidWakes(event: Event): void {
         syncSaidWakes(Date.now(), sessionId);
         noteSaidWake(sessionId);
         syncRandomVisits(Date.now(), sessionId);
+        // 說了話、收回、換版本才算聊天有變；看過、圖好了這些不算
+        if (detail?.message ? ["user", "assistant"].includes(detail.message.role) : event.type !== "chat-messages-updated") rearmAfterTalk(sessionId, detail?.message?.role === "user");
     } catch (error) {
         console.warn("[SaidWake] skipped:", error);
     }
@@ -354,8 +357,9 @@ export function cancelFollowUp(sessionId: string) {
     clearFollowUpSchedule(sessionId);
     cancelFollowUpBailout(sessionId);
     // 使用者發了訊息：冷場重連計數清零，按新週期重掛服務端預約
-    const idleRule = resetIdleReconnectForSession(sessionId);
-    if (idleRule) void armIdleReconnectBailout({ ...idleRule, consecutiveCount: 0 });
+    resetIdleReconnectForSession(sessionId);
+    // 雲端照舊聊天準備的那幾份先撤掉，等她停下來再用最新的重掛
+    rearmAfterTalk(sessionId, true);
     // If an API call is already in-flight, mark it for cancellation
     if (firingSet.has(sessionId)) {
         cancelledWhileFiring.add(sessionId);
@@ -364,6 +368,7 @@ export function cancelFollowUp(sessionId: string) {
 
 // ── Internals ──────────────────────────────────────────────
 
+const NO_WORDS = "他這次沒有說話";
 /** 她沒按、自己發生的沒成：不寫進對話，原因記在「底層呼叫大模型日誌」 */
 function logBackgroundFailure(label: string, error: unknown, sessionId: string): void {
     const contactId = loadChatSessions().find(item => item.id === sessionId)?.contactId;
@@ -684,6 +689,7 @@ async function fireFollowUp(sched: { sessionId: string; count: number; delaySec?
 
         const { hasVisible, newCount, stateValues } = await saveBackgroundCompletionRounds(rounds, session.id, sched.count, count, latestMessages);
         console.log(`[FollowUp] Result: hasVisible=${hasVisible}, newCount=${newCount}`);
+        noteLocalProactive("followup", session.id, hasVisible, hasVisible ? undefined : NO_WORDS);
 
         if (hasVisible && newCount < MAX_FOLLOW_UPS) {
             scheduleFollowUp(session.id, newCount, stateValues);
@@ -696,6 +702,7 @@ async function fireFollowUp(sched: { sessionId: string; count: number; delaySec?
         if (quietIfBusy(error, sched.sessionId)) return;
         console.error(`[FollowUp] Error:`, error);
         logBackgroundFailure("追發", error, sched.sessionId);
+        noteLocalProactive("followup", sched.sessionId, false, explainRequestFailure(error));
         window.dispatchEvent(new CustomEvent("followup-fired", { detail: { sessionId: sched.sessionId } }));
     } finally {
         backgroundGeneratingSessions.delete(sched.sessionId);
@@ -829,6 +836,7 @@ async function fireIdleReconnect(rule: IdleReconnectRule, lastUserAt: number) {
             { proactiveId: createResponseBatchId() },
         );
         markIdleReconnectFired(rule.id, Date.now());
+        noteLocalProactive("idle_wake", session.id, hasVisible, hasVisible ? undefined : NO_WORDS);
         recordBackgroundSuccess(idleRetryKey(rule.id, lastUserAt));
         if (hasVisible) scheduleFollowUp(session.id, 0, stateValues);
         window.dispatchEvent(new CustomEvent("followup-fired", { detail: { sessionId: session.id } }));
@@ -841,6 +849,7 @@ async function fireIdleReconnect(rule: IdleReconnectRule, lastUserAt: number) {
         console.error("[IdleReconnect] Error:", error);
         recordBackgroundFailure(idleRetryKey(rule.id, lastUserAt));
         logBackgroundFailure("主動聯絡", error, rule.sessionId);
+        noteLocalProactive("idle_wake", rule.sessionId, false, explainRequestFailure(error));
         window.dispatchEvent(new CustomEvent("followup-fired", { detail: { sessionId: rule.sessionId } }));
     } finally {
         backgroundGeneratingSessions.delete(rule.sessionId);
@@ -935,6 +944,7 @@ async function fireTimedWake(sched: TimedWakeSchedule) {
 
         // 說了會來的、隨機來的：等的時候她先傳了，就讓他回她，這則不傳；隨機的剛被關掉也不傳
         if (isBackgroundGenerationCancelled(session.id) || ((said || random) && lastHers() !== before) || (random && !isRandomVisitOn(sched.characterId))) {
+            noteLocalProactive(wakeTag, session.id, false, lastHers() !== before ? "你先說話了，這則就不傳" : "取消了，沒有傳");
             window.dispatchEvent(new CustomEvent("followup-fired", { detail: { sessionId: session.id } }));
             return;
         }
@@ -952,6 +962,7 @@ async function fireTimedWake(sched: TimedWakeSchedule) {
             else pushTimedWakeNotice(sending, "他這次沒有說話");
         }
         console.log(`[TimedWake] Result: hasVisible=${hasVisible}`);
+        noteLocalProactive(wakeTag, session.id, hasVisible, hasVisible ? undefined : NO_WORDS);
 
         // 隨機來的說好聊天只用 1 次：不接著排追問
         if (hasVisible && !random) {
@@ -966,6 +977,7 @@ async function fireTimedWake(sched: TimedWakeSchedule) {
         if (hers) pushTimedWakeNotice(sending, explainRequestFailure(error), error);
         const failureLabel = said ? "晚點來找你" : random ? "隨機找你" : sched.source === "user" ? "定時主動訊息" : "稍後主動聯絡";
         logBackgroundFailure(failureLabel, error, sched.sessionId);
+        noteLocalProactive(said ? "said_wake" : random ? "random_visit" : hers ? "user_timed_wake" : "timed_wake", sched.sessionId, false, explainRequestFailure(error));
         window.dispatchEvent(new CustomEvent("followup-fired", { detail: { sessionId: sched.sessionId } }));
     } finally {
         backgroundGeneratingSessions.delete(sched.sessionId);
@@ -1024,6 +1036,7 @@ async function fireMenstrualPeriodCare(input: {
         cancelBailoutKey(`periodcare:${input.characterId}:${input.event.cycleKey}`);
         recordBackgroundSuccess(`periodcare:${firingKey}`);
         console.log(`[PeriodCare] Result: hasVisible=${hasVisible}`);
+        noteLocalProactive("period_care", session.id, hasVisible, hasVisible ? undefined : NO_WORDS);
 
         if (hasVisible) {
             scheduleFollowUp(session.id, 0, stateValues);
@@ -1036,6 +1049,7 @@ async function fireMenstrualPeriodCare(input: {
         // 照退避節奏安靜重試
         recordBackgroundFailure(`periodcare:${firingKey}`);
         logBackgroundFailure("經期關心", error, input.sessionId);
+        noteLocalProactive("period_care", input.sessionId, false, explainRequestFailure(error));
         window.dispatchEvent(new CustomEvent("followup-fired", { detail: { sessionId: input.sessionId } }));
     } finally {
         backgroundGeneratingSessions.delete(input.sessionId);

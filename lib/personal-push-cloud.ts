@@ -112,6 +112,19 @@ export async function personalPushFetch(
   });
 }
 
+/** 閘道器沒有的查詢：直接讀使用者自己資料庫裡的表。讀不到回 null */
+export async function readPersonalPushTable<T>(path: string): Promise<T[] | null> {
+  try {
+    const { backup, state } = requirePersonalPushConfig();
+    const key = backup.key.trim();
+    const response = await fetch(`${state.url}/rest/v1/${path}`, { headers: { apikey: key, Authorization: `Bearer ${key}` }, cache: "no-store" });
+    const rows: unknown = response.ok ? await response.json() : null;
+    return Array.isArray(rows) ? rows as T[] : null;
+  } catch {
+    return null;
+  }
+}
+
 /** 預約流量在個人雲啟用後直達使用者 Supabase；未啟用時保持原有站點通道。 */
 /** 線上開關個人云的每分鐘任務掃描（閘道器函式直連資料庫執行 cron 開關）。 */
 export async function setPersonalPushCloudScheduled(enabled: boolean): Promise<void> {

@@ -2,9 +2,10 @@
 
 // 設定 › 主動功能：角色會自己做、會用到 API 的事，一次設好。每一項都是改原本的設定，原本的入口照樣能改。
 import { useState, useSyncExternalStore } from "react";
-import { AppWindow, BookOpen, Bell, Brain, CalendarDays, CalendarSync, ChevronDown, ChevronRight, Cloud, Dices, HeartHandshake, HeartPulse, Hourglass, Images, MailOpen, MapPin, MessageCircleMore, MessagesSquare, PauseCircle, PhoneIncoming, Wallet, type LucideIcon } from "lucide-react";
+import { AppWindow, BookOpen, Bell, Brain, CalendarDays, CalendarSync, ChevronDown, ChevronRight, ClipboardList, Cloud, Dices, HeartHandshake, HeartPulse, Hourglass, Images, MailOpen, MapPin, MessageCircleMore, MessagesSquare, PauseCircle, PhoneIncoming, Wallet, type LucideIcon } from "lucide-react";
 import { Toggle } from "@/components/ui/form";
 import { ConfirmDialog } from "@/components/ui/modal";
+import { ProactiveLogSheet } from "@/components/settings/proactive-log-sheet";
 import { AllDays } from "@/components/settings/all-days";
 import { DayRange } from "@/components/settings/day-range";
 import { NumberField } from "@/components/settings/number-field";
@@ -39,6 +40,7 @@ export function AutoApiPage({ opened = null, onOpened, onOpenPush, onOpenVoice }
     const [open, setOpenId] = useState<string | null>(opened);
     const setOpen = (id: string | null) => { setOpenId(id); onOpened?.(id); };
     const [ask, setAsk] = useState<Ask | null>(null);
+    const [showLog, setShowLog] = useState(false);
     const refresh = () => setFeatures(listAutoApiFeatures());
 
     const apply = ({ feature, next, people, days }: Ask) => {
@@ -156,6 +158,13 @@ export function AutoApiPage({ opened = null, onOpened, onOpenPush, onOpenVoice }
                     <SettingRow className="settings-row" icon={<span className="settings-row-icon" aria-hidden="true"><Brain size={19} strokeWidth={1.75} /></span>} label="自動整理記憶" desc="關了記不住新的事，不隨暫停停" note={<span className="menu-desc settings-tools-menu-desc auto-api-cost">{memory.on ? `每滿 ${memory.every} 則用 1 次，偶爾多幾次` : "目前不會用"}</span>} checked={memory.on} onChange={next => { saveAutoMemory(next); setMemory(loadAutoMemory()); }} />
                 </div>
             </section>
+            <section className="settings-section">
+                <h3 className="settings-menu-section-title">紀錄</h3>
+                <div className="menu-group settings-paper">
+                    <SettingRow className="settings-row" icon={<span className="settings-row-icon" aria-hidden="true"><ClipboardList size={19} strokeWidth={1.75} /></span>} label="最近的主動訊息" desc="通知跳了卻找不到訊息，看這裡" onClick={() => setShowLog(true)} />
+                </div>
+            </section>
+            {showLog && <ProactiveLogSheet onClose={() => setShowLog(false)} />}
             {ask && (
                 <ConfirmDialog
                     title={ask.next ? "全部打開？" : "全部關掉？"}
