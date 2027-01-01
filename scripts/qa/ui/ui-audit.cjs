@@ -59,6 +59,8 @@ async function work(jobs, base, file) {
   const { chromium, devices } = require("playwright"), sharp = require(path.join(ROOT, "node_modules", "sharp")), { reply } = require("./mock-net.cjs");
   const browser = await chromium.launch(process.env.UI_AUDIT_CHROME ? { executablePath: process.env.UI_AUDIT_CHROME } : {});
   const results = [], inPage = fs.readFileSync(path.join(__dirname, "in-page.js"), "utf8");
+  // 主程式被停掉時工人跟著停，免得舊的一輪繼續寫同一份結果
+  const parent = process.ppid; setInterval(() => { if (process.ppid !== parent) process.exit(1); }, 2000).unref();
   let page, cdp, set, app;
   const size = width => cdp.send("Emulation.setDeviceMetricsOverride", { width, height: HEIGHT, deviceScaleFactor: SCALE, mobile: true, screenWidth: width, screenHeight: HEIGHT });
   const notices = async () => { for (let i = 0; i < 4; i++) { if (!await page.evaluate(() => { const b = [...document.querySelectorAll("button")].find(x => /^(我知道了|知道了|稍後|永不顯示)$/.test((x.innerText || "").trim()) && window.__ui.inView(x)); b?.click(); return Boolean(b); })) break; await page.waitForTimeout(250); } };
