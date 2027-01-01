@@ -2,6 +2,15 @@
 
 每完成一個功能切片記一段：做了什麼、PR 號、怎麼實測。
 
+## 2027-01-01 合併關卡 check-all、check-review（分支 claude/project-thread-8rz5te；退回點 main 69892e75）
+
+- 主責：Claude。只動驗收程式、GitHub 流程和型別，App 行為沒變，不打 API。
+- `check-all`：整套測試四個時區同時跑（各分兩份）、型別、正式打包、提示詞比對、共用架構、簡體字、SDK、微信、推播。每一項都要是「成功」；失敗、跳過、取消、漏跑、跑一半都擋。驗收程式的考試在 `scripts/qa/gate/gate.test.mjs`。
+- 提示詞入口 148 → 258（LINE、微信、自製 App、六種世界觀、別人的私聊、收回和更正）。少一條禁令就擋；換掉的記在 `docs/decisions.md`。還沒有入口檢查的 12 個檔列在 `scripts/qa/prompt-sites.txt`。
+- `check-review`：PR 說明固定幾行；改到既有答案、快照、驗收程式、GitHub 流程要另一個帳號同意。只新增測試、只併 main 不用。跑的是 main 上的那一份，所以合併後才生效。
+- #485 的六項：四項照舊規則比對、兩項是對照表，行為是那個 PR 本來就要改的，功能沒壞。#503 那一項是機器忙時的計時測試，單獨重跑會過。
+- 型別舊錯 10 個修完，打包也會檢查型別。修好跑不起來的 `check:weixin`（假資料庫少一張表）。移除 `apply-tc.yml`：只有出現 `float-tc.zip` 才會跑，最後一次是 2026-12-14，會直接覆蓋整個倉庫。`tw-check.yml` 併進 check-all。
+
 ## 2027-01-01 日曆翻月 iPhone 當掉（分支 claude/project-thread-k2hxsc；退回點 main fd16a592）
 
 - 主責：Claude（急件）。不多打 API，記憶、存著的資料沒動。

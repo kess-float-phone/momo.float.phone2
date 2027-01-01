@@ -3,7 +3,7 @@ import { A, B, C, GID, NAME, NAME_B, NOW, SID, USER, WEEK, iso, reseed, setReply
 import type { LLMMessage } from "../../lib/llm-prompt-assembler";
 
 type Any = any;
-export type Entry = { group: string; name: string; run: () => Promise<unknown>; preview?: true; /** 不是角色的，不用帶人設 */ tool?: true };
+export type Entry = { group: string; name: string; run: () => Promise<unknown>; preview?: true; /** 不是角色的，不用帶人設 */ tool?: true; /** 送出去的字裡一定不能有、一定要有、只能在各自那位自己的私聊段落裡 */ never?: string[]; must?: string[]; apart?: string[] };
 export const textOf = (m: LLMMessage) => typeof m.content === "string" ? m.content : ((m.content ?? []) as Any[]).map(p => p.text ?? "").join("");
 
 export async function entries(): Promise<Entry[]> {
@@ -160,14 +160,14 @@ export async function entries(): Promise<Entry[]> {
     for (let i = 0; i < 80; i++) chat.upsertImportedChatMessage({ id: `gt${i}`, sessionId: old.id, role: i % 2 ? "assistant" : "user", ...(i % 2 ? { senderCharacterId: B, senderName: NAME_B } : {}), content: `第${i}句，週末去市場買蔥。`, status: "sent", createdAt: iso(NOW - (200 - i) * 60_000) } as Any);
     return group.runGroupTopicBoxes(old as Any, USER, { manual: true });
   }, tool);
-  return out;
+  return [...out, ...await (await import("./prompt-scenes")).sceneEntries(out)];
 }
 
-export type Sent = { group: string; name: string; tool: boolean; calls: LLMMessage[][]; preview: boolean; error?: string };
+export type Sent = { group: string; name: string; tool: boolean; calls: LLMMessage[][]; preview: boolean; error?: string } & Pick<Entry, "never" | "must" | "apart">;
 export async function runEntry(entry: Entry): Promise<Sent> {
   sink.length = 0; reseed(); setReply("好。");
   let error: string | undefined, made: Any;
   try { made = await entry.run(); } catch (e) { error = e instanceof Error ? e.message : String(e); }
   const calls = entry.preview ? (made?.messages ? [made.messages] : []) : sink.map(list => list);
-  return { group: entry.group, name: entry.name, tool: !!entry.tool, preview: !!entry.preview, calls, ...(calls.length ? {} : { error: error ?? "沒有送出" }) };
+  return { group: entry.group, name: entry.name, tool: !!entry.tool, preview: !!entry.preview, never: entry.never, must: entry.must, apart: entry.apart, calls, ...(calls.length ? {} : { error: error ?? "沒有送出" }) };
 }

@@ -1,0 +1,151 @@
+// 驗收程式先考自己：故意弄壞，每一種都要擋得下來；正常的要會過。
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { JOBS, verdict } from "./final.mjs";
+import { gaps, problemsOf, runPart, share, testFiles } from "./tests.mjs";
+import { compare as compareArch } from "./arch.mjs";
+import { agreed, clashes, compare, leaks, siteGaps } from "./prompts.mjs";
+import { LINES, WHY, approval, changedFiles, fingerprint, git, judge, missingLines, needsReview, onlyShrinks } from "./review.mjs";
+
+const ROOT = path.resolve(import.meta.dirname, "../../..");
+const temp = name => fs.mkdtempSync(path.join(os.tmpdir(), `${name}-`));
+
+test("最後一關：每一項都要是成功；失敗、取消、跳過、少一項都擋", () => {
+  const all = Object.fromEntries(JOBS.map(name => [name, { result: "success" }]));
+  assert.deepEqual(verdict(all), []);
+  for (const result of ["failure", "cancelled", "skipped", ""]) assert.equal(verdict({ ...all, tests: { result } }).length, 1, result);
+  const { build, ...rest } = all; void build;
+  assert.equal(verdict(rest).length, 1); assert.equal(verdict({}).length, JOBS.length);
+  const flow = fs.readFileSync(path.join(ROOT, ".github/workflows/check-all.yml"), "utf8");
+  assert.match(flow, new RegExp(`check-all:\\n    if: always\\(\\)\\n    needs: \\[${JOBS.join(", ")}\\]`), "流程裡等的項目跟這裡列的一樣");
+  assert.doesNotMatch(flow, /continue-on-error|\|\| true/);
+});
+
+test("整套測試：失敗、跳過、待辦、空檔、跑一半就結束、讀不進來，都擋；正常的過", () => {
+  const dir = temp("gate"), T = 'import test from "node:test"; import assert from "node:assert/strict";\n';
+  fs.symlinkSync(path.join(ROOT, "node_modules"), path.join(dir, "node_modules"));
+  const run = (name, text) => {
+    fs.writeFileSync(path.join(dir, name), text);
+    const out = runPart({ zone: "Asia/Tokyo", files: [name], cwd: dir });
+    return problemsOf(out, file => fs.readFileSync(path.join(dir, file), "utf8"));
+  };
+  assert.deepEqual(run("ok.test.ts", `${T}test("好", () => assert.equal(new Date(0).getHours(), 9));\ntest("裡面還有", async t => { await t.test("小的", () => {}); });`), []);
+  for (const [name, text, want] of [
+    ["fail", 'test("壞", () => assert.equal(1, 2));', /失敗/], ["skip", 'test.skip("跳過", () => {});', /被跳過/], ["skip2", 'test("跳過", t => t.skip());', /被跳過/],
+    ["todo", 'test("待辦", { todo: true }, () => {});', /待辦/], ["empty", "", /一條都沒跑/], ["exit", 'test("一", () => { process.exit(0); });\ntest("二", () => {});', /跑到一半|一條都沒跑/],
+    ["exit2", 'test("一", () => { setTimeout(() => process.exit(0), 20); });\ntest("二", () => new Promise(ok => setTimeout(ok, 500)));', /跑到一半|一條都沒跑/],
+    ["broken", 'import "./沒有這個檔";', /失敗|一條都沒跑/],
+  ]) assert.match(run(`${name}.test.ts`, T + text).join("\n"), want, name);
+  assert.match(problemsOf({ zone: "Asia/Taipei", actual: "UTC", code: 0, files: [], results: [] }).join(), /時區沒生效.*沒有分到/s);
+});
+
+test("各份對起來：少一份、漏一個檔、跑兩次、條數不一樣，都擋", () => {
+  const part = (zone, n, files, passed = files.length) => ({ zone, part: n, files, passed, problems: [] }), want = { zones: ["甲", "乙"], count: 2, files: ["a", "b"] };
+  const good = [part("甲", 1, ["a"]), part("甲", 2, ["b"]), part("乙", 1, ["a"]), part("乙", 2, ["b"])];
+  assert.deepEqual(gaps(good, want).bad, []);
+  assert.match(gaps(good.slice(1), want).bad.join(), /只有 1 份[\s\S]*a 跑了 0 次/);
+  assert.match(gaps([], want).bad.join(), /一條都沒過/);
+  assert.match(gaps([...good.slice(0, 3), part("乙", 2, ["a", "b"])], want).bad.join(), /a 跑了 2 次/);
+  assert.match(gaps([...good.slice(0, 3), part("乙", 2, ["b"], 0)], want).bad.join(), /條數不一樣/);
+  const files = testFiles(path.join(ROOT, "tests")), both = [1, 2].flatMap(n => share(files, n, 2));
+  assert.deepEqual(both.sort(), [...files].sort(), "分兩份沒有漏、沒有重複");
+});
+
+test("共用架構：新寫一套就擋，搬家和舊的不算，註解不算，看不準的只提醒", () => {
+  const old = { "lib/a.ts": "const db = indexedDB.open('x');" };
+  for (const text of ["class My extends Dexie {}", "indexedDB.open('y')", "async function fetchWithRetry() {}", "window.setInterval(tick, 1000)", "fetch(`${base}/v1/chat/completions`)"])
+    assert.equal(compareArch(old, { ...old, "lib/new.ts": text }).block.length, 1, text);
+  assert.deepEqual(compareArch(old, { "lib/b.ts": old["lib/a.ts"] }).block, []);
+  assert.deepEqual(compareArch(old, { ...old, "lib/new.ts": "// indexedDB.open('y')\n/* setInterval( */" }).block, []);
+  const soft = compareArch(old, { ...old, "components/x.tsx": '<div role="dialog">' });
+  assert.deepEqual([soft.block.length, soft.remind.length], [0, 1]);
+});
+
+const entry = (name, text, more = {}) => ({ group: "私聊", name, calls: text === null ? [] : [[{ role: "system", content: text }]], ...more });
+test("提示詞：少一條禁止、少一個入口、沒組出來就擋；同意過的放行；換位置、加字不擋", () => {
+  const main = [entry("打字", "你是甲。禁止替對方說話。\n- 不要編造行程。語氣自然。"), entry("通話", "禁止唸標點。")];
+  assert.deepEqual(compare(main, main).block, []);
+  assert.deepEqual(compare(main, [entry("打字", "1. 不要編造行程\n**禁止替對方說話**。你是甲。多一句。"), main[1]]).block, []);
+  const lost = compare(main, [entry("打字", "你是甲。不要編造行程。語氣自然。"), main[1]]);
+  assert.match(lost.block.join(), /少了禁令：「禁止替對方說話」/);
+  assert.match(compare(main, [entry("打字", "你是甲。請別替對方說話。不要編造行程。"), main[1]]).block.join(), /少了禁令/, "改得比較軟也算少");
+  assert.match(compare(main, [main[0]]).block.join(), /少了一個入口：私聊・通話/);
+  assert.match(compare(main, [main[0], entry("通話", null)]).block.join(), /沒有組出內容/);
+  const note = "# 決策\n## 換掉的禁令\n- 換掉：禁止替對方說話。\n  負責人同意：2027-01-01\n";
+  const now = [entry("打字", "你是甲。不要編造行程。語氣自然。"), main[1]];
+  assert.deepEqual(compare(main, now, agreed(note)).block, []);
+  assert.equal(compare(main, now, agreed(note.replace(/負責人同意.*/, ""))).block.length, 1, "沒寫負責人同意不算");
+  const twice = compare(main, [{ ...main[0], calls: [...main[0].calls, ...main[0].calls] }, main[1], entry("新的", "好。")]);
+  assert.equal(twice.calls.length, 1); assert.equal(twice.added.length, 1);
+  assert.equal(clashes(["禁止主動提起前任的事", "可以主動提起前任的事"]).length, 1);
+});
+
+test("提示詞情境：別人的私聊漏出來、改口沒帶到、群裡混在一起，都擋", () => {
+  assert.equal(leaks(entry("打字", "鑰匙圈", { never: ["鑰匙圈"] })).length, 1);
+  assert.equal(leaks(entry("打字", "搬去南邊", { must: ["北邊"] })).length, 1);
+  const own = text => `<private_with_user>${text}</private_with_user>`;
+  assert.deepEqual(leaks(entry("群", own("甲事") + own("乙事"), { apart: ["甲事", "乙事"] })), []);
+  assert.notEqual(leaks(entry("群", own("甲事、乙事"), { apart: ["甲事", "乙事"] })).length, 0);
+  assert.notEqual(leaks(entry("群", `甲事${own("甲事")}${own("乙事")}`, { apart: ["甲事", "乙事"] })).length, 0);
+  const files = { "lib/a.ts": "await simpleLLMCall(config, [])", "lib/b.ts": "// simpleLLMCall(" };
+  assert.deepEqual(siteGaps(files, "lib/a.ts  私聊・打字", ["私聊・打字"]).block, []);
+  assert.match(siteGaps(files, "", []).block.join(), /lib\/a\.ts 會送模型，但沒人檢查/);
+  assert.match(siteGaps(files, "lib/a.ts  私聊・沒有", ["私聊・打字"]).block.join(), /沒有這個入口/);
+  assert.equal(siteGaps(files, "lib/a.ts  沒測：試連線", []).untested.length, 1);
+});
+
+test("哪些要覆核：改答案、刪測試、快照、驗收程式、流程要；只新增、只補匯入、清單變少不用", () => {
+  const f = (file, status = "M", more = {}) => needsReview({ path: file, status, ...more });
+  assert.equal(f("lib/a.ts"), null); assert.equal(f("docs/evan-progress.md"), null);
+  assert.equal(f("tests/memory/new.test.ts", "A", { added: ["test('x')"] }), null);
+  assert.equal(f("tests/memory/a.test.ts", "M", { added: ["test('x', () => {});"] }), null);
+  assert.equal(f("tests/memory/a.test.ts", "M", { removed: ['import { a } from "./x";'], added: ['import { a, b } from "./x";'] }), null);
+  assert.ok(f("tests/memory/a.test.ts", "M", { removed: ['import { a } from "./x";'], added: ['import { b } from "./x";'] }));
+  assert.ok(f("tests/memory/a.test.ts", "M", { removed: ["assert.equal(a, 1)"], added: ["assert.equal(a, 2)"] }));
+  assert.ok(f("tests/memory/a.test.ts", "D")); assert.ok(f("tests/memory/fixtures/a.json", "M", { removed: ["1"], added: ["2"] }));
+  for (const line of ["test.skip('x')", "test('x', { skip: true }, ", "  return;", "process.exit(0)"]) assert.ok(f("tests/memory/a.test.ts", "M", { added: [line] }), line);
+  assert.ok(f(".github/workflows/new.yml", "A", { added: ["x"] })); assert.ok(f("scripts/qa/gate/final.mjs", "M", { added: ["x"] })); assert.ok(f("next.config.mjs", "M", { added: ["x"] }));
+  assert.ok(needsReview({ path: "docs/a.test.ts", from: "tests/a.test.ts", status: "R" }), "搬出測試資料夾也算");
+  const list = (before, after) => f("scripts/qa/ui-rules-allowlist.json", "M", { before: JSON.stringify(before), after: JSON.stringify(after), removed: ["x"] });
+  assert.equal(list({ a: { x: 3, y: 1 } }, { a: { x: 2 } }), null); assert.ok(list({ a: { x: 3 } }, { a: { x: 4 } })); assert.ok(list({ a: {} }, { a: { z: 1 } }));
+  assert.ok(onlyShrinks(["a", "b"], ["b"])); assert.ok(!onlyShrinks(["a"], ["b"]));
+  assert.equal(f("package.json", "M", { before: '{"scripts":{"a":"1"},"v":1}', after: '{"scripts":{"a":"1"},"v":2}' }), null);
+  assert.ok(f("package.json", "M", { before: '{"scripts":{"a":"1"}}', after: '{"scripts":{"a":"true"}}' }));
+});
+
+test("同意：不能自己過自己的、別人不算、最後的意見為準、同意後又改要再看", () => {
+  const say = (login, state, commit_id = "c1") => ({ user: { login }, state, commit_id }), ask = (reviews, same = () => true, author = "kess-float-phone") => approval({ author, reviews, same }).ok;
+  assert.equal(ask([say("Evan-ClaudeDuet", "APPROVED")]), true); assert.equal(ask([say("kess-float-phone", "APPROVED")], () => true, "evan-claudeduet"), true);
+  assert.equal(ask([]), false); assert.equal(ask([say("kess-float-phone", "APPROVED")]), false); assert.equal(ask([say("Rafayel-Phone", "APPROVED")]), false);
+  assert.equal(ask([say("Evan-ClaudeDuet", "COMMENTED")]), false);
+  assert.equal(ask([say("Evan-ClaudeDuet", "APPROVED"), say("Evan-ClaudeDuet", "CHANGES_REQUESTED")]), false); assert.equal(ask([say("Evan-ClaudeDuet", "APPROVED"), say("Evan-ClaudeDuet", "DISMISSED")]), false);
+  assert.equal(ask([say("Evan-ClaudeDuet", "APPROVED"), say("Evan-ClaudeDuet", "COMMENTED")]), true);
+  assert.equal(ask([say("Evan-ClaudeDuet", "APPROVED")], () => false), false);
+});
+
+test("PR 說明：少一行、留空、只剩範本都擋；改到測試還要寫理由", () => {
+  const body = LINES.map(name => `- **${name}**：無`).join("\n"), template = fs.readFileSync(path.join(ROOT, ".github/pull_request_template.md"), "utf8");
+  assert.deepEqual(missingLines(body, LINES), []); assert.deepEqual(missingLines(template, LINES), LINES); assert.deepEqual(missingLines("", LINES), LINES);
+  assert.deepEqual(missingLines(body.replace("影響哪些功能**：無", "影響哪些功能**："), LINES), ["影響哪些功能"]);
+  assert.deepEqual(missingLines(body.replace("影響哪些功能**：無", "影響哪些功能**：\n  - 聊天"), LINES), []);
+  const flagged = [{ path: "tests/a.test.ts", why: "改了既有的答案" }], yes = [{ user: { login: "Evan-ClaudeDuet" }, state: "APPROVED", commit_id: "c" }], base = { author: "kess-float-phone", same: () => true };
+  assert.equal(judge({ ...base, body, flagged: [], reviews: [] }).problems.length, 0);
+  assert.equal(judge({ ...base, body, flagged, reviews: [] }).problems.length, 2);
+  assert.equal(judge({ ...base, body: `${body}\n- ${WHY}：用詞換了`, flagged, reviews: yes }).problems.length, 0);
+});
+
+test("真的 git：看得出改答案；同意後只併 main 不用重看，再改測試就要", () => {
+  const dir = temp("repo"), put = (file, text) => { fs.mkdirSync(path.dirname(path.join(dir, file)), { recursive: true }); fs.writeFileSync(path.join(dir, file), text); };
+  const g = (...args) => git(["-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false", ...args], dir).trim(), save = text => { g("add", "-A"); g("commit", "-qm", text); return g("rev-parse", "HEAD"); };
+  g("init", "-qb", "main"); put("tests/a.test.ts", "1\n2\n3\n"); put("lib/a.ts", "a\n"); save("起點");
+  g("checkout", "-qb", "work"); put("tests/a.test.ts", "1\n二\n3\n"); put("tests/新的.test.ts", "x\n"); const asked = save("改答案");
+  const flagged = (base, head) => changedFiles(g("merge-base", base, head), head, dir).filter(needsReview).map(file => file.path);
+  assert.deepEqual(flagged("main", "work"), ["tests/a.test.ts"]);
+  g("checkout", "-q", "main"); put("lib/a.ts", "b\n"); put("tests/a.test.ts", "0\n1\n2\n3\n"); save("main 往前");
+  g("checkout", "-q", "work"); g("merge", "-q", "--no-edit", "main"); const merged = g("rev-parse", "HEAD"), print = commit => fingerprint("main", commit, ["tests/a.test.ts"], dir);
+  assert.equal(print(asked), print(merged));
+  put("tests/a.test.ts", "0\n1\n貳\n3\n"); assert.notEqual(print(asked), print(save("又改")));
+});
