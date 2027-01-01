@@ -8,6 +8,8 @@ import { zonedDay } from "./letter-post";
 import { sentNoteOf, setSentNote } from "./memory-sent-notes";
 import type { MemoryEntry } from "./memory-types";
 import { isPinned } from "./memory-rooms";
+import { getLastSummarizedTimestamp } from "./memory-storage";
+import { compareTime } from "./time-order";
 import { canon, flatNot, sharedLength, sharesMatter, toldByOthers, withoutDates } from "./memory-stance";
 import { callsFor, othersIn } from "./memory-calls";
 import { planWords } from "./plan-cooldown";
@@ -236,6 +238,12 @@ export function recentCorrections(characterId: string, now = Date.now()): HerCor
   } catch { return []; }
 }
 
+/** 說了、還沒整理進長期記憶，而且話裡寫明在取消或更正的那幾句：整理過的已經照改在記憶裡，不再用比字的方式標一次 */
+const unsettled = (characterId: string, now: number): HerCorrection[] => {
+  const done = getLastSummarizedTimestamp(characterId);
+  return recentCorrections(characterId, now).filter(item => item.sure && item.scope !== "today" && (!done || compareTime(item.at, done) > 0));
+};
+
 // ── 對上是哪一條 ─────────────────────────────
 
 export type CorrectionNames = { user: string; she: string; timeZone: string; /** 看她平常怎麼叫自己 */ characterId?: string };
@@ -347,7 +355,7 @@ const claimOf = (entry: MemoryEntry, now: number): Claim & { entry: MemoryEntry 
 /** 每一條對上了哪個更正（id → 最新的那個）；只說這一次的不算改口 */
 export function correctedEntries(characterId: string, entries: readonly MemoryEntry[], now = Date.now()): Map<string, HerCorrection> {
   const out = new Map<string, HerCorrection>();
-  const found = recentCorrections(characterId, now).filter(item => item.scope !== "today");
+  const found = unsettled(characterId, now);
   if (!found.length) return out;
   const names = correctionNames(characterId), claims = entries.filter(entry => entry.type === "long_term").map(entry => claimOf(entry, now));
   for (const item of found) for (const claim of matchCorrection(item, claims, names)) out.set(claim.entry.id, item);
@@ -356,7 +364,7 @@ export function correctedEntries(characterId: string, entries: readonly MemoryEn
 
 /** 好幾件寫在一起的（核心記憶、常駐認知）：只在對上的那一句後面接說明 */
 export function noteInside(characterId: string, content: string, at: string, plan: boolean, split: RegExp, now = Date.now()): { text: string; found: HerCorrection[] } {
-  const found = recentCorrections(characterId, now).filter(item => item.scope !== "today");
+  const found = unsettled(characterId, now);
   if (!found.length) return { text: content, found: [] };
   const names = correctionNames(characterId), used = new Set<HerCorrection>();
   const parts = content.split(split).map(text => ({ text, at, plan: plan || PLAN.test(text) }));

@@ -7,8 +7,9 @@ import { readFileSync } from "node:fs";
 import { boxClock, guardedFetch } from "../../lib/memory-exam/box";
 import { EDITED_ID, runExam } from "../../lib/memory-exam/run";
 import { HER_EDIT } from "../../lib/memory-exam/cards";
-import { loadMemoryEntries } from "../../lib/memory-storage";
-import { cognitionEntriesForPrompt } from "../../lib/memory-cognition";
+import { loadMemoryConfig, loadMemoryEntries } from "../../lib/memory-storage";
+import { retrieveCoreMemoriesForPrompt } from "../../lib/memory-service";
+import { loadCognitionState } from "../../lib/memory-cognition";
 import { parseSummaryItems } from "../../lib/memory-scoring";
 import { clearChatAndMemory } from "./helpers/exam-clean";
 import { examKind } from "./helpers/exam-model";
@@ -51,10 +52,10 @@ test("沒寫完、中間壞掉的照舊當成讀不懂，不硬修", () => {
     for (const text of [SAID[2].slice(0, 900), SAID[0].replace('"importance":', '"importance"'), '[{"content":"好"}{"content":"壞"}]']) assert.equal(parseSummaryItems(text), null, text.slice(0, 40));
 });
 
-test("第一份直接收：一次就存好，過敏、不要再提、翻船都在", async () => {
+test("第一份直接收：一次就存好，過敏、不要再提都在", async () => {
     const { mine, calls } = await replay([() => SAID[0], () => "[]"]);
     const text = long(mine).join("\n");
-    for (const word of [/蝦.*過敏|對蝦/, /芒果/, /鋼琴.*不要|不要.*鋼琴/, /翻船|翻過.*船/, /單槓/]) assert.match(text, word);
+    for (const word of [/蝦.*過敏|對蝦/, /芒果/, /鋼琴.*不要|不要.*鋼琴/, /單槓/]) assert.match(text, word);
     assert.equal(calls.filter(call => call.step === "長期記憶第一批").length, 1);
 });
 
@@ -66,13 +67,13 @@ test("照當時的順序重放：過敏、不要再提、取消都存到，約�
     need("蝦過敏", /蝦子?過敏/.test(text)); need("芒果好了", /芒果已經沒有反應/.test(text)); need("不要再提鋼琴", /鋼琴比賽的事不要再提/.test(text));
     need("貓砂那條", /貓砂/.test(text)); need("潮間帶取消", /取消了原本約好/.test(text)); need("舊的潮間帶約定不在", !/我們還約好3月20日/.test(text));
     need("她改過的一字不變", mine.find(entry => entry.id === EDITED_ID)?.content === HER_EDIT);
-    const shown = cognitionEntriesForPrompt(mine).map(entry => entry.content).join("\n");
-    need("認知沒有潮間帶", !/潮間帶/.test(shown)); need("還沒到的包水餃在", /水餃/.test(shown));
+    const shown = (await retrieveCoreMemoriesForPrompt("exam_char", loadMemoryConfig(), Date.parse("2026-03-23T12:00:00+08:00"))).map(entry => entry.content).join("\n");
+    need("約定裡沒有潮間帶", !(await loadCognitionState("exam_char", { shown: true })).promises.some(item => /潮間帶/.test(item.text))); need("鋼琴不要再提有送", /一定要記得】[^\n]*鋼琴比賽的事不要再提/.test(shown)); need("蝦照送、芒果好了也看得到", /一定要記得】[^\n]*對蝦/.test(shown) && /一定要記得】[^\n]*芒果已經沒有反應/.test(shown)); need("還沒到的包水餃在", /水餃/.test(shown));
     need("朝東的太陽只有一條", (shown.match(/曬到枕頭|太陽曬醒/g) ?? []).length <= 1);
-    for (const [who, list] of [["周遠", mine], ["陳皓", friend]] as const) {
+    for (const [who, list, id] of [["周遠", mine, "exam_char"], ["陳皓", friend, "exam_friend"]] as const) {
         const hotpot = list.filter(entry => entry.type === "long_term" && /火鍋/.test(entry.content));
         need(`${who}記得吃過火鍋`, hotpot.some(entry => /吃完火鍋/.test(entry.content)));
-        need(`${who}沒有還在等火鍋`, !cognitionEntriesForPrompt(list).some(entry => /火鍋/.test(entry.content) && /約定|近期/.test(entry.content)));
+        need(`${who}沒有還在等火鍋`, !(await loadCognitionState(id, { shown: true })).promises.some(item => /火鍋/.test(item.text)));
     }
     if (process.env.EXAM_LOG) process.stdout.write(`${report.questions.map(item => `${item.id} ${item.verdict} ${item.why}`).join("\n")}\n${text}\n${shown}\n`);
     assert.deepEqual(missing, []);

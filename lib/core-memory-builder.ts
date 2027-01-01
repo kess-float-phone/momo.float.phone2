@@ -2,7 +2,6 @@ import { isExamRunning } from "./memory-exam/active";
 import { stateOf } from "./memory-state";
 import { isClosed } from "./memory-closure";
 import { withPlainTaiwan } from "./tone-rule";
-import { keepSafety } from "./core-safety";
 import { marksForNewCore } from "./core-retract-marks";
 import { currentContent, contentWithNotes } from "./memory-how-known";
 import { CHARACTER_GONE_MESSAGE, isCharacterGone } from "./gone";
@@ -266,9 +265,7 @@ async function runCoreMemoryPipelineInner(
     // 收回的內容模型沒拿乾淨的在這裡拿掉；拿完什麼都不剩就留著上一版
     const before = scrubRetracted(previousText, coreBefores, support).text, kept = scrubRetracted(written, coreBefores, support).text || before;
     if (!kept) return { success: false, error: "核心記憶總結結果為空" };
-    // 過敏這類事模型漏寫了：上一版的原句補回去（長期記憶還有根據的才補）
-    const summary = keepSafety(kept, before,
-        [...allLongTermEntries].filter(entry => stateOf(entry) === "open" || !isUserMemory(entry)).sort((a, b) => coreOrder(a).localeCompare(coreOrder(b))).map(entry => currentContent(entry)), [memoryUserName(characterId), characterName, "使用者", "她", "他"]);
+    const summary = kept;
 
     /** 這批讀到哪：最晚的那條（被糾正的用糾正的時間） */
     const reachedBy = (list: MemoryEntry[]) => list.reduce((max, entry) => { const at = coreOrder(entry); return at > max ? at : max; }, "");

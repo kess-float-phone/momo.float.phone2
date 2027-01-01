@@ -26,7 +26,8 @@ import { currentUserBurst, entityGuaranteeCap, extractEntitySignals, lookupEntit
 import { analyzeContinuation, continuationFloor, getBoxLightIndex, lookupBoxCandidates } from "./memory-event-continuation";
 import { scheduleLinkBackfill } from "./memory-link-backfill";
 import { selectActiveCoreEntries } from "./core-memory-versions";
-import { cognitionEntriesForPrompt } from "./memory-cognition";
+import { SAFETY_BLOCK, cognitionEntriesForPrompt } from "./memory-cognition";
+import { needsQuote, quoteNotes, withoutQuotes } from "./memory-said";
 import { memoryUserName } from "./memory-people";
 import { loadRecallStats } from "./memory-dynamics";
 import { STYLE_MULTIPLIER, loadAssociationStyle, loadLinks, loadRuminationTendency } from "./memory-links";
@@ -108,7 +109,10 @@ type RankReport = Parameters<NonNullable<Parameters<typeof rankLongTermMemories>
 export async function retrieveMemoriesForPrompt(...args: Parameters<typeof pickMemories>): Promise<MemoryEntry[]> {
     const picked = await pickMemories(...args);
     // 她後來改口、取消了的：選哪幾條不變，只在送出時寫明那是以前的說法
-    if (picked.length) attachPastNotes(args[0], picked, (await loadEntriesForPrompt(args[0])).filter(entry => entry.type === "long_term"), args[3]?.asOf);
+    if (picked.length) {
+        attachPastNotes(args[0], picked, (await loadEntriesForPrompt(args[0])).filter(entry => entry.type === "long_term"), args[3]?.asOf);
+        attachQuotes(args[0], picked, args[3]?.asOf);
+    }
     // 很久以前的小事只剩大概（只改送出的那一行）；補寫以前的信照原文
     markFaded(args[0], args[3]?.asOf === undefined ? picked : [], { history: args[3]?.history, events: args[3]?.events, text: args[1] }, Date.now());
     return picked;
@@ -344,11 +348,12 @@ export async function retrieveCoreMemoriesForPrompt(
     const pinned = entries.filter(entry => shown.has(entry.id))
         .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
     if (pinned.length > 0) {
+        const pinQuotes = quoteNotes(pinned.filter(entry => needsQuote(entry, now)), quoteNames(characterId), RECALL_QUOTE_TOTAL);
         const digest: MemoryEntry = {
             ...pinned[pinned.length - 1],
             id: `mem_pins_${characterId}`,
             type: "cognition",
-            content: `【近期要記得】${pinned.map(entry => pinTextForPrompt(entry, now)).join("；")}`,
+            content: `【近期要記得】${pinned.map(entry => `${pinTextForPrompt(entry, now)}${pinQuotes.get(entry.id) ?? ""}`).join("；")}`,
             metadata: { pinnedEntries: pinned.map(entry => ({ id: entry.id, content: entry.content })) },
         };
         const from = pinned.flatMap(entry => sentNoteOf(entry)?.from ?? []);
@@ -366,11 +371,22 @@ export async function retrieveCoreMemoriesForPrompt(
 
     // 便利貼先占預算（近期要記得的事不能因為核心記憶太多被擠掉），輸出順序照舊放最後
     const pinsEntry = cognition.find(isPinsDigestEntry);
-    const rest = [...sorted, ...cognition.filter(entry => entry !== pinsEntry)];
-    if (!pinsEntry) return fillByBudget(rest, config.coreMemoryTokenBudget);
+    // 過敏、不要提的一定送，不跟別的搶預算
+    const safety = cognition.filter(entry => entry.metadata?.block === SAFETY_BLOCK);
+    const rest = [...sorted, ...cognition.filter(entry => entry !== pinsEntry && !safety.includes(entry))];
+    if (!pinsEntry) return [...safety, ...fillByBudget(rest, config.coreMemoryTokenBudget)];
     const picked = fillByBudget([pinsEntry, ...rest], config.coreMemoryTokenBudget);
-    return picked[0] === pinsEntry ? [...picked.slice(1), pinsEntry] : picked;
+    return [...safety, ...(picked[0] && isPinsDigestEntry(picked[0]) ? [...picked.slice(1), picked[0]] : picked)];
 }
+
+/** 想起的那幾條附原話，全部加起來最多幾個字 */
+const RECALL_QUOTE_TOTAL = 600;
+/** 過敏、不要提的、約定、更正過的：記反了照原話看得出來 */
+function attachQuotes(characterId: string, entries: readonly MemoryEntry[], now = Date.now()): void {
+    const notes = quoteNotes(entries.filter(entry => needsQuote(entry, now)), quoteNames(characterId), RECALL_QUOTE_TOTAL);
+    for (const entry of entries) { const quote = notes.get(entry.id); if (quote) setSentNote(entry, { text: "", from: [], ...sentNoteOf(entry), quote }); }
+}
+const quoteNames = (characterId: string) => ({ user: memoryUserName(characterId), me: loadCharacters().find(character => character.id === characterId)?.name ?? "" });
 
 /** 這次放得進核心區的便利貼：一張一張算，快到期的先放；放不下的不會連累其他張 */
 function shownPins(entries: MemoryEntry[], now: number, budget: number): Set<string> {
@@ -416,8 +432,10 @@ export function isPinsDigestEntry(entry: MemoryEntry): boolean {
 function fillByBudget(entries: MemoryEntry[], budget: number): MemoryEntry[] {
     const result: MemoryEntry[] = [];
     let used = 0;
-    for (const entry of entries) {
-        const tokens = estimateTokens(entry.content) + 4;
+    for (let entry of entries) {
+        let tokens = estimateTokens(entry.content) + 4;
+        // 放不下：先拿掉附的原話再試
+        if (used + tokens > budget) { const content = withoutQuotes(entry.content); if (content !== entry.content) { const note = sentNoteOf(entry); entry = { ...entry, content }; setSentNote(entry, note); tokens = estimateTokens(content) + 4; } }
         if (used + tokens > budget) continue;
         result.push(entry);
         used += tokens;

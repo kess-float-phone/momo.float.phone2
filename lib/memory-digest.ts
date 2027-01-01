@@ -38,6 +38,7 @@ import { acceptsInsight, SELF_VIEW_RULE, isHers, loadCognitionState, usableSourc
 import { buildCognitionRecord, saveReviseRecords, type ReviseRecord } from "./memory-revise";
 import { consolidateRooms } from "./memory-consolidation";
 import { isBox } from "./memory-boxes";
+import { futureDaysIn } from "./date-anchors";
 import { todayText } from "./memory-today";
 import { zonedDateKey } from "./memory-time-anchor";
 import { isUserMemory, memorySnapshot, saveIfUnchanged } from "./memory-patch";
@@ -486,15 +487,16 @@ export function planDigest(
 
     for (const item of output.pins ?? []) {
         const entry = pick(material.pins ?? [], "P", item.id);
-        if (!entry || item.action !== "done") continue;
+        // 同一條裡還寫著沒到的日子：做完的只是其中一件，便利貼留著
+        if (!entry || item.action !== "done" || (dates && futureDaysIn(entry.content, dates.dayOf(entry)).some(one => one.day > dates.today))) continue;
         updates.set(entry.id, withMeta(entry, { pinDone: iso, ...(stateOf(entry) === "open" ? { state: { is: "done", at: iso } } : {}) }));
         note(entry.id, `便利貼拿掉：${preview(entry.content)}`);
     }
 
-    // 寫明的日子都過了、模型沒處理的：盼著的收進心裡，便利貼拿下來。她自己寫的、改過的不動；一直都算數的不算
+    // 寫明的日子都過了、模型沒處理的：只是不再等，不當成做完或落空。盼著的收進心裡，便利貼拿下來。她自己寫的、改過的不動；一直都算數的不算
     const over = (entry: MemoryEntry) => Boolean(dates) && !isUserMemory(entry) && !updates.has(entry.id) && daysPassed(entry.content, dates!.dayOf(entry), dates!.today);
     for (const entry of material.hopes) if (over(entry)) {
-        updates.set(entry.id, withMeta(entry, { room: "bond", roomFrom: "hopes", roomMovedAt: iso, hopeState: "fulfilled", fulfilledAt: iso }));
+        updates.set(entry.id, withMeta(entry, { room: "bond", roomFrom: "hopes", roomMovedAt: iso, hopeState: undefined }));
         note(entry.id, `日子過了：${preview(entry.content)}（搬進${memoryRoomLabel("bond")}）`);
     }
     for (const entry of material.pins ?? []) if (!current(entry).metadata?.pinDone && over(entry)) {

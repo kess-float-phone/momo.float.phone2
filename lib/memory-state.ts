@@ -22,10 +22,16 @@ export function stateOf(entry: MemoryEntry): StateName {
     return "open";
 }
 
-/** 存的時候就標成約定、盼著、便利貼的：還沒做的事 */
-export const isPlan = (entry: MemoryEntry, now: number): boolean => entry.type === "long_term" && (entry.category === "promise" || entry.metadata?.room === "hopes" || isPinned(entry, now));
+/** 整理時寫明「還在等」的，或標成約定、盼著、便利貼的：還沒做的事 */
+const saysOpen = (entry: MemoryEntry) => (entry.metadata?.state as Partial<MemoryState> | undefined)?.is === "open";
+export const isPlan = (entry: MemoryEntry, now: number): boolean => entry.type === "long_term" && (saysOpen(entry) || entry.category === "promise" || entry.metadata?.room === "hopes" || isPinned(entry, now));
 /** 還在等的那幾件 */
 export const isOpenPlan = (entry: MemoryEntry, now: number): boolean => isPlan(entry, now) && stateOf(entry) === "open" && !entry.metadata?.fiction;
+
+/** 「還有哪些約定」要列的：約定，和整理時寫明還在等的 */
+export const isPromise = (entry: MemoryEntry): boolean => entry.category === "promise" || saysOpen(entry);
+/** 整理時寫明還在等：分類不是約定也算 */
+export const markOpen = (entry: MemoryEntry, now: string): MemoryEntry => ({ ...entry, metadata: { ...(entry.metadata ?? {}), state: { is: "open", at: now } satisfies MemoryState } });
 
 /** 做完、取消之後：不再是約定或盼著的，便利貼拿下來，日期照真的發生那天 */
 export function closeEntry(entry: MemoryEntry, is: "done" | "cancelled", now: string, { by, eventAt, timeSpan }: { by?: string; eventAt?: string; timeSpan?: string } = {}): MemoryEntry {
@@ -59,7 +65,7 @@ export function reopen(entry: MemoryEntry, gone: ReadonlySet<string>): MemoryEnt
 
 /** 她寫的、分不開的那條照原樣送，後面接現在怎樣了；模型寫的那條內容已經是新的，不用接。by：說它變了的那一條現在寫什麼 */
 export function stateNote(entry: MemoryEntry, by = ""): string {
-    const state = entry.metadata?.state as Partial<MemoryState> | undefined, own = state?.is, said = by.replace(/\s+/g, " ").trim().replace(/[。\s]+$/, "");
+    const state = entry.metadata?.state as Partial<MemoryState> | undefined, own = state?.is, said = by.replace(/\s+/g, " ").trim().replace(/[。\s]+$/, "").replace(/（/g, "(").replace(/）/g, ")");
     if (!own || own === "open") return "";
     if (state.partly) return said ? `（裡面有一部分後來變了：${said}。其他的照舊）` : "";
     if (!isUserMemory(entry)) return "";

@@ -5,10 +5,18 @@ import { stateOf } from "./memory-state";
 import { isSafety } from "./memory-proof";
 import type { MemoryEntry } from "./memory-types";
 
-/** 附在記憶後面的原話最多幾個字；一條最多幾句 */
-const QUOTE_CHARS = 40, QUOTES_EACH = 2;
+/** 附在記憶後面的原話最多幾個字，超過就不附（只附半句意思會變）；一條最多幾句 */
+const QUOTE_CHARS = 60, QUOTES_EACH = 2;
 const flat = (text: string) => text.replace(/\s+/g, "");
-const clip = (text: string) => text.length > QUOTE_CHARS ? `${text.slice(0, QUOTE_CHARS - 1)}…` : text;
+const SENTENCE = /(?<=[。！？!?；;\n])/;
+/** 那一則現在的樣子裡，引用的那一整句；找不到那幾個字（改過了）就整則。太長的不附 */
+function nowSays(text: string, quote: string): string {
+  const whole = text.split(SENTENCE).find(part => flat(part).includes(flat(quote))) ?? text, said = whole.replace(/\s+/g, " ").trim().replace(/[（(]/g, "(").replace(/[）)]/g, ")");
+  return said.length <= QUOTE_CHARS ? said : "";
+}
+/** 接在記憶後面的那一小段原話：有別人在、放不下的時候先拿掉這個 */
+const QUOTE_NOTE = /（原話：[^（）]*）/g;
+export const withoutQuotes = (text: string): string => text.replace(QUOTE_NOTE, "");
 
 /** 她在私聊裡說過的話和時間（到 until 為止最近的幾百句）：看說「明天」之前有沒有睡過 */
 export function herDirectLines(characterId: string, until: string): Array<{ at: string; text: string }> {
@@ -28,17 +36,21 @@ export function quoteNotes(entries: readonly MemoryEntry[], names: { user: strin
   const wanted = entries.filter(entry => refsOf(entry).length && !isUserMemory(entry)), out = new Map<string, string>();
   if (!wanted.length) return out;
   const lines = chatMessageLines(wanted.flatMap(entry => refsOf(entry).map(ref => ref.id)));
+  const rooms = new Map(loadChatSessions().map(session => [session.id, session]));
+  /** 只認這個角色自己在場的那幾間 */
+  const present = (room: string, id: string) => { const session = rooms.get(room); return Boolean(session) && (session!.isGroup ? Boolean(session!.participantIds?.includes(id)) : session!.contactId === id); };
   let used = 0;
   for (const entry of wanted) {
     const quotes = refsOf(entry).flatMap(({ id, quote }) => {
       const line = lines.get(id);
-      // 收回、刪掉的不帶；改過的用新的
-      if (!line) return [];
-      return [`${line.by === "user" ? names.user : line.by === "me" || line.from === entry.characterId ? names.me : "別人"}說「${clip((flat(line.text).includes(flat(quote)) ? quote : line.text).replace(/\s+/g, " ").trim())}」`];
+      // 收回、刪掉的、不是這個角色看得到的不帶；改過的用新的
+      const said = line && present(line.room, entry.characterId) ? nowSays(line.text, quote) : "";
+      return line && said ? [`${line.by === "user" ? names.user : line.by === "me" || line.from === entry.characterId ? names.me : "別人"}說「${said}」`] : [];
     });
-    // 她說的那句先留
-    const picked = [...quotes].sort((a, b) => Number(b.startsWith(names.user)) - Number(a.startsWith(names.user))).slice(0, QUOTES_EACH);
-    const note = picked.length ? `（原話：${quotes.filter(quote => picked.includes(quote)).join("，")}）` : "";
+    // 過敏、不要提的那句先留，再來是她說的
+    const weight = (quote: string) => Number(isSafety(quote)) * 2 + Number(quote.startsWith(names.user));
+    const picked = [...new Set(quotes)].sort((a, b) => weight(b) - weight(a)).slice(0, QUOTES_EACH);
+    const note = picked.length ? `（原話：${[...new Set(quotes)].filter(quote => picked.includes(quote)).join("，")}）` : "";
     if (!note || used + note.length > limit) continue;
     used += note.length;
     out.set(entry.id, note);

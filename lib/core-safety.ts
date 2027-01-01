@@ -1,5 +1,5 @@
-// lib/core-safety.ts — 核心記憶的程式保底：上一版寫著的過敏、不能吃的、慢性病、長期用藥，模型漏寫時把原句補回去。
-// 只補長期記憶還有根據的；更正過、收回、後來說沒有的不補。不打 API。
+// lib/core-safety.ts — 認出一段字裡寫到的過敏、不能吃的、慢性病、長期用藥，和哪一樣後來說好了。
+// 只用來決定哪些記憶一定要列出來（見 memory-safety），不改、不擋、不補任何句子。不打 API。
 const ILLNESS: ReadonlyArray<readonly [name: string, said: RegExp]> = [
     ["氣喘", /氣喘|哮喘/], ["糖尿病", /糖尿病|血糖(?:過高|偏高|高)/], ["高血壓", /高血壓|血壓(?:過高|偏高|高)/], ["低血壓", /低血壓|血壓(?:過低|偏低|低)/], ["低血糖", /低血糖|血糖(?:過低|偏低|低)/],
     ["心臟病", /心臟病|心臟(?:不好|有問題)|心律不整/], ["癲癇", /癲癇/], ["蠶豆症", /蠶豆症/], ["乳糖不耐", /乳糖不耐/], ["貧血", /貧血/], ["甲狀腺", /甲狀腺/], ["痛風", /痛風/], ["血友病", /血友病|凝血/],
@@ -14,7 +14,7 @@ const DENIES = /(?:沒有?|不是|不會|不再|並非|其實不)(?:在)?(?:對|
 /** 「沒有氣喘」；「氣喘最近沒有發作」不是說沒有 */
 const noIll = (clause: string, said: RegExp) => new RegExp(`(?:沒有?|不是)(?:得過?|罹患|什麼)?(?:${said.source})`, said.flags).test(clause);
 
-const clean = (item: string) => item.replace(/(?:因為|所以|不然|否則|以免|免得|隔天|之後|會).*$/, "").replace(/^(?:所有的?|任何|各種|含有?|有|帶|到|的|很|非常|嚴重|重度|輕微|輕度)+|(?:類的?(?:東西|食物)?|製品|之類的?|等等?|的?(?:東西|食物))$/g, "").trim();
+const clean = (item: string) => item.replace(/(?:因為|所以|不然|否則|以免|免得|隔天|之後|會).*$/, "").replace(/^(?:所有的?|任何|各種|含有?|有|帶|到|的|很|非常|嚴重|重度|輕微|輕度)+|(?:類的?(?:東西|食物)?|製品|之類的?|等等?|的?(?:東西|食物))$/g, "").trim().replace(/(?:也|都|還)+$/, "").replace(/^(.)子$/, "$1");
 const split = (text: string) => text.split(/[、和跟與及或]|還有|以及/).map(clean).filter(item => item.length >= 1 && item.length <= 10);
 
 type Fact = { item: string; said: RegExp | null; allergy?: boolean };
@@ -63,58 +63,7 @@ function factsIn(clause: string, sentence: string, people: readonly string[]): F
 }
 
 const clausesOf = (text: string) => text.split(/[，。；！？\n]/).map(part => part.trim()).filter(Boolean);
-/** 籠統一句「過敏已經好了」（沒講是哪一種）；「今天沒有過敏」不算 */
-const ALL_GONE = /^(?:｜|[她他我你妳]|自己|說|的|現在|已經|都|完全)*(?:(?:沒有|不會|不再|不)(?:再)?過敏了?|過敏(?:已經|都|完全|全部?|現在)*(?:好|痊癒|康復|沒)了?)$/;
-/** 這段講到這件事時怎麼說：有（true）、說沒有了（false）、沒講到（null）；同一段後面說的算 */
-function saysFact(text: string, { item, said, allergy }: Fact, people: readonly string[]): boolean | null {
-    let found: boolean | null = null;
-    for (const sentence of text.split(/[。！？\n]/)) { let here = false; for (const clause of clausesOf(sentence)) {
-        // 沒講是哪一種：寫明的那幾種照留；同一句前面才剛講到這一種，說的就是它
-        if (allergy && ALL_GONE.test(withoutNames(clause, people))) { if (here || item === "過敏體質") found = false; continue; }
-        if (!(said ? said.test(clause) : clause.includes(item))) continue;
-        here = true;
-        if ((said && noIll(clause, said)) || DENIES.test(clause) && !/不能|不可|不行/.test(clause)) found = false;
-        else if (said || ABOUT_SAFE.test(clause)) found = true;
-    } }
-    return found;
-}
-
-/** 講明了 old 裡的那一種過敏已經沒有了 */
-export const mentionsCured = (next: string, old: string, people: readonly string[]): boolean =>
-    clausesOf(old).flatMap(clause => factsIn(clause, old, people)).some(fact => fact.allergy && saysFact(next, fact, people) === false);
-
-/** next 只籠統說過敏好了，old 寫明了是哪一種：不能拿 next 換掉 old */
-export function vagueCure(next: string, old: string, people: readonly string[]): boolean {
-    if (!clausesOf(next).some(clause => ALL_GONE.test(withoutNames(clause, people)))) return false;
-    return clausesOf(old).flatMap(clause => factsIn(clause, old, people)).some(fact => fact.allergy && fact.item !== "過敏體質" && saysFact(next, fact, people) === null);
-}
-
-/**
- * written：模型這次寫的；before：上一版（收回、更正過的先拿掉了）；memories：還留著的長期記憶，舊到新。
- * people：句子裡省略主詞時，往前找是在說誰。
- */
-export function keepSafety(written: string, before: string, memories: readonly string[], people: readonly string[]): string {
-    const back: string[] = [];
-    const has = (text: string, fact: Fact) => saysFact(text, fact, people) === true;
-    for (const sentence of before.split(/(?<=[。！？!?\n])/)) {
-        const whole = sentence.replace(/^[\s\-・•*]+|[。！？!?\s]+$/g, "");
-        let who = "", first = true;
-        for (const part of sentence.split(/(?<=[，；])/)) {
-            const clause = part.replace(/^[\s\-・•*]+|[，；。！？!?\s]+$/g, "");
-            const named = people.filter(name => name && clause.includes(name)).sort((a, b) => clause.indexOf(a) - clause.indexOf(b))[0] ?? "";
-            const missing = factsIn(clause, sentence, people).some(fact => {
-                if (has(written, fact) || back.some(line => has(line, fact))) return false;
-                // 最後一次講到的算數
-                for (let i = memories.length - 1; i >= 0; i -= 1) { const said = saysFact(memories[i], fact, people); if (said !== null) return said; }
-                return false;
-            });
-            // 半句沒寫是誰、前面也認不出來：補整句，不補一句不知道在說誰的
-            if (missing) back.push(`${named || first ? clause : who ? `${who}${clause}` : whole}。`);
-            who = named || who; first = false;
-        }
-    }
-    return back.length ? `${written.trimEnd()}\n${back.join("\n")}` : written;
-}
-
-/** 這句記到了哪些東西的名稱（測試看的） */
+/** 一整段裡寫到的那幾樣，一小句一小句認 */
+export const safetyThings = (text: string): string[] => [...new Set(text.split(/[，。；！？\n]/).flatMap(clause => factsIn(clause, clause, []).map(fact => fact.item)))];
+/** 這一小句記到了哪些東西的名稱 */
 export const safetyItems = (clause: string, people: readonly string[]): string[] => factsIn(clause, clause, people).map(fact => fact.item);

@@ -16,8 +16,8 @@ import { userPronouns } from "./user-pronouns";
 import { addUnproven, asStory, checkFacts, isSafety, onlyFromStory, proofCode, proofSection, sameScript, saysNotToMention, markRetried, removeUnproven, type UnprovenMemory } from "./memory-proof";
 import type { MemoryEntry } from "./memory-types";
 import { isClosed, isDue, isWaiting } from "./memory-closure";
-import { closeEntry, isPlan, markHers, markPartly, reopen, type MemoryState } from "./memory-state";
-import { safetyItems } from "./core-safety";
+import { closeEntry, isPlan, markHers, markOpen, markPartly, reopen, type MemoryState } from "./memory-state";
+import { safetyThings } from "./core-safety";
 import { herDirectLines, reworded } from "./memory-said";
 import { pickRetries, retryLinesOf, retrySection } from "./memory-retry";
 import { isAnotherTime, memoryEventDateKey, resolveItemDate } from "./memory-event-time";
@@ -219,7 +219,7 @@ type ChunkResult =
 
 /** 舊的那條裡還有過敏、身體狀況、不要提的，新的整條沒講到，模型也沒交代：換掉就會漏 */
 function wouldLose(old: MemoryEntry, next: string): boolean {
-    const said = currentContent(old), items = safetyItems(said, []), loose = (text: string) => text.toLowerCase();
+    const said = currentContent(old), items = safetyThings(said), loose = (text: string) => text.toLowerCase();
     return items.some(item => !loose(next).includes(loose(item))) || (saysNotToMention(said) && !/提|聊|講到|說到/.test(next));
 }
 
@@ -566,7 +566,7 @@ async function summarizeChunk(
         };
         // 記下的時候就已經做完、取消的：不當成還在等
         return isPlan(entry, Date.parse(now)) && (item.open === false || item.act === "done" || item.act === "cancelled") && item.open !== true
-            ? closeEntry(entry, item.act === "cancelled" ? "cancelled" : "done", now, { eventAt, timeSpan: itemDate?.timeSpan }) : entry;
+            ? closeEntry(entry, item.act === "cancelled" ? "cancelled" : "done", now, { eventAt, timeSpan: itemDate?.timeSpan }) : item.open === true ? markOpen(entry, now) : entry;
     };
     const storedProof = (index: number) => proofOf(index).map(({ id, quote }) => ({ id, quote }));
     const pinFromOf = (item: SummaryItem) => Date.parse(resolveItemDate(item.date, earliest, latest, context.timeZone)?.eventAt ?? latest);
@@ -666,7 +666,7 @@ async function summarizeChunk(
                     const keptAs = (base: MemoryEntry, one: typeof first): MemoryEntry => {
                         const { pinnedUntil: _until, pinDone: _done, ...meta } = base.metadata ?? {};
                         return { ...base, content: one.content, embedding: undefined, updatedAt: now, ...(base.category === "promise" && !one.open ? { category: "daily" as const } : {}),
-                            metadata: { ...(one.open ? base.metadata : meta), contentEditedAt: now, splitFrom: currentContent(base), ...(isSafety(one.content) ? { keep: true } : { keep: undefined }), ...(meta.room === "hopes" && !one.open ? { room: "bond", hopeState: undefined } : {}) } };
+                            metadata: { ...(one.open ? base.metadata : meta), contentEditedAt: now, splitAt: now, splitFrom: currentContent(base), ...(isSafety(one.content) ? { keep: true } : { keep: undefined }), ...(meta.room === "hopes" && !one.open ? { room: "bond", hopeState: undefined } : {}) } };
                     };
                     touch(entry, current => isUserMemory(current) || current.content !== entry.content ? current : keptAs(current, first));
                     more.forEach((one, i) => toSave.push({ ...keptAs(entry, one), id: `mem_lt_${Date.now()}_${index}s${i}_${Math.random().toString(36).slice(2, 8)}`, createdAt: now }));
