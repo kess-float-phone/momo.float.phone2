@@ -24,7 +24,7 @@ export function stateOf(entry: MemoryEntry): StateName {
 
 /** 整理時寫明「還在等」的，或標成約定、盼著、便利貼的：還沒做的事 */
 const saysOpen = (entry: MemoryEntry) => (entry.metadata?.state as Partial<MemoryState> | undefined)?.is === "open";
-export const isPlan = (entry: MemoryEntry, now: number): boolean => entry.type === "long_term" && (saysOpen(entry) || entry.category === "promise" || entry.metadata?.room === "hopes" || isPinned(entry, now));
+export const isPlan = (entry: MemoryEntry, now: number): boolean => entry.type === "long_term" && entry.metadata?.origin !== "box" && (saysOpen(entry) || entry.category === "promise" || entry.metadata?.room === "hopes" || isPinned(entry, now));
 /** 還在等的那幾件 */
 export const isOpenPlan = (entry: MemoryEntry, now: number): boolean => isPlan(entry, now) && stateOf(entry) === "open" && !entry.metadata?.fiction;
 

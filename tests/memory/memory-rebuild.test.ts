@@ -127,7 +127,7 @@ test("她手動加的約定：取消後字一樣、清單不列、新的記憶�
 });
 
 test("她手動加、改過的長期記憶：字句不動，有新的原話時狀態會更新；那句收回就照原本的", async () => {
-    for (const metadata of [{ origin: "manual" }, { contentEditedAt: "x", editedByUser: true }]) {
+    for (const metadata of [{ origin: "user_manual" }, { contentEditedAt: "x", editedByUser: true }]) {
         const x = room("小滿"), hers = "我們約好6月去看海，小滿說想帶相機！";
         await put(x.id, `${x.id}h`, hers, { category: "promise", metadata });
         const [line] = await x.talk(["看海那次不去了", "好", "嗯", "好"], ask => [{ content: "小滿取消了6月看海的約定", act: "cancelled", old: ask.old("看海"), was: "去看海", rest: [], proof: [ask.said("看海那次不去了")] }]);
