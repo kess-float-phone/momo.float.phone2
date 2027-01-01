@@ -91,7 +91,7 @@ export function report({ problems, flagged, pr }) {
 export function inspect({ base, pr, local = false, cwd }) {
   const from = git(["merge-base", base, "HEAD"], cwd).trim(), head = git(["rev-parse", "HEAD"], cwd).trim();
   const flagged = changedFiles(from, head, cwd).map(file => ({ path: file.path, why: needsReview(file) })).filter(file => file.why);
-  const problems = [...(pr ? judge({ title: pr.title, branch: pr.head.ref, body: pr.body, flagged }) : []), ...(local ? checkPrivacy(changes(from, cwd)) : [])];
+  const problems = [...(local && pr && pr.head.sha !== head ? [`現在簽出的不是 PR ${pr.number} 的最新提交 ${pr.head.sha}，先切過去再查`] : []), ...(pr ? judge({ title: pr.title, branch: pr.head.ref, body: pr.body, flagged }) : []), ...(local ? checkPrivacy(changes(from, cwd)) : [])];
   return { base: from, head, fingerprint: fingerprint(from, head, cwd), pr: pr?.number ?? null, highRisk: flagged.length > 0, flagged, problems, ok: !problems.length };
 }
 

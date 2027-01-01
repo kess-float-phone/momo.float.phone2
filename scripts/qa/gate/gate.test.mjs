@@ -187,8 +187,9 @@ test("真的跑一次：本機查得到高風險和私人資料，只讀、輸�
   const dir = temp("inspect"), put = (file, text) => { fs.mkdirSync(path.dirname(path.join(dir, file)), { recursive: true }); fs.writeFileSync(path.join(dir, file), text); }, g = (...args) => git(["-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false", ...args], dir);
   const save = text => { g("add", "-A"); g("commit", "-qm", text); }, mail = ["someone", "mail.com"].join("@"), body = LINES.map(one => `- ${one}：無`).join("\n"), pr = { number: 7, title: "好", body, head: { ref: "work" } };
   g("init", "-qb", "main"); put("tests/甲.test.ts", "1\n"); put("lib/a.ts", "一\n"); put("lib/空.ts", ""); save("起點"); g("checkout", "-qb", "work");
-  put("lib/a.ts", "二\n"); save("一般修改"); const plain = inspect({ base: "main", pr, local: true, cwd: dir });
+  put("lib/a.ts", "二\n"); save("一般修改"); pr.head.sha = g("rev-parse", "HEAD").trim(); const plain = inspect({ base: "main", pr, local: true, cwd: dir });
   assert.deepEqual([plain.ok, plain.highRisk, plain.flagged, plain.problems, plain.pr], [true, false, [], [], 7]);
+  assert.match(inspect({ base: "main", pr: { ...pr, head: { ref: "work", sha: "a".repeat(40) } }, local: true, cwd: dir }).problems.join(), /不是 PR 7 的最新提交/, "看錯版本不能算過");
   put("tests/甲.test.ts", "2\n"); put("lib/b.ts", `// ${mail}\n`); save("改答案"); const before = g("status", "--porcelain"), risky = inspect({ base: "main", local: true, cwd: dir });
   assert.deepEqual([risky.ok, risky.highRisk, risky.pr], [false, true, null]); assert.deepEqual(risky.flagged, [{ path: "tests/甲.test.ts", why: "動到既有的測試或答案" }]); assert.deepEqual(risky.problems, ["lib/b.ts 第 1 行：信箱"]);
   assert.match(risky.head, /^[0-9a-f]{40}$/); assert.notEqual(risky.fingerprint, plain.fingerprint); assert.ok(!JSON.stringify(risky).includes(mail)); assert.equal(g("status", "--porcelain"), before);
