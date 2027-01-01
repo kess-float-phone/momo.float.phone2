@@ -22,7 +22,7 @@ jobs:
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: node scripts/qa/ui-rules.cjs --check
       - run: node scripts/qa/type-scale.cjs --check
-      - run: npx --yes tsx --test tests/memory/ui-rules.test.ts tests/memory/type-scale.test.ts
+      - run: npx --yes tsx --test tests/memory/ui-rules.test.ts tests/memory/type-scale.test.ts tests/memory/ui-audit-judge.test.ts
 
   # 看畫面：正式打包後用假資料真的開、真的點、真的量。只量這個 PR 影響到的 App；改到共用樣式就全部量
   screens:
@@ -41,6 +41,9 @@ jobs:
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-cjk fonts-noto-core
           mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw" && npm init -y >/dev/null && npm i --no-audit --no-fund playwright@1 && npx playwright install --with-deps chromium
+      - name: 驗收程式先考自己：做壞的畫面要擋得下來
+        run: node scripts/qa/ui/self-test.cjs
+        env: { NODE_PATH: "${{ runner.temp }}/pw/node_modules" }
       - run: node scripts/qa/ui/ui-audit.cjs --changed --base "origin/${{ github.base_ref }}" --shard ${{ matrix.part }}/4 --workers 3
         env: { NODE_PATH: "${{ runner.temp }}/pw/node_modules" }
       - if: always()

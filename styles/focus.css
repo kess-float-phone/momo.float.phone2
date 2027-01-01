@@ -165,7 +165,7 @@
   border-bottom: 1px solid var(--fcs-hair);
   text-align: left;
 }
-.fcs-pick > :is(label, select) { font-size: calc(14px * var(--app-text-scale, 1)); letter-spacing: 0; color: var(--fcs-on-cloud-soft); }
+.fcs-pick > :is(label, select) { font-size: calc(var(--type-help) * var(--app-text-scale, 1)); letter-spacing: 0; color: var(--fcs-on-cloud-soft); }
 .fcs-pick > label { flex: none; margin-left: 10px; }
 .fcs-pick > svg { flex: none; }
 .fcs-pick > select {

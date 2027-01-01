@@ -44,15 +44,16 @@
   box-shadow: none;
   color: var(--sd-title);
   text-shadow: none;
+  --float-art-serif: var(--float-art-serif-regular); /* 疊在照片上，細一級的字會太淡：標題、項目名、按鈕同一種 */
 
-  .modal-title { font: var(--float-weight, 400) calc(var(--text-dialog) * var(--app-text-scale, 1))/1.4 var(--float-art-serif-regular); letter-spacing: .04em; color: var(--sd-title); overflow-wrap: anywhere; }
+  .modal-title { font: var(--float-weight, 400) calc(var(--text-dialog) * var(--app-text-scale, 1))/var(--text-dialog-line) var(--float-art-serif-regular); letter-spacing: var(--text-dialog-track); color: var(--sd-title); overflow-wrap: anywhere; }
   .modal-body :is(p, small, .batch-choices, .batch-apply-all, .batch-results), .modal-body { font-family: var(--float-art-sans-light); font-size: calc(13px * var(--app-text-scale, 1)); line-height: 1.6; color: var(--sd-text); }
   .modal-body:not(.batch-body) p { text-wrap: pretty; }
   .batch-choices li > span:first-child { color: var(--sd-title); }
 
   .modal-footer .ui-btn {
     border: 1px solid var(--sd-edge); background: transparent; box-shadow: none; color: var(--sd-title);
-    font: var(--float-weight, 400) calc(var(--text-button) * var(--app-text-scale, 1))/1.5 var(--float-art-serif-regular); letter-spacing: .05em;
+    font: var(--float-weight, 400) calc(var(--text-button) * var(--app-text-scale, 1))/var(--text-button-line) var(--float-art-serif-regular); letter-spacing: var(--text-button-track);
   }
   .modal-footer .ui-btn:is(.ui-btn-primary, .ui-btn-action, .ui-btn-success) { border-color: var(--sd-fill-edge); background: var(--sd-fill); }
   .modal-footer .ui-btn-danger { border-color: var(--sd-danger-edge); color: var(--sd-danger); }

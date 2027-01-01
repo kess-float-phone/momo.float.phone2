@@ -708,7 +708,7 @@ export function DataManagement({ onNotice }: DataManagementProps) {
                 <button
                   key={option.value}
                   type="button"
-                  className={`ui-btn data-image-range-button ${dynamicImageRange === option.value && !cloudConfig.excludeMedia ? "ui-btn-primary" : "ui-btn-outline"}`}
+                  className={`ui-btn ui-btn-small data-image-range-button ${dynamicImageRange === option.value && !cloudConfig.excludeMedia ? "ui-btn-primary" : "ui-btn-outline"}`}
                   onClick={() => {
                     setDynamicImageRange(option.value);
                     saveDynamicImageRange(option.value);
@@ -979,7 +979,7 @@ export function DataManagement({ onNotice }: DataManagementProps) {
               </span>
             </div>
           </div>
-          <div className="data-menu-actions">
+          <div className="data-menu-actions data-menu-actions-single">
             <button
               type="button"
               className={`ui-btn ui-btn-primary ${busy === "媒體清理中" ? "is-busy" : ""}`}

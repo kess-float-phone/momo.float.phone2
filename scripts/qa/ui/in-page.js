@@ -25,7 +25,7 @@
   const reveal = el => {
     for (const axis of ["Y", "X"]) for (let p = scrollParent(el, axis); p; p = scrollParent(p, axis)) {
       const r = rect(el), q = rect(p); p.style.scrollBehavior = "auto";
-      if (axis === "Y" && (r.top < q.top + 60 || r.bottom > Math.min(q.bottom, innerHeight) - 60)) p.scrollTop += (r.top + r.bottom) / 2 - (q.top + q.bottom) / 2;
+      if (axis === "Y" && (r.top < q.top + 140 || r.bottom > Math.min(q.bottom, innerHeight) - 60)) p.scrollTop += (r.top + r.bottom) / 2 - (q.top + q.bottom) / 2;
       if (axis === "X" && (r.left < q.left || r.right > q.right)) p.scrollLeft += (r.left + r.right) / 2 - (q.left + q.right) / 2;
     }
   };
@@ -61,7 +61,7 @@
 
   const seeThrough = color => color === "transparent" || /[,/]\s*0\)$/.test(color);
   const framed = s => !seeThrough(s.backgroundColor) || s.backgroundImage !== "none" || (parseFloat(s.borderTopWidth) > 0 && parseFloat(s.borderLeftWidth) > 0 && !seeThrough(s.borderTopColor))
-    || (s.boxShadow !== "none" && !/^rgba?\([^)]*\) 0px -?[\d.]+px 0px 0px$/.test(s.boxShadow));
+    || (s.boxShadow !== "none" && !/^[a-z]+\([^)]*\) 0px -?[\d.]+px 0px 0px$/.test(s.boxShadow));
   /** 一段字分成幾行 */
   const rowsOf = el => { const rows = new Set(), walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let node; while ((node = walk.nextNode())) { if (!node.data.trim()) continue; const range = document.createRange(); range.selectNodeContents(node); for (const q of range.getClientRects()) if (q.width > 1) { const y = (q.top + q.bottom) / 2; if (![...rows].some(v => Math.abs(v - y) < q.height / 2)) rows.add(y); } } return rows.size; };
   /** 疊在角落的未讀數字、角標：不算在那顆按鈕的內容裡 */
@@ -128,6 +128,21 @@
     }
     return miss;
   };
+  // 聊天室捲到最頂：第一個看得到字的東西，離標題列（含往下淡出那一截、外掛條、「先收著」橫幅）還有多少。負的就是被切到。
+  // state 疊上真的元件用的 class 和變數：strip 外掛條、hold 橫幅、own 使用者自己的 CSS 把留白改小
+  const roomTop = (state = "") => {
+    const room = [...document.querySelectorAll(".chat-room-wrapper.chat-viewport")].find(inView), head = room?.querySelector(":scope > .page-header"), list = room?.querySelector(":scope > .page-body"); if (!head || !list) return null;
+    const vars = ["--chat-plugin-header-height", "--chat-reply-hold-height"], kept = vars.map(v => room.style.getPropertyValue(v)), own = room.hasAttribute("data-room-own"), made = [], at = list.scrollTop;
+    const bar = (cls, v, h) => { const d = document.createElement("div"); d.className = cls; d.innerHTML = `<div style="height:${h}px"></div>`; head.after(d); made.push(d); room.style.setProperty(v, `${d.offsetHeight}px`); };
+    if (state.includes("strip")) bar("chat-plugin-header chat-room-main-pane", vars[0], 44);
+    if (state.includes("hold") && !room.querySelector(".chat-reply-hold-banner")) bar("chat-reply-hold-banner", vars[1], 38);
+    if (state.includes("own")) { const s = document.createElement("style"); s.textContent = ".chat-app .page-body, .chat-room-wrapper .page-body { padding: 12px !important }"; document.head.append(s); made.push(s); room.setAttribute("data-room-own", ""); }
+    list.scrollTop = 0; const veil = getComputedStyle(head, "::before"), fade = veil.content !== "none" && veil.display !== "none" ? Math.max(0, -parseFloat(veil.bottom) || 0) : 0;
+    const bars = [...room.querySelectorAll(":scope > .chat-plugin-header, :scope > .chat-reply-hold-banner")].map(e => e.getBoundingClientRect()).filter(q => q.height), base = head.getBoundingClientRect().bottom;
+    const walk = document.createTreeWalker(list, NodeFilter.SHOW_TEXT); let node, first = null; while (!first && (node = walk.nextNode())) { const e = node.parentElement, q = e.getBoundingClientRect(); if (node.data.trim() && q.height > 4 && getComputedStyle(e).visibility === "visible") first = e; }
+    const out = first && { portal: room.hasAttribute("data-portal"), text: first.textContent.trim().slice(0, 12), gap: Math.round(Math.min(first.getBoundingClientRect().top - Math.max(base + fade, ...bars.map(q => q.bottom)), ...bars.map(q => (q.top - base + .5 < 0 ? q.top - base : Infinity))) * 10) / 10 };
+    for (const e of made) e.remove(); vars.forEach((v, i) => kept[i] ? room.style.setProperty(v, kept[i]) : room.style.removeProperty(v)); if (!own) room.removeAttribute("data-room-own"); list.scrollTop = at; return out;
+  };
   const rules = () => {
     const out = [], add = (rule, el, value) => out.push({ rule, name: name(el).slice(0, 24) || tag(el), at: where(el), value: String(value) });
     // 返回鍵：每個 App 同一個位置、同一個粗細（值在 styles/tokens.css）
@@ -173,15 +188,82 @@
       if (gaps.length > 1 && spread(gaps) > 2 && !/space|around|evenly/.test(s.justifyContent)) add("間距不平均", el, `${label} ${px(gaps)}`);
       if (gaps.some(g => g < -1)) add("重疊", el, `${label} ${px(gaps)}`);
     }
+    return [...out, ...rowRules()];
+  };
+  // ── 一整列的左右留白、同一行字的高低 ──
+  /** 圖示畫出來的線（不是 24 格的外框） */
+  const drawn = svg => { const q = rect(svg), w = (parseFloat(getComputedStyle(svg).strokeWidth) || 0) * q.width / 48, parts = [...svg.querySelectorAll("path,line,circle,rect,polyline,polygon,ellipse")].map(rect).filter(p => p.width || p.height); return parts.length ? { left: Math.min(...parts.map(p => p.left)) - w, right: Math.max(...parts.map(p => p.right)) + w } : q; };
+  const rowRules = () => {
+    const out = [], add = (rule, el, value) => out.push({ rule, name: name(el).slice(0, 24) || tag(el), at: where(el), value });
+    for (const el of document.querySelectorAll("body *")) {
+      if (el.ownerSVGElement || !inView(el) || el.closest(SMALL)) continue;
+      const s = getComputedStyle(el), r = rect(el); if (!/flex|grid/.test(s.display) || s.flexDirection === "column" || r.height > 120) continue;
+      let tilted = false; for (let p = el; p && p !== document.body; p = p.parentElement) { const m = /matrix(?:3d)?\(([^)]*)\)/.exec(getComputedStyle(p).transform); if (m && m[1].split(",").slice(1, 2).some(n => Math.abs(parseFloat(n)) > .01)) tilted = true; } // 整張紙本來就斜放（熱點的報紙）：一行字跟著斜，不是沒對齊
+      // 一行裡隔壁的兩段字：要嘛置中對齊，要嘛底線對齊，兩樣都不是就是歪的
+      if (!tilted && (s.alignItems === "center" || s.alignItems === "baseline")) {
+        const texts = [...el.children].filter(c => inView(c) && !c.querySelector("svg,img,input") && c.textContent.trim() && ![...c.children].some(k => /block|flex|grid/.test(getComputedStyle(k).display)) && rowsOf(c) === 1 && !framed(getComputedStyle(c)) && !c.matches(CTL) && !/absolute/.test(getComputedStyle(c).position)).map(c => { const range = document.createRange(); range.selectNodeContents(c); const q = range.getBoundingClientRect(), k = getComputedStyle(c); return { c, mid: (q.top + q.bottom) / 2, size: parseFloat(k.fontSize), font: k.fontFamily }; });
+        for (let i = 1; i < texts.length; i++) { const a = texts[i - 1], b = texts[i], d = b.mid - a.mid, base = d + .36 * (b.size - a.size); if (a.font === b.font && Math.abs(d) < 14 && Math.abs(d) > .75 && Math.abs(base) > .75) add("同一行字不齊", b.c, `比「${name(a.c).slice(0, 8)}」${d > 0 ? "低" : "高"} ${Math.abs(d).toFixed(1)}`); }
+      }
+      // 有底或有框、跨整個畫面的一列：最左、最右的東西離邊要差不多遠，也不能貼邊
+      if (r.width < innerWidth * .7 || r.width > innerWidth - 4 || r.height < 36 || r.height > 80 || !framed(s) || el.querySelector("input,textarea,select") || !onTop(el) && !el.querySelector(CTL)) continue;
+      const kids = [...el.children].filter(inView); // 整列都是分頁或選項：看外框離邊的距離，不看裡面的字
+      if (kids.length > 1 && kids.every(k => k.matches(CTL)) && (framed(getComputedStyle(kids.at(-1))) || kids.at(-1).innerText.trim())) { /* 最後一顆只是圖示的，看圖示畫在哪 */ if (kids.some(k => el.contains(scrollParent(k, "X")))) continue; const gl = Math.min(...kids.map(k => rect(k).left)) - r.left, gr = r.right - Math.max(...kids.map(k => rect(k).right)); if (Math.abs(gl - gr) > 6 && gr < 40) add("左右留白不一", el, `左 ${gl.toFixed(1)} 右 ${gr.toFixed(1)}`); continue; }
+      let left = 1e9, right = -1e9, last; const put = (q, node) => { if (q.right - q.left < .5) return; left = Math.min(left, q.left); if (q.right > right) { right = q.right; last = node; } };
+      for (const svg of el.querySelectorAll("svg")) if (inView(svg)) put(drawn(svg), svg);
+      for (const e of el.querySelectorAll("*")) if (!e.ownerSVGElement && e.tagName !== "svg" && inView(e) && !/absolute/.test(getComputedStyle(e).position) && framed(getComputedStyle(e)) && !e.parentElement.closest("[role=switch]")) put(rect(e), e);
+      const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let node; while ((node = walk.nextNode())) if (node.data.trim() && inView(node.parentElement)) { const range = document.createRange(); range.selectNodeContents(node); for (const q of range.getClientRects()) put({ left: Math.max(q.left, rect(node.parentElement).left), right: Math.min(q.right, rect(node.parentElement).right) }, node.parentElement); }
+      const gl = left - r.left, gr = r.right - right; if (right < 0 || last && el.contains(scrollParent(last, "X")) /* 橫著捲的，右邊本來就會被切 */ || gl > 40 || gr > 40 || !last?.closest(`${CTL},[role=switch]`) && gr > 8) continue;
+      if (Math.min(gl, gr) < 6 || Math.abs(gl - gr) > 6) add("左右留白不一", el, `左 ${gl.toFixed(1)} 右 ${gr.toFixed(1)}`);
+    }
+    // 彈窗底部：取消在左，主要或危險的那顆在最右
+    for (const foot of document.querySelectorAll(".modal-footer")) {
+      const list = [...foot.querySelectorAll("button")].filter(inView).sort((a, b) => rect(a).left - rect(b).left); if (list.length < 2 || rect(list[0]).top + 4 < rect(list.at(-1)).top) continue;
+      const main = list.findIndex(b => b.matches(".ui-btn-primary,.ui-btn-danger,.ui-btn-success,.ui-btn-action")), cancel = list.findIndex(b => /^(取消|先不要|不用了|返回)$/.test(name(b)));
+      if (main >= 0 && main !== list.length - 1 || cancel > 0) add("彈窗按鈕順序", foot, list.map(name).join("、"));
+    }
+    // 小標籤不用實心的亮橘、亮藍（未讀數字、警告、刪除不算）；要分辨靠字
+    for (const el of document.querySelectorAll("span,em,i,small,b,strong,label")) {
+      if (el.ownerSVGElement || !inView(el) || el.closest(`${SMALL},[class*=warning],[class*=danger],[data-variant]`) || el.closest(CTL) === el) continue;
+      const said = el.textContent.trim(), r = rect(el); if (!said || /^[\d+…]+$/.test(said) || said.length > 6 || r.height > 24 || el.children.length) continue;
+      const [red, green, blue, alpha = 1] = (getComputedStyle(el).backgroundColor.match(/^rgba?\((.+)\)/)?.[1] ?? "0,0,0,0").split(/[, /]+/).map(Number), top = Math.max(red, green, blue), low = Math.min(red, green, blue), vivid = alpha > .8 && top > 190 && top - low > 120;
+      if (vivid && (red === top && green > low + 40 && blue === low || blue === top && red === low)) add("亮色小標籤", el, getComputedStyle(el).backgroundColor);
+    }
+    const top = roomTop(); if (top && top.gap < 10) out.push({ rule: "第一則被標題列切到", name: top.text, at: ".chat-room-wrapper > .page-body", value: `捲到最頂時離標題列淡出結束 ${top.gap}，至少要 10` });
     return out;
   };
-  // ── 同一種東西長得一不一樣（系統介面才比，styles/design-system.css 是標準） ──
-  const ROLES = [["頁面標題", ".page-title"], ["彈窗標題", ".modal-title"], ["段落標題", ".settings-menu-section-title,.card-section-label,.menu-group-title"], ["清單主文字", ".menu-label,.binding-choice-label,.ui-collapsible-header,.rw-label,.rw-title"], ["清單說明", ".menu-desc,.menu-group-desc,.binding-choice-desc,.settings-tools-menu-desc,.rw-hint,.rw-note"],
-    ["按鈕", ".ui-btn,.settings-pill,.rw-btn"], ["返回", ".page-header .page-back-btn"], ["開關", "[role=switch]"], ["輸入框", "input:not([type]),input[type=text],input[type=password],input[type=url],input[type=number],input[type=search]"], ["下拉", "select"], ["標籤", ".ui-tag,.ui-badge,.ui-status-tag"], ["選項", ".ui-chip"], ["⋯", ".ui-row-menu"]];
-  const roles = () => ROLES.flatMap(([role, selector]) => [...document.querySelectorAll(selector)].filter(e => inView(e) && !e.ownerSVGElement).map(el => {
-    const s = getComputedStyle(el), r = rect(el), size = parseFloat(s.fontSize), round = n => Math.round(n * 100) / 100;
-    const control = /按鈕|返回|開關|輸入框|下拉|選項|⋯/.test(role), text = !/返回|開關|⋯/.test(role);
-    return { role, name: name(el).slice(0, 16), at: where(el), sig: [text && `${round(size)}px/${s.fontWeight}/字距${round((parseFloat(s.letterSpacing) || 0) / size)}/${s.fontFamily.split(",")[0].replace(/"/g, "")}`, text && !control && `行高${round(parseFloat(s.lineHeight) / size)}`, control && `高${Math.round(r.height)}`, /返回|開關|⋯/.test(role) && `寬${Math.round(r.width)}`, control && role !== "⋯" && `圓角${Math.min(Math.round(parseFloat(s.borderRadius) || 0), Math.round(r.height / 2))}`].filter(Boolean).join(" ") };
+  // ── 同一種東西長得一不一樣（系統介面才比）。量到的寫成一串特徵，report() 跟標準比 ──
+  // 有寫在 styles/tokens.css 的用途（--text-*、--btn-*）拿那份當標準；沒寫的（輸入框、開關…）跟同一種的多數比
+  const ROLES = [["頁面標題", ".page-title", "page", "serif"], ["彈窗標題", ".modal-title", "dialog", "serif"], ["段落標題", ".settings-menu-section-title,.card-section-label,.menu-group-title", "section", "serif"], ["清單主文字", ".menu-label,.binding-choice-label,.ui-collapsible-header", "row", "serif"], ["清單說明", ".menu-desc,.menu-group-desc,.binding-choice-desc,.settings-tools-menu-desc,.rw-hint,.rw-note", "hint", "sans-light"],
+    ["按鈕", ".ui-btn,.settings-pill,.rw-btn", "button", "serif"], ["返回", ".page-header .page-back-btn:has(.ui-back-icon)"], ["開關", "[role=switch]"], ["數字框", ".num-field"], ["輸入框", ":is(input:not([type]),input[type=text],input[type=password],input[type=url],input[type=number],input[type=search]):not(.num-field)"], ["列裡的下拉", ".menu-right select"], ["下拉", "select:not(.menu-right select)"], ["標籤", ".ui-tag,.ui-badge,.ui-status-tag", "tag", "sans-light"], ["選項", ".ui-chip"], ["⋯", ".ui-row-menu"]];
+  /** tokens.css 沒有用途變數的那幾種：大小定在這裡，四種組合、每一頁都照這個 */
+  const FIELD = { 字級: 13, 字距: 0, 字型: "Float Sans Light TC" };
+  const FIXED = { 返回: { 高: 44, 寬: 44, 位置: 8 }, 開關: { 高: 25, 寬: 44, 圓角: 13 }, 下拉: { ...FIELD, 高: 44, 圓角: 14 }, 輸入框: { ...FIELD, 高: 44, 圓角: 14 }, 數字框: { ...FIELD, 高: 30, 圓角: 10 } };
+  const round = n => Math.round(n * 100) / 100;
+  const type = s => { const size = parseFloat(s.fontSize); return { 字級: round(size), 粗細: s.fontWeight, 行高: round(parseFloat(s.lineHeight) / size), 字距: round((parseFloat(s.letterSpacing) || 0) / size), 字型: s.fontFamily.split(",")[0].replace(/"/g, "") }; };
+  /** 標準：在同一個位置放一個看不見的字，照 tokens.css 的用途變數算 */
+  const standard = (el, use, face) => { const p = document.createElement("i"); p.style.cssText = `all:initial;position:absolute;visibility:hidden;font-family:var(--float-art-${face});font-size:calc(var(--text-${use}) * var(--app-text-scale, 1));line-height:var(--text-${use}-line);letter-spacing:var(--text-${use}-track);font-weight:var(--float-weight, 400)`; el.parentElement.append(p); const out = type(getComputedStyle(p)); p.remove(); return out; };
+  const roles = () => ROLES.flatMap(([role, selector, use, face]) => [...document.querySelectorAll(selector)].filter(e => inView(e) && !e.ownerSVGElement && !e.closest(SMALL)).map(el => {
+    // 彈窗疊在照片上，標題和按鈕用粗一級的同一套明體（styles/system-dialog.css）
+    const s = getComputedStyle(el), r = rect(el), look = {}, want = use ? standard(el, use, face === "serif" && el.closest(".modal-dialog") ? "serif-regular" : face) : FIXED[role];
+    if (el.innerText?.trim() || el.matches("input,select")) Object.assign(look, type(s));
+    if (el.matches("input,select")) delete look.行高; // 單行的框，行高看不出來
+    if (/返回|開關|輸入框|數字框|下拉|選項|⋯|按鈕/.test(role)) { look.高 = Math.round(r.height); if (framed(s) || role === "返回") look.圓角 = Math.round(Math.min(parseFloat(s.borderRadius) || 0, r.height / 2)); }
+    if (role === "選項" && (rowsOf(el) > 1 || el.querySelector("img,[class*=avatar]"))) { delete look.高; delete look.圓角; } // 兩行字或有頭像的選項本來就高，只比字
+    if (/返回|開關|⋯/.test(role)) look.寬 = Math.round(r.width);
+    if (role === "返回") look.位置 = Math.round(r.left);
+    if (role === "按鈕") { const root = getComputedStyle(document.documentElement), px = k => parseFloat(root.getPropertyValue(k)), large = Math.abs(r.height - px("--btn-large")) < Math.abs(r.height - px("--btn-small")), h = px(large ? "--btn-large" : "--btn-small");
+      const c = content(el), side = Math.min(c.l - r.left, r.right - c.r), pad = innerWidth <= 360 && el.matches(".flex-1,.w-full") ? 8 : px(large ? "--btn-large-pad" : "--btn-small-pad"); /* 窄手機平分一排的按鈕至少留 8（components.css 的 .ui-btn） */ if (el.innerText.trim() && c.r > c.l && side < pad - 1) look.內距 = Math.round(side); /* 字離邊緣看起來有多遠；撐滿一整列的按鈕兩邊本來就空 */ Object.assign(want, { 高: h, 圓角: h / 2, 內距: pad }); if (rowsOf(el) > 1) { delete look.高; delete look.圓角; } }
+    return { role, name: name(el).slice(0, 16), at: where(el), look, want };
   }));
-  window.__ui = { roles, name, find, press, scrollTo, prepare, restore, boxes, rules, inView, onTop, visible: sel => [...document.querySelectorAll(sel)].filter(e => inView(e) && onTop(e)).map(name) };
+  /** 這一頁長什麼樣（有哪些元件、標題）和可以按的東西。找路和對覆蓋清單用。同一種元件最多列 14 顆，資料列不會列到爆 */
+  const layout = () => {
+    const parts = new Set(), labels = [], seen = {};
+    for (const e of document.querySelectorAll(".phone-app-pane *, .modal-overlay *, .binding-sheet *, [role=dialog] *, .chat-room-wrapper *")) if (!e.ownerSVGElement && shown(e) && rect(e).width > 2) parts.add(tag(e));
+    for (const e of document.querySelectorAll(".page-title,.modal-title,[role=dialog] h1,[role=dialog] h2,[role=dialog] h3,header h1,header h2")) if (inView(e) && name(e)) parts.add(`標題：${name(e).slice(0, 30)}`);
+    const layer = [...document.querySelectorAll(".modal-overlay,[role=dialog]")].filter(inView).at(-1) ?? document;
+    for (const e of layer.querySelectorAll("*")) { if (!(e.matches(CTL) || clickable(e)) || e.disabled || !shown(e) || rect(e).width < 3 || e.matches("[role=switch],input,textarea,select,.ui-btn-danger,.page-back-btn")) continue;
+      const said = name(e).split("/")[0].slice(0, 30).trim(), kind = where(e); if (!said || labels.includes(said) || /^(返回|關閉|取消|上一頁)$/.test(said)) continue; if ((seen[kind] = (seen[kind] ?? 0) + 1) > 14) continue; labels.push(said); }
+    return { parts: [...parts], labels };
+  };
+  window.__ui = { roles, layout, reveal, name, find, press, scrollTo, prepare, restore, boxes, rules, roomTop, inView, onTop, visible: sel => [...document.querySelectorAll(sel)].filter(e => inView(e) && onTop(e)).map(name) };
 })();

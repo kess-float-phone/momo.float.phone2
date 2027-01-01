@@ -469,11 +469,12 @@ section:has(.phone-shell[data-app="characters"]) + .phone-shell-notice {
   background: var(--cs-field);
   color: var(--c-text-title);
   font-family: inherit;
-  font-size: calc(14px * var(--app-text-scale, 1));
+  font-size: calc(var(--type-body) * var(--app-text-scale, 1));
   letter-spacing: .02em;
   transition: border-color .18s;
   line-height: 1.6;
 }
+input.cs-input { padding-block: 0; border-radius: 14px; height: 44px; font-size: calc(var(--text-hint) * var(--app-text-scale, 1)); letter-spacing: 0; font-family: var(--float-art-sans-light); }
 .cs-input::placeholder { opacity: 1; }
 .char-app :is(.cs-input, .wt-paper-input, .wt-paper-textarea):focus-visible { outline: none; }
 .cs-input:focus { outline: none; border-color: rgb(255 255 255 / 46%); }
@@ -659,7 +660,6 @@ section:has(.phone-shell[data-app="characters"]) + .phone-shell-notice {
 
 /* 細黑體：標籤、備註、日期編號、輸入的內容、長文 */
 .char-app :is(.cs-field-label, .cs-field-value, .cs-tag, .cs-prose p, .cs-prose small, .cs-row-hint, .cs-sheet header p, .cs-none, .cs-input, .cs-version small, .cs-version p, .cs-empty p, .wt-paper-label, .wt-paper-hint, .wt-paper-input, .wt-paper-textarea, .wt-paper-confirm, .signature-field-label, .signature-field-note, .modal-body, .modal-body p, .char-punched-hole-note p, .char-board-stats, .char-board-tip, .wt-link-hint) { font-family: var(--cs-sans); }
-.char-app .cs-field:first-child > .cs-input { font-family: var(--float-art-serif); letter-spacing: .05em; }
 /* 天空上的深色字；深色時換回細明體 */
 .phone-shell .char-app .page-shell > .page-header .page-title, .char-app :is(.cs-world, .cs-head-text, .cs-hero h2, .cs-photo-actions button, .wt-tab, .char-quick-list button) { font-family: var(--cs-on-sky); }
 :where([data-float-theme="dark"][data-float-dark="app"]) .char-app { --cs-on-sky: var(--float-art-serif); }
@@ -1162,7 +1162,7 @@ section:has(.phone-shell[data-app="characters"]) + .phone-shell-notice {
 .wt-paper { width: 100%; max-width: 350px; max-height: 88%; overflow-y: auto; padding: 22px 20px 18px; border: 1px solid var(--cs-edge); border-radius: 22px; background: var(--cs-sheet); -webkit-backdrop-filter: var(--cs-sheet-back); backdrop-filter: var(--cs-sheet-back); color: var(--c-text-title); scrollbar-width: none; }
 .wt-paper-kicker { margin-bottom: 12px; font: 400 calc(17px * var(--app-text-scale, 1))/1.4 var(--float-art-serif); letter-spacing: .04em; }
 .wt-paper-label { display: block; margin: 12px 0 6px; color: var(--c-text); font-size: calc(13px * var(--app-text-scale, 1)); line-height: 1.5; }
-.wt-paper :is(.wt-paper-input, .wt-paper-textarea) { width: 100%; min-height: 44px; padding: 9px 12px; border: 1px solid var(--cs-field-edge); border-radius: 12px; background: var(--cs-field); color: var(--c-text-title); font-size: calc(14px * var(--app-text-scale, 1)); line-height: 1.6; }
+.wt-paper :is(.wt-paper-input, .wt-paper-textarea) { width: 100%; min-height: 44px; padding: 9px 12px; border: 1px solid var(--cs-field-edge); border-radius: 12px; background: var(--cs-field); color: var(--c-text-title); font-size: calc(var(--type-body) * var(--app-text-scale, 1)); line-height: 1.6; }
 .wt-paper option { background: #222e52; color: #f5f7fc; }
 :where([data-float-theme="dark"][data-float-dark="app"]) .wt-paper option { background: #2a3038; }
 .wt-paper :is(.wt-paper-input, .wt-paper-textarea)::placeholder { opacity: 1; }

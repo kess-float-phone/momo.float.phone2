@@ -838,7 +838,7 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
     );
 
     const selectGroupButton = (list: WorldBookConfig[]) => list.length === 0 ? null : (
-        <button type="button" className="mem-select-btn shrink-0" onClick={() => toggleSelected(list.map(book => book.id))}>
+        <button type="button" className="ui-btn ui-btn-outline ui-btn-small shrink-0" onClick={() => toggleSelected(list.map(book => book.id))}>
             {list.every(book => selectedIds.has(book.id)) ? "全不選" : "全選這組"}
         </button>
     );
@@ -921,7 +921,7 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
                                     const inGroup = books.filter(b => b.groupId === group.id);
                                     return (
                                         <section key={group.id} className="flex flex-col gap-2" data-wb-group={group.id}>
-                                            <div className="flex items-center gap-1 mx-1">
+                                            <div className="wb-group-head">
                                                 <button
                                                     type="button"
                                                     style={{ opacity: group.enabled ? 1 : 0.6 }}
@@ -932,11 +932,11 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
                                                 >
                                                     <ChevronDown size={16} strokeWidth={1.6} className="wb-group-chevron" data-closed={group.collapsed ? "" : undefined} />
                                                     <span className="truncate ts-15 text-[var(--c-text-title)]">{group.name}</span>
-                                                    <span className="menu-desc ts-12 shrink-0">{group.enabled ? `${inGroup.length} 本` : "整組已關"}</span>
+                                                    <span className="wb-group-count">{group.enabled ? `${inGroup.length} 本` : "整組已關"}</span>
                                                 </button>
                                                 {selectMode ? selectGroupButton(inGroup) : <>
-                                                <button type="button" className="wb-group-tool" aria-label={`${group.name} 的選單`} onClick={() => setGroupMenuId(group.id)}><MoreHorizontal size={18} strokeWidth={1.6} /></button>
                                                 {inGroup.length > 0 && <button type="button" className="wb-group-tool" data-pick="" aria-label={`多選 ${group.name}`} onClick={() => { setCollapsed(group.id, false); setSelectMode(true); }}><ListChecks size={17} strokeWidth={1.6} /></button>}
+                                                <button type="button" className="wb-group-tool" aria-label={`${group.name} 的選單`} onClick={() => setGroupMenuId(group.id)}><MoreHorizontal size={18} strokeWidth={1.6} /></button>
                                                 <HitToggle
                                                     checked={group.enabled}
                                                     label={`${group.name} 整組開關`}
@@ -952,7 +952,7 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
                                 })}
                                 {ungroupedBooks.length > 0 && (
                                     <section className="flex flex-col gap-2">
-                                        <div className="flex min-h-[44px] items-center gap-1 mx-1">
+                                        <div className="wb-group-head">
                                             <button
                                                 type="button"
                                                 className="flex min-h-[44px] min-w-0 flex-1 items-center gap-1.5 bg-transparent border-none p-0 text-left cursor-pointer"
@@ -962,11 +962,11 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
                                             >
                                                 <ChevronDown size={16} strokeWidth={1.6} className="wb-group-chevron" data-closed={ungroupedClosed ? "" : undefined} />
                                                 <span className="ts-15 text-[var(--c-text-title)]">未分組</span>
-                                                <span className="menu-desc ts-12 shrink-0">{ungroupedBooks.length} 本</span>
+                                                <span className="wb-group-count">{ungroupedBooks.length} 本</span>
                                             </button>
                                             {selectMode ? selectGroupButton(ungroupedBooks) : <>
-                                                {ungroupedBooks.length > 1 && <button type="button" className="wb-group-tool" aria-label="調整未分組的順序" onClick={() => setSortSheet({ groupId: "" })}><ListOrdered size={17} strokeWidth={1.6} /></button>}
                                                 <button type="button" className="wb-group-tool" aria-label="多選 未分組" onClick={() => { setCollapsed("", false); setSelectMode(true); }}><ListChecks size={17} strokeWidth={1.6} /></button>
+                                                {ungroupedBooks.length > 1 && <button type="button" className="wb-group-tool" aria-label="調整未分組的順序" onClick={() => setSortSheet({ groupId: "" })}><ListOrdered size={17} strokeWidth={1.6} /></button>}
                                             </>}
                                         </div>
                                         {ungroupedClosed ? null : renderBookGrid(ungroupedBooks)}

@@ -209,6 +209,7 @@ html:root:root:root:root .chat-room-wrapper[data-room-art] {
 html:root:root:root:root:not([data-float-theme="dark"]) .chat-room-wrapper[data-room-art] > .page-body {
   --room-note: #fff;
   --room-name: #fff;
+  --role-glass: color-mix(in srgb, var(--bubble-other-ink) 60%, transparent); /* 白字要深一點的玻璃才讀得到 */
   --room-note-shadow: 0 0 1.5px rgb(24 36 70 / 70%), 0 0 4px rgb(24 36 70 / 62%), 0 0 10px rgb(24 36 70 / 40%);
   --room-heart: #ff9dab;
   --room-pill: rgb(252 253 255 / 86%);
@@ -452,7 +453,8 @@ html:root:root:root:root .chat-room-wrapper[data-room-art].chat-viewport:not(.ma
   }
 }
 
-/* 日期：淡淡一層底，沒有框線和陰影；字跟時間、已讀同一種 */
+/* 日期：淡淡一層底，沒有框線和陰影；字跟時間、已讀同一種。淺色的天空亮，白字要深一點的底才讀得到 */
+html:root:root:root:root:not([data-float-theme="dark"]) .chat-room-wrapper[data-room-art=""] { --day-shade: 100%; --float-shade: 100%; }
 html:root:root:root:root:root .chat-room-wrapper[data-room-art] .chat-sys-msg.chat-day-stamp.chat-day-stamp {
   padding: 2.6px 10px;
   border-radius: 999px;
@@ -463,8 +465,6 @@ html:root:root:root:root:root .chat-room-wrapper[data-room-art] .chat-sys-msg.ch
 }
 html:root:root:root:root:root .chat-room-wrapper[data-room-art="photo"] {
   --day-shade: 100%;
-  /* 標題列往下淡出一截，最上面那顆日期往下讓一點 */
-  & > .page-body > :first-child { margin-top: 14px; }
 }
 /* 信的動靜：跟日期同一顆，名字再長也只有一行 */
 .chat-letter-note { max-width: 82%; white-space: nowrap; }

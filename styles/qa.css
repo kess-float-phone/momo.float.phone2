@@ -1207,7 +1207,7 @@
   border: none;
   background: var(--qa-bg-raised);
   color: var(--qa-text-primary);
-  font-size: 14px;
+  font-size: var(--type-body);
   font-family: inherit;
   outline: none;
   box-shadow: inset 0 1px 2px rgba(40, 34, 20, 0.05);
@@ -1784,7 +1784,7 @@
   border: 1px solid rgba(60, 50, 90, 0.14);
   background: var(--qa-bg-raised);
   color: var(--qa-text-primary);
-  font-size: 14px;
+  font-size: var(--type-body);
   outline: none;
 }
 .qa-settings-field input:focus {
@@ -2052,7 +2052,7 @@
   background: var(--qa-bg-surface);
   color: var(--qa-text-primary);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--type-body);
 }
 .qa-rename-input:focus {
   border-color: var(--qa-accent);

@@ -594,7 +594,7 @@
   border: 1px solid rgba(215, 228, 223, 0.14);
   background: rgba(255, 255, 255, 0.045);
   color: #f8fff9;
-  font: calc(12px*var(--app-text-scale,1))/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font: calc(var(--type-help)*var(--app-text-scale,1))/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   padding: 10px;
   outline: none;
 }
@@ -1086,7 +1086,7 @@
   display: block;
   color: var(--bm-green);
   font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: calc(8px*var(--app-text-scale,1));
+  font-size: calc(var(--type-note)*var(--app-text-scale,1));
   letter-spacing: 0.18em;
   line-height: 1;
   opacity: 0.78;
@@ -2804,7 +2804,7 @@
   padding: 10px;
   resize: vertical;
   outline: none;
-  font: calc(12px*var(--app-text-scale,1))/1.55 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font: calc(var(--type-help)*var(--app-text-scale,1))/1.55 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
 .cp-black-market-scene-modal .cp-black-market-scene-input textarea {
