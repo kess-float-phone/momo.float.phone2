@@ -11,8 +11,6 @@ const APPS = {
   ] },
   chat: { entry: "components/chat/screen-effect-settings-modal.tsx", css: ["chat-info-art"], paths: ["", "三人群", "三人群/更多", "桌布群", "聯絡人", "主頁", "阿晴/更多", "阿晴/更多/全螢幕特效", "阿晴/更多/全螢幕特效/生日快樂、恭喜 的選單", "阿晴/更多/全螢幕特效/生日快樂、恭喜 的選單/刪除規則"] },
   characters: { entry: "components/phone-character-app.tsx", css: ["character", "character-view", "character-signature"], paths: ["", "新增角色", "新增角色/建立角色", "打開阿晴的角色檔案", "編輯阿晴"] },
-  // 日曆先只跑操作；版面還有點按範圍不到 44 的舊問題，修完再把 flowsOnly 拿掉、補上畫面
-  calendar: { entry: "components/calendar-app.tsx", css: ["calendar"], paths: [], flowsOnly: true },
   cocreate: { entry: "components/cocreate/cocreate-app.tsx", css: ["cocreate"], paths: ["", "新增作品", "共創設定", "雨季的信 的選單", "雨季的信 的選單/改名", "雨季的信 的選單/刪除作品", "第 03 章", "第 03 章/取消?/檔案", "第 03 章/取消?/章節", "第 03 章/取消?/作品選單", "第 03 章/取消?/寫作工具", "第 03 章/取消?/討論", "第 03 章/取消?/作品選單/背景執行記錄"] },
   game: { entry: "components/game/game-hub-app.tsx", css: ["game", "game-hall"], paths: ["", "搜尋遊戲", "遊戲詳情", "遊戲詳情/加入小櫃", "遊戲詳情/舉報該遊戲", "創作工坊", "我的"] },
   appmarket: { entry: "components/app-market/app-market-app.tsx", css: ["app-market"], paths: ["", "已安裝", "已安裝/創作", "已安裝/創作/製作說明", "已安裝/創作/編輯市場應用1", "已安裝/創作/刪除市場應用1", "已安裝/開啟番茄鐘", "已安裝/開啟番茄鐘/應用選單", "已安裝/管理番茄鐘", "市場應用1 詳情", "市場應用1 詳情/舉報"] },
