@@ -1,7 +1,6 @@
 // lib/memory-private-scale.ts — 常駐記憶和想起的記憶裡明顯屬於兩個人私下親密的內容：群聊、在場這種有別人的場合不帶。
 // 送出前用字判斷，不改存著的、不打 API。過敏、不要提的照帶。
 import { safetyItems } from "./core-safety";
-import { isBox } from "./memory-boxes";
 import { currentContent } from "./memory-how-known";
 import { keepFaded } from "./memory-lifelike";
 import { attachTrace, traceOf } from "./memory-recall-trace";
@@ -14,26 +13,43 @@ const DO_NOT_MENTION = /(?:不要|別|不准|不想|不願意|禁止|不喜歡)[
 
 export const isIntimate = (text: string): boolean => INTIMATE.test(text.replace(NOT_INTIMATE, ""));
 
-/** 一段裡只拿掉親密的那幾句，開頭的【區塊名】照留；整段都是就回空的 */
-export function withoutIntimate(text: string, keep?: RegExp): string {
+const PROMISE = /約好|答應|說好/;
+/** 拿掉這些還有剩，才算真的寫了要做什麼（「我們約好了，下次」不算） */
+const EMPTY = /約好|答應|說好|我們|你們|她|他|我|你|跟|和|了|也|還|下次|以後|[，,\s]/g;
+/** 親密的那一句裡還能給別人看的：普通的約定、過敏、不要提。私密優先，約定不是放行的理由。plan：這條本來就是約定 */
+function shareable(sentence: string, plan: boolean): string {
+    const end = /[。；！？\n]$/.exec(sentence)?.[0] ?? "", clauses = sentence.slice(0, sentence.length - end.length).split(/[，,]/);
+    const secret = clauses.map(isIntimate), first = secret.indexOf(true), before = clauses.slice(0, first);
+    const planned = (plan || before.some(clause => PROMISE.test(clause))) && Boolean(before.join("").replace(EMPTY, ""));
+    const left = clauses.flatMap((clause, i) => {
+        const ban = DO_NOT_MENTION.exec(clause);
+        // 單純「不要提那件事」要說得出是哪件，照原樣帶（負責人指定不要提的照帶）；是約定、或親密的寫在前面的，只留「不要提」
+        if (isIntimate(clause)) return !ban ? [] : PROMISE.test(clause) || isIntimate(clause.slice(0, ban.index)) ? [ABOUT, ban[0]] : [clause];
+        if (ban) return i > first ? [ABOUT, clause] : [clause];
+        return safetyItems(clause, []).length || (!secret[i] && (i < first ? planned : PROMISE.test(clause))) ? [clause] : [];
+    }).filter((clause, i, all) => clause !== ABOUT || all.indexOf(clause) === i);
+    // 過敏、身體狀況照整句認：東西和「過敏」常分在兩小句，或寫在親密的那一小句裡。留下的少了哪一樣就補上哪一樣
+    const kept = new Set(safetyItems(left.join("，"), [])), missing = safetyItems(sentence, []).filter(item => !kept.has(item));
+    if (missing.length) left.push(`${SAFETY}${missing.join("、")}`);
+    return left.length ? left.join("，") + end : "";
+}
+const ABOUT = "兩個人私下的事", SAFETY = "過敏、身體上要注意的：";
+
+/** 一段裡只拿掉親密的，開頭的【區塊名】照留；整段都是就回空的 */
+export function withoutIntimate(text: string, plan = false): string {
     if (!isIntimate(text)) return text;
     const label = /^【[^】]*】/.exec(text)?.[0] ?? "";
-    const parts = text.slice(label.length).split(/(?<=[。；！？\n])/);
-    const left = parts.filter(part => !isIntimate(part) || DO_NOT_MENTION.test(part) || keep?.test(part) || safetyItems(part, []).length > 0).join("").replace(/[；\s]+$/, "");
+    const left = text.slice(label.length).split(/(?<=[。；！？\n])/).map(part => isIntimate(part) ? shareable(part, plan) : part).join("").replace(/[；\s]+$/, "");
     return left ? label + left : "";
 }
 
-const PROMISE = /約好|答應|說好/;
-
-/** 有別人在的場合要帶的記憶：常駐的、想起的都過這裡。想起的那些，跟使用者的約定照帶 */
+/** 有別人在的場合要帶的記憶：常駐的、想起的都過這裡。私密的先拿掉，是約定也一樣；普通的約定照帶 */
 export function forSharedScene(entries: MemoryEntry[]): MemoryEntry[] {
     const shared = entries.flatMap(entry => {
-        const recalled = entry.type === "long_term";
-        if (recalled && entry.category === "promise") return [entry];
         const now = currentContent(entry), note = sentNoteOf(entry);
-        const content = withoutIntimate(now, recalled ? PROMISE : undefined);
+        const content = withoutIntimate(now, entry.category === "promise" || entry.metadata?.block === "promises");
         // 事件盒的標題、後來改口的那句也會送出去
-        const title = isBox(entry) && isIntimate(`${String(entry.metadata?.title ?? "")} ${(entry.tags ?? []).join(" ")}`);
+        const title = isIntimate(`${String(entry.metadata?.title ?? "")} ${(entry.tags ?? []).join(" ")}`);
         if (!content || (note && isIntimate(note.text))) return [];
         if (content === now && !title) return [entry];
         const copy: MemoryEntry = { ...entry, content, ...(title ? { tags: [], metadata: { ...entry.metadata, title: undefined } } : {}) };

@@ -1,6 +1,7 @@
 // lib/map-rpg-engine.ts
 // RPG Map Mode — LLM integration for world generation + event expansion
 
+import { forSharedScene } from "./memory-private-scale";
 import { firstChatApi } from "./chat-api-configs";
 import { toneAfter, withPlainTaiwan } from "./tone-rule";
 import { tidyCompanionMessages, tidyDungeonMaster, tidyWorldGen } from "./prompt-once-apps";
@@ -1213,8 +1214,10 @@ async function buildCompanionDeclarePromptPayload(
     recall(characterId, recallContext, memConfig, recallSource).catch(() => null),
     retrieveCoreMemoriesForPrompt(characterId, memConfig).catch(() => null),
   ]);
-  const longTermMemories = memResults ? formatLongTermMemories(memResults) : "";
-  const coreMemories = coreResults ? formatCoreMemories(coreResults) : "";
+  // 隊裡不只他一個（只有這時才另外給共用的身分）：別的同伴聽得到，私下親密的不帶
+  const heard = overrideUserIdentity !== undefined ? forSharedScene : (list: NonNullable<typeof memResults>) => list;
+  const longTermMemories = memResults ? formatLongTermMemories(heard(memResults)) : "";
+  const coreMemories = coreResults ? formatCoreMemories(heard(coreResults)) : "";
   const scheduleSummary = buildRecentDaysSchedule(characterId);
   assertCharacterHere(characterId);
   const { recentBlocks, truncatedHistory, wbActivationContext, unifiedRecentItems } = prepareShortTermContext(

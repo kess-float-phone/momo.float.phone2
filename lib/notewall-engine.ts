@@ -1,4 +1,5 @@
 import { loadCharacters } from "./character-storage";
+import { forSharedScene } from "./memory-private-scale";
 import { nextPaint } from "./next-paint";
 import type { Character } from "./character-types";
 import { previewMessagesForApi, sendLLMRequest, ChatEngineError } from "./chat-engine";
@@ -145,9 +146,10 @@ async function resolveNoteWallGeneration(
   const memConfig = loadMemoryConfig();
   const prepared = prepareShortTermContext(character.id, "diary", { history: [] });
 
+  // 貼在牆上別人看得到：私下親密的不帶
   const [memories, coreMemories] = await Promise.all([
-    recall(character.id, prepared.wbActivationContext, memConfig, { events: prepared.recallEvents }).catch(() => []),
-    retrieveCoreMemoriesForPrompt(character.id, memConfig).catch(() => []),
+    recall(character.id, prepared.wbActivationContext, memConfig, { events: prepared.recallEvents }).then(forSharedScene).catch(() => []),
+    retrieveCoreMemoriesForPrompt(character.id, memConfig).then(forSharedScene).catch(() => []),
   ]);
 
   const messages = assemblePromptPayload({
