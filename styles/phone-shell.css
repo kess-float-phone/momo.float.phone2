@@ -707,7 +707,7 @@
   line-height: 20px;
   text-align: center;
   padding: 0;
-  margin-top: -4px;
+  margin-top: 2px;
   margin-right: 2px;
   cursor: pointer;
   backdrop-filter: blur(4px);
@@ -723,7 +723,7 @@
 .widget-delete-btn::after {
   content: "";
   position: absolute;
-  inset: 0 -8px -14px -14px;
+  inset: 0 -8px -22px -14px;
 }
 
 .edit-mode-edit,
@@ -812,9 +812,14 @@
 /* ── Page controls ── */
 
 .page-controls {
+  position: relative;
   margin-top: 6px;
   display: flex;
   justify-content: center;
+  align-items: center;
+}
+.page-dots {
+  display: flex;
   align-items: center;
   gap: 10px;
 }
@@ -833,19 +838,19 @@
   box-shadow: var(--home-label-shadow);
 }
 
-.dot-btn {
-  position: relative;
-  border: 0;
+/* 圓點左右兩半各是一顆 44px 高的透明按鈕，不佔版面 */
+.page-step {
+  position: absolute;
+  top: calc(50% - 22px);
+  left: calc(50% - 64px);
+  width: 64px;
+  height: 44px;
   padding: 0;
+  border: 0;
+  background: none;
   cursor: pointer;
 }
-
-/* 圓點只有 7px，觸控範圍往外擴到 44px 高、間距內不重疊 */
-.dot-btn::before {
-  content: "";
-  position: absolute;
-  inset: -19px -5px;
-}
+.page-step + .page-step { left: 50%; }
 
 /* ── Dock ── */
 

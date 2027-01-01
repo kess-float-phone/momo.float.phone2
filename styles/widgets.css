@@ -87,6 +87,10 @@
   -webkit-backdrop-filter: var(--wg-filter, var(--widget-filter, none));
   box-shadow: var(--wg-rim);
 }
+/* 心情膠囊常壓在亮的天空上，13px 的白字要讀得到：底至少 48%，自己調過元件顏色的照自己的 */
+.phone-shell .icon-grid .wg-mood-bubble {
+  background: var(--widget-paint, rgb(from var(--c-home-card) r g b / max(alpha, 0.48)));
+}
 .phone-shell[data-widget-effect="transparent"] .icon-grid .widget-glass:not(.widget-freestyle) > div:not(.wg-large-time):not(.wg-mood-pill),
 .phone-shell[data-widget-effect="transparent"] .icon-grid .wg-mood-bubble {
   background: none;

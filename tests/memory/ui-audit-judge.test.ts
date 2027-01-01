@@ -58,3 +58,19 @@ test("操作驗收：開關按了沒反應、重開變回去都不過，正常�
   await assert.rejects(flow.run(hands({ dead: "乙" })), /沒有切換/);
   await assert.rejects(flow.run(hands({ forgets: "甲" })), /重開後變回去/);
 });
+
+test("有自己風格的 App：同一個 App 的標題換了字型會擋，別的 App 用別的字型不擋", () => {
+  const page = (app: string, path: string, face: string, size = 15) => ({ app, set: "", path, found: [] as { kind: string; value: string }[], own: [{ role: "彈窗標題", name: path, at: "h3", combo: "390淺", look: { 字級: size, 粗細: "400", 字型: face } }] });
+  const rows = [..."甲乙丙丁".split("").map(p => page("letters", p, "Serif")), page("letters", "戊", "Manrope"), page("letters", "己", "Serif", 18), ...[1, 2, 3, 4].map(n => page("game", String(n), "Manrope"))];
+  load("../../scripts/qa/ui/ui-audit.cjs").compareOwn(rows);
+  assert.deepEqual(rows.filter(r => r.found.length).map(r => [r.path, r.found[0].kind]), [["戊", "fail"], ["己", "look"]]);
+});
+
+test("畫面總表：新的 App 或新的彈窗沒有驗收案例會擋，已經記下來的不擋", () => {
+  const surfaces = load("../../scripts/qa/ui/surfaces.cjs");
+  const all = surfaces.list(), record = { seen: {} as Record<string, string>, missing: all.map((x: { id: string }) => x.id) };
+  assert.deepEqual(surfaces.check(record), []);
+  const dropped = record.missing.find((id: string) => id.startsWith("components/letters/"))!;
+  assert.match(surfaces.check({ ...record, missing: record.missing.filter((id: string) => id !== dropped) }).join("\n"), /新的畫面沒有驗收案例/);
+  assert.match(surfaces.check(record, { ICONS: [...surfaces.appIds().ICONS, "brand_new"] }).join("\n"), /brand_new.*沒有驗收案例/);
+});

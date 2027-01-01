@@ -3,12 +3,14 @@
 // @ts-nocheck 介面驗收的假資料頁：scripts/qa/ui/ui-audit.cjs、click-audit.cjs 會複製到 app/qa-preview 再開，跑完刪掉，不進正式站。
 // ?set=empty 什麼都沒有；?set=many 很長的名字、很多筆、很大的數字；不給就是一般的量。只有假名字、假金鑰。
 import { useEffect, useState } from "react";
+// @ts-ignore samples.json 是打包前才產生的
+import samples from "./samples.json"; // scripts/qa/ui/sample.cjs 照型別做的
 import { hydrateKvDb, kvSet } from "@/lib/kv-db";
 import { createCharacter, loadCharacters, saveCharacters } from "@/lib/character-storage";
-import { loadApiConfigs, saveApiConfigs, loadBindingConfig, saveBindingConfig, createWorldBook, saveWorldBooks, createRegexGroup, loadRegexes, saveRegexes, saveVoiceConfigs, saveUserIdentities } from "@/lib/settings-storage";
+import { loadApiConfigs, saveApiConfigs, loadBindingConfig, saveBindingConfig, createWorldBook, saveWorldBooks, createRegexGroup, loadRegexes, saveRegexes, loadPresets, savePresets, createPreset, saveVoiceConfigs, saveUserIdentities } from "@/lib/settings-storage";
 import { saveWorldBookGroups } from "@/lib/worldbook-groups";
 import { saveMemoryEntry } from "@/lib/memory-storage";
-import { loadChatSessions, saveChatSessions, pushChatMessage } from "@/lib/chat-storage";
+import { loadChatAppSettings, saveChatAppSettings, loadChatSessions, saveChatSessions, pushChatMessage } from "@/lib/chat-storage";
 import * as cc from "@/lib/cocreate-storage";
 import * as xhs from "@/lib/xiaohongshu-storage";
 import * as st from "@/lib/story-storage";
@@ -62,7 +64,8 @@ export default function QaPreview() {
       const entry = (k: string) => ({ uid: k, key: k, content: T, comment: k, use_regex: false, disable: false, constant: false, position: "before_char", insertion_order: 100 });
       saveWorldBooks(lots([["城市", "wg0"], ["學校", "wg0"], ["鄰居", "wg2"], ["雨季", ""], ["很長很長的世界書名字長到一定會被切掉", ""]].map(([name, groupId], i) => ({ ...createWorldBook(name), id: `wb${i}`, groupId: groupId || undefined, enabled: i !== 3, entries: [entry("咖啡"), entry("雨")] }))) as never);
       saveRegexes([...loadRegexes(), { ...createRegexGroup("去掉括號"), rules: [{ id: "rx1", scriptName: "括號", findRegex: "a", replaceString: "b", disabled: false, placement: [2] }] }, { ...createRegexGroup("空的正則組"), id: "rx_b" }] as never);
-      saveVoiceConfigs(["語音甲", "很長名字的語音方案備用"].map((name, i) => ({ id: `v${i}`, name, provider: "minimax", apiKey: "x", defaultVoice: "a", enableSTT: false, enableTTS: true })) as never);
+      saveVoiceConfigs(["語音甲", "很長名字的語音方案備用"].map((name, i) => ({ id: `v${i}`, name, provider: "Minimax", baseUrl: "https://api.minimax.io/v1", apiKey: "x", defaultVoice: "a", enableSTT: false, enableTTS: true })) as never);
+      savePresets([...loadPresets(), ...["寫得短一點", "寫得長一點"].map((name, i) => ({ ...createPreset(name), id: `ps${i}` }))]);
       saveUserIdentities(["平常的我", "工作的我"].map((name, i) => ({ id: `id${i}`, name, bio: i ? "" : T, gender: "保密", age: "", occupation: "", customSettings: "" })) as never);
     });
     await step("memory", async () => { for (let i = 0; i < (many ? 60 : 6); i++) await saveMemoryEntry({ id: `mem${i}`, characterId: a.id, sourceApp: "chat", type: i ? "long_term" : "core", content: T.slice(0, 20 + i * 5), importance: .5, createdAt: new Date(now - i * 864e5).toISOString(), updatedAt: iso } as never); });
@@ -91,9 +94,10 @@ export default function QaPreview() {
       st.createStoryGroup([a.id, b.id], "週末的飯局");
     });
     await step("vn", () => {
-      const s = vn.createOrGetVnSession(a.id);
-      vn.pushVnMessage({ sessionId: s.id, role: "user", rawContent: "開始", chapterIndex: s.activeChapterIndex } as never);
-      vn.pushVnMessage({ sessionId: s.id, role: "assistant", chapterIndex: s.activeChapterIndex, rawContent: `<content>\n<scene name="房間">\n旁白：雨下了一整天。\n阿晴："你怎麼來了？"\n</scene>\n<options>\nA. 進去坐坐\nB. 轉身離開\nC. 把傘遞給他\n</options>\n</content>` } as never);
+      const s = vn.createOrGetVnSession(a.id); vn.startNewChapter(s.id, "第一章");
+      const at = vn.createOrGetVnSession(a.id).activeChapterIndex;
+      vn.pushVnMessage({ sessionId: s.id, role: "user", rawContent: "開始", chapterIndex: at } as never);
+      vn.pushVnMessage({ sessionId: s.id, role: "assistant", chapterIndex: at, rawContent: `<content>\n<scene name="房間">\n旁白：雨下了一整天。\n阿晴："你怎麼來了？"\n</scene>\n<options>\nA. 進去坐坐\nB. 轉身離開\nC. 把傘遞給他\n</options>\n</content>` } as never);
     });
     await step("map", async () => {
       const node = (name: string, k: number) => ({ name, ...(k === 0 ? { npc: { name: "老板娘", personality: "爽朗", role: "merchant" }, quest: { id: "q1", title: "遺失的燈", brief: T } } : {}) });
@@ -167,6 +171,47 @@ export default function QaPreview() {
       const item = (id: string, s: number, e: number, title: string, location: string, emoji: string, availability: string) => ({ id, date, weekday: "", startTime: pad(s), endTime: e >= 24 ? "23:59" : pad(e), location, title, emoji, colorKey: "blue", source: "generated", availability, detail: T, createdAt: iso, updatedAt: iso });
       saveCalendarWeekPlan({ id: "qa_plan", ownerType: "character", ownerId: b.id, weekStart: getWeekStartIso(new Date()), updatedAt: iso, items: [item("i1", h - 3, h - 2, "在公司寫程式", "十二樓", "💻", "busy"), item("i2", h - 1, h + 1, "在家煮晚餐", "公寓", "🍳", "free"), item("i3", h + 1, h + 2, "線上會議", "公寓", "🎧", "dnd")] } as never);
     });
+    await step("phone", async () => {
+      const cp = await import("@/lib/checkphone-storage"), ids = ["phone", "messages", "browser", "photos", "chat", "shopping", "assets", "notes", "reading", "xiaohongshu", "takeout", "weibo", "douyin", "email", "music", "x", "reddit", "youtube", "bilibili", "instagram", "telegram", "steam", "douban"];
+      await cp.hydrateCheckPhoneStorage();
+      await cp.savePhoneManifest({ characterId: a.id, dockAppIds: ids.slice(0, 4), fixedAppIds: ids.slice(4, 8), optionalAppIds: ids.slice(8), topAppIds: ids.slice(4), allAppIds: ids, generatedAt: iso, updatedAt: iso } as never);
+      for (const appId of ids) await cp.savePhoneSnapshot({ id: `${a.id}:${appId}`, characterId: a.id, appId, generatedAt: iso, updatedAt: iso, payload: (samples as any)[appId] } as never);
+    });
+    await step("shopping", async () => { const sh = await import("@/lib/shopping-storage"); sh.saveShoppingState({ ...sh.createDefaultShoppingState(), ...(samples as any).shop, settings: sh.createDefaultShoppingState().settings } as never); });
+    await step("presence", async () => { const im = await import("@/lib/interview-magazine-storage"), who = { characterId: a.id, characterName: a.name, characterIds: [a.id], characterNames: [a.name] };
+      for (const i of [1, 2]) im.saveInterviewIssue({ ...(samples as any).issue, ...who, id: `is${i}`, issueNumber: i } as never); im.saveInterviewDraft({ ...(samples as any).draft, ...who, id: "dr1" } as never); });
+    await step("moments", async () => { const mo = await import("@/lib/moments-storage"); await mo.hydrateMomentsStorage();
+      mo.saveMomentPosts([0, 1, 2, 3].map(i => ({ id: `mo${i}`, authorType: i === 1 ? "user" : "character", authorId: i === 1 ? "user" : [a, a, b, c][i].id, content: T.slice(0, [60, 12, 30, 45][i]), ...(i === 2 ? { photoDescription: "窗邊的貓" } : {}), location: i ? undefined : "河堤", visibility: [a.id, b.id, c.id], likes: i ? [] : [{ type: "character", id: b.id }], createdAt: new Date(now - i * 36e5).toISOString() })) as never);
+      mo.addMomentComment({ postId: "mo0", authorType: "character", authorId: b.id, content: "我也想去", createdAt: iso } as never); mo.addMomentComment({ postId: "mo0", authorType: "user", authorId: "user", content: "下次一起", createdAt: iso } as never); });
+    await step("diary", async () => { const d = await import("@/lib/diary-entry-storage"); d.saveDiaryEntries([0, 1, 2].map(i => ({ id: `de${i}`, characterId: [a, a, b][i].id, characterName: [a, a, b][i].name, title: ["雨季", "一個很長很長、長到一定會折成兩行的日記標題", ""][i], dateLabel: "12 月 30 日", mood: "平靜", weather: "雨", tags: ["散步", "書店"], body: T.repeat(3), blocks: [{ type: "paragraph", text: T }, { type: "paragraph", text: T.repeat(2) }], trigger: "manual", createdAt: new Date(now - i * 864e5).toISOString(), updatedAt: iso })) as never); });
+    await step("reading", async () => { const rd = await import("@/lib/reading-storage"); await rd.hydrateReadingStorage();
+      for (const i of [1, 2]) { await rd.addBook({ id: `bk${i}`, title: i === 1 ? "雨季" : "一本名字很長很長、長到書背放不下的書", author: "阿樹", format: "txt", totalChapters: 3, createdAt: iso } as never); await rd.saveChapters(`bk${i}`, [0, 1, 2].map(k => ({ id: `bk${i}_${k}`, bookId: `bk${i}`, index: k, title: `第${k + 1}章`, paragraphs: Array.from({ length: 12 }, () => T) })) as never); }
+      await rd.saveProgress({ bookId: "bk1", chapterIndex: 0, scrollPosition: 0, companionCharacterId: a.id, progressFraction: .2, lastReadAt: iso } as never);
+      await rd.saveAnnotations([{ id: "an1", bookId: "bk1", chapterIndex: 0, paragraphIndex: 1, characterId: a.id, characterName: a.name, content: "這句我喜歡。", createdAt: iso }] as never);
+      await rd.saveMark({ id: "mk1", bookId: "bk1", kind: "text", chapterIndex: 0, paragraphIndex: 0, start: 0, end: 8, quote: T.slice(0, 8), color: "apricot", content: "記一下", createdAt: iso } as never); });
+    await step("music", async () => { const mu = await import("@/lib/music-storage"); for (const i of [0, 1, 2]) await mu.saveTrack({ id: `tr${i}`, title: ["雨", "一首名字很長很長、長到一定會被切掉的歌", "晚安"][i], artist: ["阿樹", "很長名字的樂團", "小舟"][i], duration: 185, lyrics: "[00:01.00]下雨了\n[00:05.00]慢慢走", liked: i === 0, addedAt: iso } as never, new Blob([new Uint8Array(64)], { type: "audio/mpeg" })); });
+    await step("package", async () => { const pk = await import("@/lib/package-storage"); pk.saveParcels(["in_transit", "delivered", "exception"].map((status, i) => ({ id: `pk${i}`, nickname: ["冬天外套", "一個名字很長很長、長到會折行的包裹", ""][i], platform: ["taobao", "shopee", "other"][i], trackingNumber: `SF10000000${i}`, courierHint: "黑貓", createdAt: iso, archived: false, snapshots: { [`SF10000000${i}`]: { provider: "ship24", trackingNumber: `SF10000000${i}`, status, courierName: "黑貓", latestEvent: { time: iso, description: "到達轉運中心", location: "轉運站" }, events: [{ time: iso, description: "到達轉運中心", location: "轉運站" }, { time: iso, description: "已收件", location: null }], checkedAt: iso } } })) as never); });
+    await step("ledger", async () => { const lg = await import("@/lib/ledger"); lg.saveLedger({ budget: many ? 98765432 : 12000, entries: lots([0, 1, 2, 3].map(i => ({ id: `lg${i}`, type: i === 3 ? "income" : "expense", amount: [120, 3980, 45, 30000][i] * (many ? 997 : 1), category: ["餐飲", "購物", "交通", "收入"][i], note: ["午餐", "一件名字很長很長的外套，備註也很長", "", "薪水"][i], date: formatIsoDate(new Date()) }))) as never }); });
+    await step("vocab", async () => { const vc = await import("@/lib/vocab"); vc.saveVocab(lots(["rain", "incomprehensibility", "quiet", "window"].map((word, i) => ({ id: `vc${i}`, word, meaning: ["雨", "無法理解的性質；難以領會", "安靜的", "窗"][i], example: i ? undefined : "The rain stopped.", box: i + 1, due: today, wrong: i === 1 ? 2 : 0, wrongAt: i === 1 ? iso : undefined, mark: i === 2 || undefined }))) as never); });
+    await step("focus", async () => { const fo = await import("@/lib/focus"); kvSet(fo.FOCUS_HISTORY_KEY, JSON.stringify([0, 1, 2].map(i => ({ id: `fo${i}`, characterId: a.id, minutes: 25, endedAt: new Date(now - i * 864e5).toISOString() })))); });
+    // 平常看不到入口的：懸浮的兩顆、記憶的復原、常駐認知、刪掉的角色留下的記憶、表情包、群聊話題盒、語氣範本
+    await step("entries", async () => {
+      saveChatAppSettings({ ...loadChatAppSettings(), quickActionEnabled: many, promptViewerEnabled: many });
+      const old = (id: string, metadata: object, over = {}) => ({ id, characterId: a.id, sourceApp: "chat", type: "long_term", content: T.slice(0, 24), importance: .5, createdAt: iso, updatedAt: iso, metadata, ...over });
+      await saveMemoryEntry(old("box1", { origin: "box", memberIds: ["mem1", "mem2"], integratedCount: 2, integratedIds: ["mem1", "mem2"] }) as never);
+      await saveMemoryEntry(old("old1", { origin: "digest" }, { importance: 1 }) as never);
+      await saveMemoryEntry(old("imp1", { origin: "import", importId: "im1" }) as never);
+      kvSet(`float_memory_delete_v1_${a.id}`, JSON.stringify([{ id: "x1", at: iso, entries: [old("gone1", {})] }]));
+      kvSet("float_memory_delete_v1_gone", JSON.stringify([{ id: "x2", at: iso, characterName: "以前的角色", entries: [{ ...old("gone2", {}), characterId: "gone" }] }]));
+      const cog = await import("@/lib/memory-cognition"); await cog.saveCognitionBlock(a.id, "user_likes", [{ text: "喜歡雨天" }, { text: "不吃辣", manual: true }]);
+      const sp = await import("@/lib/custom-sticker-storage"), pack = sp.createStickerPack("貓咪"); sp.addStickerByUrlToPack(pack.id, "點頭", "/icon-192.png"); sp.addStickerByUrlToPack(pack.id, "揮手", "/icon-192.png");
+      kvSet("float_group_topics_v1", JSON.stringify({ qa_g: { boxes: [{ id: "tb1", title: "週末去哪裡", summary: T, tags: ["週末"], from: iso, to: iso, count: 12, createdAt: iso }] } }));
+      const ts = await import("@/lib/real-world/tone-samples"); ts.addToneSample(a.id, "早點睡。");
+      const rw = await import("@/lib/real-world/types"); rw.saveRealWorldSettings({ ...rw.loadRealWorldSettings(), privacyZones: [{ id: "z1", name: "家", lat: 1, lng: 1, radiusM: 300 }] } as never);
+      const qa = await import("@/lib/qa-chat-store"); await qa.hydrateQaChat(); qa.createQaSession(); void qa.sendQaMessage("通知怎麼開？"); await new Promise(r => setTimeout(r, 400)); qa.stopQaGeneration();
+    });
+    await step("theme", async () => { const th = await import("@/lib/theme-preset-storage"); th.saveThemePreset("夜色", { themeProfile: {}, iconLayout: {}, widgets: [] } as never); });
+    await step("view", async () => { const cv = await import("@/lib/character-view"); if (many) cv.setHiddenIn("story", b.id, true); });
     (window as any).__seedErrs = errs;
     setMsg("done " + errs.join("\n"));
   })(); }, []);

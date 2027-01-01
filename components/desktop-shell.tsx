@@ -4977,13 +4977,18 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
                     </div>
 
                     <div className="page-controls" inert={previewingDesktop}>
-                      {pageKeys.map((pageKey, pageIndex) => (
+                      {/* 圓點太小、太擠，不一顆一顆按：整排是一個控制，按左半往前一頁、按右半往後一頁（手機系統也是這樣） */}
+                      <span className="page-dots" role="img" aria-label={`第 ${boundedCurrentPageIndex + 1} 頁，共 ${pageKeys.length} 頁`}>
+                        {pageKeys.map((pageKey, pageIndex) => <span key={pageKey} className={boundedCurrentPageIndex === pageIndex ? "dot active" : "dot"} />)}
+                      </span>
+                      {pageKeys.length > 1 && ([[-1, "上一頁"], [1, "下一頁"]] as const).map(([step, label]) => (
                         <button
-                          key={pageKey}
+                          key={label}
                           type="button"
-                          className={boundedCurrentPageIndex === pageIndex ? "dot active dot-btn" : "dot dot-btn"}
-                          aria-label={`第${pageIndex + 1}頁`}
-                          onClick={() => setCurrentPageIndex(pageIndex)}
+                          className="page-step"
+                          aria-label={label}
+                          aria-disabled={!pageKeys[boundedCurrentPageIndex + step]}
+                          onClick={() => pageKeys[boundedCurrentPageIndex + step] && setCurrentPageIndex(boundedCurrentPageIndex + step)}
                         />
                       ))}
                     </div>

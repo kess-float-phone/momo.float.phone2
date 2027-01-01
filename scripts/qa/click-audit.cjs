@@ -7,7 +7,7 @@
 // 會改資料或離開的按鈕（刪除、清除、重置、匯入、登出、外部連結、選檔）不點，列在報告的「略過」。
 //
 // 用法：
-//   1. 準備種子頁：cp scripts/qa/seed-page.tsx app/qa-preview/page.tsx（跑完一定要刪掉 app/qa-preview）
+//   1. 準備種子頁：cp scripts/qa/seed-page.tsx app/qa-preview/page.tsx，再 node scripts/qa/ui/sample.cjs app/qa-preview/samples.json（跑完一定要刪掉 app/qa-preview）
 //   2. NEXT_PUBLIC_SELF_HOSTED_MODE=1 npx next dev -p 3418
 //   3. NODE_PATH=<有裝 playwright 的 node_modules> node scripts/qa/click-audit.cjs [appId ...]
 //      不給 appId 就跑全部。只巡某個子頁：AUDIT_TRAIL="夏以晝預設"。報告寫到 output/click-audit.json，終端機只印有問題的。

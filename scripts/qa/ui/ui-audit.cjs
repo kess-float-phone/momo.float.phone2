@@ -12,7 +12,7 @@
 // 量什麼、多少算錯寫在 in-page.js 和這裡的 LIMIT。失敗的印在最後；程式判斷不了的列在「要人看」，不算通過。
 // 報告：output/ui-audit.md、output/ui-audit.json。需要 playwright（NODE_PATH 指到有裝的地方也可以）和中文字型（fonts-noto-cjk）。
 const fs = require("node:fs"), path = require("node:path"), { spawn, execFileSync } = require("node:child_process");
-const ROOT = path.resolve(__dirname, "..", "..", ".."), OUT = path.join(ROOT, "output"), PREVIEW = path.join(ROOT, "app", "qa-preview");
+const ROOT = path.resolve(__dirname, "..", "..", ".."), OUT = process.env.UI_AUDIT_OUT ?? path.join(ROOT, "output"), PREVIEW = path.join(ROOT, "app", "qa-preview");
 const { APPS, SETS, EXTRA, KEEP_OUT, seen: agreed, SYSTEM } = require("./pages.cjs");
 const FLOWS = require("./flows.cjs"), makeHands = require("./hands.cjs");
 const LIMIT = { geometry: .5, ink: 1, text: 4.5, icon: 3, gone: 1.5 };
@@ -20,10 +20,13 @@ const COMBOS = [[390, "light"], [320, "light"], [390, "dark"], [320, "dark"]], H
 const args = process.argv.slice(2), flag = key => args.includes(`--${key}`), value = key => { const i = args.indexOf(`--${key}`); return i < 0 ? undefined : args[i + 1]; };
 
 // ── 這次改到哪些 App ──
-function appsTouching(files) {
+/** 從一個檔案開始，全部會用到的檔案 */
+function reachable(entry) {
   const read = file => { try { return fs.readFileSync(path.join(ROOT, file), "utf8"); } catch { return ""; } };
   const resolve = (from, spec) => { const base = spec.startsWith("@/") ? spec.slice(2) : path.posix.join(path.posix.dirname(from), spec); return [base, `${base}.tsx`, `${base}.ts`, `${base}/index.ts`, `${base}/index.tsx`].find(file => /\.(tsx?|css)$/.test(file) && fs.existsSync(path.join(ROOT, file))); };
-  const reach = entry => { const seen = new Set([entry]), todo = [entry]; while (todo.length) { const file = todo.pop(); for (const m of read(file).matchAll(/(?:from\s+|import\s*\(?\s*)["'](@\/[^"']+|\.[^"']+)["']/g)) { const next = resolve(file, m[1]); if (next && !seen.has(next)) { seen.add(next); todo.push(next); } } } return seen; };
+  const seen = new Set([entry]), todo = [entry]; while (todo.length) { const file = todo.pop(); for (const m of read(file).matchAll(/(?:from\s+|import\s*\(?\s*)["'](@\/[^"']+|\.[^"']+)["']/g)) { const next = resolve(file, m[1]); if (next && !seen.has(next)) { seen.add(next); todo.push(next); } } } return seen;
+}
+function appsTouching(files) {
   const owned = new Map(Object.entries(APPS).flatMap(([id, app]) => app.css.map(name => [`styles/${name}.css`, id])));
   const hit = new Set();
   for (const file of files) {
@@ -31,7 +34,7 @@ function appsTouching(files) {
     if (/^(styles|components|app)\/.*\.css$/.test(file)) { if (!owned.has(file)) return Object.keys(APPS); hit.add(owned.get(file)); }
   }
   const code = files.filter(file => /^(components|app)\/.*\.tsx?$/.test(file));
-  if (code.length) for (const [id, app] of Object.entries(APPS)) { const all = reach(app.entry); if (code.some(file => all.has(file))) hit.add(id); }
+  if (code.length) for (const [id, app] of Object.entries(APPS)) { const all = reachable(app.entry); if (code.some(file => all.has(file))) hit.add(id); }
   return [...hit];
 }
 function changedFiles() {
@@ -45,8 +48,9 @@ function plan() {
   const jobs = [];
   for (const id of ids) { if (!APPS[id]) throw new Error(`沒有這個 App：${id}`);
     for (const p of APPS[id].paths) jobs.push({ app: id, path: p, set: "" });
-    for (const flow of FLOWS) if (flow.app === id) for (const [width, scheme] of COMBOS) jobs.push({ app: id, path: `${flow.name}（${width}${scheme === "dark" ? "深" : "淺"}）`, set: "", flow: FLOWS.indexOf(flow), shape: [width, scheme] });
+    if (!flag("map")) for (const flow of FLOWS) if (flow.app === id) for (const [width, scheme] of COMBOS) jobs.push({ app: id, path: `${flow.name}（${width}${scheme === "dark" ? "深" : "淺"}）`, set: "", flow: FLOWS.indexOf(flow), shape: [width, scheme] });
     if (id !== "chat" && id !== "gallery") for (const set of Object.keys(SETS)) for (const p of [...SETS[set], ...(EXTRA[set]?.[id] ?? [])]) jobs.push({ app: id, path: p, set }); }
+  if (flag("crawl")) return ids.map(id => ({ app: id, path: "", set: value("set") ?? "" }));
   const picked = value("only") ? jobs.filter(job => `${job.set} ${job.path}`.includes(value("only"))) : jobs, [part, parts] = (value("shard") ?? "1/1").split("/").map(Number);
   if (parts < 2) return picked;
   // 分幾台機器跑：同一個 App、同一份資料每 8 頁一包，輪流發
@@ -84,15 +88,26 @@ async function work(jobs, base, file) {
     await page.waitForTimeout(1200); await home(); await page.waitForTimeout(1200); await notices(); set = next; app = undefined;
   }
   /** tap：操作驗收用真的觸控走過去；量畫面只是要到那一頁，直接按就好 */
+  /** 手指按著不放（桌面進編輯那種靠計時的）；「長按」是右鍵選單那種 */
+  async function grip(text) {
+    const at = await page.evaluate(t => { const el = window.__ui.find(t); if (!el) return null; const q = el.getBoundingClientRect(); return { x: q.left + q.width / 2, y: q.top + q.height / 2 }; }, text); if (!at) return false;
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [at] }); await page.waitForTimeout(1100); await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); return true;
+  }
+  /** 「填 X」：在看得到的第一個輸入框打字再按 Enter。沒存就離開會問、要先搜尋才進得去的，靠這個走到 */
+  async function fill(text) {
+    const box = await page.evaluateHandle(() => [...document.querySelectorAll("textarea,input:not([type]),input[type=text],input[type=search]")].find(e => window.__ui.inView(e) && window.__ui.onTop(e)) ?? null); if (!box.asElement()) return false;
+    await box.asElement().fill(text); await box.asElement().press("Enter"); return true;
+  }
   async function open(job, tap = text => page.evaluate(t => window.__ui.press(t), text)) {
     if (set !== job.set) await start(job.set);
     await size(shape[0]); await page.emulateMedia({ colorScheme: shape[1], reducedMotion: "reduce" });
     if (job.app === "worldbuilder" || job.app === "gallery") { await page.goto(`${base}/${job.app === "gallery" ? "ui-gallery" : "world-builder"}`); await page.waitForTimeout(2200); app = undefined; }
+    else if (job.app === "home") { await home(); await page.waitForTimeout(700); app = undefined; }
     // 這幾個離開後還留著，要重開網頁才是乾淨的；其他的換去別的 App 再回來就好
     else { const launch = id => page.evaluate(appId => window.dispatchEvent(new CustomEvent("open-app", { detail: { appId } })), id);
       if (app !== job.app || ["game", "xiaohongshu", "mapmode", "mixology"].includes(job.app)) await home(); else { await launch("focus"); await page.waitForTimeout(250); }
       await launch(job.app); await page.waitForTimeout(900); await notices(); app = job.app; }
-    for (const raw of job.path.split("/").filter(Boolean)) { const step = raw.replace(/\?$/, ""), optional = raw !== step; let ok = false; /* 尾巴有「?」＝有出現才按（提醒、待確認） */ for (let i = 0; i < (optional ? 1 : 4) && !(ok = await tap(step)); i++) await page.waitForTimeout(400); if (!ok && !optional) return `找不到「${step}」`; await page.waitForTimeout(600); }
+    for (const raw of job.path.split("/").filter(Boolean)) { const step = raw.replace(/\?$/, ""), optional = raw !== step; let ok = false; /* 尾巴有「?」＝有出現才按（提醒、待確認） */ for (let i = 0; i < (optional ? 1 : 4) && !(ok = step === "點一下中間" ? await page.touchscreen.tap(shape[0] / 2, HEIGHT / 2).then(() => true) : step.startsWith("填 ") ? await fill(step.slice(2)) : step.startsWith("按住 ") ? await grip(step.slice(3)) : step.startsWith("長按 ") ? await page.evaluate(t => window.__ui.hold(t), step.slice(3)) : await tap(step)); i++) await page.waitForTimeout(400); if (!ok && !optional) return `找不到「${step}」`; await page.waitForTimeout(600); }
     return "";
   }
   // 不用 page.screenshot：它會先把寬度改回 390
@@ -107,18 +122,48 @@ async function work(jobs, base, file) {
   }
   const hands = makeHands(() => page, { open: (id, where) => open({ app: id, path: where, set: "" }, touch), reload: async () => { await page.waitForTimeout(600); app = undefined; await home(); } });
   const touch = text => hands.touch(text);
+  /** 自己找路（--crawl）：從 pages.cjs 已經有的每一頁開始，把還沒按過的按鈕按一次，看到還沒驗收過的頁面、彈窗就記下怎麼走。找到的路徑自己貼回 pages.cjs */
+  async function crawl(row) {
+    const { list, shows } = require("./surfaces.cjs"), known = JSON.parse(fs.readFileSync(path.join(__dirname, "surfaces.json"), "utf8")), left = new Map(list().filter(x => known.missing.includes(x.id) && x.apps.includes(row.app)).map(x => [x.id, x]));
+    // 程式碼裡看得出「按哪顆會打開還沒看過的畫面」，第一輪每一頁只按那些；第二輪才把其他沒按過的每個名字按一次
+    const queue = [...APPS[row.app].paths], tried = new Set(queue.flatMap(p => p.split("/"))); row.crawled = []; let until = Date.now() + Number(value("minutes") ?? 6) * 60000;
+    const look = () => page.evaluate(() => ({ ...window.__ui.layout(), seen: window.__ui.surfaces() })), aims = label => [...left.values()].some(x => x.by?.some(t => label.includes(t)));
+    const later = []; let first = true;
+    while ((queue.length || first) && left.size && Date.now() < until) {
+      if (!queue.length) { first = false; until = Math.min(until, Date.now() + 90000); queue.push(...later); if (!queue.length) break; }
+      queue.sort((x, y) => aims(y.split("/").at(-1)) - aims(x.split("/").at(-1))); const where = queue.shift(), arrive = async () => await open({ app: row.app, path: where, set: row.set }) ? null : look();
+      let here = await arrive().catch(() => null), dirty = false; if (!here) continue;
+      if (first) later.push(where); const names = [...new Set(here.labels)].filter(x => aims(x) || !first && !tried.has(x)).sort((x, y) => aims(y) - aims(x));
+      for (const label of names) {
+        const key = aims(label) ? `${where}/${label}` : label; if (tried.has(key) || Date.now() > until) continue; tried.add(key);
+        try { if (dirty && !await arrive()) break; dirty = false; if (!await page.evaluate(t => window.__ui.press(t), label)) continue; await page.waitForTimeout(500); const next = await look(); dirty = next.labels.join() !== here.labels.join(); if (!dirty) continue;
+          const to = [where, label].filter(Boolean).join("/"), hit = [...left.values()].filter(x => shows(x, { app: row.app, seen: next.seen })); hit.forEach(x => left.delete(x.id));
+          if (hit.length) row.crawled.push({ path: to, found: hit.map(x => x.id) });
+          if (to.split("/").length < 6 && next.labels.some(x => !tried.has(x) || aims(x))) queue.push(to);
+        } catch { set = undefined; app = undefined; dirty = true; }
+      }
+      fs.writeFileSync(file, JSON.stringify([...results, row]));
+    }
+    row.rest = [...left.keys()];
+  }
   for (const job of jobs) {
-    const row = { ...job, found: [] }, sure = new Set();
+    const row = { ...job, found: [] }, sure = new Set(); const still = {};
     try {
+      if (flag("crawl")) { await crawl(row); results.push(row); fs.writeFileSync(file, JSON.stringify(results)); continue; }
+      if (job.flow !== undefined && flag("map")) continue;
       if (job.flow !== undefined) { shape = job.shape; try { await start(""); await FLOWS[job.flow].run(hands); } catch (error) { if (process.env.UI_AUDIT_SHOTS) await snap(path.join(process.env.UI_AUDIT_SHOTS, `操作失敗-${job.path.replace(/[/\s]/g, "_")}.jpg`)).catch(() => {}); throw error; } finally { shape = [390, "light"]; } set = undefined; results.push(row); fs.writeFileSync(file, JSON.stringify(results)); continue; }
       const missing = await open(job); if (missing) { row.error = missing; results.push(row); continue; }
+      row.seen = await page.evaluate(() => window.__ui.surfaces());
+      if (flag("map")) { results.push(row); fs.writeFileSync(file, JSON.stringify(results)); continue; } // 只對路徑走不走得到、看到哪些畫面，不量
       for (const [width, scheme] of COMBOS) {
         await size(width); await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" }); await page.waitForTimeout(220);
         const combo = `${width}${scheme === "dark" ? "深" : "淺"}`, seen = new Set();
+        const now = await page.evaluate(() => window.__ui.geometry()); if (scheme === "light") still[width] = now; else { let hits = compareSchemes(still[width], now); if (hits.length) { /* 排到一半量到的不算：原地換回淺色、再換深色，各重量一次，兩次都不同才算 */ const redo = async mode => { await page.emulateMedia({ colorScheme: mode, reducedMotion: "reduce" }); await page.waitForTimeout(600); return page.evaluate(() => window.__ui.geometry()); }; const pale = await redo("light"), again = new Set(compareSchemes(pale, await redo("dark")).map(h => h.at + h.value)); hits = hits.filter(h => again.has(h.at + h.value)); } row.found.push(...hits.map(h => ({ ...h, combo }))); }
         for (let i = 0; i < 4; i++) {
           if (!await page.evaluate(n => window.__ui.scrollTo(n), i) && i) break;
           if (i) await page.waitForTimeout(110);
           if (process.env.UI_AUDIT_SHOTS) await snap(path.join(process.env.UI_AUDIT_SHOTS, `${job.app}-${job.set || "一般"}-${job.path.replace(/[/\s]/g, "_") || "首頁"}-${width}${scheme[0]}${i || ""}.jpg`));
+          if (!SYSTEM.includes(job.app) && job.app !== "gallery") (row.own ??= []).push(...(await page.evaluate(() => window.__ui.ownRoles())).map(item => ({ ...item, combo })));
           if (SYSTEM.includes(job.app)) (row.roles ??= []).push(...(await page.evaluate(() => window.__ui.roles())).map(item => ({ ...item, combo })));
           if (flag("roles")) continue;
           const look = async () => [...(await ink()).flatMap(judge), ...(await page.evaluate(() => window.__ui.rules())).map(x => ({ ...x, kind: "fail" }))];
@@ -175,9 +220,28 @@ function compareRoles(rows) {
   }
 }
 
+/** 有自己風格的 App：跟自己大多數頁面比。字型、粗細不同是用錯字，算失敗；字級、高度、圓角可能是刻意的，交給人看 */
+function compareOwn(rows) {
+  const count = new Map(), all = rows.flatMap(row => (row.own ?? []).map(item => ({ row, ...item }))), id = (row, role, combo, key) => `${row.app}|${role}|${combo}|${key}`;
+  for (const { row, role, combo, look } of all) for (const [key, v] of Object.entries(look)) { const n = count.get(id(row, role, combo, key)) ?? new Map(); n.set(v, (n.get(v) ?? 0) + 1); count.set(id(row, role, combo, key), n); }
+  for (const { row, role, combo, look, name, at } of all) { const off = { fail: [], look: [] };
+    for (const [key, v] of Object.entries(look)) { const list = [...count.get(id(row, role, combo, key))].sort((a, b) => b[1] - a[1]), total = list.reduce((n, x) => n + x[1], 0), [usual, n] = list[0]; if (total < 4 || n < total * .6 || (typeof v === "number" ? Math.abs(v - usual) <= 1 : v === usual)) continue; off[/字型|粗細/.test(key) ? "fail" : "look"].push(`${key} ${v}，這個 App 其他頁是 ${usual}`); }
+    for (const kind of ["fail", "look"]) if (off[kind].length) row.found.push({ kind, rule: "同一個 App 不同樣", name: `${role}「${name}」`, at, value: off[kind].join("；"), combo }); }
+}
+/** 同一個寬度、同一份資料、同一個狀態換深淺色：字的起點、控制項的位置大小、卡片內距都不能變。上一層整塊移了就只報那一塊 */
+function compareSchemes(light, dark) {
+  const moved = new Map(), out = [];
+  for (const [id, a] of Object.entries(light)) { const b = dark[id]; if (!b || a.text !== b.text) continue;
+    const d = { 左右: b.x - a.x, 上下: b.y - a.y, 寬: (b.w ?? 0) - (a.w ?? 0), 高: (b.h ?? 0) - (a.h ?? 0), 左內距: (b.pl ?? 0) - (a.pl ?? 0), 右內距: (b.pr ?? 0) - (a.pr ?? 0), 行數: (b.rows ?? 0) - (a.rows ?? 0) }, off = Object.entries(d).filter(([, n]) => Math.abs(n) > 1); if (!off.length) continue;
+    moved.set(id, d); const up = [...moved.keys()].find(k => k !== id && id.startsWith(`${k}>`)), same = up && Object.entries(d).every(([k, n]) => Math.abs(n - (/左右|上下/.test(k) ? moved.get(up)[k] : 0)) <= 1); if (same) continue;
+    const twin = out.find(x => x.d.左右 === d.左右 && Math.abs(x.d.上下 - d.上下) < .6 && Object.keys(d).every(k => /左右|上下/.test(k) || Math.abs(d[k]) <= 1)); if (twin) { twin.more++; continue; } // 上面多高一截，下面全部跟著往下：只報第一個
+    out.push({ d, more: 0, kind: "fail", rule: "深淺排版不同", name: a.name, at: a.at, value: off.map(([k, n]) => `${k} ${n > 0 ? "+" : ""}${n.toFixed(1)}`).join("；") }); }
+  return out.map(({ d, more, ...hit }) => hit);
+}
+
 // ── 報告 ──
 function report(rows) {
-  compareRoles(rows);
+  compareRoles(rows); compareOwn(rows);
   const groups = new Map(), errors = rows.filter(row => row.error && row.flow === undefined), flows = rows.filter(row => row.flow !== undefined), broken = flows.filter(row => row.error);
   for (const row of rows) for (const hit of row.found) { const kind = KEEP_OUT.some(re => re.test(hit.at)) ? "keep" : agreed(row.app, hit) ? "seen" : hit.kind, key = `${kind}|${hit.rule}|${row.app}|${hit.at}`; const g = groups.get(key) ?? { kind, rule: hit.rule, app: row.app, at: hit.at, names: new Set(), pages: new Set(), combos: new Set(), value: hit.value }; g.names.add(hit.name); g.pages.add(`${row.set ? `[${row.set}] ` : ""}${row.path || "首頁"}`); g.combos.add(hit.combo); groups.set(key, g); }
   const some = (set, n) => [...set].slice(0, n).join("、") + (set.size > n ? ` 等 ${set.size} 處` : "");
@@ -201,7 +265,7 @@ async function main() {
   try {
     if (!base) {
       if (fs.existsSync(PREVIEW)) throw new Error("app/qa-preview 已經在了，先確認是不是上次留下來的再刪");
-      fs.mkdirSync(PREVIEW); placed = true; fs.copyFileSync(path.join(ROOT, "scripts/qa/seed-page.tsx"), path.join(PREVIEW, "page.tsx"));
+      fs.mkdirSync(PREVIEW); placed = true; fs.copyFileSync(path.join(ROOT, "scripts/qa/seed-page.tsx"), path.join(PREVIEW, "page.tsx")); fs.writeFileSync(path.join(PREVIEW, "samples.json"), JSON.stringify(require("./sample.cjs").all()));
       console.log("打包中…"); await run("npm", ["run", "build"], env);
       const port = value("port") ?? "3420"; base = `http://localhost:${port}`;
       server = spawn(process.execPath, [path.join(ROOT, "node_modules/next/dist/bin/next"), "start", "-p", port], { cwd: ROOT, stdio: "ignore", env: { ...process.env, ...env } });
@@ -214,10 +278,10 @@ async function main() {
     for (const pack of chunks) parts.sort((a, b) => a.length - b.length)[0].push(...pack);
     for (const part of parts) part.sort((a, b) => a.set.localeCompare(b.set));
     const rows = (await Promise.all(parts.filter(p => p.length).map(async part => { const id = ++k, input = path.join(OUT, `ui-part-${id}.in.json`), file = path.join(OUT, `ui-part-${id}.json`); fs.writeFileSync(input, JSON.stringify(part)); fs.writeFileSync(file, "[]");
-      await new Promise(done => spawn(process.execPath, [__filename, "--work", input, "--url", base, "--out", file, ...(flag("roles") ? ["--roles"] : [])], { stdio: "inherit", env: process.env }).on("exit", done));
+      await new Promise(done => spawn(process.execPath, [__filename, "--work", input, "--url", base, "--out", file, ...["roles", "crawl", "map"].filter(flag).map(key => `--${key}`), ...(value("minutes") ? ["--minutes", value("minutes")] : [])], { stdio: "inherit", env: process.env }).on("exit", done));
       const got = JSON.parse(fs.readFileSync(file, "utf8")); for (const job of part) if (!got.some(row => row.app === job.app && row.path === job.path && row.set === job.set)) got.push({ ...job, found: [], error: "沒有跑完" }); fs.rmSync(input); fs.rmSync(file); return got; }))).flat();
-    const { text, bad } = report(rows); fs.writeFileSync(path.join(OUT, "ui-audit.md"), text); fs.writeFileSync(path.join(OUT, "ui-audit.json"), JSON.stringify(rows)); console.log(flag("full") ? text : text.split("## 要人看")[0]); return bad ? 1 : 0;
+    if (flag("record")) require("./surfaces.cjs").record(rows); const { text, bad } = report(rows); fs.writeFileSync(path.join(OUT, "ui-audit.md"), text); fs.writeFileSync(path.join(OUT, "ui-audit.json"), JSON.stringify(rows)); console.log(flag("full") ? text : text.split("## 要人看")[0]); return bad ? 1 : 0;
   } finally { server?.kill(); if (placed) { fs.rmSync(PREVIEW, { recursive: true, force: true }); for (const [file, text] of kept) fs.writeFileSync(file, text); } }
 }
-module.exports = { appsTouching, judge, measureInk, report, plan, LIMIT };
+module.exports = { compareOwn, reachable, compareSchemes, appsTouching, judge, measureInk, report, plan, LIMIT };
 if (require.main === module) (value("work") ? work(JSON.parse(fs.readFileSync(value("work"), "utf8")), value("url"), value("out")).then(() => 0) : main()).then(code => process.exit(code), error => { console.error(error); process.exit(2); });

@@ -41,6 +41,8 @@
     return null;
   };
   const press = text => { const el = find(text); if (!el) return false; el.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, view: window })); return true; };
+  /** 長按（電腦上是右鍵）：訊息、便籤這種要長按才有選單的 */
+  const hold = text => { const el = [...document.querySelectorAll("body *")].filter(e => shown(e) && rect(e).width > 2 && name(e).includes(text)).at(-1); if (!el) return false; reveal(el); const r = rect(el); el.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, view: window, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 })); return true; };
   const scrollTo = i => { const e = mainScroller(); if (!e) return false; e.style.scrollBehavior = "auto"; const before = e.scrollTop; e.scrollTop = i * e.clientHeight * .8; return i === 0 || Math.abs(e.scrollTop - before) > 60; };
 
   // ── 量墨色：同一個畫面拍兩次，第二次把字和圖示藏起來，差別就是墨 ──
@@ -115,6 +117,12 @@
   const controls = () => [...document.querySelectorAll(CTL)].filter(e => !e.parentElement?.closest(CTL) || e.matches("[role=switch]"));
   const isSwitch = e => e.matches("[role=switch]");
   const isDelete = e => /^(刪除|移除|清空)/.test(name(e));
+  /** 從中心沿一個方向，連續按得到自己的有多長。透明範圍可以偏一邊（旁邊有別顆時往外讓），但連起來要有 44 */
+  const run = (el, dx, dy) => {
+    const r = rect(el), cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2; let n = 0;
+    for (const k of [-1, 1]) for (let i = 1; i <= TAP; i++) { const t = at(cx + dx * k * i, cy + dy * k * i); if (!t || (t !== el && !el.contains(t) && t.closest(CTL) !== el)) break; n++; }
+    return n + 1;
+  };
   /** 按得到的範圍：從中心往四個方向點 22px 都要點到自己 */
   const reach = el => {
     const r = rect(el), cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2, half = TAP / 2 - .5, miss = [];
@@ -126,6 +134,7 @@
       const label = t.closest("label"); if (label && label.contains(el)) continue;
       const other = t.closest(CTL); miss.push(other && !other.contains(el) ? `${side}→${name(other).slice(0, 8) || tag(other)}` : side);
     }
+    if (miss.length && run(el, 1, 0) >= TAP - 1 && run(el, 0, 1) >= TAP - 1) return [];
     return miss;
   };
   // 聊天室捲到最頂：第一個看得到字的東西，離標題列（含往下淡出那一截、外掛條、「先收著」橫幅）還有多少。負的就是被切到。
@@ -188,7 +197,7 @@
       if (gaps.length > 1 && spread(gaps) > 2 && !/space|around|evenly/.test(s.justifyContent)) add("間距不平均", el, `${label} ${px(gaps)}`);
       if (gaps.some(g => g < -1)) add("重疊", el, `${label} ${px(gaps)}`);
     }
-    return [...out, ...rowRules()];
+    return [...out, ...rowRules(), ...padRules()];
   };
   // ── 一整列的左右留白、同一行字的高低 ──
   /** 圖示畫出來的線（不是 24 格的外框） */
@@ -255,15 +264,82 @@
       const c = content(el), side = Math.min(c.l - r.left, r.right - c.r), pad = innerWidth <= 360 && el.matches(".flex-1,.w-full") ? 8 : px(large ? "--btn-large-pad" : "--btn-small-pad"); /* 窄手機平分一排的按鈕至少留 8（components.css 的 .ui-btn） */ if (el.innerText.trim() && c.r > c.l && side < pad - 1) look.內距 = Math.round(side); /* 字離邊緣看起來有多遠；撐滿一整列的按鈕兩邊本來就空 */ Object.assign(want, { 高: h, 圓角: h / 2, 內距: pad }); if (rowsOf(el) > 1) { delete look.高; delete look.圓角; } }
     return { role, name: name(el).slice(0, 16), at: where(el), look, want };
   }));
+  /** 有自己美術風格的 App：不拿系統的標準比，只看它自己各頁的標題、彈窗標題、按鈕是不是同一種字、同一種粗細、同一種高度 */
+  const ownRoles = () => {
+    const out = [], put = (role, el, extra = {}) => { if (!inView(el) || !onTop(el) || el.ownerSVGElement || el.closest(SMALL) || !el.innerText?.trim()) return; const deep = [...el.querySelectorAll("span,strong,b,em")].find(c => c.innerText.trim() === el.innerText.trim()) ?? el, s = getComputedStyle(deep), r = rect(el);
+      out.push({ role, name: name(el).slice(0, 16), at: where(el), look: { 字級: round(parseFloat(s.fontSize)), 粗細: s.fontWeight, 字型: s.fontFamily.split(",")[0].replace(/["']/g, ""), ...extra(r, getComputedStyle(el)) } }); };
+    const size = () => ({}), frame = (r, s) => ({ 高: Math.round(r.height), 圓角: Math.round(Math.min(parseFloat(s.borderRadius) || 0, r.height / 2)) });
+    for (const el of document.querySelectorAll(".page-title,.page-header h1")) put("頁面標題", el, size);
+    for (const el of document.querySelectorAll("[role=dialog] :is(h1,h2,h3),.modal-title")) put("彈窗標題", el, size);
+    for (const el of document.querySelectorAll("[role=dialog] footer button,.modal-footer button")) put("彈窗按鈕", el, frame);
+    return out;
+  };
   /** 這一頁長什麼樣（有哪些元件、標題）和可以按的東西。找路和對覆蓋清單用。同一種元件最多列 14 顆，資料列不會列到爆 */
   const layout = () => {
     const parts = new Set(), labels = [], seen = {};
     for (const e of document.querySelectorAll(".phone-app-pane *, .modal-overlay *, .binding-sheet *, [role=dialog] *, .chat-room-wrapper *")) if (!e.ownerSVGElement && shown(e) && rect(e).width > 2) parts.add(tag(e));
     for (const e of document.querySelectorAll(".page-title,.modal-title,[role=dialog] h1,[role=dialog] h2,[role=dialog] h3,header h1,header h2")) if (inView(e) && name(e)) parts.add(`標題：${name(e).slice(0, 30)}`);
     const layer = [...document.querySelectorAll(".modal-overlay,[role=dialog]")].filter(inView).at(-1) ?? document;
-    for (const e of layer.querySelectorAll("*")) { if (!(e.matches(CTL) || clickable(e)) || e.disabled || !shown(e) || rect(e).width < 3 || e.matches("[role=switch],input,textarea,select,.ui-btn-danger,.page-back-btn")) continue;
+    for (const e of layer.querySelectorAll("*")) { if (!(e.matches(CTL) || clickable(e)) || e.disabled || !shown(e) || rect(e).width < 3 || e.matches("[role=switch],input,textarea,select,.modal-dialog .ui-btn-danger,.page-back-btn")) continue;
       const said = name(e).split("/")[0].slice(0, 30).trim(), kind = where(e); if (!said || labels.includes(said) || /^(返回|關閉|取消|上一頁)$/.test(said)) continue; if ((seen[kind] = (seen[kind] ?? 0) + 1) > 14) continue; labels.push(said); }
     return { parts: [...parts], labels };
   };
-  window.__ui = { roles, layout, reveal, name, find, press, scrollTo, prepare, restore, boxes, rules, roomTop, inView, onTop, visible: sel => [...document.querySelectorAll(sel)].filter(e => inView(e) && onTop(e)).map(name) };
+  // ── 卡片和沒有底的列：照用途看內容離邊多遠 ──
+  /** 一塊裡面畫得出來的東西佔到哪裡：字的行框、圖示的線、有框的小塊、輸入框 */
+  const extent = el => {
+    const q = { l: 1e9, r: -1e9, t: 1e9, b: -1e9, last: null }, put = (a, node) => { if (a.right - a.left < .5 || a.bottom - a.top < .5) return; q.l = Math.min(q.l, a.left); q.t = Math.min(q.t, a.top); q.b = Math.max(q.b, a.bottom); if (a.right > q.r) { q.r = a.right; q.last = node; } };
+    const inside = e => { for (let p = e; p && p !== el; p = p.parentElement) if (/absolute|fixed|sticky/.test(getComputedStyle(p).position)) return false; return true; };
+    for (const svg of el.querySelectorAll("svg")) if (shown(svg) && inside(svg)) put(drawn(svg), svg);
+    for (const e of el.querySelectorAll("*")) if (!e.ownerSVGElement && e.tagName !== "svg" && shown(e) && inside(e) && (e.matches("img,input,textarea,select,video,canvas,iframe") || framed(getComputedStyle(e)) && !(rect(e).height < 2))) put(rect(e), e);
+    const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let node; while ((node = walk.nextNode())) if (node.data.trim() && shown(node.parentElement) && inside(node.parentElement)) { const range = document.createRange(); range.selectNodeContents(node); for (const a of range.getClientRects()) put(a, node.parentElement); }
+    return q.last ? q : null;
+  };
+  /** 卡片：有底或有框、比一顆按鈕大的一塊。列：照左右排、從最左排到最右的一行（有沒有底、裡面有沒有輸入框都算） */
+  const cards = () => [...document.querySelectorAll("body *")].filter(e => { if (e.ownerSVGElement || e.matches("input,textarea,select,img,button,[role=button],[role=switch]") || !shown(e) || e.closest(SMALL)) return false; const r = rect(e); return r.width > innerWidth * .5 && r.width < innerWidth - 4 && r.height > 48 && r.left >= 0 && r.right <= innerWidth && framed(getComputedStyle(e)); });
+  const padRules = () => {
+    const out = [], add = (rule, el, value) => out.push({ rule, name: name(el).slice(0, 24) || tag(el), at: where(el), value });
+    const veil = [...document.querySelectorAll(".modal-overlay,[role=dialog]")].filter(inView).at(-1); // 有彈窗蓋著就只看彈窗裡的
+    for (const card of cards()) {
+      const r = rect(card); if (veil && !veil.contains(card) && !card.contains(veil) || !inView(card) || card.scrollHeight > card.clientHeight + 2 || scrollParent(card, "X")) continue;
+      const q = extent(card); if (!q) continue;
+      const top = q.t - r.top, bottom = r.bottom - q.b, left = q.l - r.left, right = r.right - q.r, edge = card.querySelector("img,canvas,video") || getComputedStyle(card).backgroundImage.includes("url(");
+      // 上下：卡片裡第一樣東西離上緣、最後一樣離下緣要差不多；照片卡、自己固定高度的版面另外看
+      if (!edge && r.height < 420 && top > 0 && bottom > 0 && Math.abs(top - bottom) > 8 && Math.min(top, bottom) < 30) add("卡片上下留白不一", card, `上 ${top.toFixed(0)} 下 ${bottom.toFixed(0)}`);
+      if (!edge && Math.min(left, right) < 5 && left > -1 && right > -1 && Math.max(left, right) > 8) add("貼到卡片邊", card, `左 ${left.toFixed(0)} 右 ${right.toFixed(0)}`);
+      // 同一張卡裡一列一列：字的起點、右邊控制項的右緣要切齊
+      const rows = [...card.querySelectorAll("*")].filter(e => !e.ownerSVGElement && shown(e) && /flex|grid/.test(getComputedStyle(e).display) && getComputedStyle(e).flexDirection !== "column" && rect(e).width > r.width * .7 && rect(e).height >= 28 && rect(e).height < 120 && !/absolute/.test(getComputedStyle(e).position)).filter((e, _, all) => !all.some(o => o !== e && o.contains(e)));
+      const spans = rows.map(e => ({ e, q: extent(e) })).filter(x => x.q && !scrollParent(x.q.last, "X"));
+      // 同一種才比（圖示跟圖示、有框的跟有框的、字跟字）；圖示形狀不同，左緣看外框
+      const kind = e => e.matches("svg") ? "圖示" : e.closest("[role=switch]") || framed(getComputedStyle(e)) || e.matches("input,textarea,select,img") ? "有框的" : "字";
+      const head = e => [...e.querySelectorAll("svg,img")].filter(shown).sort((m, n) => rect(m).left - rect(n).left)[0];
+      const odd = (list, rule) => { for (const group of Object.values(Object.groupBy(list, x => x.kind))) { if (group.length < 3) continue; const sorted = group.map(x => x.at).sort((a, b) => a - b), mid = sorted[sorted.length >> 1]; if (group.filter(o => Math.abs(o.at - mid) < 1).length < group.length * .6) continue; for (const x of group) { const d = Math.abs(x.at - mid); if (d > 2 && d < 16) add(rule, x.e, `跟同一張卡其他列差 左右 ${d.toFixed(1)}`); } } };
+      odd(spans.map(({ e, q }) => { const icon = head(e), at = icon && rect(icon).left < q.l + 8 ? rect(icon).left : q.l; return { e, at, kind: at === q.l && !icon ? "字" : icon && at === rect(icon).left ? "圖示" : "字" }; }), "同卡左緣不齊");
+      odd(spans.filter(x => x.q.last.closest(`${CTL},[role=switch],select`) || r.right - x.q.r < 40).map(({ e, q }) => ({ e, at: q.r, kind: kind(q.last) })), "同卡右緣不齊");
+    }
+    return out;
+  };
+  /** 換深淺色時每樣東西應該待在原地：記下看得到的字、控制項、卡片在哪、多大（ui-audit.cjs 拿兩份來比） */
+  const geometry = () => {
+    const out = {}, main = [...document.querySelectorAll("*")].find(e => e.scrollTop > 0), down = e => main?.contains(e) && main !== e ? main.scrollTop : 0; let n = 0;
+    const path = e => { const bits = []; for (let p = e; p && p !== document.body; p = p.parentElement) bits.push(`${p.tagName}${[...p.parentElement.children].filter(k => !k.matches("style,script")).indexOf(p)}`); return bits.reverse().join(">"); };
+    for (const e of document.querySelectorAll("body *")) {
+      if (n > 1500) break; if (e.ownerSVGElement || e.matches("style,script") || !shown(e) || e.closest(SMALL)) continue;
+      const own = [...e.childNodes].filter(c => c.nodeType === 3 && c.data.trim()), box = e.matches(CTL) || e.matches("input,select,textarea,svg") || framed(getComputedStyle(e)) && rect(e).height > 20; if (!own.length && !box) continue;
+      const r = rect(e); if (r.width < 2 || r.height < 2 || r.bottom < 0 || r.top > innerHeight * 3) continue; n++;
+      const item = { at: where(e), name: name(e).slice(0, 20) || tag(e), y: r.top + down(e), x: r.left };
+      if (own.length) { const range = document.createRange(); range.selectNodeContents(own[0]); const a = range.getClientRects()[0]; if (a) { item.x = a.left; item.y = (a.top + a.bottom) / 2 + down(e); item.text = own[0].data.trim().slice(0, 40); item.rows = rowsOf(e); } }
+      if (box) { const s = getComputedStyle(e); Object.assign(item, { w: r.width, h: r.height, pl: parseFloat(s.paddingLeft) + parseFloat(s.borderLeftWidth), pr: parseFloat(s.paddingRight) + parseFloat(s.borderRightWidth) }); }
+      out[path(e)] = item;
+    }
+    return out;
+  };
+  /** 現在看到的是哪些畫面：頁面標題、彈窗裡的字、樣式名稱（surfaces.cjs 拿來對覆蓋清單） */
+  const surfaces = () => {
+    const lines = e => [e.getAttribute("aria-label"), ...[...e.querySelectorAll("[aria-label]")].map(k => k.getAttribute("aria-label")), ...(e.innerText || "").split("\n")].map(t => (t ?? "").trim()).filter(t => t && t.length < 60);
+    // 沒標 role 的自製彈層也算（和 surfaces.cjs 從程式碼找的同一種名字）
+    const layer = e => e.matches("[role=dialog],[role=alertdialog],[role=menu],.binding-sheet") || String(e.className).split(/\s+/).some(c => /^[a-z]+-[\w-]*(overlay|drawer|modal|popover)$/.test(c) && !/toast/.test(c));
+    const dialogs = [...document.querySelectorAll("[role],[class*=overlay],[class*=drawer],[class*=modal],[class*=popover],.binding-sheet")].filter(e => layer(e) && inView(e)), shells = [...document.querySelectorAll(".page-shell,.phone-app-pane,.chat-room-wrapper")].filter(shown);
+    return { pages: [...new Set(shells.flatMap(e => [...e.querySelectorAll(".page-title,h1,h2,header")].filter(inView).flatMap(lines)))].slice(0, 60), dialogs: [...new Set(dialogs.flatMap(lines))].slice(0, 160), classes: [...new Set([...document.querySelectorAll("[class]")].filter(e => !e.ownerSVGElement && inView(e)).flatMap(e => String(e.className).split(/\s+/)))].filter(c => /^[a-z]+-[\w-]+$/.test(c)).slice(0, 400) };
+  };
+  window.__ui = { roles, ownRoles, layout, geometry, surfaces, reveal, name, find, press, hold, scrollTo, prepare, restore, boxes, rules, roomTop, inView, onTop, visible: sel => [...document.querySelectorAll(sel)].filter(e => inView(e) && onTop(e)).map(name) };
 })();
