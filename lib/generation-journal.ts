@@ -2,6 +2,7 @@
 // 已經收到的字和她剛寫的內容還在，下次開啟接回來。不會自動重送（API 按次計費）。
 // 放 localStorage：頁面要關的那一刻只有它寫得進去；收完就刪，平常是空的。
 
+import type { ReplyLimit } from "./reply-limit";
 import { claimAcrossTabs } from "./generation-runs";
 
 const JOURNAL_PREFIX = "float_generation_journal_v1:";
@@ -28,7 +29,7 @@ export type GenerationJournalEntry = {
     /** 他自己主動傳的（追問、定時）：一個字都沒收到就不用提 */
     background?: boolean;
     /** 整輪收完才開始一則則出現的（追發、主動傳）：這幾則是哪一批、誰說的 */
-    batch?: { id: string; senderCharacterId?: string; senderName?: string; followUpIndex?: number; proactiveId?: string };
+    batch?: { id: string; senderCharacterId?: string; senderName?: string; followUpIndex?: number; proactiveId?: string; only?: ReplyLimit };
 };
 
 type LiveJournal = { entry: GenerationJournalEntry; dirty: boolean; wroteAt: number };

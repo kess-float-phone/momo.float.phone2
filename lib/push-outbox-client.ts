@@ -369,7 +369,7 @@ async function consumeServerOutboxPass(options?: ConsumeOptions): Promise<void> 
                         }
                         : undefined;
                     noteSaidWakeCame(entry.trigger_key);
-                    // 隨機找你說好一次只用 1 次：只收文字，也不接著排追問
+                    // 隨機找你：只收打字的和最多一張照片，也不接著排追問
                     const random = meta.appTags?.includes("random_visit") === true;
                     const { hasVisible, newCount, stateValues } = await parseAndSaveResponse(
                         text,
@@ -377,7 +377,7 @@ async function consumeServerOutboxPass(options?: ConsumeOptions): Promise<void> 
                         meta.prevCount ?? 0,
                         followUpIndex,
                         seenByCloud(existingMessages, typeof meta.armAt === "string" ? meta.armAt : entry.created_at),
-                        { silent: options?.silent !== false, responseBatchId, proactiveId: cloudProactiveId(entry), ...(random ? { wordsOnly: true } : {}), ...(shortcutMarker ? { shortcutMarker } : {}) },
+                        { silent: options?.silent !== false, responseBatchId, proactiveId: cloudProactiveId(entry), ...(random ? { only: "photo" as const } : {}), ...(shortcutMarker ? { shortcutMarker } : {}) },
                     );
                     settleSessionMemory(sessionId);
                     if (hasVisible && newCount < 10 && !random) scheduleFollowUp(sessionId, newCount, stateValues);
