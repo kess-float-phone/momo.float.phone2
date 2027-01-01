@@ -7,6 +7,7 @@ import path from "node:path";
 import { JOBS, verdict } from "./final.mjs";
 import { gaps, problemsOf, runPart, share, testFiles } from "./tests.mjs";
 import { compare as compareArch } from "./arch.mjs";
+import { verdict as verdictNews } from "./news.mjs";
 import { agreed, bansIn, clashes, compare, leaks, senders, siteGaps } from "./prompts.mjs";
 import { FORM, LINES, WHY, approval, changedFiles, fingerprint, git, judge, missingLines, needsReview, onlyShrinks, readReview } from "./review.mjs";
 
@@ -172,4 +173,22 @@ test("流程檔不用 pull_request_target：公開倉庫預設不讓它跑，用
   const dir = path.join(ROOT, ".github/workflows"), text = file => fs.readFileSync(path.join(dir, file), "utf8").replace(/^\s*#.*$/gm, "");
   for (const file of fs.readdirSync(dir)) assert.doesNotMatch(text(file), /pull_request_target/, file);
   const start = text("review-start.yml").match(/^name: (.+)$/m)[1]; assert.ok(text("check-review.yml").includes(`workflows: [${start}]`), "check-review 等的名字要對得上");
+});
+
+test("更新內容：改到看得到的卻沒寫就擋；寫了新的一版、只改註解、說明寫了「無（原因）」才過", async () => {
+  const old = JSON.stringify([{ version: "2027.01.02.9", date: "2027-01-02", lines: ["舊的"] }]), add = (version, more = {}) => JSON.stringify([{ version, date: "2027-01-03", lines: ["新的"], ...more }, ...JSON.parse(old)]);
+  const page = { path: "components/a.tsx", before: "const a = 1;", after: "const a = 2;" };
+  const run = (files, after = old, body = "") => verdictNews({ files, before: old, after, readBody: async () => body }).then(result => result.ok);
+  assert.equal(await run([page]), false);
+  for (const path of ["lib/a.ts", "styles/a.css", "app/page.tsx", "public/a.svg"]) assert.equal(await run([{ ...page, path }]), false, path);
+  assert.equal(await run([{ path: "components/b.tsx", before: "", after: "新檔" }]), false); assert.equal(await run([{ path: "components/b.tsx", before: "舊檔", after: "" }]), false, "拿掉東西也要寫");
+  assert.equal(await run([page], add("2027.01.02.10")), true, "版本照數字比");
+  for (const [why, after] of [["版本沒有比較新", add("2027.01.02.8")], ["同一版", add("2027.01.02.9")], ["沒寫日期", add("2027.01.03.1", { date: undefined })], ["沒有內容", add("2027.01.03.1", { lines: [" "] })], ["只改舊的", old.replace("舊的", "改過")]]) assert.equal(await run([page], after), false, why);
+  assert.equal(await run([{ ...page, after: "// 說明\nconst a  = 1; /* 好 */" }]), true, "只改註解");
+  assert.equal(await run([{ path: "components/a.tsx", before: 'const t = "image/*", a = 1; /* 好 */', after: 'const t = "image/*", a = 2; /* 好 */' }]), false, "字串裡的 /* 不是註解");
+  for (const path of ["tests/memory/a.test.ts", "docs/a.md", "scripts/qa/a.mjs", ".github/workflows/a.yml"]) assert.equal(await run([{ ...page, path }]), true, path);
+  for (const body of ["- 使用者看得到的改變：無（搬檔案，畫面一樣）", "- **使用者看得到的改變**：無，只改型別"]) assert.equal(await run([page], old, body), true, body);
+  for (const body of ["", "- 使用者看得到的改變：", "- 使用者看得到的改變：無", "- 使用者看得到的改變：無（）", "- 使用者看得到的改變：按鈕變大", "<!-- 使用者看得到的改變：無（範例文字） -->"]) assert.equal(await run([page], old, body), false, body);
+  const flow = fs.readFileSync(path.join(ROOT, ".github/workflows/check-all.yml"), "utf8");
+  assert.match(flow, /node scripts\/qa\/gate\/news\.mjs/, "check-all 真的有跑");
 });
