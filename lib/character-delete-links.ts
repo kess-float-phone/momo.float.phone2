@@ -4,12 +4,14 @@ import { loadCharLanguage, saveCharLanguage } from "./char-language";
 import { forgetCharacterView } from "./character-view";
 import { clearFeelingAftermath } from "./feeling-aftermath";
 import { loadDiaryEntryTimerSettings, saveDiaryEntryTimerSettings } from "./diary-entry-storage";
+import { revokeCharacterJobs } from "./cloud-jobs";
 import { clearUnproven } from "./memory-proof";
 import { loadIdleReconnectRules, removeIdleReconnectRule } from "./idle-reconnect-storage";
 import { loadMenstrualConfig, saveMenstrualConfig } from "./menstrual-storage";
 import { loadBindingConfig, saveBindingConfig } from "./settings-storage";
 
 export function clearDeletedCharacterRules(characterId: string): void {
+  void revokeCharacterJobs(characterId); // 雲端排好的也撤掉
   clearUnproven(characterId);
   forgetCharacterView(characterId);
   clearFeelingAftermath(characterId);

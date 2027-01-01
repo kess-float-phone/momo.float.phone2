@@ -79,12 +79,25 @@ function rerankHeaders(config: ApiConfig, baseUrl: string): Record<string, strin
     return headers;
 }
 
+/** 同一句話、同一批記憶剛排過就用那次的結果：回覆和替雲端準備主動訊息常常問一樣的，不多花一次 */
+const recent = new Map<string, Promise<Map<number, number> | null>>();
+const KEEP_RECENT = 6;
+export function requestRerank(config: ApiConfig, query: string, documents: string[], timeoutMs = RERANK_TIMEOUT_MS): Promise<Map<number, number> | null> {
+    const key = JSON.stringify([config.id, config.defaultModel, query, documents]), known = recent.get(key);
+    if (known) return known;
+    const asked = askRerank(config, query, documents, timeoutMs);
+    recent.set(key, asked);
+    if (recent.size > KEEP_RECENT) recent.delete(recent.keys().next().value!);
+    void asked.then(scores => { if (!scores && recent.get(key) === asked) recent.delete(key); });
+    return asked;
+}
+
 /** 呼叫重排序 API；任何失敗都回傳 null。 */
-export async function requestRerank(
+async function askRerank(
     config: ApiConfig,
     query: string,
     documents: string[],
-    timeoutMs = RERANK_TIMEOUT_MS,
+    timeoutMs: number,
 ): Promise<Map<number, number> | null> {
     if (!isRerankReady(config) || !query.trim() || documents.length === 0) return null;
     const baseUrl = determineBaseUrl(config);

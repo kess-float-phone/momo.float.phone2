@@ -153,11 +153,12 @@ test("外掛：啟動到一半停用就真的停；全部清空後重裝，不�
     assert.deepEqual([plugins.readChatPluginData("abc"), plugins.buildChatPluginPromptFragments("s")], [{}, ""]);
 });
 
+const mem = () => { const box = new Map<string, string>(); return { kvGet: (key: string) => box.get(key) ?? null, kvSet: (key: string, value: string) => void box.set(key, value), registerKvMigration() {} }; };
 test("定時和冷場：換新的、改安靜時段、組到一半刪掉，雲端都不會留下舊的預約", async () => {
     const jobs = new Set<string>(), now = Date.now();
     let gate = Promise.resolve(), quiet = false;
     const session = { id: "s", contactId: "c" };
-    const push = mountFile("lib/push-bailout-client.ts", "", {
+    const mods: Record<string, unknown> = {
         "./push-client": { hasAccountPushSubscription: async () => true, peekAccountPushSubscribed: () => true, loadPushQuietHours: () => "", isWithinPushQuietHours: () => quiet }, "./timed-wake-storage": timed, "./idle-reconnect-storage": idle,
         "./auto-api-pause": { isAutoApiPaused: () => false }, "./push-cloud-cap": { cloudGenerationLimits: () => ({}) }, "./plan-wakes": { wakeIntentText: () => "" }, "./proactive-timing": { nextAwakeAt: (_: string, at: number) => at },
         "./personal-push-cloud": { isPersonalPushCloudActive: () => true, pushJobsFetch: async (o: { method: string; body: string }) => {
@@ -167,8 +168,10 @@ test("定時和冷場：換新的、改安靜時段、組到一半刪掉，雲�
         } },
         "./chat-storage": { loadChatSessions: () => [session], loadChatMessages: () => [{ role: "user", createdAt: new Date(now).toISOString() }], addChatContact() {}, createOrGetSession: () => session },
         "./chat-engine": { buildChatPromptMessages: async () => { await gate; return { llmMessages: [], character: { name: "阿澈" }, config: {}, regexes: [] }; } },
-        "./llm-provider-adapter": { toLlmRequestMessages: (m: unknown) => m, stripPromptCacheControl: (m: unknown) => m, buildProviderRequest: () => ({ body: {} }) },
-    }, { window: { setTimeout() {}, addEventListener() {} } }).out;
+        "./llm-provider-adapter": { toLlmRequestMessages: (m: unknown) => m, stripPromptCacheControl: (m: unknown) => m, buildProviderRequest: () => ({ body: {} }) }, "./kv-db": mem(),
+    }, page = { window: { setTimeout() {}, addEventListener() {} } };
+    mods["./cloud-jobs"] = mountFile("lib/cloud-jobs.ts", "", mods, page).out;
+    const push = mountFile("lib/push-bailout-client.ts", "", mods, page).out;
     const wake = (id: string) => ({ id, sessionId: "s", characterId: "c", fireAt: now + 600_000, createdAt: now, delayMinutes: 10, intent: "" });
     const create = (name: string, extra: Record<string, unknown>) => localFn("components/chat/user-profile-panel.tsx", name, {
         ...storage, ...timed, ...idle, createOrGetSession: () => session, addChatContact() {}, tmBusy: false, tmCharId: "c", setTmHint() {}, setTmBusy() {}, refreshTimedSchedules() {}, UNIT_MS: { minute: 60_000 }, UNIT_LABEL: { minute: "分鐘" },
