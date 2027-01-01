@@ -16,7 +16,7 @@ import { userPronouns } from "./user-pronouns";
 import { addUnproven, asStory, checkFacts, isSafety, onlyFromStory, proofCode, proofSection, sameScript, saysNotToMention, markRetried, removeUnproven, type UnprovenMemory } from "./memory-proof";
 import type { MemoryEntry } from "./memory-types";
 import { isClosed, isDue, isWaiting } from "./memory-closure";
-import { closeEntry, holders, isPlan, markHers, markOpen, markPartly, undoChange, type MemoryState } from "./memory-state";
+import { closeEntry, holders, isOpenPlan, isPlan, markHers, markOpen, markPartly, undoChange, type MemoryState } from "./memory-state";
 import { safetyThings } from "./core-safety";
 import { canon, sharesMatter } from "./memory-stance";
 import { herDirectLines, reworded } from "./memory-said";
@@ -634,7 +634,9 @@ async function summarizeChunk(
     };
     const closed = (item: SummaryItem, target: MemoryEntry) => item.open === true ? null : item.act === "done" || item.act === "cancelled" ? item.act
         : item.act === "joke" ? isPlan(target, Date.parse(now)) ? "cancelled" as const : null
-        : item.act === "update" && isPlan(target, Date.parse(now)) && (item.open === false || (!item.pinDays && item.room !== "hopes" && item.category !== "promise") || (!item.pinDays && item.room && item.room !== "hopes")) ? "done" as const : null;
+        : item.act === "update" && item.open === false && isPlan(target, Date.parse(now)) ? "done" as const : null;
+    /** 改的是還在等的那件、模型又沒寫現在還等不等：照原本的，還在等（改期不是做完） */
+    const stillOpen = (item: SummaryItem, olds: readonly MemoryEntry[]) => item.act === "update" && item.open === undefined && olds.some(entry => isOpenPlan(entry, Date.parse(now)));
     for (const [index, item] of items.entries()) {
         // 對不上原話的、來源剛被收回的：不存，也不拿去改舊記憶（編號照留，別條會用到）
         if (refused.has(index) || skippedNow.has(index)) continue;
@@ -653,7 +655,7 @@ async function summarizeChunk(
             // 她寫的字不動，只記下現在怎樣了；同一件事的別條一起結掉
             const rest = olds.filter(entry => entry !== target && !replaced.has(entry.id));
             if (target) {
-                const base = touched.get(target.id) ?? target, was = base.content, embedding = await vectorOf(content), ending = closed(item, target);
+                const base = touched.get(target.id) ?? target, was = base.content, embedding = await vectorOf(content), ending = closed(item, target), waiting = item.open === true || stillOpen(item, [target]);
                 const when = resolveItemDate(item.date, earliest, latest, context.timeZone);
                 correctedRecords.push(buildCorrectedRecord(base, content, now, index));
                 correcting.set(index, target.id);
@@ -685,7 +687,7 @@ async function summarizeChunk(
                             corrections: [...(Array.isArray(meta.corrections) ? meta.corrections as unknown[] : []), { at: now, saidAt: chunk.filter(entry => quotedIds(index).includes(entry.id)).map(entry => entry.timestamp).sort().at(-1), text: content, was: currentContent(current), day: zonedDateKey(latest, context.timeZone) || now.slice(0, 10) }],
                         },
                     }, sources[index]);
-                    if (!ending) return next;
+                    if (!ending) return waiting ? markOpen(next, now) : next;
                     return closeEntry(next, ending, now, when ?? { eventAt: latest });
                 });
             }
@@ -714,7 +716,7 @@ async function summarizeChunk(
             if (target) { settle(target.id); continue; }
             if (rest.length) {
                 // 指到的那條跟這件事沒有一樣的東西：不收進同一個事件
-                const entry = buildNew(index, rest.some(pointed) ? item : { ...item, act: undefined }, await vectorOf(content));
+                const entry = buildNew(index, { ...item, ...(stillOpen(item, rest) ? { open: true } : {}), ...(rest.some(pointed) ? {} : { act: undefined }) }, await vectorOf(content));
                 batchIds.set(index, entry.id);
                 toSave.push(entry);
                 settle(entry.id);

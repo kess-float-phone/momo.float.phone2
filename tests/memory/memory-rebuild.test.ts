@@ -21,6 +21,16 @@ import { deleteMemoryEntry, saveMemoryEntry } from "../../lib/memory-storage";
 import { loadUnproven } from "../../lib/memory-proof";
 import { withoutRetracted } from "../../lib/memory-revise";
 import { closeEntry, stateOf } from "../../lib/memory-state";
+import { runCoreMemoryPipeline } from "../../lib/core-memory-builder";
+import { maybeRunDigest } from "../../lib/memory-digest";
+import { loadProfile, saveProfile } from "../../lib/memory-cognition";
+import { forSharedScene } from "../../lib/memory-private-scale";
+import { retrieveCoreMemoriesForPrompt, retrieveMemoriesForPrompt } from "../../lib/memory-service";
+import { loadMemoryConfig, saveMemoryConfig } from "../../lib/memory-storage";
+import { integrateBox, pickBoxRide } from "../../lib/memory-box-runner";
+import { shareTopicsToMembers } from "../../lib/group-topic-share-runner";
+import { appendChatOfflineTurn, loadChatOfflineTurns, offlineEntryId } from "../../lib/chat-offline-storage";
+import { readCustomAppCoreMemory, readCustomAppLongTermMemory, searchCustomAppMemory } from "../../lib/custom-app-host-api";
 
 (window as unknown as { location: unknown }).location ??= { origin: "http://localhost", reload() {} };
 // JSZip 讀 Blob 要用瀏覽器的 FileReader
@@ -320,4 +330,103 @@ test("從私下的記憶寫進常駐認知的那一條，群聊也不帶", async
     await saveMemoryEntry({ id: `${x.id}p`, characterId: x.id, sourceApp: "chat", type: "long_term", content: "她喜歡我那天的樣子", importance: 0.5, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), metadata: { private: true } });
     await saveCognitionBlock(x.id, "user_likes", [{ text: "喜歡我那天慢慢來的樣子", from: [`${x.id}p`] }, { text: "喜歡喝無糖茶", from: [] }] as never);
     assert.match(await x.chat(), /慢慢來的樣子/); const text = await x.group(); assert.match(text, /無糖茶/); assert.doesNotMatch(text, /那天慢慢來|那天的樣子/);
+});
+
+// ── 從私下的事寫出來的東西：記號在寫的當下就帶著，不靠每個出口各認一次 ──
+const SECRET = "說好下次見面先把門鈴拔掉，把那天沒做完的做完", ago = (days = 0) => new Date(Date.now() - days * DAY).toISOString();
+const everywhere = async (id: string, about: string, filter = forSharedScene) => [...filter(await retrieveCoreMemoriesForPrompt(id, loadMemoryConfig())), ...filter(await retrieveMemoriesForPrompt(id, about, loadMemoryConfig()))].map(entry => `${entry.content} ${(entry.tags ?? []).join(" ")}`).join("\n");
+const asIs: typeof forSharedScene = entries => entries;
+
+test("消化想出來的期待、領悟：根據裡有私下的就標成私下的，別人看得到的地方不帶；普通的照帶", async () => {
+    const x = room("小滿"), config = loadMemoryConfig(); saveMemoryConfig({ ...config, digestEnabled: true });
+    for (let i = 0; i < 12; i += 1) await put(x.id, `${x.id}m${i}`, i ? `小滿第${i}天加班` : SECRET, { createdAt: new Date(Date.now() - DAY + i * 1000).toISOString(), metadata: { room: "recent", ...(i ? {} : { private: true }) } });
+    setModel(prompt => { const code = (about: string) => prompt.match(new RegExp(`\\[(E\\d+)\\][^\\n]*${about}`))?.[1]; return JSON.stringify({ unresolved: [], hopes: [], worry: [{ content: "我擔心她加班太累", importance: 4, from: [code("第3天")] }], aspire: [{ content: "我盼著下次見面能慢慢來", importance: 4, from: [code("門鈴")] }], distill: [{ block: "self_view", text: "我其實很黏她給的安靜", from: [code("門鈴")] }], causes: [], insight: "" }); });
+    await maybeRunDigest(x.id, "阿澈"); saveMemoryConfig(config);
+    assert.deepEqual((await x.all()).filter(entry => /盼著|擔心/.test(entry.content)).map(entry => [entry.content, entry.metadata?.private === true]).sort(), [["我盼著下次見面能慢慢來", true], ["我擔心她加班太累", false]].sort());
+    assert.equal((await loadCognitionState(x.id)).self_view[0]?.private, true);
+    // 來源刪掉了，記號還在
+    await deleteMemoryEntry(`${x.id}m0`);
+    const text = await everywhere(x.id, "盼著 見面 加班"); assert.match(text, /加班太累/); assert.doesNotMatch(text, /慢慢來|給的安靜/);
+    assert.match(await everywhere(x.id, "盼著 見面 加班", asIs), /慢慢來/);
+});
+
+test("側寫、清單：照私下的事寫的那一欄、那一條不帶，來源併掉、刪掉也一樣；普通的那欄照帶", async () => {
+    const x = room("小滿"); await put(x.id, `${x.id}p`, SECRET, { metadata: { private: true }, createdAt: ago() }); await put(x.id, `${x.id}q`, "小滿每天早起跑步", { createdAt: ago(1) });
+    setModel(prompt => { const code = (about: string) => prompt.match(new RegExp(`\\[(N\\d+)\\][^\\n]*${about}`))?.[1]; return kind(prompt) === "core" ? "我們在一起半年。\n【兩個人私下】\n無" : kind(prompt) === "cog" ? JSON.stringify({ user_likes: [{ text: "喜歡見面時先不理外面的聲音", from: [code("門鈴")] }], profile: { emotions: { text: "每次見面都想先關起門來", from: [code("門鈴")] }, habits: { text: "每天早起跑步", from: [code("跑步")] } } }) : "[]"; });
+    await runCoreMemoryPipeline(x.id, "阿澈", { force: true });
+    await deleteMemoryEntry(`${x.id}p`);
+    const text = await everywhere(x.id, "見面"); assert.match(text, /早起跑步/); assert.match(text, /在一起半年/); assert.doesNotMatch(text, /關起門來|外面的聲音/);
+    assert.match(await everywhere(x.id, "見面", asIs), /關起門來[\s\S]*|外面的聲音/);
+    // 她改幾個字還是同一件事；換成別的意思就不算了
+    await saveProfile(x.id, { ...(await loadProfile(x.id)).profile, emotions: "每次見面都想先關起門來說話" }, { by: "emotions" }); assert.doesNotMatch(await everywhere(x.id, "見面"), /關起門來/);
+});
+
+test("核心記憶：私下的集中寫在最後一段，別人看得到的地方整段拿掉；沒照規定寫就整份只留過敏；沒有私下的事就不多問", async () => {
+    const x = room("小滿"); await put(x.id, `${x.id}q`, "我們在一起半年", { createdAt: ago(1) });
+    let asked = "", core = "我們在一起半年。"; setModel(prompt => { if (kind(prompt) === "core") { asked = prompt; return core; } return "{}"; });
+    const run = async () => { await new Promise(done => setTimeout(done, 5)); assert.ok((await runCoreMemoryPipeline(x.id, "阿澈", { force: true })).success); return everywhere(x.id, "沒有這件事"); };
+    assert.match(await run(), /在一起半年/); assert.doesNotMatch(asked, /兩個人私下/);
+    await put(x.id, `${x.id}p`, SECRET, { metadata: { private: true }, createdAt: ago() });
+    core = "我們在一起半年。她對蝦過敏。\n【兩個人私下】\n下次見面先不理外面的聲音。";
+    let text = await run(); assert.match(asked, /門鈴拔掉[^\n]*（兩個人私下的事）/); assert.match(text, /在一起半年/); assert.doesNotMatch(text, /外面的聲音|兩個人私下/); assert.match(await everywhere(x.id, "沒有這件事", asIs), /外面的聲音/);
+    const kept = (await loadMemoryEntriesByType(x.id, "core")).find(entry => entry.content.includes("外面的聲音"))!;
+    core = "我們在一起半年，下次見面先不理外面的聲音。她對蝦過敏。";
+    text = await run(); assert.doesNotMatch(text, /外面的聲音|在一起半年，/); assert.match(text, /蝦/);
+    // 換回舊版：記號跟著
+    assert.ok((await restoreCoreVersion(x.id, kept.id)).success); text = await everywhere(x.id, "沒有這件事"); assert.match(text, /在一起半年/); assert.doesNotMatch(text, /外面的聲音/);
+    core = "我們在一起半年。\n【兩個人私下】\n無"; text = await run(); assert.match(text, /在一起半年/);
+    assert.ok(!(await loadMemoryEntriesByType(x.id, "core")).sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0].content.includes("兩個人私下"), "空的那段不留標題");
+});
+
+test("事件盒：後來變成私下的那條不寫進經過，舊的經過不再代表它；普通的照寫", async () => {
+    const x = room("小滿"), ids = [0, 1, 2].map(i => `${x.id}m${i}`), box = `${x.id}box`;
+    for (const [i, content] of ["約好去旅館看夜景", "訂了高樓層的房間", "買了看夜景的望遠鏡"].entries()) await put(x.id, ids[i], content, { createdAt: ago(2), updatedAt: ago(2), metadata: { boxId: box, ...(i === 1 ? { private: true } : {}) } } as never);
+    await put(x.id, box, "我們訂了高樓層的房間看夜景。", { createdAt: ago(1), metadata: { origin: "box", title: "看夜景", memberIds: ids, integratedAt: ago(1), integratedCount: 1, integratedMembers: 3, integratedIds: ids } });
+    assert.doesNotMatch(await everywhere(x.id, "看夜景 房間"), /高樓層/);
+    assert.deepEqual(pickBoxRide(await x.all(), new Set(), "Asia/Taipei")?.members.map(entry => entry.id), [ids[0], ids[2]]);
+    let asked = ""; setModel(prompt => { asked = prompt; return "我們買了望遠鏡去看夜景。"; });
+    assert.ok((await integrateBox(x.id, "阿澈", box)).success); assert.doesNotMatch(asked, /高樓層/);
+    assert.deepEqual((await x.all()).find(entry => entry.id === box)?.metadata?.integratedIds, [ids[0], ids[2]]);
+});
+
+for (const where of ["她寫的記憶", "分不開的一條"]) test(`${where}後來改成私下的事：後面接的那句在別人看得到的地方只說有變`, async () => {
+    const x = room("小滿"), old = where === "她寫的記憶" ? "週六見面吃飯" : "小滿對蝦過敏，週六見面吃飯";
+    await put(x.id, where === "她寫的記憶" ? `${x.id}_manual_1` : `${x.id}a`, old, { category: "promise", createdAt: ago(1), metadata: where === "她寫的記憶" ? { origin: "user_manual" } : { keep: true } });
+    await x.talk(["週六不吃飯了，先把門鈴拔掉把那天沒做完的做完", "好", "嗯", "好"], ask => [{ content: `週六改成${SECRET}`, private: true, category: "promise", open: true, act: "update", old: ask.old("見面吃飯"), was: "見面吃飯", ...(where === "她寫的記憶" ? { rest: [] } : {}), proof: [ask.said("門鈴拔掉")] }]);
+    const text = await everywhere(x.id, "週六 吃飯"); assert.doesNotMatch(text, /門鈴|沒做完/); if (where !== "她寫的記憶") assert.match(text, /蝦/);
+    assert.match(await everywhere(x.id, "週六 吃飯", asIs), /門鈴/);
+});
+
+test("群聊整理要對的約定：看原話在哪裡說的。群裡線上、線下說的帶；私聊改過的、同一批混進來的私聊約定不帶", async () => {
+    const x = room("小滿"), g = `g${x.id}`, at = new Date(Date.now() - 7 * 3_600_000).toISOString(), plans = async () => (await groupPlans(g, [x.id, `${x.id}b`])).map(plan => plan.text).sort();
+    const said = pushChatMessage({ sessionId: g, role: "user", content: "週六一起吃火鍋喔", createdAt: at } as never);
+    appendChatOfflineTurn({ sessionId: g, userContent: "大家坐在河堤", assistantContent: "阿澈遞了筷子。", summary: "大家約好再來河堤", summaryTag: "summary" } as never);
+    const both = { sourceSessionIds: [x.sid, g] };
+    await put(x.id, `${x.id}1`, "大家約好週日去唱歌", { category: "promise", createdAt: at, metadata: { ...both, proof: [{ id: said.id, quote: "週六" }] } });
+    await put(x.id, `${x.id}2`, "大家約好再來河堤", { category: "promise", createdAt: at, metadata: { ...both, proof: [{ id: offlineEntryId(loadChatOfflineTurns(g)[0].id), quote: "河堤" }] } });
+    await put(x.id, `${x.id}3`, "約好瞞著周遠幫他慶生", { category: "promise", createdAt: at, metadata: { sourceSessionIds: [g], proof: [{ id: "private-message", quote: "瞞著" }] } });
+    assert.deepEqual(await plans(), ["大家約好再來河堤", "大家約好週日去唱歌"].sort());
+    await shareTopicsToMembers({ id: g, name: "群" }, [x.id], [{ id: "t1", title: "週六火鍋", summary: "大家約好週六一起吃火鍋。", tags: [], from: at, to: at, count: 1, createdAt: at }] as never);
+    await x.talk(["火鍋前先瞞著周遠去拿他的生日蛋糕", "好", "嗯", "好"], ask => [{ content: "週六吃火鍋前，我和小滿約好瞞著周遠先去拿他的生日蛋糕", category: "promise", open: true, act: "update", old: ask.old("火鍋"), was: "週六一起吃火鍋", rest: [], proof: [ask.said("先瞞著周遠去拿")] }]);
+    assert.ok((await x.all()).some(entry => entry.content.includes("生日蛋糕"))); assert.ok(!(await plans()).some(text => text.includes("蛋糕")));
+});
+
+for (const [name, extra, left] of [["沒寫 open、分類寫成日程", { category: "schedule" }, true], ["沒寫 open、搬到別區", { category: "daily", room: "recent" }, true], ["寫明 open false", { open: false }, false], ["寫明做完", { act: "done" }, false]] as const)
+    test(`改期：${name}，${left ? "還在等，不當成做完" : "就不再列"}`, async () => {
+        for (const hers of [false, true]) {
+            const x = room("小滿"), plan = "我和小滿約好週六去看電影";
+            await put(x.id, hers ? `${x.id}_manual_1` : `${x.id}p`, plan, { category: "promise", createdAt: ago(), metadata: hers ? { origin: "user_manual" } : {} });
+            await x.talk(["電影改到週日晚上", "好", "嗯", "好"], ask => [{ content: "我和小滿的電影改到週日晚上", act: "update", old: ask.old("看電影"), was: "去看電影", rest: [], proof: [ask.said("改到週日")], ...extra }]);
+            assert.deepEqual(await x.promises(), left ? ["我和小滿的電影改到週日晚上"] : [], hers ? "她寫的" : "整理的");
+            if (hers) assert.ok((await x.all()).some(entry => entry.content === plan), "她寫的字不動");
+        }
+    });
+
+test("自製 App 讀記憶：沒說 alone 就當作有別的角色，私下的不給；說了才給", async () => {
+    const x = room("小滿"); await put(x.id, `${x.id}p`, `燈塔那晚${SECRET}`, { metadata: { private: true } }); await put(x.id, `${x.id}q`, "約好去燈塔看海", { category: "promise" });
+    await put(x.id, `${x.id}c`, "上次在燈塔親熱。我們在一起半年。", { type: "core" });
+    for (const alone of [undefined, true]) {
+        const ask = { characterId: x.id, alone }, text = JSON.stringify([await readCustomAppCoreMemory(ask), await readCustomAppLongTermMemory({ ...ask, query: "燈塔" }), await readCustomAppLongTermMemory(ask), await searchCustomAppMemory({ ...ask, query: "燈塔" })]);
+        assert.ok(text.includes("去燈塔看海")); assert.ok(text.includes("在一起半年")); assert.equal(/門鈴|親熱/.test(text), alone === true);
+    }
 });

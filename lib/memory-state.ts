@@ -78,6 +78,9 @@ export function holders(entries: readonly MemoryEntry[]): Map<string, MemoryEntr
     return out;
 }
 
+/** 這幾條裡有沒有兩個人私下的：從它們寫出來的東西（期待、清單、側寫、核心）也要帶著這個記號 */
+export const fromPrivate = (ids: readonly string[] | undefined, held: ReadonlyMap<string, MemoryEntry>): boolean => (ids ?? []).some(id => held.get(id)?.metadata?.private === true);
+
 /** 讀出來的這一批裡，說它變了的那條已經不在的，一律當成沒變過。給的要是這個角色全部的記憶 */
 export function withReopened(entries: MemoryEntry[]): MemoryEntry[] {
     const byOf = (entry: MemoryEntry) => (entry.metadata?.state as Partial<MemoryState> | undefined)?.by ?? entry.metadata?.splitBy;
@@ -100,9 +103,12 @@ export function undoChange(entry: MemoryEntry, gone: ReadonlySet<string>): Memor
     return { ...entry, content: correctedFrom as string, embedding: undefined, ...(state?.category ? { category: state.category } : {}), metadata: { ...rest, proof: proofWas, howKnown: howKnownWas, corrections: Array.isArray(corrections) ? corrections.slice(0, -1) : undefined } };
 }
 
+/** 接在後面的那句怎麼寫：收成一行，括號換半形 */
+export const laterText = (by: string): string => by.replace(/\s+/g, " ").trim().replace(/[。\s]+$/, "").replace(/（/g, "(").replace(/）/g, ")");
+
 /** 她寫的、分不開的那條照原樣送，後面接現在怎樣了；模型寫的那條內容已經是新的，不用接。by：說它變了的那一條現在寫什麼 */
 export function stateNote(entry: MemoryEntry, by = ""): string {
-    const state = entry.metadata?.state as Partial<MemoryState> | undefined, own = state?.is, said = by.replace(/\s+/g, " ").trim().replace(/[。\s]+$/, "").replace(/（/g, "(").replace(/）/g, ")");
+    const state = entry.metadata?.state as Partial<MemoryState> | undefined, own = state?.is, said = laterText(by);
     if (!own || own === "open") return "";
     if (state.partly) return said ? `（裡面有一部分後來變了：${said}。其他的照舊）` : "";
     if (!isUserMemory(entry)) return "";

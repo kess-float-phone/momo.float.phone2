@@ -7,7 +7,8 @@ import { keepFaded } from "./memory-lifelike";
 import { attachTrace, traceOf } from "./memory-recall-trace";
 import { sentNoteOf, setSentNote } from "./memory-sent-notes";
 import { withoutQuotes } from "./memory-said";
-import type { MemoryEntry } from "./memory-types";
+import { laterText } from "./memory-state";
+import { PRIVATE_PART, type MemoryEntry } from "./memory-types";
 
 const INTIMATE = /做愛|性愛|性事|性慾|性癖|性行為|上了?床(?!休息|睡覺|睡了)|滾床單|床事|床上(?:的)?(?:表現|關係|喜歡|反應)|一夜情|親熱|纏綿|舌吻|深吻|吻遍|吻痕|愛撫|撫摸|高潮|前戲|情慾|慾望|慾火|挑逗|調情|呻吟|敏感帶|裸體|全裸|赤裸|脫光|脫掉(?:她|他|我|你|妳)?的?(?:衣|褲|裙|上衣)|內衣|內褲|情趣|保險套|避孕|手銬|調教|綁起來|咬(?:她|他|我|你|妳)?的?(?:耳|鎖骨|脖子)|大腿內側|胸部|乳|下身|私密處|壓在(?:床|牆|身下)|身下|腿軟/;
 const NOT_INTIMATE = /乳(?:糖|酪|製品|膠|液|癌|牛|清)|牛乳|豆乳|鮮乳|母乳|購買慾望/g;
@@ -51,13 +52,15 @@ export function withoutIntimate(text: string, whole = false, plan = false): stri
 
 /** 她寫的那條後面接的「後來怎樣了」：裡面是私密的就只說有變 */
 const LATER = /（(後來|裡面有一部分後來變了)：([^（）]*)）/g;
-const withoutLaterPrivate = (text: string) => text.replace(LATER, (whole, head: string, said: string) => isIntimate(said) ? head === "後來" ? "（後來有新的說法）" : "（裡面有一部分後來變了）" : whole);
+const withoutLaterPrivate = (text: string, entry: MemoryEntry) => text.replace(LATER, (whole, head: string, said: string) => isIntimate(said) || (Array.isArray(entry.metadata?.privateLater) && (entry.metadata.privateLater as string[]).some(one => said.includes(laterText(one)))) ? head === "後來" ? "（後來有新的說法）" : "（裡面有一部分後來變了）" : whole);
 function copied(entry: MemoryEntry, content: string, note: { text: string; from: string[] } | undefined, title: boolean): MemoryEntry {
     const copy: MemoryEntry = { ...entry, content, ...(title ? { tags: [], metadata: { ...entry.metadata, title: undefined } } : {}) };
     if (note) setSentNote(copy, note);
     keepFaded(entry, copy);
     return copy;
 }
+
+const withoutCorePart = (text: string, entry: MemoryEntry) => entry.type === "core" && text.includes(PRIVATE_PART) ? text.slice(0, text.indexOf(PRIVATE_PART)).trim() : text;
 
 /** 常駐的一段裡，從標成私下的記憶寫出來的那幾條（見 memory-cognition）：只留過敏、不要提的 */
 function withoutPrivateItems(text: string, entry: MemoryEntry): string {
@@ -72,8 +75,8 @@ function withoutPrivateItems(text: string, entry: MemoryEntry): string {
 export function forSharedScene(entries: MemoryEntry[]): MemoryEntry[] {
     const shared = entries.flatMap(entry => {
         // 當時的原話是私下說的：有別人在一律不帶，記憶本身照下面的規則
-        const sent = sentNoteOf(entry), note = sent && { text: sent.text, from: sent.from }, mine = entry.metadata?.private === true;
-        const now = withoutLaterPrivate(withoutQuotes(currentContent(entry))), plain = now === currentContent(entry) && !sent?.quote;
+        const sent = sentNoteOf(entry), note = sent && { text: sent.text, from: sent.from }, mine = entry.metadata?.private === true || (entry.metadata?.privatePart === true && !currentContent(entry).includes(PRIVATE_PART));
+        const now = withoutCorePart(withoutLaterPrivate(withoutQuotes(currentContent(entry)), entry), entry), plain = now === currentContent(entry) && !sent?.quote;
         const plan = entry.category === "promise" || entry.metadata?.block === "promises";
         // 模型標了一定要留、字認不出是哪一句的：不能漏，只拿掉字面上親密的
         const content = withoutPrivateItems(withoutIntimate(now, mine, plan) || (mine && entry.metadata?.keep === true ? withoutIntimate(now, false, plan) : ""), entry);

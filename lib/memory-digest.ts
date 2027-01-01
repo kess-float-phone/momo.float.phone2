@@ -13,7 +13,7 @@
 
 import { isExamRunning } from "./memory-exam/active";
 import { daysPassed, isClosed } from "./memory-closure";
-import { stateOf } from "./memory-state";
+import { fromPrivate, holders, stateOf } from "./memory-state";
 import { withPlainTaiwan } from "./tone-rule";
 import { contentWithNotes } from "./memory-how-known";
 import { CHARACTER_GONE_MESSAGE, isCharacterGone } from "./gone";
@@ -425,7 +425,7 @@ export type DigestPlan = {
     /** 要新增的記憶（還沒有向量） */
     created: MemoryEntry[];
     /** 要加進常駐認知的條目 */
-    cognition: Array<{ block: CognitionBlockId; text: string; /** 從哪幾條記憶看出來的 */ from: string[] }>;
+    cognition: Array<{ block: CognitionBlockId; text: string; /** 從哪幾條記憶看出來的 */ from: string[]; /** 那幾條有兩個人私下的 */ private?: true }>;
     causeLinks: LinkMap;
     changes: string[];
     /** 跟 changes 一一對應：那一行說的是哪條記憶（沒動到那條就不寫那一行）；前因後果那行是空字串 */
@@ -521,6 +521,8 @@ export function planDigest(
         return (episode ?? pick(material.unresolved, "A", id) ?? pick(material.hopes, "H", id) ?? pick(material.pins ?? [], "P", id))?.id ?? [];
     })));
 
+    const given = holders([...material.episodes, ...material.unresolved, ...material.hopes, ...(material.pins ?? [])]);
+    const secret = (from: string[]) => fromPrivate(from, given) ? { private: true as const } : {};
     const created: MemoryEntry[] = [];
     const sourceApp = material.episodes[material.episodes.length - 1]?.sourceApp ?? "chat";
     const make = (item: NewItem, kind: "worry" | "aspire", index: number): MemoryEntry => ({
@@ -539,6 +541,7 @@ export function planDigest(
             digestKind: kind,
             digestRunId: runId,
             digestedFrom: sourceIds(item.from),
+            ...secret(sourceIds(item.from)),
             ...(kind === "worry"
                 ? { room: "unresolved", unresolvedState: "open", mood: "anxious" }
                 : { room: "hopes", hopeState: "active" }),
@@ -558,11 +561,11 @@ export function planDigest(
     for (const item of output.distill) {
         // 每一塊都要指得出是從哪件事來的
         const from = sourceIds(item.from);
-        if (from.length) cognition.push({ block: item.block, text: item.text, from });
+        if (from.length) cognition.push({ block: item.block, text: item.text, from, ...secret(from) });
     }
     const insightFrom = output.insight ? sourceIds(output.insightFrom ?? []) : [];
     if (insightFrom.length && !cognition.some(item => normalizeForDedup(item.text) === normalizeForDedup(output.insight))) {
-        cognition.push({ block: "self_view", text: output.insight, from: insightFrom });
+        cognition.push({ block: "self_view", text: output.insight, from: insightFrom, ...secret(insightFrom) });
     }
 
     for (const id of consumed) {
@@ -582,7 +585,7 @@ export function planDigest(
 }
 
 /** 把領悟加進一塊常駐認知：重複的、她改掉的錯誤說法不加；滿了擠掉最早得知的（沒記時間的算最早）；她自己加的、改過的不動。 */
-export function addToCognitionBlock(items: CognitionItem[], raw: string, limit: number, /** 從哪幾條記憶來、是哪一天的事 */ origin: Pick<CognitionItem, "from" | "at"> = {}): CognitionItem[] | null {
+export function addToCognitionBlock(items: CognitionItem[], raw: string, limit: number, /** 從哪幾條記憶來、是哪一天的事 */ origin: Pick<CognitionItem, "from" | "at" | "private"> = {}): CognitionItem[] | null {
     const text = stripMark(raw), key = normalizeForDedup(text);
     if (!key || items.some(item => normalizeForDedup(item.text) === key || item.was?.some(old => normalizeForDedup(old) === key))) return null;
     const next = [...items];
@@ -733,7 +736,7 @@ async function runDigestInner(
                 if (!acceptsInsight(item.block, item.text, sources, { ...cognitionState, ...Object.fromEntries(cognitionWrites) } as CognitionState, user)) { if (item.text === output.insight) output.insight = ""; continue; }
                 const block = COGNITION_BLOCKS.find(b => b.id === item.block)!;
                 const base = cognitionWrites.get(item.block) ?? cognitionState[item.block];
-                const next = addToCognitionBlock(base, item.text, block.limit, { from: item.from, at: sources.map(entry => day(entry, timeZone)).sort().at(-1) });
+                const next = addToCognitionBlock(base, item.text, block.limit, { from: item.from, ...(item.private ? { private: true } : {}), at: sources.map(entry => day(entry, timeZone)).sort().at(-1) });
                 if (next) {
                     cognitionWrites.set(item.block, next);
                     cognitionAdded.push(`【${block.label}】${item.text}`);

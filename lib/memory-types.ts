@@ -294,3 +294,6 @@ export const DEFAULT_MEMORY_CONFIG: MemoryConfig = {
         dwelling: true,
     },
 };
+
+/** 核心記憶裡兩個人私下的事集中寫在最後這一段；標了有（privatePart）卻找不到這一段的，整份當成私下的 */
+export const PRIVATE_PART = "【兩個人私下】";

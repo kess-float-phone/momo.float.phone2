@@ -6,7 +6,7 @@ import { marksForNewCore } from "./core-retract-marks";
 import { currentContent, contentWithNotes } from "./memory-how-known";
 import { CHARACTER_GONE_MESSAGE, isCharacterGone } from "./gone";
 import type { MemoryEntry } from "./memory-types";
-import { NO_MATERIAL_MESSAGE } from "./memory-types";
+import { NO_MATERIAL_MESSAGE, PRIVATE_PART } from "./memory-types";
 import { unwrapModelFence } from "./model-wrap";
 import { DEFAULT_CORE_MEMORY_PROMPT } from "./memory-types";
 import {
@@ -60,6 +60,11 @@ const CORE_SCOPE_RULES = `
 - 每年會再來的紀念日要留著。
 - 會影響安全的事，有根據、還成立的照舊留著。`;
 
+/** 有兩個人私下的事才附：集中寫在最後一段，有別人在的場合整段拿掉 */
+const PRIVATE_NOTE = "（兩個人私下的事）";
+const PRIVATE_RULE = `
+- 標了${PRIVATE_NOTE}的，和目前核心記憶裡${PRIVATE_PART}那一段的，只能寫在最後面，先單獨一行寫${PRIVATE_PART}，下面再寫內容；禁止寫進前面，也禁止在前面暗示。裡面的過敏、身體狀況照常寫在前面。沒有要寫的，就在${PRIVATE_PART}下面寫「無」。`;
+
 type CoreTimelineItem = {
     id: string;
     timestamp: string;
@@ -81,6 +86,9 @@ function formatCoreTimelineForSummarization(
         count: entries.length,
     };
 }
+
+/** 最後那一段寫「無」的：拿掉，不留空標題 */
+const withoutEmptyPart = (text: string): string => { const at = text.indexOf(PRIVATE_PART); return at >= 0 && /^[\s：:]*(?:無|沒有)?[。\s]*$/.test(text.slice(at + PRIVATE_PART.length)) ? text.slice(0, at).trim() : text; };
 
 export const CORE_BUSY_MESSAGE = "正在提煉這個角色的核心記憶，請稍後再試";
 
@@ -174,7 +182,7 @@ async function runCoreMemoryPipelineInner(
             id: entry.id,
             timestamp: entry.createdAt,
             content: entry.content,
-            shown: `${contentWithNotes(entry)}${[replacedBy(entry, allLongTermEntries)].filter(Boolean).map(note => `（${note}）`).join("")}${quotes.get(entry.id) ?? ""}`,
+            shown: `${contentWithNotes(entry)}${[replacedBy(entry, allLongTermEntries)].filter(Boolean).map(note => `（${note}）`).join("")}${entry.metadata?.private === true ? PRIVATE_NOTE : ""}${quotes.get(entry.id) ?? ""}`,
             sourceApp: entry.sourceApp,
             sourceSessionIds: Array.isArray(entry.metadata?.sourceSessionIds)
                 ? entry.metadata.sourceSessionIds.map(String)
@@ -212,6 +220,7 @@ async function runCoreMemoryPipelineInner(
     const eventsForPrompt = /\{\{previousCore\}\}/i.test(promptTemplate)
         ? datedText
         : `【目前的核心記憶】\n${previousCore}\n\n【新增的長期記憶】\n${datedText}`;
+    const secret = forCore.some(entry => entry.metadata?.private === true) || Boolean(previousText) && coreEntries.some(entry => entry.metadata?.privatePart === true);
     const prompt = promptTemplate
         .replace(/\{\{char\}\}/gi, () => characterName)
         .replace(/\{\{earliest\}\}/gi, () => days[0] ?? earliest)
@@ -224,6 +233,7 @@ async function runCoreMemoryPipelineInner(
         + memoryPeopleSection(characterName, memoryUserName(characterId), "core")
         + CORE_SCOPE_RULES
         + "\n- 只能用上面已經有的內容，禁止新增關於使用者的事實。"
+        + (secret ? PRIVATE_RULE : "")
         + MEMORY_WRITING_RULES
         + coreRetractedSection(coreBefores, "目前的核心記憶");
 
@@ -258,7 +268,7 @@ async function runCoreMemoryPipelineInner(
     if (changedMeanwhile(latestEntries) || coreTextOf(latestEntries) !== coreTextOf(storedEntries)) return { success: false, nothing: true, error: "記憶剛被改過，這次寫的沒有存，下次再整理" };
 
     // 整份包在 ``` 裡的先拆掉；拆完是空的就不動舊版
-    const written = unwrapModelFence(result.content).trim();
+    const written = withoutEmptyPart(unwrapModelFence(result.content).trim()), nothingPrivate = secret && written !== unwrapModelFence(result.content).trim();
     if (!written) {
         return { success: false, error: "核心記憶總結結果為空" };
     }
@@ -302,6 +312,8 @@ async function runCoreMemoryPipelineInner(
             sourceSessionIds,
             coveredUntil: reachedBy(forCore),
             coreVersion: nextCoreVersion(coreEntries),
+            // 沒照規定分段寫的也標：有別人在的場合就整份當成私下的
+            ...(secret && !nothingPrivate ? { privatePart: true } : {}),
         },
     };
     const handled = new Set(retracted.map(item => item.id));

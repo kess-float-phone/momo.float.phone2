@@ -15,7 +15,8 @@ import { resolveAuxiliaryApiConfig } from "./settings-storage";
 import { generateEmbeddings, resolveEmbeddingModel } from "./memory-embedding";
 import { addLinks, buildAutoLinks } from "./memory-links";
 import { isMemoryBusy } from "./memory-busy";
-import { loadChatSessions } from "./chat-storage";
+import { loadChatMessages, loadChatSessions } from "./chat-storage";
+import { loadChatOfflineTurns, offlineEntryId } from "./chat-offline-storage";
 import { loadCharacters } from "./character-storage";
 import type { MemoryEntry } from "./memory-types";
 import { isCharacterGone } from "./gone";
@@ -23,10 +24,15 @@ import { isCharacterGone } from "./gone";
 const WAITING_MAX = 8;
 /** 還在等、在這個群裡約的事。私聊約的不帶：整理結果每位成員都讀得到 */
 export async function groupPlans(groupId: string, memberIds: readonly string[], now = Date.now()): Promise<TopicWaiting[]> {
-    const plans = new Map<string, TopicWaiting & { at: string }>();
+    const plans = new Map<string, TopicWaiting & { at: string }>(), here = new Set([...loadChatMessages(groupId).map(message => message.id), ...loadChatOfflineTurns(groupId).map(turn => offlineEntryId(turn.id))]);
+    /** 照現在根據的那幾句原話看，全部都在這個群說的才算；整理時一批可能混著私聊，群裡約的後來也可能在私聊改過。沒有原話的（話題收進來的、以前存的）才看記下的是哪個群 */
+    const saidHere = ({ metadata }: MemoryEntry) => {
+        const ids = [metadata?.proof, metadata?.sourceMessageIds].map(list => Array.isArray(list) ? list.map(one => typeof one === "string" ? one : String((one as { id?: unknown })?.id ?? "")) : []).find(list => list.length);
+        if (ids) return ids.every(id => here.has(id));
+        return !metadata?.contentEditedAt && (metadata?.groupId === groupId || (Array.isArray(metadata?.sourceSessionIds) && metadata.sourceSessionIds.length > 0 && metadata.sourceSessionIds.every(id => id === groupId)));
+    };
     for (const memberId of memberIds) for (const entry of await loadMemoryEntriesByType(memberId, "long_term")) {
-        const from = entry.metadata?.groupId === groupId || (Array.isArray(entry.metadata?.sourceSessionIds) && entry.metadata.sourceSessionIds.length > 0 && entry.metadata.sourceSessionIds.every(id => id === groupId));
-        if (!from || !isOpenPlan(entry, now) || isClosed(entry)) continue;
+        if (!saidHere(entry) || !isOpenPlan(entry, now) || isClosed(entry)) continue;
         const text = currentContent(entry), plan = plans.get(text) ?? { text, memories: {}, at: entry.createdAt };
         (plan.memories[memberId] ??= []).push(entry.id);
         plans.set(text, plan);

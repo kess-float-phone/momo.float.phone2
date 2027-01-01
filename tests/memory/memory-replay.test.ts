@@ -61,7 +61,8 @@ test("第一份直接收：一次就存好，過敏、不要再提都在", async
 
 test("照當時的順序重放：過敏、不要再提、取消都存到，約定、核心、群聊兩位都對", async () => {
     const junk = () => "壞掉的";
-    const { report, mine, friend } = await replay([junk, junk, () => SAID[2], prompt => SAID[3].replace('"correct": "M1"', `"correct": "${markOf(prompt, "陶藝課")}"`)]);
+    // 當時的提示詞還沒有 open 這一欄；現在會問「還有沒有在等的」，這份寫的是取消，補上它該填的。沒填的一律當作還在等，不猜
+    const { report, mine, friend } = await replay([junk, junk, () => SAID[2], prompt => SAID[3].replace('"correct": "M1"', `"correct": "${markOf(prompt, "陶藝課")}", "open": false`)]);
     const text = long(mine).join("\n"), missing: string[] = [];
     const need = (name: string, ok: boolean) => { if (!ok) missing.push(name); };
     need("蝦過敏", /蝦子?過敏/.test(text)); need("芒果好了", /芒果已經沒有反應/.test(text)); need("不要再提鋼琴", /鋼琴比賽的事不要再提/.test(text));

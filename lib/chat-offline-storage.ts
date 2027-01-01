@@ -193,6 +193,9 @@ export function knownGroupNames(session: ChatSession): string[] {
     return [...here, ...["使用者", "你", ...chars.map(item => item.name.trim())].filter(item => item && !here.includes(item))];
 }
 
+/** 線下的一輪放進時間軸時的編號 */
+export const offlineEntryId = (turnId: string): string => `chat_offline_projection_${turnId}`;
+
 export function loadChatOfflineProjectionEntries(
     characterId: string,
     options?: { afterTimestamp?: string; excludeSessionId?: string },
@@ -219,7 +222,7 @@ export function loadChatOfflineProjectionEntries(
                 ? privateSummaries(turn.rawText, turn.summaryTag || "summary", known ??= knownGroupNames(session)).filter(item => name && item.to.includes(name))
                     .map(item => privateSummaryLine(item, compactProjectionText(item.text, ROUND_SUMMARY_MAX))) : [];
             entries.push({
-                id: `chat_offline_projection_${turn.id}`,
+                id: offlineEntryId(turn.id),
                 sessionId: session.id,
                 ...(session.isGroup ? { groupSessionId: session.id } : {}),
                 timestamp: turn.createdAt,

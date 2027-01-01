@@ -103,7 +103,8 @@ export function isStaleBox(box: MemoryEntry, byId: ReadonlyMap<string, MemoryEnt
     if (told.length === 0 || told.length < Number(box.metadata?.integratedMembers ?? 0)) return true;
     return told.some(id => {
         const member = byId.get(id);
-        return !member || (integratedAt !== "" && compareTime(contentChangedAt(member), integratedAt) > 0);
+        // 後來才標成私下的：重寫時不寫進去，由它自己被想起來
+        return !member || member.metadata?.private === true || (integratedAt !== "" && compareTime(contentChangedAt(member), integratedAt) > 0);
     });
 }
 

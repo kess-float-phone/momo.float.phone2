@@ -12,7 +12,7 @@ import { scrubRetracted, withoutRetracted } from "./memory-revise";
 import { CHARACTER_GONE_MESSAGE, isCharacterGone } from "./gone";
 
 /** 跟著內容走的欄位；使用者編輯的記號不帶 */
-const CARRIED_META = ["timeSpan", "sourceSessionIds", "summarizedLongTermEntries"];
+const CARRIED_META = ["timeSpan", "sourceSessionIds", "summarizedLongTermEntries", "privatePart"];
 
 export type CoreRestoreResult = { success: boolean; error?: string };
 

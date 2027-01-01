@@ -50,6 +50,9 @@ export async function integrateBox(characterId: string, characterName: string, b
     }
 }
 
+/** 寫得進經過的：兩個人私下的不寫進去，群聊也會看到那一段 */
+const tellable = (entry: MemoryEntry | undefined): entry is MemoryEntry => Boolean(entry) && entry!.metadata?.private !== true;
+
 /** 寫經過會用到的內容和日期：等模型的時候變了，那份經過就過期 */
 const whatItSays = (entry: MemoryEntry | undefined) => entry && JSON.stringify([entry.content, entry.metadata?.timeSpan, entry.createdAt]);
 
@@ -60,7 +63,7 @@ async function integrateBoxInner(characterId: string, characterName: string, box
     const box = all.find(entry => entry.id === boxId && isBox(entry));
     if (!box) return { success: false, error: "找不到這個事件盒" };
     const byId = new Map(all.map(entry => [entry.id, entry]));
-    const members = boxMemberIds(box).map(id => byId.get(id)).filter((e): e is MemoryEntry => Boolean(e));
+    const members = boxMemberIds(box).map(id => byId.get(id)).filter(tellable);
     if (members.length < 2) return { success: false, error: "盒裡的記憶太少" };
 
     // 盒裡有刪改過的：舊的經過不帶，不然刪掉的事又被寫回來
@@ -125,7 +128,7 @@ export function pickBoxRide(entries: MemoryEntry[], skip: ReadonlySet<string>, t
     const byId = new Map(entries.map(entry => [entry.id, entry]));
     for (const box of entries) {
         if (!isBox(box) || box.metadata?.contentEditedAt || (rideTries.get(box.id) ?? 0) >= MAX_RIDE_TRIES) continue;
-        const members = boxMemberIds(box).map(id => byId.get(id)).filter((entry): entry is MemoryEntry => Boolean(entry));
+        const members = boxMemberIds(box).map(id => byId.get(id)).filter(tellable);
         if (members.length < 2 || members.some(entry => skip.has(entry.id))) continue;
         if (isStaleBox(box, byId) || (!box.content.trim() && members.length >= BOX_INTEGRATE_EVERY)) return { box, members, timeZone };
     }

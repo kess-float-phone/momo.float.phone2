@@ -1,5 +1,6 @@
 "use client";
 
+import { forSharedScene } from "./memory-private-scale";
 import { chatApiConfigs } from "./chat-api-configs";
 import { roundMoney } from "./number-draft";
 import { contentForApps } from "./retracted-messages";
@@ -2321,13 +2322,16 @@ async function generateCustomAppGroupTextUnlimited(app: InstalledCustomApp, reco
   };
 }
 
+/** App 自己拼提示詞，這裡看不出還有沒有別的角色：沒說 alone 就當作有，兩個人私下親密的不給 */
+const forApp = (record: Record<string, unknown>, entries: MemoryEntry[]): MemoryEntry[] => record.alone === true ? entries : forSharedScene(entries);
+
 export async function readCustomAppCoreMemory(record: Record<string, unknown>): Promise<{
   text: string;
   entries: Record<string, unknown>[];
 }> {
   const characterId = cleanText(record.characterId, 160);
   if (!characterId) throw new Error("memory.readCore 缺少 characterId。");
-  const entries = await retrieveCoreMemoriesForPrompt(characterId, loadMemoryConfig());
+  const entries = forApp(record, await retrieveCoreMemoriesForPrompt(characterId, loadMemoryConfig()));
   return {
     text: formatCoreMemories(entries),
     entries: entries.map(serializeMemoryEntry),
@@ -2342,12 +2346,12 @@ export async function readCustomAppLongTermMemory(record: Record<string, unknown
   if (!characterId) throw new Error("memory.readLongTerm 缺少 characterId。");
   const query = cleanText(record.query ?? record.context, 2000);
   const limit = Math.max(1, Math.min(200, Number(record.limit ?? 50) || 50));
-  const entries = query
+  const entries = forApp(record, query
     ? (await retrieveMemoriesForPrompt(characterId, query, loadMemoryConfig())).slice(0, limit)
     : (await loadMemoryEntriesByType(characterId, "long_term"))
       .filter(entry => entry.metadata?.origin !== "box" || entry.content.trim())
       .sort((a, b) => String(b.updatedAt ?? b.createdAt).localeCompare(String(a.updatedAt ?? a.createdAt)))
-      .slice(0, limit);
+      .slice(0, limit));
   return {
     text: formatLongTermMemories(entries),
     entries: entries.map(serializeMemoryEntry),
@@ -2391,7 +2395,7 @@ export async function searchCustomAppMemory(record: Record<string, unknown>): Pr
   ]);
   const lower = query.toLowerCase();
   const limit = Math.max(1, Math.min(100, Number(record.limit ?? 30) || 30));
-  const entries = [...core, ...longTerm]
+  const entries = forApp(record, [...core, ...longTerm])
     .filter(entry => entry.content.toLowerCase().includes(lower))
     .sort((a, b) => String(b.updatedAt ?? b.createdAt).localeCompare(String(a.updatedAt ?? a.createdAt)))
     .slice(0, limit);
