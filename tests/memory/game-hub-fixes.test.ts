@@ -13,6 +13,8 @@ import * as leave from "../../lib/game-leave";
 import * as limit from "../../lib/app-call-limiter";
 import * as clip from "../../lib/clip-text";
 import * as slotId from "../../lib/game-slot-id";
+import { onTaipeiDevice } from "./helpers/taipei";
+onTaipeiDevice("送模型的訊息、縮寫和時間");
 
 // 畫面裡的處理函式沒有匯出：在暫存副本插一個探針拿出來
 const HOOK = "const hallShowing =";

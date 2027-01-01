@@ -14,6 +14,8 @@ import { loadChatMessages, loadChatSessions, saveChatSessions } from "../../lib/
 import { localDateString } from "../../lib/future-letters";
 import { collectPeekSummaries } from "../../lib/peek-phone";
 import { mountFile } from "./helpers/mount-file";
+import { onTaipeiDevice } from "./helpers/taipei";
+onTaipeiDevice("畫面開著跨過午夜");
 
 const at = (time: string) => setClock(Date.parse(time));
 let id = "", sid = "";

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { buildDreamStoryMessages, editDreamStoryTurn, newDreamStory, saveDreamStory, type DreamStory } from "../../lib/dream-story";
 
-const ctx = { name: "夏以晝", userName: "小美", realWorld: "" };
+const ctx = { name: "陸聞川", userName: "小美", realWorld: "" };
 
 test("編輯夢的一段：之後的生成以改過的為準", () => {
   const story: DreamStory = { ...newDreamStory("c1", "海邊", "inner", false), turns: [

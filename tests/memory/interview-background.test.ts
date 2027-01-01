@@ -27,7 +27,8 @@ test("主持人只讀常駐和提到的條目，有上限；親密的書不帶�
   }
 });
 
-test("排日程檢視器跟真的送出同一份：舊 AI 條目不帶、手動的另外列、今天只從現在排、結尾有用詞規則", async () => {
+test("排日程檢視器跟真的送出同一份：舊 AI 條目不帶、手動的另外列、今天只從現在排、結尾有用詞規則", async t => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.parse("2026-12-30T12:00:00+08:00") }); // 23 點跑的話，那條舊的正在進行，本來就會寫進去
   installFakeNetwork([]);
   await setupHer(Date.now());
   const { saveCalendarWeekPlan } = await import("../../lib/calendar-storage");

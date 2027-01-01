@@ -1,4 +1,5 @@
 import { chatApiConfigs } from "./chat-api-configs";
+import { forSharedScene } from "./memory-private-scale";
 import { clipText } from "./clip-text";
 import { PLAIN_TALK_RULE } from "./plain-talk";
 import { SHORT_TALK_RULE } from "./writing-habits";
@@ -1219,9 +1220,10 @@ async function resolveCharacterAssemblerInput(
     .filter(Boolean).join("\n").slice(0, 800);
   const activationContext = focus ? `${focus}\n${prepared.wbActivationContext}` : prepared.wbActivationContext;
   const memConfig = loadMemoryConfig();
+  // 筆記和留言別人看得到：私下親密的不帶
   const [memories, coreMemories] = await Promise.all([
-    recall(characterId, activationContext, memConfig, { events: prepared.recallEvents }).catch(() => []),
-    retrieveCoreMemoriesForPrompt(characterId, memConfig).catch(() => []),
+    recall(characterId, activationContext, memConfig, { events: prepared.recallEvents }).then(forSharedScene).catch(() => []),
+    retrieveCoreMemoriesForPrompt(characterId, memConfig).then(forSharedScene).catch(() => []),
   ]);
   // 想起記憶要等一下，這段時間收回或刪掉的訊息不能照舊送出去
   const latest = prepareShortTermContext(characterId, "xiaohongshu");

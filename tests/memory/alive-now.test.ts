@@ -18,6 +18,8 @@ import { cleanStreamText } from "../../lib/stream-preview";
 import { parseAIResponse } from "../../lib/rich-message-parser";
 import { DATA_MODULES } from "../../lib/data-management/modules";
 import { kvGet, kvSet } from "../../lib/kv-db";
+import { onTaipeiDevice } from "./helpers/taipei";
+onTaipeiDevice("此刻：過了 60 分鐘、日程換段、作息換段、線上的他說在做別的", "此刻：只給他本人");
 
 const HOUR = 3_600_000, MIN = 60_000;
 const LINE = "他坐在店裡吃關東煮，外套還沒脫。";

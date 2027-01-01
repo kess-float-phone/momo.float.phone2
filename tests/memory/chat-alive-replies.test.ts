@@ -36,12 +36,12 @@ test("節奏：對方這輪突然變短、語氣平下來，最多給兩點", ()
     u("晚上想說要不要一起看電影！你最近有想看的嗎～"), a("有"),
     u("喔"),
   ];
-  const hint = buildRhythmHint(history, "沈星回");
+  const hint = buildRhythmHint(history, "江予安");
   assert.match(hint, /^### 此刻的節奏/);
   assert.match(hint, /回得明顯比前面短/);
   assert.match(hint, /語氣明顯平下來/);
   assert.equal(hint.split("\n").filter(l => l.startsWith("- ")).length, 2);
-  assert.match(hint, /照沈星回自己的性格/);
+  assert.match(hint, /照江予安自己的性格/);
 });
 
 test("節奏：連發好幾則、長很多時提醒；最多兩點", () => {
@@ -71,7 +71,7 @@ test("線下切入點：依亂數挑一條，名字代入，不留佔位符", ()
   const seen = new Set<string>();
   OFFLINE_FOCUS_HINTS.forEach((_, i) => {
     const r = (i + 0.5) / OFFLINE_FOCUS_HINTS.length;
-    const line = pickOfflineFocusHint("沈星回", "小安", () => r);
+    const line = pickOfflineFocusHint("江予安", "小安", () => r);
     assert.match(line, /^這一輪的描寫切入點/);
     assert.ok(!/\{char\}|\{user\}/.test(line));
     seen.add(line);
@@ -152,7 +152,7 @@ test("完整示例：有沒有表情包，每則訊息都用空行分開", async
   const { MacroEngine, postProcessTrim } = await import("../../lib/macro-engine");
   const { CHAT_FULL_EXAMPLE } = await import("../../lib/chat-alive");
   const render = (sticker: string) => {
-    const engine = new MacroEngine("沈星回", "小安");
+    const engine = new MacroEngine("江予安", "小安");
     engine.customStickerExample = sticker;
     return postProcessTrim(engine.expand(`${CHAT_FULL_EXAMPLE}\n</chat_output_format>`)).trim();
   };

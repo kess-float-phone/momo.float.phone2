@@ -23,7 +23,7 @@ test("叫他別再提醒、別再叫她做某件事：記下的是那件事；�
   assert.equal(askedToStop("不要叫我起床", ["早點睡，明天叫妳起床"]), "起床");
   for (const text of ["我沒說不要再提搬家", "我沒有叫你不要再提搬家", "我不是說不要再提搬家"]) assert.equal(askedToStop(text, ["搬家"]), null, text);
   assert.equal(askedToStop("不要再叫我了", ["今天好冷"]), null);
-  assert.equal(askedToStop("不要一直說揭蓋頭", []), "揭蓋頭");
+  assert.equal(askedToStop("不要一直說猜燈謎", []), "猜燈謎");
 });
 
 test("同一句話裡不想聊這個、想聊那個：想聊的那件放行", () => {

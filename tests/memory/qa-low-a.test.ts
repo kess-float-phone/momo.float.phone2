@@ -61,9 +61,9 @@ test("錢包：寫著幾筆明細，就看得到幾筆", () => {
 test("約定的冷卻：年份和月份中間空幾格都認得，去年的不算今天到期", () => {
     const { id } = newChar();
     const now = Date.parse("2024-03-01T04:00:00Z"), said = new Date(now - 60_000).toISOString();
-    const cooled = (text: string) => coolingPlans({ characterId: id, plans: [{ text, loose: true } as never], history: [{ role: "assistant", content: "花轎我訂好了", createdAt: said } as never], now, timeZone: "Asia/Taipei", skip: [] }).length;
-    assert.equal(cooled("2023年  3月1日花轎出發"), 1);
-    assert.equal(cooled("2024年  3月1日花轎出發"), 0, "今天到了可以提");
+    const cooled = (text: string) => coolingPlans({ characterId: id, plans: [{ text, loose: true } as never], history: [{ role: "assistant", content: "竹筏我訂好了", createdAt: said } as never], now, timeZone: "Asia/Taipei", skip: [] }).length;
+    assert.equal(cooled("2023年  3月1日竹筏出發"), 1);
+    assert.equal(cooled("2024年  3月1日竹筏出發"), 0, "今天到了可以提");
 });
 
 test("日記：分段弄丟問號、切在字數上限少了最後的表情，照正文顯示；其他照分段", () => {

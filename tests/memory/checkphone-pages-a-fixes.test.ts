@@ -16,6 +16,8 @@ import { parseActionTags } from "../../lib/action-parser";
 import { mountFile } from "./helpers/mount-file";
 import { localFn } from "./helpers/local-fn";
 import { tick } from "./helpers/mini-mount";
+import { onTaipeiDevice } from "./helpers/taipei";
+onTaipeiDevice("聊天時間", "郵件、外送的時間");
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Any = any;
@@ -25,8 +27,7 @@ const at = (iso: string) => class extends Date {
     static now() { return Date.parse(iso); }
 };
 // 本來沒設 TZ 的電腦要還原成系統時區；寫回 undefined 會變成字面上的 "undefined"（當成 UTC）
-const home = process.env.TZ ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
-const inZone = (zone: string, run: () => void) => { try { process.env.TZ = zone; run(); } finally { process.env.TZ = home; } };
+const inZone = (zone: string, run: () => void) => { const home = process.env.TZ ?? Intl.DateTimeFormat().resolvedOptions().timeZone; try { process.env.TZ = zone; run(); } finally { process.env.TZ = home; } };
 
 /** 存著 stored、重新整理會得到 next 的一頁；slow 時進頁那次讀取等 release 才回 */
 function page(app: string, stored: Any, next: Any = stored, { slow = false, modules = {} as Record<string, unknown> } = {}) {
