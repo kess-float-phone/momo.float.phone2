@@ -79,7 +79,7 @@
       if (node.nodeType === 3) { if (!node.data.trim() || !shown(node.parentElement) || floating(node.parentElement, el)) continue; const range = document.createRange(); range.selectNodeContents(node); const gap = parseFloat(getComputedStyle(node.parentElement).letterSpacing) || 0; text += node.data.trim();
         for (const q of range.getClientRects()) lines.push(q), add({ left: q.left, right: q.right - gap, top: q.top, bottom: q.bottom, width: q.width - gap, height: q.height }); }
       else if (node.tagName === "svg" || node.tagName === "IMG") { if (shown(node) && !floating(node, el)) { icons++; marks.push(node); } }
-      else if (!node.ownerSVGElement && !node.childNodes.length && shown(node) && !floating(node, el) && framed(getComputedStyle(node)) && rect(node).width <= 44 && rect(node).height <= 44) marks.push(node); // 色塊、小圓點
+      else if (!node.ownerSVGElement && shown(node) && !floating(node, el) && framed(getComputedStyle(node)) && Math.max(rect(node).width, rect(node).height) <= (node.childNodes.length ? 24 /* 有數字的小圓標：看圓的外框，不是裡面那個數字 */ : 44)) marks.push(node); // 色塊、小圓點
     }
     // 圖示旁邊有字就看畫出來的線（＋ 的外框左右各空五格）；單獨一顆圖示看外框
     for (const m of marks) { const q = rect(m), lone = !text || m.tagName !== "svg", parts = lone ? [] : [...m.children].map(rect).filter(p => p.width || p.height), w = lone ? 0 : (parseFloat(getComputedStyle(m).strokeWidth) || 0) * q.width / 48;
@@ -93,27 +93,31 @@
     const thin = (e, which) => { const p = getComputedStyle(e, which); return p.content !== "none" && p.position === "absolute" && parseFloat(p.height) > 0 && parseFloat(p.height) <= 6; };
     const line = e => { const s = getComputedStyle(e); return s.backgroundImage !== "none" && parseFloat(s.backgroundSize.split(" ")[1]) <= 6; };
     const marked = [...(el.parentElement?.children ?? [])].slice(0, 8).some(e => thin(e, "::after") || thin(e, "::before") || line(e)) || Boolean(el.parentElement && (thin(el.parentElement, "::before") || thin(el.parentElement, "::after")));
-    return { l, r, t, b, icons, text, stacked: stacked || marked, dots };
+    return { l, r, t, b, icons, text, stacked: stacked || marked, dots, rows: new Set(lines.map(q => Math.round(q.top / 8))).size };
   };
   /** 橫著捲的那排，兩頭淡出去的那一格：只看得到一半，量了不準 */
   const faded = el => { for (let p = el.parentElement; p; p = p.parentElement) { if (p.scrollWidth <= p.clientWidth + 1 || !/to right/.test(getComputedStyle(p).maskImage) && !/90deg/.test(getComputedStyle(p).maskImage)) continue; const q = rect(p), r = rect(el); if (r.right > q.right - 40 || (p.scrollLeft > 1 && r.left < q.left + 20)) return true; } return false; };
   /** 底下那層淡出的霧蓋著、還能再往下捲的：捲出來那一張會量到。已經捲到底還被蓋著的照量 */
   const misted = el => { const q = scrollParent(el, "Y"); if (!q || q.scrollTop + q.clientHeight >= q.scrollHeight - 2) return false; const r = rect(el); return [...document.querySelectorAll("[aria-hidden=true]")].some(e => { const s = getComputedStyle(e), m = rect(e); return s.pointerEvents === "none" && /absolute|fixed|sticky/.test(s.position) && veil(s.backgroundImage) && m.width > innerWidth * .6 && r.bottom > m.top && r.top < m.bottom; }); };
+  /** 只有一邊有粗邊（書背）：看得到的中間是扣掉那一邊的 */
+  const spine = s => { const l = parseFloat(s.borderLeftWidth) || 0, r = parseFloat(s.borderRightWidth) || 0; return Math.abs(l - r) > 2 ? (l - r) / 2 : 0; };
+  /** 橫著捲的一排裡，還有一截沒捲進來的那一個 */
+  const partly = el => { const p = scrollParent(el, "X"); return Boolean(p) && (rect(el).right > rect(p).right + 1 || rect(el).left < rect(p).left - 1); };
   const boxes = () => {
     const out = [];
     for (const el of document.querySelectorAll("body *")) {
       if (el.ownerSVGElement || /^(SVG|IMG|CANVAS|IFRAME|TEXTAREA|INPUT|SELECT|SCRIPT|STYLE)$/i.test(el.tagName) || !inView(el)) continue;
       const r = rect(el), s = getComputedStyle(el), ctl = el.matches(CTL), box = framed(s), title = el.matches(".page-title,.modal-title,h1,h2"), plain = !(ctl || box || title) && !el.children.length && el.textContent.trim().length > 1 && !el.closest(`${CTL},[aria-hidden=true]`) /* 一段普通的字：只看讀不讀得到 */;
       if (r.height > (plain ? 120 : 64) || !(ctl || box || title || plain) || r.top < 0 || r.bottom > innerHeight || r.left < 0 || r.right > innerWidth) continue;
-      if (el.querySelector("input,textarea,select,[role=switch]") || (!ctl && el.querySelector(CTL)) || !onTop(el) || halfHidden(el) || faded(el) || misted(el) || el.closest(SMALL)) continue;
+      if (el.querySelector("input,textarea,select,[role=switch]") || (!ctl && el.querySelector(CTL)) || !onTop(el) || halfHidden(el) || partly(el) || faded(el) || misted(el) || el.closest(SMALL)) continue;
       const c = content(el); if (c.r < c.l) continue; const cut = el.scrollWidth > el.clientWidth + 1 && s.textOverflow === "ellipsis"; c.l = Math.max(c.l, r.left + (cut ? parseFloat(s.paddingLeft) : 0)); c.r = Math.min(c.r, r.right - (cut ? parseFloat(s.paddingRight) : 0));
       const flex = /flex|grid/.test(s.display), column = flex && s.flexDirection === "column";
       if (plain) { out.push({ off: false, plain, x: r.left, y: r.top, x0: Math.max(r.left, c.l - 6), x1: Math.min(r.right, c.r + 6), w: r.width, h: r.height, name: name(el).slice(0, 24), at: where(el), text: c.text.slice(0, 24), size: parseFloat(s.fontSize) }); continue; }
       let centered = title ? s.textAlign === "center" : flex ? (column ? s.alignItems === "center" || s.textAlign === "center" : /center|around|evenly/.test(`${s.justifyContent} ${s.justifyItems}`)) : s.textAlign === "center";
       // 剛好包住內容的膠囊、圓鈕：沒寫置中，看起來也該在正中間
-      if (!centered && box && r.width < 110 && !(c.stacked && !ctl) /* 上下兩行、靠左排的小卡片不是膠囊 */ && !/space-between/.test(s.justifyContent) && el.scrollWidth <= el.clientWidth + 1) centered = true;
+      if (!centered && box && r.width < 110 && !((c.stacked || c.rows > 1) && !ctl) /* 上下兩行、靠左排的小卡片不是膠囊 */ && !/space-between/.test(s.justifyContent) && el.scrollWidth <= el.clientWidth + 1) centered = true;
       out.push({ off: el.matches(":disabled,[aria-disabled=true]") || Boolean(el.closest(":disabled")) || Boolean(el.querySelector(":disabled")), x: r.left, y: r.top, x0: Math.max(r.left, c.l - 6), x1: Math.min(r.right, c.r + 6), dots: c.dots || cut /* 被省略的長名字：「…」前面最多空一個字，左右看排版 */, w: r.width, h: r.height, name: names.get(el) ?? name(el).slice(0, 24), at: where(el), centered, box, ctl, one: rowsOf(el) <= 1, icons: c.icons, stacked: c.stacked, top: column && !box && !/center|end|space/.test(s.justifyContent) /* 沒有框、內容靠上排（下面留給選好之後的那行）：上下不用置中 */, text: c.text.slice(0, 24), latin: Boolean(c.text) && !/[\u4e00-\u9fff]/.test(c.text),
-        gx: (c.l + c.r) / 2 - (r.left + r.right) / 2, gy: (c.t + c.b) / 2 - (r.top + r.bottom) / 2, size: parseFloat(s.fontSize) });
+        gx: (c.l + c.r) / 2 - (r.left + r.right) / 2 - spine(s), gy: (c.t + c.b) / 2 - (r.top + r.bottom) / 2, size: parseFloat(s.fontSize) });
     }
     return out;
   };
@@ -271,11 +275,11 @@
   }));
   /** 有自己美術風格的 App：不拿系統的標準比，只看它自己各頁的標題、彈窗標題、按鈕是不是同一種字、同一種粗細、同一種高度 */
   const ownRoles = () => {
-    const out = [], put = (role, el, extra = {}) => { if (!inView(el) || !onTop(el) || el.ownerSVGElement || el.closest(SMALL) || !el.innerText?.trim()) return; const deep = [...el.querySelectorAll("span,strong,b,em")].find(c => c.innerText.trim() === el.innerText.trim()) ?? el, s = getComputedStyle(deep), r = rect(el);
+    const out = [], put = (role, el, extra = {}) => { if (!inView(el) || !onTop(el) || el.ownerSVGElement || el.closest(SMALL) || !el.innerText?.trim()) return; const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let first; while ((first = walk.nextNode()) && !first.data.trim()); const deep = first?.parentElement ?? el /* 看得到的第一個字用的那一層；聊天室的標題外層和字不同層 */, s = getComputedStyle(deep), r = rect(el);
       out.push({ role, name: name(el).slice(0, 16), at: where(el), look: { 字級: round(parseFloat(s.fontSize)), 粗細: s.fontWeight, 字型: s.fontFamily.split(",")[0].replace(/["']/g, ""), ...extra(r, getComputedStyle(el)) } }); };
     const size = () => ({}), frame = (r, s) => ({ 高: Math.round(r.height), 圓角: Math.round(Math.min(parseFloat(s.borderRadius) || 0, r.height / 2)) });
     for (const el of document.querySelectorAll(".page-title,.page-header h1")) put("頁面標題", el, size);
-    for (const el of document.querySelectorAll("[role=dialog] :is(h1,h2,h3),.modal-title")) put("彈窗標題", el, size);
+    for (const el of document.querySelectorAll("[role=dialog] :is(h1,h2,h3):not(article *),.modal-title")) put("彈窗標題", el, size);
     for (const el of document.querySelectorAll("[role=dialog] footer button,.modal-footer button")) put("彈窗按鈕", el, frame);
     return out;
   };
@@ -311,17 +315,19 @@
       const q = extent(card); if (!q) continue;
       const top = q.t - r.top, bottom = r.bottom - q.b, left = q.l - r.left, right = r.right - q.r, edge = card.querySelector("img,canvas,video") || getComputedStyle(card).backgroundImage.includes("url(");
       // 上下：卡片裡第一樣東西離上緣、最後一樣離下緣要差不多；照片卡、自己固定高度的版面另外看
-      if (!edge && r.height < 420 && top > 2 && bottom > 2 /* 色票、標題底貼滿上緣或下緣的是版面 */ && Math.abs(top - bottom) > 8 && Math.min(top, bottom) < 30) add("卡片上下留白不一", card, `上 ${top.toFixed(0)} 下 ${bottom.toFixed(0)}`);
+      if (!edge && r.height < 420 && !(parseFloat(getComputedStyle(card).minHeight) >= r.height - 1) /* 固定高度的對話框：字少的時候下面本來就空 */ && top > 2 && bottom > 2 /* 色票、標題底貼滿上緣或下緣的是版面 */ && Math.abs(top - bottom) > 8 && Math.min(top, bottom) < 30) add("卡片上下留白不一", card, `上 ${top.toFixed(0)} 下 ${bottom.toFixed(0)}`);
       if (!edge && Math.min(left, right) < 5 && left > -1 && right > -1 && Math.max(left, right) > 8) add("貼到卡片邊", card, `左 ${left.toFixed(0)} 右 ${right.toFixed(0)}`);
       // 同一張卡裡一列一列：字的起點、右邊控制項的右緣要切齊
       const rows = [...card.querySelectorAll("*")].filter(e => !e.ownerSVGElement && shown(e) && /flex|grid/.test(getComputedStyle(e).display) && getComputedStyle(e).flexDirection !== "column" && rect(e).width > r.width * .7 && rect(e).height >= 28 && rect(e).height < 120 && !/absolute/.test(getComputedStyle(e).position)).filter((e, _, all) => !all.some(o => o !== e && o.contains(e)) && !(e.matches(CTL) && framed(getComputedStyle(e)) && /center/.test(getComputedStyle(e).justifyContent)) /* 直著疊的幾顆按鈕，字本來就各自置中 */);
       const spans = rows.map(e => ({ e, q: extent(e) })).filter(x => x.q && !scrollParent(x.q.last, "X"));
       // 同一種才比（圖示跟圖示、有框的跟有框的、字跟字）；圖示形狀不同，左緣看外框
       const kind = e => e.matches("svg") ? "圖示" : e.closest("[role=switch]") || framed(getComputedStyle(e)) || e.matches("input,textarea,select,img") ? "有框的" : "字";
+      const boxed = e => framed(getComputedStyle(e)); // 一列自己有框：看得到的邊是框，不是框裡的字
       const head = e => [...e.querySelectorAll("svg,img")].filter(shown).sort((m, n) => rect(m).left - rect(n).left)[0];
       const odd = (list, rule) => { for (const group of Object.values(Object.groupBy(list, x => x.kind))) { if (group.length < 3) continue; const sorted = group.map(x => x.at).sort((a, b) => a - b), mid = sorted[sorted.length >> 1]; if (group.filter(o => Math.abs(o.at - mid) < 1).length < group.length * .6) continue; for (const x of group) { const d = Math.abs(x.at - mid); if (d > 2 && d < 16) add(rule, x.e, `跟同一張卡其他列差 左右 ${d.toFixed(1)}`); } } };
-      odd(spans.map(({ e, q }) => { const icon = head(e), at = icon && rect(icon).left < q.l + 8 ? rect(icon).left : q.l; return { e, at, kind: at === q.l && !icon ? "字" : icon && at === rect(icon).left ? "圖示" : "字" }; }), "同卡左緣不齊");
-      odd(spans.filter(x => x.q.last.closest(`${CTL},[role=switch],select`) || r.right - x.q.r < 40).map(({ e, q }) => ({ e, at: q.r, kind: kind(q.last) })), "同卡右緣不齊");
+      odd(spans.map(({ e, q }) => { if (boxed(e)) return { e, at: rect(e).left, kind: "有框的" }; const icon = head(e), at = icon && rect(icon).left < q.l + 8 ? rect(icon).left : q.l; return { e, at, kind: at === q.l && !icon ? "字" : icon && at === rect(icon).left ? "圖示" : "字" }; }), "同卡左緣不齊");
+      const tiles = e => { const k = [...e.children]; return k.length >= 4 && k.every(c => c.matches(CTL) && c.className === k[0].className); }; // 一格一格的選項（色票、主題）排到哪裡算哪裡，不是靠右的東西；左緣照比
+      odd(spans.filter(x => !tiles(x.e) && !(x.e.matches(CTL) && kind(x.q.last) === "字" && !/\n/.test(x.e.innerText.trim())) /* 整列就是一顆按鈕、只有一段字：字有長有短，不是靠右的東西 */ && (x.q.last.closest(`${CTL},[role=switch],select`) || r.right - x.q.r < 40)).map(({ e, q }) => boxed(e) ? { e, at: rect(e).right, kind: "有框的" } : { e, at: q.last.matches("svg") ? rect(q.last).right : q.r, kind: kind(q.last) }), "同卡右緣不齊");
     }
     return out;
   };

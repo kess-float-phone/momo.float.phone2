@@ -244,9 +244,9 @@
 .vb-app .vb-pill .lucide { stroke-width: 1.3; }
 .vb-app .vb-review .vb-pill { gap: 8.5px; font-size: calc(var(--vb-size-pill) * var(--app-text-scale, 1)); -webkit-text-stroke: var(--vb-heavy) currentColor; }
 .vb-app .vb-review .vb-pill { padding-inline: 11.5px; }
-.vb-app .vb-review .vb-pill.is-main { padding-inline-end: 14px; }
+.vb-app .vb-review .vb-pill.is-main:not(:has(.lucide-plus)) { padding-inline-end: 14px; }
 /* 320 寬：五個字的按鈕收一點間隔才放得下；七格往兩邊撐滿，每格都有 44 */
-@media (max-width: 360px) { .vb-app .vb-review .vb-pill { gap: 5px; padding-inline: 6px; letter-spacing: .02em; } .vb-app .vb-boxes { margin-inline: -18px; } }
+@media (max-width: 360px) { .vb-app .vb-review .vb-pill, .vb-app .vb-review .vb-pill.is-main:not(:has(.lucide-plus)) { gap: 5px; padding-inline: 6px 7px; letter-spacing: .02em; } .vb-app .vb-boxes { margin-inline: -18px; } }
 .phone-shell .vb-app.vb-app .vb-progress h2 { -webkit-text-stroke: var(--vb-heavy-head, calc(var(--vb-heavy) * 1.3)) currentColor; }
 .vb-app :is(.vb-tabs button) { -webkit-text-stroke: calc(var(--vb-heavy) * .8) currentColor; }
 .vb-app :is(.page-title, .vb-count) { -webkit-text-stroke: calc(var(--vb-heavy) * .6) currentColor; }
@@ -310,7 +310,7 @@
 .vb-row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .vb-row-word { font-size: calc(var(--type-body) * var(--app-text-scale, 1)); line-height: 1.45; }
 .vb-row-tag { flex: none; }
-.vb-app .vb-row-btn { flex: none; min-width: 48px; min-height: 44px; padding-inline: 8px; display: grid; place-items: center; font-size: var(--art-small); color: var(--vb-sub); }
+.vb-app .vb-row-btn { flex: none; min-width: 48px; min-height: 44px; padding-inline: 8px; display: grid; place-items: center; font-size: var(--art-small); color: color-mix(in srgb, var(--vb-sub) 65%, var(--vb-ink)); }
 .vb-app .vb-row-btn[data-armed="1"] { color: var(--vb-danger); }
 .vb-app .vb-more { align-self: center; padding-inline: 28px; }
 
@@ -347,7 +347,7 @@
 .vb-app .vb-menu button + button { border-top: 1px solid var(--vb-line); }
 .vb-sheet::after { display: none; }
 .vb-sheet { display: flex; flex-direction: column; gap: 12px; max-height: 72%; padding: 22px 24px calc(20px + var(--home-bar, 0px)); border-radius: 18px 18px 0 0; animation: vb-sheet-in 260ms var(--ease-out, ease-out); }
-.vb-sheet h2 { font-size: calc(17px * var(--app-text-scale, 1)); text-align: center; letter-spacing: .08em; text-indent: .08em; }
+.vb-sheet h2 { font-size: calc(17px * var(--app-text-scale, 1)); text-align: center; letter-spacing: .08em; text-indent: .05em; }
 .vb-people { min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; }
 .vb-app .vb-people button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 54px; padding: 6px 4px; text-align: left; font-size: var(--art-body); }
 .vb-app .vb-people button + button { border-top: 1px solid var(--vb-line); }

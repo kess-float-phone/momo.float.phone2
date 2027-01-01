@@ -576,7 +576,7 @@
 .music-now-bar-controls {
     display: flex;
     align-items: center;
-    gap: 2px;
+    gap: 12px;
 }
 
 .music-now-bar-btn {
@@ -1913,7 +1913,7 @@
 }
 
 .music-settings-btn-danger {
-    background: var(--c-music-liked);
+    background: color-mix(in srgb, var(--c-music-liked) 88%, #000);
     border: 1px solid var(--c-music-surface-solid);
     color: var(--c-music-white);
 }
@@ -2069,7 +2069,7 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    padding: 16px 18px 12px;
+    padding: 16px 16px 12px;
     font-size: calc(var(--type-help) * var(--app-text-scale, 1));
     font-weight: var(--float-weight, 400);
     color: var(--c-music-text);
@@ -3131,7 +3131,7 @@
     font-size: calc(var(--type-note) * var(--app-text-scale, 1));
     font-family: inherit;
     margin-top: 3px;
-    padding: 0;
+    padding: 1px 0 0;
     cursor: pointer;
 }
 
@@ -3141,7 +3141,7 @@
 
 .mp-top-actions {
     display: flex;
-    gap: 2px;
+    gap: 10px;
     flex-shrink: 0;
 }
 
@@ -3217,12 +3217,13 @@
     line-height: 1.6;
     letter-spacing: 0.06em;
     min-height: 34px;
+    justify-content: center;
 }
 
 .mp-lyric-peek span {
     font-size: calc(var(--type-note) * var(--app-text-scale, 1));
     color: var(--c-music-accent);
-    opacity: 0.6;
+    opacity: 0.86;
     letter-spacing: 0.02em;
 }
 

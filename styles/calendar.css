@@ -677,7 +677,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  margin: 0 4px 10px;
+  margin: 0 0 10px;
   overflow-wrap: anywhere;
 }
 
@@ -2472,7 +2472,7 @@ html:not([data-float-dark]:where([data-float-theme="dark"])) .calendar-app-shell
 }
 .calendar-theme-swatch[data-theme-id="mist"] { background: var(--c-icon-lilac); }
 .calendar-app-shell .calendar-owner-strip { gap: 6px; padding: 4px 16px; }
-.calendar-owner-strip .calendar-owner-chip { flex-direction: row; padding: 3px 9px 3px 4px; gap: 6px; background: transparent; border-color: transparent; box-shadow: none; color: var(--c-calendar-ink); }
+.calendar-owner-strip .calendar-owner-chip { flex-direction: row; padding: 3px 12px 3px 4px; gap: 6px; background: transparent; border-color: transparent; box-shadow: none; color: var(--c-calendar-ink); }
 .calendar-owner-strip .calendar-owner-chip[data-active] { background: var(--ui-press); border-color: var(--ui-sky); }
 .calendar-owner-strip .calendar-owner-chip .ui-avatar { width: 26px; height: 26px; font-weight: var(--float-weight, 400); }
 .calendar-app-shell .calendar-day-brief { display: flex; gap: 9px; margin: 0 1px; overflow-x: auto; }

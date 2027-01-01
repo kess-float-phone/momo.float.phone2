@@ -25,10 +25,14 @@
   position: relative;
   /* 上下不另外移：跟返回、右邊圖示同一條中線 */
   -webkit-text-stroke: .22px currentColor;
-  font: var(--float-weight, 400) calc(var(--text-page) * var(--app-text-scale, 1))/var(--text-page-line) var(--sky-serif);
+  font: var(--float-weight, 400) calc(var(--text-page) * var(--app-text-scale, 1))/var(--text-page-line) var(--float-art-serif);
   letter-spacing: var(--text-page-track); text-indent: var(--text-page-track);
   text-align: center;
 }
+/* 彈窗不管從哪一頁開，標題和按鈕都是同一種字 */
+.phone-shell .chat-app :is(.modal-dialog, .modal-sheet) :is(.modal-title, .modal-footer .ui-btn) { font-family: var(--float-art-serif-regular); }
+/* 蓋在聊天上面的整頁（外掛、背景紀錄）：標題跟其他頁同一種字 */
+.phone-shell .chat-app .page-shell.absolute.inset-0 > .page-header .page-title { font-family: var(--float-art-serif); }
 .chat-app :is(.chat-list-page, .moments-art) .page-header-content > .page-back-btn svg:not(.ui-back-icon) { position: relative; top: 1px; left: -1px; width: 31px; height: 31px; stroke-width: 1; }
 .chat-app .chat-list-actions { position: relative; display: flex; justify-content: flex-end; gap: 3px; }
 .chat-app .chat-list-actions > .page-back-btn { width: 44px; height: 44px; }

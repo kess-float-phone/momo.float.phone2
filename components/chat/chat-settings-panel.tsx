@@ -997,8 +997,8 @@ export function ChatSettingsPanel({
         return (
             <div key={msg.id} className="flex flex-col gap-2">
                 <div className="flex justify-center">
-                    <span className="chat-sys-msg py-[2px] px-2 rounded select-none">
-                        {new Date(msg.createdAt).toLocaleString(undefined, { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })}
+                    <span className="chat-sys-msg pt-px pb-[3px] px-2 rounded select-none">
+                        {new Date(msg.createdAt).toLocaleString("zh-TW", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })}
                     </span>
                 </div>
                 {isSystemMessage ? (
@@ -1972,7 +1972,7 @@ export function ChatSettingsPanel({
                                 title="搜尋"
                                 onClick={runSearch}
                                 disabled={isSearching}
-                                className="h-10 w-10 shrink-0 grid place-items-center border-0 bg-transparent text-[var(--c-icon)] disabled:opacity-40"
+                                className="h-11 w-11 shrink-0 grid place-items-center border-0 bg-transparent text-[var(--c-icon)] disabled:opacity-40"
                             >
                                 <Search size={20} strokeWidth={2.1} />
                             </button>

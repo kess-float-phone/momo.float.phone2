@@ -796,7 +796,7 @@
     gap: 5px;
     border: none;
     border-radius: 999px;
-    padding: 7px 16px;
+    padding: 6px 16px 8px;
     font-size: calc(var(--type-note) * var(--app-text-scale, 1));
     font-weight: 400;
     cursor: pointer;

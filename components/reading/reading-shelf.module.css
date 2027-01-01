@@ -274,10 +274,10 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  padding: 5px 8px 5px 14px;
+  padding: 5px 9px 5px 13px;
   border-radius: 99px;
   color: var(--pill-ink);
-  background: linear-gradient(#73877a, #687d6f);
+  background: linear-gradient(#697d70, #5f7366);
   font: var(--float-weight, 400) calc(var(--type-help) * var(--app-text-scale, 1))/1.45 var(--face);
   letter-spacing: .02em;
   white-space: nowrap;
@@ -372,7 +372,6 @@
 :where([data-float-theme="dark"][data-float-dark="app"]) .shelf .page :global(.page-header .page-title) { font-size: calc(var(--text-page) * var(--app-text-scale, 1)); line-height: 1.42; }
 :where([data-float-theme="dark"][data-float-dark="app"]) .recentBody { gap: 24px; }
 :where([data-float-theme="dark"][data-float-dark="app"]) .shelf :is(:global(.page-header .page-title), .recentBody strong) { -webkit-text-stroke: .1px currentColor; }
-:where([data-float-theme="dark"][data-float-dark="app"]) .shelf .tools button:first-child { font-size: calc(var(--type-body) * var(--app-text-scale, 1)); }
 :where([data-float-theme="dark"][data-float-dark="app"]) .track { height: 3.6px; }
 :where([data-float-theme="dark"][data-float-dark="app"]) .recent + .tools { margin: 15.5px 22px 0; padding: 5px 0 0; border-top: 1px solid rgb(255 250 243 / 38%); }
 :where([data-float-theme="dark"][data-float-dark="app"]) .shelf .recent + .tools button { margin-inline: -11px; }

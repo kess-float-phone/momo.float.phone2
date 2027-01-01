@@ -215,7 +215,7 @@
 }
 :is(.vns-settings-action-primary, .vn-end-btn[data-primary], .vn-history-msg-edit-btn[data-save="true"], .vna-naming-btn[data-primary="true"]),
 .phone-shell :is(.vn-shell, .vna-skin, .vns-shell, .vnc-shell) .modal-dialog .modal-footer .ui-btn.ui-btn-primary { background: var(--vn-ui-accent-bg); border-color: var(--vn-ui-accent-dim); color: var(--vn-ui-accent); }
-:is(.vn-shell, .vna-skin, .vns-shell, .vnc-shell) .modal-footer .ui-btn-danger { color: var(--vn-ui-danger); border-color: color-mix(in srgb, var(--vn-ui-danger) 40%, transparent); }
+:is(.vn-shell, .vna-skin, .vns-shell, .vnc-shell) .modal-footer .ui-btn-danger { color: color-mix(in srgb, var(--vn-ui-danger) 84%, var(--vn-ink)); border-color: color-mix(in srgb, var(--vn-ui-danger) 40%, transparent); }
 :is(.vns-enter, .vns-settings-action, .vns-asset-entry-btn, .vn-end-btn, .vn-history-msg-edit-btn, .vn-beat-add-btn, .vna-add-btn, .vna-naming-btn):active { transform: scale(.97); opacity: .7; }
 :is(.vns-shell, .vnc-shell, .vn-shell, .vna-host, .vna-skin) button:disabled { opacity: .45; cursor: default; }
 :is(.vns-shell, .vnc-shell, .vn-shell, .vna-skin) button:focus-visible { outline: 1.5px solid var(--vn-ui-accent); outline-offset: -2px; }
@@ -279,7 +279,7 @@
 .phone-shell .vns-settings h3 { margin: 0 0 8px; font: var(--float-weight, 400) calc(var(--type-body) * var(--app-text-scale, 1))/1.4 var(--vn-font); letter-spacing: .05em; color: var(--vn-ink); }
 .vns-asset-entry-desc, .vns-setting-row small, .vns-prompt-helper { display: block; font-size: calc(var(--type-help) * var(--app-text-scale, 1)); line-height: 1.6; color: var(--vn-caption); }
 .vns-asset-entry-btn { width: 100%; margin-top: 10px; }
-.vns-themes { margin-inline: -12px; display: grid; grid-template-columns: repeat(6, 1fr); }
+.vns-themes { margin-inline: clamp(-12px, 22.9px - 9vw, -8px); display: grid; grid-template-columns: repeat(6, 1fr); }
 .vns-themes button { display: grid; justify-items: center; gap: 5px; min-height: 52px; padding: 4px 0; border: 0; background: none; color: var(--vn-caption); font: inherit; font-size: calc(var(--type-note) * var(--app-text-scale, 1)); cursor: pointer; }
 .vns-themes i { width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--vn-box-border); box-shadow: 0 0 0 1px var(--vn-ui-border); }
 .vns-themes [aria-pressed="true"] { color: var(--vn-ink); }
@@ -341,7 +341,7 @@
 .vnc-action-btn { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: var(--vn-ink); cursor: pointer; }
 .vnc-action-btn[data-loading="true"] { animation: vn-spin 1s linear infinite; }
 .vnc-new { justify-self: stretch; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 12px; border: 0; background: none; color: var(--vn-ink); font: inherit; font-size: calc(var(--type-help) * var(--app-text-scale, 1)); letter-spacing: .05em; cursor: pointer; }
-.vnc-shell .vnc-new:disabled { opacity: 1; font-size: calc(var(--type-help) * var(--app-text-scale, 1)); color: var(--vn-caption); }
+.vnc-shell .vnc-new:disabled { padding-right: 14.5px; opacity: 1; font-size: calc(var(--type-help) * var(--app-text-scale, 1)); color: var(--vn-caption); }
 .vnc-new-dot { display: grid; place-items: center; }
 
 /* ── 播放 ── */

@@ -900,7 +900,7 @@
 }
 
 .cp-prompt-modal-actions button {
-  padding: 10px 16px;
+  padding: 9px 16px 11px;
   background: rgba(17, 17, 17, 0.07);
   color: rgba(17, 17, 17, 0.74);
 }
@@ -2702,7 +2702,7 @@
   .cp-folder-tab:hover { background: #dfdfe4; color: #444; }
 }
 .cp-folder-tab.active { 
-  background: #ffffff; color: #111; font-weight: var(--float-weight, 400); font-size: calc(var(--type-help) * var(--app-text-scale, 1));
+  background: #ffffff; color: #111; font-weight: var(--float-weight, 400);
   z-index: 2; box-shadow: 2px 4px 8px rgba(0,0,0,0.12); 
 }
 
@@ -4979,7 +4979,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   font-style: normal;
   font-size: calc(var(--type-note) * var(--app-text-scale, 1));
   letter-spacing: 0.05em;
-  color: #999999;
+  color: var(--cph-text, #6b7075);
 }
 
 .cp-photos-scroll {
@@ -5087,6 +5087,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   color: #666666;
   font-size: calc(var(--type-note) * var(--app-text-scale, 1));
   font-weight: var(--float-weight, 400);
+  text-indent: 0.1em;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   cursor: pointer;
@@ -5317,7 +5318,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   font-size: calc(var(--type-note) * var(--app-text-scale, 1));
   letter-spacing: 0.25em;
   text-transform: uppercase;
-  color: #999999;
+  color: var(--cph-text, #6b7075);
 }
 
 .cp-photo-album-meta h4 {
@@ -5348,7 +5349,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   font-size: calc(var(--type-note) * var(--app-text-scale, 1));
   letter-spacing: 0.2em;
   text-transform: uppercase;
-  color: #999999;
+  color: var(--cph-text, #6b7075);
   margin-bottom: 4px;
 }
 
@@ -5458,7 +5459,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   font-size: calc(var(--type-note) * var(--app-text-scale, 1));
   letter-spacing: 0.25em;
   text-transform: uppercase;
-  color: #999999;
+  color: var(--cph-text, #6b7075);
 }
 
 .cp-photo-detail-meta h3 {
@@ -6095,7 +6096,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 .cp-xhs-header-title {
   font-size: calc(var(--type-body) * var(--app-text-scale, 1));
   font-weight: var(--float-weight, 400);
-  color: #999999; /* 未選中狀態顏色 */
+  color: var(--cph-text, #6b7075); /* 未選中狀態顏色 */
   line-height: 1;
   position: relative;
   cursor: pointer;
@@ -6433,7 +6434,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   align-items: center;
   justify-content: space-between;
   font-size: calc(var(--type-help) * var(--app-text-scale, 1));
-  color: #999999;
+  color: var(--cph-text, #6b7075);
 }
 
 .cp-xhs-note-author {
@@ -6503,7 +6504,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 
 .cp-xhs-panel-head span {
   font-size: calc(var(--type-note) * var(--app-text-scale, 1));
-  color: #999999;
+  color: var(--cph-text, #6b7075);
 }
 
 .cp-xhs-message-overview {
@@ -7235,7 +7236,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 .cp-xhs-tab {
   border: none;
   background: transparent;
-  color: #999999; /* 未選中灰色 */
+  color: var(--cph-text, #6b7075); /* 未選中灰色 */
   padding: 8px 0;
   display: flex;
   flex-direction: column;
@@ -7419,7 +7420,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 
 .cp-xhs-note-detail-time {
   font-size: calc(var(--type-note) * var(--app-text-scale, 1));
-  color: #999999;
+  color: var(--cph-text, #6b7075);
   margin-bottom: 16px;
 }
 
@@ -7479,7 +7480,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   display: block;
   font-size: calc(var(--type-help) * var(--app-text-scale, 1));
   font-weight: 400;
-  color: #999999;
+  color: var(--cph-text, #6b7075);
   margin-bottom: 4px;
 }
 
@@ -7519,7 +7520,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   align-items: center;
   padding: 0 16px;
   font-size: calc(14px*var(--app-text-scale,1));
-  color: #999999;
+  color: var(--cph-text, #6b7075);
   gap: 6px; /* 圖示和文字間距 */
 }
 
@@ -8813,7 +8814,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 
 .cp-reading-book-body span {
   font-size: calc(var(--type-note) * var(--app-text-scale, 1));
-  color: #999;
+  color: var(--cph-text, #6b7075);
 }
 
 .cp-reading-book-card--shelf .cp-reading-book-body span {
@@ -8930,7 +8931,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   font-size: calc(var(--type-note) * var(--app-text-scale, 1));
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #999;
+  color: var(--cph-text, #6b7075);
   font-style: normal;
 }
 
@@ -8949,7 +8950,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 .cp-reading-tab {
   border: none;
   background: transparent;
-  color: #999;
+  color: var(--cph-text, #6b7075);
   padding: 6px 0 4px;
   display: flex;
   flex-direction: column;
@@ -8980,7 +8981,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   font-size: calc(var(--type-note) * var(--app-text-scale, 1));
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: #999;
+  color: var(--cph-text, #6b7075);
   margin-bottom: 8px;
 }
 
@@ -9023,7 +9024,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   font-size: calc(var(--type-note) * var(--app-text-scale, 1));
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: #999;
+  color: var(--cph-text, #6b7075);
 }
 
 .cp-reading-related-card {
@@ -9136,7 +9137,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   display: block;
   margin-bottom: 6px;
   font-size: calc(var(--type-note) * var(--app-text-scale, 1));
-  color: #999;
+  color: var(--cph-text, #6b7075);
 }
 
 .cp-reading-book-modal-title h3 {
@@ -11749,7 +11750,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 .cp-douban-profile-copy span {
   display: block;
   margin-top: 8px;
-  color: #999999;
+  color: var(--cph-text, #6b7075);
   font-size: calc(var(--type-note) * var(--app-text-scale, 1));
   line-height: 1.3;
 }
@@ -11782,7 +11783,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 
 .cp-douban-profile-stats strong {
   margin-left: 5px;
-  color: #1aae3a;
+  color: color-mix(in srgb, #1aae3a 62%, var(--cph-ink, #20282c));
   font-size: calc(var(--type-body) * var(--app-text-scale, 1));
   font-weight: var(--float-weight, 400);
 }
@@ -11854,7 +11855,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   align-items: center;
   gap: 8px;
   min-height: 20px;
-  color: #999999;
+  color: var(--cph-text, #6b7075);
 }
 
 .cp-douban-activity-label {
@@ -11873,7 +11874,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 
 .cp-douban-activity-label span,
 .cp-douban-activity-head time {
-  color: #999999;
+  color: var(--cph-text, #6b7075);
   font-size: calc(var(--type-note) * var(--app-text-scale, 1));
   white-space: nowrap;
 }
@@ -13467,7 +13468,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 .cp-col-row p {
   margin: 0;
   font-size: calc(var(--type-help) * var(--app-text-scale, 1));
-  color: #999;
+  color: var(--cph-text, #6b7075);
   line-height: 1.6;
 }
 
@@ -13564,7 +13565,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   flex-direction: column;
   text-align: center;
   gap: 8px;
-  color: #999;
+  color: var(--cph-text, #6b7075);
 }
 
 .cp-takeout-status p {
@@ -13732,7 +13733,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 
 .cp-takeout-order-time {
   font-size: calc(var(--type-note) * var(--app-text-scale, 1));
-  color: #999;
+  color: var(--cph-text, #6b7075);
 }
 
 .cp-takeout-order-actions {
@@ -13863,7 +13864,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 
 .cp-takeout-detail-item-qty {
   font-size: calc(var(--type-note) * var(--app-text-scale, 1));
-  color: #999;
+  color: var(--cph-text, #6b7075);
 }
 
 .cp-takeout-detail-item-price {
@@ -14162,6 +14163,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   line-height: 1.2;
   font-weight: var(--float-weight, 400);
   letter-spacing: 0.12em;
+  text-indent: 0.12em;
 }
 
 .cp-steam-profile-name-row {
@@ -14416,6 +14418,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 }
 
 .cp-steam-card-genre {
+  text-align: center;
   flex: 0 0 auto;
   max-width: 86px;
   overflow: hidden;

@@ -761,7 +761,7 @@ export function PhoneThemeApp({
                   </div>
                   <button
                     type="button"
-                    className="inline-flex h-9 min-w-[56px] shrink-0 items-center justify-center gap-1 rounded-xl px-2 ts-11 transition active:scale-95 disabled:opacity-40"
+                    className="theme-preset-btn inline-flex h-9 min-w-[56px] shrink-0 items-center justify-center gap-1 rounded-xl px-2 ts-11 transition active:scale-95 disabled:opacity-40"
                     style={{ background: "var(--c-icon-active)", color: "var(--c-on-active)" }}
                     disabled={Boolean(presetBusyId)}
                     onClick={() => void handleApplyThemePreset(preset)}
@@ -772,7 +772,7 @@ export function PhoneThemeApp({
                   <button
                     type="button"
                     aria-label={`刪除${preset.name}`}
-                    className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[var(--c-danger)] transition active:scale-90 disabled:opacity-40"
+                    className="theme-preset-btn inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[var(--c-danger)] transition active:scale-90 disabled:opacity-40"
                     disabled={Boolean(presetBusyId)}
                     onClick={() => setPresetPendingDelete(preset)}
                   >
@@ -1716,6 +1716,7 @@ function IconSkinPage({
                   <label>貼網址
                     <input
                       type="url"
+                      className="ui-input"
                       inputMode="url"
                       value={iconUrlDrafts[item.id] ?? (/^https?:\/\//i.test(skinAssetId || "") ? skinAssetId : "")}
                       placeholder="圖床 URL"

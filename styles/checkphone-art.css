@@ -209,7 +209,7 @@
   gap: 8px;
   min-width: 114px;
   min-height: 38px;
-  padding: 6px 14px 6px 21px;
+  padding: 6px 15.2px 6px 19.8px;
   border-radius: 24px;
   border: 1px solid var(--cph-rim);
   background: linear-gradient(170deg, rgb(255 255 255 / 30%), rgb(255 255 255 / 9%) 70%);
@@ -336,6 +336,7 @@
 .cpd-widget strong { margin: 5px 0 3px; white-space: nowrap; text-overflow: ellipsis; color: var(--cph-ink); font: var(--float-weight, 400) calc(var(--type-body) * var(--app-text-scale, 1))/1.4 var(--cph-serif); }
 .cpd-widget span { white-space: nowrap; text-overflow: ellipsis; font: var(--float-weight, 300) calc(var(--type-note) * var(--app-text-scale, 1))/1.5 var(--cph-sans); }
 .cpd-calendar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 16px 0 26px; padding: 16px 16px 14px; }
+@media (max-width: 360px) { .cpd-calendar { padding-bottom: 8px; } }
 .cpd-calendar > :first-child { flex: 1 0 auto; text-align: center; }
 .cpd-calendar strong { display: block; color: var(--cph-lock); font: var(--float-weight, 400) calc(52px * min(1.15, var(--app-text-scale, 1)))/1.1 var(--float-art-serif-large); }
 .cpd-calendar > :first-child span { font: var(--float-weight, 400) calc(var(--type-help) * var(--app-text-scale, 1))/1.6 var(--cph-serif); }
@@ -612,7 +613,7 @@
     [class$="-bottom-nav"] span:not(.is-active)
   ) { color: var(--cph-text) !important; }
   /* 下面選中的那一頁：字跟旁邊一樣粗，用這頁原本的選中色分出來（小紅書＝上面分頁底線的紅） */
-  & .cp-xhs-tab.is-active .cp-xhs-tab-inner :is(span:not(.cp-xhs-tab-badge),svg) { color: #ff2442 !important; }
+  & .cp-xhs-tab.is-active .cp-xhs-tab-inner :is(span:not(.cp-xhs-tab-badge),svg) { color: color-mix(in srgb, #ff2442 80%, var(--cph-ink)) !important; }
   & .cp-youtube-bottom-nav .is-active { color: var(--cph-ink); }
   & .cp-chat-body .cp-scroll-guard button:has(strong) > div:first-child:not(:only-child) {
     background: var(--chat-soft) !important;

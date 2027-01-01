@@ -149,7 +149,7 @@
 .shop-add[data-in-cart="true"] i { background: var(--shop-fill); }
 .shop-preview button { position: absolute; top: 0; right: 0; color: #fff; filter: drop-shadow(0 0 1.5px rgb(40 32 24 / 38%)); }
 .shop-preview button svg { transform: translate(4px, -5px); }
-:is(.shop-card:nth-child(3n + 1), .shop-card:nth-child(3n + 2):last-child) .shop-preview button svg { transform: translateY(-1.6px); }
+:is(.shop-card:nth-child(3n + 1), .shop-card:nth-child(3n + 2):last-child) .shop-preview button svg { transform: translateY(-.8px); }
 .shop-card:nth-child(3n) { padding-left: 2.6px; }
 .shop-card:nth-child(3n) .shop-preview { margin-left: -2.6px; }
 /* 大圖：每三件一次；最後剩一件時也放大，不留半格空白 */
@@ -203,7 +203,7 @@
 }
 .shop-btn.is-solid { background: var(--shop-fill); }
 .shop-btn:disabled { background: var(--shop-wash); box-shadow: inset 0 0 0 .45px var(--shop-edge); color: var(--shop-muted); }
-.shop-link { min-height: 44px; padding: 0; border: 0; background: none; color: var(--shop-ink); font: var(--shop-weight) calc(var(--type-help) * var(--app-text-scale, 1)) var(--shop-serif); letter-spacing: .03em; text-decoration: underline; text-decoration-thickness: .5px; text-underline-offset: 6px; }
+.shop-link { min-height: 44px; padding: 0 0 2px; border: 0; background: none; color: var(--shop-ink); font: var(--shop-weight) calc(var(--type-help) * var(--app-text-scale, 1)) var(--shop-serif); letter-spacing: .03em; text-decoration: underline; text-decoration-thickness: .5px; text-underline-offset: 6px; }
 .shop-icon-btn { flex: none; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: var(--shop-ink); display: grid; place-items: center; }
 
 /* ── 清單列：購物車、訂單、商品明細 ── */
@@ -305,7 +305,7 @@
 .shop-choice-copy strong { font: var(--shop-weight) calc(var(--type-body) * var(--app-text-scale, 1)) var(--shop-serif); line-height: 1.45; }
 .shop-choices em { flex: none; font-style: normal; font-size: var(--shop-small); color: var(--shop-danger); }
 .shop-error { flex: none; display: flex; align-items: baseline; gap: 7px; margin: 12px 0 0; color: var(--shop-danger); font-size: var(--shop-small); line-height: 1.5; }
-.shop-settings-tabs { flex: none; margin: 0 0 14px; }
+.shop-settings-tabs { flex: none; margin: 0 0 14px; padding-inline: 0; }
 .shop-store .cp-shopping-translation-sheet .shop-note { margin: 0 0 10px; }
 .shop-store .cp-shopping-settings-prompt + .cp-shopping-settings-prompt { margin-top: 0; }
 .shop-store .cp-shopping-settings-prompt { flex: none; border-top: .67px solid var(--shop-edge); }

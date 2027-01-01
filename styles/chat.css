@@ -1596,7 +1596,7 @@
   margin-left: 4px;
   padding: 1px 6px 0;
   border-radius: 999px;
-  background: var(--role-glass, color-mix(in srgb, var(--bubble-other) 22%, transparent));
+  background: var(--role-glass, color-mix(in srgb, var(--bubble-other) 12%, transparent));
   text-shadow: none; /* 自己有底，不用再靠陰影襯字 */
   box-shadow: inset 0 0 0 .5px var(--bubble-other-line);
   color: inherit;
@@ -5158,6 +5158,7 @@ button.chat-call-heart > svg { right: auto; left: 6px; bottom: 8px; }
   color: var(--reading-warm-ink-tertiary, #999);
 }
 .reading-settings-toggle-row {
+  min-height: 36px;
   display: flex;
   align-items: center;
   justify-content: space-between;

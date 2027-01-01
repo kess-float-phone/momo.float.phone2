@@ -2218,8 +2218,8 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                                                 key={g.id}
                                                 type="button"
                                                 onClick={() => toggleFilterTag(tag)}
-                                                className={`inline-flex items-center justify-center gap-1 rounded-full border px-3 py-1.5 text-xs transition-all active:scale-95 ${selected ?"border-[var(--c-icon-active)] bg-(--c-icon-active) text-[var(--c-on-active,#fff)]" : "border-[color-mix(in_srgb,var(--c-text-title)_16%,transparent)] bg-[var(--c-panel)] text-[var(--c-text-title)] hover:bg-[var(--c-input)]"}`}
-                                                data-hg-chip={selected ? "on" : "off"}
+                                                className="ui-chip"
+                                                data-selected={selected ? "" : undefined}
                                                 aria-pressed={selected}
                                             >
                                                 {g.label}

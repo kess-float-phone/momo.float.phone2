@@ -3,6 +3,7 @@
 // A vinyl mode is kept as a switchable style for nostalgia.
 "use client";
 
+import { BackIcon } from "@/components/ui/back-icon";
 import { CoverImage } from "./cover-image";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -464,11 +465,7 @@ export default function MusicPlayer() {
 
             {/* Header */}
             <div className="mp-top">
-                <button className="music-player-close" onClick={player.closeFullPlayer}>
-                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
-                        <path d="M15 19 8 12l7-7" />
-                    </svg>
-                </button>
+                <button aria-label="返回" className="music-player-close" onClick={player.closeFullPlayer}><BackIcon /></button>
                 <span className="mp-state">{player.isPlaying ? "播放中" : "已暫停"}</span>
                 <div className="mp-top-actions">
                     <button className="music-player-ctrl-btn mp-top-btn" onClick={togglePlayerStyle} title={playerStyle === "vinyl" ? "切換滿版封面" : "切換相框封面"}>
@@ -645,7 +642,7 @@ export default function MusicPlayer() {
                         <div className="music-queue-header">
                             <span>播放列表</span>
                             <span className="music-queue-count">{player.queue.length}首</span>
-                            <button className="music-playlist-picker-close" onClick={() => setShowQueue(false)}>
+                            <button aria-label="關閉" className="music-playlist-picker-close" onClick={() => setShowQueue(false)}>
                                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
                             </button>
                         </div>
@@ -691,7 +688,7 @@ export default function MusicPlayer() {
                     <div className="music-playlist-picker" onClick={e => e.stopPropagation()}>
                         <div className="music-playlist-picker-header">
                             <span>收藏到歌單</span>
-                            <button className="music-playlist-picker-close" onClick={closePicker}>
+                            <button aria-label="關閉" className="music-playlist-picker-close" onClick={closePicker}>
                                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
                             </button>
                         </div>

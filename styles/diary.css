@@ -2842,9 +2842,9 @@
   height: 60px;
   display: grid;
   place-items: center;
-  padding-left: 7px;
+  border-left: 7px solid var(--dy-cloth-deep); /* 書背 */
   border-radius: 3px 6px 6px 3px;
-  background: var(--dy-weave), linear-gradient(90deg, var(--dy-cloth-deep) 0 6px, rgb(42 61 98 / 55%) 6px 7px, transparent 7px), linear-gradient(150deg, var(--dy-cloth), var(--dy-cloth-deep));
+  background: var(--dy-weave), linear-gradient(90deg, rgb(42 61 98 / 55%) 0 1px, transparent 1px), linear-gradient(150deg, var(--dy-cloth), var(--dy-cloth-deep));
   box-shadow: inset 0 1px rgb(255 255 255 / 30%), 1.5px 1px var(--dy-paper-low), 2.2px 1.6px var(--dy-edge), 3px 5px 8px -2px rgb(11 21 48 / 40%);
 }
 .diary-shelf-cover > * { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 2px var(--dy-paper); }

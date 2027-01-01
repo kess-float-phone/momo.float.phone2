@@ -171,7 +171,7 @@ export default function SceneSaveLoadModal({ open, mode, currentObjects, onLoad,
                   <div className="wb-scene-info">
                     <span className="wb-scene-name">{s.name}</span>
                     <span className="wb-scene-meta">
-                      {s.objects.length}個物體 · {new Date(s.updatedAt).toLocaleDateString()}
+                      {s.objects.length}個物體 · {new Date(s.updatedAt).toLocaleDateString("zh-TW")}
                     </span>
                   </div>
                   <div className="wb-scene-actions">

@@ -3338,7 +3338,7 @@ function NpcGeneratorSheet({ characters, defaultId, otherWorlds, castActions, on
               ))}
             </select>
             <label className="wt-paper-label mt-2">生成數量</label>
-            <div className="flex gap-2">
+            <div className="flex gap-1">
               {[1, 2, 3, 4, 5].map(n => (
                 <button
                   key={n}

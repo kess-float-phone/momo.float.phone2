@@ -96,7 +96,7 @@ export function StickerManager({ onBack }: { onBack: () => void }) {
                                 </div>
 
                                 {unused && (
-                                    <span className="px-2 py-0.5 rounded-md ts-10 max-w-full self-start" style={{ background: "color-mix(in srgb, var(--c-icon) 8%, transparent)", color: "var(--c-text)" }}>還沒給任何角色用</span>
+                                    <span className="px-2 py-0.5 text-center rounded-md ts-10 max-w-full self-start" style={{ background: "color-mix(in srgb, var(--c-icon) 8%, transparent)", color: "var(--c-text)" }}>還沒給任何角色用</span>
                                 )}
                                 {assignedNames.length > 0 && (
                                     <div className="flex flex-wrap gap-1.5 max-w-full w-full">

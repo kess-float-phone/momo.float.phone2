@@ -1786,6 +1786,7 @@
 
 /* 標題很長時「關閉」不能被擠成兩行 */
 .cp-black-market-modal-head button {
+  text-indent: .1em;
   flex: none;
   white-space: nowrap;
 }

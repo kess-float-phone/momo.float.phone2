@@ -1637,8 +1637,11 @@
    平時壓到低透明度，不跟正文搶視線；按下才提亮。 */
 .qa-msg-actions {
   display: flex;
+  position: relative;
+  z-index: 1;
   gap: 16px;
   margin-top: 2px;
+  padding-bottom: 8px;
 }
 .qa-msg-actions[data-role="user"] {
   justify-content: flex-end;
@@ -1906,6 +1909,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
+  min-height: 38px;
   padding: 5px 10px;
   width: auto;
   font-size: var(--type-help);

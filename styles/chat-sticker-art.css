@@ -7,6 +7,9 @@
 :root[data-float-theme="dark"] .phone-shell .chat-app:not([data-own]) .chat-sky-inner .chat-sticker-page .page-body :is(.opacity-40, .opacity-50, .opacity-60) { opacity: .86; }
 :root[data-float-theme="dark"] .phone-shell .chat-app .chat-sky-inner .chat-sticker-page.chat-sticker-page > .page-body { --sky-glass: rgb(98 105 116 / 24%); --c-card: var(--sky-glass); --sky-muted: #e6e9ee; --c-text: var(--sky-muted); --c-icon: var(--sky-muted); --c-danger: var(--sky-paper); text-shadow: none; }
 
+/* 晚霞那一段很亮，沒選中的標籤墊深一點的玻璃 */
+:root[data-float-theme="dark"] .phone-shell .chat-app:not([data-own]) .chat-sticker-page .ui-chip:not([data-selected]) { background: color-mix(in srgb, var(--sky-deep) 50%, transparent); }
+
 /* 表情包管理（圖集清單、圖集內頁）的淺色：霧藍玻璃配固定深字，滑到哪裡都同一種，不照位置換深淺。
    深色、使用者自己設了頁面底、卡片或字的顏色時，照 chat-list.css 原本的。 */
 :root:not([data-float-theme="dark"]) .phone-shell .chat-app:not([data-own~="list"], [data-own~="listbody"], [data-own~="card"], [data-own~="var-card"], [data-own~="var-text-title"], [data-own~="var-text"], [data-own~="veil-light"], [data-own~="veil-dark"]) .chat-sky-inner .chat-sticker-page {

@@ -43,7 +43,7 @@ const iconButton = { border: "none", background: "transparent", color: "inherit"
 
 function TextEditor({ draft, onDraft, onSubmit, onCancel, limit = ITEM_TEXT_LIMIT }: { draft: string; onDraft: (text: string) => void; onSubmit: () => void; onCancel: () => void; limit?: number }) {
     return (
-        <div style={{ display: "flex", gap: 20, alignItems: "center", margin: "6px 10px 6px 0" }}>
+        <div style={{ display: "flex", gap: 22, alignItems: "center", margin: "6px 0" }}>
             <input
                 className="ui-input"
                 style={{ flex: 1, minWidth: 0 }}

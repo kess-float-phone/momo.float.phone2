@@ -1979,7 +1979,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
       }
       deleteChatMessagesByIds(chatSession.id, failedBefore);
 
-      const stamp = new Date().toLocaleString([], { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
+      const stamp = new Date().toLocaleString("zh-TW", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
       const transcriptWith = (speaker: string) => [
         `${STORY_PHONE_TRANSCRIPT_PREFIX} · ${stamp}】`,
         `${speaker}：${text}`,
@@ -2051,16 +2051,6 @@ export function StoryApp({ onClose }: StoryAppProps) {
   }
 
   // ── Long-press & context menu handlers ──
-  function getClampedContextMenuPoint(clientX: number, clientY: number) {
-    if (typeof window === "undefined") return { x: clientX, y: clientY };
-    const menuHalfWidth = 140;
-    const menuHeight = 132;
-    return {
-      x: Math.min(Math.max(clientX, menuHalfWidth), window.innerWidth - menuHalfWidth),
-      y: Math.min(Math.max(clientY + 12, 16), window.innerHeight - menuHeight),
-    };
-  }
-
   function handleMsgPointerDown(e: React.PointerEvent, msgId: string) {
     if (e.pointerType === "mouse" && e.button !== 0) return;
     const target = e.target as HTMLElement;
@@ -2072,7 +2062,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
     longPressTimerRef.current = setTimeout(() => {
       longPressTriggeredRef.current = true;
       const point = startPosRef.current ?? { x: e.clientX, y: e.clientY };
-      setContextMenuPoint(getClampedContextMenuPoint(point.x, point.y));
+      setContextMenuPoint({ x: point.x, y: Math.max(point.y + 12, 16) });
       setActiveMessageId(msgId);
       longPressTimerRef.current = null;
     }, 500);
@@ -2563,7 +2553,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
                       onPointerCancel={handleMsgPointerCancel}
                       onContextMenu={(e) => {
                         e.preventDefault();
-                        setContextMenuPoint(getClampedContextMenuPoint(e.clientX, e.clientY));
+                        setContextMenuPoint({ x: e.clientX, y: Math.max(e.clientY + 12, 16) });
                         setActiveMessageId(message.id);
                       }}
                     >
@@ -2626,7 +2616,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
                           const menu = (
                             <div
                               className="story-ctx-menu"
-                              style={contextMenuPoint ? { left: contextMenuPoint.x, top: contextMenuPoint.y } : undefined}
+                              style={contextMenuPoint ? { left: `clamp(140px, ${contextMenuPoint.x}px, calc(100% - 140px))`, top: `min(${contextMenuPoint.y}px, calc(100% - 132px))` } : undefined}
                               onPointerDown={(e) => e.stopPropagation()}
                             >
                               <div className="story-ctx-time">{speakerName} · {formatStoryTime(message.createdAt)}</div>

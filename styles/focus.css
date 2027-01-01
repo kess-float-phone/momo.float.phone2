@@ -230,6 +230,8 @@
 .fcs-btn::after { content: ""; position: absolute; inset: -3px; border-radius: 99px; }
 .fcs-btn-in { translate: 0 .5px; display: flex; align-items: center; gap: 11px; }
 .fcs-btn-in > svg { translate: 0 -1px; }
+.fcs-btn:not(.fcs-btn-quiet) > .fcs-btn-in { margin-inline-start: -2.4px; }
+@media (max-width: 360px) { .fcs-chip > span { padding-inline: .8em; } }
 .fcs-btn-quiet { gap: 8px; border-color: var(--fcs-line-soft); letter-spacing: 0; }
 .fcs-btn:disabled { opacity: .6; cursor: default; }
 :is(.fcs-btn, .fcs-chip, .fcs-stats) { transition: scale 160ms ease-out, opacity 160ms ease-out; }

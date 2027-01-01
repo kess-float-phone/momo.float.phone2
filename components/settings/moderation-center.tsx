@@ -339,7 +339,7 @@ export function ModerationCenter({ onNotice }: { onNotice?: (msg: string) => voi
             <div key={report.id} style={cardStyle}>
               <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
                 <strong style={{ fontSize: "var(--type-help)" }}>[{TYPE_LABELS[report.contentType] ?? report.contentType}] {report.contentOwnerName || "未知作者"}</strong>
-                <span style={subStyle}>{new Date(report.createdAt).toLocaleString()}</span>
+                <span style={subStyle}>{new Date(report.createdAt).toLocaleString("zh-TW")}</span>
               </div>
               <div style={{ margin: "4px 0", wordBreak: "break-all" }}>{report.contentPreview || "（無內容摘要）"}</div>
               <div style={subStyle}>檢舉人：{report.reporterName}{report.reason ? ` · 理由：${report.reason}` : ""}</div>
@@ -419,7 +419,7 @@ export function ModerationCenter({ onNotice }: { onNotice?: (msg: string) => voi
               <div key={item.number} style={cardStyle}>
                 <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
                   <strong style={{ fontSize: "var(--type-help)" }}>{item.title}</strong>
-                  <span style={subStyle}>{new Date(item.createdAt).toLocaleString()}</span>
+                  <span style={subStyle}>{new Date(item.createdAt).toLocaleString("zh-TW")}</span>
                 </div>
                 <div style={subStyle}>提交帳號：{item.author}</div>
                 {item.body ? <div style={{ margin: "4px 0", whiteSpace: "pre-wrap", wordBreak: "break-all", fontSize: "var(--type-note)" }}>{item.body}</div> : null}

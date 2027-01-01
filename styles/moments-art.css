@@ -176,7 +176,7 @@
     .feed-comment-reply-target { font-size: inherit; }
     .feed-comment-meta { font: var(--float-weight, 400) calc(var(--type-note) * var(--app-text-scale, 1))/1.4 var(--sky-num); color: var(--mo-muted); }
     .feed-comment-reply-btn { position: relative; }
-    .feed-comment-reply-btn::after { content: ""; position: absolute; inset: -14px -10px; }
+    .feed-comment-reply-btn::after { content: ""; position: absolute; inset: -17px -11px; }
     .moment-art-write { width: 100%; min-height: 40px; margin: 10px 0 4px; padding: 0 16px; border: 1px solid var(--mo-line); border-radius: 999px; background: rgb(255 255 255 / 7%); color: var(--mo-muted); text-align: start; font: var(--float-weight, 400) calc(var(--type-help) * var(--app-text-scale, 1))/1.4 var(--sky-sans); }
   }
   .moments-art :is(.feed-post-more-btn, .feed-like-summary-icon, .feed-like-summary-text, .feed-comment-author, .feed-comment-reply-target, .feed-post-photo-description, .feed-post-location, .feed-inline-translation-toggle) { opacity: 1; }

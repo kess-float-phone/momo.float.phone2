@@ -87,9 +87,9 @@
   -webkit-backdrop-filter: var(--wg-filter, var(--widget-filter, none));
   box-shadow: var(--wg-rim);
 }
-/* 心情膠囊常壓在亮的天空上，13px 的白字要讀得到：底至少 56%，自己調過元件顏色的照自己的 */
+/* 心情膠囊常壓在亮的天空上，13px 的白字要讀得到：底至少 66%，自己調過元件顏色的照自己的 */
 .phone-shell .icon-grid .wg-mood-bubble {
-  background: var(--widget-paint, rgb(from var(--c-home-card) r g b / max(alpha, 0.56)));
+  background: var(--widget-paint, rgb(from var(--c-home-card) r g b / max(alpha, 0.66)));
 }
 .phone-shell[data-widget-effect="transparent"] .icon-grid .widget-glass:not(.widget-freestyle) > div:not(.wg-large-time):not(.wg-mood-pill),
 .phone-shell[data-widget-effect="transparent"] .icon-grid .wg-mood-bubble {
@@ -1815,6 +1815,7 @@
   height: fit-content;
 }
 .phone-shell .icon-grid .wg-ios-menu svg {
+  max-width: 100%;
   position: relative;
   z-index: 2;
   height: auto;
@@ -1960,7 +1961,7 @@
 .wg-ms-stat-label {
   font-weight: var(--float-weight, 400);
   font-size: calc(11px * var(--app-text-scale, 1));
-  color: var(--c-home-sub); line-height: 1.12;
+  color: var(--c-home-text); line-height: 1.12;
 }
 /* 矮螢幕的格子不到 200px：頭像和間距縮小，三個數字才留在卡片裡 */
 .wg-ms-center { min-height: 0; }
