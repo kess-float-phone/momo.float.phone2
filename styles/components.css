@@ -1786,9 +1786,6 @@ input[type="checkbox"].float-check.float-check:checked {
   transform: none !important;
   opacity: 1 !important;
 }
-.settings-toggle-control {
-  flex: 0 0 auto;
-}
 .settings-tools-menu {
   margin-top: 10px;
 }
@@ -7173,7 +7170,7 @@ body:has(.phone-wallpaper[data-custom]) { --system-header: linear-gradient(var(-
   }
   .system-primary { min-height: 42px; padding: 0 22px; }
   :is(.ui-btn-danger,.music-settings-btn-danger,.rb-btn.danger,.app-market-danger,.ledger-del[data-armed="1"]) { color: var(--c-danger); background: var(--c-panel); }
-  :is(.ui-toggle,.settings-toggle-control) { background: color-mix(in srgb,var(--c-icon) 55%,var(--c-input)); }
+  .ui-toggle { background: color-mix(in srgb,var(--c-icon) 55%,var(--c-input)); }
   .ui-toggle[data-checked] { background: var(--c-icon-active); }
   .ui-toggle-knob { background: var(--c-panel); }
   :is(.settings-shell,.theme-section-page,.rw-body,.focus-body,.ledger-body,.diary-app,.app-market-app,.reality-bridge-app,.memory-settings-menu,.chat-settings-panel) {
