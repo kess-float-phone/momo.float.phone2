@@ -27,6 +27,7 @@ export function UiGallery() {
   return (
     <div className="phone-shell-wrap" id="ui-gallery">
       <main className="phone-shell app-open-shell" data-app="settings" data-system-glass="" data-home-glass="sky">
+        <div className="phone-wallpaper" />
         <section className="phone-app-pane" data-ui-surface="settings">
           <PageShell title="共用元件" onBack={nothing} rightAction={<HeaderAction label="新增" items={[{ label: "新增一個", icon: Plus, onSelect: nothing }, { label: "匯入", icon: Upload, onSelect: nothing }]} />}>
             <div className="settings-inner flex flex-col gap-4">
@@ -50,7 +51,7 @@ export function UiGallery() {
                 </div>
               </Group>
               <Group title="按鈕（小、圖示、文字）">
-                <div className="g-card p-4 flex flex-wrap items-center gap-4">
+                <div className="p-4 flex flex-wrap items-center gap-4">
                   <Button className="ui-btn-small" variant="primary">確定</Button>
                   <Button className="ui-btn-small" variant="outline"><Upload size={14} />匯入</Button>
                   <IconButton icon={Plus} aria-label="新增" />

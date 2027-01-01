@@ -8,6 +8,8 @@
 - `npm run check:ui`：打包後用假資料真的開、點、量 320／390 × 淺／深；也實測「⋯」編輯刪除、開關重開後還在（`scripts/qa/ui/flows.cjs`）。`--changed` 只量這次影響到的 App，改到共用的就量全部。
 - PR 自動跑「介面檢查」（`.github/workflows/ui-check.yml`），必要檢查名稱 `check-ui`。
 - 開發用展示頁 `/ui-gallery`，正式站打開是 404。
+- 量法：報異常的會再量兩次，每次都有才算；橫捲淡出的半格、被省略的長名字不算左右；字跟底幾乎同色（1.5 以下、不是停用中）算失敗。
+- `prompt-tail-snapshot` 忙時偶爾不過的原因：想起記憶後 1.5 秒的背景補連結在兩種情境中間寫入；測試裡不讓它跑，記憶程式沒動。
 - `ui-rules.cjs` 加「重做元件」「粗細」；剩 1 處舊的（主動功能那種可展開的列）。
 - 設定裡剩下的開關列改用 `SettingRow`；量到的小偏差都從共用樣式修。
 - 規則寫進 `CLAUDE.md`、`.claude/skills/float-ui-check/SKILL.md` 第 2.5、2.6 節。

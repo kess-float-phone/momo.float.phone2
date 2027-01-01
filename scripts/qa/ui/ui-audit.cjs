@@ -15,7 +15,7 @@ const fs = require("node:fs"), path = require("node:path"), { spawn, execFileSyn
 const ROOT = path.resolve(__dirname, "..", "..", ".."), OUT = path.join(ROOT, "output"), PREVIEW = path.join(ROOT, "app", "qa-preview");
 const { APPS, SETS, EXTRA, KEEP_OUT, SYSTEM } = require("./pages.cjs");
 const FLOWS = require("./flows.cjs");
-const LIMIT = { geometry: .5, ink: 1, text: 4.5, icon: 3 };
+const LIMIT = { geometry: .5, ink: 1, text: 4.5, icon: 3, gone: 1.5 };
 const COMBOS = [[390, "light"], [320, "light"], [390, "dark"], [320, "dark"]], HEIGHT = 844, SCALE = 3;
 const args = process.argv.slice(2), flag = key => args.includes(`--${key}`), value = key => { const i = args.indexOf(`--${key}`); return i < 0 ? undefined : args[i + 1]; };
 
@@ -117,7 +117,7 @@ async function work(jobs, base, file) {
     reload: async () => { await wait(600); app = undefined; await home(); },
   };
   for (const job of jobs) {
-    const row = { ...job, found: [] };
+    const row = { ...job, found: [] }, sure = new Set();
     try {
       if (job.flow !== undefined) { await start(""); await size(390); await FLOWS[job.flow].run(hands); set = undefined; results.push(row); fs.writeFileSync(file, JSON.stringify(results)); continue; }
       const missing = await open(job); if (missing) { row.error = missing; results.push(row); continue; }
@@ -133,9 +133,11 @@ async function work(jobs, base, file) {
           const look = async () => [...(await ink()).flatMap(judge), ...(await page.evaluate(() => window.__ui.rules())).map(x => ({ ...x, kind: "fail" }))];
           let hits = await look();
           // 底圖還沒換完、提示還沒收掉都會量錯：有異常就等一下再量，每次都有才算（真的歪，量幾次都歪）
-          for (const ms of [600, 3000]) { if (!hits.some(hit => hit.kind === "fail")) break; await page.waitForTimeout(ms); const again = new Set((await look()).map(hit => `${hit.rule}|${hit.at}|${hit.name}`)); hits = hits.filter(hit => hit.kind !== "fail" || again.has(`${hit.rule}|${hit.at}|${hit.name}`)); }
+          const key = hit => `${hit.rule}|${hit.at}|${hit.name}`, bad = hit => hit.kind === "fail" && !sure.has(key(hit));
+          for (const ms of [600, 3000]) { if (!hits.some(bad)) break; await page.waitForTimeout(ms); const again = new Set((await look()).map(key)); hits = hits.filter(hit => !bad(hit) || again.has(key(hit))); }
+          for (const hit of hits) if (hit.kind === "fail") sure.add(key(hit)); // 這一頁已經確定歪的，換寬度、深淺就不再等
           for (const hit of hits) {
-            const key = `${hit.rule}|${hit.at}|${hit.name}`; if (seen.has(key)) continue; seen.add(key); row.found.push({ ...hit, combo });
+            if (seen.has(key(hit))) continue; seen.add(key(hit)); row.found.push({ ...hit, combo });
           }
         }
         await page.evaluate(() => window.__ui.scrollTo(0));
@@ -164,7 +166,8 @@ function judge(q) {
   const soft = !q.text || q.latin || (q.stacked && !ix);
   if (gx || gy) add("fail", "排版偏", `${gx ? `左右 ${px(q.gx)} ` : ""}${gy ? `上下 ${px(q.gy)}` : ""}`.trim());
   else if (ix || iy) add(soft ? "look" : "fail", "墨色偏", `${ix ? `左右 ${px(q.dx)} ` : ""}${iy ? `上下 ${px(q.dy)}` : ""}`.trim());
-  if (q.contrast < (q.text ? LIMIT.text : LIMIT.icon)) add("look", "對比", q.contrast.toFixed(1));
+  if (q.text && !q.off && q.contrast < LIMIT.gone) add("fail", "看不到字", q.contrast.toFixed(1));
+  else if (q.contrast < (q.text ? LIMIT.text : LIMIT.icon)) add("look", "對比", q.contrast.toFixed(1));
   return out;
 }
 
