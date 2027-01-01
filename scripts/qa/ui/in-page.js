@@ -280,7 +280,7 @@
   /** 有自己美術風格的 App：不拿系統的標準比，只看它自己各頁的標題、彈窗標題、按鈕是不是同一種字、同一種粗細、同一種高度 */
   const ownRoles = () => {
     const out = [], put = (role, el, extra = {}) => { if (!inView(el) || !onTop(el) || el.ownerSVGElement || el.closest(SMALL) || !el.innerText?.trim()) return; const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let first; while ((first = walk.nextNode()) && !first.data.trim()); const deep = first?.parentElement ?? el /* 看得到的第一個字用的那一層；聊天室的標題外層和字不同層 */, s = getComputedStyle(deep), r = rect(el);
-      out.push({ role, name: name(el).slice(0, 16), at: where(el), look: { 字級: round(parseFloat(s.fontSize)), 粗細: s.fontWeight, 字型: face(s, first?.data), ...extra(r, getComputedStyle(el)) } }); };
+      out.push({ role, name: name(el).slice(0, 16), at: where(el), look: { 字級: round(parseFloat(s.fontSize)), 粗細: s.fontWeight, 字型: face(s, el.innerText), ...extra(r, getComputedStyle(el)) } }); };
     const size = () => ({}), frame = (r, s) => ({ 高: Math.round(r.height), 圓角: Math.round(Math.min(parseFloat(s.borderRadius) || 0, r.height / 2)) });
     for (const el of document.querySelectorAll(".page-title,.page-header h1")) put("頁面標題", el, size);
     for (const el of document.querySelectorAll("[role=dialog] :is(h1,h2,h3):not(article *),.modal-title")) put("彈窗標題", el, size);

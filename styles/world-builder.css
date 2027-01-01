@@ -34,7 +34,7 @@
   padding: 5px 10px;
   white-space: nowrap;
   flex-shrink: 0;
-  background: rgba(255, 255, 255, 0.08);
+  background: rgb(0 0 0 / 25%); /* 場景有亮的有暗的，底壓暗字才讀得到 */
   backdrop-filter: blur(30px);
   -webkit-backdrop-filter: blur(30px);
   color: rgba(255, 255, 255, 0.82);
@@ -304,7 +304,7 @@
   bottom: 0;
   left: 0;
   right: 0;
-  background: rgba(255, 255, 255, 0.04);
+  background: rgb(0 0 0 / 25%);
   backdrop-filter: blur(40px);
   -webkit-backdrop-filter: blur(40px);
   border-top: 1px solid rgba(255, 255, 255, 0.06);

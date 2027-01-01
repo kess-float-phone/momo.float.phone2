@@ -176,6 +176,7 @@ export default function QaPreview() {
       await cp.hydrateCheckPhoneStorage();
       await cp.savePhoneManifest({ characterId: a.id, dockAppIds: ids.slice(0, 4), fixedAppIds: ids.slice(4, 8), optionalAppIds: ids.slice(8), topAppIds: ids.slice(4), allAppIds: ids, generatedAt: iso, updatedAt: iso } as never);
       for (const appId of ids) await cp.savePhoneSnapshot({ id: `${a.id}:${appId}`, characterId: a.id, appId, generatedAt: iso, updatedAt: iso, payload: (samples as any)[appId] } as never);
+      for (const appId of ["messages", "browser", "photos"]) cp.recordCheckPhonePeek(a.id, appId as never); // 查手機記錄要有東西：不能靠前面剛好先開過哪一頁
     });
     await step("shopping", async () => { const sh = await import("@/lib/shopping-storage"); sh.saveShoppingState({ ...sh.createDefaultShoppingState(), ...(samples as any).shop, settings: sh.createDefaultShoppingState().settings } as never); });
     await step("presence", async () => { const im = await import("@/lib/interview-magazine-storage"), who = { characterId: a.id, characterName: a.name, characterIds: [a.id], characterNames: [a.name] };
