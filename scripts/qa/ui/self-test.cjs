@@ -37,13 +37,14 @@ const LOCAL = ["Float Serif Light TC", "Float Serif TC", "Float Sans Light TC", 
 const DIGITS = '"Float Art Digits Light", "Float Art Digits"';
 const FONT_CSS = () => `${STYLE("tokens.css")}${STYLE("art-fonts.css")}${LOCAL}
   :root{--float-serif:serif;--float-sans:sans-serif;--float-heading:serif;--float-body:sans-serif}
-  .menu-label{font-family:var(--float-art-serif);font-size:var(--text-row);line-height:var(--text-row-line);letter-spacing:var(--text-row-track);font-weight:400}
-  .menu-desc{font-family:var(--float-art-sans-light);font-size:var(--text-hint);line-height:var(--text-hint-line);letter-spacing:var(--text-hint-track);font-weight:400}
-  input{font-family:var(--float-art-sans-light);font-size:13px;letter-spacing:0;width:80px;height:30px;border:1px solid #999;border-radius:10px;padding:0}`;
-const ITEMS = (label = "", desc = "") => `<div><span class="menu-label" style='${label}'>聊天背景 3 張</span><br><span class="menu-desc" style='${desc}'>最近 5 張圖片</span><br><input class="num-field" value="3"></div>`;
+  .menu-label{font-family:var(--float-art-serif);font-size:var(--text-row);line-height:var(--text-row-line);letter-spacing:var(--text-row-track);font-weight:var(--float-weight,400)}
+  .menu-desc{font-family:var(--float-art-sans-light);font-size:var(--text-hint);line-height:var(--text-hint-line);letter-spacing:var(--text-hint-track);font-weight:var(--float-weight,400)}
+  input,select{font-family:var(--float-art-sans-light);font-size:13px;letter-spacing:0;width:80px;height:30px;border:1px solid #999;border-radius:10px;padding:0}`;
+const ITEMS = (label = "", desc = "", field = "") => `<div><span class="menu-label" style='${label}'>聊天背景 3 張</span><br><span class="menu-desc" style='${desc}'>最近 5 張圖片</span><br><input class="num-field" value="3" style='${field}'></div>`;
 const shell = (inner, attrs = "", style = "") => `<div class="phone-shell" ${attrs} style='${style}'>${inner}</div>`;
 const portal = (inner, attrs = "", style = "") => `<div class="phone-shell" ${attrs}></div><div class="chat-room-wrapper" data-portal style='${style}'><div class="room-sheet">${inner}</div></div>`;
 const OWN_FONT = '--app-font-family:"我的字"';
+const BOLD = "<style>:root{--float-weight:700}</style>"; // 使用者調粗時，整頁的 --float-weight 一起變
 async function main() {
   const { chromium, devices } = require("playwright"), browser = await chromium.launch(process.env.UI_AUDIT_CHROME ? { executablePath: process.env.UI_AUDIT_CHROME } : {}), wrong = [];
   const check = (ok, text) => { console.log(`${ok ? "✔" : "✖"} ${text}`); if (!ok) wrong.push(text); };
@@ -67,7 +68,15 @@ async function main() {
     await passes("字型 4：自己上傳的字型，不誤判", shell(ITEMS(), 'data-custom-font="1"', OWN_FONT));
     await passes("字型 4：字體模式選明體，不誤判", shell(ITEMS(), 'data-type-mode="serif"'));
     await passes("字型 4：字體模式選黑體，不誤判", shell(ITEMS(), 'data-type-mode="sans"'));
-    await passes("字型 4：字重選 700，不誤判", shell(ITEMS(), 'data-font-weight="700"'));
+    await passes("字型 4：字重選 700，不誤判", BOLD + shell(ITEMS(), 'data-font-weight="700"'));
+    await blocks("字型 4：字重選 700，還停在 400 的字擋下", BOLD + shell(ITEMS("font-weight:400"), 'data-font-weight="700"'), /清單主文字.*粗細 400，該是 700/);
+    await passes("字型 4：手機字體模式選明體，不誤判", portal(ITEMS(), 'data-type-mode="serif"'));
+    await passes("字型 4：手機字體模式選黑體，不誤判", portal(ITEMS(), 'data-type-mode="sans"'));
+    await passes("字型 4：手機字重選 700，不誤判", BOLD + portal(ITEMS(), 'data-font-weight="700"'));
+    await blocks("字型 4：手機字重選 700，還停在 400 的字擋下", BOLD + portal(ITEMS("font-weight:400"), 'data-font-weight="700"'), /清單主文字.*粗細 400，該是 700/);
+    await blocks("字型 6：數字框拿錯字，擋下", shell(ITEMS("", "", 'font-family:"Float Serif TC"')), /數字框.*字型 Float Serif TC/);
+    await blocks("字型 6：下拉拿錯字，擋下", shell('<select style=\'font-family:"Float Serif TC"\'><option>預設</option></select>'), /下拉.*字型 Float Serif TC/);
+    await blocks("字型 6：換了自己的字型，數字框還寫死別套，擋下", shell(ITEMS("", "", 'font-family:"Float Sans TC"'), 'data-custom-font="1"', OWN_FONT), /數字框.*字型 Float Sans TC，該是 我的字/);
     for (const [where, mount, digits] of [["桌機（.phone-shell 裡）", shell, "Float Art Digits Light"], ["手機（body 底下）", portal, "Float Art Digits"]]) {
       await passes(`字型 5：${where}正常混搭，通過`, mount(ITEMS()));
       await blocks(`字型 5：${where}數字字型一樣、中文拿錯，擋下`, mount(ITEMS(`font-family:"${digits}", "Float Sans TC"`)), /清單主文字.*字型.*Float Sans TC/);

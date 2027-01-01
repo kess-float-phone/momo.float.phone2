@@ -98,3 +98,12 @@ test("介面驗收：從聊天點進「現實世界」的畫面照系統介面�
   assert.equal(styleGroup(undefined, "settings"), "system", "讀不到開著哪個 App 就照走法的 App");
   assert.equal(styleGroup(undefined, "gallery"), "");
 });
+
+test("介面驗收：從設定跳進聊天的彈窗跟聊天自己的比，不跟出發的 App 分一組", () => {
+  const { compareOwn } = load("../../scripts/qa/ui/ui-audit.cjs");
+  const modal = (from: string, 字型: string) => row(from, { own: [{ app: "chat", role: "彈窗標題", name: "刪除", at: "h3", combo: "390淺", look: { 字型 } }] });
+  const good = [modal("chat", "明體"), modal("chat", "明體"), modal("chat", "明體")], jumped = modal("settings", "黑體");
+  compareOwn([...good, jumped]);
+  assert.deepEqual(jumped.found.map((hit: any) => hit.kind + " " + hit.rule), ["fail 同一個 App 不同樣"]);
+  assert.ok(good.every(r => !r.found.length));
+});

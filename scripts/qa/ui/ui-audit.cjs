@@ -166,8 +166,8 @@ async function work(jobs, base, file) {
           if (!await page.evaluate(n => window.__ui.scrollTo(n), i) && i) break;
           if (i) await page.waitForTimeout(110);
           if (process.env.UI_AUDIT_SHOTS) await snap(path.join(process.env.UI_AUDIT_SHOTS, `${job.app}-${job.set || "一般"}-${job.path.replace(/[/\s]/g, "_") || "首頁"}-${width}${scheme[0]}${i || ""}.jpg`));
-          const group = styleGroup(await page.evaluate(() => document.querySelector(".phone-shell")?.dataset.activeApp), job.app);
-          if (group === "own") (row.own ??= []).push(...(await page.evaluate(() => window.__ui.ownRoles())).map(item => ({ ...item, combo })));
+          const shown = await page.evaluate(() => document.querySelector(".phone-shell")?.dataset.activeApp), group = styleGroup(shown, job.app);
+          if (group === "own") (row.own ??= []).push(...(await page.evaluate(() => window.__ui.ownRoles())).map(item => ({ ...item, combo, app: shown || job.app })));
           if (group === "system") (row.roles ??= []).push(...(await page.evaluate(() => window.__ui.roles())).map(item => ({ ...item, combo })));
           if (flag("roles")) continue;
           const look = async () => [...(await ink()).flatMap(judge), ...(await page.evaluate(() => window.__ui.rules())).map(x => ({ ...x, kind: "fail" }))];
@@ -228,10 +228,10 @@ function compareRoles(rows) {
 
 /** 有自己風格的 App：跟自己大多數頁面比。字型、粗細不同是用錯字，算失敗；字級、高度、圓角可能是刻意的，交給人看 */
 function compareOwn(rows) {
-  const count = new Map(), all = rows.flatMap(row => (row.own ?? []).map(item => ({ row, ...item }))), id = (row, role, combo, key) => `${row.app}|${role}|${combo}|${key}`;
-  for (const { row, role, combo, look } of all) for (const [key, v] of Object.entries(look)) { const n = count.get(id(row, role, combo, key)) ?? new Map(); n.set(v, (n.get(v) ?? 0) + 1); count.set(id(row, role, combo, key), n); }
-  for (const { row, role, combo, look, name, at } of all) { const off = { fail: [], look: [] };
-    for (const [key, v] of Object.entries(look)) { const list = [...count.get(id(row, role, combo, key))].sort((a, b) => b[1] - a[1]), total = list.reduce((n, x) => n + x[1], 0), [usual, n] = list[0]; if (total < 4 || n < total * .6 || (typeof v === "number" ? Math.abs(v - usual) <= 1 : v === usual)) continue; off[/字型|粗細/.test(key) ? "fail" : "look"].push(`${key} ${v}，這個 App 其他頁是 ${usual}`); }
+  const count = new Map(), all = rows.flatMap(row => (row.own ?? []).map(item => ({ row, ...item }))), id = (app, role, combo, key) => `${app}|${role}|${combo}|${key}`; // app 是畫面上實際開著的那個，從哪個 App 走過去的不算
+  for (const { row, app = row.app, role, combo, look } of all) for (const [key, v] of Object.entries(look)) { const n = count.get(id(app, role, combo, key)) ?? new Map(); n.set(v, (n.get(v) ?? 0) + 1); count.set(id(app, role, combo, key), n); }
+  for (const { row, app = row.app, role, combo, look, name, at } of all) { const off = { fail: [], look: [] };
+    for (const [key, v] of Object.entries(look)) { const list = [...count.get(id(app, role, combo, key))].sort((a, b) => b[1] - a[1]), total = list.reduce((n, x) => n + x[1], 0), [usual, n] = list[0]; if (total < 4 || n < total * .6 || (typeof v === "number" ? Math.abs(v - usual) <= 1 : v === usual)) continue; off[/字型|粗細/.test(key) ? "fail" : "look"].push(`${key} ${v}，這個 App 其他頁是 ${usual}`); }
     for (const kind of ["fail", "look"]) if (off[kind].length) row.found.push({ kind, rule: "同一個 App 不同樣", name: `${role}「${name}」`, at, value: off[kind].join("；"), combo }); }
 }
 /** 同一個寬度、同一份資料、同一個狀態換深淺色：字的起點、控制項的位置大小、卡片內距都不能變。外框整塊移了、縮了，裡面跟著動的不重複報，只報那個外框 */
