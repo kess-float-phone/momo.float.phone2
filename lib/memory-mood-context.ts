@@ -4,8 +4,8 @@
 
 import type { MemoryEntry } from "./memory-types";
 import { keywordScores, keywordTokens } from "./memory-scoring";
-import { isDormant, moodOf, scoringRoom, unresolvedStateOf } from "./memory-rooms";
 import { withoutStaleBoxes } from "./memory-boxes";
+import { isDormant, moodOf, scoringRoom, unresolvedStateOf } from "./memory-rooms";
 
 export const MOOD_MEMORY_LIMIT = 4;
 export const MOOD_MEMORY_MAX_CHARS = 240;
@@ -18,6 +18,7 @@ function feltStrongly(entry: MemoryEntry, now: number, recallDays?: number): boo
     return (Boolean(mood) && mood !== "calm") || (room === "unresolved" && unresolvedStateOf(entry) === "open") || room === "bond";
 }
 
+/** entries：還算數的長期記憶（見 memory-access 的 list），收回的已經不在裡面 */
 export function pickMoodMemories(
     entries: MemoryEntry[],
     recentText: string,

@@ -1,7 +1,6 @@
 // lib/map-rpg-engine.ts
 // RPG Map Mode — LLM integration for world generation + event expansion
 
-import { forSharedScene } from "./memory-private-scale";
 import { firstChatApi } from "./chat-api-configs";
 import { toneAfter, withPlainTaiwan } from "./tone-rule";
 import { tidyCompanionMessages, tidyDungeonMaster, tidyWorldGen } from "./prompt-once-apps";
@@ -27,8 +26,8 @@ import { resolveBinding, loadBindingConfig, loadPresets, loadWorldBooks, loadReg
 import { assemblePromptPayload, type LLMMessage } from "./llm-prompt-assembler";
 import { ADVENTURE_DM_MEET_LINE, STORY_HABIT_LINE } from "./story-meet";
 import { proseAnchor } from "./writing-habits";
-import { retrieveMemoriesForPrompt, retrieveCoreMemoriesForPrompt } from "./memory-service";
-import { recallForPreview } from "./prompt-preview-recall";
+import { memoriesFor } from "./memory-access";
+import { recallForPreview, type RecallMemories } from "./prompt-preview-recall";
 import { formatLongTermMemories, formatCoreMemories } from "./memory-injector";
 import { loadMemoryConfig } from "./memory-storage";
 import { prepareShortTermContext } from "./short-term-assembler";
@@ -1155,7 +1154,7 @@ async function buildCompanionDeclarePromptPayload(
   overrideUserIdentity?: import("../components/settings/user-identity").UserIdentity | null,
   overrideAffinity?: number,
   options?: { instruction?: string },
-  /** 提示詞檢視用不連線的那份 */ recall = retrieveMemoriesForPrompt,
+  /** 提示詞檢視用不連線的那份 */ recall?: RecallMemories,
 ) {
   await nextPaint(); // 先讓「生成中」畫出來
   const allChars = loadCharacters();
@@ -1210,14 +1209,14 @@ async function buildCompanionDeclarePromptPayload(
   const recallSource = filteredLog.some(m => m.type === "player")
     ? { history: pastHistory }
     : pastHistory.length ? { events: pastHistory.slice(-10).map(m => m.content) } : undefined;
-  const [memResults, coreResults] = await Promise.all([
-    recall(characterId, recallContext, memConfig, recallSource).catch(() => null),
-    retrieveCoreMemoriesForPrompt(characterId, memConfig).catch(() => null),
-  ]);
   // 隊裡不只他一個（只有這時才另外給共用的身分）：別的同伴聽得到，私下親密的不帶
-  const heard = overrideUserIdentity !== undefined ? forSharedScene : (list: NonNullable<typeof memResults>) => list;
-  const longTermMemories = memResults ? formatLongTermMemories(heard(memResults)) : "";
-  const coreMemories = coreResults ? formatCoreMemories(heard(coreResults)) : "";
+  const memory = memoriesFor(overrideUserIdentity !== undefined, recall);
+  const [memResults, coreResults] = await Promise.all([
+    memory.recall(characterId, recallContext, memConfig, recallSource).catch(() => null),
+    memory.core(characterId, memConfig).catch(() => null),
+  ]);
+  const longTermMemories = memResults ? formatLongTermMemories(memResults) : "";
+  const coreMemories = coreResults ? formatCoreMemories(coreResults) : "";
   const scheduleSummary = buildRecentDaysSchedule(characterId);
   assertCharacterHere(characterId);
   const { recentBlocks, truncatedHistory, wbActivationContext, unifiedRecentItems } = prepareShortTermContext(

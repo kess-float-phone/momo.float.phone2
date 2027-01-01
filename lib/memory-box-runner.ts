@@ -7,6 +7,7 @@ import { CHARACTER_GONE_MESSAGE, isCharacterGone } from "./gone";
 import { MEMORY_WRITING_RULES } from "./plain-talk";
 import { memoryPeopleSection, memoryUserName } from "./memory-people";
 import type { MemoryEntry } from "./memory-types";
+import { holders } from "./memory-state";
 import { loadMemoryConfig, loadMemoryEntriesByType, patchMemoryEntry, saveMemoryBatch } from "./memory-storage";
 import { markMemoryBusy, unmarkMemoryBusy } from "./memory-busy";
 import { loadCharacters } from "./character-storage";
@@ -15,7 +16,7 @@ import { resolveAuxiliaryApiConfig } from "./settings-storage";
 import { simpleLLMCall } from "./api-helpers";
 import { extractJson } from "./memory-scoring";
 import { generateEmbedding, resolveEmbeddingModel } from "./memory-embedding";
-import { BOX_INTEGRATE_EVERY, boxLines, boxMemberIds, boxStoryRules, boxTimeSpan, buildIntegratePrompt, isBox, isStaleBox, planBoxes } from "./memory-boxes";
+import { BOX_INTEGRATE_EVERY, boxLines, boxMemberIds, boxStoryRules, boxTimeSpan, buildIntegratePrompt, isBox, isStaleBox, planBoxes, tellsPrivate } from "./memory-boxes";
 
 /** 長期總結後：把新記憶收進盒，該整合的整合。 */
 export async function placeIntoBoxes(characterId: string, characterName: string, newEntries: MemoryEntry[]): Promise<void> {
@@ -87,10 +88,11 @@ async function integrateBoxInner(characterId: string, characterName: string, box
     if (embeddingApiConfig && resolveEmbeddingModel(embeddingApiConfig)) {
         try { embedding = (await generateEmbedding(text, embeddingApiConfig)) ?? embedding; } catch { /* 靠關鍵字 */ }
     }
-    return writeBoxStory(characterId, box, members, text, embedding);
+    // 接著她改過的那段寫：那段寫著私下的事，新的這段也是。沒有接著寫的只用得到普通的幾條，不帶這個記號
+    return writeBoxStory(characterId, box, members, text, embedding, Boolean(previous) && tellsPrivate(box, holders(all)));
 }
 
-async function writeBoxStory(characterId: string, box: MemoryEntry, members: MemoryEntry[], text: string, embedding: number[] | undefined): Promise<{ success: boolean; error?: string }> {
+async function writeBoxStory(characterId: string, box: MemoryEntry, members: MemoryEntry[], text: string, embedding: number[] | undefined, secret = false): Promise<{ success: boolean; error?: string }> {
     const iso = new Date().toISOString();
     // 等模型的時候盒被拆掉、或她改了經過：不寫回去。盒裡的記憶被改過或刪掉：這次的經過已經過期，也不寫
     const latest = new Map((await loadMemoryEntriesByType(characterId, "long_term", { strict: true })).map(entry => [entry.id, entry]));
@@ -111,6 +113,7 @@ async function writeBoxStory(characterId: string, box: MemoryEntry, members: Mem
             timeSpan: boxTimeSpan(members) || current.metadata?.timeSpan,
         };
         delete metadata.contentEditedAt;
+        if (secret) metadata.private = true; else delete metadata.private;
         return { ...current, content: text, embedding, updatedAt: iso, metadata };
     });
     return saved ? { success: true } : { success: false, error: "這個事件盒剛被改過或拆掉了，沒有動它" };

@@ -76,6 +76,12 @@ export function previousCoreText(cores: MemoryEntry[]): string {
 /** 裡面有兩個人私下的事：標了的，或分了那一段的 */
 export const hasPrivateCore = (entry: MemoryEntry): boolean => entry.metadata?.privatePart === true || entry.content.includes(PRIVATE_PART);
 
+/** 一版核心拆成別人看得到的、和最後那一段兩個人私下的。沒有那一段的，hidden 是空的（整份是不是私下的看記號） */
+export function splitCore(text: string): { open: string; hidden: string } {
+    const at = text.indexOf(PRIVATE_PART);
+    return at < 0 ? { open: text.trim(), hidden: "" } : { open: text.slice(0, at).trim(), hidden: text.slice(at + PRIVATE_PART.length).split(PRIVATE_PART).join("\n").trim() };
+}
+
 export function nextCoreVersion(cores: MemoryEntry[]): number {
     const latest = versionedAutoCores(cores)[0];
     return (latest ? coreVersionOf(latest) ?? 0 : 0) + 1;

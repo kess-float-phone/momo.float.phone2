@@ -24,9 +24,8 @@ import { banSpeakingForUser, speakForUserBanFor } from "./not-for-user";
 import { buildAiSelfGroupBlock, buildRealWorldGroupBlock } from "./real-world/prompt";
 import { loadRealWorldSettings } from "./real-world/types";
 import { MacroEngine, postProcessTrim } from "./macro-engine";
-import { retrieveCoreMemoriesForPrompt, retrieveMemoriesForPrompt } from "./memory-service";
-import { forSharedScene } from "./memory-private-scale";
-import { recallForPreview } from "./prompt-preview-recall";
+import { memoriesFor } from "./memory-access";
+import { recallForPreview, type RecallMemories } from "./prompt-preview-recall";
 import { formatCoreMemories, formatLongTermMemories } from "./memory-injector";
 import { loadMemoryConfig } from "./memory-storage";
 import { prepareShortTermContext } from "./short-term-assembler";
@@ -725,14 +724,14 @@ const guestTranscript = (context: InterviewContext, guest: InterviewGuestContext
   formatInterviewTranscript(transcript, guest.character.name, context.userName, getCharacterNameMap(context));
 
 /** 嘉賓自己的記憶：有別人在場，私下親密的不帶。實際送出和提示詞預覽用同一份 */
-async function loadGuestMemories(context: InterviewContext, guest: InterviewGuestContext, params: AnswerParams, /** 提示詞檢視用不連線的那份 */ recall = retrieveMemoriesForPrompt): Promise<{ longTerm: string; core: string }> {
+async function loadGuestMemories(context: InterviewContext, guest: InterviewGuestContext, params: AnswerParams, /** 提示詞檢視用不連線的那份 */ recall?: RecallMemories): Promise<{ longTerm: string; core: string }> {
   const memConfig = loadMemoryConfig(), guestId = guest.character.id;
   const recallQuery = [params.theme, params.question, params.lastUserAnswer || "", guestTranscript(context, guest, params.transcript).slice(-1500)]
     .filter(Boolean)
     .join("\n");
   const [memories, coreMemories] = await Promise.all([
-    recall(guestId, recallQuery, memConfig).then(forSharedScene).catch(() => null),
-    retrieveCoreMemoriesForPrompt(guestId, memConfig).then(forSharedScene).catch(() => null),
+    memoriesFor(true, recall).recall(guestId, recallQuery, memConfig).catch(() => null),
+    memoriesFor(true).core(guestId, memConfig).catch(() => null),
   ]);
   return { longTerm: memories ? formatLongTermMemories(memories) : "", core: coreMemories ? formatCoreMemories(coreMemories) : "" };
 }

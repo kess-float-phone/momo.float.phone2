@@ -23,7 +23,7 @@ import {
 import { assemblePromptPayload, type LLMMessage } from "./llm-prompt-assembler";
 import { previewMessagesForApi, sendLLMRequest } from "./chat-engine";
 import { loadMemoryConfig } from "./memory-storage";
-import { retrieveCoreMemoriesForPrompt, retrieveMemoriesForPrompt } from "./memory-service";
+import { memoriesFor } from "./memory-access";
 import { recallForPreview } from "./prompt-preview-recall";
 import { formatCoreMemories, formatLongTermMemories } from "./memory-injector";
 import { prepareShortTermContext } from "./short-term-assembler";
@@ -65,7 +65,7 @@ async function buildDwellingMessages(
     macros?: { dwellingRoom?: string; dwellingFurniture?: string; dwellingItem?: string; dwellingItemPreview?: string },
     /** 真的要生成才算「被想起」；預覽提示詞不算 */
     countRecall = false,
-    /** 提示詞檢視用不連線的那份 */ recall = retrieveMemoriesForPrompt,
+    /** 提示詞檢視用不連線的那份 */ recall = memoriesFor(false).recall,
 ): Promise<LLMMessage[]> {
     if (!loadCharacters().some(c => c.id === characterId)) throw new Error("角色不存在");
 
@@ -78,7 +78,7 @@ async function buildDwellingMessages(
 
     const [memories, coreMemories] = await Promise.all([
         recall(characterId, wbActivationContext, memConfig, { events: recallEvents }).catch(() => null),
-        retrieveCoreMemoriesForPrompt(characterId, memConfig).catch(() => null),
+        memoriesFor(false).core(characterId, memConfig).catch(() => null),
     ]);
     // 查記憶要一會兒：最近的對話用現在的，這中間收回的、關掉的來源不送
     const latest = shortTerm();

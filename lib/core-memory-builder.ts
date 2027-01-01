@@ -4,6 +4,7 @@ import { isClosed } from "./memory-closure";
 import { withPlainTaiwan } from "./tone-rule";
 import { marksForNewCore } from "./core-retract-marks";
 import { currentContent, contentWithNotes } from "./memory-how-known";
+import { withoutIntimate } from "./memory-private-scale";
 import { CHARACTER_GONE_MESSAGE, isCharacterGone } from "./gone";
 import type { MemoryEntry } from "./memory-types";
 import { NO_MATERIAL_MESSAGE, PRIVATE_PART } from "./memory-types";
@@ -25,8 +26,8 @@ import {
 } from "./memory-storage";
 import { resolveAuxiliaryApiConfig } from "./settings-storage";
 import { simpleLLMCall } from "./api-helpers";
-import { coreCoveredUntil, coreVersionsToPrune, hasPrivateCore, nextCoreVersion, previousCoreSources, previousCoreText, splitCoreEntries, versionedAutoCores } from "./core-memory-versions";
-import { flushPendingCognition, replacedBy, rewriteCognition } from "./memory-cognition";
+import { coreCoveredUntil, coreVersionsToPrune, hasPrivateCore, nextCoreVersion, previousCoreSources, previousCoreText, splitCore, splitCoreEntries, versionedAutoCores } from "./core-memory-versions";
+import { coverage, flushPendingCognition, replacedBy, rewriteCognition } from "./memory-cognition";
 import { digestRide } from "./memory-digest";
 import { selectForCoreRun } from "./memory-import";
 import { isBox } from "./memory-boxes";
@@ -281,12 +282,27 @@ async function runCoreMemoryPipelineInner(
     }
     // 收回的內容模型沒拿乾淨的在這裡拿掉；拿完什麼都不剩就留著上一版
     // 私下的記號跟著留下來的那一份走：留新的看新的，退回上一版就照上一版的。那一段空了（寫「無」或拿光）才算沒有
-    const settle = (text: string, hidden: boolean, doubtful = false) => {
-        const { text: left, removed } = scrubRetracted(text, coreBefores, support), shown = withoutEmptyPart(left);
-        // doubtful：原本整份都是私下的，它連收回的都還留著，就不信它說的「無」
-        return { text: shown, hidden: hidden && (shown === left || (doubtful && removed.length > 0)) };
+    const settle = (text: string, hidden: boolean) => {
+        const { text: left } = scrubRetracted(text, coreBefores, support), shown = withoutEmptyPart(left);
+        return { text: shown, hidden: hidden && shown === left };
     };
-    const fresher = settle(reply, secret, unsorted), kept = fresher.text ? fresher : settle(previousText, previousPrivate);
+    // 分好段的不照單全收：前面那段再對一次來源，沿用到私下那幾句的搬回後面，不管它有沒有標
+    const sortedOut = (one: { text: string; hidden: boolean }) => {
+        const { open, hidden } = splitCore(one.text);
+        // 沒有分段、又該有的：整份都當成私下的
+        if (!one.text || (one.hidden && !hidden)) return one;
+        // 原本整份都是私下的，它卻說沒有私下的：前面每一句都要從普通的記憶找得到，找不到就還是整份不給別人看
+        if (unsorted && !hidden && open.split(/[。；！？\n]/).some(line => line.trim() && !openLines.some(source => coverage(line, source) >= 0.6))) return { text: open, hidden: true };
+        const { text, removed } = scrubRetracted(open, hiddenLines, openLines);
+        if (!removed.length) return one;
+        // 過敏、身體狀況、不要提的照樣留在前面，只用名稱寫
+        const safe = removed.map(line => withoutIntimate(line, true, false, characterId)).filter(line => line && !text.includes(line));
+        return { text: [text, safe.length ? `${safe.join("。")}。` : "", PRIVATE_PART, `${removed.join("。")}。`, hidden].filter(Boolean).join("\n"), hidden: true };
+    };
+    /** 一定是私下的：上一版最後那一段、標成私下的記憶。openLines：普通的記憶也講到的不搬 */
+    const isHidden = (entry: MemoryEntry) => entry.metadata?.private === true, hiddenLines = [...splitCore(previousText).hidden.split(/(?<=[。；！？\n])/), ...allLongTermEntries.filter(isHidden).flatMap(entry => currentContent(entry).split(/(?<=[。；！？\n])/))].map(line => line.trim()).filter(Boolean);
+    const openLines = allLongTermEntries.filter(entry => !isHidden(entry)).map(entry => currentContent(entry));
+    const fresher = sortedOut(settle(reply, secret)), kept = fresher.text ? fresher : settle(previousText, previousPrivate);
     if (!kept.text) return { success: false, error: "核心記憶總結結果為空" };
     const summary = kept.text;
 

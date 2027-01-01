@@ -16,7 +16,8 @@ import { kvGet, kvSet, registerKvMigration } from "./kv-db";
 import { simpleLLMCall } from "./api-helpers";
 import { loadCharacters } from "./character-storage";
 import { formatCoreMemories, formatLongTermMemories } from "./memory-injector";
-import { isPinsDigestEntry, retrieveCoreMemoriesForPrompt, retrieveMemoriesForPrompt } from "./memory-service";
+import { memoriesFor } from "./memory-access";
+import { isPinsDigestEntry } from "./memory-service";
 import { recallForPreview, type PromptPreview, type RecallMemories } from "./prompt-preview-recall";
 import { loadMemoryConfig } from "./memory-storage";
 import { buildMoodPromptLine } from "./mood-tracker";
@@ -321,7 +322,7 @@ export type DreamContext = Awaited<ReturnType<typeof loadDreamContext>>;
  * extraScan：寫一場夢時正在寫的內容（主題、最近幾段、她這一步），只拿去比對世界書關鍵字。
  * source：這場夢抽到的方向與影子；before＝夢開始的時間，之後才聊的不帶進來，每一輪看到的才一樣。
  */
-export async function loadDreamContext(characterId: string, extraScan = "", source: DreamPlan & { before?: number; /** 寫到現在的每一段（含她這一步） */ segments?: readonly string[]; /** 會寫到醒來之後：兩人住哪裡也拿去比對 */ atHome?: boolean } = {}, /** 提示詞檢視用不花錢的那份 */ recall: RecallMemories = retrieveMemoriesForPrompt) {
+export async function loadDreamContext(characterId: string, extraScan = "", source: DreamPlan & { before?: number; /** 寫到現在的每一段（含她這一步） */ segments?: readonly string[]; /** 會寫到醒來之後：兩人住哪裡也拿去比對 */ atHome?: boolean } = {}, /** 提示詞檢視用不花錢的那份 */ recall: RecallMemories = memoriesFor(false).recall) {
   const character = loadCharacters().find(c => c.id === characterId);
   if (!character) throw new Error("找不到這個角色。");
 
@@ -350,7 +351,7 @@ export async function loadDreamContext(characterId: string, extraScan = "", sour
   try {
     const recallHistory = recentMessages.map(m => ({ role: m.role, content: m.text }));
     const [core, longTerm] = await Promise.all([
-      retrieveCoreMemoriesForPrompt(character.id, memoryConfig),
+      memoriesFor(false).core(character.id, memoryConfig),
       chatUse === "memory" && recent ? recall(character.id, recent.slice(-300), memoryConfig, { history: recallHistory, participantNames: [name, userName] }) : [],
     ]);
     coreText = formatCoreMemories(chatUse === "memory" ? core : core.filter(entry => !isPinsDigestEntry(entry)));

@@ -5,6 +5,7 @@ import { sawTopic } from "./group-membership";
 import type { TopicBox } from "./group-topic-boxes";
 import { markTopicsShared } from "./group-topic-boxes";
 import { topicMemoryContent, topicToMemberMemory } from "./group-topic-share";
+import { memoriesFor } from "./memory-access";
 import { loadMemoryConfig, loadMemoryEntriesByType, patchMemoryEntry, saveMemoryEntry } from "./memory-storage";
 import type { TopicWaiting } from "./group-topic-boxes";
 import { closeEntry, isOpenPlan, markHers } from "./memory-state";
@@ -31,8 +32,9 @@ export async function groupPlans(groupId: string, memberIds: readonly string[], 
         if (ids) return ids.every(id => here.has(id));
         return !metadata?.contentEditedAt && (metadata?.groupId === groupId || (Array.isArray(metadata?.sourceSessionIds) && metadata.sourceSessionIds.length > 0 && metadata.sourceSessionIds.every(id => id === groupId)));
     };
-    for (const memberId of memberIds) for (const entry of await loadMemoryEntriesByType(memberId, "long_term")) {
-        if (!saidHere(entry) || !isOpenPlan(entry, now) || isClosed(entry)) continue;
+    for (const memberId of memberIds) for (const entry of (await memoriesFor(true).list(memberId)).longTerm) {
+        // 整條標成兩個人私下的：就算是在群裡說的也不列給其他人
+        if (entry.metadata?.private === true || !saidHere(entry) || !isOpenPlan(entry, now) || isClosed(entry)) continue;
         const text = currentContent(entry), plan = plans.get(text) ?? { text, memories: {}, at: entry.createdAt };
         (plan.memories[memberId] ??= []).push(entry.id);
         plans.set(text, plan);

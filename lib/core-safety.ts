@@ -64,20 +64,40 @@ const NAMED_AFTER = "(?:對|有|[吃喝聞](?:到|了)?)(?:所有的?|任何|各
 /** 看起來就是一樣東西：沒有人、沒有動作、沒有哪時候 */
 const THING = /^[^她他它我你妳的把被在了著過時候前後邊會要想讓跟和\s]{1,6}$/;
 const ALLERGY_WORD = /過敏(?!性|的?體質|藥|原|源|反應|科|針)/;
-export type SafetyName = { name: string; allergy: boolean; /** 寫在第幾個字：前面最近的人就是在說誰 */ at: number };
+/** 一句話裡換講另一件事的地方：每講完一個「過敏」，或轉折、因果的字前面。每一段各自認東西、各自看在說誰 */
+const NEXT_FACT = /(?<=過敏(?!性|的?體質|藥|原|源|反應|科|針))|(?=但|卻|可是|不過(?!敏)|然而|而(?!是)|所以|因為)/;
+const SPEAKS_OF = /[她他我你妳]/g;
+export type SafetyName = { name: string; allergy: boolean; /** 這一樣後來好了 */ better: boolean; /** 寫在第幾個字：前面最近的人就是在說誰 */ at: number };
 /**
  * 一句裡混著不能給別人看的事時用：只拿得出名稱的東西、病名，不帶原句任何其他的字。
- * unnamed：寫到過敏，但那樣東西看不出來是什麼（可能是連著別的事一起抓到的）。
+ * 一件事一段，位置、好了沒有各算各的，不會把別段的人和東西接在一起。
+ * unnamed：寫到過敏，但那樣東西看不出來是什麼（可能是連著別的事一起抓到的）；uneaten：寫到不能吃、不能喝，一樣看不出來。
  */
-export function safetyNames(clause: string): { names: SafetyName[]; unnamed: boolean } {
-    const facts = factsIn(clause, clause, []), allergyAt = clause.search(ALLERGY_WORD), names: SafetyName[] = [];
-    for (const { item: caught, said, allergy } of facts) {
-        if (said) { names.push({ name: caught, allergy: false, at: clause.search(said) }); continue; }
-        const item = caught.replace(/[不沒]$/, "");
-        const found = clause.indexOf(item), plain = THING.test(item) && new RegExp(`${NAMED_AFTER}$`).test(clause.slice(0, Math.max(0, found)));
-        for (const name of plain ? [item] : item.match(ALLERGEN) ?? []) if (!names.some(one => one.name === name)) names.push({ name, allergy: Boolean(allergy) && allergyAt >= 0, at: allergy && allergyAt >= 0 ? allergyAt : Math.max(0, clause.indexOf(name)) });
+export function safetyNames(clause: string): { names: SafetyName[]; unnamed: boolean; uneaten: boolean } {
+    const names: SafetyName[] = []; let unnamed = false, uneaten = false, start = 0, before = "";
+    const add = (one: SafetyName) => { if (!names.some(other => other.name === one.name)) names.push(one); };
+    const read = (text: string, offset: number, knownOnly: boolean) => {
+        const better = saysBetter(text), got = names.length;
+        for (const { item: caught, said, allergy } of factsIn(text, text, [])) {
+            if (said) { add({ name: caught, allergy: false, better, at: offset + text.search(said) }); continue; }
+            const item = caught.replace(/[不沒]$/, ""), found = Math.max(0, text.indexOf(item)), word = allergy ? text.slice(found).search(ALLERGY_WORD) : -1;
+            // 「對…過敏」兩頭都有字圈著，沒聽過的也可以寫；「不能吃…」後面沒有收尾，長一點的可能連著別的事，只認常見的
+            const plain = !knownOnly && THING.test(item) && (allergy || item.length <= 2) && new RegExp(`${NAMED_AFTER}$`).test(text.slice(0, found));
+            const known = plain ? [item] : item.match(ALLERGEN) ?? [];
+            if (!known.length) { if (allergy) unnamed ||= ALLERGY_WORD.test(text); else uneaten ||= /[吃喝]$/.test(text.slice(0, found)); }
+            for (const name of known) add({ name, allergy: Boolean(allergy) && ALLERGY_WORD.test(text), better, at: offset + (word >= 0 ? found + word : allergy && ALLERGY_WORD.test(text) ? text.search(ALLERGY_WORD) : text.indexOf(name)) });
+        }
+        return names.length > got;
+    };
+    for (const text of clause.split(NEXT_FACT)) {
+        // 「她對花生過敏但現在不過敏了」：後半沒說是哪一樣、也沒換人，說的就是前面那些
+        const who = text.match(SPEAKS_OF) ?? [];
+        if (!read(text, start, false) && /不過敏/.test(text) && who.every(one => before.includes(one))) for (const one of names) one.better = true;
+        start += text.length; before += text;
     }
-    return { names, unnamed: !names.length && allergyAt >= 0 && facts.some(fact => fact.allergy) };
+    // 東西和「過敏」分在兩段（「吃了蝦所以過敏」）：只補認得出名稱的
+    if (!names.length && start > 0) read(clause, 0, true);
+    return { names, unnamed: unnamed && !names.length, uneaten: uneaten && !names.length };
 }
 /** 拿掉常見過敏原的名稱，剩下的才看得出在說誰 */
 export const withoutAllergens = (text: string): string => text.replace(ALLERGEN, "");

@@ -14,7 +14,7 @@ import { todayText } from "./memory-today";
 import { agoNote, daysSince, isStale } from "./memory-days";
 import { contentWithNotes, currentContent, howKnownOf } from "./memory-how-known";
 import { safetyNow } from "./memory-safety";
-import { fromPrivate, holders, isOpenPlan, isPromise, stateNote, stateOf, type MemoryState, type StateName } from "./memory-state";
+import { fromPrivate, holders, isOpenPlan, mayBePrivate, isPromise, stateNote, stateOf, type MemoryState, type StateName } from "./memory-state";
 import { needsQuote, quoteNotes } from "./memory-said";
 import { isSafety } from "./memory-proof";
 import { isNearDuplicateText } from "./memory-text-dedupe";
@@ -28,8 +28,8 @@ import { kvGet, kvRemove, kvSetAsync, registerDynamicPrefix } from "./kv-db";
 import { safetyItems } from "./core-safety";
 import { withCognitionLock } from "./memory-busy";
 import { memoryPeopleSection, memoryUserName } from "./memory-people";
-import type { CognitionBlockId, MemoryEntry } from "./memory-types";
-import { COGNITION_BLOCKS, DEFAULT_COGNITION_PROMPT } from "./memory-types";
+import type { CognitionBlockId, MemoryEntry, SentPart } from "./memory-types";
+import { COGNITION_BLOCKS, DEFAULT_COGNITION_PROMPT, joinParts } from "./memory-types";
 import { getLastCoreSummarizedTimestamp, loadMemoryEntriesByType, saveMemoryEntry } from "./memory-storage";
 import { resolveAuxiliaryApiConfig, resolveUserIdentity } from "./settings-storage";
 import { simpleLLMCall } from "./api-helpers";
@@ -235,25 +235,29 @@ export function cognitionEntriesForPrompt(entries: MemoryEntry[], now = new Date
     const withQuote = (item: CognitionItem) => `${item.text}${changed(item)}${isHers(item) ? "" : (item.from ?? []).map(id => notes.get(id) ?? "").find(Boolean) ?? ""}`;
     const result: MemoryEntry[] = [];
     /** 從私下那幾條寫出來的：有別人在的場合要拿掉（見 memory-private-scale） */
-    const held = holders(memories), isPrivate = (id: string) => fromPrivate([id], held);
+    const held = holders(memories), isPrivate = (id: string) => mayBePrivate([id], held);
     /** 說它變了的那一條是私下的：後面接的「後來怎樣」也是 */
     const laterPrivate = (entry: MemoryEntry) => Boolean((entry.metadata?.state as MemoryState | undefined)?.by) && isPrivate((entry.metadata!.state as MemoryState).by!);
-    const laterOf = (list: readonly MemoryEntry[]) => list.flatMap(entry => laterPrivate(entry) ? [currentContent(held.get((entry.metadata!.state as MemoryState).by!)!)] : []);
-    const withPrivate = (entry: MemoryEntry, items: string[], later: string[] = []): MemoryEntry => items.length || later.length ? { ...entry, metadata: { ...entry.metadata, ...(items.length ? { privateItems: items } : {}), ...(later.length ? { privateLater: later } : {}) } } : entry;
-    if (safe.length) result.push({ ...withPrivate(bareBlock(characterId, SAFETY_BLOCK, memories), safe.filter(entry => isPrivate(entry.id)).map(entry => contentWithNotes(entry, known).replace(/\s*\n\s*/g, " ")), laterOf(safe)), content: `${SAFETY_TITLE}（過敏、身體狀況、不要提的；同一件事寫得不一樣時，照日期比較新的；附了原話的以原話為準）${safe.map(entry => `${memoryEventDateKey(entry, zone).slice(5).replace("-", "/")} ${contentWithNotes(entry, known).replace(/\s*\n\s*/g, " ")}${notes.get(entry.id) ?? ""}`).join("；")}` });
+    const laterOf = (list: readonly MemoryEntry[]) => list.flatMap(entry => { const by = laterPrivate(entry) ? held.get((entry.metadata!.state as MemoryState).by!) : undefined; return by ? [currentContent(by)] : []; });
+    /** 一條一條拼起來，每條從不是私下的事寫出來的跟著記著（見 SentPart） */
+    const built = (entry: MemoryEntry, head: string, list: SentPart[], later: string[] = []): MemoryEntry => ({ ...entry, content: joinParts({ head, list }), metadata: { ...entry.metadata, parts: { head, list }, ...(later.length ? { privateLater: later } : {}) } });
+    const asPart = (text: string, hidden: boolean, pre = ""): SentPart => ({ ...(pre ? { pre } : {}), text, ...(hidden ? { private: true } : {}) });
+    const oneLine = (entry: MemoryEntry) => contentWithNotes(entry, known).replace(/\s*\n\s*/g, " ");
+    if (safe.length) result.push(built(bareBlock(characterId, SAFETY_BLOCK, memories), `${SAFETY_TITLE}（過敏、身體狀況、不要提的；同一件事寫得不一樣時，照日期比較新的；附了原話的以原話為準）`,
+        safe.map(entry => asPart(`${oneLine(entry)}${notes.get(entry.id) ?? ""}`, isPrivate(entry.id), `${memoryEventDateKey(entry, zone).slice(5).replace("-", "/")} `)), laterOf(safe)));
     for (const block of COGNITION_BLOCKS) {
         const items = state[block.id];
         if (items.length === 0) continue;
         const source = entries.find(entry => entry.metadata?.block === block.id) ?? bareBlock(characterId, block.id, memories);
-        result.push({ ...withPrivate(source, items.filter(item => item.private || item.from?.some(isPrivate)).map(item => item.text), laterOf(items.flatMap(item => item.derived ? known.get(item.from?.[0] ?? "") ?? [] : []))), content: `【${block.label}】${items.map(withQuote).join("；")}` });
+        result.push(built(source, `【${block.label}】`, items.map(item => asPart(withQuote(item), item.private === true || mayBePrivate(item.from, held))), laterOf(items.flatMap(item => item.derived ? known.get(item.from?.[0] ?? "") ?? [] : []))));
     }
     const profileEntry = entries.find(entry => entry.type === "cognition" && entry.metadata?.block === PROFILE_BLOCK);
     const profile = readProfile(profileEntry), changedAt = (profileEntry?.metadata?.profileAt as { changes?: string } | undefined)?.changes;
     // 她改過的也一樣會過期（只是不送，存著的不動）
     if (profile.changes && isStale(profile.changes, latestDay(changedAt, readProfileOwned(profileEntry).editedAt.changes ?? profileEntry?.updatedAt, zone), today)) delete profile.changes;
-    const profileLine = profilePromptLine(profile, state.impression.map(item => item.text), readProfileOwned(profileEntry).manual, profile.changes ? agoNote(profile.changes, changedAt, today) : "");
-    if (profileEntry && profileLine) result.push({ ...withPrivate(profileEntry, privateFieldsOf(profileEntry).flatMap(id => profile[id] ? [profile[id]!.slice(0, PROFILE_PROMPT_FIELD_MAX)] : [])), content: profileLine });
-    if (fixes.length) result.push({ ...withPrivate(bareBlock(characterId, FIXES_BLOCK, memories), fixes.filter(entry => isPrivate(entry.id) || laterPrivate(entry)).map(entry => clipItem(contentWithNotes(entry, known)))), content: `【最近更正、取消的（跟其他地方寫的不同時，以這裡為準）】${fixes.map(entry => `${clipItem(contentWithNotes(entry, known))}${notes.get(entry.id) ?? ""}`).join("；")}` });
+    const profileLines = profileParts(profile, state.impression.map(item => item.text), readProfileOwned(profileEntry).manual, profile.changes ? agoNote(profile.changes, changedAt, today) : ""), profileFrom = profileSources(profileEntry);
+    if (profileEntry && profileLines.length) result.push(built(profileEntry, PROFILE_HEAD, profileLines.map(({ id, pre, text }) => asPart(text, privateFieldsOf(profileEntry).includes(id) || mayBePrivate(profileFrom[id], held), pre))));
+    if (fixes.length) result.push(built(bareBlock(characterId, FIXES_BLOCK, memories), "【最近更正、取消的（跟其他地方寫的不同時，以這裡為準）】", fixes.map(entry => asPart(`${clipItem(contentWithNotes(entry, known))}${notes.get(entry.id) ?? ""}`, isPrivate(entry.id) || laterPrivate(entry)))));
     return result;
 }
 
@@ -374,6 +378,8 @@ export function sameLine(a: string, b: string, user = ""): boolean {
     return normalizeForDedup(one) === normalizeForDedup(other) || ((isNearDuplicateText(one, other) || isNearDuplicateText(other, one)) && !saysDifferentThing(one, other, user ? [user] : []));
 }
 const alike = (a: string, b: string) => Math.min(coverage(a, b), coverage(b, a)) >= SAME_ITEM_COVERAGE;
+/** 新寫的這句還沿用舊的那句：整句差不多，或舊的有一小句還在裡面。私下的舊句子照這個認，寧可多認 */
+export const carries = (text: string, old: string) => coverage(text, old) >= SAME_ITEM_COVERAGE || old.split(/[，,。；！？\n]/).some(clause => clause.trim().length >= 3 && coverage(clause, text) >= SAME_ITEM_COVERAGE);
 /** 她改掉的那句錯的，一字不差又寫回來 */
 const isUndone = (text: string, items: readonly CognitionItem[]) => items.some(item => (item.was ?? []).some(old => normalizeForDedup(old) === normalizeForDedup(text)));
 
@@ -543,17 +549,22 @@ function blankProfileFields(text: string): Set<ProfileFieldId> {
 /**
  * 注入用的一行：每欄最多 60 字；跟「對你的長期印象」條目重複的欄位略過，不重複送。全空回傳空字串。
  */
-export function profilePromptLine(profile: ImpressionProfile, impressionItems: string[] = [], manual: readonly ProfileFieldId[] = [], /** 接在「最近的變化」後面：哪一天的事 */ changesNote = ""): string {
-    const parts: string[] = [];
+const PROFILE_HEAD = "【我對你的了解】";
+function profileParts(profile: ImpressionProfile, impressionItems: string[] = [], manual: readonly ProfileFieldId[] = [], /** 接在「最近的變化」後面：哪一天的事 */ changesNote = ""): Array<{ id: ProfileFieldId; pre: string; text: string }> {
+    const parts: Array<{ id: ProfileFieldId; pre: string; text: string }> = [];
     for (const field of PROFILE_FIELDS) {
         const value = profile[field.id], note = field.id === "changes" ? changesNote : "";
         if (!value) continue;
         // 她自己寫的整句送，不切也不略過
-        if (manual.includes(field.id)) { parts.push(`${field.label}：${value}${note}`); continue; }
+        if (manual.includes(field.id)) { parts.push({ id: field.id, pre: `${field.label}：`, text: `${value}${note}` }); continue; }
         if (impressionItems.some(item => coverage(value, item) >= 0.8)) continue;
-        parts.push(`${field.label}：${value.slice(0, PROFILE_PROMPT_FIELD_MAX)}${note}`);
+        parts.push({ id: field.id, pre: `${field.label}：`, text: `${value.slice(0, PROFILE_PROMPT_FIELD_MAX)}${note}` });
     }
-    return parts.length ? `【我對你的了解】${parts.join("；")}` : "";
+    return parts;
+}
+export function profilePromptLine(...args: Parameters<typeof profileParts>): string {
+    const list = profileParts(...args);
+    return list.length ? joinParts({ head: PROFILE_HEAD, list }) : "";
 }
 
 export async function loadProfile(characterId: string): Promise<{ profile: ImpressionProfile; manual: ProfileFieldId[]; updatedAt?: string; history: Array<{ at: string; profile: ImpressionProfile }> }> {
@@ -574,10 +585,13 @@ function sameProfile(a: ImpressionProfile, b: ImpressionProfile): boolean {
 /** 從兩個人私下的事寫出來的那幾欄 */
 /** 換回舊版：那一版的這一欄是私下的，換回來也是 */
 const wasSecret = (old: unknown, id: ProfileFieldId, text: string) => { const { profile, privateFields } = (old ?? {}) as { profile?: ImpressionProfile; privateFields?: unknown }; return Array.isArray(privateFields) && privateFields.includes(id) && profile?.[id] === text; };
+/** 每一欄是從哪幾條記憶寫出來的；以前存的沒有記 */
+type ProfileSources = Partial<Record<ProfileFieldId, string[]>>;
+const profileSources = (entry: { metadata?: MemoryEntry["metadata"] } | undefined): ProfileSources => { const saved = entry?.metadata?.profileFrom; return saved && typeof saved === "object" ? Object.fromEntries(Object.entries(saved as Record<string, unknown>).flatMap(([id, from]) => Array.isArray(from) ? [[id, from.filter((one): one is string => typeof one === "string")]] : [])) : {}; };
 const privateFieldsOf = (entry: MemoryEntry | undefined): ProfileFieldId[] => { const list = entry?.metadata?.privateFields; return PROFILE_FIELDS.map(field => field.id).filter(id => Array.isArray(list) && list.includes(id)); };
 
 /** 寫入新的側寫；舊的那版放進 history（最多留 3 版），看得出變化。by＝她自己改的那一欄（清空就是 profile 裡沒有）；restore＝她按復原，照給的寫 */
-export async function saveProfile(characterId: string, profile: ImpressionProfile, { by, restore = false, backed, dates, secret }: { /** 這次照私下的事寫的欄 */ secret?: ReadonlySet<ProfileFieldId>; by?: ProfileFieldId; restore?: boolean; backed?: ReadonlySet<ProfileFieldId>; /** 這次更新的欄是哪一天的事 */ dates?: Partial<Record<ProfileFieldId, string>> } = {}): Promise<void> {
+export async function saveProfile(characterId: string, profile: ImpressionProfile, { by, restore = false, backed, dates, secret, sources }: { /** 這次新寫的欄是從哪幾條來的 */ sources?: ProfileSources; /** 這次照私下的事寫的欄 */ secret?: ReadonlySet<ProfileFieldId>; by?: ProfileFieldId; restore?: boolean; backed?: ReadonlySet<ProfileFieldId>; /** 這次更新的欄是哪一天的事 */ dates?: Partial<Record<ProfileFieldId, string>> } = {}): Promise<void> {
     const now = new Date().toISOString();
     const existing = (await loadMemoryEntriesByType(characterId, "cognition", { strict: true })).find(item => item.metadata?.block === PROFILE_BLOCK);
     const previous = readProfile(existing);
@@ -599,9 +613,18 @@ export async function saveProfile(characterId: string, profile: ImpressionProfil
     const profileAt = { ...(existing?.metadata?.profileAt as Partial<Record<ProfileFieldId, string>> | undefined) };
     for (const { id } of PROFILE_FIELDS) if ((previous[id] ?? "") !== (clean[id] ?? "")) { if (dates?.[id] && !by && !restore) profileAt[id] = dates[id]; else if (!(by && clean[id] && previous[id] && alike(clean[id]!, previous[id]!))) delete profileAt[id]; }
     // 照私下的事寫的；沒換成別的意思的照舊算
-    const hadSecret = privateFieldsOf(existing), privateFields = PROFILE_FIELDS.map(field => field.id).filter(id => clean[id] && (secret?.has(id) || (restore && oldHistory.some(old => wasSecret(old, id, clean[id]!))) || (hadSecret.includes(id) && (!previous[id] || restore || by === id || sameLine(clean[id]!, previous[id]!) || alike(clean[id]!, previous[id]!)))));
+    const hadSecret = privateFieldsOf(existing), privateFields = PROFILE_FIELDS.map(field => field.id).filter(id => clean[id] && (secret?.has(id) || (restore && oldHistory.some(old => wasSecret(old, id, clean[id]!))) || (hadSecret.includes(id) && (!previous[id] || restore || by === id || sameLine(clean[id]!, previous[id]!) || carries(clean[id]!, previous[id]!)))));
+    // 來源跟著字走：換了字的記新的來源；字差不多的兩邊都算；換回舊版的用那一版記的
+    const oldFrom = profileSources(existing), profileFrom: ProfileSources = {};
+    for (const { id } of PROFILE_FIELDS) {
+        const text = clean[id], was = previous[id];
+        if (!text) continue;
+        const then = restore ? oldHistory.find(old => cleanProfile((old as { profile?: unknown }).profile)[id] === text) as { profileFrom?: unknown } | undefined : undefined;
+        const from = mergeFrom(was && (sameLine(text, was) || alike(text, was)) ? oldFrom[id] : undefined, then ? profileSources({ metadata: then })[id] : undefined, by || restore ? undefined : sources?.[id]).from;
+        if (from?.length) profileFrom[id] = from;
+    }
     const history = Object.keys(previous).length && !sameProfile(previous, clean)
-        ? [...oldHistory, { at: existing!.updatedAt, profile: previous, ...(hadSecret.length ? { privateFields: hadSecret } : {}) }].slice(-PROFILE_HISTORY_KEEP)
+        ? [...oldHistory, { at: existing!.updatedAt, profile: previous, ...(hadSecret.length ? { privateFields: hadSecret } : {}), ...(Object.keys(oldFrom).length ? { profileFrom: oldFrom } : {}) }].slice(-PROFILE_HISTORY_KEEP)
         : oldHistory;
     if (!(await saveMemoryEntry({
         id: profileEntryId(characterId),
@@ -612,7 +635,7 @@ export async function saveProfile(characterId: string, profile: ImpressionProfil
         importance: 0.9,
         createdAt: existing?.createdAt ?? now,
         updatedAt: now,
-        metadata: { block: PROFILE_BLOCK, profile: clean, history, ...(owned.manual.length ? { manual: owned.manual } : {}), ...(Object.keys(owned.cleared).length ? { cleared: owned.cleared } : {}), ...(Object.keys(owned.was).length ? { was: owned.was } : {}), ...(Object.keys(owned.editedAt).length ? { editedAt: owned.editedAt } : {}), ...(Object.keys(profileAt).length ? { profileAt } : {}), ...(privateFields.length ? { privateFields } : {}) },
+        metadata: { block: PROFILE_BLOCK, profile: clean, history, ...(owned.manual.length ? { manual: owned.manual } : {}), ...(Object.keys(owned.cleared).length ? { cleared: owned.cleared } : {}), ...(Object.keys(owned.was).length ? { was: owned.was } : {}), ...(Object.keys(owned.editedAt).length ? { editedAt: owned.editedAt } : {}), ...(Object.keys(profileAt).length ? { profileAt } : {}), ...(privateFields.length ? { privateFields } : {}), ...(Object.keys(profileFrom).length ? { profileFrom } : {}) },
     }))) throw new Error("記憶資料庫打不開");
 }
 
@@ -637,12 +660,14 @@ type Placed = { block: CognitionBlockId; items: CognitionItem[] };
 /** 整份清單裡一樣的句子只留一條：她寫的、復原回來的不動，再來留已經存著的。意思一樣、說法不同的由模型整理時合起來 */
 function dropRepeats(blocks: Placed[], now: string, user: string, dropped: (block: CognitionBlockId, item: CognitionItem) => void): Placed[] {
     const rank = (item: CognitionItem) => isHers(item) || item.kept ? 0 : item.since === now ? 2 : 1;
-    const gone = new Set<CognitionItem>(), kept: CognitionItem[] = [];
+    const gone = new Set<CognitionItem>(), kept: CognitionItem[] = [], secret = new Set<CognitionItem>();
     for (const { block, item } of blocks.flatMap(({ block, items }) => items.map(item => ({ block, item }))).sort((a, b) => rank(a.item) - rank(b.item))) {
-        if (rank(item) && kept.some(other => sameLine(other.text, item.text, user))) { gone.add(item); if (rank(item) === 1) dropped(block, item); }
+        const same = rank(item) ? kept.find(other => sameLine(other.text, item.text, user)) : undefined;
+        // 拿掉的那條是私下的：留下的是同一句，也是
+        if (same) { if (item.private) secret.add(same); gone.add(item); if (rank(item) === 1) dropped(block, item); }
         else kept.push(item);
     }
-    return blocks.map(({ block, items }) => ({ block, items: items.filter(item => !gone.has(item)) }));
+    return blocks.map(({ block, items }) => ({ block, items: items.filter(item => !gone.has(item)).map(item => secret.has(item) ? { ...item, private: true as const } : item) }));
 }
 
 /** 拿得來當根據的記憶：玩笑、故事、自己猜的不算 */
@@ -671,7 +696,7 @@ export function replacedBy(entry: MemoryEntry, all: readonly MemoryEntry[]): str
 // 每個角色一份：兩個分頁各補各的，不會互相蓋掉
 const PENDING_KEY = "float_cognition_pending_v1_";
 registerDynamicPrefix(PENDING_KEY);
-type Pending = { block: string; base: string; items?: CognitionItem[]; profile?: ImpressionProfile; backed?: ProfileFieldId[]; dates?: Partial<Record<ProfileFieldId, string>>; secret?: ProfileFieldId[] };
+type Pending = { block: string; base: string; items?: CognitionItem[]; profile?: ImpressionProfile; backed?: ProfileFieldId[]; dates?: Partial<Record<ProfileFieldId, string>>; secret?: ProfileFieldId[]; sources?: ProfileSources };
 function readPending(characterId: string): Pending[] {
     try { const data: unknown = JSON.parse(kvGet(PENDING_KEY + characterId) || "[]"); return Array.isArray(data) ? data as Pending[] : []; } catch { return []; }
 }
@@ -690,7 +715,7 @@ async function flushPending(characterId: string): Promise<void> {
     for (const one of list) try {
         const entry = (await loadMemoryEntriesByType(characterId, "cognition", { strict: true })).find(item => item.metadata?.block === one.block);
         if ((entry?.updatedAt ?? "") !== one.base) continue;
-        if (one.profile) await saveProfile(characterId, one.profile, { backed: new Set(one.backed ?? []), dates: one.dates, secret: new Set(one.secret ?? []) });
+        if (one.profile) await saveProfile(characterId, one.profile, { backed: new Set(one.backed ?? []), dates: one.dates, secret: new Set(one.secret ?? []), sources: one.sources });
         else if (one.items && COGNITION_BLOCKS.some(block => block.id === one.block)) await saveCognitionBlock(characterId, one.block as CognitionBlockId, one.items);
     } catch { left.push(one); }
     try { await savePending(characterId, left); } catch { /* 下次再補一次，內容一樣 */ }
@@ -805,10 +830,14 @@ export async function rewriteCognition(
     };
     /** 指得出來源，而且不是只有玩笑、故事、猜的 */
     const grounded = (text: string) => citedOf(text).some(i => !batch || usableSource(batch[i]));
+    /** 現在看得到的私下的事：清單、側寫裡標了的，和這批裡私下的記憶。新寫的沿用到就也是私下的，不管它說是從哪條來的 */
+    const profileEntry = blockEntries.find(entry => entry.metadata?.block === PROFILE_BLOCK), hiddenFields = privateFieldsOf(profileEntry);
+    const hiddenTexts = [...COGNITION_BLOCKS.flatMap(({ id }) => latest[id]).filter(item => item.private || fromPrivate(item.from, heldNow)).map(item => item.text), ...hiddenFields.flatMap(id => profile[id] ?? []), ...(batch ?? []).filter(entry => entry.metadata?.private === true).map(entry => currentContent(entry))];
     const originOf = (text: string): Pick<CognitionItem, "from" | "at" | "private"> => {
-        if (!batch) return {};
+        const hidden = hiddenTexts.some(old => carries(text, old));
+        if (!batch) return hidden ? { private: true } : {};
         const own = citedOf(text).map(i => batch[i]), at = own.map(dayOf).filter(Boolean).sort().at(-1);
-        return { ...mergeFrom(own.map(entry => entry.id)), ...(at ? { at } : {}), ...(own.some(entry => entry.metadata?.private === true) ? { private: true } : {}) };
+        return { ...mergeFrom(own.map(entry => entry.id)), ...(at ? { at } : {}), ...(hidden || own.some(entry => entry.metadata?.private === true) ? { private: true } : {}) };
     };
     /** 格式不對的條目（空物件、沒有字）：不能當成要清空 */
     const rawBlocks = extractJson(written, "{") as Record<string, unknown> | null;
@@ -850,20 +879,25 @@ export async function rewriteCognition(
         const next = mergeCognitionBlock(latest[id], Array.from(new Set([...added, ...accepted.filter(text => !seenBefore.has(normalizeForDedup(text)) || stillThere.has(normalizeForDedup(text))), ...back.map(item => item.text)])), limit,
             { now, today: [...(batch ?? [])].map(dayOf).filter(Boolean).sort().at(-1) ?? today, evidence, told: batch?.map(entry => ({ id: entry.id, text: currentContent(entry) })), origin: originOf, user },
         ).filter(item => id !== "user_now" || isHers(item) || (!isOver(id, item, zone, today) && !isStale(item.text, latestDay(item.at, item.since, zone), today)));
-        writes.push({ block: id, items: scrub(next) });
+        // 來源最多記幾條，私下的那條可能被擠掉：直接記在這一條上
+        writes.push({ block: id, items: scrub(next).map(item => ({ ...item, ...secretOf(item) })) });
     }
     // ── 側寫：她改過的欄不動；改了意思又指不出來源的那欄照舊；沒給的照舊，明確留空才清 ──
-    const given = parseImpressionProfile(written), blank = blankProfileFields(written), dates: Partial<Record<ProfileFieldId, string>> = {}, secret = new Set<ProfileFieldId>();
-    const profileEntry = blockEntries.find(entry => entry.metadata?.block === PROFILE_BLOCK), own = readProfileOwned(profileEntry).manual;
+    const given = parseImpressionProfile(written), blank = blankProfileFields(written), dates: Partial<Record<ProfileFieldId, string>> = {}, secret = new Set<ProfileFieldId>(), fieldSources: ProfileSources = {};
+    /** 原本私下的欄，這次明確換成別的、來源也都是普通的：才放開 */
+    const released = new Set<ProfileFieldId>(), own = readProfileOwned(profileEntry).manual;
     let nextProfile: ImpressionProfile | null = given ? {} : null;
     if (given) for (const { id } of PROFILE_FIELDS) {
         const text = given[id], old = profile[id];
         if (!text || own.includes(id) || (text !== old && !sameLine(text, old ?? "") && !grounded(text))) { if (old && (text || !blank.has(id) || own.includes(id))) nextProfile![id] = old; continue; }
-        const { at, private: hidden } = text === old ? {} as ReturnType<typeof originOf> : originOf(text);
-        if (hidden) secret.add(id);
+        const { at, from, private: hidden } = text === old ? {} as ReturnType<typeof originOf> : originOf(text);
+        if (hidden) secret.add(id); else if (from?.length) released.add(id);
+        if (from?.length) fieldSources[id] = from;
         if (at) dates[id] = at;
         if (id !== "changes" || !isStale(text, at, today)) nextProfile![id] = text;
     }
+    // 要在拿掉收回的內容之前認：拿掉一部分、或只差一個標點，都還是原本那件私下的事
+    for (const id of hiddenFields) if (!released.has(id)) secret.add(id);
     if (befores.length) {
         const clean: ImpressionProfile = {};
         let touched = false;
@@ -873,8 +907,6 @@ export async function rewriteCognition(
             if (old.length && profileEntry) records.push(buildScrubRecord(profileEntry, old.join("，"), { kind: "profile", field: field.id }, befores, now, records.length));
             const current = (nextProfile ?? profile)[field.id] ?? "", left = scrubRetracted(current, befores, support);
             if (left.removed.length) touched = true;
-            // 留下來的還是原本那句（拿掉一部分就認不出來了）：原本是私下的照樣是
-            if (left.removed.length && current === profile[field.id] && privateFieldsOf(profileEntry).includes(field.id)) secret.add(field.id);
             if (left.text) clean[field.id] = left.text;
         }
         if (nextProfile || touched) nextProfile = clean;
@@ -894,9 +926,9 @@ export async function rewriteCognition(
             pending.push({ block, items, base: blockEntries.find(entry => entry.metadata?.block === block)?.updatedAt ?? "" });
         }
     }
-    if (nextProfile) try { await saveProfile(characterId, nextProfile, { dates, secret }); } catch (error) {
+    if (nextProfile) try { await saveProfile(characterId, nextProfile, { dates, secret, sources: fieldSources }); } catch (error) {
         console.warn("[Cognition] profile kept for retry:", error);
-        pending.push({ block: PROFILE_BLOCK, profile: nextProfile, dates, secret: [...secret], base: profileEntry?.updatedAt ?? "" });
+        pending.push({ block: PROFILE_BLOCK, profile: nextProfile, dates, secret: [...secret], sources: fieldSources, base: profileEntry?.updatedAt ?? "" });
     }
     if (pending.length) try { await savePending(characterId, pending); } catch { return { success: false, error: "常駐認知沒有存好，下次再整理" }; }
     return { success: true };

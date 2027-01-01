@@ -1,7 +1,5 @@
 "use client";
 
-import { forSharedScene } from "./memory-private-scale";
-import { withoutStaleBoxes } from "./memory-boxes";
 import { chatApiConfigs } from "./chat-api-configs";
 import { roundMoney } from "./number-draft";
 import { contentForApps } from "./retracted-messages";
@@ -51,10 +49,10 @@ import type { CalendarOwnerType, CalendarScheduleItem } from "./calendar-types";
 import { getWeekStartIso, isCalendarTimeRangeAllowed, isRealIsoDate, normalizeTime } from "./calendar-utils";
 import { simpleLLMCall } from "./api-helpers";
 import { generateEmbedding } from "./memory-embedding";
-import { loadMemoryConfig, loadMemoryEntriesByType } from "./memory-storage";
+import { loadMemoryConfig } from "./memory-storage";
 import { saveOutsideMemory } from "./outside-memory";
 import { formatCoreMemories, formatLongTermMemories } from "./memory-injector";
-import { retrieveCoreMemoriesForPrompt, retrieveMemoriesForPrompt, usableMemories } from "./memory-service";
+import { memoriesFor } from "./memory-access";
 import type { MemoryEntry } from "./memory-types";
 import { isMemoryCategory } from "./memory-types";
 import { prepareShortTermContext } from "./short-term-assembler";
@@ -2327,13 +2325,7 @@ async function generateCustomAppGroupTextUnlimited(app: InstalledCustomApp, reco
 }
 
 /** App 自己拼提示詞，這裡看不出還有沒有別的角色：沒說 alone 就當作有，兩個人私下親密的不給 */
-const forApp = (record: Record<string, unknown>, entries: MemoryEntry[]): MemoryEntry[] => record.alone === true ? entries : forSharedScene(entries);
-
-/** 長期記憶，不拿過期的事件盒：跟平常想起時同一套判斷，在篩選、截斷之前就先拿掉 */
-async function loadLongTermForApp(characterId: string): Promise<MemoryEntry[]> {
-  const stored = await loadMemoryEntriesByType(characterId, "long_term");
-  return withoutStaleBoxes(stored, usableMemories(characterId, stored));
-}
+const forApp = (record: Record<string, unknown>) => memoriesFor(record.alone !== true);
 
 export async function readCustomAppCoreMemory(record: Record<string, unknown>): Promise<{
   text: string;
@@ -2341,7 +2333,7 @@ export async function readCustomAppCoreMemory(record: Record<string, unknown>): 
 }> {
   const characterId = cleanText(record.characterId, 160);
   if (!characterId) throw new Error("memory.readCore 缺少 characterId。");
-  const entries = forApp(record, await retrieveCoreMemoriesForPrompt(characterId, loadMemoryConfig()));
+  const entries = await forApp(record).core(characterId, loadMemoryConfig());
   return {
     text: formatCoreMemories(entries),
     entries: entries.map(entry => serializeMemoryEntry(entry, record.alone === true)),
@@ -2356,11 +2348,11 @@ export async function readCustomAppLongTermMemory(record: Record<string, unknown
   if (!characterId) throw new Error("memory.readLongTerm 缺少 characterId。");
   const query = cleanText(record.query ?? record.context, 2000);
   const limit = Math.max(1, Math.min(200, Number(record.limit ?? 50) || 50));
-  const entries = forApp(record, query
-    ? (await retrieveMemoriesForPrompt(characterId, query, loadMemoryConfig())).slice(0, limit)
-    : (await loadLongTermForApp(characterId))
+  const entries = query
+    ? (await forApp(record).recall(characterId, query, loadMemoryConfig())).slice(0, limit)
+    : [...(await forApp(record).list(characterId)).longTerm]
       .sort((a, b) => String(b.updatedAt ?? b.createdAt).localeCompare(String(a.updatedAt ?? a.createdAt)))
-      .slice(0, limit));
+      .slice(0, limit);
   return {
     text: formatLongTermMemories(entries),
     entries: entries.map(entry => serializeMemoryEntry(entry, record.alone === true)),
@@ -2398,13 +2390,10 @@ export async function searchCustomAppMemory(record: Record<string, unknown>): Pr
   const characterId = cleanText(record.characterId, 160);
   const query = cleanText(record.query, 300);
   if (!characterId || !query) throw new Error("memory.search 需要 characterId 和 query。");
-  const [core, longTerm] = await Promise.all([
-    loadMemoryEntriesByType(characterId, "core"),
-    loadLongTermForApp(characterId),
-  ]);
+  const { core, longTerm } = await forApp(record).list(characterId);
   const lower = query.toLowerCase();
   const limit = Math.max(1, Math.min(100, Number(record.limit ?? 30) || 30));
-  const entries = forApp(record, [...core, ...longTerm])
+  const entries = [...core, ...longTerm]
     .filter(entry => entry.content.toLowerCase().includes(lower))
     .sort((a, b) => String(b.updatedAt ?? b.createdAt).localeCompare(String(a.updatedAt ?? a.createdAt)))
     .slice(0, limit);

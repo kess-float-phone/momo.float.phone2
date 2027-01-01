@@ -81,6 +81,9 @@ export function holders(entries: readonly MemoryEntry[]): Map<string, MemoryEntr
 /** 這幾條裡有沒有兩個人私下的：從它們寫出來的東西（期待、清單、側寫、核心）也要帶著這個記號 */
 export const fromPrivate = (ids: readonly string[] | undefined, held: ReadonlyMap<string, MemoryEntry>): boolean => (ids ?? []).some(id => held.get(id)?.metadata?.private === true);
 
+/** 要給別人看之前才問：根據的那幾條裡有私下的，或有一條已經不在了（看不出原本是不是），都當成私下的。held 要給存著的全部 */
+export const mayBePrivate = (ids: readonly string[] | undefined, held: ReadonlyMap<string, MemoryEntry>): boolean => fromPrivate(ids, held) || (ids ?? []).some(id => !held.has(id));
+
 /** 讀出來的這一批裡，說它變了的那條已經不在的，一律當成沒變過。給的要是這個角色全部的記憶 */
 export function withReopened(entries: MemoryEntry[]): MemoryEntry[] {
     const byOf = (entry: MemoryEntry) => (entry.metadata?.state as Partial<MemoryState> | undefined)?.by ?? entry.metadata?.splitBy;

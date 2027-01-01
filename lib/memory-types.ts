@@ -295,5 +295,13 @@ export const DEFAULT_MEMORY_CONFIG: MemoryConfig = {
     },
 };
 
+/**
+ * 常駐的一段是由好幾條拼起來的：每一條各自記著是不是從兩個人私下的事寫出來的（metadata.parts）。
+ * 有別人在的場合照這個一條一條隔開，不回頭用字去猜哪一段是哪一條（見 memory-private-scale）。只跟著要送的那份走，不存檔
+ */
+export type SentPart = { /** 日期、欄名：不是記憶的內容 */ pre?: string; text: string; private?: true };
+export type SentParts = { head: string; list: SentPart[] };
+export const joinParts = ({ head, list }: SentParts): string => `${head}${list.map(part => `${part.pre ?? ""}${part.text}`).join("；")}`;
+
 /** 核心記憶裡兩個人私下的事集中寫在最後這一段；標了有（privatePart）卻找不到這一段的，整份當成私下的 */
 export const PRIVATE_PART = "【兩個人私下】";

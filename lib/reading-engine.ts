@@ -27,9 +27,8 @@ import {
 } from "./llm-prompt-assembler";
 import type { ApiConfig, PresetConfig, RegexConfig } from "./settings-types";
 import { loadMemoryConfig } from "./memory-storage";
-import { retrieveCoreMemoriesForPrompt, retrieveMemoriesForPrompt } from "./memory-service";
-import { recallForPreview } from "./prompt-preview-recall";
-import { forSharedScene } from "./memory-private-scale";
+import { memoriesFor } from "./memory-access";
+import { recallForPreview, type RecallMemories } from "./prompt-preview-recall";
 import { formatCoreMemories, formatLongTermMemories } from "./memory-injector";
 import { prepareShortTermContext } from "./short-term-assembler";
 import { previewMessagesForApi, sendLLMRequest } from "./chat-engine";
@@ -80,7 +79,7 @@ async function resolveReadingInput(
         /** 附了其他角色的批註，或寫的東西之後其他角色讀得到：兩個人私下親密的不帶 */
         others?: boolean;
     },
-    /** 提示詞檢視用不連線的那份 */ recall = retrieveMemoriesForPrompt,
+    /** 提示詞檢視用不連線的那份 */ recall?: RecallMemories,
 ): Promise<{ input: AssemblerInput; apiConfig: ApiConfig | null; preset: PresetConfig | null } | null> {
     const chars = loadCharacters();
     if (!chars.some(c => c.id === characterId)) return null;
@@ -89,8 +88,8 @@ async function resolveReadingInput(
 
     // Memory
     const memConfig = loadMemoryConfig();
-    const heard = (list: Awaited<ReturnType<typeof recall>>) => options.others ? forSharedScene(list) : list;
-    const coreMemories = heard(await retrieveCoreMemoriesForPrompt(characterId, memConfig));
+    const memory = memoriesFor(options.others === true, recall);
+    const coreMemories = await memory.core(characterId, memConfig);
     // 召回用最新的那句話（討論）或正在看的段落（批註），書名只當補充；只用書名會撈不到使用者提到的往事。
     const latestUserText = (options.sessionId ? loadChatMessages(options.sessionId) : [])
         .reduce<string>((latest, message) => message.role === "user" && !message.isRetracted && String(message.content ?? "").trim() ? String(message.content) : latest, "");
@@ -99,7 +98,7 @@ async function resolveReadingInput(
         options.chapterTitle,
         options.bookTitle,
     ].filter(Boolean).join("\n");
-    const longTermMemories = heard(await recall(characterId, recallQuery, memConfig));
+    const longTermMemories = await memory.recall(characterId, recallQuery, memConfig);
 
     // 查記憶要一會兒：角色、綁定、世界書、對話都用現在的，剛解除或收回的不送
     const history = options.sessionId ? foldOldToolResults(loadChatMessages(options.sessionId)) : undefined;

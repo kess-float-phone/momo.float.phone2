@@ -25,7 +25,7 @@ import type { Character } from "./character-types";
 import { kvGet, kvSet } from "./kv-db";
 import { llmCutReason, llmResumeInstruction, type LlmCut } from "./llm-cut";
 import { formatCoreMemories, formatLongTermMemories } from "./memory-injector";
-import { retrieveCoreMemoriesForPrompt, retrieveMemoriesForPrompt } from "./memory-service";
+import { memoriesFor } from "./memory-access";
 import { loadMemoryConfig } from "./memory-storage";
 import { recallForPreview, type PromptPreview, type RecallMemories } from "./prompt-preview-recall";
 import { buildAppRealWorldBlock, resolveAiSelfModelName } from "./real-world/prompt";
@@ -465,7 +465,7 @@ async function briefFor(game: StrategyGame, query: string, said = "", recall?: R
     return game.fromZero ? buildZeroBrief(game.characterId, hers) : buildBrief(game.characterId, query, hers, recall);
 }
 
-async function buildBrief(characterId: string, query: string, hers: readonly string[] = [], recall: RecallMemories = retrieveMemoriesForPrompt): Promise<Brief> {
+async function buildBrief(characterId: string, query: string, hers: readonly string[] = [], recall: RecallMemories = memoriesFor(false).recall): Promise<Brief> {
     const { bio, ...base } = briefBase(characterId);
     const { character, apiConfig, userName } = base;
 
@@ -476,7 +476,7 @@ async function buildBrief(characterId: string, query: string, hers: readonly str
     try {
         const config = loadMemoryConfig();
         const [core, longTerm] = await Promise.all([
-            retrieveCoreMemoriesForPrompt(character.id, config),
+            memoriesFor(false).core(character.id, config),
             recall(character.id, `${query}\n${recent.slice(-600)}`, config),
         ]);
         coreText = formatCoreMemories(core);

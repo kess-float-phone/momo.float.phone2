@@ -15,7 +15,7 @@ import { isExamRunning } from "./memory-exam/active";
 import { daysPassed, isClosed } from "./memory-closure";
 import { fromPrivate, holders, stateOf } from "./memory-state";
 import { withPlainTaiwan } from "./tone-rule";
-import { contentWithNotes } from "./memory-how-known";
+import { contentWithNotes, currentContent } from "./memory-how-known";
 import { CHARACTER_GONE_MESSAGE, isCharacterGone } from "./gone";
 import { MEMORY_WRITING_RULES } from "./plain-talk";
 import { memoryPeopleSection, memoryUserName } from "./memory-people";
@@ -34,7 +34,7 @@ import { addLinks, buildAutoLinks, linkKey, loadLinks, loadTemperament, restoreC
 import { parseTemperament, temperamentSection, type InferredTemperament } from "./memory-temperament";
 import { loadCharacters } from "./character-storage";
 import { markMemoryBusy, unmarkMemoryBusy, withCognitionLock, withTabLock } from "./memory-busy";
-import { acceptsInsight, SELF_VIEW_RULE, isHers, loadCognitionState, usableSource, saveCognitionBlock, type CognitionAsk, stripMark, type CognitionItem, type CognitionState } from "./memory-cognition";
+import { acceptsInsight, carries, SELF_VIEW_RULE, isHers, loadCognitionState, usableSource, saveCognitionBlock, type CognitionAsk, stripMark, type CognitionItem, type CognitionState } from "./memory-cognition";
 import { buildCognitionRecord, saveReviseRecords, type ReviseRecord } from "./memory-revise";
 import { consolidateRooms } from "./memory-consolidation";
 import { isBox } from "./memory-boxes";
@@ -522,7 +522,9 @@ export function planDigest(
     })));
 
     const given = holders([...material.episodes, ...material.unresolved, ...material.hopes, ...(material.pins ?? [])]);
-    const secret = (from: string[]) => fromPrivate(from, given) ? { private: true as const } : {};
+    // 它說的來源是普通的，句子卻沿用到私下的那條：也算
+    const hiddenTexts = [...given.values()].filter(entry => entry.metadata?.private === true).map(entry => currentContent(entry));
+    const secret = (from: string[], text: string) => fromPrivate(from, given) || hiddenTexts.some(old => carries(text, old)) ? { private: true as const } : {};
     const created: MemoryEntry[] = [];
     const sourceApp = material.episodes[material.episodes.length - 1]?.sourceApp ?? "chat";
     const make = (item: NewItem, kind: "worry" | "aspire", index: number): MemoryEntry => ({
@@ -541,7 +543,7 @@ export function planDigest(
             digestKind: kind,
             digestRunId: runId,
             digestedFrom: sourceIds(item.from),
-            ...secret(sourceIds(item.from)),
+            ...secret(sourceIds(item.from), item.content),
             ...(kind === "worry"
                 ? { room: "unresolved", unresolvedState: "open", mood: "anxious" }
                 : { room: "hopes", hopeState: "active" }),
@@ -561,11 +563,11 @@ export function planDigest(
     for (const item of output.distill) {
         // 每一塊都要指得出是從哪件事來的
         const from = sourceIds(item.from);
-        if (from.length) cognition.push({ block: item.block, text: item.text, from, ...secret(from) });
+        if (from.length) cognition.push({ block: item.block, text: item.text, from, ...secret(from, item.text) });
     }
     const insightFrom = output.insight ? sourceIds(output.insightFrom ?? []) : [];
     if (insightFrom.length && !cognition.some(item => normalizeForDedup(item.text) === normalizeForDedup(output.insight))) {
-        cognition.push({ block: "self_view", text: output.insight, from: insightFrom, ...secret(insightFrom) });
+        cognition.push({ block: "self_view", text: output.insight, from: insightFrom, ...secret(insightFrom, output.insight) });
     }
 
     for (const id of consumed) {

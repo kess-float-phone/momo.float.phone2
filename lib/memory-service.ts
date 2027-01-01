@@ -2,7 +2,7 @@
 // High-level memory orchestration: retrieve long-term memories for prompt injection.
 
 import { isClosed } from "./memory-closure";
-import type { MemoryConfig, MemoryEntry } from "./memory-types";
+import { joinParts, type MemoryConfig, type MemoryEntry, type SentParts } from "./memory-types";
 import { loadMemoryEntries, loadMemoryEntriesByType } from "./memory-storage";
 import { attachTrace, buildTrace } from "./memory-recall-trace";
 import { resolveAuxiliaryApiConfig, resolveRerankApiConfig } from "./settings-storage";
@@ -346,21 +346,22 @@ export async function retrieveCoreMemoriesForPrompt(
     attachPastNotes(characterId, entries.filter(entry => entry.type === "long_term" && isPinned(entry, now)), entries, now);
     for (const list of [coreEntries, cognition]) list.forEach((entry, i) => {
         const cog = entry.type === "cognition";
-        const { text, found } = noteInside(characterId, entry.content, cog ? entry.updatedAt : typeof entry.metadata?.writtenAt === "string" ? entry.metadata.writtenAt : entry.createdAt, entry.metadata?.block === "promises", cog ? /(?<=；)/ : /(?<=[。；\n])/, now);
+        const { text, pieces, found } = noteInside(characterId, entry.content, cog ? entry.updatedAt : typeof entry.metadata?.writtenAt === "string" ? entry.metadata.writtenAt : entry.createdAt, entry.metadata?.block === "promises", cog ? /(?<=；)/ : /(?<=[。；\n])/, now);
         if (!found.length) return;
-        list[i] = { ...entry, content: text };
+        list[i] = { ...entry, content: text, ...(entry.metadata?.parts ? { metadata: { ...entry.metadata, parts: notedParts(entry.metadata.parts as SentParts, pieces) } } : {}) };
         setSentNote(list[i], { text: "", from: found.map(item => item.id) });
     });
     const pinned = entries.filter(entry => shown.has(entry.id))
         .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
     if (pinned.length > 0) {
         const pinQuotes = quoteNotes(pinned.filter(entry => needsQuote(entry, now)), quoteNames(characterId), RECALL_QUOTE_TOTAL);
+        const pins: SentParts = { head: "【近期要記得】", list: pinned.map(entry => ({ text: `${pinTextForPrompt(entry, now)}${pinQuotes.get(entry.id) ?? ""}`, ...(entry.metadata?.private === true ? { private: true as const } : {}) })) };
         const digest: MemoryEntry = {
             ...pinned[pinned.length - 1],
             id: `mem_pins_${characterId}`,
             type: "cognition",
-            content: `【近期要記得】${pinned.map(entry => `${pinTextForPrompt(entry, now)}${pinQuotes.get(entry.id) ?? ""}`).join("；")}`,
-            metadata: { pinnedEntries: pinned.map(entry => ({ id: entry.id, content: entry.content })), privateItems: pinned.filter(entry => entry.metadata?.private).map(entry => pinTextForPrompt(entry, now)) },
+            content: joinParts(pins),
+            metadata: { pinnedEntries: pinned.map(entry => ({ id: entry.id, content: entry.content })), parts: pins },
         };
         const from = pinned.flatMap(entry => sentNoteOf(entry)?.from ?? []);
         if (from.length) setSentNote(digest, { text: "", from });
@@ -383,6 +384,17 @@ export async function retrieveCoreMemoriesForPrompt(
     if (!pinsEntry) return [...safety, ...fillByBudget(rest, config.coreMemoryTokenBudget)];
     const picked = fillByBudget([pinsEntry, ...rest], config.coreMemoryTokenBudget);
     return [...safety, ...(picked[0] && isPinsDigestEntry(picked[0]) ? [...picked.slice(1), picked[0]] : picked)];
+}
+
+/** 後來改口的說明接進去之後，一條一條的那份也照著換（說明一律接在「；」前面，見 noteInside） */
+function notedParts({ head, list }: SentParts, pieces: ReadonlyArray<{ was: string; now: string }>): SentParts {
+    let next = 0;
+    return { head, list: list.map((part, i) => {
+        const front = `${i ? "" : head}${part.pre ?? ""}`, end = i < list.length - 1 ? "；" : "";
+        let left = front.length + part.text.length + end.length, text = "";
+        while (left > 0 && next < pieces.length) { left -= pieces[next].was.length; text += pieces[next].now; next += 1; }
+        return { ...part, text: text.slice(front.length, text.length - end.length) };
+    }) };
 }
 
 /** 想起的那幾條附原話，全部加起來最多幾個字 */

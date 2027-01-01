@@ -8,6 +8,7 @@
 // 盒本身是一條長期記憶（metadata.origin = "box"），盒裡的記憶只多標 metadata.boxId，內容不動。
 
 import { contentWithNotes } from "./memory-how-known";
+import { holders, mayBePrivate } from "./memory-state";
 import type { MemoryEntry } from "./memory-types";
 import { cosine } from "./memory-scoring";
 import { memoryTimeRange } from "./memory-recall-query";
@@ -287,13 +288,23 @@ export function integratedIdsOf(box: MemoryEntry): string[] {
 }
 
 /**
+ * 經過裡是不是寫著兩個人私下的事。記在盒上的（private）直接算；沒記的看寫的時候用了哪幾條：有一條是私下的、
+ * 或有一條已經不在了（刪掉、收回、拆盒後少了，看不出原本是不是），都當成是。known 要給存著的全部。
+ */
+export function tellsPrivate(box: MemoryEntry, known: ReadonlyMap<string, MemoryEntry>): boolean {
+    if (box.metadata?.private === true) return true;
+    const told = integratedIdsOf(box);
+    return !told.length || told.length < Number(box.metadata?.integratedMembers ?? 0) || mayBePrivate(told, known);
+}
+
+/**
  * 現在可以拿經過出來講的盒（沒寫過經過的、過期的都不算）。讀事件盒的地方都從這裡挑。
  * usable：還算數的記憶，不在裡面的成員當作不在了；known：看成員有沒有標成私下用的，要給全部。
- * 她親手改過的經過以她寫的為準，不算過期；寫的那幾條裡有後來標成私下的，整盒跟著當成私下的（只標在這份副本上）。
+ * 她親手改過的經過以她寫的為準，不算過期；寫著私下的事、或來源已經不全的，整盒當成私下的（見 tellsPrivate）。
  */
 function tellingBoxes(boxes: readonly MemoryEntry[], usable: readonly MemoryEntry[], known: readonly MemoryEntry[]): Map<string, MemoryEntry> {
-    const byId = new Map(usable.map(entry => [entry.id, entry])), secret = new Set(known.filter(entry => entry.metadata?.private === true).map(entry => entry.id));
-    return new Map(boxes.filter(box => tellsBoxStory(box, byId)).map(box => [box.id, integratedIdsOf(box).some(id => secret.has(id)) ? { ...box, metadata: { ...(box.metadata ?? {}), private: true } } : box]));
+    const byId = new Map(usable.map(entry => [entry.id, entry])), all = holders(known);
+    return new Map(boxes.filter(box => tellsBoxStory(box, byId)).map(box => [box.id, tellsPrivate(box, all) ? { ...box, metadata: { ...(box.metadata ?? {}), private: true } } : box]));
 }
 
 export function recallPool(entries: MemoryEntry[], known: readonly MemoryEntry[] = entries): MemoryEntry[] {
@@ -303,10 +314,10 @@ export function recallPool(entries: MemoryEntry[], known: readonly MemoryEntry[]
     return entries.flatMap(entry => isBox(entry) ? tells.get(entry.id) ?? [] : covered.has(entry.id) ? [] : [entry]);
 }
 
-/** 不排序、直接列記憶的地方用：講不得的盒拿掉，其他照列 */
-export function withoutStaleBoxes(entries: MemoryEntry[], usable: readonly MemoryEntry[] = entries): MemoryEntry[] {
+/** 不排序、直接列記憶的地方用（見 memory-access）：講不得的盒拿掉，其他照列。entries：還算數的；known：存著的全部 */
+export function withoutStaleBoxes(entries: MemoryEntry[], known: readonly MemoryEntry[] = entries): MemoryEntry[] {
     if (!entries.some(isBox)) return entries;
-    const tells = tellingBoxes(entries, usable, entries);
+    const tells = tellingBoxes(entries, entries, known);
     return entries.flatMap(entry => isBox(entry) ? tells.get(entry.id) ?? [] : [entry]);
 }
 

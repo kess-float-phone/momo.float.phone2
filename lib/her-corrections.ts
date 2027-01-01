@@ -312,17 +312,18 @@ export function correctedEntries(characterId: string, entries: readonly MemoryEn
 }
 
 /** 好幾件寫在一起的（核心記憶、常駐認知）：只在對上的那一句後面接說明 */
-export function noteInside(characterId: string, content: string, at: string, plan: boolean, split: RegExp, now = Date.now()): { text: string; found: HerCorrection[] } {
+export function noteInside(characterId: string, content: string, at: string, plan: boolean, split: RegExp, now = Date.now()): { text: string; /** 切開的每一小段，接說明前後 */ pieces: Array<{ was: string; now: string }>; found: HerCorrection[] } {
   // 好幾件寫在一起的，只接話裡寫明在取消、更正的，或講得出哪個說法錯了的：只是提到一樣的字不算
   const found = unsettled(characterId, now).filter(item => item.sure || item.former || item.flat);
-  if (!found.length) return { text: content, found: [] };
+  if (!found.length) return { text: content, pieces: [], found: [] };
   const names = correctionNames(characterId), used = new Set<HerCorrection>();
   const parts = content.split(split).map(text => ({ text, at, plan: plan || PLAN.test(text) }));
   // 主詞常只寫在第一句
   const claims = parts.map(part => ({ ...part, text: plan || part.text.includes(names.user) ? part.text : `${names.user}${part.text}`, part }));
   const notes = new Map<object, string>();
   for (const item of found) for (const claim of matchCorrection(item, claims, names)) { notes.set(claim.part, pastNote(item, names.user)); used.add(item); }
-  return { text: parts.map(part => { const note = notes.get(part), tail = /[。；;\n]*$/.exec(part.text)![0]; return note ? `${part.text.slice(0, part.text.length - tail.length)}${note}${tail}` : part.text; }).join(""), found: [...used] };
+  const pieces = parts.map(part => ({ was: part.text, now: (() => { const note = notes.get(part), tail = /[。；;\n]*$/.exec(part.text)![0]; return note ? `${part.text.slice(0, part.text.length - tail.length)}${note}${tail}` : part.text; })() }));
+  return { text: pieces.map(piece => piece.now).join(""), pieces, found: [...used] };
 }
 
 /** 這次拿出來的記憶：對上她後來改口的，掛上要接在後面的說明（只跟著這份走，不存檔） */

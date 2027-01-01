@@ -102,8 +102,7 @@ import {
 } from "./chat-status-region";
 import { loadMemoryConfig, incrementEventCounter } from "./memory-storage";
 import { isShortTermSourceAllowed } from "./memory-types";
-import { retrieveCoreMemoriesForPrompt, retrieveMemoriesForPrompt } from "./memory-service";
-import { forSharedScene } from "./memory-private-scale";
+import { memoriesFor } from "./memory-access";
 import { recallForPreview } from "./prompt-preview-recall";
 import { simpleLLMCall } from "./api-helpers";
 import { formatGroupTopics, isGroupTopicRunning, loadGroupTopics, missedTopics, pickTopicBoxes, runGroupTopicBatch, type TopicLine } from "./group-topic-boxes";
@@ -565,14 +564,14 @@ async function buildGroupChatPromptMessages(
         try {
             if (!options?.preview) noteTalk(session.id, charId, { history, speaker: charId });
             const [coreResults, results] = await Promise.all([
-                retrieveCoreMemoriesForPrompt(charId, memConfig).then(forSharedScene),
-                (options?.preview ? recallForPreview : retrieveMemoriesForPrompt)(charId, wbActivationContext, memConfig, {
+                memoriesFor(true).core(charId, memConfig),
+                memoriesFor(true, options?.preview ? recallForPreview : undefined).recall(charId, wbActivationContext, memConfig, {
                     // 圍觀群沒有她的話：照群裡最近說的內容各自去查
                     ...(session.isSpectator && history.length > 0 && !history.some(message => message.role === "user")
                         ? { events: history.slice(-10).map(message => String(message.content ?? "")) }
                         : { history, answeringNow: true }),
                     participantNames: [userName, ...participantIds.map(id => charMap.get(id)?.name)],
-                }).then(forSharedScene),
+                }),
             ]);
             coreMemories = formatCoreMemories(coreResults);
             // 每位帶最相關的幾條；過敏、約定、她說過不要提的一定留
