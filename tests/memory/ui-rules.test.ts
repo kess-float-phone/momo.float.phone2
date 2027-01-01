@@ -113,6 +113,13 @@ test("彈窗的留白和標題大小只有一份：頁面再改要抓到，換�
   assert.deepEqual(rules.scanAll().彈窗, {});
 });
 
+test("設定列右邊的狀態字用有樣式的那一種：沒有樣式的 class 會照瀏覽器預設變很大", () => {
+  const row = readFileSync("components/ui/setting-row.tsx", "utf8"), css = readFileSync("styles/components.css", "utf8") + readFileSync("styles/home-glass.css", "utf8");
+  const names = [...row.matchAll(/<span className="([\w-]+)">\{(?:label|desc|value)\}/g)].map(hit => hit[1]);
+  assert.equal(names.length, 3);
+  for (const name of names) assert.ok(new RegExp(`\\.${name}[^{}]*\\{[^}]*font`).test(css), name);
+});
+
 test("刪工具套件前說清楚會一起刪掉幾個子工具", () => {
   assert.match(readFileSync("components/settings/toolbox-settings.tsx", "utf8"), /裡面的 \$\{deletingChildren\} 個子工具會一起刪掉/);
 });

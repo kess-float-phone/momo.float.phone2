@@ -51,9 +51,9 @@ export function SettingRow({ icon, label, desc, value, onClick, checked, onChang
         <span className="menu-label">{label}</span>
         {desc ? <span className="menu-desc">{desc}</span> : null}
       </div>
-      {value || children || menu || hasToggle || onClick ? (
+      {value ? <span className="settings-row-status">{value}</span> : null}
+      {children || menu || hasToggle || onClick ? (
         <div className="menu-right">
-          {value ? <span className="menu-value">{value}</span> : null}
           {children}
           {menu ? <RowMenu title={title ?? "這一項"} items={menu} /> : null}
           {hasToggle ? <Toggle checked={checked} onChange={onChange} disabled={disabled} label={title} /> : onClick && !children ? <ChevronRight size={16} /> : null}

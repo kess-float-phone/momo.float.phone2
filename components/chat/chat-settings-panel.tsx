@@ -1530,7 +1530,7 @@ export function ChatSettingsPanel({
                     <ChatRulesUpdateItem contactId={session.contactId} isGroup={!!session.isGroup} />
                     <MoodTrackItem contactId={session.contactId} isGroup={!!session.isGroup} />
                     <GroupTopicItem session={session} />
-                    <SettingRow onClick={() => setEditingCSS(true)} icon={<SettingIcon kind="chat" icon={Code} color={BINDING_ACCENTS.embedding} />} label="自訂 CSS 樣式" desc={savedCSS ? "本對話覆蓋全域" : "跟隨全域聊天室 CSS"} value={savedCSS && <span className="menu-desc mr-1">已設定</span>} />
+                    <SettingRow onClick={() => setEditingCSS(true)} icon={<SettingIcon kind="chat" icon={Code} color={BINDING_ACCENTS.embedding} />} label="自訂 CSS 樣式" desc={savedCSS ? "本對話覆蓋全域" : "跟隨全域聊天室 CSS"} value={savedCSS && "已設定"} />
                 </div>
 
                 {/* Destructive Actions */}
