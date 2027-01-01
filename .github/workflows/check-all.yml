@@ -35,7 +35,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup
-      - run: npx tsc --noEmit --incremental false
+      - run: node --max-old-space-size=6144 node_modules/typescript/bin/tsc --noEmit --incremental false
 
   build:
     runs-on: ubuntu-latest
