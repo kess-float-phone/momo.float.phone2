@@ -127,6 +127,9 @@
   };
   const rules = () => {
     const out = [], add = (rule, el, value) => out.push({ rule, name: name(el).slice(0, 24) || tag(el), at: where(el), value: String(value) });
+    // 返回鍵：每個 App 同一個位置、同一個粗細（值在 styles/tokens.css）
+    const root = getComputedStyle(document.documentElement), pad = parseFloat(root.getPropertyValue("--head-pad")), stroke = parseFloat(root.getPropertyValue("--back-stroke"));
+    for (const icon of document.querySelectorAll(".ui-back-icon")) { const q = rect(icon), x = (q.left + q.right) / 2; if (q.top > 130 || !inView(icon) || !onTop(icon.parentElement)) continue; const bold = parseFloat(getComputedStyle(icon).strokeWidth); if (Math.abs(x - pad - 22) > 1.5 || Math.abs(bold - stroke) > .05) add("返回鍵不一樣", icon.parentElement, `中心離左邊 ${x.toFixed(1)}，該是 ${pad + 22}；粗 ${bold}，該是 ${stroke}`); }
     const list = controls().filter(e => !e.closest(SMALL) && inView(e) && !e.disabled && onTop(e));
     for (const el of list) {
       const r = rect(el), s = getComputedStyle(el);

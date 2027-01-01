@@ -107,7 +107,7 @@ async function work(jobs, base, file) {
     tap: async (x, y) => { await page.touchscreen.tap(x, y); await wait(500); },
     sees: sel => page.evaluate(q => window.__ui.visible(q).length > 0, sel),
     text: sel => page.evaluate(q => document.querySelector(q)?.innerText ?? "", sel),
-    menus: () => page.evaluate(() => [...document.querySelectorAll(".ui-row-menu")].map(e => e.getAttribute("aria-label"))),
+    menus: () => page.evaluate(() => [...document.querySelectorAll(".ui-row-menu")].map(e => e.getAttribute("aria-label")).filter(t => t?.endsWith(" 的選單"))),
     confirm: async () => { await page.evaluate(() => { const all = [...document.querySelectorAll(".modal-dialog button")]; (all.find(b => b.className.includes("danger")) ?? all.at(-1)).click(); }); await wait(700); },
     type: async (from, to) => { const box = await page.evaluateHandle(v => [...document.querySelectorAll("input,textarea")].find(e => e.value === v), from); if (!box.asElement()) return false; await box.asElement().fill(to); await wait(200); return true; },
     switches: async () => Object.fromEntries(await lists()),
