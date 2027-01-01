@@ -2,6 +2,14 @@
 
 每完成一個功能切片記一段：做了什麼、PR 號、怎麼實測。
 
+## 2027-01-02 管理規則定案、驗收補關卡（PR #524，分支 orca/governance-isolation；退回點 main 9affa270）
+
+- 主責：Claude Code。App 行為沒變，不打 API。規則在 `CLAUDE.md`，決定和作廢的舊規則在 `docs/decisions.md`；下面各段寫的覆核方式、`check-review` 流程都是當時的，已作廢。
+- 移除 `check-review.yml`、`review-start.yml`：`check-review` 改由 Kess Engineering App 簽，舊流程會發同名的狀態。PR 說明和私人資料的檢查移到 `check-all` 的 rules；改標題或說明會自動重跑。檔名、測試名稱裡有不能公開的，結果只寫代號。
+- `arch.mjs` 多一條硬擋：測試新加跳過、待辦、只跑一條就不過，`--base` 也可以直接給 `origin/main`。`review.mjs` 只剩只讀的檢查，`--verify-local` 輸出 JSON。`gate.test.mjs` 在 Windows 也跑得起來。
+- 測試結果和還沒驗證的寫在 PR。
+- 下一步：獨立審查過了就合併。其他進行中的 PR：#513、#516、#507、#506（草稿）；要併最新 main，`claude/news-gate-0102` 也改了 `review.mjs`。
+
 ## 2027-01-01 記憶引擎重整（分支 claude/memory-rebuild-0101；退回點見 PR）
 
 - 主責：Claude（記憶只有這條在改）。六段做在同一支分支，覆核過才一次上線；半成品 `cb72274e0` 禁止合併。

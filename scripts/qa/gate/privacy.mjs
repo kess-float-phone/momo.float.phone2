@@ -1,5 +1,5 @@
 // 隱私檢查：這個 PR 新增的內容有金鑰、信箱、電話、身分證字號、精確座標、不能公開的名字，或放進截圖、影片、壓縮檔，就擋下。
-// PR 標題、說明、分支名由 review.mjs 查，它每次重新讀，編輯說明也會跑。
+// PR 標題、說明、分支名由 review.mjs 查，它每次重新讀，改了標題或說明會自動重跑。
 // 倉庫是公開的，檢查結果誰都看得到：只寫檔案、第幾行、哪一種，禁止把內容印出來。
 // 只看新增的，舊的不算。擋不住的：不在名單上的名字、全小寫或黏在變數名裡的英文名字、從真實對話改寫的句子、圖片裡的字、提交訊息；這些靠覆核看。
 //   node scripts/qa/gate/privacy.mjs --base HEAD^1
@@ -61,6 +61,11 @@ export function kinds(text, after = []) {
   return out;
 }
 
+/** 檔名、分支名、測試名稱：號碼常直接黏著副檔名、底線、連字號，所以原樣、去掉副檔名、拆開各看一次 */
+export const nameKinds = name => [...new Set([name, name.replace(/(?:\.[A-Za-z]\w*)+$/, ""), name.replace(/[._/]|(?<!\d)-/g, " ")].flatMap(one => kinds(one)))];
+/** 要印出來的名字：裡面有不能公開的就換成代號 */
+export const mask = (name, instead) => nameKinds(name).length ? instead : name;
+
 /** 內建劇情的角色是產品內容；字型、向量圖、套件清單不是人寫的 */
 const NO_NAMES = /^lib\/vn-builtin-scenes\.ts$/, SKIP = /^(?:package-lock\.json|public\/fonts\/)|\.svg$|\.geo\.json$/;
 const MEDIA = /\.(?:png|jpe?g|webp|gif|heic|heif|avif|bmp|tiff?|mp4|mov|webm|m4a|mp3|wav)$/i, PACKED = /\.(?:zip|rar|7z|tar|t?gz|pdf|docx?|xlsx?|pptx?|sqlite3?|db|keystore|jks|p12|pfx|pem)$/i;
@@ -69,14 +74,14 @@ const ART = /^(?:public|custom-apps|android-shell\/app\/src|scripts\/art-src)\//
 
 /** added：{ file, line, text }[]，照順序；files：新增或改過的檔名；unread：git 當成二進位、讀不到內容的檔名 */
 export function check({ added = [], files = [], unread = [] }) {
-  const out = [], called = file => kinds(file).length ? `這次的第 ${files.indexOf(file) + 1} 個檔` : file;
+  const out = [], called = file => mask(file, `這次的第 ${files.indexOf(file) + 1} 個檔`);
   added.forEach(({ file, line, text }, i) => {
     if (SKIP.test(file)) return;
     const after = [1, 2].map(step => added[i + step]).filter((one, step) => one?.file === file && one.line === line + step + 1).map(one => one.text);
     for (const kind of kinds(text, after)) if (!(kind === "不能公開的名字" && NO_NAMES.test(file))) out.push(`${called(file)} 第 ${line} 行：${kind}`);
   });
   for (const file of files) {
-    if (kinds(file).length) out.push(`${called(file)}：檔名有${kinds(file).join("、")}`);
+    if (nameKinds(file).length) out.push(`${called(file)}：檔名有${nameKinds(file).join("、")}`);
     if (PACKED.test(file)) out.push(`${called(file)}：壓縮檔、文件檔、資料庫檔和憑證不進 main`);
     else if (MEDIA.test(file) && !ART.test(file)) out.push(`${called(file)}：圖片和影音只放 App 用得到的資料夾`);
     else if (unread.includes(file) && !MEDIA.test(file) && !BINARY.test(file)) out.push(`${called(file)}：讀不到內容，存成一般的 UTF-8 文字`);
@@ -87,7 +92,7 @@ export function check({ added = [], files = [], unread = [] }) {
 /** PR 標題、說明、分支名 */
 export function checkWords({ title = "", body = "", branch = "" }) {
   const lines = (body ?? "").split(/\r?\n/);
-  return [...kinds(title).map(kind => `PR 標題：${kind}`), ...kinds(branch).map(kind => `PR 分支名：${kind}`), ...lines.flatMap((text, i) => kinds(text, lines.slice(i + 1, i + 3)).map(kind => `PR 說明第 ${i + 1} 行：${kind}`))];
+  return [...kinds(title).map(kind => `PR 標題：${kind}`), ...nameKinds(branch).map(kind => `PR 分支名：${kind}`), ...lines.flatMap((text, i) => kinds(text, lines.slice(i + 1, i + 3)).map(kind => `PR 說明第 ${i + 1} 行：${kind}`))];
 }
 
 /** 讀這次新增的行和檔名 */
