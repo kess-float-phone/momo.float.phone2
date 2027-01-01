@@ -14,13 +14,15 @@ import {
   CHAT_REQUEST_REPLY_EVENT,
   createOrGetSession,
   loadChatContacts,
+  loadChatMessages,
   pushChatMessage,
   reindexSessionMessageOrdersByTime,
   type ChatMessage,
   upsertImportedChatMessage,
 } from "../chat-storage";
 import { cancelFollowUp, requestBackgroundChatReply } from "../follow-up-service";
-import { saveMemoryEntry } from "../memory-storage";
+import { noteLateMessage } from "../late-messages";
+import { BRIDGE_MEMORY_MAX, saveOutsideMemory } from "../outside-memory";
 import { appendCustomAppTimelineEntry } from "../custom-app-storage";
 import { upsertCalendarScheduleItem } from "../calendar-storage";
 import { getWeekStartIso } from "../calendar-utils";
@@ -122,27 +124,29 @@ function ensureSession(characterId: string) {
 async function runChatAction(
   rule: NonNullable<BridgeRule["actions"]["chat"]>,
   text: string,
-): Promise<string> {
+  memoryOf?: string,
+): Promise<{ note: string; message: ChatMessage }> {
   const session = ensureSession(rule.characterId);
   // role = 聊天室裡的顯示身份；historyRole = 角色記憶裡的身份（預設跟隨顯示）
   const historyRole = rule.historyRole && rule.historyRole !== rule.role ? rule.historyRole : undefined;
   const effectiveRole = rule.historyRole || rule.role;
-  pushChatMessage({
+  const message = pushChatMessage({
     sessionId: session.id,
     role: rule.role,
     content: expandBridgeMacros(text, session.contactId),
-    mediaData: historyRole ? ({ appHistoryRole: historyRole } as ChatMessage["mediaData"]) : undefined,
+    mediaData: historyRole || memoryOf ? ({ ...(historyRole ? { appHistoryRole: historyRole } : {}), ...(memoryOf ? { bridgeMemoryOf: memoryOf } : {}) } as ChatMessage["mediaData"]) : undefined,
   });
+  const did = (note: string) => ({ note, message });
   notifyChatUpdated(session.id);
   // 與聊天室發訊息同款：使用者這邊有新動靜，舊的追問計劃作廢（回應生成後會重新安排）
   if (effectiveRole === "user") cancelFollowUp(session.id);
   // 記憶裡算TA自己說的話，就沒有「回話」可言；我說的/旁白事件都可以讓TA回應
-  if (!rule.requestReply || effectiveRole === "assistant") return "寫入聊天";
+  if (!rule.requestReply || effectiveRole === "assistant") return did("寫入聊天");
   // 聊天室正開著這個會話時，交給它原生生成（輸入中狀態、鎖定輸入、分條協議全套）
   if (typeof window !== "undefined") {
     const detail = { source: "reality_bridge", sessionId: session.id, characterId: rule.characterId, handled: false, busy: false };
     window.dispatchEvent(new CustomEvent(CHAT_REQUEST_REPLY_EVENT, { detail }));
-    if (detail.handled) return detail.busy ? "寫入聊天（角色正在回覆中）" : "寫入聊天，已由聊天室生成回應";
+    if (detail.handled) return did(detail.busy ? "寫入聊天（角色正在回覆中）" : "寫入聊天，已由聊天室生成回應");
     // 橋自己接管後臺生成：先置 handled，避免 desktop-shell 的兜底監聽
     // 稍後又觸發一次 requestBackgroundChatReply（雙重生成）
     detail.handled = true;
@@ -151,12 +155,12 @@ async function runChatAction(
   // （分條、狀態列、拍一拍、來電、收紅包、生圖、橫幅+彈窗、逐條彈出、安排追問）
   try {
     const result = await requestBackgroundChatReply(session.id);
-    if (result.ok) return "寫入聊天並生成回應";
-    if (result.skipped === "already_running") return "寫入聊天（角色正在回覆中）";
+    if (result.ok) return did("寫入聊天並生成回應");
+    if (result.skipped === "already_running") return did("寫入聊天（角色正在回覆中）");
   } catch (err) {
     console.warn("[現實橋] 角色回應生成失敗", err);
   }
-  return "寫入聊天（回應失敗）";
+  return did("寫入聊天（回應失敗）");
 }
 
 /** 這筆資料是什麼時候觸發的；沒有或讀不懂、比現在還晚，就用現在 */
@@ -165,39 +169,53 @@ function triggeredAt(value: string): Date {
   return Number.isFinite(time) && time <= Date.now() ? new Date(time) : new Date();
 }
 
-/** chatDone：聊天那則已經由服務端寫好時，那則在誰的聊天裡；at：觸發時刻 */
-async function runActions(rule: BridgeRule, item: BridgeItem, text: string, chatDone?: string, at = item.createdAt): Promise<string[]> {
+/** chat：同一次寫進聊天的那則，之後收回、改掉時記憶跟著處理 */
+async function runMemoryAction(rule: NonNullable<BridgeRule["actions"]["memory"]>, text: string, when: string, chat?: ChatMessage): Promise<string> {
+  // 等 TA 回話的時候，那則可能已經收回或改過
+  const live = chat && loadChatMessages(chat.sessionId).find(message => message.id === chat.id);
+  if (live?.isRetracted) return "原訊息已收回，沒有寫入記憶";
+  const edited = live && live.content !== chat!.content ? live.content : undefined;
+  const now = new Date().toISOString();
+  const saved = await saveOutsideMemory({
+    id: `bridge_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`,
+    characterId: rule.characterId,
+    sourceApp: "chat",
+    type: rule.type === "core" ? "core" : "long_term",
+    content: clipText((edited ?? expandBridgeMacros(text, rule.characterId)).trim(), BRIDGE_MEMORY_MAX),
+    importance: 0.6,
+    createdAt: now,
+    updatedAt: now,
+    metadata: { origin: "reality_bridge", eventAt: when, timeSpan: `${when} ~ ${when}`, writtenAt: when, ...(live ? { sourceMessageIds: [live.id] } : {}) },
+  }, { byDay: true });
+  return saved === "failed" ? "記憶沒有存成功" : saved === "same" ? "記憶裡已經有一樣的，沒有重複存" : "寫入記憶";
+}
+
+/** chatDone：聊天那則已經由服務端寫好時，那則在誰的聊天裡；at：觸發時刻；written：服務端寫好的那則 */
+async function runActions(rule: BridgeRule, item: BridgeItem, text: string, chatDone?: string, at = item.createdAt, written?: ChatMessage): Promise<string[]> {
   const done: string[] = [];
   const actions = rule.actions ?? {};
   const aboutId = bridgeCharacterId(chatDone ? { ...actions, chat: { characterId: chatDone, role: "user", requestReply: false } } : actions);
   // 同一個訊號可以同時有文字、卡片和短期記憶；畫面上都留，角色只讀到一次
   const textIn = actions.chat?.characterId || chatDone;
+  // 雲端補送、暫停後補跑的：記成觸發那時，不是補做的現在
+  const when = triggeredAt(at).toISOString();
 
   if (actions.chat?.characterId) {
-    done.push(await runChatAction(actions.chat, text));
+    const chat = await runChatAction(actions.chat, text, actions.memory?.characterId);
+    written = chat.message;
+    done.push(chat.note);
   }
-  if (actions.memory?.characterId) {
-    const now = new Date().toISOString();
-    const saved = await saveMemoryEntry({
-      id: `bridge_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`,
-      characterId: actions.memory.characterId,
-      sourceApp: "chat",
-      type: actions.memory.type === "core" ? "core" : "long_term",
-      content: clipText(expandBridgeMacros(text, actions.memory.characterId), 1000),
-      importance: 0.6,
-      createdAt: now,
-      updatedAt: now,
-      metadata: { origin: "reality_bridge" },
-    });
-    done.push(saved === false ? "記憶沒有存成功" : "寫入記憶");
-  }
+  if (actions.memory?.characterId) done.push(await runMemoryAction(actions.memory, text, when, written));
   if (actions.timeline?.characterId) {
-    appendCustomAppTimelineEntry(BRIDGE_SOURCE, {
+    const entry = appendCustomAppTimelineEntry(BRIDGE_SOURCE, {
       characterId: actions.timeline.characterId,
       summary: clipText(expandBridgeMacros(text, actions.timeline.characterId), 200),
+      createdAt: when,
       detail: clipText(item.payload, 1000),
       ...([textIn, actions.card?.characterId].includes(actions.timeline.characterId) ? { data: { alsoInChat: true } } : {}),
     });
+    // 時間比整理進度還早的，記下來，下次整理才讀得到
+    if (!entry.data?.alsoInChat) noteLateMessage([actions.timeline.characterId], entry);
     done.push("寫入時間線");
   }
   if (actions.notify) {
@@ -335,6 +353,7 @@ export async function applyServerBridgeEntry(meta: {
   const actionNotes: string[] = [];
   let sessionId: string | undefined;
   let retracted = false;
+  let written: ChatMessage | undefined;
 
   if (meta.ruleId && meta.ranAt) {
     mergeBridgeRuleRuns({ [meta.ruleId]: meta.ranAt });
@@ -353,6 +372,7 @@ export async function applyServerBridgeEntry(meta: {
       .slice(0, 200)
       // 中文檔名換成底線後會撞在一起，補上原名的碼
       + (/[^\x00-\x7F]/.test(item.id) ? `_${Array.from(item.id, c => c.codePointAt(0)!.toString(36)).join("").slice(-39)}` : "");
+    const memoryOf = meta.executed ? loadBridgeRules().find(r => r.id === meta.ruleId)?.actions?.memory?.characterId : undefined;
     const { message } = upsertImportedChatMessage({
       id: String(meta.chatMessageId || fallbackId),
       sessionId: session.id,
@@ -360,12 +380,14 @@ export async function applyServerBridgeEntry(meta: {
       content: expandBridgeMacros(text, session.contactId),
       status: "sent",
       createdAt,
-      mediaData: (historyRole || meta.historyText) ? ({
+      mediaData: (historyRole || meta.historyText || memoryOf) ? ({
+        ...(memoryOf ? { bridgeMemoryOf: memoryOf } : {}),
         ...(historyRole ? { appHistoryRole: historyRole } : {}),
         ...(meta.historyText ? { appHistoryText: expandBridgeMacros(meta.historyText, session.contactId) } : {}),
       } as ChatMessage["mediaData"]) : undefined,
     });
     retracted = message.isRetracted === true;
+    written = message;
     // 服務端回端補賬發生在 App 重開時，不能用“此刻”作為橋事件時間；按收件箱
     // 原始 createdAt 重排，確保橋輸入位於它觸發的雲端微信回覆之前。
     reindexSessionMessageOrdersByTime(session.id);
@@ -397,7 +419,7 @@ export async function applyServerBridgeEntry(meta: {
       actions: { ...rule.actions, chat: undefined, notify: undefined, shortcut: undefined },
     };
     try {
-      actionNotes.push(...await runActions(deferredRule, item, text, meta.chat?.characterId, ranAt));
+      actionNotes.push(...await runActions(deferredRule, item, text, meta.chat?.characterId, ranAt, written));
     } catch (err) {
       console.warn("[現實橋] 服務端事件補賬失敗", rule.name, err);
     }

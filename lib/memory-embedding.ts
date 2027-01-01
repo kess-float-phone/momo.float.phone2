@@ -52,7 +52,10 @@ const EMBEDDING_HANG_TIMEOUT_MS = 60_000;
 
 /** 不收陣列輸入的配置（這次開啟期間記住，之後直接一段一段送）。 */
 const arrayInputUnsupported = new Set<string>();
-export function resetEmbeddingArraySupport(): void { arrayInputUnsupported.clear(); }
+/** 這次開啟期間真的收過陣列的（服務＋模型）；搭過舊記憶卻整批失敗的，就不再搭 */
+const arrayInputWorks = new Set<string>();
+const spareStopped = new Set<string>();
+export function resetEmbeddingArraySupport(): void { arrayInputUnsupported.clear(); arrayInputWorks.clear(); spareStopped.clear(); }
 
 const truncateEmbeddingInput = (text: string) =>
     text.length > EMBEDDING_ITEM_MAX_CHARS ? clipText(text, EMBEDDING_ITEM_MAX_CHARS) : text;
@@ -193,6 +196,7 @@ async function requestManyEmbeddings(
         if (indexes.length > 0 && new Set(indexes).size !== rows.length) { arrayInputUnsupported.add(apiConfig.id); return null; }
         if (!vectors.every(isVector)) return null;
         noteEmbeddingSuccess(target.cooldownKey);
+        arrayInputWorks.add(target.cooldownKey);
         rememberEmbeddingDimension(target.cooldownKey, (vectors[0] as number[]).length);
         return vectors as number[][];
     } catch {
@@ -240,7 +244,8 @@ export async function generateEmbedding(
 export async function generateEmbeddings(
     texts: string[],
     apiConfig: ApiConfig,
-    options: { timeoutMs?: number } = {}
+    /** spare：這幾段是順便搭的（已截好），整批失敗時不為它們另外送 */
+    options: { timeoutMs?: number; spare?: ReadonlySet<string> } = {}
 ): Promise<number[][] | null> {
     if (texts.length === 0) return [];
     if (texts.length === 1) {
@@ -275,7 +280,8 @@ export async function generateEmbeddings(
         }
         const fill = (items: Array<{ key: string }>, vectors: Array<number[] | null>) =>
             items.forEach(({ key }, j) => settle.get(key)!(vectors[j] ?? null));
-        const singleAll = async (items: Array<{ key: string; text: string }>) => {
+        const singleAll = async (all: Array<{ key: string; text: string }>) => {
+            const items = options.spare ? all.filter(item => !options.spare!.has(item.text)) : all;
             const vectors = await runLimited(items.map(item => () => one(item.text)), EMBEDDING_MAX_CONCURRENCY);
             fill(items, vectors);
         };
@@ -311,15 +317,54 @@ export async function generateEmbeddings(
     return vectors.some(v => !v) ? null : vectors as number[][];
 }
 
-/** 先把一批文字的向量算進快取（背景整理用）；之後逐條 generateEmbedding 就直接命中。不會丟錯。 */
+/** 順便搭的一段最多幾字：很多向量模型一段只收 512 個 token，太長的會讓整批失敗 */
+const SPARE_MAX_CHARS = 480;
+
+/**
+ * 這次本來就要送的最後一批還有空位：塞幾段沒有向量的舊記憶進去，請求次數不變。
+ * 只在這組服務收過陣列、那一批本來就不只一段時才塞；塞了卻失敗過就不再塞。
+ */
+function pickSpare(texts: readonly string[], spare: readonly string[], apiConfig: ApiConfig): string[] {
+    const target = resolveEmbeddingTarget(apiConfig);
+    if (typeof target === "string" || !arrayInputWorks.has(target.cooldownKey) || spareStopped.has(target.cooldownKey)
+        || arrayInputUnsupported.has(apiConfig.id) || embeddingCooldownUntil(target.cooldownKey) !== null) return [];
+    const known = (text: string) => { const key = embeddingCacheKey(text, target.model, target.url); return embeddingCache.get(key) || embeddingInflight.get(key); };
+    const sending = [...new Set(texts.map(truncateEmbeddingInput))].filter(text => !known(text));
+    const last = chunkEmbeddingInputs(sending.map(text => ({ text }))).at(-1) ?? [];
+    if (last.length < 2) return [];
+    let chars = last.reduce((sum, item) => sum + item.text.length, 0);
+    const out = new Set<string>();
+    for (const text of spare) {
+        if (last.length + out.size >= EMBEDDING_BATCH_MAX_ITEMS) break;
+        if (text.length > SPARE_MAX_CHARS || chars + text.length > EMBEDDING_BATCH_MAX_CHARS || texts.includes(text) || out.has(text)) continue;
+        out.add(text);
+        if (!known(text)) chars += text.length;
+    }
+    return [...out];
+}
+
+/**
+ * 先把一批文字的向量算進快取（背景整理用）；之後逐條 generateEmbedding 就直接命中。不會丟錯。
+ * spare：沒有向量的舊記憶，有空位才順便算，算好的照字回傳。
+ */
 export async function prefetchEmbeddings(
     texts: string[],
     apiConfig: ApiConfig,
-    options: { timeoutMs?: number } = {},
-): Promise<void> {
+    options: { timeoutMs?: number; spare?: readonly string[] } = {},
+): Promise<Map<string, number[]>> {
+    const found = new Map<string, number[]>();
     const unique = [...new Set(texts.filter(text => text.trim()))];
-    if (unique.length < 2) return;
-    try { await generateEmbeddings(unique, apiConfig, options); } catch { /* 逐條時再試 */ }
+    if (unique.length < 2) return found;
+    const spare = options.spare?.length ? pickSpare(unique, options.spare, apiConfig) : [];
+    try { await generateEmbeddings([...unique, ...spare], apiConfig, { timeoutMs: options.timeoutMs, ...(spare.length ? { spare: new Set(spare) } : {}) }); } catch { /* 逐條時再試 */ }
+    const target = spare.length ? resolveEmbeddingTarget(apiConfig) : "";
+    if (typeof target === "string") return found;
+    for (const text of spare) {
+        const vector = embeddingCache.get(embeddingCacheKey(text, target.model, target.url));
+        if (vector) found.set(text, vector);
+    }
+    if (found.size < spare.length) spareStopped.add(target.cooldownKey);
+    return found;
 }
 
 // ── Vector math ──

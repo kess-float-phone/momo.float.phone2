@@ -31,7 +31,15 @@ export type StuckState = {
 type Stored = { stuck?: StuckState; day?: string; used?: number };
 
 /** 沒整理成功、先略過的一小段 */
-export type SkippedSpan = { id: string; from: string; to: string; count: number; at: string; reason: string };
+export type SkippedSpan = {
+    id: string; from: string; to: string; count: number; at: string; reason: string;
+    /** 整段讀得懂、也存好了，只有幾條寫壞：下次整理有空位時可以順便再讀。整段都讀不懂的沒有這個 */
+    partly?: true;
+    /** 已經順便再讀過一次，還是沒讀完：留給她手動 */
+    retried?: true;
+};
+/** 以前記的沒有 partly，看原因 */
+export const canRideAgain = (span: SkippedSpan): boolean => !span.retried && (span.partly === true || /條讀不出內容/.test(span.reason));
 
 function read<T>(key: string): Record<string, T> {
     try {
@@ -96,8 +104,13 @@ export function addSkipped(characterId: string, span: Omit<SkippedSpan, "id" | "
 }
 
 export function removeSkipped(characterId: string, id: string): void {
+    updateSkipped(characterId, id, null);
+}
+
+/** 改其中一段；null 就是拿掉 */
+export function updateSkipped(characterId: string, id: string, patch: Partial<SkippedSpan> | null): void {
     const all = read<SkippedSpan[]>(SKIPPED_KEY);
-    const next = loadSkipped(characterId).filter(item => item.id !== id);
+    const next = loadSkipped(characterId).flatMap(item => item.id !== id ? [item] : patch ? [{ ...item, ...patch }] : []);
     if (next.length) all[characterId] = next; else delete all[characterId];
     kvSet(SKIPPED_KEY, JSON.stringify(all));
 }

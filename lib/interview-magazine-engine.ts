@@ -27,6 +27,7 @@ import { loadRealWorldSettings } from "./real-world/types";
 import { MacroEngine, postProcessTrim } from "./macro-engine";
 import { retrieveCoreMemoriesForPrompt, retrieveMemoriesForPrompt } from "./memory-service";
 import { forSharedScene } from "./memory-private-scale";
+import { recallForPreview } from "./prompt-preview-recall";
 import { formatCoreMemories, formatLongTermMemories } from "./memory-injector";
 import { loadMemoryConfig } from "./memory-storage";
 import { prepareShortTermContext } from "./short-term-assembler";
@@ -724,6 +725,19 @@ type AnswerParams = {
 const guestTranscript = (context: InterviewContext, guest: InterviewGuestContext, transcript: InterviewMessage[]): string =>
   formatInterviewTranscript(transcript, guest.character.name, context.userName, getCharacterNameMap(context));
 
+/** 嘉賓自己的記憶：有別人在場，私下親密的不帶。實際送出和提示詞預覽用同一份 */
+async function loadGuestMemories(context: InterviewContext, guest: InterviewGuestContext, params: AnswerParams, /** 提示詞檢視用不連線的那份 */ recall = retrieveMemoriesForPrompt): Promise<{ longTerm: string; core: string }> {
+  const memConfig = loadMemoryConfig(), guestId = guest.character.id;
+  const recallQuery = [params.theme, params.question, params.lastUserAnswer || "", guestTranscript(context, guest, params.transcript).slice(-1500)]
+    .filter(Boolean)
+    .join("\n");
+  const [memories, coreMemories] = await Promise.all([
+    recall(guestId, recallQuery, memConfig).then(forSharedScene).catch(() => null),
+    retrieveCoreMemoriesForPrompt(guestId, memConfig).then(forSharedScene).catch(() => null),
+  ]);
+  return { longTerm: memories ? formatLongTermMemories(memories) : "", core: coreMemories ? formatCoreMemories(coreMemories) : "" };
+}
+
 /** 嘉賓回答：實際送出和提示詞預覽用同一份。近況在這裡才讀，照現在的開關和撤回 */
 function buildAnswerMessages(context: InterviewContext, guest: InterviewGuestContext, params: AnswerParams, memories: { longTerm: string; core: string }): LLMMessage[] {
   const transcript = guestTranscript(context, guest, params.transcript);
@@ -813,22 +827,12 @@ export async function generateCharacterInterviewAnswer(params: AnswerParams & {
   const guestId = findGuestContext(before, params.characterId).character.id;
 
   // 嘉賓回答要帶自己的記憶（與共創同一套召回），不然被問到自己的經歷時什麼都想不起來。
-  const memConfig = loadMemoryConfig();
-  const recallQuery = [params.theme, params.question, params.lastUserAnswer || "", guestTranscript(before, findGuestContext(before, guestId), params.transcript).slice(-1500)]
-    .filter(Boolean)
-    .join("\n");
-  const [memories, coreMemories] = await Promise.all([
-    retrieveMemoriesForPrompt(guestId, recallQuery, memConfig).catch(() => null),
-    retrieveCoreMemoriesForPrompt(guestId, memConfig).then(forSharedScene).catch(() => null),
-  ]);
+  const memories = await loadGuestMemories(before, findGuestContext(before, guestId), params);
 
   // 查記憶要等一下：這段時間撤回的、關掉的、改過的，照送出這一刻的重讀
   const context = loadInterviewContextForGuests(characterIds, params.userIdentityId);
   const guest = findGuestContext(context, guestId);
-  const llmMessages = buildAnswerMessages(context, guest, params, {
-    longTerm: memories ? formatLongTermMemories(memories) : "",
-    core: coreMemories ? formatCoreMemories(coreMemories) : "",
-  });
+  const llmMessages = buildAnswerMessages(context, guest, params, memories);
 
   let finish: string | undefined;
   const raw = await sendLLMRequest(
@@ -991,18 +995,14 @@ export async function previewInterviewMagazinePromptPayload(params: {
   }
 
   const guest = context.primaryGuest;
-  const coreMemories = await retrieveCoreMemoriesForPrompt(guest.character.id, loadMemoryConfig()).then(forSharedScene).catch(() => null);
-  const llmMessages = buildAnswerMessages(context, guest, {
+  const answer: AnswerParams = {
     theme: params.theme,
     question: params.question || "請談談你此刻最想回應的問題。",
     transcript,
     round: transcript.filter((message) => message.role === "character").length + 1,
     lastUserAnswer: transcript.filter((message) => message.role === "user").at(-1)?.content,
-  }, {
-    // 照題目想起的記憶要用到 API 才查得準，預覽不查
-    longTerm: "（預覽省略：照這一題想起的長期記憶，實際送出時才會查，有想起才會帶。）",
-    core: coreMemories ? formatCoreMemories(coreMemories) : "",
-  });
+  };
+  const llmMessages = buildAnswerMessages(context, guest, answer, await loadGuestMemories(context, guest, answer, recallForPreview));
   return {
     messages: previewMessagesForApi(guest.apiConfig, guest.preset, llmMessages),
     characterName: `在場:${guest.character.name}`,

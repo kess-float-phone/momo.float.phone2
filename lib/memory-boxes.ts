@@ -250,22 +250,28 @@ function memberDay(entry: MemoryEntry, timeZone?: string): string {
     return (timeZone && zonedDateKey(iso, timeZone)) || iso.slice(0, 10);
 }
 
-export function buildIntegratePrompt(characterName: string, members: MemoryEntry[], previous: string, timeZone?: string): string {
+/** 盒裡的記憶一條一行，照事情發生的先後 */
+export function boxLines(members: MemoryEntry[], timeZone?: string): string {
     // 照事情發生的時間排、寫事情發生那天（使用者改過日期的也照改過的）；沒記時間的用建立時間
     const startOf = (entry: MemoryEntry) => memoryTimeRange(entry)?.start ?? 0;
-    const lines = members
+    return [...members]
         .sort((a, b) => startOf(a) - startOf(b) || a.createdAt.localeCompare(b.createdAt))
         .map(entry => `- ${memberDay(entry, timeZone)}：${contentWithNotes(entry)}`)
         .join("\n");
+}
+
+export const boxStoryRules = (characterName: string) => `- 用第一人稱「我」寫，「我」就是${characterName}；照時間順序寫起因、經過、後來怎樣、我的感受
+- 保留具體的人名、地點、日期、約定；不要編造上面沒有的事
+- 150-400 字，一段話，不要標題、列表或格式標記`;
+
+export function buildIntegratePrompt(characterName: string, members: MemoryEntry[], previous: string, timeZone?: string): string {
     return `你是${characterName}。下面是同一件事前後記下的幾條記憶${previous ? "，以及我之前寫的經過" : ""}。把它們寫成一段完整的經過，讓我以後一想起就記得來龍去脈。
 ${previous ? `\n之前寫的經過：\n${previous}\n` : ""}
 記下的事：
-${lines}
+${boxLines(members, timeZone)}
 
 要求：
-- 用第一人稱「我」寫，「我」就是${characterName}；照時間順序寫起因、經過、後來怎樣、我的感受
-- 保留具體的人名、地點、日期、約定；不要編造上面沒有的事
-- 150-400 字，一段話，不要標題、列表或格式標記
+${boxStoryRules(characterName)}
 
 只輸出那段經過：`;
 }

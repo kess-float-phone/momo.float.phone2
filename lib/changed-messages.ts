@@ -53,18 +53,23 @@ export function noteChangedMessage(characterIds: readonly string[], message: { i
     });
     if (done.length === 0) return;
     const all = readAll();
-    const core = after === null ? readAll<CoreRetracted>(CORE_RETRACTED_KEY) : null;
     for (const id of done) {
         const list = Array.isArray(all[id]) ? all[id] : [];
         const known = list.find(item => item.id === message.id);
         const next: ChangedMessage = { id: message.id, sessionId: message.sessionId, createdAt: message.createdAt, before: known?.before ?? old, after: after === null ? null : after.trim(), at: new Date().toISOString() };
-        if (core) core[id] = [...(Array.isArray(core[id]) ? core[id] : []).filter(item => item.id !== message.id), { id: message.id, before: next.before }].slice(-MAX_PER_CHARACTER);
+        if (after === null) noteCoreRetracted([id], message.id, next.before);
         // 改回原本的樣子：不用動記憶
         const rest = list.filter(item => item.id !== message.id);
         all[id] = (next.after === next.before ? rest : [...rest, next]).slice(-MAX_PER_CHARACTER);
     }
     kvSet(CHANGED_MESSAGES_KEY, JSON.stringify(all));
-    if (core) kvSet(CORE_RETRACTED_KEY, JSON.stringify(core));
+}
+
+/** 收回的這句可能已經寫進核心記憶、常駐認知：下次核心整理時一起拿掉 */
+export function noteCoreRetracted(characterIds: readonly string[], id: string, before: string): void {
+    const core = readAll<CoreRetracted>(CORE_RETRACTED_KEY);
+    for (const who of characterIds) core[who] = [...(Array.isArray(core[who]) ? core[who] : []).filter(item => item.id !== id), { id, before }].slice(-MAX_PER_CHARACTER);
+    kvSet(CORE_RETRACTED_KEY, JSON.stringify(core));
 }
 
 export function coreRetracted(characterId: string): CoreRetracted[] {

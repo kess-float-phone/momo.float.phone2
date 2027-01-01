@@ -1037,6 +1037,7 @@ export function loadNativeTimeline(
     // ── Custom app timeline events ──
     const customAppEntries = loadCustomAppTimelineEntries(characterId, {
         afterTimestamp: options?.afterTimestamp,
+        lateIds,
     });
     for (const customEntry of customAppEntries) {
         const label = customEntry.appLabel || customEntry.appName || "APP";
