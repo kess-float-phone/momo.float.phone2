@@ -12,7 +12,15 @@
 - 共用的 `ContentDialog` 多了 `onDismiss`（點外面），沒給就跟取消一樣。
 - 下一步：check-all 加一條「看得到的改變沒寫更新內容就擋下」，等 #509 進 main 另開 PR。
 - 在 iPhone 13 模擬、深淺色走過：首次安裝不跳、隔好幾版、只差一版、看全部、點外面、重開不再跳。真機未測。測試 `whats-new`。
-- 2027-01-02 併 main `9affa2703`（分支 Kess/fix-pr513，只在本機提交，沒有推）：這版改成 2027.01.02.5，main 帶進來沒日期的版本補上日期；更新紀錄沒有內容時顯示一句話、長字串會換行；`float-update` 照舊匯出 `WhatsNewEntry` 型別。
+- 2027-01-02 併 main `dd57da2f4`（分支 Kess/fix-pr513）：這版改成 2027.01.02.5，main 帶進來沒日期的版本補上日期；更新紀錄沒有內容時顯示一句話、長字串會換行；`float-update` 照舊匯出 `WhatsNewEntry` 型別。
+
+## 2027-01-02 管理規則定案、驗收補關卡（PR #524，分支 orca/governance-isolation；退回點 main 9affa270）
+
+- 主責：Claude Code。App 行為沒變，不打 API。規則在 `CLAUDE.md`，決定和作廢的舊規則在 `docs/decisions.md`；下面各段寫的覆核方式、`check-review` 流程都是當時的，已作廢。
+- 移除 `check-review.yml`、`review-start.yml`：`check-review` 改由 Kess Engineering App 簽，舊流程會發同名的狀態。PR 說明和私人資料的檢查移到 `check-all` 的 rules；改標題或說明會自動重跑。檔名、測試名稱裡有不能公開的，結果只寫代號。
+- `arch.mjs` 多一條硬擋：測試新加跳過、待辦、只跑一條就不過，`--base` 也可以直接給 `origin/main`。`review.mjs` 只剩只讀的檢查，`--verify-local` 輸出 JSON。`gate.test.mjs` 在 Windows 也跑得起來。
+- 測試結果和還沒驗證的寫在 PR。
+- 下一步：獨立審查過了就合併。其他進行中的 PR：#513、#516、#507、#506（草稿）；要併最新 main，`claude/news-gate-0102` 也改了 `review.mjs`。
 
 ## 2027-01-01 記憶引擎重整（分支 claude/memory-rebuild-0101；退回點見 PR）
 

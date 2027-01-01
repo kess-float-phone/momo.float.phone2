@@ -2,9 +2,10 @@ name: 完整檢查
 
 # 合併前在「併好最新 main 的樣子」跑一次完整的；main 的必要檢查只認最後的 check-all。
 # 草稿只跑 rules 和 types，check-all 會是沒過；標成可以合併（Ready for review）才跑完整的。
+# 改標題或說明（edited）也重跑：綠燈之後改的內容一樣要查。
 on:
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
+    types: [opened, edited, synchronize, reopened, ready_for_review]
 
 permissions:
   contents: read
@@ -17,9 +18,10 @@ env:
   ZONES: Asia/Taipei,UTC,America/New_York,Asia/Tokyo
 
 jobs:
-  # 幾秒就看得出來的：驗收程式先考自己、不重複造共用的東西、隱私、簡體字、SDK、微信、推播
+  # 幾秒就看得出來的：驗收程式先考自己、不重複造共用的東西、測試不能跳過、PR 說明、隱私、簡體字、SDK、微信、推播
   rules:
     runs-on: ubuntu-latest
+    permissions: { contents: read, pull-requests: read }
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -28,6 +30,9 @@ jobs:
       - run: node --test scripts/qa/gate/gate.test.mjs
       - if: always()
         run: git worktree add -q "$RUNNER_TEMP/main" HEAD^1 && node scripts/qa/gate/arch.mjs --base "$RUNNER_TEMP/main"
+      - if: always()
+        run: node scripts/qa/gate/review.mjs --base HEAD^1 --pr ${{ github.event.pull_request.number }}
+        env: { GH_TOKEN: "${{ github.token }}" }
       - if: always()
         run: node scripts/qa/gate/privacy.mjs --base HEAD^1
       - if: always()
