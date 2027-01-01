@@ -660,7 +660,6 @@ input.cs-input { padding-block: 0; border-radius: 14px; height: 44px; font-size:
 
 /* 細黑體：標籤、備註、日期編號、輸入的內容、長文 */
 .char-app :is(.cs-field-label, .cs-field-value, .cs-tag, .cs-prose p, .cs-prose small, .cs-row-hint, .cs-sheet header p, .cs-none, .cs-input, .cs-version small, .cs-version p, .cs-empty p, .wt-paper-label, .wt-paper-hint, .wt-paper-input, .wt-paper-textarea, .wt-paper-confirm, .signature-field-label, .signature-field-note, .modal-body, .modal-body p, .char-punched-hole-note p, .char-board-stats, .char-board-tip, .wt-link-hint) { font-family: var(--cs-sans); }
-.char-app .cs-field:first-child > .cs-input { font-family: var(--float-art-serif); letter-spacing: .05em; }
 /* 天空上的深色字；深色時換回細明體 */
 .phone-shell .char-app .page-shell > .page-header .page-title, .char-app :is(.cs-world, .cs-head-text, .cs-hero h2, .cs-photo-actions button, .wt-tab, .char-quick-list button) { font-family: var(--cs-on-sky); }
 :where([data-float-theme="dark"][data-float-dark="app"]) .char-app { --cs-on-sky: var(--float-art-serif); }

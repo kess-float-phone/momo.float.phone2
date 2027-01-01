@@ -183,15 +183,16 @@
     for (const el of document.querySelectorAll("body *")) {
       if (el.ownerSVGElement || !inView(el) || el.closest(SMALL)) continue;
       const s = getComputedStyle(el), r = rect(el); if (!/flex|grid/.test(s.display) || s.flexDirection === "column" || r.height > 120) continue;
+      let tilted = false; for (let p = el; p && p !== document.body; p = p.parentElement) { const m = /matrix(?:3d)?\(([^)]*)\)/.exec(getComputedStyle(p).transform); if (m && m[1].split(",").slice(1, 2).some(n => Math.abs(parseFloat(n)) > .01)) tilted = true; } // 整張紙本來就斜放（熱點的報紙）：一行字跟著斜，不是沒對齊
       // 一行裡隔壁的兩段字：要嘛置中對齊，要嘛底線對齊，兩樣都不是就是歪的
-      if (s.alignItems === "center" || s.alignItems === "baseline") {
+      if (!tilted && (s.alignItems === "center" || s.alignItems === "baseline")) {
         const texts = [...el.children].filter(c => inView(c) && !c.querySelector("svg,img,input") && c.textContent.trim() && ![...c.children].some(k => /block|flex|grid/.test(getComputedStyle(k).display)) && rowsOf(c) === 1 && !framed(getComputedStyle(c)) && !c.matches(CTL) && !/absolute/.test(getComputedStyle(c).position)).map(c => { const range = document.createRange(); range.selectNodeContents(c); const q = range.getBoundingClientRect(), k = getComputedStyle(c); return { c, mid: (q.top + q.bottom) / 2, size: parseFloat(k.fontSize), font: k.fontFamily }; });
         for (let i = 1; i < texts.length; i++) { const a = texts[i - 1], b = texts[i], d = b.mid - a.mid, base = d + .36 * (b.size - a.size); if (a.font === b.font && Math.abs(d) < 14 && Math.abs(d) > .75 && Math.abs(base) > .75) add("同一行字不齊", b.c, `比「${name(a.c).slice(0, 8)}」${d > 0 ? "低" : "高"} ${Math.abs(d).toFixed(1)}`); }
       }
       // 有底或有框、跨整個畫面的一列：最左、最右的東西離邊要差不多遠，也不能貼邊
       if (r.width < innerWidth * .7 || r.width > innerWidth - 4 || r.height < 36 || r.height > 80 || !framed(s) || el.querySelector("input,textarea,select") || !onTop(el) && !el.querySelector(CTL)) continue;
       const kids = [...el.children].filter(inView); // 整列都是分頁或選項：看外框離邊的距離，不看裡面的字
-      if (kids.length > 1 && kids.every(k => k.matches(CTL))) { if (kids.some(k => el.contains(scrollParent(k, "X")))) continue; const gl = Math.min(...kids.map(k => rect(k).left)) - r.left, gr = r.right - Math.max(...kids.map(k => rect(k).right)); if (Math.abs(gl - gr) > 6 && gr < 40) add("左右留白不一", el, `左 ${gl.toFixed(1)} 右 ${gr.toFixed(1)}`); continue; }
+      if (kids.length > 1 && kids.every(k => k.matches(CTL)) && (framed(getComputedStyle(kids.at(-1))) || kids.at(-1).innerText.trim())) { /* 最後一顆只是圖示的，看圖示畫在哪 */ if (kids.some(k => el.contains(scrollParent(k, "X")))) continue; const gl = Math.min(...kids.map(k => rect(k).left)) - r.left, gr = r.right - Math.max(...kids.map(k => rect(k).right)); if (Math.abs(gl - gr) > 6 && gr < 40) add("左右留白不一", el, `左 ${gl.toFixed(1)} 右 ${gr.toFixed(1)}`); continue; }
       let left = 1e9, right = -1e9, last; const put = (q, node) => { if (q.right - q.left < .5) return; left = Math.min(left, q.left); if (q.right > right) { right = q.right; last = node; } };
       for (const svg of el.querySelectorAll("svg")) if (inView(svg)) put(drawn(svg), svg);
       for (const e of el.querySelectorAll("*")) if (!e.ownerSVGElement && e.tagName !== "svg" && inView(e) && !/absolute/.test(getComputedStyle(e).position) && framed(getComputedStyle(e)) && !e.parentElement.closest("[role=switch]")) put(rect(e), e);

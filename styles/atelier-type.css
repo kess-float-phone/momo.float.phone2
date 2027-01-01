@@ -77,8 +77,8 @@
 /* 沒有換成玻璃桌布的系統頁（外觀、資源庫、角色），標題、按鈕、輸入框也跟設定同一套。深色字壓在亮底上用一般明體，跟 home-glass.css 一樣 */
 .phone-shell:is([data-app="theme"], [data-app="resources"], [data-app="characters"]) .phone-app-pane { --float-heading: var(--float-art-serif); --float-body: var(--float-art-sans-light); }
 html:not([data-float-theme="dark"]) .phone-shell:is([data-app="theme"], [data-app="resources"], [data-app="characters"]) .phone-app-pane { --float-art-serif: var(--float-art-serif-regular); --float-heading: var(--float-art-serif-regular); }
-:where(.phone-shell:is([data-app="theme"], [data-app="resources"], [data-app="characters"])) .ui-btn:not(.ui-btn-icon) { border-radius: 999px; font-family: var(--float-art-serif); }
-:where(.phone-shell:is([data-app="theme"], [data-app="resources"], [data-app="characters"])) .ui-input { border-radius: 14px; font-family: var(--float-art-sans-light); }
+.phone-shell:is([data-app="theme"], [data-app="resources"], [data-app="characters"]) .ui-btn:not(.ui-btn-icon) { border-radius: 999px; font-family: var(--float-art-serif); }
+.phone-shell:is([data-app="theme"], [data-app="resources"], [data-app="characters"]) .ui-input { border-radius: 14px; font-family: var(--float-art-sans-light); }
 .page-title { --role-track: var(--text-page-track); }
 .modal-title { --role-track: var(--text-dialog-track); }
 .menu-label { --role-track: var(--text-row-track); }
