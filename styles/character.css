@@ -560,6 +560,7 @@ input.cs-input { padding-block: 0; border-radius: 14px; height: 44px; font-size:
 .cs-tag button::after { content: ""; position: absolute; inset: -8px -3px -8px -13px; }
 .cs-inline { display: flex; align-items: center; gap: 8px; width: 100%; }
 .cs-panel.cs-inline { padding-block: 10px 0; }
+.cs-file .cs-panel:not(.cs-inline) { padding-block: 12px 4px; } /* 最後一列自己有留白，上面補到一樣 */
 .cs-prose { padding-block: 15px 18px; }
 .cs-prose :is(h3, h4) { margin: 0 0 6px; color: var(--c-text); font: 400 var(--cs-small)/1.5 var(--float-art-serif); letter-spacing: .08em; }
 .cs-prose > :is(p, .cs-input) + :is(h3, .cs-prose-head) { margin-top: 16px; padding-top: 15px; border-top: 1px solid var(--ui-hairline); }
@@ -582,7 +583,7 @@ input.cs-input { padding-block: 0; border-radius: 14px; height: 44px; font-size:
 
 /* ── 檔案、編輯頁、面板裡的字和卡片：背景固定，內容捲過天空、夕陽、雲海都是同一種樣子 ── */
 .cs-file { color: var(--c-text-title); }
-.cs-file .cs-btn-primary { color: var(--c-text-title); }
+.cs-file .cs-btn-primary { background: color-mix(in srgb, var(--c-panel) 26%, transparent); color: var(--c-text-title); }
 .cs-file .cs-input::placeholder { color: color-mix(in srgb, var(--c-text-title) 80%, transparent); -webkit-text-fill-color: currentColor; }
 /* 深色一律白字：地平線那一帶比較亮，字留一圈很柔的影子 */
 [data-float-theme="dark"][data-float-dark="app"] .cs-file {

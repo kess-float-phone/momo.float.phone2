@@ -2062,7 +2062,7 @@ export function ChatSettingsPanel({
                     <div className="chat-info-sheet flex max-h-[86vh] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl bg-[var(--c-page-body-bg)] text-[var(--c-text)] shadow-2xl sm:rounded-2xl">
                         <div className="flex items-center justify-between px-5 pb-2 pt-4">
                             <div className="text-[var(--c-text-title)]">自訂狀態列</div>
-                            <div className="flex items-center gap-1.5">
+                            <div className="flex items-center gap-2.5">
                                 <button type="button" className="modal-header-btn modal-header-btn-muted" aria-label="狀態列方案" onClick={() => { setStatusSchemes(getSchemes(STATUS_SCHEME_TARGET)); setStatusSchemeDeleteId(null); setShowStatusSchemes(v => !v); }}><FolderOpen size={16} /></button>
                                 <RowMenu title="狀態列" items={[{ label: "匯入狀態列", icon: Upload, run: () => statusImportInputRef.current?.click() }, { label: "匯出狀態列", icon: Download, run: exportStatusRegion }]} />
                                 <button type="button" className="modal-header-btn modal-header-btn-muted" aria-label="關閉" onClick={() => setShowStatusRegionDialog(false)}><X size={18} /></button>

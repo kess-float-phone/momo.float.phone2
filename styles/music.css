@@ -1880,8 +1880,10 @@
 .music-settings-actions > * { min-height: 44px; }
 
 .music-settings-btn {
-    flex: 1;
+    flex: 1 0 auto;
     height: 36px;
+    padding-inline: 10px;
+    white-space: nowrap;
     border-radius: 10px;
     border: 1px solid var(--c-music-surface-solid);
     background: var(--c-music-surface);
@@ -2071,7 +2073,7 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    padding: 16px 16px 12px;
+    padding: 16px 16px 12px 24px;
     font-size: calc(var(--type-help) * var(--app-text-scale, 1));
     font-weight: var(--float-weight, 400);
     color: var(--c-music-text);
@@ -5298,7 +5300,7 @@ body:has(.phone-wallpaper[data-custom]) .music-player.mp-lumen {
   color: var(--c-text-title);
   border-radius: calc(var(--ui-radius-panel) * 1.35);
   box-shadow: var(--ui-shadow-panel);
-  padding-top: 16px;
+  padding-top: 24px;
   z-index: 1;
 }
 .music-first .mp-glass { width: 90%; text-align: center; padding: 28px 14px; }

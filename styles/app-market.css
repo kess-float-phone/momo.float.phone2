@@ -427,7 +427,7 @@
 .am-list-manage { color: var(--am-accent); background: var(--am-tint); }
 .am-list-action:has(.am-list-manage) > button { flex: 1; }
 @media (max-width: 355px) {
-  .am-list-row { --list-icon: 56px; margin-inline: 12px; gap: 8px; }
+  .am-list-row { --list-icon: 56px; margin-inline: 12px; padding-block: 16px; gap: 8px; }
 }
 
 .am-create-actions {

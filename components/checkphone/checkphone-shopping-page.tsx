@@ -528,7 +528,7 @@ export function CheckPhoneShoppingPage({ character, onBack }: CheckPhoneShopping
                       setTranslationPreview(null);
                       setSelectedTab(tab.id);
                     }}
-                    style={{ background: "transparent", border: "none", display: "flex", flexDirection: "column", alignItems: "center", gap: "6px", flex: "1 1 0", minWidth: 0, color: active ? "#ff6b00" : "#999" }}
+                    style={{ background: "transparent", border: "none", display: "flex", flexDirection: "column", alignItems: "center", gap: "6px", flex: "1 1 0", minWidth: 0, color: active ? "color-mix(in srgb, #ff6b00 65%, var(--cph-ink, #20282c))" : "var(--cph-sub, #666)" }}
                   >
                     {active ? (
                       <div style={{ background: "#ff6b00", color: "#fff", padding: "8px", borderRadius: "12px" }}>

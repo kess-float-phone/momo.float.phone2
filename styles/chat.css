@@ -6226,7 +6226,7 @@ button.chat-call-heart > svg { right: auto; left: 6px; bottom: 8px; }
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 12px 20px;
+  padding: 12px;
   border-bottom: 0.5px solid var(--c-panel-border);
   flex-shrink: 0;
 }

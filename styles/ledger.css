@@ -178,7 +178,7 @@
 .ledger-body .ledger-input:focus-visible { outline: 0; border-radius: 0; border-bottom-color: var(--ledger-ink); }
 .ledger-input::placeholder { color: var(--ledger-faint); opacity: 1; }
 
-.ledger-form { gap: 0; padding: 6px 17px 5px; margin-top: 40px; }
+.ledger-form { gap: 0; padding: 6px 17px 11px; margin-top: 40px; }
 .ledger-budget { border-bottom: 1px solid var(--ledger-line); }
 .ledger-budget, .ledger-budget-open { display: flex; align-items: center; min-height: 44px; }
 .ledger-budget { flex-wrap: wrap; }

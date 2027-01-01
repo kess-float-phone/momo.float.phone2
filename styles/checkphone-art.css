@@ -453,7 +453,7 @@
   font: 300 var(--art-small)/1.6 var(--cph-sans);
   color: var(--cph-sub);
 }
-.cph .cp-history-empty { padding: 42px 20px; letter-spacing: .08em; }
+.cph .cp-history-empty { padding: 26px 20px 10px; letter-spacing: .08em; }
 .cph .cp-terminal-pulse-dot { background: var(--cph-dot); box-shadow: none; }
 .cp-fullscreen-simulator :is(.cp-prompt-modal textarea,.cp-batch-choice,.cp-prompt-modal-actions button,.cp-modal-close) {
   border: 1px solid var(--cph-rule); background: var(--cph-glass); box-shadow: none; color: var(--cph-ink);

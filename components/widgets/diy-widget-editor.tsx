@@ -195,7 +195,7 @@ export function DIYWidgetEditor({ template, onSave, onClose }: DIYWidgetEditorPr
             placeholder="元件名稱" 
           />
           <div className="w-[1px] h-6 bg-[color-mix(in_srgb,var(--c-text-title)_12%,transparent)]" />
-          <select 
+          <select style={{ borderRadius: 14 }}
             className="min-h-[44px] bg-[color-mix(in_srgb,var(--c-text-title)_6%,transparent)] border border-transparent hover:bg-[color-mix(in_srgb,var(--c-text-title)_10%,transparent)] text-[calc(13px*var(--app-text-scale,1))] text-[var(--c-text-title)] px-3 py-1.5 rounded-[14px] outline-none cursor-pointer transition-colors shadow-inner"
             value={size}
             onChange={e => setSize(e.target.value as WidgetSize)}
@@ -290,7 +290,7 @@ export function DIYWidgetEditor({ template, onSave, onClose }: DIYWidgetEditorPr
                      <h4 className="text-[calc(13px*var(--app-text-scale,1))] text-[var(--c-text-title)]">2. 預留相簿槽位</h4>
                      <p className="text-[calc(11px*var(--app-text-scale,1))] text-[var(--c-text)] mt-1 leading-snug">在底圖下方預留出的圖片顯示區域</p>
                    </div>
-                   <button className="shrink-0 min-h-[44px] bg-[var(--c-icon-active,#4A4A4A)] text-[var(--c-on-active,#fff)] shadow-md px-4 pt-1.5 pb-2.5 rounded-xl text-[calc(12px*var(--app-text-scale,1))] flex items-center justify-center gap-1 hover:shadow-lg active:scale-95 transition-all" onClick={addSlot}>
+                   <button className="shrink-0 min-h-[44px] bg-[var(--c-icon-active,#4A4A4A)] text-[var(--c-on-active,#fff)] shadow-md px-4 pt-1.5 pb-2 rounded-xl text-[calc(12px*var(--app-text-scale,1))] flex items-center justify-center gap-1 hover:shadow-lg active:scale-95 transition-all" onClick={addSlot}>
                      <span>+</span> 新增槽位
                    </button>
                  </div>

@@ -368,7 +368,7 @@
 :where([data-float-theme="dark"][data-float-dark="app"]) .recentBody strong { font-size: calc(var(--type-title) * var(--app-text-scale, 1)); }
 :where([data-float-theme="dark"][data-float-dark="app"]) .recentBody div > span:nth-child(2) { font-family: var(--face); color: var(--ink); }
 :where([data-float-theme="dark"][data-float-dark="app"]) .progress > span:last-child { color: var(--ink); -webkit-text-stroke: .2px currentColor; }
-:where([data-float-theme="dark"][data-float-dark="app"]) .pill > span { padding-inline: 13px 7px; font-size: calc(var(--type-help) * var(--app-text-scale, 1)); }
+:where([data-float-theme="dark"][data-float-dark="app"]) .pill > span { padding-inline: 12px 8px; font-size: calc(var(--type-help) * var(--app-text-scale, 1)); }
 :where([data-float-theme="dark"][data-float-dark="app"]) .search input { font-size: calc(var(--type-help) * var(--app-text-scale, 1)); }
 :where([data-float-theme="dark"][data-float-dark="app"]) .shelf .page :global(.page-header .page-title) { font-size: calc(var(--text-page) * var(--app-text-scale, 1)); line-height: 1.42; }
 :where([data-float-theme="dark"][data-float-dark="app"]) .recentBody { gap: 24px; }

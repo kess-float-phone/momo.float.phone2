@@ -18859,5 +18859,5 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 /* 遊戲名優先，類型標籤先縮 */
 .cp-steam-card-head > .cp-steam-card-genre {
   flex: 0 100 auto;
-  min-width: 44px;
+  min-width: 50px;
 }

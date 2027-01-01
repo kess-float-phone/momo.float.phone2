@@ -1,6 +1,9 @@
 /* 設定 › 自動用 API：列沿用設定首頁，這裡只有點開之後的細項 */
 .auto-api-page { display: flex; flex-direction: column; gap: 18px; padding-bottom: 32px; }
 .phone-shell .auto-api-pause .settings-paper::before { content: none !important; } /* 沒有標題的卡不用標題下那條線 */
+/* 每張卡的最後一列自己已有留白，卡片下緣不再多空一截 */
+.phone-shell[data-home-glass] .settings-inner .auto-api-page > .settings-section { padding-bottom: 0; }
+.phone-shell[data-home-glass] .settings-inner .auto-api-page > .auto-api-pause { padding-top: 0; }
 .auto-api-row { gap: 10px; }
 .auto-api-open { flex: 1; min-width: 0; display: flex; align-items: center; gap: inherit; padding: 0; border: 0; background: none; color: inherit; text-align: left; font: inherit; }
 .auto-api-open:not(:disabled) { cursor: pointer; }

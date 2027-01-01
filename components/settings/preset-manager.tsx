@@ -2209,7 +2209,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                             {/* 選擇 App 大類（可多選，不細分 minor / 起效範圍） */}
                             <div>
                                 <div className="menu-label ts-12 mb-2">選擇 App{appFilterTags.size > 0 ? `（已選 ${appFilterTags.size} 個）` : "（可多選）"}</div>
-                                <div className="flex flex-wrap gap-2">
+                                <div className="flex flex-wrap gap-x-2 gap-y-[14px]">
                                     {tagGroups.map(g => {
                                         const tag = g.tags.length > 0 ? g.tags[0] : "__universal__";
                                         const selected = appFilterTags.has(tag);

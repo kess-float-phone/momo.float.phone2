@@ -88,8 +88,8 @@
   box-shadow: var(--wg-rim);
 }
 /* 壓在照片上、系統算過要調深的那幾塊（data-wallpaper-shade；自己調過元件顏色、材質的沒有這個標記，照自己的）：小字多，底再濃一點才讀得到 */
-.phone-shell .icon-grid [data-wallpaper-shade] .wg-mood-bubble { background: rgb(from var(--widget-paint) r g b / max(alpha, .78)); }
-.phone-shell .icon-grid [data-wallpaper-shade] .widget-glass:not(.widget-freestyle) > .wg-my-space:not(.wg-large-time):not(.wg-mood-pill) { background: rgb(from var(--widget-paint) r g b / max(alpha, .54)); }
+.phone-shell .icon-grid [data-wallpaper-shade] .wg-mood-bubble { background: rgb(from var(--widget-paint) r g b / max(alpha, .9)); }
+.phone-shell .icon-grid [data-wallpaper-shade] .widget-glass:not(.widget-freestyle) > .wg-my-space:not(.wg-large-time):not(.wg-mood-pill) { background: rgb(from var(--widget-paint) r g b / max(alpha, .74)); }
 .phone-shell[data-widget-effect="transparent"] .icon-grid .widget-glass:not(.widget-freestyle) > div:not(.wg-large-time):not(.wg-mood-pill),
 .phone-shell[data-widget-effect="transparent"] .icon-grid .wg-mood-bubble {
   background: none;
@@ -1408,7 +1408,7 @@
   background: var(--paper);
   border-radius: var(--ui-radius-panel);
   box-shadow: var(--paper-shadow);
-  padding: 10px 14px 16px;
+  padding: 6px 14px 16px;
 }
 
 .theme-controls h3 {

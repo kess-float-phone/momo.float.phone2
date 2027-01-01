@@ -2195,7 +2195,7 @@ button.xhs-secondary-btn {
 }
 
 .xhs-publish-right {
-  padding: 4px 16px 14px;
+  padding: 10px 16px 14px;
   display: flex;
   flex-direction: column;
   gap: 10px;

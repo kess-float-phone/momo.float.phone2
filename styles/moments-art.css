@@ -159,6 +159,7 @@
     .moment-art-actions > .moment-art-count::after { inset: -10px -35px -10px -2px; }
     .feed-post-comment-btn { margin-inline-start: 24.1px; }
     .moment-art-actions > .moment-art-count + .feed-post-comment-btn { margin-inline-start: 46px; }
+    .moment-art-actions > .moment-art-count + .feed-post-comment-btn::after { inset: -10px -24px -10px -10px; } /* 讓出左邊，讚數才有滿 44 可以按 */
     .feed-post-comment-btn .moment-art-count { margin-inline-start: 4px; }
     .feed-post-more-btn { margin-inline-start: auto; }
 

@@ -1609,7 +1609,7 @@
 .story-app-shell :is(.story-dialog, .story-tail-editor-modal, .modal-dialog, .story-mini-phone, .story-more-menu, .story-ctx-menu) { border-color: color-mix(in srgb, var(--story-ink) 8%, transparent); box-shadow: 0 10px 32px rgb(60 56 52 / 8%); }
 .story-app-shell :is(.story-dialog > header strong, .story-tail-editor-header strong, .modal-dialog .modal-title) { font: var(--float-weight, 400) calc(var(--text-dialog) * var(--app-text-scale, 1))/1.4 var(--story-font); letter-spacing: .05em; }
 .story-app-shell .modal-dialog .modal-body, .story-app-shell .modal-dialog .modal-body p { font: var(--float-weight, 400) calc(var(--type-help) * var(--app-text-scale, 1))/1.7 var(--story-font); color: var(--story-caption); }
-.story-app-shell .modal-dialog .ui-icon-circle { background: transparent; box-shadow: none; color: #a5423f; }
+.story-app-shell .modal-dialog .ui-icon-circle { margin-block: -9px -5px; background: transparent; box-shadow: none; color: #a5423f; }
 .story-app-shell .modal-dialog .ui-icon-circle svg { stroke-width: 1.2; }
 .story-app-shell .modal-dialog .ui-btn-danger { border: 0; background: rgb(165 66 63 / 10%); color: #9a3b38; }
 :where(html[data-float-theme="dark"][data-float-dark]) .story-app-shell[data-art="off"][data-story-theme="paper"] .modal-dialog :is(.ui-btn-danger, .ui-icon-circle),

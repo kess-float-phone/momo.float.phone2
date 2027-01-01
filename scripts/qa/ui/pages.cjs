@@ -56,7 +56,7 @@ const KEEP_OUT = [/chat-input|composer-input|voice-bubble|call-screen|keyboard/,
 const SYSTEM = ["settings", "realworld", "characters", "theme", "resources"];
 /** 淺色、深色是兩張各自定稿的圖，紙張、信封、桌面在圖上的位置本來就不同，字跟著紙走。位置差異全部列出來逐頁看，不當成通過；
     字折成不同行數照樣擋，其他規則（留白、對齊、點按、讀不讀得清）兩種各自照量。根據寫在各自的樣式檔 */
-const TWO_ART = { vocab: "styles/vocab.css「深色照 背單字-dark」", cocreate: "styles/cocreate.css「夜晚：墨綠桌面、暖褐稿紙」", story: "styles/story.css「夜晚的書（book-dark.webp）」", letters: "styles/letters.css「夜裡是窗台上的一封信」", diary: "styles/diary.css「夜裡的雲海和燈下的褐紙」", package: "styles/package.css「深色取自 包裹-dark.webp」", mixology: "styles/mixology.css「深色從 1254 見方的圖」" };
+const TWO_ART = { hotnews: "styles/hot-news.css「newspaper-dark.webp：折好斜放的報紙」", reading: "components/reading/reading-shelf.module.css「shelf-dark.webp：層板低一點」", vocab: "styles/vocab.css「深色照 背單字-dark」", cocreate: "styles/cocreate.css「夜晚：墨綠桌面、暖褐稿紙」", story: "styles/story.css「夜晚的書（book-dark.webp）」", letters: "styles/letters.css「夜裡是窗台上的一封信」", diary: "styles/diary.css「夜裡的雲海和燈下的褐紙」", package: "styles/package.css「深色取自 包裹-dark.webp」", mixology: "styles/mixology.css「深色從 1254 見方的圖」" };
 const artShift = (app, hit) => hit.rule === "深淺排版不同" && Boolean(TWO_ART[app]) && !/行數/.test(hit.value);
 /** 負責人決定維持原色的淡色字（2027-01-01）：只有這幾個元件、不能比當時更淡。同一個 App 別的地方、別的元件太淡照樣算失敗；禁止再加 */
 const SEEN = [
