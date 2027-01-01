@@ -181,7 +181,7 @@ function report(rows) {
   const text = [`# 介面驗收`, ``, `畫面 ${done}/${pages}，每個四種組合；操作 ${flows.length - broken.length}/${flows.length} 條。失敗 ${fail.length} 種、走不到 ${errors.length} 頁、要人看 ${look.length} 種、不能改的地方 ${keep.length} 種。`, ``,
     ...(broken.length ? ["## 操作不對", ...broken.map(row => `- ${row.app}｜${row.path}｜${row.error}`), ""] : []),
     ...(errors.length ? ["## 走不到（沒有量）", ...errors.map(row => `- ${row.app}｜${row.set ? `[${row.set}] ` : ""}${row.path || "首頁"}｜${row.error}`), ""] : []),
-    ...(fail.length ? ["## 失敗", ...fail, ""] : []), ...(keep.length ? ["## 負責人指定不改，只列出來", ...keep, ""] : []), ...(look.length ? ["## 要人看（程式判斷不了，不算通過）", ...look, ""] : []), ...(seen.length ? ["## 負責人看過的淡色字，等決定要不要加深", ...seen, ""] : []), ...(off.length ? ["## 停用中的按鈕，本來就淡", ...off, ""] : [])].join("\n");
+    ...(fail.length ? ["## 失敗", ...fail, ""] : []), ...(keep.length ? ["## 負責人指定不改，只列出來", ...keep, ""] : []), ...(look.length ? ["## 要人看（程式判斷不了，不算通過）", ...look, ""] : []), ...(seen.length ? ["## 負責人決定維持原色的淡色字", ...seen, ""] : []), ...(off.length ? ["## 停用中的按鈕，本來就淡", ...off, ""] : [])].join("\n");
   return { text, bad: fail.length + errors.length + broken.length };
 }
 

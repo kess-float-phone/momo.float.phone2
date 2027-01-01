@@ -41,6 +41,6 @@ const EXTRA = { many: { settings: ["角色顯示", "API 套用規則/為角色�
 const KEEP_OUT = [/chat-input|cocreate-input-row|composer-input|voice-bubble|call-screen|keyboard/, /\bdw-/];
 /** 系統介面：同一種東西要長得一樣（跟 lib/home-glass.ts 的 SYSTEM_GLASS_APPS 一致，日曆有自己的版面不比） */
 const SYSTEM = ["settings", "realworld", "characters", "theme", "resources"];
-/** 這幾個 App 的淡色字負責人看過：照檢查規範第 8 條只列出來，她決定要加深就改顏色、把名字從這裡拿掉。只管「字太淡」，其他照樣算失敗 */
+/** 這幾個 App 的淡色字負責人決定維持原色（2027-01-01），只列出來，不加深。只管「字太淡」，其他照樣算失敗 */
 const SEEN = ["xiaohongshu", "letters", "resource_hub"];
 module.exports = { SYSTEM, APPS, SETS, EXTRA, KEEP_OUT, SEEN };
