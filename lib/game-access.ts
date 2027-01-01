@@ -69,3 +69,9 @@ export function assertChosenCharacters(
     if (template.allowExternalControl || template.roleSlots.length === 0) return;
     if (requestedIds.some(id => !chosenIds.includes(id))) throw new Error("這個角色沒有選進這局遊戲。");
 }
+
+/** 這一局是不是只有一位角色。遊戲自己說的，或這局只選了他一位；連線、一次要好幾位、不知道還有誰的，都當作有別人在 */
+export function isAloneAtTable(table: { said: boolean; chosenIds: readonly string[]; requestedIds: readonly string[]; online: boolean }): boolean {
+    const chosen = new Set(table.chosenIds), seen = new Set([...chosen, ...table.requestedIds]);
+    return !table.online && seen.size === 1 && (table.said || chosen.size === 1);
+}

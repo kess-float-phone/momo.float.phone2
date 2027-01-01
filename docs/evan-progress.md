@@ -2,11 +2,20 @@
 
 每完成一個功能切片記一段：做了什麼、PR 號、怎麼實測。
 
+## 2027-01-02 小遊戲、陪讀、生配角也不帶私下的事（分支 claude/private-tables-0102；退回點 main 6582f865）
+
+- 沿用同一份過濾 `memory-private-scale.ts`，沒有另寫。送模型的入口（`scripts/qa/prompt-sites.txt`）逐個對過，有兩位以上角色的清單在 PR。
+- 小遊戲角色包預設當作同桌有別人；只有他一位（遊戲說 `alone`，或這局只選了他）而且不是連線才照舊帶。真心話只有一位角色時會說；鬥地主三家，永遠不帶。
+- 陪讀：批註存在書裡、之後其他角色讀得到，一律過濾；討論附了其他角色的批註才過濾。生配角：配角是另一個人，一律過濾。
+- 自製 App 還沒做：用 `memory.*` 讀單一角色的記憶，或每位角色各叫一次 `ai.generate` 再拼。可以跟小遊戲一樣，沒說就當作有別人。
+- 測試 `private-tables`。真模型、真機未測。
+
 ## 2027-01-02 check-review 改用另一種觸發（分支 claude/project-thread-8rz5te；退回點 main 98e196c4）
 
 - 主責：Claude。#509 合併後（正式站部署成功），check-review 在第一個 PR 上就啟動失敗：GitHub 從 2026-12-02 起，公開倉庫預設不讓 `pull_request_target` 跑。
 - 改成兩段：`review-start.yml` 只負責叫醒，`check-review.yml` 在 main 上跑，結果寫成 PR 最新提交的 `check-review` 狀態。覆核留言也直接觸發，不用再重跑，`check-review-again.yml` 移除。中途壞掉會停在「還在看」，不算通過。
 - 要合併後才能第一次真的跑；合併後拿一個開著的 PR 確認。
+
 ## 2027-01-02 私下的約定不帶進有別人在的場合（分支 claude/private-first-0102；退回點見 PR）
 
 - 負責人決定：私密優先於約定，普通約定照留。從共用過濾 `memory-private-scale.ts` 改。

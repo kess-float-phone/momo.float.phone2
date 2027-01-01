@@ -294,8 +294,8 @@
       if(has("getPlayerProfile")){ try{ const p=await HOST.getPlayerProfile(); if(p&&p.name) return p; }catch(e){} }
       return {name:"你"};
     },
-    async lightPkg(id){
-      if(has("getRoleLightPackage")){ try{ return await HOST.getRoleLightPackage(id,{recent:true}); }catch(e){ return null; } }
+    async lightPkg(id, alone){
+      if(has("getRoleLightPackage")){ try{ return await HOST.getRoleLightPackage(id, alone ? {recent:true, alone:true} : {recent:true}); }catch(e){ return null; } }
       return {messages:[]};
     },
     async llm(opts){
@@ -923,7 +923,7 @@
   async function getPkg(id){
     const cache = S.pkgCache; // 換局後舊的那次讀取不能寫進新的一局
     if(cache[id]) return cache[id];
-    const p = await API.lightPkg(id);
+    const p = await API.lightPkg(id, S.seats.filter(s=>s.type==="char").length===1); // 只有他一位時才帶兩個人私下的事
     if(!p) return {messages:[]}; // 讀失敗不記住，下次再讀
     return (cache[id]=p);
   }
