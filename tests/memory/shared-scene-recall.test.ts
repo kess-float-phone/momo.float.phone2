@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { createCharacter, loadCharacters, saveCharacters } from "../../lib/character-storage";
 import { loadChatMessages, loadChatSessions, pushChatMessage, saveChatSessions } from "../../lib/chat-storage";
 import * as many from "../../lib/group-chat-engine";
+import { generateStoryCompletion } from "../../lib/story-engine";
 import { generateCharacterInterviewAnswer, previewInterviewMagazinePromptPayload } from "../../lib/interview-magazine-engine";
 import { previewPromptRequestSnapshot } from "../../lib/chat-engine";
 import { forSharedScene } from "../../lib/memory-private-scale";
@@ -14,13 +15,15 @@ import { kvGet } from "../../lib/kv-db";
 import { loadMemoryEntries } from "../../lib/memory-storage";
 
 type Any = any;
-const KEEP = ["去燈塔看了日出", "對燈塔旁的海鮮過敏", "不要再提她在燈塔買內衣的事", "約好下次去燈塔挑情趣用品"];
+const KEEP = ["去燈塔看了日出", "對燈塔旁的海鮮過敏", "不要再提她在燈塔買內衣的事", "約好下次去燈塔看流星"];
 const DROP = "在燈塔後面親熱";
+/** 親密的約定：私密優先，不因為是約定就放行 */
+const DATE = "約好下次去燈塔挑情趣用品";
 async function world(watch = false) {
   const { id, sid } = newChar({ name: "周遠" }), other = `${id}b`, gid = `g${id}`;
   saveCharacters([...loadCharacters(), { ...createCharacter({ name: "林澄", persona: "畫家", avatar: null, tags: [] } as never), id: other } as never]);
   saveChatSessions([...loadChatSessions(), { id: gid, contactId: `group:${gid}`, isGroup: true, groupName: "河堤", participantIds: [id, other], isSpectator: watch, unreadCount: 0, isPinned: false, updatedAt: "" } as never]);
-  for (const [i, text] of [...KEEP, `去燈塔野餐。${DROP}`, `${DROP}過`].entries()) await put(id, `${id}m${i}`, text);
+  for (const [i, text] of [...KEEP, `去燈塔野餐。${DROP}`, `${DROP}過`, DATE].entries()) await put(id, `${id}m${i}`, text, /約好/.test(text) ? { category: "promise" } : {});
   for (const s of [sid, gid]) pushChatMessage({ sessionId: s, role: watch && s === gid ? "assistant" : "user", content: "燈塔怎麼樣", ...(watch && s === gid ? { senderCharacterId: other, senderName: "林澄" } : {}) } as never);
   return { id, sid, gid, group: loadChatSessions().find(item => item.id === gid)!, solo: loadChatSessions().find(item => item.id === sid)! };
 }
@@ -28,7 +31,7 @@ let wire = ""; const real = globalThis.fetch;
 globalThis.fetch = (async (url: string, init: { body: string }) => { wire += init.body; return real(url, init as never); }) as never;
 function check(text: string, where: string) {
   for (const part of [...KEEP, "去燈塔野餐"]) assert.ok(text.includes(part), `${where} 少了「${part}」`);
-  assert.ok(!text.includes("親熱"), `${where} 帶了私下的`);
+  for (const part of ["親熱", "情趣"]) assert.ok(!text.includes(part), `${where} 帶了私下的${part}`);
 }
 
 test("群聊、群聊線下、圍觀：私下親密的不帶，過敏、約定、不要提的照帶；送出的和檢視器一樣；私聊照舊；存著的沒動", async () => {
@@ -58,4 +61,25 @@ test("改過字的那份：後來改口的說明、想起的紀錄留著；事�
   const box = forSharedScene([entry("去了海邊", { metadata: { origin: "box", title: "第一次親熱" }, tags: ["親熱"] })]); assert.ok(!JSON.stringify(box).includes("\"第一次") && !JSON.stringify(box).includes("親熱"));
   assert.deepEqual(forSharedScene([entry(`沒有去過\n2026-12-02 糾正：${DROP}`, { metadata: { correctedFrom: "沒有去過" } })]), []);
   assert.deepEqual(forSharedScene([entry("約好一起親熱", { type: "core" })]), [], "常駐的照原本的規則");
+});
+
+test("多人劇情：有其他角色在場，主角和其他人私下的都不帶；只有兩個人的劇情照舊", async () => {
+  const { id } = await world(), other = `${id}b`; await put(other, `${other}m`, "約好下次在燈塔幫她脫掉衣服", { category: "promise" }); await put(other, `${other}n`, "約好去燈塔餵貓", { category: "promise" });
+  const play = async (participantIds: string[]) => { setModel(() => "他推開門。"); wire = ""; await generateStoryCompletion(id, [{ id: "h", sessionId: "none", role: "user", rawContent: "走到燈塔", characterId: id, createdAt: new Date().toISOString() }] as never, { participantIds }).catch(() => undefined); return wire; };
+  const many = await play([id, other]); check(many, "多人劇情"); assert.ok(many.includes("餵貓")); assert.ok(!many.includes("脫掉衣服"));
+  assert.match(await play([id]), /情趣/);
+});
+
+test("同一條裡有私下的也有普通的：私下的拿掉，普通約定、過敏、不要提的留著", () => {
+  const see = (content: string, metadata: object = {}) => forSharedScene([{ id: "a", characterId: "c", sourceApp: "chat", type: "long_term", category: "promise", content, importance: 0.5, createdAt: "2026-12-01T00:00:00Z", updatedAt: "", metadata } as Any])[0]?.content ?? "";
+  for (const [text, left] of [
+    ["約好下次親熱。也約好 1/9 去看海。", "也約好 1/9 去看海。"],
+    ["約好 1/9 去看海，晚上回來親熱。", "約好 1/9 去看海。"],
+    ["說好下次親熱，慢慢來，也約好 1/9 看海。", "也約好 1/9 看海。"],
+    ["我答應她下次舌吻久一點", ""], ["約好了，下次親熱", ""],
+    ["她對蝦過敏，上次親熱時吃到起疹子", "她對蝦過敏"],
+    ["上次親熱被打斷，不要再提這件事。", "兩個人私下的事，不要再提這件事。"],
+    ["約好下次親熱時不要說話", "兩個人私下的事，不要說"], ["答應不再聊內衣的事，不要提。", "兩個人私下的事，不要提。"], ["上次親熱的事不要再提。", "兩個人私下的事，不要再提。"],
+    ["約好 1/9 一起去買牛乳糖。", "約好 1/9 一起去買牛乳糖。"],
+  ]) assert.equal(see(text), left, text);
 });
