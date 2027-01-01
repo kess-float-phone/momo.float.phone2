@@ -14,11 +14,12 @@ import {
 } from "./chat-offline-bridge";
 import { SAID_ONCE_RULE, CHAT_RESPOND_RULE, CHAT_NO_REPEAT_RULE, CHAT_STYLE_RULE, CHAT_STYLE_RULE_AI_SELF } from "./chat-alive";
 import { PROSE_LINES } from "./house-prose";
+import { BRISK_TEXT, STORY_DAILY_MARK } from "./style-texts";
 import { GROUP_DRIFT_RULE, GROUP_EACH_OTHER_RULE, GROUP_LENGTH_RULE, GROUP_PERSONA_RULE, GROUP_QUESTION_RULE, GROUP_REALISTIC_RULE, GROUP_WHO_SPEAKS_RULE } from "./preset-factory-compat";
 import { GROUP_TURN_HEAD } from "./group-talk";
 import { PHOTO_SEE_ABOVE } from "./prompt-slim";
 import { PRIVATE_LENGTH_LINE } from "./private-talk";
-import { CHAT_TALK_RULES, LONG_TURN_LINES } from "./writing-habits";
+import { CHAT_TALK_RULES, KEEP_TALKING, LONG_TURN_LINES } from "./writing-habits";
 
 const OFFLINE_TURN = "### 這一輪的寫法（線下）", STORY_TURN = "### 這一輪的寫法（劇情）", JOIN = "【從這裡接】", STORY_FILE = "# 劇情怎麼走", STORY_SETTINGS = "# 當前劇情 APP 專屬生成設定", STORY_CAST = "# 多人見面劇情";
 
@@ -30,7 +31,21 @@ const KEEP_TO_USER = "打電話、傳訊息過去，寫到等{{user}}接或回�
 
 /** 選了「動作」：每輪那段的不代寫不提誰的內心可以寫 */
 function noThoughtTurn(p: Pack, head: string): void {
-  if (p.has("禁止寫出他的念頭和心裡的獨白")) p.turn(head, "配角的話、行動和內心；", "配角的話和行動；");
+  if (!p.has("禁止寫出他的念頭和心裡的獨白")) return;
+  p.turn(head, "配角的話、行動和內心；", "配角的話和行動；");
+  p.line("- 允許動作描寫、環境描寫、神態描寫、情緒變化和心理活動", "- 允許動作、環境、神態和情緒變化的描寫");
+}
+
+/** 選了「輕快」：對白不限句數，也不叫他多寫場景來湊篇幅。話少的角色照樣可以少說 */
+function quickTurn(p: Pack, head: string): void {
+  if (!p.has(BRISK_TEXT) && !p.has(STORY_DAILY_MARK)) return;
+  const [layout, , small] = offlineProseRules(), count = "每一千字約 4–7 句";
+  p.line(layout, layout.replace(count, "不限句數"));
+  p.line(small, small.replace("，多寫這個場景才有的細節", ""));
+  p.turn(head, count, "不限句數");
+  p.turn(head, "，多寫此刻場景裡的細節", "");
+  p.turn(head, "對白可以比規定的少，用動作、場景和心情把篇幅寫足", "對白可以少，用動作、神情和場上的變化把篇幅寫足");
+  p.turn(head, "具體的動作、對白和眼前場景的細節", "具體的動作和對白");
 }
 
 /** 接續提醒、分清她說的和寫的：不代寫只留最完整的那條 */
@@ -135,6 +150,7 @@ export function tidyOfflineMessages(messages: Message[], names: Names, { group =
     if (p.has("沒關係就不要提。")) p.turn(OFFLINE_TURN, "一段最多帶一件舊事，跟眼前有關才提；", "一段最多帶一件舊事；");
   }
   noThoughtTurn(p, OFFLINE_TURN);
+  quickTurn(p, OFFLINE_TURN);
   tidyShared(p, OFFLINE_TURN);
 }
 
@@ -145,7 +161,7 @@ const talkLine = (start: string) => CHAT_TALK_RULES.split("\n").find(line => lin
 
 /**
  * 主動聊、自己的步調、收尾、短句為主、語音條、撥電話、只限語音的意思都不動，只拿掉別處講過的那半句。
- * 「說完就停」「不必每輪都丟問題回去」「禁止為了輪到自己硬接話」照舊各留在原處。
+ * 「真的沒話才停」「不必每輪都丟問題回去」「禁止為了輪到自己硬接話」照舊各留在原處。
  */
 export function tidyChatMessages(messages: Message[], names: Names, { group = false, absent = false }: { group?: boolean; absent?: boolean } = {}): void {
   const p = pack(messages, names);
@@ -154,7 +170,7 @@ export function tidyChatMessages(messages: Message[], names: Names, { group = fa
   const near = p.has(PRIVATE_LENGTH_LINE);
   const paced = near || (p.has("這一輪的長短、則數、快慢跟著當下的心情") && p.has("短句為主，有長有短，禁止每次長篇。") && p.has("一兩個字、沒說完都行"));
   if (paced) {
-    const style = "- **Style**: 不必硬拆成很短的句子，也不必刻意湊長。說完就停，不要每輪都是差不多的則數、每則都是一句完整的話。";
+    const style = `- **Style**: 不必硬拆成很短的句子，也不必刻意湊長。${KEEP_TALKING}不要每輪都是差不多的則數、每則都是一句完整的話。`;
     for (const rule of [CHAT_STYLE_RULE, CHAT_STYLE_RULE_AI_SELF]) p.line(rule, style);
     // 打字群聊的長短照私聊那句，「不必硬拆、不必湊長」跟它打架，不送
     p.line(GROUP_LENGTH_RULE, near ? null : "- 群聊裡短訊息常見；不必硬拆成很短的句子，也不必刻意湊長。");
@@ -254,5 +270,6 @@ export function tidyStoryMessages(messages: Message[], names: Names, { multi = f
   // 狀態列、小劇場兩樣都開：放哪裡，方案和欄位順序已經寫了（只開一樣時照舊，那行還管「沒要求就不寫」）
   if (p.has("→ <story_status> → <story_theater> → <summary> →")) p.line(STORY_TAIL_PLACEMENT_RULE, null);
   noThoughtTurn(p, STORY_TURN);
+  quickTurn(p, STORY_TURN);
   tidyShared(p, STORY_TURN);
 }

@@ -1134,7 +1134,7 @@ export function CheckPhoneChatPage({
                   >
                     <strong
                       style={{
-                        fontSize: "calc(30px*var(--app-text-scale,1))",
+                        fontSize: "calc(var(--type-number)*var(--app-text-scale,1))",
                         color: "var(--cph-ink)",
                         letterSpacing: "-0.035em",
                         fontWeight: "var(--float-weight, 400)",

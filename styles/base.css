@@ -67,7 +67,7 @@ a {
   align-items: center;
   justify-content: center;
   height: 100dvh;
-  font-size: calc(13.5px*var(--app-text-scale,1));
+  font-size: calc(var(--type-help) * var(--app-text-scale, 1));
   color: #9a8a7a;
 }
 
@@ -184,7 +184,6 @@ a {
 }
 
 /* ── Scaled text utilities (replace Tailwind text-[Npx]) ── */
-.ts-8  { font-size: calc(7.2px*var(--app-text-scale,1)); }
 .ts-9  { font-size: calc(8.1px*var(--app-text-scale,1)); }
 .ts-10 { font-size: calc(var(--type-note) * var(--app-text-scale, 1)); }
 .ts-11 { font-size: calc(var(--type-note) * var(--app-text-scale, 1)); }
@@ -197,8 +196,8 @@ a {
 .ts-18 { font-size: calc(var(--type-body) * var(--app-text-scale, 1)); }
 .ts-20 { font-size: calc(var(--type-title) * var(--app-text-scale, 1)); }
 .ts-24 { font-size: calc(var(--type-large) * var(--app-text-scale, 1)); }
-.ts-28 { font-size: calc(25.2px*var(--app-text-scale,1)); }
-.ts-32 { font-size: calc(28.8px*var(--app-text-scale,1)); }
+.ts-28 { font-size: calc(var(--type-number) * var(--app-text-scale, 1)); }
+.ts-32 { font-size: calc(var(--type-number) * var(--app-text-scale, 1)); }
 .ts-36 { font-size: calc(32.4px*var(--app-text-scale,1)); }
 .ts-40 { font-size: calc(36px*var(--app-text-scale,1)); }
 .ts-48 { font-size: calc(43.2px*var(--app-text-scale,1)); }
@@ -219,22 +218,12 @@ a {
 .text-base { font-size: calc(var(--type-body) * var(--app-text-scale, 1)); }
 .text-lg { font-size: calc(var(--type-title) * var(--app-text-scale, 1)); }
 .text-xl { font-size: calc(var(--type-large) * var(--app-text-scale, 1)); }
-.text-2xl { font-size: calc(24px*var(--app-text-scale,1)); }
-.text-3xl { font-size: calc(30px*var(--app-text-scale,1)); }
-.text-4xl { font-size: calc(36px*var(--app-text-scale,1)); }
-.text-5xl { font-size: calc(48px*var(--app-text-scale,1)); }
-.text-6xl { font-size: calc(60px*var(--app-text-scale,1)); }
 
 .first-letter\:text-xs::first-letter { font-size: calc(var(--type-note) * var(--app-text-scale, 1)); }
 .first-letter\:text-sm::first-letter { font-size: calc(var(--type-help) * var(--app-text-scale, 1)); }
 .first-letter\:text-base::first-letter { font-size: calc(var(--type-body) * var(--app-text-scale, 1)); }
 .first-letter\:text-lg::first-letter { font-size: calc(var(--type-title) * var(--app-text-scale, 1)); }
 .first-letter\:text-xl::first-letter { font-size: calc(var(--type-large) * var(--app-text-scale, 1)); }
-.first-letter\:text-2xl::first-letter { font-size: calc(24px*var(--app-text-scale,1)); }
-.first-letter\:text-3xl::first-letter { font-size: calc(30px*var(--app-text-scale,1)); }
-.first-letter\:text-4xl::first-letter { font-size: calc(36px*var(--app-text-scale,1)); }
-.first-letter\:text-5xl::first-letter { font-size: calc(48px*var(--app-text-scale,1)); }
-.first-letter\:text-6xl::first-letter { font-size: calc(60px*var(--app-text-scale,1)); }
 
 @media (min-width: 640px) {
   .sm\:text-xs { font-size: calc(var(--type-note) * var(--app-text-scale, 1)); }
@@ -242,11 +231,6 @@ a {
   .sm\:text-base { font-size: calc(var(--type-body) * var(--app-text-scale, 1)); }
   .sm\:text-lg { font-size: calc(var(--type-title) * var(--app-text-scale, 1)); }
   .sm\:text-xl { font-size: calc(var(--type-large) * var(--app-text-scale, 1)); }
-  .sm\:text-2xl { font-size: calc(24px*var(--app-text-scale,1)); }
-  .sm\:text-3xl { font-size: calc(30px*var(--app-text-scale,1)); }
-  .sm\:text-4xl { font-size: calc(36px*var(--app-text-scale,1)); }
-  .sm\:text-5xl { font-size: calc(48px*var(--app-text-scale,1)); }
-  .sm\:text-6xl { font-size: calc(60px*var(--app-text-scale,1)); }
 }
 
 @media (min-width: 768px) {
@@ -255,11 +239,6 @@ a {
   .md\:text-base { font-size: calc(var(--type-body) * var(--app-text-scale, 1)); }
   .md\:text-lg { font-size: calc(var(--type-title) * var(--app-text-scale, 1)); }
   .md\:text-xl { font-size: calc(var(--type-large) * var(--app-text-scale, 1)); }
-  .md\:text-2xl { font-size: calc(24px*var(--app-text-scale,1)); }
-  .md\:text-3xl { font-size: calc(30px*var(--app-text-scale,1)); }
-  .md\:text-4xl { font-size: calc(36px*var(--app-text-scale,1)); }
-  .md\:text-5xl { font-size: calc(48px*var(--app-text-scale,1)); }
-  .md\:text-6xl { font-size: calc(60px*var(--app-text-scale,1)); }
 }
 
 @media (min-width: 1024px) {
@@ -268,11 +247,6 @@ a {
   .lg\:text-base { font-size: calc(var(--type-body) * var(--app-text-scale, 1)); }
   .lg\:text-lg { font-size: calc(var(--type-title) * var(--app-text-scale, 1)); }
   .lg\:text-xl { font-size: calc(var(--type-large) * var(--app-text-scale, 1)); }
-  .lg\:text-2xl { font-size: calc(24px*var(--app-text-scale,1)); }
-  .lg\:text-3xl { font-size: calc(30px*var(--app-text-scale,1)); }
-  .lg\:text-4xl { font-size: calc(36px*var(--app-text-scale,1)); }
-  .lg\:text-5xl { font-size: calc(48px*var(--app-text-scale,1)); }
-  .lg\:text-6xl { font-size: calc(60px*var(--app-text-scale,1)); }
 }
 
 @media (min-width: 1280px) {
@@ -281,11 +255,6 @@ a {
   .xl\:text-base { font-size: calc(var(--type-body) * var(--app-text-scale, 1)); }
   .xl\:text-lg { font-size: calc(var(--type-title) * var(--app-text-scale, 1)); }
   .xl\:text-xl { font-size: calc(var(--type-large) * var(--app-text-scale, 1)); }
-  .xl\:text-2xl { font-size: calc(24px*var(--app-text-scale,1)); }
-  .xl\:text-3xl { font-size: calc(30px*var(--app-text-scale,1)); }
-  .xl\:text-4xl { font-size: calc(36px*var(--app-text-scale,1)); }
-  .xl\:text-5xl { font-size: calc(48px*var(--app-text-scale,1)); }
-  .xl\:text-6xl { font-size: calc(60px*var(--app-text-scale,1)); }
 }
 /* ── #50 Plan A：開場角落標籤位置（2026-12-14，SullyOS 移植）──
    #50 全透明版（漸層拿掉）已部署（main 6bc8dd6）：黑霧沒了、原霧回來（頂部

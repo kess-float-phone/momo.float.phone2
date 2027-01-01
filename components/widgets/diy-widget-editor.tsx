@@ -217,7 +217,7 @@ export function DIYWidgetEditor({ template, onSave, onClose }: DIYWidgetEditorPr
         <div className="flex flex-col items-center py-8 blueprint-bg border-b border-[color-mix(in_srgb,var(--c-text-title)_8%,transparent)] shadow-inner">
           <div className="flex items-center gap-3 mb-6 opacity-40">
             <span className="w-12 h-[1px] bg-[var(--c-text-title)]"></span>
-            <span className="text-[calc(10px*var(--app-text-scale,1))] tracking-[0.3em] text-[var(--c-text-title)]">PREVIEW ARENA</span>
+            <span className="text-[calc(var(--type-note)*var(--app-text-scale,1))] tracking-[0.3em] text-[var(--c-text-title)]">PREVIEW ARENA</span>
             <span className="w-12 h-[1px] bg-[var(--c-text-title)]"></span>
           </div>
 
@@ -304,7 +304,7 @@ export function DIYWidgetEditor({ template, onSave, onClose }: DIYWidgetEditorPr
                          {['top', 'bottom', 'left', 'right'].map(key => (
                            <label key={key} className="flex flex-col gap-2">
                              <div className="flex justify-between items-end">
-                               <span className="text-[calc(12px*var(--app-text-scale,1))] text-[var(--c-text)]">{SLOT_EDGE_LABELS[key]}</span>
+                               <span className="text-[calc(var(--type-help)*var(--app-text-scale,1))] text-[var(--c-text)]">{SLOT_EDGE_LABELS[key]}</span>
                                <span className="text-xs text-[var(--c-icon-active,#4A4A4A)]">{Math.round(Number(activeSlot[key as keyof DIYTemplateSlot]))}%</span>
                              </div>
                              <input type="range" min="0" max="100" step="any" className="diy-range-slider" value={activeSlot[key as keyof DIYTemplateSlot]} onChange={e => updateActiveSlot(key as keyof typeof OPPOSITE_EDGE, Number(e.target.value))} />
@@ -329,7 +329,7 @@ export function DIYWidgetEditor({ template, onSave, onClose }: DIYWidgetEditorPr
               <div className="flex justify-between items-center px-1">
                 <div>
                   <h4 className="text-[calc(13px*var(--app-text-scale,1))] text-[var(--c-text-title)]">沙盒原始碼</h4>
-                  <p className="text-[calc(11px*var(--app-text-scale,1))] text-[var(--c-text)] leading-snug mt-1">支援純淨的 HTML/CSS/JS。<br/>使用 <code className="bg-[color-mix(in_srgb,var(--c-danger)_10%,transparent)] border border-[color-mix(in_srgb,var(--c-danger)_20%,transparent)] px-1 rounded text-[var(--c-danger)] font-mono text-[calc(10px*var(--app-text-scale,1))]">window.parent.postMessage</code> 觸發系統指令。</p>
+                  <p className="text-[calc(11px*var(--app-text-scale,1))] text-[var(--c-text)] leading-snug mt-1">支援純淨的 HTML/CSS/JS。<br/>使用 <code className="bg-[color-mix(in_srgb,var(--c-danger)_10%,transparent)] border border-[color-mix(in_srgb,var(--c-danger)_20%,transparent)] px-1 rounded text-[var(--c-danger)] font-mono text-[calc(var(--type-note)*var(--app-text-scale,1))]">window.parent.postMessage</code> 觸發系統指令。</p>
                 </div>
               </div>
               
@@ -342,7 +342,7 @@ export function DIYWidgetEditor({ template, onSave, onClose }: DIYWidgetEditorPr
                   <span className="ml-3 text-[#aaaaaa] text-[calc(11px*var(--app-text-scale,1))] font-mono select-none tracking-wide">index.html</span>
                 </div>
                 <textarea 
-                  className="w-full flex-1 p-5 bg-[#1e1e1e] text-[#d4d4d4] font-mono text-[calc(12px*var(--app-text-scale,1))] leading-relaxed focus:outline-none resize-none"
+                  className="w-full flex-1 p-5 bg-[#1e1e1e] text-[#d4d4d4] font-mono text-[calc(var(--type-help)*var(--app-text-scale,1))] leading-relaxed focus:outline-none resize-none"
                   value={htmlString}
                   onChange={e => setHtmlString(e.target.value)}
                   spellCheck={false}

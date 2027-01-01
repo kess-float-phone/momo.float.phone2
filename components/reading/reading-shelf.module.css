@@ -38,9 +38,9 @@
   --ui-hairline: #e5ddd2;
   --system-header: transparent;
   --c-header-bg: transparent;
-  --art-title: calc(20px * var(--app-text-scale, 1));
-  --art-body: calc(15px * var(--app-text-scale, 1));
-  --art-small: calc(12px * var(--app-text-scale, 1));
+  --art-title: calc(var(--type-large) * var(--app-text-scale, 1));
+  --art-body: calc(var(--type-body) * var(--app-text-scale, 1));
+  --art-small: calc(var(--type-help) * var(--app-text-scale, 1));
 }
 :where([data-float-theme="dark"][data-float-dark="app"]) .shelf {
   --reading-wall-art: url("/art/reading/shelf-dark.webp");
@@ -163,7 +163,7 @@
   outline: 0;
   background: none;
   color: var(--ink);
-  font: var(--float-weight, 400) calc(13.5px * var(--app-text-scale, 1)) var(--face);
+  font: var(--float-weight, 400) calc(var(--type-help) * var(--app-text-scale, 1)) var(--face);
   letter-spacing: .03em;
 }
 .search input::placeholder { color: var(--ink-soft); opacity: 1; }
@@ -368,7 +368,7 @@
 :where([data-float-theme="dark"][data-float-dark="app"]) .recentBody div > span:nth-child(2) { font-family: var(--face); color: var(--ink); }
 :where([data-float-theme="dark"][data-float-dark="app"]) .progress > span:last-child { color: var(--ink); -webkit-text-stroke: .2px currentColor; }
 :where([data-float-theme="dark"][data-float-dark="app"]) .pill > span { padding-inline: 13px 7px; font-size: calc(var(--type-help) * var(--app-text-scale, 1)); }
-:where([data-float-theme="dark"][data-float-dark="app"]) .search input { font-size: calc(13.2px * var(--app-text-scale, 1)); }
+:where([data-float-theme="dark"][data-float-dark="app"]) .search input { font-size: calc(var(--type-help) * var(--app-text-scale, 1)); }
 :where([data-float-theme="dark"][data-float-dark="app"]) .shelf .page :global(.page-header .page-title) { font-size: calc(var(--text-page) * var(--app-text-scale, 1)); line-height: 1.42; }
 :where([data-float-theme="dark"][data-float-dark="app"]) .recentBody { gap: 24px; }
 :where([data-float-theme="dark"][data-float-dark="app"]) .shelf :is(:global(.page-header .page-title), .recentBody strong) { -webkit-text-stroke: .1px currentColor; }

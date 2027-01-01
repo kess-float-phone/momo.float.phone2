@@ -53,7 +53,7 @@ test("原本每一條禁止都還在，群聊和圍觀群都送到", async () =>
   assert.ok(rows.length >= 38);
   for (const watch of [false, true]) {
     const text = await sent([["在幹嘛"]], { watch });
-    for (const { rule, keys } of rows) for (const key of keys.map(item => GROUP_KEYS[item] ?? item)) assert.ok(key === "說完就停" ? text.includes(key) : times(text, key) === 1, `${watch ? "圍觀" : "群聊"} ${rule}「${key}」`);
+    for (const { rule, keys } of rows) for (const key of keys.map(item => GROUP_KEYS[item] ?? item)) assert.equal(times(text, key), 1, `${watch ? "圍觀" : "群聊"} ${rule}「${key}」`);
     for (const part of [PLAIN_TALK_RULE, TONE_RULE, alive.GROUP_OPEN_UP_RULES, PRIVATE_LENGTH_LINE]) assert.equal(times(text, part), 1, part.slice(0, 20));
     assert.match(text, /不要生硬做作/); assert.match(text, /幽默或嚴肅[^\n]*不要每個人都在搞笑接梗/); assert.match(text, /不要用全知視角/);
     // 忙、要走說過一次：群聊由關心那段講，圍觀群沒有那段就留在每輪那條

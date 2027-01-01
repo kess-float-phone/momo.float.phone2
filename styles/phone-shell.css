@@ -1542,7 +1542,7 @@
 .error-settings-link {
   position: relative;
   margin-left: 6px;
-  padding: 0;
+  padding: 0 0 2px; /* 字身偏低，下面多留一點才在正中間 */
   border: 0;
   background: none;
   color: inherit;

@@ -27,9 +27,9 @@
 /* 角色編輯頁的「筆跡與簽名」（components/character/signature-field.tsx） */
 .signature-field { padding: 8px 16px 14px; color: var(--c-text-title); }
 .signature-field-row { display: flex; align-items: center; gap: 14px; min-height: 44px; }
-.signature-field-label { flex: none; color: var(--c-text); font-size: calc(14px * var(--app-text-scale, 1)); }
+.signature-field-label { flex: none; color: var(--c-text); font-size: calc(var(--type-help) * var(--app-text-scale, 1)); }
 .signature-field-actions { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 2px; }
-.signature-field button:not(.ui-btn) { min-width: 44px; min-height: 44px; padding: 0 10px; color: var(--c-text); font-size: calc(14px * var(--app-text-scale, 1)); }
+.signature-field button:not(.ui-btn) { min-width: 44px; min-height: 44px; padding: 0 10px; color: var(--c-text); font-size: calc(var(--type-help) * var(--app-text-scale, 1)); }
 .signature-field button:not(.ui-btn):disabled { opacity: .55; }
 .signature-field .signature-field-hand { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: flex-end; gap: 4px; padding-right: 4px; }
 .signature-field-hand > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -41,12 +41,12 @@
   padding: 10px 0;
   overflow: hidden;
 }
-.signature-field-note { margin: 0; color: var(--c-text); font-size: calc(12px * var(--app-text-scale, 1)); line-height: 1.5; text-align: center; }
+.signature-field-note { margin: 0; color: var(--c-text); font-size: calc(var(--type-help) * var(--app-text-scale, 1)); line-height: 1.5; text-align: center; }
 
 /* 挑筆跡的面板（components/character/handwriting-sheet.tsx）；玻璃、字色跟角色 App 其他面板同一套 */
 .hand-sheet-item { display: flex; align-items: center; border-bottom: 1px solid var(--ui-hairline); }
 .hand-sheet-item > [role="radio"] { flex: 1; min-width: 0; display: block; padding: 11px 4px 12px; color: var(--c-text-title); text-align: left; }
-.hand-sheet-meta { display: flex; align-items: center; gap: 8px; min-height: 18px; color: var(--c-text); font-size: calc(12px * var(--app-text-scale, 1)); line-height: 1.5; }
+.hand-sheet-meta { display: flex; align-items: center; gap: 8px; min-height: 18px; color: var(--c-text); font-size: calc(var(--type-help) * var(--app-text-scale, 1)); line-height: 1.5; }
 .hand-sheet-meta > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hand-sheet-meta > small { flex: none; font-size: inherit; opacity: .8; }
 .hand-sheet-meta > svg { flex: none; margin-left: auto; color: var(--c-text-title); }
@@ -55,8 +55,8 @@
 .hand-sheet-sample > strong { max-width: 100%; overflow: hidden; font-size: calc(23px * var(--app-text-scale, 1)); font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
 .hand-sheet-sample > span { font-size: calc(17px * var(--app-text-scale, 1)); }
 .hand-sheet-remove { flex: none; display: grid; place-items: center; width: 44px; height: 44px; color: var(--c-text); }
-.hand-sheet-import { display: block; width: 100%; min-height: 44px; margin-top: 12px; border: 1px solid var(--cs-edge); border-radius: 12px; color: var(--c-text-title); font-size: calc(14px * var(--app-text-scale, 1)); }
+.hand-sheet-import { display: block; width: 100%; min-height: 44px; margin-top: 12px; border: 1px solid var(--cs-edge); border-radius: 12px; color: var(--c-text-title); font-size: calc(var(--type-body) * var(--app-text-scale, 1)); }
 .hand-sheet-import:disabled { opacity: .55; }
-.hand-sheet-note { margin: 8px 0 0; color: var(--c-text); font-size: calc(12px * var(--app-text-scale, 1)); line-height: 1.5; text-align: center; }
+.hand-sheet-note { margin: 8px 0 0; color: var(--c-text); font-size: calc(var(--type-help) * var(--app-text-scale, 1)); line-height: 1.5; text-align: center; }
 [data-ui-motion="off"] .hand-sheet-sample { transition: none; }
 @media (prefers-reduced-motion: reduce) { .hand-sheet-sample { transition: none; } }

@@ -1718,10 +1718,6 @@ export function ToolboxSettings() {
                             {editMcp.url.trim() && (
                                 <>
                                     <div className="modal-footer !p-0 mt-3">
-                                        <button className="ui-btn ui-btn-primary" onClick={() => handleDiscover(editMcp)}
-                                            disabled={isDiscovering || !editMcp.url.trim()}>
-                                            <Search size={14} /> {isDiscovering ? "發現中…" : "發現工具"}
-                                        </button>
                                         <button className="ui-btn ui-btn-outline" onClick={async () => {
                                             setIsAuthorizing(true);
                                             const targetMcp = cloneJson(editMcp);
@@ -1758,6 +1754,10 @@ export function ToolboxSettings() {
                                             }
                                         }} disabled={isAuthorizing || !editMcp.url.trim()}>
                                             {isAuthorizing ? "授權中…" : "OAuth 授權"}
+                                        </button>
+                                        <button className="ui-btn ui-btn-primary" onClick={() => handleDiscover(editMcp)}
+                                            disabled={isDiscovering || !editMcp.url.trim()}>
+                                            <Search size={14} /> {isDiscovering ? "發現中…" : "發現工具"}
                                         </button>
                                     </div>
                                     {editMcp.accessToken && <span className="menu-desc text-[var(--c-icon-green)]">✓ 已設定 Token</span>}

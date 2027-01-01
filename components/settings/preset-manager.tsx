@@ -1258,7 +1258,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                                                 className="ui-collapsible-header flex justify-between items-center select-none"
                                                 data-open={paramsOpen}
                                             >
-                                                <span className="menu-label ts-13">生成參數</span>
+                                                <span className="menu-label">生成參數</span>
                                                 <div className="generation-parameter-header-actions">
                                                     <button
                                                         type="button"

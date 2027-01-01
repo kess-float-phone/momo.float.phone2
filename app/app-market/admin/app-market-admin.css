@@ -30,7 +30,7 @@
 }
 
 .ama-header strong {
-  font-size: 24px;
+  font-size: var(--type-number);
   font-weight: 850;
 }
 
@@ -72,7 +72,7 @@
   padding: 0 12px;
   color: #17212b;
   background: #ffffff;
-  font-size: 14px;
+  font-size: var(--type-body);
   outline: none;
 }
 
@@ -96,7 +96,7 @@
   border-radius: 12px;
   color: #ffffff;
   background: #17212b;
-  font-size: 14px;
+  font-size: var(--type-body);
   font-weight: 800;
 }
 
@@ -177,7 +177,7 @@
   display: grid;
   place-items: center;
   color: rgba(23, 33, 43, 0.48);
-  font-size: 14px;
+  font-size: var(--type-body);
 }
 
 .ama-item {
@@ -227,7 +227,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 16px;
+  font-size: var(--type-title);
   font-weight: 850;
 }
 
@@ -237,7 +237,7 @@
   border-radius: 999px;
   color: #8a5a00;
   background: rgba(245, 158, 11, 0.14);
-  font-size: 12px;
+  font-size: var(--type-help);
   font-weight: 850;
 }
 
@@ -263,7 +263,7 @@
   display: block;
   margin-top: 5px;
   color: rgba(23, 33, 43, 0.48);
-  font-size: 12px;
+  font-size: var(--type-help);
 }
 
 .ama-permissions {
