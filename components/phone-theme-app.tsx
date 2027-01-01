@@ -1186,7 +1186,7 @@ function PalettePresetPage({
       <div className="flex items-center gap-2 mt-4">
         <button
           type="button"
-          className="inline-flex h-11 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-[20px] border border-black/10 bg-white px-4 text-xs text-gray-800 shadow-sm transition-all hover:bg-gray-50 hover:shadow-md active:scale-95 focus:outline-none"
+          className="ui-btn ui-btn-outline flex-1"
           onClick={() => { if (customCount) setConfirmReset(true); else handleReset(); }}
         >
           <RotateCcw size={15} strokeWidth={1.8} />
@@ -1194,7 +1194,7 @@ function PalettePresetPage({
         </button>
         <button
           type="button"
-          className="inline-flex h-11 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-[20px] bg-black px-4 text-xs text-white shadow-sm transition-all hover:bg-gray-800 hover:shadow-md active:scale-95 focus:outline-none"
+          className="ui-btn ui-btn-primary flex-1"
           onClick={handleApplyAll}
         >
           <PaintBucket size={15} strokeWidth={1.8} />
@@ -1374,7 +1374,7 @@ function TextScalePage({
           <div className="mb-2 flex justify-end">
             <button
               type="button"
-              className="inline-flex h-8 items-center justify-center gap-1 rounded-full border border-black/10 bg-white/70 px-3 ts-11 text-[var(--c-text)] shadow-sm transition-all hover:bg-white active:scale-95 focus:outline-none"
+              className="ui-btn ui-btn-outline ui-btn-small"
               onClick={() => setConfirmFontClear(true)}
               title="清除上傳字型"
             >
@@ -1800,7 +1800,7 @@ function IconSkinPage({
       {(Object.keys(activeSkins).length > 0 || draft.dockSkinAssetId) && (
         <button
           type="button"
-          className="inline-flex h-10 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-[20px] border border-black/10 bg-white px-4 text-xs text-gray-800 shadow-sm transition-all hover:bg-gray-50 hover:shadow-md active:scale-95 focus:outline-none"
+          className="ui-btn ui-btn-outline w-full"
           onClick={() => setConfirmResetAll(true)}
         >
           <RotateCcw size={15} strokeWidth={1.8} />
@@ -2121,7 +2121,7 @@ function WidgetManagerPage({
       <div className="flex flex-col gap-4">
         <div className="flex flex-col items-center justify-center pt-2 pb-4 border-b border-black/5">
           <button
-             className={`px-6 py-2.5 rounded-[20px] text-sm shadow-sm transition-all focus:outline-none ${(showStudio && !editingTemplate) ? 'bg-gray-200 text-gray-700 hover:bg-gray-300' : 'bg-black text-white hover:bg-gray-800 hover:shadow-md active:scale-95'}`}
+             className={`ui-btn ${(showStudio && !editingTemplate) ? 'ui-btn-outline' : 'ui-btn-primary'}`}
              onClick={() => {
                if (showStudio && !editingTemplate) {
                  setShowStudio(false);

@@ -1585,12 +1585,13 @@
   position: relative; height: auto; min-height: var(--btn-large); font-size: calc(var(--text-button) * var(--app-text-scale, 1)); letter-spacing: .06em;
 }
 .story-app-shell.story-app-shell :is(.story-tail-editor-footer, .story-dialog > footer) button { min-height: var(--btn-small); }
-.story-app-shell.story-app-shell :is(.story-tail-editor-footer, .story-dialog > footer) button::after { content: ""; position: absolute; inset: calc((var(--btn-small) - var(--tap)) / 2) 0; }
+.story-app-shell.story-app-shell :is(.story-tail-editor-footer, .story-dialog > footer) button::after { content: ""; position: absolute; inset: calc((var(--btn-small) - var(--tap)) / 2 - 1px) 0; }
 .story-app-shell .story-wallpaper-main > button { align-self: center; padding: 0 28px; }
 .story-app-shell .story-font-actions { display: flex; }
 .story-app-shell .story-font-actions button { padding: 0 20px; }
-.story-app-shell .story-css-actions { justify-content: flex-end; }
-.story-app-shell .story-css-actions > .story-settings-primary { flex: 0 0 auto; padding: 0 30px; }
+.story-app-shell .story-css-actions { gap: 6px; }
+.story-app-shell .story-css-actions > button { flex: 1 0 auto; padding: 0 8px; }
+.story-app-shell .story-css-actions > button:has(> svg) { flex: 0 0 44px; }
 .story-app-shell .story-theme-row i { border: 1px solid var(--story-line); }
 .story-app-shell .story-css-box { background: transparent; border-radius: 14px; }
 
