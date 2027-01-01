@@ -29,16 +29,17 @@ export function getDwellingImageAvailability(characterId?: string): DwellingImag
 
 // ── Room image generation ─────────────────────
 
-/** 統一風格字尾：保證各房間圖色調一致、匹配棲所暗色 UI */
-const DWELLING_IMAGE_STYLE_SUFFIX =
-    "電影感室內空間攝影，廣角鏡頭拍攝整個房間，低照度暗調，光影層次豐富，氛圍沉靜高階，構圖簡潔乾淨，畫面中沒有任何人物、動物和文字，真實材質細節";
+/** 描述裡寫了時段或光線就照它，畫面不一律壓暗；字看得清楚靠畫面上的遮罩 */
+const SAYS_LIGHT = /清晨|凌晨|早晨|早上|晨光|上午|中午|正午|午後|下午|傍晚|黃昏|夕陽|夜|晚上|月光|日光|陽光|天光|逆光|燭光|燈光|爐火|亮著|開著燈|關著燈|昏暗|幽暗|陰天|雨天|光線/;
+const styleSuffix = (light: string): string =>
+    `電影感室內空間攝影，廣角鏡頭拍攝整個房間，${light}，光影層次豐富，氛圍沉靜有質感，構圖簡潔乾淨，畫面中沒有任何人物、動物和文字，真實材質細節`;
 
-function buildRoomImagePrompt(room: DwellingRoom): string {
+export function buildRoomImagePrompt(room: DwellingRoom): string {
     const labels = (room.furniture || []).map(f => f.label).filter(Boolean);
     const base = room.imagePrompt?.trim()
         || `${room.name}的室內場景，${labels.join("、")}自然分佈在畫面中`;
     const mustLine = labels.length
-        ? `畫面中必須同時出現以下傢俱，缺一不可：${labels.join("、")}；採用能看到整個房間的廣角視角，禁止只拍某件傢俱的區域性特寫。`
+        ? `畫面中必須同時出現以下家具，缺一不可：${labels.join("、")}；採用能看到整個房間的廣角視角，禁止只拍某件家具的局部特寫。`
         : "";
     const details = (room.furniture || [])
         .map(f => {
@@ -50,7 +51,7 @@ function buildRoomImagePrompt(room: DwellingRoom): string {
     const detailLine = details
         ? `畫面細節參考（從中挑選有畫面感的自然呈現，小物件只需模糊暗示，畫面中不要出現任何可讀的文字、字母或數字）：${details}。`
         : "";
-    return `${base}。${mustLine}${detailLine}${DWELLING_IMAGE_STYLE_SUFFIX}`;
+    return `${base}。${mustLine}${detailLine}${styleSuffix(SAYS_LIGHT.test(room.imagePrompt ?? "") ? "時段和光線照前面的描述" : "自然柔和的室內光")}`;
 }
 
 export type DwellingRoomImageResult = { assetId: string | null; error?: string };

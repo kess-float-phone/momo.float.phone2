@@ -103,3 +103,16 @@ test("存著的舊預設跟現在的出廠差幾個字：格式說明裡照樣�
   assert.ok(card.includes("被冒犯") && user.includes("被冒犯"));
   assert.ok(!format.includes("被冒犯") && format.includes("照阿澈的分寸說話") && format.includes("我改過這行。") && format.includes("在私聊裡拉黑"));
 });
+
+test("跑幾次都一樣：接在原句後面的那幾句只會有一份", async () => {
+  for (const text of [...factory, ...WORDING.map(([from]) => from)]) assert.equal(reword(reword(text)), reword(text), text.slice(0, 40));
+  const count = (text: string, part: string) => text.split(part).length - 1;
+  const message = [{ role: "system", content: currentPresetText("chat_output_format", createBuiltinPreset().prompts.find(p => p.identifier === "chat_output_format")!.content).replaceAll("{{char}}", names.char).replaceAll("{{user}}", names.user) }];
+  for (let i = 0; i < 3; i++) {
+    tidyWording(message as never, names);
+    for (const part of ["先分清真實照片和表情包／梗圖", "不用像核對清單一樣"]) assert.equal(count(message[0].content, part), 1, `第 ${i + 1} 次：${part}`);
+  }
+  const { sid } = newChar({ name: "周遠" }), session = chat.loadChatSessions().find(item => item.id === sid)!;
+  const sent = (await buildChatPromptMessages(session, [] as never, { appTags: ["chat", "text"], noLiveLocation: true } as never)).llmMessages.map(m => String(m.content)).join("\n");
+  assert.equal(count(sent, "先分清真實照片和表情包／梗圖"), 1);
+});

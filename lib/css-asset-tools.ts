@@ -763,6 +763,7 @@ export async function createCssAssetFromGeneratedImage(args: {
         characterId: args.characterId,
         useReferenceImage: args.useReferenceImage === true,
         settings: { ...settings, enabled: true, extraPrompt: "" },
+        plain: true,
     });
     if (!result) {
         return { name: "生成影像素材", success: false, error: `「${getImageGenerationLabel(settings)}」還沒填 ${getMissingImageGenerationFields(settings).join("、")}，到「影像生成 API」補上。` };

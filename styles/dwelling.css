@@ -8,6 +8,9 @@
   --dw-ink: #f0eee8;
   --dw-dim: rgba(240, 238, 232, 0.45);
   --dw-faint: rgba(240, 238, 232, 0.3);
+  /* 壓在房間圖上的小字：白天的房間圖很亮，遮罩加深，字也要夠清楚 */
+  --dw-over: rgba(240, 238, 232, 0.72);
+  --dw-mask: rgba(8, 8, 11, 0.8);
   --dw-ghost: rgba(255, 255, 255, 0.14);
   --dw-line: rgba(255, 255, 255, 0.22);
   --dw-line-strong: rgba(255, 255, 255, 0.45);
@@ -83,7 +86,7 @@
   font-weight: 400;
   letter-spacing: 0.04em;
   text-indent: 0;
-  color: var(--dw-faint);
+  color: var(--dw-over);
   margin-top: 4px;
   white-space: normal;
 }
@@ -99,7 +102,7 @@
   flex-shrink: 0;
   position: relative;
   z-index: 18;
-  background: rgba(10, 10, 13, 0.42);
+  background: var(--dw-mask);
   -webkit-backdrop-filter: blur(16px);
   backdrop-filter: blur(16px);
 }
@@ -109,7 +112,7 @@
   padding: 11px 14px 9px;
   border: 1px solid transparent;
   background: transparent;
-  color: var(--dw-dim);
+  color: var(--dw-over);
   font-family: var(--dw-serif);
   font-size: calc(12.5px*var(--app-text-scale,1));
   letter-spacing: 3px;
@@ -123,7 +126,7 @@
   font-size: 7px;
   letter-spacing: 2px;
   text-indent: 2px;
-  opacity: 0.55;
+  opacity: 0.85;
   margin-top: 3px;
 }
 .dwelling-char-chip[data-active="true"] {
@@ -200,13 +203,13 @@
   gap: 8px;
   padding: 8px 16px;
   padding-inline-start: 18px;
-  color: var(--dw-dim);
+  color: var(--dw-over);
   font-size: calc(11.5px*var(--app-text-scale,1));
   letter-spacing: 2px;
   flex-shrink: 0;
   position: relative;
   z-index: 16;
-  background: rgba(10, 10, 13, 0.42);
+  background: var(--dw-mask);
   -webkit-backdrop-filter: blur(16px);
   backdrop-filter: blur(16px);
 }
@@ -235,7 +238,7 @@
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
   position: relative;
   z-index: 15;
-  background: rgba(10, 10, 13, 0.42);
+  background: var(--dw-mask);
   -webkit-backdrop-filter: blur(16px);
   backdrop-filter: blur(16px);
 }
@@ -245,7 +248,7 @@
   padding: 11px 12px 9px;
   background: transparent;
   border: none;
-  color: var(--dw-dim);
+  color: var(--dw-over);
   font-family: var(--dw-serif);
   font-size: calc(12.5px*var(--app-text-scale,1));
   letter-spacing: 3px;
@@ -259,7 +262,7 @@
   font-size: 7px;
   letter-spacing: 2px;
   text-indent: 2px;
-  opacity: 0.55;
+  opacity: 0.85;
   margin-top: 3px;
 }
 .dwelling-room-tab[data-active="true"] {
@@ -282,7 +285,7 @@
   background: transparent;
   border: 1px solid var(--dw-line);
   border-radius: 50%;
-  color: var(--dw-dim);
+  color: var(--dw-over);
   cursor: pointer;
   padding: 0;
 }
@@ -358,8 +361,8 @@
 }
 .dw2-scrim-bottom {
   position: absolute; left: 0; right: 0; bottom: 0;
-  height: 30%;
-  background: linear-gradient(180deg, transparent, rgba(6, 6, 9, 0.92) 78%);
+  height: 38%;
+  background: linear-gradient(180deg, transparent, rgba(6, 6, 9, 0.78) 40%, rgba(6, 6, 9, 0.92) 78%);
   pointer-events: none;
 }
 
@@ -476,7 +479,7 @@
   width: 12px; height: 12px;
   border-radius: 50%;
   border: 1px solid rgba(255, 255, 255, 0.75);
-  background: rgba(0, 0, 0, 0.3);
+  background: rgba(6, 6, 9, 0.66);
   box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.05), 0 0 18px rgba(255, 255, 255, 0.2);
 }
 .dw2-pt::after {
@@ -489,17 +492,29 @@
   background: #fff;
 }
 /* 引線：從標註點水平引出一條直線，標籤在末端 */
-.dw2-hln { position: absolute; background: var(--dw-line-strong); pointer-events: none; height: 1px; width: var(--mklen, 38px); top: -0.5px; }
+.dw2-hln { position: absolute; background: rgba(255, 255, 255, 0.7); box-shadow: 0 0 3px 1px rgba(6, 6, 9, 0.5); pointer-events: none; height: 1px; width: var(--mklen, 38px); top: -0.5px; }
 .dw2-mk[data-h="right"] .dw2-hln { left: 14px; }
 .dw2-mk[data-h="left"] .dw2-hln { right: 14px; }
-.dw2-lbl { position: absolute; white-space: nowrap; cursor: pointer; top: -11px; }
+.dw2-lbl { position: absolute; white-space: nowrap; cursor: pointer; top: -11px; isolation: isolate; }
+/* 名字底下一塊柔邊的暗影，不佔位置、不擋點按 */
+.dw2-zh::before,
+.dw2-en::before {
+  content: "";
+  position: absolute;
+  inset: -6px -10px;
+  z-index: -1;
+  border-radius: 10px;
+  background: rgba(6, 6, 9, 0.7);
+  filter: blur(6px);
+  pointer-events: none;
+}
+.dw2-en::before { inset: -5px -18px -12px; background: rgba(6, 6, 9, 0.88); }
 .dw2-mk[data-h="right"] .dw2-lbl { left: calc(var(--mklen, 38px) + 20px); }
 .dw2-mk[data-h="left"] .dw2-lbl { right: calc(var(--mklen, 38px) + 20px); text-align: right; }
 .dw2-zh {
   display: flex;
   align-items: baseline;
   position: relative;
-  z-index: 2;
   color: var(--dw-ink);
   font-size: calc(14px*var(--app-text-scale,1));
   letter-spacing: 2.5px;
@@ -516,15 +531,14 @@
   flex-shrink: 0;
   font-style: normal;
   font-size: 9.5px;
-  color: var(--dw-red);
+  color: var(--dw-over);
   margin-left: 6px;
   font-family: var(--dw-latin);
 }
 .dw2-en {
   position: absolute;
   top: 13px;
-  z-index: 1;
-  color: var(--dw-ghost);
+  color: var(--dw-over);
   font-family: var(--dw-latin);
   font-size: 14px;
   letter-spacing: 4px;
@@ -559,7 +573,7 @@
   margin-top: 11px;
 }
 .dw2-time {
-  color: var(--dw-faint);
+  color: var(--dw-over);
   font-family: var(--dw-latin);
   font-size: 9px;
   letter-spacing: 3px;
@@ -571,8 +585,8 @@
   width: 29px; height: 29px;
   border-radius: 50%;
   border: 1px solid var(--dw-line);
-  background: rgba(0, 0, 0, 0.3);
-  color: rgba(255, 255, 255, 0.55);
+  background: rgba(6, 6, 9, 0.6);
+  color: var(--dw-over);
   font-size: 11px;
   display: flex;
   align-items: center;

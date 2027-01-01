@@ -9,7 +9,7 @@ import {
   resolveGlobalImageBindingId,
 } from "./image-generation-binding";
 import { GOOGLE_NATIVE_BASE_URL, buildGoogleImageRequest, isGoogleImageBaseUrl, parseGoogleImageResponse, usesGoogleNativeImage } from "./google-image-api";
-import { buildPhotoPrompt, maxReferenceImages, resolvePhotoCast, type PhotoCast } from "./image-photo-cast";
+import { buildPhotoPrompt, describeForImage, detectPhotoShot, maxReferenceImages, resolvePhotoCast, type PhotoCast, type PhotoPerson } from "./image-photo-cast";
 import { loadCharacters } from "./character-storage";
 import { explainProviderError } from "./provider-error-text";
 import JSZip from "jszip";
@@ -858,6 +858,10 @@ export async function generateImageFromConfiguredApi(params: {
   useReferenceImage?: boolean;
   settings?: ImageGenerationSettings;
   signal?: AbortSignal;
+  /** 只照這段字認誰入鏡，認不出就誰都不帶（日記：後面接的標題不算數） */
+  castFrom?: string;
+  /** 不是照片（助手做的素材）：不加手機照片的拍法，描述照原文 */
+  plain?: boolean;
 }): Promise<ImageGenerationResult | null> {
   const blocked = savingBlocked();
   if (blocked) throw new Error(blocked);
@@ -878,20 +882,31 @@ function resolveImageCast(params: {
   characterId?: string;
   appId?: string;
   useReferenceImage?: boolean;
-}): { cast: PhotoCast; nameOf: (id: string) => string } {
+  castFrom?: string;
+}): { cast: PhotoCast; nameOf: (id: string) => string; people: PhotoPerson[] } {
   const { characterId, appId } = params;
   const unnamed: PhotoCast = { kind: "unnamed", subjects: characterId ? [characterId] : [] };
   // 棲所只畫沒有人的房間，角色長相不送；沒有指定角色也不用參考圖的（素材、頭像）照描述畫就好
-  if (appId === "dwelling") return { cast: { kind: "unnamed", subjects: [] }, nameOf: () => "" };
-  if ((!characterId && !params.useReferenceImage)) return { cast: unnamed, nameOf: () => "" };
-  const user = resolveUserIdentity(characterId, appId);
-  // 使用者沒有參考圖設定：認得出她入鏡，只是為了不帶錯別人的
-  const userId = user ? `user:${user.id}` : undefined;
-  const people = loadCharacters().map(({ id, name }) => ({ id, name: name || "" }));
-  if (user && userId) people.push({ id: userId, name: user.name || "" });
-  const cast = resolvePhotoCast({ description: params.description, people, senderId: characterId, userId, useReferenceImage: params.useReferenceImage });
-  return { cast, nameOf: id => people.find(person => person.id === id)?.name.trim() || "" };
+  if (appId === "dwelling") return { cast: { kind: "unnamed", subjects: [] }, nameOf: () => "", people: [] };
+  if ((!characterId && !params.useReferenceImage)) return { cast: unnamed, nameOf: () => "", people: [] };
+  const { people, userId } = photoPeople(characterId, appId);
+  const strict = params.castFrom !== undefined;
+  let cast = resolvePhotoCast({ description: params.castFrom ?? params.description, people, senderId: characterId, userId, useReferenceImage: !strict && params.useReferenceImage });
+  if (strict && cast.kind === "unnamed") cast = { kind: "unnamed", subjects: [] };
+  return { cast, nameOf: id => people.find(person => person.id === id)?.name.trim() || "", people };
 }
+
+/** 照片裡可能寫到的人：所有角色和她。她沒有參考圖設定，認得出她入鏡只是為了不帶錯別人的 */
+export function photoPeople(characterId?: string, appId?: string): { people: PhotoPerson[]; userId?: string } {
+  const user = resolveUserIdentity(characterId, appId);
+  const userId = user ? `user:${user.id}` : undefined;
+  const people: PhotoPerson[] = loadCharacters().map(({ id, name }) => ({ id, name: name || "" }));
+  if (user && userId) people.push({ id: userId, name: user.name || "" });
+  return { people, userId };
+}
+
+/** 沒有人的照片也加手機實拍的地方；自裝 App、棲所照原文 */
+const PHONE_PHOTO_APPS = new Set(["chat", "group_chat", "moments", "diary"]);
 
 async function runImageGeneration(
   params: Omit<Parameters<typeof generateImageFromConfiguredApi>[0], "settings">,
@@ -899,10 +914,11 @@ async function runImageGeneration(
 ): Promise<ImageGenerationResult | null> {
   if (!settings.enabled) return null;
 
-  const description = params.description.trim();
-  if (!description) return null;
+  const original = params.description.trim();
+  if (!original) return null;
 
-  const { cast, nameOf } = resolveImageCast({ ...params, description });
+  const { cast, nameOf, people } = resolveImageCast({ ...params, description: original });
+  const description = params.plain ? original : describeForImage(original, cast, people);
   // 只有一個人、又是照舊用發圖者時不加名字，跟以前送的一樣
   const featureName = (id: string) => cast.kind === "named" ? nameOf(id) || undefined : undefined;
 
@@ -976,8 +992,9 @@ async function runImageGeneration(
       const text = settings.characterReferences?.[id]?.featurePrompt?.trim();
       return text ? [{ name: featureName(id), text }] : [];
     }),
-    photographerName: cast.photographerId && nameOf(cast.photographerId),
     peopleInFrame: cast.kind === "named",
+    shot: detectPhotoShot(params.castFrom ?? original, cast, params.characterId),
+    style: params.plain ? "none" : PHONE_PHOTO_APPS.has(params.appId ?? "") ? "objects" : "people",
   });
 
   const send = openaiSettings.requestMode === "direct" ? generateImageDirect : generateImageViaServerOrProxy;

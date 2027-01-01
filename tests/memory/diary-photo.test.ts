@@ -6,7 +6,7 @@ import { XIA, setupHer } from "./helpers/her-setup";
 import { previewDiaryEntryPromptPayload } from "../../lib/diary-entry-engine";
 import { deleteDiaryEntry, loadDiaryEntries, normalizeDiaryEntry, saveDiaryEntries, setDiaryEntryPhoto } from "../../lib/diary-entry-storage";
 import type { DiaryEntry } from "../../lib/diary-entry-types";
-import { buildDiaryPhotoPrompt, isDiaryImageReady } from "../../lib/diary-photo";
+import { buildDiaryPhotoPrompt, isDiaryImageReady, pickDiarySubject } from "../../lib/diary-photo";
 import { DATA_MODULES } from "../../lib/data-management/modules";
 import { formatDiaryEntryContext } from "../../lib/diary-entry-utils";
 import { kvGet, kvSet } from "../../lib/kv-db";
@@ -74,13 +74,14 @@ test("備份：日記和照片所在的素材庫都在備份範圍裡", () => {
     assert.ok(sources.some(source => source.type === "indexeddb" && source.dbName === "ai_phone_theme_db_v1"));
 });
 
-test("畫面描述：角色寫了畫面就用那個，沒有就用這一篇的內容", () => {
+test("畫面描述：角色寫了畫面就用那個；沒有就送標題、天氣、氣氛，正文只挑一個明確的地點或物件", () => {
     const drawn = buildDiaryPhotoPrompt(make("a", { blocks: [{ type: "paragraph", text: "很多字" }, { type: "image", description: "橋下的水面", caption: "第三座橋" }] }));
     assert.match(drawn, /^橋下的水面。第三座橋。/);
     assert.ok(!drawn.includes("很多字"));
     const plain = buildDiaryPhotoPrompt(make("a", { body: "河".repeat(900) }));
     assert.match(plain, /河堤.*晴.*平靜/);
-    assert.ok(plain.length < 460);
+    assert.ok(!plain.includes("河河") && !plain.includes("畫面主體"));
+    for (const [body, subject] of [["早上去了海邊，風很大。", "海邊"], ["在咖啡店坐到打烊。", "咖啡店"], ["沒去公園，在家抱著貓。", "貓"], ["想去海邊。", ""], ["先去超市，再去公園。", ""], ["泡了咖啡，看晚霞。", ""], ["今天什麼都沒做。", ""]]) assert.equal(pickDiarySubject(body), subject, body);
     assert.equal(isDiaryImageReady(XIA), false, "沒設定生圖");
 });
 
