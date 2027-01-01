@@ -17,6 +17,7 @@ import { talkedNote } from "./memory-talked";
 import { dayNote } from "./date-anchors";
 import { HOW_KNOWN_RULE, currentContent, howKnownNote } from "./memory-how-known";
 import { sentNoteOf } from "./memory-sent-notes";
+import { QUOTE_RULE } from "./memory-said";
 import { FADED_NOTE, FADED_RULE, gistOf, isFaded, roughAge } from "./memory-lifelike";
 import { quietFor } from "./rested-text";
 import { formerNamesIn } from "./former-names";
@@ -103,12 +104,12 @@ export function formatLongTermMemories(memories: MemoryEntry[], options: { now?:
         // 事件盒帶標題；每條帶日期（相對＋絕對），讓角色知道是多久以前的事
         const label = isBox(entry) ? `事件：${boxTitle(entry)}` : memoryCategoryLabel(entry.category);
         // 很久以前的小事只剩大概：不寫確切日期，也不附算好的日子
-        if (isFaded(entry)) return `${label ? `[${label}] ` : ""}${roughAge(entry, now)} ${gistOf(content)}${howKnownNote(entry)}${FADED_NOTE}${sentNoteOf(entry)?.text ?? ""}`;
+        if (isFaded(entry)) return `${label ? `[${label}] ` : ""}${roughAge(entry, now)} ${gistOf(content)}${howKnownNote(entry)}${FADED_NOTE}${sentNoteOf(entry)?.text ?? ""}${sentNoteOf(entry)?.quote ?? ""}`;
         const date = memoryDateLabel(entry, now, timeZone);
         const head = [label ? `[${label}]` : "", date].filter(Boolean).join(" ");
         // 記憶裡的「明天」是記下那天的明天：附上真正的日期，免得每天都當成明天。盒是好幾天整合的，不附
         const days = isBox(entry) || entry.metadata?.origin === "import" ? "" : dayNote(currentContent(entry), new Date(memoryEventIso(entry)), new Date(now), timeZone || getSystemTimeZone());
-        return `${head ? `${head} ` : ""}${content}${howKnownNote(entry)}${days}${options.talked === false || isBox(entry) ? "" : talkedNote(entry, timeZone || getSystemTimeZone(), iso => dayLabel(zonedYmd(Date.parse(iso), timeZone), zonedYmd(now, timeZone)))}${sentNoteOf(entry)?.text ?? ""}`;
+        return `${head ? `${head} ` : ""}${content}${howKnownNote(entry)}${days}${options.talked === false || isBox(entry) ? "" : talkedNote(entry, timeZone || getSystemTimeZone(), iso => dayLabel(zonedYmd(Date.parse(iso), timeZone), zonedYmd(now, timeZone)))}${sentNoteOf(entry)?.text ?? ""}${sentNoteOf(entry)?.quote ?? ""}`;
     };
     const lines: string[] = [];
     for (const group of groupRecalledMemories(memories, timeZone || getSystemTimeZone())) {
@@ -120,6 +121,7 @@ export function formatLongTermMemories(memories: MemoryEntry[], options: { now?:
         }
     }
     const renamed = renamedNote(lines, memories[0].characterId);
+    if (memories.some(entry => sentNoteOf(entry)?.quote)) lines.push(QUOTE_RULE);
     if (memories.some(howKnownNote)) lines.push(HOW_KNOWN_RULE);
     if (lines.some(text => text.includes(FADED_NOTE))) lines.push(FADED_RULE);
     return [...lines, ...renamed].join("\n");

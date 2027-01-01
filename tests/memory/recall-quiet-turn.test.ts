@@ -72,7 +72,7 @@ test("剛約好的事排前面；便利貼和核心記憶照舊、不占這 3 �
 
 test("短句在回約定：拿前一句去找，找得到那件事", async () => {
     const { id } = newChar(); await fill(id);
-    await put(id, "cat", "小滿說她對貓毛過敏", { tags: ["貓毛"], createdAt: new Date(Date.now() - 300 * DAY).toISOString() });
+    await put(id, "cat", "小滿說貓毛會沾滿她的黑外套", { tags: ["貓毛"], createdAt: new Date(Date.now() - 300 * DAY).toISOString() });
     const history = talk("他：那明天帶你去有貓毛的那家店可以嗎", "她：嗯");
     assert.ok(!(await ask(id, history, false)).some(entry => entry.id === "cat"), "照原本的只看「嗯」，找不到");
     assert.ok((await ask(id, history)).some(entry => entry.id === "cat"));

@@ -76,10 +76,12 @@ test("模型照做或照抄都拿得掉：核心、常駐認知、側寫都沒�
 test("別的記憶也提到的照留；太短的話不會誤刪；沒收回時提示詞不多一個字", async () => {
     const { id } = await setup();
     await put(id, `${id}_other`, "她帶我看過她把日記藏在鞋盒裡");
-    setModel(p => kind(p) === "core" ? OLD_CORE : cog({ user_likes: ["她把日記藏在鞋盒裡"] }));
+    setModel(p => kind(p) === "core" ? OLD_CORE : cog({ user_likes: [{ text: "她把日記藏在鞋盒裡", from: ["N1", "N2"] }] }));
     await runCoreMemoryPipeline(id, "阿澈");
     assert.equal(await core(id), OLD_CORE);
-    assert.equal((await loadCognitionState(id)).user_likes[0].text, "她把日記藏在鞋盒裡");
+    // 她自己在另一塊寫過同一件事：只留她寫的那條
+    const state = await loadCognitionState(id);
+    assert.ok(state.impression.some(item => item.text === "她的日記藏在鞋盒裡")); assert.deepEqual(state.user_likes, []);
 
     assert.deepEqual(scrubRetracted("我們每晚互道晚安。她喜歡我。", ["晚安", "好喜歡你"], []).removed, []);
     assert.deepEqual(scrubRetracted("她喜歡吃火鍋。", ["我今天好想吃火鍋"], []).removed, []);

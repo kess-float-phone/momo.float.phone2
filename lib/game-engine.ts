@@ -9,7 +9,7 @@ import { buildRecentDaysSchedule } from "./group-schedule";
 import { assemblePromptPayload, type LLMMessage } from "./llm-prompt-assembler";
 import { formatCoreMemories, formatLongTermMemories } from "./memory-injector";
 import { loadMemoryConfig } from "./memory-storage";
-import { retrieveCoreMemoriesForPrompt, retrieveMemoriesForPrompt } from "./memory-service";
+import { memoriesFor } from "./memory-access";
 import { resolvePromptTimeAware } from "./prompt-time";
 import { isAiSelfCharacter } from "./real-world/prompt";
 import { resolveCharacterEra } from "./real-world/era";
@@ -153,6 +153,8 @@ export async function buildGameRolePackage(input: {
   activationContext?: string;
   /** 輕量包另外帶最近幾件事和現在時間（內建遊戲用）；自製遊戲的輕量包不變 */
   recent?: boolean;
+  /** 確定同桌只有他一位角色；沒說就當作有別人在，兩個人私下親密的不帶 */
+  alone?: boolean;
 }): Promise<GameRolePackage> {
   await nextPaint(); // 先讓「生成中」畫出來
   const before = resolveGameConfigs(input.characterId);
@@ -167,13 +169,14 @@ export async function buildGameRolePackage(input: {
     ? prepareShortTermContext(input.characterId, GAME_PROMPT_APP_ID, { userName: userNameOf(), history: [], activationOnly: true })
     : null;
 
+  const memory = memoriesFor(input.alone !== true);
   const [memories, coreMemories] = await Promise.all([
-    retrieveMemoriesForPrompt(input.characterId,
+    memory.recall(input.characterId,
       custom || recall?.wbActivationContext || before.character.persona || before.character.name,
       memConfig,
       // 呼叫端給了自己的查詢文字就照那段查；否則跟其他 App 一樣照最近幾件事逐件查
       !custom && recall?.recallEvents.length ? { events: recall.recallEvents } : undefined).catch(() => null),
-    retrieveCoreMemoriesForPrompt(input.characterId, memConfig).catch(() => null),
+    memory.core(input.characterId, memConfig).catch(() => null),
   ]);
 
   const configs = resolveGameConfigs(input.characterId);

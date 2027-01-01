@@ -14,12 +14,14 @@ import { loadApiConfigs, loadBindingConfig, resolveBinding, resolveUserIdentity 
 import { appRealWorldSection, isAiSelfCharacter } from "./real-world/prompt";
 import { getMeetMode } from "./real-world/relationship";
 import { agreedMeetingCounts, meetingInviteAllowed } from "./world-setting-priority";
-import { formatZonedPromptTimestamp, getSystemTimeZone, normalizeTimeZone } from "./character-time";
+import { formatZonedPromptTimestamp, getSystemTimeZone, hasTimeZoneDifference, normalizeTimeZone } from "./character-time";
+import { scheduleTimeZoneOf } from "./char-routine";
+import { zonedInstant } from "./letter-post";
 import { getMostRecentCharacterId } from "./recent-character";
 import { localDateString } from "./future-letters";
-import { buildCalendarScheduleMarker, loadOwnerCalendarPlans, upsertCalendarScheduleItem } from "./calendar-storage";
+import { buildCalendarScheduleMarker, loadOwnerCalendarPlans, upsertCalendarScheduleItem, zonedWallClock } from "./calendar-storage";
 import { formatIsoDate, getWeekStartIso } from "./calendar-utils";
-import { retrieveCoreMemoriesForPrompt } from "./memory-service";
+import { memoriesFor } from "./memory-access";
 import { loadMemoryConfig } from "./memory-storage";
 import { characterRestingAt } from "./proactive-timing";
 import { fillCardNames } from "./user-macro";
@@ -58,7 +60,27 @@ export type FloatInvite = {
   calendarItemId?: string;
   /** 遠距離：約的是線上一起做的事，不是實體見面 */
   online?: boolean;
+  /** 兩邊時區不同才有：date、time 是使用者那邊（her）的；日曆記他那邊（his）的。以前存的沒有，照原樣 */
+  zones?: { her: string; his: string };
 };
+
+type DayTime = { date: string; time: string };
+/** 同一刻在另一個時區是哪一天幾點 */
+function moveZone({ date, time }: DayTime, from: string, to: string): DayTime {
+  const text = formatZonedPromptTimestamp(zonedInstant(date, Number(time.slice(0, 2)) * 60 + Number(time.slice(3)), from), to);
+  return { date: text.slice(0, 10), time: text.slice(11, 16) };
+}
+/** 他那邊的日期和鐘點；兩邊同一個時區就是原本那個 */
+const hisDayTime = (invite: FloatInvite): DayTime => invite.zones ? moveZone(invite, invite.zones.her, invite.zones.his) : { date: invite.date, time: invite.time };
+/** 寫進聊天的時間：時區不同時寫明各是誰那邊的 */
+function whenText(invite: FloatInvite, userName: string, characterName: string): string {
+  const his = hisDayTime(invite);
+  return `${invite.date} ${invite.time}${invite.zones ? `（${userName}那邊；${characterName}那邊是 ${his.date} ${his.time}）` : ""}`;
+}
+const inviteNames = (characterId: string) => ({
+  userName: resolveUserIdentity(characterId, "chat")?.name?.trim() || "對方",
+  characterName: loadCharacters().find(c => c.id === characterId)?.name || "他",
+});
 
 /** 偶爾能見時，實體邀約的機率 */
 export const INVITE_IN_PERSON_CHANCE_SOMETIMES = 0.2;
@@ -107,7 +129,7 @@ export function getFloatInvite(id: string): FloatInvite | undefined {
   return loadFloatInvites().find(i => i.id === id);
 }
 
-const INVITE_DETAIL = /\n(?:💻|📍) [^\n]*・\d{4}-\d{2}-\d{2} \d{1,2}:\d{2}\s*$/u;
+const INVITE_DETAIL = /\n(?:💻|📍) [^\n]*・\d{4}-\d{2}-\d{2} \d{1,2}:\d{2}(?:（[^\n]*）)?\s*$/u;
 /**
  * 泡泡上只留他說的話，地點和時間看下面那張卡。存檔不改：角色和記憶整理照樣讀得到約了什麼。
  * 卡片找不到了（邀約紀錄已清掉）就整句照顯示，不能看不出約了什麼。
@@ -117,15 +139,25 @@ export function inviteBubbleText(content: string, inviteId: string | undefined):
   return content.replace(INVITE_DETAIL, "").trim() || content;
 }
 
-export type LiveFloatInvite = FloatInvite & { /** 答應過、但日曆上那一項已經刪掉 */ cancelled?: boolean };
+export type LiveFloatInvite = FloatInvite & {
+  /** 答應過、但日曆上那一項已經刪掉 */ cancelled?: boolean;
+  /** 時區不同時，他那邊是什麼時候 */ his?: DayTime & { name: string };
+};
 
 /** 卡片顯示用：答應之後在日曆改了時間地點或刪掉，卡片跟著變（存檔的邀約不改）。 */
 export function getLiveFloatInvite(id: string): LiveFloatInvite | undefined {
-  const invite = getFloatInvite(id);
+  const live = liveInvite(getFloatInvite(id));
+  return live?.zones ? { ...live, his: { ...hisDayTime(live), name: inviteNames(live.characterId).characterName } } : live;
+}
+function liveInvite(invite: FloatInvite | undefined): LiveFloatInvite | undefined {
   if (!invite || invite.status !== "accepted" || !invite.calendarItemId) return invite;
   const plans = loadOwnerCalendarPlans("character", invite.characterId);
   const item = plans.flatMap(plan => plan.items).find(entry => entry.id === invite.calendarItemId);
-  if (item) return { ...invite, date: item.date, time: item.startTime, place: item.location || invite.place };
+  if (item) {
+    // 日曆上是他那邊的時間，換回使用者那邊
+    const at = { date: item.date, time: item.startTime };
+    return { ...invite, ...(invite.zones ? moveZone(at, invite.zones.his, invite.zones.her) : at), place: item.location || invite.place };
+  }
   // 整份日曆都不在（例如只還原了聊天）就照原本的顯示，不說成取消
   return plans.length > 0 ? { ...invite, cancelled: true } : invite;
 }
@@ -234,18 +266,19 @@ export function acceptFloatInvite(id: string): boolean {
   const all = loadFloatInvites();
   const invite = all.find(i => i.id === id);
   if (!invite || invite.status !== "pending") return false;
-  if (invite.date < formatIsoDate(new Date())) { tell("約的那天已經過了，請他再約一次"); return false; }
+  if (invite.date < formatIsoDate(invite.zones ? zonedWallClock(new Date(), invite.zones.her) : new Date())) { tell("約的那天已經過了，請他再約一次"); return false; }
   invite.status = "accepted";
   // 行程的結束要比開始晚：23:59 的往前挪一分鐘
-  const startMinutes = Math.min(Number(invite.time.slice(0, 2)) * 60 + Number(invite.time.slice(3)), 23 * 60 + 58);
+  const his = hisDayTime(invite); // 他的日曆記他那邊的時間
+  const startMinutes = Math.min(Number(his.time.slice(0, 2)) * 60 + Number(his.time.slice(3)), 23 * 60 + 58);
   const clock = (minutes: number) => `${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}`;
   const endTime = clock(Math.min(startMinutes + 120, 23 * 60 + 59));
-  const [y, mo, d] = invite.date.split("-").map(Number);
+  const [y, mo, d] = his.date.split("-").map(Number);
   try {
     const itemId = `calendar_item_invite_${invite.id}`;
     upsertCalendarScheduleItem("character", invite.characterId, getWeekStartIso(new Date(y, mo - 1, d)), {
       id: itemId,
-      date: invite.date,
+      date: his.date,
       startTime: clock(startMinutes),
       endTime,
       location: invite.place,
@@ -261,7 +294,8 @@ export function acceptFloatInvite(id: string): boolean {
     return false;
   }
   saveFloatInvites(all);
-  pushNote(invite.characterId, `約好了：${invite.date} ${invite.time} ${invite.place}`);
+  const { userName, characterName } = inviteNames(invite.characterId);
+  pushNote(invite.characterId, `約好了：${whenText(invite, userName, characterName)} ${invite.place}`);
   return true;
 }
 
@@ -290,7 +324,7 @@ export async function inviteContextLines(characterId: string, now: Date, userNam
     if (schedule.trim()) lines.push(`你這兩週的日程（挑你有空的時段，不要和已排的事撞期）：\n${schedule}`);
   } catch { /* 日程讀不到就不帶 */ }
   try {
-    const core = await retrieveCoreMemoriesForPrompt(characterId, loadMemoryConfig());
+    const core = await memoriesFor(false).core(characterId, loadMemoryConfig());
     const pins = quietFor(characterId)(core.find(entry => entry.id.startsWith("mem_pins_"))?.content?.trim() ?? "");
     if (pins) lines.push(`${userName}最近要記得的事（例如考試、要忙的日子，挑日子時避開，也可以約在那之後）：\n${pins}`);
   } catch { /* 記憶讀不到就不帶 */ }
@@ -313,7 +347,11 @@ async function generateInvite(characterId: string, now: Date): Promise<boolean> 
     .join("\n");
   const quiet = quietFor(characterId), recentSent = quiet(recent);
 
-  const today = localDateString(now);
+  const her = getSystemTimeZone(), his = scheduleTimeZoneOf(characterId);
+  const zones = hasTimeZoneDifference(now, his, her) ? { her, his } : undefined;
+  // 兩邊時區不同：日期和鐘點一律照使用者那邊
+  const herNow = zones ? zonedWallClock(now, her) : now;
+  const today = localDateString(herNow);
   const pick = pickInviteKind(characterId);
   const specialAsk = `你和${userName}只能用特殊的方式見面：${pick.note}。你想主動約${userName}，邀約的內容與地點要符合這個設定；若這次約的是線上或遠端的事（視訊、一起看影片、寫信等），JSON 多加 "online":true。今天是 ${today}。挑一個明天起 7 天內的日子，place 寫地點或要一起做的事（${INVITE_PLACE_MAX} 字內），並用你自己的口吻說一句邀約的話（${INVITE_MESSAGE_MAX} 字內，繁體中文台灣用語）。`;
   const ask = pick.kind === "special"
@@ -331,6 +369,7 @@ async function generateInvite(characterId: string, now: Date): Promise<boolean> 
     shortTalkAndRested(characterId, userName),
     '只輸出 JSON，不要說明、不要程式碼框：{"place":"地點","when":"YYYY-MM-DD HH:MM","message":"邀約的話"}',
     "when 一定要寫幾點幾分（24 小時制），和邀約的話裡說的時間一致；禁止只寫日期。",
+    zones ? `你們兩邊時間不同：${userName}那邊現在是 ${formatZonedPromptTimestamp(now, her)}，你那邊現在是 ${formatZonedPromptTimestamp(now, his)}。when 寫${userName}那邊的日期和時間；邀約的話裡只講這一個時間，並說清楚是${userName}那邊的。日程寫的是你那邊的時間，先換算再挑，兩邊都要是醒著的時候。` : "",
     // 現實世界（世界觀、能不能見面、所在地、天氣）：約的地點和方式要對得上；放最後，空一行自成一段
     appRealWorldSection({ characterId, characterName: character.name, characterTimeZone: character.timeZone, userName }),
   ].filter(Boolean).join("\n");
@@ -343,7 +382,7 @@ async function generateInvite(characterId: string, now: Date): Promise<boolean> 
     ],
     { temperature: 0.9, max_tokens: 300, label: character.name },
   );
-  const parsed = result.content ? parseInviteOutput(result.content, now) : null;
+  const parsed = result.content ? parseInviteOutput(result.content, herNow) : null;
   // 等回答的時候她可能已經關掉邀約
   if (!parsed || isCharacterGone(characterId) || getInviteInterval(characterId) === 0) return false;
   const online = pick.kind === "online" || (pick.kind === "special" && parsed.online === true);
@@ -358,6 +397,7 @@ async function generateInvite(characterId: string, now: Date): Promise<boolean> 
     createdAt: now.toISOString(),
     status: "pending",
     ...(online ? { online: true } : {}),
+    ...(zones ? { zones } : {}),
   };
   // 先落庫再推訊息；推訊息前重讀一次，避免兩個分頁同時送出
   if (loadFloatInvites().some(i => i.characterId === characterId && now.getTime() - Date.parse(i.createdAt) < 60 * 1000)) return false;
@@ -365,7 +405,7 @@ async function generateInvite(characterId: string, now: Date): Promise<boolean> 
   pushChatMessage({
     sessionId: session.id,
     role: "assistant",
-    content: `${parsed.message}\n${online ? "💻" : "📍"} ${parsed.place}・${parsed.date} ${parsed.time}`,
+    content: `${parsed.message}\n${online ? "💻" : "📍"} ${parsed.place}・${whenText(invite, userName, character.name)}`,
     mediaData: { floatInviteId: invite.id },
   });
   window.dispatchEvent(new CustomEvent("chat-messages-updated", { detail: { sessionId: session.id } }));

@@ -49,7 +49,7 @@ test("搬家：解析日期、不帶便利貼與糾正；重複的不新增，�
     assert.equal(items.length, 2);
     assert.equal(items[0].date, "2025-07-01");
     assert.equal(items[0].pinDays, undefined);
-    assert.equal(items[0].correct, undefined);
+    assert.equal((items[0] as { olds?: unknown }).olds, undefined);
     assert.equal(items[1].date, undefined);
     const entry = importItemToEntry(items[0], { characterId: "c1", importId: "imp1", now: NOW, index: 0, existing: [] })!;
     assert.equal(entry.metadata?.origin, "import");

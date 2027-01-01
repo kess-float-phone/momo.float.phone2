@@ -27,7 +27,7 @@ import { CharacterGoneError, assertCharacterHere, isCharacterGone } from "./gone
 import { loadMomentsConfig, saveMomentsConfig, loadMomentPosts, loadMomentComments } from "./moments-storage";
 import { setAutoPostEnabledPatch } from "./moments-autopost";
 import { loadMemoryConfig } from "./memory-storage";
-import { retrieveCoreMemoriesForPrompt, retrieveMemoriesForPrompt } from "./memory-service";
+import { memoriesFor } from "./memory-access";
 import { formatCoreMemories, formatLongTermMemories } from "./memory-injector";
 import type { Character } from "./character-types";
 import { BOUND_API_GONE_MESSAGE, NO_API_MESSAGE } from "./provider-error-text";
@@ -219,8 +219,8 @@ async function runGeneration(
         const memConfig = loadMemoryConfig();
         const retrievalContext = `${character.name}的人際關係、家人、朋友、同事與生活圈。${hint.trim()}`;
         const [coreResults, longTermResults] = await Promise.all([
-            retrieveCoreMemoriesForPrompt(targetCharacterId, memConfig),
-            retrieveMemoriesForPrompt(targetCharacterId, retrievalContext, memConfig),
+            memoriesFor(true).core(targetCharacterId, memConfig), // 配角是另一個人，不寫進兩個人私下的事
+            memoriesFor(true).recall(targetCharacterId, retrievalContext, memConfig),
         ]);
         coreMemories = formatCoreMemories(coreResults);
         longTermMemories = formatLongTermMemories(longTermResults);

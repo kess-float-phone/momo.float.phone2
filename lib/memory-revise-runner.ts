@@ -8,18 +8,22 @@ import { updateCoreRetracted } from "./changed-messages";
 import { versionedAutoCores } from "./core-memory-versions";
 import { unmarkCores } from "./core-retract-marks";
 import { loadCognitionState, loadProfile, saveCognitionBlock, saveProfile, type ProfileFieldId } from "./memory-cognition";
-import type { CognitionBlockId } from "./memory-types";
+import { PRIVATE_PART, type CognitionBlockId } from "./memory-types";
 
 /** 從核心記憶、常駐認知拿掉的：把那幾句加回現在這版，其他不動。 */
 async function restoreScrubbed(characterId: string, record: ReviseRecord): Promise<boolean> {
     const from = record.from!;
-    const text = record.entry.content;
+    const text = record.entry.content, secret = { ...(from.private ? { private: true as const } : {}), ...(from.sources?.length ? { from: from.sources } : {}) };
     if (from.kind === "core") {
         const now = new Date().toISOString();
         const latest = versionedAutoCores((await loadMemoryEntries(characterId, { strict: true })).filter(entry => entry.type === "core"))[0];
         if (!latest) return false;
         if (latest.content.includes(text)) return true;
-        return saveMemoryEntry({ ...latest, content: `${latest.content.trimEnd()}\n${text}`, updatedAt: now, embedding: undefined, metadata: { ...(latest.metadata ?? {}), contentEditedAt: now } });
+        // 私下的接在最後那一段裡，沒有就補上；其他的放在那一段前面。標了有私下的卻沒分段，整份都不給別人看：只接在後面，補了標題前面就變成可以給
+        const at = latest.content.indexOf(PRIVATE_PART), open = (at < 0 ? latest.content : latest.content.slice(0, at)).trimEnd(), hidden = at < 0 ? "" : latest.content.slice(at).trimEnd();
+        const unsorted = at < 0 && latest.metadata?.privatePart === true;
+        const content = [open, ...(from.private && !unsorted ? [hidden || PRIVATE_PART, text] : [text, hidden])].filter(Boolean).join("\n");
+        return saveMemoryEntry({ ...latest, content, updatedAt: now, embedding: undefined, metadata: { ...(latest.metadata ?? {}), ...(from.private ? { privatePart: true } : {}), contentEditedAt: now } });
     }
     if (from.kind === "cognition") {
         const block = from.block as CognitionBlockId;
@@ -28,17 +32,17 @@ async function restoreScrubbed(characterId: string, record: ReviseRecord): Promi
         if (from.why) {
             // 整理時動的：整條放回去，標成她要留的，之後整理不會又拿掉
             if (items.some(item => item.text === text)) return true;
-            const back = { text, edited: true, editedAt: new Date().toISOString(), ...(from.why === "doubled" ? { kept: true } : {}), ...(from.was?.length ? { was: from.was } : {}), ...(from.since ? { since: from.since } : {}), ...(from.seen ? { seen: from.seen } : {}) };
+            const back = { text, ...secret, edited: true, editedAt: new Date().toISOString(), ...(from.why === "doubled" ? { kept: true } : {}), ...(from.was?.length ? { was: from.was } : {}), ...(from.since ? { since: from.since } : {}), ...(from.seen ? { seen: from.seen } : {}) };
             const at = record.content === null ? -1 : items.findIndex(item => item.edited && item.text === record.content);
             await saveCognitionBlock(characterId, block, at < 0 ? [...items, back] : items.map((item, i) => i === at ? back : item));
             return true;
         }
-        if (!items.some(item => item.text.includes(text))) await saveCognitionBlock(characterId, block, [...items, { text, ...(from.since ? { since: from.since } : {}), ...(from.seen ? { seen: from.seen } : {}) }]);
+        if (!items.some(item => item.text.includes(text))) await saveCognitionBlock(characterId, block, [...items, { text, ...secret, ...(from.sources?.length ? { kept: true } : {}), ...(from.since ? { since: from.since } : {}), ...(from.seen ? { seen: from.seen } : {}) }]);
         return true;
     }
     const { profile } = await loadProfile(characterId);
     const field = from.field as ProfileFieldId;
-    if (!profile[field]?.includes(text)) await saveProfile(characterId, { ...profile, [field]: [text, profile[field]].filter(Boolean).join("，") }, { restore: true });
+    if (!profile[field]?.includes(text)) await saveProfile(characterId, { ...profile, [field]: [text, profile[field]].filter(Boolean).join("，") }, { restore: true, ...(from.private ? { secret: new Set([field]) } : {}), ...(from.sources?.length ? { sources: { [field]: from.sources } } : {}) });
     return true;
 }
 

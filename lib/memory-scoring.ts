@@ -2,9 +2,10 @@
 // Pure helpers for memory retrieval and summarization: scoring, tolerant JSON parsing, de-duplication.
 // No browser or storage access here, so these can be checked in isolation.
 
+import { isAct, type Act } from "./memory-state";
 import { isHowKnown, mergeHowKnown } from "./memory-how-known";
 import type { MemoryCategory, MemoryEntry } from "./memory-types";
-import { memoryEventIso } from "./memory-event-time";
+import { memoryEventIso, memoryEventTime } from "./memory-event-time";
 import { isMemoryCategory } from "./memory-types";
 import type { LinkMap } from "./memory-links";
 import { saysDifferentThing } from "./memory-same-thing";
@@ -215,6 +216,15 @@ export function spreadLinkedMemories(
     return [...seeds, ...extra, ...ordered.slice(seedCount).filter(entry => !extraIds.has(entry.id))];
 }
 
+/**
+ * 分數一樣時誰先：重要的、事情比較近的、最後看編號。後面每一步都是穩定排序，先排成這樣，讀出來的順序就不會影響結果。
+ */
+export function byWorth(entries: readonly MemoryEntry[]): MemoryEntry[] {
+    return entries.map(entry => ({ entry, at: memoryEventTime(entry) || 0 }))
+        .sort((a, b) => b.entry.importance - a.entry.importance || b.at - a.at || (a.entry.id < b.entry.id ? -1 : a.entry.id > b.entry.id ? 1 : 0))
+        .map(item => item.entry);
+}
+
 export type RankOptions = {
     queryEmbedding?: number[] | null;
     /** 最近幾則聊天原文，用來比對關鍵字（人名、地名） */
@@ -265,7 +275,8 @@ export function linkedExtraCount(limit: number, guaranteedCount = 0): number {
  * 點名必到（guaranteed）先保留名額；接著說的盒（floors）分數至少墊到下限，仍跟其他記憶一起排。
  * 同一分類最多佔一半名額，避免某一類洗版；名額沒用完時再依序補滿。
  */
-export function rankLongTermMemories(entries: MemoryEntry[], options: RankOptions): MemoryEntry[] {
+export function rankLongTermMemories(given: MemoryEntry[], options: RankOptions): MemoryEntry[] {
+    const entries = byWorth(given);
     const { queryText, now, limit, tokenBudget, estimateTokens, recall, links, linkWeights, rng, boosts, floors } = options;
     const routes = options.queryRoutes?.filter(route => route.embedding.length > 0) ?? [];
     const queryEmbedding = options.queryEmbedding ?? (routes.length ? routes[0].embedding : null);
@@ -412,6 +423,21 @@ export function importanceScaleOf(values: unknown[]): ImportanceScale {
 /** 拿掉結尾多的逗號；引號裡的正文（可能剛好寫著「[蘋果,]」）不動 */
 const dropTrailingCommas = (json: string) => json.replace(/"[^"\\]*(?:\\[\s\S][^"\\]*)*"|,\s*(?=[\]}])/g, match => match[0] === '"' ? match : "");
 
+/** 最外層陣列裡的物件都寫完整，只有最後一個物件跟結尾的 ] 之間多了雜字（}}銷]）：去掉雜字。別種壞法、沒寫完的回 null */
+function withoutTailJunk(list: string): string | null {
+    const stack: string[] = [];
+    let last = -1;
+    for (const hit of list.matchAll(/"[^"\\]*(?:\\[\s\S][^"\\]*)*(?:"|$)|[[\]{}]/g)) {
+        const mark = hit[0];
+        if (mark === "[" || mark === "{") { stack.push(mark); continue; }
+        if (mark !== "]" && mark !== "}") { if (stack.length === 1) last = -1; continue; }
+        if (stack.pop() !== (mark === "]" ? "[" : "{")) return null;
+        if (stack.length === 1) last = mark === "}" ? hit.index + 1 : -1;
+        if (!stack.length) return last > 0 && hit.index === list.length - 1 ? `${list.slice(0, last)}]` : null;
+    }
+    return null;
+}
+
 /** 從模型輸出裡挖出 JSON（容忍程式碼框、前後多餘文字、結尾多一個逗號）。 */
 export function extractJson(text: string, open: "[" | "{"): unknown {
     const close = open === "[" ? "]" : "}";
@@ -429,6 +455,10 @@ export function extractJson(text: string, open: "[" | "{"): unknown {
             return JSON.parse(candidate);
         } catch { /* try next */ }
     }
+    for (const candidate of open === "[" ? candidates : []) {
+        const fixed = withoutTailJunk(candidate);
+        if (fixed) try { return JSON.parse(fixed); } catch { /* 不是只多雜字：照舊當成讀不懂 */ }
+    }
     return undefined;
 }
 
@@ -441,33 +471,32 @@ export type SummaryItem = {
     mood?: MemoryMood;
     /** 便利貼：接下來幾天要記得（1～30） */
     pinDays?: number;
-    /** 糾正哪條舊記憶（M1、M2…） */
-    correct?: string;
-    /** 模型明確判斷跟哪條舊記憶是同一件事（M1、M2…）：收進同一個事件盒 */
-    sameEvent?: string;
-    /** 跟這批輸出裡前面第幾條（從 1 數）是同一件事：同一批的兩條也能收進同一個事件盒 */
-    sameEventNew?: number;
-    /** 模型判斷只是把已經記過的同一件事再說一次：哪條舊記憶（M1、M2…），或這批前面第幾條（從 1 數） */
-    repeatOf?: string;
-    repeatOfNew?: number;
-    /** 已經記過的那條沒有的新事實（模型寫的）；""＝沒有新的，沒有這欄＝模型漏填 */
-    newFact?: string;
-    /** 那條已經補過兩次：連同新事實重寫成一段（模型寫的，程式核對過才用） */
-    rewrite?: string;
+    /** 跟上面哪幾條舊記憶是同一件事（M1、M2…） */
+    olds?: string[];
+    /** 或跟這批輸出裡前面第幾條（從 1 數） */
+    oldNew?: number;
+    /** 跟那條的關係，只有模型判斷，程式不另外猜（見 memory-state） */
+    act?: Act;
+    /** 舊的那條裡，跟這次沒關係、還成立的其他事：一件一句。沒寫這一欄的不知道有沒有 */
+    /** 從要改的那條舊記憶照抄的一小段：核對代號有沒有指對 */
+    was?: string[];
+    rest?: Array<{ content: string; open: boolean }>;
+    /** 這條裡還有沒做完、還在等的事 */
+    open?: boolean;
+    /** 過敏、身體狀況、不要提的事：一定要留著 */
+    keep?: boolean;
+    /** 只屬於兩個人私下的親密內容：有別人在的場合不帶（見 memory-private-scale） */
+    private?: boolean;
     /** 這件事發生在哪一天（YYYY-MM-DD，模型寫的；summarizer 再檢查是否在這批時間內） */
     date?: string;
     /** 提到的專有名稱（人名、寵物、地名…），點名比對時當標籤用；最多 12 個 */
     entities?: string[];
     /** 那件事的名稱（事件盒標題） */
     eventTitle?: string;
-    /** 核對出處（見 memory-proof）：有沒有寫到使用者的事、出處代號和原話、拿掉使用者的事之後剩下的 */
-    aboutUser?: boolean;
+    /** 出處：代號和原話（見 memory-facts） */
     proof?: ProofRef[];
-    withoutUser?: string;
     /** 怎麼知道的（見 memory-how-known） */
     howKnown?: string;
-    /** 模型標的：事實、提問、猜測、願望、約定（見 memory-gate） */
-    saidAs?: string;
     /** 上次沒存進去、這次照原話重寫的是哪一條（R1、R2…） */
     retry?: string;
 };
@@ -535,11 +564,28 @@ export function splitLongItems(items: SummaryItem[], max = MEMORY_ITEM_MAX_CHARS
             parts.push(rest.slice(0, cut));
             rest = rest.slice(cut);
         }
-        const { correct: _correct, sameEvent: _same, sameEventNew: _sameNew, repeatOf: _repeat, repeatOfNew: _repeatNew, newFact: _fact, rewrite: _rewrite, eventTitle: _title, ...shared } = item;
+        const { olds: _olds, oldNew: _oldNew, act: _act, rest: _rest, eventTitle: _title, ...shared } = item;
         extra.push(...parts.slice(1).map(part => ({ ...shared, content: part.trim() })).filter(part => part.content));
         return { ...item, content: parts[0].trim() };
     });
     return [...first, ...extra];
+}
+
+/** 跟舊記憶的關係。以前的寫法（correct、repeat_of、same_event）照樣讀得懂：自己改過的提示詞可能還在用 */
+function relationOf(record: Record<string, unknown>, rawIndex: number, itemNo: ReadonlyMap<number, number>): Pick<SummaryItem, "olds" | "oldNew" | "act"> {
+    const codes = (value: unknown) => (Array.isArray(value) ? value : [value]).filter((one): one is string => typeof one === "string").map(one => one.replace(/[\[\]\s]/g, "").toUpperCase());
+    const read = (value: unknown, act: Act) => {
+        const list = codes(value), olds = [...new Set(list.filter(code => /^M\d+$/.test(code)))];
+        // 只能指向這條前面、真的有收進來的條目
+        const no = list.filter(code => /^#\d+$/.test(code)).map(code => Number(code.slice(1))).find(one => one <= rawIndex && itemNo.has(one));
+        return olds.length ? { olds, act } : no ? { oldNew: itemNo.get(no)!, act } : {};
+    };
+    if (isAct(record.act)) return read(record.old, record.act);
+    const old = read(record.old ?? record.correct, "update");
+    if (old.act) return old;
+    const fact = typeof record.new_fact === "string" ? record.new_fact.trim() : "";
+    const again = read(record.repeat_of, fact ? "related" : "same");
+    return again.act ? again : read(record.same_event, "related");
 }
 
 /**
@@ -570,38 +616,27 @@ export function parseSummaryItems(text: string): SummaryItem[] | null {
         const mood = typeof record.mood === "string" && isMemoryMood(record.mood.trim()) ? record.mood.trim() as MemoryMood : undefined;
         const pin = Math.round(Number(record.pin_days ?? record.pinDays));
         const pinDays = Number.isFinite(pin) && pin > 0 ? Math.min(30, pin) : undefined;
-        const correct = typeof record.correct === "string" && /^M\d+$/i.test(record.correct.trim()) ? record.correct.trim().toUpperCase() : undefined;
-        const sameEventRaw = typeof record.same_event === "string" ? record.same_event.trim() : "";
-        const sameEvent = /^M\d+$/i.test(sameEventRaw) ? sameEventRaw.toUpperCase() : undefined;
-        const newIdx = /^#\d+$/.test(sameEventRaw) ? Number(sameEventRaw.slice(1)) : NaN;
-        // 只能指向這條前面、真的有收進來的條目
-        const sameEventNew = Number.isInteger(newIdx) && newIdx <= rawIndex ? itemNo.get(newIdx) : undefined;
-        const repeatRaw = typeof record.repeat_of === "string" ? record.repeat_of.replace(/[\[\]\s]/g, "").toUpperCase() : "";
-        const repeatOf = /^M\d+$/.test(repeatRaw) ? repeatRaw : undefined;
-        const repeatNo = /^#\d+$/.test(repeatRaw) ? Number(repeatRaw.slice(1)) : NaN;
-        const repeatOfNew = repeatNo <= rawIndex ? itemNo.get(repeatNo) : undefined;
+        const relation = relationOf(record, rawIndex, itemNo);
+        const copied = textList(typeof record.was === "string" ? [record.was] : record.was);
         const date = typeof record.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(record.date.trim()) ? record.date.trim() : undefined;
         const entities = textList(record.entities).filter(name => name.length <= 20).slice(0, 12);
-        const about = typeof record.about_user === "boolean" ? record.about_user : /^(?:true|false)$/i.test(String(record.about_user ?? "")) ? /true/i.test(String(record.about_user)) : undefined;
-        const proof = parseProof(record.proof);
-        const eventTitle = (sameEvent || sameEventNew) && typeof record.event === "string" ? record.event.replace(/\s+/g, " ").trim().slice(0, 16) : "";
-        items.push({ content, importance, category, tags, ...(room ? { room } : {}), ...(mood ? { mood } : {}), ...(pinDays ? { pinDays } : {}), ...(correct ? { correct } : {}),
-            ...(sameEvent ? { sameEvent } : {}), ...(sameEventNew ? { sameEventNew } : {}), ...(eventTitle ? { eventTitle } : {}),
-            ...(repeatOf ? { repeatOf } : {}), ...(repeatOfNew ? { repeatOfNew } : {}),
-            ...((repeatOf || repeatOfNew) && "new_fact" in record && (record.new_fact === null || typeof record.new_fact === "string") ? { newFact: blankFact(record.new_fact) } : {}),
-            ...((repeatOf || repeatOfNew) && typeof record.rewrite === "string" && record.rewrite.trim() ? { rewrite: record.rewrite.trim() } : {}),
-            ...(date ? { date } : {}), ...(entities.length ? { entities } : {}),
-            ...(typeof record.said_as === "string" && record.said_as.trim() ? { saidAs: record.said_as.trim() } : {}), ...(typeof record.retry === "string" && /^R\d+$/i.test(record.retry.trim()) ? { retry: record.retry.trim().toUpperCase() } : {}),
-            ...(about === undefined ? {} : { aboutUser: about }), ...(proof.length ? { proof } : {}), ...(typeof record.without_user === "string" ? { withoutUser: record.without_user.trim() } : {}), ...(isHowKnown(typeof record.source === "string" ? record.source.trim() : "") ? { howKnown: (record.source as string).trim() } : {}) });
+        const proof = parseProof(record.proof), source = typeof record.source === "string" ? record.source.trim() : "", said = typeof record.said_as === "string" ? record.said_as.trim() : "";
+        // 舊寫法把玩笑、猜的寫在 said_as
+        // 標成她說的、又說沒寫到她：自己對不上，怎麼知道的交給出處判斷
+        const howKnown = said === "joke" || said === "guess" ? said : isHowKnown(source) ? (source === "user" && record.about_user === false ? undefined : source) : record.about_user === true ? "user" : undefined;
+        const eventTitle = relation.act && typeof record.event === "string" ? record.event.replace(/\s+/g, " ").trim().slice(0, 16) : "";
+        items.push({ content, importance, category, tags, ...(room ? { room } : {}), ...(mood ? { mood } : {}), ...(pinDays ? { pinDays } : {}), ...relation, ...(eventTitle ? { eventTitle } : {}),
+            ...(Array.isArray(record.rest) ? { rest: record.rest.flatMap((one): NonNullable<SummaryItem["rest"]> => { const text = itemText(one, false); return text ? [{ content: text, open: Boolean(one && typeof one === "object" && (one as Record<string, unknown>).open === true) }] : []; }).slice(0, 6) } : {}),
+            ...(relation.olds && copied.length ? { was: copied } : {}),
+            ...(typeof record.open === "boolean" ? { open: record.open } : {}), ...(record.keep === true ? { keep: true } : {}), ...(record.private === true ? { private: true } : {}),
+            ...(date ? { date } : {}), ...(entities.length ? { entities } : {}), ...(typeof record.retry === "string" && /^R\d+$/i.test(record.retry.trim()) ? { retry: record.retry.trim().toUpperCase() } : {}),
+            ...(proof.length ? { proof } : {}), ...(howKnown ? { howKnown } : {}) });
         itemNo.set(rawIndex + 1, items.length);
     }
     // 只有跟著訊息改寫的（見 memory-revise）也算讀得懂：沒有新的要記
     if (data.length > revisions && items.length === 0) return null;
     return items;
 }
-
-/** 沒有新事實時，模型可能寫「無」「沒有」 */
-const blankFact = (raw: string | null): string => { const text = (raw ?? "").replace(/^補充[：:]/, "").trim(); return /^(?:無|没有|沒有(?:新的)?(?:事實|內容)?|空(?:字串)?|none|null|n\/a|-+)[。.]?$/i.test(text) ? "" : text; };
 
 /** 常駐認知的一條：字串，或 {text, from} */
 const cognitionText = (item: unknown): string => {
@@ -679,6 +714,7 @@ export function findDuplicate(
 export function mergeDuplicateInto(base: MemoryEntry, item: SummaryItem, now: number, /** 便利貼從哪時算起（事情發生的時間）；沒給就從現在 */ pinFrom: number = now): MemoryEntry {
     const iso = new Date(now).toISOString();
     const metadata: Record<string, unknown> = { ...(base.metadata ?? {}) };
+    if (item.private) metadata.private = true;
     if (item.pinDays) {
         const until = pinFrom + item.pinDays * 86_400_000;
         const current = isPinned(base, now) ? pinnedUntilOf(base) ?? 0 : 0;
@@ -731,7 +767,7 @@ export function pickRelatedForSummary(
 ): MemoryEntry[] {
     const { now, queryEmbedding, recall } = options;
     const limit = options.limit ?? 12;
-    const pool = existing.filter(entry => entry.type === "long_term" && entry.content.trim());
+    const pool = byWorth(existing.filter(entry => entry.type === "long_term" && entry.content.trim()));
     const picked: MemoryEntry[] = [];
     const ids = new Set<string>();
     const add = (entry: MemoryEntry) => {

@@ -87,3 +87,8 @@ test("畫面：不在桌面、桌面有別的視窗時不跳；回桌面才跳�
         assert.equal(open.props.onDismiss, open.props.onConfirm);
     } finally { [win.setTimeout, win.clearTimeout, win.dispatchEvent] = old; page.document = oldDocument; }
 });
+
+test("畫面：一版都沒有時，更新紀錄寫一句話，不是空白頁", () => {
+    const draw = mount("components/settings/whats-new-page.tsx", "WhatsNewPage", { "@/lib/whats-new": { ...news, allNews: () => [] }, "@/components/ui/primitives": { EmptyState: "Empty" }, "@/components/ui/button": { Button: "Button" } });
+    assert.equal(draw({}).find(node => node.type === "Empty")?.props.message, "還沒有更新紀錄。");
+});

@@ -16,10 +16,10 @@ test("同一批：same_event 填 #序號，只能指向前面的條目", () => {
         { content: "自己指自己", importance: 2, same_event: "#3" },
         { content: "指向後面", importance: 2, same_event: "#9" },
     ]))!;
-    assert.equal(items[1].sameEventNew, 1);
+    assert.equal(items[1].oldNew, 1);
     assert.equal(items[1].eventTitle, "海邊出遊");
-    assert.equal(items[2].sameEventNew, undefined);
-    assert.equal(items[3].sameEventNew, undefined);
+    assert.equal(items[2].oldNew, undefined);
+    assert.equal(items[3].oldNew, undefined);
 });
 
 test("同一批的兩條是同一件事：開同一個盒", () => {

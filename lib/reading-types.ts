@@ -68,6 +68,8 @@ export type ReadingAnnotation = {
     characterName: string;
     content: string;
     createdAt: string;
+    /** 單獨陪讀時寫的，那次看得到兩個人私下的事：只有她和寫的這位看得到，別的角色、給大家看的批註都讀不到 */
+    private?: true;
 };
 
 /** 她自己的劃線、批註、書籤 */

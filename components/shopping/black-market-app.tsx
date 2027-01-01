@@ -38,6 +38,7 @@ import {
   deleteBlackMarketOwnedTheater,
   formatShadowCredits,
   getBlackMarketCatalog,
+  normalizeBlackMarketTheaterTemplate,
   getBlackMarketSceneSession,
   upsertLocalTestTheater,
   appendBlackMarketSceneMessage,
@@ -98,7 +99,7 @@ type BlackMarketDeleteTarget =
   | { kind: "draft"; draftId: string }
   | { kind: "record"; entry: BlackMarketTheaterProjectionEntry };
 type BlackMarketExternalCanvasRequest = "start" | "resume" | null;
-type BlackMarketSceneConfirmAction = "return" | "archive" | "restart" | "summary" | "leaveDraft";
+type BlackMarketSceneConfirmAction = "return" | "archive" | "restart" | "summary" | "leaveDraft" | "newPrice";
 type BlackMarketNotice = {
   id: number;
   tone: "success" | "error" | "info";
@@ -1000,6 +1001,8 @@ export function BlackMarketApp({ onClose, autoOpenLocalId }: BlackMarketAppProps
   const [externalCanvasAllowed, setExternalCanvasAllowed] = useState(false);
   const [externalCanvasRequest, setExternalCanvasRequest] = useState<BlackMarketExternalCanvasRequest>(null);
   const [sceneConfirmAction, setSceneConfirmAction] = useState<BlackMarketSceneConfirmAction | null>(null);
+  /** 按下購買後才發現賣家改過價：問過才照新的價格買 */
+  const [newPrice, setNewPrice] = useState<{ template: BlackMarketTheaterTemplate; price: number } | null>(null);
   /** 重試時寫的「哪裡不對」：照那則記著，沒重寫成時還在；只放記憶體，不存 */
   const rewriteDraftsRef = useRef(new Map<string, string>());
   const [rewriteReason, setRewriteReason] = useState("");
@@ -1347,6 +1350,16 @@ export function BlackMarketApp({ onClose, autoOpenLocalId }: BlackMarketAppProps
         danger: true,
       };
     }
+    if (action === "newPrice" && newPrice) {
+      return {
+        code: "PRICE_CHANGED",
+        title: "賣家改過價了",
+        // 符號和數字不拆成兩行
+        body: `「${newPrice.template.title}」原本 ${formatShadowCredits(newPrice.template.price).replace(" ", "\u00a0")}，現在是 ${formatShadowCredits(newPrice.price).replace(" ", "\u00a0")}。`,
+        hint: "還沒有扣點。按取消就不買。",
+        confirmLabel: `用 ${formatShadowCredits(newPrice.price)} 購買`,
+      };
+    }
     if (action === "leaveDraft") {
       return {
         code: "DRAFT_NOT_SAVED",
@@ -1381,6 +1394,10 @@ export function BlackMarketApp({ onClose, autoOpenLocalId }: BlackMarketAppProps
     const action = sceneConfirmAction;
     if (!action) return;
     setSceneConfirmAction(null);
+    if (action === "newPrice") {
+      if (newPrice) void handlePurchase({ ...newPrice.template, price: newPrice.price });
+      return;
+    }
     if (action === "leaveDraft") {
       onClose();
       return;
@@ -1725,8 +1742,8 @@ export function BlackMarketApp({ onClose, autoOpenLocalId }: BlackMarketAppProps
         showNotice("success", "已免費收入暗櫃");
         return;
       }
-      const result = await purchaseBlackMarketTheaterCloud(template.id);
-      const copied = copyBlackMarketTheaterToVault({
+      const result = await purchaseBlackMarketTheaterCloud(template.id, template.price);
+      const copied = copyBlackMarketTheaterToVault(normalizeBlackMarketTheaterTemplate(result.theater) ?? {
         ...fullTemplate,
         purchaseCount: fullTemplate.purchaseCount + 1,
       });
@@ -1738,6 +1755,13 @@ export function BlackMarketApp({ onClose, autoOpenLocalId }: BlackMarketAppProps
       showNotice("success", result.wallet ? "已複製進暗櫃" : "已複製進暗櫃，餘額這次沒更新到");
       return;
     } catch (err) {
+      const price = err instanceof BlackMarketRequestError ? err.price : undefined;
+      if (price !== undefined) {
+        setCommunityTheaters(current => current.map(item => item.id === template.id ? { ...item, price } : item));
+        setNewPrice({ template, price });
+        setSceneConfirmAction("newPrice");
+        return;
+      }
       const message = failureText(err, "購買失敗");
       if (message.includes("已經收入暗櫃")) {
         try {
