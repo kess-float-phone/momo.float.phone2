@@ -12,6 +12,7 @@
 - 世界書：「劇情的大預設條目」勾選在 7e3550fe 已經拿掉，現在能勾的只剩整本。自己關著或整組關著的不給勾，下面寫原因；以前勾的可以取消。
 - 更新鑰匙：建立時就帶 Workflows。以前存的鑰匙、或更新時 GitHub 說沒開的，多一顆「去加開權限」，鑰匙不用換。
 - 測試：`delete-cause`、`invite-zones`，和 `shopping-fixes`、`story-fixes-screen`、`reading-bugs-viewer`、`settings-bindings`、`float-update` 新增的幾條。真模型、真機、真的黑市雲端、真的 GitHub 鑰匙未測。
+
 ## 2027-01-01 當掉前停在哪、手記不做 3D（同一件急修的第 3～6 點；退回點見 PR）
 
 - 主責：Claude。不多打 API，存著的資料沒動。

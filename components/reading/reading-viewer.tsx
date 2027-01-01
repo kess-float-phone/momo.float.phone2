@@ -361,8 +361,7 @@ export function ReadingViewer({ book, onBack, appearance, fontFamily, previewing
     /** 這句沒收到回覆的原因；她的話照樣留著，按再試一次不會多存一則 */
     const [chatErrors, setChatErrors] = useState<Record<string, string>>({});
     const chatError = (companionId && chatErrors[companionId]) || "";
-    /** 同一瞬間按兩下只算一次；重試用原本那一頁的內容 */
-    /** 正在問誰、問的是哪幾句；那幾句全刪掉就不等了 */
+    /** 正在問誰、問的是哪幾句：同一瞬間按兩下只算一次；那幾句全刪掉就不等了。重試用原本那一頁的內容（askedRef） */
     const askingRef = useRef(new Map<string, { asked: string[]; controller: AbortController }>());
     const askedRef = useRef(new Map<string, { questionId?: string; context: ReadingDiscussContext }>());
     /** 自動批註失敗過的那幾批：不自己一直重送，等她重開自動批註或手動按 */

@@ -5865,6 +5865,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                 void deleteWeixinCloudBeforeLocal(callMessages, () => {
                     ids.forEach(msgId => deleteChatMessage(msgId));
                     setMessages(prev => prev.filter(m => !ids.includes(m.id)));
+                    stopIfCauseDeleted();
                 });
                 break;
             }
