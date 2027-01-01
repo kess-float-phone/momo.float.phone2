@@ -1,4 +1,5 @@
 // 閱讀畫面：換書、換人時草稿和答覆各歸各的；失敗不自己一直重送；刪掉的批註不回來；進度存對章。
+import * as runs from "../../lib/generation-runs";
 import { newChar } from "./helpers/memory-kit";
 import { mountFile } from "./helpers/mount-file";
 import { localFn } from "./helpers/local-fn";
@@ -65,13 +66,14 @@ function reader(opts: Any = {}) {
         "@/lib/chat-storage": {
             hydrateChatStorage: async () => {}, loadChatContacts: () => chars.map((c: Any) => ({ characterId: c.id })), createOrGetSession: (id: string) => ({ id, characterId: id }),
             loadChatMessages: (id: string) => log.messages.filter(m => m.sessionId === id), isReadingDiscussMessage: (m: Any) => m.origin === "reading_discuss",
+            deleteChatMessage: (id: string) => { log.messages = log.messages.filter(m => m.id !== id); },
             pushChatMessage: (m: Any) => { if (opts.chatFails) throw new Error("寫不進去"); const row = { ...m, id: `m${log.messages.length}` }; log.messages.push(row); return row; },
         },
         "@/components/ui/regenerate-button": { RegenerateButton: "Regenerate" }, "@/lib/usage-log": { explainRequestFailure },
         "@/lib/kv-db": { hydrateKvDb: async () => {} }, "@/lib/character-storage": { loadCharacters: () => chars }, "@/lib/character-view": characterView,
         "@/components/ui/use-character-view": { useCharacterView: characterView.characterViewSnapshot }, "@/lib/rich-message-parser": { parseAIResponse },
         "@/lib/reading-parser": { ...parser, ...opts.parser }, "@/lib/number-draft": numbers, "@/lib/reading-line-wrap": wrap, "@/lib/bilingual-text": bilingual,
-        "@/lib/clip-text": clip, "@/lib/reading-marks": readingMarks, "@/lib/reading-spot": { ...readingSpot, scrollToSpot: () => false, spotInView: () => null, spotShown: () => false },
+        "@/lib/generation-runs": runs, "@/lib/clip-text": clip, "@/lib/reading-marks": readingMarks, "@/lib/reading-spot": { ...readingSpot, scrollToSpot: () => false, spotInView: () => null, spotShown: () => false },
     }, {
         window, getComputedStyle, document: { querySelector: () => null, createElement: () => ({ getContext: () => ({ measureText: (t: string) => ({ width: t.length * 16 }) }) }) },
         ResizeObserver: class { observe() {} disconnect() {} }, setTimeout: (fn: () => void) => setImmediate(() => fn()), clearTimeout: clearImmediate, console: { ...console, error() {} },
@@ -112,6 +114,22 @@ test("平常用：問一句、他回、新增批註，都存好；草稿回來�
     app.type("打到一半"); app.leave();
     const again = await open({ drafts: app.drafts }); assert.equal(again.input().value, "打到一半");
     const other = await open({ drafts: app.drafts, book: book("b2") }); assert.equal(other.input().value, "", "別本書是空的");
+});
+
+test("RE53 等他回的時候刪掉問的那句：還沒寫完就取消，不寫回來、不說失敗；刪別句照樣回", async () => {
+    for (const cause of [true, false]) {
+        let finish = (_: string) => {};
+        const app = await open({ messages: [{ id: "old", sessionId: "a", role: "assistant", content: "以前的", origin: "reading_discuss", mediaData: { readingBookId: "b1" } }], reply: () => new Promise<string>(resolve => { finish = resolve; }) });
+        void app.ask("要刪的"); await app.settle();
+        const gone = app.log.messages.find(m => m.content === (cause ? "要刪的" : "以前的"))!;
+        const row = app.view().filter(x => x.props.onPointerMove && x.props.onContextMenu && x.props.onPointerDown)[app.seen().indexOf(gone.content)];
+        row.props.onPointerDown({ ...press, button: 0 }); await app.settle(); app.button("刪除").onClick();
+        app.view().find(x => x.props.title === "刪除這則共讀訊息？")!.props.onConfirm(); await app.settle();
+        assert.equal(app.log.chats[0].at(-1).aborted, cause);
+        finish("晚到的"); await app.settle();
+        assert.deepEqual(app.log.messages.map(m => m.content), cause ? ["以前的"] : ["要刪的", "晚到的"]);
+        assert.ok(!app.view().some(x => x.type === "Regenerate"));
+    }
 });
 
 test("換人：給周遠的草稿不會變成給林澄的，換回來還在", async () => {

@@ -112,6 +112,8 @@ async function cloud(run: (jobs: Job[], net: { down: boolean }) => Promise<void>
   try {
     const wakes = await import("../../lib/timed-wake-storage");
     wakes.saveTimedWakeSchedule({ id: "w1", sessionId: sid, characterId: id, fireAt: Date.now() + 3_600_000, createdAt: Date.now(), delayMinutes: 60, intent: "叫她起床", source: "user" });
+    // 上一條收尾時恢復暫停，會留下一趟重掛；機器忙時它拖到這裡才跑，把這筆也掛一次。等它做完再開始算
+    await settle(jobs); jobs.length = 0;
     await run(jobs, net);
   } finally { globalThis.fetch = real; }
 }

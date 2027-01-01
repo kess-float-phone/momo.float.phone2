@@ -728,7 +728,7 @@ export function QuickActionFloat() {
                                         >
                                             <span>{section.name}</span>
                                             <small>
-                                                {section.off ? <span>這組已關閉</span> : null}
+                                                {section.off ? <span>這組已關閉，先到世界書打開</span> : null}
                                                 <span>已選 {picked}／共 {section.books.length} 本</span>
                                             </small>
                                             <ChevronDown size={16} />
@@ -737,6 +737,7 @@ export function QuickActionFloat() {
                                             <div className="quick-action-chip-grid">
                                                 {section.books.map(book => {
                                                     const selected = selectedWorldBookIds.includes(book.id);
+                                                    const off = section.off || book.enabled === false; // 關著的勾了也不會送出去
                                                     return (
                                                         <button
                                                             type="button"
@@ -744,10 +745,10 @@ export function QuickActionFloat() {
                                                             className="quick-action-chip"
                                                             data-selected={selected}
                                                             aria-pressed={selected}
-                                                            disabled={characterDisabled}
+                                                            disabled={characterDisabled || (off && !selected)}
                                                             onClick={() => toggleWorldBook(book.id)}
                                                         >
-                                                            <span>{book.name}</span>
+                                                            <span>{book.name}{off && !section.off ? "（已關閉）" : ""}</span>
                                                             {selected ? <Check size={14} /> : null}
                                                         </button>
                                                     );
