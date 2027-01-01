@@ -1,5 +1,24 @@
 // lib/voice-sometimes.ts — 他偶爾自己傳語音條：以前只教格式，沒說什麼時候可以自己傳，他多半等她開口。
-// 只給設好語音的私聊；最近幾輪傳過就不帶這段（看本機的訊息，不打 API）。
+// 只給設好語音、開著「自己傳語音」的私聊；最近幾輪傳過就不帶這段（看本機的訊息，不打 API）。
+// 關掉只是不帶這段：格式照舊在預設裡，她開口要他傳，照樣會傳。
+import { isAutoApiPaused } from "./auto-api-pause";
+import { kvGet, kvSet, registerKvMigration } from "./kv-db";
+
+export const VOICE_SOMETIMES_KEY = "float_voice_sometimes_v1";
+registerKvMigration(VOICE_SOMETIMES_KEY);
+
+function switches(): Record<string, unknown> {
+  try {
+    const saved: unknown = JSON.parse(kvGet(VOICE_SOMETIMES_KEY) ?? "{}");
+    return saved && typeof saved === "object" && !Array.isArray(saved) ? saved as Record<string, unknown> : {};
+  } catch { return {}; }
+}
+/** 新角色和現有角色都有明確的值（proactive-defaults）；沒有的只剩舊備份還原的，照舊當作開 */
+export const isVoiceSometimesOn = (characterId: string): boolean => switches()[characterId] !== false;
+export const setVoiceSometimesOn = (characterId: string, on: boolean): void => kvSet(VOICE_SOMETIMES_KEY, JSON.stringify({ ...switches(), [characterId]: on }));
+/** 全部暫停時當作關 */
+export const mayVoiceOnHisOwn = (characterId: string): boolean => isVoiceSometimesOn(characterId) && !isAutoApiPaused();
+
 const HEAD = "### 自己傳語音條";
 /** 往回看他最近幾次回覆 */
 const LOOK_BACK_TURNS = 4;

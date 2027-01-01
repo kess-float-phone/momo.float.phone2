@@ -2,7 +2,7 @@
 
 // 設定 › 主動功能：角色會自己做、會用到 API 的事，一次設好。每一項都是改原本的設定，原本的入口照樣能改。
 import { useState, useSyncExternalStore } from "react";
-import { AppWindow, BookOpen, Bell, Brain, CalendarDays, CalendarSync, ChevronDown, ChevronRight, ClipboardList, Cloud, Dices, HeartHandshake, HeartPulse, Hourglass, Images, MailOpen, MapPin, MessageCircleMore, MessagesSquare, PauseCircle, PhoneIncoming, Wallet, type LucideIcon } from "lucide-react";
+import { AppWindow, AudioLines, BookOpen, Bell, Brain, CalendarDays, CalendarSync, ChevronDown, ChevronRight, ClipboardList, Cloud, Dices, HeartHandshake, HeartPulse, Hourglass, ImagePlus, Images, MailOpen, MapPin, MessageCircleMore, MessagesSquare, PauseCircle, PhoneIncoming, StickyNote, Waypoints, Wallet, type LucideIcon } from "lucide-react";
 import { Toggle } from "@/components/ui/form";
 import { ConfirmDialog } from "@/components/ui/modal";
 import { ProactiveLogSheet } from "@/components/settings/proactive-log-sheet";
@@ -19,8 +19,8 @@ import { AUTO_API_CLOUD_EVENT, autoApiCloudPending } from "@/lib/auto-api-pause"
 import { SettingRow } from "@/components/ui/setting-row";
 
 const ICONS: Record<string, LucideIcon> = {
-    invite: MapPin, letter: MailOpen, followup: MessageCircleMore, calls: PhoneIncoming, reminder: Bell, said: Hourglass, random: Dices, aftertalk: MessagesSquare, care: HeartHandshake, cloud: Cloud,
-    moments: Images, diary: BookOpen, schedule: CalendarDays, calendar: CalendarSync, apps: AppWindow, mood: HeartPulse, wallet: Wallet,
+    invite: MapPin, letter: MailOpen, followup: MessageCircleMore, calls: PhoneIncoming, voice: AudioLines, reminder: Bell, said: Hourglass, random: Dices, aftertalk: MessagesSquare, care: HeartHandshake, cloud: Cloud,
+    moments: Images, diary: BookOpen, schedule: CalendarDays, calendar: CalendarSync, wall: StickyNote, bridge: Waypoints, apps: AppWindow, mood: HeartPulse, photo: ImagePlus, wallet: Wallet,
 };
 const watchCloud = (changed: () => void) => { window.addEventListener(AUTO_API_CLOUD_EVENT, changed); return () => window.removeEventListener(AUTO_API_CLOUD_EVENT, changed); };
 const GROUPS = [
@@ -61,24 +61,24 @@ export function AutoApiPage({ opened = null, onOpened, onOpenPush, onOpenVoice }
     );
     const row = (feature: AutoApiFeature) => {
         const Icon = ICONS[feature.id];
-        const expanded = open === feature.id;
+        const expanded = open === feature.id, stopped = paused && !feature.ignoresPause;
         const people = feature.people ?? [];
         // 上下限跟框用的是同一份；只在看得到格子時寫，放在清單最下面
         const dayLimit = (feature.days || feature.range) && people.some(person => person.value > 0) ? `每一位的天數可填 1 到 ${(feature.days ?? feature.range)!.max} 天` : "";
         // 開著的都缺：寫一次就好；只有幾位缺才寫在他那一行
-        const inUse = people.filter(person => person.value > 0), lacking = feature.lacks ? (inUse.length ? inUse : people).filter(person => feature.lacks!.of(person.id)) : [];
-        const allLack = lacking.length > 0 && lacking.length === (inUse.length || people.length);
+        const inUse = people.filter(person => person.value > 0), checked = inUse.length && !feature.lacks?.always ? inUse : people, lacking = feature.lacks ? checked.filter(person => feature.lacks!.of(person.id)) : [];
+        const allLack = lacking.length > 0 && lacking.length === checked.length;
         const lackLine = feature.lacks && lacking.length > 0 && <p className="auto-api-limit auto-api-lack">{feature.lacks.text}{onOpenVoice && <button type="button" className="ui-btn ui-btn-small" onClick={onOpenVoice}>{feature.lacks.action}</button>}</p>;
         const detail = people.length > 0 || feature.number || feature.body || feature.go;
         return (
-            <div key={feature.id} className="auto-api-item" data-off={paused || !feature.on ? "" : undefined}>
+            <div key={feature.id} className="auto-api-item" data-off={stopped || !feature.on ? "" : undefined}>
                 <div className="menu-item settings-row auto-api-row">
                     <button type="button" className="auto-api-open" disabled={!detail} aria-expanded={detail ? expanded : undefined} onClick={() => setOpen(expanded ? null : feature.id)}>
                         <span className="settings-row-icon" aria-hidden="true"><Icon size={19} strokeWidth={1.75} /></span>
                         <span className="settings-tools-menu-copy">
                             <span className="menu-label">{feature.name}</span>
                             <span className="menu-desc settings-tools-menu-desc">{feature.desc}</span>
-                            <span className="menu-desc settings-tools-menu-desc auto-api-cost">{paused ? "暫停中" : feature.cost}</span>
+                            <span className="menu-desc settings-tools-menu-desc auto-api-cost">{stopped ? "暫停中" : feature.cost}</span>
                         </span>
                         {!feature.toggle && <span className="settings-row-status">{feature.status}</span>}
                         {detail && <ChevronDown size={16} className="auto-api-chevron" data-open={expanded || undefined} aria-hidden="true" />}
@@ -118,7 +118,7 @@ export function AutoApiPage({ opened = null, onOpened, onOpenPush, onOpenVoice }
                                     <Toggle checked={person.value > 0} label={`${person.name}${feature.name}`} onChange={next => { feature.setPerson?.(person.id, next ? feature.days?.keep?.(person.id) ?? feature.days?.preset ?? 1 : 0); refresh(); }} />
                                 </span>
                             </div>
-                            {!allLack && lacking.includes(person) && person.value > 0 && lackLine}
+                            {!allLack && lacking.includes(person) && (person.value > 0 || feature.lacks?.always) && lackLine}
                             {feature.range && person.value > 0 && <div className="auto-api-range"><DayRange value={feature.range.of(person.id)} limit={feature.range.max} onCommit={range => { feature.range!.set([person.id], range); refresh(); }} /></div>}
                             {feature.body === "visit" && person.value > 0 && <RandomVisitFields characterId={person.id} name={person.name} onChanged={refresh} />}
                             </div>

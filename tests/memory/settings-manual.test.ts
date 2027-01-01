@@ -82,6 +82,21 @@ test("全部角色的開關：寫出會改到誰；打開只動關著的，開�
     assert.ok(!JSON.stringify(off.draw()).includes("另外設定"), "每一位都單獨改過也不會只標幾位");
 });
 
+test("缺設定：自己傳語音關著的也寫「還沒設語音」；主動打電話只寫開著的", () => {
+    const people = [1, 0, 0].map((value, i) => ({ id: String(i), name: `角色${i}`, value })), of = (id: string) => id !== "0";
+    const count = (always?: boolean) => autoPage({ id: "voice", group: "reach", name: "自己傳語音", people, lacks: { text: "還沒設語音", action: "去設定", of, always } }).draw().filter(node => String(node.props.className).includes("auto-api-lack")).length;
+    assert.deepEqual([count(true), count()], [2, 0]);
+});
+
+test("主動功能：便籤牆定時、照片生圖、現實橋都列得到，改的是原本的設定", async () => {
+    const [wall, settings, bridge] = await Promise.all([import("../../lib/notewall-local"), import("../../lib/settings-storage"), import("../../lib/reality-bridge/storage")]), row = (id: string) => auto.listAutoApiFeatures().find(feature => feature.id === id)!;
+    assert.deepEqual([row("wall").on, row("photo").on, row("bridge").on], [wall.loadNoteWallTimerSettings().enabled, settings.loadImageGenerationSettings().enabled, false]);
+    row("wall").toggle!(true); row("wall").number!.set(90); assert.deepEqual([wall.loadNoteWallTimerSettings().enabled, wall.loadNoteWallTimerSettings().intervalMinutes, row("wall").on], [true, 90, true]);
+    row("photo").toggle!(true); assert.equal(settings.loadImageGenerationSettings().enabled, true); row("photo").toggle!(false); assert.equal(settings.loadImageGenerationSettings().enabled, false);
+    assert.equal(row("photo").ignoresPause, true); row("wall").toggle!(false);
+    assert.deepEqual([bridge.usesModel({ actions: { chat: { characterId: "a", requestReply: true } } } as any), bridge.usesModel({ actions: {} } as any)], [true, false]);
+});
+
 function allDays(props: any) {
     const page = mountFile("components/settings/all-days.tsx", "AllDays", { "@/lib/all-days": plan }), calls: any[] = [];
     const draw = (): Node[] => page.render({ name: "自動發朋友圈", limit: 70, onApply: (...args: any[]) => { calls.push(args); }, ...props }), fields = () => draw().filter(node => node.props.unit === "天" && node.props.onCommit).map(node => node.props);

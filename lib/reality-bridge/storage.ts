@@ -88,6 +88,13 @@ export function loadBridgeRules(): BridgeRule[] {
   }
 }
 
+/** 這條規則跑起來會不會用到模型（記成 TA 自己說的就不會回話） */
+export const usesModel = (rule: BridgeRule): boolean => {
+  const chat = rule.actions?.chat;
+  return (rule.process?.mode === "ai" && Boolean(rule.process.prompt?.trim()))
+    || Boolean(chat?.characterId && chat.requestReply && (chat.historyRole || chat.role) !== "assistant");
+};
+
 export function saveBridgeRules(rules: BridgeRule[]): void {
   const stored = new Map(loadBridgeRules().map(rule => [rule.id, rule]));
   const until = new Date().toISOString();

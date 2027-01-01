@@ -142,7 +142,7 @@ import { asksForFeeling, buildFeelingLine, buildFeelingRule, isFeelingRule, keep
 import { stripFeelingMark } from "./feeling-mark";
 import { onlineBefore } from "./online-before";
 import { buildVoiceBookNote, isVoiceBookNote } from "./voice-books";
-import { buildVoiceSometimesRule, isVoiceSometimesRule } from "./voice-sometimes";
+import { buildVoiceSometimesRule, isVoiceSometimesRule, mayVoiceOnHisOwn } from "./voice-sometimes";
 import { resolveVoiceConfig } from "./tts-service";
 import { foldOldToolResults } from "./old-tool-results";
 import { asksForTone, buildToneRule, isToneRule, readToneMarks, takeToneMarks } from "./voice-tone";
@@ -3229,7 +3229,7 @@ export async function buildChatPromptMessages(
         if (note) llmMessages.push({ role: "system", content: note });
     }
     // 回她的時候偶爾可以自己傳語音條；他主動找她、線下、通話、群聊都不加
-    if (options?.paceMarks && !proactiveTurn && !session.isGroup && !isOfflineMode && resolvedAppId === "chat" && !promptProfile && !privateTail.isCall && resolveVoiceConfig(character.id)?.enableTTS) {
+    if (options?.paceMarks && !proactiveTurn && !session.isGroup && !isOfflineMode && resolvedAppId === "chat" && !promptProfile && !privateTail.isCall && resolveVoiceConfig(character.id)?.enableTTS && mayVoiceOnHisOwn(character.id)) {
         const rule = buildVoiceSometimesRule(historyForPrompt, aiSelf);
         if (rule) llmMessages.push({ role: "system", content: rule });
     }

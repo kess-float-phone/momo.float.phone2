@@ -14,6 +14,7 @@ export const PROACTIVE_SWITCH_KEYS = {
   letter: "float_his_letters_v1",
   said: "float_said_wake_v1",
   schedule: "float_auto_schedule_prefs_v1",
+  voice: "float_voice_sometimes_v1",
   moments: "ai_phone_moments_config_v1",
   diary: "ai_phone_diary_entry_timer_settings_v1",
 } as const;
@@ -35,6 +36,10 @@ const isOpenDiary = (diary: Rec | null): diary is Rec => diary !== null && ids(d
 
 /** 已經有明確的值：每一項都是一起寫的，看其中一項就好 */
 const settled = (): (id: string) => boolean => { const own = read(KEYS.schedule) ?? {}; return id => typeof own[id] === "boolean"; };
+
+/** 「自己傳語音」比其他項晚加，其他項寫明過的人也可能還沒有這一項，所以單獨看 */
+const voiceUnset = (people: readonly string[]): string[] => { const own = read(KEYS.voice) ?? {}; return people.filter(id => typeof own[id] !== "boolean"); };
+const writeVoice = (people: readonly string[], on: boolean): void => save(KEYS.voice, { ...read(KEYS.voice), ...Object.fromEntries(people.map(id => [id, on])) });
 
 /** 沒有明確值的才寫；on：照現在的樣子，false：全部關 */
 function writeSwitches(people: readonly string[], on: boolean): void {
@@ -64,6 +69,7 @@ export function turnOffNewCharacters(before: readonly Who[], after: readonly Who
     save(KEYS.moments, { ...config, autoPostDisabledCharacterIds: [...new Set([...config.autoPostDisabledCharacterIds, ...fresh])] });
   }
   if (isOpenDiary(diary)) save(KEYS.diary, { ...diary, skipIds: [...new Set([...ids(diary.skipIds), ...fresh])] });
+  writeVoice(fresh, false);
   writeSwitches(fresh, false);
 }
 
@@ -71,7 +77,7 @@ export function turnOffNewCharacters(before: readonly Who[], after: readonly Who
 export function needsSettling(people: readonly Who[]): boolean {
   if (!people.length) return false;
   const known = settled(), moments = read(KEYS.moments), diary = read(KEYS.diary);
-  return people.some(item => !known(item.id)) || Boolean(moments && posts(moments, people).autoPostDefaultOn) || Boolean(diary?.enabled === true && isOpenDiary(diary));
+  return people.some(item => !known(item.id)) || voiceUnset(people.map(item => item.id)).length > 0 || Boolean(moments && posts(moments, people).autoPostDefaultOn) || Boolean(diary?.enabled === true && isOpenDiary(diary));
 }
 
 /** 把現有角色現在的樣子寫成明確的開或關 */
@@ -85,6 +91,8 @@ export function settleSwitches(people: readonly Who[]): void {
     const skip = ids(diary.skipIds), writers = all.filter(id => !skip.includes(id));
     save(KEYS.diary, { ...diary, enabled: writers.length > 0, characterIds: writers });
   }
+  const quiet = voiceUnset(all);
+  if (quiet.length) writeVoice(quiet, true);
   const rest = all.filter(id => !known(id));
   if (rest.length) writeSwitches(rest, true);
 }

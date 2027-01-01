@@ -2,7 +2,7 @@
 
 import { chatApiConfigs } from "../chat-api-configs";
 import { isAutoApiPaused } from "../auto-api-pause";
-import { addBridgeWaiting } from "./storage";
+import { addBridgeWaiting, usesModel } from "./storage";
 import { unwrapModelFence } from "../model-wrap";
 import { NO_API_MESSAGE } from "../provider-error-text";
 import { simpleLLMCall } from "../api-helpers";
@@ -445,13 +445,6 @@ export async function applyServerBridgeEntry(meta: {
   });
   return { sessionId };
 }
-
-/** 這條規則跑起來會不會用到模型（記成 TA 自己說的就不會回話） */
-const usesModel = (rule: BridgeRule): boolean => {
-  const chat = rule.actions?.chat;
-  return (rule.process?.mode === "ai" && Boolean(rule.process.prompt?.trim()))
-    || Boolean(chat?.characterId && chat.requestReply && (chat.historyRole || chat.role) !== "assistant");
-};
 
 /** 訊號名剛好切在表情中間的舊規則也要對得上 */
 const signalName = (value: string): string => String(value).replace(/[\uD800-\uDBFF]$/, "");

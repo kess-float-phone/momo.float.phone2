@@ -30,6 +30,7 @@ import { useLeaveMotion } from "./diary-motion";
 import { ArtBackdrop } from "@/components/ui/art-backdrop";
 import { isCharacterGone } from "@/lib/gone";
 import { generateNoteWallCharacterNote, generateNoteWallCharacterReplies } from "@/lib/notewall-engine";
+import { isAutoApiPaused } from "@/lib/auto-api-pause";
 import { getNoteWallLocalUserId, loadNoteWallTimerSettings, saveNoteWallTimerSettings } from "@/lib/notewall-local";
 import { recordNoteWallCommentEvent, recordNoteWallNoteEvent } from "@/lib/notewall-memory";
 import {
@@ -940,7 +941,7 @@ export function NoteWallApp({ onBack, onNotice }: NoteWallAppProps) {
     const scheduledCharacters = characters.length > 0 ? characters : loadCharacters();
     const characterIds = scheduledCharacters.map(character => character.id).filter(Boolean);
     if (timerRunningRef.current || characterIds.length === 0) return;
-    if (!timerSettings.enabled) return;
+    if (!timerSettings.enabled || isAutoApiPaused()) return; // 設定 › 主動功能「全部暫停」
     timerRunningRef.current = true;
     try {
       const now = Date.now();
