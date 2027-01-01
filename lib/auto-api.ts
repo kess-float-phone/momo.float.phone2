@@ -28,7 +28,7 @@ import { isSaidWakeOn, setSaidWakeOn } from "./said-wake-store";
 import { setRandomVisit, visitHint } from "./random-visits";
 import { isRandomVisitOn, visitPrefs } from "./random-visits-store";
 import { loadTimedWakeSchedules } from "./timed-wake-storage";
-import { isVoiceSometimesOn, setVoiceSometimesOn } from "./voice-sometimes";
+import { isVoiceSometimesOn, setVoiceSometimesFor, setVoiceSometimesOn } from "./voice-sometimes";
 
 export { isAutoApiPaused, setAutoApiPaused } from "./auto-api-pause";
 
@@ -47,6 +47,8 @@ export type AutoApiFeature = {
   /** 每個角色各自的設定 */
   people?: AutoApiPerson[];
   setPerson?: (id: string, value: number) => void;
+  /** 全部打開、關掉時一次改完；沒給就一位位用 setPerson */
+  setPeople?: (ids: string[], value: number) => void;
   /** 開的時候填至少隔幾天。keep：關掉再打開時接回他原本的天數 */
   days?: { max: number; preset: number; keep?: (id: string) => number };
   /** 開的時候填最少、最多隔幾天 */
@@ -118,7 +120,7 @@ export function listAutoApiFeatures(): AutoApiFeature[] {
     { id: "letter", group: "reach", name: "主動寫信", desc: "想寫的時候，跟著回覆一起寫", ...each(letters), cost: "不多用，算在那則回覆裡", people: letters, setPerson: (id, value) => { if (value > 0) setHisLetterDays(id, value); setHisLettersOn(id, value > 0); }, days: { max: HIS_LETTER_DAYS_MAX, preset: HIS_LETTER_DAYS, keep: getHisLetterDays } },
     { id: "followup", group: "reach", name: "沒回時追著傳", desc: `他的「${followUp.anxietyFieldName}」到 ${followUp.anxietyThreshold} 才會追`, on: true, status: "看心情", cost: "來一次用 1 次 API", body: "followup" },
     { id: "calls", group: "reach", name: "主動打電話", desc: "想打就真的打來，語音和視訊", ...each(callers), cost: callers.some(p => p.value) ? "打來不多用，接了每說一次用 1 次" : none, people: callers, setPerson: (id, value) => setCharCallOn(id, value > 0), lacks: { text: "還沒設語音，接起來只有字幕", action: "去設定", of: id => !resolveVoiceConfig(id) } },
-    { id: "voice", group: "reach", name: "自己傳語音", desc: "你沒開口，他偶爾也會傳語音條", ...each(voices), cost: "每條多用 1 次 API，你點開聽才算", people: voices, setPerson: (id, value) => setVoiceSometimesOn(id, value > 0), lacks: { text: "還沒設語音", action: "去設定", of: id => !resolveVoiceConfig(id)?.enableTTS, always: true } },
+    { id: "voice", group: "reach", name: "自己傳語音", desc: "你沒開口，他偶爾也會傳語音條", ...each(voices), cost: "每條多用 1 次 API，你點開聽才算", people: voices, setPerson: (id, value) => setVoiceSometimesOn(id, value > 0), setPeople: (ids, value) => setVoiceSometimesFor(ids, value > 0), lacks: { text: "還沒設語音", action: "去設定", of: id => !resolveVoiceConfig(id)?.enableTTS, always: true } },
     { id: "reminder", group: "reach", name: "冷場和定時訊息", desc: "你排好他什麼時候來", on: reminders > 0, status: reminders ? `${reminders} 個` : "沒有", cost: reminders ? "來一次用 1 次 API" : none, body: "timed" },
     { id: "said", group: "reach", name: "說了晚點就會來", desc: "他說忙完再找你，時間到真的來", ...each(saids), cost: saids.some(p => p.value) ? "來一次用 1 次 API" : none, people: saids, setPerson: (id, value) => { setSaidWakeOn(id, value > 0); if (!value) void import("./said-wake").then(mod => mod.dropSaidWakesOf(id)).catch(() => undefined); } },
     { id: "random", group: "reach", name: "隨機找你", desc: "不一定哪天、幾點", ...each(visits), cost: visitCap ? `來一次 1 次 API，一天最多 ${visitCap} 次；他傳照片時多 1 次生圖` : none, people: visits, setPerson: (id, value) => setRandomVisit(id, { on: value > 0 }), note: visitHint, body: "visit" },

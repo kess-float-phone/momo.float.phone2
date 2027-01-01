@@ -142,7 +142,7 @@ test("便籤牆：沒寫成的說是誰、為什麼，重新生成只再要沒�
     const h = await open("components/diary/note-wall-app.tsx", "NoteWallApp", {
         "@/lib/notewall-client": { fetchNoteWall: async () => ({ board: { width: 100, height: 100 }, notes: [] }), fetchNoteWallComments: async () => [],  subscribeNoteWallChanges: () => () => {}, createNoteWallNote: async (n: Any) => ({ ...n, id: "x", createdAt: "2026-01-02T00:00:00.000Z" }) },
         "@/lib/account-context": { useAccount: () => ({ account: { id: "me", displayName: "小滿" } }) },
-        "@/lib/notewall-engine": { generateNoteWallCharacterNote: async (who: string) => { asked.push(who); if (down) DOWN(); return { summary: "a", body: "b" }; } },
+        "@/lib/notewall-engine": { noteWallTimerStopped: () => false, generateNoteWallCharacterNote: async (who: string) => { asked.push(who); if (down) DOWN(); return { summary: "a", body: "b" }; } },
         "@/lib/character-view": { visibleCharacters: (_: string, all: unknown[]) => all, hiddenIdsIn: () => new Set() }, "@/components/ui/use-character-view": { useCharacterView: () => 0, useVisibleCharacters: () => [] },
     }, { onBack() {}, onNotice() {} });
     h.find(n => n.props["aria-label"] === "設定")!.onClick();

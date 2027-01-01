@@ -1,8 +1,9 @@
 // lib/voice-sometimes.ts — 他偶爾自己傳語音條：以前只教格式，沒說什麼時候可以自己傳，他多半等她開口。
 // 只給設好語音、開著「自己傳語音」的私聊；最近幾輪傳過就不帶這段（看本機的訊息，不打 API）。
 // 關掉就不帶這段，預設裡教他傳語音條的那一行也改成「對方開口要才傳」：不會自己傳，她開口要照樣會傳。
-import { isAutoApiPaused } from "./auto-api-pause";
+import { isAutoApiPaused, SEND_RULES_EVENT } from "./auto-api-pause";
 import { kvGet, kvSet, registerKvMigration } from "./kv-db";
+import { stripVoiceTone } from "./voice-tone";
 
 export const VOICE_SOMETIMES_KEY = "float_voice_sometimes_v1";
 registerKvMigration(VOICE_SOMETIMES_KEY);
@@ -15,7 +16,15 @@ function switches(): Record<string, unknown> {
 }
 /** 新角色和現有角色都有明確的值（proactive-defaults）；沒有的只剩舊備份還原的，照舊當作開 */
 export const isVoiceSometimesOn = (characterId: string): boolean => switches()[characterId] !== false;
-export const setVoiceSometimesOn = (characterId: string, on: boolean): void => kvSet(VOICE_SOMETIMES_KEY, JSON.stringify({ ...switches(), [characterId]: on }));
+export const setVoiceSometimesOn = (characterId: string, on: boolean): void => setVoiceSometimesFor([characterId], on);
+/** 一次改很多位（全部打開、關掉）：只讀寫一次，雲端那份也只重做一次 */
+export function setVoiceSometimesFor(characterIds: readonly string[], on: boolean): void {
+  kvSet(VOICE_SOMETIMES_KEY, JSON.stringify({ ...switches(), ...Object.fromEntries(characterIds.map(id => [id, on])) }));
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new Event(SEND_RULES_EVENT));
+  // 掛在雲端的定時、冷場、經期關心照新的開關重新準備
+  void import("./push-bailout-client").then(mod => mod.refreshScheduledBailouts()).catch(() => undefined);
+}
 /** 全部暫停時當作關 */
 export const mayVoiceOnHisOwn = (characterId: string): boolean => isVoiceSometimesOn(characterId) && !isAutoApiPaused();
 
@@ -62,3 +71,61 @@ export function voiceOnlyWhenAsked(messages: { role: string; content: unknown }[
 
 /** 送去雲端的那份要拿掉：那邊看不到最近有沒有傳過 */
 export const isVoiceSometimesRule = (message: { content?: unknown }): boolean => typeof message.content === "string" && message.content.startsWith(HEAD);
+
+// ── 送出前的那一道：提示詞只是請他別傳，自訂的提示詞、舊的快照照樣可能教他傳 ──
+// 微信助手（tools/weixin-local-assistant/assistant-core.mjs）有同一套，改這裡要一起改。
+const VOICE_TAG = /[\[［](?:語音條|语音条|語音条)\s*[:：]\s*([^\]］]+)[\]］]/g;
+const NOT_A_VOICE_ASK = /(?:語音|语音)(?:通話|通话|辨識|识别|輸入|输入)/g;
+const REFUSES_VOICE = /(?:不要|不用|別|别|不准|禁止|不想[聽听])[^，。！？,.!?\n]{0,6}(?:語音|语音|聲音|声音)/;
+const ASKS_VOICE = /語音|语音|聲音|声音|(?:唸|念|說|说|講|讲|唱)給我[聽听]|[聽听]你(?:說|说|講|讲|唸|念|唱)|voice/i;
+
+/** 她這一輪有沒有開口要他用講的 */
+export const asksForVoice = (words: readonly string[]): boolean => words.some(text => {
+  const said = text.replace(NOT_A_VOICE_ASK, "");
+  return ASKS_VOICE.test(said) && !REFUSES_VOICE.test(said);
+});
+export const hasVoiceTag = (text: string | undefined): boolean => Boolean(text && new RegExp(VOICE_TAG.source).test(text));
+/** 語音條改回打字：字留著，語氣標記拿掉 */
+export const voiceTagsAsText = (text: string): string => text.replace(VOICE_TAG, (_, words: string) => stripVoiceTone(words).trim());
+
+type Part = { content: string; mediaType?: string; mediaUrl?: string; mediaData?: object };
+export function voiceAsText<T extends Part>(part: T): T {
+  if (part.mediaType !== "audio") return { ...part, content: voiceTagsAsText(part.content) };
+  const label = (part.mediaData as { label?: string } | undefined)?.label ?? "";
+  return { ...part, content: stripVoiceTone(label).trim() || part.content, mediaType: undefined, mediaData: undefined, mediaUrl: undefined };
+}
+/** 直接送到 App 外面（微信、LINE）之前用：關著、她也沒要，就改成打字 */
+export function partsAllowedToSend<T extends Part>(parts: readonly T[], characterId: string, herWords: readonly string[]): T[] {
+  return mayVoiceOnHisOwn(characterId) || asksForVoice(herWords) ? [...parts] : parts.map(voiceAsText);
+}
+
+type Saved = Part & { role: string; responseBatchId?: string; responseRoundId?: string; senderCharacterId?: string; followUpIndex?: number; proactiveId?: string; rawResponseText?: string; editableResponseText?: string };
+/** 這一則是不是在回她「用講的」：他自己先開口的一律不算；只看她最後那一輪說的話 */
+function answersVoiceAsk(message: Saved, history: readonly Saved[]): boolean {
+  if (message.followUpIndex || message.proactiveId) return false;
+  const words: string[] = [];
+  for (let i = history.length - 1; i >= 0; i -= 1) {
+    const past = history[i];
+    if (past.role === "user") { words.push(past.content); continue; }
+    if (past.role !== "assistant") continue;
+    if (words.length) break;
+    // 她說完之後他已經回過另一輪了：現在這則是他自己接著傳的
+    const otherTurn = past.responseBatchId && past.responseBatchId !== message.responseBatchId
+      && (!past.responseRoundId || past.responseRoundId !== message.responseRoundId);
+    if (otherTurn && past.senderCharacterId === message.senderCharacterId) return false;
+  }
+  return asksForVoice(words);
+}
+
+/** 存進聊天之前（所有生成路徑都經過 pushChatMessage）。history 只在真的要擋時才讀 */
+export function guardSavedVoice<T extends Saved>(message: T, characterId: string | undefined, history: () => readonly Saved[]): T {
+  if (message.role !== "assistant" || !characterId || mayVoiceOnHisOwn(characterId)) return message;
+  const tagged = [message.content, message.rawResponseText, message.editableResponseText].some(hasVoiceTag);
+  if ((message.mediaType !== "audio" && !tagged) || answersVoiceAsk(message, history())) return message;
+  return {
+    ...voiceAsText(message),
+    // 原文也要改：聊天室會照原文把「漏掉的語音條」補回來
+    ...(message.rawResponseText ? { rawResponseText: voiceTagsAsText(message.rawResponseText) } : {}),
+    ...(message.editableResponseText ? { editableResponseText: voiceTagsAsText(message.editableResponseText) } : {}),
+  };
+}

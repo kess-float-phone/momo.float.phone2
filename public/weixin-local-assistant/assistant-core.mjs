@@ -490,10 +490,26 @@ async function generateReply(env, runtime, cloudMessages, pendingMessages) {
     throw new Error(`LLM returned non-json: ${text.slice(0, 200)}`);
   }
   return {
-    text: cleanReplyText(extractOpenAiCompatibleText(data)),
+    text: guardVoiceReply(runtime, cleanReplyText(extractOpenAiCompatibleText(data)), pendingMessages.map(message => message.content)),
     messages,
     shortcutActions,
   };
+}
+
+// 「自己傳語音」送出前的那一道，和小手機 lib/voice-sometimes.ts 同一套，改這裡要一起改。
+const VOICE_TAG = /[\[［](?:語音條|语音条|語音条)\s*[:：]\s*([^\]］]+)[\]］]/g;
+const NOT_A_VOICE_ASK = /(?:語音|语音)(?:通話|通话|辨識|识别|輸入|输入)/g;
+const REFUSES_VOICE = /(?:不要|不用|別|别|不准|禁止|不想[聽听])[^，。！？,.!?\n]{0,6}(?:語音|语音|聲音|声音)/;
+const ASKS_VOICE = /語音|语音|聲音|声音|(?:唸|念|說|说|講|讲|唱)給我[聽听]|[聽听]你(?:說|说|講|讲|唸|念|唱)|voice/i;
+
+/** 執行包寫明不能自己傳、對方這一輪也沒要：語音條改成打字。herWords 空的＝他自己先開口 */
+export function guardVoiceReply(runtime, text, herWords = []) {
+  if (runtime?.promptContext?.voiceOnHisOwn !== false) return text;
+  const asked = herWords.some(words => {
+    const said = String(words || "").replace(NOT_A_VOICE_ASK, "");
+    return ASKS_VOICE.test(said) && !REFUSES_VOICE.test(said);
+  });
+  return asked ? text : String(text).replace(VOICE_TAG, (_, words) => words.replace(/[{｛][^{}｛｝\n]{0,12}[}｝]/g, "").trim());
 }
 
 async function supabaseRest(env, path, init = {}) {
@@ -2064,7 +2080,7 @@ export async function sendProactiveText(env, botId, text, replyAnchor) {
   const raw = target.message.raw;
   // 離線生成的是小手機的完整輸出：狀態列、內心、狀態數值先拿掉再發（和自動回覆同一套清洗），
   // 雲端訊息存原文，拉回小手機時照常解析成狀態列與內心。
-  const original = String(text).trim();
+  const original = guardVoiceReply(runtime, String(text).trim());
   const visible = cleanWeixinDisplayText(original);
   if (!visible) return { sent: 0, skipped: "empty_after_clean" };
   // 分則和自動回覆同一套（splitLocalReplyText）；最多 4 則，多的併進第 4 則，不丟字

@@ -29,7 +29,7 @@ import { AuthorSignature, authorHandStyle, noteCharacterId, noteFontKey, noteFon
 import { useLeaveMotion } from "./diary-motion";
 import { ArtBackdrop } from "@/components/ui/art-backdrop";
 import { isCharacterGone } from "@/lib/gone";
-import { generateNoteWallCharacterNote, generateNoteWallCharacterReplies } from "@/lib/notewall-engine";
+import { generateNoteWallCharacterNote, generateNoteWallCharacterReplies, noteWallTimerStopped } from "@/lib/notewall-engine";
 import { isAutoApiPaused } from "@/lib/auto-api-pause";
 import { getNoteWallLocalUserId, loadNoteWallTimerSettings, saveNoteWallTimerSettings } from "@/lib/notewall-local";
 import { recordNoteWallCommentEvent, recordNoteWallNoteEvent } from "@/lib/notewall-memory";
@@ -779,12 +779,14 @@ export function NoteWallApp({ onBack, onNotice }: NoteWallAppProps) {
       const failed: NoteWallFailure[] = [];
 
       for (const result of generatedResults) {
+        if (noteWallTimerStopped(trigger)) break;
         if (isCharacterGone(result.character.id)) continue; // 等的時候他被刪了：不貼、不算失敗
         if (result.status === "rejected") {
           failed.push({ id: result.character.id, name: result.character.name, reason: result.reason });
           continue;
         }
         const { character, generated } = result;
+        if (!generated) continue;
         try {
           const placement = findNoteWallPlacement(placementNotes, latest.board, generated.size);
           const created = await createNoteWallNote({
@@ -814,6 +816,7 @@ export function NoteWallApp({ onBack, onNotice }: NoteWallAppProps) {
           failed.push({ id: character.id, name: character.name, reason: explainRequestFailure(err) });
         }
       }
+      if (noteWallTimerStopped(trigger) && createdNotes.length === 0) return;
       if (trigger === "manual" && failed.length > 0) setFailedRuns(prev => ({ ...prev, post: failed }));
 
       if (createdNotes.length > 0) {
@@ -856,6 +859,7 @@ export function NoteWallApp({ onBack, onNotice }: NoteWallAppProps) {
     setReplyingCharacterIds(prev => Array.from(new Set([...prev, ...targetIds])));
     if (trigger === "manual") setFailedRuns(prev => ({ ...prev, comment: undefined }));
     try {
+      if (noteWallTimerStopped(trigger)) return;
       const latest = await fetchNoteWall().catch(() => ({ board, notes }));
       const candidateNotes = selectReplyCandidateNotes(latest.notes);
       if (candidateNotes.length === 0) {
@@ -871,7 +875,7 @@ export function NoteWallApp({ onBack, onNotice }: NoteWallAppProps) {
           return {
             status: "fulfilled" as const,
             character,
-            replies: await generateNoteWallCharacterReplies(character.id, candidates),
+            replies: await generateNoteWallCharacterReplies(character.id, candidates, trigger),
           };
         } catch (err) {
           return { status: "rejected" as const, character, reason: explainRequestFailure(err) };
@@ -882,6 +886,7 @@ export function NoteWallApp({ onBack, onNotice }: NoteWallAppProps) {
       let createdCommentCount = 0;
       const failed: NoteWallFailure[] = [];
 
+      if (noteWallTimerStopped(trigger)) return;
       for (const result of replyResults) {
         if (isCharacterGone(result.character.id)) continue;
         if (result.status === "rejected") {
@@ -953,6 +958,7 @@ export function NoteWallApp({ onBack, onNotice }: NoteWallAppProps) {
         if (due) {
           await handleGenerateForCharacter(characterId, "timer");
           await handleReplyForCharacter(characterId, "timer");
+          if (noteWallTimerStopped("timer")) break; // 中途停的不記成做過
           const stamp = new Date().toISOString();
           setTimerSettings(prev => ({
             ...prev,

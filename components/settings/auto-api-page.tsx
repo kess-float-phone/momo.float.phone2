@@ -44,7 +44,8 @@ export function AutoApiPage({ opened = null, onOpened, onOpenPush, onOpenVoice }
     const refresh = () => setFeatures(listAutoApiFeatures());
 
     const apply = ({ feature, next, people, days }: Ask) => {
-        for (const person of people) feature.setPerson?.(person.id, next ? feature.days?.keep?.(person.id) ?? days : 0);
+        if (feature.setPeople) feature.setPeople(people.map(person => person.id), next ? 1 : 0);
+        else for (const person of people) feature.setPerson?.(person.id, next ? feature.days?.keep?.(person.id) ?? days : 0);
         setAsk(null);
         refresh();
     };

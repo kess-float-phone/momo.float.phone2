@@ -15,6 +15,7 @@ import { createOrGetSession, loadChatMessages, loadChatSessions, pushChatMessage
 import { generateChatCompletion, flattenCompletionResult } from "./chat-engine";
 import type { MediaAttachment } from "./tool-executor";
 import { parseAIResponse, type ParsedMessagePart } from "./rich-message-parser";
+import { partsAllowedToSend } from "./voice-sometimes";
 import { getStatusRegionConfig, isCustomStatusRegionActive } from "./chat-status-region";
 import { formatShoppingPaymentRequestHistory } from "./shopping-payment-request";
 import { fileToCompressedDataUrl } from "./music-bg";
@@ -334,7 +335,7 @@ async function handleIncomingLineMessage(
         const parsedReply = parseAIResponse(rawReply, previousState);
         const { stateValues, freshStateValues, statusPanel, innerMonologue } = parsedReply;
         // 隔著世界的角色給不了真的錢：轉帳／紅包／代付卡不送出
-        const parts = dropCrossWorldMoneyParts(parsedReply.parts, bot.characterId);
+        const parts = partsAllowedToSend(dropCrossWorldMoneyParts(parsedReply.parts, bot.characterId), bot.characterId, incoming.map(entry => entry.content));
 
         // 自定義狀態列渲染戳：不蓋的話 custom 模式下 [狀態列] 原文按 markdown 渲染，看著像掉格式（與微信橋一致）
         const statusRegionMode = statusPanel && isCustomStatusRegionActive(getStatusRegionConfig(session.id))
