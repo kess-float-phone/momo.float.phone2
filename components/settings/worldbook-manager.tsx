@@ -47,6 +47,7 @@ import { characterBookMarks, worldBookPlaces } from "@/lib/binding-usage";
 import { consumeCharacterDeepLink } from "@/lib/character-deeplink";
 import { BindingUsageLine } from "./binding-usage-line";
 import { scrollToSwipeItem, useListScroll } from "./use-list-scroll";
+import { Toggle } from "@/components/ui/form";
 import {
     DOCX_MIME,
     draftsToWorldBookEntries,
@@ -58,28 +59,9 @@ import {
 
 const DELETE_BACKUP_FAILED = "備份存不進去，所以一本都沒有刪。請先清出一些空間再試。";
 
-/** 開關：外框至少 44px 好點，裡面沿用全站的 ui-toggle 外觀。 */
+/** 整列也可以按，所以按開關時不要連列一起按到 */
 function HitToggle({ checked, onChange, label }: { checked: boolean; onChange: (next: boolean) => void; label: string }) {
-    return (
-        <button
-            type="button"
-            role="switch"
-            aria-checked={checked}
-            aria-label={label}
-            className="inline-flex min-h-[44px] min-w-[48px] shrink-0 items-center justify-center bg-transparent border-none p-0 cursor-pointer"
-            onClick={(event) => { event.stopPropagation(); onChange(!checked); }}
-            onKeyDown={(event) => event.stopPropagation()}
-        >
-            <span
-                className="ui-toggle inline-block pointer-events-none"
-                data-checked={checked ? "" : undefined}
-                // 關閉時底色在頁面底上會看不見，補一層淡色
-                style={checked ? undefined : { background: "color-mix(in srgb, var(--c-text) 16%, transparent)" }}
-            >
-                <span className="ui-toggle-knob" />
-            </span>
-        </button>
-    );
+    return <span className="inline-flex shrink-0" onClick={event => event.stopPropagation()} onKeyDown={event => event.stopPropagation()}><Toggle checked={checked} onChange={onChange} label={label} /></span>;
 }
 
 const UNDO_PLACE = "worldbook";

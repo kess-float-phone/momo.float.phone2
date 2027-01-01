@@ -6,6 +6,7 @@
 //   npm run check:ui -- --changed        只量這次改到的（改共用元件會帶到所有用到它的 App）
 //   npm run check:ui -- --app story,game 只量這幾個
 //   npm run check:ui -- --app settings --only 通知   路徑裡有這幾個字的才量
+//   npm run check:ui -- --shard 1/4         分四台跑，這是第一台（PR 自動檢查用）
 //   npm run check:ui -- --url http://localhost:3418  用已經開著的網站（要有 /qa-preview），不打包
 //
 // 量什麼、多少算錯寫在 in-page.js 和這裡的 LIMIT。失敗的印在最後；程式判斷不了的列在「要人看」，不算通過。
@@ -13,7 +14,8 @@
 const fs = require("node:fs"), path = require("node:path"), { spawn, execFileSync } = require("node:child_process");
 const ROOT = path.resolve(__dirname, "..", "..", ".."), OUT = path.join(ROOT, "output"), PREVIEW = path.join(ROOT, "app", "qa-preview");
 const { APPS, SETS, EXTRA, KEEP_OUT, SYSTEM } = require("./pages.cjs");
-const LIMIT = { geometry: .5, ink: 1, text: 4.5, icon: 3 };
+const FLOWS = require("./flows.cjs");
+const LIMIT = { geometry: .5, ink: 1, text: 4.5, icon: 3, gone: 1.5 };
 const COMBOS = [[390, "light"], [320, "light"], [390, "dark"], [320, "dark"]], HEIGHT = 844, SCALE = 3;
 const args = process.argv.slice(2), flag = key => args.includes(`--${key}`), value = key => { const i = args.indexOf(`--${key}`); return i < 0 ? undefined : args[i + 1]; };
 
@@ -43,8 +45,13 @@ function plan() {
   const jobs = [];
   for (const id of ids) { if (!APPS[id]) throw new Error(`沒有這個 App：${id}`);
     for (const p of APPS[id].paths) jobs.push({ app: id, path: p, set: "" });
-    if (id !== "chat") for (const set of Object.keys(SETS)) for (const p of [...SETS[set], ...(EXTRA[set]?.[id] ?? [])]) jobs.push({ app: id, path: p, set }); }
-  return value("only") ? jobs.filter(job => `${job.set} ${job.path}`.includes(value("only"))) : jobs;
+    for (const flow of FLOWS) if (flow.app === id) jobs.push({ app: id, path: flow.name, set: "", flow: FLOWS.indexOf(flow) });
+    if (id !== "chat" && id !== "gallery") for (const set of Object.keys(SETS)) for (const p of [...SETS[set], ...(EXTRA[set]?.[id] ?? [])]) jobs.push({ app: id, path: p, set }); }
+  const picked = value("only") ? jobs.filter(job => `${job.set} ${job.path}`.includes(value("only"))) : jobs, [part, parts] = (value("shard") ?? "1/1").split("/").map(Number);
+  if (parts < 2) return picked;
+  // 分幾台機器跑：同一個 App、同一份資料每 8 頁一包，輪流發
+  const packs = []; for (const job of picked) { const last = packs.at(-1), key = `${job.set}|${job.app}`; if (last?.key === key && last.list.length < 8) last.list.push(job); else packs.push({ key, list: [job] }); }
+  return packs.filter((_, i) => i % parts === part - 1).flatMap(pack => pack.list);
 }
 
 // ── 一個工人：開瀏覽器量分到的那幾頁 ──
@@ -52,6 +59,8 @@ async function work(jobs, base, file) {
   const { chromium, devices } = require("playwright"), sharp = require(path.join(ROOT, "node_modules", "sharp")), { reply } = require("./mock-net.cjs");
   const browser = await chromium.launch(process.env.UI_AUDIT_CHROME ? { executablePath: process.env.UI_AUDIT_CHROME } : {});
   const results = [], inPage = fs.readFileSync(path.join(__dirname, "in-page.js"), "utf8");
+  // 主程式被停掉時工人跟著停，免得舊的一輪繼續寫同一份結果
+  const parent = process.ppid; setInterval(() => { if (process.ppid !== parent) process.exit(1); }, 2000).unref();
   let page, cdp, set, app;
   const size = width => cdp.send("Emulation.setDeviceMetricsOverride", { width, height: HEIGHT, deviceScaleFactor: SCALE, mobile: true, screenWidth: width, screenHeight: HEIGHT });
   const notices = async () => { for (let i = 0; i < 4; i++) { if (!await page.evaluate(() => { const b = [...document.querySelectorAll("button")].find(x => /^(我知道了|知道了|稍後|永不顯示)$/.test((x.innerText || "").trim()) && window.__ui.inView(x)); b?.click(); return Boolean(b); })) break; await page.waitForTimeout(250); } };
@@ -74,7 +83,7 @@ async function work(jobs, base, file) {
   async function open(job) {
     if (set !== job.set) await start(job.set);
     await size(390); await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
-    if (job.app === "worldbuilder") { await page.goto(`${base}/world-builder`); await page.waitForTimeout(2200); app = undefined; }
+    if (job.app === "worldbuilder" || job.app === "gallery") { await page.goto(`${base}/${job.app === "gallery" ? "ui-gallery" : "world-builder"}`); await page.waitForTimeout(2200); app = undefined; }
     // 這幾個離開後還留著，要重開網頁才是乾淨的；其他的換去別的 App 再回來就好
     else { const launch = id => page.evaluate(appId => window.dispatchEvent(new CustomEvent("open-app", { detail: { appId } })), id);
       if (app !== job.app || ["game", "xiaohongshu", "mapmode", "mixology"].includes(job.app)) await home(); else { await launch("focus"); await page.waitForTimeout(250); }
@@ -92,9 +101,25 @@ async function work(jobs, base, file) {
     const B = await shot(); await page.evaluate(() => { document.documentElement.removeAttribute("data-hide-ink"); window.__ui.restore(); });
     return list.flatMap(q => measureInk(A.data, B.data, A.info.width, q));
   }
+  // ── 操作驗收用的手：按、打字、看（flows.cjs）──
+  const wait = ms => page.waitForTimeout(ms), lists = () => page.evaluate(() => [...document.querySelectorAll('[role="switch"]')].filter(e => !e.disabled && e.getBoundingClientRect().width).map((e, i, all) => { let row = e; const said = () => window.__ui.name(e) || ""; while (row.parentElement && row.parentElement.querySelectorAll('[role="switch"]').length === 1) row = row.parentElement; return [`${i}/${all.length}|${said() || row.innerText.split("\n")[0].slice(0, 20)}`, e.getAttribute("aria-checked")]; }));
+  const hands = {
+    open: async (id, where) => { const miss = await open({ app: id, path: where, set: "" }); if (miss) throw new Error(miss); },
+    press: async text => { for (let i = 0; i < 5; i++) { if (await page.evaluate(t => window.__ui.press(t), text)) return wait(500); await wait(300); } throw new Error(`找不到「${text}」`); },
+    tap: async (x, y) => { await page.touchscreen.tap(x, y); await wait(500); },
+    sees: sel => page.evaluate(q => window.__ui.visible(q).length > 0, sel),
+    text: sel => page.evaluate(q => document.querySelector(q)?.innerText ?? "", sel),
+    menus: () => page.evaluate(() => [...document.querySelectorAll(".ui-row-menu")].map(e => e.getAttribute("aria-label")).filter(t => t?.endsWith(" 的選單"))),
+    confirm: async () => { await page.evaluate(() => { const all = [...document.querySelectorAll(".modal-dialog button")]; (all.find(b => b.className.includes("danger")) ?? all.at(-1)).click(); }); await wait(700); },
+    type: async (from, to) => { const box = await page.evaluateHandle(v => [...document.querySelectorAll("input,textarea")].find(e => e.value === v), from); if (!box.asElement()) return false; await box.asElement().fill(to); await wait(200); return true; },
+    switches: async () => Object.fromEntries(await lists()),
+    flip: async key => { await page.evaluate(i => [...document.querySelectorAll('[role="switch"]')].filter(e => !e.disabled && e.getBoundingClientRect().width)[i]?.click(), Number(key.split("/")[0])); await wait(250); },
+    reload: async () => { await wait(600); app = undefined; await home(); },
+  };
   for (const job of jobs) {
-    const row = { ...job, found: [] };
+    const row = { ...job, found: [] }, sure = new Set();
     try {
+      if (job.flow !== undefined) { await start(""); await size(390); await FLOWS[job.flow].run(hands); set = undefined; results.push(row); fs.writeFileSync(file, JSON.stringify(results)); continue; }
       const missing = await open(job); if (missing) { row.error = missing; results.push(row); continue; }
       for (const [width, scheme] of flag("roles") ? COMBOS.slice(0, 1) : COMBOS) {
         await size(width); await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" }); await page.waitForTimeout(220);
@@ -105,8 +130,14 @@ async function work(jobs, base, file) {
           if (process.env.UI_AUDIT_SHOTS) await snap(path.join(process.env.UI_AUDIT_SHOTS, `${job.app}-${job.set || "一般"}-${job.path.replace(/[/\s]/g, "_") || "首頁"}-${width}${scheme[0]}${i || ""}.jpg`));
           if (SYSTEM.includes(job.app) && width === 390 && scheme === "light") (row.roles ??= []).push(...await page.evaluate(() => window.__ui.roles()));
           if (flag("roles")) continue;
-          for (const hit of [...(await ink()).flatMap(judge), ...(await page.evaluate(() => window.__ui.rules())).map(x => ({ ...x, kind: "fail" }))]) {
-            const key = `${hit.rule}|${hit.at}|${hit.name}`; if (seen.has(key)) continue; seen.add(key); row.found.push({ ...hit, combo });
+          const look = async () => [...(await ink()).flatMap(judge), ...(await page.evaluate(() => window.__ui.rules())).map(x => ({ ...x, kind: "fail" }))];
+          let hits = await look();
+          // 底圖還沒換完、提示還沒收掉都會量錯：有異常就等一下再量，每次都有才算（真的歪，量幾次都歪）
+          const key = hit => `${hit.rule}|${hit.at}|${hit.name}`, bad = hit => hit.kind === "fail" && !sure.has(key(hit));
+          for (const ms of [600, 3000]) { if (!hits.some(bad)) break; await page.waitForTimeout(ms); const again = new Set((await look()).map(key)); hits = hits.filter(hit => !bad(hit) || again.has(key(hit))); }
+          for (const hit of hits) if (hit.kind === "fail") sure.add(key(hit)); // 這一頁已經確定歪的，換寬度、深淺就不再等
+          for (const hit of hits) {
+            if (seen.has(key(hit))) continue; seen.add(key(hit)); row.found.push({ ...hit, combo });
           }
         }
         await page.evaluate(() => window.__ui.scrollTo(0));
@@ -130,27 +161,29 @@ function measureInk(a, b, width, q) {
 /** 一個框的結果：排版框偏、墨色偏算失敗；圖示本身左右不對稱、只有英文數字的墨色、對比，交給人看 */
 function judge(q) {
   const out = [], add = (kind, rule, value) => out.push({ kind, rule, name: q.name, at: q.at, value: `${value}（${q.w.toFixed(0)}×${q.h.toFixed(0)}）` }), far = (n, max) => Math.abs(n) > max + .01, px = n => `${n > 0 ? "+" : ""}${n.toFixed(1)}`;
-  const x = q.centered, y = q.one && (q.box || q.ctl);
+  const x = q.centered, y = q.one && (q.box || q.ctl) && !q.top;
   const gx = x && far(q.gx, q.icons && q.text ? LIMIT.ink : LIMIT.geometry) /* 圖示加字：用畫出來的線算，跟墨色同一個標準 */, gy = y && !q.text && far(q.gy, LIMIT.geometry) /* 字的上下看墨色：字型自己的上下留白不一樣高 */, ix = x && !q.dots && far(q.dx, LIMIT.ink), iy = y && far(q.dy, LIMIT.ink);
   const soft = !q.text || q.latin || (q.stacked && !ix);
   if (gx || gy) add("fail", "排版偏", `${gx ? `左右 ${px(q.gx)} ` : ""}${gy ? `上下 ${px(q.gy)}` : ""}`.trim());
   else if (ix || iy) add(soft ? "look" : "fail", "墨色偏", `${ix ? `左右 ${px(q.dx)} ` : ""}${iy ? `上下 ${px(q.dy)}` : ""}`.trim());
-  if (q.contrast < (q.text ? LIMIT.text : LIMIT.icon)) add("look", "對比", q.contrast.toFixed(1));
+  if (q.text && !q.off && q.contrast < LIMIT.gone) add("fail", "看不到字", q.contrast.toFixed(1));
+  else if (q.contrast < (q.text ? LIMIT.text : LIMIT.icon)) add("look", "對比", q.contrast.toFixed(1));
   return out;
 }
 
 // ── 報告 ──
 function report(rows) {
-  const groups = new Map(), errors = rows.filter(row => row.error);
+  const groups = new Map(), errors = rows.filter(row => row.error && row.flow === undefined), flows = rows.filter(row => row.flow !== undefined), broken = flows.filter(row => row.error);
   for (const row of rows) for (const hit of row.found) { const kind = KEEP_OUT.some(re => re.test(hit.at)) ? "keep" : hit.kind, key = `${kind}|${hit.rule}|${row.app}|${hit.at}`; const g = groups.get(key) ?? { kind, rule: hit.rule, app: row.app, at: hit.at, names: new Set(), pages: new Set(), combos: new Set(), value: hit.value }; g.names.add(hit.name); g.pages.add(`${row.set ? `[${row.set}] ` : ""}${row.path || "首頁"}`); g.combos.add(hit.combo); groups.set(key, g); }
   const some = (set, n) => [...set].slice(0, n).join("、") + (set.size > n ? ` 等 ${set.size} 處` : "");
   const lines = kind => [...groups.values()].filter(g => g.kind === kind).sort((a, b) => a.rule.localeCompare(b.rule) || a.app.localeCompare(b.app)).map(g => `- ${g.rule}｜${g.app}｜${some(g.names, 2)}｜${g.value}｜${g.combos.size === 4 ? "四種都有" : [...g.combos].join(" ")}｜${some(g.pages, 2)}｜\`${g.at}\``);
-  const fail = lines("fail"), look = lines("look"), keep = lines("keep"), done = rows.length - errors.length;
-  const text = [`# 介面驗收`, ``, `畫面 ${done}/${rows.length}，每個四種組合。失敗 ${fail.length} 種、走不到 ${errors.length} 頁、要人看 ${look.length} 種、不能改的地方 ${keep.length} 種。`, ``,
+  const fail = lines("fail"), look = lines("look"), keep = lines("keep"), pages = rows.length - flows.length, done = pages - errors.length;
+  const text = [`# 介面驗收`, ``, `畫面 ${done}/${pages}，每個四種組合；操作 ${flows.length - broken.length}/${flows.length} 條。失敗 ${fail.length} 種、走不到 ${errors.length} 頁、要人看 ${look.length} 種、不能改的地方 ${keep.length} 種。`, ``,
+    ...(broken.length ? ["## 操作不對", ...broken.map(row => `- ${row.app}｜${row.path}｜${row.error}`), ""] : []),
     ...(errors.length ? ["## 走不到（沒有量）", ...errors.map(row => `- ${row.app}｜${row.set ? `[${row.set}] ` : ""}${row.path || "首頁"}｜${row.error}`), ""] : []),
     ...(fail.length ? ["## 失敗", ...fail, ""] : []), ...(keep.length ? ["## 負責人指定不改，只列出來", ...keep, ""] : []), ...(look.length ? ["## 要人看（程式判斷不了，不算通過）", ...look, ""] : [])].join("\n");
   fs.writeFileSync(path.join(OUT, "ui-audit.md"), text); fs.writeFileSync(path.join(OUT, "ui-audit.json"), JSON.stringify(rows));
-  return { text, bad: fail.length + errors.length };
+  return { text, bad: fail.length + errors.length + broken.length };
 }
 
 async function main() {
@@ -160,7 +193,7 @@ async function main() {
   // 打包工具會自己改這兩個檔，量完放回原樣
   const kept = ["tsconfig.json", "next-env.d.ts"].filter(f => fs.existsSync(path.join(ROOT, f))).map(f => [path.join(ROOT, f), fs.readFileSync(path.join(ROOT, f))]);
   const run = (command, list, env = {}) => new Promise((done, fail) => spawn(command, list, { cwd: ROOT, stdio: ["ignore", "ignore", "inherit"], env: { ...process.env, ...env } }).on("exit", code => code ? fail(new Error(`${command} ${list.join(" ")} 失敗`)) : done()));
-  const env = { NEXT_PUBLIC_SELF_HOSTED_MODE: "1", NEXT_DIST_DIR: ".next-ui", TZ: "Asia/Taipei" };
+  const env = { NEXT_PUBLIC_SELF_HOSTED_MODE: "1", NEXT_DIST_DIR: ".next-ui", UI_GALLERY: "1", TZ: "Asia/Taipei" };
   try {
     if (!base) {
       if (fs.existsSync(PREVIEW)) throw new Error("app/qa-preview 已經在了，先確認是不是上次留下來的再刪");

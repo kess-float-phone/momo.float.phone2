@@ -18,6 +18,8 @@ const APPS = {
   story: { entry: "components/story/story-app.tsx", css: ["story"], paths: ["", "阿晴", "阿晴/頁面樣式", "阿晴/更多", "阿晴/更多/故事檔案", "阿晴/更多/故事檔案/他以為的", "阿晴/更多/故事檔案/世界狀態", "阿晴/更多/劇情設定", "阿晴/更多/劇情設定/寫法", "阿晴/更多/劇情設定/閱讀和語音", "阿晴/更多/劇情設定/輸入和小手機", "阿晴/更多/劇情設定/狀態列和小劇場", "阿晴/更多/劇情設定/進階", "阿晴/目錄", "阿晴/目錄/增加分線", "全部 12 本", "全部 12 本/破鏡重圓", "自己開一個"] },
   vnmode: { entry: "components/vn/vn-app.tsx", css: ["vn"], paths: ["", "設定"] },
   mapmode: { entry: "components/map/map-app.tsx", css: [], paths: ["", "建立冒險世界", "冒險設定", "冒險設定/場景生成", "繼續冒險", "繼續冒險/開啟冒險工具欄", "繼續冒險/開啟冒險工具欄/狀態", "繼續冒險/開啟冒險工具欄/同伴", "繼續冒險/更多冒險操作", "繼續冒險/更多冒險操作/主題設定", "繼續冒險/更多冒險操作/存檔管理", "所有旅程", "所有旅程/刪除這個世界"] },
+  // 共用元件展示頁：改共用樣式先看這一頁
+  gallery: { entry: "components/dev/ui-gallery.tsx", css: [], paths: ["", "確認彈窗", "危險彈窗", "表單彈窗", "底部面板", "一筆資料 的選單"] },
   worldbuilder: { entry: "components/world-builder/WorldBuilder.tsx", css: ["world-builder"], paths: ["", "匯入模型", "生成模型", "生成模型/角色化身", "儲存場景", "載入場景"] },
   qa: { entry: "components/phone-qa-app.tsx", css: ["qa"], paths: ["", "連線倉庫", "呼叫記錄", "對話記錄", "對話記錄/工坊設定"] },
   resource_hub: { entry: "components/resource-hub/resource-hub-app.tsx", css: [], paths: ["", "資料夾與設定", "資料夾與設定/預設 3 個物件", "資料夾與設定/預設 3 個物件/我的貨攤", "資料夾與設定/預設 3 個物件/分享的資源 0", "資料夾與設定/世界書 2 個物件", "資料夾與設定/倉庫設定"] },
@@ -36,7 +38,7 @@ const APPS = {
 const SETS = { empty: [""], many: [""] };
 const EXTRA = { many: { settings: ["角色顯示", "API 套用規則/為角色單獨設定"], letters: ["信箱", "寫一封信"], strategy: ["更多/所有的局", "更多/開新的一局"], xiaohongshu: ["我的", "訊息"], realworld: ["我們在哪裡"], story: ["自己開一個"] } };
 /** 負責人指定不改的地方：量到只列出來，不算失敗 */
-const KEEP_OUT = [/chat-input|composer-input|voice-bubble|call-screen|keyboard/, /\bdw-/];
+const KEEP_OUT = [/chat-input|cocreate-input-row|composer-input|voice-bubble|call-screen|keyboard/, /\bdw-/];
 /** 系統介面：同一種東西要長得一樣（跟 lib/home-glass.ts 的 SYSTEM_GLASS_APPS 一致，日曆有自己的版面不比） */
 const SYSTEM = ["settings", "realworld", "characters", "theme", "resources"];
 module.exports = { SYSTEM, APPS, SETS, EXTRA, KEEP_OUT };

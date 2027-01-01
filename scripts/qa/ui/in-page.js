@@ -8,6 +8,13 @@
   const inView = el => { const r = rect(el); return r.width > 2 && r.height > 2 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth && shown(el); };
   const at = (x, y) => (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight ? undefined : document.elementFromPoint(x, y));
   const onTop = el => { const r = rect(el), t = at(Math.min(innerWidth - 2, Math.max(1, r.left + r.width / 2)), Math.min(innerHeight - 2, Math.max(1, r.top + r.height / 2))); return Boolean(t) && (t === el || el.contains(t) || t.closest(CTL) === el); };
+  /** 捲到一半、被標題列或浮著的東西蓋掉一截：這一張不量，捲進來那一張會量到。蓋住它的要是另外浮著的一層，疊在一起的鄰居照樣算錯 */
+  const floats = (t, el) => { for (let p = t; p && !p.contains(el); p = p.parentElement) if (/fixed|sticky|absolute/.test(getComputedStyle(p).position) && !p.matches(CTL)) return true; return false; };
+  const halfHidden = el => {
+    const r = rect(el), q = scrollParent(el, "Y"), k = q && rect(q), x = (r.left + r.right) / 2;
+    if (k && (r.top < k.top - 1 || r.bottom > k.bottom + 1)) return true;
+    return [r.top + 2, r.bottom - 2].some(y => { const t = at(x, y); return t && t !== el && !el.contains(t) && !t.contains(el) && floats(t, el); });
+  };
   const clickable = el => Object.keys(el).some(k => k.startsWith("__reactProps$") && typeof el[k]?.onClick === "function");
   const name = el => (el.getAttribute("aria-label") || el.innerText || el.title || "").replace(/\s+/g, " ").trim();
   const tag = el => `${el.tagName.toLowerCase()}.${String(el.className?.baseVal ?? el.className).split(/\s+/).filter(Boolean).slice(0, 3).join(".")}`;
@@ -84,19 +91,21 @@
     const marked = [...(el.parentElement?.children ?? [])].slice(0, 8).some(e => thin(e, "::after") || thin(e, "::before") || line(e)) || Boolean(el.parentElement && (thin(el.parentElement, "::before") || thin(el.parentElement, "::after")));
     return { l, r, t, b, icons, text, stacked: stacked || marked, dots };
   };
+  /** 橫著捲的那排，兩頭淡出去的那一格：只看得到一半，量了不準 */
+  const faded = el => { for (let p = el.parentElement; p; p = p.parentElement) { if (p.scrollWidth <= p.clientWidth + 1 || !/to right/.test(getComputedStyle(p).maskImage) && !/90deg/.test(getComputedStyle(p).maskImage)) continue; const q = rect(p), r = rect(el); if (r.right > q.right - 40 || (p.scrollLeft > 1 && r.left < q.left + 20)) return true; } return false; };
   const boxes = () => {
     const out = [];
     for (const el of document.querySelectorAll("body *")) {
       if (el.ownerSVGElement || /^(SVG|IMG|CANVAS|IFRAME|TEXTAREA|INPUT|SELECT|SCRIPT|STYLE)$/i.test(el.tagName) || !inView(el)) continue;
       const r = rect(el), s = getComputedStyle(el), ctl = el.matches(CTL), box = framed(s), title = el.matches(".page-title,.modal-title,h1,h2");
       if (r.height > 64 || !(ctl || box || title) || r.top < 0 || r.bottom > innerHeight || r.left < 0 || r.right > innerWidth) continue;
-      if (el.querySelector("input,textarea,select,[role=switch]") || (!ctl && el.querySelector(CTL)) || !onTop(el) || el.closest(SMALL)) continue;
-      const c = content(el); if (c.r < c.l) continue; c.l = Math.max(c.l, r.left); c.r = Math.min(c.r, r.right);
+      if (el.querySelector("input,textarea,select,[role=switch]") || (!ctl && el.querySelector(CTL)) || !onTop(el) || halfHidden(el) || faded(el) || el.closest(SMALL)) continue;
+      const c = content(el); if (c.r < c.l) continue; const cut = el.scrollWidth > el.clientWidth + 1 && s.textOverflow === "ellipsis"; c.l = Math.max(c.l, r.left + (cut ? parseFloat(s.paddingLeft) : 0)); c.r = Math.min(c.r, r.right - (cut ? parseFloat(s.paddingRight) : 0));
       const flex = /flex|grid/.test(s.display), column = flex && s.flexDirection === "column";
       let centered = title ? s.textAlign === "center" : flex ? (column ? s.alignItems === "center" || s.textAlign === "center" : /center|around|evenly/.test(`${s.justifyContent} ${s.justifyItems}`)) : s.textAlign === "center";
       // 剛好包住內容的膠囊、圓鈕：沒寫置中，看起來也該在正中間
       if (!centered && box && r.width < 110 && !/space-between/.test(s.justifyContent) && el.scrollWidth <= el.clientWidth + 1) centered = true;
-      out.push({ x: r.left, y: r.top, x0: Math.max(r.left, c.l - 6), x1: Math.min(r.right, c.r + 6), dots: c.dots, w: r.width, h: r.height, name: names.get(el) ?? name(el).slice(0, 24), at: where(el), centered, box, ctl, one: rowsOf(el) <= 1, icons: c.icons, stacked: c.stacked, text: c.text.slice(0, 24), latin: Boolean(c.text) && !/[\u4e00-\u9fff]/.test(c.text),
+      out.push({ off: el.matches(":disabled,[aria-disabled=true]") || Boolean(el.closest(":disabled")) || Boolean(el.querySelector(":disabled")), x: r.left, y: r.top, x0: Math.max(r.left, c.l - 6), x1: Math.min(r.right, c.r + 6), dots: c.dots || cut /* 被省略的長名字：「…」前面最多空一個字，左右看排版 */, w: r.width, h: r.height, name: names.get(el) ?? name(el).slice(0, 24), at: where(el), centered, box, ctl, one: rowsOf(el) <= 1, icons: c.icons, stacked: c.stacked, top: column && !box && !/center|end|space/.test(s.justifyContent) /* 沒有框、內容靠上排（下面留給選好之後的那行）：上下不用置中 */, text: c.text.slice(0, 24), latin: Boolean(c.text) && !/[\u4e00-\u9fff]/.test(c.text),
         gx: (c.l + c.r) / 2 - (r.left + r.right) / 2, gy: (c.t + c.b) / 2 - (r.top + r.bottom) / 2, size: parseFloat(s.fontSize) });
     }
     return out;
@@ -112,7 +121,8 @@
     for (const [side, x, y] of [["左", -half, 0], ["右", half, 0], ["上", 0, -half], ["下", 0, half]]) {
       if (Math.abs(x) <= r.width / 2 && Math.abs(y) <= r.height / 2) continue;
       const t = at(cx + x, cy + y); if (!t) continue; // 超出螢幕的那邊不算
-      if (t === el || el.contains(t) || t.closest(CTL) === el) continue;
+      if (t === el || el.contains(t) || t.closest(CTL) === el || (!t.contains(el) && !t.closest(CTL) && floats(t, el))) continue;
+      if (scrollParent(el, "Y") && !scrollParent(el, "Y").contains(t)) continue; // 捲到標題列、底部那排旁邊：別的捲動位置會量到
       const label = t.closest("label"); if (label && label.contains(el)) continue;
       const other = t.closest(CTL); miss.push(other && !other.contains(el) ? `${side}→${name(other).slice(0, 8) || tag(other)}` : side);
     }
@@ -120,6 +130,9 @@
   };
   const rules = () => {
     const out = [], add = (rule, el, value) => out.push({ rule, name: name(el).slice(0, 24) || tag(el), at: where(el), value: String(value) });
+    // 返回鍵：每個 App 同一個位置、同一個粗細（值在 styles/tokens.css）
+    const root = getComputedStyle(document.documentElement), pad = parseFloat(root.getPropertyValue("--head-pad")), stroke = parseFloat(root.getPropertyValue("--back-stroke"));
+    for (const icon of document.querySelectorAll(".ui-back-icon")) { const q = rect(icon), x = (q.left + q.right) / 2; if (q.top > 130 || !inView(icon) || !onTop(icon.parentElement)) continue; const bold = parseFloat(getComputedStyle(icon).strokeWidth); if (Math.abs(x - pad - 22) > 1.5 || Math.abs(bold - stroke) > .05) add("返回鍵不一樣", icon.parentElement, `中心離左邊 ${x.toFixed(1)}，該是 ${pad + 22}；粗 ${bold}，該是 ${stroke}`); }
     const list = controls().filter(e => !e.closest(SMALL) && inView(e) && !e.disabled && onTop(e));
     for (const el of list) {
       const r = rect(el), s = getComputedStyle(el);
@@ -127,7 +140,7 @@
       const clip = scrollParent(el, "Y"), q = clip ? rect(clip) : { top: 0, bottom: innerHeight }, side = scrollParent(el, "X"), k = side ? rect(side) : { left: 0, right: innerWidth };
       // 捲到邊邊、被上下蓋住的先不算，捲進來那一張畫面會量到
       const cy = (r.top + r.bottom) / 2, cx = (r.left + r.right) / 2;
-      if (cy - 22 > Math.max(0, q.top) + 2 && cy + 22 < Math.min(innerHeight, q.bottom) - 2 && r.left >= k.left - 1 && r.right <= k.right + 1 && s.display !== "inline") { const miss = reach(el); if (miss.length) add("點按不到44", el, `${r.width.toFixed(0)}×${r.height.toFixed(0)} ${miss.join(" ")}`); }
+      if (cy - 22 > Math.max(0, q.top) + 2 && cy + 22 < Math.min(innerHeight, q.bottom) - 2 && r.left >= k.left - 1 && r.right <= k.right + 1 && s.display !== "inline" && !halfHidden(el)) { const miss = reach(el); if (miss.length) add("點按不到44", el, `${r.width.toFixed(0)}×${r.height.toFixed(0)} ${miss.join(" ")}`); }
       const text = (el.innerText || "").trim();
       if (text && text.length <= 8 && !text.includes("\n") && !el.querySelector("svg,img") && el.children.length <= 1) if (rowsOf(el) > 1) add("字折行", el, `${r.width.toFixed(0)}×${r.height.toFixed(0)}`);
     }

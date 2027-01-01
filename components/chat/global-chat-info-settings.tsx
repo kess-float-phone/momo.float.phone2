@@ -271,10 +271,7 @@ export function GlobalChatInfoSettings({ onBack }: { onBack: () => void }) {
                 {meetingGuard.dialog}
                 <div className="theme-section-page flex flex-col gap-3">
                     <div className="menu-group shrink-0">
-                        <div className="menu-item">
-                            <div className="menu-label-group"><span className="menu-label">啟用自訂卡片</span><span className="menu-desc">關閉時使用 Float 預設邀請卡片</span></div>
-                            <Toggle checked={draftMeetingInvite.mode === "custom"} onChange={checked => setDraftMeetingInvite(current => ({ ...current, mode: checked ? "custom" : "native" }))} />
-                        </div>
+                        <SettingRow label="啟用自訂卡片" desc="關閉時使用 Float 預設邀請卡片" checked={draftMeetingInvite.mode === "custom"} onChange={checked => setDraftMeetingInvite(current => ({ ...current, mode: checked ? "custom" : "native" }))} />
                     </div>
                     {draftMeetingInvite.mode === "custom" ? <>
                         <div className="menu-group menu-group-field">
@@ -322,10 +319,7 @@ export function GlobalChatInfoSettings({ onBack }: { onBack: () => void }) {
                 {statusGuard.dialog}
                 <div className="theme-section-page flex flex-col gap-3">
                     <div className="menu-group shrink-0">
-                        <div className="menu-item">
-                            <div className="menu-label-group"><span className="menu-label">啟用自訂狀態列</span><span className="menu-desc">關閉時使用 Float 原生狀態列</span></div>
-                            <Toggle checked={draftStatus.mode === "custom"} onChange={checked => setDraftStatus(current => ({ ...current, mode: checked ? "custom" : "native" }))} />
-                        </div>
+                        <SettingRow label="啟用自訂狀態列" desc="關閉時使用 Float 原生狀態列" checked={draftStatus.mode === "custom"} onChange={checked => setDraftStatus(current => ({ ...current, mode: checked ? "custom" : "native" }))} />
                     </div>
                     {draftStatus.mode === "custom" && <>
                         <div className="menu-group menu-group-field">

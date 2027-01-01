@@ -1,5 +1,5 @@
 "use client";
-import { SettingIcon } from "@/components/ui/setting-row";
+import { SettingIcon, SettingRow } from "@/components/ui/setting-row";
 
 import { connectionErrorText } from "@/lib/connection-error-text";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
@@ -29,7 +29,7 @@ import {
 } from "lucide-react";
 import { DATA_MODULES, getLightModuleIds } from "@/lib/data-management/modules";
 import { BINDING_ACCENTS, CONTENT_APP_ACCENTS } from "@/lib/ui-accent-colors";
-import { Select, Toggle } from "@/components/ui/form";
+import { Select } from "@/components/ui/form";
 import { ConfirmDialog } from "@/components/ui/modal";
 import { CloudUpload } from "lucide-react";
 import { Alert } from "@/components/ui/feedback";
@@ -671,15 +671,7 @@ export function DataManagement({ onNotice }: DataManagementProps) {
           <Alert variant="danger" role="alert" title="上次還原沒有跑完">已經寫進來的部分都在，其他還沒寫。請再匯入（或雲端恢復）一次同一份備份，不會重複。</Alert>
         )}
         <div className="menu-group">
-          <div className="menu-item data-readonly-item">
-            <div className="menu-label-group">
-              <span className="menu-label">本機匯出·不含圖片/多媒體</span>
-              <span className="menu-desc">只影響下面的「匯出備份」：去掉桌布、聊天圖、朋友圈圖和你加入的歌（還原後歌要重新加入），角色頭像會留著。檔案更小、匯出不卡。雲端備份已支援分片上傳，會完整備份圖片，不受此開關影響。</span>
-            </div>
-            <span className="menu-right">
-              <Toggle checked={cloudConfig.excludeMedia} onChange={(checked) => updateCloud({ excludeMedia: checked })} />
-            </span>
-          </div>
+          <SettingRow className="data-readonly-item" label="本機匯出·不含圖片/多媒體" desc="只影響下面的「匯出備份」：去掉桌布、聊天圖、朋友圈圖和你加入的歌（還原後歌要重新加入），角色頭像會留著。檔案更小、匯出不卡。雲端備份已支援分片上傳，會完整備份圖片，不受此開關影響。" checked={cloudConfig.excludeMedia} onChange={(checked) => updateCloud({ excludeMedia: checked })} />
           <div className="menu-item data-readonly-item">
             <div className="menu-label-group">
               <span className="menu-label">匯出模組</span>
@@ -862,19 +854,9 @@ export function DataManagement({ onNotice }: DataManagementProps) {
             )}
           </div>
 
-          <div className="menu-item data-readonly-item">
-            <div className="menu-label-group">
-              <span className="menu-label">自動備份</span>
-              <span className="menu-desc">開啟後按間隔在背景自動備份。</span>
-            </div>
-            <span className="menu-right">
-              <Toggle
-                checked={cloudConfig.enabled}
+          <SettingRow className="data-readonly-item" label="自動備份" desc="開啟後按間隔在背景自動備份。" checked={cloudConfig.enabled}
                 onChange={(checked) => updateCloud({ enabled: checked })}
-                disabled={!isCloudBackupConfigured(cloudConfig)}
-              />
-            </span>
-          </div>
+                disabled={!isCloudBackupConfigured(cloudConfig)} />
 
           <div className="data-cloud-options">
             <label className="data-cloud-field">
@@ -908,16 +890,7 @@ export function DataManagement({ onNotice }: DataManagementProps) {
       <div className="data-section settings-section">
         <DataSectionTitle>本機保護</DataSectionTitle>
         <div className="menu-group">
-          <div className="menu-item data-readonly-item">
-            <SettingIcon icon={ShieldCheck} color={persisted ? BINDING_ACCENTS.embedding : BINDING_ACCENTS.regex} />
-            <div className="menu-label-group">
-              <span className="menu-label">瀏覽器持久化保護</span>
-              <span className="menu-desc">{persistSupported ? persisted ? "已開啟；關閉需到瀏覽器網站設定中撤銷" : "降低被自動清理的機率，但不能替代備份" : "目前瀏覽器不支援持久化申請，請依賴檔案備份"}</span>
-            </div>
-            <span className="menu-right">
-              <Toggle checked={Boolean(persisted)} onChange={handlePersistToggle} disabled={!persistSupported || Boolean(busy && !persisted)} />
-            </span>
-          </div>
+          <SettingRow className="data-readonly-item" icon={<SettingIcon icon={ShieldCheck} color={persisted ? BINDING_ACCENTS.embedding : BINDING_ACCENTS.regex} />} label="瀏覽器持久化保護" desc={persistSupported ? persisted ? "已開啟；關閉需到瀏覽器網站設定中撤銷" : "降低被自動清理的機率，但不能替代備份" : "目前瀏覽器不支援持久化申請，請依賴檔案備份"} checked={Boolean(persisted)} onChange={handlePersistToggle} disabled={!persistSupported || Boolean(busy && !persisted)} />
         </div>
       </div>
 
@@ -995,16 +968,7 @@ export function DataManagement({ onNotice }: DataManagementProps) {
       <div className="data-section settings-section">
         <DataSectionTitle>媒體清理</DataSectionTitle>
         <div className="menu-group">
-          <div className="menu-item data-readonly-item">
-            <SettingIcon icon={Archive} color={CONTENT_APP_ACCENTS.moments} />
-            <div className="menu-label-group">
-              <span className="menu-label">圖片/多媒體檔案自動壓縮及清理</span>
-              <span className="menu-desc">開啟後每天最多執行一次：4 天以上壓縮聊天、朋友圈、小紅書動態圖片；7 天以上清理聊天圖片、朋友圈/小紅書真實圖和本機音樂。桌布、圖示、dock、字型等常駐資源不納入自動清理。</span>
-            </div>
-            <span className="menu-right">
-              <Toggle checked={mediaConfig.enabled} onChange={updateMediaMaintenance} disabled={Boolean(busy)} />
-            </span>
-          </div>
+          <SettingRow className="data-readonly-item" icon={<SettingIcon icon={Archive} color={CONTENT_APP_ACCENTS.moments} />} label="圖片/多媒體檔案自動壓縮及清理" desc="開啟後每天最多執行一次：4 天以上壓縮聊天、朋友圈、小紅書動態圖片；7 天以上清理聊天圖片、朋友圈/小紅書真實圖和本機音樂。桌布、圖示、dock、字型等常駐資源不納入自動清理。" checked={mediaConfig.enabled} onChange={updateMediaMaintenance} disabled={Boolean(busy)} />
           <div className="menu-item data-readonly-item">
             <div className="menu-label-group">
               <span className="menu-label">清理狀態</span>

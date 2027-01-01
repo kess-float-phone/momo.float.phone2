@@ -8305,7 +8305,6 @@ html.chat-active {
 .menu-item.menu-item-stacked > .menu-right { flex: 1 0 100%; flex-wrap: wrap; gap: 6px; justify-content: flex-start; margin-left: 0; }
 /* 朋友圈自動發帖：角色列開啟後，頻率選項換到下一行；開關與選項的點擊範圍至少 44px */
 .moments-autopost-row { flex-wrap: wrap; row-gap: 8px; }
-.moments-autopost-toggle::before { content: ""; position: absolute; inset: -10px -8px; }
 .moments-days-row { flex: 1 0 calc(100% - 44px); margin-left: 44px; }
 
 .chat-listen-song { font-size: calc(var(--type-help) * var(--app-text-scale, 1)); color: var(--c-text); text-align: center; margin: 4px 0; }

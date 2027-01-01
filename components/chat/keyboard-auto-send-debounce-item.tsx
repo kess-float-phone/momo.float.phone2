@@ -18,6 +18,7 @@ import {
     setSessionKeyboardAutoSendDebounce,
     MAX_AUTO_SEND_DEBOUNCE_MS,
 } from "@/lib/keyboard-auto-send-config";
+import { SettingRow } from "@/components/ui/setting-row";
 
 export function KeyboardAutoSendDebounceItem({ sessionId }: { sessionId: string }) {
     const [enabled, setEnabled] = useState(() => isKeyboardAutoSendEnabled(sessionId));
@@ -32,25 +33,13 @@ export function KeyboardAutoSendDebounceItem({ sessionId }: { sessionId: string 
 
     return (
         <>
-            <div className="menu-item">
-                {/* 與面板其他行同款圖示殼（chat-info-icon 吃 --icon-color 變數） */}
-                <span className="chat-info-icon" style={{ "--icon-color": "var(--c-icon-teal, #2a9d8f)" } as CSSProperties}>
+            <SettingRow icon={<span className="chat-info-icon" style={{ "--icon-color": "var(--c-icon-teal, #2a9d8f)" } as CSSProperties}>
                     <KeyboardOff size={22} strokeWidth={1.75} />
-                </span>
-                <div className="menu-label-group">
-                    <span className="menu-label">收起鍵盤後自動回覆</span>
-                    <span className="menu-desc">打完字收起鍵盤，TA 就會開始回；不用再按星星（只對本聊天生效）</span>
-                </div>
-                <div className="menu-right">
-                    <Toggle
-                        checked={enabled}
+                </span>} label="收起鍵盤後自動回覆" desc="打完字收起鍵盤，TA 就會開始回；不用再按星星（只對本聊天生效）" checked={enabled}
                         onChange={next => {
                             setEnabled(next);
                             setSessionKeyboardAutoSendEnabled(sessionId, next);
-                        }}
-                    />
-                </div>
-            </div>
+                        }} />
             {/* 常駐 DOM、只用 display 收起：聊天資訊頁還有指令碼在這組裡動態插行
                 （隱藏思維鏈），條件掛載會讓 React 以「自定義 CSS」為錨重新插入，
                 這行就會落到外來行的下面去 */}

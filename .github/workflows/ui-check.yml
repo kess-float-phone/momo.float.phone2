@@ -1,0 +1,55 @@
+name: 介面檢查
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ui-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # 看程式碼：字級、按鈕、返回鍵、彈窗、開關順序、置中、玻璃
+  rules:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "24", cache: npm }
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: node scripts/qa/ui-rules.cjs --check
+      - run: node scripts/qa/type-scale.cjs --check
+      - run: npx --yes tsx --test tests/memory/ui-rules.test.ts tests/memory/type-scale.test.ts
+
+  # 看畫面：正式打包後用假資料真的開、真的點、真的量。只量這個 PR 影響到的 App；改到共用樣式就全部量
+  screens:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix: { part: [1, 2, 3, 4] }
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: "24", cache: npm }
+      - run: npm ci --no-audit --no-fund
+      - name: 瀏覽器和中文字型
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-cjk fonts-noto-core
+          mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw" && npm init -y >/dev/null && npm i --no-audit --no-fund playwright@1 && npx playwright install --with-deps chromium
+      - run: node scripts/qa/ui/ui-audit.cjs --changed --base "origin/${{ github.base_ref }}" --shard ${{ matrix.part }}/4 --workers 3
+        env: { NODE_PATH: "${{ runner.temp }}/pw/node_modules" }
+      - if: always()
+        run: if [ -f output/ui-audit.md ]; then cat output/ui-audit.md >> "$GITHUB_STEP_SUMMARY"; fi
+
+  # main 的必要檢查只認這一個名字
+  check-ui:
+    if: always()
+    needs: [rules, screens]
+    runs-on: ubuntu-latest
+    steps:
+      - run: test "${{ needs.rules.result }}" = success && test "${{ needs.screens.result }}" = success

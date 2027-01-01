@@ -534,6 +534,7 @@ html:not([data-float-theme="dark"][data-float-dark]) .xhs-app {
   line-height: 1;
 }
 
+.xhs-delete-note-btn svg { margin-left: -2px; }
 .xhs-note-detail-meta-row .xhs-delete-note-btn svg { color: var(--xhs-muted); }
 
 .xhs-delete-note-btn:active {

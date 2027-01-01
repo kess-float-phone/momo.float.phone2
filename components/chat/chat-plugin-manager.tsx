@@ -220,24 +220,24 @@ export function ChatPluginManager({ onBack }: { onBack: () => void }) {
                                 return (
                                     <div className="menu-group-part" key={p.manifest.id}>
                                         {/* 頭部 */}
-                                        <div className="menu-item" style={{ cursor: "default", alignItems: "flex-start" }}>
-                                            <div className="menu-icon" style={iconWrap("#8b5cf6")}>
+                                        <SettingRow style={{ cursor: "default", alignItems: "flex-start" }}
+                                            icon={<div className="menu-icon" style={iconWrap("#8b5cf6")}>
                                                 <Puzzle size={17} strokeWidth={1.6} />
-                                            </div>
-                                            <div className="menu-label-group">
-                                                <span className="menu-label" style={{ fontWeight: "var(--float-weight, 400)" }}>
+                                            </div>}
+                                            label={<>
                                                     {p.manifest.name}
                                                     {p.manifest.version && <span style={{ opacity: 0.5, fontWeight: 400, marginLeft: 6 }}>v{p.manifest.version}</span>}
                                                     {p.manifest.author && <span style={{ opacity: 0.5, fontWeight: 400, marginLeft: 6 }}>{p.manifest.author}</span>}
                                                     {notRunning && <span style={{ color: "var(--c-danger)", fontWeight: 400, marginLeft: 6 }}>未執行</span>}
-                                                </span>
-                                                {p.manifest.description && <span className="menu-desc">{p.manifest.description}</span>}
+                                            </>}
+                                            desc={p.manifest.description}
+                                            note={<>
                                                 {p.manifest.id === "keep-keyboard-open" && (
                                                     <span className="menu-desc">Float 已內建「送出後鍵盤不收起」，這個外掛可以解除安裝。</span>
                                                 )}
                                                 {!!p.manifest.permissions?.length && <span className="menu-desc" style={{ opacity: 0.6 }}>宣告用途：{p.manifest.permissions.join("、")}</span>}
-                                            </div>
-                                            <div className="menu-right" style={{ gap: 8 }}>
+                                            </>}
+                                            checked={p.enabled} onChange={v => setChatPluginEnabled(p.manifest.id, v)}>
                                                 {hasSettings && (
                                                     <button
                                                         className="ui-btn ui-btn-ghost"
@@ -248,9 +248,7 @@ export function ChatPluginManager({ onBack }: { onBack: () => void }) {
                                                         <Settings2 size={17} strokeWidth={1.6} />
                                                     </button>
                                                 )}
-                                                <Toggle checked={p.enabled} onChange={(v: boolean) => setChatPluginEnabled(p.manifest.id, v)} />
-                                            </div>
-                                        </div>
+                                        </SettingRow>
 
                                         {/* 靜態設定表單 */}
                                         {settingsOpen && hasSettings && (

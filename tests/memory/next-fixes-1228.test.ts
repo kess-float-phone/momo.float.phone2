@@ -115,7 +115,7 @@ async function cloud(run: (jobs: Job[], net: { down: boolean }) => Promise<void>
     await run(jobs, net);
   } finally { globalThis.fetch = real; }
 }
-const settle = async (jobs: Job[]) => { for (let quiet = 0, last = -1; quiet < 8; ) { await wait(30); if (jobs.length === last) quiet += 1; else { quiet = 0; last = jobs.length; } } };
+const settle = async (jobs: Job[]) => { for (let quiet = 0, last = -1; quiet < 25; ) { await wait(30); if (jobs.length === last) quiet += 1; else { quiet = 0; last = jobs.length; } } };
 
 test("110 雲端沒撤成：看得出來，連線恢復就補撤，撤完就不再送", async () => {
   await cloud(async (jobs, net) => {

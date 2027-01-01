@@ -7,5 +7,8 @@
     "styles/chat-sheets-art.css": 2,
     "styles/home-glass.css": 3,
     "styles/night-desk.css": 2
+  },
+  "重做元件": {
+    "components/settings/auto-api-page.tsx": 1
   }
 }

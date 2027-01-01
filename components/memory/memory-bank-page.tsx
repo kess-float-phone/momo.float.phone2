@@ -2,7 +2,7 @@
 
 import { SettingIcon, SettingRow } from "@/components/ui/setting-row";
 import { HOW_KNOWN, howKnownLabel, howKnownOf, type HowKnown } from "@/lib/memory-how-known";
-import { Component, useState, useEffect, useCallback, useMemo, useRef, type CSSProperties, type MutableRefObject, type ReactNode } from "react";
+import { Component, useState, useEffect, useCallback, useMemo, useRef, type MutableRefObject, type ReactNode } from "react";
 import { Trash2, Zap, Clock, Users, Archive, AlertCircle, Search, Brain, FileText, MoreHorizontal, Plus, Edit3, X, Check, ChevronRight, ChevronDown, Filter, Link2, Sparkles, RotateCcw, PackageX, CheckSquare, Square, MessageSquareText, type LucideIcon } from "lucide-react";
 import { ConfirmDialog } from "@/components/ui/modal";
 import { getMemoryEventSourceTag, MEMORY_SOURCE_TAG_ORDER, MemoryTimeline } from "./memory-timeline";
@@ -2412,23 +2412,13 @@ export function MemoryBankPage({
                     <>
                         <MemoryApiPanel onChanged={embeddingSetup.refresh} />
                         <div className="menu-group">
-                    <div className="menu-item">
-                        <SettingIcon icon={Search} color={BINDING_ACCENTS.embedding} />
-                        <div className="menu-label-group">
-                            <span className="menu-label">向量召回</span>
-                            <span className="menu-desc">長期記憶超出預算時，用向量依相關性找回</span>
-                            {(config.vectorRecallEnabled ?? true) && embeddingSetup.setup && !embeddingSetupUsable(embeddingSetup.setup) ? (
+                    <SettingRow icon={<SettingIcon icon={Search} color={BINDING_ACCENTS.embedding} />} label="向量召回" desc="長期記憶超出預算時，用向量依相關性找回" note={<>{(config.vectorRecallEnabled ?? true) && embeddingSetup.setup && !embeddingSetupUsable(embeddingSetup.setup) ? (
                                 <span className="mem-vector-hint">還沒有可用的向量 API，這項目前沒有作用；到上面「向量 API」設定</span>
-                            ) : null}
-                        </div>
-                        <div className="menu-right">
-                            <Toggle checked={config.vectorRecallEnabled ?? true} onChange={(v) => {
+                            ) : null}</>} checked={config.vectorRecallEnabled ?? true} onChange={(v) => {
                                 const next = { ...config, vectorRecallEnabled: v };
                                 setConfig(next);
                                 saveMemoryConfig(next);
                             }} />
-                        </div>
-                    </div>
                         </div>
                     </>
                 ) : null}

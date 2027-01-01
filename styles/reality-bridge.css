@@ -1034,7 +1034,7 @@
 .rb-wiz-dot.done { background: var(--rb-pick); color: var(--rb-acc); }
 .rb-wiz-dot:disabled { cursor: default; }
 .rb-wiz-dot svg { width: 13px; height: 13px; }
-@media (max-width: 360px) { .rb-wiz-steps { margin-inline: -8px; } }
+@media (max-width: 360px) { .rb-wiz-steps { margin-inline: -4px; } }
 .rb-wiz-line {
   flex: 1;
   height: 2px;

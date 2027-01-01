@@ -316,7 +316,7 @@
   box-sizing: border-box;
   min-width: 105px;
   height: calc(30px * var(--gh-scale));
-  padding: 0 17px;
+  padding: 0 17px 1.5px;
   border: .7px solid var(--gh-pill-rim);
   border-radius: 99px;
   background: var(--gh-pill);
@@ -333,7 +333,7 @@
   align-items: center;
   gap: 6px;
   height: 44px;
-  padding: 0 12px 0 0;
+  padding: 0 12px 1.5px 0;
   border: 0;
   background: none;
   font: var(--float-weight, 400) calc(var(--type-help) * var(--gh-scale))/1 var(--gh-serif);
@@ -383,7 +383,7 @@
 .gh-avatar img { width: 100%; height: 100%; object-fit: cover; }
 .phone-shell .gh-detail-author strong { min-width: 0; font: var(--float-weight, 400) calc(13px * var(--gh-scale))/1.5 var(--gh-serif); letter-spacing: .05em; color: var(--gh-text); overflow-wrap: anywhere; text-align: left; }
 .phone-shell .gh-detail-author time { flex: none; margin-left: auto; font: var(--float-weight, 400) calc(var(--type-help) * var(--gh-scale))/1.5 var(--gh-sans); color: var(--gh-soft); }
-.phone-shell .gh-detail-report { align-self: flex-end; height: 44px; margin-top: 4px; padding: 0; border: 0; background: none; font: var(--float-weight, 400) calc(var(--type-note) * var(--gh-scale))/1 var(--gh-sans); color: var(--gh-soft); cursor: pointer; }
+.phone-shell .gh-detail-report { align-self: flex-end; height: 44px; margin-top: 4px; padding: 0 0 2px; border: 0; background: none; font: var(--float-weight, 400) calc(var(--type-note) * var(--gh-scale))/1 var(--gh-sans); color: var(--gh-soft); cursor: pointer; }
 .game-hub-root > .gh-detail-bar { position: absolute; inset: auto 0 0; z-index: 20; padding: 0 14.6px max(6px, var(--gh-bottom)); background: linear-gradient(transparent, var(--gh-paper) 12px); }
 .gh-detail-actions { display: flex; justify-content: center; gap: 34px; border-top: .8px solid var(--gh-line); }
 .phone-shell .gh-detail-actions button { display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 76px; height: 50px; padding: 0; border: 0; background: none; font: var(--float-weight, 400) calc(13px * var(--gh-scale))/1 var(--gh-serif); color: var(--gh-soft); cursor: pointer; }

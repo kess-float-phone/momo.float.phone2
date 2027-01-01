@@ -1786,9 +1786,6 @@ input[type="checkbox"].float-check.float-check:checked {
   transform: none !important;
   opacity: 1 !important;
 }
-.settings-toggle-control {
-  flex: 0 0 auto;
-}
 .settings-tools-menu {
   margin-top: 10px;
 }
@@ -3510,7 +3507,7 @@ button.quick-action-select-shell > span {
   width: 18px;
   height: 18px;
   flex: 0 0 auto;
-  margin-left: -2px;
+  margin-left: -3px; /* 外圈沒有底色，圖示本身才要跟右邊的字一樣離邊 */
   border-radius: 999px;
   color: var(--icon-color, var(--c-icon));
   background: color-mix(in srgb, var(--icon-color, var(--c-icon)) 12%, transparent);
@@ -7172,7 +7169,7 @@ body:has(.phone-wallpaper[data-custom]) { --system-header: linear-gradient(var(-
   }
   .system-primary { min-height: 42px; padding: 0 22px; }
   :is(.ui-btn-danger,.music-settings-btn-danger,.rb-btn.danger,.app-market-danger,.ledger-del[data-armed="1"]) { color: var(--c-danger); background: var(--c-panel); }
-  :is(.ui-toggle,.settings-toggle-control) { background: color-mix(in srgb,var(--c-icon) 55%,var(--c-input)); }
+  .ui-toggle { background: color-mix(in srgb,var(--c-icon) 55%,var(--c-input)); }
   .ui-toggle[data-checked] { background: var(--c-icon-active); }
   .ui-toggle-knob { background: var(--c-panel); }
   :is(.settings-shell,.theme-section-page,.rw-body,.focus-body,.ledger-body,.diary-app,.app-market-app,.reality-bridge-app,.memory-settings-menu,.chat-settings-panel) {
@@ -7238,7 +7235,7 @@ body:has(.phone-wallpaper[data-custom]) { --system-header: linear-gradient(var(-
   .rb-freq button, .rb-wiz-dot, .story-shelf-head button, .wb-categories button, .wb-float-close, .wb-modal-tabs button, .wb-modal-btn,
   .xhs-sheet-close-btn, .xhs-confirm-actions button, .cp-xhs-detail-follow, .cp-xhs-detail-back, .cp-xhs-detail-share, .xhs-delete-note-btn, .xhs-comment-text-actions button, .xhs-comment-vote-btn, .xhs-reply-target button, .xhs-load-comments-btn, .xhs-placeholder-actions button, .xhs-empty-generate-btn, .ui-btn:where(:not([data-call-art] *)), .chat-list-tab, .rh-btn, .rh-key-link, .rh-profile-nickname, .rh-upload, .ac-reset, .ac-save, .ac-shortcut, .ac-add-wallpaper, .app-market-sheet-head button, .cap-btn, .cp-xhs-action-btn)::after { content: ""; position: absolute; inset: min(0px, calc((100% - var(--tap)) / 2)); }
 /* 各 App 自己畫的彈窗，底部按鈕跟共用彈窗一樣高；顏色、圓角、字體照各 App。:not(#_) 只是讓它蓋過各頁自己寫的高度 */
-:is(.xhs-confirm-actions, .wb-modal-actions, .cp-black-market-modal-actions, .game-modal-actions, .rh-dialog-footer) > button:not(#_) { height: auto; min-height: var(--btn-small); padding-block: 3px; }
+:is(.xhs-confirm-actions, .wb-modal-actions, .cp-black-market-modal-actions, .game-modal-actions, .rh-dialog-footer) > button:not(#_) { height: auto; min-height: var(--btn-small); padding-block: 2.5px 3.5px; }
 /* 這幾列下面緊接著卡片或說明，讓按鈕的外框壓在上面 */
 :is(.settings-section-head, .modal-footer, .api-zone-head, .mem-api-actions, .chat-list-tabs, .xhs-comment-actions, .rh-masthead) { position: relative; z-index: 2; }
 
@@ -7248,7 +7245,7 @@ body:has(.phone-wallpaper[data-custom]) { --system-header: linear-gradient(var(-
 
 /* 單獨一行的文字連結 */
 .ui-link-btn.self-start { min-width: var(--tap); }
-.text-link { padding: 0; border: 0; background: none; color: var(--c-text); font-size: calc(var(--text-hint) * var(--app-text-scale, 1)); line-height: var(--text-hint-line); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.text-link { padding: 0 0 2px; border: 0; background: none; color: var(--c-text); font-size: calc(var(--text-hint) * var(--app-text-scale, 1)); line-height: var(--text-hint-line); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .text-link:disabled { opacity: .4; }
 
 /* 沒有照片、只放一個字的頭像：字型上面的留白比下面多，往上收一點才在圓的正中間 */

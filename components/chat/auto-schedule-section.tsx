@@ -11,7 +11,6 @@ import { CharGoalsSection } from "@/components/chat/char-goals-section";
 import { CharWalletSection } from "@/components/chat/char-wallet-section";
 import { loadCharacters } from "@/lib/character-storage";
 import { isAiSelfCharacter } from "@/lib/real-world/prompt";
-import { Toggle } from "@/components/ui/form";
 import { isReturningToChatInfo, rememberChatInfo, takeChatInfoScroll } from "@/lib/chat-info-return";
 import {
   AUTO_SCHEDULE_UPDATED_EVENT,
@@ -20,6 +19,7 @@ import {
   isAutoScheduleEnabled,
   setAutoScheduleEnabled,
 } from "@/lib/auto-schedule";
+import { SettingRow } from "@/components/ui/setting-row";
 
 export function AutoScheduleSection({ characterId, sessionId, accent, mode = "chatinfo" }: { characterId: string; /** 聊天資訊頁帶進來，從現實世界返回時回到這裡 */ sessionId?: string; accent: string; mode?: "chatinfo" | "realworld" }) {
   const [enabled, setEnabled] = useState<boolean>(() => isAutoScheduleEnabled(characterId));
@@ -75,19 +75,9 @@ export function AutoScheduleSection({ characterId, sessionId, accent, mode = "ch
   return (
     <>
       {canAuto && <div className="menu-group">
-        <div className="menu-item">
-          <span className="chat-info-icon" style={{ "--icon-color": accent } as CSSProperties}>
+        <SettingRow icon={<span className="chat-info-icon" style={{ "--icon-color": accent } as CSSProperties}>
             <CalendarDays size={22} strokeWidth={1.75} />
-          </span>
-          <div className="menu-label-group">
-            <span className="menu-label">自動排他的每一天</span>
-            <span className="menu-desc">你開著 App 時，他自己排好這一週，每位約每週用一次 API。跟日曆裡的「每週自動生成」是兩個開關</span>
-            {importedDayApp && <span className="menu-desc">你匯入的「{importedDayApp}」和這裡重疊：每天的行程已內建在日曆，舊 App 可以自己移除。</span>}
-          </div>
-          <div className="menu-right">
-            <Toggle checked={enabled} onChange={checked => setAutoScheduleEnabled(characterId, checked)} />
-          </div>
-        </div>
+          </span>} label="自動排他的每一天" desc="你開著 App 時，他自己排好這一週，每位約每週用一次 API。跟日曆裡的「每週自動生成」是兩個開關" note={<>{importedDayApp && <span className="menu-desc">你匯入的「{importedDayApp}」和這裡重疊：每天的行程已內建在日曆，舊 App 可以自己移除。</span>}</>} checked={enabled} onChange={checked => setAutoScheduleEnabled(characterId, checked)} />
       </div>}
       {canRoutine && <CharRoutineSection characterId={characterId} accent={accent} />}
     </>

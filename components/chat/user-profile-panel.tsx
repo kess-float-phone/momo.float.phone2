@@ -937,24 +937,12 @@ function InlineMomentsSettings({ onBack }: { onBack: () => void }) {
                     {showAutoPostList && listed.map(c => {
                         const on = isAutoPostEnabled(config, c.characterId);
                         return (
-                            <div key={c.characterId} className="menu-item moments-autopost-row" style={{ cursor: "default" }}>
-                                <div className="chat-contact-avatar" style={{ width: 32, height: 32 }}>
+                            <SettingRow key={c.characterId} className="moments-autopost-row" style={{ cursor: "default" }}
+                                icon={<div className="chat-contact-avatar" style={{ width: 32, height: 32 }}>
                                     {c.char.avatar ? <img src={c.char.avatar} alt="" /> : <ChatFallbackAvatar />}
-                                </div>
-                                <div className="menu-label-group">
-                                    <span className="menu-label">{c.char.name}</span>
-                                </div>
-                                <div className="menu-right">
-                                    <Toggle
-                                        className="moments-autopost-toggle"
-                                        checked={on}
-                                        onChange={checked => toggleAutoPost(c.characterId, checked)}
-                                    />
-                                </div>
-                                {on && (
-                                    <div className="moments-days-row"><DayRange value={getAutoPostDays(config, c.characterId)} limit={MOMENTS_POST_DAYS_MAX} onCommit={days => changeAutoPostDays([c.characterId], days)} /></div>
-                                )}
-                            </div>
+                                </div>}
+                                label={c.char.name} checked={on} onChange={checked => toggleAutoPost(c.characterId, checked)}
+                                below={on && <div className="moments-days-row"><DayRange value={getAutoPostDays(config, c.characterId)} limit={MOMENTS_POST_DAYS_MAX} onCommit={days => changeAutoPostDays([c.characterId], days)} /></div>} />
                         );
                     })}
                     {showAutoPostList && enriched.length === 0 && (
@@ -1328,34 +1316,15 @@ export function OfflinePushSettingsPage({ onBack, paper = false }: { onBack: () 
                         <Section>
                         <SectionTitle>系統推送</SectionTitle>
                         <div className={group}>
-                            <div className="menu-item">
-                                <SettingIcon kind="chat" icon={Satellite} color={BINDING_ACCENTS.api} />
-                                <div className="menu-label-group">
-                                    <span className="menu-label">離線推送</span>
-                                    <span className="menu-desc">關掉 App 後仍由系統推送通知（這台裝置）</span>
-                                </div>
-                                <div className="menu-right flex items-center gap-2">
-                                    {(offlinePushState === "on" || isShellApp) && (
+                            <SettingRow icon={<SettingIcon kind="chat" icon={Satellite} color={BINDING_ACCENTS.api} />} label="離線推送" desc="關掉 App 後仍由系統推送通知（這台裝置）" checked={offlinePushState === "on" || isShellApp}
+                                        disabled={offlinePushBusy || isShellApp || offlinePushState === "unsupported"}
+                                        onChange={enabled => void handleOfflinePushToggle(enabled)}>
+{(offlinePushState === "on" || isShellApp) && (
                                         <button className="ui-btn ui-btn-small ui-btn-outline" style={{ whiteSpace: "nowrap" }} onClick={() => void handleOfflinePushTest()} disabled={offlinePushBusy}>測試</button>
                                     )}
-                                    <Toggle
-                                        checked={offlinePushState === "on" || isShellApp}
-                                        disabled={offlinePushBusy || isShellApp || offlinePushState === "unsupported"}
-                                        onChange={enabled => void handleOfflinePushToggle(enabled)}
-                                    />
-                                </div>
-                            </div>
-                            <div className="menu-item">
-                                <SettingIcon kind="chat" icon={Moon} color={BINDING_ACCENTS.memory} />
-                                <div className="menu-label-group">
-                                    <span className="menu-label">安靜時段</span>
-                                    <span className="menu-desc">時段內角色不主動推送，回覆你的訊息不受影響</span>
-                                </div>
-                                <Toggle
-                                    checked={quietEnabled}
-                                    onChange={enabled => { setQuietEnabled(enabled); persistQuietHours(enabled, quietStart, quietEnd); }}
-                                />
-                            </div>
+</SettingRow>
+                            <SettingRow icon={<SettingIcon kind="chat" icon={Moon} color={BINDING_ACCENTS.memory} />} label="安靜時段" desc="時段內角色不主動推送，回覆你的訊息不受影響" checked={quietEnabled}
+                                    onChange={enabled => { setQuietEnabled(enabled); persistQuietHours(enabled, quietStart, quietEnd); }} />
                             {quietEnabled && (
                                 <div className="menu-item">
                                     <div className="menu-label-group">

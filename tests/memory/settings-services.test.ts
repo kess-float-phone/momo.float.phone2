@@ -46,7 +46,7 @@ test("上傳參考圖要一會兒：這中間打的特徵、收回的圖床授�
     const page = picturePage({ imageHosting: { ...store.DEFAULT_IMAGE_GENERATION_SETTINGS.imageHosting, provider: "imgbb", allowMascotUpload: true } });
     const first = page.upload("甲圖");
     page.draw().find(node => String(node.props.placeholder ?? "").startsWith("例：黑色"))!.props.onChange(typed("粉紅色頭髮"));
-    page.draw().filter(node => node.props.className === "settings-toggle-control")[1].props.onChange(false);
+    page.draw().find(node => node.props.label === "允許小卷上傳圖床")!.props.onChange(false);
     page.choose(1);
     const second = page.upload("乙圖"); page.decoding[1].onload(); await second;
     page.decoding[0].onload(); await first;
