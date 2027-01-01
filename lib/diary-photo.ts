@@ -8,8 +8,8 @@ import { useEffect, useState } from "react";
 import { setDiaryEntryPhoto, DIARY_PHOTO_ID_PREFIX } from "./diary-entry-storage";
 import { DIARY_ENTRIES_UPDATED_EVENT } from "./diary-entry-timer-service";
 import type { DiaryEntry, DiaryEntryPhoto } from "./diary-entry-types";
-import { describeEmptyImageResult, explainImageGenerationGap, generateImageFromConfiguredApi, ImageGenerationError } from "./image-generation-service";
-import { clipText } from "./clip-text";
+import { describeEmptyImageResult, explainImageGenerationGap, generateImageFromConfiguredApi, ImageGenerationError, photoPeople } from "./image-generation-service";
+import { dropPeopleNames, resolvePhotoCast, type PhotoPerson } from "./image-photo-cast";
 import { deleteMediaRef } from "./media-cache-storage";
 import { deleteThemeAsset, getThemeAssetDataUrl, saveThemeAssetFromBlob } from "./theme-storage";
 import type { ThemeAssetType } from "./theme-types";
@@ -24,20 +24,41 @@ export function isDiaryImageReady(characterId: string): boolean {
   return explainDiaryImageGap(characterId) === null;
 }
 
-const clip = (text: string, max: number) => clipText(text.replace(/\s+/g, " ").trim(), max);
+/** 正文裡認得出來的地方、物件；長的寫前面，「咖啡店」才不會又算成「咖啡」 */
+const PLACES = /河堤|海邊|海灘|沙灘|碼頭|湖邊|溪邊|山頂|步道|公園|植物園|動物園|遊樂園|車站|月台|機場|咖啡[店廳館]|書店|花店|唱片行|便利商店|超市|菜市場|市場|夜市|百貨公司|餐廳|麵店|酒吧|電影院|美術館|博物館|圖書館|教室|操場|辦公室|醫院|診所|健身房|游泳池|廚房|陽台|客廳|臥室|書房|浴室|頂樓|天台|騎樓|巷口|天橋/g;
+const THINGS = /咖啡|熱茶|雨傘|蛋糕|麵包|便當|吉他|鋼琴|相機|腳踏車|機車|書桌|檯燈|盆栽|花束|玫瑰|向日葵|晚霞|夕陽|日出|彩虹|月亮|星空|貓|狗/g;
+/** 沒發生、以後才要、別人那邊的不算 */
+const NOT_THERE = /沒|不|想|要|如果|要是|夢|以前|小時候|明天|下次|改天|計畫|打算|約|聽說|像/;
 
-/** 畫面描述：角色自己寫了畫面就用那個，沒有就拿這一篇的內容在本機整理，不另外呼叫文字模型 */
-export function buildDiaryPhotoPrompt(entry: DiaryEntry): string {
-  const image = entry.blocks.find(block => block.type === "image");
-  const scene = image && image.type === "image"
-    ? [image.description, image.caption].filter(Boolean).join("。")
+/** 正文裡寫得明確的一個地點；沒有地點才找一個物件。兩個以上或都沒有就不猜 */
+export function pickDiarySubject(body: string): string {
+  const clauses = body.split(/[，。！？；、,.!?;\n]+/);
+  const found = (pattern: RegExp, text: (clause: string) => string) => new Set(clauses.flatMap(clause =>
+    [...text(clause).matchAll(pattern)].filter(match => !NOT_THERE.test(text(clause).slice(0, match.index))).map(match => match[0])));
+  const places = found(PLACES, clause => clause);
+  if (places.size > 0) return places.size === 1 ? [...places][0] : "";
+  const things = found(THINGS, clause => clause.replace(PLACES, ""));
+  return things.size === 1 ? [...things][0] : "";
+}
+
+const imageBlock = (entry: DiaryEntry) => entry.blocks.find((block): block is Extract<DiaryEntry["blocks"][number], { type: "image" }> => block.type === "image");
+
+/** 畫面描述：角色自己寫了畫面就用那個；沒有就只送標題、天氣、氣氛和正文裡明確的一個地點或物件。不另外呼叫文字模型 */
+export function buildDiaryPhotoPrompt(entry: DiaryEntry, people: PhotoPerson[] = []): string {
+  const image = imageBlock(entry);
+  const all = people.some(person => person.id === entry.characterId) ? people : [...people, { id: entry.characterId, name: entry.characterName }];
+  const title = dropPeopleNames(entry.title, all);
+  const named = image && resolvePhotoCast({ description: image.description, people: all, senderId: entry.characterId, userId: people.find(person => person.id.startsWith("user:"))?.id }).kind === "named";
+  const subject = image ? "" : pickDiarySubject(entry.body);
+  const scene = image
+    ? [image.description, named ? image.caption : image.caption && dropPeopleNames(image.caption, all)]
     : [
-        `一張夾在日記裡的生活照，拍的是這一天看見的景物。日記標題：${entry.title}`,
+        `一張夾在日記裡的生活照，拍的是這一天看見的景物${title ? `。日記標題：${title}` : ""}`,
         entry.weather && `天氣：${entry.weather}`,
-        entry.mood && `氣氛：${entry.mood}`,
-        `內容：${clip(entry.body, 300)}`,
-      ].filter(Boolean).join("。");
-  return `${scene}。構圖簡單，接近正方形，畫面裡不要出現文字。`;
+        entry.mood && `氣氛：${dropPeopleNames(entry.mood, all)}`,
+        subject && !title.includes(subject) && `畫面主體：${subject}`,
+      ];
+  return `${scene.filter(Boolean).map(part => String(part).trim().replace(/[。，]+$/, "")).join("。")}。構圖簡單，接近正方形，畫面裡不要出現文字。`;
 }
 
 /** 這篇在存圖、生圖的時候被刪了 */
@@ -95,9 +116,12 @@ export async function generateDiaryPhoto(entry: DiaryEntry): Promise<string | nu
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   try {
     const result = await generateImageFromConfiguredApi({
-      description: buildDiaryPhotoPrompt(entry),
+      description: buildDiaryPhotoPrompt(entry, photoPeople(entry.characterId, "diary").people),
       characterId: entry.characterId,
       appId: "diary",
+      // 寫明誰入鏡才帶參考圖和特徵；風景照不把寫日記的人塞進去
+      useReferenceImage: true,
+      castFrom: imageBlock(entry)?.description ?? "",
       signal: controller.signal,
     });
     if (!result) throw new ImageGenerationError(describeEmptyImageResult(entry.characterId, "diary"));

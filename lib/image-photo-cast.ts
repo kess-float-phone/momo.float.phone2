@@ -192,10 +192,10 @@ export function resolvePhotoCast(params: {
     const rest = text.slice(match.index + whole.length);
     if (marks[at(who)] !== undefined) continue;
     if (/自$/.test(gap) || /被|讓|請|叫/.test(gap) || /的(?!手機|相機|鏡頭)/.test(gap)) continue;
-    if (/^(?:手|打|拍|了拍|著|肩|桌|球|掉|門|背(?!影)|胸|灰|戲|電影|影片|掌)/.test(rest)) continue;
+    if (/^(?:手(?![機錶裡上])|打|拍|了拍|著|肩|桌(?![上面子])|球|掉|門|背(?!影)|胸|灰|戲|電影|影片|掌)/.test(rest)) continue;
     const target = rest.replace(/^(?:攝|下|到|了|起|出)+/, "");
     if (/鏡/.test(gap) && !isToken(target[0])) continue;
-    if (/^自己/.test(target)) { mark(who, "strong"); continue; }
+    if (/^自己/.test(target) || /定時$/.test(gap)) { mark(who, "strong"); continue; }
     if (before || /幫/.test(gap)) { mark(who, "shooter"); continue; }
     const end = /^(?:\s*$|[，。；,;！？\n\s])/;
     const shotName = /(?:近|俯|仰|遠|側|抓|偷|街|擺|跟|連|實|隨手|隨)$/.test(gap) && /^(?:照|鏡頭|角度|視角|特寫|風格|構圖)/.test(rest);
@@ -272,7 +272,99 @@ export function resolvePhotoCast(params: {
   return { kind: "unnamed", subjects: senderId ? [senderId] : [] };
 }
 
+// ── 怎麼拍的 ──────────
+
+/** 對鏡自拍、前置自拍、手機架著定時拍、別人幫忙拍、拍別人；看不出來是 null */
+export type PhotoShot = "mirror" | "selfie" | "timer" | "helper" | "other" | null;
+
+/** 「不是自拍」「沒有用腳架」不算 */
+const says = (text: string, pattern: RegExp): boolean =>
+  [...text.matchAll(pattern)].some(match => !/(?:不是在?|並非|沒有?|不用|不像|(?<!要)不|未)(?:用|在)?$/.test(text.slice(0, match.index)));
+const SELFIE = /自拍(?![棒桿架])|前置(?:鏡頭|相機)|拍(?:下|攝)?(?:他|她)?自己(?!的(?!臉|側臉|樣子|影子|倒影))/g;
+/** 「對著鏡頭」不算；背景裡剛好有一面鏡子也不算 */
+const MIRROR = /(?<!(?:身後|背後|後面|牆上|旁邊|角落|桌上)[^，。；,;\n]{0,8})(?:鏡子|鏡前(?!頭)|鏡中|鏡面|穿衣鏡|全身鏡)|對(?:著)?鏡(?!頭)/g;
+const MIRROR_SHOT = /對(?:著)?(?:[^，。；,;\n]{0,4})鏡(?:子)?(?:自)?拍|鏡(?:子)?(?:裡|中|前)?[^，。；,;\n]{0,4}自拍/g;
+const TIMER = /定時(?:自)?拍|(?:設定?時|倒數)[^，。；,;\n]{0,4}拍|(?:手機|相機)[^，。；,;\n]{0,10}架(?:在|著|好|起|到)|架(?:著|好|起|了)?(?:手機|相機)|(?:手機|相機)[^，。；,;\n]{0,6}(?:立|靠|擺|放|固定|撐|夾)(?:在|著|好)[^，。；,;\n]{0,10}(?<!自)拍|(?:三腳架|腳架)/g;
+const HELPER = /(?:路人|朋友|同事|店員|別人|旁人|同學|家人|隊友|助理|攝影師|有人)[^，。；,;\n]{0,6}拍(?!了拍|手|打|肩)|(?:幫忙|抓|偷)拍|[幫替](?:我|他|她|他們|她們)拍|被[^，。；,;\n]{0,6}拍(?!了拍|手|打|肩)/g;
+
+export function detectPhotoShot(description: string, cast: PhotoCast, senderId?: string): PhotoShot {
+  // 寫得出拍攝者就照拍攝者：被拍的人剛好在照鏡子、在自拍，也還是別人拍的
+  if (cast.photographerId && !cast.subjects.includes(cast.photographerId)) {
+    return cast.photographerId !== senderId && senderId && cast.subjects.includes(senderId) ? "helper" : "other";
+  }
+  if (says(description, MIRROR_SHOT)) return "mirror";
+  if (says(description, TIMER)) return "timer";
+  if (says(description, MIRROR) && !says(description, HELPER)) return "mirror";
+  if (says(description, SELFIE)) return "selfie";
+  return says(description, HELPER) ? "helper" : null;
+}
+
+const SHOT_RULE: Record<Exclude<PhotoShot, null>, string> = {
+  mirror: "對鏡自拍：拍下鏡子裡的樣子，手機在鏡子裡、拿在手上。",
+  selfie: "前置自拍：手機鏡頭的視角，握手機的手在畫面外，畫面裡不出現手機。",
+  timer: "手機架著定時拍：手機固定在遠處拍下的畫面，人正在做描述裡的事，雙手自然空出來，畫面裡不出現手機。",
+  helper: "別人幫忙拍：像朋友隨手抓拍，人正在做描述裡的事，視線落在正在做的事上，取景可以稍微歪、偏一邊。",
+  other: "拍別人：眼前看到的畫面，畫面裡只有被拍的人。",
+};
+const PEOPLE_STYLE = "自然放鬆的神情，真實皮膚紋理，手機原相機質感，現場光，背景大致清晰，手和物品比例正常。描述有指定表情、姿勢、打光的，照描述。畫面乾淨，沒有浮水印和相機介面。";
+const OBJECT_STYLE = "手機隨手實拍：現場光、自然色彩、手機原相機質感。";
+
 // ── 送給生圖模型的文字 ──────────
+
+const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+/** 這些人的叫法（全名和不會跟別人撞的名字），長的先比 */
+const namesPattern = (people: PhotoPerson[], ids?: ReadonlySet<string>): string =>
+  buildAliases(people).filter(alias => !ids || ids.has(alias.id)).map(alias => escapeRegExp(alias.text)).join("|");
+
+/**
+ * 送生圖用的描述：拿掉「某某拍」和「畫面裡沒有人」，生圖模型才不會把提到名字的拍攝者畫進去。
+ * 只認固定句型，認不出就照原文。存著的、顯示的、給角色看的都不是這份。
+ */
+export function describeForImage(description: string, cast: PhotoCast, people: PhotoPerson[]): string {
+  const nobody = cast.kind === "none";
+  const nameOf = (id: string) => people.find(person => person.id === id)?.name.trim() || "";
+  const shooterId = cast.photographerId && !cast.subjects.includes(cast.photographerId) ? cast.photographerId : undefined;
+  let text = description.trim();
+  if (nobody) {
+    const cut = text
+      .replace(/[（(]?(?:畫面|鏡頭|照片)(?:裡面?|中|內|上)?(?:完全)?沒有(?:任何)?人物?(?:入鏡|出鏡|出現)?(?=$|[，。；、,;！!）)\s])[）)]?/g, "\u0000")
+      .replace(/[，、；,;\s]*\u0000[，、；,;\s]*/g, "\u0000")
+      .replace(/^\u0000+[。]?|\u0000+$/g, "").replace(/([。！!])\u0000+[。]?/g, "$1").replace(/\u0000+(?=[。！!])/g, "").replace(/\u0000+/g, "，");
+    if (/[^\s，。；：:,;]/.test(cut)) text = cut;
+  }
+  // 沒有人入鏡時，開頭寫「某某拍」的不管是誰都只是拍攝者
+  const who = [namesPattern(people, nobody ? undefined : new Set(shooterId ? [shooterId] : [])), "我"].filter(Boolean).join("|");
+  if (nobody || shooterId) {
+    const END = "[，。：:；,;\\s]";
+    const helped = new RegExp(`^(?:${who})(?:幫忙|幫|替)([^，。；,;]{0,12}?)拍(?:的照片|的)?${END}+`).exec(text);
+    if (helped && !nobody && text.length > helped[0].length) {
+      // 「林澄幫周遠拍，靠著欄杆」：後面沒再寫到被拍的人，就把他留在開頭
+      const rest = text.slice(helped[0].length);
+      const names = cast.subjects.map(nameOf).filter(Boolean);
+      text = names.some(name => rest.includes(name)) ? rest : [names.join("和"), rest].filter(Boolean).join("，");
+    } else {
+      const next = text
+        .replace(new RegExp(`^(?:${who})(?:本人)?(?:正在?|剛剛?|偷偷)?(?:用手機|拿著?手機|舉著?手機)?(?:隨手|順手|偷|抓|近|遠)?拍(?!了拍|手(?![機錶裡上])|桌(?![上面子])|背(?!影|包)|[打肩球掉])(?:攝|下|到|了)*(?:給[^，。；,;]{1,8}看)?(?:的(?:是|照片)?)?[：:，,、\\s]*`), "")
+        .replace(new RegExp(`^(?:${who})的(?:手機|第一人稱|主觀|拍攝)?(?:視角|鏡頭)${END}+`), "")
+        .replace(new RegExp(`(?:拍攝者|攝影師|攝影者|攝影|掌鏡)(?:是|為|：|:)\\s*(?:${who})(?:${END}+|$)`, "g"), "")
+        .replace(new RegExp(`^(?:${who})[^，。；,;]{0,6}(?:手機|相機)，(?:正|隨手|順手|偷)?拍(?:下|攝|到|了)*(?=[^，。；,;])`), "")
+        .replace(new RegExp(`被(?:${who})(?:隨手|順手|偷|抓)?拍(?:下|到|了)*`, "g"), "")
+        .replace(new RegExp(`[，、]\\s*(?:${who})(?:隨手|順手|偷|抓)?拍(?:的|下)?(?=$|[，。；,;])`, "g"), "");
+      if (/[^\s，。；：:,;]/.test(next)) text = next;
+    }
+  }
+  // 「某某拍林澄，林澄坐在窗邊」拿掉開頭後名字連著兩次
+  for (const id of cast.subjects) { const name = nameOf(id); if (name && text.startsWith(`${name}，${name}`)) text = text.slice(name.length + 1); }
+  return text;
+}
+
+/** 標題裡的人名拿掉：「和林澄的河堤」剩「河堤」。拿完沒剩什麼就回空字串 */
+export function dropPeopleNames(text: string, people: PhotoPerson[]): string {
+  const names = buildAliases(people).filter(alias => alias.text.length > 1 && !COMMON_WORDS.has(alias.text)).map(alias => escapeRegExp(alias.text)).join("|");
+  if (!names) return text.trim();
+  const out = text.replace(new RegExp(`(?:寫給|送給|給|想念|想|等|陪|和|跟|與|、)*(?:${names})(?:(?:和|跟|與|、)(?:${names}|我))*(?:和|跟|與|、)?的?`, "g"), "").trim();
+  return out === text.trim() || out.replace(/[\p{P}\p{S}\s]/gu, "").length > 1 ? out : "";
+}
 
 /** 使用者沒填額外提示詞、也沒帶參考圖時，就是描述本身 */
 export function buildPhotoPrompt(params: {
@@ -283,14 +375,16 @@ export function buildPhotoPrompt(params: {
   /** 入鏡但這次沒有送參考圖的人 */
   withoutReference: string[];
   features: Array<{ name?: string; text: string }>;
-  photographerName?: string;
   /** 描述寫明有認得的人入鏡（沒帶到參考圖時，靠這個決定要不要附拍法） */
   peopleInFrame?: boolean;
+  /** 只送認出來的那一種拍法；null 就只送共用的 */
+  shot?: PhotoShot;
+  /** people：照片、有人；objects：聊天、朋友圈、日記裡沒有人的照片也加手機實拍；none：不是照片（素材） */
+  style?: "people" | "objects" | "none";
 }): string {
-  const { referenceNames, features, photographerName } = params;
+  const { referenceNames, features, style = "people" } = params;
   const blocks = [params.description.trim()];
   for (const feature of features) blocks.push(`【角色固定外觀】${feature.name ? `${feature.name}：` : ""}${feature.text}`);
-  if (photographerName) blocks.push(`【拍攝者】${photographerName}是拿著鏡頭的人，禁止出現在畫面裡。`);
   if (referenceNames.length > 0) {
     const many = referenceNames.length > 1;
     blocks.push([
@@ -304,25 +398,14 @@ export function buildPhotoPrompt(params: {
     ].join("\n"));
   }
   // 畫面裡有人就帶：沒有參考圖、只有文字特徵的也一樣
-  const people = referenceNames.length > 0 || params.peopleInFrame === true;
+  const people = style !== "none" && (referenceNames.length > 0 || params.peopleInFrame === true);
   if (people) {
-    blocks.push([
-      "【拍法】照描述決定：",
-      "- 自拍：手臂能伸到的距離，或對著鏡子拍。",
-      "- 別人幫忙拍：像朋友隨手抓拍，人正在做描述裡的事，有重心，視線落在正在做的事上，不必看鏡頭；取景可以稍微歪、偏一邊。除非描述指定，禁止正對鏡頭擺姿勢、雙手對稱擺放。",
-      "- 拍別人或拍東西：拍攝者眼前看到的畫面，拍攝者不入鏡。",
-      "- 描述沒寫清楚就照場景自然取景，禁止硬套上面任何一種。",
-      "- 除非描述指定，禁止證件照式的正面置中、呆站、僵硬表情和塑膠感皮膚。",
-      "- 表情照描述但收著，像當下的自然反應。禁止誇張皺眉、噘嘴、擠臉。",
-      "- 手機原相機的樣子：現場光，背景大致看得清楚。除非描述指定，禁止棚拍打光、大光圈人像虛化、修圖感。",
-      "- 手畫完整，拿東西的手看得到、握得自然；手、手臂和頭的比例正常。禁止缺手、多手指，禁止近鏡頭把手放大變形。",
-      "- 物品照現實大小：除非描述就是在拍它，禁止杯子、手機、食物比臉還大或搶走主角。",
-    ].join("\n"));
+    blocks.push(["【拍法】", ...(params.shot ? [`- ${SHOT_RULE[params.shot]}`] : []), `- ${PEOPLE_STYLE}`].join("\n"));
     const together = referenceNames.length + params.withoutReference.length > 1;
     blocks.push(`【畫風】像真人被手機拍到的照片。${referenceNames.length > 0 ? `參考圖是插畫也一樣：${together ? "每個人" : ""}五官、髮型仍要認得出是參考圖裡的人。` : ""}${together ? "整張只用一套打光，禁止像拼貼。" : ""}`);
-  }
+  } else if (style === "objects") blocks.push(OBJECT_STYLE);
   const extra = params.extraPrompt.trim();
-  if (extra) blocks.push(people ? `【優先要求】跟上面衝突時以這段為準，包括畫風：\n${extra}` : extra);
+  if (extra) blocks.push(people || style === "objects" ? `【優先要求】跟上面衝突時以這段為準，包括畫風：\n${extra}` : extra);
   return blocks.join("\n\n");
 }
 

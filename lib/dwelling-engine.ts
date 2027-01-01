@@ -151,7 +151,7 @@ function clampMarker(m: DwellingMarker): DwellingMarker {
     };
 }
 
-/** 取傢俱標註點：優先 LLM 輸出的 marker，舊資料/缺失時按九宮格 position 兜底 */
+/** 取家具標註點：優先 LLM 輸出的 marker，舊資料/缺失時按九宮格 position 兜底 */
 export function resolveFurnitureMarker(f: DwellingFurniture): DwellingMarker {
     const m = f.marker;
     if (m && Number.isFinite(m.x) && Number.isFinite(m.y)) return clampMarker(m);
@@ -253,7 +253,7 @@ function currentHouseContext(characterId: string, cached: { layout: DwellingLayo
 }
 
 /** 送給模型的佈局沒有描述、圖示、位置的原值，不能要求照抄；這些本來就沿用原佈局，只收物品就好。 */
-export const DWELLING_ITEMS_OUTPUT_LINE = '輸出 JSON：{"rooms":[{"id":"原房間 id","furniture":[{"id":"原傢俱 id","items":[{"id":"物品 id","name":"物品名","preview":"一句話描述"}]}]}]}。每個房間和每件傢俱都要列出，items 寫更新後的全部物品（含沒變的）。禁止輸出房間和傢俱的其他欄位，那些會沿用原本的。';
+export const DWELLING_ITEMS_OUTPUT_LINE = '輸出 JSON：{"rooms":[{"id":"原房間 id","furniture":[{"id":"原家具 id","items":[{"id":"物品 id","name":"物品名","preview":"一句話描述"}]}]}]}。每個房間和每件家具都要列出，items 寫更新後的全部物品（含沒變的）。禁止輸出房間和家具的其他欄位，那些會沿用原本的。';
 const OLD_ITEMS_OUTPUT_LINE = "輸出完整 JSON（和原佈局相同格式），保持所有房間和傢俱的 id/name/description/icon/label/position 不變，只更新 items。";
 
 /** 存著的內建預設還是舊句子時，送出前換掉；自己改過的不動 */
@@ -396,7 +396,7 @@ export async function previewDwellingPromptPayload(
             undefined,
             {
                 dwellingRoom: cached?.layout.rooms[0]?.name ?? "房間",
-                dwellingFurniture: cached?.layout.rooms[0]?.furniture[0]?.label ?? "傢俱",
+                dwellingFurniture: cached?.layout.rooms[0]?.furniture[0]?.label ?? "家具",
                 dwellingItem: cached?.layout.rooms[0]?.furniture[0]?.items[0]?.name ?? "物品",
                 dwellingItemPreview: cached?.layout.rooms[0]?.furniture[0]?.items[0]?.preview ?? "物品外觀與細節",
             },

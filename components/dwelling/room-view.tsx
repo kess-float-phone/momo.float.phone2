@@ -306,7 +306,7 @@ export function RoomView({
             )}
             {imageStatus === "ambient" && !imageUrl && <div className="dw2-badge" data-kind="amb">氛圍圖</div>}
 
-            {/* 傢俱標註（長按可拖動微調位置） */}
+            {/* 家具標註（長按可拖動微調位置） */}
             {markers.map(({ f, m, h, len }) => {
                 const isDragging = drag?.id === f.id;
                 const x = isDragging ? drag.x : m.x;
@@ -380,7 +380,7 @@ export function RoomView({
                 </div>
             )}
 
-            {/* 傢俱底部彈窗 */}
+            {/* 家具底部彈窗 */}
             {sheetFurniture && (
                 <div className="dw2-sheet-overlay">
                     <div className="dw2-dim" onClick={() => { setSheetFurnitureId(null); setExpandedItemId(null); }} />
@@ -439,7 +439,7 @@ export function RoomView({
     );
 }
 
-// ── 清單檢視的傢俱卡（沿用舊互動） ──
+// ── 清單檢視的家具卡（沿用舊互動） ──
 
 type ListFurnitureCardProps = {
     room: DwellingRoom;

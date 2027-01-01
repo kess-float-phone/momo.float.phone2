@@ -74,8 +74,15 @@ const PREV_VOICE_CALL_MOOD_RULE = VOICE_CALL_MOOD_RULE + CALL_OWN_REACTION;
 const PREV_VIDEO_CALL_MOOD_RULE = VIDEO_CALL_MOOD_RULE + CALL_OWN_REACTION;
 export const GROUP_CALL_VOICE_RULE = "- 每個角色的語氣、資訊邊界和情緒都必須符合自己的 <member name> 內容；不要讓角色知道自己不該知道的資訊。";
 const PREV2_GROUP_CALL_VOICE_RULE = GROUP_CALL_VOICE_RULE.replace(/。$/, CALL_OWN_REACTION + "。");
-export const GROUP_PHOTO_EXAMPLE =
+const PREV_GROUP_PHOTO_EXAMPLE =
     "【示例】（A 換成實際成員名）[A]: [照片:使用參考圖:雨夜計程車後座，A側臉貼著車窗，霓虹燈光在車窗玻璃上暈開紅藍光斑，近景特寫，昏暗氛圍]";
+/** 示例只示範格式：放了具體畫面，每張照片都會往那個畫面靠。中間三格 NovelAI 不用（見 adaptPhotoFactoryText） */
+const PHOTO_SCENE_SLOTS = "（正在做什麼和手在哪）（看哪裡）（拍多近）";
+const PHOTO_SLOTS = `（誰）（哪種拍法）（在哪）${PHOTO_SCENE_SLOTS}（光線）`;
+const SLOTS_NOTE = "圓括號裡是說明，輸出時換成實際內容，不留圓括號";
+export const PRIVATE_PHOTO_EXAMPLE = `【示例】（${SLOTS_NOTE}）[照片:使用參考圖:${PHOTO_SLOTS}]`;
+export const GROUP_PHOTO_EXAMPLE = `【示例】（A 換成實際成員名；${SLOTS_NOTE}）[A]: [照片:使用參考圖:${PHOTO_SLOTS}]`;
+export const MOMENTS_PHOTO_EXAMPLE = [`（隨手一發的短文案；${SLOTS_NOTE}）`, `[照片:使用參考圖:${PHOTO_SLOTS}]`];
 export const GROUP_FULL_EXAMPLE = [
     "【完整示例】（A、B、C 只示範格式，輸出時換成 <group_roster> 裡的實際成員名；內容、長短和語氣照各自的人設與當下）",
     "[A]: [好感度:72][佔有慾:25][焦慮值:15]",
@@ -249,6 +256,7 @@ const LEGACY_GROUP_RULES: ReadonlyArray<readonly [string, string | null]> = [
     [PREV_GROUP_ORDER_VARY_RULE, GROUP_ORDER_VARY_RULE],
     [PREV_GROUP_QUESTION_RULE, GROUP_QUESTION_RULE],
     ["【示例】[蕭齊]: [照片:使用參考圖:雨夜計程車後座，蕭齊側臉貼著車窗，霓虹燈光在車窗玻璃上暈開紅藍光斑，近景特寫，昏暗氛圍]", GROUP_PHOTO_EXAMPLE],
+    [PREV_GROUP_PHOTO_EXAMPLE, GROUP_PHOTO_EXAMPLE],
     [[
         "【完整示例】",
         "[蕭齊]: [好感度:72][佔有慾:25][焦慮值:15]",
@@ -359,7 +367,10 @@ export const DIARY_BODY_RULE =
     "- title 是日記標題，可以短一點；body 是完整正文，大約 150 到 400 字，可以在 JSON 字串裡用 \\n 分段；有塗改的地方，body 只放改過的句子，劃掉的原句只寫在 correction 的 text";
 export const DIARY_JSON_EXAMPLE =
     '{"title":"標題","mood":"可選心情","weather":"可選天氣","tags":["標籤"],"body":"完整正文","blocks":[{"type":"paragraph","text":"段落文字"},{"type":"quote","text":"單獨寫下的一句話"},{"type":"correction","text":"被劃掉的話","replacement":"改寫的話"},{"type":"todo","title":"待辦","items":[{"text":"事項","done":false}]},{"type":"image","caption":"文字圖片標題","description":"圖片內容描述"}]}';
+const PREV_DIARY_IMAGE_RULE = "- image 表示一張貼在日記裡的文字圖片或照片描述，只寫 caption 和 description，不要輸出真實圖片連結";
+export const DIARY_IMAGE_RULE = `${PREV_DIARY_IMAGE_RULE}；description 只寫可見畫面，有人入鏡時寫全名`;
 const LEGACY_DIARY_LINES: ReadonlyMap<string, string> = new Map([
+    [PREV_DIARY_IMAGE_RULE, DIARY_IMAGE_RULE],
     ["- 日記不是正式報告，可以是碎碎念、記錄、吐槽、待辦、復盤、塗改痕跡或夾一張文字圖片。", DIARY_KIND_RULE],
     ["- 只輸出 JSON，不要輸出 Markdown、解釋、程式碼塊、動作標籤或閒聊內容", DIARY_JSON_ONLY_RULE],
     ["- title 是日記標題，可以短一點；body 是完整正文，可以在 JSON 字串裡用 \\n 分段", DIARY_BODY_RULE],
@@ -378,19 +389,28 @@ const PREV_PHOTO_WHO_RULE =
     "- 描述開頭寫清楚誰入鏡、誰拍的：入鏡的每個人都寫全名，禁止用代稱或代名詞；寫明是自拍、別人幫忙拍，還是{{char}}拍別人或拍東西。拍的是別人或東西時，{{char}}是拍攝者，禁止寫成自己入鏡。沒有人入鏡就寫明畫面裡沒有人。";
 const PREV_GROUP_PHOTO_WHO_RULE =
     "- 描述開頭寫清楚誰入鏡、誰拍的：入鏡的每個人都寫全名，禁止用代稱或代名詞；寫明是自拍、別人幫忙拍，還是發圖的角色拍別人或拍東西。拍的是別人或東西時，發圖的角色是拍攝者，禁止寫成自己入鏡。沒有人入鏡就寫明畫面裡沒有人。";
-const PHOTO_WHO_RULE = PREV_PHOTO_WHO_RULE + PHOTO_SCENE_RULE;
-const GROUP_PHOTO_WHO_RULE = PREV_GROUP_PHOTO_WHO_RULE + PHOTO_SCENE_RULE;
+/** 一個人的時候照片從哪來：不寫這句，他會編一個朋友出來幫他拍 */
+const PHOTO_ALONE_RULE = "身邊沒有人時寫自拍、對鏡拍或手機架著拍，禁止編出別人幫忙拍。";
+const PHOTO_WHO_RULE = PREV_PHOTO_WHO_RULE + PHOTO_ALONE_RULE + PHOTO_SCENE_RULE;
+const GROUP_PHOTO_WHO_RULE = PREV_GROUP_PHOTO_WHO_RULE + PHOTO_ALONE_RULE + PHOTO_SCENE_RULE;
 const PHOTO_REFERENCE_NOTE = "（畫面裡有任何角色入鏡就使用參考圖，不限發圖的人；只有景物、食物或物件時不使用參考圖。）";
 export const PRIVATE_PHOTO_FORMAT = `【格式】[照片:使用參考圖:描述] 或 [照片:不使用參考圖:描述]${PHOTO_REFERENCE_NOTE}\n${PHOTO_WHO_RULE}`;
 export const GROUP_PHOTO_FORMAT = `【格式】[角色名]: [照片:使用參考圖:描述] 或 [角色名]: [照片:不使用參考圖:描述]${PHOTO_REFERENCE_NOTE}\n${GROUP_PHOTO_WHO_RULE}`;
-export const MOMENTS_PHOTO_RULE =
-    `- **照片裡有任何角色入鏡，必須輸出[照片:使用參考圖:照片描述]；只有景物、食物或物件時，才輸出[照片:不使用參考圖:照片描述]。**\n${PHOTO_WHO_RULE}`;
+const PREV_MOMENTS_PHOTO_BASE = "- **照片裡有任何角色入鏡，必須輸出[照片:使用參考圖:照片描述]；只有景物、食物或物件時，才輸出[照片:不使用參考圖:照片描述]。**";
+const MOMENTS_PHOTO_BASE = `${PREV_MOMENTS_PHOTO_BASE}照片描述只寫可見畫面，不寫心理、聲音、劇情。`;
+export const MOMENTS_PHOTO_RULE = `${MOMENTS_PHOTO_BASE}\n${PHOTO_WHO_RULE}`;
 const MOMENTS_ACTION_PHOTO_BASE = "- 照片裡有任何角色入鏡，必須使用參考圖；只有景物、食物或物件時，才不使用參考圖。";
 export const MOMENTS_ACTION_PHOTO_RULE = `${MOMENTS_ACTION_PHOTO_BASE}\n${PHOTO_WHO_RULE}`;
 export const GROUP_MOMENTS_PHOTO_RULE = `${MOMENTS_ACTION_PHOTO_BASE}\n${GROUP_PHOTO_WHO_RULE}`;
 const LEGACY_PHOTO_RULES: ReadonlyArray<readonly [string, string]> = [
     [PREV_PHOTO_WHO_RULE, PHOTO_WHO_RULE],
     [PREV_GROUP_PHOTO_WHO_RULE, GROUP_PHOTO_WHO_RULE],
+    [PREV_PHOTO_WHO_RULE + PHOTO_SCENE_RULE, PHOTO_WHO_RULE],
+    [PREV_GROUP_PHOTO_WHO_RULE + PHOTO_SCENE_RULE, GROUP_PHOTO_WHO_RULE],
+    [PREV_MOMENTS_PHOTO_BASE, MOMENTS_PHOTO_BASE],
+    ["【示例】[照片:使用參考圖:雨夜計程車後座，{{char}}側臉貼著車窗，霓虹燈光在車窗玻璃上暈開紅藍光斑，近景特寫，昏暗氛圍]", PRIVATE_PHOTO_EXAMPLE],
+    ["今天跑了趟山路，彎道和風都是自由的味道。  下次有人要一起嗎？副駕位置長期招募勇敢乘客 😎", MOMENTS_PHOTO_EXAMPLE[0]],
+    ["[照片:不使用參考圖:車窗外的盤山公路]", MOMENTS_PHOTO_EXAMPLE[1]],
     ["【格式】[照片:使用參考圖:描述] 或 [照片:不使用參考圖:描述]（生成{{char}}照片時必須使用參考圖，場景可不使用參考圖。）", PRIVATE_PHOTO_FORMAT],
     ["【格式】[角色名]: [照片:使用參考圖:描述] 或 [角色名]: [照片:不使用參考圖:描述]（生成角色本人照片時必須使用參考圖，場景可不使用參考圖。）", GROUP_PHOTO_FORMAT],
     ["- **照片中只要出現{{char}}本人，必須輸出[照片:使用參考圖:照片描述]；只有畫面完全不出現{{char}}、僅為景物、食物或物件時，才輸出[照片:不使用參考圖:照片描述]。**", MOMENTS_PHOTO_RULE],
@@ -399,7 +419,7 @@ const LEGACY_PHOTO_RULES: ReadonlyArray<readonly [string, string]> = [
 ];
 const LEGACY_PHOTO_LINES = new Map(LEGACY_PHOTO_RULES);
 
-function usesNovelAi(): boolean {
+export function usesNovelAi(): boolean {
     try { return loadImageGenerationSettings().provider === "novelai"; } catch { return false; }
 }
 
@@ -407,7 +427,7 @@ function usesNovelAi(): boolean {
 export function adaptPhotoFactoryText(content: string): string {
     if (!content || !content.includes("參考圖")) return content;
     const text = content.split("\n").map(line => LEGACY_PHOTO_LINES.get(line) ?? line).join("\n");
-    return usesNovelAi() ? text.split(PHOTO_SCENE_RULE).join("") : text;
+    return usesNovelAi() ? text.split(PHOTO_SCENE_RULE).join("").split(PHOTO_SCENE_SLOTS).join("") : text;
 }
 
 // ── 語音條：說話要像在錄音，不寫成書面句子 ──────────

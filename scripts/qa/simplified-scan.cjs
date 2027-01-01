@@ -47,8 +47,8 @@ const OWNED_ELSEWHERE = [/^lib\/checkphone/, /^components\/checkphone/];
 // 誤譯詞批次修正不碰的檔案：解析器或對照表，裡面的詞是拿來比對的。
 const VOCAB_SKIP = new Set(["lib/simplified-normalizer.ts", "lib/rich-message-parser.ts", "lib/provider-error-text.ts"]);
 
-// 這些字詞在台灣也通用，OpenCC 卻會改寫（台→臺、了解→瞭解、只影→隻影、丑時→醜時、干擾→幹擾），保留原樣。
-const KEEP = ["只影", "游標", "裡面", "丑時", "丑时", "子丑", "干擾", "干扰", "干涉", "干預", "干预", "若干", "台", "了", "周", "占", "布"];
+// 這些字詞在台灣也通用，OpenCC 卻會改寫（台→臺、了解→瞭解、只影→隻影、丑時→醜時、干擾→幹擾、家具→傢俱、局部→區域性），保留原樣。
+const KEEP = ["只影", "游標", "裡面", "丑時", "丑时", "子丑", "干擾", "干扰", "干涉", "干預", "干预", "若干", "台", "了", "周", "占", "布", "家具", "局部"];
 const PUA_BASE = 0xe000;
 const CJK = /[\u3400-\u9fff]/;
 

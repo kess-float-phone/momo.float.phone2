@@ -1387,7 +1387,7 @@ export async function buildWeixinCloudPromptContext(params: {
     buildMusicLocalMacro(),
     buildMusicCloudMacro(),
     resolveCustomStickerMap(params.character.id).catch(() => ({} as Record<string, string>)),
-    buildWeixinCloudImageGenerationContext(params.character.id).catch(() => undefined),
+    buildWeixinCloudImageGenerationContext(params.character.id, params.character.name).catch(() => undefined),
   ]);
 
   const now = params.now ?? new Date();
@@ -1539,7 +1539,20 @@ export async function buildWeixinCloudPromptContext(params: {
   return promptContext;
 }
 
-async function buildWeixinCloudImageGenerationContext(characterId: string): Promise<WeixinCloudImageGenerationContext> {
+/**
+ * 雲端把這段原樣接在每張照片的描述後面，手機這邊不知道那張拍的是誰，所以條件寫在字裡：
+ * 附了參考圖、或描述寫到這個角色入鏡才照外觀畫，只有景物時整段不用。她自己填的放最後，照舊。
+ */
+export function buildWeixinImageExtraPrompt(params: { extraPrompt: string; name: string; feature?: string; hasReference: boolean }): string {
+  const feature = params.feature?.trim(), name = params.name.trim();
+  return [
+    params.hasReference && "有附參考圖時，參考圖只用來認五官和髮型；動作、表情、場景以描述為準。",
+    feature && name && `只有附了參考圖，或描述寫到${name}入鏡時，${name}的外觀才照這段：${feature}。描述裡只有景物或物件時，這段不用，禁止因此畫出人。`,
+    params.extraPrompt.trim(),
+  ].filter(Boolean).join("\n\n");
+}
+
+async function buildWeixinCloudImageGenerationContext(characterId: string, name: string): Promise<WeixinCloudImageGenerationContext> {
   const settings = loadImageGenerationSettings();
   const reference = settings.characterReferences?.[characterId];
   const referenceImageDataUrl = reference?.assetId
@@ -1557,7 +1570,9 @@ async function buildWeixinCloudImageGenerationContext(characterId: string): Prom
     model: settings.model,
     size: settings.size,
     quality: settings.quality,
-    extraPrompt: settings.extraPrompt,
+    extraPrompt: buildWeixinImageExtraPrompt({
+      extraPrompt: settings.extraPrompt, name, feature: reference?.featurePrompt, hasReference: Boolean(normalizedReferenceImageDataUrl),
+    }),
     ...(normalizedReferenceImageDataUrl ? { referenceImageDataUrl: normalizedReferenceImageDataUrl } : {}),
     ...(reference?.updatedAt ? { referenceUpdatedAt: reference.updatedAt } : {}),
   };
