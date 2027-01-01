@@ -142,6 +142,7 @@
 .rh-fair .rh-dialog-body { padding: 14px var(--dialog-pad) var(--dialog-pad); }
 .rh-fair .rh-dialog[role=dialog] > .rh-dialog-body { flex-direction: column; align-items: stretch; }
 .rh-fair .rh-dialog-footer { padding: 0 var(--dialog-pad) var(--dialog-pad); gap: var(--dialog-actions); }
+.rh-fair .rh-dialog-footer:has(> :nth-child(3)) { gap: 6px; } /* 三顆一排放得下 */
 .rh-fair .rh-folder { border-radius: 0; border-width: 0 0 1px; border-color: var(--rh-line); min-height: 49px; }
 /* 資料夾多到要捲時，每一列還是照自己的內容高，不會被壓扁疊在一起 */
 .rh-fair .rh-folder-grid { grid-auto-rows: max-content; overflow: auto; }
