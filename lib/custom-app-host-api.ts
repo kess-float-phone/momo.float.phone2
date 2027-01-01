@@ -49,10 +49,10 @@ import type { CalendarOwnerType, CalendarScheduleItem } from "./calendar-types";
 import { getWeekStartIso, isCalendarTimeRangeAllowed, isRealIsoDate, normalizeTime } from "./calendar-utils";
 import { simpleLLMCall } from "./api-helpers";
 import { generateEmbedding } from "./memory-embedding";
-import { loadMemoryConfig, loadMemoryEntriesByType } from "./memory-storage";
+import { loadMemoryConfig } from "./memory-storage";
 import { saveOutsideMemory } from "./outside-memory";
 import { formatCoreMemories, formatLongTermMemories } from "./memory-injector";
-import { retrieveCoreMemoriesForPrompt, retrieveMemoriesForPrompt } from "./memory-service";
+import { memoriesFor } from "./memory-access";
 import type { MemoryEntry } from "./memory-types";
 import { isMemoryCategory } from "./memory-types";
 import { prepareShortTermContext } from "./short-term-assembler";
@@ -468,7 +468,10 @@ function hasPermission(app: InstalledCustomApp, permission: CustomAppPermission)
   return app.permissions.includes(permission);
 }
 
-function serializeMemoryEntry(entry: MemoryEntry): Record<string, unknown> {
+/** 附帶資料裡有原話、清單原文、改之前的字。沒說 alone 的只給這幾項，都不是記憶的內文 */
+const PLAIN_META = ["origin", "appId", "appName", "room", "mood", "eventAt", "timeSpan", "pinnedUntil", "block", "coreVersion"];
+function serializeMemoryEntry(entry: MemoryEntry, alone: boolean): Record<string, unknown> {
+  const metadata = entry.metadata ?? {};
   return {
     id: entry.id,
     type: entry.type,
@@ -476,7 +479,7 @@ function serializeMemoryEntry(entry: MemoryEntry): Record<string, unknown> {
     importance: entry.importance,
     createdAt: entry.createdAt,
     updatedAt: entry.updatedAt,
-    metadata: entry.metadata ?? {},
+    metadata: alone ? metadata : Object.fromEntries(Object.entries(metadata).filter(([key]) => PLAIN_META.includes(key))),
   };
 }
 
@@ -2321,16 +2324,19 @@ async function generateCustomAppGroupTextUnlimited(app: InstalledCustomApp, reco
   };
 }
 
+/** App 自己拼提示詞，這裡看不出還有沒有別的角色：沒說 alone 就當作有，兩個人私下親密的不給 */
+const forApp = (record: Record<string, unknown>) => memoriesFor(record.alone !== true);
+
 export async function readCustomAppCoreMemory(record: Record<string, unknown>): Promise<{
   text: string;
   entries: Record<string, unknown>[];
 }> {
   const characterId = cleanText(record.characterId, 160);
   if (!characterId) throw new Error("memory.readCore 缺少 characterId。");
-  const entries = await retrieveCoreMemoriesForPrompt(characterId, loadMemoryConfig());
+  const entries = await forApp(record).core(characterId, loadMemoryConfig());
   return {
     text: formatCoreMemories(entries),
-    entries: entries.map(serializeMemoryEntry),
+    entries: entries.map(entry => serializeMemoryEntry(entry, record.alone === true)),
   };
 }
 
@@ -2343,14 +2349,13 @@ export async function readCustomAppLongTermMemory(record: Record<string, unknown
   const query = cleanText(record.query ?? record.context, 2000);
   const limit = Math.max(1, Math.min(200, Number(record.limit ?? 50) || 50));
   const entries = query
-    ? (await retrieveMemoriesForPrompt(characterId, query, loadMemoryConfig())).slice(0, limit)
-    : (await loadMemoryEntriesByType(characterId, "long_term"))
-      .filter(entry => entry.metadata?.origin !== "box" || entry.content.trim())
+    ? (await forApp(record).recall(characterId, query, loadMemoryConfig())).slice(0, limit)
+    : [...(await forApp(record).list(characterId)).longTerm]
       .sort((a, b) => String(b.updatedAt ?? b.createdAt).localeCompare(String(a.updatedAt ?? a.createdAt)))
       .slice(0, limit);
   return {
     text: formatLongTermMemories(entries),
-    entries: entries.map(serializeMemoryEntry),
+    entries: entries.map(entry => serializeMemoryEntry(entry, record.alone === true)),
   };
 }
 
@@ -2385,17 +2390,14 @@ export async function searchCustomAppMemory(record: Record<string, unknown>): Pr
   const characterId = cleanText(record.characterId, 160);
   const query = cleanText(record.query, 300);
   if (!characterId || !query) throw new Error("memory.search 需要 characterId 和 query。");
-  const [core, longTerm] = await Promise.all([
-    loadMemoryEntriesByType(characterId, "core"),
-    loadMemoryEntriesByType(characterId, "long_term"),
-  ]);
+  const { core, longTerm } = await forApp(record).list(characterId);
   const lower = query.toLowerCase();
   const limit = Math.max(1, Math.min(100, Number(record.limit ?? 30) || 30));
   const entries = [...core, ...longTerm]
     .filter(entry => entry.content.toLowerCase().includes(lower))
     .sort((a, b) => String(b.updatedAt ?? b.createdAt).localeCompare(String(a.updatedAt ?? a.createdAt)))
     .slice(0, limit);
-  return { entries: entries.map(serializeMemoryEntry) };
+  return { entries: entries.map(entry => serializeMemoryEntry(entry, record.alone === true)) };
 }
 
 export async function addCustomAppMemory(app: InstalledCustomApp, record: Record<string, unknown>): Promise<boolean> {

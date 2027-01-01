@@ -29,8 +29,8 @@ import { CALENDAR_AGREED_LABEL, loadUserPlanContext, isUnagreedUserPlan, isUserP
 import { loadChatMessages, loadChatSessions } from "./chat-storage";
 import { loadScheduleThreads, parseThreadLines, saveScheduleThreads } from "./schedule-threads";
 import { loadMemoryConfig } from "./memory-storage";
-import { retrieveCoreMemoriesForPrompt, retrieveMemoriesForPrompt } from "./memory-service";
-import { recallForPreview } from "./prompt-preview-recall";
+import { memoriesFor } from "./memory-access";
+import { recallForPreview, type RecallMemories } from "./prompt-preview-recall";
 import { formatCoreMemories, formatLongTermMemories } from "./memory-injector";
 import { prepareShortTermContext } from "./short-term-assembler";
 import { getCustomStickerExample, getCustomStickerNames } from "./custom-sticker-storage";
@@ -458,7 +458,7 @@ async function resolveCalendarAssemblerInput(
   countRecall = false,
   /** 正要重排的日子：提示詞裡不放這幾天舊的 AI 條目 */
   rewriting?: readonly string[],
-  /** 提示詞檢視用不連線的那份 */ recall = retrieveMemoriesForPrompt,
+  /** 提示詞檢視用不連線的那份 */ recall?: RecallMemories,
 ): Promise<CalendarAssemblerResolved> {
   await nextPaint(); // 先讓「生成中」畫出來
   const bindings = loadBindingConfig();
@@ -511,8 +511,8 @@ async function resolveCalendarAssemblerInput(
     unifiedRecentItems = prepared.unifiedRecentItems;
     wbActivationContext = prepared.wbActivationContext;
     const [coreResults, longResults] = await Promise.all([
-      retrieveCoreMemoriesForPrompt(ownerId, memConfig).catch(() => []),
-      recall(ownerId, wbActivationContext, memConfig, { events: prepared.recallEvents }).catch(() => []),
+      memoriesFor(false).core(ownerId, memConfig).catch(() => []),
+      memoriesFor(false, recall).recall(ownerId, wbActivationContext, memConfig, { events: prepared.recallEvents }).catch(() => []),
     ]);
     coreMemories = formatCoreMemories(coreResults);
     longTermMemories = formatLongTermMemories(longResults);
@@ -704,7 +704,7 @@ export function saveScheduleText(ownerId: string, weekStart: string, dates: read
 }
 
 /** 排這幾天要送出去的整包；真的生成和提示詞檢視器同一份。recall 給檢視器用：不連線、也不算「被想起」 */
-async function buildScheduleRequest(ownerId: string, weekStart: string, dates: readonly string[], opts: { useOutline: boolean; today: string }, recall?: typeof retrieveMemoriesForPrompt) {
+async function buildScheduleRequest(ownerId: string, weekStart: string, dates: readonly string[], opts: { useOutline: boolean; today: string }, recall?: RecallMemories) {
   const ownerType = "character" as const;
   // 這幾天舊的 AI 條目不進提示詞，否則會被模型原樣照抄。存檔不動：等新的排好才換掉，
   // 這段時間聊天、此刻、狀態照樣看得到原本的日程，中途失敗或關掉 App 也不會弄丟

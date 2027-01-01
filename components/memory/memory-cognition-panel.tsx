@@ -176,7 +176,7 @@ export function MemoryCognitionPanel({ characterId, onNotice }: { characterId: s
         setAdding(null);
         setEditing(null);
         setDraft("");
-        loadCognitionState(characterId)
+        loadCognitionState(characterId, { shown: true })
             .then(next => { if (!cancelled) setState(next as State); })
             .catch(() => { if (!cancelled) setFailed(true); });
         return () => { cancelled = true; };
@@ -184,15 +184,18 @@ export function MemoryCognitionPanel({ characterId, onNotice }: { characterId: s
 
     const persist = useCallback(async (blockId: CognitionBlockId, items: Item[]): Promise<boolean> => {
         try {
-            await saveCognitionBlock(characterId, blockId, items);
+            // 約定是照現在的記憶算的：存的時候說清楚畫面上原本列了哪些，存完重讀一次
+            const promises = blockId === "promises";
+            await saveCognitionBlock(characterId, blockId, items, promises ? state?.promises : undefined);
+            const next = promises ? (await loadCognitionState(characterId, { shown: true })).promises : items;
             if (shown.current !== characterId) return false;
-            setState(prev => prev ? { ...prev, [blockId]: items } : prev);
+            setState(prev => prev ? { ...prev, [blockId]: next } : prev);
             return true;
         } catch {
             onNotice("儲存失敗，請再試一次");
             return false;
         }
-    }, [characterId, onNotice]);
+    }, [characterId, onNotice, state?.promises]);
 
     const closeEditor = () => { setAdding(null); setEditing(null); setDraft(""); };
 
@@ -213,7 +216,7 @@ export function MemoryCognitionPanel({ characterId, onNotice }: { characterId: s
         const text = draft.trim();
         if (!text) return;
         const items = state[blockId] ?? [];
-        if (items.length >= limit) {
+        if (items.filter(item => !item.derived).length >= limit) {
             onNotice(`這一塊最多 ${limit} 條，請先刪除一條`);
             return;
         }
@@ -248,7 +251,7 @@ export function MemoryCognitionPanel({ characterId, onNotice }: { characterId: s
                                 <button
                                     aria-label={`新增${block.label}`}
                                     onClick={() => {
-                                        if (items.length >= block.limit) {
+                                        if (items.filter(item => !item.derived).length >= block.limit) {
                                             onNotice(`這一塊最多 ${block.limit} 條，請先刪除一條`);
                                             return;
                                         }

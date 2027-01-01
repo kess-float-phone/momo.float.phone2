@@ -40,7 +40,11 @@ export type TopicBox = {
     createdAt: string;
     /** 已經收進哪些成員自己的記憶（見 group-topic-share） */
     sharedTo?: string[];
+    /** 這段寫明做完、取消的約定：成員 → 他的哪幾條記憶（見 group-topic-share-runner） */
+    ended?: Array<{ is: "done" | "cancelled"; memories: Record<string, string[]> }>;
 };
+/** 這個群裡約好、還在等的事：成員 → 他記著的那幾條 */
+export type TopicWaiting = { text: string; memories: Record<string, string[]> };
 
 export type GroupTopicState = {
     /** 往後整理到哪一則（時間） */
@@ -162,24 +166,24 @@ export function nextTopicBatch(lines: TopicLine[], through: string | undefined, 
     return pending.length >= min ? pending.slice(0, TOPIC_BATCH_MAX) : [];
 }
 
-export function buildTopicPrompt(groupName: string, batch: TopicLine[]): string {
+export function buildTopicPrompt(groupName: string, batch: TopicLine[], waiting: readonly TopicWaiting[] = []): string {
     return `下面是群聊「${groupName}」的一段聊天紀錄。把它整理成 1～3 個大家聊過的話題，給群裡每個人之後回想用。
 
 聊天紀錄：
 ${batch.map(line => line.text).join("\n")}
-
+${waiting.length ? `\n之前在群裡約好、還在等的事：\n${waiting.map((item, i) => `[P${i + 1}] ${item.text}`).join("\n")}\n` : ""}
 要求：
 - title：話題名稱，12 字以內
 - summary：用第三人稱寫這個話題的經過：誰提起、誰說了什麼、最後怎樣，60～200 字；保留名字、約定和有結論的事，不要編造
 - tags：1～4 個關鍵詞（人名、地名、物品優先）
 - 閒聊寒暄併進相關話題，不要單獨成盒
-
+${waiting.length ? "- ended：聊天紀錄裡寫明已經做完（done）或取消（cancelled）的那幾件，寫成 [[\"P1\",\"done\"]]，放在講到它的那個話題；還沒做、看不出來的禁止寫。上面那幾件只用來對，聊天裡沒講到的禁止寫進 summary\n" : ""}
 只輸出 JSON 陣列，不要其他文字或程式碼框：
 [{"title":"…","summary":"…","tags":["…"]}]`;
 }
 
 /** 解析整理結果；解析不出來或沒有內容回傳 null。 */
-export function parseTopicBoxes(text: string, batch: TopicLine[], now: number, makeId: () => string): TopicBox[] | null {
+export function parseTopicBoxes(text: string, batch: TopicLine[], now: number, makeId: () => string, waiting: readonly TopicWaiting[] = []): TopicBox[] | null {
     const data = extractJson(text, "[");
     if (!Array.isArray(data) || batch.length === 0) return null;
     const iso = new Date(now).toISOString();
@@ -193,7 +197,11 @@ export function parseTopicBoxes(text: string, batch: TopicLine[], now: number, m
         const summary = plain(record.summary, TOPIC_SUMMARY_MAX);
         if (!summary) continue;
         const tags = Array.isArray(record.tags) ? Array.from(new Set(record.tags.filter(tag => typeof tag === "string" || typeof tag === "number").map(tag => String(tag).trim()).filter(Boolean))).slice(0, 4) : [];
-        boxes.push({ id: makeId(), title: title || clipText(summary, 12), summary, tags, from: batch[0].at, to: batch[batch.length - 1].at, count: batch.length, createdAt: iso });
+        const ended = (Array.isArray(record.ended) ? record.ended : []).flatMap((one): NonNullable<TopicBox["ended"]> => {
+            const plan = Array.isArray(one) ? waiting[Number(/^P(\d+)$/.exec(String(one[0]).trim().toUpperCase())?.[1]) - 1] : undefined, is = Array.isArray(one) ? one[1] : undefined;
+            return plan && (is === "done" || is === "cancelled") ? [{ is, memories: plan.memories }] : [];
+        });
+        boxes.push({ ...(ended.length ? { ended } : {}), id: makeId(), title: title || clipText(summary, 12), summary, tags, from: batch[0].at, to: batch[batch.length - 1].at, count: batch.length, createdAt: iso });
     }
     return boxes.length ? boxes : null;
 }
@@ -348,8 +356,8 @@ export async function runGroupTopicBatch(
     options: { manual?: boolean; now?: () => number; /** 群和這批訊息都還在；不在就丟掉結果，不寫入、不記失敗 */ alive?: (ids: readonly string[]) => boolean;
         /** 送出去的這批現在還是一樣的字；整理期間有收回或改過就丟掉結果，水位不動，照失敗的冷卻等下次 */
         unchanged?: (batch: readonly TopicLine[]) => boolean;
-        /** 存之前照原話核對一次：回可以留的字，整段都不對就是空的 */
-        check?: (summary: string, batch: readonly TopicLine[]) => string } = {},
+        /** 在這個群裡約好、還在等的事：同一次順便看做完了沒有 */
+        waiting?: readonly TopicWaiting[] } = {},
 ): Promise<{ added: number; error?: string; running?: boolean; /** 整理期間原文變了，這次沒存 */ changed?: boolean; boxes?: TopicBox[] }> {
     if (running.has(groupId)) return { added: 0, running: true };
     const clock = options.now ?? Date.now;
@@ -375,7 +383,7 @@ export async function runGroupTopicBatch(
     try {
         let result: { content: string | null; error?: string; wasTruncated?: boolean };
         try {
-            result = await call(buildTopicPrompt(groupName, batch));
+            result = await call(buildTopicPrompt(groupName, batch, options.waiting));
         } catch (err) {
             return fail(err instanceof Error ? err.message : String(err));
         }
@@ -387,9 +395,8 @@ export async function runGroupTopicBatch(
         }
         if (!result.content || result.wasTruncated) return fail(result.error || "整理結果被截斷");
         const now = clock();
-        const parsed = parseTopicBoxes(result.content, batch, now, () => `gtopic_${now}_${Math.random().toString(36).slice(2, 8)}`);
-        if (!parsed) return fail("整理結果無法解析");
-        const boxes = options.check ? parsed.flatMap(box => { const summary = options.check!(box.summary, batch); return summary ? [{ ...box, summary }] : []; }) : parsed;
+        const boxes = parseTopicBoxes(result.content, batch, now, () => `gtopic_${now}_${Math.random().toString(36).slice(2, 8)}`, options.waiting);
+        if (!boxes) return fail("整理結果無法解析");
         // 寫入前重讀：整理期間被刪掉的盒不會被寫回
         const latest = loadGroupTopics(groupId);
         writeGroupTopics(groupId, { ...plan.apply(latest), lastAttemptAt: now, failures: 0, boxes: [...latest.boxes, ...boxes] });

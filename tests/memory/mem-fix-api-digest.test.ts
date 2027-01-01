@@ -21,6 +21,7 @@ import { loadCrossAppItems, loadListenTogetherRecords, recordHotNewsRead, record
 import { loadDigestReports, maybeRunDigest, parseDigestOutput, runDigest, undoLastDigest } from "../../lib/memory-digest";
 import * as db from "../../lib/memory-storage";
 import { idbFaults } from "./helpers/fake-idb";
+import * as prompts from "../../lib/memory-prompts";
 import * as types from "../../lib/memory-types";
 import * as rooms from "../../lib/memory-rooms";
 import * as boxes from "../../lib/memory-boxes";
@@ -220,7 +221,7 @@ function bank(options: { original?: Record<string, unknown>; current?: Record<st
             saveMemoryEntry: async (item: types.MemoryEntry) => { page.saved.push(item); return true; },
             patchMemoryEntry: async (_: string, change: (item: types.MemoryEntry) => types.MemoryEntry) => { const next = change({ ...original, ...options.current } as types.MemoryEntry); page.saved.push(next); return next; },
         },
-        "@/lib/memory-types": types, "@/lib/memory-rooms": rooms, "@/lib/memory-date-edit": dates, "@/lib/memory-links": links, "@/lib/memory-boxes": boxes, "@/lib/memory-how-known": how, "@/lib/memory-patch": patch,
+        "@/lib/memory-types": types, "@/lib/memory-prompts": prompts, "@/lib/memory-rooms": rooms, "@/lib/memory-date-edit": dates, "@/lib/memory-links": links, "@/lib/memory-boxes": boxes, "@/lib/memory-how-known": how, "@/lib/memory-patch": patch,
         "@/lib/character-storage": { loadCharacters: () => page.characters }, "@/lib/character-view": { visibleCharacters: (_: unknown, items: unknown[]) => items }, "@/lib/ui-accent-colors": { BINDING_ACCENTS: {} },
         "./embedding-api-row": { useEmbeddingSetup: () => ({ setup: null }) }, "@/lib/short-term-assembler": { loadNativeTimeline: () => [], filterTimelineByAllowedSources: () => [] }, "@/lib/memory-timeline-text": { withOldInnerThoughts: () => [] },
         "@/lib/chat-storage": { hydrateChatStorage: async () => { }, loadChatSessions: () => [] }, "@/lib/memory-dynamics": { loadRecallStats: () => ({}) }, "@/lib/character-time": { normalizeTimeZone: () => undefined, getSystemTimeZone: () => "Asia/Taipei" },

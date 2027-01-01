@@ -984,6 +984,7 @@ const CUSTOM_APP_CREATOR_GUIDE_LINES = [
   "const found = await AiPhone.memory.search({ characterId: selectedCharacterId, query: \"喜歡少辣\" });",
   "```",
   "",
+  "`readCore` / `readLongTerm` / `search` 預設不給角色和使用者兩個人私下親密的記憶，免得別的角色看到。`entries[].metadata` 也只有來源、時間、分類這些，沒有原話。這份提示詞只有他一位角色、結果也只給使用者看時，傳 `alone: true` 就會給。",
   "分別需 `memory.readCore` / `memory.readLongTerm` / `memory.readShortTerm` / `memory.search`。",
   "",
   "### 5.20 寫入記憶",

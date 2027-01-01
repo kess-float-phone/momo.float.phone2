@@ -112,7 +112,7 @@ export type TextMergeRecord = {
     /** 合併後那條的 updatedAt：還一樣才把它換回合併前的樣子 */
     targetAfterUpdatedAt: string;
     /** 被併掉、沒有另存的那條 */
-    merged: Pick<SummaryItem, "content" | "importance" | "category" | "tags" | "room" | "mood" | "entities" | "howKnown">;
+    merged: Pick<SummaryItem, "content" | "importance" | "category" | "tags" | "room" | "mood" | "entities" | "howKnown" | "private">;
     /** 被併掉那條記的時間（那批事件的起訖） */
     timeSpan: string;
     /** 被併掉那條的其他時間與來源（事情發生的時間、便利貼、來自哪些對話），分開時一起放回 */
@@ -182,6 +182,7 @@ export function buildTextMergeRecord(input: {
             ...(input.item.mood ? { mood: input.item.mood } : {}),
             ...(input.item.entities?.length ? { entities: input.item.entities } : {}),
             ...(input.item.howKnown ? { howKnown: input.item.howKnown } : {}),
+            ...(input.item.private ? { private: true as const } : {}),
         },
         timeSpan: input.timeSpan,
         ...(input.extra ? { extra: input.extra } : {}),
@@ -241,6 +242,8 @@ export function planTextMergeUndo(
             ...(record.timeSpan ? { timeSpan: record.timeSpan } : {}),
             ...(record.merged.room ? { room: record.merged.room } : {}),
             ...(record.merged.mood ? { mood: record.merged.mood } : {}),
+            // 以前的紀錄沒記這一項：併進去之後那條才變成私下的，就是這條帶來的
+            ...(record.merged.private || (current?.metadata?.private === true && record.targetBefore.metadata?.private !== true) ? { private: true } : {}),
             unmergedFrom: record.targetId,
             unmergedAt: iso,
         },

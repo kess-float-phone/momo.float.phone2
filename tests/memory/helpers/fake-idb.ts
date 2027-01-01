@@ -2,7 +2,7 @@
 // 要在所有 lib 模組之後 import：Dexie 載入時會記下當時的 indexedDB，裝在它之後就不會被 Dexie 拿去用。
 import { turnOffSaveGateForTest } from "../../../lib/save-gate";
 type Row = Record<string, unknown>;
-type Store = { keyPath: string; rows: Map<string, Row>; indexes: Map<string, string | string[]> };
+type Store = { name: string; keyPath: string; rows: Map<string, Row>; indexes: Map<string, string | string[]> };
 type Db = { version: number; stores: Map<string, Store> };
 
 const dbs = new Map<string, Db>();
@@ -55,6 +55,7 @@ function storeApi(store: Store, tx?: Tx) {
     };
     const clone = <T>(v: T): T => structuredClone(v);
     return {
+        name: store.name, keyPath: store.keyPath, autoIncrement: false,
         get indexNames() { return { contains: (n: string) => store.indexes.has(n) }; },
         createIndex(name: string, path: string | string[]) { store.indexes.set(name, path); },
         put(row: Row) { return request(() => { write("put", String(row[store.keyPath]), row); return row[store.keyPath]; }, tx); },
@@ -109,7 +110,7 @@ function dbApi(name: string, db: Db) {
         get version() { return db.version; },
         get objectStoreNames() { return Object.assign([...db.stores.keys()], { contains: (n: string) => db.stores.has(n) }); },
         createObjectStore(n: string, opts: { keyPath: string }) {
-            const store: Store = { keyPath: opts.keyPath, rows: new Map(), indexes: new Map() };
+            const store: Store = { name: n, keyPath: opts.keyPath, rows: new Map(), indexes: new Map() };
             db.stores.set(n, store);
             return storeApi(store);
         },

@@ -6,7 +6,6 @@
 // 工具任務，使用者聊天預設裡的角色扮演指令、文風要求、正則後處理都會汙染
 // 標籤格式輸出。API 配置仍沿用角色的聊天繫結（只取 config，不取預設/正則）。
 
-import { forSharedScene } from "./memory-private-scale";
 import { withPlainTaiwan } from "./tone-rule";
 import { simpleLLMCall } from "./api-helpers";
 import { noticeLlmCut } from "./llm-cut";
@@ -28,7 +27,7 @@ import { CharacterGoneError, assertCharacterHere, isCharacterGone } from "./gone
 import { loadMomentsConfig, saveMomentsConfig, loadMomentPosts, loadMomentComments } from "./moments-storage";
 import { setAutoPostEnabledPatch } from "./moments-autopost";
 import { loadMemoryConfig } from "./memory-storage";
-import { retrieveCoreMemoriesForPrompt, retrieveMemoriesForPrompt } from "./memory-service";
+import { memoriesFor } from "./memory-access";
 import { formatCoreMemories, formatLongTermMemories } from "./memory-injector";
 import type { Character } from "./character-types";
 import { BOUND_API_GONE_MESSAGE, NO_API_MESSAGE } from "./provider-error-text";
@@ -220,8 +219,8 @@ async function runGeneration(
         const memConfig = loadMemoryConfig();
         const retrievalContext = `${character.name}的人際關係、家人、朋友、同事與生活圈。${hint.trim()}`;
         const [coreResults, longTermResults] = await Promise.all([
-            retrieveCoreMemoriesForPrompt(targetCharacterId, memConfig).then(forSharedScene), // 配角是另一個人，不寫進兩個人私下的事
-            retrieveMemoriesForPrompt(targetCharacterId, retrievalContext, memConfig).then(forSharedScene),
+            memoriesFor(true).core(targetCharacterId, memConfig), // 配角是另一個人，不寫進兩個人私下的事
+            memoriesFor(true).recall(targetCharacterId, retrievalContext, memConfig),
         ]);
         coreMemories = formatCoreMemories(coreResults);
         longTermMemories = formatLongTermMemories(longTermResults);

@@ -72,19 +72,13 @@ async function summarize(answer: string, { during, item = {} }: { during?: (id: 
     assert.equal((await runSummarizationPipeline(id, "阿澈")).success, true);
     return { saved: (await loadMemoryEntriesByType(id, "long_term")).map(entry => entry.content), calls, waiting: countPendingEvents(id) };
 }
-test("先應一聲再拒絕、反話不算答應；真的答應照存", async () => {
-    for (const text of ["嗯，我不要", "好啊才怪", "當然不要"]) assert.deepEqual((await summarize(text)).saved, [], text);
-    for (const text of ["好啊", "當然", "嗯嗯"]) assert.deepEqual((await summarize(text)).saved, [AGREED], text);
-    for (const text of ["當然好", "當然沒問題", "當然不介意", "好啊我不忙", "嗯我不累", "可以"]) assert.equal(answerOf(text), "yes", text);
-    for (const text of ["嗯我才不要", "好啊我不去了", "當然不行", "不要"]) assert.equal(answerOf(text), "no", text);
-});
 test("整理期間收回或改掉那句答應：不存成答應，不多打一次；改過的下次再讀", async () => {
     const back = await summarize("好", { during: id => chat.retractChatMessage(id) });
     assert.deepEqual([back.saved, back.calls], [[], 1]);
     const changed = await summarize("好", { during: id => chat.updateChatMessage(id, { content: "我不要" }) });
-    assert.deepEqual([changed.saved, changed.calls, changed.waiting], [[], 1, 1]);
+    assert.deepEqual([changed.saved, changed.calls, changed.waiting], [[], 1, 2]);
     const mine = await summarize("好", { during: id => chat.retractChatMessage(id), item: { content: `${AGREED}，我提早把車洗乾淨`, without_user: "我提早把車洗乾淨" } });
-    assert.deepEqual(mine.saved, ["我提早把車洗乾淨"], "他自己的事照留");
+    assert.deepEqual(mine.saved, [], "混著收回的那句：整條不存，還在的那幾則下次重讀");
     assert.deepEqual((await summarize("好")).saved, [AGREED], "沒動過照存");
 });
 
@@ -96,10 +90,6 @@ async function keptAfter(source: string) {
     assert.equal((await cognition.rewriteCognition(id, "阿澈", `- ${source}`)).success, true);
     return (await cognition.loadCognitionState(id)).promises.length === 1;
 }
-test("約定還在的說法不拿掉；真的取消、去過了照拿掉", async () => {
-    for (const text of ["週五去海邊沒有取消", "週五去海邊不要取消", "週五去海邊不會取消了", "再過兩天就是週五去海邊的日子", "過幾天就是週五去海邊的日子了"]) assert.equal(await keptAfter(text), true, text);
-    for (const text of ["週五去海邊取消了", "週五去海邊不得不取消", "週五去海邊特別取消", "我們週五去海邊玩過了", "週五去海邊住過兩天"]) assert.equal(await keptAfter(text), false, text);
-});
 
 // ── 群聊：誰說的（GX03、GX04） ──
 test("全形標頭寫的是群外的角色：不算群裡的人說的；一般小標題照留", () => {

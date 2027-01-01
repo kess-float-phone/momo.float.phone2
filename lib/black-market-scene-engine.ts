@@ -13,9 +13,9 @@ import { assemblePromptPayload, type LLMMessage } from "./llm-prompt-assembler";
 import { MacroEngine, postProcessTrim } from "./macro-engine";
 import { loadMemoryConfig, incrementEventCounter } from "./memory-storage";
 import { formatCoreMemories, formatLongTermMemories } from "./memory-injector";
-import { retrieveCoreMemoriesForPrompt, retrieveMemoriesForPrompt } from "./memory-service";
+import { memoriesFor } from "./memory-access";
 import { maybeRunSummarization } from "./memory-summarizer";
-import { recallForPreview, type PromptPreview } from "./prompt-preview-recall";
+import { recallForPreview, type PromptPreview, type RecallMemories } from "./prompt-preview-recall";
 import { prepareShortTermContext } from "./short-term-assembler";
 import { adaptNeuroPace, adaptTheaterContract, adaptTheaterSummaryPrompt } from "./black-market-builtins";
 import {
@@ -162,7 +162,7 @@ function buildSceneDirective(template: BlackMarketTheaterTemplate, characterName
   ].filter(Boolean).join("\n");
 }
 
-async function buildScenePromptMessages(stored: BlackMarketSceneSession, template: BlackMarketTheaterTemplate, recall = retrieveMemoriesForPrompt): Promise<{
+async function buildScenePromptMessages(stored: BlackMarketSceneSession, template: BlackMarketTheaterTemplate, recall?: RecallMemories): Promise<{
   messages: LLMMessage[];
   configs: SceneConfigs;
 }> {
@@ -178,8 +178,8 @@ async function buildScenePromptMessages(stored: BlackMarketSceneSession, templat
     history,
   });
   const [memories, coreMemories] = await Promise.all([
-    recall(session.characterId, wbActivationContext, memConfig, history.length ? { history } : undefined).catch(() => null),
-    retrieveCoreMemoriesForPrompt(session.characterId, memConfig).catch(() => null),
+    memoriesFor(false, recall).recall(session.characterId, wbActivationContext, memConfig, history.length ? { history } : undefined).catch(() => null),
+    memoriesFor(false).core(session.characterId, memConfig).catch(() => null),
   ]);
 
   const messages = closeMemoryBeforeScene(assemblePromptPayload({

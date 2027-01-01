@@ -22,7 +22,7 @@ const room = (name: string, over: Record<string, unknown> = {}) => {
     const toasts: string[] = [], session = chat.loadChatSessions().find(item => item.id === sid)!;
     const base = {
         ...chat, session, refundDeletedMoney, showChatToast: (text: string) => toasts.push(text), syncMessagesFromStorage: nothing, forgetRelated: async () => { },
-        deleteWeixinCloudBeforeLocal: async (_: unknown, run: () => unknown) => { await run(); }, listChatMessagesToDelete: (from: string) => { const all = chat.loadChatMessages(sid); return all.slice(all.findIndex(item => item.id === from)); },
+        stopIfCauseDeleted: nothing, deleteWeixinCloudBeforeLocal: async (_: unknown, run: () => unknown) => { await run(); }, listChatMessagesToDelete: (from: string) => { const all = chat.loadChatMessages(sid); return all.slice(all.findIndex(item => item.id === from)); },
     };
     const returnDeletedMoney = localFn("components/chat/chat-room.tsx", "returnDeletedMoney", base);
     return { toasts, run: localFn("components/chat/chat-room.tsx", name, { ...base, returnDeletedMoney, ...over }) };

@@ -49,7 +49,7 @@ const slotOf = (scope: string): Any => { const c = storage.loadBindingConfig(); 
 for (const scope of ["全域", "角色"] as const) {
     test(`${scope}：照分組順序列、預設收起，未分組放最後，關掉的組寫出來`, () => {
         const s = screen(["b", "c"], scope);
-        assert.deepEqual(s.rows(), ["河堤已選 1／共 2 本", "燈塔這組已關閉已選 0／共 1 本", "未分組已選 1／共 2 本"]);
+        assert.deepEqual(s.rows(), ["河堤已選 1／共 2 本", "燈塔這組已關閉，先到世界書打開已選 0／共 1 本", "未分組已選 1／共 2 本"]);
         assert.deepEqual(s.chips(), []);
         assert.equal(s.find("河堤")!.props["aria-expanded"], false);
         s.press("河堤");
@@ -60,12 +60,17 @@ for (const scope of ["全域", "角色"] as const) {
     });
 
     test(`${scope}：勾選和取消存的跟以前一樣，先後照勾的順序`, () => {
-        const s = screen(["c"], scope);
+        const s = screen(["c"], scope, [{ id: "g2", name: "河堤", enabled: true, createdAt: 2 }, { id: "g1", name: "燈塔", enabled: true, createdAt: 1 }]);
         s.press("燈塔"); s.press("書a"); s.press("河堤"); s.press("書d");
         assert.deepEqual(slotOf(scope).worldBookIds, ["c", "a", "d"]);
         assert.equal(words(s.top()), "已掛 3 本");
         s.press("書a"); assert.deepEqual(slotOf(scope).worldBookIds, ["c", "d"]);
         assert.deepEqual(storage.loadWorldBooks().map(b => b.groupId), ["g1", "g2", undefined, "g2", "不見的組"]);
+    });
+
+    test(`${scope}：關掉的組不給勾，以前勾的可以取消`, () => {
+        const s = screen([], scope); s.press("燈塔"); assert.equal(s.find("書a")!.props.disabled, true);
+        const old = screen(["a", "b"], scope); old.press("燈塔"); old.press("書a"); assert.deepEqual(slotOf(scope).worldBookIds, ["b"]);
     });
 
     test(`${scope}：按「已掛」那列不清，清空要先確認`, () => {

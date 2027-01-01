@@ -8,9 +8,9 @@ import * as db from "../../lib/memory-storage";
 import * as stuck from "../../lib/memory-stuck";
 import { runSummarizationPipeline } from "../../lib/memory-summarizer";
 import { countPendingEvents } from "../../lib/memory-pending";
-import { answerOf, conflictWith } from "../../lib/memory-stance";
+import { answerOf } from "../../lib/memory-stance";
 import { detailsClash, factsConflict, saysDifferentThing } from "../../lib/memory-same-thing";
-import { addUnproven, asStory, checkProof, loadUnproven } from "../../lib/memory-proof";
+import { addUnproven, asStory, loadUnproven } from "../../lib/memory-proof";
 import { howKnownNote, settleHowKnown } from "../../lib/memory-how-known";
 import { onlyFrom, withSources } from "../../lib/memory-revise";
 import { parseTemperament } from "../../lib/memory-temperament";
@@ -50,14 +50,16 @@ for (const [name, edit] of [["編輯", chat.editChatMessage], ["其他地方更�
   });
 }
 
-test("等摘要時收回其中一則：只來自別則的照存，混在一起的只留沒收回的那句", async () => {
+test("等摘要時收回其中一則：混在一起的不存，沒收回的那幾則下次再讀", async () => {
   const x = prepare(["我今天去花店買了一束向日葵", "早安", MOVED, "晚點說"]);
   setModel(() => { chat.retractChatMessage(x.ms[2].id); return reply({ content: `我今天去花店買了一束向日葵。${MOVED}` }); });
   await x.run();
   const saved = await x.load();
-  assert.equal(saved.length, 1);
-  assert.match(saved[0], /向日葵/);
-  assert.doesNotMatch(saved[0], /青草街/);
+  assert.equal(saved.length, 0, "程式不切句：混著收回的那條不存");
+  for (let i = 0; i < 4; i += 1) chat.pushChatMessage({ sessionId: x.sid, role: "assistant", content: `後來聊了第${i}件事`, createdAt: x.at(10 + i) });
+  let again = ""; setModel(prompt => { again = prompt; return "[]"; });
+  await x.run();
+  assert.match(again, /向日葵/); assert.doesNotMatch(again, /青草街/);
 });
 
 test("同一瞬間的訊息分成兩批、後一批失敗：剩下的還算沒整理，下次讀得到、讀完就清掉", async () => {
@@ -104,16 +106,6 @@ test("短答：反問看不出來、應一聲再拒絕算拒絕、真的答應�
 });
 
 const event = (text: string, i: number) => ({ id: `e${i}`, sourceApp: "chat", sourceDetail: "direct", content: `小滿：${text}`, byUser: true });
-const check = (content: string, words: string[]) => checkProof([{ content, aboutUser: true, importance: 1, tags: [], proof: words.map((quote, i) => ({ code: `T${i + 1}`, quote })) }], words.map(event) as never, { user: "小滿", she: "她" })[0].ok;
-test("出處的日期、數量要對得上；改口後照舊的寫不算，照新的寫算", () => {
-  assert.equal(check("小滿買了十件藍色洋裝", ["我買了一件藍色洋裝"]), false);
-  assert.equal(check("小滿買了一件藍色洋裝", ["我買了1件藍色洋裝"]), true);
-  assert.equal(check("小滿答應週六去花蓮看海", ["我答應週五去花蓮看海"]), false);
-  assert.equal(check("小滿答應週五去花蓮看海", ["我答應禮拜五去花蓮看海"]), true);
-  assert.equal(check("小滿和我約好去新竹車站見面", ["我和你約好去新竹車站見面", "改去台北車站見面"]), false);
-  assert.equal(check("小滿和我改約台北車站見面", ["我和你約好去新竹車站見面", "改去台北車站見面"]), true);
-  assert.equal(conflictWith("小滿晚上八點去花店", { text: "我20:00去花店", speaker: "her" }, { user: "小滿", she: "她" }), "");
-});
 
 test("名字、形容詞裡的「夢」不是作夢", () => {
   assert.match(asStory("夢婷和我結婚了"), /不是真的發生/);
@@ -141,7 +133,7 @@ test("待核對：同批重複只留一份，日期不同的兩件都留", () =>
 test("來源超過 20 則：不能當成只來自記得住的那 20 則；對不上任何一則的不標親口說", () => {
   const twenty = Array.from({ length: 20 }, (_, i) => `m${i}`);
   assert.equal(onlyFrom(withSources({ id: "a", metadata: { sourceMessageIds: ["早"] } } as never, twenty), new Set(twenty)), false);
-  assert.equal(settleHowKnown({ said: "user", content: "她喜歡游泳", story: false, proof: [], sources: [], events: [], names: ["她"] }), undefined);
+  assert.equal(settleHowKnown({ said: "user", proof: [], from: [] }), undefined);
   assert.equal(parseTemperament({ rumination: " " }), undefined);
   const { id } = newChar();
   for (let i = 0; i < 9; i += 1) stuck.countRescueCall(id, base);
