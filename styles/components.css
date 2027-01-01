@@ -1392,7 +1392,7 @@ input[type="checkbox"].float-check.float-check:checked {
   opacity: 0.5;
 }
 
-.ui-back-icon { display: block; flex: none; width: var(--back-icon); height: var(--back-icon); stroke-width: var(--back-stroke); }
+.ui-back-icon { display: block; flex: none; width: var(--back-icon); height: var(--back-icon); }
 /* 返回鍵與頂欄圖示鈕外觀維持 40px，透明外框把點按範圍擴到至少 44px（置中、不改排版） */
 .page-back-btn { position: relative; }
 .page-back-btn::after {
@@ -7130,7 +7130,7 @@ body:has(.phone-wallpaper[data-custom]) { --system-header: linear-gradient(var(-
   .phone-app-pane .moments-feed-page:not(.is-scrolled) > .page-header { background: transparent !important; }
   :is(.page-header-content,.calendar-apple-topbar,.reading-shelf-appbar) {
     min-height: var(--page-header-content-height);
-    padding-inline: 14px;
+    padding-inline: var(--head-pad);
     padding-bottom: 0;
     align-items: center;
   }

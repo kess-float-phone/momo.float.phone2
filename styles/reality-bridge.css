@@ -53,7 +53,7 @@
   gap: 10px;
   margin-top: var(--page-header-safe-top, max(48px, env(safe-area-inset-top, 48px)));
   min-height: 48px;
-  padding: 0 16px 6px;
+  padding: 0 var(--head-pad) 6px;
 }
 /* 頂欄按鈕：液態玻璃底 + 黑色線條圖示 */
 .rb-back,
