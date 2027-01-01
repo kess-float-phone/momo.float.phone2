@@ -1,11 +1,13 @@
 // lib/float-update.ts — 設定 › 更新 Float：給 fork 出去自己架的人，把來源的新版同步到自己的 fork。
 // GitHub 的讀寫都用工坊那一套（qa-github、qa-github-write），這裡只管「是不是 fork、有沒有新版、說哪句話」。
 // 鑰匙跟工坊的分開存：工坊那把會進備份、工坊的工具也會用；這把只在存鑰匙和按下「更新」時送給 GitHub。
-import whatsNew from "@/data/whats-new.json";
 import { kvGet, kvReload, kvRemove, kvSet, kvSetAsync, registerKvMigration } from "./kv-db";
 import { countQaCommitsBehind, readQaGithubFile, validateQaGithubConfig, type QaGithubConfig } from "./qa-github";
 import { syncQaForkWithUpstream } from "./qa-github-write";
 import { normalizeForkRepo } from "./community-contrib";
+import { currentVersion, readWhatsNew, type WhatsNewEntry } from "./whats-new";
+
+export { currentVersion, readWhatsNew };
 
 export const UPDATE_KEY_KEY = "float_update_key_v1";
 export const UPDATE_STATE_KEY = "float_update_state_v1";
@@ -21,7 +23,6 @@ const SYNC_TIMEOUT = 60_000;
 /** 同步後等這麼久還沒換好，就請她自己去看部署 */
 export const DEPLOY_WAIT = 15 * 60_000;
 
-export type WhatsNewEntry = { version: string; lines: string[] };
 export type UpdateState = {
     /** 她自己填的倉庫（部署的地方沒有告訴我們時才需要） */
     repo?: string;
@@ -42,19 +43,6 @@ const deployed = () => ({
     branch: process.env.NEXT_PUBLIC_FLOAT_BRANCH || "",
     commit: process.env.NEXT_PUBLIC_FLOAT_COMMIT || "",
 });
-
-/** 只收得下正常的樣子：版本是短字串，每版最多六行 */
-export function readWhatsNew(raw: unknown): WhatsNewEntry[] {
-    if (!Array.isArray(raw)) return [];
-    return raw.flatMap((item: { version?: unknown; lines?: unknown } | null) =>
-        item && typeof item.version === "string" && /^[\d.-]{1,20}$/.test(item.version) && Array.isArray(item.lines)
-            ? [{ version: item.version, lines: item.lines.filter((line): line is string => typeof line === "string" && line.trim() !== "").map(line => line.trim().slice(0, 80)).slice(0, 6) }]
-            : []);
-}
-
-export function currentVersion(): string {
-    return readWhatsNew(whatsNew)[0]?.version ?? "";
-}
 
 export function loadUpdateState(): UpdateState {
     try {

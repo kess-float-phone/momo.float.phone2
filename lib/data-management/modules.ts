@@ -46,6 +46,8 @@ const KV_BACKUP_EXCLUDED_KEYS = [
   "ai_phone_cloud_backup_state_v1",
   // 公告看過了沒：清快取不能清掉，不然看過的人又跳一次；新手機第一次打開會自己記
   "offline_push_revamp_notice_2026_08_v1",
+  // 更新內容看過到哪一版：同上
+  "float_whats_new_seen_v1",
   // 脆（Threads）權杖屬於裝置憑證，不進備份
   "float_threads_auth_v1",
   // 更新 Float 的 GitHub 鑰匙，和這台查到哪一版：只留在這支手機
