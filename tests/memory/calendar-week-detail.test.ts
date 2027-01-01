@@ -176,7 +176,8 @@ test("當天中途重排：過完的照留，正在做的做到新安排開始�
   assert.ok(save(line(TODAY, "08:00", "09:00", "改寫過的早上")).includes("20:00-21:00 舊的晚間安排"));
 });
 
-test("重排今天：舊的 AI 日程不進提示詞，手動的和約好的另外列", async () => {
+test("重排今天：舊的 AI 日程不進提示詞，手動的和約好的另外列", async t => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.parse("2026-12-30T12:00:00+08:00") }); // 23:50 之後跑的話，那條舊的正在進行，本來就會寫進去
   const today = formatIsoDate(zonedWallClock(new Date(), scheduleTimeZoneOf("wk"))), week = getWeekStartIso(parseIsoDate(today));
   saveCalendarWeekPlan({ id: "t", ownerType: "character", ownerId: "wk", weekStart: week, updatedAt: "", items: [
     item({ date: today, startTime: "23:50", endTime: "23:55", title: "舊的晚間安排" }),
