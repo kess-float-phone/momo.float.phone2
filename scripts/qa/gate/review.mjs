@@ -1,12 +1,16 @@
-// 覆核關卡（check-review）：PR 說明要有固定幾行；改到測試答案、快照、驗收程式、GitHub 流程的，要另一個帳號按同意才過。
+// 覆核關卡（check-review）：PR 說明要有固定幾行；改到測試答案、快照、驗收程式、GitHub 流程的，要一個沒參與修改的新工作階段在 PR 上留下覆核結果才過。
 // 一定跑 main 上的這一份，不跑 PR 自己帶的；只讀差異，不執行 PR 的程式。
-// 只新增測試自動通過。同意之後又改了這些檔，要再同意一次；只是併了最新 main 不用。
+// 只新增測試自動通過。覆核之後又改了東西要再覆核一次；只是併了最新 main、只改 docs 的說明不用。
+// 擋不住的：開發和覆核用同一個 GitHub 帳號，這裡只認得出留言填的工作階段有沒有出現在這個 PR 的提交和說明裡。
+// 故意填假的工作階段、沒看就寫通過，程式看不出來；提交沒寫工作階段的，也比不出來。
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 
-export const REVIEWERS = ["kess-float-phone", "Evan-ClaudeDuet"];
+/** 倉庫是公開的，誰都能留言；只認這兩個帳號寫的 */
+export const ACCOUNTS = ["kess-float-phone", "Evan-ClaudeDuet"];
+export const FORM = ["覆核結果：通過（或「要改」）", "覆核的提交：完整 40 碼", "覆核的工作階段：https://claude.ai/code/session_…", "看了什麼：逐項寫看過的檔和判斷的依據"];
 export const LINES = ["找過哪些現有功能", "沿用或擴充了什麼", "影響哪些功能", "移除了哪些舊程式", "沒驗證的"];
 export const WHY = "改到測試或驗收的理由";
 const MARK = "<!-- check-review -->";
@@ -62,15 +66,24 @@ export function needsReview({ path, from = path, status, removed = [], added = [
   return lost.length ? "改了既有的答案" : null;
 }
 
-/** 誰的同意還算數：別的帳號按的、是他最後的意見、同意之後這些檔沒再變 */
-export function approval({ author, reviews, same, reviewers = REVIEWERS }) {
-  const lower = name => (name ?? "").toLowerCase(), last = new Map();
-  for (const one of reviews) if (["APPROVED", "CHANGES_REQUESTED", "DISMISSED"].includes(one.state)) last.set(lower(one.user?.login), one);
-  const counted = [...last.values()].filter(one => lower(one.user?.login) !== lower(author) && reviewers.some(name => lower(name) === lower(one.user?.login)));
-  if (counted.some(one => one.state === "CHANGES_REQUESTED")) return { ok: false, why: "覆核的人要求修改" };
-  const yes = counted.filter(one => one.state === "APPROVED"), good = yes.find(one => same(one.commit_id));
-  if (good) return { ok: true, by: good.user.login };
-  return yes.length ? { ok: false, why: "同意之後又改了這些檔，只要看新的差異再同意一次", since: yes.at(-1).commit_id } : { ok: false, why: `等另一個帳號覆核（${reviewers.filter(name => lower(name) !== lower(author)).join("、")}）` };
+const SESSION = /\bsession_\w+/g;
+/** 讀一則覆核留言；不是就回 null */
+export function readReview({ body = "", user }) {
+  if (user?.type === "Bot" || !ACCOUNTS.some(name => name.toLowerCase() === user?.login?.toLowerCase())) return null;
+  const line = name => body.match(new RegExp(`^[\\s>*#-]*${name}[*\\s]*[：:][*\\s]*(.*)$`, "m"))?.[1].trim() ?? "", result = line("覆核結果");
+  if (!/^(?:通過|要改)/.test(result)) return null;
+  const at = body.search(/^[\s>*#-]*看了什麼[*\s]*[：:]/m), seen = at < 0 ? "" : body.slice(at).replace(/^[^：:]*[：:]/, "").split(/^---/m)[0].replace(/[*\s]/g, "");
+  return { pass: result.startsWith("通過"), commit: line("覆核的提交").match(/\b[0-9a-f]{40}\b/)?.[0], session: line("覆核的工作階段").match(SESSION)?.[0], seen };
+}
+/** 覆核還算不算數：最後一則為準；寫齊、不是做這次修改的工作階段、看的是現在這一版。made：這個 PR 的提交和說明全文 */
+export function approval({ comments, made, same }) {
+  const last = comments.map(readReview).filter(Boolean).at(-1);
+  if (!last) return { ok: false, why: "等沒參與修改的新工作階段覆核" };
+  if (!last.pass) return { ok: false, why: "覆核結果是「要改」，改好後再覆核一次" };
+  const lost = [["commit", "覆核的提交"], ["session", "覆核的工作階段"], ["seen", "看了什麼"]].filter(([key]) => !last[key]).map(([, name]) => name);
+  if (lost.length) return { ok: false, why: `覆核留言少了：${lost.join("、")}` };
+  if ((made.match(SESSION) ?? []).includes(last.session)) return { ok: false, why: "覆核的工作階段做過這次修改，不能自己過自己的" };
+  return same(last.commit) ? { ok: true, by: last.session } : { ok: false, why: "覆核之後又改了，只要看新的差異再覆核一次", since: last.commit };
 }
 
 export const git = (args, cwd) => { const run = spawnSync("git", ["-c", "core.quotepath=off", ...args], { cwd, encoding: "utf8", maxBuffer: 1 << 29 }); if (run.status !== 0) throw new Error(`git ${args.join(" ")}：${run.stderr}`); return run.stdout; };
@@ -87,16 +100,17 @@ export function changedFiles(base, head, cwd) {
     return { path, from, status, removed: body.filter(line => line[0] === "-").map(line => line.slice(1)), added: body.filter(line => line[0] === "+").map(line => line.slice(1)), before: show(base, from), after: show(head, path) };
   });
 }
-/** 這些檔「改了什麼」的指紋：行號不算，併了 main 也不會變 */
-export function fingerprint(main, head, files, cwd) {
-  const base = git(["merge-base", main, head], cwd).trim();
-  return createHash("sha256").update(files.map(file => `${file}\n${git(["diff", "--no-renames", "-U0", base, head, "--", file], cwd).split("\n").filter(line => !/^(?:index |@@ )/.test(line)).join("\n")}`).join("\n")).digest("hex");
+/** 整個 PR「改了什麼」的指紋：行號不算，併了 main 也不會變；docs 的說明不算，決策紀錄要算 */
+export function fingerprint(main, head, cwd) {
+  const base = git(["merge-base", main, head], cwd).trim(), files = git(["diff", "--no-renames", "--name-only", "-z", base, head], cwd).split("\0").filter(file => file && (!/^docs\/.*\.md$/.test(file) || file === "docs/decisions.md"));
+  const text = files.length ? git(["diff", "--no-renames", "--binary", "-U0", base, head, "--", ...files], cwd) : "";
+  return createHash("sha256").update(text.split("\n").filter(line => !/^(?:index |@@ )/.test(line)).join("\n")).digest("hex");
 }
 
-export function judge({ body, author, flagged, reviews, same }) {
+export function judge({ body, flagged, comments, made, same }) {
   const problems = [], lost = missingLines(body, flagged.length ? [...LINES, WHY] : LINES);
   if (lost.length) problems.push(`PR 說明少了：${lost.join("、")}（沒有就寫「無」）`);
-  const said = flagged.length ? approval({ author, reviews, same }) : { ok: true };
+  const said = flagged.length ? approval({ comments, made, same }) : { ok: true };
   if (!said.ok) problems.push(said.why);
   return { problems, said };
 }
@@ -104,7 +118,8 @@ export function judge({ body, author, flagged, reviews, same }) {
 export function comment({ problems, said, flagged, diffs, repo, head }) {
   const cut = text => text.length > 3000 ? `${text.slice(0, 3000)}\n…（太長，其餘看 Files changed）` : text, fence = text => "`".repeat(Math.max(3, ...[...text.matchAll(/`+/g)].map(m => m[0].length + 1)));
   let room = 45_000;
-  return [MARK, problems.length ? "### 覆核：還不能合併" : "### 覆核：通過", ...problems.map(one => `- ${one}`), ...(said.by ? [`- ${said.by} 已同意`] : []),
+  return [MARK, problems.length ? "### 覆核：還不能合併" : "### 覆核：通過", ...problems.map(one => `- ${one}`), ...(said.by ? [`- 覆核的工作階段：https://claude.ai/code/${said.by}`] : []),
+    ...(flagged.length && !said.ok ? ["", "覆核的人在這個 PR 留言，照這個格式：", "```", ...FORM, "```"] : []),
     ...(said.since ? [`- 只看新的差異：https://github.com/${repo}/compare/${said.since.slice(0, 12)}...${head.slice(0, 12)}`] : []),
     ...(flagged.length ? ["", `**改到測試答案或驗收的檔（${flagged.length}）**`, ...flagged.map(({ path, why }) => `- \`${path}\`：${why}`),
       ...flagged.map(({ path }) => { const text = cut(diffs(path)), mark = fence(text); if ((room -= text.length) < 0) return ""; return `\n<details><summary>${path} 前後差異</summary>\n\n${mark}diff\n${text}\n${mark}\n</details>`; })] : ["", "沒有改到既有的測試答案、驗收程式或 GitHub 流程。"])].join("\n");
@@ -118,14 +133,14 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     return res.json();
   };
   const every = async path => { const out = []; for (let page = 1; ; page++) { const got = await api(`${path}?per_page=100&page=${page}`); out.push(...got); if (got.length < 100) return out; } };
-  // 說明和同意都重新讀，重跑這一關時才看得到最新的
+  // 說明和覆核留言都重新讀，重跑這一關時才看得到最新的
   const pr = await api(`pulls/${number}`), head = pr.head.sha;
   git(["fetch", "--no-tags", "origin", head]);
   const base = git(["merge-base", main, head]).trim();
   const flagged = changedFiles(base, head).map(file => ({ path: file.path, from: file.from, why: needsReview(file) })).filter(file => file.why);
-  const files = [...new Set(flagged.flatMap(file => [file.path, file.from]))].sort();
-  const same = commit => { if (commit === head) return true; try { git(["fetch", "--no-tags", "origin", commit]); return fingerprint(main, commit, files) === fingerprint(main, head, files); } catch { return false; } };
-  const result = judge({ body: pr.body, author: pr.user.login, flagged, reviews: await every(`pulls/${number}/reviews`), same });
+  const made = `${git(["log", "--format=%B", `${base}..${head}`])}\n${pr.body ?? ""}`;
+  const same = commit => { if (commit === head) return true; try { git(["fetch", "--no-tags", "origin", commit]); return fingerprint(main, commit) === fingerprint(main, head); } catch { return false; } };
+  const result = judge({ body: pr.body, flagged, comments: await every(`issues/${number}/comments`), made, same });
   const text = comment({ ...result, flagged, repo, head, diffs: path => git(["diff", "-M", base, head, "--", path, ...flagged.filter(file => file.path === path).map(file => file.from)]) });
   console.log(text);
   if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${text}\n`);

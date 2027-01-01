@@ -8,7 +8,7 @@ import { JOBS, verdict } from "./final.mjs";
 import { gaps, problemsOf, runPart, share, testFiles } from "./tests.mjs";
 import { compare as compareArch } from "./arch.mjs";
 import { agreed, clashes, compare, leaks, siteGaps } from "./prompts.mjs";
-import { LINES, WHY, approval, changedFiles, fingerprint, git, judge, missingLines, needsReview, onlyShrinks } from "./review.mjs";
+import { FORM, LINES, WHY, approval, changedFiles, fingerprint, git, judge, missingLines, needsReview, onlyShrinks, readReview } from "./review.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "../../..");
 const temp = name => fs.mkdtempSync(path.join(os.tmpdir(), `${name}-`));
@@ -116,14 +116,15 @@ test("哪些要覆核：改答案、刪測試、快照、驗收程式、流程�
   assert.ok(f("package.json", "M", { before: '{"scripts":{"a":"1"}}', after: '{"scripts":{"a":"true"}}' }));
 });
 
-test("同意：不能自己過自己的、別人不算、最後的意見為準、同意後又改要再看", () => {
-  const say = (login, state, commit_id = "c1") => ({ user: { login }, state, commit_id }), ask = (reviews, same = () => true, author = "kess-float-phone") => approval({ author, reviews, same }).ok;
-  assert.equal(ask([say("Evan-ClaudeDuet", "APPROVED")]), true); assert.equal(ask([say("kess-float-phone", "APPROVED")], () => true, "evan-claudeduet"), true);
-  assert.equal(ask([]), false); assert.equal(ask([say("kess-float-phone", "APPROVED")]), false); assert.equal(ask([say("Rafayel-Phone", "APPROVED")]), false);
-  assert.equal(ask([say("Evan-ClaudeDuet", "COMMENTED")]), false);
-  assert.equal(ask([say("Evan-ClaudeDuet", "APPROVED"), say("Evan-ClaudeDuet", "CHANGES_REQUESTED")]), false); assert.equal(ask([say("Evan-ClaudeDuet", "APPROVED"), say("Evan-ClaudeDuet", "DISMISSED")]), false);
-  assert.equal(ask([say("Evan-ClaudeDuet", "APPROVED"), say("Evan-ClaudeDuet", "COMMENTED")]), true);
-  assert.equal(ask([say("Evan-ClaudeDuet", "APPROVED")], () => false), false);
+const SHA = "a".repeat(40), DONE = { user: { login: "kess-float-phone", type: "User" }, body: `覆核結果：通過\n覆核的提交：${SHA}\n覆核的工作階段：https://claude.ai/code/session_new\n看了什麼：a.test.ts 的答案改得對` };
+test("覆核：做過修改的不算、外人不算、少寫不算、最後一則為準、之後又改要再看", () => {
+  const ask = (comments, same = sha => sha === SHA, made = "Claude-Session: https://claude.ai/code/session_maker") => approval({ comments, made, same }).ok, edit = (from, to) => ({ ...DONE, body: DONE.body.replace(from, to) });
+  assert.equal(ask([DONE]), true); assert.equal(ask([{ user: DONE.user, body: DONE.body.replace(/^(.*?)：/gm, "- **$1**：") }]), true, "寫成清單粗體也讀得懂");
+  assert.equal(ask([]), false); assert.equal(ask([edit("session_new", "session_maker")]), false); assert.equal(ask([DONE], () => false), false);
+  assert.equal(ask([{ ...DONE, user: { login: "someone", type: "User" } }]), false); assert.equal(ask([{ ...DONE, user: { login: "github-actions[bot]", type: "Bot" } }]), false);
+  for (const [from, to] of [[SHA, SHA.slice(0, 8)], ["https://claude.ai/code/session_new", "新的"], [/看了什麼：.*/, "看了什麼："], [/\n看了什麼：.*/, ""]]) assert.equal(ask([edit(from, to)]), false, String(from));
+  assert.equal(ask([DONE, edit("通過", "要改")]), false); assert.equal(ask([edit("通過", "要改"), DONE]), true); assert.equal(ask([DONE, { ...DONE, body: "謝謝" }]), true);
+  assert.equal(readReview({ ...DONE, body: FORM.join("\n") })?.commit, undefined, "只貼格式不算");
 });
 
 test("PR 說明：少一行、留空、只剩範本都擋；改到測試還要寫理由", () => {
@@ -131,13 +132,13 @@ test("PR 說明：少一行、留空、只剩範本都擋；改到測試還要�
   assert.deepEqual(missingLines(body, LINES), []); assert.deepEqual(missingLines(template, LINES), LINES); assert.deepEqual(missingLines("", LINES), LINES);
   assert.deepEqual(missingLines(body.replace("影響哪些功能**：無", "影響哪些功能**："), LINES), ["影響哪些功能"]);
   assert.deepEqual(missingLines(body.replace("影響哪些功能**：無", "影響哪些功能**：\n  - 聊天"), LINES), []);
-  const flagged = [{ path: "tests/a.test.ts", why: "改了既有的答案" }], yes = [{ user: { login: "Evan-ClaudeDuet" }, state: "APPROVED", commit_id: "c" }], base = { author: "kess-float-phone", same: () => true };
-  assert.equal(judge({ ...base, body, flagged: [], reviews: [] }).problems.length, 0);
-  assert.equal(judge({ ...base, body, flagged, reviews: [] }).problems.length, 2);
-  assert.equal(judge({ ...base, body: `${body}\n- ${WHY}：用詞換了`, flagged, reviews: yes }).problems.length, 0);
+  const flagged = [{ path: "tests/a.test.ts", why: "改了既有的答案" }], base = { made: "", same: () => true };
+  assert.equal(judge({ ...base, body, flagged: [], comments: [] }).problems.length, 0);
+  assert.equal(judge({ ...base, body, flagged, comments: [] }).problems.length, 2);
+  assert.equal(judge({ ...base, body: `${body}\n- ${WHY}：用詞換了`, flagged, comments: [DONE] }).problems.length, 0);
 });
 
-test("真的 git：看得出改答案；同意後只併 main 不用重看，再改測試就要", () => {
+test("真的 git：看得出改答案；覆核後只併 main、只改說明不用重看，再改測試或程式就要", () => {
   const dir = temp("repo"), put = (file, text) => { fs.mkdirSync(path.dirname(path.join(dir, file)), { recursive: true }); fs.writeFileSync(path.join(dir, file), text); };
   const g = (...args) => git(["-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false", ...args], dir).trim(), save = text => { g("add", "-A"); g("commit", "-qm", text); return g("rev-parse", "HEAD"); };
   g("init", "-qb", "main"); put("tests/a.test.ts", "1\n2\n3\n"); put("lib/a.ts", "a\n"); save("起點");
@@ -145,7 +146,9 @@ test("真的 git：看得出改答案；同意後只併 main 不用重看，再�
   const flagged = (base, head) => changedFiles(g("merge-base", base, head), head, dir).filter(needsReview).map(file => file.path);
   assert.deepEqual(flagged("main", "work"), ["tests/a.test.ts"]);
   g("checkout", "-q", "main"); put("lib/a.ts", "b\n"); put("tests/a.test.ts", "0\n1\n2\n3\n"); save("main 往前");
-  g("checkout", "-q", "work"); g("merge", "-q", "--no-edit", "main"); const merged = g("rev-parse", "HEAD"), print = commit => fingerprint("main", commit, ["tests/a.test.ts"], dir);
+  g("checkout", "-q", "work"); g("merge", "-q", "--no-edit", "main"); const merged = g("rev-parse", "HEAD"), print = commit => fingerprint("main", commit, dir);
   assert.equal(print(asked), print(merged));
+  put("docs/進度.md", "x\n"); assert.equal(print(asked), print(save("只改說明")));
+  put("lib/b.ts", "x\n"); assert.notEqual(print(asked), print(save("改程式"))); g("rm", "-q", "lib/b.ts"); save("拿掉");
   put("tests/a.test.ts", "0\n1\n貳\n3\n"); assert.notEqual(print(asked), print(save("又改")));
 });
