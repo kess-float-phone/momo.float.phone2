@@ -17,6 +17,8 @@ import { REAL_WORLD_KEY } from "../../lib/real-world/types";
 import { mountFile } from "./helpers/mount-file";
 import { appendChatOfflineTurn, clearChatOfflineTurns } from "../../lib/chat-offline-storage";
 import type { FutureLetter } from "../../lib/future-letters";
+import { onTaipeiDevice } from "./helpers/taipei";
+onTaipeiDevice("寄達日：全形認得、多打一位不亂用、只有欄位名不寄");
 
 const DAY = "2024-02-29T12:00:00+08:00", ARRIVED = "2024-02-28T02:00:00.000Z", at = (time: string) => setClock(Date.parse(time));
 let a = "", sid = "";

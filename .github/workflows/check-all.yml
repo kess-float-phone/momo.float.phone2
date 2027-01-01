@@ -1,0 +1,110 @@
+name: 完整檢查
+
+# 合併前在「併好最新 main 的樣子」跑一次完整的；main 的必要檢查只認最後的 check-all。
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: all-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  ZONES: Asia/Taipei,UTC,America/New_York,Asia/Tokyo
+
+jobs:
+  # 幾秒就看得出來的：驗收程式先考自己、不重複造共用的東西、簡體字、SDK、微信、推播
+  rules:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 2 }
+      - uses: ./.github/actions/setup
+      - run: node --test scripts/qa/gate/gate.test.mjs
+      - if: always()
+        run: git worktree add -q "$RUNNER_TEMP/main" HEAD^1 && node scripts/qa/gate/arch.mjs --base "$RUNNER_TEMP/main"
+      - if: always()
+        run: npm run check:tw && npm run check:sdk && npm run check:weixin && npm run check:push
+
+  types:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      - run: node --max-old-space-size=6144 node_modules/typescript/bin/tsc --noEmit --incremental false
+
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      - run: npm run build
+
+  # 每個入口真的會送出去的全文，跟 main 比
+  prompts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env: { TZ: Asia/Taipei }
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 2 }
+      - uses: ./.github/actions/setup
+      - run: |
+          git worktree add -q "$RUNNER_TEMP/main" HEAD^1
+          ln -s "$PWD/node_modules" "$RUNNER_TEMP/main/node_modules"
+          (cd "$RUNNER_TEMP/main" && OUT="$RUNNER_TEMP/main.json" npx tsx --test scripts/qa/prompt-health.test.ts > "$RUNNER_TEMP/main.log" 2>&1) & one=$!
+          OUT="$RUNNER_TEMP/now.json" npx tsx --test scripts/qa/prompt-health.test.ts > "$RUNNER_TEMP/now.log" 2>&1 & two=$!
+          wait $one || { tail -50 "$RUNNER_TEMP/main.log"; exit 1; }
+          wait $two || { tail -50 "$RUNNER_TEMP/now.log"; exit 1; }
+      - run: node scripts/qa/gate/prompts.mjs "$RUNNER_TEMP/main.json" "$RUNNER_TEMP/now.json"
+        env: { REPORT: "${{ runner.temp }}/prompts.md" }
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: prompts, path: "${{ runner.temp }}/*.md", if-no-files-found: ignore }
+
+  # 一般測試就是台北時區那一組；四個時區同時跑，每個時區再分兩份
+  tests-part:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        zone: [Asia/Taipei, UTC, America/New_York, Asia/Tokyo]
+        part: [1, 2]
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: ./.github/actions/setup
+      - run: node scripts/qa/gate/tests.mjs --zone "${{ matrix.zone }}" --part ${{ matrix.part }}/2 --out "$RUNNER_TEMP/gate/${{ strategy.job-index }}.json"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: "gate-${{ strategy.job-index }}", path: "${{ runner.temp }}/gate" }
+
+  # 各份對起來：每個檔在每個時區都剛好跑過一次
+  tests:
+    if: always()
+    needs: [tests-part]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { pattern: "gate-*", path: gate, merge-multiple: true }
+      - run: node scripts/qa/gate/tests.mjs --check gate --zones "$ZONES" --parts 2
+      - run: test "${{ needs.tests-part.result }}" = success
+
+  # main 的必要檢查只認這一個名字：每一項都要是「成功」，被取消、被跳過、少一項都不算
+  check-all:
+    if: always()
+    needs: [rules, types, build, prompts, tests]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: node scripts/qa/gate/final.mjs
+        env: { NEEDS: "${{ toJSON(needs) }}" }

@@ -27,6 +27,8 @@ import { coolingPlans } from "../../lib/plan-cooldown";
 import { maybeAutoGenerateSchedules } from "../../lib/auto-schedule";
 import { mountFile } from "./helpers/mount-file";
 import type { CalendarScheduleItem } from "../../lib/calendar-types";
+import { onTaipeiDevice } from "./helpers/taipei";
+onTaipeiDevice("一起排：早上不補寫、等的時候過完的留著、刪掉的人不再送、沒新增會說", "時間：設定的時區兩處一致、設定壞掉不沿用舊的", "畫面：今天和紅線照他的時區", "畫面：等的時候換人不串");
 
 const WEEK = "2024-02-26", DAY = "2024-02-29", NEXT = "2024-03-01";
 const at = (text: string) => setClock(Date.parse(`${text}+08:00`));

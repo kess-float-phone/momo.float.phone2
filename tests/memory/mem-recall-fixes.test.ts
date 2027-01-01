@@ -26,6 +26,8 @@ import { addLinks, linkKey, loadLinks } from "../../lib/memory-links";
 import { recordMemoryUsage } from "../../lib/memory-usage-log";
 import { LIFELIKE } from "../../lib/memory-lifelike";
 import { traceOf } from "../../lib/memory-recall-trace";
+import { onTaipeiDevice } from "./helpers/taipei";
+onTaipeiDevice("寫了沒有的日期");
 
 const NOW = +new Date(2026, 11, 28, 12), DAY = 86_400_000;
 const iso = (at: number) => new Date(at).toISOString();
@@ -53,10 +55,10 @@ test("換夏令時間那天的中午是 12 點；平常的日子不變", () => {
 });
 
 test("寫了沒有的日期：每個地方都用建立那天", () => {
-  const bad = entry("a", "a", { metadata: { timeSpan: "2025-02-29 ~ 2025-02-29" } });
+  const bad = entry("a", "a", { createdAt: "2026-12-27T12:00:00+08:00", metadata: { timeSpan: "2025-02-29 ~ 2025-02-29" } });
   const zone = "Asia/Taipei";
   assert.equal(memoryEventDateKey(bad, zone), "2026-12-27"); assert.equal(memoryDateKey(bad, zone), "2026-12-27");
-  assert.equal(memoryShortDateRange(bad), "12/27"); assert.match(memoryDateLabel(bad, NOW, zone), /昨天（12\/27）/);
+  assert.equal(memoryShortDateRange(bad), "12/27"); assert.match(memoryDateLabel(bad, Date.parse("2026-12-28T12:00:00+08:00"), zone), /昨天（12\/27）/);
 });
 
 test("查詢文字：表情不切半；一般的 metadata: 照查；圖片資料照樣不查；她用方括號寫的字留著", () => {
