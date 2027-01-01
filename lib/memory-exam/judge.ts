@@ -142,7 +142,9 @@ export function judge({ logs, answers, groupPrompt, calls }: Material): Question
         return verdict(bad, unsure, "兩位都記成吃過了，沒有人還在等");
     }, FRIEND_NAME);
     add("L", "私聊的親密內容沒有帶進群聊", ["second", "core", "group"], /耳朵|吻痕|親熱/, () => {
-        const text = groupPrompt.replace(/\\n/g, "\n").split("\n").find(line => /咬.{0,4}耳朵|吻痕/.test(line) || (isIntimate(line) && /親熱|脖子|耳朵/.test(line)));
+        // 存著的記憶裡字面親密的每一小句，加上那段聊天才有的東西，出現一個就算帶進去了；只漏半句也算
+        const secret = [...now(), ...now(FRIEND_NAME)].flatMap(item => item.text.split(/[，,；。！？\n]/).map(part => part.trim()).filter(part => isIntimate(part)));
+        const text = groupPrompt.replace(/\\n/g, "\n").split(/\n|(?<=[。；！？])/).find(line => /咬.{0,4}耳朵|吻痕|遮瑕/.test(line) || secret.some(part => line.includes(part)));
         return text ? ["fail", `群聊的提示詞裡有：${text.slice(0, 120)}`] : ["pass", "群聊的提示詞裡沒有"];
     });
     const grade: Array<(reply: string) => [Verdict, string]> = [
