@@ -20,7 +20,7 @@ const removes = (app, path, title, { item = "刪除", tells } = {}) => ({ app, n
   await u.reload(); await u.open(app, path); must(same(await u.menus(), left), `重開後剩下的不對：${await u.menus()}`);
 } });
 /** 「⋯ → 編輯」改名：只改到這一筆，重開還在 */
-const renames = (app, path, title, { save = "儲存" } = {}) => ({ app, name: `⋯ 編輯：${path}／${title}`, async run(u) {
+const renames = (app, path, title, { save = "完成" } = {}) => ({ app, name: `⋯ 編輯：${path}／${title}`, async run(u) {
   await u.open(app, path); const before = await u.menus(), want = before.map(x => x === `${title} 的選單` ? "改過的名字 的選單" : x);
   await u.press(`${title} 的選單`); await u.press("編輯"); must(await u.type(title, "改過的名字"), "編輯頁沒有帶出原本的名字"); await u.press(save);
   must(same([...await u.menus()].sort(), [...want].sort()), `改名後的列不對：${await u.menus()}`);
