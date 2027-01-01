@@ -2,6 +2,26 @@
 
 每完成一個功能切片記一段：做了什麼、PR 號、怎麼實測。
 
+## 2027-01-01 設計規範第 4 類：清單（分支 claude/project-thread-2wocub；退回點見 PR）
+
+- 主責：Claude。
+- 設定列只有一個元件 `components/ui/setting-row.tsx`（`SettingRow`：名稱、說明、圖示、右邊的開關或按鈕、「⋯」），設定、聊天資訊、記憶庫改用它。新增一項設定只要給文字、資料和動作，不用另外排版。
+- 下一步：PR 自動檢查和元件展示頁 `/ui-gallery`。
+
+## 2027-01-01 設計規範第 3 類：彈窗（分支 claude/project-thread-2wocub；退回點見 PR）
+
+- 主責：Claude。
+- 彈窗四周留白、標題跟內容的距離、按鈕間距在 `tokens.css`（`--dialog-pad` 20、`--dialog-gap` 12、`--dialog-actions` 10），標題用 `--text-dialog`；各 App 自己畫的彈窗也讀同一份，顏色和紙感照各 App。
+- `ui-rules.cjs` 加「彈窗」：別的地方再寫死彈窗內距就不過。
+- 下一類：清單（設定列共用元件 `SettingRow`），最後是 PR 自動檢查和元件展示頁。
+
+## 2027-01-01 設計規範第 2 類：標題列（分支 claude/project-thread-2wocub；退回點 main fc1752fc）
+
+- 主責：Claude。第 1 類按鈕已上線（#489，main fc1752fc）。
+- 返回鍵只有一個元件 `components/ui/back-icon.tsx`（`<BackIcon />`），大小、粗細、標題列左右邊距在 `tokens.css` 的 `--back-icon`、`--back-stroke`、`--head-pad`；各頁自己寫的刪掉。
+- `ui-rules.cjs` 加「返回鍵」：頁面自己放箭頭或自己改大小就不過，沒有例外清單。
+- 下一類：彈窗，接著清單，最後是 PR 自動檢查和元件展示頁（程式都寫好，照順序上）。
+
 ## 2027-01-01 設計規範第 1 類：按鈕（分支 claude/project-thread-2wocub；退回點 main 11e9a3af）
 
 - 主責：Claude。第 2 批已上線（#488，main 11e9a3af）。

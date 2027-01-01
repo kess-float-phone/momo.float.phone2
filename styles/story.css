@@ -735,7 +735,7 @@
         .story-app-shell:is([data-story-theme="warm"], [data-story-theme="rose"], [data-story-theme="sage"]) { --story-paper-veil: linear-gradient(color-mix(in srgb, var(--c-story-bg-bottom) 62%, transparent), color-mix(in srgb, var(--c-story-bg-bottom) 62%, transparent)); }
         .story-app-shell[data-story-theme="ink"] { --story-paper-veil: linear-gradient(rgb(255 255 255 / 42%), rgb(255 255 255 / 42%)); }
         .story-settings-header {
-          padding: var(--page-header-safe-top, 48px) 12px 0;
+          padding: var(--page-header-safe-top, 48px) var(--head-pad) 0;
           box-sizing: border-box;
           display: grid;
           grid-template-columns: 44px 1fr 44px;

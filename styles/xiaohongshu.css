@@ -2968,6 +2968,7 @@ textarea.xhs-profile-edit-pill.xhs-profile-edit-bio {
 
 /* 左右工具以外的空間留給分頁，窄螢幕也不疊到重新整理。 */
 .xhs-app .cp-xhs-appbar {
+  padding-inline: var(--head-pad);
   display: grid;
   grid-template-columns: minmax(44px, 1fr) auto minmax(92px, 1fr);
   grid-template-rows: minmax(0, 1fr);
@@ -2997,7 +2998,6 @@ textarea.xhs-profile-edit-pill.xhs-profile-edit-bio {
 .xhs-app .cp-xhs-header-title.is-active::after { content: none; }
 .xhs-app .cp-appbar-actions, .xhs-app .cp-xhs-appbar .cp-float-back { flex-shrink: 0; }
 @media (max-width: 360px) {
-  .xhs-app .cp-xhs-appbar { padding-inline: 6px; }
   .xhs-app button.cp-xhs-header-title { padding-inline: 4px; }
 }
 

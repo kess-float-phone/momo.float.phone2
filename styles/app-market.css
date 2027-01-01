@@ -109,7 +109,7 @@
 .app-market-header {
   flex-shrink: 0;
   height: calc(var(--page-header-safe-top, 48px) + 60px);
-  padding: calc(var(--page-header-safe-top, 48px) + 10px) 16px 10px;
+  padding: calc(var(--page-header-safe-top, 48px) + 10px) var(--head-pad) 10px;
   display: flex;
   align-items: center;
   justify-content: space-between;
