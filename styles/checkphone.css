@@ -2661,7 +2661,7 @@
   display: flex; align-items: center; justify-content: center;
 }
 .cp-dymo-tape {
-  background: #111; color: #fdfdfd; padding: 6px 16px;
+  background: #111; color: #fdfdfd; padding: 8px 16px 4px;
   font-family: ui-monospace, SFMono-Regular, "Cascadia Mono", Menlo, Consolas, "Courier New", monospace;
   font-size: calc(var(--type-note) * var(--app-text-scale, 1)); font-weight: var(--float-weight, 400); letter-spacing: 0.15em;
   box-shadow: 1px 2px 4px rgba(0,0,0,0.3), inset 0px 1px 1px rgba(255,255,255,0.15);
@@ -5083,8 +5083,8 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   border: 1px solid #eeeeee;
   background: #ffffff;
   border-radius: 999px;
-  padding: 8px 16px;
-  color: #666666;
+  padding: 9px 15px 7px;
+  color: #5c5c5c;
   font-size: calc(var(--type-note) * var(--app-text-scale, 1));
   font-weight: var(--float-weight, 400);
   text-indent: 0.1em;
@@ -17588,6 +17588,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 .cp-instagram-comment-avatar {
   width: 34px;
   height: 34px;
+  padding-top: 2px;
   background: #d9dce2;
   color: #50565f;
 }

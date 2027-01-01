@@ -46,7 +46,7 @@ function TextEditor({ draft, onDraft, onSubmit, onCancel, limit = ITEM_TEXT_LIMI
         <div style={{ display: "flex", gap: 22, alignItems: "center", margin: "6px 0" }}>
             <input
                 className="ui-input"
-                style={{ flex: 1, minWidth: 0 }}
+                style={{ flex: 1, minWidth: 0, minHeight: 44 }}
                 value={draft}
                 maxLength={limit}
                 autoFocus

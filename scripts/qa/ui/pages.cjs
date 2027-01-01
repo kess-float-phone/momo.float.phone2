@@ -51,7 +51,7 @@ const APPS = {
 const SETS = { empty: [""], many: [""], floats: [] }; // floats：懸浮小球全開，只在桌面量（別頁開著會蓋住要量的東西）
 const EXTRA = { floats: { home: ["", "開啟快捷操作"] }, many: { music: ["刪除《雨》"], settings: ["記憶測驗", "角色顯示", "API 套用規則/為角色單獨設定"], letters: ["信箱", "寫一封信"], strategy: ["更多/所有的局", "更多/開新的一局"], xiaohongshu: ["我的", "訊息"], realworld: ["我們在哪裡"], story: ["自己開一個"] } };
 /** 負責人指定不改的地方：量到只列出來，不算失敗 */
-const KEEP_OUT = [/chat-input|composer-input|voice-bubble|call-screen|keyboard/, /\bdw-/];
+const KEEP_OUT = [/chat-input|composer-input|voice-bubble|call-screen|keyboard/, /chat-theater-mode/ /* 輸入列裡的番外模式那一條 */, /chat-bottom-glass-bar/ /* 底部霧面 */, /\bdw-/];
 /** 系統介面：同一種東西要長得一樣（跟 lib/home-glass.ts 的 SYSTEM_GLASS_APPS 一致，日曆有自己的版面不比） */
 const SYSTEM = ["settings", "realworld", "characters", "theme", "resources"];
 /** 淺色、深色是兩張各自定稿的圖，紙張、信封、桌面在圖上的位置本來就不同，字跟著紙走。位置差異全部列出來逐頁看，不當成通過；

@@ -51,8 +51,8 @@ export function ConfirmDialog({
           </div>
         )}
         <div className="modal-footer" data-ui="modal-footer">
-          {cancelLabel && <button className="ui-btn ui-btn-ghost" onClick={onCancel}>{cancelLabel}</button>}
-          <button className={`ui-btn ui-btn-${variant === "default" ? "primary" : variant}`} onClick={onConfirm}>{confirmLabel}</button>
+          {cancelLabel && <button className="ui-btn ui-btn-ghost flex-1" onClick={onCancel}>{cancelLabel}</button>}
+          <button className={`ui-btn ui-btn-${variant === "default" ? "primary" : variant} flex-1`} onClick={onConfirm}>{confirmLabel}</button>
         </div>
       </div>
     </div>

@@ -838,12 +838,12 @@
   box-shadow: var(--home-label-shadow);
 }
 
-/* 圓點左右兩半各是一顆 44px 高的透明按鈕，不佔版面 */
+/* 圓點左右兩半各是一顆 44px 高的透明按鈕，不佔版面；按到圓點就跳那一頁 */
 .page-step {
   position: absolute;
   top: calc(50% - 22px);
-  left: calc(50% - 64px);
-  width: 64px;
+  left: calc(50% - 96px);
+  width: 96px;
   height: 44px;
   padding: 0;
   border: 0;

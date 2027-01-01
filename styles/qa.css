@@ -1639,7 +1639,7 @@
   display: flex;
   position: relative;
   z-index: 1;
-  gap: 16px;
+  gap: 17px;
   margin-top: 2px;
   padding-bottom: 8px;
 }
@@ -1909,7 +1909,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  min-height: 38px;
+  min-height: 42px;
   padding: 5px 10px;
   width: auto;
   font-size: var(--type-help);

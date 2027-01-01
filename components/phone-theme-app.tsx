@@ -737,7 +737,7 @@ export function PhoneThemeApp({
             <p className="ts-11 leading-relaxed text-[var(--c-icon)]">
               儲存目前主題色、桌布、圖示、桌面元件、文字與 CSS；同名儲存會更新原預設。最多 {THEME_PRESET_LIMIT} 個。
             </p>
-            <div className="flex max-h-[46vh] flex-col gap-2 overflow-y-auto pr-1">
+            <div className="flex max-h-[46vh] flex-col gap-2 overflow-y-auto">
               {themePresets.length === 0 ? (
                 <div className="rounded-2xl border border-dashed border-[var(--c-card-border)] px-4 py-8 text-center ts-13 text-[var(--c-icon)]">
                   還沒有儲存主題預設
@@ -836,7 +836,7 @@ export function PhoneThemeApp({
             setShowStatusBarAdjust(false);
           }}
         >
-          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 12, paddingTop: 10 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               <span style={{ fontSize: "calc(var(--type-help) * var(--app-text-scale, 1))", color: "var(--c-text)" }}>{"顯示系統狀態列"}</span>
               <Toggle

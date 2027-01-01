@@ -446,7 +446,7 @@ section:has(.phone-shell[data-app="characters"]) + .phone-shell-notice {
 .cs-sheet > header { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 8px 4px 22px; }
 .cs-sheet h2 { margin: 0; font: 400 calc(var(--type-title) * var(--app-text-scale, 1))/1.4 var(--float-art-serif); letter-spacing: .04em; overflow-wrap: anywhere; }
 .cs-sheet header p { margin: 1px 0 0; color: var(--c-text); font-size: var(--cs-small); }
-.cs-sheet > header button { flex: none; min-width: 44px; min-height: 44px; padding: 0 14px; color: var(--c-text); font-size: calc(var(--type-help) * var(--app-text-scale, 1)); }
+.cs-sheet > header button { flex: none; min-width: 44px; min-height: 44px; padding: 0 14px 1px; color: var(--c-text); font-size: calc(var(--type-help) * var(--app-text-scale, 1)); }
 .cs-sheet-body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 22px max(18px, calc(var(--cs-foot) + 8px)); scrollbar-width: none; }
 .cs-scrim[data-top] .cs-sheet-body { padding-bottom: 14px; display: flex; flex-direction: column; }
 .cs-list + .cs-list { margin-top: 8px; border-top: 1px solid var(--ui-hairline); padding-top: 8px; }
@@ -559,7 +559,7 @@ input.cs-input { padding-block: 0; border-radius: 14px; height: 44px; font-size:
 .cs-tag button { position: relative; width: 28px; height: 28px; flex: none; color: inherit; font-size: calc(var(--type-note) * var(--app-text-scale, 1)); }
 .cs-tag button::after { content: ""; position: absolute; inset: -8px -3px -8px -13px; }
 .cs-inline { display: flex; align-items: center; gap: 8px; width: 100%; }
-.cs-panel.cs-inline { padding-block: 10px 6px; }
+.cs-panel.cs-inline { padding-block: 10px 0; }
 .cs-prose { padding-block: 15px 18px; }
 .cs-prose :is(h3, h4) { margin: 0 0 6px; color: var(--c-text); font: 400 var(--cs-small)/1.5 var(--float-art-serif); letter-spacing: .08em; }
 .cs-prose > :is(p, .cs-input) + :is(h3, .cs-prose-head) { margin-top: 16px; padding-top: 15px; border-top: 1px solid var(--ui-hairline); }

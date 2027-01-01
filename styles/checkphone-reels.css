@@ -148,6 +148,7 @@
   place-items: center;
   width: 32px;
   height: 32px;
+  padding-top: 1.6px;
   border-radius: 50%;
   background: rgb(255 255 255 / 22%);
   font-size: calc(var(--type-help) * var(--app-text-scale, 1));

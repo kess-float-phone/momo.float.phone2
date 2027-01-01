@@ -306,7 +306,7 @@ const StickerCard = memo(function StickerCard({
                     type="button"
                     aria-label={`刪除表情 ${sticker.name}`}
                     onClick={(e) => { e.stopPropagation(); setShowDeleteConfirm(true); }}
-                    className="sticker-bin absolute top-1.5 right-1.5 w-6 h-6 bg-white/60 dark:bg-black/40 backdrop-blur-md rounded-full flex items-center justify-center text-[var(--c-danger)] opacity-100 transition-opacity z-10 shadow-sm"
+                    className="sticker-bin absolute top-2 right-2 w-7 h-7 bg-white/60 dark:bg-black/40 backdrop-blur-md rounded-full flex items-center justify-center text-[var(--c-danger)] opacity-100 transition-opacity z-10 shadow-sm"
                 ><Trash2 size={12} strokeWidth={1.7} /></button>
             </div>
             <div className="w-full px-1">

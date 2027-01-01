@@ -210,7 +210,8 @@
   };
   // ── 一整列的左右留白、同一行字的高低 ──
   /** 圖示畫出來的線（不是 24 格的外框） */
-  const drawn = svg => { const q = rect(svg), w = (parseFloat(getComputedStyle(svg).strokeWidth) || 0) * q.width / 48, parts = [...svg.querySelectorAll("path,line,circle,rect,polyline,polygon,ellipse")].map(rect).filter(p => p.width || p.height); return parts.length ? { left: Math.min(...parts.map(p => p.left)) - w, right: Math.max(...parts.map(p => p.right)) + w } : q; };
+  /** 圖示真的畫出來的範圍；透明的形狀（有的元件拿來撐版）不算 */
+  const drawn = svg => { const q = rect(svg), w = (parseFloat(getComputedStyle(svg).strokeWidth) || 0) * q.width / 48, clear = c => c === "none" || /^transparent$|, 0\)$|\/ 0\)$/.test(c), parts = [...svg.querySelectorAll("path,line,circle,rect,polyline,polygon,ellipse")].filter(p => { const c = getComputedStyle(p); return !clear(c.fill) || !clear(c.stroke); }).map(rect).filter(p => p.width || p.height); return parts.length ? { left: Math.min(...parts.map(p => p.left)) - w, right: Math.max(...parts.map(p => p.right)) + w, top: Math.min(...parts.map(p => p.top)) - w, bottom: Math.max(...parts.map(p => p.bottom)) + w } : q; };
   const rowRules = () => {
     const out = [], add = (rule, el, value) => out.push({ rule, name: name(el).slice(0, 24) || tag(el), at: where(el), value });
     for (const el of document.querySelectorAll("body *")) {
@@ -256,6 +257,9 @@
   /** tokens.css 沒有用途變數的那幾種：大小定在這裡，四種組合、每一頁都照這個 */
   const FIELD = { 字級: 13, 字距: 0, 字型: "Float Sans Light TC" };
   const FIXED = { 返回: { 高: 44, 寬: 44, 位置: 8 }, 開關: { 高: 25, 寬: 44, 圓角: 13 }, 下拉: { ...FIELD, 高: 44, 圓角: 14 }, 輸入框: { ...FIELD, 高: 44, 圓角: 14 }, 數字框: { ...FIELD, 高: 30, 圓角: 10 } };
+  /** 這個字實際畫出來是哪一套：前面只有英文數字的字型，中文輪不到它 */
+  const covers = new Map(), inRange = (range, code) => { if (!covers.has(range)) covers.set(range, range.split(",").map(r => r.trim().slice(2).split("-").map(h => parseInt(h, 16)))); return covers.get(range).some(([a, b = a]) => code >= a && code <= b); };
+  const face = (s, text) => { const names = s.fontFamily.split(",").map(n => n.trim().replace(/["']/g, "")), code = text?.trim().codePointAt(0); if (!code) return names[0]; for (const n of names) { const own = [...document.fonts].filter(f => f.family.replace(/["']/g, "") === n); if (!own.length || own.some(f => inRange(f.unicodeRange, code))) return n; } return names[0]; };
   const round = n => Math.round(n * 100) / 100;
   const type = s => { const size = parseFloat(s.fontSize); return { 字級: round(size), 粗細: s.fontWeight, 行高: round(parseFloat(s.lineHeight) / size), 字距: round((parseFloat(s.letterSpacing) || 0) / size), 字型: s.fontFamily.split(",")[0].replace(/"/g, "") }; };
   /** 標準：在同一個位置放一個看不見的字，照 tokens.css 的用途變數算 */
@@ -276,7 +280,7 @@
   /** 有自己美術風格的 App：不拿系統的標準比，只看它自己各頁的標題、彈窗標題、按鈕是不是同一種字、同一種粗細、同一種高度 */
   const ownRoles = () => {
     const out = [], put = (role, el, extra = {}) => { if (!inView(el) || !onTop(el) || el.ownerSVGElement || el.closest(SMALL) || !el.innerText?.trim()) return; const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let first; while ((first = walk.nextNode()) && !first.data.trim()); const deep = first?.parentElement ?? el /* 看得到的第一個字用的那一層；聊天室的標題外層和字不同層 */, s = getComputedStyle(deep), r = rect(el);
-      out.push({ role, name: name(el).slice(0, 16), at: where(el), look: { 字級: round(parseFloat(s.fontSize)), 粗細: s.fontWeight, 字型: s.fontFamily.split(",")[0].replace(/["']/g, ""), ...extra(r, getComputedStyle(el)) } }); };
+      out.push({ role, name: name(el).slice(0, 16), at: where(el), look: { 字級: round(parseFloat(s.fontSize)), 粗細: s.fontWeight, 字型: face(s, first?.data), ...extra(r, getComputedStyle(el)) } }); };
     const size = () => ({}), frame = (r, s) => ({ 高: Math.round(r.height), 圓角: Math.round(Math.min(parseFloat(s.borderRadius) || 0, r.height / 2)) });
     for (const el of document.querySelectorAll(".page-title,.page-header h1")) put("頁面標題", el, size);
     for (const el of document.querySelectorAll("[role=dialog] :is(h1,h2,h3):not(article *),.modal-title")) put("彈窗標題", el, size);
@@ -297,9 +301,10 @@
   /** 一塊裡面畫得出來的東西佔到哪裡：字的行框、圖示的線、有框的小塊、輸入框 */
   const extent = el => {
     const q = { l: 1e9, r: -1e9, t: 1e9, b: -1e9, last: null }, put = (a, node) => { if (a.right - a.left < .5 || a.bottom - a.top < .4) return; q.l = Math.min(q.l, a.left); q.t = Math.min(q.t, a.top); q.b = Math.max(q.b, a.bottom); if (a.right > q.r) { q.r = a.right; q.last = node; } };
-    const inside = e => { for (let p = e; p && p !== el; p = p.parentElement) if (/absolute|fixed|sticky/.test(getComputedStyle(p).position)) return false; return true; };
+    const inside = e => { for (let p = e; p && p !== el; p = p.parentElement) { if (!/absolute|fixed|sticky/.test(getComputedStyle(p).position)) continue; const host = p.offsetParent, a = rect(p), b = host && rect(host); if (!host || host === el || !el.contains(host) || a.top < b.top - 4 || a.bottom > b.bottom + 4) return false; p = host; } return true; }; // 浮在角落的不算；疊在自己那一列裡置中的（標題）算
     for (const svg of el.querySelectorAll("svg")) if (shown(svg) && inside(svg)) put(drawn(svg), svg);
-    for (const e of el.querySelectorAll("*")) if (!e.ownerSVGElement && e.tagName !== "svg" && shown(e) && inside(e) && (e.matches("img,input,textarea,select,video,canvas,iframe") || framed(getComputedStyle(e)) && (rect(e).height >= 2 || rect(e).width < rect(el).width * .6 /* 短短一條是裝飾，滿版的是分隔線 */) || e.matches(CTL) && [...e.parentElement.children].some(k => k !== e && k.matches(CTL) && framed(getComputedStyle(k))) /* 一組選項只有選中的有底：每一顆都看外框 */)) put(rect(e), e);
+    for (const e of el.querySelectorAll("*")) if (!e.ownerSVGElement && e.tagName !== "svg" && shown(e) && inside(e) && (e.matches("img,input:not([type=range]),textarea,select,video,canvas,iframe") || framed(getComputedStyle(e)) && (rect(e).height >= 2 || rect(e).width < rect(el).width * .6 /* 短短一條是裝飾，滿版的是分隔線 */) || e.matches(CTL) && e.innerText?.trim() && [...e.parentElement.children].some(k => k !== e && k.matches(CTL) && framed(getComputedStyle(k))) /* 一組選項只有選中的有底：每一顆都看外框 */)) put(rect(e), e);
+    for (const e of el.querySelectorAll("input[type=range]")) if (shown(e) && inside(e)) { const a = rect(e), y = (a.top + a.bottom) / 2; put({ left: a.left, right: a.right, top: y - 8, bottom: y + 8 }, e); } // 滑桿看得到的是中間那條和圓鈕，不是 44 高的框
     const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let node; while ((node = walk.nextNode())) if (node.data.trim() && shown(node.parentElement) && inside(node.parentElement)) { const range = document.createRange(); range.selectNodeContents(node); for (const a of range.getClientRects()) put(a, node.parentElement); }
     return q.last ? q : null;
   };
@@ -322,12 +327,13 @@
       const spans = rows.map(e => ({ e, q: extent(e) })).filter(x => x.q && !scrollParent(x.q.last, "X"));
       // 同一種才比（圖示跟圖示、有框的跟有框的、字跟字）；圖示形狀不同，左緣看外框
       const kind = e => e.matches("svg") ? "圖示" : e.closest("[role=switch]") || framed(getComputedStyle(e)) || e.matches("input,textarea,select,img") ? "有框的" : "字";
-      const boxed = e => framed(getComputedStyle(e)); // 一列自己有框：看得到的邊是框，不是框裡的字
+      /** 一列自己有框，或包在卡片裡的另一個框：看得到的邊是那個框，不是框裡的字 */
+      const boxed = e => { for (let p = e; p && p !== card; p = p.parentElement) if (framed(getComputedStyle(p))) return p; return null; };
       const head = e => [...e.querySelectorAll("svg,img")].filter(shown).sort((m, n) => rect(m).left - rect(n).left)[0];
       const odd = (list, rule) => { for (const group of Object.values(Object.groupBy(list, x => x.kind))) { if (group.length < 3) continue; const sorted = group.map(x => x.at).sort((a, b) => a - b), mid = sorted[sorted.length >> 1]; if (group.filter(o => Math.abs(o.at - mid) < 1).length < group.length * .6) continue; for (const x of group) { const d = Math.abs(x.at - mid); if (d > 2 && d < 16) add(rule, x.e, `跟同一張卡其他列差 左右 ${d.toFixed(1)}`); } } };
-      odd(spans.map(({ e, q }) => { if (boxed(e)) return { e, at: rect(e).left, kind: "有框的" }; const icon = head(e), at = icon && rect(icon).left < q.l + 8 ? rect(icon).left : q.l; return { e, at, kind: at === q.l && !icon ? "字" : icon && at === rect(icon).left ? "圖示" : "字" }; }), "同卡左緣不齊");
+      odd(spans.map(({ e, q }) => { const box = boxed(e); if (box) return { e, at: rect(box).left, kind: "有框的" }; const icon = head(e), at = icon && rect(icon).left < q.l + 8 ? rect(icon).left : q.l; return { e, at, kind: at === q.l && !icon ? "字" : icon && at === rect(icon).left ? "圖示" : "字" }; }), "同卡左緣不齊");
       const tiles = e => { const k = [...e.children]; return k.length >= 4 && k.every(c => c.matches(CTL) && c.className === k[0].className); }; // 一格一格的選項（色票、主題）排到哪裡算哪裡，不是靠右的東西；左緣照比
-      odd(spans.filter(x => !tiles(x.e) && !(x.e.matches(CTL) && kind(x.q.last) === "字" && !/\n/.test(x.e.innerText.trim())) /* 整列就是一顆按鈕、只有一段字：字有長有短，不是靠右的東西 */ && (x.q.last.closest(`${CTL},[role=switch],select`) || r.right - x.q.r < 40)).map(({ e, q }) => boxed(e) ? { e, at: rect(e).right, kind: "有框的" } : { e, at: q.last.matches("svg") ? rect(q.last).right : q.r, kind: kind(q.last) }), "同卡右緣不齊");
+      odd(spans.filter(x => !tiles(x.e) && !(x.e.matches(CTL) && kind(x.q.last) === "字" && !/\n/.test(x.e.innerText.trim())) /* 整列就是一顆按鈕、只有一段字：字有長有短，不是靠右的東西 */ && (x.q.last.closest(`${CTL},[role=switch],select`) || r.right - x.q.r < 40)).map(({ e, q }) => boxed(e) ? { e, at: rect(boxed(e)).right, kind: "有框的" } : { e, at: q.last.matches("svg") ? rect(q.last).right : q.r, kind: kind(q.last) }), "同卡右緣不齊");
     }
     return out;
   };

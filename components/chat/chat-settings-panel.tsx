@@ -997,7 +997,7 @@ export function ChatSettingsPanel({
         return (
             <div key={msg.id} className="flex flex-col gap-2">
                 <div className="flex justify-center">
-                    <span className="chat-sys-msg pt-px pb-[3px] px-2 rounded select-none">
+                    <span className="chat-sys-msg rounded select-none" style={{ paddingBlock: "1px 4px" }}>
                         {new Date(msg.createdAt).toLocaleString("zh-TW", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })}
                     </span>
                 </div>
@@ -1055,7 +1055,7 @@ export function ChatSettingsPanel({
                                         jumpToSearchMessage(msg.id);
                                     }
                                 }}
-                                className={`chat-bubble-role-${bubbleRole} ${isMediaBubble ? "chat-bubble-media" : ""} ${isStandaloneHtmlPreview ? "chat-bubble-html-preview" : ""} ${msg.mediaType === "music_share" ? "chat-bubble-music-share" : ""} ${msg.mediaType === "gift" || msg.mediaType === "image" || isStandaloneHtmlPreview ? "rounded-none" : "rounded-md"} break-words relative cursor-pointer select-none`}
+                                className={`tap-44 chat-bubble-role-${bubbleRole} ${isMediaBubble ? "chat-bubble-media" : ""} ${isStandaloneHtmlPreview ? "chat-bubble-html-preview" : ""} ${msg.mediaType === "music_share" ? "chat-bubble-music-share" : ""} ${msg.mediaType === "gift" || msg.mediaType === "image" || isStandaloneHtmlPreview ? "rounded-none" : "rounded-md"} break-words relative cursor-pointer select-none`}
                                 data-ui={bubbleRole === "user" ? "bubble-user" : "bubble-bot"}
                                 data-msg-id={msg.id}
                                 data-media={msg.mediaType}

@@ -266,7 +266,7 @@ export function DIYWidgetEditor({ template, onSave, onClose }: DIYWidgetEditorPr
         </div>
 
         {/* Controls Section */}
-        <div className="px-6 flex-1 mt-6">
+        <div className="px-5 flex-1 mt-6">
           {mode === "image" ? (
             <div className="flex flex-col gap-4">
               {/* Image Upload Card */}

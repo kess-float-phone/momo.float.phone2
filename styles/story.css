@@ -1614,7 +1614,8 @@
 .story-app-shell .modal-dialog .ui-btn-danger { border: 0; background: rgb(165 66 63 / 10%); color: #9a3b38; }
 :where(html[data-float-theme="dark"][data-float-dark]) .story-app-shell[data-art="off"][data-story-theme="paper"] .modal-dialog :is(.ui-btn-danger, .ui-icon-circle),
 .story-app-shell[data-art="off"][data-story-theme="night"] .modal-dialog :is(.ui-btn-danger, .ui-icon-circle) { color: #f0a3a0; }
-.story-app-shell .story-group-picker label { border: 0; border-bottom: 1px solid var(--story-rule); border-radius: 0; }
+.story-app-shell .story-group-picker { margin-inline: -4px; }
+.story-app-shell .story-group-picker label { padding-inline: 4px; border: 0; border-bottom: 1px solid var(--story-rule); border-radius: 0; }
 .story-app-shell .story-group-picker label[data-selected="true"] { border-color: var(--c-story-accent); background: transparent; }
 .story-app-shell .story-group-picker label[data-selected="true"] .ui-avatar { box-shadow: 0 0 0 2px var(--story-page), 0 0 0 3px var(--c-story-accent); }
 .story-app-shell .story-mini-phone-messages p { border: 1px solid var(--story-rule); border-radius: 14px; background: transparent; }

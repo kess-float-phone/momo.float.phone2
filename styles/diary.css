@@ -2935,7 +2935,8 @@
 .diary-entry-character-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 8px; padding-top: 3px; }
 .diary-entry-character-grid button { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 7px; background: none; color: inherit; cursor: pointer; }
 .diary-entry-character-grid button:disabled { opacity: .6; cursor: default; }
-.diary-entry-character-grid button > span { width: 48px; height: 48px; display: grid; place-items: center; overflow: hidden; border-radius: 50%; background: color-mix(in srgb, var(--dy-ink) 11%, transparent); font-size: var(--type-title); }
+.diary-entry-character-grid button > span { width: 48px; height: 48px; display: grid; place-items: center; overflow: hidden; padding-bottom: 2.5px; border-radius: 50%; background: color-mix(in srgb, var(--dy-ink) 11%, transparent); font-size: var(--type-title); }
+.diary-entry-character-grid button > span:has(img) { padding: 0; }
 .diary-entry-character-grid button > span > b { font-weight: 400; }
 .diary-entry-character-grid button.is-selected > span { outline: 1.5px solid var(--dy-key); outline-offset: 2.5px; }
 .diary-entry-character-grid img { width: 100%; height: 100%; object-fit: cover; }

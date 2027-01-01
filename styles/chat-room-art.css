@@ -368,7 +368,7 @@ html:root:root .chat-room-wrapper[data-room-art] {
     & .page-back-btn svg.lucide-ellipsis { width: 26.4px; height: 26.4px; stroke-width: 1.3; fill: currentColor; }
     & .page-header-right svg.lucide-clock { width: 21.2px; height: 21.2px; stroke-width: 1.7; translate: 0 .4px; }
     /* 兩顆圖示比 44 靠近：這顆的框窄一點，按得到的範圍往左邊的空地撐 */
-    & .chat-now-chip { flex-basis: 33.6px; width: 33.6px; &::after { content: ""; position: absolute; inset: 0 0 0 -10.4px; } }
+    & .chat-now-chip { flex-basis: 33.6px; width: 33.6px; margin-right: 5.2px; &.chat-now-chip::after { content: ""; position: absolute; inset: 0 -5.2px; width: auto; height: auto; transform: none; } }
     & .chat-thread-title { gap: 11.5px; translate: -1.4px 0; }
     & .chat-thread-name { font-size: calc(var(--type-title) * var(--app-text-scale, 1)); line-height: 1.3; }
     & .chat-typing-indicator.chat-presence.chat-presence.chat-presence.chat-presence { font-size: calc(var(--type-note) * var(--app-text-scale, 1)) !important; font-weight: 400; }

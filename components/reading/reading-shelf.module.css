@@ -298,7 +298,7 @@
   color: var(--green);
   font: var(--float-weight, 400) calc(var(--type-body) * var(--app-text-scale, 1))/1.4 var(--face);
 }
-.shelf .tools .manage { font-family: var(--face); font-size: calc(var(--type-help) * var(--app-text-scale, 1)); font-weight: 400; color: var(--ink-soft); }
+.shelf .tools .manage { font-weight: 400; color: var(--ink-soft); }
 .shelf .tools .manage[aria-pressed="true"] { color: var(--green); }
 .count { margin: auto 0 0; padding: 26px 0 calc(14px + var(--home-bar, 0px)); text-align: center; font-size: calc(var(--type-note) * var(--app-text-scale, 1)); color: var(--ink-soft); }
 
@@ -361,7 +361,8 @@
 /* 夜晚照深色設計圖：圖示和主要文字是白的，「繼續閱讀」是細框，匯入上面有一條線 */
 :where([data-float-theme="dark"][data-float-dark="app"]) .shelf :is(.actions button, .recent h2 svg, .tools button:first-child) { color: var(--ink); }
 :where([data-float-theme="dark"][data-float-dark="app"]) .shelf :global(.page-back-btn svg) { color: var(--ink); }
-:where([data-float-theme="dark"][data-float-dark="app"]) .pill > span { background: none; box-shadow: inset 0 0 0 1px rgb(255 250 243 / 62%); }
+:where([data-float-theme="dark"][data-float-dark="app"]) .shelf .tools button:only-child { padding-bottom: 2px; }
+:where([data-float-theme="dark"][data-float-dark="app"]) .pill > span { padding-inline: 12px 10px; background: none; box-shadow: inset 0 0 0 1px rgb(255 250 243 / 62%); }
 :where([data-float-theme="dark"][data-float-dark="app"]) .recent { padding-top: 33px; }
 :where([data-float-theme="dark"][data-float-dark="app"]) .recent h2 { margin-bottom: 12.5px; }
 :where([data-float-theme="dark"][data-float-dark="app"]) .recentBody strong { font-size: calc(var(--type-title) * var(--app-text-scale, 1)); }

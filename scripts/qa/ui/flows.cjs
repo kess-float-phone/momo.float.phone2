@@ -47,14 +47,23 @@ const topFits = room => ({ app: "chat", name: `捲到最頂第一則看得到：
   }
   must(!bad.length, `第一則要離淡出結束至少 10：${bad.join("；")}`);
 } });
-/** 日曆連翻：每一刻都只能有一張月曆，最後停在最後那個月（2027-01-01 iPhone 翻月當掉） */
-const turnsMonth = { app: "calendar", name: "連翻四個月只有一張月曆", async run(u) {
-  await u.open("calendar", ""); const title = () => u.text(".calendar-month-title strong"), start = await title(); must(start, "沒有開到月曆");
-  for (const label of ["下個月", "上個月"]) {
-    for (let i = 0; i < 4; i++) { must(await u.touch(label), `點不到「${label}」`); const sheets = await u.count(".calendar-month-grid"); must(sheets === 1, `翻到一半有 ${sheets} 張月曆`); }
-    await u.wait(400); const [y, m] = start.match(/\d+/g).map(Number), at = new Date(y, m - 1 + (label === "下個月" ? 4 : 0), 1), now = await title();
-    must(now === `${at.getFullYear()} 年 ${at.getMonth() + 1} 月`, `按「${label}」四次後停在 ${now}`);
-  }
+/** 日曆連翻：翻的時候最多兩張（底下一張、正在飛的一張，飛的那張不能有按鈕），翻完只剩一張，停在最後那個月（2027-01-01 iPhone 翻月當掉；立體翻頁要留著，所以開著動態量） */
+const turnsMonth = { app: "calendar", name: "連翻四個月，翻完只剩一張月曆", async run(u) {
+  await u.motion(true);
+  try {
+    await u.open("calendar", ""); const title = () => u.text(".calendar-month-title strong"), start = await title(); must(start, "沒有開到月曆");
+    for (const label of ["下個月", "上個月"]) {
+      for (let i = 0; i < 4; i++) {
+        must(await u.touch(label), `點不到「${label}」`);
+        const sheets = await u.count(".calendar-month-grid"), flying = await u.count(".calendar-paper-flip");
+        must(sheets <= 2 && flying <= 1, `翻到一半有 ${sheets} 張月曆、${flying} 張在飛`);
+        must(!await u.count(".calendar-paper-flip button"), "正在飛的那張還帶著按鈕");
+      }
+      await u.wait(900); must(await u.count(".calendar-month-grid") === 1 && !await u.count(".calendar-paper-flip, [data-turning]"), "翻完沒有收乾淨");
+      const [y, m] = start.match(/\d+/g).map(Number), at = new Date(y, m - 1 + (label === "下個月" ? 4 : 0), 1), now = await title();
+      must(now === `${at.getFullYear()} 年 ${at.getMonth() + 1} 月`, `按「${label}」四次後停在 ${now}`);
+    }
+  } finally { await u.motion(false); }
 } };
 const FLOWS = [
   turnsMonth,

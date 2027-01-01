@@ -179,7 +179,7 @@ export default function CSSSchemeBar({ target, onLoad, currentCSS, btnStyle, mod
               ) : (
                 <div style={{ display: "flex", flexDirection: "column", gap: 6, maxHeight: 280, overflowY: "auto" }}>
                   {schemes.length === 0 ? (
-                    <div style={{ textAlign: "center", color: v.textDim, fontSize: "calc(var(--type-help) * var(--app-text-scale, 1))", padding: "20px 0" }}>
+                    <div style={{ textAlign: "center", color: v.textDim, fontSize: "calc(var(--type-help) * var(--app-text-scale, 1))", padding: "14px 0 0" }}>
                       暫無儲存的方案
                     </div>
                   ) : schemes.map(s => (

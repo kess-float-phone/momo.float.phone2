@@ -197,7 +197,7 @@ function measureInk(a, b, width, q) {
 /** 一個框的結果：排版框偏、墨色偏、字太淡算失敗；圖示本身左右不對稱、只有英文數字的墨色、圖示的對比，交給人看 */
 function judge(q) {
   const out = [], add = (kind, rule, value) => out.push({ kind, rule, name: q.name, at: q.at, value: `${value}（${q.w.toFixed(0)}×${q.h.toFixed(0)}）` }), far = (n, max) => Math.abs(n) > max + .01, px = n => `${n > 0 ? "+" : ""}${n.toFixed(1)}`;
-  if (q.plain) { if (q.contrast < LIMIT.plain) add("fail", q.contrast < LIMIT.gone ? "看不到字" : "字太淡", q.contrast.toFixed(1)); else if (q.contrast < LIMIT.text) add("look", "內文偏淡", q.contrast.toFixed(1)); return out; }
+  if (q.plain) { if (q.contrast < LIMIT.plain) add(q.size >= 40 && q.contrast >= LIMIT.gone ? "look" : "fail", /* 40 以上的大字（桌面時鐘）細一點也認得出來，列給人看 */ q.contrast < LIMIT.gone ? "看不到字" : "字太淡", q.contrast.toFixed(1)); else if (q.contrast < LIMIT.text) add("look", "內文偏淡", q.contrast.toFixed(1)); return out; }
   const x = q.centered, y = q.one && (q.box || q.ctl) && !q.top;
   const gx = x && far(q.gx, q.icons && q.text ? LIMIT.ink : LIMIT.geometry) /* 圖示加字：用畫出來的線算，跟墨色同一個標準 */, gy = y && !q.text && far(q.gy, LIMIT.geometry) /* 字的上下看墨色：字型自己的上下留白不一樣高 */, ix = x && !q.dots && far(q.dx, LIMIT.ink), iy = y && far(q.dy, LIMIT.ink);
   if (/^[\p{Extended_Pictographic}\uFE0F\u200D\s]+$/u.test(q.text)) q = { ...q, text: "" }; // 只有表情符號：顏色是圖，不是字色

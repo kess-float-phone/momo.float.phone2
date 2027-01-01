@@ -828,7 +828,7 @@
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 18px;
   padding: var(--dialog-pad);
-  padding-bottom: calc(var(--dialog-pad) - 10px); /* 最後一段文字自己有下方留白 */
+  padding-bottom: calc(var(--dialog-pad) - 3px);
   box-shadow: 0 8px 40px rgba(0, 0, 0, 0.5);
 }
 

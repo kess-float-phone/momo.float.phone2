@@ -310,7 +310,7 @@
 .vb-row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .vb-row-word { font-size: calc(var(--type-body) * var(--app-text-scale, 1)); line-height: 1.45; }
 .vb-row-tag { flex: none; }
-.vb-app .vb-row-btn { flex: none; min-width: 48px; min-height: 44px; padding-inline: 8px; display: grid; place-items: center; font-size: var(--art-small); color: color-mix(in srgb, var(--vb-sub) 65%, var(--vb-ink)); }
+.vb-app .vb-row-btn { flex: none; min-width: 48px; min-height: 44px; padding-inline: 8px; display: grid; place-items: center; font-size: var(--art-small); color: color-mix(in srgb, var(--vb-sub) 50%, var(--vb-ink)); }
 .vb-app .vb-row-btn[data-armed="1"] { color: var(--vb-danger); }
 .vb-app .vb-more { align-self: center; padding-inline: 28px; }
 

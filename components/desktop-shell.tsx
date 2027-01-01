@@ -4985,7 +4985,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
                     </div>
 
                     <div className="page-controls" inert={previewingDesktop}>
-                      {/* 圓點太小、太擠，不一顆一顆按：整排是一個控制，按左半往前一頁、按右半往後一頁（手機系統也是這樣） */}
+                      {/* 點到哪顆圓點就跳到那一頁；沒點準，落在圓點左右兩邊的就往前、往後一頁 */}
                       <span className="page-dots" role="img" aria-label={`第 ${boundedCurrentPageIndex + 1} 頁，共 ${pageKeys.length} 頁`}>
                         {pageKeys.map((pageKey, pageIndex) => <span key={pageKey} className={boundedCurrentPageIndex === pageIndex ? "dot active" : "dot"} />)}
                       </span>
@@ -4995,8 +4995,12 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
                           type="button"
                           className="page-step"
                           aria-label={label}
-                          aria-disabled={!pageKeys[boundedCurrentPageIndex + step]}
-                          onClick={() => pageKeys[boundedCurrentPageIndex + step] && setCurrentPageIndex(boundedCurrentPageIndex + step)}
+                          onClick={(event) => {
+                            const dots = Array.from(event.currentTarget.parentElement?.querySelectorAll(".dot") ?? []);
+                            const hit = event.detail === 0 ? -1 : dots.findIndex((dot) => { const box = dot.getBoundingClientRect(); return event.clientX >= box.left - 5 && event.clientX <= box.right + 5; });
+                            const next = hit >= 0 ? hit : boundedCurrentPageIndex + step;
+                            if (pageKeys[next]) setCurrentPageIndex(next);
+                          }}
                         />
                       ))}
                     </div>

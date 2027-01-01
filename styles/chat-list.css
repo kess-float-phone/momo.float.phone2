@@ -513,7 +513,7 @@
 /* 自訂 CSS 的說明、單行小字：說明字不再打淡 */
 :is(.phone-shell, .chat-info-root) .chat-sky-inner .page-body .ts-12:is(.opacity-65, .opacity-70) { opacity: 1; font-family: var(--sky-sans); }
 /* 還沒有安裝外掛：外面已經有一張卡，裡面不再框一次 */
-:is(.phone-shell, .chat-info-root) .chat-sky-inner .menu-group .ui-empty { margin: 0; border: 0; background: none; }
+:is(.phone-shell, .chat-info-root) .chat-sky-inner .menu-group .ui-empty { margin: 0; padding-bottom: 14px; border: 0; background: none; }
 :is(.phone-shell, .chat-info-root) .chat-sky-inner .ui-empty :is(div, p, span) { opacity: 1; color: var(--sky-muted); }
 /* 匯入、日誌、文件的小圖示：顏色寫在行內，改成跟其他列一樣的白玻璃 */
 :is(.phone-shell, .chat-info-root) .chat-sky-inner :is(.menu-group, .menu-group-part) > .menu-item > .menu-icon { background: rgb(255 255 255 / 9%) !important; color: var(--sky-paper) !important; }

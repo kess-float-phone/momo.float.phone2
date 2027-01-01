@@ -401,7 +401,7 @@ html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:has(> .p
     transition: scale .16s ease-out, background .2s, border-color .2s, opacity .16s;
   }
   .ui-btn:is(.ui-btn-primary, .ui-btn-action, .ui-btn-success) { border-color: var(--hg-pick-edge); background: var(--hg-pick); color: var(--c-text-title); }
-  .ui-btn:is(.ui-btn-danger, .ui-btn-soft-danger) { border-color: color-mix(in srgb, var(--c-danger) 62%, transparent); background: transparent; color: var(--c-danger); }
+  .ui-btn:is(.ui-btn-danger, .ui-btn-soft-danger) { border-color: color-mix(in srgb, var(--c-danger) 62%, transparent); background: transparent; color: color-mix(in srgb, var(--c-danger) 58%, var(--c-text-title)); }
   .ui-btn-ghost { border-color: transparent; color: var(--c-text); }
   .ui-btn:active { transform: none; scale: .97; }
 }
@@ -766,7 +766,7 @@ html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:has(> .p
   .modal-header { border-color: var(--hg-line); }
   .modal-overlay :is(.modal-title, .modal-header-title, .modal-header-btn) { color: var(--hg-title); }
 }
-.phone-shell[data-home-glass] :is(.modal-title, .modal-header-title) {
+.phone-shell:is([data-home-glass], [data-app=""]) :is(.modal-title, .modal-header-title) {
   font: var(--float-weight, 400) calc(var(--text-dialog) * var(--app-text-scale, 1))/var(--text-dialog-line) var(--float-art-serif);
   letter-spacing: var(--text-dialog-track);
 }
