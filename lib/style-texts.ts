@@ -5,6 +5,8 @@
 export const INNER_TEXT = "緊貼他的腦子走：以當下冒出來的念頭、顧慮和嘴上沒說出口的話為主，用他平常說話的口氣，可以跳、可以只有半句、可以跟說出口的相反。場景、光影和動作都從他的感受寫進來，他在意的才寫細，其他交代清楚就好。禁止旁白替他解釋是什麼情緒。";
 export const ACTION_TEXT = "只寫看得到、聽得到的東西：動作的節奏和停頓、視線落在哪裡、神情、說話的語氣和手邊正在弄的東西。情緒讓人從他的表現自己看出來。禁止寫出他的念頭和心裡的獨白。";
 export const BRISK_TEXT = "靠對話和簡短的動作、神情把場面往前推，節奏輕快。景物只交代必要的位置和變化，不做大段特寫，內心點到為止。";
+/** 劇情的「輕快」認這幾個字（story-storage 的方案用同一份） */
+export const STORY_DAILY_MARK = "對白多、節奏輕快";
 /** 群聊：「他」是鏡頭跟著的主要角色，第一次提到時講明 */
 export const GROUP_INNER_TEXT = INNER_TEXT.replace("緊貼他的", "緊貼鏡頭跟著的主要角色的");
 export const GROUP_ACTION_TEXT = ACTION_TEXT.replace("從他的表現", "從鏡頭跟著的主要角色的表現");

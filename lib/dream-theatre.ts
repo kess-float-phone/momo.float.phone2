@@ -427,7 +427,7 @@ async function buildDreamRequest(characterId: string, style: DreamStyle, plan: D
   const wakeRules = (alone = false) => [
     ...(wakeReality ? [wakeReality, ""] : []),
     ...(ctx.mood ? [ctx.mood, ""] : []),
-    ...dreamWakeRules({ char: name, user: userName }, false, plan.cast, false, lastDreamWake(character.id), alone),
+    ...dreamWakeRules({ char: name, user: userName }, false, plan.cast, false, lastDreamWake(character.id), alone, bansThoughts(DREAM_STYLE_FOCUS[style])),
     "- 用小說筆法，貼近你的性格；這段不受上面「不要說夢裡、我夢到」的限制，可以寫他意識到那是一場夢。",
     // 整場一起寫時最後一則講過；另外補寫的那次請求沒有，自己帶
     ...(alone && DREAM_WAKE_STYLE_FOCUS[style] ? [DREAM_WAKE_STYLE_FOCUS[style]] : []),

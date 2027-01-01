@@ -6,6 +6,7 @@ import { firstChar } from "./first-char";
 import { isOwnHandFontId } from "./hand-fonts";
 import { noteRenames } from "./former-names";
 import { kvGet, kvReload, kvSet, registerKvMigration } from "./kv-db";
+import { turnOffNewCharacters } from "./proactive-defaults";
 
 const STORAGE_KEY = "ai_phone_characters_v1";
 const BG_ITEMS_STORAGE_KEY = "ai_phone_bg_items_v1";
@@ -98,9 +99,11 @@ export async function reloadCharacters(): Promise<Character[]> {
 
 export function saveCharacters(chars: Character[]): void {
   if (typeof window === "undefined") return;
-  noteRenames("characters", savedNames(), chars);
+  const before = savedNames();
+  noteRenames("characters", before, chars);
   kvSet(STORAGE_KEY, JSON.stringify(chars));
   _charsCache = null;
+  turnOffNewCharacters(before, chars);
   window.dispatchEvent(new CustomEvent(CHARACTERS_UPDATED_EVENT));
 }
 
