@@ -1770,7 +1770,7 @@ export function MemoryBankPage({
                         <div className="modal-overlay modal-overlay-bottom" data-ui="modal" onClick={() => savingMemory ? undefined : setMemoryEditor(null)}>
                             <div className="modal-sheet mem-edit-sheet" data-ui="modal-sheet" onClick={event => event.stopPropagation()}>
                                 <div className="modal-header" data-ui="modal-header">
-                                    <button
+                                    <button aria-label="關閉"
                                         className="modal-header-btn modal-header-btn-muted"
                                         onClick={() => setMemoryEditor(null)}
                                         disabled={savingMemory}
@@ -1778,7 +1778,7 @@ export function MemoryBankPage({
                                         <X size={18} />
                                     </button>
                                     <h3 className="modal-title">{title}</h3>
-                                    <button
+                                    <button aria-label="完成"
                                         className="modal-header-btn modal-header-btn-action"
                                         onClick={handleSaveManualMemory}
                                         disabled={savingMemory || !contentLength || overLimit}
