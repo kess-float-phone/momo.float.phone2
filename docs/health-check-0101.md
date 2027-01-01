@@ -68,7 +68,7 @@
 | `docs/gpt-redesign.md` 和同名資料夾 | 字級、間距和現行標準不同。`docs/` 有 432 張圖，整個資料夾約 62 MB，多數在這裡 | 封存文字，圖移出 main |
 | `README.md`、`docs/verify-setup.md`、`docs/weixin-cloud-assistant.md`、`docs/resource-hub.md`、`docs/qa-app-design-research.md`、`docs/工坊-验收报告.md` | 原作者簡體版；`resource-hub.md` 引用不存在的腳本 | README 第三步重寫，其餘逐份決定 |
 | Supabase 的 SQL | 約 20 張表在合併版和單獨版各定義一次；個人推送那份有兩個一字不差的檔 | 留一份來源，其餘產生 |
-| 舊 PR | 開著的有 #220 到 #279 之間 21 個、#310、#396 | 逐個確認後關閉，這次沒動 |
+| 舊 PR | 開著的有 #220 到 #279 之間 20 個、#310、#396 | 逐個確認後關閉，這次沒動 |
 
 ## 五、互相衝突的舊決定
 
