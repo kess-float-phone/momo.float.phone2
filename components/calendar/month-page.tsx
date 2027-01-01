@@ -39,8 +39,8 @@ type SheetProps = {
   onPickDay?: (iso: string) => void;
 };
 
-/** 關掉動態（Float 的動態開關、省電、系統的減少動態）：直接換月，不掛飛走的那張 */
-const calmMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches || Boolean(document.querySelector('.phone-shell[data-ui-motion="off"]'));
+/** 關掉動態（Float 的動態開關、省電）：直接換月，不掛飛走的那張。手機系統的減少動態是淡出，寫在 calendar.css */
+const calmMotion = () => Boolean(document.querySelector('.phone-shell[data-ui-motion="off"]'));
 
 /** 一張月曆紙。沒給 onPickDay 的是正在翻的那張：只有畫面上看得到的字和點，沒有按鈕和操作。 */
 function MonthSheet({ offset, todayIso, itemsByDate, cycleMap, isPromise, selectedIso, onPickDay }: SheetProps) {
