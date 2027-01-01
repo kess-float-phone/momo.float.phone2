@@ -56,6 +56,7 @@ import {
   assertGameAbility,
   gameAbilityLabel,
   gameFrameSandbox,
+  isAloneAtTable,
   needsWorkshopPermission,
   WORKSHOP_DRAFT_ID_PREFIX,
   workshopGameAbilities,
@@ -561,8 +562,8 @@ ${body}
     getRoleSlots: function(){ return request('getRoleSlots'); },
     submitRoleAssignments: function(assignments){ return request('submitRoleAssignments', assignments || {}); },
     cancelRoleSelection: function(){ return request('cancelRoleSelection'); },
-    getRoleLightPackage: function(target, options){ return request('getRolePackage', { target: target, mode: 'light', recent: !!(options && options.recent) }); },
-    getRoleFullPackage: function(target){ return request('getRolePackage', { target: target, mode: 'full' }); },
+    getRoleLightPackage: function(target, options){ return request('getRolePackage', { target: target, mode: 'light', recent: !!(options && options.recent), alone: !!(options && options.alone) }); },
+    getRoleFullPackage: function(target, options){ return request('getRolePackage', { target: target, mode: 'full', alone: !!(options && options.alone) }); },
     getPlayerProfile: function(){ return request('getPlayerProfile'); },
     callLLM: function(payload){ return request('callLLM', payload || {}); },
     callGlobalLLM: function(payload){ return request('callGlobalLLM', payload || {}); },
@@ -2604,11 +2605,13 @@ export function GameHubApp({ onClose, autoOpenLocalId, visible = true, onBusyCha
       }
       if (ids.length === 0) throw new Error(`沒有找到角色槽位或角色：${target}`);
       ensureChosen(ids);
+      const alone = isAloneAtTable({ said: record.alone === true, chosenIds: assignments.flatMap(item => item.characterIds), requestedIds: ids, online: Boolean(gameRoomRef.current) });
       const packages = await Promise.all(ids.map(characterId => buildGameRolePackage({
         characterId,
         slotId: fromSlot ? target : undefined,
         mode,
         recent: record.recent === true,
+        alone,
       })));
       return packages.length === 1 ? packages[0] : packages;
     }
