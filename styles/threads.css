@@ -178,7 +178,7 @@
 .threads-app .threads-setup .threads-input { border-radius: 16px; }
 .threads-app .threads-conversation .threads-ask-btn { font-size: calc(var(--type-note) * var(--app-text-scale, 1)); color: var(--c-text); padding-inline: 0; background: transparent; }
 .threads-app .threads-conversation .threads-ask-btn[aria-expanded=true] { box-shadow: none; color: var(--c-text-title); }
-.threads-ask-btn svg:last-child { transition: transform .2s ease; }
+.threads-ask-btn svg:last-child { margin-right: -2px; transition: transform .2s ease; }
 @media (max-width: 360px) { .phone-shell .threads-app { --thread-gutter: 40px; } }
 @media (prefers-reduced-motion: no-preference) {
   .phone-shell:not([data-ui-motion="off"]) .threads-picker { animation: threads-unfold .22s ease-out; }
