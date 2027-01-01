@@ -36,19 +36,34 @@ export function meaning(file, text) {
   };
   return walk(source);
 }
-/** 樣式的意思：拿掉註解和排版用的空白；引號和 url() 裡的內容原樣保留 */
+/** 樣式的意思：拿掉註解和排版用的空白；引號和 url() 裡的內容原樣保留。
+ *  先切成字詞，再照「選擇器／宣告」分段：> + ~ 兩邊的空白只有在選擇器裡不算（calc() 裡的要算）。 */
 export function cssMeaning(text) {
-  const tokens = text.match(/\/\*[\s\S]*?(?:\*\/|$)|"(?:\\[\s\S]|[^"\\\n])*"?|'(?:\\[\s\S]|[^'\\\n])*'?|url\(\s*[^"'\s)](?:\\[\s\S]|[^\\)])*\)|\\[\s\S]|\s+|[\s\S]/gi) ?? [];
-  const out = [];
-  let gap = false;
+  const tokens = text.match(/\/\*[\s\S]*?(?:\*\/|$)|"(?:\\[\s\S]|[^"\\\n])*"?|'(?:\\[\s\S]|[^'\\\n])*'?|url\(\s*[^"'\s)](?:\\[\s\S]|[^\\)])*\)|\\(?:[0-9a-f]{1,6}\s?|[\s\S])|\s+|[\s\S]/gi) ?? [];
+  const namePart = /^(?:[\w%\u0080-\uffff-]|\\[\s\S]+)$/;
+  let out = "", segment = [], gap = "", depth = 0, semicolon = false;
+  const flush = end => {
+    const selector = end === "{" && segment[0]?.token !== "@";
+    const combinator = token => selector && /^[>+~]$/.test(token);
+    if (end === "}" && !segment.length && semicolon) out = out.slice(0, -1);
+    segment.forEach(({ token, gap }, i) => {
+      const prev = segment[i - 1]?.token;
+      if (prev !== undefined && gap === " " && !(/^[,(\[:!]$/.test(prev) || /^[,)\]!]$/.test(token) || combinator(prev) || combinator(token))) out += " ";
+      // 沒有空白的註解不是後代選擇器；只有會把兩個字詞黏成一個時留記號
+      if (prev !== undefined && gap === "/**/" && namePart.test(prev) && (namePart.test(token) || token === "(")) out += "/**/";
+      out += token;
+    });
+    out += end; semicolon = end === ";"; segment = [];
+  };
   for (const token of tokens) {
-    if (/^(?:\/\*|\s)/.test(token)) { gap = true; continue; }
-    if (token === "}" && out.at(-1) === ";") out.pop();
-    // 冒號前的空白在選擇器裡有意思（a :hover），只收冒號後面的
-    if (gap && out.length && !/^[{};,:]$/.test(out.at(-1)) && !/^[{};,]$/.test(token)) out.push(" ");
-    out.push(token); gap = false;
+    if (/^\s/.test(token)) { gap = " "; continue; }
+    if (token.startsWith("/*")) { gap ||= "/**/"; continue; }
+    if (token === "(") depth++; else if (token === ")") depth--;
+    if (depth <= 0 && /^[{};]$/.test(token)) flush(token); else segment.push({ token, gap });
+    gap = "";
   }
-  return out.join("");
+  flush("");
+  return out;
 }
 
 const printer = ts.createPrinter({ removeComments: true });

@@ -230,7 +230,9 @@ test("更新內容豁免：同一行、括號要閉合、要有實際原因，�
     "使用者看得到的改變：\n無（修 UI）", line("無（\n修 UI）")]) assert.equal(excused(body), false, body);
   assert.equal(excused(fs.readFileSync(path.join(ROOT, ".github/pull_request_template.md"), "utf8")), false, "範本原樣");
   const flow = fs.readFileSync(path.join(ROOT, ".github/workflows/check-all.yml"), "utf8");
-  assert.match(flow, /pull_request:\r?\n(?: *#.*\r?\n)* *types: \[opened, synchronize, reopened, edited\]/, "改 PR 說明要重驗");
+  assert.match(flow, /pull_request:\r?\n(?: *#.*\r?\n)* *types: \[[^\]]*\]/, "有指定哪些時候要跑");
+  const types = flow.match(/types: \[([^\]]*)\]/)[1].split(",").map(one => one.trim());
+  for (const type of ["opened", "synchronize", "reopened", "edited"]) assert.ok(types.includes(type), `${type}：改 PR 說明要重驗；可以再加別的（例如 ready_for_review）`);
 });
 
 test("更新內容偵測：斷句換行、字串內容、入口檔算改變；排版和註解不算", () => {
@@ -284,4 +286,44 @@ test("更新內容：實際跑指令，擋下回 1、放行回 0", () => {
   assert.equal(run({ "lib/b.ts": "function f() { return\n1; }\n" }), 1, "return 換行");
   assert.equal(run({ "styles/a.css": 'a { content: "/*B*/"; }\n' }), 1, "content 字串");
   assert.equal(run({ "lib/a.ts": "let x = 1\n" }), 0, "純排版");
+});
+
+test("更新內容：原有版本原順序留著，新版只能從第 1 版加；版本號一段一段的數字", async () => {
+  const before = news(OLD_NEWS), one = (version, lines = ["新的"]) => ({ version, date: "2027-01-03", lines });
+  const page = { path: "components/a.tsx", before: "const a = 1;", after: "const a = 2;" }, file = { path: "data/whats-new.json", before, after: "" };
+  const run = (after, files) => verdictNews({ files, before, after, readBody: async () => "" }).then(result => result.ok);
+  const [top, last] = OLD_NEWS;
+  for (const [why, list] of [["清空", []], ["刪首版", [last]], ["刪末版", [top]], ["換順序", [last, top]], ["新版放末尾", [...OLD_NEWS, one("2027.01.03.1")]],
+    ["新版插中間", [top, one("2027.01.03.1"), last]], ["清掉舊內容", [{ ...top, lines: [] }, last]], ["兩個新版上小下大", [one("2027.01.03.1"), one("2027.01.03.2", ["另一件"]), ...OLD_NEWS]],
+    ...["2028..-", "2028.", ".2028", "2027.01..03", "-"].map(version => [version, [one(version), ...OLD_NEWS]])]) {
+    assert.equal(await run(news(list), [file]), false, `只改更新內容檔：${why}`); assert.equal(await run(news(list), [page, file]), false, why);
+  }
+  for (const lines of [["舊 的"], ["  舊的  ", "更舊"], ["舊的\u200b"], ["更　舊"]]) assert.equal(await run(news([one("2027.01.03.1", lines), ...OLD_NEWS]), [page]), false, `舊文只加空白：${lines}`);
+  assert.equal(await run(news([{ ...top, lines: ["舊 的"] }, last]), [page]), false, "改舊版的空白不算寫了");
+  assert.equal(await run(news([one("2027.01.03.2", ["另一件"]), one("2027.01.03.1"), ...OLD_NEWS]), [page]), true, "一次加兩版，上大下小");
+  assert.equal(await run(news([one("2027.01.03-1"), ...OLD_NEWS]), [page]), true);
+  assert.equal(await run(before, [page]), false, "沒動更新內容");
+});
+
+test("更新內容豁免：照 Markdown 結構讀，整行只能是無（原因）", () => {
+  const good = "使用者看得到的改變：無（修 UI）";
+  for (const value of ["無（實際原因）", "無（ 原因。）", "無（理由）", "無（填入原因）", "無（原因換成實際理由）", "無（待補）", "無（TODO）", "無：實際原因",
+    "無（修 UI）有改畫面", "無（修 UI）有改（畫面）", "無（修 UI）（畫面）", "無（修 UI），另外改了按鈕"]) assert.equal(excused(`- 使用者看得到的改變：${value}`), false, value);
+  for (const body of [`- 步驟\n\n  ~~~md\n  ${good}\n  ~~~`, `1. 步驟\n\n   ~~~md\n   - ${good}\n   ~~~`, `10. ~~~md\n    ${good}\n    ~~~`, `- a\n  - b\n\n        ~~~\n        ${good}\n        ~~~`,
+    `1. 步驟\n\n   \`\`\`\n   ${good}\n   \`\`\``, `- ~~~md\n  ${good}`, `> ${good}`, `<pre>\n${good}\n</pre>`, `\`\n${good}\n\``, `說明 <!--\n${good}\n-->`]) assert.equal(excused(body), false, body);
+  for (const body of [good, `- ${good}`, `1. ${good}`, `## ${good}`, `- **使用者看得到的改變**：無（修 UI）。`, `- 步驟\n\n  ~~~md\n  範例\n  ~~~\n\n- ${good}`,
+    "- 使用者看得到的改變：無（只改 `a.ts` 的型別）", "- 使用者看得到的改變：無（搬檔案（lib），畫面一樣）", `- 上一行\r\n- ${good}\r\n- 下一行`]) assert.equal(excused(body), true, body);
+});
+
+test("樣式偵測：複合和後代選擇器不同；子、兄弟選擇器和值的排版空白不算", () => {
+  const seen = (before, after) => visible([{ path: "styles/a.css", before, after }]).length === 1;
+  for (const [before, after] of [
+    [".a/**/.b {}", ".a .b {}"], [".a.b {}", ".a .b {}"], [".a /**/ .b {}", ".a.b {}"], ["div/**/p {}", "divp {}"], ["div/**/p {}", "div p {}"], ["a { margin: 1px/**/2px }", "a { margin: 1px2px }"],
+    ["a { width: calc(1px + 2px) }", "a { width: calc(1px+2px) }"], ["a { margin: 0 +2px }", "a { margin: 0+2px }"], ["@media (x) and (y) {}", "@media (x) and(y) {}"],
+    [".a>.b {}", ".a .b {}"], [".a>.b {}", ".a~.b {}"], ["@media x { a :hover {} }", "@media x { a:hover {} }"],
+  ]) assert.equal(seen(before, after), true, `${before} → ${after}`);
+  for (const [before, after] of [
+    [".a>.b{}", ".a > .b {}"], [".a+.b~.c{}", ".a + .b ~ .c {}"], [".a/**/.b{}", ".a.b {}"], [".a>/* 說明 */.b{}", ".a > .b {}"],
+    ["a:not(.b>.c),d{}", "a:not( .b > .c ),\nd {}"], ["@media x{.a>.b{}}", "@media x {\n  .a > .b {\n  }\n}"], ["a{color:red!important}", "a {\n  color: red !important;\n}"], ["a{b:c}", "a {\n  b: c;\n}\n"],
+  ]) assert.equal(seen(before, after), false, `${before} → ${after}`);
 });
