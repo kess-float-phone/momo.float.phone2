@@ -3488,7 +3488,6 @@ button.quick-action-select-shell > span {
   transition: background 140ms ease, border-color 140ms ease, box-shadow 140ms ease, color 140ms ease, transform 140ms ease;
 }
 
-.data-module-chip > svg { margin-left: -2px; }
 /* 模組小籤 36px：透明外框上下各往外 4px 到 44px，剛好不碰到上下排（間距 8px） */
 
 .data-management-menu .data-module-chip:active {
@@ -3508,7 +3507,7 @@ button.quick-action-select-shell > span {
   width: 18px;
   height: 18px;
   flex: 0 0 auto;
-  margin-left: -2px;
+  margin-left: -4px; /* 外圈沒有底色，圖示本身才要跟右邊的字一樣離邊 */
   border-radius: 999px;
   color: var(--icon-color, var(--c-icon));
   background: color-mix(in srgb, var(--icon-color, var(--c-icon)) 12%, transparent);
@@ -7236,7 +7235,7 @@ body:has(.phone-wallpaper[data-custom]) { --system-header: linear-gradient(var(-
   .rb-freq button, .rb-wiz-dot, .story-shelf-head button, .wb-categories button, .wb-float-close, .wb-modal-tabs button, .wb-modal-btn,
   .xhs-sheet-close-btn, .xhs-confirm-actions button, .cp-xhs-detail-follow, .cp-xhs-detail-back, .cp-xhs-detail-share, .xhs-delete-note-btn, .xhs-comment-text-actions button, .xhs-comment-vote-btn, .xhs-reply-target button, .xhs-load-comments-btn, .xhs-placeholder-actions button, .xhs-empty-generate-btn, .ui-btn:where(:not([data-call-art] *)), .chat-list-tab, .rh-btn, .rh-key-link, .rh-profile-nickname, .rh-upload, .ac-reset, .ac-save, .ac-shortcut, .ac-add-wallpaper, .app-market-sheet-head button, .cap-btn, .cp-xhs-action-btn)::after { content: ""; position: absolute; inset: min(0px, calc((100% - var(--tap)) / 2)); }
 /* 各 App 自己畫的彈窗，底部按鈕跟共用彈窗一樣高；顏色、圓角、字體照各 App。:not(#_) 只是讓它蓋過各頁自己寫的高度 */
-:is(.xhs-confirm-actions, .wb-modal-actions, .cp-black-market-modal-actions, .game-modal-actions, .rh-dialog-footer) > button:not(#_) { height: auto; min-height: var(--btn-small); padding-block: 3px; }
+:is(.xhs-confirm-actions, .wb-modal-actions, .cp-black-market-modal-actions, .game-modal-actions, .rh-dialog-footer) > button:not(#_) { height: auto; min-height: var(--btn-small); padding-block: 2.5px 3.5px; }
 /* 這幾列下面緊接著卡片或說明，讓按鈕的外框壓在上面 */
 :is(.settings-section-head, .modal-footer, .api-zone-head, .mem-api-actions, .chat-list-tabs, .xhs-comment-actions, .rh-masthead) { position: relative; z-index: 2; }
 

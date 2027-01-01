@@ -316,7 +316,7 @@
   box-sizing: border-box;
   min-width: 105px;
   height: calc(30px * var(--gh-scale));
-  padding: 0 17px;
+  padding: 0 17px 1.5px;
   border: .7px solid var(--gh-pill-rim);
   border-radius: 99px;
   background: var(--gh-pill);
@@ -333,7 +333,7 @@
   align-items: center;
   gap: 6px;
   height: 44px;
-  padding: 0 12px 0 0;
+  padding: 0 12px 1.5px 0;
   border: 0;
   background: none;
   font: var(--float-weight, 400) calc(var(--type-help) * var(--gh-scale))/1 var(--gh-serif);

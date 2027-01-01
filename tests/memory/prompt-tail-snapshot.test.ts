@@ -19,6 +19,8 @@ const SNAPSHOT = resolve(dirname(fileURLToPath(import.meta.url)), "fixtures/priv
 // 台北 2026-12-22 21:30（下班後）、2026-12-23 02:30（在睡）
 const EVENING = Date.parse("2026-12-22T13:30:00Z");
 const NIGHT = Date.parse("2026-12-22T18:30:00Z");
+// 想起記憶後會在背景補連結（沒有 requestIdleCallback 就等 1.5 秒），機器忙時會在兩種情境中間寫進去，排序就變了：這裡不讓它跑
+(globalThis as { requestIdleCallback?: unknown }).requestIdleCallback = () => 0;
 let env: Awaited<ReturnType<typeof setupHer>>;
 const sink: Captured[] = [];
 

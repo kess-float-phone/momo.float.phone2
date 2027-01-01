@@ -130,7 +130,11 @@ async function work(jobs, base, file) {
           if (process.env.UI_AUDIT_SHOTS) await snap(path.join(process.env.UI_AUDIT_SHOTS, `${job.app}-${job.set || "一般"}-${job.path.replace(/[/\s]/g, "_") || "首頁"}-${width}${scheme[0]}${i || ""}.jpg`));
           if (SYSTEM.includes(job.app) && width === 390 && scheme === "light") (row.roles ??= []).push(...await page.evaluate(() => window.__ui.roles()));
           if (flag("roles")) continue;
-          for (const hit of [...(await ink()).flatMap(judge), ...(await page.evaluate(() => window.__ui.rules())).map(x => ({ ...x, kind: "fail" }))]) {
+          const look = async () => [...(await ink()).flatMap(judge), ...(await page.evaluate(() => window.__ui.rules())).map(x => ({ ...x, kind: "fail" }))];
+          let hits = await look();
+          // 底圖還沒換完、提示還沒收掉都會量錯：有異常就等一下再量，每次都有才算（真的歪，量幾次都歪）
+          for (const ms of [600, 3000]) { if (!hits.some(hit => hit.kind === "fail")) break; await page.waitForTimeout(ms); const again = new Set((await look()).map(hit => `${hit.rule}|${hit.at}|${hit.name}`)); hits = hits.filter(hit => hit.kind !== "fail" || again.has(`${hit.rule}|${hit.at}|${hit.name}`)); }
+          for (const hit of hits) {
             const key = `${hit.rule}|${hit.at}|${hit.name}`; if (seen.has(key)) continue; seen.add(key); row.found.push({ ...hit, combo });
           }
         }
