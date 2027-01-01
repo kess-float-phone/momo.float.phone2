@@ -9,7 +9,7 @@
 - `ui-rules.cjs` 加「按鈕大小」：別的地方再改 `.ui-btn`、`.settings-pill` 的高度或內距就不過，沒有例外清單。
 - 下一類：標題列（返回鍵改成同一個元件 `components/ui/back-icon.tsx`，草稿寫好），接著彈窗、清單。
 
-## 2027-01-01 介面錯誤和一般文字字級，第 2 批（分支 claude/project-thread-2wocub；退回點 main ec8bec99）
+## 2027-01-01 介面錯誤和一般文字字級，第 2 批（分支 claude/project-thread-2wocub；退回點 main ec8bec91）
 
 - 主責：Claude。負責人指定分三批上線：記憶（已上）、這批、最後是設計規範（按鈕 → 標題列 → 彈窗 → 清單，一次一類）和自動檢查。規範的草稿還沒推，在做的人那邊。
 - 按得到的範圍：`styles/components.css`「按得到的範圍」一份，小按鈕把類別名加進去就撐到 `--tap`（44px），刪掉各頁自己寫的。共用「⋯」`.ui-row-menu`、開關、返回、彈窗右上角都改。時間電量那列不再擋住標題列按鈕的上緣。

@@ -154,7 +154,7 @@ test("TH13：改了顏色沒按套用就離開，改回原本的", () => {
 test("TH13：按過套用的顏色，離開後保留", async () => {
     const ui = palette({ cssOverrides: { "--c-header-bg": "#111111" } });
     ui.change("#222222");
-    await ui.draw().find(n => n.type === "button" && String(n.props.className).includes("bg-black"))!.props.onClick();
+    await ui.draw().find(n => n.type === "button" && String(n.props.className).includes("ui-btn-primary"))!.props.onClick();
     ui.leave();
     assert.equal(ui.color(), "#222222");
     assert.deepEqual(ui.notes, ["主題色已套用"]);

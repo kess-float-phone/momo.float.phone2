@@ -507,7 +507,7 @@ export function CloudServicesSetup({ onConfigChanged, onOpenPage }: { onConfigCh
                 <button
                     type="button"
                     aria-label="確認並選擇 Supabase 組織與部署範圍"
-                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-black text-white shadow-sm transition-all hover:bg-gray-800 active:scale-95 disabled:opacity-30 focus:outline-none"
+                    className="ui-btn ui-btn-primary ui-btn-icon shrink-0"
                     onClick={() => void openScopeDialog()}
                     disabled={Boolean(busy) || !token.trim()}
                 >
