@@ -4,7 +4,7 @@
 
 import type { MemoryEntry } from "./memory-types";
 import { loadMemoryEntries, saveMemoryEntry } from "./memory-storage";
-import { coreCoveredUntil, nextCoreVersion, selectActiveCoreEntries } from "./core-memory-versions";
+import { coreCoveredUntil, hasPrivateCore, nextCoreVersion, selectActiveCoreEntries } from "./core-memory-versions";
 import { CORE_BUSY_MESSAGE, withCoreBuildLock } from "./core-memory-builder";
 import { changedMessages, coreRetracted } from "./changed-messages";
 import { CORE_BLOCKED_MESSAGE, hasRetractedMark, markFromRecords, markPatches, pendingRetracted } from "./core-retract-marks";
@@ -12,7 +12,7 @@ import { scrubRetracted, withoutRetracted } from "./memory-revise";
 import { CHARACTER_GONE_MESSAGE, isCharacterGone } from "./gone";
 
 /** 跟著內容走的欄位；使用者編輯的記號不帶 */
-const CARRIED_META = ["timeSpan", "sourceSessionIds", "summarizedLongTermEntries"];
+const CARRIED_META = ["timeSpan", "sourceSessionIds", "summarizedLongTermEntries", "privatePart"];
 
 export type CoreRestoreResult = { success: boolean; error?: string };
 
@@ -46,7 +46,7 @@ export async function restoreCoreVersion(characterId: string, entryId: string): 
                 updatedAt: now,
                 // coveredUntil：這版整理到哪。之後的長期記憶，下次自動整理會從那裡一起讀
                 // writtenAt：內容是哪時候寫的。換回來不等於她又說了一次，之後的更正照樣算數
-                metadata: { ...carried, coreVersion: nextCoreVersion(cores), restoredFrom: target.id, writtenAt: target.metadata?.writtenAt ?? target.createdAt, coveredUntil: coreCoveredUntil(target) },
+                metadata: { ...carried, ...(hasPrivateCore(target) ? { privatePart: true } : {}), coreVersion: nextCoreVersion(cores), restoredFrom: target.id, writtenAt: target.metadata?.writtenAt ?? target.createdAt, coveredUntil: coreCoveredUntil(target) },
             };
             if (!(await saveMemoryEntry(entry))) return { success: false, error: "記憶資料庫打不開，核心記憶沒有變動" };
             return { success: true };

@@ -31,7 +31,7 @@ import { AGENT_COMPUTER_CAPABILITY_ID, CALENDAR_MANAGEMENT_CAPABILITY_ID, LOCAL_
 import { bridgeConnection, loadBridgeDataItems, loadBridgeShortcutActions, readAllBridgeStateSnapshots, readBridgeStateSnapshot } from "./reality-bridge/storage";
 import { createShortcutCommand, deliverShortcutCommand, waitForShortcutCommand } from "./shortcut-command-client";
 import { loadMemoryEntriesByType, saveMemoryEntry } from "./memory-storage";
-import { checkToldMemory } from "./memory-spot-check";
+import { toldSources } from "./memory-spot-check";
 import type { MemoryEntry } from "./memory-types";
 import { loadCharacters } from "./character-storage";
 import {
@@ -3106,20 +3106,7 @@ async function executeMemoryWriteTool(
         };
     }
 
-    // 沒有她點頭的：存之前照剛剛的聊天核對，反了的放進「沒存進去的」，下次整理照原話重寫
-    const checked = await checkToldMemory(request);
-    if (checked.refused) {
-        return {
-            name: "寫入記憶",
-            success: false,
-            error: `跟聊天內容對不上，沒有寫入（${checked.refused}）`,
-            continueConversation: false,
-            persistToHistory: false,
-            userNotice: "這條記憶跟聊天內容對不上，先放在「沒存進去的」",
-        };
-    }
-
-    const saved = await persistMemoryWriteRequest(request, { approvedByUser: false, metadata: checked.metadata });
+    const saved = await persistMemoryWriteRequest(request, { approvedByUser: false, metadata: toldSources(request) });
     if (!saved.success) return saved;
 
     return {

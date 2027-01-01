@@ -103,15 +103,14 @@ import {
 } from "./chat-status-region";
 import { loadMemoryConfig, incrementEventCounter } from "./memory-storage";
 import { isShortTermSourceAllowed } from "./memory-types";
-import { retrieveCoreMemoriesForPrompt, retrieveMemoriesForPrompt } from "./memory-service";
-import { forSharedScene } from "./memory-private-scale";
+import { memoriesFor } from "./memory-access";
 import { recallForPreview } from "./prompt-preview-recall";
 import { simpleLLMCall } from "./api-helpers";
-import { checkTopicSummary } from "./memory-spot-check";
 import { formatGroupTopics, isGroupTopicRunning, loadGroupTopics, missedTopics, pickTopicBoxes, runGroupTopicBatch, type TopicLine } from "./group-topic-boxes";
 import { noteTalk, recordMemoryUsage } from "./memory-usage-log";
-import { shareTopicsToMembers } from "./group-topic-share-runner";
+import { groupPlans, shareTopicsToMembers } from "./group-topic-share-runner";
 import { formatFailureLine } from "./usage-log";
+import { SAFETY_TITLE } from "./memory-cognition";
 import { GROUP_MEMORY_USE_NOTE, formatCoreMemories, formatLongTermMemories } from "./memory-injector";
 import { applyGroupRetractions } from "./retracted-messages";
 import { maybeRunSummarization } from "./memory-summarizer";
@@ -419,11 +418,13 @@ export async function runGroupTopicBoxes(session: ChatSession, userName?: string
     // 自動整理只往後；手動可能要回頭補更早的，才讀全部
     const after = options?.manual ? undefined : loadGroupTopics(session.id).through;
     const lines = groupTopicLines(loadChatMessages(session.id), session.participantIds || [], userName, after);
+    // 讀不到就不問，話題照常整理
+    const waiting = await groupPlans(session.id, session.participantIds || []).catch(() => []);
     const result = await runGroupTopicBatch(session.id, session.groupName || "群聊", lines,
         prompt => simpleLLMCall(apiConfig, [{ role: "user", content: withPlainTaiwan(prompt) }], { temperature: 0.3, label: `群聊話題·${session.groupName || "群聊"}` }),
         {
             ...options,
-            check: (summary, batch) => checkTopicSummary(summary, session.id, batch.map(line => line.id), userName!),
+            waiting,
             alive: ids => loadChatSessions().some(item => item.id === session.id) && existingChatMessageIds(ids).size === new Set(ids).size,
             // 請求途中有原文被收回或改掉：這份摘要不能用
             unchanged: batch => {
@@ -564,14 +565,14 @@ async function buildGroupChatPromptMessages(
         try {
             if (!options?.preview) noteTalk(session.id, charId, { history, speaker: charId });
             const [coreResults, results] = await Promise.all([
-                retrieveCoreMemoriesForPrompt(charId, memConfig).then(forSharedScene),
-                (options?.preview ? recallForPreview : retrieveMemoriesForPrompt)(charId, wbActivationContext, memConfig, {
+                memoriesFor(true).core(charId, memConfig),
+                memoriesFor(true, options?.preview ? recallForPreview : undefined).recall(charId, wbActivationContext, memConfig, {
                     // 圍觀群沒有她的話：照群裡最近說的內容各自去查
                     ...(session.isSpectator && history.length > 0 && !history.some(message => message.role === "user")
                         ? { events: history.slice(-10).map(message => String(message.content ?? "")) }
                         : { history, answeringNow: true }),
                     participantNames: [userName, ...participantIds.map(id => charMap.get(id)?.name)],
-                }).then(forSharedScene),
+                }),
             ]);
             coreMemories = formatCoreMemories(coreResults);
             // 每位帶最相關的幾條；過敏、約定、她說過不要提的一定留
@@ -790,7 +791,7 @@ async function buildGroupChatPromptMessages(
         offlineStyle: isOfflineMode ? resolveSessionOfflineStyle(session) : undefined,
         nativeToolHistory: usesNativeActions,
         groupTopics: [
-            members.some(m => m.longTermMemories?.trim()) ? GROUP_MEMORY_USE_NOTE : "",
+            members.some(m => m.longTermMemories?.trim() || m.coreMemories?.includes(SAFETY_TITLE)) ? GROUP_MEMORY_USE_NOTE : "",
             members.some(m => m.scheduleSummary?.includes(TOGETHER_TITLE)) ? `每位成員只知道自己區塊裡的「${TOGETHER_TITLE}」。${TOGETHER_CHAT_NOTE}` : "",
             quietFor(participantIds)(formatGroupTopics(pickTopicBoxes(
                 loadGroupTopics(session.id).boxes,

@@ -6,7 +6,7 @@
 // 永遠保留並注入。還沒有任何版本號的舊自動核心記憶照舊全部注入，直到第一次整理出新版本。
 // 使用者改過某一版時，那一版仍算版本（下次整理會以它為底），但不會被清掉。
 
-import type { MemoryEntry } from "./memory-types";
+import { PRIVATE_PART, type MemoryEntry } from "./memory-types";
 
 /** 自動整理的核心記憶保留幾版可回看（含目前這版）。 */
 export const CORE_VERSIONS_TO_KEEP = 3;
@@ -62,11 +62,24 @@ export function splitCoreEntries(cores: MemoryEntry[]): { active: MemoryEntry[];
     return { active, previous };
 }
 
+/** 整理新版本時當作「目前核心記憶」的是哪幾條 */
+export function previousCoreSources(cores: MemoryEntry[]): MemoryEntry[] {
+    const versioned = versionedAutoCores(cores);
+    return versioned.length > 0 ? [versioned[0]] : legacyAutoCores(cores);
+}
+
 /** 整理新版本時當作「目前核心記憶」的文字。 */
 export function previousCoreText(cores: MemoryEntry[]): string {
-    const versioned = versionedAutoCores(cores);
-    const source = versioned.length > 0 ? [versioned[0]] : legacyAutoCores(cores);
-    return source.map(entry => entry.content.trim()).filter(Boolean).join("\n");
+    return previousCoreSources(cores).map(entry => entry.content.trim()).filter(Boolean).join("\n");
+}
+
+/** 裡面有兩個人私下的事：標了的，或分了那一段的 */
+export const hasPrivateCore = (entry: MemoryEntry): boolean => entry.metadata?.privatePart === true || entry.content.includes(PRIVATE_PART);
+
+/** 一版核心拆成別人看得到的、和最後那一段兩個人私下的。沒有那一段的，hidden 是空的（整份是不是私下的看記號） */
+export function splitCore(text: string): { open: string; hidden: string } {
+    const at = text.indexOf(PRIVATE_PART);
+    return at < 0 ? { open: text.trim(), hidden: "" } : { open: text.slice(0, at).trim(), hidden: text.slice(at + PRIVATE_PART.length).split(PRIVATE_PART).join("\n").trim() };
 }
 
 export function nextCoreVersion(cores: MemoryEntry[]): number {

@@ -78,11 +78,9 @@ import { takeLetterFromReply, type LetterInReply } from "./letter-tag";
 import { quietFor } from "./rested-text";
 import { isStateTalk, overusedTopics, repeatedStateLines, repeatedStates, staleStateLines, staleStates, peekRestedTopics, tiredWordLine, tiredWords, repeatedInnerTopics, restedTopicLines, updateRestedTopics, type RestedTopic, RESTED_TOPICS_CHANGED_EVENT } from "./rested-topics";
 import { coolingLines, coolingPlans, promisedPlans, type CoolingPlan } from "./plan-cooldown";
-import { loadMemoryConfig, loadMemoryEntriesByType } from "./memory-storage";
+import { loadMemoryConfig } from "./memory-storage";
 import { pickSpark, sparkBlock } from "./memory-lifelike";
-import { withoutRetracted } from "./memory-revise";
-import { changedMessages } from "./changed-messages";
-import { retrieveCoreMemoriesForPrompt, retrieveMemoriesForPrompt } from "./memory-service";
+import { memoriesFor } from "./memory-access";
 import { recallForPreview } from "./prompt-preview-recall";
 import { noteTalk, recordMemoryUsage } from "./memory-usage-log";
 import { buildListenTogetherBlock, getListenTogetherNow, isListenTogetherOff } from "./music-lyrics";
@@ -3034,8 +3032,8 @@ export async function buildChatPromptMessages(
         || (effectiveAppTags ?? []).some(tag => tag === "idle_wake" || tag === "timed_wake" || tag === "user_timed_wake" || tag === "period_care");
     if (!options?.preview) noteTalk(session.id, character.id, { history });
     const [memResults, coreResults, musicLocal, musicCloud] = await Promise.all([
-        (options?.preview ? recallForPreview : retrieveMemoriesForPrompt)(character.id, wbActivationContext, memConfig, { history: historyForPrompt, participantNames: [character.name, userIdentity?.name], answeringNow: !proactiveTurn && !options?.snapshotForLater }).catch(() => null),
-        retrieveCoreMemoriesForPrompt(character.id, memConfig).catch(() => null),
+        memoriesFor(false, options?.preview ? recallForPreview : undefined).recall(character.id, wbActivationContext, memConfig, { history: historyForPrompt, participantNames: [character.name, userIdentity?.name], answeringNow: !proactiveTurn && !options?.snapshotForLater }).catch(() => null),
+        memoriesFor(false).core(character.id, memConfig).catch(() => null),
         buildMusicLocalMacro(),
         buildMusicCloudMacro(),
     ]);
@@ -3043,7 +3041,7 @@ export async function buildChatPromptMessages(
     const groupTopicText = quietFor(character.id)(buildCharacterGroupTopicText(character.id, historyForPrompt, now.getTime()));
     // 平常聊天、他在回話時，隔一陣子多帶一件他自己想起的舊事
     const mayRecall = !session.isGroup && resolvedAppId === "chat" && !isOfflineMode && !proactiveTurn && !promptProfile && !options?.snapshotForLater && !futureNow;
-    const recalled = mayRecall ? await pickSpark({ characterId: character.id, history: historyForPrompt, now: Date.now(), peek: Boolean(options?.preview), load: async () => withoutRetracted(await loadMemoryEntriesByType(character.id, "long_term"), changedMessages(character.id), true) }).catch(() => null) : null;
+    const recalled = mayRecall ? await pickSpark({ characterId: character.id, history: historyForPrompt, now: Date.now(), peek: Boolean(options?.preview), load: async () => (await memoriesFor(false).list(character.id)).longTerm }).catch(() => null) : null;
     const spark = recalled && !memResults?.some(entry => entry.id === recalled.id) ? recalled : null;
     const longTermMemories = [memResults ? formatLongTermMemories(memResults) : "", groupTopicText, spark ? sparkBlock(formatLongTermMemories([spark])) : "", memResults?.length || spark ? MEMORY_USE_NOTE : ""].filter(Boolean).join("\n");
     // 便利貼（有時效、這幾天要記得的事）：私聊時不放在開頭的核心記憶裡，改貼在最新訊息旁（約兩萬字外容易被忽略）

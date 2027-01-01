@@ -4,8 +4,8 @@
 
 import type { MemoryEntry } from "./memory-types";
 import { keywordScores, keywordTokens } from "./memory-scoring";
+import { withoutStaleBoxes } from "./memory-boxes";
 import { isDormant, moodOf, scoringRoom, unresolvedStateOf } from "./memory-rooms";
-import { isBox } from "./memory-boxes";
 
 export const MOOD_MEMORY_LIMIT = 4;
 export const MOOD_MEMORY_MAX_CHARS = 240;
@@ -18,6 +18,7 @@ function feltStrongly(entry: MemoryEntry, now: number, recallDays?: number): boo
     return (Boolean(mood) && mood !== "calm") || (room === "unresolved" && unresolvedStateOf(entry) === "open") || room === "bond";
 }
 
+/** entries：還算數的長期記憶（見 memory-access 的 list），收回的已經不在裡面 */
 export function pickMoodMemories(
     entries: MemoryEntry[],
     recentText: string,
@@ -25,8 +26,7 @@ export function pickMoodMemories(
 ): string[] {
     const limit = options.limit ?? MOOD_MEMORY_LIMIT;
     const maxChars = options.maxChars ?? MOOD_MEMORY_MAX_CHARS;
-    const pool = entries.filter(entry => entry.type === "long_term" && entry.content.trim() && !isDormant(entry)
-        && (!isBox(entry) || entry.content.trim()));
+    const pool = withoutStaleBoxes(entries).filter(entry => entry.type === "long_term" && entry.content.trim() && !isDormant(entry));
     if (pool.length === 0 || limit <= 0) return [];
     const keyword = keywordScores(keywordTokens(recentText.slice(-2000)), pool);
     const now = Date.now();

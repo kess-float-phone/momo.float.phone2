@@ -3,7 +3,7 @@
 import { determineBaseUrl } from "../api-helpers";
 import { kvGet, kvSetAsync, registerKvMigration } from "../kv-db";
 import { loadMemoryConfig } from "../memory-storage";
-import { DEFAULT_MEMORY_CONFIG } from "../memory-types";
+import { BUILTIN, PROMPT_FIELD, matchPrompt, promptSay, type PromptKind } from "../memory-prompts";
 import { loadApiConfigs, loadBindingConfig, resolveAuxiliaryApiConfig } from "../settings-storage";
 import { setExamRunning } from "./active";
 import { BOX_PREFIX, MAX_CALLS } from "./box";
@@ -29,12 +29,18 @@ export function lastExam(): Last | null {
     try { const data = JSON.parse(kvGet(LAST_KEY) ?? "null") as Last | null; return data?.report && typeof data.text === "string" ? data : null; } catch { return null; }
 }
 
-/** 還沒設定好就說缺什麼 */
-export function examSetup(): { setup: ExamSetup } | { problem: string } {
+/** 平常用的整理提示詞是不是自己寫的 */
+export const ownPrompts = (): boolean => { const config = loadMemoryConfig(); return (["summary", "core"] as const).some(kind => matchPrompt(kind, config[PROMPT_FIELD[kind]] || BUILTIN[kind]).kind !== "now"); };
+
+/** 還沒設定好就說缺什麼。builtin：自己寫過提示詞的，這次改考內建的 */
+export function examSetup({ builtin = false } = {}): { setup: ExamSetup } | { problem: string } {
     const memoryApi = resolveAuxiliaryApiConfig("memorySummaryApiConfigId"), chatApi = loadApiConfigs().find(item => item.id === loadBindingConfig().globalDefaults.apiConfigId) ?? memoryApi;
     if (!memoryApi || !chatApi) return { problem: "還沒設定記憶整理用的 API，先到 API 設定填好。" };
-    const config = loadMemoryConfig(), mine = (a: string, b: string) => Boolean(a?.trim()) && a.trim() !== b.trim();
-    return { setup: { memoryApi, chatApi, customPrompt: mine(config.summarizationPrompt, DEFAULT_MEMORY_CONFIG.summarizationPrompt) || mine(config.coreMemoryPrompt, DEFAULT_MEMORY_CONFIG.coreMemoryPrompt) } };
+    const config = loadMemoryConfig(), used = (kind: PromptKind) => {
+        const text = config[PROMPT_FIELD[kind]] || BUILTIN[kind], usual = promptSay(config, kind), own = text.trim() !== BUILTIN[kind].trim() && !builtin;
+        return { usual, sent: own ? usual : "內建的", ...(own ? { text } : {}) };
+    };
+    return { setup: { memoryApi, chatApi, prompts: { summary: used("summary"), core: used("core") } } };
 }
 
 /** 對外准連的網址：只有這兩組 API，和本站替它們轉送的那一個 */
@@ -83,9 +89,9 @@ export async function clearLeftoverExam(): Promise<void> {
 let stop: (() => void) | null = null;
 export function stopExam(): void { if (stop) { update({ stopping: true }); stop(); } }
 
-export async function startExam(): Promise<void> {
+export async function startExam(options: { builtin?: boolean } = {}): Promise<void> {
     if (state.running) return;
-    const ready = examSetup();
+    const ready = examSetup(options);
     if ("problem" in ready) { update({ notice: ready.problem }); return; }
     const { setup } = ready;
     update({ running: true, stopping: false, name: "準備中", done: 0, calls: 0, notice: undefined });

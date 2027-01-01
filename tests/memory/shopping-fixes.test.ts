@@ -1,5 +1,6 @@
 // 購物、黑市查錯（高）：沒有訂單不扣角色的錢、清空後不寫回、單子和草稿不會被擠掉、小劇場的結果只寫進原本那一場（假模型、假雲端）
 import { newChar } from "./helpers/memory-kit";
+import { readerOf } from "./helpers/fake-reader";
 import test, { beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import * as toneRule from "../../lib/tone-rule";
@@ -126,7 +127,7 @@ function theater(ai: { reply?: () => unknown; summary?: () => unknown; recall?: 
     "./black-market-storage": bm, "./black-market-builtins": builtins, "./gone": gone, "./tone-rule": toneRule, "./character-storage": characters, "./next-paint": { nextPaint: async () => {} },
     "./macro-engine": { MacroEngine: class { constructor(readonly char: string, readonly user: string) {} expand(t: string) { return ai.macro ? ai.macro(this.char, this.user)(t) : t; } }, postProcessTrim: (t: string) => t }, "./model-wrap": { unwrapModelFence: (t: string) => t },
     "./settings-storage": { loadBindingConfig: () => ({}), resolveAppBinding: () => ({ apiConfigId: "a" }), loadApiConfigs: () => [{ id: "a" }], loadPresets: () => [], loadRegexes: () => [], loadWorldBooks: () => [], resolveUserIdentity: () => ({ name: "小滿" }) },
-    "./memory-service": { retrieveMemoriesForPrompt: async () => ai.recall ?? null, retrieveCoreMemoriesForPrompt: async () => null }, "./memory-storage": { loadMemoryConfig: () => ({}), incrementEventCounter() {} }, "./memory-summarizer": { maybeRunSummarization: async () => {} },
+    "./memory-access": readerOf({ retrieveMemoriesForPrompt: async () => ai.recall ?? null, retrieveCoreMemoriesForPrompt: async () => null }), "./memory-storage": { loadMemoryConfig: () => ({}), incrementEventCounter() {} }, "./memory-summarizer": { maybeRunSummarization: async () => {} },
     "./short-term-assembler": { prepareShortTermContext: (_a: unknown, _b: unknown, o: { history: unknown[] }) => ({ truncatedHistory: o.history }) }, "./llm-prompt-assembler": { assemblePromptPayload: (o: { history: unknown[] }) => [...o.history] },
     "./chat-engine": { ChatEngineError: Error, sendLLMRequest: async (...args: unknown[]) => { count.reply++; ai.seen?.(JSON.stringify(args)); return ai.reply ? ai.reply() : "新的回覆"; } }, "./api-helpers": { simpleLLMCall: async (...args: unknown[]) => { count.summary++; ai.seen?.(JSON.stringify(args)); return ai.summary ? ai.summary() : { content: "記得" }; } },
   }).out as typeof engine;
@@ -236,12 +237,29 @@ test("購買：餘額沒讀到也算買到；說買過了就把這一份補回�
   await buy({ purchaseBlackMarketTheaterCloud: async () => { throw new Error("已經收入暗櫃。"); }, fetchPurchasedBlackMarketTheatersCloud: async () => n++ === 0 ? [] : [play("another")] }); assert.deepEqual(has().sort(), ["another", "play"]);
 });
 
+test("賣家改過價：還沒扣點先問，取消就不買；答應才照新的價格買，暗櫃存成交的那一版", async () => {
+  const asked: number[] = [], now = play("play", { price: 90, version: 3 });
+  const cloud = { fetchBlackMarketTheaters: async () => [play("play", { price: 30 })], purchaseBlackMarketTheaterCloud: async (_: string, seen: number) => { asked.push(seen); if (seen !== 90) throw new client.BlackMarketRequestError("賣家改過價了", 409, 90); return { wallet: credits, theater: now }; } };
+  const ui = await market(cloud), buy = async () => { ui.all().find(n => n.type === "button" && text(n).startsWith("購買"))!.props.onClick(ev); await settle(); };
+  await buy(); assert.ok(ui.all().some(n => /原本 ¤\s30，現在是 ¤\s90/.test(text(n)))); ui.press("取消"); await settle();
+  assert.deepEqual([asked, bm.loadBlackMarketState().ownedTheaters.length], [[30], 0]);
+  asked.length = 0; const again = await market(cloud); again.all().find(n => n.type === "button" && text(n).startsWith("購買"))!.props.onClick(ev); await settle(); again.press("用 ¤ 90 購買"); await settle();
+  assert.deepEqual(asked, [30, 90]); const [owned] = bm.loadBlackMarketState().ownedTheaters; assert.deepEqual([owned.templateSnapshot.price, owned.templateSnapshot.version], [90, 3]);
+});
+
+test("伺服器成交前先對價格：不一樣就不成交，一樣才買", async () => {
+  const paths: string[] = [], row = { id: "t", title: "作品", opening_html: "<p>x</p>", ai_instruction: "演", price: 90 };
+  const cloud = mountFile("lib/server/black-market-cloud.ts", "x", { "../clip-text": clip, "./supabase-rest": { encodeSupabaseFilter: String, supabaseRestFetch: async (path: string) => { paths.push(path.split("?")[0]); return { ok: true, data: path.startsWith("black_market_theaters") ? [{ price: 90 }] : path.includes("purchase_theater") ? { theater: row } : [] }; } } }).out;
+  await assert.rejects(cloud.purchaseBlackMarketTheaterCloud({ id: "me", displayName: "我" }, "t", 30), (e: any) => e.price === 90); assert.deepEqual(paths, ["black_market_theaters"]);
+  const done = await cloud.purchaseBlackMarketTheaterCloud({ id: "me", displayName: "我" }, "t", 90); assert.ok(paths.includes("rpc/black_market_purchase_theater")); assert.deepEqual([done.theater.price, done.theater.openingHtml], [90, "<p>x</p>"]);
+});
+
 test("雲端回覆：刪除收到看不懂的不算成功；買到但沒有餘額照樣算買到", async () => {
   const before = globalThis.fetch, reply = (body: string, status = 200) => { globalThis.fetch = (async () => new Response(body, { status })) as typeof fetch; };
   try {
-    reply("<html>"); await assert.rejects(client.deleteBlackMarketTheater({ id: "a", authorId: "me" }), /沒有收到/); await assert.rejects(client.purchaseBlackMarketTheaterCloud("a"));
+    reply("<html>"); await assert.rejects(client.deleteBlackMarketTheater({ id: "a", authorId: "me" }), /沒有收到/); await assert.rejects(client.purchaseBlackMarketTheaterCloud("a", 0));
     reply('{"ok":true,"id":"a"}'); assert.equal(await client.deleteBlackMarketTheater({ id: "a", authorId: "me" }), "a");
-    reply('{"ok":true,"purchased":true,"wallet":null,"theater":{}}'); assert.equal((await client.purchaseBlackMarketTheaterCloud("a")).wallet ?? null, null);
+    reply('{"ok":true,"purchased":true,"wallet":null,"theater":{}}'); assert.equal((await client.purchaseBlackMarketTheaterCloud("a", 0)).wallet ?? null, null);
     reply('{"ok":false,"error":"沒有"}', 404); await assert.rejects(client.fetchBlackMarketTheater("a"), (error: unknown) => error instanceof client.BlackMarketRequestError && error.status === 404);
   } finally { globalThis.fetch = before; }
 });

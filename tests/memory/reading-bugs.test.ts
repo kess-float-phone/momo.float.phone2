@@ -1,6 +1,7 @@
 // 閱讀：刪掉的書不會長回來、匯入不漏字、送出前收回的不送、書架和 PDF 出錯有得救。
 import { newChar } from "./helpers/memory-kit";
 import { mountFile } from "./helpers/mount-file";
+import { readerOf } from "./helpers/fake-reader";
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as oldTools from "../../lib/old-tool-results";
@@ -122,7 +123,7 @@ function asking(opts: Any = {}) {
     const lib = mountFile("lib/reading-engine.ts", "generateReadingChat", {
         "./clip-text": clip, "./chat-storage": chat, "./character-storage": chars, "./reading-storage": storage, "./settings-storage": settings, "./model-wrap": reply,
         "./memory-storage": { loadMemoryConfig: () => ({}) }, "./memory-injector": { formatCoreMemories: () => "", formatLongTermMemories: () => "" },
-        "./memory-service": { retrieveCoreMemoriesForPrompt: async () => { await opts.memory; return []; }, retrieveMemoriesForPrompt: async (_: string, query: string) => { log.query = query; return []; } },
+        "./memory-access": readerOf({ retrieveCoreMemoriesForPrompt: async () => { await opts.memory; return []; }, retrieveMemoriesForPrompt: async (_: string, query: string) => { log.query = query; return []; } }),
         "./short-term-assembler": { prepareShortTermContext: (_: string, __: string, o: Any) => ({ recentBlocks: [], truncatedHistory: o.history ?? [], unifiedRecentItems: [] }) },
         "./llm-prompt-assembler": { assemblePromptPayload: (input: Any) => [input] },
         "./chat-engine": { sendLLMRequest: async (_: Any, __: Any, messages: Any) => { log.sent.push(messages[0]); return opts.answer ? opts.answer() : "嗯。"; } },
@@ -404,7 +405,7 @@ test("RE106 批註寫到上限停在半句：最後那則不留，前面寫完�
         const { id } = newChar(), said: string[] = [];
         const lib = mountFile("lib/reading-engine.ts", "generateAnnotationBatch", {
             "./clip-text": clip, "./chat-storage": chat, "./character-storage": chars, "./reading-storage": storage, "./settings-storage": settings, "./model-wrap": reply, "./llm-cut": { ...cuts, noticeLlmCut: (reason: string) => { said.push(reason); } },
-            "./memory-storage": { loadMemoryConfig: () => ({}) }, "./memory-injector": { formatCoreMemories: () => "", formatLongTermMemories: () => "" }, "./memory-service": { retrieveCoreMemoriesForPrompt: async () => [], retrieveMemoriesForPrompt: async () => [] },
+            "./memory-storage": { loadMemoryConfig: () => ({}) }, "./memory-injector": { formatCoreMemories: () => "", formatLongTermMemories: () => "" }, "./memory-access": readerOf({ retrieveCoreMemoriesForPrompt: async () => [], retrieveMemoriesForPrompt: async () => [] }),
             "./short-term-assembler": { prepareShortTermContext: () => ({ recentBlocks: [], truncatedHistory: [], unifiedRecentItems: [] }) }, "./llm-prompt-assembler": { assemblePromptPayload: () => [] }, "./old-tool-results": oldTools, "./bilingual-prompt-defaults": { resolveBilingualPrompt: () => "" },
             "./chat-engine": { sendLLMRequest: async (_: Any, __: Any, ___: Any, ____: Any, _____: Any, options: Any) => { options.onFinishReason(finish); return text; } },
         }).out as typeof engine;

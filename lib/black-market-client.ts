@@ -36,15 +36,15 @@ type BlackMarketPurchasedResponse = {
   error?: string;
 };
 
-/** 伺服器有回應、但說不行；status 分得出是「沒有這一份」還是連線問題 */
+/** 伺服器有回應、但說不行；status 分得出是「沒有這一份」還是連線問題。price：賣家改過價，現在是多少 */
 export class BlackMarketRequestError extends Error {
-  constructor(message: string, readonly status: number) { super(message); this.name = "BlackMarketRequestError"; }
+  constructor(message: string, readonly status: number, readonly price?: number) { super(message); this.name = "BlackMarketRequestError"; }
 }
 
 async function readJson<T>(response: Response): Promise<T> {
   const data = await response.json().catch(() => ({}));
   if (!response.ok || data?.ok === false) {
-    throw new BlackMarketRequestError(serverErrorText(data?.error, response.status), response.status);
+    throw new BlackMarketRequestError(serverErrorText(data?.error, response.status), response.status, typeof data?.price === "number" ? data.price : undefined);
   }
   return data as T;
 }
@@ -126,7 +126,7 @@ export async function checkInBlackMarketCloud(): Promise<BlackMarketWalletState>
   return data.wallet;
 }
 
-export async function purchaseBlackMarketTheaterCloud(theaterId: string): Promise<{
+export async function purchaseBlackMarketTheaterCloud(theaterId: string, expectedPrice: number): Promise<{
   /** 買到了但餘額這次沒讀到時沒有 */
   wallet?: BlackMarketWalletState;
   theater?: unknown;
@@ -134,7 +134,7 @@ export async function purchaseBlackMarketTheaterCloud(theaterId: string): Promis
   const data = await fetchJson<BlackMarketPurchaseResponse>("/api/black-market/purchase", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ theaterId }),
+    body: JSON.stringify({ theaterId, expectedPrice }),
   });
   if (!data.wallet && !data.purchased) throw new Error(data.error || "夜間檔案購買失敗");
   return { wallet: data.wallet, theater: data.theater };

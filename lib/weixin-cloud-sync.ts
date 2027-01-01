@@ -42,9 +42,9 @@ import type {
   VoiceApiConfig,
   WorldBookConfig,
 } from "./settings-types";
-import { loadMemoryConfig, loadMemoryEntries } from "./memory-storage";
+import { loadMemoryConfig } from "./memory-storage";
 import type { MemoryConfig, MemoryEntry } from "./memory-types";
-import { retrieveCoreMemoriesForPrompt, retrieveMemoriesForPrompt } from "./memory-service";
+import { memoriesFor } from "./memory-access";
 import { quietFor } from "./rested-text";
 import { MEMORY_USE_NOTE, formatCoreMemories, formatLongTermMemories } from "./memory-injector";
 import { prepareShortTermContext, type RecentBlock, type UnifiedRecentItem } from "./short-term-assembler";
@@ -726,7 +726,7 @@ export async function buildWeixinCloudRuntimeSnapshot(
     .filter((item): item is RegexConfig => Boolean(item));
 
   const memoryConfig = loadMemoryConfig();
-  const memories = await loadMemoryEntries(character.id);
+  const readable = await memoriesFor(false).list(character.id), memories = [...readable.core, ...readable.longTerm];
   const chatAppSettings = loadChatAppSettings();
   const promptContext = await buildWeixinCloudPromptContext({
     character,
@@ -1387,8 +1387,8 @@ export async function buildWeixinCloudPromptContext(params: {
   );
 
   const [memResults, coreResults, musicLocal, musicCloud, customStickerMap, imageGeneration] = await Promise.all([
-    retrieveMemoriesForPrompt(params.character.id, wbActivationContext, params.memoryConfig, { history: params.messages, participantNames: [params.character.name, params.userIdentity?.name] }).catch(() => null),
-    retrieveCoreMemoriesForPrompt(params.character.id, params.memoryConfig).catch(() => null),
+    memoriesFor(false).recall(params.character.id, wbActivationContext, params.memoryConfig, { history: params.messages, participantNames: [params.character.name, params.userIdentity?.name] }).catch(() => null),
+    memoriesFor(false).core(params.character.id, params.memoryConfig).catch(() => null),
     buildMusicLocalMacro(),
     buildMusicCloudMacro(),
     resolveCustomStickerMap(params.character.id).catch(() => ({} as Record<string, string>)),

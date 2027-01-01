@@ -22,7 +22,8 @@ import type { ApiConfig, PresetConfig, RegexConfig, WorldBookConfig } from "./se
 import { assemblePromptPayload, type LLMMessage } from "./llm-prompt-assembler";
 import { previewMessagesForApi, sendLLMRequest, ChatEngineError } from "./chat-engine";
 import { loadMemoryConfig } from "./memory-storage";
-import { retrieveCoreMemoriesForPrompt, retrieveMemoriesForPrompt } from "./memory-service";
+import { memoriesFor } from "./memory-access";
+import type { MemoryEntry } from "./memory-types";
 import { recallForPreview } from "./prompt-preview-recall";
 import { formatCoreMemories, formatLongTermMemories } from "./memory-injector";
 import { prepareShortTermContext } from "./short-term-assembler";
@@ -175,8 +176,8 @@ export async function generateVnCompletion(
 /** 這次查到的記憶：送出前重組時沿用，不再查一次（查詢也會用到 API） */
 type VnRecalled = {
   memories?: Promise<[
-    Awaited<ReturnType<typeof retrieveMemoriesForPrompt>> | null,
-    Awaited<ReturnType<typeof retrieveCoreMemoriesForPrompt>> | null,
+    MemoryEntry[] | null,
+    MemoryEntry[] | null,
   ]>;
 };
 
@@ -240,9 +241,9 @@ async function buildVnPromptMessages(
     loadVnConfig("bilingualTranslationPrompt"),
   );
   recalled.memories ??= Promise.all([
-    (preview ? recallForPreview : retrieveMemoriesForPrompt)(characterId, wbActivationContext, memConfig, // 敘事為主：最近幾段各自查（她常只說「繼續」，只看她那句會查不到）
+    memoriesFor(false, preview ? recallForPreview : undefined).recall(characterId, wbActivationContext, memConfig, // 敘事為主：最近幾段各自查（她常只說「繼續」，只看她那句會查不到）
     historyMessages.length ? { events: historyMessages.slice(-6).map(message => message.content) } : undefined).catch(() => null),
-    retrieveCoreMemoriesForPrompt(characterId, memConfig).catch(() => null),
+    memoriesFor(false).core(characterId, memConfig).catch(() => null),
   ]);
   const [memories, coreMemories] = await recalled.memories;
 

@@ -1,4 +1,5 @@
 // 套用規則、身份、Word 世界書、刪書復原：畫面跟實際用的一致，等的時候改過的不被蓋回去
+import * as bookGroups from "../../lib/worldbook-groups";
 import { newChar } from "./helpers/memory-kit";
 import test from "node:test";
 import * as chatApis from "../../lib/chat-api-configs";
@@ -18,11 +19,11 @@ const api = (id: string, over: Record<string, unknown> = {}) => ({ id, name: id,
 const person = (name: string) => ({ id: name, name, bio: "", gender: "", age: "", occupation: "", customSettings: "" }) as any;
 const settle = () => new Promise<void>(done => setTimeout(done, 5));
 
-async function rules(config: any, over: { api?: any[]; character?: string; place?: { characterId?: string; appId?: string } } = {}) {
+async function rules(config: any, over: { books?: any[]; api?: any[]; character?: string; place?: { characterId?: string; appId?: string } } = {}) {
     store.saveApiConfigs(over.api ?? [api("a"), api("b")]); store.saveBindingConfig(config); let back: any;
     const page = mountFile("components/settings/binding-manager.tsx", "BindingManager", {
-        "@/lib/chat-api-configs": chatApis, "@/lib/settings-storage": { ...store, ensureSettingsStorageHydrated: async () => undefined, loadWorldBooks: () => ["甲", "乙"].map(id => ({ id, name: id })), loadPresets: () => [], loadRegexes: () => [], loadVoiceConfigs: () => [], loadUserIdentities: () => [] }, "@/lib/settings-types": types, "../phone-settings-app": { SettingsContext: { val: { setOverrideBack: (fn: any) => { back = fn?.() ?? null; }, setSubpageTitle() {}, setSubpageRightAction() {} } } },
-        "@/lib/character-storage": { loadCharacters: () => [{ id: "c", name: "😀小晴", tags: [] }], hydrateCharacterStorage: async () => undefined }, "@/lib/character-view": { orderCharacters: (list: unknown) => list },
+        "@/lib/chat-api-configs": chatApis, "@/lib/settings-storage": { ...store, ensureSettingsStorageHydrated: async () => undefined, loadWorldBooks: () => over.books ?? ["甲", "乙"].map(id => ({ id, name: id })), loadPresets: () => [], loadRegexes: () => [], loadVoiceConfigs: () => [], loadUserIdentities: () => [] }, "@/lib/settings-types": types, "../phone-settings-app": { SettingsContext: { val: { setOverrideBack: (fn: any) => { back = fn?.() ?? null; }, setSubpageTitle() {}, setSubpageRightAction() {} } } },
+        "@/lib/worldbook-groups": bookGroups, "@/lib/character-storage": { loadCharacters: () => [{ id: "c", name: "😀小晴", tags: [] }], hydrateCharacterStorage: async () => undefined }, "@/lib/character-view": { orderCharacters: (list: unknown) => list },
         "@/lib/custom-app-storage": { loadInstalledCustomApps: () => [] }, "@/lib/kv-db": { hydrateKvDb: async () => undefined },
         "@/lib/ui-accent-colors": { BINDING_ACCENTS: {}, CONTENT_APP_ACCENTS: {} }, "@/lib/image-generation-binding": images, "@/lib/desktop-config": { ICONS: { chat: 1 } }, "@/lib/character-deeplink": { consumeCharacterDeepLink: () => over.character, consumeBindingPlaceLink: () => over.place ?? null },
     }, { window: Object.assign(new EventTarget(), {}), document: { addEventListener() {}, removeEventListener() {} } });
@@ -37,6 +38,17 @@ test("打開套用規則：全域 API 補實際會用的那組，沒有能聊天
     assert.equal(page.read().globalDefaults.apiConfigId, "能用"); assert.equal(page.read().reasoningTranslateApiConfigId, undefined);
     const only = await rules({ globalDefaults: {}, characterBindings: [] }, { api: [api("向量", { defaultModel: "text-embedding-3-small" })] });
     assert.equal(only.read().globalDefaults.apiConfigId, undefined);
+});
+
+test("關著的世界書（自己關、整組關）不給勾，寫明原因；以前勾的可以取消；開著的照舊", async () => {
+    bookGroups.saveWorldBookGroups([{ id: "g", name: "舊設定", enabled: false }] as any);
+    const books = [{ id: "甲", name: "甲", entries: [] }, { id: "乙", name: "乙", entries: [], enabled: false }, { id: "丙", name: "丙", entries: [], groupId: "g" }, { id: "丁", name: "丁", entries: [], enabled: false }];
+    const page = await rules({ globalDefaults: { apiConfigId: "a" }, characterBindings: [{ characterId: "c", defaults: {}, appOverrides: { chat: { worldBookIds: ["丁"] } } }] }, { books, character: "c" });
+    page.named(`${types.CONTENT_APP_LABELS.chat} App 設定`)!.props.onClick(); page.press("世界書");
+    const rows = page.draw().filter(node => node.props.className === "binding-sheet-option").slice(1);
+    assert.deepEqual(rows.map(node => Boolean(node.props.disabled)), [false, true, true, false]);
+    assert.match(page.text(), /這本關著，先到世界書打開/); assert.match(page.text(), /這組關著，先到世界書打開/);
+    bookGroups.saveWorldBookGroups([]);
 });
 
 test("開著選單按返回：選單關掉，不會寫到上一層；別處剛清掉的角色設定不會被帶回來；沒設定就沒有標記", async () => {

@@ -1,8 +1,11 @@
 name: 完整檢查
 
 # 合併前在「併好最新 main 的樣子」跑一次完整的；main 的必要檢查只認最後的 check-all。
+# 草稿只跑 rules 和 types，check-all 會是沒過；標成可以合併（Ready for review）才跑完整的。
+# 改標題或說明（edited）也重跑：綠燈之後改的內容一樣要查。
 on:
   pull_request:
+    types: [opened, edited, synchronize, reopened, ready_for_review]
 
 permissions:
   contents: read
@@ -15,9 +18,10 @@ env:
   ZONES: Asia/Taipei,UTC,America/New_York,Asia/Tokyo
 
 jobs:
-  # 幾秒就看得出來的：驗收程式先考自己、不重複造共用的東西、簡體字、SDK、微信、推播
+  # 幾秒就看得出來的：驗收程式先考自己、不重複造共用的東西、測試不能跳過、PR 說明、隱私、簡體字、SDK、微信、推播
   rules:
     runs-on: ubuntu-latest
+    permissions: { contents: read, pull-requests: read }
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -26,6 +30,11 @@ jobs:
       - run: node --test scripts/qa/gate/gate.test.mjs
       - if: always()
         run: git worktree add -q "$RUNNER_TEMP/main" HEAD^1 && node scripts/qa/gate/arch.mjs --base "$RUNNER_TEMP/main"
+      - if: always()
+        run: node scripts/qa/gate/review.mjs --base HEAD^1 --pr ${{ github.event.pull_request.number }}
+        env: { GH_TOKEN: "${{ github.token }}" }
+      - if: always()
+        run: node scripts/qa/gate/privacy.mjs --base HEAD^1
       - if: always()
         run: npm run check:tw && npm run check:sdk && npm run check:weixin && npm run check:push
 
@@ -38,6 +47,7 @@ jobs:
       - run: node --max-old-space-size=6144 node_modules/typescript/bin/tsc --noEmit --incremental false
 
   build:
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -47,6 +57,7 @@ jobs:
 
   # 每個入口真的會送出去的全文，跟 main 比
   prompts:
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env: { TZ: Asia/Taipei }
@@ -69,6 +80,7 @@ jobs:
 
   # 一般測試就是台北時區那一組；四個時區同時跑，每個時區再分兩份
   tests-part:
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
@@ -87,7 +99,7 @@ jobs:
 
   # 各份對起來：每個檔在每個時區都剛好跑過一次
   tests:
-    if: always()
+    if: ${{ always() && !github.event.pull_request.draft }}
     needs: [tests-part]
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -107,4 +119,4 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: node scripts/qa/gate/final.mjs
-        env: { NEEDS: "${{ toJSON(needs) }}" }
+        env: { NEEDS: "${{ toJSON(needs) }}", DRAFT: "${{ github.event.pull_request.draft }}" }

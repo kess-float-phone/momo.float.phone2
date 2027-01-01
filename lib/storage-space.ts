@@ -77,7 +77,7 @@ const ORPHAN_GRACE_MS = 24 * 60 * 60 * 1000;
 const CATEGORY_META: Record<StorageCategoryId, { label: string; description: string; supportsKeepDays: boolean }> = {
   chat_images: {
     label: "聊天圖片",
-    description: "聊天裡收發和 AI 生成的圖片。清理後聊天文字保留，圖片顯示為已清理。",
+    description: "聊天裡收發和 AI 生成的圖片。清理後聊天文字保留，原本放圖片的地方會寫明是為了省空間清掉的。",
     supportsKeepDays: true,
   },
   chat_voice: {
