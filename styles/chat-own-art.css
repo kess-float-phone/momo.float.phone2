@@ -86,6 +86,7 @@
   &, & > * {
     --room-note: var(--soft);
     --room-name: var(--soft);
+    --role-glass: initial;
     --room-note-shadow: none;
     --room-heart: color-mix(in srgb, #e0365c 70%, var(--back-ink));
     --room-pill: color-mix(in srgb, var(--back-ink) 8%, transparent);

@@ -18,5 +18,5 @@ test("群主、管理員標籤：不寫死顏色，跟名字同色同粗細，�
   const css = read("styles/chat.css"), rule = css.match(/\.chat-role-badge \{([^}]*)\}/)?.[1] ?? "";
   assert.doesNotMatch(css, /\.chat-role-badge-(owner|admin)/);
   assert.doesNotMatch(rule, /#[0-9a-f]{3,8}|rgb\(/i);
-  for (const line of ["color: inherit", "font: inherit", "height: 1lh", "var(--type-note)", "var(--bubble-other-ink)", "var(--bubble-other-line)", "border-radius: 999px"]) assert.ok(rule.includes(line), line);
+  for (const line of ["color: inherit", "font: inherit", "height: 1lh", "var(--type-note)", "var(--bubble-other)", "var(--bubble-other-line)", "border-radius: 999px"]) assert.ok(rule.includes(line), line);
 });

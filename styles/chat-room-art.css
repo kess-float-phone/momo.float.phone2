@@ -209,6 +209,7 @@ html:root:root:root:root .chat-room-wrapper[data-room-art] {
 html:root:root:root:root:not([data-float-theme="dark"]) .chat-room-wrapper[data-room-art] > .page-body {
   --room-note: #fff;
   --room-name: #fff;
+  --role-glass: color-mix(in srgb, var(--bubble-other-ink) 52%, transparent); /* 白字要深一點的玻璃才讀得到 */
   --room-note-shadow: 0 0 1.5px rgb(24 36 70 / 70%), 0 0 4px rgb(24 36 70 / 62%), 0 0 10px rgb(24 36 70 / 40%);
   --room-heart: #ff9dab;
   --room-pill: rgb(252 253 255 / 86%);
