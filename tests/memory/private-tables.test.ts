@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { buildGameRolePackage } from "../../lib/game-engine";
 import { isAloneAtTable } from "../../lib/game-access";
-import { previewReadingAnnotationPrompt, previewReadingDiscussPrompt } from "../../lib/reading-engine";
+import { generateAnnotations, previewReadingAnnotationPrompt, previewReadingDiscussPrompt } from "../../lib/reading-engine";
 import { generateSupportingCharacters } from "../../lib/npc-generator";
 import { loadChatSessions } from "../../lib/chat-storage";
 
@@ -41,12 +41,15 @@ test("內建遊戲：真心話只有一位角色時才說 alone，鬥地主三�
   assert.match(truth, /API\.lightPkg\(id, S\.seats\.filter\(s=>s\.type==="char"\)\.length===1\)/); assert.doesNotMatch(cards, /alone/);
 });
 
-test("陪讀：附了其他角色的批註就不帶；只有他自己的照舊", async () => {
+test("陪讀：批註會留在書裡，第一位寫的時候還沒有別人也不帶；討論附了其他角色的批註才不帶", async () => {
   const { id, sid } = await someone(), book = { id: "b", title: "燈塔", author: "" } as Any, chapter = { index: 0, title: "燈塔", paragraphs: ["他們走到燈塔。"] } as Any;
   const note = (characterId: string) => ({ id: characterId, bookId: "b", chapterIndex: 0, paragraphIndex: 0, characterId, characterName: "某人", content: "風很大" }) as Any;
   const session = loadChatSessions().find(item => item.id === sid)!;
+  check(JSON.stringify((await previewReadingAnnotationPrompt(book, chapter, [], id)).messages), "第一位寫批註");
+  setModel(() => "[批註:1]風很大[/批註]"); calls.length = 0;
+  await generateAnnotations(book, chapter, [], id); assert.ok(calls.length); check(JSON.stringify(calls), "第一位真的送出");
   for (const [who, alone] of [["other", false], [id, true]] as const) {
-    check(JSON.stringify((await previewReadingAnnotationPrompt(book, chapter, [note(who)], id)).messages), `批註 ${who}`, alone);
+    check(JSON.stringify((await previewReadingAnnotationPrompt(book, chapter, [note(who)], id)).messages), `批註 ${who}`);
     check(JSON.stringify((await previewReadingDiscussPrompt(session, book, { chapterTitle: "燈塔", chapterContent: "他們走到燈塔。", focusChapterIndex: 0, paragraphIndexes: [0], annotations: [note(who)] } as Any, id)).messages), `討論 ${who}`, alone);
   }
 });

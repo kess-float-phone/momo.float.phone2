@@ -77,7 +77,7 @@ async function resolveReadingInput(
         her?: (userName: string) => string;
         /** 陪讀聊天的會話；歷史等記憶查好了才讀，這中間收回的就不會送出去 */
         sessionId?: string;
-        /** 這次附了其他角色寫的批註：兩個人私下親密的不帶，免得寫給他們看 */
+        /** 附了其他角色的批註，或寫的東西之後其他角色讀得到：兩個人私下親密的不帶 */
         others?: boolean;
     },
     /** 提示詞檢視用不連線的那份 */ recall = retrieveMemoriesForPrompt,
@@ -419,7 +419,7 @@ export async function generateAnnotationBatch(
             skipped.length ? `第 ${skipped.join("、")} 段不收批註，禁止寫這幾段。` : "",
         ].filter(Boolean).join("\n"),
         her: herBatchMarks(options.marks, targets),
-        others: byOthers(existingAnnotations, characterId),
+        others: true, // 批註存進書裡，之後換別的角色陪讀也讀得到
     });
     if (!resolved) throw new Error("未找到 API 設定，請在設定中綁定 API");
 
@@ -489,7 +489,7 @@ export async function previewReadingAnnotationPrompt(
         chapterContent: formatBatchChapterContent(targets),
         annotationHistory: formatBatchAnnotationHistory(existingAnnotations, targets),
         her: herBatchMarks(marks, targets),
-        others: byOthers(existingAnnotations, characterId),
+        others: true, // 批註存進書裡，之後換別的角色陪讀也讀得到
     }, recallForPreview);
     if (!resolved?.apiConfig) throw new Error("未找到 API 設定，請在設定中綁定 API");
 
