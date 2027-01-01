@@ -165,7 +165,7 @@ import { throwIfAborted } from "@/lib/abort-utils";
 import { projectReplies, type ProjectionCache, type RenderChatMessage } from "@/lib/reply-projection";
 import { storedIdOf, withVoiceAudio } from "@/lib/rescued-voice";
 import { beginReveal, flushReveal, getRevealingBatches, getRevealState, isRevealing, subscribeReveal, type Reveal } from "@/lib/reveal-queue";
-import { GENERATION_OTHER_TAB_MESSAGE, GenerationBusyError, beginGenerationRun, claimAcrossTabs, isAccidentalStop } from "@/lib/generation-runs";
+import { askedMessageIds, isCauseDeleted, GENERATION_OTHER_TAB_MESSAGE, GenerationBusyError, beginGenerationRun, claimAcrossTabs, isAccidentalStop } from "@/lib/generation-runs";
 import { GENERATION_INPUT_RECOVERED_EVENT, beginGenerationJournal, giveBackInput, peekRecoveredInput, takeRecoveredInput } from "@/lib/generation-journal";
 import { GROUP_SELF_KEY, canGroupAdminAct, applyGroupAdminAction, buildGroupAdminNoticeText, getGroupMemberDisplayName, getGroupRole, groupSpeakBlock, isGroupMuted, resolveGroupMemberKeyByName, type GroupAdminAction } from "@/lib/group-admin";
 import { pendingMemoryRequests } from "@/lib/memory-request-cards";
@@ -420,6 +420,8 @@ type ActiveGenerationRun = {
     runId: string;
     controller: AbortController;
     pendingNativeToolCalls: PendingNativeToolCall[];
+    /** 這次要回她的哪幾句；全被刪掉就不回了 */
+    asked?: string[];
     /** 讓背景的追問、定時訊息知道這個聊天室正在回，別同時再送一次 */
     end: () => void;
 };
@@ -3175,6 +3177,14 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
         showChatToast("已停止本輪生成");
     };
 
+    /** 他正要回的那幾句全被刪掉：還沒寫完的取消，寫好的（含正在一則則出現的）都留著 */
+    const stopIfCauseDeleted = () => {
+        const rows = loadChatMessages(session.id);
+        if (!isCauseDeleted(activeGenerationRuns.get(session.id)?.asked, rows) || isRevealing(session.id)) return;
+        clearStuckGeneration();
+        setPendingGenerate(rows[rows.length - 1]?.role === "user");
+    };
+
     const clearOfflineGeneration = () => {
         // 連點傳送的第二下會落在剛變成「停止」的同一顆按鈕上，不能算停止
         if (isAccidentalStop(activeOfflineGenerationRuns.get(session.id)?.startedAt)) return;
@@ -3778,6 +3788,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
         }
 
         const generationRun = createGenerationRun(session.id);
+        generationRun.asked = askedMessageIds(history);
         const generationRunId = generationRun.runId;
         const isCurrentGeneration = () => isGenerationRunActive(session.id, generationRunId);
         const generationGuard: GenerationRunGuard = { signal: generationRun.controller.signal, isActive: isCurrentGeneration, clock: { startedAt: Date.now() }, seen: history };
@@ -4199,6 +4210,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
             if (!isCurrentGeneration()) return;
             const latestMessages = loadChatMessages(session.id);
             generationGuard.seen = latestMessages;
+            generationRun.asked = askedMessageIds(latestMessages);
             if (session.isGroup) {
                 const streamedImageReplacementTasks: Promise<unknown>[] = [];
                 // 每輪 LLM 呼叫的思維鏈：中間輪掛到該輪首條氣泡，最終輪傳給 processGroupParts
@@ -5793,6 +5805,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
             const gone = loadChatMessages(session.id).filter(m => m.id === msgId);
             deleteChatMessage(msgId);
             syncMessagesFromStorage();
+            stopIfCauseDeleted();
             returnDeletedMoney(gone);
             if (forget) await forgetRelated(ids);
         });
@@ -5825,6 +5838,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
             const gone = loadChatMessages(session.id).filter(m => ids.includes(m.id));
             deleteChatMessagesByIds(session.id, ids);
             syncMessagesFromStorage();
+            stopIfCauseDeleted();
             returnDeletedMoney(gone);
             if (forget) await forgetRelated(ids);
         });
@@ -6295,6 +6309,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
             const gone = loadChatMessages(session.id).filter(m => targetIds.has(m.id));
             const deletedCount = deleteChatMessagesByIds(session.id, multiDeleteTargetIds);
             syncMessagesFromStorage();
+            stopIfCauseDeleted();
             cancelMultiSelect();
             if (deletedCount > 0 && !returnDeletedMoney(gone)) showChatToast(`已刪除 ${deletedCount} 則紀錄`);
             if (forget) await forgetRelated(forgetIds);

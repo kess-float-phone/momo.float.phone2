@@ -62,6 +62,7 @@ import type { ReadingAppearance } from "@/lib/reading-appearance";
 import { pageFromOldCount, pageOfSpot, readSpot, scrollToSpot, spotInView, spotShown, spotOfPage, type ReadingSpot } from "@/lib/reading-spot";
 import { ReadingLayoutControls } from "./reading-layout-controls";
 import type { Character } from "@/lib/character-types";
+import { askedMessageIds, isCauseDeleted } from "@/lib/generation-runs";
 import { splitBilingualText } from "@/lib/bilingual-text";
 import { wrapTextToLines } from "@/lib/reading-line-wrap";
 
@@ -360,7 +361,8 @@ export function ReadingViewer({ book, onBack, appearance, fontFamily, previewing
     const [chatErrors, setChatErrors] = useState<Record<string, string>>({});
     const chatError = (companionId && chatErrors[companionId]) || "";
     /** 同一瞬間按兩下只算一次；重試用原本那一頁的內容 */
-    const askingRef = useRef(new Set<string>());
+    /** 正在問誰、問的是哪幾句；那幾句全刪掉就不等了 */
+    const askingRef = useRef(new Map<string, { asked: string[]; controller: AbortController }>());
     const askedRef = useRef(new Map<string, { questionId?: string; context: ReadingDiscussContext }>());
     /** 自動批註失敗過的那幾批：不自己一直重送，等她重開自動批註或手動按 */
     const failedBatchesRef = useRef(new Set<string>());
@@ -1495,6 +1497,9 @@ export function ReadingViewer({ book, onBack, appearance, fontFamily, previewing
         }
         deleteChatMessage(deleteTarget.id);
         setChatMessages((prev) => prev.filter((msg) => msg.id !== deleteTarget.id));
+        // 他正要回的那句刪掉了：還沒寫完就取消，寫好的留著
+        const asking = companionId ? askingRef.current.get(companionId) : undefined, session = asking && getSession();
+        if (session && isCauseDeleted(asking.asked, loadChatMessages(session.id))) asking.controller.abort();
     };
 
     const handlePdfJumpComplete = useCallback(() => {
@@ -1850,7 +1855,11 @@ export function ReadingViewer({ book, onBack, appearance, fontFamily, previewing
         const showing = () => companionIdRef.current === asked;
         const fail = (reason: string) => setChatErrors(prev => ({ ...prev, [asked]: reason }));
         const questionId = loadChatMessages(session.id).filter(isReadingDiscussMessage).at(-1)?.id;
-        askingRef.current.add(asked);
+        const controller = new AbortController();
+        const askedIds = askedMessageIds(loadChatMessages(session.id).filter(isReadingDiscussMessage));
+        /** 等的時候那句被刪掉了（在這裡或私聊刪的）：這次的回覆不要 */
+        const unwanted = () => controller.signal.aborted || isCauseDeleted(askedIds, loadChatMessages(session.id));
+        askingRef.current.set(asked, { asked: askedIds, controller });
         fail("");
         setChattingWith(prev => [...prev, asked]);
         try {
@@ -1872,7 +1881,8 @@ export function ReadingViewer({ book, onBack, appearance, fontFamily, previewing
             } : buildDiscussContext(sourceChapters);
             if (!discussContext) throw new Error("這一頁的內容還沒載入好");
             askedRef.current.set(asked, { questionId, context: discussContext });
-            const rawReply = await generateReadingChat(session, book, discussContext, companionId);
+            const rawReply = await generateReadingChat(session, book, discussContext, companionId, controller.signal);
+            if (unwanted()) return;
             if (!rawReply) throw new Error("找不到這個角色，換一位再問");
             {
                 const { reply, actions } = parseReadingDiscussResponse(rawReply);
@@ -1905,6 +1915,7 @@ export function ReadingViewer({ book, onBack, appearance, fontFamily, previewing
                 else if (!reply && applied === 0) throw new Error("這次沒有收到回覆");
             }
         } catch (err) {
+            if (unwanted()) return;
             console.error("[Reading] Chat error:", err);
             fail(err instanceof Error && err.message ? err.message : "這次沒有收到回覆");
         } finally {
