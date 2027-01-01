@@ -240,7 +240,7 @@ test("賣家改過價：還沒扣點先問，取消就不買；答應才照新�
   const asked: number[] = [], now = play("play", { price: 90, version: 3 });
   const cloud = { fetchBlackMarketTheaters: async () => [play("play", { price: 30 })], purchaseBlackMarketTheaterCloud: async (_: string, seen: number) => { asked.push(seen); if (seen !== 90) throw new client.BlackMarketRequestError("賣家改過價了", 409, 90); return { wallet: credits, theater: now }; } };
   const ui = await market(cloud), buy = async () => { ui.all().find(n => n.type === "button" && text(n).startsWith("購買"))!.props.onClick(ev); await settle(); };
-  await buy(); assert.ok(ui.all().some(n => /原本 ¤ 30，現在是 ¤ 90/.test(text(n)))); ui.press("取消"); await settle();
+  await buy(); assert.ok(ui.all().some(n => /原本 ¤\s30，現在是 ¤\s90/.test(text(n)))); ui.press("取消"); await settle();
   assert.deepEqual([asked, bm.loadBlackMarketState().ownedTheaters.length], [[30], 0]);
   asked.length = 0; const again = await market(cloud); again.all().find(n => n.type === "button" && text(n).startsWith("購買"))!.props.onClick(ev); await settle(); again.press("用 ¤ 90 購買"); await settle();
   assert.deepEqual(asked, [30, 90]); const [owned] = bm.loadBlackMarketState().ownedTheaters; assert.deepEqual([owned.templateSnapshot.price, owned.templateSnapshot.version], [90, 3]);
