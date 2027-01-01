@@ -28,14 +28,14 @@
 .phone-shell[data-home-glass] .auto-api-embed :is(.settings-section, .menu-group) { margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 .phone-shell[data-home-glass] .settings-inner .auto-api-embed .menu-item { min-height: 44px; padding: 5px 0; gap: 10px; --row-text: 0px; }
 .phone-shell .auto-api-embed .chat-info-icon { display: none; }
-.phone-shell[data-home-glass] .settings-inner .auto-api-embed .menu-label-group > .menu-label { font: var(--float-weight, 400) calc(var(--text-row) * var(--app-text-scale, 1))/var(--text-row-line) var(--float-art-sans-light); letter-spacing: var(--text-row-track); }
+.phone-shell[data-home-glass] .settings-inner .auto-api-embed .menu-label-group > .menu-label { font: var(--float-weight, 400) calc(var(--text-row) * var(--app-text-scale, 1))/var(--text-row-line) var(--float-art-serif); letter-spacing: var(--text-row-track); }
 .phone-shell[data-home-glass] .auto-api-embed .settings-menu-section-title { margin: 0; padding: 10px 0 2px; border: 0; }
 .phone-shell[data-home-glass] .auto-api-embed .settings-menu-section-title::after { content: none; }
 .phone-shell .auto-api-embed .menu-group-desc { margin: 0 !important; padding: 2px 0 6px; font-size: calc(var(--text-hint) * var(--app-text-scale, 1)); }
 .phone-shell[data-home-glass] .settings-inner .auto-api-embed .profile-slider-item { gap: 2px; padding: 8px 0; }
 .auto-api-embed .profile-settings-slider { width: 100%; margin-left: 0; }
 .auto-api-embed .menu-right { flex: 0 1 auto; min-width: 0; }
-.auto-api-embed .menu-right select { min-width: 0; max-width: 100%; min-height: 0; padding-block: 4px; text-overflow: ellipsis; }
+.auto-api-embed .menu-right select { min-width: 0; max-width: 100%; margin-block: -5px; padding-block: 4px; text-overflow: ellipsis; }
 .auto-api-embed .menu-item:has(select) .menu-label { white-space: nowrap; }
 .auto-api-embed .menu-item:has(select) .menu-label-group { flex: 1 0 auto; }
 .phone-shell .auto-api-embed .menu-right:has(input) { flex: none; gap: 0; max-width: none; }

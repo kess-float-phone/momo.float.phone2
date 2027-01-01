@@ -243,7 +243,7 @@ export function UserIdentitySettings() {
                                                     value={identity.avatarUrl?.startsWith("data:") ? "" : (identity.avatarUrl || "")}
                                                     onChange={(e) => { editTurnRef.current += 1; /* 還在讀的那張圖不要了 */ updateIdentity(identity.id, { avatarUrl: e.target.value }); }}
                                                     placeholder="或貼上圖片網址..."
-                                                    className="flex-1 ts-12 px-[10px] py-[6px]"
+                                                    className="flex-1"
                                                 />
                                             </div>
                                         </div>

@@ -1209,7 +1209,7 @@ export function ChatSettingsPanel({
                                         )}
                                     </div>
                                     <div className="menu-right">
-                                        {badge && <span className="menu-desc mr-1">{badge}</span>}
+                                        {badge && <span className="chat-role-badge mr-1">{badge}</span>}
                                         {actionable && <ChevronRight size={14} />}
                                     </div>
                                 </Row>
@@ -2090,7 +2090,7 @@ export function ChatSettingsPanel({
                                             onChange={e => setStatusSchemeName(e.target.value)}
                                             placeholder="方案名稱"
                                             className="ui-input flex-1"
-                                            style={{ padding: "6px 10px", fontSize: 12, border: "none", borderRadius: 10, background: "var(--c-input)" }}
+                                            style={{ padding: "6px 10px", fontSize: 13, border: "none", borderRadius: 10, background: "var(--c-input)" }}
                                         />
                                         <button type="button" className="modal-header-btn modal-header-btn-muted" aria-label="儲存目前為方案" onClick={() => {
                                             const name = statusSchemeName.trim();

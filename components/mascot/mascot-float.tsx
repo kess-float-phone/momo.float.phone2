@@ -1390,7 +1390,7 @@ export function MascotFloat() {
         }
         .mascot-nine-title {
           font-weight: 700;
-          font-size: calc(16px*var(--app-text-scale,1));
+          font-size: calc(var(--type-title)*var(--app-text-scale,1));
           letter-spacing: 0.01em;
         }
         .mascot-nine-sub {
@@ -1471,13 +1471,13 @@ export function MascotFloat() {
         }
         .mascot-nine-steptitle {
           font-weight: 700;
-          font-size: calc(13.5px*var(--app-text-scale,1));
+          font-size: calc(var(--type-help)*var(--app-text-scale,1));
           color: rgba(255,255,255,0.92);
         }
         .mascot-nine-stepval {
           margin-left: auto;
           color: rgba(173,204,238,0.95);
-          font-size: calc(12px*var(--app-text-scale,1));
+          font-size: calc(var(--type-help)*var(--app-text-scale,1));
           font-weight: 600;
           font-variant-numeric: tabular-nums;
         }
@@ -1511,7 +1511,7 @@ export function MascotFloat() {
         }
         .mascot-nine-loading {
           color: rgba(255,255,255,0.72);
-          font-size: calc(12px*var(--app-text-scale,1));
+          font-size: calc(var(--type-help)*var(--app-text-scale,1));
         }
         .mascot-nine-imgwrap {
           position: relative;
@@ -1540,7 +1540,7 @@ export function MascotFloat() {
           top: 50%;
           transform: translate(-50%, -50%);
           color: rgba(40,40,55,0.86);
-          font-size: calc(13.5px*var(--app-text-scale,1)*var(--mascot-nine-preview-zoom,1));
+          font-size: calc(var(--type-help)*var(--app-text-scale,1)*var(--mascot-nine-preview-zoom,1));
           line-height: 1.45;
           text-align: center;
           text-shadow: 0 1px 2px rgba(255,255,255,0.9);
@@ -1552,7 +1552,7 @@ export function MascotFloat() {
           border-radius: 999px;
           background: rgba(20,25,28,0.35);
           color: rgba(255,255,255,0.88);
-          font-size: calc(10.5px*var(--app-text-scale,1));
+          font-size: calc(var(--type-note)*var(--app-text-scale,1));
           font-weight: 700;
           line-height: 1.45;
           text-align: center;
@@ -1595,7 +1595,7 @@ export function MascotFloat() {
         .mascot-nine-result-label {
           flex: none;
           color: rgba(60,55,80,0.5);
-          font-size: calc(10.5px*var(--app-text-scale,1));
+          font-size: calc(var(--type-note)*var(--app-text-scale,1));
           font-weight: 600;
           letter-spacing: 0.04em;
         }
@@ -1608,7 +1608,7 @@ export function MascotFloat() {
           border-radius: 9px;
           background: rgba(255,255,255,0.85);
           color: rgba(40,38,55,0.95);
-          font-size: calc(12.5px*var(--app-text-scale,1));
+          font-size: calc(var(--type-help)*var(--app-text-scale,1));
         }
         .mascot-nine-textinput:focus {
           outline: none;
@@ -1637,7 +1637,7 @@ export function MascotFloat() {
           background: transparent;
           overflow: visible;
           color: rgba(73,55,48,0.92);
-          font-size: calc(13.5px*var(--app-text-scale,1)*var(--mascot-nine-final-zoom,1));
+          font-size: calc(var(--type-help)*var(--app-text-scale,1)*var(--mascot-nine-final-zoom,1));
           line-height: 1.45;
           pointer-events: auto;
         }
@@ -1718,7 +1718,7 @@ export function MascotFloat() {
           border-radius: 13px;
           background: rgba(255,255,255,0.08);
           color: rgba(255,255,255,0.82);
-          font-size: calc(14px*var(--app-text-scale,1));
+          font-size: calc(var(--type-help)*var(--app-text-scale,1));
           font-weight: 600;
           cursor: pointer;
           transition: filter 0.15s, background 0.15s;
@@ -1811,7 +1811,7 @@ export function MascotFloat() {
           align-items: center;
           justify-content: center;
           color: var(--mascot-text-dim, var(--msc-dim));
-          font-size: calc(10px*var(--app-text-scale,1));
+          font-size: calc(var(--type-note)*var(--app-text-scale,1));
         }
         .mascot-pending-image-item::before {
           content: "圖片";
@@ -2038,7 +2038,7 @@ export function MascotFloat() {
           border: 1px solid var(--mascot-accent-border, var(--msc-line));
           background: var(--mascot-accent-bg, var(--msc-fill-strong));
           color: var(--mascot-accent, var(--msc-accent));
-          font-size: calc(12px*var(--app-text-scale,1));
+          font-size: calc(var(--type-help)*var(--app-text-scale,1));
           font-family: inherit;
           cursor: pointer;
           transition: all 0.15s;
@@ -2056,7 +2056,7 @@ export function MascotFloat() {
           border: 1px solid rgba(255, 105, 105, 0.28);
           background: rgba(255, 105, 105, 0.1);
           color: var(--msc-alert);
-          font-size: calc(12px*var(--app-text-scale,1));
+          font-size: calc(var(--type-help)*var(--app-text-scale,1));
           font-family: inherit;
           cursor: pointer;
           transition: background 0.15s, transform 0.15s, opacity 0.15s;
@@ -2076,7 +2076,7 @@ export function MascotFloat() {
           align-items: center;
           gap: 6px;
           margin-bottom: 10px;
-          font-size: calc(12px*var(--app-text-scale,1));
+          font-size: calc(var(--type-help)*var(--app-text-scale,1));
           color: var(--mascot-accent, var(--msc-accent));
         }
         .mascot-ctx-home {
@@ -2118,7 +2118,7 @@ export function MascotFloat() {
           max-width: 85%;
           padding: 6px 10px;
           border-radius: 10px;
-          font-size: calc(12px*var(--app-text-scale,1));
+          font-size: calc(var(--type-help)*var(--app-text-scale,1));
           line-height: 1.5;
           white-space: pre-wrap;
           /* 長 URL / 錯誤堆疊這類不可斷字串能強制換行，不再溢位氣泡 */
@@ -2152,7 +2152,7 @@ export function MascotFloat() {
           border-right: 1px solid rgba(255,255,255,0.1);
           background: transparent;
           color: #fff;
-          font-size: calc(11.5px*var(--app-text-scale,1));
+          font-size: calc(var(--type-help)*var(--app-text-scale,1));
           font-family: inherit;
           cursor: pointer;
         }
@@ -2235,7 +2235,7 @@ export function MascotFloat() {
           margin-bottom: 6px;
         }
         .mascot-confirm-chars {
-          font-size: calc(12px*var(--app-text-scale,1));
+          font-size: calc(var(--type-help)*var(--app-text-scale,1));
           color: var(--msc-text);
           margin-bottom: 12px;
         }
@@ -2250,7 +2250,7 @@ export function MascotFloat() {
           border: 1px solid var(--msc-line);
           background: transparent;
           color: var(--msc-text);
-          font-size: calc(12px*var(--app-text-scale,1));
+          font-size: calc(var(--type-help)*var(--app-text-scale,1));
           font-family: inherit;
           cursor: pointer;
         }
@@ -2263,7 +2263,7 @@ export function MascotFloat() {
 
         /* ── Return hint ── */
         .mascot-return-hint {
-          font-size: calc(10px*var(--app-text-scale,1));
+          font-size: calc(var(--type-note)*var(--app-text-scale,1));
           color: var(--msc-dim);
           text-align: center;
           margin-top: 10px;

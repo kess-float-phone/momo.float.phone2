@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import { muteBeautyPackChat, trackRoomWidth } from "../../lib/chat-room-art";
 
@@ -59,4 +60,15 @@ test("聊天室寬度寫給泡泡用，寬度沒變就不重寫", () => {
     assert.deepEqual(writes, ["--room-width=402px", "--room-width=360px"]);
     stop();
   } finally { Object.assign(globalThis, { ResizeObserver: old }); }
+});
+
+// 手機上聊天室搬到 body 底下、不在 .chat-app 裡：只寫在 .chat-app 底下的樣式，手機上整條沒有
+test("聊天室頂部的留白和外掛條不靠 .chat-app，只有一個地方算", () => {
+  const css = readFileSync("styles/chat.css", "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, at, body]) => ({ at: at.trim(), body }));
+  const all = ["chat.css", "chat-own-art.css", "chat-room-art.css", "chat-photo-art.css"].map(f => readFileSync(`styles/${f}`, "utf8")).join("\n");
+  assert.equal(rules.filter(r => /chat-room-wrapper[^,]*> \.page-body$/.test(r.at) && /padding-top:/.test(r.body)).length, 1);
+  assert.equal(all.match(/--room-top:/g)?.length, 1);
+  assert.ok(rules.some(r => r.at === ".chat-room-wrapper .chat-plugin-header" && /position: absolute/.test(r.body)));
+  assert.ok(!rules.some(r => r.at.includes(".chat-app") && r.at.includes(".chat-plugin-header")));
 });

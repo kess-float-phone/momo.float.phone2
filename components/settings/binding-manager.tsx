@@ -837,7 +837,7 @@ export function BindingManager() {
                         {isMulti ? (
                             <button
                                 type="button"
-                                className="binding-picker-done-btn"
+                                className="ui-btn ui-btn-outline ui-btn-small"
                                 onClick={() => setActiveGlobalSheetField(null)}
                             >
                                 完成
@@ -942,7 +942,7 @@ export function BindingManager() {
                         {isMulti ? (
                             <button
                                 type="button"
-                                className="binding-picker-done-btn"
+                                className="ui-btn ui-btn-outline ui-btn-small"
                                 onClick={() => setActiveSlotSheetField(null)}
                             >
                                 完成

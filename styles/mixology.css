@@ -1090,7 +1090,7 @@
 
 .mix-textarea[data-code="true"] {
     font-family: ui-monospace, monospace;
-    font-size: calc(12px * var(--app-text-scale, 1));
+    font-size: calc(var(--type-help) * var(--app-text-scale, 1));
 }
 
 .mix-cover-picker {

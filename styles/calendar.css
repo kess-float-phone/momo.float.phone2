@@ -2007,7 +2007,7 @@
   color: var(--c-calendar-ink);
   padding: 10px 12px;
   font-family: "SF Mono", "Menlo", "Monaco", monospace;
-  font-size: calc(11.5px * var(--app-text-scale, 1));
+  font-size: calc(var(--type-help) * var(--app-text-scale, 1));
   line-height: 1.6;
   white-space: pre-wrap;
   word-break: break-all;

@@ -53,7 +53,11 @@ description: 改 Float 任何畫面、檢查介面、或專案負責人指出哪
 ## 2.6 自動檢查
 - 改完先跑 `node scripts/qa/ui-rules.cjs --check` 和 `node scripts/qa/type-scale.cjs --check`（幾秒）。
 - 再跑 `npm run check:ui -- --changed`：打包後用假資料，真的開、真的點、真的量這次影響到的 App；改到共用樣式會自動量全部。平時只想看幾頁用 `--app settings --only 通知`。
-- 報告在 `output/ui-audit.md`，只列異常、數字、位置、沒走到的頁。「要人看」要自己開起來看過，不算通過。沒停用的字對比不到 4.5（大字 3）算失敗；負責人看過的淡色字列在 `pages.cjs` 的 `SEEN`，只列出來，新畫面禁止加進去。
+- 報告在 `output/ui-audit.md`，只列異常、數字、位置、沒走到的頁。「要人看」要自己開起來看過，不算通過。沒停用的字對比不到 4.5（大字 3）算失敗；負責人決定維持原色的 12 個元件列在 `pages.cjs` 的 `SEEN`（一個元件一行，不能比當時更淡），禁止整個 App 放行，禁止再加。
+- 系統介面同一種元件（標題、清單字、按鈕、開關、輸入框、返回）四種組合都會跟標準比字型、字級、粗細、行高、字距、大小、留白、位置，不一樣就不過。標準在 `styles/tokens.css` 的 `--text-*`、`--btn-*` 和 `in-page.js` 的 `FIXED`；要改就改標準，禁止單頁另寫。
+- 操作測試（`flows.cjs`）用真的觸控，四種組合都跑：按開關要先看到切換，再重開確認還在。新的「⋯」選單或設定頁補一行。
+- 改了驗收程式先跑 `node scripts/qa/ui/self-test.cjs`：每條新規則要附一個做壞的畫面和一個正常的畫面。
+- 假資料要讓每種列都看得到（有資料、沒資料、關掉的），不然量到的只是空頁面。
 - 新頁面、新彈窗要在 `scripts/qa/ui/pages.cjs` 補一條路徑；新資料在 `scripts/qa/seed-page.tsx` 補。
 - 每修一種問題，就在 `ui-rules.cjs`（看得出來的寫法）或 `in-page.js`（畫出來才知道的）加一條判斷，並在 `tests/memory/ui-rules.test.ts` 留一條修正前會失敗的測試。禁止放寬標準、加長例外清單或跳過測試來過關。
 - PR 會自動跑「介面檢查」，`check-ui` 沒過就不能合併。

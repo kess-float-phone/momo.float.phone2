@@ -270,6 +270,6 @@
 .resource-recent span { grid-column: 1 / -1; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 .resource-recent p { margin: 0; padding: 22px 0; }
 
-/* 並排的三顆膠囊：放得下就照字寬排中間，320 寬收左右留白，不超出畫面 */
+/* 並排的三顆膠囊：照字寬排中間。320 寬收掉小圖示，左右留白跟別的按鈕一樣 */
 .settings-pill-row { display: flex; justify-content: center; gap: 8px; }
-@media (max-width: 360px) { .settings-pill-row > .settings-pill { flex: 0 1 auto; min-width: 0; padding-inline: 8px; gap: 3px; } .settings-pill-row > .settings-pill > svg { width: 13px; } }
+@media (max-width: 360px) { .settings-pill-row > .settings-pill > svg { display: none; } }

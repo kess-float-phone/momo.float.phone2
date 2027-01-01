@@ -754,11 +754,12 @@ input[type="checkbox"].float-check.float-check:checked {
   flex: 0 0 auto;
   min-height: 52px;
   display: grid;
-  grid-template-columns: 44px 1fr 44px;
+  grid-template-columns: minmax(58px, 1fr) minmax(0, auto) minmax(58px, 1fr); /* 兩邊一樣寬，標題才在正中間 */
   align-items: center;
   gap: 4px;
   padding: 6px 8px;
 }
+.binding-picker-header > :last-child { justify-self: end; white-space: nowrap; }
 
 .binding-picker-title {
   min-width: 0;
@@ -773,8 +774,7 @@ input[type="checkbox"].float-check.float-check:checked {
   line-height: 1.2;
 }
 
-.binding-picker-icon-btn,
-.binding-picker-done-btn {
+.binding-picker-icon-btn {
   min-width: var(--tap);
   height: var(--tap);
   border: none;
@@ -785,12 +785,6 @@ input[type="checkbox"].float-check.float-check:checked {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-}
-
-.binding-picker-done-btn {
-  color: var(--c-icon-active);
-  font-size: calc(var(--type-note) * var(--app-text-scale, 1));
-  font-weight: var(--float-weight, 400);
 }
 
 .binding-picker-header-spacer {
@@ -1017,7 +1011,6 @@ input[type="checkbox"].float-check.float-check:checked {
 .ui-btn-ghost {
   background: transparent;
   color: var(--c-icon-active);
-  padding: 8px 12px;
 }
 .ui-btn-outline {
   background: color-mix(in srgb, var(--c-text) 8%, transparent);
@@ -1046,6 +1039,7 @@ input[type="checkbox"].float-check.float-check:checked {
   background: color-mix(in srgb, var(--c-icon) 15%, transparent);
   color: color-mix(in srgb, var(--c-icon) 65%, var(--c-text-title));
   font-size: calc(var(--text-button) * var(--app-text-scale, 1));
+  line-height: var(--text-button-line);
   cursor: pointer;
   transition: background 0.15s, color 0.15s, border-color 0.15s;
   -webkit-tap-highlight-color: transparent;
@@ -1072,11 +1066,6 @@ input[type="checkbox"].float-check.float-check:checked {
   background: rgba(255,255,255,0.2);
   color: #fff;
 }
-.ui-chip-lg {
-  padding: 14px 48px;
-  font-size: calc(var(--type-body) * var(--app-text-scale, 1));
-  font-weight: var(--float-weight, 400);
-}
 .ui-chip-group {
   display: flex;
   flex-wrap: wrap;
@@ -1091,10 +1080,12 @@ input[type="checkbox"].float-check.float-check:checked {
   border: 1px solid var(--c-input-border);
   background: var(--c-input);
   color: var(--c-text-title);
-  font-size: calc(13.5px*var(--app-text-scale,1));
+  font-size: calc(var(--type-help)*var(--app-text-scale,1));
   outline: none;
   transition: border-color 0.2s;
 }
+/* 設定和彈窗裡的輸入框跟下拉一樣高；自己寫了高度的照自己的 */
+:is(.settings-inner, .modal-overlay) .ui-input:not(textarea, .ui-input-inline, [class*=" h-"]) { min-height: var(--tap); }
 .ui-input:focus { border-color: var(--c-icon-active); }
 .ui-input::placeholder { color: var(--c-icon); }
 .ui-input-inline { border: none; padding: 0; background: transparent; }
@@ -1114,7 +1105,7 @@ input[type="checkbox"].float-check.float-check:checked {
   border: 1px solid var(--c-input-border);
   background: var(--c-input);
   color: var(--c-text-title);
-  font-size: calc(12.6px*var(--app-text-scale,1));
+  font-size: calc(var(--type-help)*var(--app-text-scale,1));
   line-height: 1.5;
   resize: vertical;
   outline: none;
@@ -1126,6 +1117,7 @@ input[type="checkbox"].float-check.float-check:checked {
 
 .ui-select {
   width: 100%;
+  min-height: var(--tap);
   padding: 10px 14px;
   border-radius: var(--ui-radius);
   border: 1px solid var(--c-input-border);
@@ -1146,6 +1138,8 @@ input[type="checkbox"].float-check.float-check:checked {
   border-radius: 4px;
   font-size: calc(var(--text-tag) * var(--app-text-scale, 1));
   font-weight: var(--float-weight, 400);
+  line-height: var(--text-tag-line);
+  letter-spacing: var(--text-tag-track);
   background: var(--c-page-body-bg);
   color: var(--c-icon);
 }
@@ -1499,8 +1493,8 @@ input[type="checkbox"].float-check.float-check:checked {
   font-size: calc(var(--text-section) * var(--app-text-scale, 1));
   font-style: normal;
   font-weight: var(--float-weight, 400);
-  letter-spacing: 0.035em;
-  line-height: 1.35;
+  letter-spacing: var(--text-section-track);
+  line-height: var(--text-section-line);
 }
 
 .settings-menu-section-title::before,
@@ -2955,6 +2949,8 @@ button.quick-action-select-shell > span {
   text-wrap-style: balance;
   font-size: calc(var(--text-row) * var(--app-text-scale, 1));
   font-weight: var(--float-weight, 400);
+  line-height: var(--text-row-line);
+  letter-spacing: var(--text-row-track);
   color: var(--c-text-title);
   display: block;
 }
@@ -3005,7 +3001,7 @@ button.quick-action-select-shell > span {
   width: 100%;
   max-width: 420px;
   margin-top: 12px;
-  padding: 10px 8px 10px 14px;
+  padding: 10px 0 10px 14px;
   border-radius: 16px;
   border: 1px solid color-mix(in srgb, var(--c-card-border) 60%, transparent);
   background: var(--c-card);
@@ -3022,11 +3018,8 @@ button.quick-action-select-shell > span {
   align-items: center;
   flex-shrink: 0;
 }
-.mem-embed-hint-btn {
-  min-height: 44px;
-  padding: 0 14px;
-}
 .mem-embed-hint-close {
+  margin-right: -3px; /* 圖示離邊跟左邊的字一樣遠 */
   display: grid;
   place-items: center;
   width: 44px;
@@ -3452,13 +3445,11 @@ button.quick-action-select-shell > span {
 .data-management-menu .data-image-range-button {
   width: 100%;
   min-width: 0;
-  min-height: 44px;
-  padding: 9px 6px;
   white-space: nowrap;
 }
 
 /* 資料管理頁的按鈕（全選、輕量、掃描佔用、清理選中模組…）至少 44px 高 */
-.data-management-menu .ui-btn { min-height: var(--btn-large); }
+.data-management-menu .ui-btn:not(.ui-btn-small) { min-height: var(--btn-large); }
 
 .data-management-menu .ui-toggle:disabled {
   opacity: 0.45;
@@ -4208,7 +4199,7 @@ button.quick-action-select-shell > span {
   border-radius: 9px;
   background: color-mix(in srgb, var(--c-page-body-bg) 60%, var(--c-panel));
   color: var(--ink);
-  font-size: calc(12.6px*var(--app-text-scale,1));
+  font-size: calc(var(--type-help)*var(--app-text-scale,1));
   outline: none;
 }
 .cw-link-input:focus { border-color: var(--thread); }
@@ -4254,7 +4245,7 @@ button.quick-action-select-shell > span {
   border-radius: 9px;
   background: color-mix(in srgb, var(--c-page-body-bg) 60%, var(--c-panel));
   color: var(--ink);
-  font-size: calc(12.6px*var(--app-text-scale,1));
+  font-size: calc(var(--type-help)*var(--app-text-scale,1));
   line-height: 1.55;
   outline: none;
 }
@@ -4268,7 +4259,6 @@ button.quick-action-select-shell > span {
 .appearance-menu-item-label {
   font-size: calc(var(--type-body) * var(--app-text-scale, 1));
   font-weight: var(--float-weight, 400);
-  line-height: 1.3;
 }
 
 .menu-desc {
@@ -4277,9 +4267,13 @@ button.quick-action-select-shell > span {
   font-weight: var(--float-weight, 400);
   color: var(--c-text);
   line-height: var(--text-hint-line);
+  letter-spacing: var(--text-hint-track);
   margin-top: 2px;
   display: block;
 }
+
+/* 列裡的下拉：看起來只有字，按得到整列的高度 */
+.menu-right select:not(.ui-select) { min-height: var(--tap); font-size: calc(var(--text-hint) * var(--app-text-scale, 1)); }
 
 .menu-right {
   display: flex;
@@ -4312,7 +4306,8 @@ button.quick-action-select-shell > span {
   padding: 8px 4px 0;
   font-size: calc(var(--text-hint) * var(--app-text-scale, 1));
   color: var(--c-text);
-  line-height: 1.4;
+  line-height: var(--text-hint-line);
+  letter-spacing: var(--text-hint-track);
 }
 
 /* ── 全域性聊天資訊 → 提示音 ── */
@@ -4744,7 +4739,8 @@ button.quick-action-select-shell > span {
   border: 0;
   background: transparent;
   cursor: pointer;
-  font-size: calc(var(--type-help) * var(--app-text-scale, 1));
+  font-size: calc(var(--text-row) * var(--app-text-scale, 1));
+  line-height: var(--text-row-line);
   font-weight: var(--float-weight, 400);
   color: var(--c-text-title);
 }
@@ -5110,7 +5106,7 @@ button.quick-action-select-shell > span {
   align-items: center;
   gap: 8px;
   cursor: pointer;
-  font-size: calc(11.7px*var(--app-text-scale,1));
+  font-size: calc(var(--type-help)*var(--app-text-scale,1));
   color: var(--c-text);
 }
 .ui-color-input input[type="color"] {
@@ -5522,7 +5518,7 @@ button.quick-action-select-shell > span {
   --log-role-bg: rgba(0,122,255,0.1);
 }
 .api-log-marker {
-  font-size: calc(8.1px*var(--app-text-scale,1));
+  font-size: calc(var(--type-note)*var(--app-text-scale,1));
   color: var(--c-icon);
   border-radius: 3px;
   padding: 1px 5px;
@@ -5595,8 +5591,6 @@ button.quick-action-select-shell > span {
 .mem-picker-chips .ui-chip[data-selected] { color: var(--c-text-title); border-color: var(--c-icon-active); background: var(--ui-press); }
 .mem-picker-chips .ui-avatar { flex: none; color: var(--c-text-title); background: color-mix(in srgb,var(--ui-sky) 22%,var(--c-panel)); }
 .mem-picker-action { display: grid; margin: 20px 0; }
-.mem-picker-action .ui-chip { justify-content: center; min-height: 44px; font-size: calc(var(--text-button) * var(--app-text-scale, 1)); border: 1px solid var(--ui-hairline); }
-.mem-picker-action .ui-chip[data-selected] { background: var(--c-icon-active); color: var(--c-panel); }
 
 .mem-picker-footer {
   display: flex;
@@ -5847,7 +5841,7 @@ button.quick-action-select-shell > span {
   border-radius: 999px;
   background: color-mix(in srgb, var(--c-text) 12%, transparent);
   color: var(--c-text);
-  font-size: calc(8.5px*var(--app-text-scale,1));
+  font-size: calc(var(--type-note)*var(--app-text-scale,1));
   font-weight: var(--float-weight, 400);
   letter-spacing: 0.08em;
 }
@@ -5905,12 +5899,11 @@ button.quick-action-select-shell > span {
   flex-direction: column;
   justify-content: center;
   gap: 1px;
-  line-height: 1.2;
 }
 
 .mem-tier-nums {
   font-size: calc(var(--type-note) * var(--app-text-scale, 1));
-  opacity: 0.65;
+  opacity: 0.8;
 }
 
 /* 記憶庫：「立即整理」卡片（長期／核心分頁頂端） */
@@ -6270,7 +6263,7 @@ button.quick-action-select-shell > span {
 .mem-edit-textarea {
   min-height: 220px;
   resize: none;
-  font-size: calc(14px*var(--app-text-scale,1));
+  font-size: calc(var(--type-body)*var(--app-text-scale,1));
   line-height: 1.7;
 }
 
@@ -6329,7 +6322,7 @@ button.quick-action-select-shell > span {
 }
 
 .mem-tl-card-count {
-  font-size: calc(8.1px*var(--app-text-scale,1));
+  font-size: calc(var(--type-note)*var(--app-text-scale,1));
   color: var(--c-text);
   letter-spacing: 0.5px;
   opacity: 0.55;
@@ -6405,14 +6398,14 @@ button.quick-action-select-shell > span {
 }
 
 .mem-tl-bubble-name {
-  font-size: calc(9px*var(--app-text-scale,1));
+  font-size: calc(var(--type-note)*var(--app-text-scale,1));
   color: var(--c-icon-active);
   margin-bottom: 2px;
   letter-spacing: 0.3px;
 }
 
 .mem-tl-bubble-group {
-  font-size: calc(8.1px*var(--app-text-scale,1));
+  font-size: calc(var(--type-note)*var(--app-text-scale,1));
   color: var(--c-icon-violet);
   margin-left: 4px;
 }
@@ -6472,7 +6465,7 @@ button.quick-action-select-shell > span {
 }
 
 .mem-tl-bubble-ts {
-  font-size: calc(8.1px*var(--app-text-scale,1));
+  font-size: calc(var(--type-note)*var(--app-text-scale,1));
   color: var(--c-icon);
   margin-top: 2px;
   opacity: 0.6;
@@ -6907,14 +6900,15 @@ button.quick-action-select-shell > span {
 .wb-select-bar { flex-wrap: wrap; }
 .wb-select-actions { display: flex; flex: 1 0 100%; gap: 8px; margin-left: -8px; }
 .wb-select-actions .mem-select-btn { flex: 1; }
-/* 世界書分組那一列右邊的小圖示 */
-.wb-group-tool { position: relative; display: inline-flex; flex: none; align-items: center; justify-content: center; width: 34px; min-height: 44px; padding: 0; border: 0; background: none; color: var(--c-icon); cursor: pointer; }
-/* 書數、⋯、多選、開關之間看起來一樣寬；按得到的範圍往空的那邊撐到 44px，不疊到隔壁 */
-.wb-group-tool::after { position: absolute; inset: 0 -2px 0 -8px; content: ""; }
-.wb-group-tool + .wb-group-tool::after { inset: 0 -8px 0 -2px; }
-:not(.wb-group-tool) + .wb-group-tool, .wb-group-tool + :not(.wb-group-tool) { margin-left: 8px; }
+/* 世界書分組那一列：左邊箭頭和右邊開關（或最後一顆圖示）離邊一樣遠；「⋯」固定在開關左邊，少一顆多選也不會跑位 */
+.wb-group-head { display: flex; align-items: center; min-height: 44px; padding-inline: 10px 14px; }
+.wb-group-head:has(> .wb-group-tool:last-child) { padding-right: 0; }
+.wb-group-head > button:first-child { padding-bottom: 2px; } /* 字身偏低，補回正中間 */
+.wb-group-count { flex: none; color: var(--c-text); font-size: calc(var(--text-hint) * var(--app-text-scale, 1)); line-height: var(--text-hint-line); letter-spacing: var(--text-hint-track); }
+/* 右邊的小圖示：每顆 44px，一顆接一顆，按得到的範圍不疊也不漏 */
+.wb-group-tool { display: inline-flex; flex: none; align-items: center; justify-content: center; width: var(--tap); min-height: var(--tap); padding: 0; border: 0; background: none; color: var(--c-icon); cursor: pointer; }
+.wb-group-tool + span { margin-left: 6px; }
 /* 沒有開關的那一列（未分組）：圖示右緣跟上面開關的右緣切齊 */
-.wb-group-tool:last-child { margin-right: -6.5px; }
 /* 很窄的手機：名字要看得到，這一組的多選收掉，用標題列那顆 */
 @media (max-width: 359px) { .wb-group-tool[data-pick] { display: none; } }
 .wb-group-chevron { flex: none; transition: rotate .18s; }

@@ -1861,10 +1861,10 @@ function CoupleChatWidget({ config, widgetId, onConfigChange, preview }: any) {
       {showSettings && createPortal(
         <ContentDialog title="悄悄話" confirmLabel="完成" cancelLabel="關閉" onConfirm={() => setShowSettings(false)} onCancel={() => setShowSettings(false)}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-            <span style={{ fontSize: "calc(14px*var(--app-text-scale,1))", color: "var(--c-text-title)" }}>仍然顯示</span>
+            <span style={{ fontSize: "calc(var(--type-body)*var(--app-text-scale,1))", color: "var(--c-text-title)" }}>仍然顯示</span>
             <Toggle checked={config?.alwaysShow === true} onChange={(v: boolean) => onConfigChange?.(widgetId, { ...config, alwaysShow: v })} />
           </div>
-          <p style={{ fontSize: "calc(12px*var(--app-text-scale,1))", color: "var(--c-text-secondary)", marginTop: 8 }}>
+          <p style={{ fontSize: "calc(var(--type-help)*var(--app-text-scale,1))", color: "var(--c-text-secondary)", marginTop: 8 }}>
             平常只在跟角色是曖昧、交往或伴侶時顯示；關係在「現實世界」的角色頁設定。點文字泡泡可以再打開這裡。
           </p>
         </ContentDialog>,

@@ -326,7 +326,7 @@ export function CheckPhoneTakeoutPage({ character, onBack }: CheckPhoneTakeoutPa
                     role="tab"
                     aria-selected={selectedCategory === category}
                     style={{
-                      fontSize: selectedCategory === category ? "16px" : "15px",
+                      fontSize: "var(--type-body)",
                       padding: "4px 8px"
                     }}
                   >
