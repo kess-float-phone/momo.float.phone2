@@ -17,8 +17,8 @@ let app = "開場";
 function read<T>(key: string): T | null {
   try { return JSON.parse(localStorage.getItem(key) ?? "null") as T | null; } catch { return null; }
 }
-function write(key: string, value: unknown): void {
-  try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* 空間滿了：少記一步，不影響使用 */ }
+function saveTrail(): void {
+  try { localStorage.setItem(TRAIL_KEY, JSON.stringify(trail)); } catch { /* 空間滿了：少記一步，不影響使用 */ }
 }
 
 /** 剛做了什麼。act 只能寫固定的字，禁止帶入任何內容。同一個 App 連續做同一件事只更新時間 */
@@ -30,7 +30,7 @@ export function noteStep(act: string): void {
     if (at - last.at < 1000) return;
     last.at = at;
   } else trail.steps = [...trail.steps, { at, app, act }].slice(-MAX_STEPS);
-  write(TRAIL_KEY, trail);
+  saveTrail();
 }
 
 export function noteApp(name: string): void {
@@ -48,13 +48,13 @@ export function loadCrashNotes(): CrashNote[] {
 export function startLastStop(): void {
   if (trail || typeof window === "undefined" || typeof document === "undefined") return;
   const before = read<Trail>(TRAIL_KEY), last = before?.open ? before.steps?.at(-1) : undefined;
-  if (before && last) write(CRASH_KEY, [{ at: last.at, startedAt: before.startedAt, steps: before.steps }, ...loadCrashNotes()].slice(0, MAX_CRASHES));
+  if (before && last) try { localStorage.setItem(CRASH_KEY, JSON.stringify([{ at: last.at, startedAt: before.startedAt, steps: before.steps }, ...loadCrashNotes()].slice(0, MAX_CRASHES))); } catch { /* 空間滿了：這次不留 */ }
   trail = { open: document.visibilityState !== "hidden", startedAt: Date.now(), steps: [{ at: Date.now(), app, act: "打開" }] };
-  write(TRAIL_KEY, trail);
+  saveTrail();
   const setOpen = (open: boolean) => {
     if (!trail || trail.open === open) return;
     trail.open = open;
-    write(TRAIL_KEY, trail);
+    saveTrail();
   };
   document.addEventListener("visibilitychange", () => setOpen(document.visibilityState !== "hidden"));
   window.addEventListener("pagehide", () => setOpen(false));
