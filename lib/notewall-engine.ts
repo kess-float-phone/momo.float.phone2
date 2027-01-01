@@ -1,5 +1,4 @@
 import { loadCharacters } from "./character-storage";
-import { forSharedScene } from "./memory-private-scale";
 import { nextPaint } from "./next-paint";
 import type { Character } from "./character-types";
 import { previewMessagesForApi, sendLLMRequest, ChatEngineError } from "./chat-engine";
@@ -7,8 +6,8 @@ import { assemblePromptPayload, type LLMMessage } from "./llm-prompt-assembler";
 import { loadBindingConfig, loadApiConfigs, loadPresets, loadWorldBooks, loadRegexes, resolveBinding, resolveUserIdentity } from "./settings-storage";
 import type { ApiConfig, PresetConfig, RegexConfig, WorldBookConfig } from "./settings-types";
 import { loadMemoryConfig } from "./memory-storage";
-import { retrieveCoreMemoriesForPrompt, retrieveMemoriesForPrompt } from "./memory-service";
-import { recallForPreview } from "./prompt-preview-recall";
+import { memoriesFor } from "./memory-access";
+import { recallForPreview, type RecallMemories } from "./prompt-preview-recall";
 import { formatCoreMemories, formatLongTermMemories } from "./memory-injector";
 import { prepareShortTermContext } from "./short-term-assembler";
 import { parseNoteWallActionContent, parseNoteWallReplyContent, type ParsedNoteWallAction, type ParsedNoteWallReply } from "./notewall-utils";
@@ -112,7 +111,7 @@ async function resolveNoteWallGeneration(
   appTags: string[],
   noteWallContext = "",
   hers: readonly string[] = [],
-  /** 提示詞檢視用不連線的那份 */ recall = retrieveMemoriesForPrompt,
+  /** 提示詞檢視用不連線的那份 */ recall?: RecallMemories,
 ): Promise<ResolvedNoteWallGeneration> {
   await nextPaint(); // 先讓「生成中」畫出來
   const character = loadCharacters().find(entry => entry.id === characterId);
@@ -148,8 +147,8 @@ async function resolveNoteWallGeneration(
 
   // 貼在牆上別人看得到：私下親密的不帶
   const [memories, coreMemories] = await Promise.all([
-    recall(character.id, prepared.wbActivationContext, memConfig, { events: prepared.recallEvents }).then(forSharedScene).catch(() => []),
-    retrieveCoreMemoriesForPrompt(character.id, memConfig).then(forSharedScene).catch(() => []),
+    memoriesFor(true, recall).recall(character.id, prepared.wbActivationContext, memConfig, { events: prepared.recallEvents }).catch(() => []),
+    memoriesFor(true).core(character.id, memConfig).catch(() => []),
   ]);
 
   const messages = assemblePromptPayload({

@@ -14,6 +14,7 @@ import { useCharacterView } from "@/components/ui/use-character-view";
 import { NoOneHere } from "@/components/ui/no-one-here";
 import type { Character } from "@/lib/character-types";
 import type { MemoryEntry, MemoryConfig } from "@/lib/memory-types";
+import { BUILTIN, PROMPT_FIELD, clashing, matchPrompt, promptSay, restorePrompt, type PromptKind } from "@/lib/memory-prompts";
 import { DEFAULT_CORE_MEMORY_PROMPT, DEFAULT_MEMORY_CONFIG, DEFAULT_SUMMARIZATION_PROMPT, MEMORY_CATEGORIES, memoryCategoryLabel, isMemoryCategory, isShortTermSourceAllowed, type MemoryCategory } from "@/lib/memory-types";
 import { splitCoreEntries, coreVersionOf } from "@/lib/core-memory-versions";
 import { restoreCoreVersion } from "@/lib/core-memory-restore";
@@ -1005,6 +1006,28 @@ export function MemoryBankPage({
         setConfig(next);
         saveMemoryConfig(next);
         showNotice("核心記憶提示詞已恢復預設");
+    };
+
+    /** 自動換成新內建版之前的那份放回來 */
+    const handleRestorePrompt = (kind: PromptKind) => {
+        const next = restorePrompt(config, kind);
+        setConfig(next);
+        saveMemoryConfig(next);
+        if (kind === "core") setEditingCorePrompt(null); else setEditingPrompt(null);
+        showNotice("已換回原本那份，以後不會再自動換");
+    };
+    const promptNote = (kind: PromptKind) => {
+        const kept = config.promptBackup?.[kind], text = config[PROMPT_FIELD[kind]] || BUILTIN[kind], match = matchPrompt(kind, text), clash = match.kind === "now" ? [] : clashing(kind, text);
+        if (match.kind === "now" && !kept) return null;
+        return (
+            <SettingRow
+                label={match.kind === "now" ? "已經換成新的內建版" : "平常用的這份"}
+                desc={match.kind === "now" ? `你原本那份是舊的內建版${kept!.diff.length ? `，改過 ${kept!.diff.length} 句：${kept!.diff.join("／")}` : ""}，還留著` : promptSay(config, kind)}
+                note={clash.length ? <span className="menu-desc">這幾句跟現在的格式不合，整理時以後面附的新格式為準：{clash.join("／")}</span> : undefined}
+            >
+                {kept && match.kind === "now" ? <button type="button" className="ui-btn ui-btn-small ui-btn-outline" onClick={() => handleRestorePrompt(kind)}>換回原本那份</button> : null}
+            </SettingRow>
+        );
     };
 
     const createManualMemoryId = (type: MemoryEntry["type"]) => (
@@ -2492,6 +2515,7 @@ export function MemoryBankPage({
                             </div>
                         )}
                     </div>
+                    {promptNote("summary")}
                     <div className="px-4 pb-4 flex flex-col gap-3">
                         <textarea
                             value={currentPrompt}
@@ -2527,6 +2551,7 @@ export function MemoryBankPage({
                             </div>
                         )}
                     </div>
+                    {promptNote("core")}
                     <div className="px-4 pb-4 flex flex-col gap-3">
                         <textarea
                             value={currentCorePrompt}

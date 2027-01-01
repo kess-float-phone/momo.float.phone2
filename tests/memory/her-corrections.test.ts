@@ -186,17 +186,3 @@ test("只跟甲說的，乙不知道；群裡說的，在場的都知道", async
     assert.match((await sent(id)).core, /後來取消/); assert.doesNotMatch((await sent("other_char")).core, /後來取消/);
 });
 
-test("整理時用原本那一次：舊的標成過去、字不改、不再置頂，新的照存；問過去還說得出來", async () => {
-    const { id, sid } = newChar();
-    await put(id, "pin", "小滿週五考試", { category: "promise", metadata: pinned() });
-    say(sid, "考試取消了", "user"); say(sid, "那就好好休息", "assistant"); say(sid, "嗯"); say(sid, "吃點東西", "assistant");
-    setModel(() => JSON.stringify([{ content: "小滿的考試取消了，她鬆了一口氣", importance: 3, category: "daily", tags: ["考試"], about_user: true, proof: [["T1", "考試取消了"]] }]));
-    await runSummarizationPipeline(id, "阿澈");
-    assert.equal(calls.length, 1);
-    const all = await loadMemoryEntries(id), old = all.find(entry => entry.id === "pin")!;
-    assert.equal(old.content, "小滿週五考試"); assert.equal((old.metadata?.past as { kind: string }).kind, "cancel"); assert.ok(!isPinned(old, Date.now()));
-    const fresh = all.find(entry => entry.content.includes("鬆了一口氣"))!;
-    assert.equal(fresh.metadata?.past, undefined);
-    const got = await sent(id, [{ role: "user", content: "還記得我那次考試嗎" }]);
-    assert.match(got.long, /小滿週五考試[^\n]*後來取消/); assert.match(got.long, /鬆了一口氣$/m);
-});

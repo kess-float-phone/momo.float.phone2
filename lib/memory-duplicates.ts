@@ -9,7 +9,7 @@ import { newDetails, repeatClash, upcomingDays, type RepeatNames, type RepeatSid
 import { hopeStateOf, isPinned, unresolvedStateOf } from "./memory-rooms";
 import { detailsClash, saysDifferentThing } from "./memory-same-thing";
 import { DUPLICATE_SIMILARITY, MEMORY_ITEM_MAX_CHARS, normalizeForDedup } from "./memory-scoring";
-import { AGREED, conflictWith, sharedLength } from "./memory-stance";
+import { AGREED, sharedLength } from "./memory-stance";
 import { isNearDuplicateText } from "./memory-text-dedupe";
 import type { MemoryEntry } from "./memory-types";
 
@@ -119,9 +119,7 @@ function differs(a: Side, b: Side, { names, timeZone }: DuplicateContext): boole
         if (isAnotherTime(event(x), a.day, y, timeZone) || isAnotherTime(event(y), b.day, x, timeZone)) return true;
     }
     if (RETURNED.test(a.content) !== RETURNED.test(b.content)) return true;
-    if (repeatClash(a, b, names) || repeatClash(b, a, names) || detailsClash(a.content, b.content)) return true;
-    const people = { user: names.user, she: names.she };
-    return conflictWith(a.content, { text: b.content, speaker: "him" }, people) !== "" || conflictWith(b.content, { text: a.content, speaker: "him" }, people) !== "";
+    return repeatClash(a, b, names) || repeatClash(b, a, names) || detailsClash(a.content, b.content);
 }
 
 /** 看起來在講同一件事（還沒看有沒有對不上）。shared 是兩條有幾個字詞一樣，先擋掉差很多的 */

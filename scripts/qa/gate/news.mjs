@@ -31,8 +31,11 @@ export const VERSION = /^[\d.-]{1,20}$/;
 const SEGMENTS = /^\d+(?:[.-]\d+)*$/;
 const realDate = date => typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(Date.parse(date)) && new Date(date).toISOString().startsWith(date);
 const entries = text => { try { const list = JSON.parse(text || "[]"); return Array.isArray(list) ? list : null; } catch { return null; } };
-/** App 實際顯示的那幾行（同 readWhatsNew：去空行、每行 80 字、最多六行），再拿掉空白好比對 */
-const shown = entry => (Array.isArray(entry?.lines) ? entry.lines : []).map(line => String(line).replace(/[\s\u200b-\u200d]+/g, "").slice(0, 80)).filter(Boolean).slice(0, 6);
+/** 空白和看不見的字（零寬空白之類） */
+const BLANK = /[\s\p{Default_Ignorable_Code_Point}\u2800]+/gu;
+/** App 畫面上看得到的字：先照 readWhatsNew 的順序（trim、去空行、每行 80 字、前六行），才拿掉看不見的字。
+ *  順序不能反：六行零寬空白在 App 裡照樣佔掉六行，第七行不會出現 */
+const shown = entry => (Array.isArray(entry?.lines) ? entry.lines : []).filter(line => typeof line === "string" && line.trim() !== "").map(line => line.trim().slice(0, 80)).slice(0, 6).map(line => line.replace(BLANK, "")).filter(Boolean);
 /** 更新內容檔哪裡不合格；合格回空字串。
  *  main 原有的版本要原順序留在最後面，這次多出來的只能排在它們前面（從第 1 版起）。舊版可以沒有日期，新版一定要有。 */
 export function broken(before, after) {
@@ -62,13 +65,19 @@ export function wrote(before, after) {
   const said = new Set(old.flatMap(shown));
   return list.length > old.length && shown(list[0]).some(line => !said.has(line));
 }
-/** PR 說明裡畫面上當內文的那幾行。照 Markdown 的結構讀：程式碼區塊、HTML、註解、引用都不算 */
+/** PR 說明的正文那幾行。只讀認得的 Markdown 結構：段落、標題、清單裡的一般字、粗體、斜體、連結。
+ *  其他（圖片替代文字、刪除線、程式碼、引用、HTML）一律不讀；句子中間的留一個記號，免得前後接成別的意思 */
+const BLOCKS = new Set(["paragraph", "heading", "text"]), INLINE = new Set(["text", "escape", "strong", "em", "link"]);
 function prose(body) {
-  const inline = tokens => tokens.map(token => token.type === "html" ? "" : token.type === "br" ? "\n" : token.type === "codespan" ? token.raw.replace(/\n/g, " ") : token.tokens ? inline(token.tokens) : token.text ?? token.raw).join("");
+  const inline = tokens => tokens.map(token => {
+    if (token.type === "br") return "\n";
+    if (token.type === "html" && /^<!--[\s\S]*-->\s*$/.test(token.raw)) return ""; // 看不見的註解
+    if (!INLINE.has(token.type)) return "\uFFFC";
+    return token.tokens ? inline(token.tokens) : token.text;
+  }).join("");
   const blocks = tokens => tokens.flatMap(token => {
     if (token.type === "list") return token.items.flatMap(item => blocks(item.tokens));
-    if (!["paragraph", "text", "heading"].includes(token.type)) return [];
-    return inline(token.tokens ?? []).replace(/<!--[\s\S]*?(?:-->|$)/g, "").split("\n");
+    return BLOCKS.has(token.type) ? inline(token.tokens ?? []).split("\n") : [];
   });
   return blocks(marked.lexer(body.replace(/\r\n?/g, "\n")));
 }
@@ -81,7 +90,7 @@ export function excused(body) {
   const label = new RegExp(`^\\s*${SEEN}\\s*[：:](.*)$`);
   const value = prose(body ?? "").map(line => line.match(label)?.[1]).find(found => found !== undefined)?.trim() ?? "";
   const found = value.match(/^無\s*(?:[（(](.*)[）)]\s*[。.]?|[，,：:](.*))$/), text = found?.[1] ?? found?.[2] ?? "";
-  const reason = text.replace(/[^\p{L}\p{N}]/gu, "");
+  const reason = text.replace(BLANK, "").replace(/[^\p{L}\p{N}]/gu, "");
   return balanced(text) && [...reason].length >= 2 && !PLACEHOLDER.test(reason);
 }
 export async function verdict({ files, before, after, readBody }) {

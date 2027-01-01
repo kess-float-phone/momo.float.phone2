@@ -14,7 +14,7 @@ export type Retries = { items: Array<{ code: string; item: UnprovenMemory; codes
 
 /** first：這批聊天有幾則，原話的代號接在後面 */
 export function pickRetries(characterId: string, entries: readonly MemoryEntry[], first: number, { userName, characterName, timeZone }: { userName: string; characterName: string; timeZone: string }): Retries {
-  const waiting = loadUnproven(characterId).filter(item => !item.tries && sourceIds(item.entry).length > 0).slice(-MAX_RETRY);
+  const waiting = loadUnproven(characterId).filter(item => !item.again && sourceIds(item.entry).length > 0).slice(-MAX_RETRY);
   const out: Retries = { items: [], lines: [], first };
   if (!waiting.length) return out;
   const session = loadChatSessions().find(item => !item.isGroup && item.contactId === characterId);
@@ -47,7 +47,7 @@ export function retrySection({ items, lines, first }: Retries): string {
   return `
 
 【上次沒存進去的】
-下面 [R] 開頭的幾條，上次寫的跟原話對不上，所以沒有存。照後面的原話各重寫一次，跟其他記憶放在同一個陣列，多附一個欄位 retry 填代號；about_user 和 proof 照樣要填。原話撐不起來的，就不要寫那一條。
+下面 [R] 開頭的幾條，上次寫的跟原話對不上，所以沒有存。照後面的原話各重寫一次，跟其他記憶放在同一個陣列，多附一個欄位 retry 填代號，proof 照樣要填。裡面寫了好幾件不相干的事，就拆成好幾條，都填同一個 retry，禁止漏掉任何一件。原話撐不起來的，就不要寫那一條。
 ${items.map(({ code, item, codes }) => `[${code}] ${item.entry.content.replace(/\s*\n\s*/g, " ")}（沒存的原因：${item.reason}；看 ${codes.join("、")}）`).join("\n")}
 原話：
 ${lines.map((line, i) => `[${proofCode(first + i)}] ${line.content.replace(/\s*\n\s*/g, " ")}`).join("\n")}`;

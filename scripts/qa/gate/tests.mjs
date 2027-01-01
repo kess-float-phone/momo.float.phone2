@@ -4,8 +4,9 @@
 // 失敗、被跳過、一條都沒有、跑到一半就結束、時區沒生效、少了哪個檔，都算不通過。
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const testFiles = (dir = "tests") => fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry =>
@@ -56,8 +57,8 @@ export function runPart({ zone, files, cwd = process.cwd() }) {
   const env = { ...process.env, TZ: zone };
   delete env.NODE_TEST_CONTEXT; // 測試裡面再開測試時，不拿掉就不會真的跑
   const actual = spawnSync(process.execPath, ["-p", "Intl.DateTimeFormat().resolvedOptions().timeZone"], { env, encoding: "utf8" }).stdout.trim();
-  const log = path.join(fs.mkdtempSync(path.join(process.env.RUNNER_TEMP ?? "/tmp", "gate-")), "log.jsonl");
-  const run = files.length ? spawnSync(process.execPath, ["--import", "tsx", "--test", `--test-reporter=${path.join(HERE, "reporter.mjs")}`, `--test-reporter-destination=${log}`, ...files], { env, cwd, stdio: ["ignore", "ignore", "inherit"] }) : { status: 1 };
+  const log = path.join(fs.mkdtempSync(path.join(process.env.RUNNER_TEMP ?? os.tmpdir(), "gate-")), "log.jsonl");
+  const run = files.length ? spawnSync(process.execPath, ["--import", "tsx", "--test", `--test-reporter=${pathToFileURL(path.join(HERE, "reporter.mjs"))}`, `--test-reporter-destination=${log}`, ...files], { env, cwd, stdio: ["ignore", "ignore", "inherit"] }) : { status: 1 };
   const results = (fs.existsSync(log) ? fs.readFileSync(log, "utf8") : "").split("\n").filter(Boolean).map(line => JSON.parse(line)).map(r => ({ ...r, file: posix(path.relative(cwd, r.file)), name: path.isAbsolute(r.name) ? posix(path.relative(cwd, r.name)) : r.name }));
   return { zone, actual, code: run.status ?? 1, files, results };
 }
