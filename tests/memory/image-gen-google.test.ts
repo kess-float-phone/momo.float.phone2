@@ -62,7 +62,7 @@ globalThis.fetch = (async (input: string, init: RequestInit) => {
 }) as typeof fetch;
 
 const preset = (over: Partial<OpenAiImagePreset> = {}): OpenAiImagePreset => ({
-    id: "one", name: "夏以晝", requestMode: "direct", apiKey: KEY, baseUrl: GOOGLE, model: "models/gemini-2.5-flash-image", size: "1024x1536", quality: "high", extraPrompt: "", ...over,
+    id: "one", name: "陸聞川", requestMode: "direct", apiKey: KEY, baseUrl: GOOGLE, model: "models/gemini-2.5-flash-image", size: "1024x1536", quality: "high", extraPrompt: "", ...over,
 });
 const use = (over: Partial<OpenAiImagePreset> = {}) => saveImageGenerationSettings({ ...loadImageGenerationSettings(), openaiPresets: [preset(over)], activeOpenAiPresetId: "one" });
 const draw = (useReferenceImage = true) => generateImageFromConfiguredApi({ description: "窗邊的貓", characterId: "c_a", appId: "chat", useReferenceImage });
@@ -164,7 +164,7 @@ test("尺寸對應比例：三種選項、auto 不送、其他寫法取最接近
 
 test("404：帶圖說不支援參考圖，不帶圖才說 Base URL；不重送、不偷換", async () => {
     respond = () => new Response("", { status: 404 });
-    const noReference = "「OpenAI · 夏以晝」生圖失敗：這個服務不支援參考圖，到「影像生成 API」換一組支援的，或關掉這個角色的參考圖（404）";
+    const noReference = "「OpenAI · 陸聞川」生圖失敗：這個服務不支援參考圖，到「影像生成 API」換一組支援的，或關掉這個角色的參考圖（404）";
     for (const mode of ["direct", "server"] as const) {
         corsBlocked = mode === "server";
         calls = [];
@@ -180,7 +180,7 @@ test("404：帶圖說不支援參考圖，不帶圖才說 Base URL；不重送�
         corsBlocked = mode === "server";
         calls = [];
         use({ requestMode: mode });
-        assert.equal(await say(() => draw(reference)), "「OpenAI · 夏以晝」生圖失敗：找不到這個模型，到「影像生成 API」檢查模型名稱（404）");
+        assert.equal(await say(() => draw(reference)), "「OpenAI · 陸聞川」生圖失敗：找不到這個模型，到「影像生成 API」檢查模型名稱（404）");
         assert.equal(calls.length, 1);
     }
     corsBlocked = false;
@@ -216,7 +216,7 @@ test("沒有給圖的回應：審查擋下、只有草圖、只有文字，各�
 test("Imagen 不收參考圖：先說清楚，不送出去", async () => {
     for (const mode of ["direct", "server"] as const) {
         use({ requestMode: mode, model: "models/imagen-4.0-generate-001" });
-        assert.equal(await say(() => draw()), "「OpenAI · 夏以晝」生圖失敗：「imagen-4.0-generate-001」不收參考圖，到「影像生成 API」換成 Gemini 的生圖模型，或關掉這個角色的參考圖");
+        assert.equal(await say(() => draw()), "「OpenAI · 陸聞川」生圖失敗：「imagen-4.0-generate-001」不收參考圖，到「影像生成 API」換成 Gemini 的生圖模型，或關掉這個角色的參考圖");
     }
     assert.equal(calls.length, 0);
 });

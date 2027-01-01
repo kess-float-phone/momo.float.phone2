@@ -12,7 +12,7 @@ const settings = {
     same: ch({ worldView: "same" }),
     far: ch({ worldView: "same_far" }),
     sameNo: ch({ worldView: "same", meetMode: "no" }),
-    parallel: ch({ worldView: "parallel", virtualName: "衛島", city: "上海" }),
+    parallel: ch({ worldView: "parallel", virtualName: "潮島", city: "上海" }),
     fiction: ch({ worldView: "aware_fiction" }),
     self: ch({ worldView: "ai_self" }),
     special: ch({ worldView: "parallel", meetMode: "special" }),
@@ -35,6 +35,6 @@ test("提示詞：不發轉帳紅包代付、不提共用帳戶密碼，改用�
   for (const k of ["禁止傳轉帳、紅包、代付請求", "密碼", "約定"]) assert.ok(line.includes(k), k);
 });
 
-test("虛構地名（衛島）認不出國家就只顯示 $", () => {
-  assert.equal(currencyForPlace("衛島").symbol, "$");
+test("虛構地名（潮島）認不出國家就只顯示 $", () => {
+  assert.equal(currencyForPlace("潮島").symbol, "$");
 });

@@ -1,4 +1,4 @@
-// lib/style-texts.ts — 線下、夢境、劇情共用的寫法文字（Amber 定稿，字照抄）和給她看的一句說明。說明只放畫面，不送給模型。
+// lib/style-texts.ts — 線下、夢境、劇情共用的寫法文字（負責人定稿，字照抄）和給她看的一句說明。說明只放畫面，不送給模型。
 // 這個檔不引用別的檔：chat-offline-bridge、house-prose 互相間接引用，放在這裡誰先載入都讀得到。
 
 /** 線下【內心】【動作】【輕快對白】；夢境、劇情的同名選項用同一份 */
@@ -44,7 +44,7 @@ export const normalizeDreamStyle = (value: unknown): DreamStyle => (DREAM_STYLES
 
 /**
  * 選了哪種寫法：整包只放在每一輪的最後一則（世界書、角色卡都在前面，這一句離生成最近），「佔全文一半」也只在這裡講。
- * 字是 Amber 定稿，照抄。醒來只有他一個人、也不是夢了：動作不提對話，迷離不送。
+ * 字是負責人定稿，照抄。醒來只有他一個人、也不是夢了：動作不提對話，迷離不送。
  */
 export const DREAM_STYLE_FOCUS: Record<DreamStyle, string> = {
   inner: `- **內心**：${DREAM_INNER_TEXT}`,

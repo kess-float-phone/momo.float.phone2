@@ -27,7 +27,7 @@ const entry = (over: Partial<WorldBookEntry>): WorldBookEntry => ({ uid: Math.ra
 const NAMES = { char: "阿澈", user: "小滿" }, ALL = ["private", "proactive", "group", "offline", "other_apps", "memory"] as WorldBookEntry["scenes"];
 let id = "", sid = "";
 beforeEach(() => {
-  ({ id, sid } = newChar({ persona: "艦長" }));
+  ({ id, sid } = newChar({ persona: "站長" }));
   pushChatMessage({ sessionId: sid, role: "user", content: "今天去碼頭" } as never);
   setModel(() => "好");
 });

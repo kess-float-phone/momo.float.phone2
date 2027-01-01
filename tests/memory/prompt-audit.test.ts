@@ -215,7 +215,7 @@ test("劇情：角色卡、世界書、記憶都在；每輪提醒在最後；�
     assert.equal(count(text, CONST_WORLD), 1);
     assert.ok(text.includes("<memoryLongTerm>") && text.includes("【近期要記得】"));
     assert.ok(text.includes("<story_output_format>") && !text.includes("<chat_output_format>"));
-    // 劇情是一起寫的故事：只寫關係＋不是真的發生，不帶「能不能見面」（Amber 決定劇情裡可以見面）
+    // 劇情是一起寫的故事：只寫關係＋不是真的發生，不帶「能不能見面」（負責人決定劇情裡可以見面）
     assert.equal(count(text, "你們能不能見面："), 0);
     assert.equal(count(text, "你和小美的關係："), 1);
     assert.ok(text.includes("不是真的發生過的事"));

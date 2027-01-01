@@ -34,7 +34,7 @@ let n = 0;
 /** 每個測試一個新角色 */
 export function newChar(over: Record<string, unknown> = {}, cfg: Record<string, unknown> = {}) {
     const id = `z${++n}`, sid = `s${n}`;
-    const people = [{ ...createCharacter({ name: "阿澈", persona: "艦長", avatar: null, tags: [] } as never), id, ...over } as never];
+    const people = [{ ...createCharacter({ name: "阿澈", persona: "站長", avatar: null, tags: [] } as never), id, ...over } as never];
     // 當成早就在的角色：先直接寫進名單，主動功能才不會被當新來的全關
     kvSet("ai_phone_characters_v1", JSON.stringify(people)); saveCharacters(people);
     saveApiConfigs([{ id: "api1", name: "a", baseUrl: "http://llm.test/v1", apiKey: "k", defaultModel: "m" } as never]);

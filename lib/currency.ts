@@ -8,7 +8,7 @@ export type CurrencyInfo = { code: string; symbol: string; name: string };
 
 const C = (code: string, symbol: string, name: string): CurrencyInfo => ({ code, symbol, name });
 
-// Amber 決定（2026-12）：預設只顯示 $，不加 NT；真實國家（日本、中國…）才顯示當地符號
+// 負責人決定（2026-12）：預設只顯示 $，不加 NT；真實國家（日本、中國…）才顯示當地符號
 export const DEFAULT_CURRENCY: CurrencyInfo = C("TWD", "$", "新台幣");
 
 const EUR = C("EUR", "€", "歐元");
@@ -93,7 +93,7 @@ function currencyForCity(city: string): CurrencyInfo {
 }
 
 /**
- * 角色的幣別：照他「對外顯示的所在地」。有虛擬地名（如衛島）就看虛擬地名，認不出就是新台幣——
+ * 角色的幣別：照他「對外顯示的所在地」。有虛擬地名（如潮島）就看虛擬地名，認不出就是新台幣——
  * 背後填的真實城市只用來查天氣，不決定幣別；平行世界、知道自己是角色時也不看真實城市。
  * 沒設就是新台幣。
  */

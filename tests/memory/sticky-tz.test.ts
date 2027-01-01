@@ -1,4 +1,4 @@
-// 便利貼貼在最新訊息旁、「現在進行中的日程」照角色時區判斷（Amber 12/23 決定）
+// 便利貼貼在最新訊息旁、「現在進行中的日程」照角色時區判斷（負責人 12/23 決定）
 import "./helpers/env";
 import test, { before } from "node:test";
 import assert from "node:assert/strict";
