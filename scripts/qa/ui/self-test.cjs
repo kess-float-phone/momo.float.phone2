@@ -1,7 +1,7 @@
 // 驗收程式自己的考試：先拿故意做壞的畫面，證明每一條規則真的會擋；再拿正常的，證明不會亂擋。
 // 用跟正式驗收同一份 in-page.js、hands.cjs、flows.cjs，在真的瀏覽器裡跑。node scripts/qa/ui/self-test.cjs
 const fs = require("node:fs"), path = require("node:path");
-const ink = fs.readFileSync(path.join(__dirname, "in-page.js"), "utf8"), FLOWS = require("./flows.cjs"), { compareSchemes } = require("./ui-audit.cjs");
+const ink = fs.readFileSync(path.join(__dirname, "in-page.js"), "utf8"), FLOWS = require("./flows.cjs"), { compareSchemes, compareRoles } = require("./ui-audit.cjs");
 const CSS = `*{box-sizing:border-box}body{margin:0;font:15px/1.4 sans-serif;color:#222;background:#fff}button{font:inherit;border:0;background:none;padding:0}
   .row{display:flex;align-items:center;width:350px;margin:80px auto 0;min-height:44px;border-radius:22px;background:#eee;padding:0 14px}.row>b{flex:1;font-weight:400}
   .modal-footer{display:flex;gap:10px;margin:80px 20px}.modal-footer button{flex:1;height:44px;background:#eee}.tag{display:inline-block;margin:80px 20px;font-size:11px;padding:0 6px;border-radius:9px}
@@ -31,15 +31,54 @@ const RULES = [
   ["彈窗按鈕順序", `<div class="modal-footer"><button class="ui-btn-danger">刪除</button><button>取消</button></div>`, `<div class="modal-footer"><button>取消</button><button class="ui-btn-danger">刪除</button></div>`],
   ["亮色小標籤", `<span class="tag" style="background:#f0a020">群主</span><span class="tag" style="background:#4f9cf0">管理員</span>`, `<span class="tag" style="background:rgb(236 244 255/22%)">群主</span><span class="tag" style="background:#f0a020">3</span>`],
 ];
+// ── 混搭字型：明體、黑體、數字字型本來就混著用；拿錯中文那一套才擋。用正式的 tokens.css、art-fonts.css ──
+const STYLE = file => fs.readFileSync(path.join(__dirname, "..", "..", "..", "styles", file), "utf8").replace(/@import[^;]+;/g, "");
+const LOCAL = ["Float Serif Light TC", "Float Serif TC", "Float Sans Light TC", "Float Sans TC", "我的字"].map(n => `@font-face{font-family:"${n}";src:local("Arial")}`).join("");
+const DIGITS = '"Float Art Digits Light", "Float Art Digits"';
+const FONT_CSS = () => `${STYLE("tokens.css")}${STYLE("art-fonts.css")}${LOCAL}
+  :root{--float-serif:serif;--float-sans:sans-serif;--float-heading:serif;--float-body:sans-serif}
+  .menu-label{font-family:var(--float-art-serif);font-size:var(--text-row);line-height:var(--text-row-line);letter-spacing:var(--text-row-track);font-weight:400}
+  .menu-desc{font-family:var(--float-art-sans-light);font-size:var(--text-hint);line-height:var(--text-hint-line);letter-spacing:var(--text-hint-track);font-weight:400}
+  input{font-family:var(--float-art-sans-light);font-size:13px;letter-spacing:0;width:80px;height:30px;border:1px solid #999;border-radius:10px;padding:0}`;
+const ITEMS = (label = "", desc = "") => `<div><span class="menu-label" style='${label}'>聊天背景 3 張</span><br><span class="menu-desc" style='${desc}'>最近 5 張圖片</span><br><input class="num-field" value="3"></div>`;
+const shell = (inner, attrs = "", style = "") => `<div class="phone-shell" ${attrs} style='${style}'>${inner}</div>`;
+const portal = (inner, attrs = "", style = "") => `<div class="phone-shell" ${attrs}></div><div class="chat-room-wrapper" data-portal style='${style}'><div class="room-sheet">${inner}</div></div>`;
+const OWN_FONT = '--app-font-family:"我的字"';
 async function main() {
   const { chromium, devices } = require("playwright"), browser = await chromium.launch(process.env.UI_AUDIT_CHROME ? { executablePath: process.env.UI_AUDIT_CHROME } : {}), wrong = [];
   const check = (ok, text) => { console.log(`${ok ? "✔" : "✖"} ${text}`); if (!ok) wrong.push(text); };
   try {
     const context = await browser.newContext({ ...devices["iPhone 13"] }), page = await context.newPage(); let html = "";
     await context.addInitScript(ink);
-    await context.route("http://self.test/", route => route.fulfill({ contentType: "text/html", body: `<!doctype html><meta name="viewport" content="width=device-width"><style>${CSS}</style>${html}${LIVE}` }));
+    await context.route("http://self.test/", route => route.fulfill({ contentType: "text/html; charset=utf-8", body: `<!doctype html><meta name="viewport" content="width=device-width"><style>${CSS}</style>${html}${LIVE}` }));
     const show = async body => { html = body; await page.goto("http://self.test/"); }, said = async body => { await show(body); return (await page.evaluate(() => window.__ui.rules())).map(x => x.rule); };
     for (const [rule, bad, good] of RULES) { check((await said(bad)).includes(rule), `${rule}：壞的會擋`); check(!(await said(good)).includes(rule), `${rule}：正常的不擋`); }
+    // 字型：量到的跟標準比（ui-audit.cjs 的 compareRoles），只看字型、字級、粗細
+    const typed = async body => { await show(`<style>${FONT_CSS()}</style>${body}`); const row = { found: [], roles: (await page.evaluate(() => window.__ui.roles())).map(item => ({ ...item, combo: "390淺" })) }; compareRoles([row]); return { seen: row.roles.length, off: row.found.filter(hit => /字型|字級|粗細/.test(hit.value)).map(hit => `${hit.name} ${hit.value}`) }; };
+    const passes = async (text, body) => { const got = await typed(body); check(got.seen === 3 && !got.off.length, `${text}${got.off.length ? `：${got.off.join("｜")}` : ""}`); };
+    const blocks = async (text, body, want) => { const got = await typed(body); check(got.off.some(line => want.test(line)), text); };
+    await passes("字型 1：明體＋黑體＋數字字型混搭，通過", shell(ITEMS()));
+    await blocks("字型 2：數字字型一樣、後面的中文拿成黑體，擋下", shell(ITEMS('font-family:"Float Art Digits", "Float Sans TC"')), /清單主文字.*字型.*Float Sans TC/);
+    await blocks("字型 2：數字那一層拿掉，擋下", shell(ITEMS('font-family:"Float Serif Light TC"')), /清單主文字.*字型/);
+    await blocks("字型 3：說明拿成標題的明體，擋下", shell(ITEMS("", `font-family:${DIGITS}, "Float Serif TC"`)), /清單說明.*字型/);
+    await blocks("字型 3：明體拿錯粗細那一套（數字字型一樣），擋下", shell(ITEMS('font-family:"Float Art Digits Light", "Float Serif TC"')), /清單主文字.*字型.*Float Serif TC/);
+    await blocks("字型 3：字級錯，擋下", shell(ITEMS("font-size:19px")), /清單主文字.*字級/);
+    await blocks("字型 3：字重錯，擋下", shell(ITEMS("font-weight:700")), /清單主文字.*粗細/);
+    await passes("字型 4：自己上傳的字型，不誤判", shell(ITEMS(), 'data-custom-font="1"', OWN_FONT));
+    await passes("字型 4：字體模式選明體，不誤判", shell(ITEMS(), 'data-type-mode="serif"'));
+    await passes("字型 4：字體模式選黑體，不誤判", shell(ITEMS(), 'data-type-mode="sans"'));
+    await passes("字型 4：字重選 700，不誤判", shell(ITEMS(), 'data-font-weight="700"'));
+    for (const [where, mount, digits] of [["桌機（.phone-shell 裡）", shell, "Float Art Digits Light"], ["手機（body 底下）", portal, "Float Art Digits"]]) {
+      await passes(`字型 5：${where}正常混搭，通過`, mount(ITEMS()));
+      await blocks(`字型 5：${where}數字字型一樣、中文拿錯，擋下`, mount(ITEMS(`font-family:"${digits}", "Float Sans TC"`)), /清單主文字.*字型.*Float Sans TC/);
+      await passes(`字型 5：${where}自己的字型，不誤判`, mount(ITEMS(), 'data-custom-font="1"', OWN_FONT).replace('<div class="chat-room-wrapper"', `<style>body{${OWN_FONT};font-family:var(--app-font-family)}</style><div class="chat-room-wrapper"`));
+    }
+    // 聊天室在手機上的時間、系統訊息要跟桌機拿到同一套字
+    for (const [where, attrs] of [["預設", ""], ["字體模式明體", 'data-type-mode="serif"']]) {
+      const first = async body => { await show(`<style>${FONT_CSS()}</style>${body}`); return page.evaluate(() => getComputedStyle(document.querySelector(".chat-sys-msg")).getPropertyValue("--float-art-sans-light").replace(/\s/g, "").split(",").slice(0, 2).join()); };
+      const line = '<div class="chat-sys-msg">昨天</div>', desk = await first(shell(`<div class="chat-room-wrapper">${line}</div>`, attrs)), phone = await first(`${shell("", attrs)}<div class="chat-room-wrapper" data-portal>${line}</div>`);
+      check(Boolean(phone) && (attrs ? /SerifTC/.test(phone) && /SerifTC/.test(desk) : phone === desk), `聊天室系統訊息（${where}）：手機拿得到字型`);
+    }
     // 換深淺色：同一頁、同一份資料，東西要待在原地
     const swap = async css => { await show(`<style>@media (prefers-color-scheme:dark){${css}}</style><div class="card">${LINES.join("")}</div>`); await page.emulateMedia({ colorScheme: "light" }); const light = await page.evaluate(() => window.__ui.geometry()); await page.emulateMedia({ colorScheme: "dark" }); const dark = await page.evaluate(() => window.__ui.geometry()); await page.emulateMedia({ colorScheme: "light" }); return compareSchemes(light, dark); };
     check((await swap(".card{padding:16px 16px 16px 24px}")).length > 0, "深淺排版不同：深色多空 8px，會擋");

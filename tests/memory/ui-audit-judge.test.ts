@@ -89,3 +89,12 @@ test("兩張底圖的 App 位置跟著圖走，列給人看；折行不同照擋
   assert.equal(artShift("settings", hit("左右 +2.0")), false);
   assert.equal(artShift("vocab", { rule: "排版偏", value: "左右 +2.0" }), false);
 });
+
+test("介面驗收：從聊天點進「現實世界」的畫面照系統介面比，不拿聊天的彈窗當標準", () => {
+  const { styleGroup } = load("../../scripts/qa/ui/ui-audit.cjs");
+  assert.equal(styleGroup("realworld", "chat"), "system");
+  assert.equal(styleGroup("chat", "chat"), "own");
+  assert.equal(styleGroup("chat", "settings"), "own", "系統 App 裡點進聊天，照聊天自己比");
+  assert.equal(styleGroup(undefined, "settings"), "system", "讀不到開著哪個 App 就照走法的 App");
+  assert.equal(styleGroup(undefined, "gallery"), "");
+});

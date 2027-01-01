@@ -58,6 +58,9 @@ function plan() {
   return packs.filter((_, i) => i % parts === part - 1).flatMap(pack => pack.list);
 }
 
+/** 照畫面上實際開著的 App 決定跟誰比：聊天裡按一列會跳到「現實世界」，那一頁是系統介面，不跟聊天的彈窗比 */
+const styleGroup = (shown, app) => SYSTEM.includes(shown || app) ? "system" : app === "gallery" ? "" : "own";
+
 // ── 一個工人：開瀏覽器量分到的那幾頁 ──
 async function work(jobs, base, file) {
   const { chromium, devices } = require("playwright"), sharp = require(path.join(ROOT, "node_modules", "sharp")), { reply } = require("./mock-net.cjs");
@@ -163,8 +166,9 @@ async function work(jobs, base, file) {
           if (!await page.evaluate(n => window.__ui.scrollTo(n), i) && i) break;
           if (i) await page.waitForTimeout(110);
           if (process.env.UI_AUDIT_SHOTS) await snap(path.join(process.env.UI_AUDIT_SHOTS, `${job.app}-${job.set || "一般"}-${job.path.replace(/[/\s]/g, "_") || "首頁"}-${width}${scheme[0]}${i || ""}.jpg`));
-          if (!SYSTEM.includes(job.app) && job.app !== "gallery") (row.own ??= []).push(...(await page.evaluate(() => window.__ui.ownRoles())).map(item => ({ ...item, combo })));
-          if (SYSTEM.includes(job.app)) (row.roles ??= []).push(...(await page.evaluate(() => window.__ui.roles())).map(item => ({ ...item, combo })));
+          const group = styleGroup(await page.evaluate(() => document.querySelector(".phone-shell")?.dataset.activeApp), job.app);
+          if (group === "own") (row.own ??= []).push(...(await page.evaluate(() => window.__ui.ownRoles())).map(item => ({ ...item, combo })));
+          if (group === "system") (row.roles ??= []).push(...(await page.evaluate(() => window.__ui.roles())).map(item => ({ ...item, combo })));
           if (flag("roles")) continue;
           const look = async () => [...(await ink()).flatMap(judge), ...(await page.evaluate(() => window.__ui.rules())).map(x => ({ ...x, kind: "fail" }))];
           let hits = await look();
@@ -291,5 +295,5 @@ async function main() {
     if (flag("record")) require("./surfaces.cjs").record(rows); const { text, bad } = report(rows); fs.writeFileSync(path.join(OUT, "ui-audit.md"), text); fs.writeFileSync(path.join(OUT, "ui-audit.json"), JSON.stringify(rows)); console.log(flag("full") ? text : text.split("## 要人看")[0]); return bad ? 1 : 0;
   } finally { server?.kill(); if (placed) { fs.rmSync(PREVIEW, { recursive: true, force: true }); for (const [file, text] of kept) fs.writeFileSync(file, text); } }
 }
-module.exports = { compareOwn, reachable, compareSchemes, appsTouching, judge, measureInk, report, plan, LIMIT };
+module.exports = { styleGroup, compareRoles, compareOwn, reachable, compareSchemes, appsTouching, judge, measureInk, report, plan, LIMIT };
 if (require.main === module) (value("work") ? work(JSON.parse(fs.readFileSync(value("work"), "utf8")), value("url"), value("out")).then(() => 0) : main()).then(code => process.exit(code), error => { console.error(error); process.exit(2); });

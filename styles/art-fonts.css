@@ -36,12 +36,13 @@
   --float-art-serif-large: var(--app-font-family);
   --float-art-sans-light: var(--app-font-family);
 }
-/* 手機上聊天室掛在 body，拿不到上面的變數，彈窗和標題會退成系統黑體：補一份（聊天資訊在 chat-info-art.css 有自己的）。
+/* 手機上聊天室掛在 body，拿不到上面的變數，彈窗、標題、時間和系統訊息會退成系統黑體：補一份（聊天資訊在 chat-info-art.css 有自己的）。
    淺色照聊天其他彈窗用一般粗的明體，深色用細的；使用者選了別的字體就照她的 */
-.chat-room-wrapper :is(.room-sheet, .chat-custom-app-layer), .mascot-chat-session > .page-header {
+.chat-room-wrapper :is(.room-sheet, .chat-custom-app-layer, .chat-msg-time-line, .chat-sys-msg), .mascot-chat-session > .page-header {
   --float-art-serif: "Float Art Digits", "Float Serif TC", var(--float-serif);
   --float-art-sans-light: "Float Sans Light TC", "Float Sans TC", var(--float-sans);
 }
-[data-float-theme="dark"] :is(.chat-room-wrapper :is(.room-sheet, .chat-custom-app-layer), .mascot-chat-session > .page-header) { --float-art-serif: "Float Art Digits Light", "Float Serif Light TC", var(--float-serif); }
-html body:has(.phone-shell[data-type-mode="sans"]) :is(.chat-room-wrapper :is(.room-sheet, .chat-custom-app-layer), .mascot-chat-session > .page-header) { --float-art-serif: var(--float-sans); }
-html body:has(.phone-shell:is([data-custom-font], [data-font-weight="700"])) :is(.chat-room-wrapper :is(.room-sheet, .chat-custom-app-layer), .mascot-chat-session > .page-header) { --float-art-serif: inherit; --float-art-sans-light: inherit; }
+[data-float-theme="dark"] :is(.chat-room-wrapper :is(.room-sheet, .chat-custom-app-layer, .chat-msg-time-line, .chat-sys-msg), .mascot-chat-session > .page-header) { --float-art-serif: "Float Art Digits Light", "Float Serif Light TC", var(--float-serif); }
+html body:has(.phone-shell[data-type-mode="sans"]) :is(.chat-room-wrapper :is(.room-sheet, .chat-custom-app-layer, .chat-msg-time-line, .chat-sys-msg), .mascot-chat-session > .page-header) { --float-art-serif: var(--float-sans); }
+html body:has(.phone-shell[data-type-mode="serif"]) :is(.chat-room-wrapper :is(.room-sheet, .chat-custom-app-layer, .chat-msg-time-line, .chat-sys-msg), .mascot-chat-session > .page-header) { --float-art-sans-light: "Float Art Digits", "Float Serif TC", var(--float-serif); }
+html body:has(.phone-shell:is([data-custom-font], [data-font-weight="700"])) :is(.chat-room-wrapper :is(.room-sheet, .chat-custom-app-layer, .chat-msg-time-line, .chat-sys-msg), .mascot-chat-session > .page-header) { --float-art-serif: inherit; --float-art-sans-light: inherit; }
