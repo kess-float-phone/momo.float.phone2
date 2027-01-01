@@ -79,6 +79,7 @@
   "components/chat/global-chat-info-settings.tsx｜PageShell｜全域私聊狀態列": "chat/主頁/全域聊天資訊 私聊預設頭像、狀態/私聊狀態列 可從狀態列資源方案匯",
   "components/chat/global-chat-info-settings.tsx｜PageShell｜全域聊天資訊": "chat/主頁/全域聊天資訊 私聊預設頭像、狀態",
   "components/chat/wallet-panel.tsx｜PageShell｜餘額管理": "chat/主頁/實際餘額",
+  "components/chat/wallet-panel.tsx｜dialog｜modal-title": "chat/主頁/實際餘額/轉入",
   "components/chat/wallet-panel.tsx｜dialog｜新增銀行卡": "chat/主頁/實際餘額/新增卡",
   "components/chat/wallet-panel.tsx｜ConfirmDialog｜刪除這張銀行卡？": "chat/主頁/實際餘額/刪除",
   "components/real-world/self-profile-cards.tsx｜ConfirmDialog｜刪除這條語氣範本？": "chat/阿晴/更多/作息/刪除",
@@ -121,7 +122,7 @@
   "components/chat/chat-settings-panel.tsx｜PageShell｜自訂 CSS": "chat/阿晴/更多/自訂 CSS 樣式",
   "components/chat/chat-settings-panel.tsx｜PageShell｜查詢聊天記錄": "chat/三人群/更多/查詢聊天記錄",
   "components/chat/chat-settings-panel.tsx｜dialog｜設定頭像": "chat/阿晴/更多/設定頭像 我的頭像與對方頭像",
-  "components/chat/chat-settings-panel.tsx｜dialog｜自訂狀態列": "chat/阿晴/更多/原生狀態列/自訂狀態列",
+  "components/chat/chat-settings-panel.tsx｜dialog｜自訂狀態列": "chat/很長名字的角色小姐/更多/自訂狀態列",
   "components/chat/transfer-target-modal.tsx｜RoomSheet｜選擇收款人／取消": "chat/阿晴/更多/刪除好友",
   "components/chat/gift-picker-modal.tsx｜RoomSheet｜送出禮物／來自已到貨購物訂單": "chat/阿晴/更多功能/禮物",
   "components/chat/watch-together-view.tsx｜dialog｜一起看": "chat/阿晴/更多功能/一起看",
@@ -348,7 +349,7 @@
   "components/mascot/mascot-float.tsx｜dialog｜校準九宮格氣泡／關閉": "home/floats/開啟快捷操作",
   "components/quick-action-float.tsx｜dialog｜快捷操作": "home/floats/開啟快捷操作",
   "components/settings/crash-notes-sheet.tsx｜BottomSheet｜上次當掉前停在哪": "settings/關於與宣告/上次當掉前停在哪",
-  "components/chat/chat-settings-panel.tsx｜RowMenu｜匯入狀態列／匯出狀態列": "chat/阿晴/更多/原生狀態列/自訂狀態列/狀態列 的選單"
+  "components/chat/chat-settings-panel.tsx｜RowMenu｜匯入狀態列／匯出狀態列": "chat/很長名字的角色小姐/更多/自訂狀態列/狀態列 的選單"
  },
  "missing": [
   "components/phone-settings-app.tsx｜PageShell｜模型與 API",
@@ -380,7 +381,6 @@
   "components/chat/user-profile-panel.tsx｜ConfirmDialog｜清除自訂 CSS？",
   "components/chat/user-profile-panel.tsx｜ConfirmDialog｜清空呼叫記錄？",
   "components/chat/user-profile-panel.tsx｜ConfirmDialog｜確認刪除？",
-  "components/chat/wallet-panel.tsx｜dialog｜ts-16 text-[var(--c-text-title)]",
   "components/settings/all-days.tsx｜ConfirmDialog｜改成",
   "components/real-world/self-profile-cards.tsx｜ConfirmDialog｜要換成他剛寫的版本嗎？",
   "components/real-world/where-pages.tsx｜ConfirmDialog｜刪除隱藏地點「",
