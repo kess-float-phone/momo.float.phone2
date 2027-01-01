@@ -125,12 +125,6 @@
   transform: translateY(-3px) rotate(-0.4deg);
 }
 
-/* 在場：文章像雜誌內頁從書脊翻開 */
-.interview-article-open {
-  transform-origin: 0 50%;
-  animation: motion-magazine-open 520ms var(--ease-out);
-}
-
 /* 音樂：本來就有唱盤、唱臂和波形，只補清單按下的回饋 */
 .music-song,
 .music-playlist-card,
@@ -375,17 +369,11 @@
   to { opacity: 1; transform: none; }
 }
 
-@keyframes motion-magazine-open {
-  from { opacity: 0; transform: perspective(1600px) rotateY(-46deg); }
-  50% { opacity: 1; }
-  to { opacity: 1; transform: perspective(1600px) rotateY(0); }
-}
-
 /* 外觀可額外關閉共用進場與按壓動效。保留拖曳手勢、載入指示和媒體播放。 */
 .phone-shell[data-ui-motion="off"]:not([data-app="dwelling"]) :is(
   .folder-panel, .folder-overlay, .menu-group, .modal-sheet, .modal-dialog, .modal-overlay,
   .card-card, .card-featured, .card-hero, .motion-stack > *, .motion-added,
-  .reading-book-open, .cocreate-write-panel, .cocreate-reader-panel, .interview-article-open,
+  .reading-book-open, .cocreate-write-panel, .cocreate-reader-panel,
   .dream-writer, .story-meta-cover, .vns-strip, .vnc-shell, .mix-game, .shop-sheet,
   .shop-cart-drop, .rw-body > .rw-card, .rh-window, .rh-dialog, .app-market-sheet,
   .xhs-app .xhs-detail-page, .threads-reply, .cp-fullscreen-inner > .cp-desktop-view,
@@ -421,7 +409,6 @@
   .reading-book-open,
   .cocreate-write-panel,
   .cocreate-reader-panel,
-  .interview-article-open,
   .dream-writer,
   .story-meta-cover,
   .vns-strip,
@@ -499,15 +486,10 @@
   }
 }
 
-@keyframes open-bound-book {
-  0% { transform: perspective(900px) translateY(18px) scale(.88) rotateY(-55deg); opacity: .2; }
-  35% { transform: perspective(900px) translateY(-4px) scale(.97) rotateY(-28deg); opacity: 1; }
-  100% { transform: perspective(900px) translateY(0) scale(1) rotateY(0); }
-}
+/* 整本清單只淡入，不做 3D：篇數多時是很長的一整張 */
 @media (prefers-reduced-motion: no-preference) {
   .phone-shell:not([data-ui-motion="off"]) .diary-entry-list {
-    transform-origin: left center;
-    animation: open-bound-book .42s var(--ease-out);
+    animation: motion-page-up .28s var(--ease-out);
   }
 }
 
