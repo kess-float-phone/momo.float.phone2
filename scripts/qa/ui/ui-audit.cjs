@@ -46,7 +46,7 @@ function plan() {
   for (const id of ids) { if (!APPS[id]) throw new Error(`沒有這個 App：${id}`);
     for (const p of APPS[id].paths) jobs.push({ app: id, path: p, set: "" });
     for (const flow of FLOWS) if (flow.app === id) for (const [width, scheme] of COMBOS) jobs.push({ app: id, path: `${flow.name}（${width}${scheme === "dark" ? "深" : "淺"}）`, set: "", flow: FLOWS.indexOf(flow), shape: [width, scheme] });
-    if (id !== "chat" && id !== "gallery" && !APPS[id].flowsOnly) for (const set of Object.keys(SETS)) for (const p of [...SETS[set], ...(EXTRA[set]?.[id] ?? [])]) jobs.push({ app: id, path: p, set }); }
+    if (id !== "chat" && id !== "gallery") for (const set of Object.keys(SETS)) for (const p of [...SETS[set], ...(EXTRA[set]?.[id] ?? [])]) jobs.push({ app: id, path: p, set }); }
   const picked = value("only") ? jobs.filter(job => `${job.set} ${job.path}`.includes(value("only"))) : jobs, [part, parts] = (value("shard") ?? "1/1").split("/").map(Number);
   if (parts < 2) return picked;
   // 分幾台機器跑：同一個 App、同一份資料每 8 頁一包，輪流發
