@@ -1,6 +1,7 @@
 // lib/memory-storage.ts
 // IndexedDB persistence for long-term memory entries + short-term events + localStorage config.
 
+import { withReopened } from "./memory-state";
 import type { MemoryEntry, MemoryConfig } from "./memory-types";
 import {
     DEFAULT_CORE_MEMORY_PROMPT,
@@ -359,7 +360,7 @@ export async function loadMemoryEntries(characterId: string, options?: { strict?
             entries = allEntries.filter(entry => entry.characterId === characterId);
         }
         entries.sort(byCreatedAt);
-        return entries;
+        return withReopened(entries);
     } finally {
         db.close();
     }

@@ -40,7 +40,7 @@ export function closeEntry(entry: MemoryEntry, is: "done" | "cancelled", now: st
         ...entry,
         ...(entry.category === "promise" ? { category: "experience" as const } : {}),
         metadata: {
-            ...meta, state: { is, at: now, ...(by ? { by, category: entry.category, was: Object.fromEntries(["room", "roomFrom", "roomMovedAt", "hopeState", "pinDone", "eventAt", "timeSpan"].filter(key => meta[key] !== undefined).map(key => [key, meta[key]])) } : {}) } satisfies MemoryState, ...(by ? { closedBy: by } : {}), ...(eventAt ? { eventAt } : {}), ...(timeSpan ? { timeSpan } : {}),
+            ...meta, state: { is, at: now, ...(by ? { by } : {}), category: entry.category, was: Object.fromEntries(["room", "roomFrom", "roomMovedAt", "hopeState", "pinDone", "eventAt", "timeSpan"].filter(key => meta[key] !== undefined).map(key => [key, meta[key]])) } satisfies MemoryState, ...(by ? { closedBy: by } : {}), ...(eventAt ? { eventAt } : {}), ...(timeSpan ? { timeSpan } : {}),
             ...(meta.room === "hopes" ? { room: "bond", roomFrom: "hopes", roomMovedAt: now, hopeState: is === "done" ? "fulfilled" : "disappointed", ...(is === "done" ? { fulfilledAt: now } : { disappointedAt: now }) } : {}),
             ...(meta.pinnedUntil ? { pinDone: now } : {}),
         },
@@ -55,12 +55,36 @@ export const markHers = (entry: MemoryEntry, is: Exclude<StateName, "open">, now
 /** 一條裡寫了好幾件、只有一件變了，又分不開的：字不動，記下是哪一條說的 */
 export const markPartly = (entry: MemoryEntry, now: string, by: string): MemoryEntry => ({ ...entry, metadata: { ...(entry.metadata ?? {}), state: { is: "updated", at: now, by, partly: true } satisfies MemoryState } });
 
-/** 說它變了的那一條不在了（那句話收回了）：照原本的，當成沒變過 */
-export function reopen(entry: MemoryEntry, gone: ReadonlySet<string>): MemoryEntry | null {
-    const state = entry.metadata?.state as Partial<MemoryState> | undefined;
-    if (!state?.by || !gone.has(state.by)) return null;
-    const { state: _state, closedBy: _by, pinDone: _pin, ...metadata } = entry.metadata ?? {};
-    return { ...entry, metadata: { ...metadata, ...(state.was ?? {}) }, ...(state.category ? { category: state.category } : {}) };
+/** 說它變了的那一條不在了（那句話收回、刪掉了）：照原本的，當成沒變過 */
+export function reopen(entry: MemoryEntry, gone: (id: string) => boolean): MemoryEntry | null {
+    const meta = entry.metadata ?? {}, state = meta.state as Partial<MemoryState> | undefined;
+    // 換下來的那件事寫在 by 那條裡、這條只留其他的：整條還原
+    if (typeof meta.splitBy === "string" && gone(meta.splitBy) && typeof meta.splitFrom === "string" && meta.splitAt === meta.contentEditedAt) {
+        const { splitBy: _by, splitFrom, splitAt: _at, contentEditedAt: _edited, ...rest } = meta;
+        return { ...entry, content: splitFrom, embedding: undefined, ...(meta.splitWas as Partial<MemoryEntry> | undefined ?? {}), metadata: { ...rest, splitWas: undefined } };
+    }
+    if (!state?.by || !gone(state.by)) return null;
+    return { ...entry, metadata: before(meta, state), ...(state.category ? { category: state.category } : {}) };
+}
+const before = (meta: NonNullable<MemoryEntry["metadata"]>, state: Partial<MemoryState> | undefined) => {
+    const { state: _state, closedBy: _by, pinDone: _pin, fulfilledAt: _done, disappointedAt: _off, ...rest } = meta;
+    return { ...rest, ...(state?.was ?? {}) };
+};
+
+/** 讀出來的這一批裡，說它變了的那條已經不在的，一律當成沒變過。給的要是這個角色全部的記憶 */
+export function withReopened(entries: MemoryEntry[]): MemoryEntry[] {
+    const byOf = (entry: MemoryEntry) => (entry.metadata?.state as Partial<MemoryState> | undefined)?.by ?? entry.metadata?.splitBy;
+    if (!entries.some(byOf)) return entries;
+    const ids = new Set(entries.map(entry => entry.id));
+    return entries.map(entry => byOf(entry) ? reopen(entry, id => !ids.has(id)) ?? entry : entry);
+}
+
+/** 最近一次改寫完全是靠這幾則訊息：那幾則收回了，就換回改之前的那句和狀態，不問模型。不是這種情況回 null */
+export function undoChange(entry: MemoryEntry, gone: ReadonlySet<string>): MemoryEntry | null {
+    const meta = entry.metadata ?? {}, from = Array.isArray(meta.changedFrom) ? meta.changedFrom as string[] : [], state = meta.state as Partial<MemoryState> | undefined;
+    if (!from.length || typeof meta.correctedFrom !== "string" || !from.every(id => gone.has(id))) return null;
+    const { changedFrom: _from, correctedFrom, proofWas, corrections, ...rest } = before(meta, state) as Record<string, unknown>;
+    return { ...entry, content: correctedFrom as string, embedding: undefined, ...(state?.category ? { category: state.category } : {}), metadata: { ...rest, proof: proofWas, corrections: Array.isArray(corrections) ? corrections.slice(0, -1) : undefined } };
 }
 
 /** 她寫的、分不開的那條照原樣送，後面接現在怎樣了；模型寫的那條內容已經是新的，不用接。by：說它變了的那一條現在寫什麼 */

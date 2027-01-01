@@ -141,8 +141,8 @@ async function pickMemories(
     // 便利貼上的事跟核心記憶一起常駐，不占這裡的名額
     const now = Date.now();
     // 剛收回、還沒整理到的訊息牽涉到的記憶先不拿出來
-    const stored = (await loadEntriesForPrompt(characterId)).filter(entry => entry.type === "long_term" && !isClosed(entry));
-    const usable = withoutRetracted(stored, changedMessages(characterId), true);
+    const stored = (await loadEntriesForPrompt(characterId)).filter(entry => entry.type === "long_term");
+    const usable = withoutRetracted(stored, changedMessages(characterId), true).filter(entry => !isClosed(entry));
     const known = knownBy(usable, options?.asOf);
     // 他這幾天提過、她沒接的舊事先不拿出來；她自己說起就照常
     const loaded = options?.asOf === undefined ? withoutResting(characterId, known, { history: options?.history?.map(msg => ({ ...msg, role: speakerRole(msg as Parameters<typeof speakerRole>[0]) })), events: options?.events, text: currentContext }, now) : known;

@@ -7,6 +7,7 @@
 // - 動之前先留底（每角色一個鍵，最多 40 筆），記憶庫可以一筆一筆復原；她親手寫的、改過的記憶一律不動
 // 純函式＋備份讀寫。
 
+import { reopen, undoChange } from "./memory-state";
 import type { MemoryEntry } from "./memory-types";
 import type { ChangedMessage } from "./changed-messages";
 import { kvGet, kvSetAsync, registerDynamicPrefix } from "./kv-db";
@@ -81,12 +82,17 @@ export function withoutRetracted(entries: MemoryEntry[], changes: readonly Chang
     if (changes.length === 0) return entries;
     const gone = new Set(changes.filter(change => change.after === null).map(change => change.id));
     const changed = new Set(changes.map(change => change.id));
-    return entries.filter(entry => {
-        if (isUserMemory(entry)) return true;
+    const dropped = new Set<string>(), kept = entries.flatMap(entry => {
+        if (isUserMemory(entry)) return [entry];
         const ids = sourceIds(entry);
-        if (ids.some(id => gone.has(id))) return false;
-        return !forReply || !onlyFrom(entry, changed);
+        // 只有最近那次改寫是靠收回的那幾則：照改之前的用，不會連過敏、約定一起不見
+        const was = ids.some(id => gone.has(id)) ? undoChange(entry, gone) : undefined;
+        if (was) return [was];
+        if (was === null || (forReply && onlyFrom(entry, changed))) { dropped.add(entry.id); return []; }
+        return [entry];
     });
+    // 說「取消了」「好了」的那條先不用，被它換下來的就先照原本的
+    return dropped.size ? kept.map(entry => reopen(entry, id => dropped.has(id)) ?? entry) : kept;
 }
 
 export type RevisionTask = { change: ChangedMessage; entries: MemoryEntry[] };

@@ -16,7 +16,7 @@ import { userPronouns } from "./user-pronouns";
 import { addUnproven, asStory, checkFacts, isSafety, onlyFromStory, proofCode, proofSection, sameScript, saysNotToMention, markRetried, removeUnproven, type UnprovenMemory } from "./memory-proof";
 import type { MemoryEntry } from "./memory-types";
 import { isClosed, isDue, isWaiting } from "./memory-closure";
-import { closeEntry, isPlan, markHers, markOpen, markPartly, reopen, type MemoryState } from "./memory-state";
+import { closeEntry, isPlan, markHers, markOpen, markPartly, undoChange, type MemoryState } from "./memory-state";
 import { safetyThings } from "./core-safety";
 import { canon, sharesMatter } from "./memory-stance";
 import { herDirectLines, reworded } from "./memory-said";
@@ -660,7 +660,7 @@ async function summarizeChunk(
                         ...(item.tags.length ? { tags: Array.from(new Set([...(current.tags ?? []), ...item.tags])).slice(0, 8) } : {}),
                         metadata: {
                             ...meta,
-                            correctedFrom: currentContent(current), contentEditedAt: now, proof: storedProof(index),
+                            correctedFrom: currentContent(current), changedFrom: sources[index], proofWas: meta.proof, contentEditedAt: now, proof: storedProof(index),
                             ...(item.howKnown ? { howKnown: item.howKnown } : {}), ...(item.keep || meta.keep ? { keep: true } : {}),
                             ...(item.entities?.length ? { entities: item.entities } : {}),
                             ...(item.room && item.room !== meta.room && !(ending && item.room === "hopes") ? { room: item.room, roomFrom: meta.room, roomMovedAt: now, ...(item.room === "hopes" ? { hopeState: "active" } : {}), ...(item.room === "unresolved" ? { unresolvedState: "open" } : {}) } : {}),
@@ -685,13 +685,13 @@ async function summarizeChunk(
                     const [first, ...more] = left; left = [];
                     correctedRecords.push(buildCorrectedRecord(touched.get(entry.id) ?? entry, first.content, now, index));
                     replaced.add(entry.id);
-                    const keptAs = (base: MemoryEntry, one: typeof first): MemoryEntry => {
+                    const keptAs = (base: MemoryEntry, one: typeof first, again = false): MemoryEntry => {
                         const { pinnedUntil: _until, pinDone: _done, ...meta } = base.metadata ?? {};
                         return { ...base, content: one.content, embedding: undefined, updatedAt: now, ...(base.category === "promise" && !one.open ? { category: "daily" as const } : {}),
-                            metadata: { ...(one.open ? base.metadata : meta), contentEditedAt: now, splitAt: now, splitFrom: currentContent(base), ...(isSafety(one.content) ? { keep: true } : { keep: undefined }), ...(meta.room === "hopes" && !one.open ? { room: "bond", hopeState: undefined } : {}) } };
+                            metadata: { ...(one.open ? base.metadata : meta), contentEditedAt: now, splitAt: now, ...(again ? {} : { splitBy: by, splitFrom: currentContent(base), splitWas: { category: base.category } }), ...(isSafety(one.content) ? { keep: true } : { keep: undefined }), ...(meta.room === "hopes" && !one.open ? { room: "bond", hopeState: undefined } : {}) } };
                     };
                     touch(entry, current => isUserMemory(current) || current.content !== entry.content ? current : keptAs(current, first));
-                    more.forEach((one, i) => toSave.push({ ...keptAs(entry, one), id: `mem_lt_${Date.now()}_${index}s${i}_${Math.random().toString(36).slice(2, 8)}`, createdAt: now }));
+                    more.forEach((one, i) => toSave.push({ ...keptAs(entry, one, true), id: `mem_lt_${Date.now()}_${index}s${i}_${Math.random().toString(36).slice(2, 8)}`, createdAt: now }));
                     continue;
                 }
                 touch(entry, current => part ? markPartly(current, now, by) : isUserMemory(current) ? markHers(current, is, now, by)
@@ -792,6 +792,8 @@ async function summarizeChunk(
                 id: edit.id,
                 // 等模型的時候她自己改過的不動
                 change: (current: MemoryEntry): MemoryEntry | null | "delete" => current.content !== before.get(edit.id)!.content || isUserMemory(current) ? null
+                    // 最近那次改寫全靠收回的那幾則：換回改之前的
+                    : gone.size === edit.changes.length && undoChange(current, gone) ? { ...undoChange(current, gone)!, updatedAt: now, metadata: { ...undoChange(current, gone)!.metadata, contentEditedAt: now, sourceMessageIds: sourceIds(current).filter(id => !gone.has(id)) } }
                     : edit.content === null ? "delete" : {
                         ...current, content: edit.content, embedding, updatedAt: now,
                         metadata: { ...(current.metadata ?? {}), ...reworded(current.metadata, edit.changes), contentEditedAt: now, sourceMessageIds: sourceIds(current).filter(id => !gone.has(id)), ...editedFix(current, edit) },
