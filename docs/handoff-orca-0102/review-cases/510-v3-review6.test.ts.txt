@@ -1,0 +1,90 @@
+// 記憶引擎重整的驗收：改一件事只影響那件事、收回會還原、手動約定、原話。三組換過名字、東西、說法的題目都要過，不打真模型。
+import { newChar, put, setModel, kind, calls } from "./helpers/memory-kit";
+import test from "node:test";
+import assert from "node:assert/strict";
+import { buildChatPromptMessages } from "../../lib/chat-engine";
+import { generateGroupRawCompletion } from "../../lib/group-chat-engine";
+import { previewInterviewMagazinePromptPayload } from "../../lib/interview-magazine-engine";
+import { loadCharacters, saveCharacters } from "../../lib/character-storage";
+import { deleteChatMessagesByIds, editChatMessage, loadChatSessions, pushChatMessage, retractChatMessage, saveChatSessions } from "../../lib/chat-storage";
+import { loadBindingConfig, saveBindingConfig, saveUserIdentities } from "../../lib/settings-storage";
+import { loadMemoryEntriesByType } from "../../lib/memory-storage";
+import { loadCognitionState, saveCognitionBlock } from "../../lib/memory-cognition";
+import { runSummarizationPipeline } from "../../lib/memory-summarizer";
+import { createBackupBlob, importBackupBlob } from "../../lib/data-management/backup";
+import { restoreCoreVersion } from "../../lib/core-memory-restore";
+import { editCognitionItem } from "../../lib/memory-cognition";
+import { mergeDuplicates, undoDuplicateMerge } from "../../lib/memory-duplicates-runner";
+import { groupPlans } from "../../lib/group-topic-share-runner";
+import { userEditMeta } from "../../lib/memory-patch";
+import { deleteMemoryEntry, saveMemoryEntry } from "../../lib/memory-storage";
+import { loadUnproven } from "../../lib/memory-proof";
+import { withoutRetracted } from "../../lib/memory-revise";
+import { closeEntry, stateOf } from "../../lib/memory-state";
+
+(window as unknown as { location: unknown }).location ??= { origin: "http://localhost", reload() {} };
+// JSZip 讀 Blob 要用瀏覽器的 FileReader
+(globalThis as { FileReader?: unknown }).FileReader ??= class {
+    onload: ((event: { target: { result: ArrayBuffer } }) => void) | null = null;
+    onerror: ((event: unknown) => void) | null = null;
+    readAsArrayBuffer(blob: Blob) { void blob.arrayBuffer().then(result => this.onload?.({ target: { result } }), error => this.onerror?.(error)); }
+};
+
+const DAY = 86_400_000;
+type Item = Record<string, unknown> & { content: string };
+type Ask = { old: (about: string) => string; said: (words: string) => [string, string]; prompt: string };
+function room(user: string) {
+    const { id, sid } = newChar({ persona: "船長" }), other = `${id}b`, gid = `g${id}`, first = loadCharacters().find(item => item.id === id)!;
+    saveCharacters([first, { ...first, id: other, name: "周遠" }]);
+    saveChatSessions([...loadChatSessions(), { id: gid, contactId: `group_${id}`, isGroup: true, groupName: "群", participantIds: [id, other], unreadCount: 0, isPinned: false, updatedAt: "" }] as never);
+    saveUserIdentities([{ id: "u1", name: user } as never]);
+    const binding = loadBindingConfig(); binding.globalDefaults = { ...binding.globalDefaults, userIdentityId: "u1" }; saveBindingConfig(binding);
+    let clock = Date.now() - 5 * 3_600_000;
+    /** 說幾句、整理一次：reply 給的是模型讀得懂時會回的東西 */
+    const talk = async (lines: string[], reply: (ask: Ask) => Item[]) => {
+        const sent = lines.map((content, i) => pushChatMessage({ sessionId: sid, role: i % 2 ? "assistant" : "user", content, createdAt: new Date(clock += 60_000).toISOString() } as never));
+        setModel(prompt => {
+            if (kind(prompt) !== "sum") return "[]";
+            const rows = prompt.split("\n"), ask: Ask = { prompt, old: about => rows.find(line => /^\[M\d+\]/.test(line) && line.includes(about))?.match(/M\d+/)?.[0] ?? "M99", said: words => [/\[(T\d+)\]/.exec(rows.find(line => /\[T\d+\]/.test(line) && line.includes(words)) ?? "")?.[1] ?? "T99", words] };
+            return JSON.stringify(reply(ask).map(item => ({ importance: 3, category: "daily", tags: [], about_user: true, said_as: "fact", ...item })));
+        });
+        const result = await runSummarizationPipeline(id, "阿澈");
+        assert.ok(result.success, JSON.stringify(result));
+        return sent;
+    };
+    const now = [{ id: "now", role: "user", content: "我回來了", createdAt: new Date().toISOString() }];
+    const chat = async () => (await buildChatPromptMessages(loadChatSessions().find(item => item.id === sid)!, now.map(item => ({ ...item, sessionId: sid })) as never)).llmMessages.map(item => typeof item.content === "string" ? item.content : JSON.stringify(item.content)).join("\n");
+    /** 只看記憶那幾段，不算聊天紀錄 */
+    const memory = async () => (await chat()).split("\n").filter(line => /【|^- |^\d+\./.test(line)).join("\n");
+    const group = async () => {
+        const seen: string[] = [], real = globalThis.fetch;
+        globalThis.fetch = (async (_url: string, init: { body: string }) => { seen.push(init.body); return new Response(JSON.stringify({ choices: [{ message: { content: "[阿澈]: 好" } }] }), { status: 200 }); }) as never;
+        try { await generateGroupRawCompletion(loadChatSessions().find(item => item.id === gid)!, now.map(item => ({ ...item, sessionId: gid })) as never); } finally { globalThis.fetch = real; }
+        return seen.join("");
+    };
+    const interview = async () => JSON.stringify((await previewInterviewMagazinePromptPayload({ characterIds: id, theme: "近況", question: "近況", mode: "answer" })).messages);
+    const all = () => loadMemoryEntriesByType(id, "long_term");
+    const promises = async () => (await loadCognitionState(id, { shown: true })).promises.map(item => item.text);
+    return { id, sid, talk, chat, memory, group, interview, all, promises };
+}
+
+
+import { runCoreMemoryPipeline } from "../../lib/core-memory-builder";
+import { maybeRunDigest } from "../../lib/memory-digest";
+import { saveProfile } from "../../lib/memory-cognition";
+import { forSharedScene } from "../../lib/memory-private-scale";
+import { retrieveMemoriesForPrompt, retrieveCoreMemoriesForPrompt } from "../../lib/memory-service";
+import { loadMemoryConfig, saveMemoryConfig } from "../../lib/memory-storage";
+import { integrateBox } from "../../lib/memory-box-runner";
+const iso=(d=0)=>new Date(Date.now()-d*DAY).toISOString();
+const shared=async(id:string,q="門鈴 那天 看電影")=>[...forSharedScene(await retrieveCoreMemoriesForPrompt(id,loadMemoryConfig())),...forSharedScene(await retrieveMemoriesForPrompt(id,q,loadMemoryConfig()))].map(e=>e.content+" //note:"+JSON.stringify((e as any)[Object.getOwnPropertySymbols(e)[0]]??"")).join("\n");
+const SECRET="說好下次見面先把門鈴拔掉，把那天沒做完的做完";
+const show=async(name:string,bad:RegExp,text:string)=>{ process.stdout.write("\n@@ "+name+": "+(bad.test(text)?"LEAK":"ok")+"\n"+text.split("\n").filter(l=>bad.test(l)).join("\n").slice(0,500)+"\n"); };
+
+
+const dump=async(x:any,t:string)=>process.stdout.write("\n## "+t+"\n"+JSON.stringify((await x.all()).map((e:any)=>[e.content,e.category,e.metadata?.state?.is,e.metadata?.private]))+"\npromises "+JSON.stringify(await x.promises())+"\n");
+const plan=async(x:any)=>x.talk(["週六去看電影喔","好","嗯","好"],(ask:any)=>[{content:"我和小滿約好週六去看電影",category:"promise",open:true,proof:[ask.said("週六去看電影")]}]);
+
+import { buildGameRolePackage } from "../../lib/game-engine";
+test("game",async()=>{(globalThis as any).document??={visibilityState:"hidden",hidden:true,addEventListener(){},removeEventListener(){}};(globalThis as any).requestAnimationFrame??=(f:any)=>setTimeout(f,0);const x=room("小滿");await put(x.id,x.id+"p",SECRET,{category:"promise",createdAt:iso(),metadata:{private:true}});await put(x.id,x.id+"q","約好下次一起親熱",{category:"promise",createdAt:iso()});
+ const t=JSON.stringify((await buildGameRolePackage({characterId:x.id,mode:"light",recent:true})).messages);process.stdout.write("\ngame "+/門鈴/.test(t)+" "+/親熱/.test(t)+"\n");});

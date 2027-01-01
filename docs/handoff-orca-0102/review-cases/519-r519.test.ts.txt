@@ -1,0 +1,32 @@
+import { calls, newChar, put, setModel } from "./helpers/memory-kit";
+import test from "node:test";
+import { buildGameRolePackage } from "../../lib/game-engine";
+import { isAloneAtTable } from "../../lib/game-access";
+import { generateAnnotationBatch } from "../../lib/reading-engine";
+import { readCustomAppLongTermMemory, readCustomAppCoreMemory } from "../../lib/custom-app-host-api";
+import { pushChatMessage } from "../../lib/chat-storage";
+import fs from "node:fs";
+import { loadCharacters, saveCharacters } from "../../lib/character-storage";
+const say = (...a: any[]) => fs.appendFileSync("/tmp/r519.txt", a.map(x => typeof x === "string" ? x : JSON.stringify(x)).join(" ") + "\n");
+const S = "說好下次在燈塔後面親熱", has = (x: unknown, w: string) => JSON.stringify(x).includes(w);
+test("reading order", async () => {
+  const a = newChar({ name: "周遠" }), old = loadCharacters(), b = newChar({ name: "小滿" }); saveCharacters([...old, ...loadCharacters().filter(c => c.id === b.id)]);
+  await put(a.id, "am1", S, { category: "promise" });
+  const book = { id: "b", title: "燈塔", author: "" } as any, items = [{ chapterIndex: 0, paragraphIndex: 0, text: "他們走到燈塔。" }];
+  setModel(() => "[批註:1] 想起說好在燈塔後面親熱的事");
+  let n = calls.length; const first = await generateAnnotationBatch(book, "燈塔", items, [], a.id, {} as any);
+  say("A 先寫，送出含私密:", has(calls.slice(n), "親熱"), "批註", first.map((x: any) => x.content));
+  n = calls.length; await generateAnnotationBatch(book, "燈塔", items, first, b.id, {} as any);
+  say("B 後寫，讀到 A 的批註:", has(calls.slice(n), "親熱"));
+});
+test("game", async () => {
+  const a = newChar({ name: "周遠" });
+  for (const [i, [t, o]] of ([[S, { category: "promise" }], ["約好週六去燈塔看海，晚上親熱", { category: "promise" }], ["她對燈塔旁的花生過敏", {}], ["親熱的時候提到她對燈塔的乳膠過敏", {}], ["約好週日去燈塔野餐", { category: "promise" }], ["燈塔那次吵架不要再提", {}]] as any).entries()) await put(a.id, `g${i}`, t, o);
+  pushChatMessage({ sessionId: a.sid, role: "user", content: "昨晚親熱完好想你" } as any);
+  for (const mode of ["light", "full"] as const) for (const alone of [undefined, true]) {
+    const p = await buildGameRolePackage({ characterId: a.id, mode, recent: mode === "light", activationContext: "燈塔", alone });
+    say(mode, alone, Object.fromEntries(["後面親熱", "週六去燈塔看海", "晚上親熱", "花生", "乳膠", "週日去燈塔野餐", "不要再提", "昨晚親熱完"].map(w => [w, has(p, w)])));
+  }
+  say("沒槽位沒說", isAloneAtTable({ said: false, chosenIds: [], requestedIds: ["a"], online: false }), "有槽位選一位", isAloneAtTable({ said: false, chosenIds: ["a", "a"], requestedIds: ["a"], online: false }));
+  say("自製 App 讀記憶", has(await readCustomAppLongTermMemory({ characterId: a.id }), "親熱"));
+});
