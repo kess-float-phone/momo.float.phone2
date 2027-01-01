@@ -2146,10 +2146,11 @@ function MediaGoneCard({ msg }: { msg: ChatMessage }) {
     const what = isImage || msg.mediaData?.fileType === "image" ? "照片" : msg.mediaData?.fileType === "video" ? "影片" : "檔案";
     return (
         <>
-            <div className="chat-media-file-card chat-media-file-generic">
-                <span className="chat-media-file-title" style={{ opacity: 0.5 }}>
-                    {msg.mediaData?.mediaDeletedAt ? `${what}已刪除` : title ? `${title} · 已清理` : `${isImage ? what : "檔案"}已清理`}
+            <div className="chat-media-file-card chat-media-file-generic is-gone">
+                <span className="chat-media-file-title max-w-full">
+                    {msg.mediaData?.mediaDeletedAt ? `${what}已刪除` : title ? `${title} · 已清掉` : `${what}已清掉`}
                 </span>
+                {!msg.mediaData?.mediaDeletedAt && <span className="chat-media-gone-why">為省空間清掉，聊天文字還在</span>}
             </div>
             {note && <div className="chat-video-note">{note}</div>}
         </>

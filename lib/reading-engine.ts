@@ -180,6 +180,7 @@ async function callReadingLLM(
     appTags?: string[],
     userName?: string,
     onCut?: () => void,
+    signal?: AbortSignal,
 ): Promise<string> {
     return sendLLMRequest(
         config,
@@ -187,7 +188,7 @@ async function callReadingLLM(
         messages,
         regexes ?? [],
         { characterName, userName },
-        { appId: "reading", appTags, ...(onCut ? { onFinishReason: (reason: string | undefined) => { noticeLlmCut(reason, "reading"); if (llmCutReason(reason)) onCut(); } } : {}) },
+        { appId: "reading", appTags, signal, ...(onCut ? { onFinishReason: (reason: string | undefined) => { noticeLlmCut(reason, "reading"); if (llmCutReason(reason)) onCut(); } } : {}) },
     );
 }
 
@@ -544,6 +545,7 @@ export async function generateReadingChat(
     characterId: string,
     /** 有回覆時告訴叫的那邊：這次帶了兩個人私下的事，寫的批註要用 discussNote 標起來 */
     onReply?: (onlyUs: boolean) => void,
+    signal?: AbortSignal,
 ): Promise<string | null> {
     const character = loadCharacters().find(c => c.id === characterId);
     if (!character) return null;
@@ -561,6 +563,8 @@ export async function generateReadingChat(
     if (!resolved) throw new Error(NO_API_MESSAGE);
 
     const { input, apiConfig, preset } = resolved;
+    // 找記憶的時候她就刪掉了：不送
+    if (signal?.aborted) return null;
     const llmMessages = assemblePromptPayload(input);
     const responseText = await callReadingLLM(
         apiConfig!,
@@ -570,6 +574,8 @@ export async function generateReadingChat(
         input.regexes,
         input.appTags,
         input.userIdentity?.name,
+        undefined,
+        signal,
     );
     if (!responseText) throw new Error("這次沒有收到回覆");
     if (!loadCharacters().some(c => c.id === characterId)) throw new Error("角色不存在");

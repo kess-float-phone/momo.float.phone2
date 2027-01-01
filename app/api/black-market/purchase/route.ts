@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { getCurrentAccount, cleanAccountText } from "@/lib/server/account-auth";
-import { loadPurchasedBlackMarketTheatersCloud, mapBlackMarketCloudError, purchaseBlackMarketTheaterCloud } from "@/lib/server/black-market-cloud";
+import { BlackMarketPriceChangedError, loadPurchasedBlackMarketTheatersCloud, mapBlackMarketCloudError, purchaseBlackMarketTheaterCloud } from "@/lib/server/black-market-cloud";
 import { formatSupabaseRestError, getSupabaseServerConfig } from "@/lib/server/supabase-rest";
 
 export async function GET(request: Request) {
@@ -39,9 +39,11 @@ export async function POST(request: Request) {
     if (!theaterId) {
       return NextResponse.json({ ok: false, error: "missing_theater_id" }, { status: 400 });
     }
-    const result = await purchaseBlackMarketTheaterCloud(account, theaterId);
+    const expectedPrice = typeof record.expectedPrice === "number" && Number.isFinite(record.expectedPrice) ? record.expectedPrice : undefined;
+    const result = await purchaseBlackMarketTheaterCloud(account, theaterId, expectedPrice);
     return NextResponse.json({ ok: true, purchased: true, wallet: result.wallet, theater: result.theater });
   } catch (err) {
+    if (err instanceof BlackMarketPriceChangedError) return NextResponse.json({ ok: false, error: err.message, price: err.price }, { status: 409 });
     const message = err instanceof Error ? err.message : String(err);
     return NextResponse.json(
       { ok: false, error: mapBlackMarketCloudError(formatSupabaseRestError(message)) },

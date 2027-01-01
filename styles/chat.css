@@ -2564,6 +2564,11 @@
   color: var(--c-music-text, #2d3b36);
 }
 
+/* 檔案清掉了：第二行說明原因 */
+.chat-media-file-card.is-gone { flex-direction: column; align-items: flex-start; gap: 4px; cursor: default; }
+.is-gone > .chat-media-file-title { font-size: calc(var(--type-help) * var(--app-text-scale, 1)); }
+.chat-media-gone-why { font-size: calc(var(--type-note) * var(--app-text-scale, 1)); line-height: 1.5; color: var(--c-music-text, #2d3b36); text-wrap: balance; }
+
 .chat-media-file-generic:active {
   opacity: 0.7;
 }

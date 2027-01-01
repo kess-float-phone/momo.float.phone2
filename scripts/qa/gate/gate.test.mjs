@@ -7,6 +7,7 @@ import path from "node:path";
 import { JOBS, verdict } from "./final.mjs";
 import { gaps, problemsOf, runPart, share, testFiles } from "./tests.mjs";
 import { RULES, compare as compareArch, read as readCode, scan as scanArch } from "./arch.mjs";
+import { changes, check as checkPrivacy, checkWords, kinds } from "./privacy.mjs";
 import { agreed, bansIn, clashes, compare, leaks, senders, siteGaps } from "./prompts.mjs";
 import { FORM, LINES, WHY, approval, changedFiles, fingerprint, git, judge, missingLines, needsReview, onlyShrinks, readReview } from "./review.mjs";
 
@@ -190,6 +191,49 @@ test("真的 git：看得出改答案；覆核後只併 main、只改說明不�
   put("docs/進度.md", "x\n"); assert.equal(print(asked), print(save("只改說明")));
   put("lib/b.ts", "x\n"); assert.notEqual(print(asked), print(save("改程式"))); g("rm", "-q", "lib/b.ts"); save("拿掉");
   put("tests/a.test.ts", "0\n1\n貳\n3\n"); assert.notEqual(print(asked), print(save("又改")));
+});
+
+test("草稿不跑完整的，也一定不算過；標成可以合併會再跑", () => {
+  for (const [file, last] of [["check-all.yml", "check-all"], ["ui-check.yml", "check-ui"]]) {
+    const text = fs.readFileSync(path.join(ROOT, ".github/workflows", file), "utf8"), end = text.split(`\n  ${last}:\n`)[1];
+    assert.match(text, /types: \[.*synchronize.*ready_for_review\]/, file); assert.match(text, /cancel-in-progress: true/, file);
+    assert.match(end, /^    if: always\(\)$/m, `${last} 在草稿也要跑：被跳過的話 GitHub 會當成過`);
+  }
+  assert.equal(verdict({ rules: { result: "success" }, types: { result: "success" }, build: { result: "skipped" }, prompts: { result: "skipped" }, tests: { result: "skipped" } }).length, 3);
+});
+
+test("隱私：每一種寫法都擋，只寫位置和種類、不印內容；假的不擋", () => {
+  const j = (...parts) => parts.join(""), key = j("sk-", "ant-api03-", "Ab3dEf6hIj9kLmN0pQr5tUv"), long = j("a8Kd02mQ", "x7Zp41Lc9Vt3"), K = "像金鑰或密碼", T = "電話號碼", P = "精確座標";
+  const lat = j("23.", "97565"), lng = j("120.", "97388");
+  const bad = [[key, K], [j("AI", "za", "SyA1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q"), K], [j("-----BEGIN RSA ", "PRIVATE KEY-----"), K], [j("postgres://me:", "p4ss@db/x"), K], [j("sk_", "live_", long, long), K], [j("sk_", long, long), K], [j("xai-", long, long), K], [j("Authorization: Bearer ", long), K],
+    [j("CRON_SECRET=", long), K], [j('"LINE_CHANNEL_ACCESS_TOKEN": "', long, '"'), K], [j("const apiKey = '", long, "'"), K], [j("process.env.PUSH_SECRET ?? '", long, "'"), K], [j('ADMIN_PASSWORD = "', "correct-horse-battery", '"'), K],
+    [j("someone", "@", "mail.com"), "信箱"], [j("0912", "-345-", "678"), T], [j("0912", " 345 ", "678"), T], [j("+886 ", "912 345 ", "678"), T], [j("(02) ", "2345-", "6789"), T], [j("A1234", "56789"), "身分證字號"],
+    [`lat: ${lat}, lng: ${lng}`, P], [`[${lng}, ${lat}]`, P], [`?lat=${lat}&lng=${lng}`, P], [`@${lat},${lng},17z`, P]];
+  for (const [text, kind] of bad) assert.deepEqual(kinds(`前面 ${text} 後面`), [kind], `${kind} ${text.slice(0, 6)}`);
+  for (const text of ["1.2345 版", j("sk-", "x".repeat(40)), "a@example.com", "noreply@anthropic.com", "0912000111", "A123456788", "25.03396, 121.56447", "npm i tsx@4.19.2", 'const STORAGE_KEY = "float-chat-settings-v2"', "token: createdAccessTokenValue,", 'CRON_SECRET: "fake-secret-for-test"', "cubic-bezier(0.1234, 0.5678)", "left: 27.3632%; top: 26.3158%", 'd=\\"M10 18.0098V18C10 16.8954\\"', 'const SLOT_TOKEN = "__FLOAT_HISTORY_SLOT__"', "2027-01-02 123456"]) assert.deepEqual(kinds(text), [], text);
+  const slow = Date.now(); kinds("a1".repeat(150_000)); assert.ok(Date.now() - slow < 3000, "很長的一行不會卡住");
+  const secret = `docs/${j("someone", "@", "mail.com")}.md`, lines = [...bad.map(([text]) => text), "{", `  "lat": ${lat},`, `  "lng": ${lng}`, "}"];
+  const out = checkPrivacy({ added: lines.map((text, i) => ({ file: secret, line: i + 1, text })), files: [secret] });
+  assert.equal(out.length, bad.length + 2); assert.ok(out.includes(`這次的第 1 個檔 第 ${bad.length + 2} 行：${P}`), "分行寫的座標");
+  for (const text of [secret, lat, ...bad.map(([text]) => text)]) assert.ok(!out.join("\n").includes(text), "不印內容");
+  const put = (...files) => checkPrivacy({ files, unread: files }).length;
+  assert.equal(put("shot.png", "components/a.webp", "lib/b.zip", "public/c.zip", "docs/d.pdf", "lib/utf16.ts"), 6); assert.equal(put("public/art/a.webp", "public/fonts/a.woff2", "custom-apps/x/icon.png"), 0);
+});
+
+test("隱私：PR 標題、說明、分支名在覆核那一關查，每次重新讀", () => {
+  const mail = ["someone", "mail.com"].join("@");
+  assert.deepEqual(checkWords({ title: "好", body: `一\n${mail}`, branch: mail }), ["PR 分支名：信箱", "PR 說明第 2 行：信箱"]); assert.deepEqual(checkWords({ title: "好", body: null, branch: "a" }), []);
+  const body = LINES.map(one => `- ${one}：無`).join("\n"), ask = { flagged: [], comments: [], made: "", same: () => true };
+  assert.equal(judge({ ...ask, body }).problems.length, 0); assert.equal(judge({ ...ask, body: `${body}\n${mail}` }).problems.length, 1);
+});
+
+test("隱私：只看這次新增的行，行號對得上；讀不到的檔說出來", () => {
+  const dir = temp("privacy"), put = (name, text) => fs.writeFileSync(path.join(dir, name), text), mail = ["old", "mail.com"].join("@");
+  git(["init", "-q"], dir); git(["config", "user.email", "a@example.com"], dir); git(["config", "user.name", "a"], dir);
+  put("甲.md", `一\n${mail}\n三\n`); git(["add", "-A"], dir); git(["commit", "-qm", "1"], dir);
+  put("甲.md", `一\n${mail}\n三\n++ 四\n${mail}\n`); put("乙.ts", "a\0b"); git(["add", "-A"], dir); git(["commit", "-qm", "2"], dir);
+  assert.deepEqual(checkPrivacy(changes("HEAD^1", dir)), ["甲.md 第 5 行：信箱", "乙.ts：讀不到內容，存成一般的 UTF-8 文字"]);
+  assert.throws(() => changes("HEAD", dir), /沒有讀到/);
 });
 
 test("流程檔不用 pull_request_target：公開倉庫預設不讓它跑，用了等於沒檢查", () => {
