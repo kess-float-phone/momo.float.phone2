@@ -1,0 +1,68 @@
+// lib/memory-state.ts — 一件事現在怎樣了：還在、做完、取消、後來有新的說法。只有這一份算數。
+// 整理時由模型指明，程式照寫；別的地方只讀，不再各自比字猜一次。
+// 以前存的沒有 state：讀的時候從原本的欄位換算，不寫回去。原本的欄位也同時照寫，退回舊版一樣讀得到。
+import { isPinned, hopeStateOf } from "./memory-rooms";
+import { isUserMemory } from "./memory-patch";
+import type { MemoryEntry } from "./memory-types";
+
+/** same：已經記過，沒有新的；related：同一件事的另一段；update：改變或補上細節；done、cancelled：原本在等的事做完、取消了 */
+export const ACTS = ["same", "related", "update", "done", "cancelled"] as const;
+export type Act = (typeof ACTS)[number];
+export const isAct = (value: unknown): value is Act => (ACTS as readonly unknown[]).includes(value);
+
+export type StateName = "open" | "done" | "cancelled" | "updated";
+export type MemoryState = { is: StateName; at: string; /** 是哪一條寫明的 */ by?: string; /** 裡面只有一部分變了，其他的還成立：字不動，送出時接著寫變的是什麼 */ partly?: true; /** 改狀態之前的分類和欄位：那句話收回時放得回去 */ category?: MemoryEntry["category"]; was?: Record<string, unknown> };
+
+export function stateOf(entry: MemoryEntry): StateName {
+    const meta = entry.metadata ?? {}, state = meta.state as Partial<MemoryState> | undefined, own = state?.partly ? "open" : state?.is;
+    if (own === "open" || own === "done" || own === "cancelled" || own === "updated") return own;
+    const past = meta.past as { kind?: string; joke?: boolean; scope?: string } | undefined;
+    if (past) return past.kind === "cancel" ? "cancelled" : "updated";
+    if (meta.closedBy || ["fulfilled", "disappointed"].includes(hopeStateOf(entry))) return "done";
+    return "open";
+}
+
+/** 存的時候就標成約定、盼著、便利貼的：還沒做的事 */
+export const isPlan = (entry: MemoryEntry, now: number): boolean => entry.type === "long_term" && (entry.category === "promise" || entry.metadata?.room === "hopes" || isPinned(entry, now));
+/** 還在等的那幾件 */
+export const isOpenPlan = (entry: MemoryEntry, now: number): boolean => isPlan(entry, now) && stateOf(entry) === "open" && !entry.metadata?.fiction;
+
+/** 做完、取消之後：不再是約定或盼著的，便利貼拿下來，日期照真的發生那天 */
+export function closeEntry(entry: MemoryEntry, is: "done" | "cancelled", now: string, { by, eventAt, timeSpan }: { by?: string; eventAt?: string; timeSpan?: string } = {}): MemoryEntry {
+    const meta = entry.metadata ?? {};
+    return {
+        ...entry,
+        ...(entry.category === "promise" ? { category: "experience" as const } : {}),
+        metadata: {
+            ...meta, state: { is, at: now, ...(by ? { by, category: entry.category, was: Object.fromEntries(["room", "roomFrom", "roomMovedAt", "hopeState", "pinDone", "eventAt", "timeSpan"].filter(key => meta[key] !== undefined).map(key => [key, meta[key]])) } : {}) } satisfies MemoryState, ...(by ? { closedBy: by } : {}), ...(eventAt ? { eventAt } : {}), ...(timeSpan ? { timeSpan } : {}),
+            ...(meta.room === "hopes" ? { room: "bond", roomFrom: "hopes", roomMovedAt: now, hopeState: is === "done" ? "fulfilled" : "disappointed", ...(is === "done" ? { fulfilledAt: now } : { disappointedAt: now }) } : {}),
+            ...(meta.pinnedUntil ? { pinDone: now } : {}),
+        },
+    };
+}
+
+/** 她自己寫的、改過的：字、分類、房間都不動，只記下現在怎樣了 */
+export const markHers = (entry: MemoryEntry, is: Exclude<StateName, "open">, now: string, by?: string): MemoryEntry => ({
+    ...entry, metadata: { ...(entry.metadata ?? {}), state: { is, at: now, ...(by ? { by } : {}) } satisfies MemoryState, ...(is !== "updated" && entry.metadata?.pinnedUntil ? { pinDone: now } : {}) },
+});
+
+/** 一條裡寫了好幾件、只有一件變了，又分不開的：字不動，記下是哪一條說的 */
+export const markPartly = (entry: MemoryEntry, now: string, by: string): MemoryEntry => ({ ...entry, metadata: { ...(entry.metadata ?? {}), state: { is: "updated", at: now, by, partly: true } satisfies MemoryState } });
+
+/** 說它變了的那一條不在了（那句話收回了）：照原本的，當成沒變過 */
+export function reopen(entry: MemoryEntry, gone: ReadonlySet<string>): MemoryEntry | null {
+    const state = entry.metadata?.state as Partial<MemoryState> | undefined;
+    if (!state?.by || !gone.has(state.by)) return null;
+    const { state: _state, closedBy: _by, pinDone: _pin, ...metadata } = entry.metadata ?? {};
+    return { ...entry, metadata: { ...metadata, ...(state.was ?? {}) }, ...(state.category ? { category: state.category } : {}) };
+}
+
+/** 她寫的、分不開的那條照原樣送，後面接現在怎樣了；模型寫的那條內容已經是新的，不用接。by：說它變了的那一條現在寫什麼 */
+export function stateNote(entry: MemoryEntry, by = ""): string {
+    const state = entry.metadata?.state as Partial<MemoryState> | undefined, own = state?.is, said = by.replace(/\s+/g, " ").trim().replace(/[。\s]+$/, "");
+    if (!own || own === "open") return "";
+    if (state.partly) return said ? `（裡面有一部分後來變了：${said}。其他的照舊）` : "";
+    if (!isUserMemory(entry)) return "";
+    if (said) return `（後來：${said}${own === "cancelled" ? "；禁止再催、再約、再提醒" : ""}）`;
+    return own === "done" ? "（這件事後來做完了）" : own === "cancelled" ? "（這件事後來取消了：禁止再催、再約、再提醒）" : "（後來有新的說法，以比較新的那條為準）";
+}

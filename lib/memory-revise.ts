@@ -12,7 +12,7 @@ import type { ChangedMessage } from "./changed-messages";
 import { kvGet, kvSetAsync, registerDynamicPrefix } from "./kv-db";
 import { extractJson, normalizeForDedup } from "./memory-scoring";
 import { isUserMemory } from "./memory-patch";
-import { AGREED, answerOf } from "./memory-stance";
+import { answerOf } from "./memory-stance";
 import { isBox } from "./memory-boxes";
 
 export const REVISE_BACKUP_PREFIX = "float_memory_revise_v1_";
@@ -153,7 +153,7 @@ const charCount = (text: string) => Array.from(normalizeForDedup(text)).length;
 /** 「好」「不要」這種短答：字太短，比對不出記憶裡哪句是它 */
 const isShortAnswer = (text: string) => charCount(text) < 6 && answerOf(text) !== "";
 /** 靠她答應才成立的 */
-const leansOnAnswer = (entry: MemoryEntry) => entry.category === "promise" || AGREED.test(entry.content);
+const leansOnAnswer = (entry: MemoryEntry, ids: ReadonlySet<string>) => entry.category === "promise" || (Array.isArray(entry.metadata?.proof) && (entry.metadata.proof as Array<{ id?: unknown }>).some(ref => ids.has(String(ref?.id))));
 
 /** 模型回的加上本機把關 → 每條記憶最後改成什麼（null＝拿掉）。 */
 export function resolveRevisions(plan: RevisionPlan, answers: Map<string, string>): RevisionResult {
@@ -172,7 +172,7 @@ export function resolveRevisions(plan: RevisionPlan, answers: Map<string, string
             for (const change of retracted) if (stillSays(next, change.before)) next = dropClauses(next, change.before);
             const short = retracted.filter(change => isShortAnswer(change.before));
             if (short.length && answer === "") next = "";
-            else if (short.length && next === entry.content && leansOnAnswer(entry)) {
+            else if (short.length && next === entry.content && leansOnAnswer(entry, new Set(short.map(change => change.id)))) {
                 // 答應已經收回，記憶卻一個字都沒改：再問一次（跟著下次整理），還是沒改就拿掉
                 if (short.some(change => (change.tries ?? 0) + 1 < MAX_TRIES)) { unanswered.add(entry.id); return; }
                 next = "";

@@ -5,11 +5,8 @@
 import { withPlainTaiwan } from "./tone-rule";
 import { CHARACTER_GONE_MESSAGE, isCharacterGone } from "./gone";
 import { MEMORY_WRITING_RULES } from "./plain-talk";
-import { callsFor } from "./memory-calls";
-import { withSaid } from "./memory-said";
 import { memoryPeopleSection, memoryUserName } from "./memory-people";
 import type { MemoryEntry } from "./memory-types";
-import { dropWrong, sourceOf } from "./memory-gate";
 import { loadMemoryConfig, loadMemoryEntriesByType, patchMemoryEntry, saveMemoryBatch } from "./memory-storage";
 import { markMemoryBusy, unmarkMemoryBusy } from "./memory-busy";
 import { loadCharacters } from "./character-storage";
@@ -78,8 +75,7 @@ async function integrateBoxInner(characterId: string, characterName: string, box
     const written = result.content?.trim().replace(/^```[a-z]*\s*|```$/g, "").trim();
     if (!written) return { success: false, error: result.error || "整合失敗" };
     if (result.wasTruncated) return { success: false, error: "整合結果疑似被截斷，盒子沒有變動" };
-    const text = heldStory(characterId, written, members, previous, timeZone);
-    if (!text) return { success: false, error: "整合出來的經過跟盒裡的記憶對不上，盒子沒有變動" };
+    const text = written;
 
     // 經過變了又拿不到新向量：不留舊的，不然會照舊的那段被想起來
     let embedding = text === box.content ? box.embedding : undefined;
@@ -89,12 +85,6 @@ async function integrateBoxInner(characterId: string, characterName: string, box
         try { embedding = (await generateEmbedding(text, embeddingApiConfig)) ?? embedding; } catch { /* 靠關鍵字 */ }
     }
     return writeBoxStory(characterId, box, members, text, embedding);
-}
-
-/** 跟盒裡的記憶一句一句比，寫反的那句不收 */
-function heldStory(characterId: string, written: string, members: MemoryEntry[], previous: string, timeZone: string): string {
-    const sources = withSaid(members).map(entry => sourceOf(entry, timeZone));
-    return dropWrong(written, () => sources, { user: memoryUserName(characterId), she: "她", calls: callsFor(characterId) }, previous).text;
 }
 
 async function writeBoxStory(characterId: string, box: MemoryEntry, members: MemoryEntry[], text: string, embedding: number[] | undefined): Promise<{ success: boolean; error?: string }> {
@@ -160,7 +150,7 @@ export function readBoxRide(ride: BoxRide, reply: string): string {
     const data = extractJson(reply, "[");
     const found = Array.isArray(data) ? data.find(raw => raw && typeof raw === "object" && (raw as Record<string, unknown>).box === "B1") as { content?: unknown } | undefined : undefined;
     const written = typeof found?.content === "string" ? found.content.trim() : "";
-    const text = written && heldStory(ride.box.characterId, written, ride.members, "", ride.timeZone);
+    const text = written;
     if (!text) rideTries.set(ride.box.id, (rideTries.get(ride.box.id) ?? 0) + 1);
     return text;
 }

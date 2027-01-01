@@ -1,43 +1,45 @@
 // lib/memory-cognition.ts
 // 常駐認知層：每個角色幾塊有上限的清單（近況、喜好、約定、關係），隨核心記憶一起注入。
-// 每次整理全量重寫並淘汰舊條目。使用者自己加的（手動）原樣保留；使用者改正過的（改過）有新的記憶才更新，也不會變回錯的那句。
+// 每次整理全量重寫並淘汰舊條目。使用者自己加的（手動）、改正過的（改過）原樣保留，後來有變化就另寫一條。
+// 約定不另外寫：照長期記憶裡還沒做完、沒取消的那幾條現算，只有一份。
 // 每塊存成記憶資料庫裡一筆 type: "cognition" 的記錄，跟著記憶一起備份與還原。
 
 import { withPlainTaiwan } from "./tone-rule";
 import { CHARACTER_GONE_MESSAGE, isCharacterGone } from "./gone";
 import { MEMORY_WRITING_RULES } from "./plain-talk";
-import { closing, daysPassed } from "./memory-closure";
+import { daysPassed, isClosed } from "./memory-closure";
 import { futureDaysIn } from "./date-anchors";
 import { clipText } from "./clip-text";
 import { todayText } from "./memory-today";
-import { agoNote, daysSince, isStale, judge, sourceOf, type GateSource, type Verdict } from "./memory-gate";
-import { currentContent, howKnownOf } from "./memory-how-known";
-import { withSaid } from "./memory-said";
+import { agoNote, daysSince, isStale } from "./memory-days";
+import { contentWithNotes, currentContent, howKnownOf } from "./memory-how-known";
+import { isOpenPlan, stateOf, type MemoryState, type StateName } from "./memory-state";
+import { needsQuote, quoteNotes } from "./memory-said";
+import { isSafety } from "./memory-proof";
+import { isNearDuplicateText } from "./memory-text-dedupe";
+import { saysDifferentThing } from "./memory-same-thing";
+import { isUserMemory } from "./memory-patch";
 import { loadCharacters } from "./character-storage";
 import { getSystemTimeZone, normalizeTimeZone } from "./character-time";
 import { zonedDateKey } from "./memory-time-anchor";
 import { memoryEventDateKey } from "./memory-event-time";
 import { kvGet, kvRemove, kvSetAsync, registerDynamicPrefix } from "./kv-db";
-import { pastMarkOf } from "./her-corrections";
-import { mentionsCured, safetyItems, vagueCure } from "./core-safety";
+import { safetyItems } from "./core-safety";
 import { withCognitionLock } from "./memory-busy";
 import { memoryPeopleSection, memoryUserName } from "./memory-people";
 import type { CognitionBlockId, MemoryEntry } from "./memory-types";
 import { COGNITION_BLOCKS, DEFAULT_COGNITION_PROMPT } from "./memory-types";
-import { loadMemoryEntriesByType, saveMemoryEntry } from "./memory-storage";
+import { getLastCoreSummarizedTimestamp, loadMemoryEntriesByType, saveMemoryEntry } from "./memory-storage";
 import { resolveAuxiliaryApiConfig, resolveUserIdentity } from "./settings-storage";
 import { simpleLLMCall } from "./api-helpers";
 import { extractJson, normalizeForDedup, parseCognitionBlocks, parseCognitionSources } from "./memory-scoring";
-import { canon, conflictWith, sharedLength, sharesMatter } from "./memory-stance";
-import { callsFor, type Calls } from "./memory-calls";
-import { newDetails, repeatClash } from "./memory-repeat";
 import { buildCognitionRecord, buildScrubRecord, coreRetractedSection, saveReviseRecords, scrubRetracted, type ReviseRecord } from "./memory-revise";
 
 export type CognitionItem = {
     text: string;
     /** 她按＋自己加的：整理時一個字都不動 */
     manual?: boolean;
-    /** 她改正過的：有新的記憶當根據才能更新，位置不夠時排在沒改過的後面才換 */
+    /** 她改正過的：整理時一樣不動 */
     edited?: boolean;
     /** 改之前錯的說法（最多三句），不能再變回去；以前改的沒有記 */
     was?: string[];
@@ -54,6 +56,10 @@ export type CognitionItem = {
     at?: string;
     /** 後來又提到、有後續是哪一天（YYYY-MM-DD） */
     last?: string;
+    /** 她加的約定後來怎樣了：字不動，做完、取消了就不再列 */
+    state?: MemoryState;
+    /** 照長期記憶現算出來的約定，不存 */
+    derived?: true;
 };
 export type CognitionState = Record<CognitionBlockId, CognitionItem[]>;
 
@@ -119,6 +125,7 @@ function itemsOf(entry: MemoryEntry | undefined): CognitionItem[] {
             ...(Array.isArray(item.from) ? mergeFrom(item.from.filter((id): id is string => typeof id === "string" && id !== "")) : {}),
             ...(typeof item.at === "string" && /^\d{4}-\d{2}-\d{2}$/.test(item.at) ? { at: item.at } : {}),
             ...(typeof item.last === "string" && /^\d{4}-\d{2}-\d{2}$/.test(item.last) ? { last: item.last } : {}),
+            ...(item.state && typeof item.state === "object" ? { state: item.state as MemoryState } : {}),
         }))
         .filter(item => item.text);
 }
@@ -131,8 +138,10 @@ export function readCognitionState(entries: MemoryEntry[]): CognitionState {
     return state;
 }
 
-export async function loadCognitionState(characterId: string): Promise<CognitionState> {
-    return readCognitionState(await loadMemoryEntriesByType(characterId, "cognition", { strict: true }));
+/** shown：畫面看的那份，約定照現在的長期記憶算；不給就是存著的那份 */
+export async function loadCognitionState(characterId: string, { shown = false }: { shown?: boolean } = {}): Promise<CognitionState> {
+    const entries = await loadMemoryEntriesByType(characterId, "cognition", { strict: true }), state = readCognitionState(entries);
+    return shown ? { ...state, promises: promisesNow(entries, await loadMemoryEntriesByType(characterId, "long_term", { strict: true })) } : state;
 }
 
 /** 近況、最近的變化算過期用的日子：有事發日就用；沒有的，寫進來的那天是最晚的可能，只拿來看過期，不當成事發日顯示 */
@@ -152,34 +161,116 @@ const quietNow = (item: CognitionItem, zone: string, today: string): boolean => 
 /** 過了的：近況沒有後續、約定的日子過了。她自己加的、改過的不在這裡管 */
 const isOver = (block: CognitionBlockId, item: CognitionItem, zone: string, today: string): boolean => !isHers(item) && (block === "user_now" ? quietNow(item, zone, today) : block === "promises" && daysPassed(item.text, writtenDay(item, zone), today));
 
+const PROMISE_LIMIT = COGNITION_BLOCKS.find(block => block.id === "promises")!.limit;
+/** 沒有寫日期、也找不到是哪條記憶的舊約定：超過這麼多天不再列 */
+const OLD_PROMISE_DAYS = 30;
+/** 她從清單上拿掉的那幾條約定（長期記憶的編號） */
+const hiddenIn = (entry: MemoryEntry | undefined): string[] => Array.isArray(entry?.metadata?.hidden) ? (entry!.metadata!.hidden as unknown[]).filter((id): id is string => typeof id === "string") : [];
+
+/** 現在還有哪些約定：她自己寫的照原文在前，其他從長期記憶算；做完、取消、日子過了的都不列 */
+export function promisesNow(cognition: readonly MemoryEntry[], memories: readonly MemoryEntry[], now = new Date(), /** 已經在便利貼上的，不再列一次 */ elsewhere: ReadonlySet<string> = new Set()): CognitionItem[] {
+    const block = cognition.find(entry => entry.metadata?.block === "promises"), zone = zoneOf(block?.characterId ?? memories[0]?.characterId), today = zonedDateKey(now.toISOString(), zone);
+    const known = new Map(memories.map(entry => [entry.id, entry])), hidden = new Set(hiddenIn(block));
+    const ended = (item: CognitionItem) => (item.state && item.state.is !== "open" && !item.state.partly && (!item.state.by || !memories.length || known.has(item.state.by))) || (Boolean(item.from?.length) && item.from!.every(id => { const source = known.get(id); return source && (isClosed(source) || stateOf(source) === "done" || stateOf(source) === "cancelled"); }));
+    const stored = itemsOf(block).filter(item => !ended(item)), own = stored.filter(isHers);
+    const plans = memories.filter(entry => entry.category === "promise" && isOpenPlan(entry, now.getTime()) && !isClosed(entry) && !["joke", "guess", "story"].includes(howKnownOf(entry) ?? "")
+        && !hidden.has(entry.id) && !elsewhere.has(entry.id) && !own.some(item => item.from?.includes(entry.id)))
+        .map(entry => { const text = currentContent(entry), at = memoryEventDateKey(entry, zone); return { entry, text, at, next: futureDaysIn(text, at).map(one => one.day).filter(day => day >= today).sort()[0] ?? "9999" }; })
+        .filter(({ text, at }) => !daysPassed(text, at, today))
+        // 快到的先；沒寫日期的看重要度，再看誰比較新
+        .sort((a, b) => a.next.localeCompare(b.next) || b.entry.importance - a.entry.importance || b.at.localeCompare(a.at) || a.entry.id.localeCompare(b.entry.id));
+    const derived = plans.map(({ entry, text, at }): CognitionItem => ({ text: isUserMemory(entry) ? text : clipItem(text), since: entry.createdAt, at, from: [entry.id], derived: true }));
+    // 以前整理時寫下的：長期記憶裡已經有的不重複列
+    const legacy = stored.filter(item => !isHers(item) && !isOver("promises", item, zone, today) && !item.from?.some(id => elsewhere.has(id) || hidden.has(id) || plans.some(plan => plan.entry.id === id))
+        && (item.from?.length || daysSince(writtenDay(item, zone) ?? today, today) <= OLD_PROMISE_DAYS) && ![...own, ...derived].some(other => sameLine(other.text, item.text)));
+    return [...own, ...[...derived, ...legacy].slice(0, Math.max(0, PROMISE_LIMIT - own.length))];
+}
+
+const PROMISE_ENTRY = "her_promise:";
+/** 她自己加的約定，整理時當成一條她寫的記憶列出來 */
+export const promiseEntry = (characterId: string, item: CognitionItem): MemoryEntry => {
+    const at = item.editedAt ?? item.since ?? new Date(0).toISOString();
+    return { id: `${PROMISE_ENTRY}${item.text}`, characterId, sourceApp: "chat", type: "long_term", category: "promise", content: item.text, importance: 0.9, createdAt: at, updatedAt: at, metadata: { origin: "manual", editedByUser: true } };
+};
+export const isPromiseEntry = (entry: Pick<MemoryEntry, "id">): boolean => entry.id.startsWith(PROMISE_ENTRY);
+/** 記下她加的那幾條約定現在怎樣了：字、順序都不動 */
+export async function markPromises(characterId: string, marks: ReadonlyMap<string, MemoryState>): Promise<void> {
+    await withCognitionLock(characterId, async () => {
+        const items = (await loadCognitionState(characterId)).promises;
+        await saveCognitionBlock(characterId, "promises", items.map(item => isHers(item) && marks.has(item.text) ? { ...item, state: marks.get(item.text) } : item));
+    });
+}
+
+/** 附在常駐認知裡的原話，全部加起來最多幾個字 */
+const QUOTE_TOTAL = 800;
+/** 更正、取消之後核心和清單還沒重寫的這段時間，先附上現在的說法；最多幾條 */
+const RECENT_FIXES = 6;
+
 /** 注入用：每塊一筆，內容是「【區塊名】條目；條目」。空的區塊略過。近況寫明幾天前，只發生一次的事過了 7 天就不再當近況送。 */
-export function cognitionEntriesForPrompt(entries: MemoryEntry[], now = new Date(), /** 她後來糾正過的：還沒重新整理前，講到舊說法的那幾條先不送。她自己加的、改過的照送 */ fixes: readonly Fix[] = []): MemoryEntry[] {
-    const state = readCognitionState(entries), zone = zoneOf(entries[0]?.characterId), today = zonedDateKey(now.toISOString(), zone);
-    for (const block of ["user_now", "promises"] as const) state[block] = state[block].filter(item => !isOver(block, item, zone, today));
+export function cognitionEntriesForPrompt(entries: MemoryEntry[], now = new Date(), /** 這個角色全部的長期記憶：約定、原話、後來改了什麼都從這裡看 */ memories: readonly MemoryEntry[] = [], /** 已經在便利貼上的 */ elsewhere: ReadonlySet<string> = new Set()): MemoryEntry[] {
+    const characterId = entries[0]?.characterId ?? memories[0]?.characterId;
+    if (!characterId) return [];
+    const state = readCognitionState(entries), zone = zoneOf(characterId), today = zonedDateKey(now.toISOString(), zone);
+    const known = new Map(memories.map(entry => [entry.id, entry]));
+    for (const { id } of COGNITION_BLOCKS) if (id !== "promises") state[id] = state[id].filter(item => !outdatedItem(item, known));
+    state.promises = promisesNow(entries, memories, now, elsewhere);
+    state.user_now = state.user_now.filter(item => !isOver("user_now", item, zone, today));
     state.user_now = state.user_now.filter(item => item.manual || !isStale(item.text, latestDay(item.at, item.editedAt ?? item.since, zone), today)).map(item => item.manual ? item : { ...item, text: `${item.text}${agoNote(item.text, item.at, today)}` });
-    if (fixes.length) for (const { id } of COGNITION_BLOCKS) state[id] = state[id].filter(item => isHers(item) || !oldSaying(item.text, fixes));
     // 以前存了比較多條的：先送她寫的，再送最近的那幾條；存著的不動
     const nowLimit = COGNITION_BLOCKS.find(block => block.id === "user_now")!.limit, room = Math.max(0, nowLimit - state.user_now.filter(isHers).length);
     const recent = new Set(state.user_now.filter(item => !isHers(item) && !safetyItems(item.text, []).length).map((item, i) => ({ item, i, day: [item.last, writtenDay(item, zone)].filter(Boolean).sort().at(-1) ?? "" })).sort((a, b) => b.day.localeCompare(a.day) || a.i - b.i).slice(0, room).map(one => one.item));
     state.user_now = state.user_now.filter(item => isHers(item) || recent.has(item) || safetyItems(item.text, []).length > 0);
+    const fixes = recentFixes(characterId, memories);
+    // 過敏、不要提的、約定、剛更正的：附當時的原話，記反了他自己看得出來
+    const quoted = COGNITION_BLOCKS.flatMap(({ id }) => state[id]).filter(item => !isHers(item) && (item.derived || isSafety(item.text))).flatMap(item => item.from ?? []);
+    const notes = quoteNotes([...new Set([...fixes.map(entry => entry.id), ...quoted])].flatMap(id => known.get(id) ?? []).filter(entry => needsQuote(entry, now.getTime())), { user: memoryUserName(characterId), me: loadCharacters().find(character => character.id === characterId)?.name ?? "" }, QUOTE_TOTAL);
+    const withQuote = (item: CognitionItem) => `${item.text}${isHers(item) ? "" : (item.from ?? []).map(id => notes.get(id) ?? "").find(Boolean) ?? ""}`;
     const result: MemoryEntry[] = [];
     for (const block of COGNITION_BLOCKS) {
         const items = state[block.id];
         if (items.length === 0) continue;
-        const source = entries.find(entry => entry.metadata?.block === block.id)!;
-        result.push({ ...source, content: `【${block.label}】${items.map(item => item.text).join("；")}` });
+        const source = entries.find(entry => entry.metadata?.block === block.id) ?? bareBlock(characterId, block.id, memories);
+        result.push({ ...source, content: `【${block.label}】${items.map(withQuote).join("；")}` });
     }
     const profileEntry = entries.find(entry => entry.type === "cognition" && entry.metadata?.block === PROFILE_BLOCK);
     const profile = readProfile(profileEntry), changedAt = (profileEntry?.metadata?.profileAt as { changes?: string } | undefined)?.changes;
     // 她改過的也一樣會過期（只是不送，存著的不動）
     if (profile.changes && isStale(profile.changes, latestDay(changedAt, readProfileOwned(profileEntry).editedAt.changes ?? profileEntry?.updatedAt, zone), today)) delete profile.changes;
-    if (fixes.length) for (const { id } of PROFILE_FIELDS) if (profile[id] && !readProfileOwned(profileEntry).manual.includes(id)) {
-        const left = withoutOldSayings(profile[id]!, fixes, memoryUserName(profileEntry!.characterId));
-        if (left) profile[id] = left; else delete profile[id];
-    }
     const profileLine = profilePromptLine(profile, state.impression.map(item => item.text), readProfileOwned(profileEntry).manual, profile.changes ? agoNote(profile.changes, changedAt, today) : "");
     if (profileEntry && profileLine) result.push({ ...profileEntry, content: profileLine });
+    if (fixes.length) result.push({ ...bareBlock(characterId, FIXES_BLOCK, memories), content: `【最近更正、取消的（跟其他地方寫的不同時，以這裡為準）】${fixes.map(entry => `${clipItem(contentWithNotes(entry, known))}${notes.get(entry.id) ?? ""}`).join("；")}` });
     return result;
+}
+
+export const FIXES_BLOCK = "fixes";
+const bareBlock = (characterId: string, block: string, memories: readonly MemoryEntry[]): MemoryEntry => {
+    const at = memories.reduce((max, entry) => entry.updatedAt > max ? entry.updatedAt : max, "") || new Date(0).toISOString();
+    return { id: block === FIXES_BLOCK ? `mem_cog_${characterId}_${FIXES_BLOCK}` : cognitionEntryId(characterId, block as CognitionBlockId), characterId, sourceApp: "chat", type: "cognition", content: "", importance: 0.9, createdAt: at, updatedAt: at, metadata: { block, items: [] } };
+};
+
+/** 這條記憶是什麼時候換成新說法、做完或取消的；沒有就是空的 */
+const revisedAt = (entry: MemoryEntry): string => {
+    const meta = entry.metadata ?? {}, last = Array.isArray(meta.corrections) ? (meta.corrections as Array<{ at?: unknown }>).at(-1)?.at : undefined, state = (meta.state as Partial<MemoryState> | undefined);
+    return [typeof last === "string" ? last : "", state?.is && state.is !== "open" && typeof state.at === "string" ? state.at : ""].sort().at(-1)!;
+};
+/** 核心和清單寫完之後才更正、取消的：那幾份還照舊的寫，重寫之前先附上新的說法 */
+function recentFixes(characterId: string, memories: readonly MemoryEntry[]): MemoryEntry[] {
+    const writtenAt = getLastCoreSummarizedTimestamp(characterId);
+    if (!writtenAt) return [];
+    const by = new Map(memories.map(entry => [entry.id, entry])), out = new Set<MemoryEntry>();
+    for (const entry of memories) {
+        const at = revisedAt(entry);
+        if (!at || at <= writtenAt) continue;
+        // 被別條取代的，附取代它的那一條
+        const now = by.get(String((entry.metadata?.state as MemoryState | undefined)?.by ?? "")) ?? entry;
+        if (!isClosed(now)) out.add(now);
+    }
+    return [...out].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt) || a.id.localeCompare(b.id)).slice(0, RECENT_FIXES);
+}
+/** 根據的記憶全都改掉、取消了，又是改之前寫的：不送，等下次整理重寫。她寫的、過敏這類照送 */
+function outdatedItem(item: CognitionItem, known: ReadonlyMap<string, MemoryEntry>): boolean {
+    if (isHers(item) || !item.from?.length || isSafety(item.text)) return false;
+    return item.from.every(id => { const source = known.get(id); return Boolean(source) && revisedAt(source!) > (item.since ?? "") && stateOf(source!) !== "done" && (isClosed(source!) || currentContent(source!) !== item.text); });
 }
 
 /** 寫入一塊清單（整理結果或使用者修正）。 */
@@ -187,11 +278,17 @@ export async function saveCognitionBlock(
     characterId: string,
     blockId: CognitionBlockId,
     items: CognitionItem[],
+    /** 畫面上原本列的那幾條：沒列出來的照留；現算的約定被拿掉就記下來，不再列 */
+    shown?: readonly CognitionItem[],
 ): Promise<void> {
     const now = new Date().toISOString();
     const existing = (await loadMemoryEntriesByType(characterId, "cognition", { strict: true }))
         .find(entry => entry.metadata?.block === blockId);
-    const clean = items
+    const listed = (item: CognitionItem) => shown!.some(other => other.text === item.text);
+    const unlisted = shown && blockId === "promises" ? itemsOf(existing).filter(item => !listed(item)) : [];
+    const left = new Set(items.flatMap(item => item.from ?? []));
+    const hidden = Array.from(new Set([...hiddenIn(existing), ...(shown ?? []).filter(item => item.derived).flatMap(item => item.from ?? []).filter(id => !left.has(id))])).slice(-200);
+    const clean = [...items.filter(item => !item.derived || isHers(item)), ...unlisted]
         .map(item => ({
             text: clipFor(item.text, isHers(item)),
             // 兩種都寫 manual：舊版程式讀到也不會改掉它們
@@ -204,6 +301,7 @@ export async function saveCognitionBlock(
             ...(item.from?.length ? { from: item.from } : {}),
             ...(item.at ? { at: item.at } : {}),
             ...(item.last ? { last: item.last } : {}),
+            ...(item.state ? { state: item.state } : {}),
         }))
         .filter(item => item.text);
     if (!(await saveMemoryEntry({
@@ -215,7 +313,7 @@ export async function saveCognitionBlock(
         importance: 0.9,
         createdAt: existing?.createdAt ?? now,
         updatedAt: now,
-        metadata: { block: blockId, items: clean },
+        metadata: { block: blockId, items: clean, ...(hidden.length ? { hidden } : {}) },
     }))) throw new Error("記憶資料庫打不開");
 }
 
@@ -244,150 +342,47 @@ const CONFIRM_COVERAGE = 0.5;
 /** 沒標來源時，跟材料裡某一條有這麼多字詞相同才算有根據。 */
 const FALLBACK_COVERAGE = 0.3;
 
-type People = { user: string; she: string; calls?: Calls };
-const ANYONE: People = { user: "對方", she: "她" };
-/** 兩句的意思相反：一邊喜歡一邊不喜歡、誰對誰做反過來 */
-const opposed = (a: string, b: string, people: People = ANYONE): boolean =>
-    conflictWith(canon(a), { text: canon(b), speaker: "him" }, { user: people.user || "對方", she: people.she }) !== "";
-/** 只有這些字一樣，不算在講同一件事 */
-const COMMON_CHARS = new Set("我你妳他她它您們自己的了是在有不沒會要想去來到說答應約好定一起個和跟與就都也很太還再又被把給讓對帶看做出上下這那哪時候天日月年週周星期禮拜今明昨早晚中最近現在常會能可以後前過得著嗎吧呢啊喔陪讓跟從大小多少".split(""));
-/** 記憶裡有在約、在打算、或跟別人有關的字 */
-const PLAN_WORDS = /約|一起|答應|同意|說好|保證|承諾|發誓|決定|打算|準備|計畫|預定|下次|以後|之後|到時|明天|後天|週末|周末|下[週周個]|訂|買票|不再|戒|記得|點頭|勾/;
-/**
- * 這條記憶只在講他自己當下做的事（「我在陽台澆花」）：沒提到別人，也沒有約定或打算。
- * 「她在打包箱子」→「正在搬家」一個字都不一樣，程式看不出對不對，這種照模型標的出處收。
- */
-function onlyHimself(source: string, people: People): boolean {
-    if (!/^[^\p{Script=Han}]*(?:今天|昨天|早上|下午|晚上|剛才|剛剛)?我(?![們倆])/u.test(source)) return false;
-    return !/[她他它牠妳你您]|對方|使用者|我們|咱/.test(source) && !PLAN_WORDS.test(source) && !(people.user && source.includes(people.user));
+/** 兩句是不是同一句：只認字面（人名、標點、語氣字不算）；意思一不一樣交給模型 */
+export function sameLine(a: string, b: string, user = ""): boolean {
+    const plain = (text: string) => [user, "使用者", "對方"].filter(Boolean).reduce((out, name) => out.split(name).join("她"), text);
+    const [one, other] = [plain(a), plain(b)];
+    return normalizeForDedup(one) === normalizeForDedup(other) || ((isNearDuplicateText(one, other) || isNearDuplicateText(other, one)) && !saysDifferentThing(one, other, user ? [user] : []));
 }
-/** 有沒有講到同一件事：至少一個有意思的字（或英文字）一樣；沒有的話，只擋一看就跟她無關的 */
-function touches(text: string, source: string, people: People): boolean {
-    const words = (raw: string) => {
-        let s = canon(raw).toLowerCase();
-        for (const name of [people.user, people.she]) if (name) s = s.split(name.toLowerCase()).join(" ");
-        return new Set([...(s.match(/[\p{Script=Latin}\d]{2,}/gu) ?? []), ...(s.match(/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/gu) ?? [])].filter(word => !COMMON_CHARS.has(word)));
-    };
-    const mine = words(text);
-    if (mine.size === 0) return true;
-    const theirs = words(source);
-    return [...mine].some(word => theirs.has(word)) || coverage(text, source) >= FALLBACK_COVERAGE || !onlyHimself(source, people);
-}
-/** 這幾塊寫的是具體的事，要跟指到的記憶講同一件事；印象、關係、側寫是歸納出來的，字面本來就不一樣 */
-const CONCRETE_BLOCKS: ReadonlySet<string> = new Set(["user_now", "user_likes", "promises"]);
-
 const alike = (a: string, b: string) => Math.min(coverage(a, b), coverage(b, a)) >= SAME_ITEM_COVERAGE;
-const wordsOf = (text: string) => new Set([...canon(text)].filter(char => /[\p{L}\p{N}]/u.test(char) && !COMMON_CHARS.has(char)));
-
-/** 名字、你、妳、對方都是她 */
-const sameWho = (text: string, people: People) => [people.user, "使用者", "對方", "你", "妳", "您"].filter(Boolean).reduce((out, name) => out.split(name).join(people.she), text);
-/** 短到看不出是哪件事的不比 */
-const REPEAT_MIN_CHARS = 5;
-/**
- * text 是不是把 old 那件事又寫一次（稱呼不同算同一個人）：不是回 null；是的話回 old 沒寫到的那幾小句，沒有就是空的。
- * 只認字面看得出來的；換了整句說法的認不出來，照留。日期、數量、否定、誰對誰對不上的都不算。
- */
-export function repeatedOf(text: string, old: string, people: People = ANYONE): string | null {
-    const mine = sameWho(text, people), theirs = sameWho(old, people), names = { user: people.she, she: people.she, character: "" };
-    if (normalizeForDedup(mine) === normalizeForDedup(theirs)) return "";
-    if (Math.min(normalizeForDedup(mine).length, normalizeForDedup(theirs).length) < REPEAT_MIN_CHARS) return null;
-    const isNew = (clause: string) => newDetails(clause, theirs, names) !== "";
-    const clauses = mine.match(/[^，。！？；,!?;\n]+[，。！？；,!?;\n]*/g) ?? [mine];
-    const told = clauses.filter(clause => !isNew(clause)).join(""), extra = clauses.filter(isNew).join("");
-    // 舊的那句大部分都在裡面；只有一小句碰巧一樣的不算。沒有新東西的，反過來在舊的裡面也算
-    if (!told || (coverage(theirs, told) < REPEAT_COVERAGE && !(extra === "" && coverage(told, theirs) >= REPEAT_COVERAGE && coverage(theirs, told) >= SAME_ITEM_COVERAGE / 2))) return null;
-    if (opposed(told, theirs, people) || repeatClash({ content: told, day: "" }, { content: theirs, day: "" }, names)) return null;
-    return extra.replace(/^(?:也|又|還|而且|並且|並|且)+/, "").replace(/[，；,;\s]+$/, "");
-}
-const REPEAT_COVERAGE = 0.8;
+/** 她改掉的那句錯的，一字不差又寫回來 */
+const isUndone = (text: string, items: readonly CognitionItem[]) => items.some(item => (item.was ?? []).some(old => normalizeForDedup(old) === normalizeForDedup(text)));
 
 /**
- * 這句是不是她改掉的那句錯的（或意思一樣的說法）：
- * 字一樣、比較像舊的那句、意思跟她改的相反；或帶著被改掉的那幾個字、又沒有她改上去的字。
- * gone：這次的清單裡已經沒有她那條，這句多半就是拿來換掉它的。
- */
-export function revertsEdit(text: string, item: CognitionItem, gone = false, people: People = ANYONE): boolean {
-    const key = normalizeForDedup(text);
-    if (key === normalizeForDedup(item.text)) return false;
-    return (item.was ?? []).some(old => {
-        if (key === normalizeForDedup(old)) return true;
-        const like = (other: string) => Math.min(coverage(text, other), coverage(other, text));
-        if (like(old) >= SAME_ITEM_COVERAGE && like(old) > like(item.text)) return true;
-        if (opposed(item.text, text, people) && !opposed(old, text, people) && opposed(item.text, old, people)) return true;
-        const before = wordsOf(old), after = wordsOf(item.text), mine = wordsOf(text);
-        const wrong = [...before].filter(word => !after.has(word)), right = [...after].filter(word => !before.has(word));
-        if (wrong.length === 0 || right.length === 0 || !wrong.every(word => mine.has(word)) || right.some(word => mine.has(word))) return false;
-        return gone || [...before].some(word => after.has(word) && mine.has(word));
-    });
-}
-
-/** 改過的裡面最早改的（以前改的沒有時間，算最早） */
-export function oldestEdited(items: CognitionItem[]): CognitionItem | undefined {
-    const at = (item: CognitionItem) => item.editedAt ?? "";
-    return items.filter(item => item.edited).reduce<CognitionItem | undefined>((oldest, item) => !oldest || at(item) < at(oldest) ? item : oldest, undefined);
-}
-
-/**
- * 合併整理結果：手動條目原樣保留在前，再來是改過的，再補模型條目（去掉和前面重複的），補到上限為止。
- * 改過的：replace 有給新的說法才更新，給 null 就拿掉。位置不夠時先不放沒改過的；全是她的又有新的事，才換掉最早改過的一條。
- * 同一條認知沿用原本的得知時間與印證次數；這批新記憶（evidence，含總結時合併掉的重複記憶）
- * 再提到它，就多算一次印證。新出現的條目從現在、1 次算起。
+ * 合併整理結果：她加的、改過的原樣在前，再補模型寫的，補到上限為止；她寫滿了也至少留一條給新的事。
+ * 同一條沿用原本的得知時間與印證次數；這批新記憶再提到它，就多算一次印證。
  */
 export function mergeCognitionBlock(
     current: CognitionItem[],
     rewritten: string[],
     limit: number,
-    options: { now?: string; /** 這次又提到的記成是哪一天 */ today?: string; evidence?: string[]; replace?: Map<CognitionItem, string | null>; /** 這批記憶（知道是哪一條的）：同一條只算一次印證 */ told?: ReadonlyArray<{ id: string; text: string }>; /** 新寫的這句從哪幾條來、是哪一天的事 */ origin?: (text: string) => Pick<CognitionItem, "from" | "at"> } = {},
+    options: { now?: string; /** 這次又提到的記成是哪一天 */ today?: string; evidence?: string[]; /** 這批記憶（知道是哪一條的）：同一條只算一次印證 */ told?: ReadonlyArray<{ id: string; text: string }>; /** 新寫的這句從哪幾條來、是哪一天的事 */ origin?: (text: string) => Pick<CognitionItem, "from" | "at">; user?: string } = {},
 ): CognitionItem[] {
     const evidence = (options.evidence ?? []).filter(line => line.trim());
-    const confirmed = (text: string) => evidence.some(line => coverage(text, line) >= CONFIRM_COVERAGE);
-    const seenToday = options.today ? { last: options.today } : {};
     const bump = (item: CognitionItem): CognitionItem => {
         const again = (options.told ?? []).filter(memory => !item.from?.includes(memory.id) && coverage(item.text, memory.text) >= CONFIRM_COVERAGE).map(memory => memory.id);
-        if (!again.length && !confirmed(item.text)) return item;
-        return { ...item, seen: (item.seen ?? 1) + 1, ...seenToday, ...mergeFrom(item.from, again) };
+        if (!again.length && !evidence.some(line => coverage(item.text, line) >= CONFIRM_COVERAGE)) return item;
+        return { ...item, seen: (item.seen ?? 1) + 1, ...(options.today ? { last: options.today } : {}), ...mergeFrom(item.from, again) };
     };
-    const originOf = (text: string) => options.origin?.(text) ?? {};
-    const manual = current.filter(item => item.manual).map(bump);
-    let edited = current.filter(item => item.edited && !item.manual).flatMap(item => {
-        const next = options.replace?.get(item);
-        if (next === null) return [];
-        return [next === undefined ? bump(item) : bump({ ...item, ...originOf(next), text: clipItem(next) })];
-    });
-    const hers = [...manual, ...edited];
-    const keys = new Set(hers.flatMap(item => [normalizeForDedup(item.text), normalizeForDedup(stripMark(item.text))]));
-    const used = new Set<CognitionItem>();
-    const previous = current.filter(item => !isHers(item));
-    const merged: CognitionItem[] = [];
-    const fresh = new Set<CognitionItem>();
+    const hers = current.filter(isHers).map(bump), previous = current.filter(item => !isHers(item));
+    const used = new Set<CognitionItem>(), merged: CognitionItem[] = [], room = Math.max(hers.length ? 1 : 0, limit - hers.length);
     for (const raw of rewritten) {
-        // 沒有改過的：照模型給的順序，滿了就停
-        if (edited.length === 0 && manual.length + merged.length >= limit) break;
-        const text = clipItem(raw);
-        const key = normalizeForDedup(text);
-        if (!key || keys.has(key)) continue;
-        keys.add(key);
-        const same = previous.find(item => !used.has(item) && normalizeForDedup(item.text) === key)
-            ?? previous.find(item => !used.has(item) && Math.min(coverage(item.text, text), coverage(text, item.text)) >= SAME_ITEM_COVERAGE && !opposed(item.text, text));
-        if (same) {
-            used.add(same);
-            const origin = normalizeForDedup(same.text) === key ? {} : originOf(raw);
-            merged.push({ ...bump({ ...same, text }), ...(origin.at ? { at: origin.at } : {}), ...mergeFrom(bump({ ...same, text }).from, origin.from) });
-            continue;
-        }
-        merged.push({ text, ...(options.now ? { since: options.now } : {}), seen: 1, ...originOf(raw) });
-        fresh.add(merged[merged.length - 1]);
+        if (merged.length >= room) break;
+        const text = clipItem(raw), key = normalizeForDedup(text);
+        if (!key || [...hers, ...merged].some(item => sameLine(item.text, text, options.user))) continue;
+        const same = previous.find(item => !used.has(item) && normalizeForDedup(item.text) === key) ?? previous.find(item => !used.has(item) && alike(item.text, text));
+        const origin = same && normalizeForDedup(same.text) === key ? {} : options.origin?.(raw) ?? {};
+        if (!same) { merged.push({ text, ...(options.now ? { since: options.now } : {}), seen: 1, ...origin }); continue; }
+        used.add(same);
+        const next = bump({ ...same, text });
+        // 換了說法的：從現在起算是新寫的，才不會被當成更正之前的
+        merged.push({ ...next, ...(origin.from && options.now ? { since: options.now } : {}), ...(origin.at ? { at: origin.at } : {}), ...mergeFrom(next.from, origin.from) });
     }
-    let room = Math.max(0, limit - manual.length - edited.length);
-    if (room === 0 && fresh.size > 0 && manual.length < limit && edited.length > 0) {
-        // 一次只換一條：她改的不會一口氣全被換掉
-        const out = oldestEdited(edited);
-        edited = edited.filter(item => item !== out);
-        room = Math.max(0, limit - manual.length - edited.length);
-    }
-    if (merged.length <= room) return [...manual, ...edited, ...merged];
-    const chosen = new Set((edited.length ? [...merged.filter(item => fresh.has(item)), ...merged.filter(item => !fresh.has(item))] : merged).slice(0, room));
-    return [...manual, ...edited, ...merged.filter(item => chosen.has(item))];
+    return [...hers, ...merged];
 }
 
 // ── 對使用者的印象側寫 ──────────────────────────────────
@@ -433,20 +428,20 @@ function peopleBrief(characterId: string, characterName: string): string {
 const COGNITION_SOURCE_RULE = `
 
 【我是怎樣的人】
-- self_view ${SELF_VIEW_RULE}目前的清單裡已經有這類的，這次拿掉；標了「手動」「改過」的不動。
+- self_view ${SELF_VIEW_RULE}目前的清單裡已經有這類的，這次拿掉。
 
 【對照原本的樣子】
 - profile、impression、relationship 更新前，先對照下面{{char}}的角色設定和使用者的資料。一兩次的撒嬌、測試、玩梗、角色扮演，禁止拿來推翻原本的個性、習慣和關係；好幾次都這樣，或對方認真說明改變了，才更新。
 - 角色設定和使用者資料只用來對照，禁止照抄進清單，也不算新增的記憶。
 
 【過期的事】
-- 今天是 {{today}}。日期已經過了、已經兌現、使用者取消了的，從 promises 和 user_now 移出；還沒到、沒取消的約定禁止漏掉。
+- 今天是 {{today}}。日期已經過了、已經兌現、使用者取消了的，從 user_now 移出。
 - user_now 只留現在還在進行、對接下來有影響的 2 到 3 條；超過 ${NOW_QUIET_DAYS} 天沒有後續的移出。
 
 【來源】
-- 新增的記憶每條前面的 [N1] 是代號。user_now、user_likes、promises、relationship、impression、self_view、my_craft 和 profile 裡，新寫的或改過意思的，寫成 {"text":"…","from":["N1"]}，from 填它根據的代號；照舊留著的直接寫原本那句。
+- 新增的記憶每條前面的 [N1] 是代號。每一塊和 profile 裡，新寫的或改過意思的，寫成 {"text":"…","from":["N1"]}，from 填它根據的代號；照舊留著的直接寫原本那句。
 - 指不出來自哪一條的，禁止寫進去。禁止新增材料裡沒有的、關於使用者的事實。
-- 標了「改過」的要更新時，不管在哪一塊都要寫 from。
+- 新增的記憶後面附了「取代之前記的」，清單和側寫裡照舊說法寫的要一起改掉，禁止兩種說法並存。附了原話的，以原話的意思為準。
 
 【不要重複】
 - 同一件事在整份清單裡只能留一條，同一塊和不同塊都算：寫在最合適的那一塊，禁止換句話再寫一次，禁止拆到別塊再寫。
@@ -597,229 +592,45 @@ function describeProfile(profile: ImpressionProfile, manual: readonly ProfileFie
     return `profile「對使用者的側寫」（每欄一句，40 字內）：\n${lines.join("\n")}`;
 }
 
-/** 記號一律放在句子前面；自己加的另外列，不用模型再抄一次 */
+/** 她寫的另外列，不用模型再抄一次；約定不在這裡寫 */
 export function describeBlocks(state: CognitionState): string {
-    const blocks = COGNITION_BLOCKS.map(block => {
-        const own = state[block.id].filter(item => item.manual), items = state[block.id].filter(item => !item.manual);
-        const lines = items.length
-            ? items.map(item => `  - ${item.edited ? `[改過] ${item.text}` : stripMark(item.text)}`).join("\n")
-            : "  （空）";
-        const fixed = own.length ? `\n  手動的（會一直留著，不用再輸出）：\n${own.map(item => `  - ${item.text}`).join("\n")}` : "";
-        return `${block.id}「${block.label}」（最多 ${Math.max(0, block.limit - own.length)} 條）：\n${lines}${fixed}`;
+    const blocks = COGNITION_BLOCKS.filter(block => block.id !== "promises").map(block => {
+        const own = state[block.id].filter(isHers), items = state[block.id].filter(item => !isHers(item));
+        const lines = items.length ? items.map(item => `  - ${stripMark(item.text)}`).join("\n") : "  （空）";
+        const fixed = own.length ? `\n  使用者自己寫的（會一直留著，禁止輸出；後來有變化就另寫一條，寫明是後來）：\n${own.map(item => `  - ${item.text}`).join("\n")}` : "";
+        return `${block.id}「${block.label}」（最多 ${Math.max(own.length ? 1 : 0, block.limit - own.length)} 條）：\n${lines}${fixed}`;
     }).join("\n");
     const wrong = COGNITION_BLOCKS.flatMap(block => state[block.id].flatMap(item => item.edited ? item.was ?? [] : []));
     return wrong.length ? `${blocks}\n使用者改掉的錯誤說法（禁止再寫，換個說法也一樣）：\n${wrong.map(text => `  - ${text}`).join("\n")}` : blocks;
 }
 
-/** 講的是同一件事：字詞重疊夠多，或有一段三個字以上一樣 */
-const related = (a: string, b: string) => Math.max(coverage(a, b), coverage(b, a)) >= FALLBACK_COVERAGE || sharedLength(a, b) >= 3;
-/** 有「取消」「過」這些字，講的卻是還在：「沒有取消」「不要取消」「再過兩天」 */
-const NOT_SETTLED = /(?:沒有?|不要|不會|不用|不能|不可以|(?<!得)不|(?<!特)別|未)取消|再過|(?<![去來玩待住做看吃])過(?:[幾一二兩三四五六七八九十]+|\d+)個?(?:天|日|週|周|星期|禮拜|小時|月|年)/;
-/** 這條新記憶講的是那個約定已經做了或取消了（看提到它的那一小句；只是又約、又提到的不算） */
-const settled = (promise: string, line: string) => line.split(/[，。；！？,;!?\n]/)
-    .some(part => related(promise, part) && /了|過|完|取消|沒去/.test(part) && !/約|說好|答應|決定|想|期待|打算|還沒/.test(part) && !NOT_SETTLED.test(part));
-
-const dayMarks = (text: string) => [...text.matchAll(/(\d{1,2})\s*[月\/]\s*(\d{1,2})/g)].map(hit => `${Number(hit[1])}/${Number(hit[2])}`);
-const matters = (text: string, people: People) => { const plain = canon(sameWho(text, people)).replace(/\d+/g, " ").match(/[\p{Script=Han}]+/gu) ?? []; return new Set(plain.flatMap(part => Array.from(part).slice(1).map((char, i) => part[i] + char)).filter(pair => ![...pair].every(char => COMMON_CHARS.has(char)))); };
-/** 寫了日期的約定，新記憶寫明同一天那件事做了：「12月29日等她抽到卡」和「她 12/29 抽到了」 */
-const doneThatDay = (promise: string, line: string, people: People) => {
-    const days = dayMarks(promise), key = matters(promise, people);
-    if (!days.length || !dayMarks(line).some(day => days.includes(day))) return false;
-    return line.split(/[，。；！？,;!?\n]/).some(part => /了|過|完成/.test(part) && !/約|說好|答應|決定|想|期待|打算|還沒|沒有?|不|如果|會|要/.test(part) && !NOT_SETTLED.test(part) && [...matters(part, people)].some(pair => key.has(pair)));
-};
-
-/** 新記憶寫明那個約定取消了：同一小句講的就是那件事（人名一樣不算），兩邊都寫日期的要對得上 */
-const calledOff = (promise: string, line: string, names: readonly string[]) => {
-    const bare = (text: string) => names.reduce((out, name) => out.split(name).join("，"), canon(text)), days = dayMarks(promise), said = dayMarks(line);
-    if (days.length && said.length && !said.some(day => days.includes(day))) return false;
-    return line.split(/[，。；！？,;!?\n]/).some(part => /取消|作罷|不[去約辦]了/.test(part) && !NOT_SETTLED.test(part) && !/如果|可能|想/.test(part) && sharesMatter(bare(promise), bare(part)));
-};
-
-/** 模型這次的清單裡，哪幾句是要更新她改過的條目；其他的照一般規則 */
-function settleEdits(
-    block: CognitionBlockId,
-    edits: CognitionItem[],
-    /** 模型看過的；等它寫的時候她才改的那幾條不拿來更新 */
-    seen: CognitionItem[],
-    lines: string[],
-    { grounded, evidence, people }: { grounded: (text: string, fits?: (source: string) => boolean) => boolean; evidence: string[]; people: People },
-): { replace: Map<CognitionItem, string | null>; others: string[] } {
-    const replace = new Map<CognitionItem, string | null>();
-    const same = (item: CognitionItem, text: string) => normalizeForDedup(item.text) === normalizeForDedup(text);
-    const missing = seen.filter(item => !lines.some(text => same(item, text)));
-    const others: string[] = [];
-    for (const text of lines) {
-        if (edits.some(item => same(item, text)) || edits.some(item => revertsEdit(text, item, missing.includes(item), people))) continue;
-        const backed = (item: CognitionItem) => grounded(text, source => touches(text, source, people) && !(opposed(item.text, text, people) && opposed(text, source, people)));
-        const near = missing.filter(item => !replace.has(item) && alike(item.text, text));
-        if (near.length) {
-            if (backed(near[0])) replace.set(near[0], text);
-            continue;
-        }
-        // 說法差很多，但根據的那條記憶講的就是她那件事
-        const about = missing.find(item => !replace.has(item) && related(item.text, text) && grounded(text, source => related(item.text, source)));
-        if (about) replace.set(about, text);
-        else others.push(text);
-    }
-    if (block === "promises") for (const item of missing) {
-        if (!replace.has(item) && evidence.some(line => settled(item.text, line))) replace.set(item, null);
-    }
-    // 模型照抄著沒拿掉的也看：日期和那件事都對得上才算
-    if (block === "promises") for (const item of seen) {
-        if (!replace.has(item) && evidence.some(line => doneThatDay(item.text, line, people))) replace.set(item, null);
-    }
-    return { replace, others };
-}
-
-/** 「我是怎樣的人」「我會的事」：沒有新記憶當根據的句子不收，原本那句留著；一句都沒根據時，被它換掉的也留著 */
-function keepSelf(lines: string[], plain: CognitionItem[], grounded: (text: string) => boolean, people: People): string[] {
-    const mine = plain.filter(item => !item.manual), key = normalizeForDedup;
-    let refused = 0;
-    const out = lines.flatMap(text => {
-        if (plain.some(item => key(item.text) === key(text)) || grounded(text)) return [text];
-        refused += 1;
-        const old = mine.find(item => alike(item.text, text) && !opposed(item.text, text, people));
-        return old ? [old.text] : [];
-    });
-    const kept = new Set(out.map(key));
-    const left = mine.filter(item => !kept.has(key(item.text)) && !out.some(text => alike(item.text, text)));
-    return Array.from(new Set([...out, ...left.slice(0, refused).map(item => item.text)]));
-}
-
-const FEELING = /心疼|擔心|捨不得|開心|高興|難過|生氣|害怕|感動|愧疚|委屈|想念|心動|不安|羨慕|驕傲/;
-/** 其中一句多了他的感受：事情和感受是兩回事，不算重複 */
-const feelsMore = (a: string, b: string, people: People) => [[a, b], [b, a]].some(([long, short]) => FEELING.test(long) && !FEELING.test(short) && coverage(sameWho(long, people), sameWho(short, people)) < 0.95);
-/** 這句放在這塊合不合適：說她的放她那幾塊，說我對她的放關係，說我自己的放「我是怎樣的人」 */
-function fitness(block: CognitionBlockId, text: string, people: People): number {
-    const plain = sameWho(text, people), me = plain.indexOf("我"), her = plain.indexOf(people.she);
-    const about = me >= 0 && (her < 0 || me < her || /我(?:會|很|就|都|總|常)/.test(plain)) ? (her >= 0 && !FEELING.test(plain) ? "us" : "me") : her >= 0 ? "her" : "me";
-    const order: Record<string, readonly string[]> = {
-        us: ["promises", "relationship", "self_view", "impression", "user_now", "user_likes", "my_craft"],
-        me: ["promises", "self_view", "my_craft", "relationship", "impression", "user_now", "user_likes"],
-        her: ["promises", "user_likes", "user_now", "impression", "relationship", "self_view", "my_craft"],
-    };
-    const at = order[about].indexOf(block);
-    return at < 0 ? 0 : 10 - at;
-}
-
 type Placed = { block: CognitionBlockId; items: CognitionItem[] };
-/**
- * 同一件事只留一條。只動模型寫的：她加的、改過的、復原回來的（kept）不動。
- * 同一塊：跟她的那條或前面那條講同一件事的收掉，多出來的那幾小句留著；不同塊：這次新寫的跟別塊已有的講同一件事就不收。
- * 拿掉已經存著的那條，由 dropped 回報，先留底再拿。
- */
-export function dropRepeats(blocks: Placed[], now: string, people: People, dropped: (block: CognitionBlockId, item: CognitionItem, left: string | null) => void = () => undefined): Placed[] {
-    const free = (item: CognitionItem) => !isHers(item) && !item.kept;
-    const isNew = (item: CognitionItem) => item.since === now;
-    const within = blocks.map(({ block, items }): Placed => {
-        const out: CognitionItem[] = [];
-        // 先放她的，再照原本的順序；已經存著的排在新寫的前面比
-        const order = [...items.filter(item => !free(item)), ...items.filter(item => free(item) && !isNew(item)), ...items.filter(item => free(item) && isNew(item))];
-        const place = new Map<CognitionItem, CognitionItem | null>();
-        for (const item of order) {
-            if (!free(item)) { out.push(item); place.set(item, item); continue; }
-            let text: string | null = item.text, into: CognitionItem | undefined;
-            for (const other of out) {
-                const extra: string | null = repeatedOf(text, other.text, people);
-                if (extra === null) continue;
-                into = other; text = extra; break;
-            }
-            if (!into) { out.push(item); place.set(item, item); continue; }
-            const own = !free(into);
-            const joined = `${into.text.replace(/[，。；,;\s]+$/, "")}，${text}`;
-            if (text && !own && joined.length > ITEM_MAX_CHARS) { out.push(item); place.set(item, item); continue; }
-            let result: CognitionItem | null = null;
-            // 補進模型自己寫的那條；她寫的不動，多出來的自己成一條
-            if (text && !own) Object.assign(into, { text: joined });
-            else if (text && normalizeForDedup(text).length >= REPEAT_MIN_CHARS) { result = { ...item, text }; out.push(result); }
-            if (!isNew(item)) dropped(block, item, text ? (own ? text : joined) : null);
-            place.set(item, result);
-        }
-        return { block, items: items.flatMap(item => place.get(item) ?? []) };
-    });
-    // 別塊：新寫的跟別塊已有的重複就不收；已經存著的兩條說的一樣，留在比較合適的那一塊
-    const gone = new Set<CognitionItem>();
-    // 只差我、會、時這種字、順序也一樣的，也是同一句
-    const bare = (text: string) => sameWho(text, people).replace(/[我的了是在時會就都也很\s，。、]/g, "");
-    const twice = (a: string, b: string) => (repeatedOf(a, b, people) === "" || (bare(a) === bare(b) && !opposed(a, b, people))) && !feelsMore(a, b, people);
-    const all = within.flatMap(({ block, items }) => items.map(item => ({ block, item })));
-    for (const one of all) {
-        if (!free(one.item) || gone.has(one.item)) continue;
-        for (const other of all) {
-            if (other.block === one.block || gone.has(other.item) || gone.has(one.item) || !twice(one.item.text, other.item.text)) continue;
-            if (isNew(one.item) && !isNew(other.item)) { gone.add(one.item); break; }
-            // 都是新的，或都已經存著：兩邊互相都說得到才算同一件；拿不準的都留
-            if (!twice(other.item.text, one.item.text) || (isNew(other.item) && !isNew(one.item))) continue;
-            const out = !free(other.item) || fitness(one.block, one.item.text, people) <= fitness(other.block, other.item.text, people) ? one : other;
-            gone.add(out.item);
-            if (!isNew(out.item)) dropped(out.block, out.item, null);
-        }
+/** 整份清單裡一樣的句子只留一條：她寫的、復原回來的不動，再來留已經存著的。意思一樣、說法不同的由模型整理時合起來 */
+function dropRepeats(blocks: Placed[], now: string, user: string, dropped: (block: CognitionBlockId, item: CognitionItem) => void): Placed[] {
+    const rank = (item: CognitionItem) => isHers(item) || item.kept ? 0 : item.since === now ? 2 : 1;
+    const gone = new Set<CognitionItem>(), kept: CognitionItem[] = [];
+    for (const { block, item } of blocks.flatMap(({ block, items }) => items.map(item => ({ block, item }))).sort((a, b) => rank(a.item) - rank(b.item))) {
+        if (rank(item) && kept.some(other => sameLine(other.text, item.text, user))) { gone.add(item); if (rank(item) === 1) dropped(block, item); }
+        else kept.push(item);
     }
-    return within.map(({ block, items }) => ({ block, items: items.filter(item => !gone.has(item)) }));
+    return blocks.map(({ block, items }) => ({ block, items: items.filter(item => !gone.has(item)) }));
 }
 
-/** 舊的說法 → 後來糾正成什麼 */
-type Fix = { old: string; now: string };
-export function correctionsOf(entries: readonly MemoryEntry[]): Fix[] {
-    return entries.flatMap(entry => {
-        const meta = entry.metadata;
-        if (!meta || (meta.correctedFrom === undefined && !Array.isArray(meta.corrections) && !meta.past)) return [];
-        const now = currentContent(entry);
-        // 她說那句是騙人的：整條都是舊的說法
-        if (pastMarkOf(entry)?.joke) return [{ old: now, now: "" }];
-        const was = [meta.correctedFrom, ...(Array.isArray(meta.corrections) ? meta.corrections.map(item => (item as { was?: unknown })?.was) : [])];
-        return Array.from(new Set(was.filter((text): text is string => typeof text === "string" && !!text && text !== now)))
-            // 糾正時留下來的小句沒有錯：不算舊的說法
-            .map(old => ({ old: old.split(/(?<=[，。；])/).filter(part => { const plain = part.replace(/[，。；\s]+$/, ""); return plain && !now.includes(plain); }).join("").replace(/[，；]$/, ""), now })).filter(fix => fix.old);
-    });
-}
-/** 這句還是糾正之前的說法 */
-export const oldSaying = (text: string, fixes: readonly Fix[]): boolean => fixes.some(fix => normalizeForDedup(text).includes(normalizeForDedup(fix.old)) || (coverage(fix.old, text) >= CONFIRM_COVERAGE || coverage(text, fix.old) >= CONFIRM_COVERAGE) && revertsEdit(text, { text: fix.now, was: [fix.old] }));
+/** 拿得來當根據的記憶：玩笑、故事、自己猜的不算 */
+export const usableSource = (entry: MemoryEntry): boolean => !entry.metadata?.fiction && !["joke", "guess", "story"].includes(howKnownOf(entry) ?? "");
 
-/** 一段文字（核心、側寫）：只拿掉講到舊說法的那一小句，其他照留；主詞寫在拿掉的那句裡的，補回名字 */
-export function withoutOldSayings(text: string, fixes: readonly Fix[], user: string): string {
-    if (!fixes.length) return text;
-    const old = (part: string) => { const plain = part.trim().replace(/^[-・•*\d.、\s]+/, "").replace(/[，。！？!?；;\s]+$/, ""); return plain.length >= 4 && oldSaying(plain, fixes); };
-    let changed = false;
-    const out = text.split(/(?<=[。！？!?\n])/).flatMap(sentence => {
-        const parts = sentence.split(/(?<=[，；])/), kept = parts.filter(part => !old(part));
-        if (kept.length === parts.length && !(parts.length > 1 && old(sentence))) return [sentence];
-        changed = true;
-        if (!kept.length || kept.length === parts.length) return /\n$/.test(sentence) ? ["\n"] : [];
-        const lead = /^[-・•*\d.、\s]*/.exec(parts[0])![0], bare = parts[0].slice(lead.length), headless = kept[0] !== parts[0] && user && bare.startsWith(user) && !/^(?:我|她|他)/.test(kept[0]) && !kept[0].includes(user);
-        const end = /[。！？!?]?\n?$/.exec(sentence)![0];
-        return [`${kept[0] !== parts[0] ? lead : ""}${headless ? user : ""}${kept.join("").replace(/[，；]$/, "")}${kept.at(-1) === parts.at(-1) ? "" : end}`];
-    });
-    return changed ? out.join("").trim() : text;
+/** 消化想出來的一句能不能收進常駐認知：指得出來源、還沒寫過。約定不在這裡寫 */
+export function acceptsInsight(block: CognitionBlockId, text: string, sources: readonly MemoryEntry[], state: CognitionState, user: string): boolean {
+    return block !== "promises" && sources.some(usableSource) && !Object.values(state).flat().some(item => sameLine(item.text, text, user) || isUndone(text, [item]));
 }
 
-/** 只發生過一次的，不是「會的事」 */
-const ONE_NIGHT = /昨[天晚]|今[天晚早]|剛[剛才]|那[天晚次]|這次|上次|上[週周]|\d{1,2}[\/月]\d{1,2}/;
-const alikeEnough = (a: string, b: string) => Math.max(coverage(a, b), coverage(b, a)) >= CONFIRM_COVERAGE;
-
-/**
- * 消化想出來的一句能不能收進常駐認知：跟整理時同一套檢查。sources 是它指到的那幾條記憶。
- * 沒有來源、跟來源相反、看不出在講同一件事、別塊已經有了、跟她自己加的相反，都不收。
- */
-export function acceptsInsight(block: CognitionBlockId, text: string, sources: readonly MemoryEntry[], state: CognitionState, fixes: readonly Fix[], user: string, history: () => readonly MemoryEntry[]): boolean {
-    if (!sources.length || oldSaying(text, fixes) || (block === "my_craft" && ONE_NIGHT.test(text))) return false;
-    const people: People = { user, she: "她", calls: callsFor(sources[0].characterId) }, zone = zoneOf(sources[0].characterId), gates = withSaid(sources).map(entry => sourceOf(entry, zone));
-    const verdict = judge(text, gates, people, { block, history: () => history().map(entry => sourceOf(entry, zone)) });
-    if (verdict.kind === "wrong" || (verdict.kind === "unsure" && CONCRETE_BLOCKS.has(block))) return false;
-    if (block === "user_now" && isStale(text, gates.map(source => source.day).sort().at(-1), zonedDateKey(new Date().toISOString(), zone))) return false;
-    const items = Object.values(state).flat();
-    return !items.some(item => (repeatedOf(text, item.text, people) === "" && !feelsMore(text, item.text, people)) || (item.manual && opposed(item.text, text, people) && alikeEnough(item.text, text)));
-}
-
-/** 原話只附最新這幾條：平常一次整理不到這麼多；一次補很多時，提示詞才不會變成好幾倍長 */
-const NOTE_ENTRIES = 60;
-const NOTE_LINES = 3, NOTE_CHARS = 40;
-/** 接在一條記憶後面給模型看：哪一天、當時誰說了什麼 */
-function sourceNote(entry: MemoryEntry, day: string, user: string, withWords: boolean): string {
-    const said = !withWords ? "" : (Array.isArray(entry.metadata?.said) ? entry.metadata.said as Array<{ by: string; text: string }> : []).filter(line => line.by !== "other").slice(0, NOTE_LINES)
-        .map(line => `${line.by === "user" ? user : "我"}說「${line.text.replace(/\s+/g, " ").slice(0, NOTE_CHARS)}」`).join("、");
-    const parts = [day ? `${Number(day.slice(5, 7))}/${Number(day.slice(8, 10))} 的事` : "", said ? `原話：${said}` : ""].filter(Boolean);
-    return parts.length ? `（${parts.join("；")}）` : "";
+/** 附在材料裡的原話，全部加起來最多幾個字：一次補很多時，提示詞才不會變成好幾倍長 */
+const SOURCE_QUOTE_TOTAL = 4000;
+/** 這條取代了哪幾句舊的說法：清單要一起改 */
+function replacedBy(entry: MemoryEntry, all: readonly MemoryEntry[]): string {
+    const last = Array.isArray(entry.metadata?.corrections) ? (entry.metadata.corrections as Array<{ was?: unknown }>).at(-1)?.was : undefined;
+    const olds = [...(typeof last === "string" && last !== currentContent(entry) ? [last] : []), ...all.filter(other => (other.metadata?.state as MemoryState | undefined)?.by === entry.id).map(other => currentContent(other))];
+    return olds.length ? `取代之前記的：${olds.slice(0, 3).map(text => `「${clipItem(text, 80)}」`).join("、")}` : "";
 }
 
 // ── 這次沒存到的區塊：先記在旁邊，下次直接補寫 ──
@@ -851,6 +662,9 @@ async function flushPending(characterId: string): Promise<void> {
     try { await savePending(characterId, left); } catch { /* 下次再補一次，內容一樣 */ }
 }
 
+/** 同一次呼叫順便做的事（認知消化）：section 接在提示詞後面，輸出放在同一個 JSON 裡 */
+export type CognitionAsk = (section: string) => Promise<Awaited<ReturnType<typeof simpleLLMCall>>>;
+
 /**
  * 依新增的記憶重寫整份認知清單。沒設記憶總結 API、模型失敗、截斷或解析不出來時整份不動。
  */
@@ -864,255 +678,164 @@ export async function rewriteCognition(
     retracted: { befores: string[]; support: string[] } = { befores: [], support: [] },
     /** 寫的這段時間記憶被刪或改過 */
     outdated?: () => Promise<boolean>,
-    /** 這批記憶本身（跟 newMemoriesText 一行一條、順序一樣）和這個角色全部的長期記憶：核對來源、日期、原話、糾正用 */
+    /** 這批記憶本身（跟 newMemoriesText 一行一條、順序一樣）和這個角色全部的長期記憶：來源、日期、原話、更正用 */
     materials?: { batch: readonly MemoryEntry[]; all: readonly MemoryEntry[] },
+    /** 有東西要搭這一次呼叫的：把要問的接上，清單存好之後再處理它自己的部分；不搭就不呼叫 ask */
+    ride?: (ask: CognitionAsk) => Promise<unknown>,
 ): Promise<{ success: boolean; error?: string }> {
     await flushPendingCognition(characterId);
     if (!newMemoriesText.trim()) return { success: false, error: "沒有新增的記憶" };
     const apiConfig = resolveAuxiliaryApiConfig("memorySummaryApiConfigId");
     if (!apiConfig) return { success: false, error: "還沒設定記憶總結 API" };
 
-    const fixes = correctionsOf(materials?.all ?? []);
     const state = await loadCognitionState(characterId);
-    // 已經糾正過的舊說法不再拿給模型看，也不留
-    for (const { id } of COGNITION_BLOCKS) state[id] = state[id].filter(item => isHers(item) || !oldSaying(item.text, fixes));
-    const loaded = await loadProfile(characterId), manual = loaded.manual, profile = { ...loaded.profile };
-    for (const { id } of PROFILE_FIELDS) if (profile[id] && !manual.includes(id) && oldSaying(profile[id]!, fixes)) delete profile[id];
+    const { profile, manual } = await loadProfile(characterId);
+    const user = memoryUserName(characterId), zone = zoneOf(characterId), today = zonedDateKey(new Date().toISOString(), zone);
     // 每條記憶一個代號（一條可能有好幾行）
-    let total = 0;
-    const starts = newMemoriesText.split("\n").filter(line => line.startsWith("- ")).length;
-    const batch = materials && materials.batch.length === starts ? withSaid(materials.batch) : null;
-    const zone = zoneOf(characterId), today = zonedDateKey(new Date().toISOString(), zone);
+    const lines = newMemoriesText.split("\n"), starts = lines.filter(line => line.startsWith("- ")).length;
+    const batch = materials && materials.batch.length === starts ? materials.batch : null;
     const dayOf = (entry: MemoryEntry) => entry.metadata?.origin === "import" && !entry.metadata.timeSpan && !entry.metadata.eventAt ? "" : memoryEventDateKey(entry, zone);
-    const lines = newMemoriesText.split("\n");
-    // 每條後面附哪一天、當時的原話，模型才不會把誰說的寫反
+    const quotes = batch ? quoteNotes([...batch].reverse(), { user, me: characterName }, SOURCE_QUOTE_TOTAL) : new Map<string, string>();
+    let total = 0;
+    // 每條後面附哪一天、取代了什麼、當時的原話，模型才不會把誰說的寫反
     const numbered = lines.map((line, i) => {
-        const text = line.startsWith("- ") ? `- [N${++total}] ${line.slice(2)}` : line;
-        return batch && (i === lines.length - 1 || lines[i + 1].startsWith("- ")) && total > 0 ? `${text}${sourceNote(batch[total - 1], dayOf(batch[total - 1]), memoryUserName(characterId), batch.length - total < NOTE_ENTRIES)}` : text;
+        const text = line.startsWith("- ") ? `- [N${++total}] ${line.slice(2)}` : line, entry = batch?.[total - 1];
+        if (!entry || !(i === lines.length - 1 || lines[i + 1].startsWith("- "))) return text;
+        const day = dayOf(entry), notes = [day ? `${Number(day.slice(5, 7))}/${Number(day.slice(8, 10))} 的事` : "", replacedBy(entry, materials!.all)].filter(Boolean).join("；");
+        return `${text}${notes ? `（${notes}）` : ""}${quotes.get(entry.id) ?? ""}`;
     }).join("\n");
     const prompt = DEFAULT_COGNITION_PROMPT
         .replace(/\{\{char\}\}/gi, () => characterName)
         .replace(/\{\{blocks\}\}/gi, () => `${describeBlocks(state)}\n${describeProfile(profile, manual)}`)
         .replace(/\{\{events\}\}/gi, () => numbered)
-        + memoryPeopleSection(characterName, memoryUserName(characterId), "cognition")
+        + memoryPeopleSection(characterName, user, "cognition")
         + COGNITION_SOURCE_RULE.replace(/\{\{char\}\}/g, () => characterName).replace("{{today}}", todayText(today))
         + peopleBrief(characterId, characterName)
         + MEMORY_WRITING_RULES
         + coreRetractedSection(retracted.befores, "清單和側寫");
 
-    const result = await simpleLLMCall(
-        apiConfig,
-        [{ role: "user", content: withPlainTaiwan(prompt) }],
-        { temperature: 0.2, label: `常駐認知·${characterName}` },
-    );
-    if (isCharacterGone(characterId)) return { success: false, error: CHARACTER_GONE_MESSAGE };
-    const written = result.content;
-    if (!written) return { success: false, error: result.error || "常駐認知整理失敗" };
-    if (result.wasTruncated) return { success: false, error: "常駐認知整理結果疑似被截斷，已保留原清單" };
+    let outcome: { success: boolean; error?: string } | undefined;
+    const ask: CognitionAsk = async section => {
+        outcome = { success: false, error: "常駐認知整理失敗" };
+        const result = await simpleLLMCall(apiConfig, [{ role: "user", content: withPlainTaiwan(prompt + section) }], { temperature: 0.2, label: `常駐認知·${characterName}` });
+        outcome = isCharacterGone(characterId) ? { success: false, error: CHARACTER_GONE_MESSAGE }
+            : !result.content ? { success: false, error: result.error || "常駐認知整理失敗" }
+            : result.wasTruncated ? { success: false, error: "常駐認知整理結果疑似被截斷，已保留原清單" }
+            : await outdated?.() ? { success: false, error: "記憶剛被改過，已保留原清單，下次再整理" }
+            : await apply(result.content);
+        return result;
+    };
+    // 搭車的那邊出錯不影響清單；清單已經問過就不再問第二次
+    if (ride) try { await ride(ask); } catch (error) { console.warn("[Cognition] ride skipped:", error); }
+    if (!outcome) await ask("");
+    return outcome!;
 
-    if (await outdated?.()) return { success: false, error: "記憶剛被改過，已保留原清單，下次再整理" };
-
+    async function apply(written: string): Promise<{ success: boolean; error?: string }> {
     const parsed = parseCognitionBlocks(written, COGNITION_BLOCKS.map(block => block.id)) ?? (parseImpressionProfile(written) ? {} as NonNullable<ReturnType<typeof parseCognitionBlocks>> : null);
-    if (parsed) for (const id of Object.keys(parsed)) parsed[id] = parsed[id]!.map(stripMark).filter(Boolean);
     if (!parsed) return { success: false, error: "常駐認知整理結果無法解析，已保留原清單" };
+    for (const id of Object.keys(parsed)) parsed[id] = parsed[id]!.map(stripMark).filter(Boolean);
 
     // 從讀最新的到寫完排隊做：消化、補寫也會動同一塊
     return withCognitionLock(characterId, async () => {
     const now = new Date().toISOString();
     // 等模型的時候可能手動加了、改了或刪了條目：照最新的清單合併
     const latest = await loadCognitionState(characterId);
-    // 以前沒記日期的近況：來源還在就補上是哪一天的事（最早那條）；找不到的空著，不猜
     const known = new Map((materials?.all ?? []).map(entry => [entry.id, entry]));
+    // 以前沒記日期的近況：來源還在就補上是哪一天的事（最早那條）；找不到的空著，不猜
     latest.user_now = latest.user_now.map(item => { const at = item.at || item.manual ? "" : (item.from ?? []).flatMap(id => { const entry = known.get(id); return entry ? dayOf(entry) : []; }).filter(Boolean).sort()[0]; return at ? { ...item, at } : item; });
-    // 糾正過的舊說法、過了的近況：先留底再拿掉
-    const outgoing: Array<{ block: CognitionBlockId; item: CognitionItem; why: "wrong" | "past" | "done" }> = [];
-    for (const { id } of COGNITION_BLOCKS) latest[id] = latest[id].filter(item => {
-        const why = isHers(item) ? undefined : oldSaying(item.text, fixes) ? "wrong" as const : id === "user_now" && isStale(item.text, latestDay(item.at, item.since, zone), today) ? "past" as const : undefined;
-        if (why) outgoing.push({ block: id, item, why });
-        return !why;
-    });
-    // 她取消了、已經做完的：這批新記憶寫明了，模型照抄著沒拿掉的也拿掉
-    const names = [memoryUserName(characterId), characterName, ...loadCharacters().map(item => item.name)].filter(Boolean);
-    const over = (block: CognitionBlockId, item: CognitionItem) => !isHers(item) && batch?.some(entry => {
-        const line = currentContent(entry), day = dayOf(entry), known = item.since ?? "";
-        if (entry.createdAt <= known || item.from?.includes(entry.id) || !["user", "self", undefined].includes(howKnownOf(entry) ?? undefined)) return false;
-        return closing(item.text, writtenDay(item, zone) ?? day, { text: line, day, names, marked: false })?.rest === ""
-            || (block === "promises" && (doneThatDay(item.text, line, { user: memoryUserName(characterId), she: "她" }) || calledOff(item.text, line, names)));
-    });
-    for (const id of ["user_now", "promises"] as const) latest[id] = latest[id].filter(item => {
-        const why = isOver(id, item, zone, today) ? "past" as const : over(id, item) ? "done" as const : undefined;
-        if (why) outgoing.push({ block: id, item, why });
-        return !why;
-    });
-    const ended = (block: CognitionBlockId, text: string) => outgoing.some(one => one.block === block && normalizeForDedup(one.item.text) === normalizeForDedup(text));
-    const newLines = newMemoriesText.split("\n").map(line => line.replace(/^-\s*/, "").trim()).filter(Boolean);
-    const evidence = `${newMemoriesText}\n${reconfirmedText}`.split("\n").map(line => line.replace(/^-\s*/, "").trim()).filter(Boolean);
-    const reconfirmed = reconfirmedText.split("\n").map(line => line.replace(/^-\s*/, "").trim()).filter(Boolean);
+    const blockEntries = await loadMemoryEntriesByType(characterId, "cognition", { strict: true });
+    const records: ReviseRecord[] = [];
+    const keep = (block: CognitionBlockId, item: CognitionItem, why: "past" | "doubled", left: string | null = null) => {
+        const source = blockEntries.find(entry => entry.metadata?.block === block);
+        if (source) records.push(buildCognitionRecord(source, block, item, why, left, now, records.length));
+    };
+    // 過了的近況：先留底再拿掉，模型照抄回來也不收
+    const past = latest.user_now.filter(item => !isHers(item) && (isStale(item.text, latestDay(item.at, item.since, zone), today) || isOver("user_now", item, zone, today)));
+    for (const item of past) keep("user_now", item, "past");
+    latest.user_now = latest.user_now.filter(item => !past.includes(item));
+
     const cited = parseCognitionSources(written, stripMark);
-    const user = memoryUserName(characterId);
-    const people: People = { user, she: "她", calls: callsFor(characterId) };
     // 代號對應的那條記憶（一條可能有好幾行）
     const sources: string[] = [];
-    for (const line of newMemoriesText.split("\n")) {
+    for (const line of lines) {
         if (line.startsWith("- ")) sources.push(line.slice(2));
         else if (sources.length) sources[sources.length - 1] += `\n${line}`;
     }
-    /** 有指到真的記憶（fits：那條記憶還要對得上）；整份都沒標來源的（看不懂新格式），改由程式比對字詞 */
-    const grounded = (text: string, fits: (source: string) => boolean = () => true) => cited
-        ? (cited.get(normalizeForDedup(text)) ?? []).some(code => /^N\d+$/.test(code) && Number(code.slice(1)) >= 1 && Number(code.slice(1)) <= total && fits(sources[Number(code.slice(1)) - 1]))
-        : evidence.some(line => coverage(text, line) >= FALLBACK_COVERAGE && fits(line));
-    // ── 存之前的共用檢查（memory-gate）：誰對誰做、是不是她的喜好、有沒有約成、是不是真的發生過 ──
-    const gates: GateSource[] = batch ? batch.map(entry => sourceOf(entry, zone)) : sources.map((text, i) => ({ id: `N${i + 1}`, text, said: [], day: "" }));
-    const past = (() => { let list: GateSource[] | undefined; return () => list ??= (materials?.all ?? []).map(entry => sourceOf(entry, zone)); })();
-    /** 這句指到的記憶；整份都沒標來源的，用字詞最像的那幾條 */
-    const citedOf = (text: string): GateSource[] => {
-        const codes = cited?.get(normalizeForDedup(text));
-        if (codes) return gates.filter((_, i) => codes.includes(`N${i + 1}`));
-        if (cited) return [];
-        return gates.map(source => ({ source, score: coverage(text, source.text) })).filter(item => item.score >= FALLBACK_COVERAGE).sort((a, b) => b.score - a.score).slice(0, 3).map(item => item.source);
+    const evidence = `${batch ? "" : newMemoriesText}\n${reconfirmedText}`.split("\n").map(line => line.replace(/^-\s*/, "").trim()).filter(Boolean);
+    /** 這句指到的是第幾條；整份都沒標來源的（看不懂格式），用字詞最像的 */
+    const citedOf = (text: string): number[] => {
+        if (cited) return (cited.get(normalizeForDedup(text)) ?? []).flatMap(code => /^N\d+$/.test(code) && Number(code.slice(1)) >= 1 && Number(code.slice(1)) <= total ? [Number(code.slice(1)) - 1] : []);
+        return sources.map((source, i) => ({ i, score: coverage(text, source) })).filter(one => one.score >= FALLBACK_COVERAGE).sort((a, b) => b.score - a.score).slice(0, 3).map(one => one.i);
     };
-    const verdicts = new Map<string, Verdict>();
-    const verdictOf = (text: string, block: string): Verdict => {
-        const key = `${block}|${text}`;
-        if (!verdicts.has(key)) verdicts.set(key, oldSaying(text, fixes) ? { kind: "wrong", reason: "後來糾正過" } : judge(text, citedOf(text), people, { block, history: past }));
-        return verdicts.get(key)!;
-    };
+    /** 指得出來源，而且不是只有玩笑、故事、猜的 */
+    const grounded = (text: string) => citedOf(text).some(i => !batch || usableSource(batch[i]));
     const originOf = (text: string): Pick<CognitionItem, "from" | "at"> => {
         if (!batch) return {};
-        const own = citedOf(text), at = own.map(source => source.day).filter(Boolean).sort().at(-1);
-        return { ...mergeFrom(own.map(source => source.id)), ...(at ? { at } : {}) };
+        const own = citedOf(text).map(i => batch[i]), at = own.map(dayOf).filter(Boolean).sort().at(-1);
+        return { ...mergeFrom(own.map(entry => entry.id)), ...(at ? { at } : {}) };
     };
-    const told = batch?.map(entry => ({ id: entry.id, text: currentContent(entry) }));
-    /** 格式不對的條目（空物件、沒有字）：不能當成她要清空 */
+    /** 格式不對的條目（空物件、沒有字）：不能當成要清空 */
     const rawBlocks = extractJson(written, "{") as Record<string, unknown> | null;
-    const malformed = (block: CognitionBlockId) => {
-        const raw = rawBlocks?.[block];
-        return Array.isArray(raw) ? raw.length - (parsed[block]?.length ?? 0) : 0;
-    };
+    const malformed = (block: CognitionBlockId) => Array.isArray(rawBlocks?.[block]) ? (rawBlocks![block] as unknown[]).length - (parsed[block]?.length ?? 0) : 0;
     const { befores, support } = retracted;
-    const blockEntries = await loadMemoryEntriesByType(characterId, "cognition", { strict: true });
-    const records: ReviseRecord[] = [];
-    for (const { block, item, why } of outgoing) {
-        const source = blockEntries.find(entry => entry.metadata?.block === block);
-        if (source) records.push(buildCognitionRecord(source, block, item, why, null, now, records.length));
-    }
-    const writes: Array<{ block: CognitionBlockId; items: CognitionItem[] }> = [];
-    // 收回的內容：模型沒拿掉的在這裡拿掉；她手動寫的不動
+    // 收回的內容：模型沒拿掉的在這裡拿掉；她寫的不動
     const scrub = (items: CognitionItem[]) => befores.length === 0 ? items : items.flatMap(item => {
         if (isHers(item)) return [item];
         const left = scrubRetracted(item.text, befores, support);
         return left.removed.length === 0 ? [item] : left.text ? [{ ...item, text: left.text }] : [];
     });
-    for (const block of COGNITION_BLOCKS) {
-        const source = blockEntries.find(entry => entry.metadata?.block === block.id);
+    const writes: Placed[] = [];
+    for (const { id, limit } of COGNITION_BLOCKS) {
+        const source = blockEntries.find(entry => entry.metadata?.block === id);
         // 以前模型把（手動）抄進句子裡存成的另一條：跟她那條一字不差的拿掉，先留底
-        const doubled = source ? latest[block.id].filter(item => !isHers(item) && !item.kept && stripMark(item.text) !== item.text
-            && latest[block.id].some(own => isHers(own) && own.text === stripMark(item.text))) : [];
-        for (const item of doubled) records.push(buildCognitionRecord(source!, block.id, item, "doubled", null, now, records.length));
-        if (doubled.length) latest[block.id] = latest[block.id].filter(item => !doubled.includes(item));
-        if (source) for (const item of latest[block.id]) {
+        const doubled = latest[id].filter(item => !isHers(item) && !item.kept && stripMark(item.text) !== item.text && latest[id].some(own => isHers(own) && own.text === stripMark(item.text)));
+        for (const item of doubled) keep(id, item, "doubled");
+        if (doubled.length) latest[id] = latest[id].filter(item => !doubled.includes(item));
+        if (source) for (const item of latest[id]) {
             const removed = isHers(item) ? [] : scrubRetracted(item.text, befores, support).removed;
-            if (removed.length) records.push(buildScrubRecord(source, removed.join("，"), { kind: "cognition", block: block.id, ...(item.since ? { since: item.since } : {}), ...(item.seen ? { seen: item.seen } : {}) }, befores, now, records.length));
+            if (removed.length) records.push(buildScrubRecord(source, removed.join("，"), { kind: "cognition", block: id, ...(item.since ? { since: item.since } : {}), ...(item.seen ? { seen: item.seen } : {}) }, befores, now, records.length));
         }
-        let rewritten = parsed[block.id]?.filter(text => !ended(block.id, text));
-        if (rewritten && malformed(block.id) > 0) {
-            // 讀不出來的那幾條不知道是哪條：讀得出來的照用，原本的都留著
-            const readable = rewritten;
-            rewritten = readable.length === 0 ? undefined
-                : [...readable, ...latest[block.id].filter(item => !isHers(item) && !readable.some(text => alike(item.text, text))).map(item => item.text)];
-        }
-        // 模型沒給這一塊：維持原樣，不當成清空
-        if (!rewritten) {
-            const items = scrub(latest[block.id]);
-            if (doubled.length || outgoing.some(one => one.block === block.id) || items !== latest[block.id] && items.map(item => item.text).join("\n") !== latest[block.id].map(item => item.text).join("\n")) writes.push({ block: block.id, items });
-            continue;
-        }
-        const keyOf = (item: CognitionItem) => normalizeForDedup(item.text);
-        // 她改過的：沒有根據不能動，也不能變回錯的那句；有新的記憶才更新
-        // 她按＋加的：只有她自己後來說了相反的才換，猜的、別人說的都不行
-        const yielded = latest[block.id].filter(item => item.manual).flatMap(item => {
-            const text = rewritten!.find(line => opposed(item.text, line, people) && alikeEnough(item.text, line) && batch?.some(entry => howKnownOf(entry) === "user" && citedOf(line).some(source => source.id === entry.id)
-                && (!item.since || entry.createdAt > item.since) && opposed(item.text, currentContent(entry), people) && judge(line, [sourceOf(entry, zone)], people, { block: block.id }).kind === "ok"));
-            return text ? [{ item, text }] : [];
+        const given = id === "promises" ? undefined : parsed[id]?.filter(text => !isUndone(text, latest[id]) && !past.some(item => sameLine(item.text, text, user)));
+        // 約定不在這裡寫；模型沒給這一塊、給的全都讀不出來：維持原樣，不當成清空
+        if (!given || (malformed(id) > 0 && given.length === 0)) { writes.push({ block: id, items: scrub(latest[id]) }); continue; }
+        const plain = latest[id].filter(item => !isHers(item)), key = (item: CognitionItem) => normalizeForDedup(item.text);
+        // 照抄原本那句，或指得出來源的才收；指不出來的不收，它換掉的舊句子留著
+        let refused = 0;
+        const accepted = given.flatMap(text => {
+            if (plain.some(item => key(item) === normalizeForDedup(text)) || grounded(text)) return [text];
+            refused += 1;
+            const old = plain.find(item => alike(item.text, text));
+            return old ? [old.text] : [];
         });
-        for (const { item, text } of yielded) {
-            latest[block.id] = latest[block.id].filter(one => one !== item);
-            if (source) records.push(buildCognitionRecord(source, block.id, item, "updated", text, now, records.length));
-        }
-        rewritten = rewritten.filter(line => !latest[block.id].some(item => item.manual && opposed(item.text, line, people) && alikeEnough(item.text, line)));
-        const edits = latest[block.id].filter(item => item.edited);
-        const shown = new Set(state[block.id].map(item => item.text));
-        const { replace, others } = edits.length ? settleEdits(block.id, edits, edits.filter(item => shown.has(item.text)), rewritten, { grounded: (text, fits) => grounded(text, fits) && verdictOf(text, block.id).kind !== "wrong", evidence: newLines, people }) : { replace: new Map<CognitionItem, string | null>(), others: rewritten };
-        const plain = latest[block.id].filter(item => !item.edited);
-        // 關於使用者、又指不出根據的新句子不收；它要取代的舊句子留著
-        const passes = (text: string) => verdictOf(text, block.id).kind !== "wrong";
-        const accepted = !USER_BLOCKS.has(block.id) ? keepSelf(others, plain, text => grounded(text) && passes(text) && !(block.id === "my_craft" && ONE_NIGHT.test(text)), people) : Array.from(new Set(others.flatMap(text => {
-            // 照抄原本那句：不用再比
-            if (plain.some(item => keyOf(item) === normalizeForDedup(text))) return [text];
-            const verdict = verdictOf(text, block.id);
-            const reversed = plain.filter(item => alike(item.text, text) && opposed(item.text, text, people));
-            // 只是換幾個字：沒標來源的看不出改得對不對，留原本那句
-            const nearby = plain.find(item => alike(item.text, text) && !reversed.includes(item));
-            if (nearby && verdict.kind !== "wrong") return [verdict.kind === "unsure" || cited && !cited.has(normalizeForDedup(text)) && repeatedOf(text, nearby.text, people) !== "" ? nearby.text : text];
-            // 長期印象是他自己慢慢看出來的，本來就不會跟原話一樣：指得出來源、沒有反過來就收
-            if (grounded(text) && (verdict.kind === "ok" || (verdict.kind === "unsure" && block.id === "impression" && !reversed.length))) return [text];
-            const old = plain.filter(item => !item.manual).map(item => ({ text: item.text, score: Math.max(coverage(item.text, text), coverage(text, item.text)) })).sort((a, b) => b.score - a.score)[0];
-            if (old && old.score >= FALLBACK_COVERAGE) return [old.text];
-            // 寫反了、寫過頭的近況，和看不出對不對的：照抄來源那句
-            const from = citedOf(text), source = verdict.kind === "unsure" ? verdict.source ?? from[0] : verdict.source;
-            if (!source || !from.includes(source) || (verdict.kind === "wrong" && block.id !== "user_now")) return [];
-            if (source.fiction || source.saidAs === "joke" || (source.known && source.known !== "user" && source.known !== "self") || source.text.length > ITEM_MAX_CHARS || isStale(source.text, source.day, today) || oldSaying(source.text, fixes) || (verdict.kind === "unsure" && !touches(text, source.text, people))) return [];
-            return block.id === "user_now" || judge(source.text, [source], people, { block: block.id }).kind === "ok" ? [source.text] : [];
-        })));
-        // 只籠統說過敏好了，寫明是哪一種的照留
-        for (const item of plain) if (!item.manual && !accepted.includes(item.text) && newLines.some(line => vagueCure(line, item.text, [user, "使用者", "對方", "她"])) && !newLines.some(line => mentionsCured(line, item.text, [user, "使用者", "對方", "她"]))) accepted.push(item.text);
-        const seenBefore = new Set(state[block.id].map(keyOf));
-        const stillThere = new Set(latest[block.id].map(keyOf));
-        const removedMeanwhile = new Set([...seenBefore].filter(key => !stillThere.has(key)));
-        const addedMeanwhile = latest[block.id].filter(item => !isHers(item) && !seenBefore.has(keyOf(item))).map(item => item.text);
-        const next = mergeCognitionBlock(
-            latest[block.id],
-            [...addedMeanwhile, ...accepted.filter(text => !removedMeanwhile.has(normalizeForDedup(text)))],
-            block.limit,
-            { now, today: [...(batch ?? [])].map(dayOf).filter(Boolean).sort().at(-1) ?? today, evidence: told ? reconfirmed : evidence, replace, told, origin: text => { const direct = gates.find(source => source.text === text); return direct && batch ? { from: [direct.id], ...(direct.day ? { at: direct.day } : {}) } : originOf(text); } },
-        ).filter(item => !isOver(block.id, item, zone, today)).filter(item => block.id !== "user_now" || isHers(item) || !isStale(item.text, latestDay(item.at, item.since, zone), today));
-        // 她改過的被更新、拿掉、換掉：都先留底
-        if (source) for (const item of edits) {
-            if (next.some(kept => kept.edited && kept.text === item.text)) continue;
-            const updated = replace.get(item);
-            records.push(buildCognitionRecord(source, block.id, item, updated ? "updated" : updated === null ? "done" : "crowded", updated ? clipItem(updated) : null, now, records.length));
-        }
-        writes.push({ block: block.id, items: scrub(next) });
+        const gone = plain.filter(item => !accepted.some(text => normalizeForDedup(text) === key(item) || alike(item.text, text)));
+        // 過敏、不要提的：模型漏寫了，根據還在就留著；以前的找不到根據，這批又沒有更正過這類事的，也留
+        const backed = (item: CognitionItem) => isSafety(item.text) && (item.from?.length
+            ? item.from.some(from => { const entry = known.get(from); return entry && !isClosed(entry) && revisedAt(entry) <= (item.since ?? ""); })
+            : !(batch ?? []).some(entry => isSafety(replacedBy(entry, materials!.all))));
+        const back = malformed(id) > 0 ? gone : gone.filter((item, i) => i < refused || backed(item));
+        const seenBefore = new Set(state[id].map(key)), stillThere = new Set(latest[id].map(key));
+        const added = plain.filter(item => !seenBefore.has(key(item))).map(item => item.text);
+        const next = mergeCognitionBlock(latest[id], Array.from(new Set([...added, ...back.filter(item => isSafety(item.text)).map(item => item.text), ...accepted.filter(text => !seenBefore.has(normalizeForDedup(text)) || stillThere.has(normalizeForDedup(text))), ...back.map(item => item.text)])), limit,
+            { now, today: [...(batch ?? [])].map(dayOf).filter(Boolean).sort().at(-1) ?? today, evidence, told: batch?.map(entry => ({ id: entry.id, text: currentContent(entry) })), origin: originOf, user },
+        ).filter(item => id !== "user_now" || isHers(item) || (!isOver(id, item, zone, today) && !isStale(item.text, latestDay(item.at, item.since, zone), today)));
+        writes.push({ block: id, items: scrub(next) });
     }
-    let nextProfile = parseImpressionProfile(written);
-    const blank = blankProfileFields(written);
-    // 側寫同樣：改了意思又指不出根據的那欄，照舊
-    if (nextProfile) for (const { id } of PROFILE_FIELDS) {
-        const text = nextProfile[id];
-        // 這次沒給的欄照原本的；明確留空才清
-        if (!text) { if (profile[id] && !blank.has(id)) nextProfile[id] = profile[id]; continue; }
-        const old = profile[id] ?? "";
-        if (normalizeForDedup(text) === normalizeForDedup(old) || (alike(text, old) && !opposed(old, text, people)) || (cited && grounded(text) && verdictOf(text, id).kind !== "wrong")) continue;
-        if (profile[id]) nextProfile[id] = profile[id]; else delete nextProfile[id];
-    }
-    const profileEntry = blockEntries.find(entry => entry.metadata?.block === PROFILE_BLOCK);
-    // 她改過的欄：她改了之後才記下的新根據、又不是她改掉的那句，才更新
-    const owned = readProfileOwned(profileEntry), backed = new Set<ProfileFieldId>(), dates: Partial<Record<ProfileFieldId, string>> = {};
-    if (nextProfile) for (const { id } of PROFILE_FIELDS) {
-        const text = nextProfile[id];
-        if (!text || text === profile[id]) continue;
-        const origin = originOf(text);
-        if (origin.at) dates[id] = origin.at;
-        const fresh = batch?.some(entry => origin.from?.includes(entry.id) && (!owned.editedAt[id] || entry.createdAt > owned.editedAt[id]!));
-        if (owned.manual.includes(id) && fresh && verdictOf(text, id).kind === "ok" && !revertsEdit(text, { text: profile[id] ?? "", was: owned.was[id] }, false, people)) backed.add(id);
-        if (id === "changes" && isStale(text, origin.at, today) && !owned.manual.includes(id)) delete nextProfile[id];
+    // ── 側寫：她改過的欄不動；改了意思又指不出來源的那欄照舊；沒給的照舊，明確留空才清 ──
+    const given = parseImpressionProfile(written), blank = blankProfileFields(written), dates: Partial<Record<ProfileFieldId, string>> = {};
+    const profileEntry = blockEntries.find(entry => entry.metadata?.block === PROFILE_BLOCK), own = readProfileOwned(profileEntry).manual;
+    let nextProfile: ImpressionProfile | null = given ? {} : null;
+    if (given) for (const { id } of PROFILE_FIELDS) {
+        const text = given[id], old = profile[id];
+        if (!text || own.includes(id) || (text !== old && !sameLine(text, old ?? "") && !grounded(text))) { if (old && (text || !blank.has(id) || own.includes(id))) nextProfile![id] = old; continue; }
+        const at = text === old ? undefined : originOf(text).at;
+        if (at) dates[id] = at;
+        if (id !== "changes" || !isStale(text, at, today)) nextProfile![id] = text;
     }
     if (befores.length) {
         const clean: ImpressionProfile = {};
         let touched = false;
-        const own = readProfileOwned(profileEntry).manual;
         for (const field of PROFILE_FIELDS) {
-            if (own.includes(field.id) && !backed.has(field.id)) { if (profile[field.id]) clean[field.id] = profile[field.id]; continue; }
+            if (own.includes(field.id)) { if (profile[field.id]) clean[field.id] = profile[field.id]; continue; }
             const old = scrubRetracted(profile[field.id] ?? "", befores, support).removed;
             if (old.length && profileEntry) records.push(buildScrubRecord(profileEntry, old.join("，"), { kind: "profile", field: field.id }, befores, now, records.length));
             const left = scrubRetracted((nextProfile ?? profile)[field.id] ?? "", befores, support);
@@ -1122,29 +845,26 @@ export async function rewriteCognition(
         if (nextProfile || touched) nextProfile = clean;
     }
     if (isCharacterGone(characterId)) return { success: false, error: CHARACTER_GONE_MESSAGE };
-    // 整份一起看，同一件事只留一條，已經存著的也看
-    const tidy = dropRepeats(COGNITION_BLOCKS.map(({ id }) => writes.find(write => write.block === id) ?? { block: id, items: latest[id] }), now, people, (block, item, left) => {
-        const source = blockEntries.find(entry => entry.metadata?.block === block);
-        if (source) records.push(buildCognitionRecord(source, block, item, "doubled", left, now, records.length));
-    });
-    for (const one of tidy) {
-        const write = writes.find(item => item.block === one.block);
-        if (write) write.items = one.items;
-        else if (one.items.length !== latest[one.block].length || one.items.some((item, i) => item.text !== latest[one.block][i].text)) writes.push(one);
-    }
+    // 約定另外算，不跟這幾塊比
+    const tidy = [...dropRepeats(writes.filter(write => write.block !== "promises"), now, user, (block, item) => keep(block, item, "doubled")), ...writes.filter(write => write.block === "promises")];
+    const stored = readCognitionState(blockEntries);
     // 先留底再動
     await saveReviseRecords(characterId, records);
     // 沒存到的那幾塊記下來，下次直接補寫，不用再打一次 API；記也記不下才算整份失敗
     const pending: Pending[] = [];
-    for (const { block, items } of writes) try { await saveCognitionBlock(characterId, block, items); } catch (error) {
-        console.warn("[Cognition] block kept for retry:", block, error);
-        pending.push({ block, items, base: blockEntries.find(entry => entry.metadata?.block === block)?.updatedAt ?? "" });
+    for (const { block, items } of tidy) {
+        if (JSON.stringify(items) === JSON.stringify(stored[block]) && (items.length || !parsed[block] || block === "promises")) continue;
+        try { await saveCognitionBlock(characterId, block, items); } catch (error) {
+            console.warn("[Cognition] block kept for retry:", block, error);
+            pending.push({ block, items, base: blockEntries.find(entry => entry.metadata?.block === block)?.updatedAt ?? "" });
+        }
     }
-    if (nextProfile) try { await saveProfile(characterId, nextProfile, { backed, dates }); } catch (error) {
+    if (nextProfile) try { await saveProfile(characterId, nextProfile, { dates }); } catch (error) {
         console.warn("[Cognition] profile kept for retry:", error);
-        pending.push({ block: PROFILE_BLOCK, profile: nextProfile, backed: [...backed], dates, base: profileEntry?.updatedAt ?? "" });
+        pending.push({ block: PROFILE_BLOCK, profile: nextProfile, dates, base: profileEntry?.updatedAt ?? "" });
     }
     if (pending.length) try { await savePending(characterId, pending); } catch { return { success: false, error: "常駐認知沒有存好，下次再整理" }; }
     return { success: true };
     });
+    }
 }

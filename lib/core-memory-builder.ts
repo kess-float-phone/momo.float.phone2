@@ -1,11 +1,10 @@
 import { isExamRunning } from "./memory-exam/active";
-import { pastMarkOf } from "./her-corrections";
+import { stateOf } from "./memory-state";
 import { isClosed } from "./memory-closure";
 import { withPlainTaiwan } from "./tone-rule";
 import { keepSafety } from "./core-safety";
 import { marksForNewCore } from "./core-retract-marks";
 import { currentContent, contentWithNotes } from "./memory-how-known";
-import { dropWrong, sourceFinder, sourceOf } from "./memory-gate";
 import { CHARACTER_GONE_MESSAGE, isCharacterGone } from "./gone";
 import type { MemoryEntry } from "./memory-types";
 import { NO_MATERIAL_MESSAGE } from "./memory-types";
@@ -28,26 +27,28 @@ import {
 import { resolveAuxiliaryApiConfig } from "./settings-storage";
 import { simpleLLMCall } from "./api-helpers";
 import { coreCoveredUntil, coreVersionsToPrune, nextCoreVersion, previousCoreText, splitCoreEntries, versionedAutoCores } from "./core-memory-versions";
-import { correctionsOf, flushPendingCognition, oldSaying, rewriteCognition } from "./memory-cognition";
+import { flushPendingCognition, rewriteCognition } from "./memory-cognition";
+import { digestRide } from "./memory-digest";
 import { selectForCoreRun } from "./memory-import";
 import { isBox } from "./memory-boxes";
 import { withTabLock } from "./memory-busy";
-import { withSaid } from "./memory-said";
+import { QUOTE_RULE, needsQuote, quoteNotes } from "./memory-said";
 import { changedMessages, coreRetracted, updateCoreRetracted } from "./changed-messages";
 import { MAX_CORE_RETRACTED, buildScrubRecord, coreRetractedSection, saveReviseRecords, scrubRetracted, withoutRetracted } from "./memory-revise";
-import { contentChangedAt, coreOrder } from "./memory-patch";
+import { contentChangedAt, coreOrder, isUserMemory } from "./memory-patch";
 import { memoryEventDateKey } from "./memory-event-time";
 import { loadCharacters } from "./character-storage";
 import { getSystemTimeZone, normalizeTimeZone } from "./character-time";
 import { NO_API_MESSAGE } from "./provider-error-text";
 import { MEMORY_WRITING_RULES } from "./plain-talk";
-import { callsFor } from "./memory-calls";
 import { memoryPeopleSection, memoryUserName } from "./memory-people";
 import { countPendingForCore } from "./memory-summary-status";
 import { CORE_BACKOFF_KEY, clearBackoff, inBackoff, loadBackoff, noteBackoffReason, recordBackoffFailure } from "./memory-backoff";
 
 const coreBuildingSet = new Set<string>();
 
+/** 附在材料裡的原話，全部加起來最多幾個字 */
+const CORE_QUOTE_TOTAL = 3000;
 const CORE_DATE_NOTE = "（每條前面是那件事的日期，只用來分先後、判斷哪個才是最新狀態。禁止照抄日期或逐條列時間；只有在一起、紀念日這類重要的日子才寫進核心記憶。）";
 
 /** 不管用哪份提示詞都附上：核心記憶放什麼 */
@@ -99,7 +100,7 @@ export async function withCoreBuildLock<T>(characterId: string, run: () => Promi
 export async function runCoreMemoryPipeline(
     characterId: string,
     characterName: string,
-    options?: { force?: boolean },
+    options?: { force?: boolean; /** 認知消化要不要搭常駐認知那一次：預設看時候到了沒有 */ digest?: "auto" | "force" | "off" },
 ): Promise<{ success: boolean; error?: string; rebuiltCount?: number }> {
     try {
         return await withCoreBuildLock(characterId, async () => {
@@ -136,7 +137,7 @@ async function scrubOldCores(characterId: string, befores: readonly string[], su
 async function runCoreMemoryPipelineInner(
     characterId: string,
     characterName: string,
-    options?: { force?: boolean },
+    options?: { force?: boolean; /** 認知消化要不要搭常駐認知那一次：預設看時候到了沒有 */ digest?: "auto" | "force" | "off" },
 ): Promise<{ success: boolean; error?: string; rebuiltCount?: number; nothing?: boolean }> {
     const config = loadMemoryConfig();
     // 剛收回、還沒整理到的訊息牽涉到的記憶先不拿來寫核心
@@ -167,12 +168,14 @@ async function runCoreMemoryPipelineInner(
     const base = versionedAutoCores(coreEntries)[0], covered = base?.metadata?.coveredUntil ? coreCoveredUntil(base) : undefined;
     const behindCore = Boolean(fresh.length && afterTimestamp && covered && covered < afterTimestamp);
     const forCore = behindCore ? selectForCoreRun(allLongTermEntries.filter(entry => changedSince(entry, covered))) : fresh;
+    // 過敏、不要提的、約定、更正過的：附當時的原話
+    const quotes = quoteNotes(forCore.filter(entry => needsQuote(entry, Date.now())), { user: memoryUserName(characterId), me: characterName }, CORE_QUOTE_TOTAL);
     const entries = forCore
         .map(entry => ({
             id: entry.id,
             timestamp: entry.createdAt,
             content: entry.content,
-            shown: contentWithNotes(entry),
+            shown: `${contentWithNotes(entry)}${quotes.get(entry.id) ?? ""}`,
             sourceApp: entry.sourceApp,
             sourceSessionIds: Array.isArray(entry.metadata?.sourceSessionIds)
                 ? entry.metadata.sourceSessionIds.map(String)
@@ -198,10 +201,8 @@ async function runCoreMemoryPipelineInner(
     };
     const dayOf = (id: string) => dayOfEntry(byId.get(id)!);
     const days = entries.map(entry => dayOf(entry.id)).filter(Boolean).sort();
-    const datedText = `${CORE_DATE_NOTE}\n${entries.map(entry => `- ${dayOf(entry.id) || "以前（沒寫日期）"}：${entry.shown}`).join("\n")}`;
-    // 後來糾正過的：舊的說法不再拿給模型看，寫出來也不收
-    const fixes = correctionsOf(allLongTermEntries), outdatedSaying = (text: string) => oldSaying(text, fixes);
-    const previousText = dropWrong(previousCoreText(coreEntries), () => [], { user: "", she: "" }, previousCoreText(coreEntries), outdatedSaying).text;
+    const datedText = `${CORE_DATE_NOTE}${quotes.size ? `\n${QUOTE_RULE}` : ""}\n${entries.map(entry => `- ${dayOf(entry.id) || "以前（沒寫日期）"}：${entry.shown}`).join("\n")}`;
+    const previousText = previousCoreText(coreEntries);
     const previousCore = previousText || "（尚無）";
     // 收回的訊息：附在這次一起處理，不另外呼叫。別的記憶也提到的照留
     const retracted = coreRetracted(characterId).slice(0, MAX_CORE_RETRACTED);
@@ -262,13 +263,12 @@ async function runCoreMemoryPipelineInner(
     if (!written) {
         return { success: false, error: "核心記憶總結結果為空" };
     }
-    // 模型沒拿乾淨的在這裡拿掉；整份都是收回的內容就只留這次新增的記憶
-    // 照長期記憶一句一句比，誰對誰做寫反的、沒約成寫成約好的拿掉；上一版就有的句子不動
-    const checked = dropWrong(scrubRetracted(written, coreBefores, support).text, sourceFinder(withSaid(allLongTermEntries).map(entry => sourceOf(entry, timeZone))), { user: memoryUserName(characterId), she: "她", char: characterName, calls: callsFor(characterId) }, previousText, outdatedSaying);
-    if (checked.removed.length) console.info("[CoreMemory] 跟長期記憶對不上，沒有收：", checked.removed.length);
+    // 收回的內容模型沒拿乾淨的在這裡拿掉；拿完什麼都不剩就留著上一版
+    const before = scrubRetracted(previousText, coreBefores, support).text, kept = scrubRetracted(written, coreBefores, support).text || before;
+    if (!kept) return { success: false, error: "核心記憶總結結果為空" };
     // 過敏這類事模型漏寫了：上一版的原句補回去（長期記憶還有根據的才補）
-    const summary = keepSafety(checked.text || eventsText, scrubRetracted(previousText, coreBefores, support).text,
-        [...allLongTermEntries].filter(entry => !pastMarkOf(entry)).sort((a, b) => coreOrder(a).localeCompare(coreOrder(b))).map(entry => currentContent(entry)), [memoryUserName(characterId), characterName, "使用者", "她", "他"]);
+    const summary = keepSafety(kept, before,
+        [...allLongTermEntries].filter(entry => stateOf(entry) === "open" || !isUserMemory(entry)).sort((a, b) => coreOrder(a).localeCompare(coreOrder(b))).map(entry => currentContent(entry)), [memoryUserName(characterId), characterName, "使用者", "她", "他"]);
 
     /** 這批讀到哪：最晚的那條（被糾正的用糾正的時間） */
     const reachedBy = (list: MemoryEntry[]) => list.reduce((max, entry) => { const at = coreOrder(entry); return at > max ? at : max; }, "");
@@ -339,7 +339,7 @@ async function runCoreMemoryPipelineInner(
     if (!options?.force) {
         resetCoreMemoryCounter(characterId);
     }
-    const cognition = await rewriteCognition(characterId, characterName, cognitionText, reconfirmedText, { befores: retracted.map(item => item.before), support }, outdated, { batch: cognitionBatch, all: allLongTermEntries });
+    const cognition = await rewriteCognition(characterId, characterName, cognitionText, reconfirmedText, { befores: retracted.map(item => item.before), support }, outdated, { batch: cognitionBatch, all: allEntries.filter(entry => entry.type === "long_term") }, options?.digest === "off" ? undefined : ask => digestRide(characterId, characterName, ask, options?.digest === "force"));
     if (cognition.success) {
         // 補的那份也放不下的，下次再補
         setCognitionBehind(characterId, caughtUp < progress ? caughtUp : null);

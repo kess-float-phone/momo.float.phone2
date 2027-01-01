@@ -12,7 +12,6 @@ import { clipText } from "./clip-text";
 import { restedBlock } from "./rested-topics";
 import { assertCharacterHere, isCharacterGone } from "./gone";
 import { parseGroupChatResponse } from "./group-chat-engine";
-import { AGREED, answerOf, conflictWith, sharedLength, sharesMatter, withoutDates } from "./memory-stance";
 import { entryInScenes, rememberActivationItems, scenesForTags } from "./worldbook-scenes";
 
 import { loadCharacters } from "./character-storage";
@@ -1011,39 +1010,6 @@ export async function previewInterviewMagazinePromptPayload(params: {
   };
 }
 
-const REFUSED = /不(?:太|是很|怎麼)?(?:想|要|願|會|能|去|行|可能|答應|同意|肯)|拒絕|沒辦法|無法/;
-const UNSURE = /[不沒未無]|是否|拒絕|能否|可否|請|考慮/;
-const SUPPOSED = /如果|要是|除非|希望/;
-
-/** 摘要寫誰答應了，實錄裡他最後講到那件事卻是明白說不要：那一句不記。看不準的照留 */
-function dropReversedPromises(summary: string, transcript: InterviewMessage[], context: InterviewContext): string {
-  const people = [
-    ...context.guests.map((guest) => ({ name: guest.character.name, said: (message: InterviewMessage) => message.role === "character" && message.speakerCharacterId === guest.character.id })),
-    ...["{{user}}", context.userName].map((name) => ({ name, said: (message: InterviewMessage) => message.role === "user" })),
-  ].filter((person, _index, all) => all.filter((other) => other.name === person.name).length === 1);
-  const refused = (person: typeof people[number], matter: string): boolean => {
-    // 反問、假設、以前的想法不算表態
-    const lines = transcript.filter(person.said).map((message) => (message.content.match(/[^。！？!?\n]+[。！？!?]?/g) ?? [])
-      .filter((part) => !/[?？]$|嗎|本來|原本|以前/.test(part) && !SUPPOSED.test(part)).join(""));
-    // 只有「去看」兩個字一樣，不算同一件事
-    const enough = Math.min(3, withoutDates(matter).replace(/[|了]/g, "").length);
-    const last = enough < 2 ? -1 : lines.map((line) => sharedLength(matter, line) >= enough).lastIndexOf(true);
-    if (last < 0 || !REFUSED.test(lines[last])) return false;
-    // 後來鬆口了：摘要沒寫錯
-    if (lines.slice(last + 1).some((line) => answerOf(line) === "yes" || AGREED.test(line) || (sharesMatter(matter, line) && !REFUSED.test(line)))) return false;
-    return conflictWith(matter, { text: lines[last], speaker: "him" }, { user: context.userName, she: "" }) === "跟你說的意思相反";
-  };
-  return (summary.match(/[^。！？!?；;\n]+[。！？!?；;\n]*/g) ?? []).filter((sentence) => {
-    const verb = /答應|同意|願意/.exec(sentence);
-    if (!verb) return true;
-    const head = sentence.slice(0, verb.index);
-    if (SUPPOSED.test(sentence) || UNSURE.test(head.split(/[，,、]/).at(-1)!)) return true;
-    const who = people.map((person) => ({ person, at: head.lastIndexOf(person.name) })).filter((item) => item.at >= 0).sort((a, b) => b.at - a.at)[0];
-    const matter = sentence.slice(verb.index + verb[0].length).split(/[，,。！？!?；;\n]/)[0];
-    return !who || UNSURE.test(matter) || !refused(who.person, matter);
-  }).join("").trim();
-}
-
 export async function composeInterviewArticle(params: {
   theme: string;
   characterIds: string | string[];
@@ -1075,7 +1041,7 @@ export async function composeInterviewArticle(params: {
         a: cleanText((item as Partial<typeof item> | null)?.a, 220),
       })).filter((item) => item.q && item.a && wasSaid(item.a, answers)).slice(0, Math.min(3, recordedSize(params.transcript).answered))
       : [],
-    memorySummary: dropReversedPromises(cleanText(result?.memorySummary, 360), params.transcript, context),
+    memorySummary: cleanText(result?.memorySummary, 360),
   };
 
   // 模型沒給記憶摘要時就留空，不寫編出來的記憶。

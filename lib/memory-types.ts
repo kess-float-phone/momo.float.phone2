@@ -292,6 +292,40 @@ export const LEGACY_SHORT_SUMMARIZATION_PROMPT = `你是{{char}}。把以下事�
 只輸出 JSON 陣列，不要其他文字或程式碼框：
 [{"content":"…","importance":3,"category":"daily","tags":["…"],"room":"recent","mood":"calm","pin_days":0}]`;
 
+/** 2027-01-01 以前的預設（舊的糾正寫法）。設定裡還是這段時改用新版預設。 */
+export const LEGACY_CORRECT_SUMMARIZATION_PROMPT = `你是{{char}}。把以下事件記錄整理成你自己會記住的事，一件事一條，像在寫自己的日記。
+
+關於我自己（幫我理解用，不要寫成記憶）：
+{{persona}}
+
+關於對方（幫我理解用，不要寫成記憶）：
+{{user}}
+
+我之前記得的相關事（可能有記錯，或後來改變了）：
+{{related}}
+
+時間跨度：{{earliest}} 至 {{latest}}
+
+事件記錄：
+{{events}}
+
+要求：
+- 用第一人稱「我」寫，「我」就是{{char}}；對方用名字或「他／她」稱呼，照記錄裡的稱呼
+- 寫下發生了什麼，長短照重要度：importance 1 到 3 寫 20-80 字，可以帶一句我當時的感受；4 寫 60-140 字，寫清楚前因後果和我當時的感受；5 寫 100-200 字，寫完整的起因、經過、結果和我當時的感受
+- 每條都要能單獨看懂。寫長是把真的發生過的細節寫清楚，禁止為了湊長度補記錄裡沒有的事、重複同一句話或寫空話；記錄裡只有一點內容時，寫短就好
+- 保留關鍵事實：名字、承諾與約定、情感變化、關係里程碑、對方分享的具體資訊（生日、喜好、習慣）
+- 不要寫空泛的日常寒暄，同一件事只寫一條，不要編造記錄裡沒有的事；之前已經記得的事不用再寫一次
+- importance：1（瑣碎）到 5（非常重要、長期影響關係）的整數
+- category 只能從這些分類代號選一個：{{categories}}
+- tags：1-3 個簡短關鍵詞（人名、地名、物品優先）
+- room：這件事放在心裡哪個房間，只能從這些代號選一個：{{rooms}}
+- mood：我記下這件事時的心情，只能從這些選一個：{{moods}}
+- pin_days：接下來幾天到一個月內要記得的事（考試、約會、出差、生病、等結果、截止日）填要記得的天數 1-30，其他填 0
+- 如果事件記錄清楚顯示上面某條舊記憶記錯了或已經改變，可以寫一條糾正：content 寫正確的現況，correct 填那條的代號（例如 "M3"）；最多 2 條，沒把握就不要糾正
+
+只輸出 JSON 陣列，不要其他文字或程式碼框：
+[{"content":"…","importance":3,"category":"daily","tags":["…"],"room":"recent","mood":"calm","pin_days":0}]`;
+
 /** 預設總結提示詞：以角色第一人稱寫成多條獨立記憶；看得到人設、對方資料與相關舊記憶，可糾正記錯的、可設便利貼。 */
 export const DEFAULT_SUMMARIZATION_PROMPT = `你是{{char}}。把以下事件記錄整理成你自己會記住的事，一件事一條，像在寫自己的日記。
 
@@ -321,7 +355,6 @@ export const DEFAULT_SUMMARIZATION_PROMPT = `你是{{char}}。把以下事件記
 - room：這件事放在心裡哪個房間，只能從這些代號選一個：{{rooms}}
 - mood：我記下這件事時的心情，只能從這些選一個：{{moods}}
 - pin_days：接下來幾天到一個月內要記得的事（考試、約會、出差、生病、等結果、截止日）填要記得的天數 1-30，其他填 0
-- 如果事件記錄清楚顯示上面某條舊記憶記錯了或已經改變，可以寫一條糾正：content 寫正確的現況，correct 填那條的代號（例如 "M3"）；最多 2 條，沒把握就不要糾正
 
 只輸出 JSON 陣列，不要其他文字或程式碼框：
 [{"content":"…","importance":3,"category":"daily","tags":["…"],"room":"recent","mood":"calm","pin_days":0}]`;
@@ -379,7 +412,7 @@ export type CognitionBlockId = (typeof COGNITION_BLOCKS)[number]["id"];
 
 export const DEFAULT_COGNITION_PROMPT = `你在幫{{char}}維護一份隨時記在心上的認知清單。根據目前的清單和新增的記憶，重寫整份清單。
 
-目前的清單（標了「手動」的是使用者親自寫的，必須原樣保留，不要改寫或刪除，清單裡的也不用再輸出；標了「改過」的是使用者改正過的說法，沒有新增的記憶當根據，禁止改掉它的意思。記號寫在最前面，禁止寫進輸出的句子）：
+目前的清單（使用者自己寫的會一直留著，禁止輸出）：
 {{blocks}}
 
 新增的記憶：
@@ -387,14 +420,14 @@ export const DEFAULT_COGNITION_PROMPT = `你在幫{{char}}維護一份隨時記�
 
 要求：
 - 每塊不超過標示的條數；超過時淘汰最舊、已經不成立或不重要的條目
-- 每條一句話，20 字左右；已兌現的約定要移除
+- 每條一句話，20 字左右；約定另外有一份，禁止寫進來
 - 只寫有根據的內容，不要推測
 - impression 是{{char}}從相處裡慢慢看出來的、對使用者這個人的長期印象（個性、習慣、在意的事），要從互動觀察得來，不要照抄使用者自己寫的自我介紹；一次只微調，不要整份翻新
 - self_view 是{{char}}對自己的穩定認識（在這段關係裡慢慢發現或改變的自己），用第一人稱；my_craft 是{{char}}會什麼、在學什麼、在做的事；兩塊都只在新記憶有根據時才調整
 - profile 是{{char}}對使用者的整體側寫，每欄一句、40 字內：values 在意什麼、看重什麼；habits 常有的行為與習慣；emotions 情緒怎麼來去、怎麼表達；personality 個性；changes 跟以前比最近有什麼變化（沒有就照舊）。要歸納，不要重複上面清單的具體條目或單一事件；沒根據的欄位照舊或留空，一次只微調
 
 只輸出 JSON 物件，鍵是區塊代號，清單的值是字串陣列，不要其他文字或程式碼框：
-{"user_now":["…"],"user_likes":["…"],"promises":["…"],"relationship":["…"],"impression":["…"],"self_view":["…"],"my_craft":["…"],"profile":{"values":"…","habits":"…","emotions":"…","personality":"…","changes":"…"}}`;
+{"user_now":["…"],"user_likes":["…"],"relationship":["…"],"impression":["…"],"self_view":["…"],"my_craft":["…"],"profile":{"values":"…","habits":"…","emotions":"…","personality":"…","changes":"…"}}`;
 
 export const DEFAULT_MEMORY_CONFIG: MemoryConfig = {
     autoSummarizeEnabled: true,
