@@ -38,6 +38,9 @@ const MEMORY_DEVICE_KEYS = ["float_memory_summary_backoff_v1", "float_memory_cor
 const KV_BACKUP_EXCLUDED_KEYS = [
   // 暫停時雲端撤掉了沒：只是這台當下的狀態
   "float_auto_api_cloud_pending_v1",
+  // 這台在雲端掛了哪些排程、最近二十次主動訊息放進去了沒：只跟這台有關
+  "float_cloud_jobs_v1",
+  "float_proactive_log_v1",
   ...MEMORY_DEVICE_KEYS,
   ...CLOUD_CREDENTIAL_KV_KEYS,
   "ai_phone_cloud_backup_state_v1",

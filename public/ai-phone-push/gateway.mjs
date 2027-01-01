@@ -3,7 +3,7 @@
 // verify_jwt 必须关闭；请求改用用户自己的 service_role key 做逐次校验。
 
 /** 部署包的版本標記：打包時換成全部函式與 schema 的內容雜湊（scripts/personal-push-bundle.mjs），App 用它看雲端是不是最新 */
-const BUNDLE_VERSION = "ea8ed5cb6dc3";
+const BUNDLE_VERSION = "08bb86b2c396";
 
 type SubscriptionRow = { endpoint: string; p256dh: string; auth: string };
 type ShortcutCommandRow = {
@@ -684,6 +684,15 @@ Deno.serve(async (request: Request) => {
         await readJson(await rest(
           `push_jobs?user_id=eq.${OWNER_ID}&status=eq.pending&${keyFilter}`,
           { method: "DELETE", headers: { Prefer: "return=representation" } },
+        ));
+        // 已經在生成的也攔下來：push-generate 送出前會再看一次
+        await readJson(await rest(
+          `push_jobs?user_id=eq.${OWNER_ID}&status=eq.running&${keyFilter}`,
+          {
+            method: "PATCH",
+            headers: { Prefer: "return=representation" },
+            body: JSON.stringify({ status: "cancelled", result_note: "cancelled by app while running", updated_at: new Date().toISOString() }),
+          },
         ));
         return json({ ok: true });
       }

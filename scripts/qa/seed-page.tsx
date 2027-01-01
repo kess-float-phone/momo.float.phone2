@@ -112,6 +112,11 @@ export default function QaPreview() {
       tools.saveMcpServers([...tools.loadMcpServers(), tools.createMcpServer("筆記伺服器", "https://example.com/mcp")]);
     });
     await step("bots", () => { addLineBot({ characterId: a.id, channelAccessToken: "x", enabled: true }); addLineBot({ characterId: b.id, channelAccessToken: "y", enabled: false }); addWeixinBot({ characterId: a.id, botToken: "x", enabled: true }); addWeixinBot({ characterId: b.id, botToken: "y", enabled: false }); });
+    await step("proactive", () => kvSet("float_proactive_log_v1", JSON.stringify(lots([
+      { id: "p1", at: new Date(now - 36e5).toISOString(), kind: "random_visit", characterId: a.id, placed: true },
+      { id: "p2", at: new Date(now - 72e5).toISOString(), kind: "idle_wake", characterId: b.id, placed: true, note: "原本的聊天刪掉了，放進現在的" },
+      { id: "p3", at: new Date(now - 864e5).toISOString(), kind: "user_timed_wake", characterId: "gone", placed: false, note: "角色已經刪掉，收掉了" },
+    ]))));
     // 擁有者自己的 Float 才有「記憶測驗」，也放一份上次的結果
     if (many) await step("exam", () => {
       kvSet("float_update_state_v1", JSON.stringify({ repo: `${SOURCE.owner}/${SOURCE.repo}` }));

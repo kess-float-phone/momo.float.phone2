@@ -8,6 +8,7 @@ import { clearChatOfflineTurns } from "./chat-offline-storage";
 import { cancelBackgroundGeneration, cancelFollowUp } from "./follow-up-service";
 import { dropReveal } from "./reveal-queue";
 import { clearTimedWakeSchedule } from "./timed-wake-storage";
+import { revokeSessionJobs } from "./cloud-jobs";
 import { clearStatusRegionConfig } from "./chat-status-region";
 import { dropChatDraft } from "./chat-draft-keeper";
 import { setSessionKeyboardAutoSendDebounce, setSessionKeyboardAutoSendEnabled } from "./keyboard-auto-send-config";
@@ -20,6 +21,8 @@ const CHAT_OFFLINE_MODE_PREFIX = "chat-offline-mode:";
 const CHAT_THEATER_MODE_PREFIX = "chat-theater-mode:";
 
 export function removeChatSessionCompletely(sessionId: string): void {
+    // 雲端替這個聊天排好的全部撤掉：要趁本機的排程還在時認
+    void revokeSessionJobs(sessionId);
     // 先掐掉可能還在往會話裡寫訊息的後臺任務
     cancelBackgroundGeneration(sessionId);
     dropReveal(sessionId);

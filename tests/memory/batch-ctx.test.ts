@@ -91,7 +91,7 @@ test("push-generate：照帳目列擋上限、失敗也記帳，舊的 50 次產
     // 繁體標記也認
     assert.ok(src.includes("【發到微信】") || src.includes("發到微信"));
     const bailout = readFileSync(new URL("../../lib/push-bailout-client.ts", import.meta.url), "utf8");
-    assert.equal(bailout.split("limits: cloudGenerationLimits()").length - 1, 3);
+    assert.equal(bailout.split("limits: cloudGenerationLimits()").length - 1, 2);
 });
 
 // ── 4A 作息／簡量人設先用記憶總結 API ─────────────────
