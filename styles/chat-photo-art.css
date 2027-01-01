@@ -8,7 +8,7 @@
 [data-photo-tone] {
   --photo-tint: rgb(var(--photo-rgb) / var(--photo-veil, .6));
   /* 直接壓在圖上的小字：底比泡泡厚一點點；只有一小塊亮的暗圖（--photo-spot: 1）再多一點 */
-  --photo-pill: rgb(var(--photo-rgb) / calc(var(--photo-veil, .6) + .04 + var(--photo-spot, 0) * .18));
+  --photo-pill: rgb(var(--photo-rgb) / calc(var(--photo-veil, .6) + .07 + var(--photo-spot, 0) * .18));
   /* 標題列、輸入列的底：柔焦的同一張圖，鋪在這個位置就跟桌布對得起來（沒有圖時桌布是白的）。
      玻璃由外往內變淡，最後 --photo-fade 那一段連圖一起淡掉，靠訊息那側沒有硬邊 */
   --photo-fade: 30px;

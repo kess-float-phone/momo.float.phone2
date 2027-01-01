@@ -61,7 +61,7 @@
 
   const seeThrough = color => color === "transparent" || /[,/]\s*0\)$/.test(color);
   const framed = s => !seeThrough(s.backgroundColor) || s.backgroundImage !== "none" || (parseFloat(s.borderTopWidth) > 0 && parseFloat(s.borderLeftWidth) > 0 && !seeThrough(s.borderTopColor))
-    || (s.boxShadow !== "none" && !/^rgba?\([^)]*\) 0px -?[\d.]+px 0px 0px$/.test(s.boxShadow));
+    || (s.boxShadow !== "none" && !/^[a-z]+\([^)]*\) 0px -?[\d.]+px 0px 0px$/.test(s.boxShadow));
   /** 一段字分成幾行 */
   const rowsOf = el => { const rows = new Set(), walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let node; while ((node = walk.nextNode())) { if (!node.data.trim()) continue; const range = document.createRange(); range.selectNodeContents(node); for (const q of range.getClientRects()) if (q.width > 1) { const y = (q.top + q.bottom) / 2; if (![...rows].some(v => Math.abs(v - y) < q.height / 2)) rows.add(y); } } return rows.size; };
   /** 疊在角落的未讀數字、角標：不算在那顆按鈕的內容裡 */
