@@ -1,6 +1,6 @@
 // lib/last-stop.ts — 當掉前停在哪：頁面整個被系統關掉時程式來不及報錯，所以平常就把「在哪個 App、剛做什麼」寫在本機，
 // 下次打開發現上次沒有正常收尾，就把那幾步留下來。只記 App 名稱和動作種類，禁止記按鈕上的字、輸入的內容、角色或聊天的名字。
-// 放 localStorage：程序被關掉的前一刻只有它已經寫下去了；不進備份。
+// 放 localStorage：程序被關掉的前一刻只有它已經寫下去了。
 
 const TRAIL_KEY = "float_last_stop_v1";
 const CRASH_KEY = "float_last_crashes_v1";
