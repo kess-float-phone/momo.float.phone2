@@ -45,7 +45,7 @@
 .dreams-char:last-child { margin-right: auto; }
 .dreams-char[aria-selected="true"], .dream-seg-btn[data-active="true"] { text-decoration: underline; text-underline-offset: 7px; }
 .dream-night { display: flex; flex-direction: column; align-items: center; text-align: center; padding: clamp(38px, 10vh, 104px) 0 24px; animation: dream-rise .42s ease-out; }
-.dream-night h2 { margin: 0; font: 400 calc(36px * var(--app-text-scale, 1))/1.4 var(--dream-title); letter-spacing: .15em; padding-left: .15em; overflow-wrap: anywhere; }
+.dream-night h2 { margin: 0; font: 400 calc(36px * var(--app-text-scale, 1))/1.4 var(--dream-title); overflow-wrap: anywhere; }
 .dream-intro { margin: 12px 0 0; font: 400 calc(15px * var(--app-text-scale, 1))/1.9 var(--dream-title); letter-spacing: .08em; }
 .dream-btn { display: inline-flex; align-items: center; justify-content: center; padding-inline: 16px; gap: 7px; font-size: var(--small); }
 .dreams-app .dream-enter { margin: 38px 0 22px; width: 6.2em; aspect-ratio: 1; border: 1px solid currentColor; border-radius: 50%; font: 400 calc(15px * var(--app-text-scale,1)) var(--dream-title); letter-spacing: .12em; }
