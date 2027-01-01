@@ -1,6 +1,7 @@
 "use client";
 
 import { forSharedScene } from "./memory-private-scale";
+import { withoutStaleBoxes } from "./memory-boxes";
 import { chatApiConfigs } from "./chat-api-configs";
 import { roundMoney } from "./number-draft";
 import { contentForApps } from "./retracted-messages";
@@ -53,7 +54,7 @@ import { generateEmbedding } from "./memory-embedding";
 import { loadMemoryConfig, loadMemoryEntriesByType } from "./memory-storage";
 import { saveOutsideMemory } from "./outside-memory";
 import { formatCoreMemories, formatLongTermMemories } from "./memory-injector";
-import { retrieveCoreMemoriesForPrompt, retrieveMemoriesForPrompt } from "./memory-service";
+import { retrieveCoreMemoriesForPrompt, retrieveMemoriesForPrompt, usableMemories } from "./memory-service";
 import type { MemoryEntry } from "./memory-types";
 import { isMemoryCategory } from "./memory-types";
 import { prepareShortTermContext } from "./short-term-assembler";
@@ -2328,6 +2329,12 @@ async function generateCustomAppGroupTextUnlimited(app: InstalledCustomApp, reco
 /** App 自己拼提示詞，這裡看不出還有沒有別的角色：沒說 alone 就當作有，兩個人私下親密的不給 */
 const forApp = (record: Record<string, unknown>, entries: MemoryEntry[]): MemoryEntry[] => record.alone === true ? entries : forSharedScene(entries);
 
+/** 長期記憶，不拿過期的事件盒：跟平常想起時同一套判斷，在篩選、截斷之前就先拿掉 */
+async function loadLongTermForApp(characterId: string): Promise<MemoryEntry[]> {
+  const stored = await loadMemoryEntriesByType(characterId, "long_term");
+  return withoutStaleBoxes(stored, usableMemories(characterId, stored));
+}
+
 export async function readCustomAppCoreMemory(record: Record<string, unknown>): Promise<{
   text: string;
   entries: Record<string, unknown>[];
@@ -2351,8 +2358,7 @@ export async function readCustomAppLongTermMemory(record: Record<string, unknown
   const limit = Math.max(1, Math.min(200, Number(record.limit ?? 50) || 50));
   const entries = forApp(record, query
     ? (await retrieveMemoriesForPrompt(characterId, query, loadMemoryConfig())).slice(0, limit)
-    : (await loadMemoryEntriesByType(characterId, "long_term"))
-      .filter(entry => entry.metadata?.origin !== "box" || entry.content.trim())
+    : (await loadLongTermForApp(characterId))
       .sort((a, b) => String(b.updatedAt ?? b.createdAt).localeCompare(String(a.updatedAt ?? a.createdAt)))
       .slice(0, limit));
   return {
@@ -2394,7 +2400,7 @@ export async function searchCustomAppMemory(record: Record<string, unknown>): Pr
   if (!characterId || !query) throw new Error("memory.search 需要 characterId 和 query。");
   const [core, longTerm] = await Promise.all([
     loadMemoryEntriesByType(characterId, "core"),
-    loadMemoryEntriesByType(characterId, "long_term"),
+    loadLongTermForApp(characterId),
   ]);
   const lower = query.toLowerCase();
   const limit = Math.max(1, Math.min(100, Number(record.limit ?? 30) || 30));

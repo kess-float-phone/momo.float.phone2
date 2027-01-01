@@ -30,7 +30,7 @@
 | 在哪 | 看什麼 | 為什麼留 |
 |---|---|---|
 | `core-safety.ts`、`memory-proof.ts` `isSafety` | 過敏、不要提的說法 | 以前存的沒有 `keep` 標記。只會多列，不會拿掉任何東西 |
-| `memory-private-scale.ts` | 私密的說法 | 有別人在的場合送出前的最後一道，只影響帶不帶，不改存著的。先看整理時標的 `private`，以前沒標的才看字；私密優先於約定。記號在產生時就跟著來源存（消化、常駐認知、側寫、核心最後一段） |
+| `memory-private-scale.ts` | 私密的說法 | 有別人在的場合送出前的最後一道，只影響帶不帶，不改存著的。先看整理時標的 `private`，以前沒標的才看字；私密優先於約定。記號在產生時就跟著來源存（消化、常駐認知、側寫、核心最後一段）；核心退回上一版就照上一版的。整句私下的，過敏、身體狀況只用名稱重寫，不放行原句。過期的事件盒由 `memory-boxes.ts` 判斷，直接列記憶的地方用 `withoutStaleBoxes` |
 | `her-corrections.ts` | 剛說「取消了」「不是」的那幾句 | 還沒輪到整理的空檔，只在送出時接一句提醒，不改記憶 |
 | `memory-duplicates.ts`、`memory-text-dedupe.ts`、`memory-scoring.ts` | 兩條的日期、數量、人一不一樣 | 只用來**不要**併錯；併之前留底 |
 | `memory-summarizer.ts` `aboutSame` | 有沒有講到同一樣東西 | 模型沒附舊記憶原文時的備援。對不上就不蓋掉舊的 |

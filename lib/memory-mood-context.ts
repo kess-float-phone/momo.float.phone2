@@ -5,7 +5,7 @@
 import type { MemoryEntry } from "./memory-types";
 import { keywordScores, keywordTokens } from "./memory-scoring";
 import { isDormant, moodOf, scoringRoom, unresolvedStateOf } from "./memory-rooms";
-import { isBox } from "./memory-boxes";
+import { withoutStaleBoxes } from "./memory-boxes";
 
 export const MOOD_MEMORY_LIMIT = 4;
 export const MOOD_MEMORY_MAX_CHARS = 240;
@@ -25,8 +25,7 @@ export function pickMoodMemories(
 ): string[] {
     const limit = options.limit ?? MOOD_MEMORY_LIMIT;
     const maxChars = options.maxChars ?? MOOD_MEMORY_MAX_CHARS;
-    const pool = entries.filter(entry => entry.type === "long_term" && entry.content.trim() && !isDormant(entry)
-        && (!isBox(entry) || entry.content.trim()));
+    const pool = withoutStaleBoxes(entries).filter(entry => entry.type === "long_term" && entry.content.trim() && !isDormant(entry));
     if (pool.length === 0 || limit <= 0) return [];
     const keyword = keywordScores(keywordTokens(recentText.slice(-2000)), pool);
     const now = Date.now();

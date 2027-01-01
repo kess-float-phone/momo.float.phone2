@@ -59,6 +59,28 @@ function factsIn(clause: string, sentence: string, people: readonly string[]): F
     const drug = ill.length || things.length ? null : /(?:長期|每天|天天|固定|一直|定期)[^，。；！？\n]{0,4}(?:吃|服用?|用|打)([^，。；！？\n]{0,8}(?:藥|胰島素|針))/.exec(clause);
     return [...things, ...ill, ...(drug ? [{ item: "長期用藥", said: /(?:長期|每天|天天|固定|一直|定期)[^，。；！？\n]{0,4}(?:吃|服用?|用|打)[^，。；！？\n]{0,8}(?:藥|胰島素|針)/ }] : [])];
 }
+/** 這幾個字前面講的是吃的、碰的或對什麼過敏，後面接的才當成東西的名稱 */
+const NAMED_AFTER = "(?:對|有|[吃喝聞](?:到|了)?)(?:所有的?|任何|各種|很?嚴重的?|重度|輕微)*";
+/** 看起來就是一樣東西：沒有人、沒有動作、沒有哪時候 */
+const THING = /^[^她他它我你妳的把被在了著過時候前後邊會要想讓跟和\s]{1,6}$/;
+const ALLERGY_WORD = /過敏(?!性|的?體質|藥|原|源|反應|科|針)/;
+export type SafetyName = { name: string; allergy: boolean; /** 寫在第幾個字：前面最近的人就是在說誰 */ at: number };
+/**
+ * 一句裡混著不能給別人看的事時用：只拿得出名稱的東西、病名，不帶原句任何其他的字。
+ * unnamed：寫到過敏，但那樣東西看不出來是什麼（可能是連著別的事一起抓到的）。
+ */
+export function safetyNames(clause: string): { names: SafetyName[]; unnamed: boolean } {
+    const facts = factsIn(clause, clause, []), allergyAt = clause.search(ALLERGY_WORD), names: SafetyName[] = [];
+    for (const { item: caught, said, allergy } of facts) {
+        if (said) { names.push({ name: caught, allergy: false, at: clause.search(said) }); continue; }
+        const item = caught.replace(/[不沒]$/, "");
+        const found = clause.indexOf(item), plain = THING.test(item) && new RegExp(`${NAMED_AFTER}$`).test(clause.slice(0, Math.max(0, found)));
+        for (const name of plain ? [item] : item.match(ALLERGEN) ?? []) if (!names.some(one => one.name === name)) names.push({ name, allergy: Boolean(allergy) && allergyAt >= 0, at: allergy && allergyAt >= 0 ? allergyAt : Math.max(0, clause.indexOf(name)) });
+    }
+    return { names, unnamed: !names.length && allergyAt >= 0 && facts.some(fact => fact.allergy) };
+}
+/** 拿掉常見過敏原的名稱，剩下的才看得出在說誰 */
+export const withoutAllergens = (text: string): string => text.replace(ALLERGEN, "");
 /** 寫到後來好了、不會過敏 */
 export const saysBetter = (text: string): boolean => /不過敏/.test(text) || (DENIES.test(text) && !/不能|不可|不行/.test(text));
 /** 一整段裡寫到的那幾樣，一小句一小句認 */

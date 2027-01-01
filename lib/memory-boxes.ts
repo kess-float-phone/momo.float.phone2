@@ -286,13 +286,28 @@ export function integratedIdsOf(box: MemoryEntry): string[] {
     return boxMemberIds(box).slice(0, Number(box.metadata?.integratedMembers ?? 0) || undefined);
 }
 
-export function recallPool(entries: MemoryEntry[]): MemoryEntry[] {
-    const covered = new Set<string>();
-    const byId = new Map(entries.map(entry => [entry.id, entry]));
-    const tells = new Set(entries.filter(entry => tellsBoxStory(entry, byId)).map(entry => entry.id));
+/**
+ * 現在可以拿經過出來講的盒（沒寫過經過的、過期的都不算）。讀事件盒的地方都從這裡挑。
+ * usable：還算數的記憶，不在裡面的成員當作不在了；known：看成員有沒有標成私下用的，要給全部。
+ * 她親手改過的經過以她寫的為準，不算過期；寫的那幾條裡有後來標成私下的，整盒跟著當成私下的（只標在這份副本上）。
+ */
+function tellingBoxes(boxes: readonly MemoryEntry[], usable: readonly MemoryEntry[], known: readonly MemoryEntry[]): Map<string, MemoryEntry> {
+    const byId = new Map(usable.map(entry => [entry.id, entry])), secret = new Set(known.filter(entry => entry.metadata?.private === true).map(entry => entry.id));
+    return new Map(boxes.filter(box => tellsBoxStory(box, byId)).map(box => [box.id, integratedIdsOf(box).some(id => secret.has(id)) ? { ...box, metadata: { ...(box.metadata ?? {}), private: true } } : box]));
+}
+
+export function recallPool(entries: MemoryEntry[], known: readonly MemoryEntry[] = entries): MemoryEntry[] {
+    const covered = new Set<string>(), tells = tellingBoxes(entries, entries, known);
     // 只蓋住整合時已經在盒裡的成員；之後才進盒的還沒寫進盒的敘述，照常各自參與召回
-    for (const entry of entries) if (tells.has(entry.id)) for (const id of integratedIdsOf(entry)) covered.add(id);
-    return entries.filter(entry => isBox(entry) ? tells.has(entry.id) : !covered.has(entry.id));
+    for (const box of tells.values()) for (const id of integratedIdsOf(box)) covered.add(id);
+    return entries.flatMap(entry => isBox(entry) ? tells.get(entry.id) ?? [] : covered.has(entry.id) ? [] : [entry]);
+}
+
+/** 不排序、直接列記憶的地方用：講不得的盒拿掉，其他照列 */
+export function withoutStaleBoxes(entries: MemoryEntry[], usable: readonly MemoryEntry[] = entries): MemoryEntry[] {
+    if (!entries.some(isBox)) return entries;
+    const tells = tellingBoxes(entries, usable, entries);
+    return entries.flatMap(entry => isBox(entry) ? tells.get(entry.id) ?? [] : [entry]);
 }
 
 /** 這條記憶的內容已經寫進哪一盒、由那盒代表參與排序；沒有就回 null */

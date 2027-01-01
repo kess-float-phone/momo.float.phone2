@@ -1,9 +1,11 @@
 // lib/memory-private-scale.ts — 常駐記憶和想起的記憶裡明顯屬於兩個人私下親密的內容：群聊、在場這種有別人的場合不帶。
 // 送出前用字判斷，不改存著的、不打 API。過敏、不要提的照帶。
-import { safetyItems, saysBetter } from "./core-safety";
+import { loadCharacters } from "./character-storage";
+import { safetyItems, safetyNames, saysBetter, withoutAllergens, type SafetyName } from "./core-safety";
 import { isBox } from "./memory-boxes";
 import { currentContent } from "./memory-how-known";
 import { keepFaded } from "./memory-lifelike";
+import { memoryUserName } from "./memory-people";
 import { attachTrace, traceOf } from "./memory-recall-trace";
 import { sentNoteOf, setSentNote } from "./memory-sent-notes";
 import { withoutQuotes } from "./memory-said";
@@ -20,10 +22,69 @@ export const isIntimate = (text: string): boolean => INTIMATE.test(text.replace(
 const PROMISE = /約好|答應|說好/;
 /** 拿掉這些還有剩，才算真的寫了要做什麼（「我們約好了，下次」不算） */
 const EMPTY = /約好|答應|說好|我們|你們|她|他|我|你|跟|和|了|也|還|下次|以後|[，,\s]/g;
+
+/** 說得出是誰的：名字、她他我。只有認得的名字才寫，認不出的字可能就是私下的事 */
+type People = { who: RegExp; names: RegExp };
+const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+function peopleOf(characterId: string): People {
+    const full = [memoryUserName(characterId), ...loadCharacters().map(item => item.name?.trim() ?? ""), "使用者", "對方"].filter(Boolean);
+    // 三個字的名字平常只叫後兩個字
+    const names = [...new Set(full.flatMap(name => /^\p{Script=Han}{3}$/u.test(name) ? [name, name.slice(1)] : [name]))].sort((a, b) => b.length - a.length).map(escaped).join("|");
+    const one = `(?:${names}|[她他我你妳])`;
+    return { who: new RegExp(`(?:${one}(?:和|跟|與))?${one}們?`, "g"), names: new RegExp(names, "g") };
+}
+/** 中間還有別人（她朋友、她說誰誰誰）：不能算在前面那個人頭上 */
+const SOMEONE_ELSE = /[說講提問聽]|告訴|^們?的|朋友|同事|同學|室友|家人|爸|媽|哥|姊|姐|弟|妹|爺|奶|孩子|貓|狗/;
+const LOOSE = /從小|天生|一直|其實|本來|原來|好像|也|就|都|還|說|有|是|的|很|非常|特別|嚴重|重度|輕微|輕度|會|對|不能|不可以|吃|喝|碰|到|了/g;
+/** 寫在這幾個字後面的是被動到的那個人（被我、抱著我），不一定是在說他 */
+const TOUCHED = /[被把對給跟向幫替著住]$/;
+/** 這樣東西是誰的：緊接在前面的那個人；中間隔著別的事就看同一句裡只有誰。分不出來寫「有人」，不猜 */
+function ownerOf(sentence: string, clauseStart: number, { at, name }: SafetyName, { who }: People): string {
+    const before = sentence.slice(0, clauseStart + at), seen = [...before.matchAll(who)], near = seen.at(-1);
+    const gap = (one: RegExpMatchArray) => withoutAllergens(before.slice(one.index! + one[0].length).split(name || "，").join("")), touched = (one: RegExpMatchArray) => TOUCHED.test(before.slice(0, one.index));
+    if (near) {
+        const others = new Set(seen.map(one => one[0])).size > 1, close = !gap(near).replace(LOOSE, "").replace(/[、，,\s]/g, "");
+        if (!others || (close && !touched(near))) return SOMEONE_ELSE.test(gap(near)) ? "有人" : near[0];
+        const doing = seen.filter(one => !touched(one)), only = doing.at(-1);
+        return close || !only || new Set(doing.map(one => one[0])).size > 1 || SOMEONE_ELSE.test(gap(only)) ? "有人" : only[0];
+    }
+    const own = sentence.slice(clauseStart).split(/[，,]/)[0], after = [...own.slice(at).matchAll(who)][0];
+    if (after) return after[0];
+    return own.slice(0, at).split(name).join("").replace(LOOSE, "").replace(/[、\s]/g, "") ? "有人" : "";
+}
+
+/** 整句都是私下的：原句一個字都不放行，只用認得出的名稱重寫過敏、身體狀況，和「不要提」 */
+function onlySafety(clauses: string[], sentence: string, people: People): string[] {
+    const said = new Map<string, { who: string; kind: "allergy" | "other" | "better"; names: string[] }>(), known = new Set<string>(), bans: string[] = [];
+    const add = (who: string, kind: "allergy" | "other" | "better", name: string) => { known.add(name); const key = `${who}|${kind}`, one = said.get(key) ?? { who, kind, names: [] }; if (!one.names.includes(name)) one.names.push(name); said.set(key, one); };
+    let start = 0, unnamed = -1;
+    for (const clause of clauses) {
+        const ban = DO_NOT_MENTION.exec(clause);
+        if (ban) {
+            // 單純「不要提那件事」照原樣帶；前面還寫了別的、或接在別句後面的，不說是哪件（負責人 2027-01-02）
+            const leads = clause.slice(0, ban.index).replace(people.names, "").replace(EMPTY, "").replace(/[說講請希望想拜託要求叫再]/g, "");
+            if (start || leads) bans.push(ABOUT);
+            bans.push(leads ? ban[0] : clause);
+        } else {
+            const found = safetyNames(clause);
+            for (const one of found.names) add(ownerOf(sentence, start, one, people), saysBetter(clause) ? "better" : one.allergy ? "allergy" : "other", one.name);
+            if (found.unnamed && unnamed < 0) unnamed = start + clause.search("過敏");
+        }
+        start += clause.length + 1;
+    }
+    // 東西和「過敏」常分在兩小句
+    const better = saysBetter(sentence), told = bans.join("，");
+    for (const one of safetyNames(sentence).names) if (!known.has(one.name) && !told.includes(one.name)) add(ownerOf(sentence, 0, one, people), better ? "better" : "other", one.name);
+    const facts = [...said.values()].map(({ who, kind, names }) => kind === "allergy" ? `${who}對${names.join("、")}過敏` : kind === "better" ? `${who}${names.join("、")}${BETTER}` : `${who}${SAFETY}${names.join("、")}`);
+    if (!facts.length && unnamed >= 0) facts.push(`${ownerOf(sentence, 0, { name: "", allergy: true, at: unnamed }, people)}${UNNAMED}`);
+    return [...bans.filter((ban, i) => ban !== ABOUT || bans.indexOf(ban) === i), ...facts];
+}
+
 /** 親密的那一句裡還能給別人看的：普通的約定、過敏、不要提。私密優先，約定不是放行的理由。plan：這條本來就是約定 */
-function shareable(sentence: string, plan: boolean, whole = false): string {
+function shareable(sentence: string, plan: boolean, whole: boolean, people: () => People): string {
     const end = /[。；！？\n]$/.exec(sentence)?.[0] ?? "", clauses = sentence.slice(0, sentence.length - end.length).split(/[，,]/);
-    const secret = clauses.map(clause => whole || isIntimate(clause)), first = secret.indexOf(true), before = clauses.slice(0, first);
+    if (whole) { const safe = onlySafety(clauses, sentence.slice(0, sentence.length - end.length), people()); return safe.length ? safe.join("，") + end : ""; }
+    const secret = clauses.map(isIntimate), first = secret.indexOf(true), before = clauses.slice(0, first);
     const planned = (plan || before.some(clause => PROMISE.test(clause))) && Boolean(before.join("").replace(EMPTY, ""));
     const left = clauses.flatMap((clause, i) => {
         const ban = DO_NOT_MENTION.exec(clause);
@@ -33,20 +94,23 @@ function shareable(sentence: string, plan: boolean, whole = false): string {
         return safetyItems(clause, []).length || (!secret[i] && (i < first ? planned : PROMISE.test(clause))) ? [clause] : [];
     }).filter((clause, i, all) => clause !== ABOUT || all.indexOf(clause) === i);
     // 過敏、身體狀況照整句認：東西和「過敏」常分在兩小句，或寫在親密的那一小句裡。留下的少了哪一樣就補上哪一樣
-    const kept = new Set(safetyItems(left.join("，"), [])), missing = safetyItems(sentence, []).filter(item => !kept.has(item));
+    const kept = new Set(safetyItems(left.join("，"), [])), lost = safetyItems(sentence, []).filter(item => !kept.has(item)), missing = safetyNames(sentence).names.map(one => one.name).filter(name => !kept.has(name));
     if (missing.length) {
         const who = (/[她他我](?=[^她他我]*過敏)/.exec(sentence) ?? /[她他我]/.exec(sentence))?.[0] ?? "";
-        left.push(saysBetter(sentence) ? `${who}${missing.join("、")}過敏的事後來有變，照比較新的說法` : `${who}${SAFETY}${missing.join("、")}`);
-    }
+        left.push(saysBetter(sentence) ? `${who}${missing.join("、")}${BETTER}` : `${who}${SAFETY}${missing.join("、")}`);
+    } else if (lost.length && !left.length && safetyNames(sentence).unnamed) left.push(UNNAMED);
     return left.length ? left.join("，") + end : "";
 }
-const ABOUT = "兩個人私下的事", SAFETY = "要注意的過敏、身體狀況：";
+const ABOUT = "兩個人私下的事", SAFETY = "要注意的過敏、身體狀況：", BETTER = "過敏的事後來有變，照比較新的說法", UNNAMED = "有過敏要注意，是什麼不方便在這裡說";
 
 /** 一段裡只拿掉親密的，開頭的【區塊名】照留；整段都是就回空的。whole：整段都是私下的（模型標的） */
-export function withoutIntimate(text: string, whole = false, plan = false): string {
+export function withoutIntimate(text: string, whole = false, plan = false, characterId = ""): string {
     if (!whole && !isIntimate(text)) return text;
-    const label = /^【[^】]*】/.exec(text)?.[0] ?? "";
-    const left = text.slice(label.length).split(/(?<=[。；！？\n])/).map(part => whole || isIntimate(part) ? shareable(part, plan, whole) : part).join("").replace(/[；\s]+$/, "");
+    let known: People | undefined;
+    const people = () => known ??= peopleOf(characterId);
+    // 整段都是私下的，開頭那個也是內容，不照留
+    const label = whole ? "" : /^【[^】]*】/.exec(text)?.[0] ?? "";
+    const left = text.slice(label.length).split(/(?<=[。；！？\n])/).map(part => whole || isIntimate(part) ? shareable(part, plan, whole, people) : part).join("").replace(/[；\s]+$/, "");
     return left ? label + left : "";
 }
 
@@ -64,10 +128,17 @@ const withoutCorePart = (text: string, entry: MemoryEntry) => entry.type === "co
 
 /** 常駐的一段裡，從標成私下的記憶寫出來的那幾條（見 memory-cognition）：只留過敏、不要提的 */
 function withoutPrivateItems(text: string, entry: MemoryEntry): string {
-    const items = (Array.isArray(entry.metadata?.privateItems) ? entry.metadata.privateItems as string[] : []).flatMap(item => item.split("；")).filter(Boolean);
+    const items = (Array.isArray(entry.metadata?.privateItems) ? entry.metadata.privateItems as string[] : []).flatMap(item => item.split("；")).filter(Boolean).sort((a, b) => b.length - a.length);
     if (!items.length || !text) return text;
-    const label = /^【[^】]*】/.exec(text)?.[0] ?? "";
-    const left = text.slice(label.length).split(/(?<=；)/).map(part => items.some(item => part.includes(item)) ? withoutIntimate(part, true) : part).join("").replace(/[；\s]+$/, "");
+    // 區塊的名稱和後面那段說明是程式寫的，不是記憶的內容
+    const label = /^【[^】]*】(?:（[^（）]*）)?/.exec(text)?.[0] ?? "";
+    const left = text.slice(label.length).split(/(?<=；)/).map(part => {
+        const item = items.find(one => part.includes(one));
+        if (!item) return part;
+        // 前面的日期、欄名照留，只換掉那一條
+        const safe = withoutIntimate(item, true, false, entry.characterId);
+        return safe ? part.replace(item, () => safe) : "";
+    }).join("").replace(/[；\s]+$/, "");
     return left ? label + left : "";
 }
 
@@ -75,10 +146,12 @@ function withoutPrivateItems(text: string, entry: MemoryEntry): string {
 export function forSharedScene(entries: MemoryEntry[]): MemoryEntry[] {
     const shared = entries.flatMap(entry => {
         // 當時的原話是私下說的：有別人在一律不帶，記憶本身照下面的規則
-        const sent = sentNoteOf(entry), note = sent && { text: sent.text, from: sent.from }, mine = entry.metadata?.private === true || (entry.metadata?.privatePart === true && !currentContent(entry).includes(PRIVATE_PART));
+        const sent = sentNoteOf(entry), mine = entry.metadata?.private === true || (entry.metadata?.privatePart === true && !currentContent(entry).includes(PRIVATE_PART));
+        // 整條都是私下的：後來改口的那句原話也是，只說有變
+        const note = sent && { text: mine && sent.text.includes("「") ? "（這是以前的說法，後來有新的說法）" : sent.text, from: sent.from };
         const now = withoutCorePart(withoutLaterPrivate(withoutQuotes(currentContent(entry)), entry), entry), plain = now === currentContent(entry) && !sent?.quote;
         const plan = entry.category === "promise" || entry.metadata?.block === "promises";
-        const content = withoutPrivateItems(withoutIntimate(now, mine, plan), entry);
+        const content = withoutPrivateItems(withoutIntimate(now, mine, plan, entry.characterId), entry);
         // 事件盒的標題、後來改口的那句也會送出去
         const title = mine || isIntimate(`${String(entry.metadata?.title ?? "")} ${(entry.tags ?? []).join(" ")}`);
         if (!content || (note && isIntimate(note.text))) return [];

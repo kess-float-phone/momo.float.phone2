@@ -871,8 +871,10 @@ export async function rewriteCognition(
             if (own.includes(field.id)) { if (profile[field.id]) clean[field.id] = profile[field.id]; continue; }
             const old = scrubRetracted(profile[field.id] ?? "", befores, support).removed;
             if (old.length && profileEntry) records.push(buildScrubRecord(profileEntry, old.join("，"), { kind: "profile", field: field.id }, befores, now, records.length));
-            const left = scrubRetracted((nextProfile ?? profile)[field.id] ?? "", befores, support);
+            const current = (nextProfile ?? profile)[field.id] ?? "", left = scrubRetracted(current, befores, support);
             if (left.removed.length) touched = true;
+            // 留下來的還是原本那句（拿掉一部分就認不出來了）：原本是私下的照樣是
+            if (left.removed.length && current === profile[field.id] && privateFieldsOf(profileEntry).includes(field.id)) secret.add(field.id);
             if (left.text) clean[field.id] = left.text;
         }
         if (nextProfile || touched) nextProfile = clean;

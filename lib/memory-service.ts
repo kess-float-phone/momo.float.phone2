@@ -98,6 +98,9 @@ function loadEntriesForPrompt(characterId: string): Promise<MemoryEntry[]> {
     return read;
 }
 
+/** 還算數的：剛收回、還沒整理到的訊息牽涉到的，和整條結案的不算 */
+export const usableMemories = (characterId: string, stored: MemoryEntry[]): MemoryEntry[] => withoutRetracted(stored, changedMessages(characterId), true).filter(entry => !isClosed(entry));
+
 type RankReport = Parameters<NonNullable<Parameters<typeof rankLongTermMemories>[1]["report"]>>[0];
 
 /**
@@ -142,7 +145,7 @@ async function pickMemories(
     const now = Date.now();
     // 剛收回、還沒整理到的訊息牽涉到的記憶先不拿出來
     const stored = (await loadEntriesForPrompt(characterId)).filter(entry => entry.type === "long_term");
-    const usable = withoutRetracted(stored, changedMessages(characterId), true).filter(entry => !isClosed(entry));
+    const usable = usableMemories(characterId, stored);
     const known = knownBy(usable, options?.asOf);
     // 他這幾天提過、她沒接的舊事先不拿出來；她自己說起就照常
     const loaded = options?.asOf === undefined ? withoutResting(characterId, known, { history: options?.history?.map(msg => ({ ...msg, role: speakerRole(msg as Parameters<typeof speakerRole>[0]) })), events: options?.events, text: currentContext }, now) : known;
@@ -154,7 +157,7 @@ async function pickMemories(
     const listed = new Set(options?.asOf === undefined ? safetyNow(known).map(entry => entry.id) : []);
     const allLongTerm = loaded.filter(entry => !shown.has(entry.id) && !listed.has(entry.id));
     // 事件盒：整合過的盒代表整盒參與排序，被想起時再展開盒裡最相關的幾條
-    const longTermEntries = recallPool(allLongTerm);
+    const longTermEntries = recallPool(allLongTerm, stored);
     if (longTermEntries.length === 0) return [];
 
     // 誰說的照角色記得的算，不照畫面上的位置（現實橋、自訂 App 可以分開設）；旁白不算誰說的

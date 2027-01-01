@@ -25,7 +25,7 @@ import {
 } from "./memory-storage";
 import { resolveAuxiliaryApiConfig } from "./settings-storage";
 import { simpleLLMCall } from "./api-helpers";
-import { coreCoveredUntil, coreVersionsToPrune, nextCoreVersion, previousCoreText, splitCoreEntries, versionedAutoCores } from "./core-memory-versions";
+import { coreCoveredUntil, coreVersionsToPrune, hasPrivateCore, nextCoreVersion, previousCoreSources, previousCoreText, splitCoreEntries, versionedAutoCores } from "./core-memory-versions";
 import { flushPendingCognition, replacedBy, rewriteCognition } from "./memory-cognition";
 import { digestRide } from "./memory-digest";
 import { selectForCoreRun } from "./memory-import";
@@ -64,6 +64,9 @@ const CORE_SCOPE_RULES = `
 const PRIVATE_NOTE = "（兩個人私下的事）";
 const PRIVATE_RULE = `
 - 標了${PRIVATE_NOTE}的，和目前核心記憶裡${PRIVATE_PART}那一段的，只能寫在最後面，先單獨一行寫${PRIVATE_PART}，下面再寫內容；禁止寫進前面，也禁止在前面暗示。裡面的過敏、身體狀況照常寫在前面。沒有要寫的，就在${PRIVATE_PART}下面寫「無」。`;
+/** 目前這版整份當成私下的（沒有分段）才附：要模型這次分開，分不出來的不能當成可以給別人看 */
+const UNSORTED_RULE = `
+- 目前的核心記憶沒有分段，整份都是兩個人私下的，裡面可能混著普通的事。這次要分開：確定是普通的才寫在前面；私下的、分不出來的都寫在${PRIVATE_PART}下面，禁止寫進前面。還有私下的事時，禁止在${PRIVATE_PART}下面寫「無」。`;
 
 type CoreTimelineItem = {
     id: string;
@@ -87,7 +90,7 @@ function formatCoreTimelineForSummarization(
     };
 }
 
-/** 最後那一段寫「無」的：拿掉，不留空標題 */
+/** 最後那一段寫「無」、或拿完什麼都不剩的：拿掉，不留空標題 */
 const withoutEmptyPart = (text: string): string => { const at = text.indexOf(PRIVATE_PART); return at >= 0 && /^[\s：:]*(?:無|沒有)?[。\s]*$/.test(text.slice(at + PRIVATE_PART.length)) ? text.slice(0, at).trim() : text; };
 
 export const CORE_BUSY_MESSAGE = "正在提煉這個角色的核心記憶，請稍後再試";
@@ -135,7 +138,8 @@ async function scrubOldCores(characterId: string, befores: readonly string[], su
             const left = scrubRetracted(current.content, befores, support);
             if (!left.removed.length) return null;
             const { embedding: _old, ...rest } = current;
-            return { ...rest, content: left.text };
+            // 那一段的標題可能跟著拿掉的句子一起不見：記號照原本的留
+            return { ...rest, content: left.text, ...(hasPrivateCore(current) ? { metadata: { ...(rest.metadata ?? {}), privatePart: true } } : {}) };
         });
     }
 }
@@ -220,7 +224,9 @@ async function runCoreMemoryPipelineInner(
     const eventsForPrompt = /\{\{previousCore\}\}/i.test(promptTemplate)
         ? datedText
         : `【目前的核心記憶】\n${previousCore}\n\n【新增的長期記憶】\n${datedText}`;
-    const secret = forCore.some(entry => entry.metadata?.private === true) || Boolean(previousText) && coreEntries.some(entry => entry.metadata?.privatePart === true);
+    // 只看真的給模型看的、可能留下來的那幾條；更舊的版本有沒有私下的不算
+    const previousPrivate = previousCoreSources(coreEntries).some(hasPrivateCore), unsorted = previousPrivate && !previousText.includes(PRIVATE_PART);
+    const secret = previousPrivate || forCore.some(entry => entry.metadata?.private === true);
     const prompt = promptTemplate
         .replace(/\{\{char\}\}/gi, () => characterName)
         .replace(/\{\{earliest\}\}/gi, () => days[0] ?? earliest)
@@ -234,6 +240,7 @@ async function runCoreMemoryPipelineInner(
         + CORE_SCOPE_RULES
         + "\n- 只能用上面已經有的內容，禁止新增關於使用者的事實。"
         + (secret ? PRIVATE_RULE : "")
+        + (unsorted ? UNSORTED_RULE : "")
         + MEMORY_WRITING_RULES
         + coreRetractedSection(coreBefores, "目前的核心記憶");
 
@@ -268,14 +275,20 @@ async function runCoreMemoryPipelineInner(
     if (changedMeanwhile(latestEntries) || coreTextOf(latestEntries) !== coreTextOf(storedEntries)) return { success: false, nothing: true, error: "記憶剛被改過，這次寫的沒有存，下次再整理" };
 
     // 整份包在 ``` 裡的先拆掉；拆完是空的就不動舊版
-    const written = withoutEmptyPart(unwrapModelFence(result.content).trim()), nothingPrivate = secret && written !== unwrapModelFence(result.content).trim();
-    if (!written) {
+    const reply = unwrapModelFence(result.content).trim();
+    if (!withoutEmptyPart(reply)) {
         return { success: false, error: "核心記憶總結結果為空" };
     }
     // 收回的內容模型沒拿乾淨的在這裡拿掉；拿完什麼都不剩就留著上一版
-    const before = scrubRetracted(previousText, coreBefores, support).text, kept = scrubRetracted(written, coreBefores, support).text || before;
-    if (!kept) return { success: false, error: "核心記憶總結結果為空" };
-    const summary = kept;
+    // 私下的記號跟著留下來的那一份走：留新的看新的，退回上一版就照上一版的。那一段空了（寫「無」或拿光）才算沒有
+    const settle = (text: string, hidden: boolean, doubtful = false) => {
+        const { text: left, removed } = scrubRetracted(text, coreBefores, support), shown = withoutEmptyPart(left);
+        // doubtful：原本整份都是私下的，它連收回的都還留著，就不信它說的「無」
+        return { text: shown, hidden: hidden && (shown === left || (doubtful && removed.length > 0)) };
+    };
+    const fresher = settle(reply, secret, unsorted), kept = fresher.text ? fresher : settle(previousText, previousPrivate);
+    if (!kept.text) return { success: false, error: "核心記憶總結結果為空" };
+    const summary = kept.text;
 
     /** 這批讀到哪：最晚的那條（被糾正的用糾正的時間） */
     const reachedBy = (list: MemoryEntry[]) => list.reduce((max, entry) => { const at = coreOrder(entry); return at > max ? at : max; }, "");
@@ -313,7 +326,7 @@ async function runCoreMemoryPipelineInner(
             coveredUntil: reachedBy(forCore),
             coreVersion: nextCoreVersion(coreEntries),
             // 沒照規定分段寫的也標：有別人在的場合就整份當成私下的
-            ...(secret && !nothingPrivate ? { privatePart: true } : {}),
+            ...(kept.hidden ? { privatePart: true } : {}),
         },
     };
     const handled = new Set(retracted.map(item => item.id));
