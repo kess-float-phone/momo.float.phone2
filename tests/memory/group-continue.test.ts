@@ -1,4 +1,4 @@
-// 沒打字就生成的群聊、叮嚀與接話規則（Amber 12/24）
+// 沒打字就生成的群聊、叮嚀與接話規則（負責人 12/24）
 import "./helpers/env";
 import test, { before } from "node:test";
 import assert from "node:assert/strict";

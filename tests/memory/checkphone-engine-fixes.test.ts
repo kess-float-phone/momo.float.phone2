@@ -9,6 +9,8 @@ import { CHECKPHONE_FIXED_APP_IDS, CHECKPHONE_OPTIONAL_POOL_APP_IDS, type CheckP
 import { createGroupSession, deleteChatMessagesByIds, loadChatMessages, pushChatMessage, retractChatMessage } from "../../lib/chat-storage";
 import { addMomentComment, addMomentPost, deleteMomentComment, deleteMomentPost, updateMomentPost } from "../../lib/moments-storage";
 import { loadBindingConfig, saveBindingConfig, saveUserIdentities } from "../../lib/settings-storage";
+import { onTaipeiDevice } from "./helpers/taipei";
+onTaipeiDevice("上次時間");
 
 // 刪貼文、刪留言會動到資料庫，測試環境沒有：當成裡面是空的
 const table = Object.getPrototypeOf((new Dexie("stub") as unknown as { Table: { prototype: object } }).Table.prototype) as Record<string, unknown>;

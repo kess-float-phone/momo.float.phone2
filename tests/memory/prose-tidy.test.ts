@@ -57,7 +57,7 @@ test("出廠過的每一版（最早到上一版）存著、又加了自己一�
   } finally { reset(); }
 });
 
-test("禁用詞拆小組：逐詞比對，一個都沒少、沒重複；多的只有 Amber 要加的那幾個", () => {
+test("禁用詞拆小組：逐詞比對，一個都沒少、沒重複；多的只有負責人要加的那幾個", () => {
   // 只看清單那幾行：套話、不容、副詞、身體反應、網文腔、大陸用語；組名和「改寫……」那半句不算詞
   const wordsOf = (text: string) => { const lines = text.split("\n"), from = lines.findIndex(line => line.startsWith("【禁用套話】")), listed = lines.filter((line, i) => i > from && /^- (?:嘴角勾起|佔有、霸總：|身體反應：|眼神、聲音、外貌：|氣氛、感嘆：|油膩樣板：|極端的深情話：|塑料詞：|貼標籤：|解剖詞：|「不容拒絕」|猛地|禁止用現成的身體反應|禁止網文腔|禁止大陸用語)/.test(line));
     return listed.flatMap(line => line.slice(2).replace(/^(?:佔有、霸總|身體反應|眼神、聲音、外貌|氣氛、感嘆|油膩樣板|極端的深情話|塑料詞|貼標籤|解剖詞)：/, "").replace(/。(?:改寫|要表現|要親近|情緒再重|寫看得到|寫這個人|寫外表)[^。]*。$/, "").replace(/。$/, "").split(/[、；：]/)).map(word => word.trim()).sort(); };

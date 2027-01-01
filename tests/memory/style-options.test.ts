@@ -1,4 +1,4 @@
-// 文風選項（Amber 定稿）：每個 App、每個選項真的送出去的字跟定稿一字不差、各一份；給她看的說明不送；沒選過怎麼算。純字串，不打 API。
+// 文風選項（負責人定稿）：每個 App、每個選項真的送出去的字跟定稿一字不差、各一份；給她看的說明不送；沒選過怎麼算。純字串，不打 API。
 // fixtures/style-options.json 是從定稿檔直接抽出來的，要改字先問她。
 import { newChar } from "./helpers/memory-kit";
 import test, { afterEach, before } from "node:test";

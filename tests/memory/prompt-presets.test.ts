@@ -19,18 +19,18 @@ const factory = (id: string) => createBuiltinPreset().prompts.find(p => p.identi
 // ── 群訊息只發進自己在的群 ──
 const sessions = [
   { id: "g1", isGroup: true, groupName: "好友群", participantIds: ["a", "b"] },
-  { id: "g2", isGroup: true, groupName: "艦隊群", participantIds: ["b", "c"] },
+  { id: "g2", isGroup: true, groupName: "燈塔群", participantIds: ["b", "c"] },
   { id: "g3", isGroup: true, groupName: "ＡＢ 小隊", participantIds: ["a"] },
   { id: "p1", isGroup: false, groupName: "好友群", participantIds: ["a"] },
 ];
 
 test("群訊息：只找角色在的群、只認完整群名", () => {
   assert.equal(findMemberGroupByName(sessions, "a", "好友群")?.id, "g1");
-  // 不在艦隊群：就算群名完全對也不發
-  assert.equal(findMemberGroupByName(sessions, "a", "艦隊群"), null);
-  assert.equal(findMemberGroupByName(sessions, "c", "艦隊群")?.id, "g2");
+  // 不在燈塔群：就算群名完全對也不發
+  assert.equal(findMemberGroupByName(sessions, "a", "燈塔群"), null);
+  assert.equal(findMemberGroupByName(sessions, "c", "燈塔群")?.id, "g2");
   // 不再用「包含」比對：半個群名、多打字都不算
-  assert.equal(findMemberGroupByName(sessions, "b", "艦隊"), null);
+  assert.equal(findMemberGroupByName(sessions, "b", "燈塔"), null);
   assert.equal(findMemberGroupByName(sessions, "b", "群"), null);
   assert.equal(findMemberGroupByName(sessions, "a", "好友群2"), null);
   // 私聊會話不算群

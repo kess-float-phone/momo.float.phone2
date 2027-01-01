@@ -17,12 +17,12 @@ const say = (sid: string, role: "user" | "assistant", content: string) => pushCh
 async function pinned() {
   const char = newChar();
   kvRemove(PLAN_COOLDOWN_KEY);
-  await put(char.id, `${char.id}_pin`, "下個月揭蓋頭、迎親，備好花轎", { metadata: { pinnedUntil: new Date(Date.now() + 30 * DAY).toISOString() }, createdAt: new Date(Date.now() - DAY).toISOString() } as never);
+  await put(char.id, `${char.id}_pin`, "下個月猜燈謎、划船，備好竹筏", { metadata: { pinnedUntil: new Date(Date.now() + 30 * DAY).toISOString() }, createdAt: new Date(Date.now() - DAY).toISOString() } as never);
   return char;
 }
 const joined = (messages: { content: unknown }[]) => messages.map(m => typeof m.content === "string" ? m.content : "").join("\n\n");
 const post = async (id: string) => joined((await previewMomentsPostPrompt(id))!.messages);
-const care = (id: string, hers: string[] = []) => ({ character: { id, name: "阿澈", persona: "艦長", personality: "" }, userName: "小滿", memories: "【近期要記得】下個月揭蓋頭、迎親，備好花轎", hers });
+const care = (id: string, hers: string[] = []) => ({ character: { id, name: "阿澈", persona: "站長", personality: "" }, userName: "小滿", memories: "【近期要記得】下個月猜燈謎、划船，備好竹筏", hers });
 const COOLED = /說的是同一件事，你今天已經主動提過了。這次禁止再主動帶到/;
 
 test("發朋友圈會帶共用的規則，聊天、群聊、日記、信也有同一條", async () => {
@@ -40,7 +40,7 @@ test("發朋友圈會帶共用的規則，聊天、群聊、日記、信也有�
 
 test("聊天今天提過，朋友圈就不再主動寫", async () => {
   const { id, sid } = await pinned();
-  say(sid, "user", "剛下班"); say(sid, "assistant", "辛苦了，等著揭蓋頭"); say(sid, "user", "晚餐吃麵");
+  say(sid, "user", "剛下班"); say(sid, "assistant", "辛苦了，等著猜燈謎"); say(sid, "user", "晚餐吃麵");
   const text = await post(id);
   if (process.env.SHOW) process.stdout.write(`${text.match(/- [^\n]*你今天已經主動提過了[^\n]*/)?.[0]}\n`);
   assert.match(text, COOLED);
@@ -48,7 +48,7 @@ test("聊天今天提過，朋友圈就不再主動寫", async () => {
 
 test("朋友圈提過也記進去：聊天和下一則朋友圈都先不再主動帶", async () => {
   const { id, sid } = await pinned();
-  noteMomentsMention(care(id), "花轎備好了，就等那天");
+  noteMomentsMention(care(id), "竹筏備好了，就等那天");
   assert.match(momentsCareBlock(care(id)), COOLED);
   say(sid, "user", "晚餐吃麵");
   const session = loadChatSessions().find(s => s.id === sid)!;
@@ -57,11 +57,11 @@ test("朋友圈提過也記進去：聊天和下一則朋友圈都先不再主�
 
 test("她在動態或留言裡自己說到：照常回答，也不算他主動提", async () => {
   const { id } = await pinned();
-  noteMomentsMention(care(id, ["花轎什麼時候到？"]), "花轎下個月到");
+  noteMomentsMention(care(id, ["竹筏什麼時候到？"]), "竹筏下個月到");
   assert.doesNotMatch(momentsCareBlock(care(id)), COOLED, "她問的，不記");
-  noteMomentsMention(care(id), "花轎備好了");
+  noteMomentsMention(care(id), "竹筏備好了");
   assert.match(momentsCareBlock(care(id)), COOLED);
-  assert.doesNotMatch(momentsCareBlock(care(id, ["花轎什麼時候到？"])), COOLED);
+  assert.doesNotMatch(momentsCareBlock(care(id, ["竹筏什麼時候到？"])), COOLED);
 });
 
 test("她叫停的話題，朋友圈也停", async () => {
@@ -73,7 +73,7 @@ test("她叫停的話題，朋友圈也停", async () => {
 test("路人留言：只有合常理和誰對誰做，不帶你們的約定", () => {
   const text = momentsRules();
   assert.ok(text.includes(WHO_DOES_WHAT_RULE) && text.includes("現實邏輯"));
-  assert.doesNotMatch(text, /約好的事|花轎/);
+  assert.doesNotMatch(text, /約好的事|竹筏/);
 });
 
 test("排日程也帶誰對誰做；沒回答的提議不記成喜歡或約好，五條寫記憶的路都帶", async () => {

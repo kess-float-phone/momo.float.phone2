@@ -225,9 +225,9 @@ test("點名：時間、日常用語、稱呼、叮嚀、叫外賣都不算名�
 });
 
 test("點名：角色、使用者、群成員的名字不算", () => {
-    assert.deepEqual(extractEntitySignals("夏以晝之前說過", [], ["夏以晝", "小雨"]), []);
-    assert.deepEqual(extractEntitySignals("你還記得小雨嗎", [], ["夏以晝", "小雨"]), []);
-    assert.deepEqual(extractEntitySignals("你還記得小澄嗎", [], ["夏以晝", "小雨"]).map(s => s.key), ["小澄"]);
+    assert.deepEqual(extractEntitySignals("陸聞川之前說過", [], ["陸聞川", "小雨"]), []);
+    assert.deepEqual(extractEntitySignals("你還記得小雨嗎", [], ["陸聞川", "小雨"]), []);
+    assert.deepEqual(extractEntitySignals("你還記得小澄嗎", [], ["陸聞川", "小雨"]).map(s => s.key), ["小澄"]);
 });
 
 test("點名：只靠標籤認出的最多 2 個", () => {
