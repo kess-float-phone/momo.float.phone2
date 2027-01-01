@@ -1,0 +1,38 @@
+// 驗收程式自己的考試：先拿故意做壞的畫面，證明每一條規則真的會擋；再拿正常的，證明不會亂擋。
+// 用跟正式驗收同一份 in-page.js、hands.cjs、flows.cjs，在真的瀏覽器裡跑。node scripts/qa/ui/self-test.cjs
+const fs = require("node:fs"), path = require("node:path");
+const ink = fs.readFileSync(path.join(__dirname, "in-page.js"), "utf8"), FLOWS = require("./flows.cjs");
+const CSS = `*{box-sizing:border-box}body{margin:0;font:15px/1.4 sans-serif;color:#222;background:#fff}button{font:inherit;border:0;background:none;padding:0}
+  .row{display:flex;align-items:center;width:350px;margin:80px auto 0;min-height:44px;border-radius:22px;background:#eee;padding:0 14px}.row>b{flex:1;font-weight:400}
+  .modal-footer{display:flex;gap:10px;margin:80px 20px}.modal-footer button{flex:1;height:44px;background:#eee}.tag{display:inline-block;margin:80px 20px;font-size:11px;padding:0 6px;border-radius:9px}
+  [role=switch]{width:48px;height:44px;background:#9ab}.cover{position:fixed;inset:0;background:rgb(0 0 0/10%)}`;
+const sw = (key, { dead, forget } = {}) => `<div class="row"><b>${key}</b><button role="switch" aria-label="${key}" data-k="${key}" ${dead ? "data-dead" : ""} ${forget ? "data-forget" : ""}></button></div>`;
+const LIVE = `<script>for(const b of document.querySelectorAll('[role=switch]')){b.setAttribute('aria-checked',sessionStorage[b.dataset.k]||'false');b.onclick=()=>{if('dead' in b.dataset)return;const v=b.getAttribute('aria-checked')==='true'?'false':'true';b.setAttribute('aria-checked',v);if(!('forget' in b.dataset))sessionStorage[b.dataset.k]=v}}<\/script>`;
+const RULES = [
+  ["左右留白不一", `<div class="row" style="padding:0 2px 0 24px"><b>未分組</b><button style="width:20px;height:20px;background:#888"></button></div>`, `<div class="row"><b>未分組</b><button style="width:20px;height:20px;background:#888"></button></div>`],
+  ["同一行字不齊", `<div class="row"><span>未分組</span><span style="font-size:11px;position:relative;top:3px">17 本</span></div>`, `<div class="row"><span>未分組</span><span style="font-size:11px">17 本</span></div>`],
+  ["彈窗按鈕順序", `<div class="modal-footer"><button class="ui-btn-danger">刪除</button><button>取消</button></div>`, `<div class="modal-footer"><button>取消</button><button class="ui-btn-danger">刪除</button></div>`],
+  ["亮色小標籤", `<span class="tag" style="background:#f0a020">群主</span><span class="tag" style="background:#4f9cf0">管理員</span>`, `<span class="tag" style="background:rgb(236 244 255/22%)">群主</span><span class="tag" style="background:#f0a020">3</span>`],
+];
+async function main() {
+  const { chromium, devices } = require("playwright"), browser = await chromium.launch(process.env.UI_AUDIT_CHROME ? { executablePath: process.env.UI_AUDIT_CHROME } : {}), wrong = [];
+  const check = (ok, text) => { console.log(`${ok ? "✔" : "✖"} ${text}`); if (!ok) wrong.push(text); };
+  try {
+    const context = await browser.newContext({ ...devices["iPhone 13"] }), page = await context.newPage(); let html = "";
+    await context.addInitScript(ink);
+    await context.route("http://self.test/", route => route.fulfill({ contentType: "text/html", body: `<!doctype html><meta name="viewport" content="width=device-width"><style>${CSS}</style>${html}${LIVE}` }));
+    const show = async body => { html = body; await page.goto("http://self.test/"); }, said = async body => { await show(body); return (await page.evaluate(() => window.__ui.rules())).map(x => x.rule); };
+    for (const [rule, bad, good] of RULES) { check((await said(bad)).includes(rule), `${rule}：壞的會擋`); check(!(await said(good)).includes(rule), `${rule}：正常的不擋`); }
+    const u = require("./hands.cjs")(() => page, { open: async () => "", reload: async () => { await page.goto("http://self.test/"); } });
+    const keep = async body => { await show(body); await page.evaluate(() => sessionStorage.clear()); await page.goto("http://self.test/"); try { await FLOWS.keeps("假的設定").run(u); return ""; } catch (error) { return error.message; } };
+    check(await keep(sw("a") + sw("b")) === "", "開關：真的切換、重開還在，會過");
+    check(/沒有切換/.test(await keep(sw("a") + sw("b", { dead: true }))), "開關：按了沒反應，會擋");
+    check(/重開後變回去/.test(await keep(sw("a", { forget: true }) + sw("b"))), "開關：重開變回去，會擋");
+    check(/點不到/.test(await keep(sw("a") + `<div class="cover"></div>`)), "開關：被蓋住點不到，會擋（直接 click() 會過）");
+    await show(`<button style="margin:200px 40px;width:200px;height:44px" onclick="this.textContent='按到了'">完成</button><div class="cover"></div>`);
+    check(await u.press("完成").then(() => false, () => true), "按鈕：被蓋住點不到，會擋");
+  } finally { await browser.close(); }
+  console.log(wrong.length ? `驗收程式有 ${wrong.length} 條沒考過` : "驗收程式自己的考試全過"); return wrong.length ? 1 : 0;
+}
+if (require.main === module) main().then(code => process.exit(code), error => { console.error(error); process.exit(1); });
+module.exports = { main };

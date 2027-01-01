@@ -5,7 +5,7 @@
 .rw-hint { margin: 0; font-size: calc(var(--type-help) * var(--app-text-scale, 1)); line-height: 1.55; color: var(--c-text); }
 .rw-field { display: flex; flex-direction: column; gap: 6px; }
 .rw-label { font-size: calc(var(--type-help) * var(--app-text-scale, 1)); font-weight: var(--float-weight, 400); color: var(--c-text-title); }
-.rw-input { width: 100%; box-sizing: border-box; min-height: 44px; padding: 10px 14px; border-radius: var(--ui-radius); border: 1px solid var(--c-input-border); background: var(--c-input); color: var(--c-text-title); font-size: calc(13.5px * var(--app-text-scale, 1)); font-family: inherit; outline: none; }
+.rw-input { width: 100%; box-sizing: border-box; min-height: 44px; padding: 10px 14px; border-radius: var(--ui-radius); border: 1px solid var(--c-input-border); background: var(--c-input); color: var(--c-text-title); font-size: calc(var(--type-help) * var(--app-text-scale, 1)); font-family: inherit; outline: none; }
 .rw-input:focus { border-color: var(--c-icon-active); }
 .rw-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .rw-btn { border: none; border-radius: 12px; min-height: 44px; padding: 9.5px 18px 10.5px; font-size: calc(var(--type-help) * var(--app-text-scale, 1)); font-weight: var(--float-weight, 400); cursor: pointer; background: var(--c-icon-active); color: var(--c-on-active, #fff); font-family: inherit; flex: 0 0 auto; }

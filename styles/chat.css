@@ -1576,19 +1576,24 @@
 }
 
 /* ── QQ-style group role badges (群主/管理員) ── */
+/* 群主、管理員：跟泡泡同一種玻璃，調薄了讓名字的顏色直接讀得到；跟名字同色同粗細，靠文字分辨。
+   高度就是名字那一行，不會把它撐高 */
 .chat-role-badge {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  height: 1lh;
   margin-left: 4px;
-  padding: 0 4px;
+  padding: 1px 6px 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bubble-other) 22%, transparent);
+  box-shadow: inset 0 0 0 .5px var(--bubble-other-line);
+  color: inherit;
+  font: inherit;
   font-size: calc(var(--type-note) * var(--app-text-scale, 1));
-  line-height: 1.55;
-  border-radius: 3px;
-  color: #fff;
-  font-weight: var(--float-weight, 400);
-  vertical-align: 1px;
+  vertical-align: top;
 }
-.chat-role-badge-owner { background: #f0a020; }
-.chat-role-badge-admin { background: #4f9cf0; }
 
 /* ── Media message bubble (transparent bg) ── */
 .chat-bubble-media {
@@ -2044,7 +2049,7 @@
   border-radius: 4px;
   color: var(--cac-ink);
   background: transparent;
-  font-size: calc(9.5px*var(--app-text-scale,1));
+  font-size: calc(var(--type-note)*var(--app-text-scale,1));
   font-weight: 800;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -2389,7 +2394,7 @@
   padding: 6px 12px;
   border-top: 1px solid var(--c-music-surface, rgba(255,255,255,0.08));
   color: var(--c-music-accent, #7c9a92);
-  font-size: calc(9px*var(--app-text-scale,1));
+  font-size: calc(var(--type-note)*var(--app-text-scale,1));
   opacity: 0.7;
 }
 
@@ -2570,7 +2575,7 @@
   gap: 7px;
   padding: 9px 11px 0;
   color: #6b4a50;
-  font-size: calc(9px*var(--app-text-scale,1));
+  font-size: calc(var(--type-note)*var(--app-text-scale,1));
   font-weight: var(--float-weight, 400);
 }
 
@@ -2667,7 +2672,7 @@
   background: #fff0f3;
   border-radius: 999px;
   padding: 3px 7px;
-  font-size: calc(9px*var(--app-text-scale,1));
+  font-size: calc(var(--type-note)*var(--app-text-scale,1));
   line-height: 1.3;
 }
 
@@ -5175,7 +5180,7 @@ button.chat-call-heart > svg { right: auto; left: 6px; bottom: 8px; }
   min-height: 120px;
   resize: vertical;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: calc(10.8px*var(--app-text-scale,1));
+  font-size: calc(var(--type-help)*var(--app-text-scale,1));
   line-height: 1.5;
 }
 .reading-discuss-edit {
@@ -5348,7 +5353,7 @@ button.chat-call-heart > svg { right: auto; left: 6px; bottom: 8px; }
   min-height: 260px;
   resize: vertical;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: calc(10.8px*var(--app-text-scale,1));
+  font-size: calc(var(--type-help)*var(--app-text-scale,1));
   line-height: 1.5;
 }
 
@@ -6082,7 +6087,7 @@ button.chat-call-heart > svg { right: auto; left: 6px; bottom: 8px; }
   background: var(--c-input);
   color: var(--c-text-title);
   font: inherit;
-  font-size: calc(14px * var(--app-text-scale, 1));
+  font-size: calc(var(--type-body) * var(--app-text-scale, 1));
   line-height: 1.65;
   padding: 11px 13px;
   resize: none;
@@ -6272,7 +6277,7 @@ button.chat-call-heart > svg { right: auto; left: 6px; bottom: 8px; }
   min-height: 100px;
   border: none;
   outline: none;
-  font-size: calc(14.4px*var(--app-text-scale,1));
+  font-size: calc(var(--type-body)*var(--app-text-scale,1));
   line-height: 1.6;
   resize: none;
   color: var(--c-text-title);
@@ -6441,7 +6446,7 @@ button.chat-call-heart > svg { right: auto; left: 6px; bottom: 8px; }
   min-width: 0;
   border: none;
   outline: none;
-  font-size: calc(13.5px*var(--app-text-scale,1));
+  font-size: calc(var(--type-help)*var(--app-text-scale,1));
   color: var(--c-text-title);
   background: transparent;
   font-family: inherit;
@@ -6956,7 +6961,7 @@ button.chat-call-heart > svg { right: auto; left: 6px; bottom: 8px; }
 
 .chat-contact-card-badge {
   flex-shrink: 0;
-  font-size: calc(9.5px * var(--app-text-scale, 1));
+  font-size: calc(var(--type-note) * var(--app-text-scale, 1));
   padding: 2px 7px;
   border-radius: 8px;
   color: var(--c-success, #2aa053);
@@ -6966,7 +6971,7 @@ button.chat-call-heart > svg { right: auto; left: 6px; bottom: 8px; }
 .chat-contact-card-footer {
   padding: 5px 12px;
   border-top: 1px solid color-mix(in srgb, var(--c-card-border, #e5e5e5) 45%, transparent);
-  font-size: calc(9.5px * var(--app-text-scale, 1));
+  font-size: calc(var(--type-note) * var(--app-text-scale, 1));
   color: var(--c-icon, #aaa);
 }
 
@@ -6994,7 +6999,7 @@ button.chat-call-heart > svg { right: auto; left: 6px; bottom: 8px; }
 .contact-card-flow-textarea {
   resize: vertical;
   line-height: 1.55;
-  font-size: calc(12.5px * var(--app-text-scale, 1));
+  font-size: calc(var(--type-help) * var(--app-text-scale, 1));
 }
 
 /* ── 思維鏈（Claude app 風格：觸發條 + 底部彈窗） ── */
@@ -7247,7 +7252,7 @@ button.chat-call-heart > svg { right: auto; left: 6px; bottom: 8px; }
   background: transparent;
   color: var(--c-text-title);
   padding: 9px 0;
-  font-size: 13.5px;
+  font-size: var(--type-help);
   font-weight: var(--float-weight, 400);
 }
 

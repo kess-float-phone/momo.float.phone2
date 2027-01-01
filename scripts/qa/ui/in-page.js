@@ -25,7 +25,7 @@
   const reveal = el => {
     for (const axis of ["Y", "X"]) for (let p = scrollParent(el, axis); p; p = scrollParent(p, axis)) {
       const r = rect(el), q = rect(p); p.style.scrollBehavior = "auto";
-      if (axis === "Y" && (r.top < q.top + 60 || r.bottom > Math.min(q.bottom, innerHeight) - 60)) p.scrollTop += (r.top + r.bottom) / 2 - (q.top + q.bottom) / 2;
+      if (axis === "Y" && (r.top < q.top + 140 || r.bottom > Math.min(q.bottom, innerHeight) - 60)) p.scrollTop += (r.top + r.bottom) / 2 - (q.top + q.bottom) / 2;
       if (axis === "X" && (r.left < q.left || r.right > q.right)) p.scrollLeft += (r.left + r.right) / 2 - (q.left + q.right) / 2;
     }
   };
@@ -173,15 +173,67 @@
       if (gaps.length > 1 && spread(gaps) > 2 && !/space|around|evenly/.test(s.justifyContent)) add("間距不平均", el, `${label} ${px(gaps)}`);
       if (gaps.some(g => g < -1)) add("重疊", el, `${label} ${px(gaps)}`);
     }
+    return [...out, ...rowRules()];
+  };
+  // ── 一整列的左右留白、同一行字的高低 ──
+  /** 圖示畫出來的線（不是 24 格的外框） */
+  const drawn = svg => { const q = rect(svg), w = (parseFloat(getComputedStyle(svg).strokeWidth) || 0) * q.width / 48, parts = [...svg.querySelectorAll("path,line,circle,rect,polyline,polygon,ellipse")].map(rect).filter(p => p.width || p.height); return parts.length ? { left: Math.min(...parts.map(p => p.left)) - w, right: Math.max(...parts.map(p => p.right)) + w } : q; };
+  const rowRules = () => {
+    const out = [], add = (rule, el, value) => out.push({ rule, name: name(el).slice(0, 24) || tag(el), at: where(el), value });
+    for (const el of document.querySelectorAll("body *")) {
+      if (el.ownerSVGElement || !inView(el) || el.closest(SMALL)) continue;
+      const s = getComputedStyle(el), r = rect(el); if (!/flex|grid/.test(s.display) || s.flexDirection === "column" || r.height > 120) continue;
+      // 一行裡隔壁的兩段字：要嘛置中對齊，要嘛底線對齊，兩樣都不是就是歪的
+      if (s.alignItems === "center" || s.alignItems === "baseline") {
+        const texts = [...el.children].filter(c => inView(c) && !c.querySelector("svg,img,input") && c.textContent.trim() && ![...c.children].some(k => /block|flex|grid/.test(getComputedStyle(k).display)) && rowsOf(c) === 1 && !framed(getComputedStyle(c)) && !c.matches(CTL) && !/absolute/.test(getComputedStyle(c).position)).map(c => { const range = document.createRange(); range.selectNodeContents(c); const q = range.getBoundingClientRect(), k = getComputedStyle(c); return { c, mid: (q.top + q.bottom) / 2, size: parseFloat(k.fontSize), font: k.fontFamily }; });
+        for (let i = 1; i < texts.length; i++) { const a = texts[i - 1], b = texts[i], d = b.mid - a.mid, base = d + .36 * (b.size - a.size); if (a.font === b.font && Math.abs(d) < 14 && Math.abs(d) > .75 && Math.abs(base) > .75) add("同一行字不齊", b.c, `比「${name(a.c).slice(0, 8)}」${d > 0 ? "低" : "高"} ${Math.abs(d).toFixed(1)}`); }
+      }
+      // 有底或有框、跨整個畫面的一列：最左、最右的東西離邊要差不多遠，也不能貼邊
+      if (r.width < innerWidth * .7 || r.width > innerWidth - 4 || r.height < 36 || r.height > 80 || !framed(s) || el.querySelector("input,textarea,select") || !onTop(el) && !el.querySelector(CTL)) continue;
+      let left = 1e9, right = -1e9, last; const put = (q, node) => { if (q.right - q.left < .5) return; left = Math.min(left, q.left); if (q.right > right) { right = q.right; last = node; } };
+      for (const svg of el.querySelectorAll("svg")) if (inView(svg)) put(drawn(svg), svg);
+      for (const e of el.querySelectorAll("*")) if (!e.ownerSVGElement && e.tagName !== "svg" && inView(e) && !/absolute/.test(getComputedStyle(e).position) && framed(getComputedStyle(e)) && !e.parentElement.closest("[role=switch]")) put(rect(e), e);
+      const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let node; while ((node = walk.nextNode())) if (node.data.trim() && inView(node.parentElement)) { const range = document.createRange(); range.selectNodeContents(node); for (const q of range.getClientRects()) put({ left: Math.max(q.left, rect(node.parentElement).left), right: Math.min(q.right, rect(node.parentElement).right) }, node.parentElement); }
+      const gl = left - r.left, gr = r.right - right; if (right < 0 || gl > 40 || gr > 40 || !last?.closest(`${CTL},[role=switch]`) && gr > 8) continue;
+      if (Math.min(gl, gr) < 6 || Math.abs(gl - gr) > 6) add("左右留白不一", el, `左 ${gl.toFixed(1)} 右 ${gr.toFixed(1)}`);
+    }
+    // 彈窗底部：取消在左，主要或危險的那顆在最右
+    for (const foot of document.querySelectorAll(".modal-footer")) {
+      const list = [...foot.querySelectorAll("button")].filter(inView).sort((a, b) => rect(a).left - rect(b).left); if (list.length < 2 || rect(list[0]).top + 4 < rect(list.at(-1)).top) continue;
+      const main = list.findIndex(b => b.matches(".ui-btn-primary,.ui-btn-danger,.ui-btn-success,.ui-btn-action")), cancel = list.findIndex(b => /^(取消|先不要|不用了|返回)$/.test(name(b)));
+      if (main >= 0 && main !== list.length - 1 || cancel > 0) add("彈窗按鈕順序", foot, list.map(name).join("、"));
+    }
+    // 小標籤不用實心的亮橘、亮藍（未讀數字、警告、刪除不算）；要分辨靠字
+    for (const el of document.querySelectorAll("span,em,i,small,b,strong,label")) {
+      if (el.ownerSVGElement || !inView(el) || el.closest(`${SMALL},[class*=warning],[class*=danger],[data-variant]`) || el.closest(CTL) === el) continue;
+      const said = el.textContent.trim(), r = rect(el); if (!said || /^[\d+…]+$/.test(said) || said.length > 6 || r.height > 24 || el.children.length) continue;
+      const [red, green, blue, alpha = 1] = (getComputedStyle(el).backgroundColor.match(/^rgba?\((.+)\)/)?.[1] ?? "0,0,0,0").split(/[, /]+/).map(Number), top = Math.max(red, green, blue), low = Math.min(red, green, blue), vivid = alpha > .8 && top > 190 && top - low > 120;
+      if (vivid && (red === top && green > low + 40 && blue === low || blue === top && red === low)) add("亮色小標籤", el, getComputedStyle(el).backgroundColor);
+    }
     return out;
   };
-  // ── 同一種東西長得一不一樣（系統介面才比，styles/design-system.css 是標準） ──
-  const ROLES = [["頁面標題", ".page-title"], ["彈窗標題", ".modal-title"], ["段落標題", ".settings-menu-section-title,.card-section-label,.menu-group-title"], ["清單主文字", ".menu-label,.binding-choice-label,.ui-collapsible-header,.rw-label,.rw-title"], ["清單說明", ".menu-desc,.menu-group-desc,.binding-choice-desc,.settings-tools-menu-desc,.rw-hint,.rw-note"],
-    ["按鈕", ".ui-btn,.settings-pill,.rw-btn"], ["返回", ".page-header .page-back-btn"], ["開關", "[role=switch]"], ["輸入框", "input:not([type]),input[type=text],input[type=password],input[type=url],input[type=number],input[type=search]"], ["下拉", "select"], ["標籤", ".ui-tag,.ui-badge,.ui-status-tag"], ["選項", ".ui-chip"], ["⋯", ".ui-row-menu"]];
-  const roles = () => ROLES.flatMap(([role, selector]) => [...document.querySelectorAll(selector)].filter(e => inView(e) && !e.ownerSVGElement).map(el => {
-    const s = getComputedStyle(el), r = rect(el), size = parseFloat(s.fontSize), round = n => Math.round(n * 100) / 100;
-    const control = /按鈕|返回|開關|輸入框|下拉|選項|⋯/.test(role), text = !/返回|開關|⋯/.test(role);
-    return { role, name: name(el).slice(0, 16), at: where(el), sig: [text && `${round(size)}px/${s.fontWeight}/字距${round((parseFloat(s.letterSpacing) || 0) / size)}/${s.fontFamily.split(",")[0].replace(/"/g, "")}`, text && !control && `行高${round(parseFloat(s.lineHeight) / size)}`, control && `高${Math.round(r.height)}`, /返回|開關|⋯/.test(role) && `寬${Math.round(r.width)}`, control && role !== "⋯" && `圓角${Math.min(Math.round(parseFloat(s.borderRadius) || 0), Math.round(r.height / 2))}`].filter(Boolean).join(" ") };
+  // ── 同一種東西長得一不一樣（系統介面才比）。量到的寫成一串特徵，report() 跟標準比 ──
+  // 有寫在 styles/tokens.css 的用途（--text-*、--btn-*）拿那份當標準；沒寫的（輸入框、開關…）跟同一種的多數比
+  const ROLES = [["頁面標題", ".page-title", "page", "serif"], ["彈窗標題", ".modal-title", "dialog", "serif"], ["段落標題", ".settings-menu-section-title,.card-section-label,.menu-group-title", "section", "serif"], ["清單主文字", ".menu-label,.binding-choice-label,.ui-collapsible-header", "row", "serif"], ["清單說明", ".menu-desc,.menu-group-desc,.binding-choice-desc,.settings-tools-menu-desc,.rw-hint,.rw-note", "hint", "sans-light"],
+    ["按鈕", ".ui-btn,.settings-pill,.rw-btn", "button", "serif"], ["返回", ".page-header .page-back-btn:has(.ui-back-icon)"], ["開關", "[role=switch]"], ["數字框", ".num-field"], ["輸入框", ":is(input:not([type]),input[type=text],input[type=password],input[type=url],input[type=number],input[type=search]):not(.num-field)"], ["列裡的下拉", ".menu-right select"], ["下拉", "select:not(.menu-right select)"], ["標籤", ".ui-tag,.ui-badge,.ui-status-tag", "tag", "sans-light"], ["選項", ".ui-chip"], ["⋯", ".ui-row-menu"]];
+  /** tokens.css 沒有用途變數的那幾種：大小定在這裡，四種組合、每一頁都照這個 */
+  const FIELD = { 字級: 13, 字距: 0, 字型: "Float Sans Light TC" };
+  const FIXED = { 返回: { 高: 44, 寬: 44, 位置: 8 }, 開關: { 高: 25, 寬: 44, 圓角: 13 }, 下拉: { ...FIELD, 高: 44, 圓角: 14 }, 輸入框: { ...FIELD, 高: 44, 圓角: 14 }, 數字框: { ...FIELD, 高: 30, 圓角: 10 } };
+  const round = n => Math.round(n * 100) / 100;
+  const type = s => { const size = parseFloat(s.fontSize); return { 字級: round(size), 粗細: s.fontWeight, 行高: round(parseFloat(s.lineHeight) / size), 字距: round((parseFloat(s.letterSpacing) || 0) / size), 字型: s.fontFamily.split(",")[0].replace(/"/g, "") }; };
+  /** 標準：在同一個位置放一個看不見的字，照 tokens.css 的用途變數算 */
+  const standard = (el, use, face) => { const p = document.createElement("i"); p.style.cssText = `all:initial;position:absolute;visibility:hidden;font-family:var(--float-art-${face});font-size:calc(var(--text-${use}) * var(--app-text-scale, 1));line-height:var(--text-${use}-line);letter-spacing:var(--text-${use}-track);font-weight:var(--float-weight, 400)`; el.parentElement.append(p); const out = type(getComputedStyle(p)); p.remove(); return out; };
+  const roles = () => ROLES.flatMap(([role, selector, use, face]) => [...document.querySelectorAll(selector)].filter(e => inView(e) && !e.ownerSVGElement && !e.closest(SMALL)).map(el => {
+    // 彈窗疊在照片上，標題和按鈕用粗一級的同一套明體（styles/system-dialog.css）
+    const s = getComputedStyle(el), r = rect(el), look = {}, want = use ? standard(el, use, face === "serif" && el.closest(".modal-dialog") ? "serif-regular" : face) : FIXED[role];
+    if (el.innerText?.trim() || el.matches("input,select")) Object.assign(look, type(s));
+    if (el.matches("input,select")) delete look.行高; // 單行的框，行高看不出來
+    if (/返回|開關|輸入框|數字框|下拉|選項|⋯|按鈕/.test(role)) { look.高 = Math.round(r.height); if (framed(s) || role === "返回") look.圓角 = Math.round(Math.min(parseFloat(s.borderRadius) || 0, r.height / 2)); }
+    if (/返回|開關|⋯/.test(role)) look.寬 = Math.round(r.width);
+    if (role === "返回") look.位置 = Math.round(r.left);
+    if (role === "按鈕") { const root = getComputedStyle(document.documentElement), px = k => parseFloat(root.getPropertyValue(k)), large = Math.abs(r.height - px("--btn-large")) < Math.abs(r.height - px("--btn-small")), h = px(large ? "--btn-large" : "--btn-small");
+      const c = content(el), side = Math.min(c.l - r.left, r.right - c.r), pad = innerWidth <= 360 && el.matches(".flex-1,.w-full") ? 8 : px(large ? "--btn-large-pad" : "--btn-small-pad"); /* 窄手機平分一排的按鈕至少留 8（components.css 的 .ui-btn） */ if (c.r > c.l && side < pad - 1) look.內距 = Math.round(side); /* 字離邊緣看起來有多遠；撐滿一整列的按鈕兩邊本來就空 */ Object.assign(want, { 高: h, 圓角: h / 2, 內距: pad }); if (rowsOf(el) > 1) { delete look.高; delete look.圓角; } }
+    return { role, name: name(el).slice(0, 16), at: where(el), look, want };
   }));
-  window.__ui = { roles, name, find, press, scrollTo, prepare, restore, boxes, rules, inView, onTop, visible: sel => [...document.querySelectorAll(sel)].filter(e => inView(e) && onTop(e)).map(name) };
+  window.__ui = { roles, reveal, name, find, press, scrollTo, prepare, restore, boxes, rules, inView, onTop, visible: sel => [...document.querySelectorAll(sel)].filter(e => inView(e) && onTop(e)).map(name) };
 })();

@@ -16,7 +16,7 @@
   --vn-name-color: var(--vn-ink);
   --vn-text-color: #34424a;
   --vn-text-shadow: none;
-  --vn-text-size: calc(15.4px * var(--app-text-scale, 1));
+  --vn-text-size: calc(var(--type-body) * var(--app-text-scale, 1));
   --vn-narration-color: #46555d;
   --vn-control-bg: transparent;
   --vn-control-color: var(--vn-ink);
@@ -442,7 +442,7 @@
 
 /* 選項、輸入 */
 .vn-options { display: grid; margin: 4px 4px 0; }
-.vn-option-btn { min-height: 44px; padding: 8px 2px; border: 0; border-top: 1px solid var(--vn-ui-input-border); background: none; color: var(--vn-text-color); font: inherit; font-size: calc(var(--vn-text-size) - .8px); line-height: 1.5; letter-spacing: .05em; text-align: left; cursor: pointer; animation: vn-rise 280ms ease both; }
+.vn-option-btn { min-height: 44px; padding: 8px 2px; border: 0; border-top: 1px solid var(--vn-ui-input-border); background: none; color: var(--vn-text-color); font: inherit; font-size: var(--vn-text-size); line-height: 1.5; letter-spacing: .05em; text-align: left; cursor: pointer; animation: vn-rise 280ms ease both; }
 .vn-options .vn-option-btn:last-child { border-bottom: 1px solid var(--vn-ui-input-border); }
 .vn-option-btn:nth-child(2) { animation-delay: 60ms; }
 .vn-option-btn:nth-child(n + 3) { animation-delay: 120ms; }
@@ -455,8 +455,8 @@
 .vn-mode-btn[data-active="true"] { color: var(--vn-ink); }
 .vn-mode-btn[data-active="true"] span { border-color: currentColor; }
 .vn-input-row { display: flex; align-items: flex-end; gap: 2px; }
-.vn-input-field { flex: 1; min-width: 0; box-sizing: border-box; min-height: 44px; max-height: 110px; padding: 9px 13px; resize: none; outline: none; border: 1px solid var(--vn-ui-input-border); border-radius: 12px; background: var(--vn-ui-input); color: var(--vn-text-color); font: var(--float-weight, 400) max(16px, var(--vn-text-size))/1.5 var(--vn-font); }
-.vn-input-field::placeholder, .vn-beat-input::placeholder, .vna-naming-input::placeholder { color: var(--vn-caption); opacity: .85; font-size: calc(14px * var(--app-text-scale, 1)); }
+.vn-input-field { flex: 1; min-width: 0; box-sizing: border-box; min-height: 44px; max-height: 110px; padding: 9px 13px; resize: none; outline: none; border: 1px solid var(--vn-ui-input-border); border-radius: 12px; background: var(--vn-ui-input); color: var(--vn-text-color); font: var(--float-weight, 400) max(16px, var(--vn-text-size))/1.5 var(--vn-font); } /* 字級例外：輸入框 16 以上，iPhone 點進去才不會放大 */
+.vn-input-field::placeholder, .vn-beat-input::placeholder, .vna-naming-input::placeholder { color: var(--vn-caption); opacity: .85; font-size: calc(var(--type-help) * var(--app-text-scale, 1)); }
 :is(.vn-input-field, .vn-beat-input, .vna-naming-input, .vn-history-msg-edit textarea, .vns-prompt-body textarea):focus { border-color: var(--vn-ui-accent-dim); }
 .vn-send-btn { display: grid; place-items: center; flex: none; width: 40px; height: 44px; padding: 0; border: 0; background: none; color: var(--vn-ink); cursor: pointer; transition: opacity 160ms ease; }
 .vn-send-btn:active { opacity: .5; }

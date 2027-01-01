@@ -13,13 +13,13 @@
   & > .modal-footer .ui-btn { min-height: var(--btn-small); padding: 3px 8px; border-radius: 999px; }
   /* 字距會在最後一個字後面多留一格，置中時字就偏左：前面補一樣寬的 */
   & > .modal-footer .ui-btn, & .rewrite-reason .ui-chip { letter-spacing: var(--text-button-track); text-indent: var(--text-button-track); }
-  & > .modal-header .modal-title { letter-spacing: .04em; text-indent: .04em; }
+  & > .modal-header .modal-title { letter-spacing: var(--text-dialog-track); text-indent: var(--text-dialog-track); }
 }
 /* 聊天室在手機上掛在 body，拿不到 .phone-shell 的字型變數，標題和按鈕會變成系統字：補一份，跟聊天資訊（chat-info-art.css）同一套。
    使用者選了別的字體就照她的 */
 .chat-room-wrapper .modal-dialog.confirm-dialog:not(#_) {
   --confirm-serif: "Float Art Digits", "Float Serif TC", var(--float-serif);
-  & > .modal-header .modal-title { font-family: var(--confirm-serif); letter-spacing: .04em; }
+  & > .modal-header .modal-title { font-family: var(--confirm-serif); }
   /* 同一個視窗只用一種字體 */
   & > .modal-body p, & .rewrite-reason :is(label, textarea, .ui-chip), & > .modal-footer .ui-btn { font-family: var(--confirm-serif); letter-spacing: .03em; }
 }

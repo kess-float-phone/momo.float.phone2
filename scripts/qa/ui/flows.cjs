@@ -26,15 +26,19 @@ const renames = (app, path, title, { save = "完成" } = {}) => ({ app, name: `�
   must(same([...await u.menus()].sort(), [...want].sort()), `改名後的列不對：${await u.menus()}`);
   await u.reload(); await u.open(app, path); must(same([...await u.menus()].sort(), [...want].sort()), `重開後不對：${await u.menus()}`);
 } });
-/** 這一頁每個開關按一次，重開網頁後要是按完的樣子 */
+/** 這一頁每個開關按一次：先確認真的切換了，再重開網頁看還在不在。從下面往上按，總開關最後關，才不會把還沒測的收起來 */
 const keeps = path => ({ app: "settings", name: `開關重開還在：${path}`, async run(u) {
-  await u.open("settings", path); const names = Object.keys(await u.switches()); must(names.length, "這一頁沒有開關");
-  for (const name of names) await u.flip(name);
+  await u.open("settings", path); const names = Object.keys(await u.switches()).reverse(); must(names.length, "這一頁沒有開關");
+  for (const name of names) {
+    const before = (await u.switches())[name]; must(before !== undefined, `「${name}」被前一個開關收起來，沒測到`);
+    await u.flip(name); if (await u.sees(".modal-dialog")) await u.confirm(); /* 一次關很多個會先問 */
+    const now = (await u.switches())[name]; must(now !== undefined && now !== before, `按了「${name}」沒有切換：還是 ${now}`);
+  }
   const after = await u.switches(); await u.reload(); await u.open("settings", path); const now = await u.switches();
-  const lost = Object.keys(after).filter(name => after[name] !== now[name]); must(!lost.length, `重開後變回去：${lost}`);
+  const lost = [...new Set([...Object.keys(after), ...Object.keys(now)])].filter(name => after[name] !== now[name]); must(!lost.length, `重開後變回去：${lost}`);
 } });
 
-module.exports = [
+const FLOWS = [
   removes("settings", "通知/LINE 接入", "阿晴", { item: "刪除 Bot" }),
   removes("settings", "通知/微信接入", "阿晴", { item: "刪除 Bot" }),
   removes("chat", "阿晴/更多/全螢幕特效", "生日快樂、恭喜", { item: "刪除規則" }),
@@ -46,3 +50,4 @@ module.exports = [
   renames("settings", "聊天工具箱", "單獨的查詢工具"),
   ...["主動功能", "主動功能/隨機找你", "通知", "資料管理", "聊天工具箱", "通知/LINE 接入"].map(keeps),
 ];
+module.exports = Object.assign(FLOWS, { removes, renames, keeps });

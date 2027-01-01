@@ -857,7 +857,7 @@
   border: 1px solid var(--gm-border-dark);
   border-radius: var(--gm-radius-md);
   padding: 0 16px;
-  font-size: calc(14px*var(--app-text-scale,1));
+  font-size: calc(var(--type-body)*var(--app-text-scale,1));
   background: var(--gm-card-solid);
   transition: all 0.3s;
 }
@@ -951,7 +951,7 @@
   border: 1px solid var(--gm-border-dark);
   border-radius: var(--gm-radius-md);
   padding: 14px 16px;
-  font-size: calc(14px*var(--app-text-scale,1));
+  font-size: calc(var(--type-body)*var(--app-text-scale,1));
   background: var(--gm-card-solid);
   transition: all 0.3s;
   font-family: inherit;
@@ -2974,7 +2974,7 @@
   display: block;
   margin-top: 3px;
   color: var(--gm-text-muted);
-  font-size: calc(8px*var(--app-text-scale,1));
+  font-size: calc(var(--type-note)*var(--app-text-scale,1));
   font-weight: var(--float-weight, 400);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -3463,7 +3463,7 @@
   background: var(--gm-card-solid);
   color: var(--gm-text-main);
   font-family: var(--gm-font);
-  font-size: calc(12px*var(--app-text-scale,1));
+  font-size: calc(var(--type-help)*var(--app-text-scale,1));
   font-weight: 400;
   box-shadow: var(--gm-shadow-glass);
 }

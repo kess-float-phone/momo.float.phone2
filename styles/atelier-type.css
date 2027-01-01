@@ -72,8 +72,12 @@
   .phone-app-pane[data-ui-surface] :where(h1, h2, h3):not([data-ui="input"] *)) {
   font-family: var(--float-heading);
   font-weight: var(--float-weight, 400);
-  letter-spacing: var(--float-tracking, .018em);
+  letter-spacing: var(--float-tracking, var(--role-track, .018em)); /* 使用者自己調的先，再來是各用途的（tokens.css） */
 }
+.page-title { --role-track: var(--text-page-track); }
+.modal-title { --role-track: var(--text-dialog-track); }
+.menu-label { --role-track: var(--text-row-track); }
+.settings-menu-section-title { --role-track: var(--text-section-track); }
 .phone-shell:not([data-app="dwelling"]) :is(.page-title, .ac-sheet header strong) {
   font-size: calc(var(--text-page) * var(--app-text-scale, 1));
 }

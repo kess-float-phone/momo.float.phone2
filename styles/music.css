@@ -1392,7 +1392,7 @@
     border: none;
     outline: none;
     color: var(--c-music-text);
-    font-size: calc(12.6px*var(--app-text-scale,1));
+    font-size: calc(var(--type-help)*var(--app-text-scale,1));
     font-family: inherit;
     min-width: 0;
 }
@@ -1820,7 +1820,7 @@
     border: 1px solid var(--c-music-surface-solid);
     border-radius: 10px;
     color: var(--c-music-text);
-    font-size: calc(10.8px*var(--app-text-scale,1));
+    font-size: calc(var(--type-help)*var(--app-text-scale,1));
     font-family: inherit;
     outline: none;
     transition: border-color 0.2s;
@@ -3715,7 +3715,7 @@
     background: rgba(255, 255, 255, 0.07);
     color: var(--c-music-text);
     padding: 0 16px;
-    font-size: calc(11.7px*var(--app-text-scale,1));
+    font-size: calc(var(--type-help)*var(--app-text-scale,1));
     font-family: inherit;
     min-width: 0;
 }

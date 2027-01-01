@@ -485,7 +485,7 @@
 .user-profile-page-root .user-profile-head { --c-text-title: var(--sky-ink); --c-text: var(--sky-ink); min-height: 104px; }
 .user-profile-head :is(span, div) { font-weight: var(--float-weight, 400); }
 .user-profile-head span { opacity: 1; }
-.user-profile-head .ts-22 { padding-block: 4px; font-family: var(--sky-serif); }
+.user-profile-head .ts-20 { padding-block: 4px; font-family: var(--sky-serif); }
 :is(.phone-shell, .chat-info-root) .chat-list-page .user-profile-card { margin-inline: 14px; border: 1px solid var(--sky-rim); border-radius: 26px; background: var(--sky-glass); box-shadow: none; }
 .user-profile-card :is(.font-semibold, .ts-14) { font-weight: var(--float-weight, 400); }
 .user-profile-card .ts-14 { font-family: var(--sky-serif); font-size: calc(var(--type-body) * var(--app-text-scale, 1)); letter-spacing: .02em; }
@@ -535,7 +535,7 @@
 }
 :is(.phone-shell, .chat-info-root) .chat-sky-inner .wallet-page-root section :is(.font-bold, .font-semibold) { font-weight: var(--float-weight, 400); letter-spacing: .02em; }
 :is(.phone-shell, .chat-info-root) .chat-sky-inner .wallet-page-root section :is(h2, .ts-13) { font-family: var(--sky-serif); }
-:is(.phone-shell, .chat-info-root) .chat-sky-inner .wallet-page-root section :is(.ts-34, .ts-26) { font-family: var(--sky-num) !important; }
+:is(.phone-shell, .chat-info-root) .chat-sky-inner .wallet-page-root section .wallet-amount { font-family: var(--sky-num) !important; }
 :is(.phone-shell, .chat-info-root) .chat-sky-inner .wallet-page-root section.rounded-2xl [class*="opacity-"] { color: var(--sky-muted); opacity: 1; }
 :is(.phone-shell, .chat-info-root) .chat-sky-inner .wallet-page-root :is(.wallet-balance-action, .wallet-bank-action, h2 + button) {
   border: 1px solid var(--sky-rim);

@@ -10,7 +10,7 @@
   /* 按得到的東西離螢幕最底至少 34px，不會碰到 iPhone 橫條；鍵盤打開時跟著變 0 */
   --lt-bottom: max(var(--home-bar, 0px), min(34px, var(--home-bar, 0px) * 2));
   /* 標題列、主句的字級和主句上下的空，兩張圖各自量 */
-  --lt-bar: 13.8px;
+  --lt-bar: var(--type-help);
   --lt-bar-title: 19px;
   --lt-main: 23.6px;
   --lt-main-gap: 7.4px 0 6.7px 1px;
@@ -53,7 +53,7 @@
 /* 夜裡：窗台上的字是暖白色，紙仍是紙，月光下偏灰藍（取自設計圖的信封），紙上寫深色字 */
 :where([data-float-theme="dark"][data-float-dark="app"]) :is(.letters-app, .letter-overlay) {
   --lt-at: .0831;
-  --lt-bar: 14.4px;
+  --lt-bar: var(--type-body);
   --lt-bar-title: 20px;
   --lt-main: 23.9px;
   --lt-main-gap: 5.6px 0 4.4px 1px;

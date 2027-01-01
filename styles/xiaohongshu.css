@@ -1805,7 +1805,7 @@ html:not([data-float-theme="dark"][data-float-dark]) .xhs-app {
   background: #f4f5f7;
   color: #17181c;
   font: inherit;
-  font-size: calc(14px*var(--app-text-scale,1));
+  font-size: calc(var(--type-body)*var(--app-text-scale,1));
   line-height: 1.55;
   outline: none;
   padding: 12px 14px;
@@ -1829,7 +1829,7 @@ html:not([data-float-theme="dark"][data-float-dark]) .xhs-app {
 
 .xhs-settings-sheet textarea {
   min-height: 118px;
-  font-size: calc(12px*var(--app-text-scale,1));
+  font-size: calc(var(--type-help)*var(--app-text-scale,1));
 }
 
 .xhs-form-grid {
@@ -2257,7 +2257,7 @@ button.xhs-secondary-btn {
 .xhs-publish-tag-input span {
   color: #ff2442;
   font-weight: var(--float-weight, 400);
-  font-size: calc(14px*var(--app-text-scale,1));
+  font-size: calc(var(--type-body)*var(--app-text-scale,1));
   line-height: 1;
 }
 
@@ -2731,7 +2731,7 @@ textarea.xhs-profile-edit-pill.xhs-profile-edit-bio {
 }
 
 .xhs-profile-edit-stats label > span {
-  font-size: calc(8.5px*var(--app-text-scale,1));
+  font-size: calc(var(--type-note)*var(--app-text-scale,1));
   font-weight: var(--float-weight, 400);
   color: var(--c-text);
   letter-spacing: 1.3px;
@@ -2963,7 +2963,7 @@ textarea.xhs-profile-edit-pill.xhs-profile-edit-bio {
   min-height: 96px;
   line-height: 1.55;
   resize: none;
-  font-size: calc(12.5px*var(--app-text-scale,1));
+  font-size: calc(var(--type-help)*var(--app-text-scale,1));
   animation: xhsFadeIn 0.18s ease-out;
 }
 

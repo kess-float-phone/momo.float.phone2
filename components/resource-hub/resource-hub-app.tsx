@@ -1972,7 +1972,7 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                 .rh-btn {
                     background: var(--rh-base);
                     color: var(--c-text-title);
-                    font-size: calc(12px * var(--app-text-scale, 1));
+                    font-size: calc(var(--type-help) * var(--app-text-scale, 1));
                     padding: 4px 12px;
                     border: 2px solid;
                     border-color: var(--rh-raised);
@@ -2001,7 +2001,7 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                     padding: 5px 0;
                     background: var(--rh-base);
                     color: var(--c-text);
-                    font-size: calc(12px * var(--app-text-scale, 1));
+                    font-size: calc(var(--type-help) * var(--app-text-scale, 1));
                     border: 2px solid;
                     border-color: var(--rh-raised);
                     cursor: pointer;
@@ -2028,7 +2028,7 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                     text-align: center;
                     text-wrap: balance;
                     color: var(--c-text);
-                    font-size: calc(12px * var(--app-text-scale, 1));
+                    font-size: calc(var(--type-help) * var(--app-text-scale, 1));
                     line-height: 1.8;
                 }
                 /* 目錄長名稱保留完整，件數獨立對齊。 */
@@ -2051,8 +2051,8 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                 .rh-build { display: flex; flex-direction: column; gap: 12px; padding: 6px 2px; }
                 .rh-build-intro { padding: 14px 8px 6px; text-align: center; }
                 .rh-build-stickers { font-size: 19px; letter-spacing: 7px; margin-bottom: 8px; }
-                .rh-build-title { font-weight: var(--float-weight, 400); font-size: calc(16px * var(--app-text-scale, 1)); color: var(--rh-link); margin-bottom: 7px; }
-                .rh-build-intro p { margin: 0; font-size: calc(12.5px * var(--app-text-scale, 1)); line-height: 1.9; color: var(--c-text-title); }
+                .rh-build-title { font-weight: var(--float-weight, 400); font-size: calc(var(--type-title) * var(--app-text-scale, 1)); color: var(--rh-link); margin-bottom: 7px; }
+                .rh-build-intro p { margin: 0; font-size: calc(var(--type-help) * var(--app-text-scale, 1)); line-height: 1.9; color: var(--c-text-title); }
                 .rh-build-intro p b { color: var(--rh-link); }
                 .rh-build-intro p b.rh-build-hot { color: var(--rh-link); }
                 .rh-build-note { font-size: calc(11px * var(--app-text-scale, 1)); color: var(--c-text); margin-top: 7px; }
@@ -2069,12 +2069,12 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                 }
                 .rh-build-card-medal { font-size: 22px; line-height: 1; flex: none; }
                 .rh-build-card-main { flex: 1; min-width: 0; }
-                .rh-build-card-title { font-size: calc(12.5px * var(--app-text-scale, 1)); font-weight: var(--float-weight, 400); line-height: 1.5; color: var(--c-text-title); }
+                .rh-build-card-title { font-size: calc(var(--type-help) * var(--app-text-scale, 1)); font-weight: var(--float-weight, 400); line-height: 1.5; color: var(--c-text-title); }
                 .rh-build-card-meta { display: flex; justify-content: space-between; align-items: baseline; font-size: calc(11px * var(--app-text-scale, 1)); margin-top: 4px; }
                 .rh-build-card-name { font-weight: var(--float-weight, 400); color: var(--rh-link); }
                 .rh-build-card-date { color: var(--c-text); }
                 .rh-folder-name {
-                    font-size: calc(14px * var(--app-text-scale, 1));
+                    font-size: calc(var(--type-body) * var(--app-text-scale, 1));
                     font-weight: var(--float-weight, 400);
                     line-height: 1.5;
                     color: var(--c-text-title);
@@ -2182,13 +2182,13 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                     display: flex;
                     flex-wrap: wrap;
                     gap: 4px 8px;
-                    font-size: calc(12px * var(--app-text-scale, 1));
+                    font-size: calc(var(--type-help) * var(--app-text-scale, 1));
                     background: var(--rh-selected);
                     padding: 8px 10px;
                     color: var(--rh-link);
                 }
                 .rh-detail2-title {
-                    font-size: calc(19px * var(--app-text-scale, 1));
+                    font-size: calc(var(--type-large) * var(--app-text-scale, 1));
                     font-weight: var(--float-weight, 400);
                     color: var(--c-text-title);
                     line-height: 1.4;
@@ -2204,7 +2204,7 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                 }
                 .rh-detail2-head-main { flex: 1; min-width: 0; }
                 .rh-detail2-author {
-                    font-size: calc(12px * var(--app-text-scale, 1));
+                    font-size: calc(var(--type-help) * var(--app-text-scale, 1));
                     font-weight: var(--float-weight, 400);
                     color: var(--rh-link);
                     overflow: hidden;
@@ -2267,7 +2267,7 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                     background: none;
                     border: none;
                     padding: 0;
-                    font-size: calc(14px * var(--app-text-scale, 1));
+                    font-size: calc(var(--type-body) * var(--app-text-scale, 1));
                     font-weight: var(--float-weight, 400);
                     color: var(--rh-link);
                     cursor: pointer;
@@ -2319,7 +2319,7 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                 .rh-key-danger {
                     color: var(--rh-link);
                     font-weight: var(--float-weight, 400);
-                    font-size: calc(14px * var(--app-text-scale, 1));
+                    font-size: calc(var(--type-body) * var(--app-text-scale, 1));
                     text-align: center;
                 }
                 .rh-key-backup-actions { display: flex; gap: 8px; }
@@ -2335,7 +2335,7 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                 }
                 .rh-key-text {
                     font-family: Consolas, "Courier New", monospace;
-                    font-size: calc(10px * var(--app-text-scale, 1));
+                    font-size: calc(var(--type-note) * var(--app-text-scale, 1));
                     word-break: break-all;
                     resize: none;
                 }
@@ -2359,7 +2359,7 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                     white-space: nowrap;
                 }
                 .rh-picked-size {
-                    font-size: calc(10px * var(--app-text-scale, 1));
+                    font-size: calc(var(--type-note) * var(--app-text-scale, 1));
                     color: var(--c-text);
                     flex-shrink: 0;
                 }
@@ -2400,7 +2400,7 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                 }
                 .rh-edit-file-x { font-size: calc(11px * var(--app-text-scale, 1)); color: var(--rh-muted); flex-shrink: 0; }
                 .rh-detail2-desc {
-                    font-size: calc(12px * var(--app-text-scale, 1));
+                    font-size: calc(var(--type-help) * var(--app-text-scale, 1));
                     line-height: 1.8;
                     white-space: pre-wrap;
                     color: var(--c-text-title);
@@ -2436,14 +2436,14 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                     outline: 1px solid var(--rh-link);
                 }
                 .rh-file-tile-ext {
-                    font-size: calc(9px * var(--app-text-scale, 1));
+                    font-size: calc(var(--type-note) * var(--app-text-scale, 1));
                     font-weight: var(--float-weight, 400);
                     color: var(--rh-link);
                     letter-spacing: 0.04em;
                 }
                 .rh-file-tile-name {
                     max-width: 100%;
-                    font-size: calc(10px * var(--app-text-scale, 1));
+                    font-size: calc(var(--type-note) * var(--app-text-scale, 1));
                     color: var(--c-text-title);
                     overflow: hidden;
                     text-overflow: ellipsis;
@@ -2480,7 +2480,7 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                     /* 底要實色，不然會跟下面的標題疊在一起 */
                     background: linear-gradient(var(--rh-selected), var(--rh-selected)), var(--c-panel);
                     color: var(--c-text-title);
-                    font-size: calc(12px * var(--app-text-scale, 1));
+                    font-size: calc(var(--type-help) * var(--app-text-scale, 1));
                     padding: 6px 16px;
                     border: 1px solid var(--rh-line);
                     border-radius: 24px;
@@ -2528,7 +2528,7 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                     justify-content: space-between;
                     gap: 8px;
                     padding: 3px 8px;
-                    font-size: calc(10px * var(--app-text-scale, 1));
+                    font-size: calc(var(--type-note) * var(--app-text-scale, 1));
                     color: var(--c-text-title);
                     border-top: 1px solid var(--c-panel);
                     box-shadow: 0 -1px 0 var(--c-text);
@@ -2585,7 +2585,7 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                 /* 匯入彈窗：檔案全名（不截斷，允許換行） */
                 .rh-import-filename {
                     padding: 8px 12px 0;
-                    font-size: calc(12px * var(--app-text-scale, 1));
+                    font-size: calc(var(--type-help) * var(--app-text-scale, 1));
                     font-weight: var(--float-weight, 400);
                     color: var(--c-text-title);
                     word-break: break-all;
@@ -2679,7 +2679,7 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                     background: var(--c-panel);
                     border: 1px solid var(--rh-line);
                     padding: 8px;
-                    font-size: calc(12px * var(--app-text-scale, 1));
+                    font-size: calc(var(--type-help) * var(--app-text-scale, 1));
                     line-height: 1.7;
                     white-space: pre-wrap;
                     color: var(--c-text-title);
@@ -2702,13 +2702,13 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                 }
                 .rh-editor img { display: inline; vertical-align: -0.22em; }
                 .rh-preview-label {
-                    font-size: calc(10px * var(--app-text-scale, 1));
+                    font-size: calc(var(--type-note) * var(--app-text-scale, 1));
                     color: var(--c-text);
                     margin-bottom: 5px;
                 }
                 .rh-preview-title {
                     font-weight: var(--float-weight, 400);
-                    font-size: calc(14px * var(--app-text-scale, 1));
+                    font-size: calc(var(--type-body) * var(--app-text-scale, 1));
                     border-bottom: 1px solid var(--ui-hairline);
                     padding-bottom: 4px;
                     margin-bottom: 6px;
@@ -2734,7 +2734,7 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                     padding-right: 26px;
                     border-radius: 0;
                 }
-                .rh-form-hint { font-size: calc(10px * var(--app-text-scale, 1)); color: var(--c-text); line-height: 1.6; }
+                .rh-form-hint { font-size: calc(var(--type-note) * var(--app-text-scale, 1)); color: var(--c-text); line-height: 1.6; }
                 .rh-file-picker { cursor: pointer; }
                 .rh-file-picker .rh-btn { display: block; text-align: center; }
                 textarea.rh-input { resize: vertical; font-family: inherit; }

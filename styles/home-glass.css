@@ -278,9 +278,6 @@ html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:not(:has
   h2.ts-28 + div :is(.mem-select-btn, .ui-btn-outline) { background: var(--hg-paper); }
   /* 關掉的世界書：玻璃不跟著變淡，不然照片會透上來跟字疊在一起；只把字收淡一點 */
   [data-wb-book][data-off] { opacity: 1 !important; > * { opacity: .9; } }
-  [data-wb-group] > .flex.items-center.mx-1 > button[style] { opacity: 1 !important; }
-  /* 世界書的分組名稱 */
-  section > .flex.items-center.mx-1 { margin-inline: 0; padding-inline: 12px; border-radius: 14px; background: var(--hg-paper); }
   [data-wb-group] > span.menu-desc { width: fit-content; padding: 4px 8px; margin-inline: 4px; border-radius: 13px; background: var(--hg-paper); }
 }
 .phone-shell[data-home-glass="sky"] .page-header-right .settings-pill { text-shadow: none; }
@@ -354,8 +351,6 @@ html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:has(> .p
   }
   .settings-inner div.menu-desc.text-center { margin-inline: auto; }
   /* 世界書的分組：一整列墊同一塊霧面；關掉的書和分組，玻璃不跟著變淡，只把字收淡一點（跟自己換桌布時一樣） */
-  .settings-inner section > .flex.items-center.mx-1 { margin-inline: 0; padding-inline: 12px 0; border-radius: 22px; background: var(--hg-bare); > * { --hg-bare: transparent; } }
-  .settings-inner [data-wb-group] > .flex.items-center.mx-1 > button[style] { opacity: 1 !important; > svg { opacity: .8; } }
   .settings-inner [data-wb-group] > span.menu-desc { margin-inline-start: 12px; }
   .settings-inner p.menu-group-desc.mx-2 { margin-inline: 8px; }
   .settings-inner [data-wb-book][data-off] { opacity: 1 !important; > * { opacity: .9; } }
@@ -363,6 +358,12 @@ html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:has(> .p
   .settings-inner .items-center > h2.ts-20::before { inset-inline-end: -2px; }
   .settings-inner .ui-empty-compact { margin-inline: auto; }
   .settings-inner .settings-note.settings-note.settings-note { width: auto; padding-inline: 8px; &::before { inset: -7px 0; border-radius: 22px; } }
+}
+
+/* ── 世界書的分組：一整列一塊霧面，淺色、深色、自己換的桌布都一樣；關掉的分組只把字收淡，玻璃不跟著變淡 ── */
+.phone-shell[data-home-glass] .settings-inner {
+  .wb-group-head { --hg-bare: transparent; border-radius: 22px; background: var(--hg-paper); }
+  .wb-group-head > button[style] { opacity: 1 !important; > svg { opacity: .8; } }
 }
 
 /* ── 開關：關著是細框，打開才有顏色 ── */
@@ -395,8 +396,8 @@ html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:has(> .p
     background: transparent;
     box-shadow: none;
     color: var(--c-text-title);
-    font: var(--float-weight, 400) calc(var(--text-button) * var(--app-text-scale, 1))/1.4 var(--float-art-serif);
-    letter-spacing: .04em;
+    font: var(--float-weight, 400) calc(var(--text-button) * var(--app-text-scale, 1))/var(--text-button-line) var(--float-art-serif);
+    letter-spacing: var(--text-button-track);
     transition: scale .16s ease-out, background .2s, border-color .2s, opacity .16s;
   }
   .ui-btn:is(.ui-btn-primary, .ui-btn-action, .ui-btn-success) { border-color: var(--hg-pick-edge); background: var(--hg-pick); color: var(--c-text-title); }
@@ -444,15 +445,16 @@ html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:has(> .p
 
   /* 粗體一律收細：標題、項目名用明體 */
   :is(.settings-inner, .modal-overlay, .viewport-log-overlay, .page-header) :is(.font-bold, .font-semibold, .font-medium, strong, b, h1, h2, h3, h4,
-    .menu-label, .ui-collapsible-header, .binding-choice-label, .binding-app-label, .binding-picker-done-btn, .chat-contact-avatar, .ui-link-btn, .generation-parameter-chip, .worldbook-scene-chip, .msfb-count, .card-section-label, .appearance-menu-item-label, .viewport-log-panel span) {
+    .menu-label, .ui-collapsible-header, .binding-choice-label, .binding-app-label, .chat-contact-avatar, .ui-link-btn, .generation-parameter-chip, .worldbook-scene-chip, .msfb-count, .card-section-label, .appearance-menu-item-label, .viewport-log-panel span) {
     font-weight: var(--float-weight, 400) !important;
   }
   :is(.settings-inner, .modal-overlay, .page-header) :is(.font-bold, .font-semibold, strong, b, h1, h2, h3, h4,
     .menu-label, .ui-collapsible-header, .binding-choice-label, .binding-app-label, .settings-menu-section-title, .appearance-menu-item-label,
     .ui-link-btn, .msfb-btn, .mem-select-btn, .settings-pill, .generation-parameter-chip, .worldbook-scene-chip, .data-image-range-button):not(.font-mono) {
     font-family: var(--float-art-serif);
-    letter-spacing: .03em;
+    letter-spacing: var(--text-row-track);
   }
+  :is(.settings-inner, .modal-overlay, .page-header) .settings-menu-section-title:not(.font-mono) { letter-spacing: var(--text-section-track); line-height: var(--text-section-line); }
   :is(.settings-inner, .modal-overlay) :is(.menu-desc, .menu-group-desc, .binding-choice-desc, .binding-priority-note, .binding-choice-value, .ui-slider-hint,
     .ui-slider-label, .ui-slider-value, .ui-input, .ui-textarea, .ui-select, select, .ui-status-tag, .ui-badge, .ui-tag, p:not(.font-mono)) {
     font-family: var(--float-art-sans-light);
@@ -460,11 +462,11 @@ html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:has(> .p
   }
   :is(.settings-inner, .modal-overlay) :is(.menu-desc, .menu-group-desc, .binding-choice-desc, .binding-priority-note) { font-size: calc(var(--text-hint) * var(--app-text-scale, 1)); line-height: var(--text-hint-line); letter-spacing: var(--text-hint-track); }
   :is(.settings-inner, .modal-overlay) .menu-label { font-size: calc(var(--text-row) * var(--app-text-scale, 1)); }
-  .settings-inner .binding-choice-label { font-size: calc(var(--type-body) * var(--app-text-scale, 1)); }
+  .settings-inner .binding-choice-label { font-size: calc(var(--text-row) * var(--app-text-scale, 1)); line-height: var(--text-row-line); }
   .settings-inner .italic { font-style: normal; }
   .settings-inner h2.ts-28 { font: var(--float-weight, 400) calc(var(--type-number) * var(--app-text-scale, 1))/1.35 var(--float-art-serif); letter-spacing: .06em; }
 
-  .settings-inner :is(.binding-choice-desc, .binding-choice-value) { font-size: calc(var(--type-help) * var(--app-text-scale, 1)); }
+  .settings-inner :is(.binding-choice-desc, .binding-choice-value) { font-size: calc(var(--text-hint) * var(--app-text-scale, 1)); }
   /* 右邊的值照字寬，左邊的說明才不會太早換行 */
   .settings-inner .binding-aux-trigger > .binding-card-copy { flex: 1 1 0; min-width: 0; }
   .settings-inner .binding-aux-trigger > .binding-choice-row { flex: 0 1 auto; max-width: 46%; min-width: 0; }
@@ -472,8 +474,8 @@ html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:has(> .p
   .settings-inner :is(.binding-choice-desc, .settings-tools-menu-desc, .settings-row .menu-desc) { white-space: normal; overflow: visible; text-overflow: clip; text-wrap: balance; }
   /* 窄手機：列裡的說明用註解那一級，才不會多折一行、最後剩一個字 */
   @media (max-width: 350px) {
-    .settings-inner :is(.binding-choice-desc, .settings-tools-menu-desc, .settings-row .menu-desc) { font-size: calc(var(--type-note) * var(--app-text-scale, 1)); }
-    .settings-inner .settings-tools-menu-copy .menu-label { letter-spacing: normal; }
+    .settings-inner :is(.binding-card-copy, .settings-tools-menu-copy, .settings-row) { --text-hint: var(--type-note); }
+    .settings-inner .settings-tools-menu-copy { --text-row-track: 0; }
   }
 
   /* 圖示：只有線，沒有底 */
@@ -571,6 +573,7 @@ html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:has(> .p
     color: var(--c-text-title);
     transition: border-color .18s;
   }
+  :is(.settings-inner, .modal-overlay) .num-field:not(.num-beside, .border-none) { border-radius: 10px; }
   :is(.settings-inner, .modal-overlay) select {
     -webkit-appearance: none;
     appearance: none;

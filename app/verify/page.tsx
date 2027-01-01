@@ -217,13 +217,13 @@ export default function VerifyPage() {
                       {copied === "activation" ? "✓ 已複製" : "複製啟用碼"}
                     </button>
                   </div>
-                  <div style={{ marginTop: 10, fontSize: 12.5 }}>回到登入頁，註冊時填入即可。</div>
+                  <div style={{ marginTop: 10, fontSize: 13 }}>回到登入頁，註冊時填入即可。</div>
                 </div>
               ) : statusResult.status === "rejected" ? (
                 <div className="vr-status rejected">
                   申請未通過。
                   {statusResult.note ? <div style={{ marginTop: 6 }}>原因：{statusResult.note}</div> : null}
-                  <div style={{ marginTop: 6, fontSize: 12.5 }}>如有疑問可在群裡聯絡作者，或重新提交申請。</div>
+                  <div style={{ marginTop: 6, fontSize: 13 }}>如有疑問可在群裡聯絡作者，或重新提交申請。</div>
                 </div>
               ) : (
                 <div className="vr-status pending">正在飛速稽核中...</div>
