@@ -51,8 +51,8 @@ test("原本每一條禁止都還在，三種通話都送到、只送一次", as
   assert.ok(rows.length >= 30, String(rows.length));
   for (const where of WHERE) for (const kind of ["voice", "video"]) {
     const text = await sent(where, [["喂"]], kind);
-    for (const { rule, keys } of rows) for (const key of keys.map(item => (where !== "private" && item === "禁止每個角色都同一種口氣" ? "每個角色照自己的設定說話，禁止大家都同一種口氣" : item))) if ((where === "private" ? PRIVATE_CALL_LINES : GROUP_CALL_LINES).join("\n").includes(key)) assert.ok(key === "說完就停" ? text.includes(key) : times(text, key) === 1, `${where} ${kind} ${rule}「${key}」`); else assert.fail(`通話少了 ${rule}「${key}」`);
-    for (const part of ["禁止因為對方提到某件事就冠封號，禁止無故叫大當家、老大、大科學家、大工程師、大小姐這類頭銜，原本的暱稱除外", "一次說幾句照上面的通話格式。說完就停。字數、則數、文風有設定就照設定，沒設定就照世界書寫明的。", "像平常講電話，口語，沒說完也行", "【感情不是買賣】", TONE_RULE]) assert.equal(times(text, part), 1, part.slice(0, 20));
+    for (const { rule, keys } of rows) for (const key of keys.map(item => (where !== "private" && item === "禁止每個角色都同一種口氣" ? "每個角色照自己的設定說話，禁止大家都同一種口氣" : item))) if ((where === "private" ? PRIVATE_CALL_LINES : GROUP_CALL_LINES).join("\n").includes(key)) assert.equal(times(text, key), 1, `${where} ${kind} ${rule}「${key}」`); else assert.fail(`通話少了 ${rule}「${key}」`);
+    for (const part of ["禁止因為對方提到某件事就冠封號，禁止無故叫大當家、老大、大科學家、大工程師、大小姐這類頭銜，原本的暱稱除外", "一次說幾句照上面的通話格式。禁止為了等對方接話硬補一句問句；還有別的想說就接著說，真的沒話才停。字數、則數、文風有設定就照設定，沒設定就照世界書寫明的。", "像平常講電話，口語，沒說完也行", "【感情不是買賣】", TONE_RULE]) assert.equal(times(text, part), 1, part.slice(0, 20));
   }
 });
 
