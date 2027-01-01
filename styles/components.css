@@ -862,6 +862,10 @@ input[type="checkbox"].float-check.float-check:checked {
   background: var(--c-input);
 }
 
+/* 關著的世界書不給勾：名字變淡，下面的原因照樣看得清楚 */
+.binding-sheet-option:disabled { cursor: default; opacity: 1; color: color-mix(in srgb, var(--c-text-title) 55%, transparent); }
+.binding-sheet-option:disabled .binding-option-note { opacity: 1; color: var(--c-text); }
+
 .binding-sheet-check {
   width: 20px;
   height: 20px;
@@ -2663,6 +2667,7 @@ button.quick-action-select-shell > span {
   transition: transform 120ms ease, background 160ms ease, color 160ms ease;
 }
 
+.quick-action-chip-grid > .quick-action-chip:disabled { opacity: .55; }
 .quick-action-chip::after { content: ""; position: absolute; inset: -5px -1px; }
 
 .quick-action-chip span {

@@ -3,7 +3,7 @@
 // 設定 › 更新 Float：看新版改了什麼、按一下同步自己的 fork。查什麼、說哪句話都在 lib/float-update.ts。
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ConfirmDialog } from "@/components/ui/modal";
-import { SAY, checkDeploy, clearUpdateKey, currentVersion, hasUpdateKey, isUpdating, loadUpdateState, newKeyUrl, pendingDeploy, runUpdate, saveUpdateKey, saveUpdateRepo, updateRepo, type DeployProgress, type UpdateProblem, type UpdateResult } from "@/lib/float-update";
+import { KEY_LIST_URL, SAY, checkDeploy, clearUpdateKey, currentVersion, hasUpdateKey, isUpdating, keyNeedsWorkflows, loadUpdateState, newKeyUrl, noteWorkflowsOpened, pendingDeploy, runUpdate, saveUpdateKey, saveUpdateRepo, updateRepo, type DeployProgress, type UpdateProblem, type UpdateResult } from "@/lib/float-update";
 
 const ASK_EVERY = 20_000;
 const DEPLOY_SAY: Record<DeployProgress, string> = {
@@ -81,7 +81,7 @@ export function UpdatePage({ onOpenBackup }: { onOpenBackup: () => void }) {
                     </div>
                 )}
             </section>
-            {repo ? <KeySection hasKey={hasKey} repo={repo} busy={busy} onChange={() => { setProblem(null); refresh(); }} /> : <RepoForm onDone={refresh} />}
+            {repo ? <KeySection hasKey={hasKey} repo={repo} busy={busy} needsWorkflows={problem === "workflow" || keyNeedsWorkflows()} onChange={() => { setProblem(null); refresh(); }} /> : <RepoForm onDone={refresh} />}
             {asking && (
                 <ConfirmDialog
                     title="先備份再更新"
@@ -135,7 +135,7 @@ function RepoForm({ onDone }: { onDone: () => void }) {
     );
 }
 
-function KeySection({ hasKey, repo, busy, onChange }: { hasKey: boolean; repo: string; busy: boolean; onChange: () => void }) {
+function KeySection({ hasKey, repo, busy, needsWorkflows, onChange }: { hasKey: boolean; repo: string; busy: boolean; needsWorkflows: boolean; onChange: () => void }) {
     const [changing, setChanging] = useState(false);
     const [removing, setRemoving] = useState(false);
     if (hasKey && !changing) return (
@@ -148,6 +148,15 @@ function KeySection({ hasKey, repo, busy, onChange }: { hasKey: boolean; repo: s
                 </span>
             </div>
             <Say>已經存好，只留在這支手機。</Say>
+            {needsWorkflows && (
+                <>
+                    <div className="float-update-head">
+                        <Say>這把還要加開 Workflows，才收得到所有新版。</Say>
+                        <a className="settings-pill" href={KEY_LIST_URL} target="_blank" rel="noreferrer" onClick={noteWorkflowsOpened}>去加開權限</a>
+                    </div>
+                    <Say>在 GitHub 點 Float update，按 Edit，把 Workflows 開成 Read and write，再存起來。鑰匙不用換。</Say>
+                </>
+            )}
             {removing && (
                 <ConfirmDialog
                     title="刪掉這把鑰匙？"
@@ -172,7 +181,7 @@ function KeySection({ hasKey, repo, busy, onChange }: { hasKey: boolean; repo: s
                     <a className="settings-pill" href={newKeyUrl()} target="_blank" rel="noreferrer">打開</a>
                 </li>
                 <li><span>Repository access 選 <b>Only select repositories</b>，只選 <b>{repo.split("/")[1]}</b></span></li>
-                <li><span>Permissions 裡 <b>Contents</b> 要是 <b>Read and write</b>，其他不用開</span></li>
+                <li><span>Permissions 裡 <b>Contents</b> 和 <b>Workflows</b> 都要是 <b>Read and write</b>，其他不用開</span></li>
                 <li><span>按 <b>Generate token</b>，把那一整串複製貼到下面</span></li>
             </ol>
             <OneField secret label="GitHub 鑰匙" placeholder="github_pat_ 開頭" action="存起來" save={saveUpdateKey} onDone={() => { setChanging(false); onChange(); }} />

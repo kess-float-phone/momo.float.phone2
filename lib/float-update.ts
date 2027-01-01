@@ -34,6 +34,8 @@ export type UpdateState = {
     news?: WhatsNewEntry[];
     /** 同步好了，等網站換成新版；from 是當時正在跑的那一次提交 */
     synced?: { at: number; from: string };
+    /** 這把鑰匙是照有 Workflows 的步驟建的，或她已經去加開過；以前存的沒有這個記號 */
+    keyWorkflows?: boolean;
 };
 
 // next.config.mjs 在建置時寫進來的，一定要整個名字寫出來才會被換掉
@@ -105,8 +107,8 @@ export const SAY: Record<UpdateProblem, string> = {
     unsure: "等不到 GitHub 的回覆，不確定更新了沒。再按一次就會知道，不會重複更新。",
     conflict: "你改過的地方跟新版撞在一起，這次沒有更新，你的版本原封不動。",
     key: "鑰匙過期或失效了，換一把就好。你的版本沒有動。",
-    scope: "這把鑰匙的權限不夠，看看倉庫有沒有選對，Contents 要開 Read and write。你的版本沒有動。",
-    workflow: "這次新版改到自動流程，到 GitHub 幫鑰匙加開 Workflows 再按一次。你的版本沒有動。",
+    scope: "這把鑰匙的權限不夠，看看倉庫有沒有選對，Contents 和 Workflows 都要開 Read and write。你的版本沒有動。",
+    workflow: "這次新版改到自動流程，鑰匙要加開 Workflows，開好再按一次更新。你的版本沒有動。",
     busy: "GitHub 說太頻繁了，過一小時再試。你的版本沒有動。",
     notFork: "這個倉庫不是從 Float 的來源 fork 出來的，沒辦法從這裡更新。",
     refused: "GitHub 沒有接受這次更新，晚點再試。你的版本沒有動。",
@@ -138,6 +140,7 @@ export async function saveUpdateKey(input: string): Promise<string | null> {
     if (!seen.ok) return limited(seen.status) ? "GitHub 說太頻繁了，過一小時再存。" : seen.status === 404 ? "這把鑰匙看不到你的倉庫，看看有沒有選對。" : noLine;
     try {
         await kvSetAsync(UPDATE_KEY_KEY, key);
+        patchState({ keyWorkflows: true });
         return null;
     } catch {
         clearUpdateKey();
@@ -145,9 +148,15 @@ export async function saveUpdateKey(input: string): Promise<string | null> {
     }
 }
 
-/** GitHub 官方的預先填好網址：只開 Contents 讀寫、一年到期；倉庫沒辦法先選好，要自己選 */
+/** 以前的步驟沒有開 Workflows：新版改到自動流程時會更新不了 */
+export const keyNeedsWorkflows = (): boolean => hasUpdateKey() && !loadUpdateState().keyWorkflows;
+export const noteWorkflowsOpened = (): void => patchState({ keyWorkflows: true });
+/** GitHub 列出她所有鑰匙的那頁；每一把自己的網址只有 GitHub 知道 */
+export const KEY_LIST_URL = "https://github.com/settings/personal-access-tokens";
+
+/** GitHub 官方的預先填好網址：只開 Contents 和 Workflows 讀寫、一年到期；倉庫沒辦法先選好，要自己選 */
 export function newKeyUrl(): string {
-    const params = new URLSearchParams({ name: "Float update", expires_in: "365", contents: "write" });
+    const params = new URLSearchParams({ name: "Float update", expires_in: "365", contents: "write", workflows: "write" });
     const owner = updateRepo().split("/")[0];
     if (owner) params.set("target_name", owner);
     return `https://github.com/settings/personal-access-tokens/new?${params}`;

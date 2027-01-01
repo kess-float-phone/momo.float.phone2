@@ -217,10 +217,23 @@ export async function checkInBlackMarketCloud(account: AppAccount): Promise<Blac
   return loadBlackMarketCloudWallet(account);
 }
 
-export async function purchaseBlackMarketTheaterCloud(account: AppAccount, theaterId: string): Promise<{
+/** 賣家改過價、跟她看到的不一樣：還沒成交，帶著現在的價格回去問她 */
+export class BlackMarketPriceChangedError extends Error {
+  constructor(readonly price: number) { super("賣家改過價了，還沒有購買。"); this.name = "BlackMarketPriceChangedError"; }
+}
+
+/** expectedPrice：她按下購買時看到的價格 */
+export async function purchaseBlackMarketTheaterCloud(account: AppAccount, theaterId: string, expectedPrice?: number): Promise<{
   wallet: BlackMarketWalletState | null;
-  theater: unknown;
+  theater: BlackMarketTheaterTemplate | null;
 }> {
+  if (expectedPrice !== undefined) {
+    const now = await supabaseRestFetch<Array<{ price?: unknown }>>(`black_market_theaters?id=eq.${encodeSupabaseFilter(theaterId)}&deleted_at=is.null&select=price`);
+    if (!now.ok) throw new Error(mapBlackMarketCloudError(now.error));
+    // 跟成交那支函式同一個算法（0～500）；找不到的交給它說下架
+    const price = now.data[0] ? Math.min(500, clampCredits(now.data[0].price)) : expectedPrice;
+    if (price !== expectedPrice) throw new BlackMarketPriceChangedError(price);
+  }
   const result = await supabaseRestFetch<{ theater?: unknown }>("rpc/black_market_purchase_theater", {
     method: "POST",
     body: JSON.stringify({
@@ -232,7 +245,8 @@ export async function purchaseBlackMarketTheaterCloud(account: AppAccount, theat
   if (!result.ok) throw new Error(mapBlackMarketCloudError(result.error));
   // 已經成交了：餘額讀不到不能說成購買失敗
   const wallet = await loadBlackMarketCloudWallet(account).catch(() => null);
-  return { wallet, theater: result.data?.theater ?? null };
+  // 暗櫃存成交的那一版，不是先前載入的
+  return { wallet, theater: normalizePurchasedTheater({ template_snapshot: result.data?.theater }) };
 }
 
 export async function loadPurchasedBlackMarketTheatersCloud(account: AppAccount): Promise<BlackMarketPurchasedTheater[]> {

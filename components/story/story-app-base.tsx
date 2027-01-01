@@ -128,7 +128,7 @@ import {
   synthesizeSpeech,
   unlockAudioPlayback,
 } from "@/lib/tts-service";
-import { GENERATION_OTHER_TAB_MESSAGE, GenerationBusyError, claimAcrossTabs, isAccidentalStop } from "@/lib/generation-runs";
+import { isCauseDeleted, GENERATION_OTHER_TAB_MESSAGE, GenerationBusyError, claimAcrossTabs, isAccidentalStop } from "@/lib/generation-runs";
 import { StoryClothCover } from "./story-cloth-cover";
 import { StoryScriptPages, type StorySheet } from "./story-script-pages";
 import { StoryShelf } from "./story-shelf";
@@ -145,6 +145,8 @@ type StoryGenerationRun = {
   runId: string;
   controller: AbortController;
   startedAt: number;
+  /** 接著哪一段寫的；那段被刪掉就不寫了。自動開場沒有 */
+  asked?: string[];
 };
 
 /** 某一頁的劇情寫完（成功或失敗）：離開過再回來的畫面靠這個重新載入 */
@@ -206,12 +208,13 @@ function cacheStoryVoice(key: string, blob: Blob) {
 /** 等的時候這條分線可能已經刪掉：刪掉的不再寫東西進去 */
 const storySessionExists = (sessionId: string): boolean => loadStorySessions().some((session) => session.id === sessionId);
 
-function createStoryGenerationRun(sessionId: string): StoryGenerationRun {
+function createStoryGenerationRun(sessionId: string, asked?: string[]): StoryGenerationRun {
   activeStoryGenerationRuns.get(sessionId)?.controller.abort();
   const run = {
     runId: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
     controller: new AbortController(),
     startedAt: Date.now(),
+    asked,
   };
   activeStoryGenerationRuns.set(sessionId, run);
   return run;
@@ -1733,7 +1736,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
     const characterId = activeCharacterId;
 
     dropTrailingFailures(sessionId);
-    pushStoryMessage({
+    const asked = pushStoryMessage({
       sessionId,
       role: "user",
       rawContent: userText,
@@ -1743,7 +1746,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
     setStorageVersion((value) => value + 1);
     userScrolledDuringGenRef.current = false;
     markGenerating(sessionId, true);
-    const generationRun = createStoryGenerationRun(sessionId);
+    const generationRun = createStoryGenerationRun(sessionId, [asked.id]);
     const generationRunId = generationRun.runId;
     // 離開劇情照樣收完存好（這次已經扣了），只有按停止才算不要
     const isCurrentGeneration = () => isStoryGenerationRunActive(sessionId, generationRunId);
@@ -1931,11 +1934,14 @@ export function StoryApp({ onClose }: StoryAppProps) {
 
       const history = loadChatMessages(chatSession.id);
       const replyLines: string[] = [];
+      /** 等的時候她把那句刪掉了：這次的回覆不寫進去 */
+      const askedGone = () => isCauseDeleted(asked && [asked.id], loadChatMessages(chatSession.id));
       /** 每一句是聊天室的哪一則：之後收回、刪掉、改過，送劇情時才拿得掉 */
       const replySources: { id: string; content: string; text: string }[] = [];
       const addReplyLine = (saved: ChatMessage, line: string) => { replyLines.push(line); replySources.push({ id: saved.id, content: saved.content ?? "", text: line }); };
       if (activeGroup) {
         const results = await generateGroupChatCompletion(chatSession, history, undefined, { appTags: ["group_chat", "text"], noCalls: true });
+        if (askedGone()) return;
         if (!results.length) throw new Error("群聊沒有返回可顯示的聊天內容");
         results.forEach((result) => {
           const parsed = parseAIResponse(result.responseText, []);
@@ -1957,6 +1963,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
         });
       } else {
         const completion = await generateChatCompletion(chatSession, history, { appTags: ["chat", "text"], appId: "chat", noCalls: true });
+        if (askedGone()) return;
         const rawReply = flattenCompletionResult(completion).trim();
         if (!rawReply) throw new Error("角色沒有返回可顯示的聊天內容");
         const previousState = [...history].reverse().find((item) => item.stateValues?.length)?.stateValues || [];
@@ -2093,14 +2100,24 @@ export function StoryApp({ onClose }: StoryAppProps) {
     if (longPressTimerRef.current) { clearTimeout(longPressTimerRef.current); longPressTimerRef.current = null; }
   }
 
+  /** 他正接著寫的那段被刪掉：還沒寫完的取消，寫好的都留著 */
+  function stopIfCauseDeleted() {
+    const sessionId = activeSessionId;
+    if (!isCauseDeleted(activeStoryGenerationRuns.get(sessionId)?.asked, loadStoryMessages(sessionId))) return;
+    cancelStoryGenerationRun(sessionId);
+    markGenerating(sessionId, false);
+    showVoiceNotice("那段刪掉了，還沒寫完的已經取消");
+  }
   function handleStoryDelete(msgId: string) {
     deleteStoryMessage(msgId);
+    stopIfCauseDeleted();
     setMessages(prev => prev.filter(m => m.id !== msgId));
     setActiveMessageId(null);
     setStorageVersion(v => v + 1);
   }
   function handleStoryDeleteFrom(msgId: string) {
     deleteStoryMessagesFrom(activeSessionId, msgId);
+    stopIfCauseDeleted();
     setMessages(prev => { const idx = prev.findIndex(m => m.id === msgId); return idx >= 0 ? prev.slice(0, idx) : prev; });
     setActiveMessageId(null);
     setStorageVersion(v => v + 1);
@@ -2235,7 +2252,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
     requestAnimationFrame(() => scrollStoryToBottom());
     userScrolledDuringGenRef.current = false;
     markGenerating(sessionId, true);
-    const generationRun = createStoryGenerationRun(sessionId);
+    const generationRun = createStoryGenerationRun(sessionId, contextMessages.slice(-1).map((message) => message.id));
     const generationRunId = generationRun.runId;
     // 離開劇情照樣收完存好（這次已經扣了），只有按停止才算不要
     const isCurrentGeneration = () => isStoryGenerationRunActive(sessionId, generationRunId);
