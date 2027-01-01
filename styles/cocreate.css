@@ -420,6 +420,7 @@
 }
 
 .cocreate-tabs button[data-active],
+.cocreate-mode-toggle button { min-width: max(var(--tap), calc(50px * var(--cc-k))); }
 .cocreate-mode-toggle button[data-active] {
   color: var(--cc-accent-ink);
   font-weight: 400;
@@ -641,6 +642,8 @@
 }
 
 .cocreate-block-meta {
+  position: relative;
+  z-index: 1; /* 「⋯」往下多出來的點按範圍壓在內文上面 */
   display: flex;
   align-items: center;
   gap: 8px;
@@ -1204,7 +1207,11 @@
 .cocreate-pill::after {
   content: "";
   position: absolute;
-  inset: -11px 0;
+  top: 50%;
+  right: 0;
+  left: 0;
+  height: calc(var(--tap) + 2px);
+  transform: translateY(-50%);
 }
 
 .cocreate-pill:active {

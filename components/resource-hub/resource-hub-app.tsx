@@ -897,9 +897,9 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                                                 onKeyDown={e => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }}
                                             />
                                         ) : (
-                                            <button className="rh-profile-nickname" onClick={() => setEditingNickname(true)}>
+                                            <h2 className="contents"><button className="rh-profile-nickname" onClick={() => setEditingNickname(true)}>
                                                 {profile.nickname || "點這裡起個暱稱"} <span className="rh-profile-edit-hint"><Pencil size={13} strokeWidth={1.4} aria-hidden="true" /></span>
-                                            </button>
+                                            </button></h2>
                                         )}
                                             <button className="rh-key-link" onClick={() => { setClaimFolder(""); setClaimPath(""); setClaimFiles([]); setClaimNote(""); setShowClaim(true); }}><ReceiptText size={15} aria-hidden="true" /> 找回作品</button>
                                         </div>
@@ -954,9 +954,9 @@ export function ResourceHubApp({ onClose, onNotice }: { onClose: () => void; onN
                                                 onKeyDown={e => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }}
                                             />
                                         ) : (
-                                            <button className="rh-profile-nickname" onClick={() => setEditingNickname(true)}>
+                                            <h2 className="contents"><button className="rh-profile-nickname" onClick={() => setEditingNickname(true)}>
                                                 {profile.nickname || "點這裡起個暱稱"} <span className="rh-profile-edit-hint"><Pencil size={13} strokeWidth={1.4} aria-hidden="true" /></span>
-                                            </button>
+                                            </button></h2>
                                         )}
                                             <button className="rh-key-link" onClick={() => { setClaimFolder(""); setClaimPath(""); setClaimFiles([]); setClaimNote(""); setShowClaim(true); }}><ReceiptText size={15} aria-hidden="true" /> 找回作品</button>
                                         </div>

@@ -38,7 +38,7 @@ const APPS = {
 const SETS = { empty: [""], many: [""] };
 const EXTRA = { many: { settings: ["角色顯示", "API 套用規則/為角色單獨設定"], letters: ["信箱", "寫一封信"], strategy: ["更多/所有的局", "更多/開新的一局"], xiaohongshu: ["我的", "訊息"], realworld: ["我們在哪裡"], story: ["自己開一個"] } };
 /** 負責人指定不改的地方：量到只列出來，不算失敗 */
-const KEEP_OUT = [/chat-input|composer-input|voice-bubble|call-screen|keyboard/, /\bdw-/];
+const KEEP_OUT = [/chat-input|cocreate-input-row|composer-input|voice-bubble|call-screen|keyboard/, /\bdw-/];
 /** 系統介面：同一種東西要長得一樣（跟 lib/home-glass.ts 的 SYSTEM_GLASS_APPS 一致，日曆有自己的版面不比） */
 const SYSTEM = ["settings", "realworld", "characters", "theme", "resources"];
 module.exports = { SYSTEM, APPS, SETS, EXTRA, KEEP_OUT };

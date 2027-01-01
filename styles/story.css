@@ -1546,6 +1546,7 @@
 /* ── 內頁和彈窗：跟書頁同一個輕重 ── */
 .story-app-shell :is(.story-continue-btn, .story-catalog-btn, .story-sequence-play) { -webkit-text-stroke: calc(var(--story-stroke) * .4) currentColor; }
 .story-app-shell .story-meta-title { -webkit-text-stroke: calc(var(--story-stroke) * 1.4) currentColor; }
+.story-app-shell .ui-avatar:not(:has(img, svg)) { padding-bottom: 0; }
 .story-app-shell .ui-avatar, .story-app-shell .ui-avatar * { font-family: var(--story-font); font-weight: var(--float-weight, 400); }
 .story-app-shell :is(.story-settings-page, .story-catalog-overlay, .story-dialog, .story-tail-editor-modal, .modal-dialog, .story-mini-phone, .story-more-menu) { --art-body: calc(var(--type-body) * var(--app-text-scale, 1)); }
 .story-app-shell :is(.story-settings-card h2, .story-group-heading strong, .story-directory-head h2) { font: var(--float-weight, 400) calc(15px * var(--app-text-scale, 1))/1.35 var(--story-font); letter-spacing: .06em; }
