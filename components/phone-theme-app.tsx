@@ -32,6 +32,7 @@ import { CUSTOM_APPS_UPDATED_EVENT, loadInstalledCustomApps } from "@/lib/custom
 import { toCustomAppIconId, type InstalledCustomApp } from "@/lib/custom-app-types";
 import { PageShell } from "@/components/ui/page-shell";
 import { Toggle } from "@/components/ui/form";
+import { SettingRow } from "@/components/ui/setting-row";
 import { readPwaDisplayPreference, writePwaDisplayPreference } from "@/lib/pwa-display-mode";
 import {
   GRID_COLS,
@@ -526,13 +527,14 @@ export function PhoneThemeApp({
                 {(() => {
                   const caseItem = MENU_ITEMS.find(i => i.section === "case")!;
                   return (
-                    <div className="menu-item cursor-pointer" onClick={() => setShowStatusBarAdjust(true)}>
-                      <span className="card-icon card-icon-glass"><GlassIcon name={caseItem.glass} className="ac-sky-icon" /></span>
-                      <span className="menu-label appearance-menu-item-label">{caseItem.label}</span>
-                      <span className="menu-right" onClick={(e) => e.stopPropagation()}>
-                        <Toggle label="顯示狀態列" checked={!draft.hideTopBar} onChange={(shown) => { const next = { ...draft, hideTopBar: !shown }; onDraftChange(next); onApply(next); }} />
-                      </span>
-                    </div>
+                    <SettingRow
+                      icon={<span className="card-icon card-icon-glass"><GlassIcon name={caseItem.glass} className="ac-sky-icon" /></span>}
+                      label={caseItem.label}
+                      desc="位置和系統狀態列"
+                      onClick={() => setShowStatusBarAdjust(true)}
+                      checked={!draft.hideTopBar}
+                      onChange={(shown) => { const next = { ...draft, hideTopBar: !shown }; onDraftChange(next); onApply(next); }}
+                    />
                   );
                 })()}
                 {MENU_ITEMS.filter(item => ["text"].includes(item.section)).map((item) => (

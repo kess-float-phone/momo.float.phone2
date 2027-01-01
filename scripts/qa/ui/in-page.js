@@ -97,15 +97,18 @@
   };
   /** 橫著捲的那排，兩頭淡出去的那一格：只看得到一半，量了不準 */
   const faded = el => { for (let p = el.parentElement; p; p = p.parentElement) { if (p.scrollWidth <= p.clientWidth + 1 || !/to right/.test(getComputedStyle(p).maskImage) && !/90deg/.test(getComputedStyle(p).maskImage)) continue; const q = rect(p), r = rect(el); if (r.right > q.right - 40 || (p.scrollLeft > 1 && r.left < q.left + 20)) return true; } return false; };
+  /** 底下那層淡出的霧蓋著、還能再往下捲的：捲出來那一張會量到。已經捲到底還被蓋著的照量 */
+  const misted = el => { const q = scrollParent(el, "Y"); if (!q || q.scrollTop + q.clientHeight >= q.scrollHeight - 2) return false; const r = rect(el); return [...document.querySelectorAll("[aria-hidden=true]")].some(e => { const s = getComputedStyle(e), m = rect(e); return s.pointerEvents === "none" && /absolute|fixed|sticky/.test(s.position) && veil(s.backgroundImage) && m.width > innerWidth * .6 && r.bottom > m.top && r.top < m.bottom; }); };
   const boxes = () => {
     const out = [];
     for (const el of document.querySelectorAll("body *")) {
       if (el.ownerSVGElement || /^(SVG|IMG|CANVAS|IFRAME|TEXTAREA|INPUT|SELECT|SCRIPT|STYLE)$/i.test(el.tagName) || !inView(el)) continue;
-      const r = rect(el), s = getComputedStyle(el), ctl = el.matches(CTL), box = framed(s), title = el.matches(".page-title,.modal-title,h1,h2");
-      if (r.height > 64 || !(ctl || box || title) || r.top < 0 || r.bottom > innerHeight || r.left < 0 || r.right > innerWidth) continue;
-      if (el.querySelector("input,textarea,select,[role=switch]") || (!ctl && el.querySelector(CTL)) || !onTop(el) || halfHidden(el) || faded(el) || el.closest(SMALL)) continue;
+      const r = rect(el), s = getComputedStyle(el), ctl = el.matches(CTL), box = framed(s), title = el.matches(".page-title,.modal-title,h1,h2"), plain = !(ctl || box || title) && !el.children.length && el.textContent.trim().length > 1 && !el.closest(`${CTL},[aria-hidden=true]`) /* 一段普通的字：只看讀不讀得到 */;
+      if (r.height > (plain ? 120 : 64) || !(ctl || box || title || plain) || r.top < 0 || r.bottom > innerHeight || r.left < 0 || r.right > innerWidth) continue;
+      if (el.querySelector("input,textarea,select,[role=switch]") || (!ctl && el.querySelector(CTL)) || !onTop(el) || halfHidden(el) || faded(el) || misted(el) || el.closest(SMALL)) continue;
       const c = content(el); if (c.r < c.l) continue; const cut = el.scrollWidth > el.clientWidth + 1 && s.textOverflow === "ellipsis"; c.l = Math.max(c.l, r.left + (cut ? parseFloat(s.paddingLeft) : 0)); c.r = Math.min(c.r, r.right - (cut ? parseFloat(s.paddingRight) : 0));
       const flex = /flex|grid/.test(s.display), column = flex && s.flexDirection === "column";
+      if (plain) { out.push({ off: false, plain, x: r.left, y: r.top, x0: Math.max(r.left, c.l - 6), x1: Math.min(r.right, c.r + 6), w: r.width, h: r.height, name: name(el).slice(0, 24), at: where(el), text: c.text.slice(0, 24), size: parseFloat(s.fontSize) }); continue; }
       let centered = title ? s.textAlign === "center" : flex ? (column ? s.alignItems === "center" || s.textAlign === "center" : /center|around|evenly/.test(`${s.justifyContent} ${s.justifyItems}`)) : s.textAlign === "center";
       // 剛好包住內容的膠囊、圓鈕：沒寫置中，看起來也該在正中間
       if (!centered && box && r.width < 110 && !(c.stacked && !ctl) /* 上下兩行、靠左排的小卡片不是膠囊 */ && !/space-between/.test(s.justifyContent) && el.scrollWidth <= el.clientWidth + 1) centered = true;

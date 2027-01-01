@@ -2687,8 +2687,6 @@ html:not([data-float-dark]:where([data-float-theme="dark"])) .calendar-app-shell
   .calendar-app-shell .calendar-agenda-head { padding-right: 58px; }
 }
 
-/* 沒有行程時的「新增行程」直接壓在天空上：字跟標題同色才讀得到 */
-.calendar-app-shell .calendar-agenda-empty .calendar-pill-btn { background: var(--ui-press); color: var(--c-text-title); }
 /* 日期那行三段大小一樣，照底線對齊 */
 .calendar-app-shell .calendar-day-brief h2 { align-items: baseline; }
 /* 320 寬：七格要每格 44，紙張往兩邊撐滿 */

@@ -13,9 +13,9 @@
 // 報告：output/ui-audit.md、output/ui-audit.json。需要 playwright（NODE_PATH 指到有裝的地方也可以）和中文字型（fonts-noto-cjk）。
 const fs = require("node:fs"), path = require("node:path"), { spawn, execFileSync } = require("node:child_process");
 const ROOT = path.resolve(__dirname, "..", "..", ".."), OUT = process.env.UI_AUDIT_OUT ?? path.join(ROOT, "output"), PREVIEW = path.join(ROOT, "app", "qa-preview");
-const { APPS, SETS, EXTRA, KEEP_OUT, seen: agreed, SYSTEM } = require("./pages.cjs");
+const { APPS, SETS, EXTRA, KEEP_OUT, seen: agreed, SYSTEM, artShift } = require("./pages.cjs");
 const FLOWS = require("./flows.cjs"), makeHands = require("./hands.cjs");
-const LIMIT = { geometry: .5, ink: 1, text: 4.5, icon: 3, gone: 1.5 };
+const LIMIT = { geometry: .5, ink: 1, text: 4.5, icon: 3, plain: 3, gone: 1.5 }; // plain：一段普通的字，低於 3 擋，3 到 4.5 列出來給人看
 const COMBOS = [[390, "light"], [320, "light"], [390, "dark"], [320, "dark"]], HEIGHT = 844, SCALE = 3;
 const args = process.argv.slice(2), flag = key => args.includes(`--${key}`), value = key => { const i = args.indexOf(`--${key}`); return i < 0 ? undefined : args[i + 1]; };
 
@@ -197,6 +197,7 @@ function measureInk(a, b, width, q) {
 /** 一個框的結果：排版框偏、墨色偏、字太淡算失敗；圖示本身左右不對稱、只有英文數字的墨色、圖示的對比，交給人看 */
 function judge(q) {
   const out = [], add = (kind, rule, value) => out.push({ kind, rule, name: q.name, at: q.at, value: `${value}（${q.w.toFixed(0)}×${q.h.toFixed(0)}）` }), far = (n, max) => Math.abs(n) > max + .01, px = n => `${n > 0 ? "+" : ""}${n.toFixed(1)}`;
+  if (q.plain) { if (q.contrast < LIMIT.plain) add("fail", q.contrast < LIMIT.gone ? "看不到字" : "字太淡", q.contrast.toFixed(1)); else if (q.contrast < LIMIT.text) add("look", "內文偏淡", q.contrast.toFixed(1)); return out; }
   const x = q.centered, y = q.one && (q.box || q.ctl) && !q.top;
   const gx = x && far(q.gx, q.icons && q.text ? LIMIT.ink : LIMIT.geometry) /* 圖示加字：用畫出來的線算，跟墨色同一個標準 */, gy = y && !q.text && far(q.gy, LIMIT.geometry) /* 字的上下看墨色：字型自己的上下留白不一樣高 */, ix = x && !q.dots && far(q.dx, LIMIT.ink), iy = y && far(q.dy, LIMIT.ink);
   if (/^[\p{Extended_Pictographic}\uFE0F\u200D\s]+$/u.test(q.text)) q = { ...q, text: "" }; // 只有表情符號：顏色是圖，不是字色
@@ -250,7 +251,7 @@ function compareSchemes(light, dark) {
 function report(rows) {
   compareRoles(rows); compareOwn(rows);
   const groups = new Map(), errors = rows.filter(row => row.error && row.flow === undefined), flows = rows.filter(row => row.flow !== undefined), broken = flows.filter(row => row.error);
-  for (const row of rows) for (const hit of row.found) { const kind = KEEP_OUT.some(re => re.test(hit.at)) ? "keep" : agreed(row.app, hit) ? "seen" : hit.kind, key = `${kind}|${hit.rule}|${row.app}|${hit.at}`; const g = groups.get(key) ?? { kind, rule: hit.rule, app: row.app, at: hit.at, names: new Set(), pages: new Set(), combos: new Set(), value: hit.value }; g.names.add(hit.name); g.pages.add(`${row.set ? `[${row.set}] ` : ""}${row.path || "首頁"}`); g.combos.add(hit.combo); groups.set(key, g); }
+  for (const row of rows) for (const hit of row.found) { const kind = KEEP_OUT.some(re => re.test(hit.at)) ? "keep" : agreed(row.app, hit) ? "seen" : artShift(row.app, hit) ? "look" : hit.kind, key = `${kind}|${hit.rule}|${row.app}|${hit.at}`; const g = groups.get(key) ?? { kind, rule: hit.rule, app: row.app, at: hit.at, names: new Set(), pages: new Set(), combos: new Set(), value: hit.value }; g.names.add(hit.name); g.pages.add(`${row.set ? `[${row.set}] ` : ""}${row.path || "首頁"}`); g.combos.add(hit.combo); groups.set(key, g); }
   const some = (set, n) => [...set].slice(0, n).join("、") + (set.size > n ? ` 等 ${set.size} 處` : "");
   const lines = kind => [...groups.values()].filter(g => g.kind === kind).sort((a, b) => a.rule.localeCompare(b.rule) || a.app.localeCompare(b.app)).map(g => `- ${g.rule}｜${g.app}｜${some(g.names, 2)}｜${g.value}｜${g.combos.size === 4 ? "四種都有" : [...g.combos].join(" ")}｜${some(g.pages, 2)}｜\`${g.at}\``);
   const fail = lines("fail"), look = lines("look"), keep = lines("keep"), off = lines("off"), seen = lines("seen"), pages = rows.length - flows.length, done = pages - errors.length;

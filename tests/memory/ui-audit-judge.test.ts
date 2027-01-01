@@ -74,3 +74,18 @@ test("畫面總表：新的 App 或新的彈窗沒有驗收案例會擋，已經
   assert.match(surfaces.check({ ...record, missing: record.missing.filter((id: string) => id !== dropped) }).join("\n"), /新的畫面沒有驗收案例/);
   assert.match(surfaces.check(record, { ICONS: [...surfaces.appIds().ICONS, "brand_new"] }).join("\n"), /brand_new.*沒有驗收案例/);
 });
+
+test("一段普通的字也量讀不讀得到：低於 3 擋，3 到 4.5 列給人看；只有表情符號的不當字", () => {
+  assert.deepEqual(said({ plain: true, contrast: 2.1 }), ["fail 字太淡"]);
+  assert.deepEqual(said({ plain: true, contrast: 3.6 }), ["look 內文偏淡"]);
+  assert.deepEqual(said({ plain: true, contrast: 7 }), []);
+  assert.deepEqual(said({ text: "☕", contrast: 2.1 }).filter((x: string) => x.startsWith("fail")), []);
+});
+
+test("兩張底圖的 App 位置跟著圖走，列給人看；折行不同照擋，其他 App 一點都不能移", () => {
+  const { artShift } = load("../../scripts/qa/ui/pages.cjs"), hit = (value: string) => ({ rule: "深淺排版不同", value });
+  assert.equal(artShift("vocab", hit("外框 上邊 +12.3")), true);
+  assert.equal(artShift("vocab", hit("左右 +2.0；行數 +1.0")), false);
+  assert.equal(artShift("settings", hit("左右 +2.0")), false);
+  assert.equal(artShift("vocab", { rule: "排版偏", value: "左右 +2.0" }), false);
+});

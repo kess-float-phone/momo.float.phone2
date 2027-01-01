@@ -120,8 +120,7 @@
 .vb-app .page-header-right { display: flex; justify-content: flex-end; }
 .vb-app .page-back-btn { width: 44px; height: 44px; }
 .vb-app .page-header-content > .page-back-btn .lucide:not(.ui-back-icon) { translate: -5px; width: 26.5px; height: 26.5px; stroke-width: 1.1; }
-.vb-app .page-header-right > :first-child .lucide { translate: 9.6px; stroke-width: 1.2; }
-.vb-app .page-header-right > :last-child .lucide { translate: 1.6px; }
+.vb-app .page-header-right > :first-child .lucide { stroke-width: 1.2; }
 .vb-app button { color: inherit; border: 0; background: none; padding: 0; margin: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .vb-app :is(h2, p, ul, dl, dd) { margin: 0; padding: 0; font-weight: 400; }
 .vb-app .lucide { flex: none; stroke-width: 1.3; }
@@ -245,6 +244,9 @@
 .vb-app .vb-pill .lucide { stroke-width: 1.3; }
 .vb-app .vb-review .vb-pill { gap: 8.5px; font-size: calc(var(--vb-size-pill) * var(--app-text-scale, 1)); -webkit-text-stroke: var(--vb-heavy) currentColor; }
 .vb-app .vb-review .vb-pill { padding-inline: 11.5px; }
+.vb-app .vb-review .vb-pill.is-main { padding-inline-end: 14px; }
+/* 320 寬：五個字的按鈕收一點間隔才放得下；七格往兩邊撐滿，每格都有 44 */
+@media (max-width: 360px) { .vb-app .vb-review .vb-pill { gap: 5px; padding-inline: 6px; letter-spacing: .02em; } .vb-app .vb-boxes { margin-inline: -18px; } }
 .phone-shell .vb-app.vb-app .vb-progress h2 { -webkit-text-stroke: var(--vb-heavy-head, calc(var(--vb-heavy) * 1.3)) currentColor; }
 .vb-app :is(.vb-tabs button) { -webkit-text-stroke: calc(var(--vb-heavy) * .8) currentColor; }
 .vb-app :is(.page-title, .vb-count) { -webkit-text-stroke: calc(var(--vb-heavy) * .6) currentColor; }
@@ -254,7 +256,7 @@
 .vb-app .vb-pill:disabled { color: var(--vb-sub); background: transparent; border-color: var(--vb-line); cursor: default; }
 
 .vb-companion { justify-self: center; max-width: 100%; min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 8px; text-align: center; }
-.vb-app .vb-companion { padding-inline: 8px; }
+.vb-app .vb-companion { padding-inline: 8px 12px; }
 .vb-companion-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vb-companion-tail { flex: none; color: var(--vb-sub); }
 .vb-avatar { flex: none; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; background: var(--vb-face) center / cover; box-shadow: 0 0 0 1px var(--vb-pill-edge); font-size: var(--type-body); line-height: 1; }

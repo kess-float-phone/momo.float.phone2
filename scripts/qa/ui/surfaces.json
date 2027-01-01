@@ -328,7 +328,7 @@
   "components/phone-theme-app.tsx｜ContentDialog｜主題預設": "theme/主題預設",
   "components/phone-theme-app.tsx｜ConfirmDialog｜刪除主題預設？": "theme/主題預設/刪除夜色",
   "components/phone-theme-app.tsx｜ConfirmDialog｜恢復預設外觀？": "theme/恢復預設",
-  "components/phone-theme-app.tsx｜ContentDialog｜狀態列": "theme/狀態列",
+  "components/phone-theme-app.tsx｜ContentDialog｜狀態列": "theme/位置和系統狀態列",
   "components/widgets/widget-renderer.tsx｜ContentDialog｜修改空間暱稱": "home/下一頁/@OLD ORANGE",
   "components/widgets/widget-renderer.tsx｜ContentDialog｜編輯懸浮氣泡": "home/.*I ENJOY",
   "components/phone-resources-app.tsx｜PageShell｜資源": "resources/漫卷資源/加入咖啡廳",
@@ -344,9 +344,11 @@
   "components/memory/rescore-row.tsx｜ConfirmDialog｜重新評分舊記憶？": "resources/阿晴/更多/整理舊記憶/評分",
   "components/memory/embedding-api-row.tsx｜AuxApiPickerDialog｜向量 API": "resources/記憶庫/去設定",
   "components/desktop-shell.tsx｜ConfirmDialog｜移除這個元件？": "home/按住 設定/刪除元件",
-  "components/dwelling/dwelling-app.tsx｜dialog｜關閉": "home/many/開啟快捷操作",
-  "components/mascot/mascot-float.tsx｜dialog｜校準九宮格氣泡／關閉": "home/many/開啟快捷操作",
-  "components/quick-action-float.tsx｜dialog｜快捷操作": "home/many/開啟快捷操作"
+  "components/dwelling/dwelling-app.tsx｜dialog｜關閉": "home/floats/開啟快捷操作",
+  "components/mascot/mascot-float.tsx｜dialog｜校準九宮格氣泡／關閉": "home/floats/開啟快捷操作",
+  "components/quick-action-float.tsx｜dialog｜快捷操作": "home/floats/開啟快捷操作",
+  "components/settings/crash-notes-sheet.tsx｜BottomSheet｜上次當掉前停在哪": "settings/關於與宣告/上次當掉前停在哪",
+  "components/chat/chat-settings-panel.tsx｜RowMenu｜匯入狀態列／匯出狀態列": "chat/阿晴/更多/原生狀態列/自訂狀態列/狀態列 的選單"
  },
  "missing": [
   "components/phone-settings-app.tsx｜PageShell｜模型與 API",

@@ -1022,7 +1022,7 @@
 .wb-modal-hint {
   display: block;
   font-size: calc(var(--type-note) * var(--app-text-scale, 1));
-  color: rgba(255, 255, 255, 0.3);
+  color: rgba(255, 255, 255, 0.66);
   margin-top: 6px;
 }
 

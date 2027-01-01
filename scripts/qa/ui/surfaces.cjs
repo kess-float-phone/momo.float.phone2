@@ -75,11 +75,11 @@ const shows = (item, { app, seen }) => (item.apps.includes(app) || app === "home
 const off = item => CLOSED.test(item.file) || OFF_LIMITS.some(re => re.test(item.file));
 const load = () => JSON.parse(fs.readFileSync(FILE, "utf8"));
 
-/** 跑完全部驗收後記下來：每個畫面是哪一條路徑看到的。這次沒量到的 App 沿用上次的 */
+/** 跑完全部驗收後記下來：每個畫面是哪一條路徑看到的。這次沒走到那條路徑的沿用上次的（可以只跑新加的幾條） */
 function record(rows) {
-  const old = fs.existsSync(FILE) ? load() : { seen: {}, missing: [] }, apps = new Set(rows.map(r => r.app)), items = list(), seen = {}, used = new Set(), same = (item, r) => `${r.app}/${r.set}/${r.path}｜${item.tag}｜${item.titles}`;
+  const old = fs.existsSync(FILE) ? load() : { seen: {}, missing: [] }, ran = new Set(rows.map(r => [r.app, r.set, r.path].filter(Boolean).join("/"))), items = list(), seen = {}, used = new Set(), same = (item, r) => `${r.app}/${r.set}/${r.path}｜${item.tag}｜${item.titles}`;
   // 同一個 App 裡好幾個畫面同標題（「確認刪除？」）：一條路徑只能抵一個，不能打開一次就全部算看過
-  for (const item of items) { const row = rows.find(r => !r.error && r.seen && !used.has(same(item, r)) && shows(item, r)); if (row) used.add(same(item, row)); if (row) seen[item.id] = [row.app, row.set, row.path].filter(Boolean).join("/"); else if (old.seen[item.id] && !apps.has(old.seen[item.id].split("/")[0])) seen[item.id] = old.seen[item.id]; }
+  for (const item of items) { const row = rows.find(r => !r.error && r.seen && !used.has(same(item, r)) && shows(item, r)); if (row) used.add(same(item, row)); if (row) seen[item.id] = [row.app, row.set, row.path].filter(Boolean).join("/"); else if (old.seen[item.id] && !ran.has(old.seen[item.id])) seen[item.id] = old.seen[item.id]; }
   const missing = items.filter(item => !seen[item.id] && !off(item)).map(item => item.id);
   fs.writeFileSync(FILE, JSON.stringify({ seen, missing }, null, 1) + "\n");
 }
