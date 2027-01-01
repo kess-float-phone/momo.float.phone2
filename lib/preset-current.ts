@@ -5,9 +5,17 @@ import { createBuiltinPreset } from "./builtin-preset";
 import { adaptChatOutputRules, adaptFactoryTone } from "./chat-alive";
 import { adaptCheckPhoneFactoryText, collectCheckPhoneFactoryLines } from "./checkphone-factory-compat";
 import { BRAND_LINES } from "./preset-brand-lines";
-import { adaptPresetFactoryText } from "./preset-factory-compat";
+import { adaptPresetFactoryText, usesNovelAi } from "./preset-factory-compat";
 import { OLD_FACTORY_LINES } from "./preset-old-lines";
 import { swapWholeLines } from "./whole-line";
+
+/** 棲所以前寫「傢俱」：整行只差這個詞的才換 */
+let furnitureLines: Map<string, string> | null = null;
+function adaptFurnitureLines(text: string): string {
+  furnitureLines ??= new Map(createBuiltinPreset().prompts.flatMap(({ identifier, content }) => identifier.startsWith("dwelling_")
+    ? content.split("\n").filter(line => line.includes("家具")).map(line => [line.split("家具").join("傢俱"), line] as const) : []));
+  return text.split("\n").map(line => furnitureLines!.get(line) ?? line).join("\n");
+}
 
 let checkPhoneLines: ReturnType<typeof collectCheckPhoneFactoryLines> | null = null;
 const done = new Map<string, string>();
@@ -25,10 +33,12 @@ function swapOldLines(identifier: string, content: string): string {
 
 export function currentPresetText(identifier: string, content: string): string {
   if (!content) return content;
-  const key = `${identifier}\n${content}`;
+  // NovelAI 的發照片說明比較短，換了生圖服務要重組
+  const key = `${content.includes("參考圖") && usesNovelAi() ? "novelai:" : ""}${identifier}\n${content}`;
   const known = done.get(key);
   if (known !== undefined) return known;
   let text = swapOldLines(identifier, content.includes("\r") ? content.replace(/\r\n/g, "\n") : content);
+  if (identifier.startsWith("dwelling_")) text = adaptFurnitureLines(text);
   if (text.includes("<checkphone_")) {
     checkPhoneLines ??= collectCheckPhoneFactoryLines(createBuiltinPreset().prompts.map(prompt => prompt.content));
     text = adaptCheckPhoneFactoryText(text, checkPhoneLines);
