@@ -6219,7 +6219,7 @@ button.chat-call-heart > svg { right: auto; left: 6px; bottom: 8px; }
   flex-shrink: 0;
 }
 .compose-modal-title {
-  font-size: calc(var(--type-body) * var(--app-text-scale, 1));
+  font-size: calc(var(--text-dialog) * var(--app-text-scale, 1));
   font-weight: var(--float-weight, 400);
   color: var(--c-text-title);
 }

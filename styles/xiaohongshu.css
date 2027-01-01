@@ -1216,7 +1216,7 @@ html:not([data-float-theme="dark"][data-float-dark]) .xhs-app {
 
 .xhs-confirm-sheet {
   width: min(320px, 100%);
-  padding: 8px 22px 22px;
+  padding: 8px var(--dialog-pad) var(--dialog-pad);
   background: var(--c-panel);
   color: var(--c-text-title);
   border-radius: var(--ui-radius-panel);
@@ -1268,12 +1268,11 @@ html:not([data-float-theme="dark"][data-float-dark]) .xhs-app {
 .xhs-confirm-actions {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 10px;
+  gap: var(--dialog-actions);
   margin-top: 22px;
 }
 
 .xhs-confirm-actions button {
-  min-height: 42px;
   border-radius: 999px;
   background: var(--c-input);
   color: var(--c-text);

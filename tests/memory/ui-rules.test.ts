@@ -4,10 +4,10 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 
-type Rule = "偏心" | "玻璃" | "被吃掉" | "擠排";
+type Rule = "偏心" | "玻璃" | "被吃掉" | "擠排" | "按鈕大小" | "返回鍵" | "彈窗";
 type Found = Record<Rule, { line: number; selector: string }[]>;
 const rules = createRequire(import.meta.url)("../../scripts/qa/ui-rules.cjs") as {
-  crowdedRows(text: string): unknown[]; scanText(text: string, file?: string): Found; scanAll(): Record<Rule, Record<string, unknown[]>>;
+  crowdedRows(text: string): unknown[]; resizedButtonClass(text: string): unknown[]; ownBackIcon(text: string): unknown[]; scanText(text: string, file?: string): Found; scanAll(): Record<Rule, Record<string, unknown[]>>;
   compare(now: Record<string, Record<string, unknown[]>>, allowed: Record<string, Record<string, number>>): { more: string[]; less: string[] }; LIST_FILE: string;
 };
 const off = (css: string) => rules.scanText(css).偏心.length;
@@ -101,6 +101,16 @@ test("返回鍵都用同一個圖示：頁面自己放箭頭、自己改大小�
   assert.equal(css(".x .ui-back-icon { width: 34px; }"), 1);
   assert.equal(css(".x svg:not(.ui-back-icon) { width: 34px; }"), 0);
   assert.deepEqual(rules.scanAll().返回鍵, {});
+});
+
+test("彈窗的留白和標題大小只有一份：頁面再改要抓到，換圓角顏色放行", () => {
+  const css = (text: string) => rules.scanText(text).彈窗.length;
+  assert.equal(css(".x .modal-dialog { padding: 26px 22px; }"), 1);
+  assert.equal(css(".x .modal-dialog .modal-title { font-size: calc(18px * var(--app-text-scale, 1)); }"), 1);
+  assert.equal(css(".x .modal-footer { gap: 16px; }"), 1);
+  assert.equal(css(".x .modal-dialog { border-radius: 6px; padding: var(--dialog-pad); }"), 0);
+  assert.equal(css(":is(.modal-dialog, .y) .chip { padding: 2px 10px; }"), 0);
+  assert.deepEqual(rules.scanAll().彈窗, {});
 });
 
 test("刪工具套件前說清楚會一起刪掉幾個子工具", () => {

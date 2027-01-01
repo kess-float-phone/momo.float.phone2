@@ -1872,7 +1872,7 @@
 .cocreate-sheet {
   width: 100%;
   max-height: 100%;
-  padding: 16px 22px calc(var(--home-bar, 0px) + 12px);
+  padding: 16px var(--dialog-pad) calc(var(--home-bar, 0px) + 12px);
   overflow-y: auto;
   border-radius: 20px 20px 0 0;
   background: var(--cc-panel);
@@ -1947,7 +1947,7 @@
   max-width: 350px;
   max-height: 100%;
   min-height: 0;
-  padding: 22px 20px 18px;
+  padding: var(--dialog-pad);
   overflow-y: auto;
   border-radius: 16px;
   background: var(--cc-panel);

@@ -101,12 +101,22 @@ function ownBackIcon(text) {
 }
 const resizedBack = ({ selector, body }) => /\.ui-back-icon/.test(selector.replace(/:not\([^()]*\)/g, "")) && /(?:^|[;\s])(?:width|height|stroke-width|transform|translate|scale|margin[\w-]*|top|left)\s*:/.test(body);
 
+// 彈窗：留白、上下段距離、標題字級只寫在 tokens.css 的 --dialog-*、--text-dialog；頁面再改共用彈窗的這幾樣就算。通話畫面照它自己的
+function resizedDialog({ selector, body }) {
+  if (/data-call-art|\.call-/.test(selector)) return false;
+  const parts = selector.split(/,(?![^(]*\))/), last = parts.some(one => /\.modal-(?:dialog|title|footer)(?:[:.\[][^\s>]*)?$/.test(one.trim().replace(/:not\([^()]*\)/g, "")));
+  const title = parts.some(one => /\.modal-title(?![\w-])[^\s>]*$/.test(one.trim()));
+  const space = ["padding", "gap"].map(name => value(body, name)).filter(Boolean), size = title ? [value(body, "font-size"), value(body, "font")].filter(Boolean) : [];
+  return last && (space.some(v => !/^0$|var\(--dialog-/.test(v)) || size.some(v => !/--text-dialog\)|^inherit$/.test(v)));
+}
+
 function scanText(text, file = "", sizes = typeSizes()) {
-  const found = { 偏心: [], 玻璃: [], 被吃掉: [], 按鈕大小: [], 返回鍵: [] };
+  const found = { 偏心: [], 玻璃: [], 被吃掉: [], 按鈕大小: [], 返回鍵: [], 彈窗: [] };
   for (const rule of readRules(text)) {
     if (offCenter(rule, sizes)) found.偏心.push(rule);
     if (swallowed(rule)) found.被吃掉.push(rule);
     if (resizedButton(rule)) found.按鈕大小.push(rule);
+    if (file !== "styles/components.css" && resizedDialog(rule)) found.彈窗.push(rule);
     if (file !== "styles/components.css" && resizedBack(rule)) found.返回鍵.push(rule);
     if (GLASS_FILES.has(file) && ownGlass(rule)) found.玻璃.push(rule);
   }
@@ -117,7 +127,7 @@ function files(dir, end = ".css") {
     entry.isDirectory() ? files(`${dir}/${entry.name}`, end) : entry.name.endsWith(end) ? [`${dir}/${entry.name}`] : []);
 }
 function scanAll() {
-  const out = { 偏心: {}, 玻璃: {}, 被吃掉: {}, 擠排: {}, 按鈕大小: {}, 返回鍵: {} }, sizes = typeSizes();
+  const out = { 偏心: {}, 玻璃: {}, 被吃掉: {}, 擠排: {}, 按鈕大小: {}, 返回鍵: {}, 彈窗: {} }, sizes = typeSizes();
   for (const file of files("components", ".tsx").sort()) { const text = fs.readFileSync(path.join(ROOT, file), "utf8"), hits = crowdedRows(text), resized = resizedButtonClass(text); if (hits.length) out.擠排[file] = hits; if (resized.length) out.按鈕大小[file] = resized; const back = /checkphone|dwelling|components\/ui\/back-icon/.test(file) ? [] : ownBackIcon(text); if (back.length) out.返回鍵[file] = back; }
   for (const file of ["styles", "components", "app"].flatMap(dir => files(dir)).sort())
     for (const [rule, hits] of Object.entries(scanText(fs.readFileSync(path.join(ROOT, file), "utf8"), file, sizes))) if (hits.length) out[rule][file] = hits;

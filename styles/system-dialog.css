@@ -36,7 +36,6 @@
   --c-text-title: var(--sd-title);
   --c-text: var(--sd-text);
   --c-danger: var(--sd-danger);
-  padding: 20px;
   border: var(--sd-hair, 1px) solid var(--sd-rim) !important;
   border-radius: 22px;
   background: var(--sd-glass) !important;

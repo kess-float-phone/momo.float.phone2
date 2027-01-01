@@ -136,11 +136,11 @@
 .rh-fair :is(.rh-btn-primary,.rh-file-tile[data-selected],.rh-dest-tile:active) { border-color: var(--rh-link); background: var(--rh-selected); color: var(--rh-link); }
 .rh-fair .rh-dialog-overlay { background: rgb(19 27 21 / 32%); backdrop-filter: blur(6px); }
 .rh-fair .rh-dialog { background: var(--c-panel); border: 1px solid var(--rh-rim); border-radius: 21px; overflow: hidden; box-shadow: 0 16px 60px rgb(17 24 17 / 16%); }
-.rh-fair .rh-dialog .rh-titlebar { padding: 14px 14px 8px 20px; }
-.rh-fair .rh-titlebar-text { font-size: calc(var(--type-title) * var(--app-text-scale, 1)); letter-spacing: .05em; }
-.rh-fair .rh-dialog-body { padding: 14px 18px 20px; }
+.rh-fair .rh-dialog .rh-titlebar { padding: 14px 14px 8px var(--dialog-pad); }
+.rh-fair .rh-titlebar-text { font-size: calc(var(--text-dialog) * var(--app-text-scale, 1)); letter-spacing: .05em; }
+.rh-fair .rh-dialog-body { padding: 14px var(--dialog-pad) var(--dialog-pad); }
 .rh-fair .rh-dialog[role=dialog] > .rh-dialog-body { flex-direction: column; align-items: stretch; }
-.rh-fair .rh-dialog-footer { padding: 9px 12px 17px; gap: 6px; }
+.rh-fair .rh-dialog-footer { padding: 0 var(--dialog-pad) var(--dialog-pad); gap: var(--dialog-actions); }
 .rh-fair .rh-folder { border-radius: 0; border-width: 0 0 1px; border-color: var(--rh-line); min-height: 49px; }
 /* 資料夾多到要捲時，每一列還是照自己的內容高，不會被壓扁疊在一起 */
 .rh-fair .rh-folder-grid { grid-auto-rows: max-content; overflow: auto; }

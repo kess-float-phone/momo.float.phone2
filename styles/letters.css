@@ -182,7 +182,7 @@
 .letters-app .modal-overlay { background: rgb(70 66 72 / 14%); }
 :where([data-float-theme="dark"][data-float-dark="app"]) .letters-app .modal-overlay { background: rgb(6 11 20 / 14%); }
 :where([data-float-theme="dark"][data-float-dark="app"]) .letters-app .modal-dialog { border: var(--lt-hair) solid rgb(214 222 236 / 26%); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); }
-.letters-app .modal-dialog { padding: 26px 22px 20px; border-radius: 6px; box-shadow: 0 16px 40px -18px rgb(60 52 50 / 26%); }
+.letters-app .modal-dialog { border-radius: 6px; box-shadow: 0 16px 40px -18px rgb(60 52 50 / 26%); }
 .phone-shell .phone-app-pane .letters-app.letters-app .modal-dialog .modal-title { font-family: var(--lt-font); font-size: calc(var(--text-dialog) * var(--app-text-scale, 1)); font-weight: var(--float-weight, 400); letter-spacing: .06em; }
 .letters-app .modal-dialog .modal-body p { font-size: calc(var(--type-help) * var(--app-text-scale, 1)); color: var(--lt-soft); letter-spacing: .03em; }
 .letters-app .modal-dialog .modal-footer { align-items: center; margin-top: 6px; }

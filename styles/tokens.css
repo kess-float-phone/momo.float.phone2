@@ -250,6 +250,8 @@
   --ui-padding: 16px;
   /* 按得到的範圍一律撐到這麼大，不靠把按鈕畫大（styles/components.css 的「按得到的範圍」） */
   --tap: 44px;
+  /* 彈窗：四邊留白、上下段距離、底部按鈕距離，每個 App 都一樣；圓角和底色照各 App */
+  --dialog-pad: 20px;  --dialog-gap: 12px;  --dialog-actions: 10px;
   /* 標題列：返回鍵在每個 App 一樣大、一樣粗、離左邊一樣遠 */
   --head-pad: 8px;  --back-icon: 30px;  --back-stroke: 1.1;
   /* 按鈕只有兩種高度：大＝自己站一排的主要動作；小＝列裡、卡片頂、彈窗底部。按得到的範圍都是 --tap */
