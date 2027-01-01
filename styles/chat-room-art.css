@@ -347,7 +347,7 @@ html:root:root:root:root:where([data-float-theme="dark"]) .chat-room-wrapper[dat
 /* 名字用明體。使用者自己換過字體、設成全部黑體或調粗字重時不動。
  */
 body:has(.phone-shell:not([data-custom-font], [data-type-mode="sans"], [data-font-weight="700"])) .chat-room-wrapper[data-room-art] > .page-header {
-  & .chat-thread-name { font-family: var(--float-serif); font-weight: 400; -webkit-text-stroke: .38px currentColor; }
+  & .chat-thread-name { font-family: "Float Art Digits", var(--float-serif); font-weight: 400; -webkit-text-stroke: .38px currentColor; }
   /* 深色時其他頁標題都是細一級的那套：同一套字，筆畫描粗，看起來一樣重 */
   [data-float-theme="dark"] & .chat-thread-name { font-family: "Float Art Digits Light", "Float Serif Light TC", var(--float-serif); -webkit-text-stroke-width: .6px; }
 }
@@ -413,7 +413,7 @@ html:root:root .chat-room-wrapper[data-room-art] {
     & .chat-bubble-role-assistant:not(.chat-bubble-media, [data-media="audio"]) { max-width: calc(var(--room-width, 100vw) * .76 - var(--room-lead) - var(--room-face) - var(--room-face-gap)); }
     & .chat-bubble-role-user:not(.chat-bubble-media, [data-media="audio"]) { max-width: calc(var(--room-width, 100vw) * .7 - var(--room-trail)); }
     & .chat-msg-content-wrap:has(> [data-ui="bubble-user"]:not(.chat-bubble-media, [data-media="audio"], [data-media="meeting_invite"])) { max-width: 100%; }
-    & :is(span.chat-sys-msg, .chat-letter-note) { padding: 2.6px 10px; border-radius: 999px; font-size: calc(11px * var(--app-text-scale, 1)); }
+    & :is(span.chat-sys-msg, .chat-letter-note) { padding: calc(2.6px - var(--pill-ink-up, 0px)) 10px calc(2.6px + var(--pill-ink-up, 0px)); border-radius: 999px; font-size: calc(11px * var(--app-text-scale, 1)); }
   }
   & > .chat-input-bar .chat-input-actions svg { stroke-width: 1.5; }
 }
@@ -460,7 +460,7 @@ html:root:root:root:root .chat-room-wrapper[data-room-art].chat-viewport:not(.ma
 /* 日期：淡淡一層底，沒有框線和陰影；字跟時間、已讀同一種。淺色的天空亮，白字要深一點的底才讀得到 */
 html:root:root:root:root:not([data-float-theme="dark"]) .chat-room-wrapper[data-room-art=""] { --day-shade: 100%; --float-shade: 100%; }
 html:root:root:root:root:root .chat-room-wrapper[data-room-art] .chat-sys-msg.chat-day-stamp.chat-day-stamp {
-  padding: 2.6px 10px;
+  padding: calc(2.6px - var(--pill-ink-up, 0px)) 10px calc(2.6px + var(--pill-ink-up, 0px));
   border-radius: 999px;
   background: color-mix(in srgb, var(--room-shade) var(--day-shade, 45%), transparent);
   box-shadow: none;
@@ -497,7 +497,7 @@ body:has(.phone-shell[data-ui-motion="off"]) .chat-day-float > * { transition: n
 /* 沒換過字型：內文用黑體，時間和日期用細黑體 */
 html:root:root body:has(.phone-shell:not([data-custom-font], [data-type-mode="serif"], [data-font-weight="700"])) .chat-room-wrapper[data-room-art] {
   & > .page-header .chat-presence, & > .page-body :is(.chat-bubble-role-user, .chat-bubble-role-assistant) { font-family: var(--float-sans); font-weight: 400; }
-  & > .page-body :is(.chat-msg-time-line, .chat-sys-msg) { font-family: var(--float-art-sans-light); font-weight: 400; }
+  & > .page-body :is(.chat-msg-time-line, .chat-sys-msg) { font-family: var(--float-art-sans-light); font-weight: 400; --pill-ink-up: 1.1px; /* 這套細黑體的字偏低，膠囊裡往上收一點 */ }
   /* iPhone 的內文是 Manrope 搭系統的蘋方：基線照前者排，中文筆畫會低一點點（實機截圖上留 34～35、下留 33，3 倍圖）。
      只補 iPhone 的預設字型；換過字型的、其他裝置不動 */
   @supports (-webkit-touch-callout: none) { & > .page-body { --ink-up: .33px; } }

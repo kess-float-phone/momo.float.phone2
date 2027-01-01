@@ -237,6 +237,8 @@ html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:has(> .p
 
 /* 明體給標題、項目名、按鈕；說明、狀態、日期是細黑體。粗細做在字型裡，不另外加粗 */
 .phone-shell[data-home-glass] .phone-app-pane { --float-heading: var(--float-art-serif); --float-body: var(--float-art-sans-light); }
+/* 桌面自己開的彈窗掛在頁面外面：標題照快捷操作用同一套明體（壓在桌布上，用一般粗的） */
+.phone-shell[data-app=""] > .modal-overlay { --float-heading: var(--float-art-serif-regular); }
 
 /* 深字用細明體太細，換一般明體（字寬一樣） */
 html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:has(> .phone-wallpaper:not([data-custom])) .phone-app-pane { --float-art-serif: var(--float-art-serif-regular); --float-heading: var(--float-art-serif-regular); }
