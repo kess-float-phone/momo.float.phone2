@@ -59,6 +59,8 @@ function factsIn(clause: string, sentence: string, people: readonly string[]): F
     const drug = ill.length || things.length ? null : /(?:長期|每天|天天|固定|一直|定期)[^，。；！？\n]{0,4}(?:吃|服用?|用|打)([^，。；！？\n]{0,8}(?:藥|胰島素|針))/.exec(clause);
     return [...things, ...ill, ...(drug ? [{ item: "長期用藥", said: /(?:長期|每天|天天|固定|一直|定期)[^，。；！？\n]{0,4}(?:吃|服用?|用|打)[^，。；！？\n]{0,8}(?:藥|胰島素|針)/ }] : [])];
 }
+/** 寫到後來好了、不會過敏 */
+export const saysBetter = (text: string): boolean => /不過敏/.test(text) || (DENIES.test(text) && !/不能|不可|不行/.test(text));
 /** 一整段裡寫到的那幾樣，一小句一小句認 */
 export const safetyThings = (text: string): string[] => [...new Set(text.split(/[，。；！？\n]/).flatMap(clause => factsIn(clause, clause, []).map(fact => fact.item)))];
 /** 這一小句記到了哪些東西的名稱 */

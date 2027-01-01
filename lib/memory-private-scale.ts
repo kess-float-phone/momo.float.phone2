@@ -1,6 +1,6 @@
 // lib/memory-private-scale.ts — 常駐記憶和想起的記憶裡明顯屬於兩個人私下親密的內容：群聊、在場這種有別人的場合不帶。
 // 送出前用字判斷，不改存著的、不打 API。過敏、不要提的照帶。
-import { safetyItems } from "./core-safety";
+import { safetyItems, saysBetter } from "./core-safety";
 import { isBox } from "./memory-boxes";
 import { currentContent } from "./memory-how-known";
 import { keepFaded } from "./memory-lifelike";
@@ -33,10 +33,13 @@ function shareable(sentence: string, plan: boolean, whole = false): string {
     }).filter((clause, i, all) => clause !== ABOUT || all.indexOf(clause) === i);
     // 過敏、身體狀況照整句認：東西和「過敏」常分在兩小句，或寫在親密的那一小句裡。留下的少了哪一樣就補上哪一樣
     const kept = new Set(safetyItems(left.join("，"), [])), missing = safetyItems(sentence, []).filter(item => !kept.has(item));
-    if (missing.length) left.push(`${SAFETY}${missing.join("、")}`);
+    if (missing.length) {
+        const who = (/[她他我](?=[^她他我]*過敏)/.exec(sentence) ?? /[她他我]/.exec(sentence))?.[0] ?? "";
+        left.push(saysBetter(sentence) ? `${who}${missing.join("、")}過敏的事後來有變，照比較新的說法` : `${who}${SAFETY}${missing.join("、")}`);
+    }
     return left.length ? left.join("，") + end : "";
 }
-const ABOUT = "兩個人私下的事", SAFETY = "過敏、身體上要注意的：";
+const ABOUT = "兩個人私下的事", SAFETY = "要注意的過敏、身體狀況：";
 
 /** 一段裡只拿掉親密的，開頭的【區塊名】照留；整段都是就回空的。whole：整段都是私下的（模型標的） */
 export function withoutIntimate(text: string, whole = false, plan = false): string {
