@@ -154,7 +154,7 @@ async function work(jobs, base, file) {
       if (job.flow !== undefined) { shape = job.shape; try { await start(""); await FLOWS[job.flow].run(hands); } catch (error) { if (process.env.UI_AUDIT_SHOTS) await snap(path.join(process.env.UI_AUDIT_SHOTS, `操作失敗-${job.path.replace(/[/\s]/g, "_")}.jpg`)).catch(() => {}); throw error; } finally { shape = [390, "light"]; } set = undefined; results.push(row); fs.writeFileSync(file, JSON.stringify(results)); continue; }
       const missing = await open(job); if (missing) { row.error = missing; results.push(row); continue; }
       row.seen = await page.evaluate(() => window.__ui.surfaces());
-      if (flag("map")) { results.push(row); fs.writeFileSync(file, JSON.stringify(results)); continue; } // 只對路徑走不走得到、看到哪些畫面，不量
+      if (flag("map")) { if (process.env.UI_AUDIT_SHOTS) for (const scheme of ["light", "dark"]) { await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" }); await page.waitForTimeout(500); await snap(path.join(process.env.UI_AUDIT_SHOTS, `${job.app}-${job.set || "一般"}-${job.path.replace(/[/\s]/g, "_") || "首頁"}-390${scheme[0]}.jpg`)); } results.push(row); fs.writeFileSync(file, JSON.stringify(results)); continue; } // 只對路徑走不走得到、看到哪些畫面，不量
       for (const [width, scheme] of COMBOS) {
         await size(width); await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" }); await page.waitForTimeout(220);
         const combo = `${width}${scheme === "dark" ? "深" : "淺"}`, seen = new Set();

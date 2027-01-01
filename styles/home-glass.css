@@ -354,7 +354,7 @@ html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:has(> .p
   .settings-inner [data-wb-group] > span.menu-desc { margin-inline-start: 12px; }
   .settings-inner p.menu-group-desc.mx-2 { margin-inline: 8px; }
   .settings-inner [data-wb-book][data-off] { opacity: 1 !important; > * { opacity: .9; } }
-  .settings-inner button.menu-desc::before { inset: 5px -8px; }
+  .settings-inner button.menu-desc { width: calc(100% - 16px); &::before { inset: 5px -8px; } } /* 幾乎一整行的字，底跟卡片一樣寬，不要差一小截 */
   .settings-inner .items-center > h2.ts-20::before { inset-inline-end: -2px; }
   .settings-inner .ui-empty-compact { margin-inline: auto; }
   .settings-inner .settings-note.settings-note.settings-note { width: auto; padding-inline: 8px; &::before { inset: -7px 0; border-radius: 22px; } }
