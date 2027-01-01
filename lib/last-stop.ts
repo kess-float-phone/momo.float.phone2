@@ -26,7 +26,7 @@ export function noteStep(act: string): void {
   if (!trail) return;
   const last = trail.steps.at(-1), at = Date.now();
   if (last?.app === app && last.act === act) {
-    // 捲動、打字會一直來：一秒最多寫一次
+    // 滑動、打字會一直來：一秒最多寫一次
     if (at - last.at < 1000) return;
     last.at = at;
   } else trail.steps = [...trail.steps, { at, app, act }].slice(-MAX_STEPS);
@@ -61,7 +61,8 @@ export function startLastStop(): void {
   window.addEventListener("pageshow", () => setOpen(document.visibilityState !== "hidden"));
   const on = (type: string, act: string) => document.addEventListener(type, () => noteStep(act), { capture: true, passive: true });
   on("click", "點了一下");
-  on("scroll", "捲動");
+  // 用手指的動作認，不聽 scroll：程式自己捲的不算她做的
+  on("touchmove", "滑動");
   on("input", "輸入");
 }
 
