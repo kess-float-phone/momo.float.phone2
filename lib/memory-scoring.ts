@@ -5,7 +5,7 @@
 import { isAct, type Act } from "./memory-state";
 import { isHowKnown, mergeHowKnown } from "./memory-how-known";
 import type { MemoryCategory, MemoryEntry } from "./memory-types";
-import { memoryEventIso } from "./memory-event-time";
+import { memoryEventIso, memoryEventTime } from "./memory-event-time";
 import { isMemoryCategory } from "./memory-types";
 import type { LinkMap } from "./memory-links";
 import { saysDifferentThing } from "./memory-same-thing";
@@ -216,6 +216,15 @@ export function spreadLinkedMemories(
     return [...seeds, ...extra, ...ordered.slice(seedCount).filter(entry => !extraIds.has(entry.id))];
 }
 
+/**
+ * 分數一樣時誰先：重要的、事情比較近的、最後看編號。後面每一步都是穩定排序，先排成這樣，讀出來的順序就不會影響結果。
+ */
+export function byWorth(entries: readonly MemoryEntry[]): MemoryEntry[] {
+    return entries.map(entry => ({ entry, at: memoryEventTime(entry) || 0 }))
+        .sort((a, b) => b.entry.importance - a.entry.importance || b.at - a.at || (a.entry.id < b.entry.id ? -1 : a.entry.id > b.entry.id ? 1 : 0))
+        .map(item => item.entry);
+}
+
 export type RankOptions = {
     queryEmbedding?: number[] | null;
     /** 最近幾則聊天原文，用來比對關鍵字（人名、地名） */
@@ -266,7 +275,8 @@ export function linkedExtraCount(limit: number, guaranteedCount = 0): number {
  * 點名必到（guaranteed）先保留名額；接著說的盒（floors）分數至少墊到下限，仍跟其他記憶一起排。
  * 同一分類最多佔一半名額，避免某一類洗版；名額沒用完時再依序補滿。
  */
-export function rankLongTermMemories(entries: MemoryEntry[], options: RankOptions): MemoryEntry[] {
+export function rankLongTermMemories(given: MemoryEntry[], options: RankOptions): MemoryEntry[] {
+    const entries = byWorth(given);
     const { queryText, now, limit, tokenBudget, estimateTokens, recall, links, linkWeights, rng, boosts, floors } = options;
     const routes = options.queryRoutes?.filter(route => route.embedding.length > 0) ?? [];
     const queryEmbedding = options.queryEmbedding ?? (routes.length ? routes[0].embedding : null);
@@ -754,7 +764,7 @@ export function pickRelatedForSummary(
 ): MemoryEntry[] {
     const { now, queryEmbedding, recall } = options;
     const limit = options.limit ?? 12;
-    const pool = existing.filter(entry => entry.type === "long_term" && entry.content.trim());
+    const pool = byWorth(existing.filter(entry => entry.type === "long_term" && entry.content.trim()));
     const picked: MemoryEntry[] = [];
     const ids = new Set<string>();
     const add = (entry: MemoryEntry) => {
