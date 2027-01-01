@@ -7,7 +7,7 @@ import path from "node:path";
 import { JOBS, verdict } from "./final.mjs";
 import { gaps, problemsOf, runPart, share, testFiles } from "./tests.mjs";
 import { compare as compareArch } from "./arch.mjs";
-import { agreed, clashes, compare, leaks, siteGaps } from "./prompts.mjs";
+import { agreed, bansIn, clashes, compare, leaks, senders, siteGaps } from "./prompts.mjs";
 import { FORM, LINES, WHY, approval, changedFiles, fingerprint, git, judge, missingLines, needsReview, onlyShrinks, readReview } from "./review.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "../../..");
@@ -97,16 +97,31 @@ test("提示詞情境：別人的私聊漏出來、改口沒帶到、群裡混�
   assert.equal(siteGaps(files, "lib/a.ts  沒測：試連線", []).untested.length, 1);
 });
 
+test("「以下一律禁止：」底下的條目也是禁令；一般清單不算", () => {
+  const text = "文風\n\n以下一律禁止：\n- 油膩樣板：土味情話。\n- 極端的深情話\n\n可以寫：\n- 天氣";
+  assert.deepEqual([...bansIn(text)], ["以下一律禁止：", "油膩樣板：土味情話", "極端的深情話"]);
+  const one = content => [{ group: "私聊", name: "打字", calls: [[{ role: "system", content }]] }];
+  assert.equal(compare(one(text), one(text.replace("- 極端的深情話\n", ""))).block.length, 1); assert.equal(compare(one(text), one(text.replace("- 天氣", "- 晚餐"))).block.length, 0);
+});
+
+test("字串裡的 image/* 和網址不是註解：後面的程式照樣查得到", () => {
+  const pick = 'export const A = () => <><input accept="image/*" /><p>看 https://a.b // 這不是註解</p></>;\n', send = "export const go = () => simpleLLMCall(1);\n", end = "/* 說明 setInterval( */ // simpleLLMCall(\n";
+  assert.deepEqual(senders({ "lib/a.tsx": pick + send + end, "lib/b.ts": end }), ["lib/a.tsx"]);
+  const base = { "lib/a.tsx": pick + end }, hit = more => compareArch(base, { "lib/a.tsx": pick + more + end }).block.length;
+  assert.equal(hit('const db = new Dexie("x");\n'), 1); assert.equal(hit("// new Dexie(\n"), 0); assert.equal(compareArch({ "lib/a.ts": 'const t = "image/*"; setInterval(x, 1); /* */\n' }, { "lib/a.ts": "setInterval(x, 1);\n" }).block.length, 0);
+});
+
 test("哪些要覆核：改答案、刪測試、快照、驗收程式、流程要；只新增、只補匯入、清單變少不用", () => {
   const f = (file, status = "M", more = {}) => needsReview({ path: file, status, ...more });
   assert.equal(f("lib/a.ts"), null); assert.equal(f("docs/evan-progress.md"), null);
-  assert.equal(f("tests/memory/new.test.ts", "A", { added: ["test('x')"] }), null);
-  assert.equal(f("tests/memory/a.test.ts", "M", { added: ["test('x', () => {});"] }), null);
-  assert.equal(f("tests/memory/a.test.ts", "M", { removed: ['import { a } from "./x";'], added: ['import { a, b } from "./x";'] }), null);
-  assert.ok(f("tests/memory/a.test.ts", "M", { removed: ['import { a } from "./x";'], added: ['import { b } from "./x";'] }));
-  assert.ok(f("tests/memory/a.test.ts", "M", { removed: ["assert.equal(a, 1)"], added: ["assert.equal(a, 2)"] }));
-  assert.ok(f("tests/memory/a.test.ts", "D")); assert.ok(f("tests/memory/fixtures/a.json", "M", { removed: ["1"], added: ["2"] }));
-  for (const line of ["test.skip('x')", "test('x', { skip: true }, ", "  return;", "process.exit(0)"]) assert.ok(f("tests/memory/a.test.ts", "M", { added: [line] }), line);
+  assert.equal(f("tests/memory/new.test.ts", "A", { after: "test('x', () => {});" }), null); assert.ok(f("tests/memory/new.test.ts", "A", { after: "test.skip('x', () => {});" }));
+  assert.ok(f("tests/memory/a.test.ts", "D")); assert.ok(f("tests/memory/fixtures/a.json", "M", { before: "[1]", after: "[1,2]", added: ["2"] }), "快照、對照表有動就要看");
+  const old = 'import { a } from "./x";\ntest("一", () => {\n  const v = a();\n  assert.equal(v, 1);\n  assert.ok(v);\n});\n', edit = (from, to) => f("tests/memory/a.test.ts", "M", { before: old, after: old.replace(from, to) });
+  for (const [from, to] of [[/$/, '\ntest("二", () => { assert.ok(1); });'], ["{ a }", "{ a, b }"], ["  assert.ok(v);", "  assert.ok(v);\n  assert.ok(v > 0);"], ["test(", "// 說明\ntest("], [/$/, "\nconst tool = () => 1;"]]) assert.equal(edit(from, to), null, to);
+  for (const [from, to] of [["v, 1", "v, 2"], ["{ a }", "{ b }"], ["  assert.ok(v);\n", ""], ["  assert.equal(v, 1);", "  /*\n  assert.equal(v, 1);\n  */"], ["  assert.equal(v, 1);", "  // assert.equal(v, 1);"],
+    ["  assert.equal(v, 1);", "  if (false) {\n  assert.equal(v, 1);\n  }"], ["  const v", "  if (a) return;\n  const v"], ["  const v", "  return;\n  const v"], ["() =>", "{ skip: true }, () =>"], ['test("一"', 'test.skip("一"'],
+    ["test(", 'onTaipeiDevice("一");\ntest('], ["test(", 'process.env.TZ = "Asia/Taipei";\ntest('], ["test(", "const z = (process.env.TZ = 'UTC');\ntest("], ["test(", 'import "./helpers/quiet";\ntest('], ["test(", "if (false) test("], [/$/, "\nprocess.exit(0);"]]) assert.ok(edit(from, to), to);
+  const sites = added => f("scripts/qa/prompt-sites.txt", "M", { added: [added] }); assert.equal(sites("lib/a.ts 私聊・打字"), null); assert.ok(sites("lib/a.ts 沒測：之後補"));
   assert.ok(f(".github/workflows/new.yml", "A", { added: ["x"] })); assert.ok(f("scripts/qa/gate/final.mjs", "M", { added: ["x"] })); assert.ok(f("next.config.mjs", "M", { added: ["x"] }));
   assert.ok(needsReview({ path: "docs/a.test.ts", from: "tests/a.test.ts", status: "R" }), "搬出測試資料夾也算");
   const list = (before, after) => f("scripts/qa/ui-rules-allowlist.json", "M", { before: JSON.stringify(before), after: JSON.stringify(after), removed: ["x"] });

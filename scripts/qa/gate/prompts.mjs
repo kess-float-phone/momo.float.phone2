@@ -5,6 +5,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { uncomment } from "./code.mjs";
 
 export const BAN = /禁止|不要|不得|嚴禁|不准|絕不|不可(?!思議|能)/;
 const textOf = content => typeof content === "string" ? content : (content ?? []).map(part => part.text ?? "").join("");
@@ -13,6 +14,17 @@ const full = entry => entry.calls.flat().map(m => textOf(m.content)).join("\n").
 /** 拆成一句一句：前面的項目符號、編號、粗體不算 */
 export const sentences = text => text.split(/[。！？；\n]/).map(tidy).filter(Boolean);
 export const tidy = text => text.replace(/\*\*|`/g, "").replace(/^[\s\-–•・>#*]+|^\s*(?:\d+|[一二三四五六七八九十]+)[.、)）]\s*/g, "").trim();
+/** 所有禁令：句子自己寫了禁止的，和「以下一律禁止：」底下逐條列的 */
+export function bansIn(text) {
+  const out = new Set(sentences(text).filter(one => BAN.test(one)));
+  let under = false;
+  for (const line of text.split("\n")) {
+    const item = /^\s*(?:[-–•・*]|(?:\d+|[一二三四五六七八九十]+)[.、)）])\s*\S/.test(line), head = tidy(line);
+    if (item && under) for (const one of sentences(line)) out.add(one);
+    if (/[：:]$/.test(head) && (!item || !under)) under = BAN.test(head); else if (!item && head) under = false;
+  }
+  return out;
+}
 const counts = list => list.reduce((map, one) => map.set(one, (map.get(one) ?? 0) + 1), new Map());
 
 /** 一邊說禁止、另一邊叫他做同一件事（只提醒：要人看過才知道是不是真的打架） */
@@ -58,13 +70,14 @@ export function compare(before, now, okay = []) {
     for (const text of clashes([...B.keys()])) if (!known.has(text)) out.clash.push(`${name}：${text}`);
     if (a.length !== b.length) out.size.push([name, a.length, b.length]);
   }
-  for (const [text, where] of out.lost) if (BAN.test(text) && !ok.has(text)) out.block.push(`少了禁令：「${text}」（${where.length} 個入口：${where.slice(0, 4).join("、")}${where.length > 4 ? "…" : ""}）`);
+  const bans = new Set(before.flatMap(one => [...bansIn(full(one))]));
+  for (const [text, where] of out.lost) if (bans.has(text) && !ok.has(text)) out.block.push(`少了禁令：「${text}」（${where.length} 個入口：${where.slice(0, 4).join("、")}${where.length > 4 ? "…" : ""}）。換句話說、加嚴也算少了原本那句，同意過的記進 docs/decisions.md`);
   return out;
 }
 
 /** 有送模型的檔案；每一個都要在入口清單或例外裡，才不會加了新功能卻沒人檢查 */
 const SEND = /\b(?:fetchLlmPayload|simpleLLMCall|sendLLM\w*Request|callLLM|callGlobalLLM|requestQaCompletion|generate(?:Group)?(?:Offline)?(?:Native)?(?:Raw)?(?:Chat)?Completion)\(/;
-export const senders = files => Object.entries(files).filter(([, text]) => SEND.test(text.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, ""))).map(([file]) => file).sort();
+export const senders = files => Object.entries(files).filter(([file, text]) => SEND.test(text) && SEND.test(uncomment(file, text))).map(([file]) => file).sort();
 export function siteGaps(files, list, entries) {
   const known = new Map(list.split("\n").map(line => line.trim()).filter(line => line && !line.startsWith("#")).map(line => [line.split(/\s+/)[0], line.replace(/^\S+\s*/, "")]));
   const now = senders(files), have = new Set(entries), untested = [...known].filter(([, by]) => by.startsWith("沒測："));

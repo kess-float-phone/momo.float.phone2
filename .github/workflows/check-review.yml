@@ -20,6 +20,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { ref: main, fetch-depth: 0 }
+      - uses: ./.github/actions/setup
       - run: node scripts/qa/gate/review.mjs
         env:
           GH_TOKEN: ${{ github.token }}

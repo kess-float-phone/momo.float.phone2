@@ -7,6 +7,7 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
+import { onlyAddsTests } from "./code.mjs";
 
 /** 倉庫是公開的，誰都能留言；只認這兩個帳號寫的 */
 export const ACCOUNTS = ["kess-float-phone", "Evan-ClaudeDuet"];
@@ -29,11 +30,6 @@ export function missingLines(body, need) {
 
 const isTest = file => /^tests\//.test(file) || /^scripts\/qa\/prompt-(?:health|scenes|sites|dump)/.test(file) || /^scripts\/qa\/(?:memory-exam\.test|memory-sim)\.ts$/.test(file);
 const isCheck = file => /^(?:scripts\/qa\/|scripts\/check-|\.github\/|tsconfig[^/]*\.json$|next\.config\.)/.test(file);
-const IMPORT = /^\s*import\b[^"']*["']([^"']+)["']/;
-const names = line => line.match(/[\w$]+/g) ?? [];
-/** 加進去就會讓測試少跑的寫法 */
-const WEAKENS = /\b(?:test|it|describe)\.(?:skip|todo|only)\b|\b(?:skip|todo|only)\s*:\s*(?:true|["'`])|\bt\.(?:skip|todo)\(|process\.exit\(|^\s*return;/;
-
 /** 清單只變少（改掉舊的）不算降低標準 */
 export function onlyShrinks(before, after) {
   if (typeof before === "number" && typeof after === "number") return after <= before;
@@ -57,13 +53,10 @@ export function needsReview({ path, from = path, status, removed = [], added = [
     if (/-allowlist\.json$/.test(path) && status === "M") { try { if (onlyShrinks(JSON.parse(before), JSON.parse(after))) return null; } catch { /* 讀不懂就要看 */ } return "放寬了例外清單"; }
     return path.startsWith(".github/") ? "改了 GitHub 流程" : "改了驗收程式";
   }
-  if (added.some(line => WEAKENS.test(line))) return "加了會跳過測試的寫法";
-  if (status === "A") return null;
-  const lost = removed.filter(line => line.trim()).filter(line => {
-    const from = line.match(IMPORT)?.[1];
-    return !from || !added.some(next => next.match(IMPORT)?.[1] === from && names(line).every(name => names(next).includes(name)));
-  });
-  return lost.length ? "改了既有的答案" : null;
+  const code = /\.[cm]?tsx?$/.test(path);
+  if (status === "A") return code && /\b(?:test|it|describe)\.(?:skip|todo|only)\b|\b(?:skip|todo|only)\s*:\s*(?:true|["'`])|\bt\.(?:skip|todo)\(|process\.exit\(/.test(after) ? "加了會跳過測試的寫法" : null;
+  if (/prompt-sites\.txt$/.test(path) && !removed.some(line => line.trim()) && !added.some(line => line.includes("沒測"))) return null;
+  return code && onlyAddsTests(path, before, after) ? null : "動到既有的測試或答案";
 }
 
 const SESSION = /\bsession_\w+/g;

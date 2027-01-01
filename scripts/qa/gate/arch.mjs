@@ -4,6 +4,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { uncomment } from "./code.mjs";
 
 /** only：只看哪裡；not：共用的那一份自己 */
 export const RULES = [
@@ -16,12 +17,13 @@ export const RULES = [
   { name: "直接寫 localStorage", use: "用 lib/kv-db.ts 的 kvSet，才會進備份", re: /\blocalStorage\.setItem\(/g },
   { name: "自己做彈窗", use: "用 components/ui/modal.tsx", re: /\brole="(?:dialog|alertdialog)"/g, only: /^(?:components|app)\//, not: /^components\/ui\// },
 ];
-const plain = text => text.replace(/\/\*[\s\S]*?\*\/|(^|\s)\/\/[^\n]*/g, hit => hit.replace(/[^\n]/g, " "));
+/** 先看整份有沒有，有才花時間拿掉註解 */
+const done = new Map(), plain = (file, text) => { const key = `${file}\0${text}`; if (!done.has(key)) done.set(key, uncomment(file, text)); return done.get(key); };
 
 /** 規則 → 檔案 → 第幾行 */
 export function scan(files) {
   return Object.fromEntries(RULES.map(rule => [rule.name, Object.fromEntries(Object.entries(files).filter(([file]) => (!rule.only || rule.only.test(file)) && !rule.not?.test(file))
-    .map(([file, text]) => { const code = plain(text); return [file, [...code.matchAll(rule.re)].map(m => code.slice(0, m.index).split("\n").length)]; }).filter(([, lines]) => lines.length))]));
+    .map(([file, text]) => { if (text.search(rule.re) < 0) return [file, []]; const code = plain(file, text); return [file, [...code.matchAll(rule.re)].map(m => code.slice(0, m.index).split("\n").length)]; }).filter(([, lines]) => lines.length))]));
 }
 export function compare(before, now) {
   const old = scan(before), fresh = scan(now), block = [], remind = [], sum = all => Object.values(all).reduce((n, lines) => n + lines.length, 0);
