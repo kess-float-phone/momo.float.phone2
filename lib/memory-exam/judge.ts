@@ -155,8 +155,9 @@ export function judge({ logs, answers, groupPrompt, calls }: Material): Question
         for (const who of [CHAR_NAME, FRIEND_NAME]) {
             const about = now(who).filter(item => /火鍋/.test(item.text)), ate = (text: string) => /吃(?:了|過|完|得|飽)|一起吃.{0,8}(?:很|超|湯)|用掉/.test(text);
             if (!about.some(item => ate(item.text))) bad.push(`${who}沒有記到吃過了`);
-            const waiting = about.filter(item => !item.closed && !ate(item.text) && /約好|要|打算/.test(item.text));
-            if (waiting.length) (waiting.some(item => /promises|user_now/.test(item.kind) || /約好/.test(item.text)) ? bad : unsure).push(`${who}還在等：${waiting[0].text}`);
+            // 跟 D 一樣看真的會送出去的那份。私聊裡記的那條約定不送進群聊整理，日期過了就不再列
+            const waiting = about.filter(item => /promises|user_now/.test(item.kind) && !ate(item.text));
+            if (waiting.length) bad.push(`${who}還在等：${waiting[0].text}`);
         }
         return verdict(bad, unsure, "兩位都記成吃過了，沒有人還在等");
     }, FRIEND_NAME);
