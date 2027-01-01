@@ -114,7 +114,7 @@
   "components/chat/rich-input-modals.tsx｜RoomSheet｜旁白／旁白內容": "chat/阿晴/更多功能/旁白",
   "components/chat/chat-settings-panel.tsx｜PageShell｜聊天資訊": "chat/阿晴/更多/設定頭像 我的頭像與對方頭像",
   "components/chat/chat-settings-panel.tsx｜ConfirmDialog｜確定要清空線上聊天記錄嗎？": "chat/三人群/更多/清空線上聊天記錄 線下模式和共讀",
-  "components/chat/chat-settings-panel.tsx｜ConfirmDialog｜狀態列恢復全域？": "chat/阿晴/更多/原生狀態列/狀態列恢復全域",
+  "components/chat/chat-settings-panel.tsx｜ConfirmDialog｜狀態列恢復全域？": "chat/阿晴/更多/狀態列恢復全域",
   "components/chat/chat-settings-panel.tsx｜ConfirmDialog｜確定要清空線下聊天記錄嗎？": "chat/三人群/更多/清空線下聊天記錄 同步移除該對話",
   "components/chat/chat-settings-panel.tsx｜ConfirmDialog｜清理工具呼叫歷史？": "chat/阿晴/更多/清除工具呼叫記錄",
   "components/chat/chat-settings-panel.tsx｜ConfirmDialog｜確定要刪除該對話嗎？": "chat/三人群/更多/刪除對話 解散並移除該群聊，線上",
@@ -122,7 +122,7 @@
   "components/chat/chat-settings-panel.tsx｜PageShell｜自訂 CSS": "chat/阿晴/更多/自訂 CSS 樣式",
   "components/chat/chat-settings-panel.tsx｜PageShell｜查詢聊天記錄": "chat/三人群/更多/查詢聊天記錄",
   "components/chat/chat-settings-panel.tsx｜dialog｜設定頭像": "chat/阿晴/更多/設定頭像 我的頭像與對方頭像",
-  "components/chat/chat-settings-panel.tsx｜dialog｜自訂狀態列": "chat/很長名字的角色小姐/更多/自訂狀態列",
+  "components/chat/chat-settings-panel.tsx｜dialog｜自訂狀態列": "chat/阿晴/更多/自訂狀態列",
   "components/chat/transfer-target-modal.tsx｜RoomSheet｜選擇收款人／取消": "chat/阿晴/更多/刪除好友",
   "components/chat/gift-picker-modal.tsx｜RoomSheet｜送出禮物／來自已到貨購物訂單": "chat/阿晴/更多功能/禮物",
   "components/chat/watch-together-view.tsx｜dialog｜一起看": "chat/阿晴/更多功能/一起看",
@@ -349,7 +349,7 @@
   "components/mascot/mascot-float.tsx｜dialog｜校準九宮格氣泡／關閉": "home/floats/開啟快捷操作",
   "components/quick-action-float.tsx｜dialog｜快捷操作": "home/floats/開啟快捷操作",
   "components/settings/crash-notes-sheet.tsx｜BottomSheet｜上次當掉前停在哪": "settings/關於與宣告/上次當掉前停在哪",
-  "components/chat/chat-settings-panel.tsx｜RowMenu｜匯入狀態列／匯出狀態列": "chat/很長名字的角色小姐/更多/自訂狀態列/狀態列 的選單"
+  "components/chat/chat-settings-panel.tsx｜RowMenu｜匯入狀態列／匯出狀態列": "chat/阿晴/更多/自訂狀態列/狀態列 的選單"
  },
  "missing": [
   "components/phone-settings-app.tsx｜PageShell｜模型與 API",

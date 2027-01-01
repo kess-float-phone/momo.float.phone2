@@ -146,7 +146,7 @@
   cursor: pointer;
 }
 .fcs-chip { min-height: 44px; color: var(--fcs-on-cloud); font-size: calc(var(--type-body) * var(--app-text-scale, 1)); letter-spacing: -.01em; display: grid; place-items: center; }
-.fcs-chip > span { padding: calc(.36em + .6px) 1.26em calc(.36em - 1.1px); border: 1px solid transparent; border-radius: 99px; white-space: nowrap; }
+.fcs-chip > span { padding: calc(.36em + .2px) 1.26em calc(.36em - .7px); border: 1px solid transparent; border-radius: 99px; white-space: nowrap; }
 /* 選中的外框是獨立一片，換時長時滑過去 */
 .fcs-chips { position: relative; top: .7px; }
 .fcs-pill { position: absolute; inset: 0 auto 0 0; width: 33.3333%; display: grid; place-items: center; pointer-events: none; font-size: calc(var(--type-body) * var(--app-text-scale, 1)); letter-spacing: -.01em; transition: transform 300ms cubic-bezier(.3, 0, .1, 1); }

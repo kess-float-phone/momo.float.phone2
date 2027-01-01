@@ -59,7 +59,7 @@ export default function QaPreview() {
     pushChatMessage({ sessionId: "qa_a", role: "assistant", content: "早點睡。" } as never);
     pushChatMessage({ sessionId: "qa_a", role: "user", content: "你睡了嗎" } as never);
     // 這個聊天本來就沒用原生狀態列，「自訂狀態列」那一列才一直在；不靠走步驟去切開關（切完會留到下一條）
-    await step("status", async () => { const sr = await import("@/lib/chat-status-region"); sr.saveStatusRegionConfig("qa_b", { mode: "off", contract: "", renderHtml: "" }); });
+    await step("status", async () => { const sr = await import("@/lib/chat-status-region"); sr.saveStatusRegionConfig("qa_a", { mode: "off", contract: "", renderHtml: "" }); });
     // 世界書：三種分組列（有書、沒有書、未分組兩本以上）；收起來，列才會排在一起
     await step("settings", () => {
       saveWorldBookGroups(["自己放的", "空的分組", "路人"].map((name, i) => ({ id: `wg${i}`, name, enabled: i !== 2, createdAt: now, collapsed: i !== 2 })));
