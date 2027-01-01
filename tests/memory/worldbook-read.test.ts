@@ -14,38 +14,38 @@ test("世界書關鍵字：半形逗號、全形逗號、頓號都算分隔；�
     assert.deepEqual(splitWorldBookKeys("醫院,手術，夜班、值班"), ["醫院", "手術", "夜班", "值班"]);
     assert.deepEqual(splitWorldBookKeys("a{1,3}b，c", true), ["a{1,3}b，c"]);
     const hit = (key: string, text: string) => isWorldBookEntryActivated(entry({ key }), text);
-    assert.ok(hit("生日，6月13日", "下週是你生日"), "全形逗號分開的第一把");
+    assert.ok(hit("生日，4月12日", "下週是你生日"), "全形逗號分開的第一把");
     assert.ok(hit("夜班、值班", "今天又要值班嗎"), "頓號分開的第二把");
     assert.ok(hit("医院", "醫院今天很忙"), "簡體鍵比繁體聊天");
     assert.ok(hit("醫院", "医院今天很忙"), "繁體鍵比簡體聊天");
-    assert.ok(hit("6月13日", "６月１３日見"), "全形數字也算");
+    assert.ok(hit("4月12日", "４月１２日見"), "全形數字也算");
     assert.ok(hit("DAA", "ｄａａ的同事"), "全形英文與大小寫");
-    assert.ok(!hit("遠空艦隊", "今天值班"));
+    assert.ok(!hit("北岸燈塔", "今天值班"));
 });
 
 test("世界書掃描帶說話者名字：用角色名當關鍵字的條目會觸發（照酒館）", () => {
     const history = [{ role: "user", content: "在嗎" }, { role: "assistant", content: "在。" }];
-    const { context, scoped } = buildWorldBookScan({}, history, { char: "夏以晝", user: "小美" });
-    assert.ok(isWorldBookEntryActivated(entry({ key: "夏以晝" }), context, scoped));
+    const { context, scoped } = buildWorldBookScan({}, history, { char: "陸聞川", user: "小美" });
+    assert.ok(isWorldBookEntryActivated(entry({ key: "陸聞川" }), context, scoped));
     assert.ok(isWorldBookEntryActivated(entry({ key: "小美" }), context, scoped));
     // scanDepth 只看最近一則（角色說的）：使用者名字不在範圍內
     assert.ok(!isWorldBookEntryActivated(entry({ key: "小美", scanDepth: 1 }), context, scoped));
     // 沒給名字時維持原樣
-    assert.ok(!isWorldBookEntryActivated(entry({ key: "夏以晝" }), buildWorldBookScan({}, history).context));
+    assert.ok(!isWorldBookEntryActivated(entry({ key: "陸聞川" }), buildWorldBookScan({}, history).context));
 });
 
 test("酒館匯入：字串關鍵字也拆全形逗號、頓號；Float 自家的 use_regex 會保留", () => {
     const book = convertSillyTavernWorldBook(
-        { entries: { 0: { uid: 0, key: "夏以晝，生日、6月13日", content: "c", constant: false, position: 1, depth: 4, order: 3 }, 1: { uid: 1, key: "遠空.*艦隊", use_regex: true, content: "r", disable: true } } },
+        { entries: { 0: { uid: 0, key: "陸聞川，生日、4月12日", content: "c", constant: false, position: 1, depth: 4, order: 3 }, 1: { uid: 1, key: "北岸.*燈塔", use_regex: true, content: "r", disable: true } } },
         "t", (name) => ({ id: "b", name, entries: [], createdAt: "", updatedAt: "" } as unknown as WorldBookConfig), () => "u",
     )!;
-    assert.equal(book.entries[0].key, "夏以晝,生日,6月13日");
+    assert.equal(book.entries[0].key, "陸聞川,生日,4月12日");
     assert.equal(book.entries[0].position, 1);
     assert.equal(book.entries[0].insertion_order, 3);
     assert.equal(book.entries[1].use_regex, true);
     assert.equal(book.entries[1].disable, true);
-    const st = toSillyTavernWorldBook({ ...book, entries: [{ ...book.entries[0], key: "夏以晝、生日" }] }) as { entries: Record<string, { key: string[] }> };
-    assert.deepEqual(st.entries["0"].key, ["夏以晝", "生日"]);
+    const st = toSillyTavernWorldBook({ ...book, entries: [{ ...book.entries[0], key: "陸聞川、生日" }] }) as { entries: Record<string, { key: string[] }> };
+    assert.deepEqual(st.entries["0"].key, ["陸聞川", "生日"]);
 });
 
 test("按深度插入的系統條目包上 worldInfo 標籤（轉成 user 訊息時也認得出是設定）；user 角色的條目原樣", async () => {
@@ -53,7 +53,7 @@ test("按深度插入的系統條目包上 worldInfo 標籤（轉成 user 訊息
     const { createBuiltinPreset } = await import("../../lib/builtin-preset");
     const history = Array.from({ length: 8 }, (_, i) => ({ id: `m${i}`, sessionId: "s", role: i % 2 ? "assistant" : "user", content: `第${i}則`, status: "sent", createdAt: new Date(2026, 0, 1, 10, i).toISOString() }));
     const out = assemblePromptPayload({
-        character: { id: "c1", name: "夏以晝", persona: "人設" } as never,
+        character: { id: "c1", name: "陸聞川", persona: "人設" } as never,
         history: history as never,
         preset: createBuiltinPreset(),
         regexes: [],
@@ -100,7 +100,7 @@ test("見面邀請卡與此刻：不能見面、平行／架空沒另選見面�
 test("回話前提醒：設定優先、舊身分當過去（本體不加）", async () => {
     const { buildPersonaAnchor } = await import("../../lib/persona-anchor");
     const { WORLD_SETTING_PRIORITY_LINE } = await import("../../lib/world-setting-priority");
-    const char = { id: "def", name: "夏以晝", persona: "人設" } as never;
+    const char = { id: "def", name: "陸聞川", persona: "人設" } as never;
     assert.ok(buildPersonaAnchor({ character: char, userName: "小美", aiSelf: false }).includes(WORLD_SETTING_PRIORITY_LINE));
     assert.ok(!buildPersonaAnchor({ character: char, userName: "小美", aiSelf: true }).includes(WORLD_SETTING_PRIORITY_LINE));
 });

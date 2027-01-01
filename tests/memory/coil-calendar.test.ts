@@ -38,30 +38,30 @@ test("當天行程：過了、正在、還沒", () => {
     assert.deepEqual([item({ startTime: "09:00", endTime: "10:30" }), item({}), item({ startTime: "10:31" }), item({ date: "2026-12-23" }), item({ date: "2026-12-25" })].map(entry => agendaStateOf(entry, now)), ["past", "now", "later", "past", "later"]);
 });
 
-const same = { names: ["許知微"], others: ["林曳"], canMeet: true };
+const same = { names: ["溫以寧"], others: ["許野"], canMeet: true };
 const cross = { ...same, canMeet: false };
 test("跨世界：見面約定不成立，線上約好的才算；手動加的一律算", () => {
-    const dinner = item({ kind: "meetup", title: "跟許知微吃晚餐" });
+    const dinner = item({ kind: "meetup", title: "跟溫以寧吃晚餐" });
     assert.equal(isUserPromise(dinner, same), true);
     assert.equal(isUserPromise(dinner, cross), false);
     assert.equal(isUnagreedUserPlan(dinner, cross), true, "讀給模型時標成他的打算");
-    assert.equal(isUserPromise(item({ agreed: true, title: "跟許知微打遊戲" }), cross), true);
+    assert.equal(isUserPromise(item({ agreed: true, title: "跟溫以寧打遊戲" }), cross), true);
     assert.equal(isUserPromise(item({ source: "manual", title: "看牙醫" }), cross), true);
 });
 
 test("跟別人的事標成約好：不算她的約定；看不出來的保留", () => {
-    for (const title of ["聽取林曳提交報告", "被舊友們痛宰"]) assert.equal(isUserPromise(item({ agreed: true, title }), same), false, title);
+    for (const title of ["聽取許野提交報告", "被舊友們痛宰"]) assert.equal(isUserPromise(item({ agreed: true, title }), same), false, title);
     assert.equal(isUserPromise(item({ kind: "meetup", title: "一起吃晚餐" }), same), true);
-    const [cleaned] = dropFalsePromises([item({ agreed: true, title: "聽取林曳提交報告" })], same);
-    assert.equal(cleaned.title, "聽取林曳提交報告");
+    const [cleaned] = dropFalsePromises([item({ agreed: true, title: "聽取許野提交報告" })], same);
+    assert.equal(cleaned.title, "聽取許野提交報告");
     assert.ok(!cleaned.agreed);
 });
 
 test("排日程提示詞：跨世界明講禁止見面，標記只能用在跟她約好的事", () => {
-    const text = buildUserPlanRules("許知微", false).join("\n");
+    const text = buildUserPlanRules("溫以寧", false).join("\n");
     assert.match(text, /禁止排跟使用者見面、同場、使用者會到場的事，禁止用【見面約定】/);
     assert.doesNotMatch(text, /約好見面的在事項開頭加/);
-    assert.match(buildUserPlanRules("許知微", true).join("\n"), /禁止把【見面約定】或【約好】加在跟別人約的事、公事/);
+    assert.match(buildUserPlanRules("溫以寧", true).join("\n"), /禁止把【見面約定】或【約好】加在跟別人約的事、公事/);
 });
 
 test("10 分鐘的行程放得下一行、不蓋到下一條；更短的才並排", () => {

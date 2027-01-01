@@ -17,7 +17,7 @@ const item = (over: Partial<CalendarScheduleItem>): CalendarScheduleItem => ({
   id: `i${Math.random()}`, date: DATES[0], weekday: "", startTime: "09:00", endTime: "10:00", location: "", title: "事", colorKey: "blue",
   source: "generated", createdAt: "", updatedAt: "", ...over,
 });
-const line = (date: string, s: string, e: string, title: string, emoji = "📋") => `${date}|${getWeekdayLabel(date)}|${s}|${e}|艦橋|${emoji}|${title}|忙碌|細節一句`;
+const line = (date: string, s: string, e: string, title: string, emoji = "📋") => `${date}|${getWeekdayLabel(date)}|${s}|${e}|燈室|${emoji}|${title}|忙碌|細節一句`;
 const fullDay = (date: string) => [["07:00", "07:30"], ["08:00", "10:00"], ["10:00", "12:00"], ["12:00", "13:00"], ["13:00", "15:00"], ["15:00", "18:00"], ["19:00", "20:00"], ["22:00", "23:30"]]
   .map(([s, e], i) => line(date, s, e, `第${i}件事`)).join("\n");
 
@@ -29,7 +29,7 @@ test("emoji 段填了文字：不併進標題；舊條目讀出來也不帶分�
   assert.equal(cleanScheduleTitle("\u5ba1\u6279|去後勤處簽字"), "去後勤處簽字");
   assert.equal(cleanScheduleTitle("去後勤處簽字"), "去後勤處簽字");
   // 舊格式（沒有 emoji 段）照舊
-  assert.equal(parseScheduleLines(`${DATES[0]}|週四|09:00|10:00|艦橋|開晨會`, DATES)[0].title, "開晨會");
+  assert.equal(parseScheduleLines(`${DATES[0]}|週四|09:00|10:00|燈室|開晨會`, DATES)[0].title, "開晨會");
 });
 
 test("跨午夜與 24:00：不再整條丟掉，剩下的接到隔天", () => {
@@ -70,21 +70,21 @@ test("自動排：從今天到週日一次排完；已排細、或今天有她�
 
 test("對行程：有關係的人已排的共同事項會帶；跟使用者的約定、細節、沒關係的人不帶", () => {
   saveCharacters([
-    { id: "xia", name: "夏以晝", persona: "艦長，副官是林曳。" }, { id: "lin", name: "林曳", persona: "夏以晝的副官" }, { id: "other", name: "路人甲", persona: "麵包店老闆" },
+    { id: "keeper", name: "陸聞川", persona: "站長，副手是許野。" }, { id: "mate", name: "許野", persona: "陸聞川的副手" }, { id: "other", name: "路人甲", persona: "麵包店老闆" },
   ] as never);
   const plan = (ownerId: string, items: CalendarScheduleItem[]) => saveCalendarWeekPlan({ id: ownerId, ownerType: "character", ownerId, weekStart: "2026-12-21", updatedAt: "", items });
-  plan("lin", [
-    item({ startTime: "08:00", endTime: "08:30", title: "和夏以晝核對補給", location: "艦橋", detail: "昨晚聊到的私事" }),
+  plan("mate", [
+    item({ startTime: "08:00", endTime: "08:30", title: "和陸聞川核對補給", location: "燈室", detail: "昨晚聊到的私事" }),
     item({ startTime: "15:00", endTime: "16:00", title: "打籃球", location: "體育館" }),
-    item({ startTime: "17:00", endTime: "18:00", title: "寫夏以晝的考績", location: "辦公室" }),
+    item({ startTime: "17:00", endTime: "18:00", title: "寫陸聞川的考績", location: "辦公室" }),
     item({ startTime: "20:00", endTime: "21:00", title: "看電影", kind: "meetup" }),
   ]);
   plan("other", [item({ title: "烤麵包" })]);
-  const text = buildRelatedScheduleLines("xia", "2026-12-21", DATES, "小妹").join("\n");
-  assert.match(text, /2026-12-24 08:00-08:30 林曳：和夏以晝核對補給 @艦橋/);
+  const text = buildRelatedScheduleLines("keeper", "2026-12-21", DATES, "小妹").join("\n");
+  assert.match(text, /2026-12-24 08:00-08:30 許野：和陸聞川核對補給 @燈室/);
   // 沒有明確寫一起的只給時段
-  assert.match(text, /15:00-16:00 林曳：忙/);
-  assert.match(text, /17:00-18:00 林曳：忙/);
+  assert.match(text, /15:00-16:00 許野：忙/);
+  assert.match(text, /17:00-18:00 許野：忙/);
   assert.doesNotMatch(text, /打籃球|體育館|考績|看電影|私事|烤麵包/);
   assert.deepEqual(buildRelatedScheduleLines("other", "2026-12-21", DATES), []);
 });
@@ -153,7 +153,7 @@ test("排整週：一次呼叫排完；過完的日子與手動新增的不動�
 });
 
 test("當天中途重排：過完的照留，正在做的做到新安排開始，新的只收從現在往後的", () => {
-  saveCharacters([{ id: "mid", name: "林曳" }, { id: "wk", name: "測試角色", persona: "工程師" }] as never);
+  saveCharacters([{ id: "mid", name: "許野" }, { id: "wk", name: "測試角色", persona: "工程師" }] as never);
   const TODAY = "2026-12-23", WEEK = "2026-12-21";
   const put = () => saveCalendarWeekPlan({ id: "m", ownerType: "character", ownerId: "mid", weekStart: WEEK, updatedAt: "", items: [
     item({ id: "a", date: TODAY, startTime: "08:00", endTime: "09:00", title: "吃早餐" }),

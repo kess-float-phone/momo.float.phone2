@@ -47,7 +47,7 @@ test("記憶庫：貼圖先找說話的人的圖集，再找其他圖集，最�
 
 test("記憶庫：舊訊息的內心接在那一則後面，其他則和原本的物件不動", () => {
     const entry = (id: string, sourceDetail: string, content: string) => ({ id, sourceApp: "chat", sourceDetail, timestamp: "2026-01-01T00:00:00.000Z", content }) as NativeTimelineEntry;
-    const events = [entry("m1", "direct", "[私聊] 周遠: 早點睡"), entry("m2", "group", "[群聊「艦隊」] 林澄: 好"), entry("m3", "direct", "[私聊] 我: 晚安")];
+    const events = [entry("m1", "direct", "[私聊] 周遠: 早點睡"), entry("m2", "group", "[群聊「燈塔」] 林澄: 好"), entry("m3", "direct", "[私聊] 我: 晚安")];
     const before = JSON.stringify(events);
     const shown = withOldInnerThoughts(events, [
         { id: "m1", role: "assistant", content: "[內心]她累了\n早點睡" },
@@ -55,7 +55,7 @@ test("記憶庫：舊訊息的內心接在那一則後面，其他則和原本�
         { id: "m3", role: "user", content: "[內心]自己打的[/內心]晚安" },
     ]);
     assert.equal(shown[0].content, "[私聊] 周遠: 早點睡\n（內心：她累了）");
-    assert.equal(shown[1].content, "[群聊「艦隊」] 林澄: 好\n（內心：又來了）");
+    assert.equal(shown[1].content, "[群聊「燈塔」] 林澄: 好\n（內心：又來了）");
     assert.equal(shown[2], events[2]);
     assert.equal(JSON.stringify(events), before);
     assert.equal(withOldInnerThoughts(events, [{ id: "m1", role: "assistant", content: "早點睡" }]), events);

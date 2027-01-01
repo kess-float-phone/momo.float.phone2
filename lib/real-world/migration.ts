@@ -60,7 +60,7 @@ export function isWeatherCompanionPluginActive(): boolean {
   }
 }
 
-/** 自動帶入一次（Amber 同意天氣合併）：只複製、不刪舊 App 的資料；已帶過就不再動。 */
+/** 自動帶入一次（負責人同意天氣合併）：只複製、不刪舊 App 的資料；已帶過就不再動。 */
 export function autoImportWeatherAppOnce(): boolean {
   try {
     if (loadRealWorldSettings().migratedFromImported) return false;
