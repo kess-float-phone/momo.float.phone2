@@ -1,4 +1,4 @@
-// 行事曆的睡覺／忙碌狀態、晚點回覆、錢包結算都照角色時區（Amber 12/23 決定，和私聊、群聊的此刻一致）
+// 行事曆的睡覺／忙碌狀態、晚點回覆、錢包結算都照角色時區（負責人 12/23 決定，和私聊、群聊的此刻一致）
 import "./helpers/env";
 import test from "node:test";
 import assert from "node:assert/strict";

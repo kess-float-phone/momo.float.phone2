@@ -37,7 +37,7 @@ function put(offset: number, title: string, text: string, state = "progress", wh
   return item;
 }
 const says = (content: string, at = Date.now()) => pushChatMessage({ sessionId: sid, role: "assistant", content, createdAt: new Date(at).toISOString() } as never);
-beforeEach(() => { ({ id, sid } = newChar({ persona: "艦長" })); });
+beforeEach(() => { ({ id, sid } = newChar({ persona: "站長" })); });
 
 test("那天到了才算發生：還沒到的，聊天、朋友圈、日記、查手機都看不到", async () => {
   put(-3, "買食材", "買齊了調味料"); put(-1, "第一次煮", "湯煮到燒乾", "fail"); put(2, "再煮一次", "這次成功端上桌", "done");
@@ -210,7 +210,7 @@ test("進展行的寫法放寬一點也讀得懂，缺欄位就不要", () => {
 });
 
 const toldBy = (what: string, text: string, state: string, message: string) => {
-  ({ id, sid } = newChar({ persona: "艦長" }));
+  ({ id, sid } = newChar({ persona: "站長" }));
   put(-1, "忙自己的", text, state, what); says(message);
   return !!loadLife(id).events[0].steps[0].toldAt;
 };

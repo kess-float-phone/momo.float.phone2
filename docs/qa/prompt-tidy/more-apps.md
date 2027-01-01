@@ -7,7 +7,7 @@
 - 對照表和測試是同一份資料（`tests/memory/fixtures/more-apps-tidy-map.json`、`tests/memory/more-apps-tidy.test.ts`）；出廠提示詞裡有任何一行不見、又沒登記在表裡，測試就會紅。
 - 程式在 `lib/prompt-once-more.ts`。
 
-「禁止替{{user}}決定或說話」是 Amber 決定要補的，另外算，見最後一節。
+「禁止替{{user}}決定或說話」是負責人決定要補的，另外算，見最後一節。
 
 ## 字數（整份）
 

@@ -43,7 +43,7 @@ test("漫卷、共創、簡介：沒收完整就丟錯，不存；收完整照�
     setModel(() => HALF);
     await assert.rejects(vn(), /沒收完整/);
     await assert.rejects(memory(), /沒收完整/);
-    await assert.rejects(generateBriefPersonaText({ id, name: "阿澈", persona: "艦長" } as never), /沒收完整/);
+    await assert.rejects(generateBriefPersonaText({ id, name: "阿澈", persona: "站長" } as never), /沒收完整/);
     setModel(() => ({ truncated: "<chapter_summary>他們走到" }));
     await assert.rejects(archive(), cc.CoCreateCutError);
     setModel(() => ({ truncated: "<chapter_summary>他們走到碼頭。</chapter_summary><archive_note>看得" }));

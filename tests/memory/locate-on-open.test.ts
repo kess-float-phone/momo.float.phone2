@@ -21,7 +21,7 @@ Object.defineProperty(globalThis, "navigator", { configurable: true, value: {
     setTimeout(() => r.code ? bad({ code: r.code }) : ok({ coords: { latitude: r.lat ?? 25, longitude: r.lng ?? 121, accuracy: r.accuracy ?? 10 } }), r.delayMs ?? 0);
   } },
 } });
-(globalThis as { fetch: unknown }).fetch = async () => ({ ok: true, json: async () => ({ city: "臺南市", locality: "東區", countryName: "臺灣" }) });
+(globalThis as { fetch: unknown }).fetch = async () => ({ ok: true, json: async () => ({ city: "海港市", locality: "港區", countryName: "臺灣" }) });
 const enable = (over = {}) => { const s = defaultRealWorldSettings(); s.location = { ...s.location, enabled: true, ...over }; saveRealWorldSettings(s); };
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 

@@ -18,12 +18,12 @@ test("寫一場夢：提示詞有線下寫法、世界書與她這輪的動作�
     const { OFFLINE_NOVEL_RULES } = await import("../../lib/chat-offline-bridge");
     const { DREAM_STYLE_FOCUS, generateDreamStoryTurn, newDreamStory, loadDreamStories, DREAM_STORIES_KEY } = await import("../../lib/dream-story");
 
-    const c = createCharacter({ name: "夏以晝", persona: "艦長。", avatar: null, tags: [] } as never);
+    const c = createCharacter({ name: "陸聞川", persona: "站長。", avatar: null, tags: [] } as never);
     saveCharacters([...loadCharacters(), c]);
     saveApiConfigs([{ id: "dw_api", name: "a", provider: "openai", baseUrl: "http://127.0.0.1:9/v1", apiKey: "k", defaultModel: "m" } as never]);
     saveWorldBooks([
         { id: "wb_c", name: "角色預設", createdAt: "", updatedAt: "", entries: [wbEntry({ constant: true, content: "【預設書】{{char}}和{{user}}是青梅竹馬。" })] },
-        { id: "wb_dw", name: "小屋加掛", createdAt: "", updatedAt: "", entries: [wbEntry({ constant: true, content: "【加掛】遠空艦隊的世界。" })] },
+        { id: "wb_dw", name: "小屋加掛", createdAt: "", updatedAt: "", entries: [wbEntry({ constant: true, content: "【加掛】北岸燈塔的世界。" })] },
     ] as never);
     const cfg = loadBindingConfig();
     cfg.globalDefaults = { ...cfg.globalDefaults, apiConfigId: "dw_api" };
@@ -35,30 +35,30 @@ test("寫一場夢：提示詞有線下寫法、世界書與她這輪的動作�
     const sessionsBefore = JSON.stringify(loadChatSessions());
 
     let sent: Array<{ role: string; content: string }> = [];
-    let reply = "夏以晝站在艦橋上，窗外是一整片會游泳的星星。\n\n他回頭，看見使用者赤腳踩在水面上。";
+    let reply = "陸聞川站在燈室上，窗外是一整片會游泳的星星。\n\n他回頭，看見使用者赤腳踩在水面上。";
     t.mock.method(globalThis, "fetch", async (_url: unknown, init?: { body?: string }) => {
         sent = JSON.parse(String(init?.body ?? "{}")).messages ?? [];
         return new Response(JSON.stringify({ choices: [{ message: { role: "assistant", content: `<content>${reply}</content>` }, finish_reason: "stop" }] }), { status: 200, headers: { "Content-Type": "application/json" } });
     });
 
     // 開場：有主題
-    let story = await generateDreamStoryTurn(newDreamStory(c.id, "在海底的艦橋", "action"), { kind: "start" });
+    let story = await generateDreamStoryTurn(newDreamStory(c.id, "在海底的燈室", "action"), { kind: "start" });
     const sys = sent[0].content;
     assert.ok(sys.includes("第三人稱"), "人稱規則");
     assert.ok(sys.includes("1000 字"), "篇幅照線下小說筆法");
     assert.ok(sys.includes(mergeHouseProse(OFFLINE_NOVEL_RULES[1]).slice(0, 12)), "小說筆法節奏（和內建文風合併後）");
     const last = () => sent[sent.length - 1].content;
-    assert.ok(last().includes(DREAM_STYLE_FOCUS.action.replace(/\{\{char\}\}/g, "夏以晝")), "選了動作寫法");
+    assert.ok(last().includes(DREAM_STYLE_FOCUS.action.replace(/\{\{char\}\}/g, "陸聞川")), "選了動作寫法");
     assert.doesNotMatch(sent.map(m => m.content).join("\n"), /\{\{(?:char|user)\}\}/, "佔位都換成名字");
     assert.match(last(), /只寫發生過的[^\n]*禁止替使用者寫台詞、動作、表情、想法或決定/, "不代寫、不編她的言行");
-    assert.ok(sys.includes("【預設書】夏以晝和使用者是青梅竹馬。") && sys.includes("【加掛】"), "世界書含小屋加掛");
+    assert.ok(sys.includes("【預設書】陸聞川和使用者是青梅竹馬。") && sys.includes("【加掛】"), "世界書含小屋加掛");
     assert.ok(sys.includes("你要寫的是一場夢"));
-    assert.ok(sent[sent.length - 1].content.includes("在海底的艦橋"), "主題帶進去");
+    assert.ok(sent[sent.length - 1].content.includes("在海底的燈室"), "主題帶進去");
     assert.equal(story.turns.length, 1);
     assert.ok(!story.turns[0].text.includes("<content>"), "去掉外框");
 
     // 她寫一步
-    reply = "夏以晝愣了一下，伸手接住那顆星。";
+    reply = "陸聞川愣了一下，伸手接住那顆星。";
     story = await generateDreamStoryTurn(story, { kind: "user", text: "把一顆星星丟給他" });
     assert.ok(sent[sent.length - 1].content.includes("使用者：把一顆星星丟給他"), "她這輪的動作在最後一則");
     assert.equal(sent.filter(m => m.role === "assistant").length, 1, "上一段夢在歷史裡");
@@ -66,7 +66,7 @@ test("寫一場夢：提示詞有線下寫法、世界書與她這輪的動作�
 
     // 繼續
     story = await generateDreamStoryTurn({ ...story, style: "inner" }, { kind: "continue" });
-    assert.ok(last().includes(DREAM_STYLE_FOCUS.inner.replace(/\{\{char\}\}/g, "夏以晝").slice(0, 20)), "中途換成內心寫法");
+    assert.ok(last().includes(DREAM_STYLE_FOCUS.inner.replace(/\{\{char\}\}/g, "陸聞川").slice(0, 20)), "中途換成內心寫法");
     assert.match(sent[sent.length - 1].content, /繼續/);
     assert.equal(story.turns.length, 4);
 
@@ -119,7 +119,7 @@ test("夢境劇場獨立成 App：桌面有圖示；世界書沒另設就沿用�
     const { createCharacter, saveCharacters, loadCharacters } = await import("../../lib/character-storage");
     const { saveBindingConfig, loadBindingConfig, saveWorldBooks } = await import("../../lib/settings-storage");
     const { buildDreamWorldSetting } = await import("../../lib/dream-theatre");
-    const c = createCharacter({ name: "黎深", persona: "醫生。", avatar: null, tags: [] } as never);
+    const c = createCharacter({ name: "程朗", persona: "醫生。", avatar: null, tags: [] } as never);
     saveCharacters([...loadCharacters(), c]);
     saveWorldBooks([
         { id: "wb_dwell", name: "棲所", createdAt: "", updatedAt: "", entries: [wbEntry({ constant: true, content: "【棲所書】" })] },
@@ -128,7 +128,7 @@ test("夢境劇場獨立成 App：桌面有圖示；世界書沒另設就沿用�
     const cfg = loadBindingConfig();
     cfg.characterBindings = [{ characterId: c.id, defaults: {}, appOverrides: { dwelling: { worldBookIds: ["wb_dwell"] } } }];
     saveBindingConfig(cfg);
-    const names = { char: "黎深", user: "她" };
+    const names = { char: "程朗", user: "她" };
     assert.equal(buildDreamWorldSetting(c.id, "", names), "【棲所書】", "沒另設：沿用棲所");
     cfg.characterBindings[0].appOverrides.dreams = { worldBookIds: ["wb_dream"] };
     saveBindingConfig(cfg);

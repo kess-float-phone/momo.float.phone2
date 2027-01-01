@@ -113,14 +113,14 @@ test("核心：照還沒提煉的條數跑，3 條不跑、5 條和 6 條會跑�
 test("寫記憶的共用規則：長期、核心、常駐認知各一次，自訂提示詞也有，材料沒被刪", async () => {
   const once = (text: string) => text.split(MEMORY_WRITING_RULES.trim()).length - 1;
   const { id, sid } = newChar({}, { autoBuildCoreEnabled: true, coreSummarizationInterval: 1, summarizationPrompt: "我自己寫的：把 {{events}} 寫成 JSON 陣列" });
-  for (const [role, text] of [["user", "這張古婚卡開池那天早上時間留給你，我們要結婚了哈哈"], ["assistant", "好，那天我等妳。"], ["assistant", "她大概是出去玩瘋了"], ["user", "我昨天在家睡一整天"], ["user", "剛剛轉給你 300 元，下次換你請我"], ["assistant", "嫁給我。"]])
+  for (const [role, text] of [["user", "二手市集的攤位抽到了，記得幫我搬那張木桌"], ["assistant", "行，我開車過去。"], ["assistant", "她多半在倉庫忙到忘記看手機"], ["user", "我昨天都在刷油漆"], ["user", "剛剛轉給你 300 元，下次換你請我"], ["assistant", "攤位費算我的。"]])
     pushChatMessage({ sessionId: sid, role, content: text, createdAt: new Date(clock += 1000).toISOString() } as never);
-  setModel(p => kind(p) === "core" ? "核心" : kind(p) === "cog" ? "{}" : memory("他說那天等我"));
+  setModel(p => kind(p) === "core" ? "核心" : kind(p) === "cog" ? "{}" : memory("他說會開車過來"));
   await runSummarizationPipeline(id, "阿澈");
   assert.deepEqual([...new Set(calls.map(once))], [1]);
   assert.ok(calls.some(p => kind(p) === "core") && calls.some(p => kind(p) === "cog"));
   const sum = calls.find(p => p.includes("我自己寫的"))!;
-  for (const text of ["古婚卡", "出去玩瘋了", "在家睡一整天", "300 元", "嫁給我"]) assert.ok(sum.includes(text), text);
+  for (const text of ["那張木桌", "忙到忘記看手機", "都在刷油漆", "300 元", "攤位費算我的"]) assert.ok(sum.includes(text), text);
   saveMemoryConfig({ ...loadMemoryConfig(), summarizationPrompt: DEFAULT_MEMORY_CONFIG.summarizationPrompt });
   assert.ok(getLastSummarizedTimestamp(id));
   assert.ok((await loadMemoryEntries(id)).length > 0);

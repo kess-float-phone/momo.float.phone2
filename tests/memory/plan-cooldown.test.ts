@@ -15,7 +15,7 @@ import { kvRemove } from "../../lib/kv-db";
 
 const T = "Asia/Taipei", MIN = 60_000, DAY = 86_400_000;
 const NOON = Date.parse("2026-12-26T12:00:00+08:00");
-const PLAN = "29 號揭蓋頭、迎親，備好花轎";
+const PLAN = "29 號猜燈謎、划船，備好竹筏";
 setClock(NOON); // 約定寫死在 29 號：真的到了 29 號那天，「還沒到」的測試會變成「就是今天」
 let clock = NOON;
 const say = (sid: string, role: "user" | "assistant", content: string, extra: object = {}) => pushChatMessage({ sessionId: sid, role, content, createdAt: new Date(clock += MIN).toISOString(), ...extra } as never);
@@ -30,12 +30,12 @@ const prompt = async (sid: string, over: object = {}) => {
   const session = loadChatSessions().find(s => s.id === sid)!;
   return (await buildChatPromptMessages(session as never, loadChatMessages(sid) as never, { appTags: ["chat", "text"], noLiveLocation: true, now: clock + MIN, ...over } as never)).llmMessages.map(m => typeof m.content === "string" ? m.content : "").join("\n\n");
 };
-const COOL = /「揭蓋頭」[^\n]*「迎親」[^\n]*說的是同一件事，你今天已經主動提過了。這次禁止再主動帶到/;
+const COOL = /「猜燈謎」[^\n]*「划船」[^\n]*說的是同一件事，你今天已經主動提過了。這次禁止再主動帶到/;
 
 test("一條約定裡的關鍵詞：日期、常用詞、名字不算", () => {
-  assert.deepEqual(planWords(PLAN).sort(), ["揭蓋頭", "花轎", "迎親"].sort());
+  assert.deepEqual(planWords(PLAN).sort(), ["猜燈謎", "竹筏", "划船"].sort());
   assert.deepEqual(planWords("記得睡覺、吃飯，跟阿澈一起回家", ["阿澈"]), []);
-  assert.ok(!planWords("夏以晝答應小美考完慶祝", ["夏以晝", "小美"]).some(word => /晝|美/.test(word)), "名字不會跟旁邊的字黏在一起");
+  assert.ok(!planWords("陸聞川答應小美考完慶祝", ["陸聞川", "小美"]).some(word => /晝|美/.test(word)), "名字不會跟旁邊的字黏在一起");
 });
 
 test("想起的約定：前面記下的日子拿掉，過期的不算", () => {
@@ -67,29 +67,29 @@ test("記憶裡的長句：碰巧用到一個兩字詞不算同一件事", () =>
 test("他說一次、她沒接：下一輪就先不主動帶，便利貼那條也不貼在旁邊，但他仍然知道", async () => {
   const { sid } = await pinned();
   say(sid, "user", "剛下班"); 
-  assert.match(await prompt(sid), /### 便利貼[^\n]*\n[^\n]*揭蓋頭/, "還沒提過：照常放");
-  say(sid, "assistant", "辛苦了，等著揭蓋頭"); say(sid, "user", "晚餐吃麵");
+  assert.match(await prompt(sid), /### 便利貼[^\n]*\n[^\n]*猜燈謎/, "還沒提過：照常放");
+  say(sid, "assistant", "辛苦了，等著猜燈謎"); say(sid, "user", "晚餐吃麵");
   const text = await prompt(sid);
   assert.match(text, COOL);
-  assert.match(text, /你知道的：29 號揭蓋頭、迎親，備好花轎/);
-  assert.doesNotMatch(text, /### 便利貼[^\n]*\n[^\n]*揭蓋頭/);
+  assert.match(text, /你知道的：29 號猜燈謎、划船，備好竹筏/);
+  assert.doesNotMatch(text, /### 便利貼[^\n]*\n[^\n]*猜燈謎/);
   assert.match(text, /小滿|她|對方/); assert.match(text, /問起或自己說到時照常回答/);
 });
 
 test("她接了就不擋；她換話題之後才擋；她後來問起又不擋", async () => {
   const { sid } = await pinned();
-  say(sid, "user", "剛下班"); say(sid, "assistant", "等著揭蓋頭"); say(sid, "user", "揭蓋頭要穿什麼");
+  say(sid, "user", "剛下班"); say(sid, "assistant", "等著猜燈謎"); say(sid, "user", "猜燈謎要穿什麼");
   assert.doesNotMatch(await prompt(sid), /今天已經主動提過/);
   for (const line of ["好餓", "吃麵", "在排隊", "人好多", "輪到我了", "好吃"]) { say(sid, "user", line); say(sid, "assistant", "嗯"); }
   assert.match(await prompt(sid), COOL);
-  say(sid, "user", "還記得迎親那天幾點嗎");
+  say(sid, "user", "還記得划船那天幾點嗎");
   const asked = await prompt(sid);
-  assert.doesNotMatch(asked, /今天已經主動提過/); assert.match(asked, /### 便利貼[^\n]*\n[^\n]*揭蓋頭/, "他答得出來");
+  assert.doesNotMatch(asked, /今天已經主動提過/); assert.match(asked, /### 便利貼[^\n]*\n[^\n]*猜燈謎/, "他答得出來");
 });
 
 test("換相關的詞也算同一件；換成通話、主動訊息也算；掛斷後也是", async () => {
   const { sid } = await pinned();
-  say(sid, "user", "嗯"); say(sid, "assistant", "花轎的事我問好了"); say(sid, "user", "在忙");
+  say(sid, "user", "嗯"); say(sid, "assistant", "竹筏的事我問好了"); say(sid, "user", "在忙");
   assert.match(await prompt(sid), COOL);
   assert.match(await prompt(sid, { appTags: ["chat", "voice"] }), COOL);
   assert.match(await prompt(sid, { followUpCount: 1, appTags: ["chat", "text", "followup"] }), COOL);
@@ -100,22 +100,22 @@ test("換相關的詞也算同一件；換成通話、主動訊息也算；掛�
 test("隔天可以再提一次；熬夜到半夜還算同一天；事情當天可以提", () => {
   const { id } = newChar();
   const line = (role: string, content: string, at: number) => ({ role, content, createdAt: new Date(at).toISOString() }) as never;
-  const history = [line("user", "嗯", NOON), line("assistant", "等著揭蓋頭", NOON + MIN), line("user", "好累", NOON + 2 * MIN)];
+  const history = [line("user", "嗯", NOON), line("assistant", "等著猜燈謎", NOON + MIN), line("user", "好累", NOON + 2 * MIN)];
   const at = (now: string, plans = [PLAN]) => coolingPlans({ characterId: id, plans: plans.map(text => ({ text, loose: true })), history, now: Date.parse(now), timeZone: T, skip: [] }).length;
   assert.equal(at("2026-12-26T20:00:00+08:00"), 1);
   assert.equal(at("2026-12-27T01:30:00+08:00"), 1, "半夜還沒睡");
   assert.equal(at("2026-12-27T09:00:00+08:00"), 0, "隔天");
-  assert.equal(at("2026-12-26T20:00:00+08:00", ["12/26 揭蓋頭"]), 0, "就是今天");
+  assert.equal(at("2026-12-26T20:00:00+08:00", ["12/26 猜燈謎"]), 0, "就是今天");
 });
 
 test("重開、歷史被整理掉：照記下的還算；線下正在演的可以連著寫，線下剛開始不主動帶", async () => {
   const { id, sid } = await pinned();
-  say(sid, "user", "嗯"); say(sid, "assistant", "等著揭蓋頭"); say(sid, "user", "在忙");
+  say(sid, "user", "嗯"); say(sid, "assistant", "等著猜燈謎"); say(sid, "user", "在忙");
   await prompt(sid);
   const base = { characterId: id, plans: [{ text: PLAN, loose: true }], now: clock + MIN, timeZone: T, skip: [] };
   assert.equal(coolingPlans({ ...base, history: [] }).length, 1);
   assert.equal(coolingPlans({ ...base, history: [], offline: true }).length, 1);
-  const scene = [{ role: "assistant", content: "他掀開轎簾，花轎停在門口。", createdAt: new Date(clock).toISOString() }] as never;
+  const scene = [{ role: "assistant", content: "他收起長篙，竹筏停在岸邊。", createdAt: new Date(clock).toISOString() }] as never;
   assert.equal(coolingPlans({ ...base, history: scene, offline: true }).length, 0);
 });
 
@@ -142,26 +142,26 @@ test("群聊兩個成員：誰提過就擋誰，不寫出約定內容", async ()
   clock = Date.now() - 10 * MIN;
   const gid = `${sid}_g`;
   saveChatSessions([...loadChatSessions(), { id: gid, contactId: `group:${gid}`, isGroup: true, groupName: "群", participantIds: [id], unreadCount: 0, isPinned: false, updatedAt: "" } as never]);
-  say(gid, "user", "大家好"); say(gid, "assistant", "等著揭蓋頭", { senderCharacterId: id, senderName: "阿澈" }); say(gid, "user", "吃飯了");
+  say(gid, "user", "大家好"); say(gid, "assistant", "等著猜燈謎", { senderCharacterId: id, senderName: "阿澈" }); say(gid, "user", "吃飯了");
   const text = JSON.stringify(await previewGroupPromptRequestSnapshot(loadChatSessions().find(s => s.id === gid) as never, loadChatMessages(gid) as never, { appTags: ["group_chat"], now: clock + MIN } as never));
-  assert.match(text, /阿澈：「揭蓋頭」[^\n]*今天已經主動提過了/);
+  assert.match(text, /阿澈：「猜燈謎」[^\n]*今天已經主動提過了/);
   assert.doesNotMatch(text, /你知道的：/);
 });
 
 test("他自己約好要傳的訊息：她喊停過就不帶那件，照常找她；她又提起就照原本；使用者自己約的不動", async () => {
   const { sid, id } = newChar();
   clock = NOON;
-  const wake = (tag: string) => prompt(sid, { appTags: ["chat", "text", tag], timedWakeElapsedMinutes: 30, timedWakeIntent: "提醒她揭蓋頭" });
+  const wake = (tag: string) => prompt(sid, { appTags: ["chat", "text", tag], timedWakeElapsedMinutes: 30, timedWakeIntent: "提醒她猜燈謎" });
   say(sid, "user", "嗯");
-  assert.match(await wake("timed_wake"), /你當時想著：“提醒她揭蓋頭”/);
+  assert.match(await wake("timed_wake"), /你當時想著：“提醒她猜燈謎”/);
   let changed = 0;
   window.addEventListener(RESTED_TOPICS_CHANGED_EVENT, () => { changed += 1; });
-  say(sid, "user", "不要再提揭蓋頭了");
+  say(sid, "user", "不要再提猜燈謎了");
   const stopped = await wake("timed_wake");
-  assert.match(stopped, /你當時想著：“想跟對方說說話，聊別的事”/); assert.doesNotMatch(stopped, /提醒她揭蓋頭/);
+  assert.match(stopped, /你當時想著：“想跟對方說說話，聊別的事”/); assert.doesNotMatch(stopped, /提醒她猜燈謎/);
   assert.equal(changed, 1, "喊停時通知雲端那份重新準備，只通知一次");
-  say(sid, "user", "揭蓋頭是幾點"); 
-  assert.match(await wake("timed_wake"), /提醒她揭蓋頭/);
+  say(sid, "user", "猜燈謎是幾點"); 
+  assert.match(await wake("timed_wake"), /提醒她猜燈謎/);
   assert.deepEqual(updateRestedTopics([id], loadChatMessages(sid)), []);
 });
 
