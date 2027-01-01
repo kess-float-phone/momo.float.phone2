@@ -6,6 +6,7 @@ import { ChatReasoningVisibilityController } from "@/components/chat-reasoning-v
 import { ColorSchemeSync } from "@/components/color-scheme-sync";
 import { CSSImportEnhancer } from "@/components/css-import-enhancer";
 import { IOSStatusBarInstaller } from "@/components/ios-status-bar";
+import { OutsideExam } from "@/components/memory-exam/outside-exam";
 import { PWAManifestInjector } from "@/components/pwa-manifest-injector";
 import { PWARegistrar } from "@/components/pwa-registrar";
 import { COLOR_SCHEME_BOOT_SCRIPT } from "@/lib/color-scheme";
@@ -57,13 +58,15 @@ export default function RootLayout({
         {/* #50 Plan A（全介面去霧，SullyOS 移植）：iOS 狀態列邊緣＋安全區探針。
             meta 保持 black-translucent（不改 manifest、不改狀態列 meta），
             執行期 JS 把 viewport-fit 切成 contain——不用重加 PWA。 */}
-        <IOSStatusBarInstaller />
-        <ColorSchemeSync />
-        <PWAManifestInjector />
-        <PWARegistrar />
-        <CSSImportEnhancer />
-        <ChatPluginBootstrap />
-        <ChatReasoningVisibilityController />
+        <OutsideExam>
+          <IOSStatusBarInstaller />
+          <ColorSchemeSync />
+          <PWAManifestInjector />
+          <PWARegistrar />
+          <CSSImportEnhancer />
+          <ChatPluginBootstrap />
+          <ChatReasoningVisibilityController />
+        </OutsideExam>
         {children}
       </body>
     </html>

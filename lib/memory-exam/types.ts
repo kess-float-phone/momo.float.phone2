@@ -1,0 +1,15 @@
+import type { ApiConfig } from "../settings-types";
+import type { CallRecord } from "./box";
+
+export type ExamSetup = { /** 整理用：記憶原本設定的那組 */ memoryApi: ApiConfig; /** 答題用：私聊平常用的那組 */ chatApi: ApiConfig; /** 她改過整理的提示詞：測的是內建的，結果要寫明 */ customPrompt: boolean };
+export type ExamStage = "first" | "second" | "core" | "digest" | "group" | "answers";
+export type Kept = { id: string; kind: string; text: string; closed?: true };
+export type StageLog = { stage: ExamStage; name: string; ok: boolean; error?: string; before: Record<string, Kept[]>; after: Record<string, Kept[]>; /** 模型寫了、程式核對後沒收的，附原因 */ refused: string[] };
+export type Verdict = "pass" | "fail" | "look";
+export type Proof = { talk: string[]; before: string[]; raw: string[]; saved: string[] };
+export type Question = { id: string; title: string; verdict: Verdict; why: string; proof?: Proof };
+export type Answer = { question: string; reply: string; sent: number; short: boolean };
+export type ExamReport = { at: string; model: string; chatModel: string; customPrompt: boolean; questions: Question[]; answers: Answer[]; stages: Array<{ name: string; ok: boolean; error?: string }>; calls: CallRecord[] };
+export type ExamMessage = { type: "ready" } | { type: "progress"; name: string; done: number; total: number; calls: number } | { type: "done"; report: ExamReport } | { type: "error"; message: string; calls: number };
+/** 最後答題那幾次不到這個字數就不算數 */
+export const MIN_ANSWER_CHARS = 30_000;

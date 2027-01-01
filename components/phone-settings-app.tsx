@@ -4,7 +4,7 @@ import { SettingIcon, SettingRow } from "@/components/ui/setting-row";
 import { LengthSettings } from "@/components/settings/length-settings";
 import { loadLengthLimits } from "@/lib/length-limits";
 import { useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef, createContext, type CSSProperties, type ReactNode } from "react";
-import { Activity, BatteryMedium, Bell, Check, ChevronRight, CircleArrowUp, CloudUpload, Database, FileText, Fingerprint, Gauge, Globe, HardDrive, LetterText, Image, Info, KeyRound, Laptop, Layers, Link2, Loader2, LogOut, MapPin, MessageSquare, Mic, PanelRightClose, UserCircle, Users, Wrench, X, Zap } from "lucide-react";
+import { Activity, BatteryMedium, Bell, Check, ChevronRight, CircleArrowUp, ClipboardCheck, CloudUpload, Database, FileText, Fingerprint, Gauge, Globe, HardDrive, LetterText, Image, Info, KeyRound, Laptop, Layers, Link2, Loader2, LogOut, MapPin, MessageSquare, Mic, PanelRightClose, UserCircle, Users, Wrench, X, Zap } from "lucide-react";
 import { ConfirmDialog } from "./ui/modal";
 import { useAccount } from "@/lib/account-context";
 import { isSelfHostedModeEnabled } from "@/lib/self-hosting";
@@ -23,7 +23,8 @@ import { DataManagement } from "./settings/data-management";
 import { UserIdentitySettings } from "./settings/user-identity";
 import { AboutDeclaration } from "./settings/about-declaration";
 import { UpdatePage } from "./settings/update-page";
-import { checkForUpdate, currentVersion, updatePlace } from "@/lib/float-update";
+import { MemoryExamPage } from "./settings/memory-exam-page";
+import { checkForUpdate, currentVersion, isOwnerFloat, updatePlace } from "@/lib/float-update";
 import { BindingManager } from "./settings/binding-manager";
 import { WeixinSettings } from "./settings/weixin-settings";
 import { LineSettings } from "./settings/line-settings";
@@ -59,6 +60,7 @@ type SettingsPageProps = {
 
 type SubPage =
     | "main"
+    | "memoryExam"
     | "api"
     | "voice"
     | "imageGeneration"
@@ -233,7 +235,7 @@ export function PhoneSettingsApp({ onClose, onNotice }: SettingsPageProps) {
         ? "設定"
         : currentPage === "moderation"
             ? "管理中心"
-            : currentPage === "update" ? "更新 Float"
+            : currentPage === "memoryExam" ? "記憶測驗" : currentPage === "update" ? "更新 Float"
             : SETTINGS_MENU.find(m => m.id === currentPage)?.label || "設定";
     const title = subpageTitle || defaultTitle;
 
@@ -378,6 +380,8 @@ export function PhoneSettingsApp({ onClose, onNotice }: SettingsPageProps) {
                 return <ModerationCenter onNotice={onNotice} />;
             case "identity":
                 return <UserIdentitySettings />;
+            case "memoryExam":
+                return <MemoryExamPage />;
             case "update":
                 return <UpdatePage onOpenBackup={() => openPage("data")} />;
             case "about":
@@ -525,6 +529,7 @@ export function PhoneSettingsApp({ onClose, onNotice }: SettingsPageProps) {
                                         <ChevronRight size={16} className="settings-account-chevron" aria-hidden="true" />
                                     </button>
                                 ) : null}
+                                {isOwnerFloat() && <SettingRow className="settings-row settings-row-link" icon={<SettingIcon kind="line" icon={ClipboardCheck} />} label="記憶測驗" desc="用假的角色和聊天，考一次記憶整理" onClick={() => openPage("memoryExam")} />}
                                 {updateAt === "about" && updateRow(false)}
                                 {linkRow("about")}
                             </div>

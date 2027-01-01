@@ -73,6 +73,8 @@ export function updateRepo(): string {
     return deployed().repo || loadUpdateState().repo || "";
 }
 const isSource = (repo: string) => same(repo, `${SOURCE.owner}/${SOURCE.repo}`);
+/** 這個網站就是從來源倉庫部署的：擁有者自己的 Float */
+export const isOwnerFloat = (): boolean => isSource(updateRepo());
 const configOf = (repo: string): QaGithubConfig => {
     const [owner, name] = repo.split("/");
     return { owner, repo: name };

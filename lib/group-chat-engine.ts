@@ -1,6 +1,7 @@
 // lib/group-chat-engine.ts
 // Group chat engine: single API call for all characters.
 
+import { isExamRunning } from "./memory-exam/active";
 import { withPlainTaiwan } from "./tone-rule";
 import { announceTools, toolCrashNotice, toolNotices } from "./tool-notice";
 import { lastRealMessage, withMediaDeletedNote } from "./chat-line-notes";
@@ -409,6 +410,7 @@ export function groupTopicLines(messages: ChatMessage[], participantIds: string[
 /** 群聊公共話題盒：整個群一次（不分成員），用記憶總結 API，背景跑、失敗不影響聊天。 */
 export async function runGroupTopicBoxes(session: ChatSession, userName?: string, options?: { manual?: boolean }): Promise<{ added: number; error?: string; running?: boolean; changed?: boolean }> {
     if (isGroupTopicRunning(session.id)) return { added: 0, running: true };
+    if (!options?.manual && isExamRunning()) return { added: 0 };
     const apiConfig = resolveAuxiliaryApiConfig("memorySummaryApiConfigId");
     if (!apiConfig) return { added: 0, error: "未配置記憶總結 API" };
     userName ??= resolveUserIdentity(undefined, "group_chat")?.name ?? "使用者";
