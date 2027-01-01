@@ -859,7 +859,7 @@ async function buildGroupChatPromptMessages(
         const callers = members.map(({ character }) => character).filter(({ id }) => !isGroupMuted(session, id));
         const calls = callLines({ people: callers, history, userName, place: session.isSpectator || options?.noCalls ? "none" : "ring", group: true });
         if (!calls.includes("[我向")) dropCallFormats(llmMessages);
-        if (!session.isSpectator) voiceOnlyWhenAsked(llmMessages, members.map(({ character }) => character), true);
+        voiceOnlyWhenAsked(llmMessages, members.map(({ character }) => character), true);
         llmMessages.push({ role: "system", content: calls });
     }
     // 越聊越衝的那個成員才提醒

@@ -16,6 +16,7 @@ import { GROUP_TURN_LINES, PRIVATE_LENGTH_LINE } from "../../lib/private-talk";
 import { tidyChatMessages } from "../../lib/prompt-once";
 import { TONE_RULE } from "../../lib/tone-rule-text";
 import { CHAT_TALK_RULES, CHAT_TURN_LINES } from "../../lib/writing-habits";
+import { setVoiceSometimesOn } from "../../lib/voice-sometimes";
 
 type Any = any;
 const times = (text: string, part: string) => text.split(part).length - 1;
@@ -24,6 +25,7 @@ before(() => {
   ({ id, sid } = newChar({ name: "周遠", persona: "修船的人。話少。", personality: "嘴硬心軟。" })); other = `${id}b`;
   const him = loadCharacters().find(item => item.id === id)!;
   saveCharacters([him, { ...him, id: other, name: "林澄", persona: "開麵攤。" }]);
+  for (const who of [id, other]) setVoiceSometimesOn(who, true); // 早就在的人，新角色才預設關
   settings.saveUserIdentities([{ id: "me", name: "小滿", gender: "女" } as Any]);
   settings.saveBindingConfig({ ...settings.loadBindingConfig(), globalDefaults: { apiConfigId: "api1", userIdentityId: "me" } });
 });

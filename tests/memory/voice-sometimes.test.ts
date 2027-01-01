@@ -95,4 +95,6 @@ test("真的群聊：關著的那位點名，都開著不變", async () => {
   const text = async () => (await previewGroupPromptPayload(group, [{ id: "g1", sessionId: group.id, role: "user", content: "在嗎", status: "sent", createdAt: new Date().toISOString() }] as never)).messages.map(message => typeof message.content === "string" ? message.content : "").join("\n");
   setVoiceSometimesOn(one.id, true); setVoiceSometimesOn(two.id, true); const on = await text(); assert.ok(on.includes("[語音條:") && !on.includes("沒開口要就禁止自己傳"));
   setVoiceSometimesOn(two.id, false); assert.ok((await text()).includes(`（${two.name}：只有對方開口要他傳語音才用`));
+  const watch = { ...group, isSpectator: true }; const { messages } = await previewGroupPromptPayload(watch, [{ id: "g2", sessionId: group.id, role: "assistant", content: "早", senderCharacterId: one.id, senderName: one.name, status: "sent", createdAt: new Date().toISOString() }] as never);
+  assert.ok(messages.some(message => typeof message.content === "string" && message.content.includes(`（${two.name}：只有對方開口要他傳語音才用`)), "旁觀的群也一樣");
 });
