@@ -169,10 +169,10 @@ const OLD_PROMISE_DAYS = 30;
 const hiddenIn = (entry: MemoryEntry | undefined): string[] => Array.isArray(entry?.metadata?.hidden) ? (entry!.metadata!.hidden as unknown[]).filter((id): id is string => typeof id === "string") : [];
 
 /** 現在還有哪些約定：她自己寫的照原文在前，其他從長期記憶算；做完、取消、日子過了的都不列 */
-export function promisesNow(cognition: readonly MemoryEntry[], memories: readonly MemoryEntry[], now = new Date(), /** 已經在便利貼上的，不再列一次 */ elsewhere: ReadonlySet<string> = new Set()): CognitionItem[] {
-    const block = cognition.find(entry => entry.metadata?.block === "promises"), zone = zoneOf(block?.characterId ?? memories[0]?.characterId), today = zonedDateKey(now.toISOString(), zone);
+export function promisesNow(cognition: readonly MemoryEntry[], given: readonly MemoryEntry[] | undefined, now = new Date(), /** 已經在便利貼上的，不再列一次 */ elsewhere: ReadonlySet<string> = new Set()): CognitionItem[] {
+    const memories = given ?? [], block = cognition.find(entry => entry.metadata?.block === "promises"), zone = zoneOf(block?.characterId ?? memories[0]?.characterId), today = zonedDateKey(now.toISOString(), zone);
     const known = new Map(memories.map(entry => [entry.id, entry])), hidden = new Set(hiddenIn(block));
-    const ended = (item: CognitionItem) => (item.state && item.state.is !== "open" && !item.state.partly && (!item.state.by || !memories.length || known.has(item.state.by))) || (Boolean(item.from?.length) && item.from!.every(id => { const source = known.get(id); return source && (isClosed(source) || stateOf(source) === "done" || stateOf(source) === "cancelled"); }));
+    const ended = (item: CognitionItem) => (item.state && item.state.is !== "open" && !item.state.partly && (!item.state.by || !given || known.has(item.state.by))) || (Boolean(item.from?.length) && item.from!.every(id => { const source = known.get(id); return source && (isClosed(source) || stateOf(source) === "done" || stateOf(source) === "cancelled"); }));
     const stored = itemsOf(block).filter(item => !ended(item)), own = stored.filter(isHers);
     const plans = memories.filter(entry => isPromise(entry) && isOpenPlan(entry, now.getTime()) && !isClosed(entry) && !["joke", "guess", "story"].includes(howKnownOf(entry) ?? "")
         && !hidden.has(entry.id) && !elsewhere.has(entry.id) && !own.some(item => item.from?.includes(entry.id)))
@@ -208,13 +208,13 @@ const QUOTE_TOTAL = 800;
 const RECENT_FIXES = 6;
 
 /** 注入用：每塊一筆，內容是「【區塊名】條目；條目」。空的區塊略過。近況寫明幾天前，只發生一次的事過了 7 天就不再當近況送。 */
-export function cognitionEntriesForPrompt(entries: MemoryEntry[], now = new Date(), /** 這個角色全部的長期記憶：約定、原話、後來改了什麼都從這裡看 */ memories: readonly MemoryEntry[] = [], /** 已經在便利貼上的 */ elsewhere: ReadonlySet<string> = new Set()): MemoryEntry[] {
-    const characterId = entries[0]?.characterId ?? memories[0]?.characterId;
+export function cognitionEntriesForPrompt(entries: MemoryEntry[], now = new Date(), /** 這個角色全部的長期記憶：約定、原話、後來改了什麼都從這裡看 */ given?: readonly MemoryEntry[], /** 已經在便利貼上的 */ elsewhere: ReadonlySet<string> = new Set()): MemoryEntry[] {
+    const memories = given ?? [], characterId = entries[0]?.characterId ?? memories[0]?.characterId;
     if (!characterId) return [];
     const state = readCognitionState(entries), zone = zoneOf(characterId), today = zonedDateKey(now.toISOString(), zone);
     const known = new Map(memories.map(entry => [entry.id, entry])), wrongNow = correctedTexts(memories);
     for (const { id } of COGNITION_BLOCKS) if (id !== "promises") state[id] = state[id].filter(item => !outdatedItem(item, known) && (isHers(item) || !wrongNow.has(normalizeForDedup(item.text))));
-    state.promises = promisesNow(entries, memories, now, elsewhere);
+    state.promises = promisesNow(entries, given, now, elsewhere);
     state.user_now = state.user_now.filter(item => !isOver("user_now", item, zone, today));
     state.user_now = state.user_now.filter(item => item.manual || !isStale(item.text, latestDay(item.at, item.editedAt ?? item.since, zone), today)).map(item => item.manual ? item : { ...item, text: `${item.text}${agoNote(item.text, item.at, today)}` });
     // 以前存了比較多條的：先送她寫的，再送最近的那幾條；存著的不動

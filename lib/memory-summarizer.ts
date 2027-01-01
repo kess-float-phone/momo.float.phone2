@@ -285,7 +285,7 @@ async function summarizeChunk(
     const canEmbed = Boolean(embeddingApiConfig && resolveEmbeddingModel(embeddingApiConfig));
     const related = await pickRelatedMemories(characterId, existingLongTerm.filter(entry => !isClosed(entry)), eventsText, embeddingApiConfig, new Set(chunk.map(entry => entry.id)), { today: zonedDateKey(latest, context.timeZone), timeZone: context.timeZone, earliest, latest, groups: new Set(chunk.flatMap(entry => entry.groupSessionId ?? [])) });
     // 她自己加的約定也列出來：後來做完、取消了，模型才指得到
-    const herPromises = (await loadCognitionState(characterId)).promises.filter(item => isHers(item) && !item.from?.length && (!item.state || item.state.is === "open"));
+    const herPromises = (await loadCognitionState(characterId)).promises.filter(item => isHers(item) && !item.from?.length && (!item.state || item.state.is === "open" || (item.state.by && !everything.some(entry => entry.id === item.state!.by))));
     related.push(...herPromises.map(item => promiseEntry(characterId, item)));
     const byId = new Map(everything.map(entry => [entry.id, entry]));
     const relatedText = related.length ? related.map((entry, i) => `[M${i + 1}] ${memoryEventDateKey(entry, context.timeZone)}：${contentWithNotes(entry, byId)}`).join("\n") : "（沒有）";
@@ -686,7 +686,7 @@ async function summarizeChunk(
                     correctedRecords.push(buildCorrectedRecord(touched.get(entry.id) ?? entry, first.content, now, index));
                     replaced.add(entry.id);
                     const keptAs = (base: MemoryEntry, one: typeof first, again = false): MemoryEntry => {
-                        const { pinnedUntil: _until, pinDone: _done, ...meta } = base.metadata ?? {};
+                        const { pinnedUntil: _until, pinDone: _done, state: _state, ...meta } = base.metadata ?? {};
                         return { ...base, content: one.content, embedding: undefined, updatedAt: now, ...(base.category === "promise" && !one.open ? { category: "daily" as const } : {}),
                             metadata: { ...(one.open ? base.metadata : meta), contentEditedAt: now, splitAt: now, ...(again ? {} : { splitBy: by, splitFrom: currentContent(base), splitWas: { category: base.category } }), ...(isSafety(one.content) ? { keep: true } : { keep: undefined }), ...(meta.room === "hopes" && !one.open ? { room: "bond", hopeState: undefined } : {}) } };
                     };

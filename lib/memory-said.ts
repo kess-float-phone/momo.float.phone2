@@ -33,7 +33,8 @@ export const needsQuote = (entry: MemoryEntry, now: number): boolean => entry.ty
 
 /** 這幾條的原話（id → 接在後面的一小段）。人名照訊息是誰發的寫，不看模型寫的 */
 export function quoteNotes(entries: readonly MemoryEntry[], names: { user: string; me: string }, limit = Infinity): Map<string, string> {
-  const wanted = entries.filter(entry => refsOf(entry).length && !isUserMemory(entry)), out = new Map<string, string>();
+  // 一句裡講了好幾件、有一件後來變了的：原話還講著舊的，不附
+  const wanted = entries.filter(entry => refsOf(entry).length && !isUserMemory(entry) && !(entry.metadata?.splitAt && entry.metadata.splitAt === entry.metadata.contentEditedAt)), out = new Map<string, string>();
   if (!wanted.length) return out;
   const lines = chatMessageLines(wanted.flatMap(entry => refsOf(entry).map(ref => ref.id)));
   const rooms = new Map(loadChatSessions().map(session => [session.id, session]));
