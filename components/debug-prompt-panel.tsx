@@ -74,7 +74,7 @@ import type { MapWorld, GameSave } from "@/lib/map-types";
 type CoreDebugMode = "chat" | "group" | "moments" | "calendar" | "story" | "vn";
 type DebugMode = CoreDebugMode | ExtraPromptAppId;
 /** 不會想起記憶的；在場自己在內容裡寫明省略了哪一段 */
-const NO_RECALL = new Set<string>(["shopping", "mixology", "interview"]);
+const NO_RECALL = new Set<string>(["shopping", "mixology"]);
 /** 不用另外選角色的 */
 const NO_CHARACTER = new Set<ExtraPromptAppId>(["shopping", "black_market", "mixology"]);
 
@@ -400,7 +400,7 @@ export function DebugPromptPanel() {
         try {
             const next = await build();
             if (!current()) return;
-            setResult({ ...next, recallNote: NO_RECALL.has(mode) ? "" : recallPreviewNote() });
+            setResult({ ...next, recallNote: NO_RECALL.has(mode) || (mode === "interview" && interviewMode !== "answer") ? "" : recallPreviewNote() });
             setExpandedIdx(new Set());
             setInsideIdx(null);
             requestAnimationFrame(() => { scrollRef.current?.scrollTo(0, 0); });

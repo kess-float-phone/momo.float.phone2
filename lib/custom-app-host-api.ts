@@ -49,7 +49,8 @@ import type { CalendarOwnerType, CalendarScheduleItem } from "./calendar-types";
 import { getWeekStartIso, isCalendarTimeRangeAllowed, isRealIsoDate, normalizeTime } from "./calendar-utils";
 import { simpleLLMCall } from "./api-helpers";
 import { generateEmbedding } from "./memory-embedding";
-import { loadMemoryConfig, loadMemoryEntriesByType, saveMemoryEntry } from "./memory-storage";
+import { loadMemoryConfig, loadMemoryEntriesByType } from "./memory-storage";
+import { saveOutsideMemory } from "./outside-memory";
 import { formatCoreMemories, formatLongTermMemories } from "./memory-injector";
 import { retrieveCoreMemoriesForPrompt, retrieveMemoriesForPrompt } from "./memory-service";
 import type { MemoryEntry } from "./memory-types";
@@ -2404,7 +2405,7 @@ export async function addCustomAppMemory(app: InstalledCustomApp, record: Record
   const now = new Date().toISOString();
   const importance = normalizeMemoryImportance(record.importance);
   const category = isMemoryCategory(record.category) ? record.category : undefined;
-  const saved = await saveMemoryEntry({
+  const saved = await saveOutsideMemory({
     id: `custom_app_${app.id}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`,
     characterId,
     sourceApp: "chat",
@@ -2421,7 +2422,7 @@ export async function addCustomAppMemory(app: InstalledCustomApp, record: Record
       reason: cleanText(record.reason, 300) || undefined,
     },
   });
-  if (!saved) throw new Error("記憶資料庫打不開，這條記憶沒有寫入。");
+  if (saved === "failed") throw new Error("記憶資料庫打不開，這條記憶沒有寫入。");
   return true;
 }
 

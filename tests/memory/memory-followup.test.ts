@@ -145,7 +145,7 @@ test("有別人在的場合：常駐記憶拿掉私下親密的那句，過敏�
   const g = group(); await saveCognitionBlock(g.me, "relationship", [{ text: "昨晚和小滿親熱", since: ago(1) }, { text: "和小滿在一起", since: ago(1) }]);
   const core = await retrieveCoreMemoriesForPrompt(g.me, loadMemoryConfig()), text = (list: typeof core) => list.map(entry => entry.content).join("\n");
   assert.match(text(core), /親熱/); assert.doesNotMatch(text(forSharedScene(core)), /親熱/); assert.match(text(forSharedScene(core)), /在一起/);
-  for (const [file, times] of [["lib/group-chat-engine.ts", 1], ["lib/interview-magazine-engine.ts", 2]] as const) assert.equal(readFileSync(file, "utf8").split(".then(forSharedScene)").length - 1, times, file);
+  for (const [file, times] of [["lib/group-chat-engine.ts", 2], ["lib/interview-magazine-engine.ts", 2]] as const) assert.equal(readFileSync(file, "utf8").split(".then(forSharedScene)").length - 1, times, file);
   assert.equal(loadCharacters().length, 2);
 });
 
