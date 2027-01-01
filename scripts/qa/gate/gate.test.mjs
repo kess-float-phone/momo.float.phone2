@@ -8,7 +8,7 @@ import { JOBS, verdict } from "./final.mjs";
 import { gaps, problemsOf, runPart, share, testFiles } from "./tests.mjs";
 import { compare as compareArch } from "./arch.mjs";
 import { agreed, bansIn, clashes, compare, leaks, senders, siteGaps } from "./prompts.mjs";
-import { FORM, LINES, WHY, approval, changedFiles, fingerprint, git, judge, missingLines, needsReview, onlyShrinks, readReview } from "./review.mjs";
+import { FORM, LINES, REVIEWERS, WHY, approval, changedFiles, fingerprint, git, judge, makersOf, missingLines, needsReview, onlyShrinks, readReview } from "./review.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "../../..");
 const temp = name => fs.mkdtempSync(path.join(os.tmpdir(), `${name}-`));
@@ -19,14 +19,14 @@ test("最後一關：每一項都要是成功；失敗、取消、跳過、少�
   for (const result of ["failure", "cancelled", "skipped", ""]) assert.equal(verdict({ ...all, tests: { result } }).length, 1, result);
   const { build, ...rest } = all; void build;
   assert.equal(verdict(rest).length, 1); assert.equal(verdict({}).length, JOBS.length);
-  const flow = fs.readFileSync(path.join(ROOT, ".github/workflows/check-all.yml"), "utf8");
+  const flow = fs.readFileSync(path.join(ROOT, ".github/workflows/check-all.yml"), "utf8").replace(/\r/g, "");
   assert.match(flow, new RegExp(`check-all:\\n    if: always\\(\\)\\n    needs: \\[${JOBS.join(", ")}\\]`), "流程裡等的項目跟這裡列的一樣");
   assert.doesNotMatch(flow, /continue-on-error|\|\| true/);
 });
 
 test("整套測試：失敗、跳過、待辦、空檔、跑一半就結束、讀不進來，都擋；正常的過", () => {
   const dir = temp("gate"), T = 'import test from "node:test"; import assert from "node:assert/strict";\n';
-  fs.symlinkSync(path.join(ROOT, "node_modules"), path.join(dir, "node_modules"));
+  fs.symlinkSync(path.join(ROOT, "node_modules"), path.join(dir, "node_modules"), "junction");
   const run = (name, text) => {
     fs.writeFileSync(path.join(dir, name), text);
     const out = runPart({ zone: "Asia/Tokyo", files: [name], cwd: dir });
@@ -131,15 +131,48 @@ test("哪些要覆核：改答案、刪測試、快照、驗收程式、流程�
   assert.ok(f("package.json", "M", { before: '{"scripts":{"a":"1"}}', after: '{"scripts":{"a":"true"}}' }));
 });
 
-const SHA = "a".repeat(40), DONE = { user: { login: "kess-float-phone", type: "User" }, body: `覆核結果：通過\n覆核的提交：${SHA}\n覆核的工作階段：https://claude.ai/code/session_new\n看了什麼：a.test.ts 的答案改得對` };
+const SHA = "a".repeat(40), DONE = { user: { login: "Rafayel-Phone", type: "User" }, body: `覆核結果：通過\n覆核的提交：${SHA}\n覆核的工作階段：https://claude.ai/code/session_new\n看了什麼：a.test.ts 的答案改得對` };
+const MAKER = { login: "Evan-ClaudeDuet", type: "User" }, OWNER = { login: "kess-float-phone", type: "User" };
 test("覆核：做過修改的不算、外人不算、少寫不算、最後一則為準、之後又改要再看", () => {
-  const ask = (comments, same = sha => sha === SHA, made = "Claude-Session: https://claude.ai/code/session_maker") => approval({ comments, made, same }).ok, edit = (from, to) => ({ ...DONE, body: DONE.body.replace(from, to) });
+  const ask = (comments, same = sha => sha === SHA, made = "Claude-Session: https://claude.ai/code/session_maker") => approval({ makers: [MAKER.login], reviews: [], comments, made, same }).ok, edit = (from, to) => ({ ...DONE, body: DONE.body.replace(from, to) });
   assert.equal(ask([DONE]), true); assert.equal(ask([{ user: DONE.user, body: DONE.body.replace(/^(.*?)：/gm, "- **$1**：") }]), true, "寫成清單粗體也讀得懂");
   assert.equal(ask([]), false); assert.equal(ask([edit("session_new", "session_maker")]), false); assert.equal(ask([DONE], () => false), false);
   assert.equal(ask([{ ...DONE, user: { login: "someone", type: "User" } }]), false); assert.equal(ask([{ ...DONE, user: { login: "github-actions[bot]", type: "Bot" } }]), false);
-  for (const [from, to] of [[SHA, SHA.slice(0, 8)], ["https://claude.ai/code/session_new", "新的"], [/看了什麼：.*/, "看了什麼："], [/\n看了什麼：.*/, ""]]) assert.equal(ask([edit(from, to)]), false, String(from));
+  for (const [from, to] of [[SHA, SHA.slice(0, 8)], [/看了什麼：.*/, "看了什麼："], [/\n看了什麼：.*/, ""]]) assert.equal(ask([edit(from, to)]), false, String(from));
   assert.equal(ask([DONE, edit("通過", "要改")]), false); assert.equal(ask([edit("通過", "要改"), DONE]), true); assert.equal(ask([DONE, { ...DONE, body: "謝謝" }]), true);
+  for (const line of ["", "覆核端：Codex\n"]) assert.equal(ask([edit(/覆核的工作階段：.*\n/, line)]), true, "不用再填工作階段");
+  assert.equal(ask([{ ...DONE, created_at: "1", updated_at: "1" }]), true); assert.equal(ask([{ ...DONE, created_at: "1", updated_at: "2" }]), false, "能寫入的人改得到別人的留言，改過的不算");
   assert.equal(readReview({ ...DONE, body: FORM.join("\n") })?.commit, undefined, "只貼格式不算");
+});
+
+const formal = (state = "APPROVED", more = {}) => ({ user: DONE.user, state, commit_id: SHA, submitted_at: "2027-01-02T01:00:00Z", body: "看過 a.test.ts，答案改得對", ...more });
+test("正式核可：只認另一個授權帳號看過現在這一版；自己、機器人、外人、舊的、撤掉的、沒寫內容的都擋", () => {
+  const ask = (reviews, { makers = [MAKER.login], comments = [], same = sha => sha === SHA } = {}) => approval({ makers, reviews, comments, made: "", same });
+  assert.deepEqual(ask([formal()]), { ok: true, by: "Rafayel-Phone" }); assert.equal(ask([formal("APPROVED", { user: OWNER })]).ok, true);
+  assert.equal(ask([formal("APPROVED", { body: DONE.body.replace(SHA, "b".repeat(40)) })]).ok, true, "以 GitHub 記的提交為準");
+  assert.ok(!REVIEWERS.includes(MAKER.login), "開發端不能當覆核"); assert.equal(ask([formal("APPROVED", { user: MAKER })], { makers: [OWNER.login] }).ok, false);
+  for (const makers of [["Rafayel-Phone"], ["rafayel-phone"], [MAKER.login, "Rafayel-Phone"]]) assert.match(ask([formal()], { makers, comments: [DONE] }).why, /不能自己過自己的/);
+  assert.equal(ask([formal()], { makers: [] }).ok, false, "查不到是誰做的就不放行");
+  for (const user of [{ login: "someone", type: "User" }, { login: "Rafayel-Phone", type: "Bot" }, { login: "github-actions[bot]", type: "Bot" }, null]) assert.equal(ask([formal("APPROVED", { user })]).ok, false);
+  const old = ask([formal("APPROVED", { commit_id: "b".repeat(40) })]); assert.equal(old.ok, false); assert.equal(old.since, "b".repeat(40));
+  for (const body of ["", null, "  \n", "<!-- x -->", "覆核結果：通過", FORM.join("\n"), "覆核結果：要改\n看了什麼：x"]) assert.equal(ask([formal("APPROVED", { body })]).ok, false, String(body));
+  for (const state of ["COMMENTED", "PENDING", "DISMISSED", "CHANGES_REQUESTED"]) assert.equal(ask([formal(state)]).ok, false, state);
+  const later = { submitted_at: "2027-01-02T02:00:00Z" }, more = { ...DONE, created_at: "2027-01-02T03:00:00Z", updated_at: "2027-01-02T03:00:00Z" };
+  for (const state of ["CHANGES_REQUESTED", "DISMISSED"]) { assert.equal(ask([formal(), formal(state, later)]).ok, false, `${state} 之後，更早的核可不復活`); assert.equal(ask([formal(state), formal("APPROVED", later)]).ok, true); }
+  assert.equal(ask([formal(), formal("COMMENTED", later)]).ok, true, "之後只是留話，核可還在");
+  assert.equal(ask([formal("CHANGES_REQUESTED")], { comments: [more] }).ok, false, "正式的要改不能用留言解除");
+  assert.equal(ask([formal("CHANGES_REQUESTED", { user: OWNER }), formal("APPROVED", later)]).ok, false, "另一個人說要改，也要他自己解除");
+  assert.equal(ask([formal("CHANGES_REQUESTED", { user: OWNER }), formal("APPROVED", later)], { makers: [OWNER.login] }).ok, true, "做的人自己說的不算覆核");
+});
+
+test("誰做的：開 PR、寫提交、推過改動的都算；只按更新分支併 main 的不算", () => {
+  const login = name => ({ login: name }), pr = { user: MAKER }, make = (commits, pushes = [], changed = () => true) => makersOf({ pr, commits, pushes, changed });
+  assert.deepEqual(make([]), ["Evan-ClaudeDuet"]);
+  assert.deepEqual(make([{ parents: [1], author: login("claude"), committer: login("Rafayel-Phone") }, { parents: [1], author: null, committer: null }]), ["Evan-ClaudeDuet", "claude", "Rafayel-Phone"]);
+  const merge = [{ parents: [1, 2], author: login("Rafayel-Phone"), committer: login("web-flow") }], push = [{ actor: login("Rafayel-Phone"), before: "a", after: "b" }];
+  assert.deepEqual(make(merge, push, () => false), ["Evan-ClaudeDuet"], "內容沒變"); assert.deepEqual(make(merge, push), ["Evan-ClaudeDuet", "Rafayel-Phone"], "併的時候順手改了東西");
+  assert.deepEqual(make([{ parents: [1], author: login("claude"), committer: login("claude") }], push), ["Evan-ClaudeDuet", "claude", "Rafayel-Phone"], "提交寫別人的名字，推的人還是看得出來");
+  assert.deepEqual(makersOf({ pr: { user: null }, commits: [], pushes: [], changed: () => true }), []);
 });
 
 test("PR 說明：少一行、留空、只剩範本都擋；改到測試還要寫理由", () => {
@@ -147,8 +180,10 @@ test("PR 說明：少一行、留空、只剩範本都擋；改到測試還要�
   assert.deepEqual(missingLines(body, LINES), []); assert.deepEqual(missingLines(template, LINES), LINES); assert.deepEqual(missingLines("", LINES), LINES);
   assert.deepEqual(missingLines(body.replace("影響哪些功能**：無", "影響哪些功能**："), LINES), ["影響哪些功能"]);
   assert.deepEqual(missingLines(body.replace("影響哪些功能**：無", "影響哪些功能**：\n  - 聊天"), LINES), []);
-  const flagged = [{ path: "tests/a.test.ts", why: "改了既有的答案" }], base = { made: "", same: () => true };
-  assert.equal(judge({ ...base, body, flagged: [], comments: [] }).problems.length, 0);
+  const flagged = [{ path: "tests/a.test.ts", why: "改了既有的答案" }], base = { makers: [MAKER.login], reviews: [], made: "", same: () => true };
+  assert.equal(judge({ ...base, body, flagged: [], comments: [] }).problems.length, 1, "一般修改也要另一個帳號覆核");
+  assert.equal(judge({ ...base, body, flagged: [], comments: [DONE] }).problems.length, 0);
+  assert.equal(judge({ ...base, body: "", flagged: [], comments: [DONE] }).problems.length, 1, "覆核過了，說明還是要寫齊");
   assert.equal(judge({ ...base, body, flagged, comments: [] }).problems.length, 2);
   assert.equal(judge({ ...base, body: `${body}\n- ${WHY}：用詞換了`, flagged, comments: [DONE] }).problems.length, 0);
 });
@@ -163,8 +198,9 @@ test("真的 git：看得出改答案；覆核後只併 main、只改說明不�
   g("checkout", "-q", "main"); put("lib/a.ts", "b\n"); put("tests/a.test.ts", "0\n1\n2\n3\n"); save("main 往前");
   g("checkout", "-q", "work"); g("merge", "-q", "--no-edit", "main"); const merged = g("rev-parse", "HEAD"), print = commit => fingerprint("main", commit, dir);
   assert.equal(print(asked), print(merged));
+  const okay = head => approval({ makers: [MAKER.login], reviews: [formal("APPROVED", { commit_id: asked })], comments: [], made: "", same: commit => print(commit) === print(head) }).ok; assert.equal(okay(merged), true, "只併 main，核可還算");
   put("docs/進度.md", "x\n"); assert.equal(print(asked), print(save("只改說明")));
-  put("lib/b.ts", "x\n"); assert.notEqual(print(asked), print(save("改程式"))); g("rm", "-q", "lib/b.ts"); save("拿掉");
+  put("lib/b.ts", "x\n"); const more = save("改程式"); assert.notEqual(print(asked), print(more)); assert.equal(okay(more), false, "又改了程式，舊的核可不算"); g("rm", "-q", "lib/b.ts"); save("拿掉");
   put("tests/a.test.ts", "0\n1\n貳\n3\n"); assert.notEqual(print(asked), print(save("又改")));
 });
 
@@ -172,4 +208,14 @@ test("流程檔不用 pull_request_target：公開倉庫預設不讓它跑，用
   const dir = path.join(ROOT, ".github/workflows"), text = file => fs.readFileSync(path.join(dir, file), "utf8").replace(/^\s*#.*$/gm, "");
   for (const file of fs.readdirSync(dir)) assert.doesNotMatch(text(file), /pull_request_target/, file);
   const start = text("review-start.yml").match(/^name: (.+)$/m)[1]; assert.ok(text("check-review.yml").includes(`workflows: [${start}]`), "check-review 等的名字要對得上");
+  assert.match(text("review-start.yml"), /pull_request_review:\s+types: \[submitted, dismissed\]/, "核可、要改、撤掉都要重看"); assert.match(text("review-start.yml"), /permissions: \{\}/);
+  assert.doesNotMatch(text("check-review.yml"), /pull_request_review/, "直接聽會跑到 PR 自己帶的那一份"); assert.match(text("check-review.yml"), /ref: main/);
+  assert.match(text("check-review.yml"), /group: review-.*issue\.number.*pull_requests\[0\]\.number/, "同一個 PR 的兩種時機排同一隊");
+});
+
+test("決策紀錄：真的那一份讀得懂；加在「換掉的禁令」裡才放行，格式範例和別的段落不算", () => {
+  const text = fs.readFileSync(path.join(ROOT, "docs/decisions.md"), "utf8").replace(/\r/g, ""), head = "## 換掉的禁令\n", item = "\n- 換掉：禁止試試看這一句。\n  改成：拿掉\n  負責人同意：2027-01-02，測試\n";
+  assert.equal(text.split(head).length, 2, "只有一段"); assert.ok(!agreed(text).includes("原本那一句的全文"));
+  assert.ok(agreed(text.replace(head, head + item)).includes("禁止試試看這一句")); assert.ok(!agreed(item + text).includes("禁止試試看這一句"));
+  const ask = after => needsReview({ path: "docs/decisions.md", status: "M", before: text, after }); assert.ok(ask(text.replace(head, head + item))); assert.equal(ask(text.replace("\n## ", "\n多一行\n\n## ")), null);
 });

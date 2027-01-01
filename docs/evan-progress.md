@@ -2,6 +2,15 @@
 
 每完成一個功能切片記一段：做了什麼、PR 號、怎麼實測。
 
+## 2027-01-02 管理規則定案、check-review 改看 GitHub 帳號（分支 orca/governance-isolation，還沒推、沒開 PR；退回點 main 2c0590ca）
+
+- 現在的分工：Gemini 總指揮。Claude Code #2 主力開發，#1 等週額度恢復再輪替。Codex 用審查帳號覆核。規則在 `CLAUDE.md`，決定在 `docs/decisions.md`。
+- `check-review`：每個 PR 都要另一個授權帳號覆核。開 PR 的、寫提交的、推過改動的都不能覆核；正式的 Approve、Request changes、撤掉都會重新判斷。留言照舊可用，但被改過的不算。App 行為沒變，不打 API。
+- `gate.test.mjs` 在 Windows 也跑得起來了（暫存資料夾、連結和路徑的寫法）。
+- **合併和部署先停**：要等負責人在 GitHub 設好 `main` 保護，並實測「開發帳號過不了自己的、審查帳號按一次就過」。這一版要合進 main 才會生效，合併它的那個 PR 仍由舊版判斷。
+- 進行中的 PR 和建議順序，在交接分支 `claude/project-thread-7ez397` 的 `docs/handoff-orca-0102/README.md`（PR #522）；其中 §6 第 1 條「check-all 過就上」已作廢。
+- #518、`claude/news-gate-0102` 也改了 `review.mjs`，#520 改了同一行排隊設定，併 main 時會衝突，以這一版為底。
+
 ## 2027-01-02 小遊戲、陪讀、生配角也不帶私下的事（分支 claude/private-tables-0102；退回點 main 6582f865）
 
 - 沿用同一份過濾 `memory-private-scale.ts`，沒有另寫。送模型的入口（`scripts/qa/prompt-sites.txt`）逐個對過，有兩位以上角色的清單在 PR。
