@@ -169,8 +169,11 @@ test("真的 git：看得出改答案；覆核後只併 main、只改說明不�
 });
 
 test("草稿不跑完整的，也一定不算過；標成可以合併會再跑", () => {
-  const text = fs.readFileSync(path.join(ROOT, ".github/workflows/check-all.yml"), "utf8"), job = name => text.split(new RegExp(`^  ${name}:\\n`, "m"))[1].split(/^  [\w-]+:\n/m)[0];
-  assert.match(text, /types: \[.*synchronize.*ready_for_review\]/); assert.match(job("check-all"), /^    if: always\(\)$/m, "最後一關在草稿也要跑，被跳過 GitHub 會當成過");
+  for (const [file, last] of [["check-all.yml", "check-all"], ["ui-check.yml", "check-ui"]]) {
+    const text = fs.readFileSync(path.join(ROOT, ".github/workflows", file), "utf8"), end = text.split(`\n  ${last}:\n`)[1];
+    assert.match(text, /types: \[.*synchronize.*ready_for_review\]/, file); assert.match(text, /cancel-in-progress: true/, file);
+    assert.match(end, /^    if: always\(\)$/m, `${last} 在草稿也要跑：被跳過的話 GitHub 會當成過`);
+  }
   assert.equal(verdict({ rules: { result: "success" }, types: { result: "success" }, build: { result: "skipped" }, prompts: { result: "skipped" }, tests: { result: "skipped" } }).length, 3);
 });
 
