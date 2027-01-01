@@ -117,15 +117,19 @@ test("字串裡的 image/* 和網址不是註解：後面的程式照樣查得�
 test("測試不能關掉：新加的跳過、待辦、只跑一條都擋；正常的測試、字串、註解、剛好叫 skip 的資料不擋", () => {
   const file = "tests/a.test.ts", head = 'import test, { describe } from "node:test";\n', hit = (now, before = "", name = file) => compareArch({ [file]: head + before }, { [name]: head + now }).block.length;
   for (const bad of ['test.skip("一", () => {});', 'test.only("一", () => {});', 'test.todo("一");', 'it.skip("一", () => {});', 'describe.only("一", () => {});', 'test["skip"]("一", () => {});', 'const off = test.skip;',
-    'test("一", { skip: true }, () => {});', 'test("一", { todo: true }, () => {});', 'test("一", { only: true }, () => {});', 'test("一", { skip: "之後修" }, () => {});', 'test("一", { skip: !process.env.X }, () => {});', 'test("一", { skip }, () => {});', 'const off = { skip: true };\ntest("一", off, () => {});',
-    'test("一", t => t.skip());', 'test("一", async ctx => { ctx.skip("忙"); });', 'test("一", t => { t.todo(); });', 'test("一", async t => { await t.test("小的", { skip: true }, () => {}); });', 'const later = (t: any) => t.skip();', 'import { skip } from "node:test";', 'import { test as check } from "node:test";\ncheck.skip("一", () => {});'])
-    assert.equal(hit(bad), 1, bad);
-  for (const fine of ['test("一", () => {});', 'test("一", { skip: false, timeout: 5 }, () => {});', '// test.skip("一")\n/* { skip: true } */', 'const text = \'test.skip("一")\';', 'const plans = f({ plans: [], skip: [], only: ids });', 'const hints = { skip: "甲句" };', 'list.skip(); rows.only(1);', 'const { only, skip } = made;', 'test("跳過 .skip 的字", () => { assert.ok(log[5].skip.has("0")); });']) assert.equal(hit(fine), 0, fine);
+    'test("一", { skip: true }, () => {});', 'test("一", { todo: true }, () => {});', 'test("一", { only: true }, () => {});', 'test("一", { skip: "之後修" }, () => {});', 'test("一", { skip: !process.env.X }, () => {});', 'test("一", { skip }, () => {});', 'const off = { skip: true };\ntest("一", off, () => {});', 'const a = { skip: true }, b = { ...a, timeout: 1 };\ntest("一", b, () => {});', 'test("一", (process.env.X ? { todo: true } : {}), () => {});', 'test("一", { "skip": true } as any, () => {});',
+    'const s = test.skip;\ns("一", () => {});', 'const { skip } = test;\nskip("一", () => {});', 'const { only: one } = describe;', '(test.skip)("一", () => {});', '(test as any).skip("一", () => {});', 'const check = test;\ncheck.only("一", () => {});', 'import * as all from "node:test";\nall.skip("一", () => {});', 'const { test: run } = require("node:test");\nrun.skip("一", () => {});',
+    'test("一", t => t.skip());', 'test("一", async ctx => { ctx.skip("忙"); });', 'test("一", t => { t.todo(); });', 'test("一", async t => { await t.test("小的", { skip: true }, () => {}); });', 'test("一", t => { const { skip } = t; skip(); });', 'test("一", ({ skip }) => skip());', 'const later = (t: TestContext) => t.skip();', 'const later = (why: string, one: any) => one.skip(why);\ntest("一", t => later("忙", t));', 'function body(x: any) { x.skip(); }\ntest("一", body);', 'import { skip } from "node:test";', 'import { test as check } from "node:test";\ncheck.skip("一", () => {});'])
+    assert.ok(hit(bad) > 0, bad);
+  for (const fine of ['test("一", () => {});', 'test("一", { skip: false, timeout: 5 }, () => {});', '// test.skip("一")\n/* { skip: true } */', 'const text = \'test.skip("一")\';', 'const plans = f({ plans: [], skip: [], only: ids });', 'const hints = { skip: "甲句" };', 'list.skip(); rows.only(1);', 'const { only, skip } = made;\nskip(); only("一", () => {});',
+    'const row = { skip: true, only: true, todo: true };\nsend(row); test("一", () => { send({ skip: true }); });', 'const names = rows.map(t => t.skip); rows.forEach(t => t.skip());', 'const t = load(); t.skip(); t.todo();', 'test("一", () => { for (const t of rows) t.skip(); });', 'test("一", t => { rows.map(t => t.skip()); });', 'const run = (test: any) => test.skip("一");', 'test("一", { skip: undefined }, () => {});', 'test("跳過 .skip 的字", () => { assert.ok(log[5].skip.has("0")); });']) assert.equal(hit(fine), 0, fine);
   const old = 'test.skip("舊的", () => {});\n';
-  assert.equal(hit(old, old), 0, "本來就有的不算"); assert.equal(hit(old, old, "tests/memory/b.test.ts"), 0, "搬檔不算"); assert.equal(hit('test.skip(\n  "舊的",\n  () => {},\n);', old), 0, "重新排版不算"); assert.equal(hit('test("舊的", () => {});', old), 0, "打開來當然可以");
+  assert.equal(hit(old, old), 0, "本來就有的不算"); assert.equal(hit(old, old, "tests/memory/b.test.ts"), 0, "搬檔不算"); assert.equal(hit('test.skip(\n  "舊的",\n  () => {},\n);', old), 0, "重新排版不算"); assert.equal(hit("test.skip('舊的', () => {});", old), 0, "換引號不算"); assert.equal(hit('(test.skip)(`舊的`, () => {});', old), 0); assert.equal(hit('test("舊的", () => {});', old), 0, "打開來當然可以");
   assert.equal(hit('test.skip("新的", () => {});', old), 1, "拿掉一個再加另一個還是算"); assert.equal(hit(old + old, old), 1);
   assert.equal(hit('test.skip("一", () => {});', "", "scripts/qa/gate/gate.test.mjs"), 1, "驗收程式自己的考試也算"); assert.equal(compareArch({}, { "lib/a.ts": "list.skip(); const a = { skip: true };" }).block.length, 0, "只看測試");
-  assert.equal(compareArch({}, { [file]: "setInterval(x, 1); indexedDB.open('x');" }).block.length, 0, "共用架構的規則不管測試"); assert.deepEqual(weakenings(file, 'test.skip("一", () => {});'), ['.skip "一"']);
+  assert.equal(compareArch({}, { [file]: "setInterval(x, 1); indexedDB.open('x');" }).block.length, 0, "共用架構的規則不管測試"); assert.deepEqual(weakenings(file, '\ntest.skip("一", () => {});'), [{ how: ".skip", title: "一", line: 2 }]);
+  const mail = ["someone", "mail.com"].join("@"), secret = compareArch({}, { [`tests/${mail}.test.ts`]: `test.skip("寄給 ${mail}", () => {});`, [`lib/${mail}.ts`]: "setInterval(x, 1);", [`app/${mail}.tsx`]: "setInterval(x, 1);" });
+  assert.equal(secret.block.length, 2); assert.equal(secret.remind.length, 1); assert.ok(!JSON.stringify(secret).includes(mail), "檔名和測試名稱不印出來"); assert.match(secret.block.join(), /第 1 行（\.skip「測試名稱不能公開」）/);
 });
 
 test("哪些要覆核：改答案、刪測試、快照、驗收程式、流程要；只新增、只補匯入、清單變少不用", () => {
@@ -193,6 +197,8 @@ test("真的跑一次：本機查得到高風險和私人資料，只讀、輸�
   put("tests/甲.test.ts", "2\n"); put("lib/b.ts", `// ${mail}\n`); save("改答案"); const before = g("status", "--porcelain"), risky = inspect({ base: "main", local: true, cwd: dir });
   assert.deepEqual([risky.ok, risky.highRisk, risky.pr], [false, true, null]); assert.deepEqual(risky.flagged, [{ path: "tests/甲.test.ts", why: "動到既有的測試或答案" }]); assert.deepEqual(risky.problems, ["lib/b.ts 第 1 行：信箱"]);
   assert.match(risky.head, /^[0-9a-f]{40}$/); assert.notEqual(risky.fingerprint, plain.fingerprint); assert.ok(!JSON.stringify(risky).includes(mail)); assert.equal(g("status", "--porcelain"), before);
+  put(`tests/${mail}.test.ts`, 'test.skip("一", () => {});\n'); fs.rmSync(path.join(dir, "lib/空.ts")); save("檔名有信箱"); const named = inspect({ base: "main", local: true, cwd: dir }), at = named.problems.find(one => one.includes("檔名有信箱"))?.match(/^這次的第 \d+ 個檔/)?.[0];
+  assert.ok(at && named.flagged.some(one => one.path === at), "兩邊說的是同一個檔"); assert.ok(!(JSON.stringify(named) + report(named) + report(inspect({ base: "main", cwd: dir }))).includes(mail), "JSON 和日誌都不印檔名"); g("reset", "-q", "--hard", "HEAD^");
   assert.match(inspect({ base: "main", pr, cwd: dir }).problems.join(), new RegExp(WHY), "改到測試要寫理由"); assert.match(report(risky), /擋下[\s\S]*高風險[\s\S]*甲\.test\.ts/);
   assert.deepEqual(readRef("main", ["lib", "tests"], dir), { "lib/a.ts": "一\n", "lib/空.ts": "", "tests/甲.test.ts": "1\n" });
   const run = spawnSync(process.execPath, [path.join(ROOT, "scripts/qa/gate/review.mjs"), "--verify-local", "--base", "main"], { cwd: dir, encoding: "utf8" }); assert.equal(run.status, 1, run.stderr); assert.deepEqual(JSON.parse(run.stdout), risky);
@@ -239,6 +245,11 @@ test("隱私：只看這次新增的行，行號對得上；讀不到的檔說�
   put("甲.md", `一\n${mail}\n三\n++ 四\n${mail}\n`); put("乙.ts", "a\0b"); git(["add", "-A"], dir); git(["commit", "-qm", "2"], dir);
   assert.deepEqual(checkPrivacy(changes("HEAD^1", dir)), ["甲.md 第 5 行：信箱", "乙.ts：讀不到內容，存成一般的 UTF-8 文字"]);
   assert.throws(() => changes("HEAD", dir), /沒有讀到/);
+});
+
+test("綠燈之後改 PR 標題或說明也會重跑", () => {
+  const text = fs.readFileSync(path.join(ROOT, ".github/workflows/check-all.yml"), "utf8").replace(/\r/g, "").replace(/#.*$/gm, ""), on = text.split(/^on:\n/m)[1].split(/^\S/m)[0];
+  assert.deepEqual(on.match(/^  pull_request:\s+types: \[(.*)\]/m)?.[1].split(",").map(one => one.trim()).sort(), ["edited", "opened", "ready_for_review", "reopened", "synchronize"]);
 });
 
 test("流程檔不用 pull_request_target：公開倉庫預設不讓它跑，用了等於沒檢查", () => {

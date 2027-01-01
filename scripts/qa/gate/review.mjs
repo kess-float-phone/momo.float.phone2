@@ -7,7 +7,7 @@ import fs from "node:fs";
 import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { onlyAddsTests, weakenings } from "./code.mjs";
-import { changes, check as checkPrivacy, checkWords } from "./privacy.mjs";
+import { changes, check as checkPrivacy, checkWords, mask } from "./privacy.mjs";
 
 export const LINES = ["找過哪些現有功能", "沿用或擴充了什麼", "影響哪些功能", "移除了哪些舊程式", "沒驗證的"];
 export const WHY = "改到測試或驗收的理由";
@@ -83,14 +83,16 @@ export function judge({ title, branch, body, flagged }) {
 }
 
 export function report({ problems, flagged, pr }) {
-  return ["### 改動檢查", problems.length ? "**擋下**" : pr ? "PR 說明寫齊了" : "沒有指定 PR，說明沒有查", ...problems.map(one => `- ${one}`), ...(problems.length && pr ? ["", "改好 PR 說明後，重跑這一項就會重新讀。"] : []),
+  return ["### 改動檢查", problems.length ? "**擋下**" : pr ? "PR 說明寫齊了" : "沒有指定 PR，說明沒有查", ...problems.map(one => `- ${one}`), ...(problems.length && pr ? ["", "改好 PR 標題或說明就會自動重跑。"] : []),
     "", flagged.length ? `**高風險，獨立審查要逐檔看前後差異（${flagged.length}）**` : "沒有改到既有的測試答案、驗收程式或 GitHub 流程。", ...flagged.map(({ path, why }) => `- \`${path}\`：${why}`)].join("\n");
 }
 
 /** 這次（併好的 HEAD）跟 base 比；pr 是 GitHub 給的那一份，沒有就只看差異 */
 export function inspect({ base, pr, local = false, cwd }) {
   const from = git(["merge-base", base, "HEAD"], cwd).trim(), head = git(["rev-parse", "HEAD"], cwd).trim();
-  const flagged = changedFiles(from, head, cwd).map(file => ({ path: file.path, why: needsReview(file) })).filter(file => file.why);
+  const files = changedFiles(from, head, cwd), order = [...files.filter(file => file.status !== "D"), ...files.filter(file => file.status === "D")];
+  // 名字不能公開的檔用「第幾個」代替，編號跟隱私檢查的一樣：它不看刪掉的，所以刪掉的排最後
+  const flagged = files.map(file => ({ path: mask(file.path, `這次的第 ${order.indexOf(file) + 1} 個檔`), why: needsReview(file) })).filter(file => file.why);
   const problems = [...(local && pr && pr.head.sha !== head ? [`現在簽出的不是 PR ${pr.number} 的最新提交 ${pr.head.sha}，先切過去再查`] : []), ...(pr ? judge({ title: pr.title, branch: pr.head.ref, body: pr.body, flagged }) : []), ...(local ? checkPrivacy(changes(from, cwd)) : [])];
   return { base: from, head, fingerprint: fingerprint(from, head, cwd), pr: pr?.number ?? null, highRisk: flagged.length > 0, flagged, problems, ok: !problems.length };
 }

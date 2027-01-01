@@ -2,9 +2,10 @@ name: 完整檢查
 
 # 合併前在「併好最新 main 的樣子」跑一次完整的；main 的必要檢查只認最後的 check-all。
 # 草稿只跑 rules 和 types，check-all 會是沒過；標成可以合併（Ready for review）才跑完整的。
+# 改標題或說明（edited）也重跑：綠燈之後改的內容一樣要查。
 on:
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
+    types: [opened, edited, synchronize, reopened, ready_for_review]
 
 permissions:
   contents: read

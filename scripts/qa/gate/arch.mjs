@@ -7,6 +7,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { uncomment, weakenings } from "./code.mjs";
+import { mask } from "./privacy.mjs";
 import { git } from "./review.mjs";
 
 /** only：只看哪裡；not：共用的那一份自己 */
@@ -21,6 +22,8 @@ export const RULES = [
   { name: "自己做彈窗", use: "用 components/ui/modal.tsx", re: /\brole="(?:dialog|alertdialog)"/g, only: /^(?:components|app)\//, not: /^components\/ui\// },
 ];
 const isTest = file => /^tests\//.test(file) || /^scripts\/qa\/.*\.test\.\w+$/.test(file);
+/** 檢查結果誰都看得到；是哪一個檔，隱私檢查會寫第幾個 */
+const called = file => mask(file, "（檔名不能公開，看隱私檢查）");
 /** 先看整份有沒有，有才花時間拿掉註解 */
 const done = new Map(), plain = (file, text) => { const key = `${file}\0${text}`; if (!done.has(key)) done.set(key, uncomment(file, text)); return done.get(key); };
 
@@ -33,14 +36,14 @@ export function compare(before, now) {
   const old = scan(before), fresh = scan(now), block = [], remind = [], sum = all => Object.values(all).reduce((n, lines) => n + lines.length, 0);
   for (const rule of RULES) {
     if (sum(fresh[rule.name]) <= sum(old[rule.name])) continue;
-    for (const [file, lines] of Object.entries(fresh[rule.name])) if (lines.length > (old[rule.name][file]?.length ?? 0)) (rule.block ? block : remind).push(`${rule.name}：${file}（第 ${lines.join("、")} 行）。${rule.use}`);
+    for (const [file, lines] of Object.entries(fresh[rule.name])) if (lines.length > (old[rule.name][file]?.length ?? 0)) (rule.block ? block : remind).push(`${rule.name}：${called(file)}（第 ${lines.join("、")} 行）。${rule.use}`);
   }
   return { block: [...block, ...weakened(before, now)], remind };
 }
-/** 用「寫法＋測試名稱」認，所以搬檔、重新排版不算，拿掉一個再加另一個還是算 */
+/** 用「寫法＋測試名稱」認，所以搬檔、重新排版、換引號不算，拿掉一個再加另一個還是算 */
 export function weakened(before, now) {
-  const list = files => Object.entries(files).filter(([file]) => isTest(file)).flatMap(([file, text]) => weakenings(file, text).map(what => ({ file, what }))), old = list(before).map(one => one.what);
-  return list(now).filter(({ what }) => { const at = old.indexOf(what); if (at >= 0) old.splice(at, 1); return at < 0; }).map(({ file, what }) => `測試不能跳過、待辦或只跑一條：${file}（${what}）。把測試修好，不要關掉它`);
+  const list = files => Object.entries(files).filter(([file]) => isTest(file)).flatMap(([file, text]) => weakenings(file, text).map(one => ({ ...one, file, key: `${one.how} ${one.title}` }))), old = list(before).map(one => one.key);
+  return list(now).filter(({ key }) => { const at = old.indexOf(key); if (at >= 0) old.splice(at, 1); return at < 0; }).map(({ file, how, title, line }) => `測試不能跳過、待辦或只跑一條：${called(file)} 第 ${line} 行（${how}${title && `「${mask(title, "測試名稱不能公開")}」`}）。把測試修好，不要關掉它`);
 }
 /** 從 git 讀一個版本，不用另外拉一份資料夾 */
 export function readRef(ref, dirs = DIRS, cwd) {

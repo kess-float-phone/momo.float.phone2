@@ -52,33 +52,74 @@ export function onlyAddsTests(file, before, after) {
   return !A.parseDiagnostics.length && !B.parseDiagnostics.length && within(A.statements, A, B.statements, B, newOutside);
 }
 
-const LESS = /^(?:skip|only|todo)$/, CALLS = /^(?:test|it|describe|suite)$/;
-/** 測試裡會讓它不跑、或只跑它自己的寫法，每一個回「寫法 測試名稱」。看語法不看字：字串、註解、資料裡剛好叫 skip 的欄位不算 */
+const LESS = /^(?:skip|only|todo)$/, CALLS = /^(?:test|it|describe|suite)$/, NODE_TEST = /^(?:node:)?test$/;
+/** 括號、型別、await 拿掉之後真正的那一段 */
+const bare = node => { while (ts.isParenthesizedExpression(node) || ts.isAsExpression(node) || ts.isSatisfiesExpression(node) || ts.isNonNullExpression(node) || ts.isAwaitExpression(node)) node = node.expression; return node; };
+const nameOf = node => ts.isPropertyAccessExpression(node) ? node.name.text : ts.isElementAccessExpression(node) && ts.isStringLiteralLike(node.argumentExpression) ? node.argumentExpression.text : "";
+/** 從某一種東西拿某個名字，拿到的是什麼：測試函式、測試給的 t，或「.skip」「t.skip」這種關掉測試的 */
+const member = (kind, name) => {
+  if (kind === "module" && name === "default" || ["module", "test"].includes(kind) && CALLS.test(name) || kind === "context" && name === "test") return "test";
+  return !LESS.test(name) ? null : ["module", "test"].includes(kind) ? `.${name}` : kind === "context" && name !== "only" ? `t.${name}` : null;
+};
+/**
+ * 測試裡會讓它不跑、或只跑它自己的寫法：{ how, title, line }。
+ * 不看字，看這個名字是從哪裡來的：改名、解構、包括號、選項先存成變數都認得；資料剛好叫 skip、別的東西叫 t 都不算。
+ * 跨檔案傳來的看不到，整套測試跑的時候有被跳過的也會擋（tests.mjs）。
+ */
 export function weakenings(file, text) {
   if (!/\b(?:skip|only|todo)\b/.test(text)) return [];
-  const source = parse(file, text), roots = new Set(["test", "it", "describe", "suite"]), out = [];
-  const isTest = node => ts.isIdentifier(node) ? roots.has(node.text) : ts.isPropertyAccessExpression(node) && (CALLS.test(node.name.text) ? isContext(node.expression) || isTest(node.expression) : LESS.test(node.name.text) && isTest(node.expression));
-  /** t：測試函式的第一個參數，叫什麼名字都算；傳進別的函式的，慣例叫 t */
-  const isContext = node => {
-    if (!ts.isIdentifier(node)) return false;
-    if (node.text === "t") return true;
-    for (let up = node.parent; up; up = up.parent) if (ts.isFunctionLike(up) && up.parameters[0]?.name.getText(source) === node.text) return ts.isCallExpression(up.parent) && isTest(up.parent.expression);
-    return false;
+  const name = `/${file.split("/").at(-1)}`, source = parse(name, text), host = { getSourceFile: one => one === name ? source : undefined, getDefaultLibFileName: () => "", writeFile() {}, getCurrentDirectory: () => "/", getCanonicalFileName: one => one, useCaseSensitiveFileNames: () => true, getNewLine: () => "\n", fileExists: one => one === name, readFile: () => undefined };
+  const checker = ts.createProgram([name], { noLib: true, noResolve: true, allowJs: true, types: [] }, host).getTypeChecker();
+  const all = [], out = [], known = new Map(), gather = node => { all.push(node); ts.forEachChild(node, gather); };
+  gather(source);
+  const calls = all.filter(ts.isCallExpression), declared = id => checker.getSymbolAtLocation(id)?.declarations?.[0];
+  /** 繞一圈又指回自己的當作不知道 */
+  const once = (key, work) => { if (!known.has(key)) { known.set(key, null); known.set(key, work()); } return known.get(key); };
+  const functionOf = raw => { const node = bare(raw), from = ts.isIdentifier(node) ? declared(node) : node, made = from && ts.isVariableDeclaration(from) && from.initializer ? bare(from.initializer) : from; return made && ts.isFunctionLike(made) ? made : null; };
+  /** 測試函式的第一個參數，或別人把 t 傳進來的那個參數 */
+  const isContext = param => /\bTestContext\b/.test(param.type?.getText(source) ?? "") || calls.some(call => {
+    const at = param.parent.parameters.indexOf(param);
+    return at === 0 && call.arguments.some(arg => functionOf(arg) === param.parent) && /^(?:test$|\.)/.test(kindOf(call.expression) ?? "") || functionOf(call.expression) === param.parent && !!call.arguments[at] && kindOf(call.arguments[at]) === "context";
+  });
+  const kindOfDeclared = decl => once(decl, () => {
+    if (ts.isImportClause(decl)) return NODE_TEST.test(decl.parent.moduleSpecifier.text) || CALLS.test(decl.name.text) ? "test" : null;
+    if (ts.isNamespaceImport(decl)) return NODE_TEST.test(decl.parent.parent.moduleSpecifier.text) ? "module" : null;
+    if (ts.isImportSpecifier(decl)) { const from = (decl.propertyName ?? decl.name).text; return member(NODE_TEST.test(decl.parent.parent.parent.moduleSpecifier.text) ? "module" : CALLS.test(from) ? "test" : null, from); }
+    if (ts.isBindingElement(decl)) return member(kindOfDeclared(decl.parent.parent), (decl.propertyName ?? decl.name).text);
+    if (ts.isVariableDeclaration(decl)) return decl.initializer ? kindOf(decl.initializer) : null;
+    return ts.isParameter(decl) && isContext(decl) ? "context" : null;
+  });
+  const kindOf = raw => {
+    const node = bare(raw);
+    if (ts.isIdentifier(node)) { const decl = declared(node); return decl ? kindOfDeclared(decl) : CALLS.test(node.text) ? "test" : null; }
+    if (ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) return member(kindOf(node.expression), nameOf(node));
+    return ts.isCallExpression(node) && /^(?:require|import)$/.test(node.expression.getText(source)) && node.arguments[0] && ts.isStringLiteralLike(node.arguments[0]) && NODE_TEST.test(node.arguments[0].text) ? "module" : null;
   };
-  const title = node => { for (let up = node; up; up = up.parent) if (ts.isCallExpression(up) && isTest(up.expression) && up.arguments[0] && !ts.isFunctionLike(up.arguments[0])) return up.arguments[0].getText(source); return ""; };
-  const visit = node => {
-    if (ts.isImportDeclaration(node) && /^(?:node:)?test$/.test(node.moduleSpecifier.text)) {
-      if (node.importClause?.name) roots.add(node.importClause.name.text);
-      for (const one of node.importClause?.namedBindings?.elements ?? []) { const name = (one.propertyName ?? one.name).text; if (LESS.test(name)) out.push(`匯入 ${name}`); else if (CALLS.test(name)) roots.add(one.name.text); }
-    }
-    const name = ts.isPropertyAccessExpression(node) ? node.name.text : ts.isElementAccessExpression(node) && ts.isStringLiteralLike(node.argumentExpression) ? node.argumentExpression.text : "";
-    if (LESS.test(name) && (isTest(node.expression) || isContext(node.expression) && ts.isCallExpression(node.parent) && node.parent.expression === node)) out.push(`.${name} ${title(node)}`);
-    if ((ts.isPropertyAssignment(node) || ts.isShorthandPropertyAssignment(node)) && LESS.test(node.name.text ?? "")) {
-      const value = node.initializer?.kind, given = ts.isCallExpression(node.parent.parent) && isTest(node.parent.parent.expression);
-      if (given ? value !== ts.SyntaxKind.FalseKeyword : value === ts.SyntaxKind.TrueKeyword) out.push(`${node.name.text}: ${title(node)}`);
-    }
-    ts.forEachChild(node, visit);
+  const note = (how, node) => {
+    let up = node; while (up && !(ts.isCallExpression(up) && /^(?:test$|\.)/.test(kindOf(up.expression) ?? ""))) up = up.parent;
+    const first = up?.arguments[0], title = !first || functionOf(first) ? "" : ts.isStringLiteralLike(first) ? first.text : first.getText(source);
+    out.push({ how, title: title.replace(/\s+/g, " "), line: source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1 });
   };
-  visit(source);
+  /** 傳給測試的選項：直接寫的、先存成變數的、展開進來的、二選一的 */
+  const options = (raw, call, seen = new Set()) => {
+    const node = bare(raw);
+    if (seen.has(node)) return; seen.add(node);
+    if (ts.isIdentifier(node)) { const from = declared(node); if (from && ts.isVariableDeclaration(from) && from.initializer) options(from.initializer, call, seen); }
+    else if (ts.isConditionalExpression(node)) { options(node.whenTrue, call, seen); options(node.whenFalse, call, seen); }
+    else if (ts.isObjectLiteralExpression(node)) for (const one of node.properties) {
+      if (ts.isSpreadAssignment(one)) options(one.expression, call, seen);
+      else if (one.name && LESS.test(one.name.text ?? "") && !/^(?:false|undefined)$/.test(one.initializer?.getText(source) ?? "")) note(`{ ${one.name.text} }`, call);
+    }
+  };
+  for (const node of all) {
+    const less = kind => kind?.includes(".") ? kind : null;
+    if (ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) { const how = LESS.test(nameOf(node)) && less(kindOf(node)); if (how) note(how, node); }
+    else if (ts.isImportSpecifier(node) || ts.isBindingElement(node)) { const how = less(kindOfDeclared(node)); if (how) note(how, node); }
+    else if (ts.isCallExpression(node)) {
+      const kind = kindOf(node.expression);
+      if (less(kind) && ts.isIdentifier(bare(node.expression))) note(kind, node);
+      if (/^(?:test$|\.)/.test(kind ?? "")) for (const arg of node.arguments) options(arg, node);
+    }
+  }
   return out;
 }
