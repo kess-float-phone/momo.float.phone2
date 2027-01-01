@@ -3507,7 +3507,7 @@ button.quick-action-select-shell > span {
   width: 18px;
   height: 18px;
   flex: 0 0 auto;
-  margin-left: -4px; /* 外圈沒有底色，圖示本身才要跟右邊的字一樣離邊 */
+  margin-left: -3px; /* 外圈沒有底色，圖示本身才要跟右邊的字一樣離邊 */
   border-radius: 999px;
   color: var(--icon-color, var(--c-icon));
   background: color-mix(in srgb, var(--icon-color, var(--c-icon)) 12%, transparent);
