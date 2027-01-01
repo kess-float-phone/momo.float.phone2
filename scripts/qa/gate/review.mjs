@@ -8,6 +8,7 @@ import fs from "node:fs";
 import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { onlyAddsTests } from "./code.mjs";
+import { checkWords } from "./privacy.mjs";
 
 /** 倉庫是公開的，誰都能留言；只認這兩個帳號寫的 */
 export const ACCOUNTS = ["kess-float-phone", "Evan-ClaudeDuet"];
@@ -100,8 +101,8 @@ export function fingerprint(main, head, cwd) {
   return createHash("sha256").update(text.split("\n").filter(line => !/^(?:index |@@ )/.test(line)).join("\n")).digest("hex");
 }
 
-export function judge({ body, flagged, comments, made, same }) {
-  const problems = [], lost = missingLines(body, flagged.length ? [...LINES, WHY] : LINES);
+export function judge({ title, branch, body, flagged, comments, made, same }) {
+  const problems = checkWords({ title, branch, body }).map(one => `${one}，換成虛構的（倉庫是公開的）`), lost = missingLines(body, flagged.length ? [...LINES, WHY] : LINES);
   if (lost.length) problems.push(`PR 說明少了：${lost.join("、")}（沒有就寫「無」）`);
   const said = flagged.length ? approval({ comments, made, same }) : { ok: true };
   if (!said.ok) problems.push(said.why);
@@ -139,7 +140,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const flagged = changedFiles(base, head).map(file => ({ path: file.path, from: file.from, why: needsReview(file) })).filter(file => file.why);
   const made = `${git(["log", "--format=%B", `${base}..${head}`])}\n${pr.body ?? ""}`;
   const same = commit => { if (commit === head) return true; try { git(["fetch", "--no-tags", "origin", commit]); return fingerprint(main, commit) === fingerprint(main, head); } catch { return false; } };
-  const result = judge({ body: pr.body, flagged, comments: await every(`issues/${number}/comments`), made, same });
+  const result = judge({ title: pr.title, branch: pr.head.ref, body: pr.body, flagged, comments: await every(`issues/${number}/comments`), made, same });
   const text = comment({ ...result, flagged, repo, head, diffs: path => git(["diff", "-M", base, head, "--", path, ...flagged.filter(file => file.path === path).map(file => file.from)]) });
   console.log(text);
   if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${text}\n`);
