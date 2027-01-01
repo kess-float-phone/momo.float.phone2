@@ -1,5 +1,5 @@
 import { currentDefaultName } from "./old-default-names";
-import { ACTION_TEXT, INNER_TEXT, STYLE_NOTES } from "./style-texts";
+import { ACTION_TEXT, INNER_TEXT, STORY_DAILY_MARK, STYLE_NOTES } from "./style-texts";
 import { clipText } from "./clip-text";
 import { compareTime } from "./time-order";
 import { ROUND_SUMMARY_MAX, clipAtSentence } from "./round-summary";
@@ -194,7 +194,7 @@ const STORY_NOVEL_SCHEMES_ADDED_KEY = "ai_phone_story_novel_schemes_added_v1";
 /** 同樣只補一次：預設（放最前面，沒選過的用它）、輕快 */
 const STORY_PLAIN_SCHEME_ADDED_KEY = "float_story_plain_scheme_added_v1";
 const STORY_DAILY_SCHEME_ADDED_KEY = "float_story_daily_scheme_added_v1";
-const STORY_DAILY_PROSE_STYLE: StoryProseStyleScheme = { id: "style-daily", name: "輕快", prompt: "對白多、節奏輕快，重心放在人物之間的鬥嘴、互動和當下細節，好笑從各人的個性來。景物和過場簡單帶過。禁止硬塞衝突或沉重的過去。" };
+const STORY_DAILY_PROSE_STYLE: StoryProseStyleScheme = { id: "style-daily", name: "輕快", prompt: `${STORY_DAILY_MARK}，重心放在人物之間的鬥嘴、互動和當下細節，好笑從各人的個性來。景物和過場簡單帶過。禁止硬塞衝突或沉重的過去。` };
 /** 改名：還叫舊出廠名字的才換 */
 const currentProseName = (id: string, name: string): string => (id === STORY_DAILY_PROSE_STYLE.id && name === "輕鬆日常" ? STORY_DAILY_PROSE_STYLE.name : name);
 /** 以前的預設。不再列給新使用者；選著它的角色照用，倉庫裡有的不刪 */
