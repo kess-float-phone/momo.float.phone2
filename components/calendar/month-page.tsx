@@ -10,6 +10,7 @@ import type { MenstrualDayState } from "@/lib/menstrual-storage";
 import { EventIcon } from "./event-icon";
 import { getWeekdayLabel, parseIsoDate } from "@/lib/calendar-utils";
 import { agendaStateOf, CALENDAR_MONTH_RANGE, clampMonthOffset, dayForMonth, monthAt, monthDays, monthOffsetOf, monthRowCount } from "@/lib/calendar-month";
+import { noteStep } from "@/lib/last-stop";
 import { getLunarInfoByIso } from "@/lib/lunar";
 import { getTaiwanHoliday, holidayNameLines } from "@/lib/taiwan-holidays";
 
@@ -202,6 +203,7 @@ export function CalendarMonthPage({
     const next = clampMonthOffset(target);
     if (next === offset) return;
     setTurn(next > offset ? "next" : "prev");
+    noteStep(next > offset ? "換到後面的月份" : "換到前面的月份");
     setOffset(next);
     onSelectDay(dayForMonth(todayIso, next));
   };
