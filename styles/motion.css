@@ -486,10 +486,15 @@
   }
 }
 
-/* 整本清單只淡入，不做 3D：篇數多時是很長的一整張 */
+@keyframes open-bound-book {
+  0% { transform: perspective(900px) translateY(18px) scale(.88) rotateY(-55deg); opacity: .2; }
+  35% { transform: perspective(900px) translateY(-4px) scale(.97) rotateY(-28deg); opacity: 1; }
+  100% { transform: perspective(900px) translateY(0) scale(1) rotateY(0); }
+}
 @media (prefers-reduced-motion: no-preference) {
   .phone-shell:not([data-ui-motion="off"]) .diary-entry-list {
-    animation: motion-page-up .28s var(--ease-out);
+    transform-origin: left center;
+    animation: open-bound-book .42s var(--ease-out);
   }
 }
 
