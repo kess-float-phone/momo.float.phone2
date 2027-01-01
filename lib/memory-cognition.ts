@@ -298,7 +298,7 @@ export async function saveCognitionBlock(
     const listed = (item: CognitionItem) => shown!.some(other => other.text === item.text);
     const unlisted = shown && blockId === "promises" ? itemsOf(existing).filter(item => !listed(item)) : [];
     const left = new Set(items.flatMap(item => item.from ?? []));
-    const hidden = Array.from(new Set([...hiddenIn(existing), ...(shown ?? []).filter(item => item.derived).flatMap(item => item.from ?? []).filter(id => !left.has(id))])).slice(-200);
+    const hidden = Array.from(new Set([...hiddenIn(existing), ...(shown ?? []).flatMap(item => item.from ?? []).filter(id => !left.has(id))])).slice(-200);
     const clean = [...items.filter(item => !item.derived || isHers(item)), ...unlisted]
         .map(item => ({
             text: clipFor(item.text, isHers(item)),

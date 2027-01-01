@@ -11,7 +11,18 @@ import { loadBindingConfig, saveBindingConfig, saveUserIdentities } from "../../
 import { loadMemoryEntriesByType } from "../../lib/memory-storage";
 import { loadCognitionState, saveCognitionBlock } from "../../lib/memory-cognition";
 import { runSummarizationPipeline } from "../../lib/memory-summarizer";
+import { createBackupBlob, importBackupBlob } from "../../lib/data-management/backup";
+import { restoreCoreVersion } from "../../lib/core-memory-restore";
+import { editCognitionItem } from "../../lib/memory-cognition";
 import { stateOf } from "../../lib/memory-state";
+
+(window as unknown as { location: unknown }).location ??= { origin: "http://localhost", reload() {} };
+// JSZip 讀 Blob 要用瀏覽器的 FileReader
+(globalThis as { FileReader?: unknown }).FileReader ??= class {
+    onload: ((event: { target: { result: ArrayBuffer } }) => void) | null = null;
+    onerror: ((event: unknown) => void) | null = null;
+    readAsArrayBuffer(blob: Blob) { void blob.arrayBuffer().then(result => this.onload?.({ target: { result } }), error => this.onerror?.(error)); }
+};
 
 const DAY = 86_400_000;
 type Item = Record<string, unknown> & { content: string };
@@ -119,8 +130,15 @@ test("她手動加的約定：取消後字一樣、清單不列、新的記憶�
     const stored = (await loadMemoryEntriesByType(x.id, "cognition")).find(entry => entry.metadata?.block === "promises")!;
     assert.ok(JSON.stringify(stored).includes(hers), "原文一字不動");
     assert.ok((await x.all()).some(entry => /取消/.test(entry.content)));
-    // 存下來的那份原樣搬一次（重開、匯入都是讀這份）
-    assert.deepEqual(JSON.parse(JSON.stringify(stored)), stored);
+    // 真的匯出、匯入一次，再換回舊的核心：都不會把取消的帶回來，原文也一字不差
+    for (const [n, text] of [[1, "我記得小滿約了海邊。"], [2, "我喜歡小滿。"]] as const) await put(x.id, `${x.id}c${n}`, text, { type: "core", metadata: { coreVersion: n } });
+    const { blob } = await createBackupBlob(["memory"]);
+    await saveCognitionBlock(x.id, "promises", []);
+    await importBackupBlob(blob, ["memory"], { overwrite: true });
+    assert.deepEqual(await x.promises(), []);
+    assert.deepEqual((await loadMemoryEntriesByType(x.id, "cognition")).find(entry => entry.metadata?.block === "promises")!.metadata, stored.metadata);
+    assert.ok((await restoreCoreVersion(x.id, `${x.id}c1`)).success);
+    assert.deepEqual(await x.promises(), []);
     retractChatMessage(line.id);
     await x.talk(["今天好冷", "嗯", "對", "好"], () => []);
     assert.deepEqual(await x.promises(), [hers], "取消那句收回，約定回來");
@@ -175,4 +193,24 @@ test("擋不住的（照實列）：不怕寫成怕、不要寫成要、引用�
     for (const wrong of ["小滿怕打雷", "小滿要我多提比賽的事", "我對貓毛過敏"]) assert.ok(texts.includes(wrong), `現在擋得住了就更新這份清單：${wrong}`);
     const text = await x.memory();
     assert.match(text, /小滿要我多提比賽的事[^；\n]*（原話：小滿說「不要再提比賽的事」）/); assert.match(text, /我對貓毛過敏[^；\n]*（原話：小滿說「我會過敏的是貓毛」）/);
+});
+
+test("畫面上的約定：改了算她寫的，刪了不再算回來，記憶本身不動；沒列出來的照留", async () => {
+    const x = room("小滿"), plan = "我們約好下個月去看海", text = "小滿想改成看夕陽";
+    await put(x.id, `${x.id}p`, plan, { category: "promise" });
+    const listed = async () => (await loadCognitionState(x.id, { shown: true })).promises;
+    const first = await listed(); assert.deepEqual(first.map(item => item.text), [plan]);
+    await saveCognitionBlock(x.id, "promises", first.map(item => editCognitionItem(item, text, new Date().toISOString())), first);
+    const edited = await listed(); assert.deepEqual(edited.map(item => item.text), [text]); assert.ok(edited[0].edited);
+    await saveCognitionBlock(x.id, "promises", [], edited);
+    assert.deepEqual(await listed(), [], "刪掉改過的，也不會從記憶再算出原本那條");
+    assert.equal((await x.all())[0].content, plan);
+});
+
+test("便利貼到期、日子過了：只是不再提醒，不寫成做過，也不寫成取消", async () => {
+    const x = room("小滿");
+    await put(x.id, `${x.id}n`, "我們約好要去看海", { category: "promise", metadata: { pinnedUntil: new Date(Date.now() - DAY).toISOString() } });
+    await x.talk(["今天好冷", "嗯", "對", "好"], () => []);
+    const entry = (await x.all())[0];
+    assert.equal(stateOf(entry), "open"); assert.equal(entry.content, "我們約好要去看海"); assert.equal(entry.metadata?.closedBy, undefined);
 });

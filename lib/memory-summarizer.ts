@@ -193,8 +193,8 @@ export function buildSummaryAppendix(promptTemplate: string, relatedText: string
     if (!/\bsource\b/i.test(promptTemplate)) fields.push(howKnownField(context.userName ?? "使用者"));
     fields.push(`- old：這條跟上面哪條舊記憶是同一件事，填那條的代號（例如 "M3"；好幾條都是就填 ["M3","M5"]）；跟這次輸出裡前面某一條是同一件事，填 "#" 加那條的序號（從 1 數，例如 "#1"）。只是相似、提到同一個人、日期或金額不一樣的，不算同一件；不確定就不要填
 - act：有填 old 才寫，只能選一個：
-  - same：那條已經記過，這次沒有新的事實。又提起、回想以前的事，對方只是應聲，也是 same
-  - update：那條記錯了、改變了，或有新的細節要補進去
+  - same：那條已經記過，這次沒有新的事實。又提起、回想、期待記過的事，對方只是應聲，也是 same，禁止另外寫一條
+  - update：那條記錯了、改變了，或有新的細節要補進去，新的細節禁止省略
   - done：那條還在等、約好、打算做的事，這次寫明已經做完
   - cancelled：那條還在等、約好、打算做的事，這次寫明取消、不做了
   - related：同一件事的另一段經過，兩條都要留；另外在 event 寫這件事的名稱（12 字內）

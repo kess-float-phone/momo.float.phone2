@@ -43,4 +43,4 @@
 
 ## 測試
 
-`memory-replay`（真模型那 11 份回覆離線重放）、`memory-rebuild`（三組題目、收回、手動約定、反例）、`digest-ride`、`memory-prompts`、`memory-tiebreak`、`memory-exam`。真模型只由負責人在「設定 › 記憶測驗」自己按。
+`memory-replay`（真模型那 11 份回覆離線重放）、`memory-rebuild`（三組題目、收回、手動約定、反例）、`digest-ride`、`memory-prompts`、`memory-tiebreak`、`memory-exam`。真模型只由負責人在「設定 › 進階與關於 › 記憶測驗」自己按。
