@@ -1052,9 +1052,9 @@ export function VoiceSettings() {
                     <div className="modal-overlay">
                         <div className="modal-expand" data-ui="modal-dialog" style={{ width: "min(420px, calc(100% - 32px))", maxHeight: "82%" }}>
                             <div className="modal-header" data-ui="modal-header">
-                                <button onClick={closeCloneModal} disabled={isCloning} className="modal-header-btn modal-header-btn-muted"><X size={18} /></button>
+                                <button aria-label="關閉" onClick={closeCloneModal} disabled={isCloning} className="modal-header-btn modal-header-btn-muted"><X size={18} /></button>
                                 <span className="modal-header-title">複製 Minimax 音色</span>
-                                <button onClick={submitClone} disabled={isCloning} className="modal-header-btn modal-header-btn-action"><Check size={18} /></button>
+                                <button aria-label="完成" onClick={submitClone} disabled={isCloning} className="modal-header-btn modal-header-btn-action"><Check size={18} /></button>
                             </div>
 
                             <div className="modal-body hide-scrollbar" data-ui="modal-body">
