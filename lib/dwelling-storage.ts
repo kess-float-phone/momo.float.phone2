@@ -35,7 +35,7 @@ export type DwellingRoom = {
     /** 英文名（大寫，頁籤副標），舊資料可能沒有 */
     en?: string;
     description: string;
-    /** 生圖構圖描述（與傢俱佈局同源） */
+    /** 生圖構圖描述（與家具佈局同源） */
     imagePrompt?: string;
     /** 已生成房間圖的媒體引用 */
     imageAssetId?: string;

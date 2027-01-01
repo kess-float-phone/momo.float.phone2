@@ -600,13 +600,13 @@ export function DwellingApp({ onClose, visible, onIdle }: DwellingAppProps) {
                             <button className="dw-confirm-option" onClick={() => { setShowRefreshConfirm(false); handleRefresh("items"); }}>
                                 <span className="dw-confirm-option-text">
                                     <strong>重新整理物品</strong>
-                                    <small>保留房間和傢俱，只更新物品</small>
+                                    <small>保留房間和家具，只更新物品</small>
                                 </span>
                             </button>
                             <button className="dw-confirm-option" onClick={() => { setShowRefreshConfirm(false); handleRefresh("full"); }}>
                                 <span className="dw-confirm-option-text">
                                     <strong>完全重建</strong>
-                                    <small>重新生成所有房間、傢俱和物品</small>
+                                    <small>重新生成所有房間、家具和物品</small>
                                 </span>
                             </button>
                             <button className="dw-confirm-btn dw-confirm-btn-cancel" style={{ marginTop: 4 }} onClick={() => setShowRefreshConfirm(false)}>取消</button>

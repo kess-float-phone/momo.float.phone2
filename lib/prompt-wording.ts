@@ -130,7 +130,12 @@ export const WORDING: ReadonlyArray<readonly [string, string]> = [
 ];
 /** 整行拿掉的：冒險裡四句吵鬧的範例，冷靜的角色會被帶歪 */
 const DROPPED: readonly string[] = ["- \"你確定要進去？上次你也這麼說的，然後呢？\" ", "- \"我感知才這麼點你讓我觀察？你自己來啊哈哈\"", "- \"哇這個NPC好帥，不對我在說什麼\"", "- \"完了完了我們要團滅了吧（笑）\""];
-export const reword = (text: string): string => WORDING.reduce((now, [from, to]) => (now.includes(from) ? now.split(from).join(to) : now), text);
+/** 換一截。有的新寫法是「原句＋後面再接一段」：已經接好的跳過，跑幾次都只有一份 */
+const swap = (text: string, from: string, to: string): string => {
+  if (!text.includes(from)) return text;
+  return to.includes(from) ? text.split(to).map(part => part.split(from).join(to)).join(to) : text.split(from).join(to);
+};
+export const reword = (text: string): string => WORDING.reduce((now, [from, to]) => swap(now, from, to), text);
 
 let known: Array<readonly [string, string]> | null = null;
 /** 要換的整行 → 換好的；現在的出廠原文裡有的才算 */
@@ -163,7 +168,7 @@ export function tidyWording(messages: Message[], names: Names): void {
   const fill = (text: string) => text.replaceAll("{{char}}", names.char).replaceAll("{{user}}", names.user);
   for (const m of ours) {
     if (m.role !== "system" || typeof m.content !== "string") continue;
-    m.content = m.content.replace(FORMAT_BLOCK, block => WORDING.reduce((now, [from, to]) => now.split(from).join(to).split(fill(from)).join(fill(to)), block));
+    m.content = m.content.replace(FORMAT_BLOCK, block => WORDING.reduce((now, [from, to]) => swap(swap(now, from, to), fill(from), fill(to)), block));
   }
   if (p.has("語氣原則：完全照{{char}}")) for (const line of DROPPED) p.line(line, null);
   // 內建文風的標題：重複的都收完了才加

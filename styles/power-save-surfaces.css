@@ -713,13 +713,13 @@ html:root:root:root:root .chat-room-wrapper[data-room-art]:where([data-power-sav
 
 /* styles/dwelling.css */
 .dwelling-char-picker:where([data-power-save] *) {
-  background-color: rgb(from rgba(10, 10, 13, 0.42) r g b / max(alpha, min(0.975, (alpha - 0.3) * 1000)));
+  background-color: rgb(from var(--dw-mask) r g b / max(alpha, min(0.975, (alpha - 0.3) * 1000)));
 }
 .dwelling-loading-bar:where([data-power-save] *) {
-  background-color: rgb(from rgba(10, 10, 13, 0.42) r g b / max(alpha, min(0.975, (alpha - 0.3) * 1000)));
+  background-color: rgb(from var(--dw-mask) r g b / max(alpha, min(0.975, (alpha - 0.3) * 1000)));
 }
 .dwelling-room-tabs:where([data-power-save] *) {
-  background-color: rgb(from rgba(10, 10, 13, 0.42) r g b / max(alpha, min(0.975, (alpha - 0.3) * 1000)));
+  background-color: rgb(from var(--dw-mask) r g b / max(alpha, min(0.975, (alpha - 0.3) * 1000)));
 }
 .dw2-genbar:where([data-power-save] *) {
   background-color: rgb(from rgba(16, 16, 19, 0.7) r g b / max(alpha, min(0.975, (alpha - 0.3) * 1000)));

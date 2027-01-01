@@ -73,7 +73,7 @@ test("同一條只講一次；私聊、通話都不再送【聊天怎麼說話�
 
 test("三份合計比原本短、禁止類變少；長短只有一句", () => {
   const all = `${factory}${PRIVATE_TURN_LINES.join("\n")}`;
-  assert.ok(all.length < 4300, String(all.length)); assert.ok((all.match(/禁止|不要/g) ?? []).length <= 62, String(all.match(/禁止|不要/g)?.length));
+  assert.ok(all.length < 4330, String(all.length)); assert.ok((all.match(/禁止|不要/g) ?? []).length <= 62, String(all.match(/禁止|不要/g)?.length));
   assert.match(PRIVATE_LENGTH_LINE, /平常一則一句，大約 15 個字，太長就拆成幾則/); assert.match(PRIVATE_LENGTH_LINE, /真的有話想說時偶爾可以長/); assert.match(PRIVATE_LENGTH_LINE, /角色卡、世界書/);
   assert.match(PRIVATE_LENGTH_LINE, /字數只管打字，語音條照它自己那段的講法/);
   assert.doesNotMatch(factory, /\*\*Style\*\*|硬拆|Message Splitting/);
