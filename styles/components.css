@@ -1408,7 +1408,7 @@ input[type="checkbox"].float-check.float-check:checked {
 .page-title {
   font-size: calc(var(--text-page) * var(--app-text-scale, 1));
   font-weight: var(--float-weight, 400);
-  text-align: center;
+  text-align: center; text-wrap: balance;
   color: var(--c-text-title);
   letter-spacing: var(--text-page-track); text-indent: var(--text-page-track);
 }
