@@ -38,6 +38,15 @@ const keeps = path => ({ app: "settings", name: `開關重開還在：${path}`, 
   const lost = [...new Set([...Object.keys(after), ...Object.keys(now)])].filter(name => after[name] !== now[name]); must(!lost.length, `重開後變回去：${lost}`);
 } });
 
+/** 聊天室捲到最頂：第一則不能被標題列、外掛條、橫幅切到；要在手機真正的狀態（聊天室搬到 body 底下）量 */
+const topFits = room => ({ app: "chat", name: `捲到最頂第一則看得到：${room}`, async run(u) {
+  await u.open("chat", room); const bad = [];
+  for (const state of ["", "strip", "hold", "strip hold", "own", "own strip hold"]) {
+    const top = await u.roomTop(state); must(top, "找不到聊天室"); must(top.portal, "不是手機的狀態，量了不算");
+    if (top.gap < 10) bad.push(`${state || "平常"}：「${top.text}」離 ${top.gap}`);
+  }
+  must(!bad.length, `第一則要離淡出結束至少 10：${bad.join("；")}`);
+} });
 const FLOWS = [
   removes("settings", "通知/LINE 接入", "阿晴", { item: "刪除 Bot" }),
   removes("settings", "通知/微信接入", "阿晴", { item: "刪除 Bot" }),
@@ -49,5 +58,6 @@ const FLOWS = [
   renames("settings", "聊天工具箱", "天氣工具"),
   renames("settings", "聊天工具箱", "單獨的查詢工具"),
   ...["主動功能", "主動功能/隨機找你", "通知", "資料管理", "聊天工具箱", "通知/LINE 接入"].map(keeps),
+  ...["阿晴", "三人群", "桌布群"].map(topFits),
 ];
-module.exports = Object.assign(FLOWS, { removes, renames, keeps });
+module.exports = Object.assign(FLOWS, { removes, renames, keeps, topFits });

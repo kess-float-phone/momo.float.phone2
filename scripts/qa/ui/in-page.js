@@ -128,6 +128,21 @@
     }
     return miss;
   };
+  // 聊天室捲到最頂：第一個看得到字的東西，離標題列（含往下淡出那一截、外掛條、「先收著」橫幅）還有多少。負的就是被切到。
+  // state 疊上真的元件用的 class 和變數：strip 外掛條、hold 橫幅、own 使用者自己的 CSS 把留白改小
+  const roomTop = (state = "") => {
+    const room = [...document.querySelectorAll(".chat-room-wrapper.chat-viewport")].find(inView), head = room?.querySelector(":scope > .page-header"), list = room?.querySelector(":scope > .page-body"); if (!head || !list) return null;
+    const vars = ["--chat-plugin-header-height", "--chat-reply-hold-height"], kept = vars.map(v => room.style.getPropertyValue(v)), own = room.hasAttribute("data-room-own"), made = [], at = list.scrollTop;
+    const bar = (cls, v, h) => { const d = document.createElement("div"); d.className = cls; d.innerHTML = `<div style="height:${h}px"></div>`; head.after(d); made.push(d); room.style.setProperty(v, `${d.offsetHeight}px`); };
+    if (state.includes("strip")) bar("chat-plugin-header chat-room-main-pane", vars[0], 44);
+    if (state.includes("hold") && !room.querySelector(".chat-reply-hold-banner")) bar("chat-reply-hold-banner", vars[1], 38);
+    if (state.includes("own")) { const s = document.createElement("style"); s.textContent = ".chat-app .page-body, .chat-room-wrapper .page-body { padding: 12px !important }"; document.head.append(s); made.push(s); room.setAttribute("data-room-own", ""); }
+    list.scrollTop = 0; const veil = getComputedStyle(head, "::before"), fade = veil.content !== "none" && veil.display !== "none" ? Math.max(0, -parseFloat(veil.bottom) || 0) : 0;
+    const bars = [...room.querySelectorAll(":scope > .chat-plugin-header, :scope > .chat-reply-hold-banner")].map(e => e.getBoundingClientRect()).filter(q => q.height), base = head.getBoundingClientRect().bottom;
+    const walk = document.createTreeWalker(list, NodeFilter.SHOW_TEXT); let node, first = null; while (!first && (node = walk.nextNode())) { const e = node.parentElement, q = e.getBoundingClientRect(); if (node.data.trim() && q.height > 4 && getComputedStyle(e).visibility === "visible") first = e; }
+    const out = first && { portal: room.hasAttribute("data-portal"), text: first.textContent.trim().slice(0, 12), gap: Math.round(Math.min(first.getBoundingClientRect().top - Math.max(base + fade, ...bars.map(q => q.bottom)), ...bars.map(q => (q.top - base + .5 < 0 ? q.top - base : Infinity))) * 10) / 10 };
+    for (const e of made) e.remove(); vars.forEach((v, i) => kept[i] ? room.style.setProperty(v, kept[i]) : room.style.removeProperty(v)); if (!own) room.removeAttribute("data-room-own"); list.scrollTop = at; return out;
+  };
   const rules = () => {
     const out = [], add = (rule, el, value) => out.push({ rule, name: name(el).slice(0, 24) || tag(el), at: where(el), value: String(value) });
     // 返回鍵：每個 App 同一個位置、同一個粗細（值在 styles/tokens.css）
@@ -213,6 +228,7 @@
       const [red, green, blue, alpha = 1] = (getComputedStyle(el).backgroundColor.match(/^rgba?\((.+)\)/)?.[1] ?? "0,0,0,0").split(/[, /]+/).map(Number), top = Math.max(red, green, blue), low = Math.min(red, green, blue), vivid = alpha > .8 && top > 190 && top - low > 120;
       if (vivid && (red === top && green > low + 40 && blue === low || blue === top && red === low)) add("亮色小標籤", el, getComputedStyle(el).backgroundColor);
     }
+    const top = roomTop(); if (top && top.gap < 10) out.push({ rule: "第一則被標題列切到", name: top.text, at: ".chat-room-wrapper > .page-body", value: `捲到最頂時離標題列淡出結束 ${top.gap}，至少要 10` });
     return out;
   };
   // ── 同一種東西長得一不一樣（系統介面才比）。量到的寫成一串特徵，report() 跟標準比 ──
@@ -249,5 +265,5 @@
       const said = name(e).split("/")[0].slice(0, 30).trim(), kind = where(e); if (!said || labels.includes(said) || /^(返回|關閉|取消|上一頁)$/.test(said)) continue; if ((seen[kind] = (seen[kind] ?? 0) + 1) > 14) continue; labels.push(said); }
     return { parts: [...parts], labels };
   };
-  window.__ui = { roles, layout, reveal, name, find, press, scrollTo, prepare, restore, boxes, rules, inView, onTop, visible: sel => [...document.querySelectorAll(sel)].filter(e => inView(e) && onTop(e)).map(name) };
+  window.__ui = { roles, layout, reveal, name, find, press, scrollTo, prepare, restore, boxes, rules, roomTop, inView, onTop, visible: sel => [...document.querySelectorAll(sel)].filter(e => inView(e) && onTop(e)).map(name) };
 })();

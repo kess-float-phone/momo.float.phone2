@@ -8,7 +8,9 @@ const CSS = `*{box-sizing:border-box}body{margin:0;font:15px/1.4 sans-serif;colo
   [role=switch]{width:48px;height:44px;background:#9ab}.cover{position:fixed;inset:0;background:rgb(0 0 0/10%)}`;
 const sw = (key, { dead, forget } = {}) => `<div class="row"><b>${key}</b><button role="switch" aria-label="${key}" data-k="${key}" ${dead ? "data-dead" : ""} ${forget ? "data-forget" : ""}></button></div>`;
 const LIVE = `<script>for(const b of document.querySelectorAll('[role=switch]')){b.setAttribute('aria-checked',sessionStorage[b.dataset.k]||'false');b.onclick=()=>{if('dead' in b.dataset)return;const v=b.getAttribute('aria-checked')==='true'?'false':'true';b.setAttribute('aria-checked',v);if(!('forget' in b.dataset))sessionStorage[b.dataset.k]=v}}<\/script>`;
+const room = pad => `<div class="chat-room-wrapper chat-viewport" data-portal style="position:fixed;inset:0;display:flex;flex-direction:column"><header class="page-header" style="position:absolute;inset:0 0 auto;height:92px;background:#ddd">標題</header><div class="page-body" style="flex:1;overflow:auto;padding-top:${pad}px"><span>今天</span><p style="height:1500px">往下</p></div></div>`;
 const RULES = [
+  ["第一則被標題列切到", room(84), room(112)],
   ["左右留白不一", `<div class="row" style="padding:0 2px 0 24px"><b>未分組</b><button style="width:20px;height:20px;background:#888"></button></div>`, `<div class="row"><b>未分組</b><button style="width:20px;height:20px;background:#888"></button></div>`],
   ["左右留白不一", `<div class="row"><b>貼邊</b><button style="width:20px;height:20px;background:#888;margin-right:-13px"></button></div>`, `<div class="row" style="padding:4px"><button style="flex:1;height:36px;background:#fff">表情雨</button><button style="flex:1;height:36px">全螢幕特效</button></div>`],
   ["同一行字不齊", `<div class="row"><span>未分組</span><span style="font-size:11px;position:relative;top:3px">17 本</span></div>`, `<div class="row"><span>未分組</span><span style="font-size:11px">17 本</span></div>`],

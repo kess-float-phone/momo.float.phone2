@@ -101,6 +101,7 @@ html:root:root:root:root:root .chat-room-wrapper[data-room-art="photo"] {
   --room-done-ink: var(--photo-done);
   --room-flat: var(--photo-pill);
   --ctx-menu-bg: #333a47;
+  --room-fade: 30px;
 
   &:not([data-settings-open]) > .chat-wallpaper { background: #fff var(--photo-url, none) center / cover no-repeat; }
 
@@ -116,7 +117,7 @@ html:root:root:root:root:root .chat-room-wrapper[data-room-art="photo"] {
   }
   & > .page-header {
     --chat-sky: var(--photo-inner);
-    &::before { bottom: -30px; background: var(--photo-top) !important; -webkit-mask-image: linear-gradient(var(--photo-steps)); mask-image: linear-gradient(var(--photo-steps)); }
+    &::before { bottom: calc(-1 * var(--room-fade)); background: var(--photo-top) !important; -webkit-mask-image: linear-gradient(var(--photo-steps)); mask-image: linear-gradient(var(--photo-steps)); }
   }
   & > :is(.chat-input-bar, .chat-multi-select-bar)::before { top: -30px; background: var(--photo-bottom) !important; -webkit-mask-image: linear-gradient(to top, var(--photo-steps)); mask-image: linear-gradient(to top, var(--photo-steps)); }
   /* 使用者有自己的樣式：底畫在本體上讓使用者的換得掉，::before 照著本體走 */
