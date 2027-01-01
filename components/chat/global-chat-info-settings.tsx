@@ -1,5 +1,6 @@
 "use client";
 
+import { SettingRow } from "@/components/ui/setting-row";
 import { useEffect, useRef, useState } from "react";
 import { BellRing, ChevronRight, Code, Image as ImageIcon, LayoutPanelTop, Play, RotateCcw, User, X } from "lucide-react";
 import { PageShell } from "@/components/ui/page-shell";
@@ -82,13 +83,7 @@ export function ChatSoundsSection() {
                 const enabled = config.enabled === true;
                 return (
                     <div key={kind} className="chat-sound-block">
-                        <div className="menu-item">
-                            <Icon size={20} className="text-[var(--c-icon)]" />
-                            <div className="menu-label-group"><span className="menu-label">{label}</span><span className="menu-desc">{desc}</span></div>
-                            <div className="menu-right">
-                                <Toggle checked={enabled} onChange={checked => changeSound(kind, { enabled: checked })} />
-                            </div>
-                        </div>
+                        <SettingRow icon={<Icon size={20} className="text-[var(--c-icon)]" />} label={label} desc={desc} checked={enabled} onChange={checked => changeSound(kind, { enabled: checked })} />
                         {enabled ? (
                             <div className="chat-sound-editor">
                                 <ChatSoundSourceEditor
@@ -415,18 +410,10 @@ export function GlobalChatInfoSettings({ onBack }: { onBack: () => void }) {
                 <GlobalReplyCount />
                 <div className="menu-group">
                     <p className="menu-group-title">提示音</p>
-                    <button
-                        type="button"
-                        className="menu-item w-full text-left"
-                        onClick={() => {
+                    <SettingRow onClick={() => {
                             sessionStorage.setItem("mascot-settings-mode", "notification");
                             window.dispatchEvent(new CustomEvent("mascot-navigate", { detail: { app: "settings", mode: "notification" } }));
-                        }}
-                    >
-                        <BellRing size={20} className="text-[var(--c-icon)]" />
-                        <div className="menu-label-group"><span className="menu-label">已移到 設定 → 通知</span><span className="menu-desc">提示音、離線推送與背景保活都在那裡</span></div>
-                        <div className="menu-right"><ChevronRight size={16} /></div>
-                    </button>
+                        }} icon={<BellRing size={20} className="text-[var(--c-icon)]" />} label="已移到 設定 → 通知" desc="提示音、離線推送與背景保活都在那裡" />
                 </div>
             </div>
         </PageShell>

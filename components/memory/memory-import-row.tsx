@@ -1,5 +1,6 @@
 "use client";
 
+import { SettingRow } from "@/components/ui/setting-row";
 // 記憶設定・手動操作：搬家（貼上別處的記憶文字，整理成這個角色的記憶；只新增，可整批移除）。
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
 import { PackageOpen, Trash2, X } from "lucide-react";
@@ -82,8 +83,7 @@ export function MemoryImportRow({
 
     return (
         <>
-            <div className="menu-item">
-                <span className="card-icon" style={{ "--icon-color": BINDING_ACCENTS.memory } as CSSProperties}>
+            <SettingRow icon={<span className="card-icon" style={{ "--icon-color": BINDING_ACCENTS.memory } as CSSProperties}>
                     <PackageOpen size={22} strokeWidth={1.75} />
                 </span>
                 <div className="menu-label-group">
@@ -97,8 +97,7 @@ export function MemoryImportRow({
                         <PackageOpen size={12} className="mr-1" />
                         {running ? "處理中..." : "貼上"}
                     </button>
-                </div>
-            </div>
+</SettingRow>
 
             {open ? (
                 <div className="modal-overlay modal-overlay-bottom" data-ui="modal" onClick={() => setOpen(false)}>
@@ -153,8 +152,7 @@ export function MemoryImportRow({
                                                     >
                                                         <Trash2 size={12} className="mr-1" />移除
                                                     </button>
-                                                </div>
-                                            </div>
+</SettingRow>
                                         ))}
                                     </div>
                                 </>

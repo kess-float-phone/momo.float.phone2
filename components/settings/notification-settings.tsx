@@ -1,5 +1,6 @@
 "use client";
 
+import { SettingRow } from "@/components/ui/setting-row";
 import { useEffect, useState } from "react";
 import { BellRing, ChevronRight, MessageSquare, Satellite, Smartphone } from "lucide-react";
 import { Toggle } from "@/components/ui/form";
@@ -41,40 +42,16 @@ export function NotificationSettings({ onNotice, onOpenPage }: NotificationSetti
             <section className="settings-section">
                 <p className="settings-menu-section-title">關掉 App 也能收到</p>
                 <div className="menu-group">
-                    <button type="button" className="menu-item w-full text-left" onClick={() => onOpenPage("push")}>
-                        <Satellite size={20} className="text-[var(--c-icon)]" />
-                        <div className="menu-label-group">
-                            <span className="menu-label">離線推送與定時訊息</span>
-                            <span className="menu-desc">系統推送、安靜時段、定時主動訊息</span>
-                        </div>
-                        <div className="menu-right"><ChevronRight size={16} /></div>
-                    </button>
-                    <div className="menu-item">
-                        <Smartphone size={20} className="text-[var(--c-icon)]" />
-                        <div className="menu-label-group">
-                            <span className="menu-label">背景保活</span>
-                            <span className="menu-desc">切到背景時盡量不中斷主動訊息</span>
-                        </div>
-                        <div className="menu-right">
-                            <Toggle checked={keepAlive} onChange={handleKeepAliveChange} />
-                        </div>
-                    </div>
+                    <SettingRow onClick={() => onOpenPage("push")} icon={<Satellite size={20} className="text-[var(--c-icon)]" />} label="離線推送與定時訊息" desc="系統推送、安靜時段、定時主動訊息" />
+                    <SettingRow icon={<Smartphone size={20} className="text-[var(--c-icon)]" />} label="背景保活" desc="切到背景時盡量不中斷主動訊息" checked={keepAlive} onChange={handleKeepAliveChange} />
                 </div>
             </section>
 
             <section className="settings-section">
                 <p className="settings-menu-section-title">轉到其他聊天軟體</p>
                 <div className="menu-group">
-                    <button type="button" className="menu-item w-full text-left" onClick={() => onOpenPage("weixin")}>
-                        <MessageSquare size={20} className="text-[var(--c-icon)]" />
-                        <div className="menu-label-group"><span className="menu-label">微信接入</span><span className="menu-desc">用微信收發角色訊息</span></div>
-                        <div className="menu-right"><ChevronRight size={16} /></div>
-                    </button>
-                    <button type="button" className="menu-item w-full text-left" onClick={() => onOpenPage("line")}>
-                        <BellRing size={20} className="text-[var(--c-icon)]" />
-                        <div className="menu-label-group"><span className="menu-label">LINE 接入</span><span className="menu-desc">用 LINE 收發角色訊息</span></div>
-                        <div className="menu-right"><ChevronRight size={16} /></div>
-                    </button>
+                    <SettingRow onClick={() => onOpenPage("weixin")} icon={<MessageSquare size={20} className="text-[var(--c-icon)]" />} label="微信接入" desc="用微信收發角色訊息" />
+                    <SettingRow onClick={() => onOpenPage("line")} icon={<BellRing size={20} className="text-[var(--c-icon)]" />} label="LINE 接入" desc="用 LINE 收發角色訊息" />
                 </div>
             </section>
 

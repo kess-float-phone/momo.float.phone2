@@ -1,5 +1,6 @@
 "use client";
 
+import { SettingRow } from "@/components/ui/setting-row";
 // 設定 › 預設：內建文風。列表上一列，點進去看全文、改、恢復。存在聊天設定裡，跟著備份。
 import { useState } from "react";
 import { ChevronDown, ChevronRight, RotateCcw } from "lucide-react";
@@ -50,13 +51,7 @@ export function HouseProsePage() {
     return (
         <div className="flex flex-col gap-4 pb-6">
             <div className="menu-group">
-                <div className="menu-item">
-                    <div className="menu-label-group">
-                        <span className="menu-label">內建文風</span>
-                        <span className="menu-desc">長文都照這套寫，線上聊天和通話不帶。關掉後改過的內容還在</span>
-                    </div>
-                    <div className="menu-right"><Toggle checked={on} onChange={change} /></div>
-                </div>
+                <SettingRow label="內建文風" desc="長文都照這套寫，線上聊天和通話不帶。關掉後改過的內容還在" checked={on} onChange={change} />
                 <div className="menu-item">
                     <div className="menu-label-group">
                         <span className="menu-label">先後順序</span>

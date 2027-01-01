@@ -1,5 +1,6 @@
 "use client";
 
+import { SettingRow } from "@/components/ui/setting-row";
 // 設定 → 通知：瀏覽器後台通知（原本在聊天 App 主頁，2026-12 移到這裡；存的還是 chat app 設定的 browserNotificationsEnabled）
 import { useEffect, useState } from "react";
 import { Bell } from "lucide-react";
@@ -63,15 +64,6 @@ export function BrowserNotificationRow() {
     };
 
     return (
-        <div className="menu-item">
-            <Bell size={20} className="text-[var(--c-icon)]" />
-            <div className="menu-label-group">
-                <span className="menu-label">瀏覽器背景通知</span>
-                <span className="menu-desc">{notifHint || "允許網頁在背景時彈出新訊息橫幅提醒"}</span>
-            </div>
-            <div className="menu-right">
-                <Toggle checked={notifEnabled} disabled={notifChecking} onChange={handleNotificationToggle} />
-            </div>
-        </div>
+        <SettingRow icon={<Bell size={20} className="text-[var(--c-icon)]" />} label="瀏覽器背景通知" desc={notifHint || "允許網頁在背景時彈出新訊息橫幅提醒"} checked={notifEnabled} disabled={notifChecking} onChange={handleNotificationToggle} />
     );
 }

@@ -1,4 +1,5 @@
 "use client";
+import { SettingIcon, SettingRow } from "@/components/ui/setting-row";
 
 import { LengthSettings } from "@/components/settings/length-settings";
 import { loadLengthLimits } from "@/lib/length-limits";
@@ -308,30 +309,10 @@ export function PhoneSettingsApp({ onClose, onNotice }: SettingsPageProps) {
     /** 一列入口：圖示、名稱、說明、目前狀態（讀本機資料，不連網） */
     const linkRow = (id: typeof SETTINGS_MENU[number]["id"] | "realworld", status?: string) => {
         const item = id === "realworld" ? REAL_WORLD_ITEM : SETTINGS_MENU.find(entry => entry.id === id)!;
-        const Icon = item.icon;
-        return (
-            <button key={id} type="button" className="menu-item settings-row settings-row-link" onClick={() => openPage(id as SubPage)}>
-                <span className="settings-row-icon" aria-hidden="true"><Icon size={19} strokeWidth={1.75} /></span>
-                <span className="settings-tools-menu-copy">
-                    <span className="menu-label">{item.label}</span>
-                    <span className="menu-desc settings-tools-menu-desc">{item.desc}</span>
-                </span>
-                {status ? <span className="settings-row-status">{status}</span> : null}
-                <ChevronRight size={16} className="settings-account-chevron" aria-hidden="true" />
-            </button>
-        );
+        return <SettingRow key={id} className="settings-row settings-row-link" icon={<SettingIcon kind="line" icon={item.icon} />} label={item.label} desc={item.desc} value={status} onClick={() => openPage(id as SubPage)} />;
     };
     const toggleRow = (Icon: typeof Bell, label: string, desc: string, checked: boolean, onChange: (next: boolean) => void) => (
-        <div className="menu-item settings-row">
-            <span className="settings-row-icon" aria-hidden="true"><Icon size={19} strokeWidth={1.75} /></span>
-            <span className="settings-tools-menu-copy">
-                <span className="menu-label">{label}</span>
-                <span className="menu-desc settings-tools-menu-desc">{desc}</span>
-            </span>
-            <span className="menu-right settings-tools-menu-toggle">
-                <Toggle checked={checked} onChange={onChange} className="settings-toggle-control" />
-            </span>
-        </div>
+        <SettingRow className="settings-row" icon={<SettingIcon kind="line" icon={Icon} />} label={label} desc={desc} checked={checked} onChange={onChange} />
     );
     // 回到首頁時重讀一次：剛在內頁改過的馬上看得到
     const status = useMemo(() => (currentPage === "main" ? readSettingsStatus() : {}), [currentPage]);
@@ -346,14 +327,7 @@ export function PhoneSettingsApp({ onClose, onNotice }: SettingsPageProps) {
         return () => { gone = true; };
     }, [currentPage]);
     const updateRow = (fresh: boolean) => (
-        <button type="button" className="menu-item settings-row settings-row-link" onClick={() => openPage("update")}>
-            <span className="settings-row-icon" aria-hidden="true"><CircleArrowUp size={19} strokeWidth={1.75} /></span>
-            <span className="settings-tools-menu-copy">
-                <span className="menu-label">{fresh ? "有新版可以更新" : "更新 Float"}</span>
-                <span className="menu-desc settings-tools-menu-desc">{fresh ? "看看多了什麼" : `目前是 ${currentVersion()} 版`}</span>
-            </span>
-            <ChevronRight size={16} className="settings-account-chevron" aria-hidden="true" />
-        </button>
+        <SettingRow className="settings-row settings-row-link" icon={<SettingIcon kind="line" icon={CircleArrowUp} />} label={fresh ? "有新版可以更新" : "更新 Float"} desc={fresh ? "看看多了什麼" : `目前是 ${currentVersion()} 版`} onClick={() => openPage("update")} />
     );
 
     const renderSubPage = () => {

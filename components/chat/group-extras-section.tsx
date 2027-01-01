@@ -1,5 +1,6 @@
 "use client";
 
+import { SettingRow } from "@/components/ui/setting-row";
 // 群聊的聊天資訊 → 路人：偶爾插一句的人。自己填，或請模型想幾個。只存在這個群。
 import { useRef, useState, type CSSProperties } from "react";
 import { ChevronRight, Plus, Sparkles, UserRound, X } from "lucide-react";
@@ -82,13 +83,7 @@ export function GroupExtrasSection({ session, accent, pickAvatar }: { session: C
 
   return (
     <div className="menu-group group-extras">
-      <div className="menu-item" style={{ cursor: "default" }}>
-        <span className="chat-info-icon" style={icon}><UserRound size={22} strokeWidth={1.75} /></span>
-        <div className="menu-label-group">
-          <span className="menu-label">路人</span>
-          <span className="menu-desc">偶爾插一句的人，跟角色的回覆一起寫，不多用 API</span>
-        </div>
-      </div>
+      <SettingRow style={{ cursor: "default" }} icon={<span className="chat-info-icon" style={icon}><UserRound size={22} strokeWidth={1.75} /></span>} label="路人" desc="偶爾插一句的人，跟角色的回覆一起寫，不多用 API" />
       {list.map(item => draft?.id === item.id ? <div key={item.id}>{editor}</div> : (
         <button key={item.id} type="button" className="menu-item" style={{ paddingLeft: 72 }} onClick={() => open(item)}>
           <div className="w-[24px] h-[24px] rounded-full overflow-hidden bg-[var(--c-input)] shrink-0 flex items-center justify-center">
@@ -104,11 +99,7 @@ export function GroupExtrasSection({ session, accent, pickAvatar }: { session: C
       {draft && !draft.id && editor}
       {!full && !draft && (
         <>
-          <button type="button" className="menu-item" onClick={() => open({ name: "", intro: "" })}>
-            <span className="chat-info-icon" style={icon}><Plus size={22} strokeWidth={1.75} /></span>
-            <div className="menu-label-group"><span className="menu-label">加一個路人</span></div>
-            <div className="menu-right"><ChevronRight size={16} /></div>
-          </button>
+          <SettingRow onClick={() => open({ name: "", intro: "" })} icon={<span className="chat-info-icon" style={icon}><Plus size={22} strokeWidth={1.75} /></span>} label="加一個路人" />
           <button type="button" className="menu-item" disabled={busy} onClick={() => void suggest()}>
             <span className="chat-info-icon" style={icon}><Sparkles size={22} strokeWidth={1.75} /></span>
             <div className="menu-label-group">
