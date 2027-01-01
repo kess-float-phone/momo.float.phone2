@@ -2029,11 +2029,8 @@ export function MemoryBankPage({
                         <div className="menu-group">
                             <SettingRow icon={<SettingIcon icon={Zap} color={BINDING_ACCENTS.memory} />} label="長期記憶手動總結" desc={summaryStatus
                                             ? (summaryStatus.pending > 0 ? `還有 ${summaryStatus.pending} 則沒整理` : "都整理好了")
-                                            : "將新產生的事件整理為長期記憶"}
-                                    </span>
-                                </div>
-                                <div className="menu-right">
-                                    <button
+                                            : "將新產生的事件整理為長期記憶"}>
+<button
                                         className="ui-btn ui-btn-small ui-btn-outline"
                                         onClick={() => setSummarizeRangeOpen(true)}
                                         disabled={summarizing}
@@ -2045,11 +2042,8 @@ export function MemoryBankPage({
                             <SettingRow icon={<SettingIcon icon={Brain} color={BINDING_ACCENTS.embedding} />} label="核心記憶手動總結" desc={(() => {
                                             const pendingCore = countPendingForCore(longTermEntries.filter(entry => !isBox(entry)), getLastCoreSummarizedTimestamp(selectedCharId));
                                             return pendingCore > 0 ? `有 ${pendingCore} 條長期記憶還沒提煉` : "將長期記憶整理為核心記憶";
-                                        })()}
-                                    </span>
-                                </div>
-                                <div className="menu-right">
-                                    <button
+                                        })()}>
+<button
                                         className="ui-btn ui-btn-small ui-btn-outline"
                                         onClick={() => void requestRebuildCore()}
                                         disabled={rebuildingCore}
