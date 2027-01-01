@@ -13,7 +13,7 @@
 // 報告：output/ui-audit.md、output/ui-audit.json。需要 playwright（NODE_PATH 指到有裝的地方也可以）和中文字型（fonts-noto-cjk）。
 const fs = require("node:fs"), path = require("node:path"), { spawn, execFileSync } = require("node:child_process");
 const ROOT = path.resolve(__dirname, "..", "..", ".."), OUT = path.join(ROOT, "output"), PREVIEW = path.join(ROOT, "app", "qa-preview");
-const { APPS, SETS, EXTRA, KEEP_OUT, SYSTEM } = require("./pages.cjs");
+const { APPS, SETS, EXTRA, KEEP_OUT, SEEN, SYSTEM } = require("./pages.cjs");
 const FLOWS = require("./flows.cjs");
 const LIMIT = { geometry: .5, ink: 1, text: 4.5, icon: 3, gone: 1.5 };
 const COMBOS = [[390, "light"], [320, "light"], [390, "dark"], [320, "dark"]], HEIGHT = 844, SCALE = 3;
@@ -158,7 +158,7 @@ function measureInk(a, b, width, q) {
   const p = light(a, spot), s = light(b, spot);
   return [{ ...q, dx: (l + r + 1) / 2 / SCALE - (q.x + q.w / 2), dy: (t + o + 1) / 2 / SCALE - (q.y + q.h / 2), contrast: (Math.max(p, s) + .05) / (Math.min(p, s) + .05) }];
 }
-/** 一個框的結果：排版框偏、墨色偏算失敗；圖示本身左右不對稱、只有英文數字的墨色、對比，交給人看 */
+/** 一個框的結果：排版框偏、墨色偏、字太淡算失敗；圖示本身左右不對稱、只有英文數字的墨色、圖示的對比，交給人看 */
 function judge(q) {
   const out = [], add = (kind, rule, value) => out.push({ kind, rule, name: q.name, at: q.at, value: `${value}（${q.w.toFixed(0)}×${q.h.toFixed(0)}）` }), far = (n, max) => Math.abs(n) > max + .01, px = n => `${n > 0 ? "+" : ""}${n.toFixed(1)}`;
   const x = q.centered, y = q.one && (q.box || q.ctl) && !q.top;
@@ -167,22 +167,21 @@ function judge(q) {
   if (gx || gy) add("fail", "排版偏", `${gx ? `左右 ${px(q.gx)} ` : ""}${gy ? `上下 ${px(q.gy)}` : ""}`.trim());
   else if (ix || iy) add(soft ? "look" : "fail", "墨色偏", `${ix ? `左右 ${px(q.dx)} ` : ""}${iy ? `上下 ${px(q.dy)}` : ""}`.trim());
   if (q.text && !q.off && q.contrast < LIMIT.gone) add("fail", "看不到字", q.contrast.toFixed(1));
-  else if (q.contrast < (q.text ? LIMIT.text : LIMIT.icon)) add("look", "對比", q.contrast.toFixed(1));
+  else if (q.contrast < (!q.text || q.size >= 18.66 ? LIMIT.icon : LIMIT.text)) add(q.off ? "off" : q.text ? "fail" : "look", q.text && !q.off ? "字太淡" : "對比", q.contrast.toFixed(1)); // 大字跟圖示同一個標準；停用中的本來就淡，另外列
   return out;
 }
 
 // ── 報告 ──
 function report(rows) {
   const groups = new Map(), errors = rows.filter(row => row.error && row.flow === undefined), flows = rows.filter(row => row.flow !== undefined), broken = flows.filter(row => row.error);
-  for (const row of rows) for (const hit of row.found) { const kind = KEEP_OUT.some(re => re.test(hit.at)) ? "keep" : hit.kind, key = `${kind}|${hit.rule}|${row.app}|${hit.at}`; const g = groups.get(key) ?? { kind, rule: hit.rule, app: row.app, at: hit.at, names: new Set(), pages: new Set(), combos: new Set(), value: hit.value }; g.names.add(hit.name); g.pages.add(`${row.set ? `[${row.set}] ` : ""}${row.path || "首頁"}`); g.combos.add(hit.combo); groups.set(key, g); }
+  for (const row of rows) for (const hit of row.found) { const kind = KEEP_OUT.some(re => re.test(hit.at)) ? "keep" : hit.rule === "字太淡" && SEEN.includes(row.app) ? "seen" : hit.kind, key = `${kind}|${hit.rule}|${row.app}|${hit.at}`; const g = groups.get(key) ?? { kind, rule: hit.rule, app: row.app, at: hit.at, names: new Set(), pages: new Set(), combos: new Set(), value: hit.value }; g.names.add(hit.name); g.pages.add(`${row.set ? `[${row.set}] ` : ""}${row.path || "首頁"}`); g.combos.add(hit.combo); groups.set(key, g); }
   const some = (set, n) => [...set].slice(0, n).join("、") + (set.size > n ? ` 等 ${set.size} 處` : "");
   const lines = kind => [...groups.values()].filter(g => g.kind === kind).sort((a, b) => a.rule.localeCompare(b.rule) || a.app.localeCompare(b.app)).map(g => `- ${g.rule}｜${g.app}｜${some(g.names, 2)}｜${g.value}｜${g.combos.size === 4 ? "四種都有" : [...g.combos].join(" ")}｜${some(g.pages, 2)}｜\`${g.at}\``);
-  const fail = lines("fail"), look = lines("look"), keep = lines("keep"), pages = rows.length - flows.length, done = pages - errors.length;
+  const fail = lines("fail"), look = lines("look"), keep = lines("keep"), off = lines("off"), seen = lines("seen"), pages = rows.length - flows.length, done = pages - errors.length;
   const text = [`# 介面驗收`, ``, `畫面 ${done}/${pages}，每個四種組合；操作 ${flows.length - broken.length}/${flows.length} 條。失敗 ${fail.length} 種、走不到 ${errors.length} 頁、要人看 ${look.length} 種、不能改的地方 ${keep.length} 種。`, ``,
     ...(broken.length ? ["## 操作不對", ...broken.map(row => `- ${row.app}｜${row.path}｜${row.error}`), ""] : []),
     ...(errors.length ? ["## 走不到（沒有量）", ...errors.map(row => `- ${row.app}｜${row.set ? `[${row.set}] ` : ""}${row.path || "首頁"}｜${row.error}`), ""] : []),
-    ...(fail.length ? ["## 失敗", ...fail, ""] : []), ...(keep.length ? ["## 負責人指定不改，只列出來", ...keep, ""] : []), ...(look.length ? ["## 要人看（程式判斷不了，不算通過）", ...look, ""] : [])].join("\n");
-  fs.writeFileSync(path.join(OUT, "ui-audit.md"), text); fs.writeFileSync(path.join(OUT, "ui-audit.json"), JSON.stringify(rows));
+    ...(fail.length ? ["## 失敗", ...fail, ""] : []), ...(keep.length ? ["## 負責人指定不改，只列出來", ...keep, ""] : []), ...(look.length ? ["## 要人看（程式判斷不了，不算通過）", ...look, ""] : []), ...(seen.length ? ["## 負責人看過的淡色字，等決定要不要加深", ...seen, ""] : []), ...(off.length ? ["## 停用中的按鈕，本來就淡", ...off, ""] : [])].join("\n");
   return { text, bad: fail.length + errors.length + broken.length };
 }
 
@@ -212,7 +211,7 @@ async function main() {
     const rows = (await Promise.all(parts.filter(p => p.length).map(async part => { const id = ++k, input = path.join(OUT, `ui-part-${id}.in.json`), file = path.join(OUT, `ui-part-${id}.json`); fs.writeFileSync(input, JSON.stringify(part)); fs.writeFileSync(file, "[]");
       await new Promise(done => spawn(process.execPath, [__filename, "--work", input, "--url", base, "--out", file, ...(flag("roles") ? ["--roles"] : [])], { stdio: "inherit", env: process.env }).on("exit", done));
       const got = JSON.parse(fs.readFileSync(file, "utf8")); for (const job of part) if (!got.some(row => row.app === job.app && row.path === job.path && row.set === job.set)) got.push({ ...job, found: [], error: "沒有跑完" }); fs.rmSync(input); fs.rmSync(file); return got; }))).flat();
-    const { text, bad } = report(rows); console.log(flag("full") ? text : text.split("## 要人看")[0]); return bad ? 1 : 0;
+    const { text, bad } = report(rows); fs.writeFileSync(path.join(OUT, "ui-audit.md"), text); fs.writeFileSync(path.join(OUT, "ui-audit.json"), JSON.stringify(rows)); console.log(flag("full") ? text : text.split("## 要人看")[0]); return bad ? 1 : 0;
   } finally { server?.kill(); if (placed) { fs.rmSync(PREVIEW, { recursive: true, force: true }); for (const [file, text] of kept) fs.writeFileSync(file, text); } }
 }
 module.exports = { appsTouching, judge, measureInk, report, LIMIT };

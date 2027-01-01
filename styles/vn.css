@@ -554,7 +554,7 @@
 .phone-shell .vna-page .vna-assets-title { margin: 0; font: var(--float-weight, 400) calc(var(--type-body) * var(--app-text-scale, 1))/1.4 var(--vn-font); letter-spacing: .05em; color: var(--vn-ink); }
 .vna-assets-subtitle, .vna-count { font-size: calc(var(--type-note) * var(--app-text-scale, 1)); color: var(--vn-caption); }
 .vna-heading-side { display: flex; align-items: center; gap: 12px; flex: none; }
-.vna-jump { min-height: 44px; margin: -10px 0; padding: 0 4px; border: 0; background: none; color: var(--vn-ui-accent); font: inherit; font-size: calc(var(--type-help) * var(--app-text-scale, 1)); cursor: pointer; }
+.vna-jump { min-height: 44px; margin: -10px 0; padding: 0 4px; border: 0; background: none; color: color-mix(in srgb, var(--vn-ui-accent) 50%, var(--c-text-title)); font: inherit; font-size: calc(var(--type-help) * var(--app-text-scale, 1)); cursor: pointer; }
 .vna-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .vna-card { position: relative; padding: 0; overflow: hidden; border: 1px solid var(--vn-box-border); border-radius: 14px; background: var(--vn-card); font: inherit; cursor: pointer; transition: transform 180ms ease; animation: vn-rise 320ms ease both; }
 .vna-card:active { transform: scale(.98); }

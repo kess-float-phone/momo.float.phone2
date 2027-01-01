@@ -39,7 +39,7 @@
   --hg-field-edge: rgb(255 255 255 / 24%);
   --hg-on: #eda676;
   --hg-on-knob: #fff;
-  --hg-pick: rgb(255 255 255 / 18%);
+  --hg-pick: rgb(255 255 255 / 10%);
   --hg-pick-edge: rgb(255 255 255 / 70%);
   --hg-btn-edge: rgb(255 255 255 / 34%);
   --hg-sheet: rgb(255 255 255 / 8%);               /* 彈窗、面板：後面先化開、收暗，再疊一層淡白 */
