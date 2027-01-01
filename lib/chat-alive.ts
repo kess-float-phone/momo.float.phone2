@@ -9,7 +9,7 @@ import { ancientHourLabel, type CharacterEra } from "./real-world/era";
 import type { UserRhythm } from "./real-world/types";
 import { todayLines } from "./date-anchors";
 import { KNOWN_PLANS_RULE, isPlainChar, speechOf, spokenText } from "./rested-topics";
-import { notYetRule } from "./writing-habits";
+import { KEEP_TALKING, notYetRule } from "./writing-habits";
 import { clipText } from "./clip-text";
 import { swapWholeLines } from "./whole-line";
 
@@ -31,9 +31,12 @@ export const PREV2_CHAT_STYLE_RULE =
   "- **Style**: 每條訊息的長短、這一輪傳幾則，都跟著當下的情境和{{char}}的人設走：一兩個字的回應可以，事情重要或有話想說時寫長一點也行，不必硬拆成很短的句子，也不必刻意湊長。說完就停，不要每輪都是差不多的則數、每則都是一句完整的話。";
 export const PREV3_CHAT_STYLE_RULE =
   "- **Style**: 每條訊息的長短、這一輪傳幾則，都跟著{{char}}當下的心情、忙不忙和人設走：一兩個字的回應可以。平常照樣短，事情重要或真的有話想說時，偶爾可以傳一則長的，禁止每次長篇；不必硬拆成很短的句子，也不必刻意湊長。說完就停，不要每輪都是差不多的則數、每則都是一句完整的話。";
+/** 上一版：「說完就停」跟主動聊打架 */
+export const PREV4_CHAT_STYLE_RULE =
+  "- **Style**: 每條訊息的長短、這一輪傳幾則，都跟著{{char}}當下的心情、忙不忙和人設走：一兩個字的回應可以。禁止每次長篇；不必硬拆成很短的句子，也不必刻意湊長。說完就停，不要每輪都是差不多的則數、每則都是一句完整的話。";
 /** 短句為主、有長有短每輪另外說（writing-habits 的 paceLine），這裡不重複 */
 export const CHAT_STYLE_RULE =
-  "- **Style**: 每條訊息的長短、這一輪傳幾則，都跟著{{char}}當下的心情、忙不忙和人設走：一兩個字的回應可以。禁止每次長篇；不必硬拆成很短的句子，也不必刻意湊長。說完就停，不要每輪都是差不多的則數、每則都是一句完整的話。";
+  `- **Style**: 每條訊息的長短、這一輪傳幾則，都跟著{{char}}當下的心情、忙不忙和人設走：一兩個字的回應可以。禁止每次長篇；不必硬拆成很短的句子，也不必刻意湊長。${KEEP_TALKING}不要每輪都是差不多的則數、每則都是一句完整的話。`;
 /** 本體沒有忙不忙 */
 export const CHAT_STYLE_RULE_AI_SELF = CHAT_STYLE_RULE.replace("當下的心情、忙不忙和人設", "當下的心情和人設");
 /** 上一版出廠原文：叫他不必延伸話題、不必每句接話，結果一直收尾。逐字相同才換新 */
@@ -246,7 +249,7 @@ export function adaptChatOutputRules(identifier: string, content: string, aiSelf
   const hasNickname = next.includes(CHAT_NICKNAME_RULE) || next.includes(CHAT_NO_CATCHPHRASE_RULE);
   next = swapWholeLines(next, CHAT_NO_EMPTY_WORDS_RULE, hasNickname ? null : CHAT_NICKNAME_RULE);
   next = swapWholeLines(next, CHAT_NO_CATCHPHRASE_RULE, null);
-  for (const old of [PREV_CHAT_STYLE_RULE, PREV2_CHAT_STYLE_RULE, PREV3_CHAT_STYLE_RULE]) next = swapWholeLines(next, old, CHAT_STYLE_RULE);
+  for (const old of [PREV_CHAT_STYLE_RULE, PREV2_CHAT_STYLE_RULE, PREV3_CHAT_STYLE_RULE, PREV4_CHAT_STYLE_RULE]) next = swapWholeLines(next, old, CHAT_STYLE_RULE);
   next = swapWholeLines(next, PREV_CHAT_RESPOND_RULE, CHAT_RESPOND_RULE);
   next = swapWholeLines(next, PREV2_CHAT_RESPOND_RULE, CHAT_RESPOND_RULE);
   next = swapWholeLines(next, PREV3_CHAT_RESPOND_RULE, CHAT_RESPOND_RULE);

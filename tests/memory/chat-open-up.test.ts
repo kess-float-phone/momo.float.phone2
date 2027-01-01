@@ -36,7 +36,9 @@ test("跟主動聊相反的舊句子拿掉；短句為主、有長有短和各�
   for (const text of [CHAT_TALK_RULES, CHAT_TURN_LINES.join("\n"), AI_SELF_TURN_LINES.join("\n"), alive.CHAT_STYLE_RULE]) assert.doesNotMatch(text, /不必每一輪都有新東西|平常照樣短|偶爾(?:才|可以)傳一則長的/);
   for (const lines of [CHAT_TURN_LINES, AI_SELF_TURN_LINES]) for (const part of ["短句為主，有長有短，禁止每次長篇", "長短、則數、快慢跟著當下的心情", "禁止直接報告自己的心情"]) assert.ok(lines.join("\n").includes(part), part);
   assert.ok(alive.CHAT_STYLE_RULE.includes("禁止每次長篇")); assert.equal(swap(`前\n${alive.PREV3_CHAT_STYLE_RULE}`), "前", "私聊的長短每輪那句講");
-  assert.equal(alive.adaptChatOutputRules("chat_output_format", alive.PREV3_CHAT_STYLE_RULE, false, true), alive.CHAT_STYLE_RULE);
+  for (const old of [alive.PREV3_CHAT_STYLE_RULE, alive.PREV4_CHAT_STYLE_RULE]) assert.equal(alive.adaptChatOutputRules("chat_output_format", old, false, true), alive.CHAT_STYLE_RULE);
+  // 以主動聊為準：不再叫他說完就停，禁止硬補問句
+  for (const text of [PRIVATE_TURN_LINES.join("\n"), PRIVATE_TURN_LINES_AI_SELF.join("\n"), CHAT_TALK_RULES, alive.CHAT_STYLE_RULE, alive.CHAT_STYLE_RULE_AI_SELF]) { assert.doesNotMatch(text, /說完就停/); assert.match(text, /禁止為了等對方接話硬補一句問句；還有別的想說就接著說，真的沒話才停/); }
   for (const lines of [PRIVATE_TURN_LINES, PRIVATE_TURN_LINES_AI_SELF]) for (const part of ["禁止每次長篇", "快慢照個性跟著當下的心情", "直接報告自己的心情"]) assert.ok(lines.join("\n").includes(part), part);
   const long = Array.from({ length: 3 }, () => [{ role: "user", content: "嗯" }, { role: "assistant", content: "話".repeat(24) }]).flat();
   assert.match(buildPaceHint([...long, { role: "user", content: "好" }] as never), /各則長短自然錯開/);

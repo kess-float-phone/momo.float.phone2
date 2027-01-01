@@ -141,7 +141,7 @@ export function castUndo(): () => void {
     };
 }
 
-/** 角色存好以後：放進主角的世界、連關係、新來的先不自動發朋友圈（除非勾了）、不主動寫信、不定時寫日記。只設這一次，之後照「設定 › 主動功能」。 */
+/** 角色存好以後：放進主角的世界、連關係、新來的先不自動發朋友圈（除非勾了）。其他主動功能存角色時就全關了（proactive-defaults），之後照「設定 › 主動功能」。 */
 export function linkSupportingCast(mainId: string, members: readonly CastMember[], relations: readonly CastRelation[], allowAutoPost: boolean): void {
     const world = getCharacterWorldGroup(mainId);
     if (!world) throw new CharacterGoneError();
@@ -150,8 +150,5 @@ export function linkSupportingCast(mainId: string, members: readonly CastMember[
     if (fresh.length > 0) {
         const config = loadMomentsConfig();
         saveMomentsConfig(fresh.reduce((now, m) => ({ ...now, ...setAutoPostEnabledPatch(now, m.id, allowAutoPost) }), config));
-        for (const m of fresh) setHisLettersOn(m.id, false);
-        const diary = loadDiaryEntryTimerSettings();
-        saveDiaryEntryTimerSettings({ ...diary, skipIds: [...new Set([...(diary.skipIds ?? []), ...fresh.map(m => m.id)])] });
     }
 }

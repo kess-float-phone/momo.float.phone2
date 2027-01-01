@@ -80,3 +80,16 @@ test("壞的 zip、裡面沒有角色卡：說原因，同時選的其他卡照�
   assert.deepEqual(rows.map(row => [row.file, row.outcome]), [["壞.zip", "fail"], ["沒卡.zip", "fail"], ["角色.json", "success"]]);
   assert.match(rows[1].reason!, /沒有角色卡/); assert.equal(settings.loadWorldBooks().length, 0);
 });
+
+test("匯入單張、整包：新角色的主動功能全關，舊設定是「全部」也一樣；覆蓋照原本那位", async () => {
+  const { listAutoApiFeatures } = await import("../../lib/auto-api"), { PROACTIVE_SWITCH_KEYS: keys } = await import("../../lib/proactive-defaults"), { kvRemove, kvSet } = await import("../../lib/kv-db");
+  const on = (id: string) => (listAutoApiFeatures() as Rec[]).filter(item => item.people?.find((person: Rec) => person.id === id)?.value > 0).map(item => item.id).sort();
+  for (const key of Object.values(keys)) kvRemove(key);
+  kvSet(keys.moments, JSON.stringify({ autoPostDefaultOn: true })); kvSet(keys.diary, JSON.stringify({ enabled: true, intervalHours: 24, characterIds: [] }));
+  const old = make("小禾"); kvSet("ai_phone_characters_v1", JSON.stringify([old])); store.saveCharacters([old]); // 早就在的人
+  const own = on(old.id); assert.deepEqual(own, ["diary", "letter", "moments", "said"]);
+  await run([jsonFile(cardOf("許和"))]); assert.deepEqual(on(idOf("許和")), [], "單張");
+  await run([await two()]); for (const name of ["周遠", "林澄"]) assert.deepEqual(on(idOf(name)), [], `整包 ${name}`);
+  const again = await run([jsonFile(cardOf("小禾"))]);
+  assert.equal(again.rows[0].outcome, "overwrite"); assert.equal(idOf("小禾"), old.id); assert.deepEqual(on(old.id), own, "覆蓋的不變");
+});

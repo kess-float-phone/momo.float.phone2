@@ -1,6 +1,7 @@
 // 真的跑一遍整理流程用的替身：假模型、假資料庫、每個測試一個新角色
 process.env.TZ ||= "Asia/Taipei";
 import "./env";
+import { kvSet } from "../../../lib/kv-db";
 import { saveCharacters, createCharacter } from "../../../lib/character-storage";
 import { saveApiConfigs, loadBindingConfig, saveBindingConfig } from "../../../lib/settings-storage";
 import { saveChatSessions } from "../../../lib/chat-storage";
@@ -33,7 +34,9 @@ let n = 0;
 /** 每個測試一個新角色 */
 export function newChar(over: Record<string, unknown> = {}, cfg: Record<string, unknown> = {}) {
     const id = `z${++n}`, sid = `s${n}`;
-    saveCharacters([{ ...createCharacter({ name: "阿澈", persona: "艦長", avatar: null, tags: [] } as never), id, ...over } as never]);
+    const people = [{ ...createCharacter({ name: "阿澈", persona: "艦長", avatar: null, tags: [] } as never), id, ...over } as never];
+    // 當成早就在的角色：先直接寫進名單，主動功能才不會被當新來的全關
+    kvSet("ai_phone_characters_v1", JSON.stringify(people)); saveCharacters(people);
     saveApiConfigs([{ id: "api1", name: "a", baseUrl: "http://llm.test/v1", apiKey: "k", defaultModel: "m" } as never]);
     const b = loadBindingConfig(); b.globalDefaults = { ...b.globalDefaults, apiConfigId: "api1" }; saveBindingConfig(b);
     saveChatSessions([{ id: sid, contactId: id, isGroup: false, unreadCount: 0, isPinned: false, updatedAt: "" } as never]);

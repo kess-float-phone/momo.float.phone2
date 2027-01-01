@@ -27,7 +27,7 @@ export const HIS_LETTER_MARK = "【想寫信的話】";
 /** 特別的日子提前幾天告訴他 */
 const SPECIAL_DAYS_AHEAD = 7;
 
-type Pref = { off?: true; /** 至少隔幾天；沒有就是 7 */ days?: number; /** 上一封主動寫的時間：信刪掉也照算 */ lastAt?: string; /** 再前一封：重試那次回覆時退回去 */ prevAt?: string };
+type Pref = { off?: boolean; /** 至少隔幾天；沒有就是 7 */ days?: number; /** 上一封主動寫的時間：信刪掉也照算 */ lastAt?: string; /** 再前一封：重試那次回覆時退回去 */ prevAt?: string };
 
 function loadPrefs(): Record<string, Pref> {
   try {
@@ -42,10 +42,10 @@ function savePref(characterId: string, change: (pref: Pref) => Pref): void {
 
 const tell = () => { if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(FUTURE_LETTERS_UPDATED_EVENT)); };
 
-/** 沒設過就是開 */
+/** 新角色和現有角色都有明確的值（proactive-defaults）；沒有的只剩舊備份還原的，照舊當作開 */
 export const isHisLettersOn = (characterId: string): boolean => !loadPrefs()[characterId]?.off;
 export function setHisLettersOn(characterId: string, on: boolean): void {
-  savePref(characterId, ({ off: _off, ...rest }) => on ? rest : { ...rest, off: true });
+  savePref(characterId, pref => ({ ...pref, off: !on }));
   tell();
 }
 
