@@ -3491,6 +3491,7 @@ button.quick-action-select-shell > span {
   transition: background 140ms ease, border-color 140ms ease, box-shadow 140ms ease, color 140ms ease, transform 140ms ease;
 }
 
+.data-module-chip > svg { margin-left: -2px; }
 /* 模組小籤 36px：透明外框上下各往外 4px 到 44px，剛好不碰到上下排（間距 8px） */
 
 .data-management-menu .data-module-chip:active {
@@ -7248,7 +7249,7 @@ body:has(.phone-wallpaper[data-custom]) { --system-header: linear-gradient(var(-
 
 /* 單獨一行的文字連結 */
 .ui-link-btn.self-start { min-width: var(--tap); }
-.text-link { padding: 0; border: 0; background: none; color: var(--c-text); font-size: calc(var(--text-hint) * var(--app-text-scale, 1)); line-height: var(--text-hint-line); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.text-link { padding: 0 0 2px; border: 0; background: none; color: var(--c-text); font-size: calc(var(--text-hint) * var(--app-text-scale, 1)); line-height: var(--text-hint-line); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .text-link:disabled { opacity: .4; }
 
 /* 沒有照片、只放一個字的頭像：字型上面的留白比下面多，往上收一點才在圓的正中間 */

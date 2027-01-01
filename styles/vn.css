@@ -570,7 +570,7 @@
 .vna-builtin { display: grid; gap: 13px; margin-top: 8px; padding-top: 20px; border-top: 1px solid var(--vn-ui-border); scroll-margin-top: 8px; }
 .vna-builtin-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .vna-builtin .vna-card { border-radius: 12px; }
-.vna-builtin .vna-card-info { inset: auto 4px 4px; min-height: 30px; padding: 2px 6px; justify-content: center; border-radius: 9px; }
+.vna-builtin .vna-card-info { inset: auto 4px 4px; min-height: 30px; padding: 2px; justify-content: center; border-radius: 9px; }
 .vna-builtin .vna-card-name { white-space: normal; text-align: center; line-height: 1.25; font-size: calc(var(--type-note) * var(--app-text-scale, 1)); }
 .vna-added { position: absolute; top: 5px; right: 5px; display: inline-flex; align-items: center; gap: 3px; padding: 3px 8px 3px 6px; border: 1px solid var(--vn-box-border); border-radius: 9px; background: color-mix(in srgb, var(--vn-ui-panel) 92%, transparent); color: var(--vn-ui-accent); font-size: calc(var(--type-note) * var(--app-text-scale, 1)); animation: vn-fade-in 240ms ease; }
 .vna-empty { padding: 40px 18px; border: 1px solid var(--vn-box-border); border-radius: 14px; background: var(--vn-card); text-align: center; font-size: calc(var(--type-body) * var(--app-text-scale, 1)); color: var(--vn-ink); }

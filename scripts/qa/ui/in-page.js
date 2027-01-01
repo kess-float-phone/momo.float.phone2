@@ -103,7 +103,7 @@
       let centered = title ? s.textAlign === "center" : flex ? (column ? s.alignItems === "center" || s.textAlign === "center" : /center|around|evenly/.test(`${s.justifyContent} ${s.justifyItems}`)) : s.textAlign === "center";
       // 剛好包住內容的膠囊、圓鈕：沒寫置中，看起來也該在正中間
       if (!centered && box && r.width < 110 && !/space-between/.test(s.justifyContent) && el.scrollWidth <= el.clientWidth + 1) centered = true;
-      out.push({ x: r.left, y: r.top, x0: Math.max(r.left, c.l - 6), x1: Math.min(r.right, c.r + 6), dots: c.dots, w: r.width, h: r.height, name: names.get(el) ?? name(el).slice(0, 24), at: where(el), centered, box, ctl, one: rowsOf(el) <= 1, icons: c.icons, stacked: c.stacked, text: c.text.slice(0, 24), latin: Boolean(c.text) && !/[\u4e00-\u9fff]/.test(c.text),
+      out.push({ x: r.left, y: r.top, x0: Math.max(r.left, c.l - 6), x1: Math.min(r.right, c.r + 6), dots: c.dots, w: r.width, h: r.height, name: names.get(el) ?? name(el).slice(0, 24), at: where(el), centered, box, ctl, one: rowsOf(el) <= 1, icons: c.icons, stacked: c.stacked, top: column && !box && !/center|end|space/.test(s.justifyContent) /* 沒有框、內容靠上排（下面留給選好之後的那行）：上下不用置中 */, text: c.text.slice(0, 24), latin: Boolean(c.text) && !/[\u4e00-\u9fff]/.test(c.text),
         gx: (c.l + c.r) / 2 - (r.left + r.right) / 2, gy: (c.t + c.b) / 2 - (r.top + r.bottom) / 2, size: parseFloat(s.fontSize) });
     }
     return out;
@@ -120,6 +120,7 @@
       if (Math.abs(x) <= r.width / 2 && Math.abs(y) <= r.height / 2) continue;
       const t = at(cx + x, cy + y); if (!t) continue; // 超出螢幕的那邊不算
       if (t === el || el.contains(t) || t.closest(CTL) === el || (!t.contains(el) && !t.closest(CTL) && floats(t, el))) continue;
+      if (scrollParent(el, "Y") && !scrollParent(el, "Y").contains(t)) continue; // 捲到標題列、底部那排旁邊：別的捲動位置會量到
       const label = t.closest("label"); if (label && label.contains(el)) continue;
       const other = t.closest(CTL); miss.push(other && !other.contains(el) ? `${side}→${name(other).slice(0, 8) || tag(other)}` : side);
     }

@@ -155,7 +155,7 @@ function measureInk(a, b, width, q) {
 /** 一個框的結果：排版框偏、墨色偏算失敗；圖示本身左右不對稱、只有英文數字的墨色、對比，交給人看 */
 function judge(q) {
   const out = [], add = (kind, rule, value) => out.push({ kind, rule, name: q.name, at: q.at, value: `${value}（${q.w.toFixed(0)}×${q.h.toFixed(0)}）` }), far = (n, max) => Math.abs(n) > max + .01, px = n => `${n > 0 ? "+" : ""}${n.toFixed(1)}`;
-  const x = q.centered, y = q.one && (q.box || q.ctl);
+  const x = q.centered, y = q.one && (q.box || q.ctl) && !q.top;
   const gx = x && far(q.gx, q.icons && q.text ? LIMIT.ink : LIMIT.geometry) /* 圖示加字：用畫出來的線算，跟墨色同一個標準 */, gy = y && !q.text && far(q.gy, LIMIT.geometry) /* 字的上下看墨色：字型自己的上下留白不一樣高 */, ix = x && !q.dots && far(q.dx, LIMIT.ink), iy = y && far(q.dy, LIMIT.ink);
   const soft = !q.text || q.latin || (q.stacked && !ix);
   if (gx || gy) add("fail", "排版偏", `${gx ? `左右 ${px(q.gx)} ` : ""}${gy ? `上下 ${px(q.gy)}` : ""}`.trim());
