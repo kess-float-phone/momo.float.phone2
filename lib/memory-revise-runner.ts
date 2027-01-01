@@ -19,9 +19,10 @@ async function restoreScrubbed(characterId: string, record: ReviseRecord): Promi
         const latest = versionedAutoCores((await loadMemoryEntries(characterId, { strict: true })).filter(entry => entry.type === "core"))[0];
         if (!latest) return false;
         if (latest.content.includes(text)) return true;
-        // 私下的接在最後那一段裡，沒有就補上；其他的放在那一段前面
+        // 私下的接在最後那一段裡，沒有就補上；其他的放在那一段前面。標了有私下的卻沒分段，整份都不給別人看：只接在後面，補了標題前面就變成可以給
         const at = latest.content.indexOf(PRIVATE_PART), open = (at < 0 ? latest.content : latest.content.slice(0, at)).trimEnd(), hidden = at < 0 ? "" : latest.content.slice(at).trimEnd();
-        const content = [open, ...(from.private ? [hidden || PRIVATE_PART, text] : [text, hidden])].filter(Boolean).join("\n");
+        const unsorted = at < 0 && latest.metadata?.privatePart === true;
+        const content = [open, ...(from.private && !unsorted ? [hidden || PRIVATE_PART, text] : [text, hidden])].filter(Boolean).join("\n");
         return saveMemoryEntry({ ...latest, content, updatedAt: now, embedding: undefined, metadata: { ...(latest.metadata ?? {}), ...(from.private ? { privatePart: true } : {}), contentEditedAt: now } });
     }
     if (from.kind === "cognition") {

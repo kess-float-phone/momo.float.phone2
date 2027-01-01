@@ -463,3 +463,13 @@ test("側寫換回舊版：那一版是私下寫的那一欄，換回來還是�
     const entries = await retrieveCoreMemoriesForPrompt(x.id, loadMemoryConfig()), text = (list: typeof entries) => list.map(entry => entry.content).join("\n");
     assert.match(text(entries), /門鈴/); assert.doesNotMatch(text(forSharedScene(entries)), /門鈴/); assert.match(text(forSharedScene(entries)), /每天早起/);
 });
+
+test("核心標了有私下的卻沒分段，整份不給別人看：復原之後還是整份不給", async () => {
+    const x = room("小滿"), now = new Date().toISOString();
+    await put(x.id, `${x.id}core`, "我們在一起半年，見面就想先拔門鈴。", { type: "core", metadata: { privatePart: true, coreVersion: 1 } });
+    const [core] = await loadMemoryEntriesByType(x.id, "core"), records = [buildScrubRecord(core, "她怕黑", { kind: "core", private: true }, [], now, 0), buildScrubRecord(core, "她養過倉鼠", { kind: "core" }, [], now, 1)];
+    await saveReviseRecords(x.id, records);
+    for (const record of records) assert.equal((await undoRevision(x.id, record.id)).success, true);
+    const entries = await retrieveCoreMemoriesForPrompt(x.id, loadMemoryConfig()), text = (list: typeof entries) => list.map(entry => entry.content).join("\n");
+    assert.match(text(entries), /怕黑/); assert.match(text(entries), /養過倉鼠/); assert.doesNotMatch(text(forSharedScene(entries)), /門鈴|怕黑/);
+});
