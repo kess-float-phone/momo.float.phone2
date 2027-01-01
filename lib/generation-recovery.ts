@@ -18,6 +18,7 @@ import { isPersonalPushCloudActive } from "./personal-push-cloud";
 import { onlyExtraWords, withExtras } from "./group-extras";
 import { takeLetterFromReply } from "./letter-tag";
 import { rawWithoutCall } from "./call-marker";
+import { limitParts, rawWithoutExtraPhotos } from "./reply-limit";
 import { recoverBatchText } from "./calendar-batch";
 import { saveScheduleText } from "./calendar-engine";
 
@@ -51,6 +52,7 @@ async function saveSegment(sessionId: string, segment: Segment, createdAt: numbe
             responseBatchId: batch?.id,
             senderCharacterId: segment.senderCharacterId,
             senderName: segment.senderName,
+            only: batch?.only,
             ...(batch?.proactiveId ? { proactiveId: batch.proactiveId } : {}),
         });
         return;
@@ -61,7 +63,7 @@ async function saveSegment(sessionId: string, segment: Segment, createdAt: numbe
     const speaker = segment.senderName || loadCharacters().find(item => item.id === session?.contactId)?.name || "對方";
     // 一則則出現隔了好幾秒：補的要接在前面那則後面，不能照收到的時間插到中間
     let after = createdAt;
-    parseAIResponse(segment.text, [], { splitLines: true }).parts.map(part => asShown(part, speaker, Boolean(batch))).forEach(part => {
+    limitParts(parseAIResponse(segment.text, [], { splitLines: true }).parts, batch?.only).map(part => asShown(part, speaker, Boolean(batch))).forEach(part => {
         const done = rest.findIndex(item => item.content.trim() === part.content.trim() || (part.mediaType === "poke" && item.mediaType === "poke"));
         // 存好的一則只抵一個位置：同一個人後面又說了一樣的，照樣補
         if (done >= 0) { const [used] = rest.splice(done, 1); after = Math.max(after, Date.parse(used.createdAt) || 0); alreadySaved.splice(alreadySaved.indexOf(used), 1); return; }
@@ -74,7 +76,7 @@ async function saveSegment(sessionId: string, segment: Segment, createdAt: numbe
             mediaData: part.mediaData,
             createdAt: new Date(after += 1).toISOString(),
             responseBatchId: batchId,
-            rawResponseText: rawWithoutCall(segment.text, true),
+            rawResponseText: rawWithoutExtraPhotos(rawWithoutCall(segment.text, true), batch?.only),
             senderCharacterId: segment.senderCharacterId,
             senderName: segment.senderName,
             ...(batch?.followUpIndex ? { followUpIndex: batch.followUpIndex } : {}),
