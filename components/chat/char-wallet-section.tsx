@@ -1,5 +1,6 @@
 "use client";
 
+import { SettingRow } from "@/components/ui/setting-row";
 // 聊天資訊 →「他的每一天」→ 他的錢包：開關（預設關）、他現在大約有多少錢、最近的收支。
 // 收支跟著行程走（做完的行程估一次），他收下或給妳的紅包、轉帳、代付也會記。
 import { MONEY_HINT, MONEY_MAX, MONEY_TOO_BIG, readNumber } from "@/lib/number-draft";
@@ -54,18 +55,9 @@ export function CharWalletSection({ characterId, accent }: { characterId: string
 
   return (
     <div className="menu-group-part char-wallet">
-      <div className="menu-item">
-        <span className="chat-info-icon" style={{ "--icon-color": accent } as CSSProperties}>
+      <SettingRow icon={<span className="chat-info-icon" style={{ "--icon-color": accent } as CSSProperties}>
           <WalletCards size={22} strokeWidth={1.75} />
-        </span>
-        <div className="menu-label-group">
-          <span className="menu-label">他的錢包</span>
-          <span className="menu-desc">{desc}</span>
-        </div>
-        <div className="menu-right">
-          <Toggle checked={w.enabled} onChange={next => setCharWalletEnabled(characterId, next)} />
-        </div>
-      </div>
+        </span>} label="他的錢包" desc={desc} checked={w.enabled} onChange={next => setCharWalletEnabled(characterId, next)} />
       {w.enabled && (
         <div className="char-goals-body">
           <div className="char-goals-row">

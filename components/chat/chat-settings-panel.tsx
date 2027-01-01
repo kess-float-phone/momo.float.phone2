@@ -1,5 +1,6 @@
 "use client";
 
+import { SettingIcon, SettingRow } from "@/components/ui/setting-row";
 import { extractHiddenBlocks } from "@/lib/hidden-blocks";
 import { isToolFlowMessage } from "@/lib/tool-flow-message";
 import { BODY_NUMBERS_RULE } from "@/lib/plain-talk";
@@ -235,10 +236,6 @@ type ChatSettingsPanelProps = {
     offlineHistoryBusy?: boolean;
 };
 
-const chatInfoIconStyle = (color: string): CSSProperties => ({
-    "--icon-color": color,
-} as CSSProperties);
-
 type SearchResultRole = "user" | "assistant" | "system";
 type SearchResultMediaType = NonNullable<ChatMessage["mediaType"]>;
 const SEARCH_RESULT_LIMIT = 80;
@@ -302,14 +299,6 @@ function isSearchVisibleMessage(msg: ChatMessage): boolean {
     if (msg.mediaType && SEARCH_VISUAL_MEDIA_TYPES.has(msg.mediaType)) return true;
     if (msg.statusPanel || msg.innerMonologue) return true;
     return Boolean(searchTextOf(msg));
-}
-
-function ChatInfoIcon({ icon: Icon, color }: { icon: LucideIcon; color: string }) {
-    return (
-        <span className="chat-info-icon" style={chatInfoIconStyle(color)}>
-            <Icon size={22} strokeWidth={1.75} />
-        </span>
-    );
 }
 
 function fileToAvatarDataUrl(file: File, maxSize = 640, quality = 0.86): Promise<string> {
@@ -1098,7 +1087,7 @@ export function ChatSettingsPanel({
                 {/* Basic Info & Search */}
                 <div className="menu-group">
                     <button className="menu-item" onClick={() => setEditingAlias(true)}>
-                        <ChatInfoIcon icon={MessageSquare} color={CONTENT_APP_ACCENTS.chat} />
+                        <SettingIcon kind="chat" icon={MessageSquare} color={CONTENT_APP_ACCENTS.chat} />
                         <div className="menu-label-group"><span className="menu-label">{session.isGroup ? "群聊名稱" : "設定備註"}</span></div>
                         <div className="menu-right">
                             <span className="menu-desc mr-1">{session.isGroup ? (groupName || "未設定") : (alias || "無備註")}</span>
@@ -1107,7 +1096,7 @@ export function ChatSettingsPanel({
                     </button>
                     {!session.isGroup && (
                         <div className="menu-item">
-                            <ChatInfoIcon icon={MessageSquare} color={CONTENT_APP_ACCENTS.chat} />
+                            <SettingIcon kind="chat" icon={MessageSquare} color={CONTENT_APP_ACCENTS.chat} />
                             <div className="menu-label-group">
                                 <span className="menu-label">更換備註後希望TA做出反應</span>
                                 <span className="menu-desc">預設關閉；開啟後寫入短期上下文並立即調角色 API</span>
@@ -1120,7 +1109,7 @@ export function ChatSettingsPanel({
                     )}
                     {!session.isGroup && (
                         <button className="menu-item" onClick={requestCharacterRemark} disabled={refreshingCharacterRemark}>
-                            <ChatInfoIcon icon={UserPlus} color={BINDING_ACCENTS.preset} />
+                            <SettingIcon kind="chat" icon={UserPlus} color={BINDING_ACCENTS.preset} />
                             <div className="menu-label-group">
                                 <span className="menu-label">TA 給你的備註</span>
                                 <span className="menu-desc">由角色根據人設與最近聊天決定，不可手動修改</span>
@@ -1133,7 +1122,7 @@ export function ChatSettingsPanel({
                     )}
                     {!session.isGroup && (
                         <button className="menu-item" onClick={() => setShowAvatarDialog(true)}>
-                            <ChatInfoIcon icon={Camera} color={BINDING_ACCENTS.preset} />
+                            <SettingIcon kind="chat" icon={Camera} color={BINDING_ACCENTS.preset} />
                             <div className="menu-label-group">
                                 <span className="menu-label">設定頭像</span>
                                 <span className="menu-desc">我的頭像與對方頭像</span>
@@ -1149,38 +1138,23 @@ export function ChatSettingsPanel({
                             </div>
                         </button>
                     )}
-                    <button className="menu-item" onClick={openSearchPanel}>
-                        <ChatInfoIcon icon={Search} color={BINDING_ACCENTS.api} />
-                        <div className="menu-label-group"><span className="menu-label">查詢聊天記錄</span></div>
-                        <div className="menu-right"><ChevronRight size={16} /></div>
-                    </button>
-                    <button className="menu-item" onClick={() => setShowAlbum(true)}>
-                        <ChatInfoIcon icon={Images} color={BINDING_ACCENTS.api} />
-                        <div className="menu-label-group"><span className="menu-label">照片和影片</span></div>
-                        <div className="menu-right"><ChevronRight size={16} /></div>
-                    </button>
+                    <SettingRow onClick={openSearchPanel} icon={<SettingIcon kind="chat" icon={Search} color={BINDING_ACCENTS.api} />} label="查詢聊天記錄" />
+                    <SettingRow onClick={() => setShowAlbum(true)} icon={<SettingIcon kind="chat" icon={Images} color={BINDING_ACCENTS.api} />} label="照片和影片" />
                     {!session.isGroup && isAgentComputerConfigured() && (
-                        <button className="menu-item" onClick={() => setShowComputer(true)}>
-                            <ChatInfoIcon icon={Laptop} color={BINDING_ACCENTS.memory} />
-                            <div className="menu-label-group">
-                                <span className="menu-label">TA 的電腦</span>
-                                <span className="menu-desc">看看 TA 在自己電腦上存了什麼</span>
-                            </div>
-                            <div className="menu-right"><ChevronRight size={16} /></div>
-                        </button>
+                        <SettingRow onClick={() => setShowComputer(true)} icon={<SettingIcon kind="chat" icon={Laptop} color={BINDING_ACCENTS.memory} />} label="TA 的電腦" desc="看看 TA 在自己電腦上存了什麼" />
                     )}
                 </div>
 
                 <div className="menu-group">
                     <button className="menu-item" onClick={exportChatRecords} disabled={chatTransferBusy}>
-                        <ChatInfoIcon icon={Download} color={BINDING_ACCENTS.preset} />
+                        <SettingIcon kind="chat" icon={Download} color={BINDING_ACCENTS.preset} />
                         <div className="menu-label-group">
                             <span className="menu-label">匯出聊天記錄</span>
                             <span className="menu-desc">匯出這個聊天的訊息和裝置上的媒體，收回過的原文也會在檔案裡</span>
                         </div>
                     </button>
                     <button className="menu-item" onClick={() => chatRecordImportRef.current?.click()} disabled={chatTransferBusy}>
-                        <ChatInfoIcon icon={Upload} color={BINDING_ACCENTS.worldBook} />
+                        <SettingIcon kind="chat" icon={Upload} color={BINDING_ACCENTS.worldBook} />
                         <div className="menu-label-group">
                             <span className="menu-label">匯入聊天記錄</span>
                             <span className="menu-desc">合併到目前對話，自動跳過重複訊息</span>
@@ -1188,7 +1162,7 @@ export function ChatSettingsPanel({
                     </button>
                     {!session.isGroup && (
                         <button className="menu-item" onClick={() => setShowTextImport(true)} disabled={chatTransferBusy}>
-                            <ChatInfoIcon icon={Upload} color={BINDING_ACCENTS.worldBook} />
+                            <SettingIcon kind="chat" icon={Upload} color={BINDING_ACCENTS.worldBook} />
                             <div className="menu-label-group">
                                 <span className="menu-label">匯入其他平台的對話</span>
                                 <span className="menu-desc">貼上或選 .txt，格式為「名字：內容」</span>
@@ -1215,19 +1189,11 @@ export function ChatSettingsPanel({
                 {/* Group member management */}
                 {session.isGroup && (
                     <div className="menu-group">
-                        <div className="menu-item" style={{ cursor: "default" }}>
-                            <ChatInfoIcon icon={Users} color={BINDING_ACCENTS.preset} />
-                            <div className="menu-label-group">
-                                <span className="menu-label">群成員管理</span>
-                                <span className="menu-desc">
-                                    {session.isSpectator
+                        <SettingRow style={{ cursor: "default" }} icon={<SettingIcon kind="chat" icon={Users} color={BINDING_ACCENTS.preset} />} label="群成員管理" desc={session.isSpectator
                                         ? "圍觀群：你不在群內，身分只能看不能改"
                                         : (getGroupRole(session, GROUP_SELF_KEY) === "member"
                                             ? "你是普通成員，沒有管理權限"
-                                            : "點選成員執行管理操作")}
-                                </span>
-                            </div>
-                        </div>
+                                            : "點選成員執行管理操作")} />
                         {memberEntries.map(entry => {
                             const badge = roleLabel(entry.key);
                             const actionable = memberActionsFor(entry.key).length > 0;
@@ -1257,30 +1223,14 @@ export function ChatSettingsPanel({
                             );
                         })}
                         {canInvite && (
-                            <button className="menu-item" onClick={() => setShowInvitePicker(true)}>
-                                <ChatInfoIcon icon={UserPlus} color={BINDING_ACCENTS.voice} />
-                                <div className="menu-label-group"><span className="menu-label">拉人進群</span></div>
-                                <div className="menu-right"><ChevronRight size={16} /></div>
-                            </button>
+                            <SettingRow onClick={() => setShowInvitePicker(true)} icon={<SettingIcon kind="chat" icon={UserPlus} color={BINDING_ACCENTS.voice} />} label="拉人進群" />
                         )}
                         {!session.isSpectator && (
-                            <div className="menu-item">
-                                <ChatInfoIcon icon={AlertCircle} color={BINDING_ACCENTS.memory} />
-                                <div className="menu-label-group">
-                                    <span className="menu-label">允許角色對我使用管理操作</span>
-                                    <span className="menu-desc">開啟後群主/管理員角色可以禁言你（不能踢你）</span>
-                                </div>
-                                <div className="menu-right">
-                                    <Toggle
-                                        checked={allowAdminOnUser}
-                                        onChange={c => { setAllowAdminOnUser(c); updateSession({ allowAdminActionsOnUser: c }); }}
-                                    />
-                                </div>
-                            </div>
+                            <SettingRow icon={<SettingIcon kind="chat" icon={AlertCircle} color={BINDING_ACCENTS.memory} />} label="允許角色對我使用管理操作" desc="開啟後群主/管理員角色可以禁言你（不能踢你）" checked={allowAdminOnUser} onChange={c => { setAllowAdminOnUser(c); updateSession({ allowAdminActionsOnUser: c }); }} />
                         )}
                         {!session.isSpectator && ownerKey !== GROUP_SELF_KEY && (
                             <button className="menu-item" onClick={reclaimOwnership}>
-                                <ChatInfoIcon icon={Users} color="var(--c-danger)" />
+                                <SettingIcon kind="chat" icon={Users} color="var(--c-danger)" />
                                 <div className="menu-label-group">
                                     <span className="menu-label menu-label-danger">收回群主身份</span>
                                     <span className="menu-desc">上帝操作：無視群規則直接拿回群主</span>
@@ -1297,30 +1247,18 @@ export function ChatSettingsPanel({
                     一份契約 + 一份渲染，群裡每個角色各出一條狀態列。 */}
                 {(
                     <div className="menu-group">
-                        <div className="menu-item">
-                            <ChatInfoIcon icon={Code} color={BINDING_ACCENTS.preset} />
-                            <div className="menu-label-group">
-                                <span className="menu-label">原生狀態列</span>
-                                <span className="menu-desc">{statusPresetSupported ? "狀態值與內心的預設輸出（關閉後整塊從提示詞移除）" : "現在用的預設不支援，換成內建預設才能用"}</span>
-                            </div>
-                            <div className="menu-right">
-                                {statusUsesGlobal && <span className="menu-desc mr-2">跟隨全域</span>}
-                                <Toggle
-                                    checked={statusRegion.mode === "native"}
-                                    disabled={!statusPresetSupported}
-                                    onChange={c => {
+                        <SettingRow icon={<SettingIcon kind="chat" icon={Code} color={BINDING_ACCENTS.preset} />} label="原生狀態列" desc={statusPresetSupported ? "狀態值與內心的預設輸出（關閉後整塊從提示詞移除）" : "現在用的預設不支援，換成內建預設才能用"} checked={statusRegion.mode === "native"} disabled={!statusPresetSupported} onChange={c => {
                                         if (!statusPresetSupported) return;
                                         saveStatusRegion({
                                             ...statusRegion,
                                             mode: c ? "native" : (statusRegion.contract.trim() && statusRegion.renderHtml.trim() ? "custom" : "off"),
                                         });
-                                    }}
-                                />
-                            </div>
-                        </div>
+                                    }}>
+{statusUsesGlobal && <span className="menu-desc mr-2">跟隨全域</span>}
+</SettingRow>
                         {statusPresetSupported && statusRegion.mode !== "native" && (
                             <div className="menu-item cursor-pointer" onClick={openStatusRegionDialog}>
-                                <ChatInfoIcon icon={Sparkles} color={BINDING_ACCENTS.preset} />
+                                <SettingIcon kind="chat" icon={Sparkles} color={BINDING_ACCENTS.preset} />
                                 <div className="menu-label-group">
                                     <span className="menu-label">自訂狀態列</span>
                                     <span className="menu-desc">{isCustomStatusRegionActive(statusRegion)
@@ -1345,39 +1283,20 @@ export function ChatSettingsPanel({
                             </div>
                         )}
                         {statusPresetSupported && !session.isGroup && !statusUsesGlobal && (
-                            <button className="menu-item" onClick={() => setShowConfirmStatusGlobal(true)}>
-                                <ChatInfoIcon icon={Sparkles} color={BINDING_ACCENTS.preset} />
-                                <div className="menu-label-group"><span className="menu-label">狀態列恢復全域</span><span className="menu-desc">刪除目前對話覆蓋設定</span></div>
-                                <div className="menu-right"><ChevronRight size={16} /></div>
-                            </button>
+                            <SettingRow onClick={() => setShowConfirmStatusGlobal(true)} icon={<SettingIcon kind="chat" icon={Sparkles} color={BINDING_ACCENTS.preset} />} label="狀態列恢復全域" desc="刪除目前對話覆蓋設定" />
                         )}
                     </div>
                 )}
 
                 {/* Toggles */}
                 <div className="menu-group">
-                    <div className="menu-item">
-                        <ChatInfoIcon icon={Pin} color={BINDING_ACCENTS.preset} />
-                        <div className="menu-label-group"><span className="menu-label">置頂聊天</span></div>
-                        <div className="menu-right">
-                            <Toggle checked={isPinned} onChange={c => { setIsPinned(c); updateSession({ isPinned: c }); }} />
-                        </div>
-                    </div>
+                    <SettingRow icon={<SettingIcon kind="chat" icon={Pin} color={BINDING_ACCENTS.preset} />} label="置頂聊天" checked={isPinned} onChange={c => { setIsPinned(c); updateSession({ isPinned: c }); }} />
                     {/* 模擬拉黑：僅私聊提供 */}
                     {!session.isGroup && (
-                        <div className="menu-item">
-                            <ChatInfoIcon icon={Ban} color="#e5484d" />
-                            <div className="menu-label-group">
-                                <span className="menu-label">封鎖對方</span>
-                                <span className="menu-desc">封鎖後對方會知道並做出反應；對方傳的訊息會被拒收（旁邊有紅色驚嘆號），你的訊息不受影響</span>
-                            </div>
-                            <div className="menu-right">
-                                <Toggle checked={isBlacklisted} onChange={handleToggleBlacklist} />
-                            </div>
-                        </div>
+                        <SettingRow icon={<SettingIcon kind="chat" icon={Ban} color="#e5484d" />} label="封鎖對方" desc="封鎖後對方會知道並做出反應；對方傳的訊息會被拒收（旁邊有紅色驚嘆號），你的訊息不受影響" checked={isBlacklisted} onChange={handleToggleBlacklist} />
                     )}
                     <div className="menu-item menu-item-stacked">
-                        <ChatInfoIcon icon={ImageIcon} color={BINDING_ACCENTS.api} />
+                        <SettingIcon kind="chat" icon={ImageIcon} color={BINDING_ACCENTS.api} />
                         <div className="menu-label-group">
                             <span className="menu-label">傳入最近圖片數</span>
                             <span className="menu-desc">進入模型視覺上下文的最近圖片數量，可填 0 到 {MAX_VISION_IMAGE_PROMPT_LIMIT}；目前{visionLimitUsesGlobal ? "跟隨全域" : "由這個對話覆蓋全域"}</span>
@@ -1418,25 +1337,13 @@ export function ChatSettingsPanel({
                         </div>
                     </div>
                     <>
-                        <div className="menu-item">
-                            <ChatInfoIcon icon={MessageSquare} color={CONTENT_APP_ACCENTS.chat} />
-                            <div className="menu-label-group">
-                                <span className="menu-label">台灣繁中用語</span>
-                                <span className="menu-desc">用台灣的字和說法，所有聊天共用</span>
-                            </div>
-                            <div className="menu-right">
-                                <Toggle
-                                    checked={taiwanPhrasing}
-                                    onChange={c => {
+                        <SettingRow icon={<SettingIcon kind="chat" icon={MessageSquare} color={CONTENT_APP_ACCENTS.chat} />} label="台灣繁中用語" desc="用台灣的字和說法，所有聊天共用" checked={taiwanPhrasing} onChange={c => {
                                         setTaiwanPhrasing(c);
                                         saveChatAppSettings({ ...loadChatAppSettings(), taiwanPhrasing: c });
-                                    }}
-                                />
-                            </div>
-                        </div>
+                                    }} />
                         {!session.isGroup && (
                             <div className="menu-item">
-                                <ChatInfoIcon icon={MessageSquare} color={CONTENT_APP_ACCENTS.chat} />
+                                <SettingIcon kind="chat" icon={MessageSquare} color={CONTENT_APP_ACCENTS.chat} />
                                 <div className="menu-label-group">
                                     <span className="menu-label">他說的語言</span>
                                     <span className="menu-desc">選了就用該語言傳訊息；對方的中文他看得懂</span>
@@ -1473,42 +1380,18 @@ export function ChatSettingsPanel({
                                 </div>
                             </div>
                         )}
-                        <div className="menu-item">
-                            <ChatInfoIcon icon={MessageSquare} color={CONTENT_APP_ACCENTS.chat} />
-                            <div className="menu-label-group">
-                                <span className="menu-label">雙語翻譯</span>
-                                <span className="menu-desc">{session.isGroup ? "外語發言自動附繁體中文譯文" : "外語回覆自動附繁體中文譯文"}</span>
-                            </div>
-                            <div className="menu-right">
-                                <Toggle
-                                    checked={bilingualTranslationEnabled}
-                                    onChange={c => {
+                        <SettingRow icon={<SettingIcon kind="chat" icon={MessageSquare} color={CONTENT_APP_ACCENTS.chat} />} label="雙語翻譯" desc={session.isGroup ? "外語發言自動附繁體中文譯文" : "外語回覆自動附繁體中文譯文"} checked={bilingualTranslationEnabled} onChange={c => {
                                         setBilingualTranslationEnabled(c);
                                         updateSession({ bilingualTranslationEnabled: c });
-                                    }}
-                                />
-                            </div>
-                        </div>
+                                    }} />
                         {bilingualTranslationEnabled && (
                             <>
-                                <div className="menu-item">
-                                    <ChatInfoIcon icon={MessageSquare} color={BINDING_ACCENTS.voice} />
-                                    <div className="menu-label-group">
-                                        <span className="menu-label">摺疊中文譯文</span>
-                                        <span className="menu-desc">關閉後預設直接展開中文</span>
-                                    </div>
-                                    <div className="menu-right">
-                                        <Toggle
-                                            checked={collapseBilingualTranslation}
-                                            onChange={c => {
+                                <SettingRow icon={<SettingIcon kind="chat" icon={MessageSquare} color={BINDING_ACCENTS.voice} />} label="摺疊中文譯文" desc="關閉後預設直接展開中文" checked={collapseBilingualTranslation} onChange={c => {
                                                 setCollapseBilingualTranslation(c);
                                                 updateSession({ collapseBilingualTranslation: c });
-                                            }}
-                                        />
-                                    </div>
-                                </div>
+                                            }} />
                                 <button className="menu-item" onClick={openBilingualPromptEditor}>
-                                    <ChatInfoIcon icon={MessageSquare} color={BINDING_ACCENTS.memory} />
+                                    <SettingIcon kind="chat" icon={MessageSquare} color={BINDING_ACCENTS.memory} />
                                     <div className="menu-label-group">
                                         <span className="menu-label">雙語提示詞</span>
                                     </div>
@@ -1521,79 +1404,25 @@ export function ChatSettingsPanel({
                                 </button>
                             </>
                         )}
-                        <div className="menu-item">
-                            <ChatInfoIcon icon={Smile} color={BINDING_ACCENTS.preset} />
-                            <div className="menu-label-group">
-                                <span className="menu-label">丟棄無效表情包</span>
-                                <span className="menu-desc">角色傳送不存在的表情包時自動丟棄該訊息</span>
-                            </div>
-                            <div className="menu-right">
-                                <Toggle
-                                    checked={discardInvalidStickers}
-                                    onChange={c => {
+                        <SettingRow icon={<SettingIcon kind="chat" icon={Smile} color={BINDING_ACCENTS.preset} />} label="丟棄無效表情包" desc="角色傳送不存在的表情包時自動丟棄該訊息" checked={discardInvalidStickers} onChange={c => {
                                         setDiscardInvalidStickers(c);
                                         updateSession({ discardInvalidStickers: c });
-                                    }}
-                                />
-                            </div>
-                        </div>
-                        <div className="menu-item">
-                            <ChatInfoIcon icon={Sparkles} color={BINDING_ACCENTS.api} />
-                            <div className="menu-label-group">
-                                <span className="menu-label">線上串流生成</span>
-                                <span className="menu-desc">僅目前對話：線上 AI 回覆邊生成邊顯示，打字速度就不會用到；關閉則整段返回</span>
-                            </div>
-                            <div className="menu-right">
-                                <Toggle
-                                    checked={streamOnline}
-                                    onChange={c => {
+                                    }} />
+                        <SettingRow icon={<SettingIcon kind="chat" icon={Sparkles} color={BINDING_ACCENTS.api} />} label="線上串流生成" desc="僅目前對話：線上 AI 回覆邊生成邊顯示，打字速度就不會用到；關閉則整段返回" checked={streamOnline} onChange={c => {
                                         setStreamOnline(c);
                                         updateSession({ streamOnline: c });
-                                    }}
-                                />
-                            </div>
-                        </div>
-                        <div className="menu-item">
-                            <ChatInfoIcon icon={Sparkles} color={BINDING_ACCENTS.preset} />
-                            <div className="menu-label-group">
-                                <span className="menu-label">線下串流生成</span>
-                                <span className="menu-desc">僅目前對話：線下 AI 回覆邊生成邊顯示；關閉則整段返回</span>
-                            </div>
-                            <div className="menu-right">
-                                <Toggle
-                                    checked={streamOffline}
-                                    onChange={c => {
+                                    }} />
+                        <SettingRow icon={<SettingIcon kind="chat" icon={Sparkles} color={BINDING_ACCENTS.preset} />} label="線下串流生成" desc="僅目前對話：線下 AI 回覆邊生成邊顯示；關閉則整段返回" checked={streamOffline} onChange={c => {
                                         setStreamOffline(c);
                                         updateSession({ streamOffline: c });
-                                    }}
-                                />
-                            </div>
-                        </div>
-                        <div className="menu-item">
-                            <ChatInfoIcon icon={Sparkles} color={BINDING_ACCENTS.preset} />
-                            <div className="menu-label-group">
-                                <span className="menu-label">線下摘要自動補提</span>
-                                <span className="menu-desc">僅目前對話：模型漏寫 &lt;summary&gt; 時再發一次請求讓它補；關閉則只調一次 API，漏了那輪就沒摘要</span>
-                            </div>
-                            <div className="menu-right">
-                                <Toggle
-                                    checked={offlineSummaryRetry}
-                                    onChange={c => {
+                                    }} />
+                        <SettingRow icon={<SettingIcon kind="chat" icon={Sparkles} color={BINDING_ACCENTS.preset} />} label="線下摘要自動補提" desc={<>僅目前對話：模型漏寫 &lt;summary&gt; 時再發一次請求讓它補；關閉則只調一次 API，漏了那輪就沒摘要</>} checked={offlineSummaryRetry} onChange={c => {
                                         setOfflineSummaryRetry(c);
                                         updateSession({ offlineSummaryRetry: c });
-                                    }}
-                                />
-                            </div>
-                        </div>
+                                    }} />
                         {showOfflineStyle && (
-                            <div className="menu-item">
-                                <ChatInfoIcon icon={Sparkles} color={BINDING_ACCENTS.preset} />
-                                <div className="menu-label-group">
-                                    <span className="menu-label">線下寫法</span>
-                                    <span className="menu-desc">{OFFLINE_STYLE_NOTES[offlineStyle]}</span>
-                                </div>
-                                <div className="menu-right">
-                                    <select
+                            <SettingRow icon={<SettingIcon kind="chat" icon={Sparkles} color={BINDING_ACCENTS.preset} />} label="線下寫法" desc={OFFLINE_STYLE_NOTES[offlineStyle]}>
+<select
                                         className="ui-input h-8"
                                         aria-label="線下寫法"
                                         value={offlineStyle}
@@ -1605,20 +1434,10 @@ export function ChatSettingsPanel({
                                     >
                                         {OFFLINE_STYLES.map(id => <option key={id} value={id}>{OFFLINE_STYLE_LABELS[id]}</option>)}
                                     </select>
-                                </div>
-                            </div>
+</SettingRow>
                         )}
                         {showOfflineStyle && <OfflineRulesUpdateItem contactId={session.contactId} isGroup={!!session.isGroup} />}
-                        <button className="menu-item" onClick={() => setShowScreenEffects(true)}>
-                            <ChatInfoIcon icon={Sparkles} color={BINDING_ACCENTS.preset} />
-                            <div className="menu-label-group">
-                                <span className="menu-label">全螢幕特效</span>
-                                <span className="menu-desc">訊息包含觸發詞時播放表情雨或彩帶，全部聊天共用</span>
-                            </div>
-                            <div className="menu-right">
-                                <ChevronRight size={16} />
-                            </div>
-                        </button>
+                        <SettingRow onClick={() => setShowScreenEffects(true)} icon={<SettingIcon kind="chat" icon={Sparkles} color={BINDING_ACCENTS.preset} />} label="全螢幕特效" desc="訊息包含觸發詞時播放表情雨或彩帶，全部聊天共用" />
                     </>
                 </div>
 
@@ -1643,7 +1462,7 @@ export function ChatSettingsPanel({
                 {/* Backgrounds & UI */}
                 <div className="menu-group">
                     <label className="menu-item">
-                        <ChatInfoIcon icon={ImageIcon} color={BINDING_ACCENTS.api} />
+                        <SettingIcon kind="chat" icon={ImageIcon} color={BINDING_ACCENTS.api} />
                         <div className="menu-label-group"><span className="menu-label">聊天背景</span></div>
                         <div className="menu-right">
                             {backgroundImage ? <><span className="menu-desc mr-1">本對話</span><button className="menu-desc mr-1 text-[var(--c-danger)]" onClick={e => { e.preventDefault(); setBackgroundImage(""); updateSession({ backgroundImage: "" }); }}>恢復全域</button></> : <span className="menu-desc mr-1">跟隨全域</span>}
@@ -1653,10 +1472,7 @@ export function ChatSettingsPanel({
                     </label>
                     {session.isGroup ? (
                         <>
-                            <div className="menu-item" style={{ cursor: "default" }}>
-                                <ChatInfoIcon icon={Video} color={BINDING_ACCENTS.voice} />
-                                <div className="menu-label-group"><span className="menu-label">視訊通話背景</span></div>
-                            </div>
+                            <SettingRow style={{ cursor: "default" }} icon={<SettingIcon kind="chat" icon={Video} color={BINDING_ACCENTS.voice} />} label="視訊通話背景" />
                             {groupChars.map(c => c && (
                                 <label key={c.id} className="menu-item" style={{ paddingLeft: 72 }}>
                                     <div className="w-[24px] h-[24px] rounded-full overflow-hidden bg-[var(--c-input)] shrink-0">
@@ -1688,7 +1504,7 @@ export function ChatSettingsPanel({
                         </>
                     ) : (
                         <label className="menu-item">
-                            <ChatInfoIcon icon={Video} color={BINDING_ACCENTS.voice} />
+                            <SettingIcon kind="chat" icon={Video} color={BINDING_ACCENTS.voice} />
                             <div className="menu-label-group"><span className="menu-label">視訊通話背景</span></div>
                             <div className="menu-right">
                                 {videoBackground && <><span className="menu-desc mr-1">已設定</span><button className="menu-desc mr-1 text-[var(--c-danger)]" onClick={e => { e.preventDefault(); setVideoBackground(""); updateSession({ videoBackground: "" }); }}>清除</button></>}
@@ -1698,7 +1514,7 @@ export function ChatSettingsPanel({
                         </label>
                     )}
                     <label className="menu-item">
-                        <ChatInfoIcon icon={Mic} color={BINDING_ACCENTS.voice} />
+                        <SettingIcon kind="chat" icon={Mic} color={BINDING_ACCENTS.voice} />
                         <div className="menu-label-group"><span className="menu-label">語音通話背景</span></div>
                         <div className="menu-right">
                             {voiceBackground && <><span className="menu-desc mr-1">已設定</span><button className="menu-desc mr-1 text-[var(--c-danger)]" onClick={e => { e.preventDefault(); setVoiceBackground(""); updateSession({ voiceBackground: "" }); }}>清除</button></>}
@@ -1714,33 +1530,26 @@ export function ChatSettingsPanel({
                     <ChatRulesUpdateItem contactId={session.contactId} isGroup={!!session.isGroup} />
                     <MoodTrackItem contactId={session.contactId} isGroup={!!session.isGroup} />
                     <GroupTopicItem session={session} />
-                    <button className="menu-item" onClick={() => setEditingCSS(true)}>
-                        <ChatInfoIcon icon={Code} color={BINDING_ACCENTS.embedding} />
-                        <div className="menu-label-group"><span className="menu-label">自訂 CSS 樣式</span><span className="menu-desc">{savedCSS ? "本對話覆蓋全域" : "跟隨全域聊天室 CSS"}</span></div>
-                        <div className="menu-right">
-                            {savedCSS && <span className="menu-desc mr-1">已設定</span>}
-                            <ChevronRight size={16} />
-                        </div>
-                    </button>
+                    <SettingRow onClick={() => setEditingCSS(true)} icon={<SettingIcon kind="chat" icon={Code} color={BINDING_ACCENTS.embedding} />} label="自訂 CSS 樣式" desc={savedCSS ? "本對話覆蓋全域" : "跟隨全域聊天室 CSS"} value={savedCSS && "已設定"} />
                 </div>
 
                 {/* Destructive Actions */}
                 <div className="menu-group">
                     {!session.isGroup && (
                     <button className="menu-item" onClick={() => setShowConfirmDelete(true)}>
-                        <ChatInfoIcon icon={UserMinus} color="var(--c-danger)" />
+                        <SettingIcon kind="chat" icon={UserMinus} color="var(--c-danger)" />
                         <div className="menu-label-group"><span className="menu-label menu-label-danger">刪除好友</span></div>
                     </button>
                     )}
                     <button className="menu-item" onClick={() => setShowConfirmClearTools(true)}>
-                        <ChatInfoIcon icon={Code} color="var(--c-danger)" />
+                        <SettingIcon kind="chat" icon={Code} color="var(--c-danger)" />
                         <div className="menu-label-group">
                             <span className="menu-label menu-label-danger">清除工具呼叫記錄</span>
                             <span className="menu-desc">要換成不能用工具的 API 時，先按這個清掉</span>
                         </div>
                     </button>
                     <button className="menu-item" onClick={() => setShowConfirmClear(true)}>
-                        <ChatInfoIcon icon={Trash2} color="var(--c-danger)" />
+                        <SettingIcon kind="chat" icon={Trash2} color="var(--c-danger)" />
                         <div className="menu-label-group">
                             <span className="menu-label menu-label-danger">清空線上聊天記錄</span>
                             <span className="menu-desc">線下模式和共讀的討論會留著</span>
@@ -1754,7 +1563,7 @@ export function ChatSettingsPanel({
                         }}
                         style={offlineHistoryBusy ? { opacity: 0.55, cursor: "not-allowed" } : undefined}
                     >
-                        <ChatInfoIcon icon={Trash2} color="var(--c-danger)" />
+                        <SettingIcon kind="chat" icon={Trash2} color="var(--c-danger)" />
                         <div className="menu-label-group">
                             <span className="menu-label menu-label-danger">清空線下聊天記錄</span>
                             <span className="menu-desc">
@@ -1770,7 +1579,7 @@ export function ChatSettingsPanel({
                         }}
                         style={offlineHistoryBusy ? { opacity: 0.55, cursor: "not-allowed" } : undefined}
                     >
-                        <ChatInfoIcon icon={Trash2} color="var(--c-danger)" />
+                        <SettingIcon kind="chat" icon={Trash2} color="var(--c-danger)" />
                         <div className="menu-label-group">
                             <span className="menu-label menu-label-danger">刪除對話</span>
                             <span className="menu-desc">

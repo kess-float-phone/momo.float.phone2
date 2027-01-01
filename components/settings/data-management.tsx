@@ -1,4 +1,5 @@
 "use client";
+import { SettingIcon } from "@/components/ui/setting-row";
 
 import { connectionErrorText } from "@/lib/connection-error-text";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
@@ -128,14 +129,6 @@ const MODULE_ACCENTS: Record<DataModuleId, string> = {
 const iconStyle = (color: string): CSSProperties => ({
   "--icon-color": color,
 } as CSSProperties);
-
-function DataSettingsIcon({ icon: Icon, color }: { icon: LucideIcon; color: string }) {
-  return (
-    <span className="card-icon" style={iconStyle(color)}>
-      <Icon size={22} strokeWidth={1.75} />
-    </span>
-  );
-}
 
 function DataSectionTitle({ children }: { children: string }) {
   return (
@@ -758,7 +751,7 @@ export function DataManagement({ onNotice }: DataManagementProps) {
         <DataSectionTitle>雲端備份</DataSectionTitle>
         <div className="menu-group">
           <div className="menu-item data-readonly-item">
-            <DataSettingsIcon icon={CloudUpload} color={BINDING_ACCENTS.api} />
+            <SettingIcon icon={CloudUpload} color={BINDING_ACCENTS.api} />
             <div className="menu-label-group">
               <span className="menu-label">備份到你的 Supabase</span>
               <span className="menu-desc">雲端備份與恢復</span>
@@ -916,7 +909,7 @@ export function DataManagement({ onNotice }: DataManagementProps) {
         <DataSectionTitle>本機保護</DataSectionTitle>
         <div className="menu-group">
           <div className="menu-item data-readonly-item">
-            <DataSettingsIcon icon={ShieldCheck} color={persisted ? BINDING_ACCENTS.embedding : BINDING_ACCENTS.regex} />
+            <SettingIcon icon={ShieldCheck} color={persisted ? BINDING_ACCENTS.embedding : BINDING_ACCENTS.regex} />
             <div className="menu-label-group">
               <span className="menu-label">瀏覽器持久化保護</span>
               <span className="menu-desc">{persistSupported ? persisted ? "已開啟；關閉需到瀏覽器網站設定中撤銷" : "降低被自動清理的機率，但不能替代備份" : "目前瀏覽器不支援持久化申請，請依賴檔案備份"}</span>
@@ -937,7 +930,7 @@ export function DataManagement({ onNotice }: DataManagementProps) {
             </div>
           ) : (
             <div className="menu-item data-readonly-item">
-              <DataSettingsIcon icon={Database} color={BINDING_ACCENTS.api} />
+              <SettingIcon icon={Database} color={BINDING_ACCENTS.api} />
               <div className="menu-label-group">
                 <span className="menu-label">正在統計</span>
                 <span className="menu-desc">讀取本機儲存中</span>
@@ -951,7 +944,7 @@ export function DataManagement({ onNotice }: DataManagementProps) {
         <DataSectionTitle>儲存空間</DataSectionTitle>
         <div className="menu-group">
           <div className="menu-item data-readonly-item">
-            <DataSettingsIcon icon={HardDrive} color={BINDING_ACCENTS.api} />
+            <SettingIcon icon={HardDrive} color={BINDING_ACCENTS.api} />
             <div className="menu-label-group">
               <span className="menu-label">儲存空間佔用</span>
               <span className="menu-desc">
@@ -1003,7 +996,7 @@ export function DataManagement({ onNotice }: DataManagementProps) {
         <DataSectionTitle>媒體清理</DataSectionTitle>
         <div className="menu-group">
           <div className="menu-item data-readonly-item">
-            <DataSettingsIcon icon={Archive} color={CONTENT_APP_ACCENTS.moments} />
+            <SettingIcon icon={Archive} color={CONTENT_APP_ACCENTS.moments} />
             <div className="menu-label-group">
               <span className="menu-label">圖片/多媒體檔案自動壓縮及清理</span>
               <span className="menu-desc">開啟後每天最多執行一次：4 天以上壓縮聊天、朋友圈、小紅書動態圖片；7 天以上清理聊天圖片、朋友圈/小紅書真實圖和本機音樂。桌布、圖示、dock、字型等常駐資源不納入自動清理。</span>
@@ -1175,7 +1168,7 @@ export function DataManagement({ onNotice }: DataManagementProps) {
         <Alert variant="danger" role="note" title="危險操作">清理會刪除所選模組的本機資料。執行前請先匯出備份，誤刪後只能用備份檔案恢復。</Alert>
         <div className="menu-group">
           <div className="menu-item data-readonly-item">
-            <DataSettingsIcon icon={Trash2} color="#E5484D" />
+            <SettingIcon icon={Trash2} color="#E5484D" />
             <div className="menu-label-group">
               <span className="menu-label">清理模組</span>
               <span className="menu-desc">已選擇 {selectedClearModules.length} / {DATA_MODULES.length} 個模組。清理不會自動備份，請先匯出</span>

@@ -1,5 +1,6 @@
 "use client";
 
+import { SettingIcon, SettingRow } from "@/components/ui/setting-row";
 import { useState, useEffect, useMemo, useRef, type CSSProperties, type ReactNode } from "react";
 import CSSSchemeBar from "@/components/ui/css-scheme-picker";
 import {
@@ -90,18 +91,6 @@ type UserProfilePanelProps = {
     className?: string;
 };
 
-const profileSettingsIconStyle = (color: string): CSSProperties => ({
-    "--icon-color": color,
-} as CSSProperties);
-
-function ProfileSettingsIcon({ icon: Icon, color }: { icon: LucideIcon; color: string }) {
-    return (
-        <span className="chat-info-icon" style={profileSettingsIconStyle(color)}>
-            <Icon size={22} strokeWidth={1.75} />
-        </span>
-    );
-}
-
 function ProfileSettingsSliderItem({
     icon,
     color,
@@ -128,7 +117,7 @@ function ProfileSettingsSliderItem({
     return (
         <div className="menu-item profile-slider-item">
             <div className="profile-slider-header">
-                <ProfileSettingsIcon icon={icon} color={color} />
+                <SettingIcon kind="chat" icon={icon} color={color} />
                 <div className="menu-label-group">
                     <span className="menu-label">{label}</span>
                     {desc && <span className="menu-desc">{desc}</span>}
@@ -560,20 +549,13 @@ export function FollowUpSettingsFields({ onChanged }: { onChanged?: () => void }
     return (
         <>
                 <div className="menu-group">
-                    <div className="menu-item">
-                        <ProfileSettingsIcon icon={SlidersHorizontal} color={BINDING_ACCENTS.preset} />
-                        <div className="menu-label-group">
-                            <span className="menu-label">看哪個值</span>
-                            <span className="menu-desc">狀態名稱</span>
-                        </div>
-                        <div className="menu-right">
-                            <input
+                    <SettingRow icon={<SettingIcon kind="chat" icon={SlidersHorizontal} color={BINDING_ACCENTS.preset} />} label="看哪個值" desc="狀態名稱">
+<input
                                 value={config.anxietyFieldName}
                                 onChange={e => updateConfig({ anxietyFieldName: e.target.value })}
                                 className="w-[100px] text-right border-none outline-none ts-13 text-[var(--c-text)] bg-transparent"
                             />
-                        </div>
-                    </div>
+</SettingRow>
                     <ProfileSettingsSliderItem
                         icon={Heart}
                         color={CONTENT_APP_ACCENTS.moments}
@@ -616,7 +598,7 @@ export function FollowUpSettingsFields({ onChanged }: { onChanged?: () => void }
                 {/* Reset button */}
                 <div className="menu-group">
                     <button className="menu-item" onClick={() => setConfirming(true)}>
-                        <ProfileSettingsIcon icon={RotateCcw} color={BINDING_ACCENTS.regex} />
+                        <SettingIcon kind="chat" icon={RotateCcw} color={BINDING_ACCENTS.regex} />
                         <div className="menu-label-group"><span className="menu-label menu-label-danger">恢復預設</span></div>
                     </button>
                 </div>
@@ -942,23 +924,12 @@ function InlineMomentsSettings({ onBack }: { onBack: () => void }) {
         <PageShell title="朋友圈互動設定" onBack={onBack} className="absolute inset-0 z-[100]">
             <div className="page-menu profile-settings-menu">
                 <div className="menu-group">
-                    <button type="button" className="menu-item" onClick={() => setShowAutoPostList(!showAutoPostList)} aria-expanded={showAutoPostList}>
-                        <ProfileSettingsIcon icon={Radio} color={CONTENT_APP_ACCENTS.moments} />
-                        <div className="menu-label-group">
-                            <span className="menu-label">自動發文</span>
-                            <span className="menu-desc">
-                                {autoPostContactCount > 0
+                    <SettingRow onClick={() => setShowAutoPostList(!showAutoPostList)} aria-expanded={showAutoPostList} icon={<SettingIcon kind="chat" icon={Radio} color={CONTENT_APP_ACCENTS.moments} />} label="自動發文" desc={autoPostContactCount > 0
                                     ? `${autoPostContactCount} 位角色會自動發文`
-                                    : "預設關閉，重新整理朋友圈時才會發文"}
-                            </span>
-                        </div>
-                        <div className="menu-right">
-                            <ChevronRight size={16} style={showAutoPostList ? { transform: "rotate(90deg)" } : undefined} />
-                        </div>
-                    </button>
+                                    : "預設關閉，重新整理朋友圈時才會發文"} />
                     {showAutoPostList && enriched.length > 1 && (
                         <div className="menu-item moments-autopost-row" style={{ cursor: "default" }}>
-                            <ProfileSettingsIcon icon={Users} color={CONTENT_APP_ACCENTS.moments} />
+                            <SettingIcon kind="chat" icon={Users} color={CONTENT_APP_ACCENTS.moments} />
                             <div className="menu-label-group"><span className="menu-label">全部角色</span></div>
                             <div className="moments-days-row"><AllDays name="自動發文" people={enriched.map(c => ({ id: c.characterId, name: c.char.name, days: getAutoPostDays(config, c.characterId) }))} common={allDays} limit={MOMENTS_POST_DAYS_MAX} onApply={changeAutoPostDays} /></div>
                         </div>
@@ -1075,36 +1046,12 @@ function InlineMomentsSettings({ onBack }: { onBack: () => void }) {
                 </div>
 
                 <div className="menu-group">
-                    <div className="menu-item">
-                        <ProfileSettingsIcon icon={MessageSquare} color={CONTENT_APP_ACCENTS.moments} />
-                        <div className="menu-label-group">
-                            <span className="menu-label">朋友圈雙語翻譯</span>
-                            <span className="menu-desc">外語貼文、留言和回覆自動附中文譯文</span>
-                        </div>
-                        <div className="menu-right">
-                            <Toggle
-                                checked={config.bilingualTranslationEnabled}
-                                onChange={checked => update({ bilingualTranslationEnabled: checked })}
-                            />
-                        </div>
-                    </div>
+                    <SettingRow icon={<SettingIcon kind="chat" icon={MessageSquare} color={CONTENT_APP_ACCENTS.moments} />} label="朋友圈雙語翻譯" desc="外語貼文、留言和回覆自動附中文譯文" checked={config.bilingualTranslationEnabled} onChange={checked => update({ bilingualTranslationEnabled: checked })} />
                     {config.bilingualTranslationEnabled && (
                         <>
-                            <div className="menu-item">
-                                <ProfileSettingsIcon icon={MessageSquareDashed} color={BINDING_ACCENTS.voice} />
-                                <div className="menu-label-group">
-                                    <span className="menu-label">摺疊中文譯文</span>
-                                    <span className="menu-desc">關閉後預設直接展開中文</span>
-                                </div>
-                                <div className="menu-right">
-                                    <Toggle
-                                        checked={config.collapseBilingualTranslation}
-                                        onChange={checked => update({ collapseBilingualTranslation: checked })}
-                                    />
-                                </div>
-                            </div>
+                            <SettingRow icon={<SettingIcon kind="chat" icon={MessageSquareDashed} color={BINDING_ACCENTS.voice} />} label="摺疊中文譯文" desc="關閉後預設直接展開中文" checked={config.collapseBilingualTranslation} onChange={checked => update({ collapseBilingualTranslation: checked })} />
                             <button className="menu-item" onClick={openBilingualPromptEditor}>
-                                <ProfileSettingsIcon icon={FileCode2} color={BINDING_ACCENTS.api} />
+                                <SettingIcon kind="chat" icon={FileCode2} color={BINDING_ACCENTS.api} />
                                 <div className="menu-label-group">
                                     <span className="menu-label">朋友圈雙語提示詞</span>
                                 </div>
@@ -1121,7 +1068,7 @@ function InlineMomentsSettings({ onBack }: { onBack: () => void }) {
 
                 <div className="menu-group">
                     <div className="menu-item" onClick={() => setShowCharPicker(!showCharPicker)} style={{ cursor: "pointer" }}>
-                        <ProfileSettingsIcon icon={Send} color={CONTENT_APP_ACCENTS.chat} />
+                        <SettingIcon kind="chat" icon={Send} color={CONTENT_APP_ACCENTS.chat} />
                         <div className="menu-label-group">
                             <span className="menu-label">立即發文</span>
                             <span className="menu-desc">{posting ? "發文中…" : "選角色，馬上發一則朋友圈"}</span>
@@ -1159,7 +1106,7 @@ function InlineMomentsSettings({ onBack }: { onBack: () => void }) {
 
                 <div className="menu-group">
                     <button className="menu-item" onClick={() => setConfirming(true)}>
-                        <ProfileSettingsIcon icon={RotateCcw} color={BINDING_ACCENTS.regex} />
+                        <SettingIcon kind="chat" icon={RotateCcw} color={BINDING_ACCENTS.regex} />
                         <div className="menu-label-group"><span className="menu-label menu-label-danger">恢復預設</span></div>
                     </button>
                 </div>
@@ -1307,7 +1254,7 @@ export function OfflinePushSettingsPage({ onBack, paper = false }: { onBack: () 
                         <div className={group}>
                             <div className="menu-item" style={{ alignItems: "stretch", flexDirection: "column", gap: 10 }}>
                                 <div className="flex items-start gap-3">
-                                    <ProfileSettingsIcon icon={CloudUpload} color={BINDING_ACCENTS.api} />
+                                    <SettingIcon kind="chat" icon={CloudUpload} color={BINDING_ACCENTS.api} />
                                     <div className="menu-label-group">
                                         <span className="menu-label">部署到我的 Supabase</span>
                                         <span className="menu-desc">離線預約、生成和回傳使用你自己的 Supabase</span>
@@ -1382,7 +1329,7 @@ export function OfflinePushSettingsPage({ onBack, paper = false }: { onBack: () 
                         <SectionTitle>系統推送</SectionTitle>
                         <div className={group}>
                             <div className="menu-item">
-                                <ProfileSettingsIcon icon={Satellite} color={BINDING_ACCENTS.api} />
+                                <SettingIcon kind="chat" icon={Satellite} color={BINDING_ACCENTS.api} />
                                 <div className="menu-label-group">
                                     <span className="menu-label">離線推送</span>
                                     <span className="menu-desc">關掉 App 後仍由系統推送通知（這台裝置）</span>
@@ -1399,7 +1346,7 @@ export function OfflinePushSettingsPage({ onBack, paper = false }: { onBack: () 
                                 </div>
                             </div>
                             <div className="menu-item">
-                                <ProfileSettingsIcon icon={Moon} color={BINDING_ACCENTS.memory} />
+                                <SettingIcon kind="chat" icon={Moon} color={BINDING_ACCENTS.memory} />
                                 <div className="menu-label-group">
                                     <span className="menu-label">安靜時段</span>
                                     <span className="menu-desc">時段內角色不主動推送，回覆你的訊息不受影響</span>
@@ -1579,13 +1526,8 @@ export function TimedMessageSettings({ paper = false, embed = false, onChanged }
                 <Section>
                 {!embed && <SectionTitle>定時主動訊息</SectionTitle>}
                 <div className={group}>
-                    <div className="menu-item">
-                        <ProfileSettingsIcon icon={Send} color={BINDING_ACCENTS.preset} />
-                        <div className="menu-label-group">
-                            <span className="menu-label">什麼時候來</span>
-                        </div>
-                        <div className="menu-right">
-                            <select
+                    <SettingRow icon={<SettingIcon kind="chat" icon={Send} color={BINDING_ACCENTS.preset} />} label="什麼時候來">
+<select
                                 className="text-right border-none outline-none ts-13 text-[var(--c-text)] bg-transparent"
                                 value={tmMode}
                                 onChange={e => setTmMode(e.target.value as "idle" | "once")}
@@ -1593,15 +1535,9 @@ export function TimedMessageSettings({ paper = false, embed = false, onChanged }
                                 <option value="idle">太久沒聊時</option>
                                 <option value="once">時間到時</option>
                             </select>
-                        </div>
-                    </div>
-                    <div className="menu-item">
-                        <ProfileSettingsIcon icon={User} color={BINDING_ACCENTS.identity} />
-                        <div className="menu-label-group">
-                            <span className="menu-label">角色</span>
-                        </div>
-                        <div className="menu-right">
-                            <select
+</SettingRow>
+                    <SettingRow icon={<SettingIcon kind="chat" icon={User} color={BINDING_ACCENTS.identity} />} label="角色">
+<select
                                 className="text-right border-none outline-none ts-13 text-[var(--c-text)] bg-transparent"
                                 value={tmCharId}
                                 onChange={e => setTmCharId(e.target.value)}
@@ -1611,11 +1547,10 @@ export function TimedMessageSettings({ paper = false, embed = false, onChanged }
                                     <option key={character.id} value={character.id}>{character.name}</option>
                                 ))}
                             </select>
-                        </div>
-                    </div>
+</SettingRow>
                     {tmMode === "once" ? (
                         <div className="menu-item">
-                            <ProfileSettingsIcon icon={Clock} color={BINDING_ACCENTS.voice} />
+                            <SettingIcon kind="chat" icon={Clock} color={BINDING_ACCENTS.voice} />
                             <div className="menu-label-group">
                                 <span className="menu-label">多久之後</span>
                                 <span className="menu-desc">1 分～7 天</span>
@@ -1641,7 +1576,7 @@ export function TimedMessageSettings({ paper = false, embed = false, onChanged }
                         </div>
                     ) : (
                         <div className="menu-item">
-                            <ProfileSettingsIcon icon={Clock} color={BINDING_ACCENTS.voice} />
+                            <SettingIcon kind="chat" icon={Clock} color={BINDING_ACCENTS.voice} />
                             <div className="menu-label-group">
                                 <span className="menu-label">多久沒聊</span>
                                 <span className="menu-desc">1 分～72 小時</span>

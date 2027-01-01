@@ -1,5 +1,6 @@
 "use client";
 
+import { SettingRow } from "@/components/ui/setting-row";
 // 聊天外掛管理頁：安裝（貼上/選檔案）/ 啟停 / 設定 / 解除安裝 / 錯誤日誌 / 安全模式。
 // 入口：聊天設定 →「擴充套件外掛」。UI 使用 app 統一的 page-menu / menu-group / menu-item 設計語言。
 // 方案 B（無沙箱直接執行）：安裝非官方來源外掛前給一次明確的風險確認。
@@ -318,13 +319,9 @@ export function ChatPluginManager({ onBack }: { onBack: () => void }) {
                 <div className="menu-group">
                     <p className="menu-group-title">安裝外掛</p>
                     <div className="menu-group-part">
-                        <button className="menu-item" disabled={installing} onClick={() => { setHint(null); handlePickFile(); }}>
-                            <div className="menu-icon" style={iconWrap("#38bdf8")}>
+                        <SettingRow disabled={installing} onClick={() => { setHint(null); handlePickFile(); }} icon={<div className="menu-icon" style={iconWrap("#38bdf8")}>
                                 <Download size={17} strokeWidth={1.6} />
-                            </div>
-                            <div className="menu-label-group"><span className="menu-label">{installing ? "安裝中…" : "匯入外掛"}</span><span className="menu-desc">選擇 .js 外掛檔案</span></div>
-                            <div className="menu-right"><ChevronRight size={16} /></div>
-                        </button>
+                            </div>} label={installing ? "安裝中…" : "匯入外掛"} desc="選擇 .js 外掛檔案" />
                         {hint && (
                             <div style={{ padding: "10px 16px 14px" }}>
                                 <Alert variant={hint.ok ? "success" : "danger"} role="status">{hint.text}</Alert>
