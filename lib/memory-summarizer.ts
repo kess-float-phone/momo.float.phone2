@@ -16,7 +16,7 @@ import { userPronouns } from "./user-pronouns";
 import { addUnproven, asStory, checkFacts, isSafety, onlyFromStory, proofCode, proofSection, sameScript, saysNotToMention, markRetried, removeUnproven, type UnprovenMemory } from "./memory-proof";
 import type { MemoryEntry } from "./memory-types";
 import { isClosed, isDue, isWaiting } from "./memory-closure";
-import { closeEntry, isPlan, markHers, markOpen, markPartly, undoChange, type MemoryState } from "./memory-state";
+import { closeEntry, holders, isPlan, markHers, markOpen, markPartly, undoChange, type MemoryState } from "./memory-state";
 import { safetyThings } from "./core-safety";
 import { canon, sharesMatter } from "./memory-stance";
 import { herDirectLines, reworded } from "./memory-said";
@@ -197,10 +197,11 @@ export function buildSummaryAppendix(promptTemplate: string, relatedText: string
   - update：那條記錯了、改變了，或有新的細節要補進去，新的細節禁止省略
   - done：那條還在等、約好、打算做的事，這次寫明已經做完
   - cancelled：那條還在等、約好、打算做的事，這次寫明取消、不做了
+  - joke：那條記的其實是玩笑、騙人的，這次說破了。content 寫明那是在開玩笑，實際是怎樣
   - related：同一件事的另一段經過，兩條都要留；另外在 event 寫這件事的名稱（12 字內）
-  update、done、cancelled 的 content 會換掉舊的那條，要寫完整、單獨看得懂：現在是怎樣、哪一天、結果如何，禁止留著錯的說法。同一件事約了好幾次的，只填這次講到的那一次。只是又提到、還沒真的做的，禁止當成做完；取消的一定要處理，禁止讓舊的繼續等
+  update、done、cancelled、joke 的 content 會換掉舊的那條，要寫完整、單獨看得懂：現在是怎樣、哪一天、結果如何，禁止留著錯的說法。同一件事約了好幾次的，只填這次講到的那一次。只是又提到、還沒真的做的，禁止當成做完；取消的一定要處理，禁止讓舊的繼續等
 - was：有填 old 就要寫。從那條舊記憶照抄一小段（4 到 20 字），用來核對代號，禁止改字；old 有好幾條就照順序寫成 ["…","…"]
-- rest：act 是 update、done、cancelled 時一定要寫。舊的那條裡如果還寫了別的事（另一種過敏、不要提的事、別件約定），那些沒有變，一件一句照原意寫成 [{"content":"…","open":false}]，open 是還在等的約定才填 true；這次變了的那件禁止寫進 rest。沒有別的事就填 []
+- rest：act 是 update、done、cancelled、joke 時一定要寫。舊的那條裡如果還寫了別的事（另一種過敏、不要提的事、別件約定），那些沒有變，一件一句照原意寫成 [{"content":"…","open":false}]，open 是還在等的約定才填 true；這次變了的那件禁止寫進 rest。沒有別的事就填 []
 - open：content 裡還有沒做完、還在等的約定或打算，填 true；都沒有填 false
 - keep：content 裡有過敏、不能吃喝的、身體狀況，或${context.userName ?? "使用者"}說過不要再提的事，填 true；沒有填 false`);
     if (/\b(?:correct|repeat_of|same_event)\b/i.test(promptTemplate)) fields.push("- 前面要求的 correct、repeat_of、same_event 都改用上面的 old 和 act，不用再填；糾正也沒有條數上限");
@@ -235,11 +236,14 @@ type ChunkResult =
     /** unusable：模型回了但用不了（空的、截斷、讀不懂、說太長或不收），換小一點的一段可能就好；其他失敗（斷網、限流、存不進去）不算 */
     | { success: false; error: string; unusable?: boolean };
 
-/** 舊的那條裡還有過敏、身體狀況、不要提的，新的整條沒講到，模型也沒交代：換掉就會漏 */
+/** 舊的那條裡的過敏、身體狀況、不要提的，新寫的（含 rest）沒有全部講到：換掉就會漏 */
 function wouldLose(old: MemoryEntry, next: string): boolean {
     const said = currentContent(old), items = safetyThings(said), loose = (text: string) => text.toLowerCase();
-    return items.some(item => !loose(next).includes(loose(item))) || (saysNotToMention(said) && !/提|聊|講到|說到/.test(next));
+    return items.some(item => !loose(next).includes(loose(item))) || (saysNotToMention(said) && !saysNotToMention(next));
 }
+
+/** 這幾種會改到舊的那條 */
+const isChange = (act: SummaryItem["act"]): boolean => act === "update" || act === "done" || act === "cancelled" || act === "joke";
 
 /** 模型沒附舊記憶原文時的備援：兩條有沒有講到同一樣東西（人名不算）。一樣都沒有：代號可能指錯，舊的那條不蓋掉、不收起來，只在後面接新的說法 */
 function aboutSame(old: string, next: string, people: readonly string[]): boolean {
@@ -285,7 +289,7 @@ async function summarizeChunk(
     const canEmbed = Boolean(embeddingApiConfig && resolveEmbeddingModel(embeddingApiConfig));
     const related = await pickRelatedMemories(characterId, existingLongTerm.filter(entry => !isClosed(entry)), eventsText, embeddingApiConfig, new Set(chunk.map(entry => entry.id)), { today: zonedDateKey(latest, context.timeZone), timeZone: context.timeZone, earliest, latest, groups: new Set(chunk.flatMap(entry => entry.groupSessionId ?? [])) });
     // 她自己加的約定也列出來：後來做完、取消了，模型才指得到
-    const herPromises = (await loadCognitionState(characterId)).promises.filter(item => isHers(item) && !item.from?.length && (!item.state || item.state.is === "open" || (item.state.by && !everything.some(entry => entry.id === item.state!.by))));
+    const herPromises = (await loadCognitionState(characterId)).promises.filter(item => isHers(item) && !item.from?.length && (!item.state || item.state.is === "open" || (item.state.by && !holders(everything).has(item.state.by))));
     related.push(...herPromises.map(item => promiseEntry(characterId, item)));
     const byId = new Map(everything.map(entry => [entry.id, entry]));
     const relatedText = related.length ? related.map((entry, i) => `[M${i + 1}] ${memoryEventDateKey(entry, context.timeZone)}：${contentWithNotes(entry, byId)}`).join("\n") : "（沒有）";
@@ -414,6 +418,13 @@ async function summarizeChunk(
         if (!facts[index].reason) return;
         if (isSafety(item.content, item.keep)) items[index] = { ...item, howKnown: "unsure", act: item.act === "same" ? "same" : undefined };
         else refused.set(index, facts[index].reason);
+    });
+    /** 要換掉過敏、身體狀況、不要提的，一定要她自己說：只有他說的不存也不再試，列在「沒存進去的」 */
+    const notHers = new Set<number>();
+    items.forEach((item, index) => {
+        if (refused.has(index) || !isChange(item.act) || facts[index].proof.some(ref => ref.hers) || !oldOf(item, related).some(entry => isSafety(currentContent(entry), entry.metadata?.keep === true))) return;
+        notHers.add(index);
+        refused.set(index, "過敏、不要提的這類事，要你自己說的才改");
     });
     // 她說的每一句是什麼時候：看說「明天」之前有沒有睡過。這批只有開頭幾句時，往前多看一段
     let hers: Array<{ at: string; text: string }> | undefined;
@@ -621,17 +632,20 @@ async function summarizeChunk(
         try { return (await generateEmbedding(content, embeddingApiConfig!)) ?? undefined; } catch { return undefined; /* 靠關鍵字 */ }
     };
     const closed = (item: SummaryItem, target: MemoryEntry) => item.open === true ? null : item.act === "done" || item.act === "cancelled" ? item.act
+        : item.act === "joke" ? isPlan(target, Date.parse(now)) ? "cancelled" as const : null
         : item.act === "update" && isPlan(target, Date.parse(now)) && (item.open === false || (!item.pinDays && item.room !== "hopes" && item.category !== "promise") || (!item.pinDays && item.room && item.room !== "hopes")) ? "done" as const : null;
     for (const [index, item] of items.entries()) {
         // 對不上原話的、來源剛被收回的：不存，也不拿去改舊記憶（編號照留，別條會用到）
         if (refused.has(index) || skippedNow.has(index)) continue;
         const olds = oldOf(item, related).filter(entry => Boolean(entry.metadata?.fiction) === inStory.has(index));
         // 玩笑、猜的、故事裡的改不動舊記憶；要改一定要有原話
-        const firm = proofOf(index).length > 0 && !inStory.has(index) && !["joke", "guess", "story", "other", "unsure"].includes(item.howKnown ?? "");
-        if (firm && (item.act === "update" || item.act === "done" || item.act === "cancelled")) {
+        // 說破「那條是玩笑」不是玩笑：要她自己說的
+        const firm = proofOf(index).length > 0 && !inStory.has(index) && (item.act === "joke" ? proofOf(index).some(ref => ref.hers) : !["joke", "guess", "story", "other", "unsure"].includes(item.howKnown ?? ""));
+        if (firm && isChange(item.act)) {
             /** 代號指對了：抄的那段真的在那條裡；沒抄的看兩條有沒有講到同一樣東西 */
             const pointed = (entry: MemoryEntry) => item.was?.length ? item.was.some(was => copiedFrom(entry, was)) : aboutSame(currentContent(entry), item.content, people);
-            const others = item.rest ?? [], lossy = (entry: MemoryEntry) => (!item.rest && wouldLose(entry, item.content)) || !pointed(entry);
+            // 有沒有漏掉過敏、不要提的：不管模型有沒有寫 rest，都拿「新的＋rest」跟舊的對一次
+            const others = item.rest ?? [], said = [item.content, ...others.map(one => one.content)].join("\n"), lossy = (entry: MemoryEntry) => wouldLose(entry, said) || !pointed(entry);
             // 整條都是這件事的才換成新的；還寫了別件事的，下面分開處理
             const target = others.length ? undefined : olds.find(entry => !isUserMemory(entry) && !replaced.has(entry.id) && !lossy(entry));
             const content = item.content;
@@ -660,7 +674,7 @@ async function summarizeChunk(
                         ...(item.tags.length ? { tags: Array.from(new Set([...(current.tags ?? []), ...item.tags])).slice(0, 8) } : {}),
                         metadata: {
                             ...meta,
-                            correctedFrom: currentContent(current), changedFrom: sources[index], proofWas: meta.proof, contentEditedAt: now, proof: storedProof(index),
+                            correctedFrom: currentContent(current), changedFrom: sources[index], proofWas: current.metadata?.proof, howKnownWas: current.metadata?.howKnown, contentEditedAt: now, proof: storedProof(index),
                             ...(item.howKnown ? { howKnown: item.howKnown } : {}), ...(item.keep || meta.keep ? { keep: true } : {}),
                             ...(item.entities?.length ? { entities: item.entities } : {}),
                             ...(item.room && item.room !== meta.room && !(ending && item.room === "hopes") ? { room: item.room, roomFrom: meta.room, roomMovedAt: now, ...(item.room === "hopes" ? { hopeState: "active" } : {}), ...(item.room === "unresolved" ? { unresolvedState: "open" } : {}) } : {}),
@@ -674,14 +688,13 @@ async function summarizeChunk(
                     return closeEntry(next, ending, now, when ?? { eventAt: latest });
                 });
             }
-            const done = item.act;
-            const is = done === "update" ? "updated" as const : done;
+            const endAs = (entry: MemoryEntry) => item.act === "done" || item.act === "cancelled" ? item.act : item.act === "joke" && isPlan(entry, Date.parse(now)) ? "cancelled" as const : "updated" as const;
             let left = others;
             const settle = (by: string) => { for (const entry of rest) {
-                const mine = !isUserMemory(entry), part = others.length > 0 || lossy(entry);
+                const is = endAs(entry), mine = !isUserMemory(entry), part = others.length > 0 || lossy(entry);
                 if (isPromiseEntry(entry)) { promiseMarks.set(entry.content, { is: part ? "updated" : is, at: now, by, ...(part ? { partly: true } : {}) }); continue; }
                 // 裡面還有別的事：模型寫得出來的，這條只留那幾件；寫不出來的、她寫的，字不動，記下變的是什麼
-                if (part && mine && left.length) {
+                if (part && mine && left.length && !lossy(entry)) {
                     const [first, ...more] = left; left = [];
                     correctedRecords.push(buildCorrectedRecord(touched.get(entry.id) ?? entry, first.content, now, index));
                     replaced.add(entry.id);
@@ -863,7 +876,7 @@ async function summarizeChunk(
         const near = chunk.filter(entry => entry.sourceApp === "chat").map(entry => ({ id: entry.id, score: Math.max(coverage(spoken(entry.content), original), coverage(original, spoken(entry.content))) })).filter(item => item.score >= 0.3).sort((a, b) => b.score - a.score).slice(0, 3).map(item => item.id);
         const from = Array.from(new Set([...sources[index], ...sourceMessagesOf(original, chunk), ...near]));
         if (from.length) metadata.sourceMessageIds = from;
-        return { id: `unproven_${Date.now()}_${index}`, at: now, reason, entry: { ...buildNew(index, items[index], undefined), metadata } };
+        return { id: `unproven_${Date.now()}_${index}`, at: now, reason, ...(notHers.has(index) ? { tries: 1, again: true as const } : {}), entry: { ...buildNew(index, items[index], undefined), metadata } };
     }));
     return { success: true, saved: toSave, merged: touched.size, latest, ...(unread ? { unread } : {}), ...(reread.size ? { reread: [...reread] } : {}) };
 }

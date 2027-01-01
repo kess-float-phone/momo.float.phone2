@@ -1,5 +1,5 @@
 // lib/her-corrections.ts — 她改口、取消，當下就算數：從最近的聊天看出她在更正什麼，對得上的舊記憶送出時寫明是以前的說法。
-// 只看字，不打 API；不改也不刪存好的記憶（整理時才標成過去，見 markPastMemories）。
+// 只看字，不打 API；不改也不刪存好的記憶（整理時由模型寫明，見 memory-summarizer）。
 // 對不上是哪一件就不動。開玩笑、反問、引用、別人的事、故事裡的事都不算。
 import { loadChatMessages, loadChatSessions, type ChatMessage } from "./chat-storage";
 import { speakerRole } from "./chat-line-notes";

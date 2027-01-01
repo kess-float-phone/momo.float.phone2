@@ -9,9 +9,11 @@ import type { MemoryEntry } from "./memory-types";
 const QUOTE_CHARS = 60, QUOTES_EACH = 2;
 const flat = (text: string) => text.replace(/\s+/g, "");
 const SENTENCE = /(?<=[。！？!?；;\n])/;
-/** 那一則現在的樣子裡，引用的那一整句；找不到那幾個字（改過了）就整則。太長的不附 */
+/** 那一則現在的樣子裡，放得下就整則，不然是引用的那一整句；找不到那幾個字（改過了）也是整則。太長的不附 */
 function nowSays(text: string, quote: string): string {
-  const whole = text.split(SENTENCE).find(part => flat(part).includes(flat(quote))) ?? text, said = whole.replace(/\s+/g, " ").trim().replace(/[（(]/g, "(").replace(/[）)]/g, ")");
+  const all = text.replace(/\s+/g, " ").trim();
+  // 整則放得下就整則：後面那句「開玩笑的」「我是說昨天」也看得到
+  const whole = all.length <= QUOTE_CHARS ? all : text.split(SENTENCE).find(part => flat(part).includes(flat(quote))) ?? text, said = whole.replace(/\s+/g, " ").trim().replace(/[（(]/g, "(").replace(/[）)]/g, ")");
   return said.length <= QUOTE_CHARS ? said : "";
 }
 /** 接在記憶後面的那一小段原話：有別人在、放不下的時候先拿掉這個 */

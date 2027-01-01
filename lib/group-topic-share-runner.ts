@@ -7,7 +7,6 @@ import { markTopicsShared } from "./group-topic-boxes";
 import { topicMemoryContent, topicToMemberMemory } from "./group-topic-share";
 import { loadMemoryConfig, loadMemoryEntriesByType, patchMemoryEntry, saveMemoryEntry } from "./memory-storage";
 import type { TopicWaiting } from "./group-topic-boxes";
-import { isIntimate } from "./memory-private-scale";
 import { closeEntry, isOpenPlan, markHers } from "./memory-state";
 import { isClosed } from "./memory-closure";
 import { currentContent } from "./memory-how-known";
@@ -22,14 +21,12 @@ import type { MemoryEntry } from "./memory-types";
 import { isCharacterGone } from "./gone";
 
 const WAITING_MAX = 8;
-/** 還在等、跟這個群有關的事：在這個群裡約的，或寫到群裡另一位成員的（私密的不帶） */
+/** 還在等、在這個群裡約的事。私聊約的不帶：整理結果每位成員都讀得到 */
 export async function groupPlans(groupId: string, memberIds: readonly string[], now = Date.now()): Promise<TopicWaiting[]> {
     const plans = new Map<string, TopicWaiting & { at: string }>();
-    const names = new Map(loadCharacters().filter(item => memberIds.includes(item.id)).map(item => [item.id, item.name]));
     for (const memberId of memberIds) for (const entry of await loadMemoryEntriesByType(memberId, "long_term")) {
         const from = entry.metadata?.groupId === groupId || (Array.isArray(entry.metadata?.sourceSessionIds) && entry.metadata.sourceSessionIds.length > 0 && entry.metadata.sourceSessionIds.every(id => id === groupId));
-        const shared = !isIntimate(currentContent(entry)) && [...names].some(([id, name]) => id !== memberId && name && currentContent(entry).includes(name));
-        if ((!from && !shared) || !isOpenPlan(entry, now) || isClosed(entry)) continue;
+        if (!from || !isOpenPlan(entry, now) || isClosed(entry)) continue;
         const text = currentContent(entry), plan = plans.get(text) ?? { text, memories: {}, at: entry.createdAt };
         (plan.memories[memberId] ??= []).push(entry.id);
         plans.set(text, plan);

@@ -14,7 +14,13 @@ import { runSummarizationPipeline } from "../../lib/memory-summarizer";
 import { createBackupBlob, importBackupBlob } from "../../lib/data-management/backup";
 import { restoreCoreVersion } from "../../lib/core-memory-restore";
 import { editCognitionItem } from "../../lib/memory-cognition";
-import { stateOf } from "../../lib/memory-state";
+import { mergeDuplicates, undoDuplicateMerge } from "../../lib/memory-duplicates-runner";
+import { groupPlans } from "../../lib/group-topic-share-runner";
+import { userEditMeta } from "../../lib/memory-patch";
+import { deleteMemoryEntry, saveMemoryEntry } from "../../lib/memory-storage";
+import { loadUnproven } from "../../lib/memory-proof";
+import { withoutRetracted } from "../../lib/memory-revise";
+import { closeEntry, stateOf } from "../../lib/memory-state";
 
 (window as unknown as { location: unknown }).location ??= { origin: "http://localhost", reload() {} };
 // JSZip 讀 Blob 要用瀏覽器的 FileReader
@@ -213,4 +219,80 @@ test("便利貼到期、日子過了：只是不再提醒，不寫成做過，�
     await x.talk(["今天好冷", "嗯", "對", "好"], () => []);
     const entry = (await x.all())[0];
     assert.equal(stateOf(entry), "open"); assert.equal(entry.content, "我們約好要去看海"); assert.equal(entry.metadata?.closedBy, undefined);
+});
+
+// 覆核抓到的五項：每條在修之前都不會過
+
+test("rest 寫空的、少寫一樣：同一條裡其他的過敏、不要提的還在，原文不動", async () => {
+    const cases: Array<[string, string, string, "update" | "done" | "cancelled", Array<{ content: string; open: boolean }>, RegExp]> = [
+        ["小滿對蝦和芒果都過敏", "芒果好了", "小滿的芒果過敏好了", "update", [], /蝦/],
+        ["小滿對蝦和芒果都過敏", "芒果好了", "小滿的芒果過敏好了", "done", [], /蝦/],
+        ["小滿對螃蟹、桃子和花生都過敏", "桃子好了", "小滿的桃子過敏好了", "update", [{ content: "小滿對花生過敏", open: false }], /螃蟹/],
+        ["小滿下週五要去看牙醫，她說不要再提鋼琴比賽", "牙醫取消了", "小滿取消了下週五的牙醫", "cancelled", [], /鋼琴/],
+    ];
+    for (const [old, line, content, act, rest, still] of cases) {
+        const x = room("小滿");
+        await x.talk([old, "好", "嗯", "好"], ask => [{ content: old, keep: true, proof: [ask.said(old)] }]);
+        await x.talk([line, "好", "嗯", "好"], ask => [{ content, act, old: ask.old(old), was: old.slice(2, 10), rest, proof: [ask.said(line)] }]);
+        assert.match(await x.memory(), still, old); assert.ok((await x.all()).some(entry => entry.content === old), old);
+    }
+});
+
+test("rest 寫齊的照舊換掉：變了的那件不留舊的", async () => {
+    const x = room("小滿"), old = "小滿對蝦和芒果都過敏";
+    await x.talk([old, "好", "嗯", "好"], ask => [{ content: old, keep: true, proof: [ask.said(old)] }]);
+    await x.talk(["芒果好了", "好", "嗯", "好"], ask => [{ content: "小滿的芒果過敏好了", act: "update", old: ask.old(old), was: old, rest: [{ content: "小滿對蝦過敏", open: false }], proof: [ask.said("芒果好了")] }]);
+    assert.ok(!(await x.all()).some(entry => entry.content === old)); assert.match(await x.memory(), /對蝦過敏/);
+});
+
+test("過敏、不要提的只有她自己說才改得動：他說的不存，列在沒存進去的，也不再試", async () => {
+    const x = room("小滿"), old = "小滿對蝦過敏";
+    await x.talk(["我對蝦過敏", "好", "嗯", "好"], ask => [{ content: old, keep: true, proof: [ask.said("我對蝦過敏")] }]);
+    await x.talk(["今天好累", "蝦你現在應該可以吃了", "嗯", "好"], ask => [{ content: "小滿現在可以吃蝦了", act: "update", source: "self", old: ask.old(old), was: old, rest: [], proof: [ask.said("應該可以吃了")] }]);
+    await x.talk(["今天好冷", "嗯", "對", "好"], () => []);
+    assert.deepEqual((await x.all()).map(entry => entry.content), [old]); assert.equal(stateOf((await x.all())[0]), "open");
+    assert.deepEqual(loadUnproven(x.id).map(item => [item.entry.content, item.tries]), [["小滿現在可以吃蝦了", 1]]);
+});
+
+test("私聊約好、寫到另一位成員的事：不進群聊話題的整理；在這個群約的照帶", async () => {
+    const x = room("小滿");
+    await put(x.id, `${x.id}p`, "我和小滿約好瞞著周遠，7/5 幫他辦驚喜生日會", { category: "promise", createdAt: new Date().toISOString(), metadata: { sourceSessionIds: [x.sid] } });
+    await put(x.id, `${x.id}g`, "大家約好 7/6 一起吃火鍋", { category: "promise", createdAt: new Date().toISOString(), metadata: { sourceSessionIds: [`g${x.id}`] } });
+    assert.deepEqual((await groupPlans(`g${x.id}`, [x.id, `${x.id}b`])).map(plan => plan.text), ["大家約好 7/6 一起吃火鍋"]);
+});
+
+test("寫著取消的那兩條併成一條：約定不復活；分開後一樣；整條刪掉才回來", async () => {
+    const x = room("小滿"), at = new Date().toISOString(), plan = "我和小滿約好一起看電影", off = "小滿取消了一起看電影的約定，因為要加班";
+    for (const by of ["n1", "n2"]) {
+        for (const entry of await x.all()) await deleteMemoryEntry(entry.id);
+        await put(x.id, `${x.id}p`, plan, closeEntry({ id: `${x.id}p`, characterId: x.id, sourceApp: "chat", type: "long_term", content: plan, importance: 0.5, category: "promise", createdAt: at, updatedAt: at } as never, "cancelled", at, { by: `${x.id}${by}` }) as never);
+        await put(x.id, `${x.id}n1`, off, { importance: 0.9 }); await put(x.id, `${x.id}n2`, off);
+        const merged = await mergeDuplicates(x.id, (await x.all()).filter(entry => entry.content === off));
+        assert.equal(merged.status, "ok"); assert.deepEqual(await x.promises(), [], by);
+        assert.equal(await undoDuplicateMerge(x.id, (merged as Extract<typeof merged, { status: "ok" }>).done), "ok"); assert.deepEqual(await x.promises(), [], by);
+        for (const entry of await x.all()) if (entry.content === off) await deleteMemoryEntry(entry.id);
+        assert.deepEqual(await x.promises(), [plan], by);
+    }
+});
+
+test("手動約定取消後，她改成新的約：照她現在寫的列，後面不接舊的狀態", async () => {
+    const x = room("小滿"), id = `${x.id}_manual_1`, next = "改約下週六看電影";
+    await put(x.id, id, "週六看電影", { category: "promise", metadata: { origin: "user_manual" } });
+    await x.talk(["電影取消了", "好", "嗯", "好"], ask => [{ content: "小滿取消了週六的電影", act: "cancelled", old: ask.old("看電影"), was: "週六看電影", rest: [], proof: [ask.said("電影取消了")] }]);
+    assert.deepEqual(await x.promises(), []);
+    const old = (await x.all()).find(entry => entry.id === id)!, now = new Date().toISOString();
+    await saveMemoryEntry({ ...old, content: next, updatedAt: now, metadata: { ...old.metadata, ...userEditMeta(old, true, now) } });
+    assert.deepEqual(await x.promises(), [next]); assert.doesNotMatch((await x.memory()).split("\n").filter(line => line.includes(next)).join(""), /後來/);
+});
+
+test("「騙你的啦」：已經存了的那條改成在開玩笑，留底；收回那句就還原；單純的玩笑改不動舊的", async () => {
+    const x = room("小滿"), fake = "小滿搬去日本了";
+    await x.talk(["我搬去日本了", "真的？", "嗯", "好"], ask => [{ content: fake, proof: [ask.said("我搬去日本了")] }]);
+    await x.talk(["我昨天飛去月球吃早餐", "喔？", "嘿", "好"], ask => [{ content: "小滿開玩笑說搬去月球了", source: "joke", act: "update", old: ask.old("日本"), was: fake, rest: [], proof: [ask.said("飛去月球")] }]);
+    assert.ok((await x.all()).some(entry => entry.content === fake), "玩笑蓋不掉真的");
+    const [line] = await x.talk(["騙你的啦，我沒搬", "齁", "嘿", "好"], ask => [{ content: "小滿說搬去日本是在開玩笑，其實沒搬", source: "joke", act: "joke", old: ask.old("日本"), was: fake, rest: [], proof: [ask.said("騙你的啦")] }]);
+    assert.ok(!(await x.all()).some(entry => entry.content === fake)); assert.equal((await x.all()).find(entry => /其實沒搬/.test(entry.content))?.metadata?.correctedFrom, fake);
+    retractChatMessage(line.id);
+    const sent = withoutRetracted(await x.all(), [{ id: line.id, before: "騙你的啦，我沒搬", after: null }] as never).find(entry => entry.content === fake)!;
+    assert.ok(sent, "送出去的換回原本那句"); assert.notEqual(sent.metadata?.howKnown, "joke"); assert.equal((sent.metadata?.proof as Array<{ quote: string }>)[0].quote, "我搬去日本了");
 });

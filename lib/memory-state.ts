@@ -5,8 +5,8 @@ import { isPinned, hopeStateOf } from "./memory-rooms";
 import { isUserMemory } from "./memory-patch";
 import type { MemoryEntry } from "./memory-types";
 
-/** same：已經記過，沒有新的；related：同一件事的另一段；update：改變或補上細節；done、cancelled：原本在等的事做完、取消了 */
-export const ACTS = ["same", "related", "update", "done", "cancelled"] as const;
+/** same：已經記過，沒有新的；related：同一件事的另一段；update：改變或補上細節；done、cancelled：原本在等的事做完、取消了；joke：那條記的其實是玩笑、騙人的，這次說破了 */
+export const ACTS = ["same", "related", "update", "done", "cancelled", "joke"] as const;
 export type Act = (typeof ACTS)[number];
 export const isAct = (value: unknown): value is Act => (ACTS as readonly unknown[]).includes(value);
 
@@ -71,20 +71,33 @@ const before = (meta: NonNullable<MemoryEntry["metadata"]>, state: Partial<Memor
     return { ...rest, ...(state?.was ?? {}) };
 };
 
+/** 現在找得到的編號 → 是哪一條。被併進別條的（absorbed），算在留下的那條上；之後又分開，就還是它自己 */
+export function holders(entries: readonly MemoryEntry[]): Map<string, MemoryEntry> {
+    const out = new Map(entries.flatMap(entry => (Array.isArray(entry.metadata?.absorbed) ? entry.metadata.absorbed as string[] : []).map(id => [id, entry] as const)));
+    for (const entry of entries) out.set(entry.id, entry);
+    return out;
+}
+
 /** 讀出來的這一批裡，說它變了的那條已經不在的，一律當成沒變過。給的要是這個角色全部的記憶 */
 export function withReopened(entries: MemoryEntry[]): MemoryEntry[] {
     const byOf = (entry: MemoryEntry) => (entry.metadata?.state as Partial<MemoryState> | undefined)?.by ?? entry.metadata?.splitBy;
     if (!entries.some(byOf)) return entries;
-    const ids = new Set(entries.map(entry => entry.id));
-    return entries.map(entry => byOf(entry) ? reopen(entry, id => !ids.has(id)) ?? entry : entry);
+    const held = holders(entries);
+    /** 說它變了的那條被併掉了：改指留下的那條 */
+    const follow = (entry: MemoryEntry): MemoryEntry => {
+        const meta = entry.metadata ?? {}, state = meta.state as Partial<MemoryState> | undefined, now = (id: unknown) => typeof id === "string" ? held.get(id)?.id ?? id : id;
+        if (now(state?.by) === state?.by && now(meta.splitBy) === meta.splitBy) return entry;
+        return { ...entry, metadata: { ...meta, ...(state?.by ? { state: { ...state, by: now(state.by) } } : {}), ...(meta.closedBy ? { closedBy: now(meta.closedBy) } : {}), ...(meta.splitBy ? { splitBy: now(meta.splitBy) } : {}) } };
+    };
+    return entries.map(entry => byOf(entry) ? reopen(entry, id => !held.has(id)) ?? follow(entry) : entry);
 }
 
 /** 最近一次改寫完全是靠這幾則訊息：那幾則收回了，就換回改之前的那句和狀態，不問模型。不是這種情況回 null */
 export function undoChange(entry: MemoryEntry, gone: ReadonlySet<string>): MemoryEntry | null {
     const meta = entry.metadata ?? {}, from = Array.isArray(meta.changedFrom) ? meta.changedFrom as string[] : [], state = meta.state as Partial<MemoryState> | undefined;
     if (!from.length || typeof meta.correctedFrom !== "string" || !from.every(id => gone.has(id))) return null;
-    const { changedFrom: _from, correctedFrom, proofWas, corrections, ...rest } = before(meta, state) as Record<string, unknown>;
-    return { ...entry, content: correctedFrom as string, embedding: undefined, ...(state?.category ? { category: state.category } : {}), metadata: { ...rest, proof: proofWas, corrections: Array.isArray(corrections) ? corrections.slice(0, -1) : undefined } };
+    const { changedFrom: _from, correctedFrom, proofWas, howKnownWas, corrections, ...rest } = before(meta, state) as Record<string, unknown>;
+    return { ...entry, content: correctedFrom as string, embedding: undefined, ...(state?.category ? { category: state.category } : {}), metadata: { ...rest, proof: proofWas, howKnown: howKnownWas, corrections: Array.isArray(corrections) ? corrections.slice(0, -1) : undefined } };
 }
 
 /** 她寫的、分不開的那條照原樣送，後面接現在怎樣了；模型寫的那條內容已經是新的，不用接。by：說它變了的那一條現在寫什麼 */

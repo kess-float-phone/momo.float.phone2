@@ -14,7 +14,7 @@ import { todayText } from "./memory-today";
 import { agoNote, daysSince, isStale } from "./memory-days";
 import { contentWithNotes, currentContent, howKnownOf } from "./memory-how-known";
 import { safetyNow } from "./memory-safety";
-import { isOpenPlan, isPromise, stateOf, type MemoryState, type StateName } from "./memory-state";
+import { holders, isOpenPlan, isPromise, stateNote, stateOf, type MemoryState, type StateName } from "./memory-state";
 import { needsQuote, quoteNotes } from "./memory-said";
 import { isSafety } from "./memory-proof";
 import { isNearDuplicateText } from "./memory-text-dedupe";
@@ -83,7 +83,9 @@ export const stripMark = (text: string): string => text.replace(MARK_TAIL, "").r
 
 /** 她改了一條的字：自己加的還是自己加的；其他的標成改過，記下原本錯的那句 */
 export function editCognitionItem(item: CognitionItem, text: string, now: string): CognitionItem {
-    if (item.manual || item.text === text) return { ...item, text };
+    if (item.text === text) return item;
+    // 字改過：改之前記的「做完、取消」說的是舊的那句
+    if (item.manual) { const { state: _state, ...rest } = item; return { ...rest, text }; }
     const was = [...(item.was ?? []), stripMark(item.text)].filter(old => old && old !== text);
     return { ...item, text, edited: true, editedAt: now, was: was.slice(-WAS_KEEP) };
 }
@@ -171,7 +173,7 @@ const hiddenIn = (entry: MemoryEntry | undefined): string[] => Array.isArray(ent
 /** 現在還有哪些約定：她自己寫的照原文在前，其他從長期記憶算；做完、取消、日子過了的都不列 */
 export function promisesNow(cognition: readonly MemoryEntry[], given: readonly MemoryEntry[] | undefined, now = new Date(), /** 已經在便利貼上的，不再列一次 */ elsewhere: ReadonlySet<string> = new Set()): CognitionItem[] {
     const memories = given ?? [], block = cognition.find(entry => entry.metadata?.block === "promises"), zone = zoneOf(block?.characterId ?? memories[0]?.characterId), today = zonedDateKey(now.toISOString(), zone);
-    const known = new Map(memories.map(entry => [entry.id, entry])), hidden = new Set(hiddenIn(block));
+    const known = holders(memories), hidden = new Set(hiddenIn(block));
     const ended = (item: CognitionItem) => (item.state && item.state.is !== "open" && !item.state.partly && (!item.state.by || !given || known.has(item.state.by))) || (Boolean(item.from?.length) && item.from!.every(id => { const source = known.get(id); return source && (isClosed(source) || stateOf(source) === "done" || stateOf(source) === "cancelled"); }));
     const stored = itemsOf(block).filter(item => !ended(item)), own = stored.filter(isHers);
     const plans = memories.filter(entry => isPromise(entry) && isOpenPlan(entry, now.getTime()) && !isClosed(entry) && !["joke", "guess", "story"].includes(howKnownOf(entry) ?? "")
@@ -225,7 +227,9 @@ export function cognitionEntriesForPrompt(entries: MemoryEntry[], now = new Date
     // 過敏、不要提的、約定、剛更正的：附當時的原話，記反了他自己看得出來
     const quoted = COGNITION_BLOCKS.flatMap(({ id }) => state[id]).filter(item => !isHers(item) && (item.derived || isSafety(item.text))).flatMap(item => item.from ?? []);
     const notes = quoteNotes([...new Set([...safe.map(entry => entry.id), ...fixes.map(entry => entry.id), ...quoted])].flatMap(id => known.get(id) ?? []).filter(entry => needsQuote(entry, now.getTime())), { user: memoryUserName(characterId), me: loadCharacters().find(character => character.id === characterId)?.name ?? "" }, QUOTE_TOTAL);
-    const withQuote = (item: CognitionItem) => `${item.text}${isHers(item) ? "" : (item.from ?? []).map(id => notes.get(id) ?? "").find(Boolean) ?? ""}`;
+    /** 從記憶現算的約定，裡面有一部分已經變了的：寫明變的是什麼 */
+    const changed = (item: CognitionItem) => { const source = item.derived ? known.get(item.from?.[0] ?? "") : undefined, by = (source?.metadata?.state as MemoryState | undefined)?.by, said = by ? known.get(by) : undefined; return source ? stateNote(source, said ? currentContent(said) : "") : ""; };
+    const withQuote = (item: CognitionItem) => `${item.text}${changed(item)}${isHers(item) ? "" : (item.from ?? []).map(id => notes.get(id) ?? "").find(Boolean) ?? ""}`;
     const result: MemoryEntry[] = [];
     if (safe.length) result.push({ ...bareBlock(characterId, SAFETY_BLOCK, memories), content: `${SAFETY_TITLE}（過敏、身體狀況、不要提的；同一件事寫得不一樣時，照日期比較新的；附了原話的以原話為準）${safe.map(entry => `${memoryEventDateKey(entry, zone).slice(5).replace("-", "/")} ${contentWithNotes(entry, known).replace(/\s*\n\s*/g, " ")}${notes.get(entry.id) ?? ""}`).join("；")}` });
     for (const block of COGNITION_BLOCKS) {
