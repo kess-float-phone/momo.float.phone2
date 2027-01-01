@@ -1218,7 +1218,7 @@ html:not([data-float-theme="dark"][data-float-dark]) .xhs-app {
 
 .xhs-confirm-sheet {
   width: min(320px, 100%);
-  padding: 8px var(--dialog-pad) var(--dialog-pad);
+  padding: 14px var(--dialog-pad) var(--dialog-pad);
   background: var(--c-panel);
   color: var(--c-text-title);
   border-radius: var(--ui-radius-panel);

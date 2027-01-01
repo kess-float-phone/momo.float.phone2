@@ -47,7 +47,17 @@ const topFits = room => ({ app: "chat", name: `捲到最頂第一則看得到：
   }
   must(!bad.length, `第一則要離淡出結束至少 10：${bad.join("；")}`);
 } });
+/** 日曆連翻：每一刻都只能有一張月曆，最後停在最後那個月（2027-01-01 iPhone 翻月當掉） */
+const turnsMonth = { app: "calendar", name: "連翻四個月只有一張月曆", async run(u) {
+  await u.open("calendar", ""); const title = () => u.text(".calendar-month-title strong"), start = await title(); must(start, "沒有開到月曆");
+  for (const label of ["下個月", "上個月"]) {
+    for (let i = 0; i < 4; i++) { must(await u.touch(label), `點不到「${label}」`); const sheets = await u.count(".calendar-month-grid"); must(sheets === 1, `翻到一半有 ${sheets} 張月曆`); }
+    await u.wait(400); const [y, m] = start.match(/\d+/g).map(Number), at = new Date(y, m - 1 + (label === "下個月" ? 4 : 0), 1), now = await title();
+    must(now === `${at.getFullYear()} 年 ${at.getMonth() + 1} 月`, `按「${label}」四次後停在 ${now}`);
+  }
+} };
 const FLOWS = [
+  turnsMonth,
   removes("settings", "通知/LINE 接入", "阿晴", { item: "刪除 Bot" }),
   removes("settings", "通知/微信接入", "阿晴", { item: "刪除 Bot" }),
   removes("chat", "阿晴/更多/全螢幕特效", "生日快樂、恭喜", { item: "刪除規則" }),

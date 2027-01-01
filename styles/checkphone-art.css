@@ -59,7 +59,7 @@
   letter-spacing: var(--text-page-track); text-indent: var(--text-page-track);
 }
 .cph .page-header-content { grid-template-columns: 76px minmax(0, 1fr) 76px; padding-inline: 3px 17px; }
-.cph .page-back-btn { width: 40px; color: var(--cph-ink); }
+.cph .page-back-btn { width: 44px; color: var(--cph-ink); }
 .cph .page-back-btn svg { stroke-width: 1.15; }
 .cph-history {
   display: inline-flex;
@@ -396,7 +396,7 @@
 
 /* The photo, its projection and the switcher remain independently operable. */
 .cph .page-header-content { padding-inline: 12px; }
-.cph .page-back-btn { margin-inline-start: -10px; }
+.cph .page-back-btn { margin-inline-start: -4px; }
 .cph .cph-history { margin-inline-end: 5px; }
 .cph, .cp-fullscreen-simulator {
   --cph-serif: var(--float-art-serif);

@@ -158,7 +158,7 @@
     const out = [], add = (rule, el, value) => out.push({ rule, name: name(el).slice(0, 24) || tag(el), at: where(el), value: String(value) });
     // 返回鍵：每個 App 同一個位置、同一個粗細（值在 styles/tokens.css）
     const root = getComputedStyle(document.documentElement), pad = parseFloat(root.getPropertyValue("--head-pad")), stroke = parseFloat(root.getPropertyValue("--back-stroke"));
-    for (const icon of document.querySelectorAll(".ui-back-icon")) { const q = rect(icon), x = (q.left + q.right) / 2; if (q.top > 130 || !inView(icon) || !onTop(icon.parentElement)) continue; const bold = parseFloat(getComputedStyle(icon).strokeWidth); if (Math.abs(x - pad - 22) > 1.5 || Math.abs(bold - stroke) > .05) add("返回鍵不一樣", icon.parentElement, `中心離左邊 ${x.toFixed(1)}，該是 ${pad + 22}；粗 ${bold}，該是 ${stroke}`); }
+    for (const icon of document.querySelectorAll(".ui-back-icon")) { const q = rect(icon), box = icon.closest(".modal-dialog,[role=dialog]"), x = (q.left + q.right) / 2 - (box && rect(box).width < innerWidth - 4 ? rect(box).left : 0) /* 彈窗裡的從彈窗邊量 */; if (q.top > 130 || !inView(icon) || !onTop(icon.parentElement)) continue; const bold = parseFloat(getComputedStyle(icon).strokeWidth); if (Math.abs(x - pad - 22) > 1.5 || Math.abs(bold - stroke) > .05) add("返回鍵不一樣", icon.parentElement, `中心離左邊 ${x.toFixed(1)}，該是 ${pad + 22}；粗 ${bold}，該是 ${stroke}`); }
     const list = controls().filter(e => !e.closest(SMALL) && inView(e) && !e.disabled && onTop(e));
     for (const el of list) {
       const r = rect(el), s = getComputedStyle(el);
@@ -195,8 +195,8 @@
       if (btn.every(e => framed(getComputedStyle(e)) && rowsOf(e) < 2) && spread(box.map(b => b.height)) > 1.5) add("同排不同高", el, `${label} ${px(box.map(b => b.height))}`);
       const sizes = btn.filter(e => e.innerText.trim() && rowsOf(e) < 2) /* 有名字又有說明的選項是清單，不跟旁邊的按鈕比 */.map(e => parseFloat(getComputedStyle([...e.querySelectorAll("span,strong,b")].find(c => c.innerText.trim()) ?? e).fontSize));
       if (sizes.length > 1 && spread(sizes) > .6) add("同排不同字級", el, `${label} ${sizes.join("/")}`);
-      const gaps = box.slice(1).map((b, i) => b.left - box[i].right);
-      if (gaps.length > 1 && spread(gaps) > 2 && !/space|around|evenly/.test(s.justifyContent)) add("間距不平均", el, `${label} ${px(gaps)}`);
+      const gaps = box.slice(1).map((b, i) => b.left - box[i].right), near = gaps.filter(g => g < 40); // 中間一大段空白是把兩組推到兩邊，只比同一組裡的
+      if (near.length > 1 && spread(near) > 2 && !/space|around|evenly/.test(s.justifyContent)) add("間距不平均", el, `${label} ${px(gaps)}`);
       if (gaps.some(g => g < -1)) add("重疊", el, `${label} ${px(gaps)}`);
     }
     return [...out, ...rowRules(), ...padRules()];
@@ -289,10 +289,10 @@
   // ── 卡片和沒有底的列：照用途看內容離邊多遠 ──
   /** 一塊裡面畫得出來的東西佔到哪裡：字的行框、圖示的線、有框的小塊、輸入框 */
   const extent = el => {
-    const q = { l: 1e9, r: -1e9, t: 1e9, b: -1e9, last: null }, put = (a, node) => { if (a.right - a.left < .5 || a.bottom - a.top < .5) return; q.l = Math.min(q.l, a.left); q.t = Math.min(q.t, a.top); q.b = Math.max(q.b, a.bottom); if (a.right > q.r) { q.r = a.right; q.last = node; } };
+    const q = { l: 1e9, r: -1e9, t: 1e9, b: -1e9, last: null }, put = (a, node) => { if (a.right - a.left < .5 || a.bottom - a.top < .4) return; q.l = Math.min(q.l, a.left); q.t = Math.min(q.t, a.top); q.b = Math.max(q.b, a.bottom); if (a.right > q.r) { q.r = a.right; q.last = node; } };
     const inside = e => { for (let p = e; p && p !== el; p = p.parentElement) if (/absolute|fixed|sticky/.test(getComputedStyle(p).position)) return false; return true; };
     for (const svg of el.querySelectorAll("svg")) if (shown(svg) && inside(svg)) put(drawn(svg), svg);
-    for (const e of el.querySelectorAll("*")) if (!e.ownerSVGElement && e.tagName !== "svg" && shown(e) && inside(e) && (e.matches("img,input,textarea,select,video,canvas,iframe") || framed(getComputedStyle(e)) && !(rect(e).height < 2) || e.matches(CTL) && [...e.parentElement.children].some(k => k !== e && k.matches(CTL) && framed(getComputedStyle(k))) /* 一組選項只有選中的有底：每一顆都看外框 */)) put(rect(e), e);
+    for (const e of el.querySelectorAll("*")) if (!e.ownerSVGElement && e.tagName !== "svg" && shown(e) && inside(e) && (e.matches("img,input,textarea,select,video,canvas,iframe") || framed(getComputedStyle(e)) && (rect(e).height >= 2 || rect(e).width < rect(el).width * .6 /* 短短一條是裝飾，滿版的是分隔線 */) || e.matches(CTL) && [...e.parentElement.children].some(k => k !== e && k.matches(CTL) && framed(getComputedStyle(k))) /* 一組選項只有選中的有底：每一顆都看外框 */)) put(rect(e), e);
     const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let node; while ((node = walk.nextNode())) if (node.data.trim() && shown(node.parentElement) && inside(node.parentElement)) { const range = document.createRange(); range.selectNodeContents(node); for (const a of range.getClientRects()) put(a, node.parentElement); }
     return q.last ? q : null;
   };

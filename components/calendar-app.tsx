@@ -351,11 +351,11 @@ export function PhoneCalendarApp({
     const autoKey = `${selectedOwner.ownerType}:${selectedOwner.ownerId}:${weekStart}`;
     // 今天自動排過這一週（成功或失敗）就不再自動送：重新打開日曆不會每次都多扣一次，要重排按「排這一週」
     if (autoAttemptedRef.current.has(autoKey) || hasAutoAttemptedToday(autoKey)) return;
+    // 月曆頁只自動排這一週：翻月、點日期看看時不能順便花呼叫；要排別週請打開那週的時間軸或按「排這一週」
+    if (view === "month" && weekStart !== getWeekStartIso(parseIsoDate(todayIso))) return;
     const existing = loadOwnerCalendarPlans(selectedOwner.ownerType, selectedOwner.ownerId)
       .find(plan => plan.weekStart === weekStart);
     if (existing && existing.items.length > 0) return;
-    // 月曆頁只自動排這一週：翻月、點日期看看時不能順便花呼叫；要排別週請打開那週的時間軸或按「排這一週」
-    if (view === "month" && weekStart !== getWeekStartIso(parseIsoDate(todayIso))) return;
     // 翻到已經過完的週：不補排
     if (remainingWeekDates(weekStart, todayIso).length === 0) return;
     void (async () => {

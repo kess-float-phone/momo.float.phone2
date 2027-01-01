@@ -66,7 +66,7 @@
 .interview-app ul[hidden] { display: none; }
 .interview-app ul { list-style: none; margin: 0; padding: 0; }
 .interview-app .page-header-content { padding-inline: var(--head-pad); }
-.interview-app .interview-home > .page-header .page-back-btn svg.lucide-menu { translate: -6px -1px; scale: 1.33 1; stroke-width: 1.45; }
+.interview-app .interview-home > .page-header .page-back-btn svg.lucide-menu { translate: 0; scale: 1.33 1; stroke-width: 1.45; }
 .interview-app .page-title { display: flex; justify-content: center; }
 .interview-app .page-body { scrollbar-width: none; font-size: var(--art-body); }
 .interview-small-caps { font-family: var(--issue-latin); font-size: calc(13px * var(--app-text-scale, 1)); letter-spacing: .1em; font-variant-numeric: lining-nums; }

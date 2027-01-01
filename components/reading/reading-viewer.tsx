@@ -1,5 +1,6 @@
 "use client";
 
+import { noteStep } from "@/lib/last-stop";
 import { firstChar } from "@/lib/first-char";
 import { ErrorText } from "@/components/ui/error-text";
 import { RegenerateButton } from "@/components/ui/regenerate-button";
@@ -2351,6 +2352,7 @@ export function ReadingViewer({ book, onBack, appearance, fontFamily, previewing
         if (direction === 'forward' && !canForward) return;
         if (direction === 'backward' && !canBackward) return;
 
+        noteStep("翻頁");
         setFlipAnim({ direction, items: currentItems, id: ++flipIdRef.current });
 
         if (direction === 'forward') {

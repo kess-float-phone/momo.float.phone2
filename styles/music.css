@@ -5211,6 +5211,7 @@
 .music-local .music-song-title::after { content: ""; position: absolute; inset: 0; }
 .music-local .music-song-action-btn {
     position: relative;
+    margin-inline-end: -11px;
     width: 44px;
     height: 44px;
     color: var(--c-music-accent);

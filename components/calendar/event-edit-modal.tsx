@@ -168,12 +168,14 @@ export function CalendarEventEditModal({
 
           <div className="flex flex-col gap-1">
             <label className="menu-desc ml-1">圖示（點選，再點一次取消）</label>
-            <div className="calendar-emoji-row">
+            <div className="calendar-emoji-row" role="radiogroup" aria-label="圖示">
               {draft.emoji && !EMOJI_PRESETS.includes(draft.emoji) ? (
                 <button
                   type="button"
+                  role="radio"
                   className="calendar-emoji-preset"
                   data-active="true"
+                  aria-checked
                   onClick={() => onChange({ ...draft, emoji: "" })}
                   aria-label={`取消 ${draft.emoji}`}
                 >
@@ -184,8 +186,10 @@ export function CalendarEventEditModal({
                 <button
                   key={emoji}
                   type="button"
+                  role="radio"
                   className="calendar-emoji-preset"
                   data-active={draft.emoji === emoji ? "true" : undefined}
+                  aria-checked={draft.emoji === emoji}
                   onClick={() => onChange({ ...draft, emoji: draft.emoji === emoji ? "" : emoji })}
                   aria-label={`使用 ${emoji}`}
                 >

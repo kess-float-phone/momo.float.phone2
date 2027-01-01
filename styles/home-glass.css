@@ -742,6 +742,7 @@ html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:has(> .p
   .rw-char { min-height: 54px; padding: 10px 0; border: 0; border-radius: 0; background: none; }
   .rw-char + .rw-char { border-top: 1px solid var(--hg-line); }
   .rw-card > .rw-char:only-child { margin-block: -8px; }
+  .rw-card > .rw-char:last-child:not(:only-child) { margin-bottom: -10px; }
   .rw-char-sub { text-align: right; }
   .rw-location-status { padding: 6px 0; background: none; }
 }

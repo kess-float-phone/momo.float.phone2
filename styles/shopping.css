@@ -126,6 +126,8 @@
 }
 .shop-tabs [aria-selected="true"]::after { content: ""; position: absolute; inset: auto -1.5px 0 -2.5px; height: 1.8px; background: var(--shop-strong); }
 .shop-tabs button small, .shop-nav small { position: absolute; left: 100%; margin-left: 3px; color: var(--shop-muted); font: var(--shop-weight) calc(var(--type-note) * var(--app-text-scale, 1))/1 var(--shop-sans); letter-spacing: 0; }
+/* 兩個字的分頁比較窄：左右各讓一截出來給手指 */
+.shop-tabs button::before { content: ""; position: absolute; inset: 0 -14px; }
 .shop-tabs button small { top: 9px; }
 
 /* ── 商品牆：一大兩小 ── */
@@ -196,7 +198,7 @@
 .shop-total strong { font: var(--shop-weight) calc(var(--type-title) * var(--app-text-scale, 1))/1.3 var(--shop-serif); font-variant-numeric: normal; color: var(--shop-ink); }
 .shop-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .shop-btn {
-  flex: 1 1 calc(112px * var(--app-text-scale, 1)); min-height: 44px; padding: 6px 12px; display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  flex: 1 1 calc(112px * var(--app-text-scale, 1)); min-height: 44px; padding: 6px 8px; display: inline-flex; align-items: center; justify-content: center; gap: 7px;
   border: 0; box-shadow: inset 0 0 0 .45px var(--shop-field-edge); border-radius: 10px; background: transparent; color: var(--shop-ink); font: var(--shop-weight) calc(var(--type-help) * var(--app-text-scale, 1))/1.3 var(--shop-serif); letter-spacing: .04em;
 }
 .shop-btn.is-solid { background: var(--shop-fill); }
