@@ -158,6 +158,8 @@ export type MemorySearchResult = {
  * Placeholders: {{char}}, {{earliest}}, {{latest}}, {{events}}, {{categories}}
  */
 /** 預設總結提示詞：以角色第一人稱寫成多條獨立記憶；看得到人設、對方資料與相關舊記憶，可糾正記錯的、可設便利貼。 */
+/** 換過內建的提示詞就加一：每台手機把存著的那份跟歷代內建版比一次（見 memory-prompts） */
+export const PROMPTS_ROUND = 1;
 export const DEFAULT_SUMMARIZATION_PROMPT = `你是{{char}}。把以下事件記錄整理成你自己會記住的事，一件事一條，像在寫自己的日記。
 
 關於我自己（幫我理解用，不要寫成記憶）：
@@ -266,6 +268,7 @@ export const DEFAULT_MEMORY_CONFIG: MemoryConfig = {
     longTermTokenBudget: 5000,
     longTermRecallLimit: 20,
     configVersion: 2,
+    promptsRound: PROMPTS_ROUND,
     contextRangeMigrated: true,
     recallLimitMigrated: true,
     rawTailMigrated: true,

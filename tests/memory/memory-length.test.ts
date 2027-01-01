@@ -14,7 +14,7 @@ const LEGACY_SHORT_SUMMARIZATION_PROMPT = PAST_PROMPTS.filter(item => item.kind 
 const chat = (sid: string) => ["我考上了", "真的嗎", "真的！第一個就跟你說", "我好高興"].forEach((content, i) => pushChatMessage({ sessionId: sid, role: i % 2 ? "assistant" : "user", content, createdAt: new Date(Date.now() - 60_000 + i * 1000).toISOString() } as never));
 
 test("舊預設換新、自訂的不動", () => {
-  const save = (summarizationPrompt: string) => kvSet("ai_phone_memory_config_v1", JSON.stringify({ ...DEFAULT_MEMORY_CONFIG, summarizationPrompt }));
+  const save = (summarizationPrompt: string) => kvSet("ai_phone_memory_config_v1", JSON.stringify({ ...DEFAULT_MEMORY_CONFIG, promptsRound: undefined, summarizationPrompt }));
   save(LEGACY_SHORT_SUMMARIZATION_PROMPT);
   assert.equal(loadMemoryConfig().summarizationPrompt, DEFAULT_SUMMARIZATION_PROMPT);
   save(`${LEGACY_SHORT_SUMMARIZATION_PROMPT}\n- 我自己加的`);

@@ -1,5 +1,5 @@
 // lib/memory-prompt-history.ts — 整理記憶的內建提示詞，以前每一版的原文。只拿來認「她存的那份是不是某一版內建的」，不會送出去。
-// 改內建的提示詞時：把換下來的那份加進來，並把 memory-prompts.ts 的 PROMPTS_ROUND 加一。
+// 改內建的提示詞時：把換下來的那份加進來，並把 memory-types.ts 的 PROMPTS_ROUND 加一。
 export type PastPrompt = { kind: "summary" | "core"; from: string; text: string };
 export const PAST_PROMPTS: readonly PastPrompt[] = [
     { kind: "summary", from: "2026-07-09", text: `你是一个记忆整理助手。根据以下事件记录，创建一段简洁的事实性总结。

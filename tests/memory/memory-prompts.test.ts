@@ -10,7 +10,7 @@ import { DEFAULT_MEMORY_CONFIG, type MemoryConfig } from "../../lib/memory-types
 import { examSetup, ownPrompts } from "../../lib/memory-exam/host";
 
 const KEY = "ai_phone_memory_config_v1";
-const open = (over: Partial<MemoryConfig>) => { kvSet(KEY, JSON.stringify({ ...DEFAULT_MEMORY_CONFIG, ...over })); return loadMemoryConfig(); };
+const open = (over: Partial<MemoryConfig>) => { kvSet(KEY, JSON.stringify({ ...DEFAULT_MEMORY_CONFIG, promptsRound: undefined, ...over })); return loadMemoryConfig(); };
 
 test("每一版內建的都認得：長期、核心分開比，換成現在的，原本那份一字不差留著", () => {
     for (const past of PAST_PROMPTS) {

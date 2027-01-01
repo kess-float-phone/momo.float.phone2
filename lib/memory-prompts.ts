@@ -1,14 +1,12 @@
 // lib/memory-prompts.ts — 她存的整理提示詞是哪一份：現在內建的、以前內建的、只差幾個字的、自己寫的。
 // 前三種自動換成現在內建的，原本那份跟設定存在一起、可以還原；還原過的不再換。自己寫的一個字都不動。
 import { PAST_PROMPTS } from "./memory-prompt-history";
-import { DEFAULT_CORE_MEMORY_PROMPT, DEFAULT_SUMMARIZATION_PROMPT, type MemoryConfig } from "./memory-types";
+import { DEFAULT_CORE_MEMORY_PROMPT, DEFAULT_SUMMARIZATION_PROMPT, PROMPTS_ROUND, type MemoryConfig } from "./memory-types";
 
 export type PromptKind = "summary" | "core";
 export const PROMPT_KINDS: readonly PromptKind[] = ["summary", "core"];
 export const PROMPT_FIELD = { summary: "summarizationPrompt", core: "coreMemoryPrompt" } as const;
 export const BUILTIN = { summary: DEFAULT_SUMMARIZATION_PROMPT, core: DEFAULT_CORE_MEMORY_PROMPT } as const;
-/** 換過內建的提示詞就加一：每台手機比對一次 */
-export const PROMPTS_ROUND = 1;
 /** 行數一樣、總共改不到這麼多字的，算只差幾個字。多寫一行就是自己寫的 */
 const FEW = 12;
 
