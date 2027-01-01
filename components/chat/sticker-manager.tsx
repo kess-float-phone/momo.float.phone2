@@ -480,7 +480,7 @@ function PackEditor({ pack, onBack }: { pack: StickerPack; onBack: () => void })
                     type="button"
                     onClick={isEditingPackName ? handlePackNameSave : () => { setPackNameDraft(currentPack.name); setIsEditingPackName(true); }}
                     aria-label={isEditingPackName ? "儲存圖集名稱" : "編輯圖集名稱"}
-                    className="w-10 h-10 flex items-center justify-center rounded-full text-[var(--c-icon)] active:scale-95 transition-transform bg-transparent border-none cursor-pointer"
+                    className="tap-44 w-10 h-10 flex items-center justify-center rounded-full text-[var(--c-icon)] active:scale-95 transition-transform bg-transparent border-none cursor-pointer"
                 >
                     {isEditingPackName ? <Check size={20} strokeWidth={1.4} /> : <Pencil size={18} strokeWidth={1.4} />}
                 </button>
@@ -489,12 +489,12 @@ function PackEditor({ pack, onBack }: { pack: StickerPack; onBack: () => void })
         >
             <div className="flex flex-col h-full bg-[var(--c-page-body-bg)]">
                 {/* 備註：預設摺疊成一行，點開才出編輯區（改名挪去了標題欄的鉛筆按鈕） */}
-                <div className="px-6 pt-4 pb-1 shrink-0">
+                <div className="px-6 pt-2 shrink-0">
                     <button
                         type="button"
                         onClick={() => setIsNoteExpanded(prev => !prev)}
                         aria-expanded={isNoteExpanded}
-                        className="w-full flex items-center justify-between px-1 py-1.5 text-left text-[var(--c-text)] bg-transparent border-none cursor-pointer"
+                        className="w-full min-h-[44px] flex items-center justify-between px-1 text-left text-[var(--c-text)] bg-transparent border-none cursor-pointer"
                     >
                         <span className="flex items-center gap-1.5 min-w-0">
                             <span className="text-[length:calc(var(--type-note)*var(--app-text-scale,1))] text-[var(--c-text-title)] uppercase tracking-[0.1em] shrink-0">備註</span>
@@ -533,12 +533,12 @@ function PackEditor({ pack, onBack }: { pack: StickerPack; onBack: () => void })
                 </div>
 
                 {/* Character assignment section */}
-                <div className="px-6 pt-4 pb-2 shrink-0">
+                <div className="px-6 pt-2 pb-2 shrink-0">
                     <div className="text-[length:calc(var(--type-note)*var(--app-text-scale,1))] text-[var(--c-text-title)] uppercase mb-3 px-1 tracking-[0.1em]">智慧角色綁定</div>
                     {characters.length > 0 && !characters.some(c => assignedCharIds.includes(c.id)) && (
                         <div className="ts-11 text-[var(--c-text)] -mt-1 mb-2 px-1">還沒給任何角色用，點名字他才會發。</div>
                     )}
-                    <div className="flex flex-wrap gap-2.5 px-1">
+                    <div className="flex flex-wrap gap-x-2.5 gap-y-4 px-1">
                         {characters.map(c => {
                             const active = assignedCharIds.includes(c.id);
                             return (
@@ -562,8 +562,7 @@ function PackEditor({ pack, onBack }: { pack: StickerPack; onBack: () => void })
                         <button
                             type="button"
                             onClick={() => setShowBatchDialog(true)}
-                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-full ts-12 active:scale-95 transition-transform"
-                            style={{ background: "color-mix(in srgb, var(--c-icon-active) 12%, transparent)", color: "var(--c-icon-active)" }}
+                            className="ui-chip"
                         >
                             <Layers size={14} strokeWidth={1.7} /> 批次匯入
                         </button>
@@ -1024,7 +1023,7 @@ function BatchAddStickerDialog({
                             />
                             <div className="flex items-center justify-between gap-2">
                                 <span className="ts-11 opacity-60">每行一個，支援「名稱：URL」或「名稱 URL」</span>
-                                <button type="button" className="ui-chip" onClick={addUrls} disabled={adding || !urlText.trim()}>新增URL</button>
+                                <button type="button" className="ui-chip shrink-0 whitespace-nowrap" onClick={addUrls} disabled={adding || !urlText.trim()}>新增URL</button>
                             </div>
                             {urlError && <Alert variant="danger" role="alert">{urlError}</Alert>}
                         </div>

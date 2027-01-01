@@ -2650,7 +2650,6 @@
   letter-spacing: 0;
   cursor: pointer;
 }
-.diary-write-btn::after { content: ""; position: absolute; inset: -7px 0; }
 .diary-write-btn:disabled { cursor: default; }
 
 /* ── 單本目錄 ── */

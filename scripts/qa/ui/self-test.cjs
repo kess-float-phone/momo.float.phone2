@@ -42,6 +42,8 @@ async function main() {
     const swap = async css => { await show(`<style>@media (prefers-color-scheme:dark){${css}}</style><div class="card">${LINES.join("")}</div>`); await page.emulateMedia({ colorScheme: "light" }); const light = await page.evaluate(() => window.__ui.geometry()); await page.emulateMedia({ colorScheme: "dark" }); const dark = await page.evaluate(() => window.__ui.geometry()); await page.emulateMedia({ colorScheme: "light" }); return compareSchemes(light, dark); };
     check((await swap(".card{padding:16px 16px 16px 24px}")).length > 0, "深淺排版不同：深色多空 8px，會擋");
     check((await swap(".line:nth-child(2) button{margin-right:5px}")).length === 1, "深淺排版不同：只有一顆按鈕移了，只報那一顆");
+    const narrow = await swap(".card{width:auto;margin:80px 30px 0}"); check(narrow.length === 1 && /card/.test(narrow[0].at), "深淺排版不同：整張卡片變窄，只報那張卡片");
+    check((await swap(".card{width:auto;margin:80px 30px 0}.line:nth-child(2) button{margin-right:5px}")).length === 2, "深淺排版不同：卡片變窄又有一顆按鈕移了，兩個都報");
     check((await swap(".card{background:#223;color:#eee}")).length === 0, "深淺排版不同：只換顏色，不擋");
     const u = require("./hands.cjs")(() => page, { open: async () => "", reload: async () => { await page.goto("http://self.test/"); } });
     const keep = async body => { await show(body); await page.evaluate(() => sessionStorage.clear()); await page.goto("http://self.test/"); try { await FLOWS.keeps("假的設定").run(u); return ""; } catch (error) { return error.message; } };

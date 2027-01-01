@@ -327,7 +327,7 @@
 
 /* 底部分頁 */
 .vb-tabs { position: relative; z-index: 1; flex: none; display: grid; grid-template-columns: repeat(3, 1fr); margin-inline: 14px; padding-bottom: var(--vb-foot); border-top: 1px solid var(--vb-line); }
-.vb-app .vb-tabs button { position: relative; min-height: 58px; padding-bottom: 18px; font-size: calc(var(--vb-size-tab) * var(--app-text-scale, 1)); letter-spacing: .06em; }
+.vb-app .vb-tabs button { position: relative; min-height: 44px; margin-bottom: 14px; font-size: calc(var(--vb-size-tab) * var(--app-text-scale, 1)); letter-spacing: .06em; }
 .vb-app .vb-tabs button[aria-current="page"] { color: var(--vb-ink); }
 .vb-tab-count { position: absolute; margin-left: 4px; font-size: calc(var(--type-note) * var(--app-text-scale, 1)); letter-spacing: 0; line-height: 1.4; color: var(--vb-sub); }
 .vb-dot { position: absolute; left: 0; bottom: calc(20px + var(--vb-foot)); width: 33.333%; display: grid; place-items: center; pointer-events: none; transition: transform 320ms var(--vb-ease); }

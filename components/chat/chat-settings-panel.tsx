@@ -80,6 +80,7 @@ import { ChevronRight, Image as ImageIcon, Images, Video, Mic, UserMinus, UserPl
 import { BINDING_ACCENTS, CONTENT_APP_ACCENTS } from "@/lib/ui-accent-colors";
 import CSSSchemeBar from "@/components/ui/css-scheme-picker";
 import { ConfirmDialog } from "@/components/ui/modal";
+import { RowMenu } from "@/components/ui/row-menu";
 import { useDiscardGuard } from "./use-discard-guard";
 import { CHAT_SESSION_CSS_EXAMPLE } from "@/lib/css-examples";
 import { Toggle, Input } from "@/components/ui/form";
@@ -2063,8 +2064,7 @@ export function ChatSettingsPanel({
                             <div className="text-[var(--c-text-title)]">自訂狀態列</div>
                             <div className="flex items-center gap-1.5">
                                 <button type="button" className="modal-header-btn modal-header-btn-muted" aria-label="狀態列方案" onClick={() => { setStatusSchemes(getSchemes(STATUS_SCHEME_TARGET)); setStatusSchemeDeleteId(null); setShowStatusSchemes(v => !v); }}><FolderOpen size={16} /></button>
-                                <button type="button" className="modal-header-btn modal-header-btn-muted" aria-label="匯入狀態列" onClick={() => statusImportInputRef.current?.click()}><Upload size={16} /></button>
-                                <button type="button" className="modal-header-btn modal-header-btn-muted" aria-label="匯出狀態列" onClick={exportStatusRegion}><Download size={16} /></button>
+                                <RowMenu title="狀態列" items={[{ label: "匯入狀態列", icon: Upload, run: () => statusImportInputRef.current?.click() }, { label: "匯出狀態列", icon: Download, run: exportStatusRegion }]} />
                                 <button type="button" className="modal-header-btn modal-header-btn-muted" aria-label="關閉" onClick={() => setShowStatusRegionDialog(false)}><X size={18} /></button>
                             </div>
                             <input ref={statusImportInputRef} type="file" accept="application/json,.json" className="hidden" onChange={e => { const f = e.target.files?.[0]; if (f) importStatusRegion(f); e.target.value = ""; }} />

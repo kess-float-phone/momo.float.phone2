@@ -32,7 +32,7 @@
   --qa-accent: #425d68;
   --qa-accent-hover: #30454c;
   --qa-accent-subtle: rgba(63, 90, 101, 0.12);
-  --qa-danger: #d0564b;
+  --qa-danger: #b2423a;
   --success: #4f9e63;
 
   position: absolute;
@@ -1590,6 +1590,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  min-height: 44px;
   padding: 8px 12px;
   border: none;
   border-radius: 6px;
@@ -1636,7 +1637,7 @@
    平時壓到低透明度，不跟正文搶視線；按下才提亮。 */
 .qa-msg-actions {
   display: flex;
-  gap: 2px;
+  gap: 16px;
   margin-top: 2px;
 }
 .qa-msg-actions[data-role="user"] {
@@ -2066,18 +2067,18 @@
   margin-top: 18px;
 }
 .qa-rename-cancel {
-  height: 42px;
+  height: 44px;
   padding: 0 16px;
   border: none;
   border-radius: 9999px;
   background: transparent;
   color: var(--qa-text-secondary);
-  font-size: var(--type-body);
+  font-size: var(--type-help);
   cursor: pointer;
 }
 .qa-rename-confirm {
   min-width: 88px;
-  height: 42px;
+  height: 44px;
   justify-content: center;
   padding: 0 22px;
 }

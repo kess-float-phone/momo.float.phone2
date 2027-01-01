@@ -814,7 +814,7 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
                     <span className="menu-desc truncate">{own?.marks.has(book.id) && <span className="text-[var(--c-text-title)]">{own.marks.get(book.id)}・</span>}{book.description || `${book.entries?.length || 0} 個條目`}</span>
                 </div>
                 <div className="flex items-center justify-between gap-1 -mb-2 -mr-1">
-                    <span className="menu-desc ts-12">{book.enabled === false ? "整本已關" : `條目 ${book.entries?.length || 0}`}</span>
+                    <span className="menu-desc ts-12">{book.enabled === false ? "整本已關" : book.description ? `條目 ${book.entries?.length || 0}` : ""}</span>
                     {selectMode ? (
                         <span className="wb-select-mark" data-on={selectedIds.has(book.id) ? "true" : undefined} aria-hidden="true">
                             {selectedIds.has(book.id) ? <Check size={14} strokeWidth={2.4} /> : null}

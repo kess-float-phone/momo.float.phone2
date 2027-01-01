@@ -128,8 +128,8 @@ export function fitWallpaper(data: ArrayLike<number>, { tone, veil }: WallpaperT
 const PALETTE_KEY = /--c-(?:header-bg|page-body-bg|card|panel|input|text|text-title|icon|icon-active)\s*:/;
 const WHOLE_PHONE = /^(?::root|html|body|\.phone-shell|\*)(?:[[:.][^\s>+~]*)?$/;
 
-/** 站在同一片天空上的系統介面：置中彈出框共用 styles/system-dialog.css 那一種 */
-const SYSTEM_GLASS_APPS = new Set(["settings", "realworld", "characters", "theme", "resources", "calendar"]);
+/** 站在同一片天空上的系統介面（空字串是桌面自己）：置中彈出框共用 styles/system-dialog.css 那一種 */
+const SYSTEM_GLASS_APPS = new Set(["", "settings", "realworld", "characters", "theme", "resources", "calendar"]);
 /** 有自己的配色，或自己改過彈窗，就照使用者的 */
 export const usesSystemGlass = (app: string | null | undefined, overrides: Record<string, string | undefined>, css: string): boolean =>
     SYSTEM_GLASS_APPS.has(app ?? "") && !Object.entries(overrides).some(([key, value]) => value && PALETTE_KEY.test(`${key}:`))

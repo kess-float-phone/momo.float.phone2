@@ -5,7 +5,7 @@
 // 與畫布紙面連成一體；編輯模式下拍立得可以拖到 tab 上「歸檔」進別的世界。
 
 import { useState } from "react";
-import { Pencil } from "lucide-react";
+import { Pencil, Plus } from "lucide-react";
 import type { CharacterWorldGroup } from "@/lib/character-world-storage";
 import { DEFAULT_CHARACTER_WORLD_ID } from "@/lib/character-world-storage";
 
@@ -51,7 +51,7 @@ export function WorldTabStrip({
         );
       })}
       <button type="button" className="tap-44 wt-tab wt-tab-new" onClick={onOpenCreate} aria-label="新建世界">
-        ＋
+        <Plus size={19} strokeWidth={1.5} />
       </button>
     </div>
   );

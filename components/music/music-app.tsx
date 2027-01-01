@@ -2096,7 +2096,7 @@ function MusicCssEditor({ onClose, onSave }: { onClose: () => void; onSave: (css
                       inputBorder: "var(--c-music-surface-solid, rgba(255,255,255,0.12))",
                       accent: "var(--c-music-accent, var(--c-icon-active))",
                     }} />
-                    <button className="music-settings-btn" onClick={() => setCss(MUSIC_CSS_EXAMPLE)}>示例</button>
+                    <button className="music-settings-btn" onClick={() => setCss(MUSIC_CSS_EXAMPLE)}>範例</button>
                     <button className="music-settings-btn" onClick={() => setCss("")}>清空</button>
                     <button className="music-settings-btn music-settings-btn-primary" onClick={handleSave}>儲存</button>
                 </div>

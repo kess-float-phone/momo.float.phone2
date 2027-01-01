@@ -196,7 +196,7 @@ export default function QaPreview() {
     await step("focus", async () => { const fo = await import("@/lib/focus"); kvSet(fo.FOCUS_HISTORY_KEY, JSON.stringify([0, 1, 2].map(i => ({ id: `fo${i}`, characterId: a.id, minutes: 25, endedAt: new Date(now - i * 864e5).toISOString() })))); });
     // 平常看不到入口的：懸浮的兩顆、記憶的復原、常駐認知、刪掉的角色留下的記憶、表情包、群聊話題盒、語氣範本
     await step("entries", async () => {
-      saveChatAppSettings({ ...loadChatAppSettings(), quickActionEnabled: many, promptViewerEnabled: many });
+      saveChatAppSettings({ ...loadChatAppSettings(), quickActionEnabled: set === "floats", promptViewerEnabled: set === "floats" });
       const old = (id: string, metadata: object, over = {}) => ({ id, characterId: a.id, sourceApp: "chat", type: "long_term", content: T.slice(0, 24), importance: .5, createdAt: iso, updatedAt: iso, metadata, ...over });
       await saveMemoryEntry(old("box1", { origin: "box", memberIds: ["mem1", "mem2"], integratedCount: 2, integratedIds: ["mem1", "mem2"] }) as never);
       await saveMemoryEntry(old("old1", { origin: "digest" }, { importance: 1 }) as never);

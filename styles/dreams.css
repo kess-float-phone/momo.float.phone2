@@ -65,7 +65,11 @@
 .dream-details { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; }
 .dreams-app .dream-item-delete { color: #667987; }
 [data-float-dark]:where([data-float-theme="dark"]) .dreams-app .dream-item-delete { color: #aebccd; }
-.dreams-app .modal-dialog .ui-btn-danger { color: #fff; background: #b92929; box-shadow: none; }
+/* 確認視窗：跟夢境同一片霧色，按鈕只留細框 */
+.dreams-app .modal-dialog { --c-text-title: var(--ink); --c-text: var(--quiet); background: color-mix(in srgb, var(--sky) 94%, transparent); color: var(--ink); box-shadow: none; }
+.dreams-app .modal-dialog .modal-title { font-family: var(--dream-title); font-weight: 400; }
+.dreams-app .modal-footer .ui-btn { border: 1px solid color-mix(in srgb, currentColor 46%, transparent); border-radius: 999px; background: none; color: var(--ink); box-shadow: none; }
+.dreams-app .modal-footer .ui-btn-danger { color: color-mix(in srgb, var(--c-danger) 78%, var(--ink)); }
 .dream-details button, .dream-more { display: grid; place-items: center; min-width: 44px; }
 .dream-empty, .dreams-empty { text-align: center; font: 400 15px/2 var(--dream-title); margin: 36px 0; }
 .dreams-empty { margin: auto; padding: 24px; }

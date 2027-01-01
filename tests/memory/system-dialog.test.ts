@@ -5,8 +5,8 @@ import { readFileSync } from "node:fs";
 import { usesSystemGlass } from "../../lib/home-glass";
 
 test("系統介面才用；自己有配色、改過彈窗就不套", () => {
-    for (const app of ["settings", "realworld", "characters", "theme", "resources", "calendar"]) assert.equal(usesSystemGlass(app, {}, ""), true, app);
-    for (const app of ["chat", "dwelling", "letters", "diary", "", undefined]) assert.equal(usesSystemGlass(app, {}, ""), false, String(app));
+    for (const app of ["", undefined, "settings", "realworld", "characters", "theme", "resources", "calendar"]) assert.equal(usesSystemGlass(app, {}, ""), true, String(app));
+    for (const app of ["chat", "dwelling", "letters", "diary"]) assert.equal(usesSystemGlass(app, {}, ""), false, String(app));
     assert.equal(usesSystemGlass("settings", { "--c-panel": "#fff" }, ""), false);
     assert.equal(usesSystemGlass("settings", { "--ui-motion": "off", "--c-panel": undefined }, ".chat-room { --c-panel: red }"), true, "只改聊天室的不算");
     for (const css of [":root { --c-text: #333 }", ".modal-dialog { background: pink }", '[data-ui="modal-dialog"] { border: 0 }']) assert.equal(usesSystemGlass("settings", {}, css), false, css);

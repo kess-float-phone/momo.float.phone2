@@ -2897,7 +2897,7 @@ export function StoryApp({ onClose }: StoryAppProps) {
                 inputBorder: "var(--c-story-panel-border, rgba(0,0,0,0.06))",
                 accent: "var(--c-story-send-bg-active, #0f172a)",
               }} />
-              <button type="button" onClick={() => setCustomCssDraft(CSS_EXAMPLE)}>載入示例</button>
+              <button type="button" onClick={() => setCustomCssDraft(CSS_EXAMPLE)}>範例</button>
               <button type="button" onClick={() => setCustomCssDraft("")}>清除</button>
               <button type="button" className="story-settings-primary" onClick={() => { applySessionUpdates({ customCSS: customCssDraft }); setCssModalOpen(false); }}>套用</button>
             </div>

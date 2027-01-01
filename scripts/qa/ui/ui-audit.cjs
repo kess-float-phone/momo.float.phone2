@@ -199,6 +199,7 @@ function judge(q) {
   const out = [], add = (kind, rule, value) => out.push({ kind, rule, name: q.name, at: q.at, value: `${value}（${q.w.toFixed(0)}×${q.h.toFixed(0)}）` }), far = (n, max) => Math.abs(n) > max + .01, px = n => `${n > 0 ? "+" : ""}${n.toFixed(1)}`;
   const x = q.centered, y = q.one && (q.box || q.ctl) && !q.top;
   const gx = x && far(q.gx, q.icons && q.text ? LIMIT.ink : LIMIT.geometry) /* 圖示加字：用畫出來的線算，跟墨色同一個標準 */, gy = y && !q.text && far(q.gy, LIMIT.geometry) /* 字的上下看墨色：字型自己的上下留白不一樣高 */, ix = x && !q.dots && far(q.dx, LIMIT.ink), iy = y && far(q.dy, LIMIT.ink);
+  if (/^[\p{Extended_Pictographic}\uFE0F\u200D\s]+$/u.test(q.text)) q = { ...q, text: "" }; // 只有表情符號：顏色是圖，不是字色
   const soft = !q.text || q.latin || (q.stacked && !ix);
   if (gx || gy) add("fail", "排版偏", `${gx ? `左右 ${px(q.gx)} ` : ""}${gy ? `上下 ${px(q.gy)}` : ""}`.trim());
   else if (ix || iy) add(soft ? "look" : "fail", "墨色偏", `${ix ? `左右 ${px(q.dx)} ` : ""}${iy ? `上下 ${px(q.dy)}` : ""}`.trim());
@@ -228,15 +229,21 @@ function compareOwn(rows) {
     for (const [key, v] of Object.entries(look)) { const list = [...count.get(id(row, role, combo, key))].sort((a, b) => b[1] - a[1]), total = list.reduce((n, x) => n + x[1], 0), [usual, n] = list[0]; if (total < 4 || n < total * .6 || (typeof v === "number" ? Math.abs(v - usual) <= 1 : v === usual)) continue; off[/字型|粗細/.test(key) ? "fail" : "look"].push(`${key} ${v}，這個 App 其他頁是 ${usual}`); }
     for (const kind of ["fail", "look"]) if (off[kind].length) row.found.push({ kind, rule: "同一個 App 不同樣", name: `${role}「${name}」`, at, value: off[kind].join("；"), combo }); }
 }
-/** 同一個寬度、同一份資料、同一個狀態換深淺色：字的起點、控制項的位置大小、卡片內距都不能變。上一層整塊移了就只報那一塊 */
+/** 同一個寬度、同一份資料、同一個狀態換深淺色：字的起點、控制項的位置大小、卡片內距都不能變。外框整塊移了、縮了，裡面跟著動的不重複報，只報那個外框 */
 function compareSchemes(light, dark) {
-  const moved = new Map(), out = [];
-  for (const [id, a] of Object.entries(light)) { const b = dark[id]; if (!b || a.text !== b.text) continue;
-    const d = { 左右: b.x - a.x, 上下: b.y - a.y, 寬: (b.w ?? 0) - (a.w ?? 0), 高: (b.h ?? 0) - (a.h ?? 0), 左內距: (b.pl ?? 0) - (a.pl ?? 0), 右內距: (b.pr ?? 0) - (a.pr ?? 0), 行數: (b.rows ?? 0) - (a.rows ?? 0) }, off = Object.entries(d).filter(([, n]) => Math.abs(n) > 1); if (!off.length) continue;
-    moved.set(id, d); const up = [...moved.keys()].find(k => k !== id && id.startsWith(`${k}>`)), same = up && Object.entries(d).every(([k, n]) => Math.abs(n - (/左右|上下/.test(k) ? moved.get(up)[k] : 0)) <= 1); if (same) continue;
-    const twin = out.find(x => x.d.左右 === d.左右 && Math.abs(x.d.上下 - d.上下) < .6 && Object.keys(d).every(k => /左右|上下/.test(k) || Math.abs(d[k]) <= 1)); if (twin) { twin.more++; continue; } // 上面多高一截，下面全部跟著往下：只報第一個
-    out.push({ d, more: 0, kind: "fail", rule: "深淺排版不同", name: a.name, at: a.at, value: off.map(([k, n]) => `${k} ${n > 0 ? "+" : ""}${n.toFixed(1)}`).join("；") }); }
-  return out.map(({ d, more, ...hit }) => hit);
+  const near = n => Math.abs(n) <= 1, blamed = new Set(), out = [];
+  const shift = id => { const a = light.frames[id], b = dark.frames[id]; return a && b && { l: b.l - a.l, r: b.r - a.r, t: b.t - a.t, b: b.b - a.b }; };
+  // 一邊的距離不變，或中心的距離不變，就是跟著外框
+  const follows = (me, box, [from, to]) => near(me[from] - box[from]) || near(me[to] - box[to]) || near((me[from] + me[to] - box[from] - box[to]) / 2);
+  const same = d => near(d.l) && near(d.r) && near(d.t) && near(d.b), up = id => id.replace(/>?[^>]+$/, "");
+  for (const [id, a] of Object.entries(light.items)) { const b = dark.items[id]; if (!b || a.text !== b.text) continue;
+    const d = { 左右: b.x - a.x, 上下: b.y - a.y, 寬: (b.w ?? 0) - (a.w ?? 0), 高: (b.h ?? 0) - (a.h ?? 0), 左內距: (b.pl ?? 0) - (a.pl ?? 0), 右內距: (b.pr ?? 0) - (a.pr ?? 0), 行數: (b.rows ?? 0) - (a.rows ?? 0) }, off = Object.entries(d).filter(([, n]) => !near(n)); if (!off.length) continue;
+    const pads = !near(d.左內距) || !near(d.右內距), inner = { l: d.左右, r: (b.r ?? b.x + (b.w ?? 0)) - (a.r ?? a.x + (a.w ?? 0)), t: d.上下, b: d.上下 }; let me = a.text ? inner : shift(id), at = a.text ? id : up(id), top = "";
+    if (!pads && me) for (; at; at = up(at)) { const box = shift(at); if (!box || same(box) || !follows(me, box, ["l", "r"]) || (!near(me.t) || !near(me.b)) && !a.text && !follows(me, box, ["t", "b"])) break; top = at; me = box; }
+    if (top) { if (blamed.has(top)) continue; blamed.add(top); const box = shift(top), f = light.frames[top], value = [["左", box.l], ["右", box.r], ["上", box.t], ["下", box.b]].filter(([, n]) => !near(n)).map(([k, n]) => `${k}邊 ${n > 0 ? "+" : ""}${n.toFixed(1)}`).join("；"); out.push({ d: null, kind: "fail", rule: "深淺排版不同", name: f.name, at: f.at, value: `外框 ${value}` }); continue; }
+    const twin = out.find(x => x.d && near(x.d.左右 - d.左右) && Math.abs(x.d.上下 - d.上下) < .6 && Object.keys(d).every(k => /左右|上下/.test(k) || near(d[k]))); if (twin || blamed.has(id)) continue; blamed.add(id); // 上面多高一截，下面全部跟著往下：只報第一個
+    out.push({ d, kind: "fail", rule: "深淺排版不同", name: a.name, at: a.at, value: off.map(([k, n]) => `${k} ${n > 0 ? "+" : ""}${n.toFixed(1)}`).join("；") }); }
+  return out.map(({ d, ...hit }) => hit);
 }
 
 // ── 報告 ──

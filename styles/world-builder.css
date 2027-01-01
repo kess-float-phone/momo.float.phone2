@@ -1083,7 +1083,7 @@
 
 .wb-theme-list {
   display: flex;
-  gap: 8px;
+  gap: 10px 10px;
   flex-wrap: wrap;
 }
 

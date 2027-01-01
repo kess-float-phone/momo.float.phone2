@@ -11636,7 +11636,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 .cp-douban-appbar .cp-appbar-actions {
   display: flex;
   align-items: center;
-  gap: 3px;
+  gap: 10px;
 }
 
 .cp-douban-header-stack {
@@ -11808,7 +11808,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 }
 
 .cp-douban-top-tabs span.is-active {
-  color: #20a63a;
+  color: #147a28;
   font-weight: var(--float-weight, 400);
 }
 
@@ -12076,7 +12076,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 .cp-telegram-list-actions {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 12px;
   min-height: 40px;
   padding: 0 10px;
   border-radius: 999px;
@@ -12264,7 +12264,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   place-items: center;
   border-radius: 999px;
   background: #d7d9df;
-  color: #767b85;
+  color: #50555e;
   font-size: calc(var(--type-note) * var(--app-text-scale, 1));
   font-style: normal;
 }
@@ -13597,9 +13597,9 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 
 .cp-takeout-tabs {
   display: flex;
-  gap: 16px;
+  gap: 12px;
   margin: 0;
-  padding: 10px 4px 4px;
+  padding: 2px 4px 0;
   overflow-x: auto;
 }
 
@@ -13611,7 +13611,8 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   appearance: none;
   border: 0;
   min-width: 0;
-  padding: 4px 2px;
+  min-height: 44px;
+  padding: 4px 4px;
   background: transparent;
   color: #666;
   font-size: calc(var(--type-help) * var(--app-text-scale, 1));
@@ -13632,7 +13633,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 .cp-takeout-tab.is-active::after {
   content: '';
   position: absolute;
-  bottom: -2px;
+  bottom: 5px;
   left: 50%;
   transform: translateX(-50%);
   width: 20px;
@@ -13751,7 +13752,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 
 .cp-takeout-btn-primary {
   border-color: #ffb000;
-  color: #ff6a00;
+  color: #b84300;
 }
 
 .cp-takeout-detail-backdrop {
@@ -14255,8 +14256,8 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 /* TABS — underline style */
 .cp-steam-tabs {
   display: flex;
-  gap: 24px;
-  margin: 18px 2px 14px;
+  gap: 16px;
+  margin: 16px -2px 12px;
   padding: 0;
   border-radius: 0;
   background: transparent;
@@ -14268,8 +14269,9 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   appearance: none;
   flex: 0 0 auto;
   border: 0;
-  min-height: 38px;
-  padding: 10px 0;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 10px 4px;
   border-radius: 0;
   background: transparent;
   color: rgba(218, 228, 245, 0.4);
@@ -15045,7 +15047,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 .cp-youtube-actions {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 13px;
   margin-left: auto;
 }
 
@@ -15068,13 +15070,6 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   color: #666;
 }
 
-.cp-youtube-refresh-action {
-  margin-right: 5px;
-}
-
-.cp-youtube-clear-action > svg {
-  transform: translateX(-7px);
-}
 
 .cp-youtube-avatar-button {
   display: grid;
@@ -16378,7 +16373,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 .cp-reddit-top-actions {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
 }
 
 .cp-reddit-top-actions button,
@@ -17015,7 +17010,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 .cp-instagram-appbar .cp-appbar-actions {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 10px;
 }
 
 .cp-instagram-header-stack {
@@ -17591,7 +17586,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   width: 34px;
   height: 34px;
   background: #d9dce2;
-  color: #5f6671;
+  color: #50565f;
 }
 
 .cp-instagram-comment-main p {
@@ -17666,7 +17661,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   width: 38px;
   height: 38px;
   background: #eef0f4;
-  color: #8b929c;
+  color: #646b75;
 }
 
 .cp-instagram-comment-input span {

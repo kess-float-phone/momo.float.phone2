@@ -78,7 +78,7 @@
 .shelf .actions button {
   display: grid;
   place-items: center;
-  width: 41px;
+  width: 44px;
   height: 44px;
   color: var(--green);
 }

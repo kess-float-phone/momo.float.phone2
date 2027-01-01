@@ -1442,7 +1442,7 @@ export function MemoryBankPage({
                     </p>
                 )}
                 {type === "long_term" && !query && !showRooms && entries.length > 0 && (
-                    <div style={{ display: "flex", gap: 6, overflowX: "auto", padding: "2px 0", flexShrink: 0 }}>
+                    <div style={{ display: "flex", gap: 6, overflowX: "auto", padding: "9px 0", margin: "-7px 0", flexShrink: 0 }}>
                         {([
                             { id: "all" as const, label: "全部" },
                             ...MEMORY_CATEGORIES.map(category => ({ id: category.id as MemoryCategory, label: category.label })),

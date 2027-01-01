@@ -1156,13 +1156,13 @@ input.cs-input { padding-block: 0; border-radius: 14px; height: 44px; font-size:
 .wt-tab-active svg { flex: none; }
 /* 拖照片停在別的世界上：放手就搬過去 */
 .wt-tab-drop { background: #e9effb; color: #1b2646; }
-.wt-tab-new { width: 44px; padding: 0; justify-content: center; font-size: calc(var(--type-large) * var(--app-text-scale, 1)); }
+.wt-tab-new { width: 44px; padding: 0; justify-content: center; }
 
 .wt-modal { position: absolute; inset: 0; z-index: 9999999; display: flex; align-items: center; justify-content: center; padding: calc(var(--page-header-safe-top, 48px) + 6px) 18px max(18px, calc(var(--cs-foot) + 4px)); }
 .wt-paper { width: 100%; max-width: 350px; max-height: 88%; overflow-y: auto; padding: 22px 20px 18px; border: 1px solid var(--cs-edge); border-radius: 22px; background: var(--cs-sheet); -webkit-backdrop-filter: var(--cs-sheet-back); backdrop-filter: var(--cs-sheet-back); color: var(--c-text-title); scrollbar-width: none; }
 .wt-paper-kicker { margin-bottom: 12px; font: 400 calc(17px * var(--app-text-scale, 1))/1.4 var(--float-art-serif); letter-spacing: .04em; }
 .wt-paper-label { display: block; margin: 12px 0 6px; color: var(--c-text); font-size: calc(13px * var(--app-text-scale, 1)); line-height: 1.5; }
-.wt-paper :is(.wt-paper-input, .wt-paper-textarea) { width: 100%; min-height: 44px; padding: 9px 12px; border: 1px solid var(--cs-field-edge); border-radius: 12px; background: var(--cs-field); color: var(--c-text-title); font-size: calc(var(--type-body) * var(--app-text-scale, 1)); line-height: 1.6; }
+.wt-paper :is(.wt-paper-input, .wt-paper-textarea) { width: 100%; min-height: 44px; padding: 9px 12px; border: 1px solid var(--cs-field-edge); border-radius: 14px; background: var(--cs-field); color: var(--c-text-title); font-size: calc(var(--type-help) * var(--app-text-scale, 1)); line-height: 1.6; }
 .wt-paper option { background: #222e52; color: #f5f7fc; }
 :where([data-float-theme="dark"][data-float-dark="app"]) .wt-paper option { background: #2a3038; }
 .wt-paper :is(.wt-paper-input, .wt-paper-textarea)::placeholder { opacity: 1; }
@@ -1388,3 +1388,5 @@ input.cs-input { padding-block: 0; border-radius: 14px; height: 44px; font-size:
   -webkit-mask: var(--signature-image) center / contain no-repeat;
   mask: var(--signature-image) center / contain no-repeat;
 }
+/* 關係牆縮小看的時候，⋯ 也要點得到：透明外框留到 44 以上 */
+.char-polaroid-menu-btn.tap-44-lg::after { inset: -4px -4px -34px -34px; }

@@ -415,8 +415,8 @@
 .cph .cph-switch { min-height: 46px; }
 .cp-fullscreen-simulator .cp-page-dots { gap: 0; }
 .cp-fullscreen-simulator .cp-page-dots button {
-  display: grid; place-items: center; width: 36px; height: 36px;
-  border: 0; background: transparent; margin: 0 -4px;
+  display: grid; place-items: center; width: 44px; height: 44px;
+  border: 0; background: transparent; margin: -4px 0;
 }
 .cp-fullscreen-simulator .cp-page-dots span { display: block; }
 .cph .cp-history-overlay,
@@ -528,7 +528,7 @@
 .cp-fullscreen-simulator :is(.cp-screen-empty,.cp-screen-loading) {
   background: radial-gradient(ellipse 95% 42% at center, color-mix(in srgb, var(--cph-paper) 88%, transparent), transparent);
 }
-.cp-fullscreen-simulator :is(.modal-footer,.cp-desktop-settings-action,.cp-sync-error-body) button.ui-btn {
+:is(.cp-fullscreen-simulator,.cph) :is(.modal-footer,.cp-desktop-settings-action,.cp-sync-error-body) button.ui-btn {
   border: 1px solid var(--cph-rule);
   border-radius: 24px;
   font: 400 calc(var(--text-button) * var(--app-text-scale, 1))/1.4 var(--cph-serif);
@@ -541,7 +541,7 @@
   background: var(--cph-glass);
   border-color: var(--cph-sub);
 }
-.cp-fullscreen-simulator .modal-footer button.ui-btn-danger {
+:is(.cp-fullscreen-simulator,.cph) .modal-footer button.ui-btn-danger {
   color: var(--cph-danger, #9d4442);
   border-color: currentColor;
 }

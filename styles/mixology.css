@@ -984,7 +984,12 @@
 }
 
 .mix-sheet-head:has(> .mix-icon-btn:nth-child(4)) > .mix-sheet-title {
-    flex: 1 0 100%;
+    flex: 1 0 calc(100% - var(--tap) - 8px);
+}
+
+/* 關閉留在標題右邊，只有操作換到下一列 */
+.mix-sheet-head:has(> .mix-icon-btn:nth-child(4)) > .mix-icon-btn:not(:last-child) {
+    order: 1;
 }
 
 .mix-sheet-body {

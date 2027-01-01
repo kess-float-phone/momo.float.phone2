@@ -31,6 +31,7 @@ import { useReturnScroll } from "@/lib/use-return-scroll";
 import { CUSTOM_APPS_UPDATED_EVENT, loadInstalledCustomApps } from "@/lib/custom-app-storage";
 import { toCustomAppIconId, type InstalledCustomApp } from "@/lib/custom-app-types";
 import { PageShell } from "@/components/ui/page-shell";
+import { Toggle } from "@/components/ui/form";
 import { readPwaDisplayPreference, writePwaDisplayPreference } from "@/lib/pwa-display-mode";
 import {
   GRID_COLS,
@@ -528,28 +529,9 @@ export function PhoneThemeApp({
                     <div className="menu-item cursor-pointer" onClick={() => setShowStatusBarAdjust(true)}>
                       <span className="card-icon card-icon-glass"><GlassIcon name={caseItem.glass} className="ac-sky-icon" /></span>
                       <span className="menu-label appearance-menu-item-label">{caseItem.label}</span>
-                      <label
-                        className="block w-10 h-[22px] cursor-pointer relative shrink-0 after:absolute after:-inset-x-1 after:-inset-y-[11px] after:content-[''] ml-auto"
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        <input
-                          type="checkbox"
-                          aria-label={caseItem.label}
-                          checked={!draft.hideTopBar}
-                          onChange={(e) => { const next = { ...draft, hideTopBar: !e.target.checked }; onDraftChange(next); onApply(next); }}
-                          className="w-full h-full rounded-[11px] m-0 outline-none"
-                          style={{
-                            appearance: "none",
-                            backgroundColor: !draft.hideTopBar ? "var(--c-success)" : TOGGLE_OFF,
-                            transition: "0.2s",
-                          }}
-                        />
-                        <div className="absolute w-[18px] h-[18px] bg-white rounded-full top-[2px] pointer-events-none" style={{
-                          left: !draft.hideTopBar ? 20 : 2,
-                          transition: "0.2s",
-                          boxShadow: "0 2px 4px rgba(0,0,0,0.15)",
-                        }} />
-                      </label>
+                      <span className="menu-right" onClick={(e) => e.stopPropagation()}>
+                        <Toggle label="顯示狀態列" checked={!draft.hideTopBar} onChange={(shown) => { const next = { ...draft, hideTopBar: !shown }; onDraftChange(next); onApply(next); }} />
+                      </span>
                     </div>
                   );
                 })()}
@@ -855,23 +837,16 @@ export function PhoneThemeApp({
           <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               <span style={{ fontSize: "calc(var(--type-help) * var(--app-text-scale, 1))", color: "var(--c-text)" }}>{"顯示系統狀態列"}</span>
-              <label className="block w-10 h-[22px] cursor-pointer relative shrink-0 after:absolute after:-inset-x-1 after:-inset-y-[11px] after:content-['']" onClick={(e) => e.stopPropagation()}>
-                <input
-                  type="checkbox"
-                  aria-label="顯示系統狀態列"
-                  checked={systemBarShown}
-                  onChange={(e) => {
-                    const shown = e.target.checked;
-                    setSystemBarShown(shown);
-                    writePwaDisplayPreference(shown ? "standalone" : "fullscreen");
-                    if (shown && document.fullscreenElement) void document.exitFullscreen?.().catch(() => {});
-                    onNotice(shown ? "已開啟系統狀態列，重新新增到桌面後完全生效" : "已恢復沉浸式全螢幕，重新新增到桌面後完全生效");
-                  }}
-                  className="w-full h-full rounded-[11px] m-0 outline-none"
-                  style={{ appearance: "none", backgroundColor: systemBarShown ? "var(--c-success)" : TOGGLE_OFF, transition: "0.2s" }}
-                />
-                <div className="absolute w-[18px] h-[18px] bg-white rounded-full top-[2px] pointer-events-none" style={{ left: systemBarShown ? 20 : 2, transition: "0.2s", boxShadow: "0 2px 4px rgba(0,0,0,0.15)" }} />
-              </label>
+              <Toggle
+                label="顯示系統狀態列"
+                checked={systemBarShown}
+                onChange={(shown) => {
+                  setSystemBarShown(shown);
+                  writePwaDisplayPreference(shown ? "standalone" : "fullscreen");
+                  if (shown && document.fullscreenElement) void document.exitFullscreen?.().catch(() => {});
+                  onNotice(shown ? "已開啟系統狀態列，重新新增到桌面後完全生效" : "已恢復沉浸式全螢幕，重新新增到桌面後完全生效");
+                }}
+              />
             </div>
             <p style={{ fontSize: "calc(var(--type-note) * var(--app-text-scale, 1))", color: "var(--c-icon)", lineHeight: 1.4 }}>
               {"顯示手機系統自己的狀態列（時間/電量/通知），退出沉浸式全螢幕，Android 不再反覆彈全螢幕提示。開啟後本頁的虛擬狀態列不再顯示；已裝到桌面的需刪除後重新「新增到主螢幕」才完全生效。"}
@@ -899,24 +874,15 @@ export function PhoneThemeApp({
             </p>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 4 }}>
               <span style={{ fontSize: "calc(var(--type-help) * var(--app-text-scale, 1))", color: "var(--c-text)" }}>{"隱藏靈動島"}</span>
-              <label
-                className="block w-10 h-[22px] cursor-pointer relative shrink-0 after:absolute after:-inset-x-1 after:-inset-y-[11px] after:content-['']"
-                onClick={(e) => e.stopPropagation()}
-              >
-                <input
-                  type="checkbox"
-                  aria-label="隱藏靈動島"
-                  checked={islandHidden}
-                  onChange={(e) => {
-                    const next = { ...draft, cssOverrides: { ...draft.cssOverrides, "--status-island-visibility": e.target.checked ? "hidden" : "visible" } };
-                    onDraftChange(next);
-                    onApply(next);
-                  }}
-                  className="w-full h-full rounded-[11px] m-0 outline-none"
-                  style={{ appearance: "none", backgroundColor: islandHidden ? "var(--c-success)" : TOGGLE_OFF, transition: "0.2s" }}
-                />
-                <div className="absolute w-[18px] h-[18px] bg-white rounded-full top-[2px] pointer-events-none" style={{ left: islandHidden ? 20 : 2, transition: "0.2s", boxShadow: "0 2px 4px rgba(0,0,0,0.15)" }} />
-              </label>
+              <Toggle
+                label="隱藏靈動島"
+                checked={islandHidden}
+                onChange={(hidden) => {
+                  const next = { ...draft, cssOverrides: { ...draft.cssOverrides, "--status-island-visibility": hidden ? "hidden" : "visible" } };
+                  onDraftChange(next);
+                  onApply(next);
+                }}
+              />
             </div>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 4 }}>
               <span style={{ fontSize: "calc(var(--type-help) * var(--app-text-scale, 1))", color: "var(--c-text)" }}>{"狀態列佔位上移"}</span>
@@ -951,7 +917,6 @@ export function PhoneThemeApp({
    ══════════════════════════════════════════ */
 
 /** 關著的開關底色：跟共用的 .ui-toggle 一樣，深淺都看得見外框 */
-const TOGGLE_OFF = "color-mix(in srgb, var(--c-text-title) 52%, var(--c-panel))";
 
 type ColorItem = { key: string; label: string; defaultValue: string };
 const COLOR_ITEMS: ColorItem[] = [

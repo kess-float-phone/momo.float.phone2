@@ -1262,7 +1262,7 @@
           font-size: calc(var(--type-note) * var(--app-text-scale, 1)); padding: 2px 8px; border-radius: 0;
           color: var(--story-caption);
         }
-        .story-inline-edit-btn-save { color: var(--c-story-accent); font-weight: var(--float-weight, 400); }
+        .story-inline-edit-btn-save { color: color-mix(in srgb, var(--c-story-accent) 60%, var(--story-ink)); font-weight: var(--float-weight, 400); }
         .story-inline-edit-btn:disabled { opacity: 0.4; cursor: default; }
 
 
@@ -1510,7 +1510,7 @@
 /* 段落編輯 */
 .story-inline-edit { padding: 10px 12px; box-sizing: border-box; border: 1px solid var(--story-foil); border-radius: 12px; background: color-mix(in srgb, var(--c-story-input-bar) 60%, transparent); }
 .story-inline-edit-btn { min-width: 52px; min-height: 44px; font: var(--float-weight, 400) calc(var(--type-body) * var(--app-text-scale, 1))/1.2 var(--story-font); }
-.story-inline-edit-btn-save { color: var(--c-story-accent); font-weight: var(--float-weight, 400); }
+.story-inline-edit-btn-save { color: color-mix(in srgb, var(--c-story-accent) 60%, var(--story-ink)); font-weight: var(--float-weight, 400); }
 
 /* 懸浮小手機 */
 .story-floating-phone-ball { width: 44px; height: 44px; right: 10px; background: var(--story-ribbon); color: var(--story-on-ribbon); box-shadow: 0 4px 14px rgb(40 44 52 / 18%); }
