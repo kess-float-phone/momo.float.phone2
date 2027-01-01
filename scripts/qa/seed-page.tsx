@@ -23,6 +23,7 @@ import { addWeixinBot } from "@/lib/weixin-storage";
 import { createChatScreenEffectRule, saveChatScreenEffectRules } from "@/lib/chat-screen-effects";
 import { saveInstalledCustomAppsAsync } from "@/lib/custom-app-storage";
 import * as rb from "@/lib/reality-bridge/storage";
+import { SOURCE } from "@/lib/float-update";
 import { saveCharRoutine } from "@/lib/char-routine";
 import { saveCalendarWeekPlan } from "@/lib/calendar-storage";
 import { formatIsoDate, getWeekStartIso } from "@/lib/calendar-utils";
@@ -111,6 +112,12 @@ export default function QaPreview() {
       tools.saveMcpServers([...tools.loadMcpServers(), tools.createMcpServer("筆記伺服器", "https://example.com/mcp")]);
     });
     await step("bots", () => { addLineBot({ characterId: a.id, channelAccessToken: "x", enabled: true }); addLineBot({ characterId: b.id, channelAccessToken: "y", enabled: false }); addWeixinBot({ characterId: a.id, botToken: "x", enabled: true }); addWeixinBot({ characterId: b.id, botToken: "y", enabled: false }); });
+    // 擁有者自己的 Float 才有「記憶測驗」，也放一份上次的結果
+    if (many) await step("exam", () => {
+      kvSet("float_update_state_v1", JSON.stringify({ repo: `${SOURCE.owner}/${SOURCE.repo}` }));
+      const questions = (["pass", "fail", "look"] as const).map((verdict, i) => ({ id: "ABC"[i], title: "過敏和「不要再提」每次都在，只拿掉好了的那種", verdict, why: T }));
+      kvSet("float_memory_exam_last_v1", JSON.stringify({ text: "記憶測驗", report: { at: "2027年1月1日 上午8:00", model: "x", chatModel: "x", stages: [], answers: [], questions, calls: [1, 2].map(n => ({ n, step: "長期記憶第一批", sent: 31234, got: 1200, cut: n === 2, raw: "" })) } }));
+    });
     await step("fx", () => saveChatScreenEffectRules((many ? Array.from({ length: 30 }, (_, i) => i + 1) : [1, 2]).map(i => ({ ...createChatScreenEffectRule(), keyword: i === 1 ? "生日快樂、恭喜" : "晚安", emojis: "🎂🎉", enabled: i === 1 }))));
     await step("game", () => { for (const t of GAME_BUILTIN_TEMPLATES) gm.installGameTemplate(t);
       const d = gm.createDefaultGameDraft(); gm.saveGameDrafts([{ id: "gd1", title: "草稿遊戲", draft: { ...d, title: "草稿遊戲" } as never, createdAt: iso, updatedAt: iso }]); });

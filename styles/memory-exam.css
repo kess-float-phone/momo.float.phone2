@@ -1,0 +1,11 @@
+/* 設定 › 記憶測驗 */
+.memory-exam { display: flex; flex-direction: column; gap: 14px; }
+.phone-shell[data-home-glass] .settings-inner .memory-exam .settings-section { padding-bottom: 15px; }
+.memory-exam .menu-desc { margin: 0; line-height: 1.6; }
+.memory-exam p + p, .memory-exam [role="status"] > p { margin-top: 8px; }
+.memory-exam-actions { display: flex; justify-content: center; margin-top: 14px; }
+.memory-exam-list { margin: 4px 0 14px; padding: 0; list-style: none; }
+.memory-exam-list li { display: flex; align-items: center; gap: 12px; padding: 9px 0; }
+.memory-exam-name { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; overflow-wrap: anywhere; }
+.memory-exam-verdict { flex: none; color: var(--c-text); font-size: calc(var(--text-hint) * var(--app-text-scale, 1)); }
+.memory-exam-list li[data-verdict="fail"] .memory-exam-verdict { color: var(--c-danger, var(--c-text-title)); }
