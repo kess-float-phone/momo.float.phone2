@@ -105,7 +105,7 @@ export default function QaPreview() {
     await step("dreams", async () => { const m = await import("@/lib/dream-theatre"); kvSet((m as any).DREAMS_KEY, JSON.stringify(lots([1, 2].map(i => ({ id: `d${i}`, characterId: i === 1 ? a.id : b.id, createdAt: now - i * 864e5, fragments: [{ type: "poem", lines: ["海在樓梯上", "一格一格地退"] }, { type: "subtitle", speaker: "他", lines: ["你也在等車嗎？"] }, { type: "blank", lines: [] }, { type: "memory", lines: ["那年冬天的圍巾"] }], wake: { label: "凌晨", line: "他醒來時手還握著。" }, wakeStory: T }))))); });
     await step("tools", () => {
       const p = tools.createRestToolPackage("天氣工具"); tools.saveRestToolPackages([...tools.loadRestToolPackages(), p]);
-      tools.saveRestTools([...tools.loadRestTools(), tools.createRestTool("查天氣", p.id), tools.createRestTool("單獨的查詢工具")]);
+      tools.saveRestTools([...tools.loadRestTools(), { ...tools.createRestTool("查天氣", p.id), endpoint: "https://example.com/a" }, { ...tools.createRestTool("單獨的查詢工具"), endpoint: "https://example.com/b" }]);
       const q = tools.createCompositeToolPackage("早晨組合"); tools.saveCompositeToolPackages([...tools.loadCompositeToolPackages(), q]);
       tools.saveCompositeTools([...tools.loadCompositeTools(), tools.createCompositeTool("起床流程", q.id), tools.createCompositeTool("單獨的組合")]);
       tools.saveMcpServers([...tools.loadMcpServers(), tools.createMcpServer("筆記伺服器", "https://example.com/mcp")]);

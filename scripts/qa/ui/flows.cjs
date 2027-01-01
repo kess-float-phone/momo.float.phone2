@@ -3,8 +3,8 @@
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const must = (ok, text) => { if (!ok) throw new Error(text); };
 
-/** 「⋯」：打得開；點外面只關選單；刪除先問；取消不變；確認只少這一筆；重開還是少這一筆 */
-const removes = (app, path, title, { item = "刪除", tells } = {}) => ({ app, name: `⋯ 刪除：${path || "首頁"}／${title}`, async run(u) {
+/** 「⋯」：打得開；點外面只關選單；刪除先問；取消不變；確認只少這一筆（和它說會一起刪的 takes）；重開還是少這一筆 */
+const removes = (app, path, title, { item = "刪除", tells, takes = [] } = {}) => ({ app, name: `⋯ 刪除：${path || "首頁"}／${title}`, async run(u) {
   await u.open(app, path);
   const before = await u.menus(), menu = `${title} 的選單`;
   must(before.includes(menu) && before.length > 1, `要有「${menu}」和別的列才測得出來：${before}`);
@@ -15,7 +15,7 @@ const removes = (app, path, title, { item = "刪除", tells } = {}) => ({ app, n
   if (tells) must(tells.test(await u.text(".modal-dialog")), `沒有說會一起刪掉什麼：${await u.text(".modal-dialog")}`);
   await u.press("取消"); must(!await u.sees(".modal-dialog") && same(await u.menus(), before), "按取消還是變了");
   await u.press(menu); await u.press(item); await u.confirm();
-  const left = before.filter(x => x !== menu);
+  const left = before.filter(x => x !== menu && !takes.includes(x));
   must(same(await u.menus(), left), `刪掉後剩下的不對：${await u.menus()}`);
   await u.reload(); await u.open(app, path); must(same(await u.menus(), left), `重開後剩下的不對：${await u.menus()}`);
 } });
@@ -38,7 +38,7 @@ module.exports = [
   removes("settings", "通知/LINE 接入", "阿晴", { item: "刪除 Bot" }),
   removes("settings", "通知/微信接入", "阿晴", { item: "刪除 Bot" }),
   removes("chat", "阿晴/更多/全螢幕特效", "生日快樂、恭喜", { item: "刪除規則" }),
-  removes("settings", "聊天工具箱", "天氣工具", { tells: /1 個|子工具/ }),
+  removes("settings", "聊天工具箱", "天氣工具", { tells: /1 個|子工具/, takes: ["查天氣 的選單"] }),
   removes("settings", "聊天工具箱", "單獨的查詢工具"),
   removes("settings", "聊天工具箱", "早晨組合", { tells: /1 個|子工具/ }),
   removes("settings", "聊天工具箱", "筆記伺服器"),
