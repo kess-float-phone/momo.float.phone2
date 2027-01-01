@@ -489,7 +489,6 @@
 
 .am-guide-btn {
   width: 100%;
-  background: color-mix(in srgb, var(--am-accent) 8%, var(--am-surface)); /* 直接放在桌布上，底要夠實才讀得到字 */
 }
 
 /* ========================= */

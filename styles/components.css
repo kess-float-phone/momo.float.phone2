@@ -7159,7 +7159,7 @@ body:has(.phone-wallpaper[data-custom]) { --system-header: linear-gradient(var(-
     border: none;
     border-radius: var(--ui-radius-card);
     background: var(--ui-press);
-    color: color-mix(in srgb, var(--c-icon-active) 78%, var(--c-text-title));
+    color: color-mix(in srgb, var(--c-icon-active) 65%, var(--c-text-title));
     box-shadow: none;
     font-weight: var(--float-weight, 400);
   }
