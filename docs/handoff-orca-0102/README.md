@@ -28,14 +28,14 @@
 | [#504](https://github.com/kess-float-phone/momo.float.phone2/pull/504) | `claude/project-thread-hdslxe` | `47e04e5e` | 黑市改價再確認、等回覆時刪掉起因、異地邀約時間等六項；修好測試「114 連按暫停」 | 覆核過。和 main 衝突兩個檔；從沒跑過 `check-all` |
 | [#520](https://github.com/kess-float-phone/momo.float.phone2/pull/520) | `claude/project-thread-8rz5te` | `a1a54cf2` | 草稿 PR 不跑完整檢查 | 覆核過。`check-all` 紅：東京時區的「114」，修正在 #504 |
 | [#513](https://github.com/kess-float-phone/momo.float.phone2/pull/513) | `claude/project-thread-es1fwg` | `d14b8cc5` | 「這次更新了什麼」彈窗、更新紀錄 | 覆核過。有衝突；最新提交的整套測試和介面檢查被手動取消 |
-| [#518](https://github.com/kess-float-phone/momo.float.phone2/pull/518) | `claude/project-thread-fse8uh` | `e2662f4e` | PR 隱私檢查 | 覆核的是 `2b7d0bc1`，之後併 main 解過一處衝突，`check-review` 紅，要再覆核；`check-all` 整理時還沒跑完；還沒併 #519 |
+| [#518](https://github.com/kess-float-phone/momo.float.phone2/pull/518) | `claude/project-thread-fse8uh` | `e2662f4e` | PR 隱私檢查 | 覆核的是 `2b7d0bc1`，之後併 main 解過一處衝突，`check-review` 紅，要再覆核；`check-all`、`check-ui` 都綠；還沒併 #519 |
 | [#507](https://github.com/kess-float-phone/momo.float.phone2/pull/507) | `claude/project-thread-h5trs8` | `84dc3407` | 全專案健康檢查總表（只有文件） | 覆核過。「#509 處理中」要改成已完成；沒跑過 `check-all` |
 | [#516](https://github.com/kess-float-phone/momo.float.phone2/pull/516) | `claude/project-thread-1699sv` | `17126230` | 「自己傳語音」開關 | 覆核過。有衝突；完整檢查和介面檢查被手動取消 |
 | [#510](https://github.com/kess-float-phone/momo.float.phone2/pull/510) | `claude/memory-rebuild-0101` | `5ddbcb8e` | 記憶引擎重整 | 最後覆核 `b17b5333` 的結論是「要改」；那一項修在 `19c0d4d7`，**還沒人覆核**；GitHub 檢查被手動取消，只有本機 5,370 條全過 |
-| [#506](https://github.com/kess-float-phone/momo.float.phone2/pull/506)（草稿） | `claude/project-thread-2wocub` | `f31613ab` | 整台介面驗收：頁面和彈窗都有案例，約 300 處小修 | 還剩 2 處沒修；沒覆核；和 main 衝突 |
+| [#506](https://github.com/kess-float-phone/momo.float.phone2/pull/506)（草稿） | `claude/project-thread-2wocub` | `3e1745e7`（程式到 `f31613ab`） | 整台介面驗收：自動列出頁面和彈窗，約 300 處小修 | **沒通過驗收**：2 處沒修會讓 `check-ui` 紅；538 個頁面和彈窗有 171 個沒走到；這一版沒在雲端跑過、沒整套重量、沒覆核；有衝突 |
 | 沒開 PR | `claude/news-gate-0102` | `d47ae413` | 沒寫更新內容就擋下合併 | 沒覆核、沒在 GitHub 跑過；要在 #513 之後 |
 
-各 PR 的交接留言：[#504](https://github.com/kess-float-phone/momo.float.phone2/pull/504#issuecomment-8288859590)、[#507](https://github.com/kess-float-phone/momo.float.phone2/pull/507#issuecomment-8288859430)、[#510](https://github.com/kess-float-phone/momo.float.phone2/pull/510#issuecomment-8288907857)（[覆核](https://github.com/kess-float-phone/momo.float.phone2/pull/510#issuecomment-8288855319)，寫「還沒修」的那項之後已修，以前一則為準）、[#513](https://github.com/kess-float-phone/momo.float.phone2/pull/513#issuecomment-8288864927)、[#516](https://github.com/kess-float-phone/momo.float.phone2/pull/516#issuecomment-8288855179)、[#518](https://github.com/kess-float-phone/momo.float.phone2/pull/518#issuecomment-8288868060)、[#520](https://github.com/kess-float-phone/momo.float.phone2/pull/520#issuecomment-8288960875)。#506 的還在寫。
+各 PR 的交接留言：[#504](https://github.com/kess-float-phone/momo.float.phone2/pull/504#issuecomment-8288859590)、[#507](https://github.com/kess-float-phone/momo.float.phone2/pull/507#issuecomment-8288859430)、[#510](https://github.com/kess-float-phone/momo.float.phone2/pull/510#issuecomment-8288907857)（[覆核](https://github.com/kess-float-phone/momo.float.phone2/pull/510#issuecomment-8288855319)，寫「還沒修」的那項之後已修，以前一則為準）、[#513](https://github.com/kess-float-phone/momo.float.phone2/pull/513#issuecomment-8288864927)、[#516](https://github.com/kess-float-phone/momo.float.phone2/pull/516#issuecomment-8288855179)、[#518](https://github.com/kess-float-phone/momo.float.phone2/pull/518#issuecomment-8288868060)、[#520](https://github.com/kess-float-phone/momo.float.phone2/pull/520#issuecomment-8288960875)、[#506](https://github.com/kess-float-phone/momo.float.phone2/pull/506#issuecomment-8289076323)
 
 ### 建議合併順序
 #504 → #520 → #513 → #518 → #507 → #516 → #510 → `claude/news-gate-0102`。#506 修完再排。
@@ -65,6 +65,7 @@
 
 ## 4. 已知問題和沒測的
 
+- **#506 還沒修的兩處**：外觀「App 圖示樣式」卡片上下留白不一；聊天資訊深色、320 寬的加減號太淡。沒走到的 171 個列在該分支的 `docs/qa/ui-coverage.md`。
 - **iPhone 日曆翻月當掉**：原因仍是推測，沒有在真機重現。#511 已把負責人選的立體翻頁還原並改了底下的做法，還沒有真機結果。再當掉時看「設定 › 關於與宣告 › 上次當掉前停在哪」。禁止再拿掉動畫。
 - **私密內容過濾**（#515、#519 已上線）：只認字面看得出來的，含蓄的要等 #510。自製 App 每位角色各叫一次模型再自己拼，擋不住。
 - **近期各批多半沒在真機、真模型試過**；MiniMax、Google 生圖、微信、LINE 也待實測。
