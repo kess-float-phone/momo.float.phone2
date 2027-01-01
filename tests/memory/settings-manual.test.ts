@@ -1,5 +1,5 @@
 // 設定首頁、拖動排序、懸浮球、主動功能、字數、用量、API 測試：顯示的跟實際一致，晚到的結果不蓋現在的
-import { newChar } from "./helpers/memory-kit";
+import { calls, newChar, setModel } from "./helpers/memory-kit";
 import test from "node:test";
 import * as chatApis from "../../lib/chat-api-configs";
 import assert from "node:assert/strict";
@@ -95,6 +95,14 @@ test("主動功能：便籤牆定時、照片生圖、現實橋都列得到，�
     row("photo").toggle!(true); assert.equal(settings.loadImageGenerationSettings().enabled, true); row("photo").toggle!(false); assert.equal(settings.loadImageGenerationSettings().enabled, false);
     assert.equal(row("photo").ignoresPause, true); row("wall").toggle!(false);
     assert.deepEqual([bridge.usesModel({ actions: { chat: { characterId: "a", requestReply: true } } } as any), bridge.usesModel({ actions: {} } as any)], [true, false]);
+});
+
+test("專注、背單字時說話：沒設過是開；關掉或全部暫停用內建句，不打 API", async () => {
+    const { id } = newChar(), [focus, vocab, pause] = await Promise.all([import("../../lib/focus"), import("../../lib/vocab"), import("../../lib/auto-api-pause")]), row = () => auto.listAutoApiFeatures().find(feature => feature.id === "company")!;
+    setModel(() => "好"); const used = async () => { calls.length = 0; const s = focus.startFocusSession(id, 25); await focus.fireFocusMoment(s.id, "start"); assert.ok(focus.loadFocusSession()!.lines.start); assert.ok(await focus.sayFocusEnd(s)); assert.ok(await vocab.sayVocabCheer(id, 3, 1)); return calls.length; };
+    assert.equal(row().on, true); assert.equal(await used(), 3);
+    row().toggle!(false); assert.equal(row().on, false); assert.equal(await used(), 0); row().toggle!(true);
+    pause.setAutoApiPaused(true); assert.equal(await used(), 0); pause.setAutoApiPaused(false); assert.equal(await used(), 3);
 });
 
 function allDays(props: any) {

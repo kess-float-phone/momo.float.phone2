@@ -5,6 +5,7 @@ import { canAutoSchedule, isAutoScheduleEnabled, setAutoScheduleEnabled } from "
 import { loadCharacters } from "./character-storage";
 import { isCharCallOn, setCharCallOn } from "./char-calls";
 import { loadCharWallet, setCharWalletEnabled } from "./char-wallet";
+import { isCompanionSayOn, setCompanionSayOn } from "./companion-line";
 import { loadCustomAppTasks } from "./custom-app-host-api";
 import { loadDiaryEntryTimerSettings, saveDiaryEntryTimerSettings } from "./diary-entry-storage";
 import { applyDiaryTimerPatch, resolveDiaryTimerIds } from "./diary-entry-timer-plan";
@@ -106,6 +107,7 @@ export function listAutoApiFeatures(): AutoApiFeature[] {
   const wall = loadNoteWallTimerSettings(), photos = loadImageGenerationSettings().enabled;
   // 沒打開自動接收、雲端沒設好都不會自己跑
   const signals = loadBridgeSettings().enabled && bridgeConnection().ready ? loadBridgeRules().filter(rule => rule.enabled && usesModel(rule)).length : 0;
+  const says = isCompanionSayOn();
   const cap = loadCloudDailyCap();
   const followUp = loadFollowUpConfig();
   const inviteTimes = invites.reduce((sum, p) => sum + (p.value ? 7 / p.value : 0), 0);
@@ -127,6 +129,7 @@ export function listAutoApiFeatures(): AutoApiFeature[] {
       const next = value ? [...ids, id] : ids;
       saveMenstrualConfig({ ...now, periodCareEnabled: next.length > 0, periodCareCharacterIds: next });
     } },
+    { id: "company", group: "reach", name: "專注、背單字時說話", desc: "關掉改用內建的句子", on: says, status: says ? "開" : "關", cost: says ? "專注一輪最多 3 次，背完單字 1 次" : none, toggle: setCompanionSayOn },
     { id: "cloud", group: "reach", name: "關著 App 時的上限", desc: "到上限，當天就不再傳", on: true, status: `${cap} 次`, cost: `一天最多 ${cap} 次`, number: { label: "一天最多", unit: "次", value: cap, min: 10, max: 2000, set: value => { saveCloudDailyCap(value); } } },
 
     { id: "moments", group: "life", name: "自動發朋友圈", desc: "隔一陣子自己發一則動態", ...each(posts), cost: postTimes ? `${perWeek(postTimes)}，底下的留言另外算` : "只有你發文時，留言會用", people: posts, setPerson: (id, value) => saveAutoPostEnabled(id, value > 0), range: { max: MOMENTS_POST_DAYS_MAX, of: id => getAutoPostDays(moments, id), common: commonPostDays(posts.map(p => getAutoPostDays(moments, p.id))), set: saveAutoPostDays } },

@@ -110,6 +110,9 @@ export async function setupHer(now: number) {
         ...createCharacter({ name, persona: longText(`【角色】${name}。`, 1500), avatar: null, tags: [] } as never), id: `c_${i}`,
     }));
     saveCharacters([xia, ...others]);
+    // 這些是早就在的人：「自己傳語音」是開的（新角色才預設關）
+    const { setVoiceSometimesOn } = await import("../../../lib/voice-sometimes");
+    for (const item of [xia, ...others]) setVoiceSometimesOn(item.id, true);
     saveApiConfigs([{ id: "api1", name: "a", baseUrl: "http://llm.test/v1", apiKey: "k", defaultModel: "m" } as never]);
     const book = parseWorldBookFromJson(herWorldBookJson(), "她的世界書.json")!;
     saveWorldBooks([book]);

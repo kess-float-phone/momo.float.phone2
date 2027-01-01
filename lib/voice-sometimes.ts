@@ -1,6 +1,6 @@
 // lib/voice-sometimes.ts — 他偶爾自己傳語音條：以前只教格式，沒說什麼時候可以自己傳，他多半等她開口。
 // 只給設好語音、開著「自己傳語音」的私聊；最近幾輪傳過就不帶這段（看本機的訊息，不打 API）。
-// 關掉只是不帶這段：格式照舊在預設裡，她開口要他傳，照樣會傳。
+// 關掉就不帶這段，預設裡教他傳語音條的那一行也改成「對方開口要才傳」：不會自己傳，她開口要照樣會傳。
 import { isAutoApiPaused } from "./auto-api-pause";
 import { kvGet, kvSet, registerKvMigration } from "./kv-db";
 
@@ -46,5 +46,19 @@ export function buildVoiceSometimesRule(history: readonly Message[], aiSelf = fa
     "- 大多數時候還是打字，沒有理由就不傳。禁止為了傳而傳，禁止傳完語音又打字講同一件事。長短照語音條原本的規則，不要因此變長。",
   ].join("\n");
 }
+/** 預設裡教他傳語音條的那一行，私聊、群聊都認；她改過後面的字也認 */
+const VOICE_FORMAT = /^([ \t]*【格式】[^\n]*?\[語音條[:：][^\]\n]*\])(（?)/gm;
+/** 關著的人：在現有那行寫明要開口才傳。全部開著就一個字都不動。group：群聊裡只有幾位關著就點名 */
+export function voiceOnlyWhenAsked(messages: { role: string; content: unknown }[], people: readonly { id: string; name: string }[], group = false): void {
+  const quiet = people.filter(person => !mayVoiceOnHisOwn(person.id));
+  if (!quiet.length) return;
+  const who = !group || quiet.length === people.length ? "" : `${quiet.map(person => person.name).join("、")}：`;
+  const line = `${who}只有對方開口要${group ? "他" : "你"}傳語音才用，沒開口要就禁止自己傳`;
+  for (const message of messages) {
+    if (message.role !== "system" || typeof message.content !== "string" || !message.content.includes("【格式】")) continue;
+    message.content = message.content.replace(VOICE_FORMAT, (_, mark: string, open: string) => open ? `${mark}（${line}；` : `${mark}（${line}）`);
+  }
+}
+
 /** 送去雲端的那份要拿掉：那邊看不到最近有沒有傳過 */
 export const isVoiceSometimesRule = (message: { content?: unknown }): boolean => typeof message.content === "string" && message.content.startsWith(HEAD);

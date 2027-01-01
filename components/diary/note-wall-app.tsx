@@ -946,6 +946,7 @@ export function NoteWallApp({ onBack, onNotice }: NoteWallAppProps) {
     try {
       const now = Date.now();
       for (const characterId of characterIds) {
+        if (isAutoApiPaused()) break;
         const last = timerSettings.lastRunAtByCharacter[characterId];
         const lastTime = last ? new Date(last).getTime() : 0;
         const due = !lastTime || now - lastTime >= timerSettings.intervalMinutes * 60 * 1000;

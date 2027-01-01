@@ -98,6 +98,7 @@ import { loadWeixinBots } from "./weixin-storage";
 import { HIDDEN_ENTRIES_CHANGED_EVENT, filterActiveWorldBooks } from "./worldbook-groups";
 import { parseAIResponse } from "./rich-message-parser";
 import { callLines, dropCallFormats } from "./char-calls";
+import { voiceOnlyWhenAsked } from "./voice-sometimes";
 import { getStatusRegionConfig, isCustomStatusRegionActive } from "./chat-status-region";
 
 const WEIXIN_CLOUD_CONFIG_KEY = "weixin_cloud_sync_config_v1";
@@ -822,6 +823,7 @@ export function buildWeixinCloudPromptMessages(
     ...(context.privateChatTail ? { skipAiSelfBlock: true, skipRestedTopics: true, rulesNearLatest: true } : {}),
   });
   dropCallFormats(messages); // 微信那邊撥不了電話
+  voiceOnlyWhenAsked(messages, [snapshot.character]);
   appendWeixinCloudPrivateChatTail(messages, context, options?.tailMode ?? "inline");
   tidyWording(messages, { char: snapshot.character.name, user: snapshot.userIdentity?.name || "使用者" });
   if (!options?.skipEmptyGenerateGuard) {

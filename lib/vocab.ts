@@ -3,7 +3,7 @@ import { isRealIsoDate } from "./calendar-utils";
 import { kvGet, kvSet, registerKvMigration } from "./kv-db";
 import { localDateString } from "./future-letters";
 import { createOrGetSession, pushChatMessage } from "./chat-storage";
-import { generateCompanionText } from "./companion-line";
+import { generateCompanionText, maySayByModel } from "./companion-line";
 import { buildCompanionContext } from "./companion-context";
 import { maskPhonetic } from "./vocab-speech";
 import { isCharacterGone } from "./gone";
@@ -156,7 +156,7 @@ const cheerFallback = () => CHEER_FALLBACK[Math.floor(Math.random() * CHEER_FALL
 /** 一次複習結束後的一句話：最多呼叫模型一次，失敗用內建句。角色已經不在（或等的時候刪掉了）就不問、不記到私聊。 */
 export async function sayVocabCheer(characterId: string, done: number, forgot: number): Promise<string> {
   if (isCharacterGone(characterId)) return cheerFallback();
-  const generated = await generateCompanionText(
+  const generated = !maySayByModel() ? null : await generateCompanionText(
     characterId,
     userName => `${userName}剛複習完 ${done} 個單字，其中忘了 ${forgot} 個。你說一句簡短的鼓勵。`,
     "請說這一句。",

@@ -9,6 +9,15 @@ import { fillCardNames } from "./user-macro";
 import { exampleDialogueSection } from "./example-dialogue";
 import { clipText } from "./clip-text";
 import { extractHiddenBlocks } from "./hidden-blocks";
+import { isAutoApiPaused } from "./auto-api-pause";
+import { kvGet, kvSet, registerKvMigration } from "./kv-db";
+
+/** 設定 › 主動功能「專注、背單字時說話」。沒設過就是開；關掉或全部暫停用內建的句子，不呼叫模型。記帳回顧是她自己按的，不看這個 */
+export const COMPANION_SAY_KEY = "float_companion_say_v1";
+registerKvMigration(COMPANION_SAY_KEY);
+export const isCompanionSayOn = (): boolean => kvGet(COMPANION_SAY_KEY) !== "0";
+export const setCompanionSayOn = (on: boolean): void => kvSet(COMPANION_SAY_KEY, on ? "1" : "0");
+export const maySayByModel = (): boolean => isCompanionSayOn() && !isAutoApiPaused();
 
 /** 模型偶爾把短句包在 ``` 裡：只取框裡的字，沒收尾（被截斷）也一樣；沒包框就原樣。 */
 export function unwrapCodeFence(text: string): string {

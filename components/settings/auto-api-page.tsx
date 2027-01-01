@@ -2,7 +2,7 @@
 
 // 設定 › 主動功能：角色會自己做、會用到 API 的事，一次設好。每一項都是改原本的設定，原本的入口照樣能改。
 import { useState, useSyncExternalStore } from "react";
-import { AppWindow, AudioLines, BookOpen, Bell, Brain, CalendarDays, CalendarSync, ChevronDown, ChevronRight, ClipboardList, Cloud, Dices, HeartHandshake, HeartPulse, Hourglass, ImagePlus, Images, MailOpen, MapPin, MessageCircleMore, MessagesSquare, PauseCircle, PhoneIncoming, StickyNote, Waypoints, Wallet, type LucideIcon } from "lucide-react";
+import { AppWindow, AudioLines, BookOpen, Bell, Brain, CalendarDays, CalendarSync, ChevronDown, ChevronRight, ClipboardList, Cloud, Dices, HeartHandshake, HeartPulse, Hourglass, Timer, ImagePlus, Images, MailOpen, MapPin, MessageCircleMore, MessagesSquare, PauseCircle, PhoneIncoming, StickyNote, Waypoints, Wallet, type LucideIcon } from "lucide-react";
 import { Toggle } from "@/components/ui/form";
 import { ConfirmDialog } from "@/components/ui/modal";
 import { ProactiveLogSheet } from "@/components/settings/proactive-log-sheet";
@@ -19,7 +19,7 @@ import { AUTO_API_CLOUD_EVENT, autoApiCloudPending } from "@/lib/auto-api-pause"
 import { SettingRow } from "@/components/ui/setting-row";
 
 const ICONS: Record<string, LucideIcon> = {
-    invite: MapPin, letter: MailOpen, followup: MessageCircleMore, calls: PhoneIncoming, voice: AudioLines, reminder: Bell, said: Hourglass, random: Dices, aftertalk: MessagesSquare, care: HeartHandshake, cloud: Cloud,
+    invite: MapPin, letter: MailOpen, followup: MessageCircleMore, calls: PhoneIncoming, voice: AudioLines, reminder: Bell, said: Hourglass, random: Dices, aftertalk: MessagesSquare, care: HeartHandshake, company: Timer, cloud: Cloud,
     moments: Images, diary: BookOpen, schedule: CalendarDays, calendar: CalendarSync, wall: StickyNote, bridge: Waypoints, apps: AppWindow, mood: HeartPulse, photo: ImagePlus, wallet: Wallet,
 };
 const watchCloud = (changed: () => void) => { window.addEventListener(AUTO_API_CLOUD_EVENT, changed); return () => window.removeEventListener(AUTO_API_CLOUD_EVENT, changed); };
