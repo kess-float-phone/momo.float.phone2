@@ -4,6 +4,7 @@
 // Prompts are assembled through the shared assemblePromptPayload() pipeline,
 // ensuring full character settings, world books, long-term memory, and user persona.
 
+import { forSharedScene } from "./memory-private-scale";
 import { isAutoApiPaused } from "./auto-api-pause";
 import { dropEmptyFences, unwrapModelFence } from "./model-wrap";
 import { loadCharacters } from "./character-storage";
@@ -305,7 +306,8 @@ async function resolveAssemblerInput(
     const isNPC = task === "npc" || task === "npc_reply";
     if (!isNPC) {
         try {
-            const coreResultsPromise = retrieveCoreMemoriesForPrompt(characterId, memConfig);
+            // 朋友圈其他角色看得到：私下親密的不帶
+            const coreResultsPromise = retrieveCoreMemoriesForPrompt(characterId, memConfig).then(forSharedScene);
             // Use native timeline as retrieval context (same cross-app data as short-term memory)
             const { wbActivationContext: recentCtx, recallEvents } = prepareShortTermContext(characterId, "moments");
             // 留言、回覆時，正在看的那條朋友圈放在最後（最新）：她發「期末考前睡不著」，想起的要是考試的約定，
@@ -315,7 +317,7 @@ async function resolveAssemblerInput(
             const [coreResults, results] = await Promise.all([
                 coreResultsPromise,
                 ctx.trim()
-                    ? recall(characterId, ctx, memConfig, { events })
+                    ? recall(characterId, ctx, memConfig, { events }).then(forSharedScene)
                     : Promise.resolve([]),
             ]);
                 coreMemories = formatCoreMemories(coreResults);
