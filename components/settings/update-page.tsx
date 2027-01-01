@@ -64,8 +64,8 @@ export function UpdatePage({ onOpenBackup }: { onOpenBackup: () => void }) {
             <section className="settings-section">
                 <div className="float-update-head">
                     <h3 className="settings-menu-section-title">目前是 {currentVersion()} 版</h3>
-                    {waiting ? deploy !== "waiting" && <button type="button" className="settings-pill api-mini is-primary" onClick={() => window.location.reload()}>重新整理</button>
-                        : behind && hasKey && <button type="button" className="settings-pill api-mini is-primary" disabled={busy} onClick={() => setAsking(true)}>{busy ? "更新中" : "更新"}</button>}
+                    {waiting ? deploy !== "waiting" && <button type="button" className="settings-pill is-primary" onClick={() => window.location.reload()}>重新整理</button>
+                        : behind && hasKey && <button type="button" className="settings-pill is-primary" disabled={busy} onClick={() => setAsking(true)}>{busy ? "更新中" : "更新"}</button>}
                 </div>
                 {!waiting && behind && (news.length ? news.map(entry => (
                     <div key={entry.version} className="float-update-news">
@@ -118,7 +118,7 @@ function OneField({ label, placeholder, action, secret, save, onDone }: { label:
         <div>
             <div className="float-update-field">
                 <input className="ui-input" type={secret ? "password" : "text"} aria-label={label} placeholder={placeholder} value={value} onChange={event => setValue(event.target.value)} autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} />
-                <button type="button" className="settings-pill api-mini" disabled={busy || !value.trim()} onClick={() => void submit()}>{busy ? "確認中" : action}</button>
+                <button type="button" className="settings-pill" disabled={busy || !value.trim()} onClick={() => void submit()}>{busy ? "確認中" : action}</button>
             </div>
             {error && <div role="alert"><Say bad>{error}</Say></div>}
         </div>
@@ -143,8 +143,8 @@ function KeySection({ hasKey, repo, busy, onChange }: { hasKey: boolean; repo: s
             <div className="float-update-head">
                 <h3 className="settings-menu-section-title">GitHub 鑰匙</h3>
                 <span className="float-update-actions">
-                    <button type="button" className="settings-pill api-mini" disabled={busy} onClick={() => setChanging(true)}>換一把</button>
-                    <button type="button" className="settings-pill api-mini is-danger" disabled={busy} onClick={() => setRemoving(true)}>刪掉</button>
+                    <button type="button" className="settings-pill" disabled={busy} onClick={() => setChanging(true)}>換一把</button>
+                    <button type="button" className="settings-pill is-danger" disabled={busy} onClick={() => setRemoving(true)}>刪掉</button>
                 </span>
             </div>
             <Say>已經存好，只留在這支手機。</Say>
@@ -164,12 +164,12 @@ function KeySection({ hasKey, repo, busy, onChange }: { hasKey: boolean; repo: s
         <section className="settings-section">
             <div className="float-update-head">
                 <h3 className="settings-menu-section-title">{hasKey ? "換一把鑰匙" : "第一次設定"}</h3>
-                {hasKey && <button type="button" className="settings-pill api-mini" onClick={() => setChanging(false)}>先不換</button>}
+                {hasKey && <button type="button" className="settings-pill" onClick={() => setChanging(false)}>先不換</button>}
             </div>
             <ol className="float-update-steps">
                 <li>
                     <span>登入 GitHub，打開建鑰匙的頁面</span>
-                    <a className="settings-pill api-mini" href={newKeyUrl()} target="_blank" rel="noreferrer">打開</a>
+                    <a className="settings-pill" href={newKeyUrl()} target="_blank" rel="noreferrer">打開</a>
                 </li>
                 <li><span>Repository access 選 <b>Only select repositories</b>，只選 <b>{repo.split("/")[1]}</b></span></li>
                 <li><span>Permissions 裡 <b>Contents</b> 要是 <b>Read and write</b>，其他不用開</span></li>

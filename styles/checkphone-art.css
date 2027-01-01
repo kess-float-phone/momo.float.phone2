@@ -55,8 +55,8 @@
 
 .cph .cph-page.page-shell > .page-body { background: transparent; overflow: hidden; color: inherit; }
 .phone-shell .cph .cph-page.cph-page.page-shell > .page-header .page-title {
-  font: var(--float-weight, 400) calc(var(--type-title) * var(--app-text-scale, 1))/1.35 var(--cph-serif);
-  letter-spacing: .035em;
+  font: var(--float-weight, 400) calc(var(--text-page) * var(--app-text-scale, 1))/var(--text-page-line) var(--cph-serif);
+  letter-spacing: var(--text-page-track); text-indent: var(--text-page-track);
 }
 .cph .page-header-content { grid-template-columns: 76px minmax(0, 1fr) 76px; padding-inline: 3px 17px; }
 .cph .page-back-btn { width: 40px; color: var(--cph-ink); }
@@ -238,7 +238,7 @@
 
 /* 切換角色 */
 .cph .cph-picker .modal-sheet { background: var(--cph-paper); border: 0; color: var(--cph-text); }
-.cph .cph-picker .modal-title { font: var(--float-weight, 400) calc(var(--type-title) * var(--app-text-scale, 1))/1.4 var(--cph-serif); color: var(--cph-ink); }
+.cph .cph-picker .modal-title { font: var(--float-weight, 400) calc(var(--text-dialog) * var(--app-text-scale, 1))/1.4 var(--cph-serif); color: var(--cph-ink); }
 .cph .cph-picker .modal-header { border: 0; }
 .cph .cph-picker .modal-body { padding: 0 20px calc(20px + var(--home-bar, 0px)); text-align: left; }
 .cph-picker-sum { margin: 0 0 8px; color: var(--cph-sub); font: var(--float-weight, 300) calc(var(--type-note) * var(--app-text-scale, 1))/1.6 var(--cph-sans); text-align: center; }
@@ -436,7 +436,7 @@
 }
 .cph .cp-history-title-bar,
 .cp-fullscreen-simulator :is(.cp-desktop-settings-head span,.cp-prompt-modal-head h3,.modal-title,.cp-modal-body h3) {
-  font: 400 calc(var(--type-title) * var(--app-text-scale, 1))/1.5 var(--cph-serif);
+  font: 400 calc(var(--text-dialog) * var(--app-text-scale, 1))/1.5 var(--cph-serif);
   letter-spacing: .065em; color: var(--cph-ink);
 }
 .cph :is(.cp-history-entry-text,.cp-history-group-name,.cp-history-entry-text strong),
@@ -531,7 +531,7 @@
 .cp-fullscreen-simulator :is(.modal-footer,.cp-desktop-settings-action,.cp-sync-error-body) button.ui-btn {
   border: 1px solid var(--cph-rule);
   border-radius: 24px;
-  font: 400 calc(var(--type-body) * var(--app-text-scale, 1))/1.4 var(--cph-serif);
+  font: 400 calc(var(--text-button) * var(--app-text-scale, 1))/1.4 var(--cph-serif);
   background: transparent;
   color: var(--cph-ink);
   box-shadow: none;

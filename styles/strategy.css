@@ -48,7 +48,7 @@
 .phone-shell .strategy-app.strategy-app > .page-body { display: flex; flex-direction: column; overflow: hidden; padding-inline: 0; padding-bottom: 0; background: transparent; font-family: var(--strategy-serif); }
 .strategy-app .page-back-btn { width: 44px; height: 44px; margin: -2px 0 -2px -7px; }
 /* 選擇器加長：共用樣式（atelier-type.css）的標題字距才蓋得過 */
-.phone-shell .strategy-app.strategy-app.page-shell > .page-header .page-title { letter-spacing: .13em; color: var(--strategy-ink); }
+.phone-shell .strategy-app.strategy-app.page-shell > .page-header .page-title { letter-spacing: .13em; text-indent: .13em; color: var(--strategy-ink); }
 .strategy-app .page-back-btn { color: var(--strategy-ink); }
 .strategy-app .page-back-btn svg { width: 34px; height: 34px; stroke-width: 1; }
 .strategy-app :is(button, input, textarea, select) { font-weight: var(--float-weight, 400); font-family: inherit; letter-spacing: inherit; }
@@ -260,7 +260,7 @@
 .strategy-app .modal-overlay { background: rgb(110 78 88 / 22%); -webkit-backdrop-filter: none; backdrop-filter: none; }
 [data-float-theme="dark"][data-float-dark="app"] .strategy-app .modal-overlay { background: rgb(31 25 23 / 52%); }
 .strategy-app .modal-dialog { font-family: var(--strategy-serif); border-radius: 20px; }
-.strategy-app .modal-dialog .ui-btn { min-height: 44px; border-radius: 22px; font-weight: var(--float-weight, 400); box-shadow: none; }
+.strategy-app .modal-dialog .ui-btn { border-radius: 22px; font-weight: var(--float-weight, 400); box-shadow: none; }
 .strategy-app .modal-dialog .ui-btn-ghost { color: var(--strategy-ink); }
 .strategy-app .modal-dialog .ui-btn-danger { border: 1px solid var(--strategy-blush); background: var(--strategy-press); color: var(--strategy-rose); }
 

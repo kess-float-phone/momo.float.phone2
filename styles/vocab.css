@@ -112,7 +112,7 @@
   --vb-head: calc(var(--page-header-safe-top, 48px) + var(--page-header-content-height, 42px));
   -webkit-mask-image: linear-gradient(transparent calc(var(--vb-head) - 2px), #000 calc(var(--vb-head) + 12px));
   mask-image: linear-gradient(transparent calc(var(--vb-head) - 2px), #000 calc(var(--vb-head) + 12px)); }
-.phone-shell:not([data-app="dwelling"]) .vb-app .page-title { font-size: calc(var(--vb-size-title) * var(--app-text-scale, 1)); }
+.phone-shell:not([data-app="dwelling"]) .vb-app .page-title { font-size: calc(var(--text-page) * var(--app-text-scale, 1)); }
 /* 字距與筆畫照圖量的；使用者自己調過字距時照她的 */
 .phone-shell:not([data-app="dwelling"]) .vb-app.page-shell .page-header .page-title { letter-spacing: var(--float-tracking, var(--vb-track-title, .08em)); text-indent: var(--float-tracking, var(--vb-track-title, .08em)); }
 .phone-shell:not([data-app="dwelling"]) .vb-app.page-shell .page-body .vb-progress h2 { letter-spacing: var(--float-tracking, .085em); }

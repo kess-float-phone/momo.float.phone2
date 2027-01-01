@@ -204,6 +204,19 @@
   --type-large: 20px;  /* 大標 */
   --type-number: 26px; /* 數字、封面 */
   --type-cover: 36px;  /* 最大的數字、封面 */
+  /* 文字用途：同一種用途只有一種大小、行高、字距。寫法 calc(var(--text-button) * var(--app-text-scale, 1))。
+     共用元件（.page-title、.modal-title、.menu-label、.menu-desc、.ui-btn…）只准用自己那一種，scripts/qa/ui-rules.cjs 的「用途」會擋。
+     字體分兩種：標題、項目名、按鈕用 --float-heading，說明、內文用 --float-body；有自己風格的 App 換字體、不換大小。粗細一律 var(--float-weight, 400)。 */
+  --text-page: var(--type-title);    --text-page-line: 1.35;    --text-page-track: .04em;    /* 頁面標題 */
+  --text-dialog: var(--type-body);   --text-dialog-line: 1.4;   --text-dialog-track: .04em;  /* 彈窗標題 */
+  --text-section: var(--type-help);  --text-section-line: 1.4;  --text-section-track: .08em; /* 區塊標題 */
+  --text-row: var(--type-body);      --text-row-line: 1.4;      --text-row-track: .03em;     /* 清單主文字 */
+  --text-body: var(--type-body);     --text-body-line: 1.6;     --text-body-track: .01em;    /* 內文 */
+  --text-hint: var(--type-help);     --text-hint-line: 1.5;     --text-hint-track: .01em;    /* 說明 */
+  --text-button: var(--type-help);   --text-button-line: 1.4;   --text-button-track: .03em;  /* 按鈕 */
+  --text-tag: var(--type-note);      --text-tag-line: 1.4;      --text-tag-track: .02em;     /* 標籤 */
+  --text-note: var(--type-note);     --text-note-line: 1.45;    --text-note-track: .01em;    /* 註解 */
+  --text-figure: var(--type-number); --text-figure-line: 1.2;   --text-figure-track: 0;      /* 數字 */
   /* 主屏頂部外邊距：收緊頂部留白（僅容器外邊距，不影響圖示/元件格子定位）。 */
   --home-grid-top-offset: 64px;
   --home-row-gap-y: 3px;
@@ -235,6 +248,16 @@
   --ui-radius-tab-bar: 32px;
   --ui-gap: 10px;
   --ui-padding: 16px;
+  /* 間距只用這幾級：同一組裡 4～8，同一列 10～14，組跟組之間 16 以上 */
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 20px; --space-6: 24px;
+  /* 按鈕：看起來的高度兩種，卡片和彈窗裡的小按鈕、自己站一排的大按鈕。按得到的範圍一律撐到 --tap，不靠把按鈕畫大 */
+  --tap: 44px;
+  --btn-small: 32px; --btn-small-pad: 14px;
+  --btn-large: 44px; --btn-large-pad: 20px;
+  /* 圖示：跟字排一起 16、一列最前面 20、標題列 24；線的粗細 */
+  --icon-small: 16px; --icon-row: 20px; --icon-bar: 24px; --icon-stroke: 1.25;
+  /* 動態：按下去、開關和選單 */
+  --motion-press: 120ms; --motion-move: 240ms; --press-scale: .97;
   --ui-blur: 20px;
   --ui-blur-light: calc(var(--ui-blur) * .5);
   --ui-blur-heavy: calc(var(--ui-blur) * .4);

@@ -34,7 +34,7 @@
   font-family: var(--app-font-family, var(--float-sans));
   --post-size: calc(var(--type-body) * var(--app-text-scale, 1));
 }
-.phone-shell .threads-app .page-header .page-title { font: var(--float-weight, 400) calc(var(--type-title) * var(--app-text-scale, 1))/1.4 var(--float-art-serif); }
+.phone-shell .threads-app .page-header .page-title { font: var(--float-weight, 400) calc(var(--text-page) * var(--app-text-scale, 1))/var(--text-page-line) var(--float-art-serif); }
 .threads-app .page-header { border: 0; box-shadow: none; }
 .threads-app .page-back-btn { color: var(--c-icon); }
 .threads-app :is(svg,.page-back-btn svg) { stroke-width: 1.65; }

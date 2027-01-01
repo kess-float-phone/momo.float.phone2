@@ -69,12 +69,12 @@ export function UnboxRow({
                 </div>
                 <div className="menu-right memory-digest-actions">
                     {canRestore ? (
-                        <button className="ui-btn ui-btn-outline py-1 px-3 ts-12 mem-touch-btn" disabled={busy} onClick={() => setConfirm("restore")}>
+                        <button className="ui-btn ui-btn-small ui-btn-outline mem-touch-btn" disabled={busy} onClick={() => setConfirm("restore")}>
                             <RotateCcw size={12} className="mr-1" />復原
                         </button>
                     ) : null}
                     {legacyCount ? (
-                        <button className="ui-btn ui-btn-outline py-1 px-3 ts-12 mem-touch-btn" disabled={busy} onClick={() => setConfirm("unbox")}>
+                        <button className="ui-btn ui-btn-small ui-btn-outline mem-touch-btn" disabled={busy} onClick={() => setConfirm("unbox")}>
                             <PackageX size={12} className="mr-1" />{busy ? "處理中..." : "拆盒"}
                         </button>
                     ) : null}

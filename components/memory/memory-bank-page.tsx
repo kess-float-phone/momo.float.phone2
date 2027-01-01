@@ -1,5 +1,6 @@
 "use client";
 
+import { SettingIcon, SettingRow } from "@/components/ui/setting-row";
 import { HOW_KNOWN, howKnownLabel, howKnownOf, type HowKnown } from "@/lib/memory-how-known";
 import { Component, useState, useEffect, useCallback, useMemo, useRef, type CSSProperties, type MutableRefObject, type ReactNode } from "react";
 import { Trash2, Zap, Clock, Users, Archive, AlertCircle, Search, Brain, FileText, MoreHorizontal, Plus, Edit3, X, Check, ChevronRight, ChevronDown, Filter, Link2, Sparkles, RotateCcw, PackageX, CheckSquare, Square, MessageSquareText, type LucideIcon } from "lucide-react";
@@ -220,18 +221,6 @@ function memorySourceLabel(entry: MemoryEntry): string {
 // 只寫日期的（改過日期、搬家來的）照那一天顯示，不被當成 UTC 半夜而跑到前一天
 const memoryDateRange = memoryShortDateRange;
 
-const memorySettingsIconStyle = (color: string): CSSProperties => ({
-    "--icon-color": color,
-} as CSSProperties);
-
-function MemorySettingsIcon({ icon: Icon, color }: { icon: LucideIcon; color: string }) {
-    return (
-        <span className="card-icon" style={memorySettingsIconStyle(color)}>
-            <Icon size={22} strokeWidth={1.75} />
-        </span>
-    );
-}
-
 function MemorySettingsSliderItem({
     icon,
     color,
@@ -256,7 +245,7 @@ function MemorySettingsSliderItem({
     return (
         <div className="menu-item memory-slider-item">
             <div className="memory-slider-header">
-                <MemorySettingsIcon icon={icon} color={color} />
+                <SettingIcon icon={icon} color={color} />
                 <div className="menu-label-group">
                     <span className="menu-label">{label}</span>
                     <span className="menu-desc">{desc}</span>
@@ -2038,51 +2027,33 @@ export function MemoryBankPage({
                     <>
                         {settingsPage === "run" ? (
                         <div className="menu-group">
-                            <div className="menu-item">
-                                <MemorySettingsIcon icon={Zap} color={BINDING_ACCENTS.memory} />
-                                <div className="menu-label-group">
-                                    <span className="menu-label">長期記憶手動總結</span>
-                                    <span className="menu-desc">
-                                        {summaryStatus
+                            <SettingRow icon={<SettingIcon icon={Zap} color={BINDING_ACCENTS.memory} />} label="長期記憶手動總結" desc={summaryStatus
                                             ? (summaryStatus.pending > 0 ? `還有 ${summaryStatus.pending} 則沒整理` : "都整理好了")
-                                            : "將新產生的事件整理為長期記憶"}
-                                    </span>
-                                </div>
-                                <div className="menu-right">
-                                    <button
-                                        className="ui-btn ui-btn-outline py-1 px-3 ts-12"
+                                            : "將新產生的事件整理為長期記憶"}>
+<button
+                                        className="ui-btn ui-btn-small ui-btn-outline"
                                         onClick={() => setSummarizeRangeOpen(true)}
                                         disabled={summarizing}
                                     >
                                         <Zap size={12} className="mr-1" />
                                         {summarizing ? "處理中..." : "總結"}
                                     </button>
-                                </div>
-                            </div>
-                            <div className="menu-item">
-                                <MemorySettingsIcon icon={Brain} color={BINDING_ACCENTS.embedding} />
-                                <div className="menu-label-group">
-                                    <span className="menu-label">核心記憶手動總結</span>
-                                    <span className="menu-desc">
-                                        {(() => {
+</SettingRow>
+                            <SettingRow icon={<SettingIcon icon={Brain} color={BINDING_ACCENTS.embedding} />} label="核心記憶手動總結" desc={(() => {
                                             const pendingCore = countPendingForCore(longTermEntries.filter(entry => !isBox(entry)), getLastCoreSummarizedTimestamp(selectedCharId));
                                             return pendingCore > 0 ? `有 ${pendingCore} 條長期記憶還沒提煉` : "將長期記憶整理為核心記憶";
-                                        })()}
-                                    </span>
-                                </div>
-                                <div className="menu-right">
-                                    <button
-                                        className="ui-btn ui-btn-outline py-1 px-3 ts-12"
+                                        })()}>
+<button
+                                        className="ui-btn ui-btn-small ui-btn-outline"
                                         onClick={() => void requestRebuildCore()}
                                         disabled={rebuildingCore}
                                     >
                                         <Archive size={12} className="mr-1" />
                                         {rebuildingCore ? "處理中..." : "重建"}
                                     </button>
-                                </div>
-                            </div>
+</SettingRow>
                             <div className="menu-item memory-digest-row">
-                                <MemorySettingsIcon icon={Sparkles} color={BINDING_ACCENTS.memory} />
+                                <SettingIcon icon={Sparkles} color={BINDING_ACCENTS.memory} />
                                 <div className="menu-label-group">
                                     <span className="menu-label">認知消化</span>
                                     <span className="menu-desc">{digestRun ? describeDigestRun(digestRun) : "回頭看最近的事，想通放不下的、確認盼著的，可復原"}</span>
@@ -2090,7 +2061,7 @@ export function MemoryBankPage({
                                 <div className="menu-right memory-digest-actions">
                                     {digestRun ? (
                                         <button
-                                            className="ui-btn ui-btn-outline py-1 px-3 ts-12"
+                                            className="ui-btn ui-btn-small ui-btn-outline"
                                             onClick={() => setConfirmUndoDigest(true)}
                                             disabled={digesting}
                                         >
@@ -2099,7 +2070,7 @@ export function MemoryBankPage({
                                         </button>
                                     ) : null}
                                     <button
-                                        className="ui-btn ui-btn-outline py-1 px-3 ts-12"
+                                        className="ui-btn ui-btn-small ui-btn-outline"
                                         onClick={() => void handleManualDigest()}
                                         disabled={digesting}
                                     >
@@ -2110,7 +2081,7 @@ export function MemoryBankPage({
                             </div>
                             {digestReports.length > 0 ? (
                                 <button type="button" className="menu-item mem-digest-log-row" onClick={() => setDigestReportsOpen(true)}>
-                                    <MemorySettingsIcon icon={FileText} color={BINDING_ACCENTS.memory} />
+                                    <SettingIcon icon={FileText} color={BINDING_ACCENTS.memory} />
                                     <div className="menu-label-group">
                                         <span className="menu-label">消化紀錄</span>
                                         <span className="menu-desc">每次消化看了什麼、改了什麼</span>
@@ -2197,7 +2168,7 @@ export function MemoryBankPage({
                                         { label: "反芻傾向", desc: "沒聊到時，多常想起放不下的事", manual: rumination.manual, known: temperament.rumination !== undefined, value: RUMINATION_LEVELS.find(level => level.label === ruminationLabel(rumination.value)), open: () => setRuminationPickerOpen(true) },
                                     ].map(row => (
                                         <button key={row.label} type="button" className="menu-item mem-style-row" onClick={row.open}>
-                                            <MemorySettingsIcon icon={Brain} color={BINDING_ACCENTS.memory} />
+                                            <SettingIcon icon={Brain} color={BINDING_ACCENTS.memory} />
                                             <div className="menu-label-group">
                                                 <span className="menu-label">{row.label}</span>
                                                 <span className="menu-desc">{row.manual || row.known ? row.value?.hint : row.desc}</span>
@@ -2406,36 +2377,18 @@ export function MemoryBankPage({
 
                 {settingsPage === "auto" ? (
                 <div className="menu-group">
-                    <div className="menu-item">
-                        <MemorySettingsIcon icon={Clock} color={BINDING_ACCENTS.memory} />
-                        <div className="menu-label-group">
-                            <span className="menu-label">長期記憶自動總結</span>
-                            <span className="menu-desc">每隔一定條數自動將新事件整理為長期記憶</span>
-                        </div>
-                        <div className="menu-right">
-                            <Toggle checked={config.autoSummarizeEnabled ?? true} onChange={(v) => {
+                    <SettingRow icon={<SettingIcon icon={Clock} color={BINDING_ACCENTS.memory} />} label="長期記憶自動總結" desc="每隔一定條數自動將新事件整理為長期記憶" checked={config.autoSummarizeEnabled ?? true} onChange={(v) => {
                                 const next = { ...config, autoSummarizeEnabled: v };
                                 setConfig(next);
                                 saveMemoryConfig(next);
                             }} />
-                        </div>
-                    </div>
                     <SummaryTierRow config={config} onPick={saveSummaryTier} onCustom={saveInterval} />
                     <RememberNowRow />
-                    <div className="menu-item">
-                        <MemorySettingsIcon icon={Brain} color={BINDING_ACCENTS.embedding} />
-                        <div className="menu-label-group">
-                            <span className="menu-label">核心記憶自動總結</span>
-                            <span className="menu-desc">每隔一定條數長期記憶，自動整理為核心記憶</span>
-                        </div>
-                        <div className="menu-right">
-                            <Toggle checked={config.autoBuildCoreEnabled ?? true} onChange={(v) => {
+                    <SettingRow icon={<SettingIcon icon={Brain} color={BINDING_ACCENTS.embedding} />} label="核心記憶自動總結" desc="每隔一定條數長期記憶，自動整理為核心記憶" checked={config.autoBuildCoreEnabled ?? true} onChange={(v) => {
                                 const next = { ...config, autoBuildCoreEnabled: v };
                                 setConfig(next);
                                 saveMemoryConfig(next);
                             }} />
-                        </div>
-                    </div>
                     <MemorySettingsSliderItem
                         icon={Brain}
                         color={BINDING_ACCENTS.embedding}
@@ -2447,20 +2400,11 @@ export function MemoryBankPage({
                         step={1}
                         onChange={saveCoreInterval}
                     />
-                    <div className="menu-item">
-                        <MemorySettingsIcon icon={Sparkles} color={BINDING_ACCENTS.memory} />
-                        <div className="menu-label-group">
-                            <span className="menu-label">認知消化</span>
-                            <span className="menu-desc">長期總結後回頭看最近的事，推動放不下和盼著的狀態；可復原</span>
-                        </div>
-                        <div className="menu-right">
-                            <Toggle checked={config.digestEnabled ?? true} onChange={(v) => {
+                    <SettingRow icon={<SettingIcon icon={Sparkles} color={BINDING_ACCENTS.memory} />} label="認知消化" desc="長期總結後回頭看最近的事，推動放不下和盼著的狀態；可復原" checked={config.digestEnabled ?? true} onChange={(v) => {
                                 const next = { ...config, digestEnabled: v };
                                 setConfig(next);
                                 saveMemoryConfig(next);
                             }} />
-                        </div>
-                    </div>
                 </div>
                 ) : null}
 
@@ -2469,7 +2413,7 @@ export function MemoryBankPage({
                         <MemoryApiPanel onChanged={embeddingSetup.refresh} />
                         <div className="menu-group">
                     <div className="menu-item">
-                        <MemorySettingsIcon icon={Search} color={BINDING_ACCENTS.embedding} />
+                        <SettingIcon icon={Search} color={BINDING_ACCENTS.embedding} />
                         <div className="menu-label-group">
                             <span className="menu-label">向量召回</span>
                             <span className="menu-desc">長期記憶超出預算時，用向量依相關性找回</span>
@@ -2543,7 +2487,7 @@ export function MemoryBankPage({
                 <details className="menu-group mem-prompt-fold">
                     <summary className="menu-item"><span className="menu-label-group"><span className="menu-label">長期記憶提示詞</span><span className="menu-desc">{isDefault ? "照預設" : "你改過"}</span></span><ChevronRight size={16} /></summary>
                     <div className="menu-item">
-                        <MemorySettingsIcon icon={FileText} color={BINDING_ACCENTS.preset} />
+                        <SettingIcon icon={FileText} color={BINDING_ACCENTS.preset} />
                         <div className="menu-label-group">
                             <span className="menu-label">長期記憶總結提示詞</span>
                             <span className="menu-desc">
@@ -2567,7 +2511,7 @@ export function MemoryBankPage({
                         {isModified && (
                             <button
                                 onClick={handleSavePrompt}
-                                className="ui-btn ui-btn-primary p-2.5 w-full"
+                                className="ui-btn ui-btn-primary w-full"
                             >
                                 <Zap size={14} className="mr-1.5" /> 儲存提詞設定
                             </button>
@@ -2578,7 +2522,7 @@ export function MemoryBankPage({
                 <details className="menu-group mem-prompt-fold">
                     <summary className="menu-item"><span className="menu-label-group"><span className="menu-label">核心記憶提示詞</span><span className="menu-desc">{isCoreDefault ? "照預設" : "你改過"}</span></span><ChevronRight size={16} /></summary>
                     <div className="menu-item">
-                        <MemorySettingsIcon icon={FileText} color={BINDING_ACCENTS.embedding} />
+                        <SettingIcon icon={FileText} color={BINDING_ACCENTS.embedding} />
                         <div className="menu-label-group">
                             <span className="menu-label">核心記憶總結提示詞</span>
                             <span className="menu-desc">
@@ -2602,7 +2546,7 @@ export function MemoryBankPage({
                         {isCoreModified && (
                             <button
                                 onClick={handleSaveCorePrompt}
-                                className="ui-btn ui-btn-primary p-2.5 w-full"
+                                className="ui-btn ui-btn-primary w-full"
                             >
                                 <Archive size={14} className="mr-1.5" /> 儲存核心記憶提詞設定
                             </button>

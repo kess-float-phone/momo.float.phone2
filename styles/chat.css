@@ -8477,8 +8477,8 @@ html:root .chat-room-wrapper.chat-room-wrapper:has(> .chat-reply-hold-banner) > 
 .char-goals-icon-btn { flex-shrink: 0; width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; border: none; border-radius: var(--ui-radius, 12px); background: transparent; color: var(--c-icon); cursor: pointer; }
 .char-goals-icon-btn:active { background: color-mix(in srgb, var(--c-text) 8%, transparent); }
 .char-goals-done { color: var(--c-icon-active); }
-.char-goals-add { flex-shrink: 0; min-height: 44px; padding: 0 16px; }
-.char-goals-suggest { min-height: 44px; width: 100%; }
+.char-goals-add { flex-shrink: 0; }
+.char-goals-suggest { width: 100%; }
 .char-goals-life { align-items: flex-start; }
 .char-goals-life .char-goals-achieved-text { padding: 12px 0; line-height: 1.5; overflow-wrap: anywhere; }
 .char-goals-life .char-goals-achieved-text > span { margin-left: 8px; }

@@ -206,10 +206,10 @@
 :is(.vns-enter, .vns-settings-action, .vns-asset-entry-btn, .vn-end-btn, .vn-history-msg-edit-btn, .vn-beat-add-btn, .vna-add-btn, .vna-naming-btn),
 :is(.vn-shell, .vna-skin, .vns-shell, .vnc-shell) .modal-footer .ui-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 7px;
-  min-height: 44px; padding: 0 16px;
+  min-height: var(--btn-large); padding: 0 16px;
   border: 1px solid var(--vn-ui-input-border); border-radius: 12px;
   background: var(--vn-ui-accent-bg); box-shadow: none; color: var(--vn-ink);
-  font: var(--float-weight, 400) calc(var(--type-help) * var(--app-text-scale, 1))/1.3 var(--vn-font);
+  font: var(--float-weight, 400) calc(var(--text-button) * var(--app-text-scale, 1))/1.3 var(--vn-font);
   letter-spacing: .05em; cursor: pointer;
   transition: transform 140ms ease, opacity 140ms ease;
 }
@@ -228,7 +228,7 @@
   box-shadow: 0 10px 34px rgb(22 36 44 / 10%);
 }
 .phone-shell :is(.vn-shell, .vna-skin, .vns-shell, .vnc-shell) .modal-dialog .modal-title {
-  font: var(--float-weight, 400) calc(var(--type-body) * var(--app-text-scale, 1))/1.5 var(--vn-font); letter-spacing: .05em;
+  font: var(--float-weight, 400) calc(var(--text-dialog) * var(--app-text-scale, 1))/1.5 var(--vn-font); letter-spacing: .05em;
 }
 :is(.vn-shell, .vna-skin, .vns-shell, .vnc-shell) .modal-dialog .modal-body p { font: var(--float-weight, 400) calc(var(--type-help) * var(--app-text-scale, 1))/1.7 var(--vn-font); }
 :is(.vn-shell, .vna-skin, .vns-shell, .vnc-shell) .modal-dialog .ui-icon-circle { width: auto; height: auto; background: none; border: 0; box-shadow: none; color: var(--vn-ui-danger); }
@@ -533,7 +533,7 @@
 /* ── 素材頁（資源庫裡的漫卷資源）── */
 .phone-shell .vna-host.page-shell { --c-header-bg: transparent; --system-header: transparent; background: var(--vn-bg) var(--vn-page-image) center / cover no-repeat; }
 .phone-shell .vna-host.page-shell > .page-body { background: none; }
-.phone-shell .vna-host.vna-host.page-shell > .page-header .page-title { font: var(--float-weight, 400) calc(var(--type-title) * var(--app-text-scale, 1))/1.4 var(--vn-font); letter-spacing: .05em; color: var(--vn-ink); }
+.phone-shell .vna-host.vna-host.page-shell > .page-header .page-title { font: var(--float-weight, 400) calc(var(--text-page) * var(--app-text-scale, 1))/var(--text-page-line) var(--vn-font); letter-spacing: var(--text-page-track); text-indent: var(--text-page-track); color: var(--vn-ink); }
 .phone-shell .vna-host .page-back-btn { color: var(--vn-ink); }
 .vna-host .page-back-btn svg { stroke-width: 1.15; }
 .vna-page { padding: 6px 13px calc(var(--vn-safe) + 18px); font-family: var(--vn-font); font-weight: var(--float-weight, 400); }
@@ -590,7 +590,6 @@
 .vna-remove-bg-spinner { animation: vn-spin .85s linear infinite; }
 .vna-layout-controls { display: grid; gap: 9px; }
 .vna-layout-dialog .modal-footer { display: flex; gap: 8px; }
-.vna-layout-overlay .vna-layout-dialog .modal-footer .ui-btn { padding: 0 4px; }
 
 /* 減少動態效果：系統設定和 App 內的開關都認，直接顯示（轉圈保留，才知道還在跑） */
 .phone-shell[data-ui-motion="off"] :is(.vns-shell, .vnc-shell, .vn-shell, .vna-skin) :not(.vn-frame-voice-spin, .vna-remove-bg-spinner, .vnc-action-btn),

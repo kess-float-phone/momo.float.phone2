@@ -178,7 +178,7 @@
   }
   .moments-art :is(.feed-post-more-btn, .feed-like-summary-icon, .feed-like-summary-text, .feed-comment-author, .feed-comment-reply-target, .feed-post-photo-description, .feed-post-location, .feed-inline-translation-toggle) { opacity: 1; }
 
-  .phone-shell .moments-art.moments-art.page-shell > .page-header .page-title.page-title { font-size: calc(var(--type-title) * var(--app-text-scale, 1)); opacity: 1 !important; }
+  .phone-shell .moments-art.moments-art.page-shell > .page-header .page-title.page-title { font-size: calc(var(--text-page) * var(--app-text-scale, 1)); opacity: 1 !important; }
   .moments-art.has-cover:not(.is-scrolled) > .page-header .page-back-btn { background: none !important; }
   .moments-art :is(.feed-notif-banner, .feed-empty-state, .chat-load-more-button) { font-family: var(--sky-sans); font-weight: var(--float-weight, 400); }
   .moments-art .feed-empty-state { margin-inline: 14px; border: 1px solid var(--mo-rim); border-radius: 28px; background: var(--mo-glass); color: var(--mo-paper); font: var(--float-weight, 400) calc(var(--type-body) * var(--app-text-scale, 1))/1.5 var(--sky-serif); }
@@ -261,7 +261,7 @@
   .moments-notif-item .moments-notif-name { color: var(--mo-paper); font: var(--float-weight, 400) calc(var(--type-body) * var(--app-text-scale, 1))/1.4 var(--sky-serif); }
   .moments-notif-copy { font-family: var(--sky-sans); font-weight: var(--float-weight, 400); --c-text: var(--mo-text); --c-icon: var(--mo-text); }
   .moments-notif-copy > span { align-items: baseline; }
-  .moments-art .moments-notif .ui-btn { min-height: 44px; border-radius: 999px; }
+  .moments-art .moments-notif .ui-btn { border-radius: 999px; }
   /* 掛在 body 的彈窗拿不到 .phone-shell 的字型變數 */
   body > .moments-modal {
     --float-art-serif: "Float Art Digits", "Float Serif Light TC", "Float Serif TC", serif;

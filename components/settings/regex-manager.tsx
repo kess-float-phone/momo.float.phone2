@@ -666,7 +666,7 @@ export function RegexManager({ isActive = true }: { isActive?: boolean } = {}) {
                             <h2 className="settings-menu-section-title">規則（{activeGroup.rules?.length || 0}）</h2>
 
                             <button
-                                className="ui-btn ui-btn-outline w-full ts-13"
+                                className="ui-btn ui-btn-outline w-full"
                                 onClick={() => setGroupTestOpen(!groupTestOpen)}
                             >
                                 <Play size={14} fill="currentColor" /> {groupTestOpen ? "收起整組測試" : "整組測試"}
@@ -740,7 +740,7 @@ export function RegexManager({ isActive = true }: { isActive?: boolean } = {}) {
                                                 </div>
                                                 {/<[a-z][\s\S]*?>/i.test(groupOutput) && (
                                                     <button
-                                                        className="ui-btn ui-btn-outline self-end ts-13"
+                                                        className="ui-btn ui-btn-outline self-end"
                                                         onClick={() => setPreviewHtml(groupOutput)}
                                                     >
                                                         <Maximize2 size={14} /> 渲染預覽
@@ -1042,7 +1042,7 @@ export function RegexManager({ isActive = true }: { isActive?: boolean } = {}) {
                                                         </div>
 
                                                         <button
-                                                            className="ui-btn ui-btn-outline w-full mt-1 ts-13"
+                                                            className="ui-btn ui-btn-outline w-full mt-1"
                                                             onClick={() => {
                                                                 const opening = testingRuleId !== rule.id;
                                                                 setTestingRuleId(opening ? rule.id : null);
@@ -1082,7 +1082,7 @@ export function RegexManager({ isActive = true }: { isActive?: boolean } = {}) {
                                                                     )}
                                                                     {!error && matchCount > 0 && /<[a-z][\s\S]*?>/i.test(output) && (
                                                                         <button
-                                                                            className="ui-btn ui-btn-outline self-end ts-13"
+                                                                            className="ui-btn ui-btn-outline self-end"
                                                                             onClick={() => setPreviewHtml(output)}
                                                                         >
                                                                             <Maximize2 size={14} /> 渲染預覽

@@ -42,7 +42,7 @@ export function UnprovenRow({ characterId, onNotice, onChanged, refreshKey }: { 
                     <span className="menu-desc">{`有 ${items.length} 條寫到你的事，卻找不到你說過的話`}</span>
                 </div>
                 <div className="menu-right memory-digest-actions">
-                    <button className="ui-btn ui-btn-outline py-1 px-3 ts-12 mem-touch-btn" onClick={() => setOpen(true)}>查看</button>
+                    <button className="ui-btn ui-btn-small ui-btn-outline mem-touch-btn" onClick={() => setOpen(true)}>查看</button>
                 </div>
             </div>
             {open ? (

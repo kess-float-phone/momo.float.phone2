@@ -25,7 +25,7 @@ export function VectorBackfill() {
         return (
             <div className="mem-api-fill" role="status">
                 <span className="menu-desc">{run.total ? `已補 ${run.done}／${run.total} 條` : "準備中…"}</span>
-                <button type="button" className="settings-pill api-mini" disabled={stopping} onClick={() => { setStopping(true); stopVectorBackfill(); }}>{stopping ? "停止中…" : "停止"}</button>
+                <button type="button" className="settings-pill" disabled={stopping} onClick={() => { setStopping(true); stopVectorBackfill(); }}>{stopping ? "停止中…" : "停止"}</button>
             </div>
         );
     }
@@ -34,7 +34,7 @@ export function VectorBackfill() {
     return (
         <div className="mem-api-fill">
             <span className="menu-desc">{run.note ? `${run.note}，還差 ${count.missing} 條。再按一次接著補` : `還有 ${count.missing} 條舊記憶沒有向量`}</span>
-            <button type="button" className="settings-pill api-mini" onClick={() => void runVectorBackfill()}>補上向量</button>
+            <button type="button" className="settings-pill" onClick={() => void runVectorBackfill()}>補上向量</button>
         </div>
     );
 }

@@ -60,7 +60,7 @@ export function ReviseRow({
                     <span className="menu-desc">{records.some(record => record.from?.kind === "cognition" && record.from.why) ? `收回、改過訊息或整理之後，有 ${records.length} 條記憶改了，可以復原` : `妳收回或改過訊息之後，有 ${records.length} 條記憶跟著改了，可以復原`}</span>
                 </div>
                 <div className="menu-right memory-digest-actions">
-                    <button className="ui-btn ui-btn-outline py-1 px-3 ts-12 mem-touch-btn" onClick={() => setOpen(true)}>查看</button>
+                    <button className="ui-btn ui-btn-small ui-btn-outline mem-touch-btn" onClick={() => setOpen(true)}>查看</button>
                 </div>
             </div>
             {open ? (

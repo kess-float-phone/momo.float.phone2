@@ -46,14 +46,14 @@
   color: var(--sd-title);
   text-shadow: none;
 
-  .modal-title { font: var(--float-weight, 400) calc(17px * var(--app-text-scale, 1))/1.4 var(--float-art-serif-regular); letter-spacing: .04em; color: var(--sd-title); overflow-wrap: anywhere; }
-  .modal-body :is(p, small, .batch-choices, .batch-apply-all, .batch-results), .modal-body { font-family: var(--float-art-sans-light); font-size: calc(13px * var(--app-text-scale, 1)); line-height: 1.6; color: var(--sd-text); }
+  .modal-title { font: var(--float-weight, 400) calc(var(--text-dialog) * var(--app-text-scale, 1))/var(--text-dialog-line) var(--float-art-serif-regular); color: var(--sd-title); overflow-wrap: anywhere; }
+  .modal-body :is(p, small, .batch-choices, .batch-apply-all, .batch-results), .modal-body { font-family: var(--float-art-sans-light); font-size: calc(var(--text-hint) * var(--app-text-scale, 1)); line-height: var(--text-hint-line); color: var(--sd-text); }
   .modal-body:not(.batch-body) p { text-wrap: pretty; }
   .batch-choices li > span:first-child { color: var(--sd-title); }
 
   .modal-footer .ui-btn {
-    min-height: 44px; padding-inline: 8px; border: 1px solid var(--sd-edge); border-radius: 99px; background: transparent; box-shadow: none; color: var(--sd-title);
-    font: var(--float-weight, 400) calc(13.1px * var(--app-text-scale, 1))/1.5 var(--float-art-serif-regular); letter-spacing: .05em;
+    padding-inline: 8px; border: 1px solid var(--sd-edge); border-radius: 99px; background: transparent; box-shadow: none; color: var(--sd-title);
+    font: var(--float-weight, 400) calc(var(--text-button) * var(--app-text-scale, 1))/var(--text-button-line) var(--float-art-serif-regular);
   }
   .modal-footer .ui-btn:is(.ui-btn-primary, .ui-btn-action, .ui-btn-success) { border-color: var(--sd-fill-edge); background: var(--sd-fill); }
   .modal-footer .ui-btn-danger { border-color: var(--sd-danger-edge); color: var(--sd-danger); }

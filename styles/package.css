@@ -126,8 +126,8 @@
 .package-app-shell .page-header-content { grid-template-columns: 88px 1fr 88px; padding-inline: 6px; }
 .package-app-shell .page-header-right { min-width: 0; }
 .phone-shell .package-app-shell.package-app-shell .page-shell > .page-header .page-title.page-title {
-  font: var(--float-weight, 400) calc(15.8px * var(--app-text-scale, 1))/1.35 var(--pkg-serif);
-  letter-spacing: .02em;
+  font: var(--float-weight, 400) calc(var(--text-page) * var(--app-text-scale, 1))/var(--text-page-line) var(--pkg-serif);
+  letter-spacing: var(--text-page-track); text-indent: var(--text-page-track);
   color: var(--pkg-ink);
   white-space: nowrap;
 }

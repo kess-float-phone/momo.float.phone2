@@ -798,10 +798,9 @@
 
 .cp-desktop-settings-edit-prompt.ui-btn {
   width: 100%;
-  min-height: 42px;
-  padding: 11px 16px;
+  min-height: var(--btn-large); padding: 11px 16px;
   border-radius: 12px;
-  font-size: calc(var(--type-help) * var(--app-text-scale, 1));
+  font-size: calc(var(--text-button) * var(--app-text-scale, 1));
   font-weight: var(--float-weight, 400);
 }
 
@@ -17894,7 +17893,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 
 .cp-sync-error-header .modal-title {
   text-align: center;
-  font-size: calc(var(--type-body) * var(--app-text-scale, 1));
+  font-size: calc(var(--text-dialog) * var(--app-text-scale, 1));
   line-height: 1.55;
 }
 

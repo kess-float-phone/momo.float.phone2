@@ -432,7 +432,7 @@ export function ApiSettings() {
                     <span className="menu-desc max-w-[240px]">
                         設定 API 金鑰和模型以連線到 AI 服務。
                     </span>
-                    <button onClick={addConfig} className="ui-btn ui-btn-primary rounded-[20px] mt-2">
+                    <button onClick={addConfig} className="ui-btn ui-btn-primary mt-2">
                         <Plus size={16} /> 新增設定
                     </button>
                 </div>

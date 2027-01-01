@@ -3370,7 +3370,7 @@ textarea.xhs-profile-edit-pill.xhs-profile-edit-bio {
   background: transparent;
   box-shadow: none;
   color: var(--c-text-title);
-  font: 400 var(--art-body)/1.4 var(--float-art-serif-regular);
+  font: 400 calc(var(--text-button) * var(--app-text-scale, 1))/1.4 var(--float-art-serif-regular);
 }
 .phone-shell .xhs-app :is(.xhs-confirm-actions .xhs-confirm-delete-btn,.xhs-profile-edit-footer-save,.xhs-publish-submit-btn,.xhs-placeholder-actions button:first-child,.cp-sync-error-body .ui-btn-primary) {
   color: var(--xhs-heart);

@@ -52,8 +52,8 @@ html:root:root:root:root .chat-room-wrapper[data-room-art] {
   & .room-sheet :is(.modal-dialog > .ts-15, .modal-dialog > .ts-16, .modal-title, .room-sheet-money-head > .ts-16, .room-sheet-panel .ts-16) {
     color: var(--sheet-ink);
     font-family: var(--float-art-serif);
-    font-size: calc(var(--type-title) * var(--app-text-scale, 1));
-    font-weight: 400;
+    font-size: calc(var(--text-dialog) * var(--app-text-scale, 1));
+    font-weight: var(--float-weight, 400);
     letter-spacing: .05em;
   }
   & .room-sheet :is(.menu-label, .modal-body, .modal-body p, .font-medium, .font-semibold, .ts-11) { color: var(--sheet-ink); font-family: inherit; font-weight: inherit; }
@@ -79,15 +79,14 @@ html:root:root:root:root .chat-room-wrapper[data-room-art] {
 
   /* 按鈕：取消最淡，送出亮一點；還不能送的退淡 */
   & .room-sheet :is(.ui-btn, .room-sheet-back, .room-sheet-go) {
-    min-height: 44px;
-    border: 0 !important;
+    min-height: var(--btn-large); border: 0 !important;
     border-radius: 999px;
     background: var(--sheet-back) !important;
     box-shadow: inset 0 0 0 .7px var(--sheet-line) !important;
     color: var(--sheet-ink) !important;
     font-family: var(--float-art-serif);
-    font-size: calc(var(--type-body) * var(--app-text-scale, 1));
-    font-weight: 400;
+    font-size: calc(var(--text-button) * var(--app-text-scale, 1));
+    font-weight: var(--float-weight, 400);
     letter-spacing: .05em;
     text-shadow: inherit;
   }
@@ -201,7 +200,7 @@ html:root:root:root:root .mascot-chat-session.chat-room-wrapper[data-room-art] {
 
 /* 標題跟私聊同一個細明體；沒放頭像時是淡玻璃圓 */
 html:root:root:root:root .mascot-chat-session.chat-room-wrapper[data-room-art] {
-  & > .page-header .page-title { font-family: var(--float-art-serif); font-size: calc(20px * var(--app-text-scale, 1)); font-weight: 400; letter-spacing: .04em; }
+  & > .page-header .page-title { font-family: var(--float-art-serif); font-size: calc(var(--text-page) * var(--app-text-scale, 1)); font-weight: var(--float-weight, 400); letter-spacing: var(--text-page-track); text-indent: var(--text-page-track); }
   & [data-role="user"] > div.chat-msg-avatar:where([data-blank]) { border: 1px solid rgb(255 255 255 / 40%); background: rgb(255 255 255 / 26%); & svg { stroke: var(--room-title); stroke-width: 1.5; } }
 }
 /* 主人格提示詞：上面沒有說明文字，輸入框一樣從雲海開始，整段都是白字 */
@@ -228,7 +227,7 @@ html:root:root:root:root .chat-room-wrapper[data-room-art] .room-sheet {
 
   /* 編輯：往下放一點，要打的字整段落在雲海上；鍵盤打開時照原本置中 */
   & .room-sheet-edit { gap: 14px; padding: 20px 18px 18px; }
-  & .room-sheet-edit .menu-label { font-family: var(--float-art-serif); font-size: calc(var(--type-title) * var(--app-text-scale, 1)); letter-spacing: .05em; }
+  & .room-sheet-edit .menu-label { font-family: var(--float-art-serif); font-size: calc(var(--text-row) * var(--app-text-scale, 1)); letter-spacing: var(--text-row-track); }
   & .room-sheet-edit .ui-btn { min-width: 88px; }
 
   /* 紅包、轉帳、代付：同一塊玻璃，顏色留在圖示和幣別 */

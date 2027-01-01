@@ -64,7 +64,7 @@
 :where([data-float-theme="dark"][data-float-dark="app"]) .ledger-budget-value[data-unset="0"] { color: #fff; }
 .ledger-page > .page-header { --c-text-title: var(--ledger-title-ink); }
 /* 重複一次 .ledger-page：共用的標題規則（atelier-type.css，管 .page-title 和 h1～h3）權重是五級，少一級就會被換回舊字型 */
-.phone-shell .ledger-page.ledger-page.page-shell > .page-header .page-title { font: var(--float-weight, 400) calc(var(--type-title) * var(--app-text-scale, 1))/1.35 var(--ledger-sky-font); letter-spacing: .075em; -webkit-text-stroke: calc(.09px * var(--ledger-sky-stroke)) currentColor; }
+.phone-shell .ledger-page.ledger-page.page-shell > .page-header .page-title { font: var(--float-weight, 400) calc(var(--text-page) * var(--app-text-scale, 1))/var(--text-page-line) var(--ledger-sky-font); letter-spacing: .075em; text-indent: .075em; -webkit-text-stroke: calc(.09px * var(--ledger-sky-stroke)) currentColor; }
 .ledger-page svg.lucide { stroke-width: 1.2; }
 /* 這張底圖是從設計圖取的（上下各加長一段）。地平線釘在「花出去／還剩」下面，不管螢幕多高、多寬、狀態列多高，
    雲、飛機和圓環的相對位置都跟圖一樣；多出來的高度全在最下面 */

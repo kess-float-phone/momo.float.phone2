@@ -2383,7 +2383,7 @@
 .diary-app .page-shell > .page-body { margin-top: var(--dy-head); padding-top: 0; background: none; color: var(--dy-ink); }
 .diary-app .page-header .page-back-btn { margin-left: -1px; }
 .diary-app .page-header .page-back-btn svg { width: 32px; height: 32px; stroke-width: 1.1; }
-.phone-shell:not([data-app="dwelling"]) .diary-app .page-header .page-title { font-size: calc(var(--type-title) * var(--app-text-scale, 1)); font-family: var(--dy-serif-ink); font-weight: var(--float-weight, 400); }
+.phone-shell:not([data-app="dwelling"]) .diary-app .page-header .page-title { font-size: calc(var(--text-page) * var(--app-text-scale, 1)); font-family: var(--dy-serif-ink); font-weight: var(--float-weight, 400); }
 .diary-head-actions { display: flex; margin-block: -2px; }
 .diary-head-actions button { width: 44px; height: 44px; display: grid; place-items: center; background: none; color: inherit; cursor: pointer; }
 .diary-font-upload-mark { font: 300 calc(var(--type-body) * var(--app-text-scale, 1))/1 var(--app-font-family); }

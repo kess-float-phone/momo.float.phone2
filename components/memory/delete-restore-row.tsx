@@ -58,7 +58,7 @@ export function DeleteRestoreRow({
                 </div>
                 {record ? (
                     <div className="menu-right memory-digest-actions">
-                        <button className="ui-btn ui-btn-outline py-1 px-3 ts-12 mem-touch-btn" disabled={busy} onClick={() => setConfirm(true)}>
+                        <button className="ui-btn ui-btn-small ui-btn-outline mem-touch-btn" disabled={busy} onClick={() => setConfirm(true)}>
                             <RotateCcw size={12} className="mr-1" />{busy ? "處理中..." : "復原"}
                         </button>
                     </div>

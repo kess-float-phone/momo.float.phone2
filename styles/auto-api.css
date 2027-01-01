@@ -21,18 +21,17 @@
 .auto-api-limit { margin: 0; padding-bottom: 8px; color: var(--c-text); font-size: calc(var(--type-note) * var(--app-text-scale, 1)); }
 /* 缺設定的那一行：小按鈕在右邊，按得到的範圍往外補 */
 .auto-api-lack { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.phone-shell[data-home-glass] .settings-inner .auto-api-lack .ui-btn { position: relative; flex: none; width: auto; min-height: 26px; padding: 2px 11px; font-size: calc(var(--type-note) * var(--app-text-scale, 1)); }
-.auto-api-lack .ui-btn::after { content: ""; position: absolute; inset: -9px 0; }
+.phone-shell[data-home-glass] .settings-inner .auto-api-lack .ui-btn { flex: none; width: auto; }
 .auto-api-go { width: 100%; padding: 0; border: 0; background: none; font-family: inherit; text-align: left; cursor: pointer; }
 .auto-api-go svg { flex: none; opacity: .5; }
 /* 原本那一頁的設定直接放進來：對齊其他項目，不再包一張卡、不重複圖示，字和行距跟這一頁一樣 */
 .phone-shell[data-home-glass] .auto-api-embed :is(.settings-section, .menu-group) { margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 .phone-shell[data-home-glass] .settings-inner .auto-api-embed .menu-item { min-height: 44px; padding: 5px 0; gap: 10px; --row-text: 0px; }
 .phone-shell .auto-api-embed .chat-info-icon { display: none; }
-.phone-shell[data-home-glass] .settings-inner .auto-api-embed .menu-label-group > .menu-label { font: var(--float-weight, 400) calc(var(--type-body) * var(--app-text-scale, 1))/1.4 var(--float-art-sans-light); letter-spacing: normal; }
+.phone-shell[data-home-glass] .settings-inner .auto-api-embed .menu-label-group > .menu-label { font: var(--float-weight, 400) calc(var(--text-row) * var(--app-text-scale, 1))/var(--text-row-line) var(--float-art-sans-light); letter-spacing: var(--text-row-track); }
 .phone-shell[data-home-glass] .auto-api-embed .settings-menu-section-title { margin: 0; padding: 10px 0 2px; border: 0; }
 .phone-shell[data-home-glass] .auto-api-embed .settings-menu-section-title::after { content: none; }
-.phone-shell .auto-api-embed .menu-group-desc { margin: 0 !important; padding: 2px 0 6px; font-size: calc(var(--type-help) * var(--app-text-scale, 1)); }
+.phone-shell .auto-api-embed .menu-group-desc { margin: 0 !important; padding: 2px 0 6px; font-size: calc(var(--text-hint) * var(--app-text-scale, 1)); }
 .phone-shell[data-home-glass] .settings-inner .auto-api-embed .profile-slider-item { gap: 2px; padding: 8px 0; }
 .auto-api-embed .profile-settings-slider { width: 100%; margin-left: 0; }
 .auto-api-embed .menu-right { flex: 0 1 auto; min-width: 0; }
@@ -44,8 +43,7 @@
 .phone-shell .auto-api-embed .menu-right .num-field { text-align: right; }
 .phone-shell[data-home-glass] .settings-inner .auto-api-embed .menu-item:has(select) { gap: 4px; padding-block: 0; }
 /* 小按鈕：跟設定首頁列上的同一個大小，按得到的範圍往外補 */
-.phone-shell[data-home-glass] .auto-api-embed .ui-btn { position: relative; width: auto; min-height: 32px; padding: 4px 14px; align-self: flex-end; font-size: calc(var(--type-note) * var(--app-text-scale, 1)); }
-.auto-api-embed .ui-btn::after { content: ""; position: absolute; inset: -6px 0; }
+.phone-shell[data-home-glass] .auto-api-embed .ui-btn { width: auto; align-self: flex-end; }
 /* 時段、次數是上面那位的，收緊、中間不畫線 */
 .random-visit-fields { padding-bottom: 8px; }
 .random-visit-fields .auto-api-line { min-height: 36px; font-size: calc(var(--type-help) * var(--app-text-scale, 1)); box-shadow: none; }
@@ -62,7 +60,6 @@
 .all-days { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 12px; width: 100%; font-size: calc(var(--type-help) * var(--app-text-scale, 1)); }
 .all-days-edit { display: flex; flex: 1 0 100%; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px 12px; }
 .all-days-hint { flex: 1 0 100%; font-size: calc(var(--type-note) * var(--app-text-scale, 1)); }
-.phone-shell .all-days .all-days-btn:not(#_) { position: relative; flex: none; width: auto; min-height: 26px; padding: 2px 12px; border-radius: 999px; font-size: calc(var(--type-help) * var(--app-text-scale, 1)); letter-spacing: .03em; text-indent: .03em; line-height: 1.4; }
-.all-days-btn::after { content: ""; position: absolute; inset: -9px 0; }
+.all-days .all-days-btn { flex: none; width: auto; }
 .all-days-btn:disabled { opacity: .45; }
 .auto-api-foot { padding-top: 8px; }

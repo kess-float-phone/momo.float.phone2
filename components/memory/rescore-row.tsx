@@ -75,12 +75,12 @@ export function RescoreRow({
                 </div>
                 <div className="menu-right memory-digest-actions">
                     {canUndo ? (
-                        <button className="ui-btn ui-btn-outline py-1 px-3 ts-12 mem-touch-btn" disabled={busy} onClick={() => setConfirm("undo")}>
+                        <button className="ui-btn ui-btn-small ui-btn-outline mem-touch-btn" disabled={busy} onClick={() => setConfirm("undo")}>
                             <RotateCcw size={12} className="mr-1" />復原
                         </button>
                     ) : null}
                     {count ? (
-                        <button className="ui-btn ui-btn-outline py-1 px-3 ts-12 mem-touch-btn mem-rescore-btn" disabled={busy} onClick={() => setConfirm("run")}>
+                        <button className="ui-btn ui-btn-small ui-btn-outline mem-touch-btn mem-rescore-btn" disabled={busy} onClick={() => setConfirm("run")}>
                             <Scale size={12} className="mr-1" />{busy ? "處理中..." : "評分"}
                         </button>
                     ) : null}

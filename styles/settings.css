@@ -43,30 +43,13 @@
       color-mix(in srgb, var(--ui-iris) 5%, transparent));
 }
 
-/* ── 膠囊按鈕（右上角的新增、匯入，內頁的匯出、刪除）：外觀 38px，點按範圍 44px ── */
+/* ── 膠囊按鈕（右上角的新增、匯入，內頁的匯出、刪除）：大小跟 .ui-btn-small 同一條，在 components.css ── */
 .settings-pill {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  min-height: 38px;
-  padding: 0 14px;
   border: 1px solid var(--ui-hairline);
   border-radius: 999px;
   background: var(--c-panel);
   color: var(--c-text-title);
-  font-size: calc(var(--type-help) * var(--app-text-scale, 1));
-  font-weight: var(--float-weight, 400);
   white-space: nowrap;
-  cursor: pointer;
-  transition: transform 180ms var(--ease-default);
-}
-
-.settings-pill::after {
-  content: "";
-  position: absolute;
-  inset: -4px 0;
 }
 
 .settings-pill.is-primary {
@@ -106,8 +89,8 @@
 
 .settings-inner .settings-menu-section-title {
   margin: 0 4px;
-  font-size: calc(var(--type-help) * var(--app-text-scale, 1));
-  letter-spacing: 0.02em;
+  font-size: calc(var(--text-section) * var(--app-text-scale, 1));
+  letter-spacing: var(--text-section-track);
   text-transform: none;
   color: var(--c-text);
 }
@@ -153,8 +136,8 @@
 }
 
 .settings-inner .menu-item .menu-desc {
-  font-size: calc(var(--type-help) * var(--app-text-scale, 1));
-  font-weight: 400;
+  font-size: calc(var(--text-hint) * var(--app-text-scale, 1));
+  font-weight: var(--float-weight, 400);
 }
 
 .settings-inner .binding-card-copy {
@@ -250,11 +233,11 @@
 .phone-shell[data-app="resources"] .mem-entry-clear-btn { background: transparent; color: var(--c-text); }
 .phone-shell[data-app="theme"] .is-frame .ac-image { --c-desktop-icon: var(--c-icon-active); --glyph-sky: var(--c-icon-active); --glyph-apricot: var(--c-icon-active); }
 .phone-shell[data-app="theme"] .is-label { font-size: calc(var(--type-note) * var(--app-text-scale, 1)); }
-.phone-shell .data-management-menu :is(.data-chip-label,.menu-desc,small,p), .phone-shell[data-app="resources"] .mem-picker-footer span { font-size: calc(var(--type-note) * var(--app-text-scale, 1)); }
+.phone-shell .data-management-menu :is(.data-chip-label,small,p:not(.menu-desc)), .phone-shell[data-app="resources"] .mem-picker-footer span { font-size: calc(var(--type-note) * var(--app-text-scale, 1)); }
 .phone-shell[data-app="resources"] :is(.ui-status-tag,.mem-tl-card-count,.mem-tl-card-ex,.mem-picker-tear-line span,.mem-picker-divider span,.mem-picker-hint,.mem-entry-add-btn,.mem-entry-clear-btn),
 .phone-shell[data-app="theme"] .is-empty-hint,
 .phone-shell .data-management-menu .data-pie-center small {
-  font-size: calc(var(--type-note) * var(--app-text-scale, 1));
+  font-size: calc(var(--text-tag) * var(--app-text-scale, 1));
   color: var(--c-text);
 }
 .phone-shell[data-app="resources"] .mem-entry-add-btn { color: var(--c-on-active); }

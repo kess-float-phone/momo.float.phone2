@@ -65,7 +65,7 @@ export function AutoApiPage({ opened = null, onOpened, onOpenPush, onOpenVoice }
         // 開著的都缺：寫一次就好；只有幾位缺才寫在他那一行
         const inUse = people.filter(person => person.value > 0), lacking = feature.lacks ? (inUse.length ? inUse : people).filter(person => feature.lacks!.of(person.id)) : [];
         const allLack = lacking.length > 0 && lacking.length === (inUse.length || people.length);
-        const lackLine = feature.lacks && lacking.length > 0 && <p className="auto-api-limit auto-api-lack">{feature.lacks.text}{onOpenVoice && <button type="button" className="ui-btn" onClick={onOpenVoice}>{feature.lacks.action}</button>}</p>;
+        const lackLine = feature.lacks && lacking.length > 0 && <p className="auto-api-limit auto-api-lack">{feature.lacks.text}{onOpenVoice && <button type="button" className="ui-btn ui-btn-small" onClick={onOpenVoice}>{feature.lacks.action}</button>}</p>;
         const detail = people.length > 0 || feature.number || feature.body || feature.go;
         return (
             <div key={feature.id} className="auto-api-item" data-off={paused || !feature.on ? "" : undefined}>

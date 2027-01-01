@@ -60,7 +60,7 @@ export function SkippedRow({
                 <span className="menu-desc">{`有 ${spans.length} 小段（共 ${total} 則）試了幾次都沒成功，先略過；最早是 ${from.getMonth() + 1}/${from.getDate()}`}</span>
             </div>
             <div className="menu-right memory-digest-actions">
-                <button className="ui-btn ui-btn-outline py-1 px-3 ts-12 mem-touch-btn" disabled={busy} onClick={() => void run()}>
+                <button className="ui-btn ui-btn-small ui-btn-outline mem-touch-btn" disabled={busy} onClick={() => void run()}>
                     {busy ? "整理中…" : "再整理"}
                 </button>
             </div>

@@ -322,9 +322,9 @@
 
 .shop-store .modal-overlay { background: var(--shop-scrim); -webkit-backdrop-filter: none; backdrop-filter: none; }
 .shop-store .modal-dialog { border-radius: 18px; background: var(--shop-panel); color: var(--shop-ink); box-shadow: 0 0 0 .67px var(--shop-edge), var(--shop-shadow); }
-.shop-store .modal-title { font: var(--shop-weight) calc(var(--type-title) * var(--app-text-scale, 1))/1.4 var(--shop-serif); letter-spacing: .03em; color: var(--shop-ink); }
+.shop-store .modal-title { font: var(--shop-weight) calc(var(--text-dialog) * var(--app-text-scale, 1))/1.4 var(--shop-serif); letter-spacing: .03em; color: var(--shop-ink); }
 .shop-store .modal-body p { font: var(--shop-weight) calc(var(--type-help) * var(--app-text-scale, 1))/1.8 var(--shop-serif); color: var(--shop-muted); }
-.shop-store .modal-footer .ui-btn { min-height: 44px; border-radius: 10px; border: 0; box-shadow: inset 0 0 0 .45px var(--shop-field-edge); background: transparent; color: var(--shop-ink); font: var(--shop-weight) calc(var(--type-help) * var(--app-text-scale, 1)) var(--shop-serif); }
+.shop-store .modal-footer .ui-btn { border-radius: 10px; border: 0; box-shadow: inset 0 0 0 .45px var(--shop-field-edge); background: transparent; color: var(--shop-ink); font: var(--shop-weight) calc(var(--text-button) * var(--app-text-scale, 1)) var(--shop-serif); }
 .shop-store .modal-footer .ui-btn:not(.ui-btn-ghost) { background: var(--shop-fill); }
 .shop-store .modal-footer .ui-btn.ui-btn-danger:not(.ui-btn-ghost) { background: transparent; box-shadow: inset 0 0 0 .6px var(--shop-danger); color: var(--shop-danger); }
 
@@ -332,7 +332,7 @@
 .shop-store .cp-sync-error-dialog .modal-title { text-wrap: balance; }
 .shop-store .cp-sync-error-dialog .cp-sync-error-close { color: var(--shop-ink); }
 .shop-store .cp-sync-error-dialog .cp-sync-error-close svg { stroke-width: 1.3; }
-.shop-store .cp-sync-error-dialog .modal-body .ui-btn { min-height: 44px; border-radius: 10px; border: 0; box-shadow: inset 0 0 0 .45px var(--shop-field-edge); background: var(--shop-fill); color: var(--shop-ink); font: var(--shop-weight) calc(var(--type-help) * var(--app-text-scale, 1)) var(--shop-serif); letter-spacing: .04em; }
+.shop-store .cp-sync-error-dialog .modal-body .ui-btn { min-height: var(--btn-large); border-radius: 10px; border: 0; box-shadow: inset 0 0 0 .45px var(--shop-field-edge); background: var(--shop-fill); color: var(--shop-ink); font: var(--shop-weight) calc(var(--text-button) * var(--app-text-scale, 1)) var(--shop-serif); letter-spacing: .04em; }
 .shop-store .cp-sync-error-dialog .cp-sync-error-raw { border: .67px solid var(--shop-edge); border-radius: 10px; background: transparent; color: var(--shop-muted); }
 .shop-store .cp-sync-error-dialog .cp-sync-error-raw pre { color: var(--shop-muted); font: var(--shop-weight) calc(var(--type-note) * var(--app-text-scale, 1))/1.65 var(--shop-sans); }
 

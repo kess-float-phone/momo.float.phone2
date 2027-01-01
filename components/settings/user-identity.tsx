@@ -121,7 +121,7 @@ export function UserIdentitySettings() {
                     <span className="menu-desc max-w-[240px]">
                         在這裡管理你的身份資訊，讓角色更了解你。
                     </span>
-                    <button onClick={addIdentity} className="ui-btn ui-btn-primary rounded-[20px] mt-2">
+                    <button onClick={addIdentity} className="ui-btn ui-btn-primary mt-2">
                         <Plus size={16} /> 新增身份
                     </button>
                 </div>

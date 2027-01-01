@@ -678,7 +678,7 @@ export function ImageGenerationSettings() {
                                     <button
                                         type="button"
                                         onClick={addPreset}
-                                        className="ui-btn ui-btn-soft-action min-h-11 !px-3 !py-2 text-xs flex items-center gap-1"
+                                        className="ui-btn ui-btn-small ui-btn-soft-action"
                                         title="複製目前為新預設"
                                     >
                                         <Plus size={14} />
@@ -688,7 +688,7 @@ export function ImageGenerationSettings() {
                                         <button
                                             type="button"
                                             onClick={() => setPendingDeletePresetId(naiSettings.activePresetId)}
-                                            className="ui-btn ui-btn-danger min-h-11 !px-3 !py-2 text-xs flex items-center gap-1"
+                                            className="ui-btn ui-btn-small ui-btn-danger"
                                             title="刪除目前選中的預設"
                                         >
                                             <Trash2 size={14} />
@@ -757,7 +757,7 @@ export function ImageGenerationSettings() {
                                     type="button"
                                     onClick={fetchNaiModels}
                                     disabled={isFetchingNaiModels}
-                                    className="ui-btn ui-btn-soft-action min-h-11 shrink-0"
+                                    className="ui-btn ui-btn-soft-action shrink-0"
                                 >
                                     <RefreshCw size={16} className={isFetchingNaiModels ? "animate-spin" : ""} />
                                     {isFetchingNaiModels ? "驗證中" : "驗證 Token"}
@@ -881,8 +881,8 @@ export function ImageGenerationSettings() {
                             <div className="flex flex-col items-stretch gap-2 sm:flex-row sm:items-center sm:justify-between">
                                 <label className="menu-label text-sm">OpenAI API 設定預設</label>
                                 <div className="grid grid-cols-2 gap-2 sm:flex">
-                                    <button type="button" onClick={addOpenAiPreset} className="ui-btn ui-btn-soft-action min-h-11 !px-3 !py-2 text-xs flex items-center gap-1"><Plus size={14} />新增預設</button>
-                                    {openaiPresets.length > 1 && <button type="button" onClick={() => setPendingDeleteOpenAiPresetId(activeOpenAiPresetId)} className="ui-btn ui-btn-danger min-h-11 !px-3 !py-2 text-xs flex items-center gap-1"><Trash2 size={14} />刪除預設</button>}
+                                    <button type="button" onClick={addOpenAiPreset} className="ui-btn ui-btn-small ui-btn-soft-action"><Plus size={14} />新增預設</button>
+                                    {openaiPresets.length > 1 && <button type="button" onClick={() => setPendingDeleteOpenAiPresetId(activeOpenAiPresetId)} className="ui-btn ui-btn-small ui-btn-danger"><Trash2 size={14} />刪除預設</button>}
                                 </div>
                             </div>
                             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">

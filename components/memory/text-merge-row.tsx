@@ -59,7 +59,7 @@ export function TextMergeRow({
                 </div>
                 {records.length ? (
                     <div className="menu-right memory-digest-actions">
-                        <button className="ui-btn ui-btn-outline py-1 px-3 ts-12 mem-touch-btn" onClick={() => setOpen(true)}>查看</button>
+                        <button className="ui-btn ui-btn-small ui-btn-outline mem-touch-btn" onClick={() => setOpen(true)}>查看</button>
                     </div>
                 ) : null}
             </div>

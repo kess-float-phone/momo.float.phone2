@@ -31,7 +31,7 @@ body:has(.phone-shell:is([data-custom-font], [data-font-weight="700"])) .chat-in
 /* ── 整頁：天空固定，內容從標題列下面開始捲 ── */
 .chat-info-root .chat-info-sky .page-shell { position: absolute; inset: 0; }
 .chat-info-root .chat-info-sky .page-shell > .page-header { background: var(--info-bar, transparent) !important; border: 0; box-shadow: none; }
-.chat-info-root .chat-info-sky .page-header .page-title.page-title { font-family: var(--float-art-serif); font-size: calc(var(--type-title) * var(--app-text-scale, 1)); font-weight: 400; letter-spacing: .06em; }
+.chat-info-root .chat-info-sky .page-header .page-title.page-title { font-family: var(--float-art-serif); font-size: calc(var(--text-page) * var(--app-text-scale, 1)); font-weight: var(--float-weight, 400); letter-spacing: var(--text-page-track); text-indent: var(--text-page-track); }
 .chat-info-root .chat-info-sky .page-shell > .page-body {
   position: static;
   margin-top: calc(var(--sky-head) - 10px);
@@ -54,12 +54,12 @@ body:has(.phone-shell:is([data-custom-font], [data-font-weight="700"])) .chat-in
 .chat-info-root .chat-info-sky .chat-info-menu { padding-inline: 14px; }
 .chat-info-root .chat-info-sky .chat-info-menu .menu-item { padding: 15px 18px; }
 .chat-info-root .chat-info-sky .chat-info-menu .menu-item:not(:last-child)::after { left: 18px; right: 18px; background: var(--sky-line); }
-.chat-info-root .chat-info-sky .chat-info-menu .menu-label-group > .menu-label { font-weight: var(--float-weight, 400); font-size: calc(var(--type-body) * var(--app-text-scale, 1)); letter-spacing: .02em; }
-.chat-info-root .chat-info-sky .chat-info-menu :is(.menu-desc, .menu-group-desc, .menu-group-title, .menu-item .ui-btn, .menu-right > .ts-12, .chat-sound-mode button) { font-size: calc(var(--type-help) * var(--app-text-scale, 1)); }
+.chat-info-root .chat-info-sky .chat-info-menu .menu-label-group > .menu-label { font-weight: var(--float-weight, 400); font-size: calc(var(--text-row) * var(--app-text-scale, 1)); letter-spacing: var(--text-row-track); }
+.chat-info-root .chat-info-sky .chat-info-menu :is(.menu-desc, .menu-group-desc, .menu-right > .ts-12) { font-size: calc(var(--text-hint) * var(--app-text-scale, 1)); }
 /* 說明換行時兩行分勻，不剩一個字在最後一行 */
 .chat-info-root .chat-info-sky .chat-info-menu :is(.menu-label, .menu-desc, .menu-group-desc) { text-wrap: balance; }
-/* 三段選擇鈕和提示音那幾列很窄：用註解那一級，說明才不會折成一字一行、剩「開）」 */
-.chat-info-root .chat-info-sky .chat-info-menu :is(.chat-sound-mode button, .chat-sound-block .menu-desc) { font-size: calc(var(--type-note) * var(--app-text-scale, 1)); }
+/* 三段選擇鈕那幾列很窄：用標籤那一級 */
+.chat-info-root .chat-info-sky .chat-info-menu .chat-sound-mode button { font-size: calc(var(--text-tag) * var(--app-text-scale, 1)); }
 .chat-info-root .chat-info-sky .chat-info-icon { border: .6px solid rgb(255 255 255 / 30%); background: rgb(255 255 255 / 10%) !important; color: var(--sky-paper) !important; }
 .chat-info-root .chat-info-sky .chat-info-icon svg { color: var(--icon-paint, var(--sky-paper)) !important; stroke-width: 1.35; }
 .chat-info-root .chat-info-sky .chat-info-icon[style*="--c-danger"] { --icon-paint: var(--c-danger); }
@@ -72,8 +72,7 @@ body:has(.phone-shell:is([data-custom-font], [data-font-weight="700"])) .chat-in
 .chat-info-root .chat-info-sky :is(.ui-input, .ui-textarea, textarea, select) { border: 1px solid var(--c-input-border); background-color: var(--c-input) !important; color: var(--sky-paper); font-family: var(--sky-sans); font-weight: var(--float-weight, 400); }
 .chat-info-root .chat-info-sky .menu-item :is(select, input).ui-input { min-height: 36px; border-radius: 999px; padding-inline: 14px; }
 .chat-info-root .chat-info-sky select option { background: #38425c; color: #fff; }
-.chat-info-root .chat-info-sky .menu-item .ui-btn { min-height: 38px; padding-inline: 16px; box-shadow: inset 0 0 0 .6px var(--sky-btn-edge, var(--sky-rim)); }
-.chat-info-root .chat-info-sky .menu-item .ui-btn.p-0 { padding: 0; }
+.chat-info-root .chat-info-sky .menu-item .ui-btn { box-shadow: inset 0 0 0 .6px var(--sky-btn-edge, var(--sky-rim)); }
 /* 一排選一個：選中有橘點和亮字，沒選的淡 */
 .chat-info-root .chat-info-sky .chat-sound-mode { border: .6px solid var(--sky-rim); background: rgb(255 255 255 / 7%); }
 .chat-info-root .chat-info-sky :is(.chat-sound-mode button, .screen-fx-tabs button) { color: var(--sky-muted); font-family: var(--sky-sans); font-weight: var(--float-weight, 400); opacity: .78; }
@@ -113,7 +112,6 @@ body:has(.phone-shell:is([data-custom-font], [data-font-weight="700"])) .chat-in
 .chat-info-root .chat-info-sky .screen-fx-tabs { border: .6px solid var(--sky-rim); background: rgb(255 255 255 / 7%); }
 
 .chat-info-root .chat-info-sky .modal-overlay .ui-btn { box-shadow: inset 0 0 0 .6px var(--sky-rim); }
-.chat-info-root .chat-info-sky .modal-footer .ui-btn { padding-inline: 8px; white-space: nowrap; }
 .chat-info-root .chat-info-sky .screen-fx-field > input { border: 0; background: none !important; font-weight: var(--float-weight, 400); }
 .chat-info-root .chat-info-sky .screen-fx-field { background: rgb(255 255 255 / 8%); }
 .chat-info-root .chat-info-sky .screen-fx-name { font-weight: var(--float-weight, 400); }
@@ -159,8 +157,7 @@ body:has(.phone-shell[data-ui-motion="off"]) .chat-info-sky .chat-info-sheet { a
 
 /* ── 專屬音效的設定 ── */
 .chat-info-root .chat-info-sky .chat-sound-editor { background: none; }
-.chat-info-root .chat-info-sky .chat-sound-editor .ui-btn { min-height: 34px; padding-inline: 12px; background: rgb(255 255 255 / 12%); color: var(--sky-paper); font-weight: var(--float-weight, 400); box-shadow: inset 0 0 0 .6px var(--sky-btn-edge, var(--sky-rim)); }
-.chat-info-root .chat-info-sky .chat-sound-editor .ui-btn.p-0 { padding: 0; }
+.chat-info-root .chat-info-sky .chat-sound-editor .ui-btn { background: rgb(255 255 255 / 12%); color: var(--sky-paper); font-weight: var(--float-weight, 400); box-shadow: inset 0 0 0 .6px var(--sky-btn-edge, var(--sky-rim)); }
 .chat-info-root .chat-info-sky .chat-sound-editor .ui-input { min-height: 34px; border-radius: 999px; padding-inline: 14px; }
 .chat-info-root .chat-info-sky :is(.chat-sound-source, .chat-sound-or) { color: var(--sky-muted); font-family: var(--sky-sans); opacity: 1; }
 .chat-info-root .chat-info-sky .chat-sound-subtoggles { border-top: 1px solid var(--sky-line); }

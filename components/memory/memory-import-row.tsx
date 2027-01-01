@@ -1,5 +1,6 @@
 "use client";
 
+import { SettingRow } from "@/components/ui/setting-row";
 // 記憶設定・手動操作：搬家（貼上別處的記憶文字，整理成這個角色的記憶；只新增，可整批移除）。
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
 import { PackageOpen, Trash2, X } from "lucide-react";
@@ -82,23 +83,14 @@ export function MemoryImportRow({
 
     return (
         <>
-            <div className="menu-item">
-                <span className="card-icon" style={{ "--icon-color": BINDING_ACCENTS.memory } as CSSProperties}>
+            <SettingRow icon={<span className="card-icon" style={{ "--icon-color": BINDING_ACCENTS.memory } as CSSProperties}>
                     <PackageOpen size={22} strokeWidth={1.75} />
-                </span>
-                <div className="menu-label-group">
-                    <span className="menu-label">搬家</span>
-                    <span className="menu-desc">
-                        {running && progress ? `整理中 ${progress.done}/${progress.total}・已新增 ${progress.added} 條` : "把別處的記憶貼進來，整理成新的記憶"}
-                    </span>
-                </div>
-                <div className="menu-right">
-                    <button className="ui-btn ui-btn-outline py-1 px-3 ts-12 mem-touch-btn" onClick={() => setOpen(true)}>
+                </span>} label="搬家" desc={running && progress ? `整理中 ${progress.done}/${progress.total}・已新增 ${progress.added} 條` : "把別處的記憶貼進來，整理成新的記憶"}>
+<button className="ui-btn ui-btn-small ui-btn-outline mem-touch-btn" onClick={() => setOpen(true)}>
                         <PackageOpen size={12} className="mr-1" />
                         {running ? "處理中..." : "貼上"}
                     </button>
-                </div>
-            </div>
+</SettingRow>
 
             {open ? (
                 <div className="modal-overlay modal-overlay-bottom" data-ui="modal" onClick={() => setOpen(false)}>
@@ -140,21 +132,15 @@ export function MemoryImportRow({
                                     <p className="menu-group-desc mx-2 mt-4">之前搬來的</p>
                                     <div className="menu-group">
                                         {batches.map(batch => (
-                                            <div key={batch.importId} className="menu-item">
-                                                <div className="menu-label-group">
-                                                    <span className="menu-label">{formatDay(batch.at)}</span>
-                                                    <span className="menu-desc">{batch.count} 條{batch.kept ? `・${batch.kept} 條已印證會保留` : ""}</span>
-                                                </div>
-                                                <div className="menu-right">
-                                                    <button
-                                                        className="ui-btn ui-btn-soft-danger py-1 px-3 ts-12 mem-touch-btn"
+                                            <SettingRow key={batch.importId} label={formatDay(batch.at)} desc={<>{batch.count} 條{batch.kept ? `・${batch.kept} 條已印證會保留` : ""}</>}>
+<button
+                                                        className="ui-btn ui-btn-small ui-btn-soft-danger mem-touch-btn"
                                                         disabled={running || batch.count === 0}
                                                         onClick={() => setRemoving(batch)}
                                                     >
                                                         <Trash2 size={12} className="mr-1" />移除
                                                     </button>
-                                                </div>
-                                            </div>
+</SettingRow>
                                         ))}
                                     </div>
                                 </>

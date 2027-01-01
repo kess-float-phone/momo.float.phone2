@@ -1,5 +1,6 @@
 "use client";
 
+import { SettingRow } from "@/components/ui/setting-row";
 // 私聊聊天資訊 → 角色專屬提示音。
 // 每種音效三檔：跟隨全域（預設）/ 專屬（該角色用自己的音訊）/ 關閉（該角色不播）。
 // 解析規則見 lib/chat-storage.ts 的 resolveChatSoundConfig：
@@ -96,22 +97,14 @@ export function SessionChatSoundsSection({ session, accent, onUpdate }: {
                 const globalOn = globalConfig.enabled === true && Boolean(globalConfig.value);
                 return (
                     <div key={kind} className="chat-sound-block">
-                        <div className="menu-item">
-                            <span className="chat-info-icon" style={{ "--icon-color": accent } as CSSProperties}>
+                        <SettingRow icon={<span className="chat-info-icon" style={{ "--icon-color": accent } as CSSProperties}>
                                 <Icon size={22} strokeWidth={1.75} />
-                            </span>
-                            <div className="menu-label-group">
-                                <span className="menu-label">{label}</span>
-                                <span className="menu-desc">
-                                    {mode === "inherit"
+                            </span>} label={label} desc={mode === "inherit"
                                         ? `跟隨全域${globalOn ? "（全域已開）" : "（全域未開）"}`
                                         : mode === "off"
                                             ? "該角色不播放此音效"
-                                            : desc}
-                                </span>
-                            </div>
-                            <div className="menu-right">
-                                <div className="chat-sound-mode" role="group" aria-label={`${label}模式`}>
+                                            : desc}>
+<div className="chat-sound-mode" role="group" aria-label={`${label}模式`}>
                                     {MODE_OPTIONS.map(([value, text]) => (
                                         <button
                                             key={value}
@@ -124,8 +117,7 @@ export function SessionChatSoundsSection({ session, accent, onUpdate }: {
                                         </button>
                                     ))}
                                 </div>
-                            </div>
-                        </div>
+</SettingRow>
                         {mode === "custom" ? (
                             <div className="chat-sound-editor chat-sound-editor-session">
                                 <ChatSoundSourceEditor

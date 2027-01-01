@@ -27,7 +27,7 @@ export function DuplicateRow({ onOpen }: { onOpen: () => void }) {
                 <span className="menu-desc">同一件事記了好幾條的，看過再合併</span>
             </div>
             <div className="menu-right memory-digest-actions">
-                <button className="ui-btn ui-btn-outline py-1 px-3 ts-12 mem-touch-btn" onClick={onOpen}>查看</button>
+                <button className="ui-btn ui-btn-small ui-btn-outline mem-touch-btn" onClick={onOpen}>查看</button>
             </div>
         </div>
     );

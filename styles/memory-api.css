@@ -6,16 +6,13 @@
 .mem-api-slot[data-open] .mem-api-chevron { transform: rotate(180deg); }
 .mem-api-form { display: grid; gap: 8px; padding: 0 0 14px; & > label { display: grid; gap: 4px; } }
 .mem-api-actions { display: flex; justify-content: flex-end; gap: 8px; }
-/* 小按鈕：跟角色頁的小按鈕（.cs-mini）一樣 30px 高，按得到的範圍用看不見的邊補到 44px */
-.phone-shell .settings-pill.settings-pill.api-mini { min-height: 30px; padding: 1.5px 12px 2.5px; font-size: calc(var(--type-help) * var(--app-text-scale, 1)); &::after { inset: -7px 0; } }
-.mem-api-form > .api-mini { justify-self: start; }
+.mem-api-form > .settings-pill { justify-self: start; }
 .mem-api-note { margin: 0; color: var(--mist-danger); font-size: calc(var(--type-help) * var(--app-text-scale, 1)); line-height: 1.5; overflow-wrap: anywhere; &[data-tone="ok"] { color: var(--mist-good); } }
 :root[data-float-theme="dark"] .mem-api-note { color: var(--c-danger); &[data-tone="ok"] { color: color-mix(in srgb, var(--c-success) 60%, var(--c-text-title)); } }
 @media (prefers-reduced-motion: reduce) { .mem-api-chevron { transition: none; } }
 /* API 設定頁裡同一張表單放在卡片裡，左邊跟標題對齊 */
 .ui-config-card > .mem-api-form { padding: 6px 0 2px; }
 .mem-api-providers { display: flex; flex-wrap: wrap; gap: 12px 5px; }
-.phone-shell .mem-api-providers > .settings-pill.settings-pill.api-mini { padding-inline: 8px; font-size: calc(var(--type-note) * var(--app-text-scale, 1)); letter-spacing: 0; &::after { inset: -6px -2px; } }
 :is(.mem-api-filled .menu-desc, .mem-api-tip) > span { display: inline-block; max-width: 100%; }
 .mem-api-filled { display: flex; align-items: center; justify-content: space-between; gap: 10px; & > .menu-desc { min-width: 0; overflow-wrap: anywhere; } & > button { flex: none; } }
 .mem-api-key { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 10px; & > :last-child { grid-column: 1 / -1; } }

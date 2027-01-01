@@ -44,7 +44,7 @@
   --fcs-pop: #272e38;
   color-scheme: dark;
 }
-.phone-shell .fcs-page.fcs-page .page-header .page-title { font: var(--float-weight, 400) calc(22.5px * var(--app-text-scale, 1))/1.2 var(--float-art-serif-regular); letter-spacing: .03em; color: var(--fcs-ink-title); }
+.phone-shell .fcs-page.fcs-page .page-header .page-title { font: var(--float-weight, 400) calc(var(--text-page) * var(--app-text-scale, 1))/var(--text-page-line) var(--float-art-serif-regular); letter-spacing: var(--text-page-track); text-indent: var(--text-page-track); color: var(--fcs-ink-title); }
 /* 設計圖的標題列比共用頂欄低 3px，只在這頁補 */
 .fcs-page .page-header :is(.page-title, .page-back-btn svg) { position: relative; top: 3px; }
 .fcs-page .page-header .page-back-btn svg { top: 4px; }

@@ -1271,7 +1271,7 @@ export function BindingManager() {
                     )}
                     <button
                         onClick={() => setConfirmResetApp(true)}
-                        className="ui-btn ui-btn-soft-danger flex justify-center"
+                        className="ui-btn ui-btn-soft-danger"
                     >
                         <RotateCcw size={16} /> {appBindingScope === "global" ? "清除這個 App 的專屬設定" : "清除這個角色在此 App 的專屬設定"}
                     </button>

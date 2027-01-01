@@ -251,8 +251,8 @@ html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:has(> .p
   .page-shell > .page-header :is(.page-title, .page-back-btn, .page-header-right) { color: var(--hg-ink); }
   .page-shell > .page-header :is(.page-title, .page-header-right) { text-shadow: var(--hg-head-halo, none) !important; } /* 自己換的桌布不夠亮也不夠暗才有，lib/home-glass.ts 算；標題共用樣式的 none 是 !important */
   .page-shell > .page-header .page-title {
-    font: var(--float-weight, 400) calc(var(--type-title) * var(--app-text-scale, 1))/1.35 var(--float-art-serif);
-    letter-spacing: .04em;
+    font: var(--float-weight, 400) calc(var(--text-page) * var(--app-text-scale, 1))/var(--text-page-line) var(--float-art-serif);
+    letter-spacing: var(--text-page-track); text-indent: var(--text-page-track);
   }
   .page-header .page-back-btn { width: 44px; height: 44px; }
   .page-header .page-back-btn > svg.lucide-chevron-left { width: 30px; height: 30px; stroke-width: 1; }
@@ -302,8 +302,8 @@ html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:not(:has
   .settings-section .settings-menu-section-title {
     margin: 0 0 3px;
     color: var(--c-text);
-    font: var(--float-weight, 400) calc(var(--type-help) * var(--app-text-scale, 1))/1.4 var(--float-art-serif);
-    letter-spacing: .08em;
+    font: var(--float-weight, 400) calc(var(--text-section) * var(--app-text-scale, 1))/var(--text-section-line) var(--float-art-serif);
+    letter-spacing: var(--text-section-track);
   }
   .settings-main-menu .settings-paper { padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; overflow: visible; }
   .settings-main-menu .settings-row { --settings-row-gap: 14px; min-height: 61px; padding: 10px 0; }
@@ -318,13 +318,13 @@ html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:not(:has
   }
   .settings-row-icon svg { width: 22px; height: 22px; color: inherit !important; }
   .settings-main-menu .settings-row .menu-label {
-    font: var(--float-weight, 400) var(--hg-row)/1.4 var(--float-art-serif);
-    letter-spacing: .03em;
+    font: var(--float-weight, 400) calc(var(--text-row) * var(--app-text-scale, 1))/var(--text-row-line) var(--float-art-serif);
+    letter-spacing: var(--text-row-track);
   }
   .settings-main-menu .settings-row .menu-desc {
     margin-top: 1px;
-    font: var(--float-weight, 400) var(--hg-small)/1.45 var(--float-art-sans-light);
-    letter-spacing: .02em;
+    font: var(--float-weight, 400) calc(var(--text-hint) * var(--app-text-scale, 1))/var(--text-hint-line) var(--float-art-sans-light);
+    letter-spacing: var(--text-hint-track);
     white-space: normal;
     overflow-wrap: anywhere;
     overflow: visible; /* 字影才不會被切成一塊方形 */
@@ -335,7 +335,7 @@ html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:not(:has
     font-variant-numeric: normal;
   }
   .settings-main-menu .settings-row-status { font-size: calc(var(--type-note) * var(--app-text-scale, 1)); }
-  .settings-shell:has(.settings-main-menu) > .page-header .page-title { font-size: calc(var(--type-title) * var(--app-text-scale, 1)); }
+  .settings-shell:has(.settings-main-menu) > .page-header .page-title { font-size: calc(var(--text-page) * var(--app-text-scale, 1)); }
   .settings-account-chevron { color: var(--c-text); opacity: .8; }
 }
 .phone-shell[data-home-glass="sky"] .settings-row-icon { color: var(--hg-icon) !important; }
@@ -371,23 +371,17 @@ html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:has(> .p
 /* ── 開關：關著是細框，打開才有顏色 ── */
 .phone-shell[data-home-glass] {
   .ui-toggle {
-    width: 42px;
-    height: 25px;
     background: var(--hg-field);
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c-text) 62%, transparent);
     transition: background .24s, box-shadow .24s;
   }
   .ui-toggle-knob {
-    top: 4px;
-    left: 4px;
-    width: 17px;
-    height: 17px;
     background: color-mix(in srgb, var(--c-text) 92%, transparent);
     box-shadow: none;
     transition: transform .28s cubic-bezier(.3, .9, .3, 1), background .24s;
   }
   .ui-toggle[data-checked] { background: var(--hg-on); box-shadow: inset 0 0 0 1px var(--hg-on-edge, transparent); }
-  .ui-toggle[data-checked] .ui-toggle-knob { background: var(--hg-on-knob); transform: translateX(17px); }
+  .ui-toggle[data-checked] .ui-toggle-knob { background: var(--hg-on-knob); }
 }
 
 /* ── 按鈕：細框玻璃；主要和選中的亮一點，不用實心色塊 ── */
@@ -398,8 +392,7 @@ html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:has(> .p
     background: transparent;
     box-shadow: none;
     color: var(--c-text-title);
-    font: var(--float-weight, 400) calc(var(--type-help) * var(--app-text-scale, 1))/1.4 var(--float-art-serif);
-    letter-spacing: .04em;
+    font-family: var(--float-art-serif);
     transition: scale .16s ease-out, background .2s, border-color .2s, opacity .16s;
   }
   .ui-btn:is(.ui-btn-primary, .ui-btn-action, .ui-btn-success) { border-color: var(--hg-pick-edge); background: var(--hg-pick); color: var(--c-text-title); }
@@ -408,16 +401,7 @@ html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:has(> .p
   .ui-btn:active { transform: none; scale: .97; }
 }
 
-/* 懸浮球外觀那一列：選項比按鈕小一號，點按範圍仍是 44px */
-.phone-shell[data-home-glass] .settings-main-menu .settings-row-top .ui-btn {
-  position: relative;
-  min-height: 36px;
-  padding: 0 16px;
-  border-color: var(--hg-btn-edge, var(--hg-edge));
-  color: var(--c-text);
-  font-size: calc(var(--type-help) * var(--app-text-scale, 1));
-}
-.phone-shell[data-home-glass] .settings-main-menu .settings-row-top .ui-btn::after { content: ""; position: absolute; inset: -4px 0; }
+.phone-shell[data-home-glass] .settings-main-menu .settings-row-top .ui-btn { border-color: var(--hg-btn-edge, var(--hg-edge)); color: var(--c-text); }
 .phone-shell[data-home-glass] .settings-main-menu .settings-row-top .ui-btn-primary { border-color: var(--hg-pick-edge); color: var(--c-text-title); }
 .phone-shell[data-home-glass] .settings-main-menu .settings-row-top input[type="color"] { width: 18px !important; height: 18px !important; overflow: hidden; border-radius: 50%; }
 .phone-shell[data-home-glass] .settings-main-menu .settings-row-top input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
@@ -467,8 +451,8 @@ html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:has(> .p
     font-family: var(--float-art-sans-light);
     font-weight: var(--float-weight, 400);
   }
-  :is(.settings-inner, .modal-overlay) :is(.menu-desc, .menu-group-desc, .binding-choice-desc, .binding-priority-note) { font-size: var(--hg-small); line-height: 1.5; letter-spacing: .01em; }
-  :is(.settings-inner, .modal-overlay) .menu-label { font-size: calc(var(--type-body) * var(--app-text-scale, 1)); }
+  :is(.settings-inner, .modal-overlay) :is(.menu-desc, .menu-group-desc, .binding-choice-desc, .binding-priority-note) { font-size: calc(var(--text-hint) * var(--app-text-scale, 1)); line-height: var(--text-hint-line); letter-spacing: var(--text-hint-track); }
+  :is(.settings-inner, .modal-overlay) .menu-label { font-size: calc(var(--text-row) * var(--app-text-scale, 1)); }
   .settings-inner .binding-choice-label { font-size: calc(var(--type-body) * var(--app-text-scale, 1)); }
   .settings-inner .italic { font-style: normal; }
   .settings-inner h2.ts-28 { font: var(--float-weight, 400) calc(24px * var(--app-text-scale, 1))/1.35 var(--float-art-serif); letter-spacing: .06em; }
@@ -525,8 +509,6 @@ html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:has(> .p
     color: var(--c-text-title);
     font-weight: var(--float-weight, 400);
   }
-  .settings-pill { min-height: 36px; font-size: calc(var(--type-help) * var(--app-text-scale, 1)); }
-  .settings-pill::after { inset: -5px 0; }
   .settings-pill.is-primary, .msfb-btn.msfb-done { border-color: var(--hg-pick-edge); background: var(--hg-pick); color: var(--c-text-title); }
   :is(.settings-pill.is-danger, .msfb-btn.msfb-danger, .mem-select-btn.is-danger) { border-color: color-mix(in srgb, var(--c-danger) 70%, transparent); color: var(--c-danger); }
   .settings-pill:focus-visible { outline-color: var(--c-text-title); }
@@ -558,7 +540,7 @@ html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:has(> .p
   .ui-icon-btn { border: var(--hg-hair) solid var(--hg-btn-edge, var(--hg-edge)); border-radius: 14px; background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; }
   .ui-icon-btn[data-active="true"] { border-color: var(--hg-pick-edge); background: var(--hg-pick); color: var(--c-text-title); }
   /* 這套黑體的字身偏低，下面多留 2px 字才在正中間 */
-  :is(.ui-status-tag, .ui-badge, .ui-tag) { padding: 0 8px 2px; border: var(--hg-hair) solid var(--hg-line); border-radius: 99px; background: transparent !important; color: var(--c-text); font-size: calc(var(--type-note) * var(--app-text-scale, 1)); }
+  :is(.ui-status-tag, .ui-badge, .ui-tag) { padding: 0 8px 2px; border: var(--hg-hair) solid var(--hg-line); border-radius: 99px; background: transparent !important; color: var(--c-text); font-size: calc(var(--text-tag) * var(--app-text-scale, 1)); }
   :is(.ui-status-tag, .ui-badge, .ui-tag)[data-variant="warning"] { border-color: color-mix(in srgb, var(--c-warning) 50%, transparent); color: var(--c-warning); }
   :is(.ui-status-tag, .ui-badge, .ui-tag)[data-variant="success"] { border-color: color-mix(in srgb, var(--c-success) 50%, transparent); color: var(--c-success); }
   :is(.ui-status-tag, .ui-badge, .ui-tag)[data-variant="danger"] { border-color: color-mix(in srgb, var(--c-danger) 60%, transparent); color: var(--c-danger); }
@@ -630,7 +612,7 @@ html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:has(> .p
 
   /* 離線推送那頁（聊天的元件）最後一段文字也要讓開底部橫條 */
   .profile-settings-menu.settings-inner { padding-bottom: calc(var(--hg-foot) + 20px); }
-  .profile-settings-menu.settings-inner > .menu-group-desc { margin-inline: 8px; font-size: var(--hg-small); }
+  .profile-settings-menu.settings-inner > .menu-group-desc { margin-inline: 8px; font-size: calc(var(--text-hint) * var(--app-text-scale, 1)); }
   .settings-inner .card-section-label { margin-inline: 8px; padding: 0; color: var(--c-text-title); font: var(--float-weight, 400) calc(var(--type-body) * var(--app-text-scale, 1))/1.4 var(--float-art-serif); letter-spacing: .04em; }
   .settings-inner button.g-card.flex-row { flex-direction: row; }
   .settings-inner button.g-card.flex-row .menu-desc { text-align: right; }
@@ -775,7 +757,7 @@ html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:has(> .p
   .modal-overlay :is(.modal-title, .modal-header-title, .modal-header-btn) { color: var(--hg-title); }
 }
 .phone-shell[data-home-glass] :is(.modal-title, .modal-header-title) {
-  font: var(--float-weight, 400) calc(var(--type-title) * var(--app-text-scale, 1))/1.4 var(--float-art-serif);
+  font: var(--float-weight, 400) calc(var(--text-dialog) * var(--app-text-scale, 1))/1.4 var(--float-art-serif);
   letter-spacing: .04em;
 }
 

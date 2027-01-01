@@ -239,8 +239,8 @@
 
 .phone-shell .cocreate-app.cocreate-app .cocreate-header .page-title.page-title {
   color: var(--cc-ink);
-  font: var(--float-weight, 400) calc(16.6px * var(--cc-k) * var(--app-text-scale, 1))/1.35 var(--cc-serif);
-  letter-spacing: .06em;
+  font: var(--float-weight, 400) calc(var(--text-page) * var(--app-text-scale, 1))/var(--text-page-line) var(--cc-serif);
+  letter-spacing: .06em; text-indent: .06em;
   transform: translateX(var(--cc-title-shift));
   -webkit-text-stroke: var(--cc-title-stroke) currentColor;
 }

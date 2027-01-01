@@ -74,7 +74,7 @@ export function WorldBookDocxPreview({
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                    <button type="button" className="ui-btn ui-btn-outline min-h-[44px]" onClick={convert} disabled={converting}>
+                    <button type="button" className="ui-btn ui-btn-outline" onClick={convert} disabled={converting}>
                         <Languages size={16} /> {converting ? "轉換中…" : "簡體轉繁體"}
                     </button>
                     {convertNote && <span className="menu-desc">{convertNote}</span>}
@@ -131,7 +131,7 @@ export function WorldBookDocxPreview({
                                     {i > 0 && (
                                         <button
                                             type="button"
-                                            className="ui-btn ui-btn-ghost min-h-[44px]"
+                                            className="ui-btn ui-btn-ghost"
                                             onClick={() => setEntries(mergeDraftWithPrevious(draft.entries, i))}
                                         >
                                             <ArrowUpToLine size={15} /> 併入上一條
@@ -139,7 +139,7 @@ export function WorldBookDocxPreview({
                                     )}
                                     <button
                                         type="button"
-                                        className="ui-btn ui-btn-ghost min-h-[44px]"
+                                        className="ui-btn ui-btn-ghost"
                                         aria-label={`刪除第 ${i + 1} 條`}
                                         onClick={() => setEntries(draft.entries.filter(e => e.id !== entry.id))}
                                     >
@@ -152,10 +152,10 @@ export function WorldBookDocxPreview({
                 })}
 
                 <div className="flex gap-2 pb-2">
-                    <button type="button" className="ui-btn ui-btn-outline min-h-[44px] flex-1" onClick={onCancel}>取消</button>
+                    <button type="button" className="ui-btn ui-btn-outline flex-1" onClick={onCancel}>取消</button>
                     <button
                         type="button"
-                        className="ui-btn ui-btn-primary min-h-[44px] flex-1"
+                        className="ui-btn ui-btn-primary flex-1"
                         disabled={!canSave}
                         onClick={() => onConfirm({ ...draft, name: draft.name.trim() })}
                     >

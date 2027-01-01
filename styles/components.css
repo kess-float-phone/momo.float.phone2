@@ -100,7 +100,7 @@
 }
 
 .modal-title {
-  font-size: calc(var(--type-body) * var(--app-text-scale, 1));
+  font-size: calc(var(--text-dialog) * var(--app-text-scale, 1));
   font-weight: var(--float-weight, 400);
   color: var(--c-text-title);
   margin: 0;
@@ -189,8 +189,7 @@ input[type="checkbox"].float-check.float-check:checked {
 }
 
 .offline-push-revamp-actions .ui-btn {
-  min-height: 44px;
-}
+  min-height: var(--btn-large); }
 
 .cloud-deployment-scope-dialog {
   width: min(84%, 340px);
@@ -205,8 +204,7 @@ input[type="checkbox"].float-check.float-check:checked {
 
 .cloud-deployment-scope-actions .ui-btn {
   width: 100%;
-  min-height: 44px;
-}
+  min-height: var(--btn-large); }
 
 /* The import dialog is position:fixed inside the transformed phone shell; on iOS
    WebKit the spinner's repaints can leave a ghost of the button's previous frame
@@ -968,21 +966,32 @@ input[type="checkbox"].float-check.float-check:checked {
    ══════════════════════════════════════════ */
 
 /* ── 按鈕基礎 ── */
-.ui-btn {
+/* 每個按鈕都從這裡來，只有兩種高度（tokens.css 的 --btn-*）：
+     大  自己站一排的主要動作，預設就是
+     小  加 .ui-btn-small；在列裡、卡片頂、彈窗底部的自動是小的。看起來 32，按得到的範圍用 ::after 撐到 44
+   頁面可以換顏色、邊框、字體，不准改大小（scripts/qa/ui-rules.cjs 的「覆蓋」「用途」會擋） */
+.ui-btn, .settings-pill {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  padding: 12px 20px;
+  min-height: var(--btn-large);
+  padding: 4px var(--btn-large-pad);
   border-radius: var(--ui-radius);
   border: none;
-  font-size: calc(var(--type-help) * var(--app-text-scale, 1));
+  font-size: calc(var(--text-button) * var(--app-text-scale, 1));
   font-weight: var(--float-weight, 400);
+  line-height: var(--text-button-line);
+  letter-spacing: var(--text-button-track);
   cursor: pointer;
-  transition: transform 120ms var(--ease-out), opacity 120ms ease;
+  transition: transform var(--motion-press) var(--ease-out), opacity var(--motion-press) ease;
   -webkit-tap-highlight-color: transparent;
 }
-.ui-btn:active { transform: scale(0.97); opacity: 0.88; transition: none; }
+.settings-pill, .ui-btn-small, :is(.modal-footer, .menu-item, .ui-row-actions) > .ui-btn, .menu-right .ui-btn:not(.ui-btn-icon) { min-height: var(--btn-small); padding: 3px var(--btn-small-pad); }
+:is(.settings-pill, .ui-btn-small, :is(.modal-footer, .menu-item, .ui-row-actions) > .ui-btn, .menu-right .ui-btn:not(.ui-btn-icon))::after { content: ""; position: absolute; inset: calc((var(--btn-small) - var(--tap)) / 2) 0; }
+.ui-btn-icon { width: var(--tap); padding: 0; }
+.ui-btn:active { transform: scale(var(--press-scale)); opacity: 0.88; transition: none; }
 .ui-btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; box-shadow: none; }
 
 .ui-btn-primary,
@@ -1004,7 +1013,6 @@ input[type="checkbox"].float-check.float-check:checked {
 .ui-btn-ghost {
   background: transparent;
   color: var(--c-icon-active);
-  padding: 8px 12px;
 }
 .ui-btn-outline {
   background: color-mix(in srgb, var(--c-text) 8%, transparent);
@@ -1032,7 +1040,7 @@ input[type="checkbox"].float-check.float-check:checked {
   border: none;
   background: color-mix(in srgb, var(--c-icon) 15%, transparent);
   color: var(--c-icon);
-  font-size: calc(var(--type-note) * var(--app-text-scale, 1));
+  font-size: calc(var(--text-button) * var(--app-text-scale, 1));
   cursor: pointer;
   transition: background 0.15s, color 0.15s, border-color 0.15s;
   -webkit-tap-highlight-color: transparent;
@@ -1131,7 +1139,7 @@ input[type="checkbox"].float-check.float-check:checked {
   align-items: center;
   padding: 1px 6px;
   border-radius: 4px;
-  font-size: calc(var(--type-note) * var(--app-text-scale, 1));
+  font-size: calc(var(--text-tag) * var(--app-text-scale, 1));
   font-weight: var(--float-weight, 400);
   background: var(--c-page-body-bg);
   color: var(--c-icon);
@@ -1399,11 +1407,11 @@ input[type="checkbox"].float-check.float-check:checked {
 .page-back-btn:has(+ .page-back-btn)::after { width: 100%; }
 
 .page-title {
-  font-size: calc(var(--type-body) * var(--app-text-scale, 1));
+  font-size: calc(var(--text-page) * var(--app-text-scale, 1));
   font-weight: var(--float-weight, 400);
   text-align: center;
   color: var(--c-text-title);
-  letter-spacing: 0.01em;
+  letter-spacing: var(--text-page-track); text-indent: var(--text-page-track);
 }
 
 .page-header-right {
@@ -1482,7 +1490,7 @@ input[type="checkbox"].float-check.float-check:checked {
   gap: 6px;
   margin: 0 4px;
   color: var(--c-text);
-  font-size: calc(var(--type-note) * var(--app-text-scale, 1));
+  font-size: calc(var(--text-section) * var(--app-text-scale, 1));
   font-style: normal;
   font-weight: var(--float-weight, 400);
   letter-spacing: 0.035em;
@@ -1874,8 +1882,8 @@ input[type="checkbox"].float-check.float-check:checked {
 
 .settings-section .settings-menu-section-title {
   margin: 0 4px 6px;
-  font-size: calc(var(--type-help) * var(--app-text-scale, 1));
-  letter-spacing: 0.02em;
+  font-size: calc(var(--text-section) * var(--app-text-scale, 1));
+  letter-spacing: var(--text-section-track);
   text-transform: none;
   color: var(--c-text);
 }
@@ -1955,16 +1963,16 @@ input[type="checkbox"].float-check.float-check:checked {
 }
 
 .settings-main-menu .settings-row .menu-label {
-  font-size: calc(var(--type-body) * var(--app-text-scale, 1));
-  line-height: 1.35;
+  font-size: calc(var(--text-row) * var(--app-text-scale, 1));
+  line-height: var(--text-row-line);
   font-weight: var(--float-weight, 400);
   color: var(--c-text-title);
 }
 
 .settings-main-menu .settings-row .menu-desc {
   margin-top: 2px;
-  font-size: calc(var(--type-help) * var(--app-text-scale, 1));
-  font-weight: 400;
+  font-size: calc(var(--text-hint) * var(--app-text-scale, 1));
+  font-weight: var(--float-weight, 400);
   color: var(--c-text);
 }
 
@@ -2940,8 +2948,10 @@ button.quick-action-select-shell > span {
 }
 
 .menu-label {
+  line-height: var(--text-row-line);
+  letter-spacing: var(--text-row-track);
   text-wrap-style: balance;
-  font-size: calc(var(--type-help) * var(--app-text-scale, 1));
+  font-size: calc(var(--text-row) * var(--app-text-scale, 1));
   font-weight: var(--float-weight, 400);
   color: var(--c-text-title);
   display: block;
@@ -3446,7 +3456,7 @@ button.quick-action-select-shell > span {
 }
 
 /* 資料管理頁的按鈕（全選、輕量、掃描佔用、清理選中模組…）至少 44px 高 */
-.data-management-menu .ui-btn { min-height: 44px; }
+.data-management-menu .ui-btn { min-height: var(--btn-large); }
 
 .data-management-menu .ui-toggle:disabled {
   opacity: 0.45;
@@ -4261,10 +4271,10 @@ button.quick-action-select-shell > span {
 
 .menu-desc {
   text-wrap-style: pretty; /* 折行不要只剩一個字；不用 text-wrap，它會把單行加「…」的攤開 */
-  font-size: calc(var(--type-note) * var(--app-text-scale, 1));
+  font-size: calc(var(--text-hint) * var(--app-text-scale, 1));
   font-weight: var(--float-weight, 400);
   color: var(--c-text);
-  line-height: 1.4;
+  line-height: var(--text-hint-line);
   margin-top: 2px;
   display: block;
 }
@@ -4277,15 +4287,13 @@ button.quick-action-select-shell > span {
   flex-shrink: 0;
   margin-left: auto;
 }
-/* 列右側的按鈕（請他寫、讀信、1 天／7 天…）點按高度至少 44px */
-.menu-right > .ui-btn { min-height: 44px; }
 
 .menu-group-title {
   margin: 0;
   padding: 13px 16px 3px;
   color: var(--c-text-title);
-  font-size: calc(var(--type-help) * var(--app-text-scale, 1));
-  line-height: 1.4;
+  font-size: calc(var(--text-section) * var(--app-text-scale, 1));
+  line-height: var(--text-section-line);
 }
 /* 同一張卡裡的一段；段和段之間一條細線 */
 .menu-group-part { display: flex; flex-direction: column; }
@@ -4300,7 +4308,7 @@ button.quick-action-select-shell > span {
 .menu-group-desc {
   margin: 0;
   padding: 8px 4px 0;
-  font-size: calc(var(--type-note) * var(--app-text-scale, 1));
+  font-size: calc(var(--text-hint) * var(--app-text-scale, 1));
   color: var(--c-text);
   line-height: 1.4;
 }
@@ -4444,8 +4452,8 @@ button.quick-action-select-shell > span {
 /* ── Toggle switch ── */
 .ui-toggle {
   position: relative;
-  width: 40px;
-  height: 24px;
+  width: 42px;
+  height: 25px;
   flex-shrink: 0;
   cursor: pointer;
   border-radius: 999px;
@@ -4460,10 +4468,10 @@ button.quick-action-select-shell > span {
 }
 .ui-toggle-knob {
   position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 20px;
-  height: 20px;
+  top: 4px;
+  left: 4px;
+  width: 17px;
+  height: 17px;
   border-radius: 999px;
   background: white;
   box-shadow: 0 1px 3px rgba(0,0,0,0.2);
@@ -4471,7 +4479,7 @@ button.quick-action-select-shell > span {
   pointer-events: none;
 }
 .ui-toggle[data-checked] .ui-toggle-knob {
-  transform: translateX(16px);
+  transform: translateX(17px);
 }
 
 /* ── Empty state ── */
@@ -4610,7 +4618,7 @@ button.quick-action-select-shell > span {
 .media-modal-actions .ui-btn {
   flex: 1;
   padding: 11px 0;
-  font-size: calc(var(--type-help) * var(--app-text-scale, 1));
+  font-size: calc(var(--text-button) * var(--app-text-scale, 1));
   font-weight: var(--float-weight, 400);
   border-radius: 10px;
 }
@@ -5584,7 +5592,7 @@ button.quick-action-select-shell > span {
 .mem-picker-chips .ui-chip {
   display: flex; align-items: center; justify-content: start; gap: 9px;
   padding: 8px; min-height: 56px; height: auto;
-  font-size: calc(var(--type-body) * var(--app-text-scale, 1));
+  font-size: calc(var(--text-button) * var(--app-text-scale, 1));
   border-radius: var(--ui-radius-card); border: 1px solid transparent;
   background: transparent; color: var(--c-text-title);
 }
@@ -5592,7 +5600,7 @@ button.quick-action-select-shell > span {
 .mem-picker-chips .ui-chip[data-selected] { color: var(--c-text-title); border-color: var(--c-icon-active); background: var(--ui-press); }
 .mem-picker-chips .ui-avatar { flex: none; color: var(--c-text-title); background: color-mix(in srgb,var(--ui-sky) 22%,var(--c-panel)); }
 .mem-picker-action { display: grid; margin: 20px 0; }
-.mem-picker-action .ui-chip { justify-content: center; min-height: 44px; font-size: calc(var(--type-help) * var(--app-text-scale, 1)); border: 1px solid var(--ui-hairline); }
+.mem-picker-action .ui-chip { justify-content: center; min-height: 44px; font-size: calc(var(--text-button) * var(--app-text-scale, 1)); border: 1px solid var(--ui-hairline); }
 .mem-picker-action .ui-chip[data-selected] { background: var(--c-icon-active); color: var(--c-panel); }
 
 .mem-picker-footer {
@@ -6057,7 +6065,6 @@ button.quick-action-select-shell > span {
 }
 
 .mem-range-btn {
-  min-height: 44px;
   width: 100%;
 }
 
@@ -6101,12 +6108,6 @@ button.quick-action-select-shell > span {
   height: 100%;
   background: var(--c-icon-active);
   transition: width 0.3s ease;
-}
-
-.mem-import-start,
-.group-topic-run,
-.mem-touch-btn {
-  min-height: 44px;
 }
 
 /* 群聊公共話題盒 */
@@ -6300,7 +6301,6 @@ button.quick-action-select-shell > span {
 
 .mem-edit-save-btn {
   width: 100%;
-  padding: 12px;
 }
 
 .mem-edit-save-btn:disabled,
@@ -7147,9 +7147,9 @@ body:has(.phone-wallpaper[data-custom]) { --system-header: linear-gradient(var(-
     align-items: center;
   }
   :is(.page-header .page-title,.calendar-topbar-space,.diary-app-header h1,.music-header-title,.app-market-title strong,.reading-shelf-title,.rb-header h1,.chat-inbox-heading h1) {
-    font: 400 calc(var(--type-title) * var(--app-text-scale, 1))/1.35 var(--float-heading);
+    font: 400 calc(var(--text-page) * var(--app-text-scale, 1))/var(--text-page-line) var(--float-heading);
     color: var(--c-text-title);
-    letter-spacing: .02em;
+    letter-spacing: var(--text-page-track); text-indent: var(--text-page-track);
     text-align: center;
   }
   :is(.page-header-content,.calendar-apple-topbar,.diary-app-header,.app-market-header,.music-header,.reading-shelf-appbar,.rb-header) :is(.page-back-btn,.calendar-back-btn,.calendar-icon-btn,.diary-icon-btn,.app-market-icon-btn,.music-header-action,.reading-shelf-back,.reading-shelf-action-btn,.rb-back,.rb-iconbtn) {

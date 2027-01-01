@@ -21,7 +21,7 @@ export function AllDays({ name, people, common, limit, single, onApply }: {
   const [asking, setAsking] = useState(false);
   const now = <span className="all-days-now">{describeAllDays(people, common, single)}</span>;
   if (!draft) return (
-    <span className="all-days">{now}<button type="button" className="ui-btn all-days-btn" onClick={() => setDraft({ min: common.min, max: common.max })}>一次改全部</button></span>
+    <span className="all-days">{now}<button type="button" className="ui-btn ui-btn-small all-days-btn" onClick={() => setDraft({ min: common.min, max: common.max })}>一次改全部</button></span>
   );
   const wrong = draft.min > draft.max;
   const { usual, own } = planAllDays(people, common, draft);
@@ -30,7 +30,7 @@ export function AllDays({ name, people, common, limit, single, onApply }: {
   return (
     <span className="all-days">
       {now}
-      <button type="button" className="ui-btn all-days-btn" onClick={() => setDraft(null)}>取消</button>
+      <button type="button" className="ui-btn ui-btn-small all-days-btn" onClick={() => setDraft(null)}>取消</button>
       <span className="all-days-edit">
         <span className="all-days-hint">會把每個人都改成這個天數，可填 1 到 {limit} 天</span>
         <span className="day-range">
@@ -44,7 +44,7 @@ export function AllDays({ name, people, common, limit, single, onApply }: {
           </span>
           {wrong && <span className="day-range-error" role="alert">最少不能比最多大</span>}
         </span>
-        <button type="button" className="ui-btn all-days-btn" disabled={wrong || nothing} onClick={() => setAsking(true)}>套用</button>
+        <button type="button" className="ui-btn ui-btn-small all-days-btn" disabled={wrong || nothing} onClick={() => setAsking(true)}>套用</button>
       </span>
       {asking && !nothing && (
         <ConfirmDialog

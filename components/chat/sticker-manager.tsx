@@ -526,7 +526,7 @@ function PackEditor({ pack, onBack }: { pack: StickerPack; onBack: () => void })
                             />
                             <div className="flex items-center justify-between">
                                 <span className="ts-11 text-[var(--c-text)] opacity-50">{packNoteDraft.length}/{STICKER_PACK_NOTE_MAX}</span>
-                                <button type="button" onClick={handleNoteSave} disabled={!noteChanged} className="ui-btn ui-btn-primary ts-12">儲存</button>
+                                <button type="button" onClick={handleNoteSave} disabled={!noteChanged} className="ui-btn ui-btn-primary">儲存</button>
                             </div>
                         </div>
                     )}

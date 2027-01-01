@@ -755,7 +755,7 @@ export function VoiceSettings() {
                     <span className="menu-desc max-w-[240px]">
                         設定語音 API 以啟用語音通話和回覆播報。
                     </span>
-                    <button onClick={addConfig} className="ui-btn ui-btn-primary rounded-[20px] mt-2">
+                    <button onClick={addConfig} className="ui-btn ui-btn-primary mt-2">
                         <Plus size={16} /> 新增設定
                     </button>
                 </div>

@@ -246,7 +246,7 @@ function SlotForm({ item, data, current, onSaved }: {
                         <button
                             key={item?.id ?? "other"}
                             type="button"
-                            className={`settings-pill api-mini${item?.id === provider?.id ? " is-primary" : ""}`}
+                            className={`settings-pill${item?.id === provider?.id ? " is-primary" : ""}`}
                             aria-pressed={item?.id === provider?.id}
                             disabled={testing}
                             onClick={() => chooseProvider(item)}
@@ -279,14 +279,14 @@ function SlotForm({ item, data, current, onSaved }: {
                     {note.detail ? <details><summary>看詳細</summary>{note.detail}</details> : null}
                 </div>
             ) : null}
-            {note?.fix ? <button type="button" className="settings-pill api-mini" onClick={() => {
+            {note?.fix ? <button type="button" className="settings-pill" onClick={() => {
                 const fixed = { ...form, ...note.fix };
                 set(note.fix!);
                 if (vector) { setProvider(vectorProviderOf(fixed.baseUrl)); setEditing(false); }
             }}>改成正確的</button> : null}
             <div className="mem-api-actions">
-                <button type="button" className="settings-pill api-mini" disabled={testing} onClick={() => setPicking(true)}>從已存的選</button>
-                <button type="button" className="settings-pill api-mini is-primary" disabled={testing} onClick={() => void run()}>{testing ? "測試中…" : "測試並套用"}</button>
+                <button type="button" className="settings-pill" disabled={testing} onClick={() => setPicking(true)}>從已存的選</button>
+                <button type="button" className="settings-pill is-primary" disabled={testing} onClick={() => void run()}>{testing ? "測試中…" : "測試並套用"}</button>
             </div>
             {picking ? (
                 <AuxApiPickerDialog

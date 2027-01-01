@@ -273,7 +273,8 @@ body:has(.phone-shell:not([data-custom-font], [data-type-mode="sans"], [data-fon
 /* 跟聊天室「＋」的語音訊息提示同一種：標題細明體、按鈕是圓膠囊玻璃 */
 [data-call-art] .modal-dialog { border-radius: 26px; }
 [data-call-art] .modal-dialog .modal-title { font-family: var(--float-art-serif); font-size: calc(18px * var(--app-text-scale, 1)); font-weight: 400; letter-spacing: .05em; }
-[data-call-art] .modal-dialog .ui-btn { padding-inline: 10px; white-space: nowrap; }
+/* 通話畫面負責人驗收過，照原來的大小：共用按鈕改過也不跟著動 */
+[data-call-art] .modal-dialog .ui-btn { padding: 12px 10px; line-height: inherit; white-space: nowrap; &::after { content: none; } }
 [data-call-art] .modal-dialog .ui-btn { min-height: 44px; border: 0; border-radius: 999px; background: rgb(255 255 255 / 9%); box-shadow: inset 0 0 0 .7px rgb(255 255 255 / 34%); color: var(--ca-ink); text-shadow: var(--ca-halo); font-family: var(--float-art-serif); font-size: calc(15px * var(--app-text-scale, 1)); font-weight: 400; letter-spacing: .05em; }
 [data-call-art] .modal-dialog .ui-btn-primary { background: rgb(186 196 222 / 24%); }
 /* 淺色：整塊放在地平線下面，字都在雲海上、一律白字 */

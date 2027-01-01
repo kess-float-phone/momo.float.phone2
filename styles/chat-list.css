@@ -93,7 +93,7 @@
   box-shadow: none;
 }
 :is(.phone-shell, .chat-info-root) .chat-list-page .page-header :is(.page-title, .page-back-btn) { color: var(--sky-ink); }
-.phone-shell .chat-app .chat-list-page:not(.chat-sky-inner) .page-header .page-title.page-title.page-title { font-size: calc(var(--type-title) * var(--app-text-scale, 1)); letter-spacing: .9px; }
+.phone-shell .chat-app .chat-list-page:not(.chat-sky-inner) .page-header .page-title.page-title.page-title { font-size: calc(var(--text-page) * var(--app-text-scale, 1)); letter-spacing: var(--text-page-track); text-indent: var(--text-page-track); }
 
 .phone-shell .chat-app .chat-list-page[data-searching] .page-header-content.page-header-content { grid-template-columns: 44px minmax(0, 1fr) 92px; }
 .chat-list-search {
@@ -419,7 +419,7 @@
   :is(.phone-shell, .chat-info-root) .chat-list-page { --sky-panel: linear-gradient(#a9b4d4, #6b6c90); }
   :where([data-float-theme="dark"][data-float-dark="app"]) :is(.phone-shell, .chat-info-root) .chat-list-page { --sky-panel: rgb(52 58 67 / 94%); }
 }
-:is(.phone-shell, .chat-info-root) .chat-list-page .ui-btn { min-height: 44px; border-radius: 999px; background: rgb(255 255 255 / 9%); color: var(--sky-paper); }
+:is(.phone-shell, .chat-info-root) .chat-list-page .ui-btn { border-radius: 999px; background: rgb(255 255 255 / 9%); color: var(--sky-paper); }
 :is(.phone-shell, .chat-info-root) .chat-list-page .ui-btn:is(.ui-btn-success, .ui-btn-primary) { background: rgb(255 255 255 / 20%); color: var(--sky-paper); box-shadow: inset 0 0 0 .6px var(--sky-rim); }
 
 /* 後面的內容柔開：標題列和懸浮分頁留清楚，天空和雲不變暗 */
@@ -502,7 +502,7 @@
 :is(.phone-shell, .chat-info-root) .chat-sky-inner :is(.menu-desc, .menu-group-desc) { color: var(--sky-muted); font-family: var(--sky-sans); }
 :is(.phone-shell, .chat-info-root) .chat-sky-inner .menu-label-danger { color: #ffb3a8; }
 /* 小標題、說明都收在卡片裡，跟設定內頁一樣（styles/home-glass.css 的 .settings-section） */
-:is(.phone-shell, .chat-info-root) .chat-list-page .menu-group-title { padding-inline: 18px; color: var(--sky-paper); font: var(--float-weight, 400) calc(var(--type-help) * var(--app-text-scale, 1))/1.4 var(--sky-serif); letter-spacing: .08em; }
+:is(.phone-shell, .chat-info-root) .chat-list-page .menu-group-title { padding-inline: 18px; color: var(--sky-paper); font: var(--float-weight, 400) calc(var(--text-section) * var(--app-text-scale, 1))/var(--text-section-line) var(--sky-serif); letter-spacing: var(--text-section-track); }
 :is(.phone-shell, .chat-info-root) .chat-list-page .menu-group-field .menu-group-title { padding-inline: 4px; }
 :is(.phone-shell, .chat-info-root) .chat-list-page .menu-group > .menu-group-desc { margin: 0; padding: 4px 18px 14px; line-height: 1.5; }
 :is(.phone-shell, .chat-info-root) .chat-list-page .menu-group > .menu-group-title + .menu-group-desc { padding-bottom: 6px; }

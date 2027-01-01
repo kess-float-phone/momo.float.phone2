@@ -136,7 +136,7 @@
 .adv-page > .page-header, .adv-tools > .page-header { position: relative; }
 .adv-page :is(.page-shell, .page-body) { font: inherit; }
 .adv-page .page-header-content { position: relative; }
-.phone-shell .adv-page.adv-page .page-header .page-title { color: var(--adv-fg); font: var(--float-weight, 400) calc(var(--type-body) * var(--app-text-scale, 1))/1.3 var(--adv-wood-font); letter-spacing: .1em; }
+.phone-shell .adv-page.adv-page .page-header .page-title { color: var(--adv-fg); font: var(--float-weight, 400) calc(var(--text-page) * var(--app-text-scale, 1))/var(--text-page-line) var(--adv-wood-font); letter-spacing: .1em; text-indent: .1em; }
 .adv-page .page-back-btn, .adv-icon { color: var(--adv-fg); background: none; border: 0; box-shadow: none; }
 .adv-page .page-header-right { position: absolute; right: 8px; top: 0; bottom: 0; }
 .adv-page .page-body { background: transparent; color: inherit; overflow: hidden; }
@@ -309,7 +309,7 @@
 .phone-shell .adv-page .ui-toggle { background: var(--parch-line); }
 .phone-shell .adv-page .ui-toggle[data-checked] { background: #6b6a45; }
 .phone-shell .adv-page .ui-toggle-knob { background: #efe3cc; }
-.adv-switch .menu-label { font-size: calc(var(--type-body) * var(--app-text-scale, 1)); color: var(--adv-fg); }
+.adv-switch .menu-label { font-size: calc(var(--text-row) * var(--app-text-scale, 1)); color: var(--adv-fg); }
 .adv-fold { border-top: 1px solid var(--adv-line); }
 .adv-fold > button { width: 100%; min-height: 48px; padding: 0; display: flex; align-items: center; justify-content: space-between; border: 0; background: none; color: var(--adv-fg); font-size: calc(var(--type-body) * var(--app-text-scale, 1)); cursor: pointer; }
 .adv-fold svg { color: var(--adv-dim); transition: transform 180ms ease; }
@@ -369,7 +369,7 @@
 .adv-page .page-header-content:has(.adv-where) { grid-template-columns: 40px 1fr 84px; }
 .adv-where { min-width: 0; text-align: center; padding-left: 44px; }
 .adv-where > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.phone-shell .adv-page.adv-page .page-header .adv-where .page-title { font-size: calc(var(--type-title) * var(--app-text-scale, 1)); line-height: 1.35; }
+.phone-shell .adv-page.adv-page .page-header .adv-where .page-title { font-size: calc(var(--text-page) * var(--app-text-scale, 1)); line-height: 1.35; }
 .adv-where small { font-family: var(--adv-wood-font); white-space: normal; font-size: calc(var(--type-note) * var(--app-text-scale, 1)); line-height: 1.4; color: var(--adv-dim); }
 .adv-news { padding: 0 24px; }
 .adv-news button { width: 100%; min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 5px; border: 0; background: none; color: var(--adv-dim); font-size: calc(var(--type-help) * var(--app-text-scale, 1)); cursor: pointer; }

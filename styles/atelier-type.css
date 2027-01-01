@@ -75,10 +75,10 @@
   letter-spacing: var(--float-tracking, .018em);
 }
 .phone-shell:not([data-app="dwelling"]) :is(.page-title, .ac-sheet header strong) {
-  font-size: calc(19px * var(--app-text-scale, 1));
+  font-size: calc(var(--text-page) * var(--app-text-scale, 1));
 }
 .phone-shell:not([data-app="dwelling"]) :is(.menu-label, .card-label, .card-featured-label) {
-  font-size: calc(15px * var(--app-text-scale, 1));
+  font-size: calc(var(--text-row) * var(--app-text-scale, 1));
 }
 /* Only replace spacing or weight when chosen. In particular, resetting must
    reveal each app's own rhythm and emphasis, including its local styles. */
@@ -95,7 +95,7 @@
   letter-spacing: var(--float-tracking);
 }
 .phone-shell .appearance-main-menu :is(.menu-desc, .card-desc, .card-featured-desc) {
-  font-size: calc(13px * var(--app-text-scale, 1));
+  font-size: calc(var(--text-hint) * var(--app-text-scale, 1));
 }
 .phone-shell .appearance-menu-section-title {
   font-family: var(--float-heading);

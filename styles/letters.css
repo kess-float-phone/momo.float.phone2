@@ -90,7 +90,7 @@
 .letters-app > .page-body { background: transparent; overflow: hidden; }
 .phone-shell .letters-app > :is(.page-header, .page-body) { font-family: var(--lt-font); }
 /* atelier-type.css 的標題規則權重較高，這裡多疊一層才蓋得過 */
-.phone-shell .phone-app-pane .letters-app.letters-app .page-header .page-title { font-family: var(--lt-font); font-size: calc(var(--lt-bar-title) * var(--app-text-scale, 1)); font-weight: var(--float-weight, 400); letter-spacing: .13em; text-indent: .13em; }
+.phone-shell .phone-app-pane .letters-app.letters-app .page-header .page-title { font-family: var(--lt-font); font-size: calc(var(--text-page) * var(--app-text-scale, 1)); font-weight: var(--float-weight, 400); letter-spacing: .13em; text-indent: .13em; }
 .letters-app .page-header-content { grid-template-columns: 56px 1fr 56px; padding-inline: 18px; }
 /* 圖上的返回是字，不是箭頭 */
 .letters-app .page-back-btn { width: 44px; justify-items: start; }
@@ -183,10 +183,10 @@
 :where([data-float-theme="dark"][data-float-dark="app"]) .letters-app .modal-overlay { background: rgb(6 11 20 / 14%); }
 :where([data-float-theme="dark"][data-float-dark="app"]) .letters-app .modal-dialog { border: var(--lt-hair) solid rgb(214 222 236 / 26%); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); }
 .letters-app .modal-dialog { padding: 26px 22px 20px; border-radius: 6px; box-shadow: 0 16px 40px -18px rgb(60 52 50 / 26%); }
-.phone-shell .phone-app-pane .letters-app.letters-app .modal-dialog .modal-title { font-family: var(--lt-font); font-size: calc(16.5px * var(--app-text-scale, 1)); font-weight: var(--float-weight, 400); letter-spacing: .06em; }
+.phone-shell .phone-app-pane .letters-app.letters-app .modal-dialog .modal-title { font-family: var(--lt-font); font-size: calc(var(--text-dialog) * var(--app-text-scale, 1)); font-weight: var(--float-weight, 400); letter-spacing: .06em; }
 .letters-app .modal-dialog .modal-body p { font-size: calc(12.6px * var(--app-text-scale, 1)); color: var(--lt-soft); letter-spacing: .03em; }
 .letters-app .modal-dialog .modal-footer { align-items: center; margin-top: 6px; }
-.letters-app .modal-dialog .ui-btn { min-height: 44px; font-family: var(--lt-font); font-weight: var(--float-weight, 400); font-size: calc(13.6px * var(--app-text-scale, 1)); letter-spacing: .06em; box-shadow: none; }
+.letters-app .modal-dialog .ui-btn { font-family: var(--lt-font); font-weight: var(--float-weight, 400); font-size: calc(var(--text-button) * var(--app-text-scale, 1)); letter-spacing: .06em; box-shadow: none; }
 .letters-app .modal-dialog :is(.ui-btn-primary, .ui-btn-danger) { background: transparent; color: var(--lt-ink); border: 0; box-shadow: inset 0 0 0 var(--lt-hair) var(--lt-edge); border-radius: 999px; }
 .letters-app .modal-dialog .ui-btn-danger { color: var(--lt-danger); box-shadow: inset 0 0 0 var(--lt-hair) currentColor; }
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { SettingRow } from "@/components/ui/setting-row";
 import { useEffect, useRef, useState } from "react";
 import { BellRing, ChevronRight, Code, Image as ImageIcon, LayoutPanelTop, Play, RotateCcw, User, X } from "lucide-react";
 import { PageShell } from "@/components/ui/page-shell";
@@ -82,13 +83,7 @@ export function ChatSoundsSection() {
                 const enabled = config.enabled === true;
                 return (
                     <div key={kind} className="chat-sound-block">
-                        <div className="menu-item">
-                            <Icon size={20} className="text-[var(--c-icon)]" />
-                            <div className="menu-label-group"><span className="menu-label">{label}</span><span className="menu-desc">{desc}</span></div>
-                            <div className="menu-right">
-                                <Toggle checked={enabled} onChange={checked => changeSound(kind, { enabled: checked })} />
-                            </div>
-                        </div>
+                        <SettingRow icon={<Icon size={20} className="text-[var(--c-icon)]" />} label={label} desc={desc} checked={enabled} onChange={checked => changeSound(kind, { enabled: checked })} />
                         {enabled ? (
                             <div className="chat-sound-editor">
                                 <ChatSoundSourceEditor
@@ -293,7 +288,7 @@ export function GlobalChatInfoSettings({ onBack }: { onBack: () => void }) {
                         <div className="menu-group menu-group-field">
                             <div className="flex items-center justify-between gap-2">
                                 <p className="menu-group-title">預覽</p>
-                                <button type="button" className="ui-btn ui-btn-ghost h-11 w-11 p-0" onClick={() => setMeetingPreviewHtml(draftMeetingInvite.renderHtml)} aria-label="執行預覽" title="執行預覽"><Play size={15} /></button>
+                                <button type="button" className="ui-btn ui-btn-icon ui-btn-ghost" onClick={() => setMeetingPreviewHtml(draftMeetingInvite.renderHtml)} aria-label="執行預覽" title="執行預覽"><Play size={15} /></button>
                             </div>
                             <textarea className="ui-textarea font-mono ts-12" style={{ minHeight: 100, resize: "vertical" }} value={draftMeetingInvite.previewRaw} onChange={event => setDraftMeetingInvite(current => ({ ...current, previewRaw: event.target.value }))} placeholder="可編輯的範例資料" />
                         </div>
@@ -405,9 +400,9 @@ export function GlobalChatInfoSettings({ onBack }: { onBack: () => void }) {
                         <ImageIcon size={20} className="text-[var(--c-icon)]" />
                         <div className="menu-label-group"><span className="menu-label">傳入最近圖片</span><span className="menu-desc">所有私聊和群聊的預設視覺上下文數量，可填 0 到 {MAX_VISION_IMAGE_PROMPT_LIMIT}</span></div>
                         <div className="menu-right gap-2">
-                            <button className="ui-btn ui-btn-ghost h-11 w-11 p-0" onClick={() => changeVisionLimit(visionLimit - 1)} disabled={visionLimit <= 0}>-</button>
+                            <button className="ui-btn ui-btn-icon ui-btn-ghost" onClick={() => changeVisionLimit(visionLimit - 1)} disabled={visionLimit <= 0}>-</button>
                             <input type="number" min={0} max={MAX_VISION_IMAGE_PROMPT_LIMIT} value={visionLimit} onChange={event => changeVisionLimit(event.target.value)} className="ui-input num-field" />
-                            <button className="ui-btn ui-btn-ghost h-11 w-11 p-0" onClick={() => changeVisionLimit(visionLimit + 1)} disabled={visionLimit >= MAX_VISION_IMAGE_PROMPT_LIMIT}>+</button>
+                            <button className="ui-btn ui-btn-icon ui-btn-ghost" onClick={() => changeVisionLimit(visionLimit + 1)} disabled={visionLimit >= MAX_VISION_IMAGE_PROMPT_LIMIT}>+</button>
                         </div>
                     </div>
                 </div>
@@ -415,18 +410,10 @@ export function GlobalChatInfoSettings({ onBack }: { onBack: () => void }) {
                 <GlobalReplyCount />
                 <div className="menu-group">
                     <p className="menu-group-title">提示音</p>
-                    <button
-                        type="button"
-                        className="menu-item w-full text-left"
-                        onClick={() => {
+                    <SettingRow onClick={() => {
                             sessionStorage.setItem("mascot-settings-mode", "notification");
                             window.dispatchEvent(new CustomEvent("mascot-navigate", { detail: { app: "settings", mode: "notification" } }));
-                        }}
-                    >
-                        <BellRing size={20} className="text-[var(--c-icon)]" />
-                        <div className="menu-label-group"><span className="menu-label">已移到 設定 → 通知</span><span className="menu-desc">提示音、離線推送與背景保活都在那裡</span></div>
-                        <div className="menu-right"><ChevronRight size={16} /></div>
-                    </button>
+                        }} icon={<BellRing size={20} className="text-[var(--c-icon)]" />} label="已移到 設定 → 通知" desc="提示音、離線推送與背景保活都在那裡" />
                 </div>
             </div>
         </PageShell>

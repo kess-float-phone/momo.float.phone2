@@ -1616,7 +1616,7 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
                         </div>
                         <button
                             type="button"
-                            className="ui-btn ui-btn-primary w-full min-h-[44px]"
+                            className="ui-btn ui-btn-primary w-full"
                             disabled={addSheet.ids.size === 0}
                             onClick={() => moveBooks(addSheet.ids, addTarget)}
                         >
@@ -1645,7 +1645,7 @@ export function WorldBookManager({ isActive = true }: { isActive?: boolean } = {
                         />
                         <button
                             type="button"
-                            className="ui-btn ui-btn-primary w-full min-h-[44px]"
+                            className="ui-btn ui-btn-primary w-full"
                             disabled={!groupSheet.name.trim()}
                             onClick={submitGroupSheet}
                         >

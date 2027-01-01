@@ -1,5 +1,6 @@
 "use client";
 
+import { SettingRow } from "@/components/ui/setting-row";
 // 私聊聊天資訊 → 他查你的手機：預設關閉、逐項勾選來源；手動按下才會執行。本體角色與沒綁私聊 API 的角色不顯示。
 import { ErrorText } from "@/components/ui/error-text";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
@@ -195,16 +196,10 @@ export function PeekPhoneSection({ characterId, accent }: { characterId: string;
     <>
       <div className="menu-group">
         <p className="menu-group-title">{remote ? "分享手機畫面給他" : "他查你的手機"}</p>
-        <div className="menu-item">
-          <span className="chat-info-icon" style={{ "--icon-color": accent } as CSSProperties}>
+        <SettingRow icon={<span className="chat-info-icon" style={{ "--icon-color": accent } as CSSProperties}>
             <Smartphone size={22} strokeWidth={1.75} />
-          </span>
-          <div className="menu-label-group">
-            <span className="menu-label">{remote ? "讓他看你的畫面" : "讓他翻你的手機"}</span>
-            <span className="menu-desc">只在你按下去時才看，不含其他角色的聊天</span>
-          </div>
-          <div className="menu-right">
-            <button
+          </span>} label={remote ? "讓他看你的畫面" : "讓他翻你的手機"} desc="只在你按下去時才看，不含其他角色的聊天">
+<button
               type="button"
               className={`ui-btn ${prefs.enabled ? "ui-btn-primary" : "ui-btn-ghost"}`}
               aria-pressed={prefs.enabled}
@@ -212,8 +207,7 @@ export function PeekPhoneSection({ characterId, accent }: { characterId: string;
             >
               {prefs.enabled ? "開" : "關"}
             </button>
-          </div>
-        </div>
+</SettingRow>
         {prefs.enabled && (
           <>
             <div className="px-4 pt-2 pb-1 ts-12 opacity-70">他可以看哪些</div>
