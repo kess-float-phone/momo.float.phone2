@@ -14,6 +14,7 @@
 const fs = require("node:fs"), path = require("node:path"), { spawn, execFileSync } = require("node:child_process");
 const ROOT = path.resolve(__dirname, "..", "..", ".."), OUT = path.join(ROOT, "output"), PREVIEW = path.join(ROOT, "app", "qa-preview");
 const { APPS, SETS, EXTRA, KEEP_OUT, SYSTEM } = require("./pages.cjs");
+const FLOWS = require("./flows.cjs");
 const LIMIT = { geometry: .5, ink: 1, text: 4.5, icon: 3 };
 const COMBOS = [[390, "light"], [320, "light"], [390, "dark"], [320, "dark"]], HEIGHT = 844, SCALE = 3;
 const args = process.argv.slice(2), flag = key => args.includes(`--${key}`), value = key => { const i = args.indexOf(`--${key}`); return i < 0 ? undefined : args[i + 1]; };
@@ -44,6 +45,7 @@ function plan() {
   const jobs = [];
   for (const id of ids) { if (!APPS[id]) throw new Error(`沒有這個 App：${id}`);
     for (const p of APPS[id].paths) jobs.push({ app: id, path: p, set: "" });
+    for (const flow of FLOWS) if (flow.app === id) jobs.push({ app: id, path: flow.name, set: "", flow: FLOWS.indexOf(flow) });
     if (id !== "chat" && id !== "gallery") for (const set of Object.keys(SETS)) for (const p of [...SETS[set], ...(EXTRA[set]?.[id] ?? [])]) jobs.push({ app: id, path: p, set }); }
   const picked = value("only") ? jobs.filter(job => `${job.set} ${job.path}`.includes(value("only"))) : jobs, [part, parts] = (value("shard") ?? "1/1").split("/").map(Number);
   if (parts < 2) return picked;
@@ -97,9 +99,25 @@ async function work(jobs, base, file) {
     const B = await shot(); await page.evaluate(() => { document.documentElement.removeAttribute("data-hide-ink"); window.__ui.restore(); });
     return list.flatMap(q => measureInk(A.data, B.data, A.info.width, q));
   }
+  // ── 操作驗收用的手：按、打字、看（flows.cjs）──
+  const wait = ms => page.waitForTimeout(ms), lists = () => page.evaluate(() => [...document.querySelectorAll('[role="switch"]')].filter(e => !e.disabled && e.getBoundingClientRect().width).map((e, i, all) => { let row = e; const said = () => window.__ui.name(e) || ""; while (row.parentElement && row.parentElement.querySelectorAll('[role="switch"]').length === 1) row = row.parentElement; return [`${i}/${all.length}|${said() || row.innerText.split("\n")[0].slice(0, 20)}`, e.getAttribute("aria-checked")]; }));
+  const hands = {
+    open: async (id, where) => { const miss = await open({ app: id, path: where, set: "" }); if (miss) throw new Error(miss); },
+    press: async text => { for (let i = 0; i < 5; i++) { if (await page.evaluate(t => window.__ui.press(t), text)) return wait(500); await wait(300); } throw new Error(`找不到「${text}」`); },
+    tap: async (x, y) => { await page.touchscreen.tap(x, y); await wait(500); },
+    sees: sel => page.evaluate(q => window.__ui.visible(q).length > 0, sel),
+    text: sel => page.evaluate(q => document.querySelector(q)?.innerText ?? "", sel),
+    menus: () => page.evaluate(() => [...document.querySelectorAll(".ui-row-menu")].map(e => e.getAttribute("aria-label"))),
+    confirm: async () => { await page.evaluate(() => { const all = [...document.querySelectorAll(".modal-dialog button")]; (all.find(b => b.className.includes("danger")) ?? all.at(-1)).click(); }); await wait(700); },
+    type: async (from, to) => { const box = await page.evaluateHandle(v => [...document.querySelectorAll("input,textarea")].find(e => e.value === v), from); if (!box.asElement()) return false; await box.asElement().fill(to); await wait(200); return true; },
+    switches: async () => Object.fromEntries(await lists()),
+    flip: async key => { await page.evaluate(i => [...document.querySelectorAll('[role="switch"]')].filter(e => !e.disabled && e.getBoundingClientRect().width)[i]?.click(), Number(key.split("/")[0])); await wait(250); },
+    reload: async () => { await wait(600); app = undefined; await home(); },
+  };
   for (const job of jobs) {
     const row = { ...job, found: [] };
     try {
+      if (job.flow !== undefined) { await start(""); await size(390); await FLOWS[job.flow].run(hands); set = undefined; results.push(row); fs.writeFileSync(file, JSON.stringify(results)); continue; }
       const missing = await open(job); if (missing) { row.error = missing; results.push(row); continue; }
       for (const [width, scheme] of flag("roles") ? COMBOS.slice(0, 1) : COMBOS) {
         await size(width); await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" }); await page.waitForTimeout(220);
@@ -146,16 +164,17 @@ function judge(q) {
 
 // ── 報告 ──
 function report(rows) {
-  const groups = new Map(), errors = rows.filter(row => row.error);
+  const groups = new Map(), errors = rows.filter(row => row.error && row.flow === undefined), flows = rows.filter(row => row.flow !== undefined), broken = flows.filter(row => row.error);
   for (const row of rows) for (const hit of row.found) { const kind = KEEP_OUT.some(re => re.test(hit.at)) ? "keep" : hit.kind, key = `${kind}|${hit.rule}|${row.app}|${hit.at}`; const g = groups.get(key) ?? { kind, rule: hit.rule, app: row.app, at: hit.at, names: new Set(), pages: new Set(), combos: new Set(), value: hit.value }; g.names.add(hit.name); g.pages.add(`${row.set ? `[${row.set}] ` : ""}${row.path || "首頁"}`); g.combos.add(hit.combo); groups.set(key, g); }
   const some = (set, n) => [...set].slice(0, n).join("、") + (set.size > n ? ` 等 ${set.size} 處` : "");
   const lines = kind => [...groups.values()].filter(g => g.kind === kind).sort((a, b) => a.rule.localeCompare(b.rule) || a.app.localeCompare(b.app)).map(g => `- ${g.rule}｜${g.app}｜${some(g.names, 2)}｜${g.value}｜${g.combos.size === 4 ? "四種都有" : [...g.combos].join(" ")}｜${some(g.pages, 2)}｜\`${g.at}\``);
-  const fail = lines("fail"), look = lines("look"), keep = lines("keep"), done = rows.length - errors.length;
-  const text = [`# 介面驗收`, ``, `畫面 ${done}/${rows.length}，每個四種組合。失敗 ${fail.length} 種、走不到 ${errors.length} 頁、要人看 ${look.length} 種、不能改的地方 ${keep.length} 種。`, ``,
+  const fail = lines("fail"), look = lines("look"), keep = lines("keep"), pages = rows.length - flows.length, done = pages - errors.length;
+  const text = [`# 介面驗收`, ``, `畫面 ${done}/${pages}，每個四種組合；操作 ${flows.length - broken.length}/${flows.length} 條。失敗 ${fail.length} 種、走不到 ${errors.length} 頁、要人看 ${look.length} 種、不能改的地方 ${keep.length} 種。`, ``,
+    ...(broken.length ? ["## 操作不對", ...broken.map(row => `- ${row.app}｜${row.path}｜${row.error}`), ""] : []),
     ...(errors.length ? ["## 走不到（沒有量）", ...errors.map(row => `- ${row.app}｜${row.set ? `[${row.set}] ` : ""}${row.path || "首頁"}｜${row.error}`), ""] : []),
     ...(fail.length ? ["## 失敗", ...fail, ""] : []), ...(keep.length ? ["## 負責人指定不改，只列出來", ...keep, ""] : []), ...(look.length ? ["## 要人看（程式判斷不了，不算通過）", ...look, ""] : [])].join("\n");
   fs.writeFileSync(path.join(OUT, "ui-audit.md"), text); fs.writeFileSync(path.join(OUT, "ui-audit.json"), JSON.stringify(rows));
-  return { text, bad: fail.length + errors.length };
+  return { text, bad: fail.length + errors.length + broken.length };
 }
 
 async function main() {
