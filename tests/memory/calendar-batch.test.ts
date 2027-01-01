@@ -33,10 +33,10 @@ const itemsOf = (id: string) => loadCalendarWeekPlan("character", id, WEEK)?.ite
 
 function setup(names: string[]) {
     newChar();
-    saveUserIdentities([{ id: "u", name: "許知微" } as never]);
+    saveUserIdentities([{ id: "u", name: "溫以寧" } as never]);
     const ids = names.map((_, i) => `b${i}`);
     saveCharacters(names.map((name, i) => ({ ...createCharacter({ name, persona: `${name}的人設`, avatar: null, tags: [] } as never), id: ids[i] })) as never);
-    saveCharacterWorldGroups([{ id: "w", name: "世界", description: "天行市", memberIds: ids, relations: [], createdAt: "", updatedAt: "" } as never]);
+    saveCharacterWorldGroups([{ id: "w", name: "世界", description: "雲嶺市", memberIds: ids, relations: [], createdAt: "", updatedAt: "" } as never]);
     for (const id of ids) saveCalendarWeekPlan({ id: `p${id}`, ownerType: "character", ownerId: id, weekStart: WEEK, updatedAt: "", items: [] } as never);
     return ids;
 }
@@ -65,16 +65,16 @@ test("隔離：私聊、約定、手動事項的內容都不進合併的提示�
     pushChatMessage({ sessionId: "sb", role: "user", content: "我偷偷告訴你我懷孕的祕密" } as never);
     const base = { weekday: "", location: "祕密基地", colorKey: "blue", createdAt: "", updatedAt: "" };
     saveCalendarWeekPlan({ id: "x", ownerType: "character", ownerId: ids[0], weekStart: WEEK, updatedAt: "", items: [
-        { ...base, id: "m", date: DATES[1], startTime: "18:00", endTime: "20:00", title: "跟許知微吃紀念日晚餐", source: "generated", kind: "meetup" },
+        { ...base, id: "m", date: DATES[1], startTime: "18:00", endTime: "20:00", title: "跟溫以寧吃紀念日晚餐", source: "generated", kind: "meetup" },
         { ...base, id: "h", date: DATES[2], startTime: "09:00", endTime: "10:00", title: "手動寫的私事", source: "manual" },
     ] } as never);
     const text = JSON.stringify(buildBatchMessages(planScheduleBatches(ids, WEEK)[0], WEEK));
     for (const secret of ["祕密基地", "懷孕", "紀念日", "手動寫的私事"]) assert.ok(!text.includes(secret), secret);
     // 名字只用來講明「使用者」是誰，不會帶出跟她有關的事
-    assert.equal(text.split("許知微").length - 1, 2);
-    assert.ok(text.includes("使用者就是「許知微」，人設、世界設定裡寫到許知微都是同一個人。"));
+    assert.equal(text.split("溫以寧").length - 1, 2);
+    assert.ok(text.includes("使用者就是「溫以寧」，人設、世界設定裡寫到溫以寧都是同一個人。"));
     assert.ok(text.includes(`${DATES[1]} 18:00-20:00`), "只寫時段已有安排");
-    assert.ok(text.includes("甲甲的人設") && text.includes("天行市"));
+    assert.ok(text.includes("甲甲的人設") && text.includes("雲嶺市"));
 });
 
 test("一次呼叫排好兩位，各存各的；約好的、手動的留著", async () => {

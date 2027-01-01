@@ -106,3 +106,15 @@ test("別人看得到的地方：朋友圈、便籤牆、小紅書、脆、有�
   for (const [where, run] of places) { const text = JSON.stringify(await run()); assert.ok(text.includes("約好下次去燈塔看流星"), `${where} 少了普通約定`); for (const part of ["親熱", "情趣"]) assert.ok(!text.includes(`燈塔後面${part}`) && !text.includes(`燈塔挑${part}`), `${where} 帶了${part}`); }
   assert.match(JSON.stringify(await previewAdventureCompanionPromptPayload(id, log)), /燈塔挑情趣/);
 });
+
+test("別人看得到的地方：朋友圈、便籤牆、小紅書、脆、有其他同伴的冒險，私下的都不帶；兩個人的冒險照舊", async () => {
+  const { id } = await world();
+  const log = [{ id: "l", type: "player", by: "player", text: "走到燈塔" }] as Any;
+  const places: Array<[string, () => Promise<unknown>]> = [
+    ["朋友圈", () => previewMomentsPostPrompt(id)], ["便籤牆", () => previewNoteWallPromptPayload(id, "note", [])],
+    ["小紅書", () => previewXiaohongshuPromptPayload(id, "activity", [])],
+    ["脆", () => previewThreadsReplyPrompt({ id: "t", text: "燈塔怎麼樣" } as Any, id, [])], ["冒險", () => previewAdventureCompanionPromptPayload(id, log, null)],
+  ];
+  for (const [where, run] of places) { const text = JSON.stringify(await run()); assert.ok(text.includes("約好下次去燈塔看流星"), `${where} 少了普通約定`); for (const part of ["親熱", "情趣"]) assert.ok(!text.includes(`燈塔後面${part}`) && !text.includes(`燈塔挑${part}`), `${where} 帶了${part}`); }
+  assert.match(JSON.stringify(await previewAdventureCompanionPromptPayload(id, log)), /燈塔挑情趣/);
+});

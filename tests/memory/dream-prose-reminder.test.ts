@@ -47,5 +47,5 @@ test("提醒本身：通用、簡短、不放可以照抄的例句，自己也�
   // 內建文風關掉、改過的：那邊寫的收不到，整條禁止照列
   const off = dreamProseReminder(names);
   assert.match(off, /不是……而是……[\s\S]*段尾點題或昇華[\s\S]*同一層意思換句話講[\s\S]*小說套話和 AI 腔[\s\S]*破折號製造停頓/);
-  assert.doesNotMatch(text + off, /夏以晝|——/);
+  assert.doesNotMatch(text + off, /陸聞川|——/);
 });

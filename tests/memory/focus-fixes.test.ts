@@ -11,6 +11,8 @@ import { loadChatMessages, loadChatSessions, saveChatSessions } from "../../lib/
 import { localDateString } from "../../lib/future-letters";
 import { loadApiConfigs, saveApiConfigs } from "../../lib/settings-storage";
 import { mountFile } from "./helpers/mount-file";
+import { onTaipeiDevice } from "./helpers/taipei";
+onTaipeiDevice("隔天才打開", "暫停著跨過午夜", "七天內超過兩百輪一筆都不少");
 
 const START = Date.parse("2024-02-29T23:35:00+08:00"), MIN = 60_000;
 let id = "", sid = "";

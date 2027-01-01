@@ -20,6 +20,8 @@ import { syncPlanWakes } from "../../lib/plan-wakes";
 import { setAutoApiPaused } from "../../lib/auto-api-pause";
 import { DATA_MODULES } from "../../lib/data-management/modules";
 import { hydrateKvDb, kvGet, kvSet } from "../../lib/kv-db";
+import { onTaipeiDevice } from "./helpers/taipei";
+onTaipeiDevice("時間：他說了就照那個", "睡覺、繁忙、安靜時段先不發", "行程改了跟著改");
 
 (globalThis as { document?: unknown }).document ??= Object.assign(new EventTarget(), { hidden: false, visibilityState: "visible", querySelector: () => null });
 const MIN = 60_000, HOUR = 60 * MIN;

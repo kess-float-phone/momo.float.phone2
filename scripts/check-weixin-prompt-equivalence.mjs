@@ -32,7 +32,8 @@ import ts from ${JSON.stringify(pathToFileURL(path.join(root, "node_modules/type
 const ROOT = ${JSON.stringify(root)};
 const EXTS = ["", ".ts", ".tsx", "/index.ts", "/index.tsx", ".mjs", ".js"];
 // Dexie 是 CJS，ESM 具名导入拿不到 default；这里只需要它能被 import 而已。
-const STUBS = { dexie: "export default class Dexie { version(){return{stores(){return{upgrade(){}}}}} table(){return{}} open(){return Promise.resolve()} }" };
+// 各個資料庫在建構時就會拿自己的表（db.sessions），所以沒宣告的屬性也給一張空表。
+const STUBS = { dexie: "class Dexie { version(){return{stores(){return{upgrade(){}}}}} table(){return{}} open(){return Promise.resolve()} } export default class extends Dexie { constructor(){ super(); return new Proxy(this, { get: (self, key) => self[key] !== undefined || typeof key === 'symbol' || key === 'then' ? self[key] : {} }); } }" };
 
 export async function resolve(specifier, context, next) {
   if (STUBS[specifier]) {

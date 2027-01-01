@@ -7,6 +7,8 @@ import { createGroupSession, pushChatMessage } from "../../lib/chat-storage";
 import { getLastCoreSummarizedTimestamp, loadMemoryConfig, loadMemoryEntriesByType, saveMemoryConfig, saveMemoryEntry } from "../../lib/memory-storage";
 import { currentSummary, foldDroppedTurns, keptWords } from "../../lib/story-continuity";
 import type { MemoryEntry } from "../../lib/memory-types";
+import { onTaipeiDevice } from "./helpers/taipei";
+onTaipeiDevice("126～128 便利貼");
 
 const iso = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
 async function sent(run: () => Promise<unknown>): Promise<string[]> {

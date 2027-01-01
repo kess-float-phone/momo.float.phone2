@@ -16,7 +16,7 @@ const BINDINGS = {
 };
 function setup() {
     kvRemove(WORLD_BOOK_DELETE_KEY);
-    saveCharacters([{ id: "x", name: "夏以晝" }] as never);
+    saveCharacters([{ id: "x", name: "陸聞川" }] as never);
     saveWorldBooks([book("a", { groupId: "g", enabled: false }), book("b"), book("c", { groupId: "g" }), book("d")] as never);
     saveBindingConfig(JSON.parse(JSON.stringify({ ...loadBindingConfig(), ...BINDINGS })), false);
 }
@@ -58,8 +58,8 @@ test("綁定沒被清過時復原不會重複；同一本已經在就不覆蓋",
 
 test("確認框看得到掛在哪裡；已刪的角色不列", () => {
     setup();
-    assert.deepEqual(describeWorldBookBindings("a"), ["全域預設", "夏以晝"]);
-    assert.deepEqual(describeWorldBookBindings("c"), ["所有角色的夢境劇場", "夏以晝的聊天"]);
+    assert.deepEqual(describeWorldBookBindings("a"), ["全域預設", "陸聞川"]);
+    assert.deepEqual(describeWorldBookBindings("c"), ["所有角色的夢境劇場", "陸聞川的聊天"]);
     assert.deepEqual(describeWorldBookBindings("d"), []);
 });
 

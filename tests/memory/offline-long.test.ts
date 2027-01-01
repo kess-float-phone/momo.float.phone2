@@ -44,7 +44,7 @@ test("圍觀群線下：沒人打字時由成員推進，不提使用者", async
   const { saveChatSessions, loadChatSessions } = await import("../../lib/chat-storage");
   const { generateGroupOfflineChatCompletion } = await import("../../lib/group-chat-engine");
   const { buildOfflinePromptHistory } = await import("../../lib/offline-prompt-builder");
-  const session = { id: "lg", contactId: "group:lg", isGroup: true, groupName: "艦隊群", participantIds: members.map(m => m.id), isSpectator: true, unreadCount: 0, isPinned: false, updatedAt: "" };
+  const session = { id: "lg", contactId: "group:lg", isGroup: true, groupName: "燈塔群", participantIds: members.map(m => m.id), isSpectator: true, unreadCount: 0, isPinned: false, updatedAt: "" };
   saveChatSessions([...loadChatSessions(), session as never]);
   const log = fakeModel(t, () => raw(7));
   const turns = Array.from({ length: 6 }, (_, i) => ({ id: `g${i}`, sessionId: "lg", userContent: "", assistantContent: storyProse(i + 1), summary: "", rawText: raw(i + 1), createdAt: stamp(i) }) as never);

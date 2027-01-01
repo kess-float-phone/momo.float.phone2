@@ -18,7 +18,7 @@ import { loadBindingConfig, saveBindingConfig, saveUserIdentities } from "../../
 const DAY = 86_400_000, PLAN = "跟小滿約好看燈會";
 let id = "", sid = "", other = "";
 beforeEach(() => {
-    ({ id, sid } = newChar({ persona: "艦長" }));
+    ({ id, sid } = newChar({ persona: "站長" }));
     other = `${id}b`;
     const first = loadCharacters().find(item => item.id === id)!;
     saveCharacters([first, { ...first, id: other, name: "周遠" }]);

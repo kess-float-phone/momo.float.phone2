@@ -1,5 +1,5 @@
 // lib/plan-cooldown.ts — 約好的事、期待的事：他今天主動提過一次、她沒接著聊，就先不再主動帶。
-// 同一條便利貼、約定、目標裡寫到的詞算同一件事（揭蓋頭、迎親、花轎），提了一個就整件冷卻。
+// 同一條便利貼、約定、目標裡寫到的詞算同一件事（猜燈謎、划船、竹筏），提了一個就整件冷卻。
 // 只做字串比對，不打 API；記在本機，私聊、群聊、通話、主動訊息、線下共用。她問起或自己說到時照常回答。
 import { kvGet, kvSet, registerKvMigration } from "./kv-db";
 import type { ChatMessage } from "./chat-storage";
