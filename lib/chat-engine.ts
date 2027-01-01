@@ -108,6 +108,7 @@ import { isNeteaseConfigured, getUserPlaylists, getPlaylistTracks, checkLoginSta
 import { buildCalendarScheduleMarker } from "./calendar-storage";
 import { buildGroupMemberSchedule, sceneCurrentSchedule } from "./group-schedule";
 import { describeScheduleNow } from "./schedule-now";
+import { withRecentTogether } from "./schedule-together";
 import { settleCancelledPlans } from "./cancelled-plans";
 import { lookupLine } from "./asked-lookup";
 import { callEndLines } from "./call-drops";
@@ -3054,7 +3055,7 @@ export async function buildChatPromptMessages(
         // 她說取消了的約定，他自己排的那項先標成已取消，下面讀到的日程才是新的
         settleCancelledPlans(character.id);
     }
-    const scheduleSummary = aiSelf ? "" : isOfflineMode ? buildGroupMemberSchedule(character.id, now, { scene: true }) : buildCalendarScheduleMarker("character", character.id, characterWeekStart(character.id, now));
+    const scheduleSummary = aiSelf ? "" : withRecentTogether(character.id, isOfflineMode ? buildGroupMemberSchedule(character.id, now, { scene: true }) : buildCalendarScheduleMarker("character", character.id, characterWeekStart(character.id, now)), now);
     const scheduledNow = privateChatCurrentSchedule(character.id, now, { aiSelf, hasNowBlock });
     const currentSchedule = isOfflineMode && !aiSelf ? sceneCurrentSchedule(character.id, now, scheduledNow, historyForPrompt.some(msg => msg.role === "assistant" && !msg.isRetracted)) : scheduledNow;
     const musicOnlineHint = isNeteaseConfigured() ? "- 你可以推薦任何歌曲，系統會線上搜尋並播放。不侷限於使用者本地音樂庫。\n" : "\n";

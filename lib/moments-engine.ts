@@ -65,6 +65,7 @@ import { isCharacterGone } from "./gone";
 import { compareTime } from "./time-order";
 import { beginMomentPhotoRun } from "./moment-photo-runs";
 import { buildRecentDaysSchedule } from "./group-schedule";
+import { withRecentTogether } from "./schedule-together";
 import { getCustomStickerNames, getCustomStickerExample } from "./custom-sticker-storage";
 import { previewMessagesForApi, sendLLMRequest } from "./chat-engine";
 import { bgSetInterval } from "./bg-timer";
@@ -348,7 +349,7 @@ async function resolveAssemblerInput(
     const { recentBlocks, wbActivationContext, unifiedRecentItems } = isNPC ? publicMomentsOnly(shortTerm) : shortTerm;
 
     // Calendar schedule (NPC doesn't get character's schedule)
-    const scheduleSummary = isNPC ? undefined : buildRecentDaysSchedule(characterId);
+    const scheduleSummary = isNPC ? undefined : withRecentTogether(characterId, buildRecentDaysSchedule(characterId), undefined, { post: true });
 
     const input: AssemblerInput = {
         character,

@@ -221,9 +221,7 @@ export function buildBatchMessages(plan: BatchPlan, weekStart: string): LLMMessa
     const kept = oldItems(member, weekStart).filter(item => isKept(item, member));
     const threads = loadScheduleThreads(character.id, dates[0]).filter(thread => !mayNameUser(thread.text, user));
     // 批次外的人已經排好、跟他一起的事；批次裡的人這次會一起重排，舊的不看
-    const related = buildRelatedScheduleLines(character.id, weekStart, dates, userNameOf(member))
-      .filter(line => !names.some(name => new RegExp(`\\d ${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}：`).test(line)));
-    const hasRelated = related.some(line => /^\d{4}-/.test(line));
+    const related = buildRelatedScheduleLines(character.id, weekStart, dates, userNameOf(member), members.map(other => other.character.id));
     const recent = recentPublicLines(member, user);
     return [
       `【${codeOf(i)}】${character.name}`,
@@ -237,7 +235,7 @@ export function buildBatchMessages(plan: BatchPlan, weekStart: string): LLMMessa
       threads.length ? `還沒做完的事：${threads.map(thread => thread.text).join("；")}` : "",
       `他自己的事（同樣只給他用）：\n${buildLifeScheduleLines(character.id, dates, { batch: true, hideNames: user.names, hideIf: text => mayNameUser(text, user) })}`,
       kept.length ? `這些時段已經有安排，繞開它們、不要輸出：${kept.map(item => `${item.date} ${item.startTime}-${item.endTime}`).join("、")}` : "",
-      hasRelated ? related.join("\n") : "",
+      related.join("\n"),
       restedTopicLines(restedTopicsOf(character.id), [], userNameOf(member), character.name).join("\n"),
     ].filter(Boolean).join("\n");
   });
@@ -261,7 +259,7 @@ export function buildBatchMessages(plan: BatchPlan, weekStart: string): LLMMessa
     ...CALENDAR_ALIVE_RULES.map(rule => rule.replace("目前的關係和最近聊天的內容", "目前的關係")),
     buildDayTypeLine(allDates),
     "每個人都要像不同的人：照各自的人設、工作和作息，不要大家同一時間吃飯、睡覺、做一樣的事，也不要共用句型。",
-    "這些人當中彼此有關係的，可以有一起做的事：兩個人的日程都要寫，日期、開始結束時間和地點一模一樣，內容各寫各的角度；沒關係的人不要硬湊。禁止把一個人的私事、心事和秘密寫進別人的日程；別人的日程只寫他自己看得到的事。",
+    "這些人當中彼此有關係的，可以有一起做的事：兩個人的日程都要寫，日期、開始結束時間和地點一模一樣，兩邊都要寫出對方的名字，內容各寫各的角度；沒關係的人不要硬湊。禁止把一個人的私事、心事和秘密寫進別人的日程；別人的日程只寫他自己看得到的事。",
     // 沒設名字（只有「使用者」）就不寫；每個人對她的稱呼不同時寫在各自那段
     ...(sharedUserLine ? [sharedUserLine] : []),
     "這裡沒有他們跟使用者最近的對話：禁止排任何需要使用者一起參與的事（見面、一起打遊戲、通話），禁止寫使用者答應、說過或做過什麼，也禁止加【見面約定】【約好】。他自己單方面的小事照上面的，偶爾可以有。",
