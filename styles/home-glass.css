@@ -450,7 +450,7 @@ html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:has(> .p
   }
   :is(.settings-inner, .modal-overlay, .page-header) :is(.font-bold, .font-semibold, strong, b, h1, h2, h3, h4,
     .menu-label, .ui-collapsible-header, .binding-choice-label, .binding-app-label, .settings-menu-section-title, .appearance-menu-item-label,
-    .ui-link-btn, .msfb-btn, .mem-select-btn, .settings-pill, .generation-parameter-chip, .worldbook-scene-chip, .data-image-range-button):not(.font-mono) {
+    .ui-link-btn, .msfb-btn, .mem-select-btn, .settings-pill, .generation-parameter-chip, .worldbook-scene-chip, .data-image-range-button):not(.font-mono, .modal-title) {
     font-family: var(--float-art-serif);
     letter-spacing: var(--text-row-track);
   }
@@ -725,7 +725,6 @@ html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:has(> .p
   :is(.rw-label, .rw-btn) { font-size: var(--hg-text); }
   :is(.rw-hint, .rw-char-sub) { font-size: var(--hg-small); line-height: 1.5; letter-spacing: .01em; text-wrap: pretty; }
   .rw-now p { font-size: var(--hg-text); }
-  .rw-body .rw-input { font-size: calc(15px * var(--app-text-scale, 1)); }
   .rw-view-desc { font-size: calc(var(--type-help) * var(--app-text-scale, 1)); }
   :is(.rw-view-name, .rw-char) { font-size: calc(var(--type-body) * var(--app-text-scale, 1)); }
   :is(.rw-hint, .rw-view-desc, .rw-char-sub, .rw-preview, .rw-now p, .rw-input, .rw-tone-item, .rw-location-char) { font-family: var(--float-art-sans-light); font-weight: var(--float-weight, 400); }
@@ -767,8 +766,8 @@ html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:has(> .p
   .modal-overlay :is(.modal-title, .modal-header-title, .modal-header-btn) { color: var(--hg-title); }
 }
 .phone-shell[data-home-glass] :is(.modal-title, .modal-header-title) {
-  font: var(--float-weight, 400) calc(var(--text-dialog) * var(--app-text-scale, 1))/1.4 var(--float-art-serif);
-  letter-spacing: .04em;
+  font: var(--float-weight, 400) calc(var(--text-dialog) * var(--app-text-scale, 1))/var(--text-dialog-line) var(--float-art-serif);
+  letter-spacing: var(--text-dialog-track);
 }
 
 /* 面板裡一列一列照自己的高度排，不被壓扁 */

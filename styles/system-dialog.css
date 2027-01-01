@@ -44,6 +44,7 @@
   box-shadow: none;
   color: var(--sd-title);
   text-shadow: none;
+  --float-art-serif: var(--float-art-serif-regular); /* 疊在照片上，細一級的字會太淡：標題、項目名、按鈕同一種 */
 
   .modal-title { font: var(--float-weight, 400) calc(var(--text-dialog) * var(--app-text-scale, 1))/var(--text-dialog-line) var(--float-art-serif-regular); letter-spacing: var(--text-dialog-track); color: var(--sd-title); overflow-wrap: anywhere; }
   .modal-body :is(p, small, .batch-choices, .batch-apply-all, .batch-results), .modal-body { font-family: var(--float-art-sans-light); font-size: calc(13px * var(--app-text-scale, 1)); line-height: 1.6; color: var(--sd-text); }

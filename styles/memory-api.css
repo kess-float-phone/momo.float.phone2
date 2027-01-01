@@ -28,7 +28,7 @@
 .api-zone-state { color: var(--c-text-title); font-size: calc(var(--type-help) * var(--app-text-scale, 1)); line-height: 1.5; overflow-wrap: anywhere; }
 .binding-option-note { display: block; font-size: calc(var(--type-help) * var(--app-text-scale, 1)); line-height: 1.5; opacity: .85; }
 /* 右邊的小字按鈕：字不變，按得到的範圍大一點 */
-:is(.api-zone-head, .mem-api-filled, .mem-api-key) > .ui-link-btn { position: relative; flex: none; }
+:is(.api-zone-head, .mem-api-filled, .mem-api-key) > .ui-link-btn { position: relative; flex: none; padding-bottom: 1px; }
 .api-zone-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .api-zone .api-other-row:first-child { margin-top: 4px; }
 /* 換行時兩行差不多長，不留單獨一個字或一個詞 */

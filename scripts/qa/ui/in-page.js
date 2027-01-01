@@ -231,11 +231,22 @@
     if (el.innerText?.trim() || el.matches("input,select")) Object.assign(look, type(s));
     if (el.matches("input,select")) delete look.行高; // 單行的框，行高看不出來
     if (/返回|開關|輸入框|數字框|下拉|選項|⋯|按鈕/.test(role)) { look.高 = Math.round(r.height); if (framed(s) || role === "返回") look.圓角 = Math.round(Math.min(parseFloat(s.borderRadius) || 0, r.height / 2)); }
+    if (role === "選項" && (rowsOf(el) > 1 || el.querySelector("img,[class*=avatar]"))) { delete look.高; delete look.圓角; } // 兩行字或有頭像的選項本來就高，只比字
     if (/返回|開關|⋯/.test(role)) look.寬 = Math.round(r.width);
     if (role === "返回") look.位置 = Math.round(r.left);
     if (role === "按鈕") { const root = getComputedStyle(document.documentElement), px = k => parseFloat(root.getPropertyValue(k)), large = Math.abs(r.height - px("--btn-large")) < Math.abs(r.height - px("--btn-small")), h = px(large ? "--btn-large" : "--btn-small");
-      const c = content(el), side = Math.min(c.l - r.left, r.right - c.r), pad = innerWidth <= 360 && el.matches(".flex-1,.w-full") ? 8 : px(large ? "--btn-large-pad" : "--btn-small-pad"); /* 窄手機平分一排的按鈕至少留 8（components.css 的 .ui-btn） */ if (c.r > c.l && side < pad - 1) look.內距 = Math.round(side); /* 字離邊緣看起來有多遠；撐滿一整列的按鈕兩邊本來就空 */ Object.assign(want, { 高: h, 圓角: h / 2, 內距: pad }); if (rowsOf(el) > 1) { delete look.高; delete look.圓角; } }
+      const c = content(el), side = Math.min(c.l - r.left, r.right - c.r), pad = innerWidth <= 360 && el.matches(".flex-1,.w-full") ? 8 : px(large ? "--btn-large-pad" : "--btn-small-pad"); /* 窄手機平分一排的按鈕至少留 8（components.css 的 .ui-btn） */ if (el.innerText.trim() && c.r > c.l && side < pad - 1) look.內距 = Math.round(side); /* 字離邊緣看起來有多遠；撐滿一整列的按鈕兩邊本來就空 */ Object.assign(want, { 高: h, 圓角: h / 2, 內距: pad }); if (rowsOf(el) > 1) { delete look.高; delete look.圓角; } }
     return { role, name: name(el).slice(0, 16), at: where(el), look, want };
   }));
-  window.__ui = { roles, reveal, name, find, press, scrollTo, prepare, restore, boxes, rules, inView, onTop, visible: sel => [...document.querySelectorAll(sel)].filter(e => inView(e) && onTop(e)).map(name) };
+  /** 這一頁長什麼樣（有哪些元件、標題）和可以按的東西。找路和對覆蓋清單用。同一種元件最多列 14 顆，資料列不會列到爆 */
+  const layout = () => {
+    const parts = new Set(), labels = [], seen = {};
+    for (const e of document.querySelectorAll(".phone-app-pane *, .modal-overlay *, .binding-sheet *, [role=dialog] *, .chat-room-wrapper *")) if (!e.ownerSVGElement && shown(e) && rect(e).width > 2) parts.add(tag(e));
+    for (const e of document.querySelectorAll(".page-title,.modal-title,[role=dialog] h1,[role=dialog] h2,[role=dialog] h3,header h1,header h2")) if (inView(e) && name(e)) parts.add(`標題：${name(e).slice(0, 30)}`);
+    const layer = [...document.querySelectorAll(".modal-overlay,[role=dialog]")].filter(inView).at(-1) ?? document;
+    for (const e of layer.querySelectorAll("*")) { if (!(e.matches(CTL) || clickable(e)) || e.disabled || !shown(e) || rect(e).width < 3 || e.matches("[role=switch],input,textarea,select,.ui-btn-danger,.page-back-btn")) continue;
+      const said = name(e).split("/")[0].slice(0, 30).trim(), kind = where(e); if (!said || labels.includes(said) || /^(返回|關閉|取消|上一頁)$/.test(said)) continue; if ((seen[kind] = (seen[kind] ?? 0) + 1) > 14) continue; labels.push(said); }
+    return { parts: [...parts], labels };
+  };
+  window.__ui = { roles, layout, reveal, name, find, press, scrollTo, prepare, restore, boxes, rules, inView, onTop, visible: sel => [...document.querySelectorAll(sel)].filter(e => inView(e) && onTop(e)).map(name) };
 })();

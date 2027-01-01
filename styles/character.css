@@ -474,6 +474,7 @@ section:has(.phone-shell[data-app="characters"]) + .phone-shell-notice {
   transition: border-color .18s;
   line-height: 1.6;
 }
+input.cs-input { padding-block: 0; border-radius: 14px; height: 44px; font-size: calc(var(--text-hint) * var(--app-text-scale, 1)); letter-spacing: 0; font-family: var(--float-art-sans-light); }
 .cs-input::placeholder { opacity: 1; }
 .char-app :is(.cs-input, .wt-paper-input, .wt-paper-textarea):focus-visible { outline: none; }
 .cs-input:focus { outline: none; border-color: rgb(255 255 255 / 46%); }

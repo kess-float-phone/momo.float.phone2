@@ -547,7 +547,7 @@
 .vna-page .vna-add-btn { background: var(--vn-card); border-color: var(--vn-box-border); }
 .vna-select-shell { position: relative; min-width: 0; }
 .vna-select-shell::after { content: ""; position: absolute; right: 16px; top: 50%; width: 6px; height: 6px; border: solid var(--vn-caption); border-width: 0 1px 1px 0; transform: translateY(-70%) rotate(45deg); pointer-events: none; }
-.vna-char-select { box-sizing: border-box; width: 100%; min-height: 44px; padding: 0 32px 0 14px; appearance: none; -webkit-appearance: none; outline: none; border: 1px solid var(--vn-box-border); border-radius: 12px; background: var(--vn-card); color: var(--vn-ink); font: var(--float-weight, 400) var(--type-body)/1.3 var(--vn-font); }
+.vna-char-select { box-sizing: border-box; width: 100%; min-height: 44px; padding: 0 32px 0 14px; appearance: none; -webkit-appearance: none; outline: none; border: 1px solid var(--vn-box-border); border-radius: 14px; background: var(--vn-card); color: var(--vn-ink); font: var(--float-weight, 400) calc(var(--text-hint) * var(--app-text-scale, 1)) var(--float-art-sans-light); }
 .vna-char-select option { color: #38464e; background: #f1f5f6; }
 .vna-assets-body { display: grid; gap: 13px; padding-top: 18px; }
 .vna-assets-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 4px; }

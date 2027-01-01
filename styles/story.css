@@ -580,6 +580,7 @@
           overscroll-behavior-x: contain;
         }
         .story-composer-tools-scroll::-webkit-scrollbar { display: none; }
+        .story-composer-tools > .story-continue-btn { padding-right: 8px; }
         .story-composer-tools-scroll:has(.story-auto-read-btn, .story-quick-input-btn) { gap: 11px; }
         .story-composer-tools-scroll > button {
           flex: 0 0 auto;
