@@ -23,6 +23,9 @@
   /* 同一個視窗只用一種字體 */
   & > .modal-body p, & .rewrite-reason :is(label, textarea, .ui-chip), & > .modal-footer .ui-btn { font-family: var(--confirm-serif); letter-spacing: .03em; }
 }
+/* 深色時整個聊天的彈窗都用細一級的那套 */
+[data-float-theme="dark"] .chat-room-wrapper .modal-dialog.confirm-dialog:not(#_) { --confirm-serif: "Float Art Digits Light", "Float Serif Light TC", var(--float-serif); }
+[data-float-theme="dark"] .chat-info-root .modal-dialog.confirm-dialog:not(#_) :is(.modal-title, .ui-btn) { font-family: var(--float-art-serif); }
 .chat-info-root .modal-dialog.confirm-dialog:not(#_) > .modal-body p { font-family: var(--float-art-serif); }
 body:has(.phone-shell[data-type-mode="sans"]) .chat-room-wrapper .modal-dialog.confirm-dialog:not(#_) { --confirm-serif: var(--float-sans); }
 body:has(.phone-shell:is([data-custom-font], [data-font-weight="700"])) .chat-room-wrapper .modal-dialog.confirm-dialog:not(#_) { --confirm-serif: inherit; }

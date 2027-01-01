@@ -87,9 +87,9 @@
   -webkit-backdrop-filter: var(--wg-filter, var(--widget-filter, none));
   box-shadow: var(--wg-rim);
 }
-/* 預設的天空玻璃：日落那段很亮，小字的底至少要這麼濃 */
-.phone-shell[data-home-glass="sky"] .icon-grid .wg-mood-bubble { background: rgb(from var(--widget-paint, var(--c-home-card)) r g b / max(alpha, .5)); }
-.phone-shell[data-home-glass="sky"] .icon-grid .widget-glass:not(.widget-freestyle) > .wg-my-space:not(.wg-large-time):not(.wg-mood-pill) { background: rgb(from var(--widget-paint, var(--c-home-card)) r g b / max(alpha, .5)); }
+/* 預設桌布、沒自己調過元件底色的：日落那段很亮，小字的底至少要這麼濃 */
+.phone-shell[style*="--widget-paint: var(--c-home-card)"]:has(> .phone-wallpaper:not([data-custom])) .icon-grid .wg-mood-bubble { background: rgb(from var(--widget-paint, var(--c-home-card)) r g b / max(alpha, .62)); }
+.phone-shell[style*="--widget-paint: var(--c-home-card)"]:has(> .phone-wallpaper:not([data-custom])) .icon-grid .widget-glass:not(.widget-freestyle) > .wg-my-space:not(.wg-large-time):not(.wg-mood-pill) { background: rgb(from var(--widget-paint, var(--c-home-card)) r g b / max(alpha, .5)); }
 /* 壓在照片上、系統算過要調深的那幾塊（data-wallpaper-shade；自己調過元件顏色、材質的沒有這個標記，照自己的）：小字多，底再濃一點才讀得到 */
 .phone-shell .icon-grid [data-wallpaper-shade] .wg-mood-bubble { background: rgb(from var(--widget-paint) r g b / max(alpha, .9)); }
 .phone-shell .icon-grid [data-wallpaper-shade] .widget-glass:not(.widget-freestyle) > .wg-my-space:not(.wg-large-time):not(.wg-mood-pill) { background: rgb(from var(--widget-paint) r g b / max(alpha, .74)); }
@@ -1411,7 +1411,7 @@
   background: var(--paper);
   border-radius: var(--ui-radius-panel);
   box-shadow: var(--paper-shadow);
-  padding: 6px 14px 18px;
+  padding: 14px 14px 18px;
 }
 
 .theme-controls h3 {
@@ -1819,7 +1819,7 @@
 .phone-shell .icon-grid .wg-ios-menu svg {
   max-width: 100%;
   position: relative;
-  left: -2px; /* 圖裡右邊的箭頭比左邊的字靠近邊 */
+  left: -1px; /* 圖裡右邊的箭頭比左邊的字靠近邊 */
   z-index: 2;
   height: auto;
 }

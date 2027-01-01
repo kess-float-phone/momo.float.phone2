@@ -5157,6 +5157,7 @@ button.chat-call-heart > svg { right: auto; left: 6px; bottom: 8px; }
   font-size: calc(var(--type-note) * var(--app-text-scale, 1));
   color: var(--reading-warm-ink-tertiary, #999);
 }
+.reading-settings-inline-note > span + span { flex: none; }
 .reading-settings-toggle-row {
   min-height: 36px;
   display: flex;

@@ -12,6 +12,9 @@
 .rw-btn:disabled { opacity: 0.5; cursor: default; }
 .rw-btn-ghost { background: transparent; border: 1px solid var(--c-input-border); color: var(--c-text-title); }
 .rw-char { width: 100%; min-height: 48px; text-align: left; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 14px; border: 1px solid var(--c-input-border); border-radius: var(--ui-radius); background: var(--c-input); color: var(--c-text-title); font-size: calc(var(--type-help) * var(--app-text-scale, 1)); cursor: pointer; font-family: inherit; }
+/* 名字很長時自己折行，右邊的狀態不被擠出去 */
+.rw-char > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.rw-char-sub:not(.rw-link-status) { flex: none; max-width: 60%; }
 .rw-char-sub { font-size: calc(var(--type-help) * var(--app-text-scale, 1)); color: var(--c-text); }
 .rw-views { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .rw-view { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 3px; min-height: 56px; padding: 10px 12px; border-radius: var(--ui-radius); border: 1px solid var(--c-input-border); background: var(--c-input); color: var(--c-text-title); cursor: pointer; text-align: left; font-family: inherit; }
@@ -36,7 +39,7 @@ textarea.rw-input { min-height: 140px; resize: vertical; line-height: 1.6; }
 .rw-btn-block { width: 100%; }
 
 /* 角色頁：他的作息與每一天（沿用聊天資訊的列樣式） */
-.rw-body .rw-card.rw-daily-card { padding-bottom: 6px; } /* 最後一列自己有留白 */
+.rw-body.rw-body .rw-card.rw-card.rw-daily-card { padding-bottom: 6px; } /* 最後一列自己有留白 */
 .rw-daily-card .menu-group { margin: 0; background: transparent; box-shadow: none; padding: 0; }
 .rw-daily-card .menu-item { padding-left: 0; padding-right: 0; }
 

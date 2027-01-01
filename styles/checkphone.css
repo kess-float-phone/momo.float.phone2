@@ -11794,7 +11794,9 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   z-index: 2;
   display: grid;
   grid-template-columns: repeat(4, 1fr);
+  flex: none;
   height: 48px;
+  padding-top: 4px;
   border-bottom: 1px solid #eeeeee;
   background: #ffffff;
 }
@@ -12252,6 +12254,9 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   justify-content: center;
   gap: 5px;
 }
+
+.cp-telegram-filter, .cp-telegram-thread-avatar:not(:has(> svg)) { padding-top: 3.5px; line-height: 1.4; } /* 這套字偏高，往下帶到正中間 */
+.cp-telegram-filter { padding-top: 1px; }
 
 .cp-telegram-filter.is-active {
   color: #0a0a0a;
@@ -18798,11 +18803,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 :where(.cp-fullscreen-simulator :is(header, [class*="appbar"], [class*="topbar"], .cp-floating-controls) :is(button, [role="button"], a[href]):not([data-cp-deco]), .cp-history-btn)::after {
   content: "";
   position: absolute;
-  top: 50%;
-  left: 50%;
-  width: max(100%, 44px);
-  height: max(100%, 44px);
-  transform: translate(-50%, -50%);
+  inset: min(0px, calc((100% - 44px) / 2));
   z-index: 1;
 }
 

@@ -173,7 +173,7 @@
 /* ── 目錄 ── */
 .chrome :global(.reading-nav-backdrop) { background: rgb(var(--rd-drop) / 18%); }
 .chrome :global(.reading-nav-drawer) { width: min(300px, 78%); background: var(--rd-paper); box-shadow: -8px 0 28px rgb(var(--rd-drop) / 22%); }
-.chrome :global(.reading-nav-header) { padding: var(--page-header-safe-top, 48px) 8px 0 20px; border-color: var(--rd-line); }
+.chrome :global(.reading-nav-header) { padding: var(--page-header-safe-top, 48px) 8px 0 11px; border-color: var(--rd-line); }
 .chrome :global(.reading-nav-title) { font: var(--float-weight, 400) calc(var(--type-title) * var(--app-text-scale, 1))/1.45 var(--rd-face); }
 .chrome :global(.reading-nav-close) { width: 44px; height: 44px; background: none; }
 .chrome :global(.reading-nav-chapter-count) { padding-inline: 20px; font-size: calc(var(--type-note) * var(--app-text-scale, 1)); }

@@ -156,6 +156,7 @@
   border-radius: 18px;
   background: var(--ledger-panel);
 }
+.ledger-panel:has(> .ledger-batch:last-child) { padding-bottom: 7px; } /* 最後一筆自己有留白 */
 .phone-shell .ledger-page.ledger-page.page-shell .ledger-body .ledger-heading { letter-spacing: .02em; margin: 0; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font: var(--float-weight, 400) calc(var(--type-body) * var(--app-text-scale, 1))/1.5 var(--float-art-serif); }
 /* 小字、備註、日期 */
 .ledger-body :is(.ledger-hint, .ledger-sums, .ledger-note, .ledger-date, .ledger-cat-btn, .ledger-item-note, .ledger-budget-value[data-unset="1"]) { font-family: var(--float-art-sans-light); }

@@ -669,6 +669,7 @@ html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:has(> .p
   flex-direction: column;
   gap: 0;
   padding-bottom: 7px;
+  &.data-section:has(> .menu-group:last-child) { padding-bottom: 0; } /* 最後一列自己有留白 */
   .settings-section-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; margin-bottom: 3px; }
   .settings-section-head .settings-menu-section-title { margin: 0; }
   .settings-menu-section-title + :is(.menu-desc, .binding-priority-note), .settings-section-head + .binding-priority-note { margin: 0 0 4px; }

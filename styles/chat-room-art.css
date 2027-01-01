@@ -348,6 +348,8 @@ html:root:root:root:root:where([data-float-theme="dark"]) .chat-room-wrapper[dat
  */
 body:has(.phone-shell:not([data-custom-font], [data-type-mode="sans"], [data-font-weight="700"])) .chat-room-wrapper[data-room-art] > .page-header {
   & .chat-thread-name { font-family: var(--float-serif); font-weight: 400; -webkit-text-stroke: .38px currentColor; }
+  /* 深色時其他頁標題都是細一級的那套：同一套字，筆畫描粗，看起來一樣重 */
+  [data-float-theme="dark"] & .chat-thread-name { font-family: "Float Art Digits Light", "Float Serif Light TC", var(--float-serif); -webkit-text-stroke-width: .6px; }
 }
 /* 卡片的標題、金額也用細明體，字級不變 */
 html:root:root:root:root body:has(.phone-shell:not([data-custom-font], [data-type-mode="sans"], [data-font-weight="700"])) .chat-room-wrapper[data-room-art] > .page-body {

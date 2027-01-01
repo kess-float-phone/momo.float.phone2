@@ -189,7 +189,7 @@ export default function SceneSaveLoadModal({ open, mode, currentObjects, onLoad,
         )}
 
         {scenes.length === 0 && !listFailed && mode === "load" && (
-          <div className="wb-modal-hint" style={{ textAlign: "center", padding: 20 }}>
+          <div className="wb-modal-hint" style={{ textAlign: "center", padding: "20px 20px 2px" }}>
             暫無存檔
           </div>
         )}

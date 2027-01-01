@@ -120,7 +120,7 @@
   color: transparent;
   background: radial-gradient(circle at 50% .462em, var(--dot)), radial-gradient(circle at 50% .832em, var(--dot));
 }
-.fcs-progress { position: absolute; top: calc(50% + var(--d) * .16); font-size: var(--art-small); }
+.fcs-progress { position: absolute; top: calc(50% + var(--d) * .16 - 3px); font-size: var(--art-small); }
 .fcs-clock[data-paused="1"] .fcs-arc { opacity: .45; }
 .fcs-clock[data-paused="1"] .fcs-hand { opacity: .72; }
 
@@ -283,12 +283,12 @@
   & .fcs-clock { --fcs-ink: #fff; --fcs-ink-title: #fff; }
   & .fcs-ring { background-image: url("/art/focus/ring-dark.webp"); }
   & .fcs-ticks { stroke: rgb(255 255 255 / 92%); }
-  /* 這行往上讓開地平線的亮光，字後面只留很淡、很散的暗暈 */
-  & .fcs-progress { translate: 0 -3px; text-shadow: 0 0 12px rgb(40 48 60 / 45%), 0 0 26px rgb(40 48 60 / 35%); }
+  /* 字後面只留很淡、很散的暗暈 */
+  & .fcs-progress { text-shadow: 0 0 12px rgb(40 48 60 / 45%), 0 0 26px rgb(40 48 60 / 35%); }
   @container (max-height: 720px) {
     & .fcs-face-text { translate: 0 -9px; }
     & .fcs-clock::before { background: linear-gradient(rgb(255 255 255 / 9%), rgb(255 255 255 / 5%) 36%, rgb(24 30 39 / 10%) 50%, rgb(24 30 39 / 20%) 63%, rgb(24 30 39 / 20%) 70%, rgb(255 255 255 / 4%) 88%, rgb(255 255 255 / 8%)); }
-    & .fcs-progress { translate: 0 -5px; }
+    & .fcs-progress { translate: 0 -2px; }
   }
   & .fcs-avatar { background: rgb(255 255 255 / 10%); }
   & .fcs-stats { border-top-color: rgb(255 255 255 / 87%); }
