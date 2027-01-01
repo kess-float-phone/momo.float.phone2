@@ -4460,7 +4460,7 @@ function normalizeTelegramPayload(payload: unknown): CheckPhoneTelegramPayload |
       const seenMessageIds = new Set<string>();
       const messages = (Array.isArray(item.messages) ? item.messages : [])
         .map((message, messageIndex) => normalizeMessage(message, messageIndex))
-        .filter(Boolean)
+        .filter((message) => message !== null)
         .filter((message) => {
           if (seenMessageIds.has(message.id)) return false;
           seenMessageIds.add(message.id);
@@ -5079,7 +5079,7 @@ function normalizeMessagesPayload(payload: unknown): CheckPhoneMessagesPayload |
           if (!text) return null;
           return { id: messageId, text, timeLabel: messageTime, direction };
         })
-        .filter(Boolean)
+        .filter((message) => message !== null)
         .filter((message) => {
           if (seenMessageIds.has(message.id)) return false;
           seenMessageIds.add(message.id);
@@ -5209,7 +5209,7 @@ function normalizeBrowserPayload(payload: unknown): CheckPhoneBrowserPayload | n
       if (!id && !title && !urlLabel) return null;
       return { id: id || `history_${historyIndex + 1}`, title: title || urlLabel, urlLabel, createdAt, content, context, innerThought };
     })
-    .filter(Boolean)
+    .filter((item) => item !== null)
     .filter((item) => {
       if (seenHistoryIds.has(item.id)) return false;
       seenHistoryIds.add(item.id);
@@ -5230,7 +5230,7 @@ function normalizeBrowserPayload(payload: unknown): CheckPhoneBrowserPayload | n
       if (!id && !title && !urlLabel) return null;
       return { id: id || `bookmark_${bookmarkIndex + 1}`, title: title || urlLabel, urlLabel, categoryLabel: categoryLabel || "收藏", content, reason };
     })
-    .filter(Boolean)
+    .filter((item) => item !== null)
     .filter((item) => {
       if (seenBookmarkIds.has(item.id)) return false;
       seenBookmarkIds.add(item.id);

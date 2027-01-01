@@ -26,6 +26,8 @@ import { pinTextForPrompt } from "../../lib/memory-service";
 import { buildOfflineTurnReminder } from "../../lib/chat-offline-bridge";
 import { loadWorldBooks, saveWorldBooks } from "../../lib/settings-storage";
 import { getWeekStartIso } from "../../lib/calendar-utils";
+import { onTaipeiDevice } from "./helpers/taipei";
+onTaipeiDevice("便利貼");
 
 const NOW = Date.now();
 const sink: Captured[] = [];

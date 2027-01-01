@@ -1,0 +1,72 @@
+# 每個會送模型的檔案，由哪些入口檢查（提示詞檢查會對；名字要跟 prompt-health-entries.ts、prompt-scenes.ts 一樣）
+# 新加送模型的檔案：先補入口，再加一行。真的沒辦法測的寫「沒測：原因」，每次都會列出來。
+components/chat/chat-room.tsx  私聊・打字、私聊・追一句、私聊・線下、群聊・打字、群聊・線下
+components/chat/group-call-screen.tsx  群聊・語音通話、群聊・視訊
+components/chat/video-call-screen.tsx  私聊・視訊
+components/chat/voice-call-screen.tsx  私聊・語音通話
+components/story/story-app-base.tsx  劇情・單人、私聊・打字、群聊・打字
+components/chat/chat-settings-panel.tsx  沒測：AI 取備註寫在畫面元件裡，只有名字和人設
+components/memory/calibrate-sheet.tsx  沒測：記憶校準寫在畫面元件裡，記憶重整那條會動到
+components/memory/memory-api-panel.tsx  沒測：只送「你好」試連線
+components/real-world/self-profile-cards.tsx  沒測：把自我介紹整理成卡片，寫在畫面元件裡
+components/settings/api-settings.tsx  沒測：試連線
+lib/api-helpers.ts  朋友圈・路人反應、角色・簡短人設
+lib/llm-http.ts  朋友圈・路人反應
+lib/black-market-scene-engine.ts  黑市・小劇場、黑市・小劇場總結
+lib/brief-persona.ts  角色・簡短人設
+lib/calendar-engine.ts  排日程・單人（這週剩下的）、排日程・單人（下一週）、排日程・好幾位一起排
+lib/char-goals.ts  他的生活・目標
+lib/char-routine.ts  排日程・推測作息
+lib/char-wallet.ts  他的生活・錢包結算
+lib/chat-engine.ts  私聊・打字、私聊・線下、LINE・一對一回覆
+lib/chat-plugin-runtime.ts  沒測：外掛自己寫內容，Float 只轉送
+lib/checkphone-engine.ts  查手機・桌面清單、查手機・聊天、查手機・一次好幾個 App
+lib/cocreate-engine.ts  共創・寫作、共創・討論、共創・章節歸檔、共創・整理成記憶
+lib/companion-line.ts  陪伴短句・背單字、陪伴短句・記帳回顧
+lib/core-memory-builder.ts  記憶・核心記憶
+lib/custom-app-host-api.ts  自製 App・單人生成、自製 App・多人生成、自製 App・自己寫的對話
+lib/declined-call-reply.ts  私聊・打字
+lib/diary-entry-engine.ts  日記・寫日記
+lib/dream-story.ts  夢境・入夢內心・開場、夢境・入夢動作・接著寫、夢境・入夢朦朧・醒來
+lib/dream-theatre.ts  夢境・偷看（內心）、夢境・偷看（動作）
+lib/dwelling-engine.ts  棲所・房間、棲所・換擺設、棲所・探索、棲所・看一樣東西
+lib/float-invites.ts  他的生活・主動邀約
+lib/focus.ts  陪伴短句・陪專注
+lib/follow-up-service.ts  私聊・主動找你、私聊・約好時間找你、私聊・隨機出現
+lib/friend-request-engine.ts  加好友・被刪掉後申請、加好友・被拒絕後反應
+lib/future-letters.ts  時光信・寫信、時光信・回慢信
+lib/game-builtin-html.ts  沒測：內建遊戲網頁裡的字，走 lib/game-engine.ts
+lib/game-creator-guide.ts  沒測：給做遊戲的人看的範例，不會送
+lib/game-engine.ts  小遊戲・角色包（完整）、小遊戲・角色包（輕量）
+lib/group-chat-engine.ts  群聊・打字、群聊・線下、圍觀群・打字、群聊・話題分箱
+lib/group-extras.ts  群聊・臨時群員建議
+lib/interview-magazine-engine.ts  在場・開場、在場・追問嘉賓、在場・嘉賓回答、在場・成刊
+lib/line-bridge.ts  LINE・一對一回覆
+lib/map-rpg-engine.ts  地圖冒險・建立世界、地圖冒險・每輪裁定、地圖冒險・結局
+lib/mascot-engine.ts  其他・助手
+lib/memory-box-runner.ts  沒測：事件盒整合，記憶重整那條會動到
+lib/memory-cognition.ts  記憶・記在心上
+lib/memory-digest.ts  記憶・回頭看看
+lib/memory-exam/run.ts  沒測：只有擁有者按的記憶測驗，走的是其他入口的提示詞
+lib/memory-import-runner.ts  記憶・匯入
+lib/memory-rescore-runner.ts  記憶・重新評分
+lib/memory-summarizer.ts  記憶・整理私聊
+lib/mixology/engine.ts  調酒・對話、重寫原因・獨家特調
+lib/moments-engine.ts  朋友圈・發文、朋友圈・評論、朋友圈・回覆、朋友圈・路人反應
+lib/mood-tracker.ts  他的生活・心情判斷
+lib/notewall-engine.ts  便籤牆・寫便籤、便籤牆・回便籤
+lib/now-moment.ts  他的生活・此刻
+lib/npc-generator.ts  角色・生成配角
+lib/npc-import.ts  角色・角色之間的關係
+lib/peek-phone.ts  他的生活・看你手機
+lib/qa-agent-engine.ts  沒測：工坊寫程式的助手，不是角色
+lib/reading-engine.ts  閱讀・批註、閱讀・一起討論
+lib/reality-bridge/engine.ts  沒測：照使用者自己寫的指令加工外面傳進來的字
+lib/reasoning-translate.ts  其他・思考翻譯
+lib/shopping-engine.ts  購物・逛、購物・搜尋
+lib/story-engine.ts  劇情・單人、劇情・多人、劇情・獨立劇情
+lib/strategy-book.ts  攻略本・開一局小說、攻略本・請他出題
+lib/threads-reply-engine.ts  脆・回覆
+lib/vn-engine.ts  漫卷・續寫、漫卷・章節總結
+lib/weixin-bridge.ts  微信・小手機開著時回覆
+lib/xiaohongshu-engine.ts  小紅書・角色逛、小紅書・路人首頁、小紅書・被 @
