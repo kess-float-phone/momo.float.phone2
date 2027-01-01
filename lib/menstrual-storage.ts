@@ -152,8 +152,12 @@ export function loadMenstrualConfig(): MenstrualConfig {
   }
 }
 
+/** 真的會關心的那幾位 */
+export const periodCareIds = (config: MenstrualConfig): string[] => config.enabled && config.periodCareEnabled ? config.periodCareCharacterIds : [];
+
 export function saveMenstrualConfig(config: MenstrualConfig): MenstrualConfig {
-  return saveRawConfig({
+  const before = periodCareIds(loadMenstrualConfig());
+  const saved = saveRawConfig({
     enabled: !!config.enabled,
     cycleLength: clampInt(config.cycleLength, 21, 60),
     periodLength: clampInt(config.periodLength, 2, 10),
@@ -162,6 +166,10 @@ export function saveMenstrualConfig(config: MenstrualConfig): MenstrualConfig {
     periodCareCharacterIds: normalizeCharacterIds(config.periodCareCharacterIds),
     periodCareLeadDays: normalizePeriodCareLeadDays(config.periodCareLeadDays),
   });
+  // 關掉的那幾位，雲端排好的也撤掉
+  const dropped = before.filter(id => !periodCareIds(saved).includes(id));
+  if (dropped.length) void import("./cloud-jobs").then(mod => mod.revokeCloudJobs(dropped.map(id => `periodcare:${id}:*`))).catch(() => undefined);
+  return saved;
 }
 
 /** 日期真的存在、結束不早於開始的才算；其他的不顯示、不拿來推算，但原樣留在存檔裡 */

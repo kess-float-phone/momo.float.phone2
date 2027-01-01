@@ -109,6 +109,12 @@ const FICTION_LINES = {
 
 /** 選「動作」時（不寫念頭）：這一條只留它的禁止 */
 export const MIND_BANS = "- 禁止每隔幾句插一段心理分析。禁止接著反省或講道理，禁止拿過去的創傷解釋現在的反應。";
+/** 選了「動作」：叫他寫念頭、寫別人心思的那半句不送，禁止一條不少 */
+const NO_THOUGHT_LINES: readonly (readonly [string, string])[] = [
+  [FICTION_LINES.mind, MIND_BANS],
+  [FICTION_LINES.others_mind, FICTION_LINES.others_mind.replace("要寫到別人的心思，就換到那個人的視角、另起一段，讓人看得出是誰的感受；", "")],
+  [FICTION_LINES.pose, FICTION_LINES.pose.replace("變化、念頭、對白", "變化、對白")],
+];
 
 const COMMON_HEAD = "【禁用 AI 腔】敘述和對白都一樣，每一條一律禁止，換了詞但句型一樣也算。角色固定的口頭禪、角色卡和世界書寫明的說法除外。";
 const ENDINGS = [COMMON_LINES.opening, COMMON_LINES.ends, COMMON_LINES.vows, COMMON_LINES.dash, COMMON_LINES.explain, COMMON_LINES.accuse, COMMON_LINES.mold].join("\n");
@@ -469,7 +475,7 @@ export function houseProse(kind: HouseProseKind, books: readonly Book[] = [], { 
     .filter(({ block, section }) => sends(section, block.head)).sort((a, b) => a.place - b.place).map(({ block }) => block);
   const own = alone || kind === "cocreate" ? blocks(proseText(diary ? "first" : kind as ProseSection)) : [];
   const parts = moveLines([...ordered, ...own].map(block => ({ head: block.head, text: variant(block) })))
-    .map(text => (noThoughts ? swapWholeLines(text, FICTION_LINES.mind, MIND_BANS) : text)).map(text => (told.size ? text.split("\n").filter(line => !told.has(line)).join("\n") : text)).map(text => withoutBookLines(text, book)).filter(text => text.trim());
+    .map(text => (noThoughts ? NO_THOUGHT_LINES.reduce((out, [from, to]) => swapWholeLines(out, from, to), text) : text)).map(text => (told.size ? text.split("\n").filter(line => !told.has(line)).join("\n") : text)).map(text => withoutBookLines(text, book)).filter(text => text.trim());
   // 中間不留空行：送出前靠空一行認這一塊到哪裡（prompt-fold、titleHouseProse）
   return parts.length ? [HOUSE_PROSE_LEAD, ...parts].map(withoutToneLines).join("\n").replace(/\n(?:[ \t]*\n)+/g, "\n") : "";
 }

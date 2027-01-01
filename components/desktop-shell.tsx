@@ -13,6 +13,7 @@ import { useWallpaperInk } from "@/components/use-wallpaper-ink";
 import { SavingGuard } from "@/components/saving-guard";
 import { NoticeMount } from "@/components/notice-mount";
 import { startDiaryEntryTimerService, stopDiaryEntryTimerService } from "@/lib/diary-entry-timer-service";
+import { needsSettling } from "@/lib/proactive-defaults";
 import { startFollowUpService, stopFollowUpService } from "@/lib/follow-up-service";
 import { startMomentsService, stopMomentsService } from "@/lib/moments-engine";
 import { bgTimerCleanup } from "@/lib/bg-timer";
@@ -1916,6 +1917,10 @@ export function DesktopShell({ initialThemeProfile, initialThemeAssets }: Deskto
       // 上次沒收完就被關掉的回覆：把已經收到的字接回來（不重送）
       await recoverInterruptedGenerations().catch(err => console.warn("[Desktop] 接回中斷的回覆失敗:", err));
       await settleInterruptedRegenerations().catch(err => console.warn("[Desktop] 重新生成沒收完的放不回來:", err));
+
+      // 現有角色在「主動功能」的開關寫成明確的值；都寫過了就不載入
+      const people = loadCharacters();
+      if (needsSettling(people)) await import("@/lib/proactive-settle").then(mod => mod.settleProactiveSwitches()).catch(err => console.warn("[Desktop] 主動功能的開關沒有寫成:", err));
 
       if (cancelled) return;
       startFollowUpService();

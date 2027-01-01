@@ -82,8 +82,30 @@ test("選「動作」：線下、群聊、夢境、劇情都一樣，念頭那�
   }
   for (const text of [await offline("plain"), await offline("inner"), await offline("brisk"), dream("inner"), dream("hazy"), await storyText("style-novel-inner"), await storyText(undefined)]) assert.ok(text.includes(MIND) && !text.includes(BANS) && !text.includes(SHORT_BANS));
   assert.ok((await storyText("style-novel-inner")).includes("- *心聲*：包裹"));
-  // 只換那一行，其他一字不差
-  for (const kind of ["story", "dream"] as const) assert.equal(houseProse(kind, [], { noThoughts: true }).replace(BANS, `${MIND}禁止每隔幾句插一段心理分析。念頭寫完就往下走，禁止接著反省或講道理，禁止拿過去的創傷解釋現在的反應。`), houseProse(kind));
+  // 只換叫他寫念頭的那幾句，其他一字不差
+  for (const kind of ["story", "dream"] as const) assert.equal(houseProse(kind, [], { noThoughts: true }).replace("確認答案。角色只知道", "確認答案。要寫到別人的心思，就換到那個人的視角、另起一段，讓人看得出是誰的感受；角色只知道").replace("新的東西：變化、對白", "新的東西：變化、念頭、對白").replace(BANS, `${MIND}禁止每隔幾句插一段心理分析。念頭寫完就往下走，禁止接著反省或講道理，禁止拿過去的創傷解釋現在的反應。`), houseProse(kind));
+});
+
+test("選「動作」：叫他寫念頭、寫心理活動、換視角寫別人心思的那半句都不送，禁止照留", async () => {
+  const dream = (kind: string) => joined(dreams.buildDreamStoryMessages({ name: "周遠", userName: "小滿", realWorld: "" } as Any, { ...dreams.newDreamStory(id, "", "action"), turns: [{ role: "char", text: "他推開門。" }] } as Any, { kind } as Any));
+  const invites = /心理活動|變化、念頭、對白|要寫到別人的心思|小動作或念頭/;
+  for (const text of [await offline("action"), await offline("action", true), dream("continue"), dream("wake"), joined((await previewDreamPrompt(id, "action")).messages), await storyText("style-novel-action")]) {
+    assert.doesNotMatch(text, invites); assert.match(text, /禁止旁白替他確認答案/); assert.match(text, /禁止知道別人沒說出口的心思/);
+  }
+  for (const text of [await offline("plain"), await storyText("style-novel-inner")]) assert.match(text, /要寫到別人的心思/);
+  assert.match(await storyText("style-novel"), /要不要寫心理活動照所選的文風/);
+});
+
+test("選「輕快」：對白不限句數，不叫他寫場景湊篇幅，關掉內建文風也一樣；其他寫法句數照舊", async () => {
+  const check = async () => {
+    for (const group of [false, true]) {
+      const text = await offline("brisk", group); assert.doesNotMatch(text, /4–7 句|比規定的少|多寫此刻場景裡的細節|多寫這個場景才有的細節/); assert.match(text, /不限句數/); assert.match(text, /對白可以少，[^\n]*禁止為了湊句數逼他開口/);
+      for (const style of ["plain", "inner", "action"]) { const other = await offline(style, group); assert.match(other, /每一千字約 4–7 句/); assert.doesNotMatch(other, /不限句數/); }
+    }
+    const daily = await storyText("style-daily"); assert.doesNotMatch(daily, /比規定的少|眼前場景的細節|多寫此刻場景裡的細節/); assert.match(daily, /禁止為了湊句數逼他開口/);
+    assert.match(await storyText("style-novel"), /眼前場景的細節/);
+  };
+  await check(); const was = chat.loadChatAppSettings(); chat.saveChatAppSettings({ ...was, houseProse: false }); try { await check(); } finally { chat.saveChatAppSettings({ ...was, houseProse: true }); }
 });
 
 test("夢境：三種各送一次、只在最後一則，佔全文一半只講一次；知道是夢、以為是真的都搭得起來", async () => {
