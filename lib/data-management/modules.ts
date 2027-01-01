@@ -584,6 +584,8 @@ export const UNCLASSIFIED_CACHE_KEYS: Record<string, string> = {
   float_group_aftertalk_used_v1: "兩個分頁同時開時，哪個群今天傳過了（設定本身在 float_group_aftertalk_v1，有備份）",
   float_letter_claims_v1: "兩個分頁同時開時，哪封信剛送過、誰剛主動寫過信（過幾天就失效）",
   "float_generation_journal_v1:": "生成到一半的底稿，收完就刪",
+  "float_last_stop_v1": "這次在哪個 App、剛做了什麼，當掉時查原因用，只屬於這台",
+  "float_last_crashes_v1": "最近幾次當掉前停在哪，只屬於這台",
   ai_phone_hot_news_digest_v1: "熱點摘要快取",
   float_now_cache_v2: "在場畫面快取",
   float_real_world_geocode_cache_v2: "地名查詢快取",
