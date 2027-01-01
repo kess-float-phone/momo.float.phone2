@@ -48,7 +48,7 @@ import { StyleChoice } from "@/components/ui/style-choice";
 import { ArtBackdrop } from "@/components/ui/art-backdrop";
 import { AuthorSignature, authorHandStyle } from "./diary-hand";
 import { DiaryPhoto, DiaryPhotoMenu } from "./diary-photo";
-import { motionOff, turnSpread, useLeaveMotion } from "./diary-motion";
+import { motionOff, playFlip, shootSpread, useLeaveMotion, type SpreadShot } from "./diary-motion";
 import { ConfirmDialog } from "@/components/ui/modal";
 import { PageShell } from "@/components/ui/page-shell";
 
@@ -189,8 +189,8 @@ export function DiaryEntriesApp({ onBack, onNotice, onOpenNotes }: DiaryEntriesA
   const rootRef = useRef<HTMLElement | null>(null);
   useLeaveMotion(rootRef);
   const spreadWrapRef = useRef<HTMLDivElement | null>(null);
-  /** 換本子、寫好新的一篇：內容換好時淡入一次 */
-  const turnNextRef = useRef(false);
+  /** 換本子、寫好新的一篇之前留下的舊頁，內容換好就翻過去 */
+  const flipFromRef = useRef<SpreadShot | null>(null);
   const [entryDrag, setEntryDrag] = useState<DiaryEntryDragState | null>(null);
   const entryMainRef = useRef<HTMLDivElement | null>(null);
   const entryTrashRef = useRef<HTMLDivElement | null>(null);
@@ -389,7 +389,7 @@ export function DiaryEntriesApp({ onBack, onNotice, onOpenNotes }: DiaryEntriesA
         createdEntries.push(result.entry);
       }
 
-      if (createdEntries.length > 0) turnNextRef.current = true;
+      if (createdEntries.length > 0) flipFromRef.current = shootSpread(spreadWrapRef.current);
       refreshEntries();
       // 寫的時候離開又回來的話，畫面上的是另一個手記：也要跟著重讀
       if (createdEntries.length > 0) window.dispatchEvent(new CustomEvent(DIARY_ENTRIES_UPDATED_EVENT));
@@ -684,9 +684,9 @@ export function DiaryEntriesApp({ onBack, onNotice, onOpenNotes }: DiaryEntriesA
   const homeEntryId = homeEntry?.id;
   const flippedEntryRef = useRef(homeEntryId);
   useLayoutEffect(() => {
-    const turnNext = turnNextRef.current;
-    turnNextRef.current = false;
-    if (turnNext && flippedEntryRef.current !== homeEntryId) turnSpread(spreadWrapRef.current);
+    const before = flipFromRef.current;
+    flipFromRef.current = null;
+    if (before && flippedEntryRef.current !== homeEntryId) playFlip(spreadWrapRef.current, before, 110);
     flippedEntryRef.current = homeEntryId;
   }, [entries, homeEntryId]);
   const activeBookBusy = Boolean(activeBook && generatingCharacterIds.includes(activeBook.characterId));
@@ -825,7 +825,7 @@ export function DiaryEntriesApp({ onBack, onNotice, onOpenNotes }: DiaryEntriesA
           total={books.reduce((sum, book) => sum + book.entries.length, 0)}
           currentId={homeBook?.characterId ?? null}
           busyIds={generatingCharacterIds}
-          onPick={(characterId) => { turnNextRef.current = true; setHomeBookId(characterId); setShelfOpen(false); }}
+          onPick={(characterId) => { flipFromRef.current = shootSpread(spreadWrapRef.current); setHomeBookId(characterId); setShelfOpen(false); }}
           onClose={() => setShelfOpen(false)}
         />
       ) : null}
@@ -962,12 +962,13 @@ function DiarySpread({ entry, avatar, fontKey, onOpen, onPhoto }: {
   const turn = () => {
     const view = viewRef.current;
     const wrap = view?.closest<HTMLElement>(".diary-spread-wrap") ?? null;
+    const before = shootSpread(wrap);
     const next = (page + 1) % pages;
     view?.scrollTo({ left: next * step(), behavior: "auto" });
     // 照片夾在第一張右頁上，翻過去就跟著那一頁走
     wrap?.querySelector(":scope > .diary-spread")?.toggleAttribute("data-turned", next > 0);
     setPage(next);
-    turnSpread(wrap);
+    playFlip(wrap, before);
   };
 
   const blocks = readableDiaryBlocks(entry);
