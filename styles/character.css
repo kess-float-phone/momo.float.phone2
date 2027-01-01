@@ -491,7 +491,7 @@ section:has(.phone-shell[data-app="characters"]) + .phone-shell-notice {
   font-size: var(--cs-text);
   letter-spacing: .05em;
 }
-.cs-btn::after { content: ""; position: absolute; inset: -5px 0; }
+.cs-btn::after { content: ""; position: absolute; inset: -6px 0; }
 .cs-btn-primary { border-color: rgb(255 255 255 / 40%); background: rgb(255 255 255 / 8%); color: #fff; }
 .cs-btn-plain { border-color: transparent; background: transparent; color: var(--c-text); }
 .cs-btn:disabled { opacity: .45; }

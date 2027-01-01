@@ -892,6 +892,7 @@ input[type="checkbox"].float-check.float-check:checked {
 }
 
 .binding-sheet-empty {
+  text-wrap: balance;
   padding: 18px 12px;
   text-align: center;
   color: var(--c-text);
@@ -988,6 +989,7 @@ input[type="checkbox"].float-check.float-check:checked {
   -webkit-tap-highlight-color: transparent;
 }
 .settings-pill, .ui-btn-small, :is(.modal-footer, .menu-item, .ui-row-actions) > .ui-btn, .menu-right .ui-btn:not(.ui-btn-icon) { min-height: var(--btn-small); padding: 3px var(--btn-small-pad); }
+.settings-pill.w-full { min-height: var(--btn-large); } /* 自己佔一整列的是主要按鈕 */
 .ui-btn-icon { width: var(--tap); padding: 0; }
 .ui-btn:active { transform: scale(0.97); opacity: 0.88; transition: none; }
 .ui-btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; box-shadow: none; }
@@ -4482,6 +4484,7 @@ button.quick-action-select-shell > span {
 
 /* ── Empty state ── */
 .ui-empty {
+  text-wrap: balance;
   display: flex;
   flex-direction: column;
   align-items: center;
