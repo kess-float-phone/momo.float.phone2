@@ -212,21 +212,11 @@ ${befores.map(text => `- 「${oneLine(text)}」`).join("\n")}
 這些是對方說過又收回的。${target}裡只從這些訊息知道的內容要拿掉，換個說法也一樣；上面其他記憶也提到的照留。禁止把收回的內容寫進輸出，也禁止提到有訊息被收回。`;
 }
 
-/** 把講到收回內容的子句拿掉（support：還留著的記憶，裡面也有的就不拿）。 */
-export function scrubRetracted(text: string, befores: readonly string[], support: readonly string[]): { text: string; removed: string[] } {
-    const removed: string[] = [];
-    const kept: string[] = [];
-    const size = charCount;
-    const sources = befores.filter(before => size(before) >= 6);
-    // 短的（不到 6 個字）要一字不差地寫在裡面、那句又幾乎只講這件事才算；開頭的「我」寫進記憶會變成別的稱呼
-    const brief = befores.filter(before => size(before) < 6 && answerOf(before) === "")
-        .map(before => ({ before, words: normalizeForDedup(before).replace(/^[我你妳]/, "") })).filter(item => charCount(item.words) >= 3);
-    const saysBrief = (part: string) => brief.some(({ before, words }) => normalizeForDedup(part).includes(words) && covered(part, before) >= 0.6);
-    for (const part of text.split(/(?<=[，。；！？\n])/)) {
-        const hit = size(part) >= 4
-            && (sources.some(before => covered(part, before) >= 0.6 || covered(before, part) >= 0.5) || saysBrief(part))
-            && !support.some(memory => covered(part, memory) >= 0.6);
-        if (!hit) { kept.push(part); continue; }
+/** 一小句一小句看，hit 的拿掉；剩下的標點接好 */
+export function dropParts(text: string, hit: (part: string, rest: readonly string[]) => boolean): { text: string; removed: string[] } {
+    const removed: string[] = [], kept: string[] = [], parts = text.split(/(?<=[，。；！？\n])/);
+    for (const [i, part] of parts.entries()) {
+        if (!hit(part, parts.slice(i + 1))) { kept.push(part); continue; }
         removed.push(part.replace(/^[\s\-•*]+|[，。；！？\s]+$/g, ""));
         // 拿掉的是句尾：前面那句的逗號換成句尾的標點
         const end = /[。；！？\n]$/.exec(part)?.[0];
@@ -234,6 +224,19 @@ export function scrubRetracted(text: string, befores: readonly string[], support
         if (end && last >= 0 && /，$/.test(kept[last])) kept[last] = kept[last].replace(/，$/, end);
     }
     return removed.length ? { text: kept.join("").replace(/[，；\s]+$/, "").trim(), removed } : { text, removed };
+}
+
+/** 把講到收回內容的子句拿掉（support：還留著的記憶，裡面也有的就不拿）。 */
+export function scrubRetracted(text: string, befores: readonly string[], support: readonly string[]): { text: string; removed: string[] } {
+    const size = charCount;
+    const sources = befores.filter(before => size(before) >= 6);
+    // 短的（不到 6 個字）要一字不差地寫在裡面、那句又幾乎只講這件事才算；開頭的「我」寫進記憶會變成別的稱呼
+    const brief = befores.filter(before => size(before) < 6 && answerOf(before) === "")
+        .map(before => ({ before, words: normalizeForDedup(before).replace(/^[我你妳]/, "") })).filter(item => charCount(item.words) >= 3);
+    const saysBrief = (part: string) => brief.some(({ before, words }) => normalizeForDedup(part).includes(words) && covered(part, before) >= 0.6);
+    return dropParts(text, part => size(part) >= 4
+        && (sources.some(before => covered(part, before) >= 0.6 || covered(before, part) >= 0.5) || saysBrief(part))
+        && !support.some(memory => covered(part, memory) >= 0.6));
 }
 
 // ── 留底與復原 ──
@@ -259,7 +262,7 @@ export type ReviseRecord = {
     /** 從核心記憶或常駐認知拿掉的那幾句（entry.content 就是拿掉的字）；沒有就是一般記憶 */
     /** 舊版核心的記號已經存好了，不用再補（core-retract-marks） */
     coreMarked?: boolean;
-    from?: ({ kind: "core" } | CognitionFrom | { kind: "profile"; field: string }) & { /** 拿掉的是兩個人私下的：加回去也要帶著這個記號 */ private?: true };
+    from?: ({ kind: "core" } | CognitionFrom | { kind: "profile"; field: string }) & { /** 拿掉的是兩個人私下的：加回去也要帶著這個記號 */ private?: true; /** 那一句是從哪幾條記憶寫出來的：加回去也要帶著，那幾條後來變成私下的、刪掉了才認得出來 */ sources?: string[] };
 };
 
 /** 拿掉的這幾句，原本是不是兩個人私下的 */
@@ -287,8 +290,8 @@ export function buildScrubRecord(source: MemoryEntry, removed: string, from: Non
 }
 
 /** 常駐認知整理時拿掉或更新的一條：entry.content 是原本那句，content 是換成什麼（null＝拿掉） */
-export function buildCognitionRecord(source: MemoryEntry, block: string, item: { text: string; since?: string; seen?: number; edited?: boolean; was?: string[]; private?: true }, why: NonNullable<CognitionFrom["why"]>, content: string | null, now: string, seq: number): ReviseRecord {
-    const from: NonNullable<ReviseRecord["from"]> = { kind: "cognition", block, why, ...(item.private ? { private: true } : {}), ...(item.since ? { since: item.since } : {}), ...(item.seen ? { seen: item.seen } : {}), ...(item.edited ? { edited: true } : {}), ...(item.was?.length ? { was: item.was } : {}) };
+export function buildCognitionRecord(source: MemoryEntry, block: string, item: { text: string; from?: string[]; since?: string; seen?: number; edited?: boolean; was?: string[]; private?: true }, why: NonNullable<CognitionFrom["why"]>, content: string | null, now: string, seq: number): ReviseRecord {
+    const from: NonNullable<ReviseRecord["from"]> = { kind: "cognition", block, why, ...(item.private ? { private: true } : {}), ...(item.from?.length ? { sources: item.from } : {}), ...(item.since ? { since: item.since } : {}), ...(item.seen ? { seen: item.seen } : {}), ...(item.edited ? { edited: true } : {}), ...(item.was?.length ? { was: item.was } : {}) };
     return { ...buildScrubRecord(source, item.text, from, [], now, seq), content };
 }
 

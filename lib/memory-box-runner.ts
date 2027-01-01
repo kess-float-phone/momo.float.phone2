@@ -7,6 +7,7 @@ import { CHARACTER_GONE_MESSAGE, isCharacterGone } from "./gone";
 import { MEMORY_WRITING_RULES } from "./plain-talk";
 import { memoryPeopleSection, memoryUserName } from "./memory-people";
 import type { MemoryEntry } from "./memory-types";
+import { unretracted } from "./memory-service";
 import { holders } from "./memory-state";
 import { loadMemoryConfig, loadMemoryEntriesByType, patchMemoryEntry, saveMemoryBatch } from "./memory-storage";
 import { markMemoryBusy, unmarkMemoryBusy } from "./memory-busy";
@@ -89,7 +90,7 @@ async function integrateBoxInner(characterId: string, characterName: string, box
         try { embedding = (await generateEmbedding(text, embeddingApiConfig)) ?? embedding; } catch { /* 靠關鍵字 */ }
     }
     // 接著她改過的那段寫：那段寫著私下的事，新的這段也是。沒有接著寫的只用得到普通的幾條，不帶這個記號
-    return writeBoxStory(characterId, box, members, text, embedding, Boolean(previous) && tellsPrivate(box, holders(all)));
+    return writeBoxStory(characterId, box, members, text, embedding, Boolean(previous) && tellsPrivate(box, holders(unretracted(characterId, all))));
 }
 
 async function writeBoxStory(characterId: string, box: MemoryEntry, members: MemoryEntry[], text: string, embedding: number[] | undefined, secret = false): Promise<{ success: boolean; error?: string }> {

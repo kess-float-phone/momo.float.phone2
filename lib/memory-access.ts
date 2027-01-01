@@ -1,11 +1,9 @@
 // lib/memory-access.ts — 各功能讀記憶的唯一入口。還算不算數（收回、結案、過期的事件盒）和有沒有別人在，都在這裡處理。
 // 功能引擎禁止直接讀記憶庫、禁止自己接過濾；scripts/qa/gate/arch.mjs 會擋。只讀，不寫、不打額外的 API。
-import { changedMessages } from "./changed-messages";
 import { selectActiveCoreEntries } from "./core-memory-versions";
 import { withoutStaleBoxes } from "./memory-boxes";
 import { forSharedScene } from "./memory-private-scale";
-import { withoutRetracted } from "./memory-revise";
-import { retrieveCoreMemoriesForPrompt, retrieveMemoriesForPrompt, usableMemories } from "./memory-service";
+import { retrieveCoreMemoriesForPrompt, retrieveMemoriesForPrompt, unretracted, usableMemories } from "./memory-service";
 import { loadMemoryEntries } from "./memory-storage";
 import type { MemoryEntry } from "./memory-types";
 
@@ -17,6 +15,8 @@ export type MemoryReader = {
     core: typeof retrieveCoreMemoriesForPrompt;
     /** 不排序，把現在還算數的全部列出來 */
     list: (characterId: string) => Promise<{ core: MemoryEntry[]; longTerm: MemoryEntry[] }>;
+    /** 到現在為止給出去的，有沒有不能給別人看的：照這些寫出來的東西之後別人也讀得到的話，要先看這個 */
+    gavePrivate: () => boolean;
 };
 
 /**
@@ -24,16 +24,22 @@ export type MemoryReader = {
  * recall：提示詞檢視用不連線的那份，不給就是平常的。
  */
 export function memoriesFor(others: boolean, recall: RecallMemories = retrieveMemoriesForPrompt): MemoryReader {
-    const heard = (entries: MemoryEntry[]) => others ? forSharedScene(entries) : entries;
+    let mine = false;
+    const heard = (entries: MemoryEntry[]) => {
+        if (others) return forSharedScene(entries);
+        mine ||= entries.some(entry => forSharedScene([entry])[0] !== entry);
+        return entries;
+    };
     return {
         recall: async (...args) => heard(await recall(...args)),
         core: async (...args) => heard(await retrieveCoreMemoriesForPrompt(...args)),
         list: async characterId => {
             const stored = await loadMemoryEntries(characterId), longTerm = stored.filter(entry => entry.type === "long_term");
             return {
-                core: heard(selectActiveCoreEntries(withoutRetracted(stored, changedMessages(characterId), true).filter(entry => entry.type === "core"))),
-                longTerm: heard(withoutStaleBoxes(usableMemories(characterId, longTerm), longTerm)),
+                core: heard(selectActiveCoreEntries(unretracted(characterId, stored).filter(entry => entry.type === "core"))),
+                longTerm: heard(withoutStaleBoxes(usableMemories(characterId, longTerm), unretracted(characterId, longTerm))),
             };
         },
+        gavePrivate: () => mine,
     };
 }

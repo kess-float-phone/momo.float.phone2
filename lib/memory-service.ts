@@ -2,7 +2,7 @@
 // High-level memory orchestration: retrieve long-term memories for prompt injection.
 
 import { isClosed } from "./memory-closure";
-import { joinParts, type MemoryConfig, type MemoryEntry, type SentParts } from "./memory-types";
+import { joinParts, mapSent, type MemoryConfig, type MemoryEntry, type SentParts } from "./memory-types";
 import { loadMemoryEntries, loadMemoryEntriesByType } from "./memory-storage";
 import { attachTrace, buildTrace } from "./memory-recall-trace";
 import { resolveAuxiliaryApiConfig, resolveRerankApiConfig } from "./settings-storage";
@@ -98,8 +98,10 @@ function loadEntriesForPrompt(characterId: string): Promise<MemoryEntry[]> {
     return read;
 }
 
-/** 還算數的：剛收回、還沒整理到的訊息牽涉到的，和整條結案的不算 */
-export const usableMemories = (characterId: string, stored: MemoryEntry[]): MemoryEntry[] => withoutRetracted(stored, changedMessages(characterId), true).filter(entry => !isClosed(entry));
+/** 剛收回、還沒整理到的訊息牽涉到的先拿掉；結案的還在 */
+export const unretracted = (characterId: string, stored: MemoryEntry[]): MemoryEntry[] => withoutRetracted(stored, changedMessages(characterId), true);
+/** 還算數的：收回的、整條結案的都不算 */
+export const usableMemories = (characterId: string, stored: MemoryEntry[]): MemoryEntry[] => unretracted(characterId, stored).filter(entry => !isClosed(entry));
 
 type RankReport = Parameters<NonNullable<Parameters<typeof rankLongTermMemories>[1]["report"]>>[0];
 
@@ -157,7 +159,7 @@ async function pickMemories(
     const listed = new Set(options?.asOf === undefined ? safetyNow(known).map(entry => entry.id) : []);
     const allLongTerm = loaded.filter(entry => !shown.has(entry.id) && !listed.has(entry.id));
     // 事件盒：整合過的盒代表整盒參與排序，被想起時再展開盒裡最相關的幾條
-    const longTermEntries = recallPool(allLongTerm, stored);
+    const longTermEntries = recallPool(allLongTerm, unretracted(characterId, stored));
     if (longTermEntries.length === 0) return [];
 
     // 誰說的照角色記得的算，不照畫面上的位置（現實橋、自訂 App 可以分開設）；旁白不算誰說的
@@ -453,7 +455,7 @@ function fillByBudget(entries: MemoryEntry[], budget: number): MemoryEntry[] {
     for (let entry of entries) {
         let tokens = estimateTokens(entry.content) + 4;
         // 放不下：先拿掉附的原話再試
-        if (used + tokens > budget) { const content = withoutQuotes(entry.content); if (content !== entry.content) { const note = sentNoteOf(entry); entry = { ...entry, content }; setSentNote(entry, note); tokens = estimateTokens(content) + 4; } }
+        if (used + tokens > budget) { const plain = mapSent(entry, withoutQuotes); if (plain.content !== entry.content) { setSentNote(plain, sentNoteOf(entry)); entry = plain; tokens = estimateTokens(plain.content) + 4; } }
         if (used + tokens > budget) continue;
         result.push(entry);
         used += tokens;

@@ -233,6 +233,11 @@
       "file": "lib/prompt-wording.ts",
       "contains": "克制",
       "reason": "同上：要換掉的出廠原文裡就是「克制」"
+    },
+    {
+      "file": "lib/core-safety.ts",
+      "contains": "干貝",
+      "reason": "「干貝」是台灣常見寫法，OpenCC 會誤轉成「幹貝」；使用者兩種都會寫，要認得"
     }
   ]
 }

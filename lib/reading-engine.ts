@@ -80,7 +80,7 @@ async function resolveReadingInput(
         others?: boolean;
     },
     /** 提示詞檢視用不連線的那份 */ recall?: RecallMemories,
-): Promise<{ input: AssemblerInput; apiConfig: ApiConfig | null; preset: PresetConfig | null } | null> {
+): Promise<{ input: AssemblerInput; apiConfig: ApiConfig | null; preset: PresetConfig | null; /** 這次帶了兩個人私下的事：寫出來的批註只有他們看得到 */ onlyUs: boolean } | null> {
     const chars = loadCharacters();
     if (!chars.some(c => c.id === characterId)) return null;
     // 沒綁 API 就不用查記憶
@@ -168,7 +168,7 @@ async function resolveReadingInput(
         ),
     };
 
-    return { input, apiConfig, preset };
+    return { input, apiConfig, preset, onlyUs: memory.gavePrivate() };
 }
 
 async function callReadingLLM(
@@ -233,6 +233,11 @@ const herDiscussMarks = (context: ReadingDiscussContext) => {
     return (userName: string) => marksForPrompt(context.marks ?? [], userName, (chapterIndex, paragraphIndex) =>
         chapterIndex === context.focusChapterIndex && shown.has(paragraphIndex) ? paragraphIndex + 1 : 0);
 };
+
+/** 這次能讀的批註：別人單獨陪讀時寫的讀不到；要寫給大家看的（everyone）連自己的那種也不附，免得又抄出去 */
+const readableNotes = (annotations: ReadingAnnotation[], characterId: string, everyone = false) => annotations.filter((annotation) => !annotation.private || (!everyone && annotation.characterId === characterId));
+/** 陪讀聊天寫、改的批註。onlyUs 見 generateReadingChat；本來就只有兩個人看得到的，改了也一樣 */
+export const discussNote = (annotation: ReadingAnnotation, onlyUs: boolean): ReadingAnnotation => onlyUs || annotation.private ? { ...annotation, private: true } : annotation;
 
 const byOthers = (annotations: ReadingAnnotation[], characterId: string) => annotations.some((annotation) => annotation.characterId !== characterId);
 
@@ -414,7 +419,7 @@ export async function generateAnnotationBatch(
         chapterTitle: batchTitle,
         chapterContent: formatBatchChapterContent(targets),
         annotationHistory: [
-            formatBatchAnnotationHistory(existingAnnotations, targets),
+            formatBatchAnnotationHistory(readableNotes(existingAnnotations, characterId, true), targets),
             skipped.length ? `第 ${skipped.join("、")} 段不收批註，禁止寫這幾段。` : "",
         ].filter(Boolean).join("\n"),
         her: herBatchMarks(options.marks, targets),
@@ -486,7 +491,7 @@ export async function previewReadingAnnotationPrompt(
         bookTitle: book.title,
         chapterTitle: chapter.title,
         chapterContent: formatBatchChapterContent(targets),
-        annotationHistory: formatBatchAnnotationHistory(existingAnnotations, targets),
+        annotationHistory: formatBatchAnnotationHistory(readableNotes(existingAnnotations, characterId, true), targets),
         her: herBatchMarks(marks, targets),
         others: true, // 批註存進書裡，之後換別的角色陪讀也讀得到
     }, recallForPreview);
@@ -510,13 +515,14 @@ export async function previewReadingDiscussPrompt(
     const character = loadCharacters().find(c => c.id === characterId);
     if (!character) throw new Error("角色不存在");
 
+    const shown = readableNotes(context.annotations, characterId);
     const resolved = await resolveReadingInput(characterId, ["reading", "discuss"], {
         bookTitle: book.title,
         chapterTitle: context.chapterTitle,
         chapterContent: context.chapterContent,
-        annotationHistory: formatAnnotationActionContext(context.annotations, characterId),
+        annotationHistory: formatAnnotationActionContext(shown, characterId),
         her: herDiscussMarks(context),
-        others: byOthers(context.annotations, characterId),
+        others: byOthers(shown, characterId),
         sessionId: session.id,
     }, recallForPreview);
     if (!resolved?.apiConfig) throw new Error("未找到 API 設定，請在設定中綁定 API");
@@ -536,17 +542,20 @@ export async function generateReadingChat(
     book: Book,
     context: ReadingDiscussContext,
     characterId: string,
+    /** 有回覆時告訴叫的那邊：這次帶了兩個人私下的事，寫的批註要用 discussNote 標起來 */
+    onReply?: (onlyUs: boolean) => void,
 ): Promise<string | null> {
     const character = loadCharacters().find(c => c.id === characterId);
     if (!character) return null;
 
+    const shown = readableNotes(context.annotations, characterId);
     const resolved = await resolveReadingInput(characterId, ["reading", "discuss"], {
         bookTitle: book.title,
         chapterTitle: context.chapterTitle,
         chapterContent: context.chapterContent,
-        annotationHistory: formatAnnotationActionContext(context.annotations, characterId),
+        annotationHistory: formatAnnotationActionContext(shown, characterId),
         her: herDiscussMarks(context),
-        others: byOthers(context.annotations, characterId),
+        others: byOthers(shown, characterId),
         sessionId: session.id,
     });
     if (!resolved) throw new Error(NO_API_MESSAGE);
@@ -565,6 +574,7 @@ export async function generateReadingChat(
     if (!responseText) throw new Error("這次沒有收到回覆");
     if (!loadCharacters().some(c => c.id === characterId)) throw new Error("角色不存在");
 
+    onReply?.(resolved.onlyUs || shown.some((annotation) => annotation.private));
     // Return raw text — caller is responsible for parsing and saving (like chat-room's splitAndSaveAIMessages)
     return responseText;
 }

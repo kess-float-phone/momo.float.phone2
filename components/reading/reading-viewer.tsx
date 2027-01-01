@@ -38,7 +38,7 @@ import {
 import { steadyTap } from "@/lib/steady-tap";
 import { clipText } from "@/lib/clip-text";
 import { usePageDraft } from "@/lib/use-page-draft";
-import { generateAnnotationBatch, generateReadingChat, parseReadingDiscussResponse,
+import { discussNote, generateAnnotationBatch, generateReadingChat, parseReadingDiscussResponse,
     allowedDiscussActions, type ReadingDiscussAction, type ReadingDiscussContext } from "@/lib/reading-engine";
 import { loadChatMessages, pushChatMessage, deleteChatMessage, editChatMessage, loadChatContacts, createOrGetSession, isReadingDiscussMessage, hydrateChatStorage } from "@/lib/chat-storage";
 import type { ChatMessage, ChatSession } from "@/lib/chat-storage";
@@ -1873,7 +1873,8 @@ export function ReadingViewer({ book, onBack, appearance, fontFamily, previewing
             } : buildDiscussContext(sourceChapters);
             if (!discussContext) throw new Error("這一頁的內容還沒載入好");
             askedRef.current.set(asked, { questionId, context: discussContext });
-            const rawReply = await generateReadingChat(session, book, discussContext, companionId);
+            let onlyUs = true; // 沒說就當作帶了私下的事
+            const rawReply = await generateReadingChat(session, book, discussContext, companionId, (told) => { onlyUs = told; });
             if (!rawReply) throw new Error("找不到這個角色，換一位再問");
             {
                 const { reply, actions } = parseReadingDiscussResponse(rawReply);
@@ -1901,7 +1902,7 @@ export function ReadingViewer({ book, onBack, appearance, fontFamily, previewing
                     if (showing() && list && list.scrollHeight - list.scrollTop - list.clientHeight > 80) chatFollowRef.current = false;
                     if (showing()) setChatMessages(prev => [...prev, ...newMsgs]);
                 }
-                const applied = actions.length > 0 ? await applyDiscussActions(actions, discussContext).catch(() => -1) : 0;
+                const applied = actions.length > 0 ? await applyDiscussActions(actions, discussContext, onlyUs).catch(() => -1) : 0;
                 if (applied === -1) setAnnotationError("他改的批註沒有存進手機");
                 else if (!reply && applied === 0) throw new Error("這次沒有收到回覆");
             }
@@ -1915,7 +1916,7 @@ export function ReadingViewer({ book, onBack, appearance, fontFamily, previewing
     };
 
     /** 回傳真的動到幾則 */
-    const applyDiscussActions = useCallback(async (requested: ReadingDiscussAction[], context: ReadingDiscussContext): Promise<number> => {
+    const applyDiscussActions = useCallback(async (requested: ReadingDiscussAction[], context: ReadingDiscussContext, onlyUs: boolean): Promise<number> => {
         if (!currentChapter || !companionId || !companion) return 0;
 
         // 用討論時實際聚焦的章節；PDF 一頁跨兩章時，畫面上的章節不一定是模型看到的那章。
@@ -1927,7 +1928,7 @@ export function ReadingViewer({ book, onBack, appearance, fontFamily, previewing
 
         for (const action of actions) {
             if (action.type === "add_annotation") {
-                const annotation: ReadingAnnotation = {
+                const annotation = discussNote({
                     id: `ra_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
                     bookId: book.id,
                     chapterIndex: targetChapterIndex,
@@ -1936,7 +1937,7 @@ export function ReadingViewer({ book, onBack, appearance, fontFamily, previewing
                     characterName: companion.name,
                     content: action.content,
                     createdAt: new Date().toISOString(),
-                };
+                }, onlyUs);
                 await saveAnnotation(annotation);
                 setAnnotations((prev) => [...prev, annotation]);
                 applied += 1;
@@ -1953,10 +1954,10 @@ export function ReadingViewer({ book, onBack, appearance, fontFamily, previewing
                 continue;
             }
 
-            const updated: ReadingAnnotation = {
+            const updated = discussNote({
                 ...target,
                 content: action.content,
-            };
+            }, onlyUs);
             await saveAnnotation(updated);
             setAnnotations((prev) => prev.map((annotation) => annotation.id === updated.id ? updated : annotation));
             applied += 1;

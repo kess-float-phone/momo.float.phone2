@@ -117,12 +117,12 @@ export function appWorldBooks(characterId: string, appId: string): Array<{ id: s
 
 /** 核心記憶與照 query 想起的記憶（記憶引擎原本的檢索，不改排序與條數）。 */
 /** asOf：當成是那個時刻，之後才發生、才記下的都不帶 */
-export async function loadAppMemories(characterId: string, query: string, asOf?: number, /** 提示詞檢視用不花錢的那份 */ recall: RecallMemories = memoriesFor(false).recall): Promise<{ core: string; recalled: string }> {
+export async function loadAppMemories(characterId: string, query: string, asOf?: number, /** 提示詞檢視用不花錢的那份 */ recall?: RecallMemories): Promise<{ core: string; recalled: string }> {
     const config = loadMemoryConfig();
     // 一邊讀不到不影響另一邊
     const [core, recalled] = await Promise.all([
         Promise.resolve().then(() => memoriesFor(false).core(characterId, config, asOf)).then(found => formatCoreMemories(found, asOf)).catch(() => ""),
-        Promise.resolve().then(() => recall(characterId, query, config, asOf === undefined ? undefined : { asOf })).then(found => formatLongTermMemories(found, asOf === undefined ? {} : { now: asOf })).catch(() => ""),
+        Promise.resolve().then(() => memoriesFor(false, recall).recall(characterId, query, config, asOf === undefined ? undefined : { asOf })).then(found => formatLongTermMemories(found, asOf === undefined ? {} : { now: asOf })).catch(() => ""),
     ]);
     return { core, recalled };
 }

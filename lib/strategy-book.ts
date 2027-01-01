@@ -465,7 +465,7 @@ async function briefFor(game: StrategyGame, query: string, said = "", recall?: R
     return game.fromZero ? buildZeroBrief(game.characterId, hers) : buildBrief(game.characterId, query, hers, recall);
 }
 
-async function buildBrief(characterId: string, query: string, hers: readonly string[] = [], recall: RecallMemories = memoriesFor(false).recall): Promise<Brief> {
+async function buildBrief(characterId: string, query: string, hers: readonly string[] = [], recall?: RecallMemories): Promise<Brief> {
     const { bio, ...base } = briefBase(characterId);
     const { character, apiConfig, userName } = base;
 
@@ -477,7 +477,7 @@ async function buildBrief(characterId: string, query: string, hers: readonly str
         const config = loadMemoryConfig();
         const [core, longTerm] = await Promise.all([
             memoriesFor(false).core(character.id, config),
-            recall(character.id, `${query}\n${recent.slice(-600)}`, config),
+            memoriesFor(false, recall).recall(character.id, `${query}\n${recent.slice(-600)}`, config),
         ]);
         coreText = formatCoreMemories(core);
         longTermText = formatLongTermMemories(longTerm);

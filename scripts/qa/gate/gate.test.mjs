@@ -71,6 +71,17 @@ test("讀記憶只有一個入口：直接讀、自己接過濾、沒說清楚�
     ["retrieveMemoriesForPrompt(id, text, config)", /繞過有沒有別人在/], ["retrieveCoreMemoriesForPrompt(id, config).then(forSharedScene)", /繞過有沒有別人在/],
     ["memoriesFor(false).core(id, config)", /沒有當成有別人在/], ["memoriesFor(!others, recall)", /沒有當成有別人在/], ["const read = memoriesFor;", /沒有當成有別人在/], ['import { memoriesFor as read } from "./memory-access";', /沒有當成有別人在/], ["await loadAppMemories(id, text)", /只有兩個人的那份/],
   ]) { assert.match(blocked("lib/new-engine.ts", text).join("\n"), want, text); assert.ok(blocked("lib/new-engine.ts", text, { "lib/new-engine.ts": text }).length, "main 裡本來就有也擋"); }
+  // 換個寫法也一樣：自己叫預覽那份、存進物件或換名字、整包借過去、參數收到的自己叫
+  for (const [text, want] of [
+    ["const list = await recallForPreview(id, text, config);", /直接用預覽的那份/], ["const look = recallForPreview;\nlook(id);", /直接用預覽的那份/], ["const tools = { recallForPreview };", /直接用預覽的那份/], ["const tools = { look: recallForPreview };", /直接用預覽的那份/], ['import { recallForPreview as look } from "./prompt-preview-recall";', /直接用預覽的那份/], ["recallForPreview.call(null, id)", /直接用預覽的那份/],
+    ["const tools = { memoriesFor };", /沒有當成有別人在/], ["const tools = { memoriesFor, other };", /沒有當成有別人在/], ["const tools = { read: memoriesFor };", /沒有當成有別人在/], ["const list = [memoriesFor, other];", /沒有當成有別人在/], ['const { memoriesFor } = await import("./memory-access");', /沒有當成有別人在/], ['export { memoriesFor } from "./memory-access";', /沒有當成有別人在/],
+    ['import * as memory from "./memory-access";', /整包借用/], ['import * as store from "@/lib/memory-storage";', /整包借用/],
+    ["async function build(id: string, recall?: RecallMemories) {\n  return recall?.(id);\n}", /拿到沒過濾的/], ["async function build(id: string, look: RecallMemories) {\n  return look(id, text, config);\n}", /拿到沒過濾的/],
+  ]) assert.match(blocked("lib/new-engine.ts", text).join("\n"), want, text);
+  // 記憶庫畫面一頁一頁列：新加的頁、列過的頁多讀一處都擋
+  assert.match(blocked("components/memory/new-page.tsx", 'import { loadMemoryEntries } from "@/lib/memory-storage";').join("\n"), /直接讀記憶庫/); assert.match(blocked("components/memory/new-page.tsx", "const { profile } = await loadProfile(id);").join("\n"), /直接讀記憶庫/);
+  assert.deepEqual(blocked("components/memory/unbox-row.tsx", "loadMemoryEntries(a); loadMemoryEntries(b);"), []); assert.equal(blocked("components/memory/unbox-row.tsx", "loadMemoryEntries(a); loadMemoryEntries(b); loadMemoryEntries(c);").length, 1);
+  for (const text of ['import { recallForPreview, type RecallMemories } from "./prompt-preview-recall";\nimport { memoriesFor, type MemoryReader } from "./memory-access";\nbuild(id, recallForPreview); memoriesFor(true, recallForPreview).recall(id); memoriesFor(true, preview ? recallForPreview : undefined).core(id);\nbuild(\n  id,\n  recallForPreview,\n);', "async function build(id: string, recall?: RecallMemories) {\n  return memoriesFor(true, recall).recall(id, text, config);\n}"]) assert.deepEqual(blocked("lib/new-engine.ts", text), [], text);
   for (const text of ['import { memoriesFor } from "./memory-access";\nmemoriesFor(true).core(id, config); memoriesFor(true, recall).recall(id, text, config);', "// retrieveMemoriesForPrompt(id)\n/* loadMemoryEntries(id) memoriesFor(false) */"]) assert.deepEqual(blocked("lib/new-engine.ts", text), [], text);
   assert.deepEqual(blocked("lib/mood-tracker.ts", "memoriesFor(false).list(id)"), []); assert.equal(blocked("lib/mood-tracker.ts", "memoriesFor(false).list(id); memoriesFor(false).core(id, config)").length, 1, "名單裡的檔多一處也要看");
   const code = readCode(ROOT), found = scanArch(code);

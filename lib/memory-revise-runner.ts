@@ -13,7 +13,7 @@ import { PRIVATE_PART, type CognitionBlockId } from "./memory-types";
 /** 從核心記憶、常駐認知拿掉的：把那幾句加回現在這版，其他不動。 */
 async function restoreScrubbed(characterId: string, record: ReviseRecord): Promise<boolean> {
     const from = record.from!;
-    const text = record.entry.content, secret = from.private ? { private: true as const } : {};
+    const text = record.entry.content, secret = { ...(from.private ? { private: true as const } : {}), ...(from.sources?.length ? { from: from.sources } : {}) };
     if (from.kind === "core") {
         const now = new Date().toISOString();
         const latest = versionedAutoCores((await loadMemoryEntries(characterId, { strict: true })).filter(entry => entry.type === "core"))[0];
@@ -37,12 +37,12 @@ async function restoreScrubbed(characterId: string, record: ReviseRecord): Promi
             await saveCognitionBlock(characterId, block, at < 0 ? [...items, back] : items.map((item, i) => i === at ? back : item));
             return true;
         }
-        if (!items.some(item => item.text.includes(text))) await saveCognitionBlock(characterId, block, [...items, { text, ...secret, ...(from.since ? { since: from.since } : {}), ...(from.seen ? { seen: from.seen } : {}) }]);
+        if (!items.some(item => item.text.includes(text))) await saveCognitionBlock(characterId, block, [...items, { text, ...secret, ...(from.sources?.length ? { kept: true } : {}), ...(from.since ? { since: from.since } : {}), ...(from.seen ? { seen: from.seen } : {}) }]);
         return true;
     }
     const { profile } = await loadProfile(characterId);
     const field = from.field as ProfileFieldId;
-    if (!profile[field]?.includes(text)) await saveProfile(characterId, { ...profile, [field]: [text, profile[field]].filter(Boolean).join("，") }, { restore: true, ...(from.private ? { secret: new Set([field]) } : {}) });
+    if (!profile[field]?.includes(text)) await saveProfile(characterId, { ...profile, [field]: [text, profile[field]].filter(Boolean).join("，") }, { restore: true, ...(from.private ? { secret: new Set([field]) } : {}), ...(from.sources?.length ? { sources: { [field]: from.sources } } : {}) });
     return true;
 }
 

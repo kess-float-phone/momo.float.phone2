@@ -8,6 +8,7 @@ import { withoutIntimate } from "./memory-private-scale";
 import { CHARACTER_GONE_MESSAGE, isCharacterGone } from "./gone";
 import type { MemoryEntry } from "./memory-types";
 import { NO_MATERIAL_MESSAGE, PRIVATE_PART } from "./memory-types";
+import { normalizeForDedup } from "./memory-scoring";
 import { unwrapModelFence } from "./model-wrap";
 import { DEFAULT_CORE_MEMORY_PROMPT } from "./memory-types";
 import {
@@ -27,14 +28,14 @@ import {
 import { resolveAuxiliaryApiConfig } from "./settings-storage";
 import { simpleLLMCall } from "./api-helpers";
 import { coreCoveredUntil, coreVersionsToPrune, hasPrivateCore, nextCoreVersion, previousCoreSources, previousCoreText, splitCore, splitCoreEntries, versionedAutoCores } from "./core-memory-versions";
-import { coverage, flushPendingCognition, replacedBy, rewriteCognition } from "./memory-cognition";
+import { carries, clausesOf, coverage, flushPendingCognition, repeats, replacedBy, rewriteCognition } from "./memory-cognition";
 import { digestRide } from "./memory-digest";
 import { selectForCoreRun } from "./memory-import";
 import { isBox } from "./memory-boxes";
 import { withTabLock } from "./memory-busy";
 import { QUOTE_RULE, needsQuote, quoteNotes } from "./memory-said";
 import { changedMessages, coreRetracted, updateCoreRetracted } from "./changed-messages";
-import { MAX_CORE_RETRACTED, buildScrubRecord, coreRetractedSection, saveReviseRecords, scrubRetracted, withoutRetracted } from "./memory-revise";
+import { MAX_CORE_RETRACTED, buildScrubRecord, coreRetractedSection, dropParts, saveReviseRecords, scrubRetracted, withoutRetracted } from "./memory-revise";
 import { contentChangedAt, coreOrder, isUserMemory } from "./memory-patch";
 import { memoryEventDateKey } from "./memory-event-time";
 import { loadCharacters } from "./character-storage";
@@ -226,7 +227,9 @@ async function runCoreMemoryPipelineInner(
         ? datedText
         : `【目前的核心記憶】\n${previousCore}\n\n【新增的長期記憶】\n${datedText}`;
     // 只看真的給模型看的、可能留下來的那幾條；更舊的版本有沒有私下的不算
-    const previousPrivate = previousCoreSources(coreEntries).some(hasPrivateCore), unsorted = previousPrivate && !previousText.includes(PRIVATE_PART);
+    const previousPrivate = previousCoreSources(coreEntries).some(hasPrivateCore);
+    /** 整份都是私下的、沒有分段的那幾份（沒有版本號的舊核心可能不只一份，一份一份看） */
+    const loose = previousCoreSources(coreEntries).filter(entry => hasPrivateCore(entry) && !entry.content.includes(PRIVATE_PART)), unsorted = loose.length > 0;
     const secret = previousPrivate || forCore.some(entry => entry.metadata?.private === true);
     const prompt = promptTemplate
         .replace(/\{\{char\}\}/gi, () => characterName)
@@ -293,15 +296,28 @@ async function runCoreMemoryPipelineInner(
         if (!one.text || (one.hidden && !hidden)) return one;
         // 原本整份都是私下的，它卻說沒有私下的：前面每一句都要從普通的記憶找得到，找不到就還是整份不給別人看
         if (unsorted && !hidden && open.split(/[。；！？\n]/).some(line => line.trim() && !openLines.some(source => coverage(line, source) >= 0.6))) return { text: open, hidden: true };
-        const { text, removed } = scrubRetracted(open, hiddenLines, openLines);
-        if (!removed.length) return one;
+        const { text, removed: moved } = dropParts(open, (part, rest) => isSecret(part, rest, hidden)), removed = moved.filter(line => !hidden.includes(line));
+        if (!moved.length) return one;
         // 過敏、身體狀況、不要提的照樣留在前面，只用名稱寫
-        const safe = removed.map(line => withoutIntimate(line, true, false, characterId)).filter(line => line && !text.includes(line));
-        return { text: [text, safe.length ? `${safe.join("。")}。` : "", PRIVATE_PART, `${removed.join("。")}。`, hidden].filter(Boolean).join("\n"), hidden: true };
+        const safe = moved.map(line => withoutIntimate(line, true, false, characterId)).filter(line => line && !text.includes(line));
+        return { text: [text, safe.length ? `${safe.join("。")}。` : "", PRIVATE_PART, removed.length ? `${removed.join("。")}。` : "", hidden].filter(Boolean).join("\n"), hidden: true };
     };
-    /** 一定是私下的：上一版最後那一段、標成私下的記憶。openLines：普通的記憶也講到的不搬 */
-    const isHidden = (entry: MemoryEntry) => entry.metadata?.private === true, hiddenLines = [...splitCore(previousText).hidden.split(/(?<=[。；！？\n])/), ...allLongTermEntries.filter(isHidden).flatMap(entry => currentContent(entry).split(/(?<=[。；！？\n])/))].map(line => line.trim()).filter(Boolean);
+    /** 一定是私下的：上一版最後那一段、沒分段的整份、標成私下的記憶（結案的也算）。它這次自己寫在後面那段的，前面也不留 */
+    const isHidden = (entry: MemoryEntry) => entry.metadata?.private === true, lines = (text: string) => text.split(/[。；！？\n]/).map(line => line.trim()).filter(Boolean);
+    const hiddenLines = [...previousCoreSources(coreEntries).flatMap(entry => loose.includes(entry) ? lines(entry.content) : lines(splitCore(entry.content).hidden)), ...allEntries.filter(entry => entry.type === "long_term" && !isBox(entry) && isHidden(entry)).flatMap(entry => lines(currentContent(entry)))];
     const openLines = allLongTermEntries.filter(entry => !isHidden(entry)).map(entry => currentContent(entry));
+    /** 前面的這一小句是不是私下的。普通的記憶要把同一件私下的也講了，才算本來就能給別人看；沒分段的那份來的，每一小句都要找得到普通的來源 */
+    const isSecret = (part: string, rest: readonly string[], hidden: string): boolean => {
+        const said = normalizeForDedup(part);
+        // 「後來，」這種接在前面的短字，跟著後面那一小句
+        if (said.length < 3 && /[，,]$/.test(part) && rest.length) return isSecret(rest[0], rest.slice(1), hidden);
+        if (!said) return false;
+        const found = [...hiddenLines.filter(line => carries(part, line)), ...lines(hidden).filter(line => repeats(part, line))];
+        const sources = openLines.filter(source => coverage(part, source) >= 0.6);
+        /** 這條普通的記憶，把這一小句裡私下的那幾個字也講了 */
+        const tells = (source: string, line: string) => { const inside = clausesOf(line).filter(clause => repeats(part, clause)); return inside.length ? inside.every(clause => repeats(source, clause)) : coverage(part, source) >= 0.8; };
+        return (unsorted && !sources.length) || found.some(line => !sources.some(source => tells(source, line)));
+    };
     const fresher = sortedOut(settle(reply, secret)), kept = fresher.text ? fresher : settle(previousText, previousPrivate);
     if (!kept.text) return { success: false, error: "核心記憶總結結果為空" };
     const summary = kept.text;

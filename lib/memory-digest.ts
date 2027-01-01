@@ -13,7 +13,7 @@
 
 import { isExamRunning } from "./memory-exam/active";
 import { daysPassed, isClosed } from "./memory-closure";
-import { fromPrivate, holders, stateOf } from "./memory-state";
+import { fromPrivate, holders, mayBePrivate, stateOf } from "./memory-state";
 import { withPlainTaiwan } from "./tone-rule";
 import { contentWithNotes, currentContent } from "./memory-how-known";
 import { CHARACTER_GONE_MESSAGE, isCharacterGone } from "./gone";
@@ -822,7 +822,7 @@ async function runDigestInner(
             const pushed: ReviseRecord[] = [];
             for (const [block, items] of cognitionWrites) for (const item of cognitionState![block]) {
                 const source = item.edited && !items.includes(item) ? entries.find(entry => entry.type === "cognition" && entry.metadata?.block === block) : undefined;
-                if (source) pushed.push(buildCognitionRecord(source, block, { ...item, ...(item.private || fromPrivate(item.from, holders(entries)) ? { private: true as const } : {}) }, "crowded", null, new Date(now).toISOString(), pushed.length));
+                if (source) pushed.push(buildCognitionRecord(source, block, { ...item, ...(item.private || mayBePrivate(item.from, holders(entries)) ? { private: true as const } : {}) }, "crowded", null, new Date(now).toISOString(), pushed.length));
             }
             await saveReviseRecords(characterId, pushed);
             for (const [block, items] of cognitionWrites) await saveCognitionBlock(characterId, block, items);

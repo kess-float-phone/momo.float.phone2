@@ -12,7 +12,7 @@ import { buildGameRolePackage } from "../../lib/game-engine";
 import { previewGroupPromptRequestSnapshot } from "../../lib/group-chat-engine";
 import { previewInterviewMagazinePromptPayload } from "../../lib/interview-magazine-engine";
 import { integrateBox, pickBoxRide } from "../../lib/memory-box-runner";
-import { loadProfile, saveCognitionBlock, saveProfile } from "../../lib/memory-cognition";
+import { loadCognitionState, loadProfile, saveCognitionBlock, saveProfile } from "../../lib/memory-cognition";
 import { pickMoodMemories } from "../../lib/memory-mood-context";
 import { forSharedScene, withoutIntimate } from "../../lib/memory-private-scale";
 import { loadReviseRecords } from "../../lib/memory-revise";
@@ -29,13 +29,17 @@ import { mergeDuplicates } from "../../lib/memory-duplicates-runner";
 import { planTextMergeUndo, loadTextMergeRecords } from "../../lib/memory-text-dedupe";
 import { previewPromptRequestSnapshot } from "../../lib/chat-engine";
 import { retrieveCoreMemoriesForPrompt, retrieveMemoriesForPrompt } from "../../lib/memory-service";
-import { loadMemoryConfig, deleteMemoryEntry, loadMemoryEntries, loadMemoryEntriesByType, patchMemoryEntry, saveMemoryBatch, setLastCoreSummarizedTimestamp } from "../../lib/memory-storage";
+import { loadMemoryConfig, saveMemoryConfig, deleteMemoryEntry, loadMemoryEntries, loadMemoryEntriesByType, patchMemoryEntry, saveMemoryBatch, setLastCoreSummarizedTimestamp } from "../../lib/memory-storage";
 import { userEditMeta } from "../../lib/memory-patch";
 import { runSummarizationPipeline } from "../../lib/memory-summarizer";
-import { previewReadingAnnotationPrompt } from "../../lib/reading-engine";
+import { discussNote, generateAnnotationBatch, generateReadingChat, parseReadingDiscussResponse, previewReadingAnnotationPrompt, previewReadingDiscussPrompt } from "../../lib/reading-engine";
+import { loadReadingTogether, ReadingSession, recordReadingTogether, refreshReadingNote } from "../../lib/reading-together";
 import type { MemoryEntry } from "../../lib/memory-types";
 
 type Any = any;
+/** 真的送出去的整包（calls 只有第一則） */
+const bodies: string[] = [], innerFetch = globalThis.fetch;
+globalThis.fetch = (async (url: string, init: { body: string }) => { bodies.push(init.body); return innerFetch(url, init); }) as unknown as typeof fetch;
 const HOUR = 3_600_000, ago = (hours: number) => new Date(Date.now() - hours * HOUR).toISOString(), tick = () => new Promise(done => setTimeout(done, 5));
 
 /** 一個角色、一個有別人在的群；每個看得到的地方各拿一份真的會送出去的字 */
@@ -93,6 +97,8 @@ for (const [name, reply] of [["只回收回的那句、說沒有私下的", "她
         assert.match((await core(x.id)).content, /倉鼠/); none(await x.everywhere("在一起"), RING, "復原後"); assert.match(await x.alone("在一起"), /倉鼠/);
         // 下一輪分開寫好了：普通的別人看得到，私下的還是看不到
         await tick(); await put(x.id, `${x.id}n2`, "她買了新沙發", { createdAt: new Date().toISOString() });
+        // 整份私下的那份裡的句子，要有一條普通的記憶也這樣說，才放給別人看（沒有的見下面第八段）
+        await put(x.id, `${x.id}n2b`, "我們在一起半年了", { createdAt: new Date().toISOString() });
         answer("我們在一起半年。她考上研究所。\n【兩個人私下】\n見面就想先拔門鈴。"); assert.equal((await runCoreMemoryPipeline(x.id, "周遠")).success, true);
         const sorted = await x.everywhere("在一起"); none(sorted, RING, "分好之後"); for (const where of ["群聊", "訪談", "遊戲", "陪讀", "App核心"]) assert.match(sorted[where], /在一起半年/, where);
         await tick(); await put(x.id, `${x.id}n3`, "她換了新工作", { createdAt: new Date().toISOString() }); answer("她換了新工作。\n【兩個人私下】\n無"); await runCoreMemoryPipeline(x.id, "周遠");
@@ -305,7 +311,113 @@ test("群聊整理列的約定：在群裡說的照列，整條標成私下的�
     assert.deepEqual((await groupPlans(gid, [x.id, `${x.id}b`])).map(plan => plan.text), ["約好週末去吃火鍋"]);
 });
 test("單獨聊的提示詞：私下的、手改的盒、普通的都照給，過濾只擋有別人在的地方", async () => {
-    const x = place(); await put(x.id, `${x.id}s`, "在河堤說好見面先拔門鈴", { metadata: { private: true } }); await put(x.id, `${x.id}p`, "去河堤散步");
-    pushChatMessage({ sessionId: x.sid, role: "user", content: "河堤" } as never); const solo = JSON.stringify(await previewPromptRequestSnapshot(loadChatSessions().find(item => item.id === x.sid)!, loadChatMessages(x.sid), { appTags: ["chat", "text"] }));
-    assert.match(solo, RING); assert.match(solo, /河堤散步/); const views = await x.everywhere("河堤"); none(views, RING, "有別人在"); assert.match(views.群聊, /河堤散步/);
+    // 真的有一個手改過的盒：裡面有一條後來變成私下的
+    const x = await staleBox(); await tick(); await editBox(x.box); await x.hide();
+    await put(x.id, `${x.id}s`, "在河堤說好見面先拔門鈴", { metadata: { private: true } }); await put(x.id, `${x.id}p`, "去河堤散步");
+    pushChatMessage({ sessionId: x.sid, role: "user", content: "河堤 燈塔" } as never); const solo = JSON.stringify(await previewPromptRequestSnapshot(loadChatSessions().find(item => item.id === x.sid)!, loadChatMessages(x.sid), { appTags: ["chat", "text"] }));
+    assert.match(solo, RING); assert.match(solo, /河堤散步/); assert.match(solo, /看到天亮/, "手改的盒單獨聊照給"); const views = await x.everywhere("河堤 燈塔"); none(views, RING, "有別人在"); none(views, /看到天亮/, "有別人在：手改的盒"); assert.match(views.群聊, /河堤散步/);
+});
+
+// ── 八、從結構封死的：每一條都看真的送出的字，旁邊放一條普通的確定沒有誤擋 ──
+const PUBLIC = ["群聊", "訪談", "遊戲", "陪讀", "App核心"];
+test("核心：沒分段的舊核心，模型另外寫了私下那段也要整份對過；前面留下的、對調的、只有三個字的都搬走", async () => {
+    for (const [old, reply, secret] of [
+        [OLD, "我們在一起半年，見面就想先拔門鈴。她考上研究所。\n【兩個人私下】\n她怕打雷。", RING], [OLD, "見面就想先拔門鈴。她考上研究所。\n【兩個人私下】\n我們在一起半年。", RING],
+        ["我們在一起半年。拔門鈴。她小時候養過一隻倉鼠叫麻糬。", "她考上研究所，先拔門鈴。\n【兩個人私下】\n我們在一起半年。", RING], ["拔門鈴。她小時候養過一隻倉鼠叫麻糬。", "她考上研究所。拔門鈴。\n【兩個人私下】\n她怕打雷。", RING],
+        [OLD, "我們在一起半年。她考上研究所。\n【兩個人私下】\n見面就想先拔門鈴。", /在一起半年|門鈴/],
+    ] as const) {
+        const x = await oldCore(old); answer(reply); assert.equal((await runCoreMemoryPipeline(x.id, "周遠")).success, true);
+        const views = await x.everywhere("研究所"); none(views, secret, reply); for (const where of PUBLIC) assert.match(views[where], /考上研究所/, `${where}：普通的照給`);
+        assert.match(await x.alone("研究所"), RING, "一個字都沒有不見"); assert.match(await x.alone("研究所"), /考上研究所/);
+    }
+    // 沒有版本號的舊核心有兩份，一份分了段、一份整份私下
+    const two = await oldCore("她喜歡河堤。\n【兩個人私下】\n她怕打雷。", {}); await put(two.id, `mem_core_1_${two.id}`, "她喜歡河堤。\n【兩個人私下】\n她怕打雷。", { type: "core", createdAt: ago(3), metadata: {} }); await put(two.id, `mem_core_2_${two.id}`, "見面就想先拔門鈴。", { type: "core", createdAt: ago(2), metadata: { privatePart: true } });
+    answer("她喜歡河堤。見面就想先拔門鈴。她考上研究所。\n【兩個人私下】\n她怕打雷。"); assert.equal((await runCoreMemoryPipeline(two.id, "周遠")).success, true);
+    const views = await two.everywhere("研究所"); none(views, RING, "兩份舊核心"); assert.match(views.群聊, /考上研究所/); assert.match(await two.alone("研究所"), RING);
+    // 三個字的私下記憶，普通的記憶剛好也說過才算公開
+    for (const told of [false, true]) { const y = place(); await put(y.id, `${y.id}s`, "拔門鈴", { metadata: { private: true } }); await put(y.id, `${y.id}p`, "她考上研究所"); if (told) await put(y.id, `${y.id}q`, "師傅來家裡拔門鈴換新的"); answer("她考上研究所。師傅來家裡拔門鈴換新的。\n【兩個人私下】\n無"); await runCoreMemoryPipeline(y.id, "周遠", { force: true }); const out = (await y.everywhere("研究所")).App核心; assert.match(out, /考上研究所/); if (told) assert.match(out, RING); else assert.doesNotMatch(out, RING); }
+});
+test("側寫：來源後來標成私下又刪掉，接著收回同一欄的另一句：剩下的、復原的、換回舊版的都不給別人看", async () => {
+    const x = await oldCore("我們在一起半年。", {}), source = `${x.id}m`; await put(x.id, source, "見面想先拔門鈴", { createdAt: ago(5) });
+    await saveProfile(x.id, { emotions: "見面想先拔門鈴，她小時候養過一隻倉鼠叫麻糬", habits: "每天早起" }, { sources: { emotions: [source] } });
+    for (const where of PUBLIC) assert.match((await x.everywhere("在一起"))[where], RING, `${where}：來源還是普通的時候照給`);
+    await patchMemoryEntry(source, entry => ({ ...entry, metadata: { ...entry.metadata, private: true } })); none(await x.everywhere("在一起"), RING, "標成私下"); await deleteMemoryEntry(source);
+    answer("我們在一起半年。"); await runCoreMemoryPipeline(x.id, "周遠"); assert.equal((await loadProfile(x.id)).profile.emotions, "見面想先拔門鈴");
+    const views = await x.everywhere("在一起"); none(views, RING, "收回另一句之後"); for (const where of PUBLIC) assert.match(views[where], /每天早起/, where); assert.match(await x.alone("在一起"), RING);
+    const saved = (await loadMemoryEntriesByType(x.id, "cognition")).find(entry => entry.metadata?.profile)!; assert.deepEqual(saved.metadata?.privateFields, ["emotions"], "存成記號"); assert.deepEqual((saved.metadata?.history as Any[]).at(-1).privateFields, ["emotions"], "舊的那版也記著");
+    const record = loadReviseRecords(x.id).find(item => item.from?.kind === "profile")!; assert.equal(record.from?.private, true); assert.equal((await undoRevision(x.id, record.id)).success, true);
+    assert.match((await loadProfile(x.id)).profile.emotions ?? "", /倉鼠/); none(await x.everywhere("在一起"), RING, "復原後");
+    await saveProfile(x.id, { habits: "每天早起" }, { restore: true }); await saveProfile(x.id, { emotions: "見面想先拔門鈴", habits: "每天早起" }, { restore: true }); none(await x.everywhere("在一起"), RING, "換回舊版");
+});
+test("側寫、清單：整句被拿掉時來源還是普通的；復原之後來源才變成私下、刪掉，一樣認得出來", async () => {
+    const x = await oldCore("我們在一起半年。", {}), source = `${x.id}m`; await put(x.id, source, "她喜歡散步", { createdAt: ago(5) });
+    await saveProfile(x.id, { emotions: "她小時候養過一隻倉鼠叫麻糬", habits: "每天早起" }, { sources: { emotions: [source] } }); await saveCognitionBlock(x.id, "user_likes", [{ text: "她小時候養過一隻倉鼠叫麻糬", from: [source], since: ago(9) }, { text: "喜歡喝無糖茶", since: ago(9) }]);
+    setModel(prompt => kind(prompt) === "core" ? "我們在一起半年。" : "{}"); setModel(prompt => kind(prompt) === "core" ? "我們在一起半年。" : cog({}, { user_likes: ["喜歡喝無糖茶"] })); await runCoreMemoryPipeline(x.id, "周遠");
+    assert.equal((await loadProfile(x.id)).profile.emotions, undefined); assert.ok(!(await loadCognitionState(x.id)).user_likes.some(item => /倉鼠/.test(item.text)));
+    for (const record of loadReviseRecords(x.id).filter(item => item.from && item.from.kind !== "core")) assert.equal((await undoRevision(x.id, record.id)).success, true);
+    assert.match((await loadProfile(x.id)).profile.emotions ?? "", /倉鼠/); assert.ok((await loadCognitionState(x.id)).user_likes.some(item => /倉鼠/.test(item.text))); assert.match((await x.everywhere("倉鼠")).App核心, /情緒模式：[^；]*倉鼠/, "來源是普通的照給"); assert.match((await x.everywhere("倉鼠")).App核心, /倉鼠/);
+    await patchMemoryEntry(source, entry => ({ ...entry, metadata: { ...entry.metadata, private: true } })); await deleteMemoryEntry(source);
+    const views = await x.everywhere("無糖茶"); none(views, /養過一隻倉鼠/, "來源不見之後"); for (const where of PUBLIC) assert.match(views[where], /無糖茶/, where); assert.match(await x.alone("倉鼠"), /倉鼠/);
+});
+test("手改的盒：來源一條一條都要對得上；重複、多出來、少了、收回的只有單獨聊才講；結案的、剛好對上的照給", async () => {
+    const meta = (x: Any, over: object) => patchMemoryEntry(x.box, entry => ({ ...entry, metadata: { ...entry.metadata, ...over } }));
+    for (const [how, act, open] of [
+        ["剛好對上", async () => undefined, true], ["有一條結案了", async (x: Any) => patchMemoryEntry(x.ids[0], entry => ({ ...entry, metadata: { ...entry.metadata, closedBy: "done", closedAt: ago(0) } })), true],
+        ["同一條記了兩次", async (x: Any) => meta(x, { integratedIds: [x.ids[0], x.ids[0]] }), false], ["比當時記的多", async (x: Any) => { await put(x.id, `${x.id}c`, "在燈塔買了明信片"); await meta(x, { integratedIds: [...x.ids, `${x.id}c`] }); }, false],
+        ["比當時記的少", async (x: Any) => meta(x, { integratedIds: [x.ids[0]] }), false], ["多的那條不存在", async (x: Any) => meta(x, { integratedIds: [...x.ids, "gone"], integratedMembers: 3 }), false],
+        ["有一條的訊息收回了", async (x: Any) => { const [said] = ["在燈塔訂了高樓層的房間", "嗯", "好", "晚安"].map(content => pushChatMessage({ sessionId: x.sid, role: "user", content } as never)!.id); setModel(() => "[]"); await runSummarizationPipeline(x.id, "周遠"); await patchMemoryEntry(x.ids[1], entry => ({ ...entry, metadata: { ...entry.metadata, sourceMessageIds: [said] } })); for (const where of ["群聊", "App長期"]) assert.match((await x.everywhere("燈塔"))[where], /看到天亮/, `收回前 ${where}`); retractChatMessage(said); }, false],
+    ] as Array<[string, (x: Any) => Promise<unknown>, boolean]>) {
+        const x = await staleBox(); await tick(); await editBox(x.box); await put(x.id, `${x.id}p`, "去燈塔餵貓"); await act(x);
+        const views = await x.everywhere("燈塔"); if (open) for (const where of ["群聊", "App長期", "App搜尋"]) assert.match(views[where], /看到天亮/, `${how} ${where}`); else none(views, /看到天亮/, how);
+        for (const where of ["群聊", "App長期", "App搜尋"]) assert.match(views[where], /去燈塔餵貓/, `${how} ${where}：普通的照給`); assert.match(await x.alone("燈塔"), /看到天亮/, `${how}：單獨聊照講`);
+    }
+});
+test("過敏一個人一樣分開算：同一樣東西兩個人都有、只有一個人好了、認不出來的那樣，每個地方都說得對", async () => {
+    newChar({ name: "周遠" });
+    for (const [text, left] of [
+        ["她對花生過敏，他也對花生過敏", "她對花生過敏，他對花生過敏"], ["她和他都對花生過敏", "她對花生過敏，他對花生過敏"], ["她、他都對花生過敏", "她對花生過敏，他對花生過敏"], ["她對花生過敏他也是", "她對花生過敏，他對花生過敏"], ["她對花生過敏，阿明也對花生過敏", "她對花生過敏，有人對花生過敏"],
+        ["她氣喘他也氣喘", "她要注意的過敏、身體狀況：氣喘，他要注意的過敏、身體狀況：氣喘"], ["她不能喝酒，他也是", "她要注意的過敏、身體狀況：酒，他要注意的過敏、身體狀況：酒"],
+        ["她對花生過敏，他對蝦過敏，她好了", "她花生過敏的事後來有變，照比較新的說法，他對蝦過敏"], ["她和他對花生過敏，關燈以後她好了", "她花生過敏的事後來有變，照比較新的說法，他對花生過敏"], ["她對花生過敏，對蝦也過敏，花生好了", "她花生過敏的事後來有變，照比較新的說法，她對蝦過敏"],
+        ["她對花生過敏，他對蝦過敏，後來都好了", "她花生過敏的事後來有變，照比較新的說法，他蝦過敏的事後來有變，照比較新的說法"], ["她對蝦過敏，燈關好了", "她對蝦過敏"], ["她對蝦過敏，可以喝酒了", "她對蝦過敏"], ["她有氣喘，後來好了", "她氣喘的事後來有變，照比較新的說法"], ["她花生過敏好了，現在又對花生過敏", "她對花生過敏"],
+        ["她對拔門鈴過敏", "她有過敏要注意，是什麼不方便在這裡說"], ["她對花生過敏，對拔門鈴過敏", "她對花生過敏，她有過敏要注意，是什麼不方便在這裡說"], ["她對花生過敏，他對拔門鈴過敏", "她對花生過敏，他有過敏要注意，是什麼不方便在這裡說"], ["她對蝦和拔門鈴過敏", "她對蝦過敏，她有過敏要注意，是什麼不方便在這裡說"],
+        ["她不能吃蝦，不能喝拔門鈴", "她要注意的過敏、身體狀況：蝦，她有不能吃的要注意，是什麼不方便在這裡說"],
+    ]) assert.equal(withoutIntimate(text, true), left, text);
+    for (const [text, left] of [["上次親熱，她對拔門鈴過敏", "她有過敏要注意，是什麼不方便在這裡說"], ["親熱以後她對花生過敏，他對花生過敏", "他對花生過敏，她要注意的過敏、身體狀況：花生"]]) assert.equal(withoutIntimate(text), left, text);
+    for (const [text, keep] of [["她對花生過敏，他也對花生過敏，關燈拔門鈴", /她對花生過敏，他對花生過敏/], ["她對花生過敏，他對蝦過敏，關燈以後她好了", /她花生過敏的事後來有變，照比較新的說法，他對蝦過敏/], ["她對花生過敏，他對拔門鈴過敏，關燈", /她對花生過敏，他有過敏要注意/]] as const) {
+        const x = place(); await put(x.id, `${x.id}s`, text, { metadata: { private: true, keep: true } }); const views = await x.everywhere("河堤");
+        none(views, /門鈴|關燈/, text); for (const where of [...PUBLIC, "朋友圈", "便籤牆", "小紅書", "脆", "有同伴的冒險"]) assert.match(views[where], keep, `${where}：${text}`); assert.match(await x.alone("河堤"), /關燈/);
+    }
+});
+test("便利貼：額度很小、要先拿掉附的原話時，私下的那張不見，其他十一張一張都沒少", async () => {
+    const x = place(), until = new Date(Date.now() + 48 * HOUR).toISOString(), things = ["雨傘", "圍巾", "水壺", "相機", "地圖", "手套", "帽子", "藥盒", "車票", "耳機", "筆記"], before = loadMemoryConfig();
+    const said = (n: number, text: string) => n === 11 ? "那件事你要記得喔，到的時候不要又忘記了" : `${text}，不要又忘記了`;
+    for (const [n, text] of [...things.map(thing => `記得幫她帶${thing}，出門以前先放進玄關那個袋子裡`), "見面記得先拔門鈴"].entries()) {
+        const from = pushChatMessage({ sessionId: x.sid, role: "user", content: said(n, text) } as never)!.id;
+        await put(x.id, `${x.id}n${String(n).padStart(2, "0")}`, text, { metadata: { pinnedUntil: until, proof: [{ id: from, quote: said(n, text) }], ...(n === 11 ? { private: true } : {}) } });
+    }
+    assert.match(await x.alone("週末"), /原話/, "額度夠的時候有附原話");
+    saveMemoryConfig({ ...before, coreMemoryTokenBudget: 400 });
+    try {
+        const mine = await x.alone("週末"); assert.match(mine, /近期要記得/); assert.doesNotMatch(mine, /近期要記得[^\n]*原話/, "真的走到先拿掉原話那條路"); assert.match(mine, RING);
+        const views = await x.everywhere("週末"); none(views, RING, "額度很小"); for (const where of PUBLIC) for (const thing of things) assert.ok(views[where].includes(`記得幫她帶${thing}`), `${where} 少了${thing}`);
+    } finally { saveMemoryConfig(before); }
+});
+test("陪讀：單獨聊照樣想起私下的事；那次寫進書裡的批註，換一位角色、寫給大家看的都讀不到；沒帶私下的事的照給", async () => {
+    for (const secret of [true, false]) {
+        const x = place(), other = `${x.id}b`, book = { id: `bk${x.id}`, title: "河堤夜話", format: "txt", totalChapters: 1, createdAt: "" } as Any, chapter = { index: 0, title: "一", paragraphs: ["河堤的燈亮了。"] } as Any; const notes: Any[] = [];
+        await put(x.id, `${x.id}s`, "在河堤說好見面先拔門鈴", { metadata: secret ? { private: true } : {} }); await put(x.id, `${x.id}p`, "去河堤散步");
+        const session = loadChatSessions().find(item => item.id === x.sid)!, context = () => ({ chapterTitle: "一", chapterContent: "[1] 河堤的燈亮了。", annotations: notes, marks: [], focusChapterIndex: 0, paragraphIndexes: [0] }) as Any;
+        /** 照畫面那樣：問一次、照他寫的存進書裡 */
+        const talk = async (reply: string, old?: Any) => { let onlyUs = true; pushChatMessage({ sessionId: x.sid, role: "user", content: "河堤這段好美" } as never); setModel(() => reply); const raw = await generateReadingChat(session, book, context(), x.id, told => { onlyUs = told; }), [action] = parseReadingDiscussResponse(raw!).actions as Any[]; const sent = bodies.at(-1)!; const note = discussNote({ ...(old ?? { id: `n${Math.random()}`, bookId: book.id, chapterIndex: 0, paragraphIndex: 0, characterId: x.id, characterName: "周遠", createdAt: new Date().toISOString() }), content: action.content }, onlyUs); notes.splice(0, notes.length, ...notes.filter(item => item.id !== note.id), note); refreshReadingNote(note); return sent; };
+        const seen = async (who: string) => { setModel(() => "[批註:1]燈很亮[/批註]"); await generateAnnotationBatch(book, "一", [{ chapterIndex: 0, paragraphIndex: 0, text: "河堤的燈亮了。" }], notes, who); return { 批註: bodies.at(-1)!, 批註檢視: JSON.stringify((await previewReadingAnnotationPrompt(book, chapter, notes, who)).messages), 聊天檢視: JSON.stringify((await previewReadingDiscussPrompt(session, book, context(), who)).messages) }; };
+        assert.match(await talk("好美。\n【新增批註 段落=1】像我們說好先拔門鈴的那盞燈"), /河堤說好見面先拔門鈴/, "單獨陪讀照樣想得起來");
+        const second = await seen(other); if (secret) none(second, RING, "第二位角色"); else for (const [where, text] of Object.entries(second)) assert.match(text, /拔門鈴的那盞燈/, `${where}：沒有私下的事，別的角色照樣看得到`);
+        const own = await seen(x.id); assert.match(own.聊天檢視, /拔門鈴的那盞燈/, "他自己單獨陪讀時看得到、改得了"); if (secret) { assert.doesNotMatch(own.批註, RING, "寫給大家看的那次不附，免得抄出去"); assert.doesNotMatch(own.批註檢視, RING); }
+        // 她一起看書的紀錄別的地方也會帶：私下的那則不記
+        const together = new ReadingSession({ characterId: x.id, bookId: book.id }); for (let i = 0; i < 70; i += 1) together.tick({ key: "a", chapterIndex: 0, ends: [{ chapterIndex: 0, paragraphIndex: 0 }] });
+        recordReadingTogether(together.update(book.title, [chapter], notes)!); assert.equal(JSON.stringify(loadReadingTogether(x.id)).includes("門鈴"), !secret); none(secret ? await x.everywhere("河堤") : {}, RING, "共讀紀錄");
+        if (!secret) continue;
+        // 私下的記憶不在了，改同一則還是只有兩個人看得到
+        await deleteMemoryEntry(`${x.id}s`); const [note] = notes; await talk(`好。\n【修改批註 ID=${note.id}】說好先拔門鈴`, note); none(await seen(other), RING, "改過之後"); assert.equal(notes[0].private, true);
+    }
 });

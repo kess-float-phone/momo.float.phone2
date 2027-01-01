@@ -302,6 +302,13 @@ export const DEFAULT_MEMORY_CONFIG: MemoryConfig = {
 export type SentPart = { /** 日期、欄名：不是記憶的內容 */ pre?: string; text: string; private?: true };
 export type SentParts = { head: string; list: SentPart[] };
 export const joinParts = ({ head, list }: SentParts): string => `${head}${list.map(part => `${part.pre ?? ""}${part.text}`).join("；")}`;
+/** 要送的那份換字（拿掉附的原話……）：有分條的一條一條換、再接起來，兩邊才對得上；沒分條的整段換 */
+export function mapSent(entry: MemoryEntry, change: (text: string) => string): MemoryEntry {
+    const parts = entry.metadata?.parts as SentParts | undefined;
+    if (!parts || joinParts(parts) !== entry.content) return { ...entry, content: change(entry.content) };
+    const next = { head: parts.head, list: parts.list.map(part => ({ ...part, text: change(part.text) })) };
+    return { ...entry, content: joinParts(next), metadata: { ...entry.metadata, parts: next } };
+}
 
 /** 核心記憶裡兩個人私下的事集中寫在最後這一段；標了有（privatePart）卻找不到這一段的，整份當成私下的 */
 export const PRIVATE_PART = "【兩個人私下】";

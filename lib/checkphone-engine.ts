@@ -62,7 +62,7 @@ import { assemblePromptPayload } from "./llm-prompt-assembler";
 import { formatCoreMemories, formatLongTermMemories } from "./memory-injector";
 import { loadMemoryConfig } from "./memory-storage";
 import { memoriesFor } from "./memory-access";
-import { recallForPreview } from "./prompt-preview-recall";
+import { recallForPreview, type RecallMemories } from "./prompt-preview-recall";
 import { getAllPosts, loadMomentComments } from "./moments-storage";
 import type { MomentPost } from "./moments-types";
 import {
@@ -150,7 +150,7 @@ async function buildCheckPhoneManifestMessages(
   preset: PresetConfig | null,
   worldBooks: WorldBookConfig[],
   regexes: RegexConfig[],
-  /** 提示詞檢視用不連線的那份 */ remember = memoriesFor(false).recall,
+  /** 提示詞檢視用不連線的那份 */ remember?: RecallMemories,
 ): Promise<LLMMessage[]> {
   await nextPaint(); // 先讓「生成中」畫出來
   const character = loadCharacters().find((item) => item.id === characterId);
@@ -162,7 +162,7 @@ async function buildCheckPhoneManifestMessages(
   const recall = prepareShortTermContext(characterId, "checkphone", { ...recentOptions, activationOnly: true });
 
   const [memories, coreMemories] = await Promise.all([
-    remember(characterId, recall.wbActivationContext, memConfig, { events: recall.recallEvents }).catch(() => null),
+    memoriesFor(false, remember).recall(characterId, recall.wbActivationContext, memConfig, { events: recall.recallEvents }).catch(() => null),
     memoriesFor(false).core(characterId, memConfig).catch(() => null),
   ]);
   // 想記憶要等：等的時候收回、隱藏的不能照送，近況重讀一次
@@ -1646,7 +1646,7 @@ async function buildCheckPhoneAppMessages(
   worldBooks: WorldBookConfig[],
   regexes: RegexConfig[],
   options?: { snapshotSummary?: string | (() => string); lastRefreshAt?: string; batchAppIds?: CheckPhoneAppId[]; firstTimeAppIds?: CheckPhoneAppId[] },
-  /** 提示詞檢視用不連線的那份 */ remember = memoriesFor(false).recall,
+  /** 提示詞檢視用不連線的那份 */ remember?: RecallMemories,
 ): Promise<LLMMessage[]> {
   await nextPaint(); // 先讓「生成中」畫出來
   const character = loadCharacters().find((item) => item.id === characterId);
@@ -1659,7 +1659,7 @@ async function buildCheckPhoneAppMessages(
   const recall = prepareShortTermContext(characterId, "checkphone", { ...recentOptions, activationOnly: true });
 
   const [memories, coreMemories] = await Promise.all([
-    remember(characterId, recall.wbActivationContext, memConfig, { events: recall.recallEvents }).catch(() => null),
+    memoriesFor(false, remember).recall(characterId, recall.wbActivationContext, memConfig, { events: recall.recallEvents }).catch(() => null),
     memoriesFor(false).core(characterId, memConfig).catch(() => null),
   ]);
   // 想記憶要等：等的時候收回、隱藏的不能照送，近況重讀一次

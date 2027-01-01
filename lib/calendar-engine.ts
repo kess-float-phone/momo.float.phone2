@@ -458,7 +458,7 @@ async function resolveCalendarAssemblerInput(
   countRecall = false,
   /** 正要重排的日子：提示詞裡不放這幾天舊的 AI 條目 */
   rewriting?: readonly string[],
-  /** 提示詞檢視用不連線的那份 */ recall = memoriesFor(false).recall,
+  /** 提示詞檢視用不連線的那份 */ recall?: RecallMemories,
 ): Promise<CalendarAssemblerResolved> {
   await nextPaint(); // 先讓「生成中」畫出來
   const bindings = loadBindingConfig();
@@ -512,7 +512,7 @@ async function resolveCalendarAssemblerInput(
     wbActivationContext = prepared.wbActivationContext;
     const [coreResults, longResults] = await Promise.all([
       memoriesFor(false).core(ownerId, memConfig).catch(() => []),
-      recall(ownerId, wbActivationContext, memConfig, { events: prepared.recallEvents }).catch(() => []),
+      memoriesFor(false, recall).recall(ownerId, wbActivationContext, memConfig, { events: prepared.recallEvents }).catch(() => []),
     ]);
     coreMemories = formatCoreMemories(coreResults);
     longTermMemories = formatLongTermMemories(longResults);
