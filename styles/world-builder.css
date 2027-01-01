@@ -827,7 +827,7 @@
   -webkit-backdrop-filter: blur(40px);
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 18px;
-  padding: 18px;
+  padding: var(--dialog-pad);
   box-shadow: 0 8px 40px rgba(0, 0, 0, 0.5);
 }
 
@@ -836,7 +836,7 @@
   align-items: center;
   justify-content: space-between;
   margin-bottom: 14px;
-  font-size: calc(var(--type-body) * var(--app-text-scale, 1));
+  font-size: calc(var(--text-dialog) * var(--app-text-scale, 1));
   font-weight: 600;
   color: rgba(255, 255, 255, 0.85);
 }
@@ -971,7 +971,7 @@
 
 .wb-modal-actions {
   display: flex;
-  gap: 8px;
+  gap: var(--dialog-actions);
   margin-top: 12px;
 }
 

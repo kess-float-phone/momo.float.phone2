@@ -963,7 +963,7 @@
   max-height: min(82%, 560px);
   overflow: hidden;
   border-radius: 26px;
-  padding: 22px;
+  padding: var(--dialog-pad);
   display: flex;
   flex-direction: column;
   background: var(--am-surface);
@@ -1071,7 +1071,7 @@
   justify-content: space-between;
   gap: 12px;
   margin: -22px -22px 8px;
-  padding: 22px 22px 12px;
+  padding: var(--dialog-pad) var(--dialog-pad) 12px;
   background: var(--am-surface);
 }
 
@@ -1080,7 +1080,7 @@
   flex: 1 1 auto;
   min-width: 0;
   color: var(--am-text);
-  font-size: calc(var(--type-title) * var(--app-text-scale, 1));
+  font-size: calc(var(--text-dialog) * var(--app-text-scale, 1));
   font-weight: var(--float-weight, 400);
   letter-spacing: -0.01em;
   overflow-wrap: anywhere;
@@ -1319,7 +1319,7 @@
 .app-market-sheet-actions {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 10px;
+  gap: var(--dialog-actions);
   margin-top: 18px;
 }
 

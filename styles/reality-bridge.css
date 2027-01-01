@@ -132,10 +132,10 @@
   -webkit-backdrop-filter: blur(22px);
   backdrop-filter: blur(22px);
   border-radius: 24px;
-  padding: 17px 16px;
+  padding: var(--dialog-pad);
   box-shadow: var(--rb-lift);
 }
-.rb-modal-title { font-size: var(--type-body); font-weight: var(--float-weight, 400); }
+.rb-modal-title { font-size: var(--text-dialog); font-weight: var(--float-weight, 400); }
 /* ── 三點彈窗、確認框 ── */
 .rb-glass-modal {
   max-width: 330px;

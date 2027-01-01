@@ -725,7 +725,7 @@ function ApiLogViewer({ onBack }: { onBack: () => void }) {
                                             {allChecked ? "全不選" : "全選"}
                                         </button>
                                         <h3 className="modal-title">來源過濾</h3>
-                                        <button className="modal-header-btn modal-header-btn-muted" onClick={() => setSourcePickerOpen(false)}><X size={18} /></button>
+                                        <button aria-label="關閉" className="modal-header-btn modal-header-btn-muted" onClick={() => setSourcePickerOpen(false)}><X size={18} /></button>
                                     </div>
                                     <div className="modal-body modal-body-tight" data-ui="modal-body">
                                         <div className="memory-source-chips" style={{ "--chip-accent": "var(--c-icon-active)" } as CSSProperties}>

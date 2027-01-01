@@ -128,7 +128,7 @@
 :where([data-float-theme="dark"][data-float-dark="app"]) .chrome :global(.reading-app-surface[data-immersive]) :global(.reading-chat-float-input .ui-input) { background: var(--rd-paper) !important; border-color: var(--rd-line) !important; color: var(--rd-ink); }
 
 /* ── 彈窗：設定、外觀、批註、編輯 ── */
-.chrome :global(.modal-overlay .modal-dialog) { width: calc(100% - 40px); max-width: 360px; gap: 14px; background: var(--rd-paper); color: var(--rd-ink); box-shadow: 0 10px 30px rgb(var(--rd-drop) / 16%); }
+.chrome :global(.modal-overlay .modal-dialog) { width: calc(100% - 40px); max-width: 360px;  background: var(--rd-paper); color: var(--rd-ink); box-shadow: 0 10px 30px rgb(var(--rd-drop) / 16%); }
 .chrome :global(.modal-title) { font: var(--float-weight, 400) calc(var(--text-dialog) * var(--app-text-scale, 1))/1.45 var(--rd-face); }
 .chrome :global(.modal-overlay.modal-overlay .ui-btn) { font: var(--float-weight, 400) calc(var(--text-button) * var(--app-text-scale, 1))/1.4 var(--rd-face); letter-spacing: .04em; }
 .chrome :global(.modal-overlay.modal-overlay .ui-btn:not(.ui-btn-primary, .ui-btn-danger)) { background: none; box-shadow: inset 0 0 0 1px var(--rd-line); }

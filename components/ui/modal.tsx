@@ -116,10 +116,10 @@ export function BottomSheet({
     <div className="modal-overlay modal-overlay-bottom" data-ui="modal" onClick={onClose}>
       <div className="modal-sheet" data-ui="modal-sheet" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header" data-ui="modal-header">
-          <button className="modal-header-btn modal-header-btn-muted" onClick={onClose}><X size={18} /></button>
+          <button aria-label="關閉" className="modal-header-btn modal-header-btn-muted" onClick={onClose}><X size={18} /></button>
           <h3 className="modal-title">{title}</h3>
           {onDone ? (
-            <button className="modal-header-btn modal-header-btn-action" onClick={onDone}><Check size={18} /></button>
+            <button aria-label="完成" className="modal-header-btn modal-header-btn-action" onClick={onDone}><Check size={18} /></button>
           ) : (
             <span style={{ width: 28 }} />
           )}
@@ -156,9 +156,9 @@ export function TextExpandModal({
     <div className="modal-overlay" data-ui="modal" onClick={onClose}>
       <div className="modal-expand" data-ui="modal-expand" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header" data-ui="modal-header">
-          <button className="modal-header-btn modal-header-btn-muted" onClick={onClose}><X size={18} /></button>
+          <button aria-label="關閉" className="modal-header-btn modal-header-btn-muted" onClick={onClose}><X size={18} /></button>
           <span className="modal-header-title">{title}</span>
-          <button className="modal-header-btn modal-header-btn-action" onClick={() => { onChange(draft); onClose(); }}><Check size={18} /></button>
+          <button aria-label="完成" className="modal-header-btn modal-header-btn-action" onClick={() => { onChange(draft); onClose(); }}><Check size={18} /></button>
         </div>
         <div className="modal-expand-body" data-ui="modal-body">
           <textarea

@@ -9,7 +9,7 @@
 }
 /* 按鈕：共用彈出框（確認、填內容的都算）每一頁都一樣矮，按得到的範圍用看不見的往外補到 44。通話畫面照它自己的 */
 .modal-dialog:not(#_):not([data-call-art] *) {
-  & > .modal-footer { gap: 10px; }
+  & > .modal-footer { gap: var(--dialog-actions); }
   & > .modal-footer .ui-btn { min-height: var(--btn-small); padding: 3px 8px; border-radius: 999px; }
   /* 字距會在最後一個字後面多留一格，置中時字就偏左：前面補一樣寬的 */
   & > .modal-footer .ui-btn, & .rewrite-reason .ui-chip { letter-spacing: var(--text-button-track); text-indent: var(--text-button-track); }

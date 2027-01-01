@@ -2,6 +2,13 @@
 
 每完成一個功能切片記一段：做了什麼、PR 號、怎麼實測。
 
+## 2027-01-01 設計規範第 3 類：彈窗（分支 claude/project-thread-2wocub；退回點見 PR）
+
+- 主責：Claude。
+- 彈窗四周留白、標題跟內容的距離、按鈕間距在 `tokens.css`（`--dialog-pad` 20、`--dialog-gap` 12、`--dialog-actions` 10），標題用 `--text-dialog`；各 App 自己畫的彈窗也讀同一份，顏色和紙感照各 App。
+- `ui-rules.cjs` 加「彈窗」：別的地方再寫死彈窗內距就不過。
+- 下一類：清單（設定列共用元件 `SettingRow`），最後是 PR 自動檢查和元件展示頁。
+
 ## 2027-01-01 設計規範第 2 類：標題列（分支 claude/project-thread-2wocub；退回點 main fc1752fc）
 
 - 主責：Claude。第 1 類按鈕已上線（#489，main fc1752fc）。

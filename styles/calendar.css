@@ -2046,10 +2046,10 @@
 /* ── 確認彈窗 ── */
 .calendar-confirm-dialog {
   max-width: 300px;
-  padding: 22px 18px 18px;
+  padding: var(--dialog-pad);
   align-items: center;
   text-align: center;
-  gap: 8px;
+  gap: var(--dialog-gap);
 }
 
 .calendar-confirm-icon {

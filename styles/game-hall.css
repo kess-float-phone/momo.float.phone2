@@ -680,7 +680,7 @@
   border-radius: 14px;
   color: var(--gh-ink);
 }
-.game-hub-root .game-modal-card { padding: 24px; }
+.game-hub-root .game-modal-card { padding: var(--dialog-pad); }
 .game-hub-root .game-modal-card .game-modal-head { margin-bottom: 16px; align-items: center; }
 .game-hub-root .game-modal-card .game-modal-head span {
   color: var(--gh-action);

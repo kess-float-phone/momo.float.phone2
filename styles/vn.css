@@ -583,13 +583,12 @@
 .vna-naming-hint[role="alert"] { color: var(--vn-ui-danger); }
 .vna-naming-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .vna-layout-overlay { position: fixed; z-index: 100000; }
-.vna-layout-overlay .vna-layout-dialog.modal-dialog { box-sizing: border-box; width: min(calc(var(--vna-layout-preview-width, 260px) + 26px), calc(100vw - 48px)); max-width: calc(100vw - 48px); max-height: calc(100dvh - 72px); padding: 12px; gap: 10px; }
+.vna-layout-overlay .vna-layout-dialog.modal-dialog { box-sizing: border-box; width: min(calc(var(--vna-layout-preview-width, 260px) + 2 * var(--dialog-pad) + 2px), calc(100vw - 32px)); max-width: calc(100vw - 32px); max-height: calc(100dvh - 72px); }
 .vna-layout-dialog .modal-body { flex: 0 0 auto; overflow: visible; }
 .vna-layout-preview { position: relative; width: var(--vna-layout-preview-width, 260px); max-width: 100%; aspect-ratio: var(--vna-viewport-aspect-ratio, 390 / 844); margin: 0 auto 12px; overflow: hidden; border: 1px solid var(--vn-box-border); border-radius: 11px; background: var(--vn-bg) var(--vn-page-image) center / cover; }
 .vna-remove-bg-btn { position: absolute; top: 6px; right: 6px; z-index: 5; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--vn-box-border); border-radius: 12px; background: var(--vn-ui-panel); color: var(--vn-ink); cursor: pointer; }
 .vna-remove-bg-spinner { animation: vn-spin .85s linear infinite; }
 .vna-layout-controls { display: grid; gap: 9px; }
-.vna-layout-dialog .modal-footer { display: flex; gap: 8px; }
 
 /* 減少動態效果：系統設定和 App 內的開關都認，直接顯示（轉圈保留，才知道還在跑） */
 .phone-shell[data-ui-motion="off"] :is(.vns-shell, .vnc-shell, .vn-shell, .vna-skin) :not(.vn-frame-voice-spin, .vna-remove-bg-spinner, .vnc-action-btn),
