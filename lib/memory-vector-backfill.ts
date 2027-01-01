@@ -55,6 +55,12 @@ async function loadJobs(): Promise<VectorJob[]> {
 export const needsVector = (job: VectorJob, dimension: number | null): boolean =>
     job.length === 0 || (dimension !== null && job.length !== dimension);
 
+/** 平常整理時順便補的：這位缺向量的，新的先補（見 memory-embedding 的 spare） */
+export function spareVectorJobs(entries: MemoryEntry[], api: ApiConfig): VectorJob[] {
+    const dimension = knownEmbeddingDimension(api);
+    return vectorJobsOf([...entries].sort((a, b) => b.createdAt.localeCompare(a.createdAt))).filter(job => needsVector(job, dimension)).slice(0, 40);
+}
+
 /** 還差幾條、總共幾條；沒設向量 API 回 null。 */
 export async function countMissingVectors(): Promise<{ missing: number; total: number } | null> {
     const api = currentVectorApi();
@@ -76,7 +82,7 @@ export function watchVectorBackfill(tell: () => void): () => void { watchers.add
 export function stopVectorBackfill(): void { stopping = true; }
 
 /** 只寫向量。等的時候被改過、刪掉、或別處已經算好的不動。回傳有沒有寫。 */
-async function writeVector(job: VectorJob, embedding: number[]): Promise<boolean> {
+export async function writeVector(job: VectorJob, embedding: number[]): Promise<boolean> {
     return Boolean(await patchMemoryEntry(job.id, current =>
         current.content !== job.text || current.embedding?.length === embedding.length ? null : { ...current, embedding }));
 }

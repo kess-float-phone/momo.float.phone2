@@ -4,6 +4,7 @@ import { clipText } from "./clip-text";
 import { DELETED_PREVIEW, isTechnicalNotice } from "./chat-line-notes";
 import { noteLateMessage } from "./late-messages";
 import { noteChangedMessage } from "./changed-messages";
+import { followBridgeMessage } from "./outside-memory";
 import { moveReplaced } from "./replaced-replies";
 import { clearReplyVersions, forgetReplyVersions, syncVersionQuotes } from "./reply-versions-store";
 import {
@@ -320,6 +321,8 @@ export type ChatMessage = {
         appTags?: string[];
         appHistoryText?: string;
         appHistoryRole?: ChatMessageRole;
+        /** 現實橋同一次也寫進了這位的記憶：這則收回、改掉時一起處理 */
+        bridgeMemoryOf?: string;
         /** 這張卡片的內容，同一次已經另外寫成一則文字；給角色看時只算那則 */
         alsoAsText?: boolean;
         avatarRecommendationForCharacterId?: string;
@@ -2330,11 +2333,17 @@ function syncQuotesOf(sessionId: string, messageId: string, preview: string): vo
     if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("chat-messages-updated", { detail: { sessionId } }));
 }
 
+function _followBridgeMemory(message: ChatMessage, after: string | null): void {
+    const owner = message.mediaData?.bridgeMemoryOf;
+    if (owner) void followBridgeMessage(owner, message, message.content ?? "", after, ids => [...chatMessageTexts(ids).values()].includes(message.content ?? "")).catch(error => console.warn("[ChatStorage] 現實橋的記憶沒有跟著改", error));
+}
+
 export function editChatMessage(messageId: string, newContent: string) {
     const msgIdx = _messagesCache.findIndex(m => m.id === messageId);
     if (msgIdx !== -1) {
         // 整理過才改的：下次整理時記憶跟著改
         noteChangedMessage(_sessionsForLate(_messagesCache[msgIdx].sessionId), _messagesCache[msgIdx], _messagesCache[msgIdx].content ?? "", newContent);
+        _followBridgeMemory(_messagesCache[msgIdx], newContent);
         _messagesCache[msgIdx] = { ..._messagesCache[msgIdx], content: newContent };
         markMessagesChanged();
         dbPutMessage(_messagesCache[msgIdx]);
@@ -2358,6 +2367,7 @@ export function retractChatMessage(messageId: string, { maybeSent = false }: { m
     if (msgIdx !== -1) {
         const target = _messagesCache[msgIdx];
         noteChangedMessage(_sessionsForLate(target.sessionId), target, target.content?.trim() || target.mediaData?.label || "", null);
+        _followBridgeMemory(target, null);
         const unseen = target.role === "user" && !maybeSent
             && !_messagesCache.some((m, i) => m.sessionId === target.sessionId && m.role === "assistant" && (m.createdAt > target.createdAt || (m.createdAt === target.createdAt && i > msgIdx)));
         _messagesCache[msgIdx] = { ..._messagesCache[msgIdx], isRetracted: true, ...(unseen ? { retractedUnseen: true } : {}) };

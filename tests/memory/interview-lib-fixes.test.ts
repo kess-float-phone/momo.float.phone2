@@ -81,7 +81,7 @@ test("等記憶的時候撤回私聊、關掉私聊來源：送出去的就沒�
   assert.equal(calls.length, 3, "沒有多打");
 });
 
-test("嘉賓預覽：近況、核心記憶、第幾輪都跟送出的一樣，沒查的有寫明，也不打模型", async () => {
+test("嘉賓預覽：近況、核心記憶、第幾輪都跟送出的一樣，想起的記憶也查，不打模型", async () => {
   pushChatMessage({ sessionId: sid, role: "user", content: CHAT } as never);
   await put(id, `core-${id}`, "每週五去河堤慢跑", { type: "core" } as never);
   const transcript = [host("一"), guest("八點。"), user("我七點。")];
@@ -89,7 +89,7 @@ test("嘉賓預覽：近況、核心記憶、第幾輪都跟送出的一樣，�
   assert.equal(calls.length, 0);
   await answer({ transcript, round: 2, lastUserAnswer: "我七點。" });
   for (const text of [shown, last()]) { assert.ok(text.includes(CHAT)); assert.match(text, /每週五去河堤慢跑/); assert.match(text, /當前輪次：2/); }
-  assert.match(shown, /預覽省略/); assert.doesNotMatch(last(), /預覽省略/);
+  for (const text of [shown, last()]) assert.doesNotMatch(text, /預覽省略/);
 });
 
 test("等回覆時角色被刪：回答、提問、成刊都不交出結果；指定不在這一期的嘉賓不找人代答", async () => {

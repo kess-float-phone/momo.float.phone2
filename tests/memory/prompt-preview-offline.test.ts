@@ -100,7 +100,7 @@ const APPS: [string, (w: World) => Promise<unknown>, ((w: World) => Promise<unkn
     ["小紅書看筆記", w => red.previewXiaohongshuPromptPayload(w.id, "reaction", [note]), null],
     ["共創", w => write.previewCoCreatePromptPayload(loadCoCreateSession(w.id, true), "write"), w => write.generateCoCreateReply(loadCoCreateSession(w.id), "write")],
     ["購物", () => shop.previewShoppingPromptPayload("catalog"), null],
-    ["在場", w => talk.previewInterviewMagazinePromptPayload({ theme: "燈塔", characterIds: [w.id], mode: "answer" }), w => talk.generateCharacterInterviewAnswer({ theme: "燈塔", question: "圍巾呢", characterIds: [w.id], characterId: w.id, transcript: [], round: 1 } as Any)],
+    ["在場", w => talk.previewInterviewMagazinePromptPayload({ theme: "燈塔", characterIds: [w.id], mode: "answer", question: "圍巾呢" }), w => talk.generateCharacterInterviewAnswer({ theme: "燈塔", question: "圍巾呢", characterIds: [w.id], characterId: w.id, transcript: [], round: 1 } as Any)],
     ["冒險", w => map.previewAdventureCompanionPromptPayload(w.id, step), w => map.companionDeclare(w.id, settings.loadApiConfigs()[0], step)],
 ];
 
@@ -132,5 +132,5 @@ test("沒開向量和重排序：預覽跟真的送出一樣想得起來；那�
     settings.saveBindingConfig({ ...settings.loadBindingConfig(), rerankApiConfigId: undefined });
     assert.equal(recallPreviewNote(), "想起的記憶可能跟實際送出的略有不同");
     saveMemoryConfig({ ...loadMemoryConfig(), vectorRecallEnabled: false }); assert.equal(recallPreviewNote(), "");
-    for (const [name, look, send] of APPS) if (send && name !== "在場") assert.ok(JSON.stringify(await look(world)).includes(SECRET), name);
+    for (const [name, look, send] of APPS) if (send) assert.ok(JSON.stringify(await look(world)).includes(SECRET), name);
 });

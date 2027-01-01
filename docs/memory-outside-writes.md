@@ -1,4 +1,6 @@
-# 自裝 App 和現實橋寫進來的記憶（只查，還沒改）
+# 自裝 App 和現實橋寫進來的記憶
+
+2027-01-01 已做 A、B、C（`lib/outside-memory.ts`，測試 `tests/memory/outside-memory.test.ts`）；D、E、F 負責人決定先不做。以下是改之前查到的。
 
 2027-01-01 查，程式以 main `3e26018a` 為準。只看程式，沒有用真的自裝 App 或 iPhone 捷徑跑過。
 

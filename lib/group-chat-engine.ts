@@ -567,7 +567,7 @@ async function buildGroupChatPromptMessages(
                         ? { events: history.slice(-10).map(message => String(message.content ?? "")) }
                         : { history, answeringNow: true }),
                     participantNames: [userName, ...participantIds.map(id => charMap.get(id)?.name)],
-                }),
+                }).then(forSharedScene),
             ]);
             coreMemories = formatCoreMemories(coreResults);
             // 每位帶最相關的幾條；過敏、約定、她說過不要提的一定留
