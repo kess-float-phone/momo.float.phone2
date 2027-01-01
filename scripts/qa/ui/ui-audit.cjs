@@ -43,7 +43,7 @@ function plan() {
   const jobs = [];
   for (const id of ids) { if (!APPS[id]) throw new Error(`沒有這個 App：${id}`);
     for (const p of APPS[id].paths) jobs.push({ app: id, path: p, set: "" });
-    if (id !== "chat") for (const set of Object.keys(SETS)) for (const p of [...SETS[set], ...(EXTRA[set]?.[id] ?? [])]) jobs.push({ app: id, path: p, set }); }
+    if (id !== "chat" && id !== "gallery") for (const set of Object.keys(SETS)) for (const p of [...SETS[set], ...(EXTRA[set]?.[id] ?? [])]) jobs.push({ app: id, path: p, set }); }
   return value("only") ? jobs.filter(job => `${job.set} ${job.path}`.includes(value("only"))) : jobs;
 }
 
@@ -74,7 +74,7 @@ async function work(jobs, base, file) {
   async function open(job) {
     if (set !== job.set) await start(job.set);
     await size(390); await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
-    if (job.app === "worldbuilder") { await page.goto(`${base}/world-builder`); await page.waitForTimeout(2200); app = undefined; }
+    if (job.app === "worldbuilder" || job.app === "gallery") { await page.goto(`${base}/${job.app === "gallery" ? "ui-gallery" : "world-builder"}`); await page.waitForTimeout(2200); app = undefined; }
     // 這幾個離開後還留著，要重開網頁才是乾淨的；其他的換去別的 App 再回來就好
     else { const launch = id => page.evaluate(appId => window.dispatchEvent(new CustomEvent("open-app", { detail: { appId } })), id);
       if (app !== job.app || ["game", "xiaohongshu", "mapmode", "mixology"].includes(job.app)) await home(); else { await launch("focus"); await page.waitForTimeout(250); }
@@ -160,7 +160,7 @@ async function main() {
   // 打包工具會自己改這兩個檔，量完放回原樣
   const kept = ["tsconfig.json", "next-env.d.ts"].filter(f => fs.existsSync(path.join(ROOT, f))).map(f => [path.join(ROOT, f), fs.readFileSync(path.join(ROOT, f))]);
   const run = (command, list, env = {}) => new Promise((done, fail) => spawn(command, list, { cwd: ROOT, stdio: ["ignore", "ignore", "inherit"], env: { ...process.env, ...env } }).on("exit", code => code ? fail(new Error(`${command} ${list.join(" ")} 失敗`)) : done()));
-  const env = { NEXT_PUBLIC_SELF_HOSTED_MODE: "1", NEXT_DIST_DIR: ".next-ui", TZ: "Asia/Taipei" };
+  const env = { NEXT_PUBLIC_SELF_HOSTED_MODE: "1", NEXT_DIST_DIR: ".next-ui", UI_GALLERY: "1", TZ: "Asia/Taipei" };
   try {
     if (!base) {
       if (fs.existsSync(PREVIEW)) throw new Error("app/qa-preview 已經在了，先確認是不是上次留下來的再刪");

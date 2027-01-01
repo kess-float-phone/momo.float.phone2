@@ -2,7 +2,6 @@
 
 import type { ReactNode, Ref } from "react";
 import { BackIcon } from "@/components/ui/back-icon";
-import { } from "lucide-react";
 
 type PageShellProps = {
   title?: ReactNode;
