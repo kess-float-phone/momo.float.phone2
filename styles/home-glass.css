@@ -469,10 +469,10 @@ html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:has(> .p
   .settings-inner .binding-aux-trigger > .binding-card-copy { flex: 1 1 0; min-width: 0; }
   .settings-inner .binding-aux-trigger > .binding-choice-row { flex: 0 1 auto; max-width: 46%; min-width: 0; }
   .settings-inner .binding-choice-chevron { opacity: .8; }
-  .settings-inner :is(.binding-choice-desc, .settings-tools-menu-desc) { white-space: normal; overflow: visible; text-overflow: clip; text-wrap: balance; }
+  .settings-inner :is(.binding-choice-desc, .settings-tools-menu-desc, .settings-row .menu-desc) { white-space: normal; overflow: visible; text-overflow: clip; text-wrap: balance; }
   /* 窄手機：列裡的說明用註解那一級，才不會多折一行、最後剩一個字 */
   @media (max-width: 350px) {
-    .settings-inner :is(.binding-choice-desc, .settings-tools-menu-desc) { font-size: calc(var(--type-note) * var(--app-text-scale, 1)); }
+    .settings-inner :is(.binding-choice-desc, .settings-tools-menu-desc, .settings-row .menu-desc) { font-size: calc(var(--type-note) * var(--app-text-scale, 1)); }
     .settings-inner .settings-tools-menu-copy .menu-label { letter-spacing: normal; }
   }
 
