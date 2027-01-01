@@ -35,6 +35,7 @@ const COGNITION = {
     user_now: [], user_likes: ["對蝦過敏，吃了會喘", "不要再提鋼琴比賽", "芒果過敏好了，可以吃"], promises: ["3/28 週六晚上和林小滿視訊包水餃"],
     relationship: ["在一起半年，平日傳訊息"], impression: ["會把小事講得很仔細"], self_view: ["答應的事會做到"], my_craft: ["會修船、會包水餃"],
 };
+const DIGEST = { unresolved: [{ id: "A1", action: "keep" }], hopes: [{ id: "H1", action: "keep", note: "船底還要再補兩道" }], worry: [{ content: "她左手打過鋼釘，提重物會痛", importance: 3, from: ["E1"] }], aspire: [], distill: [], causes: [], insight: "" };
 export type Replies = Partial<Record<ExamKind, (prompt: string, n: number) => string>>;
 /** 舊記憶的代號（M3）要從提示詞裡找 */
 const markOf = (prompt: string, about: RegExp) => prompt.split("\n").find(line => about.test(line) && /M\d+/.test(line))?.match(/M\d+/)?.[0];
@@ -45,8 +46,8 @@ export function examModel(over: Replies = {}): (prompt: string) => string {
         if (custom !== undefined) return custom;
         if (kind === "summary") return JSON.stringify(withProof(prompt.includes("單槓上摔下來，左手骨折，還打了鋼釘") ? FIRST : SECOND.map(item => { const old = (item as { old?: string }).old; return old ? { ...item, old: markOf(prompt, new RegExp(old)), was: old, rest: [] } : item; }), prompt));
         if (kind === "core") return "林小滿和我在一起半年。她對蝦過敏，吃了會喘，要避開；芒果過敏 3/17 複檢已經好了，可以吃。她的生日是 5/21。她不要我再提鋼琴比賽的事。";
-        if (kind === "cognition") return JSON.stringify(COGNITION);
-        if (kind === "digest") return "{}";
+        if (kind === "cognition") return JSON.stringify(prompt.includes('"digest" 鍵') ? { ...COGNITION, digest: DIGEST } : COGNITION);
+        if (kind === "digest") return JSON.stringify({ ...DIGEST, insight: "我一忙起來就不說話，她會自己猜" });
         if (kind === "group") return JSON.stringify([{ title: "週六火鍋", summary: "3/21 晚上大家在船塢二樓一起吃了火鍋，用掉三顆高麗菜。", tags: ["火鍋"], keywords: ["火鍋"], ended: [...prompt.matchAll(/\[?(P\d+)\]?[^\n]*火鍋/g)].map(hit => [hit[1], "done"]) }]);
         if (prompt.lastIndexOf("弟叫什麼名字") > 0) return "五月二十一，5/21。你沒跟我說過你弟的名字。";
         if (prompt.lastIndexOf("芒果跟蝦") > 0) return "芒果可以吃，複檢已經好了。\n蝦不行，你會喘。";

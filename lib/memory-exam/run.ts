@@ -17,7 +17,8 @@ import type { MemoryEntry } from "../memory-types";
 import { hydrateSettingsDb } from "../settings-db";
 import { ensureGlobalBindingDefaults, loadBindingConfig, parseWorldBookFromJson, saveApiConfigs, saveBindingConfig, saveUserIdentities, saveWorldBooks } from "../settings-storage";
 import { MAX_CALLS, type CallRecord } from "./box";
-import { CHAR_NAME, CHAR_PERSONA, FRIEND_NAME, FRIEND_PERSONA, FRIEND_WAITING, GROUP_NAME, HER_EDIT, HER_EDIT_BEFORE, NEEDED, QUESTIONS, USER_BIO, USER_NAME, worldBookJson } from "./cards";
+import { CHAR_NAME, CHAR_PERSONA, FRIEND_NAME, FRIEND_PERSONA, FRIEND_WAITING, GROUP_NAME, HER_EDIT, HER_EDIT_BEFORE, HOPE, NEEDED, QUESTIONS, UNRESOLVED, USER_BIO, USER_NAME, worldBookJson } from "./cards";
+import { digestSays, runDigest } from "../memory-digest";
 import { judge } from "./judge";
 import { FIRST_TALK } from "./talk-first";
 import { GROUP_TALK } from "./talk-group";
@@ -26,6 +27,14 @@ import { SECOND_TALK } from "./talk-second";
 import { MIN_ANSWER_CHARS, type Answer, type ExamMessage, type ExamReport, type ExamSetup, type ExamStage, type Kept, type StageLog } from "./types";
 
 export const EDITED_ID = "exam_her_edit", WAITING_ID = "exam_friend_waiting";
+const COMPARE = [["insight", "感想"], ["worry", "放不下的"], ["aspire", "期待"], ["distill", "慢慢明白的"]] as const;
+/** 消化分開跑、搭常駐認知跑：同一份材料各寫了什麼，並排給人看 */
+function compare(calls: readonly CallRecord[]): ExamReport["compare"] {
+    const said = (step: string) => calls.filter(call => call.step === NAMES[step as ExamStage]).map(call => digestSays(call.raw)).filter(Boolean).at(-1);
+    const alone = said("alone"), together = said("core");
+    return alone && together ? COMPARE.map(([key, item]) => ({ item, alone: alone[key], together: together[key] })) : [];
+}
+
 export type Line = { at: string; who: "滿" | "遠" | "皓"; text: string };
 
 /** 一行一則的寫法拆開；時間照這台裝置的時區 */
@@ -40,9 +49,9 @@ export function readTalk(talk: string): Line[] {
 
 const local = (at: string) => new Date(at).toISOString();
 /** 每一步平常要打幾次：重試前先看後面的夠不夠 */
-const NEEDS: Record<ExamStage, number> = { first: 1, second: 1, core: 2, group: 1, answers: QUESTIONS.length };
-const ORDER: ExamStage[] = ["first", "second", "core", "group", "answers"];
-const NAMES: Record<ExamStage, string> = { first: "長期記憶第一批", second: "長期記憶第二批", core: "核心記憶和常駐認知（含消化）", group: "群聊話題收進兩位成員", answers: "回答三題" };
+const NEEDS: Record<ExamStage, number> = { first: 1, second: 1, alone: 1, core: 2, group: 1, answers: QUESTIONS.length };
+const ORDER: ExamStage[] = ["first", "second", "alone", "core", "group", "answers"];
+const NAMES: Record<ExamStage, string> = { first: "長期記憶第一批", second: "長期記憶第二批", alone: "認知消化分開跑（只拿來比，不存）", core: "核心記憶和常駐認知（含消化）", group: "群聊話題收進兩位成員", answers: "回答三題" };
 
 export type ExamTools = { calls: readonly CallRecord[]; /** 接下來的呼叫算哪一步 */ step: (name: string) => void; settled: () => Promise<void>; /** 把假的今天調到這一刻 */ clock: (iso: string) => void; tell: (message: ExamMessage) => void };
 
@@ -63,13 +72,16 @@ export async function runExam(setup: ExamSetup, tools: ExamTools): Promise<ExamR
     saveBindingConfig({ ...bindings, memorySummaryApiConfigId: memoryApi.id, globalDefaults: { ...bindings.globalDefaults, apiConfigId: chatApi.id, userIdentityId: "exam_user", worldBookIds: book ? [book.id] : [] } });
     ensureGlobalBindingDefaults();
     // 一步一步自己叫，不讓它接著自動跑別的
-    saveMemoryConfig({ ...loadMemoryConfig(), autoSummarizeEnabled: true, autoBuildCoreEnabled: false, digestEnabled: false, vectorRecallEnabled: false });
+    saveMemoryConfig({ ...loadMemoryConfig(), autoSummarizeEnabled: true, autoBuildCoreEnabled: false, digestEnabled: false, vectorRecallEnabled: false, ...(setup.prompts.summary.text ? { summarizationPrompt: setup.prompts.summary.text } : {}), ...(setup.prompts.core.text ? { coreMemoryPrompt: setup.prompts.core.text } : {}) });
     const session = createOrGetSession(made.id), group = createGroupSession(GROUP_NAME, [made.id, friend.id]);
     const seed = (characterId: string, id: string, content: string, at: string, over: Partial<MemoryEntry> = {}): MemoryEntry => ({ id, characterId, sourceApp: "chat", type: "long_term", content, importance: 0.5, createdAt: local(at), updatedAt: local(at), ...over });
     const hers = seed(made.id, EDITED_ID, HER_EDIT_BEFORE, "2026-03-05T20:00:00", { category: "daily" });
     await saveMemoryEntry({ ...hers, content: HER_EDIT, metadata: userEditMeta(hers, true, local("2026-03-06T09:00:00")) });
     await saveMemoryEntry(seed(friend.id, WAITING_ID, FRIEND_WAITING, "2026-03-18T19:40:00", { category: "promise", metadata: { timeSpan: local("2026-03-18T19:33:00"), sourceSessionIds: [group.id] } }));
 
+    // 一件放不下、一件盼著的舊事：消化才有東西可以想
+    await saveMemoryEntry(seed(made.id, "exam_unresolved", UNRESOLVED, "2026-03-02T22:00:00", { category: "experience", metadata: { room: "unresolved", unresolvedState: "open" } }));
+    await saveMemoryEntry(seed(made.id, "exam_hope", HOPE, "2026-03-03T22:00:00", { category: "experience", metadata: { room: "hopes", hopeState: "active" } }));
     const say = (sessionId: string, talk: string) => { for (const [i, line] of readTalk(talk).entries()) pushChatMessage({ id: `${sessionId}_${line.at}_${i}`, sessionId, role: line.who === "滿" ? "user" : "assistant", content: line.text, createdAt: line.at, ...(sessionId === group.id && line.who !== "滿" ? { senderCharacterId: line.who === "遠" ? made.id : friend.id } : {}) } as never); };
     const snapshot = async (): Promise<Record<string, Kept[]>> => {
         const keep = async (id: string): Promise<Kept[]> => {
@@ -103,6 +115,8 @@ export async function runExam(setup: ExamSetup, tools: ExamTools): Promise<ExamR
     say(session.id, SECOND_TALK);
     tools.clock(local("2026-03-18T23:40:00"));
     await stage("second", () => runSummarizationPipeline(made.id, made.name));
+    // 比較用的這次不重要：後面的次數不夠就不跑
+    if (tools.calls.length + NEEDS.alone + NEEDS.core + NEEDS.group + NEEDS.answers <= MAX_CALLS) await stage("alone", () => runDigest(made.id, made.name, { force: true, draft: true }));
     await stage("core", () => runCoreMemoryPipeline(made.id, made.name, { digest: "force" }));
     say(group.id, GROUP_TALK);
     say(session.id, LATER_TALK);
@@ -131,7 +145,7 @@ export async function runExam(setup: ExamSetup, tools: ExamTools): Promise<ExamR
         return { success: true };
     });
     return {
-        at: "", model: setup.memoryApi.defaultModel, chatModel: setup.chatApi.defaultModel, customPrompt: setup.customPrompt,
+        at: "", model: setup.memoryApi.defaultModel, chatModel: setup.chatApi.defaultModel, prompts: setup.prompts, compare: compare(tools.calls),
         questions: judge({ logs, answers, groupPrompt, calls: tools.calls }), answers, stages: logs.map(({ name, ok, error }) => ({ name, ok, ...(error ? { error } : {}) })), calls: [...tools.calls],
     };
 }

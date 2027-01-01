@@ -22,16 +22,16 @@ async function exam(over: Replies = {}, status: (n: number) => number = () => 20
     }) as never, ["https://model.test/"], () => undefined);
     globalThis.fetch = guard.fetch;
     await clearChatAndMemory();
-    const report = await runExam({ memoryApi: API as never, chatApi: API as never, customPrompt: false }, { calls: guard.calls, step: guard.step, settled: guard.settled, clock, tell: () => undefined });
+    const report = await runExam({ memoryApi: API as never, chatApi: API as never, prompts: { summary: { usual: "內建的", sent: "內建的" }, core: { usual: "內建的", sent: "內建的" } } }, { calls: guard.calls, step: guard.step, settled: guard.settled, clock, tell: () => undefined });
     return { report, real: () => real };
 }
 const say = (calls: readonly CallRecord[]) => calls.map(call => `${call.step} 送${call.sent} 回${call.got}`).join("\n");
 
-test("答得對的模型：每步都跑完、8 次、最後三題都超過三萬字、每題通過", async () => {
+test("答得對的模型：每步都跑完、9 次、最後三題都超過三萬字、每題通過", async () => {
     const { report, real } = await exam();
     if (process.env.EXAM_LOG) process.stdout.write(examText(report) + "\n");
     assert.deepEqual(report.stages.filter(stage => !stage.ok), [], say(report.calls));
-    assert.equal(real(), 8, say(report.calls));
+    assert.equal(real(), 9, say(report.calls));
     for (const answer of report.answers) assert.ok(answer.sent >= 30_000 && answer.sent <= 50_000, String(answer.sent));
     assert.deepEqual(report.questions.filter(item => item.verdict !== "pass").map(item => `${item.id} ${item.why}`), []);
 });

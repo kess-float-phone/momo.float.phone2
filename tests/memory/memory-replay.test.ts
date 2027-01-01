@@ -38,7 +38,7 @@ async function replay(summaries: Array<(prompt: string) => string>) {
     }) as never, ["https://model.test/"], () => undefined);
     globalThis.fetch = guard.fetch;
     await clearChatAndMemory();
-    const report = await runExam({ memoryApi: API as never, chatApi: API as never, customPrompt: false }, { calls: guard.calls, step: guard.step, settled: guard.settled, clock, tell: () => undefined });
+    const report = await runExam({ memoryApi: API as never, chatApi: API as never, prompts: { summary: { usual: "內建的", sent: "內建的" }, core: { usual: "內建的", sent: "內建的" } } }, { calls: guard.calls, step: guard.step, settled: guard.settled, clock, tell: () => undefined });
     const entries = async (id: string) => await loadMemoryEntries(id, { strict: true });
     return { report, calls: guard.calls, mine: await entries("exam_char"), friend: await entries("exam_friend") };
 }

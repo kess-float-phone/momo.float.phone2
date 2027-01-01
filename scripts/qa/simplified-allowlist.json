@@ -2,6 +2,11 @@
   "$comment": "simplified-scan 的允許清單：刻意保留的簡體。每條要寫 reason。file 結尾是 / 代表整個資料夾；kind 可填 string、regex、jsx、line；contains／pattern 限定字串內容。同一字面值或上下 3 行內已有對應繁體寫法的會自動算「簡繁並列」，不用登記。 vocab: true 的條目只用在誤譯詞檢查（--vocab）。",
   "entries": [
     {
+      "file": "lib/memory-prompt-history.ts",
+      "contains": "记忆",
+      "reason": "最早那版內建提示詞的原文：只拿來比對使用者存的是不是那一版，不顯示也不送出"
+    },
+    {
       "file": "lib/plain-talk.ts",
       "contains": "雇主",
       "reason": "台灣正式用字就是「雇主」（勞動基準法），照指定的原文寫"

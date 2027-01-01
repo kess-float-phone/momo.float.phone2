@@ -367,6 +367,15 @@ const OUTPUT_KEYS = ["unresolved", "hopes", "pins", "worry", "aspire", "distill"
 /** 搭常駐認知那次寫的：在 digest 那一格 */
 const ridden = (text: string): string => { const data = extractJson(text, "{") as { digest?: unknown } | null; return data?.digest && typeof data.digest === "object" ? JSON.stringify(data.digest) : ""; };
 
+/** 一份消化回覆裡寫了什麼，照感想、放不下的、期待分開列；分開跑、搭車跑的都讀得懂。讀不懂回 null */
+export function digestSays(text: string): { insight: string[]; worry: string[]; aspire: string[]; distill: string[] } | null {
+    const output = parseDigestOutput(ridden(text) || text);
+    if (!output) return null;
+    const SAY = { resolve: "放下了", deepen: "更放不下", fade: "慢慢淡了", keep: "", fulfilled: "實現了", disappointed: "落空了" } as const;
+    const acts = (list: ReadonlyArray<{ id: string; action: keyof typeof SAY; note: string }>) => list.filter(item => SAY[item.action] || item.note).map(item => `${item.id}　${SAY[item.action] || "沒變"}${item.note ? `：${item.note}` : ""}`);
+    return { insight: output.insight ? [output.insight] : [], worry: [...acts(output.unresolved), ...output.worry.map(item => item.content)], aspire: [...acts(output.hopes), ...output.aspire.map(item => item.content)], distill: output.distill.map(item => item.text) };
+}
+
 /** 解析消化結果。整段不是 JSON 物件，或裡面沒有一欄是要的（例如只有錯誤訊息），就回傳 null（什麼都不動）。 */
 export function parseDigestOutput(text: string): DigestOutput | null {
     const data = extractJson(text, "{");
@@ -599,7 +608,7 @@ function stripEmbedding(entry: MemoryEntry): BackupEntry {
 
 const digestingSet = new Set<string>();
 
-type DigestOptions = { force?: boolean; /** 搭別人那次呼叫：把要問的交給它，不自己打 */ ask?: CognitionAsk };
+type DigestOptions = { force?: boolean; /** 只想一次、什麼都不存（記憶測驗拿來跟搭車的比） */ draft?: boolean; /** 搭別人那次呼叫：把要問的交給它，不自己打 */ ask?: CognitionAsk };
 /**
  * 消化一次。force：手動按的，有材料就做。
  */
@@ -672,6 +681,8 @@ async function runDigestInner(
         if (result.wasTruncated) return { success: false, error: "認知消化結果疑似被截斷，記憶沒有變動" };
         const output = parseDigestOutput(options?.ask ? ridden(result.content) : result.content);
         if (!output) return { success: false, error: "認知消化結果無法解析，記憶沒有變動" };
+
+        if (options?.draft) return { success: true };
 
         const runId = `digest_${now}_${Math.random().toString(36).slice(2, 8)}`;
         const plan = planDigest(characterId, material, output, runId, now, { today, dayOf: entry => day(entry, timeZone) });
