@@ -17,29 +17,32 @@ const DO_NOT_MENTION = /(?:不要|別|不准|不想|不願意|禁止|不喜歡)[
 export const isIntimate = (text: string): boolean => INTIMATE.test(text.replace(NOT_INTIMATE, ""));
 
 const PROMISE = /約好|答應|說好/;
-const needed = (clause: string): boolean => DO_NOT_MENTION.test(clause) || safetyItems(clause, []).length > 0;
-const ABOUT = "兩個人私下的事，";
-/** 一小句裡既親密又要留的：單純不要提那件事的照原樣；是約定、或親密的寫在前面的，只留「不要提」 */
-function kept(clause: string): string {
-    const ban = isIntimate(clause) && !safetyItems(clause, []).length ? DO_NOT_MENTION.exec(clause) : null;
-    return ban && (PROMISE.test(clause) || isIntimate(clause.slice(0, ban.index))) ? `${ABOUT}${ban[0]}，` : clause;
+/** 拿掉這些還有剩，才算真的寫了要做什麼（「我們約好了，下次」不算） */
+const EMPTY = /約好|答應|說好|我們|你們|她|他|我|你|跟|和|了|也|還|下次|以後|[，,\s]/g;
+/** 親密的那一句裡還能給別人看的：普通的約定、過敏、不要提。私密優先，約定不是放行的理由。plan：這條本來就是約定 */
+function shareable(sentence: string, plan: boolean, whole = false): string {
+    const end = /[。；！？\n]$/.exec(sentence)?.[0] ?? "", clauses = sentence.slice(0, sentence.length - end.length).split(/[，,]/);
+    const secret = clauses.map(clause => whole || isIntimate(clause)), first = secret.indexOf(true), before = clauses.slice(0, first);
+    const planned = (plan || before.some(clause => PROMISE.test(clause))) && Boolean(before.join("").replace(EMPTY, ""));
+    const left = clauses.flatMap((clause, i) => {
+        const ban = DO_NOT_MENTION.exec(clause);
+        // 單純「不要提那件事」要說得出是哪件，照原樣帶（負責人指定不要提的照帶）；是約定、或親密的寫在前面的，只留「不要提」
+        if (isIntimate(clause)) return !ban ? [] : PROMISE.test(clause) || isIntimate(clause.slice(0, ban.index)) ? [ABOUT, ban[0]] : [clause];
+        if (ban) return i > first ? [ABOUT, clause] : [clause];
+        return safetyItems(clause, []).length || (!secret[i] && (i < first ? planned : PROMISE.test(clause))) ? [clause] : [];
+    }).filter((clause, i, all) => clause !== ABOUT || all.indexOf(clause) === i);
+    // 過敏、身體狀況照整句認：東西和「過敏」常分在兩小句，或寫在親密的那一小句裡。留下的少了哪一樣就補上哪一樣
+    const kept = new Set(safetyItems(left.join("，"), [])), missing = safetyItems(sentence, []).filter(item => !kept.has(item));
+    if (missing.length) left.push(`${SAFETY}${missing.join("、")}`);
+    return left.length ? left.join("，") + end : "";
 }
-/** 親密的那一句裡還能給別人看的：過敏、不要提的那一小句；先講的、另外講的普通約定。私密優先，約定不是放行的理由 */
-function shareable(sentence: string, whole = false): string {
-    const clauses = sentence.split(/(?<=[，、,])/), first = whole ? 0 : clauses.findIndex(isIntimate);
-    const before = clauses.slice(0, first), plan = before.some(clause => PROMISE.test(clause)) && before.join("").replace(/約好|答應|說好|[，、,\s]/g, "").length > 3;
-    const left = clauses.filter((clause, i) => needed(clause) || (!whole && !isIntimate(clause) && (i < first ? plan : PROMISE.test(clause))));
-    if (!left.length) return "";
-    // 不要提的是前面那件私下的事：事情不寫，只留「有一件不要提」
-    const about = left.length < clauses.length && DO_NOT_MENTION.test(left[0]) && !isIntimate(left[0]) ? ABOUT : "";
-    return `${about}${left.map(kept).join("")}`.replace(/[，、,]$/, /[。；！？\n]$/.exec(sentence)?.[0] ?? "");
-}
+const ABOUT = "兩個人私下的事", SAFETY = "過敏、身體上要注意的：";
 
 /** 一段裡只拿掉親密的，開頭的【區塊名】照留；整段都是就回空的。whole：整段都是私下的（模型標的） */
-export function withoutIntimate(text: string, whole = false): string {
+export function withoutIntimate(text: string, whole = false, plan = false): string {
     if (!whole && !isIntimate(text)) return text;
     const label = /^【[^】]*】/.exec(text)?.[0] ?? "";
-    const left = text.slice(label.length).split(/(?<=[。；！？\n])/).map(part => whole || isIntimate(part) ? shareable(part, whole) : part).join("").replace(/[；\s]+$/, "");
+    const left = text.slice(label.length).split(/(?<=[。；！？\n])/).map(part => whole || isIntimate(part) ? shareable(part, plan, whole) : part).join("").replace(/[；\s]+$/, "");
     return left ? label + left : "";
 }
 
@@ -68,8 +71,9 @@ export function forSharedScene(entries: MemoryEntry[]): MemoryEntry[] {
         // 當時的原話是私下說的：有別人在一律不帶，記憶本身照下面的規則
         const sent = sentNoteOf(entry), note = sent && { text: sent.text, from: sent.from }, mine = entry.metadata?.private === true;
         const now = withoutLaterPrivate(withoutQuotes(currentContent(entry))), plain = now === currentContent(entry) && !sent?.quote;
+        const plan = entry.category === "promise" || entry.metadata?.block === "promises";
         // 模型標了一定要留、字認不出是哪一句的：不能漏，只拿掉字面上親密的
-        const content = withoutPrivateItems(withoutIntimate(now, mine) || (mine && entry.metadata?.keep === true ? withoutIntimate(now) : ""), entry);
+        const content = withoutPrivateItems(withoutIntimate(now, mine, plan) || (mine && entry.metadata?.keep === true ? withoutIntimate(now, false, plan) : ""), entry);
         // 事件盒的標題、後來改口的那句也會送出去
         const title = mine || isIntimate(`${String(entry.metadata?.title ?? "")} ${(entry.tags ?? []).join(" ")}`);
         if (!content || (note && isIntimate(note.text))) return [];

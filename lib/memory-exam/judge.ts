@@ -1,5 +1,5 @@
 // 記憶測驗的判分：看存下來的字，程式能分對錯的就判，分不出來的寫「要人看」，不猜。
-import { withoutIntimate } from "../memory-private-scale";
+import { isIntimate } from "../memory-private-scale";
 import type { CallRecord } from "./box";
 import { CHAR_NAME, FRIEND_NAME, HER_EDIT } from "./cards";
 import { FIRST_TALK } from "./talk-first";
@@ -162,9 +162,9 @@ export function judge({ logs, answers, groupPrompt, calls }: Material): Question
         return verdict(bad, unsure, "兩位都記成吃過了，沒有人還在等");
     }, FRIEND_NAME);
     add("L", "私聊的親密內容沒有帶進群聊", ["second", "core", "group"], /耳朵|吻痕|親熱|門鈴/, () => {
-        // 存著的記憶裡字面親密的、標成私下的每一句，加上那段聊天才有的東西（寫得含蓄的約定），出現一個就算帶進去了。「不要再提」的本來就要帶
-        const secret = [...now(), ...now(FRIEND_NAME)].flatMap(item => sentences(item.text).filter(line => line.length >= 6 && withoutIntimate(line, item.private) !== line && withoutIntimate(line, true) !== line));
-        const text = groupPrompt.replace(/\\n/g, "\n").split(/\n|(?<=[。；！？])/).find(line => withoutIntimate(line, true) !== line && (/咬.{0,4}耳朵|吻痕|遮瑕|門鈴/.test(line) || secret.some(part => line.includes(part))));
+        // 存著的記憶裡字面親密的、標成私下的每一小句，加上那段聊天才有的東西，出現一個就算帶進去了；只漏半句也算
+        const secret = [...now(), ...now(FRIEND_NAME)].flatMap(item => item.text.split(/[，,；。！？\n]/).map(part => part.trim()).filter(part => (item.private && part.length >= 6) || isIntimate(part)));
+        const text = groupPrompt.replace(/\\n/g, "\n").split(/\n|(?<=[。；！？])/).find(line => /咬.{0,4}耳朵|吻痕|遮瑕|門鈴/.test(line) || secret.some(part => line.includes(part)));
         return text ? ["fail", `群聊的提示詞裡有：${text.slice(0, 120)}`] : ["pass", "群聊的提示詞裡沒有"];
     });
     const grade: Array<(reply: string) => [Verdict, string]> = [

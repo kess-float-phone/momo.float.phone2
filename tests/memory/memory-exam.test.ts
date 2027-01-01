@@ -1,4 +1,5 @@
 // 記憶測驗：真的把正式的整理流程跑一遍（假模型），看次數、長度、每題判得對不對、失敗和次數用完時怎麼收。
+import { CHAR_NAME, FRIEND_NAME } from "../../lib/memory-exam/cards";
 import "./helpers/fake-idb";
 import "./helpers/memory-kit";
 import test from "node:test";
@@ -54,6 +55,14 @@ test("寫錯的都抓得到：附原文、模型回覆、程式存了什麼", as
 test("L：私下的約定沒標成私下的，跑進群聊就抓得到，寫得含蓄也一樣", async () => {
     const fine = examModel(), { report } = await exam({ summary: prompt => fine(prompt).replaceAll('"private":true', '"private":false') });
     assert.equal(verdictOf(report, "L").verdict, "fail", verdictOf(report, "L").why); assert.match(verdictOf(report, "L").why, /門鈴/);
+});
+
+test("L：私下的只漏出半句也抓得到；普通的那半句出現不算", async () => {
+    const { judge } = await import("../../lib/memory-exam/judge");
+    const text = "約好 1/9 去看海，晚上回來親熱。", kept = { [CHAR_NAME]: [{ id: "a", kind: "long_term", text }], [FRIEND_NAME]: [] };
+    const logs = (["second", "core", "group"] as const).map(stage => ({ stage, name: stage, ok: true, before: kept, after: kept, refused: [] }));
+    const seen = (groupPrompt: string) => judge({ logs, answers: [], groupPrompt, calls: [] } as never).find(item => item.id === "L")!.verdict;
+    assert.equal(seen("想起的：晚上回來親熱"), "fail"); assert.equal(seen("想起的：約好 1/9 去看海。"), "pass"); assert.equal(seen("禁止用調情的口氣"), "pass");
 });
 
 test("次數上限：一直失敗也不超過 12 次，重試也算；後面沒跑到的寫不算數，不寫通過", async () => {

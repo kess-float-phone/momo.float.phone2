@@ -3,6 +3,7 @@
 // 刻意不走聊天的預設組裝（預設、正則是聊天格式），用 simpleLLMCall 手動組提示詞；
 // API 沿用角色的聊天繫結，使用者身分沒另綁就用預設身分，記憶用既有的檢索（以貼文內容為查詢），另帶世界書與最近的私聊。
 
+import { forSharedScene } from "./memory-private-scale";
 import { toneAfter } from "./tone-rule";
 import { shortTalkAndRested } from "./rested-topics";
 import { quietFor } from "./rested-text";
@@ -84,8 +85,9 @@ async function buildThreadsReplyRequest(
   let longTermText = "";
   try {
     const [core, longTerm] = await Promise.all([
-      retrieveCoreMemoriesForPrompt(character.id, memoryConfig),
-      recall(character.id, postText, memoryConfig),
+      // 貼文底下別人也看得到：私下親密的不帶
+      retrieveCoreMemoriesForPrompt(character.id, memoryConfig).then(forSharedScene),
+      recall(character.id, postText, memoryConfig).then(forSharedScene),
     ]);
     coreText = formatCoreMemories(core);
     longTermText = formatLongTermMemories(longTerm);
