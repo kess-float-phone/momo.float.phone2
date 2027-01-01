@@ -3,7 +3,7 @@ import { A, B, C, GID, NAME, NAME_B, NOW, SID, USER, WEEK, iso, reseed, setReply
 import type { LLMMessage } from "../../lib/llm-prompt-assembler";
 
 type Any = any;
-export type Entry = { group: string; name: string; run: () => Promise<unknown>; preview?: true; /** 不是角色的，不用帶人設 */ tool?: true };
+export type Entry = { group: string; name: string; run: () => Promise<unknown>; preview?: true; /** 不是角色的，不用帶人設 */ tool?: true; /** 送出去的字裡一定不能有、一定要有、只能在各自那位自己的私聊段落裡 */ never?: string[]; must?: string[]; apart?: string[] };
 export const textOf = (m: LLMMessage) => typeof m.content === "string" ? m.content : ((m.content ?? []) as Any[]).map(p => p.text ?? "").join("");
 
 export async function entries(): Promise<Entry[]> {
@@ -128,7 +128,7 @@ export async function entries(): Promise<Entry[]> {
   add("他的生活", "此刻", async () => (await import("../../lib/now-moment")).getNowMoment(A, true)); add("他的生活", "目標", async () => (await import("../../lib/char-goals")).suggestCharGoals(A));
   add("他的生活", "錢包結算", async () => { const w = await import("../../lib/char-wallet"); w.setCharWalletEnabled(A, true); w.setCharWalletBalance(A, 8000); return w.settleCharWalletSchedule(A, new Date(NOW + 20 * 3_600_000)); }, tool);
   add("他的生活", "看你手機", async () => { const { kvSet } = await import("../../lib/kv-db"), peek = await import("../../lib/peek-phone"); kvSet("float_threads_auth_v1", JSON.stringify({ token: "stub", username: "t", savedAt: NOW })); kvSet("float_threads_posts_v1", JSON.stringify([{ id: "p1", text: "下班要搭船" }])); peek.setPeekPrefs(A, { enabled: true, sources: ["threads"] } as Any); return peek.generatePeek(A); });
-  add("他的生活", "主動邀約", async () => { const f = await import("../../lib/float-invites"), { kvRemove } = await import("../../lib/kv-db"); kvRemove("float_invite_state_v1"); f.setInviteInterval(A, 1); f.setInviteInterval(B, 0); f.setInviteInterval(C, 0); const noon = new Date(NOW); noon.setHours(12, 0, 0, 0); Math.random = () => 0; await f.maybeSendFloatInvite(noon); });
+  add("他的生活", "主動邀約", async () => { const f = await import("../../lib/float-invites"), { kvRemove } = await import("../../lib/kv-db"); kvRemove("float_invite_state_v1"); f.setInviteInterval(A, 1); f.setInviteInterval(B, 0); f.setInviteInterval(C, 0); const noon = new Date("2026-12-22T12:00:00+08:00"); Math.random = () => 0; await f.maybeSendFloatInvite(noon); });
   add("角色", "簡短人設", async () => (await import("../../lib/brief-persona")).generateBriefPersonaText(him()), tool); add("角色", "生成配角", async () => (await import("../../lib/npc-generator")).generateSupportingCharacters(A, "", 1), tool);
   add("角色", "角色之間的關係", async () => (await import("../../lib/npc-import")).suggestCastRelations(loadCharacters().map(c => ({ id: c.id, name: c.name, persona: c.persona })) as Any), tool);
 
@@ -160,14 +160,14 @@ export async function entries(): Promise<Entry[]> {
     for (let i = 0; i < 80; i++) chat.upsertImportedChatMessage({ id: `gt${i}`, sessionId: old.id, role: i % 2 ? "assistant" : "user", ...(i % 2 ? { senderCharacterId: B, senderName: NAME_B } : {}), content: `第${i}句，週末去市場買蔥。`, status: "sent", createdAt: iso(NOW - (200 - i) * 60_000) } as Any);
     return group.runGroupTopicBoxes(old as Any, USER, { manual: true });
   }, tool);
-  return out;
+  return [...out, ...await (await import("./prompt-scenes")).sceneEntries(out)];
 }
 
-export type Sent = { group: string; name: string; tool: boolean; calls: LLMMessage[][]; preview: boolean; error?: string };
+export type Sent = { group: string; name: string; tool: boolean; calls: LLMMessage[][]; preview: boolean; error?: string } & Pick<Entry, "never" | "must" | "apart">;
 export async function runEntry(entry: Entry): Promise<Sent> {
   sink.length = 0; reseed(); setReply("好。");
   let error: string | undefined, made: Any;
   try { made = await entry.run(); } catch (e) { error = e instanceof Error ? e.message : String(e); }
   const calls = entry.preview ? (made?.messages ? [made.messages] : []) : sink.map(list => list);
-  return { group: entry.group, name: entry.name, tool: !!entry.tool, preview: !!entry.preview, calls, ...(calls.length ? {} : { error: error ?? "沒有送出" }) };
+  return { group: entry.group, name: entry.name, tool: !!entry.tool, preview: !!entry.preview, never: entry.never, must: entry.must, apart: entry.apart, calls, ...(calls.length ? {} : { error: error ?? "沒有送出" }) };
 }

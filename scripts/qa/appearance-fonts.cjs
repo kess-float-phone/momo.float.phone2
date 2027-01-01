@@ -6,7 +6,7 @@ const { chromium } = require("playwright");
 
 const root = path.resolve(__dirname, "../..");
 const url = "http://127.0.0.1:" + Number(process.argv[2] || 3000);
-const samples = "蔣飛、張鵬、林曳、周廷南、程思思";
+const samples = "林書、周文齊、程建南、張月、齊光";
 const read = name => fs.readFileSync(path.join(root, "styles", name), "utf8");
 
 async function measure(browser, mode, expected) {

@@ -19,6 +19,8 @@ import type { MomentComment, MomentPost, PendingReaction } from "../../lib/momen
 import { saveApiConfigs, saveUserIdentities, loadApiConfigs, loadBindingConfig, saveBindingConfig } from "../../lib/settings-storage";
 import { localFn } from "./helpers/local-fn";
 import { mountFile } from "./helpers/mount-file";
+import { onTaipeiDevice } from "./helpers/taipei";
+onTaipeiDevice("同名的兩位各用各的頭像");
 
 // 圖片快取走 Dexie，測試環境沒有：當成裡面是空的
 const table = Object.getPrototypeOf((new Dexie("stub") as unknown as { Table: { prototype: object } }).Table.prototype) as Record<string, unknown>;

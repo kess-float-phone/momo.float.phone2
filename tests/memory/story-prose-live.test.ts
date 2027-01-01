@@ -1,10 +1,10 @@
-// 2026-12-31：線下、劇情的寫法選項換成 Amber 定稿（tests/memory/style-options.test.ts 逐字鎖住），這裡不再鎖那幾句；五段內建文風和 LONG_TURN_LINES 照舊一字不變，
+// 2026-12-31：線下、劇情的寫法選項換成負責人定稿（tests/memory/style-options.test.ts 逐字鎖住），這裡不再鎖那幾句；五段內建文風和 LONG_TURN_LINES 照舊一字不變，
 // 只有選「動作」時念頭那一條少了正面那半句：下面把它換回去，要跟 c2df1102 一字不差。
-// 2026-12-31 Even 在「只發生一次」那條後面加了「她的安排還沒到」一句：比的時候拿掉那一句，其他照舊一字不差。
-// 劇情、線下送出去的文風維持線上 c2df1102 的原樣（Amber 比過三段劇情選定的）：整理夢境不能動到，一字都不能變。
+// 2026-12-31 另一位開發在「只發生一次」那條後面加了「她的安排還沒到」一句：比的時候拿掉那一句，其他照舊一字不差。
+// 劇情、線下送出去的文風維持線上 c2df1102 的原樣（負責人比過三段劇情選定的）：整理夢境不能動到，一字都不能變。
 // 整包只鎖文風的段落（五段內建文風、每輪那段 LONG_TURN_LINES、劇情選的文風方案）；其他重複的規則可以整理，見 lib/prompt-once.ts 和 docs/qa/prompt-tidy/story-offline.md。
 // fixtures/story-prose-live.json 是在 c2df1102 上跑出來的。真的要改劇情或線下的文風，先問過她，再用 UPDATE_STORY_PROSE=1 重寫。
-// 2026-12-31：Even 要求加的「身高、體重…」那一行也先拿掉再比，其他一字不差。
+// 2026-12-31：另一位開發要求加的「身高、體重…」那一行也先拿掉再比，其他一字不差。
 import { newChar } from "./helpers/memory-kit";
 import test from "node:test";
 import assert from "node:assert/strict";

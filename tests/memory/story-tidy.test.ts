@@ -89,7 +89,7 @@ test("同一件事整包只講一次：私聊線下、群聊線下、圍觀群�
     await each(KINDS, (text, name, kind) => {
       const outside = text.replace(houseProse("story") || "\u0000", "").replace(houseProse("story", [], { noThoughts: true }) || "\u0000", "");
       for (const [what, rx] of Object.entries(ONCE)) {
-        // 選的寫法（內心、動作）是 Amber 定稿，跟別處重複也照字送，不裁
+        // 選的寫法（內心、動作）是負責人定稿，跟別處重複也照字送，不裁
         const said = outside.replace(/^- \*\*(?:內心|動作)\*\*：.*$|^正文文風方案【.*$/gm, "").match(rx) ?? [];
         assert.ok(said.length <= 1, `${name}：${what} 出現 ${said.length} 次 ${said.join("／")}`);
       }

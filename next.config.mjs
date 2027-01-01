@@ -43,12 +43,6 @@ const nextConfig = {
   eslint: {
     ignoreDuringBuilds: true,
   },
-  typescript: {
-    // 项目有若干历史 TS 错误（chat-message-list 缺模块、weixin 路由 socket 字段、
-    // world-builder SceneViewport prop 不匹配 等），不影响 dev 但 production build 会卡。
-    // 跳过 typecheck 让 build 通过；IDE 和 `npx tsc --noEmit` 仍能看到错误。
-    ignoreBuildErrors: true,
-  },
   // Vercel 建置機只有 8GB，曾經用滿被砍掉（exit 137）。這兩個只影響建置，不影響做出來的網站。
   experimental: {
     webpackBuildWorker: true,

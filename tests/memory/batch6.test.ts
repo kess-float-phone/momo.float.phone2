@@ -34,7 +34,7 @@ test("重新評分候選：只挑模型打分、重要度 ≥ 0.99、沒有新�
 test("重新評分：備份寫不進去就整個不動，一條都不改", async () => {
     const entry = heartFromRecent();
     let saves = 0;
-    await assert.rejects(runRescore("夏以晝", {
+    await assert.rejects(runRescore("陸聞川", {
         load: async () => [entry],
         call: async () => ({ content: '[{"id":"R1","importance":1}]' }),
         save: async () => { saves++; },
@@ -51,7 +51,7 @@ test("重新評分：先寫備份再改，備份有舊值，只留最近 3 次",
     const order: string[] = [];
     let written: RescoreRun[] = [];
     const old: RescoreRun[] = [1, 2, 3].map(n => ({ id: `r${n}`, at: "", checked: [], items: [] }));
-    const result = await runRescore("夏以晝", {
+    const result = await runRescore("陸聞川", {
         load: async () => [entry],
         call: async () => ({ content: '[{"id":"R1","importance":1}]' }),
         save: async () => { order.push("save"); },
@@ -102,7 +102,7 @@ test("解析失敗或缺的那條維持原樣：不更新、不進備份", async
 
     let wrote = false;
     let saves = 0;
-    const result = await runRescore("夏以晝", {
+    const result = await runRescore("陸聞川", {
         load: async () => [a, b],
         call: async () => ({ content: "好。" }),
         save: async () => { saves++; },

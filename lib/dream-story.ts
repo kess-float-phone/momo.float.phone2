@@ -202,7 +202,7 @@ const isOdd = (basis: DreamBasis) => !basis.seed && basis.oddness !== "plain";
 const isLoose = (basis: DreamBasis) => isOdd(basis) && basis.oddness !== "one";
 
 /**
- * 夢的質感（Amber 要保留）：開場有對不上的地方；之後不要每段重複。
+ * 夢的質感（負責人要保留）：開場有對不上的地方；之後不要每段重複。
  * 只列種類，不放具體例子，免得每場夢都照抄同一個。
  * 接在【這場夢有多怪】後面，只寫那段沒寫的；舊的夢（沒抽過）沒有那段，自己帶標題。
  */

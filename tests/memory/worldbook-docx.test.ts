@@ -26,40 +26,40 @@ async function makeDocx(body: string, styles = ""): Promise<Uint8Array> {
 test("標題樣式（中文 Word 的編號樣式）拆成條目，單次的大標題當書名", async () => {
   const styles = `<w:style w:type="paragraph" w:styleId="1"><w:name w:val="heading 1"/></w:style><w:style w:type="paragraph" w:styleId="2"><w:name w:val="heading 2"/></w:style>`;
   const body = [
-    para("星港設定集", { style: "1" }),
-    para("林曳（阿曳）", { style: "2" }),
-    para("姓名：林曳"),
-    para("外號：小林、曳哥"),
-    para("星港船長，話少。"),
-    para("星港", { style: "2" }),
+    para("漁港設定集", { style: "1" }),
+    para("許野（阿野）", { style: "2" }),
+    para("姓名：許野"),
+    para("外號：小許、野哥"),
+    para("漁港船長，話少。"),
+    para("漁港", { style: "2" }),
     para("海上的城市，夜裡燈火通明。"),
     para("年表 &amp; 大事", { style: "2" }),
     para("第一年：建港。"),
   ].join("");
   const draft = await parseDocxWorldBook(await makeDocx(body, styles), "檔名.docx");
-  assert.equal(draft.name, "星港設定集");
+  assert.equal(draft.name, "漁港設定集");
   assert.equal(draft.entries.length, 3);
-  assert.equal(draft.entries[0].title, "林曳（阿曳）");
-  assert.match(draft.entries[0].content, /星港船長/);
+  assert.equal(draft.entries[0].title, "許野（阿野）");
+  assert.match(draft.entries[0].content, /漁港船長/);
   const keys = draft.entries[0].keys.split(", ");
-  for (const k of ["林曳", "阿曳", "小林", "曳哥"]) assert.ok(keys.includes(k), k);
+  for (const k of ["許野", "阿野", "小許", "野哥"]) assert.ok(keys.includes(k), k);
   assert.equal(draft.entries[2].title, "年表 & 大事");
 });
 
 test("沒有標題樣式：粗體短行、【】、分隔線也能拆", () => {
   const ps: DocxParagraph[] = [
     { text: "這份世界書的說明。" },
-    { text: "【沈家】" },
-    { text: "城東的大戶。" },
-    { text: "夏以晝", bold: true },
-    { text: "沈家的養子。" },
+    { text: "【江家】" },
+    { text: "河邊的茶行。" },
+    { text: "陸聞川", bold: true },
+    { text: "江家的帳房。" },
     { text: "———" },
     { text: "補一段沒有標題的內容。" },
   ];
   const d = splitDocxIntoEntries(ps, "fallback");
   assert.equal(d.name, "fallback");
-  assert.deepEqual(d.entries.map(e => e.title), ["這份世界書的說明。", "沈家", "夏以晝", "補一段沒有標題的內容。"]);
-  assert.equal(d.entries[1].keys, "沈家");
+  assert.deepEqual(d.entries.map(e => e.title), ["這份世界書的說明。", "江家", "陸聞川", "補一段沒有標題的內容。"]);
+  assert.equal(d.entries[1].keys, "江家");
 });
 
 test("完全沒有結構：整份一條，不會丟內容", () => {
@@ -71,7 +71,7 @@ test("完全沒有結構：整份一條，不會丟內容", () => {
 test("關鍵字：去掉編號與泛用標題", () => {
   assert.deepEqual(guessDocxKeys("一、世界觀", ""), ["世界觀"]);
   assert.deepEqual(guessDocxKeys("前言", ""), []);
-  assert.deepEqual(guessDocxKeys("## 夏以晝 / 小晝", ""), ["夏以晝", "小晝"]);
+  assert.deepEqual(guessDocxKeys("## 陸聞川 / 小川", ""), ["陸聞川", "小川"]);
 });
 
 test("併入上一條、轉成正式條目", () => {

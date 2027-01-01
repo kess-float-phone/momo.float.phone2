@@ -3,13 +3,13 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { quotesRecentChat, dreamNoQuoteRule } from "../../lib/dream-theatre";
 
-const recent = "小美：原來對哥哥來說我只是一樁買賣嗎？\n夏以晝：哪有這麼賠本的買賣，連我自己都搭進去了";
+const recent = "小美：今天的公車是不是全部都睡過頭了？\n陸聞川：那就慢慢走，麵店門口的傘架旁邊還有一把傘";
 
 test("夢裡照抄聊天原句會被認出；變形過的不算", () => {
-  assert.equal(quotesRecentChat("哪有這麼賠本的買賣，連我自己都搭進去了", recent), true);
-  assert.equal(quotesRecentChat("夏以晝：原來對哥哥來說我只是一樁買賣嗎", recent), true);
-  assert.equal(quotesRecentChat("拍賣場的燈全亮了，他把自己標了價", recent), false);
-  assert.equal(quotesRecentChat("買賣", recent), false);
+  assert.equal(quotesRecentChat("那就慢慢走，麵店門口的傘架旁邊還有一把傘", recent), true);
+  assert.equal(quotesRecentChat("陸聞川：今天的公車是不是全部都睡過頭了", recent), true);
+  assert.equal(quotesRecentChat("站牌長出葉子，末班車開進了海裡", recent), false);
+  assert.equal(quotesRecentChat("公車", recent), false);
 });
 
 test("偷看與寫夢都帶不照抄規則；偷看要 12～18 個片段", () => {
