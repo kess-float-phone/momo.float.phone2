@@ -19,6 +19,7 @@ import { previewMessagesForApi, sendLLMRequest, ChatEngineError } from "./chat-e
 import { loadMemoryConfig } from "./memory-storage";
 import { embedContextQuery, retrieveCoreMemoriesForPrompt, retrieveMemoriesForPrompt } from "./memory-service";
 import { recallForPreview } from "./prompt-preview-recall";
+import { forSharedScene } from "./memory-private-scale";
 import { OTHER_MEMORY_MAX_CHARACTERS, OTHER_PROMISE_BUDGET, formatCoreMemories, formatLongTermMemories, formatOtherCharacterMemories, otherMemoryConfig } from "./memory-injector";
 import { prepareShortTermContext } from "./short-term-assembler";
 import { buildGroupMemberSchedule, sceneCurrentSchedule } from "./group-schedule";
@@ -435,9 +436,11 @@ async function buildStoryPromptMessages(
     ]);
     // 其他人自己的便利貼和約定也要帶：排第二的角色不能忘記他明天要做的事（只讀本機）
     const promises = await Promise.all(others.map((other) => retrieveCoreMemoriesForPrompt(other.id, { ...memConfig, coreMemoryTokenBudget: Math.min(memConfig.coreMemoryTokenBudget, OTHER_PROMISE_BUDGET) }, undefined, true).catch(() => [])));
-    memories = main as typeof memories;
-    coreMemories = core as typeof coreMemories;
-    otherMemories = others.map((other, i) => ({ name: other.name, memories: (rest[i] ?? []) as NonNullable<typeof memories>, timeZone: other.timeZone, promises: promises[i] }));
+    // 有其他角色在場：跟群聊同一套，私下親密的不帶
+    const shared = (list: NonNullable<typeof memories>) => others.length ? forSharedScene(list) : list;
+    memories = main && shared(main);
+    coreMemories = core && shared(core);
+    otherMemories = others.map((other, i) => ({ name: other.name, memories: shared(rest[i] ?? []), timeZone: other.timeZone, promises: shared(promises[i]) }));
   }
 
   const now = new Date();

@@ -202,3 +202,9 @@ test("隱私：只看這次新增的行，行號對得上；讀不到的檔說�
   assert.deepEqual(checkPrivacy(changes("HEAD^1", dir)), ["甲.md 第 5 行：信箱", "乙.ts：讀不到內容，存成一般的 UTF-8 文字"]);
   assert.throws(() => changes("HEAD", dir), /沒有讀到/);
 });
+
+test("流程檔不用 pull_request_target：公開倉庫預設不讓它跑，用了等於沒檢查", () => {
+  const dir = path.join(ROOT, ".github/workflows"), text = file => fs.readFileSync(path.join(dir, file), "utf8").replace(/^\s*#.*$/gm, "");
+  for (const file of fs.readdirSync(dir)) assert.doesNotMatch(text(file), /pull_request_target/, file);
+  const start = text("review-start.yml").match(/^name: (.+)$/m)[1]; assert.ok(text("check-review.yml").includes(`workflows: [${start}]`), "check-review 等的名字要對得上");
+});
