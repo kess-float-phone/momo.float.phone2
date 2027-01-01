@@ -180,6 +180,8 @@ export function withoutResting(characterId: string, entries: MemoryEntry[], hers
 
 const faded = new WeakSet<MemoryEntry>();
 export const isFaded = (entry: MemoryEntry): boolean => faded.has(entry);
+/** 送出前改過字的那份，淡忘照原本那條 */
+export const keepFaded = (from: MemoryEntry, to: MemoryEntry): void => { if (faded.has(from)) faded.add(to); };
 
 /** 最近一次真的聊到是什麼時候：整理時記的、和第 1 項算到的，取晚的 */
 const lastTalk = (entry: MemoryEntry, zone: string, stats: ReturnType<typeof loadRecallStats>) => Math.max(Date.parse(talkedOf(entry, zone)?.last ?? "") || 0, stats[entry.id]?.lastTalk ?? 0);

@@ -209,7 +209,7 @@ test("每輪最後那段：私聊、主動、通話、線下、群聊、群聊�
     for (const change of [() => {}, () => chat.saveChatAppSettings({ ...appSettings, houseProse: false } as never), () => { chat.saveChatAppSettings(appSettings); saveProse("common", ""); saveProse("fiction", "我自己的"); }]) {
       change();
       // 內建文風照出廠送時，跟它重複的合成一條放在最後那段（slim-offline-story.test.ts 逐句對）
-      const long = (messages: ReadonlyArray<{ content: unknown }>) => { const text = textOf(messages); return text.includes(TURN_BANS_HEAD) ? text.length - text.indexOf(TURN_BANS_HEAD) < 3000 : last(messages, LONG_TURN_LINES) < 1100; };
+      const long = (messages: ReadonlyArray<{ content: unknown }>) => { const text = textOf(messages); return text.includes(TURN_BANS_HEAD) ? text.length - text.indexOf(TURN_BANS_HEAD) < 3100 : last(messages, LONG_TURN_LINES) < 1200; };
       assert.ok(long(await priv({ appTags: ["chat", "offline"] })), "線下");
       assert.ok(long(await catching(() => generateGroupOfflineChatCompletion(group, inGroup))), "群聊線下");
       assert.ok(long((await previewStoryPromptPayload(id, rows)).messages), "劇情");

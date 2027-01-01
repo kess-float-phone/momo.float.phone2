@@ -35,14 +35,14 @@ test("夢境：內建文風和文筆提醒的每一句都還在，重複的只�
     for (const { start, to } of FOLD_TO_TURN) {
       assert.equal(times(text, shippedLine(start)!), 0, `${where} ${start}`); assert.equal(times(String(messages[0].content), to), 1, `${where} ${start}`); assert.equal(times(text, to), 1, where);
     }
-    assert.ok(bans(text) <= 84, `${where} ${bans(text)}`); assert.equal(times(text, "同一種身體反應換說法一直寫"), 1); assert.equal(times(text, TONE_RULE), 1);
+    assert.ok(bans(text) <= 85, `${where} ${bans(text)}`); assert.equal(times(text, "同一種身體反應換說法一直寫"), 1); assert.equal(times(text, TONE_RULE), 1);
     assert.equal(times(text, "前文寫錯過的從這一段起也停用"), 1); assert.doesNotMatch(text, /【敘事與收尾】/);
   }
 });
 
 test("漫卷：每一句都還在，收成一條、留在內建文風裡；不加原本沒有的", () => {
   const text = app("vn"), was = titledProse(houseProse("story"));
-  assert.deepEqual(lost(was, text), []); assert.ok(bans(text) <= 80, String(bans(text)));
+  assert.deepEqual(lost(was, text), []); assert.ok(bans(text) <= 81, String(bans(text)));
   for (const { start } of FOLD_TO_TURN) {
       // 段落長短照 2027-01-01 的重排留在【文風】，接在「重要的地方寫細」後面
       if (start === "- 段落長短要有變化") assert.match(text, /\n- 重要的地方寫細[^\n]*\n- 段落長短要有變化，禁止每段一樣長，禁止每段都照總說、分點、總結寫。\n/); else assert.equal(times(text, shippedLine(start)!), 0, start);

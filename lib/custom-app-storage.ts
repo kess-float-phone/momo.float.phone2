@@ -1109,14 +1109,14 @@ function isLaterTimestamp(value: string, after: string): boolean {
 
 export function loadCustomAppTimelineEntries(
   characterId?: string,
-  options?: { afterTimestamp?: string },
+  options?: { afterTimestamp?: string; /** 補進來得晚、還沒整理過的（見 late-messages）：再早也要 */ lateIds?: ReadonlySet<string> },
 ): CustomAppTimelineEntry[] {
   // 現實橋是內建的，不在安裝清單裡；同一則也寫進聊天的，聊天那邊已經有了
   const entries = [...new Set([BRIDGE_TIMELINE_ID, ...loadInstalledCustomApps().map(app => app.id)])].flatMap(id => loadCustomAppTimelineForApp(id));
   return entries
     .filter(entry => entry.data?.alsoInChat !== true)
     .filter(entry => !characterId || entry.characterId === characterId)
-    .filter(entry => !options?.afterTimestamp || isLaterTimestamp(entry.createdAt, options.afterTimestamp))
+    .filter(entry => !options?.afterTimestamp || isLaterTimestamp(entry.createdAt, options.afterTimestamp) || options.lateIds?.has(entry.id))
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 }
 
