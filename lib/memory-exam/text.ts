@@ -18,7 +18,7 @@ export function examText(report: ExamReport, secrets: readonly string[] = []): s
         ...report.stages.filter(stage => !stage.ok).map(stage => `沒跑完：${stage.name}（${stage.error ?? "沒有成功"}）`),
         "", "【每題】",
         ...report.questions.flatMap(item => [
-            `${item.id}　${VERDICT_SAY[item.verdict]}　${item.title}：${item.why}`,
+            `${item.id}　${VERDICT_SAY[item.verdict]}　${item.title}：${item.why}${item.cause ? `（錯在：${item.cause}）` : ""}`,
             ...(item.proof ? [...list("聊天原文", item.proof.talk), ...list(item.id.startsWith("M") ? "當時記得的" : "整理前", item.proof.before), ...list("模型回覆", item.proof.raw), ...(item.id.startsWith("M") ? [] : list("程式存了什麼", item.proof.saved))] : []),
         ]),
         "", "【每次送出】",
