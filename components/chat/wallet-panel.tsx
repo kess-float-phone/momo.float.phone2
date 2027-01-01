@@ -501,7 +501,7 @@ export function WalletPanel({ onBack }: WalletPanelProps) {
         <div className="modal-overlay modal-overlay-bottom" data-ui="modal" role="presentation" onClick={closeBalanceTransfer}>
           <div className="modal-sheet flex flex-col gap-4" style={{ padding: "16px 16px calc(18px + var(--home-bar,0px))" }} data-ui="modal-sheet" role="dialog" aria-modal="true" aria-label={transferTitle} onClick={event => event.stopPropagation()}>
             <div className="flex items-center justify-between">
-              <strong className="ts-16 text-[var(--c-text-title)]">{transferTitle}</strong>
+              <strong className="modal-title">{transferTitle}</strong>
               <span className="ts-12 text-[var(--c-text)] opacity-60">
                 {transferScope === "card" ? `目前卡 ${formatWalletAmount(selectedTransferCard.balance)}` : `餘額 ${formatWalletAmount(walletBalance)}`}
               </span>

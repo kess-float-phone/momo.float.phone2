@@ -18804,6 +18804,8 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   content: "";
   position: absolute;
   inset: min(0px, calc((100% - 44px) / 2));
+  width: max(100%, 44px);
+  height: max(100%, 44px);
   z-index: 1;
 }
 

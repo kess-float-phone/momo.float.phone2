@@ -88,8 +88,8 @@
   box-shadow: var(--wg-rim);
 }
 /* 預設桌布、沒自己調過元件底色的：日落那段很亮，小字的底至少要這麼濃 */
-.phone-shell[style*="--widget-paint: var(--c-home-card)"]:has(> .phone-wallpaper:not([data-custom])) .icon-grid .wg-mood-bubble { background: rgb(from var(--widget-paint, var(--c-home-card)) r g b / max(alpha, .62)); }
-.phone-shell[style*="--widget-paint: var(--c-home-card)"]:has(> .phone-wallpaper:not([data-custom])) .icon-grid .widget-glass:not(.widget-freestyle) > .wg-my-space:not(.wg-large-time):not(.wg-mood-pill) { background: rgb(from var(--widget-paint, var(--c-home-card)) r g b / max(alpha, .5)); }
+.phone-shell:has(> .phone-wallpaper:not([data-custom])) .icon-grid .wg-mood-bubble { background: var(--widget-text-paint, var(--widget-paint, var(--c-home-card))); }
+.phone-shell:has(> .phone-wallpaper:not([data-custom])) .icon-grid .widget-glass:not(.widget-freestyle) > .wg-my-space:not(.wg-large-time):not(.wg-mood-pill) { background: var(--widget-text-paint, var(--widget-paint, var(--c-home-card))); }
 /* 壓在照片上、系統算過要調深的那幾塊（data-wallpaper-shade；自己調過元件顏色、材質的沒有這個標記，照自己的）：小字多，底再濃一點才讀得到 */
 .phone-shell .icon-grid [data-wallpaper-shade] .wg-mood-bubble { background: rgb(from var(--widget-paint) r g b / max(alpha, .9)); }
 .phone-shell .icon-grid [data-wallpaper-shade] .widget-glass:not(.widget-freestyle) > .wg-my-space:not(.wg-large-time):not(.wg-mood-pill) { background: rgb(from var(--widget-paint) r g b / max(alpha, .74)); }

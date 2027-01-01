@@ -238,3 +238,5 @@ body:has(.phone-shell[data-ui-motion="off"]) .chat-info-root :is(.modal-overlay,
 /* 桌面借這個玻璃彈窗時（雲端推送有新版），後面的圖示和小工具退掉，跟聊天資訊的彈窗一樣，不透到按鈕上 */
 .phone-shell:has(> .chat-info-root > .chat-info-sky > .modal-overlay) > :is(.phone-workspace, .dock) { opacity: .12; }
 [data-float-theme="dark"] .phone-shell:has(> .chat-info-root > .chat-info-sky > .modal-overlay) > :is(.phone-workspace, .dock) { opacity: .025; }
+/* 彈窗上面又開一張選單（全螢幕特效 › 規則的選單）：後面還有字，深色的底要實一點才不會疊在一起 */
+[data-float-theme="dark"] .chat-info-root .chat-info-sky:has(.page-body .modal-sheet) > .contents > .modal-overlay > .modal-sheet { background-image: linear-gradient(rgb(46 51 60 / 95%), rgb(46 51 60 / 95%)); }
