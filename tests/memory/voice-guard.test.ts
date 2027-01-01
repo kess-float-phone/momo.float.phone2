@@ -2,9 +2,10 @@
 import "./helpers/env";
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { asksForVoice, partsAllowedToSend, setVoiceSometimesFor, setVoiceSometimesOn } from "../../lib/voice-sometimes";
 import { SEND_RULES_EVENT, setAutoApiPaused } from "../../lib/auto-api-pause";
-import { createGroupSession, createOrGetSession, loadChatMessages, pushChatMessage } from "../../lib/chat-storage";
+import { createGroupSession, createOrGetSession, loadChatMessages, pushChatMessage, retractChatMessage } from "../../lib/chat-storage";
 import { createCharacter, saveCharacters } from "../../lib/character-storage";
 import { buildWeixinCloudPromptContext } from "../../lib/weixin-cloud-sync";
 import { generateNoteWallCharacterNote, generateNoteWallCharacterReplies } from "../../lib/notewall-engine";
@@ -13,7 +14,7 @@ import { loadApiConfigs, loadBindingConfig, saveApiConfigs, saveBindingConfig } 
 import { loadMemoryConfig } from "../../lib/memory-storage";
 import { loadChatAppSettings } from "../../lib/chat-storage";
 // @ts-expect-error 助手是純 mjs
-import { guardVoiceReply, sendProactiveText } from "../../tools/weixin-local-assistant/assistant-core.mjs";
+import { guardVoiceReply, pollOnce, sendProactiveText } from "../../tools/weixin-local-assistant/assistant-core.mjs";
 
 const TAG = "[語音條:{輕聲}晚安]";
 const him = createCharacter({ name: "周遠", persona: "寡言" } as never), other = createCharacter({ name: "林澄", persona: "安靜" } as never);
@@ -143,4 +144,102 @@ test("便籤牆定時：等發文時按暫停，回覆 API 一次都不打、回
     assert.deepEqual(await generateNoteWallCharacterReplies(him.id, candidates, "timer"), []);
     assert.equal(calls, 0, "定時關掉也一樣");
   } finally { globalThis.fetch = realFetch; setAutoApiPaused(false); }
+});
+
+const NOT_ASKS = [
+  "不要唸給我聽", "別傳語音", "不想聽你的聲音", "先不要傳語音，在開會", "語音就不用了", "打字就好",
+  "外面有聲音", "你的語音好好聽", "剛剛的語音通話好好笑", "我剛傳語音給我媽", "他特別吵，聲音很大", "在嗎",
+  "[語音]", "[LINE] [對方發來一段語音]", "[對方發來一條語音，暫時聽不了]", "語音訊息",
+];
+const ASKS = ["傳語音給我聽", "[LINE] 傳個語音", "想聽你的聲音", "可以用語音說嗎", "要不要傳語音給我", "唸給我聽", "語音！", "不要打字，傳語音給我", "特別想聽你的聲音"];
+
+test("只認明說的要求；拒絕、無關的字、占位都不算", () => {
+  for (const words of NOT_ASKS) assert.equal(asksForVoice([words]), false, words);
+  for (const words of ASKS) assert.equal(asksForVoice([words]), true, words);
+});
+
+test("照時間順序，以最後一次明說的為準", () => {
+  assert.equal(asksForVoice(["傳語音給我聽", "算了，不要傳語音"]), false);
+  assert.equal(asksForVoice(["傳語音給我聽，啊還是別傳語音"]), false);
+  assert.equal(asksForVoice(["別傳語音", "還是傳語音給我吧"]), true);
+  assert.equal(asksForVoice(["傳語音給我聽", "快點"]), true);
+  setVoiceSometimesOn(him.id, false);
+  const sessionId = createOrGetSession(him.id).id;
+  reply("嗯");
+  pushChatMessage({ sessionId, role: "user", content: "傳語音給我聽" });
+  pushChatMessage({ sessionId, role: "user", content: "不要唸給我聽" });
+  assert.equal(reply(null, {}, sessionId).mediaType, undefined, "同一輪先要後拒");
+});
+
+test("撤回的要求不算", () => {
+  setVoiceSometimesOn(him.id, false);
+  const sessionId = createOrGetSession(him.id).id;
+  reply("嗯");
+  const asked = pushChatMessage({ sessionId, role: "user", content: "傳語音給我聽" });
+  retractChatMessage(asked.id);
+  assert.equal(reply("在嗎").mediaType, undefined);
+});
+
+test("她自己錄的語音：看逐字稿（mediaData.label），占位不算", () => {
+  setVoiceSometimesOn(him.id, false);
+  const say = (label: string) => { reply("嗯"); const sessionId = createOrGetSession(him.id).id; pushChatMessage({ sessionId, role: "user", content: "", mediaType: "audio", mediaData: { label } }); return reply(null, {}, sessionId).mediaType; };
+  assert.equal(say("傳語音給我聽"), "audio");
+  assert.equal(say("語音訊息"), undefined);
+  assert.equal(say("別傳語音"), undefined);
+});
+
+test("小手機和微信助手用同一段判斷", () => {
+  const block = (file: string) => { const text = readFileSync(file, "utf8").replace(/\r\n/g, "\n"); return text.slice(text.indexOf("// <voice-intent>"), text.indexOf("// </voice-intent>")); };
+  const app = block("lib/voice-sometimes.ts");
+  assert.ok(app.length > 500);
+  assert.equal(block("tools/weixin-local-assistant/assistant-core.mjs"), app);
+  const off = { promptContext: { voiceOnHisOwn: false } };
+  for (const words of [...NOT_ASKS, ...ASKS]) assert.equal(guardVoiceReply(off, TAG, [words]) === TAG, asksForVoice([words]), words);
+  assert.notEqual(guardVoiceReply(off, TAG, ["傳語音給我聽", "不要傳語音"]), TAG);
+});
+
+/** 記憶體裡的假雲端：跑完整的 pollOnce。duringPoll 是收訊那段時間裡小手機做的事 */
+async function weixinRound(botId: string, before: boolean, after: boolean, words = "在嗎") {
+  const realFetch = globalThis.fetch, files = new Map<string, string>(), calls: string[] = [], sent: string[] = [];
+  const pack = (voiceOnHisOwn: boolean, updatedAt: string) => {
+    files.set(`rt-${botId}.json`, JSON.stringify({ bot: { id: botId, botToken: "token" }, character: { id: "c", name: "角色" }, session: { id: "s" }, apiConfig: { apiKey: "k", baseUrl: "https://llm.local/v1", defaultModel: "m" }, voiceConfig: { enableTTS: true, provider: "OpenAI", apiKey: "k", baseUrl: "https://tts.local/v1" }, promptContext: { voiceOnHisOwn, mediaReply: true, promptTemplate: { beforeMessages: [{ role: "system", content: "角色" }], afterMessages: [] } } }));
+    files.set("index", JSON.stringify({ packages: [{ botId, characterId: "c", path: `rt-${botId}.json`, updatedAt }] }));
+  };
+  pack(before, "1");
+  globalThis.fetch = (async (url: unknown, init?: { method?: string; body?: string }) => {
+    const at = String(url), json = (data: unknown) => new Response(JSON.stringify(data), { status: 200 });
+    if (at.startsWith("https://tts.local")) { calls.push("tts"); return new Response(new Uint8Array([1, 2, 3])); }
+    if (at.startsWith("https://llm.local")) return json({ choices: [{ message: { content: TAG } }] });
+    if (at.includes("getupdates")) { pack(after, "2"); return json({ msgs: [{ message_id: `${botId}-1`, from_user_id: "u", context_token: "t", item_list: [{ type: 1, text_item: { text: words } }] }] }); }
+    if (at.includes("/ilink/")) { sent.push(String(init?.body)); return json(at.includes("getuploadurl") ? { upload_param: "p" } : {}); }
+    if (at.includes("/object/list/")) { const prefix = JSON.parse(String(init?.body)).prefix as string; return json([...files.keys()].filter(key => key.startsWith(prefix)).map(key => ({ name: key.slice(prefix.length) }))); }
+    const key = at.split("/object/")[1]?.replace(/^[^/]+\//, "");
+    if (key !== undefined) {
+      const name = key.endsWith("index.json") && !key.includes("messages") ? "index" : key;
+      if (init?.method === "POST") { files.set(name, String(init.body)); return json({}); }
+      return files.has(name) ? new Response(files.get(name)) : new Response("", { status: 404 });
+    }
+    if (at.includes("cdn")) return new Response("", { status: 200, headers: { "x-encrypted-param": "p" } });
+    return json([]);
+  }) as typeof fetch;
+  try {
+    await pollOnce({ SUPABASE_URL: "https://fake.local", SUPABASE_SERVICE_ROLE_KEY: "k" }, botId, { debug: true });
+    const stored = [...files].filter(([key]) => key.includes("reply_")).map(([, body]) => JSON.parse(body).content as string);
+    return { tts: calls.length, sent: sent.join("\n"), stored };
+  } finally { globalThis.fetch = realFetch; }
+}
+
+test("微信長輪詢期間切掉開關：不打語音合成、送出和存回的都是打字", async () => {
+  const realLog = console.log; console.log = () => {};
+  try {
+    const off = await weixinRound("same-off", true, false);
+    assert.equal(off.tts, 0);
+    assert.deepEqual(off.stored, ["晚安"]);
+    assert.ok(off.sent.includes("晚安") && !off.sent.includes("語音條"));
+    const on = await weixinRound("same-on", true, true);
+    assert.equal(on.tts, 1, "陽性對照");
+    assert.deepEqual(on.stored, [TAG]);
+    assert.equal((await weixinRound("turned-on", false, true)).tts, 1, "中途打開也照最新的");
+    assert.equal((await weixinRound("asked", true, false, "傳語音給我聽")).tts, 1, "她開口要照傳");
+  } finally { console.log = realLog; }
 });

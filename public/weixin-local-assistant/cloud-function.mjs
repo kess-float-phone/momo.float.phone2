@@ -331,8 +331,12 @@ async function autoReplyPendingMessages(env, runtime, options = {}) {
   try {
     const generation = await generateReply(env, runtime, cloudMessages, pending.map(item => item.message));
     const shortcutRequest = extractWeixinShortcutRequest(generation.text, generation.shortcutActions);
-    const replyText = shortcutRequest.text;
-    const replyItems = await buildLocalReplyOutbox(replyText, runtime);
+    const herWords = pending.filter(item => !item.message.isRetracted).map(item => item.message.content);
+    const canSpeak = async () => mayUseVoice(await loadLatestRuntime(env, runtime), herWords);
+    let replyText = shortcutRequest.text;
+    const replyItems = await buildLocalReplyOutbox(replyText, runtime, canSpeak);
+    // 存回去的字要跟送出的一樣：留著語音條標記的話，小手機拉回去會變成語音
+    if (replyText.search(VOICE_TAG) >= 0 && !(await canSpeak())) replyText = voiceTagsAsText(replyText);
     if (replyItems.length === 0) return { status: "skipped_empty_reply", pending: pending.length, sent: 0 };
 
     let deferredShortcut = null;
@@ -507,7 +511,7 @@ async function generateReply(env, runtime, cloudMessages, pendingMessages) {
     throw new Error(`LLM returned non-json: ${text.slice(0, 200)}`);
   }
   return {
-    text: guardVoiceReply(runtime, cleanReplyText(extractOpenAiCompatibleText(data)), pendingMessages.map(message => message.content)),
+    text: cleanReplyText(extractOpenAiCompatibleText(data)),
     messages,
     shortcutActions,
   };
@@ -515,18 +519,50 @@ async function generateReply(env, runtime, cloudMessages, pendingMessages) {
 
 // 「自己傳語音」送出前的那一道，和小手機 lib/voice-sometimes.ts 同一套，改這裡要一起改。
 const VOICE_TAG = /[\[［](?:語音條|语音条|語音条)\s*[:：]\s*([^\]］]+)[\]］]/g;
-const NOT_A_VOICE_ASK = /(?:語音|语音)(?:通話|通话|辨識|识别|輸入|输入)/g;
-const REFUSES_VOICE = /(?:不要|不用|別|别|不准|禁止|不想[聽听])[^，。！？,.!?\n]{0,6}(?:語音|语音|聲音|声音)/;
-const ASKS_VOICE = /語音|语音|聲音|声音|(?:唸|念|說|说|講|讲|唱)給我[聽听]|[聽听]你(?:說|说|講|讲|唸|念|唱)|voice/i;
+// <voice-intent> 她有沒有要他用講的。lib/voice-sometimes.ts 和 assistant-core.mjs 這一段逐字相同，改要一起改（測試會比對）。
+// 只認明說的：認不出來就當沒要（字照樣送到，只是不唸）。一句一句看，要和不要以最後一次為準。
+const VOICE_NOT_HER_WORDS = /^\s*\[LINE\]|[\[［【][^\]］】\n]*(?:語音|语音)[^\]］】\n]*[\]］】]|^\s*(?:語音訊息|语音消息)\s*$|(?:語音|语音)(?:通話|通话|辨識|识别|輸入|输入|功能|設定|设置)|(?<![給给])我[剛刚昨天已經经有在要想會会先]{0,4}(?:傳|传|發|发|錄|录)[^，。！？,.!?\n]*/g;
+const VOICE_REFUSAL = /(?:(?<![要能想])不(?:要|用|必|准|想[聽听]|方便[聽听])|不能[聽听]|[聽听]不了|(?<![區分特個性告離差])[別别](?![的人客])|禁止|停止|勿)[^\n]{0,6}?(?:語音|语音|聲音|声音|voice|唸|念[給给]|唱)|(?:語音|语音)(?:就)?(?:不用|不要|免了|算了)(?:了|啦|吧)?$|打字就(?:好|行|可以)|(?<![要用別别])(?:用|改)打字|no voice/i;
+const VOICE_REQUEST = new RegExp([
+  // 叫他傳（講自己傳什麼的那一句，上面先拿掉了）
+  "(?:傳|传|發|发|錄|录|來|来|用|回|給我|给我)(?:我)?(?:一下|[一幾几兩两]?[個个條条段則则]|點|点)?(?:語音|语音)",
+  "(?:語音|语音)(?:回我|給我|给我|[說说講讲]給我|[说讲]给我|傳給我|传给我|傳來|传来)",
+  // 想聽他
+  "(?:想|要|讓我|让我|給我|给我)[聽听]{1,2}(?:一下)?你(?:的)?(?:聲音|声音|語音|语音|唱|唸|念|[說说講讲][話话])",
+  "(?:唸|念|唱)(?:一?[首段句](?:歌)?)?[給给]我[聽听]",
+  "(?:send|leave)[^\\n]{0,12}voice|voice (?:message|note|msg)",
+  // 整句只說語音
+  "^(?:我?(?:想要|想[聽听]|要))?(?:語音|语音)(?:呢|吧|嘛|啦|拜託|拜托|[~～ ])*$",
+].join("|"), "i");
+// </voice-intent>
 
-/** 執行包寫明不能自己傳、對方這一輪也沒要：語音條改成打字。herWords 空的＝他自己先開口 */
+function asksForVoice(words) {
+  let asked = false;
+  for (const text of words) for (const clause of String(text || "").replace(VOICE_NOT_HER_WORDS, " ").split(/[，。！？、,.!?；;…\n]+/)) {
+    const said = clause.trim();
+    if (VOICE_REFUSAL.test(said)) asked = false; else if (VOICE_REQUEST.test(said)) asked = true;
+  }
+  return asked;
+}
+
+const voiceTagsAsText = text => String(text).replace(VOICE_TAG, (_, words) => words.replace(/[{｛][^{}｛｝\n]{0,12}[}｝]/g, "").trim());
+const mayUseVoice = (runtime, herWords) => runtime?.promptContext?.voiceOnHisOwn !== false || asksForVoice(herWords);
+
+/** 執行包寫明不能自己傳、對方這一輪也沒要：語音條改成打字。herWords 照時間排；空的＝他自己先開口 */
 export function guardVoiceReply(runtime, text, herWords = []) {
-  if (runtime?.promptContext?.voiceOnHisOwn !== false) return text;
-  const asked = herWords.some(words => {
-    const said = String(words || "").replace(NOT_A_VOICE_ASK, "");
-    return ASKS_VOICE.test(said) && !REFUSES_VOICE.test(said);
-  });
-  return asked ? text : String(text).replace(VOICE_TAG, (_, words) => words.replace(/[{｛][^{}｛｝\n]{0,12}[}｝]/g, "").trim());
+  return mayUseVoice(runtime, herWords) ? text : voiceTagsAsText(text);
+}
+
+/** 等收訊、等模型的時候開關可能改了：要唸之前重讀一次。讀不到就當關著 */
+async function loadLatestRuntime(env, runtime) {
+  try {
+    const index = await getObjectJson(env, INDEX_PATH);
+    const item = index.packages.find(entry => entry.botId === runtime.bot.id);
+    return await loadRuntimePackage(env, item);
+  } catch (err) {
+    console.warn(`[weixin-assistant] 讀不到最新執行包，這次語音改成打字 bot=${runtime.bot.id}: ${errorMessage(err)}`);
+    return { ...runtime, promptContext: { ...runtime.promptContext, voiceOnHisOwn: false } };
+  }
 }
 
 async function supabaseRest(env, path, init = {}) {
@@ -1352,20 +1388,20 @@ export function cleanReplyText(text) {
     .trim();
 }
 
-async function buildLocalReplyOutbox(text, runtime) {
+async function buildLocalReplyOutbox(text, runtime, canSpeak) {
   const out = [];
   const cleaned = cleanWeixinDisplayText(text);
   if (!cleaned) return out;
 
   const paragraphs = splitLocalReplyText(cleaned);
   for (const paragraph of paragraphs) {
-    const items = await buildLocalReplyItemsFromSegment(paragraph, runtime);
+    const items = await buildLocalReplyItemsFromSegment(paragraph, runtime, canSpeak);
     out.push(...items);
   }
   return out.filter(item => item.kind !== "text" || item.text);
 }
 
-async function buildLocalReplyItemsFromSegment(segment, runtime) {
+async function buildLocalReplyItemsFromSegment(segment, runtime, canSpeak) {
   const value = cleanWeixinDisplayText(segment);
   if (!value) return [];
 
@@ -1379,19 +1415,19 @@ async function buildLocalReplyItemsFromSegment(segment, runtime) {
     const out = [];
     const before = value.slice(0, media.index).trim();
     const after = value.slice(media.index + media.raw.length).trim();
-    if (before) out.push(...await buildLocalReplyItemsFromSegment(before, runtime));
+    if (before) out.push(...await buildLocalReplyItemsFromSegment(before, runtime, canSpeak));
     const degraded = media.kind === "voice" ? cleanVoiceTranscript(media.label) : media.raw;
     if (degraded) out.push({ kind: "text", text: degraded });
-    if (after) out.push(...await buildLocalReplyItemsFromSegment(after, runtime));
+    if (after) out.push(...await buildLocalReplyItemsFromSegment(after, runtime, canSpeak));
     return out;
   }
 
   const out = [];
   const before = value.slice(0, media.index).trim();
   const after = value.slice(media.index + media.raw.length).trim();
-  if (before) out.push(...await buildLocalReplyItemsFromSegment(before, runtime));
-  out.push(await buildLocalMediaReplyItem(media, runtime));
-  if (after) out.push(...await buildLocalReplyItemsFromSegment(after, runtime));
+  if (before) out.push(...await buildLocalReplyItemsFromSegment(before, runtime, canSpeak));
+  out.push(await buildLocalMediaReplyItem(media, runtime, canSpeak));
+  if (after) out.push(...await buildLocalReplyItemsFromSegment(after, runtime, canSpeak));
   return out;
 }
 
@@ -1446,7 +1482,7 @@ function findFirstLocalMediaProtocol(text) {
   return best;
 }
 
-async function buildLocalMediaReplyItem(media, runtime) {
+async function buildLocalMediaReplyItem(media, runtime, canSpeak) {
   if (media.kind === "sticker") {
     const stickerImage = resolveRuntimeStickerImage(runtime, media.label);
     if (stickerImage) {
@@ -1464,6 +1500,7 @@ async function buildLocalMediaReplyItem(media, runtime) {
   }
   if (media.kind === "voice") {
     const transcript = cleanVoiceTranscript(media.label);
+    if (canSpeak && !(await canSpeak())) return { kind: "text", text: transcript };
     const duration = estimateVoiceDuration(transcript);
     const fallbackImageDataUrl = getTemplateImageDataUrl("voice");
     const audioDataUrl = await synthesizeVoiceDataUrl(transcript, runtime?.voiceConfig).catch(() => "");
