@@ -23,6 +23,7 @@ import { OTHER_MEMORY_MAX_CHARACTERS, OTHER_PROMISE_BUDGET, formatCoreMemories, 
 import { prepareShortTermContext } from "./short-term-assembler";
 import { buildGroupMemberSchedule, sceneCurrentSchedule } from "./group-schedule";
 import { describeScheduleNow } from "./schedule-now";
+import { withRecentTogether } from "./schedule-together";
 import { scheduleTimeZoneOf } from "./char-routine";
 import { parseStoryResponse } from "./story-parser";
 import { STORY_PARSER_VERSION } from "./story-parser";
@@ -460,7 +461,7 @@ async function buildStoryPromptMessages(
     userIdentity,
     appId: "story",
     // 獨立分線只用局內的事：這週行程和現在在做什麼都不帶
-    scheduleSummary: independent ? "" : buildGroupMemberSchedule(characterId, now, { scene: true }),
+    scheduleSummary: independent ? "" : withRecentTogether(characterId, buildGroupMemberSchedule(characterId, now, { scene: true }), now),
     // 跟私聊、群聊同一句：空檔時也寫剛結束什麼、人在哪、接下來什麼，不只寫「無」
     currentSchedule: independent ? "不帶入，照這條分線裡寫的" : sceneCurrentSchedule(characterId, now, describeScheduleNow(characterId, now, scheduleTimeZoneOf(characterId)), historyMessages.some((message) => message.role === "assistant")),
     coreMemories: coreMemories ? formatCoreMemories(coreMemories) : "",
