@@ -50,12 +50,14 @@ export function UiGallery() {
                   <Button variant="outline">{LONG}</Button>
                 </div>
               </Group>
-              <Group title="按鈕（小、圖示）">
-                <div className="g-card p-4 flex flex-wrap items-center gap-4">
+              <Group title="按鈕（小）">
+                <div className="g-card p-4"><div className="flex flex-wrap items-center gap-4">
                   <Button className="ui-btn-small" variant="primary">確定</Button>
                   <Button className="ui-btn-small" variant="outline"><Upload size={14} />匯入</Button>
-                  <IconButton icon={Plus} aria-label="新增" />
-                </div>
+                </div></div>
+              </Group>
+              <Group title="圖示按鈕">
+                <div className="g-card p-4"><IconButton icon={Plus} aria-label="新增" /></div>
               </Group>
               <Group title="文字按鈕">
                 <div className="g-card p-4"><LinkButton icon={Pencil}>文字按鈕</LinkButton></div>
