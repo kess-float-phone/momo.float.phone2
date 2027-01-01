@@ -32,7 +32,9 @@ const FICTION = /故事情節，不是真的發生/;
 /** 只有這幾種分得出每一句是誰說的 */
 const isTalk = (entry: Entry) => entry.sourceApp === "moments" || (entry.sourceApp === "chat" && (entry.sourceDetail === "direct" || entry.sourceDetail === "group"));
 
-/** 這則裡使用者自己說的話；分不出是誰說的紀錄回整則 */
+/** 這則是一整段寫的，看不出每一句是誰說的 */
+const isUnclear = (entry: Entry) => !entry.herWords && entry.sourceApp !== "custom_app" && !isReadingTogetherEntry(entry) && !isTalk(entry);
+/** 這則裡使用者自己說的話 */
 function ownWords(entry: Entry, user: string): string[] {
   // 知道作者是誰的（信、便籤牆、日記）：只認她親手寫的字
   if (entry.herWords) return entry.herWords;
@@ -40,7 +42,7 @@ function ownWords(entry: Entry, user: string): string[] {
   if (entry.sourceApp === "custom_app") return [];
   // 共讀紀錄：只有「看了哪本、看到哪」算，底下是他寫的批註
   if (isReadingTogetherEntry(entry)) return [entry.content.split("\n")[0]];
-  if (!isTalk(entry)) return [entry.content];
+  if (!isTalk(entry)) return [];
   if (entry.sourceApp !== "moments") return entry.byUser ? [withoutQuoteHead(spoken(entry.content))] : [];
   const meta = entry.momentsMeta;
   return meta ? [...(meta.author === user ? [meta.content] : []), ...meta.comments.filter(item => item.author === user).map(item => item.content)] : [];
@@ -59,7 +61,7 @@ const NOT_TO_MENTION = /(?:不要|別|不准|不想|不願意|禁止)[^，。；
 export const isSafety = (text: string, keep = false): boolean => keep || NOT_TO_MENTION.test(text) || text.split(/[，。；！？\n]/).some(clause => safetyItems(clause, []).length > 0);
 export const saysNotToMention = (text: string): boolean => NOT_TO_MENTION.test(text);
 
-export type Found = { id: string; quote: string; /** 是不是使用者自己說的 */ hers: boolean };
+export type Found = { id: string; quote: string; /** 是不是使用者自己說的 */ hers: boolean; /** 事件、訪談這類整段寫的，看不出這句是誰說的 */ unclear?: true };
 export type Facts = { proof: Found[]; /** 不能當成使用者的事存的原因；空的就是可以存 */ reason: string };
 
 /** 一條一條查引用的原話。代號寫錯、話是真的：照話去找 */
@@ -69,7 +71,7 @@ export function checkFacts(items: ReadonlyArray<Pick<SummaryItem, "proof" | "how
     const look = (entry: Entry | undefined): Found | null => {
       if (!entry) return null;
       const hers = holds(ownWords(entry, user), quote, same);
-      return hers || holds([spoken(entry.content), entry.content], quote, same) ? { id: entry.id, quote: quote.trim().slice(0, 60), hers } : null;
+      return hers || holds([spoken(entry.content), entry.content], quote, same) ? { id: entry.id, quote: quote.trim().slice(0, 60), hers, ...(!hers && isUnclear(entry) ? { unclear: true as const } : {}) } : null;
     };
     const here = look(events[at]);
     if (here) return here;
@@ -88,7 +90,7 @@ export function checkFacts(items: ReadonlyArray<Pick<SummaryItem, "proof" | "how
     }
     const wrong = refs.find((found): found is string => typeof found === "string");
     // 附了原話、卻一句都找不到的，不管是誰的事都不算
-    const reason = refs.length && !proof.length ? wrong! : item.howKnown !== "user" || proof.some(found => found.hers) ? "" : proof.length ? "那句不是你說的" : "沒有附上你說的話";
+    const reason = refs.length && !proof.length ? wrong! : item.howKnown !== "user" || proof.some(found => found.hers || found.unclear) ? "" : proof.length ? "那句不是你說的" : "沒有附上你說的話";
     return { proof: proof.slice(0, 4), reason };
   });
 }

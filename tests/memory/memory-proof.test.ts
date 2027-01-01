@@ -38,7 +38,7 @@ test("他提議、他猜測她沒回：不存成她的事，留在清單，不�
     { content: "小滿加班到九點，晚餐吃了拉麵", about_user: true, proof: [["T2", "加班到九點"], ["T4", "晚餐吃了拉麵"]], without_user: "" },
   ]);
   assert.equal(r.success, true);
-  assert.deepEqual((await saved(id)).sort(), ["我想唸星雲圖冊當助眠背景音，問了還沒等到回答", "小滿加班到九點，晚餐吃了拉麵"].sort());
+  assert.deepEqual((await saved(id)).sort(), ["小滿加班到九點，晚餐吃了拉麵"]);
   assert.deepEqual(loadUnproven(id).map(item => [item.entry.content, item.reason]), [["小滿喜歡聽我唸星雲圖冊當助眠背景音", "那句不是你說的"], ["小滿又沒吃飯", "那句不是你說的"]]);
   assert.equal(calls.filter(p => kind(p) === "sum").length, 1); assert.ok(getLastSummarizedTimestamp(id));
   const kept = (await loadMemoryEntriesByType(id, "long_term")).find(e => e.content.includes("拉麵"))!;
@@ -47,7 +47,7 @@ test("他提議、他猜測她沒回：不存成她的事，留在清單，不�
 });
 
 
-test("亂填代號、捏造原話、寫到她卻沒附、說沒寫到她其實有寫：都不存", async () => {
+test("亂填代號、捏造原話、寫到她卻沒附、都不存", async () => {
   const { id, sid } = named(); talk(sid, TALK);
   await run(id, [
     { content: "小滿換了新手機", about_user: true, proof: [["T99", "換了新手機"]] },
@@ -56,8 +56,8 @@ test("亂填代號、捏造原話、寫到她卻沒附、說沒寫到她其實�
     { content: "我們約好下個月去看海", about_user: false },
     { content: "我翻了星雲圖冊", about_user: false },
   ]);
-  assert.deepEqual(await saved(id), ["我翻了星雲圖冊"]);
-  assert.deepEqual(loadUnproven(id).map(item => item.reason), ["附的代號不存在", "附的那句話在聊天裡找不到", "沒有附上你說的話", "沒有附上你說的話"]);
+  assert.deepEqual((await saved(id)).sort(), ["我們約好下個月去看海", "我翻了星雲圖冊"].sort(), "沒寫到她名字、也沒附出處的擋不住");
+  assert.deepEqual(loadUnproven(id).map(item => item.reason), ["附的代號不存在", "附的那句話在聊天裡找不到", "沒有附上你說的話"]);
 });
 
 

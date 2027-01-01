@@ -110,6 +110,7 @@ import { formatGroupTopics, isGroupTopicRunning, loadGroupTopics, missedTopics, 
 import { noteTalk, recordMemoryUsage } from "./memory-usage-log";
 import { groupPlans, shareTopicsToMembers } from "./group-topic-share-runner";
 import { formatFailureLine } from "./usage-log";
+import { SAFETY_TITLE } from "./memory-cognition";
 import { GROUP_MEMORY_USE_NOTE, formatCoreMemories, formatLongTermMemories } from "./memory-injector";
 import { applyGroupRetractions } from "./retracted-messages";
 import { maybeRunSummarization } from "./memory-summarizer";
@@ -790,7 +791,7 @@ async function buildGroupChatPromptMessages(
         offlineStyle: isOfflineMode ? resolveSessionOfflineStyle(session) : undefined,
         nativeToolHistory: usesNativeActions,
         groupTopics: [
-            members.some(m => m.longTermMemories?.trim()) ? GROUP_MEMORY_USE_NOTE : "",
+            members.some(m => m.longTermMemories?.trim() || m.coreMemories?.includes(SAFETY_TITLE)) ? GROUP_MEMORY_USE_NOTE : "",
             members.some(m => m.scheduleSummary?.includes(TOGETHER_TITLE)) ? `每位成員只知道自己區塊裡的「${TOGETHER_TITLE}」。${TOGETHER_CHAT_NOTE}` : "",
             quietFor(participantIds)(formatGroupTopics(pickTopicBoxes(
                 loadGroupTopics(session.id).boxes,

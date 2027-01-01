@@ -8,6 +8,7 @@ import type { MemoryEntry } from "./memory-types";
 import type { TopicBox } from "./group-topic-boxes";
 import { findDuplicate } from "./memory-scoring";
 import { coverage } from "./memory-cognition";
+import { isOpenPlan } from "./memory-state";
 import { detailsClash } from "./memory-same-thing";
 
 export const TOPIC_MEMORY_ORIGIN = "group_topic";
@@ -37,6 +38,8 @@ export function topicToMemberMemory(
     const to = Date.parse(box.to) + TOPIC_DUP_AFTER_MS;
     const longTerm = existing.filter(entry => entry.type === "long_term");
     const nearby = longTerm.filter(entry => {
+        // 還在等的約定不算「已經記得」：話題講的是後來怎樣了
+        if (isOpenPlan(entry, context.now)) return false;
         const at = Date.parse(entry.createdAt);
         return Number.isFinite(from) && Number.isFinite(to) && at >= from && at <= to;
     });

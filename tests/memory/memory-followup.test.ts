@@ -52,7 +52,7 @@ test("後續結案：到期的舊期待擠不進最相關那幾條也會列出�
 
 const topic = (id: string, extra = {}) => ({ id, title: "賠罪大餐", summary: "12/26 阿澈請大家吃了賠罪大餐，小滿吃得很飽，說原諒他了。", tags: ["大餐"], from: ago(0), to: ago(0), count: 100, createdAt: ago(0), ...extra });
 test("群聊話題：整理那一刻正在忙的成員，下一輪補給他，舊的期待一起結案；收過的不重複", async () => {
-  const g = group(), box = topic("t1"); await put(g.me, `${g.me}_old`, PLAN, hope);
+  const g = group(), box = topic("t1", { ended: [{ is: "done", memories: { [g.me]: [`${g.me}_old`] } }] }); await put(g.me, `${g.me}_old`, PLAN, hope);
   kvSet(GROUP_TOPICS_KEY, JSON.stringify({ [g.gid]: { boxes: [box] } }));
   const room = { id: g.gid, name: "飯團" }, members = [g.me, g.other];
   markMemoryBusy(g.me); await shareTopicsToMembers(room, members, [box]); unmarkMemoryBusy(g.me);
@@ -71,13 +71,13 @@ test("群聊線下：一輪寫好也看要不要整理每位成員的記憶", ()
   assert.match(text.slice(from), /scheduleGroupMemorySummarization\(session\.participantIds/);
 });
 
-test("長期整理的要求：後續結案、平常小事合成一條，原本的規則都在", () => {
+test("長期整理的要求：後續結案、平常小事不單獨寫", () => {
   const text = buildSummaryAppendix("json", "");
-  for (const want of [/後續結案/, /不算在 2 條裡/, /早安、晚安、要語音、一頓普通的飯，禁止單獨寫一條/, /同一天、彼此相關的小事合成一條/, /約定、過敏、身體狀況、不要提的事/, /有填 correct 的那條/]) assert.match(text, want);
+  for (const want of [/- done：那條還在等/, /取消的一定要處理，禁止讓舊的繼續等/, /早安、晚安、要語音、一頓普通的飯，禁止單獨寫一條/, /過敏、身體狀況、不要提的事，各自寫一條/]) assert.match(text, want);
 });
 
 const items = async (id: string, block: "user_now" | "promises" | "self_view") => (await loadCognitionState(id))[block].map(item => item.text);
-test("常駐認知：帶今天日期、角色設定和使用者資料；過了、兌現、取消的移出；她寫的不動", async () => {
+test("常駐認知：帶今天日期、角色設定和使用者資料；約定不歸這次改", async () => {
   const g = group(), since = ago(5);
   const promises: CognitionItem[] = [{ text: "12/24 一起去看燈展", since }, { text: "1/3 一起去還書", since }, { text: "等週末吃賠罪大餐", since }, { text: "一起去爬山", since }, { text: "每年 12/24 一起吃蛋糕", since }, { text: "12/23 一起打掃", since, manual: true }];
   await saveCognitionBlock(g.me, "promises", promises);
@@ -86,7 +86,8 @@ test("常駐認知：帶今天日期、角色設定和使用者資料；過了�
   setModel(() => JSON.stringify({ promises: promises.filter(item => !item.manual).map(item => item.text) }));
   assert.equal((await rewriteCognition(g.me, "林曳", text, "", undefined, undefined, { batch, all: batch })).success, true);
   for (const want of [/今天是 2026-12-26（週六）/, /沉穩，不輕易承諾/, /個性慢熱/, /一兩次的撒嬌、測試、玩梗、角色扮演，禁止拿來推翻/, /別人之間的關係，也禁止寫進去/, /禁止寫「折騰」「挺」加形容詞、「這會兒」「一會兒」「覆盤」/]) assert.match(calls[0], want);
-  assert.deepEqual(await items(g.me, "promises"), ["12/23 一起打掃", "1/3 一起去還書", "每年 12/24 一起吃蛋糕"]);
+  // 約定不再由這次的清單決定：整份照記憶現算，這裡存著的一字不動
+  assert.deepEqual((await items(g.me, "promises")).sort(), promises.map(item => item.text).sort());
 });
 
 test("近況：最多 3 條，超過 3 天沒有後續的不送；又提到的、還沒到的日子、過敏留著；存著的不動", async () => {
@@ -97,14 +98,14 @@ test("近況：最多 3 條，超過 3 天沒有後續的不送；又提到的�
   assert.equal((await items(g.me, "user_now")).length, 6);
 });
 
-test("認知消化：寫今天日期；日子過了、模型沒處理的盼著和便利貼收掉；還沒到、每年的、她寫的不動", () => {
+test("認知消化：寫今天日期；日子過了的不再盼著、便利貼收掉，不替它說成實現了；還沒到、每年的、她寫的不動", () => {
   const mem = (id: string, content: string, metadata = {}) => ({ id, characterId: "c", sourceApp: "chat", type: "long_term", content, importance: 0.5, createdAt: ago(5), updatedAt: ago(5), metadata }) as never;
   const hopes = [mem("h1", "等 12/24 一起看燈展"), mem("h2", "等 1/3 一起還書"), mem("h3", "每年 12/24 一起吃蛋糕"), mem("h4", "等 12/24 一起打掃", { origin: "user_manual" })], pins = [mem("p1", "12/23 要交報告"), mem("p2", "1/5 要考試")];
   const material = { episodes: [], unresolved: [], hopes, pins };
   assert.match(buildDigestPrompt("林曳", material, { today: "2026-12-26" }), /今天是 2026-12-26（週六）/);
   const output = { unresolved: [], hopes: [{ id: "H1", action: "keep", note: "" }], pins: [], worry: [], aspire: [], distill: [], causes: [], insight: "" } as never;
   const plan = planDigest("c", material, output, "r", Date.parse("2026-12-26T14:00:00Z"), { today: "2026-12-26", dayOf: () => "2026-12-21" });
-  assert.deepEqual(plan.updates.map(entry => [entry.id, entry.metadata?.hopeState ?? Boolean(entry.metadata?.pinDone)]), [["h1", "fulfilled"], ["p1", true]]);
+  assert.deepEqual(plan.updates.map(entry => [entry.id, entry.metadata?.hopeState ?? Boolean(entry.metadata?.pinDone)]), [["h1", false], ["p1", true]]);
   assert.equal(daysPassed("12/24 之後不要再提前公司", "2026-12-20", "2026-12-26"), false);
 });
 

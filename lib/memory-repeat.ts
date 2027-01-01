@@ -1,6 +1,7 @@
 // lib/memory-repeat.ts — 整理時模型標了「這條跟舊的那條講的是同一件事」（repeat_of）：核對對不對得上、挑出舊的沒有的細節。
 // 日期、金額、人、否定、取消對不上的不算同一件事，照原本另外存。分不清就當成不同：多一條看得到也刪得掉。純函式，不呼叫模型。
 
+import { normalizeForDedup } from "./memory-scoring";
 import { factsConflict, hasNewFacts, meaningMarks, readNumber, sameFactSet, weekdaysOf } from "./memory-same-thing";
 
 export type RepeatSide = {
@@ -90,6 +91,10 @@ export function repeatClash(fresh: RepeatSide, old: RepeatSide, names: RepeatNam
     const strong = (list: string[]) => (retold ? list.filter(mark => STRONG_MARKS.includes(mark)) : list).join();
     if (strong(marks[0]) !== strong(marks[1])) return true;
     const known = [...new Set([...(a.entities ?? []), ...(b.entities ?? [])])];
+    // 「她送我」和「我送她」：其他字都一樣、兩個人的先後反過來，就分開
+    const order = (text: string) => [...text.replace(/我們/g, " ").matchAll(/我|對方|[你妳您]/g), ...(names.user ? [...text.matchAll(new RegExp(names.user.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "g"))] : [])].sort((x, y) => x.index - y.index).map(hit => hit[0] === "我" ? "C" : "U").filter((who, i, all) => all.indexOf(who) === i).join("");
+    const bare = (text: string) => normalizeForDedup(names.user ? text.split(names.user).join("") : text).replace(/我|對方|[你妳您]/g, "");
+    if (bare(a.content) === bare(b.content) && order(a.content).length > 1 && order(b.content).length > 1 && order(a.content) !== order(b.content)) return true;
     const mine = peopleIn(a.content, known, names), theirs = peopleIn(b.content, known, names);
     if (mine.size && theirs.size) return ![...mine].some(name => theirs.has(name));
     // 一邊只講別人、一邊講的是她：換了人

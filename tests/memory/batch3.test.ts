@@ -68,7 +68,7 @@ test("事件盒：封盒後的新記憶順著接續鏈收進還沒封的接續�
     assert.equal(p3.boxes[0].metadata?.title, "搬家");
 });
 
-test("總結輸出的 same_event 欄位：解析、對到舊記憶；附加要求讓自訂提示詞也有這欄", () => {
+test("總結輸出的 same_event 欄位：解析、對到舊記憶；附加要求讓自訂提示詞也有新的欄位", () => {
     const items = parseSummaryItems('[{"content":"又吵了","same_event":"m2","event":"冷戰"},{"content":"x","same_event":"不知道","event":"y"}]')!;
     assert.deepEqual([items[0].olds, items[0].act], [["M2"], "related"]);
     assert.equal(items[0].eventTitle, "冷戰");
@@ -77,8 +77,8 @@ test("總結輸出的 same_event 欄位：解析、對到舊記憶；附加要�
     const related = [mem(), mem({ content: "上週冷戰" })];
     assert.deepEqual(sameEventMeta(items[0], related), { sameEventAs: related[1].id, eventTitle: "冷戰" });
     assert.deepEqual(sameEventMeta({ ...items[0], olds: ["M9"] }, related), {});
-    assert.ok(buildSummaryAppendix(DEFAULT_SUMMARIZATION_PROMPT, "x").includes("same_event"));
-    assert.ok(buildSummaryAppendix("整理 {{events}}", "x").includes("same_event"));
+    assert.ok(buildSummaryAppendix(DEFAULT_SUMMARIZATION_PROMPT, "x").includes("- act："));
+    assert.ok(buildSummaryAppendix("整理 {{events}}", "x").includes("- act："));
 });
 
 // ── 2. 想起的記憶帶日期，事件盒帶標題 ──

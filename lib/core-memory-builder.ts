@@ -26,7 +26,7 @@ import {
 import { resolveAuxiliaryApiConfig } from "./settings-storage";
 import { simpleLLMCall } from "./api-helpers";
 import { coreCoveredUntil, coreVersionsToPrune, nextCoreVersion, previousCoreText, splitCoreEntries, versionedAutoCores } from "./core-memory-versions";
-import { flushPendingCognition, rewriteCognition } from "./memory-cognition";
+import { flushPendingCognition, replacedBy, rewriteCognition } from "./memory-cognition";
 import { digestRide } from "./memory-digest";
 import { selectForCoreRun } from "./memory-import";
 import { isBox } from "./memory-boxes";
@@ -174,7 +174,7 @@ async function runCoreMemoryPipelineInner(
             id: entry.id,
             timestamp: entry.createdAt,
             content: entry.content,
-            shown: `${contentWithNotes(entry)}${quotes.get(entry.id) ?? ""}`,
+            shown: `${contentWithNotes(entry)}${[replacedBy(entry, allLongTermEntries)].filter(Boolean).map(note => `（${note}）`).join("")}${quotes.get(entry.id) ?? ""}`,
             sourceApp: entry.sourceApp,
             sourceSessionIds: Array.isArray(entry.metadata?.sourceSessionIds)
                 ? entry.metadata.sourceSessionIds.map(String)

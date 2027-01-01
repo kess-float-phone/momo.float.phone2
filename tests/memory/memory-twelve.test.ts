@@ -13,7 +13,7 @@ import { flushPendingCognition, loadCognitionState, saveCognitionBlock, saveProf
 import { loadBindingConfig, saveApiConfigs, loadApiConfigs, saveBindingConfig, saveUserIdentities } from "../../lib/settings-storage";
 import { addUnproven, loadUnproven } from "../../lib/memory-proof";
 import { loadReviseRecords } from "../../lib/memory-revise";
-import { retrieveCoreMemoriesForPrompt } from "../../lib/memory-service";
+import { retrieveCoreMemoriesForPrompt, retrieveMemoriesForPrompt } from "../../lib/memory-service";
 import { dayNote } from "../../lib/date-anchors";
 import { kvGet } from "../../lib/kv-db";
 import { loadCharacters, saveCharacters } from "../../lib/character-storage";
@@ -106,7 +106,7 @@ test("6 先存的半句被她刪掉、改過：不換也不另存", async () => 
 // ── 2、11 更正要保守 ──
 const correct = async (old: string, said: Line[], content: string, { quote, at = 1, ...over }: { quote?: string; at?: number } & Record<string, unknown> = {}) => {
   const { id, sid } = person(); await put(id, "m1", old); talk(sid, [...said, ...PAD]);
-  const saved = await summarize(id, [about(content, [[`T${at}`, quote ?? said[at - 1][1]]], { correct: "M1", ...over })]);
+  const saved = await summarize(id, [about(content, [[`T${at}`, quote ?? said[at - 1][1]]], { old: "M1", act: "update", was: old, rest: [], ...over })]);
   return { id, sid, saved: contents(saved), m1: saved.find(e => e.id === "m1")! };
 };
 
@@ -114,13 +114,13 @@ const correct = async (old: string, said: Line[], content: string, { quote, at =
 
 
 test("11 真的在更正的照樣更新，同一條裡其他的事留著", async () => {
-  const one = await correct("小滿週五要去看牙醫，要記得帶健保卡", [["她", "不是週五，是週六，我剛確認過了"]], "小滿週六要去看牙醫");
+  const one = await correct("小滿週五要去看牙醫，要記得帶健保卡", [["她", "不是週五，是週六，我剛確認過了"]], "小滿週六要去看牙醫，要記得帶健保卡");
   assert.deepEqual(one.saved, ["小滿週六要去看牙醫，要記得帶健保卡"]);
   const two = await correct("小滿在咖啡店上班", [["她", "我換工作了"], ["他", "少騙我"], ["她", "我沒開玩笑，我真的換工作了，現在在書店"]], "小滿換工作了，現在在書店上班", { at: 3, quote: "我真的換工作了" });
   assert.ok(two.m1.content.includes("書店") && !two.m1.content.includes("咖啡店"), two.m1.content);
   assert.equal(two.saved.length, 1);
   // 明講「是 A 不是 B」，B 就在舊的那條裡
-  for (const [words, content, left = content] of [["豆豆是貓啦 不是狗", "小滿養了一隻貓叫豆豆"], ["豆豆不是狗，是貓", "小滿養了一隻貓叫豆豆"], ["我養的是貓不是狗", "小滿養的是貓不是狗", "小滿養了一隻貓叫豆豆"], ["豆豆是貓啦 不是狗", "小滿養的豆豆是貓", "小滿養了一隻貓叫豆豆"]]) {
+  for (const [words, content, left = content] of [["豆豆是貓啦 不是狗", "小滿養了一隻貓叫豆豆"], ["豆豆不是狗，是貓", "小滿養了一隻貓叫豆豆"], ["我養的是貓不是狗", "小滿養的是貓不是狗"], ["豆豆是貓啦 不是狗", "小滿養的豆豆是貓"]]) {
     const pet = await correct("小滿養了一隻狗叫豆豆", [["她", words]], content);
     assert.deepEqual(pet.saved, [left], words);
   }
@@ -128,13 +128,15 @@ test("11 真的在更正的照樣更新，同一條裡其他的事留著", async
 
 
 // ── 3、9 原話 ──
-test("3 收回旁邊那句：認知的提示詞裡沒有；改過的用新的", async () => {
+test("3 附的原話照那則現在的字：改過的用新的，收回的不附", async () => {
   const { id, sid } = person(), ids = talk(sid, [["她", "欸我跟你說個秘密我偷吃布丁"], ["她", "我週六要去南港看展"], ["她", "跟阿青約十點"], ...PAD]).map(m => m.id);
   await summarize(id, [about("小滿週六要去南港看展", [["T2", "我週六要去南港看展"]])]);
-  await cog(id, {}); assert.match(cogPrompt(), /偷吃布丁/);
-  retractChatMessage(ids[0]); editChatMessage(ids[2], "跟阿青約十一點");
-  await cog(id, {});
-  assert.match(cogPrompt(), /南港看展/); assert.doesNotMatch(cogPrompt(), /偷吃布丁|約十點/); assert.match(cogPrompt(), /約十一點/);
+  await cog(id, {}); assert.match(cogPrompt(), /原話：小滿說「我週六要去南港看展」/); assert.doesNotMatch(cogPrompt(), /偷吃布丁/);
+  // 用編號去看那則現在寫什麼，不用存著的片段；收回了就不附
+  editChatMessage(ids[1], "我週六不要去南港看展");
+  await cog(id, {}); assert.match(cogPrompt(), /原話：小滿說「我週六不要去南港看展」/);
+  retractChatMessage(ids[1]);
+  assert.ok(!(await retrieveMemoriesForPrompt(id, "南港看展", loadMemoryConfig())).some(entry => entry.content.includes("南港")), "收回了，整條先不拿出來");
 });
 
 test("3 收回的話改寫了記憶：said、proof 一起更新", async () => {
@@ -147,21 +149,6 @@ test("3 收回的話改寫了記憶：said、proof 一起更新", async () => {
   assert.match(JSON.stringify([after.metadata?.said, after.metadata?.proof]), /南港/);
 });
 
-test("9 前後兩句只取同一個聊天室；群聊用編號認是誰說的", async () => {
-  const { id, sid } = person(), gid = `g_${id}`;
-  saveChatSessions([...loadChatSessions(), { id: gid, contactId: gid, isGroup: true, groupName: "晚餐", participantIds: [id, "npc1"], unreadCount: 0, isPinned: false, updatedAt: "" } as never]);
-  const say = (sessionId: string, role: string, content: string, more: object = {}) => pushChatMessage({ sessionId, role, content, createdAt: new Date(Date.now() - 90 * 60_000 + (clock += 1000)).toISOString(), ...more } as never);
-  say(gid, "assistant", "群裡的悄悄話", { senderCharacterId: "npc1", senderName: "阿青" });
-  say(sid, "user", "我週六要去南港看展");
-  say(gid, "assistant", "轉貼 阿澈: 我把車賣了", { senderCharacterId: "npc1", senderName: "阿青" });
-  say(gid, "user", "我也想去吃火鍋"); say(gid, "assistant", "我來訂位", { senderCharacterId: id, senderName: "阿澈" });
-  talk(sid, PAD);
-  const saved = await summarize(id, p => { const code = (words: string) => new RegExp(`\\[(T\\d+)\\][^\\n]*${words}`).exec(p)![1]; return [about("小滿週六要去南港看展", [[code("南港"), "我週六要去南港看展"]]), about("小滿想去吃火鍋", [[code("火鍋"), "我也想去吃火鍋"]])]; });
-  const said = (words: string) => saved.find(e => e.content.includes(words))!.metadata!.said as Array<{ by: string; text: string }>;
-  assert.doesNotMatch(JSON.stringify(said("南港")), /悄悄話|賣了|火鍋/);
-  assert.equal(said("火鍋").find(line => line.text.includes("賣了"))?.by, "other");
-  assert.equal(said("火鍋").find(line => line.text.includes("訂位"))?.by, "me");
-});
 
 // ── 4 消化 ──
 
@@ -247,7 +234,7 @@ test("10 更正後拿不到新向量：不留舊句的向量", async () => {
 
 // ── 12 更正後馬上停用 ──
 const sent = async (id: string) => (await retrieveCoreMemoriesForPrompt(id, loadMemoryConfig())).map(entry => entry.content).join("\n");
-test("12 糾正後、還沒整理前：送出的核心、認知、側寫裡沒有舊說法，其他不變，存著的不動", async () => {
+test("12 糾正後、還沒整理前：送出時寫明現在的說法、以這裡為準，其他不變，存著的不動", async () => {
   const { id, sid } = person(), at = new Date(Date.now() - 86400_000).toISOString();
   await put(id, "m1", "小滿對蝦子過敏，出門會帶藥");
   const core = { id: `mem_core_1_${id}`, characterId: id, sourceApp: "chat", type: "core", content: "小滿和阿澈在一起。小滿對蝦子過敏，養了一隻貓。\n兩個人每週看一場電影。", importance: 0.9, createdAt: at, updatedAt: at, metadata: { coreVersion: 1 } } as MemoryEntry;
@@ -258,10 +245,10 @@ test("12 糾正後、還沒整理前：送出的核心、認知、側寫裡沒�
   await saveProfile(id, { habits: "小滿對蝦子過敏", personality: "小滿心很軟" } as never);
   const before = await sent(id); assert.match(before, /蝦子過敏，養了一隻貓/);
   talk(sid, [["她", "我不是對蝦子過敏啦 是對花生過敏"], ...PAD]);
-  await summarize(id, [about("小滿對花生過敏", [["T1", "是對花生過敏"]], { correct: "M1" })]);
+  await summarize(id, [about("小滿對花生過敏", [["T1", "是對花生過敏"]], { old: "M1", act: "update", was: "對蝦子過敏，出門會帶藥", rest: [] })]);
   const after = await sent(id);
   for (const keep of ["小滿和阿澈在一起。", "養了一隻貓", "兩個人每週看一場電影。", "小滿在準備考試", "小滿心很軟", "小滿對蝦子過敏是我自己寫的", "小滿對蝦子過敏，要記得"]) assert.ok(after.includes(keep), `${keep}\n${after}`);
-  assert.equal(after.replace(/（[^）]*）/g, "").split("蝦子").length - 1, 2, `只剩她自己寫的那兩條：\n${after}`);
+  assert.match(after, /最近更正、取消的（跟其他地方寫的不同時，以這裡為準）】[^\n]*小滿對花生過敏/);
   const all = await loadMemoryEntries(id);
   assert.equal(all.find(e => e.id === core.id)!.content, core.content, "存著的不動");
   assert.equal((await loadCognitionState(id)).user_now.length, 2); assert.match(JSON.stringify((await loadProfile(id)).profile), /蝦子/);

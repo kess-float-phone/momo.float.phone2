@@ -133,21 +133,21 @@ test("3 重試那條算向量的時候原話被收回、改掉：不寫、不算
   }
 });
 
-test("4 「豆豆是貓啦 不是狗」：每一條說牠是狗的都標成以前的說法，別的狗、熱狗不動", async () => {
+test("4 「豆豆是貓啦 不是狗」：模型指到的每一條都收起來，別的狗、熱狗不動", async () => {
   const { id, sid } = person(), rest = ["小滿養過三隻狗", "豆豆很怕熱，小滿喜歡吃熱狗", "豆豆會跟隔壁的狗打架，小滿很頭痛", "小滿的豆豆不是狗", "毛毛是小滿的狗"];
   await put(id, "m1", "小滿養的豆豆是狗"); await put(id, "m2", "豆豆是小滿的狗，很愛撒嬌"); await put(id, "m3", "小滿養了一隻狗叫豆豆");
   for (const [i, text] of rest.entries()) await put(id, `r${i}`, text);
   talk(sid, [["她", "豆豆是貓啦 不是狗"], ...PAD]);
   let all = await loadMemoryEntriesByType(id, "long_term"); const at = (key: string) => all.find(entry => entry.id === key)!;
   assert.match(note(id, at("m2"), all), /以前的說法/, "還沒整理就有說明");
-  all = await summarize(id, [item("小滿養的豆豆是貓", [["T1", "豆豆是貓啦 不是狗"]], { correct: "M1" })]);
+  all = await summarize(id, [item("小滿養的豆豆是貓", [["T1", "豆豆是貓啦 不是狗"]], { old: [1, 2, 3].map(n => `M${n}`), act: "update", was: ["小滿養的豆豆是狗", "豆豆是小滿的狗", "小滿養了一隻狗叫豆豆"], rest: [] })]);
   assert.ok(all.some(entry => entry.content === "小滿養的豆豆是貓"));
-  for (const key of ["m1", "m2", "m3"]) if (/狗/.test(at(key).content)) assert.match(note(id, at(key), all), /以前的說法/, at(key).content);
+  for (const key of ["m1", "m2", "m3"]) if (/狗/.test(at(key).content)) assert.ok(at(key).metadata?.closedBy, at(key).content);
   assert.equal(all.length, 8, "一條都沒少");
   for (const [i, text] of rest.entries()) { assert.equal(at(`r${i}`).content, text); assert.equal(note(id, at(`r${i}`), all), "", text); }
 });
 
-test("5 改了整理過的訊息：跟口頭更正一樣留 corrections，核心和常駐認知送出時不再講舊的；不多打 API", async () => {
+test("5 改了整理過的訊息：跟口頭更正一樣留 corrections，核心和常駐認知重寫之前先附上新的說法；不多打 API", async () => {
   const { id, sid } = person();
   saveMemoryConfig({ ...loadMemoryConfig(), autoBuildCoreEnabled: false } as never);
   talk(sid, [["她", "我在銀行上班"], ...PAD]);
@@ -161,7 +161,7 @@ test("5 改了整理過的訊息：跟口頭更正一樣留 corrections，核心
   const [entry] = await loadMemoryEntriesByType(id, "long_term"), fixes = entry.metadata?.corrections as Array<{ was: string; saidAt: string; at: string }>;
   assert.equal(entry.content, "小滿在書店上班"); assert.equal(fixes?.at(-1)?.was, "小滿在銀行上班"); assert.ok(Date.parse(fixes.at(-1)!.saidAt) > 0);
   const sent = (await retrieveCoreMemoriesForPrompt(id, loadMemoryConfig())).map(one => one.content).join("\n");
-  assert.doesNotMatch(sent, /銀行/); assert.match(sent, /一隻貓/);
+  assert.match(sent, /最近更正、取消的（跟其他地方寫的不同時，以這裡為準）】[^\n]*小滿在書店上班/); assert.match(sent, /一隻貓/);
   assert.ok((await loadMemoryEntries(id)).some(one => one.type === "core" && one.content.includes("銀行")), "存著的核心不動");
   assert.match(JSON.stringify(loadReviseRecords(id)), /小滿在銀行上班/, "舊的留底");
   // 下次有新記憶、輪到核心時：改過的那條會拿去重寫核心
@@ -170,5 +170,5 @@ test("5 改了整理過的訊息：跟口頭更正一樣留 corrections，核心
   talk(sid, [["她", "我怕打雷"], ...PAD]);
   let corePrompt = ""; setModel(p => { if (kind(p) === "core") corePrompt = p; return kind(p) === "sum" ? JSON.stringify([item("小滿怕打雷", [["T1", "我怕打雷"]])]) : kind(p) === "core" ? "小滿在書店上班，養了一隻貓，怕打雷。" : "[]"; });
   await runSummarizationPipeline(id, "阿澈");
-  assert.match(corePrompt, /書店上班/); assert.doesNotMatch(corePrompt, /銀行/);
+  assert.match(corePrompt, /小滿在書店上班（[^\n]*取代之前記的：「小滿在銀行上班」/);
 });

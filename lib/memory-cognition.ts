@@ -212,8 +212,8 @@ export function cognitionEntriesForPrompt(entries: MemoryEntry[], now = new Date
     const characterId = entries[0]?.characterId ?? memories[0]?.characterId;
     if (!characterId) return [];
     const state = readCognitionState(entries), zone = zoneOf(characterId), today = zonedDateKey(now.toISOString(), zone);
-    const known = new Map(memories.map(entry => [entry.id, entry]));
-    for (const { id } of COGNITION_BLOCKS) if (id !== "promises") state[id] = state[id].filter(item => !outdatedItem(item, known));
+    const known = new Map(memories.map(entry => [entry.id, entry])), wrongNow = correctedTexts(memories);
+    for (const { id } of COGNITION_BLOCKS) if (id !== "promises") state[id] = state[id].filter(item => !outdatedItem(item, known) && (isHers(item) || !wrongNow.has(normalizeForDedup(item.text))));
     state.promises = promisesNow(entries, memories, now, elsewhere);
     state.user_now = state.user_now.filter(item => !isOver("user_now", item, zone, today));
     state.user_now = state.user_now.filter(item => item.manual || !isStale(item.text, latestDay(item.at, item.editedAt ?? item.since, zone), today)).map(item => item.manual ? item : { ...item, text: `${item.text}${agoNote(item.text, item.at, today)}` });
@@ -221,13 +221,13 @@ export function cognitionEntriesForPrompt(entries: MemoryEntry[], now = new Date
     const nowLimit = COGNITION_BLOCKS.find(block => block.id === "user_now")!.limit, room = Math.max(0, nowLimit - state.user_now.filter(isHers).length);
     const recent = new Set(state.user_now.filter(item => !isHers(item) && !safetyItems(item.text, []).length).map((item, i) => ({ item, i, day: [item.last, writtenDay(item, zone)].filter(Boolean).sort().at(-1) ?? "" })).sort((a, b) => b.day.localeCompare(a.day) || a.i - b.i).slice(0, room).map(one => one.item));
     state.user_now = state.user_now.filter(item => isHers(item) || recent.has(item) || safetyItems(item.text, []).length > 0);
-    const fixes = recentFixes(characterId, memories), safe = safetyNow(memories);
+    const fixes = recentFixes(characterId, memories, entries.map(entry => entry.updatedAt).sort()[0] ?? ""), safe = safetyNow(memories);
     // 過敏、不要提的、約定、剛更正的：附當時的原話，記反了他自己看得出來
     const quoted = COGNITION_BLOCKS.flatMap(({ id }) => state[id]).filter(item => !isHers(item) && (item.derived || isSafety(item.text))).flatMap(item => item.from ?? []);
     const notes = quoteNotes([...new Set([...safe.map(entry => entry.id), ...fixes.map(entry => entry.id), ...quoted])].flatMap(id => known.get(id) ?? []).filter(entry => needsQuote(entry, now.getTime())), { user: memoryUserName(characterId), me: loadCharacters().find(character => character.id === characterId)?.name ?? "" }, QUOTE_TOTAL);
     const withQuote = (item: CognitionItem) => `${item.text}${isHers(item) ? "" : (item.from ?? []).map(id => notes.get(id) ?? "").find(Boolean) ?? ""}`;
     const result: MemoryEntry[] = [];
-    if (safe.length) result.push({ ...bareBlock(characterId, SAFETY_BLOCK, memories), content: `【一定要記得】（過敏、身體狀況、不要提的；同一件事寫得不一樣時，照日期比較新的；附了原話的以原話為準）${safe.map(entry => `${memoryEventDateKey(entry, zone).slice(5).replace("-", "/")} ${contentWithNotes(entry, known).replace(/\s*\n\s*/g, " ")}${notes.get(entry.id) ?? ""}`).join("；")}` });
+    if (safe.length) result.push({ ...bareBlock(characterId, SAFETY_BLOCK, memories), content: `${SAFETY_TITLE}（過敏、身體狀況、不要提的；同一件事寫得不一樣時，照日期比較新的；附了原話的以原話為準）${safe.map(entry => `${memoryEventDateKey(entry, zone).slice(5).replace("-", "/")} ${contentWithNotes(entry, known).replace(/\s*\n\s*/g, " ")}${notes.get(entry.id) ?? ""}`).join("；")}` });
     for (const block of COGNITION_BLOCKS) {
         const items = state[block.id];
         if (items.length === 0) continue;
@@ -244,6 +244,7 @@ export function cognitionEntriesForPrompt(entries: MemoryEntry[], now = new Date
     return result;
 }
 
+export const SAFETY_TITLE = "【一定要記得】";
 export const FIXES_BLOCK = "fixes", SAFETY_BLOCK = "safety";
 const bareBlock = (characterId: string, block: string, memories: readonly MemoryEntry[]): MemoryEntry => {
     const at = memories.reduce((max, entry) => entry.updatedAt > max ? entry.updatedAt : max, "") || new Date(0).toISOString();
@@ -256,8 +257,9 @@ const revisedAt = (entry: MemoryEntry): string => {
     return [typeof last === "string" ? last : "", state?.is && state.is !== "open" && (state.by || state.is !== "done") && typeof state.at === "string" ? state.at : ""].sort().at(-1)!;
 };
 /** 核心和清單寫完之後才更正、取消的：那幾份還照舊的寫，重寫之前先附上新的說法 */
-function recentFixes(characterId: string, memories: readonly MemoryEntry[]): MemoryEntry[] {
-    const writtenAt = getLastCoreSummarizedTimestamp(characterId);
+function recentFixes(characterId: string, memories: readonly MemoryEntry[], storedAt: string): MemoryEntry[] {
+    // 沒記到什麼時候重寫的（匯入的、以前存的）：照核心和清單存著的時間
+    const writtenAt = getLastCoreSummarizedTimestamp(characterId) || storedAt;
     if (!writtenAt) return [];
     const by = new Map(memories.map(entry => [entry.id, entry])), out = new Set<MemoryEntry>();
     for (const entry of memories) {
@@ -268,6 +270,12 @@ function recentFixes(characterId: string, memories: readonly MemoryEntry[]): Mem
         if (!isClosed(now)) out.add(now);
     }
     return [...out].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt) || a.id.localeCompare(b.id)).slice(0, RECENT_FIXES);
+}
+/** 已經更正掉的那幾句原文（現在還有別條這樣寫的不算）：一字不差又寫回來的不收、不送 */
+function correctedTexts(memories: readonly MemoryEntry[]): Set<string> {
+    const wrong = new Set(memories.flatMap(entry => [entry.metadata?.correctedFrom, ...(Array.isArray(entry.metadata?.corrections) ? (entry.metadata.corrections as Array<{ was?: unknown }>).map(one => one.was) : [])]).filter((text): text is string => typeof text === "string").map(normalizeForDedup));
+    for (const entry of memories) wrong.delete(normalizeForDedup(currentContent(entry)));
+    return wrong;
 }
 /** 根據的記憶裡有改掉、取消、拆開的，又是改之前寫的：不送，等下次整理重寫。她寫的照送；過敏、不要提的另外直接從記憶列 */
 function outdatedItem(item: CognitionItem, known: ReadonlyMap<string, MemoryEntry>): boolean {
@@ -624,13 +632,15 @@ export function acceptsInsight(block: CognitionBlockId, text: string, sources: r
     // 這一區已經有照同樣那幾條寫的：就是同一件事，不再寫一次
     const ids = new Set(sources.map(entry => entry.id));
     if (state[block]?.some(item => item.from?.length && ids.size && [...ids].every(id => item.from!.includes(id)))) return false;
+    // 那幾條改掉之前的說法，一字不差又寫回來的不收
+    if (sources.some(entry => typeof entry.metadata?.correctedFrom === "string" && sameLine(entry.metadata.correctedFrom, text, user))) return false;
     return block !== "promises" && sources.some(usableSource) && !Object.values(state).flat().some(item => sameLine(item.text, text, user) || isUndone(text, [item]));
 }
 
 /** 附在材料裡的原話，全部加起來最多幾個字：一次補很多時，提示詞才不會變成好幾倍長 */
 const SOURCE_QUOTE_TOTAL = 4000;
 /** 這條取代了哪幾句舊的說法：清單要一起改 */
-function replacedBy(entry: MemoryEntry, all: readonly MemoryEntry[]): string {
+export function replacedBy(entry: MemoryEntry, all: readonly MemoryEntry[]): string {
     const last = Array.isArray(entry.metadata?.corrections) ? (entry.metadata.corrections as Array<{ was?: unknown }>).at(-1)?.was : undefined;
     const olds = [...(typeof last === "string" && last !== currentContent(entry) ? [last] : []), ...all.filter(other => (other.metadata?.state as MemoryState | undefined)?.by === entry.id).map(other => currentContent(other))];
     return olds.length ? `取代之前記的：${olds.slice(0, 3).map(text => `「${clipItem(text, 80)}」`).join("、")}` : "";
@@ -787,7 +797,7 @@ export async function rewriteCognition(
         const left = scrubRetracted(item.text, befores, support);
         return left.removed.length === 0 ? [item] : left.text ? [{ ...item, text: left.text }] : [];
     });
-    const writes: Placed[] = [];
+    const writes: Placed[] = [], wrongNow = correctedTexts(materials?.all ?? []);
     for (const { id, limit } of COGNITION_BLOCKS) {
         const source = blockEntries.find(entry => entry.metadata?.block === id);
         // 以前模型把（手動）抄進句子裡存成的另一條：跟她那條一字不差的拿掉，先留底
@@ -798,7 +808,7 @@ export async function rewriteCognition(
             const removed = isHers(item) ? [] : scrubRetracted(item.text, befores, support).removed;
             if (removed.length) records.push(buildScrubRecord(source, removed.join("，"), { kind: "cognition", block: id, ...(item.since ? { since: item.since } : {}), ...(item.seen ? { seen: item.seen } : {}) }, befores, now, records.length));
         }
-        const given = id === "promises" ? undefined : parsed[id]?.filter(text => !isUndone(text, latest[id]) && !past.some(item => sameLine(item.text, text, user)));
+        const given = id === "promises" ? undefined : parsed[id]?.filter(text => !wrongNow.has(normalizeForDedup(text)) && !isUndone(text, latest[id]) && !past.some(item => sameLine(item.text, text, user)));
         // 約定不在這裡寫；模型沒給這一塊、給的全都讀不出來：維持原樣，不當成清空
         if (!given || (malformed(id) > 0 && given.length === 0)) { writes.push({ block: id, items: scrub(latest[id]) }); continue; }
         const plain = latest[id].filter(item => !isHers(item)), key = (item: CognitionItem) => normalizeForDedup(item.text);

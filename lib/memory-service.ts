@@ -26,6 +26,7 @@ import { currentUserBurst, entityGuaranteeCap, extractEntitySignals, lookupEntit
 import { analyzeContinuation, continuationFloor, getBoxLightIndex, lookupBoxCandidates } from "./memory-event-continuation";
 import { scheduleLinkBackfill } from "./memory-link-backfill";
 import { selectActiveCoreEntries } from "./core-memory-versions";
+import { safetyNow } from "./memory-safety";
 import { SAFETY_BLOCK, cognitionEntriesForPrompt } from "./memory-cognition";
 import { needsQuote, quoteNotes, withoutQuotes } from "./memory-said";
 import { memoryUserName } from "./memory-people";
@@ -149,7 +150,9 @@ async function pickMemories(
     scheduleLinkBackfill(characterId, known, { reload: () => loadMemoryEntriesByType(characterId, "long_term") });
     // 核心那邊擠不下的便利貼，照一般記憶想起
     const shown = shownPins(loaded, options?.asOf ?? now, config.coreMemoryTokenBudget);
-    const allLongTerm = loaded.filter(entry => !shown.has(entry.id));
+    // 過敏、不要提的每次都在核心那邊列了，這裡不再寫一次
+    const listed = new Set(options?.asOf === undefined ? safetyNow(known).map(entry => entry.id) : []);
+    const allLongTerm = loaded.filter(entry => !shown.has(entry.id) && !listed.has(entry.id));
     // 事件盒：整合過的盒代表整盒參與排序，被想起時再展開盒裡最相關的幾條
     const longTermEntries = recallPool(allLongTerm);
     if (longTermEntries.length === 0) return [];

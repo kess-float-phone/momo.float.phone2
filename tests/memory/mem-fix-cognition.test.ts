@@ -12,21 +12,21 @@ import { mount, tick } from "./helpers/mini-mount";
 import * as types from "../../lib/memory-types";
 
 const rewrite = async (id: string, output: unknown, memories = "- 我在陽台澆花", name = "阿澈") => { setModel(() => JSON.stringify(output)); return rewriteCognition(id, name, memories); };
-const texts = async (id: string, block: "promises" | "user_likes" | "user_now" | "impression") => (await loadCognitionState(id))[block].map(item => item.text);
+const texts = async (id: string, block: "promises" | "relationship" | "user_likes" | "user_now" | "impression") => (await loadCognitionState(id))[block].map(item => item.text);
 
 
 test("格式錯的不當成清空；明確給空陣列才清", async () => {
     const { id } = newChar();
-    await saveCognitionBlock(id, "promises", [{ text: "一起登山" }, { text: "一起看展" }]);
+    await saveCognitionBlock(id, "relationship", [{ text: "一起登山" }, { text: "一起看展" }]);
     for (const bad of [[{}], [""], [null], [{ note: "看不懂" }]]) {
-        await rewrite(id, { promises: bad });
-        assert.deepEqual(await texts(id, "promises"), ["一起登山", "一起看展"], JSON.stringify(bad));
+        await rewrite(id, { relationship: bad });
+        assert.deepEqual(await texts(id, "relationship"), ["一起登山", "一起看展"], JSON.stringify(bad));
     }
     // 只壞一條：讀得出來的照用，原本的都留
-    await rewrite(id, { promises: [{ text: "一起種薄荷", from: ["N1"] }, {}] }, "- 她說週末來一起種薄荷");
-    assert.deepEqual(await texts(id, "promises"), ["一起種薄荷", "一起登山", "一起看展"]);
-    await rewrite(id, { promises: [] });
-    assert.deepEqual(await texts(id, "promises"), []);
+    await rewrite(id, { relationship: [{ text: "一起種薄荷", from: ["N1"] }, {}] }, "- 她說週末來一起種薄荷");
+    assert.deepEqual(await texts(id, "relationship"), ["一起種薄荷", "一起登山", "一起看展"]);
+    await rewrite(id, { relationship: [] });
+    assert.deepEqual(await texts(id, "relationship"), []);
 });
 
 

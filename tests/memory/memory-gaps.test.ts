@@ -33,16 +33,18 @@ const cog = async (id: string, output: object) => {
 };
 const sent = async (id: string) => cognitionEntriesForPrompt(await loadMemoryEntriesByType(id, "cognition")).map(entry => entry.content).join("\n");
 
-test("6、14 別的 App 的紀錄：寫明是他說的、只講他的，不算她的根據；她的照算", () => {
+test("6、14 別的 App 的紀錄：整段寫的分不出誰說的，不算她親口說的", () => {
   const check = (sourceApp: string, content: string, _claim: string, quote: string, detail?: string) => checkFacts([{ howKnown: "user", proof: [{ code: "T1", quote }] } as never],
-    [{ id: "e", sourceApp, ...(detail ? { sourceDetail: detail } : {}), content, timestamp: ago(0) }] as never, "小滿")[0].reason === "";
+    [{ id: "e", sourceApp, ...(detail ? { sourceDetail: detail } : {}), content, timestamp: ago(0) }] as never, "小滿")[0].proof.some(ref => ref.hers);
   const like = "小滿最喜歡抹茶拿鐵";
   for (const [app, content, detail] of [["interview_magazine", "[訪談 1/1] 主持人問起飲料，阿澈說：「我最喜歡抹茶拿鐵」。"], ["chat", "[事件 1/1] 兩人到了咖啡店。阿澈坦言，最喜歡抹茶拿鐵。", "chat_offline"], ["checkphone", "[查手機] 阿澈：我最喜歡抹茶拿鐵"]] as string[][])
     assert.equal(check(app, content, like, "最喜歡抹茶拿鐵", detail), false, content);
   for (const [content, claim, quote] of [
     ["[事件 1/1] 小滿和阿澈到了咖啡店，小滿說她最喜歡抹茶拿鐵。", like, "最喜歡抹茶拿鐵"], ["[事件 1/1] 阿澈陪小滿去看海，傍晚才回家。", "小滿傍晚才回家", "傍晚才回家"],
     ["[事件 1/1] 小滿說想去看海，阿澈答應了，週六出發。", "小滿週六出發去看海", "週六出發"], ["[事件 1/1] 阿澈和小滿一起去看海，撿了貝殼。", "小滿去看海撿了貝殼", "撿了貝殼"],
-  ]) assert.equal(check("chat", content, claim, quote, "chat_offline"), true, content);
+  ]) assert.equal(check("chat", content, claim, quote, "chat_offline"), false, content);
+  // 整段寫的看不出誰說的：照存，但不標成她親口說的
+  assert.equal(checkFacts([{ howKnown: "user", proof: [{ code: "T1", quote: "傍晚才回家" }] } as never], [{ id: "e", sourceApp: "chat", sourceDetail: "chat_offline", content: "[事件 1/1] 阿澈陪小滿去看海，傍晚才回家。", timestamp: ago(0) }] as never, "小滿")[0].reason, "");
 });
 
 test("14 小紅書：角色自己寫的不算她的話", () => {

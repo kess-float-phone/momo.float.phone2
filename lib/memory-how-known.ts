@@ -52,10 +52,11 @@ export function contentWithNotes(entry: MemoryEntry, /** 這個角色全部的�
 /** 附在整理提示詞的欄位說明 */
 export const howKnownField = (user: string): string => `- source：這條是怎麼知道的，只能選一個：self（我親身經歷、親眼看到）、user（${user}親口說的自己的事）、other（別人說的，或${user}轉述別人的話）、guess（我自己猜的，沒有人說過）、joke（開玩笑、說反話、假設）、story（故事、扮演或夢）。猜的禁止寫成確定的事；玩笑、反話禁止寫成真的想法`;
 
-/** 模型說是她親口說的、卻沒有一則是她講的：群聊裡算別人說的，他自己說的算親身經歷，一則都對不上就不標 */
+/** 模型說是她親口說的、卻沒有一則是她講的，或模型沒寫：照那幾則是誰說的。群聊裡算別人說的，他自己說的算親身經歷，一則都對不上就不標 */
 export function settleHowKnown({ said, proof, from }: { said?: string; proof: ReadonlyArray<{ hers: boolean }>; from: ReadonlyArray<{ byUser?: boolean; sourceDetail?: string }> }): HowKnown | undefined {
-    if (!isHowKnown(said)) return proof.some(ref => ref.hers) ? "user" : undefined;
-    if (said !== "user" || proof.some(ref => ref.hers) || from.some(line => line.byUser)) return said;
+    if (isHowKnown(said) && said !== "user") return said;
+    if (proof.some(ref => ref.hers)) return "user";
+    if (from.some(line => line.byUser)) return said as HowKnown | undefined;
     return !from.length ? undefined : from.some(line => line.sourceDetail === "group") ? "other" : "self";
 }
 

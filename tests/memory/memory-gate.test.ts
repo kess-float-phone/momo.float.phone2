@@ -64,7 +64,7 @@ test("g：糾正後只留正確的，舊格式送給模型也只給正確的；�
   await put(id, "m1", "小滿週五下班後要去北港", { createdAt: at(2) });
   await saveCognitionBlock(id, "user_now", [{ text: "小滿週五下班後要去北港", since: at(2), seen: 1 }]);
   talk(sid, [["她", "我記錯了 是週六要去南港 不是週五去北港"], ...PAD]);
-  setModel(p => kind(p) === "sum" ? JSON.stringify([{ content: "小滿週六要去南港", importance: 3, about_user: true, proof: [["T1", "是週六要去南港"]], correct: "M1" }]) : "[]");
+  setModel(p => kind(p) === "sum" ? JSON.stringify([{ content: "小滿週六要去南港", importance: 3, about_user: true, proof: [["T1", "是週六要去南港"]], old: "M1", act: "update", was: "週五下班後要去北港", rest: [] }]) : "[]");
   assert.equal((await runSummarizationPipeline(id, "阿澈")).success, true);
   const fixed = (await loadMemoryEntriesByType(id, "long_term")).find(e => e.id === "m1")!;
   assert.equal(fixed.content, "小滿週六要去南港");
@@ -101,16 +101,16 @@ test("h：同一批聊天重跑兩次，條數、印證次數、認知次數都�
 
 test("i：認知只存成功一部分，不算全部好了；下次只補沒存到的，不重打 API", async () => {
   const { id } = named(); await put(id, "m1", "小滿說她一直很喜歡奶茶"); await put(id, "m2", "小滿和我約好週六去看海");
-  idbFaults.op = (action, row) => { if (action === "put" && row?.id === `mem_cog_${id}_promises`) throw new Error("壞了"); };
-  await cog(id, { user_likes: [N("小滿喜歡奶茶")], promises: [N("小滿和我約好週六去看海", "N2")] }).catch(() => undefined);
+  idbFaults.op = (action, row) => { if (action === "put" && row?.id === `mem_cog_${id}_relationship`) throw new Error("壞了"); };
+  await cog(id, { user_likes: [N("小滿喜歡奶茶")], relationship: [N("小滿和我約好週六去看海", "N2")] }).catch(() => undefined);
   idbFaults.op = undefined;
   let state = await loadCognitionState(id);
-  assert.deepEqual([texts(state.user_likes), texts(state.promises)], [["小滿喜歡奶茶"], []]);
+  assert.deepEqual([texts(state.user_likes), texts(state.relationship)], [["小滿喜歡奶茶"], []]);
   const { flushPendingCognition } = await import("../../lib/memory-cognition");
   setModel(() => "[]");
   await (flushPendingCognition as (id: string) => Promise<unknown>)(id);
   state = await loadCognitionState(id);
-  assert.deepEqual([texts(state.user_likes), texts(state.promises)], [["小滿喜歡奶茶"], ["小滿和我約好週六去看海"]]);
+  assert.deepEqual([texts(state.user_likes), texts(state.relationship)], [["小滿喜歡奶茶"], ["小滿和我約好週六去看海"]]);
   assert.equal(calls.length, 0);
 });
 

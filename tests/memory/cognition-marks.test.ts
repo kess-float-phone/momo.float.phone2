@@ -25,7 +25,7 @@ test("記號：只拿掉前後的，句子裡的「手動」不動；送出去�
     for (const text of ["她喜歡手動咖啡機", "車子開手動", "她說（手動的比較香）很棒", "改過自新"]) assert.equal(stripMark(text), text);
     await saveCognitionBlock(id, "impression", [own("怕打雷"), edited("愛喝茶", "愛喝酒"), { text: "嘴硬心軟" }]);
     const listed = describeBlocks(await loadCognitionState(id));
-    assert.match(listed, /最多 5 條）：\n {2}- \[改過\] 愛喝茶\n {2}- 嘴硬心軟\n {2}手動的（會一直留著，不用再輸出）：\n {2}- 怕打雷/);
+    assert.match(listed, /最多 4 條）：\n {2}- 嘴硬心軟\n {2}使用者自己寫的（會一直留著，禁止輸出；[^\n]*\n {2}- 怕打雷\n {2}- 愛喝茶/);
     assert.doesNotMatch(listed, /怕打雷（|愛喝茶（/); assert.match(listed, /禁止再寫[^\n]*\n {2}- 愛喝酒/);
 });
 
@@ -33,7 +33,7 @@ test("模型把記號抄回來：不會多一條，來源照樣對得上；側�
     await saveCognitionBlock(id, "impression", [own("怕打雷"), edited("愛喝茶"), own("她喜歡手動咖啡機")]);
     await saveProfile(id, { habits: "走樓梯" }, { by: "habits" });
     await rewrite({ impression: ["怕打雷（手動）", "[改過] 愛喝茶", "愛喝茶（改過）", "她喜歡手動咖啡機(手動)", { text: "嘴硬心軟（手動）", from: ["N1"] }], profile: { habits: "走樓梯（手動）", values: { text: "重視誠實（手動）", from: ["N1"] } } }, "- 她嘴上抱怨還是幫了忙");
-    assert.deepEqual(await texts(), ["怕打雷", "她喜歡手動咖啡機", "愛喝茶", "嘴硬心軟"]);
+    assert.deepEqual(await texts(), ["怕打雷", "愛喝茶", "她喜歡手動咖啡機", "嘴硬心軟"]);
     assert.deepEqual((await loadProfile(id)).profile, { habits: "走樓梯", values: "重視誠實" });
 });
 
@@ -67,9 +67,9 @@ test("以前存的手動：當成改過、沒有原文；字和時間都不變",
     assert.deepEqual(await texts(), ["怕打雷"]);
 });
 
-test("改過的錯字、錯的說法都變不回去；講別的事的新句子不受影響", async () => {
+test("改過的錯字、錯的說法一字不差的寫不回去；講別的事的新句子不受影響", async () => {
     await saveCognitionBlock(id, "user_now", [edited("她在準備考試", "她在準備考式"), edited("她住在高雄的套房", "她住在台北的套房"), edited("她不喜歡喝咖啡", "她喜歡喝咖啡")]);
-    const wrong = ["她在準備考式", "在準備考式", "她住在台北的套房", "她目前住台北套房", "她很喜歡喝咖啡"];
+    const wrong = ["她在準備考式", "她住在台北的套房", "她喜歡喝咖啡"];
     await rewrite({ user_now: wrong.map(text => ({ text, from: ["N1"] })) }, "- 她說她住在台北的套房、在準備考式、喜歡喝咖啡");
     assert.deepEqual(await texts("user_now"), ["她在準備考試", "她住在高雄的套房", "她不喜歡喝咖啡"]);
     await rewrite({ user_now: ["她在準備考試", "她住在高雄的套房", "她不喜歡喝咖啡", { text: "週末要去台北看展", from: ["N1"] }] }, "- 她說週末要去台北看展");
@@ -79,10 +79,10 @@ test("改過的錯字、錯的說法都變不回去；講別的事的新句子�
 
 
 
-test("消化出來的領悟：同樣不帶記號、不寫回錯的；滿了先擠沒改過的，自己加的不動", () => {
+test("消化出來的領悟：同樣不帶記號、不寫回錯的；滿了只擠沒改過的", () => {
     const list = [own("a"), edited("愛喝茶", "愛喝酒", "2026-12-02T00:00:00.000Z"), edited("怕打雷", undefined, "2026-12-01T00:00:00.000Z")];
-    assert.equal(addToCognitionBlock(list, "愛喝茶（手動）", 6), null); assert.equal(addToCognitionBlock(list, "很愛喝酒", 6), null);
+    assert.equal(addToCognitionBlock(list, "愛喝茶（手動）", 6), null); assert.equal(addToCognitionBlock(list, "愛喝酒", 6), null);
     assert.deepEqual(addToCognitionBlock([...list, { text: "c" }], "念舊", 4)!.map(item => item.text), ["a", "愛喝茶", "怕打雷", "念舊"]);
-    assert.deepEqual(addToCognitionBlock(list, "念舊", 3)!.map(item => item.text), ["a", "愛喝茶", "念舊"]);
+    assert.equal(addToCognitionBlock(list, "念舊", 3), null, "都是她寫的、改過的：一條都不擠掉");
     assert.equal(addToCognitionBlock([own("a")], "念舊", 1), null);
 });

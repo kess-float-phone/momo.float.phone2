@@ -199,6 +199,7 @@ export function buildSummaryAppendix(promptTemplate: string, relatedText: string
   - cancelled：那條還在等、約好、打算做的事，這次寫明取消、不做了
   - related：同一件事的另一段經過，兩條都要留；另外在 event 寫這件事的名稱（12 字內）
   update、done、cancelled 的 content 會換掉舊的那條，要寫完整、單獨看得懂：現在是怎樣、哪一天、結果如何，禁止留著錯的說法。同一件事約了好幾次的，只填這次講到的那一次。只是又提到、還沒真的做的，禁止當成做完；取消的一定要處理，禁止讓舊的繼續等
+- was：有填 old 就要寫。從那條舊記憶照抄一小段（4 到 20 字），用來核對代號，禁止改字；old 有好幾條就照順序寫成 ["…","…"]
 - rest：act 是 update、done、cancelled 時一定要寫。舊的那條裡如果還寫了別的事（另一種過敏、不要提的事、別件約定），那些沒有變，一件一句照原意寫成 [{"content":"…","open":false}]，open 是還在等的約定才填 true；這次變了的那件禁止寫進 rest。沒有別的事就填 []
 - open：content 裡還有沒做完、還在等的約定或打算，填 true；都沒有填 false
 - keep：content 裡有過敏、不能吃喝的、身體狀況，或${context.userName ?? "使用者"}說過不要再提的事，填 true；沒有填 false`);
@@ -217,7 +218,16 @@ export function sameEventMeta(item: SummaryItem, related: MemoryEntry[], batchId
     const target = item.oldNew ? undefined : oldOf(item, related)[0], id = item.oldNew ? batchIds?.get(item.oldNew - 1) : target && !isBox(target) && !isPromiseEntry(target) ? target.id : undefined;
     return id ? { sameEventAs: id, ...(item.eventTitle ? { eventTitle: item.eventTitle } : {}) } : {};
 }
-const oldOf = (item: SummaryItem, related: readonly MemoryEntry[]): MemoryEntry[] => (item.olds ?? []).flatMap(code => related[Number(code.slice(1)) - 1] ?? []);
+const oldOf = (item: SummaryItem, related: readonly MemoryEntry[]): MemoryEntry[] => {
+    const named = (item.olds ?? []).flatMap(code => related[Number(code.slice(1)) - 1] ?? []);
+    // 代號寫錯、抄的那段是真的：照抄的那段去找，剛好只有一條才算
+    return (item.was ?? []).reduce((list, was) => {
+        if (list.some(entry => copiedFrom(entry, was))) return list;
+        const real = related.filter(entry => copiedFrom(entry, was));
+        return real.length === 1 ? [...list.filter(entry => (item.was ?? []).some(other => copiedFrom(entry, other))), real[0]] : list;
+    }, named);
+};
+const copiedFrom = (entry: MemoryEntry, was: string): boolean => { const text = normalizeForDedup(was); return text.length >= 2 && normalizeForDedup(currentContent(entry)).includes(text); };
 
 type ChunkResult =
     /** unread：有幾條讀不出內容，其他的已經存好 */
@@ -231,7 +241,7 @@ function wouldLose(old: MemoryEntry, next: string): boolean {
     return items.some(item => !loose(next).includes(loose(item))) || (saysNotToMention(said) && !/提|聊|講到|說到/.test(next));
 }
 
-/** 兩條有沒有講到同一樣東西（人名不算）。一樣都沒有：代號可能指錯，舊的那條不蓋掉、不收起來，只在後面接新的說法 */
+/** 模型沒附舊記憶原文時的備援：兩條有沒有講到同一樣東西（人名不算）。一樣都沒有：代號可能指錯，舊的那條不蓋掉、不收起來，只在後面接新的說法 */
 function aboutSame(old: string, next: string, people: readonly string[]): boolean {
     const bare = (text: string) => canon(people.reduce((out, name) => out.split(name).join("，"), text).replace(/[我你妳您她他它]們?|[說把]/g, "，"));
     return sharesMatter(bare(old), bare(next));
@@ -429,8 +439,8 @@ async function summarizeChunk(
         const lines = retryLinesOf(retries, codes), known = { ...(old.entry.metadata ?? {}) };
         delete known.proof;
         const found = (parsedItems ?? []).filter(item => item.retry === code).flatMap((item): MemoryEntry[] => {
-            const { proof } = checkFacts([{ ...item, howKnown: item.howKnown ?? "user", proof: item.proof?.filter(ref => codes.includes(ref.code)).map(ref => ({ ...ref, code: `T${codes.indexOf(ref.code) + 1}` })) }], lines, context.userName)[0];
-            return proof.some(ref => ref.hers) ? [{ ...old.entry, content: item.content, importance: item.importance, ...(item.category ? { category: item.category } : {}), metadata: { ...known, ...(item.keep ? { keep: true } : {}), proof: proof.map(({ id, quote }) => ({ id, quote })), sourceMessageIds: Array.from(new Set([...sourceIds(old.entry), ...proof.map(ref => ref.id)])) } }] : [];
+            const { proof, reason } = checkFacts([{ ...item, howKnown: item.howKnown ?? "user", proof: item.proof?.filter(ref => codes.includes(ref.code)).map(ref => ({ ...ref, code: `T${codes.indexOf(ref.code) + 1}` })) }], lines, context.userName)[0];
+            return proof.length && !reason ? [{ ...old.entry, content: item.content, importance: item.importance, ...(item.category ? { category: item.category } : {}), metadata: { ...known, ...(item.keep ? { keep: true } : {}), proof: proof.map(({ id, quote }) => ({ id, quote })), sourceMessageIds: Array.from(new Set([...sourceIds(old.entry), ...proof.map(ref => ref.id)])) } }] : [];
         });
         // 重寫還是對不上，可是講的是過敏、不要提的：照上次寫的先存，標「不太確定」
         const entries = found.length || !isSafety(old.entry.content, old.entry.metadata?.keep === true) ? found : [{ ...old.entry, metadata: { ...known, howKnown: "unsure", keep: true } }];
@@ -467,14 +477,6 @@ async function summarizeChunk(
             .filter((sessionId): sessionId is string => Boolean(sessionId)),
     ));
 
-    // 群聊話題去重只看這批的時間範圍，而且這批要真的有群聊素材（群聊或群聊線下）
-    const topicBatch = {
-        earliest,
-        latest,
-        groupSessionIds: Array.from(new Set(chunk
-            .map(entry => entry.groupSessionId)
-            .filter((id): id is string => Boolean(id)))),
-    };
     // 先算好每條的向量，全部準備完才寫入，避免寫到一半。
     const now = new Date().toISOString();
     const batchId = `mem_batch_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
@@ -627,7 +629,9 @@ async function summarizeChunk(
         // 玩笑、猜的、故事裡的改不動舊記憶；要改一定要有原話
         const firm = proofOf(index).length > 0 && !inStory.has(index) && !["joke", "guess", "story", "other", "unsure"].includes(item.howKnown ?? "");
         if (firm && (item.act === "update" || item.act === "done" || item.act === "cancelled")) {
-            const others = item.rest ?? [], lossy = (entry: MemoryEntry) => (!item.rest && wouldLose(entry, item.content)) || !aboutSame(currentContent(entry), item.content, people);
+            /** 代號指對了：抄的那段真的在那條裡；沒抄的看兩條有沒有講到同一樣東西 */
+            const pointed = (entry: MemoryEntry) => item.was?.length ? item.was.some(was => copiedFrom(entry, was)) : aboutSame(currentContent(entry), item.content, people);
+            const others = item.rest ?? [], lossy = (entry: MemoryEntry) => (!item.rest && wouldLose(entry, item.content)) || !pointed(entry);
             // 整條都是這件事的才換成新的；還寫了別件事的，下面分開處理
             const target = others.length ? undefined : olds.find(entry => !isUserMemory(entry) && !replaced.has(entry.id) && !lossy(entry));
             const content = item.content;
@@ -696,7 +700,7 @@ async function summarizeChunk(
             if (target) { settle(target.id); continue; }
             if (rest.length) {
                 // 指到的那條跟這件事沒有一樣的東西：不收進同一個事件
-                const entry = buildNew(index, rest.some(old => aboutSame(currentContent(old), content, people)) ? item : { ...item, act: undefined }, await vectorOf(content));
+                const entry = buildNew(index, rest.some(pointed) ? item : { ...item, act: undefined }, await vectorOf(content));
                 batchIds.set(index, entry.id);
                 toSave.push(entry);
                 settle(entry.id);

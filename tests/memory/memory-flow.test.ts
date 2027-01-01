@@ -32,7 +32,7 @@ test("134 引用回覆：短期和整理都看得出「好」在回哪一句；�
   say(sid, "user", "好", { mediaType: "quote", mediaData: { quoteMessageId: first.id, quotePreview: first.content, quoteRole: "assistant" } });
   assert.match(lines(id).at(-1)!, /小晴: （回覆阿澈說的「明天要去北站接你嗎？」）好$/);
   const events = loadNativeTimeline(id, { userName: "小晴" });
-  const item = (content: string, quote: string) => ({ content, importance: 0.5, tags: [], aboutUser: true, proof: [{ code: "T3", quote }] }) as never;
+  const item = (content: string, quote: string) => ({ content, importance: 0.5, tags: [], aboutUser: true, howKnown: "user", proof: [{ code: "T3", quote }] }) as never;
   assert.equal(checkFacts([item("小晴答應明天讓我去北站接她", "好")], events, "小晴")[0].reason, "");
   assert.notEqual(checkFacts([item("小晴說明天要去北站", "明天要去北站接你嗎")], events, "小晴")[0].reason, "", "引用框裡是他說的");
   retractChatMessage(first.id);

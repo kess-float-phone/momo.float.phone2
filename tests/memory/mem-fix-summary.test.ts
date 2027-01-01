@@ -50,14 +50,16 @@ for (const [name, edit] of [["編輯", chat.editChatMessage], ["其他地方更�
   });
 }
 
-test("等摘要時收回其中一則：只來自別則的照存，混在一起的只留沒收回的那句", async () => {
+test("等摘要時收回其中一則：混在一起的不存，沒收回的那幾則下次再讀", async () => {
   const x = prepare(["我今天去花店買了一束向日葵", "早安", MOVED, "晚點說"]);
   setModel(() => { chat.retractChatMessage(x.ms[2].id); return reply({ content: `我今天去花店買了一束向日葵。${MOVED}` }); });
   await x.run();
   const saved = await x.load();
-  assert.equal(saved.length, 1);
-  assert.match(saved[0], /向日葵/);
-  assert.doesNotMatch(saved[0], /青草街/);
+  assert.equal(saved.length, 0, "程式不切句：混著收回的那條不存");
+  for (let i = 0; i < 4; i += 1) chat.pushChatMessage({ sessionId: x.sid, role: "assistant", content: `後來聊了第${i}件事`, createdAt: x.at(10 + i) });
+  let again = ""; setModel(prompt => { again = prompt; return "[]"; });
+  await x.run();
+  assert.match(again, /向日葵/); assert.doesNotMatch(again, /青草街/);
 });
 
 test("同一瞬間的訊息分成兩批、後一批失敗：剩下的還算沒整理，下次讀得到、讀完就清掉", async () => {

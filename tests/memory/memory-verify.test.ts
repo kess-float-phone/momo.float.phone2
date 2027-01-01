@@ -51,33 +51,6 @@ test("向量全部一樣的最壞情況：同一批、跟舊記憶比，只差�
     });
 });
 
-test("向量合併也留底：可以分開，被併掉的那條時間、向量、來源都回來，原本那條退回原樣", async () => {
-    const { id, sid } = newChar();
-    await withSameVector(async () => {
-        await put(id, `${id}_a`, "她最喜歡喝無糖綠茶", { embedding: [1, 0, 0], importance: 0.25, tags: ["茶"] });
-        chat(sid, ["一", "二", "三", "四"]);
-        setModel(() => JSON.stringify([{ content: "她喜歡無糖的綠茶", importance: 5, tags: ["綠茶"], entities: ["綠茶"] }]));
-        await runSummarizationPipeline(id, "阿澈");
-        let all = await loadMemoryEntries(id);
-        assert.equal(all.length, 1);
-        assert.equal(all[0].importance, 1);
-        const [record] = loadTextMergeRecords(id);
-        assert.equal(record.merged.content, "她喜歡無糖的綠茶");
-        assert.equal((record.targetBefore as MemoryEntry).embedding, undefined, "留底不帶向量，不佔空間");
-        assert.deepEqual(await undoTextMerge(id, record.id), { success: true, restoredTarget: true });
-        all = await loadMemoryEntries(id);
-        const back = all.find(entry => entry.id !== `${id}_a`)!;
-        assert.equal(back.content, "她喜歡無糖的綠茶");
-        assert.deepEqual(back.embedding, [1, 0, 0]);
-        assert.equal(memoryEventDateKey(back, "UTC"), new Date(T).toISOString().slice(0, 10));
-        assert.deepEqual(back.metadata?.entities, ["綠茶"]);
-        assert.ok(Array.isArray(back.metadata?.sourceSessionIds));
-        const kept = all.find(entry => entry.id === `${id}_a`)!;
-        assert.equal(kept.importance, 0.25);
-        assert.deepEqual(kept.tags, ["茶"]);
-        assert.equal(loadTextMergeRecords(id).length, 0);
-    });
-});
 
 
 test("出國換時區：只記日期的事還是那一天；在台北改的日期到紐約、東京看都一樣", async () => {

@@ -468,6 +468,8 @@ export type SummaryItem = {
     /** 跟那條的關係，只有模型判斷，程式不另外猜（見 memory-state） */
     act?: Act;
     /** 舊的那條裡，跟這次沒關係、還成立的其他事：一件一句。沒寫這一欄的不知道有沒有 */
+    /** 從要改的那條舊記憶照抄的一小段：核對代號有沒有指對 */
+    was?: string[];
     rest?: Array<{ content: string; open: boolean }>;
     /** 這條裡還有沒做完、還在等的事 */
     open?: boolean;
@@ -603,6 +605,7 @@ export function parseSummaryItems(text: string): SummaryItem[] | null {
         const pin = Math.round(Number(record.pin_days ?? record.pinDays));
         const pinDays = Number.isFinite(pin) && pin > 0 ? Math.min(30, pin) : undefined;
         const relation = relationOf(record, rawIndex, itemNo);
+        const copied = textList(typeof record.was === "string" ? [record.was] : record.was);
         const date = typeof record.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(record.date.trim()) ? record.date.trim() : undefined;
         const entities = textList(record.entities).filter(name => name.length <= 20).slice(0, 12);
         const proof = parseProof(record.proof), source = typeof record.source === "string" ? record.source.trim() : "", said = typeof record.said_as === "string" ? record.said_as.trim() : "";
@@ -612,6 +615,7 @@ export function parseSummaryItems(text: string): SummaryItem[] | null {
         const eventTitle = relation.act && typeof record.event === "string" ? record.event.replace(/\s+/g, " ").trim().slice(0, 16) : "";
         items.push({ content, importance, category, tags, ...(room ? { room } : {}), ...(mood ? { mood } : {}), ...(pinDays ? { pinDays } : {}), ...relation, ...(eventTitle ? { eventTitle } : {}),
             ...(Array.isArray(record.rest) ? { rest: record.rest.flatMap((one): NonNullable<SummaryItem["rest"]> => { const text = itemText(one, false); return text ? [{ content: text, open: Boolean(one && typeof one === "object" && (one as Record<string, unknown>).open === true) }] : []; }).slice(0, 6) } : {}),
+            ...(relation.olds && copied.length ? { was: copied } : {}),
             ...(typeof record.open === "boolean" ? { open: record.open } : {}), ...(record.keep === true ? { keep: true } : {}),
             ...(date ? { date } : {}), ...(entities.length ? { entities } : {}), ...(typeof record.retry === "string" && /^R\d+$/i.test(record.retry.trim()) ? { retry: record.retry.trim().toUpperCase() } : {}),
             ...(proof.length ? { proof } : {}), ...(howKnown ? { howKnown } : {}) });
