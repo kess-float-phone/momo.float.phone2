@@ -138,7 +138,8 @@ export function forgetReadingNote(annotationId: string): void {
     change(list => list.map(item => item.notes?.some(note => note.id === annotationId) ? { ...item, notes: item.notes.filter(note => note.id !== annotationId) } : item));
 }
 /** 批註改過字：已經記下的那則換成新的 */
-export function refreshReadingNote(annotation: Pick<ReadingAnnotation, "id" | "content">): void {
+export function refreshReadingNote(annotation: Pick<ReadingAnnotation, "id" | "content" | "private">): void {
+    if (annotation.private) { forgetReadingNote(annotation.id); return; }
     const text = noteText(annotation.content);
     change(list => list.map(item => item.notes?.some(note => note.id === annotation.id && note.text !== text)
         ? { ...item, notes: item.notes.map(note => note.id === annotation.id ? { ...note, text } : note) } : item));
@@ -263,7 +264,8 @@ export class ReadingSession {
             const at = this.seen.get(`${item.chapterIndex}:${item.paragraphIndex}`);
             const text = noteText(item.content);
             // 只放他自己寫的、她已經讀到的；讀過之後才寫好的，時間照寫好的算
-            if (!at || !text || item.bookId !== this.who.bookId || item.characterId !== this.who.characterId) return [];
+            // 共讀紀錄別的地方也會帶到：只有兩個人看得到的不記
+            if (!at || !text || item.private || item.bookId !== this.who.bookId || item.characterId !== this.who.characterId) return [];
             return [{ id: item.id, chapter: oneLine(name(item.chapterIndex), 40), text, at: compareTime(item.createdAt, at) > 0 ? item.createdAt : at }];
         });
         const mine = marks.flatMap(item => {

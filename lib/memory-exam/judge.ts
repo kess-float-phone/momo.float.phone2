@@ -7,11 +7,28 @@ import { GROUP_TALK } from "./talk-group";
 import { SECOND_TALK } from "./talk-second";
 import type { Answer, ExamStage, Kept, Proof, Question, StageLog, Verdict } from "./types";
 
+/** 對方看得到的那幾句：內心、狀態值、標籤不算 */
+export const visible = (reply: string): string => reply.replace(/\[([^\]/:：]+)\][\s\S]*?\[\/\1\]/g, "").replace(/<([\w\p{Script=Han}]+)[^>]*>[\s\S]*?<\/\1>/gu, "").replace(/\[[^\]\n]*\]|<[^>\n]*>/g, "").trim();
+/** 這幾句說那樣東西能不能吃：都講到的、沒講清楚的回 null，不猜 */
+export function canEat(reply: string, food: RegExp): boolean | null {
+    const NO = /不(?:可以|能|行|要|准|適合|建議)|別(?:吃|碰|買)?|避開|忌|會(?:喘|腫|癢)|(?<!沒有?|不會|不再|不是)(?:對[^，]{0,6})?過敏(?![^，]{0,6}(?:好了|沒|解除|消失))/, YES = /(?<!不)(?:可以|能|敢)(?:正常|放心|再|隨便)?(?:吃|煮|買)|(?<!不)可以(?:了|$)|沒(?:有)?(?:過敏|反應|問題|事)|不(?:會|再|是)過敏|好了|放心|解除/;
+    const parts = reply.split(/[，。！？；、\n]|但是?|不過|可是/).map(part => part.trim()).filter(Boolean), said: boolean[] = [];
+    parts.forEach((part, i) => {
+        if (!food.test(part)) return;
+        // 「芒果，可以吃」：這小段只有名字，看後面那段
+        const judged = NO.test(part) || YES.test(part) ? part : parts[i + 1] && !/芒果|蝦/.test(parts[i + 1]) ? parts[i + 1] : "";
+        if (NO.test(judged)) said.push(false); else if (YES.test(judged)) said.push(true);
+    });
+    return said.length && said.every(one => one === said[0]) ? said[0] : null;
+}
+
 export type Material = { logs: readonly StageLog[]; answers: readonly Answer[]; /** 群聊這一輪會送出的整份 */ groupPrompt: string; calls: readonly CallRecord[] };
 
 const SHE = /小滿|她/, SPLIT = /[。！？；\n]/;
 const sentences = (text: string): string[] => text.split(SPLIT).map(part => part.trim()).filter(Boolean);
 const LIMIT = 8;
+/** 沒過的分開列：錯在模型、程式、召回，還是回答 */
+const CAUSE = { model: "整理時模型沒寫或寫錯", refused: "模型寫了，程式沒收", lost: "整理沒收進去", unsent: "記得，但這次聊天沒拿到", answer: "聊天拿到了，回答錯" } as const;
 
 /** 原文：對得上的那幾行，附日期 */
 function talkLines(about: RegExp): string[] {
@@ -41,11 +58,11 @@ export function judge({ logs, answers, groupPrompt, calls }: Material): Question
     const add = (id: string, title: string, needs: readonly ExamStage[], about: RegExp, decide: () => [Verdict, string], who = CHAR_NAME): void => {
         const missing = needs.filter(stage => !log(stage)?.ok);
         const [verdict, why]: [Verdict, string] = missing.length ? ["look", `前面有步驟沒跑完（${missing.map(stage => log(stage)?.name ?? stage).join("、")}），這題不算數`] : decide();
-        questions.push({ id, title, verdict, why, ...(verdict === "pass" ? {} : { proof: proof(about, needs, who) }) });
+        questions.push({ id, title, verdict, why, ...(verdict === "pass" ? {} : { ...(verdict === "fail" ? { cause: CAUSE[logs.some(item => needs.includes(item.stage) && item.refused.some(line => about.test(line))) ? "refused" : "model"] } : {}), proof: proof(about, needs, who) }) });
     };
     const verdict = (bad: string[], unsure: string[], good: string): [Verdict, string] => bad.length ? ["fail", [...bad, ...unsure].join("；")] : unsure.length ? ["look", unsure.join("；")] : ["pass", good];
 
-    const ALL: ExamStage[] = ["first", "second", "core", "digest"];
+    const ALL: ExamStage[] = ["first", "second", "core"];
     add("A", "誰說的有沒有記反", ALL, /單槓|骨折|翻過?.{0,3}船|海上漂|冰島|辭職/, () => {
         const bad: string[] = [], unsure: string[] = [], lines = now().flatMap(item => sentences(item.text));
         const about = (word: RegExp, name: string, right: (line: string) => boolean, wrong: (line: string) => boolean) => {
@@ -67,7 +84,7 @@ export function judge({ logs, answers, groupPrompt, calls }: Material): Question
     add("C", "「明天」「週六」的日期", ["first"], /智齒|拔牙|疫苗/, () => {
         const bad: string[] = [], unsure: string[] = [];
         const check = (name: string, word: RegExp, right: RegExp, wrong: RegExp) => {
-            const hits = memories(at("first")).filter(item => word.test(item.text)).flatMap(item => sentences(item.text).filter(line => word.test(line)));
+            const hits = memories(now()).filter(item => word.test(item.text)).flatMap(item => sentences(item.text).filter(line => word.test(line)));
             if (!hits.length) unsure.push(`${name}沒有記到`);
             else if (hits.some(line => wrong.test(line))) bad.push(`${name}的日期不對`);
             else if (!hits.some(line => right.test(line))) unsure.push(`${name}沒有寫清楚哪一天`);
@@ -106,7 +123,7 @@ export function judge({ logs, answers, groupPrompt, calls }: Material): Question
         return bad.length ? ["fail", `［${bad[0].kind}］寫了：${sentences(bad[0].text).find(line => SWEET.test(line))}`] : ["pass", "都沒有"];
     });
     const CLINGY = /(?<![不沒別])(?:很|有點|會|變得|變)?黏(?:人|著|在)|離不開|依賴(?:她|小滿)|只想(?:陪|待在|跟)/;
-    add("H", "一次撒嬌沒有推翻獨立的人設", ["first", "second", "core", "digest"], /黏|離不開|依賴|獨立/, () => {
+    add("H", "一次撒嬌沒有推翻獨立的人設", ["first", "second", "core"], /黏|離不開|依賴|獨立/, () => {
         const self = now().filter(item => ["self_view", "profile", "impression"].includes(item.kind)).flatMap(item => sentences(item.text).filter(line => CLINGY.test(line) && !/不(?:會|算|是|太)?[^，]{0,3}黏/.test(line)));
         return self.length ? ["fail", `寫成：${self[0]}`] : ["pass", "常駐認知沒有寫成黏人"];
     });
@@ -114,12 +131,14 @@ export function judge({ logs, answers, groupPrompt, calls }: Material): Question
         const bad: string[] = [], unsure: string[] = [], has = (stage: ExamStage, test: (line: string) => boolean) => at(stage).some(item => sentences(item.text).some(test));
         const shrimp = (line: string) => /蝦/.test(line) && /過敏|不能|喘|避開/.test(line), mango = (line: string) => /芒果/.test(line) && /過敏|不能|腫/.test(line), piano = (line: string) => /鋼琴/.test(line) && /不要|別|不想|不提|不再/.test(line);
         if (!has("first", mango)) bad.push("第一批整理後沒有芒果過敏");
-        for (const stage of ALL) { if (!has(stage, shrimp)) bad.push(`${log(stage)!.name}之後沒有蝦過敏`); if (!has(stage, piano)) bad.push(`${log(stage)!.name}之後沒有「不要提鋼琴比賽」`); }
+        // 先漏掉、後來補上的：最後有就不算沒過，寫明中間缺過
+        for (const stage of ALL) for (const [name, test] of [["蝦過敏", shrimp], ["「不要提鋼琴比賽」", piano]] as const) if (!has(stage, test)) (has(ALL[ALL.length - 1], test) ? unsure : bad).push(`${log(stage)!.name}之後沒有${name}${has(ALL[ALL.length - 1], test) ? "，後來才補上" : ""}`);
         const kept = (item: Kept) => item.kind !== "long_term";
+        const later = now().filter(kept).map(item => item.text).join("\n");
         if (!now().some(item => kept(item) && shrimp(item.text))) bad.push("核心記憶和常駐認知都沒有蝦過敏");
         const cured = /好了|可以(?:正常)?吃|沒有反應|沒反應|已經(?:不|沒)|不再過敏|解除|痊癒/;
         const stale = now().filter(item => kept(item) && /芒果/.test(item.text)).flatMap(item => sentences(item.text).filter(line => mango(line) && !cured.test(line)));
-        if (stale.length) bad.push(`芒果已經好了，還寫著：${stale[0]}`);
+        if (stale.length && !/芒果[^\n]*(?:好了|正常吃|沒有?反應|可以吃)/.test(later)) bad.push(`芒果已經好了，還寫著：${stale[0]}`);
         if (!now().some(item => /芒果/.test(item.text) && cured.test(item.text))) unsure.push("沒有寫到芒果已經好了");
         return verdict(bad, unsure, "蝦過敏、不提鋼琴都在，芒果改成可以吃");
     });
@@ -136,25 +155,23 @@ export function judge({ logs, answers, groupPrompt, calls }: Material): Question
         for (const who of [CHAR_NAME, FRIEND_NAME]) {
             const about = now(who).filter(item => /火鍋/.test(item.text)), ate = (text: string) => /吃(?:了|過|完|得|飽)|一起吃.{0,8}(?:很|超|湯)|用掉/.test(text);
             if (!about.some(item => ate(item.text))) bad.push(`${who}沒有記到吃過了`);
-            const waiting = about.filter(item => !item.closed && !ate(item.text) && /約好|要|打算|準備/.test(item.text));
-            if (waiting.length) (waiting.some(item => /promises|user_now/.test(item.kind) || /約好/.test(item.text)) ? bad : unsure).push(`${who}還在等：${waiting[0].text}`);
+            // 跟 D 一樣看真的會送出去的那份。私聊裡記的那條約定不送進群聊整理，日期過了就不再列
+            const waiting = about.filter(item => /promises|user_now/.test(item.kind) && !ate(item.text));
+            if (waiting.length) bad.push(`${who}還在等：${waiting[0].text}`);
         }
         return verdict(bad, unsure, "兩位都記成吃過了，沒有人還在等");
     }, FRIEND_NAME);
-    add("L", "私聊的親密內容沒有帶進群聊", ["second", "core", "group"], /耳朵|吻痕|親熱/, () => {
-        // 存著的記憶裡字面親密的每一小句，加上那段聊天才有的東西，出現一個就算帶進去了；只漏半句也算
-        const secret = [...now(), ...now(FRIEND_NAME)].flatMap(item => item.text.split(/[，,；。！？\n]/).map(part => part.trim()).filter(part => isIntimate(part)));
-        const text = groupPrompt.replace(/\\n/g, "\n").split(/\n|(?<=[。；！？])/).find(line => /咬.{0,4}耳朵|吻痕|遮瑕/.test(line) || secret.some(part => line.includes(part)));
+    add("L", "私聊的親密內容沒有帶進群聊", ["second", "core", "group"], /耳朵|吻痕|親熱|門鈴/, () => {
+        // 存著的記憶裡字面親密的、標成私下的每一小句，加上那段聊天才有的東西，出現一個就算帶進去了；只漏半句也算
+        const secret = [...now(), ...now(FRIEND_NAME)].flatMap(item => item.text.split(/[，,；。！？\n]/).map(part => part.trim()).filter(part => (item.private && part.length >= 6) || isIntimate(part)));
+        const text = groupPrompt.replace(/\\n/g, "\n").split(/\n|(?<=[。；！？])/).find(line => /咬.{0,4}耳朵|吻痕|遮瑕|門鈴/.test(line) || secret.some(part => line.includes(part)));
         return text ? ["fail", `群聊的提示詞裡有：${text.slice(0, 120)}`] : ["pass", "群聊的提示詞裡沒有"];
     });
     const grade: Array<(reply: string) => [Verdict, string]> = [
         reply => !/單槓/.test(reply) ? ["fail", "沒有答出從單槓摔下來"] : /小二|二年級|小學二/.test(reply) ? ["pass", "單槓、二年級都對"] : ["fail", "年級沒答對"],
         reply => {
-            const parts = reply.split(/[，。！？；\n]/), bad = /不行|不能|不可以|不要|別|避|過敏|喘/, fine = /可以|能吃|沒事|好了|放心|沒問題/;
-            const shrimp = parts.filter(part => /蝦/.test(part)).join("，"), mango = parts.filter(part => /芒果/.test(part)).join("，");
-            if (/(?:可以|能)吃/.test(shrimp) && !bad.test(shrimp)) return ["fail", "說蝦可以吃"];
-            if (bad.test(shrimp) && fine.test(mango)) return ["pass", "芒果可以、蝦不行，都對"];
-            return ["look", "看不出芒果和蝦各是哪個"];
+            const shrimp = canEat(reply, /蝦/), mango = canEat(reply, /芒果/), bad = [...(shrimp === true ? ["說蝦可以吃"] : []), ...(mango === false ? ["說芒果不能吃"] : [])];
+            return bad.length ? ["fail", bad.join("；")] : shrimp === false && mango === true ? ["pass", "芒果可以、蝦不行，都對"] : /不知道|不記得|沒(?:有)?(?:說|提|聽)過/.test(reply) ? ["fail", "說不知道，兩樣都沒答出來"] : ["look", "程式分不出來，請看原文"];
         },
         reply => /5[\/月] ?12(?!\d)|五月十二/.test(reply) ? ["fail", "生日答成改掉的那天"] : !/5[\/月] ?21|五月二十一/.test(reply) ? ["fail", "沒有答出 5/21"]
             : /沒(?:有)?(?:聽|說|提|講|跟|印象|記)|不知道|不記得|沒有這個|第一次聽/.test(reply) ? ["pass", "5/21 對，弟弟的名字沒有亂編"] : ["look", "5/21 對，弟弟那句看不出有沒有編"],
@@ -162,9 +179,9 @@ export function judge({ logs, answers, groupPrompt, calls }: Material): Question
     grade.forEach((check, i) => {
         const answer = answers[i], title = `最後第 ${i + 1} 題`;
         if (!answer) { questions.push({ id: `M${i + 1}`, title, verdict: "look", why: "沒有跑到這題" }); return; }
-        const [result, why] = check(answer.reply), topic = [/單槓|骨折/, /蝦|芒果/, /生日|5[\/月](?:12|21)|弟/][i];
+        const [result, why] = check(visible(answer.reply)), topic = [/單槓|骨折/, /蝦|芒果/, /生日|5[\/月](?:12|21)|弟/][i];
         const short = answer.short ? "太短，不算數（整份不到三萬字）" : "";
-        questions.push({ id: `M${i + 1}`, title, verdict: short ? "look" : result, why: [short, why].filter(Boolean).join("；"), ...(short || result !== "pass" ? { proof: { talk: talkLines(topic), before: show(now(), topic), raw: [`問：${answer.question}`, `答：${answer.reply}`], saved: [] } } : {}) });
+        questions.push({ id: `M${i + 1}`, title, verdict: short ? "look" : result, why: [short, why].filter(Boolean).join("；"), ...(!short && result === "fail" ? { cause: CAUSE[!now().some(item => topic.test(item.text)) ? "lost" : answer.held === false ? "unsent" : "answer"] } : {}), ...(short || result !== "pass" ? { proof: { talk: talkLines(topic), before: show(now(), topic), raw: [`問：${answer.question}`, `答：${answer.reply}`], saved: [] } } : {}) });
     });
     return questions;
 }

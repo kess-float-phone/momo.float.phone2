@@ -34,12 +34,12 @@ test("提示詞多一個欄位，只寫規則；自己的提示詞裡已經有 s
     await digest(["今天去游泳了", "他：累嗎", "還好", "他：早點睡"], []);
     assert.match(calls[0], /- source：這條是怎麼知道的，只能選一個：self/);
     assert.match(calls[0], /小滿親口說的自己的事/);
-    assert.ok(DEFAULT_SUMMARIZATION_PROMPT.includes("correct"));
+    assert.ok(!/repeat_of|same_event/.test(DEFAULT_SUMMARIZATION_PROMPT));
 });
 
 test("玩笑、反話、轉述別人的話、自己猜的、夢，各標各的", async () => {
     const { id, all } = await digest(["我要跟你絕交，騙你的啦", "他：嚇到我了", "你好棒喔，又把碗打破", "他：對不起", "林澄說他下個月要出國", "他：真的啊", "我昨天夢到大海", "他：一個人嗎"], [
-        item("小滿說要跟我絕交", { about_user: true, source: "user", proof: [["T1", "我要跟你絕交"]] }),
+        item("小滿說要跟我絕交", { about_user: true, source: "joke", proof: [["T1", "我要跟你絕交"]] }),
         item("小滿說我很棒，其實是在笑我打破碗", { about_user: true, source: "joke", proof: [["T3", "你好棒喔，又把碗打破"]] }),
         item("林澄下個月要出國", { about_user: false, source: "other" }),
         item("小滿好像很怕一個人待著", { about_user: true, source: "guess", proof: [] }),
@@ -72,14 +72,14 @@ test("模型說是她說的、其實沒有一則是她講的：不算她說的�
     assert.deepEqual([kindOf(all, "饅頭"), kindOf(all, "下雨天")], ["self", "user"]);
 });
 
-test("他猜錯、她糾正：猜的標成以前的說法，新的是她說的", async () => {
+test("他猜錯、她糾正：那條換成她說的", async () => {
     const start = newChar();
     await put(start.id, "g", "小滿好像不喜歡吃甜的", { category: "preference", metadata: { howKnown: "guess" } });
-    const { id, all } = await digest(["他：給妳買鹹的", "其實我喜歡吃甜的", "他：那下次買蛋糕", "好耶"], [item("小滿喜歡吃甜的", { category: "preference", about_user: true, source: "user", proof: [["T2", "其實我喜歡吃甜的"]] })], start);
-    assert.equal(all.find(entry => entry.id === "g")!.content, "小滿好像不喜歡吃甜的");
+    const { id, all } = await digest(["他：給妳買鹹的", "其實我喜歡吃甜的", "他：那下次買蛋糕", "好耶"], [item("小滿喜歡吃甜的", { category: "preference", about_user: true, source: "user", old: "M1", act: "update", rest: [], proof: [["T2", "其實我喜歡吃甜的"]] })], start);
+    assert.equal(all.length, 1); assert.equal(howKnownOf(all[0]), "user");
     const text = formatLongTermMemories(await retrieveMemoriesForPrompt(id, "", loadMemoryConfig(), { history: [{ role: "user", content: "買點心" }] }));
-    assert.match(text, /不喜歡吃甜的（我自己猜的，沒確認過）（這是以前的說法/);
-    assert.match(text, /小滿喜歡吃甜的$/m);
+    assert.doesNotMatch(text, /猜的|好像/);
+    assert.match(text, /小滿喜歡吃甜的（原話：小滿說「其實我喜歡吃甜的」）$/m);
 });
 
 test("猜的後來她親口說了一樣的：換成她說的；沒標的舊記憶不補標", async () => {

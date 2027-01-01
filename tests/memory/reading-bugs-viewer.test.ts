@@ -186,6 +186,16 @@ test("等回覆時刪掉批註：他後來說要改，不會把它寫回來；�
     }
 });
 
+test("單獨陪讀寫的、改的批註：那次帶了私下的事，存進書裡就標成只有兩個人看得到；沒帶的不標；沒說的當作有", async () => {
+    for (const told of [true, false, undefined]) {
+        const say = (text: string) => (...args: Any[]) => { if (told !== undefined) args[4]?.(told); return text; };
+        const fresh = await open({ reply: say("好。\n【新增批註 段落=1】霧很好看") }); await fresh.ask(); await fresh.settle();
+        assert.deepEqual(fresh.log.notes.map(n => [n.content, n.private]), [["霧很好看", told === false ? undefined : true]], `新增：${told}`);
+        const edit = await open({ notes: [note("n1"), note("n2", { private: true })], reply: say("好。\n【修改批註 ID=n1】改過的字\n【修改批註 ID=n2】也改了") }); await edit.ask(); await edit.settle();
+        assert.deepEqual(Object.fromEntries(edit.log.notes.map(n => [n.content, n.private])), { 改過的字: told === false ? undefined : true, 也改了: true }, `修改：${told}`);
+    }
+});
+
 test("舉例怎麼刪不會真的刪；真的要刪才刪", async () => {
     const talk = await open({ notes: [note("n1")], reply: () => "例如【刪除批註 ID=n1】\n這只是示範，不要真的刪。" });
     await talk.ask(); assert.equal(talk.log.notes.length, 1);

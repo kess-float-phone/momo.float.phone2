@@ -6,7 +6,7 @@ import { createCharacter, loadCharacters, saveCharacters } from "../../lib/chara
 import { saveUserIdentities } from "../../lib/settings-storage";
 import { kvRemove, kvSet } from "../../lib/kv-db";
 import { loadMemoryConfig, saveMemoryEntry } from "../../lib/memory-storage";
-import { retrieveMemoriesForPrompt } from "../../lib/memory-service";
+import { retrieveCoreMemoriesForPrompt, retrieveMemoriesForPrompt } from "../../lib/memory-service";
 import { formatLongTermMemories } from "../../lib/memory-injector";
 import { loadRecallStats, recordRecall } from "../../lib/memory-dynamics";
 import { recordAppRecall, recordMemoryUsage } from "../../lib/memory-usage-log";
@@ -92,7 +92,9 @@ test("約定、喜好、身體、重要日子，提了沒接也照常在", async
     const kept = [mem(who, "p", "約好一起去陶藝教室", { category: "promise" }), mem(who, "l", "她喜歡陶藝教室的味道", { category: "preference" }), mem(who, "b", "她在陶藝教室過敏", {}), mem(who, "d", "生日那天在陶藝教室過的", {})];
     for (const entry of kept) await saveMemoryEntry(entry);
     kvSet(MEMORY_TALK_KEY, JSON.stringify({ [who]: { rests: kept.map(entry => ({ id: entry.id, words: ["陶藝教室", "教室"], at: now - DAY })) } }));
-    assert.equal((await recall(who, [line("user", "今天好累，想出去走走", now)])).length, kept.length);
+    // 過敏那類固定列在核心那邊，想起的記憶不再重複；兩邊合起來一條都不少
+    const sent = [...await recall(who, [line("user", "今天好累，想出去走走", now)]), ...await retrieveCoreMemoriesForPrompt(who, loadMemoryConfig())].map(entry => entry.content).join("\n");
+    for (const entry of kept) assert.ok(sent.includes(entry.content), entry.content);
 });
 
 test("滿半年的小事只剩大概：重要的、約定、喜好、身體、重要日子、常駐、看不出幾分的都照原文；改過錯字的小事一樣看分數", () => {

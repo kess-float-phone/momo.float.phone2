@@ -6,7 +6,7 @@ import os from "node:os";
 import path from "node:path";
 import { JOBS, verdict } from "./final.mjs";
 import { gaps, problemsOf, runPart, share, testFiles } from "./tests.mjs";
-import { compare as compareArch } from "./arch.mjs";
+import { RULES, compare as compareArch, read as readCode, scan as scanArch } from "./arch.mjs";
 import { changes, check as checkPrivacy, checkWords, kinds } from "./privacy.mjs";
 import { agreed, bansIn, clashes, compare, leaks, senders, siteGaps } from "./prompts.mjs";
 import { FORM, LINES, WHY, approval, changedFiles, fingerprint, git, judge, missingLines, needsReview, onlyShrinks, readReview } from "./review.mjs";
@@ -63,6 +63,30 @@ test("共用架構：新寫一套就擋，搬家和舊的不算，註解不算�
   assert.deepEqual(compareArch(old, { ...old, "lib/new.ts": "// indexedDB.open('y')\n/* setInterval( */" }).block, []);
   const soft = compareArch(old, { ...old, "components/x.tsx": '<div role="dialog">' });
   assert.deepEqual([soft.block.length, soft.remind.length], [0, 1]);
+});
+
+test("讀記憶只有一個入口：直接讀、自己接過濾、沒說清楚有沒有別人在，都擋；走入口的、註解、名單裡的不擋；名單不留空額", () => {
+  const blocked = (file, text, old = {}) => compareArch(old, { [file]: text }).block;
+  for (const [text, want] of [
+    ['import { loadMemoryEntriesByType } from "./memory-storage";', /直接讀記憶庫/], ['const all = await (await import("./memory-storage")).loadMemoryEntries(id);', /直接讀記憶庫/], ["const { profile } = await loadProfile(id);", /直接讀記憶庫/], ["withoutStaleBoxes(list)", /直接讀記憶庫/],
+    ["retrieveMemoriesForPrompt(id, text, config)", /繞過有沒有別人在/], ["retrieveCoreMemoriesForPrompt(id, config).then(forSharedScene)", /繞過有沒有別人在/],
+    ["memoriesFor(false).core(id, config)", /沒有當成有別人在/], ["memoriesFor(!others, recall)", /沒有當成有別人在/], ["const read = memoriesFor;", /沒有當成有別人在/], ['import { memoriesFor as read } from "./memory-access";', /沒有當成有別人在/], ["await loadAppMemories(id, text)", /只有兩個人的那份/],
+  ]) { assert.match(blocked("lib/new-engine.ts", text).join("\n"), want, text); assert.ok(blocked("lib/new-engine.ts", text, { "lib/new-engine.ts": text }).length, "main 裡本來就有也擋"); }
+  // 換個寫法也一樣：自己叫預覽那份、存進物件或換名字、整包借過去、參數收到的自己叫
+  for (const [text, want] of [
+    ["const list = await recallForPreview(id, text, config);", /直接用預覽的那份/], ["const look = recallForPreview;\nlook(id);", /直接用預覽的那份/], ["const tools = { recallForPreview };", /直接用預覽的那份/], ["const tools = { look: recallForPreview };", /直接用預覽的那份/], ['import { recallForPreview as look } from "./prompt-preview-recall";', /直接用預覽的那份/], ["recallForPreview.call(null, id)", /直接用預覽的那份/],
+    ["const tools = { memoriesFor };", /沒有當成有別人在/], ["const tools = { memoriesFor, other };", /沒有當成有別人在/], ["const tools = { read: memoriesFor };", /沒有當成有別人在/], ["const list = [memoriesFor, other];", /沒有當成有別人在/], ['const { memoriesFor } = await import("./memory-access");', /沒有當成有別人在/], ['export { memoriesFor } from "./memory-access";', /沒有當成有別人在/],
+    ['import * as memory from "./memory-access";', /整包借用/], ['import * as store from "@/lib/memory-storage";', /整包借用/],
+    ["async function build(id: string, recall?: RecallMemories) {\n  return recall?.(id);\n}", /拿到沒過濾的/], ["async function build(id: string, look: RecallMemories) {\n  return look(id, text, config);\n}", /拿到沒過濾的/],
+  ]) assert.match(blocked("lib/new-engine.ts", text).join("\n"), want, text);
+  // 記憶庫畫面一頁一頁列：新加的頁、列過的頁多讀一處都擋
+  assert.match(blocked("components/memory/new-page.tsx", 'import { loadMemoryEntries } from "@/lib/memory-storage";').join("\n"), /直接讀記憶庫/); assert.match(blocked("components/memory/new-page.tsx", "const { profile } = await loadProfile(id);").join("\n"), /直接讀記憶庫/);
+  assert.deepEqual(blocked("components/memory/unbox-row.tsx", "loadMemoryEntries(a); loadMemoryEntries(b);"), []); assert.equal(blocked("components/memory/unbox-row.tsx", "loadMemoryEntries(a); loadMemoryEntries(b); loadMemoryEntries(c);").length, 1);
+  for (const text of ['import { recallForPreview, type RecallMemories } from "./prompt-preview-recall";\nimport { memoriesFor, type MemoryReader } from "./memory-access";\nbuild(id, recallForPreview); memoriesFor(true, recallForPreview).recall(id); memoriesFor(true, preview ? recallForPreview : undefined).core(id);\nbuild(\n  id,\n  recallForPreview,\n);', "async function build(id: string, recall?: RecallMemories) {\n  return memoriesFor(true, recall).recall(id, text, config);\n}"]) assert.deepEqual(blocked("lib/new-engine.ts", text), [], text);
+  for (const text of ['import { memoriesFor } from "./memory-access";\nmemoriesFor(true).core(id, config); memoriesFor(true, recall).recall(id, text, config);', "// retrieveMemoriesForPrompt(id)\n/* loadMemoryEntries(id) memoriesFor(false) */"]) assert.deepEqual(blocked("lib/new-engine.ts", text), [], text);
+  assert.deepEqual(blocked("lib/mood-tracker.ts", "memoriesFor(false).list(id)"), []); assert.equal(blocked("lib/mood-tracker.ts", "memoriesFor(false).list(id); memoriesFor(false).core(id, config)").length, 1, "名單裡的檔多一處也要看");
+  const code = readCode(ROOT), found = scanArch(code);
+  for (const rule of RULES.filter(one => one.always)) assert.deepEqual(Object.fromEntries(Object.entries(found[rule.name]).map(([file, lines]) => [file, lines.length])), rule.allow ?? {}, rule.name);
 });
 
 const entry = (name, text, more = {}) => ({ group: "私聊", name, calls: text === null ? [] : [[{ role: "system", content: text }]], ...more });

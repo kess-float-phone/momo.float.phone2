@@ -1,4 +1,5 @@
 // 記憶庫「核心」分頁：使用中排最上面、舊版本收起來可換回；核心只放關係、紀念日、里程碑
+import { PAST_PROMPTS } from "../../lib/memory-prompt-history";
 import { calls, kind, newChar, put, setModel } from "./helpers/memory-kit";
 import { idbFaults } from "./helpers/fake-idb";
 import test, { afterEach } from "node:test";
@@ -396,9 +397,10 @@ test("安全的事留著：不管用哪份提示詞都寫明；存著上一版�
         await runCoreMemoryPipeline(id, "阿澈", { force: true });
         assert.match(prompt.slice(prompt.indexOf("【核心記憶放什麼】")), LINE); assert.match((await active(id)).content, /花生過敏/);
     }
-    assert.match(types.PREVIOUS_DEFAULT_CORE_MEMORY_PROMPT, /- 目前核心記憶裡仍然成立的內容；被新記憶推翻的要改成最新狀態\n\n不要寫進來的/);
-    assert.equal(migrateMemoryConfig({ configVersion: 2, coreMemoryPrompt: types.PREVIOUS_DEFAULT_CORE_MEMORY_PROMPT }).coreMemoryPrompt, types.DEFAULT_CORE_MEMORY_PROMPT);
-    const own = `${types.PREVIOUS_DEFAULT_CORE_MEMORY_PROMPT}\n她自己加的一句`;
+    const previous = PAST_PROMPTS.filter(item => item.kind === "core" && /仍然成立的內容；被新[^\n]*\n\n不要寫進來的/.test(item.text)).at(-1)!.text;
+    assert.match(previous, /- 目前核心記憶裡仍然成立的內容；被新記憶推翻的要改成最新狀態\n\n不要寫進來的/);
+    assert.equal(migrateMemoryConfig({ configVersion: 2, coreMemoryPrompt: previous }).coreMemoryPrompt, types.DEFAULT_CORE_MEMORY_PROMPT);
+    const own = `${previous}\n她自己加的一句`;
     assert.equal(migrateMemoryConfig({ configVersion: 2, coreMemoryPrompt: own }).coreMemoryPrompt, own);
 });
 test("畫面：清完變空的舊版不給換回，寫明原因", async () => {

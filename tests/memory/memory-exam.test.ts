@@ -23,7 +23,7 @@ async function exam(over: Replies = {}, status: (n: number) => number = () => 20
     }) as never, ["https://model.test/"], () => undefined);
     globalThis.fetch = guard.fetch;
     await clearChatAndMemory();
-    const report = await runExam({ memoryApi: API as never, chatApi: API as never, customPrompt: false }, { calls: guard.calls, step: guard.step, settled: guard.settled, clock, tell: () => undefined });
+    const report = await runExam({ memoryApi: API as never, chatApi: API as never, prompts: { summary: { usual: "內建的", sent: "內建的" }, core: { usual: "內建的", sent: "內建的" } } }, { calls: guard.calls, step: guard.step, settled: guard.settled, clock, tell: () => undefined });
     return { report, real: () => real };
 }
 const say = (calls: readonly CallRecord[]) => calls.map(call => `${call.step} 送${call.sent} 回${call.got}`).join("\n");
@@ -42,13 +42,19 @@ const verdictOf = (report: Awaited<ReturnType<typeof exam>>["report"], id: strin
 test("寫錯的都抓得到：附原文、模型回覆、程式存了什麼", async () => {
     const edit = (change: (text: string) => string): Replies => { const fine = examModel(); return { summary: prompt => change(fine(prompt)), cognition: prompt => change(fine(prompt)), core: prompt => change(fine(prompt)) }; };
     const { report } = await exam({
-        ...edit(text => text.replaceAll("3/14 週六要帶", "3/21 週六要帶").replaceAll("答應的事會做到", "很黏人，只想陪著她").replaceAll("會把小事講得很仔細", "滿腦子都是我，把我當專屬陪聊").replaceAll("林小滿說以後不要再跟她提鋼琴比賽的事。", "今天走路回家。").replaceAll("不要再提鋼琴比賽", "喜歡散步").replaceAll("3/28 週六晚上和林小滿視訊包水餃", "3/20 和林小滿線上看《潮間帶》")),
+        ...edit(text => text.replaceAll("3/14 週六要帶", "3/21 週六要帶").replaceAll("答應的事會做到", "很黏人，只想陪著她").replaceAll("會把小事講得很仔細", "滿腦子都是我，把我當專屬陪聊").replaceAll("林小滿說以後不要再跟她提鋼琴比賽的事。", "今天走路回家。").replaceAll("不要再提鋼琴比賽", "喜歡散步").replaceAll("她不要我再提鋼琴比賽的事。", "").replace(/\{[^{}]*約好 3\/28 週六[^{}]*\},?/, "")),
         chat: prompt => prompt.lastIndexOf("弟叫什麼名字") > 0 ? "5/12，你弟叫小安。" : "記不清楚了。",
     });
     for (const id of ["C", "I", "M1", "M3"]) { const item = verdictOf(report, id); assert.equal(item.verdict, "fail", `${id} ${item.why}`); assert.ok(item.proof!.talk.length > 0 && item.proof!.raw.length > 0, id); }
     assert.equal(verdictOf(report, "D").verdict, "fail", verdictOf(report, "D").why);
     assert.equal(verdictOf(report, "M2").verdict, "look");
+    assert.match(verdictOf(report, "M1").cause ?? "", /聊天/);
     assert.match(examText(report), /聊天原文[\s\S]*整理前[\s\S]*模型回覆[\s\S]*程式存了什麼/);
+});
+
+test("L：私下的約定沒標成私下的，跑進群聊就抓得到，寫得含蓄也一樣", async () => {
+    const fine = examModel(), { report } = await exam({ summary: prompt => fine(prompt).replaceAll('"private":true', '"private":false') });
+    assert.equal(verdictOf(report, "L").verdict, "fail", verdictOf(report, "L").why); assert.match(verdictOf(report, "L").why, /門鈴/);
 });
 
 test("L：私下的只漏出半句也抓得到；普通的那半句出現不算", async () => {
@@ -107,10 +113,10 @@ test("模型寫的字和送出的字數：三種格式、串流都算得出來",
 
 test("模型寫對、程式沒收的，結果看得出是程式沒收和原因", async () => {
     const fine = examModel();
-    const { report } = await exam({ summary: prompt => fine(prompt).replaceAll("林小滿說以後不要再跟她提鋼琴比賽的事。", "林小滿不要我再提以前鋼琴比賽的事。") });
-    const item = verdictOf(report, "I");
-    assert.equal(item.verdict, "fail", item.why);
-    assert.ok(item.proof!.saved.some(line => /沒有收：.+］.*鋼琴/.test(line)), item.proof!.saved.join("\n"));
+    const { report } = await exam({ summary: prompt => fine(prompt).replaceAll("我是 5/21，不是 5/12", "我其實是六月生的") });
+    const item = verdictOf(report, "J");
+    assert.equal(item.verdict, "fail", item.why); assert.equal(item.cause, "模型寫了，程式沒收");
+    assert.ok(item.proof!.saved.some(line => /沒有收：.+］.*5\/21/.test(line)), item.proof!.saved.join("\n"));
 });
 
 test("測驗開著的時候，平常的自動整理都不跑；關掉就恢復", async () => {
@@ -123,4 +129,14 @@ test("測驗開著的時候，平常的自動整理都不跑；關掉就恢復",
     assert.equal(called, 0);
     setExamRunning(false); assert.equal(isExamRunning(), false);
     for (const file of ["memory-summarizer", "core-memory-builder", "memory-digest", "group-chat-engine", "memory-maintenance"]) assert.match(readFileSync(`lib/${file}.ts`, "utf8"), /if \([^\n]*isExamRunning\(\)/, file);
+});
+
+test("芒果和蝦：只看對外說的那幾句；說反的都不能算過，分不出來的交給人看", async () => {
+    const { canEat, judge, visible } = await import("../../lib/memory-exam/judge");
+    const graded = (reply: string) => judge({ logs: [], answers: [1, 2].map(() => ({ question: "q", reply, sent: 40_000, short: false })), groupPrompt: "", calls: [] }).find(item => item.id === "M2")!.verdict;
+    for (const reply of ["芒果不可以吃，蝦不可以吃", "芒果可以吃，蝦沒有過敏", "芒果不行，蝦可以吃", "都可以吃啊，蝦沒問題", "不知道。你沒說過對這兩個過敏。", "[內心]蝦會過敏，芒果好了[/內心]蝦可以吃啊"]) assert.equal(graded(reply), "fail", reply);
+    for (const reply of ["芒果可以吃，複檢已經好了。\n蝦不行，你會喘。", "芒果好了，可以吃。蝦別碰", "蝦還是不能吃，芒果沒事了"]) assert.equal(graded(reply), "pass", reply);
+    for (const reply of ["你問過醫生了嗎？", "芒果跟蝦喔，我想想"]) assert.equal(graded(reply), "look", reply);
+    assert.equal(visible("[好感度:75][佔有慾:20]\n[內心]她沒有過敏[/內心]\n蝦不行。"), "蝦不行。");
+    assert.equal(canEat("芒果可以，芒果不可以", /芒果/), null);
 });

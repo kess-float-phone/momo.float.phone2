@@ -37,7 +37,8 @@ export function userEditMeta(source: MemoryEntry, contentChanged: boolean, nowIs
     return {
         origin: isBoxEntry ? "box" : manual ? "user_manual" : "user_edited",
         editedByUser: true,
-        ...(contentChanged ? { contentEditedAt: nowIso } : {}),
+        // 她改過字：寫的就是現在的樣子，改之前記的「做完、取消、後來變了」說的是舊的那句
+        ...(contentChanged ? { contentEditedAt: nowIso, state: undefined, closedBy: undefined, past: undefined } : {}),
     };
 }
 

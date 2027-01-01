@@ -16,7 +16,7 @@ import { resolveAuxiliaryApiConfig, resolveUserIdentity } from "./settings-stora
 import { isAiSelfCharacter } from "./real-world/prompt";
 import { formatStateValues, getLatestStateValues } from "./now-moment";
 import { buildInnerThoughtCarryLine } from "./chat-alive";
-import { loadMemoryEntriesByType } from "./memory-storage";
+import { memoriesFor } from "./memory-access";
 import { loadRecallStats } from "./memory-dynamics";
 import { pickMoodMemories } from "./memory-mood-context";
 import { cardPersonaText } from "./user-macro";
@@ -98,7 +98,7 @@ export async function assessMood(characterId: string, sessionId: string): Promis
     // 相關的舊記憶（最多 4 條、240 字）：會想起舊帳或甜的時候
     let memories: string[] = [];
     try {
-      memories = pickMoodMemories(await loadMemoryEntriesByType(characterId, "long_term"), history.slice(-6).map(m => m.content).join("\n"), { recall: loadRecallStats(characterId) });
+      memories = pickMoodMemories((await memoriesFor(false).list(characterId)).longTerm, history.slice(-6).map(m => m.content).join("\n"), { recall: loadRecallStats(characterId) });
     } catch { /* 讀不到記憶就照舊評估 */ }
     const system = [
       `你在判斷「${character.name}」現在的心情。依人設、他最近的內心和狀態值、最近的對話來判斷。`,

@@ -3,42 +3,12 @@ process.env.TZ = "Asia/Taipei";
 import { calls, newChar, put, setModel } from "./helpers/memory-kit";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { correctedText } from "../../lib/memory-correct";
 import { idbFaults } from "./helpers/fake-idb";
 import { kvGet, kvSet } from "../../lib/kv-db";
 import { DIGEST_BACKUP_KEY, lastDigestRun, runDigest, undoLastDigest } from "../../lib/memory-digest";
 import { loadMemoryEntries, saveMemoryEntry } from "../../lib/memory-storage";
 import { saveCognitionBlock } from "../../lib/memory-cognition";
 
-const fix = (old: string, next: string, ...said: string[]) => correctedText(old, next, said, ["小滿", "阿澈"]);
-const SHOWS = "小滿週六去南港看展，週六去華山看展。";
-test("1 很像的兩件事：只改她說的那件", () => {
-  for (const [old, next, said, want] of [
-    [SHOWS, "小滿週日去南港看展。", "南港看展改到週日了", "小滿週日去南港看展。週六去華山看展。"],
-    [SHOWS, "小滿週日去華山看展", "華山看展改到週日了", "小滿週六去南港看展，小滿週日去華山看展"],
-    [SHOWS, "小滿週日去南港看展", "南港看展改到週日，華山還是週六", "小滿週日去南港看展，週六去華山看展。"],
-    ["小滿週五去南港看展，週六去華山看展", "小滿週日去南港看展", "南港看展改到週日了", "小滿週日去南港看展，週六去華山看展"],
-    ["小滿週六去南港看展，週六去華山看展，週六看完展要吃飯", "小滿週日去南港看展", "南港看展改到週日了", "小滿週日去南港看展，週六去華山看展，週六看完展要吃飯"],
-    ["小滿週六跟佩佩吃火鍋，週六跟媽媽吃火鍋", "小滿週日跟佩佩吃火鍋", "跟佩佩的火鍋改週日了", "小滿週日跟佩佩吃火鍋，週六跟媽媽吃火鍋"],
-    ["小滿週五牙醫看診，週五牙醫洗牙", "小滿週六牙醫洗牙", "洗牙改到週六了", "小滿週五牙醫看診，小滿週六牙醫洗牙"],
-    ["小滿週五牙醫看診，週五牙醫洗牙", "小滿週六牙醫看診", "看診改到週六了", "小滿週六牙醫看診，週五牙醫洗牙"],
-  ]) assert.equal(fix(old, next, said), want, `${old}＋${said}`);
-});
-test("1 分不出是哪一件：日期都不動", () => {
-  assert.equal(fix("小滿週五牙醫看診，週五牙醫洗牙", "小滿週六看牙醫", "牙醫改到週六了"), null);
-  assert.equal(fix(SHOWS, "小滿週日去看展", "看展改到週日了"), null);
-});
-test("1 同一件事、她說兩件都改：照舊一起改", () => {
-  for (const [old, next, said, want] of [
-    ["小滿週五看牙醫，週五看完牙醫要買蛋糕", "小滿週六看牙醫", "牙醫改到週六了", "小滿週六看牙醫，週六看完牙醫要買蛋糕"],
-    ["小滿週六去南港看展，看完要去吃飯", "小滿週日去南港看展", "南港看展改到週日了", "小滿週日去南港看展，看完要去吃飯"],
-    [SHOWS, "小滿週日去南港看展", "兩個都改到週日了", "小滿週日去南港看展，週日去華山看展。"],
-    [SHOWS, "小滿週日去看展", "兩個都改到週日了", "小滿週日去南港看展，週日去華山看展。"],
-    [SHOWS, "小滿週日去南港看展，週日去華山看展", "南港跟華山都改到週日了", "小滿週日去南港看展，週日去華山看展"],
-    [SHOWS, "小滿週日去南港看展", "南港跟華山改到週日了", "小滿週日去南港看展，週日去華山看展。"],
-    ["小滿週五去南港看展，週六去華山看展", "小滿週日去看展", "兩個都改到週日了", "小滿週日去南港看展，週日去華山看展"],
-  ]) assert.equal(fix(old, next, said), want, `${old}＋${said}`);
-});
 
 const DAY = 86_400_000, iso = (ago: number) => new Date(Date.now() - ago).toISOString();
 /** 記憶和認知現在的樣子（不看更新時間、向量） */
