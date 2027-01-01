@@ -181,7 +181,8 @@ test("存鑰匙：舊式的、亂貼的、GitHub 不認得的都不存；認得�
     assert.equal(await update.saveUpdateKey(` ${FAKE}\n`), null);
     assert.equal(kvGet(update.UPDATE_KEY_KEY), FAKE);
     const url = new URL(update.newKeyUrl());
-    assert.deepEqual([url.hostname, url.searchParams.get("contents"), url.searchParams.get("target_name"), url.searchParams.has("workflows")], ["github.com", "write", "xiaoqing-float", false]);
+    assert.deepEqual([url.hostname, url.searchParams.get("contents"), url.searchParams.get("target_name"), url.searchParams.get("workflows")], ["github.com", "write", "xiaoqing-float", "write"]);
+    assert.equal(update.keyNeedsWorkflows(), false, "照新步驟建的不用再加開");
 });
 
 test("自己填倉庫：不是來源的 fork 不收；收了就查一次", async () => {
@@ -250,4 +251,19 @@ test("畫面：先問備份，確定了才更新；去備份不會更新；衝�
     for (let i = 0; i < 20; i++) await tick();
     assert.match(text(page()[0]), /原封不動.*先別按/);
     assert.ok(page().some(node => node.type === "button" && text(node) === "更新"), "可以再試");
+});
+
+test("以前存的鑰匙：給一顆去加開權限，按過就收起來；更新時還是說沒開，就再出現", async () => {
+    await update.checkForUpdate();
+    kvSet(update.UPDATE_KEY_KEY, FAKE);
+    const draw = mount("components/settings/update-page.tsx", "UpdatePage", { "@/lib/float-update": update, "@/components/ui/modal": { ConfirmDialog: "Confirm" } });
+    const section = () => { const node = draw({ onOpenBackup() {} }).find(item => item.type?.name === "KeySection")!; return mount("components/settings/update-page.tsx", "KeySection", { "@/lib/float-update": update, "@/components/ui/modal": { ConfirmDialog: "Confirm" } })(node.props); };
+    const open = () => section().find(node => node.type === "a" && text(node) === "去加開權限");
+    assert.equal(open()!.props.href, "https://github.com/settings/personal-access-tokens");
+    open()!.props.onClick(); assert.equal(open(), undefined);
+    web = { merge: { status: 422, body: { message: "refusing to update workflow without `workflow` scope" } } };
+    draw({ onOpenBackup() {} }).find(node => node.type === "button" && text(node) === "更新")!.props.onClick();
+    draw({ onOpenBackup() {} }).find(node => node.type === "Confirm")!.props.onConfirm();
+    for (let i = 0; i < 20; i++) await tick();
+    assert.ok(open());
 });

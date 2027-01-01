@@ -23,7 +23,7 @@ test("刪除以下：等雲端的時候又傳來的留著；確認時列出的�
     const gate = new Promise<void>(resolve => { release = resolve; });
     let done: Promise<void> | undefined;
     localFn(ROOM, "runDeleteMessagesFrom", {
-        ...storage, session: { id: sid }, syncMessagesFromStorage() {}, returnDeletedMoney() {}, forgetRelated: async () => {},
+        ...storage, session: { id: sid }, syncMessagesFromStorage() {}, stopIfCauseDeleted() {}, returnDeletedMoney() {}, forgetRelated: async () => {},
         deleteWeixinCloudBeforeLocal: (rows: storage.ChatMessage[], local: () => Promise<void>) => { told = rows; done = gate.then(local); return done; },
     })(from.id);
     say(sid, "新到");

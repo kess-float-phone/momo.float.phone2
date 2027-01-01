@@ -6,6 +6,7 @@ import { clipTail, clipText } from "./clip-text";
 import type { Character } from "./character-types";
 import { ChatEngineError, sendLLMRequest } from "./chat-engine";
 import { buildRecentDaysSchedule } from "./group-schedule";
+import { forSharedScene } from "./memory-private-scale";
 import { assemblePromptPayload, type LLMMessage } from "./llm-prompt-assembler";
 import { formatCoreMemories, formatLongTermMemories } from "./memory-injector";
 import { loadMemoryConfig } from "./memory-storage";
@@ -153,6 +154,8 @@ export async function buildGameRolePackage(input: {
   activationContext?: string;
   /** 輕量包另外帶最近幾件事和現在時間（內建遊戲用）；自製遊戲的輕量包不變 */
   recent?: boolean;
+  /** 確定同桌只有他一位角色；沒說就當作有別人在，兩個人私下親密的不帶 */
+  alone?: boolean;
 }): Promise<GameRolePackage> {
   await nextPaint(); // 先讓「生成中」畫出來
   const before = resolveGameConfigs(input.characterId);
@@ -167,13 +170,14 @@ export async function buildGameRolePackage(input: {
     ? prepareShortTermContext(input.characterId, GAME_PROMPT_APP_ID, { userName: userNameOf(), history: [], activationOnly: true })
     : null;
 
+  const heard = (list: Awaited<ReturnType<typeof retrieveMemoriesForPrompt>>) => input.alone ? list : forSharedScene(list);
   const [memories, coreMemories] = await Promise.all([
     retrieveMemoriesForPrompt(input.characterId,
       custom || recall?.wbActivationContext || before.character.persona || before.character.name,
       memConfig,
       // 呼叫端給了自己的查詢文字就照那段查；否則跟其他 App 一樣照最近幾件事逐件查
-      !custom && recall?.recallEvents.length ? { events: recall.recallEvents } : undefined).catch(() => null),
-    retrieveCoreMemoriesForPrompt(input.characterId, memConfig).catch(() => null),
+      !custom && recall?.recallEvents.length ? { events: recall.recallEvents } : undefined).then(heard).catch(() => null),
+    retrieveCoreMemoriesForPrompt(input.characterId, memConfig).then(heard).catch(() => null),
   ]);
 
   const configs = resolveGameConfigs(input.characterId);

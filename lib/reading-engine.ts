@@ -29,6 +29,7 @@ import type { ApiConfig, PresetConfig, RegexConfig } from "./settings-types";
 import { loadMemoryConfig } from "./memory-storage";
 import { retrieveCoreMemoriesForPrompt, retrieveMemoriesForPrompt } from "./memory-service";
 import { recallForPreview } from "./prompt-preview-recall";
+import { forSharedScene } from "./memory-private-scale";
 import { formatCoreMemories, formatLongTermMemories } from "./memory-injector";
 import { prepareShortTermContext } from "./short-term-assembler";
 import { previewMessagesForApi, sendLLMRequest } from "./chat-engine";
@@ -76,6 +77,8 @@ async function resolveReadingInput(
         her?: (userName: string) => string;
         /** 陪讀聊天的會話；歷史等記憶查好了才讀，這中間收回的就不會送出去 */
         sessionId?: string;
+        /** 附了其他角色的批註，或寫的東西之後其他角色讀得到：兩個人私下親密的不帶 */
+        others?: boolean;
     },
     /** 提示詞檢視用不連線的那份 */ recall = retrieveMemoriesForPrompt,
 ): Promise<{ input: AssemblerInput; apiConfig: ApiConfig | null; preset: PresetConfig | null } | null> {
@@ -86,7 +89,8 @@ async function resolveReadingInput(
 
     // Memory
     const memConfig = loadMemoryConfig();
-    const coreMemories = await retrieveCoreMemoriesForPrompt(characterId, memConfig);
+    const heard = (list: Awaited<ReturnType<typeof recall>>) => options.others ? forSharedScene(list) : list;
+    const coreMemories = heard(await retrieveCoreMemoriesForPrompt(characterId, memConfig));
     // 召回用最新的那句話（討論）或正在看的段落（批註），書名只當補充；只用書名會撈不到使用者提到的往事。
     const latestUserText = (options.sessionId ? loadChatMessages(options.sessionId) : [])
         .reduce<string>((latest, message) => message.role === "user" && !message.isRetracted && String(message.content ?? "").trim() ? String(message.content) : latest, "");
@@ -95,7 +99,7 @@ async function resolveReadingInput(
         options.chapterTitle,
         options.bookTitle,
     ].filter(Boolean).join("\n");
-    const longTermMemories = await recall(characterId, recallQuery, memConfig);
+    const longTermMemories = heard(await recall(characterId, recallQuery, memConfig));
 
     // 查記憶要一會兒：角色、綁定、世界書、對話都用現在的，剛解除或收回的不送
     const history = options.sessionId ? foldOldToolResults(loadChatMessages(options.sessionId)) : undefined;
@@ -177,6 +181,7 @@ async function callReadingLLM(
     appTags?: string[],
     userName?: string,
     onCut?: () => void,
+    signal?: AbortSignal,
 ): Promise<string> {
     return sendLLMRequest(
         config,
@@ -184,7 +189,7 @@ async function callReadingLLM(
         messages,
         regexes ?? [],
         { characterName, userName },
-        { appId: "reading", appTags, ...(onCut ? { onFinishReason: (reason: string | undefined) => { noticeLlmCut(reason, "reading"); if (llmCutReason(reason)) onCut(); } } : {}) },
+        { appId: "reading", appTags, signal, ...(onCut ? { onFinishReason: (reason: string | undefined) => { noticeLlmCut(reason, "reading"); if (llmCutReason(reason)) onCut(); } } : {}) },
     );
 }
 
@@ -230,6 +235,8 @@ const herDiscussMarks = (context: ReadingDiscussContext) => {
     return (userName: string) => marksForPrompt(context.marks ?? [], userName, (chapterIndex, paragraphIndex) =>
         chapterIndex === context.focusChapterIndex && shown.has(paragraphIndex) ? paragraphIndex + 1 : 0);
 };
+
+const byOthers = (annotations: ReadingAnnotation[], characterId: string) => annotations.some((annotation) => annotation.characterId !== characterId);
 
 /** 自己寫的附 ID，可以改、可以刪；別人寫的不給 ID，只能看 */
 export function formatAnnotationActionContext(annotations: ReadingAnnotation[], characterId: string): string {
@@ -413,6 +420,7 @@ export async function generateAnnotationBatch(
             skipped.length ? `第 ${skipped.join("、")} 段不收批註，禁止寫這幾段。` : "",
         ].filter(Boolean).join("\n"),
         her: herBatchMarks(options.marks, targets),
+        others: true, // 批註存進書裡，之後換別的角色陪讀也讀得到
     });
     if (!resolved) throw new Error("未找到 API 設定，請在設定中綁定 API");
 
@@ -482,6 +490,7 @@ export async function previewReadingAnnotationPrompt(
         chapterContent: formatBatchChapterContent(targets),
         annotationHistory: formatBatchAnnotationHistory(existingAnnotations, targets),
         her: herBatchMarks(marks, targets),
+        others: true, // 批註存進書裡，之後換別的角色陪讀也讀得到
     }, recallForPreview);
     if (!resolved?.apiConfig) throw new Error("未找到 API 設定，請在設定中綁定 API");
 
@@ -509,6 +518,7 @@ export async function previewReadingDiscussPrompt(
         chapterContent: context.chapterContent,
         annotationHistory: formatAnnotationActionContext(context.annotations, characterId),
         her: herDiscussMarks(context),
+        others: byOthers(context.annotations, characterId),
         sessionId: session.id,
     }, recallForPreview);
     if (!resolved?.apiConfig) throw new Error("未找到 API 設定，請在設定中綁定 API");
@@ -528,6 +538,7 @@ export async function generateReadingChat(
     book: Book,
     context: ReadingDiscussContext,
     characterId: string,
+    signal?: AbortSignal,
 ): Promise<string | null> {
     const character = loadCharacters().find(c => c.id === characterId);
     if (!character) return null;
@@ -538,11 +549,14 @@ export async function generateReadingChat(
         chapterContent: context.chapterContent,
         annotationHistory: formatAnnotationActionContext(context.annotations, characterId),
         her: herDiscussMarks(context),
+        others: byOthers(context.annotations, characterId),
         sessionId: session.id,
     });
     if (!resolved) throw new Error(NO_API_MESSAGE);
 
     const { input, apiConfig, preset } = resolved;
+    // 找記憶的時候她就刪掉了：不送
+    if (signal?.aborted) return null;
     const llmMessages = assemblePromptPayload(input);
     const responseText = await callReadingLLM(
         apiConfig!,
@@ -552,6 +566,8 @@ export async function generateReadingChat(
         input.regexes,
         input.appTags,
         input.userIdentity?.name,
+        undefined,
+        signal,
     );
     if (!responseText) throw new Error("這次沒有收到回覆");
     if (!loadCharacters().some(c => c.id === characterId)) throw new Error("角色不存在");

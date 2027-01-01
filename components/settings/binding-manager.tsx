@@ -73,6 +73,7 @@ import {
 } from "@/lib/settings-storage";
 import { getImageGenerationBindingOptions, resolveGlobalImageBindingId } from "@/lib/image-generation-binding";
 import { hydrateKvDb } from "@/lib/kv-db";
+import { isWorldBookActive, loadWorldBookGroups } from "@/lib/worldbook-groups";
 import { AuxApiPickerDialog } from "./aux-api-picker-dialog";
 import type { UserIdentity } from "@/components/settings/user-identity";
 import { loadCharacters } from "@/lib/character-storage";
@@ -86,6 +87,11 @@ type MultiBindingField = "worldBookIds" | "regexIds";
 type BindingField = SingleBindingField | MultiBindingField;
 /** 還沒有東西可選時，去哪一頁建立 */
 const FIELD_PAGE: Record<BindingField, string> = { apiConfigId: "api", imageConfigId: "imageGeneration", voiceConfigId: "voice", presetId: "presets", userIdentityId: "identity", worldBookIds: "worldbook", regexIds: "regex" };
+/** 世界書自己關著，或它那組關著：勾了也不會送出去，所以不讓勾；以前勾的可以取消 */
+function offReason(book: WorldBookConfig): { off?: boolean; note?: string } {
+    if (isWorldBookActive(book, loadWorldBookGroups())) return {};
+    return { off: true, note: book.enabled === false ? "這本關著，先到世界書打開" : "這組關著，先到世界書打開" };
+}
 const goCreate = (field: BindingField) => window.dispatchEvent(new CustomEvent("settings-navigate", { detail: { page: FIELD_PAGE[field] } }));
 type AuxBindingField = "memorySummaryApiConfigId" | "embeddingApiConfigId" | "rerankApiConfigId" | "mascotApiConfigId" | "reasoningTranslateApiConfigId" | "qaApiConfigId";
 /** 選用的小幫手：沒選就不用，不跟著全域預設 */
@@ -590,7 +596,7 @@ export function BindingManager() {
         }
     };
 
-    const getBindingFieldOptions = (field: BindingField): { id: string; name: string; note?: string }[] => {
+    const getBindingFieldOptions = (field: BindingField): { id: string; name: string; note?: string; off?: boolean }[] => {
         switch (field) {
             case "apiConfigId":
                 return apiConfigs.map(c => ({ id: c.id, name: c.name || c.provider, note: nonChatNote(c, config) }));
@@ -603,7 +609,7 @@ export function BindingManager() {
             case "userIdentityId":
                 return identities.map(i => ({ id: i.id, name: i.name }));
             case "worldBookIds":
-                return worldBooks.map(w => ({ id: w.id, name: w.name }));
+                return worldBooks.map(w => ({ id: w.id, name: w.name, ...offReason(w) }));
             case "regexIds":
                 return regexes.map(r => ({ id: r.id, name: r.name }));
         }
@@ -865,6 +871,7 @@ export function BindingManager() {
                                             className="binding-sheet-option"
                                             data-selected={selected}
                                             aria-pressed={selected}
+                                            disabled={option.off && !selected}
                                             onClick={() => {
                                                 if (isMulti) {
                                                     toggleMulti(option.id);
@@ -990,6 +997,7 @@ export function BindingManager() {
                                             className="binding-sheet-option"
                                             data-selected={selected}
                                             aria-pressed={selected}
+                                            disabled={option.off && !selected}
                                             onClick={() => {
                                                 if (isMulti) {
                                                     toggleMulti(option.id);

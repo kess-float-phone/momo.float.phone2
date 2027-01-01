@@ -169,6 +169,15 @@ test("真的 git：看得出改答案；覆核後只併 main、只改說明不�
   put("tests/a.test.ts", "0\n1\n貳\n3\n"); assert.notEqual(print(asked), print(save("又改")));
 });
 
+test("草稿不跑完整的，也一定不算過；標成可以合併會再跑", () => {
+  for (const [file, last] of [["check-all.yml", "check-all"], ["ui-check.yml", "check-ui"]]) {
+    const text = fs.readFileSync(path.join(ROOT, ".github/workflows", file), "utf8"), end = text.split(`\n  ${last}:\n`)[1];
+    assert.match(text, /types: \[.*synchronize.*ready_for_review\]/, file); assert.match(text, /cancel-in-progress: true/, file);
+    assert.match(end, /^    if: always\(\)$/m, `${last} 在草稿也要跑：被跳過的話 GitHub 會當成過`);
+  }
+  assert.equal(verdict({ rules: { result: "success" }, types: { result: "success" }, build: { result: "skipped" }, prompts: { result: "skipped" }, tests: { result: "skipped" } }).length, 3);
+});
+
 test("隱私：每一種寫法都擋，只寫位置和種類、不印內容；假的不擋", () => {
   const j = (...parts) => parts.join(""), key = j("sk-", "ant-api03-", "Ab3dEf6hIj9kLmN0pQr5tUv"), long = j("a8Kd02mQ", "x7Zp41Lc9Vt3"), K = "像金鑰或密碼", T = "電話號碼", P = "精確座標";
   const lat = j("23.", "97565"), lng = j("120.", "97388");

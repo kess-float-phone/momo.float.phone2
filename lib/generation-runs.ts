@@ -18,6 +18,16 @@ export function isAccidentalStop(startedAt: number | undefined, now = Date.now()
     return startedAt !== undefined && now - startedAt >= 0 && now - startedAt < STOP_GUARD_MS;
 }
 
+/** 他這次要回的那幾句：最後面連著的、她說的（中間夾著的系統提示不算）。他自己開口的沒有起因，是空的 */
+export function askedMessageIds(rows: readonly { id: string; role: string }[]): string[] {
+    const ids: string[] = [];
+    for (let i = rows.length - 1; i >= 0 && rows[i].role !== "assistant"; i -= 1) if (rows[i].role === "user") ids.push(rows[i].id);
+    return ids;
+}
+/** 起因全被她刪掉了：還沒寫完的就不寫了。還留著一句就照樣回 */
+export const isCauseDeleted = (asked: readonly string[] | undefined, rows: readonly { id: string }[]): boolean =>
+    Boolean(asked?.length) && !rows.some(row => asked!.includes(row.id));
+
 type Run = { token: number; startedAt: number; note?: string };
 
 const runs = new Map<string, Run>();

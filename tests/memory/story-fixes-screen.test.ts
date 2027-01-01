@@ -178,6 +178,23 @@ test("寫的時候分線被刪掉：不寫回孤立的一段", async () => {
     h.ui.leave();
 });
 
+test("RY76 等他寫的時候刪掉那一句：還沒寫完就取消，寫好的留著；刪別段照樣寫完", async () => {
+    for (const cause of [true, false]) {
+        let finish = (_: unknown) => {};
+        const h = await open({ before: [["user", "早"], ["assistant", "早安"]], reply: () => new Promise(resolve => { finish = resolve; }) });
+        h.composer().onSend("要刪的"); await tick(); h.draw();
+        const signal = (h.env.calls[0][2] as { signal: AbortSignal }).signal;
+        const index = h.rows().indexOf(cause ? "要刪的" : "早");
+        const press = h.draw().filter(n => n.props.onPointerCancel)[index].props;
+        press.onPointerDown({ pointerType: "touch", clientX: 9, clientY: 9, target: { closest: () => null } });
+        await new Promise(resolve => setTimeout(resolve, 520));
+        h.button("刪除")!.onClick(); h.find(n => n.props.onConfirm && n.props.variant === "danger")!.onConfirm(); await tick(); h.draw();
+        assert.equal(signal.aborted, cause);
+        finish(written); await tick();
+        assert.deepEqual(h.rows(), cause ? ["早", "早安"] : ["早安", "要刪的", "回覆"]);
+    }
+});
+
 test("RX16 小手機還在等的時候分線被刪掉：私聊照存，刪掉的分線不多一筆", async () => {
     const h = await open();
     let go!: () => void; h.env.wait = new Promise(resolve => { go = resolve; });
