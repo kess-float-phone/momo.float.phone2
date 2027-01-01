@@ -55,6 +55,7 @@ body:has(.phone-shell:is([data-custom-font], [data-font-weight="700"])) .chat-in
 .chat-info-root .chat-info-sky .chat-info-menu .menu-item { padding: 15px 18px; }
 .chat-info-root .chat-info-sky .chat-info-menu .menu-group-title ~ .menu-item:last-child { padding-bottom: 11px; }
 .chat-info-root .menu-item .chat-role-badge { color: var(--c-text-title); } /* 成員名單：底是玻璃，跟著名字用淡字會讀不到 */
+.chat-info-root .chat-group-sender-name .chat-role-badge { background: var(--role-glass, color-mix(in srgb, var(--bubble-other) 38%, transparent)); } /* 查詢聊天記錄：後面是亮的天空，底濃一點白字才讀得到 */
 .chat-info-root .chat-info-sky .chat-info-menu .menu-item:not(:last-child)::after { left: 18px; right: 18px; background: var(--sky-line); }
 .chat-info-root .chat-info-sky .chat-info-menu .menu-label-group > .menu-label { font-weight: var(--float-weight, 400); font-size: calc(var(--text-row) * var(--app-text-scale, 1)); letter-spacing: var(--text-row-track); }
 .chat-info-root .chat-info-sky .chat-info-menu :is(.menu-desc, .menu-group-desc, .menu-right > .ts-12) { font-size: calc(var(--text-hint) * var(--app-text-scale, 1)); }

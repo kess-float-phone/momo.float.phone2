@@ -72,7 +72,7 @@
 .shop-store .page-header-content { grid-template-columns: 88px minmax(0, 1fr) 88px; padding-inline: var(--head-pad); }
 .shop-store .page-header .page-back-btn { width: 44px; height: 44px; flex: none; color: var(--shop-ink); }
 .shop-store .page-header .page-back-btn:disabled { color: var(--shop-muted); }
-.shop-store .page-title { min-width: 0; text-indent: -1px; }
+.shop-store .page-title { min-width: 0; text-indent: 0; }
 .shop-title .shop-name { font-size: calc(var(--type-body) * var(--app-text-scale, 1)); }
 .shop-heading { display: inline-block; transform: translateY(-1.5px); font: var(--shop-weight) calc(var(--type-body) * var(--app-text-scale, 1))/1.2 var(--shop-serif); letter-spacing: .02em; color: var(--shop-ink); }
 .shop-heading small { margin-left: 6px; font: var(--shop-weight) var(--shop-small) var(--shop-sans); color: var(--shop-muted); }
@@ -148,8 +148,7 @@
 .shop-add i { width: 20px; height: 20px; display: grid; place-items: center; box-shadow: inset 0 0 0 .6px var(--shop-ring); border-radius: 50%; }
 .shop-add[data-in-cart="true"] i { background: var(--shop-fill); }
 .shop-preview button { position: absolute; top: 0; right: 0; color: #fff; filter: drop-shadow(0 0 1.5px rgb(40 32 24 / 38%)); }
-.shop-preview button svg { transform: translate(4px, -5px); }
-:is(.shop-card:nth-child(3n + 1), .shop-card:nth-child(3n + 2):last-child) .shop-preview button svg { transform: none; }
+:is(.shop-card:nth-child(3n + 2):not(:last-child), .shop-card:nth-child(3n)) .shop-preview button { width: 36px; height: 34px; &::after { content: ""; position: absolute; inset: 0 0 -11px -9px; } } /* 小圖：愛心靠角落，往左下多按得到一截 */
 .shop-card:nth-child(3n) { padding-left: 2.6px; }
 .shop-card:nth-child(3n) .shop-preview { margin-left: -2.6px; }
 /* 大圖：每三件一次；最後剩一件時也放大，不留半格空白 */

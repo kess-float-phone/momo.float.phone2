@@ -360,7 +360,7 @@ export function CheckPhoneShoppingPage({ character, onBack }: CheckPhoneShopping
                   <section>
                     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "16px" }}>
                       <h2 style={{ fontSize: "calc(var(--type-title) * var(--app-text-scale, 1))", fontWeight: "bold", color: "var(--cph-ink, #222)", margin: "0 0 0 4px" }}>為你推薦</h2>
-                      <span style={{ fontSize: "calc(var(--type-note) * var(--app-text-scale, 1))", color: "#f46200", fontWeight: "var(--float-weight, 400)" }}>看全部</span>
+                      <span style={{ fontSize: "calc(var(--type-note) * var(--app-text-scale, 1))", color: "color-mix(in srgb, #f46200 72%, var(--cph-ink, #20282c))", fontWeight: "var(--float-weight, 400)" }}>看全部</span>
                     </div>
                     <div data-cp-list="" style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "16px" }}>
                       {payload.recommendations.map((item) => (

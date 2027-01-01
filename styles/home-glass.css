@@ -352,7 +352,7 @@ html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:has(> .p
   .settings-inner div.menu-desc.text-center { margin-inline: auto; }
   /* 世界書的分組：一整列墊同一塊霧面；關掉的書和分組，玻璃不跟著變淡，只把字收淡一點（跟自己換桌布時一樣） */
   .settings-inner [data-wb-group] > span.menu-desc { margin-inline-start: 12px; }
-  .settings-inner p.menu-group-desc.mx-2 { margin-inline: 8px; }
+  .settings-inner p.menu-group-desc.mx-2:not(.settings-section > *) { margin-inline: 8px; }
   .settings-inner [data-wb-book][data-off] { opacity: 1 !important; > * { opacity: .9; } }
   .settings-inner button.menu-desc.menu-desc { width: calc(100% - 16px); &::before { inset: 5px -8px; } } /* 幾乎一整行的字，底跟卡片一樣寬，不要差一小截 */
   .settings-inner .items-center > h2.ts-20::before { inset-inline-end: -2px; }

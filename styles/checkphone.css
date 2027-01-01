@@ -7863,7 +7863,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   grid-template-columns: minmax(0, 1fr) 48px 48px 48px;
   align-items: center;
   gap: 8px;
-  padding: 10px 14px calc(var(--home-bar, 0px) + 12px);
+  padding: 10px 14px max(12px, var(--cp-bottom));
   background: #000000;
 }
 
@@ -8485,7 +8485,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   column-gap: 14px;
   row-gap: 28px;
-  padding: 6px 4px 12px;
+  padding: 6px 4px 2px;
   position: relative;
   overflow: hidden;
   background-image: repeating-linear-gradient(

@@ -990,7 +990,7 @@
   letter-spacing: 0.08em;
 }
 
-.cp-black-market-confirm-actions > button { text-indent: .2em; }
+.cp-black-market-confirm-actions > button { text-indent: .15em; }
 .cp-black-market-confirm-actions {
   grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
 }
@@ -1787,7 +1787,7 @@
 
 /* 標題很長時「關閉」不能被擠成兩行 */
 .cp-black-market-modal-head button {
-  padding-bottom: 4px;
+  padding-bottom: 2.6px;
   text-indent: .1em;
   flex: none;
   white-space: nowrap;

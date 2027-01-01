@@ -163,7 +163,7 @@ html:root:root:root:root:where([data-float-theme="dark"]) .chat-room-wrapper[dat
   --sheet-line: rgb(255 255 255 / 24%);
   --sheet-field: rgb(255 255 255 / 9%);
   --sheet-back: rgb(255 255 255 / 7%);
-  --sheet-go: rgb(255 255 255 / 10%); /* 壓在亮雲上字也要讀得到 */
+  --sheet-go: rgb(255 255 255 / 6%); /* 壓在亮雲上字也要讀得到 */
   --sheet-glass: rgb(255 255 255 / 12%);
   --sheet-shade: 0 0 2px rgb(20 24 31 / 70%), 0 0 7px rgb(20 24 31 / 55%), 0 0 13px rgb(20 24 31 / 36%);
   /* 只在地平線那條亮光上收暗一點，其他地方照樣是淡玻璃。面板在畫面正中，地平線在正中往上這麼多 */

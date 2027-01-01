@@ -117,7 +117,7 @@
       // 剛好包住內容的膠囊、圓鈕：沒寫置中，看起來也該在正中間
       if (!centered && box && r.width < 110 && !((c.stacked || c.rows > 1) && !ctl) /* 上下兩行、靠左排的小卡片不是膠囊 */ && !/space-between/.test(s.justifyContent) && el.scrollWidth <= el.clientWidth + 1) centered = true;
       out.push({ off: el.matches(":disabled,[aria-disabled=true]") || Boolean(el.closest(":disabled")) || Boolean(el.querySelector(":disabled")), x: r.left, y: r.top, x0: Math.max(r.left, c.l - 6), x1: Math.min(r.right, c.r + 6), dots: c.dots || cut /* 被省略的長名字：「…」前面最多空一個字，左右看排版 */, w: r.width, h: r.height, name: names.get(el) ?? name(el).slice(0, 24), at: where(el), centered, box, ctl, one: rowsOf(el) <= 1, icons: c.icons, stacked: c.stacked, top: column && !box && !/center|end|space/.test(s.justifyContent) /* 沒有框、內容靠上排（下面留給選好之後的那行）：上下不用置中 */, text: c.text.slice(0, 24), latin: Boolean(c.text) && !/[\u4e00-\u9fff]/.test(c.text),
-        gx: (c.l + c.r) / 2 - (r.left + r.right) / 2 - spine(s), gy: (c.t + c.b) / 2 - (r.top + r.bottom) / 2, size: parseFloat(s.fontSize) });
+        gx: (c.l + c.r) / 2 - (r.left + r.right) / 2 - spine(s), gy: (c.t + c.b) / 2 - (r.top + r.bottom) / 2, size: parseFloat(s.fontSize), spine: spine(s) });
     }
     return out;
   };
@@ -316,7 +316,7 @@
     const out = [], add = (rule, el, value) => out.push({ rule, name: name(el).slice(0, 24) || tag(el), at: where(el), value });
     const veil = [...document.querySelectorAll(".modal-overlay,[role=dialog]")].filter(inView).at(-1); // 有彈窗蓋著就只看彈窗裡的
     for (const card of cards()) {
-      const r = rect(card); if (veil && !veil.contains(card) && !card.contains(veil) || !inView(card) || zoomed(card) || card.scrollHeight > card.clientHeight + 2 || scrollParent(card, "X")) continue;
+      const r = rect(card); if (veil && !veil.contains(card) && (!card.contains(veil) || getComputedStyle(veil).position === "fixed" /* 彈窗寫在卡片裡面、但蓋滿整個畫面：後面那張不跟彈窗混在一起比 */) || !inView(card) || zoomed(card) || card.scrollHeight > card.clientHeight + 2 || scrollParent(card, "X")) continue;
       const q = extent(card); if (!q) continue;
       const top = q.t - r.top, bottom = r.bottom - q.b, left = q.l - r.left, right = r.right - q.r, edge = card.querySelector("img,canvas,video") || getComputedStyle(card).backgroundImage.includes("url(");
       // 上下：卡片裡第一樣東西離上緣、最後一樣離下緣要差不多；照片卡、自己固定高度的版面另外看

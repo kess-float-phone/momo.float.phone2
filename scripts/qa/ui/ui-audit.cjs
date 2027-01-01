@@ -192,7 +192,7 @@ function measureInk(a, b, width, q) {
   for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if (diff((y * width + x) * 3) > best * .45) { if (x < l) l = x; if (x > r) r = x; if (y < t) t = y; if (y > o) o = y; }
   const light = (buffer, i) => { const [x, y, z] = [0, 1, 2].map(k => { const v = buffer[i + k] / 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * x + .7152 * y + .0722 * z; };
   const p = light(a, spot), s = light(b, spot);
-  return [{ ...q, dx: (l + r + 1) / 2 / SCALE - (q.x + q.w / 2), dy: (t + o + 1) / 2 / SCALE - (q.y + q.h / 2), contrast: (Math.max(p, s) + .05) / (Math.min(p, s) + .05) }];
+  return [{ ...q, dx: (l + r + 1) / 2 / SCALE - (q.x + q.w / 2) - (q.spine ?? 0) /* 書背那一邊的粗框不算在面上 */, dy: (t + o + 1) / 2 / SCALE - (q.y + q.h / 2), contrast: (Math.max(p, s) + .05) / (Math.min(p, s) + .05) }];
 }
 /** 一個框的結果：排版框偏、墨色偏、字太淡算失敗；圖示本身左右不對稱、只有英文數字的墨色、圖示的對比，交給人看 */
 function judge(q) {

@@ -145,6 +145,7 @@
 .rh-fair .rh-dialog-footer:has(> :nth-child(3)) { gap: 6px; > button { flex: 1 1 0; min-width: 0; padding-inline: 4px; } } /* 三顆一排放得下 */
 .rh-fair .rh-folder { border-radius: 0; border-width: 0 0 1px; border-color: var(--rh-line); min-height: 49px; }
 /* 資料夾多到要捲時，每一列還是照自己的內容高，不會被壓扁疊在一起 */
+@media (max-width: 360px) { .rh-fair .rh-folder { padding-inline: 0; } } /* 一排一個時，字跟標題切齊 */
 .rh-fair .rh-folder-grid { grid-auto-rows: max-content; overflow: auto; }
 .rh-fair .rh-tb-btn { border: 0; padding: 6px; }
 .rh-fair .rh-file-strip, .rh-fair .rh-detail2-actions { padding-inline: 0; }

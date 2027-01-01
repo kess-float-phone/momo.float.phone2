@@ -453,7 +453,7 @@
   font: 300 var(--art-small)/1.6 var(--cph-sans);
   color: var(--cph-sub);
 }
-.cph .cp-history-empty { padding: 26px 20px 10px; letter-spacing: .08em; }
+.cph .cp-history-empty { padding: 26px 20px 0; letter-spacing: .08em; }
 .cph .cp-terminal-pulse-dot { background: var(--cph-dot); box-shadow: none; }
 .cp-fullscreen-simulator :is(.cp-prompt-modal textarea,.cp-batch-choice,.cp-prompt-modal-actions button,.cp-modal-close) {
   border: 1px solid var(--cph-rule); background: var(--cph-glass); box-shadow: none; color: var(--cph-ink);
@@ -1059,7 +1059,6 @@
   & .cp-memo-body, & .cp-phone-module .cp-memo-body span { color: var(--cph-text); }
   & :is(.cp-shopping-module,.cp-takeout-module) header [role="search"] { background: var(--cp-control); }
   & .cp-email-detail-bottom-actions { background: var(--mini-night); }
-  & .cp-xhs-video-actions { padding-bottom: max(12px, var(--cp-bottom)); }
   & .cp-douban-bottom-nav .is-active, & .cp-douban-top-tabs .is-active { color: #87bea0; }
   & .cp-telegram-bottom-nav .is-active { color: #86b6cc; text-shadow: none; box-shadow: none; }
 }

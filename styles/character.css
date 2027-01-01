@@ -500,6 +500,7 @@ input.cs-input { padding-block: 0; border-radius: 14px; height: 44px; font-size:
 .cs-stack { width: 100%; display: flex; flex-direction: column; gap: 8px; }
 .cs-stack .cs-btn { padding-block: 4px 6px; flex: none; background: var(--ui-press); }
 .cs-stack .cs-btn-primary { background: rgb(255 255 255 / 10%); }
+:where([data-float-theme="dark"][data-float-dark="app"]) .char-app .cs-sheet .cs-btn-primary { background: color-mix(in srgb, var(--c-panel) 30%, transparent); } /* 面板後面是亮的雲，底深一點白字才讀得到 */
 .cs-stack .cs-btn-plain { background: transparent; }
 .cs-mini { position: relative; flex: none; min-width: 44px; min-height: 30px; padding: 1.5px 14px 2.5px; border: 1px solid var(--cs-edge); border-radius: 99px; color: var(--c-text-title); font-size: var(--cs-small); letter-spacing: .04em; white-space: nowrap; }
 .cs-mini::after { content: ""; position: absolute; inset: -8px 0; }
@@ -560,7 +561,7 @@ input.cs-input { padding-block: 0; border-radius: 14px; height: 44px; font-size:
 .cs-tag button::after { content: ""; position: absolute; inset: -8px -3px -8px -13px; }
 .cs-inline { display: flex; align-items: center; gap: 8px; width: 100%; }
 .cs-panel.cs-inline { padding-block: 10px 0; }
-.cs-file .cs-panel:not(.cs-inline) { padding-block: 12px 4px; } /* 最後一列自己有留白，上面補到一樣 */
+.cs-file .cs-panel:not(.cs-inline, .cs-prose):has(> .cs-field:last-child) { padding-block: 12px 4px; } /* 最後一列自己有留白，上面補到一樣 */
 .cs-prose { padding-block: 15px 18px; }
 .cs-prose :is(h3, h4) { margin: 0 0 6px; color: var(--c-text); font: 400 var(--cs-small)/1.5 var(--float-art-serif); letter-spacing: .08em; }
 .cs-prose > :is(p, .cs-input) + :is(h3, .cs-prose-head) { margin-top: 16px; padding-top: 15px; border-top: 1px solid var(--ui-hairline); }
