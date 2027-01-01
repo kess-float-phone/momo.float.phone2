@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { heavyChat, NOW } from "./helpers/heavy-chat";
 import { letterFocusRule } from "../../lib/future-letters";
 import { houseProse, saveProse, PROSE_DEFAULTS } from "../../lib/house-prose";
-import { TONE_RULE, withoutToneLines } from "../../lib/tone-rule-text";
+import { HOLIDAY_RULE, TONE_RULE, withoutToneLines } from "../../lib/tone-rule-text";
 import { withPlainTaiwan } from "../../lib/tone-rule";
 import { saveDiaryEntries } from "../../lib/diary-entry-storage";
 import { upsertImportedChatMessage } from "../../lib/chat-storage";
@@ -31,8 +31,13 @@ test("禁詞：膽子、點火兩組在共用的禁用套話裡；這會兒、�
     for (const word of ["膽子肥了", "還敢……", "點火、惹火", "真的起火、滅火照寫"]) assert.ok(houseProse("base").includes(word), word);
     for (const word of ["這會兒、一會兒"]) { assert.ok(TONE_RULE.includes(word)); assert.ok(withPlainTaiwan("整理").includes("「這會兒」「一會兒」")); }
     for (const text of [letterFocusRule(), letterFocusRule(true)]) for (const word of ["1～2 件", "禁止照抄記憶裡的原句", "萬用套話收尾"]) assert.ok(text.includes(word));
-    const old = TONE_RULE.replace("這會兒、一會兒、", "");
-    assert.equal(withoutToneLines(`前面\n- ${old}\n後面`), "前面\n後面");
+    const noHoliday = TONE_RULE.replace(HOLIDAY_RULE, "");
+    for (const old of [noHoliday, noHoliday.replace("這會兒、一會兒、", "")]) assert.equal(withoutToneLines(`前面\n- ${old}\n後面`), "前面\n後面");
+});
+
+test("過年只用在農曆年：角色說話和整理記憶都帶同一條，一次；她自己這樣說、世界觀年節不同照原本的", () => {
+    for (const part of ["只用在農曆年", "1 月 1 日叫元旦或新年", "12 月 31 日叫跨年", "禁止說成過年", "使用者自己這樣說", "世界觀設定的年節不同時"]) assert.ok(HOLIDAY_RULE.includes(part), part);
+    for (const text of [TONE_RULE, withPlainTaiwan("整理")]) assert.equal(text.split(HOLIDAY_RULE).length, 2);
 });
 
 test("改過內建文風的人也收得到新的兩組，只收一份", () => {

@@ -60,8 +60,8 @@ test("自裝 App 重送一樣的：只有一條，也算成功；別位角色的
 
 test("收回那則聊天：長期和核心都拿掉、還沒整理到的也算，可以復原；別的記憶不動", async () => {
   for (const type of ["long_term", "core"]) for (const way of ["local", "server"]) {
-    const { id, sid } = newChar(); store.saveBridgeRules([rule(both(id, type))]); await put(id, `keep${id}`, "喜歡散步");
-    await (way === "local" ? fire("跑了五公里") : server(id, "跑了五公里", ago(0)));
+    const { id, sid } = newChar(); store.saveBridgeRules([rule(both(id, type), `r${id}`)]); await put(id, `keep${id}`, "喜歡散步");
+    await (way === "local" ? fire("跑了五公里") : server(id, "跑了五公里", new Date().toISOString(), `r${id}`));
     assert.equal((await texts(id)).length, 2);
     retractChatMessage(loadChatMessages(sid)[0].id); await settled(id);
     assert.deepEqual(await texts(id), ["喜歡散步"], `${type} ${way}`);
