@@ -15,6 +15,7 @@ import { OfflinePushRevampAnnouncement } from "./offline-push-revamp-announcemen
 import { SplashAnimation } from "./splash-animation";
 import { ViewportWatcher } from "./viewport-diagnostic";
 import { MusicProvider } from "@/lib/music-context";
+import { startLastStop } from "@/lib/last-stop";
 import { hydrateKvDb, isKvHydrated } from "@/lib/kv-db";
 import { HYDRATION_FAILED_EVENT } from "@/lib/hydration-gate";
 import { getThemeAssetMap, readThemeProfile } from "@/lib/theme-storage";
@@ -240,6 +241,7 @@ export function MainApp() {
   const [kvHydrateFailed, setKvHydrateFailed] = useState(false);
 
   useEffect(() => {
+    startLastStop();
     let cancelled = false;
 
     // 申請持久化儲存：批准後 iOS/安卓不會再因儲存壓力擅自回收 IndexedDB
