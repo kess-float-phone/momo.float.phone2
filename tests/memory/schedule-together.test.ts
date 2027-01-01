@@ -13,7 +13,7 @@ import { buildCalendarTriggerInstruction } from "../../lib/calendar-engine";
 import { buildBatchMessages } from "../../lib/calendar-batch";
 import { buildGroupMemberSchedule } from "../../lib/group-schedule";
 import { buildChatPromptMessages } from "../../lib/chat-engine";
-import { previewGroupPromptPayload } from "../../lib/group-chat-engine";
+import { previewGroupPromptRequestSnapshot } from "../../lib/group-chat-engine";
 import { previewMomentsPostPrompt } from "../../lib/moments-engine";
 import { previewDiaryEntryPromptPayload } from "../../lib/diary-entry-engine";
 import { previewStoryPromptPayload } from "../../lib/story-engine";
@@ -137,7 +137,7 @@ test("私聊、線下、群聊、圍觀群、劇情、日記、朋友圈都帶�
   put(XIA, SUN, "12:00-13:00", "餐廳", `和${shen}吃午餐`); put(SHEN, SUN, "12:00-13:00", "餐廳", `和${xia}吃午餐`);
   const fact = `- ${SUN} 週日，跟${shen}，在餐廳：和${shen}吃午餐`, times = (text: string, part: string) => text.split(part).length - 1;
   const priv = async (tag: string) => all((await buildChatPromptMessages(env.priv as Any, herHistory(env.priv.id, NOW).slice(-4) as Any, { appTags: ["chat", tag] } as Any)).llmMessages);
-  const group = async (tag: string, over = {}) => all((await previewGroupPromptPayload({ ...(env.group as Any), ...over }, herHistory(env.group.id, NOW).slice(-4).map(m => m.role === "assistant" ? { ...m, senderCharacterId: SHEN } : m) as Any, { appTags: ["group_chat", tag] } as Any)).messages);
+  const group = async (tag: string, over = {}) => all((await previewGroupPromptRequestSnapshot({ ...(env.group as Any), ...over }, herHistory(env.group.id, NOW).slice(-4).map(m => m.role === "assistant" ? { ...m, senderCharacterId: SHEN } : m) as Any, { appTags: ["group_chat", tag] } as Any)).messages as Any);
   const story = async (independent: boolean) => { const session = createOrGetStorySession(XIA, { branchId: `b${independent}`, independentStory: independent } as Any); return all((await previewStoryPromptPayload(XIA, [{ id: `m${independent}`, sessionId: session.id, characterId: XIA, role: "user", content: "我推開門。", rawContent: "我推開門。", createdAt: new Date(NOW).toISOString() }] as Any) as Any).messages); };
   const texts: Array<[string, string, string]> = [
     ["私聊", await priv("text"), "禁止每次都主動提"], ["線下", await priv("offline"), "禁止每次都主動提"],

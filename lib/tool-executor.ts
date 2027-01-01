@@ -3593,7 +3593,7 @@ function parseBraveApiResults(text: string): WebSearchHit[] {
                 url: String(r?.url ?? "").trim(),
                 snippet: String(r?.description ?? "").trim(),
             }))
-            .filter((hit) => hit.title && hit.url.startsWith("http"));
+            .filter((hit: WebSearchHit) => hit.title && hit.url.startsWith("http"));
     } catch {
         return [];
     }
