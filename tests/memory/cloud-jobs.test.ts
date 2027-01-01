@@ -82,7 +82,13 @@ async function armed() {
     jobs.set(`periodcare:${x.id}:2026-12`, { ...jobs.get(`idle:${rule.id}:0`)! });
     return { ...x, rule, wake };
 }
-const his = (x: { id: string; sid: string; rule?: { id: string } }) => [...jobs.keys()].filter(key => key.includes(x.id) || key.includes(x.sid));
+/** 一段一段對，不能只看有沒有包含：定時編號的亂碼尾巴偶爾會剛好有別人的 z5、s5 */
+const his = (x: { id: string; sid: string; rule?: { id: string } }) => [...jobs.keys()].filter(key => key.split(/[:_+]/).some(part => part === x.id || part === x.sid));
+
+test("認排程是誰的：編號尾巴的亂碼剛好有別人的編號，不算他的", () => {
+    for (const key of ["timedwake:timed_wake_s4_1_abz5cd", "timedwake:timed_wake_s5_2_abcdef", "idle:idle_z5:0+", "idle:idle_z55:0", "periodcare:z5:2026-12"]) jobs.set(key, { created_at: "", body: "", merge: {} });
+    assert.deepEqual(his({ id: "z5", sid: "s5" }), ["timedwake:timed_wake_s5_2_abcdef", "idle:idle_z5:0+", "periodcare:z5:2026-12"]);
+});
 
 test("刪角色：雲端沒有他的排程，續排的也沒有；別人的照舊", async () => {
     const other = await armed(), x = await armed();

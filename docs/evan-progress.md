@@ -26,6 +26,8 @@
 - 主責：Claude。#509 合併後（正式站部署成功），check-review 在第一個 PR 上就啟動失敗：GitHub 從 2026-12-02 起，公開倉庫預設不讓 `pull_request_target` 跑。
 - 改成兩段：`review-start.yml` 只負責叫醒，`check-review.yml` 在 main 上跑，結果寫成 PR 最新提交的 `check-review` 狀態。覆核留言也直接觸發，不用再重跑，`check-review-again.yml` 移除。中途壞掉會停在「還在看」，不算通過。
 - 要合併後才能第一次真的跑；合併後拿一個開著的 PR 確認。
+- 草稿 PR 只跑 rules、types（check-all、check-ui 會是紅的，不能合併），標成 Ready for review 才跑完整的：六個 PR 同時跑會把 20 台機器排滿。開發中請用草稿。
+- `cloud-jobs.test.ts` 偶爾紅：測試用「有沒有包含編號」認排程，定時編號的亂碼尾巴剛好含有別人的編號就多算一筆。改成一段一段對，答案沒改。
 
 ## 2027-01-02 私下的約定不帶進有別人在的場合（分支 claude/private-first-0102；退回點見 PR）
 
