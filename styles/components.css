@@ -1040,7 +1040,7 @@ input[type="checkbox"].float-check.float-check:checked {
   border-radius: 999px;
   border: none;
   background: color-mix(in srgb, var(--c-icon) 15%, transparent);
-  color: var(--c-icon);
+  color: color-mix(in srgb, var(--c-icon) 65%, var(--c-text-title));
   font-size: calc(var(--text-button) * var(--app-text-scale, 1));
   cursor: pointer;
   transition: background 0.15s, color 0.15s, border-color 0.15s;
@@ -7159,7 +7159,7 @@ body:has(.phone-wallpaper[data-custom]) { --system-header: linear-gradient(var(-
     border: none;
     border-radius: var(--ui-radius-card);
     background: var(--ui-press);
-    color: var(--c-icon-active);
+    color: color-mix(in srgb, var(--c-icon-active) 78%, var(--c-text-title));
     box-shadow: none;
     font-weight: var(--float-weight, 400);
   }
@@ -7168,7 +7168,7 @@ body:has(.phone-wallpaper[data-custom]) { --system-header: linear-gradient(var(-
     background: var(--c-icon-active);
   }
   .system-primary { min-height: 42px; padding: 0 22px; }
-  :is(.ui-btn-danger,.music-settings-btn-danger,.rb-btn.danger,.app-market-danger,.ledger-del[data-armed="1"]) { color: var(--c-danger); background: var(--c-panel); }
+  :is(.ui-btn-danger,.music-settings-btn-danger,.rb-btn.danger,.app-market-danger,.ledger-del[data-armed="1"]) { color: color-mix(in srgb, var(--c-danger) 78%, var(--c-text-title)); background: var(--c-panel); }
   .ui-toggle { background: color-mix(in srgb,var(--c-icon) 55%,var(--c-input)); }
   .ui-toggle[data-checked] { background: var(--c-icon-active); }
   .ui-toggle-knob { background: var(--c-panel); }

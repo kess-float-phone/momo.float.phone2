@@ -53,7 +53,7 @@ description: 改 Float 任何畫面、檢查介面、或專案負責人指出哪
 ## 2.6 自動檢查
 - 改完先跑 `node scripts/qa/ui-rules.cjs --check` 和 `node scripts/qa/type-scale.cjs --check`（幾秒）。
 - 再跑 `npm run check:ui -- --changed`：打包後用假資料，真的開、真的點、真的量這次影響到的 App；改到共用樣式會自動量全部。平時只想看幾頁用 `--app settings --only 通知`。
-- 報告在 `output/ui-audit.md`，只列異常、數字、位置、沒走到的頁。「要人看」要自己開起來看過，不算通過。
+- 報告在 `output/ui-audit.md`，只列異常、數字、位置、沒走到的頁。「要人看」要自己開起來看過，不算通過。沒停用的字對比不到 4.5（大字 3）算失敗；負責人看過的淡色字列在 `pages.cjs` 的 `SEEN`，只列出來，新畫面禁止加進去。
 - 新頁面、新彈窗要在 `scripts/qa/ui/pages.cjs` 補一條路徑；新資料在 `scripts/qa/seed-page.tsx` 補。
 - 每修一種問題，就在 `ui-rules.cjs`（看得出來的寫法）或 `in-page.js`（畫出來才知道的）加一條判斷，並在 `tests/memory/ui-rules.test.ts` 留一條修正前會失敗的測試。禁止放寬標準、加長例外清單或跳過測試來過關。
 - PR 會自動跑「介面檢查」，`check-ui` 沒過就不能合併。

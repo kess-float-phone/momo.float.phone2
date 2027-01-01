@@ -8,7 +8,7 @@
   --am-bg: #fbfcfe;
   --am-surface: #ffffff;
   --am-text: #1c1d22;
-  --am-text-soft: rgba(28, 29, 34, 0.56);
+  --am-text-soft: rgba(28, 29, 34, 0.66);
   --am-text-faint: rgba(28, 29, 34, 0.42);
   --am-text-ghost: rgba(28, 29, 34, 0.34);
   --am-accent: var(--c-icon-active, #4A4A4A);
@@ -97,7 +97,6 @@
 .app-market-app button:focus-visible { outline: 2px solid var(--am-accent); outline-offset: -2px; }
 .app-market-app .app-market-primary { color: var(--am-surface); }
 .app-market-app .app-market-error { color: var(--am-text); }
-.app-market-app .app-market-danger { background: color-mix(in srgb, var(--c-danger) 68%, var(--ui-depth)); }
 .app-market-app :is(.am-remove, .am-report) { color: var(--am-text-soft); background: var(--am-neutral-fill); }
 .app-market-app .am-remove svg { color: color-mix(in srgb, var(--c-text) 72%, var(--c-panel)); }
 .app-market-app .app-market-sheet-actions button { white-space: normal; min-width: 0; padding-inline: 7px; gap: 4px; }
@@ -489,6 +488,7 @@
 
 .am-guide-btn {
   width: 100%;
+  background: color-mix(in srgb, var(--am-accent) 8%, var(--am-surface)); /* 直接放在桌布上，底要夠實才讀得到字 */
 }
 
 /* ========================= */
@@ -605,13 +605,13 @@
 }
 
 .app-market-secondary {
-  color: var(--am-accent-deep);
+  color: color-mix(in srgb, var(--am-accent-deep) 60%, var(--am-text));
   background: var(--am-tint-strong);
 }
 
 .app-market-danger {
   color: #ffffff;
-  background: #d36a7e;
+  background: color-mix(in srgb, var(--c-danger) 68%, var(--ui-depth));
 }
 
 .app-market-primary:active { opacity: 0.88; }
@@ -1187,7 +1187,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  color: var(--am-text-ghost);
+  color: var(--am-text-soft);
   background: rgba(53, 44, 61, 0.05);
   font-size: calc(var(--type-note) * var(--app-text-scale, 1));
   font-weight: var(--float-weight, 400);
