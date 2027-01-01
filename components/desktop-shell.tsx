@@ -46,6 +46,7 @@ import { PhoneQaApp } from "@/components/phone-qa-app";
 import { ChatPluginPageBoundary } from "@/components/chat/chat-plugin-page-boundary";
 import { ResourceHubApp } from "@/components/resource-hub/resource-hub-app";
 import "@/lib/qa-error-log";
+import { noteApp } from "@/lib/last-stop";
 import { RealityBridgeApp } from "@/components/reality-bridge-app";
 import { REALITY_BRIDGE_APP_EVENT_NAME, REALITY_BRIDGE_DATA_EVENT } from "@/lib/reality-bridge/types";
 import { DiaryApp } from "@/components/diary/diary-app";
@@ -1187,6 +1188,8 @@ export function DesktopShell({ initialThemeProfile, initialThemeAssets }: Deskto
   const [draftTheme, setDraftTheme] = useState<ThemeProfile>(() => initialThemeProfile ?? readInitialThemeProfile());
   useEffect(() => {
     activeAppRef.current = activeApp;
+    // 自裝 App 的名字是作者取的，不記
+    noteApp(!activeApp ? "桌面" : isCustomAppIconId(activeApp) ? "自裝 App" : ICONS[activeApp as IconId]?.label ?? "其他");
   }, [activeApp]);
 
   // 從桌面開 App 的轉場：直接在外殼掛標記，不多一次重繪；播完就拿掉，不留 transform。
