@@ -79,6 +79,7 @@ import { buildSaidWakePrompt } from "./said-wake-prompt";
 import { markRandomVisitCame, randomVisitReady, syncRandomVisits } from "./random-visits";
 import { buildRandomVisitPrompt } from "./random-visits-prompt";
 import { isRandomVisitOn } from "./random-visits-store";
+import { limitParts, rawWithoutExtraPhotos, type ReplyLimit } from "./reply-limit";
 import { rawWithoutCall } from "./call-marker";
 import { holdCallOpening, mayRing } from "./char-calls";
 import { CALENDAR_UPDATED_EVENT } from "./calendar-storage";
@@ -443,7 +444,7 @@ async function saveBackgroundCompletionRounds(
     currentCount: number,
     followUpIndex: number | undefined,
     contextMessages: ChatMessage[],
-    options?: { senderCharacterId?: string; senderName?: string; silent?: boolean; wordsOnly?: boolean; proactiveId?: string },
+    options?: { senderCharacterId?: string; senderName?: string; silent?: boolean; only?: ReplyLimit; proactiveId?: string },
 ): Promise<{ hasVisible: boolean; newCount: number; stateValues: StateValue[] }> {
     let hasVisible = false;
     let newCount = currentCount;
@@ -451,7 +452,7 @@ async function saveBackgroundCompletionRounds(
     // 全部先寫下來再開始出現：等到一半被關掉，後面幾輪也接得回來
     const batches = rounds.map(round => {
         const responseBatchId = round.responseBatchId || createResponseBatchId();
-        return { responseBatchId, kept: options?.silent ? undefined : keepReceivedReply(sessionId, round.text, { id: responseBatchId, senderCharacterId: options?.senderCharacterId, senderName: options?.senderName, followUpIndex, ...(options?.proactiveId ? { proactiveId: options.proactiveId } : {}) }) };
+        return { responseBatchId, kept: options?.silent ? undefined : keepReceivedReply(sessionId, round.text, { id: responseBatchId, senderCharacterId: options?.senderCharacterId, senderName: options?.senderName, followUpIndex, ...(options?.proactiveId ? { proactiveId: options.proactiveId } : {}), ...(options?.only ? { only: options.only } : {}) }) };
     });
     for (const [index, round] of rounds.entries()) {
         const result = await parseAndSaveResponse(
@@ -944,7 +945,7 @@ async function fireTimedWake(sched: TimedWakeSchedule) {
             0,
             undefined,
             latestMessages,
-            { proactiveId: hers ? timedProactiveId(sched.id) : createResponseBatchId(), ...(random ? { wordsOnly: true } : {}) },
+            { proactiveId: hers ? timedProactiveId(sched.id) : createResponseBatchId(), ...(random ? { only: "photo" as const } : {}) },
         );
         if (hers) {
             if (rounds.length) removeTimedWakeNotice(session.id, sched.id);
@@ -952,7 +953,7 @@ async function fireTimedWake(sched: TimedWakeSchedule) {
         }
         console.log(`[TimedWake] Result: hasVisible=${hasVisible}`);
 
-        // 隨機來的說好一次只用 1 次：不接著排追問
+        // 隨機來的說好聊天只用 1 次：不接著排追問
         if (hasVisible && !random) {
             scheduleFollowUp(session.id, 0, stateValues);
         }
@@ -1090,7 +1091,7 @@ async function fireGroupAftertalk(plan: AftertalkPlan, now: number): Promise<boo
         const rounds = await generateBackgroundCompletionRounds(session, latestMessages, { appTags: ["chat", "text", "group_aftertalk"], groupAftertalk, toolsAllowed: false });
         // 等的時候她先來私聊、按了停止、關掉開關、改成圍觀、角色刪了：這則就不傳了
         if (isBackgroundGenerationCancelled(sessionId) || lastUserId() !== before || isCharacterGone(characterId) || !isAftertalkWanted(plan)) return false;
-        const { hasVisible } = await saveBackgroundCompletionRounds(rounds, sessionId, 0, undefined, latestMessages, { wordsOnly: true });
+        const { hasVisible } = await saveBackgroundCompletionRounds(rounds, sessionId, 0, undefined, latestMessages, { only: "words" });
         // 不接著排追問：說好一次只用 1 次
         return hasVisible;
     } catch (error) {
@@ -1243,8 +1244,8 @@ export async function parseAndSaveResponse(
         silent?: boolean;
         /** 他先開口的那一次（見 ChatMessage.proactiveId） */
         proactiveId?: string;
-        /** 只留打字的：照片會再用一次生圖，來電要她接 */
-        wordsOnly?: boolean;
+        /** 只留哪幾種：沒給就全部都留（見 reply-limit） */
+        only?: ReplyLimit;
         responseBatchId?: string;
         /** 這輪的底稿已經寫好（一次好幾輪時先一起寫）；沒給就自己寫 */
         kept?: { saved: boolean; end: () => void };
@@ -1275,8 +1276,7 @@ export async function parseAndSaveResponse(
     const parsedFollowUp = parseAIResponse(rawText, previousState, { splitLines: true });
     const { stateValues, freshStateValues, statusPanel, innerMonologue } = parsedFollowUp;
     if (sess && !sess.isGroup) saveCharacterRemarkForUser(sessionId, parsedFollowUp.characterRemarkForUser);
-    const parts = dropCrossWorldMoneyParts(parsedFollowUp.parts, sess && !sess.isGroup ? sess.contactId : undefined)
-        .filter(part => !options?.wordsOnly || !part.mediaType || part.mediaType === "sticker" || part.mediaType === "quote");
+    const parts = limitParts(dropCrossWorldMoneyParts(parsedFollowUp.parts, sess && !sess.isGroup ? sess.contactId : undefined), options?.only);
 
     // 自定義狀態列渲染戳：追發/螢幕速聊/離線回傳落庫的訊息此前從不蓋
     // statusRegionMode，custom 模式下 [狀態列] 原文被當 markdown 渲染成一坨
@@ -1311,7 +1311,7 @@ export async function parseAndSaveResponse(
     const callerId = options?.senderCharacterId ?? sess?.contactId ?? "";
     const rings = Boolean(sess) && parts.some(p => p.mediaType === "voice_call" || p.mediaType === "video_call")
         && mayRing(sess!, callerId, loadCharacters().filter(c => sess!.isGroup ? sess!.participantIds?.includes(c.id) : c.id === callerId), loadChatMessages(sessionId, 60), Boolean(followUpIndex || options?.proactiveId));
-    rawResponseText = rawWithoutCall(rawResponseText, rings);
+    rawResponseText = rawWithoutExtraPhotos(rawWithoutCall(rawResponseText, rings), options?.only);
     if (rings) holdCallOpening(sessionId, parsedFollowUp.callOpening ?? "");
 
     const filteredParts: ParsedMessagePart[] = [];
@@ -1403,7 +1403,7 @@ export async function parseAndSaveResponse(
 
     // 一則則出現：還沒出現的不存，清單、搜尋、未讀和通知才不會先洩漏；整段的字先寫在底稿裡
     const silent = options?.silent === true;
-    const kept = silent ? undefined : options?.kept ?? keepReceivedReply(sessionId, rawText, { id: responseBatchId, senderCharacterId: options?.senderCharacterId, senderName: options?.senderName, followUpIndex, ...(options?.proactiveId ? { proactiveId: options.proactiveId } : {}) });
+    const kept = silent ? undefined : options?.kept ?? keepReceivedReply(sessionId, rawText, { id: responseBatchId, senderCharacterId: options?.senderCharacterId, senderName: options?.senderName, followUpIndex, ...(options?.proactiveId ? { proactiveId: options.proactiveId } : {}), ...(options?.only ? { only: options.only } : {}) });
     const imageReplacementTasks: Promise<unknown>[] = [];
     let metaIdx = filteredParts.findIndex(canCarryFollowUpPanel);
     if (metaIdx === -1 && (statusPanel || innerMonologue || reasoningText || stateValues.length > 0)) {

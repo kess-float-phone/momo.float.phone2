@@ -596,7 +596,7 @@ export async function armTimedWakeBailout(schedule: TimedWakeSchedule): Promise<
             history,
             { noLiveLocation: true, appTags: ["chat", "text", wakeTag], timedWakeElapsedMinutes: elapsedMinutes, ...(said ? { saidWake: buildSaidWakePrompt(schedule, schedule.fireAt) } : random ? { saidWake: buildRandomVisitPrompt(schedule) } : { timedWakeIntent: wakeIntentText(schedule) }), now: schedule.fireAt },
         );
-        // 隨機找你只傳文字、一次只用 1 次：不帶打電話；快捷動作會讓雲端再生成一次，也不帶
+        // 隨機找你只傳文字和照片：不帶打電話；快捷動作會讓雲端再生成一次，也不帶
         const invited = !random && maybeAppendCallInvite(llmMessages, schedule.characterId);
         if (!random) maybeAppendShortcutCapability(llmMessages, { continuationAvailable: true });
         const weixinBotId = maybeAppendWeixinChannel(llmMessages, schedule.characterId);
