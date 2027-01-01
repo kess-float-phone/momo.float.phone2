@@ -100,7 +100,7 @@ async function mergeLocked(characterId: string, members: readonly MemoryEntry[],
     const records: TextMergeRecord[] = plan.merged.map(({ entry, added }, i) => {
         const target = result, item = asItem(entry), at = new Date(now + i).toISOString();
         const joined = withSources(mergeDuplicateInto(withTalk(target, talkOf(entry), timeZone), item, now + i), sourceIds(entry));
-        const merged = { ...joined, metadata: { ...joined.metadata, absorbed: [...new Set([...idsOf(target).slice(1), ...idsOf(entry)])] } };
+        const merged = { ...joined, metadata: { ...joined.metadata, absorbed: [...new Set([...idsOf(target).slice(1), ...idsOf(entry)])], ...(entry.metadata?.private ? { private: true } : {}) } };
         result = added ? { ...merged, content: target.content + added, metadata: { ...merged.metadata, contentEditedAt: at } } : merged;
         return { ...buildTextMergeRecord({ target, mergedTarget: result, item, timeSpan: String(entry.metadata?.timeSpan ?? ""), sourceApp: entry.sourceApp, added, now: now + i }), mergedEntry: entry };
     });

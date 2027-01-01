@@ -88,7 +88,7 @@ export async function runExam(setup: ExamSetup, tools: ExamTools): Promise<ExamR
             const entries = await loadMemoryEntries(id, { strict: true });
             // 常駐認知看真的會送出去的那份：約定、過敏、剛更正的都是從長期記憶現算的
             const shown = cognitionEntriesForPrompt(entries.filter(entry => entry.type === "cognition"), new Date(), entries.filter(entry => entry.type === "long_term"));
-            return [...entries.filter(entry => entry.type !== "cognition").map(entry => ({ id: entry.id, kind: entry.type as string, text: currentContent(entry), ...(isClosed(entry) ? { closed: true as const } : {}) })),
+            return [...entries.filter(entry => entry.type !== "cognition").map(entry => ({ id: entry.id, kind: entry.type as string, text: currentContent(entry), ...(isClosed(entry) ? { closed: true as const } : {}), ...(entry.metadata?.private ? { private: true as const } : {}) })),
                 ...shown.map(entry => ({ id: entry.id, kind: String(entry.metadata?.block ?? ""), text: entry.content }))].filter(item => item.text);
         };
         return { [CHAR_NAME]: await keep(made.id), [FRIEND_NAME]: await keep(friend.id) };

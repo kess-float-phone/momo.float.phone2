@@ -4,7 +4,7 @@ import type { CallRecord } from "./box";
 export type ExamSetup = { /** 整理用：記憶原本設定的那組 */ memoryApi: ApiConfig; /** 答題用：私聊平常用的那組 */ chatApi: ApiConfig; /** 整理記憶的提示詞：平常用哪一份、這次送哪一份，結果分開寫明 */ prompts: PromptsUsed };
 export type PromptsUsed = Record<"summary" | "core", { usual: string; sent: string; /** 這次要用她自己寫的那份時，整份文字；沒有就用內建的 */ text?: string }>;
 export type ExamStage = "first" | "second" | "alone" | "core" | "group" | "answers";
-export type Kept = { id: string; kind: string; text: string; closed?: true };
+export type Kept = { id: string; kind: string; text: string; closed?: true; /** 標成兩個人私下的 */ private?: true };
 export type StageLog = { stage: ExamStage; name: string; ok: boolean; error?: string; before: Record<string, Kept[]>; after: Record<string, Kept[]>; /** 模型寫了、程式核對後沒收的，附原因 */ refused: string[] };
 export type Verdict = "pass" | "fail" | "look";
 export type Proof = { talk: string[]; before: string[]; raw: string[]; saved: string[] };

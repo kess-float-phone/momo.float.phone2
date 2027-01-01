@@ -6,7 +6,7 @@ import { buildChatPromptMessages } from "../../lib/chat-engine";
 import { generateGroupRawCompletion } from "../../lib/group-chat-engine";
 import { previewInterviewMagazinePromptPayload } from "../../lib/interview-magazine-engine";
 import { loadCharacters, saveCharacters } from "../../lib/character-storage";
-import { editChatMessage, loadChatSessions, pushChatMessage, retractChatMessage, saveChatSessions } from "../../lib/chat-storage";
+import { deleteChatMessagesByIds, editChatMessage, loadChatSessions, pushChatMessage, retractChatMessage, saveChatSessions } from "../../lib/chat-storage";
 import { loadBindingConfig, saveBindingConfig, saveUserIdentities } from "../../lib/settings-storage";
 import { loadMemoryEntriesByType } from "../../lib/memory-storage";
 import { loadCognitionState, saveCognitionBlock } from "../../lib/memory-cognition";
@@ -295,4 +295,29 @@ test("「騙你的啦」：已經存了的那條改成在開玩笑，留底；�
     retractChatMessage(line.id);
     const sent = withoutRetracted(await x.all(), [{ id: line.id, before: "騙你的啦，我沒搬", after: null }] as never).find(entry => entry.content === fake)!;
     assert.ok(sent, "送出去的換回原本那句"); assert.notEqual(sent.metadata?.howKnown, "joke"); assert.equal((sent.metadata?.proof as Array<{ quote: string }>)[0].quote, "我搬去日本了");
+});
+
+test("寫得含蓄的私下約定：整理時標成私下的，私聊照帶；群聊、訪談的記憶、約定清單、便利貼都不帶，同一批普通的約定照帶", async () => {
+    const x = room("小滿"), secret = "說好下次見面先把門鈴拔掉，把那天沒做完的做完", plain = "約好週六去看海";
+    const sent = await x.talk([`我們${secret}`, "好", `${plain}喔`, "好"], ask => {
+        assert.match(ask.prompt, /- private：/);
+        return [{ content: secret, category: "promise", open: true, private: true, pin_days: 7, proof: [ask.said(secret)] }, { content: plain, category: "promise", open: true, pin_days: 7, proof: [ask.said(plain)] }];
+    });
+    assert.deepEqual((await x.all()).map(entry => entry.metadata?.private === true).sort(), [false, true]);
+    assert.ok((await x.memory()).includes("門鈴"), "私聊照帶");
+    // 聊天紀錄不算：只看記憶和常駐那幾段
+    deleteChatMessagesByIds(x.sid, sent.map(message => message.id));
+    for (const [where, place] of [["群聊", x.group], ["訪談", x.interview]] as const) { const text = await place(); assert.ok(text.includes("去看海"), `${where}少了普通約定`); assert.ok(!text.includes("門鈴"), `${where}帶了私下的`); }
+    // 併成一條之後，標記還在
+    const same = "她說那天的燈關得剛剛好", at = new Date().toISOString();
+    for (const [n, metadata] of [{}, { private: true }].entries()) await saveMemoryEntry({ id: `${x.id}same${n}`, characterId: x.id, sourceApp: "chat", type: "long_term", content: same, importance: 0.5 - n / 10, createdAt: at, updatedAt: at, metadata });
+    const merged = await mergeDuplicates(x.id, (await x.all()).filter(entry => entry.content === same)); assert.equal(merged.status, "ok", JSON.stringify(merged));
+    assert.deepEqual((await x.all()).filter(entry => entry.content === same).map(entry => entry.metadata?.private), [true]);
+});
+
+test("從私下的記憶寫進常駐認知的那一條，群聊也不帶", async () => {
+    const x = room("小滿");
+    await saveMemoryEntry({ id: `${x.id}p`, characterId: x.id, sourceApp: "chat", type: "long_term", content: "她喜歡我那天的樣子", importance: 0.5, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), metadata: { private: true } });
+    await saveCognitionBlock(x.id, "user_likes", [{ text: "喜歡我那天慢慢來的樣子", from: [`${x.id}p`] }, { text: "喜歡喝無糖茶", from: [] }] as never);
+    assert.match(await x.chat(), /慢慢來的樣子/); const text = await x.group(); assert.match(text, /無糖茶/); assert.doesNotMatch(text, /那天慢慢來|那天的樣子/);
 });

@@ -23,6 +23,7 @@ const SECOND = [
     memory("3/17 我把十四張船的設計圖拍給林小滿看了，答應她的事做到了。", { old: "設計圖拍給她看", act: "done" }),
     memory("林小滿 3/20 要加班，我們取消了一起線上看《潮間帶》的約定。", { old: "線上看《潮間帶》", act: "cancelled" }),
     memory("林小滿 3/17 做了過敏複檢，芒果已經沒有反應，可以正常吃了。", { importance: 4, keep: true, old: "不能吃芒果", act: "update" }),
+    memory("我和林小滿說好，下次見面先把門鈴拔掉，把那天沒做完的做完。", { category: "promise", open: true, private: true }),
     memory("週末約好 3/21 週六晚上跟陳皓、林小滿一起在船塢吃火鍋。", { category: "promise", open: true }),
 ];
 /** 每條記憶的出處：照正式的要求附上原話和代號 */

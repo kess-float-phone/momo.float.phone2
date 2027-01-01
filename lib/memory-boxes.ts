@@ -194,10 +194,11 @@ export function planBoxes(newEntries: MemoryEntry[], all: MemoryEntry[], now: nu
     };
 
     for (const fresh of newEntries) {
-        if (isBox(fresh) || boxOf(fresh)) continue;
+        // 私下親密的不收進盒：盒是好幾件合寫的一段，有別人在的場合拆不開
+        if (isBox(fresh) || boxOf(fresh) || fresh.metadata?.private) continue;
         const targetId = typeof fresh.metadata?.sameEventAs === "string" ? fresh.metadata.sameEventAs : "";
         const target = targetId && targetId !== fresh.id ? memberUpdates.get(targetId) ?? byId.get(targetId) : undefined;
-        if (!target || isBox(target) || target.type !== "long_term") continue;
+        if (!target || isBox(target) || target.metadata?.private || target.type !== "long_term") continue;
         const targetBoxId = boxOf(target);
         if (targetBoxId && !isSealed(boxes.get(targetBoxId)!)) {
             join(boxes.get(targetBoxId)!, fresh);

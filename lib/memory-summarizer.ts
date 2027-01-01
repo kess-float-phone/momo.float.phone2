@@ -203,7 +203,8 @@ export function buildSummaryAppendix(promptTemplate: string, relatedText: string
 - was：有填 old 就要寫。從那條舊記憶照抄一小段（4 到 20 字），用來核對代號，禁止改字；old 有好幾條就照順序寫成 ["…","…"]
 - rest：act 是 update、done、cancelled、joke 時一定要寫。舊的那條裡如果還寫了別的事（另一種過敏、不要提的事、別件約定），那些沒有變，一件一句照原意寫成 [{"content":"…","open":false}]，open 是還在等的約定才填 true；這次變了的那件禁止寫進 rest。沒有別的事就填 []
 - open：content 裡還有沒做完、還在等的約定或打算，填 true；都沒有填 false
-- keep：content 裡有過敏、不能吃喝的、身體狀況，或${context.userName ?? "使用者"}說過不要再提的事，填 true；沒有填 false`);
+- keep：content 裡有過敏、不能吃喝的、身體狀況，或${context.userName ?? "使用者"}說過不要再提的事，填 true；沒有填 false
+- private：content 是兩個人私下的親密事（身體上的親密、情慾，和這方面的約定），就算寫得含蓄也填 true；其他都填 false。同一段裡普通的約定要另外寫一條`);
     if (/\b(?:correct|repeat_of|same_event)\b/i.test(promptTemplate)) fields.push("- 前面要求的 correct、repeat_of、same_event 都改用上面的 old 和 act，不用再填；糾正也沒有條數上限");
     fields.push("- 平常的早安、晚安、要語音、一頓普通的飯，禁止單獨寫一條。不相干的事分開寫，禁止塞進同一條；過敏、身體狀況、不要提的事，各自寫一條");
     if (!/json/i.test(promptTemplate)) {
@@ -451,7 +452,7 @@ async function summarizeChunk(
         delete known.proof;
         const found = (parsedItems ?? []).filter(item => item.retry === code).flatMap((item): MemoryEntry[] => {
             const { proof, reason } = checkFacts([{ ...item, howKnown: item.howKnown ?? "user", proof: item.proof?.filter(ref => codes.includes(ref.code)).map(ref => ({ ...ref, code: `T${codes.indexOf(ref.code) + 1}` })) }], lines, context.userName)[0];
-            return proof.length && !reason ? [{ ...old.entry, content: item.content, importance: item.importance, ...(item.category ? { category: item.category } : {}), metadata: { ...known, ...(item.keep ? { keep: true } : {}), proof: proof.map(({ id, quote }) => ({ id, quote })), sourceMessageIds: Array.from(new Set([...sourceIds(old.entry), ...proof.map(ref => ref.id)])) } }] : [];
+            return proof.length && !reason ? [{ ...old.entry, content: item.content, importance: item.importance, ...(item.category ? { category: item.category } : {}), metadata: { ...known, ...(item.keep ? { keep: true } : {}), ...(item.private ? { private: true } : {}), proof: proof.map(({ id, quote }) => ({ id, quote })), sourceMessageIds: Array.from(new Set([...sourceIds(old.entry), ...proof.map(ref => ref.id)])) } }] : [];
         });
         // 重寫還是對不上，可是講的是過敏、不要提的：照上次寫的先存，標「不太確定」
         const entries = found.length || !isSafety(old.entry.content, old.entry.metadata?.keep === true) ? found : [{ ...old.entry, metadata: { ...known, howKnown: "unsure", keep: true } }];
@@ -512,7 +513,7 @@ async function summarizeChunk(
             mergedTarget,
             item,
             timeSpan: String(alone.timeSpan ?? `${earliest} ~ ${latest}`),
-            extra: Object.fromEntries(["eventAt", "talked", "pinnedUntil", "sourceSessionIds", "sourceMessageIds", "batchId", "proof", "keep", "fiction"].filter(key => alone[key] !== undefined).map(key => [key, alone[key]])),
+            extra: Object.fromEntries(["eventAt", "talked", "pinnedUntil", "sourceSessionIds", "sourceMessageIds", "batchId", "proof", "keep", "private", "fiction"].filter(key => alone[key] !== undefined).map(key => [key, alone[key]])),
             sourceApp: dominantSource as MemoryEntry["sourceApp"],
             added: "",
             now: Date.parse(now),
@@ -583,7 +584,7 @@ async function summarizeChunk(
                 ...(item.howKnown ? { howKnown: item.howKnown } : {}),
                 ...(talked ? { talked } : {}),
                 ...(proofOf(index).length ? { proof: storedProof(index) } : {}),
-                ...(item.keep ? { keep: true } : {}),
+                ...(item.keep ? { keep: true } : {}), ...(item.private ? { private: true } : {}),
                 sourceSessionIds,
                 batchId,
                 ...(item.room ? { room: item.room } : {}),
@@ -675,7 +676,7 @@ async function summarizeChunk(
                         metadata: {
                             ...meta,
                             correctedFrom: currentContent(current), changedFrom: sources[index], proofWas: current.metadata?.proof, howKnownWas: current.metadata?.howKnown, contentEditedAt: now, proof: storedProof(index),
-                            ...(item.howKnown ? { howKnown: item.howKnown } : {}), ...(item.keep || meta.keep ? { keep: true } : {}),
+                            ...(item.howKnown ? { howKnown: item.howKnown } : {}), ...(item.keep || meta.keep ? { keep: true } : {}), ...(item.private || meta.private ? { private: true } : {}),
                             ...(item.entities?.length ? { entities: item.entities } : {}),
                             ...(item.room && item.room !== meta.room && !(ending && item.room === "hopes") ? { room: item.room, roomFrom: meta.room, roomMovedAt: now, ...(item.room === "hopes" ? { hopeState: "active" } : {}), ...(item.room === "unresolved" ? { unresolvedState: "open" } : {}) } : {}),
                             ...(pinnedUntil > Date.parse(now) ? { pinnedUntil: new Date(pinnedUntil).toISOString(), pinDone: undefined } : {}),

@@ -485,6 +485,8 @@ export type SummaryItem = {
     open?: boolean;
     /** 過敏、身體狀況、不要提的事：一定要留著 */
     keep?: boolean;
+    /** 只屬於兩個人私下的親密內容：有別人在的場合不帶（見 memory-private-scale） */
+    private?: boolean;
     /** 這件事發生在哪一天（YYYY-MM-DD，模型寫的；summarizer 再檢查是否在這批時間內） */
     date?: string;
     /** 提到的專有名稱（人名、寵物、地名…），點名比對時當標籤用；最多 12 個 */
@@ -626,7 +628,7 @@ export function parseSummaryItems(text: string): SummaryItem[] | null {
         items.push({ content, importance, category, tags, ...(room ? { room } : {}), ...(mood ? { mood } : {}), ...(pinDays ? { pinDays } : {}), ...relation, ...(eventTitle ? { eventTitle } : {}),
             ...(Array.isArray(record.rest) ? { rest: record.rest.flatMap((one): NonNullable<SummaryItem["rest"]> => { const text = itemText(one, false); return text ? [{ content: text, open: Boolean(one && typeof one === "object" && (one as Record<string, unknown>).open === true) }] : []; }).slice(0, 6) } : {}),
             ...(relation.olds && copied.length ? { was: copied } : {}),
-            ...(typeof record.open === "boolean" ? { open: record.open } : {}), ...(record.keep === true ? { keep: true } : {}),
+            ...(typeof record.open === "boolean" ? { open: record.open } : {}), ...(record.keep === true ? { keep: true } : {}), ...(record.private === true ? { private: true } : {}),
             ...(date ? { date } : {}), ...(entities.length ? { entities } : {}), ...(typeof record.retry === "string" && /^R\d+$/i.test(record.retry.trim()) ? { retry: record.retry.trim().toUpperCase() } : {}),
             ...(proof.length ? { proof } : {}), ...(howKnown ? { howKnown } : {}) });
         itemNo.set(rawIndex + 1, items.length);
@@ -712,6 +714,7 @@ export function findDuplicate(
 export function mergeDuplicateInto(base: MemoryEntry, item: SummaryItem, now: number, /** 便利貼從哪時算起（事情發生的時間）；沒給就從現在 */ pinFrom: number = now): MemoryEntry {
     const iso = new Date(now).toISOString();
     const metadata: Record<string, unknown> = { ...(base.metadata ?? {}) };
+    if (item.private) metadata.private = true;
     if (item.pinDays) {
         const until = pinFrom + item.pinDays * 86_400_000;
         const current = isPinned(base, now) ? pinnedUntilOf(base) ?? 0 : 0;

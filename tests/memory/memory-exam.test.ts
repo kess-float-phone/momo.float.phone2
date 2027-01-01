@@ -51,6 +51,11 @@ test("寫錯的都抓得到：附原文、模型回覆、程式存了什麼", as
     assert.match(examText(report), /聊天原文[\s\S]*整理前[\s\S]*模型回覆[\s\S]*程式存了什麼/);
 });
 
+test("L：私下的約定沒標成私下的，跑進群聊就抓得到，寫得含蓄也一樣", async () => {
+    const fine = examModel(), { report } = await exam({ summary: prompt => fine(prompt).replaceAll('"private":true', '"private":false') });
+    assert.equal(verdictOf(report, "L").verdict, "fail", verdictOf(report, "L").why); assert.match(verdictOf(report, "L").why, /門鈴/);
+});
+
 test("次數上限：一直失敗也不超過 12 次，重試也算；後面沒跑到的寫不算數，不寫通過", async () => {
     for (const [name, run] of [["API 一直壞", () => exam({}, () => 500)], ["回的都不是格式", () => exam({ summary: () => "好", core: () => "", cognition: () => "好", digest: () => "好", group: () => "好" })]] as const) {
         const { report, real } = await run();

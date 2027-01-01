@@ -231,12 +231,15 @@ export function cognitionEntriesForPrompt(entries: MemoryEntry[], now = new Date
     const changed = (item: CognitionItem) => { const source = item.derived ? known.get(item.from?.[0] ?? "") : undefined, by = (source?.metadata?.state as MemoryState | undefined)?.by, said = by ? known.get(by) : undefined; return source ? stateNote(source, said ? currentContent(said) : "") : ""; };
     const withQuote = (item: CognitionItem) => `${item.text}${changed(item)}${isHers(item) ? "" : (item.from ?? []).map(id => notes.get(id) ?? "").find(Boolean) ?? ""}`;
     const result: MemoryEntry[] = [];
-    if (safe.length) result.push({ ...bareBlock(characterId, SAFETY_BLOCK, memories), content: `${SAFETY_TITLE}（過敏、身體狀況、不要提的；同一件事寫得不一樣時，照日期比較新的；附了原話的以原話為準）${safe.map(entry => `${memoryEventDateKey(entry, zone).slice(5).replace("-", "/")} ${contentWithNotes(entry, known).replace(/\s*\n\s*/g, " ")}${notes.get(entry.id) ?? ""}`).join("；")}` });
+    /** 從私下那幾條寫出來的：有別人在的場合要拿掉（見 memory-private-scale） */
+    const isPrivate = (id: string) => known.get(id)?.metadata?.private === true;
+    const withPrivate = (entry: MemoryEntry, items: string[]): MemoryEntry => items.length ? { ...entry, metadata: { ...entry.metadata, privateItems: items } } : entry;
+    if (safe.length) result.push({ ...withPrivate(bareBlock(characterId, SAFETY_BLOCK, memories), safe.filter(entry => isPrivate(entry.id)).map(entry => contentWithNotes(entry, known).replace(/\s*\n\s*/g, " "))), content: `${SAFETY_TITLE}（過敏、身體狀況、不要提的；同一件事寫得不一樣時，照日期比較新的；附了原話的以原話為準）${safe.map(entry => `${memoryEventDateKey(entry, zone).slice(5).replace("-", "/")} ${contentWithNotes(entry, known).replace(/\s*\n\s*/g, " ")}${notes.get(entry.id) ?? ""}`).join("；")}` });
     for (const block of COGNITION_BLOCKS) {
         const items = state[block.id];
         if (items.length === 0) continue;
         const source = entries.find(entry => entry.metadata?.block === block.id) ?? bareBlock(characterId, block.id, memories);
-        result.push({ ...source, content: `【${block.label}】${items.map(withQuote).join("；")}` });
+        result.push({ ...withPrivate(source, items.filter(item => item.from?.some(isPrivate)).map(item => item.text)), content: `【${block.label}】${items.map(withQuote).join("；")}` });
     }
     const profileEntry = entries.find(entry => entry.type === "cognition" && entry.metadata?.block === PROFILE_BLOCK);
     const profile = readProfile(profileEntry), changedAt = (profileEntry?.metadata?.profileAt as { changes?: string } | undefined)?.changes;
@@ -244,7 +247,7 @@ export function cognitionEntriesForPrompt(entries: MemoryEntry[], now = new Date
     if (profile.changes && isStale(profile.changes, latestDay(changedAt, readProfileOwned(profileEntry).editedAt.changes ?? profileEntry?.updatedAt, zone), today)) delete profile.changes;
     const profileLine = profilePromptLine(profile, state.impression.map(item => item.text), readProfileOwned(profileEntry).manual, profile.changes ? agoNote(profile.changes, changedAt, today) : "");
     if (profileEntry && profileLine) result.push({ ...profileEntry, content: profileLine });
-    if (fixes.length) result.push({ ...bareBlock(characterId, FIXES_BLOCK, memories), content: `【最近更正、取消的（跟其他地方寫的不同時，以這裡為準）】${fixes.map(entry => `${clipItem(contentWithNotes(entry, known))}${notes.get(entry.id) ?? ""}`).join("；")}` });
+    if (fixes.length) result.push({ ...withPrivate(bareBlock(characterId, FIXES_BLOCK, memories), fixes.filter(entry => isPrivate(entry.id)).map(entry => clipItem(contentWithNotes(entry, known)))), content: `【最近更正、取消的（跟其他地方寫的不同時，以這裡為準）】${fixes.map(entry => `${clipItem(contentWithNotes(entry, known))}${notes.get(entry.id) ?? ""}`).join("；")}` });
     return result;
 }
 

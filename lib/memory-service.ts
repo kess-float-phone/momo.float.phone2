@@ -357,7 +357,7 @@ export async function retrieveCoreMemoriesForPrompt(
             id: `mem_pins_${characterId}`,
             type: "cognition",
             content: `【近期要記得】${pinned.map(entry => `${pinTextForPrompt(entry, now)}${pinQuotes.get(entry.id) ?? ""}`).join("；")}`,
-            metadata: { pinnedEntries: pinned.map(entry => ({ id: entry.id, content: entry.content })) },
+            metadata: { pinnedEntries: pinned.map(entry => ({ id: entry.id, content: entry.content })), privateItems: pinned.filter(entry => entry.metadata?.private).map(entry => pinTextForPrompt(entry, now)) },
         };
         const from = pinned.flatMap(entry => sentNoteOf(entry)?.from ?? []);
         if (from.length) setSentNote(digest, { text: "", from });
