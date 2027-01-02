@@ -120,8 +120,7 @@ async function readState(tx: KvTx): Promise<PeekState> {
 }
 export const readPeekState = (): Promise<PeekState> => kvTransaction(readState);
 /** 資料庫裡每一格偷看紀錄；有這一格就是用掉了，讀不懂的（null）也算 */
-export const readPeekRecords = (noteId?: string): Promise<Map<string, PeekRecord | null>> => kvTransaction(async tx =>
-  new Map((await tx.withPrefix(noteId ? `${PEEK_RECORD_PREFIX}${noteId}__` : PEEK_RECORD_PREFIX)).map(({ key, value }) => [key, parseRecord(value)])));
+export const readPeekRecords = (noteId?: string): Promise<Map<string, PeekRecord | null>> => kvTransaction(async tx => settleRemoved(tx, (await readState(tx)).notes, noteId));
 
 /** 別的分頁改過的換進快取，畫面重讀 */
 export async function refreshMyNotes(): Promise<void> {
@@ -203,12 +202,15 @@ export async function updatePeekSettings(change: { enabled?: boolean; delayMinut
  * 改一格偷看紀錄：同一筆交易裡讀最新的手記、設定和這一格，再決定要存什麼。
  * change 回 undefined 不動，回 null 拿掉這一格。只有這次真的存了才回傳存進去的那份，不動、拿掉都回 null：
  * 呼叫的人看這個就知道有沒有輪到自己，禁止拿時間猜（同一毫秒會猜錯）。
+ * 刪掉是終點：手記刪了、或這一格已經是「刪掉了」，不管 change 回什麼都只會存成「刪掉了」。
  */
 export async function changePeekRecord(noteId: string, characterId: string, change: (now: PeekState & { /** 刪掉的也找得到（看 deletedAt） */ note: MyNote | undefined; record: PeekRecord | null; /** 有這一格，讀不懂也算 */ taken: boolean }) => PeekRecord | null | undefined): Promise<PeekRecord | null> {
   const key = peekRecordKey(noteId, characterId);
   const next = await kvTransaction(async tx => {
-    const state = await readState(tx), raw = await tx.get(key);
-    const next = change({ ...state, note: state.notes.find(note => note.id === noteId), record: parseRecord(raw), taken: raw !== null });
+    const state = await readState(tx), raw = await tx.get(key), note = state.notes.find(item => item.id === noteId), record = parseRecord(raw);
+    let next = change({ ...state, note, record, taken: raw !== null });
+    const last = next ?? record;
+    if (next !== undefined && last && (record?.state === "removed" || note?.deletedAt)) next = removedRecord(last);
     if (next !== undefined) tx.set(key, next && JSON.stringify(next));
     return next;
   });
@@ -216,8 +218,8 @@ export async function changePeekRecord(noteId: string, characterId: string, chan
   return next ?? null;
 }
 
-/** 手記刪掉了：這一格只留「用過了」。有沒有寫過記憶不用猜，一律等這台刪過一次才算清好 */
-const removedRecord = (record: PeekRecord): PeekRecord => record.state === "removed" ? record : {
+/** 手記刪掉了：這一格只留「用過了」。有沒有寫過記憶不用猜，一律等這台刪過一次才算清好；沒寫清了沒的也當還沒 */
+const removedRecord = (record: PeekRecord): PeekRecord => record.state === "removed" && record.cleared !== undefined ? record : {
   noteId: record.noteId, characterId: record.characterId, characterName: record.characterName, state: "removed", at: record.at, cleared: false,
   ...(record.memoryAt ? { memoryAt: record.memoryAt } : {}), ...(record.remembered ? { remembered: true } : {}),
 };
@@ -228,11 +230,15 @@ function foreignRecord({ memoryAt: _theirs, ...record }: PeekRecord): PeekRecord
   return record.state === "removed" || record.cleared !== undefined ? { ...record, cleared: false } : record;
 }
 
-async function removeRecordsOf(tx: KvTx, noteId: string): Promise<void> {
-  for (const { key, value } of await tx.withPrefix(`${PEEK_RECORD_PREFIX}${noteId}__`)) {
-    const record = parseRecord(value);
-    if (record) tx.set(key, JSON.stringify(removedRecord(record)));
+/** 手記已經刪掉的，紀錄一律收成「刪掉了」，不管之前停在哪裡、哪一格先到。回傳收好之後的每一格 */
+async function settleRemoved(tx: KvTx, notes: readonly MyNote[], noteId?: string): Promise<Map<string, PeekRecord | null>> {
+  const gone = new Set(notes.flatMap(note => note.deletedAt ? [note.id] : [])), records = new Map<string, PeekRecord | null>();
+  for (const { key, value } of await tx.withPrefix(noteId ? `${PEEK_RECORD_PREFIX}${noteId}__` : PEEK_RECORD_PREFIX)) {
+    const record = parseRecord(value), settled = record && (record.state === "removed" || gone.has(record.noteId)) ? removedRecord(record) : record;
+    if (settled !== record) tx.set(key, JSON.stringify(settled));
+    records.set(key, settled);
   }
+  return records;
 }
 
 const tombstone = (note: Pick<MyNote, "id" | "createdAt">, deletedAt: string): MyNote => ({ id: note.id, title: "", body: "", createdAt: note.createdAt, updatedAt: deletedAt, deletedAt, peekers: [] });
@@ -247,7 +253,7 @@ export async function buryMyNote(noteId: string, now = Date.now()): Promise<void
       const grave = tombstone(old ?? { id: noteId, createdAt: stamp }, stamp);
       return old ? notes.map(note => note.id === noteId ? grave : note) : [...notes, grave];
     });
-    await removeRecordsOf(tx, noteId);
+    await settleRemoved(tx, parseNotes(await tx.get(MY_NOTES_KEY)).notes, noteId);
   });
   changed();
 }
@@ -276,18 +282,16 @@ export async function importMyNotes(key: string, incoming: string, overwrite: bo
     } else if (key === MY_NOTES_KEY) {
       const theirs = parseNotes(incoming);
       if (theirs.broken) return "skipped";
-      const buried: string[] = [];
       await editNotes(tx, notes => {
         const merged = new Map(notes.map(note => [note.id, note]));
         for (const note of theirs.notes) {
-          const mine = merged.get(note.id), kept = mine ? newerNote(mine, note) : note;
-          if (kept.deletedAt && !mine?.deletedAt) buried.push(kept.id);
-          merged.set(note.id, kept);
+          const mine = merged.get(note.id);
+          merged.set(note.id, mine ? newerNote(mine, note) : note);
         }
         const next = [...merged.values()];
         return next.length === notes.length && next.every((note, i) => note === notes[i]) ? null : next;
       });
-      for (const id of buried) await removeRecordsOf(tx, id);
+      await settleRemoved(tx, parseNotes(await tx.get(MY_NOTES_KEY)).notes);
     } else {
       const row = parseRecord(incoming), theirs = row && foreignRecord(row);
       if (!theirs || peekRecordKey(theirs.noteId, theirs.characterId) !== key) return "skipped";

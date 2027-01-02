@@ -111,7 +111,9 @@ async function remember({ noteId, characterId }: PeekRecord): Promise<void> {
   const after = await changePeekRecord(noteId, characterId, now => {
     if (!now.record) return undefined;
     const { memory: _written, cleared: _before, ...rest } = now.record;
-    return { ...rest, remembered: true, ...(stands(now, characterId, record.revision) ? {} : { cleared: false }) };
+    // 這一格自己也要還是同一次的感想：還原備份時紀錄會比手記先變成「刪掉了」
+    const kept = rest.state === "done" && rest.revision === record.revision && stands(now, characterId, record.revision);
+    return { ...rest, remembered: true, ...(kept ? {} : { cleared: false }) };
   });
   // 寫的時候手記改過、刪了、取消勾選，或整類資料被清掉：剛寫進去的馬上拿掉
   if (!after) await deleteMemoryEntries([memoryId(noteId, characterId)]);

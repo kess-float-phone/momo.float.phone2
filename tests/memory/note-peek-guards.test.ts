@@ -586,6 +586,67 @@ for (const mode of ["合併", "雲端保留", "覆蓋"] as const) test(`8 ${mode
   assert.equal(loadPeekRecords()[0].cleared, true);
 });
 
+for (const mode of ["合併", "雲端保留", "覆蓋"] as const) test(`8 ${mode}：正在把感想寫進記憶，同時還原「已經刪掉」的備份（紀錄先到、手記後到）：記憶歸零`, async t => {
+  const { a } = await pair();
+  await enable([a]);
+  const note = await write(300), before = (await exported()).records;
+  // 別台：看過、刪掉、清好，真的匯出一份
+  await runNotePeekCheck();
+  await deleteMyNote(note.id);
+  const theirs = await exported(), mineKey = peekRecordKey(note.id, a), at = new Date(ago(90)).toISOString();
+  // 那台還有很多別篇的紀錄，照鍵的順序排在這一篇和手記清單中間：手記的刪除標記要過一陣子才輪到
+  const others = Array.from({ length: 40 }, (_, i) => ({ noteId: `mynote_z${i}`, characterId: a, characterName: "阿澈", state: "done", at, thought: "別篇", remembered: true }));
+  theirs.records = [...theirs.records, ...others.map(one => ({ key: peekRecordKey(one.noteId, a), value: JSON.stringify(one) }))].sort((x, y) => x.key.localeCompare(y.key)).filter(record => record.key !== PEEK_SETTINGS_KEY);
+  assert.deepEqual([theirs.records[0].key, theirs.records.at(-1)!.key], [mineKey, MY_NOTES_KEY]);
+  // 換回這台：還沒看過
+  await kvTransaction(async tx => { tx.set(mineKey, null); for (const { key, value } of before) tx.set(key, value); });
+  let bringing: ReturnType<typeof importSource> | undefined, hit = false;
+  const watch = () => {
+    const mine = loadPeekRecords(note.id)[0];
+    // 感想剛寫好、正要寫記憶
+    if (mine?.state === "done" && mine.memoryAt && !mine.remembered) bringing ??= importSource(theirs, mode !== "合併", undefined, undefined, false, mode === "雲端保留");
+    // 記憶寫完了，紀錄已經是刪掉、手記的刪除標記還沒到
+    if (bringing && mine?.remembered && loadMyNotes().some(one => one.id === note.id)) hit = true;
+  };
+  window.addEventListener(notesModule.MY_NOTES_EVENT, watch);
+  t.after(() => window.removeEventListener(notesModule.MY_NOTES_EVENT, watch));
+  await runNotePeekCheck();
+  assert.deepEqual((await bringing!).errors, []);
+  assert.ok(hit, "真的走到那個空窗");
+  await runNotePeekCheck();
+  assert.deepEqual(await memoriesOf(a), []);
+  assert.deepEqual([loadPeekRecords(note.id)[0].state, loadPeekRecords(note.id)[0].thought, loadPeekRecords(note.id)[0].cleared, loadMyNotes().length], ["removed", undefined, true, 0]);
+});
+
+test("8 手記已經刪掉、紀錄卻停在別的樣子：下一次檢查一律收成刪掉，記憶清掉", async () => {
+  for (const [state, extra] of [["done", { thought: "舊感想", remembered: true }], ["sending", {}], ["failed", {}], ["removed", { remembered: true }]] as const) {
+    await reset();
+    const { a } = await pair(), at = new Date(ago(90)).toISOString(), noteId = `stuck_${state}_${a}`;
+    await saveMemoryEntry({ id: `mem_notepeek_${noteId}_${a}`, characterId: a, sourceApp: "diary", type: "long_term", content: "殘留的", importance: 0.5, createdAt: at, updatedAt: at, metadata: { private: true, myNoteId: noteId } });
+    await kvTransaction(async tx => {
+      tx.set(peekRecordKey(noteId, a), JSON.stringify({ noteId, characterId: a, characterName: "阿澈", state, at, ...extra }));
+      tx.set(MY_NOTES_KEY, JSON.stringify([{ id: noteId, title: "", body: "", createdAt: at, updatedAt: at, deletedAt: at, peekers: [] }]));
+    });
+    await runNotePeekCheck();
+    assert.deepEqual(await memoriesOf(a), [], state);
+    assert.deepEqual(loadPeekRecords().map(record => [record.state, record.thought, record.cleared]), [["removed", undefined, true]], state);
+  }
+});
+
+test("8 刪掉是終點：之後不管誰來改這一格，都不會變回別的、也不會弄丟「還沒清」", async () => {
+  const { a } = await pair(), at = new Date(ago(90)).toISOString(), noteId = "gone_note";
+  const gone = { noteId, characterId: a, characterName: "阿澈", state: "removed" as const, at, cleared: false };
+  await kvTransaction(async tx => { tx.set(peekRecordKey(noteId, a), JSON.stringify(gone)); });
+  const { changePeekRecord } = notesModule;
+  for (const next of [null, { ...gone, state: "done" as const, thought: "晚到的" }, { ...gone, cleared: undefined }]) {
+    await changePeekRecord(noteId, a, () => next);
+    const [record] = loadPeekRecords(noteId);
+    assert.deepEqual([record?.state, record?.thought, record?.cleared], ["removed", undefined, false]);
+  }
+  await changePeekRecord(noteId, a, ({ record }) => ({ ...record!, cleared: true }));
+  assert.equal(loadPeekRecords(noteId)[0].cleared, true, "對照：真的清好了標得上去");
+});
+
 test("8 別的分頁刪了舊的、寫了新的，這一頁拿著舊快取匯出：照資料庫的", async () => {
   const { a } = await pair();
   await enable([a]);
