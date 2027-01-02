@@ -21,15 +21,15 @@
 # Minimal read-only access to Orca's database. policy.json "orcaDbPath" = /path/to/orca/orchestration.db.
 # Install package `acl` first (provides setfacl and getfacl), e.g. sudo apt-get install acl.
 # The service copies exactly two files, orchestration.db and orchestration.db-wal, into its PrivateTmp and reads the copy.
+# Run every command below as the files' owner, never as root, and with -P: a swapped symlink then cannot grant access elsewhere.
 #   # 1. Traverse only (x) on each ancestor directory that others cannot already enter; never r, never a default ACL (-d):
-#   #   sudo setfacl -m u:kess-gate:x /path/to/orca        # repeat for each such parent
-#   # 2. Read only (r) on the two files:
-#   #   sudo setfacl -m u:kess-gate:r /path/to/orca/orchestration.db /path/to/orca/orchestration.db-wal
+#   #   sudo -u <orca-user> setfacl -P -m u:kess-gate:x /path/to/orca        # repeat for each such parent
+#   # 2. Read only (r) on the two files, only if each is a regular file and not a symlink:
+#   #   sudo -u <orca-user> sh -c 'for f in /path/to/orca/orchestration.db /path/to/orca/orchestration.db-wal; do if [ -f "$f" ] && [ ! -L "$f" ]; then setfacl -P -m u:kess-gate:r "$f"; fi; done'
 #   # 3. On every start Orca recreates -wal and chmods both files to 0600, which voids their ACL entries.
-#   #    Restore them with the two units below. They run as the files' owner (no root), so a swapped symlink cannot
-#   #    expose anyone else's file. setfacl itself counts as a change, so it runs only when getfacl shows no effective r
-#   #    (a voided entry reads `user:kess-gate:r-- #effective:---`); the sleep lets Orca finish opening and keeps
-#   #    bursts of changes below systemd's start limit.
+#   #    Restore them with the two units below (same owner, same checks).
+#   #    setfacl itself counts as a change, so it runs only when getfacl shows no effective r (a voided entry reads
+#   #    `user:kess-gate:r-- #effective:---`); the sleep lets Orca finish opening and keeps bursts below systemd's start limit.
 #   #      /etc/systemd/system/kess-gate-db-acl.path
 #   #        [Path]
 #   #        PathChanged=/path/to/orca/orchestration.db
@@ -41,7 +41,7 @@
 #   #        Type=oneshot
 #   #        User=<orca-user>
 #   #        ExecStartPre=/bin/sleep 5
-#   #        ExecStart=/bin/sh -c 'for f in /path/to/orca/orchestration.db /path/to/orca/orchestration.db-wal; do [ ! -e "$$f" ] || getfacl -cp "$$f" | grep -qx "user:kess-gate:r--" || setfacl -m u:kess-gate:r "$$f"; done'
+#   #        ExecStart=/bin/sh -c 'for f in /path/to/orca/orchestration.db /path/to/orca/orchestration.db-wal; do if [ -f "$$f" ] && [ ! -L "$$f" ]; then getfacl -P -cp "$$f" | grep -qx "user:kess-gate:r--" || setfacl -P -m u:kess-gate:r "$$f"; fi; done'
 #   #      sudo systemctl daemon-reload && sudo systemctl enable --now kess-gate-db-acl.path
 #   # Verify: `sudo -u kess-gate head -c 16 <file>` works for both files; `sudo -u kess-gate ls /path/to/orca` MUST be denied.
 #   # Until access is restored the service refuses to sign; it never falls back to data without the WAL.

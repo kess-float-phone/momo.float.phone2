@@ -44,7 +44,8 @@ CREATE TABLE messages (
   answer_sender_snapshot TEXT, reply_to TEXT, whole_offer_operation_id TEXT, redirected_dispatch_id TEXT, taken_for_dispatch_id TEXT);`;
 
 const report = (head = "通過", pr: number | string = PR, sha = SHA) => `覆核結論：${head}\n覆核目標：PR #${pr}\n覆核提交：${sha}\n\n已逐檔核對差異。`;
-type Review = { id?: string; agent?: string; state?: string; status?: string; body?: string; outcome?: string; startOptions?: object };
+type Review = { id?: string; agent?: string; state?: string; status?: string; body?: string; outcome?: string; startOptions?: object; run?: string; assignee?: string | null };
+type From = { run?: string; from?: string };
 
 /** 開著寫入連線的 Orca 資料庫：資料表已寫回主檔，之後寫的都只在 WAL */
 function orca(t: TestContext) {
@@ -59,26 +60,36 @@ function orca(t: TestContext) {
   t.mock.method(os, "tmpdir", () => temp);
   const made = t.mock.method(fs, "mkdtempSync");
 
-  const done = (dispatchId: string, taskId: string, body: string, outcome = "succeeded") => {
+  const done = (dispatchId: string, taskId: string, body: string, outcome = "succeeded", { run = "run_a", from = "worker_a" }: From = {}) => {
     const id = `msg_${crypto.randomUUID()}`;
-    db.prepare("INSERT INTO messages (id, from_handle, to_handle, subject, body, type, payload) VALUES (?, 'worker', 'coordinator', '審查完成', ?, 'worker_done', ?)")
-      .run(id, body, JSON.stringify({ taskId, dispatchId, outcome, workerSettings: { configured: { model: "gpt-6.3-astra", effort: "high" } } }));
+    db.prepare("INSERT INTO messages (id, run_id, from_handle, to_handle, subject, body, type, payload) VALUES (?, ?, ?, 'coordinator', '審查完成', ?, 'worker_done', ?)")
+      .run(id, run, from, body, JSON.stringify({ taskId, dispatchId, outcome, workerSettings: { configured: { model: "gpt-6.3-astra", effort: "high" } } }));
     return id;
   };
-  const review = ({ id = "ctx_review", agent = "codex", state = "succeeded", status = "completed", body = report(), outcome, startOptions }: Review = {}) => {
+  const review = ({ id = "ctx_review", agent = "codex", state = "succeeded", status = "completed", body = report(), outcome, startOptions, run = "run_a", assignee = "worker_a" }: Review = {}) => {
     const launch = { agent, model: "gpt-6.3-astra", effort: "high" };
     db.prepare("INSERT INTO worker_dispatches (dispatch_id, state, stage, start_options) VALUES (?, ?, 'settled', ?)")
       .run(id, state, JSON.stringify(startOptions ?? { agent, launch: { requested: launch, effective: launch }, runtime: { source: "provider", model: "gpt-6.3-astra", effort: "high" } }));
-    db.prepare("INSERT INTO dispatch_contexts (id, task_id, status) VALUES (?, ?, ?)").run(id, `task_${id}`, status);
+    db.prepare("INSERT INTO dispatch_contexts (id, run_id, assignee_handle, task_id, status) VALUES (?, ?, ?, ?, ?)").run(id, run, assignee, `task_${id}`, status);
     return done(id, `task_${id}`, body, outcome);
   };
-  const verify = (verdict = "pass", id = "ctx_review"): Result => {
-    const before = made.mock.callCount(), result = verifyCodexReview({ orcaDbPath: dbPath, requiredReviewAgent: "codex" }, id, PR, SHA, verdict);
+  const verify = (verdict = "pass", id = "ctx_review", orcaDbPath = dbPath): Result => {
+    const before = made.mock.callCount(), result = verifyCodexReview({ orcaDbPath, requiredReviewAgent: "codex" }, id, PR, SHA, verdict);
     assert.equal(made.mock.callCount(), before + 1, "要在暫存快照上讀");
     assert.deepEqual(fs.readdirSync(temp), [], "暫存快照要清掉");
     return result;
   };
-  return { db, close, dbPath, root, source, review, done, verify };
+  /** 主檔是通過、WAL 裡後來改成要改；把 WAL 弄壞後拿這份複本去核對，讀到舊的通過就是漏 */
+  const damageable = () => {
+    review(); db.exec("PRAGMA wal_checkpoint(TRUNCATE)"); done("ctx_review", "task_ctx_review", report("要改"));
+    return (damage: (wal: string) => void) => {
+      const copy = path.join(fs.mkdtempSync(path.join(root, "copy-")), "orchestration.db");
+      fs.copyFileSync(dbPath, copy); fs.copyFileSync(`${dbPath}-wal`, `${copy}-wal`);
+      damage(`${copy}-wal`);
+      return copy;
+    };
+  };
+  return { db, close, dbPath, root, source, review, done, verify, damageable };
 }
 
 const refused = (result: Result, why: RegExp) => { assert.equal(result.ok, false); assert.match(result.error ?? "", why); };
@@ -108,8 +119,8 @@ test("退回：要改的紀錄只能簽退回，不能拿來簽通過；通過�
   const { review, verify } = orca(t);
   review({ body: report("要改") }); review({ id: "ctx_pass" });
   assert.equal(verify("request_changes").ok, true);
-  refused(verify("pass"), /pass conclusion/);
-  refused(verify("request_changes", "ctx_pass"), /changes-requested conclusion/);
+  refused(verify("pass"), /line 1 must be exactly/);
+  refused(verify("request_changes", "ctx_pass"), /line 1 must be exactly/);
 });
 
 test("PR 不符或寫了兩個 PR，擋", t => {
@@ -117,7 +128,9 @@ test("PR 不符或寫了兩個 PR，擋", t => {
   review({ body: report("通過", 999) });
   review({ id: "ctx_two", body: `${report()}\n覆核目標：PR #999` });
   review({ id: "ctx_loose", body: `覆核結論：通過\n看過 PR #${PR} 和 PR #999，提交 ${SHA}` });
-  for (const id of ["ctx_review", "ctx_two", "ctx_loose"]) refused(verify("pass", id), /PR #527/);
+  refused(verify(), /line 2 must be exactly '覆核目標：PR #527'/);
+  refused(verify("pass", "ctx_two"), /conflicting/);
+  refused(verify("pass", "ctx_loose"), /line 2/);
 });
 
 test("提交不符或寫了兩個提交，擋", t => {
@@ -125,15 +138,54 @@ test("提交不符或寫了兩個提交，擋", t => {
   review({ body: report("通過", PR, OTHER_SHA) });
   review({ id: "ctx_two", body: `${report()}\n覆核提交：${OTHER_SHA}` });
   review({ id: "ctx_loose", body: `覆核結論：通過\n看過 PR #${PR}，提交 ${SHA} 和 ${OTHER_SHA}` });
-  for (const id of ["ctx_review", "ctx_two", "ctx_loose"]) refused(verify("pass", id), new RegExp(SHA));
+  refused(verify(), new RegExp(`line 3 must be exactly '覆核提交：${SHA}'`));
+  refused(verify("pass", "ctx_two"), /conflicting/);
+  refused(verify("pass", "ctx_loose"), /line 2/);
 });
 
-test("不是 Codex 做的，擋；代理欄位互相矛盾或沒寫也擋", t => {
+test("前三個非空行要照順序一字不差：缺行、換順序、附條件、夾別的字都擋；空行和提交大寫可以", t => {
+  const { review, verify } = orca(t), [head, target, commit] = report().split("\n");
+  const bad = {
+    loose: [head, `看過 PR #${PR}，提交 ${SHA}，沒有問題。`], missing_target: [head, commit], missing_commit: [head, target], missing_head: [target, commit], swapped: [head, commit, target], late: ["先說明一下", head, target, commit],
+    condition: [`${head}，但條件是先補測試`, target, commit], condition_space: [`${head} （附條件）`, target, commit], short: ["結論：通過", target, commit],
+    pr_extra: [head, `${target}（第二輪）`, commit], sha_extra: [head, target, `${commit} 之後`], sha_short: [head, target, commit.slice(0, -1)], empty: [],
+  };
+  for (const [id, lines] of Object.entries(bad)) { review({ id: `ctx_${id}`, body: lines.join("\n") }); refused(verify("pass", `ctx_${id}`), /must be exactly/); }
+  review({ body: ["", head, "", target, `覆核提交：${SHA.toUpperCase()}`, "", "無需修改。"].join("\r\n") });
+  assert.equal(verify().ok, true);
+});
+
+test("後文再寫一個相反的結論，擋；換寫法、加粗、編號、夾隱形字也一樣", t => {
   const { review, verify } = orca(t);
+  const lines = ["覆核結論：要改", "結論：不通過", "**最終結論**: 要改", "1. 覆核結論 : 退回", "【覆核結論】要改", "> 結論是不通過", "覆\u200b核結論：要改", "要改：第三項還沒修", "【要改】第三項", "覆核目標 PR #999", "覆核提交 " + OTHER_SHA];
+  lines.forEach((line, i) => { review({ id: `ctx_${i}`, body: `${report()}\n${line}` }); refused(verify("pass", `ctx_${i}`), /conflicting/); });
+  review({ id: "ctx_reject", body: `${report("要改")}\n覆核結論：通過` });
+  refused(verify("request_changes", "ctx_reject"), /conflicting/);
+  review({ body: `${report()}\n上一輪的「覆核結論：要改」都修好了，沒有要改的地方。` });
+  assert.equal(verify().ok, true, "句子裡提到不算另一個結論");
+});
+
+test("兩個代理欄位都要是字串 codex：別的代理、矛盾、缺一個、拿陣列或物件冒充都擋", t => {
+  const { review, verify } = orca(t), pair = (agent: unknown, effective: unknown) => ({ agent, launch: { effective: { agent: effective } } });
   review({ agent: "claude" });
-  review({ id: "ctx_mixed", startOptions: { agent: "codex", launch: { effective: { agent: "claude" } } } });
-  review({ id: "ctx_blank", startOptions: {} });
-  for (const id of ["ctx_review", "ctx_mixed", "ctx_blank"]) refused(verify("pass", id), /required 'codex'/);
+  refused(verify(), /required 'codex'/);
+  const bad = { mixed: pair("codex", "claude"), other: pair("claude", "codex"), no_effective: { agent: "codex" }, null_effective: pair("codex", null), no_agent: pair(undefined, "codex"), array: pair(["codex"], ["codex"]), array_effective: pair("codex", ["codex"]), object: pair("codex", { agent: "codex" }), blank: {} };
+  for (const [id, startOptions] of Object.entries(bad)) { review({ id: `ctx_${id}`, startOptions }); refused(verify("pass", `ctx_${id}`), /required 'codex'/); }
+});
+
+test("報告要是同一個 run、由受派的那一個送出：別人送的同編號訊息不算", t => {
+  const { db, review, done, verify } = orca(t), forged = { ctx_run: { run: "run_b" }, ctx_from: { from: "worker_b" } };
+  for (const [id, from] of Object.entries(forged)) {
+    review({ id, body: report("要改") });
+    done(id, `task_${id}`, report(), "succeeded", from);
+    refused(verify("pass", id), /line 1 must be exactly/);
+    assert.equal(verify("request_changes", id).ok, true, "真的那一份還是認得");
+  }
+  db.exec("DELETE FROM messages WHERE run_id = 'run_a' AND from_handle = 'worker_a'");
+  for (const id of Object.keys(forged)) refused(verify("pass", id), /worker_done/);
+  review({ id: "ctx_nobody", assignee: null }); review({ id: "ctx_norun", run: "" });
+  refused(verify("pass", "ctx_nobody"), /no run or assignee/);
+  refused(verify("pass", "ctx_norun"), /no run or assignee/);
 });
 
 test("模型和推理強度寫實際跑的，沒有回報的寫 unknown，不拿要求的來充數", t => {
@@ -163,7 +215,7 @@ test("報告要同時對上派工和任務，同一個派工以最後一份為�
   done("ctx_review", "task_ctx_review", report());
   assert.equal(verify().ok, true);
   done("ctx_review", "task_ctx_review", report("要改"));
-  refused(verify(), /pass conclusion/);
+  refused(verify(), /line 1 must be exactly/);
 });
 
 test("WAL 存在卻讀不到，擋，不拿主檔的舊資料充數，也不把路徑說出去", t => {
@@ -192,12 +244,82 @@ test("複製到一半 Orca 換了一份 WAL：重新複製，讀到最新的", t
   assert.equal(result.ok, true, result.error);
 });
 
+test("WAL 複製完 Orca 又寫一筆：重新複製，讀到最新的；一直在變就擋", t => {
+  const { dbPath, review, done, verify } = orca(t), copy = fs.copyFileSync;
+  review();
+  let writes = 0, limit = 1;
+  t.mock.method(fs, "copyFileSync", (from: string, to: string) => {
+    copy(from, to);
+    if (from !== `${fs.realpathSync(dbPath)}-wal` || writes >= limit) return;
+    writes++;
+    done("ctx_review", "task_ctx_review", report("要改"));
+  });
+  refused(verify(), /line 1 must be exactly/);
+  assert.equal(writes, 1);
+  limit = Infinity;
+  refused(verify("request_changes"), /kept changing/);
+  assert.equal(writes, 6, "試五次就停");
+});
+
+test("複製到一半才出現 WAL：重新複製，讀到最新的", t => {
+  const { close, dbPath, review, verify } = orca(t), copy = fs.copyFileSync;
+  review(); close();
+  let late: DatabaseSync | undefined;
+  t.mock.method(fs, "copyFileSync", (from: string, to: string) => {
+    copy(from, to);
+    if (late) return;
+    late = new DatabaseSync(dbPath);
+    late.prepare("UPDATE messages SET body = ?").run(report("要改"));
+  });
+  try { refused(verify(), /line 1 must be exactly/); } finally { late?.close(); }
+});
+
+test("WAL 殘缺或表頭壞掉，擋：SQLite 會不吭聲只讀主檔的舊通過", t => {
+  const patch = (at: number, bytes: number[]) => (wal: string) => { const data = fs.readFileSync(wal); data.set(bytes, at); fs.writeFileSync(wal, data); };
+  const cases: [string, (wal: string) => void, RegExp][] = [
+    ["只剩 16 位元組", wal => fs.truncateSync(wal, 16), /shorter than its header/],
+    ["magic 不對", patch(0, [0, 0, 0, 0]), /magic/],
+    ["頁大小不對", patch(8, [0, 0, 0x10, 1]), /page size/],
+    ["表頭 checksum 不對", patch(24, [1, 2, 3, 4]), /checksum/],
+    ["現行資料尾端被截斷", wal => fs.truncateSync(wal, fs.statSync(wal).size - 100), /incomplete frame/],
+    ["尾端不到 16 位元組", wal => fs.appendFileSync(wal, Buffer.alloc(15, 1)), /incomplete frame/],
+  ];
+  const { damageable, verify } = orca(t), damaged = damageable();
+  refused(verify("pass", "ctx_review", damaged(() => {})), /line 1 must be exactly/); // 沒弄壞時讀得到 WAL 裡的要改
+  for (const [name, damage, why] of cases) {
+    const result = verify("pass", "ctx_review", damaged(damage));
+    assert.equal(result.ok, false, name);
+    assert.match(result.error ?? "", why, name);
+  }
+});
+
+test("WAL 剛寫回主檔、長度是 0，照常通過", t => {
+  const { db, dbPath, review, verify } = orca(t);
+  review(); db.exec("PRAGMA wal_checkpoint(TRUNCATE)");
+  assert.equal(fs.statSync(`${dbPath}-wal`).size, 0);
+  assert.equal(verify().ok, true);
+});
+
+test("WAL 超過 8 MB 後被截成 8388608：尾端是上一輪的舊資料，照常讀到最新的", t => {
+  const { db, dbPath, review, done, verify } = orca(t);
+  db.exec(`PRAGMA journal_size_limit = 8388608;
+    INSERT INTO messages (id, from_handle, to_handle, subject, body) WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 2500) SELECT 'fill_' || i, 'a', 'b', 'x', hex(zeroblob(2000)) FROM n;
+    PRAGMA wal_checkpoint(PASSIVE);`);
+  review({ body: report("要改") });
+  done("ctx_review", "task_ctx_review", report());
+  const { size } = fs.statSync(`${dbPath}-wal`);
+  assert.equal(size, 8388608);
+  assert.notEqual((size - 32) % (24 + 4096), 0, "真的有不完整的尾巴");
+  const result = verify();
+  assert.equal(result.ok, true, result.error);
+});
+
 test("核對前後，Orca 的資料夾一個位元組都沒變", t => {
   const { source, review, verify } = orca(t);
   review();
   const before = contents(source);
   assert.deepEqual(before.map(file => file.name), ["orchestration.db", "orchestration.db-shm", "orchestration.db-wal"]);
   assert.equal(verify().ok, true);
-  refused(verify("request_changes"), /conclusion/);
+  refused(verify("request_changes"), /must be exactly/);
   assert.deepEqual(contents(source), before);
 });
