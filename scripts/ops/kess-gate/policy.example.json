@@ -1,0 +1,10 @@
+{
+  "allowedRepos": [
+    "kess-float-phone/momo.float.phone2"
+  ],
+  "requiredReviewAgent": "codex",
+  "allowAutoMerge": true,
+  "socketPath": "/run/kess-gate/gate.sock",
+  "orcaDbPath": "/path/to/orca/orchestration.db",
+  "auditLogPath": "/var/log/kess-gate/audit.jsonl"
+}
