@@ -40,7 +40,7 @@ export function OfflinePushRevampAnnouncement() {
         aria-labelledby="offline-push-revamp-title"
         aria-describedby="offline-push-revamp-description"
       >
-        <div className="offline-push-revamp-icon" aria-hidden="true">
+        <div className="ui-icon-circle" aria-hidden="true">
           <BellRing size={23} strokeWidth={1.8} />
         </div>
         <div className="modal-header">

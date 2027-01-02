@@ -48,6 +48,7 @@ import { ResourceHubApp } from "@/components/resource-hub/resource-hub-app";
 import "@/lib/qa-error-log";
 import { noteApp } from "@/lib/last-stop";
 import { WhatsNewNotice } from "./whats-new-notice";
+import { OfflinePushRevampAnnouncement } from "./offline-push-revamp-announcement";
 import { RealityBridgeApp } from "@/components/reality-bridge-app";
 import { REALITY_BRIDGE_APP_EVENT_NAME, REALITY_BRIDGE_DATA_EVENT } from "@/lib/reality-bridge/types";
 import { DiaryApp } from "@/components/diary/diary-app";
@@ -4427,7 +4428,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
               data-ui="phone-screen"
               data-active-app={activeApp || ""}
               data-app={activeApp || ""}
-              data-system-glass={usesSystemGlass(activeApp, cssOverrides, draftTheme.globalCustomCSS || "") ? "" : undefined}
+              data-system-glass={usesSystemGlass(showMiniChat ? "chat" : activeApp, cssOverrides, draftTheme.globalCustomCSS || "") ? "" : undefined}
               data-shadows={Number(draftTheme.cssOverrides["--desktop-global-shadow"] ?? (draftTheme.enableGlobalShadows ? "0.5" : "0")) > 0 ? "on" : "off"}
               data-ui-motion={powerSave ? "off" : cssOverrides["--ui-motion"]}
               data-type-mode={cssOverrides["--float-type-mode"] || "mixed"}
@@ -4745,6 +4746,8 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
                   />
                 </AppCrashBoundary>
               </MiniAppWindow>
+              {/* 公告放在手機殼裡，才跟其他彈窗同一種樣子 */}
+              <CrashBoundary name="公告" fallback={null}><OfflinePushRevampAnnouncement /></CrashBoundary>
               {desktopReady ? <CrashBoundary name="這次更新了什麼" fallback={null}><WhatsNewNotice idle={!activeApp && !editMode && !openFolderId && !showMiniChat && !incomingCall} /></CrashBoundary> : null}
 
               <div

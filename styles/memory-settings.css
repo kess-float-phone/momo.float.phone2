@@ -16,7 +16,7 @@
 .memory-settings-menu .mem-set-title { margin: 0; padding: 14px 24px 2px; color: var(--c-text); font: var(--float-weight, 400) calc(var(--type-help) * var(--app-text-scale, 1))/1.4 var(--float-art-serif); letter-spacing: .08em; }
 
 /* 重複的記憶（components/memory/duplicate-list.tsx）：卡片和按鈕都是同一頁的，這裡只排版 */
-.mem-dup-list { display: flex; flex-direction: column; gap: 14px; padding-bottom: 40px; & > .mem-undo-bar { margin-top: 0; } & > .menu-group-desc { text-wrap: pretty; } }
+.mem-dup-list { display: flex; flex-direction: column; gap: 14px; padding-bottom: 40px; & > .mem-undo-bar { margin-top: 0; } }
 .mem-dup-blank { display: flex; flex-direction: column; align-items: center; gap: 14px; margin-top: 40px; & > p { margin: 0; } }
 .phone-shell .mem-dup-card { display: flex; flex-direction: column; align-items: stretch; gap: 4px; padding: 16px 18px 18px; text-align: left; & > .mem-sum-actions { margin-top: 12px; } }
 .mem-dup-count { padding-bottom: 4px; color: var(--c-text-title); font: 400 calc(var(--type-body) * var(--app-text-scale, 1))/1.4 var(--float-heading); }
@@ -26,7 +26,7 @@
 }
 .mem-dup-body { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; }
 .mem-dup-meta { margin: 0; color: var(--c-text); font-size: calc(var(--type-note) * var(--app-text-scale, 1)); line-height: 1.6; }
-.mem-dup-text { margin: 0; color: var(--c-text-title); font-size: calc(var(--type-help) * var(--app-text-scale, 1)); line-height: 1.7; overflow-wrap: anywhere; white-space: pre-line; text-wrap: pretty; }
+.mem-dup-text { margin: 0; color: var(--c-text-title); font-size: calc(var(--type-help) * var(--app-text-scale, 1)); line-height: 1.7; overflow-wrap: anywhere; white-space: pre-line; }
 .mem-dup-after { margin-top: 6px; padding-top: 12px; border-top: 1px solid var(--ui-hairline); }
 .mem-dup-added { display: block; color: var(--c-icon-active); }
 .mem-dup-more { align-self: center; }

@@ -281,7 +281,7 @@
 .strategy-his-side { padding: 0 14px; }
 .strategy-his-side h3 { display: flex; align-items: center; gap: 12px; margin: 20px 0 0; font: inherit; font-size: calc(13px * var(--app-text-scale, 1)); letter-spacing: .16em; color: var(--strategy-rose); }
 .strategy-his-side h3::before, .strategy-his-side h3::after { content: ""; flex: 1; height: 1px; background: var(--strategy-edge); }
-.strategy-his-side p { margin: 12px 0 0; font-size: calc(15px * var(--app-text-scale, 1)); line-height: 1.85; letter-spacing: .05em; color: var(--strategy-soft); text-wrap: pretty; overflow-wrap: anywhere; }
+.strategy-his-side p { margin: 12px 0 0; font-size: calc(15px * var(--app-text-scale, 1)); line-height: 1.85; letter-spacing: .05em; color: var(--strategy-soft); overflow-wrap: anywhere; }
 
 /* 他以為的：底部那顆打開的小紙條，不蓋住底部 */
 .strategy-foot-btn { white-space: nowrap; }
@@ -292,5 +292,5 @@
 }
 .strategy-belief h3 { display: flex; justify-content: space-between; align-items: center; margin: 0; font: inherit; font-size: calc(13px * var(--app-text-scale, 1)); letter-spacing: .1em; color: var(--strategy-rose); }
 .strategy-belief h3 button { display: grid; place-items: center; width: 44px; height: 44px; margin: 0 -14px 0 0; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
-.strategy-belief p { margin: 0; font-size: calc(var(--type-body) * var(--app-text-scale, 1)); line-height: 1.8; letter-spacing: .05em; color: var(--strategy-read); text-wrap: pretty; overflow-wrap: anywhere; }
+.strategy-belief p { margin: 0; font-size: calc(var(--type-body) * var(--app-text-scale, 1)); line-height: 1.8; letter-spacing: .05em; color: var(--strategy-read); overflow-wrap: anywhere; }
 .strategy-after { margin-top: 22px; }

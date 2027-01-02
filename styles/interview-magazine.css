@@ -134,7 +134,7 @@
 .interview-read > button:first-child { min-height: 44px; margin-right: auto; padding-bottom: 2.6px; translate: 0 -.9px; }
 .interview-read > button:first-child > span { display: inline-flex; align-items: center; gap: 15.3px; font-size: calc(17px * var(--app-text-scale, 1)); letter-spacing: .165em; }
 .interview-app .interview-read :is(.interview-trash, .interview-new) { color: var(--issue-caption); }
-.interview-deck { margin: 0; font-size: var(--art-body); line-height: 1.78; letter-spacing: .06em; text-wrap: pretty; }
+.interview-deck { margin: 0; font-size: var(--art-body); line-height: 1.78; letter-spacing: .06em; }
 .interview-deck > span { display: block; }
 .interview-read .interview-trash { margin-right: 4px; }
 
@@ -191,7 +191,7 @@
 .interview-row { display: flex; flex-direction: column; width: 100%; padding: 19px 2px 20px; text-align: left; }
 .interview-row-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; min-height: 18px; padding-right: 44px; letter-spacing: .06em; }
 .interview-row-meta .interview-small-caps { color: var(--issue-blue); }
-.interview-row strong { margin: 7px 0 5px; font-size: calc(var(--type-large) * var(--app-text-scale, 1)); line-height: 1.5; letter-spacing: .06em; text-wrap: pretty; }
+.interview-row strong { margin: 7px 0 5px; font-size: calc(var(--type-large) * var(--app-text-scale, 1)); line-height: 1.5; letter-spacing: .06em; }
 .interview-row-text { font-size: calc(var(--type-body) * var(--app-text-scale, 1)); line-height: 1.7; color: var(--issue-caption); }
 .interview-row-text + small { margin-top: 9px; }
 .interview-row-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 6px; }

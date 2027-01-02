@@ -32,6 +32,8 @@ type SettingRowProps = Omit<HTMLAttributes<HTMLElement>, "onChange" | "onClick">
   /** 編輯、刪除收在「⋯」裡，放在開關左邊；刪除要在 run 裡先問 */
   menu?: RowMenuItem[];
   disabled?: boolean;
+  /** 開關讀屏念的名稱；沒給就念標題。同一頁有同名的列（每個角色一列）才用 */
+  toggleLabel?: string;
   /** 打開後才有的細項，放在這一列下面、跟文字對齊 */
   below?: ReactNode;
   /** 右邊要放別的（下拉、按鈕）才用；連開關最多三個 */
@@ -45,7 +47,7 @@ type SettingRowProps = Omit<HTMLAttributes<HTMLElement>, "onChange" | "onClick">
  *   一筆資料  <SettingRow label desc checked onChange menu={[編輯, 刪除]} />
  * 幾列包在 <div className="menu-group"> 裡就是一張卡片。
  */
-export function SettingRow({ icon, label, desc, note, value, onClick, checked, onChange, menu, disabled, children, below, className, ...rest }: SettingRowProps) {
+export function SettingRow({ icon, label, desc, note, value, onClick, checked, onChange, menu, disabled, toggleLabel, children, below, className, ...rest }: SettingRowProps) {
   const hasToggle = checked !== undefined && onChange !== undefined;
   const title = typeof label === "string" ? label : undefined;
   const content = (
@@ -61,7 +63,7 @@ export function SettingRow({ icon, label, desc, note, value, onClick, checked, o
         <div className="menu-right" onClick={onClick && (hasToggle || menu) ? event => event.stopPropagation() : undefined}>
           {children}
           {menu ? <RowMenu title={title ?? "這一項"} items={menu} /> : null}
-          {hasToggle ? <Toggle checked={checked} onChange={onChange} disabled={disabled} label={title} /> : onClick && !children ? <ChevronRight size={16} /> : null}
+          {hasToggle ? <Toggle checked={checked} onChange={onChange} disabled={disabled} label={toggleLabel ?? title} /> : onClick && !children ? <ChevronRight size={16} /> : null}
         </div>
       ) : null}
       {below}

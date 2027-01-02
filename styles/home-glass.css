@@ -259,11 +259,17 @@ html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:has(> .p
 }
 /* 深色字壓在亮天空上，細明體會顯得太細，換一般明體 */
 html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:not(:has(> .phone-wallpaper[data-custom])) .page-shell > .page-header .page-title { font-family: var(--float-art-serif-regular); }
-/* 標題列是透明的：內容捲上去時在它下面淡掉，不和標題疊字。彈窗開著時拿掉，不然彈窗也會被切 */
+/* 標題列是透明的：內容捲上去時在它下面淡掉，不和標題疊字。彈窗開著時拿掉，不然彈窗也會被切。
+   停在最上面時淡出帶只有 19px，第一排字不會變淡；捲起來以後拉長，捲到一半的字是慢慢淡掉，不是被一刀切成半截 */
+@property --hg-fade { syntax: "<length>"; inherits: false; initial-value: 19px; }
+@keyframes hg-head-fade { to { --hg-fade: 36px; } }
 .phone-shell[data-home-glass] .page-shell > .page-body:not(:has(.modal-overlay, .viewport-log-overlay, .fixed)) {
   --hg-top: calc(var(--page-header-safe-top, 48px) + var(--page-header-content-height, 42px));
-  -webkit-mask-image: linear-gradient(transparent var(--hg-top), rgb(0 0 0 / 30%) calc(var(--hg-top) + 6px), rgb(0 0 0 / 82%) calc(var(--hg-top) + 13px), #000 calc(var(--hg-top) + 19px));
-  mask-image: linear-gradient(transparent var(--hg-top), rgb(0 0 0 / 30%) calc(var(--hg-top) + 6px), rgb(0 0 0 / 82%) calc(var(--hg-top) + 13px), #000 calc(var(--hg-top) + 19px));
+  -webkit-mask-image: linear-gradient(transparent var(--hg-top), rgb(0 0 0 / 30%) calc(var(--hg-top) + var(--hg-fade) * .32), rgb(0 0 0 / 82%) calc(var(--hg-top) + var(--hg-fade) * .68), #000 calc(var(--hg-top) + var(--hg-fade)));
+  mask-image: linear-gradient(transparent var(--hg-top), rgb(0 0 0 / 30%) calc(var(--hg-top) + var(--hg-fade) * .32), rgb(0 0 0 / 82%) calc(var(--hg-top) + var(--hg-fade) * .68), #000 calc(var(--hg-top) + var(--hg-fade)));
+  animation: hg-head-fade linear both;
+  animation-timeline: scroll(self);
+  animation-range: 0 32px;
 }
 /* 彈窗開著時換成後面每一塊各自切在標題列下緣（位置由 lib/home-glass-cut.ts 算），彈窗不會被切到 */
 .phone-shell[data-home-glass] .page-body [data-hg-cut] {
@@ -726,7 +732,7 @@ html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:has(> .p
   :is(.rw-title, .rw-now h2) { font: var(--float-weight, 400) calc(var(--type-body) * var(--app-text-scale, 1))/1.5 var(--float-art-serif); letter-spacing: .04em; }
   :is(.rw-label, .rw-view-name, .rw-btn, .rw-char > span:first-child, .rw-zone-name) { font-family: var(--float-art-serif); font-weight: var(--float-weight, 400); letter-spacing: .03em; }
   :is(.rw-label, .rw-btn) { font-size: var(--hg-text); }
-  :is(.rw-hint, .rw-char-sub) { font-size: var(--hg-small); line-height: 1.5; letter-spacing: .01em; text-wrap: pretty; }
+  :is(.rw-hint, .rw-char-sub) { font-size: var(--hg-small); line-height: 1.5; letter-spacing: .01em; }
   .rw-now p { font-size: var(--hg-text); }
   .rw-view-desc { font-size: calc(var(--type-help) * var(--app-text-scale, 1)); }
   :is(.rw-view-name, .rw-char) { font-size: calc(var(--type-body) * var(--app-text-scale, 1)); }

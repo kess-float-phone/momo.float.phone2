@@ -1204,7 +1204,6 @@ input.cs-input { padding-block: 0; border-radius: 14px; height: 44px; font-size:
 .wt-link-source { outline: 2.5px solid #fff; outline-offset: 3px; border-radius: 5px; }
 .phone-shell .char-app .modal-dialog { border: 1px solid var(--cs-edge); border-radius: 22px; background: var(--cs-sheet); -webkit-backdrop-filter: var(--cs-sheet-back); backdrop-filter: var(--cs-sheet-back); box-shadow: none; }
 .char-app .modal-title { font: 400 calc(var(--text-dialog) * var(--app-text-scale, 1))/1.4 var(--float-art-serif); overflow-wrap: anywhere; }
-.char-app .modal-dialog .modal-body p { text-wrap: pretty; }
 .char-app .modal-dialog .modal-body { align-self: stretch; width: auto !important; margin: -14px -18px; padding: 14px 18px; } /* 會捲動的框會把字影切出方形的邊，往外多留一圈 */
 .char-app .modal-dialog .modal-body :is(p, small) { font-size: calc(var(--type-help) * var(--app-text-scale, 1)); line-height: 1.65; }
 .phone-shell .char-app .modal-dialog select.ui-input { min-height: 44px; border-color: var(--cs-field-edge); -webkit-appearance: none; appearance: none; padding-right: 32px; background: linear-gradient(45deg, transparent calc(50% - .6px), currentColor calc(50% - .5px) calc(50% + .5px), transparent calc(50% + .6px)) right 18px center / 5px 5px no-repeat, linear-gradient(-45deg, transparent calc(50% - .6px), currentColor calc(50% - .5px) calc(50% + .5px), transparent calc(50% + .6px)) right 13px center / 5px 5px no-repeat, var(--cs-field); font-family: inherit; text-overflow: ellipsis; }

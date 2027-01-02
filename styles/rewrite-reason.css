@@ -26,7 +26,6 @@
 /* 各 App 自己的視窗：跟那個視窗同一套墨色和字型 */
 .rewrite-host .rewrite-reason { margin: 14px 0 0; }
 .rewrite-host .rewrite-reason :is(.rewrite-reason-label, .rewrite-reason-input, .ui-chip) { font-family: inherit; letter-spacing: 0; text-indent: 0; }
-.rewrite-host p { text-wrap: pretty; }
 .rewrite-host { max-height: 100%; overflow-y: auto; overscroll-behavior: contain; }
 .cocreate-archive-dialog.rewrite-host { --c-text: var(--cc-muted); --c-text-title: var(--cc-ink); --c-icon: var(--cc-muted); --c-input: var(--cc-tint); --c-input-border: var(--cc-edge); }
 .mix-confirm.rewrite-host { --c-text: var(--mix-dim); --c-text-title: var(--mix-text); --c-icon: var(--mix-dim); --c-input: color-mix(in srgb, var(--mix-text) 5%, transparent); --c-input-border: var(--mix-line); }

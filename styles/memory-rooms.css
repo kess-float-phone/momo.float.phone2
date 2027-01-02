@@ -22,7 +22,7 @@
 .mem-room-icon { flex: none; color: var(--c-icon-active); }
 .mem-room-count { color: var(--c-text); font-size: calc(var(--type-note) * var(--app-text-scale, 1)); line-height: 20px; white-space: nowrap; }
 .mem-room-name { color: var(--c-text-title); font: 400 calc(var(--type-body) * var(--app-text-scale, 1))/1.4 var(--float-heading); }
-.mem-room-hint { text-wrap: pretty; color: var(--c-text); font-size: calc(var(--type-note) * var(--app-text-scale, 1)); line-height: 1.5; }
+.mem-room-hint { color: var(--c-text); font-size: calc(var(--type-note) * var(--app-text-scale, 1)); line-height: 1.5; }
 .mem-room-card > :is(.mem-room-name, .mem-room-hint) { grid-column: 1 / -1; }
 .mem-room-card > .mem-room-name { margin-top: 5px; }
 .mem-room-head { display: flex; flex-wrap: wrap; flex-shrink: 0; align-items: center; gap: 2px 8px; padding: 6px 4px 2px; & > .mem-room-hint { flex-basis: 100%; } & > .mem-room-count { margin-left: auto; } }

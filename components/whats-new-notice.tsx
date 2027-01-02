@@ -36,7 +36,7 @@ export function WhatsNewNotice({ idle }: { idle: boolean }) {
     >
       <div className="float-update-news">
         <NewsList lines={news.lines} />
-        {news.rest > 0 && <p className="menu-desc">還有 {news.rest} 項</p>}
+        {news.rest > 0 && <p className="menu-desc float-news-rest">還有 {news.rest} 項</p>}
       </div>
     </ContentDialog>
   );

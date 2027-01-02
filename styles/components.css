@@ -169,16 +169,6 @@ input[type="checkbox"].float-check.float-check:checked {
   max-width: 330px;
 }
 
-.offline-push-revamp-icon {
-  width: 46px;
-  height: 46px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  color: var(--c-icon-active, #6688b5);
-  background: color-mix(in srgb, var(--c-icon-active, #6688b5) 14%, transparent);
-}
-
 .offline-push-revamp-notice .modal-body {
   display: grid;
   gap: 10px;

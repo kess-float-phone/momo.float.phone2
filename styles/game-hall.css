@@ -472,7 +472,6 @@
 .game-hub-root .gh-nav > div { border-top: .8px solid var(--gh-line); }
 
 .gh-hall .gh-info-main { min-width: 0; }
-.gh-info .gh-info-main p { text-wrap: pretty; }
 .phone-shell .game-hub-root .gh-search input:focus-visible { outline: none; }
 .gh-search:focus-within { border-color: var(--gh-action); }
 @media (max-width: 360px) {

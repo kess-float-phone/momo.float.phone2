@@ -9,6 +9,7 @@
 //   按鈕大小、返回鍵、彈窗  大小和留白只寫在 tokens.css 和 components.css，頁面不能再改。
 //   粗細  系統介面的字重跟著使用者調的 --float-weight，不能自己寫數字。
 //   重做元件  開關用 <Toggle>，有開關的一列用 <SettingRow>，不能自己再做一個。
+//   折早  text-wrap: pretty 在 iPhone（WebKit）會整段重新分行，中文每一行都提早換行、右邊空一大截（2027-01-02 更新了什麼彈窗）。
 //   擠排  有開關的那一列：連開關最多三顆，多的收進「⋯」；刪除不跟開關擺在一起（2027-01-01 世界書分組那排）。
 //
 //   node scripts/qa/ui-rules.cjs            印出每條還剩幾處
@@ -67,6 +68,7 @@ const swallowed = ({ body }) => {
   const names = body.split(";").map(part => part.split(":")[0].trim()), last = names.lastIndexOf("transform");
   return last >= 0 && ["translate", "scale", "rotate"].some(name => names.includes(name) && names.lastIndexOf(name) < last);
 };
+const wrapsEarly = ({ body }) => value(body, "text-wrap")?.startsWith("pretty") ?? false;
 const ownGlass = ({ body }) => { const v = value(body, "backdrop-filter"); return Boolean(v) && !/^(?:none|var\(--[\w-]+(?:\s*,.*)?\))(?:\s*!important)?$/s.test(v); };
 
 /** 開關的同一層裡還有哪些按鈕。整列可按的那顆（flex-1）和文字按鈕不算 */
@@ -129,10 +131,11 @@ function remade(text) {
 const ownWeight = ({ body }) => { const v = value(body, "font-weight") ?? value(body, "font")?.match(/^(\d{3})\s/)?.[1]; return /^\d/.test(v ?? "") && !/^400\b/.test(v); };
 
 function scanText(text, file = "", sizes = typeSizes()) {
-  const found = { 偏心: [], 玻璃: [], 被吃掉: [], 按鈕大小: [], 返回鍵: [], 彈窗: [], 粗細: [] };
+  const found = { 偏心: [], 玻璃: [], 被吃掉: [], 按鈕大小: [], 返回鍵: [], 彈窗: [], 粗細: [], 折早: [] };
   for (const rule of readRules(text)) {
     if (offCenter(rule, sizes)) found.偏心.push(rule);
     if (swallowed(rule)) found.被吃掉.push(rule);
+    if (wrapsEarly(rule)) found.折早.push(rule);
     if (resizedButton(rule)) found.按鈕大小.push(rule);
     if (file !== "styles/components.css" && resizedDialog(rule)) found.彈窗.push(rule);
     if (file !== "styles/components.css" && resizedBack(rule)) found.返回鍵.push(rule);
@@ -146,7 +149,7 @@ function files(dir, end = ".css") {
     entry.isDirectory() ? files(`${dir}/${entry.name}`, end) : entry.name.endsWith(end) ? [`${dir}/${entry.name}`] : []);
 }
 function scanAll() {
-  const out = { 偏心: {}, 玻璃: {}, 被吃掉: {}, 擠排: {}, 按鈕大小: {}, 返回鍵: {}, 彈窗: {}, 粗細: {}, 重做元件: {} }, sizes = typeSizes();
+  const out = { 偏心: {}, 玻璃: {}, 被吃掉: {}, 擠排: {}, 按鈕大小: {}, 返回鍵: {}, 彈窗: {}, 粗細: {}, 重做元件: {}, 折早: {} }, sizes = typeSizes();
   for (const file of files("components", ".tsx").sort()) { const text = fs.readFileSync(path.join(ROOT, file), "utf8"), hits = crowdedRows(text), resized = resizedButtonClass(text); if (hits.length) out.擠排[file] = hits; if (resized.length) out.按鈕大小[file] = resized; const back = /checkphone|dwelling|components\/ui\/back-icon/.test(file) ? [] : ownBackIcon(text); if (back.length) out.返回鍵[file] = back; const again = file.startsWith("components/ui/") ? [] : remade(text); if (again.length) out.重做元件[file] = again; }
   for (const file of ["styles", "components", "app"].flatMap(dir => files(dir)).sort())
     for (const [rule, hits] of Object.entries(scanText(fs.readFileSync(path.join(ROOT, file), "utf8"), file, sizes))) if (hits.length) out[rule][file] = hits;

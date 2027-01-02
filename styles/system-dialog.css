@@ -48,7 +48,6 @@
 
   .modal-title { font: var(--float-weight, 400) calc(var(--text-dialog) * var(--app-text-scale, 1))/var(--text-dialog-line) var(--float-art-serif-regular); letter-spacing: var(--text-dialog-track); color: var(--sd-title); overflow-wrap: anywhere; }
   .modal-body :is(p, small, .batch-choices, .batch-apply-all, .batch-results), .modal-body { font-family: var(--float-art-sans-light); font-size: calc(13px * var(--app-text-scale, 1)); line-height: 1.6; color: var(--sd-text); }
-  .modal-body:not(.batch-body) p { text-wrap: pretty; }
   .batch-choices li > span:first-child { color: var(--sd-title); }
 
   .modal-footer .ui-btn {
@@ -77,7 +76,7 @@
 .phone-shell[data-system-glass]:not([data-home-glass]) :is(.page-body, .calendar-app) :has(.modal-overlay):not(.modal-overlay, .modal-overlay *) { border-color: transparent; background: none; }
 .phone-shell[data-system-glass]:not([data-home-glass]) .modal-overlay { background: transparent; }
 /* 彈窗掛在手機殼上（外觀、桌面、CSS 方案）：那一頁和桌面一樣退淡；上面又疊一個確認時，下面那個收起來 */
-.phone-shell[data-system-glass]:not([data-home-glass="own"]):has(> .modal-overlay) :is(.phone-app-pane .page-body > *, .icon-grid > *) { opacity: .08 !important; }
+.phone-shell[data-system-glass]:not([data-home-glass="own"]):has(> .modal-overlay) :is(.phone-app-pane .page-body > *, .icon-grid > *, .widget-drag-wrap > *) { opacity: .08 !important; } /* 小工具外面那層是 display: contents，透明度要下在裡面 */
 .phone-shell[data-system-glass]:not([data-home-glass="own"]) > .modal-overlay:has(~ .modal-overlay) { opacity: 0; }
 .phone-shell[data-system-glass] .css-scheme-overlay { background: transparent !important; }
 .phone-shell[data-system-glass] .css-scheme-overlay > .modal-dialog.modal-dialog { display: block; padding: 0; border-radius: 22px !important; box-shadow: none !important; text-align: start; }

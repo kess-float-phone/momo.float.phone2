@@ -31,7 +31,7 @@ label > .num-field, .flex-col > .num-field { align-self: flex-start; }
 /* 填超過時旁邊的「最多 70 天」：自己排一行，不撐寬原本那格。外面那層要能換行 */
 .num-note { order: 9; display: flex; width: 0; min-width: 100%; white-space: nowrap; color: var(--c-danger); font-size: calc(var(--type-help) * var(--app-text-scale, 1)); line-height: 1.4; }
 :is(.auto-api-number, .day-range-fields > span, .mem-tier-custom, .his-letter-days, .float-invite-days) { flex-wrap: wrap; }
-.auto-api-value .num-note { justify-content: flex-end; }
+.settings-row-status .num-note { justify-content: flex-end; }
 /* 他主動寫信：至少隔 ＿ 天 */
 .his-letter-days { display: flex; align-items: center; gap: 4px 6px; margin-top: 4px; }
 /* 最少 ＿ 天、最多 ＿ 天 */

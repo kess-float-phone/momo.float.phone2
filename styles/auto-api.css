@@ -11,20 +11,15 @@
 .auto-api-cost { opacity: .78; }
 .auto-api-chevron { flex: none; opacity: .5; transition: transform .2s ease; }
 .auto-api-chevron[data-open] { transform: rotate(180deg); }
-.auto-api-detail { padding: 2px 18px 14px 48px; }
+/* 點開的細項跟卡片裡的字切齊，不另外往右縮 */
+.auto-api-detail { padding: 2px 0 10px; }
 .auto-api-line { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 46px; font-size: calc(var(--type-help) * var(--app-text-scale, 1)); color: var(--c-text-title); }
 .auto-api-range { padding: 0 0 10px; color: var(--c-text-title); }
-:is(.auto-api-person, .auto-api-range, .auto-api-limit:not(:first-child)) + .auto-api-person, .auto-api-line + .auto-api-person, .auto-api-line + .auto-api-line, .auto-api-limit + .auto-api-all { box-shadow: inset 0 .5px 0 color-mix(in srgb, currentColor 18%, transparent); }
-.auto-api-name { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; min-width: 0; overflow-wrap: anywhere; }
-.auto-api-name > span { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.35; }
-.auto-api-name em { font-size: calc(var(--type-note) * var(--app-text-scale, 1)); font-style: normal; opacity: .7; white-space: nowrap; }
-.auto-api-value, .auto-api-number { flex: none; display: inline-flex; align-items: center; gap: 10px; white-space: nowrap; }
-.auto-api-number { gap: 6px; font-size: calc(var(--type-help) * var(--app-text-scale, 1)); }
+:is(.auto-api-person, .auto-api-range, .auto-api-limit:not(:first-child), .auto-api-line, .auto-api-all) + .auto-api-person, .auto-api-line + .auto-api-line, .auto-api-limit + .auto-api-all { box-shadow: inset 0 .5px 0 color-mix(in srgb, currentColor 18%, transparent); }
+.auto-api-person .menu-label { overflow-wrap: anywhere; }
+.auto-api-number { flex: none; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; font-size: calc(var(--type-help) * var(--app-text-scale, 1)); }
 
 .auto-api-limit { margin: 0; padding-bottom: 8px; color: var(--c-text); font-size: calc(var(--type-note) * var(--app-text-scale, 1)); }
-/* 缺設定的那一行：小按鈕在右邊；跟上下的列一樣高，按得到的範圍才不會蓋到開關 */
-.auto-api-lack { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 46px; padding: 0; }
-.phone-shell[data-home-glass] .settings-inner .auto-api-lack .ui-btn { flex: none; width: auto; }
 .auto-api-go { width: 100%; padding: 0; border: 0; background: none; font-family: inherit; text-align: left; cursor: pointer; }
 .auto-api-go svg { flex: none; opacity: .5; }
 /* 原本那一頁的設定直接放進來：對齊其他項目，不再包一張卡、不重複圖示，字和行距跟這一頁一樣 */

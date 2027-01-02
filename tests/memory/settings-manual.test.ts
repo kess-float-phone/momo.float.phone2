@@ -84,7 +84,7 @@ test("全部角色的開關：寫出會改到誰；打開只動關著的，開�
 
 test("缺設定：自己傳語音關著的也寫「還沒設語音」；主動打電話只寫開著的", () => {
     const people = [1, 0, 0].map((value, i) => ({ id: String(i), name: `角色${i}`, value })), of = (id: string) => id !== "0";
-    const count = (always?: boolean) => autoPage({ id: "voice", group: "reach", name: "自己傳語音", people, lacks: { text: "還沒設語音", action: "去設定", of, always } }).draw().filter(node => String(node.props.className).includes("auto-api-lack")).length;
+    const count = (always?: boolean) => autoPage({ id: "voice", group: "reach", name: "自己傳語音", people, lacks: { text: "還沒設語音", action: "去設定", of, always } }).draw().filter(node => node.props.toggleLabel && node.props.desc).length;
     assert.deepEqual([count(true), count()], [2, 0]);
 });
 

@@ -227,7 +227,7 @@
 .hotnews-details { display: grid; place-items: center end; margin-right: -8px; padding-right: 6px; color: var(--news-text); }
 .hotnews-details[aria-expanded="true"] svg { transform: rotate(90deg); }
 .hotnews-desc { grid-column: 1 / -1; padding: 0 12px 15px var(--news-gutter); color: var(--news-text); }
-.hotnews-desc p { font-size: calc(var(--type-body) * var(--app-text-scale, 1)); line-height: 1.75; margin: 0 0 7px; text-wrap: pretty; }
+.hotnews-desc p { font-size: calc(var(--type-body) * var(--app-text-scale, 1)); line-height: 1.75; margin: 0 0 7px; }
 .hotnews-desc .hotnews-meta, .hotnews-no-results, .hotnews-count {
   font-family: var(--float-art-sans-light);
   color: var(--news-sub);
