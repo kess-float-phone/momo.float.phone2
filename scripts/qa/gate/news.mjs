@@ -7,6 +7,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { marked } from "marked";
 import { cssMeaning, meaning } from "./code.mjs";
+import { mask } from "./privacy.mjs";
 import { SEEN } from "./review.mjs";
 
 export const NEWS = "data/whats-new.json";
@@ -114,7 +115,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     return (await reply.json()).body;
   };
   const result = await verdict({ files: names.map(file => ({ path: file, before: read(base, file), after: read(".", file) })), before: read(base, NEWS), after: read(".", NEWS), readBody });
-  const text = [`### 更新內容`, `${result.ok ? "" : "**擋下** "}${result.why}`, ...(result.files ?? []).slice(0, 20).map(file => `- ${file}`)].join("\n");
+  const text = [`### 更新內容`, `${result.ok ? "" : "**擋下** "}${result.why}`, /* 檢查結果誰都看得到 */ ...(result.files ?? []).slice(0, 20).map(file => `- ${mask(file, "（檔名不能公開，看隱私檢查）")}`)].join("\n");
   console.log(text);
   if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${text}\n`);
   process.exit(result.ok ? 0 : 1);

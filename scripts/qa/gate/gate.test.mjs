@@ -482,3 +482,21 @@ test("更新內容：圖片替代文字、刪除線不能當豁免；照 App 截
   for (const [before, after] of [["a{margin:0/**/.5em}", "a{margin:0.5em}"], ["a{margin:1px/**/-2px}", "a{margin:1px-2px}"], ["a{margin:0/**/#f}", "a{margin:0#f}"], ["a{width:5/**/%}", "a{width:5%}"], [".a/**/.b{}", ".a .b{}"]]) assert.equal(seen(before, after), true, `${before} → ${after}`);
   for (const [before, after] of [["a{margin:0/**/.5em}", "a {\n  margin: 0 .5em;\n}"], [".a/**/.b{}", ".a.b {}"], [".a>.b{}", ".a > .b {}"], ["a{color:red/* 紅 */}", "a { color: red; }"]]) assert.equal(seen(before, after), false, `${before} → ${after}`);
 });
+
+test("更新內容：擋下時列檔名，不能公開的檔名換掉，畫面和摘要都不印", () => {
+  const dir = temp("news-name"), base = temp("news-name-base"), summary = path.join(temp("news-summary"), "summary.md");
+  const g = (...args) => git(["-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false", ...args], dir);
+  // 拆開寫，這一行本身才不會被隱私檢查擋
+  const secret = ["someone.private", "@", "gmail", ".com"].join("");
+  const put = file => { fs.mkdirSync(path.dirname(path.join(dir, file)), { recursive: true }); fs.writeFileSync(path.join(dir, file), "x"); };
+  g("init", "-qb", "main"); put("README.md"); g("add", "-A"); g("commit", "-qm", "起點");
+  put(`public/${secret}.txt`); put("public/ok.txt"); g("add", "-A"); g("commit", "-qm", "改");
+  const stub = "data:text/javascript,globalThis.fetch=async()=>({ok:true,json:async()=>({body:String()})})";
+  const out = spawnSync(process.execPath, ["--import", stub, path.join(import.meta.dirname, "news.mjs"), "--base", base], { cwd: dir, encoding: "utf8", env: { ...process.env, GITHUB_STEP_SUMMARY: summary } });
+  assert.equal(out.status, 1, out.stderr);
+  for (const text of [out.stdout, fs.readFileSync(summary, "utf8")]) {
+    assert.match(text, /- public\/ok\.txt/); assert.match(text, /檔名不能公開/);
+    assert.ok(!text.includes(secret) && !text.includes("someone.private"), "敏感檔名沒有印出來");
+  }
+  assert.ok(!out.stderr.includes(secret));
+});
