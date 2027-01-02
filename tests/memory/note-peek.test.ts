@@ -1,5 +1,5 @@
 // 偷看手記：預設關、只給勾選的角色、到時間才看、每篇每位最多一次、感想和記憶只歸看的那一位、全部暫停不送（假 API）
-import { ago, enable, pair, reset, sent, setModel, write } from "./helpers/note-peek-kit";
+import { ago, edited, enable, pair, reset, sent, setModel, write } from "./helpers/note-peek-kit";
 import test, { beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { setAutoApiPaused } from "../../lib/auto-api-pause";
@@ -95,7 +95,7 @@ test("刪掉手記，感想和記憶一起沒了，也不會重看、不能再�
   assert.equal((await memoriesFor(false).list(a)).longTerm.length, 0);
   assert.deepEqual(loadPeekRecords().map(r => [r.state, r.thought, r.cleared]), [["removed", undefined, true]]);
   assert.equal(loadMyNotes().length, 0);
-  assert.equal(await saveMyNote({ id: note.id, title: "", body: "又寫回來" }), null);
+  assert.equal(await saveMyNote(edited(note, { body: "又寫回來" })), null);
   await runNotePeekCheck();
   assert.equal(sent.length, 1);
 });

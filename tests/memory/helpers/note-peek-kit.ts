@@ -1,14 +1,18 @@
 // 偷看手記的測試共用：真的會存的資料庫、數得到每一次對外連線、兩位角色（阿澈、小禾）
-import { openTab } from "./dexie-db";
+import { closeTabs, openTab } from "./dexie-db";
 import { kvStore, newChar, setModel } from "./memory-kit";
 import { idbFaults } from "./fake-idb";
 import Dexie from "dexie";
+import { indexedDB as specIdb } from "fake-indexeddb";
 import { kvSet, kvTransaction } from "../../../lib/kv-db";
 import { AUTO_API_PAUSED_KEY } from "../../../lib/auto-api-pause";
-import { MY_NOTES_KEY, PEEK_RECORD_PREFIX, PEEK_SETTINGS_KEY, loadPeekSettings, readPeekState, saveMyNote, updatePeekSettings } from "../../../lib/my-notes-storage";
+import { MY_NOTES_KEY, PEEK_RECORD_PREFIX, PEEK_SETTINGS_KEY, loadPeekSettings, readPeekState, saveMyNote, updatePeekSettings, type MyNote, type NoteText } from "../../../lib/my-notes-storage";
 import { waitForWrites } from "../../../lib/durable-table";
 
 kvStore.real = true;
+// 備份直接開 AiPhoneKvDB：要跟 Dexie 是同一個；記憶庫照舊用 fake-idb 那份
+const memoryIdb = globalThis.indexedDB;
+Object.assign(globalThis, { indexedDB: { open: (name: string, version?: number) => (name === "AiPhoneKvDB" ? specIdb : memoryIdb).open(name, version) } });
 export { openTab, idbFaults, setModel };
 export const MIN = 60_000, ago = (minutes: number) => Date.now() - minutes * MIN;
 /** 每一次對外連線：哪個網址、送了什麼 */
@@ -34,6 +38,7 @@ const realGet = proto.get;
 proto.get = function (this: unknown, ...args: unknown[]) { if (broken.kv) return Promise.reject(Object.assign(new Error("讀不到"), { name: "UnknownError" })); return realGet.apply(this, args); };
 
 export async function reset() {
+  closeTabs();
   broken.kv = false; idbFaults.kv = undefined; idbFaults.op = undefined; idbFaults.open = undefined;
   answer = () => undefined;
   await waitForWrites();
@@ -57,4 +62,6 @@ export async function enable(ids: string[], delayMinutes = 60, at = ago(600)) {
   return loadPeekSettings();
 }
 export const write = async (minutesAgo: number, body = "窗台那盆薄荷又活過來了", title = "薄荷") => (await saveMyNote({ title, body }, ago(minutesAgo)))!;
+/** 打開 note 來改：沒寫到的那一欄就是沒動 */
+export const edited = (note: MyNote, text: Partial<NoteText>) => ({ title: note.title, body: note.body, ...text, id: note.id, base: { title: note.title, body: note.body } });
 export const storedNote = async (id: string) => (await readPeekState()).notes.find(note => note.id === id);

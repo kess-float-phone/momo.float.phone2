@@ -89,14 +89,21 @@ export async function embedContextQuery(currentContext: string, config: MemoryCo
  * 只在同一個同步段落內共用，下一刻就重讀，不會拿到寫入前的舊資料。
  */
 const sameTickReads = new Map<string, Promise<MemoryEntry[]>>();
-function loadEntriesForPrompt(characterId: string): Promise<MemoryEntry[]> {
-    const shared = sameTickReads.get(characterId);
-    if (shared) return shared;
-    const read = loadMemoryEntries(characterId);
-    sameTickReads.set(characterId, read);
-    queueMicrotask(() => sameTickReads.delete(characterId));
-    return read;
+function loadEntriesForPrompt(characterId: string, others: boolean): Promise<MemoryEntry[]> {
+    let read = sameTickReads.get(characterId);
+    if (!read) {
+        read = loadMemoryEntries(characterId);
+        sameTickReads.set(characterId, read);
+        queueMicrotask(() => sameTickReads.delete(characterId));
+    }
+    return read.then(entries => candidatesFor(entries, others));
 }
+
+/**
+ * 候選的最前門：讀出來第一件事就過這裡，後面的打分、重排序、向量、拼成一段、摘要都只拿得到留下的。
+ * others：除了他和她還有別人看得到。偷看手記來的整條不進（重排序也會把正文送出去，等選完再拿掉就太晚了）。
+ */
+export const candidatesFor = (entries: MemoryEntry[], others: boolean): MemoryEntry[] => others ? entries.filter(entry => !isFromMyNote(entry)) : entries;
 
 /** 剛收回、還沒整理到的訊息牽涉到的先拿掉；結案的還在 */
 export const unretracted = (characterId: string, stored: MemoryEntry[]): MemoryEntry[] => withoutRetracted(stored, changedMessages(characterId), true);
@@ -116,7 +123,7 @@ export async function retrieveMemoriesForPrompt(...args: Parameters<typeof pickM
     const picked = await pickMemories(...args);
     // 她後來改口、取消了的：選哪幾條不變，只在送出時寫明那是以前的說法
     if (picked.length) {
-        attachPastNotes(args[0], picked, (await loadEntriesForPrompt(args[0])).filter(entry => entry.type === "long_term"), args[3]?.asOf);
+        attachPastNotes(args[0], picked, (await loadEntriesForPrompt(args[0], args[3]?.others === true)).filter(entry => entry.type === "long_term"), args[3]?.asOf);
         attachQuotes(args[0], picked, args[3]?.asOf);
     }
     // 很久以前的小事只剩大概（只改送出的那一行）；補寫以前的信照原文
@@ -143,12 +150,14 @@ async function pickMemories(
         answeringNow?: boolean;
         /** 不准連線：不重排序（向量照設定） */
         offline?: boolean;
+        /** 有別人看得到；由 memoriesFor 填 */
+        others?: boolean;
     },
 ): Promise<MemoryEntry[]> {
     // 便利貼上的事跟核心記憶一起常駐，不占這裡的名額
     const now = Date.now();
     // 剛收回、還沒整理到的訊息牽涉到的記憶先不拿出來
-    const stored = (await loadEntriesForPrompt(characterId)).filter(entry => entry.type === "long_term");
+    const stored = (await loadEntriesForPrompt(characterId, options?.others === true)).filter(entry => entry.type === "long_term");
     const usable = usableMemories(characterId, stored);
     const known = knownBy(usable, options?.asOf);
     // 他這幾天提過、她沒接的舊事先不拿出來；她自己說起就照常
@@ -342,10 +351,10 @@ export async function retrieveCoreMemoriesForPrompt(
     asOf?: number,
     /** 只要便利貼和還沒兌現的約定（多人劇情裡的其他人） */
     promisesOnly = false,
-    /** 有別人看得到：過敏、便利貼會把好幾條拼成一段，偷看手記來的要在拼之前就拿掉 */
+    /** 有別人看得到；由 memoriesFor 填 */
     others = false,
 ): Promise<MemoryEntry[]> {
-    const entries = knownBy(withoutRetracted(await loadEntriesForPrompt(characterId), changedMessages(characterId), true), asOf).filter(entry => !others || !isFromMyNote(entry));
+    const entries = knownBy(withoutRetracted(await loadEntriesForPrompt(characterId, others), changedMessages(characterId), true), asOf);
     const coreEntries = [...selectActiveCoreEntries(entries.filter(entry => entry.type === "core"))];
     const now = asOf ?? Date.now(), shown = shownPins(entries, now, config.coreMemoryTokenBudget);
     const cognition = cognitionEntriesForPrompt(entries.filter(entry => entry.type === "cognition"), new Date(now), entries.filter(entry => entry.type === "long_term"), shown);

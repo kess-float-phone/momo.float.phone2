@@ -195,7 +195,7 @@ function shareParts({ head, list }: SentParts, entry: MemoryEntry, plan: boolean
 /** 有別人在的場合要帶的記憶：常駐的、想起的都過這裡。私密的先拿掉，是約定也一樣；普通的約定照帶 */
 export function forSharedScene(entries: MemoryEntry[]): MemoryEntry[] {
     const shared = entries.flatMap(entry => {
-        // 偷看手記來的：先整條拿掉，不進下面「過敏、不要提的照帶」
+        // 偷看手記來的整條不給，不走下面「過敏、不要提的照帶」。候選的最前門（candidatesFor）已經先排除；這裡也給 gavePrivate 認得出它是私下的
         if (isFromMyNote(entry)) return [];
         // 當時的原話是私下說的：有別人在一律不帶，記憶本身照下面的規則
         const sent = sentNoteOf(entry), mine = entry.metadata?.private === true || (entry.metadata?.privatePart === true && !currentContent(entry).includes(PRIVATE_PART));

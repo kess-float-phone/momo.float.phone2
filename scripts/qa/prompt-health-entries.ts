@@ -38,9 +38,12 @@ export async function entries(): Promise<Entry[]> {
 
   const diary = await import("../../lib/diary-entry-engine"), diaries = await import("../../lib/diary-entry-storage");
   add("日記", "寫日記", () => diary.generateDiaryEntryForCharacter(A, diaries.loadDiaryEntries()));
-  const peekNote = await import("../../lib/note-peek");
+  const peekNote = await import("../../lib/note-peek"), myNotes = await import("../../lib/my-notes-storage");
   add("日記", "偷看我的手記", async () => {
-    const at = iso(NOW - 2e8), { apiConfig, messages } = await peekNote.buildPeekRequest({ id: "mn_health", title: "雨天", body: "雨下了三天，想喝紅豆湯", createdAt: at, updatedAt: at, peekers: [A] }, A);
+    // 照真的走一遍：打開、勾選、之後才寫；沒授權的組不出來
+    await myNotes.updatePeekSettings({ enabled: true }, NOW - 3e8); await myNotes.updatePeekSettings({ character: { id: A, on: true } }, NOW - 3e8);
+    const note = await myNotes.saveMyNote({ title: "雨天", body: "雨下了三天，想喝紅豆湯" }, NOW - 2e8);
+    const { apiConfig, messages } = await peekNote.buildPeekRequest(note!, A);
     return { messages: engine.previewMessagesForApi(apiConfig, null, messages) };
   }, view);
   const letters = await import("../../lib/future-letters");

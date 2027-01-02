@@ -13,8 +13,8 @@ import { SettingRow } from "@/components/ui/setting-row";
 import { orderCharacters } from "@/lib/character-view";
 import { loadCharacters } from "@/lib/character-storage";
 import {
-  loadMyNotes, loadPeekRecords, loadPeekSettings, MY_NOTES_EVENT, NOTE_BODY_MAX, NOTE_TITLE_MAX,
-  PEEK_DELAY_MAX, PEEK_DELAY_MIN, refreshMyNotes, saveMyNote, updatePeekSettings, clampPeekDelay, type MyNote, type PeekRecord, type PeekSettings,
+  loadMyNotes, loadPeekRecords, loadPeekSettings, MY_NOTES_EVENT, NOTE_BODY_MAX, NOTE_TITLE_MAX, NoteChangedError,
+  PEEK_DELAY_MAX, PEEK_DELAY_MIN, refreshMyNotes, saveMyNote, updatePeekSettings, clampPeekDelay, type MyNote, type NoteText, type PeekRecord, type PeekSettings,
 } from "@/lib/my-notes-storage";
 import { deleteMyNote } from "@/lib/note-peek";
 import { clipText } from "@/lib/clip-text";
@@ -25,7 +25,9 @@ const SKY_DARK = "/art/diary/sky-dark.webp";
 const day = (iso: string) => new Date(iso).toLocaleDateString("zh-TW", { year: "numeric", month: "2-digit", day: "2-digit" });
 const moment = (iso: string) => new Date(iso).toLocaleString("zh-TW", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
 
-type Draft = { id?: string; title: string; body: string };
+/** base：打開編輯時的字。只寫回她改過的那一欄，別的分頁改的照留 */
+type Draft = NoteText & { id?: string; base: NoteText };
+const draftOf = ({ id, title, body }: NoteText & { id?: string }): Draft => ({ id, title, body, base: { title, body } });
 
 export function MyNotes({ onBack, onNotice }: { onBack: () => void; onNotice?: (message: string) => void }) {
   const [notes, setNotes] = useState<MyNote[]>(() => loadMyNotes());
@@ -50,8 +52,7 @@ export function MyNotes({ onBack, onNotice }: { onBack: () => void; onNotice?: (
   const seenBy = (noteId: string) => records.filter(record => record.noteId === noteId && record.state === "done");
 
   const leaveEditor = () => {
-    const old = notes.find(note => note.id === draft?.id);
-    const dirty = draft && (draft.title !== (old?.title ?? "") || draft.body !== (old?.body ?? ""));
+    const dirty = draft && (draft.title !== draft.base.title || draft.body !== draft.base.body);
     if (dirty) setDiscarding(true); else setDraft(null);
   };
   const saving = useRef(false);
@@ -59,12 +60,17 @@ export function MyNotes({ onBack, onNotice }: { onBack: () => void; onNotice?: (
     if (!draft || saving.current) return;
     saving.current = true;
     try {
-      const saved = await saveMyNote(draft);
+      const { id, ...text } = draft, saved = await saveMyNote(id ? { ...text, id } : text);
       if (!saved) { onNotice?.(draft.body.trim() ? "這篇已經刪掉了。" : "內文是空的，先寫一點。"); return; }
       setDraft(null);
       setOpenId(saved.id);
-    } catch {
-      onNotice?.("沒有存進手機，字還在，請再按一次儲存。");
+    } catch (error) {
+      if (error instanceof NoteChangedError) {
+        // 沒動過的那一欄換成現在存著的；改過的留著她的字，再按一次就照她的
+        const { title, body } = error.current;
+        setDraft(now => now && { ...now, title: now.title === now.base.title ? title : now.title, body: now.body === now.base.body ? body : now.body, base: { title, body } });
+        onNotice?.("別的分頁也改了這一篇，還沒有存。再按一次儲存，就換成你現在寫的。");
+      } else onNotice?.("沒有存進手機，字還在，請再按一次儲存。");
     } finally { saving.current = false; }
   };
   const remove = async (id: string) => {
@@ -82,7 +88,7 @@ export function MyNotes({ onBack, onNotice }: { onBack: () => void; onNotice?: (
         rightAction={<HeaderAction label="偷看手記設定" icon={Eye} items={[{ label: "偷看手記設定", icon: Eye, onSelect: () => setSettingsOpen(true) }]} />}
         footer={
           <div className="diary-list-foot">
-            <button type="button" className="diary-write-btn" onClick={() => setDraft({ title: "", body: "" })}>
+            <button type="button" className="diary-write-btn" onClick={() => setDraft(draftOf({ title: "", body: "" }))}>
               <WandSparkles size={16} strokeWidth={1.1} />
               <span>寫一篇</span>
             </button>
@@ -112,7 +118,7 @@ export function MyNotes({ onBack, onNotice }: { onBack: () => void; onNotice?: (
             title="我的手記"
             onBack={() => setOpenId(null)}
             rightAction={<HeaderAction label="這篇手記 的選單" icon={MoreHorizontal} items={[
-              { label: "編輯", icon: Pencil, onSelect: () => setDraft({ id: open.id, title: open.title, body: open.body }) },
+              { label: "編輯", icon: Pencil, onSelect: () => setDraft(draftOf(open)) },
               { label: "刪除", icon: Trash2, onSelect: () => setDeleting(open) },
             ]} />}
           >
@@ -172,7 +178,8 @@ export function MyNotes({ onBack, onNotice }: { onBack: () => void; onNotice?: (
 function PeekSettingsSheet({ onClose, onNotice }: { onClose: () => void; onNotice?: (message: string) => void }) {
   const [settings, setSettings] = useState<PeekSettings>(() => loadPeekSettings());
   const [characters] = useState(() => orderCharacters(loadCharacters()));
-  const [minutes, setMinutes] = useState(() => String(settings.delayMinutes));
+  /** 她在分鐘那格打的字；null 是沒動過，照現在存著的顯示，也不寫回 */
+  const [typed, setTyped] = useState<string | null>(null);
   /** 會多呼叫的變更先問 */
   const [pending, setPending] = useState<Parameters<typeof updatePeekSettings>[0] | null>(null);
   const picked = settings.characterIds.filter(id => characters.some(character => character.id === id));
@@ -184,8 +191,14 @@ function PeekSettingsSheet({ onClose, onNotice }: { onClose: () => void; onNotic
   }, []);
 
   /** 只送這次動到的那一項：別的分頁改過的其他項不會被蓋回去 */
-  const apply = (change: Parameters<typeof updatePeekSettings>[0]) => void updatePeekSettings(change).then(setSettings, () => onNotice?.("設定沒有存進手機，請再試一次。"));
-  const settle = () => { const next = clampPeekDelay(minutes); setMinutes(String(next)); if (next !== settings.delayMinutes) apply({ delayMinutes: next }); };
+  const apply = (change: Parameters<typeof updatePeekSettings>[0], saved?: () => void) => void updatePeekSettings(change).then(next => { setSettings(next); saved?.(); }, () => onNotice?.("設定沒有存進手機，請再試一次。"));
+  const settle = () => {
+    if (typed === null) return;
+    const next = clampPeekDelay(typed), text = String(next);
+    if (next === settings.delayMinutes) { setTyped(null); return; }
+    setTyped(text);
+    apply({ delayMinutes: next }, () => setTyped(now => now === text ? null : now));
+  };
   const toggle = (id: string, on: boolean) => {
     if (on && settings.enabled) setPending({ character: { id, on } }); else apply({ character: { id, on } });
   };
@@ -200,7 +213,7 @@ function PeekSettingsSheet({ onClose, onNotice }: { onClose: () => void; onNotic
             checked={settings.enabled}
             onChange={on => on && picked.length ? setPending({ enabled: true }) : apply({ enabled: on })} />
           <SettingRow label="寫完多久後看" desc={`分鐘，最少 ${PEEK_DELAY_MIN}、最多 ${PEEK_DELAY_MAX}（7 天）`}>
-            <input className="ui-input num-field" type="number" aria-label="寫完幾分鐘後看" min={PEEK_DELAY_MIN} max={PEEK_DELAY_MAX} value={minutes} onChange={event => setMinutes(event.target.value)} onBlur={settle} />
+            <input className="ui-input num-field" type="number" aria-label="寫完幾分鐘後看" min={PEEK_DELAY_MIN} max={PEEK_DELAY_MAX} value={typed ?? String(settings.delayMinutes)} onChange={event => setTyped(event.target.value)} onBlur={settle} />
           </SettingRow>
         </div>
         <div className="menu-group">

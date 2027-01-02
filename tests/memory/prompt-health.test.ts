@@ -1,5 +1,6 @@
 // 全 App 提示詞體檢：各 App 附帶的私聊、舊搜尋結果、日程、世界書比對、用詞和「先不要提的事」照真的送出的字檢查。資料在 scripts/qa/prompt-health-setup.ts。
 import "./helpers/env";
+import "./helpers/kv-real";
 import "../../lib/dwelling-storage"; // 先讀：棲所照「沒有資料庫」走，拿得到空房間
 import "./helpers/fake-idb";
 import test, { before } from "node:test";

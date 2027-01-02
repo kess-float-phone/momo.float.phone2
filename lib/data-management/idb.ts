@@ -489,9 +489,10 @@ async function readKvRecords(source: KvSource): Promise<{ key: string; value: st
     db?.close();
   }
 
-  // 記憶體快取仍然要並進來：kvSet 是先寫快取再非同步落盤，快取可能比 IndexedDB 新
+  // 記憶體快取仍然要並進來：kvSet 是先寫快取再非同步落盤，快取可能比 IndexedDB 新。
+  // 手記那幾格只用交易寫、寫好才進快取，快取只會比較舊（別的分頁改過、刪過）：只認資料庫
   for (const record of kvEntries()) {
-    if (matchesKey(record.key, source)) byKey.set(record.key, record);
+    if (matchesKey(record.key, source) && !isMyNotesKey(record.key)) byKey.set(record.key, record);
   }
   return Array.from(byKey.values()).sort((a, b) => a.key.localeCompare(b.key));
 }
@@ -798,8 +799,8 @@ export async function importSource(
       try {
         lostMedia = false;
         const restored = await deserializeStorageString(record.value, trackedResolver);
-        // 她自己寫的手記和偷看紀錄：照新舊合，哪一種匯入都不整包蓋
-        if (isMyNotesKey(record.key)) { result[await importMyNotes(record.key, restored)] += 1; continue; }
+        // 她自己寫的手記和偷看紀錄：照新舊合，哪一種匯入都不整包蓋；偷看設定照這次選的匯入方式。都不看快取
+        if (isMyNotesKey(record.key)) { result[await importMyNotes(record.key, restored, overwrite)] += 1; continue; }
         // 等圖片的時候手機上可能又存了新的，讀完才拿現在的來合
         const existing = kvGet(record.key);
         // 日記分成好幾段存，舊備份還放在兩個分類：照每一篇的 id 合，不是整段蓋掉

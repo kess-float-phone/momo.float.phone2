@@ -3,7 +3,7 @@
 import { selectActiveCoreEntries } from "./core-memory-versions";
 import { withoutStaleBoxes } from "./memory-boxes";
 import { forSharedScene } from "./memory-private-scale";
-import { retrieveCoreMemoriesForPrompt, retrieveMemoriesForPrompt, unretracted, usableMemories } from "./memory-service";
+import { candidatesFor, retrieveCoreMemoriesForPrompt, retrieveMemoriesForPrompt, unretracted, usableMemories } from "./memory-service";
 import { loadMemoryEntries } from "./memory-storage";
 import type { MemoryConfig, MemoryEntry } from "./memory-types";
 
@@ -35,10 +35,10 @@ export function memoriesFor(others: boolean, recall: RecallSource = retrieveMemo
         return entries;
     };
     return {
-        recall: async (...args) => heard(await pick(...args)),
+        recall: async (characterId, context, config, options) => heard(await pick(characterId, context, config, { ...options, others })),
         core: async (characterId, config, asOf, promisesOnly) => heard(await retrieveCoreMemoriesForPrompt(characterId, config, asOf, promisesOnly, others)),
         list: async characterId => {
-            const stored = await loadMemoryEntries(characterId), longTerm = stored.filter(entry => entry.type === "long_term");
+            const stored = candidatesFor(await loadMemoryEntries(characterId), others), longTerm = stored.filter(entry => entry.type === "long_term");
             return {
                 core: heard(selectActiveCoreEntries(unretracted(characterId, stored).filter(entry => entry.type === "core"))),
                 longTerm: heard(withoutStaleBoxes(usableMemories(characterId, longTerm), unretracted(characterId, longTerm))),

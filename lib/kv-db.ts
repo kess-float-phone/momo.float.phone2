@@ -256,8 +256,12 @@ export function kvTransaction<T>(work: (tx: KvTx) => Promise<T>): Promise<T> {
         };
         const tx: KvTx = {
             get: async key => latest(key, (await kvDb.entries.get(key))?.value ?? null),
-            withPrefix: async prefix => (await kvDb.entries.where("key").startsWith(prefix).toArray())
-                .flatMap(row => { const value = latest(row.key, row.value); return value === null ? [] : [{ key: row.key, value }]; }),
+            withPrefix: async prefix => {
+                const rows = new Map((await kvDb.entries.where("key").startsWith(prefix).toArray()).map(row => [row.key, row.value]));
+                // 快取有、資料庫沒有的是別的分頁拿掉的：一起換掉
+                for (const key of kvKeysWithPrefix(prefix)) if (!rows.has(key)) latest(key, null);
+                return [...rows].flatMap(([key, stored]) => { const value = latest(key, stored); return value === null ? [] : [{ key, value }]; });
+            },
             set: (key, value) => { changes.set(key, value); },
         };
         const answer = await orStall(kvDb.transaction("rw", kvDb.entries, async () => {
