@@ -1,7 +1,7 @@
 // 驗收程式自己的考試：先拿故意做壞的畫面，證明每一條規則真的會擋；再拿正常的，證明不會亂擋。
 // 用跟正式驗收同一份 in-page.js、hands.cjs、flows.cjs，在真的瀏覽器裡跑。node scripts/qa/ui/self-test.cjs
 const fs = require("node:fs"), path = require("node:path");
-const ink = fs.readFileSync(path.join(__dirname, "in-page.js"), "utf8"), FLOWS = require("./flows.cjs"), { compareSchemes, compareRoles } = require("./ui-audit.cjs");
+const ink = fs.readFileSync(path.join(__dirname, "in-page.js"), "utf8"), FLOWS = require("./flows.cjs"), { compareSchemes, compareRoles, HIDE_INK, inkShots } = require("./ui-audit.cjs");
 const CSS = `*{box-sizing:border-box}body{margin:0;font:15px/1.4 sans-serif;color:#222;background:#fff}button{font:inherit;border:0;background:none;padding:0}
   .row{display:flex;align-items:center;width:350px;margin:80px auto 0;min-height:44px;border-radius:22px;background:#eee;padding:0 14px}.row>b{flex:1;font-weight:400}
   .modal-footer{display:flex;gap:10px;margin:80px 20px}.modal-footer button{flex:1;height:44px;background:#eee}.tag{display:inline-block;margin:80px 20px;font-size:11px;padding:0 6px;border-radius:9px}
@@ -103,6 +103,12 @@ async function main() {
     check(/點不到/.test(await keep(sw("a") + `<div class="cover"></div>`)), "開關：被蓋住點不到，會擋（直接 click() 會過）");
     await show(`<button style="margin:200px 40px;width:200px;height:44px" onclick="this.textContent='按到了'">完成</button><div class="cover"></div>`);
     check(await u.press("完成").then(() => false, () => true), "按鈕：被蓋住點不到，會擋");
+    // 量對比：有過場的按鈕，藏字那張要是乾淨的底色
+    await show(`<style>${HIDE_INK}</style><button style="margin:40px;width:120px;height:44px;background:#000;color:#fff;font-size:30px;transition:all 2s">████</button>`);
+    const pixels = await inkShots(page, () => page.screenshot({ clip: { x: 40, y: 40, width: 120, height: 44 } }));
+    const brightest = await page.evaluate(async list => Promise.all(list.map(async data => { const img = new Image(); img.src = `data:image/png;base64,${data}`; await img.decode(); const c = document.createElement("canvas"); c.width = img.width; c.height = img.height; const g = c.getContext("2d"); g.drawImage(img, 0, 0); return Math.max(...g.getImageData(0, 0, c.width, c.height).data.filter((_, i) => i % 4 === 0)); })), pixels.map(p => p.toString("base64")));
+    check(brightest[0] > 200 && brightest[1] < 10, "量對比：過場中的字不會混進底色");
+
   } finally { await browser.close(); }
   console.log(wrong.length ? `驗收程式有 ${wrong.length} 條沒考過` : "驗收程式自己的考試全過"); return wrong.length ? 1 : 0;
 }

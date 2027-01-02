@@ -19,6 +19,18 @@ const LIMIT = { geometry: .5, ink: 1, text: 4.5, icon: 3, plain: 3, gone: 1.5 };
 const COMBOS = [[390, "light"], [320, "light"], [390, "dark"], [320, "dark"]], HEIGHT = 844, SCALE = 3;
 const args = process.argv.slice(2), flag = key => args.includes(`--${key}`), value = key => { const i = args.indexOf(`--${key}`); return i < 0 ? undefined : args[i + 1]; };
 
+/** 藏字用的樣式。data-ink-frozen：拍的時候停掉過場 */
+const HIDE_INK = `[data-hide-ink] *,[data-hide-ink] *::before,[data-hide-ink] *::after{caret-color:transparent!important;color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important;text-decoration-color:transparent!important}[data-hide-ink] :is(svg,img[data-ink]){opacity:0!important}
+  [data-ink-frozen] *,[data-ink-frozen] *::before,[data-ink-frozen] *::after{transition:none!important}`;
+/** 有字、沒字各拍一張。過場要停到字放回來以後：transition: all 的按鈕褪字要 0.2 秒，拍太早「底色」還混著字，對比會量低 */
+async function inkShots(page, shot) {
+  const mark = (name, on) => page.evaluate(([n, v]) => { document.documentElement.toggleAttribute(n, v); void document.documentElement.offsetHeight; /* 先讓樣式生效 */ }, [name, on]);
+  await mark("data-ink-frozen", true);
+  const shown = await shot(); await mark("data-hide-ink", true); await page.waitForTimeout(30);
+  const hidden = await shot(); await mark("data-hide-ink", false); await mark("data-ink-frozen", false);
+  return [shown, hidden];
+}
+
 // ── 這次改到哪些 App ──
 /** 從一個檔案開始，全部會用到的檔案 */
 function reachable(entry) {
@@ -75,11 +87,11 @@ async function work(jobs, base, file) {
   async function start(next) {
     await page?.context().close();
     const context = await browser.newContext({ ...devices["iPhone 13"], deviceScaleFactor: SCALE, viewport: { width: 390, height: HEIGHT }, timezoneId: "Asia/Taipei", locale: "zh-TW", colorScheme: "light", reducedMotion: "reduce" });
-    await context.addInitScript(() => { try { localStorage.setItem("float_color_scheme_v1", "auto"); } catch {}
+    await context.addInitScript(HIDE_INK => { try { localStorage.setItem("float_color_scheme_v1", "auto"); } catch {}
       // 蘋果的字型這裡沒有：用外形相近的代替，上下的量照蘋果的，量到的才是手機上的位置
       document.addEventListener("DOMContentLoaded", () => { const s = document.createElement("style"); s.textContent = `@font-face{font-family:"PingFang TC";src:local("Noto Sans CJK TC"),local("NotoSansCJKtc-Regular");ascent-override:106%;descent-override:34%;line-gap-override:0%}@font-face{font-family:"SF Pro Text";src:local("Inter"),local("Inter Regular"),local("Liberation Sans"),local("Arial");ascent-override:95.2%;descent-override:24.1%;line-gap-override:0%}nextjs-portal{display:none!important}
         [data-measuring] *{text-decoration:none!important}[data-measuring] *::before,[data-measuring] *::after{color:transparent!important;-webkit-text-fill-color:transparent!important}
-        [data-hide-ink] *,[data-hide-ink] *::before,[data-hide-ink] *::after{caret-color:transparent!important;color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important;text-decoration-color:transparent!important}[data-hide-ink] :is(svg,img[data-ink]){opacity:0!important}`; document.head.append(s); }); });
+        ${HIDE_INK}`; document.head.append(s); }); }, HIDE_INK);
     // 要使用者在系統視窗按「允許」的兩件事（通知、持久保存），這裡當作她按了允許，開關才測得到
     await context.addInitScript(() => { try { Object.defineProperty(Notification, "permission", { get: () => localStorage.qa_notify ?? "default" }); Notification.requestPermission = async () => (localStorage.qa_notify = "granted"); } catch {}
       try { navigator.storage.persist = async () => { if (!navigator.userActivation.isActive) return false; localStorage.qa_persist = "1"; return true; }; navigator.storage.persisted = async () => localStorage.qa_persist === "1"; } catch {} });
@@ -119,8 +131,8 @@ async function work(jobs, base, file) {
     await page.evaluate(() => window.__ui.prepare()); await page.waitForTimeout(60);
     const list = await page.evaluate(() => window.__ui.boxes());
     const shot = async () => sharp(Buffer.from((await cdp.send("Page.captureScreenshot", { format: "png" })).data, "base64")).removeAlpha().raw().toBuffer({ resolveWithObject: true });
-    const A = await shot(); await page.evaluate(() => document.documentElement.setAttribute("data-hide-ink", "")); await page.waitForTimeout(30);
-    const B = await shot(); await page.evaluate(() => { document.documentElement.removeAttribute("data-hide-ink"); window.__ui.restore(); });
+    const [A, B] = await inkShots(page, shot);
+    await page.evaluate(() => window.__ui.restore());
     return list.flatMap(q => measureInk(A.data, B.data, A.info.width, q));
   }
   const hands = makeHands(() => page, { open: (id, where) => open({ app: id, path: where, set: "" }, touch), reload: async () => { await page.waitForTimeout(600); app = undefined; await home(); } });
@@ -295,5 +307,5 @@ async function main() {
     if (flag("record")) require("./surfaces.cjs").record(rows); const { text, bad } = report(rows); fs.writeFileSync(path.join(OUT, "ui-audit.md"), text); fs.writeFileSync(path.join(OUT, "ui-audit.json"), JSON.stringify(rows)); console.log(flag("full") ? text : text.split("## 要人看")[0]); return bad ? 1 : 0;
   } finally { server?.kill(); if (placed) { fs.rmSync(PREVIEW, { recursive: true, force: true }); for (const [file, text] of kept) fs.writeFileSync(file, text); } }
 }
-module.exports = { styleGroup, compareRoles, compareOwn, reachable, compareSchemes, appsTouching, judge, measureInk, report, plan, LIMIT };
+module.exports = { HIDE_INK, inkShots, styleGroup, compareRoles, compareOwn, reachable, compareSchemes, appsTouching, judge, measureInk, report, plan, LIMIT };
 if (require.main === module) (value("work") ? work(JSON.parse(fs.readFileSync(value("work"), "utf8")), value("url"), value("out")).then(() => 0) : main()).then(code => process.exit(code), error => { console.error(error); process.exit(2); });
