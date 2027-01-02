@@ -8,7 +8,9 @@ import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { DatabaseSync } from "node:sqlite";
+import { verifyCodexReview } from "./orca-review.mjs";
+
+export { verifyCodexReview };
 
 const DEFAULT_ROOT = process.platform === "win32" ? "C:\\ProgramData\\KessGate" : "/etc/kess-gate";
 const DEFAULT_SOCKET = process.platform === "win32" ? "\\\\.\\pipe\\kess-gate-v1" : "/run/kess-gate/gate.sock";
@@ -93,106 +95,6 @@ async function mintRepoToken(cfg, owner, repoName) {
     repositories: (tokRes.data.repositories || []).map((r) => r.full_name),
     installationId: instId,
   };
-}
-
-function firstNonEmptyLine(text) {
-  for (const line of String(text || "").split(/\r?\n/)) {
-    const trimmed = line.trim();
-    if (trimmed) return trimmed;
-  }
-  return "";
-}
-
-export function verifyCodexReview(policy, dispatchId, prNum, expectedSha, verdict) {
-  const dbPath = policy.orcaDbPath;
-  if (!dbPath || !fs.existsSync(dbPath)) {
-    return { ok: false, error: "Orca orchestration DB not readable" };
-  }
-  const db = new DatabaseSync(dbPath, { readOnly: true });
-  try {
-    const d = db.prepare(`
-      SELECT id, task_id, agent_id, model, effort, state, stage
-      FROM dispatches WHERE id = ?
-    `).get(dispatchId);
-    if (!d) return { ok: false, error: `Unknown dispatchId: ${dispatchId}` };
-    const reqAgent = (policy.requiredReviewAgent || "codex").toLowerCase();
-    if (String(d.agent_id || "").toLowerCase() !== reqAgent) {
-      return { ok: false, error: `Dispatch ${dispatchId} agent is '${d.agent_id}', required '${reqAgent}'` };
-    }
-    if (d.state !== "succeeded") {
-      return { ok: false, error: `Dispatch ${dispatchId} state is '${d.state}', must be 'succeeded'` };
-    }
-
-    // Structurally bind worker_done report by exact JSON payload dispatchId + taskId + outcome
-    const rows = db.prepare(`
-      SELECT id, subject, body, payload_json, created_at
-      FROM messages
-      WHERE type = 'worker_done' AND payload_json IS NOT NULL
-      ORDER BY created_at DESC LIMIT 200
-    `).all();
-    const report = rows.find((r) => {
-      try {
-        const p = JSON.parse(r.payload_json);
-        return p && p.dispatchId === dispatchId && p.taskId === d.task_id && p.outcome === "succeeded";
-      } catch {
-        return false;
-      }
-    });
-    if (!report) {
-      return { ok: false, error: `No structurally matched worker_done report found for ${dispatchId} / ${d.task_id}` };
-    }
-
-    const bodyText = String(report.body || "");
-    const combined = `${report.subject || ""}\n${bodyText}`;
-    const headline = firstNonEmptyLine(bodyText) || firstNonEmptyLine(report.subject);
-    const isPassHead = /^(?:覆核結論|結論)[：:\s]*通過(?:$|[\s，,。；;：:！!）)\]])/i.test(headline);
-    const isRejectHead = /^(?:覆核結論|結論)[：:\s]*(?:要改|不通過|退回|REQUEST_CHANGES|FAIL)(?:$|[\s，,。；;：:！!）)\]])/i.test(headline) || /^【?要改】?(?:$|[\s，,。；;：:！!])/i.test(headline);
-    if (verdict === "pass") {
-      if (isRejectHead || !isPassHead) {
-        return { ok: false, error: "Codex report headline does not state explicit pass conclusion" };
-      }
-    } else if (verdict === "request_changes") {
-      if (isPassHead || !isRejectHead) {
-        return { ok: false, error: "Codex report headline does not state explicit changes-requested conclusion" };
-      }
-    }
-
-    // Bind unique target PR & HEAD SHA so citing another PR or conflicting headers cannot satisfy verification
-    const prHeaders = [...bodyText.matchAll(/^覆核目標[：:\s]*PR\s*#?(\d+)\s*$/gm)];
-    const shaHeaders = [...bodyText.matchAll(/^覆核提交[：:\s]*([0-9a-f]{40})\s*$/gim)];
-    if (prHeaders.length > 0 || shaHeaders.length > 0) {
-      if (prHeaders.length !== 1 || Number(prHeaders[0][1]) !== prNum) {
-        return { ok: false, error: `Codex report must declare exactly one 覆核目標 header matching PR #${prNum}` };
-      }
-      if (shaHeaders.length !== 1 || shaHeaders[0][1].toLowerCase() !== expectedSha.toLowerCase()) {
-        return { ok: false, error: `Codex report must declare exactly one 覆核提交 header matching ${expectedSha}` };
-      }
-    } else {
-      const prNums = new Set([...combined.matchAll(/(?:#|\bPR\s*#?)(\d+)\b/gi)].map((m) => Number(m[1])));
-      if (prNums.size !== 1 || !prNums.has(prNum)) {
-        return { ok: false, error: `Codex report must unambiguously bind target PR #${prNum}` };
-      }
-      const shas = new Set([...combined.matchAll(/\b([0-9a-f]{40})\b/gi)].map((m) => m[1].toLowerCase()));
-      if (shas.size !== 1 || !shas.has(expectedSha.toLowerCase())) {
-        return { ok: false, error: `Codex report must unambiguously bind head SHA ${expectedSha}` };
-      }
-    }
-
-    return {
-      ok: true,
-      meta: {
-        dispatchId: d.id,
-        agent: d.agent_id,
-        model: d.model,
-        effort: d.effort,
-        state: d.state,
-        stage: d.stage,
-        reportId: report.id,
-      },
-    };
-  } finally {
-    db.close();
-  }
 }
 
 function validateRepo(policy, repo) {
