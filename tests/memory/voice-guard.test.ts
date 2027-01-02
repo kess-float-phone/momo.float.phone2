@@ -198,23 +198,32 @@ test("小手機和微信助手用同一段判斷", () => {
   assert.notEqual(guardVoiceReply(off, TAG, ["傳語音給我聽", "不要傳語音"]), TAG);
 });
 
+/** reply：模型回的字；indexRead：收訊後第幾次讀索引時雲端怎樣（"503"＝讀不到，布林＝開關改成這樣） */
+type Cloud = { reply?: string; indexRead?: (n: number) => "503" | boolean | undefined };
 /** 記憶體裡的假雲端：跑完整的 pollOnce。duringPoll 是收訊那段時間裡小手機做的事 */
-async function weixinRound(botId: string, before: boolean, after: boolean, words = "在嗎") {
+async function weixinRound(botId: string, before: boolean, after: boolean, words = "在嗎", cloud: Cloud = {}) {
   const realFetch = globalThis.fetch, files = new Map<string, string>(), calls: string[] = [], sent: string[] = [];
   const pack = (voiceOnHisOwn: boolean, updatedAt: string) => {
     files.set(`rt-${botId}.json`, JSON.stringify({ bot: { id: botId, botToken: "token" }, character: { id: "c", name: "角色" }, session: { id: "s" }, apiConfig: { apiKey: "k", baseUrl: "https://llm.local/v1", defaultModel: "m" }, voiceConfig: { enableTTS: true, provider: "OpenAI", apiKey: "k", baseUrl: "https://tts.local/v1" }, promptContext: { voiceOnHisOwn, mediaReply: true, promptTemplate: { beforeMessages: [{ role: "system", content: "角色" }], afterMessages: [] } } }));
     files.set("index", JSON.stringify({ packages: [{ botId, characterId: "c", path: `rt-${botId}.json`, updatedAt }] }));
   };
   pack(before, "1");
+  let polled = false, reads = 0;
   globalThis.fetch = (async (url: unknown, init?: { method?: string; body?: string }) => {
     const at = String(url), json = (data: unknown) => new Response(JSON.stringify(data), { status: 200 });
     if (at.startsWith("https://tts.local")) { calls.push("tts"); return new Response(new Uint8Array([1, 2, 3])); }
-    if (at.startsWith("https://llm.local")) return json({ choices: [{ message: { content: TAG } }] });
-    if (at.includes("getupdates")) { pack(after, "2"); return json({ msgs: [{ message_id: `${botId}-1`, from_user_id: "u", context_token: "t", item_list: [{ type: 1, text_item: { text: words } }] }] }); }
+    if (at.startsWith("https://llm.local")) return json({ choices: [{ message: { content: cloud.reply ?? TAG } }] });
+    if (at.includes("getupdates")) { polled = true; pack(after, "2"); return json({ msgs: [{ message_id: `${botId}-1`, from_user_id: "u", context_token: "t", item_list: [{ type: 1, text_item: { text: words } }] }] }); }
     if (at.includes("/ilink/")) { sent.push(String(init?.body)); return json(at.includes("getuploadurl") ? { upload_param: "p" } : {}); }
     if (at.includes("/object/list/")) { const prefix = JSON.parse(String(init?.body)).prefix as string; return json([...files.keys()].filter(key => key.startsWith(prefix)).map(key => ({ name: key.slice(prefix.length) }))); }
     const key = at.split("/object/")[1]?.replace(/^[^/]+\//, "");
     if (key !== undefined) {
+      if (polled && key.endsWith("index.json") && !key.includes("messages") && init?.method !== "POST") {
+        reads += 1;
+        const now = cloud.indexRead?.(reads);
+        if (now === "503") return new Response("", { status: 503 });
+        if (now !== undefined) pack(now, `r${reads}`);
+      }
       const name = key.endsWith("index.json") && !key.includes("messages") ? "index" : key;
       if (init?.method === "POST") { files.set(name, String(init.body)); return json({}); }
       return files.has(name) ? new Response(files.get(name)) : new Response("", { status: 404 });
@@ -241,5 +250,33 @@ test("微信長輪詢期間切掉開關：不打語音合成、送出和存回�
     assert.deepEqual(on.stored, [TAG]);
     assert.equal((await weixinRound("turned-on", false, true)).tts, 1, "中途打開也照最新的");
     assert.equal((await weixinRound("asked", true, false, "傳語音給我聽")).tts, 1, "她開口要照傳");
+  } finally { console.log = realLog; }
+});
+
+test("雲端讀包失敗：她明說要語音也不合成，送打字", async () => {
+  const realLog = console.log, realWarn = console.warn; console.log = console.warn = () => {};
+  try {
+    const down = await weixinRound("down", true, true, "傳語音給我聽", { indexRead: () => "503" });
+    assert.equal(down.tts, 0);
+    assert.ok(down.sent.includes("晚安") && !down.sent.includes("語音條"));
+    assert.deepEqual(down.stored, ["晚安"]);
+    const back = await weixinRound("back", true, true, "傳語音給我聽", { indexRead: n => n === 1 ? "503" : undefined });
+    assert.equal(back.tts, 0);
+    assert.deepEqual(back.stored, ["晚安"], "合成前讀不到、之後恢復：存的還是打字");
+  } finally { console.log = realLog; console.warn = realWarn; }
+});
+
+test("兩條之間切開關：存回的照每一條實際送出的", async () => {
+  const realLog = console.log; console.log = () => {};
+  try {
+    const two = "[語音條:早安]\n\n[語音條:晚安]";
+    const off = await weixinRound("mid-off", true, true, "在嗎", { reply: two, indexRead: n => n === 2 ? false : undefined });
+    assert.equal(off.tts, 1);
+    assert.deepEqual(off.stored, ["[語音條:早安]\n\n晚安"]);
+    const on = await weixinRound("mid-on", false, false, "在嗎", { reply: two, indexRead: n => n === 2 ? true : undefined });
+    assert.equal(on.tts, 1);
+    assert.deepEqual(on.stored, ["早安\n\n[語音條:晚安]"]);
+    const same = await weixinRound("mid-same", true, true, "在嗎", { reply: "[語音條:晚安]\n\n[語音條:晚安]", indexRead: n => n === 2 ? false : undefined });
+    assert.deepEqual(same.stored, ["[語音條:晚安]\n\n晚安"], "兩條字一樣也照順序");
   } finally { console.log = realLog; }
 });

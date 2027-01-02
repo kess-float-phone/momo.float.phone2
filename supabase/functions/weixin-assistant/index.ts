@@ -332,11 +332,13 @@ async function autoReplyPendingMessages(env, runtime, options = {}) {
     const generation = await generateReply(env, runtime, cloudMessages, pending.map(item => item.message));
     const shortcutRequest = extractWeixinShortcutRequest(generation.text, generation.shortcutActions);
     const herWords = pending.filter(item => !item.message.isRetracted).map(item => item.message.content);
-    const canSpeak = async () => mayUseVoice(await loadLatestRuntime(env, runtime), herWords);
-    let replyText = shortcutRequest.text;
-    const replyItems = await buildLocalReplyOutbox(replyText, runtime, canSpeak);
-    // 存回去的字要跟送出的一樣：留著語音條標記的話，小手機拉回去會變成語音
-    if (replyText.search(VOICE_TAG) >= 0 && !(await canSpeak())) replyText = voiceTagsAsText(replyText);
+    // 讀不到最新開關就不唸，她開口要也一樣
+    const canSpeak = async () => {
+      const current = await loadLatestRuntime(env, runtime);
+      return current !== null && mayUseVoice(current, herWords);
+    };
+    const replyItems = await buildLocalReplyOutbox(shortcutRequest.text, runtime, canSpeak);
+    const replyText = replyTextAsSent(shortcutRequest.text, replyItems);
     if (replyItems.length === 0) return { status: "skipped_empty_reply", pending: pending.length, sent: 0 };
 
     let deferredShortcut = null;
@@ -400,7 +402,8 @@ async function autoReplyPendingMessages(env, runtime, options = {}) {
       sendResults,
       ...(deferredShortcut ? { shortcutCommandId: deferredShortcut.commandId } : {}),
     }, undefined, deferredShortcut && shortcutRequest.marker
-      ? { text: shortcutRequest.marker.text, insertAt: shortcutRequest.marker.insertAt, name: deferredShortcut.actionName }
+      // 標記的位置照改過的字重算
+      ? { text: shortcutRequest.marker.text, insertAt: replyTextAsSent(shortcutRequest.text.slice(0, shortcutRequest.marker.insertAt), replyItems).length, name: deferredShortcut.actionName }
       : undefined);
     if (deferredShortcut) {
       const delivered = await deliverWeixinShortcut(env, deferredShortcut).catch(err => ({
@@ -553,16 +556,33 @@ export function guardVoiceReply(runtime, text, herWords = []) {
   return mayUseVoice(runtime, herWords) ? text : voiceTagsAsText(text);
 }
 
-/** 等收訊、等模型的時候開關可能改了：要唸之前重讀一次。讀不到就當關著 */
+const LATEST_RUNTIME_TIMEOUT_MS = 10_000;
+
+/** 等收訊、等模型的時候開關可能改了：要唸之前重讀一次。讀不到（含逾時）回 null */
 async function loadLatestRuntime(env, runtime) {
+  let timer;
   try {
-    const index = await getObjectJson(env, INDEX_PATH);
-    const item = index.packages.find(entry => entry.botId === runtime.bot.id);
-    return await loadRuntimePackage(env, item);
+    const read = async () => {
+      const index = await getObjectJson(env, INDEX_PATH);
+      return loadRuntimePackage(env, index.packages.find(entry => entry.botId === runtime.bot.id));
+    };
+    return await Promise.race([read(), new Promise((_, reject) => { timer = setTimeout(() => reject(new Error("timeout")), LATEST_RUNTIME_TIMEOUT_MS); })]);
   } catch (err) {
     console.warn(`[weixin-assistant] 讀不到最新執行包，這次語音改成打字 bot=${runtime.bot.id}: ${errorMessage(err)}`);
-    return { ...runtime, promptContext: { ...runtime.promptContext, voiceOnHisOwn: false } };
+    return null;
+  } finally {
+    clearTimeout(timer);
   }
+}
+
+/** 存回去的字照每一條實際的決定改：有唸的留語音條標記，改打字的、沒送成語音條的都拿掉。小手機照這份還原 */
+function replyTextAsSent(text, items) {
+  const decided = items.filter(item => item.voiceWords !== undefined);
+  return String(text).replace(VOICE_TAG, (tag, words) => {
+    const at = decided.findIndex(item => item.voiceWords === cleanVoiceTranscript(cleanWeixinDisplayText(words)));
+    const [item] = at < 0 ? [] : decided.splice(at, 1);
+    return item?.spoken ? tag : voiceTagsAsText(tag);
+  });
 }
 
 async function supabaseRest(env, path, init = {}) {
@@ -1500,14 +1520,15 @@ async function buildLocalMediaReplyItem(media, runtime, canSpeak) {
   }
   if (media.kind === "voice") {
     const transcript = cleanVoiceTranscript(media.label);
-    if (canSpeak && !(await canSpeak())) return { kind: "text", text: transcript };
+    if (canSpeak && !(await canSpeak())) return { kind: "text", text: transcript, voiceWords: transcript, spoken: false };
     const duration = estimateVoiceDuration(transcript);
     const fallbackImageDataUrl = getTemplateImageDataUrl("voice");
     const audioDataUrl = await synthesizeVoiceDataUrl(transcript, runtime?.voiceConfig).catch(() => "");
     if (audioDataUrl) {
-      return { kind: "voice", audioDataUrl, transcript, duration, fallbackImageDataUrl };
+      return { kind: "voice", audioDataUrl, transcript, duration, fallbackImageDataUrl, voiceWords: transcript, spoken: true };
     }
-    return { kind: "image", imageDataUrl: fallbackImageDataUrl, label: media.raw };
+    // 合成失敗送的是語音卡片：決定仍是唸，小手機照樣顯示成語音條
+    return { kind: "image", imageDataUrl: fallbackImageDataUrl, label: media.raw, voiceWords: transcript, spoken: true };
   }
   return {
     kind: "image",
