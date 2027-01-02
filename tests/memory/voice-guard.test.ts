@@ -234,7 +234,8 @@ async function weixinRound(botId: string, before: boolean, after: boolean, words
   try {
     await pollOnce({ SUPABASE_URL: "https://fake.local", SUPABASE_SERVICE_ROLE_KEY: "k" }, botId, { debug: true });
     const stored = [...files].filter(([key]) => key.includes("reply_")).map(([, body]) => JSON.parse(body).content as string);
-    return { tts: calls.length, sent: sent.join("\n"), stored };
+    const texts = sent.flatMap(body => (JSON.parse(body).msg?.item_list ?? []).flatMap((item: { text_item?: { text: string } }) => item.text_item ? [item.text_item.text] : []));
+    return { tts: calls.length, sent: sent.join("\n"), stored, texts };
   } finally { globalThis.fetch = realFetch; }
 }
 
@@ -279,4 +280,24 @@ test("兩條之間切開關：存回的照每一條實際送出的", async () =>
     const same = await weixinRound("mid-same", true, true, "在嗎", { reply: "[語音條:晚安]\n\n[語音條:晚安]", indexRead: n => n === 2 ? false : undefined });
     assert.deepEqual(same.stored, ["[語音條:晚安]\n\n晚安"], "兩條字一樣也照順序");
   } finally { console.log = realLog; }
+});
+
+test("改打字送出的字和存回雲端的完全一樣：不露語氣標記、雙語不漏譯文", async () => {
+  const realLog = console.log, realWarn = console.warn; console.log = console.warn = () => {};
+  try {
+    for (const [name, tag, expected] of [
+      ["tone", "[語音條:{輕聲}晚安]", "晚安"],
+      ["bilingual", "[語音條:Good night|晚安]", "Good night|晚安"],
+      ["both", "[語音條:{輕聲}Good night|晚安]", "Good night|晚安"],
+    ]) {
+      // 關掉開關、雲端讀不到：兩種退回打字都要一樣
+      const off = await weixinRound(`same-${name}-off`, true, false, "在嗎", { reply: tag });
+      const down = await weixinRound(`same-${name}-down`, true, true, "在嗎", { reply: tag, indexRead: () => "503" });
+      for (const round of [off, down]) {
+        assert.equal(round.tts, 0);
+        assert.deepEqual(round.texts, [expected]);
+        assert.deepEqual(round.stored, round.texts);
+      }
+    }
+  } finally { console.log = realLog; console.warn = realWarn; }
 });

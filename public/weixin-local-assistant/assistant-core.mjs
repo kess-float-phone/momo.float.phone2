@@ -1419,7 +1419,7 @@ async function buildLocalReplyItemsFromSegment(segment, runtime, canSpeak) {
     const before = value.slice(0, media.index).trim();
     const after = value.slice(media.index + media.raw.length).trim();
     if (before) out.push(...await buildLocalReplyItemsFromSegment(before, runtime, canSpeak));
-    const degraded = media.kind === "voice" ? cleanVoiceTranscript(media.label) : media.raw;
+    const degraded = media.kind === "voice" ? voiceTagsAsText(media.raw) : media.raw;
     if (degraded) out.push({ kind: "text", text: degraded });
     if (after) out.push(...await buildLocalReplyItemsFromSegment(after, runtime, canSpeak));
     return out;
@@ -1503,7 +1503,8 @@ async function buildLocalMediaReplyItem(media, runtime, canSpeak) {
   }
   if (media.kind === "voice") {
     const transcript = cleanVoiceTranscript(media.label);
-    if (canSpeak && !(await canSpeak())) return { kind: "text", text: transcript, voiceWords: transcript, spoken: false };
+    // 改打字送的是整段字（雙語留著），跟存回雲端同一個函式；朗讀稿只給合成用
+    if (canSpeak && !(await canSpeak())) return { kind: "text", text: voiceTagsAsText(media.raw), voiceWords: transcript, spoken: false };
     const duration = estimateVoiceDuration(transcript);
     const fallbackImageDataUrl = getTemplateImageDataUrl("voice");
     const audioDataUrl = await synthesizeVoiceDataUrl(transcript, runtime?.voiceConfig).catch(() => "");
