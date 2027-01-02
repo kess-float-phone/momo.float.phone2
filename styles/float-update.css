@@ -8,7 +8,7 @@
 .float-update .float-update-say { margin: 8px 0 0; line-height: 1.6; & > span { display: inline-block; max-width: 100%; } }
 .float-update-news { margin-top: 10px; & > p { margin: 0; } & ul { margin: 4px 0 0; padding: 0; list-style: none; } }
 .float-update-news li {
-  position: relative; padding: 3px 0 3px 14px; color: var(--c-text); font-size: calc(var(--type-help) * var(--app-text-scale, 1)); line-height: 1.6; text-wrap: pretty;
+  position: relative; padding: 3px 0 3px 14px; overflow-wrap: anywhere; color: var(--c-text); font-size: calc(var(--type-help) * var(--app-text-scale, 1)); line-height: 1.6; text-wrap: pretty;
   &::before { content: ""; position: absolute; left: 2px; top: calc(3px + .8em - 2px); width: 4px; height: 4px; border-radius: 50%; background: currentColor; opacity: .6; }
 }
 .float-update-steps { margin: 6px 0 10px; padding: 0; list-style: none; counter-reset: step; }
