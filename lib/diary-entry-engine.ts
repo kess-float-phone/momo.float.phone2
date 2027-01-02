@@ -50,15 +50,17 @@ function diaryNowBlock(characterId: string, now: Date): string {
   return ["### 此刻", `- 現在是 ${two(wall.getHours())}:${two(wall.getMinutes())}，你正在寫日記。`, ...(doing === "無" ? [] : [`- 你此刻的日程：${doing}`]), "- 今天還沒到的時段只能寫成打算，禁止寫成已經做完。"].join("\n");
 }
 
-async function resolveDiaryEntryGeneration(
+/** 有沒有設手記用的 API（不呼叫任何東西） */
+export function hasDiaryApi(characterId: string): boolean {
+  const id = resolveBinding(loadBindingConfig(), characterId, "diary").apiConfigId;
+  return Boolean(id) && loadApiConfigs().some(entry => entry.id === id);
+}
+
+/** 他在手記裡說話要帶的背景：綁定的 API 和預設、他自己的記憶和近況。寫日記和偷看手記共用 */
+export async function resolveDiaryVoice(
   characterId: string,
-  entries: DiaryEntry[],
-  /** 真的要生成才算「被想起」；預覽提示詞不算 */
-  countRecall = false,
   /** 提示詞檢視用不連線的那份 */ recall?: RecallMemories,
-): Promise<ResolvedDiaryEntryGeneration> {
-  const stored = new Set(loadDiaryEntries().map(entry => entry.id));
-  await nextPaint(); // 先讓「生成中」畫出來
+) {
   const character = loadCharacters().find(entry => entry.id === characterId);
   if (!character) throw new ChatEngineError("找不到要寫日記的角色。");
 
@@ -94,9 +96,38 @@ async function resolveDiaryEntryGeneration(
     memoriesFor(false, recall).recall(character.id, prepared.wbActivationContext, memConfig, { events: prepared.recallEvents }).catch(() => []),
     memoriesFor(false).core(character.id, memConfig).catch(() => []),
   ]);
+  return {
+    character, apiConfig, userName, memories,
+    /** 每次呼叫都照現在重讀近況：等的時候收回的話、刪掉的日記不帶 */
+    get payload() {
+      const recent = prepareShortTermContext(character.id, "diary", { history: [] });
+      return {
+        character, preset, worldBooks, regexes, userIdentity,
+        longTermMemories: formatLongTermMemories(memories),
+        coreMemories: formatCoreMemories(coreMemories),
+        worldBookActivationContext: recent.wbActivationContext,
+        recentBlocks: recent.recentBlocks,
+        unifiedRecentItems: recent.unifiedRecentItems,
+      };
+    },
+  };
+}
+
+async function resolveDiaryEntryGeneration(
+  characterId: string,
+  entries: DiaryEntry[],
+  /** 真的要生成才算「被想起」；預覽提示詞不算 */
+  countRecall = false,
+  /** 提示詞檢視用不連線的那份 */ recall?: RecallMemories,
+): Promise<ResolvedDiaryEntryGeneration> {
+  const stored = new Set(loadDiaryEntries().map(entry => entry.id));
+  await nextPaint(); // 先讓「生成中」畫出來
+  const voice = await resolveDiaryVoice(characterId, recall);
+  const { character, apiConfig, userName, memories } = voice;
+
   if (countRecall) recordAppRecall(character.id, memories);
   // 等的時候收回的話、刪掉的日記：近況照現在的重讀一次
-  const recent = prepareShortTermContext(character.id, "diary", { history: [] });
+  const payload = voice.payload, { preset, regexes } = payload;
   // 找記憶的時候刪掉的那篇不給他看；日期寫在以後的也不當成以前的事
   const still = new Map(loadDiaryEntries().map(entry => [entry.id, entry])), soon = Date.now() + 60 * 60 * 1000;
   // 等的時候改過的，帶改好的那份
@@ -104,19 +135,10 @@ async function resolveDiaryEntryGeneration(
 
   const now = new Date();
   const messages = assemblePromptPayload({
-    character,
+    ...payload,
     history: [],
-    preset,
-    worldBooks,
-    regexes,
-    userIdentity,
     appId: "diary",
     appTags: ["diary", "entries"],
-    longTermMemories: formatLongTermMemories(memories),
-    coreMemories: formatCoreMemories(coreMemories),
-    worldBookActivationContext: recent.wbActivationContext,
-    recentBlocks: recent.recentBlocks,
-    unifiedRecentItems: recent.unifiedRecentItems,
     diaryEntryContext: formatDiaryEntryContext(past),
     // 昨天和今天的日程：日記寫「今天做了什麼」時對得上他真的排了的事；整週都帶會把還沒到的寫成做完
     scheduleSummary: withRecentTogether(character.id, buildRecentDaysSchedule(character.id, now), now, { post: true }),

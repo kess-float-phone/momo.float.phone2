@@ -2779,6 +2779,13 @@
 .diary-lined.diary-leaf-text h2 { margin-bottom: 0; font-size: calc(var(--dy-fs) * 1.2); }
 .diary-lined.diary-leaf-text .diary-entry-markers { font-size: calc(var(--dy-fs) * .77); }
 .diary-entry-retry { padding: 8px 6px; margin: -8px 0; color: inherit; font: inherit; text-decoration: underline; text-underline-offset: 3px; }
+/* 偷看的感想：接在正文後面，像留在紙邊的字 */
+.diary-lined .diary-peek { margin-top: var(--dy-l); color: var(--dy-soft); }
+.diary-lined .diary-peek h3 { display: flex; justify-content: space-between; gap: .6em; color: var(--dy-ink); }
+.diary-lined .diary-peek time { color: var(--dy-soft); font-size: calc(var(--type-note) * var(--app-text-scale, 1)); white-space: nowrap; }
+.diary-lined .diary-peek p { white-space: pre-wrap; }
+.diary-lined .diary-mine-body { padding-top: var(--dy-l); }
+.diary-mine-editor { display: grid; gap: 12px; padding: 4px 16px 18px; }
 .diary-leaf-blocks { padding-top: var(--dy-l); }
 .diary-leaf-blocks > * + * { margin-top: var(--dy-l) !important; }
 .diary-leaf-sign > span { display: inline-block; max-width: 100%; vertical-align: top; }

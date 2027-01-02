@@ -6,6 +6,7 @@ import { clearFeelingAftermath } from "./feeling-aftermath";
 import { loadDiaryEntryTimerSettings, saveDiaryEntryTimerSettings } from "./diary-entry-storage";
 import { revokeCharacterJobs } from "./cloud-jobs";
 import { clearUnproven } from "./memory-proof";
+import { loadPeekSettings, savePeekSettings } from "./my-notes-storage";
 import { loadIdleReconnectRules, removeIdleReconnectRule } from "./idle-reconnect-storage";
 import { loadMenstrualConfig, saveMenstrualConfig } from "./menstrual-storage";
 import { loadBindingConfig, saveBindingConfig } from "./settings-storage";
@@ -27,6 +28,9 @@ export function clearDeletedCharacterRules(characterId: string): void {
     if (timer.characterIds.length && !characterIds.length) saveDiaryEntryTimerSettings({ ...timer, enabled: false, lastRunAtByCharacter });
     else saveDiaryEntryTimerSettings({ ...timer, characterIds, lastRunAtByCharacter });
   }
+
+  const peek = loadPeekSettings();
+  if (peek.characterIds.includes(characterId)) savePeekSettings({ characterIds: peek.characterIds.filter(id => id !== characterId) });
 
   const care = loadMenstrualConfig();
   if (care.periodCareCharacterIds.includes(characterId)) {

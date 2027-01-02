@@ -27,6 +27,7 @@ import { isDiaryEntriesKey, mergeImportedDiaries } from "../diary-entry-storage"
 import { kvEntries, kvGet, kvRemove, kvSetAsync } from "../kv-db";
 import { keepExistingMedia, keepExistingMediaInString } from "./keep-media";
 import { keepsPhoneVersions, replacedInBackup, withoutReplacedTurns } from "./replaced-on-restore";
+import { MY_NOTES_KEY } from "../my-notes-storage";
 import { mergeReplaced, REPLY_REPLACED_PREFIX } from "../replaced-replies";
 import { REPLY_VERSIONS_PREFIX } from "../reply-versions-store";
 
@@ -826,7 +827,8 @@ export async function importSource(
         // 線下重試換掉的那段不加回來；整份換成備份的（一般覆蓋）本來就不會並排
         if ((!overwrite || keepExtras) && record.key.startsWith(OFFLINE_TURNS_PREFIX)) incoming = withoutReplacedTurns(record.key.slice(OFFLINE_TURNS_PREFIX.length), existing, incoming);
         if (overwrite) {
-          await kvSetAsync(record.key, keepExtras ? keepLocalExtras(record.key, existing, incoming) : incoming);
+          // 她自己寫的手記：覆蓋匯入也不刪掉手機上多的那幾篇
+          await kvSetAsync(record.key, keepExtras || record.key === MY_NOTES_KEY ? keepLocalExtras(record.key, existing, incoming) : incoming);
           result.overwritten += 1;
           continue;
         }

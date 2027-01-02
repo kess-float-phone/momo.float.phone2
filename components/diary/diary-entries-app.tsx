@@ -2,7 +2,7 @@
 
 import { goAndComeBack } from "@/lib/mascot-events";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent, type ReactNode } from "react";
-import { Check, ChevronDown, ChevronRight, Clock3, StickyNote, Trash2, WandSparkles, X } from "lucide-react";
+import { Check, ChevronDown, ChevronRight, Clock3, PencilLine, StickyNote, Trash2, WandSparkles, X } from "lucide-react";
 import { BookBookmark, DotsThree } from "@phosphor-icons/react";
 
 import { loadCharacters } from "@/lib/character-storage";
@@ -60,6 +60,8 @@ type DiaryEntriesAppProps = {
   onNotice?: (message: string) => void;
   /** 便籤牆開放時才有 */
   onOpenNotes?: () => void;
+  /** 我的手記（她自己寫的） */
+  onOpenMine: () => void;
 };
 
 type DiaryBook = {
@@ -157,7 +159,7 @@ function DiaryWritingStatus({ label = "寫入中" }: { label?: string }) {
 
 let backToWrite = false;
 
-export function DiaryEntriesApp({ onBack, onNotice, onOpenNotes }: DiaryEntriesAppProps) {
+export function DiaryEntriesApp({ onBack, onNotice, onOpenNotes, onOpenMine }: DiaryEntriesAppProps) {
   const [entries, setEntries] = useState<DiaryEntry[]>([]);
   const [characters, setCharacters] = useState<Character[]>([]);
   const [settings, setSettings] = useState<DiaryEntryTimerSettings>(() => loadDiaryEntryTimerSettings());
@@ -795,6 +797,13 @@ export function DiaryEntriesApp({ onBack, onNotice, onOpenNotes }: DiaryEntriesA
                   </button>
                 </div>
               ) : null}
+              <div className="diary-home-row">
+                <button type="button" className="diary-home-link" onClick={onOpenMine}>
+                  <PencilLine size={19} strokeWidth={1.1} aria-hidden="true" />
+                  <span>我的手記</span>
+                  <ChevronRight size={15} strokeWidth={1.2} aria-hidden="true" />
+                </button>
+              </div>
               {onOpenNotes ? (
                 <div className="diary-home-row">
                   <button type="button" className="diary-home-link" onClick={onOpenNotes}>
@@ -1174,7 +1183,7 @@ function DiaryEntryFontPanel({
 }
 
 /** 找記憶時另外會用到的 API；沒設就沒有 */
-function describeRecallApis(): string {
+export function describeRecallApis(): string {
   const names = [
     loadMemoryConfig().vectorRecallEnabled && resolveAuxiliaryApiConfig("embeddingApiConfigId") ? "向量" : "",
     isRerankReady(resolveRerankApiConfig()) ? "重排序" : "",
