@@ -162,6 +162,7 @@ export function CalendarMonthPage({
   itemsByDate,
   cycleMap,
   cyclePanel,
+  dayMemories,
   ownerStrip,
   ownerNow,
   isPromise,
@@ -180,6 +181,8 @@ export function CalendarMonthPage({
   cycleMap: Map<string, MenstrualDayState> | null;
   /** 經期打卡行（僅使用者檢視） */
   cyclePanel: ReactNode;
+  /** 那天行程下面的回憶 */
+  dayMemories: ReactNode;
   ownerStrip: ReactNode;
   /** 日曆主人那邊現在的日期與分鐘（角色有自己的時區） */
   ownerNow: () => { date: string; minute: number };
@@ -380,6 +383,7 @@ export function CalendarMonthPage({
             </div>
           )}
         </section>
+        {dayMemories}
       </div>
 
       <div className="calendar-bottom-fade" aria-hidden="true" />

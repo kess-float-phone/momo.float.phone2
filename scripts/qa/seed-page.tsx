@@ -71,6 +71,8 @@ export default function QaPreview() {
       saveUserIdentities(["平常的我", "工作的我"].map((name, i) => ({ id: `id${i}`, name, bio: i ? "" : T, gender: "保密", age: "", occupation: "", customSettings: "" })) as never);
     });
     await step("memory", async () => { for (let i = 0; i < (many ? 60 : 6); i++) await saveMemoryEntry({ id: `mem${i}`, characterId: a.id, sourceApp: "chat", type: i ? "long_term" : "core", content: T.slice(0, 20 + i * 5), importance: .5, createdAt: new Date(now - i * 864e5).toISOString(), updatedAt: iso } as never); });
+    // 日曆「那天的回憶」要有今天的才量得到
+    await step("day-memories", async () => { for (const [id, who, sourceApp, content] of [["day1", a, "chat", "一起等公車的那個下午"], ["day2", b, "story", T.repeat(many ? 12 : 2)]] as const) await saveMemoryEntry({ id, characterId: who.id, sourceApp, type: "long_term", content, importance: .5, createdAt: iso, updatedAt: iso } as never); });
     await step("cocreate", () => {
       const s = cc.createCoCreateSession("雨季的信", a.id);
       const ch = (i: number) => ({ id: `ch${i}`, num: String(i), title: `第${i}章的名字`, titleEn: "Chapter", words: 1200 * i, content: T.repeat(8), summary: T, createdAt: iso, updatedAt: iso, ...(i === 1 ? { archivedAt: iso } : {}) });

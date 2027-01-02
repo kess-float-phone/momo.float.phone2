@@ -2715,3 +2715,20 @@ html:not([data-float-dark]:where([data-float-theme="dark"])) .calendar-app-shell
 .calendar-app-shell .calendar-day-brief h2 { align-items: baseline; }
 /* 320 寬：七格要每格 44，紙張往兩邊撐滿 */
 @media (max-width: 360px) { .calendar-app-shell .calendar-month-scroll .calendar-desk { margin-inline: -14px; } .calendar-app-shell .calendar-month-scroll .calendar-paper { padding-inline: 1px; } }
+
+/* 那天的回憶：接在當天行程下面，預設收著 */
+.calendar-app-shell .calendar-memories { margin-top: 12px; padding: 0 12px; overflow-wrap: anywhere; }
+.calendar-memories-toggle { width: 100%; min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: start; font-size: calc(var(--text-row) * var(--app-text-scale, 1)); line-height: var(--text-row-line); }
+.calendar-memories-toggle svg { flex: none; color: var(--cal-focus); transition: transform .2s; }
+.calendar-memories-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
+.calendar-memories-note { margin: 0; padding: 8px 0 12px; text-align: center; color: var(--cal-muted); font-size: calc(var(--text-hint) * var(--app-text-scale, 1)); line-height: var(--text-hint-line); }
+.calendar-memories-group { padding-bottom: 12px; }
+.calendar-memories-group h4 { display: flex; align-items: baseline; gap: 8px; margin: 8px 0 4px; font-weight: var(--float-weight, 400); font-size: calc(var(--text-section) * var(--app-text-scale, 1)); line-height: var(--text-section-line); color: var(--cal-focus); }
+.calendar-memories-group h4 small, .calendar-memories-row small { font-size: calc(var(--text-hint) * var(--app-text-scale, 1)); color: var(--cal-muted); }
+.calendar-memories-group ul { list-style: none; margin: 0; padding: 0; }
+.calendar-memories-group li + li { border-top: 1px solid var(--c-calendar-hair); }
+.calendar-memories-row { width: 100%; min-height: 44px; display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 8px 0; text-align: start; font-size: calc(var(--text-row) * var(--app-text-scale, 1)); line-height: var(--text-row-line); }
+.calendar-memories-row span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.calendar-memories-row em { display: inline-flex; align-items: center; gap: 4px; font-style: normal; color: var(--cal-warm); font-size: calc(var(--text-hint) * var(--app-text-scale, 1)); }
+.calendar-memory-full small { color: var(--c-text); font-size: calc(var(--text-hint) * var(--app-text-scale, 1)); line-height: var(--text-hint-line); }
+.calendar-app-shell .calendar-memory-full p { margin-top: 8px; text-align: start; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }

@@ -15,7 +15,7 @@ const MEMORY_INSIDE = /^lib\/(?:memory-(?:access|storage|service|boxes|box-runne
 /** 記憶庫畫面：她自己看、自己改的那幾頁，一頁一頁列。components/memory 裡新加的頁一樣要走入口 */
 const MEMORY_PAGES = { "components/memory/memory-bank-page.tsx": 6, "components/memory/memory-cognition-panel.tsx": 7, "components/memory/memory-import-row.tsx": 2, "components/memory/memory-usage-sheet.tsx": 3, "components/memory/rescore-row.tsx": 2, "components/memory/unbox-row.tsx": 2 };
 /** 整份內容只有他和她看得到的功能，和自己會判斷有沒有別人的（傳變數進去）：檔案 → 最多幾處 */
-const ONLY_TWO = { "lib/app-character-context.ts": 2, "lib/black-market-scene-engine.ts": 2, "lib/calendar-engine.ts": 2, "lib/chat-engine.ts": 3, "lib/checkphone-engine.ts": 4, "lib/cocreate-engine.ts": 4, "lib/custom-app-host-api.ts": 1, "lib/diary-entry-engine.ts": 2, "lib/dream-theatre.ts": 2, "lib/dwelling-engine.ts": 2, "lib/float-invites.ts": 1, "lib/game-engine.ts": 1, "lib/map-rpg-engine.ts": 1, "lib/mood-tracker.ts": 1, "lib/reading-engine.ts": 1, "lib/story-engine.ts": 1, "lib/strategy-book.ts": 2, "lib/vn-engine.ts": 2, "lib/weixin-cloud-sync.ts": 3 };
+const ONLY_TWO = { "lib/app-character-context.ts": 2, "lib/black-market-scene-engine.ts": 2, "lib/calendar-engine.ts": 2, "lib/chat-engine.ts": 3, "lib/checkphone-engine.ts": 4, "lib/cocreate-engine.ts": 4, "lib/custom-app-host-api.ts": 1, "lib/day-memories.ts": 1, "lib/diary-entry-engine.ts": 2, "lib/dream-theatre.ts": 2, "lib/dwelling-engine.ts": 2, "lib/float-invites.ts": 1, "lib/game-engine.ts": 1, "lib/map-rpg-engine.ts": 1, "lib/mood-tracker.ts": 1, "lib/reading-engine.ts": 1, "lib/story-engine.ts": 1, "lib/strategy-book.ts": 2, "lib/vn-engine.ts": 2, "lib/weixin-cloud-sync.ts": 3 };
 /**
  * only：只看哪裡；not：共用的那一份自己。
  * always：不跟 main 比，現在有就擋；allow：檔案 → 最多幾處（含 import 那一行），多一處也擋
