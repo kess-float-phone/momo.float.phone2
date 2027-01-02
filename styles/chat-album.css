@@ -42,7 +42,7 @@
 .chat-album-filter button[aria-pressed="true"] { color: var(--sky-paper, var(--c-text-title)); }
 .chat-album-filter button[aria-pressed="true"]::before { content: ""; position: absolute; left: 0; right: 0; bottom: 3px; height: 1.5px; border-radius: 1px; background: var(--info-on); }
 
-.chat-album-notice { flex-shrink: 0; margin: 6px 16px 0; color: var(--sky-muted, var(--c-text)); font-size: calc(var(--type-help) * var(--app-text-scale, 1)); line-height: 1.6; text-wrap: pretty; }
+.chat-album-notice { flex-shrink: 0; margin: 6px 16px 0; color: var(--sky-muted, var(--c-text)); font-size: calc(var(--type-help) * var(--app-text-scale, 1)); line-height: 1.6; }
 
 .chat-album-month { flex-shrink: 0; }
 .chat-album-month > h3 {

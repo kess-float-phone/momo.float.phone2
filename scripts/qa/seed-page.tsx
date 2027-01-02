@@ -67,6 +67,8 @@ export default function QaPreview() {
       saveWorldBooks(lots([["城市", "wg0"], ["學校", "wg0"], ["鄰居", "wg2"], ["雨季", ""], ["很長很長的世界書名字長到一定會被切掉", ""]].map(([name, groupId], i) => ({ ...createWorldBook(name), id: `wb${i}`, groupId: groupId || undefined, enabled: i !== 3, entries: [entry("咖啡"), entry("雨")] }))) as never);
       saveRegexes([...loadRegexes(), { ...createRegexGroup("去掉括號"), rules: [{ id: "rx1", scriptName: "括號", findRegex: "a", replaceString: "b", disabled: false, placement: [2] }] }, { ...createRegexGroup("空的正則組"), id: "rx_b" }] as never);
       saveVoiceConfigs(["語音甲", "很長名字的語音方案備用"].map((name, i) => ({ id: `v${i}`, name, provider: "Minimax", baseUrl: "https://api.minimax.io/v1", apiKey: "x", defaultVoice: "a", enableSTT: false, enableTTS: true })) as never);
+      const bound = loadBindingConfig(); // 一位設好語音、其他沒設：兩種列都看得到
+      saveBindingConfig({ ...bound, characterBindings: [...bound.characterBindings, { characterId: a.id, defaults: { voiceConfigId: "v0" }, appOverrides: {} }] });
       savePresets([...loadPresets(), ...["寫得短一點", "寫得長一點"].map((name, i) => ({ ...createPreset(name), id: `ps${i}` }))]);
       saveUserIdentities(["平常的我", "工作的我"].map((name, i) => ({ id: `id${i}`, name, bio: i ? "" : T, gender: "保密", age: "", occupation: "", customSettings: "" })) as never);
     });

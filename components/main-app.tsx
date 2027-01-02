@@ -11,7 +11,6 @@ import { MemoryMaintenanceScheduler } from "@/components/memory-maintenance-sche
 import { DesktopShell } from "./desktop-shell";
 import { CrashBoundary } from "./crash-boundary";
 import { OtherTabPromptHost } from "./other-tab-prompt";
-import { OfflinePushRevampAnnouncement } from "./offline-push-revamp-announcement";
 import { SplashAnimation } from "./splash-animation";
 import { ViewportWatcher } from "./viewport-diagnostic";
 import { MusicProvider } from "@/lib/music-context";
@@ -334,7 +333,6 @@ export function MainApp() {
               initialThemeAssets={preparedDesktopTheme?.assets}
             />
             <CrashBoundary name="分頁提醒" fallback={null}><OtherTabPromptHost /></CrashBoundary>
-            <CrashBoundary name="公告" fallback={null}><OfflinePushRevampAnnouncement /></CrashBoundary>
             <CrashBoundary name="雲端備份排程" fallback={null}><CloudBackupScheduler /></CrashBoundary>
             <CrashBoundary name="現實橋排程" fallback={null}><RealityBridgeScheduler /></CrashBoundary>
             <CrashBoundary name="媒體整理排程" fallback={null}><MediaMaintenanceScheduler /></CrashBoundary>

@@ -3,7 +3,7 @@
 // 設定 › 角色顯示：上半排角色的先後（每個 App 都照這個），下半選每個 App 看得到誰。只管畫面，資料都不動。
 import { useEffect, useState, type PointerEvent, type TouchEvent } from "react";
 import { ArrowUpToLine, ChevronDown, ChevronUp, GripVertical } from "lucide-react";
-import { Toggle } from "@/components/ui/form";
+import { SettingRow } from "@/components/ui/setting-row";
 import { ConfirmDialog } from "@/components/ui/modal";
 import { Avatar } from "@/components/ui/primitives";
 import { useCharacterView } from "@/components/ui/use-character-view";
@@ -93,10 +93,9 @@ export function CharacterViewPage() {
                                 {expanded && (
                                     <div className="character-view-people">
                                         {list.map(character => (
-                                            <div key={character.id} className="auto-api-person"><div className="auto-api-line">
-                                                <span className="auto-api-name"><span title={nameOf(character)}>{nameOf(character)}</span></span>
-                                                <Toggle checked={!isHiddenIn(app.id, character.id)} label={`${nameOf(character)}出現在${app.label}`} onChange={on => setHiddenIn(app.id, character.id, !on)} />
-                                            </div></div>
+                                            <div key={character.id} className="auto-api-person">
+                                                <SettingRow label={nameOf(character)} toggleLabel={`${nameOf(character)}出現在${app.label}`} checked={!isHiddenIn(app.id, character.id)} onChange={on => setHiddenIn(app.id, character.id, !on)} />
+                                            </div>
                                         ))}
                                         <button type="button" className="ui-btn ui-btn-outline character-view-action" onClick={() => setAsk({ kind: "copy", app })}>每個 App 都跟這裡一樣</button>
                                     </div>

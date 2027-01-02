@@ -69,7 +69,9 @@ export function AutoApiPage({ opened = null, onOpened, onOpenPush, onOpenVoice }
         // 開著的都缺：寫一次就好；只有幾位缺才寫在他那一行
         const inUse = people.filter(person => person.value > 0), checked = inUse.length && !feature.lacks?.always ? inUse : people, lacking = feature.lacks ? checked.filter(person => feature.lacks!.of(person.id)) : [];
         const allLack = lacking.length > 0 && lacking.length === checked.length;
-        const lackLine = feature.lacks && lacking.length > 0 && <p className="auto-api-limit auto-api-lack">{feature.lacks.text}{onOpenVoice && <button type="button" className="ui-btn ui-btn-small" onClick={onOpenVoice}>{feature.lacks.action}</button>}</p>;
+        // 缺設定的提示：說明那一行後面接一個字連結，不另起一列、不放按鈕
+        const lack = feature.lacks && <>{feature.lacks.text}{onOpenVoice && <button type="button" className="error-settings-link" onClick={onOpenVoice}>{feature.lacks.action}</button>}</>;
+        const lackOnAll = allLack && people.length > 1;
         const detail = people.length > 0 || feature.number || feature.body || feature.go;
         return (
             <div key={feature.id} className="auto-api-item" data-off={stopped || !feature.on ? "" : undefined}>
@@ -96,14 +98,10 @@ export function AutoApiPage({ opened = null, onOpened, onOpenPush, onOpenVoice }
                         )}
                         {feature.number && <p className="auto-api-limit">可填 {feature.number.min} 到 {feature.number.max} {feature.number.unit}</p>}
                         {people.length > 1 && (
-                            <div className="auto-api-line auto-api-all">
-                                <span className="auto-api-name"><span>全部角色</span></span>
-                                <span className="auto-api-value">
-                                    <Toggle checked={people.every(person => person.value > 0)} label={`全部角色${feature.name}`} onChange={next => askAll(feature, next)} />
-                                </span>
+                            <div className="auto-api-all">
+                                <SettingRow label="全部角色" toggleLabel={`全部角色${feature.name}`} desc={lackOnAll ? lack : undefined} checked={people.every(person => person.value > 0)} onChange={next => askAll(feature, next)} />
                             </div>
                         )}
-                        {allLack && lackLine}
                         {people.length > 1 && (feature.range || feature.days) && inUse.length > 0 && (
                             <div className="auto-api-range">
                                 {feature.range
@@ -111,19 +109,19 @@ export function AutoApiPage({ opened = null, onOpened, onOpenPush, onOpenVoice }
                                     : <AllDays single name={feature.name} people={inUse.map(person => ({ id: person.id, name: person.name, days: { min: person.value, max: person.value } }))} common={{ min: commonValue(inUse), max: commonValue(inUse) }} limit={feature.days!.max} onApply={(ids, days) => { for (const id of ids) feature.setPerson?.(id, days.min); refresh(); }} />}
                             </div>
                         )}
-                        {orderCharacters(people).map(person => (
-                            <div key={person.id} className="auto-api-person"><div className="auto-api-line">
-                                <span className="auto-api-name"><span title={person.name}>{person.name}</span>{feature.note?.(person.id) && <em>{feature.note(person.id)}</em>}</span>
-                                <span className="auto-api-value">
-                                    {feature.days && person.value > 0 && <span className="auto-api-number">至少隔<NumberField integer value={person.value} min={1} max={feature.days.max} unit="天" onCommit={value => { feature.setPerson?.(person.id, value); refresh(); }} />天</span>}
-                                    <Toggle checked={person.value > 0} label={`${person.name}${feature.name}`} onChange={next => { feature.setPerson?.(person.id, next ? feature.days?.keep?.(person.id) ?? feature.days?.preset ?? 1 : 0); refresh(); }} />
-                                </span>
-                            </div>
-                            {!allLack && lacking.includes(person) && (person.value > 0 || feature.lacks?.always) && lackLine}
-                            {feature.range && person.value > 0 && <div className="auto-api-range"><DayRange value={feature.range.of(person.id)} limit={feature.range.max} onCommit={range => { feature.range!.set([person.id], range); refresh(); }} /></div>}
-                            {feature.body === "visit" && person.value > 0 && <RandomVisitFields characterId={person.id} name={person.name} onChanged={refresh} />}
-                            </div>
-                        ))}
+                        {orderCharacters(people).map(person => {
+                            const note = feature.note?.(person.id);
+                            const missing = !lackOnAll && lacking.includes(person) && (person.value > 0 || feature.lacks?.always) ? lack : null;
+                            return (
+                                <div key={person.id} className="auto-api-person">
+                                    <SettingRow label={person.name} toggleLabel={`${person.name}${feature.name}`} desc={note || missing ? <>{note}{note && missing ? "，" : null}{missing}</> : undefined}
+                                        value={feature.days && person.value > 0 ? <span className="auto-api-number">至少隔<NumberField integer value={person.value} min={1} max={feature.days.max} unit="天" onCommit={value => { feature.setPerson?.(person.id, value); refresh(); }} />天</span> : undefined}
+                                        checked={person.value > 0} onChange={next => { feature.setPerson?.(person.id, next ? feature.days?.keep?.(person.id) ?? feature.days?.preset ?? 1 : 0); refresh(); }} />
+                                    {feature.range && person.value > 0 && <div className="auto-api-range"><DayRange value={feature.range.of(person.id)} limit={feature.range.max} onCommit={range => { feature.range!.set([person.id], range); refresh(); }} /></div>}
+                                    {feature.body === "visit" && person.value > 0 && <RandomVisitFields characterId={person.id} name={person.name} onChanged={refresh} />}
+                                </div>
+                            );
+                        })}
                         {dayLimit && <p className="auto-api-limit auto-api-foot">{dayLimit}</p>}
                         {feature.body === "visit" && <p className="auto-api-limit random-visit-note">有的日子不來，時段照你的時間。</p>}
                         {feature.body === "followup" && <div className="profile-settings-menu auto-api-embed"><FollowUpSettingsFields onChanged={refresh} /></div>}

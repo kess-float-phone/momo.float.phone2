@@ -66,9 +66,9 @@ test("主動功能：取消的工作不算在內；還沒做的照算", () => {
     tasks.cancelCustomAppTask("qa", task.id); assert.equal(count(), before);
 });
 
-function autoPage(feature: any) {
+function autoPage(feature: any, props: Record<string, unknown> = {}) {
     const page = mountFile("components/settings/auto-api-page.tsx", "AutoApiPage", { "@/lib/auto-api": { ...auto, listAutoApiFeatures: () => [feature], isAutoApiPaused: () => false, loadAutoMemory: () => ({ on: false }) }, "@/lib/character-view": view, "@/lib/all-days": plan, "@/lib/auto-api-pause": { autoApiCloudPending: () => false } });
-    const draw = (): Node[] => page.render(); draw().find(node => node.props.className === "auto-api-open")!.props.onClick();
+    const draw = (): Node[] => page.render(props); draw().find(node => node.props.className === "auto-api-open")!.props.onClick();
     return { draw, all: () => draw().find(node => String(node.props.label ?? "").startsWith("全部角色"))!.props, ask: () => draw().find(node => node.props.confirmLabel)?.props };
 }
 
@@ -84,8 +84,18 @@ test("全部角色的開關：寫出會改到誰；打開只動關著的，開�
 
 test("缺設定：自己傳語音關著的也寫「還沒設語音」；主動打電話只寫開著的", () => {
     const people = [1, 0, 0].map((value, i) => ({ id: String(i), name: `角色${i}`, value })), of = (id: string) => id !== "0";
-    const count = (always?: boolean) => autoPage({ id: "voice", group: "reach", name: "自己傳語音", people, lacks: { text: "還沒設語音", action: "去設定", of, always } }).draw().filter(node => String(node.props.className).includes("auto-api-lack")).length;
-    assert.deepEqual([count(true), count()], [2, 0]);
+    const opened: string[] = [];
+    const rows = (always?: boolean) => autoPage({ id: "voice", group: "reach", name: "自己傳語音", people, lacks: { text: "還沒設語音", action: "去設定", of, always } }, { onOpenVoice: () => opened.push("voice") }).draw().filter(node => node.props.toggleLabel && node.props.desc);
+    const inside = (tree: any): any[] => Array.isArray(tree) ? tree.flatMap(inside) : tree && typeof tree === "object" ? [tree, ...inside(tree.props.children)] : [tree];
+    const lacking = rows(true);
+    assert.deepEqual([lacking.length, rows().length], [2, 0]);
+    for (const row of lacking) {
+        const parts = inside(row.props.desc), action = parts.find(part => part?.type === "button")!;
+        assert.ok(parts.includes("還沒設語音"), "缺語音的文案");
+        assert.equal(action.props.children, "去設定"); assert.equal(action.props.className, "error-settings-link", "字連結，不是大按鈕");
+        action.props.onClick();
+    }
+    assert.deepEqual(opened, ["voice", "voice"]);
 });
 
 test("主動功能：便籤牆定時、照片生圖、現實橋都列得到，改的是原本的設定", async () => {
